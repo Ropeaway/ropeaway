@@ -56,6 +56,7 @@ build/
 __pycache__/
 .DS_Store
 .dev/settings.local.json
+.dev/worktrees/
 
 # make release-apk output
 /dist/
