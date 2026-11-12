@@ -1,2 +1,4 @@
 *.sh text eol=lf
 *.patch text eol=lf
+# This fork's the project notes always wins an upstream merge (upstream-sync.yml appends upstream's change to docs/notes)
+the project notes merge=ours
