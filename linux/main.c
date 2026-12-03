@@ -11807,6 +11807,12 @@ int main(int argc, char **argv) {
     pd_settings_load(&st, path);
     if (st.fullscreen < 0) {
       st.fullscreen = handheld_screen() ? 1 : 0;
+      // A 4K screen (2160 rows or more): SHADER starts on xBRZ, where a GBA pixel would be a 13-pixel block. Only this
+      // once; SETTINGS > SCREEN changes it like any other choice.
+      SDL_DisplayMode desk;
+      if (st.shader == POCKET_SHADER_OFF && !SDL_GetDesktopDisplayMode(0, &desk) &&
+          (desk.w > desk.h ? desk.h : desk.w) >= 2160)
+        st.shader = POCKET_SHADER_XBRZ;
       pd_settings_save(&st, path);
     }
     fullscreen = st.fullscreen == 1;

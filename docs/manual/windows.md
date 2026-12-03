@@ -584,7 +584,9 @@ they aren't tiny on a 4K monitor. Full screen goes by `UI SIZE` alone.
 A GBA game is 240 x 160 pixels, so on a 4K screen each of its pixels is a
 block about 13 screen pixels wide. `SHADER` is what changes that: `xBRZ` rounds
 off the pixel art's edges (and smooths the creatures on the panels beside the
-game too), and `SHARP` keeps the pixels square but evenly sized. Both stay crisp
+game too), and `SHARP` keeps the pixels square but evenly sized. The first time PokeDaisy
+starts on a 4K screen, `SHADER` starts on `xBRZ`; set it back to `OFF` or to
+`SHARP` any time, and your choice is kept. Both stay crisp
 at 4K: the picture is scaled up whole as far as the screen needs and only the
 last fraction is smoothed, the same as on a 1080p screen.
 
