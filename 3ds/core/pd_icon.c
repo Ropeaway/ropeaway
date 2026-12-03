@@ -263,6 +263,9 @@ const uint32_t* pd_mon_icon_pixels(const struct pd_game* g, int species, bool sh
     return icon->ok ? icon->px : NULL;
 }
 
+struct pd_icon_mark* pd_icon_marks;
+int pd_icon_mark_cap, pd_icon_mark_count;
+
 bool pd_draw_mon_icon(struct pd_canvas* c, const struct pd_game* g, int species, int x, int y, bool faded) {
     return pd_draw_mon_icon_scaled(c, g, species, x, y, 1, faded);
 }
@@ -278,6 +281,18 @@ bool pd_draw_mon_icon_shiny(struct pd_canvas* c, const struct pd_game* g, int sp
     const struct icon* e = icon_for(g, species, shiny && species != PD_SPECIES_EGG);
     if (!e->ok) return false;
     if (scale < 1) scale = 1;
+    if (pd_icon_marks && scale == 1 && pd_icon_mark_count < pd_icon_mark_cap) {
+        struct pd_icon_mark* m = &pd_icon_marks[pd_icon_mark_count++];
+        m->x = x, m->y = y, m->faded = faded;
+        m->cx0 = c->cx0, m->cy0 = c->cy0, m->cx1 = c->cx1, m->cy1 = c->cy1;
+        memcpy(m->px, e->px, sizeof m->px);
+        for (int py = 0; py < PD_ICON; py++)
+            for (int px = 0; px < PD_ICON; px++) {
+                int sx = x + px, sy = y + py;
+                m->under[py * PD_ICON + px] = sx >= 0 && sy >= 0 && sx < c->w && sy < c->h ? c->px[sy * c->w + sx] & 0xFFFFFF : CLEAR;
+            }
+        return true;
+    }
     for (int py = 0; py < PD_ICON * scale; py++) {
         int sy = y + py;
         if (sy < c->cy0 || sy >= c->cy1) continue;

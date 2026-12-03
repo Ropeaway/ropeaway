@@ -12,6 +12,7 @@
 #include "pd_settings.h"
 #include "pd_rom_tweaks.h"
 #include "pd_ui.h"
+#include "pd_icon.h"
 #include "pd_experience.h"
 #include "pd_ui_internal.h"
 #include "pd_map.h"
@@ -1320,10 +1321,33 @@ static void stick_hotkeys(void) {
  * MEDIUM 640x360 at 3x, SMALL 960x540 at 2x. The menus, the HUD and the wings all follow this canvas's scale.
  * POCKET_COMPANION_SCALE=N picks the scale instead. */
 static int uiSize = 1; // UI SIZE: 0 SMALL, 1 MEDIUM, 2 LARGE
+/* The window's display's scale, whole (Windows' 150% and 200% are 2). In a window (not full screen) the canvas's scale
+ * is at least this, while the canvas stays 320 x 240 or more, so a window on a high-DPI screen (a 4K monitor at 150%
+ * or 200%) doesn't draw its text a screen pixel per font pixel. Full screen goes by UI SIZE alone, as before. */
+static int display_ui_scale(void) {
+  static int lastDisplay = -2, lastScale = 1;
+  int d = window ? SDL_GetWindowDisplayIndex(window) : 0;
+  if (d < 0)
+    d = 0;
+  if (d != lastDisplay) {
+    float ddpi = 0;
+    lastDisplay = d;
+    lastScale = SDL_GetDisplayDPI(d, &ddpi, NULL, NULL) == 0 && ddpi > 0 ? (int)(ddpi / 96.0f + 0.5f) : 1;
+    if (lastScale < 1)
+      lastScale = 1;
+  }
+  return lastScale;
+}
 static void companion_size(int ow, int oh, int *w, int *h) {
   static const int leastW[3] = {560, 427, 320}, leastH[3] = {420, 320, 240};
   int u = uiSize >= 0 && uiSize < 3 ? uiSize : 1;
   int scale = ow / leastW[u] < oh / leastH[u] ? ow / leastW[u] : oh / leastH[u];
+  bool full = window && (SDL_GetWindowFlags(window) & SDL_WINDOW_FULLSCREEN) != 0; // a game goes full screen by itself
+  int dpiScale = full ? 1 : display_ui_scale();
+  while (dpiScale > scale && (ow / dpiScale < 320 || oh / dpiScale < 240))
+    dpiScale--; // never a canvas under the 320 x 240 every tab is laid out for
+  if (dpiScale > scale)
+    scale = dpiScale;
   const char *forced = getenv("POCKET_COMPANION_SCALE");
   if (forced && atoi(forced) > 0)
     scale = atoi(forced);
@@ -2373,6 +2397,91 @@ static void draw_game_blur(SDL_Rect room, int side) {
 }
 /* BATTLE INFO off: the right wing keeps its map in a battle rather than the battle's info. */
 static bool wingBattleInfo = true;
+/* xBRZ on (SHADER): the wings' Pokemon icons left out of their canvas (pd_icon_marks) and drawn here instead, through
+ * xBRZ at the screen's resolution, so on a big or 4K screen they're smooth rather than a block per pixel. What the
+ * canvas drew over an icon afterwards (the held item mark) goes back on top. */
+#define WING_MARKS 24
+static struct pd_icon_mark wingMarks[2][WING_MARKS];
+static int wingMarkN[2];
+static SDL_Texture *wingOver[2]; // per wing: each mark's "drawn over it" pixels, one 32-row band per mark
+static struct {
+  uint32_t key;
+  unsigned used;
+  SDL_Texture *t;
+} spriteCache[48];
+static SDL_Texture *smooth_sprite(const uint32_t *px) {
+  uint32_t key = 2166136261u;
+  for (int i = 0; i < PD_ICON * PD_ICON; i++)
+    key = (key ^ px[i]) * 16777619u;
+  static unsigned tick;
+  int oldest = 0;
+  for (int i = 0; i < (int)(sizeof spriteCache / sizeof *spriteCache); i++) {
+    if (spriteCache[i].t && spriteCache[i].key == key) {
+      spriteCache[i].used = ++tick;
+      return spriteCache[i].t;
+    }
+    if (spriteCache[i].used < spriteCache[oldest].used)
+      oldest = i;
+  }
+  SDL_Texture *t = pocket_shader_sprite(renderer, px, PD_ICON, PD_ICON);
+  if (!t)
+    return NULL;
+  if (spriteCache[oldest].t)
+    SDL_DestroyTexture(spriteCache[oldest].t);
+  spriteCache[oldest].t = t;
+  spriteCache[oldest].key = key;
+  spriteCache[oldest].used = ++tick;
+  return t;
+}
+/* After the canvas is drawn: each mark's "drawn over it" band (canvas pixels in its square that changed). */
+static void wing_marks_over(int wing, const struct pd_canvas *pc) {
+  int n = wingMarkN[wing];
+  if (!n)
+    return;
+  if (!wingOver[wing]) {
+    wingOver[wing] = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_ARGB8888, SDL_TEXTUREACCESS_STREAMING, PD_ICON,
+                                       PD_ICON * WING_MARKS);
+    if (!wingOver[wing]) {
+      wingMarkN[wing] = 0;
+      return;
+    }
+    SDL_SetTextureBlendMode(wingOver[wing], SDL_BLENDMODE_BLEND);
+  }
+  static uint32_t band[PD_ICON * PD_ICON * WING_MARKS];
+  for (int k = 0; k < n; k++) {
+    const struct pd_icon_mark *m = &wingMarks[wing][k];
+    for (int y = 0; y < PD_ICON; y++)
+      for (int x = 0; x < PD_ICON; x++) {
+        int sx = m->x + x, sy = m->y + y, i = y * PD_ICON + x;
+        uint32_t now = sx >= 0 && sy >= 0 && sx < pc->w && sy < pc->h ? pc->px[sy * pc->w + sx] & 0xFFFFFF : 0;
+        band[k * PD_ICON * PD_ICON + i] =
+            m->under[i] != 0xFF000000u && now != m->under[i] ? 0xFF000000u | now : 0;
+      }
+  }
+  SDL_UpdateTexture(wingOver[wing], &(SDL_Rect){0, 0, PD_ICON, PD_ICON * n}, band, PD_ICON * 4);
+}
+/* The marks drawn over the wing's texture, placed at `to` (scale screen pixels a canvas pixel). */
+static void wing_marks_draw(int wing, SDL_Rect to, int scale, uint8_t shade, int alpha) {
+  for (int k = 0; k < wingMarkN[wing]; k++) {
+    const struct pd_icon_mark *m = &wingMarks[wing][k];
+    SDL_Rect clip = {to.x + m->cx0 * scale, to.y + m->cy0 * scale, (m->cx1 - m->cx0) * scale,
+                     (m->cy1 - m->cy0) * scale};
+    SDL_Rect at = {to.x + m->x * scale, to.y + m->y * scale, PD_ICON * scale, PD_ICON * scale};
+    SDL_RenderSetClipRect(renderer, &clip);
+    SDL_Texture *t = smooth_sprite(m->px);
+    if (t) {
+      SDL_SetTextureColorMod(t, shade, shade, shade);
+      SDL_SetTextureAlphaMod(t, (uint8_t)(m->faded ? alpha * 35 / 100 : alpha));
+      SDL_RenderCopy(renderer, t, NULL, &at);
+    }
+    if (wingOver[wing]) {
+      SDL_SetTextureColorMod(wingOver[wing], shade, shade, shade);
+      SDL_SetTextureAlphaMod(wingOver[wing], (uint8_t)alpha);
+      SDL_RenderCopy(renderer, wingOver[wing], &(SDL_Rect){0, k * PD_ICON, PD_ICON, PD_ICON}, &at);
+    }
+  }
+  SDL_RenderSetClipRect(renderer, NULL);
+}
 static void draw_panel(int which, struct view_rect r, const struct pd_game *g, const struct pd_snapshot *s,
                        bool battle) {
   if (r.w < 8 || r.h < 8)
@@ -2432,7 +2541,7 @@ static void draw_panel(int which, struct view_rect r, const struct pd_game *g, c
   }
   uint32_t key = panelGen * 2654435761u ^ (uint32_t)(w * 65599 + h) ^ (battle ? 0x80000000u : 0) ^ (uint32_t)scale << 20 ^
                  (uint32_t)background << 28 ^ (uint32_t)bezelStyle << 24 ^
-                 (strip ? textKey : pd_ui_bar_facts * 2246822519u);
+                 (strip ? textKey : pd_ui_bar_facts * 2246822519u) ^ (pocket_shader_smooth_sprites() ? 0x00100000u : 0);
   // The bars' see-through texture (GLOW: only the text is drawn over the glow).
   static SDL_Texture *bezelTexture[PANELS];
   if (bezel && !bezelTexture[which]) {
@@ -2525,6 +2634,15 @@ static void draw_panel(int which, struct view_rect r, const struct pd_game *g, c
     pd_ui_now_ms = SDL_GetTicks();
     pd_ui_reduce_motion = reduceMotion;
     pd_ui_panel_moving = false;
+    bool wing = which == PANEL_LEFT || which == PANEL_RIGHT;
+    if (wing) {
+      wingMarkN[which] = 0;
+      if (pocket_shader_smooth_sprites()) {
+        pd_icon_marks = wingMarks[which];
+        pd_icon_mark_cap = WING_MARKS;
+        pd_icon_mark_count = 0;
+      }
+    }
     if (which == PANEL_LEFT) {
       // In a battle, the card SWITCH TO names gets a green rim.
       pd_ui_switch_slot = battle && wingBattleInfo ? pd_ui_switch_pick(g, s) : -1;
@@ -2546,6 +2664,12 @@ static void draw_panel(int which, struct view_rect r, const struct pd_game *g, c
       rightTextureMap = !(battle && wingBattleInfo);
     else if (strip) // the party's wing is its own: a bar's strip never goes over it
       pd_ui_strip(&pc, a, b, c);
+    if (wing && pd_icon_marks) {
+      wingMarkN[which] = pd_icon_mark_count;
+      pd_icon_marks = NULL;
+      pd_icon_mark_cap = pd_icon_mark_count = 0;
+      wing_marks_over(which, &pc);
+    }
     pocket_wing_look_end(&wl);
     SDL_UpdateTexture(panelTexture[which], &(SDL_Rect){0, 0, w, h}, panelPixels, w * 4);
     if (panelKey[which] != key)
@@ -2623,6 +2747,8 @@ static void draw_panel(int which, struct view_rect r, const struct pd_game *g, c
   SDL_SetTextureAlphaMod(panelTexture[which], (uint8_t)fadeK);
   SDL_RenderCopy(renderer, panelTexture[which], &(SDL_Rect){0, 0, w, h}, &to);
   SDL_SetTextureAlphaMod(panelTexture[which], 255);
+  if (which == PANEL_LEFT || which == PANEL_RIGHT)
+    wing_marks_draw(which, to, scale, pocket_wing_shade(background, dimCompanion, SDL_GetTicks() - wingActivity), fadeK);
 }
 /* A wing's toast: a small card near the wing's top, faded in and out (wing_toast.h). */
 static void draw_toast(struct view_rect r) {
@@ -11689,6 +11815,14 @@ int main(int argc, char **argv) {
   // POCKET_WINDOW=WxH: a window the size of a device's panel, for trying a
   // layout on a desktop (1280x720 Smart Pro, 640x480, 720x720 ...).
   int winW = W, winH = H;
+  { // a high-DPI screen (a 4K monitor at 150% or 200%): a first window as big to the eye as 1080p's
+    float ddpi = 0;
+    SDL_DisplayMode desk;
+    bool knowDesk = SDL_GetDesktopDisplayMode(0, &desk) == 0;
+    if (SDL_GetDisplayDPI(0, &ddpi, NULL, NULL) < 0)
+      ddpi = 0;
+    view_default_window(W, H, ddpi, knowDesk ? desk.w : 0, knowDesk ? desk.h : 0, &winW, &winH);
+  }
   const char *size = getenv("POCKET_WINDOW");
   if (size && (sscanf(size, "%dx%d", &winW, &winH) != 2 || winW < 160 ||
                winH < 144 || winW > 8192 || winH > 8192))
