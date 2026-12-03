@@ -51,6 +51,27 @@ static void battle_wings(int w, int h, int scale, bool strips) {
   CHECK(l.scale == view_fit_scale(w, h, 240, 160));
 }
 
+/* The first window: the base at 100% (or an unknown DPI), grown with the display's scale, kept inside the desktop. */
+static void default_window(void) {
+  int w, h;
+  view_default_window(512, 384, 96, 1920, 1080, &w, &h);
+  CHECK(w == 512 && h == 384);
+  view_default_window(512, 384, 0, 0, 0, &w, &h);
+  CHECK(w == 512 && h == 384);
+  view_default_window(512, 384, 144, 3840, 2160, &w, &h); // 4K at 150%
+  CHECK(w == 768 && h == 576);
+  view_default_window(512, 384, 192, 3840, 2160, &w, &h); // 4K at 200%
+  CHECK(w == 1024 && h == 768);
+  view_default_window(512, 384, 120, 2560, 1440, &w, &h); // 1440p at 125%
+  CHECK(w == 640 && h == 480);
+  view_default_window(512, 384, 384, 1280, 720, &w, &h); // 400% on a small desktop: 90% of its height, same shape
+  CHECK(h == 648 && w == 864);
+  view_default_window(512, 384, 192, 400, 300, &w, &h); // smaller than the base: the base
+  CHECK(w == 512 && h == 384);
+  view_default_window(512, 384, 50, 1920, 1080, &w, &h); // under 100%: never smaller
+  CHECK(w == 512 && h == 384);
+}
+
 static void every_view(int w, int h) {
   for (int v = 0; v < POCKET_VIEWS; v++)
     for (int bits = 0; bits < 8; bits++) {
@@ -149,17 +170,21 @@ int main(void) {
   battle_wings(1920, 1200, 6, true);  // Legion Go 2, OneXPlayer: 120 rows each side
   battle_wings(2560, 1600, 8, true);  // Legion Go: 1920x1280
   battle_wings(1280, 800, 4, true);   // Steam Deck: 960x640
-  const int screens[][2] = {{1920, 1080}, {1920, 1200}, {2560, 1600}, {1280, 800}};
-  for (int i = 0; i < 4; i++) {
+  battle_wings(2560, 1440, 8, true);  // 1440p: 1920x1280, 80 rows each side
+  battle_wings(3840, 2160, 12, true); // 4K: 2880x1920, 120 rows each side, as 1080p's 6x doubled
+  const int screens[][2] = {{1920, 1080}, {1920, 1200}, {2560, 1600}, {1280, 800}, {2560, 1440}, {3840, 2160}};
+  for (int i = 0; i < 6; i++) {
     every_view(screens[i][0], screens[i][1]);
     window_and_drawer(screens[i][0], screens[i][1]);
   }
   animation();
   CHECK(view_fit_scale(10, 10, 240, 160) == 1);
+  CHECK(view_fit_scale(3840, 2160, 240, 160) == 13 && view_fit_scale(3840, 2160, 160, 144) == 15);
+  default_window();
   if (failures) {
     fprintf(stderr, "FAIL view layout: %d\n", failures);
     return 1;
   }
-  printf("PASS view layout: battle wings, window, side panel, wings, glass drawer and step back on 4 screens\n");
+  printf("PASS view layout: battle wings, window, side panel, wings, glass drawer and step back on 6 screens (4K too), first window size\n");
   return 0;
 }

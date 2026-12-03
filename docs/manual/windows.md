@@ -3,7 +3,7 @@ title: Windows handhelds and PCs
 summary: Run the Linux host's PokeDaisy on a Windows handheld or PC from a portable zip, with your own games and saves.
 section: start
 order: 91
-keywords: [windows, pc, ui size, too big, smaller, wing room, stretch, update, updates, check for updates, new version, rog ally, legion go, onexplayer, steam deck, portable, zip, exe, sdl, controller, fullscreen, full screen, f11, alt+enter, borderless, windowed, button layout, xbox, nintendo, a and b swapped, hotkeys, paddles, back buttons, guide, home button, share, screenshot, controls, touch, touch screen, mouse, tap, game touch, orientation, portrait, landscape, rotate, rotation, flipped, upside down, vertical screen, companion view, battle wings, side panel, glass drawer, step back, nds, ds, nintendo ds, melonds, touch screen, mouse, ds layout, touch window, second monitor, second screen, pop out, one screen, picture in picture, touch in wing, stacked, side by side, large + small, shader, shaders, xbrz, sharp, colors, colours, handheld, oled, dim companion, black panels, brightness, bezel, bezel bars, bezel style, glow, zoom in, zoom out, remap, r3, view, game folders, roms folders, roms-folders.txt, other folders, emulation folder, retroarch, saves beside games, save next to game, sav, time of day, night, berries, plant pots, heartgold, soulsilver, black, white, black 2, white 2, patch a rom, bps, patch, rom hack patch, makeover, day and night, trade saves, trade, trading, here, quick bag, save state button, close game, zoom percent, light mode, dark mode, sun, moon, theme button, layout, top bar, bottom bar, right wing, party types, next leader, level cap, area encounter, caught and seen, tip or weaknesses, retroachievements, achievements, cheevos, sign in, sign out, account, battle top bar, battle bottom bar, battle right wing, foe ivs, switch to, foe team, best matchup, catch chance, physical, special, accuracy, filter, lcd, lcd paper, scanlines, crt, subpixel, grid, gba colors, audio effects, equalizer, link play, link cable, cable club, start link, add a game, add any item, add an item, search by name, bag editor, items, balls, tms, friendship, pp boosts, pp, exp, experience, legal, legality, learnable moves, learnset, search all moves, egg moves, presets, sets, import sets, paste set, showdown, smogon, competitive, battle ready]
+keywords: [windows, pc, 4k, uhd, 2160p, 1440p, high dpi, hidpi, display scale, ui size, too big, smaller, wing room, stretch, update, updates, check for updates, new version, rog ally, legion go, onexplayer, steam deck, portable, zip, exe, sdl, controller, fullscreen, full screen, f11, alt+enter, borderless, windowed, button layout, xbox, nintendo, a and b swapped, hotkeys, paddles, back buttons, guide, home button, share, screenshot, controls, touch, touch screen, mouse, tap, game touch, orientation, portrait, landscape, rotate, rotation, flipped, upside down, vertical screen, companion view, battle wings, side panel, glass drawer, step back, nds, ds, nintendo ds, melonds, touch screen, mouse, ds layout, touch window, second monitor, second screen, pop out, one screen, picture in picture, touch in wing, stacked, side by side, large + small, shader, shaders, xbrz, sharp, colors, colours, handheld, oled, dim companion, black panels, brightness, bezel, bezel bars, bezel style, glow, zoom in, zoom out, remap, r3, view, game folders, roms folders, roms-folders.txt, other folders, emulation folder, retroarch, saves beside games, save next to game, sav, time of day, night, berries, plant pots, heartgold, soulsilver, black, white, black 2, white 2, patch a rom, bps, patch, rom hack patch, makeover, day and night, trade saves, trade, trading, here, quick bag, save state button, close game, zoom percent, light mode, dark mode, sun, moon, theme button, layout, top bar, bottom bar, right wing, party types, next leader, level cap, area encounter, caught and seen, tip or weaknesses, retroachievements, achievements, cheevos, sign in, sign out, account, battle top bar, battle bottom bar, battle right wing, foe ivs, switch to, foe team, best matchup, catch chance, physical, special, accuracy, filter, lcd, lcd paper, scanlines, crt, subpixel, grid, gba colors, audio effects, equalizer, link play, link cable, cable club, start link, add a game, add any item, add an item, search by name, bag editor, items, balls, tms, friendship, pp boosts, pp, exp, experience, legal, legality, learnable moves, learnset, search all moves, egg moves, presets, sets, import sets, paste set, showdown, smogon, competitive, battle ready]
 ---
 
 The Windows version is the [Linux host](linux.md) built for Windows: the same
@@ -568,6 +568,28 @@ resized. `POCKET_FULLSCREEN=1` still starts it full screen whatever you chose,
 for a frontend or a shortcut, and `POCKET_WINDOW=1920x1080` opens the window at
 a size you choose, to try a handheld's layout on a desktop.
 
+### 4K and high DPI screens
+
+PokeDaisy draws at your screen's own resolution, 4K (3840 x 2160) included, so
+nothing is stretched up from a smaller picture. In full screen on a 4K screen a
+GBA game gets about 13 times its size and the menus and companion are drawn as
+on 1080p, twice as big, so they're as easy to read. A 1440p screen works the
+same way in between.
+
+In a window, PokeDaisy follows Windows' display scale (`Settings` > `System` >
+`Display` > `Scale`): at 150% or 200% the first window opens that much bigger,
+and the menus and companion in it are drawn at least that much bigger too, so
+they aren't tiny on a 4K monitor. Full screen goes by `UI SIZE` alone.
+
+A GBA game is 240 x 160 pixels, so on a 4K screen each of its pixels is a
+block about 13 screen pixels wide. `SHADER` is what changes that: `xBRZ` rounds
+off the pixel art's edges (and smooths the creatures on the panels beside the
+game too), and `SHARP` keeps the pixels square but evenly sized. The first time PokeDaisy
+starts on a 4K screen, `SHADER` starts on `xBRZ`; set it back to `OFF` or to
+`SHARP` any time, and your choice is kept. Both stay crisp
+at 4K: the picture is scaled up whole as far as the screen needs and only the
+last fraction is smoothed, the same as on a 1080p screen.
+
 Built in handheld controls and any SDL controller work as they come. A
 controller can be plugged in, switched on or pulled out while you play, and on a
 handheld its own controls and an Xbox controller both work at once. For a controller it
@@ -772,7 +794,9 @@ These rows in the companion's `SETTINGS` change how the game looks:
 - **`SHADER`**: `OFF` draws the game's pixels as they are. `SHARP` keeps every
   pixel the same size and its edges crisp when the game doesn't fit the screen
   at a whole number scale. `xBRZ` smooths the edges of the pixel art, for a
-  cleaner picture on a big, sharp screen.
+  cleaner picture on a big, sharp screen. It smooths the creatures on the
+  panels beside the game too, drawn at your screen's full resolution, so on a
+  4K screen they're round and clean instead of large squares.
 - **`COLORS`**: `ORIGINAL` shows the game's colours as it sends them.
   `HANDHELD` gives the softer colours of the handheld's own screen. `OLED` takes
   a little glare off on an OLED screen, and the panels around the game go true

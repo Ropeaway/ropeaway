@@ -49,6 +49,8 @@ jobs:
           python3 linux/package.py --melonds linux/build-melonds/pokedaisy-linux "$RUNNER_TEMP/ds-artifacts"
       - name: TrimUI build and QEMU tests
         if: matrix.target == 'trimui'
+        env:
+          GITHUB_TOKEN: ${{ github.token }} # the toolchain download, past the anonymous rate limit
         run: |
           python3 linux/setup_trimui_sdk.py "$RUNNER_TEMP/trimui-sdk"
           export NEXTUI_TOOLCHAIN="$RUNNER_TEMP/trimui-sdk/cross/x86_64-aarch64-nextui-linux-gnu"

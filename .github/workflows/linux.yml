@@ -72,6 +72,8 @@ jobs:
       - run: git submodule update --init third_party/rcheevos third_party/mgba
       - run: bash .github/scripts/apt-install.sh cmake qemu-user-static
       - name: Prepare checksum-pinned toolchain and SDK
+        env:
+          GITHUB_TOKEN: ${{ github.token }} # the toolchain download, past the anonymous rate limit
         run: |
           python3 linux/setup_trimui_sdk.py "$RUNNER_TEMP/trimui-sdk"
           echo "NEXTUI_TOOLCHAIN=$RUNNER_TEMP/trimui-sdk/cross/x86_64-aarch64-nextui-linux-gnu" >> "$GITHUB_ENV"

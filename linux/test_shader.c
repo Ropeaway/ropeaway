@@ -52,6 +52,15 @@ int main(void) {
   pocket_shader_brightness(100);
   pocket_shader_set(POCKET_SHADER_XBRZ, POCKET_COLORS_ORIGINAL, false);
   assert(pocket_shader_active());
-  puts("PASS shader colours and names");
+  // SHARP's prescale: as many whole pixels as the box needs, no 8x cap (a 4K screen's 14x GBA picture stays crisp),
+  // only the GPU's largest texture (0 = unknown: 8192) holds it back.
+  assert(pocket_shader_prescale(7, 240, 160, 16384, 16384) == 7);  // 1080p
+  assert(pocket_shader_prescale(14, 240, 160, 16384, 16384) == 14); // 4K, was 8
+  assert(pocket_shader_prescale(15, 160, 144, 0, 0) == 15);
+  assert(pocket_shader_prescale(14, 240, 160, 2048, 2048) == 8); // 2048 / 240
+  assert(pocket_shader_prescale(40, 640, 480, 0, 0) == 12);      // 8192 / 640
+  assert(pocket_shader_prescale(0, 240, 160, 0, 0) == 1);
+  assert(pocket_shader_prescale(5, 9000, 10, 0, 0) == 1);        // never less than whole pixels
+  puts("PASS shader colours and names, prescale");
   return 0;
 }

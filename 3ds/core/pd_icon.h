@@ -26,6 +26,21 @@ bool pd_draw_mon_icon_shiny(struct pd_canvas* c, const struct pd_game* g, int sp
 bool pd_draw_mon_icon_scaled(struct pd_canvas* c, const struct pd_game* g, int species, int x, int y, int scale,
                              bool faded);
 
+// A host that draws the icons itself, sharper (the desktop's wings at 4K, smoothed with xBRZ): while pd_icon_marks is
+// set, a Pokemon icon drawn at scale 1 is noted there, with its pixels (0xFF000000 clear) and what was under it, and
+// left out of the canvas. The host draws it over the canvas afterwards, then puts back on top of it whatever the canvas
+// drew over the icon later (the held item mark): the pixels in the icon's square that differ from `under`. Once
+// pd_icon_mark_cap marks are taken, icons draw into the canvas as usual.
+struct pd_icon_mark {
+    int x, y;                             // canvas pixels, the icon's top-left
+    int cx0, cy0, cx1, cy1;               // the canvas's clip when it was drawn
+    bool faded;                           // 35% over what's behind it
+    uint32_t px[PD_ICON * PD_ICON];       // the icon, CLEAR (0xFF000000) where see-through
+    uint32_t under[PD_ICON * PD_ICON];    // the canvas under it before (0xFF000000 outside the canvas)
+};
+extern struct pd_icon_mark* pd_icon_marks;
+extern int pd_icon_mark_cap, pd_icon_mark_count;
+
 // An item's bag icon (24x24, from the ROM's item icon table) with its top-left at (x, y); faded = dimmed (45%).
 #define PD_ITEM_ICON 24
 bool pd_draw_item_icon(struct pd_canvas* c, const struct pd_game* g, int item, int x, int y, bool faded);
