@@ -1265,7 +1265,7 @@ bool pk_nds_wide_frame(NDS* nds, const uint32_t* top, bool draw, bool margins, b
     // brightness's mode and factor), else kept; none off the field.
     if (!threeDOnTop) wide.fillReady = false;
     else if (draw) {
-        u16 mb = masterBrightnessA(nds->GPU);
+        u16 mb = nds->GPU.GPU2D_A.MasterBrightness;
         if (!((mb >> 14) & 3) || !(mb & 31)) takeFill(top);
     }
     // A battle: its background layer, BG3 - a text BG (mode 0-2), shown - drawn on past the screen.
