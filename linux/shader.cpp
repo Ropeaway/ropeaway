@@ -217,12 +217,34 @@ bool pocket_shader_draw(SDL_Renderer *r, const uint32_t *px, int pitch, int w, i
   int ratio = std::max(1, std::min((dst->w + w - 1) / w, (dst->h + h - 1) / h));
   bool whole = dst->w % w == 0 && dst->h % h == 0 && dst->w / w == dst->h / h;
   int access = SDL_TEXTUREACCESS_STREAMING;
+  SDL_RendererInfo info;
+  int maxW = 0, maxH = 0;
+  if (SDL_GetRendererInfo(r, &info) == 0)
+    maxW = info.max_texture_width, maxH = info.max_texture_height;
   if (gShader == POCKET_SHADER_XBRZ) {
     int factor = std::clamp(ratio, 2, xbrz::SCALE_FACTOR_MAX);
     scaleXbrz(factor, w, h);
-    SDL_Texture *t = texture(r, s.big, s.bw, s.bh, s.bigAccess, w * factor, h * factor, access, SDL_ScaleModeLinear);
-    if (!t || SDL_UpdateTexture(t, nullptr, scaled.data(), w * factor * 4) < 0)
+    int xw = w * factor, xh = h * factor;
+    // Past xBRZ's 6x (a 4K screen gives a GBA game about 13x): whole pixels of its picture up to just past the box,
+    // then smoothed down to it, as SHARP does, so the edges stay crisp instead of a 2x smear of the 6x picture.
+    int k = pocket_shader_prescale(std::min((dst->w + xw - 1) / xw, (dst->h + xh - 1) / xh), xw, xh, maxW, maxH);
+    bool steps = k > 1 && SDL_RenderTargetSupported(r);
+    int xAccess = access;
+    SDL_Texture *t = texture(r, s.src, s.sw, s.sh, xAccess, xw, xh, access,
+                             steps ? SDL_ScaleModeNearest : SDL_ScaleModeLinear);
+    if (!t || SDL_UpdateTexture(t, nullptr, scaled.data(), xw * 4) < 0)
       return false;
+    if (steps) {
+      SDL_Texture *big = texture(r, s.big, s.bw, s.bh, s.bigAccess, xw * k, xh * k, SDL_TEXTUREACCESS_TARGET,
+                                 SDL_ScaleModeLinear);
+      SDL_Texture *before = SDL_GetRenderTarget(r);
+      if (big && SDL_SetRenderTarget(r, big) == 0) {
+        SDL_RenderCopy(r, t, nullptr, nullptr);
+        SDL_SetRenderTarget(r, before);
+        return SDL_RenderCopy(r, big, nullptr, dst) == 0;
+      }
+      SDL_SetTextureScaleMode(t, SDL_ScaleModeLinear);
+    }
     return SDL_RenderCopy(r, t, nullptr, dst) == 0;
   }
   int srcAccess = SDL_TEXTUREACCESS_STREAMING;
@@ -232,7 +254,8 @@ bool pocket_shader_draw(SDL_Renderer *r, const uint32_t *px, int pitch, int w, i
   if (gShader == POCKET_SHADER_OFF || whole || !SDL_RenderTargetSupported(r))
     return SDL_RenderCopy(r, src, nullptr, dst) == 0;
   // SHARP: whole pixels up to just past the box, then smoothed down to it: every pixel the same size, edges crisp.
-  int k = std::min(ratio, 8);
+  // No cap but the GPU's own texture limit: a cap of 8x left a 4K screen's 13x GBA picture twice as soft.
+  int k = pocket_shader_prescale(ratio, w, h, maxW, maxH);
   SDL_Texture *big = texture(r, s.big, s.bw, s.bh, s.bigAccess, w * k, h * k, SDL_TEXTUREACCESS_TARGET,
                              SDL_ScaleModeLinear);
   if (!big)
@@ -243,6 +266,41 @@ bool pocket_shader_draw(SDL_Renderer *r, const uint32_t *px, int pitch, int w, i
   SDL_RenderCopy(r, src, nullptr, nullptr);
   SDL_SetRenderTarget(r, before);
   return SDL_RenderCopy(r, big, nullptr, dst) == 0;
+}
+
+int pocket_shader_prescale(int ratio, int w, int h, int maxW, int maxH) {
+  if (maxW <= 0)
+    maxW = 8192; // a renderer that doesn't say: what every Direct3D 11 / OpenGL 3 GPU takes
+  if (maxH <= 0)
+    maxH = 8192;
+  int k = std::max(ratio, 1);
+  if (w > 0)
+    k = std::min(k, maxW / w);
+  if (h > 0)
+    k = std::min(k, maxH / h);
+  return std::max(k, 1);
+}
+
+bool pocket_shader_smooth_sprites(void) { return gShader == POCKET_SHADER_XBRZ; }
+
+SDL_Texture *pocket_shader_sprite(SDL_Renderer *r, const uint32_t *px, int w, int h) {
+  if (!r || !px || w <= 0 || h <= 0)
+    return nullptr;
+  const int f = xbrz::SCALE_FACTOR_MAX;
+  std::vector<uint32_t> in(size_t(w) * h), out(size_t(w) * f * h * f);
+  for (size_t i = 0; i < in.size(); i++) // the canvas's clear (0xFF000000) to see-through, the rest opaque
+    in[i] = px[i] == 0xFF000000u ? 0 : 0xFF000000u | (px[i] & 0xFFFFFF);
+  xbrz::scale(f, in.data(), out.data(), w, h, xbrz::ColorFormat::ARGB, xbrz::ScalerCfg(), 0, h);
+  SDL_Texture *t = SDL_CreateTexture(r, SDL_PIXELFORMAT_ARGB8888, SDL_TEXTUREACCESS_STATIC, w * f, h * f);
+  if (!t)
+    return nullptr;
+  if (SDL_UpdateTexture(t, nullptr, out.data(), w * f * 4) < 0) {
+    SDL_DestroyTexture(t);
+    return nullptr;
+  }
+  SDL_SetTextureBlendMode(t, SDL_BLENDMODE_BLEND);
+  SDL_SetTextureScaleMode(t, SDL_ScaleModeLinear);
+  return t;
 }
 
 void pocket_shader_free(void) {

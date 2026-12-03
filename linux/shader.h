@@ -35,6 +35,15 @@ bool pocket_shader_active(void);
 /* Draws the w x h picture at px (pitch in pixels) into dst: XBGR words (mGBA's, SDL's BGR888), or XRGB ones
  * (melonDS's, SDL's RGB888 / ARGB8888) with xrgb. */
 bool pocket_shader_draw(SDL_Renderer *r, const uint32_t *px, int pitch, int w, int h, bool xrgb, const SDL_Rect *dst);
+/* SHARP's (and xBRZ's second step's) whole-pixel prescale for a w x h picture that needs `ratio` to cover its box:
+ * ratio itself, as far as the GPU's largest texture (maxW x maxH, 0 = unknown: 8192) allows. No fixed cap, so a 4K
+ * screen gets as crisp a picture as a 1080p one. */
+int pocket_shader_prescale(int ratio, int w, int h, int maxW, int maxH);
+/* xBRZ is on: the wings' Pokemon icons are drawn smoothed too (pocket_shader_sprite), not a block per pixel. */
+bool pocket_shader_smooth_sprites(void);
+/* A w x h sprite (0xRRGGBB, 0xFF000000 see-through: the companion canvas's icons) through xBRZ at 6x, as a new
+ * blended texture with linear scaling, for the host to keep and draw at any size. NULL when it can't. */
+SDL_Texture *pocket_shader_sprite(SDL_Renderer *r, const uint32_t *px, int w, int h);
 /* The renderer is going away: its textures with it. */
 void pocket_shader_free(void);
 

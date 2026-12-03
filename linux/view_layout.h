@@ -68,6 +68,11 @@ int view_wing_room_permille(int room);
 /* How long a size change animates, in milliseconds. */
 #define VIEW_ANIMATION_MS 400
 
+/* The window's first size (not full screen, no POCKET_WINDOW): baseW x baseH grown by the display's scale (dpi / 96,
+ * Windows' 100% being 96; 0 = unknown, as 1) in quarter steps, so a 4K screen at 150% or 200% gets a window as big
+ * to the eye as 1080p at 100% does, never smaller than the base and never past 90% of the desktop (deskW x deskH,
+ * 0 = unknown), keeping its shape. */
+void view_default_window(int baseW, int baseH, float dpi, int deskW, int deskH, int *w, int *h);
 /* The largest whole scale for a frameW x frameH game in w x h; at least 1. */
 int view_fit_scale(int w, int h, int frameW, int frameH);
 /* The largest whole scale leaving at least minPercent of the width free on each side. */

@@ -28,7 +28,11 @@ for name, repo, asset, sha, dest in archives:
     archive = root / name
     if not archive.exists():
         temporary = archive.with_suffix('.download')
-        subprocess.run(['curl', '-fLsS', '--retry', '3', '-H', 'Accept: application/octet-stream',
+        # Signed in when CI gives a token: the API's anonymous limit (60 an hour per address) is shared by every job on
+        # a hosted runner's address and answers 403 when it runs out. curl drops the header on the redirect to the file.
+        token = os.environ.get('GITHUB_TOKEN') or os.environ.get('GH_TOKEN')
+        auth = ['-H', f'Authorization: Bearer {token}'] if token else []
+        subprocess.run(['curl', '-fLsS', '--retry', '3', '-H', 'Accept: application/octet-stream', *auth,
                         f'https://api.github.com/repos/{repo}/releases/assets/{asset}', '-o', str(temporary)], check=True)
         temporary.rename(archive)
     with archive.open('rb') as f:

@@ -197,3 +197,24 @@ void view_layout_lerp(const struct view_layout *a, const struct view_layout *b, 
   r.companion = view_rect_lerp(a->companion, b->companion, t);
   *out = r;
 }
+
+void view_default_window(int baseW, int baseH, float dpi, int deskW, int deskH, int *w, int *h) {
+  int quarters = dpi > 0 ? (int)(dpi / 96.0f * 4.0f + 0.5f) : 4; // the scale in quarters: 150% is 6
+  if (quarters < 4)
+    quarters = 4;
+  if (quarters > 32)
+    quarters = 32; // 800%: past any real screen, a wrong DPI can't make a giant
+  int ww = baseW * quarters / 4, wh = baseH * quarters / 4;
+  if (deskW > 0 && ww * 10 > deskW * 9) {
+    wh = (int)((long long)wh * deskW * 9 / 10 / ww);
+    ww = deskW * 9 / 10;
+  }
+  if (deskH > 0 && wh * 10 > deskH * 9) {
+    ww = (int)((long long)ww * deskH * 9 / 10 / wh);
+    wh = deskH * 9 / 10;
+  }
+  if (ww < baseW || wh < baseH) // a desktop smaller than the base: the base, as before
+    ww = baseW, wh = baseH;
+  *w = ww;
+  *h = wh;
+}

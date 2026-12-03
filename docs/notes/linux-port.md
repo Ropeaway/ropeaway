@@ -65,6 +65,19 @@ FireRed or Emerald kind ROM's own 12-byte move table is found by its first three
 split only when POUND, EMBER, GROWL and SWORDS DANCE read 0, 1, 2, 2 there (CFRU hacks). Otherwise Gen 3's rule by type
 applies, and only when the type numbering is vanilla. DS games show no kind: their move data isn't read yet.
 
+**4K and high DPI.** Windows runs the exe per-monitor DPI aware (`windows/pokedaisy.manifest`), so SDL's window sizes
+and `SDL_GetDisplayDPI` are physical pixels and effective DPI (96 x the display scale). Full screen needs nothing extra:
+`companion_size` already picks a scale from the output size (MEDIUM on 3840 x 2160 is 640 x 360 at 6x, as 1080p at 3x).
+In a window, `display_ui_scale` keeps the canvas's scale at least the display's (rounded) while the canvas stays
+320 x 240 or more, and `view_default_window` grows the first 512 x 384 window by the display scale. The game picture's
+SHARP prescale used to stop at 8x and xBRZ at its own 6x, then a plain linear stretch, which left a 4K screen's ~13x
+GBA picture visibly soft; both now prescale whole pixels up to the box (`pocket_shader_prescale`, capped only by the
+renderer's max texture size) and smooth only the last fraction down. Xvfb reports no DPI, so the window part can only
+be checked on a real high-DPI screen. With xBRZ on, the GBA / GB wings' Pokemon icons are left out of the wing canvas
+(`pd_icon_marks` in `3ds/core/pd_icon.h`) and drawn by `wing_marks_draw` as xBRZ 6x textures at screen resolution; what
+the canvas drew over an icon afterwards (the held item mark) is found by diffing against `under` and put back on top.
+DS and PC fan game wings don't do this yet.
+
 ## RetroAchievements (linux/ra.c)
 
 - rc_client as on Android (softcore). Its server calls run on SDL threads through `http_post` (WinHTTP, or curl reading the body from a 0600 temp file so a password never shows in `ps`); the answers wait in a queue that `ra_pump` delivers from `events()`, so they always land on the main thread, between frames.
