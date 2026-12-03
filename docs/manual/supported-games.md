@@ -50,7 +50,7 @@ The companion reads their party, bag, map, Pokédex and guide, with pictures, Po
 
 | Hack | Version |
 | --- | --- |
-| Pokémon Unbound | 2.1.1.1, and its French translation |
+| Pokémon Unbound | 2.1.1.1, and its French and Italian translations |
 | Pokémon Radical Red | 4.1 |
 | Pokémon Gaia | 3.2 |
 | Pokémon Odyssey | 4.1.1 |
@@ -83,7 +83,7 @@ The companion reads their party, bag, map, Pokédex and guide, with pictures, Po
 | Pokémon Wishes of Tomorrow | 1.2.6 |
 | Pokémon Petalburg Dynasty | 1.12.2 (its title screen shows the version) |
 | Pokémon Dreamstone Mysteries | its one release (the game shows no version) |
-| Pokémon Monomyth | 1.0 and 1.1 |
+| Pokémon Monomyth | 1.0, 1.1 and 1.2 |
 | Emerald Rogue | 2.2.1-EX |
 | Pokémon SoulGold | 1.1.4, three builds of 1.2, and two of 1.2.1 |
 | Pokémon R.O.W.E. | 2.1.9.1 Experimental |
