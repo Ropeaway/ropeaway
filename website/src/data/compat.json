@@ -66,6 +66,7 @@
     {"sha1": "ab3bc012598d73dce965450df79893aeff97c834", "title": "Pokémon Modern Emerald", "version": "v3.6"},
     {"sha1": "ae1c4be9be8d706bb989602bc05731203d42860d", "title": "Pokémon Monomyth", "version": "v1.0"},
     {"sha1": "eb660caffbc26e1f09f86714d03af4c3eccd9e4d", "title": "Pokémon Monomyth", "version": "v1.1"},
+    {"sha1": "742e62ffa5a8d607171fdb8477eb1f417dc36086", "title": "Pokémon Monomyth", "version": "v1.2"},
     {"sha1": "8745ddbdbfadf6abaf66de4e9055923b62eb4668", "title": "Pokémon Odyssey", "version": "v4.1.1"},
     {"sha1": "8bac897de515f88e6ce92d0712ce2c018a394b37", "title": "Pokémon Orange Islands", "version": ""},
     {"sha1": "d2e3800e69e44c9649c3d9a15dc1cd12c1d90501", "title": "Pokémon Orange Islands", "version": "v5.7-BETA"},
@@ -101,6 +102,7 @@
     {"sha1": "3b6c51d8fb6b513bdd01b7bda3ed8965bc985d58", "title": "Pokémon Ultra Violet", "version": "v1.22"},
     {"sha1": "b4776b82a4c7915d0fadeaa27e013523f99dfd94", "title": "Pokémon Unbound", "version": "v2.1.1.1"},
     {"sha1": "0ce2a880aa097f1dce4e1db8ee513d0e82d15859", "title": "Pokémon Unbound", "version": "v2.1.1.1-FR"},
+    {"sha1": "8114e0f81eb3581f699c74a5891c7b75a130269d", "title": "Pokémon Unbound", "version": "v2.1.1.1-IT"},
     {"sha1": "60182b934d2e8eb3eef226a9bbc25e5df6becd4f", "title": "Pokémon Wishes of Tomorrow", "version": "v1.2.6"},
     {"sha1": "43dd208b23eade69aa3384301e934ecafbf6c2b3", "title": "Super Mariomon", "version": "v1.2.1"},
     {"sha1": "08d1c275c0ba4d559b33427292702d61ad49fb5c", "title": "Super Mariomon", "version": "v1.2.2"},
@@ -164,6 +166,7 @@
     {"sha1": "f4cd194bdee0d04ca4eac29e09b8e4e9d818c133", "title": "Pokémon Crystal"}
   ],
   "ds": [
+    {"code": "CPUD", "rev": 0, "title": "Pokémon Platin-Edition"},
     {"code": "CPUE", "rev": 1, "title": "Pokémon Platinum"},
     {"code": "CPUF", "rev": 0, "title": "Pokémon Version Platine"},
     {"code": "CPUS", "rev": 0, "title": "Pokémon Edición Platino"},
