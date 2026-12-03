@@ -50,6 +50,7 @@ class BattleCursorTest {
             "dreamstone_battle" to NATIVE_DREAMSTONE, "dreamstone_trainer" to NATIVE_DREAMSTONE,
             "monomyth_battle" to NATIVE_MONOMYTH, "monomyth_trainer" to NATIVE_MONOMYTH,
             "monomyth_v1_1_battle" to NATIVE_MONOMYTH_V1_1, "monomyth_v1_1_trainer" to NATIVE_MONOMYTH_V1_1,
+            "monomyth_v1_2_battle" to NATIVE_MONOMYTH_V1_2, "monomyth_v1_2_trainer" to NATIVE_MONOMYTH_V1_2,
             // Modern Emerald: its build's gActionSelectionCursor / gMoveSelectionCursor (RIGHT / DOWN walk 0 -> 1 -> 3, a
             // written 2 + A opens the party, a written move 1 + A spent its PP: headless, 2026-11-09).
             "modern_emerald_battle" to NATIVE_MODERN_EMERALD,
