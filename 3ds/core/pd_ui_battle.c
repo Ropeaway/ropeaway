@@ -12,6 +12,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "pd_battle_calc.h"
 #include "pd_dex.h"
 #include "pd_icon.h"
 #include "pd_tables.h"
@@ -160,9 +161,43 @@ static void verdict(int pct, const char** text, uint32_t* color, uint32_t* shado
     else { *text = "NEUTRAL 1x"; *color = PD_LABEL; *shadow = PD_LABEL_SHADOW; }
 }
 
+// A move's damage on the foe out ("34-41%", " KO" / " KO?" when it can finish it), in its colour; false when it can't be
+// worked out (no stats read, a status move, the DS's own data).
+static bool move_damage(const struct battle_data* d, int move, const struct pd_battle_mon* atk,
+                        const struct pd_battle_mon* def, char* out, int len, uint32_t* color, uint32_t* shadow) {
+    int lo, hi;
+    if (d->source || !atk || !def || !pd_damage_range(d->game, move, atk, def, &lo, &hi)) return false;
+    int ko = pd_damage_text(lo, hi, def->hp, def->maxHp, out, len);
+    *color = ko ? PD_VALUE : PD_LABEL;
+    *shadow = ko ? PD_VALUE_SHADOW : PD_LABEL_SHADOW;
+    return true;
+}
+
+// The x1, x1.5 and x2 balls' catch chances on a wild foe, as "x1 12%  x1.5 18%  x2 24%", or "12/18/24%" when the long
+// one doesn't fit max_w; false outside a wild battle or with no catch rate.
+static bool catch_line(const struct battle_data* d, const struct pd_snapshot* s, const struct pd_battle_mon* foe,
+                       int max_w, char* out, size_t len) {
+    if (d->source || s->isTrainer || !foe || !foe->species || foe->maxHp <= 0) return false;
+    int rate = pd_species_catch_rate(d->game, foe->species);
+    if (rate < 0) return false;
+    static const int BALLS[3] = {10, 15, 20};
+    static const char* const NAMES[3] = {"x1", "x1.5", "x2"};
+    int pct[3];
+    for (int i = 0; i < 3; i++) {
+        // Whole percents; a chance under one but not nil shows as 1, so 0 means none at all.
+        int c = pd_catch_chance(rate, foe->hp, foe->maxHp, foe->status, BALLS[i]);
+        pct[i] = c >= 1000 ? 100 : c > 0 && c < 10 ? 1 : (c + 5) / 10;
+        if (pct[i] > 100) pct[i] = 100;
+    }
+    snprintf(out, len, "%s %d%%  %s %d%%  %s %d%%", NAMES[0], pct[0], NAMES[1], pct[1], NAMES[2], pct[2]);
+    if (pd_text_width(out) > max_w) snprintf(out, len, "%d/%d/%d%%", pct[0], pct[1], pct[2]);
+    return true;
+}
+
 // A move on the window's grey: its name and PP, then its verdict on foe
-// (NULL = no foe: no verdict).
-static void move_cell(struct pd_canvas* c, const struct battle_data* d, int x, int y, int w, int h, int move, int pp, const struct mon_view* foe) {
+// (NULL = no foe: no verdict) and its damage on the foe out (def, NULL = not known).
+static void move_cell(struct pd_canvas* c, const struct battle_data* d, int x, int y, int w, int h, int move, int pp,
+                      const struct mon_view* foe, const struct pd_battle_mon* atk, const struct pd_battle_mon* def) {
     char buf[40];
     pd_round_rect(c, x, y, w, h, 3, PD_LIST_FILL);
     if (!move) return;
@@ -183,7 +218,14 @@ static void move_cell(struct pd_canvas* c, const struct battle_data* d, int x, i
     } else if (foe) {
         verdict(pd_type_multiplier_pct(d->game, move_type(d, move), foe->type1, foe->type2), &text, &color, &shadow);
     }
-    pd_text(c, ix, ty + LINE + 1, text, color, shadow);
+    char dmg[24];
+    uint32_t dc, ds;
+    int dw = 0;
+    if (foe && move_damage(d, move, atk, def, dmg, sizeof dmg, &dc, &ds)) {
+        dw = pd_text_width(dmg);
+        pd_text_right(c, ix + iw, ty + LINE + 1, dmg, dc, ds);
+    }
+    pd_text_fit(c, ix, ty + LINE + 1, iw - (dw ? dw + 6 : 0), text, color, shadow);
 }
 
 static void rule(struct pd_canvas* c, int x, int y, int w) {
@@ -350,7 +392,7 @@ static void suggestions(struct pd_canvas* c, const struct battle_data* d, const 
         if (barW >= 16) ui_hp_bar(c, bx, ty + 5, barW, p->mon->hp, p->mon->maxHp);
         // Its best move against the foe.
         pd_fill(c, ix + half + RULE / 2, y + 2, 1, rowH - 4, PD_DIVIDER);
-        move_cell(c, d, ix + half + RULE, y + 1, iw - half - RULE, rowH - 2, p->move, p->pp, foe);
+        move_cell(c, d, ix + half + RULE, y + 1, iw - half - RULE, rowH - 2, p->move, p->pp, foe, NULL, NULL);
         y += rowH;
     }
 }
@@ -359,7 +401,7 @@ static void suggestions(struct pd_canvas* c, const struct battle_data* d, const 
 
 static void info(struct pd_canvas* c, const struct battle_data* d, const struct pd_snapshot* s,
                  const struct mon_view* foe, const char* foeState, const struct mon_view* you, int ix, int iy,
-                 int iw, int ih) {
+                 int iw, int ih, const struct pd_battle_mon* def) {
     int y = iy;
     if (foe) card(c, d, ix, y, iw, foe, s->isTrainer ? "FOE" : "WILD", foeState);
     else pd_text(c, ix, y + 1, "NO FOE ON THE FIELD", PD_MUTED, PD_MUTED_SHADOW);
@@ -370,10 +412,19 @@ static void info(struct pd_canvas* c, const struct battle_data* d, const struct 
     y += ROW;
     rule(c, ix, y, iw);
     y += RULE;
+    // CATCH: a wild foe's odds with each ball, over the moves.
+    char odds[48];
+    if (catch_line(d, s, def, iw - pd_text_width("CATCH") - 8, odds, sizeof odds)) {
+        pd_text(c, ix, y, "CATCH", PD_VALUE, PD_VALUE_SHADOW);
+        pd_text_right(c, ix + iw, y, odds, PD_LABEL, PD_LABEL_SHADOW);
+        y += LINE + 2;
+    }
     int gap = 4;
     int bw = (iw - gap) / 2, bh = (iy + ih - y - gap) / 2;
+    const struct pd_battle_mon* atk = &s->battlers[PD_POS_PLAYER_LEFT];
     for (int i = 0; i < PD_NUM_MOVES; i++) {
-        move_cell(c, d, ix + (i % 2) * (bw + gap), y + (i / 2) * (bh + gap), bw, bh, you->moves[i], you->pp[i], foe);
+        move_cell(c, d, ix + (i % 2) * (bw + gap), y + (i / 2) * (bh + gap), bw, bh, you->moves[i], you->pp[i], foe,
+                  atk, def);
     }
 }
 
@@ -638,7 +689,7 @@ static void focus_mon_page(struct pd_canvas* c, const struct battle_data* d, con
         int gap = 4, bw = (iw - gap) / 2, bh = (movesH - gap) / 2;
         for (int i = 0; i < PD_NUM_MOVES; i++)
             move_cell(c, d, ix + (i % 2) * (bw + gap), y + (i / 2) * (bh + gap), bw, bh, m->moves[i], m->pp[i],
-                      hints ? other : NULL);
+                      hints ? other : NULL, NULL, NULL);
     } else {
         pd_text(c, ix, y, "NO MOVE DATA", PD_MUTED, PD_MUTED_SHADOW);
     }
@@ -789,7 +840,12 @@ void ui_battle_tab(struct pd_ui* ui, struct pd_canvas* c, const struct pd_game* 
     if (ui->battlePane == 2 && !statsOk) ui->battlePane = 0;
     if (ui->battlePane == 2) stats_pane(ui, c, &data, s, ix, iy, iw, ih);
     else if (ui->battlePane) suggestions(c, &data, s, foe, foeState, ix, iy, iw, ih);
-    else info(c, &data, s, foe, foeState, &you, ix, iy, iw, ih);
+    else {
+        // The damage goes on the foe out: the FOE TEAM's shown one only when it's that one.
+        const struct pd_battle_mon* out = &s->battlers[PD_POS_OPPONENT_LEFT];
+        bool same = out->species && (!party || (party->species == out->species && party->level == out->level));
+        info(c, &data, s, foe, foeState, &you, ix, iy, iw, ih, same ? out : NULL);
+    }
 
     // The bar: the other pane's button, then the FOE TEAM.
     // One width for both, so the same spot flips back.
@@ -939,8 +995,9 @@ int pd_ui_switch_pick(const struct pd_game* g, const struct pd_snapshot* s) {
 // --- LAYOUT's BATTLE RIGHT WING ---
 
 const char* const pd_battle_section_names[PD_BATTLE_SECTIONS] = {"FOE AND YOU", "MOVES", "SPEED", "FOE IVS",
-                                                                 "SWITCH TO", "FOE TEAM"};
-const int pd_battle_default[] = {PD_BS_CARDS, PD_BS_MOVES, PD_BS_SPEED, PD_BS_FOE_STATS, PD_BS_SWITCH, PD_BS_FOE_TEAM};
+                                                                 "SWITCH TO", "FOE TEAM", "CATCH"};
+const int pd_battle_default[] = {PD_BS_CARDS, PD_BS_MOVES, PD_BS_CATCH, PD_BS_SPEED, PD_BS_FOE_STATS, PD_BS_SWITCH,
+                                 PD_BS_FOE_TEAM};
 const int pd_battle_default_count = sizeof pd_battle_default / sizeof pd_battle_default[0];
 const int* pd_ui_battle_list;
 int pd_ui_battle_count;
@@ -1006,6 +1063,7 @@ static int moves_min_h(void) {
 }
 
 // A section's height across the wing; 0 = nothing to show.
+static bool wing_catch(const struct wing* w, int iw, char* out, size_t len);
 static int section_h(const struct wing* w, int sec) {
     switch (sec) {
     case PD_BS_CARDS: {
@@ -1023,6 +1081,10 @@ static int section_h(const struct wing* w, int sec) {
     case PD_BS_FOE_STATS: return w->foeStats ? LINE + 10 + LINE + 2 + LINE + 2 : 0;
     case PD_BS_SWITCH: return w->better ? LINE + 2 : 0;
     case PD_BS_FOE_TEAM: return w->s->isTrainer && w->s->foeCount >= 2 && !w->d->source ? BAR_H - 6 : 0;
+    case PD_BS_CATCH: {
+        char odds[48];
+        return wing_catch(w, 400, odds, sizeof odds) ? LINE + 2 : 0;
+    }
     }
     return 0;
 }
@@ -1080,7 +1142,11 @@ static int draw_cards(struct pd_canvas* c, const struct wing* w, int ix, int y, 
 
 // A move for the wing: name and PP; its kind and verdict; then (detail) its power and accuracy.
 static void wing_move(struct pd_canvas* c, const struct battle_data* d, int x, int y, int w, int h, int move, int pp,
-                      const struct mon_view* foe, bool detail) {
+                      const struct mon_view* foe, bool detail, const struct pd_battle_mon* atk,
+                      const struct pd_battle_mon* def) {
+    char dmg[24];
+    uint32_t dc = PD_LABEL, ds = PD_LABEL_SHADOW;
+    bool hasDmg = foe && move_damage(d, move, atk, def, dmg, sizeof dmg, &dc, &ds);
     char buf[40];
     pd_round_rect(c, x, y, w, h, 3, PD_LIST_FILL);
     if (!move) return;
@@ -1090,7 +1156,11 @@ static void wing_move(struct pd_canvas* c, const struct battle_data* d, int x, i
         const char* text = "";
         uint32_t color = PD_MUTED, shadow = PD_MUTED_SHADOW;
         char ppText1[12];
-        if (move_power(d, move) && foe) {
+        if (hasDmg) { // the damage says more than the verdict on one line
+            text = dmg;
+            color = dc;
+            shadow = ds;
+        } else if (move_power(d, move) && foe) {
             verdict(pd_type_multiplier_pct(d->game, move_type(d, move), foe->type1, foe->type2), &text, &color, &shadow);
         } else {
             snprintf(ppText1, sizeof(ppText1), "PP %d", pp);
@@ -1127,7 +1197,9 @@ static void wing_move(struct pd_canvas* c, const struct battle_data* d, int x, i
     } else if (foe) {
         verdict(pd_type_multiplier_pct(d->game, move_type(d, move), foe->type1, foe->type2), &text, &color, &shadow);
     }
-    pd_text_fit(c, vx, ty, ix + iw - vx, text, color, shadow);
+    int dw = hasDmg ? pd_text_width(dmg) : 0;
+    if (dw) pd_text_right(c, ix + iw, ty, dmg, dc, ds);
+    pd_text_fit(c, vx, ty, ix + iw - vx - (dw ? dw + 6 : 0), text, color, shadow);
     if (!detail) return;
     ty += LINE + 1;
     int power = move_power(d, move), acc = d->source ? -1 : pd_move_accuracy(d->game, move);
@@ -1148,8 +1220,20 @@ static int draw_moves(struct pd_canvas* c, const struct wing* w, int ix, int y, 
     bool detail = w->detail && cellH >= 3 * LINE + 2;
     if (cellH < 2 * LINE && cellH > MOVE_ROW_MIN) cellH = MOVE_ROW_MIN;
     for (int i = 0; i < PD_NUM_MOVES && cellH >= MOVE_ROW_MIN; i++)
-        wing_move(c, w->d, ix, y + i * (cellH + MOVE_GAP), iw, cellH, w->you.moves[i], w->you.pp[i], w->foe, detail);
+        wing_move(c, w->d, ix, y + i * (cellH + MOVE_GAP), iw, cellH, w->you.moves[i], w->you.pp[i], w->foe, detail,
+                  w->youB, w->foeB);
     return PD_NUM_MOVES * cellH + (PD_NUM_MOVES - 1) * MOVE_GAP;
+}
+
+static bool wing_catch(const struct wing* w, int iw, char* out, size_t len) {
+    return catch_line(w->d, w->s, w->foeB, iw - pd_text_width("CATCH") - 5, out, len);
+}
+
+static void draw_catch(struct pd_canvas* c, const struct wing* w, int ix, int y, int iw) {
+    char odds[48];
+    if (!wing_catch(w, iw, odds, sizeof odds)) return;
+    pd_text(c, ix, y, "CATCH", PD_VALUE, PD_VALUE_SHADOW);
+    pd_text_right(c, ix + iw, y, odds, PD_LABEL, PD_LABEL_SHADOW);
 }
 
 static void draw_speed(struct pd_canvas* c, const struct wing* w, int ix, int y, int iw) {
@@ -1290,7 +1374,7 @@ void pd_ui_battle_panel(struct pd_canvas* c, const struct pd_game* g, const stru
         int h = on[list[i]] ? section_h(&w, list[i]) : 0;
         if (h) total += h + (total ? RULE : 0);
     }
-    static const int DROP[] = {-1, PD_BS_SWITCH, PD_BS_FOE_TEAM, PD_BS_SPEED};
+    static const int DROP[] = {-1, PD_BS_SWITCH, PD_BS_FOE_TEAM, PD_BS_SPEED, PD_BS_CATCH};
     for (size_t k = 0; k < sizeof DROP / sizeof DROP[0] && total > room; k++) {
         if (DROP[k] < 0) w.detail = false;
         else on[DROP[k]] = false;
@@ -1332,6 +1416,7 @@ void pd_ui_battle_panel(struct pd_canvas* c, const struct pd_game* g, const stru
             break;
         }
         case PD_BS_SPEED: draw_speed(c, &w, ix, y + 1, iw); y += h; break;
+        case PD_BS_CATCH: draw_catch(c, &w, ix, y + 1, iw); y += h; break;
         case PD_BS_FOE_STATS: draw_foe_stats(c, &w, ix, y + 1, iw); y += h; break;
         case PD_BS_SWITCH: draw_switch(c, &w, ix, y + 1, iw); y += h; break;
         case PD_BS_FOE_TEAM: draw_foe_team(c, &w, ix, y, iw, h); y += h; break;

@@ -837,8 +837,9 @@ extern bool pd_ui_party_types;
 // LAYOUT's BATTLE RIGHT WING: pd_ui_battle_panel's sections, in order (NULL = pd_battle_default). When they don't all
 // fit, the moves lose their power and accuracy line, then SWITCH TO goes, then FOE TEAM, then the rest from the
 // bottom; the cards, the moves and FOE IVS stay.
+// CATCH (a wild foe's odds with each ball) came last, so saved lists keep their numbers.
 enum pd_battle_section { PD_BS_CARDS, PD_BS_MOVES, PD_BS_SPEED, PD_BS_FOE_STATS, PD_BS_SWITCH, PD_BS_FOE_TEAM,
-                         PD_BATTLE_SECTIONS };
+                         PD_BS_CATCH, PD_BATTLE_SECTIONS };
 extern const char* const pd_battle_section_names[PD_BATTLE_SECTIONS];
 extern const int pd_battle_default[];
 extern const int pd_battle_default_count;

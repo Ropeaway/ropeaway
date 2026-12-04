@@ -1046,13 +1046,20 @@ These rows in the companion's `SETTINGS` change how the game looks:
     its ability, held item, stat changes, a star if it's shiny and whether you
     have caught one), `MOVES`, `SPEED` (who moves first), `FOE IVS` (only with
     `FOE IVS` on), `SWITCH TO` (the party member that does best against the
-    foe, with a green rim round its card in the left wing) and `FOE TEAM` (a
-    trainer's other ones).
+    foe, with a green rim round its card in the left wing), `FOE TEAM` (a
+    trainer's other ones) and `CATCH` (a wild one's chance of being caught with
+    a x1, x1.5 and x2 ball, from its HP and status right now).
   - Each move shows its PP, whether it's physical, special or status, what it
-    does to the foe, and its power and accuracy. A hack that changed its moves
-    shows its own numbers. When the wing runs short, the power and accuracy
-    line goes first, then `SWITCH TO`, `FOE TEAM`, `SPEED` and `FOE IVS`;
-    the moves shrink to a line each before they go.
+    does to the foe, how much of the foe's HP it takes (`31-37%`, the lowest
+    and highest roll), `KO` when even the lowest roll finishes it and `KO?`
+    when only the highest might, and its power and accuracy. The damage is an
+    estimate from both sides' stats, levels and stat changes; critical hits,
+    abilities, held items and weather aren't counted. A hack that changed its
+    moves shows its own numbers. When the wing runs short, the power and
+    accuracy line goes first, then `SWITCH TO`, `FOE TEAM`, `SPEED`, `CATCH` and
+    `FOE IVS`; the moves shrink to a line each (their damage, or their verdict)
+    before they go. The companion's `BATTLE` tab shows the same damage on its
+    move cards and the `CATCH` line above them.
 
   Anything your game doesn't tell the app is left out.
 - **Wings**: the party fills the left wing top to bottom, a card a Pokemon with

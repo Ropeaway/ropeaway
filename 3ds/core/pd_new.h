@@ -13,6 +13,7 @@ enum pd_new_feature {
     PD_NEW_SPOILERS,    // SETTINGS > COMPANION > SPOILERS
     PD_NEW_LEVEL_UP,    // SETTINGS > QUALITY OF LIFE > LEVEL UP ALL
     PD_NEW_DOCKED,      // the desktop host's SETTINGS > SCREEN > DOCKED (linux/docked.h)
+    PD_NEW_BATTLE_CALC, // damage ranges on the moves and the battle wing's CATCH (LAYOUT > BATTLE RIGHT WING)
     PD_NEW_COUNT
 };
 
