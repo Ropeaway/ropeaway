@@ -96,9 +96,8 @@ void pd_look_apply(const struct pd_game* g, const struct pd_settings* s) {
     pd_tr_apply(language, g ? g->language : 0);
     int dark = s && s->darkMode ? 1 : 0;
     pd_dark = dark;
-    const struct pd_theme* theme = &pd_themes[0];
-    for (int i = 0; s && i < pd_theme_count; i++)
-        if (pd_themes[i].id == s->theme) theme = &pd_themes[i];
+    const struct pd_theme* theme = s ? pd_theme_find(s->theme) : NULL;
+    if (!theme) theme = &pd_themes[0];
     const struct pd_game_entry* e = g ? g->entry : NULL;
     const struct pd_gb_config* gb = g && g->cfg ? g->cfg->gb : NULL;
     pd_gb_look = gb != NULL;
