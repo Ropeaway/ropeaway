@@ -11,6 +11,8 @@
 #define STB_IMAGE_IMPLEMENTATION
 #define STBI_ONLY_PNG
 #define STBI_ONLY_JPEG
+#define STBI_ONLY_GIF // MY LOOK's pictures (my_look.c) too
+#define STBI_ONLY_BMP
 #define STBI_NO_STDIO_FAILURE_STRINGS
 #if defined(__GNUC__)
 #pragma GCC diagnostic push

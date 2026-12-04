@@ -513,6 +513,14 @@ static void full_rows(struct pd_ui* ui, struct pd_canvas* c, const struct pd_gam
         setting(ui, c, ix, &y, iw, SETTING_APP_VIEW, "VIEW", st->viewModern ? "MODERN" : "RETRO");
         if (host->newTags & (1u << PD_NEW_VIEW)) ui_new_badge(c, ix, ry, "VIEW");
     }
+    if (host->hasMyLook) {
+        // MY LOOK's pictures are added in the game list's SETTINGS; here, which of them shows.
+        int ry = y;
+        setting(ui, c, ix, &y, iw, SETTING_SIDE_BARS, "SIDE BARS", pd_side_bars_name(st->sideBars));
+        if (host->newTags & (1u << PD_NEW_MY_LOOK)) ui_new_badge(c, ix, ry, "SIDE BARS");
+        if (host->lookPictures & (1u << PD_LOOK_SLOT_APP | 1u << PD_LOOK_SLOT_COMPANION))
+            setting(ui, c, ix, &y, iw, SETTING_COMPANION_BG, "COMPANION BACKGROUND", pd_look_bg_name(st->companionBackground));
+    }
     setting(ui, c, ix, &y, iw, SETTING_THEME, "THEME", themeName);
     setting(ui, c, ix, &y, iw, SETTING_DARK, "DARK MODE", st->darkAuto ? "AUTO" : on_off(st->darkMode));
     if (host->hasPerf) setting(ui, c, ix, &y, iw, SETTING_PERF, "FPS / CPU", on_off(st->showPerf));

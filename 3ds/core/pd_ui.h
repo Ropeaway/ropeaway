@@ -104,6 +104,16 @@ enum { PD_HOTKEY_L3 = 6, PD_HOTKEY_R3 = 7, PD_HOTKEY_L2 = 8, PD_HOTKEY_R2 = 9 };
 enum { PD_HOTKEY_DO_FF = 3, PD_HOTKEY_DO_ZOOM_IN = 11, PD_HOTKEY_DO_ZOOM_OUT = 12 };
 #define PD_BAR_LIST_MAX 32
 #define PD_WING_LIST_MAX 24
+// MY LOOK's values (pd_settings.appBackground / companionBackground / sideBars) and the host's picture slots.
+enum pd_look_bg { PD_LOOK_BG_DEFAULT, PD_LOOK_BG_PICTURE, PD_LOOK_BG_SAME_AS_APP, PD_LOOK_BGS };
+enum pd_side_bars { PD_SIDE_BARS_DEFAULT, PD_SIDE_BARS_BLACK, PD_SIDE_BARS_PICTURES, PD_SIDE_BARS_COUNT };
+enum pd_look_slot { PD_LOOK_SLOT_APP, PD_LOOK_SLOT_COMPANION, PD_LOOK_SLOT_LEFT_BAR, PD_LOOK_SLOT_RIGHT_BAR, PD_LOOK_SLOTS };
+const char* pd_look_bg_name(int bg);      // "DEFAULT", "MY PICTURE", "SAME AS APP"
+const char* pd_side_bars_name(int bars);  // "DEFAULT", "BLACK", "MY PICTURES"
+// The next value a tap on the row steps to, skipping a picture value with no picture for it ([pictures]: 1 << slot).
+int pd_look_bg_next(int bg, unsigned pictures);
+int pd_side_bars_next(int bars, unsigned pictures);
+
 struct pd_settings {
     int screenMode; // enum pd_screen_mode
     int ffSpeed;    // FF SPEED in percent (a PD_FF_SPEEDS step: 150 = 1.5x), 0 = MAX
@@ -174,6 +184,12 @@ struct pd_settings {
     bool cheats;     // CHEATS: the game's file's codes on
     int theme;       // THEME: a pd_themes[] id
     bool viewModern; // VIEW: MODERN (smooth cards on a soft page, pd_style's pd_modern) or RETRO (the pixel windows)
+    // MY LOOK (hosts with hasMyLook): the pictures the player added, kept by the host. APP BACKGROUND (enum
+    // pd_look_bg: DEFAULT / MY PICTURE) behind the game list and its menus, COMPANION BACKGROUND (DEFAULT / MY PICTURE /
+    // SAME AS APP) behind the companion's tabs, SIDE BARS (enum pd_side_bars) beside the game.
+    int appBackground;
+    int companionBackground;
+    int sideBars;
     // Hosts with hasCompanionView (the Linux / Windows host): where the companion goes, enum pd_companion_view, and
     // SIDE PANEL's lock (the panel kept beside the game).
     int companionView;
@@ -435,6 +451,8 @@ struct pd_host_info {
     bool levelUpFits;        // LEVEL UP ALL: the game's records and tables are known (pd_lvl_tables_for)
     bool hasWildPin;         // the host shows WILD PIN (N/A unless wildPinFits)
     bool hasView;            // the host shows VIEW (RETRO / MODERN) in SCREEN
+    bool hasMyLook;          // the host keeps MY LOOK's pictures: SCREEN shows SIDE BARS, and COMPANION BACKGROUND ...
+    unsigned lookPictures;   // ... while there's a picture for it: 1 << each PD_LOOK_SLOT_* the player added
     bool wildPinFits;        // the game's wild tables can be pinned (pd_wild_pin_offered)
     int wildPinSpecies;      // the species pinned on the player's map (0 = none) ...
     int wildPinMethod;       // ... and its enum pd_pin_method
@@ -718,6 +736,7 @@ struct pd_ui {
     struct pd_achievements* achievements;
     int achFilter, achPage, achScroll, achBoardScroll;
     unsigned newTags; // the host's PD_NEW_* bits as of the last draw (for the overlays, which get no host)
+    unsigned lookPictures; // the host's MY LOOK pictures as of the last draw (pd_host_info.lookPictures)
     bool summaryEvolve; // the open summary's Pokémon gets EVOLVE (set from host->evolveTarget)
     bool summaryHatch;  // ... an Egg in the party gets HATCH (QUICK HATCH)
     // WILD PIN: GUIDE > HERE's PINs this draw (set from the host), and the row a tap asked for (PD_ACTION_WILD_PIN).

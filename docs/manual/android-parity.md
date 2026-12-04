@@ -39,6 +39,8 @@ the fork's README.
 - **Sound**: `GAME VOLUME` and `MUTE GAME`.
 - **Look**: `THEME`, `DARK MODE` and `VIEW` (`RETRO` or `MODERN`; see
   [Windows](windows.md#view)).
+- **My look**: your own pictures for `APP BACKGROUND`, `COMPANION BACKGROUND`
+  and the `SIDE BARS` beside the game (see [Windows](windows.md#my-look)).
 - **Language**: `LANGUAGE`, with the companion's menus in French, German,
   Italian, Spanish and both Portuguese choices (see
   [Windows](windows.md#language)).
@@ -95,6 +97,8 @@ and Berry Pots, and the `DEX` tab in Modern Emerald.
   stick come next.
 - The rest of the `MAKEOVER` group: `PLAYER LOOK`, `RIVAL LOOK`, `TEXT LOOK` and `FOLLOWER`. `DAY AND NIGHT` is in.
 - `OVERLAY` frames and touch control skins.
+- The rest of `MY LOOK`: your own themes (`CREATE A THEME`, `ADD A THEME`) and
+  fonts, and moving GIF pictures. DS games don't show your pictures yet.
 - Japanese and Korean menus (their letters aren't in the
   desktop's fonts yet).
 
