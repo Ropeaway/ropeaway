@@ -553,7 +553,11 @@ Every change, one line each (a pull request that changes what the fork adds upda
   behind the game list (`APP BACKGROUND`), behind the companion (`COMPANION BACKGROUND`, or `SAME AS APP`) and in the
   room beside the game (`SIDE BARS`: `DEFAULT`, `BLACK` or `MY PICTURES` with a `LEFT BAR` and `RIGHT BAR`). Picked
   with the file browser or dropped on the window, checked by their bytes and sides before they're kept in
-  `DATA/look`, cut to fill and a little darker in dark mode. Own themes and fonts aren't ported yet.
+  `DATA/look`, cut to fill and a little darker in dark mode. `MY THEMES` (upstream's ThemeDraft / ThemeFiles): `CREATE A THEME`,
+  `ADD A THEME` (a `.json` theme file, picked or dropped, checked before it's kept in `DATA/look/themes`) and an
+  editor (`NAME`, `COLOR`, `WINDOW TINT`, `TEXT COLOR`, `SECOND COLOR`, `WEAR IT`, `EXPORT`, `DELETE THEME`); up to 7,
+  listed in `THEME` after the app's own, the look worked out from the colour at run time. Android's page, glows and
+  font fields are kept but not drawn. Own fonts aren't ported yet.
 - **ART STYLE** on the desktop host (`SETTINGS` > `LIBRARY`): the game list's tiles are SteamGridDB's tall 600 x 900
   shape by default (`TALL`), or the game's own box (`BOX`), always filled edge to edge with no black bars (art of
   another shape over a blurred copy of itself). With a SteamGridDB key, `TALL` looks for tall art first and keeps the

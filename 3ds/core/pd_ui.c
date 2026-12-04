@@ -621,9 +621,9 @@ static void act(struct pd_ui* ui, int id) {
             int i = id - HIT_OPTION;
             if (ui->overlay == PD_OVERLAY_PICK_THEME) {
                 int n = 0;
-                for (int k = 0; k < pd_theme_count; k++) {
-                    if (pd_themes[k].seasonal) continue;
-                    if (n++ == i) ui->settings->theme = pd_themes[k].id;
+                for (int k = 0; k < pd_theme_total(); k++) {
+                    if (pd_theme_at(k)->seasonal) continue;
+                    if (n++ == i) ui->settings->theme = pd_theme_at(k)->id;
                 }
             }
             if (ui->overlay == PD_OVERLAY_PICK_SCREEN) ui->settings->screenMode = i + (ui->pixelOff ? 1 : 0);

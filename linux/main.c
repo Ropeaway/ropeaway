@@ -60,6 +60,7 @@
 #include "bps.h"
 #include "bezel.h"
 #include "my_look.h"
+#include "my_themes.h"
 #include "wing_toast.h"
 #include "shader.h"
 #include "slang.h"
@@ -6615,10 +6616,10 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
     tvSafe = settings.tvSafe;
     pocket_shader_brightness(settings.brightness);
     // DARK MODE and THEME: the core's look follows them (the wings, the strips, the HUD, the companion).
-    static int lookKey = -1;
+    static long long lookKey = -1;
     pd_settings_follow_system(&settings); // DARK MODE AUTO: the system's theme, looked at every few seconds
     // LANGUAGE too: the HUD and the panels are drawn again in the new words.
-    int lookNow = (settings.darkMode ? 1 : 0) | settings.theme << 1 | (settings.language + 1) << 8;
+    long long lookNow = (settings.darkMode ? 1 : 0) | (settings.language + 1) << 1 | (long long)settings.theme << 8;
     if (lookNow != lookKey) {
       lookKey = lookNow;
       pd_look_apply(&game, &settings);
@@ -9269,7 +9270,8 @@ static bool app_theme_new(void) {
 /* MY LOOK (upstream's CustomLook): the player's own pictures behind the game list (APP BACKGROUND), behind the
  * companion (COMPANION BACKGROUND) and beside the game (SIDE BARS). A row's A opens its choices; a picture dropped on
  * the window goes to the row selected. The pictures are kept in DATA/look (my_look.h). */
-enum { LOOK_ROW_APP = 1, LOOK_ROW_COMPANION, LOOK_ROW_BARS, LOOK_ROW_LEFT, LOOK_ROW_RIGHT };
+enum { LOOK_ROW_APP = 1, LOOK_ROW_COMPANION, LOOK_ROW_BARS, LOOK_ROW_LEFT, LOOK_ROW_RIGHT, LOOK_ROW_CREATE,
+       LOOK_ROW_ADD, LOOK_ROW_THEME = 100 };
 static int look_row_slot(int id) {
   return id == LOOK_ROW_APP         ? PD_LOOK_SLOT_APP
          : id == LOOK_ROW_COMPANION ? PD_LOOK_SLOT_COMPANION
@@ -9316,6 +9318,205 @@ static void my_look_drop(struct pd_settings *st, const char *ini, int slot) {
     st->sideBars = PD_SIDE_BARS_DEFAULT;
   pd_settings_save(st, ini);
 }
+/* MY LOOK > MY THEMES: the ready colours a theme's COLOR / SECOND COLOR / TEXT COLOR offer. */
+static const struct {
+  const char *name;
+  uint32_t rgb;
+} THEME_COLORS[] = {{"BLUE", 0x3D6FE0},  {"SKY", 0x2E9BD9},    {"TEAL", 0x1A9E96},   {"GREEN", 0x2E9E4F},
+                    {"YELLOW", 0xC99A00}, {"ORANGE", 0xE57A1F}, {"RED", 0xD93A3A},    {"PINK", 0xD9479A},
+                    {"PURPLE", 0x7A4FD9}, {"BROWN", 0x8A5A3C},  {"GREY", 0x6B7280}};
+enum { THEME_COLOR_COUNT = sizeof THEME_COLORS / sizeof THEME_COLORS[0] };
+/* A colour's name among the ready ones, else its #RRGGBB (in BUF). */
+static const char *theme_color_name(uint32_t rgb, char *buf, size_t size) {
+  for (int i = 0; i < THEME_COLOR_COUNT; i++)
+    if (THEME_COLORS[i].rgb == (rgb & 0xFFFFFF))
+      return THEME_COLORS[i].name;
+  snprintf(buf, size, "#%06X", rgb & 0xFFFFFF);
+  return buf;
+}
+/* A colour picked from the ready ones or typed (#RRGGBB); FIRST, when set, is a row of its own ahead of them that
+ * answers 1 (SAME AS COLOR, AUTO); THEME, when set, a second (THEME COLOR) that answers 2. 0: nothing picked. */
+static int theme_color_pick(const char *title, uint32_t now, const char *first, bool firstOn, const char *theme,
+                            uint32_t *out) {
+  const char *items[THEME_COLOR_COUNT + 3];
+  int n = 0, selected = 0, base;
+  if (first) {
+    if (firstOn)
+      selected = n;
+    items[n++] = first;
+  }
+  if (theme)
+    items[n++] = theme;
+  base = n;
+  for (int i = 0; i < THEME_COLOR_COUNT; i++) {
+    if (!firstOn && THEME_COLORS[i].rgb == (now & 0xFFFFFF))
+      selected = n;
+    items[n++] = THEME_COLORS[i].name;
+  }
+  items[n++] = "TYPE A COLOR";
+  int pick = menu_pick_hint(title, "A colour of your own: TYPE A COLOR, like 3D6FE0", items, n, selected);
+  if (pick < 0)
+    return 0;
+  if (first && pick == 0)
+    return 1;
+  if (theme && pick == (first ? 1 : 0))
+    return 2;
+  if (pick < n - 1) {
+    *out = THEME_COLORS[pick - base].rgb;
+    return 3;
+  }
+  char typed[16];
+  snprintf(typed, sizeof typed, "%06X", now & 0xFFFFFF);
+  if (!text_entry("TYPE A COLOR (RRGGBB)", typed, sizeof typed))
+    return 0;
+  if (!my_theme_color(typed, out)) {
+    notice("Not a colour: six of 0-9 and A-F, like 3D6FE0");
+    return 0;
+  }
+  return 3;
+}
+/* A theme's page (upstream's EDIT THEME): every change kept at once, and worn if it's the theme on. */
+static void my_theme_page(int id) {
+  char ini[1100];
+  snprintf(ini, sizeof ini, "%s/settings.ini", root);
+  int selected = -1;
+  enum { T_NAME = 1, T_COLOR, T_TINT, T_TEXT, T_SECOND, T_WEAR, T_EXPORT, T_DELETE };
+  while (running) {
+    const struct my_theme *found = my_themes_find(id);
+    if (!found)
+      return;
+    struct my_theme t = *found;
+    struct pd_settings st;
+    pd_settings_load(&st, ini);
+    library_look(&st); // the page wears the theme while it's the one on
+    static char rows[12][96];
+    const char *items[12];
+    int ids[12], n = 0;
+    char c1[16], c2[16];
+#define ROW(rid, ...)                                                                                                  \
+  do {                                                                                                                 \
+    snprintf(rows[n], sizeof rows[n], __VA_ARGS__);                                                                    \
+    ids[n++] = (rid);                                                                                                  \
+  } while (0)
+    ROW(T_NAME, "NAME\t%s", t.spec.name);
+    ROW(T_COLOR, "COLOR\t%s", theme_color_name(t.spec.color, c1, sizeof c1));
+    ROW(T_TINT, "WINDOW TINT\t%d", t.spec.tint);
+    ROW(T_TEXT, "TEXT COLOR\t%s", !t.spec.hasText ? "AUTO" : theme_color_name(t.spec.text, c2, sizeof c2));
+    ROW(T_SECOND, "SECOND COLOR\t%s",
+        !t.spec.hasSecond ? "SAME AS COLOR" : theme_color_name(t.spec.second, c2, sizeof c2));
+    if (st.theme == id)
+      ROW(0, "WEAR IT\t" PD_MENU_MUTED "WORN");
+    else
+      ROW(T_WEAR, "WEAR IT");
+    ROW(T_EXPORT, "EXPORT" PD_MENU_PAGE);
+    ROW(T_DELETE, "DELETE THEME");
+#undef ROW
+    for (int i = 0; i < n; i++)
+      items[i] = rows[i];
+    char title[64];
+    snprintf(title, sizeof title, "EDIT THEME: %s", t.spec.name);
+    int pick = menu_pick(title, items, n, selected >= 0 ? selected : 0);
+    if (pick < 0)
+      return;
+    selected = pick;
+    bool keep = true;
+    uint32_t c;
+    switch (ids[pick]) {
+    case T_NAME: {
+      char name[64];
+      snprintf(name, sizeof name, "%s", t.spec.name);
+      keep = text_entry("THEME NAME", name, sizeof name) && my_theme_clean_name(name, t.spec.name, sizeof t.spec.name);
+      break;
+    }
+    case T_COLOR:
+      keep = theme_color_pick("COLOR", t.spec.color, NULL, false, NULL, &c) == 3;
+      if (keep) {
+        // A new colour: what was worked out from the old one goes, so the whole theme follows (ThemeDraft.recolored).
+        t.spec.color = c;
+        t.spec.hasDarkColor = t.spec.hasGameTint = t.hasPage = false;
+        t.glowCount = 0;
+      }
+      break;
+    case T_TINT: {
+      static const char *const TINTS[] = {"0", "10", "20", "30", "40", "50", "60", "70", "80", "90", "100"};
+      int at = menu_pick_hint("WINDOW TINT", "How much the windows take the colour: 0 is plain grey", TINTS, 11,
+                              (t.spec.tint + 5) / 10);
+      keep = at >= 0;
+      if (keep)
+        t.spec.tint = at * 10;
+      break;
+    }
+    case T_TEXT: {
+      int r = theme_color_pick("TEXT COLOR", t.spec.text, "AUTO", !t.spec.hasText, "THEME COLOR", &c);
+      keep = r != 0;
+      if (r == 1)
+        t.spec.hasText = t.spec.hasDarkText = false;
+      else if (r == 2)
+        t.spec.hasText = true, t.spec.text = pd_hsl(pd_hue_of(t.spec.color), 0.6f, 0.25f), t.spec.hasDarkText = false;
+      else if (r == 3)
+        t.spec.hasText = true, t.spec.text = c, t.spec.hasDarkText = false;
+      break;
+    }
+    case T_SECOND: {
+      int r = theme_color_pick("SECOND COLOR", t.spec.second, "SAME AS COLOR", !t.spec.hasSecond, NULL, &c);
+      keep = r != 0;
+      if (r == 1)
+        t.spec.hasSecond = false;
+      else if (r == 3)
+        t.spec.hasSecond = true, t.spec.second = c;
+      break;
+    }
+    case T_WEAR:
+      st.theme = id;
+      pd_settings_save(&st, ini);
+      keep = false;
+      break;
+    case T_EXPORT: {
+      char dir[POCKET_FOLDER_MAX], out[POCKET_FOLDER_MAX + 64];
+      keep = false;
+      if (browse_path(dir, sizeof dir, NULL, "PICK A FOLDER FOR THE THEME")) {
+        if (my_themes_export(&t, dir, out, sizeof out)) {
+          char line[POCKET_FOLDER_MAX + 160];
+          snprintf(line, sizeof line, "Theme saved: %s. ADD A THEME takes it on another PC.", out);
+          notice(line);
+        } else
+          notice("Couldn't save the theme there");
+      }
+      break;
+    }
+    case T_DELETE: {
+      static const char *const ask[] = {"KEEP IT", "DELETE"};
+      keep = false;
+      if (menu_pick("DELETE THEME?", ask, 2, 0) == 1) {
+        my_themes_delete(root, id);
+        if (st.theme == id) { // the theme on goes: back to the default
+          st.theme = pd_themes[0].id;
+          pd_settings_save(&st, ini);
+        }
+        return;
+      }
+      break;
+    }
+    }
+    if (keep && !my_themes_save(root, &t))
+      notice("Couldn't keep the theme");
+  }
+}
+/* ADD A THEME: the theme file at FILE kept and worn. */
+static void my_theme_take(struct pd_settings *st, const char *ini, const char *file) {
+  char err[96], line[160];
+  int id = my_themes_add_file(root, file, err, sizeof err);
+  if (id < 0) {
+    snprintf(line, sizeof line, "Not added: %s", err);
+    notice(line);
+    return;
+  }
+  st->theme = id;
+  pd_settings_save(st, ini);
+  const struct my_theme *t = my_themes_find(id);
+  snprintf(line, sizeof line, "Theme added and worn: %s", t ? t->spec.name : "");
+  notice(line);
+}
 static void my_look_screen(void) {
   char ini[1100];
   snprintf(ini, sizeof ini, "%s/settings.ini", root);
@@ -9327,9 +9528,9 @@ static void my_look_screen(void) {
     unsigned has = my_look_pictures(root);
     bool app = has & 1u << PD_LOOK_SLOT_APP, comp = has & 1u << PD_LOOK_SLOT_COMPANION;
     bool left = has & 1u << PD_LOOK_SLOT_LEFT_BAR, right = has & 1u << PD_LOOK_SLOT_RIGHT_BAR;
-    static char rows[12][96];
-    const char *items[12];
-    int ids[12], n = 0;
+    static char rows[24][96];
+    const char *items[24];
+    int ids[24], n = 0;
 #define ROW(id, ...)                                                                                                   \
   do {                                                                                                                 \
     snprintf(rows[n], sizeof rows[n], __VA_ARGS__);                                                                    \
@@ -9347,12 +9548,22 @@ static void my_look_screen(void) {
         pd_side_bars_name(st.sideBars == PD_SIDE_BARS_PICTURES && !left && !right ? PD_SIDE_BARS_DEFAULT : st.sideBars));
     ROW(LOOK_ROW_LEFT, "LEFT BAR\t%s", left ? "PICTURE" : "NONE");
     ROW(LOOK_ROW_RIGHT, "RIGHT BAR\t%s", right ? "PICTURE" : "NONE");
-    ROW(0, PD_MENU_MUTED "PNG, JPEG, GIF OR BMP. DROP ONE ON THE WINDOW FOR THE ROW PICKED");
+    ROW(0, PD_MENU_GROUP "MY THEMES");
+    for (int i = 0; i < my_themes_count(); i++) {
+      const struct my_theme *t = my_themes_at(i);
+      if (st.theme == t->spec.id)
+        ROW(LOOK_ROW_THEME + i, "%s\tWORN", t->spec.name);
+      else
+        ROW(LOOK_ROW_THEME + i, "%s" PD_MENU_PAGE, t->spec.name);
+    }
+    ROW(LOOK_ROW_CREATE, "CREATE A THEME");
+    ROW(LOOK_ROW_ADD, "ADD A THEME");
 #undef ROW
     for (int i = 0; i < n; i++)
       items[i] = rows[i];
     struct pd_menu m;
     pd_menu_init(&m, "MY LOOK", items, n);
+    m.hint = "PICTURES: PNG, JPEG, GIF OR BMP. THEMES: .JSON. DROP ONE ON THE WINDOW TO ADD IT";
     if (selected >= 0 && selected < n && pd_menu_pickable(&m, selected))
       m.selected = selected;
     else if (!pd_menu_pickable(&m, m.selected))
@@ -9374,6 +9585,15 @@ static void my_look_screen(void) {
       int tapped = menu_taps(&m);
       if (tapped >= 0)
         pick = tapped;
+      if (droppedFile && strlen(droppedFile) > 5 && !strcasecmp(droppedFile + strlen(droppedFile) - 5, ".json")) {
+        // A theme file dropped on the window: ADD A THEME.
+        char file[POCKET_FOLDER_MAX];
+        snprintf(file, sizeof file, "%s", droppedFile);
+        free(droppedFile);
+        droppedFile = NULL;
+        my_theme_take(&st, ini, file);
+        break;
+      }
       if (droppedFile) {
         // A picture dropped on the window: the selected row's (SIDE BARS' own row: the left bar's).
         int slot = look_row_slot(ids[m.selected]);
@@ -9399,6 +9619,32 @@ static void my_look_screen(void) {
     if (pick < 0)
       continue; // a dropped picture: the rows again
     int id = ids[pick], slot = look_row_slot(id);
+    if (id >= LOOK_ROW_THEME) {
+      const struct my_theme *t = my_themes_at(id - LOOK_ROW_THEME);
+      if (t)
+        my_theme_page(t->spec.id);
+      continue;
+    }
+    if (id == LOOK_ROW_CREATE) {
+      // A new theme in the colour of the one worn (BLUE for the app's own), worn at once and opened to edit.
+      const struct my_theme *worn = my_themes_find(st.theme);
+      char err[96];
+      int made = my_themes_create(root, worn ? worn->spec.color : THEME_COLORS[0].rgb, err, sizeof err);
+      if (made < 0) {
+        notice(err);
+        continue;
+      }
+      st.theme = made;
+      pd_settings_save(&st, ini);
+      my_theme_page(made);
+      continue;
+    }
+    if (id == LOOK_ROW_ADD) {
+      char file[POCKET_FOLDER_MAX];
+      if (browse_path(file, sizeof file, ".json", "PICK A THEME FILE"))
+        my_theme_take(&st, ini, file);
+      continue;
+    }
     const char *opts[6];
     int vals[6], count = 0, now = 0;
     enum { OPT_CHOOSE = 100, OPT_REMOVE };
@@ -9433,7 +9679,9 @@ static void my_look_screen(void) {
         OPT("REMOVE PICTURE", OPT_REMOVE);
     }
 #undef OPT
-    int at = menu_pick(rows[pick], opts, count, now);
+    char title[96];
+    snprintf(title, sizeof title, "%.*s", (int)strcspn(rows[pick], "\t"), rows[pick]);
+    int at = menu_pick(title, opts, count, now);
     if (at < 0)
       continue;
     int v = vals[at];
@@ -14684,6 +14932,7 @@ int main(int argc, char **argv) {
     snprintf(path, sizeof path, "%s/%s", root, dirs[i]);
     pocket_mkdir(path);
   }
+  my_themes_load(root); // MY LOOK's own themes, before any look is worn
 #ifdef _WIN32
   // An Xbox style pad (most handheld PCs' built in controls) through XInput, not raw input or Windows.Gaming.Input:
   // those reach PokeDaisy reliably only while its own window is in front, so behind a PC fan game's window a press

@@ -341,6 +341,18 @@ game lists call `pd_look_backdrop` before their page fill. `library_look()` poin
 clear, so wings and panels still cover them. `pd_new`'s bits are full at 32 with `PD_NEW_MY_LOOK` (a
 `_Static_assert` guards it): the next NEW tag needs `pd_new_tags` widened. Test: `linux-my-look-test`.
 
+MY THEMES (upstream's ThemeDraft / ThemeFiles) are on the same page. `linux/my_themes.c` keeps each in
+`DATA/look/themes/theme-<id>.json` (ids from `PD_FIRST_MY_THEME` 1000, at most `PD_MY_THEMES` 7 because THEME's
+pick list holds 16 rows), parses with its own small JSON reader (16 KB cap, a name and a `#RRGGBB` colour needed,
+upstream's error texts), keeps names free of each other's and of the built-ins' (`free_name`), and hands the specs to
+the core with `pd_my_themes_set` on every load / write; `main()` loads them once before any look. The core
+(`3ds/core/pd_my_themes.c`) builds a `struct pd_theme` from POKéDAISY's look with C ports of NightColors.kt's
+`rehued` + `themed`: windows in the colour's hue, bands (title, chips, tabs, section titles) in the second colour's,
+`value` = the colour (dark: `darkColor` or `brighter`). Everything that looked a theme up by index now goes through
+`pd_theme_total` / `pd_theme_at` / `pd_theme_find`, and the ini `theme` key takes 0..99999. `page`, `darkPage`,
+`glows` and `fontFile` are kept for EXPORT but not drawn. MY THEMES shares MY LOOK's NEW tag. Test:
+`linux-my-themes-test`.
+
 ## APP THEME (desktop)
 
 `SETTINGS` > `SCREEN` > `APP THEME` (`pd_settings.appTheme`, ini key `apptheme`, 0 CLASSIC by default) picks the

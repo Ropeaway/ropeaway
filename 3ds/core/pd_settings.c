@@ -207,7 +207,7 @@ bool pd_settings_load(struct pd_settings* s, const char* path) {
         else if (!strcmp(key, "darkauto")) s->darkAuto = atoi(value) != 0;
         else if (!strcmp(key, "ffnormal")) s->ffNormal = atoi(value) != 0;
         else if (!strcmp(key, "cheats")) s->cheats = atoi(value) != 0;
-        else if (!strcmp(key, "theme")) int_in(value, 0, 99, &s->theme);
+        else if (!strcmp(key, "theme")) int_in(value, 0, 99999, &s->theme);
         else if (!strcmp(key, "appview")) s->viewModern = atoi(value) != 0;
         else if (!strcmp(key, "appbg")) int_in(value, 0, PD_LOOK_BG_PICTURE, &s->appBackground);
         else if (!strcmp(key, "companionbg")) int_in(value, 0, PD_LOOK_BGS - 1, &s->companionBackground);
