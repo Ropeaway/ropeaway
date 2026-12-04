@@ -313,6 +313,18 @@ Japanese and Korean are left out until their glyphs are in `gen_font.py`'s fonts
   through `save_editor_at` / `trade_saves_at` and the list is read again after. `pickHintFor` gives `menu_pick_hint` a
   line per selected row. `se_national` maps Gen 3 species to National numbers (0 past 411).
 
+## VIEW MODERN (desktop)
+
+`SETTINGS` > `SCREEN` > `VIEW` (`pd_settings.viewModern`, ini key `appview`: `view` is COMPANION VIEW's; host flag
+`hasView`, NEW tag `PD_NEW_VIEW`). `pd_look_apply` sets `pd_modern` (never for a Game Boy game) and points `pd_cur` at
+`pd_modern_looks[dark]` (3ds/core/pd_style.c: upstream's CompanionSkins.MODERN windows with UiStyle.MODERN's bands,
+cursor row and keys). The frames keep RETRO's widths (a 1 px rim, then fill) so every layout lands in the same place;
+`pd_title_box` / `pd_list_box` add the larger radius and a three-step blended shadow (`pd_blend_round_rect`), and
+`pd_backdrop` draws `pd_modern_page` (ModernLook.kt's ModernBackdrop: gradient, two radial glows, the weave) behind
+every tab, the game's party art included. `library_look()` turns `pd_modern` off again when APP THEME isn't CLASSIC.
+Not ported yet: THEME re-hueing MODERN, the modern party pills and stage, Nunito. Looks without a ROM:
+`PD_PREVIEW_DESKTOP=1` pd_preview writes `desktop-modern[-dark]-{settings,home,party,bag,dex,guide}`.
+
 ## APP THEME (desktop)
 
 `SETTINGS` > `SCREEN` > `APP THEME` (`pd_settings.appTheme`, ini key `apptheme`, 0 CLASSIC by default) picks the

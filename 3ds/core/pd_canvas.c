@@ -59,6 +59,36 @@ void pd_round_rect(struct pd_canvas* c, int x, int y, int w, int h, int r, uint3
     }
 }
 
+static inline uint32_t mix_rgb(uint32_t a, uint32_t b, int k) {
+    uint32_t out = 0;
+    for (int sh = 0; sh <= 16; sh += 8) {
+        int ca = (int) (a >> sh & 0xFF), cb = (int) (b >> sh & 0xFF);
+        out |= (uint32_t) ((ca * (255 - k) + cb * k) / 255) << sh;
+    }
+    return out;
+}
+
+void pd_blend_px(struct pd_canvas* c, int x, int y, uint32_t color, int alpha) {
+    if (x >= c->cx0 && x < c->cx1 && y >= c->cy0 && y < c->cy1) {
+        uint32_t* p = &c->px[y * c->w + x];
+        *p = mix_rgb(*p, color, alpha);
+    }
+}
+
+void pd_blend_round_rect(struct pd_canvas* c, int x, int y, int w, int h, int r, uint32_t color, int alpha) {
+    if (w <= 0 || h <= 0 || alpha <= 0) return;
+    if (r * 2 > w) r = w / 2;
+    if (r * 2 > h) r = h / 2;
+    for (int j = 0; j < h; j++) {
+        int fromEdge = j < h - 1 - j ? j : h - 1 - j;
+        int in = corner_inset(r, fromEdge), yy = y + j;
+        if (yy < c->cy0 || yy >= c->cy1) continue;
+        int x0 = x + in < c->cx0 ? c->cx0 : x + in, x1 = x + w - in > c->cx1 ? c->cx1 : x + w - in;
+        uint32_t* row = c->px + yy * c->w;
+        for (int xx = x0; xx < x1; xx++) row[xx] = mix_rgb(row[xx], color, alpha);
+    }
+}
+
 int pd_layered_box(struct pd_canvas* c, int x, int y, int w, int h, int r,
                    const struct pd_layer* layers, int n, uint32_t fill) {
     int inset = 0;

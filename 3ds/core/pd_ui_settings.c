@@ -508,6 +508,11 @@ static void full_rows(struct pd_ui* ui, struct pd_canvas* c, const struct pd_gam
     const char* themeName = pd_themes[0].label;
     for (int i = 0; i < pd_theme_count; i++)
         if (pd_themes[i].id == st->theme) themeName = pd_themes[i].label;
+    if (host->hasView) {
+        int ry = y;
+        setting(ui, c, ix, &y, iw, SETTING_APP_VIEW, "VIEW", st->viewModern ? "MODERN" : "RETRO");
+        if (host->newTags & (1u << PD_NEW_VIEW)) ui_new_badge(c, ix, ry, "VIEW");
+    }
     setting(ui, c, ix, &y, iw, SETTING_THEME, "THEME", themeName);
     setting(ui, c, ix, &y, iw, SETTING_DARK, "DARK MODE", st->darkAuto ? "AUTO" : on_off(st->darkMode));
     if (host->hasPerf) setting(ui, c, ix, &y, iw, SETTING_PERF, "FPS / CPU", on_off(st->showPerf));

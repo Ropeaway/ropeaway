@@ -1488,6 +1488,7 @@ static bool menu_new(int feature) {
   return (tags >> feature) & 1;
 }
 static bool docked_new(void) { return menu_new(PD_NEW_DOCKED); }
+static bool view_new(void) { return menu_new(PD_NEW_VIEW); }
 /* WEEKLY CHALLENGES' row, the same. */
 static bool challenges_new(void) { return menu_new(PD_NEW_CHALLENGES); }
 /* DISCORD STATUS's row, the same. */
@@ -2062,6 +2063,8 @@ static int wingLook = POCKET_WING_COMFY;          // WING LOOK (backdrop.h)
 static void library_look(const struct pd_settings *st) {
   pd_look_apply(NULL, st);
   app_theme_menus(st->appTheme);
+  if (st->appTheme != APP_THEME_CLASSIC)
+    pd_modern = false; // APP THEME's windows win outside a game; VIEW MODERN dresses CLASSIC's menus and the companion
 }
 
 static uint32_t panel_back(void) {
@@ -6381,6 +6384,7 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
   int hatchSlot = -1;
   uint32_t hatchPers = 0;
   host.hasResume = true;
+  host.hasView = true; // VIEW: RETRO / MODERN (pd_style's pd_modern)
   host.hasTips = true;
   host.hasLanguage = true;
   host.hasRecap = true;
@@ -9064,6 +9068,7 @@ static int layout_at(const int *items, int n, int item) {
 }
 enum {
   ROW_VIEW = 1,
+  ROW_APP_VIEW,
   ROW_DS,
   ROW_DS_SIDE,
   ROW_DS_POPOUT,
@@ -9245,6 +9250,7 @@ static int settings_page(bool *foldersChanged) {
         static const char *const SAFE[3] = {"OFF", "SMALL", "LARGE"};
         ROW(ROW_TV_SAFE, "TV SAFE AREA\t%s", SAFE[st.tvSafe >= 0 && st.tvSafe < 3 ? st.tvSafe : 0]);
       }
+      ROW(ROW_APP_VIEW, "%sVIEW\t%s", view_new() ? PD_MENU_NEW : "", st.viewModern ? "MODERN" : "RETRO");
       ROW(ROW_VIEW, "COMPANION VIEW\t%s", views[st.companionView].name);
       if (dsLayouts) {
         // While DOCKED the row is the TV's own pick (docked.h).
@@ -9817,6 +9823,18 @@ static int settings_page(bool *foldersChanged) {
     case ROW_STRETCH:
       st.stretch = !st.stretch;
       break;
+    case ROW_APP_VIEW: {
+      // VIEW: the pixel windows, or the smooth modern cards (pd_style's pd_modern), here and in the companion.
+      static const char *const rows[2] = {"RETRO\tTHE PIXEL LOOK", "MODERN\tA SMOOTH, MODERN ONE"};
+      int l = menu_pick("VIEW", rows, 2, st.viewModern ? 1 : 0);
+      if (l < 0)
+        save = false;
+      else {
+        st.viewModern = l == 1;
+        library_look(&st); // SETTINGS itself changes at once
+      }
+      break;
+    }
     case ROW_DOCKED: {
       static const char *const rows[POCKET_DOCKED_SETTINGS] = {
           "AUTO\tON A TV OR MONITOR WITH A CONTROLLER", "ON\tALWAYS PLAYED FROM THE COUCH",

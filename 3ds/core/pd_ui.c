@@ -470,7 +470,8 @@ void pd_ui_draw(struct pd_ui* ui, struct pd_canvas* c, const struct pd_game* g,
     ui->hostHasStates = host && host->hasStates;
     missionsWord = ui_missions_label(ui);
     if (ui->tab == PD_TAB_MISSIONS && !ui_missions_available(ui) && ui->missions) ui->misOpen = -1;
-    if (!ui->keepBackdrop && !pd_party_backdrop(c, g)) pd_backdrop(c);
+    // VIEW MODERN keeps its own page behind every tab (ModernBackdrop), the pixel look the game's party art.
+    if (!ui->keepBackdrop && (pd_modern || !pd_party_backdrop(c, g))) pd_backdrop(c);
     tab_bar(ui, c, g, host);
     // The tabs draw above the bar: the same pixels, a shorter canvas.
     struct pd_canvas full = *c, view = *c;
@@ -695,6 +696,9 @@ static void act(struct pd_ui* ui, int id) {
         ui->overlay = PD_OVERLAY_PICK_ZOOM;
     } else if (id == HIT_SETTING + SETTING_VOLUME) {
         ui->overlay = PD_OVERLAY_PICK_VOLUME;
+    } else if (id == HIT_SETTING + SETTING_APP_VIEW) {
+        ui->settings->viewModern = !ui->settings->viewModern;
+        ui->action = PD_ACTION_SETTINGS_CHANGED;
     } else if (id == HIT_SETTING + SETTING_THEME) {
         ui->overlay = PD_OVERLAY_PICK_THEME;
     } else if (id == HIT_SETTING + SETTING_LANGUAGE) {

@@ -81,6 +81,7 @@ void pd_settings_defaults(struct pd_settings* s) {
     s->ffNormal = false;
     s->cheats = false;
     s->theme = 8; // POKéDAISY
+    s->viewModern = false;
     s->companionView = PD_VIEW_BATTLE_WINGS;
     s->panelLocked = false;
     s->updateCheck = true;
@@ -206,6 +207,7 @@ bool pd_settings_load(struct pd_settings* s, const char* path) {
         else if (!strcmp(key, "ffnormal")) s->ffNormal = atoi(value) != 0;
         else if (!strcmp(key, "cheats")) s->cheats = atoi(value) != 0;
         else if (!strcmp(key, "theme")) int_in(value, 0, 99, &s->theme);
+        else if (!strcmp(key, "appview")) s->viewModern = atoi(value) != 0;
         else if (!strcmp(key, "lang")) {
             char code[8];
             snprintf(code, sizeof code, "%s", value);
@@ -419,6 +421,7 @@ bool pd_settings_save(const struct pd_settings* s, const char* path) {
     fprintf(f, "levelcap=%d\nresume=%d\nrumble=%d\nbatterysaver=%d\n", s->levelCap ? 1 : 0, s->resumeGames ? 1 : 0,
             s->rumble ? 1 : 0, s->batterySaver);
     fprintf(f, "nopchints=%d\n", s->hidePcHints ? 1 : 0);
+    fprintf(f, "appview=%d\n", s->viewModern ? 1 : 0);
     fprintf(f, "tips=%d\n", s->tips ? 1 : 0);
     fprintf(f, "resumeinstant=%d\n", s->resumeInstant ? 1 : 0);
     fprintf(f, "slowspeed=%d\nturborate=%d\n", s->slowSpeed, s->turboRate);

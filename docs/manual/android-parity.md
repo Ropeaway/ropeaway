@@ -37,7 +37,8 @@ the fork's README.
   [`BATTLE BUTTONS`](battle.md#on-one-screen-battle-buttons) put `FIGHT`,
   `POKéMON` and `RUN` over the game on your turn.
 - **Sound**: `GAME VOLUME` and `MUTE GAME`.
-- **Look**: `THEME` and `DARK MODE`.
+- **Look**: `THEME`, `DARK MODE` and `VIEW` (`RETRO` or `MODERN`; see
+  [Windows](windows.md#view)).
 - **Language**: `LANGUAGE`, with the companion's menus in French, German,
   Italian, Spanish and both Portuguese choices (see
   [Windows](windows.md#language)).

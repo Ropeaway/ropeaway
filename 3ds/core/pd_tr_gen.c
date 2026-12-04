@@ -2,7 +2,7 @@
 // hand: change those and run `make -C 3ds tables`. The keys the 3DS / Linux code uses, in strcmp order (pd_tr.h).
 #include "pd_tr.h"
 
-const struct pd_tr_entry pd_tr_table[731] = {
+const struct pd_tr_entry pd_tr_table[733] = {
     { "  NONE", { "  NONE", "  AUCUN", "  KEINS", "  NESSUNO", "  NINGUNO", "  NENHUM", "  NENHUM" } },
     { "  UNAVAILABLE", { "  UNAVAILABLE", "  INDISPONIBLE", "  NICHT VERFÜGBAR", "  NON DISPONIBILE", "  NO DISPONIBLE", "  INDISPONÍVEL", "  INDISPONÍVEL" } },
     { " (WITH %s)", { " (WITH %s)", " (AVEC %s)", " (MIT %s)", " (CON %s)", " (CON %s)", " (COM %s)", " (COM %s)" } },
@@ -342,6 +342,7 @@ const struct pd_tr_entry pd_tr_table[731] = {
     { "MINIMAP", { "MINIMAP", "MINI-CARTE", "MINIKARTE", "MINIMAPPA", "MINIMAPA", "MINIMAPA", "MINIMAPA" } },
     { "MISSED", { "MISSED", "RATÉ", "VERPASST", "PERSO", "PERDIDO", "PERDIDO", "PERDIDO" } },
     { "MISSIONS", { "MISSIONS", NULL, "MISSIONEN", "MISSIONI", "MISIONES", "MISSÕES", "MISSÕES" } },
+    { "MODERN", { "MODERN", "MODERNE", NULL, "MODERNO", "MODERNO", "MODERNO", "MODERNO" } },
     { "MONEY", { "MONEY", "ARGENT", "GELD", "SOLDI", "DINERO", "DINHEIRO", "DINHEIRO" } },
     { "MORE", { "MORE", "PLUS", "MEHR", "ALTRO", "MÁS", "MAIS", "MAIS" } },
     { "MORNING", { "MORNING", "MATIN", "MORGEN", "MATTINA", "MAÑANA", "MANHÃ", "MANHÃ" } },
@@ -687,6 +688,7 @@ const struct pd_tr_entry pd_tr_table[731] = {
     { "Use ", { "Use ", "Utiliser ", "Nutze ", "Usa ", "Usar ", "Usar ", "Usar " } },
     { "Use %s on which POKéMON?", { "Use %s on which POKéMON?", "Utiliser %s sur quel POKéMON ?", "%s bei welchem POKéMON einsetzen?", "Usare %s su quale POKéMON?", "¿Usar %s en qué POKéMON?", "Usar %s em qual POKéMON?", "Usar %s em qual POKéMON?" } },
     { "Use the game's own menu.", { "Use the game's own menu.", "Utilisez le menu du jeu.", "Nutze das Menü des Spiels.", "Usa il menu del gioco.", "Usa el menú del juego.", "Use o menu do jogo.", "Usa o menu do jogo." } },
+    { "VIEW", { "VIEW", "VUE", "ANSICHT", "VISTA", "VISTA", "VISUAL", "VISUAL" } },
     { "VS", { "VS", NULL, NULL, NULL, NULL, NULL, NULL } },
     { "WARNINGS", { "WARNINGS", "AVERTISSEMENTS", "HINWEISE", "AVVISI", "AVISOS", "AVISOS", "AVISOS" } },
     { "WEAK", { "WEAK", "FAIBLE", "SCHWACH", "DEBOLE", "DÉBIL", "FRACO", "FRACO" } },
@@ -735,4 +737,4 @@ const struct pd_tr_entry pd_tr_table[731] = {
     { "♀ ONLY", { "♀ ONLY", "♀ SEULEMENT", "NUR ♀", "SOLO ♀", "SOLO ♀", "SÓ ♀", "SÓ ♀" } },
     { "♂ ONLY", { "♂ ONLY", "♂ SEULEMENT", "NUR ♂", "SOLO ♂", "SOLO ♂", "SÓ ♂", "SÓ ♂" } },
 };
-const int pd_tr_table_count = 731;
+const int pd_tr_table_count = 733;
