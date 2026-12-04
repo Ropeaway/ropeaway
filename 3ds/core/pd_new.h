@@ -29,6 +29,7 @@ enum pd_new_feature {
     PD_NEW_SKIP_ANIMS,  // GAMEPLAY > SKIP ANIMATIONS (and the RUN TOGGLE hotkey)
     PD_NEW_SAVE_BACKUPS, // the desktop game list's OPTIONS > SAVE BACKUPS (check and restore)
     PD_NEW_RECAP,       // SETTINGS > APP > RECAP ON START (WHERE WAS I on a game's start after a break)
+    PD_NEW_BATTLE_CALC, // damage ranges on the moves and the battle wing's CATCH (LAYOUT > BATTLE RIGHT WING)
     PD_NEW_COUNT
 };
 
