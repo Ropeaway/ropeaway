@@ -174,7 +174,7 @@ An OLED screen doesn't light black pixels at all, so PokeDaisy can keep everythi
 | Platforms | A Windows build of the desktop host (one zip for GBA, Game Boy and DS), Linux zips, self-updates and automatic `desktop-vX.Y.Z` pre-releases |
 | Nintendo DS | melonDS, `DS LAYOUT` (one screen, picture in picture, stacked, side by side, large + small, wings, touch pieces), `TOUCH WINDOW` (the touch screen in a window of its own, for a second monitor), touch by mouse, finger or controller, rewind, time of day and Berry Pots |
 | Companion on one screen | `COMPANION VIEW`: `BATTLE WINGS`, `WINDOW`, `SIDE PANEL`, `WINGS`, `GLASS DRAWER`, `STEP BACK`, with redesigned wing cards |
-| Screen | `SHARP` / `xBRZ`, RetroArch `.slangp` shader presets (`SHADER` > `PRESET`), `HANDHELD` / `OLED` / `BACKLIT` / `VBA` colours, a per-game `LOOK`, `BRIGHTNESS`, black backgrounds and bezel bars, full screen, `ORIENTATION`, 4K and high DPI screens (crisp `SHARP` / `xBRZ` at 4K, `xBRZ` smoothing the wings' creatures at full resolution and the default on a 4K screen's first start, a window and UI that follow Windows' display scale) |
+| Screen | `DOCKED` for a TV or monitor (its own DS layout, a right stick stylus), `SHARP` / `xBRZ`, RetroArch `.slangp` shader presets (`SHADER` > `PRESET`), `HANDHELD` / `OLED` / `BACKLIT` / `VBA` colours, a per-game `LOOK`, `BRIGHTNESS`, black backgrounds and bezel bars, full screen, `ORIENTATION`, 4K and high DPI screens (crisp `SHARP` / `xBRZ` at 4K, `xBRZ` smoothing the wings' creatures at full resolution and the default on a 4K screen's first start, a window and UI that follow Windows' display scale) |
 | Controls | Hot plugged controllers (several at once), `NINTENDO` / `XBOX` layouts, hotkeys for paddles and extra buttons, touch and mouse, rumble |
 | Games and saves | A box art game grid, your own game folders with saves beside the games, ten state slots, resume, per-game settings, `EDIT SAVE` |
 | PC fan games | RPG Maker fan games (Reborn, Tectonic, Fire Ash, Insurgence, ...) played full screen on Windows with the wings beside them, `LT` / `RT` camera zoom, `WIDE VIEW` on the map, `L3` fast forward and instant text, `BUTTON LAYOUT` deciding the confirm button, the controller pressing the game's own keys in games that only read the keyboard, the controls shown under the picture (`CONTROL HINTS`), and the game put back (and given the controller again) after switching windows or a resolution change; Phoenix Rising (its own player) gets xBRZ from its real pixels, gliding zoom with right stick pan, the left stick as the D-pad, and the clock and play time beside it |
@@ -194,6 +194,10 @@ Every change, one line each (a pull request that changes what the fork adds upda
   over the game; a tap outside or B puts it back. `TOUCH IN WING` and `WINGS` keep their wings on 2560 x 1600
   screens, roomy enough for the party's names, and EXPAND's picture stays between the wings. Fast forward in a DS game
   and in link play runs at `FF SPEED`, with its sound sped up when `FF MUSIC` is on.
+- **DOCKED** on the desktop host (`SETTINGS` > `SCREEN`): `AUTO` turns it on for a TV or monitor with a controller
+  (or `--docked` / `--handheld` from a launcher). DS games then keep a `DS LAYOUT` of their own (`WINGS` to begin
+  with), and in every DS game the right stick moves a stylus pointer over the touch screen, floating it in where the
+  layout hides it, with R3 to tap and drag.
 - **COMPANION VIEW** on the desktop host: `BATTLE WINGS`, `WINDOW`, `SIDE PANEL`, `WINGS`, `GLASS DRAWER` and
   `STEP BACK`.
 - **Controllers**: hot plugging, several at once (a handheld's own controls and an Xbox pad together).

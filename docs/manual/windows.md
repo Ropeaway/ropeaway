@@ -3,7 +3,7 @@ title: Windows handhelds and PCs
 summary: Run the Linux host's PokeDaisy on a Windows handheld or PC from a portable zip, with your own games and saves.
 section: start
 order: 91
-keywords: [windows, pc, 4k, uhd, 2160p, 1440p, high dpi, hidpi, display scale, ui size, too big, smaller, wing room, stretch, update, updates, check for updates, new version, rog ally, legion go, onexplayer, steam deck, portable, zip, exe, sdl, controller, fullscreen, full screen, f11, alt+enter, borderless, windowed, button layout, xbox, nintendo, a and b swapped, hotkeys, paddles, back buttons, guide, home button, share, screenshot, controls, touch, touch screen, mouse, tap, game touch, orientation, portrait, landscape, rotate, rotation, flipped, upside down, vertical screen, companion view, battle wings, side panel, glass drawer, step back, nds, ds, nintendo ds, melonds, touch screen, mouse, ds layout, touch window, second monitor, second screen, pop out, one screen, picture in picture, touch in wing, stacked, side by side, large + small, shader, shaders, xbrz, sharp, colors, colours, handheld, oled, dim companion, black panels, brightness, bezel, bezel bars, bezel style, glow, zoom in, zoom out, remap, r3, view, game folders, roms folders, roms-folders.txt, other folders, emulation folder, retroarch, saves beside games, save next to game, sav, time of day, night, berries, plant pots, heartgold, soulsilver, black, white, black 2, white 2, patch a rom, bps, patch, rom hack patch, makeover, day and night, trade saves, trade, trading, here, quick bag, save state button, close game, zoom percent, light mode, dark mode, sun, moon, theme button, layout, top bar, bottom bar, right wing, party types, next leader, level cap, area encounter, caught and seen, tip or weaknesses, retroachievements, achievements, cheevos, sign in, sign out, account, battle top bar, battle bottom bar, battle right wing, foe ivs, switch to, foe team, best matchup, catch chance, physical, special, accuracy, filter, lcd, lcd paper, scanlines, crt, subpixel, grid, gba colors, audio effects, equalizer, link play, link cable, cable club, start link, add a game, add any item, add an item, search by name, bag editor, items, balls, tms, friendship, pp boosts, pp, exp, experience, legal, legality, learnable moves, learnset, search all moves, egg moves, presets, sets, import sets, paste set, showdown, smogon, competitive, battle ready]
+keywords: [windows, pc, docked, dock, tv, television, couch, big screen, big picture, playnite, launchbox, --docked, --handheld, stylus, right stick, pointer, 4k, uhd, 2160p, 1440p, high dpi, hidpi, display scale, ui size, too big, smaller, wing room, stretch, update, updates, check for updates, new version, rog ally, legion go, onexplayer, steam deck, portable, zip, exe, sdl, controller, fullscreen, full screen, f11, alt+enter, borderless, windowed, button layout, xbox, nintendo, a and b swapped, hotkeys, paddles, back buttons, guide, home button, share, screenshot, controls, touch, touch screen, mouse, tap, game touch, orientation, portrait, landscape, rotate, rotation, flipped, upside down, vertical screen, companion view, battle wings, side panel, glass drawer, step back, nds, ds, nintendo ds, melonds, touch screen, mouse, ds layout, touch window, second monitor, second screen, pop out, one screen, picture in picture, touch in wing, stacked, side by side, large + small, shader, shaders, xbrz, sharp, colors, colours, handheld, oled, dim companion, black panels, brightness, bezel, bezel bars, bezel style, glow, zoom in, zoom out, remap, r3, view, game folders, roms folders, roms-folders.txt, other folders, emulation folder, retroarch, saves beside games, save next to game, sav, time of day, night, berries, plant pots, heartgold, soulsilver, black, white, black 2, white 2, patch a rom, bps, patch, rom hack patch, makeover, day and night, trade saves, trade, trading, here, quick bag, save state button, close game, zoom percent, light mode, dark mode, sun, moon, theme button, layout, top bar, bottom bar, right wing, party types, next leader, level cap, area encounter, caught and seen, tip or weaknesses, retroachievements, achievements, cheevos, sign in, sign out, account, battle top bar, battle bottom bar, battle right wing, foe ivs, switch to, foe team, best matchup, catch chance, physical, special, accuracy, filter, lcd, lcd paper, scanlines, crt, subpixel, grid, gba colors, audio effects, equalizer, link play, link cable, cable club, start link, add a game, add any item, add an item, search by name, bag editor, items, balls, tms, friendship, pp boosts, pp, exp, experience, legal, legality, learnable moves, learnset, search all moves, egg moves, presets, sets, import sets, paste set, showdown, smogon, competitive, battle ready]
 ---
 
 The Windows version is the [Linux host](linux.md) built for Windows: the same
@@ -567,6 +567,36 @@ screen (under about 10 inches), a window on a bigger one. A window can be
 resized. `POCKET_FULLSCREEN=1` still starts it full screen whatever you chose,
 for a frontend or a shortcut, and `POCKET_WINDOW=1920x1080` opens the window at
 a size you choose, to try a handheld's layout on a desktop.
+
+### Docked: playing on a TV or monitor
+
+`DOCKED` (in `SETTINGS`, `SCREEN`) is for playing on a TV or monitor with a
+controller in your hands and nothing touching the screen. It starts on `AUTO`:
+docked when the game's window is on a screen plugged into your machine (HDMI,
+DisplayPort or a dock, or any screen of a desktop PC) and a controller is
+connected. A handheld's own screen stays a handheld's, even with a controller
+plugged in, and a monitor played with the mouse stays as it was. The row says
+what `AUTO` decided (`AUTO, ON A TV` or `AUTO, HANDHELD`). Set it to `ON` or `OFF`
+to decide yourself. Drag the window to the TV, or plug the dock in, and the
+game follows within a couple of seconds.
+
+A launcher that knows it's on the TV (Steam's Big Picture, Playnite, LaunchBox)
+can decide for one run: add `--docked` (or `--handheld`) to the command line,
+or set `POCKET_DOCKED=1` (or `0`).
+
+While docked, DS games keep a `DS LAYOUT` of their own, so the TV and the
+handheld each remember their pick. It starts on `WINGS`: the top screen as
+large as it goes, with your party and the map in the bars beside it, and the
+touch screen only when the game wants it. The `SETTINGS` row reads
+`DS LAYOUT ON TV` while you're docked.
+
+**The controller stylus.** In a DS game, push the right stick and a pointer
+appears on the touch screen, which floats in over the game if your layout
+hides it. Press R3 (the right stick) to tap where the pointer is; hold it and
+move the stick to drag. A small push moves the pointer slowly for small
+buttons, a full push crosses the screen in about a second. The pointer fades a
+few seconds after you last move it, and R3 then goes back to stepping
+`DS LAYOUT`. This works docked or not, in every layout and in `TOUCH WINDOW`.
 
 ### 4K and high DPI screens
 
@@ -1139,8 +1169,9 @@ touch screen alone, in `PICTURE IN PICTURE`, `LARGE + SMALL` and
 `TOUCH IN WING` the touch screen becomes the large one, in `WINGS` it
 floats in over the game, and in `TOUCH PIECES` it shows whole in the middle. `GUIDE / HOME` (Tab) opens the quick menu. To touch the touch
 screen, click it with the mouse or tap it with your finger on a touch display,
-wherever it shows; a drag works too. With a controller, hold SELECT, move the
-pointer with the D-pad and press A to tap. On a keyboard the DS's X and Y are S
+wherever it shows; a drag works too. With a controller, push the right stick to
+move the stylus pointer and press R3 to tap (see "Docked: playing on a TV or
+monitor"), or hold SELECT, move the pointer with the D-pad and press A to tap. On a keyboard the DS's X and Y are S
 and A. Escape pauses the game.
 
 With `ASPECT` on `EXPAND` (the default here), a DS game with a companion

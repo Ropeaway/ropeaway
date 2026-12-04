@@ -100,6 +100,7 @@ void pd_settings_defaults(struct pd_settings* s) {
     s->uiSize = 1;
     s->wingRoom = 3; // AUTO
     s->stretch = false;
+    s->docked = 0; // AUTO
     // linux/bezel.h's BEZEL_DEFAULT_SLOTS: LOCATION, CLOCK AND BATTERY, NEXT BOSS AND CAP, BADGES, PLAY TIME,
     // REPEL OR MONEY.
     static const int BEZEL_SLOTS[6] = {1, 2, 12, 6, 7, 10};
@@ -283,6 +284,7 @@ bool pd_settings_load(struct pd_settings* s, const char* path) {
         } else if (!strcmp(key, "wingroom2")) int_in(value, 0, 3, &s->wingRoom);
         else if (!strcmp(key, "artstyle")) int_in(value, 0, 1, &s->artStyle);
         else if (!strcmp(key, "sort")) int_in(value, 0, 4, &s->librarySort);
+        else if (!strcmp(key, "docked")) int_in(value, 0, 2, &s->docked);
         else if (!strcmp(key, "stretch")) {
             int on;
             if (int_in(value, 0, 1, &on)) s->stretch = on;
@@ -400,6 +402,7 @@ bool pd_settings_save(const struct pd_settings* s, const char* path) {
             s->background, s->brightness);
     fprintf(f, "winglook=%d\nuisize=%d\nwingroom2=%d\nstretch=%d\n", s->wingLook, s->uiSize, s->wingRoom,
             s->stretch ? 1 : 0);
+    fprintf(f, "docked=%d\n", s->docked);
     fprintf(f, "bezel=%d\nbezelslots=%d,%d,%d,%d,%d,%d\n", s->bezelStyle, s->bezelSlots[0], s->bezelSlots[1],
             s->bezelSlots[2], s->bezelSlots[3], s->bezelSlots[4], s->bezelSlots[5]);
     static const char* const LISTS[4] = {"bartop", "barbottom", "battlebartop", "battlebarbottom"};
