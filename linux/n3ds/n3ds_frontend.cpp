@@ -330,5 +330,7 @@ extern "C" int pd_n3ds_run(const char* rom, const char* root, int limit, const c
     }
   }
   std::fprintf(stderr, "3DS: closed after %d frames\n", frame);
+  core.reset();
+  if (std::getenv("POCKET_N3DS_TRACE")) std::fprintf(stderr, "3DS: back to the host\n");
   return 0;
 }

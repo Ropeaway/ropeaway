@@ -391,9 +391,12 @@ class AzaharCore final : public Core {
 
   void shutdown() {
     auto& system = ::Core::System::GetInstance();
+    const bool trace = std::getenv("POCKET_N3DS_TRACE") != nullptr;
     if (system.IsPoweredOn()) {
       if (usesGl) top->MakeCurrent();
+      if (trace) std::fprintf(stderr, "3DS: shutting down\n");
       system.Shutdown();
+      if (trace) std::fprintf(stderr, "3DS: shut down\n");
     }
     running = false;
     if (usesGl && glState.present) {
@@ -402,6 +405,7 @@ class AzaharCore final : public Core {
     }
     top.reset(), bottom.reset();
     if (glState.window) SDL_GL_MakeCurrent(glState.window, nullptr);
+    if (trace) std::fprintf(stderr, "3DS: windows closed\n");
   }
 
   static std::string loadError(::Core::System::ResultStatus s, const std::string& details) {

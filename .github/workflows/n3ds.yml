@@ -38,6 +38,11 @@ jobs:
           git config --global --add safe.directory "$(pwd)"
           git submodule update --init third_party/rcheevos third_party/mgba third_party/melonds
           git submodule update --init --recursive --checkout --depth 1 third_party/azahar
+      - name: Probe std::jthread stop and join (temporary)
+        continue-on-error: true
+        run: |
+          g++ -std=c++20 -O3 -static -o jprobe.exe linux/n3ds/tests/jthread_probe.cpp
+          ./jprobe.exe; echo "probe exit $?"
       - name: Build the host with 3DS games and its tests
         run: |
           cmake -S linux -B linux/build-win -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_LTO=OFF -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -DPOCKET_MELONDS=ON -DPOCKET_AZAHAR=ON

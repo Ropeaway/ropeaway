@@ -14,7 +14,7 @@ with tempfile.TemporaryDirectory() as tmp:
     rom, data, shot = os.path.join(tmp, "smoke.3ds"), os.path.join(tmp, "data"), os.path.join(tmp, "shot.png")
     subprocess.run([sys.executable, os.path.join(HERE, "smoke_elf.py"), rom], check=True)
     env = dict(os.environ, POCKET_N3DS_ANY="1", POCKET_N3DS_RENDERER=renderer, SDL_AUDIODRIVER="dummy",
-               POCKET_WINDOW="1280x720")
+               POCKET_WINDOW="1280x720", POCKET_N3DS_TRACE="1")
     if renderer == "software":
         env["SDL_VIDEODRIVER"] = "dummy"
     run = subprocess.run([exe, "--data", data, "--frames", "90", "--shot", shot, rom], env=env,
