@@ -17,6 +17,19 @@ enum pd_new_feature {
     PD_NEW_APP_THEME,   // the desktop's SETTINGS > APP THEME
     PD_NEW_MISSIONS,    // the MISSIONS tab (its MORE tile)
     PD_NEW_DS_ACHIEVEMENTS, // RetroAchievements in DS games: the game list's SETTINGS > RETROACHIEVEMENTS > ACCOUNT
+    PD_NEW_SWITCH_GAME, // SETTINGS > APP > RESUME GAMES' INSTANT and the GAME menu's SWITCH GAME
+    PD_NEW_FAME,        // the FAME tab's MORE tile (HALL OF FAME, pd_fame.h)
+    PD_NEW_GAME_LOOK,   // SETTINGS > DISPLAY OPTIONS > LOOK
+    PD_NEW_SHADER_PRESET, // SETTINGS > DISPLAY OPTIONS > SHADER > PRESET (desktop)
+    PD_NEW_ACHIEVEMENTS, // the ACHIEVEMENTS tab (its MORE tile) on the desktop host
+    PD_NEW_JOURNEY,     // the JOURNEY tab's MORE tile (pd_journey.h)
+    PD_NEW_DISCORD,     // the desktop host's SETTINGS > APP > DISCORD STATUS (linux/discord_rpc.h)
+    PD_NEW_CHALLENGES,  // the WEEKLY tab's MORE tile (pd_challenge.h)
+    PD_NEW_SLOW_MOTION, // SPEED OPTIONS > SLOW SPEED (and the SLOW HOLD / SLOW TOGGLE hotkeys)
+    PD_NEW_SKIP_ANIMS,  // GAMEPLAY > SKIP ANIMATIONS (and the RUN TOGGLE hotkey)
+    PD_NEW_SAVE_BACKUPS, // the desktop game list's OPTIONS > SAVE BACKUPS (check and restore)
+    PD_NEW_RECAP,       // SETTINGS > APP > RECAP ON START (WHERE WAS I on a game's start after a break)
+    PD_NEW_BATTLE_CALC, // damage ranges on the moves and the battle wing's CATCH (LAYOUT > BATTLE RIGHT WING)
     PD_NEW_VIEW,        // SETTINGS > SCREEN > VIEW (RETRO / MODERN)
     PD_NEW_COUNT
 };

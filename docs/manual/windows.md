@@ -279,6 +279,8 @@ Press `X`, right click or hold a finger on a game for its options:
   game's box art, saves, play time and picks. Names are kept in
   `DATA\names.txt`; the files themselves are never renamed.
 - **`EDIT SAVE`** changes the game's save file: see "Editing a save" below.
+- **`SAVE BACKUPS`** lists the game's save backups and puts one back: see
+  "Save backups" below.
 - **`TRADE SAVES`** (GBA games) moves Pokemon between this game's save and
   another's: see "Trading between saves" below.
 - **`LINK PLAY`** (GBA games) runs this game with up to three others, joined
@@ -350,10 +352,20 @@ app keeps only the site's token, in `DATA\retroachievements.ini`, and signs
 you in with it each time it starts. Pick `ACCOUNT` again to `SIGN OUT`.
 
 When a game starts, a line says how many of its achievements you have, or that
-the site has none for that exact ROM. Each one you earn pops up as you play. To
-see the whole set, open the game menu and pick `Achievements`: those still to
-earn show their points, the ones you have show `DONE`, and pressing A on one
-shows what it asks for. A save state keeps the progress your achievements had
+the site has none for that exact ROM. Each one you earn pops up as you play.
+
+The companion's `CHEEVOS` tab (under `MORE`, or on the bar from `TAB BAR`) has
+the whole set, as on Android: each achievement with its trophy, what it asks
+for, its points and a bar for one that counts up. The title shows how many you
+have and your points. `FILTER` shows all of them, only the locked ones or only
+the ones you have. When the game has leaderboards, `LEADERBOARDS` lists them;
+pick one to see the top 10 and the players round your own entry, your row
+highlighted. If you aren't signed in, the tab says so, and if the site can't be
+reached, `TRY AGAIN` asks it again. Sign in while a game runs and its
+achievements start at once. The game menu's `Achievements` still lists the set
+too: pressing A on one shows what it asks for.
+
+A save state keeps the progress your achievements had
 made, and loading it puts that back. Raising `SHINY ODDS` pauses them until you
 set it back to `NORMAL`, as on Android.
 
@@ -382,7 +394,25 @@ folder next to it (`DATA\saves\pokedaisy-backups` unless the save sits beside
 the game), and the newest ten
 different copies are kept. `SETTINGS` > `LIBRARY` > `SAVE BACKUPS` sets how
 many each game keeps: 1, 3, 5, 10, 20 or 50. A lower number takes effect the
-next time a game starts, and the oldest copies go then. Save states go to `DATA\states`. A state is written
+next time a game starts, and the oldest copies go then.
+
+### Save backups
+
+`SAVE BACKUPS` in a game's options in the game list (press `X`, right click or
+hold) lists its backups, newest first, under `NOW, IN USE` (the save the game
+plays). Each row says when the copy was made and checks it: for a GBA save
+that reads like Ruby, Sapphire, FireRed, LeafGreen or Emerald's own you see
+`OK` with its play time and how many are in the party, or `DAMAGED` when its
+data is broken. Other saves just say `SAVED`.
+
+Pick a backup and `RESTORE` puts it back as the game's save. The save in use is
+backed up first, so you can always go back to it: it's the newest row next
+time. The game then starts from the restored save, not from where you left it.
+
+When a game starts with a GBA save that looks `DAMAGED`, a message says so and
+points you here.
+
+Save states go to `DATA\states`. A state is written
 to a new file first and then put in place in one step, so a crash while saving a
 state never leaves half a file behind.
 
@@ -397,26 +427,41 @@ Saved over the wrong card? `UNDO SAVE` puts back what that card held. Loaded by
 mistake? `UNDO LOAD` takes you back to where you were just before. Each undoes
 only the last save or load, until you leave the game.
 
-`RESUME GAMES` (in `SETTINGS`, `APP`, on at first) keeps your place when you
-leave a GBA or Game Boy game. The next time you open it you're asked
+`RESUME GAMES` (in `SETTINGS`, `APP`, `ASK` at first) keeps your place when you
+leave a GBA or Game Boy game. With `ASK`, the next time you open it you're asked
 `Continue where you left off?`: `Continue` puts you back where you were,
-`Start from save` (or B) starts from your save as usual. Your save file is never
-changed by this. If the save was played somewhere else since, the question is
-skipped and the game starts from the save.
+`Start from save` (or B) starts from your save as usual. `INSTANT` skips the
+question and drops you straight back on the exact frame you left. `OFF` forgets
+your place. Your save file is never changed by this. If the save was played
+somewhere else since, the game starts from the save.
+
+`SWITCH GAME` (in the `GAME` menu, or on a button in `HOTKEYS`) lists the six
+games you played last, newest first, with when you last played each. Pick one
+and the game you're in is kept exactly as it is, the one you picked opens
+where you left it, and you can switch back the same way. It keeps your place
+even with `RESUME GAMES` off.
+
+`RECAP ON START` (in `SETTINGS`, `APP`, on at first) reminds you where you were
+when you come back to a game after a break of an hour or more. The first time
+you're out walking, a `WHERE WAS I?` card shows where you are, your play time,
+your badges, your party with their levels, the next boss and its top level
+next to yours, and what's left to do in this area when the `GUIDE` knows. Press
+any button to carry on, or wait eight seconds. A new game with no party yet
+gets no card.
 
 `THIS GAME ONLY` (in the companion's `SETTINGS`, `APP`) gives the game you're
 playing its own settings. Turn it on and every change you make while that game
 runs (fast forward, `ASPECT`, the view, the `HUD`, `LEVEL CAP`, the shader and so
 on) stays with that game; your other games keep your usual settings. Your
-buttons, `HOTKEYS`, `FULLSCREEN`, `RUMBLE`, `BATTERY SAVER`, `RESUME GAMES` and
-`CHECK FOR UPDATES` are the same for every game, so changing one of them here
+buttons, `HOTKEYS`, `FULLSCREEN`, `RUMBLE`, `BATTERY SAVER`, `RESUME GAMES`,
+`RECAP ON START` and `CHECK FOR UPDATES` are the same for every game, so changing one of them here
 still changes it everywhere. Turn `THIS GAME ONLY` off to put the game back on
 your usual settings; what it had of its own is forgotten.
 
 `BATTERY SAVER` (in `SETTINGS`, `APP`) helps a handheld PC last longer.
 `AUTO`, the first choice, saves only while you're on battery and reads
 `AUTO, SAVING` then; `ON` always saves, `OFF` never does. While it saves, fast
-forward goes no faster than 3x, the `xBRZ` shader draws as `SHARP`, and the
+forward goes no faster than 3x, the `xBRZ` and `PRESET` shaders draw as `SHARP`, and the
 companion and the game list are redrawn half as often (the game itself still
 runs at its full speed).
 
@@ -718,8 +763,9 @@ every menu; a DS game keeps its own buttons. While you haven't changed a side,
 the controller follows `BUTTON LAYOUT` as before.
 
 `TURBO A` and `TURBO B`, at the end of each list, press A or B over and over
-(about 15 times a second) for as long as you hold them: good for mashing
-through text. They aren't on any button until you give them one here.
+for as long as you hold them: good for mashing through text. `TURBO RATE` (in
+`SPEED OPTIONS`) sets how fast: 8, 15 (the default) or 30 times a second.
+They aren't on any button until you give them one here.
 
 In `HOTKEYS`, the triggers and sticks come first (`L2 / LT`, `R2 / RT`, `L3`,
 `R3`), then each extra button your controller may have: `GUIDE / HOME`, `SHARE`
@@ -734,18 +780,24 @@ the screens. Pick one and choose
 `GAME MENU`, `COMPANION`, `FF TOGGLE`, `SAVE STATE`, `LOAD STATE`,
 `SCREENSHOT`, `FULLSCREEN`, `DS LAYOUT`, `DS LAYOUT BACK`, `SWAP SCREENS`,
 `ZOOM IN`, `ZOOM OUT`, `REWIND HOLD`, `UNDO SAVE`, `UNDO LOAD`, `SLOT NEXT`,
-`SLOT PREV`, `FF HOLD`, `SPEED CYCLE`, `SOFT RESET`, `RESTART` or `MUTE`, or
-`USUAL USE` to give it back.
+`SLOT PREV`, `FF HOLD`, `SPEED CYCLE`, `SOFT RESET`, `RESTART`, `MUTE`,
+`SWITCH GAME`, `SLOW HOLD`, `SLOW TOGGLE` or `RUN TOGGLE`, or `USUAL USE` to give
+it back.
 
-The last nine work in Game Boy Advance and Game Boy games. `UNDO SAVE` and
+The last thirteen work in Game Boy Advance and Game Boy games. `UNDO SAVE` and
 `UNDO LOAD` take back your last state save or load, as in the companion's
 `STATES`. `SLOT NEXT` and `SLOT PREV` pick the state slot that save and load
 use, and say which one and whether it's empty. `FF HOLD` fast forwards for as
 long as you hold it. `SPEED CYCLE` steps through `GAME SPEED`. `SOFT RESET`
 presses A, B, `SELECT` and `START` together for a moment, the game's own
 reset; `RESTART` starts the game over from its power on. `MUTE` turns the
-game's sound off and on (`MUTE GAME`). Your save file is never touched by any
-of them.
+game's sound off and on (`MUTE GAME`). `SWITCH GAME` opens the list of your
+recent games. `SLOW HOLD` plays the game in slow
+motion for as long as you hold it, and `SLOW TOGGLE` turns slow motion on until
+you press it again: handy for a tricky dodge or a frame perfect catch. How slow
+is `SLOW SPEED` (in `SPEED OPTIONS`): 0.75x, 0.5x (the default) or 0.25x. Slow
+motion wins over fast forward while it's on. `RUN TOGGLE` turns `AUTO-RUN` on and
+off. Your save file is never touched by any of them.
 
 `REWIND` (in `FF / SPEED`) keeps the last 20 seconds or so. While you hold the
 button you gave `REWIND HOLD` (or R on a keyboard, with `REWIND` on), the game
@@ -899,25 +951,33 @@ sense on a phone (touch controls, the second screen, sign ins) are left out.
 | Group | Rows | Added for Windows and Linux |
 | --- | --- | --- |
 | `MAKEOVER` | `DAY AND NIGHT` (GBA games) | |
-| `FF / SPEED` | `FF`, `FF SPEED`, `GAME SPEED`, `REWIND`, `SPEED OPTIONS` (`SCENE SPEEDS`, `FF MODE`, `FF MUSIC`) | |
+| `FF / SPEED` | `FF`, `FF SPEED`, `GAME SPEED`, `REWIND`, `SPEED OPTIONS` (`SCENE SPEEDS`, `FF MODE`, `FF MUSIC`, `SLOW SPEED`, `TURBO RATE`) | |
 | `SOUND` | `GAME VOLUME`, `MUTE GAME` | |
-| `GAMEPLAY` | `WILD ENCOUNTERS`, `AUTO-RUN`, `RUN INDOORS`, `INSTANT TEXT`, `REUSABLE TMS`, `TRADE EVOS`, `QUICK HATCH`, `LEVEL UP ALL`, `WILD PIN`, `SHINY ODDS`, `NUZLOCKE`, `CHEATS` (GBA games) | `LEVEL CAP` |
+| `GAMEPLAY` | `WILD ENCOUNTERS`, `AUTO-RUN`, `RUN INDOORS`, `INSTANT TEXT`, `REUSABLE TMS`, `SKIP ANIMATIONS`, `TRADE EVOS`, `QUICK HATCH`, `LEVEL UP ALL`, `WILD PIN`, `SHINY ODDS`, `NUZLOCKE`, `CHEATS` (GBA games) | `LEVEL CAP` |
 | `SCREEN` | `ASPECT`, `ZOOM`, `AUTO ZOOM IN`, `LOOK AROUND`, `HUD`, `DISPLAY OPTIONS`, `COMPANION VIEW`, `VIEW`, `THEME`, `DARK MODE`, `FPS / CPU` | `COMPANION VIEW` adds `BATTLE WINGS`, `WINGS`, `GLASS DRAWER` and `STEP BACK` |
-| `SCREEN` > `DISPLAY OPTIONS` | `SHADER`, `COLORS`, `FILTER`, `GRID`, `DIM COMPANION`, `BACKGROUND`, `UI SIZE`, `WING ROOM`, `WING LOOK`, `STRETCH`, `REDUCE MOTION` | `FULLSCREEN`, `ORIENTATION`, `GAME TOUCH` |
+| `SCREEN` > `DISPLAY OPTIONS` | `SHADER`, `PRESET`, `COLORS`, `FILTER`, `GRID`, `DIM COMPANION`, `BACKGROUND`, `UI SIZE`, `WING ROOM`, `WING LOOK`, `STRETCH`, `REDUCE MOTION` | `LOOK`, `FULLSCREEN`, `ORIENTATION`, `GAME TOUCH` |
 | `COMPANION` | `BATTLE INFO`, `BATTLE HINTS`, `BATTLE VIEW`, `ONE-TAP MOVES`, `FOE IVS`, `BATTLE FOCUS`, `TAB BAR`, `HOME TAB` | |
 | `CONTROLS` | `GAME BUTTONS`, `HOTKEYS`, `QUICK MENU` | `RUMBLE`; `CONTROL HINTS` (the controls under a PC fan game's picture, on at first); `GAME BUTTONS` > `BUTTON LAYOUT`; `HOTKEYS` sets which button opens the quick menu, the companion and the HUD cursor |
-| `APP` | | `BATTERY SAVER`, `THIS GAME ONLY`, `RESUME GAMES`, `CHECK FOR UPDATES` |
+| `APP` | | `BATTERY SAVER`, `THIS GAME ONLY`, `RESUME GAMES`, `RECAP ON START`, `CHECK FOR UPDATES`, `DISCORD STATUS`, `WEEKLY CHALLENGES` |
 
 Under the list are `CLOSE GAME` and `RESTART GAME`. Pages open with A and close
 with B. A DS game's companion keeps its own `SETTINGS` (the gear tab), which has
-`DS LAYOUT`, `DS WING SIDE`, `TOUCH WINDOW` and `CHEATS`.
+`DS LAYOUT`, `LOOK`, `DS WING SIDE`, `TOUCH WINDOW` and `CHEATS`.
 
 `ZOOM`, under `ASPECT` when it isn't `ORIGINAL`, shows how far you're zoomed
 in as a share of the closest step. Tap it to pick a step from a list instead of
 pressing LT or RT until you reach it.
 
 `WILD ENCOUNTERS`, `AUTO-RUN` and `RUN INDOORS` work in every Game Boy Advance
-game whose quick menu has them, and read `N/A` in the others.
+game whose quick menu has them, and read `N/A` in the others. Give `RUN TOGGLE`
+a button in `HOTKEYS` to turn `AUTO-RUN` on and off with one press.
+
+`SKIP ANIMATIONS` (`OFF` at first) turns on the game's own `BATTLE SCENE: OFF`
+option for you, so moves land without their animations and battles go by
+quicker. It works in Ruby, Sapphire, FireRed, LeafGreen and Emerald, and reads
+`N/A` in other games. Turn it off and the battle scene comes back on. Since it's
+the game's own option, saving in the game keeps it in your save, and you can
+change it any time in the game's `OPTIONS`.
 
 `CHEATS` opens the game's cheats: the `BUILT IN` ones, your codes, and
 `ADD FROM CLIPBOARD` and `IMPORT FILE` to add more. Cheat files go in
@@ -996,6 +1056,25 @@ choice is kept in the `spoilers` folder beside your saves.
 A feature new in this version carries a green `NEW` beside its row for a week
 after you first run a version that has it.
 
+## Discord and Steam status
+
+With the Discord app open on the same computer, your Discord friends see what you're playing.
+`SETTINGS` > `APP` > `DISCORD STATUS` picks how much they see:
+
+- `GAME` (the start): the game's name and how long you've played this time.
+- `DETAILS`: the same, plus where you are, your badges and the partner at the front of your party, such as
+  `ROUTE 104 · 3 badges · EMBERPUP Lv18`. It changes as you play, at most every 15 seconds.
+- `OFF`: nothing. PokeDaisy doesn't talk to Discord at all.
+
+It needs nothing set up and no sign in: PokeDaisy talks to the Discord app on your computer, never to the internet.
+Start Discord before or after the game, either way works; PokeDaisy looks for it every 20 seconds. Discord's own
+`Settings` > `Activity Privacy` > `Share your detected activities with others` has to be on. A build that reads
+`NOT IN THIS BUILD` beside `DISCORD STATUS` wasn't made with a Discord app to show the status under.
+
+Steam can't show more than a name for a game it didn't sell, so your Steam friends see `Playing` and the name of the
+Steam shortcut. Add each game with `ADD TO STEAM` (see [Steam and Big Picture](launchers.md#steam-and-big-picture)) and
+start it from Steam, and they see the game's own name. A game started from PokeDaisy's own list shows nothing in Steam.
+
 ## Shaders and colours
 
 These rows in the companion's `SETTINGS` change how the game looks:
@@ -1005,11 +1084,25 @@ These rows in the companion's `SETTINGS` change how the game looks:
   at a whole number scale. `xBRZ` smooths the edges of the pixel art, for a
   cleaner picture on a big, sharp screen. It smooths the creatures on the
   panels beside the game too, drawn at your screen's full resolution, so on a
-  4K screen they're round and clean instead of large squares.
+  4K screen they're round and clean instead of large squares. `PRESET` draws
+  the game through a RetroArch shader preset of your choice (see below).
+- **`PRESET`**: under `SHADER` `PRESET`, the preset the game is drawn with. Tap
+  it to pick a `.slangp` file from `DATA\shaders`; folders open as you go. Any
+  RetroArch slang preset works: download the libretro slang shaders
+  (https://github.com/libretro/slang-shaders) and copy the folders you want,
+  such as `handheld` (LCD grids and the handhelds' colours) or `crt`, into
+  `DATA\shaders`. Presets run on your graphics card and need OpenGL 3.3, which
+  almost every computer has. If one doesn't load, a notice says so and the game
+  is drawn `SHARP`; the log says why. `COLORS`, `FILTER` and `BRIGHTNESS` still
+  apply under a preset, and `LOOK` keeps a preset per game. A DS game's
+  `SETTINGS` uses the preset picked here, or the game's own under `LOOK`.
 - **`COLORS`**: `ORIGINAL` shows the game's colours as it sends them.
   `HANDHELD` gives the softer colours of the handheld's own screen. `OLED` takes
   a little glare off on an OLED screen, and the panels around the game go true
-  black, which an OLED doesn't light at all.
+  black, which an OLED doesn't light at all. `BACKLIT` shows the brighter,
+  cleaner colours of the backlit GBA SP. `VBA` gives the soft, slightly warm
+  colours the old PC emulators showed. `HANDHELD`, `BACKLIT` and `VBA` come from
+  the community's colour shaders made for RetroArch.
 - **`FILTER`**: the same screen effects as on Android, lined up with the game's
   own pixels. `LCD` draws a grid between them, `LCD PAPER` a softer grid over
   slightly duller colours on a paper grain, `SCANLINES` dark lines between the
@@ -1019,6 +1112,14 @@ These rows in the companion's `SETTINGS` change how the game looks:
   drawn at least two or three times its size to show.
 - **`GRID`**: how strong the lines of `LCD` and `LCD PAPER` are: `SOFT`,
   `MEDIUM` (the default) or `STRONG`. It only shows under those two.
+- **`LOOK`**: `USUAL` (the default) gives every game the same look. Pick
+  `THIS GAME` while a game runs and its `SHADER`, `COLORS`, `FILTER`, `GRID` and
+  `BRIGHTNESS` become its own: change them and only this game changes, so a
+  Game Boy game can keep `LCD` while your GBA games stay `SHARP`. Your other
+  settings stay shared (or stay this game's own under `THIS GAME ONLY`). Pick
+  `USUAL` again to give the game back your usual look; what it had of its own is
+  forgotten. A DS game's `SETTINGS` (the gear tab) has the same `LOOK` row for its
+  `SHADER` and `COLORS`. Each game's look is kept in `DATA\game-looks`.
 - **Sound effects**: the game plays through your computer's normal sound output,
   so any equalizer or effects you have set up there (Windows' sound
   enhancements, Equalizer APO, EasyEffects on Linux) already apply. That's why
@@ -1104,13 +1205,20 @@ These rows in the companion's `SETTINGS` change how the game looks:
     its ability, held item, stat changes, a star if it's shiny and whether you
     have caught one), `MOVES`, `SPEED` (who moves first), `FOE IVS` (only with
     `FOE IVS` on), `SWITCH TO` (the party member that does best against the
-    foe, with a green rim round its card in the left wing) and `FOE TEAM` (a
-    trainer's other ones).
+    foe, with a green rim round its card in the left wing), `FOE TEAM` (a
+    trainer's other ones) and `CATCH` (a wild one's chance of being caught with
+    a x1, x1.5 and x2 ball, from its HP and status right now).
   - Each move shows its PP, whether it's physical, special or status, what it
-    does to the foe, and its power and accuracy. A hack that changed its moves
-    shows its own numbers. When the wing runs short, the power and accuracy
-    line goes first, then `SWITCH TO`, `FOE TEAM`, `SPEED` and `FOE IVS`;
-    the moves shrink to a line each before they go.
+    does to the foe, how much of the foe's HP it takes (`31-37%`, the lowest
+    and highest roll), `KO` when even the lowest roll finishes it and `KO?`
+    when only the highest might, and its power and accuracy. The damage is an
+    estimate from both sides' stats, levels and stat changes; critical hits,
+    abilities, held items and weather aren't counted. A hack that changed its
+    moves shows its own numbers. When the wing runs short, the power and
+    accuracy line goes first, then `SWITCH TO`, `FOE TEAM`, `SPEED`, `CATCH` and
+    `FOE IVS`; the moves shrink to a line each (their damage, or their verdict)
+    before they go. The companion's `BATTLE` tab shows the same damage on its
+    move cards and the `CATCH` line above them.
 
   Anything your game doesn't tell the app is left out.
 - **Wings**: the party fills the left wing top to bottom, a card a Pokemon with

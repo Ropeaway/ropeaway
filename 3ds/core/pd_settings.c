@@ -7,6 +7,8 @@
 #include <windows.h>
 #endif
 
+const char* const pd_shader_names[PD_SHADERS] = {"OFF", "SHARP", "xBRZ", "PRESET"};
+const char* const pd_colors_names[PD_COLORS] = {"ORIGINAL", "HANDHELD", "OLED", "BACKLIT", "VBA"};
 const char* const pd_filter_names[PD_FILTERS] = {"OFF", "LCD", "LCD PAPER", "SCANLINES", "CRT", "SUBPIXEL"};
 const char* const pd_grid_names[PD_GRIDS] = {"SOFT", "MEDIUM", "STRONG"};
 bool pd_settings_expand_default = false;
@@ -48,6 +50,10 @@ void pd_settings_defaults(struct pd_settings* s) {
     s->runIndoors = false;
     s->levelCap = false;
     s->resumeGames = true;
+    s->resumeInstant = false;
+    s->slowSpeed = 50;
+    s->turboRate = 15;
+    s->recapOnStart = true;
     s->rumble = false;
     s->batterySaver = PD_SAVER_AUTO;
     s->quickGrid = false;
@@ -77,6 +83,7 @@ void pd_settings_defaults(struct pd_settings* s) {
     s->panelLocked = false;
     s->updateCheck = true;
     s->shader = 0;
+    s->shaderPreset[0] = 0;
     s->colors = 0;
     s->dimCompanion = false;
     s->reduceMotion = false;
@@ -101,6 +108,8 @@ void pd_settings_defaults(struct pd_settings* s) {
     s->docked = 0; // AUTO
     s->uiSizeDocked = 2; // LARGE: read from the couch
     s->tvSafe = 0;
+    s->discord = 1; // GAME: the game's name and time, nothing about the save
+    s->challenges = true;
     // linux/bezel.h's BEZEL_DEFAULT_SLOTS: LOCATION, CLOCK AND BATTERY, NEXT BOSS AND CAP, BADGES, PLAY TIME,
     // REPEL OR MONEY.
     static const int BEZEL_SLOTS[6] = {1, 2, 12, 6, 7, 10};
@@ -126,6 +135,8 @@ static int int_list(const char* p, int* list, int cap, int max) {
     return n;
 }
 
+const int PD_SLOW_SPEEDS[PD_SLOW_CHOICES] = {75, 50, 25};
+const int PD_TURBO_RATES[PD_TURBO_CHOICES] = {8, 15, 30};
 const int PD_GAME_SPEED_PCT[PD_GAME_SPEED_COUNT] = {100, 115, 125, 150, 175, 200, 250, 300, 400, 50, 25};
 
 int pd_game_speed_index(int pct) {
@@ -154,7 +165,8 @@ int pd_settings_with_home(int tabBar) {
     // The bar's order (pd_ui.c's UI_BAR_CHOICE): HOME, then the old pick, cut to the bar's five (the last goes under MORE).
     static const int ORDER[] = { PD_TAB_HOME, PD_TAB_PARTY, PD_TAB_DEX, PD_TAB_MAP, PD_TAB_BAG, PD_TAB_BOXES,
                                  PD_TAB_GUIDE, PD_TAB_NUZLOCKE, PD_TAB_HUNT, PD_TAB_MISSIONS, PD_TAB_CARD, PD_TAB_STATES,
-                                 PD_TAB_ACHIEVEMENTS };
+                                 PD_TAB_ACHIEVEMENTS, PD_TAB_FAME, PD_TAB_JOURNEY,
+                                 PD_TAB_CHALLENGES };
     int out = 1 << PD_TAB_HOME, n = 1;
     for (int i = 1; i < (int) (sizeof(ORDER) / sizeof(ORDER[0])) && n < PD_MAX_BAR_TABS; i++)
         if (tabBar >> ORDER[i] & 1) {
@@ -168,7 +180,7 @@ bool pd_settings_load(struct pd_settings* s, const char* path) {
     pd_settings_defaults(s);
     FILE* f = fopen(path, "r");
     if (!f) return false;
-    char line[128];
+    char line[320];
     bool filterSeen = false, tabsSeen = false, homeSeen = false;
     while (fgets(line, sizeof(line), f)) {
         char* eq = strchr(line, '=');
@@ -264,6 +276,13 @@ bool pd_settings_load(struct pd_settings* s, const char* path) {
         }
         else if (!strcmp(key, "shader")) int_in(value, 0, PD_SHADERS - 1, &s->shader);
         else if (!strcmp(key, "colors")) int_in(value, 0, PD_COLORS - 1, &s->colors);
+        else if (!strcmp(key, "shaderpreset")) {
+            size_t n = strcspn(value, "\r\n");
+            if (n < sizeof s->shaderPreset) {
+                memcpy(s->shaderPreset, value, n);
+                s->shaderPreset[n] = 0;
+            }
+        }
         else if (!strcmp(key, "fullscreen")) int_in(value, -1, 1, &s->fullscreen);
         else if (!strcmp(key, "buttons")) int_in(value, 0, PD_BUTTON_LAYOUTS - 1, &s->buttonLayout);
         else if (!strcmp(key, "orientation")) int_in(value, 0, PD_ORIENTATIONS - 1, &s->orientation);
@@ -282,6 +301,17 @@ bool pd_settings_load(struct pd_settings* s, const char* path) {
         else if (!strcmp(key, "uisizetv")) int_in(value, 0, 2, &s->uiSizeDocked);
         else if (!strcmp(key, "tvsafe")) int_in(value, 0, 2, &s->tvSafe);
         else if (!strcmp(key, "apptheme")) int_in(value, 0, 3, &s->appTheme);
+        else if (!strcmp(key, "discord")) int_in(value, 0, 2, &s->discord);
+        else if (!strcmp(key, "challenges")) s->challenges = atoi(value) != 0;
+        else if (!strcmp(key, "slowspeed")) {
+            int n;
+            for (int i = 0; i < PD_SLOW_CHOICES; i++)
+                if (int_in(value, 1, 100, &n) && n == PD_SLOW_SPEEDS[i]) s->slowSpeed = n;
+        } else if (!strcmp(key, "turborate")) {
+            int n;
+            for (int i = 0; i < PD_TURBO_CHOICES; i++)
+                if (int_in(value, 1, 60, &n) && n == PD_TURBO_RATES[i]) s->turboRate = n;
+        }
         else if (!strcmp(key, "stretch")) {
             int on;
             if (int_in(value, 0, 1, &on)) s->stretch = on;
@@ -335,7 +365,7 @@ bool pd_settings_load(struct pd_settings* s, const char* path) {
                     : !strcmp(key, "mute") ? &s->gameMuted
                     : !strcmp(key, "aspectpicked") ? &s->aspectPicked : !strcmp(key, "autorun") ? &s->autoRun : !strcmp(key, "updatecheck") ? &s->updateCheck
                     : !strcmp(key, "dim") ? &s->dimCompanion : !strcmp(key, "savesbeside") ? &s->savesBeside
-                    : !strcmp(key, "reducemotion") ? &s->reduceMotion : !strcmp(key, "levelcap") ? &s->levelCap : !strcmp(key, "instanttext") ? &s->instantText : !strcmp(key, "reusabletms") ? &s->reusableTms : !strcmp(key, "tradeevos") ? &s->tradeEvolutions : !strcmp(key, "quickhatch") ? &s->quickHatch : !strcmp(key, "nowildpin") ? &s->wildPinOff : !strcmp(key, "resume") ? &s->resumeGames : !strcmp(key, "rumble") ? &s->rumble : !strcmp(key, "nopchints") ? &s->hidePcHints
+                    : !strcmp(key, "reducemotion") ? &s->reduceMotion : !strcmp(key, "levelcap") ? &s->levelCap : !strcmp(key, "instanttext") ? &s->instantText : !strcmp(key, "skipanims") ? &s->skipBattleAnims : !strcmp(key, "reusabletms") ? &s->reusableTms : !strcmp(key, "tradeevos") ? &s->tradeEvolutions : !strcmp(key, "quickhatch") ? &s->quickHatch : !strcmp(key, "nowildpin") ? &s->wildPinOff : !strcmp(key, "resume") ? &s->resumeGames : !strcmp(key, "resumeinstant") ? &s->resumeInstant : !strcmp(key, "recaponstart") ? &s->recapOnStart : !strcmp(key, "rumble") ? &s->rumble : !strcmp(key, "nopchints") ? &s->hidePcHints
                     : !strcmp(key, "boxart") ? &s->boxartAuto : NULL;
             if (b && int_in(value, 0, 1, &on)) *b = on;
         }
@@ -380,6 +410,10 @@ bool pd_settings_save(const struct pd_settings* s, const char* path) {
             s->rumble ? 1 : 0, s->batterySaver);
     fprintf(f, "nopchints=%d\n", s->hidePcHints ? 1 : 0);
     fprintf(f, "appview=%d\n", s->viewModern ? 1 : 0);
+    fprintf(f, "resumeinstant=%d\n", s->resumeInstant ? 1 : 0);
+    fprintf(f, "slowspeed=%d\nturborate=%d\n", s->slowSpeed, s->turboRate);
+    fprintf(f, "skipanims=%d\n", s->skipBattleAnims ? 1 : 0);
+    fprintf(f, "recaponstart=%d\n", s->recapOnStart ? 1 : 0);
     fprintf(f, "backupkeep=%d\n", s->backupKeep);
     fprintf(f, "dark=%d\ndarkauto=%d\ntheme=%d\nffnormal=%d\ncheats=%d\n", s->darkMode, s->darkAuto, s->theme, s->ffNormal,
             s->cheats);
@@ -387,6 +421,7 @@ bool pd_settings_save(const struct pd_settings* s, const char* path) {
             s->gameVolume, s->hideHints, s->oneTapMoves, s->gameMuted, s->autoRun, s->showPerf ? 1 : 0);
     fprintf(f, "updatecheck=%d\nshader=%d\ncolors=%d\ndim=%d\nsavesbeside=%d\n", s->updateCheck ? 1 : 0, s->shader,
             s->colors, s->dimCompanion ? 1 : 0, s->savesBeside ? 1 : 0);
+    fprintf(f, "shaderpreset=%s\n", s->shaderPreset);
     fprintf(f, "aspectpicked=%d\nfoeivs=%d\n", s->aspectPicked ? 1 : 0, s->foeIvs ? 1 : 0);
     fprintf(f, "battleinfo=%d\nbattleview=%d\n", s->battleInfo ? 1 : 0, s->battleViewInfo ? 1 : 0);
     fprintf(f, "battlefocus=%d\nlookaround=%d\ndaynight=%d\n", s->battleFocus ? 1 : 0, s->lookAround ? 1 : 0,
@@ -401,6 +436,7 @@ bool pd_settings_save(const struct pd_settings* s, const char* path) {
     fprintf(f, "winglook=%d\nuisize=%d\nwingroom2=%d\nstretch=%d\n", s->wingLook, s->uiSize, s->wingRoom,
             s->stretch ? 1 : 0);
     fprintf(f, "docked=%d\nuisizetv=%d\ntvsafe=%d\n", s->docked, s->uiSizeDocked, s->tvSafe);
+    fprintf(f, "discord=%d\nchallenges=%d\n", s->discord, s->challenges ? 1 : 0);
     fprintf(f, "bezel=%d\nbezelslots=%d,%d,%d,%d,%d,%d\n", s->bezelStyle, s->bezelSlots[0], s->bezelSlots[1],
             s->bezelSlots[2], s->bezelSlots[3], s->bezelSlots[4], s->bezelSlots[5]);
     static const char* const LISTS[4] = {"bartop", "barbottom", "battlebartop", "battlebarbottom"};

@@ -20,6 +20,7 @@
 #include "../core/pd_new.h"
 #include "../core/pd_snapshot.h"
 #include "../core/pd_cheats.h"
+#include "../core/pd_new.h"
 #include "../core/pd_ui.h"
 #include "../core/pd_ui_internal.h"
 #include "../core/pd_layout_pick.h"
@@ -233,8 +234,9 @@ static void desktop_settings(struct preview* p, struct pd_host_info* host, struc
     host->hasExpand = host->hasHud = host->hasCompanionView = host->hasUpdateCheck = host->hasShaders = true;
     host->hasFullscreen = host->hasButtonLayout = host->hasOrientation = host->hasGameTouch = true;
     host->hasDisplayFilter = host->hasQuickMenu = host->hasButtonRows = host->hasPerf = true;
-    host->hasRewind = host->hasFfMusic = host->hasSceneSpeeds = host->hasSteady = true;
+    host->hasRewind = host->hasFfMusic = host->hasSceneSpeeds = host->hasSteady = host->hasSlow = true;
     host->hasShinyOdds = host->shinyOddsFits = true;
+    host->hasSkipAnims = host->skipAnimsFits = true; // GAMEPLAY's SKIP ANIMATIONS
     host->expandGame = host->hasLookAround = true; // ASPECT and LOOK AROUND's rows
     host->hasDayNight = host->dayNightFits = true; // MAKEOVER's DAY AND NIGHT row
     settings->shinyOdds = 3;
@@ -269,13 +271,31 @@ static void desktop_settings(struct preview* p, struct pd_host_info* host, struc
         pd_ui_back(p->ui);
         draw(p);
     }
+    // SPEED OPTIONS opened straight (its row can sit below the fold): SLOW AND TURBO at its foot.
+    p->ui->settingsPage = PAGE_SPEED;
+    p->ui->settingsScroll = 0;
+    draw(p);
+    drag(p, HIT_SETTINGS_LIST, -200);
+    shot(p->out, p->name, "desktop-speed-page", p->c->px);
+    p->ui->settingsPage = PAGE_HOME;
+    draw(p);
     drag(p, HIT_SETTINGS_LIST, -120);
     shot(p->out, p->name, "desktop-settings-scrolled", p->c->px);
     drag(p, HIT_SETTINGS_LIST, -400);
     shot(p->out, p->name, "desktop-settings-end", p->c->px);
-    if (has_hit(p, HIT_SETTING + SETTING_PAGE_DISPLAY)) {
-        tap(p, HIT_SETTING + SETTING_PAGE_DISPLAY, 0);
+    {
+        // DISPLAY OPTIONS: LOOK on THIS GAME, with a community COLORS profile, tagged NEW as on its first week.
+        host->hasGameLook = host->gameLook = true;
+        settings->colors = 3; // BACKLIT
+        unsigned tags = host->newTags;
+        host->newTags = 1u << PD_NEW_GAME_LOOK;
+        p->ui->settingsPage = PAGE_DISPLAY;
+        p->ui->settingsScroll = 0;
+        draw(p);
         shot(p->out, p->name, "desktop-display-options", p->c->px);
+        host->newTags = tags;
+        settings->colors = 0;
+        p->ui->settingsPage = PAGE_HOME;
         pd_ui_back(p->ui);
         draw(p);
     }
