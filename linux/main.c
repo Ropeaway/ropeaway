@@ -13,6 +13,7 @@
 #include "pd_rom_tweaks.h"
 #include "pd_wild_pin.h"
 #include "pd_hunt.h"
+#include "pd_level_up.h"
 #include "pd_spoilers.h"
 #include "pd_ui.h"
 #include "pd_icon.h"
@@ -1805,6 +1806,10 @@ static bool gameSavedYet;     // the game has saved since it started
 static struct pd_nuzlocke nuzlocke; // NUZLOCKE's run (nuz_load / nuz_store below)
 static struct pd_hunts hunts;       // SHINY HUNT: the running game's hunts (hunts_load / hunts_store below)
 static bool huntsOn;                // the running game has them (pd_hunts_supports)
+// LEVEL UP ALL (pd_level_up.h): the roster read when its row is tapped, its plans and answers. Monomyth only.
+static struct pd_lvl_flow levelUpFlow;
+// Set once LEVEL UP ALL has raised anyone: achievements pause until another game opens (the app's setLevelUpUsed).
+static bool levelUpUsed;
 static struct pd_spoilers spoilers; // SPOILERS: the running game's (pd_spoil while a supported game runs)
 /* The wall clock in ms, steady between two reads (a hunt's id, its play time): the epoch at start plus SDL's ticks. */
 static int64_t epoch_ms(void) {
@@ -5510,6 +5515,12 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
   // QUICK HATCH: retail Emerald (any language, Kaizo, randomized), where the field and party functions check out.
   host.hasQuickHatch = c->platform(c) == mPLATFORM_GBA;
   host.quickHatchFits = host.hasQuickHatch && quick_hatch_supported(&game, romdata, (size_t)len);
+  // LEVEL UP ALL: Monomyth v1.0 / v1.1, where its tables and the field lock's code check out.
+  const struct pd_lvl_tables *lvlTables = c->platform(c) == mPLATFORM_GBA ? pd_lvl_tables_for(&game) : NULL;
+  host.levelUpFits = lvlTables != NULL;
+  ui.levelUp = &levelUpFlow;
+  levelUpFlow.step = PD_LVL_STEP_NONE;
+  levelUpUsed = false;
   // WILD PIN: retail English FireRed rev 1, LeafGreen, Emerald, Monomyth v1.0 / v1.1 and the expansion's time-of-day
   // tables, where HERE reads the ROM. A new game starts with none in.
   memset(&wildPin, 0, sizeof wildPin);
@@ -6152,7 +6163,8 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
         for (int i = 0; i < tapCount; i++)
           pd_ui_touch(&ui, taps[i].x, taps[i].y, taps[i].down);
         tapCount = 0;
-        switch (pd_ui_take_action(&ui)) {
+        enum pd_action a = pd_ui_take_action(&ui);
+        switch (a) {
         case PD_ACTION_LEAVE_GAME:
           leave = true;
           break;
@@ -6202,6 +6214,37 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
         case PD_ACTION_WILD_UNPIN:
           pin_end(c, romdata, (size_t)len);
           break;
+        case PD_ACTION_LEVEL_UP:
+        case PD_ACTION_LEVEL_UP_APPLY: {
+          // Read and written at once while the companion holds the game still, only on a free field (the app's
+          // levelUpFieldFree): no battle, no menu or script, the field's controls the player's.
+          if (!lvlTables)
+            break;
+          bool free = !snap.inBattle && !(fieldFlags & (PK_FIELD_LOCKED | PK_FIELD_BATTLE)) &&
+                      (!wideSupported || pk_wide_scene() == PK_WIDE_SCENE_FIELD) &&
+                      !(pk_call_safe(c) && field_locked_at(c, lvlTables->fieldLocked));
+          bool apply = a == PD_ACTION_LEVEL_UP_APPLY;
+          if (!free) {
+            pd_lvl_notice(&levelUpFlow, PD_LVL_NOT_NOW, 0);
+          } else if (!apply) {
+            if (pd_lvl_read_roster(&game, lvlTables, read_memory, c, &levelUpFlow))
+              pd_lvl_offer(&game, &snap, &levelUpFlow, settings.levelCap ? pd_ui_level_cap(&game, &snap) : 0);
+            else
+              pd_lvl_notice(&levelUpFlow, PD_LVL_NOT_NOW, 0);
+          } else if (levelUpFlow.step == PD_LVL_STEP_WRITE) {
+            enum pd_lvl_result r = pd_lvl_apply(&game, lvlTables, &levelUpFlow, read_memory, write_memory, c);
+            pd_lvl_notice(&levelUpFlow, r, levelUpFlow.planCount);
+            if (r == PD_LVL_DONE) {
+              fprintf(stderr, "level up all: %d raised to %d\n", levelUpFlow.planCount, levelUpFlow.level);
+              levelUpUsed = true;
+              pd_snapshot_read(&snap, &game, read_memory, c);
+            }
+          } else {
+            break;
+          }
+          ui.overlay = PD_OVERLAY_LEVEL_UP;
+          break;
+        }
         case PD_ACTION_TOGGLE_FF:
           ff = !ff;
           break;
@@ -6410,10 +6453,11 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
       if (wildPin.blockCount && (settings.wildPinOff || nuzlocke.on))
         pin_end(c, romdata, (size_t)len);
       bool shinyRaised = shinyOk && settings.shinyOdds > 0, pinning = wildPin.blockCount > 0 || pinHold;
-      ra_set_paused(shinyRaised || cheating || pinning,
+      ra_set_paused(shinyRaised || cheating || pinning || levelUpUsed,
                     cheating      ? "Achievements are paused while cheats are on"
                     : shinyRaised ? "Achievements are paused while SHINY ODDS is raised"
-                                  : "Achievements are paused while a WILD PIN is in");
+                    : pinning     ? "Achievements are paused while a WILD PIN is in"
+                                  : "Achievements are paused in this game after LEVEL UP ALL");
       uint64_t runStart = SDL_GetPerformanceCounter();
       for (int i = 0; i < count; i++) {
         uint64_t t = SDL_GetPerformanceCounter();

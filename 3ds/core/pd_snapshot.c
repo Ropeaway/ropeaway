@@ -235,6 +235,14 @@ static uint32_t monomyth_key(uint32_t personality, uint32_t otId) {
     return r ^ ror32(otId, 5);
 }
 
+uint32_t pd_gen3_key(const struct pd_party_layout* l, uint32_t personality, uint32_t otId) {
+    return l && l->monomythKey ? monomyth_key(personality, otId) : personality ^ otId;
+}
+
+void pd_gen3_substructs(uint32_t personality, int off[4]) {
+    for (int slot = 0; slot < 4; slot++) off[SUBSTRUCT_ORDER[personality % 24][slot]] = slot * 12;
+}
+
 // Its 250 flavour natures by a hash of the personality (monomythNature, its GetNature at 0x0805B214).
 static int monomyth_nature(uint32_t personality) {
     uint32_t x = personality ^ personality >> 16;

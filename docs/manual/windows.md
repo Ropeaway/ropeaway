@@ -800,7 +800,7 @@ sense on a phone (touch controls, the second screen, sign ins) are left out.
 | `MAKEOVER` | `DAY AND NIGHT` (GBA games) | |
 | `FF / SPEED` | `FF`, `FF SPEED`, `GAME SPEED`, `REWIND`, `SPEED OPTIONS` (`SCENE SPEEDS`, `FF MODE`, `FF MUSIC`) | |
 | `SOUND` | `GAME VOLUME`, `MUTE GAME` | |
-| `GAMEPLAY` | `WILD ENCOUNTERS`, `AUTO-RUN`, `RUN INDOORS`, `INSTANT TEXT`, `REUSABLE TMS`, `TRADE EVOS`, `QUICK HATCH`, `WILD PIN`, `SHINY ODDS`, `NUZLOCKE`, `CHEATS` (GBA games) | `LEVEL CAP` |
+| `GAMEPLAY` | `WILD ENCOUNTERS`, `AUTO-RUN`, `RUN INDOORS`, `INSTANT TEXT`, `REUSABLE TMS`, `TRADE EVOS`, `QUICK HATCH`, `LEVEL UP ALL`, `WILD PIN`, `SHINY ODDS`, `NUZLOCKE`, `CHEATS` (GBA games) | `LEVEL CAP` |
 | `SCREEN` | `ASPECT`, `ZOOM`, `AUTO ZOOM IN`, `LOOK AROUND`, `HUD`, `DISPLAY OPTIONS`, `COMPANION VIEW`, `THEME`, `DARK MODE`, `FPS / CPU` | `COMPANION VIEW` adds `BATTLE WINGS`, `WINGS`, `GLASS DRAWER` and `STEP BACK` |
 | `SCREEN` > `DISPLAY OPTIONS` | `SHADER`, `COLORS`, `FILTER`, `GRID`, `DIM COMPANION`, `BACKGROUND`, `UI SIZE`, `WING ROOM`, `WING LOOK`, `STRETCH`, `REDUCE MOTION` | `LOOK`, `FULLSCREEN`, `ORIENTATION`, `GAME TOUCH` |
 | `COMPANION` | `BATTLE INFO`, `BATTLE HINTS`, `BATTLE VIEW`, `ONE-TAP MOVES`, `FOE IVS`, `BATTLE FOCUS`, `TAB BAR`, `HOME TAB` | |
@@ -830,6 +830,37 @@ Pokemon to your Pokedex. It works on the field with no menu, text or battle
 open, and an Egg higher in your party that's already about to hatch goes first,
 so `HATCH` tells you to hatch that one before this one. **Save in the game** to
 keep it. `QUICK HATCH` works in Emerald and reads `N/A` in other games.
+
+### LEVEL UP ALL
+
+`LEVEL UP ALL` brings every Pokemon in your party and PC up to one level. It's
+in `GAMEPLAY` in Monomyth v1.0 and v1.1, and it works from the field: finish any
+battle, menu or text box first.
+
+First pick whose Pokemon go up: `PARTY AND PC`, `PARTY ONLY` or `PC ONLY`. A
+choice with nobody to raise reads `N/A`. Then pick how high to go:
+
+- `HIGHEST`: the level of your strongest Pokemon, party and PC alike.
+- `NEXT BOSS`: the level of the strongest Pokemon on the next team you haven't
+  beaten. Once every boss is beaten it reads `N/A`.
+- `PICK A LEVEL`: any level up to the higher of those two, with `-10`, `-1`,
+  `+1` and `+10`, then `DONE`. It starts at the top, and with `LEVEL CAP` on it
+  stops at the cap.
+
+Last, pick what happens to new moves. `SKIP THEM ALL` leaves every Pokemon's
+moves as they are. `ASK FOR EACH` asks about each new move a Pokemon with four
+moves could learn and fills an empty move slot without asking: pick a move to
+forget, `DON'T LEARN IT` or `SKIP THE REST`.
+
+A Pokemon that evolves by reaching a level evolves on the way up, without the
+animation, and one still using its species name takes the new one. Evolutions
+that need an item, a trade or friendship stay yours to do, and a held item that
+stops evolutions still stops this one. Eggs, and Pokemon already at that level or
+above it, don't change.
+
+The change is in your running game until you save, so **save in the game** to
+keep it. If you change your mind, restart the game before saving. Once you've
+used it, achievements pause until you open another game.
 
 `WILD PIN` (`ON` at first) puts a `PIN` button on the wild rows of `GUIDE` >
 `HERE`: `GRASS / CAVE`, `SURFING`, `ROCK SMASH` and the three rods. Pin one and
