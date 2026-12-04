@@ -33,6 +33,9 @@ the fork's README.
   [mission log](missions.md) (its `MISSIONS` tab: Unbound, Lazarus, Super Mariomon, Odyssey), playing
   [without spoilers](spoilers.md) (`SPOILERS`), and
   `CHEATS` in GBA and DS games, with the `BUILT IN` cheats and imported cheat files.
+- **Battles**: the `BATTLE` tab's buttons press the game's own menus, and
+  [`BATTLE BUTTONS`](battle.md#on-one-screen-battle-buttons) put `FIGHT`,
+  `POKéMON` and `RUN` over the game on your turn.
 - **Sound**: `GAME VOLUME` and `MUTE GAME`.
 - **Look**: `THEME` and `DARK MODE`.
 - **Language**: `LANGUAGE`, with the companion's menus in French, German,
@@ -80,8 +83,7 @@ and Berry Pots, and the `DEX` tab in Modern Emerald.
   Boy or Game Boy Advance game's companion has the tab and the leaderboards (see
   [Windows](windows.md#retroachievements)).
 - The rest of the `MAKEOVER` group: `PLAYER LOOK`, `RIVAL LOOK`, `TEXT LOOK` and `FOLLOWER`. `DAY AND NIGHT` is in.
-- `BATTLE BUTTONS` over the game (the desktop's `BATTLE WINGS` keep the battle
-  beside it instead), `OVERLAY` frames and touch control skins.
+- `OVERLAY` frames and touch control skins.
 - Feature tips, and Japanese and Korean menus (their letters aren't in the
   desktop's fonts yet).
 

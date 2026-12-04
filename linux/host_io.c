@@ -168,6 +168,25 @@ static void backup_name(const char *name, void *user) {
 }
 const char *pocket_backup_dir;
 int pocket_backup_keep = POCKET_BACKUP_KEEP;
+/* Where SAVEPATH's copies go (DIR), what their names start with (STEM, "<name>.backup-") and end with (EXT). */
+static void backup_place(const char *savePath, char *dir, size_t dirSize, char *stem, size_t stemSize, char *ext,
+                         size_t extSize) {
+  const char *slash = strrchr(savePath, '/');
+#ifdef _WIN32
+  const char *back = strrchr(savePath, '\\');
+  if (back && (!slash || back > slash))
+    slash = back;
+#endif
+  const char *file = slash ? slash + 1 : savePath;
+  const char *dot = strrchr(file, '.');
+  if (pocket_backup_dir)
+    snprintf(dir, dirSize, "%s", pocket_backup_dir);
+  else
+    snprintf(dir, dirSize, "%.*s%s", slash ? (int)(slash - savePath + 1) : 0,
+             savePath, POCKET_BACKUP_DIR);
+  snprintf(stem, stemSize, "%.*s.backup-", dot && dot != file ? (int)(dot - file) : (int)strlen(file), file);
+  snprintf(ext, extSize, "%s", dot && dot != file ? dot + 1 : "sav");
+}
 bool pocket_save_backup(const char *savePath, time_t now) {
   size_t size;
   unsigned char *save = read_all(savePath, &size);
@@ -177,23 +196,8 @@ bool pocket_save_backup(const char *savePath, time_t now) {
     free(save);
     return true;
   }
-  const char *slash = strrchr(savePath, '/');
-#ifdef _WIN32
-  const char *back = strrchr(savePath, '\\');
-  if (back && (!slash || back > slash))
-    slash = back;
-#endif
-  const char *file = slash ? slash + 1 : savePath;
-  const char *dot = strrchr(file, '.');
-  char dir[1100], stem[256], ext[32] = "sav";
-  if (pocket_backup_dir)
-    snprintf(dir, sizeof dir, "%s", pocket_backup_dir);
-  else
-    snprintf(dir, sizeof dir, "%.*s%s", slash ? (int)(slash - savePath + 1) : 0,
-             savePath, POCKET_BACKUP_DIR);
-  snprintf(stem, sizeof stem, "%.*s.backup-", dot && dot != file ? (int)(dot - file) : (int)strlen(file), file);
-  if (dot && dot != file)
-    snprintf(ext, sizeof ext, "%s", dot + 1);
+  char dir[1100], stem[256], ext[32];
+  backup_place(savePath, dir, sizeof dir, stem, sizeof stem, ext, sizeof ext);
   pocket_mkdir(dir);
   struct backup_names found = {.stem = stem};
   pocket_list_dir(dir, backup_name, &found);
@@ -235,5 +239,55 @@ bool pocket_save_backup(const char *savePath, time_t now) {
   for (int i = 0; i < count; i++)
     free(names[i]);
   free(save);
+  return ok;
+}
+
+int pocket_backup_list(const char *savePath, struct pocket_backup *out, int max) {
+  char dir[1100], stem[256], ext[32];
+  backup_place(savePath, dir, sizeof dir, stem, sizeof stem, ext, sizeof ext);
+  struct backup_names found = {.stem = stem};
+  pocket_list_dir(dir, backup_name, &found);
+  qsort(found.names, found.count, sizeof *found.names, newest_first);
+  int n = 0;
+  size_t sl = strlen(stem);
+  for (int i = 0; i < found.count; i++) {
+    // "<stem>YYYYmmdd-HHMMSS.<ext>": the stamp read back as local time.
+    const char *at = found.names[i] + sl;
+    struct tm t = {0};
+    if (n < max && sscanf(at, "%4d%2d%2d-%2d%2d%2d", &t.tm_year, &t.tm_mon, &t.tm_mday, &t.tm_hour, &t.tm_min,
+                          &t.tm_sec) == 6) {
+      t.tm_year -= 1900;
+      t.tm_mon -= 1;
+      t.tm_isdst = -1;
+      out[n].when = mktime(&t);
+      snprintf(out[n].path, sizeof out[n].path, "%s/%s", dir, found.names[i]);
+      n++;
+    }
+    free(found.names[i]);
+  }
+  return n;
+}
+bool pocket_backup_restore(const char *savePath, const char *backupPath, time_t now) {
+  size_t size;
+  unsigned char *copy = read_all(backupPath, &size);
+  if (!copy || !size) {
+    free(copy);
+    return false;
+  }
+  // The save as it is goes into the backups first (unless the newest already holds it), so nothing is lost.
+  if (!pocket_save_backup(savePath, now)) {
+    free(copy);
+    return false;
+  }
+  char tmp[1200];
+  snprintf(tmp, sizeof tmp, "%s.tmp", savePath);
+  FILE *out = fopen(tmp, "wb");
+  bool ok = out && fwrite(copy, 1, size, out) == size;
+  if (out && fclose(out))
+    ok = false;
+  ok = ok && pocket_replace(tmp, savePath);
+  if (!ok)
+    pocket_remove(tmp);
+  free(copy);
   return ok;
 }

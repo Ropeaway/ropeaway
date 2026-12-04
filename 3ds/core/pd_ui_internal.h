@@ -205,6 +205,7 @@ enum setting_row {
     SETTING_FF_MUSIC,  // androidMenus with hasFfMusic: SPED-UP / OFF
     SETTING_LEVEL_CAP, // flips in place
     SETTING_RESUME,    // hosts with hasResume: flips in place
+    SETTING_RECAP,     // hosts with hasRecap: flips in place
     SETTING_RUMBLE,    // hosts with hasRumble: flips in place
     SETTING_PER_GAME,  // hosts with hasPerGame: PD_ACTION_PER_GAME
     SETTING_GAME_LOOK, // hosts with hasGameLook: PD_ACTION_GAME_LOOK
@@ -228,6 +229,10 @@ enum setting_row {
     SETTING_HOME_SHORTCUT_END = SETTING_HOME_SHORTCUT + UI_BAR_CHOICES - 1,
     SETTING_SPOILERS, // hosts that keep pd_spoil: SHOW / HIDE, flips in place
     SETTING_LEVEL_UP, // hosts with ui.levelUp on a game it fits: PD_ACTION_LEVEL_UP
+    SETTING_SLOW_SPEED, // hosts with hasSlow: SPEED OPTIONS' SLOW SPEED (PD_SLOW_SPEEDS), steps in place
+    SETTING_TURBO_RATE, // ... and TURBO RATE (PD_TURBO_RATES), steps in place
+    SETTING_SKIP_ANIMS, // hosts with hasSkipAnims: SKIP ANIMATIONS, flips in place
+    SETTING_BATTLE_BUTTONS, // hosts with hasBattleButtons: flips in place
     SETTING_LANGUAGE, // hosts with hasLanguage: a pick-list, AUTO first
 };
 _Static_assert(SETTING_LANGUAGE < 1000, "HIT_SETTING + a row stays inside its 49000..49999 range");

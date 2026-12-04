@@ -311,6 +311,15 @@ static void full_rows(struct pd_ui* ui, struct pd_canvas* c, const struct pd_gam
             setting(ui, c, ix, &y, iw, SETTING_FF_MUSIC, "FF MUSIC",
                     !st->ffAudio ? "OFF" : st->ffSteady && host->hasSteady ? "STEADY" : "SPED-UP");
         }
+        if (host->hasSlow) { // the SLOW HOLD / SLOW TOGGLE hotkeys' pace, and TURBO A / B's
+            group(c, ix, &y, "SLOW AND TURBO");
+            int ry = y;
+            pd_speed_label(buf, sizeof(buf), st->slowSpeed > 0 ? st->slowSpeed : 50);
+            setting(ui, c, ix, &y, iw, SETTING_SLOW_SPEED, "SLOW SPEED", buf);
+            if (host->newTags & (1u << PD_NEW_SLOW_MOTION)) ui_new_badge(c, ix, ry, "SLOW SPEED");
+            snprintf(buf, sizeof(buf), "%d A SECOND", st->turboRate > 0 ? st->turboRate : 15);
+            setting(ui, c, ix, &y, iw, SETTING_TURBO_RATE, "TURBO RATE", buf);
+        }
         *yp = y;
         return;
     case PAGE_DISPLAY:
@@ -423,6 +432,13 @@ static void full_rows(struct pd_ui* ui, struct pd_canvas* c, const struct pd_gam
         else if (host->reusableTmsFits) setting(ui, c, ix, &y, iw, SETTING_REUSABLE_TMS, "REUSABLE TMS", on_off(st->reusableTms));
         else muted_row(c, ix, &y, iw, "REUSABLE TMS", "N/A");
     }
+    if (host->hasSkipAnims) {
+        int ry = y;
+        if (host->skipAnimsFits)
+            setting(ui, c, ix, &y, iw, SETTING_SKIP_ANIMS, "SKIP ANIMATIONS", on_off(st->skipBattleAnims));
+        else muted_row(c, ix, &y, iw, "SKIP ANIMATIONS", "N/A");
+        if (host->newTags & (1u << PD_NEW_SKIP_ANIMS)) ui_new_badge(c, ix, ry, "SKIP ANIMATIONS");
+    }
     if (host->hasTradeEvos) {
         if (host->tradeEvoFits) setting(ui, c, ix, &y, iw, SETTING_TRADE_EVOS, "TRADE EVOS", on_off(st->tradeEvolutions));
         else muted_row(c, ix, &y, iw, "TRADE EVOS", "N/A");
@@ -481,6 +497,11 @@ static void full_rows(struct pd_ui* ui, struct pd_canvas* c, const struct pd_gam
         }
     }
     if (host->hasHud) setting(ui, c, ix, &y, iw, SETTING_HUD, "HUD", on_off(st->hud));
+    if (host->hasBattleButtons) {
+        int ry = y;
+        setting(ui, c, ix, &y, iw, SETTING_BATTLE_BUTTONS, "BATTLE BUTTONS", on_off(!st->battleButtonsOff));
+        if (host->newTags & (1u << PD_NEW_BATTLE_BUTTONS)) ui_new_badge(c, ix, ry, "BATTLE BUTTONS");
+    }
     page_row(ui, c, ix, &y, iw, SETTING_PAGE_DISPLAY, "DISPLAY OPTIONS");
     if (host->hasCompanionView)
         setting(ui, c, ix, &y, iw, SETTING_VIEW, "COMPANION VIEW", pd_companion_view_name(st->companionView));
@@ -535,6 +556,11 @@ static void full_rows(struct pd_ui* ui, struct pd_canvas* c, const struct pd_gam
             setting(ui, c, ix, &y, iw, SETTING_RESUME, "RESUME GAMES",
                     !st->resumeGames ? "OFF" : st->resumeInstant ? "INSTANT" : "ASK");
             if (host->newTags & (1u << PD_NEW_SWITCH_GAME)) ui_new_badge(c, ix, ry, "RESUME GAMES");
+        }
+        if (host->hasRecap) {
+            int ry = y;
+            setting(ui, c, ix, &y, iw, SETTING_RECAP, "RECAP ON START", on_off(st->recapOnStart));
+            if (host->newTags & (1u << PD_NEW_RECAP)) ui_new_badge(c, ix, ry, "RECAP ON START");
         }
         if (host->hasUpdateCheck)
             setting(ui, c, ix, &y, iw, SETTING_UPDATES, "CHECK FOR UPDATES", on_off(st->updateCheck));
@@ -755,6 +781,8 @@ void ui_settings_tab(struct pd_ui* ui, struct pd_canvas* c, const struct pd_game
     if (host && host->hasCompanionView)
         setting(ui, c, ix, &y, iw, SETTING_VIEW, "COMPANION VIEW", pd_companion_view_name(st->companionView));
     if (host && host->hasHud) setting(ui, c, ix, &y, iw, SETTING_HUD, "HUD", st->hud ? "ON" : "OFF");
+    if (host && host->hasBattleButtons)
+        setting(ui, c, ix, &y, iw, SETTING_BATTLE_BUTTONS, "BATTLE BUTTONS", st->battleButtonsOff ? "OFF" : "ON");
     if (host && host->hasPerf) setting(ui, c, ix, &y, iw, SETTING_PERF, "FPS / CPU", st->showPerf ? "ON" : "OFF");
     if (host && host->hasUpdateCheck)
         setting(ui, c, ix, &y, iw, SETTING_UPDATES, "CHECK FOR UPDATES", st->updateCheck ? "ON" : "OFF");

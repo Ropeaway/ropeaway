@@ -2,7 +2,7 @@
 // hand: change those and run `make -C 3ds tables`. The keys the 3DS / Linux code uses, in strcmp order (pd_tr.h).
 #include "pd_tr.h"
 
-const struct pd_tr_entry pd_tr_table[699] = {
+const struct pd_tr_entry pd_tr_table[701] = {
     { "  NONE", { "  NONE", "  AUCUN", "  KEINS", "  NESSUNO", "  NINGUNO", "  NENHUM", "  NENHUM" } },
     { "  UNAVAILABLE", { "  UNAVAILABLE", "  INDISPONIBLE", "  NICHT VERFÜGBAR", "  NON DISPONIBILE", "  NO DISPONIBLE", "  INDISPONÍVEL", "  INDISPONÍVEL" } },
     { " (WITH %s)", { " (WITH %s)", " (AVEC %s)", " (MIT %s)", " (CON %s)", " (CON %s)", " (COM %s)", " (COM %s)" } },
@@ -63,6 +63,7 @@ const struct pd_tr_entry pd_tr_table[699] = {
     { "BALLS", { "BALLS", NULL, "BÄLLE", "BALL", NULL, "BOLAS", "BOLAS" } },
     { "BASE STATS", { "BASE STATS", "STATS DE BASE", "BASISWERTE", "STATISTICHE BASE", "CARACT. BASE", "ATRIBUTOS BASE", "ATRIBUTOS BASE" } },
     { "BATTLE", { "BATTLE", "COMBAT", "KAMPF", "LOTTA", "COMBATE", "BATALHA", "BATALHA" } },
+    { "BATTLE BUTTONS", { "BATTLE BUTTONS", "BOUTONS DE COMBAT", "KAMPFTASTEN", "PULSANTI LOTTA", "BOTONES DE COMBATE", "BOTÕES DE BATALHA", "BOTÕES DE BATALHA" } },
     { "BATTLE FOCUS", { "BATTLE FOCUS", "COMBAT CIBLÉ", "KAMPFFOKUS", "FOCUS LOTTA", "FOCO COMBATE", "FOCO NA BATALHA", "FOCO NA BATALHA" } },
     { "BATTLE HINTS", { "BATTLE HINTS", "CONSEILS COMBAT", "KAMPFTIPPS", "CONSIGLI LOTTA", "PISTAS COMBATE", "DICAS DE BATALHA", "DICAS DE BATALHA" } },
     { "BATTLE INFO", { "BATTLE INFO", "INFOS COMBAT", "KAMPFINFOS", "INFO LOTTA", "INFO COMBATE", "INFO BATALHA", "INFO BATALHA" } },
@@ -677,6 +678,7 @@ const struct pd_tr_entry pd_tr_table[699] = {
     { "YES", { "YES", "OUI", "JA", "SÌ", "SÍ", "SIM", "SIM" } },
     { "YOU", { "YOU", "TOI", "DU", "TU", "TÚ", "VOCÊ", "TU" } },
     { "YOUR CODES", { "YOUR CODES", "TES CODES", "DEINE CODES", "I TUOI CODICI", "TUS CÓDIGOS", "SEUS CÓDIGOS", "OS TEUS CÓDIGOS" } },
+    { "YOUR PARTY", { "YOUR PARTY", "VOTRE ÉQUIPE", "DEIN TEAM", "LA TUA SQUADRA", "TU EQUIPO", "SUA EQUIPE", "A SUA EQUIPE" } },
     { "You can turn it off again in SETTINGS, under GAMEPLAY.", { "You can turn it off again in SETTINGS, under GAMEPLAY.", "Vous pourrez le désactiver dans OPTIONS, sous GAMEPLAY.", "Ausschalten kannst du es unter EINSTELLUNGEN > GAMEPLAY.", "Puoi disattivarlo in OPZIONI, sotto GAMEPLAY.", "Puedes desactivarlo en AJUSTES, en JUGABILIDAD.", "Dá para desligar em CONFIGURAÇÕES, em JOGABILIDADE.", "Podes desligá-lo nas DEFINIÇÕES, em JOGABILIDADE." } },
     { "You can't FLY from here.", { "You can't FLY from here.", "Impossible d'utiliser VOL ici.", "Hier kann FLIEGEN nicht eingesetzt werden.", "Da qui non si può usare VOLO.", "Desde aquí no se puede usar VUELO.", "Não dá para usar VOAR daqui.", "Não é possível usar VOAR daqui." } },
     { "You can't do that during a battle.", { "You can't do that during a battle.", "Impossible pendant un combat.", "Im Kampf geht das nicht.", "Non si può durante una lotta.", "No se puede durante un combate.", "Não é possível durante uma batalha.", "Não é possível durante uma batalha." } },
@@ -703,4 +705,4 @@ const struct pd_tr_entry pd_tr_table[699] = {
     { "♀ ONLY", { "♀ ONLY", "♀ SEULEMENT", "NUR ♀", "SOLO ♀", "SOLO ♀", "SÓ ♀", "SÓ ♀" } },
     { "♂ ONLY", { "♂ ONLY", "♂ SEULEMENT", "NUR ♂", "SOLO ♂", "SOLO ♂", "SÓ ♂", "SÓ ♂" } },
 };
-const int pd_tr_table_count = 699;
+const int pd_tr_table_count = 701;
