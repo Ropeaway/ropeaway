@@ -105,6 +105,8 @@ static void draw_actions(struct pd_menu* m, struct pd_canvas* c, int right) {
     }
 }
 
+const char* (*pd_menu_keys_map)(const char* keys);
+
 void pd_menu_draw(struct pd_menu* m, struct pd_canvas* c) {
     m->drawnW = c->w;
     m->drawnH = c->h;
@@ -120,7 +122,8 @@ void pd_menu_draw(struct pd_menu* m, struct pd_canvas* c) {
     if (m->hint) pd_text_fit(c, lx + 4, list_bottom(m, c->h) + 1, lw - 8, m->hint, PD_ON_BACKDROP, PD_ON_BACKDROP_SHADOW);
     if (m->keys) {
         int ky = list_bottom(m, c->h) + (m->hint ? HINT_H : 0) + 1;
-        pd_text_fit(c, lx + 4, ky, lw - 8, m->keys, PD_VALUE, PD_VALUE_SHADOW);
+        pd_text_fit(c, lx + 4, ky, lw - 8, pd_menu_keys_map ? pd_menu_keys_map(m->keys) : m->keys, PD_VALUE,
+                    PD_VALUE_SHADOW);
     }
     int rows = rows_for(m, c->h);
     keep_visible(m, rows);

@@ -135,6 +135,7 @@ struct pd_settings {
     bool resumeInstant; // ... INSTANT: that state loads by itself at the next start, with no question
     int slowSpeed;    // SLOW SPEED: the SLOW HOLD / SLOW TOGGLE hotkeys' pace in percent (one of PD_SLOW_SPEEDS)
     int turboRate;    // TURBO RATE: TURBO A / B's presses a second (one of PD_TURBO_RATES)
+    int buttonPrompts;  // BUTTON PROMPTS: 0 AUTO (the pad's own faces) / 1 LETTERS / 2 SHAPES in the hints
     bool recapOnStart;  // RECAP ON START: WHERE WAS I's card when a game reaches the field after a break
     bool levelCap;   // LEVEL CAP: party levels past the next boss's top level show orange (a Nuzlocke's rule)
     bool lcdFilter;  // hosts with hasDisplayFilter: FILTER is SUBPIXEL (kept in step with filter, for older builds)

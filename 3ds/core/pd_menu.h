@@ -46,6 +46,8 @@ struct pd_menu {
 
 void pd_menu_init(struct pd_menu* m, const char* title, const char* const* items, int count);
 void pd_menu_draw(struct pd_menu* m, struct pd_canvas* c);
+// The host's BUTTON PROMPTS: the help bar (keys) as the player's controller labels its buttons; NULL = as written.
+extern const char* (*pd_menu_keys_map)(const char* keys);
 // Up / down the list, past group titles and N/A rows.
 void pd_menu_move(struct pd_menu* m, int delta);
 // Stylus down / up; returns the row a tap picked (on release), else -1. A tap on the rail or a header button sets
