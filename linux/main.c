@@ -67,6 +67,7 @@
 #include "pd_nuzlocke.h"
 #include "pd_cheats.h"
 #include "pd_new.h"
+#include "pd_tips.h"
 #include "pd_share.h"
 #include "pd_fame.h"
 #include "pd_challenge.h"
@@ -1758,11 +1759,89 @@ void pd_host_point(float nx, float ny, float *px, float *py) {
   *px = tx + rotW / 2.0f;
   *py = ty + rotH / 2.0f;
 }
+/* TIPS (pd_tips.h): the card at the top centre of the game, at the HUD's scale, over QUICK_CLEAR like the HUD.
+ * tipCard is set by the game loop each frame the card shows; the bar runs out over PD_TIP_SHOW_MS. */
+static struct pd_tips tips;
+static struct pd_tip_moments tipMoments;
+static int tipCard = -1;   // the tip whose card is up this frame (-1 = none)
+static float tipLeft = 1;  // its bar
+static int tipPressed;     // 1 NO THANKS / 2 TRY IT held under the mouse
+static const char *tipKeys[4];
+static int tipKeyCount;
+static struct pd_tip_card_hits tipHits; // canvas pixels
+static SDL_Rect tipAt;                  // where the card's canvas went (output pixels)
+static int tipAtScale = 1;
+static uint32_t tipPixels[CANVAS_MAX_W * 160];
+static SDL_Texture *tipTexture;
+// Which tips the running game offers (pd_tips' available()), set by the game loop each frame.
+static struct {
+  bool zoom, expand, quick, hud, pc, autoRun, wild, tms, fly;
+} tipOffer;
+static bool tip_offer(int tip, void *ctx) {
+  (void)ctx;
+  switch (tip) {
+  case PD_TIP_ZOOM: return tipOffer.zoom;
+  case PD_TIP_EXPAND: return tipOffer.expand;
+  case PD_TIP_QUICK_MENU: return tipOffer.quick;
+  case PD_TIP_HUD: return tipOffer.hud;
+  case PD_TIP_PC: return tipOffer.pc;
+  case PD_TIP_AUTO_RUN: return tipOffer.autoRun;
+  case PD_TIP_WILD: return tipOffer.wild;
+  case PD_TIP_REUSABLE_TMS: return tipOffer.tms;
+  case PD_TIP_FLY: return tipOffer.fly;
+  default: return false; // DS TRIGGERS: the DS games run their own loop
+  }
+}
+static char tipsPath[1100];
+static uint64_t tipShownAt;
+static void tip_present(void) {
+  tipAt.w = 0;
+  if (tipCard < 0 || lastGameRect.w <= 0)
+    return;
+  int ow, oh;
+  SDL_GetRendererOutputSize(renderer, &ow, &oh);
+  int scale = ow / canvasW < oh / canvasH ? ow / canvasW : oh / canvasH;
+  if (scale < 1)
+    scale = 1;
+  SDL_Rect area = lastGameRect;
+  int w = area.w / scale, h = 160;
+  if (w > CANVAS_MAX_W)
+    w = CANVAS_MAX_W;
+  if (w < 200)
+    return; // no room for it
+  if (!tipTexture) {
+    tipTexture = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_ARGB8888, SDL_TEXTUREACCESS_STREAMING, CANVAS_MAX_W, 160);
+    if (!tipTexture)
+      return;
+    SDL_SetTextureBlendMode(tipTexture, SDL_BLENDMODE_BLEND);
+  }
+  struct pd_canvas tc;
+  pd_canvas_init(&tc, w, h, tipPixels);
+  pd_fill(&tc, 0, 0, w, h, QUICK_CLEAR);
+  int ch = pd_tip_card_draw(&tc, pd_tip_text(tipCard), NULL, NULL, tipLeft, tipKeys, tipKeyCount, 360, tipPressed,
+                            &tipHits);
+  if (ch <= 0)
+    return;
+  ch += tipHits.y + 2;
+  quick_finish(&tc);
+  SDL_UpdateTexture(tipTexture, &(SDL_Rect){0, 0, w, ch}, tipPixels, w * 4);
+  SDL_RenderSetLogicalSize(renderer, 0, 0);
+  tipAt = (SDL_Rect){area.x + (area.w - w * scale) / 2, area.y + scale * 2, w * scale, ch * scale};
+  tipAtScale = scale;
+  SDL_RenderCopy(renderer, tipTexture, &(SDL_Rect){0, 0, w, ch}, &tipAt);
+}
+/* Which of the card's parts the output pixel (x, y) is on: pd_tip_card_hit's answer, 0 off the card. */
+static int tip_hit_at(float x, float y) {
+  if (tipAt.w <= 0 || x < tipAt.x || y < tipAt.y || x >= tipAt.x + tipAt.w || y >= tipAt.y + tipAt.h)
+    return 0;
+  return pd_tip_card_hit(&tipHits, (int)((x - tipAt.x) / tipAtScale), (int)((y - tipAt.y) / tipAtScale));
+}
 static void battle_buttons_present(void);
 static void fame_shot_now(void);
 static void timed_present(void) {
   uint64_t t = SDL_GetPerformanceCounter();
   render_lcd();
+  tip_present();
   battle_buttons_present();
   screenshot_now();
   fame_shot_now();
@@ -6271,6 +6350,7 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
   int hatchSlot = -1;
   uint32_t hatchPers = 0;
   host.hasResume = true;
+  host.hasTips = true;
   host.hasLanguage = true;
   host.hasRecap = true;
   host.hasRumble = true;
@@ -6349,6 +6429,25 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
   }
   int frames = 0;
   bool companionWas = false;
+  // TIPS: what they remember (DATA/tips.ini) is read once a run; each game is a new session (its first minute quiet).
+  if (!*tipsPath) {
+    pd_tips_init(&tips, tip_offer, NULL);
+    snprintf(tipsPath, sizeof tipsPath, "%s/tips.ini", root);
+    pd_tips_load(&tips, tipsPath);
+  }
+  tips.sessionMs = tips.calmMs = 0;
+  tips.current = -1;
+  for (int i = 0; i < PD_TIPS; i++)
+    tips.moments[i] = -1;
+  pd_tip_moments_init(&tipMoments);
+  // POCKET_TIP=<key> (headless looks): that tip's card up from the start, wherever the game is.
+  const char *forcedTip = getenv("POCKET_TIP");
+  int tipForced = forcedTip ? pd_tip_of_key(forcedTip) : -1;
+  if (tipForced >= 0) {
+    tips.current = tipForced;
+    tipShownAt = SDL_GetTicks64();
+  }
+  int tipTry = -1; // TRY IT clicked: run below, between two frames
   focusId = -1;
   focus_new_screen();
   uint64_t due = SDL_GetPerformanceCounter(), lastFrame = due;
@@ -6454,6 +6553,7 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
         }
         int to = wideCam.level + zoomStep;
         to = to < 0 ? 0 : to >= wideLevelCount ? wideLevelCount - 1 : to;
+        pd_tips_used(&tips, PD_TIP_ZOOM);
         static char zoomText[32];
         snprintf(zoomText, sizeof zoomText, "Zoom %d%%", zoom_percent(to));
         if (wideCam.level != to)
@@ -6581,6 +6681,19 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
     // a battle).
     // A tap on a HUD target (a party slot, the minimap, the balls, PC, BAG, WILD, COMPANION) presses it, as the HUD
     // hotkey's A does.
+    // TIPS: a click on the card is the card's (NO THANKS, TRY IT, or nothing), never the game's or the HUD's.
+    if (wingClicked && tipCard >= 0 && !companion && !menuOpen && !quickOpen) {
+      int hit = tip_hit_at(wingClickX, wingClickY);
+      if (hit)
+        wingClicked = false;
+      if (hit == 1 || hit == 2) {
+        int t = tipCard;
+        pd_tips_answered(&tips, t);
+        if (hit == 2)
+          tipTry = t;
+        tipCard = tipForced = -1;
+      }
+    }
     // A click on the BATTLE BUTTONS over the game picks there.
     if (wingClicked && !companion && !menuOpen && !quickOpen && battle_buttons_click(wingClickX, wingClickY))
       wingClicked = false;
@@ -6657,6 +6770,7 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
         hudState.focus = -1;
       } else if (hudTapped >= 0 || down(A)) {
         int id = hudTapped >= 0 ? hudTapped : hudState.focus;
+        pd_tips_used(&tips, PD_TIP_HUD);
         pd_ui_update(&ui, &snap);
         hudFocus = false;
         hudState.focus = -1;
@@ -6743,6 +6857,8 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
       pressed = 0;
     } else if (down(Y) && !companion) {
       quickOpen = !quickOpen;
+      if (quickOpen)
+        pd_tips_used(&tips, PD_TIP_QUICK_MENU);
       flyList = repelList = false;
       flyAsk = 0;
       c->setKeys(c, 0);
@@ -7478,6 +7594,129 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
           notice(msg);
         }
       }
+      // TIPS' moments: three wild battles in three minutes (WILD ENCOUNTERS), a TM used up (REUSABLE TMS).
+      if (snap.valid) {
+        pd_tip_moments_battle(&tipMoments, &tips, snap.inBattle, snap.isTrainer);
+        if (snap.bagOk && !snap.inBattle) {
+          const struct pd_pocket_items *tm = &snap.bag[PD_POCKET_TMHM];
+          uint16_t ids[128], qty[128];
+          int n = 0;
+          for (int i = 0; i < tm->count && n < 128; i++, n++)
+            ids[n] = tm->items[i].id, qty[n] = tm->items[i].quantity;
+          pd_tip_moments_tms(&tipMoments, &tips, ids, qty, n);
+        }
+      }
+    }
+    // TIPS (pd_tips.h): field play time counts on the free field; a card comes up on a calm stretch, for a feature
+    // this game has that the player hasn't found. The card goes when the field does (a battle, a menu, the companion).
+    {
+      static uint64_t tipClock;
+      uint64_t nowMs = SDL_GetTicks64();
+      long long dt = tipClock ? (long long)(nowMs - tipClock) : 0;
+      if (dt > 1000)
+        dt = 1000;
+      tipClock = nowMs;
+      bool tipField = fieldKnown && (fieldFlags & PK_FIELD_KNOWN) && !(fieldFlags & (PK_FIELD_LOCKED | PK_FIELD_BATTLE)) &&
+                      !snap.inBattle && (!wideSupported || pk_wide_scene() == PK_WIDE_SCENE_FIELD) && !companion &&
+                      !menuOpen && !rewinding;
+      bool tipCalm = tipField && !quickOpen && !hudFocus && job == JOB_NONE && flyStage == 0 && !flyAsk;
+      pd_tips_set_enabled(&tips, settings.tips);
+      tipOffer.zoom = wideSupported && settings.aspect == PD_ASPECT_EXPAND;
+      tipOffer.expand = wideSupported && settings.aspect != PD_ASPECT_EXPAND;
+      tipOffer.quick = true;
+      tipOffer.hud = hudShown && hudHits.n > 0;
+      tipOffer.pc = pcOk;
+      tipOffer.autoRun = fieldKnown && !settings.autoRun;
+      tipOffer.wild = wildSwitch && !settings.wildOff;
+      tipOffer.tms = host.reusableTmsFits && !host.reusableTmsBuiltIn && !settings.reusableTms;
+      tipOffer.fly = flyCfg && fly_flyer(&snap) >= 0;
+      // Found by the player: never a card for it.
+      if (wideSupported && settings.aspect == PD_ASPECT_EXPAND)
+        pd_tips_used(&tips, PD_TIP_EXPAND);
+      if (job == JOB_PC)
+        pd_tips_used(&tips, PD_TIP_PC);
+      if (flyStage)
+        pd_tips_used(&tips, PD_TIP_FLY);
+      if (settings.autoRun)
+        pd_tips_used(&tips, PD_TIP_AUTO_RUN);
+      if (settings.wildOff)
+        pd_tips_used(&tips, PD_TIP_WILD);
+      if (settings.reusableTms)
+        pd_tips_used(&tips, PD_TIP_REUSABLE_TMS);
+      // The moments: B held walking most of a minute (AUTO-RUN); wild battles and TMs come with the samples above.
+      unsigned keysNow = (quickOpen || hudFocus) ? 0 : held & ~hotkeyMask & 1023;
+      pd_tip_moments_walk(&tipMoments, &tips, tipField && (keysNow & 0xF0) && !(fieldFlags & PK_FIELD_BIKE),
+                          (keysNow & 2) != 0, settings.autoRun);
+      if (tipForced < 0 && tips.current >= 0 && (!tipField || quickOpen))
+        pd_tips_timed_out(&tips, tips.current);
+      if (pd_tips_tick(&tips, dt, tipField, tipCalm) >= 0)
+        tipShownAt = nowMs;
+      tipCard = tips.current;
+      if (tipCard >= 0) {
+        tipLeft = 1.0f - (float)(nowMs - tipShownAt) / (float)PD_TIP_SHOW_MS;
+        if (tipLeft <= 0 && tipForced < 0) {
+          pd_tips_timed_out(&tips, tipCard); // ignored: maybe later
+          tipCard = -1;
+        }
+        if (tipLeft < 0)
+          tipLeft = 0;
+      }
+      tipKeyCount = 0;
+      if (tipCard == PD_TIP_ZOOM) {
+        tipKeys[0] = "LT / RT", tipKeys[1] = "ZOOM";
+        tipKeyCount = 1;
+      } else if (tipCard == PD_TIP_QUICK_MENU) {
+        tipKeys[0] = "Y", tipKeys[1] = "QUICK MENU";
+        tipKeyCount = 1;
+      }
+      // TRY IT: the feature, the way its own button or row does it.
+      switch (tipTry) {
+      case PD_TIP_ZOOM: hostActions |= 1u << HA_ZOOM_OUT; break;
+      case PD_TIP_EXPAND:
+        settings.aspect = PD_ASPECT_EXPAND;
+        settings.aspectPicked = true;
+        settings_put(&settings, config);
+        break;
+      case PD_TIP_QUICK_MENU:
+        quickOpen = true;
+        c->setKeys(c, 0);
+        break;
+      case PD_TIP_HUD:
+        if (hudShown && hudHits.n) {
+          hudFocus = true;
+          hudState.focus = hud_first(&hudHits);
+          c->setKeys(c, 0);
+        }
+        break;
+      case PD_TIP_PC:
+        job = JOB_PC;
+        jobFrames = 0;
+        break;
+      case PD_TIP_AUTO_RUN:
+        settings.autoRun = true;
+        settings_put(&settings, config);
+        notice("AUTO-RUN: ON");
+        break;
+      case PD_TIP_WILD:
+        settings.wildOff = true;
+        settings_put(&settings, config);
+        notice("Wild encounters off");
+        break;
+      case PD_TIP_REUSABLE_TMS:
+        settings.reusableTms = true;
+        settings_put(&settings, config);
+        notice("REUSABLE TMS: ON");
+        break;
+      case PD_TIP_FLY:
+        quickOpen = true;
+        flyAsk = 1;
+        c->setKeys(c, 0);
+        break;
+      default: break;
+      }
+      tipTry = -1;
+      if (tips.dirty && (frames % 900 == 0 || tips.current < 0))
+        pd_tips_save(&tips, tipsPath);
     }
     if (nuzlocke.dirty)
       nuz_store(crc);

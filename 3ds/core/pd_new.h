@@ -33,6 +33,7 @@ enum pd_new_feature {
     PD_NEW_BUTTON_PROFILES, // a game's OPTIONS > GAME BUTTONS (its own buttons) and CONTROLS > BUTTON PROMPTS
     PD_NEW_BATTLE_BUTTONS, // the desktop host's SETTINGS > BATTLE BUTTONS (FIGHT / POKéMON / RUN over the game)
     PD_NEW_LANGUAGE,    // SETTINGS > APP > LANGUAGE (pd_tr.h)
+    PD_NEW_TIPS,        // SETTINGS > APP > TIPS (pd_tips.h)
     PD_NEW_COUNT
 };
 

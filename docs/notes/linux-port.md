@@ -305,6 +305,9 @@ Desktop-only rows aren't in upstream's table and stay English; their translation
 Japanese and Korean are left out until their glyphs are in `gen_font.py`'s fonts (`ãõÃÕ°` were added for Portuguese).
 `PD_PREVIEW_LANG=DE` renders the previews in a language.
 
+- **TIPS** (feature tip cards): `pd_tips.c` in the core, wired in `run_game`; the "used" marks sit where each feature
+  runs (zoom step, quick menu open, HUD tap, `JOB_PC`, FLY's stage, the settings). See `docs/notes/feature-tips.md`.
+
 ## APP THEME (desktop)
 
 `SETTINGS` > `SCREEN` > `APP THEME` (`pd_settings.appTheme`, ini key `apptheme`, 0 CLASSIC by default) picks the

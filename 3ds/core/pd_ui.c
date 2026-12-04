@@ -840,6 +840,9 @@ static void act(struct pd_ui* ui, int id) {
         else if (!st->resumeInstant) st->resumeInstant = true;
         else st->resumeGames = st->resumeInstant = false;
         ui->action = PD_ACTION_SETTINGS_CHANGED;
+    } else if (id == HIT_SETTING + SETTING_TIPS) {
+        ui->settings->tips = !ui->settings->tips;
+        ui->action = PD_ACTION_SETTINGS_CHANGED;
     } else if (id == HIT_SETTING + SETTING_RECAP) {
         ui->settings->recapOnStart = !ui->settings->recapOnStart;
         ui->action = PD_ACTION_SETTINGS_CHANGED;
