@@ -629,6 +629,9 @@ static void act(struct pd_ui* ui, int id) {
         ui->overlay = PD_OVERLAY_PICK_ZOOM;
     } else if (id == HIT_SETTING + SETTING_VOLUME) {
         ui->overlay = PD_OVERLAY_PICK_VOLUME;
+    } else if (id == HIT_SETTING + SETTING_APP_VIEW) {
+        ui->settings->viewModern = !ui->settings->viewModern;
+        ui->action = PD_ACTION_SETTINGS_CHANGED;
     } else if (id == HIT_SETTING + SETTING_THEME) {
         ui->overlay = PD_OVERLAY_PICK_THEME;
     } else if (id == HIT_SETTING + SETTING_DARK) {

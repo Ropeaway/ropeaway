@@ -35,6 +35,11 @@ enum { PD_GB_LOOK_YELLOW, PD_GB_LOOK_RED, PD_GB_LOOK_PURE, PD_GB_LOOK_GEN2, PD_G
 extern const struct pd_look pd_gb_looks[PD_GB_LOOK_COUNT][2];
 
 extern const struct pd_look* pd_cur;
+// VIEW MODERN (upstream's UiStyle.MODERN palette under CompanionSkins.MODERN): white cards with a hairline rim and a soft
+// shadow on a pale page, larger corners, no text shadows. pd_look_apply sets pd_modern from settings.viewModern; a Game
+// Boy game keeps its own windows.
+extern bool pd_modern;
+extern const struct pd_look pd_modern_looks[2]; // light, dark
 extern bool pd_dark; // DARK MODE, as pd_look_apply last saw it
 // The backdrop's stripes and band as they stand now (a game's own, the theme's wash, dark mode's scrim).
 extern uint32_t pd_backdrop_colors[3];
@@ -82,6 +87,9 @@ extern uint32_t pd_gb_ink, pd_gb_paper;
 int pd_title_box(struct pd_canvas* c, int x, int y, int w, int h, uint32_t fill);
 int pd_list_box(struct pd_canvas* c, int x, int y, int w, int h);
 void pd_backdrop(struct pd_canvas* c);
+// VIEW MODERN's page (ModernLook.kt's ModernBackdrop): a soft vertical gradient, a blue glow top left, a coral one bottom
+// right and a faint diagonal weave. pd_backdrop draws it while pd_modern is on.
+void pd_modern_page(struct pd_canvas* c, bool dark);
 // A coloured icon: 1 canvas pixel a pixel at scale 1, half size at 0 (every other pixel).
 struct pd_art;
 void ui_art_at(struct pd_canvas* c, const struct pd_art* art, int x, int y, int scale);

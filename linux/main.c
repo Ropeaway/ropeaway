@@ -1377,6 +1377,16 @@ static bool docked_now(void) {
 static bool docked_hook(void) { return docked_now(); }
 #endif
 /* DOCKED's row carries NEW for its first week (DATA/new.ini, pd_new.h). */
+/* VIEW's NEW tag in SETTINGS > SCREEN (pd_new.h), read once a run. */
+static bool view_new(void) {
+  static int known = -1;
+  if (known < 0) {
+    char newIni[1100];
+    snprintf(newIni, sizeof newIni, "%s/new.ini", root);
+    known = (pd_new_tags(newIni, (long long)time(NULL)) >> PD_NEW_VIEW) & 1;
+  }
+  return known == 1;
+}
 static bool docked_new(void) {
   static int known = -1;
   if (known < 0) {
@@ -5596,6 +5606,7 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
   int hatchSlot = -1;
   uint32_t hatchPers = 0;
   host.hasResume = true;
+  host.hasView = true; // VIEW: RETRO / MODERN (pd_style's pd_modern)
   host.hasRumble = true;
   host.hasPerGame = true;
   host.hasSaver = true;
@@ -7781,6 +7792,7 @@ static int layout_at(const int *items, int n, int item) {
 }
 enum {
   ROW_VIEW = 1,
+  ROW_APP_VIEW,
   ROW_DS,
   ROW_DS_SIDE,
   ROW_DS_POPOUT,
@@ -7948,6 +7960,7 @@ static int settings_page(bool *foldersChanged) {
         static const char *const SAFE[3] = {"OFF", "SMALL", "LARGE"};
         ROW(ROW_TV_SAFE, "TV SAFE AREA\t%s", SAFE[st.tvSafe >= 0 && st.tvSafe < 3 ? st.tvSafe : 0]);
       }
+      ROW(ROW_APP_VIEW, "%sVIEW\t%s", view_new() ? PD_MENU_NEW : "", st.viewModern ? "MODERN" : "RETRO");
       ROW(ROW_VIEW, "COMPANION VIEW\t%s", views[st.companionView].name);
       if (dsLayouts) {
         // While DOCKED the row is the TV's own pick (docked.h).
@@ -8432,6 +8445,18 @@ static int settings_page(bool *foldersChanged) {
     case ROW_STRETCH:
       st.stretch = !st.stretch;
       break;
+    case ROW_APP_VIEW: {
+      // VIEW: the pixel windows, or the smooth modern cards (pd_style's pd_modern), here and in the companion.
+      static const char *const rows[2] = {"RETRO\tTHE PIXEL LOOK", "MODERN\tA SMOOTH, MODERN ONE"};
+      int l = menu_pick("VIEW", rows, 2, st.viewModern ? 1 : 0);
+      if (l < 0)
+        save = false;
+      else {
+        st.viewModern = l == 1;
+        pd_look_apply(NULL, &st);
+      }
+      break;
+    }
     case ROW_DOCKED: {
       static const char *const rows[POCKET_DOCKED_SETTINGS] = {
           "AUTO\tON A TV OR MONITOR WITH A CONTROLLER", "ON\tALWAYS PLAYED FROM THE COUCH",

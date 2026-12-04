@@ -1,5 +1,6 @@
 #include "pd_style.h"
 
+#include <math.h>
 #include <string.h>
 
 #include "pd_games.h"
@@ -31,6 +32,52 @@ static int mix(int a, int b, int k) {
 }
 
 bool pd_dark;
+bool pd_modern;
+
+#define NS PD_NO_SHADOW
+// VIEW MODERN's windows: upstream's CompanionSkins.MODERN (window and text colours) with UiStyle.MODERN's palette for
+// the section bands, the cursor row and the keys. The frames keep the pixel look's widths (a hairline, then the fill),
+// so every layout lands where it does in RETRO.
+const struct pd_look pd_modern_looks[2] = {
+    {
+        .title = { { 0xD5DCEA, 1 }, { 0xFFFFFF, 2 } }, .titleCount = 2,
+        .list = { { 0xD5DCEA, 1 }, { 0xFFFFFF, 6 } }, .listCount = 2,
+        .chip = { { 0xCCD5E6, 1 } }, .chipCount = 1,
+        .fieldMove = { { 0x2F5BC8, 1 }, { 0x5585EE, 2 } }, .fieldMoveCount = 2,
+        .titleFill = 0xFFFFFF, .titleText = 0x232B40, .titleShadow = NS,
+        .listFill = 0xFFFFFF, .rowSelected = 0xE5EDFF,
+        .label = 0x232B40, .labelShadow = NS, .value = 0x2F62D8, .valueShadow = NS, .success = 0x22A055,
+        .fieldMoveText = 0x3D6FE0, .fieldMoveShadow = NS, .featureFill = 0xE5EDFF, .featureText = 0x2F62D8, .featureShadow = NS,
+        .muted = 0x7A8399, .mutedShadow = NS, .frameDark = 0xC6CFDF, .frameLight = 0xE8EDF6,
+        .onBackdrop = 0x232B40, .onBackdropShadow = NS, .tabSelectedFill = 0xDCE6FF, .tabIdleFill = 0xFFFFFF,
+        .groupTitleFill = 0x5A86EA, .groupTitleText = 0xFFFFFF, .groupTitleShadow = NS,
+        .divider = 0xE3E8F1, .badgeText = 0xFFFFFF, .newBadge = 0x2F9E44, .favorite = 0xE0A010, .imageWell = 0xF0F3F9,
+        .hintBar = 0x3D6FE0, .hintShadow = NS, .scrim = 0,
+    },
+    {
+        .title = { { 0x333D55, 1 }, { 0x222A3D, 2 } }, .titleCount = 2,
+        .list = { { 0x333D55, 1 }, { 0x1C2333, 6 } }, .listCount = 2,
+        .chip = { { 0x3A4560, 1 } }, .chipCount = 1,
+        .fieldMove = { { 0x2A4FB0, 1 }, { 0x5585EE, 2 } }, .fieldMoveCount = 2,
+        .titleFill = 0x222A3D, .titleText = 0xE8ECF5, .titleShadow = NS,
+        .listFill = 0x1C2333, .rowSelected = 0x2B3A62,
+        .label = 0xE8ECF5, .labelShadow = NS, .value = 0x8AAEFF, .valueShadow = NS, .success = 0x5FD68A,
+        .fieldMoveText = 0x8AAEFF, .fieldMoveShadow = NS, .featureFill = 0x2B3A62, .featureText = 0x8AAEFF, .featureShadow = NS,
+        .muted = 0x98A1B6, .mutedShadow = NS, .frameDark = 0x3A4560, .frameLight = 0x2A3348,
+        .onBackdrop = 0xE8ECF5, .onBackdropShadow = NS, .tabSelectedFill = 0x2B3A62, .tabIdleFill = 0x222A3D,
+        .groupTitleFill = 0x2F55B8, .groupTitleText = 0xFFFFFF, .groupTitleShadow = NS,
+        .divider = 0x2E374C, .badgeText = 0xFFFFFF, .newBadge = 0x3FAF57, .favorite = 0xF2C24A, .imageWell = 0x232B3E,
+        .hintBar = 0x2F55B8, .hintShadow = NS, .scrim = 140,
+    },
+};
+#undef NS
+
+// The page's colours (ModernBackdrop): the gradient's top and bottom, then the band the pixel look draws along the foot.
+static const uint32_t MODERN_PAGE[2][3] = { { 0xF4F7FD, 0xE2E9F8, 0xD5DCEA }, { 0x151B2B, 0x0E1320, 0x333D55 } };
+// VIEW MODERN's corners and the cards' shadow (CompanionSkins.MODERN's radiusScale 2.2 and dropShadow #2E1B2A55).
+#define MODERN_RADIUS 7
+#define MODERN_SHADOW 0x1B2A55
+#define MODERN_SHADOW_ALPHA 46
 
 // The wash and scrim over the game's backdrop right now.
 static uint32_t backdropWash = 0xFFFFFF;
@@ -59,6 +106,8 @@ void pd_look_apply(const struct pd_game* g, const struct pd_settings* s) {
     } else {
         pd_cur = &theme->look[dark];
     }
+    pd_modern = s && s->viewModern && !gb;
+    if (pd_modern) pd_cur = &pd_modern_looks[dark];
     pd_party_cur = e ? e->party[dark] : pd_party_default[dark];
     pd_bag_cur = e ? e->bag[dark] : pd_bag_default[dark];
     static const uint32_t FIRERED[3] = { 0x4AADA5, 0x398C8C, 0x216B63 };
@@ -73,17 +122,62 @@ void pd_look_apply(const struct pd_game* g, const struct pd_settings* s) {
         if (!(gb)) c = channels(c, theme->wash, multiply, 0);
         pd_backdrop_colors[i] = channels(c, NIGHT, mix, scrim);
     }
+    if (pd_modern) memcpy(pd_backdrop_colors, MODERN_PAGE[dark], sizeof(pd_backdrop_colors));
+}
+
+// A card's soft shadow: its shape a few pixels down, faded out in three steps.
+static void modern_shadow(struct pd_canvas* c, int x, int y, int w, int h) {
+    for (int k = 3; k >= 1; k--)
+        pd_blend_round_rect(c, x - k + 1, y + k, w + 2 * (k - 1), h, MODERN_RADIUS + k, MODERN_SHADOW,
+                            MODERN_SHADOW_ALPHA / (k + 1));
 }
 
 int pd_title_box(struct pd_canvas* c, int x, int y, int w, int h, uint32_t fill) {
+    if (pd_modern) {
+        modern_shadow(c, x, y, w, h);
+        return pd_layered_box(c, x, y, w, h, MODERN_RADIUS, pd_cur->title, pd_cur->titleCount, fill);
+    }
     return pd_layered_box(c, x, y, w, h, 3, pd_cur->title, pd_cur->titleCount, fill);
 }
 
 int pd_list_box(struct pd_canvas* c, int x, int y, int w, int h) {
+    if (pd_modern) {
+        modern_shadow(c, x, y, w, h);
+        return pd_layered_box(c, x, y, w, h, MODERN_RADIUS, pd_cur->list, pd_cur->listCount, PD_LIST_FILL);
+    }
     return pd_layered_box(c, x, y, w, h, 3, pd_cur->list, pd_cur->listCount, PD_LIST_FILL);
 }
 
+void pd_modern_page(struct pd_canvas* c, bool dark) {
+    const uint32_t* page = MODERN_PAGE[dark ? 1 : 0];
+    int w = c->w, h = c->h, big = w > h ? w : h;
+    // Two glows (radial, fading straight out to nothing at their radius) and the weave's lines, x + y on a gap.
+    float ax = w * 0.12f, ay = h * 0.05f, ar = big * 0.55f, aa = dark ? 0.22f : 0.20f;
+    float bx = w * 0.92f, by = h * 0.95f, br = big * 0.5f, ba = dark ? 0.14f : 0.16f;
+    int gap = big / 38 > 12 ? big / 38 : 12;
+    int weave = dark ? 9 : 13; // 3.5 % / 5 % of 255
+    uint32_t weaveInk = dark ? 0xFFFFFF : 0x3D6FE0;
+    for (int y = c->cy0; y < c->cy1; y++) {
+        int t = h > 1 ? y * 255 / (h - 1) : 0;
+        uint32_t base = channels(page[0], page[1], mix, t);
+        uint32_t* row = c->px + y * w;
+        for (int x = c->cx0; x < c->cx1; x++) {
+            uint32_t p = base;
+            if ((x + y) % gap == 0) p = channels(p, weaveInk, mix, weave);
+            float da = sqrtf((x - ax) * (x - ax) + (y - ay) * (y - ay)) / ar;
+            if (da < 1) p = channels(p, 0x5585EE, mix, (int) (aa * (1 - da) * 255));
+            float db = sqrtf((x - bx) * (x - bx) + (y - by) * (y - by)) / br;
+            if (db < 1) p = channels(p, 0xFF9474, mix, (int) (ba * (1 - db) * 255));
+            row[x] = p;
+        }
+    }
+}
+
 void pd_backdrop(struct pd_canvas* c) {
+    if (pd_modern) {
+        pd_modern_page(c, pd_dark);
+        return;
+    }
     for (int y = 0; y < c->h; y += 8) pd_fill(c, 0, y, c->w, 8, pd_backdrop_colors[(y / 8) % 2]);
     pd_fill(c, 0, c->h - 4, c->w, 4, pd_backdrop_colors[2]);
 }
