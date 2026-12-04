@@ -1,4 +1,4 @@
-# WEEKLY CHALLENGES for the desktop host (3ds/core/pd_challenge.h). The app downloads this file from main.
+# WEEKLY CHALLENGES for the desktop host. The app downloads this file from main of kinetic-hq/weekly-challenges.
 # One block per week, Monday to Sunday (UTC). Each challenge:
 #   challenge <id>        letters, digits, - and _; unique, never reused (progress is kept by it)
 #   title <text>          what the WEEKLY tab shows (plain ASCII, no game or creature names)
