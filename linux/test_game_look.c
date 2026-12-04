@@ -6,13 +6,13 @@
 #include "shader.h"
 #include <assert.h>
 #include <stdio.h>
-#include <stdlib.h>
 #include <string.h>
 
 int main(void) {
+  // A scratch folder in the test's working folder (the build folder under ctest): there's no /tmp on Windows.
   char root[256];
-  snprintf(root, sizeof root, "%s/pd-game-look-%d", getenv("TMPDIR") ? getenv("TMPDIR") : "/tmp", (int)(size_t)&root % 100000);
-  pocket_mkdir(root);
+  snprintf(root, sizeof root, "game-look-test-%d", (int)(size_t)&root % 100000);
+  assert(pocket_mkdir(root));
   char path[1100];
   game_look_path(path, sizeof path, root, "Emerald (U).gba");
   assert(strstr(path, "/game-looks/Emerald (U).gba.ini"));
