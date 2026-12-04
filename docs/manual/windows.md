@@ -778,7 +778,7 @@ sense on a phone (touch controls, the second screen, sign ins) are left out.
 
 Under the list are `CLOSE GAME` and `RESTART GAME`. Pages open with A and close
 with B. A DS game's companion keeps its own `SETTINGS` (the gear tab), which has
-`DS LAYOUT`, `DS WING SIDE` and `TOUCH WINDOW`.
+`DS LAYOUT`, `DS WING SIDE`, `TOUCH WINDOW` and `CHEATS`.
 
 `ZOOM`, under `ASPECT` when it isn't `ORIGINAL`, shows how far you're zoomed
 in as a share of the closest step. Tap it to pick a step from a list instead of
