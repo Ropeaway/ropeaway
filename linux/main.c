@@ -13,6 +13,7 @@
 #include "pd_rom_tweaks.h"
 #include "pd_wild_pin.h"
 #include "pd_hunt.h"
+#include "pd_spoilers.h"
 #include "pd_ui.h"
 #include "pd_icon.h"
 #include "pd_experience.h"
@@ -1803,6 +1804,7 @@ static bool gameSavedYet;     // the game has saved since it started
 static struct pd_nuzlocke nuzlocke; // NUZLOCKE's run (nuz_load / nuz_store below)
 static struct pd_hunts hunts;       // SHINY HUNT: the running game's hunts (hunts_load / hunts_store below)
 static bool huntsOn;                // the running game has them (pd_hunts_supports)
+static struct pd_spoilers spoilers; // SPOILERS: the running game's (pd_spoil while a supported game runs)
 /* The wall clock in ms, steady between two reads (a hunt's id, its play time): the epoch at start plus SDL's ticks. */
 static int64_t epoch_ms(void) {
   static int64_t base;
@@ -4093,6 +4095,54 @@ static void hunts_store(uint32_t crc, bool timeToo) {
   hunts.dirty = hunts.timeDirty = false;
 }
 
+/* SPOILERS: each game's choice, what the companion read and what was tapped open, in DATA/spoilers/<crc>.txt. */
+static void spoilers_path(char *out, size_t n, uint32_t crc) {
+  snprintf(out, n, "%s/spoilers/%08x.txt", root, (unsigned)crc);
+}
+static void spoilers_load(uint32_t crc) {
+  char path[1024];
+  spoilers_path(path, sizeof path, crc);
+  char *text = NULL;
+  FILE *f = fopen(path, "rb");
+  if (f) {
+    enum { MAX = 1 << 18 };
+    text = malloc(MAX + 1);
+    size_t got = text ? fread(text, 1, MAX, f) : 0;
+    if (text)
+      text[got] = 0;
+    fclose(f);
+  }
+  pd_spoilers_load(&spoilers, text);
+  free(text);
+}
+/* Written when it changed: the choice, a species read for the first time, something tapped open. */
+static void spoilers_store(uint32_t crc) {
+  if (!pd_spoil || !spoilers.dirty)
+    return;
+  size_t n = pd_spoilers_encode(&spoilers, NULL, 0);
+  char *text = malloc(n + 1);
+  if (!text)
+    return;
+  pd_spoilers_encode(&spoilers, text, n + 1);
+  char path[1024], tmp[1040];
+  snprintf(path, sizeof path, "%s/spoilers", root);
+  pocket_mkdir(path);
+  spoilers_path(path, sizeof path, crc);
+  snprintf(tmp, sizeof tmp, "%s.tmp", path);
+  FILE *f = fopen(tmp, "wb");
+  bool ok = f && fwrite(text, 1, n, f) == n;
+  if (f)
+    ok = fclose(f) == 0 && ok;
+  free(text);
+  if (!ok) {
+    remove(tmp);
+    return;
+  }
+  remove(path);
+  rename(tmp, path);
+  spoilers.dirty = false;
+}
+
 /* ---- PC FAN GAMES (pc_game.h): the game's own player in a borderless window between the wings ---- */
 static int menu_pick(const char *title, const char *const *items, int count, int selected);
 static void *native_window(void) {
@@ -5356,6 +5406,9 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
   hunts_load(crc);
   ui.hunts = huntsOn ? &hunts : NULL;
   uint32_t huntStoredAt = SDL_GetTicks();
+  // SPOILERS: kept per game for every supported game; the companion asks a save that never answered.
+  spoilers_load(crc);
+  pd_spoil = game.cfg ? &spoilers : NULL;
   // CHEATS: GBA games (Game Boy games take none, as on Android); the companion's SETTINGS > CHEATS page.
   const bool cheatsOk = c->platform(c) == mPLATFORM_GBA;
   if (cheatsOk) {
@@ -6405,9 +6458,12 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
           }
         }
       }
+      // SPOILERS: the species read count as seen; a new save is asked once it's been in the game a moment.
+      pd_spoil_sample(&game, &snap);
     }
     if (nuzlocke.dirty)
       nuz_store(crc);
+    spoilers_store(crc);
     // A hunt's change is written at once, its play time every half minute.
     if (huntsOn && (hunts.dirty || (hunts.timeDirty && SDL_GetTicks() - huntStoredAt > 30000))) {
       hunts_store(crc, true);
@@ -6709,6 +6765,8 @@ cleanup:
   nuz_store(crc);
   hunts_store(crc, true);
   huntsOn = false;
+  spoilers_store(crc);
+  pd_spoil = NULL;
   ffm_stop(ffMusic);
   rewind_follow(false);
   rumble(0, 0, 0); // a rumble cart left buzzing stops with the game

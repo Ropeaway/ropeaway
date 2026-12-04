@@ -63,7 +63,8 @@ static void make_targets(const struct pd_game* g, const struct pd_snapshot* s, c
         static struct pd_wild_set wild;
         if (g && pd_wild_here(g, s, &wild))
             for (int m = 0; m < PD_WILD_METHODS; m++)
-                for (int i = 0; i < wild.count[m]; i++) add_target(g, wild.mons[m][i].species);
+                for (int i = 0; i < wild.count[m]; i++)
+                    if (!pd_spoil_unseen(g, s, wild.mons[m][i].species)) add_target(g, wild.mons[m][i].species); // SPOILERS
         for (int i = 0; i < s->partyCount && i < PD_PARTY_SIZE; i++)
             if (!s->party[i].egg && s->party[i].species > 0 && s->party[i].species != PD_SPECIES_EGG)
                 add_target(g, s->party[i].species);

@@ -144,7 +144,9 @@ static void build_static(const struct pd_game* g, const struct pd_snapshot* s, c
     }
 }
 
+// The Pokedex's seen mark, and while SPOILERS hides, what the companion read and what was tapped open too.
 static bool seen_species(const struct pd_game* g, const struct pd_snapshot* s, int species) {
+    if (pd_spoil_hiding()) return pd_spoil_seen(g, s, species);
     int nat = pd_dex_national(g, species);
     return nat && pd_dex_seen(s, nat);
 }
@@ -173,6 +175,13 @@ static void area_entry(const struct pd_game* g, const struct pd_snapshot* s, con
     e->owned = pd_area_done(g, s, t);
     switch (t->kind) {
     case PD_AREA_MON:
+        // SPOILERS: a gift not seen yet keeps its name back until tapped.
+        if (pd_spoil_unseen(g, s, t->id)) {
+            snprintf(e->title, sizeof(e->title), "A GIFT POKéMON");
+            snprintf(e->answerBuf, sizeof(e->answerBuf), "Someone %s gives you %s.", at,
+                     pd_species_name(g, t->id, name, sizeof(name)));
+            break;
+        }
         snprintf(e->title, sizeof(e->title), "%s", pd_species_name(g, t->id, name, sizeof(name)));
         snprintf(e->answerBuf, sizeof(e->answerBuf), "Someone %s gives you this POKéMON.", at);
         break;
@@ -182,7 +191,14 @@ static void area_entry(const struct pd_game* g, const struct pd_snapshot* s, con
                  pd_species_name(g, t->id, name, sizeof(name)));
         break;
     case PD_AREA_TRADE:
-        snprintf(e->title, sizeof(e->title), "TRADE FOR %s", pd_species_name(g, t->id, name, sizeof(name)));
+        pd_species_name(g, t->id, name, sizeof(name));
+        if (pd_spoil_unseen(g, s, t->id)) { // SPOILERS: what you'd get stays back until tapped
+            snprintf(e->title, sizeof(e->title), "A TRADE");
+            snprintf(e->answerBuf, sizeof(e->answerBuf), "Someone %s trades %s for your %s.", at, name,
+                     pd_species_name(g, t->wants, buf, sizeof(buf)));
+            break;
+        }
+        snprintf(e->title, sizeof(e->title), "TRADE FOR %.36s", name);
         snprintf(e->answerBuf, sizeof(e->answerBuf), "Someone %s trades it for your %s.", at,
                  pd_species_name(g, t->wants, buf, sizeof(buf)));
         break;
@@ -326,10 +342,12 @@ static void build_where(const struct pd_game* g, const struct pd_snapshot* s) {
             if (!t) continue;
             bool gift = t->kind == PD_AREA_GIFT || t->kind == PD_AREA_KEY, mon = t->kind == PD_AREA_MON || t->kind == PD_AREA_EGG;
             char name[48], sp[40];
+            bool hidden = false;
             if (mon) {
                 if (sec != 2) continue;
                 snprintf(name, sizeof(name), "%s%s", pd_species_name(g, t->id, sp, sizeof(sp)),
                          t->kind == PD_AREA_EGG ? " (egg)" : "");
+                hidden = pd_spoil_unseen(g, s, t->id); // SPOILERS: "???" until tapped
             } else {
                 if (!gift && t->kind != PD_AREA_ITEM) continue;
                 const char* item = pd_item_name(g, t->id);
@@ -344,7 +362,7 @@ static void build_where(const struct pd_game* g, const struct pd_snapshot* s) {
             struct view_entry* e = add_entry();
             if (!e) break;
             const char* area = pd_mapsec_name(g, t->mapsec);
-            snprintf(e->title, sizeof(e->title), "%s", name);
+            snprintf(e->title, sizeof(e->title), "%s", hidden ? "???" : name);
             const char* lying = t->kind == PD_AREA_ITEM ? "Lying" : "Someone";
             if (!area[0]) {  // a hack's map sections have no names here: say only what the data knows
                 if (t->where[0]) snprintf(e->answerBuf, sizeof(e->answerBuf), "%s in the %s.", lying, t->where);
@@ -358,6 +376,11 @@ static void build_where(const struct pd_game* g, const struct pd_snapshot* s) {
                 else
                     snprintf(e->answerBuf, sizeof(e->answerBuf), t->where[0] ? "Someone in the %s (%s)." : "Someone around %s.",
                              t->where[0] ? t->where : area, area);
+            }
+            if (hidden) { // the name leads the answer
+                char said[sizeof e->answerBuf];
+                snprintf(said, sizeof said, "%s", e->answerBuf);
+                snprintf(e->answerBuf, sizeof e->answerBuf, "%.47s. %.160s", name, said);
             }
             e->answer = e->answerBuf;
             e->owned = pd_area_done(g, s, t);
@@ -423,13 +446,29 @@ static void team_section(const struct pd_game* g, const char* title, const char*
     team_entries(g, team, n);
 }
 
+// SPOILERS hides the bosses past the next: one shows, and a line says how many come after.
+static int bosses_shown(void) {
+    return pd_spoil_hiding() ? 1 : MAX_BOSSES_SHOWN;
+}
+
+static void more_ahead(int more) {
+    if (more <= 0 || !pd_spoil_hiding()) return;
+    char note[96];
+    snprintf(note, sizeof note, "%d more after this one. SPOILERS keeps them back.", more);
+    add_section(more == 1 ? "1 MORE BOSS AHEAD" : "MORE BOSSES AHEAD", note);
+}
+
 // A Game Boy world's bosses (Polished Crystal): what's ahead in the game's order; the champion's teams side by side until the
 // save picks one.
 static void build_world_bosses(const struct pd_game* g, const struct pd_snapshot* s, int best) {
-    int shown = 0;
-    for (int b = 0; b < pd_gbw_boss_count(g) && shown < MAX_BOSSES_SHOWN; b++) {
+    int shown = 0, more = 0;
+    for (int b = 0; b < pd_gbw_boss_count(g); b++) {
         const struct pd_gbw_boss* boss = pd_gbw_boss_at(g, b);
         if (pd_gbw_boss_done(s, boss)) continue;
+        if (shown >= bosses_shown()) {
+            more++;
+            continue;
+        }
         int teams = pd_gbw_boss_teams(s, boss);
         for (int k = 0; k < teams; k++) {
             struct pd_team_mon team[PD_TEAM_MAX];
@@ -438,13 +477,17 @@ static void build_world_bosses(const struct pd_game* g, const struct pd_snapshot
             int top = 0;
             for (int i = 1; i < n; i++) top = team[i].level > team[top].level ? i : top;
             // The heading is long enough as it is: what tells the teams apart goes first under it.
-            if (teams > 1) snprintf(where, sizeof(where), "WITH %s - %s", pd_species_name(g, team[top].species, name, sizeof(name)), boss->where);
+            if (teams > 1) {
+                const char* ace = pd_spoil_unseen(g, s, team[top].species) ? "???" : pd_species_name(g, team[top].species, name, sizeof(name));
+                snprintf(where, sizeof(where), "WITH %s - %s", ace, boss->where);
+            }
             else snprintf(where, sizeof(where), "%s", boss->where);
             team_section(g, boss->title, where, !shown, best, team, n);
             shown++;
         }
     }
     if (!shown) add_section("ALL DONE", "Every boss is beaten.");
+    more_ahead(more);
 }
 
 static bool ui_level_cap_on;  // LEVEL CAP is on: NEXT BOSS names the cap
@@ -607,12 +650,16 @@ static void build_bosses(const struct pd_game* g, const struct pd_snapshot* s, c
         build_world_bosses(g, s, best);
         return;
     }
-    int shown = 0;
+    int shown = 0, more = 0;
     int order[256];
     int count = pd_boss_order(gd, s, order, 256);
-    for (int oi = 0; oi < count && shown < MAX_BOSSES_SHOWN; oi++) {
+    for (int oi = 0; oi < count && (shown < MAX_BOSSES_SHOWN || pd_spoil_hiding()); oi++) {
         const struct pd_boss* boss = &gd->bosses[order[oi]];
         if (pd_boss_done(boss, s)) continue;
+        if (shown >= bosses_shown()) {
+            more++;
+            continue;
+        }
         const struct pd_variant* variants = pd_boss_variants(gd, boss, s);
         if (boss->kind == PD_BOSS_TEAMVAR) {  // Gen 1's champion: the save's team byte picks one, else every team shows
             for (const uint16_t* p = boss->alts; p && p[0]; p += 2)
@@ -634,7 +681,8 @@ static void build_bosses(const struct pd_game* g, const struct pd_snapshot* s, c
             size_t hl = strlen(heading);
             char with[40];
             if (var->label[0]) snprintf(heading + hl, sizeof(heading) - hl, " (%s)", var->label);
-            else snprintf(heading + hl, sizeof(heading) - hl, " (WITH %s)", pd_species_name(g, aceSpecies, with, sizeof(with)));
+            else snprintf(heading + hl, sizeof(heading) - hl, " (WITH %s)",
+                          pd_spoil_unseen(g, s, aceSpecies) ? "???" : pd_species_name(g, aceSpecies, with, sizeof(with)));
         }
         pd_ui_guide_boss_note(note, sizeof note, boss->where, n, ace, best);
         if (!shown && !vi && ui_level_cap_on) {
@@ -647,6 +695,7 @@ static void build_bosses(const struct pd_game* g, const struct pd_snapshot* s, c
         shown++;
     }
     if (!shown) add_section("ALL BEATEN", "Every gym leader and the League are beaten.");
+    more_ahead(more);
 }
 
 

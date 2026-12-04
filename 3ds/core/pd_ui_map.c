@@ -505,6 +505,7 @@ struct wing_fact { char label[24], value[48]; int pips; }; // pips >= 0: that ma
 enum { WILD_ICONS = -2, WILD_MAX = 24, ITEMS_SHOWN = 4 };
 static int wildSpecies[WILD_MAX], wildMin[WILD_MAX], wildMax[WILD_MAX], wildCount, wildHere, wildKinds;
 static bool wildCaught[WILD_MAX];
+static bool wildHidden[WILD_MAX]; // SPOILERS: a kind not seen yet shows as "?"
 // HERE lists the area's kinds under the facts: CAUGHT HERE's icon row is left out then.
 static bool hereAsList;
 
@@ -532,6 +533,7 @@ static void wing_refresh(const struct pd_game* g, const struct pd_snapshot* s) {
     wildCount = kinds > 0 ? pd_ui_wild_levels_here(g, s, wildSpecies, wildCaught, wildMin, wildMax, WILD_MAX) : 0;
     wildHere = here;
     wildKinds = kinds;
+    for (int i = 0; i < wildCount; i++) wildHidden[i] = pd_spoil_unseen(g, s, wildSpecies[i]);
     itemsLeft = pd_ui_area_items(g, s, false, itemNames, ITEMS_SHOWN);
     tmsLeft = pd_ui_area_items(g, s, true, tmNames, ITEMS_SHOWN);
     tipOk = pd_ui_area_tip(g, s, tip, sizeof(tip));
@@ -612,6 +614,11 @@ static bool wing_fact(const struct pd_game* g, const struct pd_snapshot* s, int 
 
 static int fact_height(const struct wing_fact* f) { return f->pips == WILD_ICONS ? WILD_ROW_H : 2 * 16 + 4; }
 
+// SPOILERS' stand-in for a kind not seen yet: a "?" in an icon's place.
+static void hidden_icon(struct pd_canvas* c, int x, int y, int h) {
+    pd_text(c, x + (PD_ICON - pd_text_width("?")) / 2, pd_text_y(y, h), "?", PD_MUTED, PD_MUTED_SHADOW);
+}
+
 // The area's icons in one row across w: a step apart (overlapping when they don't fit), as many as fit at 12 px.
 static void wild_icons(struct pd_canvas* c, const struct pd_game* g, int x, int y, int w) {
     int n = wildCount, step = PD_ICON;
@@ -622,7 +629,10 @@ static void wild_icons(struct pd_canvas* c, const struct pd_game* g, int x, int 
             n = (w - PD_ICON) / step + 1;
         }
     }
-    for (int i = 0; i < n; i++) pd_draw_mon_icon(c, g, wildSpecies[i], x + i * step, y, !wildCaught[i]);
+    for (int i = 0; i < n; i++) {
+        if (wildHidden[i]) hidden_icon(c, x + i * step, y, PD_ICON);
+        else pd_draw_mon_icon(c, g, wildSpecies[i], x + i * step, y, !wildCaught[i]);
+    }
 }
 
 static void draw_fact(struct pd_canvas* c, const struct wing_fact* row, int x, int y, int w) {
@@ -780,7 +790,8 @@ static void here_list(struct pd_canvas* c, const struct pd_game* g, int x, int y
     int fit = (bottom - y) / HERE_ROW;
     int shown = wildCount < fit ? wildCount : fit;
     for (int i = 0; i < shown; i++, y += HERE_ROW) {
-        row_icon(c, g, wildSpecies[i], x, y, !wildCaught[i]);
+        if (wildHidden[i]) hidden_icon(c, x, y, HERE_ROW);
+        else row_icon(c, g, wildSpecies[i], x, y, !wildCaught[i]);
         char lv[32];
         if (wildMin[i] > 0 && wildMax[i] > wildMin[i]) snprintf(lv, sizeof(lv), "Lv%d-%d", wildMin[i] % 1000, wildMax[i] % 1000);
         else if (wildMin[i] > 0) snprintf(lv, sizeof(lv), "Lv%d", wildMin[i] % 1000);
@@ -983,7 +994,8 @@ static int ready_to_evolve(struct pd_canvas* c, const struct pd_game* g, const s
         const struct pd_mon* m = &s->party[slot[i]];
         row_icon(c, g, m->species, x, y, false);
         char name[40], line[48];
-        pd_species_name(g, into[i], name, sizeof(name));
+        if (pd_spoil_unseen(g, s, into[i])) snprintf(name, sizeof(name), "???"); // SPOILERS
+        else pd_species_name(g, into[i], name, sizeof(name));
         snprintf(line, sizeof(line), "> %s", name);
         pd_text_fit(c, x + PD_ICON + 2, pd_text_y(y, HERE_ROW), w - PD_ICON - 2, line, PD_LABEL, PD_LABEL_SHADOW);
     }

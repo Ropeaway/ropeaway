@@ -850,6 +850,11 @@ odds and play time. While a shiny is out, `LOAD STATE` and `RESTART GAME` wait a
 few seconds, so a slip can't lose it. Each game's hunts are kept in the `hunts`
 folder beside your saves.
 
+`SPOILERS` (`SETTINGS`, `COMPANION`) plays a game [without spoilers](spoilers.md):
+on `HIDE`, Pokémon you haven't seen, moves still to come and the bosses past the
+next stay "???" until you click them open. A new save asks you once. Each game's
+choice is kept in the `spoilers` folder beside your saves.
+
 A feature new in this version carries a green `NEW` beside its row for a week
 after you first run a version that has it.
 

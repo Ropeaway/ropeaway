@@ -702,6 +702,13 @@ Every change, one line each (a pull request that changes what the fork adds upda
   HUD shows its count (a tap opens the tab, or counts one on a `BY HAND` hunt). A shiny met ends the hunt and stops
   fast forward, and `LOAD STATE` / `RESTART GAME` (companion, quick menu, menu and hotkeys) wait while it's out. Each
   game's hunts are kept in `hunts/<crc>.txt` beside the saves, in the app's own text format.
+- **SPOILERS on the desktop host**, as on Android: SETTINGS > COMPANION > SPOILERS (`SHOW` / `HIDE`, per game; a new
+  save is asked once it's in the game, a save further on the first time the DEX or GUIDE opens). On `HIDE` the DEX's
+  unseen entries are `-----` and shut (`SHOW IT`), EVOLVE's unseen names and MOVES' moves past the party's level are
+  `???` (click to show), NEXT BOSS shows the next boss only with a count of the rest, HERE / WHERE IS gifts and trades
+  and the wings' HERE icons keep unseen species back, BATTLE FOCUS and the wings leave out a foe's ability, item,
+  stats and moves, unsent foes can't be opened, and HUNT's targets skip unseen wild species. Seen = the save's
+  Pokédex, the species read in the party and battles, and what was clicked open; kept in `spoilers/<crc>.txt`.
 
 </details>
 
