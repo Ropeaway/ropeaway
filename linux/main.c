@@ -5237,7 +5237,7 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
   bool itemsOk = game.cfg && c->platform(c) == mPLATFORM_GBA && field_items_supported(game.cfg, romdata, (size_t)len);
   bool pcOk = itemsOk && pc_supported(game.cfg, romdata, (size_t)len);
   bool bikeOk = itemsOk && bike_supported(game.cfg);
-  enum { JOB_NONE, JOB_PC, JOB_REPEL, JOB_BIKE, JOB_BIKE_WAIT, JOB_BIKE_RESTORE, JOB_EVOLVE } job = JOB_NONE;
+  enum { JOB_NONE, JOB_PC, JOB_REPEL, JOB_BIKE, JOB_BIKE_WAIT, JOB_BIKE_RESTORE, JOB_EVOLVE, JOB_HATCH } job = JOB_NONE;
   int jobItem = 0, jobFrames = 0, jobTries = 0, repelSel = 0, repelKinds[REPEL_KINDS], repelKindCount = 0;
   bool repelList = false, bikeWasRiding = false, bikeTook = false;
   uint16_t bikeOld = 0;
@@ -5317,6 +5317,9 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
   double paceAcc = 0;
   sceneFieldSeen = false;
   host.tradeEvoFits = tradeOk;
+  // QUICK HATCH: retail Emerald (any language, Kaizo, randomized), where the field and party functions check out.
+  host.hasQuickHatch = c->platform(c) == mPLATFORM_GBA;
+  host.quickHatchFits = host.hasQuickHatch && quick_hatch_supported(&game, romdata, (size_t)len);
   // SHINY ODDS: retail and the hacks the app checked, by hash; each new wild foe looked at as the game makes it.
   struct shiny_target shinyTarget;
   static struct shiny_roller shinyRoller;
@@ -5335,6 +5338,8 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
   uint32_t dayNightClock = 0;
   uint32_t evolvePers[6] = {0}, evolveSign = 0;
   int evolveSlot = -1, evolveTick = 0;
+  int hatchSlot = -1;
+  uint32_t hatchPers = 0;
   host.hasResume = true;
   host.hasRumble = true;
   host.hasPerGame = true;
@@ -5951,6 +5956,18 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
             companion = false;
           }
           break;
+        case PD_ACTION_QUICK_HATCH:
+          // The Egg is set on a safe frame with the companion closed; the player walks next, so it stays closed.
+          if (settings.quickHatch && host.quickHatchFits && ui.summarySlot >= 0 && ui.summarySlot < snap.partyCount &&
+              ui.summarySlot < 6 && snap.party[ui.summarySlot].egg) {
+            hatchSlot = ui.summarySlot;
+            hatchPers = snap.party[ui.summarySlot].personality;
+            job = JOB_HATCH;
+            jobFrames = 0;
+            pd_ui_back(&ui);
+            companion = false;
+          }
+          break;
         case PD_ACTION_TOGGLE_FF:
           ff = !ff;
           break;
@@ -6273,6 +6290,9 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
       for (int i = 0; i < 6; i++)
         host.evolveTarget[i] = 0;
       evolveSign = 0;
+    } else if (job == JOB_HATCH && safe) {
+      job = JOB_NONE;
+      notice(item_reason(quick_hatch(c, &game, romdata, (size_t)len, hatchSlot, hatchPers, flyBusy, flyBattle)));
     } else if (job == JOB_PC && safe) {
       job = JOB_NONE;
       enum item_result r = pc_open(c, game.cfg, romdata, (size_t)len, flyBusy, flyBattle);
@@ -6318,7 +6338,7 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
     } else if (job == JOB_BIKE_RESTORE && ++jobFrames >= 20) {
       job = JOB_NONE;
       bike_restore(c, game.cfg, jobItem, bikeOld);
-    } else if ((job == JOB_PC || job == JOB_REPEL || job == JOB_BIKE || job == JOB_EVOLVE) && !companion && ++jobFrames > 120) {
+    } else if ((job == JOB_PC || job == JOB_REPEL || job == JOB_BIKE || job == JOB_EVOLVE || job == JOB_HATCH) && !companion && ++jobFrames > 120) {
       job = JOB_NONE;
       notice(item_reason(ITEM_FAILED));
     }

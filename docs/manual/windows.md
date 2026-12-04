@@ -799,7 +799,7 @@ sense on a phone (touch controls, the second screen, sign ins) are left out.
 | `MAKEOVER` | `DAY AND NIGHT` (GBA games) | |
 | `FF / SPEED` | `FF`, `FF SPEED`, `GAME SPEED`, `REWIND`, `SPEED OPTIONS` (`SCENE SPEEDS`, `FF MODE`, `FF MUSIC`) | |
 | `SOUND` | `GAME VOLUME`, `MUTE GAME` | |
-| `GAMEPLAY` | `WILD ENCOUNTERS`, `AUTO-RUN`, `RUN INDOORS`, `INSTANT TEXT`, `REUSABLE TMS`, `TRADE EVOS`, `SHINY ODDS`, `NUZLOCKE`, `CHEATS` (GBA games) | `LEVEL CAP` |
+| `GAMEPLAY` | `WILD ENCOUNTERS`, `AUTO-RUN`, `RUN INDOORS`, `INSTANT TEXT`, `REUSABLE TMS`, `TRADE EVOS`, `QUICK HATCH`, `SHINY ODDS`, `NUZLOCKE`, `CHEATS` (GBA games) | `LEVEL CAP` |
 | `SCREEN` | `ASPECT`, `ZOOM`, `AUTO ZOOM IN`, `LOOK AROUND`, `HUD`, `DISPLAY OPTIONS`, `COMPANION VIEW`, `THEME`, `DARK MODE`, `FPS / CPU` | `COMPANION VIEW` adds `BATTLE WINGS`, `WINGS`, `GLASS DRAWER` and `STEP BACK` |
 | `SCREEN` > `DISPLAY OPTIONS` | `SHADER`, `COLORS`, `FILTER`, `GRID`, `DIM COMPANION`, `BACKGROUND`, `UI SIZE`, `WING ROOM`, `WING LOOK`, `STRETCH`, `REDUCE MOTION` | `FULLSCREEN`, `ORIENTATION`, `GAME TOUCH` |
 | `COMPANION` | `BATTLE INFO`, `BATTLE HINTS`, `BATTLE VIEW`, `ONE-TAP MOVES`, `FOE IVS`, `BATTLE FOCUS`, `TAB BAR`, `HOME TAB` | |
@@ -820,6 +820,15 @@ game whose quick menu has them, and read `N/A` in the others.
 `CHEATS` opens the game's cheats: the `BUILT IN` ones, your codes, and
 `ADD FROM CLIPBOARD` and `IMPORT FILE` to add more. Cheat files go in
 `DATA\cheats`, or drag one onto the window. See [Cheats](cheats.md#on-windows-and-linux).
+
+`QUICK HATCH` (`OFF` until you turn it on) saves you the walk an Egg needs.
+With it on, an Egg in your party gets a `HATCH` button on its summary. Pick it
+and confirm: the companion closes, and the next step you take on the field
+plays the game's own hatching, with its nickname question, and adds the new
+Pokemon to your Pokedex. It works on the field with no menu, text or battle
+open, and an Egg higher in your party that's already about to hatch goes first,
+so `HATCH` tells you to hatch that one before this one. **Save in the game** to
+keep it. `QUICK HATCH` works in Emerald and reads `N/A` in other games.
 
 A feature new in this version carries a green `NEW` beside its row for a week
 after you first run a version that has it.

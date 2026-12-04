@@ -255,8 +255,80 @@ enum item_result trade_evolve(struct mCore *core, const struct pd_config *cfg, c
   return ITEM_USED;
 }
 
+#define MON_DATA_SANITY_IS_BAD_EGG 4u
+#define MON_DATA_FRIENDSHIP 32u
+// The daycare's step counter in Emerald's SaveBlock1 (pret's global.h: daycare.stepCounter); one below the 255
+// TryProduceOrHatchEgg looks for, so the next step reaches it.
+#define EMERALD_DAYCARE_STEP_COUNTER 0x314Cu
+#define STEP_COUNTER_NEXT_STEP 254u
+
+uint32_t quick_hatch_counter_off(const struct pd_game *game) {
+  if (!game || !game->cfg || game->kind != PD_GAME_EMERALD || strncmp(game->code, "BPE", 3) != 0)
+    return 0;
+  return game->guide == PD_GUIDE_EMERALD || game->guide == PD_GUIDE_EMERALD_KAIZO ? EMERALD_DAYCARE_STEP_COUNTER : 0;
+}
+
+bool quick_hatch_supported(const struct pd_game *game, const uint8_t *rom, size_t len) {
+  if (!quick_hatch_counter_off(game) || !field_items_supported(game->cfg, rom, len) || !game->cfg->partyFns)
+    return false;
+  const struct pd_party_fns *p = game->cfg->partyFns;
+  // FieldItems.kt's fieldItemCodeMatches: GetMonData and SetMonData are the party table's first two.
+  return p->setMonData && p->scratch && crc_is(rom, len, p->getMonData, p->codeCrcs[0]) &&
+         crc_is(rom, len, p->setMonData, p->codeCrcs[1]);
+}
+
+enum item_result quick_hatch(struct mCore *core, const struct pd_game *game, const uint8_t *rom, size_t len, int slot,
+                             uint32_t personality, bool busy, bool battle) {
+  if (!quick_hatch_supported(game, rom, len))
+    return ITEM_FAILED;
+  const struct pd_config *cfg = game->cfg;
+  enum item_result g = gate(core, cfg, rom, len, busy, battle);
+  if (g != ITEM_USED)
+    return g;
+  const struct pd_party_fns *p = cfg->partyFns;
+  unsigned count = core->busRead8(core, p->partyCount);
+  if (slot < 0 || slot >= 6 || (unsigned)slot >= count)
+    return ITEM_MOVED;
+  const uint32_t isEgg = MON_DATA_IS_EGG + (uint32_t)p->monFieldShift;
+  const uint32_t friendship = MON_DATA_FRIENDSHIP + (uint32_t)p->monFieldShift;
+  uint32_t mon = p->party + (uint32_t)slot * MON_SIZE, got = 0, v = 0;
+  if (!call(core, p->getMonData, mon, MON_DATA_PERSONALITY, &got) || got != personality)
+    return ITEM_MOVED;
+  if (!call(core, p->getMonData, mon, isEgg, &v) || !v)
+    return ITEM_NOT_EGG;
+  if (!call(core, p->getMonData, mon, MON_DATA_SANITY_IS_BAD_EGG, &v) || v)
+    return ITEM_NOT_EGG;
+  // The game hatches the first Egg at 0 cycles in party order: one ahead would hatch instead. Refused before a write.
+  for (int i = 0; i < slot; i++) {
+    uint32_t ahead = p->party + (uint32_t)i * MON_SIZE;
+    if (!call(core, p->getMonData, ahead, isEgg, &v) || !v)
+      continue;
+    if (!call(core, p->getMonData, ahead, MON_DATA_SANITY_IS_BAD_EGG, &v) || v)
+      continue;
+    if (call(core, p->getMonData, ahead, friendship, &v) && v == 0)
+      return ITEM_EGG_AHEAD;
+  }
+  uint32_t sb1 = save_block1(core, cfg), counter = sb1 + quick_hatch_counter_off(game);
+  if (!sb1 || counter >= 0x02040000u)
+    return ITEM_FAILED;
+  // The Egg's cycles to 0: SetMonData reads the value through a pointer (a byte for FRIENDSHIP), from scratch RAM.
+  uint8_t before[2] = {(uint8_t)core->busRead8(core, p->scratch), (uint8_t)core->busRead8(core, p->scratch + 1)};
+  core->busWrite8(core, p->scratch, 0);
+  core->busWrite8(core, p->scratch + 1, 0);
+  bool set = call4(core, p->setMonData, mon, friendship, p->scratch, 0, NULL);
+  core->busWrite8(core, p->scratch, before[0]);
+  core->busWrite8(core, p->scratch + 1, before[1]);
+  if (!set || !call(core, p->getMonData, mon, friendship, &v) || v != 0)
+    return ITEM_FAILED;
+  core->busWrite8(core, counter, STEP_COUNTER_NEXT_STEP);
+  return core->busRead8(core, counter) == STEP_COUNTER_NEXT_STEP ? ITEM_HATCHING : ITEM_FAILED;
+}
+
 const char *item_reason(enum item_result r) {
   switch (r) {
+  case ITEM_HATCHING: return "Take one step and it hatches.";
+  case ITEM_NOT_EGG: return "This one won't hatch.";
+  case ITEM_EGG_AHEAD: return "An Egg higher in your party hatches first. Hatch that one, then this one.";
   case ITEM_NO_EVOLUTION: return "It won't evolve by trading right now.";
   case ITEM_MOVED: return "Your party changed: open the summary again.";
   case ITEM_STILL_ACTIVE: return "The last one is still working.";
