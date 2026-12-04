@@ -1,5 +1,6 @@
 /* GPL-3.0, see ../NOTICE. The HTTPS GET (http.h). */
 #include "http.h"
+#include "product.h"
 #include <ctype.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -67,7 +68,7 @@ char *http_get(const char *url, const char *header, size_t max, size_t *size) {
   u.lpszUrlPath = path, u.dwUrlPathLength = 1024;
   if (!WinHttpCrackUrl(wurl, 0, 0, &u))
     return NULL;
-  HINTERNET s = WinHttpOpen(L"PokeDaisy", WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY, WINHTTP_NO_PROXY_NAME,
+  HINTERNET s = WinHttpOpen(PRODUCT_NAME_W, WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY, WINHTTP_NO_PROXY_NAME,
                             WINHTTP_NO_PROXY_BYPASS, 0);
   HINTERNET c = s ? WinHttpConnect(s, host, u.nPort, 0) : NULL;
   HINTERNET r = c ? WinHttpOpenRequest(c, L"GET", path, NULL, WINHTTP_NO_REFERER, WINHTTP_DEFAULT_ACCEPT_TYPES,
@@ -122,7 +123,7 @@ char *http_get(const char *url, const char *header, size_t max, size_t *size) {
 #else
   // curl, if there is one (the URL and header were checked above: no quotes in them).
   char cmd[1700];
-  snprintf(cmd, sizeof cmd, "curl -fsSL -m 20 -A PokeDaisy %s%s%s '%s' 2>/dev/null", header ? "-H '" : "",
+  snprintf(cmd, sizeof cmd, "curl -fsSL -m 20 -A '" PRODUCT_NAME "' %s%s%s '%s' 2>/dev/null", header ? "-H '" : "",
            header ? header : "", header ? "'" : "", url);
   FILE *p = popen(cmd, "r");
   if (!p)
@@ -181,7 +182,7 @@ char *http_post(const char *url, const char *post, const char *type, const char 
   if (!type)
     type = "application/x-www-form-urlencoded";
   if (!agent_ok(agent))
-    agent = "PokeDaisy";
+    agent = PRODUCT_NAME;
   if (!http_url_ok(url) || !type_ok(type))
     return NULL;
   char *buf = NULL;

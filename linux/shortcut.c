@@ -1,6 +1,7 @@
 /* ADD TO DESKTOP: a Windows shortcut (.lnk) or a Linux desktop entry (.desktop) that starts PokeDaisy straight into one
  * game. GPL-3.0, see ../NOTICE. */
 #include "shortcut.h"
+#include "product.h"
 #include "pocket_os.h"
 #include "zlib.h"
 #include <stdio.h>
@@ -164,7 +165,7 @@ static wchar_t *wide(const char *s) {
   }
   return w;
 }
-static void full_path(const char *path, char *out, size_t size) {
+void shortcut_full_path(const char *path, char *out, size_t size) {
   wchar_t *w = wide(path), full[MAX_PATH * 4];
   if (w && GetFullPathNameW(w, MAX_PATH * 4, full, NULL))
     WideCharToMultiByte(CP_UTF8, 0, full, -1, out, (int)size, NULL, NULL);
@@ -184,8 +185,8 @@ int shortcut_create(const char *root, const char *rom, const char *name, const u
   snprintf(out, outSize, "%s\\%s.lnk", desk8, file);
   if (pocket_exists(out))
     return SHORTCUT_THERE;
-  full_path(root, data, sizeof data);
-  full_path(rom, game, sizeof game);
+  shortcut_full_path(root, data, sizeof data);
+  shortcut_full_path(rom, game, sizeof game);
   bool hasIcon = icon_file(data, file, icon, size, ico, sizeof ico);
   if (!hasIcon && iconProgram && *iconProgram) {
     snprintf(ico, sizeof ico, "%s", iconProgram);
@@ -226,7 +227,7 @@ int shortcut_create(const char *root, const char *rom, const char *name, const u
   return ok ? SHORTCUT_MADE : SHORTCUT_FAILED;
 }
 #else
-static void full_path(const char *path, char *out, size_t size) {
+void shortcut_full_path(const char *path, char *out, size_t size) {
   char buf[PATH_MAX];
   snprintf(out, size, "%s", realpath(path, buf) ? buf : path);
 }
@@ -284,8 +285,8 @@ int shortcut_create(const char *root, const char *rom, const char *name, const u
     return SHORTCUT_FAILED;
   else
     exe[n] = 0;
-  full_path(root, data, sizeof data);
-  full_path(rom, game, sizeof game);
+  shortcut_full_path(root, data, sizeof data);
+  shortcut_full_path(rom, game, sizeof game);
   bool hasIcon = icon_file(data, file, icon, size, png, sizeof png);
   const char *args[] = {exe, "--data", data, game};
   char exec[6000], text[8000], shown[300];
@@ -295,7 +296,7 @@ int shortcut_create(const char *root, const char *rom, const char *name, const u
     shown[k++] = *s == '\n' || *s == '\r' ? ' ' : *s;
   shown[k] = 0;
   snprintf(text, sizeof text,
-           "[Desktop Entry]\nType=Application\nName=%s\nComment=Play in PokeDaisy\nExec=%s\n%s%s%sTerminal=false\n"
+           "[Desktop Entry]\nType=Application\nName=%s\nComment=Play in " PRODUCT_NAME "\nExec=%s\n%s%s%sTerminal=false\n"
            "Categories=Game;\n",
            shown, exec, hasIcon ? "Icon=" : "", hasIcon ? png : "", hasIcon ? "\n" : "");
   if (!write_file(out, (const unsigned char *)text, strlen(text)))
