@@ -14,6 +14,7 @@ enum pd_new_feature {
     PD_NEW_LEVEL_UP,    // SETTINGS > QUALITY OF LIFE > LEVEL UP ALL
     PD_NEW_DOCKED,      // the desktop host's SETTINGS > SCREEN > DOCKED (linux/docked.h)
     PD_NEW_SHARE_CARD,  // the CARD tab's SAVE PICTURE (pd_share.h)
+    PD_NEW_LANGUAGE,    // SETTINGS > APP > LANGUAGE (pd_tr.h)
     PD_NEW_COUNT
 };
 

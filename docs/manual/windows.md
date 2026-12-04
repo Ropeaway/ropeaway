@@ -3,7 +3,7 @@ title: Windows handhelds and PCs
 summary: Run the Linux host's PokeDaisy on a Windows handheld or PC from a portable zip, with your own games and saves.
 section: start
 order: 91
-keywords: [windows, pc, docked, dock, tv, television, couch, tv safe area, overscan, cut off edges, ui size on tv, big screen, big picture, playnite, launchbox, --docked, --handheld, stylus, right stick, pointer, 4k, uhd, 2160p, 1440p, high dpi, hidpi, display scale, ui size, too big, smaller, wing room, stretch, update, updates, check for updates, new version, rog ally, legion go, onexplayer, steam deck, portable, zip, exe, sdl, controller, fullscreen, full screen, f11, alt+enter, borderless, windowed, button layout, xbox, nintendo, a and b swapped, hotkeys, paddles, back buttons, guide, home button, share, screenshot, controls, touch, touch screen, mouse, tap, game touch, orientation, portrait, landscape, rotate, rotation, flipped, upside down, vertical screen, companion view, battle wings, side panel, glass drawer, step back, nds, ds, nintendo ds, melonds, touch screen, mouse, ds layout, touch window, second monitor, second screen, pop out, one screen, picture in picture, touch in wing, stacked, side by side, large + small, shader, shaders, xbrz, sharp, colors, colours, handheld, oled, dim companion, black panels, brightness, bezel, bezel bars, bezel style, glow, zoom in, zoom out, remap, r3, view, game folders, roms folders, roms-folders.txt, other folders, emulation folder, retroarch, saves beside games, save next to game, sav, time of day, night, berries, plant pots, heartgold, soulsilver, black, white, black 2, white 2, patch a rom, bps, patch, rom hack patch, makeover, day and night, trade saves, trade, trading, here, quick bag, save state button, close game, zoom percent, light mode, dark mode, sun, moon, theme button, layout, top bar, bottom bar, right wing, party types, next leader, level cap, area encounter, caught and seen, tip or weaknesses, retroachievements, achievements, cheevos, sign in, sign out, account, battle top bar, battle bottom bar, battle right wing, foe ivs, switch to, foe team, best matchup, catch chance, physical, special, accuracy, filter, lcd, lcd paper, scanlines, crt, subpixel, grid, gba colors, audio effects, equalizer, link play, link cable, cable club, start link, add a game, add any item, add an item, search by name, bag editor, items, balls, tms, friendship, pp boosts, pp, exp, experience, legal, legality, learnable moves, learnset, search all moves, egg moves, presets, sets, import sets, paste set, showdown, smogon, competitive, battle ready]
+keywords: [windows, pc, language, translation, translated, french, german, italian, spanish, portuguese, brazilian, francais, deutsch, italiano, espanol, portugues, menus in my language, docked, dock, tv, television, couch, tv safe area, overscan, cut off edges, ui size on tv, big screen, big picture, playnite, launchbox, --docked, --handheld, stylus, right stick, pointer, 4k, uhd, 2160p, 1440p, high dpi, hidpi, display scale, ui size, too big, smaller, wing room, stretch, update, updates, check for updates, new version, rog ally, legion go, onexplayer, steam deck, portable, zip, exe, sdl, controller, fullscreen, full screen, f11, alt+enter, borderless, windowed, button layout, xbox, nintendo, a and b swapped, hotkeys, paddles, back buttons, guide, home button, share, screenshot, controls, touch, touch screen, mouse, tap, game touch, orientation, portrait, landscape, rotate, rotation, flipped, upside down, vertical screen, companion view, battle wings, side panel, glass drawer, step back, nds, ds, nintendo ds, melonds, touch screen, mouse, ds layout, touch window, second monitor, second screen, pop out, one screen, picture in picture, touch in wing, stacked, side by side, large + small, shader, shaders, xbrz, sharp, colors, colours, handheld, oled, dim companion, black panels, brightness, bezel, bezel bars, bezel style, glow, zoom in, zoom out, remap, r3, view, game folders, roms folders, roms-folders.txt, other folders, emulation folder, retroarch, saves beside games, save next to game, sav, time of day, night, berries, plant pots, heartgold, soulsilver, black, white, black 2, white 2, patch a rom, bps, patch, rom hack patch, makeover, day and night, trade saves, trade, trading, here, quick bag, save state button, close game, zoom percent, light mode, dark mode, sun, moon, theme button, layout, top bar, bottom bar, right wing, party types, next leader, level cap, area encounter, caught and seen, tip or weaknesses, retroachievements, achievements, cheevos, sign in, sign out, account, battle top bar, battle bottom bar, battle right wing, foe ivs, switch to, foe team, best matchup, catch chance, physical, special, accuracy, filter, lcd, lcd paper, scanlines, crt, subpixel, grid, gba colors, audio effects, equalizer, link play, link cable, cable club, start link, add a game, add any item, add an item, search by name, bag editor, items, balls, tms, friendship, pp boosts, pp, exp, experience, legal, legality, learnable moves, learnset, search all moves, egg moves, presets, sets, import sets, paste set, showdown, smogon, competitive, battle ready]
 ---
 
 The Windows version is the [Linux host](linux.md) built for Windows: the same
@@ -720,7 +720,7 @@ The game list's `SETTINGS` (in the bar at its top, or `Y`) is in the app's group
 `SHADER`, `COLORS`, `DIM COMPANION`, `FULLSCREEN`, `ORIENTATION` and
 `GAME TOUCH`), `LIBRARY` (`GAME FOLDERS`, `PATCH A ROM`, `TRADE SAVES`, `SAVE BACKUPS`, `LINK PLAY`, `BOX ART DOWNLOAD`,
 `ART STYLE`, `STEAMGRIDDB KEY`, `BOX ART LOCATION`, `ADD ALL TO STEAM`), `CONTROLS` (`GAME BUTTONS`,
-`HOTKEYS`) and `APP` (`CHECK FOR UPDATES`, `RUN SETUP`, `VERSION`). The companion's
+`HOTKEYS`) and `APP` (`LANGUAGE`, `CHECK FOR UPDATES`, `RUN SETUP`, `VERSION`). The companion's
 `SETTINGS` has the same rows (see "Where the settings are" below).
 
 `ORIENTATION` turns the whole picture for a screen that is mounted another way:
@@ -743,6 +743,26 @@ it picks the screen for that start, and `--data FOLDER` uses another data
 folder than the one beside the program. Started from Steam's Big Picture or a
 Steam Deck's Game Mode, it goes full screen by itself. See
 [Steam, Playnite and other launchers](launchers.md) for each launcher's setup.
+
+### Language
+
+`LANGUAGE` (in `SETTINGS`, `APP`, in the game list and in the companion) puts
+the menus in French, German, Italian, Spanish or Portuguese, with Brazil's and
+Portugal's Portuguese as two choices. Each language is listed in its own words,
+so you can find yours whatever the menus are in, and the menus switch as soon
+as you pick it.
+
+It starts on `AUTO`. In a game, `AUTO` follows the game's language: a German
+cart puts the menus in German. In the game list, and in a game whose language
+the menus don't have, it follows your computer's language, and English when the
+menus don't have that one either. No game came out in Portuguese, so with your
+computer set to Portuguese, `AUTO` shows Portuguese over an English game too.
+
+The words are the Android app's. The rows only the desktop has (the shaders,
+`DOCKED`, the box art rows and the like) stay in English for now, and the
+names from your game (its Pokemon, moves, items and places) are always in the
+game's own language. Japanese and Korean aren't in the list yet, since the
+desktop's fonts don't have their letters.
 
 ## Companion views
 
@@ -854,7 +874,7 @@ sense on a phone (touch controls, the second screen, sign ins) are left out.
 | `SCREEN` > `DISPLAY OPTIONS` | `SHADER`, `COLORS`, `FILTER`, `GRID`, `DIM COMPANION`, `BACKGROUND`, `UI SIZE`, `WING ROOM`, `WING LOOK`, `STRETCH`, `REDUCE MOTION` | `FULLSCREEN`, `ORIENTATION`, `GAME TOUCH` |
 | `COMPANION` | `BATTLE INFO`, `BATTLE HINTS`, `BATTLE VIEW`, `ONE-TAP MOVES`, `FOE IVS`, `BATTLE FOCUS`, `TAB BAR`, `HOME TAB` | |
 | `CONTROLS` | `GAME BUTTONS`, `HOTKEYS`, `QUICK MENU` | `RUMBLE`; `CONTROL HINTS` (the controls under a PC fan game's picture, on at first); `GAME BUTTONS` > `BUTTON LAYOUT`; `HOTKEYS` sets which button opens the quick menu, the companion and the HUD cursor |
-| `APP` | | `BATTERY SAVER`, `THIS GAME ONLY`, `RESUME GAMES`, `CHECK FOR UPDATES` |
+| `APP` | `LANGUAGE` | `BATTERY SAVER`, `THIS GAME ONLY`, `RESUME GAMES`, `CHECK FOR UPDATES` |
 
 Under the list are `CLOSE GAME` and `RESTART GAME`. Pages open with A and close
 with B. A DS game's companion keeps its own `SETTINGS` (the gear tab), which has

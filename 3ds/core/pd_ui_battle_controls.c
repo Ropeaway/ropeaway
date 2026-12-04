@@ -5,6 +5,7 @@
 #include <string.h>
 
 #include "pd_binput.h"
+#include "pd_tr.h"
 #include "pd_gb.h"
 #include "pd_icon.h"
 #include "pd_tables.h"
@@ -104,7 +105,7 @@ static void button(struct pd_ui* ui, struct pd_canvas* c, int x, int y, int w, i
                    uint32_t fill, uint32_t frame, int id, bool enabled) {
     if (!enabled) save_rect(c, x, y, w, h);
     ui_platinum(ui, c, x, y, w, h, fill, frame, enabled ? id : -1);
-    label(c, x, y, w, h, text, scale);
+    label(c, x, y, w, h, pd_tr(text), scale);
     if (!enabled) ui_fade_rect(c, saved, x, y, w, h, DISABLED_ALPHA);
 }
 
@@ -267,7 +268,7 @@ static void party_picker(struct pd_ui* ui, struct pd_canvas* c, const struct pd_
     ui_party_grid(ui, &top, g, s, best, ui_out_slots(s));
     int x = MARGIN, w = c->w - 2 * MARGIN;
     pd_title_box(c, x, y, w, barH, PD_TITLE_FILL);
-    pd_text(c, x + 8, pd_text_y(y, barH), "Choose a POKéMON.", PD_TITLE_TEXT, PD_TITLE_SHADOW);
+    pd_text(c, x + 8, pd_text_y(y, barH), pd_tr("Choose a POKéMON."), PD_TITLE_TEXT, PD_TITLE_SHADOW);
     if (busy) return;
     ui_button(ui, c, x + w - 70, y + 3, 66, barH - 6, "CANCEL", HIT_BATTLE_CANCEL);
 }
@@ -307,8 +308,8 @@ void ui_battle_controls(struct pd_ui* ui, struct pd_canvas* c, const struct pd_g
         y += STRIP_H + 4;
         if (info) {
             int infoW = 64, suggestW = 104, btnH = 20, rowX = (c->w - infoW - suggestW - 6) / 2;
-            button(ui, c, rowX, y, infoW, btnH, "INFO", 1, 0x9068D0, 0x5C3C98, HIT_BATTLE_INFO, true);
-            button(ui, c, rowX + infoW + 6, y, suggestW, btnH, "SUGGESTIONS", 1, 0xE8B830, 0xA87C10, HIT_BATTLE_SUGGEST, true);
+            button(ui, c, rowX, y, infoW, btnH, pd_tr("INFO"), 1, 0x9068D0, 0x5C3C98, HIT_BATTLE_INFO, true);
+            button(ui, c, rowX + infoW + 6, y, suggestW, btnH, pd_tr("SUGGESTIONS"), 1, 0xE8B830, 0xA87C10, HIT_BATTLE_SUGGEST, true);
             y += btnH + 4;
         }
         int bottom = c->h - 2;

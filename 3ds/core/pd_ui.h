@@ -161,6 +161,7 @@ struct pd_settings {
     int companionView;
     bool panelLocked;
     bool updateCheck; // hosts with hasUpdateCheck: look for a newer release at start
+    int language;     // hosts with hasLanguage: LANGUAGE, PD_LANG_AUTO or an enum pd_lang (pd_tr.h)
     int shader;        // hosts with hasShaders: the game picture's SHADER (OFF / SHARP / xBRZ)
     int colors;        // ... and COLORS (ORIGINAL / HANDHELD / OLED)
     bool dimCompanion; // ... and DIM COMPANION (its panels drawn darker, against OLED burn-in)
@@ -337,6 +338,7 @@ struct pd_host_info {
     const struct pd_layout_option* layouts;
     int layoutCount;
     bool hasUpdateCheck;   // Optional: CHECK FOR UPDATES' row (settings.updateCheck)
+    bool hasLanguage;      // Optional: LANGUAGE's row in APP (settings.language; the host calls pd_look_apply)
     bool hasResume;        // Optional: RESUME GAMES' row (settings.resumeGames)
     bool hasRumble;        // Optional: RUMBLE's row in CONTROLS (settings.rumble)
     bool hasSaver;         // Optional: BATTERY SAVER's row in APP (settings.batterySaver) ...
@@ -430,6 +432,7 @@ enum pd_overlay {
     PD_OVERLAY_PICK_SCENE, // a SCENE SPEEDS row's pick-list (ui->sceneRow)
     PD_OVERLAY_PICK_SHINY, // SHINY ODDS' pick-list
     PD_OVERLAY_PICK_ZOOM,  // ZOOM's pick-list (the host's zoom steps)
+    PD_OVERLAY_PICK_LANGUAGE, // LANGUAGE: AUTO, then the languages
     PD_OVERLAY_NUZ_PICK,    // NUZLOCKE: an encounter's CAUGHT / MISSED / NOT USED (ui->nuzKey: its area)
     PD_OVERLAY_NUZ_CONFIRM, // NUZLOCKE: a Pokemon marked fainted or brought back, or NEW RUN (ui->nuzConfirm)
     PD_OVERLAY_CHEAT_FILES, // CHEATS' IMPORT FILE: ui->cheatFiles

@@ -13,6 +13,7 @@
 #include <string.h>
 
 #include "pd_dex.h"
+#include "pd_tr.h"
 #include "pd_icon.h"
 #include "pd_tables.h"
 #include "pd_ui_internal.h"
@@ -309,7 +310,7 @@ static int rank(const struct battle_data* d, const struct pd_snapshot* s, const 
 static void suggestions(struct pd_canvas* c, const struct battle_data* d, const struct pd_snapshot* s,
                         const struct mon_view* foe, const char* foeState, int ix, int iy, int iw, int ih) {
     if (!foe) {
-        pd_text(c, ix, iy, "NO FOE ON THE FIELD", PD_MUTED, PD_MUTED_SHADOW);
+        pd_text(c, ix, iy, pd_tr("NO FOE ON THE FIELD"), PD_MUTED, PD_MUTED_SHADOW);
         return;
     }
     card(c, d, ix, iy, iw, foe, "VS", foeState);
@@ -319,7 +320,7 @@ static void suggestions(struct pd_canvas* c, const struct battle_data* d, const 
     struct pick picks[PD_PARTY_SIZE];
     int n = rank(d, s, foe, picks);
     if (!n) {
-        pd_text_wrap(c, ix, y + 2, iw, LINE, 2, "NO USABLE DAMAGING MOVES IN YOUR PARTY", PD_MUTED, PD_MUTED_SHADOW);
+        pd_text_wrap(c, ix, y + 2, iw, LINE, 2, pd_tr("NO USABLE DAMAGING MOVES IN YOUR PARTY"), PD_MUTED, PD_MUTED_SHADOW);
         return;
     }
     static const char* const RANKS[3] = { "1ST", "2ND", "3RD" };
@@ -336,14 +337,14 @@ static void suggestions(struct pd_canvas* c, const struct battle_data* d, const 
         char buf[40];
         icon(c, d, p->mon->species, p->mon->shiny, ix, ry, false);
         int tx = ix + PD_ICON + 8, right = ix + half;
-        int nx = tx + pd_text(c, tx, ry + 1, RANKS[i], PD_VALUE, PD_VALUE_SHADOW) + 5;
+        int nx = tx + pd_text(c, tx, ry + 1, pd_tr(RANKS[i]), PD_VALUE, PD_VALUE_SHADOW) + 5;
         pd_text_fit(c, nx, ry + 1, right - nx, species_name(d, p->mon->species, buf, sizeof(buf)), PD_LABEL,
                     PD_LABEL_SHADOW);
         int ty = ry + LINE + 1;
         char lv[12];
         snprintf(lv, sizeof(lv), "Lv%d", p->mon->level);
         int bx = tx + pd_text(c, tx, ty, lv, PD_LABEL, PD_LABEL_SHADOW) + 5;
-        int outW = is_out(p->mon, s) ? pd_text_width("OUT") + 6 : 0;
+        int outW = is_out(p->mon, s) ? pd_text_width(pd_tr("OUT")) + 6 : 0;
         if (outW) pill(c, right - outW, ty, "OUT", OUT_GREEN);
         int barW = right - (outW ? outW + 5 : 0) - bx - 18;
         if (barW > 48) barW = 48;
@@ -576,7 +577,7 @@ static void focus_mon_page(struct pd_canvas* c, const struct battle_data* d, con
     bool roomy = right - split >= pd_text_width("HELD ITEM") + 60;
     focus_ability(d, f, ability, sizeof(ability));
     if (hide) snprintf(ability, sizeof(ability), "???");
-    int vx = split + pd_text(c, split, ty, "ABILITY", PD_MUTED, PD_MUTED_SHADOW) + 5;
+    int vx = split + pd_text(c, split, ty, pd_tr("ABILITY"), PD_MUTED, PD_MUTED_SHADOW) + 5;
     pd_text_fit(c, vx, ty, right - vx, ability, PD_VALUE, PD_VALUE_SHADOW);
     ty += LINE + 3;
     int bx = tx;
@@ -794,7 +795,7 @@ void ui_battle_tab(struct pd_ui* ui, struct pd_canvas* c, const struct pd_game* 
     // The bar: the other pane's button, then the FOE TEAM.
     // One width for both, so the same spot flips back.
     const char* label = ui->battlePane ? "INFO" : "SUGGESTIONS";
-    int bw = pd_text_width("SUGGESTIONS") + 20;
+    int bw = pd_text_width(pd_tr("SUGGESTIONS")) + 20;
     if (ui->battlePane) nav_button(ui, c, x, barY, bw, BAR_H, label, INFO_PURPLE, INFO_PURPLE_DARK, HIT_BATTLE_INFO);
     else nav_button(ui, c, x, barY, bw, BAR_H, label, SUGGEST_GOLD, SUGGEST_GOLD_DARK, HIT_BATTLE_SUGGEST);
     int stripX = x + bw + 8;
@@ -1194,7 +1195,7 @@ static void draw_foe_stats(struct pd_canvas* c, const struct wing* w, int ix, in
     }
     int hp = st->hasHiddenPower ? st->hiddenPowerType : -1;
     if (hp >= 0 && x + type_badge_w(w->d->game, hp) + pd_text_width("HP ") <= ix + iw) {
-        x += pd_text(c, x, y, "HP", PD_MUTED, PD_MUTED_SHADOW) + 3;
+        x += pd_text(c, x, y, pd_tr("HP"), PD_MUTED, PD_MUTED_SHADOW) + 3;
         x += ui_type_badge(c, x, y + 3, hp) + 8;
     }
     if (st->hasEvs) {

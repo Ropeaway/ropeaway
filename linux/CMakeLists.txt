@@ -160,7 +160,8 @@ if(BUILD_TESTING)
   add_executable(linux-level-up-test test_level_up.c)
   add_executable(linux-docked-test test_docked.c)
   add_executable(linux-share-test test_share.c)
-  foreach(test linux-io-test linux-runtime-test linux-wild-test linux-view-test linux-updater-test linux-shader-test linux-rom-list-test linux-game-name-test linux-library-view-test linux-boxart-folder-test linux-backdrop-test linux-wide-camera-test linux-day-night-test linux-bps-test linux-bezel-test linux-moves-test linux-save-edit-test linux-rom-tweaks-test linux-cheats-test linux-ff-music-test linux-shiny-odds-test linux-nuzlocke-test linux-screen-filter-test linux-link-play-test linux-presets-test linux-touch-test linux-stretch-test linux-pc-game-test linux-rom-archive-test linux-shortcut-test linux-launch-args-test linux-steam-test linux-remap-test linux-home-test linux-quick-hatch-test linux-wild-pin-test linux-shiny-hunt-test linux-spoilers-test linux-level-up-test linux-docked-test linux-share-test)
+  add_executable(linux-language-test test_language.c)
+  foreach(test linux-io-test linux-runtime-test linux-wild-test linux-view-test linux-updater-test linux-shader-test linux-rom-list-test linux-game-name-test linux-library-view-test linux-boxart-folder-test linux-backdrop-test linux-wide-camera-test linux-day-night-test linux-bps-test linux-bezel-test linux-moves-test linux-save-edit-test linux-rom-tweaks-test linux-cheats-test linux-ff-music-test linux-shiny-odds-test linux-nuzlocke-test linux-screen-filter-test linux-link-play-test linux-presets-test linux-touch-test linux-stretch-test linux-pc-game-test linux-rom-archive-test linux-shortcut-test linux-launch-args-test linux-steam-test linux-remap-test linux-home-test linux-quick-hatch-test linux-wild-pin-test linux-shiny-hunt-test linux-spoilers-test linux-level-up-test linux-docked-test linux-share-test linux-language-test)
     target_compile_options(${test} PRIVATE -UNDEBUG -Wall -Wextra -Werror)
     target_link_libraries(${test} PRIVATE pd_linux_common)
     if(WIN32)
@@ -197,6 +198,8 @@ if(BUILD_TESTING)
   endif()
   add_test(NAME diagnostic-roms COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/make_diagnostic.py)
   # EDIT SAVE's move lists (save_tables_gen.h) still match the app's SaveTablesGen.kt.
+  # The menus' translations (pd_tr_gen.c) still match 3ds/tools/tr_app.txt, tr_3ds.txt and the code's literals.
+  add_test(NAME tr-table-gen COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/../3ds/tools/gen_tr.py --check)
   add_test(NAME save-tables-gen COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/../scripts/gen_save_tables_c.py --check)
   # Modern Emerald's save-dependent types (pd_modern_emerald_gen.h) still match the app's ModernEmeraldGen.kt.
   add_test(NAME modern-emerald-gen COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/../scripts/gen_modern_emerald_c.py --check)

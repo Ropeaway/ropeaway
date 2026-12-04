@@ -251,6 +251,10 @@ Every change, one line each (a pull request that changes what the fork adds upda
   for a screen mounted upright or upside down.
 - **Android's settings menus** on the desktop host: the companion's `SETTINGS` in the app's groups and order, and
   a picker for `COMPANION VIEW` and `DS LAYOUT` that draws every choice, from the companion or the game list.
+- **LANGUAGE** on the desktop host (`SETTINGS` > `APP`, in the game list and the companion): the Android app's
+  translations of the companion and the menus in French, German, Italian, Spanish and Brazil's and Portugal's
+  Portuguese. `AUTO` follows the game's language, else the computer's. Rows only the desktop has stay in English for
+  now, and Japanese and Korean wait for their letters in the fonts.
 - **Game grid with box art** on the desktop host: the game list is a grid of box art (libretro thumbnails, then
   SteamGridDB with your own key; your own picture wins), each game with its system, `ORIGINAL` / `ROM HACK` and its
   version; `GAME FOLDERS` and `SETTINGS` in a slim top bar; `CHOOSE BOX ART` (a picker over every cover found, see below) and

@@ -9,6 +9,7 @@
 #include "pd_level_up.h"
 #include "pd_spoilers.h"
 #include "pd_style.h"
+#include "pd_tr.h"
 #include "pd_ui.h"
 
 // Where a tab's content starts: the tab bar is along the bottom, like the app's
@@ -210,8 +211,9 @@ enum setting_row {
     SETTING_HOME_SHORTCUT_END = SETTING_HOME_SHORTCUT + 11,
     SETTING_SPOILERS, // hosts that keep pd_spoil: SHOW / HIDE, flips in place
     SETTING_LEVEL_UP, // hosts with ui.levelUp on a game it fits: PD_ACTION_LEVEL_UP
+    SETTING_LANGUAGE, // hosts with hasLanguage: a pick-list, AUTO first
 };
-_Static_assert(SETTING_LEVEL_UP < 100, "HIT_SETTING + a row stays under HIT_OPTION");
+_Static_assert(SETTING_LANGUAGE < 100, "HIT_SETTING + a row stays under HIT_OPTION");
 // SETTINGS' pages (ui->settingsPage): HOME, then one per SETTING_PAGE_* row in their order.
 enum settings_page { PAGE_HOME, PAGE_SPEED, PAGE_DISPLAY, PAGE_BUTTONS, PAGE_HOTKEYS, PAGE_QUICK, PAGE_CHEATS, PAGE_HOME_TAB };
 // SETTINGS > HOME TAB's rows hit (pd_ui_settings.c): true when [id] was one of them.
