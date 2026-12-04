@@ -2,7 +2,7 @@
 // hand: change those and run `make -C 3ds tables`. The keys the 3DS / Linux code uses, in strcmp order (pd_tr.h).
 #include "pd_tr.h"
 
-const struct pd_tr_entry pd_tr_table[725] = {
+const struct pd_tr_entry pd_tr_table[731] = {
     { "  NONE", { "  NONE", "  AUCUN", "  KEINS", "  NESSUNO", "  NINGUNO", "  NENHUM", "  NENHUM" } },
     { "  UNAVAILABLE", { "  UNAVAILABLE", "  INDISPONIBLE", "  NICHT VERFÜGBAR", "  NON DISPONIBILE", "  NO DISPONIBLE", "  INDISPONÍVEL", "  INDISPONÍVEL" } },
     { " (WITH %s)", { " (WITH %s)", " (AVEC %s)", " (MIT %s)", " (CON %s)", " (CON %s)", " (COM %s)", " (COM %s)" } },
@@ -38,6 +38,7 @@ const struct pd_tr_entry pd_tr_table[725] = {
     { "ALL", { "ALL", "TOUS", "ALLE", "TUTTI", "TODOS", "TODOS", "TODOS" } },
     { "ALL BEATEN", { "ALL BEATEN", "TOUS BATTUS", "ALLE BESIEGT", "TUTTI BATTUTI", "TODOS VENCIDOS", "TODOS VENCIDOS", "TODOS VENCIDOS" } },
     { "ALL DONE", { "ALL DONE", "TOUT EST FAIT", "ALLES ERLEDIGT", "TUTTO FATTO", "TODO HECHO", "TUDO FEITO", "TUDO FEITO" } },
+    { "ALL GAMES", { "ALL GAMES", "TOUS LES JEUX", "ALLE SPIELE", "TUTTI I GIOCHI", "TODOS LOS JUEGOS", "TODOS OS JOGOS", "TODOS OS JOGOS" } },
     { "ALL UNLOCKED!", { "ALL UNLOCKED!", "TOUT EST DÉBLOQUÉ !", "ALLES FREIGESCHALTET!", "TUTTI SBLOCCATI!", "¡TODO DESBLOQUEADO!", "TODAS DESBLOQUEADAS!", "TODAS DESBLOQUEADAS!" } },
     { "ALWAYS", { "ALWAYS", "TOUJOURS", "IMMER", "SEMPRE", "SIEMPRE", "SEMPRE", "SEMPRE" } },
     { "AN EGG", { "AN EGG", "UN ŒUF", "EIN EI", "UN UOVO", "UN HUEVO", "UM OVO", "UM OVO" } },
@@ -83,8 +84,11 @@ const struct pd_tr_entry pd_tr_table[725] = {
     { "BRING BACK %s?", { "BRING BACK %s?", "RAMENER %s ?", "%s ZURÜCKHOLEN?", "RIPORTARE %s?", "¿DEVOLVER A %s?", "TRAZER %s DE VOLTA?", "TRAZER %s DE VOLTA?" } },
     { "BUILT IN", { "BUILT IN", "INTÉGRÉS", "EINGEBAUT", "INCLUSI", "INCLUIDOS", "EMBUTIDOS", "INCLUÍDOS" } },
     { "BUTTONS", { "BUTTONS", "BOUTONS", "TASTEN", "PULSANTI", "BOTONES", "BOTÕES", "BOTÕES" } },
+    { "BY GAME", { "BY GAME", "PAR JEU", "NACH SPIEL", "PER GIOCO", "POR JUEGO", "POR JOGO", "POR JOGO" } },
     { "BY HAND", { "BY HAND", "À LA MAIN", "VON HAND", "A MANO", "A MANO", "À MÃO", "À MÃO" } },
+    { "BY LEVEL", { "BY LEVEL", "PAR NIVEAU", "NACH LEVEL", "PER LIVELLO", "POR NIVEL", "POR NÍVEL", "POR NÍVEL" } },
     { "BY NOW", { "BY NOW", "À CE STADE", "BISHER", "FINORA", "HASTA AHORA", "ATÉ AGORA", "ATÉ AGORA" } },
+    { "BY NUMBER", { "BY NUMBER", "PAR NUMÉRO", "NACH NUMMER", "PER NUMERO", "POR NÚMERO", "POR NÚMERO", "POR NÚMERO" } },
     { "Buried %s.", { "Buried %s.", "Enterré %s.", "Vergraben %s.", "Sepolto %s.", "Enterrado %s.", "Enterrado %s.", "Enterrado %s." } },
     { "CAN'T MOVE IT", { "CAN'T MOVE IT", "DÉPLACEMENT IMPOSSIBLE", "LÄSST SICH NICHT BEWEGEN", "IMPOSSIBILE SPOSTARLO", "NO SE PUEDE MOVER", "NÃO DÁ PARA MOVER", "NÃO É POSSÍVEL MOVER" } },
     { "CAN'T REACH RetroAchievements", { "CAN'T REACH RetroAchievements", "RetroAchievements INJOIGNABLE", "RetroAchievements NICHT ERREICHBAR", "RetroAchievements NON RAGGIUNGIBILE", "SIN CONEXIÓN CON RetroAchievements", "SEM CONEXÃO COM RetroAchievements", "SEM LIGAÇÃO AO RetroAchievements" } },
@@ -103,6 +107,7 @@ const struct pd_tr_entry pd_tr_table[725] = {
     { "CLOSE", { "CLOSE", "FERMER", "SCHLIESSEN", "CHIUDI", "CERRAR", "FECHAR", "FECHAR" } },
     { "CLOSE GAME", { "CLOSE GAME", "QUITTER LE JEU", "SPIEL BEENDEN", "CHIUDI GIOCO", "CERRAR JUEGO", "FECHAR JOGO", "FECHAR JOGO" } },
     { "COINS", { "COINS", "JETONS", "MÜNZEN", "GETTONI", "FICHAS", "FICHAS", "FICHAS" } },
+    { "COLLECTION", { "COLLECTION", NULL, "SAMMLUNG", "COLLEZIONE", "COLECCIÓN", "COLEÇÃO", "COLEÇÃO" } },
     { "COLORS", { "COLORS", "COULEURS", "FARBEN", "COLORI", "COLORES", "CORES", "CORES" } },
     { "COMPANION", { "COMPANION", "COMPAGNON", "ASSISTENT", "COMPAGNO", "COMPAÑERO", "COMPANHEIRO", "COMPANHEIRO" } },
     { "COMPANION BUTTON", { "COMPANION BUTTON", "BOUTON COMPAGNON", "ASSISTENTENTASTE", "PULSANTE COMPAGNO", "BOTÓN COMPAÑERO", "BOTÃO DO COMPANHEIRO", "BOTÃO COMPANHEIRO" } },
@@ -405,6 +410,7 @@ const struct pd_tr_entry pd_tr_table[725] = {
     { "No REPEL in your bag", { "No REPEL in your bag", "Pas de REPOUSSE dans le sac", "Kein SCHUTZ im Beutel", "Nessun REPELLENTE nella borsa", "No hay REPELENTE en la mochila", "Nenhum REPELENTE na mochila", "Nenhum REPELENTE na mochila" } },
     { "No bike in your bag", { "No bike in your bag", "Pas de vélo dans le sac", "Kein Rad im Beutel", "Nessuna bici nella borsa", "No hay bici en la mochila", "Nenhuma bicicleta na mochila", "Nenhuma bicicleta na mochila" } },
     { "No evolution links found.", { "No evolution links found.", "Aucune évolution trouvée.", "Keine Entwicklungen gefunden.", "Nessuna evoluzione trovata.", "No se han encontrado evoluciones.", "Nenhuma evolução encontrada.", "Nenhuma evolução encontrada." } },
+    { "No game here has a save the save editor can read yet.", { "No game here has a save the save editor can read yet.", "Aucun jeu ici n'a encore une sauvegarde lisible par l'éditeur.", "Noch kein Spiel hier hat einen Spielstand, den der Editor lesen kann.", "Nessun gioco qui ha ancora un salvataggio leggibile dall'editor.", "Ningún juego aquí tiene aún una partida que el editor pueda leer.", "Nenhum jogo aqui tem ainda um save que o editor consiga ler.", "Nenhum jogo aqui tem ainda uma gravação que o editor consiga ler." } },
     { "No games found.", { "No games found.", "Aucun jeu trouvé.", "Keine Spiele gefunden.", "Nessun gioco trovato.", "No se han encontrado juegos.", "Nenhum jogo encontrado.", "Nenhum jogo encontrado." } },
     { "No games here.", { "No games here.", "Aucun jeu ici.", "Hier sind keine Spiele.", "Nessun gioco qui.", "Aquí no hay juegos.", "Nenhum jogo aqui.", "Nenhum jogo aqui." } },
     { "No games yet.", { "No games yet.", "Pas encore de jeux.", "Noch keine Spiele.", "Ancora nessun gioco.", "Aún no hay juegos.", "Nenhum jogo ainda.", "Ainda sem jogos." } },
@@ -729,4 +735,4 @@ const struct pd_tr_entry pd_tr_table[725] = {
     { "♀ ONLY", { "♀ ONLY", "♀ SEULEMENT", "NUR ♀", "SOLO ♀", "SOLO ♀", "SÓ ♀", "SÓ ♀" } },
     { "♂ ONLY", { "♂ ONLY", "♂ SEULEMENT", "NUR ♂", "SOLO ♂", "SOLO ♂", "SÓ ♂", "SÓ ♂" } },
 };
-const int pd_tr_table_count = 725;
+const int pd_tr_table_count = 731;
