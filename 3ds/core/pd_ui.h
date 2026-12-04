@@ -90,7 +90,7 @@ enum pd_game_touch { PD_GAME_TOUCH_DS_SCREEN, PD_GAME_TOUCH_OFF, PD_GAME_TOUCHES
 // The desktop host's HOTKEYS buttons, stored in this order (GUIDE, SHARE, PADDLE 1-4, L3, R3, then the triggers L2,
 // R2: a file from before 1.11 has the first eight) and its actions (linux/main.c's HOTKEY_ACTIONS).
 #define PD_HOTKEY_BUTTONS 10
-#define PD_HOTKEY_ACTIONS 23
+#define PD_HOTKEY_ACTIONS 24
 enum { PD_HOTKEY_L3 = 6, PD_HOTKEY_R3 = 7, PD_HOTKEY_L2 = 8, PD_HOTKEY_R2 = 9 };
 enum { PD_HOTKEY_DO_FF = 3, PD_HOTKEY_DO_ZOOM_IN = 11, PD_HOTKEY_DO_ZOOM_OUT = 12 };
 #define PD_BAR_LIST_MAX 32
@@ -122,6 +122,7 @@ struct pd_settings {
     bool rewind;     // REWIND: the last ~20 s kept for the rewind hotkey
     bool runIndoors; // RUN INDOORS: every map lets the player run
     bool instantText; // INSTANT TEXT: a text box's words appear at once (pd_rom_tweaks.c)
+    bool skipBattleAnims; // SKIP ANIMATIONS: the game's own BATTLE SCENE set OFF (linux/battle_scene.h)
     bool reusableTms; // REUSABLE TMS: a TM stays in the bag after it teaches a move
     bool tradeEvolutions; // TRADE EVOS: a Pokémon that evolves by trading gets EVOLVE on its summary
     bool quickHatch;      // QUICK HATCH: an Egg in the party gets HATCH on its summary (off at first)
@@ -379,6 +380,8 @@ struct pd_host_info {
     unsigned newTags;        // PD_NEW_* bits whose rows carry NEW (pd_new_tags)
     bool hasRomTweaks;       // the host can patch the ROM: the INSTANT TEXT and REUSABLE TMS rows
     bool instantTextFits;    // the ROM's text code is known
+    bool hasSkipAnims;       // SKIP ANIMATIONS' row (the desktop host) ...
+    bool skipAnimsFits;      // ... on, not N/A: a game whose BATTLE SCENE option it knows
     bool reusableTmsFits;    // the ROM's code that uses a TM up is known
     bool reusableTmsBuiltIn; // the game's own TMs never run out: ON, greyed
     bool hasTradeEvos;       // the host shows TRADE EVOS (N/A unless tradeEvoFits)

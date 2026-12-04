@@ -658,7 +658,8 @@ static void act(struct pd_ui* ui, int id) {
                id == HIT_SETTING + SETTING_REUSABLE_TMS || id == HIT_SETTING + SETTING_TRADE_EVOS ||
                id == HIT_SETTING + SETTING_QUICK_HATCH || id == HIT_SETTING + SETTING_WILD_PIN ||
                id == HIT_SETTING + SETTING_FOE_IVS || id == HIT_SETTING + SETTING_BATTLE_INFO ||
-               id == HIT_SETTING + SETTING_BATTLE_VIEW || id == HIT_SETTING + SETTING_BATTLE_FOCUS) {
+               id == HIT_SETTING + SETTING_BATTLE_VIEW || id == HIT_SETTING + SETTING_BATTLE_FOCUS ||
+               id == HIT_SETTING + SETTING_SKIP_ANIMS) {
         struct pd_settings* st = ui->settings;
         bool* flag = id == HIT_SETTING + SETTING_MUTE ? &st->gameMuted : id == HIT_SETTING + SETTING_WILD ? &st->wildOff
             : id == HIT_SETTING + SETTING_AUTO_RUN ? &st->autoRun : id == HIT_SETTING + SETTING_RUN_INDOORS ? &st->runIndoors
@@ -670,7 +671,8 @@ static void act(struct pd_ui* ui, int id) {
             : id == HIT_SETTING + SETTING_WILD_PIN ? &st->wildPinOff
             : id == HIT_SETTING + SETTING_FOE_IVS ? &st->foeIvs : id == HIT_SETTING + SETTING_BATTLE_INFO ? &st->battleInfo
             : id == HIT_SETTING + SETTING_BATTLE_VIEW ? &st->battleViewInfo
-            : id == HIT_SETTING + SETTING_BATTLE_FOCUS ? &st->battleFocus : &st->oneTapMoves;
+            : id == HIT_SETTING + SETTING_BATTLE_FOCUS ? &st->battleFocus
+            : id == HIT_SETTING + SETTING_SKIP_ANIMS ? &st->skipBattleAnims : &st->oneTapMoves;
         *flag = !*flag;
         ui->action = PD_ACTION_SETTINGS_CHANGED;
     } else if (id == HIT_FF) {

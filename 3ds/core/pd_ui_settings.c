@@ -412,6 +412,13 @@ static void full_rows(struct pd_ui* ui, struct pd_canvas* c, const struct pd_gam
         else if (host->reusableTmsFits) setting(ui, c, ix, &y, iw, SETTING_REUSABLE_TMS, "REUSABLE TMS", on_off(st->reusableTms));
         else muted_row(c, ix, &y, iw, "REUSABLE TMS", "N/A");
     }
+    if (host->hasSkipAnims) {
+        int ry = y;
+        if (host->skipAnimsFits)
+            setting(ui, c, ix, &y, iw, SETTING_SKIP_ANIMS, "SKIP ANIMATIONS", on_off(st->skipBattleAnims));
+        else muted_row(c, ix, &y, iw, "SKIP ANIMATIONS", "N/A");
+        if (host->newTags & (1u << PD_NEW_SKIP_ANIMS)) ui_new_badge(c, ix, ry, "SKIP ANIMATIONS");
+    }
     if (host->hasTradeEvos) {
         if (host->tradeEvoFits) setting(ui, c, ix, &y, iw, SETTING_TRADE_EVOS, "TRADE EVOS", on_off(st->tradeEvolutions));
         else muted_row(c, ix, &y, iw, "TRADE EVOS", "N/A");
