@@ -54,6 +54,7 @@
 #include "pd_nuzlocke.h"
 #include "pd_cheats.h"
 #include "pd_new.h"
+#include "pd_share.h"
 #include "../app/src/main/cpp/pk_cheats.h"
 #include "pd_guide.h"
 #include "../app/src/main/cpp/pk_call.h"
@@ -1526,6 +1527,28 @@ static void screenshot_now(void) {
   strftime(when, sizeof when, "%Y%m%d-%H%M%S", localtime(&now));
   snprintf(path, sizeof path, "%s/%s-%s.png", dir, shotName, when);
   notice(capture_frame(path, NULL) ? "Screenshot saved" : "Screenshot failed");
+}
+/* SHARE CARD (the CARD tab's SAVE PICTURE): DATA/shares/<game>-card-<date>-<time>.png, 1200x630, the trainer card
+ * beside the party on the frame picked (pd_share.h). */
+static void share_card_save(const struct pd_game *g, const struct pd_snapshot *s, int frame) {
+  static uint32_t small[PD_SHARE_W * PD_SHARE_H];
+  uint32_t *big = malloc((size_t)PD_SHARE_W * PD_SHARE_H * PD_SHARE_SCALE * PD_SHARE_SCALE * 4);
+  char dir[1100], path[1500], when[32], day[16];
+  time_t now = time(NULL);
+  strftime(when, sizeof when, "%Y%m%d-%H%M%S", localtime(&now));
+  strftime(day, sizeof day, "%Y-%m-%d", localtime(&now));
+  if (!big || !pd_share_render(g, s, frame, day, small)) {
+    free(big);
+    notice("No card to save in this game");
+    return;
+  }
+  pd_share_upscale(small, big);
+  snprintf(dir, sizeof dir, "%s/shares", root);
+  pocket_mkdir(dir);
+  snprintf(path, sizeof path, "%s/%s-card-%s.png", dir, shotName, when);
+  notice(pd_png_write(path, PD_SHARE_W * PD_SHARE_SCALE, PD_SHARE_H * PD_SHARE_SCALE, big) ? "Card saved to shares"
+                                                                                           : "Couldn't save the card");
+  free(big);
 }
 /* DISPLAY ORIENTATION (SETTINGS > ORIENTATION, the game list's SCREEN): while turned, everything is drawn into
  * rotTarget, a texture the size of the turned screen (SDL_GetRendererOutputSize then answers its size, so every
@@ -6273,6 +6296,9 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
             wideCam.level = ui.actionZoom;
           }
           break;
+        case PD_ACTION_SHARE_CARD:
+          share_card_save(&game, &snap, ui.shareFrame);
+          break;
         case PD_ACTION_CHEATS_CHANGED:
           cheatNote[0] = 0;
           cheats_changed(c, settings.cheats);
@@ -6772,6 +6798,7 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
       battleSectionCount = battle_list_of(&settings, battleSections);
       pd_ui_foe_ivs = settings.foeIvs;
       pd_ui_party_types = settings.partyTypes;
+      pd_ui_card_share = true;
       if (game.cfg && c->platform(c) == mPLATFORM_GBA && (frames & 15) == 0) {
         int steps = repel_steps(c, game.cfg);
         hudRepelSteps = steps > 0 ? steps : 0;
