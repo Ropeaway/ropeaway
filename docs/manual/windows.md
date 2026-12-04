@@ -722,8 +722,11 @@ never moves your character; `OFF` leaves the touch screen to the D-pad
 the controller.
 
 To start a game straight away, for a frontend or a shortcut, give its file:
-`PokeDaisy.exe "D:\Games\My Game.gba"`. `--data FOLDER` uses another data
-folder than the one beside the program.
+`PokeDaisy.exe "D:\Games\My Game.gba"`. `--fullscreen` or `--windowed` before
+it picks the screen for that start, and `--data FOLDER` uses another data
+folder than the one beside the program. Started from Steam's Big Picture or a
+Steam Deck's Game Mode, it goes full screen by itself. See
+[Steam, Playnite and other launchers](launchers.md) for each launcher's setup.
 
 ## Companion views
 

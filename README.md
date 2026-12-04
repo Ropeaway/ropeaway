@@ -719,6 +719,11 @@ Every change, one line each (a pull request that changes what the fork adds upda
   and the wings' HERE icons keep unseen species back, BATTLE FOCUS and the wings leave out a foe's ability, item,
   stats and moves, unsent foes can't be opened, and HUNT's targets skip unseen wild species. Seen = the save's
   Pokédex, the species read in the party and battles, and what was clicked open; kept in `spoilers/<crc>.txt`.
+- **Launchers on the desktop host**: `--fullscreen` / `--windowed` (this start only, the saved FULLSCREEN stays),
+  `--help`, unknown options ignored (never taken for a game), and full screen by itself when Steam's Big Picture or a
+  Steam Deck's Game Mode starts it (`SteamTenfoot`, `SteamGamepadUI`, `SteamDeck`, gamescope). The manual's
+  "Steam, Playnite and other launchers" page has setups for Steam, Steam ROM Manager (with the box art beside the
+  games), a Steam Deck, Playnite, LaunchBox, the Xbox app and Winhanced.
 
 </details>
 
