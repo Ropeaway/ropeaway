@@ -75,6 +75,10 @@ target_include_directories(pd_n3ds_backend PRIVATE "${AZAHAR_DIR}/src" n3ds ../3
 target_link_libraries(pd_n3ds_backend PRIVATE citra_core citra_common audio_core video_core glad
   pd_linux_common)
 target_include_directories(pd_n3ds_backend PRIVATE ${SDL2_INCLUDE_DIR})
+if(WIN32)
+  # Azahar's HTTP service (httplib) reads Windows' certificate store; its CMake leaves crypt32 to the Qt frontend.
+  target_link_libraries(pd_n3ds_backend PRIVATE crypt32)
+endif()
 # Azahar sets its renderer switches for its own directories only (src/CMakeLists.txt); its headers read them.
 target_compile_definitions(pd_n3ds_backend PRIVATE ENABLE_OPENGL ENABLE_SOFTWARE_RENDERER)
 target_compile_definitions(pokedaisy-linux PRIVATE POCKET_N3DS)
