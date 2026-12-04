@@ -41,6 +41,7 @@ struct pd_journey {
     uint32_t shinies[PD_JOURNEY_SHINIES];       // personalities of the shinies seen in the party
     int fallenCount;                            // NUZLOCKE partners already written down as fallen
     bool champion;
+    int dropped[PD_J_KINDS];                    // lines of each kind dropped when it was full
     bool dirty;                                 // changed since the host last stored it
 };
 
@@ -53,6 +54,8 @@ int pd_journey_sample(struct pd_journey* j, const struct pd_game* g, const struc
                       const struct pd_nuz_run* nuz, long long now);
 // How many lines of a kind (PD_J_KINDS = all).
 int pd_journey_count(const struct pd_journey* j, int kind);
+// How many lines of a kind were ever written, the ones dropped when it was full too (WEEKLY CHALLENGES count these).
+int pd_journey_total(const struct pd_journey* j, int kind);
 
 // The text kept per game ("v1", the state, then one "e\t..." line per event). Encode returns the length it needs.
 size_t pd_journey_encode(const struct pd_journey* j, char* out, size_t n);

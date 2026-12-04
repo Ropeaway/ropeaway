@@ -24,6 +24,7 @@ enum pd_new_feature {
     PD_NEW_ACHIEVEMENTS, // the ACHIEVEMENTS tab (its MORE tile) on the desktop host
     PD_NEW_JOURNEY,     // the JOURNEY tab's MORE tile (pd_journey.h)
     PD_NEW_DISCORD,     // the desktop host's SETTINGS > APP > DISCORD STATUS (linux/discord_rpc.h)
+    PD_NEW_CHALLENGES,  // the WEEKLY tab's MORE tile (pd_challenge.h)
     PD_NEW_COUNT
 };
 

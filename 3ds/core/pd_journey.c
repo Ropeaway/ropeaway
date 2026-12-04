@@ -32,6 +32,7 @@ static void add(struct pd_journey* j, const struct pd_snapshot* s, long long now
                 drop = i;
                 break;
             }
+        if (j->events[drop].kind >= 0 && j->events[drop].kind < PD_J_KINDS) j->dropped[j->events[drop].kind]++;
         memmove(&j->events[drop], &j->events[drop + 1], (size_t) (j->count - drop - 1) * sizeof j->events[0]);
         j->count--;
     }
@@ -197,6 +198,11 @@ int pd_journey_count(const struct pd_journey* j, int kind) {
     return n;
 }
 
+int pd_journey_total(const struct pd_journey* j, int kind) {
+    if (kind < 0 || kind >= PD_J_KINDS) return pd_journey_count(j, kind);
+    return pd_journey_count(j, kind) + j->dropped[kind];
+}
+
 // Appends to a growing buffer, counting what it would need.
 struct out {
     char* p;
@@ -229,6 +235,13 @@ size_t pd_journey_encode(const struct pd_journey* j, char* out, size_t n) {
         hex(&o, j->caught, sizeof j->caught);
         put(&o, "\nshinies");
         for (int i = 0; i < j->shinyCount; i++) put(&o, "\t%08x", (unsigned) j->shinies[i]);
+        put(&o, "\n");
+    }
+    bool anyDropped = false;
+    for (int k = 0; k < PD_J_KINDS; k++) anyDropped |= j->dropped[k] != 0;
+    if (anyDropped) {
+        put(&o, "dropped");
+        for (int k = 0; k < PD_J_KINDS; k++) put(&o, "\t%d", j->dropped[k]);
         put(&o, "\n");
     }
     for (int i = 0; i < j->count; i++) {
@@ -276,6 +289,8 @@ bool pd_journey_decode(struct pd_journey* j, const char* text) {
             j->badges = atoi(f[1]);
             j->fallenCount = atoi(f[2]);
             j->champion = atoi(f[3]) != 0;
+        } else if (!strcmp(f[0], "dropped")) {
+            for (int k = 0; k < PD_J_KINDS && k + 1 < nf; k++) j->dropped[k] = atoi(f[k + 1]) > 0 ? atoi(f[k + 1]) : 0;
         } else if (!strcmp(f[0], "bosses") && nf >= 2) {
             unhex(f[1], j->bosses, sizeof j->bosses);
         } else if (!strcmp(f[0], "caught") && nf >= 2) {

@@ -18,7 +18,7 @@
 #define MARGIN 4
 #define ROW_H 18
 // How many tabs may sit on the tab bar (UI_BAR_CHOICE, pd_ui.c).
-#define UI_BAR_CHOICES 15
+#define UI_BAR_CHOICES 16
 
 // Hit ids.
 // The game pd_ui_draw is drawing (its names and types for the widgets that aren't handed it).
@@ -129,6 +129,8 @@ enum {
     HIT_FAME_LIST = 48090,  // its list (a drag scrolls it)
     HIT_JOURNEY_CHIP = 48100, // + a JOURNEY chip (ALL, BADGES, BOSSES, CATCHES, SHINIES, FALLEN)
     HIT_JOURNEY_LIST = 48110, // its list (a drag scrolls it)
+    HIT_CHALLENGE_START = 48200, // + a WEEKLY challenge's START
+    HIT_CHALLENGE_LIST = 48220,  // its list (a drag scrolls it)
     HIT_HOME_SLOT = 6200,      // + party slot: HOME's party card
     HIT_HOME_MAP = 6210,       // HOME's MAP card
     HIT_HOME_TRAINER = 6211,   // HOME's TRAINER card
@@ -357,6 +359,10 @@ bool ui_journey_available(const struct pd_ui* ui);
 void ui_journey_tab(struct pd_ui* ui, struct pd_canvas* c);
 bool ui_journey_act(struct pd_ui* ui, int id);
 extern const struct pd_art PD_TAB_JOURNEY_ART;
+bool ui_challenges_available(const struct pd_ui* ui);
+void ui_challenges_tab(struct pd_ui* ui, struct pd_canvas* c);
+bool ui_challenges_act(struct pd_ui* ui, int id);
+extern const struct pd_art PD_TAB_CHALLENGES_ART;
 bool ui_hunt_going(const struct pd_ui* ui);
 extern const struct pd_art PD_TAB_HUNT_ART;
 // ACHIEVEMENTS (pd_ui_achievements.c): the tab, its filter's pick-list and its taps; the tab is there while the host
