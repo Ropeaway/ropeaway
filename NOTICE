@@ -64,6 +64,15 @@ The app shows every license below in full under Settings > LICENSES.
   Collet, BSD 2-Clause; third_party/licenses/xxHash-BSD-2-Clause.txt),
   tiny-AES-c (The Unlicense), SHA-1 by Steve Reid (public domain), blip_buf
   (GNU LGPL 2.1) and Dolphin's ARM64 emitter (GNU GPL 2.0 or later).
+- Azahar (third_party/azahar), Copyright (C) Citra Emulator Project / Azahar
+  Emulator Project, GNU GPL 2.0 or later - https://github.com/azahar-emu/azahar
+  (source: the submodule's pinned commit, with PokeDaisy's changes in
+  third_party/patches/azahar-pokedaisy.patch). Built into the desktop host's
+  3DS games (POCKET_AZAHAR, linux/n3ds/) with the libraries its tree bundles
+  (Boost, Crypto++, cubeb, dynarmic, fmt, FAAD2, SoundTouch, Teakra, xbyak,
+  zstd, xxHash, lodepng, inih, nihstro and others, each under its own license,
+  which the Windows zip carries in licenses/azahar/). Its built-in console key
+  blob is never built: only decrypted carts play.
 - Shaders (app/src/main/kotlin/com/pokedaisy/app/ScreenShaders.kt): LCD and
   scanlines adapted from mGBA's, Copyright (C) 2017 Dominus Iniquitatis, MIT
   License (the full notice is in third_party/mgba/res/shaders/lcd.shader/lcd.fs);

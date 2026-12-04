@@ -15,7 +15,8 @@
 #include <stdbool.h>
 #include <stddef.h>
 
-enum boxart_system { BOXART_GBA, BOXART_GBC, BOXART_GB, BOXART_NDS, BOXART_PC };
+enum boxart_system { BOXART_GBA, BOXART_GBC, BOXART_GB, BOXART_NDS, BOXART_PC, BOXART_N3DS };
+#define BOXART_SYSTEMS 6 /* every system above: the tables indexed by one */
 
 struct boxart_game {
   char stem[256];  // the ROM's file name without its extension: the art's name too

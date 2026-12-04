@@ -4110,6 +4110,18 @@ static void ds_cheats_saved(bool on) {
 static bool ds_rewind_held(void) { return rewindHeld || rewindKey; }
 static bool ds_running(void) { return running != 0; }
 #endif
+#ifdef POCKET_N3DS
+/* 3DS games (linux/n3ds/, POCKET_AZAHAR): the loop and its hooks, as the DS loop has them. Only FULLSCREEN's keys are
+ * the host's there for now: the triggers are the 3DS's ZL / ZR. */
+extern int pd_n3ds_run(const char *, const char *, int, const char *, SDL_Renderer *, bool (*)(void));
+extern void (*pd_n3ds_device_event)(const SDL_Event *);
+extern bool (*pd_n3ds_host_event)(const SDL_Event *);
+extern void (*pd_n3ds_present)(void);
+extern void (*pd_n3ds_point)(float, float, float *, float *);
+extern int pd_n3ds_xbox_layout;
+static bool n3ds_running(void) { return running != 0; }
+static bool n3ds_host_event(const SDL_Event *e) { return fullscreen_event(e); }
+#endif
 #ifdef POCKET_DS
 /* The DS loop's share of the HOTKEYS: its bits, cleared once read (pd_ds_host_actions). */
 /* A DS game's controller events, before the DS loop's own use of them: FULLSCREEN's keys, then HOTKEYS as a GBA game
@@ -6028,6 +6040,22 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
     appError = pd_ds_run(path, root, maxFrames, shot, renderer, ds_running);
     // The DS backend owns its device while running. Restore the normal host's
     // device for the next GB/GBA game selected without restarting the app.
+    audio_open();
+    audioLost = !audio;
+    held = pressed = 0;
+    return;
+  }
+#endif
+#ifdef POCKET_N3DS
+  if (rom_list_n3ds_file(path)) {
+    // Azahar sends its own sound out (cubeb): the host's device is closed meanwhile and opened again after.
+    if (audio) { SDL_CloseAudioDevice(audio); audio = 0; }
+    pd_n3ds_device_event = controller_device_event;
+    pd_n3ds_host_event = n3ds_host_event;
+    pd_n3ds_xbox_layout = buttonLayout == PD_LAYOUT_XBOX;
+    pd_n3ds_present = timed_present;
+    pd_n3ds_point = pd_host_point;
+    appError = pd_n3ds_run(path, root, maxFrames, shot, renderer, n3ds_running);
     audio_open();
     audioLost = !audio;
     held = pressed = 0;
@@ -10285,6 +10313,8 @@ static int grid_system(const char *file) {
     return BOXART_GBA;
   if (!strcasecmp(dot, ".nds"))
     return BOXART_NDS;
+  if (!strcasecmp(dot, ".3ds") || !strcasecmp(dot, ".cci"))
+    return BOXART_N3DS;
   if (!strcasecmp(dot, ".gbc"))
     return BOXART_GBC;
   if (!strcasecmp(dot, ".gb"))
@@ -13445,7 +13475,7 @@ static bool library_info(struct library *l, int g) {
   int system;
   bool hack;
   library_kind(&l->games, g, &system, &hack);
-  static const char *const SYSTEMS[] = {"GBA", "GBC", "GB", "NDS", "PC"};
+  static const char *const SYSTEMS[] = {"GBA", "GBC", "GB", "NDS", "PC", "3DS"};
   char dir[1400], save[1100], added[32], played[32], size[32], copiesRow[64], exe[1400], where[1400], player[1400];
   const char *file;
   info_split(path, dir, sizeof dir, &file);
@@ -13482,7 +13512,7 @@ static bool library_info(struct library *l, int g) {
   ROW(I_NAME, "NAME\t%s", l->games.names[g]);
   if (auto_)
     ROW(I_AUTO, "AUTOMATIC NAME\t%s", auto_);
-  ROW(I_SYSTEM, "CONSOLE\t%s", SYSTEMS[system >= 0 && system <= BOXART_PC ? system : 0]);
+  ROW(I_SYSTEM, "CONSOLE\t%s", SYSTEMS[system >= 0 && system < BOXART_SYSTEMS ? system : 0]);
   ROW(I_KIND, "KIND\t%s", pc ? "FAN GAME" : hack ? "ROM HACK" : "ORIGINAL");
   if (l->versions && l->versions[g][0])
     ROW(I_VERSION, "VERSION\t%s", l->versions[g]);
@@ -14301,6 +14331,9 @@ int main(int argc, char **argv) {
   pd_settings_system_dark = system_dark; // ... and AUTO follows the system's
   const char *rom = NULL, *shot = NULL;
   int frames = 0;
+#ifdef POCKET_N3DS
+  rom_list_n3ds = true; // the game list shows .3ds / .cci games
+#endif
 #ifdef POCKET_DS
   se_gen4_opener = se_open_gen4; // SAVE EDITOR's HeartGold / SoulSilver part lives with the DS backend
 #endif

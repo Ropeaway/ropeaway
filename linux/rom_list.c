@@ -18,6 +18,12 @@ bool rom_list_playable(const char *name, bool nds) {
                  (nds && !strcasecmp(ext, ".nds")));
 }
 
+bool rom_list_n3ds = false;
+bool rom_list_n3ds_file(const char *name) {
+  const char *ext = strrchr(name, '.');
+  return ext && (!strcasecmp(ext, ".3ds") || !strcasecmp(ext, ".cci"));
+}
+
 static bool same_path(const char *a, const char *b) {
 #ifdef _WIN32
   // Either separator, any case: Windows' own rules.
@@ -96,7 +102,7 @@ struct scan {
 };
 static void each(const char *name, void *user) {
   struct scan *s = user;
-  if (rom_list_playable(name, s->nds)) {
+  if (rom_list_playable(name, s->nds) || (rom_list_n3ds && rom_list_n3ds_file(name) && name[0] != '.')) {
     if (s->roms)
       add(s->list, s->folder, name);
     return;
