@@ -40,7 +40,8 @@ static bool findWaiting;
 static int findResult = -1;
 
 static const char *const LIBRETRO_SYSTEMS[] = {"Nintendo - Game Boy Advance", "Nintendo - Game Boy Color",
-                                               "Nintendo - Game Boy", "Nintendo - Nintendo DS", ""};
+                                               "Nintendo - Game Boy", "Nintendo - Nintendo DS", "",
+                                               "Nintendo - Nintendo 3DS"};
 
 static int working; // the game being looked for now (1) or none (0), for the progress (under lock)
 static SDL_atomic_t artStyle; // ART STYLE (BOXART_STYLE_*): 0, TALL, until the list says otherwise
@@ -164,7 +165,7 @@ struct art_game {
 };
 static struct art_game *artGames; // under lock
 static int artCount;
-static const char *const ART_SUBFOLDER[] = {"gba", "gbc", "gb", "nds", "pc"};
+static const char *const ART_SUBFOLDER[] = {"gba", "gbc", "gb", "nds", "pc", "3ds"};
 static const char *const ART_EXT[] = {".png", ".jpg", ".jpeg"};
 
 static void location_load(void) {
@@ -331,7 +332,7 @@ static bool art_home(const struct art_game *g, char *out, size_t size) {
     return true;
   }
   char sub[1100];
-  snprintf(sub, sizeof sub, "%s/%s", folder, ART_SUBFOLDER[g->system >= 0 && g->system <= BOXART_PC ? g->system : 0]);
+  snprintf(sub, sizeof sub, "%s/%s", folder, ART_SUBFOLDER[g->system >= 0 && g->system < BOXART_SYSTEMS ? g->system : 0]);
   struct art_file one[1];
   if (!g->shared && !art_files(sub, g->name, one, 1) && art_files(folder, g->name, one, 1))
     snprintf(out, size, "%s", folder);
@@ -629,7 +630,7 @@ static char *fetch_image(const char *url, const char *header, size_t *len) {
 
 static char *libretro_named(const char *name, int system, size_t *len) {
   char sys[128], enc[800], url[1024];
-  http_encode(LIBRETRO_SYSTEMS[system >= 0 && system <= BOXART_PC ? system : 0], sys, sizeof sys);
+  http_encode(LIBRETRO_SYSTEMS[system >= 0 && system < BOXART_SYSTEMS ? system : 0], sys, sizeof sys);
   char safe[256];
   boxart_libretro_name(name, safe, sizeof safe);
   http_encode(safe, enc, sizeof enc);
@@ -655,7 +656,7 @@ static char *from_libretro(const struct boxart_game *g, size_t *len) {
   while (n && names[1][n - 1] == ' ')
     n--;
   names[1][n] = 0;
-  const char *system = LIBRETRO_SYSTEMS[g->system >= 0 && g->system <= BOXART_PC ? g->system : 0];
+  const char *system = LIBRETRO_SYSTEMS[g->system >= 0 && g->system < BOXART_SYSTEMS ? g->system : 0];
   char sys[128];
   http_encode(system, sys, sizeof sys);
   for (int i = 0; i < 2; i++) {
