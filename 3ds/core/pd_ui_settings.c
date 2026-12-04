@@ -309,6 +309,15 @@ static void full_rows(struct pd_ui* ui, struct pd_canvas* c, const struct pd_gam
             setting(ui, c, ix, &y, iw, SETTING_FF_MUSIC, "FF MUSIC",
                     !st->ffAudio ? "OFF" : st->ffSteady && host->hasSteady ? "STEADY" : "SPED-UP");
         }
+        if (host->hasSlow) { // the SLOW HOLD / SLOW TOGGLE hotkeys' pace, and TURBO A / B's
+            group(c, ix, &y, "SLOW AND TURBO");
+            int ry = y;
+            pd_speed_label(buf, sizeof(buf), st->slowSpeed > 0 ? st->slowSpeed : 50);
+            setting(ui, c, ix, &y, iw, SETTING_SLOW_SPEED, "SLOW SPEED", buf);
+            if (host->newTags & (1u << PD_NEW_SLOW_MOTION)) ui_new_badge(c, ix, ry, "SLOW SPEED");
+            snprintf(buf, sizeof(buf), "%d A SECOND", st->turboRate > 0 ? st->turboRate : 15);
+            setting(ui, c, ix, &y, iw, SETTING_TURBO_RATE, "TURBO RATE", buf);
+        }
         *yp = y;
         return;
     case PAGE_DISPLAY:
@@ -411,6 +420,13 @@ static void full_rows(struct pd_ui* ui, struct pd_canvas* c, const struct pd_gam
         if (host->reusableTmsBuiltIn) muted_row(c, ix, &y, iw, "REUSABLE TMS", "ON");
         else if (host->reusableTmsFits) setting(ui, c, ix, &y, iw, SETTING_REUSABLE_TMS, "REUSABLE TMS", on_off(st->reusableTms));
         else muted_row(c, ix, &y, iw, "REUSABLE TMS", "N/A");
+    }
+    if (host->hasSkipAnims) {
+        int ry = y;
+        if (host->skipAnimsFits)
+            setting(ui, c, ix, &y, iw, SETTING_SKIP_ANIMS, "SKIP ANIMATIONS", on_off(st->skipBattleAnims));
+        else muted_row(c, ix, &y, iw, "SKIP ANIMATIONS", "N/A");
+        if (host->newTags & (1u << PD_NEW_SKIP_ANIMS)) ui_new_badge(c, ix, ry, "SKIP ANIMATIONS");
     }
     if (host->hasTradeEvos) {
         if (host->tradeEvoFits) setting(ui, c, ix, &y, iw, SETTING_TRADE_EVOS, "TRADE EVOS", on_off(st->tradeEvolutions));
@@ -519,7 +535,17 @@ static void full_rows(struct pd_ui* ui, struct pd_canvas* c, const struct pd_gam
         }
         if (host->hasPerGame)
             setting(ui, c, ix, &y, iw, SETTING_PER_GAME, "THIS GAME ONLY", on_off(host->perGame));
-        if (host->hasResume) setting(ui, c, ix, &y, iw, SETTING_RESUME, "RESUME GAMES", on_off(st->resumeGames));
+        if (host->hasResume) {
+            int ry = y;
+            setting(ui, c, ix, &y, iw, SETTING_RESUME, "RESUME GAMES",
+                    !st->resumeGames ? "OFF" : st->resumeInstant ? "INSTANT" : "ASK");
+            if (host->newTags & (1u << PD_NEW_SWITCH_GAME)) ui_new_badge(c, ix, ry, "RESUME GAMES");
+        }
+        if (host->hasRecap) {
+            int ry = y;
+            setting(ui, c, ix, &y, iw, SETTING_RECAP, "RECAP ON START", on_off(st->recapOnStart));
+            if (host->newTags & (1u << PD_NEW_RECAP)) ui_new_badge(c, ix, ry, "RECAP ON START");
+        }
         if (host->hasUpdateCheck)
             setting(ui, c, ix, &y, iw, SETTING_UPDATES, "CHECK FOR UPDATES", on_off(st->updateCheck));
     }

@@ -122,6 +122,8 @@ enum {
     HIT_HOME_SHORTCUT = 6220,  // + enum pd_tab: a HOME shortcut
     HIT_OPEN_CARD = 3100,
     HIT_CARD = 3101,
+    HIT_CARD_SHARE = 3102,
+    HIT_CARD_FRAME = 3103,
 };
 
 enum setting_row {
@@ -187,6 +189,7 @@ enum setting_row {
     SETTING_FF_MUSIC,  // androidMenus with hasFfMusic: SPED-UP / OFF
     SETTING_LEVEL_CAP, // flips in place
     SETTING_RESUME,    // hosts with hasResume: flips in place
+    SETTING_RECAP,     // hosts with hasRecap: flips in place
     SETTING_RUMBLE,    // hosts with hasRumble: flips in place
     SETTING_PER_GAME,  // hosts with hasPerGame: PD_ACTION_PER_GAME
     SETTING_SAVER,     // hosts with hasSaver: AUTO / ON / OFF in turn
@@ -208,8 +211,11 @@ enum setting_row {
     SETTING_HOME_SHORTCUT_END = SETTING_HOME_SHORTCUT + 11,
     SETTING_SPOILERS, // hosts that keep pd_spoil: SHOW / HIDE, flips in place
     SETTING_LEVEL_UP, // hosts with ui.levelUp on a game it fits: PD_ACTION_LEVEL_UP
+    SETTING_SLOW_SPEED, // hosts with hasSlow: SPEED OPTIONS' SLOW SPEED (PD_SLOW_SPEEDS), steps in place
+    SETTING_TURBO_RATE, // ... and TURBO RATE (PD_TURBO_RATES), steps in place
+    SETTING_SKIP_ANIMS, // hosts with hasSkipAnims: SKIP ANIMATIONS, flips in place
 };
-_Static_assert(SETTING_LEVEL_UP < 100, "HIT_SETTING + a row stays under HIT_OPTION");
+_Static_assert(SETTING_SKIP_ANIMS < 100, "HIT_SETTING + a row stays under HIT_OPTION");
 // SETTINGS' pages (ui->settingsPage): HOME, then one per SETTING_PAGE_* row in their order.
 enum settings_page { PAGE_HOME, PAGE_SPEED, PAGE_DISPLAY, PAGE_BUTTONS, PAGE_HOTKEYS, PAGE_QUICK, PAGE_CHEATS, PAGE_HOME_TAB };
 // SETTINGS > HOME TAB's rows hit (pd_ui_settings.c): true when [id] was one of them.

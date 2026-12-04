@@ -16,7 +16,7 @@ static void tap(SDL_Keycode code) {
 static char liveName[48]="live";
 static char liveSize[16]="";
 static void shot(const char* name) {
-  char path[1200];snprintf(path,sizeof path,"%s/%s-%s.png",output,liveName,name);
+  char path[1200];snprintf(path,sizeof path,"%s/%s-%s.png",output?output:".",liveName,name);
   assert(capture_frame(path,NULL));
 }
 static void drive(struct mCore* c, unsigned keys, int n) {
@@ -573,7 +573,18 @@ static void test_remap_keys(void) {
 static void test_hotkey_names(void) {
   for(int i=0;i<PD_HOTKEY_ACTIONS;i++)assert(HOTKEY_ACTIONS[i] && *HOTKEY_ACTIONS[i]);
   assert(!strcmp(HOTKEY_ACTIONS[HA_MUTE],"MUTE") && !strcmp(HOTKEY_ACTIONS[HA_UNDO_SAVE],"UNDO SAVE"));
-  assert(HA_MUTE==PD_HOTKEY_ACTIONS-1 && HA_MUTE<32); // hostActions is a bit each
+  assert(!strcmp(HOTKEY_ACTIONS[HA_SWITCH_GAME],"SWITCH GAME"));
+  assert(!strcmp(HOTKEY_ACTIONS[HA_SLOW_HOLD],"SLOW HOLD") && !strcmp(HOTKEY_ACTIONS[HA_SLOW_TOGGLE],"SLOW TOGGLE"));
+  assert(HA_SWITCH_GAME<HA_SLOW_TOGGLE && HA_SLOW_TOGGLE<HA_RUN_TOGGLE); // hostActions is a bit each
+  // TURBO RATE: presses a second over 60 refreshes, each one a down and an up.
+  for(int r=0;r<PD_TURBO_CHOICES;r++){
+    turboRate=PD_TURBO_RATES[r];held=1u<<TURBO_A;int presses=0;bool was=false;
+    for(unsigned t=0;t<60;t++){bool on=turbo_keys(t)!=0;if(on&&!was)presses++;was=on;}
+    assert(presses>=PD_TURBO_RATES[r]-1 && presses<=PD_TURBO_RATES[r]+1);
+  }
+  turboRate=15;held=0;
+  assert(!strcmp(HOTKEY_ACTIONS[HA_RUN_TOGGLE],"RUN TOGGLE"));
+  assert(HA_RUN_TOGGLE==PD_HOTKEY_ACTIONS-1 && HA_RUN_TOGGLE<32); // hostActions is a bit each
   puts("PASS HOTKEYS: every action named");
 }
 int main(int argc,char** argv) {

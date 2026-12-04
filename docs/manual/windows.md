@@ -232,6 +232,8 @@ Press `X`, right click or hold a finger on a game for its options:
   game's box art, saves, play time and picks. Names are kept in
   `DATA\names.txt`; the files themselves are never renamed.
 - **`EDIT SAVE`** changes the game's save file: see "Editing a save" below.
+- **`SAVE BACKUPS`** lists the game's save backups and puts one back: see
+  "Save backups" below.
 - **`TRADE SAVES`** (GBA games) moves Pokemon between this game's save and
   another's: see "Trading between saves" below.
 - **`LINK PLAY`** (GBA games) runs this game with up to three others, joined
@@ -330,7 +332,25 @@ folder next to it (`DATA\saves\pokedaisy-backups` unless the save sits beside
 the game), and the newest ten
 different copies are kept. `SETTINGS` > `LIBRARY` > `SAVE BACKUPS` sets how
 many each game keeps: 1, 3, 5, 10, 20 or 50. A lower number takes effect the
-next time a game starts, and the oldest copies go then. Save states go to `DATA\states`. A state is written
+next time a game starts, and the oldest copies go then.
+
+### Save backups
+
+`SAVE BACKUPS` in a game's options in the game list (press `X`, right click or
+hold) lists its backups, newest first, under `NOW, IN USE` (the save the game
+plays). Each row says when the copy was made and checks it: for a GBA save
+that reads like Ruby, Sapphire, FireRed, LeafGreen or Emerald's own you see
+`OK` with its play time and how many are in the party, or `DAMAGED` when its
+data is broken. Other saves just say `SAVED`.
+
+Pick a backup and `RESTORE` puts it back as the game's save. The save in use is
+backed up first, so you can always go back to it: it's the newest row next
+time. The game then starts from the restored save, not from where you left it.
+
+When a game starts with a GBA save that looks `DAMAGED`, a message says so and
+points you here.
+
+Save states go to `DATA\states`. A state is written
 to a new file first and then put in place in one step, so a crash while saving a
 state never leaves half a file behind.
 
@@ -345,19 +365,34 @@ Saved over the wrong card? `UNDO SAVE` puts back what that card held. Loaded by
 mistake? `UNDO LOAD` takes you back to where you were just before. Each undoes
 only the last save or load, until you leave the game.
 
-`RESUME GAMES` (in `SETTINGS`, `APP`, on at first) keeps your place when you
-leave a GBA or Game Boy game. The next time you open it you're asked
+`RESUME GAMES` (in `SETTINGS`, `APP`, `ASK` at first) keeps your place when you
+leave a GBA or Game Boy game. With `ASK`, the next time you open it you're asked
 `Continue where you left off?`: `Continue` puts you back where you were,
-`Start from save` (or B) starts from your save as usual. Your save file is never
-changed by this. If the save was played somewhere else since, the question is
-skipped and the game starts from the save.
+`Start from save` (or B) starts from your save as usual. `INSTANT` skips the
+question and drops you straight back on the exact frame you left. `OFF` forgets
+your place. Your save file is never changed by this. If the save was played
+somewhere else since, the game starts from the save.
+
+`SWITCH GAME` (in the `GAME` menu, or on a button in `HOTKEYS`) lists the six
+games you played last, newest first, with when you last played each. Pick one
+and the game you're in is kept exactly as it is, the one you picked opens
+where you left it, and you can switch back the same way. It keeps your place
+even with `RESUME GAMES` off.
+
+`RECAP ON START` (in `SETTINGS`, `APP`, on at first) reminds you where you were
+when you come back to a game after a break of an hour or more. The first time
+you're out walking, a `WHERE WAS I?` card shows where you are, your play time,
+your badges, your party with their levels, the next boss and its top level
+next to yours, and what's left to do in this area when the `GUIDE` knows. Press
+any button to carry on, or wait eight seconds. A new game with no party yet
+gets no card.
 
 `THIS GAME ONLY` (in the companion's `SETTINGS`, `APP`) gives the game you're
 playing its own settings. Turn it on and every change you make while that game
 runs (fast forward, `ASPECT`, the view, the `HUD`, `LEVEL CAP`, the shader and so
 on) stays with that game; your other games keep your usual settings. Your
-buttons, `HOTKEYS`, `FULLSCREEN`, `RUMBLE`, `BATTERY SAVER`, `RESUME GAMES` and
-`CHECK FOR UPDATES` are the same for every game, so changing one of them here
+buttons, `HOTKEYS`, `FULLSCREEN`, `RUMBLE`, `BATTERY SAVER`, `RESUME GAMES`,
+`RECAP ON START` and `CHECK FOR UPDATES` are the same for every game, so changing one of them here
 still changes it everywhere. Turn `THIS GAME ONLY` off to put the game back on
 your usual settings; what it had of its own is forgotten.
 
@@ -666,8 +701,9 @@ every menu; a DS game keeps its own buttons. While you haven't changed a side,
 the controller follows `BUTTON LAYOUT` as before.
 
 `TURBO A` and `TURBO B`, at the end of each list, press A or B over and over
-(about 15 times a second) for as long as you hold them: good for mashing
-through text. They aren't on any button until you give them one here.
+for as long as you hold them: good for mashing through text. `TURBO RATE` (in
+`SPEED OPTIONS`) sets how fast: 8, 15 (the default) or 30 times a second.
+They aren't on any button until you give them one here.
 
 In `HOTKEYS`, the triggers and sticks come first (`L2 / LT`, `R2 / RT`, `L3`,
 `R3`), then each extra button your controller may have: `GUIDE / HOME`, `SHARE`
@@ -682,18 +718,24 @@ the screens. Pick one and choose
 `GAME MENU`, `COMPANION`, `FF TOGGLE`, `SAVE STATE`, `LOAD STATE`,
 `SCREENSHOT`, `FULLSCREEN`, `DS LAYOUT`, `DS LAYOUT BACK`, `SWAP SCREENS`,
 `ZOOM IN`, `ZOOM OUT`, `REWIND HOLD`, `UNDO SAVE`, `UNDO LOAD`, `SLOT NEXT`,
-`SLOT PREV`, `FF HOLD`, `SPEED CYCLE`, `SOFT RESET`, `RESTART` or `MUTE`, or
-`USUAL USE` to give it back.
+`SLOT PREV`, `FF HOLD`, `SPEED CYCLE`, `SOFT RESET`, `RESTART`, `MUTE`,
+`SWITCH GAME`, `SLOW HOLD`, `SLOW TOGGLE` or `RUN TOGGLE`, or `USUAL USE` to give
+it back.
 
-The last nine work in Game Boy Advance and Game Boy games. `UNDO SAVE` and
+The last thirteen work in Game Boy Advance and Game Boy games. `UNDO SAVE` and
 `UNDO LOAD` take back your last state save or load, as in the companion's
 `STATES`. `SLOT NEXT` and `SLOT PREV` pick the state slot that save and load
 use, and say which one and whether it's empty. `FF HOLD` fast forwards for as
 long as you hold it. `SPEED CYCLE` steps through `GAME SPEED`. `SOFT RESET`
 presses A, B, `SELECT` and `START` together for a moment, the game's own
 reset; `RESTART` starts the game over from its power on. `MUTE` turns the
-game's sound off and on (`MUTE GAME`). Your save file is never touched by any
-of them.
+game's sound off and on (`MUTE GAME`). `SWITCH GAME` opens the list of your
+recent games. `SLOW HOLD` plays the game in slow
+motion for as long as you hold it, and `SLOW TOGGLE` turns slow motion on until
+you press it again: handy for a tricky dodge or a frame perfect catch. How slow
+is `SLOW SPEED` (in `SPEED OPTIONS`): 0.75x, 0.5x (the default) or 0.25x. Slow
+motion wins over fast forward while it's on. `RUN TOGGLE` turns `AUTO-RUN` on and
+off. Your save file is never touched by any of them.
 
 `REWIND` (in `FF / SPEED`) keeps the last 20 seconds or so. While you hold the
 button you gave `REWIND HOLD` (or R on a keyboard, with `REWIND` on), the game
@@ -847,14 +889,14 @@ sense on a phone (touch controls, the second screen, sign ins) are left out.
 | Group | Rows | Added for Windows and Linux |
 | --- | --- | --- |
 | `MAKEOVER` | `DAY AND NIGHT` (GBA games) | |
-| `FF / SPEED` | `FF`, `FF SPEED`, `GAME SPEED`, `REWIND`, `SPEED OPTIONS` (`SCENE SPEEDS`, `FF MODE`, `FF MUSIC`) | |
+| `FF / SPEED` | `FF`, `FF SPEED`, `GAME SPEED`, `REWIND`, `SPEED OPTIONS` (`SCENE SPEEDS`, `FF MODE`, `FF MUSIC`, `SLOW SPEED`, `TURBO RATE`) | |
 | `SOUND` | `GAME VOLUME`, `MUTE GAME` | |
-| `GAMEPLAY` | `WILD ENCOUNTERS`, `AUTO-RUN`, `RUN INDOORS`, `INSTANT TEXT`, `REUSABLE TMS`, `TRADE EVOS`, `QUICK HATCH`, `LEVEL UP ALL`, `WILD PIN`, `SHINY ODDS`, `NUZLOCKE`, `CHEATS` (GBA games) | `LEVEL CAP` |
+| `GAMEPLAY` | `WILD ENCOUNTERS`, `AUTO-RUN`, `RUN INDOORS`, `INSTANT TEXT`, `REUSABLE TMS`, `SKIP ANIMATIONS`, `TRADE EVOS`, `QUICK HATCH`, `LEVEL UP ALL`, `WILD PIN`, `SHINY ODDS`, `NUZLOCKE`, `CHEATS` (GBA games) | `LEVEL CAP` |
 | `SCREEN` | `ASPECT`, `ZOOM`, `AUTO ZOOM IN`, `LOOK AROUND`, `HUD`, `DISPLAY OPTIONS`, `COMPANION VIEW`, `THEME`, `DARK MODE`, `FPS / CPU` | `COMPANION VIEW` adds `BATTLE WINGS`, `WINGS`, `GLASS DRAWER` and `STEP BACK` |
 | `SCREEN` > `DISPLAY OPTIONS` | `SHADER`, `COLORS`, `FILTER`, `GRID`, `DIM COMPANION`, `BACKGROUND`, `UI SIZE`, `WING ROOM`, `WING LOOK`, `STRETCH`, `REDUCE MOTION` | `FULLSCREEN`, `ORIENTATION`, `GAME TOUCH` |
 | `COMPANION` | `BATTLE INFO`, `BATTLE HINTS`, `BATTLE VIEW`, `ONE-TAP MOVES`, `FOE IVS`, `BATTLE FOCUS`, `TAB BAR`, `HOME TAB` | |
 | `CONTROLS` | `GAME BUTTONS`, `HOTKEYS`, `QUICK MENU` | `RUMBLE`; `CONTROL HINTS` (the controls under a PC fan game's picture, on at first); `GAME BUTTONS` > `BUTTON LAYOUT`; `HOTKEYS` sets which button opens the quick menu, the companion and the HUD cursor |
-| `APP` | | `BATTERY SAVER`, `THIS GAME ONLY`, `RESUME GAMES`, `CHECK FOR UPDATES` |
+| `APP` | | `BATTERY SAVER`, `THIS GAME ONLY`, `RESUME GAMES`, `RECAP ON START`, `CHECK FOR UPDATES` |
 
 Under the list are `CLOSE GAME` and `RESTART GAME`. Pages open with A and close
 with B. A DS game's companion keeps its own `SETTINGS` (the gear tab), which has
@@ -865,7 +907,15 @@ in as a share of the closest step. Tap it to pick a step from a list instead of
 pressing LT or RT until you reach it.
 
 `WILD ENCOUNTERS`, `AUTO-RUN` and `RUN INDOORS` work in every Game Boy Advance
-game whose quick menu has them, and read `N/A` in the others.
+game whose quick menu has them, and read `N/A` in the others. Give `RUN TOGGLE`
+a button in `HOTKEYS` to turn `AUTO-RUN` on and off with one press.
+
+`SKIP ANIMATIONS` (`OFF` at first) turns on the game's own `BATTLE SCENE: OFF`
+option for you, so moves land without their animations and battles go by
+quicker. It works in Ruby, Sapphire, FireRed, LeafGreen and Emerald, and reads
+`N/A` in other games. Turn it off and the battle scene comes back on. Since it's
+the game's own option, saving in the game keeps it in your save, and you can
+change it any time in the game's `OPTIONS`.
 
 `CHEATS` opens the game's cheats: the `BUILT IN` ones, your codes, and
 `ADD FROM CLIPBOARD` and `IMPORT FILE` to add more. Cheat files go in

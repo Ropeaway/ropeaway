@@ -1,5 +1,6 @@
 /* Native single-screen host for PokeDaisy. GPL-3.0, see ../NOTICE. */
 #include "../3ds/desktop/pd_png.h"
+#include "product.h"
 #include "boxart.h"
 #include "stretch.h"
 #include "game_grid.h"
@@ -9,6 +10,7 @@
 #include "pd_layout_pick.h"
 #include "view_layout.h"
 #include "docked.h"
+#include "battle_scene.h"
 #include "docked_screen.h"
 #include "pd_romart.h"
 #include "pd_settings.h"
@@ -55,11 +57,13 @@
 #include "pd_nuzlocke.h"
 #include "pd_cheats.h"
 #include "pd_new.h"
+#include "pd_share.h"
 #include "../app/src/main/cpp/pk_cheats.h"
 #include "pd_guide.h"
 #include "../app/src/main/cpp/pk_call.h"
 #include "../app/src/main/cpp/pk_host.h"
 #include "quick_menu.h"
+#include "recap.h"
 #include "wild.h"
 #include "../app/src/main/cpp/pk_wide.h"
 #include "../app/src/main/cpp/pk_rewind.h"
@@ -99,9 +103,9 @@
 #include "view_layout.h"
 // The host's name in its window title, menu and SETTINGS.
 #ifdef _WIN32
-#define POCKET_HOST_NAME "PokeDaisy Windows"
+#define POCKET_HOST_NAME PRODUCT_NAME " Windows"
 #else
-#define POCKET_HOST_NAME "PokeDaisy Linux"
+#define POCKET_HOST_NAME PRODUCT_NAME " Linux"
 #endif
 // The window's size without POCKET_FULLSCREEN / POCKET_WINDOW, and the companion's
 // canvas until a screen says otherwise (companion_size).
@@ -208,7 +212,7 @@ static void update_announce(void) {
     return;
   updateAnnounced = true;
   char s[96];
-  snprintf(s, sizeof s, "PokeDaisy %s is out: back on the game list to update", updater_latest());
+  snprintf(s, sizeof s, PRODUCT_NAME " %s is out: back on the game list to update", updater_latest());
   notice(s);
   messageUntil = SDL_GetTicks() + 6000;
 }
@@ -296,6 +300,12 @@ static void post_audio(struct mAVStream *s, blip_t *l, blip_t *r) {
   if (audio && !muted && SDL_GetQueuedAudioSize(audio) < 32768)
     SDL_QueueAudio(audio, out, n * 4);
 }
+/* SKIP ANIMATIONS' one byte into the game's RAM (battle_scene.h). */
+static bool write_memory8(void *ctx, uint32_t a, uint8_t v) {
+  struct mCore *c = ctx;
+  c->busWrite8(c, a, v);
+  return true;
+}
 static bool read_memory(void *ctx, uint32_t a, void *out, size_t n) {
   struct mCore *c = ctx;
   unsigned char *p = out;
@@ -382,13 +392,16 @@ enum {
   HA_DS_LAYOUT_NEXT, HA_DS_LAYOUT_BACK, HA_SWAP_SCREENS, HA_ZOOM_IN, HA_ZOOM_OUT, HA_REWIND,
   // GB / GBA games only (as the companion's STATES and SPEED have them; a DS game ignores them):
   HA_UNDO_SAVE, HA_UNDO_LOAD, HA_SLOT_NEXT, HA_SLOT_PREV, HA_FF_HOLD, HA_SPEED_CYCLE, HA_SOFT_RESET, HA_RESTART, HA_MUTE,
+  HA_SWITCH_GAME, // SWITCH GAME's list of recent games
+  HA_SLOW_HOLD, HA_SLOW_TOGGLE, // SLOW SPEED while held / on until pressed again
+  HA_RUN_TOGGLE, // AUTO-RUN on and off
 };
 // The app's HOTKEYS words (Hotkeys.kt's Action titles) where it has the same action.
 static const char *const HOTKEY_ACTIONS[PD_HOTKEY_ACTIONS] = {
     "USUAL USE",  "GAME MENU",  "COMPANION", "FF TOGGLE",      "SAVE STATE",   "LOAD STATE", "SCREENSHOT",
     "FULLSCREEN", "DS LAYOUT", "DS LAYOUT BACK", "SWAP SCREENS", "ZOOM IN",    "ZOOM OUT",   "REWIND HOLD",
     "UNDO SAVE",  "UNDO LOAD", "SLOT NEXT",      "SLOT PREV",    "FF HOLD",    "SPEED CYCLE", "SOFT RESET",
-    "RESTART",    "MUTE"};
+    "RESTART",    "MUTE",       "SWITCH GAME", "SLOW HOLD",  "SLOW TOGGLE", "RUN TOGGLE"};
 static unsigned hostActions;  // HA_* bits pressed since the game loop last looked
 static bool screenshotWanted; // the next present writes DATA/screenshots/...
 static int gameTouch; // GAME TOUCH, enum pd_game_touch
@@ -411,6 +424,7 @@ static void controls_load(void) {
  * REWIND is on. Any button bound to it keeps the ring running, as the setting does. */
 static bool rewindHeld, rewindKey;
 static bool ffHoldHeld; // FF HOLD: fast-forward for as long as its button is held
+static bool slowHoldHeld; // SLOW HOLD: SLOW SPEED for as long as its button is held
 static bool rewind_hotkey(void) {
   for (int i = 0; i < PD_HOTKEY_BUTTONS; i++)
     if (hotkeyMap[i] == HA_REWIND)
@@ -478,10 +492,12 @@ static const int REMAP_BUTTONS[REMAP_COUNT] = {A,  B,    X,    Y,     L,    R,  
 static const char *const REMAP_NAMES[REMAP_COUNT] = {"A",    "B",     "X",    "Y",  "L",  "R",       "L2",
                                                      "R2",   "SELECT", "START", "UP", "DOWN", "LEFT", "RIGHT",
                                                      "MENU", "L3",    "R3",    "TURBO A", "TURBO B"};
-/* TURBO A / B: while held, A or B goes down two refreshes and up two (about 15 presses a second), as the game
- * sees it; TICK counts refreshes. */
+/* TURBO A / B: while held, A or B goes down and up TURBO RATE times a second (15: two refreshes down, two up), as
+ * the game sees it; TICK counts refreshes (about 60 a second). */
+static int turboRate = 15;
 static uint32_t turbo_keys(unsigned tick) {
-  if (!((tick >> 1) & 1))
+  int rate = turboRate > 0 && turboRate <= 30 ? turboRate : 15;
+  if (!((unsigned long long)tick * rate * 2 / 60 & 1))
     return 0;
   return ((held >> TURBO_A) & 1 ? 1u << A : 0) | ((held >> TURBO_B) & 1 ? 1u << B : 0);
 }
@@ -752,8 +768,8 @@ static bool hotkey_event(const SDL_Event *e) {
       rewindHeld = e->type == SDL_CONTROLLERBUTTONDOWN;
       return true;
     }
-    if (hotkeyMap[i] == HA_FF_HOLD) {
-      ffHoldHeld = e->type == SDL_CONTROLLERBUTTONDOWN;
+    if (hotkeyMap[i] == HA_FF_HOLD || hotkeyMap[i] == HA_SLOW_HOLD) {
+      (hotkeyMap[i] == HA_FF_HOLD ? &ffHoldHeld : &slowHoldHeld)[0] = e->type == SDL_CONTROLLERBUTTONDOWN;
       return true;
     }
     if (e->type == SDL_CONTROLLERBUTTONDOWN) {
@@ -1312,8 +1328,8 @@ static void stick_hotkeys(void) {
     int action = hotkeyMap[slots[i]];
     if (!action)
       continue;
-    if (action == HA_REWIND || action == HA_FF_HOLD) { // held as long as the trigger or stick is
-      (action == HA_REWIND ? &rewindHeld : &ffHoldHeld)[0] = (held & bit) != 0;
+    if (action == HA_REWIND || action == HA_FF_HOLD || action == HA_SLOW_HOLD) { // held as long as the button is
+      (action == HA_REWIND ? &rewindHeld : action == HA_FF_HOLD ? &ffHoldHeld : &slowHoldHeld)[0] = (held & bit) != 0;
       hotkeyMask |= bit;
       continue;
     }
@@ -1531,6 +1547,28 @@ static void screenshot_now(void) {
   strftime(when, sizeof when, "%Y%m%d-%H%M%S", localtime(&now));
   snprintf(path, sizeof path, "%s/%s-%s.png", dir, shotName, when);
   notice(capture_frame(path, NULL) ? "Screenshot saved" : "Screenshot failed");
+}
+/* SHARE CARD (the CARD tab's SAVE PICTURE): DATA/shares/<game>-card-<date>-<time>.png, 1200x630, the trainer card
+ * beside the party on the frame picked (pd_share.h). */
+static void share_card_save(const struct pd_game *g, const struct pd_snapshot *s, int frame) {
+  static uint32_t small[PD_SHARE_W * PD_SHARE_H];
+  uint32_t *big = malloc((size_t)PD_SHARE_W * PD_SHARE_H * PD_SHARE_SCALE * PD_SHARE_SCALE * 4);
+  char dir[1100], path[1500], when[32], day[16];
+  time_t now = time(NULL);
+  strftime(when, sizeof when, "%Y%m%d-%H%M%S", localtime(&now));
+  strftime(day, sizeof day, "%Y-%m-%d", localtime(&now));
+  if (!big || !pd_share_render(g, s, frame, day, small)) {
+    free(big);
+    notice("No card to save in this game");
+    return;
+  }
+  pd_share_upscale(small, big);
+  snprintf(dir, sizeof dir, "%s/shares", root);
+  pocket_mkdir(dir);
+  snprintf(path, sizeof path, "%s/%s-card-%s.png", dir, shotName, when);
+  notice(pd_png_write(path, PD_SHARE_W * PD_SHARE_SCALE, PD_SHARE_H * PD_SHARE_SCALE, big) ? "Card saved to shares"
+                                                                                           : "Couldn't save the card");
+  free(big);
 }
 /* DISPLAY ORIENTATION (SETTINGS > ORIENTATION, the game list's SCREEN): while turned, everything is drawn into
  * rotTarget, a texture the size of the turned screen (SDL_GetRendererOutputSize then answers its size, so every
@@ -2135,6 +2173,29 @@ static void present_quick(const struct pd_game *g, const struct quick_item *item
   else if (!quick_draw(&qc, g, items, n, sel))
     return;
   quick_finish(&qc);
+  SDL_UpdateTexture(menuTexture, &(SDL_Rect){0, 0, canvasW, canvasH}, menuPixels, canvasW * 4);
+  SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_BLEND);
+  SDL_SetRenderDrawColor(renderer, 0, 0, 0, 0x55);
+  SDL_RenderFillRect(renderer, NULL);
+  SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_NONE);
+  SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
+  SDL_Rect at = {(ow - canvasW * scale) / 2, (oh - canvasH * scale) / 2, canvasW * scale, canvasH * scale};
+  SDL_RenderCopy(renderer, menuTexture, &(SDL_Rect){0, 0, canvasW, canvasH}, &at);
+  timed_present();
+}
+/* WHERE WAS I's card over the running game, as the QUICK MENU's. */
+static void present_recap(const struct recap *r, int secondsLeft, unsigned gw, unsigned gh) {
+  if (!render_game(gw, gh) || !overlay_texture())
+    return;
+  int ow, oh;
+  SDL_GetRendererOutputSize(renderer, &ow, &oh);
+  int scale = ow / canvasW < oh / canvasH ? ow / canvasW : oh / canvasH;
+  if (scale < 1)
+    scale = 1;
+  struct pd_canvas rc;
+  pd_canvas_init(&rc, canvasW, canvasH, menuPixels);
+  recap_draw(&rc, r, secondsLeft);
+  quick_finish(&rc);
   SDL_UpdateTexture(menuTexture, &(SDL_Rect){0, 0, canvasW, canvasH}, menuPixels, canvasW * 4);
   SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_BLEND);
   SDL_SetRenderDrawColor(renderer, 0, 0, 0, 0x55);
@@ -3882,6 +3943,8 @@ static void settings_host_wide(struct pd_settings *dst, const struct pd_settings
   dst->gameTouch = src->gameTouch;
   dst->updateCheck = src->updateCheck;
   dst->resumeGames = src->resumeGames;
+  dst->resumeInstant = src->resumeInstant;
+  dst->recapOnStart = src->recapOnStart;
   dst->rumble = src->rumble;
   dst->hidePcHints = src->hidePcHints;
   dst->batterySaver = src->batterySaver;
@@ -4006,7 +4069,7 @@ static void cheats_paste(struct mCore *c, bool master) {
     cheats_changed(c, master);
     snprintf(cheatNote, sizeof cheatNote, "Added %s, switched on.", cheats.list[cheats.count - 1].name);
   } else {
-    snprintf(cheatNote, sizeof cheatNote, "Not added: this line isn't a code PokeDaisy can read: %s", bad);
+    snprintf(cheatNote, sizeof cheatNote, "Not added: this line isn't a code " PRODUCT_NAME " can read: %s", bad);
   }
   SDL_free(clip);
 }
@@ -4564,7 +4627,7 @@ static void pc_play(const char *path) {
   struct pc_game_info info;
   if (!pc_game_info(path, &info) || info.player == PC_PLAYER_NONE) {
     appError = 1;
-    notice("No player PokeDaisy can start in that folder");
+    notice("No player " PRODUCT_NAME " can start in that folder");
     return;
   }
 #ifndef _WIN32
@@ -4928,7 +4991,7 @@ static void pc_play(const char *path) {
         SDL_GetWindowSize(window, &nw, &nh);
         SDL_GetWindowPosition(window, &nx, &ny);
         if (nw != ow || nh != oh || nx != wx || ny != wy) {
-          fprintf(stderr, "PC game: PokeDaisy's window is now %d,%d %dx%d (was %d,%d %dx%d)\n", nx, ny, nw, nh, wx, wy,
+          fprintf(stderr, "PC game: " PRODUCT_NAME "'s window is now %d,%d %dx%d (was %d,%d %dx%d)\n", nx, ny, nw, nh, wx, wy,
                   ow, oh);
           ow = nw, oh = nh, wx = nx, wy = ny;
           wingsDirty = true;
@@ -5229,7 +5292,62 @@ static void pc_play(const char *path) {
   pc_focus_self();
   held = pressed = 0;
 }
+/* SAVE BACKUPS' check of the save file at PATH (save_edit.h's SE_CHECK_*); OUT may be NULL. */
+static int save_check(const char *path, struct se_check *out) {
+  FILE *f = fopen(path, "rb");
+  if (out)
+    *out = (struct se_check){SE_CHECK_UNKNOWN, -1, -1, -1};
+  if (!f)
+    return SE_CHECK_UNKNOWN;
+  static uint8_t buf[0x20000 + 64];
+  size_t n = fread(buf, 1, sizeof buf, f);
+  fclose(f);
+  return se_check_gen3(buf, n, out);
+}
+/* SWITCH GAME: the game the player picked to go to next (run_game leaves, its caller starts this one), the game list's
+ * games while one runs from it (NULL: SWITCH GAME reads the folders itself), and whether the running game came from
+ * SWITCH GAME (it then goes straight back to where it was left). */
+static char switchTo[1400];
+static const struct rom_list *switchList;
+static bool switchedIn;
+static void switch_follow(bool stamp);
+/* SWITCH GAME's rows: up to SWITCH_ROWS recent games other than PATH, "NAME\tWHEN", into ROWS / PATHS; how many. */
+#define SWITCH_ROWS 6
+static int switch_rows(const char *path, char rows[][160], char paths[][1400]) {
+  static struct rom_list own;
+  const struct rom_list *l = switchList;
+  if (!l) {
+    rom_list_free(&own);
+    own = (struct rom_list){0};
+    rom_list_load(&own, root, true);
+    l = &own;
+  }
+  struct library_stamps played;
+  library_stamps_load(&played, root, "played.txt");
+  long long *when = calloc(l->count ? (size_t)l->count : 1, sizeof *when);
+  int skip = -1, pick[SWITCH_ROWS], n = 0;
+  if (when) {
+    for (int i = 0; i < l->count; i++) {
+      when[i] = library_stamps_get(&played, l->labels[i]);
+      if (!strcmp(l->paths[i], path))
+        skip = i;
+    }
+    n = library_recent(when, l->count, skip, SWITCH_ROWS, pick);
+  }
+  long long now = (long long)time(NULL);
+  for (int i = 0; i < n; i++) {
+    char ago[32];
+    library_ago(when[pick[i]], now, ago, sizeof ago);
+    snprintf(rows[i], 160, "%.100s\t%s", l->names && l->names[pick[i]] ? l->names[pick[i]] : l->labels[pick[i]], ago);
+    snprintf(paths[i], 1400, "%s", l->paths[pick[i]]);
+  }
+  free(when);
+  library_stamps_free(&played);
+  return n;
+}
 static void run_game(const char *path, int maxFrames, const char *shot) {
+  bool cameBySwitch = switchedIn;
+  switchedIn = false;
   {
     const char *file = path + strlen(path);
     while (file > path && file[-1] != '/' && file[-1] != '\\')
@@ -5255,7 +5373,7 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
     pd_ds_present = timed_present;
     pd_ds_point = pd_host_point;
     pd_ds_game_touch_off = gameTouch == PD_GAME_TOUCH_OFF;
-    rewindHeld = rewindKey = ffHoldHeld = false;
+    rewindHeld = rewindKey = ffHoldHeld = slowHoldHeld = false;
     pd_ds_rewind_held = ds_rewind_held;
     {
       char cfg[1100];
@@ -5379,6 +5497,9 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
     notice("Save backup failed; game not opened");
     goto cleanup;
   }
+  // SAVE BACKUPS' check: a GBA save whose slots are both broken is said so at once, with where to put one back.
+  if (c->platform(c) == mPLATFORM_GBA && save_check(sav, NULL) == SE_CHECK_DAMAGED)
+    notice("This save looks damaged. SAVE BACKUPS in the game's OPTIONS can put an earlier one back");
   struct VFile *sv = pocket_save_wrap(VFileOpen(sav, O_CREAT | O_RDWR), &saveStatus);
   if (!sv || !c->loadSave(c, sv)) {
     if (sv)
@@ -5490,7 +5611,7 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
   struct pd_host_info host = {.hideScreenMode = true, .hasExpand = true, .hasLookAround = true, .hasFfChip = true, .hasQuickMenu = true, .hasDisplayFilter = true, .hasHud = c->platform(c) == mPLATFORM_GBA,
                               .expandGame = wideSupported, .hasCompanionView = true, .hasUpdateCheck = true, .hasShaders = true, .hasSavesBeside = !saveFile, .hasFullscreen = true, .hasButtonLayout = true, .hasOrientation = true, .hasGameTouch = true, .count = 1, .labels = {"HOST"},
                               .fullSettings = true, .androidMenus = true, .hasRewind = true, .hasFfMusic = true,
-                              .batteryPct = -1, .layouts = companion_layouts(), .layoutCount = POCKET_VIEWS};
+                              .hasSlow = true, .batteryPct = -1, .layouts = companion_layouts(), .layoutCount = POCKET_VIEWS};
   snprintf(host.values[0], 40, POCKET_HOST_NAME);
   host.hasStates = true; // STATES: slot 0 (the old one state file) is picked to begin with
   host.hasCheats = cheatsOk;
@@ -5511,6 +5632,8 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
     pd_reusable_tms_find(romdata, (size_t)len, &tmPatch);
     host.hasRomTweaks = true;
     host.instantTextFits = textPatch.count > 0;
+    host.hasSkipAnims = true;
+    host.skipAnimsFits = battle_scene_fits(&game);
     host.reusableTmsFits = tmPatch.count > 0;
     // Radical Red's, Unbound's and SoulGold's own TMs never run out.
     host.reusableTmsBuiltIn = game.guide == PD_GUIDE_RADICAL_RED || game.guide == PD_GUIDE_UNBOUND || game.guide == PD_GUIDE_SOULGOLD;
@@ -5572,6 +5695,7 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
   int hatchSlot = -1;
   uint32_t hatchPers = 0;
   host.hasResume = true;
+  host.hasRecap = true;
   host.hasRumble = true;
   host.hasPerGame = true;
   host.hasSaver = true;
@@ -5585,9 +5709,26 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
   bool resumeOffer = false;
   {
     struct stat rs, vs;
-    if (settings.resumeGames && !stat(resumePath, &rs) && rs.st_size > 0)
+    if ((settings.resumeGames || cameBySwitch) && !stat(resumePath, &rs) && rs.st_size > 0)
       resumeOffer = stat(sav, &vs) || vs.st_mtime <= rs.st_mtime + 10;
   }
+  // RESUME GAMES' INSTANT, and every game SWITCH GAME opens: straight back to the frame it was left on, no question.
+  bool resumeNow = resumeOffer && (settings.resumeInstant || cameBySwitch);
+  if (resumeNow)
+    resumeOffer = false;
+  /* WHERE WAS I (RECAP ON START): when the game was last played (its save or resume state written) an hour or more
+   * ago, a card once it first reaches the field; any button or RECAP_SECONDS closes it. */
+  time_t recapLast = 0;
+  {
+    struct stat rs;
+    if (!stat(sav, &rs))
+      recapLast = rs.st_mtime;
+    if (!stat(resumePath, &rs) && rs.st_mtime > recapLast)
+      recapLast = rs.st_mtime;
+  }
+  int recapState = settings.recapOnStart && recap_due(recapLast, time(NULL)) ? 1 : 0; // 1 waiting for the field, 2 up, 0 done
+  Uint32 recapSince = 0;
+  static struct recap recapCard;
   const char *opts[] = {"Resume game",
                         "Party",
                         "Save state",
@@ -5595,22 +5736,32 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
                         "Toggle fast-forward",
                         "Toggle fullscreen",
                         "Quit to game list",
+                        "Switch game",
                         "Achievements",
                         "About"};
   const char *confirmOpts[] = {"Cancel", "Confirm"};
   const char *resumeOpts[] = {"Continue", "Start from save"};
-  struct pd_menu gameMenu, confirmMenu, resumeMenu, raMenu;
+  struct pd_menu gameMenu, confirmMenu, resumeMenu, raMenu, switchMenu;
+  // SWITCH GAME (menuOpen 8): the recent games, made when it opens; switchBack: B goes back to the GAME menu.
+  static char switchRowText[SWITCH_ROWS][160], switchPaths[SWITCH_ROWS][1400];
+  static const char *switchItems[SWITCH_ROWS];
+  bool switchBack = false, switchOpen = false;
   // ACHIEVEMENTS (menuOpen 7): the game's RetroAchievements, made when it opens.
   static char raRows[400][96], raDesc[400][160];
   static const char *raItems[400];
   static char raTitle[64];
   bool wingClose = false; // the CLOSE GAME question came from the right wing's button
-  pd_menu_init(&gameMenu, "GAME", opts, 9);
+  pd_menu_init(&gameMenu, "GAME", opts, 10);
+  pd_menu_init(&switchMenu, "SWITCH GAME", switchItems, 0);
   pd_menu_init(&raMenu, "ACHIEVEMENTS", raItems, 0);
   pd_menu_init(&confirmMenu, "CONFIRM", confirmOpts, 2);
   pd_menu_init(&resumeMenu, "Continue where you left off?", resumeOpts, 2);
-  int menuOpen = 0; // 1 the game menu, 2 / 3 / 5 its confirms, 4 About, 6 RESUME GAMES' question, 7 ACHIEVEMENTS
+  int menuOpen = 0; // 1 the game menu, 2 / 3 / 5 its confirms, 4 About, 6 RESUME GAMES' question, 7 ACHIEVEMENTS,
+                    // 8 SWITCH GAME
   bool companion = false, ff = false, leave = false;
+  bool slowLatched = false, slowWas = false; // SLOW TOGGLE on; slow motion on last frame (its toast once)
+  int sceneTick = 0;         // SKIP ANIMATIONS: frames since its last look
+  bool sceneSkipped = false; // ... and the BATTLE SCENE it set OFF this run (put back ON when it's turned off)
   undo_forget(); // a new game: the last one's undos aren't this one's
   if (resumeOffer) {
     menuOpen = 6;
@@ -5624,6 +5775,27 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
   double hz = (double)c->frequency(c) / c->frameCycles(c);
   pacing_start(hz);
   while (running && !leave) {
+    if (resumeNow) { // RESUME GAMES: INSTANT (or SWITCH GAME): the state loads before the first frame is shown
+      resumeNow = false;
+      notice(state(c, resumePath, false) ? "Resumed where you left off" : "Couldn't resume; started from the save");
+    }
+    if (switchOpen) { // SWITCH GAME's list, from the GAME menu or its hotkey
+      switchOpen = false;
+      int n = switch_rows(path, switchRowText, switchPaths);
+      for (int i = 0; i < n; i++)
+        switchItems[i] = switchRowText[i];
+      if (!n) {
+        notice("No other games played yet");
+      } else {
+        pd_menu_init(&switchMenu, "SWITCH GAME", switchItems, n);
+        switchMenu.selected = 0;
+        menuOpen = 8;
+        companion = true;
+        c->setKeys(c, 0);
+        if (audio)
+          SDL_ClearQueuedAudio(audio);
+      }
+    }
     settings.fullscreen = fullscreenOn ? 1 : 0; // F11 / L3 + R3 changed it behind SETTINGS' back
     uint64_t frameStart = SDL_GetPerformanceCounter();
     if(saveStatus.failed) { appError=1; notice("Save I/O failed; stopping game"); break; }
@@ -5737,6 +5909,20 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
       static char speedText[32];
       snprintf(speedText, sizeof speedText, "Game speed %s", PD_GAME_SPEEDS[settings.gameSpeed]);
       notice(speedText);
+    }
+    if (host_action(HA_SWITCH_GAME) && menuOpen != 6) {
+      switchOpen = true;
+      switchBack = false;
+    }
+    if (host_action(HA_SLOW_TOGGLE)) {
+      slowLatched = !slowLatched;
+      if (!slowLatched)
+        notice("Slow motion off");
+    }
+    if (host_action(HA_RUN_TOGGLE)) { // AUTO-RUN flipped with one press, as SETTINGS' row does
+      settings.autoRun = !settings.autoRun;
+      settings_put(&settings, config);
+      notice(settings.autoRun ? "Auto-run on" : "Auto-run off");
     }
     if (host_action(HA_MUTE)) {
       settings.gameMuted = !settings.gameMuted;
@@ -5960,7 +6146,11 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
     if (quickSel >= quickN)
       quickSel = 0;
     quick_set_grid(settings.quickGrid);
-    if (down(Y) && !companion) {
+    if (recapState == 2 && (pressed & 1023) && !companion) {
+      // WHERE WAS I: any of the game's buttons closes the card, and goes no further.
+      recapState = 0;
+      pressed = 0;
+    } else if (down(Y) && !companion) {
       quickOpen = !quickOpen;
       flyList = repelList = false;
       flyAsk = 0;
@@ -6067,7 +6257,11 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
           if (down(B) || down(A))
             menuOpen = 1;
         } else {
-          struct pd_menu *pm = menuOpen == 1 ? &gameMenu : menuOpen == 6 ? &resumeMenu : menuOpen == 7 ? &raMenu : &confirmMenu;
+          struct pd_menu *pm = menuOpen == 1   ? &gameMenu
+                               : menuOpen == 6 ? &resumeMenu
+                               : menuOpen == 7 ? &raMenu
+                               : menuOpen == 8 ? &switchMenu
+                                               : &confirmMenu;
           int tapped = menu_taps(pm);
           if (tapped >= 0 && tapped < pm->count) {
             pm->selected = tapped;
@@ -6077,7 +6271,19 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
             pd_menu_move(pm, -1);
           if (down(DOWN))
             pd_menu_move(pm, 1);
-          if (menuOpen == 7 && (down(A) || down(B))) {
+          if (menuOpen == 8 && (down(A) || down(B))) {
+            // SWITCH GAME: A goes to the game picked (this one keeps its place: the leave writes its resume state);
+            // B back to the GAME menu, or to the game when the hotkey opened the list.
+            if (down(A) && switchMenu.selected >= 0 && switchMenu.selected < switchMenu.count) {
+              snprintf(switchTo, sizeof switchTo, "%s", switchPaths[switchMenu.selected]);
+              leave = true;
+            } else if (switchBack) {
+              menuOpen = 1;
+            } else {
+              menuOpen = 0;
+              companion = false;
+            }
+          } else if (menuOpen == 7 && (down(A) || down(B))) {
             // A: the achievement's description; B: back to the GAME menu.
             if (down(A) && pd_menu_pickable(&raMenu, raMenu.selected) && raDesc[raMenu.selected][0])
               notice(raDesc[raMenu.selected]);
@@ -6129,7 +6335,10 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
                 confirmMenu.title = "Quit? Save in-game first.";
                 confirmMenu.selected = 0;
                 break;
-              case 7: {
+              case 7:
+                switchOpen = switchBack = true;
+                break;
+              case 8: {
                 int rn = ra_rows(raRows, raDesc, 400);
                 if (!rn) {
                   notice(ra_login_state() != RA_LOGGED_IN ? "Sign in to RetroAchievements in SETTINGS first"
@@ -6145,7 +6354,7 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
                 menuOpen = 7;
                 break;
               }
-              case 8:
+              case 9:
                 menuOpen = 4;
                 break;
               }
@@ -6297,6 +6506,9 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
             wideCam.level = ui.actionZoom;
           }
           break;
+        case PD_ACTION_SHARE_CARD:
+          share_card_save(&game, &snap, ui.shareFrame);
+          break;
         case PD_ACTION_CHEATS_CHANGED:
           cheatNote[0] = 0;
           cheats_changed(c, settings.cheats);
@@ -6313,7 +6525,7 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
               ui.overlay = PD_OVERLAY_CHEAT_FILES;
             else
               snprintf(cheatNote, sizeof cheatNote,
-                       "No cheat files yet: put .cht or .cheats files in the cheats folder in PokeDaisy's data folder, "
+                       "No cheat files yet: put .cht or .cheats files in the cheats folder in " PRODUCT_NAME "'s data folder, "
                        "or drop one on this window.");
           } else if (ui.cheatImport < ui.cheatFileCount) {
             char dir[1100], path[1400];
@@ -6384,11 +6596,24 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
         confirmMenu.selected = 0;
       }
     } else {
-      bool fast = (ff || ffHeld) && !rewinding &&
+      // SLOW HOLD / SLOW TOGGLE: SLOW SPEED, over fast-forward and every other speed while it's on.
+      bool slow = (slowHoldHeld || slowLatched) && !rewinding;
+      if (slow && !slowWas) {
+        static char slowText[32];
+        char pct[16];
+        pd_speed_label(pct, sizeof pct, settings.slowSpeed > 0 ? settings.slowSpeed : 50);
+        snprintf(slowText, sizeof slowText, "Slow motion %s", pct);
+        notice(slowText);
+      }
+      slowWas = slow;
+      bool fast = (ff || ffHeld) && !rewinding && !slow &&
                   (settings.ffNormal || !smart_slows(c, &game, snap.inBattle || (fieldFlags & PK_FIELD_BATTLE)));
       if (fieldFlags & PK_FIELD_AVATAR)
         host.sceneKnown[PD_SCENE_BIKE] = host.sceneKnown[PD_SCENE_SURF] = true;
-      double pace = fast || rewinding ? 1 : scene_pace(&settings, &host, scene_now(fieldFlags, fieldKnown, &snap));
+      double pace = fast || rewinding ? 1
+                    : slow            ? (settings.slowSpeed > 0 ? settings.slowSpeed : 50) / 100.0
+                                      : scene_pace(&settings, &host, scene_now(fieldFlags, fieldKnown, &snap));
+      turboRate = settings.turboRate;
       // FF MUSIC: STEADY plays the song's recording while the game races (silent until it's made); SPED-UP the game's
       // own sound; OFF nothing. A song STEADY can't record plays sped up.
       bool racing = (fast || pace > 1) && !rewinding;
@@ -6420,7 +6645,7 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
       }
       muted = rewinding || clipOn || (racing && songState == FFM_COMING) || (racing && !settings.ffAudio);
       static unsigned turboTick;
-      uint32_t playerKeys = (quickOpen || hudFocus) ? 0 : (held & ~hotkeyMask & 1023) | turbo_keys(turboTick++);
+      uint32_t playerKeys = (quickOpen || hudFocus || recapState == 2) ? 0 : (held & ~hotkeyMask & 1023) | turbo_keys(turboTick++);
       // AUTO-RUN: B flipped while walking on the player's own field (holding it walks), as on the 3DS and Android -
       // never in a script, a battle, a menu or on a bike (the Acro Bike's wheelie is B).
       if (settings.autoRun && gameKeyFrames <= 0 && (playerKeys & 0xF0) && !(playerKeys & 1) &&
@@ -6442,6 +6667,17 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
       // GAME SPEED's sound is stretched to its pitch; fast-forward's plays sped up, as FF MUSIC says.
       stretchSpeed = fast || rewinding ? 1 : pace;
       audio_rate(c, hz, fast ? (settings.ffSpeed ? settings.ffSpeed / 100.0 : count) : stretchSpeed != 1 ? 1 : pace);
+      // SKIP ANIMATIONS: the game's BATTLE SCENE kept OFF while it's on, looked at twice a second; turned off,
+      // the scene this run switched off goes back on (one the player set OFF in the game's OPTIONS stays theirs).
+      if (host.skipAnimsFits && ++sceneTick >= 30) {
+        sceneTick = 0;
+        int off = battle_scene_off(&game, read_memory, c);
+        if (off == 0 && settings.skipBattleAnims && battle_scene_set(&game, read_memory, write_memory8, c, true))
+          sceneSkipped = true;
+        else if (off == 1 && !settings.skipBattleAnims && sceneSkipped &&
+                 battle_scene_set(&game, read_memory, write_memory8, c, false))
+          sceneSkipped = false;
+      }
       if ((settings.instantText && textPatch.count > 0) != textOn) {
         textOn = !textOn;
         tweak_apply(c, romdata, &textPatch, textOn);
@@ -6476,7 +6712,7 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
         c->runFrame(c);
         ra_frame();
         if (gameKeyFrames > 0 && --gameKeyFrames == 0)
-          c->setKeys(c, (quickOpen || hudFocus) ? 0 : (held & ~hotkeyMask & 1023) | turbo_keys(turboTick));
+          c->setKeys(c, (quickOpen || hudFocus || recapState == 2) ? 0 : (held & ~hotkeyMask & 1023) | turbo_keys(turboTick));
         if (c->platform(c) == mPLATFORM_GBA)
           pk_rest_note(c);
         if (shinyOk && settings.shinyOdds > 0 && shiny_tick(&shinyRoller, SHINY_ODDS[settings.shinyOdds], c))
@@ -6714,14 +6950,32 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
     // With the companion open the game stands still, so the view keeps a companion open only while it is drawn.
     view_update(&settings, companion && (!menuOpen || menuOpen == 4), viewBattle, gw, gh);
     gameView = &viewShown;
-    if (quickOpen && !companion) {
+    // WHERE WAS I: built the first time the game stands on the field (nothing to tell without a party), then up
+    // until a button or RECAP_SECONDS; the companion or a menu over it closes it.
+    if (recapState == 1 && snap.valid && !companion && !menuOpen && !quickOpen && (fieldFlags & PK_FIELD_KNOWN) &&
+        !(fieldFlags & (PK_FIELD_LOCKED | PK_FIELD_BATTLE))) {
+      recapState = recap_build(&recapCard, &game, &snap, game.title && *game.title ? game.title : shotName, recapLast,
+                               time(NULL)) ? 2 : 0;
+      recapSince = SDL_GetTicks();
+    }
+    if (recapState == 2 && (companion || menuOpen || quickOpen || SDL_GetTicks() - recapSince >= RECAP_SECONDS * 1000u))
+      recapState = 0;
+    if (recapState == 2) {
+      companion_canvas();
+      present_recap(&recapCard, (int)(RECAP_SECONDS - (SDL_GetTicks() - recapSince) / 1000u), gw, gh);
+    } else if (quickOpen && !companion) {
       companion_canvas();
       const char *const *rows = flyList ? flyNames : repelList ? repelNames : NULL;
       present_quick(&game, quick, quickN, quickSel, flyList ? "FLY" : "REPEL", rows,
                     flyList ? flyT.count : repelKindCount,
                     flyList ? flySel : repelSel, gw, gh);
     } else if (companion && menuOpen && menuOpen != 4) {
-      present_menu(menuOpen == 1 ? &gameMenu : menuOpen == 6 ? &resumeMenu : menuOpen == 7 ? &raMenu : &confirmMenu, gw, gh);
+      present_menu(menuOpen == 1   ? &gameMenu
+                   : menuOpen == 6 ? &resumeMenu
+                   : menuOpen == 7 ? &raMenu
+                   : menuOpen == 8 ? &switchMenu
+                                   : &confirmMenu,
+                   gw, gh);
     } else if (companion) {
       {
         struct view_rect cr = view_companion(&viewTo);
@@ -6730,11 +6984,16 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
       }
       if (menuOpen) {
         if (menuOpen == 4) {
-          pd_splash_draw(&canvas, "Based on PokeDaisy by Lidor Itzhari",
-                         "https://github.com/lidor30/pokedaisy",
+          pd_splash_draw(&canvas, PRODUCT_CREDIT,
+                         PRODUCT_CREDIT_URL,
                          "GPL-3.0 | mGBA MPL-2.0 | B: Back");
         } else
-          pd_menu_draw(menuOpen == 1 ? &gameMenu : menuOpen == 6 ? &resumeMenu : menuOpen == 7 ? &raMenu : &confirmMenu, &canvas);
+          pd_menu_draw(menuOpen == 1   ? &gameMenu
+                       : menuOpen == 6 ? &resumeMenu
+                       : menuOpen == 7 ? &raMenu
+                       : menuOpen == 8 ? &switchMenu
+                                       : &confirmMenu,
+                       &canvas);
       } else {
         pd_ui_update(&ui, &snap);
         // The companion draws the focused hit as its own cursor where it has one.
@@ -6796,6 +7055,7 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
       battleSectionCount = battle_list_of(&settings, battleSections);
       pd_ui_foe_ivs = settings.foeIvs;
       pd_ui_party_types = settings.partyTypes;
+      pd_ui_card_share = true;
       if (game.cfg && c->platform(c) == mPLATFORM_GBA && (frames & 15) == 0) {
         int steps = repel_steps(c, game.cfg);
         hudRepelSteps = steps > 0 ? steps : 0;
@@ -6861,7 +7121,8 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
   }
   pk_finish_save(c, PK_FINISH_SAVE_FRAMES, NULL); // a save the game is writing finishes before the core stops
   // RESUME GAMES: where the game was left, for CONTINUE next time (with RESUME GAMES off, a stale one goes).
-  if (settings.resumeGames && menuOpen != 6) {
+  // SWITCH GAME keeps the place whatever RESUME GAMES says: the game list's SWITCH GAME back opens it there.
+  if ((settings.resumeGames || switchTo[0]) && menuOpen != 6) {
     if (!state(c, resumePath, true))
       fprintf(stderr, "pokedaisy: resume state not written\n");
   } else if (!settings.resumeGames)
@@ -8619,14 +8880,14 @@ static bool update_prompt(void) {
           PD_TITLE_TEXT, PD_TITLE_SHADOW);
   char line[160];
   if (st == UPDATER_AVAILABLE)
-    snprintf(line, sizeof line, "PokeDaisy %s is out. You have %s.", updater_latest(), updater_current());
+    snprintf(line, sizeof line, PRODUCT_NAME " %s is out. You have %s.", updater_latest(), updater_current());
   else if (st == UPDATER_DOWNLOADING)
-    snprintf(line, sizeof line, "Downloading PokeDaisy %s...", updater_latest());
+    snprintf(line, sizeof line, "Downloading " PRODUCT_NAME " %s...", updater_latest());
   else if (st == UPDATER_READY)
-    snprintf(line, sizeof line, "PokeDaisy %s goes in when you close PokeDaisy. Your saves and settings stay.",
+    snprintf(line, sizeof line, PRODUCT_NAME " %s goes in when you close " PRODUCT_NAME ". Your saves and settings stay.",
              updater_latest());
   else
-    snprintf(line, sizeof line, "The download didn't work. PokeDaisy asks again next time.");
+    snprintf(line, sizeof line, "The download didn't work. " PRODUCT_NAME " asks again next time.");
   pd_text_wrap(c, ix, ty + 20, iw, 14, 3, line, PD_LABEL, PD_LABEL_SHADOW);
   int ry = y + h - f - 6 - 18 * (rowCount ? rowCount : 1);
   for (int i = 0; i < rowCount; i++) {
@@ -9278,7 +9539,7 @@ static void library_show(struct library *l) {
   l->grid.tabSelected = tabSelected;
   l->grid.tabKeys[0] = buttonLayout == PD_LAYOUT_XBOX ? "LB" : "L";
   l->grid.tabKeys[1] = buttonLayout == PD_LAYOUT_XBOX ? "RB" : "R";
-  l->grid.title = "PokeDaisy"; // the platform stays in the window title and SETTINGS' HOST row
+  l->grid.title = PRODUCT_NAME; // the platform stays in the window title and SETTINGS' HOST row
   l->grid.bar = LIBRARY_BAR;
   l->grid.barCount = 6;
   l->grid.hint = l->tabCount > 1 ? (buttonLayout == PD_LAYOUT_XBOX
@@ -10496,6 +10757,98 @@ static void editor_save_path(const char *rom, char *out, size_t size) {
     rom_save_beside(beside, sizeof beside, rom);
     if (pocket_exists(beside) || !pocket_exists(out))
       snprintf(out, size, "%s", beside);
+  }
+}
+/* SAVE BACKUPS (the game list's OPTIONS): the game's save copies, newest first, each checked (play time and party
+ * where it reads as a Gen 3 save), and RESTORE, which backs the save up first and sets the resume state aside. */
+static void backup_when(time_t when, char *out, size_t size) {
+  time_t now = time(NULL);
+  struct tm t, today;
+  pocket_localtime(&when, &t);
+  pocket_localtime(&now, &today);
+  char clock[16];
+  strftime(clock, sizeof clock, "%I:%M %p", &t);
+  const char *c = clock[0] == '0' ? clock + 1 : clock;
+  long days = (long)((now - (now % 86400)) - (when - (when % 86400))) / 86400; // whole days, near enough for the words
+  if (t.tm_year == today.tm_year && t.tm_yday == today.tm_yday)
+    snprintf(out, size, "TODAY %s", c);
+  else if (days <= 1 && (t.tm_yday + 1 == today.tm_yday || (today.tm_yday == 0 && t.tm_mon == 11 && t.tm_mday == 31)))
+    snprintf(out, size, "YESTERDAY %s", c);
+  else {
+    char day[32];
+    strftime(day, sizeof day, "%a %d %b", &t);
+    for (char *p = day; *p; p++)
+      *p = (char)toupper((unsigned char)*p);
+    snprintf(out, size, "%s %s", day, c);
+  }
+}
+static void backup_value(const char *path, char *out, size_t size) {
+  struct se_check k;
+  int status = save_check(path, &k);
+  if (status == SE_CHECK_OK && k.party >= 0)
+    snprintf(out, size, "OK %d:%02d, %d IN PARTY", k.hours, k.minutes, k.party);
+  else if (status == SE_CHECK_OK)
+    snprintf(out, size, "OK %d:%02d", k.hours, k.minutes);
+  else if (status == SE_CHECK_DAMAGED)
+    snprintf(out, size, "DAMAGED");
+  else
+    snprintf(out, size, "%s", pocket_exists(path) ? "SAVED" : "NONE");
+}
+static int editor_set_aside(const char *rom);
+static void save_backups_screen(const char *rom, const char *gameName) {
+  char save[1024];
+  editor_save_path(rom, save, sizeof save);
+  static struct pocket_backup list[64];
+  static char text[65][160];
+  const char *rows[65];
+  int selected = 0;
+  while (running) {
+    int n = pocket_backup_list(save, list, 64), count = 0;
+    char when[64], value[64];
+    backup_value(save, value, sizeof value);
+    snprintf(text[count], sizeof text[0], "NOW, IN USE\t%s", value);
+    rows[count] = text[count];
+    count++;
+    for (int i = 0; i < n; i++) {
+      backup_when(list[i].when, when, sizeof when);
+      backup_value(list[i].path, value, sizeof value);
+      snprintf(text[count], sizeof text[0], "%s\t%s", when, value);
+      rows[count] = text[count];
+      count++;
+    }
+    char title[160];
+    snprintf(title, sizeof title, "SAVE BACKUPS: %.100s", gameName);
+    int pick = menu_pick_hint(title,
+                              n ? "A copy is made each time the game starts with a changed save. Pick one to put it back."
+                                : "No backups yet: one is made each time the game starts with a changed save.",
+                              rows, count, selected);
+    if (pick < 0)
+      return;
+    selected = pick;
+    if (pick == 0) {
+      editor_say("SAVE BACKUPS", "This is the save the game uses now. Pick a backup below it to put that one back.");
+      continue;
+    }
+    const struct pocket_backup *b = &list[pick - 1];
+    if (strstr(rows[pick], "\tDAMAGED")) {
+      editor_say("SAVE BACKUPS", "That backup looks damaged too. Pick one marked OK.");
+      continue;
+    }
+    static const char *const ask[] = {"CANCEL", "RESTORE"};
+    backup_when(b->when, when, sizeof when);
+    char question[160];
+    snprintf(question, sizeof question, "RESTORE %s?", when);
+    if (menu_pick_hint(question, "The save in use now is backed up first, so you can come back to it.", ask, 2, 0) != 1)
+      continue;
+    if (!pocket_backup_restore(save, b->path, time(NULL))) {
+      editor_say("SAVE BACKUPS", "Couldn't put that backup back. Your save wasn't changed.");
+      continue;
+    }
+    int aside = editor_set_aside(rom);
+    editor_say("SAVE BACKUPS", aside < 0 ? "Restored. Start the game from its save (not CONTINUE) to play it."
+                                         : "Restored. The game starts from it next time; the save you had is the "
+                                           "newest backup.");
+    selected = 0;
   }
 }
 /* A resume state from before an edit would bring the old save back with CONTINUE: set it aside. <0 when it couldn't. */
@@ -11986,7 +12339,7 @@ static void steam_add_ui(struct library *l, int g) {
 }
 static int library_options(struct library *l, int g, bool *reload, bool *finding) {
   enum { OPT_PLAY, OPT_INFO, OPT_FAVORITE, OPT_ART, OPT_RENAME, OPT_RESET, OPT_EDIT, OPT_TRADE, OPT_LINK, OPT_SUPPORT,
-         OPT_HIDE, OPT_HIDE_FOLDER, OPT_SHORTCUT, OPT_STEAM };
+         OPT_HIDE, OPT_HIDE_FOLDER, OPT_SHORTCUT, OPT_STEAM, OPT_BACKUPS };
   (void)finding; // CHOOSE BOX ART no longer starts a search of its own
   const char *label = l->games.labels[g];
   char custom[256];
@@ -12038,8 +12391,13 @@ static int library_options(struct library *l, int g, bool *reload, bool *finding
   OPT(OPT_RENAME, "RENAME");
   if (hasName)
     OPT(OPT_RESET, "RESET NAME");
-  if (!pc_game_path(l->games.paths[g])) // a PC game's save is the game's own business
+  if (!pc_game_path(l->games.paths[g])) { // a PC game's save is the game's own business
     OPT(OPT_EDIT, "EDIT SAVE");
+    char newIni[1100];
+    snprintf(newIni, sizeof newIni, "%s/new.ini", root);
+    bool fresh = (pd_new_tags(newIni, (long long)time(NULL)) >> PD_NEW_SAVE_BACKUPS) & 1;
+    OPT(OPT_BACKUPS, fresh ? PD_MENU_NEW "SAVE BACKUPS\tCHECK AND RESTORE" : "SAVE BACKUPS\tCHECK AND RESTORE");
+  }
   if (trade_is_gba(l->games.paths[g])) {
     OPT(OPT_TRADE, "TRADE SAVES");
     OPT(OPT_LINK, "LINK PLAY");
@@ -12134,6 +12492,9 @@ static int library_options(struct library *l, int g, bool *reload, bool *finding
     break;
   case OPT_EDIT:
     save_editor(l->games.paths[g], l->games.names[g]);
+    break;
+  case OPT_BACKUPS:
+    save_backups_screen(l->games.paths[g], l->games.names[g]);
     break;
   case OPT_TRADE:
     trade_saves(l->games.paths[g], l->games.names[g]);
@@ -12440,7 +12801,10 @@ static void library_screen(void) {
       snprintf(rom, sizeof rom, "%s", lib.games.paths[play]);
       if (!menuFrames) // RECENTLY PLAYED (a headless check never writes DATA's lists)
         library_stamp(root, "played.txt", lib.games.labels[play], (long long)time(NULL));
+      switchList = &lib.all;
       run_game(rom, 0, NULL);
+      switch_follow(menuFrames == 0);
+      switchList = NULL;
     }
     if (!running)
       break;
@@ -12457,6 +12821,20 @@ static void library_screen(void) {
   rom_list_free(&lib.all);
 }
 
+static void played_from_outside(const char *rom);
+/* SWITCH GAME: after run_game, the games picked to go to next, one after another, each opening where it was left. */
+static void switch_follow(bool stamp) {
+  while (switchTo[0] && running) {
+    char next[1400];
+    snprintf(next, sizeof next, "%s", switchTo);
+    switchTo[0] = 0;
+    if (stamp)
+      played_from_outside(next);
+    switchedIn = true;
+    run_game(next, 0, NULL);
+  }
+  switchTo[0] = 0;
+}
 /* RECENTLY PLAYED for a game started by its path: its name in the list (played.txt is kept by that), when it's there. */
 static void played_from_outside(const char *rom) {
   struct rom_list l = {0};
@@ -12530,11 +12908,11 @@ int main(int argc, char **argv) {
   struct launch_args launch;
   launch_args_parse(argc, argv, &launch);
   if (launch.version) {
-    printf("PokeDaisy %s\n", POCKET_VERSION);
+    printf(PRODUCT_NAME " %s\n", POCKET_VERSION);
     return 0;
   }
   if (launch.help) {
-    printf("PokeDaisy %s\n\n%s", POCKET_VERSION, launch_usage());
+    printf(PRODUCT_NAME " %s\n\n%s", POCKET_VERSION, launch_usage());
     return 0;
   }
   if (launch.data)
@@ -12558,7 +12936,7 @@ int main(int argc, char **argv) {
     pocket_attach_log(log);
   }
 #endif
-  fprintf(stderr, "PokeDaisy %s\n", POCKET_VERSION);
+  fprintf(stderr, PRODUCT_NAME " %s\n", POCKET_VERSION);
   if (launch.unknown)
     fprintf(stderr, "Ignored an option it doesn't know: %s (--help lists them)\n", launch.unknown);
 #ifndef POCKET_TEST
@@ -12738,6 +13116,7 @@ int main(int argc, char **argv) {
     if (!frames) // a game started from its desktop shortcut (or a frontend) counts as RECENTLY PLAYED too
       played_from_outside(rom);
     run_game(rom, frames, shot);
+    switch_follow(!frames); // a launcher's game can SWITCH GAME too; the app closes after the last one
   }
   else {
     // The landing page: the games in DATA/roms and the GAME FOLDERS (rom_list.c) as a grid of box art.

@@ -658,7 +658,8 @@ static void act(struct pd_ui* ui, int id) {
                id == HIT_SETTING + SETTING_REUSABLE_TMS || id == HIT_SETTING + SETTING_TRADE_EVOS ||
                id == HIT_SETTING + SETTING_QUICK_HATCH || id == HIT_SETTING + SETTING_WILD_PIN ||
                id == HIT_SETTING + SETTING_FOE_IVS || id == HIT_SETTING + SETTING_BATTLE_INFO ||
-               id == HIT_SETTING + SETTING_BATTLE_VIEW || id == HIT_SETTING + SETTING_BATTLE_FOCUS) {
+               id == HIT_SETTING + SETTING_BATTLE_VIEW || id == HIT_SETTING + SETTING_BATTLE_FOCUS ||
+               id == HIT_SETTING + SETTING_SKIP_ANIMS) {
         struct pd_settings* st = ui->settings;
         bool* flag = id == HIT_SETTING + SETTING_MUTE ? &st->gameMuted : id == HIT_SETTING + SETTING_WILD ? &st->wildOff
             : id == HIT_SETTING + SETTING_AUTO_RUN ? &st->autoRun : id == HIT_SETTING + SETTING_RUN_INDOORS ? &st->runIndoors
@@ -670,7 +671,8 @@ static void act(struct pd_ui* ui, int id) {
             : id == HIT_SETTING + SETTING_WILD_PIN ? &st->wildPinOff
             : id == HIT_SETTING + SETTING_FOE_IVS ? &st->foeIvs : id == HIT_SETTING + SETTING_BATTLE_INFO ? &st->battleInfo
             : id == HIT_SETTING + SETTING_BATTLE_VIEW ? &st->battleViewInfo
-            : id == HIT_SETTING + SETTING_BATTLE_FOCUS ? &st->battleFocus : &st->oneTapMoves;
+            : id == HIT_SETTING + SETTING_BATTLE_FOCUS ? &st->battleFocus
+            : id == HIT_SETTING + SETTING_SKIP_ANIMS ? &st->skipBattleAnims : &st->oneTapMoves;
         *flag = !*flag;
         ui->action = PD_ACTION_SETTINGS_CHANGED;
     } else if (id == HIT_FF) {
@@ -725,6 +727,16 @@ static void act(struct pd_ui* ui, int id) {
         ui->settingsNavId = -1;
         ui->settingsScroll = 0;
         ui->focusId = -1;
+    } else if (id == HIT_SETTING + SETTING_SLOW_SPEED || id == HIT_SETTING + SETTING_TURBO_RATE) {
+        // SLOW SPEED / TURBO RATE: the next of their three, round again.
+        bool slow = id == HIT_SETTING + SETTING_SLOW_SPEED;
+        int* v = slow ? &ui->settings->slowSpeed : &ui->settings->turboRate;
+        const int* steps = slow ? PD_SLOW_SPEEDS : PD_TURBO_RATES;
+        int i = 0;
+        if (*v <= 0) *v = steps[1]; // not set yet: the default, the middle one
+        while (i < 3 && steps[i] != *v) i++;
+        *v = steps[(i + 1) % 3];
+        ui->action = PD_ACTION_SETTINGS_CHANGED;
     } else if (id == HIT_SETTING + SETTING_REWIND) {
         ui->settings->rewind = !ui->settings->rewind;
         ui->action = PD_ACTION_SETTINGS_CHANGED;
@@ -747,7 +759,14 @@ static void act(struct pd_ui* ui, int id) {
         ui->settings->rumble = !ui->settings->rumble;
         ui->action = PD_ACTION_SETTINGS_CHANGED;
     } else if (id == HIT_SETTING + SETTING_RESUME) {
-        ui->settings->resumeGames = !ui->settings->resumeGames;
+        // ASK, then INSTANT, then OFF, round again.
+        struct pd_settings* st = ui->settings;
+        if (!st->resumeGames) st->resumeGames = true, st->resumeInstant = false;
+        else if (!st->resumeInstant) st->resumeInstant = true;
+        else st->resumeGames = st->resumeInstant = false;
+        ui->action = PD_ACTION_SETTINGS_CHANGED;
+    } else if (id == HIT_SETTING + SETTING_RECAP) {
+        ui->settings->recapOnStart = !ui->settings->recapOnStart;
         ui->action = PD_ACTION_SETTINGS_CHANGED;
     } else if (id == HIT_SETTING + SETTING_SHADER) {
         ui->settings->shader = (ui->settings->shader + 1) % PD_SHADERS;
