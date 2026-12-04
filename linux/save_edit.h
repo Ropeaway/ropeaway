@@ -154,6 +154,14 @@ bool se_move(struct save_edit *e, int fromBox, int fromSlot, int toBox, int toSl
  * Pokedex's caught or seen count (-1 not known), whether the national one is on, and FILL: every regional species (or
  * all 386 when NATIONAL) seen and caught, returning how many are newly caught. */
 bool se_play_time(struct save_edit *e, int *h, int *m, int *s);
+/* SAVE BACKUPS' check of a GBA save file's bytes, no game file needed: OK (a whole slot under a retail Gen 3 layout,
+ * with its play time and party size), DAMAGED (most of a slot there but sectors broken) or UNKNOWN (another layout:
+ * a hack's own, a Game Boy or DS save, an empty file). OUT may be NULL; its numbers are -1 unless OK. */
+enum { SE_CHECK_UNKNOWN, SE_CHECK_OK, SE_CHECK_DAMAGED };
+struct se_check {
+  int status, hours, minutes, party;
+};
+int se_check_gen3(const uint8_t *bytes, size_t size, struct se_check *out);
 bool se_set_play_time(struct save_edit *e, int h, int m, int s);
 int se_badges(struct save_edit *e);
 bool se_set_badges(struct save_edit *e, int mask);

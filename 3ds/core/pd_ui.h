@@ -99,7 +99,7 @@ enum pd_game_touch { PD_GAME_TOUCH_DS_SCREEN, PD_GAME_TOUCH_OFF, PD_GAME_TOUCHES
 // The desktop host's HOTKEYS buttons, stored in this order (GUIDE, SHARE, PADDLE 1-4, L3, R3, then the triggers L2,
 // R2: a file from before 1.11 has the first eight) and its actions (linux/main.c's HOTKEY_ACTIONS).
 #define PD_HOTKEY_BUTTONS 10
-#define PD_HOTKEY_ACTIONS 24
+#define PD_HOTKEY_ACTIONS 27
 enum { PD_HOTKEY_L3 = 6, PD_HOTKEY_R3 = 7, PD_HOTKEY_L2 = 8, PD_HOTKEY_R2 = 9 };
 enum { PD_HOTKEY_DO_FF = 3, PD_HOTKEY_DO_ZOOM_IN = 11, PD_HOTKEY_DO_ZOOM_OUT = 12 };
 #define PD_BAR_LIST_MAX 32
@@ -131,6 +131,7 @@ struct pd_settings {
     bool rewind;     // REWIND: the last ~20 s kept for the rewind hotkey
     bool runIndoors; // RUN INDOORS: every map lets the player run
     bool instantText; // INSTANT TEXT: a text box's words appear at once (pd_rom_tweaks.c)
+    bool skipBattleAnims; // SKIP ANIMATIONS: the game's own BATTLE SCENE set OFF (linux/battle_scene.h)
     bool reusableTms; // REUSABLE TMS: a TM stays in the bag after it teaches a move
     bool tradeEvolutions; // TRADE EVOS: a Pokémon that evolves by trading gets EVOLVE on its summary
     bool quickHatch;      // QUICK HATCH: an Egg in the party gets HATCH on its summary (off at first)
@@ -138,9 +139,15 @@ struct pd_settings {
     int shinyOdds;        // SHINY ODDS: an index into PD_SHINY_LABELS, 0 = NORMAL
     int batterySaver; // BATTERY SAVER: enum pd_battery_saver
     bool hidePcHints; // CONTROL HINTS off: no controls in the bar under a PC game's picture
+    bool battleButtonsOff; // BATTLE BUTTONS off (on at first): no FIGHT / POKéMON / RUN over the game in a battle
     bool rumble;      // RUMBLE: the controller buzzes as a battle starts, harder for a shiny foe, and for rumble carts
     bool resumeGames; // RESUME GAMES: a state on leaving a game, offered back (CONTINUE) at its next start
+    bool tips;        // hosts with hasTips: TIPS, a card now and then about a feature not found yet (pd_tips.h)
     bool resumeInstant; // ... INSTANT: that state loads by itself at the next start, with no question
+    int slowSpeed;    // SLOW SPEED: the SLOW HOLD / SLOW TOGGLE hotkeys' pace in percent (one of PD_SLOW_SPEEDS)
+    int turboRate;    // TURBO RATE: TURBO A / B's presses a second (one of PD_TURBO_RATES)
+    int buttonPrompts;  // BUTTON PROMPTS: 0 AUTO (the pad's own faces) / 1 LETTERS / 2 SHAPES in the hints
+    bool recapOnStart;  // RECAP ON START: WHERE WAS I's card when a game reaches the field after a break
     bool levelCap;   // LEVEL CAP: party levels past the next boss's top level show orange (a Nuzlocke's rule)
     bool lcdFilter;  // hosts with hasDisplayFilter: FILTER is SUBPIXEL (kept in step with filter, for older builds)
     int filter;      // ... FILTER: enum pd_filter (the app's SHADERS > FILTER, and the desktop's SUBPIXEL mask)
@@ -171,6 +178,7 @@ struct pd_settings {
     int companionView;
     bool panelLocked;
     bool updateCheck; // hosts with hasUpdateCheck: look for a newer release at start
+    int language;     // hosts with hasLanguage: LANGUAGE, PD_LANG_AUTO or an enum pd_lang (pd_tr.h)
     int shader;        // hosts with hasShaders: the game picture's SHADER (OFF / SHARP / xBRZ / PRESET) ...
     char shaderPreset[200]; // ... and PRESET's .slangp, under DATA/shaders ("" = none picked)
     int colors;        // ... and COLORS (ORIGINAL / HANDHELD / OLED)
@@ -246,6 +254,10 @@ extern const char* const pd_filter_names[PD_FILTERS];
 extern const char* const pd_grid_names[PD_GRIDS];
 
 // GAME SPEED's steps: 1x, the small steps up to 4x, then the slow two. PD_GAME_SPEED_PCT is each in percent.
+#define PD_SLOW_CHOICES 3
+extern const int PD_SLOW_SPEEDS[PD_SLOW_CHOICES]; // SLOW SPEED: 75, 50 (the default), 25
+#define PD_TURBO_CHOICES 3
+extern const int PD_TURBO_RATES[PD_TURBO_CHOICES]; // TURBO RATE: 8, 15 (the default), 30 presses a second
 #define PD_GAME_SPEED_COUNT 11
 extern const int PD_GAME_SPEED_PCT[PD_GAME_SPEED_COUNT];
 int pd_game_speed_index(int pct);
@@ -350,6 +362,7 @@ struct pd_host_info {
     int zoomCount, zoomLevel;
     int zoomPercent[PD_ZOOM_MAX];
     bool hasHud;         // Optional: the host draws the HUD over the game (its SETTINGS row)
+    bool hasBattleButtons; // Optional: the host draws BATTLE BUTTONS over the game (its SETTINGS row)
     bool hasLookAround;  // Optional: the host's EXPAND follows the right stick (LOOK AROUND's row)
     bool hasCompanionView; // Optional: COMPANION VIEW's row (settings.companionView) ...
     // ... opening LAYOUT's drawn picker when the host hands its layouts over (else a plain pick-list), one per
@@ -357,7 +370,10 @@ struct pd_host_info {
     const struct pd_layout_option* layouts;
     int layoutCount;
     bool hasUpdateCheck;   // Optional: CHECK FOR UPDATES' row (settings.updateCheck)
+    bool hasLanguage;      // Optional: LANGUAGE's row in APP (settings.language; the host calls pd_look_apply)
     bool hasResume;        // Optional: RESUME GAMES' row (settings.resumeGames)
+    bool hasTips;          // Optional: TIPS' row in APP (settings.tips; the host runs pd_tips)
+    bool hasRecap;         // Optional: RECAP ON START's row (settings.recapOnStart)
     bool hasRumble;        // Optional: RUMBLE's row in CONTROLS (settings.rumble)
     bool hasSaver;         // Optional: BATTERY SAVER's row in APP (settings.batterySaver) ...
     bool saving;           // ... and whether it is saving right now (AUTO on battery, or ON)
@@ -385,6 +401,7 @@ struct pd_host_info {
     // rows this host does something with: these say which (the desktop host's).
     bool androidMenus;
     bool hasGameSpeed, hasSound, hasAutoRun, hasFfMode, hasRewind, hasFfMusic;
+    bool hasSlow; // SPEED OPTIONS' SLOW SPEED and TURBO RATE (the desktop host's SLOW HOLD / SLOW TOGGLE, TURBO A / B)
     bool hasSteady; // FF MUSIC offers STEADY
     bool hasShinyOdds, shinyOddsFits; // SHINY ODDS' row, and whether it works in this game (else N/A)
     bool hasDayNight, dayNightFits;   // MAKEOVER's DAY AND NIGHT row, and whether it fits (no day and night of its own)
@@ -405,6 +422,8 @@ struct pd_host_info {
     unsigned newTags;        // PD_NEW_* bits whose rows carry NEW (pd_new_tags)
     bool hasRomTweaks;       // the host can patch the ROM: the INSTANT TEXT and REUSABLE TMS rows
     bool instantTextFits;    // the ROM's text code is known
+    bool hasSkipAnims;       // SKIP ANIMATIONS' row (the desktop host) ...
+    bool skipAnimsFits;      // ... on, not N/A: a game whose BATTLE SCENE option it knows
     bool reusableTmsFits;    // the ROM's code that uses a TM up is known
     bool reusableTmsBuiltIn; // the game's own TMs never run out: ON, greyed
     bool hasTradeEvos;       // the host shows TRADE EVOS (N/A unless tradeEvoFits)
@@ -453,6 +472,7 @@ enum pd_overlay {
     PD_OVERLAY_PICK_SCENE, // a SCENE SPEEDS row's pick-list (ui->sceneRow)
     PD_OVERLAY_PICK_SHINY, // SHINY ODDS' pick-list
     PD_OVERLAY_PICK_ZOOM,  // ZOOM's pick-list (the host's zoom steps)
+    PD_OVERLAY_PICK_LANGUAGE, // LANGUAGE: AUTO, then the languages
     PD_OVERLAY_NUZ_PICK,    // NUZLOCKE: an encounter's CAUGHT / MISSED / NOT USED (ui->nuzKey: its area)
     PD_OVERLAY_NUZ_CONFIRM, // NUZLOCKE: a Pokemon marked fainted or brought back, or NEW RUN (ui->nuzConfirm)
     PD_OVERLAY_CHEAT_FILES, // CHEATS' IMPORT FILE: ui->cheatFiles
@@ -841,6 +861,14 @@ void pd_ui_party_summary_control(struct pd_ui*, const struct pd_snapshot*, int d
 void pd_ui_focus_move(struct pd_ui* ui, int direction);
 void pd_ui_focus_press(struct pd_ui* ui);
 bool pd_ui_back(struct pd_ui* ui);
+// BATTLE BUTTONS (pd_ui_battle_controls.c): whether they show now (a single battle waiting for the player's command,
+// with ui->battleInput), and the buttons or the open list drawn over [c] at its top right. A ui of its own (not the
+// companion's), its taps through pd_ui_touch as usual.
+bool pd_ui_battle_buttons_show(const struct pd_ui* ui, const struct pd_snapshot* s);
+// clear: the colour the host filled the canvas with (left alone, it shows the game); a greyed button's pixels come out
+// with their opacity in the top byte (0: solid), the desktop HUD's convention.
+void pd_ui_battle_buttons(struct pd_ui* ui, struct pd_canvas* c, const struct pd_game* g, const struct pd_snapshot* s,
+                          uint32_t clear);
 // The last thing the player asked the host for (once), or PD_ACTION_NONE.
 enum pd_action pd_ui_take_action(struct pd_ui* ui);
 // Time passing (milliseconds since the last call): true when something on
@@ -884,8 +912,9 @@ extern bool pd_ui_card_share;
 // LAYOUT's BATTLE RIGHT WING: pd_ui_battle_panel's sections, in order (NULL = pd_battle_default). When they don't all
 // fit, the moves lose their power and accuracy line, then SWITCH TO goes, then FOE TEAM, then the rest from the
 // bottom; the cards, the moves and FOE IVS stay.
+// CATCH (a wild foe's odds with each ball) came last, so saved lists keep their numbers.
 enum pd_battle_section { PD_BS_CARDS, PD_BS_MOVES, PD_BS_SPEED, PD_BS_FOE_STATS, PD_BS_SWITCH, PD_BS_FOE_TEAM,
-                         PD_BATTLE_SECTIONS };
+                         PD_BS_CATCH, PD_BATTLE_SECTIONS };
 extern const char* const pd_battle_section_names[PD_BATTLE_SECTIONS];
 extern const int pd_battle_default[];
 extern const int pd_battle_default_count;

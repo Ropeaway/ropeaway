@@ -227,6 +227,7 @@ bool se_save(struct save_edit *e, char *backup, size_t backupSize, char *err, si
 #define SIG_OFF 0xFF8
 #define COUNT_OFF 0xFFC
 #define SIGNATURE 0x08012025u
+#define PLAY_TIME_OFF 0x0E /* SaveBlock2.playTimeHours (u16), then minutes, seconds and frames (a byte each) */
 #define STORAGE_SIZE 0x83D0
 #define BOXES 14
 #define BOX_SLOTS 30
@@ -385,6 +386,53 @@ static const char *g3_parse(const struct g3_format *f, const uint8_t *b, size_t 
     g->rotation = (s[pick].base[0] / SECTOR) % SECTORS;
   }
   return NULL;
+}
+
+/* SAVE BACKUPS' check (save_edit.h): the first of the retail layouts B reads as, with a whole slot; else how near any
+ * came (a damaged save still has most of a slot's sectors signed and summed right, a hack's own layout few or none). */
+int se_check_gen3(const uint8_t *b, size_t size, struct se_check *out) {
+  static const struct g3_format *const FORMATS[] = {&G3_E, &G3_FRLG, &G3_RS};
+  struct se_check none = {SE_CHECK_UNKNOWN, -1, -1, -1};
+  if (out)
+    *out = none;
+  if (!b || size < 2 * SECTORS * SECTOR)
+    return SE_CHECK_UNKNOWN;
+  int best = 0;
+  for (int k = 0; k < 3; k++) {
+    const struct g3_format *f = FORMATS[k];
+    int slot;
+    uint32_t counter;
+    enum slot_status other;
+    if (!g3_parse(f, b, size, NULL, &slot, &counter, &other)) {
+      struct slot_read r = read_slot(f, b, slot);
+      const uint8_t *sb2 = b + r.base[0], *sb1 = b + r.base[1];
+      if (out) {
+        out->status = SE_CHECK_OK;
+        out->hours = rd16(sb2 + PLAY_TIME_OFF);
+        out->minutes = sb2[PLAY_TIME_OFF + 2];
+        int party = sb1[f->partyCountOff];
+        out->party = party >= 0 && party <= 6 ? party : -1;
+      }
+      return SE_CHECK_OK;
+    }
+    for (int sl = 0; sl < 2; sl++) {
+      int whole = 0;
+      for (int i = 0; i < SECTORS; i++) {
+        int off = (sl * SECTORS + i) * SECTOR;
+        int id = rd16(b + off + ID_OFF);
+        if (rd32(b + off + SIG_OFF) == SIGNATURE && id < SECTORS &&
+            rd16(b + off + SUM_OFF) == sector_sum(b + off, chunk(f, id)))
+          whole++;
+      }
+      if (whole > best)
+        best = whole;
+    }
+  }
+  // Half a slot or more summed right under a retail layout, yet no slot whole: damaged, not a layout of its own.
+  int status = best >= SECTORS / 2 ? SE_CHECK_DAMAGED : SE_CHECK_UNKNOWN;
+  if (out)
+    out->status = status;
+  return status;
 }
 
 static struct g3 *G(struct save_edit *e) { return (struct g3 *)e->impl; }
@@ -1869,7 +1917,6 @@ bool se_move(struct save_edit *e, int fromBox, int fromSlot, int toBox, int toSl
 }
 
 /* ---- TRAINER (Gen 3): play time, badges, the Pokedex ---------------------------------------------------------- */
-#define PLAY_TIME_OFF 0x0E /* SaveBlock2.playTimeHours (u16), then minutes, seconds and frames (a byte each) */
 
 bool se_play_time(struct save_edit *e, int *h, int *m, int *s) {
   if (!se_trade_ready(e))

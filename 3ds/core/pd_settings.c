@@ -1,4 +1,5 @@
 #include "pd_settings.h"
+#include "pd_tr.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -50,7 +51,12 @@ void pd_settings_defaults(struct pd_settings* s) {
     s->runIndoors = false;
     s->levelCap = false;
     s->resumeGames = true;
+    s->tips = true;
     s->resumeInstant = false;
+    s->slowSpeed = 50;
+    s->turboRate = 15;
+    s->buttonPrompts = 0;
+    s->recapOnStart = true;
     s->rumble = false;
     s->batterySaver = PD_SAVER_AUTO;
     s->quickGrid = false;
@@ -78,6 +84,7 @@ void pd_settings_defaults(struct pd_settings* s) {
     s->companionView = PD_VIEW_BATTLE_WINGS;
     s->panelLocked = false;
     s->updateCheck = true;
+    s->language = PD_LANG_AUTO;
     s->shader = 0;
     s->shaderPreset[0] = 0;
     s->colors = 0;
@@ -131,6 +138,8 @@ static int int_list(const char* p, int* list, int cap, int max) {
     return n;
 }
 
+const int PD_SLOW_SPEEDS[PD_SLOW_CHOICES] = {75, 50, 25};
+const int PD_TURBO_RATES[PD_TURBO_CHOICES] = {8, 15, 30};
 const int PD_GAME_SPEED_PCT[PD_GAME_SPEED_COUNT] = {100, 115, 125, 150, 175, 200, 250, 300, 400, 50, 25};
 
 int pd_game_speed_index(int pct) {
@@ -197,6 +206,12 @@ bool pd_settings_load(struct pd_settings* s, const char* path) {
         else if (!strcmp(key, "ffnormal")) s->ffNormal = atoi(value) != 0;
         else if (!strcmp(key, "cheats")) s->cheats = atoi(value) != 0;
         else if (!strcmp(key, "theme")) int_in(value, 0, 99, &s->theme);
+        else if (!strcmp(key, "lang")) {
+            char code[8];
+            snprintf(code, sizeof code, "%s", value);
+            code[strcspn(code, "\r\n")] = 0;
+            s->language = pd_lang_of_code(code);
+        }
         else if (!strcmp(key, "batterysaver")) int_in(value, 0, PD_SAVER_COUNT - 1, &s->batterySaver);
         else if (!strcmp(key, "aspect")) int_in(value, 0, PD_ASPECTS - 1, &s->aspect);
         else if (!strcmp(key, "view")) int_in(value, 0, PD_COMPANION_VIEWS - 1, &s->companionView);
@@ -296,6 +311,16 @@ bool pd_settings_load(struct pd_settings* s, const char* path) {
         else if (!strcmp(key, "apptheme")) int_in(value, 0, 3, &s->appTheme);
         else if (!strcmp(key, "discord")) int_in(value, 0, 2, &s->discord);
         else if (!strcmp(key, "challenges")) s->challenges = atoi(value) != 0;
+        else if (!strcmp(key, "buttonprompts")) int_in(value, 0, 2, &s->buttonPrompts);
+        else if (!strcmp(key, "slowspeed")) {
+            int n;
+            for (int i = 0; i < PD_SLOW_CHOICES; i++)
+                if (int_in(value, 1, 100, &n) && n == PD_SLOW_SPEEDS[i]) s->slowSpeed = n;
+        } else if (!strcmp(key, "turborate")) {
+            int n;
+            for (int i = 0; i < PD_TURBO_CHOICES; i++)
+                if (int_in(value, 1, 60, &n) && n == PD_TURBO_RATES[i]) s->turboRate = n;
+        }
         else if (!strcmp(key, "stretch")) {
             int on;
             if (int_in(value, 0, 1, &on)) s->stretch = on;
@@ -349,7 +374,7 @@ bool pd_settings_load(struct pd_settings* s, const char* path) {
                     : !strcmp(key, "mute") ? &s->gameMuted
                     : !strcmp(key, "aspectpicked") ? &s->aspectPicked : !strcmp(key, "autorun") ? &s->autoRun : !strcmp(key, "updatecheck") ? &s->updateCheck
                     : !strcmp(key, "dim") ? &s->dimCompanion : !strcmp(key, "savesbeside") ? &s->savesBeside
-                    : !strcmp(key, "reducemotion") ? &s->reduceMotion : !strcmp(key, "levelcap") ? &s->levelCap : !strcmp(key, "instanttext") ? &s->instantText : !strcmp(key, "reusabletms") ? &s->reusableTms : !strcmp(key, "tradeevos") ? &s->tradeEvolutions : !strcmp(key, "quickhatch") ? &s->quickHatch : !strcmp(key, "nowildpin") ? &s->wildPinOff : !strcmp(key, "resume") ? &s->resumeGames : !strcmp(key, "resumeinstant") ? &s->resumeInstant : !strcmp(key, "rumble") ? &s->rumble : !strcmp(key, "nopchints") ? &s->hidePcHints
+                    : !strcmp(key, "reducemotion") ? &s->reduceMotion : !strcmp(key, "levelcap") ? &s->levelCap : !strcmp(key, "instanttext") ? &s->instantText : !strcmp(key, "skipanims") ? &s->skipBattleAnims : !strcmp(key, "reusabletms") ? &s->reusableTms : !strcmp(key, "tradeevos") ? &s->tradeEvolutions : !strcmp(key, "quickhatch") ? &s->quickHatch : !strcmp(key, "nowildpin") ? &s->wildPinOff : !strcmp(key, "resume") ? &s->resumeGames : !strcmp(key, "resumeinstant") ? &s->resumeInstant : !strcmp(key, "recaponstart") ? &s->recapOnStart : !strcmp(key, "rumble") ? &s->rumble : !strcmp(key, "tips") ? &s->tips : !strcmp(key, "nobattlebuttons") ? &s->battleButtonsOff : !strcmp(key, "nopchints") ? &s->hidePcHints
                     : !strcmp(key, "boxart") ? &s->boxartAuto : NULL;
             if (b && int_in(value, 0, 1, &on)) *b = on;
         }
@@ -390,10 +415,16 @@ bool pd_settings_save(const struct pd_settings* s, const char* path) {
             s->tradeEvolutions ? 1 : 0, s->quickHatch ? 1 : 0);
     fprintf(f, "nowildpin=%d\n", s->wildPinOff ? 1 : 0);
     fprintf(f, "quickbtn=%d\ncompanionbtn=%d\nhudbtn=%d\n", s->quickBtn, s->companionBtn, s->hudBtn);
+    fprintf(f, "nobattlebuttons=%d\n", s->battleButtonsOff ? 1 : 0);
     fprintf(f, "levelcap=%d\nresume=%d\nrumble=%d\nbatterysaver=%d\n", s->levelCap ? 1 : 0, s->resumeGames ? 1 : 0,
             s->rumble ? 1 : 0, s->batterySaver);
     fprintf(f, "nopchints=%d\n", s->hidePcHints ? 1 : 0);
+    fprintf(f, "tips=%d\n", s->tips ? 1 : 0);
     fprintf(f, "resumeinstant=%d\n", s->resumeInstant ? 1 : 0);
+    fprintf(f, "slowspeed=%d\nturborate=%d\n", s->slowSpeed, s->turboRate);
+    fprintf(f, "buttonprompts=%d\n", s->buttonPrompts);
+    fprintf(f, "skipanims=%d\n", s->skipBattleAnims ? 1 : 0);
+    fprintf(f, "recaponstart=%d\n", s->recapOnStart ? 1 : 0);
     fprintf(f, "backupkeep=%d\n", s->backupKeep);
     fprintf(f, "dark=%d\ndarkauto=%d\ntheme=%d\nffnormal=%d\ncheats=%d\n", s->darkMode, s->darkAuto, s->theme, s->ffNormal,
             s->cheats);
@@ -403,6 +434,7 @@ bool pd_settings_save(const struct pd_settings* s, const char* path) {
             s->colors, s->dimCompanion ? 1 : 0, s->savesBeside ? 1 : 0);
     fprintf(f, "shaderpreset=%s\n", s->shaderPreset);
     fprintf(f, "aspectpicked=%d\nfoeivs=%d\n", s->aspectPicked ? 1 : 0, s->foeIvs ? 1 : 0);
+    fprintf(f, "lang=%s\n", pd_lang_code(s->language));
     fprintf(f, "battleinfo=%d\nbattleview=%d\n", s->battleInfo ? 1 : 0, s->battleViewInfo ? 1 : 0);
     fprintf(f, "battlefocus=%d\nlookaround=%d\ndaynight=%d\n", s->battleFocus ? 1 : 0, s->lookAround ? 1 : 0,
             s->dayNight ? 1 : 0);

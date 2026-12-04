@@ -26,4 +26,8 @@ int remap_from_pad(const struct remap *r, int pad, int *out, int max);
  * Only a side the player changed is in the file; the rest is left as R had it (the defaults). */
 void remap_load(struct remap *r, const char *root, const int *buttons, const char *const *names, int count);
 bool remap_save(const struct remap *r, const char *root, const int *buttons, const char *const *names, int count);
+/* The same at a file of its own: a game's own buttons, DATA/game-controls/<rom>.ini, read over controls.ini (a side
+ * it holds replaces that side whole; a side it doesn't follows ALL GAMES). */
+void remap_load_file(struct remap *r, const char *path, const int *buttons, const char *const *names, int count);
+bool remap_save_file(const struct remap *r, const char *path, const int *buttons, const char *const *names, int count);
 #endif
