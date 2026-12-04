@@ -169,7 +169,11 @@ int game_support_of_rom(const char *path, char *detail, size_t size) {
   g.romSize = (size_t)len;
   pd_game_identify_quiet(&g); // (a thread: the screen's look isn't this game's business)
   int level;
-  if (!g.cfg) {
+  if (g.kind == PD_GAME_PMD) {
+    // Mystery Dungeon: its own four tabs (pd_ui_pmd.c), no Gen 3 config.
+    snprintf(detail, size, "%s", GAME_SUPPORT_PMD_DETAIL);
+    level = GAME_SUPPORT_FULL;
+  } else if (!g.cfg) {
     // (pd_game.c's reasons were written for the 3DS port; on the desktop a hack it doesn't know just runs.)
     const char *why = g.unsupported && !strstr(g.unsupported, "3DS") ? g.unsupported : NULL;
     snprintf(detail, size, "%s", why ? why : "A version the companion doesn't know yet: the game runs");
@@ -322,7 +326,7 @@ void game_support_start(const char *root, const char *const *list, int n, const 
     lock = SDL_CreateMutex();
   snprintf(cachePath, sizeof cachePath, "%s/support-cache.tsv", root);
   // The rules' own revision too, so a build that changes them looks again within a version.
-  snprintf(stampText, sizeof stampText, "pokedaisy %s rules 6", stamp ? stamp : "?");
+  snprintf(stampText, sizeof stampText, "pokedaisy %s rules 7", stamp ? stamp : "?");
   entries = calloc((size_t)n + 1, sizeof *entries);
   paths = calloc((size_t)n + 1, sizeof *paths);
   if (!entries || !paths || !lock)

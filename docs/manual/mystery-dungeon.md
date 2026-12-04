@@ -1,0 +1,72 @@
+---
+title: Mystery Dungeon games
+summary: "What the Windows and Linux companion shows while you play Pokémon Mystery Dungeon: Red Rescue Team: your team, the floor you're on, your jobs and your items."
+section: player
+order: 13
+keywords: [mystery dungeon, pmd, rescue team, red rescue team, dungeon, floor, belly, iq, jobs, job list, bulletin board, toolbox, rank points, faces, portraits]
+---
+
+The Mystery Dungeon games aren't played like the main series: you lead a small
+rescue team through dungeons whose floors change every visit. The companion
+follows that. Instead of a party and battles it shows your team, the floor
+you're on, the jobs you've taken and your items, each in the game's own window
+colours.
+
+## Which games
+
+- Pokémon Mystery Dungeon: Red Rescue Team (Game Boy Advance, the US and
+  European carts), on Windows and Linux.
+
+The European cart shows the game in the language you pick when it starts. The
+companion's names stay in English. The Explorers games on the DS play, but
+the companion doesn't read them yet.
+
+## The tabs
+
+The bar holds `TEAM`, `DUNGEON`, `ITEMS` and `JOBS`. `STATES` and `CHEEVOS`
+wait under `MORE`; to keep one on the bar, pick it in the companion's
+`SETTINGS` under `TAB BAR`. The tabs fill in a moment after the game reaches
+its title screen.
+
+### TEAM
+
+One window per team member: their face, their name, kind and level, HP with
+its bar, their moves with PP, and on the bottom line their belly, IQ and what
+they're holding. Out of a dungeon the game keeps no PP, so the moves show full:
+that's what each member has on the way in. The belly only shows in a dungeon.
+
+The faces come from your own game file, read when the game starts. Red Rescue
+Team only has faces for some Pokémon (the ones its story uses); the others get
+an empty frame.
+
+### DUNGEON
+
+In a dungeon, the floor's name the way the game's banner writes it (`B3F`
+going down, `3F` in a dungeon whose stairs go up), a map of the floor, and a
+window with each member's HP and belly, your money, your play time and your
+items.
+
+The map only shows what the game's own map would: the tiles your team has
+walked by or seen, tiles an item showed you in a darker shade, and the stairs
+once you've found them. Your leader is the yellow square, partners are green.
+
+Out of a dungeon the tab shows your team's name, your rank points, savings,
+money and play time.
+
+### ITEMS
+
+Your money and savings, then your toolbox: how full it is (out of 20) and each
+item, with the count of a stack.
+
+### JOBS
+
+The jobs you've taken (`JOB LIST`) and what's posted on the board (`BULLETIN
+BOARD`), each in two lines: who asks and where (the dungeon and floor), then
+what they want and the reward. Rewards read the way the game words them,
+including `Money + ??`: the extra stays a surprise, as in the game.
+
+## What it doesn't do yet
+
+- Item descriptions (the game's own text for each item).
+- The Explorers games (Explorers of Sky, Time and Darkness).
+- The 3DS port: it shows the game as not supported.

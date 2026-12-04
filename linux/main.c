@@ -25,6 +25,7 @@
 #include "pd_achievements.h"
 #include "pd_level_up.h"
 #include "pd_missions.h"
+#include "pd_pmd.h"
 #include "pd_spoilers.h"
 #include "pd_ui.h"
 #include "pd_icon.h"
@@ -2113,6 +2114,7 @@ static struct pd_lvl_flow levelUpFlow;
 static bool levelUpUsed;
 // MISSIONS: the game's own mission log, read with the companion's data (NULL table = the game has none).
 static struct pd_mis_log missionLog;
+static struct pd_pmd_state pmdState; // MYSTERY DUNGEON's read (pd_pmd.c)
 static struct pd_spoilers spoilers; // SPOILERS: the running game's (pd_spoil while a supported game runs)
 /* The wall clock in ms, steady between two reads (a hunt's id, its play time): the epoch at start plus SDL's ticks. */
 static int64_t epoch_ms(void) {
@@ -6423,6 +6425,12 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
   const bool missionsOk = c->platform(c) == mPLATFORM_GBA && pd_mis_table_for(&game) != NULL;
   memset(&missionLog, 0, sizeof missionLog);
   ui.missions = c->platform(c) == mPLATFORM_GBA ? &missionLog : NULL;
+  // MYSTERY DUNGEON: Red Rescue Team's own reader and tabs (pd_pmd.c, pd_ui_pmd.c), its faces rebuilt from the cart.
+  const bool pmdOk = c->platform(c) == mPLATFORM_GBA && game.kind == PD_GAME_PMD;
+  memset(&pmdState, 0, sizeof pmdState);
+  ui.pmd = pmdOk ? &pmdState : NULL;
+  memset(ui.pmdScroll, 0, sizeof ui.pmdScroll);
+  pd_pmd_faces_load(pmdOk ? romdata : NULL, pmdOk ? (size_t)len : 0);
   // WILD PIN: retail English FireRed rev 1, LeafGreen, Emerald, Monomyth v1.0 / v1.1 and the expansion's time-of-day
   // tables, where HERE reads the ROM. A new game starts with none in.
   memset(&wildPin, 0, sizeof wildPin);
@@ -7631,6 +7639,12 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
     // The companion's data: fresh when it opens (it pauses the game), else twice a
     // second - read through the bus byte by byte, every frame cost frame time.
     // ... and at once when the battle starts waiting for something else, so its controls follow it.
+    // MYSTERY DUNGEON: its own read, on the same pace (it has no Gen 3 snapshot, so the one below runs every frame).
+    if (pmdOk && (!pmdState.valid || (companion && !companionWas) || frames % 30 == 0)) {
+      static struct pd_pmd_state fresh;
+      if (pd_pmd_read(&fresh, game.pmdEurope, read_memory, c)) // a read that fails keeps the last one
+        pmdState = fresh;
+    }
     bool battleMoved = ui.battleInput && snap.valid && pd_binput_state(&battleIn) != snap.battleState;
     if (!snap.valid || (companion && !companionWas) || (!companion && frames % 30 == 0) || battleMoved) {
       pd_snapshot_read(&snap, &game, read_memory, c);
@@ -14312,7 +14326,9 @@ static bool library_info(struct library *l, int g) {
   if (l->versions && l->versions[g][0])
     ROW(I_VERSION, "VERSION\t%s", l->versions[g]);
   if (game_support_word(support))
-    ROW(I_SUPPORT, "COMPANION\t%s", game_support_word(support));
+    ROW(I_SUPPORT, "%sCOMPANION\t%s",
+        !strcmp(supportDetail, GAME_SUPPORT_PMD_DETAIL) && menu_new(PD_NEW_MYSTERY_DUNGEON) ? PD_MENU_NEW : "",
+        game_support_word(support));
   if (pc) { // the game's own folder, whole, and the program in it that PLAY starts
     ROW(I_FOLDER, "GAME FOLDER\t%s", path);
     if (hasExe)
@@ -14585,7 +14601,9 @@ static int library_options(struct library *l, int g, bool *reload, bool *finding
     OPT(OPT_LINK, "LINK PLAY");
   }
   if (game_support_word(support)) { // the companion's support, and what it lacks (A shows it whole)
-    snprintf(supportRow, sizeof supportRow, "COMPANION\t%s", game_support_word(support));
+    snprintf(supportRow, sizeof supportRow, "%sCOMPANION\t%s",
+             !strcmp(supportDetail, GAME_SUPPORT_PMD_DETAIL) && menu_new(PD_NEW_MYSTERY_DUNGEON) ? PD_MENU_NEW : "",
+             game_support_word(support));
     OPT(OPT_SUPPORT, supportRow);
   }
   if (fileHidden || !hiddenNow)

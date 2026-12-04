@@ -1,4 +1,5 @@
 #include "pd_game.h"
+#include "pd_pmd.h"
 #include "pd_style.h"
 
 #include <stddef.h>
@@ -334,7 +335,6 @@ static const struct unsupported_rom UNSUPPORTED_ROMS[] = {
     {"0f8670a583255cff3e5b7ca71b5d7454d928fc48", "Pokémon Trading Card Game", PD_NOT_A_GAME},
     {"67949d03fd3dbfcec7903857560128ae6438110b", "Pokémon Scorched Silver", PD_NO_LAYOUT},
     {"b8b7881eaa9856b5ada99078ad1053d31cb79827", "Pokémon Pinball: Ruby & Sapphire", PD_NOT_A_GAME},
-    {"afee3b060dd5fd4a68afb1b003456aef3a2af073", "Pokémon Mystery Dungeon: Red Rescue Team", PD_NOT_A_GAME},
     {"e596e713051ca40621e028ee839fdcbe8cc8b77d", "Pokémon POKeDUEL", PD_NOT_A_GAME},
     {NULL, NULL, NULL},
 };
@@ -724,6 +724,22 @@ static void identify(struct pd_game* g) {
             g->shinyFlags = r->flags;
         }
 
+    // Mystery Dungeon: Red Rescue Team (US, Europe): its own engine and reader (pd_pmd.c), by its hash.
+    if (g->kind != PD_GAME_GB && (!strcmp(g->code, "B24E") || !strcmp(g->code, "B24P"))) {
+        bool europe = false;
+        g->cfg = NULL;
+        g->guide = PD_GUIDE_NONE;
+        g->title = "Pokémon Mystery Dungeon: Red Rescue Team";
+        if (pd_pmd_known(g->sha1, &europe)) {
+            g->kind = PD_GAME_PMD;
+            g->pmdEurope = europe;
+            g->unsupported = NULL;
+        } else {
+            g->kind = PD_GAME_NONE;
+            g->unsupported = "Not a version the companion knows";
+        }
+        return;
+    }
     for (const struct unsupported_rom* u = UNSUPPORTED_ROMS; u->sha1; u++) {
         if (strcmp(u->sha1, g->sha1)) continue;
         g->cfg = NULL;
