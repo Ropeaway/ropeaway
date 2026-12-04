@@ -29,7 +29,8 @@ the fork's README.
   in Game Boy and GBA games.
 - **Gameplay**: `WILD ENCOUNTERS`, `AUTO-RUN`, `RUN INDOORS`, `INSTANT TEXT`,
   `REUSABLE TMS`, `TRADE EVOS`, `QUICK HATCH` (Emerald), `LEVEL UP ALL` (Monomyth v1.0 and v1.1), `WILD PIN`, `SHINY ODDS`, `NUZLOCKE` (with its tab), the
-  [shiny hunt](shiny-hunt.md) counter (its `HUNT` tab and the `HUD`'s count), playing
+  [shiny hunt](shiny-hunt.md) counter (its `HUNT` tab and the `HUD`'s count), the
+  [mission log](missions.md) (its `MISSIONS` tab: Unbound, Lazarus, Super Mariomon, Odyssey), playing
   [without spoilers](spoilers.md) (`SPOILERS`), and
   `CHEATS` in GBA and DS games, with the `BUILT IN` cheats and imported cheat files.
 - **Sound**: `GAME VOLUME` and `MUTE GAME`.
@@ -72,9 +73,9 @@ and Berry Pots, and the `DEX` tab in Modern Emerald.
 
 ## Not in the desktop version yet
 
-- RetroAchievements in DS games, the `ACHIEVEMENTS` tab and the leaderboards.
-  Game Boy and Game Boy Advance games earn achievements, and the game menu
-  lists them (see [Windows](windows.md#retroachievements)).
+- The `ACHIEVEMENTS` tab and the leaderboards. Game Boy, Game Boy Advance and
+  DS games earn achievements, and a GB or GBA game's menu lists them (see
+  [Windows](windows.md#retroachievements)).
 - The rest of the `MAKEOVER` group: `PLAYER LOOK`, `RIVAL LOOK`, `TEXT LOOK` and `FOLLOWER`. `DAY AND NIGHT` is in.
 - `BATTLE BUTTONS` over the game (the desktop's `BATTLE WINGS` keep the battle
   beside it instead), `OVERLAY` frames and touch control skins.
