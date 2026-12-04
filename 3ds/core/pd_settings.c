@@ -107,6 +107,8 @@ void pd_settings_defaults(struct pd_settings* s) {
     s->docked = 0; // AUTO
     s->uiSizeDocked = 2; // LARGE: read from the couch
     s->tvSafe = 0;
+    s->discord = 1; // GAME: the game's name and time, nothing about the save
+    s->challenges = true;
     // linux/bezel.h's BEZEL_DEFAULT_SLOTS: LOCATION, CLOCK AND BATTERY, NEXT BOSS AND CAP, BADGES, PLAY TIME,
     // REPEL OR MONEY.
     static const int BEZEL_SLOTS[6] = {1, 2, 12, 6, 7, 10};
@@ -162,7 +164,8 @@ int pd_settings_with_home(int tabBar) {
     // The bar's order (pd_ui.c's UI_BAR_CHOICE): HOME, then the old pick, cut to the bar's five (the last goes under MORE).
     static const int ORDER[] = { PD_TAB_HOME, PD_TAB_PARTY, PD_TAB_DEX, PD_TAB_MAP, PD_TAB_BAG, PD_TAB_BOXES,
                                  PD_TAB_GUIDE, PD_TAB_NUZLOCKE, PD_TAB_HUNT, PD_TAB_MISSIONS, PD_TAB_CARD, PD_TAB_STATES,
-                                 PD_TAB_ACHIEVEMENTS, PD_TAB_FAME, PD_TAB_JOURNEY };
+                                 PD_TAB_ACHIEVEMENTS, PD_TAB_FAME, PD_TAB_JOURNEY,
+                                 PD_TAB_CHALLENGES };
     int out = 1 << PD_TAB_HOME, n = 1;
     for (int i = 1; i < (int) (sizeof(ORDER) / sizeof(ORDER[0])) && n < PD_MAX_BAR_TABS; i++)
         if (tabBar >> ORDER[i] & 1) {
@@ -296,6 +299,8 @@ bool pd_settings_load(struct pd_settings* s, const char* path) {
         else if (!strcmp(key, "uisizetv")) int_in(value, 0, 2, &s->uiSizeDocked);
         else if (!strcmp(key, "tvsafe")) int_in(value, 0, 2, &s->tvSafe);
         else if (!strcmp(key, "apptheme")) int_in(value, 0, 3, &s->appTheme);
+        else if (!strcmp(key, "discord")) int_in(value, 0, 2, &s->discord);
+        else if (!strcmp(key, "challenges")) s->challenges = atoi(value) != 0;
         else if (!strcmp(key, "slowspeed")) {
             int n;
             for (int i = 0; i < PD_SLOW_CHOICES; i++)
@@ -428,6 +433,7 @@ bool pd_settings_save(const struct pd_settings* s, const char* path) {
     fprintf(f, "winglook=%d\nuisize=%d\nwingroom2=%d\nstretch=%d\n", s->wingLook, s->uiSize, s->wingRoom,
             s->stretch ? 1 : 0);
     fprintf(f, "docked=%d\nuisizetv=%d\ntvsafe=%d\n", s->docked, s->uiSizeDocked, s->tvSafe);
+    fprintf(f, "discord=%d\nchallenges=%d\n", s->discord, s->challenges ? 1 : 0);
     fprintf(f, "bezel=%d\nbezelslots=%d,%d,%d,%d,%d,%d\n", s->bezelStyle, s->bezelSlots[0], s->bezelSlots[1],
             s->bezelSlots[2], s->bezelSlots[3], s->bezelSlots[4], s->bezelSlots[5]);
     static const char* const LISTS[4] = {"bartop", "barbottom", "battlebartop", "battlebarbottom"};

@@ -775,6 +775,16 @@ Every change, one line each (a pull request that changes what the fork adds upda
   than six at once is taken as another save), a shiny joining the party, NUZLOCKE partners fallen and the champion,
   each with its play time. Chips keep one kind. The first sample of a save only notes where it stands. Upstream has no
   such tab.
+- **DISCORD STATUS on the desktop host** (`SETTINGS` > `APP`): Discord rich presence over the local Discord IPC pipe
+  or socket, no network and no SDK. `GAME` (the default) shows the game and the session's start, `DETAILS` adds place,
+  badges and the lead, `OFF` never opens the pipe. Updates go out at most every 15 seconds and a missing Discord is
+  looked for every 20. The Discord application id comes from `-DPOCKET_DISCORD_APP_ID=` at build time or the
+  `POCKET_DISCORD_APP_ID` environment variable; without one the row reads `NOT IN THIS BUILD`. Upstream has none.
+- **WEEKLY CHALLENGES on the desktop host**: a `WEEKLY` tab (under `MORE`) shows this week's goals from
+  `challenges/weekly.txt` in this repository (downloaded in the background at most every six hours, kept in
+  `challenges/weekly.txt` of the data folder; `SETTINGS` > `APP` > `WEEKLY CHALLENGES` turns it off). A goal counts
+  JOURNEY lines (badges, new catches, GUIDE bosses, shinies) from START, with optional limits (a level cap, a party
+  size, play hours); progress per game in `challenges/<crc>.txt`. No server and nothing sent. Upstream has none.
 - **Launchers on the desktop host**: `--fullscreen` / `--windowed` (this start only, the saved FULLSCREEN stays),
   `--help`, unknown options ignored (never taken for a game), and full screen by itself when Steam's Big Picture or a
   Steam Deck's Game Mode starts it (`SteamTenfoot`, `SteamGamepadUI`, `SteamDeck`, gamescope). The manual's
