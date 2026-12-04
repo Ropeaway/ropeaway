@@ -12,6 +12,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "../core/pd_tr.h"
 #include "../core/pd_canvas.h"
 #include "../core/pd_card.h"
 #include "../core/pd_romart.h"
@@ -231,7 +232,7 @@ static const struct pd_layout_option PREVIEW_LAYOUTS[] = {
 static void desktop_settings(struct preview* p, struct pd_host_info* host, struct pd_settings* settings) {
     struct pd_host_info saved = *host;
     host->fullSettings = host->androidMenus = true;
-    host->hasExpand = host->hasHud = host->hasCompanionView = host->hasUpdateCheck = host->hasShaders = true;
+    host->hasExpand = host->hasHud = host->hasCompanionView = host->hasUpdateCheck = host->hasLanguage = host->hasTips = host->hasShaders = true;
     host->hasFullscreen = host->hasButtonLayout = host->hasOrientation = host->hasGameTouch = true;
     host->hasDisplayFilter = host->hasQuickMenu = host->hasButtonRows = host->hasPerf = true;
     host->hasRewind = host->hasFfMusic = host->hasSceneSpeeds = host->hasSteady = host->hasSlow = true;
@@ -251,11 +252,23 @@ static void desktop_settings(struct preview* p, struct pd_host_info* host, struc
     tap(p, HIT_TAB + PD_TAB_PARTY, 0);
     tap(p, HIT_TAB + PD_TAB_SETTINGS, 0);
     shot(p->out, p->name, "desktop-settings", p->c->px);
+    // The APP group's TIPS row (feature tip cards), scrolled into view.
+    for (int scroll = 0; scroll < 4000 && !has_hit(p, HIT_SETTING + SETTING_TIPS); scroll += 40) {
+        p->ui->settingsScroll = scroll;
+        draw(p);
+    }
+    if (has_hit(p, HIT_SETTING + SETTING_TIPS)) shot(p->out, p->name, "desktop-settings-tips", p->c->px);
+    p->ui->settingsScroll = 0;
+    draw(p);
     // GAME SPEED's list, 1.15x picked: eleven steps on one screen.
     settings->gameSpeed = 1;
     p->ui->overlay = PD_OVERLAY_PICK_SPEED;
     draw(p);
     shot(p->out, p->name, "desktop-game-speed-pick", p->c->px);
+    // LANGUAGE's list: AUTO and the six languages, each in its own words.
+    p->ui->overlay = PD_OVERLAY_PICK_LANGUAGE;
+    draw(p);
+    shot(p->out, p->name, "desktop-language-pick", p->c->px);
     p->ui->overlay = PD_OVERLAY_NONE;
     settings->gameSpeed = 0;
     draw(p);
@@ -430,6 +443,8 @@ int main(int argc, char** argv) {
         return 2;
     }
     const char *dir = argv[1], *code = argv[2], *out = argv[3], *name = argv[4];
+    // PD_PREVIEW_LANG=DE (FR, IT, ES, BR, PT): the menus in that language, whatever the setting.
+    if (getenv("PD_PREVIEW_LANG")) pd_tr_force(pd_lang_of_code(getenv("PD_PREVIEW_LANG")));
     library_shot(out, name);
     // A Game Boy fixture with its cart (code GB): the party, bag, DEX and GUIDE shots in the Game Boy look.
     gbFixture = !strcmp(code, "GB");

@@ -2,6 +2,7 @@
 // Each tab draws itself in its own file (pd_ui_party.c, _battle, _bag,
 // _settings); pd_ui_internal.h has what they share.
 #include "pd_font.h"
+#include "pd_tr.h"
 #include <stdlib.h>
 #include <string.h>
 
@@ -41,7 +42,7 @@ static const char* const TAB_LABELS[PD_TAB_COUNT] = {
 // MISSIONS' word where the game says QUESTS (Odyssey), as of the last draw.
 static const char* missionsWord = "MISSIONS";
 
-const char* ui_tab_label(enum pd_tab t) { return t == PD_TAB_MISSIONS ? missionsWord : t < PD_TAB_COUNT ? TAB_LABELS[t] : ""; }
+const char* ui_tab_label(enum pd_tab t) { return t == PD_TAB_MISSIONS ? pd_tr(missionsWord) : t < PD_TAB_COUNT ? pd_tr(TAB_LABELS[t]) : ""; }
 
 const struct pd_art* ui_tab_art(enum pd_tab t) {
     // HOME's, HUNT's and MISSIONS' tiles are ours (pd_ui_home.c, pd_ui_hunt.c, pd_ui_missions.c); the others are
@@ -339,6 +340,21 @@ static void tab_bar(struct pd_ui* ui, struct pd_canvas* c, const struct pd_game*
         pd_text(c, x + (SHOULDER_W - pd_text_width("L")) / 2, pd_text_y(by, CHIP_H), "L", PD_TITLE_TEXT, PD_TITLE_SHADOW);
         x += SHOULDER_W + CHIP_GAP;
     }
+    // Equal chips while every label fits one; a longer word (another language's) gets its width and the rest
+    // share what's left, so no label runs over its chip (upstream's rule).
+    int widths[PD_MAX_BAR_TABS + 1], textW = 0;
+    bool equal = true;
+    for (int i = 0, j = 0; i < n; i++) {
+        if (tabs[i] == PD_TAB_HOME) continue;
+        widths[j] = pd_text_width(ui_tab_label(tabs[i])) + 6;
+        textW += widths[j];
+        equal &= texts > 0 && widths[j] <= room / texts;
+        j++;
+    }
+    for (int j = 0, extra = room - textW; j < texts; j++) {
+        if (equal || extra < 0) widths[j] = room / texts + (j < room % texts ? 1 : 0);
+        else widths[j] += extra / texts + (j < extra % texts ? 1 : 0);
+    }
     for (int i = 0; i < n; i++) {
         enum pd_tab t = tabs[i];
         bool open = ui->tab == t && ui->overlay != PD_OVERLAY_MORE;
@@ -347,12 +363,13 @@ static void tab_bar(struct pd_ui* ui, struct pd_canvas* c, const struct pd_game*
             x += ICON_CHIP_W + CHIP_GAP;
             continue;
         }
-        int w = room / texts + (k < room % texts ? 1 : 0);
-        k++;
+        int w = widths[k++];
         chip(ui, c, x, w, open, HIT_TAB + (int) t);
-        int tw = pd_text_width(ui_tab_label(t));
-        pd_text(c, x + (w - tw) / 2, pd_text_y(by, CHIP_H), ui_tab_label(t), open ? PD_VALUE : PD_TITLE_TEXT,
-                open ? PD_VALUE_SHADOW : PD_TITLE_SHADOW);
+        const char* tabLabel = ui_tab_label(t);
+        int tw = pd_text_width(tabLabel);
+        if (tw > w - 4) tw = w - 4;
+        pd_text_fit(c, x + (w - tw) / 2, pd_text_y(by, CHIP_H), tw, tabLabel, open ? PD_VALUE : PD_TITLE_TEXT,
+                    open ? PD_VALUE_SHADOW : PD_TITLE_SHADOW);
         x += w + CHIP_GAP;
     }
     // MORE: lit while a tab it opens is up.
@@ -623,6 +640,10 @@ static void act(struct pd_ui* ui, int id) {
                 return;
             }
             if (ui->overlay == PD_OVERLAY_PICK_SHINY && i < PD_SHINY_CHOICES) ui->settings->shinyOdds = i;
+            if (ui->overlay == PD_OVERLAY_PICK_LANGUAGE && i <= PD_LANGS) {
+                ui->settings->language = i == 0 ? PD_LANG_AUTO : i - 1;
+                pd_tr_apply(ui->settings->language, ui->drawnGame ? ui->drawnGame->language : 0); // the new words at once
+            }
             if (ui->overlay == PD_OVERLAY_PICK_SCENE && i < PD_SCENE_SPEED_COUNT) ui->settings->sceneSpeed[ui->sceneRow] = i;
             if (ui->overlay == PD_OVERLAY_PICK_VOLUME) ui->settings->gameVolume = (i + 1) * 20;
             if ((ui->overlay == PD_OVERLAY_PICK_VIEW || ui->overlay == PD_OVERLAY_LAYOUT) && i < PD_COMPANION_VIEWS)
@@ -680,6 +701,8 @@ static void act(struct pd_ui* ui, int id) {
         ui->action = PD_ACTION_SETTINGS_CHANGED;
     } else if (id == HIT_SETTING + SETTING_THEME) {
         ui->overlay = PD_OVERLAY_PICK_THEME;
+    } else if (id == HIT_SETTING + SETTING_LANGUAGE) {
+        ui->overlay = PD_OVERLAY_PICK_LANGUAGE;
     } else if (id == HIT_SETTING + SETTING_DARK) {
         // OFF, ON, then AUTO (the system's choice) where the host can tell it.
         struct pd_settings* s = ui->settings;
@@ -804,6 +827,9 @@ static void act(struct pd_ui* ui, int id) {
         ui->action = PD_ACTION_SETTINGS_CHANGED;
     } else if (id == HIT_SETTING + SETTING_PER_GAME) {
         ui->action = PD_ACTION_PER_GAME;
+    } else if (id == HIT_SETTING + SETTING_BATTLE_BUTTONS) {
+        ui->settings->battleButtonsOff = !ui->settings->battleButtonsOff;
+        ui->action = PD_ACTION_SETTINGS_CHANGED;
     } else if (id == HIT_SETTING + SETTING_GAME_LOOK) {
         ui->action = PD_ACTION_GAME_LOOK;
     } else if (id == HIT_SETTING + SETTING_PRESET) {
@@ -817,6 +843,9 @@ static void act(struct pd_ui* ui, int id) {
         if (!st->resumeGames) st->resumeGames = true, st->resumeInstant = false;
         else if (!st->resumeInstant) st->resumeInstant = true;
         else st->resumeGames = st->resumeInstant = false;
+        ui->action = PD_ACTION_SETTINGS_CHANGED;
+    } else if (id == HIT_SETTING + SETTING_TIPS) {
+        ui->settings->tips = !ui->settings->tips;
         ui->action = PD_ACTION_SETTINGS_CHANGED;
     } else if (id == HIT_SETTING + SETTING_RECAP) {
         ui->settings->recapOnStart = !ui->settings->recapOnStart;

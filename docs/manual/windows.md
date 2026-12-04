@@ -3,7 +3,7 @@ title: Windows handhelds and PCs
 summary: Run the Linux host's PokeDaisy on a Windows handheld or PC from a portable zip, with your own games and saves.
 section: start
 order: 91
-keywords: [windows, pc, app theme, themes, look, showcase, carousel, retro, classic, console home, 16-bit, scanlines, clock, docked, dock, tv, television, couch, tv safe area, overscan, cut off edges, ui size on tv, big screen, big picture, playnite, launchbox, --docked, --handheld, stylus, right stick, pointer, 4k, uhd, 2160p, 1440p, high dpi, hidpi, display scale, ui size, too big, smaller, wing room, stretch, update, updates, check for updates, new version, rog ally, legion go, onexplayer, steam deck, portable, zip, exe, sdl, controller, fullscreen, full screen, f11, alt+enter, borderless, windowed, button layout, xbox, nintendo, a and b swapped, hotkeys, paddles, back buttons, guide, home button, share, screenshot, controls, touch, touch screen, mouse, tap, game touch, orientation, portrait, landscape, rotate, rotation, flipped, upside down, vertical screen, companion view, battle wings, side panel, glass drawer, step back, nds, ds, nintendo ds, melonds, touch screen, mouse, ds layout, touch window, second monitor, second screen, pop out, one screen, picture in picture, touch in wing, stacked, side by side, large + small, shader, shaders, xbrz, sharp, colors, colours, handheld, oled, dim companion, black panels, brightness, bezel, bezel bars, bezel style, glow, zoom in, zoom out, remap, r3, view, game folders, roms folders, roms-folders.txt, other folders, emulation folder, retroarch, saves beside games, save next to game, sav, time of day, night, berries, plant pots, heartgold, soulsilver, black, white, black 2, white 2, patch a rom, bps, patch, rom hack patch, makeover, day and night, trade saves, trade, trading, here, quick bag, save state button, close game, zoom percent, light mode, dark mode, sun, moon, theme button, layout, top bar, bottom bar, right wing, party types, next leader, level cap, area encounter, caught and seen, tip or weaknesses, retroachievements, achievements, cheevos, sign in, sign out, account, battle top bar, battle bottom bar, battle right wing, foe ivs, switch to, foe team, best matchup, catch chance, physical, special, accuracy, filter, lcd, lcd paper, scanlines, crt, subpixel, grid, gba colors, audio effects, equalizer, link play, link cable, cable club, start link, add a game, add any item, add an item, search by name, bag editor, items, balls, tms, friendship, pp boosts, pp, exp, experience, legal, legality, learnable moves, learnset, search all moves, egg moves, presets, sets, import sets, paste set, showdown, smogon, competitive, battle ready]
+keywords: [windows, pc, app theme, themes, look, showcase, carousel, retro, classic, console home, 16-bit, scanlines, clock, docked, dock, tv, television, couch, tv safe area, overscan, cut off edges, ui size on tv, big screen, big picture, playnite, launchbox, --docked, --handheld, stylus, right stick, pointer, 4k, uhd, 2160p, 1440p, high dpi, hidpi, display scale, ui size, too big, smaller, wing room, stretch, update, updates, check for updates, new version, rog ally, legion go, onexplayer, steam deck, portable, zip, exe, sdl, controller, fullscreen, full screen, f11, alt+enter, borderless, windowed, button layout, xbox, nintendo, a and b swapped, hotkeys, paddles, back buttons, guide, home button, share, screenshot, controls, touch, touch screen, mouse, tap, game touch, orientation, portrait, landscape, rotate, rotation, flipped, upside down, vertical screen, companion view, battle wings, side panel, glass drawer, step back, nds, ds, nintendo ds, melonds, touch screen, mouse, ds layout, touch window, second monitor, second screen, pop out, one screen, picture in picture, touch in wing, stacked, side by side, large + small, shader, shaders, xbrz, sharp, colors, colours, handheld, oled, dim companion, black panels, brightness, bezel, bezel bars, bezel style, glow, zoom in, zoom out, remap, r3, view, game folders, roms folders, roms-folders.txt, other folders, emulation folder, retroarch, saves beside games, save next to game, sav, time of day, night, berries, plant pots, heartgold, soulsilver, black, white, black 2, white 2, patch a rom, bps, patch, rom hack patch, makeover, day and night, trade saves, trade, trading, here, quick bag, save state button, close game, zoom percent, light mode, dark mode, sun, moon, theme button, layout, top bar, bottom bar, right wing, party types, next leader, level cap, area encounter, caught and seen, tip or weaknesses, retroachievements, achievements, cheevos, sign in, sign out, account, battle top bar, battle bottom bar, battle right wing, foe ivs, switch to, foe team, best matchup, catch chance, physical, special, accuracy, filter, lcd, lcd paper, scanlines, crt, subpixel, grid, gba colors, audio effects, equalizer, link play, link cable, cable club, start link, add a game, add any item, add an item, search by name, bag editor, items, balls, tms, friendship, pp boosts, pp, exp, experience, legal, legality, learnable moves, learnset, search all moves, egg moves, presets, sets, import sets, paste set, showdown, smogon, competitive, battle ready, button prompts, shapes, cross, circle, square, triangle, per game buttons, game buttons per game, language, translation, translated, french, german, italian, spanish, portuguese, brazilian, francais, deutsch, italiano, espanol, portugues, menus in my language, tips, feature tips, tip card, no thanks, try it, collection, all my pokemon, every save, find a pokemon, shiny only]
 ---
 
 The Windows version is the [Linux host](linux.md) built for Windows: the same
@@ -257,6 +257,8 @@ Press `X`, right click or hold a finger on a game for its options:
 - **`HIDE`** keeps the game out of the list (see above); on a hidden game it
   reads `INCLUDE` and puts it back. **`HIDE FOLDER`** does the same for every
   game in its folder (`INCLUDE FOLDER` on a hidden one).
+- **`GAME BUTTONS`** gives the game its own buttons, or puts it back on the
+  buttons every game uses (see [Button layout and hotkeys](#button-layout-and-hotkeys)).
 - **`ADD TO DESKTOP`** puts a shortcut on your desktop that starts PokeDaisy
   straight into this game, with the game's box art as its icon (a PC fan game
   with no box art gets its own program's icon). On Linux it is a `.desktop`
@@ -458,6 +460,29 @@ buttons, `HOTKEYS`, `FULLSCREEN`, `RUMBLE`, `BATTERY SAVER`, `RESUME GAMES`,
 still changes it everywhere. Turn `THIS GAME ONLY` off to put the game back on
 your usual settings; what it had of its own is forgotten.
 
+### Tips
+
+`TIPS` (in `SETTINGS`, `APP`, on at first) shows a small card now and then
+about a feature you haven't tried yet, like `EXPAND` and the zoom, the
+`QUICK MENU`, clicking the `HUD`, the PC from anywhere or `AUTO-RUN`. The first
+one waits until you've played about half an hour, and there are always at least
+5 minutes of play between two cards. A card only comes up while you're walking
+around the field, at the top of the game, never in a battle, a menu or the
+companion.
+
+Some cards come when the feature would help right then: `AUTO-RUN` after you've
+held B to run for a while, `WILD ENCOUNTERS` after a few wild battles in a row,
+and `REUSABLE TMS` right after a TM gets used up.
+
+- Click its right button (`TURN ON`, `SHOW ME`, `OPEN IT` and so on) and it
+  does the thing at once.
+- Click `NO THANKS` and that card never comes back.
+- Leave it and it goes by itself when its bar runs out. It may come back once,
+  much later. With only a controller, this is how a card goes away.
+
+A feature you already use never gets a card. What the cards have shown is kept
+in `tips.ini` in your data folder. Turn `TIPS` off to stop them.
+
 `BATTERY SAVER` (in `SETTINGS`, `APP`) helps a handheld PC last longer.
 `AUTO`, the first choice, saves only while you're on battery and reads
 `AUTO, SAVING` then; `ON` always saves, `OFF` never does. While it saves, fast
@@ -624,6 +649,26 @@ It works with the same GBA saves as `EDIT SAVE`.
   each backed up first and checked the same way as `EDIT SAVE`. If the second
   can't be written, the first is put back.
 
+### Collection
+
+`SETTINGS` > `LIBRARY` > `COLLECTION` shows every Pokemon in all your saves in
+one list: the party and every box of each game whose save `EDIT SAVE` can read.
+The title counts them, and how many different kinds you have. Each row shows the
+Pokemon's number, name and level, with a `SHINY` tag on a shiny one, and the
+line under the list says which game it's in and where (`PARTY` or its box).
+
+- `SEARCH` types a part of a name or a species to find.
+- `GAME` shows one game's Pokemon, or `ALL GAMES`.
+- `SHINY ONLY` shows just the shiny ones.
+- `SORT` puts them `BY NUMBER` (the Pokedex's order), `BY LEVEL` (highest first)
+  or `BY GAME` (each save's party, then its boxes).
+
+Pick a Pokemon to `OPEN` its save in the save editor, straight on that Pokemon,
+or to `TRADE` it to another of your saves with `TRADE SAVES`, already picked on
+its side. `TRADE` is for a Pokemon in a PC box of a GBA game, when you have a
+second one. `COLLECTION` itself never changes a save: the editor and the trade
+back each one up before they write it.
+
 ### Link play
 
 `LINK PLAY` in a GBA game's options, or `SETTINGS` > `LIBRARY` > `LINK PLAY`,
@@ -762,6 +807,23 @@ two swap, so no button is ever left out by accident. `RESET CONTROLLER` and
 every menu; a DS game keeps its own buttons. While you haven't changed a side,
 the controller follows `BUTTON LAYOUT` as before.
 
+A game can have buttons of its own. In the game list, press X on the game and
+pick `GAME BUTTONS` (it reads `ALL GAMES'` until you change it). `GIVE IT ITS OWN
+BUTTONS` starts from the buttons every game uses and opens `GAME BUTTONS` for that
+game alone, with its name at the top. Change rows the same way; `CONTROLLER AS ALL
+GAMES` and `KEYBOARD AS ALL GAMES` copy that side back. They are kept in
+`DATA\game-controls\`, one file per game, and used whenever that game runs.
+`USE ALL GAMES' BUTTONS` deletes that game's own file. `BUTTON LAYOUT` and
+`BUTTON PROMPTS` stay the same for every game.
+
+`BUTTON PROMPTS`, under `BUTTON LAYOUT`, says how the help bars at the foot of
+each menu name the buttons. `AUTO` (the default) writes what is printed on your
+controller: on a controller with shapes on its buttons you see the cross,
+circle, square and triangle, and on a lettered one the letter of the button that
+does the job, even when `BUTTON LAYOUT` or `GAME BUTTONS` moved it. `LETTERS`
+always writes the game's own A, B, X and Y, and `SHAPES` always writes shapes.
+With only a keyboard, the bars keep the game's letters.
+
 `TURBO A` and `TURBO B`, at the end of each list, press A or B over and over
 for as long as you hold them: good for mashing through text. `TURBO RATE` (in
 `SPEED OPTIONS`) sets how fast: 8, 15 (the default) or 30 times a second.
@@ -822,9 +884,9 @@ SWAP SCREENS jobs work only in DS games. Everything is kept in `DATA\settings.in
 The game list's `SETTINGS` (in the bar at its top, or `Y`) is in the app's groups: `SCREEN`
 (`APP THEME`, `VIEW`, `COMPANION VIEW`, `DS LAYOUT`, `DS WING SIDE`, `TOUCH WINDOW`, `LAYOUT` and `DISPLAY OPTIONS`, which has
 `SHADER`, `COLORS`, `DIM COMPANION`, `FULLSCREEN`, `ORIENTATION` and
-`GAME TOUCH`), `LIBRARY` (`GAME FOLDERS`, `PATCH A ROM`, `TRADE SAVES`, `SAVE BACKUPS`, `LINK PLAY`, `BOX ART DOWNLOAD`,
+`GAME TOUCH`), `LIBRARY` (`GAME FOLDERS`, `PATCH A ROM`, `TRADE SAVES`, `COLLECTION`, `SAVE BACKUPS`, `LINK PLAY`, `BOX ART DOWNLOAD`,
 `ART STYLE`, `STEAMGRIDDB KEY`, `BOX ART LOCATION`, `ADD ALL TO STEAM`), `CONTROLS` (`GAME BUTTONS`,
-`HOTKEYS`) and `APP` (`CHECK FOR UPDATES`, `RUN SETUP`, `VERSION`). The companion's
+`HOTKEYS`) and `APP` (`LANGUAGE`, `CHECK FOR UPDATES`, `RUN SETUP`, `VERSION`). The companion's
 `SETTINGS` has the same rows (see "Where the settings are" below).
 
 `ORIENTATION` turns the whole picture for a screen that is mounted another way:
@@ -847,6 +909,26 @@ it picks the screen for that start, and `--data FOLDER` uses another data
 folder than the one beside the program. Started from Steam's Big Picture or a
 Steam Deck's Game Mode, it goes full screen by itself. See
 [Steam, Playnite and other launchers](launchers.md) for each launcher's setup.
+
+### Language
+
+`LANGUAGE` (in `SETTINGS`, `APP`, in the game list and in the companion) puts
+the menus in French, German, Italian, Spanish or Portuguese, with Brazil's and
+Portugal's Portuguese as two choices. Each language is listed in its own words,
+so you can find yours whatever the menus are in, and the menus switch as soon
+as you pick it.
+
+It starts on `AUTO`. In a game, `AUTO` follows the game's language: a German
+cart puts the menus in German. In the game list, and in a game whose language
+the menus don't have, it follows your computer's language, and English when the
+menus don't have that one either. No game came out in Portuguese, so with your
+computer set to Portuguese, `AUTO` shows Portuguese over an English game too.
+
+The words are the Android app's. The rows only the desktop has (the shaders,
+`DOCKED`, the box art rows and the like) stay in English for now, and the
+names from your game (its Pokemon, moves, items and places) are always in the
+game's own language. Japanese and Korean aren't in the list yet, since the
+desktop's fonts don't have their letters.
 
 ## Companion views
 
@@ -954,11 +1036,11 @@ sense on a phone (touch controls, the second screen, sign ins) are left out.
 | `FF / SPEED` | `FF`, `FF SPEED`, `GAME SPEED`, `REWIND`, `SPEED OPTIONS` (`SCENE SPEEDS`, `FF MODE`, `FF MUSIC`, `SLOW SPEED`, `TURBO RATE`) | |
 | `SOUND` | `GAME VOLUME`, `MUTE GAME` | |
 | `GAMEPLAY` | `WILD ENCOUNTERS`, `AUTO-RUN`, `RUN INDOORS`, `INSTANT TEXT`, `REUSABLE TMS`, `SKIP ANIMATIONS`, `TRADE EVOS`, `QUICK HATCH`, `LEVEL UP ALL`, `WILD PIN`, `SHINY ODDS`, `NUZLOCKE`, `CHEATS` (GBA games) | `LEVEL CAP` |
-| `SCREEN` | `ASPECT`, `ZOOM`, `AUTO ZOOM IN`, `LOOK AROUND`, `HUD`, `DISPLAY OPTIONS`, `COMPANION VIEW`, `VIEW`, `THEME`, `DARK MODE`, `FPS / CPU` | `COMPANION VIEW` adds `BATTLE WINGS`, `WINGS`, `GLASS DRAWER` and `STEP BACK` |
+| `SCREEN` | `ASPECT`, `ZOOM`, `AUTO ZOOM IN`, `LOOK AROUND`, `HUD`, `BATTLE BUTTONS`, `DISPLAY OPTIONS`, `COMPANION VIEW`, `VIEW`, `THEME`, `DARK MODE`, `FPS / CPU` | `COMPANION VIEW` adds `BATTLE WINGS`, `WINGS`, `GLASS DRAWER` and `STEP BACK` |
 | `SCREEN` > `DISPLAY OPTIONS` | `SHADER`, `PRESET`, `COLORS`, `FILTER`, `GRID`, `DIM COMPANION`, `BACKGROUND`, `UI SIZE`, `WING ROOM`, `WING LOOK`, `STRETCH`, `REDUCE MOTION` | `LOOK`, `FULLSCREEN`, `ORIENTATION`, `GAME TOUCH` |
 | `COMPANION` | `BATTLE INFO`, `BATTLE HINTS`, `BATTLE VIEW`, `ONE-TAP MOVES`, `FOE IVS`, `BATTLE FOCUS`, `TAB BAR`, `HOME TAB` | |
-| `CONTROLS` | `GAME BUTTONS`, `HOTKEYS`, `QUICK MENU` | `RUMBLE`; `CONTROL HINTS` (the controls under a PC fan game's picture, on at first); `GAME BUTTONS` > `BUTTON LAYOUT`; `HOTKEYS` sets which button opens the quick menu, the companion and the HUD cursor |
-| `APP` | | `BATTERY SAVER`, `THIS GAME ONLY`, `RESUME GAMES`, `RECAP ON START`, `CHECK FOR UPDATES`, `DISCORD STATUS`, `WEEKLY CHALLENGES` |
+| `CONTROLS` | `GAME BUTTONS`, `HOTKEYS`, `QUICK MENU` | `RUMBLE`; `CONTROL HINTS` (the controls under a PC fan game's picture, on at first); `GAME BUTTONS` > `BUTTON LAYOUT` and `BUTTON PROMPTS`; `HOTKEYS` sets which button opens the quick menu, the companion and the HUD cursor |
+| `APP` | `LANGUAGE`, `TIPS` | `BATTERY SAVER`, `THIS GAME ONLY`, `RESUME GAMES`, `RECAP ON START`, `CHECK FOR UPDATES`, `DISCORD STATUS`, `WEEKLY CHALLENGES` |
 
 Under the list are `CLOSE GAME` and `RESTART GAME`. Pages open with A and close
 with B. A DS game's companion keeps its own `SETTINGS` (the gear tab), which has

@@ -217,6 +217,9 @@ Every change, one line each (a pull request that changes what the fork adds upda
 - **WHERE WAS I** on the desktop host: back at a GBA or Game Boy game after an hour or more, a card shows where you
   are, play time, badges, the party, the next boss against your top level and what's left to do here
   (`SETTINGS > APP > RECAP ON START`, on).
+- **Per-game buttons and BUTTON PROMPTS** on the desktop host: a game's options in the game list give it its own
+  `GAME BUTTONS` (kept in `DATA/game-controls/`), and `BUTTON PROMPTS` (`AUTO`, `LETTERS`, `SHAPES`) names the help
+  bars' buttons as your controller prints them, shapes included, following `BUTTON LAYOUT` and `GAME BUTTONS`.
 - **COMPANION VIEW** on the desktop host: `BATTLE WINGS`, `WINDOW`, `SIDE PANEL`, `WINGS`, `GLASS DRAWER` and
   `STEP BACK`.
 - **Controllers**: hot plugging, several at once (a handheld's own controls and an Xbox pad together).
@@ -269,6 +272,10 @@ Every change, one line each (a pull request that changes what the fork adds upda
   for a screen mounted upright or upside down.
 - **Android's settings menus** on the desktop host: the companion's `SETTINGS` in the app's groups and order, and
   a picker for `COMPANION VIEW` and `DS LAYOUT` that draws every choice, from the companion or the game list.
+- **LANGUAGE** on the desktop host (`SETTINGS` > `APP`, in the game list and the companion): the Android app's
+  translations of the companion and the menus in French, German, Italian, Spanish and Brazil's and Portugal's
+  Portuguese. `AUTO` follows the game's language, else the computer's. Rows only the desktop has stay in English for
+  now, and Japanese and Korean wait for their letters in the fonts.
 - **Game grid with box art** on the desktop host: the game list is a grid of box art (libretro thumbnails, then
   SteamGridDB with your own key; your own picture wins), each game with its system, `ORIGINAL` / `ROM HACK` and its
   version; `GAME FOLDERS` and `SETTINGS` in a slim top bar; `CHOOSE BOX ART` (a picker over every cover found, see below) and
@@ -759,6 +766,11 @@ Every change, one line each (a pull request that changes what the fork adds upda
   record re-read first, every write put back if one fails. Level evolutions (and level + ATTACK vs DEFENSE) happen
   silently with the rename and Pokédex marks; `ASK FOR EACH` asks the moves one at a time. Achievements pause for the
   rest of the game once it's used. Not offered in v1.2, whose DEX tables the desktop doesn't read yet.
+- **BATTLE BUTTONS on the desktop host**, as on Android's single screen: in a single battle of a game with battle
+  input, `FIGHT` / `POKéMON` / `RUN` are drawn at the top right on the player's pick (beside a narrow game, inside it
+  with the wings out) and clicked; `FIGHT` and `POKéMON` open the move and party lists (`BEST` / `OUT`, greyed rows part
+  see-through over the game). The companion's `BATTLE` tab now drives the battle too, and closes after a pick so the
+  game plays it. `SETTINGS` > `SCREEN` > `BATTLE BUTTONS` turns them off (saved as `nobattlebuttons`).
 - **SPOILERS on the desktop host**, as on Android: SETTINGS > COMPANION > SPOILERS (`SHOW` / `HIDE`, per game; a new
   save is asked once it's in the game, a save further on the first time the DEX or GUIDE opens). On `HIDE` the DEX's
   unseen entries are `-----` and shut (`SHOW IT`), EVOLVE's unseen names and MOVES' moves past the party's level are
@@ -785,7 +797,8 @@ Every change, one line each (a pull request that changes what the fork adds upda
   looked for every 20. The Discord application id comes from `-DPOCKET_DISCORD_APP_ID=` at build time or the
   `POCKET_DISCORD_APP_ID` environment variable; without one the row reads `NOT IN THIS BUILD`. Upstream has none.
 - **WEEKLY CHALLENGES on the desktop host**: a `WEEKLY` tab (under `MORE`) shows this week's goals from
-  `challenges/weekly.txt` in this repository (downloaded in the background at most every six hours, kept in
+  `weekly.txt` of the public kinetic-hq/weekly-challenges repository, a copy of this repository's
+  `challenges/weekly.txt` (downloaded in the background at most every six hours, kept in
   `challenges/weekly.txt` of the data folder; `SETTINGS` > `APP` > `WEEKLY CHALLENGES` turns it off). A goal counts
   JOURNEY lines (badges, new catches, GUIDE bosses, shinies) from START, with optional limits (a level cap, a party
   size, play hours); progress per game in `challenges/<crc>.txt`. No server and nothing sent. Upstream has none.
@@ -798,6 +811,17 @@ Every change, one line each (a pull request that changes what the fork adds upda
   straight into the signed-in player's `shortcuts.vdf` (read and written back whole; a backup first; nothing while
   Steam runs), each starting the game, tagged `PokeDaisy`, with the tall box art as the capsule and its icon, and with
   a SteamGridDB key the hero, logo and wide grid fetched in the background. The player's own Steam art stays.
+- **COLLECTION on the desktop host**, as on Android: `SETTINGS` > `LIBRARY` > `COLLECTION` reads every save the save
+  editor can (GBA, and HeartGold / SoulSilver / Platinum with the DS build) and lists each party and box Pokémon in one
+  list, with `SEARCH` (a name or a species), `GAME`, `SHINY ONLY` and `SORT` (`BY NUMBER` / `BY LEVEL` / `BY GAME`); the
+  line under the list names its game and box. Picking one opens its save in the editor on it, or TRADE SAVES with its
+  slot already picked (GBA PC Pokémon). Read only itself. The `GRID` / `CARDS` views and `PAL PARK` aren't ported.
+- **TIPS on the desktop host**, as on Android: `SETTINGS` > `APP` > `TIPS` (on at first) shows a TIP card at the top
+  of the game now and then about a feature not tried yet (ZOOM, EXPAND, QUICK MENU, clicking the HUD, the PC, AUTO-RUN,
+  WILD ENCOUNTERS, REUSABLE TMS) with the app's scheduler rules: 30 min of field play first, 5 min between cards, a calm
+  field only, moments first (B held while walking, three wild battles in three minutes, a TM used up), never for a
+  feature already used. NO THANKS / TRY IT are clicked; unanswered, the bar runs out and it may come back once an hour
+  later. Kept in `tips.ini`. The FLY card (no region-map read yet) and the DS triggers card are left out.
 - **RetroAchievements in DS games on the desktop host** (melonDS), as on Android: a DS cart's set is found by
   rcheevos' DS hash of the file and read over RA's DS map (main RAM, the ARM9's data TCM). Its lines show one after
   another at the top of the game, the pause menu's states keep the progress (`<state>.ra`), and achievements pause

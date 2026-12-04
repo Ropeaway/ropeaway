@@ -33,11 +33,20 @@ the fork's README.
   [mission log](missions.md) (its `MISSIONS` tab: Unbound, Lazarus, Super Mariomon, Odyssey), playing
   [without spoilers](spoilers.md) (`SPOILERS`), and
   `CHEATS` in GBA and DS games, with the `BUILT IN` cheats and imported cheat files.
+- **Battles**: the `BATTLE` tab's buttons press the game's own menus, and
+  [`BATTLE BUTTONS`](battle.md#on-one-screen-battle-buttons) put `FIGHT`,
+  `POKéMON` and `RUN` over the game on your turn.
 - **Sound**: `GAME VOLUME` and `MUTE GAME`.
 - **Look**: `THEME`, `DARK MODE` and `VIEW` (`RETRO` or `MODERN`; see
   [Windows](windows.md#view)).
+- **Language**: `LANGUAGE`, with the companion's menus in French, German,
+  Italian, Spanish and both Portuguese choices (see
+  [Windows](windows.md#language)).
 - **Saves**: a backup of your save each time a game starts, `RESUME GAMES`, and
   states that never hold the save.
+- **Tips**: `TIPS`, the cards about features you haven't tried yet, with the
+  same timing (see [Windows](windows.md#tips)). The FLY card and the DS
+  triggers card aren't in the desktop version yet.
 
 ## Done the desktop's way
 
@@ -58,7 +67,10 @@ the fork's README.
 - **Save editing**: `EDIT SAVE` in a game's options changes money, the bag and
   your Pokemon in the GBA games and English HeartGold, SoulSilver and Platinum, with a
   backup first. Moving Pokemon between the party and the boxes and trading
-  between two saves (TRADE SAVES) work too, in the GBA games.
+  between two saves (TRADE SAVES) work too, in the GBA games. `COLLECTION`
+  lists every Pokemon in all your saves, in `SETTINGS` > `LIBRARY` (see
+  [Windows](windows.md#collection)); its `GRID` and `CARDS` views and `PAL PARK`
+  aren't in the desktop version yet.
 - **Updates**: the program updates itself from this version's releases.
 - **Cheat codes**: with no keyboard on the companion, you copy a code and pick
   `ADD FROM CLIPBOARD`, and cheat files come from the `cheats` folder or are
@@ -78,9 +90,9 @@ and Berry Pots, and the `DEX` tab in Modern Emerald.
   Boy or Game Boy Advance game's companion has the tab and the leaderboards (see
   [Windows](windows.md#retroachievements)).
 - The rest of the `MAKEOVER` group: `PLAYER LOOK`, `RIVAL LOOK`, `TEXT LOOK` and `FOLLOWER`. `DAY AND NIGHT` is in.
-- `BATTLE BUTTONS` over the game (the desktop's `BATTLE WINGS` keep the battle
-  beside it instead), `OVERLAY` frames and touch control skins.
-- Feature tips and the app's other languages: the desktop version is in English.
+- `OVERLAY` frames and touch control skins.
+- Japanese and Korean menus (their letters aren't in the
+  desktop's fonts yet).
 
 If something you use on Android matters to you on a PC, ask for it on the
 fork's issues page.

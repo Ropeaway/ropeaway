@@ -6,6 +6,7 @@
 #include <string.h>
 
 #include "pd_icon.h"
+#include "pd_tr.h"
 #include "pd_nuzlocke.h"
 #include "pd_snapshot.h"
 #include "pd_tables.h"
@@ -25,7 +26,7 @@ static int rowCount;
 static char hereName[PD_NUZ_NAME]; // where the player stood when the tab was last drawn (a Pokemon marked fainted)
 
 static const char* outcome_label(enum pd_nuz_outcome o) {
-    return o == PD_NUZ_NOW ? "NOW" : o == PD_NUZ_CAUGHT ? "CAUGHT" : "MISSED";
+    return pd_tr(o == PD_NUZ_NOW ? "NOW" : o == PD_NUZ_CAUGHT ? "CAUGHT" : "MISSED");
 }
 
 static int add_row(enum nuz_row kind, int key) {
@@ -78,7 +79,7 @@ static void off_page(struct pd_ui* ui, struct pd_canvas* c, const struct pd_nuzl
     int x = MARGIN, w = c->w - 2 * MARGIN;
     int f = pd_title_box(c, x, CONTENT_Y, w, TITLE_H, PD_TITLE_FILL);
     int ty = pd_text_y(CONTENT_Y, TITLE_H);
-    pd_text(c, x + f + 6, ty, "NUZLOCKE", PD_TITLE_TEXT, PD_TITLE_SHADOW);
+    pd_text(c, x + f + 6, ty, pd_tr("NUZLOCKE"), PD_TITLE_TEXT, PD_TITLE_SHADOW);
     const char* state = n && n->supported ? "OFF" : "N/A";
     pd_text(c, x + w - f - 6 - pd_text_width(state), ty, state, PD_TITLE_TEXT, PD_TITLE_SHADOW);
     int lh = c->h - LIST_Y - MARGIN;
@@ -94,7 +95,7 @@ static void off_page(struct pd_ui* ui, struct pd_canvas* c, const struct pd_nuzl
                            "NUZLOCKE tracking is off for this game. Turn it on and the companion keeps score of your run: "
                            "only the first wild POKéMON in each area counts, and a POKéMON that faints is out for good.",
                            PD_LABEL, PD_LABEL_SHADOW) + 6;
-    y += 16 * pd_text_wrap(c, ix, y, iw, 16, 3, "You can turn it off again in SETTINGS, under GAMEPLAY.", PD_MUTED,
+    y += 16 * pd_text_wrap(c, ix, y, iw, 16, 3, pd_tr("You can turn it off again in SETTINGS, under GAMEPLAY."), PD_MUTED,
                            PD_MUTED_SHADOW) + 8;
     ui->startId = HIT_NUZ_ON;
     ui_button(ui, c, ix, y, iw, 26, "TURN ON", HIT_NUZ_ON);
@@ -111,7 +112,7 @@ void ui_nuzlocke_tab(struct pd_ui* ui, struct pd_canvas* c, const struct pd_game
     int x = MARGIN, w = c->w - 2 * MARGIN;
     int f = pd_title_box(c, x, CONTENT_Y, w, TITLE_H, PD_TITLE_FILL);
     int ty = pd_text_y(CONTENT_Y, TITLE_H);
-    pd_text(c, x + f + 6, ty, "NUZLOCKE", PD_TITLE_TEXT, PD_TITLE_SHADOW);
+    pd_text(c, x + f + 6, ty, pd_tr("NUZLOCKE"), PD_TITLE_TEXT, PD_TITLE_SHADOW);
     char buf[96], sub[96], nameBuf[32];
     snprintf(buf, sizeof(buf), "%d ALIVE, %d FAINTED", pd_nuz_alive(r), pd_nuz_dead(r));
     pd_text(c, x + w - f - 6 - pd_text_width(buf), ty, buf, PD_TITLE_TEXT, PD_TITLE_SHADOW);
@@ -147,8 +148,8 @@ void ui_nuzlocke_tab(struct pd_ui* ui, struct pd_canvas* c, const struct pd_game
         const struct pd_nuz_mon* m = &r->mons[i];
         if (m->dead) continue;
         snprintf(buf, sizeof(buf), "Lv%d", m->level);
-        if (*m->areaName) snprintf(sub, sizeof(sub), "Joined in %s", m->areaName);
-        else snprintf(sub, sizeof(sub), "With you from the start");
+        if (*m->areaName) snprintf(sub, sizeof(sub), pd_tr("Joined in %s"), m->areaName);
+        else snprintf(sub, sizeof(sub), "%s", pd_tr("With you from the start"));
         entry(ui, c, g, ix, &y, iw, m->species, m->name, buf, sub, add_row(ROW_TEAM, i), top, bottom);
     }
 
@@ -166,7 +167,7 @@ void ui_nuzlocke_tab(struct pd_ui* ui, struct pd_canvas* c, const struct pd_game
             const struct pd_nuz_mon* m = &r->mons[i];
             if (!m->dead) continue;
             snprintf(buf, sizeof(buf), "Lv%d", m->diedLevel);
-            snprintf(sub, sizeof(sub), "Fainted in %s", m->diedIn);
+            snprintf(sub, sizeof(sub), pd_tr("Fainted in %s"), m->diedIn);
             entry(ui, c, g, ix, &y, iw, m->species, m->name, buf, *m->diedIn ? sub : NULL, add_row(ROW_GRAVE, i), top, bottom);
         }
     }
@@ -197,14 +198,14 @@ void ui_nuzlocke_overlay(struct pd_ui* ui, struct pd_canvas* c) {
         const struct pd_nuz_mon* m = ui->nuzKey >= 0 && ui->nuzKey < n->run.monCount ? &n->run.mons[ui->nuzKey] : NULL;
         if (ui->nuzConfirm == ROW_NEW_RUN) {
             ui_confirm(ui, c, "NEW RUN?",
-                       "Forgets every encounter and fainted POKéMON of this run. Your party right now starts the new one.", "YES");
+                       pd_tr("Forgets every encounter and fainted POKéMON of this run. Your party right now starts the new one."), "YES");
         } else if (m && ui->nuzConfirm == ROW_TEAM) {
-            snprintf(title, sizeof(title), "%s FAINTED?", m->name);
-            snprintf(text, sizeof(text), "Marks %s as out of the run, as if it had fainted.", m->name);
+            snprintf(title, sizeof(title), pd_tr("%s FAINTED?"), m->name);
+            snprintf(text, sizeof(text), pd_tr("Marks %s as out of the run, as if it had fainted."), m->name);
             ui_confirm(ui, c, title, text, "YES");
         } else if (m) {
-            snprintf(title, sizeof(title), "BRING BACK %s?", m->name);
-            snprintf(text, sizeof(text), "Puts %s back in the run, for a faint that shouldn't count.", m->name);
+            snprintf(title, sizeof(title), pd_tr("BRING BACK %s?"), m->name);
+            snprintf(text, sizeof(text), pd_tr("Puts %s back in the run, for a faint that shouldn't count."), m->name);
             ui_confirm(ui, c, title, text, "YES");
         }
     }

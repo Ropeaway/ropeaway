@@ -9,6 +9,7 @@
 #include "pd_level_up.h"
 #include "pd_spoilers.h"
 #include "pd_style.h"
+#include "pd_tr.h"
 #include "pd_ui.h"
 
 // Where a tab's content starts: the tab bar is along the bottom, like the app's
@@ -231,6 +232,9 @@ enum setting_row {
     SETTING_SLOW_SPEED, // hosts with hasSlow: SPEED OPTIONS' SLOW SPEED (PD_SLOW_SPEEDS), steps in place
     SETTING_TURBO_RATE, // ... and TURBO RATE (PD_TURBO_RATES), steps in place
     SETTING_SKIP_ANIMS, // hosts with hasSkipAnims: SKIP ANIMATIONS, flips in place
+    SETTING_BATTLE_BUTTONS, // hosts with hasBattleButtons: flips in place
+    SETTING_LANGUAGE, // hosts with hasLanguage: a pick-list, AUTO first
+    SETTING_TIPS,     // hosts with hasTips: ON / OFF, flips in place
     SETTING_APP_VIEW, // hosts with hasView: RETRO / MODERN, flips in place
 };
 _Static_assert(SETTING_APP_VIEW < 1000, "HIT_SETTING + a row stays inside its 49000..49999 range");

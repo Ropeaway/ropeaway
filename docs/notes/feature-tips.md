@@ -15,3 +15,13 @@ never for a feature the player used (`FeatureTips.used`, called where each featu
 comes back once, an hour later. Two screens: the card is on the companion (`CompanionSettings.showsTips`); one screen: top
 centre of the HUD's view. `PokeDaisyActivity.tickTips` / `tipAvailable` / `tryTip`. A new tip: a `TipId`, its text, where
 it's used, its availability and its TRY IT, the manual's TIPS section.
+
+## The desktop host (linux/main.c, 3ds/core/pd_tips.c)
+
+The scheduler, moments, texts and card are ported to C in `pd_tips.c` (`linux-tips-test` covers the rules, the
+`tips.ini` round trip and the card's buttons; `PD_TIPS_SHOTS=<dir>` writes every card). The host draws the card over
+`QUICK_CLEAR` at the top centre of the game rect (`tip_present`, after `render_lcd`), at most 360 canvas px wide; clicks
+only (a controller lets it run out). `tip_offer` answers availability from what the running game has; FLY and
+DS_TRIGGERS are never offered (no region-map read on the desktop; DS games run their own loop). `POCKET_TIP=<key>`
+forces a card up for headless looks. The HUD tip's words say "click", not "tap".
+

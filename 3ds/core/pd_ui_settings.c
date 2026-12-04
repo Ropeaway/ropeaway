@@ -6,6 +6,7 @@
 #include <string.h>
 
 #include "pd_layout_pick.h"
+#include "pd_tr.h"
 #include "pd_ui_internal.h"
 #include "pd_cheats.h"
 #include "pd_new.h"
@@ -95,6 +96,8 @@ static void setting(struct pd_ui* ui, struct pd_canvas* c, int x, int* y, int w,
 
 // A row shown, not tappable (LOAD STATE with none yet, ASPECT N/A).
 static void muted_row(struct pd_canvas* c, int x, int* y, int w, const char* label, const char* value) {
+    label = pd_tr(label);
+    value = pd_tr(value);
     pd_text(c, x, pd_text_y(*y, ROW_H), label, PD_MUTED, PD_MUTED_SHADOW);
     int vx = x + w * 42 / 100, past = x + pd_text_width(label) + 8;
     pd_text(c, vx < past ? past : vx, pd_text_y(*y, ROW_H), value, PD_MUTED, PD_MUTED_SHADOW);
@@ -115,6 +118,7 @@ static void zoom_row(struct pd_ui* ui, struct pd_canvas* c, int x, int* y, int w
 }
 
 static void group(struct pd_canvas* c, int x, int* y, const char* title) {
+    title = pd_tr(title);
     *y += 3;
     // Gen 1's value colour is the rows' black: its titles are a black band (groupTitleFill).
     if (pd_cur->groupTitleFill != PD_NO_SHADOW) pd_fill(c, x - 4, *y + 1, pd_text_width(title) + 8, ROW_H - 2, pd_cur->groupTitleFill);
@@ -493,6 +497,11 @@ static void full_rows(struct pd_ui* ui, struct pd_canvas* c, const struct pd_gam
         }
     }
     if (host->hasHud) setting(ui, c, ix, &y, iw, SETTING_HUD, "HUD", on_off(st->hud));
+    if (host->hasBattleButtons) {
+        int ry = y;
+        setting(ui, c, ix, &y, iw, SETTING_BATTLE_BUTTONS, "BATTLE BUTTONS", on_off(!st->battleButtonsOff));
+        if (host->newTags & (1u << PD_NEW_BATTLE_BUTTONS)) ui_new_badge(c, ix, ry, "BATTLE BUTTONS");
+    }
     page_row(ui, c, ix, &y, iw, SETTING_PAGE_DISPLAY, "DISPLAY OPTIONS");
     if (host->hasCompanionView)
         setting(ui, c, ix, &y, iw, SETTING_VIEW, "COMPANION VIEW", pd_companion_view_name(st->companionView));
@@ -520,12 +529,12 @@ static void full_rows(struct pd_ui* ui, struct pd_canvas* c, const struct pd_gam
         setting(ui, c, ix, &y, iw, SETTING_SPOILERS, "SPOILERS", pd_spoil_hiding() ? "HIDE" : "SHOW");
         if (host->newTags & (1u << PD_NEW_SPOILERS)) ui_new_badge(c, ix, ry, "SPOILERS");
     }
-    snprintf(buf, sizeof(buf), "%d TABS", ui_bar_count(ui));
+    snprintf(buf, sizeof(buf), pd_tr("%d TABS"), ui_bar_count(ui));
     setting(ui, c, ix, &y, iw, SETTING_TAB_BAR, "TAB BAR", buf);
     {
         int ry = y, hidden = st->homeHidden, shown = 0;
         for (int k = 0; k < 3; k++) shown += !(hidden >> k & 1);
-        snprintf(buf, sizeof(buf), "%d CARDS", shown);
+        snprintf(buf, sizeof(buf), "%d %s", shown, pd_tr("CARDS"));
         setting(ui, c, ix, &y, iw, SETTING_PAGE_HOME_TAB, "HOME TAB", buf);
         if (host->newTags & (1u << PD_NEW_HOME)) ui_new_badge(c, ix, ry, "HOME TAB");
     }
@@ -537,8 +546,13 @@ static void full_rows(struct pd_ui* ui, struct pd_canvas* c, const struct pd_gam
         if (host->hasQuickMenu) page_row(ui, c, ix, &y, iw, SETTING_PAGE_QUICK, "QUICK MENU");
         if (host->hasRumble) setting(ui, c, ix, &y, iw, SETTING_RUMBLE, "RUMBLE", on_off(st->rumble));
     }
-    if (host->hasUpdateCheck || host->hasResume || host->hasPerGame || host->hasSaver) {
+    if (host->hasUpdateCheck || host->hasResume || host->hasPerGame || host->hasSaver || host->hasLanguage || host->hasTips) {
         group(c, ix, &y, "APP");
+        if (host->hasTips) {
+            int ry = y;
+            setting(ui, c, ix, &y, iw, SETTING_TIPS, "TIPS", on_off(st->tips));
+            if (host->newTags & (1u << PD_NEW_TIPS)) ui_new_badge(c, ix, ry, "TIPS");
+        }
         if (host->hasSaver) {
             static const char* const SAVER[PD_SAVER_COUNT] = {"AUTO", "ON", "OFF"};
             int v = st->batterySaver >= 0 && st->batterySaver < PD_SAVER_COUNT ? st->batterySaver : 0;
@@ -560,6 +574,13 @@ static void full_rows(struct pd_ui* ui, struct pd_canvas* c, const struct pd_gam
         }
         if (host->hasUpdateCheck)
             setting(ui, c, ix, &y, iw, SETTING_UPDATES, "CHECK FOR UPDATES", on_off(st->updateCheck));
+        // The app's APP group: LANGUAGE last. Its value is the language's own name (AUTO says which it picked).
+        if (host->hasLanguage) {
+            char lang[40];
+            int ry = y;
+            setting(ui, c, ix, &y, iw, SETTING_LANGUAGE, "LANGUAGE", pd_lang_label(st->language, lang, sizeof lang));
+            if (host->newTags & (1u << PD_NEW_LANGUAGE)) ui_new_badge(c, ix, ry, "LANGUAGE");
+        }
     }
 
     y += 3;
@@ -591,7 +612,7 @@ void ui_settings_tab(struct pd_ui* ui, struct pd_canvas* c, const struct pd_game
     if (!full || !host->androidMenus || ui->settingsPage < 0 || ui->settingsPage > PAGE_HOME_TAB ||
         (ui->settingsPage == PAGE_CHEATS && !ui->cheats)) ui->settingsPage = PAGE_HOME;
     const char* pageTitle = ui->optionSource ? ui->optionSource->title : PAGE_TITLES[ui->settingsPage];
-    pd_text(c, x + f + 6, ty, pageTitle, PD_TITLE_TEXT, PD_TITLE_SHADOW);
+    pd_text(c, x + f + 6, ty, pd_tr(pageTitle), PD_TITLE_TEXT, PD_TITLE_SHADOW);
     int right = x + w - f - 6;
     // The TRAINER CARD opens from here (the list below is full): a grey chip at
     // the title window's right, white while pressed, like the tab bar's.
@@ -621,7 +642,7 @@ void ui_settings_tab(struct pd_ui* ui, struct pd_canvas* c, const struct pd_game
         right = bx - 8;
     }
     if (g->title && ui->settingsPage == PAGE_HOME) {
-        int tx = x + f + 6 + pd_text_width("SETTINGS") + 12;
+        int tx = x + f + 6 + pd_text_width(pd_tr("SETTINGS")) + 12;
         int tw = pd_text_width(g->title);
         if (tw > right - tx) tw = right - tx;
         pd_text_fit(c, right - tw, ty, tw, g->title, PD_TITLE_TEXT, PD_TITLE_SHADOW);
@@ -770,6 +791,8 @@ void ui_settings_tab(struct pd_ui* ui, struct pd_canvas* c, const struct pd_game
     if (host && host->hasCompanionView)
         setting(ui, c, ix, &y, iw, SETTING_VIEW, "COMPANION VIEW", pd_companion_view_name(st->companionView));
     if (host && host->hasHud) setting(ui, c, ix, &y, iw, SETTING_HUD, "HUD", st->hud ? "ON" : "OFF");
+    if (host && host->hasBattleButtons)
+        setting(ui, c, ix, &y, iw, SETTING_BATTLE_BUTTONS, "BATTLE BUTTONS", st->battleButtonsOff ? "OFF" : "ON");
     if (host && host->hasPerf) setting(ui, c, ix, &y, iw, SETTING_PERF, "FPS / CPU", st->showPerf ? "ON" : "OFF");
     if (host && host->hasUpdateCheck)
         setting(ui, c, ix, &y, iw, SETTING_UPDATES, "CHECK FOR UPDATES", st->updateCheck ? "ON" : "OFF");
@@ -820,7 +843,7 @@ void ui_settings_tab(struct pd_ui* ui, struct pd_canvas* c, const struct pd_game
         setting(ui, c, ix, &y, iw, SETTING_BATTLE_FOCUS, "BATTLE FOCUS", st->battleFocus ? "ON" : "OFF");
         if (pd_spoil) setting(ui, c, ix, &y, iw, SETTING_SPOILERS, "SPOILERS", pd_spoil_hiding() ? "HIDE" : "SHOW");
     }
-    snprintf(buf, sizeof(buf), "%d TABS", ui_bar_count(ui));
+    snprintf(buf, sizeof(buf), pd_tr("%d TABS"), ui_bar_count(ui));
     setting(ui, c, ix, &y, iw, SETTING_TAB_BAR, "TAB BAR", buf);
     if (full) {
         y += 3;
@@ -863,7 +886,7 @@ done:
 static void title_window(struct pd_canvas* c, int y, const char* title) {
     int x = MARGIN, w = c->w - 2 * MARGIN;
     int f = pd_title_box(c, x, y, w, TITLE_H, PD_TITLE_FILL);
-    pd_text(c, x + f + 6, pd_text_y(y, TITLE_H), title, PD_TITLE_TEXT, PD_TITLE_SHADOW);
+    pd_text(c, x + f + 6, pd_text_y(y, TITLE_H), pd_tr(title), PD_TITLE_TEXT, PD_TITLE_SHADOW);
 }
 
 static int pick_list(struct pd_ui* ui, struct pd_canvas* c, const char* title, const char* const* options, int n,
@@ -882,7 +905,7 @@ static int pick_list(struct pd_ui* ui, struct pd_canvas* c, const char* title, c
     for (int i = 0; i < n; i++) {
         bool on = i == current || ui->pressedId == HIT_OPTION + i;
         if (on) pd_fill(c, ix - 4, ry, iw + 8, rh, PD_ROW_SELECTED);
-        pd_text(c, ix + 10, pd_text_y(ry, rh), options[i], on ? PD_VALUE : PD_LABEL,
+        pd_text(c, ix + 10, pd_text_y(ry, rh), pd_tr(options[i]), on ? PD_VALUE : PD_LABEL,
                 on ? PD_VALUE_SHADOW : PD_LABEL_SHADOW);
         if (i == current) pd_triangle(c, ix, ry + rh / 2 - 5, 5, PD_RIGHT, PD_VALUE);
         ui_add_hit(ui, ix - 4, ry, iw + 8, rh, HIT_OPTION + i);
@@ -1003,7 +1026,7 @@ static void confirm(struct pd_ui* ui, struct pd_canvas* c, const char* title, co
     y += TITLE_H + 4;
     int h = 3 * 16 + 2 * 7 + 6;
     int lf = pd_list_box(c, x, y, w, h);
-    pd_text_wrap(c, x + lf + 6, y + lf + 2, w - 2 * (lf + 6), 16, 3, text, PD_LABEL, PD_LABEL_SHADOW);
+    pd_text_wrap(c, x + lf + 6, y + lf + 2, w - 2 * (lf + 6), 16, 3, pd_tr(text), PD_LABEL, PD_LABEL_SHADOW);
     y += h + 6;
     int bw = 96;
     ui->startId = HIT_NO; // cancel first
@@ -1097,6 +1120,16 @@ void ui_overlay(struct pd_ui* ui, struct pd_canvas* c) {
     case PD_OVERLAY_MIS_FILTER:
         ui_missions_overlay(ui, c);
         break;
+    case PD_OVERLAY_PICK_LANGUAGE: {
+        // AUTO, then each language in its own words (never translated: a player lost in a language finds theirs).
+        static char autoName[40];
+        static const char* names[1 + PD_LANGS];
+        names[0] = pd_lang_label(PD_LANG_AUTO, autoName, sizeof autoName);
+        for (int i = 0; i < PD_LANGS; i++) names[1 + i] = pd_lang_name(i);
+        int lang = ui->settings->language;
+        pick_list(ui, c, "LANGUAGE", names, 1 + PD_LANGS, lang >= 0 && lang < PD_LANGS ? 1 + lang : 0);
+        break;
+    }
     case PD_OVERLAY_PICK_SHINY:
         pick_list(ui, c, "SHINY ODDS", PD_SHINY_LABELS, PD_SHINY_CHOICES, ui->settings->shinyOdds);
         break;

@@ -139,11 +139,14 @@ struct pd_settings {
     int shinyOdds;        // SHINY ODDS: an index into PD_SHINY_LABELS, 0 = NORMAL
     int batterySaver; // BATTERY SAVER: enum pd_battery_saver
     bool hidePcHints; // CONTROL HINTS off: no controls in the bar under a PC game's picture
+    bool battleButtonsOff; // BATTLE BUTTONS off (on at first): no FIGHT / POKéMON / RUN over the game in a battle
     bool rumble;      // RUMBLE: the controller buzzes as a battle starts, harder for a shiny foe, and for rumble carts
     bool resumeGames; // RESUME GAMES: a state on leaving a game, offered back (CONTINUE) at its next start
+    bool tips;        // hosts with hasTips: TIPS, a card now and then about a feature not found yet (pd_tips.h)
     bool resumeInstant; // ... INSTANT: that state loads by itself at the next start, with no question
     int slowSpeed;    // SLOW SPEED: the SLOW HOLD / SLOW TOGGLE hotkeys' pace in percent (one of PD_SLOW_SPEEDS)
     int turboRate;    // TURBO RATE: TURBO A / B's presses a second (one of PD_TURBO_RATES)
+    int buttonPrompts;  // BUTTON PROMPTS: 0 AUTO (the pad's own faces) / 1 LETTERS / 2 SHAPES in the hints
     bool recapOnStart;  // RECAP ON START: WHERE WAS I's card when a game reaches the field after a break
     bool levelCap;   // LEVEL CAP: party levels past the next boss's top level show orange (a Nuzlocke's rule)
     bool lcdFilter;  // hosts with hasDisplayFilter: FILTER is SUBPIXEL (kept in step with filter, for older builds)
@@ -176,6 +179,7 @@ struct pd_settings {
     int companionView;
     bool panelLocked;
     bool updateCheck; // hosts with hasUpdateCheck: look for a newer release at start
+    int language;     // hosts with hasLanguage: LANGUAGE, PD_LANG_AUTO or an enum pd_lang (pd_tr.h)
     int shader;        // hosts with hasShaders: the game picture's SHADER (OFF / SHARP / xBRZ / PRESET) ...
     char shaderPreset[200]; // ... and PRESET's .slangp, under DATA/shaders ("" = none picked)
     int colors;        // ... and COLORS (ORIGINAL / HANDHELD / OLED)
@@ -359,6 +363,7 @@ struct pd_host_info {
     int zoomCount, zoomLevel;
     int zoomPercent[PD_ZOOM_MAX];
     bool hasHud;         // Optional: the host draws the HUD over the game (its SETTINGS row)
+    bool hasBattleButtons; // Optional: the host draws BATTLE BUTTONS over the game (its SETTINGS row)
     bool hasLookAround;  // Optional: the host's EXPAND follows the right stick (LOOK AROUND's row)
     bool hasCompanionView; // Optional: COMPANION VIEW's row (settings.companionView) ...
     // ... opening LAYOUT's drawn picker when the host hands its layouts over (else a plain pick-list), one per
@@ -366,7 +371,9 @@ struct pd_host_info {
     const struct pd_layout_option* layouts;
     int layoutCount;
     bool hasUpdateCheck;   // Optional: CHECK FOR UPDATES' row (settings.updateCheck)
+    bool hasLanguage;      // Optional: LANGUAGE's row in APP (settings.language; the host calls pd_look_apply)
     bool hasResume;        // Optional: RESUME GAMES' row (settings.resumeGames)
+    bool hasTips;          // Optional: TIPS' row in APP (settings.tips; the host runs pd_tips)
     bool hasRecap;         // Optional: RECAP ON START's row (settings.recapOnStart)
     bool hasRumble;        // Optional: RUMBLE's row in CONTROLS (settings.rumble)
     bool hasSaver;         // Optional: BATTERY SAVER's row in APP (settings.batterySaver) ...
@@ -467,6 +474,7 @@ enum pd_overlay {
     PD_OVERLAY_PICK_SCENE, // a SCENE SPEEDS row's pick-list (ui->sceneRow)
     PD_OVERLAY_PICK_SHINY, // SHINY ODDS' pick-list
     PD_OVERLAY_PICK_ZOOM,  // ZOOM's pick-list (the host's zoom steps)
+    PD_OVERLAY_PICK_LANGUAGE, // LANGUAGE: AUTO, then the languages
     PD_OVERLAY_NUZ_PICK,    // NUZLOCKE: an encounter's CAUGHT / MISSED / NOT USED (ui->nuzKey: its area)
     PD_OVERLAY_NUZ_CONFIRM, // NUZLOCKE: a Pokemon marked fainted or brought back, or NEW RUN (ui->nuzConfirm)
     PD_OVERLAY_CHEAT_FILES, // CHEATS' IMPORT FILE: ui->cheatFiles
@@ -855,6 +863,14 @@ void pd_ui_party_summary_control(struct pd_ui*, const struct pd_snapshot*, int d
 void pd_ui_focus_move(struct pd_ui* ui, int direction);
 void pd_ui_focus_press(struct pd_ui* ui);
 bool pd_ui_back(struct pd_ui* ui);
+// BATTLE BUTTONS (pd_ui_battle_controls.c): whether they show now (a single battle waiting for the player's command,
+// with ui->battleInput), and the buttons or the open list drawn over [c] at its top right. A ui of its own (not the
+// companion's), its taps through pd_ui_touch as usual.
+bool pd_ui_battle_buttons_show(const struct pd_ui* ui, const struct pd_snapshot* s);
+// clear: the colour the host filled the canvas with (left alone, it shows the game); a greyed button's pixels come out
+// with their opacity in the top byte (0: solid), the desktop HUD's convention.
+void pd_ui_battle_buttons(struct pd_ui* ui, struct pd_canvas* c, const struct pd_game* g, const struct pd_snapshot* s,
+                          uint32_t clear);
 // The last thing the player asked the host for (once), or PD_ACTION_NONE.
 enum pd_action pd_ui_take_action(struct pd_ui* ui);
 // Time passing (milliseconds since the last call): true when something on

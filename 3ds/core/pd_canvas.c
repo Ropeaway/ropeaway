@@ -136,6 +136,14 @@ void pd_font_face(const struct pd_glyph* glyphs, int count) {
     face_font = glyphs;
     face_count = glyphs && count > 0 ? count : 0;
 }
+// Shapes for BUTTON PROMPTS (a controller's face buttons; × is in the font already), drawn by hand: Pixel Operator
+// has none of them.
+static const struct pd_glyph prompt_glyphs[] = {
+    { 0x25CB, 8, { 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x001C, 0x0022, 0x0041, 0x0041, 0x0041, 0x0022, 0x001C, 0x0000, 0x0000, 0x0000, 0x0000 } }, // ○ circle
+    { 0x25A1, 8, { 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x007F, 0x0041, 0x0041, 0x0041, 0x0041, 0x0041, 0x007F, 0x0000, 0x0000, 0x0000, 0x0000 } }, // □ square
+    { 0x25B3, 8, { 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0008, 0x0014, 0x0014, 0x0022, 0x0022, 0x0041, 0x007F, 0x0000, 0x0000, 0x0000, 0x0000 } }, // △ triangle
+};
+
 const struct pd_glyph* pd_font_glyph(uint32_t cp) {
     for (int i = 0; i < face_count; i++)
         if (face_font[i].codepoint == cp) return &face_font[i];
@@ -145,6 +153,8 @@ const struct pd_glyph* pd_font_glyph(uint32_t cp) {
     for (int i = 95; i < pd_font_glyph_count; i++) {
         if (pd_font_glyphs[i].codepoint == cp) return &pd_font_glyphs[i];
     }
+    for (size_t i = 0; i < sizeof prompt_glyphs / sizeof prompt_glyphs[0]; i++)
+        if (prompt_glyphs[i].codepoint == cp) return &prompt_glyphs[i];
     return &pd_font_glyphs['?' - 32];
 }
 
