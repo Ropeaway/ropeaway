@@ -18,11 +18,11 @@ int main(void) {
   assert(strstr(path, "/game-looks/Emerald (U).gba.ini"));
   game_look_forget(path);
 
-  struct game_look usual = {POCKET_SHADER_SHARP, POCKET_COLORS_ORIGINAL, PD_FILTER_OFF, 1, 110}, l = usual;
+  struct game_look usual = {POCKET_SHADER_SHARP, POCKET_COLORS_ORIGINAL, PD_FILTER_OFF, 1, 110, ""}, l = usual;
   assert(!game_look_load(path, &l));
   assert(!memcmp(&l, &usual, sizeof l)); // no file: nothing changes
 
-  struct game_look own = {POCKET_SHADER_XBRZ, POCKET_COLORS_VBA, PD_FILTER_LCD, 2, 130};
+  struct game_look own = {POCKET_SHADER_PRESET, POCKET_COLORS_VBA, PD_FILTER_LCD, 2, 130, "handheld/lcd-grid-v2.slangp"};
   assert(game_look_save(path, &own)); // makes game-looks/ first
   l = usual;
   assert(game_look_load(path, &l));
@@ -35,7 +35,7 @@ int main(void) {
   fclose(f);
   l = usual;
   assert(game_look_load(path, &l));
-  assert(l.colors == POCKET_COLORS_VBA && l.shader == usual.shader && l.brightness == usual.brightness &&
+  assert(l.colors == POCKET_COLORS_VBA && l.shader == usual.shader && !l.preset[0] && l.brightness == usual.brightness &&
          l.filter == usual.filter && l.grid == usual.grid);
 
   assert(game_look_forget(path));

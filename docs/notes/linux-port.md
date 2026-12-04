@@ -285,3 +285,16 @@ DS and PC fan game wings don't do this yet.
   was mostly missed; off, Indigo holds its own 40 fps and Eon Guardians 60. In keys mode (`PC_PAD_KEYS`) the loop
   runs every 8 ms and each press stays down at least 60 ms (`downUntil` in main.c), so a tap between two of
   PokeDaisy's polls or two of the game's frames still lands.
+
+## Shader presets (linux/slang, linux/slang.cpp)
+
+- `SHADER` > `PRESET` runs a RetroArch `.slangp` from `DATA/shaders` through librashader (a Rust staticlib in
+  `linux/slang`, built by CMake with `cargo build --locked`; `POCKET_SLANG` is on when cargo is found). Without cargo
+  the host still builds and `PRESET` draws as `SHARP`. Windows CI gets cargo from MSYS2's `mingw-w64-ucrt-x86_64-rust`.
+- It draws on a hidden SDL window's own OpenGL 3.3 core context, whatever SDL renderer draws the window: upload,
+  `pd_slang_frame`, `glGetTexImage` back into an SDL streaming texture. Restore the caller's GL context after every
+  use, and restore the GL attributes after making ours (SDL's GL renderer reads them).
+- An input texture needs `GL_TEXTURE_MAX_LEVEL 0` (or mipmaps): without it the texture is incomplete and samples black.
+- After changing `Cargo.lock`, run `python3 linux/slang/licenses.py` to rewrite `THIRD_PARTY.txt` (the packages ship
+  it as `licenses/librashader-crates.txt`).
+- `linux-slang-test` skips (77) where no OpenGL 3.3 context can be made; under `xvfb-run` Mesa runs it for real.

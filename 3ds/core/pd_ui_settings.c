@@ -312,7 +312,11 @@ static void full_rows(struct pd_ui* ui, struct pd_canvas* c, const struct pd_gam
     case PAGE_DISPLAY:
         if (!host->hideScreenMode) setting(ui, c, ix, &y, iw, SETTING_SCREEN, "SCREEN", pd_screen_mode_name(st->screenMode));
         if (host->hasShaders) {
+            int sy = y;
             setting(ui, c, ix, &y, iw, SETTING_SHADER, "SHADER", pd_shader_names[st->shader]);
+            if (host->newTags & (1u << PD_NEW_SHADER_PRESET)) ui_new_badge(c, ix, sy, "SHADER");
+            if (st->shader == PD_SHADER_PRESET && host->presetName)
+                setting(ui, c, ix, &y, iw, SETTING_PRESET, "PRESET", *host->presetName ? host->presetName : "PICK ONE");
             setting(ui, c, ix, &y, iw, SETTING_COLORS, "COLORS", pd_colors_names[st->colors]);
         }
         if (host->hasDisplayFilter) {

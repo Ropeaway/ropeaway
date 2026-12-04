@@ -745,6 +745,8 @@ static void act(struct pd_ui* ui, int id) {
         ui->action = PD_ACTION_PER_GAME;
     } else if (id == HIT_SETTING + SETTING_GAME_LOOK) {
         ui->action = PD_ACTION_GAME_LOOK;
+    } else if (id == HIT_SETTING + SETTING_PRESET) {
+        ui->action = PD_ACTION_SHADER_PRESET;
     } else if (id == HIT_SETTING + SETTING_RUMBLE) {
         ui->settings->rumble = !ui->settings->rumble;
         ui->action = PD_ACTION_SETTINGS_CHANGED;
