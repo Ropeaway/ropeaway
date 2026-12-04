@@ -11,6 +11,7 @@
 #include "pd_romart.h"
 #include "pd_settings.h"
 #include "pd_rom_tweaks.h"
+#include "pd_wild_pin.h"
 #include "pd_ui.h"
 #include "pd_icon.h"
 #include "pd_experience.h"
@@ -3493,6 +3494,36 @@ static void tweak_apply(struct mCore *c, const uint8_t *rom, const struct pd_twe
       c->rawWrite8(c, 0x08000000u + p->writes[i].at + (uint32_t)b, -1, on ? p->writes[i].value[b] : rom[p->writes[i].at + (uint32_t)b]);
 }
 
+// WILD PIN (pd_wild_pin.c): the pin that's in (blockCount 0 = none), written over the running ROM's copy the way the
+// tweaks are; the file's bytes go back when it ends. pinHold keeps achievements paused through the wild battle it ended
+// at, pinWasBattling is the last frame's battle (a battle's start ends a pin).
+static struct pd_wild_pin wildPin;
+static bool pinHold, pinWasBattling;
+// Puts a pin's blocks in (only where the file's bytes still have the CRC it was made from) or the file's bytes back.
+static bool pin_put(struct mCore *c, const uint8_t *rom, size_t len, const struct pd_wild_pin *p, bool on) {
+  for (int k = 0; on && k < p->blockCount; k++) {
+    const struct pd_pin_block *b = &p->blocks[k];
+    uint32_t at = b->addr - 0x08000000u;
+    if (b->addr < 0x08000000u || (size_t)at + (size_t)b->size > len || pd_crc32(rom + at, (size_t)b->size) != b->crc)
+      return false;
+  }
+  for (int k = 0; k < p->blockCount; k++) {
+    const struct pd_pin_block *b = &p->blocks[k];
+    uint32_t at = b->addr - 0x08000000u;
+    if ((size_t)at + (size_t)b->size > len)
+      continue;
+    for (int i = 0; i < b->size; i++)
+      c->rawWrite8(c, b->addr + (uint32_t)i, -1, on ? b->data[i] : rom[at + (uint32_t)i]);
+  }
+  return true;
+}
+static void pin_end(struct mCore *c, const uint8_t *rom, size_t len) {
+  if (!wildPin.blockCount)
+    return;
+  pin_put(c, rom, len, &wildPin, false);
+  memset(&wildPin, 0, sizeof wildPin);
+}
+
 static void audio_rate(struct mCore *c, double gameHz, double speed) {
   double rate = 32768;
   if (vsyncPaced && audio && screenHz > 0) {
@@ -5320,6 +5351,12 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
   // QUICK HATCH: retail Emerald (any language, Kaizo, randomized), where the field and party functions check out.
   host.hasQuickHatch = c->platform(c) == mPLATFORM_GBA;
   host.quickHatchFits = host.hasQuickHatch && quick_hatch_supported(&game, romdata, (size_t)len);
+  // WILD PIN: retail English FireRed rev 1, LeafGreen, Emerald, Monomyth v1.0 / v1.1 and the expansion's time-of-day
+  // tables, where HERE reads the ROM. A new game starts with none in.
+  memset(&wildPin, 0, sizeof wildPin);
+  pinHold = pinWasBattling = false;
+  host.hasWildPin = c->platform(c) == mPLATFORM_GBA;
+  host.wildPinFits = host.hasWildPin && pd_wild_pin_offered(&game);
   // SHINY ODDS: retail and the hacks the app checked, by hash; each new wild foe looked at as the game makes it.
   struct shiny_target shinyTarget;
   static struct shiny_roller shinyRoller;
@@ -5968,6 +6005,30 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
             companion = false;
           }
           break;
+        case PD_ACTION_WILD_PIN: {
+          // The map's slots for the method, read from the ROM, go in at once (the companion holds the game still).
+          struct pd_wild_pin pin;
+          bool battling = snap.inBattle || (fieldFlags & PK_FIELD_BATTLE);
+          if (!host.wildPinFits || settings.wildPinOff || pd_wild_pin_blocked(nuzlocke.on, battling))
+            break;
+          if (!pd_wild_pin_for(&game, &snap, ui.pinMethod, ui.pinSpecies, &pin)) {
+            notice("That one can't be pinned here");
+            break;
+          }
+          pin_end(c, romdata, (size_t)len);
+          if (pin_put(c, romdata, (size_t)len, &pin, true)) {
+            wildPin = pin;
+            pinWasBattling = battling;
+            fprintf(stderr, "wild pin: %d on %d.%d, levels %d-%d\n", pin.species, pin.group, pin.num, pin.minLevel,
+                    pin.maxLevel);
+          } else {
+            notice("That one can't be pinned here");
+          }
+          break;
+        }
+        case PD_ACTION_WILD_UNPIN:
+          pin_end(c, romdata, (size_t)len);
+          break;
         case PD_ACTION_TOGGLE_FF:
           ff = !ff;
           break;
@@ -6146,8 +6207,14 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
       if (cheatsOk && settings.cheats != cheatsMaster)
         cheats_hand(c, settings.cheats);
       bool cheating = cheatsOk && pd_cheats_active(&cheats, settings.cheats);
-      ra_set_paused((shinyOk && settings.shinyOdds > 0) || cheating,
-                    cheating ? "Achievements are paused while cheats are on" : "Achievements are paused while SHINY ODDS is raised");
+      // WILD PIN: out when it's turned off or the NUZLOCKE tracker comes on.
+      if (wildPin.blockCount && (settings.wildPinOff || nuzlocke.on))
+        pin_end(c, romdata, (size_t)len);
+      bool shinyRaised = shinyOk && settings.shinyOdds > 0, pinning = wildPin.blockCount > 0 || pinHold;
+      ra_set_paused(shinyRaised || cheating || pinning,
+                    cheating      ? "Achievements are paused while cheats are on"
+                    : shinyRaised ? "Achievements are paused while SHINY ODDS is raised"
+                                  : "Achievements are paused while a WILD PIN is in");
       uint64_t runStart = SDL_GetPerformanceCounter();
       for (int i = 0; i < count; i++) {
         uint64_t t = SDL_GetPerformanceCounter();
@@ -6168,6 +6235,21 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
           fprintf(stderr, "shiny odds: foe made shiny (1 in %d)\n", SHINY_ODDS[settings.shinyOdds]);
         if (fieldKnown)
           fieldFlags = pk_field_state(c, settings.runIndoors, wildSwitch && settings.wildOff ? 0 : 100);
+        // WILD PIN: out on the frame a wild battle starts (the foe is made by then); a trainer's battle keeps it.
+        if (wildPin.blockCount || pinHold) {
+          bool battling = (fieldFlags & PK_FIELD_BATTLE) || snap.inBattle;
+          if (wildPin.blockCount && battling && !pinWasBattling) {
+            uint32_t at = game.cfg ? game.cfg->battleTypeFlags : 0;
+            if (pd_wild_pin_ends_on_battle(at ? c->busRead32(c, at) : 0, at != 0)) {
+              fprintf(stderr, "wild pin: its battle started, the map's slots go back\n");
+              pinHold = true;
+              pin_end(c, romdata, (size_t)len);
+            }
+          }
+          if (pinHold && pinWasBattling && !battling)
+            pinHold = false;
+          pinWasBattling = battling;
+        }
         if (host.dayNightFits) {
           // The clock's tint outdoors on the field (text boxes keep their own colours); none in a battle or a menu,
           // eased in and out. The clock is read every ten seconds.
@@ -6210,6 +6292,9 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
     if (!snap.valid || (companion && !companionWas) || (!companion && frames % 30 == 0)) {
       pd_snapshot_read(&snap, &game, read_memory, c);
       panelGen++;
+      // WILD PIN: one map's; on another, the slots go back.
+      if (wildPin.blockCount && snap.valid && snap.posOk && !pd_wild_pin_on_map(&wildPin, snap.mapGroup, snap.mapNum))
+        pin_end(c, romdata, (size_t)len);
       if (nuzlocke.on && nuzlocke.supported && snap.valid) {
         struct pd_nuz_sample sample;
         pd_nuz_sample_of(&sample, &game, &snap);
@@ -6390,6 +6475,8 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
         if (slotsStale)
           slots_read(&host, root, name);
         home_status(&host);
+        host.wildPinSpecies = pd_wild_pin_on_map(&wildPin, snap.mapGroup, snap.mapNum) ? wildPin.species : 0;
+        host.wildPinMethod = wildPin.method;
         pd_ui_draw(&ui, &canvas, &game, &snap, &host);
         map_cursor_sync(&ui, &game, &snap);
         focus_draw(&ui, focus_resolve(&ui));
@@ -6453,6 +6540,7 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
         hudRepelSteps = hudState.repel;
         hudState.pc = pcOk;
         hudState.wild = hud_wild_uncaught(&game, &snap);
+        hudState.wildPinned = !settings.wildPinOff && pd_wild_pin_on_map(&wildPin, snap.mapGroup, snap.mapNum);
         companion_canvas();
         present_hud_game(&game, &snap, &hudState, &settings, gw, gh);
       } else {

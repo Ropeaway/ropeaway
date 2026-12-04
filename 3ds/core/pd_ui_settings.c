@@ -422,6 +422,12 @@ static void full_rows(struct pd_ui* ui, struct pd_canvas* c, const struct pd_gam
         else muted_row(c, ix, &y, iw, "QUICK HATCH", "N/A");
         if (host->newTags & (1u << PD_NEW_QUICK_HATCH)) ui_new_badge(c, ix, ry, "QUICK HATCH");
     }
+    if (host->hasWildPin) {
+        int ry = y;
+        if (host->wildPinFits) setting(ui, c, ix, &y, iw, SETTING_WILD_PIN, "WILD PIN", on_off(!st->wildPinOff));
+        else muted_row(c, ix, &y, iw, "WILD PIN", "N/A");
+        if (host->newTags & (1u << PD_NEW_WILD_PIN)) ui_new_badge(c, ix, ry, "WILD PIN");
+    }
     if (host->hasShinyOdds) {
         if (host->shinyOddsFits) setting(ui, c, ix, &y, iw, SETTING_SHINY_ODDS, "SHINY ODDS", PD_SHINY_LABELS[st->shinyOdds]);
         else muted_row(c, ix, &y, iw, "SHINY ODDS", "N/A");
@@ -674,6 +680,10 @@ void ui_settings_tab(struct pd_ui* ui, struct pd_canvas* c, const struct pd_game
         if (host->hasQuickHatch) {
             if (host->quickHatchFits) setting(ui, c, ix, &y, iw, SETTING_QUICK_HATCH, "QUICK HATCH", st->quickHatch ? "ON" : "OFF");
             else muted_row(c, ix, &y, iw, "QUICK HATCH", "N/A");
+        }
+        if (host->hasWildPin) {
+            if (host->wildPinFits) setting(ui, c, ix, &y, iw, SETTING_WILD_PIN, "WILD PIN", st->wildPinOff ? "OFF" : "ON");
+            else muted_row(c, ix, &y, iw, "WILD PIN", "N/A");
         }
         if (host->hasShinyOdds) {
             if (host->shinyOddsFits) setting(ui, c, ix, &y, iw, SETTING_SHINY_ODDS, "SHINY ODDS", PD_SHINY_LABELS[st->shinyOdds]);

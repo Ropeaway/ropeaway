@@ -10,6 +10,7 @@
 #include "pd_games.h"
 #include "pd_gb.h"
 #include "pd_tables.h"
+#include "pd_wild_pin.h"
 
 #define TRAINER_STRIDE 0x28
 #define MAX_HEADERS 512
@@ -583,6 +584,49 @@ bool pd_wild_here(const struct pd_game* g, const struct pd_snapshot* s, struct p
         return true;
     }
     return false;
+}
+
+// WILD PIN's slot arrays (the app's GuideRomSource.pinSlotSets): the map's header as HERE picks it, then each time-of-day
+// set's array for the method (the chosen set first), each address once, trailing slots that can't be real left off.
+int pd_wild_pin_slots(const struct pd_game* g, const struct pd_snapshot* s, int method, struct pd_pin_slots* out, int max) {
+    const struct pd_config* c = g ? g->cfg : NULL;
+    int slots = pd_wild_pin_method_slots(method);
+    if (!c || c->gb || c->wildLayout || !c->wildHeaders || !s || !s->posOk || !slots || max <= 0) return 0;
+    int stride = header_stride(c);
+    for (int h = 0; h < MAX_HEADERS; h++) {
+        uint32_t at = c->wildHeaders + (uint32_t) (h * stride);
+        const uint8_t* hd = pd_rom_at(g, at, (size_t) stride);
+        if (!hd || hd[0] == 0xFF) return 0;
+        if (hd[0] != s->mapGroup || hd[1] != s->mapNum) continue;
+        int set = wild_set_of(c, s, s->mapGroup, s->mapNum);
+        if (set > 0) {
+            const uint8_t* alt = pd_rom_at(g, at + (uint32_t) (set * stride), (size_t) stride);
+            if (alt && alt[0] == hd[0] && alt[1] == hd[1]) hd = alt;
+        }
+        int sets = c->wildSets > 1 ? c->wildSets : 1, n = 0;
+        for (int k = -1; k < sets && n < max; k++) {
+            int ts = k < 0 ? (c->wildSet < sets ? c->wildSet : 0) : k;
+            if (k >= 0 && ts == (c->wildSet < sets ? c->wildSet : 0)) continue;
+            uint32_t info = u32(hd + 4 + ts * set_stride(c) + 4 * method);
+            const uint8_t* i = info ? pd_rom_at(g, info, 8) : NULL;
+            if (!i) continue;
+            uint32_t mons = u32(i + 4);
+            const uint8_t* b = pd_rom_at(g, mons, (size_t) slots * PD_PIN_SLOT_BYTES);
+            if (!b) continue;
+            bool seen = false;
+            for (int e = 0; e < n && !seen; e++) seen = out[e].addr == mons;
+            if (seen) continue;
+            int count = slots;
+            while (count > 0 && !pd_wild_pin_valid_slot(b + (count - 1) * PD_PIN_SLOT_BYTES)) count--;
+            if (!count) continue;
+            out[n].addr = mons;
+            out[n].count = count;
+            memcpy(out[n].bytes, b, (size_t) count * PD_PIN_SLOT_BYTES);
+            n++;
+        }
+        return n;
+    }
+    return 0;
 }
 
 const char* pd_wild_method_name(int method) {
