@@ -13,6 +13,7 @@ enum pd_new_feature {
     PD_NEW_SPOILERS,    // SETTINGS > COMPANION > SPOILERS
     PD_NEW_LEVEL_UP,    // SETTINGS > QUALITY OF LIFE > LEVEL UP ALL
     PD_NEW_DOCKED,      // the desktop host's SETTINGS > SCREEN > DOCKED (linux/docked.h)
+    PD_NEW_SWITCH_GAME, // SETTINGS > APP > RESUME GAMES' INSTANT and the GAME menu's SWITCH GAME
     PD_NEW_COUNT
 };
 
