@@ -59,7 +59,7 @@ add_library(pd_archive STATIC ${PD_ZLIB_SRC} ${PD_MGBA_3RD}/zlib/contrib/minizip
 target_include_directories(pd_archive PUBLIC ${PD_MGBA_3RD}/zlib ${PD_MGBA_3RD}/zlib/contrib/minizip ${PD_MGBA_3RD}/lzma)
 target_compile_definitions(pd_archive PUBLIC Z_PREFIX NOCRYPT NOUNCRYPT _7ZIP_PPMD_SUPPPORT PRIVATE _LARGEFILE64_SOURCE)
 target_compile_options(pd_archive PRIVATE -w)
-add_library(pd_linux_common STATIC rom_archive.c shortcut.c launch_args.c steam.c remap.c pc_game.c pc_wings.c bps.c ff_music.c shiny_odds.c host_io.c pocket_os.c wild.c fly.c field_items.c hud.c quick_menu.c view_layout.c updater.c http.c boxart.c save_edit.c game_grid.c game_grid_themed.c app_theme.c game_support.c rom_list.c game_name.c library_view.c ra.c screen_filter.c game_look.c link_play.c presets.c legality.c stat_tools.c docked_screen.c shader.cpp slang.cpp ../third_party/xbrz/xbrz.cpp ${PD_CORE} ../3ds/desktop/pd_png.c ../app/src/main/cpp/pk_savevf.c
+add_library(pd_linux_common STATIC discord_rpc.c rom_archive.c shortcut.c launch_args.c steam.c remap.c pc_game.c pc_wings.c bps.c ff_music.c shiny_odds.c host_io.c pocket_os.c wild.c fly.c field_items.c hud.c quick_menu.c view_layout.c updater.c http.c boxart.c save_edit.c game_grid.c game_grid_themed.c app_theme.c game_support.c rom_list.c game_name.c library_view.c ra.c screen_filter.c game_look.c link_play.c presets.c legality.c stat_tools.c docked_screen.c shader.cpp slang.cpp ../third_party/xbrz/xbrz.cpp ${PD_CORE} ../3ds/desktop/pd_png.c ../app/src/main/cpp/pk_savevf.c
   ../app/src/main/cpp/pk_call.c ../app/src/main/cpp/pk_host.c ../app/src/main/cpp/pk_wide.c ../app/src/main/cpp/pk_wide_gb.c
   ../app/src/main/cpp/pk_rewind.c ../app/src/main/cpp/pk_link.c ../app/src/main/cpp/pk_cheats.c)
 target_include_directories(pd_linux_common PUBLIC ${CMAKE_CURRENT_BINARY_DIR} ../third_party/xbrz ../3ds/core ../third_party/mgba/include ${CMAKE_CURRENT_BINARY_DIR}/mgba/include ${SDL2_INCLUDE_DIR})
@@ -74,6 +74,13 @@ else()
   target_compile_definitions(pd_linux_common PUBLIC USE_PTHREADS)
 endif()
 target_compile_options(pd_linux_common PRIVATE -Wall -Wextra)
+# DISCORD STATUS: the Discord application whose name and art the status shows (the release workflow passes it; a local
+# build without one says NOT IN THIS BUILD, and POCKET_DISCORD_APP_ID in the environment overrides it).
+set(POCKET_DISCORD_APP_ID "" CACHE STRING "Discord application ID for DISCORD STATUS")
+if(NOT POCKET_DISCORD_APP_ID MATCHES "^[0-9]*$")
+  message(FATAL_ERROR "POCKET_DISCORD_APP_ID must be digits only")
+endif()
+set_source_files_properties(discord_rpc.c PROPERTIES COMPILE_DEFINITIONS POCKET_DISCORD_APP_ID="${POCKET_DISCORD_APP_ID}")
 # The app's EXPAND sources, built as they are.
 # xBRZ as it comes (third_party/xbrz).
 set_source_files_properties(../third_party/xbrz/xbrz.cpp PROPERTIES COMPILE_OPTIONS -w)
@@ -204,7 +211,8 @@ if(BUILD_TESTING)
   add_executable(linux-missions-test test_missions.c)
   add_executable(linux-fame-test test_fame.c)
   add_executable(linux-journey-test test_journey.c)
-  foreach(test linux-io-test linux-runtime-test linux-wild-test linux-view-test linux-updater-test linux-shader-test linux-rom-list-test linux-game-name-test linux-library-view-test linux-boxart-folder-test linux-backdrop-test linux-wide-camera-test linux-day-night-test linux-bps-test linux-bezel-test linux-moves-test linux-save-edit-test linux-rom-tweaks-test linux-cheats-test linux-ff-music-test linux-shiny-odds-test linux-nuzlocke-test linux-screen-filter-test linux-link-play-test linux-presets-test linux-touch-test linux-stretch-test linux-pc-game-test linux-rom-archive-test linux-shortcut-test linux-launch-args-test linux-steam-test linux-remap-test linux-home-test linux-quick-hatch-test linux-wild-pin-test linux-shiny-hunt-test linux-spoilers-test linux-level-up-test linux-docked-test linux-share-test linux-app-theme-test linux-missions-test linux-ra-ds-test linux-fame-test linux-game-look-test linux-slang-test linux-achievements-test linux-journey-test linux-battle-buttons-test)
+  add_executable(linux-discord-test test_discord.c)
+  foreach(test linux-io-test linux-runtime-test linux-wild-test linux-view-test linux-updater-test linux-shader-test linux-rom-list-test linux-game-name-test linux-library-view-test linux-boxart-folder-test linux-backdrop-test linux-wide-camera-test linux-day-night-test linux-bps-test linux-bezel-test linux-moves-test linux-save-edit-test linux-rom-tweaks-test linux-cheats-test linux-ff-music-test linux-shiny-odds-test linux-nuzlocke-test linux-screen-filter-test linux-link-play-test linux-presets-test linux-touch-test linux-stretch-test linux-pc-game-test linux-rom-archive-test linux-shortcut-test linux-launch-args-test linux-steam-test linux-remap-test linux-home-test linux-quick-hatch-test linux-wild-pin-test linux-shiny-hunt-test linux-spoilers-test linux-level-up-test linux-docked-test linux-share-test linux-app-theme-test linux-missions-test linux-ra-ds-test linux-fame-test linux-game-look-test linux-slang-test linux-achievements-test linux-journey-test linux-discord-test linux-battle-buttons-test)
     target_compile_options(${test} PRIVATE -UNDEBUG -Wall -Wextra -Werror)
     target_link_libraries(${test} PRIVATE pd_linux_common)
     if(WIN32)

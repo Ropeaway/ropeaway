@@ -10,6 +10,7 @@
 #include "pd_menu.h"
 #include "pd_layout_pick.h"
 #include "view_layout.h"
+#include "discord_rpc.h"
 #include "docked.h"
 #include "docked_screen.h"
 #include "pd_romart.h"
@@ -1397,6 +1398,8 @@ static bool menu_new(int feature) {
   return (tags >> feature) & 1;
 }
 static bool docked_new(void) { return menu_new(PD_NEW_DOCKED); }
+/* DISCORD STATUS's row, the same. */
+static bool discord_new(void) { return menu_new(PD_NEW_DISCORD); }
 static void companion_size(int ow, int oh, int *w, int *h) {
   static const int leastW[3] = {560, 427, 320}, leastH[3] = {420, 320, 240};
   int u = docked_now() ? uiSizeDocked : uiSize; // DOCKED: the TV's own UI SIZE
@@ -4029,6 +4032,7 @@ static void settings_host_wide(struct pd_settings *dst, const struct pd_settings
   dst->docked = src->docked; // and DOCKED, with its UI SIZE and TV SAFE AREA
   dst->uiSizeDocked = src->uiSizeDocked;
   dst->tvSafe = src->tvSafe;
+  dst->discord = src->discord; // and DISCORD STATUS
 }
 static char gameConfig[1100]; // the running game's own settings file, "" while it uses settings.ini
 /* LOOK: THIS GAME (game_look.h): the running game's own SHADER, COLORS, FILTER, GRID and BRIGHTNESS, "" while it has
@@ -4384,6 +4388,50 @@ static void spoilers_store(uint32_t crc) {
   remove(path);
   rename(tmp, path);
   spoilers.dirty = false;
+}
+
+/* DISCORD STATUS: the running game on the player's Discord profile (discord_rpc.h). GAME: its name and the time since
+ * it started; DETAILS: also where the player is, the badges and the lead. */
+static long long discordStart;
+static void discord_update(const struct pd_game *g, const struct pd_snapshot *s, int level) {
+  if (level <= POCKET_DISCORD_OFF || level >= POCKET_DISCORD_SETTINGS || !*discord_app_id()) {
+    discord_presence(NULL, SDL_GetTicks());
+    return;
+  }
+  struct discord_activity a;
+  memset(&a, 0, sizeof a);
+  char name[64];
+  if (g && g->title && g->title[0])
+    pd_fame_game_name(g->title, name, sizeof name);
+  else
+    snprintf(name, sizeof name, "%.60s", shotName);
+  snprintf(a.details, sizeof a.details, "%s", name);
+  a.start = discordStart;
+  snprintf(a.largeImage, sizeof a.largeImage, "app");
+  snprintf(a.largeText, sizeof a.largeText, "%s", name);
+  if (level == POCKET_DISCORD_DETAILS && s && s->valid) {
+    char parts[3][48] = {{0}};
+    int n = 0;
+    const char *where = s->posOk && g ? pd_mapsec_name(g, s->mapsec) : NULL;
+    if (where && *where)
+      snprintf(parts[n++], sizeof parts[0], "%.46s", where);
+    if (g && g->cfg && g->cfg->badgeFlag > 0 && s->flagsOk) {
+      int badges = 0;
+      for (int i = 0; i < 8; i++)
+        badges += pd_flag(s, g->cfg->badgeFlag + i);
+      snprintf(parts[n++], sizeof parts[0], badges == 1 ? "1 badge" : "%d badges", badges);
+    }
+    if (s->partyCount > 0 && !s->party[0].egg) {
+      char lead[32];
+      const char *nm = s->party[0].nickname[0] ? s->party[0].nickname : pd_species_name(g, s->party[0].species, lead, sizeof lead);
+      snprintf(parts[n++], sizeof parts[0], "%.30s Lv%d", nm ? nm : "?", s->party[0].level);
+    }
+    for (int i = 0; i < n; i++) {
+      size_t len = strlen(a.state);
+      snprintf(a.state + len, sizeof a.state - len, "%s%s", i ? " \xC2\xB7 " : "", parts[i]);
+    }
+  }
+  discord_presence(&a, SDL_GetTicks());
 }
 
 /* JOURNEY: each game's timeline in DATA/journey/<crc>.txt (pd_journey_encode), written when a line is added. */
@@ -5924,6 +5972,7 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
   // JOURNEY: this game's timeline, written as the save moves on.
   journey_load(crc);
   ui.journey = &journey;
+  discordStart = (long long)time(NULL);
   uint32_t fameStoredAt = SDL_GetTicks();
   // CHEATS: GBA games (Game Boy games take none, as on Android); the companion's SETTINGS > CHEATS page.
   const bool cheatsOk = c->platform(c) == mPLATFORM_GBA;
@@ -7152,6 +7201,8 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
           fameStoredAt = SDL_GetTicks();
         }
       }
+      // DISCORD STATUS: what's shown follows the save (sent at most every 15 seconds).
+      discord_update(&game, &snap, settings.discord);
       // JOURNEY: a line for each badge, boss, catch, shiny, fallen NUZLOCKE partner and the champion.
       if (snap.valid)
         pd_journey_sample(&journey, &game, &snap, nuzlocke.on && nuzlocke.supported ? &nuzlocke.run : NULL,
@@ -7482,6 +7533,7 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
   if (audio)
     SDL_ClearQueuedAudio(audio);
 cleanup:
+  discord_close();
   ffm_clip_free(&ffClip);
   nuz_store(crc);
   hunts_store(crc, true);
@@ -8486,6 +8538,7 @@ enum {
   ROW_PRESET,
   ROW_DOCKED,
   ROW_TV_SAFE,
+  ROW_DISCORD,
   ROW_BEZEL_SLOT0 = 80,
   ROW_PAD_RESET,
   ROW_KEY_RESET,
@@ -8646,6 +8699,11 @@ static int settings_page(bool *foldersChanged) {
         ROW(ROW_SAVER, "BATTERY SAVER\t%s", v == PD_SAVER_AUTO && saver_active() ? "AUTO, SAVING" : SAVER[v]);
       }
       ROW(ROW_UPDATES, "CHECK FOR UPDATES\t%s", st.updateCheck ? "ON" : "OFF");
+      if (*discord_app_id())
+        ROW(ROW_DISCORD, "%sDISCORD STATUS\t%s", discord_new() ? PD_MENU_NEW : "",
+            pocket_discord_names[st.discord >= 0 && st.discord < POCKET_DISCORD_SETTINGS ? st.discord : 0]);
+      else
+        ROW(0, "DISCORD STATUS\t" PD_MENU_MUTED "NOT IN THIS BUILD");
       ROW(ROW_SETUP, "RUN SETUP" PD_MENU_PAGE);
       ROW(0, "VERSION\t" PD_MENU_MUTED "%s", POCKET_VERSION);
       ROW(0, PD_MENU_GROUP "RETROACHIEVEMENTS");
@@ -8874,6 +8932,17 @@ static int settings_page(bool *foldersChanged) {
     case ROW_UPDATES:
       st.updateCheck = !st.updateCheck;
       break;
+    case ROW_DISCORD: {
+      static const char *const rows[POCKET_DISCORD_SETTINGS] = {
+          "OFF\tNOTHING ON YOUR DISCORD PROFILE", "GAME\tTHE GAME AND HOW LONG YOU'VE PLAYED",
+          "DETAILS\tALSO WHERE YOU ARE, BADGES AND YOUR LEAD"};
+      int l = menu_pick("DISCORD STATUS", rows, POCKET_DISCORD_SETTINGS, st.discord);
+      if (l < 0)
+        save = false;
+      else
+        st.discord = l;
+      break;
+    }
     case ROW_SAVER:
       st.batterySaver = (st.batterySaver + 1) % PD_SAVER_COUNT;
       saverMode = st.batterySaver;
