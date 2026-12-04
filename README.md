@@ -179,7 +179,7 @@ An OLED screen doesn't light black pixels at all, so PokeDaisy can keep everythi
 | Companion on one screen | `COMPANION VIEW`: `BATTLE WINGS`, `WINDOW`, `SIDE PANEL`, `WINGS`, `GLASS DRAWER`, `STEP BACK`, with redesigned wing cards |
 | Screen | `DOCKED` for a TV or monitor (its own DS layout and UI SIZE, `TV SAFE AREA`, a right stick stylus), `SHARP` / `xBRZ`, RetroArch `.slangp` shader presets (`SHADER` > `PRESET`), `HANDHELD` / `OLED` / `BACKLIT` / `VBA` colours, a per-game `LOOK`, `BRIGHTNESS`, black backgrounds and bezel bars, full screen, `ORIENTATION`, 4K and high DPI screens (crisp `SHARP` / `xBRZ` at 4K, `xBRZ` smoothing the wings' creatures at full resolution and the default on a 4K screen's first start, a window and UI that follow Windows' display scale) |
 | Controls | Hot plugged controllers (several at once), `NINTENDO` / `XBOX` layouts, hotkeys for paddles and extra buttons, touch and mouse, rumble |
-| Games and saves | `APP THEME` (`CLASSIC`, `SHOWCASE`, `CAROUSEL`, `RETRO`), a box art game grid, your own game folders with saves beside the games, ten state slots, instant resume and `SWITCH GAME`, per-game settings, `EDIT SAVE` |
+| Games and saves | `APP THEME` (`CLASSIC`, `SHOWCASE`, `CAROUSEL`, `RETRO`), a box art game grid, your own game folders with saves beside the games, ten state slots, instant resume, `SWITCH GAME` and a `WHERE WAS I` recap, per-game settings, `EDIT SAVE` |
 | PC fan games | RPG Maker fan games (Reborn, Tectonic, Fire Ash, Insurgence, ...) played full screen on Windows with the wings beside them, `LT` / `RT` camera zoom, `WIDE VIEW` on the map, `L3` fast forward and instant text, `BUTTON LAYOUT` deciding the confirm button, the controller pressing the game's own keys in games that only read the keyboard, the controls shown under the picture (`CONTROL HINTS`), and the game put back (and given the controller again) after switching windows or a resolution change; Phoenix Rising (its own player) gets xBRZ from its real pixels, gliding zoom with right stick pan, the left stick as the D-pad, and the clock and play time beside it |
 | Play | Level cap, low PP warning, battery saver, `CHEATS` on the desktop |
 | Games | A [game compatibility](#game-compatibility) table comparing Android with Windows / Linux |
@@ -205,6 +205,21 @@ Every change, one line each (a pull request that changes what the fork adds upda
 - **SWITCH GAME and instant resume** on the desktop host: `RESUME GAMES` is `ASK` (the old `ON`), `INSTANT` (straight
   back to the frame you left, no question) or `OFF`; the `GAME` menu's `SWITCH GAME` (also a `HOTKEYS` action) lists
   the six games played last and hops to one, keeping the game you leave exactly where it was.
+- **Slow motion and TURBO RATE** on the desktop host: `SLOW HOLD` / `SLOW TOGGLE` hotkeys play at `SLOW SPEED`
+  (0.75x, 0.5x, 0.25x, over fast forward), and `TURBO RATE` sets `TURBO A` / `TURBO B` to 8, 15 or 30 presses a
+  second; both in `SPEED OPTIONS`, and kept per game with `THIS GAME ONLY`.
+- **SKIP ANIMATIONS and RUN TOGGLE** on the desktop host: `GAMEPLAY` > `SKIP ANIMATIONS` keeps the game's own
+  `BATTLE SCENE` off in the retail Gen 3 games (put back on when it's turned off), and the `RUN TOGGLE` hotkey flips
+  `AUTO-RUN` with one press.
+- **SAVE BACKUPS screen** on the desktop host: a game's options in the game list list its save backups, each
+  checked (`OK` with play time and party for retail Gen 3 layouts, `DAMAGED`), and `RESTORE` one after backing up
+  the save in use; a game that starts with a damaged GBA save says so.
+- **WHERE WAS I** on the desktop host: back at a GBA or Game Boy game after an hour or more, a card shows where you
+  are, play time, badges, the party, the next boss against your top level and what's left to do here
+  (`SETTINGS > APP > RECAP ON START`, on).
+- **Per-game buttons and BUTTON PROMPTS** on the desktop host: a game's options in the game list give it its own
+  `GAME BUTTONS` (kept in `DATA/game-controls/`), and `BUTTON PROMPTS` (`AUTO`, `LETTERS`, `SHAPES`) names the help
+  bars' buttons as your controller prints them, shapes included, following `BUTTON LAYOUT` and `GAME BUTTONS`.
 - **COMPANION VIEW** on the desktop host: `BATTLE WINGS`, `WINDOW`, `SIDE PANEL`, `WINGS`, `GLASS DRAWER` and
   `STEP BACK`.
 - **Controllers**: hot plugging, several at once (a handheld's own controls and an Xbox pad together).
@@ -223,6 +238,9 @@ Every change, one line each (a pull request that changes what the fork adds upda
   bars that glide and cards that slide in when the party changes (`REDUCE MOTION` turns both off).
 - **Wings that move**: a gold glow on a card that levels up, a popping new badge, money that counts to its new sum, bars that fade between words, and short notes over the right wing for a level up, a new area, a save or the spray wearing off (`REDUCE MOTION` stops the motion)
 - **Battle wing**: the matchup wing lists the types the foe is weak to and, at its foot, the party Pokemon to switch to
+- **Damage ranges and catch odds** on the desktop host: each move in the battle wing and the `BATTLE` tab shows the
+  share of the foe's HP it takes (`31-37%`, `KO` / `KO?`), by Gen 3's damage formula, and a wild foe gets a `CATCH`
+  line with its odds for a x1, x1.5 and x2 ball.
 - **UI SIZE, WING ROOM and STRETCH** on the desktop host: the menus, HUD, wings and companion are drawn a size
   smaller by default (`UI SIZE` `MEDIUM`; `LARGE` is the old size, `SMALL` smaller still), `WING ROOM` shares the
   width between the game and the wings (`AUTO` by default: `WINGS FIRST` while the game still fills 80% of the height, else
@@ -770,6 +788,11 @@ Every change, one line each (a pull request that changes what the fork adds upda
   badges and the lead, `OFF` never opens the pipe. Updates go out at most every 15 seconds and a missing Discord is
   looked for every 20. The Discord application id comes from `-DPOCKET_DISCORD_APP_ID=` at build time or the
   `POCKET_DISCORD_APP_ID` environment variable; without one the row reads `NOT IN THIS BUILD`. Upstream has none.
+- **WEEKLY CHALLENGES on the desktop host**: a `WEEKLY` tab (under `MORE`) shows this week's goals from
+  `challenges/weekly.txt` in this repository (downloaded in the background at most every six hours, kept in
+  `challenges/weekly.txt` of the data folder; `SETTINGS` > `APP` > `WEEKLY CHALLENGES` turns it off). A goal counts
+  JOURNEY lines (badges, new catches, GUIDE bosses, shinies) from START, with optional limits (a level cap, a party
+  size, play hours); progress per game in `challenges/<crc>.txt`. No server and nothing sent. Upstream has none.
 - **Launchers on the desktop host**: `--fullscreen` / `--windowed` (this start only, the saved FULLSCREEN stays),
   `--help`, unknown options ignored (never taken for a game), and full screen by itself when Steam's Big Picture or a
   Steam Deck's Game Mode starts it (`SteamTenfoot`, `SteamGamepadUI`, `SteamDeck`, gamescope). The manual's

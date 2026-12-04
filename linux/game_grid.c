@@ -1,6 +1,7 @@
 /* GPL-3.0, see ../NOTICE. The game list's grid (game_grid.h). */
 #include "game_grid.h"
 #include "app_theme.h"
+#include "pd_menu.h"
 #include "boxart.h"
 #include "game_grid_parts.h"
 #include "pd_style.h"
@@ -474,7 +475,8 @@ void game_grid_draw(struct game_grid *g, struct pd_canvas *c) {
     draw_tabs(g, c, &p);
   if (g->hint) {
     pd_fill(c, 0, c->h - HINT_H, c->w, HINT_H, p.bar);
-    pd_text_fit(c, PAD, c->h - HINT_H - 2, c->w - PAD * 2, g->hint, p.muted, PD_NO_SHADOW);
+    pd_text_fit(c, PAD, c->h - HINT_H - 2, c->w - PAD * 2, pd_menu_keys_map ? pd_menu_keys_map(g->hint) : g->hint,
+                p.muted, PD_NO_SHADOW);
   }
 }
 

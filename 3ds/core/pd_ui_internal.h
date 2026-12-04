@@ -18,7 +18,7 @@
 #define MARGIN 4
 #define ROW_H 18
 // How many tabs may sit on the tab bar (UI_BAR_CHOICE, pd_ui.c).
-#define UI_BAR_CHOICES 15
+#define UI_BAR_CHOICES 16
 
 // Hit ids.
 // The game pd_ui_draw is drawing (its names and types for the widgets that aren't handed it).
@@ -129,6 +129,8 @@ enum {
     HIT_FAME_LIST = 48090,  // its list (a drag scrolls it)
     HIT_JOURNEY_CHIP = 48100, // + a JOURNEY chip (ALL, BADGES, BOSSES, CATCHES, SHINIES, FALLEN)
     HIT_JOURNEY_LIST = 48110, // its list (a drag scrolls it)
+    HIT_CHALLENGE_START = 48200, // + a WEEKLY challenge's START
+    HIT_CHALLENGE_LIST = 48220,  // its list (a drag scrolls it)
     HIT_HOME_SLOT = 6200,      // + party slot: HOME's party card
     HIT_HOME_MAP = 6210,       // HOME's MAP card
     HIT_HOME_TRAINER = 6211,   // HOME's TRAINER card
@@ -202,6 +204,7 @@ enum setting_row {
     SETTING_FF_MUSIC,  // androidMenus with hasFfMusic: SPED-UP / OFF
     SETTING_LEVEL_CAP, // flips in place
     SETTING_RESUME,    // hosts with hasResume: flips in place
+    SETTING_RECAP,     // hosts with hasRecap: flips in place
     SETTING_RUMBLE,    // hosts with hasRumble: flips in place
     SETTING_PER_GAME,  // hosts with hasPerGame: PD_ACTION_PER_GAME
     SETTING_GAME_LOOK, // hosts with hasGameLook: PD_ACTION_GAME_LOOK
@@ -225,6 +228,9 @@ enum setting_row {
     SETTING_HOME_SHORTCUT_END = SETTING_HOME_SHORTCUT + UI_BAR_CHOICES - 1,
     SETTING_SPOILERS, // hosts that keep pd_spoil: SHOW / HIDE, flips in place
     SETTING_LEVEL_UP, // hosts with ui.levelUp on a game it fits: PD_ACTION_LEVEL_UP
+    SETTING_SLOW_SPEED, // hosts with hasSlow: SPEED OPTIONS' SLOW SPEED (PD_SLOW_SPEEDS), steps in place
+    SETTING_TURBO_RATE, // ... and TURBO RATE (PD_TURBO_RATES), steps in place
+    SETTING_SKIP_ANIMS, // hosts with hasSkipAnims: SKIP ANIMATIONS, flips in place
     SETTING_BATTLE_BUTTONS, // hosts with hasBattleButtons: flips in place
 };
 _Static_assert(SETTING_BATTLE_BUTTONS < 1000, "HIT_SETTING + a row stays inside its 49000..49999 range");
@@ -358,6 +364,10 @@ bool ui_journey_available(const struct pd_ui* ui);
 void ui_journey_tab(struct pd_ui* ui, struct pd_canvas* c);
 bool ui_journey_act(struct pd_ui* ui, int id);
 extern const struct pd_art PD_TAB_JOURNEY_ART;
+bool ui_challenges_available(const struct pd_ui* ui);
+void ui_challenges_tab(struct pd_ui* ui, struct pd_canvas* c);
+bool ui_challenges_act(struct pd_ui* ui, int id);
+extern const struct pd_art PD_TAB_CHALLENGES_ART;
 bool ui_hunt_going(const struct pd_ui* ui);
 extern const struct pd_art PD_TAB_HUNT_ART;
 // ACHIEVEMENTS (pd_ui_achievements.c): the tab, its filter's pick-list and its taps; the tab is there while the host
