@@ -22,6 +22,7 @@ struct pd_nuzlocke;      // pd_nuzlocke.h
 struct pd_hunts;         // pd_hunt.h
 struct pd_fame_book;     // pd_fame.h
 struct pd_journey;       // pd_journey.h
+struct pd_challenge_week; // pd_challenge.h
 struct pd_lvl_flow;      // pd_level_up.h
 
 #define PD_UI_WIDTH 320
@@ -44,6 +45,7 @@ enum pd_tab {
     PD_TAB_HUNT, // SHINY HUNT (appended the same way)
     PD_TAB_FAME, // HALL OF FAME (the desktop host's; appended the same way)
     PD_TAB_JOURNEY, // JOURNEY (the desktop host's; appended the same way)
+    PD_TAB_CHALLENGES, // WEEKLY CHALLENGES (the desktop host's; appended the same way)
     PD_TAB_COUNT,
 };
 
@@ -201,7 +203,8 @@ struct pd_settings {
     int docked;        // ... and DOCKED (linux/docked.h): 0 AUTO, 1 ON, 2 OFF; a TV or monitor with a controller
     int uiSizeDocked;  // ... UI SIZE while DOCKED (the TV's own pick, LARGE to begin with)
     int tvSafe;        // ... TV SAFE AREA while DOCKED: 0 OFF, 1 SMALL (3% in from each edge), 2 LARGE (5%)
-    int discord;       // ... and DISCORD STATUS (linux/discord_rpc.h): 0 OFF, 1 GAME, 2 DETAILS
+    int discord;       // ... DISCORD STATUS (linux/discord_rpc.h): 0 OFF, 1 GAME, 2 DETAILS
+    bool challenges;   // ... and WEEKLY CHALLENGES (pd_challenge.h): this week's file downloaded, the WEEKLY tab
 };
 
 // BATTERY SAVER (the desktop host): AUTO saves only while the machine runs on its battery.
@@ -662,6 +665,9 @@ struct pd_ui {
     // JOURNEY: the host's timeline of this save (NULL = no JOURNEY tab), the kind kept (PD_J_*, PD_J_KINDS = all), scroll.
     struct pd_journey* journey;
     int journeyFilter, journeyScroll;
+    // WEEKLY CHALLENGES: this week's, with this save's progress (NULL = no WEEKLY tab), the list's scroll.
+    struct pd_challenge_week* challenges;
+    int challengeScroll;
     long long huntKey, huntNow;
     unsigned newTags; // the host's PD_NEW_* bits as of the last draw (for the overlays, which get no host)
     bool summaryEvolve; // the open summary's Pokémon gets EVOLVE (set from host->evolveTarget)
