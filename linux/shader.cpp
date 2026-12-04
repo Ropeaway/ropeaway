@@ -1,6 +1,7 @@
 // GPL-3.0. SHADER and COLORS for the Linux / Windows host: see shader.h.
 #include "shader.h"
 
+#include "slang.h"
 #include "xbrz.h"
 
 #include <algorithm>
@@ -180,7 +181,7 @@ void scaleXbrz(int factor, int w, int h) {
 
 extern "C" {
 const char *pocket_shader_name(int shader) {
-  static const char *const NAMES[POCKET_SHADERS] = {"OFF", "SHARP", "xBRZ"};
+  static const char *const NAMES[POCKET_SHADERS] = {"OFF", "SHARP", "xBRZ", "PRESET"};
   return shader >= 0 && shader < POCKET_SHADERS ? NAMES[shader] : NAMES[0];
 }
 
@@ -234,6 +235,11 @@ bool pocket_shader_draw(SDL_Renderer *r, const uint32_t *px, int pitch, int w, i
       for (int x = 0; x < w; x++)
         out[x] = lut[key(row[x])];
   }
+  // PRESET: the coloured picture through the slang preset on the GPU; where that can't be (none picked, it didn't
+  // load, no OpenGL 3.3), SHARP.
+  if (gShader == POCKET_SHADER_PRESET && pocket_slang_draw(r, mapped.data(), w, w, h, dst))
+    return true;
+  const int shader = gShader == POCKET_SHADER_PRESET ? POCKET_SHADER_SHARP : gShader;
   Slot &s = slotFor(r, px);
   s.used = ++tick;
   int ratio = std::max(1, std::min((dst->w + w - 1) / w, (dst->h + h - 1) / h));
@@ -243,7 +249,7 @@ bool pocket_shader_draw(SDL_Renderer *r, const uint32_t *px, int pitch, int w, i
   int maxW = 0, maxH = 0;
   if (SDL_GetRendererInfo(r, &info) == 0)
     maxW = info.max_texture_width, maxH = info.max_texture_height;
-  if (gShader == POCKET_SHADER_XBRZ) {
+  if (shader == POCKET_SHADER_XBRZ) {
     int factor = std::clamp(ratio, 2, xbrz::SCALE_FACTOR_MAX);
     scaleXbrz(factor, w, h);
     int xw = w * factor, xh = h * factor;
@@ -273,7 +279,7 @@ bool pocket_shader_draw(SDL_Renderer *r, const uint32_t *px, int pitch, int w, i
   SDL_Texture *src = texture(r, s.src, s.sw, s.sh, srcAccess, w, h, SDL_TEXTUREACCESS_STREAMING, SDL_ScaleModeNearest);
   if (!src || SDL_UpdateTexture(src, nullptr, mapped.data(), w * 4) < 0)
     return false;
-  if (gShader == POCKET_SHADER_OFF || whole || !SDL_RenderTargetSupported(r))
+  if (shader == POCKET_SHADER_OFF || whole || !SDL_RenderTargetSupported(r))
     return SDL_RenderCopy(r, src, nullptr, dst) == 0;
   // SHARP: whole pixels up to just past the box, then smoothed down to it: every pixel the same size, edges crisp.
   // No cap but the GPU's own texture limit: a cap of 8x left a 4K screen's 13x GBA picture twice as soft.
@@ -328,5 +334,6 @@ SDL_Texture *pocket_shader_sprite(SDL_Renderer *r, const uint32_t *px, int w, in
 void pocket_shader_free(void) {
   for (auto &s : slots)
     drop(s);
+  pocket_slang_free();
 }
 }

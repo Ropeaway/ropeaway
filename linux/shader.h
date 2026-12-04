@@ -1,7 +1,8 @@
 /* GPL-3.0. The game picture's SHADER and COLORS (SETTINGS > SCREEN on the Linux / Windows host), done on the CPU
  * so they work on every SDL renderer (Direct3D, OpenGL, software):
  * - SHADER: OFF (whole pixels, as before), SHARP (a whole-pixel prescale smoothed the last bit to the screen, like
- *   libretro's sharp-bilinear: even pixels at any size), xBRZ (Zenju's xBRZ, third_party/xbrz: rounded edges);
+ *   libretro's sharp-bilinear: even pixels at any size), xBRZ (Zenju's xBRZ, third_party/xbrz: rounded edges),
+ *   PRESET (any RetroArch slang preset, on the GPU: slang.h);
  * - COLORS: ORIGINAL, HANDHELD (the GBA's / DS's own LCD, libretro's gba-color / nds-color, public domain),
  *   OLED (ours: true black, a little less saturation and peak white, for OLED panels), BACKLIT (the backlit GBA SP
  *   AGS-101, libretro's sp101-color) and VBA (VBA-M's and No$GBA's soft colours, libretro's vba-color); the last two
@@ -16,7 +17,8 @@
 extern "C" {
 #endif
 
-enum pocket_shader { POCKET_SHADER_OFF, POCKET_SHADER_SHARP, POCKET_SHADER_XBRZ, POCKET_SHADERS };
+/* PRESET: a RetroArch slang preset (slang.h, pocket_slang_use), drawn as SHARP where it can't be. */
+enum pocket_shader { POCKET_SHADER_OFF, POCKET_SHADER_SHARP, POCKET_SHADER_XBRZ, POCKET_SHADER_PRESET, POCKET_SHADERS };
 enum pocket_colors {
   POCKET_COLORS_ORIGINAL,
   POCKET_COLORS_HANDHELD,

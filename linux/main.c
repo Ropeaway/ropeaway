@@ -54,6 +54,7 @@
 #include "bezel.h"
 #include "wing_toast.h"
 #include "shader.h"
+#include "slang.h"
 #include "hud.h"
 #include "pd_dex.h"
 #include "pd_nuzlocke.h"
@@ -3810,6 +3811,7 @@ extern bool (*pd_ds_docked)(void);
 extern bool pd_ds_dark, pd_ds_expand, pd_ds_auto_zoom, pd_ds_ff_audio;
 extern int pd_ds_ff_speed;
 extern bool pd_ds_cheats;
+extern char pd_ds_preset[200];
 extern void (*pd_ds_cheats_saved)(bool);
 /* CHEATS' master switch flipped on a DS game's page: kept in settings.ini, as the GBA companion keeps it. */
 static void ds_cheats_saved(bool on) {
@@ -3949,8 +3951,26 @@ static char gameConfig[1100]; // the running game's own settings file, "" while 
 /* LOOK: THIS GAME (game_look.h): the running game's own SHADER, COLORS, FILTER, GRID and BRIGHTNESS, "" while it has
  * none. On top of settings.ini or THIS GAME ONLY's file, whichever the game uses: those keep their own look. */
 static char gameLook[1100];
+/* SHADER > PRESET: the picked .slangp (a path under DATA/shaders) as a full path for slang.h, "" for none. */
+static void preset_full(char *out, size_t size, const char *rel) {
+  if (rel && *rel)
+    snprintf(out, size, "%s/shaders/%s", root, rel);
+  else if (size)
+    out[0] = 0;
+}
+static bool preset_pick(char *rel, size_t size);
+/* SHADER and PRESET as SETTINGS has them, for the next draws (BATTERY SAVER draws xBRZ and PRESET as SHARP). */
+static void shader_use(const struct pd_settings *s, bool saving, bool ds) {
+  char full[1100];
+  preset_full(full, sizeof full, s->shaderPreset);
+  pocket_slang_use(s->shader == POCKET_SHADER_PRESET ? full : "");
+  bool heavy = s->shader == POCKET_SHADER_XBRZ || s->shader == POCKET_SHADER_PRESET;
+  pocket_shader_set(saving && heavy ? POCKET_SHADER_SHARP : s->shader, s->colors, ds);
+}
 static struct game_look look_of(const struct pd_settings *s) {
-  return (struct game_look){s->shader, s->colors, s->filter, s->grid, s->brightness};
+  struct game_look l = {s->shader, s->colors, s->filter, s->grid, s->brightness, ""};
+  snprintf(l.preset, sizeof l.preset, "%s", s->shaderPreset);
+  return l;
 }
 static void look_put(struct pd_settings *s, const struct game_look *l) {
   s->shader = l->shader;
@@ -3958,6 +3978,7 @@ static void look_put(struct pd_settings *s, const struct game_look *l) {
   s->filter = l->filter;
   s->grid = l->grid;
   s->brightness = l->brightness;
+  snprintf(s->shaderPreset, sizeof s->shaderPreset, "%s", l->preset);
 }
 /* The game's look over S, when it has one. */
 static void look_apply(struct pd_settings *s) {
@@ -4853,7 +4874,7 @@ static void pc_play(const char *path) {
   bool capture = info.player == PC_PLAYER_RGSS;
   if (capture) {
     pocket_shader_desaturate(st.filter == PD_FILTER_LCD_PAPER ? 15 : 0);
-    pocket_shader_set(st.shader, st.colors, false);
+    shader_use(&st, false, false);
     pocket_shader_brightness(st.brightness);
   }
   // WIDE VIEW from last time (the commands file keeps it with the zoom).
@@ -5552,6 +5573,7 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
       pd_ds_ff_speed = st.ffSpeed;   // FF SPEED and FF MUSIC: fast-forward's pace, and its sound sped up or none
       pd_ds_ff_audio = st.ffAudio;
       pd_ds_cheats = st.cheats;      // CHEATS: the one master switch, for DS games too
+      snprintf(pd_ds_preset, sizeof pd_ds_preset, "%s", st.shaderPreset); // SHADER > PRESET's pick
       pd_ds_cheats_saved = ds_cheats_saved;
     }
     appError = pd_ds_run(path, root, maxFrames, shot, renderer, ds_running);
@@ -5970,8 +5992,15 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
     saverMode = settings.batterySaver;
     bool saving = saver_active();
     host.saving = saving;
-    pocket_shader_set(saving && settings.shader == POCKET_SHADER_XBRZ ? POCKET_SHADER_SHARP : settings.shader,
-                      settings.colors, false);
+    shader_use(&settings, saving, false);
+    {
+      static char presetName[48];
+      pocket_slang_name(settings.shaderPreset, presetName, sizeof presetName);
+      host.presetName = presetName;
+      const char *why = pocket_slang_error(); // a preset that didn't load says so once (it draws as SHARP)
+      if (*why)
+        notice(why);
+    }
     oledBlack = settings.colors == POCKET_COLORS_OLED;
     dimCompanion = settings.dimCompanion;
     reduceMotion = settings.reduceMotion;
@@ -6705,6 +6734,10 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
             rewind_follow(settings.rewind || rewindBound || rewind_hotkey());
             notice("This game uses your usual settings again");
           }
+          break;
+        case PD_ACTION_SHADER_PRESET:
+          if (preset_pick(settings.shaderPreset, sizeof settings.shaderPreset))
+            settings_put(&settings, config);
           break;
         case PD_ACTION_GAME_LOOK:
           if (!host.gameLook) { // from now on this game's SHADER, COLORS, FILTER and BRIGHTNESS stay its own
@@ -7595,6 +7628,71 @@ static bool browse_path(char *out, size_t size, const char *ext, const char *tit
   return false;
 }
 static bool browse_folder(char *out, size_t size) { return browse_path(out, size, NULL, "PICK A GAME FOLDER"); }
+/* SHADER > PRESET's pick: DATA/shaders' folders and .slangp presets (libretro's slang-shaders unzipped there, or any
+ * others), starting where the current pick is. REL gets the pick's path under DATA/shaders; false for B at the top,
+ * or when there's nothing there yet. */
+static bool preset_pick(char *rel, size_t size) {
+  char top[1100], dir[1100], from[1100] = "";
+  snprintf(top, sizeof top, "%s/shaders", root);
+  pocket_mkdir(top);
+  snprintf(dir, sizeof dir, "%s", top);
+  if (*rel) { // the current pick's folder, while it's there
+    char cur[1100];
+    preset_full(cur, sizeof cur, rel);
+    char *slash = strrchr(cur, '/'), *back = strrchr(cur, '\\');
+    if (back && (!slash || back > slash))
+      slash = back;
+    if (slash) {
+      *slash = 0;
+      if (pocket_is_dir(cur))
+        snprintf(dir, sizeof dir, "%s", cur);
+      snprintf(from, sizeof from, "%s", slash + 1);
+    }
+  }
+  while (running) {
+    char **names;
+    int n = rom_dir_entries_with(dir, ".slangp", &names);
+    if (n <= 0 && !strcmp(dir, top)) {
+      rom_dir_entries_free(names, n);
+      notice("Put RetroArch .slangp presets in DATA/shaders first");
+      return false;
+    }
+    int selected = 0;
+    for (int i = 0; i < n; i++)
+      if (*from && !strcmp(names[i], from))
+        selected = i;
+    char title[1200];
+    snprintf(title, sizeof title, "PRESETS%s%s", strlen(dir) > strlen(top) ? " > " : "", dir + strlen(top) + (strlen(dir) > strlen(top)));
+    int pick = menu_pick_hint(title, "A RETROARCH SLANG PRESET, OR A FOLDER OF THEM", (const char *const *)names, n,
+                              selected);
+    from[0] = 0;
+    bool done = false, ok = false;
+    if (pick < 0) {
+      if (!strcmp(dir, top) || !running)
+        done = true;
+      else { // up a folder, landing on the one left
+        const char *last = dir + strlen(dir);
+        while (last > dir && last[-1] != '/' && last[-1] != '\\')
+          last--;
+        snprintf(from, sizeof from, "%s", last);
+        rom_dir_up(dir);
+      }
+    } else {
+      char next[1100];
+      rom_dir_join(next, sizeof next, dir, names[pick]);
+      if (pocket_is_dir(next))
+        snprintf(dir, sizeof dir, "%s", next);
+      else {
+        snprintf(rel, size, "%s", next + strlen(top) + 1);
+        done = ok = true;
+      }
+    }
+    rom_dir_entries_free(names, n);
+    if (done)
+      return ok;
+  }
+  return false;
+}
 /* A whole file, up to MAX bytes (NULL past it or when it can't be read). */
 static uint8_t *read_all(const char *path, size_t max, size_t *len) {
   FILE *f = fopen(path, "rb");
@@ -8201,6 +8299,7 @@ enum {
   ROW_RA,
   ROW_FILTER,
   ROW_GRID,
+  ROW_PRESET,
   ROW_DOCKED,
   ROW_TV_SAFE,
   ROW_BEZEL_SLOT0 = 80,
@@ -8375,7 +8474,12 @@ static int settings_page(bool *foldersChanged) {
                                  : ra_login_state() == RA_LOGGING_IN ? "SIGNING IN"
                                                                      : "SIGN IN");
     } else if (page == PAGE_SET_DISPLAY) {
-      ROW(ROW_SHADER, "SHADER\t%s", pd_shader_names[st.shader >= 0 && st.shader < PD_SHADERS ? st.shader : 0]);
+      ROW(ROW_SHADER, "%sSHADER\t%s", menu_new(PD_NEW_SHADER_PRESET) ? PD_MENU_NEW : "", pd_shader_names[st.shader >= 0 && st.shader < PD_SHADERS ? st.shader : 0]);
+      if (st.shader == POCKET_SHADER_PRESET) {
+        char name[48];
+        pocket_slang_name(st.shaderPreset, name, sizeof name);
+        ROW(ROW_PRESET, "PRESET\t%s", *name ? name : "PICK ONE");
+      }
       ROW(ROW_COLORS, "COLORS\t%s", pd_colors_names[st.colors >= 0 && st.colors < PD_COLORS ? st.colors : 0]);
       ROW(ROW_FILTER, "FILTER\t%s", pd_filter_names[st.filter >= 0 && st.filter < PD_FILTERS ? st.filter : 0]);
       if (st.filter == PD_FILTER_LCD || st.filter == PD_FILTER_LCD_PAPER)
@@ -8731,6 +8835,9 @@ static int settings_page(bool *foldersChanged) {
       break;
     case ROW_SHADER:
       st.shader = (st.shader + 1) % PD_SHADERS;
+      break;
+    case ROW_PRESET:
+      preset_pick(st.shaderPreset, sizeof st.shaderPreset);
       break;
     case ROW_COLORS:
       st.colors = (st.colors + 1) % PD_COLORS;

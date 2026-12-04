@@ -11,6 +11,7 @@ extern "C" {
 
 struct game_look {
   int shader, colors, filter, grid, brightness;
+  char preset[200]; /* SHADER > PRESET's .slangp, under DATA/shaders ("" = none) */
 };
 
 /* DATA/game-looks/<name>.ini, name being the ROM's file name (as states and saves are named). */
