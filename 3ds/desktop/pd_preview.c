@@ -17,6 +17,7 @@
 #include "../core/pd_romart.h"
 #include "../core/pd_game.h"
 #include "../core/pd_library.h"
+#include "../core/pd_new.h"
 #include "../core/pd_snapshot.h"
 #include "../core/pd_cheats.h"
 #include "../core/pd_ui.h"
@@ -331,6 +332,42 @@ static void desktop_settings(struct preview* p, struct pd_host_info* host, struc
     tap(p, HIT_TAB + PD_TAB_HOME, 0);
     shot(p->out, p->name, "desktop-home-no-party", p->c->px);
     settings->homeHidden = 0;
+    // VIEW MODERN: the SCREEN group with its VIEW row, then the tabs in the modern look, light and dark.
+    host->hasView = true;
+    host->newTags = 1u << PD_NEW_VIEW;
+    static const enum pd_tab MODERN_TABS[] = { PD_TAB_HOME, PD_TAB_PARTY, PD_TAB_BAG, PD_TAB_DEX, PD_TAB_GUIDE };
+    static const char* const MODERN_NAMES[] = { "home", "party", "bag", "dex", "guide" };
+    bool wasDark = settings->darkMode;
+    for (int dark = 0; dark < 2; dark++) {
+        char tag[64];
+        settings->viewModern = true;
+        settings->darkMode = dark;
+        pd_look_apply(p->g, settings);
+        p->ui->settingsPage = PAGE_HOME;
+        p->ui->settingsScroll = 0;
+        p->ui->tab = PD_TAB_SETTINGS;
+        p->ui->overlay = PD_OVERLAY_NONE;
+        draw(p);
+        for (int i = 0; i < 12 && !has_hit(p, HIT_SETTING + SETTING_APP_VIEW); i++) drag(p, HIT_SETTINGS_LIST, -40);
+        snprintf(tag, sizeof tag, "desktop-modern%s-settings", dark ? "-dark" : "");
+        shot(p->out, p->name, tag, p->c->px);
+        for (int i = 0; i < (int) (sizeof MODERN_TABS / sizeof MODERN_TABS[0]); i++) {
+            p->ui->tab = MODERN_TABS[i];
+            draw(p);
+            snprintf(tag, sizeof tag, "desktop-modern%s-%s", dark ? "-dark" : "", MODERN_NAMES[i]);
+            shot(p->out, p->name, tag, p->c->px);
+        }
+    }
+    // The row flips it back.
+    p->ui->tab = PD_TAB_SETTINGS;
+    p->ui->overlay = PD_OVERLAY_NONE;
+    draw(p);
+    for (int i = 0; i < 12 && !has_hit(p, HIT_SETTING + SETTING_APP_VIEW); i++) drag(p, HIT_SETTINGS_LIST, -40);
+    if (has_hit(p, HIT_SETTING + SETTING_APP_VIEW)) tap(p, HIT_SETTING + SETTING_APP_VIEW, 0);
+    printf("view modern after a tap: %d\n", settings->viewModern);
+    settings->viewModern = false;
+    settings->darkMode = wasDark;
+    pd_look_apply(p->g, settings);
     *host = saved;
 }
 
