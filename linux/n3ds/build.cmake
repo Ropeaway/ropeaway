@@ -31,8 +31,39 @@ endforeach()
 set(ENABLE_OPENGL ON CACHE BOOL "" FORCE)
 set(ENABLE_SOFTWARE_RENDERER ON CACHE BOOL "" FORCE)
 
+# melonDS (POCKET_MELONDS, DS games) bundles its own fork of Teakra (the DSi / 3DS sound chip) under the same target and
+# C++ namespace names as Azahar's newer one, and the two differ. With both in one exe, Azahar's externals skip theirs
+# (PK_OWN_TEAKRA, the patch) and it's built below as pd_azahar_teakra, its namespace renamed, audio_core linked to it.
+set(PK_OWN_TEAKRA OFF)
+if(TARGET teakra)
+  set(PK_OWN_TEAKRA ON)
+endif()
+
 # Azahar's tree sets C++20 and its own flags for its directories; ours stay as they are.
 add_subdirectory("${AZAHAR_DIR}" "${CMAKE_CURRENT_BINARY_DIR}/azahar" EXCLUDE_FROM_ALL)
+
+if(PK_OWN_TEAKRA)
+  set(pd_teakra "${AZAHAR_DIR}/externals/teakra")
+  add_library(pd_azahar_teakra STATIC EXCLUDE_FROM_ALL)
+  foreach(f ahbm apbp btdmp disassembler dma timer memory_interface mmio parser processor teakra test_generator)
+    target_sources(pd_azahar_teakra PRIVATE "${pd_teakra}/src/${f}.cpp")
+  endforeach()
+  set_target_properties(pd_azahar_teakra PROPERTIES CXX_STANDARD 17 CXX_STANDARD_REQUIRED ON)
+  target_include_directories(pd_azahar_teakra PUBLIC "${pd_teakra}/include"
+                             PRIVATE "${pd_teakra}/src" "${pd_teakra}/include/teakra/impl")
+  # Every file that names Azahar's Teakra (its own and audio_core's) sees one renamed namespace.
+  target_compile_definitions(pd_azahar_teakra PUBLIC Teakra=PdAzaharTeakra)
+  find_package(Threads REQUIRED)
+  target_link_libraries(pd_azahar_teakra PRIVATE Threads::Threads)
+  foreach(prop LINK_LIBRARIES INTERFACE_LINK_LIBRARIES)
+    get_target_property(libs audio_core ${prop})
+    if(libs)
+      list(TRANSFORM libs REPLACE "^teakra$" pd_azahar_teakra)
+      list(TRANSFORM libs REPLACE "^\\$<LINK_ONLY:teakra>$" "$<LINK_ONLY:pd_azahar_teakra>")
+      set_target_properties(audio_core PROPERTIES ${prop} "${libs}")
+    endif()
+  endforeach()
+endif()
 
 if(ENABLE_BUILTIN_KEYBLOB)
   message(FATAL_ERROR "ENABLE_BUILTIN_KEYBLOB is on: PokeDaisy never ships console keys")

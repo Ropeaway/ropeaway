@@ -1,5 +1,5 @@
 diff --git a/CMakeLists.txt b/CMakeLists.txt
-index 502fafb03..a8c847c3a 100644
+index 502fafb..a8c847c 100644
 --- a/CMakeLists.txt
 +++ b/CMakeLists.txt
 @@ -223,7 +223,7 @@ if (CITRA_USE_PRECOMPILED_HEADERS)
@@ -12,7 +12,7 @@ index 502fafb03..a8c847c3a 100644
      file(COPY hooks/pre-commit
          DESTINATION ${PROJECT_SOURCE_DIR}/.git/hooks)
 diff --git a/CMakeModules/GenerateBuildInfo.cmake b/CMakeModules/GenerateBuildInfo.cmake
-index a7405e3b8..ca9305aed 100644
+index a7405e3..ca9305a 100644
 --- a/CMakeModules/GenerateBuildInfo.cmake
 +++ b/CMakeModules/GenerateBuildInfo.cmake
 @@ -8,14 +8,19 @@ macro(generate_build_info)
@@ -51,7 +51,7 @@ index a7405e3b8..ca9305aed 100644
          endif()
      endif()
 diff --git a/CMakeModules/GenerateSCMRev.cmake b/CMakeModules/GenerateSCMRev.cmake
-index ddc6249ca..7155f5f90 100644
+index ddc6249..7155f5f 100644
 --- a/CMakeModules/GenerateSCMRev.cmake
 +++ b/CMakeModules/GenerateSCMRev.cmake
 @@ -1,10 +1,10 @@
@@ -74,7 +74,7 @@ index ddc6249ca..7155f5f90 100644
 -configure_file("${CMAKE_SOURCE_DIR}/src/common/scm_rev.cpp.in" "scm_rev.cpp" @ONLY)
 +configure_file("${PROJECT_SOURCE_DIR}/src/common/scm_rev.cpp.in" "scm_rev.cpp" @ONLY)
 diff --git a/externals/CMakeLists.txt b/externals/CMakeLists.txt
-index a63ee57d7..b6c80687d 100644
+index a63ee57..6d0135f 100644
 --- a/externals/CMakeLists.txt
 +++ b/externals/CMakeLists.txt
 @@ -26,15 +26,15 @@ if (USE_SYSTEM_BOOST)
@@ -107,7 +107,20 @@ index a63ee57d7..b6c80687d 100644
      )
      target_link_libraries(boost_iostreams PUBLIC boost)
      # Add additional boost libs here; remember to ALIAS them in the root CMakeLists!
-@@ -230,8 +230,8 @@ else()
+@@ -200,8 +200,12 @@ if(NOT USE_SYSTEM_SOUNDTOUCH)
+ endif()
+ 
+ # Teakra
++# PokeDaisy's desktop host: with melonDS in the same exe (its own, different Teakra under the same names), the host
++# builds this one itself, renamed (linux/n3ds/build.cmake).
++if (NOT PK_OWN_TEAKRA)
+ set(BUILD_TESTING OFF CACHE BOOL "")
+ add_subdirectory(teakra EXCLUDE_FROM_ALL)
++endif()
+ 
+ # SDL2
+ if (ENABLE_SDL2 AND NOT USE_SYSTEM_SDL2)
+@@ -230,8 +234,8 @@ else()
      add_subdirectory(zstd/build/cmake EXCLUDE_FROM_ALL)
  
      target_include_directories(libzstd_static INTERFACE
@@ -118,7 +131,7 @@ index a63ee57d7..b6c80687d 100644
      )
  
      add_library(zstd_seekable STATIC
-@@ -434,7 +434,7 @@ if (ENABLE_VULKAN)
+@@ -434,7 +438,7 @@ if (ENABLE_VULKAN)
              set(SPIRV-Headers_SOURCE_DIR "${SPIRV-Headers_SOURCE_DIR}/../") # Not sure why this is necessary
          endif()
      else()
@@ -128,7 +141,7 @@ index a63ee57d7..b6c80687d 100644
      endif()
  
 diff --git a/externals/cmake-modules/GetGitRevisionDescription.cmake b/externals/cmake-modules/GetGitRevisionDescription.cmake
-index 087f5deea..b129af09c 100644
+index 087f5de..b129af0 100644
 --- a/externals/cmake-modules/GetGitRevisionDescription.cmake
 +++ b/externals/cmake-modules/GetGitRevisionDescription.cmake
 @@ -94,7 +94,7 @@ function(git_branch_name _var)
@@ -150,7 +163,7 @@ index 087f5deea..b129af09c 100644
  		res
  		OUTPUT_VARIABLE
 diff --git a/src/common/CMakeLists.txt b/src/common/CMakeLists.txt
-index b8659892d..76f3a894d 100644
+index b865989..76f3a89 100644
 --- a/src/common/CMakeLists.txt
 +++ b/src/common/CMakeLists.txt
 @@ -109,7 +109,7 @@ add_library(citra_common STATIC EXCLUDE_FROM_ALL
@@ -163,7 +176,7 @@ index b8659892d..76f3a894d 100644
  if (UNIX AND NOT APPLE)
    target_sources(citra_common PRIVATE
 diff --git a/src/core/memory.cpp b/src/core/memory.cpp
-index b5eb9b829..510efceb5 100644
+index b5eb9b8..510efce 100644
 --- a/src/core/memory.cpp
 +++ b/src/core/memory.cpp
 @@ -682,6 +682,10 @@ T MemorySystem::Read(const std::shared_ptr<PageTable>& page_table, const VAddr v
@@ -204,7 +217,7 @@ index b5eb9b829..510efceb5 100644
      constexpr std::array memory_areas = {
          std::make_pair(VRAM_PADDR, VRAM_SIZE),
 diff --git a/src/video_core/renderer_software/sw_rasterizer.cpp b/src/video_core/renderer_software/sw_rasterizer.cpp
-index a64c9513e..36989f3c6 100644
+index a64c951..36989f3 100644
 --- a/src/video_core/renderer_software/sw_rasterizer.cpp
 +++ b/src/video_core/renderer_software/sw_rasterizer.cpp
 @@ -561,6 +561,16 @@ std::array<Common::Vec4<u8>, 4> RasterizerSoftware::TextureColor(
@@ -225,7 +238,7 @@ index a64c9513e..36989f3c6 100644
              texture_color[i] = LookupTexture(texture_data, s, t, info);
          }
 diff --git a/src/video_core/renderer_vulkan/vk_graphics_pipeline.cpp b/src/video_core/renderer_vulkan/vk_graphics_pipeline.cpp
-index 290b1871d..f3533e1e5 100644
+index 290b187..f3533e1 100644
 --- a/src/video_core/renderer_vulkan/vk_graphics_pipeline.cpp
 +++ b/src/video_core/renderer_vulkan/vk_graphics_pipeline.cpp
 @@ -282,17 +282,45 @@ bool GraphicsPipeline::Build(bool fail_on_compile_required) {
@@ -281,7 +294,7 @@ index 290b1871d..f3533e1e5 100644
 +
  } // namespace Vulkan
 diff --git a/src/video_core/renderer_vulkan/vk_graphics_pipeline.h b/src/video_core/renderer_vulkan/vk_graphics_pipeline.h
-index 20e3e6633..b2318574f 100644
+index 20e3e66..b231857 100644
 --- a/src/video_core/renderer_vulkan/vk_graphics_pipeline.h
 +++ b/src/video_core/renderer_vulkan/vk_graphics_pipeline.h
 @@ -326,7 +326,15 @@ public:
@@ -309,7 +322,7 @@ index 20e3e6633..b2318574f 100644
  
  } // namespace Vulkan
 diff --git a/src/video_core/renderer_vulkan/vk_pipeline_cache.cpp b/src/video_core/renderer_vulkan/vk_pipeline_cache.cpp
-index 53ffcc4f5..5ce3dce8b 100644
+index 53ffcc4..5ce3dce 100644
 --- a/src/video_core/renderer_vulkan/vk_pipeline_cache.cpp
 +++ b/src/video_core/renderer_vulkan/vk_pipeline_cache.cpp
 @@ -374,6 +374,10 @@ bool PipelineCache::BindPipeline(PipelineInfo& info, bool wait_built) {
@@ -336,7 +349,7 @@ index 53ffcc4f5..5ce3dce8b 100644
  
          cmdbuf.bindDescriptorSets(vk::PipelineBindPoint::eGraphics, *pipeline_layout, 0,
 diff --git a/src/video_core/renderer_vulkan/vk_rasterizer.cpp b/src/video_core/renderer_vulkan/vk_rasterizer.cpp
-index 96fe552d4..4bf0c8fd0 100644
+index 96fe552..4bf0c8f 100644
 --- a/src/video_core/renderer_vulkan/vk_rasterizer.cpp
 +++ b/src/video_core/renderer_vulkan/vk_rasterizer.cpp
 @@ -605,9 +605,8 @@ bool RasterizerVulkan::Draw(bool accelerate, bool is_indexed) {
