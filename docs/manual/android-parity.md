@@ -40,9 +40,10 @@ the fork's README.
 - **Look**: `THEME`, `DARK MODE` and `VIEW` (`RETRO` or `MODERN`; see
   [Windows](windows.md#view)).
 - **My look**: your own pictures for `APP BACKGROUND`, `COMPANION BACKGROUND`
-  and the `SIDE BARS` beside the game, and your own themes (`CREATE A THEME`,
+  and the `SIDE BARS` beside the game, your own themes (`CREATE A THEME`,
   `ADD A THEME`, theme files shared with Android; see
-  [Windows](windows.md#my-themes)).
+  [Windows](windows.md#my-themes)) and your own fonts (`ADD A FONT`, `FONT TYPE`;
+  see [Windows](windows.md#my-fonts)).
 - **Language**: `LANGUAGE`, with the companion's menus in French, German,
   Italian, Spanish and both Portuguese choices (see
   [Windows](windows.md#language)).
@@ -99,8 +100,10 @@ and Berry Pots, and the `DEX` tab in Modern Emerald.
   stick come next.
 - The rest of the `MAKEOVER` group: `PLAYER LOOK`, `RIVAL LOOK`, `TEXT LOOK` and `FOLLOWER`. `DAY AND NIGHT` is in.
 - `OVERLAY` frames and touch control skins.
-- The rest of `MY LOOK`: your own fonts, a theme's page colour and glows, and
-  moving GIF pictures. DS games don't show your pictures yet.
+- The rest of `MY LOOK`: a theme's page colour, glows and font, and moving GIF
+  pictures. `FONT TYPE`'s `SMOOTH`, `MODERN` and `SYSTEM` fonts and `FONT SIZE`
+  aren't on the desktop yet, and your own fonts are drawn in the app's pixels
+  rather than smooth. DS games don't show your pictures yet.
 - Japanese and Korean menus (their letters aren't in the
   desktop's fonts yet).
 

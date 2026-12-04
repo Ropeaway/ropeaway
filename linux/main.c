@@ -61,6 +61,7 @@
 #include "bezel.h"
 #include "my_look.h"
 #include "my_themes.h"
+#include "my_fonts.h"
 #include "wing_toast.h"
 #include "shader.h"
 #include "slang.h"
@@ -2064,6 +2065,7 @@ static int wingLook = POCKET_WING_COMFY;          // WING LOOK (backdrop.h)
 /* The look outside a game: THEME and DARK MODE (pd_look_apply), then APP THEME's windows over them. */
 static void library_look(const struct pd_settings *st) {
   pd_look_apply(NULL, st);
+  my_fonts_wear(root, st->font); // FONT TYPE (read again only when it changes)
   pd_look_picture = my_look_app(root, st); // MY LOOK's APP BACKGROUND, behind the game list and SETTINGS
   app_theme_menus(st->appTheme);
   if (st->appTheme != APP_THEME_CLASSIC)
@@ -9271,7 +9273,7 @@ static bool app_theme_new(void) {
  * companion (COMPANION BACKGROUND) and beside the game (SIDE BARS). A row's A opens its choices; a picture dropped on
  * the window goes to the row selected. The pictures are kept in DATA/look (my_look.h). */
 enum { LOOK_ROW_APP = 1, LOOK_ROW_COMPANION, LOOK_ROW_BARS, LOOK_ROW_LEFT, LOOK_ROW_RIGHT, LOOK_ROW_CREATE,
-       LOOK_ROW_ADD, LOOK_ROW_THEME = 100 };
+       LOOK_ROW_ADD, LOOK_ROW_FONT_TYPE, LOOK_ROW_ADD_FONT, LOOK_ROW_THEME = 100, LOOK_ROW_FONT = 200 };
 static int look_row_slot(int id) {
   return id == LOOK_ROW_APP         ? PD_LOOK_SLOT_APP
          : id == LOOK_ROW_COMPANION ? PD_LOOK_SLOT_COMPANION
@@ -9502,6 +9504,30 @@ static void my_theme_page(int id) {
       notice("Couldn't keep the theme");
   }
 }
+/* FONT TYPE set to FILE ("" = PIXEL, the app's own) and worn. */
+static void my_font_use(struct pd_settings *st, const char *ini, const char *file) {
+  snprintf(st->font, sizeof st->font, "%s", file);
+  if (!my_fonts_wear(root, st->font)) {
+    st->font[0] = 0;
+    notice("That font can't be read, so PIXEL is on");
+  }
+  pd_settings_save(st, ini);
+}
+/* ADD A FONT: the font at FILE kept and worn. */
+static void my_font_take(struct pd_settings *st, const char *ini, const char *file) {
+  char err[96], line[160], kept[64];
+  if (!my_fonts_add(root, file, kept, sizeof kept, err, sizeof err)) {
+    snprintf(line, sizeof line, "Not added: %s", err);
+    notice(line);
+    return;
+  }
+  my_font_use(st, ini, kept);
+  const struct my_font *f = my_fonts_find(kept);
+  if (*st->font && f) {
+    snprintf(line, sizeof line, "%s is on. Pick it again any time under FONT TYPE.", f->name);
+    notice(line);
+  }
+}
 /* ADD A THEME: the theme file at FILE kept and worn. */
 static void my_theme_take(struct pd_settings *st, const char *ini, const char *file) {
   char err[96], line[160];
@@ -9528,9 +9554,9 @@ static void my_look_screen(void) {
     unsigned has = my_look_pictures(root);
     bool app = has & 1u << PD_LOOK_SLOT_APP, comp = has & 1u << PD_LOOK_SLOT_COMPANION;
     bool left = has & 1u << PD_LOOK_SLOT_LEFT_BAR, right = has & 1u << PD_LOOK_SLOT_RIGHT_BAR;
-    static char rows[24][96];
-    const char *items[24];
-    int ids[24], n = 0;
+    static char rows[64][96];
+    const char *items[64];
+    int ids[64], n = 0;
 #define ROW(id, ...)                                                                                                   \
   do {                                                                                                                 \
     snprintf(rows[n], sizeof rows[n], __VA_ARGS__);                                                                    \
@@ -9558,12 +9584,23 @@ static void my_look_screen(void) {
     }
     ROW(LOOK_ROW_CREATE, "CREATE A THEME");
     ROW(LOOK_ROW_ADD, "ADD A THEME");
+    ROW(0, PD_MENU_GROUP "MY FONTS");
+    const struct my_font *worn = my_fonts_find(st.font);
+    ROW(LOOK_ROW_FONT_TYPE, "FONT TYPE\t%s", worn ? worn->name : "PIXEL");
+    for (int i = 0; i < my_fonts_count(); i++) {
+      const struct my_font *f = my_fonts_at(i);
+      if (f == worn)
+        ROW(LOOK_ROW_FONT + i, "%s\tWORN", f->name);
+      else
+        ROW(LOOK_ROW_FONT + i, "%s", f->name);
+    }
+    ROW(LOOK_ROW_ADD_FONT, "ADD A FONT");
 #undef ROW
     for (int i = 0; i < n; i++)
       items[i] = rows[i];
     struct pd_menu m;
     pd_menu_init(&m, "MY LOOK", items, n);
-    m.hint = "PICTURES: PNG, JPEG, GIF OR BMP. THEMES: .JSON. DROP ONE ON THE WINDOW TO ADD IT";
+    m.hint = "PICTURES: PNG, JPEG, GIF OR BMP. THEMES: .JSON. FONTS: TTF OR OTF. DROP ONE ON THE WINDOW TO ADD IT";
     if (selected >= 0 && selected < n && pd_menu_pickable(&m, selected))
       m.selected = selected;
     else if (!pd_menu_pickable(&m, m.selected))
@@ -9594,6 +9631,16 @@ static void my_look_screen(void) {
         my_theme_take(&st, ini, file);
         break;
       }
+      size_t dl = droppedFile ? strlen(droppedFile) : 0;
+      if (dl > 4 && (!strcasecmp(droppedFile + dl - 4, ".ttf") || !strcasecmp(droppedFile + dl - 4, ".otf"))) {
+        // A font dropped on the window: ADD A FONT.
+        char file[POCKET_FOLDER_MAX];
+        snprintf(file, sizeof file, "%s", droppedFile);
+        free(droppedFile);
+        droppedFile = NULL;
+        my_font_take(&st, ini, file);
+        break;
+      }
       if (droppedFile) {
         // A picture dropped on the window: the selected row's (SIDE BARS' own row: the left bar's).
         int slot = look_row_slot(ids[m.selected]);
@@ -9619,7 +9666,7 @@ static void my_look_screen(void) {
     if (pick < 0)
       continue; // a dropped picture: the rows again
     int id = ids[pick], slot = look_row_slot(id);
-    if (id >= LOOK_ROW_THEME) {
+    if (id >= LOOK_ROW_THEME && id < LOOK_ROW_FONT) {
       const struct my_theme *t = my_themes_at(id - LOOK_ROW_THEME);
       if (t)
         my_theme_page(t->spec.id);
@@ -9643,6 +9690,47 @@ static void my_look_screen(void) {
       char file[POCKET_FOLDER_MAX];
       if (browse_path(file, sizeof file, ".json", "PICK A THEME FILE"))
         my_theme_take(&st, ini, file);
+      continue;
+    }
+    if (id == LOOK_ROW_ADD_FONT) {
+      char file[POCKET_FOLDER_MAX];
+      if (browse_path(file, sizeof file, ".ttf|.otf", "PICK A FONT"))
+        my_font_take(&st, ini, file);
+      continue;
+    }
+    if (id == LOOK_ROW_FONT_TYPE) {
+      // PIXEL (the app's own), then the fonts added.
+      const char *names[MY_FONTS_MAX + 1];
+      int count = 0, now = 0;
+      names[count++] = "PIXEL";
+      for (int i = 0; i < my_fonts_count(); i++) {
+        if (worn == my_fonts_at(i))
+          now = count;
+        names[count++] = my_fonts_at(i)->name;
+      }
+      int at = menu_pick_hint("FONT TYPE", "Your own: ADD A FONT (TTF or OTF)", names, count, now);
+      if (at >= 0)
+        my_font_use(&st, ini, at == 0 ? "" : my_fonts_at(at - 1)->file);
+      continue;
+    }
+    if (id >= LOOK_ROW_FONT) {
+      const struct my_font *f = my_fonts_at(id - LOOK_ROW_FONT);
+      if (!f)
+        continue;
+      char file[64];
+      snprintf(file, sizeof file, "%s", f->file);
+      static const char *const opts[] = {"WEAR IT", "REMOVE FONT"};
+      int at = menu_pick(f->name, opts, 2, 0);
+      if (at == 0)
+        my_font_use(&st, ini, file);
+      else if (at == 1) {
+        static const char *const ask[] = {"KEEP IT", "REMOVE"};
+        if (menu_pick("REMOVE FONT?", ask, 2, 0) == 1) {
+          my_fonts_remove(root, file);
+          if (!strcmp(st.font, file)) // the font worn goes: PIXEL again
+            my_font_use(&st, ini, "");
+        }
+      }
       continue;
     }
     const char *opts[6];
@@ -14932,7 +15020,14 @@ int main(int argc, char **argv) {
     snprintf(path, sizeof path, "%s/%s", root, dirs[i]);
     pocket_mkdir(path);
   }
-  my_themes_load(root); // MY LOOK's own themes, before any look is worn
+  my_themes_load(root); // MY LOOK's own themes and fonts, before any look is worn
+  my_fonts_load(root);
+  {
+    struct pd_settings st;
+    snprintf(path, sizeof path, "%s/settings.ini", root);
+    pd_settings_load(&st, path);
+    my_fonts_wear(root, st.font);
+  }
 #ifdef _WIN32
   // An Xbox style pad (most handheld PCs' built in controls) through XInput, not raw input or Windows.Gaming.Input:
   // those reach PokeDaisy reliably only while its own window is in front, so behind a PC fan game's window a press
