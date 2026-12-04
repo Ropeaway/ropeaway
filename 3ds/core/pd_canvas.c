@@ -130,6 +130,12 @@ void pd_font_get(const struct pd_glyph** glyphs, int* count) {
     *glyphs = custom_font;
     *count = custom_count;
 }
+static const struct pd_glyph* app_font;
+static int app_count;
+void pd_font_app(const struct pd_glyph* glyphs, int count) {
+    app_font = glyphs;
+    app_count = glyphs && count > 0 ? count : 0;
+}
 static const struct pd_glyph* face_font;
 static int face_count;
 void pd_font_face(const struct pd_glyph* glyphs, int count) {
@@ -147,6 +153,8 @@ static const struct pd_glyph prompt_glyphs[] = {
 const struct pd_glyph* pd_font_glyph(uint32_t cp) {
     for (int i = 0; i < face_count; i++)
         if (face_font[i].codepoint == cp) return &face_font[i];
+    for (int i = 0; i < app_count; i++)
+        if (app_font[i].codepoint == cp) return &app_font[i];
     for (int i = 0; i < custom_count; i++)
         if (custom_font[i].codepoint == cp) return &custom_font[i];
     if (cp >= 32 && cp < 127) return &pd_font_glyphs[cp - 32];

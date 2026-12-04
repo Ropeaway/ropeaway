@@ -353,6 +353,19 @@ the core with `pd_my_themes_set` on every load / write; `main()` loads them once
 `glows` and `fontFile` are kept for EXPORT but not drawn. MY THEMES shares MY LOOK's NEW tag. Test:
 `linux-my-themes-test`.
 
+MY FONTS: `linux/my_fonts.c` keeps TTF / OTF files in `DATA/look/fonts/<safe name>.<kind by bytes>` (30 at most,
+10 MB) and wears the one named by `pd_settings.font` (ini `font`, a bare file name; "" = PIXEL) from
+`library_look()` and `main()`. Wearing rasterizes each codepoint of `pd_font_glyphs` the font has with stb_truetype
+into 1-bit `pd_glyph`s: scale = 9 px / cap height (OS/2 sCapHeight, else H's top, else 0.7 em), baseline row 13, ink
+threshold half the glyph's darkest pixel (at most 0x80) so thin fonts keep their strokes; Pixel Operator's own TTF
+comes out pixel-exact (the test checks). The core's `pd_font_app` layer sits ahead of the GB game font and Pixel
+Operator, behind the wings' faces. stb_truetype trusts its input, so `my_font_problem` checks first: table
+directory, head magic and em, hhea / hmtx counts, cmap subtables in bounds, loca monotonic inside glyf, simple
+glyphs' points fitting their bytes, composites in range and not looping (depth 8); the cmap is looked up by our own
+bounds-checked `cmap_glyph`, `STBTT_assert` is a no-op, and the vendored header reads CFF within its table
+(`stbtt__find_table_len`, upstream used 512 MB). Fuzzed with ASan (random byte mutations of TTF and CFF fonts) with
+no finding. Test: `linux-my-fonts-test` (reads the app's own TTFs from `app/src/main/assets/fonts`).
+
 ## APP THEME (desktop)
 
 `SETTINGS` > `SCREEN` > `APP THEME` (`pd_settings.appTheme`, ini key `apptheme`, 0 CLASSIC by default) picks the
