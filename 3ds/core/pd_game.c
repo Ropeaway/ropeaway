@@ -618,7 +618,7 @@ static const struct known_rom KNOWN_ROMS[] = {
     {"eb660caffbc26e1f09f86714d03af4c3eccd9e4d", &PD_CONFIG_MONOMYTH_V1_1, PD_GAME_EMERALD, "Pokémon Monomyth",
      PD_GUIDE_MONOMYTH},
     {"742e62ffa5a8d607171fdb8477eb1f417dc36086", &PD_CONFIG_MONOMYTH_V1_2, PD_GAME_EMERALD, "Pokémon Monomyth",
-     PD_GUIDE_MONOMYTH},
+     PD_GUIDE_MONOMYTH_V1_2},
     {"07f9c0735b2e26778f4844daad29743fdd64dc45", &PD_CONFIG_GEN3_EVOLVED_V1_0_0, PD_GAME_EMERALD, "Pokémon Generation 3 Evolved",
      PD_GUIDE_NONE},
     {"35dd71e1831e39ca6ac5ec1f76a49eaab9812095", &PD_CONFIG_GEN3_EVOLVED_V1_0_17, PD_GAME_EMERALD, "Pokémon Generation 3 Evolved",
