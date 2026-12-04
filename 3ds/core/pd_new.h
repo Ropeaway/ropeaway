@@ -21,6 +21,8 @@ enum pd_new_feature {
     PD_NEW_FAME,        // the FAME tab's MORE tile (HALL OF FAME, pd_fame.h)
     PD_NEW_GAME_LOOK,   // SETTINGS > DISPLAY OPTIONS > LOOK
     PD_NEW_SHADER_PRESET, // SETTINGS > DISPLAY OPTIONS > SHADER > PRESET (desktop)
+    PD_NEW_ACHIEVEMENTS, // the ACHIEVEMENTS tab (its MORE tile) on the desktop host
+    PD_NEW_JOURNEY,     // the JOURNEY tab's MORE tile (pd_journey.h)
     PD_NEW_SLOW_MOTION, // SPEED OPTIONS > SLOW SPEED (and the SLOW HOLD / SLOW TOGGLE hotkeys)
     PD_NEW_SKIP_ANIMS,  // GAMEPLAY > SKIP ANIMATIONS (and the RUN TOGGLE hotkey)
     PD_NEW_COUNT
