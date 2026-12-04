@@ -380,12 +380,19 @@ Saved over the wrong card? `UNDO SAVE` puts back what that card held. Loaded by
 mistake? `UNDO LOAD` takes you back to where you were just before. Each undoes
 only the last save or load, until you leave the game.
 
-`RESUME GAMES` (in `SETTINGS`, `APP`, on at first) keeps your place when you
-leave a GBA or Game Boy game. The next time you open it you're asked
+`RESUME GAMES` (in `SETTINGS`, `APP`, `ASK` at first) keeps your place when you
+leave a GBA or Game Boy game. With `ASK`, the next time you open it you're asked
 `Continue where you left off?`: `Continue` puts you back where you were,
-`Start from save` (or B) starts from your save as usual. Your save file is never
-changed by this. If the save was played somewhere else since, the question is
-skipped and the game starts from the save.
+`Start from save` (or B) starts from your save as usual. `INSTANT` skips the
+question and drops you straight back on the exact frame you left. `OFF` forgets
+your place. Your save file is never changed by this. If the save was played
+somewhere else since, the game starts from the save.
+
+`SWITCH GAME` (in the `GAME` menu, or on a button in `HOTKEYS`) lists the six
+games you played last, newest first, with when you last played each. Pick one
+and the game you're in is kept exactly as it is, the one you picked opens
+where you left it, and you can switch back the same way. It keeps your place
+even with `RESUME GAMES` off.
 
 `THIS GAME ONLY` (in the companion's `SETTINGS`, `APP`) gives the game you're
 playing its own settings. Turn it on and every change you make while that game
@@ -717,18 +724,18 @@ the screens. Pick one and choose
 `GAME MENU`, `COMPANION`, `FF TOGGLE`, `SAVE STATE`, `LOAD STATE`,
 `SCREENSHOT`, `FULLSCREEN`, `DS LAYOUT`, `DS LAYOUT BACK`, `SWAP SCREENS`,
 `ZOOM IN`, `ZOOM OUT`, `REWIND HOLD`, `UNDO SAVE`, `UNDO LOAD`, `SLOT NEXT`,
-`SLOT PREV`, `FF HOLD`, `SPEED CYCLE`, `SOFT RESET`, `RESTART` or `MUTE`, or
-`USUAL USE` to give it back.
+`SLOT PREV`, `FF HOLD`, `SPEED CYCLE`, `SOFT RESET`, `RESTART`, `MUTE` or
+`SWITCH GAME`, or `USUAL USE` to give it back.
 
-The last nine work in Game Boy Advance and Game Boy games. `UNDO SAVE` and
+The last ten work in Game Boy Advance and Game Boy games. `UNDO SAVE` and
 `UNDO LOAD` take back your last state save or load, as in the companion's
 `STATES`. `SLOT NEXT` and `SLOT PREV` pick the state slot that save and load
 use, and say which one and whether it's empty. `FF HOLD` fast forwards for as
 long as you hold it. `SPEED CYCLE` steps through `GAME SPEED`. `SOFT RESET`
 presses A, B, `SELECT` and `START` together for a moment, the game's own
 reset; `RESTART` starts the game over from its power on. `MUTE` turns the
-game's sound off and on (`MUTE GAME`). Your save file is never touched by any
-of them.
+game's sound off and on (`MUTE GAME`). `SWITCH GAME` opens the list of your
+recent games. Your save file is never touched by any of them.
 
 `REWIND` (in `FF / SPEED`) keeps the last 20 seconds or so. While you hold the
 button you gave `REWIND HOLD` (or R on a keyboard, with `REWIND` on), the game

@@ -138,6 +138,46 @@ void library_sort(int *order, int n, const struct library_entry *e, int sort) {
     qsort(order, (size_t)n, sizeof *order, by_sort);
 }
 
+int library_recent(const long long *played, int n, int skip, int max, int *out) {
+  int count = 0;
+  for (int i = 0; i < n; i++) {
+    if (i == skip || played[i] <= 0)
+      continue;
+    // Insertion into the newest-first list kept so far (ties: the lower index first, so it never shuffles).
+    int at = count;
+    while (at > 0 && played[out[at - 1]] < played[i])
+      at--;
+    if (at >= max)
+      continue;
+    if (count < max)
+      count++;
+    for (int j = count - 1; j > at; j--)
+      out[j] = out[j - 1];
+    out[at] = i;
+  }
+  return count;
+}
+
+void library_ago(long long then, long long now, char *out, size_t size) {
+  long long d = now - then;
+  if (then <= 0)
+    snprintf(out, size, "NEVER");
+  else if (d < 60)
+    snprintf(out, size, "JUST NOW");
+  else if (d < 3600)
+    snprintf(out, size, "%lld MIN AGO", d / 60);
+  else if (d < 86400)
+    snprintf(out, size, "%lld H AGO", d / 3600);
+  else if (d < 2 * 86400)
+    snprintf(out, size, "YESTERDAY");
+  else if (d < 14 * 86400)
+    snprintf(out, size, "%lld DAYS AGO", d / 86400);
+  else if (d < 70 * 86400)
+    snprintf(out, size, "%lld WEEKS AGO", d / (7 * 86400));
+  else
+    snprintf(out, size, "LONG AGO");
+}
+
 void library_stamps_load(struct library_stamps *s, const char *root, const char *name) {
   *s = (struct library_stamps){0};
   char path[1100];

@@ -19,6 +19,13 @@ struct library_entry {
 /* ORDER[0..N) = the entries' indices in SORT's order (ties by name, then index, so it never shuffles). */
 void library_sort(int *order, int n, const struct library_entry *e, int sort);
 
+/* SWITCH GAME's list: up to MAX of the N games that have been played (PLAYED[i] > 0), last played first, leaving out
+ * SKIP (the one running; -1 = none). OUT gets their indices; returns how many. */
+int library_recent(const long long *played, int n, int skip, int max, int *out);
+/* When THEN was, as the list says it: "JUST NOW", "5 MIN AGO", "2 H AGO", "YESTERDAY", "3 DAYS AGO", "2 WEEKS AGO",
+ * "LONG AGO" (NOW and THEN in seconds; THEN 0 = "NEVER"). */
+void library_ago(long long then, long long now, char *out, size_t size);
+
 /* A "file<TAB>seconds" table read from DATA/<name>. */
 struct library_stamps {
   char **files;

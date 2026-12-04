@@ -179,7 +179,7 @@ An OLED screen doesn't light black pixels at all, so PokeDaisy can keep everythi
 | Companion on one screen | `COMPANION VIEW`: `BATTLE WINGS`, `WINDOW`, `SIDE PANEL`, `WINGS`, `GLASS DRAWER`, `STEP BACK`, with redesigned wing cards |
 | Screen | `DOCKED` for a TV or monitor (its own DS layout and UI SIZE, `TV SAFE AREA`, a right stick stylus), `SHARP` / `xBRZ`, `HANDHELD` / `OLED` colours, `BRIGHTNESS`, black backgrounds and bezel bars, full screen, `ORIENTATION`, 4K and high DPI screens (crisp `SHARP` / `xBRZ` at 4K, `xBRZ` smoothing the wings' creatures at full resolution and the default on a 4K screen's first start, a window and UI that follow Windows' display scale) |
 | Controls | Hot plugged controllers (several at once), `NINTENDO` / `XBOX` layouts, hotkeys for paddles and extra buttons, touch and mouse, rumble |
-| Games and saves | `APP THEME` (`CLASSIC`, `SHOWCASE`, `CAROUSEL`, `RETRO`), a box art game grid, your own game folders with saves beside the games, ten state slots, resume, per-game settings, `EDIT SAVE` |
+| Games and saves | `APP THEME` (`CLASSIC`, `SHOWCASE`, `CAROUSEL`, `RETRO`), a box art game grid, your own game folders with saves beside the games, ten state slots, instant resume and `SWITCH GAME`, per-game settings, `EDIT SAVE` |
 | PC fan games | RPG Maker fan games (Reborn, Tectonic, Fire Ash, Insurgence, ...) played full screen on Windows with the wings beside them, `LT` / `RT` camera zoom, `WIDE VIEW` on the map, `L3` fast forward and instant text, `BUTTON LAYOUT` deciding the confirm button, the controller pressing the game's own keys in games that only read the keyboard, the controls shown under the picture (`CONTROL HINTS`), and the game put back (and given the controller again) after switching windows or a resolution change; Phoenix Rising (its own player) gets xBRZ from its real pixels, gliding zoom with right stick pan, the left stick as the D-pad, and the clock and play time beside it |
 | Play | Level cap, low PP warning, battery saver, `CHEATS` on the desktop |
 | Games | A [game compatibility](#game-compatibility) table comparing Android with Windows / Linux |
@@ -202,6 +202,9 @@ Every change, one line each (a pull request that changes what the fork adds upda
   with), and in every DS game the right stick moves a stylus pointer over the touch screen, floating it in where the
   layout hides it, with R3 to tap and drag. Docked, `UI SIZE` has its own pick for the TV (`LARGE` to begin with) and
   `TV SAFE AREA` keeps everything clear of a TV's cropped edges.
+- **SWITCH GAME and instant resume** on the desktop host: `RESUME GAMES` is `ASK` (the old `ON`), `INSTANT` (straight
+  back to the frame you left, no question) or `OFF`; the `GAME` menu's `SWITCH GAME` (also a `HOTKEYS` action) lists
+  the six games played last and hops to one, keeping the game you leave exactly where it was.
 - **COMPANION VIEW** on the desktop host: `BATTLE WINGS`, `WINDOW`, `SIDE PANEL`, `WINGS`, `GLASS DRAWER` and
   `STEP BACK`.
 - **Controllers**: hot plugging, several at once (a handheld's own controls and an Xbox pad together).
