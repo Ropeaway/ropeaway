@@ -8,6 +8,8 @@
 #include "pd_menu.h"
 #include "pd_layout_pick.h"
 #include "view_layout.h"
+#include "docked.h"
+#include "docked_screen.h"
 #include "pd_romart.h"
 #include "pd_settings.h"
 #include "pd_rom_tweaks.h"
@@ -1347,6 +1349,38 @@ static int display_ui_scale(void) {
       lastScale = 1;
   }
   return lastScale;
+}
+/* DOCKED (SETTINGS > SCREEN, docked.h): the setting, and --docked / --handheld / POCKET_DOCKED for this run (-1 none). */
+static int dockedSetting = POCKET_DOCKED_AUTO, dockedForced = -1;
+/* Docked now? AUTO looks at the window's screen (every two seconds: a window dragged to the TV, a dock plugged in) and
+ * whether a controller is plugged in. */
+static bool docked_now(void) {
+  if (dockedForced == 0 || dockedForced == 1 || dockedSetting != POCKET_DOCKED_AUTO)
+    return pocket_docked_resolve(dockedSetting, dockedForced, (struct pocket_dock_signals){false, false});
+  static uint32_t checkedAt;
+  static int checkedDisplay = -2;
+  static bool external;
+  uint32_t now = SDL_GetTicks();
+  int d = window ? SDL_GetWindowDisplayIndex(window) : 0;
+  if (!checkedAt || d != checkedDisplay || now - checkedAt > 2000) {
+    external = pocket_screen_external(d < 0 ? 0 : d) == 1;
+    checkedAt = now | 1;
+    checkedDisplay = d;
+  }
+  return pocket_docked_resolve(dockedSetting, dockedForced, (struct pocket_dock_signals){external, padCount > 0});
+}
+#ifdef POCKET_DS
+static bool docked_hook(void) { return docked_now(); }
+#endif
+/* DOCKED's row carries NEW for its first week (DATA/new.ini, pd_new.h). */
+static bool docked_new(void) {
+  static int known = -1;
+  if (known < 0) {
+    char newIni[1100];
+    snprintf(newIni, sizeof newIni, "%s/new.ini", root);
+    known = (pd_new_tags(newIni, (long long)time(NULL)) >> PD_NEW_DOCKED) & 1;
+  }
+  return known == 1;
 }
 static void companion_size(int ow, int oh, int *w, int *h) {
   static const int leastW[3] = {560, 427, 320}, leastH[3] = {420, 320, 240};
@@ -3711,6 +3745,7 @@ extern int pd_ds_game_touch_off;
 extern bool (*pd_ds_rewind_held)(void);
 extern int pd_ds_rewind_on;
 extern int pd_ds_ui_size, pd_ds_wing_room, pd_ds_theme;
+extern bool (*pd_ds_docked)(void);
 extern bool pd_ds_dark, pd_ds_expand, pd_ds_auto_zoom, pd_ds_ff_audio;
 extern int pd_ds_ff_speed;
 extern bool pd_ds_cheats;
@@ -3843,6 +3878,7 @@ static void settings_host_wide(struct pd_settings *dst, const struct pd_settings
   dst->companionBtn = src->companionBtn;
   dst->hudBtn = src->hudBtn;
   dst->uiSize = src->uiSize; // UI SIZE is the screen's, not a game's
+  dst->docked = src->docked; // and DOCKED
 }
 static char gameConfig[1100]; // the running game's own settings file, "" while it uses settings.ini
 /* LOOK: THIS GAME (game_look.h): the running game's own SHADER, COLORS, FILTER, GRID and BRIGHTNESS, "" while it has
@@ -5244,6 +5280,8 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
       pd_ds_theme = st.theme;        // THEME and DARK MODE: the DS companion wears the app's look
       pd_ds_dark = st.darkMode;
       pd_ds_wing_room = st.wingRoom;
+      dockedSetting = st.docked;     // DOCKED: the DS layouts and the controller stylus
+      pd_ds_docked = docked_hook;
       pd_ds_expand = st.aspect == PD_ASPECT_EXPAND; // ASPECT and AUTO ZOOM IN: DS EXPAND and its camera
       pd_ds_auto_zoom = st.autoZoom;
       pd_ds_ff_speed = st.ffSpeed;   // FF SPEED and FF MUSIC: fast-forward's pace, and its sound sped up or none
@@ -5635,6 +5673,7 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
     background = pocket_background_resolve(settings.background, oledBlack, settings.darkMode);
     wingLook = settings.wingLook;
     uiSize = settings.uiSize;
+    dockedSetting = settings.docked;
     pocket_shader_brightness(settings.brightness);
     // DARK MODE and THEME: the core's look follows them (the wings, the strips, the HUD, the companion).
     static int lookKey = -1;
@@ -7089,8 +7128,8 @@ static int menu_pick_keys(const char *title, const char *hint, const char *const
 }
 #ifdef POCKET_DS
 extern const struct pd_layout_option *pd_ds_layouts(int *count);
-extern int pd_ds_layout_load(const char *root);
-extern bool pd_ds_layout_save(const char *root, int layout);
+extern int pd_ds_layout_load(const char *root, bool docked); // docked: DOCKED's own pick
+extern bool pd_ds_layout_save(const char *root, int layout, bool docked);
 extern bool pd_ds_wing_left_load(const char *root);
 extern bool pd_ds_wing_left_save(const char *root, bool left);
 extern bool pd_ds_popout_load(const char *root);
@@ -7660,12 +7699,12 @@ static bool get_started(void) {
       int dsCount = 0;
       const struct pd_layout_option *dsLayouts = pd_ds_layouts(&dsCount);
       snprintf(hint, hintSize, "DS LAYOUT (STEP %d OF %d)", number, steps);
-      int l = layout_pick(hint, dsLayouts, dsCount, pd_ds_layout_load(root));
+      int l = layout_pick(hint, dsLayouts, dsCount, pd_ds_layout_load(root, docked_now()));
       if (l < 0) {
         step = SETUP_VIEW;
         break;
       }
-      if (!pd_ds_layout_save(root, l))
+      if (!pd_ds_layout_save(root, l, docked_now()))
         notice("Couldn't save DS LAYOUT");
 #endif
       step = SETUP_COLORS;
@@ -7799,6 +7838,7 @@ enum {
   ROW_RA,
   ROW_FILTER,
   ROW_GRID,
+  ROW_DOCKED,
   ROW_BEZEL_SLOT0 = 80,
   ROW_PAD_RESET,
   ROW_KEY_RESET,
@@ -7884,7 +7924,7 @@ static int settings_page(bool *foldersChanged) {
     const struct pd_layout_option *dsLayouts = NULL;
 #ifdef POCKET_DS
     dsLayouts = pd_ds_layouts(&dsCount);
-    dsLayout = pd_ds_layout_load(root);
+    dsLayout = pd_ds_layout_load(root, docked_now());
     dsWingLeft = pd_ds_wing_left_load(root);
     dsPopout = pd_ds_popout_load(root);
 #else
@@ -7900,9 +7940,20 @@ static int settings_page(bool *foldersChanged) {
   } while (0)
     if (page == PAGE_SET_HOME) {
       ROW(0, PD_MENU_GROUP "SCREEN");
+      {
+        int d = st.docked >= 0 && st.docked < POCKET_DOCKED_SETTINGS ? st.docked : 0;
+        dockedSetting = d; // the row says what AUTO decides now
+        if (dockedForced == 0 || dockedForced == 1)
+          ROW(ROW_DOCKED, "%sDOCKED\t%s", docked_new() ? PD_MENU_NEW : "", dockedForced ? "ON, THIS RUN" : "OFF, THIS RUN");
+        else if (d == POCKET_DOCKED_AUTO)
+          ROW(ROW_DOCKED, "%sDOCKED\t%s", docked_new() ? PD_MENU_NEW : "", docked_now() ? "AUTO, ON A TV" : "AUTO, HANDHELD");
+        else
+          ROW(ROW_DOCKED, "%sDOCKED\t%s", docked_new() ? PD_MENU_NEW : "", pocket_docked_name(d));
+      }
       ROW(ROW_VIEW, "COMPANION VIEW\t%s", views[st.companionView].name);
       if (dsLayouts) {
-        ROW(ROW_DS, "DS LAYOUT\t%s", dsLayouts[dsLayout].name);
+        // While DOCKED the row is the TV's own pick (docked.h).
+        ROW(ROW_DS, "%s\t%s", docked_now() ? "DS LAYOUT ON TV" : "DS LAYOUT", dsLayouts[dsLayout].name);
         ROW(ROW_DS_SIDE, "DS WING SIDE\tTOUCH %s", dsWingLeft ? "LEFT" : "RIGHT");
         ROW(ROW_DS_POPOUT, "TOUCH WINDOW\t%s", dsPopout ? "ON" : "OFF");
       }
@@ -8099,7 +8150,7 @@ static int settings_page(bool *foldersChanged) {
 #ifdef POCKET_DS
     {
       int l = layout_pick("DS LAYOUT", dsLayouts, dsCount, dsLayout);
-      if (l >= 0 && !pd_ds_layout_save(root, l))
+      if (l >= 0 && !pd_ds_layout_save(root, l, docked_now()))
         notice("Couldn't save DS LAYOUT");
     }
 #endif
@@ -8363,6 +8414,17 @@ static int settings_page(bool *foldersChanged) {
     case ROW_STRETCH:
       st.stretch = !st.stretch;
       break;
+    case ROW_DOCKED: {
+      static const char *const rows[POCKET_DOCKED_SETTINGS] = {
+          "AUTO\tON A TV OR MONITOR WITH A CONTROLLER", "ON\tALWAYS PLAYED FROM THE COUCH",
+          "OFF\tALWAYS A HANDHELD"};
+      int l = menu_pick("DOCKED", rows, POCKET_DOCKED_SETTINGS, st.docked);
+      if (l < 0)
+        save = false;
+      else
+        st.docked = dockedSetting = l;
+      break;
+    }
     case ROW_WING_LOOK: {
       static const char *const rows[POCKET_WING_LOOKS] = {"COMPACT\tSMALLER, MORE FITS", "COMFY\tAS WORKED OUT",
                                                           "BIG\tLARGER, EASIER FROM A DISTANCE"};
@@ -12360,6 +12422,9 @@ int main(int argc, char **argv) {
   frames = launch.frames;
   shot = launch.shot;
   rom = launch.rom;
+  dockedForced = launch.docked; // DOCKED for this run, from a launcher on the TV (Big Picture, Playnite ...)
+  if (dockedForced < 0 && getenv("POCKET_DOCKED") && *getenv("POCKET_DOCKED"))
+    dockedForced = getenv("POCKET_DOCKED")[0] == '1';
   mLogSetDefaultLogger(&quietLogger);
   signal(SIGINT, stop);
   signal(SIGTERM, stop);
