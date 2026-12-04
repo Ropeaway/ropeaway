@@ -56,6 +56,7 @@
 #include "pd_new.h"
 #include "pd_share.h"
 #include "pd_fame.h"
+#include "pd_journey.h"
 #include "../app/src/main/cpp/pk_cheats.h"
 #include "pd_guide.h"
 #include "../app/src/main/cpp/pk_call.h"
@@ -4211,6 +4212,55 @@ static void spoilers_store(uint32_t crc) {
   spoilers.dirty = false;
 }
 
+/* JOURNEY: each game's timeline in DATA/journey/<crc>.txt (pd_journey_encode), written when a line is added. */
+static struct pd_journey journey;
+static void journey_path(char *out, size_t n, uint32_t crc) {
+  snprintf(out, n, "%s/journey/%08x.txt", root, (unsigned)crc);
+}
+static void journey_load(uint32_t crc) {
+  char path[1100];
+  journey_path(path, sizeof path, crc);
+  FILE *f = fopen(path, "rb");
+  char *text = NULL;
+  if (f) {
+    enum { MAX = 1 << 18 };
+    text = malloc(MAX + 1);
+    size_t got = text ? fread(text, 1, MAX, f) : 0;
+    if (text)
+      text[got] = 0;
+    fclose(f);
+  }
+  if (!text || !pd_journey_decode(&journey, text))
+    pd_journey_reset(&journey);
+  free(text);
+}
+static void journey_store(uint32_t crc) {
+  if (!journey.dirty)
+    return;
+  size_t n = pd_journey_encode(&journey, NULL, 0);
+  char *text = malloc(n + 1);
+  if (!text)
+    return;
+  pd_journey_encode(&journey, text, n + 1);
+  char path[1100], tmp[1120];
+  snprintf(path, sizeof path, "%s/journey", root);
+  pocket_mkdir(path);
+  journey_path(path, sizeof path, crc);
+  snprintf(tmp, sizeof tmp, "%s.tmp", path);
+  FILE *f = fopen(tmp, "wb");
+  bool ok = f && fwrite(text, 1, n, f) == n;
+  if (f)
+    ok = fclose(f) == 0 && ok;
+  free(text);
+  if (!ok) {
+    remove(tmp);
+    return;
+  }
+  remove(path);
+  rename(tmp, path);
+  journey.dirty = false;
+}
+
 /* HALL OF FAME: every game played, DATA/fame/<crc>.txt each (pd_fame_encode), with <crc>.thumb (120x80, 0xRRGGBB) and
  * <crc>-champion.png: the window the moment the save became champion. All read when a game starts (the FAME tab). */
 static struct pd_fame_book fameBook;
@@ -5636,6 +5686,9 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
   // HALL OF FAME: every game's record; this one's follows the save (GBA games the companion reads).
   fame_load(crc, &game);
   ui.fame = &fameBook;
+  // JOURNEY: this game's timeline, written as the save moves on.
+  journey_load(crc);
+  ui.journey = &journey;
   uint32_t fameStoredAt = SDL_GetTicks();
   // CHEATS: GBA games (Game Boy games take none, as on Android); the companion's SETTINGS > CHEATS page.
   const bool cheatsOk = c->platform(c) == mPLATFORM_GBA;
@@ -6743,10 +6796,15 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
           fameStoredAt = SDL_GetTicks();
         }
       }
+      // JOURNEY: a line for each badge, boss, catch, shiny, fallen NUZLOCKE partner and the champion.
+      if (snap.valid)
+        pd_journey_sample(&journey, &game, &snap, nuzlocke.on && nuzlocke.supported ? &nuzlocke.run : NULL,
+                          (long long)time(NULL));
     }
     if (nuzlocke.dirty)
       nuz_store(crc);
     spoilers_store(crc);
+    journey_store(crc);
     // A hunt's change is written at once, its play time every half minute.
     if (huntsOn && (hunts.dirty || (hunts.timeDirty && SDL_GetTicks() - huntStoredAt > 30000))) {
       hunts_store(crc, true);
