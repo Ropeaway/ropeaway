@@ -187,6 +187,7 @@ enum setting_row {
     SETTING_FF_MUSIC,  // androidMenus with hasFfMusic: SPED-UP / OFF
     SETTING_LEVEL_CAP, // flips in place
     SETTING_RESUME,    // hosts with hasResume: flips in place
+    SETTING_RECAP,     // hosts with hasRecap: flips in place
     SETTING_RUMBLE,    // hosts with hasRumble: flips in place
     SETTING_PER_GAME,  // hosts with hasPerGame: PD_ACTION_PER_GAME
     SETTING_SAVER,     // hosts with hasSaver: AUTO / ON / OFF in turn

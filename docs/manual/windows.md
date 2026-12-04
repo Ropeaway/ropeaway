@@ -359,12 +359,20 @@ and the game you're in is kept exactly as it is, the one you picked opens
 where you left it, and you can switch back the same way. It keeps your place
 even with `RESUME GAMES` off.
 
+`RECAP ON START` (in `SETTINGS`, `APP`, on at first) reminds you where you were
+when you come back to a game after a break of an hour or more. The first time
+you're out walking, a `WHERE WAS I?` card shows where you are, your play time,
+your badges, your party with their levels, the next boss and its top level
+next to yours, and what's left to do in this area when the `GUIDE` knows. Press
+any button to carry on, or wait eight seconds. A new game with no party yet
+gets no card.
+
 `THIS GAME ONLY` (in the companion's `SETTINGS`, `APP`) gives the game you're
 playing its own settings. Turn it on and every change you make while that game
 runs (fast forward, `ASPECT`, the view, the `HUD`, `LEVEL CAP`, the shader and so
 on) stays with that game; your other games keep your usual settings. Your
-buttons, `HOTKEYS`, `FULLSCREEN`, `RUMBLE`, `BATTERY SAVER`, `RESUME GAMES` and
-`CHECK FOR UPDATES` are the same for every game, so changing one of them here
+buttons, `HOTKEYS`, `FULLSCREEN`, `RUMBLE`, `BATTERY SAVER`, `RESUME GAMES`,
+`RECAP ON START` and `CHECK FOR UPDATES` are the same for every game, so changing one of them here
 still changes it everywhere. Turn `THIS GAME ONLY` off to put the game back on
 your usual settings; what it had of its own is forgotten.
 
@@ -861,7 +869,7 @@ sense on a phone (touch controls, the second screen, sign ins) are left out.
 | `SCREEN` > `DISPLAY OPTIONS` | `SHADER`, `COLORS`, `FILTER`, `GRID`, `DIM COMPANION`, `BACKGROUND`, `UI SIZE`, `WING ROOM`, `WING LOOK`, `STRETCH`, `REDUCE MOTION` | `FULLSCREEN`, `ORIENTATION`, `GAME TOUCH` |
 | `COMPANION` | `BATTLE INFO`, `BATTLE HINTS`, `BATTLE VIEW`, `ONE-TAP MOVES`, `FOE IVS`, `BATTLE FOCUS`, `TAB BAR`, `HOME TAB` | |
 | `CONTROLS` | `GAME BUTTONS`, `HOTKEYS`, `QUICK MENU` | `RUMBLE`; `CONTROL HINTS` (the controls under a PC fan game's picture, on at first); `GAME BUTTONS` > `BUTTON LAYOUT`; `HOTKEYS` sets which button opens the quick menu, the companion and the HUD cursor |
-| `APP` | | `BATTERY SAVER`, `THIS GAME ONLY`, `RESUME GAMES`, `CHECK FOR UPDATES` |
+| `APP` | | `BATTERY SAVER`, `THIS GAME ONLY`, `RESUME GAMES`, `RECAP ON START`, `CHECK FOR UPDATES` |
 
 Under the list are `CLOSE GAME` and `RESTART GAME`. Pages open with A and close
 with B. A DS game's companion keeps its own `SETTINGS` (the gear tab), which has
