@@ -1,0 +1,20 @@
+[package]
+name = "pd_slang"
+version = "0.1.0"
+edition = "2021"
+license = "GPL-3.0-only"
+publish = false
+description = "PokeDaisy's desktop host: RetroArch slang shader presets through librashader's OpenGL runtime"
+
+[lib]
+crate-type = ["staticlib"]
+path = "src/lib.rs"
+
+[dependencies]
+librashader = { version = "=0.12.1", default-features = false, features = ["runtime-gl", "presets", "preprocess"] }
+glow = "0.17"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+panic = "unwind"
