@@ -43,4 +43,9 @@ void ra_progress_load(const char *statePath);
 int ra_rows(char rows[][96], char desc[][160], int max);
 /* "N OF M UNLOCKED, P OF Q POINTS", or "" when no game is loaded. */
 void ra_summary(char *out, size_t size);
+
+/* The companion's ACHIEVEMENTS tab: fills [a] (pd_achievements.h) from rc_client and takes what the tab asked for
+ * (a leaderboard's entries, TRY AGAIN). Main thread, while the tab shows. */
+struct pd_achievements;
+void ra_sync(struct pd_achievements *a);
 #endif

@@ -116,6 +116,9 @@ enum {
     HIT_SPOIL_SHOW = 47500, // SPOILERS: a shut DEX entry's SHOW IT
     HIT_SPOIL_MOVE = 47510, // + a hidden move drawn on DEX > MOVES (up to PD_LEVEL_MOVES_MAX)
     HIT_LVL_STEP = 47600,   // + 0..3: LEVEL UP ALL's PICK A LEVEL -10 / -1 / +1 / +10
+    HIT_ACH_ROW = 47700,    // + ACHIEVEMENTS' leaderboard row (up to PD_ACH_BOARDS)
+    HIT_ACH_LIST = 47790,   // its list (a drag scrolls it)
+    HIT_ACH_FILTER, HIT_ACH_BOARDS, HIT_ACH_BACK, HIT_ACH_RETRY,
     HIT_HOME_SLOT = 6200,      // + party slot: HOME's party card
     HIT_HOME_MAP = 6210,       // HOME's MAP card
     HIT_HOME_TRAINER = 6211,   // HOME's TRAINER card
@@ -337,6 +340,11 @@ bool ui_hunt_act(struct pd_ui* ui, int id);
 bool ui_hunt_available(const struct pd_ui* ui);
 bool ui_hunt_going(const struct pd_ui* ui);
 extern const struct pd_art PD_TAB_HUNT_ART;
+// ACHIEVEMENTS (pd_ui_achievements.c): the tab, its filter's pick-list and its taps; the tab is there while the host
+// has RetroAchievements (ui->achievements).
+void ui_achievements_tab(struct pd_ui* ui, struct pd_canvas* c);
+void ui_achievements_overlay(struct pd_ui* ui, struct pd_canvas* c);
+bool ui_achievements_act(struct pd_ui* ui, int id);
 // A party slot's gravestone, at (x, y) 11 x 12 times [scale], when NUZLOCKE has [m] out of the run.
 void ui_grave_mark(const struct pd_ui* ui, struct pd_canvas* c, const struct pd_mon* m, int x, int y, int scale);
 // SETTINGS' pick-list and yes / cancel windows, for other tabs' overlays.

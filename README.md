@@ -491,6 +491,11 @@ Every change, one line each (a pull request that changes what the fork adds upda
 - **RetroAchievements** on the desktop host (GB, GBC and GBA, softcore): sign in from `SETTINGS >
   RETROACHIEVEMENTS` (only the token is kept), unlocks pop up as you play, the game menu lists the set,
   and a save state keeps its achievement progress.
+- **The ACHIEVEMENTS tab on the desktop host** (`CHEEVOS`, under `MORE`, with a `NEW` tag): the app's tab, the set
+  grouped as the site groups it with trophies, descriptions, points and progress bars, `FILTER` (all, locked,
+  unlocked), `LEADERBOARDS` with each board's top 10 and the entries round yours, the paused reason, and the app's
+  messages (not signed in, offline with `TRY AGAIN`, the ROM's hash when the site doesn't know it). Signing in while
+  a game runs looks it up at once.
 - **FILTER** on the desktop host has Android's `LCD`, `LCD PAPER`, `SCANLINES` and `CRT` with `GRID`, drawn as a
   mask lined up with the game's pixels; the old window-wide LCD mask is now `SUBPIXEL` (an old setting keeps it).
   `HANDHELD` colours stand in for `GBA COLORS`, and the system's own sound effects for `AUDIO EFFECTS`.
