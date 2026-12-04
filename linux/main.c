@@ -24,6 +24,7 @@
 #include "rom_list.h"
 #include "remap.h"
 #include "shortcut.h"
+#include "launch_args.h"
 #include "library_view.h"
 #include "field_items.h"
 #include "ff_music.h"
@@ -12319,6 +12320,7 @@ static int system_dark(void) {
   once = true;
   return last;
 }
+static const char *env_get(const char *name) { return getenv(name); }
 int main(int argc, char **argv) {
   pd_settings_expand_default = true; // ASPECT EXPAND unless the player picked another (pd_settings.h)
   pd_settings_dark_default = true;   // DARK MODE on unless the player turned it off
@@ -12341,22 +12343,23 @@ int main(int argc, char **argv) {
     root = exeData;
   }
 #endif
-  for (int i = 1; i < argc; i++) {
-    if (!strcmp(argv[i], "--version")) {
-      printf("PokeDaisy %s\n", POCKET_VERSION);
-      return 0;
-    }
-    if (!strcmp(argv[i], "--data") && i + 1 < argc)
-      root = argv[++i];
-    else if (!strcmp(argv[i], "--save") && i + 1 < argc)
-      saveFile = argv[++i];
-    else if (!strcmp(argv[i], "--frames") && i + 1 < argc)
-      frames = atoi(argv[++i]);
-    else if (!strcmp(argv[i], "--shot") && i + 1 < argc)
-      shot = argv[++i];
-    else
-      rom = argv[i];
+  struct launch_args launch;
+  launch_args_parse(argc, argv, &launch);
+  if (launch.version) {
+    printf("PokeDaisy %s\n", POCKET_VERSION);
+    return 0;
   }
+  if (launch.help) {
+    printf("PokeDaisy %s\n\n%s", POCKET_VERSION, launch_usage());
+    return 0;
+  }
+  if (launch.data)
+    root = launch.data;
+  if (launch.save)
+    saveFile = launch.save;
+  frames = launch.frames;
+  shot = launch.shot;
+  rom = launch.rom;
   mLogSetDefaultLogger(&quietLogger);
   signal(SIGINT, stop);
   signal(SIGTERM, stop);
@@ -12369,6 +12372,8 @@ int main(int argc, char **argv) {
   }
 #endif
   fprintf(stderr, "PokeDaisy %s\n", POCKET_VERSION);
+  if (launch.unknown)
+    fprintf(stderr, "Ignored an option it doesn't know: %s (--help lists them)\n", launch.unknown);
 #ifndef POCKET_TEST
   updater_own_name(); // pokedaisy.exe from an older version becomes PokeDaisy.exe
 #endif
@@ -12424,8 +12429,13 @@ int main(int argc, char **argv) {
   }
   controls_load();
   SDL_DisplayMode display = {0};
-  bool fullscreen = getenv("POCKET_FULLSCREEN") != NULL;
-  if (!fullscreen && !frames) {
+  // --fullscreen / --windowed, POCKET_FULLSCREEN, or Steam Big Picture / a Deck's Game Mode starting it: this start
+  // only, the saved FULLSCREEN stays as it is.
+  int startScreen = launch_screen(&launch, env_get);
+  bool fullscreen = startScreen == LAUNCH_SCREEN_FULL;
+  if (startScreen == LAUNCH_SCREEN_FULL && !launch.screen && !getenv("POCKET_FULLSCREEN"))
+    fprintf(stderr, "Started from Steam's Big Picture or Game Mode: full screen\n");
+  if (!frames) {
     // FULLSCREEN as last chosen; the first start picks it for a handheld's screen and keeps that.
     snprintf(path, sizeof path, "%s/settings.ini", root);
     struct pd_settings st;
@@ -12440,7 +12450,8 @@ int main(int argc, char **argv) {
         st.shader = POCKET_SHADER_XBRZ;
       pd_settings_save(&st, path);
     }
-    fullscreen = st.fullscreen == 1;
+    if (startScreen == LAUNCH_SCREEN_SAVED)
+      fullscreen = st.fullscreen == 1;
   }
   if(fullscreen && SDL_GetCurrentDisplayMode(0,&display))fullscreen=false;
   // POCKET_WINDOW=WxH: a window the size of a device's panel, for trying a
