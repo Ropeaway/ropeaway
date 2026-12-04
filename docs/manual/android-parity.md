@@ -38,6 +38,9 @@ the fork's README.
   `POKéMON` and `RUN` over the game on your turn.
 - **Sound**: `GAME VOLUME` and `MUTE GAME`.
 - **Look**: `THEME` and `DARK MODE`.
+- **Language**: `LANGUAGE`, with the companion's menus in French, German,
+  Italian, Spanish and both Portuguese choices (see
+  [Windows](windows.md#language)).
 - **Saves**: a backup of your save each time a game starts, `RESUME GAMES`, and
   states that never hold the save.
 
@@ -81,7 +84,8 @@ and Berry Pots, and the `DEX` tab in Modern Emerald.
   [Windows](windows.md#retroachievements)).
 - The rest of the `MAKEOVER` group: `PLAYER LOOK`, `RIVAL LOOK`, `TEXT LOOK` and `FOLLOWER`. `DAY AND NIGHT` is in.
 - `OVERLAY` frames and touch control skins.
-- Feature tips and the app's other languages: the desktop version is in English.
+- Feature tips, and Japanese and Korean menus (their letters aren't in the
+  desktop's fonts yet).
 
 If something you use on Android matters to you on a PC, ask for it on the
 fork's issues page.

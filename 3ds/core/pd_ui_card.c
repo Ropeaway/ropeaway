@@ -7,6 +7,7 @@
 #include <string.h>
 
 #include "pd_card.h"
+#include "pd_tr.h"
 #include "pd_font.h"
 #include "pd_new.h"
 #include "pd_share.h"
@@ -66,7 +67,7 @@ void ui_card_tab(struct pd_ui* ui, struct pd_canvas* c, const struct pd_game* g,
         ui_notice(c, "NO TRAINER CARD", "The card's art wasn't found in this ROM.", NULL);
         return;
     }
-    const char* caption = ui->cardBack ? "TAP TO SEE THE FRONT" : "TAP TO FLIP THE CARD";
+    const char* caption = pd_tr(ui->cardBack ? "TAP TO SEE THE FRONT" : "TAP TO FLIP THE CARD");
     int areaH = c->h - CONTENT_Y - MARGIN;
     int gap = 6;
     // SHARE CARD's buttons under the caption, where the host can save a picture and there's room for them.

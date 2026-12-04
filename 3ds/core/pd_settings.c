@@ -1,4 +1,5 @@
 #include "pd_settings.h"
+#include "pd_tr.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -82,6 +83,7 @@ void pd_settings_defaults(struct pd_settings* s) {
     s->companionView = PD_VIEW_BATTLE_WINGS;
     s->panelLocked = false;
     s->updateCheck = true;
+    s->language = PD_LANG_AUTO;
     s->shader = 0;
     s->shaderPreset[0] = 0;
     s->colors = 0;
@@ -203,6 +205,12 @@ bool pd_settings_load(struct pd_settings* s, const char* path) {
         else if (!strcmp(key, "ffnormal")) s->ffNormal = atoi(value) != 0;
         else if (!strcmp(key, "cheats")) s->cheats = atoi(value) != 0;
         else if (!strcmp(key, "theme")) int_in(value, 0, 99, &s->theme);
+        else if (!strcmp(key, "lang")) {
+            char code[8];
+            snprintf(code, sizeof code, "%s", value);
+            code[strcspn(code, "\r\n")] = 0;
+            s->language = pd_lang_of_code(code);
+        }
         else if (!strcmp(key, "batterysaver")) int_in(value, 0, PD_SAVER_COUNT - 1, &s->batterySaver);
         else if (!strcmp(key, "aspect")) int_in(value, 0, PD_ASPECTS - 1, &s->aspect);
         else if (!strcmp(key, "view")) int_in(value, 0, PD_COMPANION_VIEWS - 1, &s->companionView);
@@ -424,6 +432,7 @@ bool pd_settings_save(const struct pd_settings* s, const char* path) {
             s->colors, s->dimCompanion ? 1 : 0, s->savesBeside ? 1 : 0);
     fprintf(f, "shaderpreset=%s\n", s->shaderPreset);
     fprintf(f, "aspectpicked=%d\nfoeivs=%d\n", s->aspectPicked ? 1 : 0, s->foeIvs ? 1 : 0);
+    fprintf(f, "lang=%s\n", pd_lang_code(s->language));
     fprintf(f, "battleinfo=%d\nbattleview=%d\n", s->battleInfo ? 1 : 0, s->battleViewInfo ? 1 : 0);
     fprintf(f, "battlefocus=%d\nlookaround=%d\ndaynight=%d\n", s->battleFocus ? 1 : 0, s->lookAround ? 1 : 0,
             s->dayNight ? 1 : 0);

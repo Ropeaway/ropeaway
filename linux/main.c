@@ -17,6 +17,7 @@
 #include "docked_screen.h"
 #include "pd_romart.h"
 #include "pd_settings.h"
+#include "pd_tr.h"
 #include "pd_rom_tweaks.h"
 #include "pd_wild_pin.h"
 #include "pd_hunt.h"
@@ -1489,6 +1490,8 @@ static bool docked_new(void) { return menu_new(PD_NEW_DOCKED); }
 static bool challenges_new(void) { return menu_new(PD_NEW_CHALLENGES); }
 /* DISCORD STATUS's row, the same. */
 static bool discord_new(void) { return menu_new(PD_NEW_DISCORD); }
+/* LANGUAGE's row, the same. */
+static bool language_new(void) { return menu_new(PD_NEW_LANGUAGE); }
 static void companion_size(int ow, int oh, int *w, int *h) {
   static const int leastW[3] = {560, 427, 320}, leastH[3] = {420, 320, 240};
   int u = docked_now() ? uiSizeDocked : uiSize; // DOCKED: the TV's own UI SIZE
@@ -6268,6 +6271,7 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
   int hatchSlot = -1;
   uint32_t hatchPers = 0;
   host.hasResume = true;
+  host.hasLanguage = true;
   host.hasRecap = true;
   host.hasRumble = true;
   host.hasBattleButtons = ui.battleInput != NULL;
@@ -6418,7 +6422,8 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
     // DARK MODE and THEME: the core's look follows them (the wings, the strips, the HUD, the companion).
     static int lookKey = -1;
     pd_settings_follow_system(&settings); // DARK MODE AUTO: the system's theme, looked at every few seconds
-    int lookNow = (settings.darkMode ? 1 : 0) | settings.theme << 1;
+    // LANGUAGE too: the HUD and the panels are drawn again in the new words.
+    int lookNow = (settings.darkMode ? 1 : 0) | settings.theme << 1 | (settings.language + 1) << 8;
     if (lookNow != lookKey) {
       lookKey = lookNow;
       pd_look_apply(&game, &settings);
@@ -8818,6 +8823,7 @@ enum {
   ROW_RUMBLE,
   ROW_PC_HINTS,
   ROW_SAVER,
+  ROW_LANGUAGE,
   ROW_BACKUP_KEEP,
   ROW_SCREEN_LAYOUT,
   ROW_LIST_TOP,
@@ -8992,6 +8998,11 @@ static int settings_page(bool *foldersChanged) {
       ROW(ROW_RUMBLE, "RUMBLE\t%s", st.rumble ? "ON" : "OFF");
       ROW(ROW_PC_HINTS, "CONTROL HINTS\t%s", st.hidePcHints ? "OFF" : "ON");
       ROW(0, PD_MENU_GROUP "APP");
+      {
+        static char langLabel[40];
+        ROW(ROW_LANGUAGE, "%sLANGUAGE\t%s", language_new() ? PD_MENU_NEW : "",
+            pd_lang_label(st.language, langLabel, sizeof langLabel));
+      }
       {
         static const char *const SAVER[PD_SAVER_COUNT] = {"AUTO", "ON", "OFF"};
         int v = st.batterySaver >= 0 && st.batterySaver < PD_SAVER_COUNT ? st.batterySaver : 0;
@@ -9266,6 +9277,22 @@ static int settings_page(bool *foldersChanged) {
       st.batterySaver = (st.batterySaver + 1) % PD_SAVER_COUNT;
       saverMode = st.batterySaver;
       break;
+    case ROW_LANGUAGE: {
+      // AUTO, then each language in its own words (never translated, so a player lost in one finds theirs).
+      static char autoName[40];
+      const char *rows[1 + PD_LANGS];
+      rows[0] = pd_lang_label(PD_LANG_AUTO, autoName, sizeof autoName);
+      for (int i = 0; i < PD_LANGS; i++)
+        rows[1 + i] = pd_lang_name(i);
+      int at = st.language >= 0 && st.language < PD_LANGS ? 1 + st.language : 0;
+      int k = menu_pick_hint("LANGUAGE", "The menus' words. AUTO follows the game's language, else your computer's.",
+                             rows, 1 + PD_LANGS, at);
+      if (k >= 0) {
+        st.language = k == 0 ? PD_LANG_AUTO : k - 1;
+        pd_tr_apply(st.language, 0); // the library has no game: AUTO is the computer's language
+      }
+      break;
+    }
     case ROW_BACKUP_KEEP: {
       static char keeps[PD_BACKUP_KEEP_COUNT][24];
       const char *rows[PD_BACKUP_KEEP_COUNT];
@@ -13762,6 +13789,29 @@ static void played_from_outside(const char *rom) {
 }
 /* DARK MODE AUTO: the system's light or dark choice (1 dark, 0 light, -1 can't tell), looked at no more than every
  * few seconds. Windows: the apps' theme in the registry. Linux: GNOME's color-scheme, else GTK_THEME's ":dark". */
+// LANGUAGE AUTO without a game's language to follow: the first of the system's preferred languages that the menus
+// have (fr, de, it, es, Brazilian or European Portuguese, en), else English.
+static int system_language(void) {
+  int lang = PD_LANG_EN;
+  SDL_Locale* locales = SDL_GetPreferredLocales();
+  for (SDL_Locale* l = locales; l && l->language; l++) {
+    const char* code = l->language;
+    int found = -1;
+    if (!SDL_strncasecmp(code, "en", 2)) found = PD_LANG_EN;
+    else if (!SDL_strncasecmp(code, "fr", 2)) found = PD_LANG_FR;
+    else if (!SDL_strncasecmp(code, "de", 2)) found = PD_LANG_DE;
+    else if (!SDL_strncasecmp(code, "it", 2)) found = PD_LANG_IT;
+    else if (!SDL_strncasecmp(code, "es", 2)) found = PD_LANG_ES;
+    else if (!SDL_strncasecmp(code, "pt", 2)) found = l->country && !SDL_strcasecmp(l->country, "BR") ? PD_LANG_BR : PD_LANG_PT;
+    if (found >= 0) {
+      lang = found;
+      break;
+    }
+  }
+  SDL_free(locales);
+  return lang;
+}
+
 static int system_dark(void) {
   static int last = -1;
   static Uint32 seen;
@@ -13881,6 +13931,7 @@ int main(int argc, char **argv) {
     return 1;
   }
   SDL_SetHint(SDL_HINT_RENDER_SCALE_QUALITY, "0");
+  pd_tr_set_system(system_language()); // LANGUAGE AUTO's fallback
   // A click or tap that brings the window forward also presses what it lands on (a HUD button, a wing).
   SDL_SetHint(SDL_HINT_MOUSE_FOCUS_CLICKTHROUGH, "1");
   // Every pad's face buttons by position (SDL would otherwise swap a Nintendo pad's by its labels): BUTTON LAYOUT

@@ -1,6 +1,8 @@
 #include "pd_menu.h"
+#include "pd_tr.h"
 
 #include <stddef.h>
+#include <stdio.h>
 #include <string.h>
 
 #include "pd_style.h"
@@ -77,7 +79,7 @@ static void draw_rail(struct pd_menu* m, struct pd_canvas* c) {
         bool open = i == m->navSelected, focused = m->focus == PD_MENU_FOCUS_NAV && open;
         bool pressed = i == m->pressedNav;
         pd_title_box(c, MARGIN, y, RAIL_W, 30, open || pressed ? PD_TITLE_FILL : PD_LIST_FILL);
-        pd_text_fit(c, MARGIN + 6, pd_text_y(y, 30), RAIL_W - 12, m->nav[i], open ? PD_VALUE : PD_LABEL,
+        pd_text_fit(c, MARGIN + 6, pd_text_y(y, 30), RAIL_W - 12, pd_tr(m->nav[i]), open ? PD_VALUE : PD_LABEL,
                     open ? PD_VALUE_SHADOW : PD_LABEL_SHADOW);
         if (focused) {
             pd_fill(c, MARGIN, y, RAIL_W, 2, PD_VALUE);
@@ -89,7 +91,7 @@ static void draw_rail(struct pd_menu* m, struct pd_canvas* c) {
     }
 }
 
-static int action_w(const char* label) { return pd_text_width(label) + 14; }
+static int action_w(const char* label) { return pd_text_width(pd_tr(label)) + 14; }
 
 // The header's buttons at the title window's right, right to left as given.
 static void draw_actions(struct pd_menu* m, struct pd_canvas* c, int right) {
@@ -99,7 +101,7 @@ static void draw_actions(struct pd_menu* m, struct pd_canvas* c, int right) {
         x -= bw;
         bool on = (m->focus == PD_MENU_FOCUS_ACTIONS && i == m->actionSelected) || i == m->pressedAction;
         pd_title_box(c, x, MARGIN + 3, bw, ACTION_H, on ? PD_TITLE_FILL : PD_LIST_FILL);
-        pd_text(c, x + 7, pd_text_y(MARGIN + 3, ACTION_H), m->actions[i], on ? PD_VALUE : PD_TITLE_TEXT,
+        pd_text(c, x + 7, pd_text_y(MARGIN + 3, ACTION_H), pd_tr(m->actions[i]), on ? PD_VALUE : PD_TITLE_TEXT,
                 on ? PD_VALUE_SHADOW : PD_TITLE_SHADOW);
         x -= 4;
     }
@@ -113,13 +115,13 @@ void pd_menu_draw(struct pd_menu* m, struct pd_canvas* c) {
     if (!m->overlay) pd_backdrop(c);
     int w = c->w - 2 * MARGIN;
     int f = pd_title_box(c, MARGIN, MARGIN, w, TITLE_H, PD_TITLE_FILL);
-    pd_text(c, MARGIN + f + 6, pd_text_y(MARGIN, TITLE_H), m->title, PD_TITLE_TEXT, PD_TITLE_SHADOW);
+    pd_text(c, MARGIN + f + 6, pd_text_y(MARGIN, TITLE_H), pd_tr(m->title), PD_TITLE_TEXT, PD_TITLE_SHADOW);
     if (m->actionCount) draw_actions(m, c, MARGIN + w - f - 2);
     if (m->navCount) draw_rail(m, c);
 
     int lx = list_x(m), lw = c->w - lx - MARGIN;
     pd_list_box(c, lx, LIST_Y, lw, list_bottom(m, c->h) - LIST_Y);
-    if (m->hint) pd_text_fit(c, lx + 4, list_bottom(m, c->h) + 1, lw - 8, m->hint, PD_ON_BACKDROP, PD_ON_BACKDROP_SHADOW);
+    if (m->hint) pd_text_fit(c, lx + 4, list_bottom(m, c->h) + 1, lw - 8, pd_tr(m->hint), PD_ON_BACKDROP, PD_ON_BACKDROP_SHADOW);
     if (m->keys) {
         int ky = list_bottom(m, c->h) + (m->hint ? HINT_H : 0) + 1;
         pd_text_fit(c, lx + 4, ky, lw - 8, pd_menu_keys_map ? pd_menu_keys_map(m->keys) : m->keys, PD_VALUE,
@@ -130,8 +132,8 @@ void pd_menu_draw(struct pd_menu* m, struct pd_canvas* c) {
     int x = lx + LIST_FRAME, iw = lw - 2 * LIST_FRAME;
     int y = LIST_Y + LIST_FRAME + 2;
     if (m->count == 0) {
-        pd_text(c, x + 6, y, "No games found.", PD_LABEL, PD_LABEL_SHADOW);
-        pd_text(c, x + 6, y + ROW_H, m->emptyPath ? "Put your games in" : "Put .gba files in", PD_MUTED, PD_MUTED_SHADOW);
+        pd_text(c, x + 6, y, pd_tr("No games found."), PD_LABEL, PD_LABEL_SHADOW);
+        pd_text(c, x + 6, y + ROW_H, pd_tr(m->emptyPath ? "Put your games in" : "Put .gba files in"), PD_MUTED, PD_MUTED_SHADOW);
         pd_text(c, x + 6, y + 2 * ROW_H, m->emptyPath ? m->emptyPath : "sdmc:/pokedaisy/roms/", PD_VALUE,
                 PD_VALUE_SHADOW);
         return;
@@ -142,7 +144,7 @@ void pd_menu_draw(struct pd_menu* m, struct pd_canvas* c) {
         int ry = y + r * ROW_H, ty = pd_text_y(ry, ROW_H);
         if (is_group(item)) {
             // A group title: the app's red caps over its rows (Gen 1's black band where the look has one).
-            const char* t = item + 1;
+            const char* t = pd_tr(item + 1);
             if (pd_cur->groupTitleFill != PD_NO_SHADOW) pd_fill(c, x + 2, ry + 1, pd_text_width(t) + 8, ROW_H - 2, pd_cur->groupTitleFill);
             pd_text(c, x + 6, ty, t, pd_cur->groupTitleText, pd_cur->groupTitleShadow);
             continue;
@@ -160,6 +162,12 @@ void pd_menu_draw(struct pd_menu* m, struct pd_canvas* c) {
         // NEW: the tag right after the label's text (as ui_new_badge), the value kept clear of it.
         const bool fresh = label[0] == PD_MENU_NEW[0];
         if (fresh) memmove(label, label + 1, strlen(label));
+        // A note row with no value (PD_MENU_MUTED before its text): grey, not a '?' for the marker.
+        const bool note = !value && label[0] == PD_MENU_MUTED[0];
+        if (note) memmove(label, label + 1, strlen(label));
+        // The rows translate what they draw (labels and values; a value with no line, a number or a name, is kept).
+        const char* trLabel = pd_tr(label);
+        if (trLabel != label) snprintf(label, sizeof label, "%s", trLabel);
         const int badgeW = fresh ? pd_text_width("NEW") + 8 + 6 : 0;
         if (fresh) {
             int bx = x + 6 + pd_text_width(label) + 6, by = ry + (ROW_H - 14) / 2;
@@ -177,6 +185,8 @@ void pd_menu_draw(struct pd_menu* m, struct pd_canvas* c) {
             if (vn >= (int) sizeof(v)) vn = (int) sizeof(v) - 1;
             memcpy(v, vs, (size_t) vn);
             v[vn] = 0;
+            const char* trValue = pd_tr(v);
+            if (trValue != v) snprintf(v, sizeof v, "%s", trValue);
             // The app's OPTION rows: labels in the left part, values from 55% (further right past a long label).
             int vx = x + 6 + iw * 55 / 100, past = x + 6 + pd_text_width(label) + badgeW + 10;
             if (vx < past) vx = past;
@@ -184,8 +194,8 @@ void pd_menu_draw(struct pd_menu* m, struct pd_canvas* c) {
             if (right > vx)
                 pd_text_fit(c, vx, ty, right - vx, v, muted ? PD_MUTED : PD_VALUE, muted ? PD_MUTED_SHADOW : PD_VALUE_SHADOW);
         } else {
-            pd_text_fit(c, x + 6, ty, right - x - 6 - badgeW, label, cursor ? PD_VALUE : PD_LABEL,
-                        cursor ? PD_VALUE_SHADOW : PD_LABEL_SHADOW);
+            pd_text_fit(c, x + 6, ty, right - x - 6 - badgeW, label, note ? PD_MUTED : cursor ? PD_VALUE : PD_LABEL,
+                        note ? PD_MUTED_SHADOW : cursor ? PD_VALUE_SHADOW : PD_LABEL_SHADOW);
         }
     }
     // A scroll bar when the list runs past the window.
