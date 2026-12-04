@@ -4,6 +4,7 @@
 #include "boxart.h"
 #include "stretch.h"
 #include "game_grid.h"
+#include "app_theme.h"
 #include "game_support.h"
 #include "game_name.h"
 #include "pd_menu.h"
@@ -1696,7 +1697,12 @@ static void grid_art_draw(void) {
       bottom = limit;
     if (bottom <= top)
       continue;
-    SDL_Rect clip = {canvasAt.x + (int)(a->x * k), canvasAt.y + (int)(top * k), (int)(a->w * k + 0.5),
+    // Sideways: the art's own width inside the grid's clip (APP THEME's rows slide past the window's edges).
+    int left = a->x > a->clipX ? a->x : a->clipX;
+    int right = a->x + a->w < a->clipX + a->clipW ? a->x + a->w : a->clipX + a->clipW;
+    if (right <= left)
+      continue;
+    SDL_Rect clip = {canvasAt.x + (int)(left * k), canvasAt.y + (int)(top * k), (int)((right - left) * k + 0.5),
                      (int)((bottom - top) * k + 0.5)};
     if (clip.w > wx + 0.5)
       clip.w = (int)(wx + 0.5);
@@ -1861,6 +1867,11 @@ static bool dimCompanion; // DIM COMPANION: the companion and its panels drawn d
 static bool reduceMotion; // REDUCE MOTION: no easing HP bars or sliding cards in the wings
 static int background = POCKET_BACKGROUND_THEME; // BACKGROUND in force (backdrop.h)
 static int wingLook = POCKET_WING_COMFY;          // WING LOOK (backdrop.h)
+/* The look outside a game: THEME and DARK MODE (pd_look_apply), then APP THEME's windows over them. */
+static void library_look(const struct pd_settings *st) {
+  pd_look_apply(NULL, st);
+  app_theme_menus(st->appTheme);
+}
 
 static uint32_t panel_back(void) {
   struct pocket_backdrop b = pocket_backdrop_for(background);
@@ -3913,6 +3924,7 @@ static void settings_host_wide(struct pd_settings *dst, const struct pd_settings
   dst->savesBeside = src->savesBeside;
   dst->boxartAuto = src->boxartAuto;
   dst->artStyle = src->artStyle;
+  dst->appTheme = src->appTheme;
   dst->librarySort = src->librarySort;
   dst->quickBtn = src->quickBtn;
   dst->companionBtn = src->companionBtn;
@@ -5243,7 +5255,7 @@ static void pc_play(const char *path) {
       SDL_DestroyTexture(pcSideTexture[i]);
     pcSideTexture[i] = NULL;
   }
-  pd_look_apply(NULL, &st);
+  library_look(&st);
   if (sized)
     SDL_SetWindowBordered(window, SDL_TRUE);
   else if (!wasFull)
@@ -7791,6 +7803,7 @@ enum {
   ROW_LINK,
   ROW_BOXART,
   ROW_ART_STYLE,
+  ROW_APP_THEME,
   ROW_SGDB,
   ROW_BOXART_WHERE,
   ROW_STEAM_ALL,
@@ -7896,6 +7909,12 @@ static int bind_wait(const char *button, bool pad) {
   held = pressed = 0; // the key that was bound doesn't also press the row under it
   return captured;
 }
+/* APP THEME's NEW tag: dated in DATA/new.ini on the first launch that has it, shown for a week. */
+static bool app_theme_new(void) {
+  char ini[1100];
+  snprintf(ini, sizeof ini, "%s/new.ini", root);
+  return pd_new_tags(ini, (long long)time(NULL)) & 1u << PD_NEW_APP_THEME;
+}
 static bool steamAllWanted; // ADD ALL TO STEAM was picked in SETTINGS
 static int settings_page(bool *foldersChanged) {
   static const char *const ORIENTATIONS[PD_ORIENTATIONS] = {"LANDSCAPE", "PORTRAIT", "LANDSCAPE FLIPPED",
@@ -7936,6 +7955,7 @@ static int settings_page(bool *foldersChanged) {
   } while (0)
     if (page == PAGE_SET_HOME) {
       ROW(0, PD_MENU_GROUP "SCREEN");
+      ROW(ROW_APP_THEME, "%sAPP THEME\t%s", app_theme_new() ? PD_MENU_NEW : "", app_theme_name(st.appTheme));
       {
         int d = st.docked >= 0 && st.docked < POCKET_DOCKED_SETTINGS ? st.docked : 0;
         dockedSetting = d; // the row says what AUTO decides now
@@ -8242,6 +8262,19 @@ static int settings_page(bool *foldersChanged) {
       st.boxartAuto = !st.boxartAuto;
       *foldersChanged = true; // the list looks again (or stops)
       break;
+    case ROW_APP_THEME: {
+      static const char *const rows[APP_THEMES] = {"CLASSIC\tTHE GRID OF TILES", "SHOWCASE\tA CONSOLE'S BIG SCREEN HOME",
+                                                   "CAROUSEL\tA HANDHELD'S ROW OF TILES", "RETRO\tA 16-BIT MENU"};
+      int k = menu_pick_hint("APP THEME",
+                             "How the app looks outside a game: the game list's layout and the menus' windows. "
+                             "DARK MODE still picks light or dark.",
+                             rows, APP_THEMES, st.appTheme >= 0 && st.appTheme < APP_THEMES ? st.appTheme : 0);
+      if (k >= 0 && k != st.appTheme) {
+        st.appTheme = k;
+        library_look(&st); // SETTINGS itself changes at once
+      }
+      break;
+    }
     case ROW_ART_STYLE: {
       static const char *const rows[] = {"TALL\tSTEAMGRIDDB'S 600 X 900", "BOX\tTHE GAME'S OWN BOX"};
       int k = menu_pick_hint("ART STYLE",
@@ -9304,10 +9337,15 @@ static void library_show(struct library *l) {
   snprintf(path, sizeof path, "%s/settings.ini", root);
   struct pd_settings st;
   pd_settings_load(&st, path);
-  pd_look_apply(NULL, &st); // DARK MODE on the landing page too
+  library_look(&st); // DARK MODE and APP THEME on the landing page too
   LIBRARY_BAR[GRID_BAR_THEME] = st.darkMode ? GAME_GRID_ICON_MOON : GAME_GRID_ICON_SUN;
   boxart_style_set(st.artStyle); // ART STYLE: the tiles' shape, and the art drawn and looked for
   l->grid.artStyle = boxart_style();
+  // APP THEME: the list's layout; its icon keys in LIBRARY_BAR's order.
+  static const int LIBRARY_GLYPHS[] = {GAME_GRID_GLYPH_SEARCH, GAME_GRID_GLYPH_SORT, GAME_GRID_GLYPH_SYNC,
+                                       GAME_GRID_GLYPH_FOLDER, GAME_GRID_GLYPH_GEAR, GAME_GRID_GLYPH_THEME};
+  l->grid.theme = app_theme_get(st.appTheme);
+  l->grid.barGlyphs = LIBRARY_GLYPHS;
   // Never from a headless check unless asked (POCKET_BOXART): those don't go online.
   if (st.boxartAuto && (!menuFrames || getenv("POCKET_BOXART")))
     boxart_queue(l->art, count);
@@ -12166,6 +12204,32 @@ static bool library_frame(struct library *l) {
   gridOverlay = NULL;
   return quit;
 }
+/* APP THEME's clock and battery on the game list (themes that show them): the time as the system says it ("9:41 PM",
+ * POCKET_CLOCK sets it for a headless look), the battery while one runs the machine, looked at every few seconds. */
+static void grid_status(struct game_grid *grid) {
+  static char clock[16];
+  static Uint32 batteryAt;
+  static int battery = -1;
+  const char *fixed = getenv("POCKET_CLOCK");
+  if (fixed)
+    snprintf(clock, sizeof clock, "%s", fixed);
+  else {
+    time_t now = time(NULL);
+    struct tm *t = localtime(&now);
+    if (t)
+      snprintf(clock, sizeof clock, "%d:%02d %s", t->tm_hour % 12 ? t->tm_hour % 12 : 12, t->tm_min,
+               t->tm_hour < 12 ? "AM" : "PM");
+  }
+  if (!batteryAt || SDL_GetTicks() - batteryAt > 5000) {
+    int pct = -1;
+    SDL_PowerState power = SDL_GetPowerInfo(NULL, &pct);
+    battery = power == SDL_POWERSTATE_ON_BATTERY || power == SDL_POWERSTATE_CHARGING ? pct : -1;
+    batteryAt = SDL_GetTicks() | 1;
+  }
+  grid->clock = clock;
+  grid->battery = battery;
+}
+
 static void library_screen(void) {
   static struct library lib; // static: its grid is big (the art's places)
   memset(&lib, 0, sizeof lib);
@@ -12180,6 +12244,7 @@ static void library_screen(void) {
   if (getenv("POCKET_DROP") && !droppedFile)
     droppedFile = strdup(getenv("POCKET_DROP"));
   struct game_grid *grid = &lib.grid;
+  grid_status(grid);
   uint32_t touchAt = 0;
   bool wasTouching = false, finding = false, syncing = false;
   static char syncHint[96];
@@ -12188,6 +12253,7 @@ static void library_screen(void) {
     repeat_directions();
     menu_script();
     companion_canvas();
+    grid_status(grid);
     game_grid_draw(grid, &canvas);
     if (update_prompt()) {
       gridModal = true; // the dialog over a dimmed grid, not the box art over the dialog
@@ -12422,7 +12488,7 @@ static void library_screen(void) {
       st.darkMode = !st.darkMode;
       st.darkAuto = false; // a pick of its own ends AUTO
       pd_settings_save(&st, ini);
-      pd_look_apply(NULL, &st);
+      library_look(&st);
       LIBRARY_BAR[GRID_BAR_THEME] = st.darkMode ? GAME_GRID_ICON_MOON : GAME_GRID_ICON_SUN;
       notice(st.darkMode ? "Dark mode" : "Light mode");
     } else if (bar == GRID_BAR_FOLDERS) {
