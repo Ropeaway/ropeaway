@@ -171,7 +171,7 @@ An OLED screen doesn't light black pixels at all, so PokeDaisy can keep everythi
 
 | Area | What the fork adds |
 | --- | --- |
-| Platforms | A Windows build of the desktop host (one zip for GBA, Game Boy and DS), Linux zips, self-updates and automatic `desktop-vX.Y.Z` pre-releases |
+| Platforms | A Windows build of the desktop host (one zip for GBA, Game Boy and DS), Linux zips (DS too), self-updates and automatic `desktop-vX.Y.Z` pre-releases |
 | Nintendo DS | melonDS, `DS LAYOUT` (one screen, picture in picture, stacked, side by side, large + small, wings, touch pieces), `TOUCH WINDOW` (the touch screen in a window of its own, for a second monitor), touch by mouse, finger or controller, rewind, time of day and Berry Pots |
 | Companion on one screen | `COMPANION VIEW`: `BATTLE WINGS`, `WINDOW`, `SIDE PANEL`, `WINGS`, `GLASS DRAWER`, `STEP BACK`, with redesigned wing cards |
 | Screen | `SHARP` / `xBRZ`, `HANDHELD` / `OLED` colours, `BRIGHTNESS`, black backgrounds and bezel bars, full screen, `ORIENTATION`, 4K and high DPI screens (crisp `SHARP` / `xBRZ` at 4K, `xBRZ` smoothing the wings' creatures at full resolution and the default on a 4K screen's first start, a window and UI that follow Windows' display scale) |
@@ -720,6 +720,8 @@ Every change, one line each (a pull request that changes what the fork adds upda
   Steam Deck's Game Mode starts it (`SteamTenfoot`, `SteamGamepadUI`, `SteamDeck`, gamescope). The manual's
   "Steam, Playnite and other launchers" page has setups for Steam, Steam ROM Manager (with the box art beside the
   games), a Steam Deck, Playnite, LaunchBox, the Xbox app and Winhanced.
+- **DS games in the Linux zip**: the desktop release builds the Linux host with melonDS too (`POCKET_MELONDS=ON`,
+  its notices in `licenses/`), as the Windows zip, so a Steam Deck plays DS games.
 
 </details>
 

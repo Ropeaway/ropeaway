@@ -74,8 +74,8 @@ PokeDaisy's Linux zip runs on a Steam Deck:
    file in `LAUNCH OPTIONS` to start straight into it.
 
 Back in Game Mode, the game opens full screen at the Deck's 1280 x 800, with the Deck's controls as an Xbox pad. Pick
-the `Gamepad` layout in Steam's controller settings if a button does something odd. The touch screen works on the
-companion.
+the `Gamepad` layout in Steam's controller settings if a button does something odd. The Linux zip plays DS games too,
+as the Windows one does, and the Deck's touch screen works on the companion and on a DS game's touch screen.
 
 ## Playnite
 
