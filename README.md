@@ -741,6 +741,11 @@ Every change, one line each (a pull request that changes what the fork adds upda
 - **SHARE CARD on the desktop host**: the `CARD` tab's `SAVE PICTURE` writes `shares/<game>-card-<time>.png`
   (1200x630): the game's own card front beside the party icons, the trainer's name, the game and `CHAMPION` once there
   is a Hall of Fame entry, on the frame `FRAME` picks (`DUSK`, `SUNSET`, `MEADOW`, `SLATE`). Upstream has no such button.
+- **HALL OF FAME on the desktop host**: a `FAME` tab (under `MORE`) keeps a record per game in `fame/<crc>.txt`:
+  badges, the GUIDE's bosses beaten, caught of the game's Pokédex, play time, a `DONE` percent (champion 30, bosses or
+  badges 40, Pokédex 30) and the party. The first sample that reads the save as champion (the card's Hall of Fame entry,
+  else the GUIDE's champion beaten) keeps the team, says so and saves the window as `fame/<crc>-champion.png` with a
+  120x80 thumbnail for the tab. Upstream has no such tab.
 - **Launchers on the desktop host**: `--fullscreen` / `--windowed` (this start only, the saved FULLSCREEN stays),
   `--help`, unknown options ignored (never taken for a game), and full screen by itself when Steam's Big Picture or a
   Steam Deck's Game Mode starts it (`SteamTenfoot`, `SteamGamepadUI`, `SteamDeck`, gamescope). The manual's
