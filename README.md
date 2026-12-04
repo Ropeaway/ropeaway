@@ -755,6 +755,11 @@ Every change, one line each (a pull request that changes what the fork adds upda
   badges 40, Pokédex 30) and the party. The first sample that reads the save as champion (the card's Hall of Fame entry,
   else the GUIDE's champion beaten) keeps the team, says so and saves the window as `fame/<crc>-champion.png` with a
   120x80 thumbnail for the tab. Upstream has no such tab.
+- **JOURNEY on the desktop host**: a `JOURNEY` tab (under `MORE`) shows the save's timeline, newest first, kept in
+  `journey/<crc>.txt`: badges counted as earned, GUIDE bosses beaten, each species new to the Pokédex (a jump of more
+  than six at once is taken as another save), a shiny joining the party, NUZLOCKE partners fallen and the champion,
+  each with its play time. Chips keep one kind. The first sample of a save only notes where it stands. Upstream has no
+  such tab.
 - **Launchers on the desktop host**: `--fullscreen` / `--windowed` (this start only, the saved FULLSCREEN stays),
   `--help`, unknown options ignored (never taken for a game), and full screen by itself when Steam's Big Picture or a
   Steam Deck's Game Mode starts it (`SteamTenfoot`, `SteamGamepadUI`, `SteamDeck`, gamescope). The manual's
