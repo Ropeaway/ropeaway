@@ -232,6 +232,56 @@ bool ui_cheats_act(struct pd_ui* ui, int id) {
     return false;
 }
 
+// HOME TAB (CompanionSettingsScreen's homeTabRows): CARDS, each SHOWN / HIDDEN, then which tabs are its shortcuts, at
+// most PD_HOME_MAX_SHORTCUTS, each tab this game has ON / OFF in the bar's order.
+static void home_tab_page(struct pd_ui* ui, struct pd_canvas* c, const struct pd_game* g, int ix, int* yp, int iw) {
+    static const char* const CARDS[3] = {"PARTY", "MAP", "TRAINER"};
+    const struct pd_settings* st = ui->settings;
+    int y = *yp, picks = PD_HOME_SHORTCUTS(st);
+    group(c, ix, &y, "CARDS");
+    for (int k = 0; k < 3; k++)
+        cheat_row(ui, c, ix, &y, iw, HIT_SETTING + SETTING_HOME_CARD + k, CARDS[k], st->homeHidden >> k & 1 ? "HIDDEN" : "SHOWN", false);
+    group(c, ix, &y, "SHORTCUTS");
+    for (int i = 0; i < UI_BAR_CHOICES; i++) {
+        enum pd_tab t = UI_BAR_CHOICE[i];
+        if (t == PD_TAB_HOME || !ui_tab_available(ui, g, t)) continue;
+        cheat_row(ui, c, ix, &y, iw, HIT_SETTING + SETTING_HOME_SHORTCUT + i, ui_tab_label(t), on_off(picks >> t & 1), false);
+    }
+    y += 2;
+    y += pd_text_wrap(c, ix, y, iw, 15, 3, "Up to 6 shortcuts sit along HOME's bottom, in the tab bar's order.", PD_MUTED,
+                      PD_MUTED_SHADOW) * 15 + 4;
+    *yp = y;
+}
+
+bool ui_home_tab_act(struct pd_ui* ui, int id) {
+    if (ui->overlay != PD_OVERLAY_NONE || ui->tab != PD_TAB_SETTINGS || !ui->settings) return false;
+    struct pd_settings* st = ui->settings;
+    if (id == HIT_SETTING + SETTING_PAGE_HOME_TAB) {
+        ui->settingsPage = PAGE_HOME_TAB;
+        ui->settingsNavId = -1;
+        ui->settingsScroll = 0;
+        ui->focusId = -1;
+        return true;
+    }
+    if (ui->settingsPage != PAGE_HOME_TAB) return false;
+    if (id >= HIT_SETTING + SETTING_HOME_CARD && id <= HIT_SETTING + SETTING_HOME_CARD_END) {
+        st->homeHidden ^= 1 << (id - HIT_SETTING - SETTING_HOME_CARD);
+        ui->action = PD_ACTION_SETTINGS_CHANGED;
+        return true;
+    }
+    if (id >= HIT_SETTING + SETTING_HOME_SHORTCUT && id <= HIT_SETTING + SETTING_HOME_SHORTCUT_END) {
+        int i = id - HIT_SETTING - SETTING_HOME_SHORTCUT;
+        if (i >= UI_BAR_CHOICES || UI_BAR_CHOICE[i] == PD_TAB_HOME) return true;
+        int picks = PD_HOME_SHORTCUTS(st), bit = 1 << UI_BAR_CHOICE[i], on = 0;
+        for (int k = 0; k < UI_BAR_CHOICES; k++) on += picks >> UI_BAR_CHOICE[k] & 1;
+        if (!(picks & bit) && on >= PD_HOME_MAX_SHORTCUTS) return true; // six already: one goes off first
+        st->homeShortcuts = (picks ^ bit) | PD_HOME_SHORTCUTS_SET;
+        ui->action = PD_ACTION_SETTINGS_CHANGED;
+        return true;
+    }
+    return false;
+}
+
 // fullSettings (the Linux / Windows host): the app's companion SETTINGS, group by group in its order, the rows it has
 // and this host's own in the group they fit; sub-pages for the set-once ones.
 static void full_rows(struct pd_ui* ui, struct pd_canvas* c, const struct pd_game* g, const struct pd_snapshot* s,
@@ -298,6 +348,10 @@ static void full_rows(struct pd_ui* ui, struct pd_canvas* c, const struct pd_gam
         return;
     case PAGE_CHEATS:
         if (ui->cheats) cheats_page(ui, c, ix, &y, iw);
+        *yp = y;
+        return;
+    case PAGE_HOME_TAB:
+        home_tab_page(ui, c, g, ix, &y, iw);
         *yp = y;
         return;
     default:
@@ -418,6 +472,13 @@ static void full_rows(struct pd_ui* ui, struct pd_canvas* c, const struct pd_gam
     setting(ui, c, ix, &y, iw, SETTING_BATTLE_FOCUS, "BATTLE FOCUS", on_off(st->battleFocus));
     snprintf(buf, sizeof(buf), "%d TABS", ui_bar_count(ui));
     setting(ui, c, ix, &y, iw, SETTING_TAB_BAR, "TAB BAR", buf);
+    {
+        int ry = y, hidden = st->homeHidden, shown = 0;
+        for (int k = 0; k < 3; k++) shown += !(hidden >> k & 1);
+        snprintf(buf, sizeof(buf), "%d CARDS", shown);
+        setting(ui, c, ix, &y, iw, SETTING_PAGE_HOME_TAB, "HOME TAB", buf);
+        if (host->newTags & (1u << PD_NEW_HOME)) ui_new_badge(c, ix, ry, "HOME TAB");
+    }
 
     if (host->hasButtonLayout || host->hasButtonRows || host->hasQuickMenu || host->hasRumble) {
         group(c, ix, &y, "CONTROLS");
@@ -465,9 +526,9 @@ void ui_settings_tab(struct pd_ui* ui, struct pd_canvas* c, const struct pd_game
     int f = pd_title_box(c, x, CONTENT_Y, w, TITLE_H, PD_TITLE_FILL);
     int ty = pd_text_y(CONTENT_Y, TITLE_H);
     static const char* const PAGE_TITLES[] = {"SETTINGS", "SPEED OPTIONS", "DISPLAY OPTIONS", "GAME BUTTONS", "HOTKEYS",
-                                              "QUICK MENU", "CHEATS"};
+                                              "QUICK MENU", "CHEATS", "HOME TAB"};
     const bool full = host && host->fullSettings;
-    if (!full || !host->androidMenus || ui->settingsPage < 0 || ui->settingsPage > PAGE_CHEATS ||
+    if (!full || !host->androidMenus || ui->settingsPage < 0 || ui->settingsPage > PAGE_HOME_TAB ||
         (ui->settingsPage == PAGE_CHEATS && !ui->cheats)) ui->settingsPage = PAGE_HOME;
     const char* pageTitle = ui->optionSource ? ui->optionSource->title : PAGE_TITLES[ui->settingsPage];
     pd_text(c, x + f + 6, ty, pageTitle, PD_TITLE_TEXT, PD_TITLE_SHADOW);

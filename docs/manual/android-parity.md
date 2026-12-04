@@ -16,7 +16,7 @@ the fork's README.
 
 - **The games**: Game Boy, Game Boy Color, GBA and Nintendo DS, the retail
   games and the ROM hacks the companion knows.
-- **The companion's tabs**: `PARTY`, `BAG`, `MAP`, `GUIDE`, the Pokedex,
+- **The companion's tabs**: `HOME` (with `HOME TAB`), `PARTY`, `BAG`, `MAP`, `GUIDE`, the Pokedex,
   `BATTLE` (with `INFO`, `SUGGESTIONS`, `ONE-TAP MOVES`, `FOE IVS`' `STATS`, `BATTLE INFO`, `BATTLE VIEW` and `BATTLE FOCUS`), the `TRAINER CARD`,
   `BOXES`, `STATES` and `SETTINGS`, with `TAB BAR` and `MORE`. A GBA game's
   Pokedex page shows each Pokemon's `EGG GROUP` beside its `ABILITY`, and on a

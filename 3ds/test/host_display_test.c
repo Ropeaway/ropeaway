@@ -223,9 +223,9 @@ int main(void) {
     for(int y=cell[0].y+cell[0].h;y<240;y++)for(int x=0;x<426;x++)solid+=partyPx[y*426+x]==0x4A4A63;
     assert(solid==0);
     // The handheld shoulders include More, with disabled cards off the bar.
+    settings.tabBar = (1 << PD_TAB_PARTY) | (1 << PD_TAB_BAG);
     pd_ui_init(&ui,&settings);
     ui.shoulderTabs = ui.handheldParty = true;
-    settings.tabBar = (1 << PD_TAB_PARTY) | (1 << PD_TAB_BAG);
     pd_ui_draw(&ui,&c,&fr,&party,&noHost);
     assert(!has(&ui,HIT_TAB + PD_TAB_MAP) && has(&ui,HIT_MORE));
     pd_ui_next_tab(&ui,1);

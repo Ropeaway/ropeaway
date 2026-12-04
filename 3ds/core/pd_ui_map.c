@@ -1159,3 +1159,66 @@ void pd_ui_map_panel(struct pd_canvas* c, const struct pd_game* g, const struct 
         cursor_pixels(c, rects[i].x * 8, rects[i].y * 8, rects[i].w * 8, rects[i].h * 8, blink,
                       g->kind == PD_GAME_GB ? PD_GB_INK : CURSOR);
 }
+
+// HOME's MAP card (the app's MiniMapPicture, wholeIfFits): the whole region at the largest whole scale that fits, else a
+// window round the player at one map pixel a canvas pixel. MAP's own view and crop are put back after.
+bool ui_map_window(struct pd_canvas* c, const struct pd_game* g, const struct pd_snapshot* s, int x, int y, int w, int h) {
+    const struct pd_map_art* art = pd_map_art(g);
+    if (!art || w < 8 || h < 8) return false;
+    char savedView[sizeof view], savedCrop[sizeof crop];
+    memcpy(savedView, &view, sizeof view);
+    memcpy(savedCrop, &crop, sizeof crop);
+    int savedW = mapW, savedH = mapH;
+    int playerPage = -1, ptx = 0, pty = 0;
+    bool hasPlayer = s->valid && pd_map_player_tile(g, s, &playerPage, &ptx, &pty);
+    int page = hasPlayer && playerPage < art->pages ? playerPage : 0;
+    const int16_t* k = art->crop[page];
+    bool cropped = k[2] > k[0] && k[3] > k[1];
+    mapW = art->w;
+    mapH = art->h;
+    crop.l = cropped ? k[0] : 0;
+    crop.t = cropped ? k[1] : 0;
+    crop.r = cropped ? k[2] : art->w;
+    crop.b = cropped ? k[3] : art->h;
+    int mw = crop.r - crop.l, mh = crop.b - crop.t;
+    int scale = w / mw < h / mh ? w / mw : h / mh;
+    if (scale >= 1) {
+        view.w = mw * scale;
+        view.h = mh * scale;
+    } else {
+        // A window round the player, as big as the card, the map's edges kept inside it.
+        view.w = w < mw ? w : mw;
+        view.h = h < mh ? h : mh;
+        int cx = crop.l + mw / 2, cy = crop.t + mh / 2;
+        if (hasPlayer && page == playerPage) {
+            cx = ptx * 8 + 4;
+            cy = pty * 8 + 4;
+        }
+        int l = cx - view.w / 2, t = cy - view.h / 2;
+        l = l < crop.l ? crop.l : l > crop.r - view.w ? crop.r - view.w : l;
+        t = t < crop.t ? crop.t : t > crop.b - view.h ? crop.b - view.h : t;
+        crop.l = l;
+        crop.t = t;
+        crop.r = l + view.w;
+        crop.b = t + view.h;
+    }
+    view.x = x + (w - view.w) / 2;
+    view.y = y + (h - view.h) / 2;
+    draw_page(c, art->page[page]);
+    if (hasPlayer && page == playerPage) {
+        struct pd_tile_rect rects[MAX_RECTS];
+        int p, n = pd_map_tiles(g, pd_map_player_section(g, s), &p, rects, MAX_RECTS);
+        for (int i = 0; i < n; i++)
+            cursor_pixels(c, rects[i].x * 8, rects[i].y * 8, rects[i].w * 8, rects[i].h * 8, false,
+                          g->kind == PD_GAME_GB ? PD_GB_INK : CURSOR);
+        int gender = s->gender == 1 ? 1 : 0;
+        pd_clip(c, view.x, view.y, view.w, view.h);
+        if (art->hasHead[gender]) draw_head(c, art->head[gender], ptx, pty);
+        pd_unclip(c);
+    }
+    memcpy(&view, savedView, sizeof view);
+    memcpy(&crop, savedCrop, sizeof crop);
+    mapW = savedW;
+    mapH = savedH;
+    return true;
+}

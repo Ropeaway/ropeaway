@@ -863,6 +863,7 @@ RETRO_API bool retro_load_game(const struct retro_game_info *g) {
     ui.battleInput = &polishedInput;
   }
   memset(&host, 0, sizeof host);
+  host.batteryPct = -1; // the frontend owns the device: HOME shows no battery
   host.hideScreenMode = true;
   host.hasQuickMenu = true;
   host.hasButtonRows = true;
