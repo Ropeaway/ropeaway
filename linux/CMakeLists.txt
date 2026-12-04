@@ -77,7 +77,7 @@ target_compile_options(pd_linux_common PRIVATE -Wall -Wextra)
 # DISCORD STATUS: the Discord application whose name and art the status shows (the release workflow passes it; a local
 # build without one says NOT IN THIS BUILD, and POCKET_DISCORD_APP_ID in the environment overrides it).
 # WEEKLY CHALLENGES: where the weekly file is downloaded from (POCKET_CHALLENGES_URL in the environment overrides it).
-set(POCKET_CHALLENGES_URL "https://raw.githubusercontent.com/kinetic-hq/pokedaisy/main/challenges/weekly.txt" CACHE STRING "WEEKLY CHALLENGES file URL")
+set(POCKET_CHALLENGES_URL "https://raw.githubusercontent.com/kinetic-hq/weekly-challenges/main/weekly.txt" CACHE STRING "WEEKLY CHALLENGES file URL")
 if(NOT POCKET_CHALLENGES_URL MATCHES "^https://[A-Za-z0-9._~/%-]+$")
   message(FATAL_ERROR "POCKET_CHALLENGES_URL must be a plain https URL")
 endif()

@@ -11,7 +11,7 @@
 #include <time.h>
 
 #ifndef POCKET_CHALLENGES_URL
-#define POCKET_CHALLENGES_URL "https://raw.githubusercontent.com/kinetic-hq/pokedaisy/main/challenges/weekly.txt"
+#define POCKET_CHALLENGES_URL "https://raw.githubusercontent.com/kinetic-hq/weekly-challenges/main/weekly.txt"
 #endif
 
 static SDL_atomic_t landed, running;
