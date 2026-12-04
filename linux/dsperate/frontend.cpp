@@ -41,6 +41,8 @@ extern "C" {
 #include "pd_layout_pick.h"
 #include "pd_png.h"
 #include "pd_tables.h"
+#include "pd_cheats.h"
+#include "pd_romart.h"
 #include "../quick_menu.h"
 #include "../hud.h"
 bool pocket_save_backup(const char*,time_t);
@@ -173,7 +175,7 @@ extern "C" bool pd_ds_popout_save(const char* root,bool on){
 }
 // The SET tab's rows: SCREEN, DS LAYOUT, AUTO-RESUME, BATTLES, HUD, SHADER, COLORS, DIM COMPANION, WING SIDE, BACKGROUND,
 // TOUCH WINDOW.
-constexpr int DS_SETTINGS=11;
+constexpr int DS_SETTINGS=12;
 // TOUCH WINDOW: the touch screen in a second window (for a second monitor, or a dual-screen handheld's other panel).
 // The main window keeps the top screen (WINGS keeps its wings); a click, a finger or SELECT + the D-pad press the touch
 // screen there. Closing that window turns TOUCH WINDOW off.
@@ -534,6 +536,8 @@ extern "C" { void (*pd_ds_present)(void)=nullptr; void (*pd_ds_point)(float,floa
 // so the ring is coarser than the GBA's); held, it steps back a second every 6 frames, muted. States keep the battery
 // save in memory, so rewinding never takes back a save the game wrote.
 extern "C" { bool (*pd_ds_rewind_held)(void)=nullptr; int pd_ds_rewind_on=0; }
+// CHEATS' master switch (settings.ini's, shared with GBA games), set by the host; flipping it here calls back to keep it.
+extern "C" { bool pd_ds_cheats=false; void (*pd_ds_cheats_saved)(bool)=nullptr; }
 extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* shot,SDL_Renderer* renderer,bool (*keepRunning)()) {
   auto bytes=read_file(rom);if(bytes.size()<512 || bytes.size()>512u*1024*1024){std::fprintf(stderr,"DS: invalid ROM size\n");return 1;}
   char hex[41];{pd_sha1 h;pd_sha1_init(&h);pd_sha1_update(&h,bytes.data(),bytes.size());pd_sha1_hex(&h,hex);}
@@ -594,7 +598,7 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
   DsMapArt& shellMap=other?otherMap:mapArt;
   const auto& shellIcons=other?otherIcons:partyArt;
   auto shell=std::make_unique<DsCompanionUi>();
-  shell->init(root);
+  shell->init(root);shell->hostSettings=true; // SET is always this frontend's rows (frontend.cpp draws them)
   const bool soulSilverCart=johto && !std::memcmp(bytes.data()+12,"IPG",3);
   shell->set_game(shellGame,soulSilverCart);
   if(shellGame!=DsGame::Unsupported)shell->dexArt=ds_dex_art(bytes,shellGame);
@@ -640,8 +644,88 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
       }
     }
   }
+  // CHEATS (melonDS): this cart's Action Replay DS codes in DATA/cheats/<CRC32>.cheats, the GBA host's place for them.
+  struct CheatList{pd_cheats c;CheatList(){pd_cheats_init(&c,true);}~CheatList(){pd_cheats_free(&c);}} cheatList;
+  pd_cheats& cheats=cheatList.c;
+  const std::filesystem::path cheatDir=dir/"cheats";
+  {char p[1100];pd_cheats_path(p,sizeof p,cheatDir.u8string().c_str(),pd_crc32(bytes.data(),bytes.size()));pd_cheats_load(&cheats,p);
+   if(bytes.size()>=16){std::memcpy(cheats.dsCode,bytes.data()+12,4);cheats.dsCode[4]=0;}}
   bytes.clear();bytes.shrink_to_fit();
   if(!nds->start(err)){std::fprintf(stderr,"DS start failed: %s\n",err.c_str());return 1;}
+  // The enabled codes to the core while the master switch is on; none otherwise (melonDS's list replaced whole).
+  auto applyCheats=[&]{
+    if(!nds->cheatsSupported())return;
+    std::vector<std::vector<uint32_t>> codes;
+    if(pd_ds_cheats){
+      uint32_t* words=nullptr;int* lengths=nullptr;const int n=pd_cheats_ds_words(&cheats,&words,&lengths);
+      for(int i=0,at=0;i<n;at+=lengths[i],i++)codes.emplace_back(words+at,words+at+lengths[i]);
+      std::free(words);std::free(lengths);
+    }
+    nds->setCheats(codes);
+    if(!codes.empty())std::fprintf(stderr,"DS cheats: %zu on\n",codes.size());
+  };
+  applyCheats();
+  // SET > CHEATS' page: the master switch, a row a code, ADD FROM CLIPBOARD, IMPORT <file> for DATA/cheats' files,
+  // REMOVE / DONE. B goes back to SET.
+  bool cheatPage=false,cheatRemoving=false;int cheatSel=0;std::string cheatNote;std::vector<std::string> cheatFiles;
+  auto cheatFilesList=[&]{
+    cheatFiles.clear();std::error_code ec;
+    for(const auto& e:std::filesystem::directory_iterator(cheatDir,ec)){
+      if(!e.is_regular_file(ec))continue;
+      std::string name=e.path().filename().u8string(),ext=e.path().extension().u8string();
+      for(char& ch:ext)ch=char(std::tolower((unsigned char)ch));
+      bool ours=name.size()==15 && ext==".cheats" && std::all_of(name.begin(),name.begin()+8,[](char ch){return std::isxdigit((unsigned char)ch)!=0;});
+      if(!ours && (ext==".cht" || ext==".cheats" || ext==".dat"))cheatFiles.push_back(name);
+    }
+    std::sort(cheatFiles.begin(),cheatFiles.end());
+    if(cheatFiles.size()>16)cheatFiles.resize(16);
+  };
+  auto cheatsKept=[&]{
+    std::error_code ec;std::filesystem::create_directories(cheatDir,ec);
+    if(!pd_cheats_save(&cheats))cheatNote="COULDN'T KEEP THEM";
+    applyCheats();
+  };
+  auto cheatRows=[&]{return 1+cheats.count+1+int(cheatFiles.size())+(cheats.count?1:0);};
+  auto cheatAct=[&](int row){
+    const int n=cheats.count,files=int(cheatFiles.size());
+    if(row==0){pd_ds_cheats=!pd_ds_cheats;if(pd_ds_cheats_saved)pd_ds_cheats_saved(pd_ds_cheats);applyCheats();return;}
+    if(row<=n){
+      if(cheatRemoving){pd_cheats_remove(&cheats,row-1);if(!cheats.count)cheatRemoving=false;}
+      else cheats.list[row-1].enabled=!cheats.list[row-1].enabled;
+      cheatsKept();return;
+    }
+    if(row==n+1){
+      char* clip=SDL_HasClipboardText()?SDL_GetClipboardText():nullptr;
+      if(!clip || !*clip){cheatNote="NOTHING COPIED";SDL_free(clip);return;}
+      char name[PD_CHEAT_NAME];std::snprintf(name,sizeof name,"CODE %d",n+1);const char* code=clip;
+      if(const char* nl=std::strchr(clip,'\n')){
+        // A first line with words in it (not a code) names the code under it.
+        size_t len=size_t(nl-clip);bool words=false;
+        for(size_t i=0;i<len;i++)words|=std::isalpha((unsigned char)clip[i]) && !std::isxdigit((unsigned char)clip[i]);
+        while(len>0 && (clip[len-1]=='\r' || clip[len-1]==' ' || clip[len-1]=='\t'))len--;
+        if(words){std::snprintf(name,sizeof name,"%.*s",int(std::min(len,sizeof name-1)),clip);code=nl+1;}
+      }
+      char bad[64]="";
+      if(pd_cheats_add(&cheats,name,code,PD_CHEAT_AUTO,nullptr,bad,sizeof bad)){cheatNote="ADDED, ON";cheatsKept();}
+      else cheatNote=std::string("NOT A CODE: ")+bad;
+      SDL_free(clip);return;
+    }
+    if(row<=n+1+files){
+      const std::string& file=cheatFiles[size_t(row-n-2)];
+      const auto path=cheatDir/std::filesystem::u8path(file);std::error_code ec;
+      if(std::filesystem::file_size(path,ec)>PD_CHEAT_DB_MAX){cheatNote="TOO BIG";return;}
+      auto data=read_file(path.u8string());
+      if(data.empty() || data.size()>PD_CHEAT_DB_MAX){cheatNote=data.empty()?"EMPTY OR UNREADABLE":"TOO BIG";return;}
+      std::string fallback=std::filesystem::u8path(file).stem().u8string();
+      pd_cheat_import r=pd_cheats_import(&cheats,data.data(),data.size(),fallback.c_str(),nullptr);
+      char note[96];int len=std::snprintf(note,sizeof note,"%d IN, OFF",r.added);
+      if(r.badCheats && len>0 && len<int(sizeof note))len+=std::snprintf(note+len,sizeof note-size_t(len),", %d LEFT OUT",r.badCheats);
+      if(r.duplicates && len>0 && len<int(sizeof note))std::snprintf(note+len,sizeof note-size_t(len),", %d ALREADY IN",r.duplicates);
+      if(!r.added && !r.badCheats && !r.duplicates)std::snprintf(note,sizeof note,"NO CHEATS FOR THIS GAME IN IT");
+      cheatNote=note;if(r.added)cheatsKept();return;
+    }
+    cheatRemoving=!cheatRemoving;
+  };
   Audio audio;SDL_AudioSpec want{},got{};want.freq=32768;want.format=AUDIO_S16SYS;want.channels=2;want.samples=512;
   audio.id=SDL_OpenAudioDevice(nullptr,0,&want,&got,SDL_AUDIO_ALLOW_FREQUENCY_CHANGE);
   if(audio.id){audio.stream=SDL_NewAudioStream(AUDIO_S16SYS,2,int(std::lround(nds->audioRate())),got.format,got.channels,got.freq);SDL_PauseAudioDevice(audio.id,0);}
@@ -990,11 +1074,20 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
         RETRO_DEVICE_ID_JOYPAD_START,RETRO_DEVICE_ID_JOYPAD_RIGHT,RETRO_DEVICE_ID_JOYPAD_LEFT,RETRO_DEVICE_ID_JOYPAD_UP,
         RETRO_DEVICE_ID_JOYPAD_DOWN,RETRO_DEVICE_ID_JOYPAD_R,RETRO_DEVICE_ID_JOYPAD_L,RETRO_DEVICE_ID_JOYPAD_X,RETRO_DEVICE_ID_JOYPAD_Y};
       unsigned retro=0;for(int k=0;k<12;k++)if(pressed&(1u<<k))retro|=1u<<retroBit[k];
-      if(shell->frame.tab==PD_TAB_SETTINGS && shell->frame.overlay==PD_OVERLAY_NONE && !layoutPick){
+      if(shell->frame.tab!=PD_TAB_SETTINGS || shell->frame.overlay!=PD_OVERLAY_NONE)cheatPage=cheatRemoving=false;
+      if(cheatPage && !layoutPick){
+        const int rows=cheatRows();
+        if(pressed&(1u<<6))cheatSel=(cheatSel+rows-1)%rows;
+        if(pressed&(1u<<7))cheatSel=(cheatSel+1)%rows;
+        if(pressed&1){cheatAct(cheatSel);cheatSel=std::min(cheatSel,cheatRows()-1);}
+        if(pressed&2){cheatPage=cheatRemoving=false;retro&=~(1u<<RETRO_DEVICE_ID_JOYPAD_B);}
+        retro&=~((1u<<RETRO_DEVICE_ID_JOYPAD_A)|(1u<<RETRO_DEVICE_ID_JOYPAD_UP)|(1u<<RETRO_DEVICE_ID_JOYPAD_DOWN));
+      }else if(shell->frame.tab==PD_TAB_SETTINGS && shell->frame.overlay==PD_OVERLAY_NONE && !layoutPick){
         if(pressed&(1u<<6))setting=(setting+DS_SETTINGS-1)%DS_SETTINGS;
         if(pressed&(1u<<7))setting=(setting+1)%DS_SETTINGS;
         if(pressed&1){if(setting==0)bottom=!bottom;else if(setting==1){layoutPick=true;layoutSel=prefs.layout;}else if(setting==2)prefs.resume=!prefs.resume;else if(setting==3)prefs.battle=1-prefs.battle;else if(setting==4)prefs.hud=!prefs.hud;
-          else if(setting==5)prefs.shader=(prefs.shader+1)%POCKET_SHADERS;else if(setting==6)prefs.colors=(prefs.colors+1)%POCKET_COLORS_COUNT;else if(setting==7)prefs.dim=!prefs.dim;else if(setting==8)prefs.wingLeft=!prefs.wingLeft;else if(setting==9)prefs.background=(prefs.look()+1)%POCKET_BACKGROUNDS;else prefs.popout=!prefs.popout;}
+          else if(setting==5)prefs.shader=(prefs.shader+1)%POCKET_SHADERS;else if(setting==6)prefs.colors=(prefs.colors+1)%POCKET_COLORS_COUNT;else if(setting==7)prefs.dim=!prefs.dim;else if(setting==8)prefs.wingLeft=!prefs.wingLeft;else if(setting==9)prefs.background=(prefs.look()+1)%POCKET_BACKGROUNDS;else if(setting==10)prefs.popout=!prefs.popout;
+          else if(setting==11 && nds->cheatsSupported()){cheatPage=true;cheatSel=0;cheatRemoving=false;cheatNote.clear();cheatFilesList();}}
       }
       if(retro && shell->control(retro) && (!shell->frame.moreOpened || !pd_ui_back(&shell->frame)))showCompanion=false;
     }else if(!done){
@@ -1094,8 +1187,9 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
       // SET: the facts (TRAINER, PLACE, MONEY, DEX, or what this cart is), then this app's DS settings.
       char money[32];pd_ui_format_money(shellSnap.valid?shellSnap.money:-1,money,sizeof money);
       const std::string values[]={bottom?"BOTTOM":"TOP",ds_layout_name(prefs.layout),prefs.resume?"ON":"OFF",prefs.battle?"AUTO":"OFF",prefs.hud?"ON":"OFF",
-        pocket_shader_name(prefs.shader),pocket_colors_name(prefs.colors),prefs.dim?"ON":"OFF",std::string("TOUCH ")+(prefs.wingLeft?"LEFT":"RIGHT"),pocket_background_name(look),prefs.popout?"ON":"OFF"};
-      static const char* const labels[DS_SETTINGS]={"SCREEN","DS LAYOUT","AUTO-RESUME","BATTLES","HUD","SHADER","COLORS","DIM COMPANION","DS WING SIDE","BACKGROUND","TOUCH WINDOW"};
+        pocket_shader_name(prefs.shader),pocket_colors_name(prefs.colors),prefs.dim?"ON":"OFF",std::string("TOUCH ")+(prefs.wingLeft?"LEFT":"RIGHT"),pocket_background_name(look),prefs.popout?"ON":"OFF",
+        !nds->cheatsSupported()?"N/A":!pd_ds_cheats?"OFF":std::to_string(pd_cheats_enabled_count(&cheats))+" ON"};
+      static const char* const labels[DS_SETTINGS]={"SCREEN","DS LAYOUT","AUTO-RESUME","BATTLES","HUD","SHADER","COLORS","DIM COMPANION","DS WING SIDE","BACKGROUND","TOUCH WINDOW","CHEATS"};
       pd_option_row rows[4+DS_SETTINGS];int info=0;
       if(shellGame==DsGame::Unsupported){
         rows[info++]={"THIS CART",ds_unsupported_label.c_str()};
@@ -1108,8 +1202,23 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
       }
       for(int i=0;i<DS_SETTINGS;i++)rows[info+i]={labels[i],values[i].c_str()};
       shell->hostRows=rows;shell->hostRowCount=info+DS_SETTINGS;shell->hostInfo=info;shell->hostSelected=setting;
+      std::vector<pd_option_row> cheatView;
+      if(cheatPage){
+        // CHEATS' page in SET's place: the last thing it did, then its rows.
+        int n=0;
+        if(!cheatNote.empty())cheatView.push_back({"NOTE",cheatNote.c_str()});
+        const int noteRows=int(cheatView.size());
+        cheatView.push_back({"CHEATS",pd_ds_cheats?"ON":"OFF"});
+        for(int i=0;i<cheats.count;i++)cheatView.push_back({cheats.list[i].name,cheatRemoving?"REMOVE":cheats.list[i].enabled?"ON":"OFF"});
+        cheatView.push_back({"ADD FROM CLIPBOARD",""});
+        static std::string importLabels[16];
+        for(const auto& f:cheatFiles){importLabels[n]="IMPORT "+f;cheatView.push_back({importLabels[n].c_str(),""});n++;}
+        if(cheats.count)cheatView.push_back({cheatRemoving?"DONE":"REMOVE",""});
+        shell->hostRows=cheatView.data();shell->hostRowCount=int(cheatView.size());shell->hostInfo=noteRows;shell->hostSelected=cheatSel;
+        shell->hostTitle="CHEATS";
+      }
       shell->draw(&canvas,shellSnap,shellGame!=DsGame::Unsupported,shellMap,shellIcons);
-      shell->hostRows=nullptr;
+      shell->hostRows=nullptr;shell->hostTitle="SETTINGS";
       pd_settings hostLook{};hostLook.theme=pd_ds_theme;hostLook.darkMode=pd_ds_dark;pd_look_apply(nullptr,&hostLook);
       if(layoutPick)pd_layout_picker_draw(&canvas,"DS LAYOUT",ds_layout_options(),DSL_COUNT,prefs.layout,layoutSel,-1,&layoutScroll,layoutTiles);
       uint8_t v=prefs.dim?150:255;SDL_SetTextureColorMod(ui.p,v,v,v);blit(renderer,ui.p,uiPixels.data(),canvas.w,canvas.h,ow,oh);SDL_SetTextureColorMod(ui.p,255,255,255);}

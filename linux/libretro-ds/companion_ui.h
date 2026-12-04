@@ -37,7 +37,11 @@ struct DsCompanionUi {
   // A host with its own settings (the desktop app) lists them here (hostInfo rows of facts first); SETTINGS then
   // shows these rows, hostSelected marks one, and the host handles their input.
   const pd_option_row* hostRows=nullptr;
+  const char* hostTitle="SETTINGS"; // the page hostRows fill: SETTINGS, or a page of it (CHEATS)
   int hostRowCount=0,hostInfo=0,hostSelected=0;
+  // Set for good by a host that always fills SETTINGS (hostRows is only there while it draws): SETTINGS' input is
+  // then the host's too, so A never opens this shell's own pickers under the host's rows.
+  bool hostSettings=false;
   void init(const std::string& directory,int legacyLayout=0,bool legacyHud=false);
   void set_game(DsGame game,bool soulSilverVersion=false);
   bool save();

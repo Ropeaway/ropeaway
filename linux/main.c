@@ -3637,6 +3637,19 @@ extern int pd_ds_rewind_on;
 extern int pd_ds_ui_size, pd_ds_wing_room, pd_ds_theme;
 extern bool pd_ds_dark, pd_ds_expand, pd_ds_auto_zoom, pd_ds_ff_audio;
 extern int pd_ds_ff_speed;
+extern bool pd_ds_cheats;
+extern void (*pd_ds_cheats_saved)(bool);
+/* CHEATS' master switch flipped on a DS game's page: kept in settings.ini, as the GBA companion keeps it. */
+static void ds_cheats_saved(bool on) {
+  char cfg[1100];
+  struct pd_settings st;
+  snprintf(cfg, sizeof cfg, "%s/settings.ini", root);
+  pd_settings_load(&st, cfg);
+  if (st.cheats != on) {
+    st.cheats = on;
+    pd_settings_save(&st, cfg);
+  }
+}
 static bool ds_rewind_held(void) { return rewindHeld || rewindKey; }
 static bool ds_running(void) { return running != 0; }
 #endif
@@ -5035,6 +5048,8 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
       pd_ds_auto_zoom = st.autoZoom;
       pd_ds_ff_speed = st.ffSpeed;   // FF SPEED and FF MUSIC: fast-forward's pace, and its sound sped up or none
       pd_ds_ff_audio = st.ffAudio;
+      pd_ds_cheats = st.cheats;      // CHEATS: the one master switch, for DS games too
+      pd_ds_cheats_saved = ds_cheats_saved;
     }
     appError = pd_ds_run(path, root, maxFrames, shot, renderer, ds_running);
     // The DS backend owns its device while running. Restore the normal host's

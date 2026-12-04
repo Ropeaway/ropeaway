@@ -56,6 +56,20 @@ struct MelonCore final : DsCore {
     if (nds) nds->Stop();
   }
   const char* name() const override { return "melonDS"; }
+  bool cheatsSupported() const override { return true; }
+  void setCheats(const std::vector<std::vector<uint32_t>>& codes) override {
+    if (!nds) return;
+    // melonDS's AREngine runs its enabled codes on the ARM7's VBlank; the list is replaced whole.
+    std::vector<ARCode> list;
+    for (const auto& words : codes) {
+      ARCode code{};
+      code.Parent = nullptr;
+      code.Enabled = true;
+      code.Code.assign(words.begin(), words.end());
+      list.push_back(std::move(code));
+    }
+    nds->AREngine.Cheats = std::move(list);
+  }
 
   void setClock() {
     time_t now = std::time(nullptr);

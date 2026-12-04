@@ -237,7 +237,7 @@ void DsCompanionUi::draw_body(pd_ui* u,pd_canvas* c){
   if(u->tab==PD_TAB_SETTINGS){
     if(hostRows){
       // A host with its own settings (the desktop app): its rows, its input.
-      pd_option_source source{"SETTINGS",hostRows,hostRowCount,hostInfo};
+      pd_option_source source{hostTitle,hostRows,hostRowCount,hostInfo};
       options.optionSelected=hostInfo+hostSelected;
       options.optionSource=&source;
       pd_ui_options_view(&options,c,&presentation,&battle);options.optionSource=nullptr;
@@ -397,7 +397,7 @@ bool DsCompanionUi::control(unsigned pressed){
     if(hit(RETRO_DEVICE_ID_JOYPAD_B)){picker=-1;return false;}
     if(hit(RETRO_DEVICE_ID_JOYPAD_A)){int row=picker;picker=-1;apply(row,choice);}return false;
   }
-  if(frame.tab==PD_TAB_SETTINGS && hostRows)return hit(RETRO_DEVICE_ID_JOYPAD_B);
+  if(frame.tab==PD_TAB_SETTINGS && (hostRows || hostSettings))return hit(RETRO_DEVICE_ID_JOYPAD_B);
   if(frame.tab==PD_TAB_SETTINGS){
     const int index=int(std::find(std::begin(settingsOrder),std::end(settingsOrder),setting)-std::begin(settingsOrder));
     setting=settingsOrder[pd_ui_list_step(index,Rows,dy)];

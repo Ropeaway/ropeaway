@@ -85,7 +85,7 @@ What a cheat already changed in your game stays changed, though. If a code gave 
 
 ## On Windows and Linux
 
-The desktop version has the same cheats for GBA games, worked from the companion's `SETTINGS` > `CHEATS`, in the `GAMEPLAY` group. The row shows `OFF`, or how many cheats are on, and opens the game's `CHEATS` page. DS games don't take cheats on the desktop yet.
+The desktop version has the same cheats for GBA games, worked from the companion's `SETTINGS` > `CHEATS`, in the `GAMEPLAY` group. The row shows `OFF`, or how many cheats are on, and opens the game's `CHEATS` page. DS games have cheats too (see [DS games on the desktop](#ds-games-on-the-desktop) below).
 
 ![The desktop CHEATS page: the master switch, the BUILT IN group, YOUR CODES with each cheat ON or OFF, and ADD FROM CLIPBOARD, IMPORT FILE and REMOVE](shots/desktop-cheats.png)
 
@@ -106,6 +106,20 @@ The type is worked out for you, as with `AUTO` on Android. The note under the li
 To import a file, put your `.cht` or `.cheats` files in the `cheats` folder of the data folder (`DATA\cheats`), then pick `IMPORT FILE` and choose one from the list. You can also drag a cheat file onto the PokeDaisy window while the game runs. Imported cheats start switched off, and the note says how many came in and how many were left out.
 
 Each game's cheats are kept in `DATA\cheats` too, in a file named after the game, so they stay with the game whatever its file is called.
+
+### DS games on the desktop
+
+A DS game takes Action Replay DS codes on the desktop too. Open the DS companion's `SETTINGS` (the gear tab) and pick `CHEATS`, the last row. Its page works with the controller: up and down to move, A to pick, B to go back.
+
+![The DS companion's CHEATS page: the master switch, two codes ON and OFF, ADD FROM CLIPBOARD, an IMPORT row for a file in the cheats folder, and REMOVE](shots/desktop-ds-cheats.png)
+
+- `CHEATS` is the same master switch as for GBA games.
+- Each code has a row. Pick it to flip it `ON` or `OFF`.
+- `ADD FROM CLIPBOARD` adds the code you copied, as for a GBA game.
+- Each file in `DATA\cheats` gets an `IMPORT` row. A cheat database such as `usrcheat.dat` works too: only this game's codes come in, named after their folder.
+- `REMOVE`, then pick the codes to delete, and `DONE`.
+
+The `NOTE` row at the top says what the last step did. A DS game's list is kept in `DATA\cheats` like a GBA game's.
 
 ## Cheats and RetroAchievements
 
