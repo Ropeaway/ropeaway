@@ -21,6 +21,7 @@ struct pd_layout_option; // pd_layout_pick.h
 struct pd_nuzlocke;      // pd_nuzlocke.h
 struct pd_hunts;         // pd_hunt.h
 struct pd_mis_log;       // pd_missions.h
+struct pd_fame_book;     // pd_fame.h
 struct pd_lvl_flow;      // pd_level_up.h
 
 #define PD_UI_WIDTH 320
@@ -42,6 +43,7 @@ enum pd_tab {
     PD_TAB_HOME, // appended: TAB BAR's stored bits keep their places
     PD_TAB_HUNT, // SHINY HUNT (appended the same way)
     PD_TAB_MISSIONS, // the game's own mission log (appended the same way)
+    PD_TAB_FAME, // HALL OF FAME (the desktop host's; appended the same way)
     PD_TAB_COUNT,
 };
 
@@ -661,6 +663,9 @@ struct pd_ui {
     bool misJump;
     bool huntOptions;
     int huntScroll, huntPick, huntConfirm;
+    // HALL OF FAME: the host's book of every game played (NULL = no FAME tab), the record shown, the list's scroll.
+    struct pd_fame_book* fame;
+    int fameSel, fameScroll;
     long long huntKey, huntNow;
     unsigned newTags; // the host's PD_NEW_* bits as of the last draw (for the overlays, which get no host)
     bool summaryEvolve; // the open summary's Pokémon gets EVOLVE (set from host->evolveTarget)
