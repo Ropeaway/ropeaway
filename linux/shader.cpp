@@ -237,7 +237,7 @@ bool pocket_shader_draw(SDL_Renderer *r, const uint32_t *px, int pitch, int w, i
   }
   // PRESET: the coloured picture through the slang preset on the GPU; where that can't be (none picked, it didn't
   // load, no OpenGL 3.3), SHARP.
-  if (gShader == POCKET_SHADER_PRESET && pocket_slang_draw(r, mapped.data(), w, w, h, dst))
+  if (gShader == POCKET_SHADER_PRESET && pocket_slang_draw(r, px, mapped.data(), w, w, h, dst))
     return true;
   const int shader = gShader == POCKET_SHADER_PRESET ? POCKET_SHADER_SHARP : gShader;
   Slot &s = slotFor(r, px);

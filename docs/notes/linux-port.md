@@ -363,6 +363,8 @@ Theme names and art are the app's own: no console maker's look, marks or sounds.
 - It draws on a hidden SDL window's own OpenGL 3.3 core context, whatever SDL renderer draws the window: upload,
   `pd_slang_frame`, `glGetTexImage` back into an SDL streaming texture. Restore the caller's GL context after every
   use, and restore the GL attributes after making ours (SDL's GL renderer reads them).
+- `pocket_slang_draw` keeps a slot per picture (key = the caller's pixels, as `shader.cpp`'s slots): a DS or 3DS
+  game's two screens each get their own chain (preset history) and textures instead of reallocating every draw.
 - An input texture needs `GL_TEXTURE_MAX_LEVEL 0` (or mipmaps): without it the texture is incomplete and samples black.
 - After changing `Cargo.lock`, run `python3 linux/slang/licenses.py` to rewrite `THIRD_PARTY.txt` (the packages ship
   it as `licenses/librashader-crates.txt`).

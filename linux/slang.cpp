@@ -37,15 +37,26 @@ struct Gl {
 SDL_Window *win;
 SDL_GLContext ctx;
 bool tried, ready;
-PdSlang *chain;
-std::string want, loaded, error, reported;
-GLuint tex[2];
-int inW, inH, outW, outH;
-uint64_t frames;
+std::string want, failed, error, reported;
 std::vector<uint32_t> up, down;
-SDL_Renderer *texR;
-SDL_Texture *texOut;
-int texW, texH;
+
+// One picture's own chain, GL textures and SDL texture: a DS or 3DS game draws two screens a frame, often at two
+// sizes, and a preset keeps history (previous frames, feedback passes) per picture. Keyed by the caller's key and
+// renderer, like shader.cpp's slots.
+struct Slot {
+  const void *key = nullptr;
+  SDL_Renderer *r = nullptr;
+  PdSlang *chain = nullptr;
+  std::string loaded;
+  GLuint tex[2] = {0, 0};
+  int inW = 0, inH = 0, outW = 0, outH = 0;
+  uint64_t frames = 0;
+  SDL_Texture *out = nullptr;
+  int texW = 0, texH = 0;
+  unsigned used = 0;
+};
+Slot slots[4];
+unsigned tick;
 
 void *proc(const char *name) { return SDL_GL_GetProcAddress(name); }
 
@@ -99,8 +110,6 @@ bool start() {
     if (!modern)
       std::fprintf(stderr, "pokedaisy: OpenGL %s is too old for SHADER > PRESET\n", version ? version : "(none)");
   }
-  if (ready && modern)
-    gl.GenTextures(2, tex);
   if (wasCtx)
     SDL_GL_MakeCurrent(wasWin, wasCtx);
   if (!ready)
@@ -130,36 +139,47 @@ void size(GLuint t, int w, int h) {
   gl.TexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
   gl.TexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
 }
+// Lets a slot go: its chain and GL textures on our context (made current by the caller), its SDL texture.
+void drop(Slot &s) {
+  if (s.chain)
+    pd_slang_free(s.chain);
+  if (s.tex[0])
+    gl.DeleteTextures(2, s.tex);
+  if (s.out)
+    SDL_DestroyTexture(s.out);
+  s = Slot();
+}
+
+Slot &slotFor(SDL_Renderer *r, const void *key) {
+  Slot *best = &slots[0];
+  for (auto &s : slots) {
+    if (s.key == key && s.r == r)
+      return s;
+    if (s.used < best->used)
+      best = &s;
+  }
+  drop(*best);
+  best->key = key;
+  best->r = r;
+  return *best;
+}
 } // namespace
 
 extern "C" {
 bool pocket_slang_built(void) { return true; }
 
-void pocket_slang_use(const char *path) { want = path ? path : ""; }
+void pocket_slang_use(const char *path) {
+  std::string pick = path ? path : "";
+  if (pick != want)
+    failed.clear(); // another pick: a preset that failed gets another try once it's picked again
+  want = pick;
+}
 
-bool pocket_slang_draw(SDL_Renderer *r, const uint32_t *px, int pitch, int w, int h, const SDL_Rect *dst) {
-  if (want.empty() || !r || !px || w <= 0 || h <= 0 || !dst || dst->w <= 0 || dst->h <= 0)
+bool pocket_slang_draw(SDL_Renderer *r, const void *key, const uint32_t *px, int pitch, int w, int h,
+                       const SDL_Rect *dst) {
+  if (want.empty() || want == failed || !r || !px || w <= 0 || h <= 0 || !dst || dst->w <= 0 || dst->h <= 0)
     return false;
-  if (want != loaded) { // a new pick: compile it (once; a preset that fails stays failed until another is picked)
-    if (!start())
-      return false;
-    Current on;
-    if (!on.ok)
-      return false;
-    if (chain)
-      pd_slang_free(chain);
-    char why[512] = "";
-    chain = pd_slang_new(want.c_str(), proc, why, sizeof why);
-    loaded = want;
-    frames = 0;
-    if (!chain) {
-      std::fprintf(stderr, "pokedaisy: preset %s: %s\n", want.c_str(), why);
-      char name[48];
-      pocket_slang_name(want.c_str(), name, sizeof name);
-      error = std::string("Couldn't load the preset ") + name + " (the log says why)";
-    }
-  }
-  if (!chain || !ready)
+  if (!start())
     return false;
   // The output at the size it's shown, up to 4K's pixels (past that SDL scales it the rest of the way).
   int ow = dst->w, oh = dst->h;
@@ -169,17 +189,39 @@ bool pocket_slang_draw(SDL_Renderer *r, const uint32_t *px, int pitch, int w, in
     ow = std::max(1, int(ow * k));
     oh = std::max(1, int(oh * k));
   }
+  Slot *slot;
   {
     Current on;
     if (!on.ok)
       return false;
-    if (w != inW || h != inH) {
-      size(tex[0], w, h);
-      inW = w, inH = h;
+    Slot &s = slotFor(r, key);
+    slot = &s;
+    s.used = ++tick;
+    if (s.loaded != want) { // a new pick: compile it (once; a preset that fails stays failed until another is picked)
+      if (s.chain)
+        pd_slang_free(s.chain);
+      char why[512] = "";
+      s.chain = pd_slang_new(want.c_str(), proc, why, sizeof why);
+      s.loaded = want;
+      s.frames = 0;
+      if (!s.chain) {
+        failed = want;
+        std::fprintf(stderr, "pokedaisy: preset %s: %s\n", want.c_str(), why);
+        char name[48];
+        pocket_slang_name(want.c_str(), name, sizeof name);
+        error = std::string("Couldn't load the preset ") + name + " (the log says why)";
+        return false;
+      }
     }
-    if (ow != outW || oh != outH) {
-      size(tex[1], ow, oh);
-      outW = ow, outH = oh;
+    if (!s.tex[0])
+      gl.GenTextures(2, s.tex);
+    if (w != s.inW || h != s.inH) {
+      size(s.tex[0], w, h);
+      s.inW = w, s.inH = h;
+    }
+    if (ow != s.outW || oh != s.outH) {
+      size(s.tex[1], ow, oh);
+      s.outW = ow, s.outH = oh;
     }
     up.resize(size_t(w) * h);
     for (int y = 0; y < h; y++) {
@@ -188,28 +230,29 @@ bool pocket_slang_draw(SDL_Renderer *r, const uint32_t *px, int pitch, int w, in
       for (int x = 0; x < w; x++)
         out[x] = row[x] | 0xFF000000u; // opaque: a preset may read alpha
     }
-    gl.BindTexture(GL_TEXTURE_2D, tex[0]);
+    gl.BindTexture(GL_TEXTURE_2D, s.tex[0]);
     gl.PixelStorei(GL_UNPACK_ALIGNMENT, 4);
     gl.TexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, w, h, GL_BGRA, GL_UNSIGNED_BYTE, up.data());
-    if (!pd_slang_frame(chain, tex[0], unsigned(w), unsigned(h), tex[1], unsigned(ow), unsigned(oh), frames++))
+    if (!pd_slang_frame(s.chain, s.tex[0], unsigned(w), unsigned(h), s.tex[1], unsigned(ow), unsigned(oh), s.frames++))
       return false;
     down.resize(size_t(ow) * oh);
-    gl.BindTexture(GL_TEXTURE_2D, tex[1]);
+    gl.BindTexture(GL_TEXTURE_2D, s.tex[1]);
     gl.PixelStorei(GL_PACK_ALIGNMENT, 4);
     gl.GetTexImage(GL_TEXTURE_2D, 0, GL_BGRA, GL_UNSIGNED_BYTE, down.data());
   }
-  if (texR != r || !texOut || texW != ow || texH != oh) {
-    if (texOut)
-      SDL_DestroyTexture(texOut);
-    texOut = SDL_CreateTexture(r, SDL_PIXELFORMAT_RGB888, SDL_TEXTUREACCESS_STREAMING, ow, oh);
-    texR = r, texW = ow, texH = oh;
-    if (!texOut)
+  Slot &s = *slot;
+  if (!s.out || s.texW != ow || s.texH != oh) {
+    if (s.out)
+      SDL_DestroyTexture(s.out);
+    s.out = SDL_CreateTexture(r, SDL_PIXELFORMAT_RGB888, SDL_TEXTUREACCESS_STREAMING, ow, oh);
+    s.texW = ow, s.texH = oh;
+    if (!s.out)
       return false;
-    SDL_SetTextureScaleMode(texOut, SDL_ScaleModeLinear);
+    SDL_SetTextureScaleMode(s.out, SDL_ScaleModeLinear);
   }
-  if (SDL_UpdateTexture(texOut, nullptr, down.data(), ow * 4) < 0)
+  if (SDL_UpdateTexture(s.out, nullptr, down.data(), ow * 4) < 0)
     return false;
-  return SDL_RenderCopy(r, texOut, nullptr, dst) == 0;
+  return SDL_RenderCopy(r, s.out, nullptr, dst) == 0;
 }
 
 const char *pocket_slang_error(void) {
@@ -220,17 +263,31 @@ const char *pocket_slang_error(void) {
 }
 
 void pocket_slang_free(void) {
-  if (texOut)
-    SDL_DestroyTexture(texOut);
-  texOut = nullptr;
-  texR = nullptr;
+  // The renderer is going away: every slot with it (their chains and GL textures on our context too).
+  if (!ready) {
+    for (auto &s : slots) {
+      if (s.out)
+        SDL_DestroyTexture(s.out);
+      s = Slot();
+    }
+    return;
+  }
+  Current on;
+  for (auto &s : slots)
+    if (on.ok)
+      drop(s);
+    else {
+      if (s.out)
+        SDL_DestroyTexture(s.out);
+      s.out = nullptr, s.key = nullptr, s.r = nullptr, s.used = 0;
+    }
 }
 }
 #else
 extern "C" {
 bool pocket_slang_built(void) { return false; }
 void pocket_slang_use(const char *) {}
-bool pocket_slang_draw(SDL_Renderer *, const uint32_t *, int, int, int, const SDL_Rect *) { return false; }
+bool pocket_slang_draw(SDL_Renderer *, const void *, const uint32_t *, int, int, int, const SDL_Rect *) { return false; }
 const char *pocket_slang_error(void) { return ""; }
 void pocket_slang_free(void) {}
 }

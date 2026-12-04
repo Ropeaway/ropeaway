@@ -39,10 +39,10 @@ int main(int argc, char **argv) {
   SDL_Rect dst = {0, 0, 32, 16};
   char path[512];
 
-  assert(!pocket_slang_draw(r, pic, 4, 4, 2, &dst)); // none picked: the caller draws it
+  assert(!pocket_slang_draw(r, pic, pic, 4, 4, 2, &dst)); // none picked: the caller draws it
   snprintf(path, sizeof path, "%s/invert.slangp", dir);
   pocket_slang_use(path);
-  if (!pocket_slang_draw(r, pic, 4, 4, 2, &dst)) {
+  if (!pocket_slang_draw(r, pic, pic, 4, 4, 2, &dst)) {
     const char *why = pocket_slang_error();
     if (strstr(why, "OpenGL")) {
       printf("SKIP slang: %s\n", why);
@@ -57,20 +57,33 @@ int main(int argc, char **argv) {
   assert(at(r, 28, 12) == 0xDFDFDF);
   assert(!*pocket_slang_error());
 
+  // Two screens a frame (a DS or 3DS game), at two sizes: each keeps its own textures and draws right, every time.
+  uint32_t low[8] = {0xFFFFFF, 0x000000, 0x00FF00, 0xFFFF00, 0x404040, 0x808080, 0xC0C0C0, 0x202020};
+  SDL_Rect small = {32, 32, 16, 8};
+  for (int frame = 0; frame < 3; frame++) {
+    SDL_SetRenderDrawColor(r, 0, 0, 0, 255);
+    SDL_RenderClear(r);
+    assert(pocket_slang_draw(r, pic, pic, 4, 4, 2, &dst));
+    assert(pocket_slang_draw(r, low, low, 4, 4, 2, &small));
+    assert(at(r, 4, 4) == 0xFFFFFF);   // the top screen's black, inverted
+    assert(at(r, 34, 34) == 0x000000); // the bottom screen's white, inverted
+    assert(at(r, 42, 34) == 0xFF00FF); // its green turned magenta
+  }
+
   snprintf(path, sizeof path, "%s/two-pass.slangp", dir);
   pocket_slang_use(path);
   SDL_SetRenderDrawColor(r, 0, 0, 0, 255);
   SDL_RenderClear(r);
-  assert(pocket_slang_draw(r, pic, 4, 4, 2, &dst));
+  assert(pocket_slang_draw(r, pic, pic, 4, 4, 2, &dst));
   assert(at(r, 4, 0) == 0xFFFFFF); // inverted, an even row as it is
   uint32_t odd = at(r, 4, 1);      // an odd row at half
   assert((odd & 0xFF) >= 0x7E && (odd & 0xFF) <= 0x81);
 
   pocket_slang_use("no/such.slangp");
-  assert(!pocket_slang_draw(r, pic, 4, 4, 2, &dst));
+  assert(!pocket_slang_draw(r, pic, pic, 4, 4, 2, &dst));
   assert(*pocket_slang_error()); // said once ...
   assert(!*pocket_slang_error()); // ... not every frame
-  assert(!pocket_slang_draw(r, pic, 4, 4, 2, &dst)); // and not tried again every frame
+  assert(!pocket_slang_draw(r, pic, pic, 4, 4, 2, &dst)); // and not tried again every frame
 
   pocket_slang_free();
   SDL_DestroyRenderer(r);
