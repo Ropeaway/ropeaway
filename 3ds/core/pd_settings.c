@@ -149,7 +149,7 @@ static bool int_in(const char* v, int lo, int hi, int* out) {
 int pd_settings_with_home(int tabBar) {
     // The bar's order (pd_ui.c's UI_BAR_CHOICE): HOME, then the old pick, cut to the bar's five (the last goes under MORE).
     static const int ORDER[] = { PD_TAB_HOME, PD_TAB_PARTY, PD_TAB_DEX, PD_TAB_MAP, PD_TAB_BAG, PD_TAB_BOXES,
-                                 PD_TAB_GUIDE, PD_TAB_NUZLOCKE, PD_TAB_HUNT, PD_TAB_CARD, PD_TAB_STATES,
+                                 PD_TAB_GUIDE, PD_TAB_NUZLOCKE, PD_TAB_HUNT, PD_TAB_MISSIONS, PD_TAB_CARD, PD_TAB_STATES,
                                  PD_TAB_ACHIEVEMENTS };
     int out = 1 << PD_TAB_HOME, n = 1;
     for (int i = 1; i < (int) (sizeof(ORDER) / sizeof(ORDER[0])) && n < PD_MAX_BAR_TABS; i++)

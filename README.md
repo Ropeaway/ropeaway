@@ -702,6 +702,10 @@ Every change, one line each (a pull request that changes what the fork adds upda
   HUD shows its count (a tap opens the tab, or counts one on a `BY HAND` hunt). A shiny met ends the hunt and stops
   fast forward, and `LOAD STATE` / `RESTART GAME` (companion, quick menu, menu and hotkeys) wait while it's out. Each
   game's hunts are kept in `hunts/<crc>.txt` beside the saves, in the app's own text format.
+- **MISSIONS on the desktop host** (Unbound, Lazarus, Super Mariomon, Odyssey), as on Android: a `MISSIONS` tab under
+  `MORE` (`QUESTS` in Odyssey) shows the game's own mission log, read from the ROM and the save: the story's line (the
+  game's own GetStory run in a small Thumb interpreter, never in the game), each started mission with its state, text,
+  what's left, reward line and checklist, and a filter. Rhythm's quests aren't there, as the desktop doesn't run it.
 - **LEVEL UP ALL on the desktop host** (Monomyth v1.0 / v1.1), as on Android: `SETTINGS` > `GAMEPLAY` > `LEVEL UP ALL`
   raises the party, the PC or both to the highest level owned, the next unbeaten boss's strongest Pokémon or a level
   picked up to the higher of those (stopping at `LEVEL CAP`'s while it's on), on a free field, all or nothing: every
