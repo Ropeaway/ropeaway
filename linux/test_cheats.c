@@ -249,7 +249,7 @@ static void test_new_tags(void) {
     assert(!strcmp(line, "cheats=1800000000\n"));
     remove(path);
     long long since[PD_NEW_COUNT] = {0};
-    assert(pd_new_tags_at(since, t0) == (unsigned)((1ull << PD_NEW_COUNT) - 1));
+    assert(pd_new_tags_at(since, t0) == (1ull << PD_NEW_COUNT) - 1); // every tag (PD_NEW_COUNT is under 64)
 }
 
 int main(void) {

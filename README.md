@@ -561,6 +561,13 @@ Every change, one line each (a pull request that changes what the fork adds upda
   OTF, picked or dropped, checked before it's kept in `DATA/look/fonts`, at most 30) and `FONT TYPE` (`PIXEL` or one of
   yours), drawn as the app's 1-bit letters with its capitals at Pixel Operator's height; missing letters come from
   Pixel Operator.
+- **CUSTOMIZE** on the desktop host (`SETTINGS` > `SCREEN`, and setup's last page MAKE IT YOURS): upstream's
+  CustomizeWizard as menu pages over the app itself: VIEW, THEME, DARK MODE, FONT TYPE (with ADD A FONT), UI SIZE, APP
+  BACKGROUND, COMPANION BACKGROUND (with ADD A PICTURE) and APP THEME. The choice under the cursor is worn at once
+  (COMPANION BACKGROUND's page wears the companion's picture), A keeps it, B goes back a page putting it back, Y is
+  SEE BEFORE / SEE AFTER. ALL SET lists each change with its old value: KEEP IT or UNDO ALL. Upstream's IN A GAME,
+  TAB BAR, HOME and BATTLE pages, SAVE AS A THEME and the after-update question aren't ported (the desktop has no
+  such settings outside a game). NEW tags are a 64-bit set now.
 - **ART STYLE** on the desktop host (`SETTINGS` > `LIBRARY`): the game list's tiles are SteamGridDB's tall 600 x 900
   shape by default (`TALL`), or the game's own box (`BOX`), always filled edge to edge with no black bars (art of
   another shape over a blurred copy of itself). With a SteamGridDB key, `TALL` looks for tall art first and keeps the

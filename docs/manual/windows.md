@@ -3,7 +3,7 @@ title: Windows handhelds and PCs
 summary: Run the Linux host's PokeDaisy on a Windows handheld or PC from a portable zip, with your own games and saves.
 section: start
 order: 91
-keywords: [windows, pc, 3ds, nintendo 3ds, azahar, citra, .3ds, .cci, decrypted, encrypted, x and y, omega ruby, alpha sapphire, sun and moon, x legacy, y legacy, circle pad, zl, zr, app theme, themes, look, showcase, carousel, retro, classic, console home, 16-bit, scanlines, clock, docked, dock, tv, television, couch, tv safe area, overscan, cut off edges, ui size on tv, big screen, big picture, playnite, launchbox, --docked, --handheld, stylus, right stick, pointer, 4k, uhd, 2160p, 1440p, high dpi, hidpi, display scale, ui size, too big, smaller, wing room, stretch, update, updates, check for updates, new version, rog ally, legion go, onexplayer, steam deck, portable, zip, exe, sdl, controller, fullscreen, full screen, f11, alt+enter, borderless, windowed, button layout, xbox, nintendo, a and b swapped, hotkeys, paddles, back buttons, guide, home button, share, screenshot, controls, touch, touch screen, mouse, tap, game touch, orientation, portrait, landscape, rotate, rotation, flipped, upside down, vertical screen, companion view, battle wings, side panel, glass drawer, step back, nds, ds, nintendo ds, melonds, touch screen, mouse, ds layout, touch window, second monitor, second screen, pop out, one screen, picture in picture, touch in wing, stacked, side by side, large + small, shader, shaders, xbrz, sharp, colors, colours, handheld, oled, dim companion, black panels, brightness, bezel, bezel bars, bezel style, glow, zoom in, zoom out, remap, r3, view, game folders, roms folders, roms-folders.txt, other folders, emulation folder, retroarch, saves beside games, save next to game, sav, time of day, night, berries, plant pots, heartgold, soulsilver, black, white, black 2, white 2, patch a rom, bps, patch, rom hack patch, makeover, day and night, trade saves, trade, trading, here, quick bag, save state button, close game, zoom percent, light mode, dark mode, sun, moon, theme button, layout, top bar, bottom bar, right wing, party types, next leader, level cap, area encounter, caught and seen, tip or weaknesses, retroachievements, achievements, cheevos, sign in, sign out, account, battle top bar, battle bottom bar, battle right wing, foe ivs, switch to, foe team, best matchup, catch chance, physical, special, accuracy, filter, lcd, lcd paper, scanlines, crt, subpixel, grid, gba colors, audio effects, equalizer, link play, link cable, cable club, start link, add a game, add any item, add an item, search by name, bag editor, items, balls, tms, friendship, pp boosts, pp, exp, experience, legal, legality, learnable moves, learnset, search all moves, egg moves, presets, sets, import sets, paste set, showdown, smogon, competitive, battle ready, button prompts, shapes, cross, circle, square, triangle, per game buttons, game buttons per game, language, translation, translated, french, german, italian, spanish, portuguese, brazilian, francais, deutsch, italiano, espanol, portugues, menus in my language, tips, feature tips, tip card, no thanks, try it, collection, all my pokemon, every save, find a pokemon, shiny only, my look, app background, companion background, side bars, my pictures, left bar, right bar, wallpaper, background picture, own picture, custom background, my themes, create a theme, add a theme, edit theme, theme file, json, export theme, delete theme, window tint, text color, second color, own theme, custom theme, my fonts, add a font, font type, font, fonts, ttf, otf, truetype, opentype, typeface, own font, custom font, remove font, letters]
+keywords: [windows, pc, 3ds, nintendo 3ds, azahar, citra, .3ds, .cci, decrypted, encrypted, x and y, omega ruby, alpha sapphire, sun and moon, x legacy, y legacy, circle pad, zl, zr, app theme, themes, look, showcase, carousel, retro, classic, console home, 16-bit, scanlines, clock, docked, dock, tv, television, couch, tv safe area, overscan, cut off edges, ui size on tv, big screen, big picture, playnite, launchbox, --docked, --handheld, stylus, right stick, pointer, 4k, uhd, 2160p, 1440p, high dpi, hidpi, display scale, ui size, too big, smaller, wing room, stretch, update, updates, check for updates, new version, rog ally, legion go, onexplayer, steam deck, portable, zip, exe, sdl, controller, fullscreen, full screen, f11, alt+enter, borderless, windowed, button layout, xbox, nintendo, a and b swapped, hotkeys, paddles, back buttons, guide, home button, share, screenshot, controls, touch, touch screen, mouse, tap, game touch, orientation, portrait, landscape, rotate, rotation, flipped, upside down, vertical screen, companion view, battle wings, side panel, glass drawer, step back, nds, ds, nintendo ds, melonds, touch screen, mouse, ds layout, touch window, second monitor, second screen, pop out, one screen, picture in picture, touch in wing, stacked, side by side, large + small, shader, shaders, xbrz, sharp, colors, colours, handheld, oled, dim companion, black panels, brightness, bezel, bezel bars, bezel style, glow, zoom in, zoom out, remap, r3, view, game folders, roms folders, roms-folders.txt, other folders, emulation folder, retroarch, saves beside games, save next to game, sav, time of day, night, berries, plant pots, heartgold, soulsilver, black, white, black 2, white 2, patch a rom, bps, patch, rom hack patch, makeover, day and night, trade saves, trade, trading, here, quick bag, save state button, close game, zoom percent, light mode, dark mode, sun, moon, theme button, layout, top bar, bottom bar, right wing, party types, next leader, level cap, area encounter, caught and seen, tip or weaknesses, retroachievements, achievements, cheevos, sign in, sign out, account, battle top bar, battle bottom bar, battle right wing, foe ivs, switch to, foe team, best matchup, catch chance, physical, special, accuracy, filter, lcd, lcd paper, scanlines, crt, subpixel, grid, gba colors, audio effects, equalizer, link play, link cable, cable club, start link, add a game, add any item, add an item, search by name, bag editor, items, balls, tms, friendship, pp boosts, pp, exp, experience, legal, legality, learnable moves, learnset, search all moves, egg moves, presets, sets, import sets, paste set, showdown, smogon, competitive, battle ready, button prompts, shapes, cross, circle, square, triangle, per game buttons, game buttons per game, language, translation, translated, french, german, italian, spanish, portuguese, brazilian, francais, deutsch, italiano, espanol, portugues, menus in my language, tips, feature tips, tip card, no thanks, try it, collection, all my pokemon, every save, find a pokemon, shiny only, my look, app background, companion background, side bars, my pictures, left bar, right bar, wallpaper, background picture, own picture, custom background, my themes, create a theme, add a theme, edit theme, theme file, json, export theme, delete theme, window tint, text color, second color, own theme, custom theme, my fonts, add a font, font type, font, fonts, ttf, otf, truetype, opentype, typeface, own font, custom font, remove font, letters, customize, customise, personalize, personalise, make it yours, wizard, walkthrough, look setup, see before, see after, undo all, all set, keep your changes]
 ---
 
 The Windows version is the [Linux host](linux.md) built for Windows: the same
@@ -38,11 +38,42 @@ Your files keep their names.
 The first time you open PokeDaisy with no games yet, `GET STARTED` walks you
 through the choices that matter most, one page each, like the app's first
 time setup: `GAME FOLDERS` (add the folders that hold your games),
-`BUTTON LAYOUT`, `FULLSCREEN`, `COMPANION VIEW`, `DS LAYOUT` and `COLORS`
-(`OLED` keeps everything around the game black), then your game list. A picks
+`BUTTON LAYOUT`, `FULLSCREEN`, `COMPANION VIEW`, `DS LAYOUT`, `COLORS`
+(`OLED` keeps everything around the game black) and `MAKE IT YOURS`, which
+opens [`CUSTOMIZE`](#customize) or lets you skip it, then your game list. A picks
 a row and moves on, B goes back a page, and each choice is saved as you make
 it. `SKIP SETUP` on the welcome page leaves it for later. To see it again, open
 `SETTINGS` > `APP` > `RUN SETUP`.
+
+## Customize
+
+`SETTINGS` > `SCREEN` > `CUSTOMIZE` walks you through how PokeDaisy looks, one
+question a page, as on Android:
+
+1. **`VIEW`**: `RETRO` or `MODERN`.
+2. **`THEME`**: the app's themes and your own.
+3. **`DARK MODE`**: `OFF`, `ON`, or `AUTO` to follow your computer.
+4. **`FONT TYPE`**: `PIXEL` or a font you added, and `ADD A FONT`.
+5. **`UI SIZE`**: `SMALL`, `MEDIUM` or `LARGE` (`UI SIZE ON TV` while
+   docked).
+6. **`APP BACKGROUND`**: `DEFAULT`, your picture, or `ADD A PICTURE` to pick
+   one.
+7. **`COMPANION BACKGROUND`**: the same, or `SAME AS APP`.
+8. **`APP THEME`**: `CLASSIC`, `SHOWCASE`, `CAROUSEL` or `RETRO`.
+
+The choice you're on shows at once on the page itself, so move UP and DOWN to
+try each one. `COMPANION BACKGROUND`'s page shows that picture behind it, the
+way the companion will. Press A to keep the choice and go on (the one already on
+is where you start, so A all the way through changes nothing), B to go back a
+page, and Y (`SEE BEFORE`) to look at the page as it was, then Y again
+(`SEE AFTER`). Each choice is saved as you make it.
+
+`ALL SET` at the end lists what you changed, each with what it was. `KEEP IT`
+keeps it all and `UNDO ALL` puts everything back as it was. B on the first page
+leaves, and asks first whether to keep your changes. Pictures and fonts you
+added stay in `MY LOOK` either way. The game's own screen settings (`SIDE BARS`,
+`HUD`, shaders), the companion's `TAB BAR` and `HOME TAB` stay in their usual
+places, since they depend on the game.
 
 ## App theme
 

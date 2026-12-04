@@ -37,6 +37,7 @@ enum pd_new_feature {
     PD_NEW_COLLECTION,  // the desktop host's SETTINGS > LIBRARY > COLLECTION (linux/collection.h)
     PD_NEW_VIEW,        // SETTINGS > SCREEN > VIEW (RETRO / MODERN)
     PD_NEW_MY_LOOK,     // the game list's SETTINGS > SCREEN > MY LOOK, and the companion's SIDE BARS
+    PD_NEW_CUSTOMIZE,   // the game list's SETTINGS > SCREEN > CUSTOMIZE (linux/customize.h)
     PD_NEW_COUNT
 };
 
@@ -44,7 +45,7 @@ enum pd_new_feature {
 
 // Reads [path] (one "id=unix seconds" a line), dates every feature it doesn't have yet [now] and writes it back when
 // one was added. Returns the PD_NEW_* bits still new at [now]. A file that can't be read dates them all [now].
-unsigned pd_new_tags(const char* path, long long now);
+unsigned long long pd_new_tags(const char* path, long long now);
 // The same from dates in hand (0 = not dated yet: new), for tests and hosts that keep the dates elsewhere.
-unsigned pd_new_tags_at(const long long since[PD_NEW_COUNT], long long now);
+unsigned long long pd_new_tags_at(const long long since[PD_NEW_COUNT], long long now);
 const char* pd_new_key(int feature);

@@ -437,7 +437,7 @@ struct pd_host_info {
     bool undoSave, undoLoad; // STATES' UNDO has something to put back
     bool hasCheats;          // the game has a .cheats file
     char clock[8];           // HOME's status bar: the time now ("14:05"), empty = none
-    unsigned newTags;        // PD_NEW_* bits whose rows carry NEW (pd_new_tags)
+    unsigned long long newTags; // PD_NEW_* bits whose rows carry NEW (pd_new_tags)
     bool hasRomTweaks;       // the host can patch the ROM: the INSTANT TEXT and REUSABLE TMS rows
     bool instantTextFits;    // the ROM's text code is known
     bool hasSkipAnims;       // SKIP ANIMATIONS' row (the desktop host) ...
@@ -736,7 +736,7 @@ struct pd_ui {
     // is up (0 the list, 1 LEADERBOARDS, 2 a board) and each page's scroll.
     struct pd_achievements* achievements;
     int achFilter, achPage, achScroll, achBoardScroll;
-    unsigned newTags; // the host's PD_NEW_* bits as of the last draw (for the overlays, which get no host)
+    unsigned long long newTags; // the host's PD_NEW_* bits as of the last draw (for the overlays, which get no host)
     unsigned lookPictures; // the host's MY LOOK pictures as of the last draw (pd_host_info.lookPictures)
     bool summaryEvolve; // the open summary's Pokémon gets EVOLVE (set from host->evolveTarget)
     bool summaryHatch;  // ... an Egg in the party gets HATCH (QUICK HATCH)
