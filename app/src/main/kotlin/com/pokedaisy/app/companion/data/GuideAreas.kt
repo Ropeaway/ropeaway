@@ -68,7 +68,9 @@ private fun rawAreas(guide: GuideId): List<String> = when (guide) {
     GuideId.PETALBURG -> emptyList()
     GuideId.ROWE -> emptyList()
     GuideId.DREAMSTONE -> emptyList()
+    // Monomyth v1.2's from its ROM (scripts/gen_guide_areas_monomyth.py). v1.0 and v1.1: none (only v1.2's ROM was read).
     GuideId.MONOMYTH -> emptyList()
+    GuideId.MONOMYTH_V1_2 -> GUIDE_AREAS_MONOMYTH_V1_2_RAW
     // The DS games: item balls and hidden items (scripts/gen_gen4_guide.py), keyed by place - see [areaSection].
     GuideId.PLATINUM -> PT_AREAS_RAW
     GuideId.HEARTGOLD, GuideId.SOULSILVER -> HG_AREAS_RAW

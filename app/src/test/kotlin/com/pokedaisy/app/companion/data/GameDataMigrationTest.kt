@@ -28,7 +28,9 @@ class GameDataMigrationTest {
 
     /** Games added since the move, written in gamedata/ from the start: they have no hand-written config. */
     private val bornInGamedata = setOf("WISHES", "DREAMSTONE", "SOULGOLD_V1_2_1", "MONOMYTH", "MONOMYTH_V1_1", "MONOMYTH_V1_2", "TEAM_ROCKET_V3", "LETS_GO_PIKACHU", "LETS_GO_EEVEE",
-        "MODERN_EMERALD", "PETALBURG", "AMETHYST_V1_4_3", "FIRERED_REV0_RETAIL", "LEAFGREEN_REV0_RETAIL")
+        "MODERN_EMERALD", "PETALBURG", "AMETHYST_V1_4_3", "FIRERED_REV0_RETAIL", "LEAFGREEN_REV0_RETAIL",
+        "CERULEUM", "CERULEUM_ALT", "GEN3_EVOLVED", "GEN3_EVOLVED_V1_0_0", "GEN3_EVOLVED_V1_0_17", "GEN3_EVOLVED_V1_0_26", "HNS_LEGENDS",
+        "HNS_LEGENDS_M8_1B", "OOPS_ALL_EEVEES", "RECORDKEEPERS", "UNBOUND_ES")
 
     @Test
     fun `every hand-written config has a generated one and no more`() {

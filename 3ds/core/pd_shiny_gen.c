@@ -75,6 +75,8 @@ const struct pd_shiny_rom pd_shiny_roms[] = {
     {"411e9023cefae108e6cc28be493e3fd91e9aba6e", 16, PD_SHINY_PLAIN}, // Amethyst v1.4.3 (v1.4.1's check: cmp r0, #15 at 0x08044120)
     {"b4776b82a4c7915d0fadeaa27e013523f99dfd94", 16, PD_SHINY_PLAIN}, // Unbound v2.1.1.1 (CFRU, its own 1 in 4096)
     {"0ce2a880aa097f1dce4e1db8ee513d0e82d15859", 16, PD_SHINY_PLAIN}, // Unbound v2.1.1.1 FR (CFRU, its own 1 in 4096)
+    {"8114e0f81eb3581f699c74a5891c7b75a130269d", 16, PD_SHINY_PLAIN}, // Unbound v2.1.1.1 IT (English's code: CFRU, its own 1 in 4096)
+    {"e7573638cd25aa455b933090775de42338a0dcd7", 16, PD_SHINY_PLAIN}, // Unbound v2.1.1.1 ES v1.25 No ZA (English's code: CFRU, its own 1 in 4096)
     {"7dcdc7e280bc4631487e13dd37e6e0cea04adea6", 16, PD_SHINY_NATIONAL}, // Lazarus v2.0 (its colours shift with the personality: 15 drew nearest the shiny, 16 the normal) (expansion)
     {"b9f4d332d30fc88c379f9e037f9eae3b2755ead4", 16, PD_SHINY_NATIONAL}, // Emerald Seaglass v3.0 (expansion)
     {"3fa8e61ec1727cc51540c54677623f736a446e1b", 16, PD_SHINY_NATIONAL}, // Too Many Types 2 v1.5.2 (expansion)

@@ -95,7 +95,7 @@ Game Boy, Game Boy Color, GBA or DS game still plays, as `PLAY ONLY`.
 | Ruby | ES/DE/FR/IT/JP, rev 0-1 | GBA | Original | ✅ | ◐ PARTLY: no GUIDE on the Japanese cart | Not yet |
 | Sapphire | USA, rev 0, 1 and 2 | GBA | Original | ✅ | ✅ FULL | Not yet |
 | Sapphire | ES/DE/FR/IT/JP, rev 0-1 | GBA | Original | ✅ | ◐ PARTLY: no GUIDE on the Japanese cart | Not yet |
-| Platinum (DS) | USA rev 1, FR/ES rev 0 | NDS | Original | ✅ | ✅ FULL (USA cart) | Real save |
+| Platinum (DS) | USA rev 0 / 1, Europe rev 10, FR/ES rev 0 | NDS | Original | ✅ | ✅ FULL (USA cart) | Real save |
 | HeartGold (DS) | USA, EU, every language | NDS | Original | ◐ | ✅ FULL (USA cart) | Not yet |
 | SoulSilver (DS) | USA, EU, every language | NDS | Original | ◐ | ✅ FULL (USA cart) | Real save |
 | Black (DS) | USA/Europe, every language | NDS | Original | ✅ | ✅ FULL (USA / Europe cart) | Real save |
@@ -107,6 +107,7 @@ Game Boy, Game Boy Color, GBA or DS game still plays, as `PLAY ONLY`.
 | Unbound | 2.1.1.1 | GBA | ROM hack | ✅ | ✅ FULL | Run on copy |
 | Unbound | 2.1.1.1 French | GBA | ROM hack | ✅ | ✅ FULL | Not yet |
 | Unbound | 2.1.1.1 Italian (patch v7) | GBA | ROM hack | ✅ | ✅ FULL | Not yet |
+| Unbound | 2.1.1.1 Spanish (v1.25, No ZA) | GBA | ROM hack | ✅ | ✅ FULL | Not yet |
 | Radical Red | 4.1 | GBA | ROM hack | ✅ | ✅ FULL | Not yet |
 | Gaia | 3.2 | GBA | ROM hack | ✅ | ✅ FULL | Real save |
 | Odyssey | 4.1.1 | GBA | ROM hack | ✅ | ✅ FULL | Real save |
@@ -146,6 +147,11 @@ Game Boy, Game Boy Color, GBA or DS game still plays, as `PLAY ONLY`.
 | Emerald Rogue | 2.2.1-EX | GBA | ROM hack | ◐ | ◐ PARTLY: no GUIDE (none on Android either) | Run on copy |
 | SoulGold | 1.1.4, 1.2 (3), 1.2.1 (2) | GBA | ROM hack | ✅ | ✅ FULL | Run on copy (1.2.1) |
 | R.O.W.E. | 2.1.9.1 Experimental | GBA | ROM hack | ◐ | ✅ FULL | Run on copy |
+| Generation 3 Evolved | 1.0.17, 1.0.22, 1.0.26 | GBA | ROM hack | — | ◐ PARTLY: party, bag, battle, no DEX or GUIDE | Not yet |
+| Heart and Soul Legends | M9.16 | GBA | ROM hack | — | ◐ PARTLY: party, bag, map, no DEX or GUIDE | Not yet |
+| Ceruleum | 1.1.1 (2 builds) | GBA | ROM hack | — | ◐ PARTLY: party, bag, battle, no DEX or GUIDE | Not yet |
+| RecordKeepers | 1.2.1 | GBA | ROM hack | — | ◐ PARTLY: party, bag, no DEX or GUIDE | Not yet |
+| Oops All Eevees! | 1.3.2 | GBA | ROM hack | — | ◐ PARTLY: party, bag, battle, no DEX or GUIDE | Not yet |
 
 On the DS, the desktop's companion reads the USA carts of Platinum, HeartGold and SoulSilver and the USA / Europe
 carts of Black, White, Black 2 and White 2; the other languages play without it for now.
@@ -446,7 +452,10 @@ Every change, one line each (a pull request that changes what the fork adds upda
   has been offline since 2026-11-26, so its last state (1.6.2.1, 2026-11-24) came in by hand: the new games and the
   fixes in the shared companion, EXPAND and DS code (Monomyth 1.2, Unbound Italian, the German Gold, Silver, Crystal and
   Platinum, EXPAND on Red, Blue, Gold, Silver and the European Yellows, the European letters in the menus' font), not
-  its own Windows host, which rebuilt the Linux host around libretro cores.
+  its own Windows host, which rebuilt the Linux host around libretro cores. PokeDaisy now lives on GitLab; its 1.7.0
+  brought Generation 3 Evolved, Heart and Soul Legends, Ceruleum, RecordKeepers and Oops All Eevees to the desktop
+  companion (the fork's Android app doesn't read them yet), Unbound Spanish, Platinum USA rev 0 and Europe rev 10,
+  Monomyth 1.2's `HERE` items, Gaia's own move names and Gold / Silver / Crystal place names without stray hyphens.
 - **Game compatibility**: the README's [table](#game-compatibility) puts each game's Android and Windows / Linux
   support side by side, with how far it was tested on the desktop, the games only the desktop supports included.
 - **Dark by default, with a LIGHT / DARK button** on the desktop host: the game list starts dark until you pick

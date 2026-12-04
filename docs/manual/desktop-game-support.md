@@ -82,7 +82,7 @@ By tab:
 | Ruby | Spanish, German, French, Italian, Japanese rev 0 and 1 (AXVS, AXVD, AXVF, AXVI, AXVJ) | works | works | partly | works | works | partly | No guide for the Japanese cart |
 | Sapphire | USA: AXPE rev 0, 1 and 2 | works | works | partly | works | works | works | None |
 | Sapphire | Spanish, German, French, Italian, Japanese rev 0 and 1 (AXPS, AXPD, AXPF, AXPI, AXPJ) | works | works | partly | works | works | partly | No guide for the Japanese cart |
-| Platinum (DS) | USA rev 0 and 1 (CPUE; rev 1 SHA-1 0862ec35); French and Spanish rev 0 (CPUF, CPUS) | works | works | works | works | works | works | USA carts: the full companion, as on Android; French and Spanish carts get nothing |
+| Platinum (DS) | USA rev 0 and 1 and Europe rev 10 (CPUE; rev 1 SHA-1 0862ec35); French and Spanish rev 0 (CPUF, CPUS) | works | works | works | works | works | works | USA carts: the full companion, as on Android; French and Spanish carts get nothing |
 | HeartGold (DS) | USA (IPKE rev 0, SHA-1 4fcded0e); Europe and every other language | works | works | partly | works | works | works | USA cart only: the full companion, as on Android |
 | SoulSilver (DS) | USA (IPGE rev 0, SHA-1 f8dc38ea); Europe and every other language | works | works | partly | works | works | works | Same as HeartGold |
 | Black (DS) | USA/Europe (IRBO, SHA-1 26ad0b99) and every language | works | works | partly | works | works | works | USA / Europe cart only: the full companion, as on Android |
@@ -92,7 +92,7 @@ By tab:
 | Origin HeartGold (DS) | 4.0.3 English 1.0.0 (IPKJ rev 0) | works | works | partly | works | works | partly | Its guide has `HERE` (with its items) and `NEXT BOSS` only, read from its cart (no guide on Android) |
 | Renegade Platinum (DS) | 1.2.0, 1.3.0 and 1.3.0 Classic (CPUE rev 1) | works | works | works | works | works | partly | None. Its guide has `HERE` (with its items) and `NEXT BOSS`, read from its cart (no guide on Android) |
 | Unbound | 2.1.1.1; SHA-1 b4776b82 | works | works | partly | works | works | works | None |
-| Unbound | 2.1.1.1 French and Italian (patch v7); SHA-1 0ce2a880, 8114e0f8 | works | works | partly | works | works | works | None |
+| Unbound | 2.1.1.1 French, Italian (patch v7) and Spanish (v1.25, No ZA); SHA-1 0ce2a880, 8114e0f8, e7573638 | works | works | partly | works | works | works | None |
 | Radical Red | 4.1; SHA-1 964f951a | works | works | partly | works | works | works | None |
 | Gaia | 3.2; SHA-1 d5b1e779 | works | works | partly | works | works | works | None |
 | Odyssey | 4.1.1; SHA-1 8745ddbd | works | works | partly | works | works | works | None |
@@ -132,6 +132,19 @@ By tab:
 | Emerald Rogue | 2.2.1 EX; SHA-1 7600af1f | works | works | works | works | works | no | None (no `GUIDE` on Android either) |
 | SoulGold | 1.1.4, 1.2 (3 builds), 1.2.1 (2 builds) | works | works | partly | works | works | partly | None (its `DEX` was checked on a 1.2.1 cart; the other builds read the app's own tables for them) |
 | R.O.W.E. | 2.1.9.1 Experimental; SHA-1 81bd0f4b | works | works | partly | works | partly | partly | GUIDE has HERE but no NEXT BOSS (its gyms come in any order), as on Android |
+
+## Only on the desktop for now
+
+These hacks have a companion on Windows and Linux before the Android app in this
+fork has one, so they aren't counted above. None has a `DEX` or a `GUIDE` yet.
+
+| Game | Versions / builds | What the companion reads |
+| --- | --- | --- |
+| Generation 3 Evolved | 1.0.17, 1.0.22, 1.0.26 | `PARTY`, `BAG`, `BATTLE` with the foe's team, place names |
+| Heart and Soul Legends | M9.16 | `PARTY`, `BAG`, place names |
+| Ceruleum | 1.1.1, both builds | `PARTY`, `BAG`, `BATTLE` with the foe's team, place names |
+| RecordKeepers | 1.2.1 | `PARTY`, `BAG`, place names |
+| Oops All Eevees! | 1.3.2 | `PARTY`, `BAG`, `BATTLE` with the foe's team, place names |
 
 ## PC fan games
 

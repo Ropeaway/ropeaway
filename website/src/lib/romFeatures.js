@@ -82,7 +82,9 @@ const ALIASES = {
  * Rows no games-table game owns: hacks the app proves by their code (never listed by name), and Emerald Kaizo,
  * which README's Supported games table (the site's games table) doesn't list yet.
  */
-export const UNLISTED = ['Unknown FireRed / Emerald hacks edited in place', 'Emerald Kaizo'];
+// The desktop-only hacks (docs/ROM_FEATURES.md note 36) aren't in the site's games table, which follows the app.
+export const UNLISTED = ['Unknown FireRed / Emerald hacks edited in place', 'Emerald Kaizo', 'Generation 3 Evolved',
+  'Heart and Soul Legends', 'Ceruleum', 'RecordKeepers', 'Oops All Eevees!'];
 
 export function rowsFor(table, matrixGame) {
   const names = ALIASES[matrixGame] ?? [matrixGame];
