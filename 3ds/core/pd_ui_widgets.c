@@ -115,6 +115,7 @@ int ui_type_pills(struct pd_canvas* c, int x, int y, int t1, int t2, int max_w, 
 
 void ui_button(struct pd_ui* ui, struct pd_canvas* c, int x, int y, int w, int h, const char* label, int id) {
     bool pressed = ui->pressedId == id;
+    label = pd_tr(label);
     pd_title_box(c, x, y, w, h, pressed ? PD_LIST_FILL : PD_TITLE_FILL);
     int tw = pd_text_width(label);
     pd_text(c, x + (w - tw) / 2, pd_text_y(y, h), label, PD_TITLE_TEXT, PD_TITLE_SHADOW);
@@ -161,6 +162,7 @@ void ui_status_badge(struct pd_canvas* c, int x, int y, uint32_t status) {
 }
 
 void ui_new_badge(struct pd_canvas* c, int x, int y, const char* label) {
+    label = pd_tr(label); // after the row's label as drawn
     int bx = x + pd_text_width(label) + 6, w = pd_text_width("NEW") + 8;
     int by = y + (ROW_H - 14) / 2;
     pd_round_rect(c, bx, by, w, 14, 3, PD_NEW_BADGE);
@@ -169,6 +171,9 @@ void ui_new_badge(struct pd_canvas* c, int x, int y, const char* label) {
 
 void ui_notice(struct pd_canvas* c, const char* title, const char* line1, const char* line2) {
     int y = CONTENT_Y + 30;
+    title = pd_tr(title);
+    line1 = pd_tr(line1);
+    line2 = pd_tr(line2);
     int f = pd_list_box(c, MARGIN, y, c->w - 2 * MARGIN, 76);
     int x = MARGIN + f + 6, w = c->w - 2 * (MARGIN + f + 6);
     pd_text(c, x, y + f + 2, title, PD_VALUE, PD_VALUE_SHADOW);
@@ -177,6 +182,9 @@ void ui_notice(struct pd_canvas* c, const char* title, const char* line1, const 
 }
 
 void ui_row(struct pd_canvas* c, int x, int y, int w, const char* label, const char* value, bool selected) {
+    // The menus' rows translate what they draw (the app's OptionLine): their literals need no pd_tr of their own.
+    label = pd_tr(label);
+    value = pd_tr(value);
     if (selected) pd_fill(c, x - 4, y, w + 8, ROW_H, PD_ROW_SELECTED);
     int ty = pd_text_y(y, ROW_H);
     pd_text(c, x, ty, label, PD_LABEL, PD_LABEL_SHADOW);

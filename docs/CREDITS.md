@@ -21,6 +21,9 @@ PokeDaisy's commits also come from Keegan Whitacre, Thwonp, KewaiiGamer and Sleq
 - **DS companion views** (`linux/dsperate`, `linux/libretro-ds`).
 - **Field features**: the HUD, the quick menu, FLY, wild encounters off, field items and Polished Crystal's field
   support (`linux/hud.c`, `quick_menu.c`, `fly.c`, `wild.c`, `field_items.c`, `gb_field.c`, `polished_*`).
+- **The menus' translations**: the French, German, Italian, Spanish and Portuguese text of the app's menus
+  (`3ds/tools/tr_app.txt`, from PokeDaisy 1.7.0's `companion/i18n`) and the lookup that uses them (`3ds/core/pd_tr.c`),
+  with the translators' work in them.
 - **The first desktop host**: `linux/main.c` began as PokeDaisy's SDL host (about 2,200 lines); this fork has since
   written most of it.
 
