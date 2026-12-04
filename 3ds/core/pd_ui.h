@@ -294,6 +294,7 @@ enum pd_action {
     PD_ACTION_CHEATS_CHANGED, // CHEATS: a code or a BUILT IN flipped or removed in ui.cheats (save it, hand it to the core)
     PD_ACTION_CHEAT_PASTE,    // CHEATS' ADD FROM CLIPBOARD
     PD_ACTION_CHEAT_IMPORT,   // CHEATS' IMPORT FILE: ui.cheatFiles[ui.cheatImport]
+    PD_ACTION_SHARE_CARD,     // CARD's SAVE PICTURE: the host writes the share picture (pd_share.h) in ui.shareFrame
 };
 
 // A party slot in USE / GIVE's pick: dimmed, or which of its moves it would help.
@@ -700,6 +701,7 @@ struct pd_ui {
     bool cardBack, cardColon;
     int cardFlipMs;
     unsigned cardColonMs;
+    int shareFrame; // SAVE PICTURE's frame (enum pd_share_frame), FRAME's pick
 
     enum pd_overlay overlay;
     int sceneRow; // PD_OVERLAY_PICK_SCENE: which scene (PD_SCENE_*)
@@ -834,6 +836,8 @@ extern int pd_ui_wing_count;
 extern const struct pd_nuzlocke* pd_ui_wing_nuzlocke;
 // PARTY TYPES: the party wing's type pills under each name (on unless the host turns it off).
 extern bool pd_ui_party_types;
+// SHARE CARD: the CARD tab offers SAVE PICTURE and FRAME (a host that can write a picture sets it; off by default).
+extern bool pd_ui_card_share;
 // LAYOUT's BATTLE RIGHT WING: pd_ui_battle_panel's sections, in order (NULL = pd_battle_default). When they don't all
 // fit, the moves lose their power and accuracy line, then SWITCH TO goes, then FOE TEAM, then the rest from the
 // bottom; the cards, the moves and FOE IVS stay.
