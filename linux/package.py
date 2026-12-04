@@ -21,7 +21,8 @@ if a.dsperate:
     name+='-ds-experiment'
 if a.melonds:
     if b'.melonds' not in a.binary.read_bytes():p.error('Expected a POCKET_MELONDS build')
-    name+='-ds'
+    # A release keeps its folder's name (on Linux the data lives in it), DS or not.
+    if not a.version:name+='-ds'
 a.output.mkdir(parents=True,exist_ok=True);top=a.output/name
 top.mkdir() # Refuse to overwrite an earlier package.
 # A PortMaster port is its launcher in the ports folder beside the port's own folder.
