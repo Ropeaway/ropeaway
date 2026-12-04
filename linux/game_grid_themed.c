@@ -505,7 +505,8 @@ static void draw_shelf(struct game_grid *g, struct pd_canvas *c, const struct ge
   bool showcase = !g->theme->barBelow;
   const struct game_grid_item *sel = g->count ? &g->items[g->selected] : NULL;
   if (showcase) {
-    fade(c, 0, 0, o->w, o->h, p->page, p->pageLow);
+    if (!pd_look_backdrop(c)) // MY LOOK's APP BACKGROUND, else the theme's page
+      fade(c, 0, 0, o->w, o->h, p->page, p->pageLow);
     // A glow in the picked game's system colour from the left, fading out across and down.
     if (sel) {
       uint32_t sc = game_grid_system_color(sel->system);
@@ -519,7 +520,7 @@ static void draw_shelf(struct game_grid *g, struct pd_canvas *c, const struct ge
         }
       }
     }
-  } else {
+  } else if (!pd_look_backdrop(c)) {
     pd_fill(c, 0, 0, o->w, o->h, p->page);
   }
   g->artCount = 0;
@@ -599,7 +600,8 @@ static void retro_window(struct pd_canvas *c, const struct app_palette *p, int x
 static void draw_list(struct game_grid *g, struct pd_canvas *c, const struct geo *o) {
   const struct app_palette *p = pal(g);
   uint32_t shadow = pd_dark ? 0x05081C : 0xD9CDB0;
-  fade(c, 0, 0, o->w, o->h, p->page, p->pageLow);
+  if (!pd_look_backdrop(c))
+    fade(c, 0, 0, o->w, o->h, p->page, p->pageLow);
   g->artCount = 0;
   // The top window: the name at the left, the bar's buttons as words at the right, an arrow at the picked one.
   retro_window(c, p, 6, 4, o->w - 12, 26);

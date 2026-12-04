@@ -90,6 +90,19 @@ void pd_backdrop(struct pd_canvas* c);
 // VIEW MODERN's page (ModernLook.kt's ModernBackdrop): a soft vertical gradient, a blue glow top left, a coral one bottom
 // right and a faint diagonal weave. pd_backdrop draws it while pd_modern is on.
 void pd_modern_page(struct pd_canvas* c, bool dark);
+// MY LOOK: a picture the player added (0xRRGGBB pixels, kept by the host; gen changes whenever its pixels do).
+struct pd_picture {
+    int w, h;
+    const uint32_t* px;
+    unsigned gen;
+};
+// The picture behind the screens as they're drawn now (the host sets it: the game list's APP BACKGROUND, a game's
+// COMPANION BACKGROUND; NULL = the look's own backdrop). pd_backdrop draws it, cropped to fill, instead of the page.
+extern const struct pd_picture* pd_look_picture;
+// [p] cropped to fill the canvas (its middle kept), [scrim] 0..255 of night over it. Scaled once per size and kept.
+void pd_picture_fill(struct pd_canvas* c, const struct pd_picture* p, int scrim);
+// pd_look_picture drawn as pd_backdrop would (dark mode's scrim on it); false with none set.
+bool pd_look_backdrop(struct pd_canvas* c);
 // A coloured icon: 1 canvas pixel a pixel at scale 1, half size at 0 (every other pixel).
 struct pd_art;
 void ui_art_at(struct pd_canvas* c, const struct pd_art* art, int x, int y, int scale);

@@ -2,7 +2,7 @@
 // hand: change those and run `make -C 3ds tables`. The keys the 3DS / Linux code uses, in strcmp order (pd_tr.h).
 #include "pd_tr.h"
 
-const struct pd_tr_entry pd_tr_table[733] = {
+const struct pd_tr_entry pd_tr_table[748] = {
     { "  NONE", { "  NONE", "  AUCUN", "  KEINS", "  NESSUNO", "  NINGUNO", "  NENHUM", "  NENHUM" } },
     { "  UNAVAILABLE", { "  UNAVAILABLE", "  INDISPONIBLE", "  NICHT VERFÜGBAR", "  NON DISPONIBILE", "  NO DISPONIBLE", "  INDISPONÍVEL", "  INDISPONÍVEL" } },
     { " (WITH %s)", { " (WITH %s)", " (AVEC %s)", " (MIT %s)", " (CON %s)", " (CON %s)", " (COM %s)", " (COM %s)" } },
@@ -45,6 +45,7 @@ const struct pd_tr_entry pd_tr_table[733] = {
     { "ANSWER", { "ANSWER", "RÉPONSE", "LÖSUNG", "RISPOSTA", "RESPUESTA", "RESPOSTA", "RESPOSTA" } },
     { "ANY SHINY", { "ANY SHINY", "TOUT CHROMATIQUE", "JEDES SCHILLERNDE", "QUALSIASI CROMATICO", "CUALQUIER VARIOCOLOR", "QUALQUER BRILHANTE", "QUALQUER BRILHANTE" } },
     { "APP", { "APP", "APPLI", NULL, NULL, NULL, NULL, NULL } },
+    { "APP BACKGROUND", { "APP BACKGROUND", "FOND DE L'APPLI", "APP-HINTERGRUND", "SFONDO DELL'APP", "FONDO DE LA APP", "FUNDO DO APP", "FUNDO DA APP" } },
     { "APPLY PATCH", { "APPLY PATCH", "APPLIQUER", "PATCH ANWENDEN", "APPLICA PATCH", "APLICAR PARCHE", "APLICAR PATCH", "APLICAR PATCH" } },
     { "AREA", { "AREA", "ZONE", "GEBIET", "ZONA", "ÁREA", "ÁREA", "ÁREA" } },
     { "ASK FOR EACH", { "ASK FOR EACH", "DEMANDER", "EINZELN FRAGEN", "CHIEDI OGNI VOLTA", "PREGUNTAR", "PERGUNTAR", "PERGUNTAR" } },
@@ -60,6 +61,7 @@ const struct pd_tr_entry pd_tr_table[733] = {
     { "B  BACK", { "B  BACK", "B  RETOUR", "B  ZURÜCK", "B  INDIETRO", "B  ATRÁS", "B  VOLTAR", "B  VOLTAR" } },
     { "B BACK", { "B BACK", "B RETOUR", "B ZURÜCK", "B INDIETRO", "B ATRÁS", "B VOLTAR", "B VOLTAR" } },
     { "BACK", { "BACK", "RETOUR", "ZURÜCK", "INDIETRO", "ATRÁS", "VOLTAR", "VOLTAR" } },
+    { "BACKGROUNDS", { "BACKGROUNDS", "FONDS", "HINTERGRÜNDE", "SFONDI", "FONDOS", "FUNDOS", "FUNDOS" } },
     { "BAD EGG", { "BAD EGG", "MAUVAIS ŒUF", "SCHLECHTES EI", "UOVO GUASTO", "HUEVO MALO", "OVO RUIM", "OVO MAU" } },
     { "BADGES", { "BADGES", NULL, "ORDEN", "MEDAGLIE", "MEDALLAS", "INSÍGNIAS", "INSÍGNIAS" } },
     { "BAG", { "BAG", "SAC", "BEUTEL", "BORSA", "MOCHILA", "MOCHILA", "MOCHILA" } },
@@ -103,6 +105,7 @@ const struct pd_tr_entry pd_tr_table[733] = {
     { "CHEATS ON", { "CHEATS ON", "TRICHES ACTIVES", "CHEATS AN", "TRUCCHI ATTIVI", "TRUCOS ACTIVOS", "TRAPAÇAS ATIVAS", "BATOTAS ATIVAS" } },
     { "CHECK", { "CHECK", "CONTRÔLE", "PRÜFUNG", "CONTROLLO", "COMPROBACIÓN", "VERIFICAÇÃO", "VERIFICAÇÃO" } },
     { "CHEEVOS", { "CHEEVOS", "SUCCÈS", "ERFOLGE", "TROFEI", "LOGROS", "TROFÉUS", "TROFÉUS" } },
+    { "CHOOSE A PICTURE", { "CHOOSE A PICTURE", "CHOISIR UNE IMAGE", "BILD WÄHLEN", "SCEGLI UN'IMMAGINE", "ELEGIR IMAGEN", "ESCOLHER IMAGEM", "ESCOLHER IMAGEM" } },
     { "CLASSIC", { "CLASSIC", "CLASSIQUE", "KLASSISCH", "CLASSICO", "CLÁSICO", "CLÁSSICO", "CLÁSSICO" } },
     { "CLOSE", { "CLOSE", "FERMER", "SCHLIESSEN", "CHIUDI", "CERRAR", "FECHAR", "FECHAR" } },
     { "CLOSE GAME", { "CLOSE GAME", "QUITTER LE JEU", "SPIEL BEENDEN", "CHIUDI GIOCO", "CERRAR JUEGO", "FECHAR JOGO", "FECHAR JOGO" } },
@@ -110,6 +113,7 @@ const struct pd_tr_entry pd_tr_table[733] = {
     { "COLLECTION", { "COLLECTION", NULL, "SAMMLUNG", "COLLEZIONE", "COLECCIÓN", "COLEÇÃO", "COLEÇÃO" } },
     { "COLORS", { "COLORS", "COULEURS", "FARBEN", "COLORI", "COLORES", "CORES", "CORES" } },
     { "COMPANION", { "COMPANION", "COMPAGNON", "ASSISTENT", "COMPAGNO", "COMPAÑERO", "COMPANHEIRO", "COMPANHEIRO" } },
+    { "COMPANION BACKGROUND", { "COMPANION BACKGROUND", "FOND DU COMPAGNON", "ASSISTENTENHINTERGRUND", "SFONDO DEL COMPAGNO", "FONDO DEL COMPAÑERO", "FUNDO DO COMPANHEIRO", "FUNDO DO COMPANHEIRO" } },
     { "COMPANION BUTTON", { "COMPANION BUTTON", "BOUTON COMPAGNON", "ASSISTENTENTASTE", "PULSANTE COMPAGNO", "BOTÓN COMPAÑERO", "BOTÃO DO COMPANHEIRO", "BOTÃO COMPANHEIRO" } },
     { "COMPANION VIEW", { "COMPANION VIEW", "VUE COMPAGNON", "ASSISTENT", "VISTA COMPAGNO", "VISTA COMPAÑERO", "VISTA COMPANHEIRO", "VISTA COMPANHEIRO" } },
     { "CONTINUE THIS HUNT", { "CONTINUE THIS HUNT", "REPRENDRE CETTE CHASSE", "DIESE JAGD FORTSETZEN", "CONTINUA QUESTA CACCIA", "SEGUIR ESTA CAZA", "CONTINUAR ESTA CAÇA", "CONTINUAR ESTA CAÇA" } },
@@ -308,6 +312,7 @@ const struct pd_tr_entry pd_tr_table[733] = {
     { "LEARN", { "LEARN", "APPRENDRE", "ERLERNEN", "IMPARA", "APRENDER", "APRENDER", "APRENDER" } },
     { "LEAVE GAME", { "LEAVE GAME", "QUITTER LE JEU", "SPIEL VERLASSEN", "ESCI DAL GIOCO", "SALIR DEL JUEGO", "SAIR DO JOGO", "SAIR DO JOGO" } },
     { "LEFT", { "LEFT", "GAUCHE", "LINKS", "SINISTRA", "IZQUIERDA", "ESQUERDA", "ESQUERDA" } },
+    { "LEFT BAR", { "LEFT BAR", "BANDE GAUCHE", "LINKER BALKEN", "BANDA SINISTRA", "BANDA IZQUIERDA", "BARRA ESQUERDA", "BARRA ESQUERDA" } },
     { "LEVEL", { "LEVEL", "NIVEAU", NULL, "LIVELLO", "NIVEL", "NÍVEL", "NÍVEL" } },
     { "LEVEL CAP", { "LEVEL CAP", "NIVEAU MAX", "LEVELGRENZE", "LIVELLO MAX", "NIVEL MÁXIMO", "NÍVEL MÁXIMO", "NÍVEL MÁXIMO" } },
     { "LEVEL UP", { "LEVEL UP", "PAR NIVEAU", "LEVEL-UP", "PER LIVELLO", "POR NIVEL", "POR NÍVEL", "POR NÍVEL" } },
@@ -351,6 +356,9 @@ const struct pd_tr_entry pd_tr_table[733] = {
     { "MOVES", { "MOVES", "CAPACITÉS", "ATTACKEN", "MOSSE", "MOVIMIENTOS", "GOLPES", "GOLPES" } },
     { "MUTE", { "MUTE", "MUET", "STUMM", "MUTO", "SILENCIAR", "SILENCIAR", "SILENCIAR" } },
     { "MUTE GAME", { "MUTE GAME", "COUPER LE SON", "SPIEL STUMM", "AUDIO MUTO", "SILENCIAR JUEGO", "SILENCIAR JOGO", "SILENCIAR JOGO" } },
+    { "MY LOOK", { "MY LOOK", "MON STYLE", "MEIN LOOK", "IL MIO STILE", "MI ESTILO", "MEU VISUAL", "O MEU ASPETO" } },
+    { "MY PICTURE", { "MY PICTURE", "MON IMAGE", "MEIN BILD", "LA MIA IMMAGINE", "MI IMAGEN", "MINHA IMAGEM", "A MINHA IMAGEM" } },
+    { "MY PICTURES", { "MY PICTURES", "MES IMAGES", "MEINE BILDER", "LE MIE IMMAGINI", "MIS IMÁGENES", "MINHAS IMAGENS", "AS MINHAS IMAGENS" } },
     { "Mail and Enigma Berries stay with their save: take it off in the game first", { "Mail and Enigma Berries stay with their save: take it off in the game first", "Lettres et Baies Énigma restent avec leur sauvegarde : retirez-les d'abord dans le jeu", "Briefe und Enigmabeeren bleiben bei ihrem Spielstand: nimm sie zuerst im Spiel ab", "Lettere e Baccaenigma restano nel loro salvataggio: toglile prima nel gioco", "Las cartas y las Bayas Enigma se quedan en su partida: quítalas antes en el juego", "Cartas e Frutas Enigma ficam no seu save: tire-as no jogo primeiro", "Cartas e Frutas Enigma ficam na sua gravação: retire-as primeiro no jogo" } },
     { "Marks %s as out of the run, as if it had fainted.", { "Marks %s as out of the run, as if it had fainted.", "Retire %s de la partie, comme s'il était K.O.", "Nimmt %s aus dem Lauf, als wäre es besiegt.", "Toglie %s dalla partita, come se fosse esausto.", "Saca a %s de la partida, como si se debilitara.", "Tira %s da jornada, como se tivesse desmaiado.", "Tira %s da jornada, como se tivesse desmaiado." } },
     { "Money", { "Money", "Argent", "Geld", "Soldi", "Dinero", "Dinheiro", "Dinheiro" } },
@@ -456,6 +464,7 @@ const struct pd_tr_entry pd_tr_table[733] = {
     { "PER HOUR", { "PER HOUR", "PAR HEURE", "PRO STUNDE", "ALL'ORA", "POR HORA", "POR HORA", "POR HORA" } },
     { "PHASES", { "PHASES", NULL, "PHASEN", "FASI", "FASES", "FASES", "FASES" } },
     { "PICK A LEVEL", { "PICK A LEVEL", "CHOISIR UN NIV.", "LEVEL WÄHLEN", "SCEGLI UN LV", "ELEGIR NIVEL", "ESCOLHER NÍVEL", "ESCOLHER NÍVEL" } },
+    { "PICTURE", { "PICTURE", "IMAGE", "BILD", "IMMAGINE", "IMAGEN", "IMAGEM", "IMAGEM" } },
     { "PIN", { "PIN", "ÉPINGLER", "PINNEN", "FISSA", "FIJAR", "FIXAR", "FIXAR" } },
     { "PKMN DATA", { "PKMN DATA", "DONNÉES PKMN", "PKMN-DATEN", "DATI PKMN", "DATOS PKMN", "DADOS PKMN", "DADOS PKMN" } },
     { "PLACE", { "PLACE", "LIEU", "ORT", "LUOGO", "LUGAR", "LOCAL", "LOCAL" } },
@@ -486,6 +495,8 @@ const struct pd_tr_entry pd_tr_table[733] = {
     { "RAISE", { "RAISE", "MONTER", "ANHEBEN", "AUMENTA", "SUBIR", "SUBIR", "SUBIR" } },
     { "RECENT", { "RECENT", "RÉCENTS", "ZULETZT", "RECENTI", "RECIENTES", "RECENTES", "RECENTES" } },
     { "REMOVE", { "REMOVE", "RETIRER", "ENTFERNEN", "RIMUOVI", "QUITAR", "REMOVER", "REMOVER" } },
+    { "REMOVE PICTURE", { "REMOVE PICTURE", "RETIRER L'IMAGE", "BILD ENTFERNEN", "RIMUOVI IMMAGINE", "QUITAR IMAGEN", "REMOVER IMAGEM", "REMOVER IMAGEM" } },
+    { "REMOVE PICTURE?", { "REMOVE PICTURE?", "RETIRER L'IMAGE ?", "BILD ENTFERNEN?", "RIMUOVERE L'IMMAGINE?", "¿QUITAR LA IMAGEN?", "REMOVER A IMAGEM?", "REMOVER A IMAGEM?" } },
     { "RENAME", { "RENAME", "RENOMMER", "UMBENENNEN", "RINOMINA", "RENOMBRAR", "RENOMEAR", "MUDAR NOME" } },
     { "REPEL", { "REPEL", "REPOUSSE", "SCHUTZ", "REPELLENTE", "REPELENTE", "REPELENTE", "REPELENTE" } },
     { "REPEL STEPS", { "REPEL STEPS", "PAS DE REPOUSSE", "SCHUTZSCHRITTE", "PASSI REPELLENTE", "PASOS DE REPELENTE", "PASSOS DE REPELENTE", "PASSOS DE REPELENTE" } },
@@ -504,6 +515,7 @@ const struct pd_tr_entry pd_tr_table[733] = {
     { "REWIND", { "REWIND", "RETOUR ARRIÈRE", "ZURÜCKSPULEN", "RIAVVOLGI", "REBOBINAR", "REBOBINAR", "REBOBINAR" } },
     { "REWIND HOLD", { "REWIND HOLD", "RETOUR MAINTENU", "ZURÜCK HALTEN", "RIAVVOLGI TIENI", "REBOBINAR MANTENER", "REBOBINAR SEGURAR", "REBOBINAR MANTER" } },
     { "RIGHT", { "RIGHT", "DROITE", "RECHTS", "DESTRA", "DERECHA", "DIREITA", "DIREITA" } },
+    { "RIGHT BAR", { "RIGHT BAR", "BANDE DROITE", "RECHTER BALKEN", "BANDA DESTRA", "BANDA DERECHA", "BARRA DIREITA", "BARRA DIREITA" } },
     { "RING", { "RING", "ANNEAU", NULL, "ANELLO", "ANILLO", "ANEL", "ANEL" } },
     { "ROCK", { "ROCK", "ROCHER", "FELS", "ROCCIA", "ROCA", "ROCHA", "ROCHA" } },
     { "ROCK SMASH", { "ROCK SMASH", "ÉCLATE-ROC", "ZERTRÜMMERER", "SPACCAROCCIA", "GOLPE ROCA", "QUEBRA-PEDRA", "QUEBRA-PEDRA" } },
@@ -515,6 +527,7 @@ const struct pd_tr_entry pd_tr_table[733] = {
     { "RUN SETUP", { "RUN SETUP", "CONFIGURATION", "EINRICHTUNG", "CONFIGURAZIONE", "CONFIGURAR", "CONFIGURAR", "CONFIGURAR" } },
     { "Refresh", { "Refresh", "Actualiser", "Aktualisieren", "Aggiorna", "Actualizar", "Atualizar", "Atualizar" } },
     { "SAME", { "SAME", "IDEM", "GLEICH", "UGUALE", "IGUAL", "IGUAL", "IGUAL" } },
+    { "SAME AS APP", { "SAME AS APP", "COMME L'APPLI", "WIE DIE APP", "COME L'APP", "IGUAL QUE LA APP", "IGUAL AO APP", "IGUAL À APP" } },
     { "SAVE", { "SAVE", "SAUVER", "SICHERN", "SALVA", "GUARDAR", "SALVAR", "GUARDAR" } },
     { "SAVE BACKUPS", { "SAVE BACKUPS", "COPIES DE SAUVEGARDE", "SPEICHERBACKUPS", "BACKUP SALVATAGGI", "COPIAS DE PARTIDAS", "BACKUPS DE SAVES", "CÓPIAS DE GRAVAÇÕES" } },
     { "SAVE STATE", { "SAVE STATE", "SAUVER ÉTAT", "SAVESTATE SICHERN", "SALVA STATO", "GUARDAR ESTADO", "SALVAR ESTADO", "GUARDAR ESTADO" } },
@@ -551,6 +564,7 @@ const struct pd_tr_entry pd_tr_table[733] = {
     { "SHOW IT", { "SHOW IT", "AFFICHER", "ZEIGEN", "MOSTRA", "MOSTRAR", "MOSTRAR", "MOSTRAR" } },
     { "SHOW ME", { "SHOW ME", "MONTRER", "ZEIG MAL", "MOSTRA", "VER", "MOSTRAR", "MOSTRAR" } },
     { "SHOWN", { "SHOWN", "AFFICHÉ", "SICHTBAR", "VISIBILE", "VISIBLE", "VISÍVEL", "VISÍVEL" } },
+    { "SIDE BARS", { "SIDE BARS", "BANDES LATÉRALES", "SEITENBALKEN", "BANDE LATERALI", "BANDAS LATERALES", "BARRAS LATERAIS", "BARRAS LATERAIS" } },
     { "SIDE PANEL", { "SIDE PANEL", "PANNEAU LATÉRAL", "SEITENLEISTE", "PANNELLO LATERALE", "PANEL LATERAL", "PAINEL LATERAL", "PAINEL LATERAL" } },
     { "SIGN IN", { "SIGN IN", "CONNEXION", "ANMELDEN", "ACCEDI", "INICIAR SESIÓN", "ENTRAR", "INICIAR SESSÃO" } },
     { "SIGN OUT", { "SIGN OUT", "DÉCONNEXION", "ABMELDEN", "ESCI", "CERRAR SESIÓN", "SAIR", "TERMINAR SESSÃO" } },
@@ -656,6 +670,7 @@ const struct pd_tr_entry pd_tr_table[733] = {
     { "TURN ON", { "TURN ON", "ACTIVER", "EINSCHALTEN", "ATTIVA", "ACTIVAR", "ATIVAR", "ATIVAR" } },
     { "Tabs that aren't on the tab bar are here. Pick the bar's tabs in TAB BAR.", { "Tabs that aren't on the tab bar are here. Pick the bar's tabs in TAB BAR.", "Les onglets absents de la barre sont ici. Choisissez ceux de la barre dans BARRE D'ONGLETS.", "Tabs, die nicht in der Leiste sind, findest du hier. Wähle die Tabs der Leiste unter TAB-LEISTE.", "Le schede fuori dalla barra sono qui. Scegli quelle della barra in BARRA SCHEDE.", "Las pestañas que no están en la barra están aquí. Elige las de la barra en BARRA PESTAÑAS.", "As abas fora da barra ficam aqui. Escolha as da barra em BARRA DE ABAS.", "Os separadores fora da barra ficam aqui. Escolha os da barra em BARRA DE SEPARADORES." } },
     { "Take one step and it hatches.", { "Take one step and it hatches.", "Faites un pas et il éclot.", "Mach einen Schritt, dann schlüpft es.", "Fai un passo e si schiude.", "Da un paso y eclosionará.", "Dê um passo e ele choca.", "Dá um passo e ele choca." } },
+    { "That file is empty", { "That file is empty", "Ce fichier est vide", "Die Datei ist leer", "Il file è vuoto", "El archivo está vacío", "O arquivo está vazio", "O ficheiro está vazio" } },
     { "The POKéDEX shows once the game", { "The POKéDEX shows once the game", "Le POKéDEX s'affiche quand le jeu", "Der POKéDEX erscheint, sobald das Spiel", "Il POKéDEX appare quando il gioco", "La POKéDEX aparece cuando el juego", "A POKéDEX aparece quando o jogo", "A POKéDEX aparece quando o jogo" } },
     { "The QUICK MENU opens the PC, flies, gets on your bike or saves a state without leaving the field.", { "The QUICK MENU opens the PC, flies, gets on your bike or saves a state without leaving the field.", "Le MENU RAPIDE ouvre le PC, fait voler, sort le vélo ou sauve un état sans quitter la carte.", "Das SCHNELLMENÜ öffnet den PC, fliegt, steigt aufs Rad oder sichert einen Savestate, direkt unterwegs.", "Il MENU RAPIDO apre il PC, vola, prende la bici o salva uno stato senza lasciare la mappa.", "El MENÚ RÁPIDO abre el PC, vuela, saca la bici o guarda un estado sin salir del mapa.", "O MENU RÁPIDO abre o PC, voa, pega a bicicleta ou salva um estado sem sair do mapa.", "O MENU RÁPIDO abre o PC, voa, tira a bicicleta ou guarda um estado sem sair do mapa." } },
     { "The bag is empty.", { "The bag is empty.", "Le sac est vide.", "Der Beutel ist leer.", "La borsa è vuota.", "La mochila está vacía.", "A mochila está vazia.", "A mochila está vazia." } },
@@ -737,4 +752,4 @@ const struct pd_tr_entry pd_tr_table[733] = {
     { "♀ ONLY", { "♀ ONLY", "♀ SEULEMENT", "NUR ♀", "SOLO ♀", "SOLO ♀", "SÓ ♀", "SÓ ♀" } },
     { "♂ ONLY", { "♂ ONLY", "♂ SEULEMENT", "NUR ♂", "SOLO ♂", "SOLO ♂", "SÓ ♂", "SÓ ♂" } },
 };
-const int pd_tr_table_count = 733;
+const int pd_tr_table_count = 748;

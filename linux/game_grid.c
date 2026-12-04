@@ -438,7 +438,8 @@ void game_grid_draw(struct game_grid *g, struct pd_canvas *c) {
     g->scrollY = 0;
   g->follow = false;
   clamp_scroll(g);
-  pd_fill(c, 0, 0, c->w, c->h, p.page);
+  if (!pd_look_backdrop(c)) // MY LOOK's APP BACKGROUND, else the theme's page
+    pd_fill(c, 0, 0, c->w, c->h, p.page);
   g->artCount = 0;
   pd_clip(c, 0, g->gridTop, c->w, g->gridBottom - g->gridTop);
   for (int i = 0; i < g->count; i++)

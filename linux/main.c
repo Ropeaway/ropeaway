@@ -59,6 +59,7 @@
 #include "day_night.h"
 #include "bps.h"
 #include "bezel.h"
+#include "my_look.h"
 #include "wing_toast.h"
 #include "shader.h"
 #include "slang.h"
@@ -2062,9 +2063,18 @@ static int wingLook = POCKET_WING_COMFY;          // WING LOOK (backdrop.h)
 /* The look outside a game: THEME and DARK MODE (pd_look_apply), then APP THEME's windows over them. */
 static void library_look(const struct pd_settings *st) {
   pd_look_apply(NULL, st);
+  pd_look_picture = my_look_app(root, st); // MY LOOK's APP BACKGROUND, behind the game list and SETTINGS
   app_theme_menus(st->appTheme);
   if (st->appTheme != APP_THEME_CLASSIC)
     pd_modern = false; // APP THEME's windows win outside a game; VIEW MODERN dresses CLASSIC's menus and the companion
+}
+/* After a game: the game list's own look again (its THEME, and MY LOOK's APP BACKGROUND rather than the companion's). */
+static void library_look_again(void) {
+  char ini[1100];
+  snprintf(ini, sizeof ini, "%s/settings.ini", root);
+  struct pd_settings st;
+  pd_settings_load(&st, ini);
+  library_look(&st);
 }
 
 static uint32_t panel_back(void) {
@@ -2168,6 +2178,50 @@ static int bezelStyle = BEZEL_STYLE_THEME, bezelSlots[BEZEL_SLOTS];
 static SDL_Texture *bezelGlow; // GLOW: the game's frame, tiny, stretched back up (a blur for free)
 static SDL_Texture *bezelGlowSource;
 static SDL_Rect bezelGlowSourceRect;
+static int sideBars;                           // SIDE BARS in a game (pd_ui.h's pd_side_bars)
+static const struct pd_picture *sideBarPic[2]; // MY PICTURES' LEFT BAR and RIGHT BAR (my_look.h); NULL: none
+/* SIDE BARS: the room left and right of the game BLACK, or the player's own pictures there, cropped to fill. */
+static void side_bars(int ow, int oh) {
+  static SDL_Texture *tex[2];
+  static unsigned gen[2];
+  if (sideBars == PD_SIDE_BARS_BLACK) {
+    SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
+    SDL_RenderClear(renderer);
+    return;
+  }
+  if (sideBars != PD_SIDE_BARS_PICTURES)
+    return;
+  int right = lastGameRect.x + lastGameRect.w;
+  SDL_Rect room[2] = {{0, 0, lastGameRect.x, oh}, {right, 0, ow - right, oh}};
+  for (int i = 0; i < 2; i++) {
+    const struct pd_picture *p = sideBarPic[i];
+    if (!p || room[i].w <= 0 || room[i].h <= 0)
+      continue;
+    if (!tex[i] || gen[i] != p->gen) {
+      if (tex[i])
+        SDL_DestroyTexture(tex[i]);
+      tex[i] = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_RGB888, SDL_TEXTUREACCESS_STATIC, p->w, p->h);
+      if (!tex[i])
+        continue;
+      SDL_UpdateTexture(tex[i], NULL, p->px, p->w * 4);
+      gen[i] = p->gen;
+    }
+    // The picture's middle, at the room's shape.
+    SDL_Rect src = {0, 0, p->w, p->h};
+    if ((long)p->w * room[i].h > (long)p->h * room[i].w) {
+      src.w = (int)((long)p->h * room[i].w / room[i].h);
+      src.x = (p->w - src.w) / 2;
+    } else {
+      src.h = (int)((long)p->w * room[i].h / room[i].w);
+      src.y = (p->h - src.h) / 2;
+    }
+    if (src.w < 1)
+      src.w = 1;
+    if (src.h < 1)
+      src.h = 1;
+    SDL_RenderCopy(renderer, tex[i], &src, &room[i]);
+  }
+}
 static bool render_game(unsigned gw, unsigned gh) {
   canvasAt.w = 0; // only the game: nothing to tap until a canvas goes over it
   int ow, oh;
@@ -2226,6 +2280,7 @@ static bool render_game(unsigned gw, unsigned gh) {
   }
   set_color(pocket_backdrop_for(background).outside, 255);
   SDL_RenderClear(renderer);
+  side_bars(ow, oh);
   SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
   if (pocket_shader_active()) {
     // SHADER / COLORS: a filtered copy of the same pixels (shader.cpp), drawn into the same rectangle.
@@ -5284,6 +5339,7 @@ static void pc_play(const char *path) {
   reduceMotion = st.reduceMotion;
   background = pocket_background_resolve(st.background, oledBlack, st.darkMode);
   pd_look_apply(NULL, &st);
+  pd_look_picture = my_look_companion(root, &st); // MY LOOK: the companion's picture behind its tabs
   // The game's folder name as DATA/pc's folder for it.
   char stem[200];
   {
@@ -6040,7 +6096,9 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
       snprintf(pd_ds_preset, sizeof pd_ds_preset, "%s", st.shaderPreset); // SHADER > PRESET's pick
       pd_ds_cheats_saved = ds_cheats_saved;
     }
+    pd_look_picture = NULL; // MY LOOK: DS games keep their own look for now
     appError = pd_ds_run(path, root, maxFrames, shot, renderer, ds_running);
+    library_look_again();
     // The DS backend owns its device while running. Restore the normal host's
     // device for the next GB/GBA game selected without restarting the app.
     audio_open();
@@ -6058,7 +6116,9 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
     pd_n3ds_xbox_layout = buttonLayout == PD_LAYOUT_XBOX;
     pd_n3ds_present = timed_present;
     pd_n3ds_point = pd_host_point;
+    pd_look_picture = NULL;
     appError = pd_n3ds_run(path, root, maxFrames, shot, renderer, n3ds_running);
+    library_look_again();
     audio_open();
     audioLost = !audio;
     held = pressed = 0;
@@ -6385,6 +6445,7 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
   uint32_t hatchPers = 0;
   host.hasResume = true;
   host.hasView = true; // VIEW: RETRO / MODERN (pd_style's pd_modern)
+  host.hasMyLook = true; // MY LOOK: SIDE BARS and COMPANION BACKGROUND (the pictures are added in the game list)
   host.hasTips = true;
   host.hasLanguage = true;
   host.hasRecap = true;
@@ -6565,6 +6626,12 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
       panelGen++;
     }
     gameScaling = settings.aspect == PD_ASPECT_ORIGINAL || !wideSupported ? settings.scaling : PD_SCALE_INTEGER;
+    // MY LOOK: the companion's picture and SIDE BARS as the settings say now (decoded once, then kept).
+    host.lookPictures = my_look_pictures(root);
+    pd_look_picture = my_look_companion(root, &settings);
+    sideBars = settings.sideBars;
+    sideBarPic[0] = my_look_bar(root, &settings, false);
+    sideBarPic[1] = my_look_bar(root, &settings, true);
     events();
     audio_check();
     repeat_directions();
@@ -8116,6 +8183,7 @@ cleanup:
   c->deinit(c);
   free(romdata);
   held = pressed = 0;
+  library_look_again();
 }
 #ifndef POCKET_VERSION
 #define POCKET_VERSION "dev"
@@ -9127,6 +9195,7 @@ enum {
   ROW_TV_SAFE,
   ROW_DISCORD,
   ROW_CHALLENGES,
+  ROW_MY_LOOK,
   ROW_BEZEL_SLOT0 = 80,
   ROW_PAD_RESET,
   ROW_KEY_RESET,
@@ -9197,6 +9266,194 @@ static bool app_theme_new(void) {
   snprintf(ini, sizeof ini, "%s/new.ini", root);
   return pd_new_tags(ini, (long long)time(NULL)) & 1u << PD_NEW_APP_THEME;
 }
+/* MY LOOK (upstream's CustomLook): the player's own pictures behind the game list (APP BACKGROUND), behind the
+ * companion (COMPANION BACKGROUND) and beside the game (SIDE BARS). A row's A opens its choices; a picture dropped on
+ * the window goes to the row selected. The pictures are kept in DATA/look (my_look.h). */
+enum { LOOK_ROW_APP = 1, LOOK_ROW_COMPANION, LOOK_ROW_BARS, LOOK_ROW_LEFT, LOOK_ROW_RIGHT };
+static int look_row_slot(int id) {
+  return id == LOOK_ROW_APP         ? PD_LOOK_SLOT_APP
+         : id == LOOK_ROW_COMPANION ? PD_LOOK_SLOT_COMPANION
+         : id == LOOK_ROW_LEFT      ? PD_LOOK_SLOT_LEFT_BAR
+         : id == LOOK_ROW_RIGHT     ? PD_LOOK_SLOT_RIGHT_BAR
+                                    : -1;
+}
+/* FILE kept as SLOT's picture, and worn at once: the background set to it, SIDE BARS to MY PICTURES. */
+static void my_look_use(struct pd_settings *st, const char *ini, int slot, const char *file) {
+  char err[96];
+  if (!my_look_add(root, slot, file, err, sizeof err)) {
+    char line[160];
+    snprintf(line, sizeof line, "Not added: %s", err);
+    notice(line);
+    return;
+  }
+  if (slot == PD_LOOK_SLOT_APP)
+    st->appBackground = PD_LOOK_BG_PICTURE;
+  else if (slot == PD_LOOK_SLOT_COMPANION)
+    st->companionBackground = PD_LOOK_BG_PICTURE;
+  else
+    st->sideBars = PD_SIDE_BARS_PICTURES;
+  pd_settings_save(st, ini);
+  notice(slot == PD_LOOK_SLOT_APP         ? "Picture set: it's behind the game list and SETTINGS now"
+         : slot == PD_LOOK_SLOT_COMPANION ? "Picture set: it's behind the companion now"
+                                          : "Picture set: it's beside the game now, when the game doesn't fill the screen");
+}
+/* REMOVE PICTURE, asked first; what showed it goes back to DEFAULT. */
+static void my_look_drop(struct pd_settings *st, const char *ini, int slot) {
+  static const char *const ask[] = {"KEEP IT", "REMOVE"};
+  if (menu_pick("REMOVE PICTURE?", ask, 2, 0) != 1)
+    return;
+  my_look_remove(root, slot);
+  unsigned has = my_look_pictures(root);
+  if (slot == PD_LOOK_SLOT_APP) {
+    st->appBackground = PD_LOOK_BG_DEFAULT;
+    if (st->companionBackground == PD_LOOK_BG_SAME_AS_APP)
+      st->companionBackground = PD_LOOK_BG_DEFAULT;
+  } else if (slot == PD_LOOK_SLOT_COMPANION) {
+    if (st->companionBackground == PD_LOOK_BG_PICTURE)
+      st->companionBackground = PD_LOOK_BG_DEFAULT;
+  } else if (!(has & (1u << PD_LOOK_SLOT_LEFT_BAR | 1u << PD_LOOK_SLOT_RIGHT_BAR)) &&
+             st->sideBars == PD_SIDE_BARS_PICTURES)
+    st->sideBars = PD_SIDE_BARS_DEFAULT;
+  pd_settings_save(st, ini);
+}
+static void my_look_screen(void) {
+  char ini[1100];
+  snprintf(ini, sizeof ini, "%s/settings.ini", root);
+  int selected = -1;
+  while (running) {
+    struct pd_settings st;
+    pd_settings_load(&st, ini);
+    library_look(&st); // the page itself shows the APP BACKGROUND as it is now
+    unsigned has = my_look_pictures(root);
+    bool app = has & 1u << PD_LOOK_SLOT_APP, comp = has & 1u << PD_LOOK_SLOT_COMPANION;
+    bool left = has & 1u << PD_LOOK_SLOT_LEFT_BAR, right = has & 1u << PD_LOOK_SLOT_RIGHT_BAR;
+    static char rows[12][96];
+    const char *items[12];
+    int ids[12], n = 0;
+#define ROW(id, ...)                                                                                                   \
+  do {                                                                                                                 \
+    snprintf(rows[n], sizeof rows[n], __VA_ARGS__);                                                                    \
+    ids[n++] = (id);                                                                                                   \
+  } while (0)
+    ROW(0, PD_MENU_GROUP "BACKGROUNDS");
+    ROW(LOOK_ROW_APP, "APP BACKGROUND\t%s", pd_look_bg_name(app ? st.appBackground : PD_LOOK_BG_DEFAULT));
+    ROW(LOOK_ROW_COMPANION, "COMPANION BACKGROUND\t%s",
+        pd_look_bg_name((st.companionBackground == PD_LOOK_BG_PICTURE && !comp) ||
+                                (st.companionBackground == PD_LOOK_BG_SAME_AS_APP && !app)
+                            ? PD_LOOK_BG_DEFAULT
+                            : st.companionBackground));
+    ROW(0, PD_MENU_GROUP "SIDE BARS");
+    ROW(LOOK_ROW_BARS, "SIDE BARS\t%s",
+        pd_side_bars_name(st.sideBars == PD_SIDE_BARS_PICTURES && !left && !right ? PD_SIDE_BARS_DEFAULT : st.sideBars));
+    ROW(LOOK_ROW_LEFT, "LEFT BAR\t%s", left ? "PICTURE" : "NONE");
+    ROW(LOOK_ROW_RIGHT, "RIGHT BAR\t%s", right ? "PICTURE" : "NONE");
+    ROW(0, PD_MENU_MUTED "PNG, JPEG, GIF OR BMP. DROP ONE ON THE WINDOW FOR THE ROW PICKED");
+#undef ROW
+    for (int i = 0; i < n; i++)
+      items[i] = rows[i];
+    struct pd_menu m;
+    pd_menu_init(&m, "MY LOOK", items, n);
+    if (selected >= 0 && selected < n && pd_menu_pickable(&m, selected))
+      m.selected = selected;
+    else if (!pd_menu_pickable(&m, m.selected))
+      pd_menu_move(&m, 1);
+    int pick = -1;
+    bool back = false;
+    while (running && pick < 0 && !back) {
+      events();
+      repeat_directions();
+      menu_script();
+      if (down(B) || down(MENU))
+        back = true;
+      if (down(UP))
+        pd_menu_move(&m, -1);
+      if (down(DOWN))
+        pd_menu_move(&m, 1);
+      if (down(A) && pd_menu_pickable(&m, m.selected))
+        pick = m.selected;
+      int tapped = menu_taps(&m);
+      if (tapped >= 0)
+        pick = tapped;
+      if (droppedFile) {
+        // A picture dropped on the window: the selected row's (SIDE BARS' own row: the left bar's).
+        int slot = look_row_slot(ids[m.selected]);
+        if (ids[m.selected] == LOOK_ROW_BARS)
+          slot = PD_LOOK_SLOT_LEFT_BAR;
+        char file[POCKET_FOLDER_MAX];
+        snprintf(file, sizeof file, "%s", droppedFile);
+        free(droppedFile);
+        droppedFile = NULL;
+        if (slot >= 0) {
+          my_look_use(&st, ini, slot, file);
+          break;
+        }
+      }
+      companion_canvas();
+      pd_menu_draw(&m, &canvas);
+      if (menu_frame())
+        return;
+    }
+    selected = m.selected;
+    if (!running || back)
+      return;
+    if (pick < 0)
+      continue; // a dropped picture: the rows again
+    int id = ids[pick], slot = look_row_slot(id);
+    const char *opts[6];
+    int vals[6], count = 0, now = 0;
+    enum { OPT_CHOOSE = 100, OPT_REMOVE };
+#define OPT(text, v)                                                                                                   \
+  do {                                                                                                                 \
+    opts[count] = (text);                                                                                              \
+    vals[count++] = (v);                                                                                               \
+  } while (0)
+    if (id == LOOK_ROW_APP || id == LOOK_ROW_COMPANION) {
+      bool own = id == LOOK_ROW_APP ? app : comp;
+      int cur = id == LOOK_ROW_APP ? st.appBackground : st.companionBackground;
+      OPT(pd_look_bg_name(PD_LOOK_BG_DEFAULT), PD_LOOK_BG_DEFAULT);
+      if (own)
+        OPT(pd_look_bg_name(PD_LOOK_BG_PICTURE), PD_LOOK_BG_PICTURE);
+      if (id == LOOK_ROW_COMPANION && app)
+        OPT(pd_look_bg_name(PD_LOOK_BG_SAME_AS_APP), PD_LOOK_BG_SAME_AS_APP);
+      for (int i = 0; i < count; i++)
+        if (vals[i] == cur)
+          now = i;
+    } else if (id == LOOK_ROW_BARS) {
+      OPT(pd_side_bars_name(PD_SIDE_BARS_DEFAULT), PD_SIDE_BARS_DEFAULT);
+      OPT(pd_side_bars_name(PD_SIDE_BARS_BLACK), PD_SIDE_BARS_BLACK);
+      if (left || right)
+        OPT(pd_side_bars_name(PD_SIDE_BARS_PICTURES), PD_SIDE_BARS_PICTURES);
+      for (int i = 0; i < count; i++)
+        if (vals[i] == st.sideBars)
+          now = i;
+    }
+    if (slot >= 0) {
+      OPT("CHOOSE A PICTURE", OPT_CHOOSE);
+      if (has & 1u << slot)
+        OPT("REMOVE PICTURE", OPT_REMOVE);
+    }
+#undef OPT
+    int at = menu_pick(rows[pick], opts, count, now);
+    if (at < 0)
+      continue;
+    int v = vals[at];
+    if (v == OPT_CHOOSE) {
+      char file[POCKET_FOLDER_MAX];
+      if (browse_path(file, sizeof file, ".png|.jpg|.jpeg|.gif|.bmp", "PICK A PICTURE"))
+        my_look_use(&st, ini, slot, file);
+    } else if (v == OPT_REMOVE)
+      my_look_drop(&st, ini, slot);
+    else {
+      if (id == LOOK_ROW_APP)
+        st.appBackground = v;
+      else if (id == LOOK_ROW_COMPANION)
+        st.companionBackground = v;
+      else
+        st.sideBars = v;
+      pd_settings_save(&st, ini);
+    }
+  }
+}
 static bool steamAllWanted; // ADD ALL TO STEAM was picked in SETTINGS
 /* The page SETTINGS opens on (a game's OPTIONS opens GAME BUTTONS alone: B there leaves). */
 static int settingsStart = PAGE_SET_HOME;
@@ -9251,6 +9508,7 @@ static int settings_page(bool *foldersChanged) {
         ROW(ROW_TV_SAFE, "TV SAFE AREA\t%s", SAFE[st.tvSafe >= 0 && st.tvSafe < 3 ? st.tvSafe : 0]);
       }
       ROW(ROW_APP_VIEW, "%sVIEW\t%s", view_new() ? PD_MENU_NEW : "", st.viewModern ? "MODERN" : "RETRO");
+      ROW(ROW_MY_LOOK, "%sMY LOOK" PD_MENU_PAGE, menu_new(PD_NEW_MY_LOOK) ? PD_MENU_NEW : "");
       ROW(ROW_VIEW, "COMPANION VIEW\t%s", views[st.companionView].name);
       if (dsLayouts) {
         // While DOCKED the row is the TV's own pick (docked.h).
@@ -9517,6 +9775,10 @@ static int settings_page(bool *foldersChanged) {
     case ROW_HOTKEYS:
       homeRow = pick;
       page = id == ROW_DISPLAY ? PAGE_SET_DISPLAY : id == ROW_BUTTONS ? PAGE_SET_BUTTONS : PAGE_SET_HOTKEYS;
+      save = false;
+      break;
+    case ROW_MY_LOOK:
+      my_look_screen();
       save = false;
       break;
     case ROW_FOLDERS:
