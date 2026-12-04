@@ -5,6 +5,7 @@
 
 void launch_args_parse(int argc, char **argv, struct launch_args *a) {
   memset(a, 0, sizeof *a);
+  a->docked = -1;
   for (int i = 1; i < argc; i++) {
     const char *s = argv[i];
     if (!strcmp(s, "--version"))
@@ -15,6 +16,8 @@ void launch_args_parse(int argc, char **argv, struct launch_args *a) {
       a->screen = LAUNCH_SCREEN_FULL;
     else if (!strcmp(s, "--windowed") || !strcmp(s, "-w"))
       a->screen = LAUNCH_SCREEN_WINDOW;
+    else if (!strcmp(s, "--docked") || !strcmp(s, "--handheld"))
+      a->docked = s[2] == 'd';
     else if (!strcmp(s, "--data") && i + 1 < argc)
       a->data = argv[++i];
     else if (!strcmp(s, "--save") && i + 1 < argc)
@@ -62,6 +65,8 @@ const char *launch_usage(void) {
          "                    it starts straight away, and closing it closes PokeDaisy (back to your launcher)\n"
          "  --fullscreen, -f  start full screen (your FULLSCREEN choice is left as it is)\n"
          "  --windowed, -w    start in a window\n"
+         "  --docked          play this run DOCKED (on a TV with a controller), whatever SETTINGS says\n"
+         "  --handheld        play this run as a handheld, whatever SETTINGS says\n"
          "  --data FOLDER     use another data folder than the one beside the program\n"
          "  --version         print the version\n"
          "  --help, -h        this text\n"

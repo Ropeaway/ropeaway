@@ -13,6 +13,7 @@ struct launch_args {
   const char *shot; // --shot FILE.png (a headless look)
   int frames;       // --frames N (a headless look)
   int screen;       // --fullscreen / --windowed: LAUNCH_SCREEN_*
+  int docked;       // --docked 1 / --handheld 0 (DOCKED for this run, docked.h), -1 neither
   bool help, version;
   const char *unknown; // the first option it doesn't know ("--x"), ignored but told about
 };

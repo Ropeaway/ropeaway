@@ -3,7 +3,7 @@ title: Steam, Playnite and other launchers
 summary: Start your games in PokeDaisy on Windows and Linux from Steam, a Steam Deck, Playnite, LaunchBox, the Xbox app or Winhanced, full screen and straight into the game.
 section: start
 order: 93
-keywords: [steam, big picture, steam deck, deck, game mode, steamos, non-steam game, add a non-steam game, launch options, steam rom manager, srm, playnite, launchbox, big box, xbox app, xbox full screen experience, full screen experience, fse, rog xbox ally, my library, winhanced, frontend, launcher, command line, arguments, --fullscreen, --windowed, --data, steamgriddb, grid, capsule, artwork, emulator, custom emulator]
+keywords: [steam, big picture, steam deck, deck, game mode, steamos, non-steam game, add a non-steam game, launch options, steam rom manager, srm, playnite, launchbox, big box, xbox app, xbox full screen experience, full screen experience, fse, rog xbox ally, my library, winhanced, frontend, launcher, command line, arguments, --fullscreen, --windowed, --docked, --handheld, --data, steamgriddb, grid, capsule, artwork, emulator, custom emulator]
 ---
 
 Rather browse every game you own in one place, like Steam's Big Picture or Playnite? Any launcher that can start a
@@ -20,6 +20,8 @@ The program is `PokeDaisy.exe` on Windows and `PokeDaisy` on Linux. After it, pu
 | the game's file | Starts that game: a `.gba`, `.gbc`, `.gb` or `.nds` file, zipped ones too, or a PC fan game's folder. Leave it out for the game list. |
 | `--fullscreen` or `-f` | Starts full screen this time. Your `FULLSCREEN` choice stays as it is. |
 | `--windowed` or `-w` | Starts in a window this time. |
+| `--docked` | Plays this run `DOCKED`, as on a TV with a controller, whatever `SETTINGS` says. See [Docked](windows.md#docked-playing-on-a-tv-or-monitor). |
+| `--handheld` | Plays this run as a handheld, whatever `SETTINGS` says. |
 | `--data FOLDER` | Uses another data folder than the one beside the program. |
 | `--help` | Lists these. |
 
