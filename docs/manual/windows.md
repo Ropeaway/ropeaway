@@ -757,6 +757,36 @@ rule. It takes the top level of the next leader you haven't beaten as your cap:
 shows that level in orange. It follows the guide, so games without a `NEXT BOSS`
 page have no cap.
 
+## The HOME tab
+
+`HOME` is the first tab, the house at the start of the bar, and the companion
+opens on it in GBA and Game Boy games. It puts the things you check most on one
+page:
+
+- Along the top, a status bar with your game's name, your money, the time on
+  your computer's clock and, on a laptop, how much battery is left.
+- `PARTY`: your six, with each one's level and HP. Tap one to open its summary.
+- `MAP`: the region with you on it and the name of the place you're in. Tap it
+  to open `MAP`. When the game has no map to draw, it's a line with the place's
+  name.
+- `TRAINER`: your badges, your play time and how many you've caught and seen.
+  Tap it to open your trainer card.
+- Along the bottom, shortcuts to tabs that aren't on the bar.
+
+HOME fits itself to the companion's size. In a small window the party becomes
+a column of icons and the shortcuts show icons alone; in a wide one the map gets
+a column of its own, and in a tall one it goes across the top. Nothing scrolls:
+a card that doesn't fit is left out until the window is bigger.
+
+When you open a tab from HOME, BACK takes you back to HOME.
+
+To choose what HOME shows, open `SETTINGS` and pick `HOME TAB` in the
+`COMPANION` group. Under `CARDS`, pick a card to switch it between `SHOWN` and
+`HIDDEN`. Under `SHORTCUTS`, switch each tab `ON` or `OFF`: up to six sit along
+the bottom, in the tab bar's order. Your choice is shared by every game. Don't
+want HOME? Hide it in `TAB BAR` like any other tab, and the companion opens on
+`PARTY` instead. A DS game's companion has no HOME.
+
 ## Where the settings are
 
 The companion's `SETTINGS` has the same groups in the same order as the app on
@@ -772,7 +802,7 @@ sense on a phone (touch controls, the second screen, sign ins) are left out.
 | `GAMEPLAY` | `WILD ENCOUNTERS`, `AUTO-RUN`, `RUN INDOORS`, `INSTANT TEXT`, `REUSABLE TMS`, `TRADE EVOS`, `SHINY ODDS`, `NUZLOCKE`, `CHEATS` (GBA games) | `LEVEL CAP` |
 | `SCREEN` | `ASPECT`, `ZOOM`, `AUTO ZOOM IN`, `LOOK AROUND`, `HUD`, `DISPLAY OPTIONS`, `COMPANION VIEW`, `THEME`, `DARK MODE`, `FPS / CPU` | `COMPANION VIEW` adds `BATTLE WINGS`, `WINGS`, `GLASS DRAWER` and `STEP BACK` |
 | `SCREEN` > `DISPLAY OPTIONS` | `SHADER`, `COLORS`, `FILTER`, `GRID`, `DIM COMPANION`, `BACKGROUND`, `UI SIZE`, `WING ROOM`, `WING LOOK`, `STRETCH`, `REDUCE MOTION` | `FULLSCREEN`, `ORIENTATION`, `GAME TOUCH` |
-| `COMPANION` | `BATTLE INFO`, `BATTLE HINTS`, `BATTLE VIEW`, `ONE-TAP MOVES`, `FOE IVS`, `BATTLE FOCUS`, `TAB BAR` | |
+| `COMPANION` | `BATTLE INFO`, `BATTLE HINTS`, `BATTLE VIEW`, `ONE-TAP MOVES`, `FOE IVS`, `BATTLE FOCUS`, `TAB BAR`, `HOME TAB` | |
 | `CONTROLS` | `GAME BUTTONS`, `HOTKEYS`, `QUICK MENU` | `RUMBLE`; `CONTROL HINTS` (the controls under a PC fan game's picture, on at first); `GAME BUTTONS` > `BUTTON LAYOUT`; `HOTKEYS` sets which button opens the quick menu, the companion and the HUD cursor |
 | `APP` | | `BATTERY SAVER`, `THIS GAME ONLY`, `RESUME GAMES`, `CHECK FOR UPDATES` |
 

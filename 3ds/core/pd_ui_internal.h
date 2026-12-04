@@ -105,6 +105,10 @@ enum {
     HIT_NUZ_ON = 41100,    // NUZLOCKE's TURN ON
     HIT_NUZ_LIST = 41101,  // its list (a drag scrolls it)
     HIT_CHEAT_ROW = 42000, // + a cheat in SETTINGS > CHEATS (up to 4000)
+    HIT_HOME_SLOT = 6200,      // + party slot: HOME's party card
+    HIT_HOME_MAP = 6210,       // HOME's MAP card
+    HIT_HOME_TRAINER = 6211,   // HOME's TRAINER card
+    HIT_HOME_SHORTCUT = 6220,  // + enum pd_tab: a HOME shortcut
     HIT_OPEN_CARD = 3100,
     HIT_CARD = 3101,
 };
@@ -184,17 +188,24 @@ enum setting_row {
     SETTING_CHEAT_REMOVE, // ... REMOVE / DONE
     SETTING_CHEAT_BUILTIN, // ... + a BUILT IN kind
     SETTING_CHEAT_BUILTIN_END = SETTING_CHEAT_BUILTIN + 2,
+    SETTING_PAGE_HOME_TAB, // fullSettings: HOME TAB's page (PAGE_HOME_TAB) ...
+    SETTING_HOME_CARD,     // ... + a card: 0 PARTY, 1 MAP, 2 TRAINER (SHOWN / HIDDEN)
+    SETTING_HOME_CARD_END = SETTING_HOME_CARD + 2,
+    SETTING_HOME_SHORTCUT, // ... + an index into UI_BAR_CHOICE: that tab a shortcut or not
+    SETTING_HOME_SHORTCUT_END = SETTING_HOME_SHORTCUT + 10,
 };
-_Static_assert(SETTING_CHEAT_BUILTIN_END < 100, "HIT_SETTING + a row stays under HIT_OPTION");
+_Static_assert(SETTING_HOME_SHORTCUT_END < 100, "HIT_SETTING + a row stays under HIT_OPTION");
 // SETTINGS' pages (ui->settingsPage): HOME, then one per SETTING_PAGE_* row in their order.
-enum settings_page { PAGE_HOME, PAGE_SPEED, PAGE_DISPLAY, PAGE_BUTTONS, PAGE_HOTKEYS, PAGE_QUICK, PAGE_CHEATS };
+enum settings_page { PAGE_HOME, PAGE_SPEED, PAGE_DISPLAY, PAGE_BUTTONS, PAGE_HOTKEYS, PAGE_QUICK, PAGE_CHEATS, PAGE_HOME_TAB };
+// SETTINGS > HOME TAB's rows hit (pd_ui_settings.c): true when [id] was one of them.
+bool ui_home_tab_act(struct pd_ui* ui, int id);
 // SETTINGS > CHEATS' rows hit (pd_ui_settings.c): true when [id] was one of them.
 bool ui_cheats_act(struct pd_ui* ui, int id);
 
 int ui_settings_follow(int scroll, int y, int height);
 
 // The tabs TAB BAR offers, in the bar's order.
-#define UI_BAR_CHOICES 10
+#define UI_BAR_CHOICES 11
 extern const enum pd_tab UI_BAR_CHOICE[UI_BAR_CHOICES];
 const char* ui_tab_label(enum pd_tab t);
 
@@ -267,6 +278,15 @@ bool ui_dex_act(struct pd_ui* ui, int id);
 bool ui_guide_act(struct pd_ui* ui, int id);
 bool ui_battle_act(struct pd_ui* ui, int id);
 bool ui_card_act(struct pd_ui* ui, int id);
+// HOME (pd_ui_home.c): the tab, a tap on it, its chip's icon and its MORE tile.
+void ui_home_tab(struct pd_ui* ui, struct pd_canvas* c, const struct pd_game* g, const struct pd_snapshot* s,
+                 const struct pd_host_info* host);
+bool ui_home_act(struct pd_ui* ui, int id);
+extern const struct pd_mono PD_ICON_HOME;
+extern const struct pd_art PD_TAB_HOME_ART;
+// The region map round the player in (x, y, w, h), one map pixel a canvas pixel where it fits (MAP's art, the player's
+// head, the place's cursor); false when the game has no map art.
+bool ui_map_window(struct pd_canvas* c, const struct pd_game* g, const struct pd_snapshot* s, int x, int y, int w, int h);
 void ui_card_tab(struct pd_ui* ui, struct pd_canvas* c, const struct pd_game* g, const struct pd_snapshot* s);
 bool ui_card_tick(struct pd_ui* ui, unsigned ms);
 
