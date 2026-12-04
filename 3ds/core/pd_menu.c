@@ -154,6 +154,15 @@ void pd_menu_draw(struct pd_menu* m, struct pd_canvas* c) {
         if (ln >= (int) sizeof(label)) ln = (int) sizeof(label) - 1;
         memcpy(label, item, (size_t) ln);
         label[ln] = 0;
+        // NEW: the tag right after the label's text (as ui_new_badge), the value kept clear of it.
+        const bool fresh = label[0] == PD_MENU_NEW[0];
+        if (fresh) memmove(label, label + 1, strlen(label));
+        const int badgeW = fresh ? pd_text_width("NEW") + 8 + 6 : 0;
+        if (fresh) {
+            int bx = x + 6 + pd_text_width(label) + 6, by = ry + (ROW_H - 14) / 2;
+            pd_round_rect(c, bx, by, badgeW - 6, 14, 3, PD_NEW_BADGE);
+            pd_text(c, bx + 4, by - 2, "NEW", PD_BADGE_TEXT, PD_NO_SHADOW);
+        }
         bool muted = value && value[0] == PD_MENU_MUTED[0];
         int right = x + iw - 6 - (page ? 10 : 0);
         if (page) pd_triangle(c, x + iw - 12, ry + 5, 4, PD_RIGHT, muted ? PD_MUTED : PD_VALUE);
@@ -166,13 +175,13 @@ void pd_menu_draw(struct pd_menu* m, struct pd_canvas* c) {
             memcpy(v, vs, (size_t) vn);
             v[vn] = 0;
             // The app's OPTION rows: labels in the left part, values from 55% (further right past a long label).
-            int vx = x + 6 + iw * 55 / 100, past = x + 6 + pd_text_width(label) + 10;
+            int vx = x + 6 + iw * 55 / 100, past = x + 6 + pd_text_width(label) + badgeW + 10;
             if (vx < past) vx = past;
-            pd_text_fit(c, x + 6, ty, vx - x - 12, label, muted ? PD_MUTED : PD_LABEL, muted ? PD_MUTED_SHADOW : PD_LABEL_SHADOW);
+            pd_text_fit(c, x + 6, ty, vx - x - 12 - badgeW, label, muted ? PD_MUTED : PD_LABEL, muted ? PD_MUTED_SHADOW : PD_LABEL_SHADOW);
             if (right > vx)
                 pd_text_fit(c, vx, ty, right - vx, v, muted ? PD_MUTED : PD_VALUE, muted ? PD_MUTED_SHADOW : PD_VALUE_SHADOW);
         } else {
-            pd_text_fit(c, x + 6, ty, right - x - 6, label, cursor ? PD_VALUE : PD_LABEL,
+            pd_text_fit(c, x + 6, ty, right - x - 6 - badgeW, label, cursor ? PD_VALUE : PD_LABEL,
                         cursor ? PD_VALUE_SHADOW : PD_LABEL_SHADOW);
         }
     }
