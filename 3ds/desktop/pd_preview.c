@@ -232,7 +232,7 @@ static void desktop_settings(struct preview* p, struct pd_host_info* host, struc
     host->hasExpand = host->hasHud = host->hasCompanionView = host->hasUpdateCheck = host->hasShaders = true;
     host->hasFullscreen = host->hasButtonLayout = host->hasOrientation = host->hasGameTouch = true;
     host->hasDisplayFilter = host->hasQuickMenu = host->hasButtonRows = host->hasPerf = true;
-    host->hasRewind = host->hasFfMusic = host->hasSceneSpeeds = host->hasSteady = true;
+    host->hasRewind = host->hasFfMusic = host->hasSceneSpeeds = host->hasSteady = host->hasSlow = true;
     host->hasShinyOdds = host->shinyOddsFits = true;
     host->expandGame = host->hasLookAround = true; // ASPECT and LOOK AROUND's rows
     host->hasDayNight = host->dayNightFits = true; // MAKEOVER's DAY AND NIGHT row
@@ -268,6 +268,14 @@ static void desktop_settings(struct preview* p, struct pd_host_info* host, struc
         pd_ui_back(p->ui);
         draw(p);
     }
+    // SPEED OPTIONS opened straight (its row can sit below the fold): SLOW AND TURBO at its foot.
+    p->ui->settingsPage = PAGE_SPEED;
+    p->ui->settingsScroll = 0;
+    draw(p);
+    drag(p, HIT_SETTINGS_LIST, -200);
+    shot(p->out, p->name, "desktop-speed-page", p->c->px);
+    p->ui->settingsPage = PAGE_HOME;
+    draw(p);
     drag(p, HIT_SETTINGS_LIST, -120);
     shot(p->out, p->name, "desktop-settings-scrolled", p->c->px);
     drag(p, HIT_SETTINGS_LIST, -400);

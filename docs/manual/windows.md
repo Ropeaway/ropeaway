@@ -650,8 +650,9 @@ every menu; a DS game keeps its own buttons. While you haven't changed a side,
 the controller follows `BUTTON LAYOUT` as before.
 
 `TURBO A` and `TURBO B`, at the end of each list, press A or B over and over
-(about 15 times a second) for as long as you hold them: good for mashing
-through text. They aren't on any button until you give them one here.
+for as long as you hold them: good for mashing through text. `TURBO RATE` (in
+`SPEED OPTIONS`) sets how fast: 8, 15 (the default) or 30 times a second.
+They aren't on any button until you give them one here.
 
 In `HOTKEYS`, the triggers and sticks come first (`L2 / LT`, `R2 / RT`, `L3`,
 `R3`), then each extra button your controller may have: `GUIDE / HOME`, `SHARE`
@@ -666,18 +667,22 @@ the screens. Pick one and choose
 `GAME MENU`, `COMPANION`, `FF TOGGLE`, `SAVE STATE`, `LOAD STATE`,
 `SCREENSHOT`, `FULLSCREEN`, `DS LAYOUT`, `DS LAYOUT BACK`, `SWAP SCREENS`,
 `ZOOM IN`, `ZOOM OUT`, `REWIND HOLD`, `UNDO SAVE`, `UNDO LOAD`, `SLOT NEXT`,
-`SLOT PREV`, `FF HOLD`, `SPEED CYCLE`, `SOFT RESET`, `RESTART` or `MUTE`, or
-`USUAL USE` to give it back.
+`SLOT PREV`, `FF HOLD`, `SPEED CYCLE`, `SOFT RESET`, `RESTART`, `MUTE`,
+`SLOW HOLD` or `SLOW TOGGLE`, or `USUAL USE` to give it back.
 
-The last nine work in Game Boy Advance and Game Boy games. `UNDO SAVE` and
+The last eleven work in Game Boy Advance and Game Boy games. `UNDO SAVE` and
 `UNDO LOAD` take back your last state save or load, as in the companion's
 `STATES`. `SLOT NEXT` and `SLOT PREV` pick the state slot that save and load
 use, and say which one and whether it's empty. `FF HOLD` fast forwards for as
 long as you hold it. `SPEED CYCLE` steps through `GAME SPEED`. `SOFT RESET`
 presses A, B, `SELECT` and `START` together for a moment, the game's own
 reset; `RESTART` starts the game over from its power on. `MUTE` turns the
-game's sound off and on (`MUTE GAME`). Your save file is never touched by any
-of them.
+game's sound off and on (`MUTE GAME`). `SLOW HOLD` plays the game in slow
+motion for as long as you hold it, and `SLOW TOGGLE` turns slow motion on until
+you press it again: handy for a tricky dodge or a frame perfect catch. How slow
+is `SLOW SPEED` (in `SPEED OPTIONS`): 0.75x, 0.5x (the default) or 0.25x. Slow
+motion wins over fast forward while it's on. Your save file is never touched by
+any of them.
 
 `REWIND` (in `FF / SPEED`) keeps the last 20 seconds or so. While you hold the
 button you gave `REWIND HOLD` (or R on a keyboard, with `REWIND` on), the game
@@ -831,7 +836,7 @@ sense on a phone (touch controls, the second screen, sign ins) are left out.
 | Group | Rows | Added for Windows and Linux |
 | --- | --- | --- |
 | `MAKEOVER` | `DAY AND NIGHT` (GBA games) | |
-| `FF / SPEED` | `FF`, `FF SPEED`, `GAME SPEED`, `REWIND`, `SPEED OPTIONS` (`SCENE SPEEDS`, `FF MODE`, `FF MUSIC`) | |
+| `FF / SPEED` | `FF`, `FF SPEED`, `GAME SPEED`, `REWIND`, `SPEED OPTIONS` (`SCENE SPEEDS`, `FF MODE`, `FF MUSIC`, `SLOW SPEED`, `TURBO RATE`) | |
 | `SOUND` | `GAME VOLUME`, `MUTE GAME` | |
 | `GAMEPLAY` | `WILD ENCOUNTERS`, `AUTO-RUN`, `RUN INDOORS`, `INSTANT TEXT`, `REUSABLE TMS`, `TRADE EVOS`, `QUICK HATCH`, `LEVEL UP ALL`, `WILD PIN`, `SHINY ODDS`, `NUZLOCKE`, `CHEATS` (GBA games) | `LEVEL CAP` |
 | `SCREEN` | `ASPECT`, `ZOOM`, `AUTO ZOOM IN`, `LOOK AROUND`, `HUD`, `DISPLAY OPTIONS`, `COMPANION VIEW`, `THEME`, `DARK MODE`, `FPS / CPU` | `COMPANION VIEW` adds `BATTLE WINGS`, `WINGS`, `GLASS DRAWER` and `STEP BACK` |

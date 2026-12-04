@@ -381,13 +381,14 @@ enum {
   HA_DS_LAYOUT_NEXT, HA_DS_LAYOUT_BACK, HA_SWAP_SCREENS, HA_ZOOM_IN, HA_ZOOM_OUT, HA_REWIND,
   // GB / GBA games only (as the companion's STATES and SPEED have them; a DS game ignores them):
   HA_UNDO_SAVE, HA_UNDO_LOAD, HA_SLOT_NEXT, HA_SLOT_PREV, HA_FF_HOLD, HA_SPEED_CYCLE, HA_SOFT_RESET, HA_RESTART, HA_MUTE,
+  HA_SLOW_HOLD, HA_SLOW_TOGGLE, // SLOW SPEED while held / on until pressed again
 };
 // The app's HOTKEYS words (Hotkeys.kt's Action titles) where it has the same action.
 static const char *const HOTKEY_ACTIONS[PD_HOTKEY_ACTIONS] = {
     "USUAL USE",  "GAME MENU",  "COMPANION", "FF TOGGLE",      "SAVE STATE",   "LOAD STATE", "SCREENSHOT",
     "FULLSCREEN", "DS LAYOUT", "DS LAYOUT BACK", "SWAP SCREENS", "ZOOM IN",    "ZOOM OUT",   "REWIND HOLD",
     "UNDO SAVE",  "UNDO LOAD", "SLOT NEXT",      "SLOT PREV",    "FF HOLD",    "SPEED CYCLE", "SOFT RESET",
-    "RESTART",    "MUTE"};
+    "RESTART",    "MUTE",       "SLOW HOLD",      "SLOW TOGGLE"};
 static unsigned hostActions;  // HA_* bits pressed since the game loop last looked
 static bool screenshotWanted; // the next present writes DATA/screenshots/...
 static int gameTouch; // GAME TOUCH, enum pd_game_touch
@@ -410,6 +411,7 @@ static void controls_load(void) {
  * REWIND is on. Any button bound to it keeps the ring running, as the setting does. */
 static bool rewindHeld, rewindKey;
 static bool ffHoldHeld; // FF HOLD: fast-forward for as long as its button is held
+static bool slowHoldHeld; // SLOW HOLD: SLOW SPEED for as long as its button is held
 static bool rewind_hotkey(void) {
   for (int i = 0; i < PD_HOTKEY_BUTTONS; i++)
     if (hotkeyMap[i] == HA_REWIND)
@@ -477,10 +479,12 @@ static const int REMAP_BUTTONS[REMAP_COUNT] = {A,  B,    X,    Y,     L,    R,  
 static const char *const REMAP_NAMES[REMAP_COUNT] = {"A",    "B",     "X",    "Y",  "L",  "R",       "L2",
                                                      "R2",   "SELECT", "START", "UP", "DOWN", "LEFT", "RIGHT",
                                                      "MENU", "L3",    "R3",    "TURBO A", "TURBO B"};
-/* TURBO A / B: while held, A or B goes down two refreshes and up two (about 15 presses a second), as the game
- * sees it; TICK counts refreshes. */
+/* TURBO A / B: while held, A or B goes down and up TURBO RATE times a second (15: two refreshes down, two up), as
+ * the game sees it; TICK counts refreshes (about 60 a second). */
+static int turboRate = 15;
 static uint32_t turbo_keys(unsigned tick) {
-  if (!((tick >> 1) & 1))
+  int rate = turboRate > 0 && turboRate <= 30 ? turboRate : 15;
+  if (!((unsigned long long)tick * rate * 2 / 60 & 1))
     return 0;
   return ((held >> TURBO_A) & 1 ? 1u << A : 0) | ((held >> TURBO_B) & 1 ? 1u << B : 0);
 }
@@ -751,8 +755,8 @@ static bool hotkey_event(const SDL_Event *e) {
       rewindHeld = e->type == SDL_CONTROLLERBUTTONDOWN;
       return true;
     }
-    if (hotkeyMap[i] == HA_FF_HOLD) {
-      ffHoldHeld = e->type == SDL_CONTROLLERBUTTONDOWN;
+    if (hotkeyMap[i] == HA_FF_HOLD || hotkeyMap[i] == HA_SLOW_HOLD) {
+      (hotkeyMap[i] == HA_FF_HOLD ? &ffHoldHeld : &slowHoldHeld)[0] = e->type == SDL_CONTROLLERBUTTONDOWN;
       return true;
     }
     if (e->type == SDL_CONTROLLERBUTTONDOWN) {
@@ -1311,8 +1315,8 @@ static void stick_hotkeys(void) {
     int action = hotkeyMap[slots[i]];
     if (!action)
       continue;
-    if (action == HA_REWIND || action == HA_FF_HOLD) { // held as long as the trigger or stick is
-      (action == HA_REWIND ? &rewindHeld : &ffHoldHeld)[0] = (held & bit) != 0;
+    if (action == HA_REWIND || action == HA_FF_HOLD || action == HA_SLOW_HOLD) { // held as long as the button is
+      (action == HA_REWIND ? &rewindHeld : action == HA_FF_HOLD ? &ffHoldHeld : &slowHoldHeld)[0] = (held & bit) != 0;
       hotkeyMask |= bit;
       continue;
     }
@@ -5236,7 +5240,7 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
     pd_ds_present = timed_present;
     pd_ds_point = pd_host_point;
     pd_ds_game_touch_off = gameTouch == PD_GAME_TOUCH_OFF;
-    rewindHeld = rewindKey = ffHoldHeld = false;
+    rewindHeld = rewindKey = ffHoldHeld = slowHoldHeld = false;
     pd_ds_rewind_held = ds_rewind_held;
     {
       char cfg[1100];
@@ -5468,7 +5472,7 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
   struct pd_host_info host = {.hideScreenMode = true, .hasExpand = true, .hasLookAround = true, .hasFfChip = true, .hasQuickMenu = true, .hasDisplayFilter = true, .hasHud = c->platform(c) == mPLATFORM_GBA,
                               .expandGame = wideSupported, .hasCompanionView = true, .hasUpdateCheck = true, .hasShaders = true, .hasSavesBeside = !saveFile, .hasFullscreen = true, .hasButtonLayout = true, .hasOrientation = true, .hasGameTouch = true, .count = 1, .labels = {"HOST"},
                               .fullSettings = true, .androidMenus = true, .hasRewind = true, .hasFfMusic = true,
-                              .batteryPct = -1, .layouts = companion_layouts(), .layoutCount = POCKET_VIEWS};
+                              .hasSlow = true, .batteryPct = -1, .layouts = companion_layouts(), .layoutCount = POCKET_VIEWS};
   snprintf(host.values[0], 40, POCKET_HOST_NAME);
   host.hasStates = true; // STATES: slot 0 (the old one state file) is picked to begin with
   host.hasCheats = cheatsOk;
@@ -5589,6 +5593,7 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
   pd_menu_init(&resumeMenu, "Continue where you left off?", resumeOpts, 2);
   int menuOpen = 0; // 1 the game menu, 2 / 3 / 5 its confirms, 4 About, 6 RESUME GAMES' question, 7 ACHIEVEMENTS
   bool companion = false, ff = false, leave = false;
+  bool slowLatched = false, slowWas = false; // SLOW TOGGLE on; slow motion on last frame (its toast once)
   undo_forget(); // a new game: the last one's undos aren't this one's
   if (resumeOffer) {
     menuOpen = 6;
@@ -5713,6 +5718,11 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
       static char speedText[32];
       snprintf(speedText, sizeof speedText, "Game speed %s", PD_GAME_SPEEDS[settings.gameSpeed]);
       notice(speedText);
+    }
+    if (host_action(HA_SLOW_TOGGLE)) {
+      slowLatched = !slowLatched;
+      if (!slowLatched)
+        notice("Slow motion off");
     }
     if (host_action(HA_MUTE)) {
       settings.gameMuted = !settings.gameMuted;
@@ -6360,11 +6370,24 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
         confirmMenu.selected = 0;
       }
     } else {
-      bool fast = (ff || ffHeld) && !rewinding &&
+      // SLOW HOLD / SLOW TOGGLE: SLOW SPEED, over fast-forward and every other speed while it's on.
+      bool slow = (slowHoldHeld || slowLatched) && !rewinding;
+      if (slow && !slowWas) {
+        static char slowText[32];
+        char pct[16];
+        pd_speed_label(pct, sizeof pct, settings.slowSpeed > 0 ? settings.slowSpeed : 50);
+        snprintf(slowText, sizeof slowText, "Slow motion %s", pct);
+        notice(slowText);
+      }
+      slowWas = slow;
+      bool fast = (ff || ffHeld) && !rewinding && !slow &&
                   (settings.ffNormal || !smart_slows(c, &game, snap.inBattle || (fieldFlags & PK_FIELD_BATTLE)));
       if (fieldFlags & PK_FIELD_AVATAR)
         host.sceneKnown[PD_SCENE_BIKE] = host.sceneKnown[PD_SCENE_SURF] = true;
-      double pace = fast || rewinding ? 1 : scene_pace(&settings, &host, scene_now(fieldFlags, fieldKnown, &snap));
+      double pace = fast || rewinding ? 1
+                    : slow            ? (settings.slowSpeed > 0 ? settings.slowSpeed : 50) / 100.0
+                                      : scene_pace(&settings, &host, scene_now(fieldFlags, fieldKnown, &snap));
+      turboRate = settings.turboRate;
       // FF MUSIC: STEADY plays the song's recording while the game races (silent until it's made); SPED-UP the game's
       // own sound; OFF nothing. A song STEADY can't record plays sped up.
       bool racing = (fast || pace > 1) && !rewinding;

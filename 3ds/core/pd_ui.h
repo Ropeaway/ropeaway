@@ -90,7 +90,7 @@ enum pd_game_touch { PD_GAME_TOUCH_DS_SCREEN, PD_GAME_TOUCH_OFF, PD_GAME_TOUCHES
 // The desktop host's HOTKEYS buttons, stored in this order (GUIDE, SHARE, PADDLE 1-4, L3, R3, then the triggers L2,
 // R2: a file from before 1.11 has the first eight) and its actions (linux/main.c's HOTKEY_ACTIONS).
 #define PD_HOTKEY_BUTTONS 10
-#define PD_HOTKEY_ACTIONS 23
+#define PD_HOTKEY_ACTIONS 25
 enum { PD_HOTKEY_L3 = 6, PD_HOTKEY_R3 = 7, PD_HOTKEY_L2 = 8, PD_HOTKEY_R2 = 9 };
 enum { PD_HOTKEY_DO_FF = 3, PD_HOTKEY_DO_ZOOM_IN = 11, PD_HOTKEY_DO_ZOOM_OUT = 12 };
 #define PD_BAR_LIST_MAX 32
@@ -131,6 +131,8 @@ struct pd_settings {
     bool hidePcHints; // CONTROL HINTS off: no controls in the bar under a PC game's picture
     bool rumble;      // RUMBLE: the controller buzzes as a battle starts, harder for a shiny foe, and for rumble carts
     bool resumeGames; // RESUME GAMES: a state on leaving a game, offered back (CONTINUE) at its next start
+    int slowSpeed;    // SLOW SPEED: the SLOW HOLD / SLOW TOGGLE hotkeys' pace in percent (one of PD_SLOW_SPEEDS)
+    int turboRate;    // TURBO RATE: TURBO A / B's presses a second (one of PD_TURBO_RATES)
     bool levelCap;   // LEVEL CAP: party levels past the next boss's top level show orange (a Nuzlocke's rule)
     bool lcdFilter;  // hosts with hasDisplayFilter: FILTER is SUBPIXEL (kept in step with filter, for older builds)
     int filter;      // ... FILTER: enum pd_filter (the app's SHADERS > FILTER, and the desktop's SUBPIXEL mask)
@@ -226,6 +228,10 @@ extern const char* const pd_filter_names[PD_FILTERS];
 extern const char* const pd_grid_names[PD_GRIDS];
 
 // GAME SPEED's steps: 1x, the small steps up to 4x, then the slow two. PD_GAME_SPEED_PCT is each in percent.
+#define PD_SLOW_CHOICES 3
+extern const int PD_SLOW_SPEEDS[PD_SLOW_CHOICES]; // SLOW SPEED: 75, 50 (the default), 25
+#define PD_TURBO_CHOICES 3
+extern const int PD_TURBO_RATES[PD_TURBO_CHOICES]; // TURBO RATE: 8, 15 (the default), 30 presses a second
 #define PD_GAME_SPEED_COUNT 11
 extern const int PD_GAME_SPEED_PCT[PD_GAME_SPEED_COUNT];
 int pd_game_speed_index(int pct);
@@ -359,6 +365,7 @@ struct pd_host_info {
     // rows this host does something with: these say which (the desktop host's).
     bool androidMenus;
     bool hasGameSpeed, hasSound, hasAutoRun, hasFfMode, hasRewind, hasFfMusic;
+    bool hasSlow; // SPEED OPTIONS' SLOW SPEED and TURBO RATE (the desktop host's SLOW HOLD / SLOW TOGGLE, TURBO A / B)
     bool hasSteady; // FF MUSIC offers STEADY
     bool hasShinyOdds, shinyOddsFits; // SHINY ODDS' row, and whether it works in this game (else N/A)
     bool hasDayNight, dayNightFits;   // MAKEOVER's DAY AND NIGHT row, and whether it fits (no day and night of its own)

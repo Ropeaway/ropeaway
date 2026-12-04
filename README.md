@@ -198,6 +198,9 @@ Every change, one line each (a pull request that changes what the fork adds upda
   (or `--docked` / `--handheld` from a launcher). DS games then keep a `DS LAYOUT` of their own (`WINGS` to begin
   with), and in every DS game the right stick moves a stylus pointer over the touch screen, floating it in where the
   layout hides it, with R3 to tap and drag.
+- **Slow motion and TURBO RATE** on the desktop host: `SLOW HOLD` / `SLOW TOGGLE` hotkeys play at `SLOW SPEED`
+  (0.75x, 0.5x, 0.25x, over fast forward), and `TURBO RATE` sets `TURBO A` / `TURBO B` to 8, 15 or 30 presses a
+  second; both in `SPEED OPTIONS`, and kept per game with `THIS GAME ONLY`.
 - **COMPANION VIEW** on the desktop host: `BATTLE WINGS`, `WINDOW`, `SIDE PANEL`, `WINGS`, `GLASS DRAWER` and
   `STEP BACK`.
 - **Controllers**: hot plugging, several at once (a handheld's own controls and an Xbox pad together).
