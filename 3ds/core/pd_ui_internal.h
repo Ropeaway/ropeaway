@@ -18,7 +18,7 @@
 #define MARGIN 4
 #define ROW_H 18
 // How many tabs may sit on the tab bar (UI_BAR_CHOICE, pd_ui.c).
-#define UI_BAR_CHOICES 14
+#define UI_BAR_CHOICES 15
 
 // Hit ids.
 // The game pd_ui_draw is drawing (its names and types for the widgets that aren't handed it).
@@ -51,7 +51,7 @@ enum {
     HIT_ITEM_CANCEL = 492,
     HIT_ITEM_SLOT = 480,   // + party slot
     HIT_ITEM_MOVE = 486,   // + move
-    HIT_SETTING = 5000,    // + enum setting_row (up to HIT_BAG_SORT; 600 + rows ran into HIT_OPTION)
+    HIT_SETTING = 49000,   // + enum setting_row (up to 1000 rows; it outgrew 600..699)
     HIT_OPTION = 700,      // + pick-list option
     HIT_BAG_SORT = 6090,
     HIT_BOX_SLOT = 6100,   // + slot
@@ -122,8 +122,13 @@ enum {
     HIT_MIS_ROW = 47700,    // + a mission's index (up to PD_MIS_MAX)
     HIT_MIS_LIST = 47850,   // MISSIONS' list (a drag scrolls it)
     HIT_MIS_FILTER = 47851, // its filter button
+    HIT_ACH_ROW = 47900,    // + ACHIEVEMENTS' leaderboard row (up to PD_ACH_BOARDS)
+    HIT_ACH_LIST = 47990,   // its list (a drag scrolls it)
+    HIT_ACH_FILTER, HIT_ACH_BOARDS, HIT_ACH_BACK, HIT_ACH_RETRY,
     HIT_FAME_ROW = 48000,   // + a game in HALL OF FAME's list (up to PD_FAME_MAX)
     HIT_FAME_LIST = 48090,  // its list (a drag scrolls it)
+    HIT_JOURNEY_CHIP = 48100, // + a JOURNEY chip (ALL, BADGES, BOSSES, CATCHES, SHINIES, FALLEN)
+    HIT_JOURNEY_LIST = 48110, // its list (a drag scrolls it)
     HIT_HOME_SLOT = 6200,      // + party slot: HOME's party card
     HIT_HOME_MAP = 6210,       // HOME's MAP card
     HIT_HOME_TRAINER = 6211,   // HOME's TRAINER card
@@ -225,7 +230,7 @@ enum setting_row {
     SETTING_TURBO_RATE, // ... and TURBO RATE (PD_TURBO_RATES), steps in place
     SETTING_SKIP_ANIMS, // hosts with hasSkipAnims: SKIP ANIMATIONS, flips in place
 };
-_Static_assert(HIT_SETTING + SETTING_SKIP_ANIMS < HIT_BAG_SORT, "HIT_SETTING + a row stays clear of the next hit ids");
+_Static_assert(SETTING_SKIP_ANIMS < 1000, "HIT_SETTING + a row stays inside its 49000..49999 range");
 // SETTINGS' pages (ui->settingsPage): HOME, then one per SETTING_PAGE_* row in their order.
 enum settings_page { PAGE_HOME, PAGE_SPEED, PAGE_DISPLAY, PAGE_BUTTONS, PAGE_HOTKEYS, PAGE_QUICK, PAGE_CHEATS, PAGE_HOME_TAB };
 // SETTINGS > HOME TAB's rows hit (pd_ui_settings.c): true when [id] was one of them.
@@ -352,8 +357,17 @@ bool ui_fame_available(const struct pd_ui* ui);
 void ui_fame_tab(struct pd_ui* ui, struct pd_canvas* c);
 bool ui_fame_act(struct pd_ui* ui, int id);
 extern const struct pd_art PD_TAB_FAME_ART;
+bool ui_journey_available(const struct pd_ui* ui);
+void ui_journey_tab(struct pd_ui* ui, struct pd_canvas* c);
+bool ui_journey_act(struct pd_ui* ui, int id);
+extern const struct pd_art PD_TAB_JOURNEY_ART;
 bool ui_hunt_going(const struct pd_ui* ui);
 extern const struct pd_art PD_TAB_HUNT_ART;
+// ACHIEVEMENTS (pd_ui_achievements.c): the tab, its filter's pick-list and its taps; the tab is there while the host
+// has RetroAchievements (ui->achievements).
+void ui_achievements_tab(struct pd_ui* ui, struct pd_canvas* c);
+void ui_achievements_overlay(struct pd_ui* ui, struct pd_canvas* c);
+bool ui_achievements_act(struct pd_ui* ui, int id);
 // MISSIONS (pd_ui_missions.c).
 void ui_missions_tab(struct pd_ui* ui, struct pd_canvas* c, const struct pd_game* g);
 void ui_missions_overlay(struct pd_ui* ui, struct pd_canvas* c);

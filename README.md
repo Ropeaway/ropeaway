@@ -520,6 +520,11 @@ Every change, one line each (a pull request that changes what the fork adds upda
 - **RetroAchievements** on the desktop host (GB, GBC and GBA, softcore): sign in from `SETTINGS >
   RETROACHIEVEMENTS` (only the token is kept), unlocks pop up as you play, the game menu lists the set,
   and a save state keeps its achievement progress.
+- **The ACHIEVEMENTS tab on the desktop host** (`CHEEVOS`, under `MORE`, with a `NEW` tag): the app's tab, the set
+  grouped as the site groups it with trophies, descriptions, points and progress bars, `FILTER` (all, locked,
+  unlocked), `LEADERBOARDS` with each board's top 10 and the entries round yours, the paused reason, and the app's
+  messages (not signed in, offline with `TRY AGAIN`, the ROM's hash when the site doesn't know it). Signing in while
+  a game runs looks it up at once.
 - **FILTER** on the desktop host has Android's `LCD`, `LCD PAPER`, `SCANLINES` and `CRT` with `GRID`, drawn as a
   mask lined up with the game's pixels; the old window-wide LCD mask is now `SUBPIXEL` (an old setting keeps it).
   `HANDHELD` colours stand in for `GBA COLORS`, and the system's own sound effects for `AUDIO EFFECTS`.
@@ -768,6 +773,11 @@ Every change, one line each (a pull request that changes what the fork adds upda
   badges 40, Pokédex 30) and the party. The first sample that reads the save as champion (the card's Hall of Fame entry,
   else the GUIDE's champion beaten) keeps the team, says so and saves the window as `fame/<crc>-champion.png` with a
   120x80 thumbnail for the tab. Upstream has no such tab.
+- **JOURNEY on the desktop host**: a `JOURNEY` tab (under `MORE`) shows the save's timeline, newest first, kept in
+  `journey/<crc>.txt`: badges counted as earned, GUIDE bosses beaten, each species new to the Pokédex (a jump of more
+  than six at once is taken as another save), a shiny joining the party, NUZLOCKE partners fallen and the champion,
+  each with its play time. Chips keep one kind. The first sample of a save only notes where it stands. Upstream has no
+  such tab.
 - **Launchers on the desktop host**: `--fullscreen` / `--windowed` (this start only, the saved FULLSCREEN stays),
   `--help`, unknown options ignored (never taken for a game), and full screen by itself when Steam's Big Picture or a
   Steam Deck's Game Mode starts it (`SteamTenfoot`, `SteamGamepadUI`, `SteamDeck`, gamescope). The manual's
