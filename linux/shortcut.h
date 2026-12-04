@@ -13,6 +13,9 @@ enum { SHORTCUT_MADE, SHORTCUT_THERE, SHORTCUT_FAILED };
 int shortcut_create(const char *root, const char *rom, const char *name, const unsigned char *icon, int size,
                     const char *iconProgram, char *out, size_t outSize);
 
+/* PATH made absolute (Windows: GetFullPathName; elsewhere realpath, PATH itself when it doesn't exist). */
+void shortcut_full_path(const char *path, char *out, size_t size);
+
 /* The pieces, for the test. */
 /* NAME as a file name: what Windows or a desktop refuses (\ / : * ? " < > | and control characters) dropped, spaces
  * and dots trimmed from the ends; "Game" when nothing is left. */
