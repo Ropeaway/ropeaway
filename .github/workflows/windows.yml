@@ -1,10 +1,7 @@
 name: Windows host
+# PAUSED 2026-12-04: Actions billing failed, so this runs only by hand. The removed triggers are in
+# .github/CI-PAUSED.md; local equivalent: scripts/ci-local.sh.
 on:
-  pull_request:
-    paths: ['linux/**', '3ds/core/**', '3ds/desktop/pd_png.*', 'app/src/main/cpp/pk_*.c', 'app/src/main/cpp/pk_*.h', 'third_party/mgba', 'third_party/melonds', 'third_party/patches/**', 'app/src/main/cpp/nds/**', '.github/workflows/windows.yml', 'gamedata/**', 'NOTICE']
-  push:
-    branches: [main, dev]
-    paths: ['linux/**', '3ds/core/**', '3ds/desktop/pd_png.*', 'app/src/main/cpp/pk_*.c', 'app/src/main/cpp/pk_*.h', 'third_party/mgba', 'third_party/melonds', 'third_party/patches/**', 'app/src/main/cpp/nds/**', '.github/workflows/windows.yml', 'gamedata/**', 'NOTICE']
   workflow_dispatch:
 permissions:
   contents: read
