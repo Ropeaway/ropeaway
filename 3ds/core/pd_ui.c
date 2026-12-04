@@ -441,6 +441,10 @@ void pd_ui_draw(struct pd_ui* ui, struct pd_canvas* c, const struct pd_game* g,
     } else if (ui->tab == PD_TAB_MAP) {
         ui_map_tab(ui, c, g, s, host);
     } else if (ui->tab == PD_TAB_GUIDE) {
+        // WILD PIN: HERE's PINs, while it's on for a game it works in.
+        ui->guidePins = host && host->wildPinFits && ui->settings && !ui->settings->wildPinOff;
+        ui->guidePinned = ui->guidePins ? host->wildPinSpecies : 0;
+        ui->guidePinnedMethod = host ? host->wildPinMethod : 0;
         ui_guide_tab(ui, c, g, s);
     } else if (ui->tab == PD_TAB_DEX) {
         ui_dex_tab(ui, c, g, s);
@@ -623,7 +627,7 @@ static void act(struct pd_ui* ui, int id) {
                id == HIT_SETTING + SETTING_RUN_INDOORS || id == HIT_SETTING + SETTING_HINTS || id == HIT_SETTING + SETTING_ONE_TAP ||
                id == HIT_SETTING + SETTING_LEVEL_CAP || id == HIT_SETTING + SETTING_INSTANT_TEXT ||
                id == HIT_SETTING + SETTING_REUSABLE_TMS || id == HIT_SETTING + SETTING_TRADE_EVOS ||
-               id == HIT_SETTING + SETTING_QUICK_HATCH ||
+               id == HIT_SETTING + SETTING_QUICK_HATCH || id == HIT_SETTING + SETTING_WILD_PIN ||
                id == HIT_SETTING + SETTING_FOE_IVS || id == HIT_SETTING + SETTING_BATTLE_INFO ||
                id == HIT_SETTING + SETTING_BATTLE_VIEW || id == HIT_SETTING + SETTING_BATTLE_FOCUS) {
         struct pd_settings* st = ui->settings;
@@ -634,6 +638,7 @@ static void act(struct pd_ui* ui, int id) {
             : id == HIT_SETTING + SETTING_REUSABLE_TMS ? &st->reusableTms
             : id == HIT_SETTING + SETTING_TRADE_EVOS ? &st->tradeEvolutions
             : id == HIT_SETTING + SETTING_QUICK_HATCH ? &st->quickHatch
+            : id == HIT_SETTING + SETTING_WILD_PIN ? &st->wildPinOff
             : id == HIT_SETTING + SETTING_FOE_IVS ? &st->foeIvs : id == HIT_SETTING + SETTING_BATTLE_INFO ? &st->battleInfo
             : id == HIT_SETTING + SETTING_BATTLE_VIEW ? &st->battleViewInfo
             : id == HIT_SETTING + SETTING_BATTLE_FOCUS ? &st->battleFocus : &st->oneTapMoves;

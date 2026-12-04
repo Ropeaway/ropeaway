@@ -122,6 +122,7 @@ struct pd_settings {
     bool reusableTms; // REUSABLE TMS: a TM stays in the bag after it teaches a move
     bool tradeEvolutions; // TRADE EVOS: a Pokémon that evolves by trading gets EVOLVE on its summary
     bool quickHatch;      // QUICK HATCH: an Egg in the party gets HATCH on its summary (off at first)
+    bool wildPinOff;      // WILD PIN off (on at first): no PIN on GUIDE > HERE's wild rows
     int shinyOdds;        // SHINY ODDS: an index into PD_SHINY_LABELS, 0 = NORMAL
     int batterySaver; // BATTERY SAVER: enum pd_battery_saver
     bool hidePcHints; // CONTROL HINTS off: no controls in the bar under a PC game's picture
@@ -279,6 +280,8 @@ enum pd_action {
     PD_ACTION_PER_GAME,  // THIS GAME ONLY flipped (host->perGame says which way it was)
     PD_ACTION_TRADE_EVOLVE, // TRADE EVOLUTIONS: EVOLVE on ui.summarySlot's Pokémon
     PD_ACTION_QUICK_HATCH,  // QUICK HATCH: HATCH on ui.summarySlot's Egg, confirmed
+    PD_ACTION_WILD_PIN,     // WILD PIN: PIN on a HERE row, ui.pinSpecies by ui.pinMethod (enum pd_pin_method)
+    PD_ACTION_WILD_UNPIN,   // ... UNPIN
     PD_ACTION_CHEATS_CHANGED, // CHEATS: a code or a BUILT IN flipped or removed in ui.cheats (save it, hand it to the core)
     PD_ACTION_CHEAT_PASTE,    // CHEATS' ADD FROM CLIPBOARD
     PD_ACTION_CHEAT_IMPORT,   // CHEATS' IMPORT FILE: ui.cheatFiles[ui.cheatImport]
@@ -376,6 +379,10 @@ struct pd_host_info {
     int evolveTarget[6];     // what each party slot would become by trade now (0 = no EVOLVE)
     bool hasQuickHatch;      // the host shows QUICK HATCH (N/A unless quickHatchFits)
     bool quickHatchFits;     // the game's daycare step counter and party functions are known (Emerald)
+    bool hasWildPin;         // the host shows WILD PIN (N/A unless wildPinFits)
+    bool wildPinFits;        // the game's wild tables can be pinned (pd_wild_pin_offered)
+    int wildPinSpecies;      // the species pinned on the player's map (0 = none) ...
+    int wildPinMethod;       // ... and its enum pd_pin_method
     int slotSelected;
 };
 
@@ -624,6 +631,10 @@ struct pd_ui {
     int nuzScroll, nuzKey, nuzConfirm;
     bool summaryEvolve; // the open summary's Pokémon gets EVOLVE (set from host->evolveTarget)
     bool summaryHatch;  // ... an Egg in the party gets HATCH (QUICK HATCH)
+    // WILD PIN: GUIDE > HERE's PINs this draw (set from the host), and the row a tap asked for (PD_ACTION_WILD_PIN).
+    bool guidePins;
+    int guidePinned, guidePinnedMethod;
+    int pinSpecies, pinMethod;
     bool boxMoves;   // WITHDRAW / DEPOSIT / SWAP work here
     int boxShown, boxSlot, boxSummary, boxPartySlot, boxTarget;
     bool boxSwapPick, boxDepositing;

@@ -493,5 +493,7 @@ void pd_game_identify(struct pd_game* g);
 // pd_game_identify without its side effect on the shared look (pd_look_apply): for a ROM looked at but not played (the
 // desktop's game list support tags, the save editor), so the screen's DARK MODE and theme stay as they are.
 void pd_game_identify_quiet(struct pd_game* g);
+// WILD PIN's retail slice (pd_wild_pin.c): retail English FireRed rev 1, LeafGreen rev 0 / 1, Emerald, Monomyth v1.0 / v1.1.
+bool pd_game_wild_pin_base(const struct pd_game* g);
 
 #endif
