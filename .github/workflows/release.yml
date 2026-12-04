@@ -8,10 +8,10 @@
 # Setup (secrets, variables, the runner, branch protection): docs/RELEASING.md.
 name: Release
 
+# PAUSED 2026-12-04: Actions billing failed, so this runs only by hand. The removed triggers are in
+# .github/CI-PAUSED.md; local equivalent: scripts/ci-local.sh.
 on:
-  push:
-    tags: ['v*']
-
+  workflow_dispatch:
 concurrency:
   group: release-${{ github.ref }}
   cancel-in-progress: false

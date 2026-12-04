@@ -3,12 +3,9 @@ name: libretro core
 # The PokeDaisy libretro core (libretro/) and the shared C companion it draws (3ds/core, linux/ pieces): built on x86
 # with the desktop test host and cross-built for aarch64 (a compile check; release cores come from plorpOS's
 # mk/build-pokedaisy-core.sh in its toolchain image), only retro_* exported, and the shared UI previews rendered.
+# PAUSED 2026-12-04: Actions billing failed, so this runs only by hand. The removed triggers are in
+# .github/CI-PAUSED.md; local equivalent: scripts/ci-local.sh.
 on:
-  pull_request:
-    paths: ['libretro/**', 'linux/**', '3ds/core/**', '3ds/desktop/**', '3ds/Makefile', 'app/src/main/cpp/pk_*', 'third_party/mgba', 'gamedata/**', '.github/workflows/libretro.yml']
-  push:
-    branches: [main]
-    paths: ['libretro/**', 'linux/**', '3ds/**', 'app/src/main/cpp/pk_*', 'third_party/mgba', 'gamedata/**', '.github/workflows/libretro.yml']
   workflow_dispatch:
   workflow_call:
     inputs:
