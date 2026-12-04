@@ -14,6 +14,8 @@ int main(void) {
   assert(!strcmp(pocket_shader_name(POCKET_SHADER_XBRZ), "xBRZ"));
   assert(!strcmp(pocket_shader_name(99), "OFF"));
   assert(!strcmp(pocket_colors_name(POCKET_COLORS_OLED), "OLED"));
+  assert(!strcmp(pocket_colors_name(POCKET_COLORS_BACKLIT), "BACKLIT"));
+  assert(!strcmp(pocket_colors_name(POCKET_COLORS_VBA), "VBA"));
 
   pocket_shader_set(POCKET_SHADER_OFF, POCKET_COLORS_ORIGINAL, false);
   assert(!pocket_shader_active());
@@ -33,6 +35,8 @@ int main(void) {
       assert(red(white) > 200 && green(white) > 200 && blue(white) > 200);
       if (colors == POCKET_COLORS_OLED)
         assert(red(white) < 255); // a little less glare
+      if (colors == POCKET_COLORS_BACKLIT) // the SP's backlight: whiter than HANDHELD's front-lit screen
+        assert(blue(white) > 240);
       // A pure red is still the reddest channel.
       uint32_t r = pocket_shader_color(xbgr(255, 0, 0));
       assert(red(r) > green(r) && red(r) > blue(r));

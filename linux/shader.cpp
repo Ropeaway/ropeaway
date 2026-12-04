@@ -44,6 +44,28 @@ uint32_t mapColor(int colors, bool ds, double r, double g, double b) {
     auto back = [&](double v) { return std::pow(std::clamp(v, 0.0, 1.0), 1.0 / out); };
     return uint32_t(to8(back(R))) << 16 | uint32_t(to8(back(G))) << 8 | to8(back(B));
   }
+  if (colors == POCKET_COLORS_BACKLIT) {
+    // libretro's sp101-color, sRGB profile (Pokefan531, hunterk, crashGG; public domain): the GBA SP AGS-101's
+    // backlit screen, brighter and cleaner than HANDHELD's front-lit one. DS games get the same backlight.
+    r = std::pow(r, 2.2), g = std::pow(g, 2.2), b = std::pow(b, 2.2);
+    const double lum = 0.935;
+    double R = (0.96 * r + 0.11 * g - 0.07 * b) * lum;
+    double G = (0.0325 * r + 0.89 * g + 0.0775 * b) * lum;
+    double B = (0.001 * r - 0.03 * g + 1.029 * b) * lum;
+    auto back = [](double v) { return std::pow(std::clamp(v, 0.0, 1.0), 1.0 / 2.2); };
+    return uint32_t(to8(back(R))) << 16 | uint32_t(to8(back(G))) << 8 | to8(back(B));
+  }
+  if (colors == POCKET_COLORS_VBA) {
+    // libretro's vba-color, FULL mode at its default darkening (Pokefan531, hunterk; public domain): the soft,
+    // slightly warm colours VBA-M and No$GBA showed, which many players grew up with.
+    const double in = 1.45 + 1.0, out = 1.45;
+    r = std::pow(r, in), g = std::pow(g, in), b = std::pow(b, in);
+    double R = 0.73 * r + 0.27 * g;
+    double G = 0.0825 * r + 0.6775 * g + 0.24 * b;
+    double B = 0.0825 * r + 0.24 * g + 0.6775 * b;
+    auto back = [&](double v) { return std::pow(std::clamp(v, 0.0, 1.0), 1.0 / out); };
+    return uint32_t(to8(back(R))) << 16 | uint32_t(to8(back(G))) << 8 | to8(back(B));
+  }
   if (colors == POCKET_COLORS_OLED) {
     // Ours: the games were made for a dim, washed-out LCD, so on an OLED they glare. In linear light a little less
     // saturation and peak white; black stays true black (it's off on an OLED).
@@ -163,7 +185,7 @@ const char *pocket_shader_name(int shader) {
 }
 
 const char *pocket_colors_name(int colors) {
-  static const char *const NAMES[POCKET_COLORS_COUNT] = {"ORIGINAL", "HANDHELD", "OLED"};
+  static const char *const NAMES[POCKET_COLORS_COUNT] = {"ORIGINAL", "HANDHELD", "OLED", "BACKLIT", "VBA"};
   return colors >= 0 && colors < POCKET_COLORS_COUNT ? NAMES[colors] : NAMES[0];
 }
 

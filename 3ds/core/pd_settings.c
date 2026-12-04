@@ -7,6 +7,8 @@
 #include <windows.h>
 #endif
 
+const char* const pd_shader_names[PD_SHADERS] = {"OFF", "SHARP", "xBRZ"};
+const char* const pd_colors_names[PD_COLORS] = {"ORIGINAL", "HANDHELD", "OLED", "BACKLIT", "VBA"};
 const char* const pd_filter_names[PD_FILTERS] = {"OFF", "LCD", "LCD PAPER", "SCANLINES", "CRT", "SUBPIXEL"};
 const char* const pd_grid_names[PD_GRIDS] = {"SOFT", "MEDIUM", "STRONG"};
 bool pd_settings_expand_default = false;

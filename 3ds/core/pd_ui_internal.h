@@ -199,6 +199,7 @@ enum setting_row {
     SETTING_RESUME,    // hosts with hasResume: flips in place
     SETTING_RUMBLE,    // hosts with hasRumble: flips in place
     SETTING_PER_GAME,  // hosts with hasPerGame: PD_ACTION_PER_GAME
+    SETTING_GAME_LOOK, // hosts with hasGameLook: PD_ACTION_GAME_LOOK
     SETTING_SAVER,     // hosts with hasSaver: AUTO / ON / OFF in turn
     SETTING_SHINY_ODDS, // hasShinyOdds: opens its pick-list
     SETTING_SCENE,     // hasSceneSpeeds: SETTING_SCENE + PD_SCENE_*, each opens its pick-list

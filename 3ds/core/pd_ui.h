@@ -222,9 +222,12 @@ const char* pd_companion_view_name(int view);
 
 enum pd_button { PD_BTN_X, PD_BTN_Y, PD_BTN_L2, PD_BTN_R2, PD_BTN_NONE, PD_BUTTONS };
 
-// SHADER and COLORS' values (the Linux / Windows host's linux/shader.h uses the same numbers).
+// SHADER and COLORS' values (the Linux / Windows host's linux/shader.h uses the same numbers). COLORS: ORIGINAL,
+// HANDHELD, OLED, BACKLIT, VBA.
 #define PD_SHADERS 3
-#define PD_COLORS 3
+#define PD_COLORS 5
+extern const char* const pd_shader_names[PD_SHADERS];
+extern const char* const pd_colors_names[PD_COLORS];
 // FILTER's values: the app's (OFF, LCD, LCD PAPER, SCANLINES, CRT), then the desktop's own SUBPIXEL (the window-wide
 // mask that was its only LCD before). GRID: SOFT, MEDIUM, STRONG.
 enum pd_filter { PD_FILTER_OFF, PD_FILTER_LCD, PD_FILTER_LCD_PAPER, PD_FILTER_SCANLINES, PD_FILTER_CRT,
@@ -291,6 +294,7 @@ enum pd_action {
     PD_ACTION_FLY_ASK,   // MAP's FLY: where it can go is wanted
     PD_ACTION_FLY_TO,    // ... and the pick: ui.flyPick
     PD_ACTION_PER_GAME,  // THIS GAME ONLY flipped (host->perGame says which way it was)
+    PD_ACTION_GAME_LOOK, // LOOK flipped between USUAL and THIS GAME (host->gameLook says which way it was)
     PD_ACTION_TRADE_EVOLVE, // TRADE EVOLUTIONS: EVOLVE on ui.summarySlot's Pokémon
     PD_ACTION_QUICK_HATCH,  // QUICK HATCH: HATCH on ui.summarySlot's Egg, confirmed
     PD_ACTION_WILD_PIN,     // WILD PIN: PIN on a HERE row, ui.pinSpecies by ui.pinMethod (enum pd_pin_method)
@@ -350,6 +354,8 @@ struct pd_host_info {
     bool hasPerGame;       // Optional: THIS GAME ONLY's row in APP ...
     bool perGame;          // ... on: this game keeps its own settings
     bool hasShaders;       // Optional: SHADER, COLORS and DIM COMPANION's rows
+    bool hasGameLook;      // Optional: LOOK's row in DISPLAY OPTIONS (fullSettings) ...
+    bool gameLook;         // ... THIS GAME: this game keeps its own SHADER, COLORS, FILTER, GRID and BRIGHTNESS
     bool hasSavesBeside;   // Optional: SAVES BESIDE GAMES' row (settings.savesBeside)
     bool hasFullscreen;    // Optional: FULLSCREEN's row (settings.fullscreen)
     bool hasButtonLayout;  // Optional: BUTTON LAYOUT's row (settings.buttonLayout)
