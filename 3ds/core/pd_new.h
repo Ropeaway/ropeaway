@@ -17,6 +17,7 @@ enum pd_new_feature {
     PD_NEW_APP_THEME,   // the desktop's SETTINGS > APP THEME
     PD_NEW_MISSIONS,    // the MISSIONS tab (its MORE tile)
     PD_NEW_DS_ACHIEVEMENTS, // RetroAchievements in DS games: the game list's SETTINGS > RETROACHIEVEMENTS > ACCOUNT
+    PD_NEW_SWITCH_GAME, // SETTINGS > APP > RESUME GAMES' INSTANT and the GAME menu's SWITCH GAME
     PD_NEW_GAME_LOOK,   // SETTINGS > DISPLAY OPTIONS > LOOK
     PD_NEW_COUNT
 };

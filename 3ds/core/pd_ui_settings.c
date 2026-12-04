@@ -522,7 +522,12 @@ static void full_rows(struct pd_ui* ui, struct pd_canvas* c, const struct pd_gam
         }
         if (host->hasPerGame)
             setting(ui, c, ix, &y, iw, SETTING_PER_GAME, "THIS GAME ONLY", on_off(host->perGame));
-        if (host->hasResume) setting(ui, c, ix, &y, iw, SETTING_RESUME, "RESUME GAMES", on_off(st->resumeGames));
+        if (host->hasResume) {
+            int ry = y;
+            setting(ui, c, ix, &y, iw, SETTING_RESUME, "RESUME GAMES",
+                    !st->resumeGames ? "OFF" : st->resumeInstant ? "INSTANT" : "ASK");
+            if (host->newTags & (1u << PD_NEW_SWITCH_GAME)) ui_new_badge(c, ix, ry, "RESUME GAMES");
+        }
         if (host->hasUpdateCheck)
             setting(ui, c, ix, &y, iw, SETTING_UPDATES, "CHECK FOR UPDATES", on_off(st->updateCheck));
     }
