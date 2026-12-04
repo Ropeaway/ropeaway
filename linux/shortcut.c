@@ -164,7 +164,7 @@ static wchar_t *wide(const char *s) {
   }
   return w;
 }
-static void full_path(const char *path, char *out, size_t size) {
+void shortcut_full_path(const char *path, char *out, size_t size) {
   wchar_t *w = wide(path), full[MAX_PATH * 4];
   if (w && GetFullPathNameW(w, MAX_PATH * 4, full, NULL))
     WideCharToMultiByte(CP_UTF8, 0, full, -1, out, (int)size, NULL, NULL);
@@ -184,8 +184,8 @@ int shortcut_create(const char *root, const char *rom, const char *name, const u
   snprintf(out, outSize, "%s\\%s.lnk", desk8, file);
   if (pocket_exists(out))
     return SHORTCUT_THERE;
-  full_path(root, data, sizeof data);
-  full_path(rom, game, sizeof game);
+  shortcut_full_path(root, data, sizeof data);
+  shortcut_full_path(rom, game, sizeof game);
   bool hasIcon = icon_file(data, file, icon, size, ico, sizeof ico);
   if (!hasIcon && iconProgram && *iconProgram) {
     snprintf(ico, sizeof ico, "%s", iconProgram);
@@ -226,7 +226,7 @@ int shortcut_create(const char *root, const char *rom, const char *name, const u
   return ok ? SHORTCUT_MADE : SHORTCUT_FAILED;
 }
 #else
-static void full_path(const char *path, char *out, size_t size) {
+void shortcut_full_path(const char *path, char *out, size_t size) {
   char buf[PATH_MAX];
   snprintf(out, size, "%s", realpath(path, buf) ? buf : path);
 }
@@ -284,8 +284,8 @@ int shortcut_create(const char *root, const char *rom, const char *name, const u
     return SHORTCUT_FAILED;
   else
     exe[n] = 0;
-  full_path(root, data, sizeof data);
-  full_path(rom, game, sizeof game);
+  shortcut_full_path(root, data, sizeof data);
+  shortcut_full_path(rom, game, sizeof game);
   bool hasIcon = icon_file(data, file, icon, size, png, sizeof png);
   const char *args[] = {exe, "--data", data, game};
   char exec[6000], text[8000], shown[300];
