@@ -1,12 +1,15 @@
 # PokeDaisy for Windows and Linux
 
 > [!IMPORTANT]
-> **This is a fork of [PokeDaisy](https://github.com/lidor30/pokedaisy), made by Lidor Itzhari ([lidor30](https://github.com/lidor30)).**
+> **Based on PokeDaisy by Lidor Itzhari - https://pokedaisy.com**
+>
+> This is a fork of [PokeDaisy](https://pokedaisy.com), made by Lidor Itzhari.
 > PokeDaisy, its companion and its design are Lidor's work. This fork only adds the Windows and Linux desktop /
-> handheld version. For the Android app use [the original project](https://github.com/lidor30/pokedaisy), and if you
+> handheld version. For the Android app use [the original project](https://gitlab.com/pokedaisy/pokedaisy), and if you
 > enjoy PokeDaisy, support Lidor on [Patreon](https://www.patreon.com/cw/pokedaisy),
 > [Buy me a coffee](https://buymeacoffee.com/lidor30g) or [Ko-fi](https://ko-fi.com/pokedaisy). PokeDaisy stays under
 > the GNU GPL v3 with Lidor's copyright and credit notices kept as they are ([LICENSE](LICENSE), [NOTICE](NOTICE)).
+> Which parts of this program are Lidor's, and which are this fork's, is in [docs/CREDITS.md](docs/CREDITS.md).
 
 One portable program for Windows handhelds (ROG Ally, Legion Go, OneXPlayer, ...), PCs and Linux that plays the Game
 Boy, Game Boy Color, GBA and Nintendo DS Pokemon games you own, with PokeDaisy's live companion beside the game on one
@@ -61,7 +64,7 @@ listed on the site. Each tile in the game list carries a tag:
 ### Game compatibility
 
 Every game the companion knows, on Android and on Windows / Linux. The Android column comes from
-[PokeDaisy's own table](https://github.com/lidor30/pokedaisy#supported-games), where a game is ✅ when it has every
+[PokeDaisy's own table](https://gitlab.com/pokedaisy/pokedaisy#supported-games), where a game is ✅ when it has every
 tab there and ◐ when one is missing. The Windows / Linux column is the tag the game list shows, with what's missing
 when it's `PARTLY`. "Real save" means the game was checked on the desktop against a save from a real playthrough, "Run
 on copy" that it was run on a copy of the game, and "Not yet" that it hasn't been run on the desktop yet. Any other
@@ -725,6 +728,9 @@ Every change, one line each (a pull request that changes what the fork adds upda
   "Steam, Playnite and other launchers" page has setups for Steam, Steam ROM Manager (with the box art beside the
   games), a Steam Deck, Playnite, LaunchBox, the Xbox app and Winhanced.
 
+- **Credits**: the game menu's `About` points to PokeDaisy's current home, pokedaisy.com, and
+  [docs/CREDITS.md](docs/CREDITS.md) lists which parts of the program are Lidor's PokeDaisy and which are this fork's.
+
 </details>
 
 ## Building
@@ -743,4 +749,5 @@ On Windows build in MSYS2's UCRT64 shell (gcc, cmake, ninja, SDL2) and package w
 
 Everything else, the Android app and the companion itself, is Lidor's PokeDaisy: its own README is kept in
 [docs/pokedaisy-readme.md](docs/pokedaisy-readme.md), and its home is [pokedaisy.com](https://pokedaisy.com) and
-[lidor30/pokedaisy](https://github.com/lidor30/pokedaisy).
+[gitlab.com/pokedaisy/pokedaisy](https://gitlab.com/pokedaisy/pokedaisy) (it moved there from GitHub in November 2026).
+Who wrote which part of the desktop program is listed in [docs/CREDITS.md](docs/CREDITS.md).
