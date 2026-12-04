@@ -25,6 +25,14 @@ enum pd_new_feature {
     PD_NEW_JOURNEY,     // the JOURNEY tab's MORE tile (pd_journey.h)
     PD_NEW_DISCORD,     // the desktop host's SETTINGS > APP > DISCORD STATUS (linux/discord_rpc.h)
     PD_NEW_CHALLENGES,  // the WEEKLY tab's MORE tile (pd_challenge.h)
+    PD_NEW_SLOW_MOTION, // SPEED OPTIONS > SLOW SPEED (and the SLOW HOLD / SLOW TOGGLE hotkeys)
+    PD_NEW_SKIP_ANIMS,  // GAMEPLAY > SKIP ANIMATIONS (and the RUN TOGGLE hotkey)
+    PD_NEW_SAVE_BACKUPS, // the desktop game list's OPTIONS > SAVE BACKUPS (check and restore)
+    PD_NEW_RECAP,       // SETTINGS > APP > RECAP ON START (WHERE WAS I on a game's start after a break)
+    PD_NEW_BATTLE_CALC, // damage ranges on the moves and the battle wing's CATCH (LAYOUT > BATTLE RIGHT WING)
+    PD_NEW_BUTTON_PROFILES, // a game's OPTIONS > GAME BUTTONS (its own buttons) and CONTROLS > BUTTON PROMPTS
+    PD_NEW_BATTLE_BUTTONS, // the desktop host's SETTINGS > BATTLE BUTTONS (FIGHT / POKéMON / RUN over the game)
+    PD_NEW_LANGUAGE,    // SETTINGS > APP > LANGUAGE (pd_tr.h)
     PD_NEW_TIPS,        // SETTINGS > APP > TIPS (pd_tips.h)
     PD_NEW_COUNT
 };
