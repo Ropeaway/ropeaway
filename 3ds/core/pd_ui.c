@@ -528,7 +528,7 @@ bool ui_summary_learn(struct pd_ui* ui) {
 }
 
 static void act(struct pd_ui* ui, int id) {
-    if (ui_cheats_act(ui, id) || ui_nuzlocke_act(ui, id) || ui_hunt_act(ui, id) || ui_map_act(ui, id) || ui_dex_act(ui, id) || ui_guide_act(ui, id) || ui_battle_act(ui, id) || ui_card_act(ui, id) || ui_home_act(ui, id) || ui_home_tab_act(ui, id) ||
+    if (ui_cheats_act(ui, id) || ui_nuzlocke_act(ui, id) || ui_hunt_act(ui, id) || ui_level_up_act(ui, id) || ui_map_act(ui, id) || ui_dex_act(ui, id) || ui_guide_act(ui, id) || ui_battle_act(ui, id) || ui_card_act(ui, id) || ui_home_act(ui, id) || ui_home_tab_act(ui, id) ||
         ui_battle_controls_act(ui, id, ui->drawn) || ui_states_act(ui, id) || ui_boxes_act(ui, id, ui->drawn) ||
         ui_bag_act(ui, id, ui->drawn)) {
         return;
@@ -614,6 +614,8 @@ static void act(struct pd_ui* ui, int id) {
         ui->action = PD_ACTION_TOGGLE_FF;
     } else if (id == HIT_SETTING + SETTING_SPOILERS) {
         pd_spoil_set(!pd_spoil_hiding());
+    } else if (id == HIT_SETTING + SETTING_LEVEL_UP) {
+        if (ui->levelUp) ui->action = PD_ACTION_LEVEL_UP;
     } else if (id == HIT_SETTING + SETTING_NUZLOCKE) {
         ui_nuzlocke_toggle(ui);
     } else if (id == HIT_SETTING + SETTING_SHINY_ODDS) {
@@ -963,6 +965,7 @@ bool pd_ui_back(struct pd_ui* ui) {
     // The GUIDE's notice: BACK is its GO BACK.
     if (ui->overlay == PD_OVERLAY_GUIDE_NOTICE) return ui_guide_act(ui, HIT_NOTICE_BACK);
     if (ui->overlay == PD_OVERLAY_SPOILERS) pd_spoil_dismiss();
+    if (ui->overlay == PD_OVERLAY_LEVEL_UP && ui->levelUp) ui->levelUp->step = PD_LVL_STEP_NONE;
     if (ui->overlay != PD_OVERLAY_NONE) {
         ui->overlay = PD_OVERLAY_NONE;
         return true;

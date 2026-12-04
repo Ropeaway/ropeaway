@@ -93,6 +93,11 @@ bool field_locked(struct mCore *core, const struct pd_config *cfg) {
   return !call(core, cfg->fieldLocked, 0, 0, &r) || r != 0;
 }
 
+bool field_locked_at(struct mCore *core, uint32_t fn) {
+  uint32_t r = 1;
+  return !fn || !call(core, fn, 0, 0, &r) || r != 0;
+}
+
 // The checks every one of them makes first: the code, a battle, a menu, the field's controls.
 static enum item_result gate(struct mCore *core, const struct pd_config *cfg, const uint8_t *rom, size_t len,
                              bool busy, bool battle) {
