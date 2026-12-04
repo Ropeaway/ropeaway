@@ -2,7 +2,7 @@
 // hand: change those and run `make -C 3ds tables`. The keys the 3DS / Linux code uses, in strcmp order (pd_tr.h).
 #include "pd_tr.h"
 
-const struct pd_tr_entry pd_tr_table[787] = {
+const struct pd_tr_entry pd_tr_table[798] = {
     { "  NONE", { "  NONE", "  AUCUN", "  KEINS", "  NESSUNO", "  NINGUNO", "  NENHUM", "  NENHUM" } },
     { "  UNAVAILABLE", { "  UNAVAILABLE", "  INDISPONIBLE", "  NICHT VERFÜGBAR", "  NON DISPONIBILE", "  NO DISPONIBLE", "  INDISPONÍVEL", "  INDISPONÍVEL" } },
     { " (WITH %s)", { " (WITH %s)", " (AVEC %s)", " (MIT %s)", " (CON %s)", " (CON %s)", " (COM %s)", " (COM %s)" } },
@@ -28,6 +28,7 @@ const struct pd_tr_entry pd_tr_table[787] = {
     { "A gift, a starter or a legendary: each new one after LOAD STATE counts", { "A gift, a starter or a legendary: each new one after LOAD STATE counts", "Un cadeau, un starter ou un légendaire : chaque nouveau après LOAD STATE compte", "Ein Geschenk, ein Starter oder ein Legendäres: jedes neue nach LOAD STATE zählt", "Un dono, uno starter o un leggendario: conta ogni nuovo dopo LOAD STATE", "Un regalo, un inicial o un legendario: cuenta cada nuevo tras LOAD STATE", "Um presente, um inicial ou um lendário: cada novo após o LOAD STATE conta", "Um presente, um inicial ou um lendário: cada novo após o LOAD STATE conta" } },
     { "A shiny is out: LOAD STATE waits a moment", { "A shiny is out: LOAD STATE waits a moment", "Un chromatique est là : LOAD STATE attend un instant", "Ein Schillerndes ist da: LOAD STATE wartet kurz", "C'è un cromatico: LOAD STATE aspetta un attimo", "Hay un variocolor: LOAD STATE espera un momento", "Há um brilhante: LOAD STATE espera um instante", "Há um brilhante: LOAD STATE espera um instante" } },
     { "A shiny is out: RESTART waits a moment", { "A shiny is out: RESTART waits a moment", "Un chromatique est là : RESTART attend un instant", "Ein Schillerndes ist da: RESTART wartet kurz", "C'è un cromatico: RESTART aspetta un attimo", "Hay un variocolor: RESTART espera un momento", "Há um brilhante: RESTART espera um instante", "Há um brilhante: RESTART espera um instante" } },
+    { "A theme colors the app and the companion. DARK MODE dims them for the night.", { "A theme colors the app and the companion. DARK MODE dims them for the night.", "Un thème colore l'appli et le compagnon. MODE SOMBRE les assombrit pour la nuit.", "Ein Thema färbt App und Begleiter. DUNKELMODUS dunkelt sie für die Nacht ab.", "Un tema colora l'app e il compagno. MODALITÀ SCURA li scurisce per la notte.", "Un tema colorea la app y el compañero. MODO OSCURO los oscurece para la noche.", "Um tema colore o app e o companheiro. MODO ESCURO escurece tudo para a noite.", "Um tema dá cor à app e ao companheiro. MODO ESCURO escurece tudo para a noite." } },
     { "ABILITY", { "ABILITY", "TALENT", "FÄHIGKEIT", "ABILITÀ", "HABILIDAD", "HABILIDADE", "HABILIDADE" } },
     { "ACC", { "ACC", "PRÉC.", "GENAU.", "PREC.", "PREC.", "PREC.", "PREC." } },
     { "ACHIEVEMENTS", { "ACHIEVEMENTS", "SUCCÈS", "ERFOLGE", "OBIETTIVI", "LOGROS", "CONQUISTAS", "CONQUISTAS" } },
@@ -35,12 +36,14 @@ const struct pd_tr_entry pd_tr_table[787] = {
     { "ACTIVE ONLY", { "ACTIVE ONLY", "EN COURS SEULEMENT", "NUR LAUFENDE", "SOLO IN CORSO", "SOLO EN CURSO", "SÓ EM ANDAMENTO", "SÓ EM CURSO" } },
     { "ADD A FONT", { "ADD A FONT", "AJOUTER UNE POLICE", "SCHRIFT HINZUFÜGEN", "AGGIUNGI UN CARATTERE", "AÑADIR FUENTE", "ADICIONAR FONTE", "ADICIONAR LETRA" } },
     { "ADD A GAME", { "ADD A GAME", "AJOUTER UN JEU", "SPIEL HINZUFÜGEN", "AGGIUNGI UN GIOCO", "AÑADIR JUEGO", "ADICIONAR JOGO", "ADICIONAR JOGO" } },
+    { "ADD A PICTURE", { "ADD A PICTURE", "AJOUTER UNE IMAGE", "BILD HINZUFÜGEN", "AGGIUNGI IMMAGINE", "AÑADIR IMAGEN", "ADICIONAR IMAGEM", "ADICIONAR IMAGEM" } },
     { "ADD A THEME", { "ADD A THEME", "AJOUTER UN THÈME", "THEMA HINZUFÜGEN", "AGGIUNGI UN TEMA", "AÑADIR TEMA", "ADICIONAR TEMA", "ADICIONAR TEMA" } },
     { "ADD AN ITEM", { "ADD AN ITEM", "AJOUTER UN OBJET", "ITEM HINZUFÜGEN", "AGGIUNGI STRUMENTO", "AÑADIR UN OBJETO", "ADICIONAR ITEM", "ADICIONAR ITEM" } },
     { "ALL", { "ALL", "TOUS", "ALLE", "TUTTI", "TODOS", "TODOS", "TODOS" } },
     { "ALL BEATEN", { "ALL BEATEN", "TOUS BATTUS", "ALLE BESIEGT", "TUTTI BATTUTI", "TODOS VENCIDOS", "TODOS VENCIDOS", "TODOS VENCIDOS" } },
     { "ALL DONE", { "ALL DONE", "TOUT EST FAIT", "ALLES ERLEDIGT", "TUTTO FATTO", "TODO HECHO", "TUDO FEITO", "TUDO FEITO" } },
     { "ALL GAMES", { "ALL GAMES", "TOUS LES JEUX", "ALLE SPIELE", "TUTTI I GIOCHI", "TODOS LOS JUEGOS", "TODOS OS JOGOS", "TODOS OS JOGOS" } },
+    { "ALL SET", { "ALL SET", "C'EST PRÊT", "FERTIG", "TUTTO PRONTO", "LISTO", "PRONTO", "PRONTO" } },
     { "ALL UNLOCKED!", { "ALL UNLOCKED!", "TOUT EST DÉBLOQUÉ !", "ALLES FREIGESCHALTET!", "TUTTI SBLOCCATI!", "¡TODO DESBLOQUEADO!", "TODAS DESBLOQUEADAS!", "TODAS DESBLOQUEADAS!" } },
     { "ALWAYS", { "ALWAYS", "TOUJOURS", "IMMER", "SEMPRE", "SIEMPRE", "SEMPRE", "SEMPRE" } },
     { "AN EGG", { "AN EGG", "UN ŒUF", "EIN EI", "UN UOVO", "UN HUEVO", "UM OVO", "UM OVO" } },
@@ -285,6 +288,7 @@ const struct pd_tr_entry pd_tr_table[787] = {
     { "HUD CURSOR BUTTON", { "HUD CURSOR BUTTON", "BOUTON CURSEUR HUD", "HUD-CURSOR-TASTE", "TASTO CURSORE HUD", "BOTÓN CURSOR HUD", "BOTÃO CURSOR HUD", "BOTÃO CURSOR HUD" } },
     { "HUNT", { "HUNT", "CHASSE", "JAGD", "CACCIA", "CAZA", "CAÇA", "CAÇA" } },
     { "HUNT OPTIONS", { "HUNT OPTIONS", "OPTIONS DE CHASSE", "JAGDOPTIONEN", "OPZIONI CACCIA", "OPCIONES DE CAZA", "OPÇÕES DA CAÇA", "OPÇÕES DA CAÇA" } },
+    { "Here's what you changed. KEEP IT, or put everything back.", { "Here's what you changed. KEEP IT, or put everything back.", "Voici ce que vous avez changé. LE GARDER, ou tout remettre comme avant.", "Das hast du geändert. BEHALTEN oder alles zurücksetzen.", "Ecco cosa hai cambiato. TIENILO, o rimetti tutto com'era.", "Esto es lo que cambiaste. MANTENER, o volver a dejarlo todo como estaba.", "Veja o que você mudou. MANTER, ou deixar tudo como antes.", "Eis o que mudou. MANTER, ou deixar tudo como antes." } },
     { "I UNDERSTAND", { "I UNDERSTAND", "COMPRIS", "VERSTANDEN", "HO CAPITO", "ENTENDIDO", "ENTENDI", "ENTENDI" } },
     { "IMMUNE", { "IMMUNE", "IMMUNISÉ", "IMMUN", NULL, "INMUNE", "IMUNE", "IMUNE" } },
     { "IMMUNE TO", { "IMMUNE TO", "IMMUNISÉ CONTRE", "IMMUN GEGEN", "IMMUNE A", "INMUNE A", "IMUNE A", "IMUNE A" } },
@@ -309,6 +313,7 @@ const struct pd_tr_entry pd_tr_table[787] = {
     { "KANTO", { "KANTO", NULL, NULL, NULL, NULL, NULL, NULL } },
     { "KEEP IT", { "KEEP IT", "LE GARDER", "BEHALTEN", "TIENILO", "MANTENER", "MANTER", "MANTER" } },
     { "KEEP PLAYING", { "KEEP PLAYING", "CONTINUER", "WEITERSPIELEN", "CONTINUA A GIOCARE", "SEGUIR JUGANDO", "CONTINUAR JOGANDO", "CONTINUAR A JOGAR" } },
+    { "KEEP YOUR CHANGES?", { "KEEP YOUR CHANGES?", "GARDER LES CHANGEMENTS ?", "ÄNDERUNGEN BEHALTEN?", "TENERE LE MODIFICHE?", "¿MANTENER LOS CAMBIOS?", "MANTER AS MUDANÇAS?", "MANTER AS ALTERAÇÕES?" } },
     { "KEEP YOUR TMS", { "KEEP YOUR TMS", "GARDEZ VOS CT", "BEHALTE DEINE TM", "TIENI LE MT", "CONSERVA TUS MT", "GUARDE SEUS MTs", "GUARDE OS SEUS MTs" } },
     { "KEY", { "KEY", "RARES", "BASIS", "BASE", "CLAVE", "CHAVE", "CHAVE" } },
     { "KEY ITEMS", { "KEY ITEMS", "OBJETS RARES", "BASIS-ITEMS", "STRUM. BASE", "OBJ. CLAVE", "ITENS-CHAVE", "ITENS-CHAVE" } },
@@ -348,6 +353,7 @@ const struct pd_tr_entry pd_tr_table[787] = {
     { "Lying around %s.", { "Lying around %s.", "Au sol vers %s.", "Liegt bei %s.", "A terra presso %s.", "En el suelo por %s.", "No chão perto de %s.", "No chão perto de %s." } },
     { "Lying around.", { "Lying around.", "Au sol, quelque part.", "Liegt irgendwo herum.", "A terra, da qualche parte.", "En el suelo, por ahí.", "No chão, por aí.", "No chão, por aí." } },
     { "Lying in the %s (%s).", { "Lying in the %s (%s).", "Au sol dans le %s (%s).", "Liegt im %s (%s).", "A terra nel %s (%s).", "En el suelo en el %s (%s).", "No chão no %s (%s).", "No chão no %s (%s)." } },
+    { "MAKE IT YOURS (OPTIONAL)", { "MAKE IT YOURS (OPTIONAL)", "À VOTRE GOÛT (FACULTATIF)", "NACH DEINEM GESCHMACK (OPTIONAL)", "A MODO TUO (FACOLTATIVO)", "A TU GUSTO (OPCIONAL)", "DO SEU JEITO (OPCIONAL)", "À SUA MANEIRA (OPCIONAL)" } },
     { "MAKEOVER", { "MAKEOVER", "RELOOKING", "NEUER LOOK", "NUOVO LOOK", "CAMBIO DE LOOK", "VISUAL NOVO", "VISUAL NOVO" } },
     { "MAP", { "MAP", "CARTE", "KARTE", "MAPPA", "MAPA", "MAPA", "MAPA" } },
     { "MAX", { "MAX", NULL, NULL, NULL, "MÁX", "MÁX.", "MÁX." } },
@@ -453,6 +459,7 @@ const struct pd_tr_entry pd_tr_table[787] = {
     { "Not a theme file: it isn't JSON", { "Not a theme file: it isn't JSON", "Pas un fichier de thème : ce n'est pas du JSON", "Keine Themendatei: kein JSON", "Non è un file di tema: non è JSON", "No es un archivo de tema: no es JSON", "Não é um arquivo de tema: não é JSON", "Não é um ficheiro de tema: não é JSON" } },
     { "Not found in the wild.", { "Not found in the wild.", "Introuvable à l'état sauvage.", "Nicht in freier Wildbahn zu finden.", "Non si trova allo stato selvatico.", "No aparece en estado salvaje.", "Não aparece em estado selvagem.", "Não aparece em estado selvagem." } },
     { "Not now: close the game's menus and battles first.", { "Not now: close the game's menus and battles first.", "Pas maintenant : fermez d'abord les menus et combats du jeu.", "Geht nicht, solange ein Menü offen ist oder ein Kampf läuft.", "Non ora: chiudi prima menu e lotte del gioco.", "Ahora no: cierra antes los menús y combates del juego.", "Agora não: feche antes os menus e batalhas do jogo.", "Agora não: feche antes os menus e batalhas do jogo." } },
+    { "Nothing changed: the look is as it was.", { "Nothing changed: the look is as it was.", "Rien n'a changé : le style est comme avant.", "Nichts geändert: der Look ist wie vorher.", "Non è cambiato niente: lo stile è com'era.", "No cambió nada: el estilo está como antes.", "Nada mudou: o visual está como antes.", "Nada mudou: o aspeto está como antes." } },
     { "Nothing listed for this area.", { "Nothing listed for this area.", "Rien de noté pour cette zone.", "Hier ist nichts verzeichnet.", "Niente da segnalare qui.", "Nada anotado en esta zona.", "Nada listado nesta área.", "Nada listado nesta área." } },
     { "Nothing to undo", { "Nothing to undo", "Rien à annuler", "Nichts rückgängig zu machen", "Niente da annullare", "Nada que deshacer", "Nada para desfazer", "Nada para desfazer" } },
     { "ODDS", { "ODDS", "CHANCES", "CHANCE", "PROBABILITÀ", "PROBABILIDAD", "CHANCE", "PROBABILIDADE" } },
@@ -594,6 +601,7 @@ const struct pd_tr_entry pd_tr_table[787] = {
     { "SIGN IN", { "SIGN IN", "CONNEXION", "ANMELDEN", "ACCEDI", "INICIAR SESIÓN", "ENTRAR", "INICIAR SESSÃO" } },
     { "SIGN OUT", { "SIGN OUT", "DÉCONNEXION", "ABMELDEN", "ESCI", "CERRAR SESIÓN", "SAIR", "TERMINAR SESSÃO" } },
     { "SIZE", { "SIZE", "TAILLE", "GRÖSSE", "DIMENSIONE", "TAMAÑO", "TAMANHO", "TAMANHO" } },
+    { "SKIP", { "SKIP", "PASSER", "ÜBERSPRINGEN", "SALTA", "OMITIR", "PULAR", "SALTAR" } },
     { "SKIP THE REST", { "SKIP THE REST", "PASSER LE RESTE", "REST ÜBERSPRINGEN", "SALTA IL RESTO", "OMITIR EL RESTO", "PULAR O RESTO", "SALTAR O RESTO" } },
     { "SKIP THEM ALL", { "SKIP THEM ALL", "TOUT PASSER", "ALLE ÜBERSPRINGEN", "SALTA TUTTE", "OMITIR TODOS", "PULAR TODOS", "SALTAR TODOS" } },
     { "SKY", { "SKY", "CIEL", "HIMMEL", "CIELO", "CIELO", "CÉU", "CÉU" } },
@@ -717,6 +725,7 @@ const struct pd_tr_entry pd_tr_table[787] = {
     { "The save's sectors disagree on its save counter", { "The save's sectors disagree on its save counter", "Les secteurs de la sauvegarde n'ont pas le même compteur", "Die Sektoren des Spielstands haben verschiedene Zähler", "I settori del salvataggio non hanno lo stesso contatore", "Los sectores de la partida no tienen el mismo contador", "Os setores do save não concordam no contador de saves", "Os setores da gravação não concordam no contador" } },
     { "The theme has no color", { "The theme has no color", "Le thème n'a pas de couleur", "Das Thema hat keine Farbe", "Il tema non ha un colore", "El tema no tiene color", "O tema não tem cor", "O tema não tem cor" } },
     { "The theme has no name", { "The theme has no name", "Le thème n'a pas de nom", "Das Thema hat keinen Namen", "Il tema non ha un nome", "El tema no tiene nombre", "O tema não tem nome", "O tema não tem nome" } },
+    { "The whole app's look: pixel art, or smooth and round like the newer games.", { "The whole app's look: pixel art, or smooth and round like the newer games.", "Le style de toute l'appli : pixel art, ou lisse et arrondi comme les jeux récents.", "Der Look der ganzen App: Pixelkunst oder glatt und rund wie die neueren Spiele.", "Lo stile di tutta l'app: pixel art, o liscio e arrotondato come i giochi più recenti.", "El estilo de toda la app: pixel art, o suave y redondeado como los juegos recientes.", "O visual do app todo: pixel art, ou suave e arredondado como os jogos mais novos.", "O aspeto da app toda: pixel art, ou suave e arredondado como os jogos mais recentes." } },
     { "There's no guide for this game yet.", { "There's no guide for this game yet.", "Pas encore de guide pour ce jeu.", "Für dieses Spiel gibt es noch keinen Guide.", "Non c'è ancora una guida per questo gioco.", "Aún no hay guía para este juego.", "Ainda não há guia para este jogo.", "Ainda não há guia para este jogo." } },
     { "This Egg hatches the next time you take a step on the field.", { "This Egg hatches the next time you take a step on the field.", "Cet Œuf éclot la prochaine fois que vous faites un pas.", "Dieses Ei schlüpft beim nächsten Schritt, den du machst.", "Questo Uovo si schiude al prossimo passo che fai.", "Este Huevo eclosiona la próxima vez que des un paso.", "Este Ovo choca na próxima vez que você der um passo.", "Este Ovo choca na próxima vez que deres um passo." } },
     { "This one won't hatch.", { "This one won't hatch.", "Celui-ci n'éclora pas.", "Daraus schlüpft nichts.", "Questo non si schiude.", "Este no va a eclosionar.", "Este não vai chocar.", "Este não vai chocar." } },
@@ -741,6 +750,7 @@ const struct pd_tr_entry pd_tr_table[787] = {
     { "VIEW", { "VIEW", "VUE", "ANSICHT", "VISTA", "VISTA", "VISUAL", "VISUAL" } },
     { "VS", { "VS", NULL, NULL, NULL, NULL, NULL, NULL } },
     { "WARNINGS", { "WARNINGS", "AVERTISSEMENTS", "HINWEISE", "AVVISI", "AVISOS", "AVISOS", "AVISOS" } },
+    { "WAS {0}", { "WAS {0}", "AVANT : {0}", "VORHER: {0}", "PRIMA: {0}", "ANTES: {0}", "ANTES: {0}", "ANTES: {0}" } },
     { "WEAK", { "WEAK", "FAIBLE", "SCHWACH", "DEBOLE", "DÉBIL", "FRACO", "FRACO" } },
     { "WEAK TO", { "WEAK TO", "FAIBLE CONTRE", "SCHWACH GEGEN", "DEBOLE CONTRO", "DÉBIL CONTRA", "FRACO CONTRA", "FRACO CONTRA" } },
     { "WEAR IT", { "WEAR IT", "LE PORTER", "ANWENDEN", "USALO", "USARLO", "USAR", "USAR" } },
@@ -767,6 +777,7 @@ const struct pd_tr_entry pd_tr_table[787] = {
     { "You can turn it off again in SETTINGS, under GAMEPLAY.", { "You can turn it off again in SETTINGS, under GAMEPLAY.", "Vous pourrez le désactiver dans OPTIONS, sous GAMEPLAY.", "Ausschalten kannst du es unter EINSTELLUNGEN > GAMEPLAY.", "Puoi disattivarlo in OPZIONI, sotto GAMEPLAY.", "Puedes desactivarlo en AJUSTES, en JUGABILIDAD.", "Dá para desligar em CONFIGURAÇÕES, em JOGABILIDADE.", "Podes desligá-lo nas DEFINIÇÕES, em JOGABILIDADE." } },
     { "You can't FLY from here.", { "You can't FLY from here.", "Impossible d'utiliser VOL ici.", "Hier kann FLIEGEN nicht eingesetzt werden.", "Da qui non si può usare VOLO.", "Desde aquí no se puede usar VUELO.", "Não dá para usar VOAR daqui.", "Não é possível usar VOAR daqui." } },
     { "You can't do that during a battle.", { "You can't do that during a battle.", "Impossible pendant un combat.", "Im Kampf geht das nicht.", "Non si può durante una lotta.", "No se puede durante un combate.", "Não é possível durante uma batalha.", "Não é possível durante uma batalha." } },
+    { "You changed {0} of the look's settings.", { "You changed {0} of the look's settings.", "Vous avez changé {0} réglages du style.", "Du hast {0} Lookeinstellungen geändert.", "Hai cambiato {0} impostazioni dello stile.", "Cambiaste {0} ajustes del estilo.", "Você mudou {0} configurações do visual.", "Mudou {0} definições do aspeto." } },
     { "You haven't seen this POKéMON yet.", { "You haven't seen this POKéMON yet.", "Vous n'avez pas encore vu ce POKéMON.", "Dieses POKéMON hast du noch nicht gesehen.", "Non hai ancora visto questo POKéMON.", "Aún no has visto este POKéMON.", "Você ainda não viu este POKéMON.", "Ainda não viu este POKéMON." } },
     { "Your POKéMON's HP stays full in battle", { "Your POKéMON's HP stays full in battle", "Les PV de ton POKéMON restent pleins en combat", "Die KP deines POKéMON bleiben im Kampf voll", "I PS del tuo POKéMON restano pieni in lotta", "Los PS de tu POKéMON siguen llenos en combate", "Os PS do seu POKéMON ficam cheios na batalha", "Os PS do teu POKéMON ficam cheios na batalha" } },
     { "Your first wild POKéMON here is this area's catch", { "Your first wild POKéMON here is this area's catch", "Le premier POKéMON sauvage d'ici sera la capture de la zone", "Das erste wilde POKéMON hier ist der Fang dieses Gebiets", "Il primo POKéMON selvatico qui è la cattura di questa zona", "El primer POKéMON salvaje de aquí es la captura de la zona", "O primeiro POKéMON selvagem daqui é a captura da área", "O primeiro POKéMON selvagem daqui é a captura da área" } },
@@ -791,4 +802,4 @@ const struct pd_tr_entry pd_tr_table[787] = {
     { "♀ ONLY", { "♀ ONLY", "♀ SEULEMENT", "NUR ♀", "SOLO ♀", "SOLO ♀", "SÓ ♀", "SÓ ♀" } },
     { "♂ ONLY", { "♂ ONLY", "♂ SEULEMENT", "NUR ♂", "SOLO ♂", "SOLO ♂", "SÓ ♂", "SÓ ♂" } },
 };
-const int pd_tr_table_count = 787;
+const int pd_tr_table_count = 798;

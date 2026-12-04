@@ -44,6 +44,10 @@ the fork's README.
   `ADD A THEME`, theme files shared with Android; see
   [Windows](windows.md#my-themes)) and your own fonts (`ADD A FONT`, `FONT TYPE`;
   see [Windows](windows.md#my-fonts)).
+- **Customize**: `CUSTOMIZE`, the walk through the look one page at a time,
+  each choice shown as you move to it, with `SEE BEFORE`, `ALL SET` and
+  `UNDO ALL`, and the last page of the first time setup (see
+  [Windows](windows.md#customize)).
 - **Language**: `LANGUAGE`, with the companion's menus in French, German,
   Italian, Spanish and both Portuguese choices (see
   [Windows](windows.md#language)).
@@ -104,6 +108,9 @@ and Berry Pots, and the `DEX` tab in Modern Emerald.
   pictures. `FONT TYPE`'s `SMOOTH`, `MODERN` and `SYSTEM` fonts and `FONT SIZE`
   aren't on the desktop yet, and your own fonts are drawn in the app's pixels
   rather than smooth. DS games don't show your pictures yet.
+- `CUSTOMIZE`'s `IN A GAME`, `TAB BAR`, `HOME` and `BATTLE` pages, its
+  `SAVE AS A THEME`, the question that offers it once after an update, and
+  opening it from a game's companion.
 - Japanese and Korean menus (their letters aren't in the
   desktop's fonts yet).
 

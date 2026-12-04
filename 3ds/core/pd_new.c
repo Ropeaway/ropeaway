@@ -5,20 +5,20 @@
 #include <stdlib.h>
 #include <string.h>
 
-static const char* const KEYS[PD_NEW_COUNT] = {"cheats", "home", "quickhatch", "wildpin", "shinyhunt", "spoilers", "levelupall", "docked", "sharecard", "apptheme", "missions", "dsachievements", "switchgame", "halloffame", "gamelook", "shaderpreset", "achievements", "journey", "discord", "challenges", "slowmotion", "skipanims", "savebackups", "recap", "battlecalc", "buttonprofiles", "battlebuttons", "language", "tips", "collection", "view", "mylook"};
-// pd_new_tags hands the tags back as an unsigned's bits: past 32 it needs a wider type.
-_Static_assert(PD_NEW_COUNT <= 32, "PD_NEW_* bits fit an unsigned");
+static const char* const KEYS[PD_NEW_COUNT] = {"cheats", "home", "quickhatch", "wildpin", "shinyhunt", "spoilers", "levelupall", "docked", "sharecard", "apptheme", "missions", "dsachievements", "switchgame", "halloffame", "gamelook", "shaderpreset", "achievements", "journey", "discord", "challenges", "slowmotion", "skipanims", "savebackups", "recap", "battlecalc", "buttonprofiles", "battlebuttons", "language", "tips", "collection", "view", "mylook", "customize"};
+// pd_new_tags hands the tags back as an unsigned long long's bits: past 64 it needs a wider type.
+_Static_assert(PD_NEW_COUNT <= 64, "PD_NEW_* bits fit an unsigned long long");
 
 const char* pd_new_key(int feature) { return feature >= 0 && feature < PD_NEW_COUNT ? KEYS[feature] : ""; }
 
-unsigned pd_new_tags_at(const long long since[PD_NEW_COUNT], long long now) {
-    unsigned on = 0;
+unsigned long long pd_new_tags_at(const long long since[PD_NEW_COUNT], long long now) {
+    unsigned long long on = 0;
     for (int i = 0; i < PD_NEW_COUNT; i++)
-        if (since[i] <= 0 || now - since[i] < (long long) PD_NEW_DAYS * 24 * 60 * 60) on |= 1u << i;
+        if (since[i] <= 0 || now - since[i] < (long long) PD_NEW_DAYS * 24 * 60 * 60) on |= 1ull << i;
     return on;
 }
 
-unsigned pd_new_tags(const char* path, long long now) {
+unsigned long long pd_new_tags(const char* path, long long now) {
     long long since[PD_NEW_COUNT] = {0};
     FILE* f = fopen(path, "r");
     if (f) {
