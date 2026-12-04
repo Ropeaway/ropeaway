@@ -770,6 +770,16 @@ static void act(struct pd_ui* ui, int id) {
         ui->settingsNavId = -1;
         ui->settingsScroll = 0;
         ui->focusId = -1;
+    } else if (id == HIT_SETTING + SETTING_SLOW_SPEED || id == HIT_SETTING + SETTING_TURBO_RATE) {
+        // SLOW SPEED / TURBO RATE: the next of their three, round again.
+        bool slow = id == HIT_SETTING + SETTING_SLOW_SPEED;
+        int* v = slow ? &ui->settings->slowSpeed : &ui->settings->turboRate;
+        const int* steps = slow ? PD_SLOW_SPEEDS : PD_TURBO_RATES;
+        int i = 0;
+        if (*v <= 0) *v = steps[1]; // not set yet: the default, the middle one
+        while (i < 3 && steps[i] != *v) i++;
+        *v = steps[(i + 1) % 3];
+        ui->action = PD_ACTION_SETTINGS_CHANGED;
     } else if (id == HIT_SETTING + SETTING_REWIND) {
         ui->settings->rewind = !ui->settings->rewind;
         ui->action = PD_ACTION_SETTINGS_CHANGED;

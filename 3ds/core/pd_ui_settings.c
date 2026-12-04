@@ -307,6 +307,15 @@ static void full_rows(struct pd_ui* ui, struct pd_canvas* c, const struct pd_gam
             setting(ui, c, ix, &y, iw, SETTING_FF_MUSIC, "FF MUSIC",
                     !st->ffAudio ? "OFF" : st->ffSteady && host->hasSteady ? "STEADY" : "SPED-UP");
         }
+        if (host->hasSlow) { // the SLOW HOLD / SLOW TOGGLE hotkeys' pace, and TURBO A / B's
+            group(c, ix, &y, "SLOW AND TURBO");
+            int ry = y;
+            pd_speed_label(buf, sizeof(buf), st->slowSpeed > 0 ? st->slowSpeed : 50);
+            setting(ui, c, ix, &y, iw, SETTING_SLOW_SPEED, "SLOW SPEED", buf);
+            if (host->newTags & (1u << PD_NEW_SLOW_MOTION)) ui_new_badge(c, ix, ry, "SLOW SPEED");
+            snprintf(buf, sizeof(buf), "%d A SECOND", st->turboRate > 0 ? st->turboRate : 15);
+            setting(ui, c, ix, &y, iw, SETTING_TURBO_RATE, "TURBO RATE", buf);
+        }
         *yp = y;
         return;
     case PAGE_DISPLAY:
