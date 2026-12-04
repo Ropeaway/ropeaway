@@ -121,6 +121,7 @@ struct pd_settings {
     bool instantText; // INSTANT TEXT: a text box's words appear at once (pd_rom_tweaks.c)
     bool reusableTms; // REUSABLE TMS: a TM stays in the bag after it teaches a move
     bool tradeEvolutions; // TRADE EVOS: a Pokémon that evolves by trading gets EVOLVE on its summary
+    bool quickHatch;      // QUICK HATCH: an Egg in the party gets HATCH on its summary (off at first)
     int shinyOdds;        // SHINY ODDS: an index into PD_SHINY_LABELS, 0 = NORMAL
     int batterySaver; // BATTERY SAVER: enum pd_battery_saver
     bool hidePcHints; // CONTROL HINTS off: no controls in the bar under a PC game's picture
@@ -277,6 +278,7 @@ enum pd_action {
     PD_ACTION_FLY_TO,    // ... and the pick: ui.flyPick
     PD_ACTION_PER_GAME,  // THIS GAME ONLY flipped (host->perGame says which way it was)
     PD_ACTION_TRADE_EVOLVE, // TRADE EVOLUTIONS: EVOLVE on ui.summarySlot's Pokémon
+    PD_ACTION_QUICK_HATCH,  // QUICK HATCH: HATCH on ui.summarySlot's Egg, confirmed
     PD_ACTION_CHEATS_CHANGED, // CHEATS: a code or a BUILT IN flipped or removed in ui.cheats (save it, hand it to the core)
     PD_ACTION_CHEAT_PASTE,    // CHEATS' ADD FROM CLIPBOARD
     PD_ACTION_CHEAT_IMPORT,   // CHEATS' IMPORT FILE: ui.cheatFiles[ui.cheatImport]
@@ -372,6 +374,8 @@ struct pd_host_info {
     bool hasTradeEvos;       // the host shows TRADE EVOS (N/A unless tradeEvoFits)
     bool tradeEvoFits;       // the game's evolution code is known
     int evolveTarget[6];     // what each party slot would become by trade now (0 = no EVOLVE)
+    bool hasQuickHatch;      // the host shows QUICK HATCH (N/A unless quickHatchFits)
+    bool quickHatchFits;     // the game's daycare step counter and party functions are known (Emerald)
     int slotSelected;
 };
 
@@ -410,6 +414,7 @@ enum pd_overlay {
     PD_OVERLAY_NUZ_PICK,    // NUZLOCKE: an encounter's CAUGHT / MISSED / NOT USED (ui->nuzKey: its area)
     PD_OVERLAY_NUZ_CONFIRM, // NUZLOCKE: a Pokemon marked fainted or brought back, or NEW RUN (ui->nuzConfirm)
     PD_OVERLAY_CHEAT_FILES, // CHEATS' IMPORT FILE: ui->cheatFiles
+    PD_OVERLAY_CONFIRM_HATCH, // QUICK HATCH's question
 };
 
 // Optional presentation data for another emulator; IDs stay native to that backend.
@@ -618,6 +623,7 @@ struct pd_ui {
     const char* cheatNote; // a line under the page's rows (the host's last result), or NULL
     int nuzScroll, nuzKey, nuzConfirm;
     bool summaryEvolve; // the open summary's Pokémon gets EVOLVE (set from host->evolveTarget)
+    bool summaryHatch;  // ... an Egg in the party gets HATCH (QUICK HATCH)
     bool boxMoves;   // WITHDRAW / DEPOSIT / SWAP work here
     int boxShown, boxSlot, boxSummary, boxPartySlot, boxTarget;
     bool boxSwapPick, boxDepositing;

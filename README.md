@@ -686,6 +686,10 @@ Every change, one line each (a pull request that changes what the fork adds upda
   play time and dex, with shortcuts along the bottom; it fits itself to the companion's size and never scrolls.
   `SETTINGS` > `HOME TAB` shows or hides each card and picks the shortcuts. A `TAB BAR` saved before HOME gets HOME
   first (its fifth tab moves under `MORE`), and BACK from a tab HOME opened returns to HOME.
+- **QUICK HATCH on the desktop host** (Emerald), as on Android: `SETTINGS` > `GAMEPLAY` > `QUICK HATCH` (off at
+  first) gives an Egg in the party a `HATCH` button on its summary. After a confirm the companion closes and the next
+  step on the field plays the game's own hatching (the Egg's cycles to 0 through the game's SetMonData, the daycare's
+  step counter to 254). It refuses while an Egg higher in the party is already due, since that one would hatch first.
 
 </details>
 

@@ -416,6 +416,12 @@ static void full_rows(struct pd_ui* ui, struct pd_canvas* c, const struct pd_gam
         if (host->tradeEvoFits) setting(ui, c, ix, &y, iw, SETTING_TRADE_EVOS, "TRADE EVOS", on_off(st->tradeEvolutions));
         else muted_row(c, ix, &y, iw, "TRADE EVOS", "N/A");
     }
+    if (host->hasQuickHatch) {
+        int ry = y;
+        if (host->quickHatchFits) setting(ui, c, ix, &y, iw, SETTING_QUICK_HATCH, "QUICK HATCH", on_off(st->quickHatch));
+        else muted_row(c, ix, &y, iw, "QUICK HATCH", "N/A");
+        if (host->newTags & (1u << PD_NEW_QUICK_HATCH)) ui_new_badge(c, ix, ry, "QUICK HATCH");
+    }
     if (host->hasShinyOdds) {
         if (host->shinyOddsFits) setting(ui, c, ix, &y, iw, SETTING_SHINY_ODDS, "SHINY ODDS", PD_SHINY_LABELS[st->shinyOdds]);
         else muted_row(c, ix, &y, iw, "SHINY ODDS", "N/A");
@@ -664,6 +670,10 @@ void ui_settings_tab(struct pd_ui* ui, struct pd_canvas* c, const struct pd_game
         if (host->hasTradeEvos) {
             if (host->tradeEvoFits) setting(ui, c, ix, &y, iw, SETTING_TRADE_EVOS, "TRADE EVOS", st->tradeEvolutions ? "ON" : "OFF");
             else muted_row(c, ix, &y, iw, "TRADE EVOS", "N/A");
+        }
+        if (host->hasQuickHatch) {
+            if (host->quickHatchFits) setting(ui, c, ix, &y, iw, SETTING_QUICK_HATCH, "QUICK HATCH", st->quickHatch ? "ON" : "OFF");
+            else muted_row(c, ix, &y, iw, "QUICK HATCH", "N/A");
         }
         if (host->hasShinyOdds) {
             if (host->shinyOddsFits) setting(ui, c, ix, &y, iw, SETTING_SHINY_ODDS, "SHINY ODDS", PD_SHINY_LABELS[st->shinyOdds]);
@@ -1038,6 +1048,9 @@ void ui_overlay(struct pd_ui* ui, struct pd_canvas* c) {
         break;
     case PD_OVERLAY_CONFIRM_RESTART:
         confirm(ui, c, "RESTART GAME", "Start the game again from its save? Anything since the last save is lost.", "RESTART");
+        break;
+    case PD_OVERLAY_CONFIRM_HATCH:
+        confirm(ui, c, "QUICK HATCH", "This Egg hatches the next time you take a step on the field.", "HATCH");
         break;
     default:
         break;
