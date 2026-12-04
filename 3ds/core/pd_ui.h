@@ -21,6 +21,7 @@ struct pd_layout_option; // pd_layout_pick.h
 struct pd_nuzlocke;      // pd_nuzlocke.h
 struct pd_hunts;         // pd_hunt.h
 struct pd_mis_log;       // pd_missions.h
+struct pd_fame_book;     // pd_fame.h
 struct pd_lvl_flow;      // pd_level_up.h
 
 #define PD_UI_WIDTH 320
@@ -42,6 +43,7 @@ enum pd_tab {
     PD_TAB_HOME, // appended: TAB BAR's stored bits keep their places
     PD_TAB_HUNT, // SHINY HUNT (appended the same way)
     PD_TAB_MISSIONS, // the game's own mission log (appended the same way)
+    PD_TAB_FAME, // HALL OF FAME (the desktop host's; appended the same way)
     PD_TAB_COUNT,
 };
 
@@ -168,7 +170,8 @@ struct pd_settings {
     int companionView;
     bool panelLocked;
     bool updateCheck; // hosts with hasUpdateCheck: look for a newer release at start
-    int shader;        // hosts with hasShaders: the game picture's SHADER (OFF / SHARP / xBRZ)
+    int shader;        // hosts with hasShaders: the game picture's SHADER (OFF / SHARP / xBRZ / PRESET) ...
+    char shaderPreset[200]; // ... and PRESET's .slangp, under DATA/shaders ("" = none picked)
     int colors;        // ... and COLORS (ORIGINAL / HANDHELD / OLED)
     bool dimCompanion; // ... and DIM COMPANION (its panels drawn darker, against OLED burn-in)
     bool reduceMotion; // ... and REDUCE MOTION (no easing HP bars or sliding cards in the wings)
@@ -224,9 +227,13 @@ const char* pd_companion_view_name(int view);
 
 enum pd_button { PD_BTN_X, PD_BTN_Y, PD_BTN_L2, PD_BTN_R2, PD_BTN_NONE, PD_BUTTONS };
 
-// SHADER and COLORS' values (the Linux / Windows host's linux/shader.h uses the same numbers).
-#define PD_SHADERS 3
-#define PD_COLORS 3
+// SHADER and COLORS' values (the Linux / Windows host's linux/shader.h uses the same numbers). SHADER: OFF, SHARP,
+// xBRZ, PRESET (a RetroArch slang preset, linux/slang.h). COLORS: ORIGINAL, HANDHELD, OLED, BACKLIT, VBA.
+#define PD_SHADERS 4
+#define PD_SHADER_PRESET 3
+#define PD_COLORS 5
+extern const char* const pd_shader_names[PD_SHADERS];
+extern const char* const pd_colors_names[PD_COLORS];
 // FILTER's values: the app's (OFF, LCD, LCD PAPER, SCANLINES, CRT), then the desktop's own SUBPIXEL (the window-wide
 // mask that was its only LCD before). GRID: SOFT, MEDIUM, STRONG.
 enum pd_filter { PD_FILTER_OFF, PD_FILTER_LCD, PD_FILTER_LCD_PAPER, PD_FILTER_SCANLINES, PD_FILTER_CRT,
@@ -297,6 +304,8 @@ enum pd_action {
     PD_ACTION_FLY_ASK,   // MAP's FLY: where it can go is wanted
     PD_ACTION_FLY_TO,    // ... and the pick: ui.flyPick
     PD_ACTION_PER_GAME,  // THIS GAME ONLY flipped (host->perGame says which way it was)
+    PD_ACTION_SHADER_PRESET, // DISPLAY OPTIONS' PRESET row: pick a .slangp (the host's own picker)
+    PD_ACTION_GAME_LOOK, // LOOK flipped between USUAL and THIS GAME (host->gameLook says which way it was)
     PD_ACTION_TRADE_EVOLVE, // TRADE EVOLUTIONS: EVOLVE on ui.summarySlot's Pokémon
     PD_ACTION_QUICK_HATCH,  // QUICK HATCH: HATCH on ui.summarySlot's Egg, confirmed
     PD_ACTION_WILD_PIN,     // WILD PIN: PIN on a HERE row, ui.pinSpecies by ui.pinMethod (enum pd_pin_method)
@@ -357,6 +366,9 @@ struct pd_host_info {
     bool hasPerGame;       // Optional: THIS GAME ONLY's row in APP ...
     bool perGame;          // ... on: this game keeps its own settings
     bool hasShaders;       // Optional: SHADER, COLORS and DIM COMPANION's rows
+    const char* presetName; // Optional: with SHADER on PRESET, PRESET's row (the picked preset's name, "" = none)
+    bool hasGameLook;      // Optional: LOOK's row in DISPLAY OPTIONS (fullSettings) ...
+    bool gameLook;         // ... THIS GAME: this game keeps its own SHADER, COLORS, FILTER, GRID and BRIGHTNESS
     bool hasSavesBeside;   // Optional: SAVES BESIDE GAMES' row (settings.savesBeside)
     bool hasFullscreen;    // Optional: FULLSCREEN's row (settings.fullscreen)
     bool hasButtonLayout;  // Optional: BUTTON LAYOUT's row (settings.buttonLayout)
@@ -673,6 +685,9 @@ struct pd_ui {
     bool misJump;
     bool huntOptions;
     int huntScroll, huntPick, huntConfirm;
+    // HALL OF FAME: the host's book of every game played (NULL = no FAME tab), the record shown, the list's scroll.
+    struct pd_fame_book* fame;
+    int fameSel, fameScroll;
     long long huntKey, huntNow;
     unsigned newTags; // the host's PD_NEW_* bits as of the last draw (for the overlays, which get no host)
     bool summaryEvolve; // the open summary's Pokémon gets EVOLVE (set from host->evolveTarget)

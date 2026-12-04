@@ -177,7 +177,7 @@ An OLED screen doesn't light black pixels at all, so PokeDaisy can keep everythi
 | Platforms | A Windows build of the desktop host (one zip for GBA, Game Boy and DS), Linux zips (DS too), self-updates and automatic `desktop-vX.Y.Z` pre-releases |
 | Nintendo DS | melonDS, `DS LAYOUT` (one screen, picture in picture, stacked, side by side, large + small, wings, touch pieces), `TOUCH WINDOW` (the touch screen in a window of its own, for a second monitor), touch by mouse, finger or controller, rewind, time of day and Berry Pots |
 | Companion on one screen | `COMPANION VIEW`: `BATTLE WINGS`, `WINDOW`, `SIDE PANEL`, `WINGS`, `GLASS DRAWER`, `STEP BACK`, with redesigned wing cards |
-| Screen | `DOCKED` for a TV or monitor (its own DS layout and UI SIZE, `TV SAFE AREA`, a right stick stylus), `SHARP` / `xBRZ`, `HANDHELD` / `OLED` colours, `BRIGHTNESS`, black backgrounds and bezel bars, full screen, `ORIENTATION`, 4K and high DPI screens (crisp `SHARP` / `xBRZ` at 4K, `xBRZ` smoothing the wings' creatures at full resolution and the default on a 4K screen's first start, a window and UI that follow Windows' display scale) |
+| Screen | `DOCKED` for a TV or monitor (its own DS layout and UI SIZE, `TV SAFE AREA`, a right stick stylus), `SHARP` / `xBRZ`, RetroArch `.slangp` shader presets (`SHADER` > `PRESET`), `HANDHELD` / `OLED` / `BACKLIT` / `VBA` colours, a per-game `LOOK`, `BRIGHTNESS`, black backgrounds and bezel bars, full screen, `ORIENTATION`, 4K and high DPI screens (crisp `SHARP` / `xBRZ` at 4K, `xBRZ` smoothing the wings' creatures at full resolution and the default on a 4K screen's first start, a window and UI that follow Windows' display scale) |
 | Controls | Hot plugged controllers (several at once), `NINTENDO` / `XBOX` layouts, hotkeys for paddles and extra buttons, touch and mouse, rumble |
 | Games and saves | `APP THEME` (`CLASSIC`, `SHOWCASE`, `CAROUSEL`, `RETRO`), a box art game grid, your own game folders with saves beside the games, ten state slots, instant resume, `SWITCH GAME` and a `WHERE WAS I` recap, per-game settings, `EDIT SAVE` |
 | PC fan games | RPG Maker fan games (Reborn, Tectonic, Fire Ash, Insurgence, ...) played full screen on Windows with the wings beside them, `LT` / `RT` camera zoom, `WIDE VIEW` on the map, `L3` fast forward and instant text, `BUTTON LAYOUT` deciding the confirm button, the controller pressing the game's own keys in games that only read the keyboard, the controls shown under the picture (`CONTROL HINTS`), and the game put back (and given the controller again) after switching windows or a resolution change; Phoenix Rising (its own player) gets xBRZ from its real pixels, gliding zoom with right stick pan, the left stick as the D-pad, and the clock and play time beside it |
@@ -295,8 +295,16 @@ Every change, one line each (a pull request that changes what the fork adds upda
   harder for a shiny foe, and with a rumble cartridge.
 - **Per-game settings** on the desktop host (SETTINGS > APP > THIS GAME ONLY): a game keeps its own settings in
   `DATA/game-settings/`, while buttons, hotkeys, the window and the like stay program-wide.
+- **Per-game looks** on the desktop host (SETTINGS > DISPLAY OPTIONS > LOOK > THIS GAME, and a DS game's SET tab):
+  a game keeps its own SHADER, COLORS, FILTER, GRID and BRIGHTNESS in `DATA/game-looks/`, on top of the usual or
+  THIS GAME ONLY settings. COLORS adds two community profiles (public domain, Pokefan531 and hunterk):
+  `BACKLIT` (libretro's sp101-color, the GBA SP AGS-101) and `VBA` (libretro's vba-color).
+- **Shader presets** on the desktop host (SETTINGS > DISPLAY OPTIONS > SHADER > PRESET): any RetroArch `.slangp`
+  preset put in `DATA/shaders` (the libretro slang-shaders collection or any other) draws GBA, Game Boy and DS games,
+  run by librashader on an OpenGL 3.3 context of its own whatever renderer draws the window; kept per game by LOOK.
+  None are bundled. Without OpenGL 3.3, or when a preset doesn't load, the game is drawn SHARP with a notice.
 - **Battery saver** on the desktop host (SETTINGS > APP > BATTERY SAVER, AUTO = on battery): fast forward capped at
-  3x, xBRZ drawn as SHARP, the companion and game list redrawn half as often.
+  3x, xBRZ and PRESET drawn as SHARP, the companion and game list redrawn half as often.
 - **DS time of day and Berry Pots** on the desktop host: the DS facts wing shows MORNING / DAY / (EVENING) / NIGHT,
   and HeartGold / SoulSilver get their party and facts wings with each Berry Pot's berry, stage, time left and DRY.
 - **DS buttons as a GBA game's** on the desktop host: `HOTKEYS` now apply in DS games too, so by default LT / RT
@@ -752,6 +760,11 @@ Every change, one line each (a pull request that changes what the fork adds upda
 - **SHARE CARD on the desktop host**: the `CARD` tab's `SAVE PICTURE` writes `shares/<game>-card-<time>.png`
   (1200x630): the game's own card front beside the party icons, the trainer's name, the game and `CHAMPION` once there
   is a Hall of Fame entry, on the frame `FRAME` picks (`DUSK`, `SUNSET`, `MEADOW`, `SLATE`). Upstream has no such button.
+- **HALL OF FAME on the desktop host**: a `FAME` tab (under `MORE`) keeps a record per game in `fame/<crc>.txt`:
+  badges, the GUIDE's bosses beaten, caught of the game's Pokédex, play time, a `DONE` percent (champion 30, bosses or
+  badges 40, Pokédex 30) and the party. The first sample that reads the save as champion (the card's Hall of Fame entry,
+  else the GUIDE's champion beaten) keeps the team, says so and saves the window as `fame/<crc>-champion.png` with a
+  120x80 thumbnail for the tab. Upstream has no such tab.
 - **Launchers on the desktop host**: `--fullscreen` / `--windowed` (this start only, the saved FULLSCREEN stays),
   `--help`, unknown options ignored (never taken for a game), and full screen by itself when Steam's Big Picture or a
   Steam Deck's Game Mode starts it (`SteamTenfoot`, `SteamGamepadUI`, `SteamDeck`, gamescope). The manual's

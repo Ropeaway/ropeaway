@@ -289,8 +289,6 @@ static void full_rows(struct pd_ui* ui, struct pd_canvas* c, const struct pd_gam
     struct pd_settings* st = ui->settings;
     char buf[40];
     int y = *yp;
-    static const char* const SHADERS[PD_SHADERS] = {"OFF", "SHARP", "xBRZ"};
-    static const char* const COLORS[PD_COLORS] = {"ORIGINAL", "HANDHELD", "OLED"};
     static const char* const BUTTONS[PD_BUTTONS] = {"X", "Y", "L2", "R2", "NONE"};
     static const char* const ORIENT[PD_ORIENTATIONS] = {"LANDSCAPE", "PORTRAIT", "LANDSCAPE FLIPPED", "PORTRAIT FLIPPED"};
     switch (ui->settingsPage) {
@@ -323,13 +321,22 @@ static void full_rows(struct pd_ui* ui, struct pd_canvas* c, const struct pd_gam
     case PAGE_DISPLAY:
         if (!host->hideScreenMode) setting(ui, c, ix, &y, iw, SETTING_SCREEN, "SCREEN", pd_screen_mode_name(st->screenMode));
         if (host->hasShaders) {
-            setting(ui, c, ix, &y, iw, SETTING_SHADER, "SHADER", SHADERS[st->shader]);
-            setting(ui, c, ix, &y, iw, SETTING_COLORS, "COLORS", COLORS[st->colors]);
+            int sy = y;
+            setting(ui, c, ix, &y, iw, SETTING_SHADER, "SHADER", pd_shader_names[st->shader]);
+            if (host->newTags & (1u << PD_NEW_SHADER_PRESET)) ui_new_badge(c, ix, sy, "SHADER");
+            if (st->shader == PD_SHADER_PRESET && host->presetName)
+                setting(ui, c, ix, &y, iw, SETTING_PRESET, "PRESET", *host->presetName ? host->presetName : "PICK ONE");
+            setting(ui, c, ix, &y, iw, SETTING_COLORS, "COLORS", pd_colors_names[st->colors]);
         }
         if (host->hasDisplayFilter) {
             setting(ui, c, ix, &y, iw, SETTING_FILTER, "FILTER", pd_filter_names[st->filter]);
             if (st->filter == PD_FILTER_LCD || st->filter == PD_FILTER_LCD_PAPER)
                 setting(ui, c, ix, &y, iw, SETTING_GRID, "GRID", pd_grid_names[st->grid]);
+        }
+        if (host->hasGameLook) {
+            int ry = y;
+            setting(ui, c, ix, &y, iw, SETTING_GAME_LOOK, "LOOK", host->gameLook ? "THIS GAME" : "USUAL");
+            if (host->newTags & (1u << PD_NEW_GAME_LOOK)) ui_new_badge(c, ix, ry, "LOOK");
         }
         if (host->hasShaders) setting(ui, c, ix, &y, iw, SETTING_DIM, "DIM COMPANION", on_off(st->dimCompanion));
         if (host->hasFullscreen) setting(ui, c, ix, &y, iw, SETTING_FULLSCREEN, "FULLSCREEN", on_off(st->fullscreen == 1));
@@ -762,11 +769,9 @@ void ui_settings_tab(struct pd_ui* ui, struct pd_canvas* c, const struct pd_game
     if (host && host->hasUpdateCheck)
         setting(ui, c, ix, &y, iw, SETTING_UPDATES, "CHECK FOR UPDATES", st->updateCheck ? "ON" : "OFF");
     if (host && host->hasShaders) {
-        // Three values each, stepped on a tap so each shows on the game at once (the app's SHADERS rows do the same).
-        static const char* const SHADERS[PD_SHADERS] = {"OFF", "SHARP", "xBRZ"};
-        static const char* const COLORS[PD_COLORS] = {"ORIGINAL", "HANDHELD", "OLED"};
-        setting(ui, c, ix, &y, iw, SETTING_SHADER, "SHADER", SHADERS[st->shader]);
-        setting(ui, c, ix, &y, iw, SETTING_COLORS, "COLORS", COLORS[st->colors]);
+        // Stepped on a tap so each shows on the game at once (the app's SHADERS rows do the same).
+        setting(ui, c, ix, &y, iw, SETTING_SHADER, "SHADER", pd_shader_names[st->shader]);
+        setting(ui, c, ix, &y, iw, SETTING_COLORS, "COLORS", pd_colors_names[st->colors]);
         setting(ui, c, ix, &y, iw, SETTING_DIM, "DIM COMPANION", st->dimCompanion ? "ON" : "OFF");
     }
     if (host && host->hasFullscreen)
@@ -968,7 +973,8 @@ void ui_more_page(struct pd_ui* ui, struct pd_canvas* c, const struct pd_game* g
         const char* label = ui_tab_label(more[i]);
         pd_text(c, tx + (tile - pd_text_width(label)) / 2, ty + tile - 16, label, PD_TITLE_TEXT, PD_TITLE_SHADOW);
         if ((more[i] == PD_TAB_HUNT && (ui->newTags & (1u << PD_NEW_SHINY_HUNT))) ||
-            (more[i] == PD_TAB_MISSIONS && (ui->newTags & (1u << PD_NEW_MISSIONS)))) {
+            (more[i] == PD_TAB_MISSIONS && (ui->newTags & (1u << PD_NEW_MISSIONS))) ||
+            (more[i] == PD_TAB_FAME && (ui->newTags & (1u << PD_NEW_FAME)))) {
             // NEW on the tile's top right corner.
             int bw = pd_text_width("NEW") + 8;
             pd_round_rect(c, tx + tile - bw + 2, ty - 3, bw, 14, 3, PD_NEW_BADGE);
