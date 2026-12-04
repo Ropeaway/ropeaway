@@ -32,6 +32,7 @@
 #include "host_io.h"
 #include "rom_list.h"
 #include "remap.h"
+#include "prompts.h"
 #include "shortcut.h"
 #include "launch_args.h"
 #include "steam.h"
@@ -385,6 +386,7 @@ static int keyboard(SDL_Keycode k) {
  * them. SDL reports every pad's face buttons by position (the hint at start), so NINTENDO is "the right one is A" and
  * XBOX "the bottom one is A". */
 static int buttonLayout;
+static int buttonPrompts; // BUTTON PROMPTS, enum in prompts.h
 static unsigned char hotkeyMap[PD_HOTKEY_BUTTONS];
 /* The pad buttons HOTKEYS can give an action, in settings.ini's order. The sticks (L3, R3) and the triggers (L2, R2)
  * aren't SDL buttons there (-1): the game loop reads them (stick_hotkeys), a stick's action on its release, so L3 + R3
@@ -424,6 +426,7 @@ static void controls_load(void) {
   struct pd_settings st;
   pd_settings_load(&st, path);
   buttonLayout = st.buttonLayout;
+  buttonPrompts = st.buttonPrompts;
   memcpy(hotkeyMap, st.hotkeys, sizeof hotkeyMap);
   gameTouch = st.gameTouch;
   orientation_set(st.orientation);
@@ -541,9 +544,35 @@ static void remap_defaults(struct remap *r, bool keys, bool pad) {
     r->padOwn = false;
   }
 }
+/* A game's own GAME BUTTONS (DATA/game-controls/<rom>.ini), read over ALL GAMES' while that game runs or its own are
+ * being changed; "" = ALL GAMES alone. remapGameName is the game's name for GAME BUTTONS' title. */
+static char remapGameFile[1200], remapGameName[96];
 static void remap_reload(void) {
   remap_defaults(&remap, true, true);
   remap_load(&remap, root, REMAP_BUTTONS, REMAP_NAMES, REMAP_COUNT);
+  if (remapGameFile[0])
+    remap_load_file(&remap, remapGameFile, REMAP_BUTTONS, REMAP_NAMES, REMAP_COUNT);
+}
+static void remap_game_path(const char *stem, char *out, size_t size) {
+  snprintf(out, size, "%s/game-controls/%s.ini", root, stem);
+}
+/* The buttons for the game STEM (NULL: ALL GAMES'): its own when it has a file, else ALL GAMES'. */
+static void remap_for_game(const char *stem) {
+  remapGameFile[0] = remapGameName[0] = 0;
+  if (stem) {
+    char path[1200];
+    remap_game_path(stem, path, sizeof path);
+    if (pocket_exists(path))
+      snprintf(remapGameFile, sizeof remapGameFile, "%s", path);
+  }
+  remap_reload();
+}
+/* GAME BUTTONS' changes, to the game's own file while one is being changed, else controls.ini. */
+static bool remap_store(void) {
+  if (remapGameFile[0])
+    return remap_save_file(&remap, remapGameFile, REMAP_BUTTONS, REMAP_NAMES, REMAP_COUNT) ||
+           !pocket_exists(remapGameFile);
+  return remap_save(&remap, root, REMAP_BUTTONS, REMAP_NAMES, REMAP_COUNT);
 }
 /* A side the player never changed goes straight through keyboard() / controller_button(), as before GAME BUTTONS. */
 static void key_from_keyboard(SDL_Keycode k, bool down) {
@@ -563,6 +592,49 @@ static void key_from_pad(int button, bool down) {
   int b[4], n = remap_from_pad(&remap, button, b, 4);
   for (int i = 0; i < n; i++)
     key(b[i], down);
+}
+/* BUTTON PROMPTS (prompts.h): the kind of controller in use, by SDL's guess at its make. */
+static int prompt_pad(void) {
+  if (!controller)
+    return PROMPT_PAD_NONE;
+  switch (SDL_GameControllerGetType(controller)) {
+  case SDL_CONTROLLER_TYPE_PS3:
+  case SDL_CONTROLLER_TYPE_PS4:
+  case SDL_CONTROLLER_TYPE_PS5:
+    return PROMPT_PAD_SHAPES;
+  case SDL_CONTROLLER_TYPE_NINTENDO_SWITCH_PRO:
+#if SDL_VERSION_ATLEAST(2, 24, 0)
+  case SDL_CONTROLLER_TYPE_NINTENDO_SWITCH_JOYCON_LEFT:
+  case SDL_CONTROLLER_TYPE_NINTENDO_SWITCH_JOYCON_RIGHT:
+  case SDL_CONTROLLER_TYPE_NINTENDO_SWITCH_JOYCON_PAIR:
+#endif
+    return PROMPT_PAD_NINTENDO;
+  default:
+    return PROMPT_PAD_LETTERS;
+  }
+}
+/* The help bars' A, B, X and Y (the game's buttons) as the controller's own labels for the buttons that press them:
+ * GAME BUTTONS' choice when the controller side was changed, else BUTTON LAYOUT's. pd_menu_keys_map and the
+ * library's hint bar call it each frame. */
+static const char *prompt_keys(const char *keys) {
+  static char out[512];
+  int pad = prompt_pad();
+  if (!keys || buttonPrompts == PROMPTS_LETTERS || pad == PROMPT_PAD_NONE)
+    return keys;
+  static const int GAME[4] = {A, B, X, Y};
+  const char *labels[4] = {NULL, NULL, NULL, NULL};
+  for (int i = 0; i < 4; i++) {
+    int sb = -1;
+    if (remap.padOwn)
+      sb = remap.pad[GAME[i]];
+    else
+      for (int b = 0; b <= SDL_CONTROLLER_BUTTON_Y && sb < 0; b++)
+        if (controller_button(b) == GAME[i])
+          sb = b;
+    labels[i] = prompts_face(buttonPrompts, pad, sb);
+  }
+  prompts_rewrite(keys, out, sizeof out, labels);
+  return out;
 }
 /* A controller button's name on GAME BUTTONS: the face buttons by BUTTON LAYOUT's letters. */
 static const char *pad_button_name(int b) {
@@ -3970,6 +4042,7 @@ static void rumble_events(const struct pd_snapshot *s, bool fieldBattle) {
 static void settings_host_wide(struct pd_settings *dst, const struct pd_settings *src) {
   dst->guideNotice = src->guideNotice;
   dst->buttonLayout = src->buttonLayout;
+  dst->buttonPrompts = src->buttonPrompts;
   memcpy(dst->hotkeys, src->hotkeys, sizeof dst->hotkeys);
   dst->orientation = src->orientation;
   dst->gameTouch = src->gameTouch;
@@ -5859,6 +5932,7 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
     name = back;
 #endif
   name = name ? name + 1 : path;
+  remap_for_game(name); // its own GAME BUTTONS when it has them
   if (saveFile)
     snprintf(sav, sizeof sav, "%s", saveFile);
   else {
@@ -7022,6 +7096,7 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
             fullscreen_set(settings.fullscreen == 1);
           settings.fullscreen = fullscreenOn ? 1 : 0;
           buttonLayout = settings.buttonLayout;
+          buttonPrompts = settings.buttonPrompts;
           orientation_set(settings.orientation);
           gameTouch = settings.gameTouch;
           if (wildSwitch) // WILD ENCOUNTERS, as the quick menu's
@@ -8621,6 +8696,7 @@ enum {
   ROW_ORIENT,
   ROW_TOUCH,
   ROW_LAYOUT,
+  ROW_PROMPTS,
   ROW_SETUP,
   ROW_BEZEL_STYLE,
   ROW_BEZEL,
@@ -8716,6 +8792,8 @@ static bool app_theme_new(void) {
   return pd_new_tags(ini, (long long)time(NULL)) & 1u << PD_NEW_APP_THEME;
 }
 static bool steamAllWanted; // ADD ALL TO STEAM was picked in SETTINGS
+/* The page SETTINGS opens on (a game's OPTIONS opens GAME BUTTONS alone: B there leaves). */
+static int settingsStart = PAGE_SET_HOME;
 static int settings_page(bool *foldersChanged) {
   static const char *const ORIENTATIONS[PD_ORIENTATIONS] = {"LANDSCAPE", "PORTRAIT", "LANDSCAPE FLIPPED",
                                                             "PORTRAIT FLIPPED"};
@@ -8726,7 +8804,7 @@ static int settings_page(bool *foldersChanged) {
   int focusId = -1;
   char path[1100];
   snprintf(path, sizeof path, "%s/settings.ini", root);
-  int page = PAGE_SET_HOME, homeRow = -1, focus = PD_MENU_FOCUS_LIST;
+  int page = settingsStart, homeRow = -1, focus = PD_MENU_FOCUS_LIST;
   int selectedOn[6] = {-1, -1, -1, -1, -1, -1};
   while (running) {
     struct pd_settings st;
@@ -8886,15 +8964,30 @@ static int settings_page(bool *foldersChanged) {
                                  : listOpen == LIST_BATTLE_WING ? "SHORT OF ROOM: POWER AND ACCURACY, SWITCH TO, FOE TEAM GO FIRST"
                                                                 : "WHAT DOESN'T FIT MAKES ROOM FOR THE REST");
     } else if (page == PAGE_SET_BUTTONS) {
-      ROW(ROW_LAYOUT, "BUTTON LAYOUT\t%s", st.buttonLayout == PD_LAYOUT_XBOX ? "XBOX" : "NINTENDO");
+      if (remapGameFile[0]) // a game's own: its name, and BUTTON LAYOUT stays ALL GAMES'
+        ROW(0, PD_MENU_MUTED "%.60s ONLY", remapGameName);
+      else {
+        char newIni[1100];
+        snprintf(newIni, sizeof newIni, "%s/new.ini", root);
+        bool promptsNew = (pd_new_tags(newIni, (long long)time(NULL)) >> PD_NEW_BUTTON_PROFILES) & 1;
+        ROW(ROW_LAYOUT, "BUTTON LAYOUT\t%s", st.buttonLayout == PD_LAYOUT_XBOX ? "XBOX" : "NINTENDO");
+        ROW(ROW_PROMPTS, "%sBUTTON PROMPTS\t%s", promptsNew ? PD_MENU_NEW : "",
+            PROMPTS_NAMES[st.buttonPrompts >= 0 && st.buttonPrompts < PROMPTS_STYLES ? st.buttonPrompts : 0]);
+      }
       ROW(0, PD_MENU_GROUP "CONTROLLER");
       for (int i = 0; i < REMAP_COUNT; i++)
         ROW(ROW_PADBIND0 + i, "%s\t%s", REMAP_NAMES[i], pad_button_name(remap.pad[REMAP_BUTTONS[i]]));
-      ROW(ROW_PAD_RESET, "RESET CONTROLLER\t%s", remap.padOwn ? "CHANGED" : "DEFAULT");
+      if (remapGameFile[0])
+        ROW(ROW_PAD_RESET, "CONTROLLER AS ALL GAMES");
+      else
+        ROW(ROW_PAD_RESET, "RESET CONTROLLER\t%s", remap.padOwn ? "CHANGED" : "DEFAULT");
       ROW(0, PD_MENU_GROUP "KEYBOARD");
       for (int i = 0; i < REMAP_COUNT; i++)
         ROW(ROW_KEYBIND0 + i, "%s\t%s", REMAP_NAMES[i], key_name(remap.key[REMAP_BUTTONS[i]]));
-      ROW(ROW_KEY_RESET, "RESET KEYBOARD\t%s", remap.keyOwn ? "CHANGED" : "DEFAULT");
+      if (remapGameFile[0])
+        ROW(ROW_KEY_RESET, "KEYBOARD AS ALL GAMES");
+      else
+        ROW(ROW_KEY_RESET, "RESET KEYBOARD\t%s", remap.keyOwn ? "CHANGED" : "DEFAULT");
       ROW(0, PD_MENU_MUTED "GB AND GBA GAMES AND THE MENUS; A DS GAME KEEPS ITS OWN");
     } else {
       ROW(0, PD_MENU_GROUP "TRIGGERS AND STICKS");
@@ -8958,7 +9051,7 @@ static int settings_page(bool *foldersChanged) {
     if (open >= 0)
       return open;
     if (back) {
-      if (page == PAGE_SET_HOME)
+      if (page == PAGE_SET_HOME || page == settingsStart)
         return RAIL_GAMES;
       if (page == PAGE_SET_LIST) {
         page = PAGE_SET_BEZEL;
@@ -9336,6 +9429,10 @@ static int settings_page(bool *foldersChanged) {
     case ROW_LAYOUT:
       st.buttonLayout = (st.buttonLayout + 1) % PD_BUTTON_LAYOUTS;
       break;
+    case ROW_PROMPTS:
+      st.buttonPrompts = (st.buttonPrompts + 1) % PROMPTS_STYLES;
+      buttonPrompts = st.buttonPrompts;
+      break;
     case ROW_BEZEL_STYLE: {
       static const char *const rows[BEZEL_STYLES] = {"BLACK\tNEAR BLACK, FOR OLED", "GLOW\tTHE GAME'S COLOURS, FAINT",
                                                      "THEME\tTHE THEME'S WINDOW"};
@@ -9424,15 +9521,17 @@ static int settings_page(bool *foldersChanged) {
         int got = bind_wait(REMAP_NAMES[i], pad);
         if (got != REMAP_NONE) {
           (pad ? remap_set_pad : remap_set_key)(&remap, REMAP_BUTTONS[i], got);
-          if (!remap_save(&remap, root, REMAP_BUTTONS, REMAP_NAMES, REMAP_COUNT))
+          if (!remap_store())
             notice("Couldn't save the buttons");
         }
         focusId = id;
         save = false;
       } else if (id == ROW_PAD_RESET || id == ROW_KEY_RESET) {
         remap_defaults(&remap, id == ROW_KEY_RESET, id == ROW_PAD_RESET);
-        notice(remap_save(&remap, root, REMAP_BUTTONS, REMAP_NAMES, REMAP_COUNT) ? "Back to the default"
+        notice(remap_store() ? (remapGameFile[0] ? "Back to ALL GAMES" : "Back to the default")
                                                                                    : "Couldn't save the buttons");
+        if (remapGameFile[0])
+          remap_reload(); // the side put back follows ALL GAMES again
         focusId = id;
         save = false;
       } else if (id >= ROW_HOTKEY0 && id < ROW_HOTKEY0 + PD_HOTKEY_BUTTONS) {
@@ -12959,15 +13058,49 @@ static void steam_add_ui(struct library *l, int g) {
   notice(say);
   free(games), free(roms), free(arts), free(icons);
 }
+/* A game's OPTIONS > GAME BUTTONS: change its own buttons (made from ALL GAMES' the first time), or go back to ALL
+ * GAMES' (its file goes). FILE is the game's file name, NAME its name in the list. */
+static void game_buttons(const char *file, const char *name) {
+  char path[1200], dir[1100];
+  remap_game_path(file, path, sizeof path);
+  bool own = pocket_exists(path);
+  const char *rows[2] = {own ? "CHANGE ITS BUTTONS" : "GIVE IT ITS OWN BUTTONS", "USE ALL GAMES' BUTTONS"};
+  int pick = menu_pick_hint("GAME BUTTONS", own ? "This game has buttons of its own." :
+                            "Every game uses ALL GAMES' buttons until it has its own.", rows, own ? 2 : 1, 0);
+  if (pick == 1) {
+    notice(pocket_remove(path) ? "Back to ALL GAMES' buttons" : "Couldn't change the buttons");
+    return;
+  }
+  if (pick != 0)
+    return;
+  if (!own) { // a copy of ALL GAMES' to start from, both sides
+    remap_for_game(NULL);
+    snprintf(dir, sizeof dir, "%s/game-controls", root);
+    pocket_mkdir(dir);
+    struct remap copy = remap;
+    copy.keyOwn = copy.padOwn = true;
+    if (!remap_save_file(&copy, path, REMAP_BUTTONS, REMAP_NAMES, REMAP_COUNT)) {
+      notice("Couldn't save the buttons");
+      return;
+    }
+  }
+  remap_for_game(file);
+  snprintf(remapGameName, sizeof remapGameName, "%s", name);
+  settingsStart = PAGE_SET_BUTTONS;
+  bool unused = false;
+  settings_page(&unused);
+  settingsStart = PAGE_SET_HOME;
+  remap_for_game(NULL);
+}
 static int library_options(struct library *l, int g, bool *reload, bool *finding) {
   enum { OPT_PLAY, OPT_INFO, OPT_FAVORITE, OPT_ART, OPT_RENAME, OPT_RESET, OPT_EDIT, OPT_TRADE, OPT_LINK, OPT_SUPPORT,
-         OPT_HIDE, OPT_HIDE_FOLDER, OPT_SHORTCUT, OPT_STEAM, OPT_BACKUPS };
+         OPT_HIDE, OPT_HIDE_FOLDER, OPT_SHORTCUT, OPT_STEAM, OPT_BACKUPS, OPT_BUTTONS };
   (void)finding; // CHOOSE BOX ART no longer starts a search of its own
   const char *label = l->games.labels[g];
   char custom[256];
   bool hasName = game_custom_name(root, label, custom, sizeof custom);
-  const char *rows[16];
-  int ids[16], n = 0;
+  const char *rows[20];
+  int ids[20], n = 0;
   bool starred = l->favorite && l->favorite[g];
   // Hidden by itself (HIDE) and / or by its folder (HIDE FOLDER): each has its own INCLUDE.
   char folder[1400], folderKey[1500], folderRow[200], hiddenKey[1500] = "";
@@ -13019,6 +13152,12 @@ static int library_options(struct library *l, int g, bool *reload, bool *finding
     snprintf(newIni, sizeof newIni, "%s/new.ini", root);
     bool fresh = (pd_new_tags(newIni, (long long)time(NULL)) >> PD_NEW_SAVE_BACKUPS) & 1;
     OPT(OPT_BACKUPS, fresh ? PD_MENU_NEW "SAVE BACKUPS\tCHECK AND RESTORE" : "SAVE BACKUPS\tCHECK AND RESTORE");
+    // GAME BUTTONS of its own (DATA/game-controls/<file>.ini), over ALL GAMES'.
+    char own[1200];
+    remap_game_path(leaf, own, sizeof own);
+    bool tagged = (pd_new_tags(newIni, (long long)time(NULL)) >> PD_NEW_BUTTON_PROFILES) & 1;
+    OPT(OPT_BUTTONS, pocket_exists(own) ? (tagged ? PD_MENU_NEW "GAME BUTTONS\tITS OWN" : "GAME BUTTONS\tITS OWN")
+                                        : (tagged ? PD_MENU_NEW "GAME BUTTONS\tALL GAMES'" : "GAME BUTTONS\tALL GAMES'"));
   }
   if (trade_is_gba(l->games.paths[g])) {
     OPT(OPT_TRADE, "TRADE SAVES");
@@ -13045,6 +13184,9 @@ static int library_options(struct library *l, int g, bool *reload, bool *finding
     break;
   case OPT_STEAM:
     steam_add_ui(l, g);
+    break;
+  case OPT_BUTTONS:
+    game_buttons(leaf, l->games.names[g]);
     break;
   case OPT_SHORTCUT: {
     // A shortcut on the desktop that starts PokeDaisy straight into this game, its box art as the icon.
@@ -13455,6 +13597,7 @@ static void library_screen(void) {
       run_game(rom, 0, NULL);
       switch_follow(menuFrames == 0);
       switchList = NULL;
+      remap_for_game(NULL); // the game list's menus: ALL GAMES' buttons
     }
     if (!running)
       break;
@@ -13628,6 +13771,7 @@ int main(int argc, char **argv) {
   // Every pad's face buttons by position (SDL would otherwise swap a Nintendo pad's by its labels): BUTTON LAYOUT
   // says which one is A.
   SDL_SetHint(SDL_HINT_GAMECONTROLLER_USE_BUTTON_LABELS, "0");
+  pd_menu_keys_map = prompt_keys; // BUTTON PROMPTS in every help bar
   {
     /* A first start (no settings.ini yet) takes the XBOX layout: A is the bottom button, B the right one, as on most
      * pads. A settings.ini already there keeps the BUTTON LAYOUT it has, so nobody's choice changes. */

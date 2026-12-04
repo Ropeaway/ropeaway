@@ -217,6 +217,9 @@ Every change, one line each (a pull request that changes what the fork adds upda
 - **WHERE WAS I** on the desktop host: back at a GBA or Game Boy game after an hour or more, a card shows where you
   are, play time, badges, the party, the next boss against your top level and what's left to do here
   (`SETTINGS > APP > RECAP ON START`, on).
+- **Per-game buttons and BUTTON PROMPTS** on the desktop host: a game's options in the game list give it its own
+  `GAME BUTTONS` (kept in `DATA/game-controls/`), and `BUTTON PROMPTS` (`AUTO`, `LETTERS`, `SHAPES`) names the help
+  bars' buttons as your controller prints them, shapes included, following `BUTTON LAYOUT` and `GAME BUTTONS`.
 - **COMPANION VIEW** on the desktop host: `BATTLE WINGS`, `WINDOW`, `SIDE PANEL`, `WINGS`, `GLASS DRAWER` and
   `STEP BACK`.
 - **Controllers**: hot plugging, several at once (a handheld's own controls and an Xbox pad together).
