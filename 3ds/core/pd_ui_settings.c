@@ -942,6 +942,7 @@ void ui_more_page(struct pd_ui* ui, struct pd_canvas* c, const struct pd_game* g
         const char* label = ui_tab_label(more[i]);
         pd_text(c, tx + (tile - pd_text_width(label)) / 2, ty + tile - 16, label, PD_TITLE_TEXT, PD_TITLE_SHADOW);
         if ((more[i] == PD_TAB_HUNT && (ui->newTags & (1u << PD_NEW_SHINY_HUNT))) ||
+            (more[i] == PD_TAB_MISSIONS && (ui->newTags & (1u << PD_NEW_MISSIONS))) ||
             (more[i] == PD_TAB_FAME && (ui->newTags & (1u << PD_NEW_FAME)))) {
             // NEW on the tile's top right corner.
             int bw = pd_text_width("NEW") + 8;
@@ -1050,6 +1051,9 @@ void ui_overlay(struct pd_ui* ui, struct pd_canvas* c) {
     case PD_OVERLAY_HUNT_PICK:
     case PD_OVERLAY_HUNT_CONFIRM:
         ui_hunt_overlay(ui, c);
+        break;
+    case PD_OVERLAY_MIS_FILTER:
+        ui_missions_overlay(ui, c);
         break;
     case PD_OVERLAY_PICK_SHINY:
         pick_list(ui, c, "SHINY ODDS", PD_SHINY_LABELS, PD_SHINY_CHOICES, ui->settings->shinyOdds);

@@ -4,6 +4,7 @@
 #include "boxart.h"
 #include "stretch.h"
 #include "game_grid.h"
+#include "app_theme.h"
 #include "game_support.h"
 #include "game_name.h"
 #include "pd_menu.h"
@@ -17,6 +18,7 @@
 #include "pd_wild_pin.h"
 #include "pd_hunt.h"
 #include "pd_level_up.h"
+#include "pd_missions.h"
 #include "pd_spoilers.h"
 #include "pd_ui.h"
 #include "pd_icon.h"
@@ -1378,15 +1380,17 @@ static bool docked_now(void) {
 static bool docked_hook(void) { return docked_now(); }
 #endif
 /* DOCKED's row carries NEW for its first week (DATA/new.ini, pd_new.h). */
-static bool docked_new(void) {
-  static int known = -1;
-  if (known < 0) {
+/* A game-list row's NEW tag (pd_new.h): DATA/new.ini read once, as a game's companion reads it. */
+static bool menu_new(int feature) {
+  static long long tags = -1;
+  if (tags < 0) {
     char newIni[1100];
     snprintf(newIni, sizeof newIni, "%s/new.ini", root);
-    known = (pd_new_tags(newIni, (long long)time(NULL)) >> PD_NEW_DOCKED) & 1;
+    tags = pd_new_tags(newIni, (long long)time(NULL));
   }
-  return known == 1;
+  return (tags >> feature) & 1;
 }
+static bool docked_new(void) { return menu_new(PD_NEW_DOCKED); }
 static void companion_size(int ow, int oh, int *w, int *h) {
   static const int leastW[3] = {560, 427, 320}, leastH[3] = {420, 320, 240};
   int u = docked_now() ? uiSizeDocked : uiSize; // DOCKED: the TV's own UI SIZE
@@ -1699,7 +1703,12 @@ static void grid_art_draw(void) {
       bottom = limit;
     if (bottom <= top)
       continue;
-    SDL_Rect clip = {canvasAt.x + (int)(a->x * k), canvasAt.y + (int)(top * k), (int)(a->w * k + 0.5),
+    // Sideways: the art's own width inside the grid's clip (APP THEME's rows slide past the window's edges).
+    int left = a->x > a->clipX ? a->x : a->clipX;
+    int right = a->x + a->w < a->clipX + a->clipW ? a->x + a->w : a->clipX + a->clipW;
+    if (right <= left)
+      continue;
+    SDL_Rect clip = {canvasAt.x + (int)(left * k), canvasAt.y + (int)(top * k), (int)((right - left) * k + 0.5),
                      (int)((bottom - top) * k + 0.5)};
     if (clip.w > wx + 0.5)
       clip.w = (int)(wx + 0.5);
@@ -1864,6 +1873,11 @@ static bool dimCompanion; // DIM COMPANION: the companion and its panels drawn d
 static bool reduceMotion; // REDUCE MOTION: no easing HP bars or sliding cards in the wings
 static int background = POCKET_BACKGROUND_THEME; // BACKGROUND in force (backdrop.h)
 static int wingLook = POCKET_WING_COMFY;          // WING LOOK (backdrop.h)
+/* The look outside a game: THEME and DARK MODE (pd_look_apply), then APP THEME's windows over them. */
+static void library_look(const struct pd_settings *st) {
+  pd_look_apply(NULL, st);
+  app_theme_menus(st->appTheme);
+}
 
 static uint32_t panel_back(void) {
   struct pocket_backdrop b = pocket_backdrop_for(background);
@@ -1888,6 +1902,8 @@ static bool huntsOn;                // the running game has them (pd_hunts_suppo
 static struct pd_lvl_flow levelUpFlow;
 // Set once LEVEL UP ALL has raised anyone: achievements pause until another game opens (the app's setLevelUpUsed).
 static bool levelUpUsed;
+// MISSIONS: the game's own mission log, read with the companion's data (NULL table = the game has none).
+static struct pd_mis_log missionLog;
 static struct pd_spoilers spoilers; // SPOILERS: the running game's (pd_spoil while a supported game runs)
 /* The wall clock in ms, steady between two reads (a hunt's id, its play time): the epoch at start plus SDL's ticks. */
 static int64_t epoch_ms(void) {
@@ -3916,6 +3932,7 @@ static void settings_host_wide(struct pd_settings *dst, const struct pd_settings
   dst->savesBeside = src->savesBeside;
   dst->boxartAuto = src->boxartAuto;
   dst->artStyle = src->artStyle;
+  dst->appTheme = src->appTheme;
   dst->librarySort = src->librarySort;
   dst->quickBtn = src->quickBtn;
   dst->companionBtn = src->companionBtn;
@@ -5400,7 +5417,7 @@ static void pc_play(const char *path) {
       SDL_DestroyTexture(pcSideTexture[i]);
     pcSideTexture[i] = NULL;
   }
-  pd_look_apply(NULL, &st);
+  library_look(&st);
   if (sized)
     SDL_SetWindowBordered(window, SDL_TRUE);
   else if (!wasFull)
@@ -5730,6 +5747,10 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
   ui.levelUp = &levelUpFlow;
   levelUpFlow.step = PD_LVL_STEP_NONE;
   levelUpUsed = false;
+  // MISSIONS: Unbound's Mission Log, Odyssey's quests, Lazarus' and Super Mariomon's quest menu (pd_missions.c).
+  const bool missionsOk = c->platform(c) == mPLATFORM_GBA && pd_mis_table_for(&game) != NULL;
+  memset(&missionLog, 0, sizeof missionLog);
+  ui.missions = c->platform(c) == mPLATFORM_GBA ? &missionLog : NULL;
   // WILD PIN: retail English FireRed rev 1, LeafGreen, Emerald, Monomyth v1.0 / v1.1 and the expansion's time-of-day
   // tables, where HERE reads the ROM. A new game starts with none in.
   memset(&wildPin, 0, sizeof wildPin);
@@ -6728,6 +6749,10 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
     if (!snap.valid || (companion && !companionWas) || (!companion && frames % 30 == 0)) {
       pd_snapshot_read(&snap, &game, read_memory, c);
       panelGen++;
+      if (missionsOk && snap.valid) { // a read that fails keeps the last one
+        static struct pd_mis_log fresh;
+        if (pd_mis_read(&game, read_memory, c, &fresh)) missionLog = fresh;
+      }
       // WILD PIN: one map's; on another, the slots go back.
       if (wildPin.blockCount && snap.valid && snap.posOk && !pd_wild_pin_on_map(&wildPin, snap.mapGroup, snap.mapNum))
         pin_end(c, romdata, (size_t)len);
@@ -7964,6 +7989,7 @@ enum {
   ROW_LINK,
   ROW_BOXART,
   ROW_ART_STYLE,
+  ROW_APP_THEME,
   ROW_SGDB,
   ROW_BOXART_WHERE,
   ROW_STEAM_ALL,
@@ -8069,6 +8095,12 @@ static int bind_wait(const char *button, bool pad) {
   held = pressed = 0; // the key that was bound doesn't also press the row under it
   return captured;
 }
+/* APP THEME's NEW tag: dated in DATA/new.ini on the first launch that has it, shown for a week. */
+static bool app_theme_new(void) {
+  char ini[1100];
+  snprintf(ini, sizeof ini, "%s/new.ini", root);
+  return pd_new_tags(ini, (long long)time(NULL)) & 1u << PD_NEW_APP_THEME;
+}
 static bool steamAllWanted; // ADD ALL TO STEAM was picked in SETTINGS
 static int settings_page(bool *foldersChanged) {
   static const char *const ORIENTATIONS[PD_ORIENTATIONS] = {"LANDSCAPE", "PORTRAIT", "LANDSCAPE FLIPPED",
@@ -8109,6 +8141,7 @@ static int settings_page(bool *foldersChanged) {
   } while (0)
     if (page == PAGE_SET_HOME) {
       ROW(0, PD_MENU_GROUP "SCREEN");
+      ROW(ROW_APP_THEME, "%sAPP THEME\t%s", app_theme_new() ? PD_MENU_NEW : "", app_theme_name(st.appTheme));
       {
         int d = st.docked >= 0 && st.docked < POCKET_DOCKED_SETTINGS ? st.docked : 0;
         dockedSetting = d; // the row says what AUTO decides now
@@ -8163,7 +8196,12 @@ static int settings_page(bool *foldersChanged) {
       ROW(ROW_SETUP, "RUN SETUP" PD_MENU_PAGE);
       ROW(0, "VERSION\t" PD_MENU_MUTED "%s", POCKET_VERSION);
       ROW(0, PD_MENU_GROUP "RETROACHIEVEMENTS");
-      ROW(ROW_RA, "ACCOUNT\t%s", ra_login_state() == RA_LOGGED_IN    ? ra_user()
+#ifdef POCKET_DS
+      const char *raNew = menu_new(PD_NEW_DS_ACHIEVEMENTS) ? PD_MENU_NEW : ""; // DS games earn them now
+#else
+      const char *raNew = "";
+#endif
+      ROW(ROW_RA, "%sACCOUNT\t%s", raNew, ra_login_state() == RA_LOGGED_IN    ? ra_user()
                                  : ra_login_state() == RA_LOGGING_IN ? "SIGNING IN"
                                                                      : "SIGN IN");
     } else if (page == PAGE_SET_DISPLAY) {
@@ -8415,6 +8453,19 @@ static int settings_page(bool *foldersChanged) {
       st.boxartAuto = !st.boxartAuto;
       *foldersChanged = true; // the list looks again (or stops)
       break;
+    case ROW_APP_THEME: {
+      static const char *const rows[APP_THEMES] = {"CLASSIC\tTHE GRID OF TILES", "SHOWCASE\tA CONSOLE'S BIG SCREEN HOME",
+                                                   "CAROUSEL\tA HANDHELD'S ROW OF TILES", "RETRO\tA 16-BIT MENU"};
+      int k = menu_pick_hint("APP THEME",
+                             "How the app looks outside a game: the game list's layout and the menus' windows. "
+                             "DARK MODE still picks light or dark.",
+                             rows, APP_THEMES, st.appTheme >= 0 && st.appTheme < APP_THEMES ? st.appTheme : 0);
+      if (k >= 0 && k != st.appTheme) {
+        st.appTheme = k;
+        library_look(&st); // SETTINGS itself changes at once
+      }
+      break;
+    }
     case ROW_ART_STYLE: {
       static const char *const rows[] = {"TALL\tSTEAMGRIDDB'S 600 X 900", "BOX\tTHE GAME'S OWN BOX"};
       int k = menu_pick_hint("ART STYLE",
@@ -9477,10 +9528,15 @@ static void library_show(struct library *l) {
   snprintf(path, sizeof path, "%s/settings.ini", root);
   struct pd_settings st;
   pd_settings_load(&st, path);
-  pd_look_apply(NULL, &st); // DARK MODE on the landing page too
+  library_look(&st); // DARK MODE and APP THEME on the landing page too
   LIBRARY_BAR[GRID_BAR_THEME] = st.darkMode ? GAME_GRID_ICON_MOON : GAME_GRID_ICON_SUN;
   boxart_style_set(st.artStyle); // ART STYLE: the tiles' shape, and the art drawn and looked for
   l->grid.artStyle = boxart_style();
+  // APP THEME: the list's layout; its icon keys in LIBRARY_BAR's order.
+  static const int LIBRARY_GLYPHS[] = {GAME_GRID_GLYPH_SEARCH, GAME_GRID_GLYPH_SORT, GAME_GRID_GLYPH_SYNC,
+                                       GAME_GRID_GLYPH_FOLDER, GAME_GRID_GLYPH_GEAR, GAME_GRID_GLYPH_THEME};
+  l->grid.theme = app_theme_get(st.appTheme);
+  l->grid.barGlyphs = LIBRARY_GLYPHS;
   // Never from a headless check unless asked (POCKET_BOXART): those don't go online.
   if (st.boxartAuto && (!menuFrames || getenv("POCKET_BOXART")))
     boxart_queue(l->art, count);
@@ -12339,6 +12395,32 @@ static bool library_frame(struct library *l) {
   gridOverlay = NULL;
   return quit;
 }
+/* APP THEME's clock and battery on the game list (themes that show them): the time as the system says it ("9:41 PM",
+ * POCKET_CLOCK sets it for a headless look), the battery while one runs the machine, looked at every few seconds. */
+static void grid_status(struct game_grid *grid) {
+  static char clock[16];
+  static Uint32 batteryAt;
+  static int battery = -1;
+  const char *fixed = getenv("POCKET_CLOCK");
+  if (fixed)
+    snprintf(clock, sizeof clock, "%s", fixed);
+  else {
+    time_t now = time(NULL);
+    struct tm *t = localtime(&now);
+    if (t)
+      snprintf(clock, sizeof clock, "%d:%02d %s", t->tm_hour % 12 ? t->tm_hour % 12 : 12, t->tm_min,
+               t->tm_hour < 12 ? "AM" : "PM");
+  }
+  if (!batteryAt || SDL_GetTicks() - batteryAt > 5000) {
+    int pct = -1;
+    SDL_PowerState power = SDL_GetPowerInfo(NULL, &pct);
+    battery = power == SDL_POWERSTATE_ON_BATTERY || power == SDL_POWERSTATE_CHARGING ? pct : -1;
+    batteryAt = SDL_GetTicks() | 1;
+  }
+  grid->clock = clock;
+  grid->battery = battery;
+}
+
 static void library_screen(void) {
   static struct library lib; // static: its grid is big (the art's places)
   memset(&lib, 0, sizeof lib);
@@ -12353,6 +12435,7 @@ static void library_screen(void) {
   if (getenv("POCKET_DROP") && !droppedFile)
     droppedFile = strdup(getenv("POCKET_DROP"));
   struct game_grid *grid = &lib.grid;
+  grid_status(grid);
   uint32_t touchAt = 0;
   bool wasTouching = false, finding = false, syncing = false;
   static char syncHint[96];
@@ -12361,6 +12444,7 @@ static void library_screen(void) {
     repeat_directions();
     menu_script();
     companion_canvas();
+    grid_status(grid);
     game_grid_draw(grid, &canvas);
     if (update_prompt()) {
       gridModal = true; // the dialog over a dimmed grid, not the box art over the dialog
@@ -12595,7 +12679,7 @@ static void library_screen(void) {
       st.darkMode = !st.darkMode;
       st.darkAuto = false; // a pick of its own ends AUTO
       pd_settings_save(&st, ini);
-      pd_look_apply(NULL, &st);
+      library_look(&st);
       LIBRARY_BAR[GRID_BAR_THEME] = st.darkMode ? GAME_GRID_ICON_MOON : GAME_GRID_ICON_SUN;
       notice(st.darkMode ? "Dark mode" : "Light mode");
     } else if (bar == GRID_BAR_FOLDERS) {

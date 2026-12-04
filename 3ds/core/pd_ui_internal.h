@@ -18,7 +18,7 @@
 #define MARGIN 4
 #define ROW_H 18
 // How many tabs may sit on the tab bar (UI_BAR_CHOICE, pd_ui.c).
-#define UI_BAR_CHOICES 13
+#define UI_BAR_CHOICES 14
 
 // Hit ids.
 // The game pd_ui_draw is drawing (its names and types for the widgets that aren't handed it).
@@ -119,8 +119,11 @@ enum {
     HIT_SPOIL_SHOW = 47500, // SPOILERS: a shut DEX entry's SHOW IT
     HIT_SPOIL_MOVE = 47510, // + a hidden move drawn on DEX > MOVES (up to PD_LEVEL_MOVES_MAX)
     HIT_LVL_STEP = 47600,   // + 0..3: LEVEL UP ALL's PICK A LEVEL -10 / -1 / +1 / +10
-    HIT_FAME_ROW = 47700,   // + a game in HALL OF FAME's list (up to PD_FAME_MAX)
-    HIT_FAME_LIST = 47790,  // its list (a drag scrolls it)
+    HIT_MIS_ROW = 47700,    // + a mission's index (up to PD_MIS_MAX)
+    HIT_MIS_LIST = 47850,   // MISSIONS' list (a drag scrolls it)
+    HIT_MIS_FILTER = 47851, // its filter button
+    HIT_FAME_ROW = 48000,   // + a game in HALL OF FAME's list (up to PD_FAME_MAX)
+    HIT_FAME_LIST = 48090,  // its list (a drag scrolls it)
     HIT_HOME_SLOT = 6200,      // + party slot: HOME's party card
     HIT_HOME_MAP = 6210,       // HOME's MAP card
     HIT_HOME_TRAINER = 6211,   // HOME's TRAINER card
@@ -345,6 +348,13 @@ bool ui_fame_act(struct pd_ui* ui, int id);
 extern const struct pd_art PD_TAB_FAME_ART;
 bool ui_hunt_going(const struct pd_ui* ui);
 extern const struct pd_art PD_TAB_HUNT_ART;
+// MISSIONS (pd_ui_missions.c).
+void ui_missions_tab(struct pd_ui* ui, struct pd_canvas* c, const struct pd_game* g);
+void ui_missions_overlay(struct pd_ui* ui, struct pd_canvas* c);
+bool ui_missions_act(struct pd_ui* ui, int id);
+bool ui_missions_available(const struct pd_ui* ui);
+const char* ui_missions_label(const struct pd_ui* ui); // MISSIONS, or QUESTS where the game says so
+extern const struct pd_art PD_TAB_MISSIONS_ART;
 // A party slot's gravestone, at (x, y) 11 x 12 times [scale], when NUZLOCKE has [m] out of the run.
 void ui_grave_mark(const struct pd_ui* ui, struct pd_canvas* c, const struct pd_mon* m, int x, int y, int scale);
 // SETTINGS' pick-list and yes / cancel windows, for other tabs' overlays.
