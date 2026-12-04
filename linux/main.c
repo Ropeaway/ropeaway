@@ -1375,15 +1375,17 @@ static bool docked_now(void) {
 static bool docked_hook(void) { return docked_now(); }
 #endif
 /* DOCKED's row carries NEW for its first week (DATA/new.ini, pd_new.h). */
-static bool docked_new(void) {
-  static int known = -1;
-  if (known < 0) {
+/* A game-list row's NEW tag (pd_new.h): DATA/new.ini read once, as a game's companion reads it. */
+static bool menu_new(int feature) {
+  static long long tags = -1;
+  if (tags < 0) {
     char newIni[1100];
     snprintf(newIni, sizeof newIni, "%s/new.ini", root);
-    known = (pd_new_tags(newIni, (long long)time(NULL)) >> PD_NEW_DOCKED) & 1;
+    tags = pd_new_tags(newIni, (long long)time(NULL));
   }
-  return known == 1;
+  return (tags >> feature) & 1;
 }
+static bool docked_new(void) { return menu_new(PD_NEW_DOCKED); }
 static void companion_size(int ow, int oh, int *w, int *h) {
   static const int leastW[3] = {560, 427, 320}, leastH[3] = {420, 320, 240};
   int u = docked_now() ? uiSizeDocked : uiSize; // DOCKED: the TV's own UI SIZE
@@ -7962,7 +7964,12 @@ static int settings_page(bool *foldersChanged) {
       ROW(ROW_SETUP, "RUN SETUP" PD_MENU_PAGE);
       ROW(0, "VERSION\t" PD_MENU_MUTED "%s", POCKET_VERSION);
       ROW(0, PD_MENU_GROUP "RETROACHIEVEMENTS");
-      ROW(ROW_RA, "ACCOUNT\t%s", ra_login_state() == RA_LOGGED_IN    ? ra_user()
+#ifdef POCKET_DS
+      const char *raNew = menu_new(PD_NEW_DS_ACHIEVEMENTS) ? PD_MENU_NEW : ""; // DS games earn them now
+#else
+      const char *raNew = "";
+#endif
+      ROW(ROW_RA, "%sACCOUNT\t%s", raNew, ra_login_state() == RA_LOGGED_IN    ? ra_user()
                                  : ra_login_state() == RA_LOGGING_IN ? "SIGNING IN"
                                                                      : "SIGN IN");
     } else if (page == PAGE_SET_DISPLAY) {
