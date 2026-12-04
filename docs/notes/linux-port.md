@@ -299,4 +299,6 @@ DS and PC fan game wings don't do this yet.
 - An input texture needs `GL_TEXTURE_MAX_LEVEL 0` (or mipmaps): without it the texture is incomplete and samples black.
 - After changing `Cargo.lock`, run `python3 linux/slang/licenses.py` to rewrite `THIRD_PARTY.txt` (the packages ship
   it as `licenses/librashader-crates.txt`).
+- SDL can hand back a context older than asked for (Windows CI's software GL: glow then panics on `glCreateShader`), so
+  `start()` checks `GL_VERSION` itself.
 - `linux-slang-test` skips (77) where no OpenGL 3.3 context can be made; under `xvfb-run` Mesa runs it for real.

@@ -31,6 +31,7 @@ struct Gl {
   void(APIENTRY *TexParameteri)(GLenum, GLenum, GLint);
   void(APIENTRY *PixelStorei)(GLenum, GLint);
   void(APIENTRY *GetTexImage)(GLenum, GLint, GLenum, GLenum, void *);
+  const GLubyte *(APIENTRY *GetString)(GLenum);
 } gl;
 
 SDL_Window *win;
@@ -86,13 +87,28 @@ bool start() {
   ready = load(gl.GenTextures, "glGenTextures") && load(gl.DeleteTextures, "glDeleteTextures") &&
           load(gl.BindTexture, "glBindTexture") && load(gl.TexImage2D, "glTexImage2D") &&
           load(gl.TexSubImage2D, "glTexSubImage2D") && load(gl.TexParameteri, "glTexParameteri") &&
-          load(gl.PixelStorei, "glPixelStorei") && load(gl.GetTexImage, "glGetTexImage");
-  if (ready)
+          load(gl.PixelStorei, "glPixelStorei") && load(gl.GetTexImage, "glGetTexImage") &&
+          load(gl.GetString, "glGetString");
+  // A context that isn't really 3.3 (Windows' software GL 1.1 without a driver): no shaders to load.
+  bool modern = false;
+  if (ready) {
+    const char *version = reinterpret_cast<const char *>(gl.GetString(GL_VERSION));
+    int vMajor = 0, vMinor = 0;
+    modern = version && std::sscanf(version, "%d.%d", &vMajor, &vMinor) == 2 &&
+             (vMajor > 3 || (vMajor == 3 && vMinor >= 3)) && SDL_GL_GetProcAddress("glCreateShader");
+    if (!modern)
+      std::fprintf(stderr, "pokedaisy: OpenGL %s is too old for SHADER > PRESET\n", version ? version : "(none)");
+  }
+  if (ready && modern)
     gl.GenTextures(2, tex);
   if (wasCtx)
     SDL_GL_MakeCurrent(wasWin, wasCtx);
   if (!ready)
     error = "This computer's OpenGL is missing calls presets need";
+  else if (!modern) {
+    error = "This computer has no OpenGL 3.3 for presets";
+    ready = false;
+  }
   return ready;
 }
 
