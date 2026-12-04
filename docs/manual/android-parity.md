@@ -88,6 +88,10 @@ and Berry Pots, and the `DEX` tab in Modern Emerald.
 - The `ACHIEVEMENTS` tab in DS games. DS games earn achievements, and a Game
   Boy or Game Boy Advance game's companion has the tab and the leaderboards (see
   [Windows](windows.md#retroachievements)).
+- Most of what Android has for 3DS games. A build with them plays the games
+  with both screens (see [Windows](windows.md#nintendo-3ds-games)); the
+  companion, the HUD, states, fast forward, `ZOOM` and the camera on the right
+  stick come next.
 - The rest of the `MAKEOVER` group: `PLAYER LOOK`, `RIVAL LOOK`, `TEXT LOOK` and `FOLLOWER`. `DAY AND NIGHT` is in.
 - `OVERLAY` frames and touch control skins.
 - Japanese and Korean menus (their letters aren't in the

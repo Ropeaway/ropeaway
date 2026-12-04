@@ -3,7 +3,7 @@ title: Windows handhelds and PCs
 summary: Run the Linux host's PokeDaisy on a Windows handheld or PC from a portable zip, with your own games and saves.
 section: start
 order: 91
-keywords: [windows, pc, app theme, themes, look, showcase, carousel, retro, classic, console home, 16-bit, scanlines, clock, docked, dock, tv, television, couch, tv safe area, overscan, cut off edges, ui size on tv, big screen, big picture, playnite, launchbox, --docked, --handheld, stylus, right stick, pointer, 4k, uhd, 2160p, 1440p, high dpi, hidpi, display scale, ui size, too big, smaller, wing room, stretch, update, updates, check for updates, new version, rog ally, legion go, onexplayer, steam deck, portable, zip, exe, sdl, controller, fullscreen, full screen, f11, alt+enter, borderless, windowed, button layout, xbox, nintendo, a and b swapped, hotkeys, paddles, back buttons, guide, home button, share, screenshot, controls, touch, touch screen, mouse, tap, game touch, orientation, portrait, landscape, rotate, rotation, flipped, upside down, vertical screen, companion view, battle wings, side panel, glass drawer, step back, nds, ds, nintendo ds, melonds, touch screen, mouse, ds layout, touch window, second monitor, second screen, pop out, one screen, picture in picture, touch in wing, stacked, side by side, large + small, shader, shaders, xbrz, sharp, colors, colours, handheld, oled, dim companion, black panels, brightness, bezel, bezel bars, bezel style, glow, zoom in, zoom out, remap, r3, view, game folders, roms folders, roms-folders.txt, other folders, emulation folder, retroarch, saves beside games, save next to game, sav, time of day, night, berries, plant pots, heartgold, soulsilver, black, white, black 2, white 2, patch a rom, bps, patch, rom hack patch, makeover, day and night, trade saves, trade, trading, here, quick bag, save state button, close game, zoom percent, light mode, dark mode, sun, moon, theme button, layout, top bar, bottom bar, right wing, party types, next leader, level cap, area encounter, caught and seen, tip or weaknesses, retroachievements, achievements, cheevos, sign in, sign out, account, battle top bar, battle bottom bar, battle right wing, foe ivs, switch to, foe team, best matchup, catch chance, physical, special, accuracy, filter, lcd, lcd paper, scanlines, crt, subpixel, grid, gba colors, audio effects, equalizer, link play, link cable, cable club, start link, add a game, add any item, add an item, search by name, bag editor, items, balls, tms, friendship, pp boosts, pp, exp, experience, legal, legality, learnable moves, learnset, search all moves, egg moves, presets, sets, import sets, paste set, showdown, smogon, competitive, battle ready, button prompts, shapes, cross, circle, square, triangle, per game buttons, game buttons per game, language, translation, translated, french, german, italian, spanish, portuguese, brazilian, francais, deutsch, italiano, espanol, portugues, menus in my language, tips, feature tips, tip card, no thanks, try it, collection, all my pokemon, every save, find a pokemon, shiny only]
+keywords: [windows, pc, 3ds, nintendo 3ds, azahar, citra, .3ds, .cci, decrypted, encrypted, x and y, omega ruby, alpha sapphire, sun and moon, x legacy, y legacy, circle pad, zl, zr, app theme, themes, look, showcase, carousel, retro, classic, console home, 16-bit, scanlines, clock, docked, dock, tv, television, couch, tv safe area, overscan, cut off edges, ui size on tv, big screen, big picture, playnite, launchbox, --docked, --handheld, stylus, right stick, pointer, 4k, uhd, 2160p, 1440p, high dpi, hidpi, display scale, ui size, too big, smaller, wing room, stretch, update, updates, check for updates, new version, rog ally, legion go, onexplayer, steam deck, portable, zip, exe, sdl, controller, fullscreen, full screen, f11, alt+enter, borderless, windowed, button layout, xbox, nintendo, a and b swapped, hotkeys, paddles, back buttons, guide, home button, share, screenshot, controls, touch, touch screen, mouse, tap, game touch, orientation, portrait, landscape, rotate, rotation, flipped, upside down, vertical screen, companion view, battle wings, side panel, glass drawer, step back, nds, ds, nintendo ds, melonds, touch screen, mouse, ds layout, touch window, second monitor, second screen, pop out, one screen, picture in picture, touch in wing, stacked, side by side, large + small, shader, shaders, xbrz, sharp, colors, colours, handheld, oled, dim companion, black panels, brightness, bezel, bezel bars, bezel style, glow, zoom in, zoom out, remap, r3, view, game folders, roms folders, roms-folders.txt, other folders, emulation folder, retroarch, saves beside games, save next to game, sav, time of day, night, berries, plant pots, heartgold, soulsilver, black, white, black 2, white 2, patch a rom, bps, patch, rom hack patch, makeover, day and night, trade saves, trade, trading, here, quick bag, save state button, close game, zoom percent, light mode, dark mode, sun, moon, theme button, layout, top bar, bottom bar, right wing, party types, next leader, level cap, area encounter, caught and seen, tip or weaknesses, retroachievements, achievements, cheevos, sign in, sign out, account, battle top bar, battle bottom bar, battle right wing, foe ivs, switch to, foe team, best matchup, catch chance, physical, special, accuracy, filter, lcd, lcd paper, scanlines, crt, subpixel, grid, gba colors, audio effects, equalizer, link play, link cable, cable club, start link, add a game, add any item, add an item, search by name, bag editor, items, balls, tms, friendship, pp boosts, pp, exp, experience, legal, legality, learnable moves, learnset, search all moves, egg moves, presets, sets, import sets, paste set, showdown, smogon, competitive, battle ready, button prompts, shapes, cross, circle, square, triangle, per game buttons, game buttons per game, language, translation, translated, french, german, italian, spanish, portuguese, brazilian, francais, deutsch, italiano, espanol, portugues, menus in my language, tips, feature tips, tip card, no thanks, try it, collection, all my pokemon, every save, find a pokemon, shiny only]
 ---
 
 The Windows version is the [Linux host](linux.md) built for Windows: the same
@@ -1443,6 +1443,68 @@ HeartFelt Gold plays without the companion for now: the hack is still being
 made, so its support is switched off until it's finished.
 For other DS games you get the game alone, and `SETTINGS` tells you
 which game and revision it found, and which ones the companion reads.
+
+## Nintendo 3DS games
+
+A build with 3DS games plays a few Nintendo 3DS games on Azahar, in the same
+program and the same game list. This is the first step: the games play with
+both screens, and the companion, the HUD, save states, fast forward and the
+`DS LAYOUT` views come in the next versions.
+
+The games it plays are the US carts of Pokémon X and Y, Omega Ruby and Alpha
+Sapphire (revision 2) and Sun and Moon, and X Legacy and Y Legacy (1.0). A US
+cart holds every language, and the game plays in the one your save picked.
+
+What you need:
+
+- Your own cart dumped as a `.3ds` or `.cci` file, **decrypted**. PokeDaisy
+  never comes with a game or a console's keys and doesn't use any, so an
+  encrypted dump doesn't start: the game list says `Encrypted` beside it.
+- The file unzipped, in `DATA\roms` or one of your game folders. A 3DS game is
+  played where it is and never unpacked, so a zip of one isn't listed.
+- A graphics card with OpenGL 4.3, which any PC from the last ten years has.
+  Without it the game draws with the slower software renderer.
+
+The two screens fill the window together: the touch screen under the top one,
+or beside it in a wide window. Click or tap the touch screen as you would with
+the stylus. The controls:
+
+| 3DS | Controller | Keyboard |
+| --- | --- | --- |
+| Circle pad | Left stick | |
+| D-pad | D-pad | Arrow keys |
+| A, B, X, Y | Face buttons (`BUTTON LAYOUT` applies) | Z, X, S, A |
+| L, R | LB, RB | Q, E |
+| ZL, ZR | LT, RT | 1, 3 |
+| START, SELECT | START, BACK | Enter, Backspace |
+
+Escape or the Guide button closes the game and brings back the game list.
+`F11` and Alt+Enter still switch to full screen.
+
+A 3DS game keeps its save where the 3DS itself keeps it on its SD card, inside
+`DATA\n3ds\sdmc\Nintendo 3DS\...\title\00040000\<game>\data\00000001\main`:
+
+| Game | `<game>` |
+| --- | --- |
+| Pokémon X | `00055d00` |
+| Pokémon Y | `00055e00` |
+| Pokémon Omega Ruby | `0011c400` |
+| Pokémon Alpha Sapphire | `0011c500` |
+| Pokémon Sun | `00164800` |
+| Pokémon Moon | `00175e00` |
+| X Legacy | `0e4c3100` |
+| Y Legacy | `0e4c3200` |
+
+To bring a save from your console or another emulator, close the game and put
+its `main` file there (make the folders if they aren't there yet). The format
+file beside the folder is written for you on the next start, so the game never
+mistakes your save for an empty one. Before every start the save is copied to
+`DATA\n3ds\backups`, one folder per game; the newest 10 different copies are
+kept.
+
+The first start of a game takes a little longer, and the first minutes can
+stutter now and then while its pictures are prepared for your graphics card.
+That goes away as you play.
 
 ## When something goes wrong
 
