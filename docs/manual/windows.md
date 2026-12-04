@@ -406,7 +406,7 @@ your usual settings; what it had of its own is forgotten.
 `BATTERY SAVER` (in `SETTINGS`, `APP`) helps a handheld PC last longer.
 `AUTO`, the first choice, saves only while you're on battery and reads
 `AUTO, SAVING` then; `ON` always saves, `OFF` never does. While it saves, fast
-forward goes no faster than 3x, the `xBRZ` shader draws as `SHARP`, and the
+forward goes no faster than 3x, the `xBRZ` and `PRESET` shaders draw as `SHARP`, and the
 companion and the game list are redrawn half as often (the game itself still
 runs at its full speed).
 
@@ -899,14 +899,14 @@ sense on a phone (touch controls, the second screen, sign ins) are left out.
 | `SOUND` | `GAME VOLUME`, `MUTE GAME` | |
 | `GAMEPLAY` | `WILD ENCOUNTERS`, `AUTO-RUN`, `RUN INDOORS`, `INSTANT TEXT`, `REUSABLE TMS`, `TRADE EVOS`, `QUICK HATCH`, `LEVEL UP ALL`, `WILD PIN`, `SHINY ODDS`, `NUZLOCKE`, `CHEATS` (GBA games) | `LEVEL CAP` |
 | `SCREEN` | `ASPECT`, `ZOOM`, `AUTO ZOOM IN`, `LOOK AROUND`, `HUD`, `DISPLAY OPTIONS`, `COMPANION VIEW`, `THEME`, `DARK MODE`, `FPS / CPU` | `COMPANION VIEW` adds `BATTLE WINGS`, `WINGS`, `GLASS DRAWER` and `STEP BACK` |
-| `SCREEN` > `DISPLAY OPTIONS` | `SHADER`, `COLORS`, `FILTER`, `GRID`, `DIM COMPANION`, `BACKGROUND`, `UI SIZE`, `WING ROOM`, `WING LOOK`, `STRETCH`, `REDUCE MOTION` | `FULLSCREEN`, `ORIENTATION`, `GAME TOUCH` |
+| `SCREEN` > `DISPLAY OPTIONS` | `SHADER`, `PRESET`, `COLORS`, `FILTER`, `GRID`, `DIM COMPANION`, `BACKGROUND`, `UI SIZE`, `WING ROOM`, `WING LOOK`, `STRETCH`, `REDUCE MOTION` | `LOOK`, `FULLSCREEN`, `ORIENTATION`, `GAME TOUCH` |
 | `COMPANION` | `BATTLE INFO`, `BATTLE HINTS`, `BATTLE VIEW`, `ONE-TAP MOVES`, `FOE IVS`, `BATTLE FOCUS`, `TAB BAR`, `HOME TAB` | |
 | `CONTROLS` | `GAME BUTTONS`, `HOTKEYS`, `QUICK MENU` | `RUMBLE`; `CONTROL HINTS` (the controls under a PC fan game's picture, on at first); `GAME BUTTONS` > `BUTTON LAYOUT`; `HOTKEYS` sets which button opens the quick menu, the companion and the HUD cursor |
 | `APP` | | `BATTERY SAVER`, `THIS GAME ONLY`, `RESUME GAMES`, `CHECK FOR UPDATES` |
 
 Under the list are `CLOSE GAME` and `RESTART GAME`. Pages open with A and close
 with B. A DS game's companion keeps its own `SETTINGS` (the gear tab), which has
-`DS LAYOUT`, `DS WING SIDE`, `TOUCH WINDOW` and `CHEATS`.
+`DS LAYOUT`, `LOOK`, `DS WING SIDE`, `TOUCH WINDOW` and `CHEATS`.
 
 `ZOOM`, under `ASPECT` when it isn't `ORIGINAL`, shows how far you're zoomed
 in as a share of the closest step. Tap it to pick a step from a list instead of
@@ -1001,11 +1001,25 @@ These rows in the companion's `SETTINGS` change how the game looks:
   at a whole number scale. `xBRZ` smooths the edges of the pixel art, for a
   cleaner picture on a big, sharp screen. It smooths the creatures on the
   panels beside the game too, drawn at your screen's full resolution, so on a
-  4K screen they're round and clean instead of large squares.
+  4K screen they're round and clean instead of large squares. `PRESET` draws
+  the game through a RetroArch shader preset of your choice (see below).
+- **`PRESET`**: under `SHADER` `PRESET`, the preset the game is drawn with. Tap
+  it to pick a `.slangp` file from `DATA\shaders`; folders open as you go. Any
+  RetroArch slang preset works: download the libretro slang shaders
+  (https://github.com/libretro/slang-shaders) and copy the folders you want,
+  such as `handheld` (LCD grids and the handhelds' colours) or `crt`, into
+  `DATA\shaders`. Presets run on your graphics card and need OpenGL 3.3, which
+  almost every computer has. If one doesn't load, a notice says so and the game
+  is drawn `SHARP`; the log says why. `COLORS`, `FILTER` and `BRIGHTNESS` still
+  apply under a preset, and `LOOK` keeps a preset per game. A DS game's
+  `SETTINGS` uses the preset picked here, or the game's own under `LOOK`.
 - **`COLORS`**: `ORIGINAL` shows the game's colours as it sends them.
   `HANDHELD` gives the softer colours of the handheld's own screen. `OLED` takes
   a little glare off on an OLED screen, and the panels around the game go true
-  black, which an OLED doesn't light at all.
+  black, which an OLED doesn't light at all. `BACKLIT` shows the brighter,
+  cleaner colours of the backlit GBA SP. `VBA` gives the soft, slightly warm
+  colours the old PC emulators showed. `HANDHELD`, `BACKLIT` and `VBA` come from
+  the community's colour shaders made for RetroArch.
 - **`FILTER`**: the same screen effects as on Android, lined up with the game's
   own pixels. `LCD` draws a grid between them, `LCD PAPER` a softer grid over
   slightly duller colours on a paper grain, `SCANLINES` dark lines between the
@@ -1015,6 +1029,14 @@ These rows in the companion's `SETTINGS` change how the game looks:
   drawn at least two or three times its size to show.
 - **`GRID`**: how strong the lines of `LCD` and `LCD PAPER` are: `SOFT`,
   `MEDIUM` (the default) or `STRONG`. It only shows under those two.
+- **`LOOK`**: `USUAL` (the default) gives every game the same look. Pick
+  `THIS GAME` while a game runs and its `SHADER`, `COLORS`, `FILTER`, `GRID` and
+  `BRIGHTNESS` become its own: change them and only this game changes, so a
+  Game Boy game can keep `LCD` while your GBA games stay `SHARP`. Your other
+  settings stay shared (or stay this game's own under `THIS GAME ONLY`). Pick
+  `USUAL` again to give the game back your usual look; what it had of its own is
+  forgotten. A DS game's `SETTINGS` (the gear tab) has the same `LOOK` row for its
+  `SHADER` and `COLORS`. Each game's look is kept in `DATA\game-looks`.
 - **Sound effects**: the game plays through your computer's normal sound output,
   so any equalizer or effects you have set up there (Windows' sound
   enhancements, Equalizer APO, EasyEffects on Linux) already apply. That's why

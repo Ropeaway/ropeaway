@@ -7,6 +7,8 @@
 #include <windows.h>
 #endif
 
+const char* const pd_shader_names[PD_SHADERS] = {"OFF", "SHARP", "xBRZ", "PRESET"};
+const char* const pd_colors_names[PD_COLORS] = {"ORIGINAL", "HANDHELD", "OLED", "BACKLIT", "VBA"};
 const char* const pd_filter_names[PD_FILTERS] = {"OFF", "LCD", "LCD PAPER", "SCANLINES", "CRT", "SUBPIXEL"};
 const char* const pd_grid_names[PD_GRIDS] = {"SOFT", "MEDIUM", "STRONG"};
 bool pd_settings_expand_default = false;
@@ -79,6 +81,7 @@ void pd_settings_defaults(struct pd_settings* s) {
     s->panelLocked = false;
     s->updateCheck = true;
     s->shader = 0;
+    s->shaderPreset[0] = 0;
     s->colors = 0;
     s->dimCompanion = false;
     s->reduceMotion = false;
@@ -172,7 +175,7 @@ bool pd_settings_load(struct pd_settings* s, const char* path) {
     pd_settings_defaults(s);
     FILE* f = fopen(path, "r");
     if (!f) return false;
-    char line[128];
+    char line[320];
     bool filterSeen = false, tabsSeen = false, homeSeen = false;
     while (fgets(line, sizeof(line), f)) {
         char* eq = strchr(line, '=');
@@ -267,6 +270,13 @@ bool pd_settings_load(struct pd_settings* s, const char* path) {
         }
         else if (!strcmp(key, "shader")) int_in(value, 0, PD_SHADERS - 1, &s->shader);
         else if (!strcmp(key, "colors")) int_in(value, 0, PD_COLORS - 1, &s->colors);
+        else if (!strcmp(key, "shaderpreset")) {
+            size_t n = strcspn(value, "\r\n");
+            if (n < sizeof s->shaderPreset) {
+                memcpy(s->shaderPreset, value, n);
+                s->shaderPreset[n] = 0;
+            }
+        }
         else if (!strcmp(key, "fullscreen")) int_in(value, -1, 1, &s->fullscreen);
         else if (!strcmp(key, "buttons")) int_in(value, 0, PD_BUTTON_LAYOUTS - 1, &s->buttonLayout);
         else if (!strcmp(key, "orientation")) int_in(value, 0, PD_ORIENTATIONS - 1, &s->orientation);
@@ -400,6 +410,7 @@ bool pd_settings_save(const struct pd_settings* s, const char* path) {
             s->gameVolume, s->hideHints, s->oneTapMoves, s->gameMuted, s->autoRun, s->showPerf ? 1 : 0);
     fprintf(f, "updatecheck=%d\nshader=%d\ncolors=%d\ndim=%d\nsavesbeside=%d\n", s->updateCheck ? 1 : 0, s->shader,
             s->colors, s->dimCompanion ? 1 : 0, s->savesBeside ? 1 : 0);
+    fprintf(f, "shaderpreset=%s\n", s->shaderPreset);
     fprintf(f, "aspectpicked=%d\nfoeivs=%d\n", s->aspectPicked ? 1 : 0, s->foeIvs ? 1 : 0);
     fprintf(f, "battleinfo=%d\nbattleview=%d\n", s->battleInfo ? 1 : 0, s->battleViewInfo ? 1 : 0);
     fprintf(f, "battlefocus=%d\nlookaround=%d\ndaynight=%d\n", s->battleFocus ? 1 : 0, s->lookAround ? 1 : 0,
