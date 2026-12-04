@@ -561,6 +561,13 @@ Every change, one line each (a pull request that changes what the fork adds upda
   OTF, picked or dropped, checked before it's kept in `DATA/look/fonts`, at most 30) and `FONT TYPE` (`PIXEL` or one of
   yours), drawn as the app's 1-bit letters with its capitals at Pixel Operator's height; missing letters come from
   Pixel Operator.
+- **Mystery Dungeon: Red Rescue Team** on the desktop host (the US and European carts, by hash): upstream's own
+  companion for it, ported to C. `TEAM` (faces rebuilt from the player's cart, HP, belly, IQ, held item, moves with
+  PP), `DUNGEON` (the floor's name, the map as the team has seen it with the leader, partners and stairs, and a status
+  window; the team name, rank points, savings and play time in town), `ITEMS` (money, savings, the toolbox) and `JOBS`
+  (`JOB LIST`, `BULLETIN BOARD`, rewards worded as the game does), in the game's window colours; `STATES` and
+  `CHEEVOS` under `MORE`. The European cart is no longer listed as not a game. Item descriptions and the Explorers DS
+  games aren't ported yet; the 3DS port still shows it as not supported.
 - **CUSTOMIZE** on the desktop host (`SETTINGS` > `SCREEN`, and setup's last page MAKE IT YOURS): upstream's
   CustomizeWizard as menu pages over the app itself: VIEW, THEME, DARK MODE, FONT TYPE (with ADD A FONT), UI SIZE, APP
   BACKGROUND, COMPANION BACKGROUND (with ADD A PICTURE) and APP THEME. The choice under the cursor is worn at once

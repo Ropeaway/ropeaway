@@ -17,6 +17,8 @@
 #include "pd_game.h"
 #include "pd_snapshot.h"
 
+struct pd_pmd_state;
+
 struct pd_layout_option; // pd_layout_pick.h
 struct pd_nuzlocke;      // pd_nuzlocke.h
 struct pd_hunts;         // pd_hunt.h
@@ -720,6 +722,10 @@ struct pd_ui {
     const struct pd_mis_log* missions;
     int misScroll, misFilter, misOpen;
     bool misJump;
+    // MYSTERY DUNGEON (Red Rescue Team): the host's read (NULL = not that game); its tabs are TEAM (PARTY's place),
+    // DUNGEON (MAP's), ITEMS (BAG's) and JOBS (MISSIONS'), each list's scroll.
+    const struct pd_pmd_state* pmd;
+    int pmdScroll[4];
     bool huntOptions;
     int huntScroll, huntPick, huntConfirm;
     // HALL OF FAME: the host's book of every game played (NULL = no FAME tab), the record shown, the list's scroll.

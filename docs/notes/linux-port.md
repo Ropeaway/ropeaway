@@ -381,6 +381,22 @@ and reopen the page. Left out: IN A GAME (no such setting), TAB BAR and HOME (th
 also break headless scripts that touch setup-done), and an in-game entry. Headless: `POCKET_MENU_KEYS="YA"` opens it
 (CUSTOMIZE is SETTINGS' first row). Test: `linux-customize-test`.
 
+## Mystery Dungeon: Red Rescue Team (desktop)
+
+`3ds/core/pd_pmd.c` is upstream's PmdReader / PmdArt in C, `pd_ui_pmd.c` its four tabs. `identify()` sends a
+`B24E` / `B24P` cart to `PD_GAME_PMD` when `pd_pmd_known` knows its SHA-1 (US, EU, and each as mGBA reads it with its
+RTC registers zeroed: `pmdEurope` picks the EWRAM globals), else `PD_GAME_NONE` "Not a version the companion knows".
+`cfg` stays NULL, so `snap` never goes valid and the generic read block runs each frame: main.c paces `pd_pmd_read`
+itself (every 30 frames, at once when the companion opens) into `pmdState`, which `ui.pmd` points at. The UI reuses
+tab ids (PARTY = TEAM, MAP = DUNGEON, BAG = ITEMS, MISSIONS = JOBS) so TAB BAR's bits carry over; `bar_tabs` keeps
+STATES and ACHIEVEMENTS out of the fillers and forces MISSIONS in; `ui_tab_label` uses `pmdWords`, set at draw only
+while the host reads the game, so the 3DS port (no reader) keeps its usual words and a NOT SUPPORTED notice.
+Names come from `pd_pmd_gen.c`, written by `3ds/tools/gen_pmd.py` from upstream's `PmdRedTablesGen.kt` (`--check`
+for staleness). Faces: the cart's `pksdir0` archive, `kaoNNN` SIRO entries (16-colour palette, AT4PX 5 x 5 tiles),
+decoded once at load into 40 x 40 RGB (`pd_pmd_faces_load(NULL)` frees them). Item descriptions and the Explorers
+DS games (they'd go through the libretro DS companion's `ui->content`) aren't ported. Test: `linux-pmd-test` (a
+synthetic EWRAM; `PD_PMD_SHOTS=<dir>` writes each tab as a PNG).
+
 ## APP THEME (desktop)
 
 `SETTINGS` > `SCREEN` > `APP THEME` (`pd_settings.appTheme`, ini key `apptheme`, 0 CLASSIC by default) picks the
