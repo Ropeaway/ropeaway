@@ -1,24 +1,7 @@
 name: Linux DS backend
+# PAUSED 2026-12-04: Actions billing failed, so this runs only by hand. The removed triggers are in
+# .github/CI-PAUSED.md; local equivalent: scripts/ci-local.sh.
 on:
-  pull_request:
-    paths:
-      - 'linux/**'
-      - '3ds/core/**'
-      - 'app/src/main/cpp/nds/pk_nds_field.*'
-      - 'app/src/main/cpp/nds/pk_nds_platform.*'
-      - 'third_party/melonds'
-      - 'third_party/patches/**'
-      - 'app/src/main/kotlin/com/pokedaisy/app/companion/data/**'
-      - 'app/src/main/kotlin/com/pokedaisy/app/GameTitles.kt'
-      - 'third_party/mgba'
-      - 'gamedata/**'
-      - 'app/src/main/cpp/pk_savevf.*'
-      - 'third_party/dsperate'
-      - '.gitmodules'
-      - 'NOTICE'
-      - '.github/workflows/linux-ds-experiment.yml'
-  push:
-    branches: [main, dev]
   workflow_dispatch:
 permissions:
   contents: read
