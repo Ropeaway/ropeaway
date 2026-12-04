@@ -51,7 +51,7 @@ enum {
     HIT_ITEM_CANCEL = 492,
     HIT_ITEM_SLOT = 480,   // + party slot
     HIT_ITEM_MOVE = 486,   // + move
-    HIT_SETTING = 600,     // + enum setting_row
+    HIT_SETTING = 5000,    // + enum setting_row (up to HIT_BAG_SORT; 600 + rows ran into HIT_OPTION)
     HIT_OPTION = 700,      // + pick-list option
     HIT_BAG_SORT = 6090,
     HIT_BOX_SLOT = 6100,   // + slot
@@ -223,7 +223,7 @@ enum setting_row {
     SETTING_SLOW_SPEED, // hosts with hasSlow: SPEED OPTIONS' SLOW SPEED (PD_SLOW_SPEEDS), steps in place
     SETTING_TURBO_RATE, // ... and TURBO RATE (PD_TURBO_RATES), steps in place
 };
-_Static_assert(SETTING_TURBO_RATE < 100, "HIT_SETTING + a row stays under HIT_OPTION");
+_Static_assert(HIT_SETTING + SETTING_TURBO_RATE < HIT_BAG_SORT, "HIT_SETTING + a row stays clear of the next hit ids");
 // SETTINGS' pages (ui->settingsPage): HOME, then one per SETTING_PAGE_* row in their order.
 enum settings_page { PAGE_HOME, PAGE_SPEED, PAGE_DISPLAY, PAGE_BUTTONS, PAGE_HOTKEYS, PAGE_QUICK, PAGE_CHEATS, PAGE_HOME_TAB };
 // SETTINGS > HOME TAB's rows hit (pd_ui_settings.c): true when [id] was one of them.
