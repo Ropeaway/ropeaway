@@ -1,5 +1,6 @@
 /* GAME BUTTONS: the keyboard key and the controller button for each of the game's buttons. GPL-3.0, see ../NOTICE. */
 #include "remap.h"
+#include "product.h"
 #include "pocket_os.h"
 #include <stdio.h>
 #include <stdlib.h>
@@ -79,7 +80,7 @@ bool remap_save(const struct remap *r, const char *root, const int *buttons, con
   FILE *f = fopen(tmp, "w");
   if (!f)
     return false;
-  fprintf(f, "# PokeDaisy GAME BUTTONS: SDL keycodes (key.) and controller buttons (pad.), -1 = none\n");
+  fprintf(f, "# " PRODUCT_NAME " GAME BUTTONS: SDL keycodes (key.) and controller buttons (pad.), -1 = none\n");
   for (int side = 0; side < 2; side++) {
     if (!(side ? r->padOwn : r->keyOwn))
       continue;

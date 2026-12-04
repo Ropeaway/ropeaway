@@ -125,6 +125,8 @@ enum {
     HIT_HOME_SHORTCUT = 6220,  // + enum pd_tab: a HOME shortcut
     HIT_OPEN_CARD = 3100,
     HIT_CARD = 3101,
+    HIT_CARD_SHARE = 3102,
+    HIT_CARD_FRAME = 3103,
 };
 
 enum setting_row {
