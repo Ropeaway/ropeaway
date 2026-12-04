@@ -490,7 +490,7 @@ bool ui_summary_learn(struct pd_ui* ui) {
 }
 
 static void act(struct pd_ui* ui, int id) {
-    if (ui_nuzlocke_act(ui, id) || ui_map_act(ui, id) || ui_dex_act(ui, id) || ui_guide_act(ui, id) || ui_battle_act(ui, id) || ui_card_act(ui, id) ||
+    if (ui_cheats_act(ui, id) || ui_nuzlocke_act(ui, id) || ui_map_act(ui, id) || ui_dex_act(ui, id) || ui_guide_act(ui, id) || ui_battle_act(ui, id) || ui_card_act(ui, id) ||
         ui_battle_controls_act(ui, id, ui->drawn) || ui_states_act(ui, id) || ui_boxes_act(ui, id, ui->drawn) ||
         ui_bag_act(ui, id, ui->drawn)) {
         return;
@@ -911,7 +911,9 @@ bool pd_ui_back(struct pd_ui* ui) {
         return true;
     }
     if (ui->tab == PD_TAB_SETTINGS && ui->settingsPage != PAGE_HOME) {
-        ui->settingsNavId = HIT_SETTING + SETTING_PAGE_SPEED + ui->settingsPage - PAGE_SPEED;
+        ui->settingsNavId = ui->settingsPage == PAGE_CHEATS ? HIT_SETTING + SETTING_PAGE_CHEATS
+                                                            : HIT_SETTING + SETTING_PAGE_SPEED + ui->settingsPage - PAGE_SPEED;
+        ui->cheatRemoving = false;
         ui->focusId = ui->settingsNavId;
         ui->settingsPage = PAGE_HOME;
         return true;

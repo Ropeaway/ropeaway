@@ -3,7 +3,7 @@ title: Cheats
 summary: Add GameShark, Action Replay and CodeBreaker codes to a GBA game, or Action Replay codes to a DS game, and switch them on and off while you play.
 section: player
 order: 5
-keywords: [gameshark, action replay, codebreaker, codes, cht, ar, ards, action replay ds, nds cheats, ds cheats, gs, money, shiny, walk through walls]
+keywords: [gameshark, action replay, codebreaker, codes, cht, ar, ards, action replay ds, nds cheats, ds cheats, gs, money, shiny, walk through walls, windows, linux, desktop, pc, clipboard, paste code, add from clipboard, cheats folder, drop file]
 ---
 
 Cheat codes let you skip a grind, try something the game normally won't allow, or get past a bug in a hack. PokeDaisy reads the classic GBA cheat devices: **GameShark**, **Action Replay** and **CodeBreaker**, and **Action Replay** codes for DS games. Game Boy games don't take cheats.
@@ -82,6 +82,30 @@ What a cheat already changed in your game stays changed, though. If a code gave 
 
 > [!WARNING]
 > A cheat can break a save, especially the ones that change items, Pokémon or story flags. PokeDaisy copies your save every time a game starts, so you can go back with `RESTORE BACKUP` in the game's library menu. See [Saves](saves.md).
+
+## On Windows and Linux
+
+The desktop version has the same cheats for GBA games, worked from the companion's `SETTINGS` > `CHEATS`, in the `GAMEPLAY` group. The row shows `OFF`, or how many cheats are on, and opens the game's `CHEATS` page. DS games don't take cheats on the desktop yet.
+
+![The desktop CHEATS page: the master switch, the BUILT IN group, YOUR CODES with each cheat ON or OFF, and ADD FROM CLIPBOARD, IMPORT FILE and REMOVE](shots/desktop-cheats.png)
+
+The page has:
+
+- `CHEATS`, the master switch for every game.
+- `BUILT IN`, when the game has them: `INFINITE HP`, `INFINITE PP` and `MAX MONEY`, no code needed.
+- `YOUR CODES`: one row per cheat. Pick a row to flip it `ON` or `OFF`.
+- `ADD FROM CLIPBOARD`, `IMPORT FILE`, and `REMOVE` (pick the cheats to delete, then `DONE`).
+
+There's no keyboard on the companion, so you add a code by copying it first:
+
+1. Copy the code from wherever you found it, every line of it. If the line above the code is its name (for example "MONEY 999999"), copy that too and it becomes the cheat's name. Otherwise the cheat is called `CODE 1`, `CODE 2` and so on.
+2. Open `SETTINGS` > `CHEATS` and pick `ADD FROM CLIPBOARD`.
+
+The type is worked out for you, as with `AUTO` on Android. The note under the list says whether the code was added (it starts switched on) or which line couldn't be read.
+
+To import a file, put your `.cht` or `.cheats` files in the `cheats` folder of the data folder (`DATA\cheats`), then pick `IMPORT FILE` and choose one from the list. You can also drag a cheat file onto the PokeDaisy window while the game runs. Imported cheats start switched off, and the note says how many came in and how many were left out.
+
+Each game's cheats are kept in `DATA\cheats` too, in a file named after the game, so they stay with the game whatever its file is called.
 
 ## Cheats and RetroAchievements
 

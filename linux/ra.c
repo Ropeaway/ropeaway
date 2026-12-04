@@ -400,12 +400,12 @@ void ra_unload_game(void) {
 
 bool ra_game_active(void) { return client && gameActive && rc_client_is_game_loaded(client); }
 
-void ra_set_paused(bool on) {
+void ra_set_paused(bool on, const char *why) {
   if (on == paused)
     return;
   paused = on;
   if (ra_game_active())
-    say(on ? "Achievements are paused while SHINY ODDS is raised" : "Achievements are back on");
+    say(on ? (why ? why : "Achievements are paused") : "Achievements are back on");
 }
 
 void ra_frame(void) {

@@ -8,3 +8,11 @@
 carries `labelBadge = NewFeatures.badge(NewFeatures.<ID>)` (green, like the Library's NEW), and its id goes into
 `NewFeatures.ALL` (`companion/NewFeatures.kt`). The tag shows for 7 days from the first launch of a build that has the
 feature (dated at app start, `Prefs.newFeatureSince`), then goes by itself.
+
+## NEW tags on the desktop host (fork)
+
+The desktop companion (`3ds/core`) has its own NEW tags: add the feature's id to `enum pd_new_feature` and its key to
+`KEYS` in `3ds/core/pd_new.c`, then draw `ui_new_badge(c, x, rowY, label)` on its row when
+`host->newTags & (1u << PD_NEW_<ID>)`. The host dates each id on the first launch that has it (`DATA/new.ini`,
+`pd_new_tags`) and tags it for `PD_NEW_DAYS` (7) days, like `NewFeatures`. A feature ported from Android counts as
+new on the desktop.
