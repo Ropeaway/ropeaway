@@ -16,6 +16,7 @@
 #include "map_view.h"
 #include "retro_pad.h"
 #include "../shader.h"
+#include "../game_look.h"
 #include "../backdrop.h"
 #include "../wing_look.h"
 #include "../wide_camera.h"
@@ -201,9 +202,9 @@ extern "C" bool pd_ds_popout_save(const char* root,bool on){
   std::string path=(std::filesystem::u8path(root)/"ds-settings.ini").string();
   DsPrefs p=load_prefs(path);p.popout=on;return save_prefs(path,p);
 }
-// The SET tab's rows: SCREEN, DS LAYOUT, AUTO-RESUME, BATTLES, HUD, SHADER, COLORS, DIM COMPANION, WING SIDE, BACKGROUND,
-// TOUCH WINDOW.
-constexpr int DS_SETTINGS=12;
+// The SET tab's rows: SCREEN, DS LAYOUT, AUTO-RESUME, BATTLES, HUD, SHADER, COLORS, LOOK, DIM COMPANION,
+// WING SIDE, BACKGROUND, TOUCH WINDOW, CHEATS.
+constexpr int DS_SETTINGS=13;
 // TOUCH WINDOW: the touch screen in a second window (for a second monitor, or a dual-screen handheld's other panel).
 // The main window keeps the top screen (WINGS keeps its wings); a click, a finger or SELECT + the D-pad press the touch
 // screen there. Closing that window turns TOUCH WINDOW off.
@@ -654,6 +655,12 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
   if(std::filesystem::exists(std::filesystem::u8path(save))) {auto data=read_file(save);if(data.empty() || !nds->loadBattery(data)){std::fprintf(stderr,"DS: save size mismatch; refusing to overwrite it\n");return 1;}}
   std::string config=(dir/"ds-settings.ini").string(),resume=(dir/"states"/(filename+tag+".resume.ss")).u8string();
   DsPrefs prefs=load_prefs(config);
+  // LOOK: THIS GAME (game_look.h): this game's own SHADER and COLORS over ds-settings.ini's, in DATA/game-looks (the
+  // file GBA games use too; FILTER, GRID and BRIGHTNESS in it stay as they are for the GBA side's sake).
+  char lookPath[1100];game_look_path(lookPath,sizeof lookPath,root,filename.c_str());
+  game_look ownLook{prefs.shader,prefs.colors,PD_FILTER_OFF,1,100};
+  bool gameLook=game_look_load(lookPath,&ownLook);
+  if(gameLook){prefs.shader=ownLook.shader;prefs.colors=ownLook.colors;}
   if(auto value=std::getenv("POCKET_DS_RESUME"))prefs.resume=std::strcmp(value,"0")!=0;
   if(auto value=std::getenv("POCKET_DS_BATTLE"))prefs.battle=std::clamp(std::atoi(value),0,1);
   bool autoResumed=false;
@@ -1154,8 +1161,12 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
         if(pressed&(1u<<6))setting=(setting+DS_SETTINGS-1)%DS_SETTINGS;
         if(pressed&(1u<<7))setting=(setting+1)%DS_SETTINGS;
         if(pressed&1){if(setting==0)bottom=!bottom;else if(setting==1){layoutPick=true;layoutSel=(*lay);}else if(setting==2)prefs.resume=!prefs.resume;else if(setting==3)prefs.battle=1-prefs.battle;else if(setting==4)prefs.hud=!prefs.hud;
-          else if(setting==5)prefs.shader=(prefs.shader+1)%POCKET_SHADERS;else if(setting==6)prefs.colors=(prefs.colors+1)%POCKET_COLORS_COUNT;else if(setting==7)prefs.dim=!prefs.dim;else if(setting==8)prefs.wingLeft=!prefs.wingLeft;else if(setting==9)prefs.background=(prefs.look()+1)%POCKET_BACKGROUNDS;else if(setting==10)prefs.popout=!prefs.popout;
-          else if(setting==11 && nds->cheatsSupported()){cheatPage=true;cheatSel=0;cheatRemoving=false;cheatNote.clear();cheatFilesList();}}
+          else if(setting==5)prefs.shader=(prefs.shader+1)%POCKET_SHADERS;else if(setting==6)prefs.colors=(prefs.colors+1)%POCKET_COLORS_COUNT;
+          else if(setting==7){  // LOOK: THIS GAME keeps SHADER and COLORS as they are now, USUAL goes back to ds-settings.ini's
+            if(!gameLook){ownLook.shader=prefs.shader;ownLook.colors=prefs.colors;gameLook=game_look_save(lookPath,&ownLook);showToast(gameLook?"THIS GAME KEEPS ITS OWN LOOK":"COULDN'T KEEP THIS GAME'S LOOK");}
+            else{game_look_forget(lookPath);gameLook=false;const DsPrefs usual=load_prefs(config);prefs.shader=usual.shader;prefs.colors=usual.colors;previous.shader=prefs.shader;previous.colors=prefs.colors;showToast("YOUR USUAL LOOK AGAIN");}}
+          else if(setting==8)prefs.dim=!prefs.dim;else if(setting==9)prefs.wingLeft=!prefs.wingLeft;else if(setting==10)prefs.background=(prefs.look()+1)%POCKET_BACKGROUNDS;else if(setting==11)prefs.popout=!prefs.popout;
+          else if(setting==12 && nds->cheatsSupported()){cheatPage=true;cheatSel=0;cheatRemoving=false;cheatNote.clear();cheatFilesList();}}
       }
       if(retro && shell->control(retro) && (!shell->frame.moreOpened || !pd_ui_back(&shell->frame)))showCompanion=false;
     }else if(!done){
@@ -1219,7 +1230,14 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
       if(!pop.tex){std::fprintf(stderr,"TOUCH WINDOW: %s\n",SDL_GetError());pop.close();prefs.popout=false;showToast("NO TOUCH WINDOW HERE");}
       else{pop.id=SDL_GetWindowID(pop.win);if(game)SDL_RaiseWindow(game);pointerDown=false;}
     }else if(!prefs.popout && pop.win){pop.close();pointerDown=false;}
-    if(prefs!=previous && !save_prefs(config,prefs))std::fprintf(stderr,"DS settings write failed\n");
+    if(prefs!=previous){
+      DsPrefs usual=prefs;
+      if(gameLook){  // the game's look to its own file; ds-settings.ini keeps the usual one
+        if(prefs.shader!=previous.shader || prefs.colors!=previous.colors){ownLook.shader=prefs.shader;ownLook.colors=prefs.colors;if(!game_look_save(lookPath,&ownLook))std::fprintf(stderr,"DS look write failed\n");}
+        const DsPrefs onDisk=load_prefs(config);usual.shader=onDisk.shader;usual.colors=onDisk.colors;
+      }
+      if(usual!=load_prefs(config) && !save_prefs(config,usual))std::fprintf(stderr,"DS settings write failed\n");
+    }
     if((paused || showCompanion || showQuick) && audio.id)SDL_ClearQueuedAudio(audio.id);
     int ow=1024,oh=768;
     if(!ds_display_pixels(renderer,ow,oh)){std::fprintf(stderr,"DS display setup failed: %s\n",SDL_GetError());failed=true;break;}
@@ -1257,9 +1275,9 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
       // SET: the facts (TRAINER, PLACE, MONEY, DEX, or what this cart is), then this app's DS settings.
       char money[32];pd_ui_format_money(shellSnap.valid?shellSnap.money:-1,money,sizeof money);
       const std::string values[]={bottom?"BOTTOM":"TOP",ds_layout_name((*lay)),prefs.resume?"ON":"OFF",prefs.battle?"AUTO":"OFF",prefs.hud?"ON":"OFF",
-        pocket_shader_name(prefs.shader),pocket_colors_name(prefs.colors),prefs.dim?"ON":"OFF",std::string("TOUCH ")+(prefs.wingLeft?"LEFT":"RIGHT"),pocket_background_name(look),prefs.popout?"ON":"OFF",
+        pocket_shader_name(prefs.shader),pocket_colors_name(prefs.colors),gameLook?"THIS GAME":"USUAL",prefs.dim?"ON":"OFF",std::string("TOUCH ")+(prefs.wingLeft?"LEFT":"RIGHT"),pocket_background_name(look),prefs.popout?"ON":"OFF",
         !nds->cheatsSupported()?"N/A":!pd_ds_cheats?"OFF":std::to_string(pd_cheats_enabled_count(&cheats))+" ON"};
-      static const char* const labels[DS_SETTINGS]={"SCREEN","DS LAYOUT","AUTO-RESUME","BATTLES","HUD","SHADER","COLORS","DIM COMPANION","DS WING SIDE","BACKGROUND","TOUCH WINDOW","CHEATS"};
+      static const char* const labels[DS_SETTINGS]={"SCREEN","DS LAYOUT","AUTO-RESUME","BATTLES","HUD","SHADER","COLORS","LOOK","DIM COMPANION","DS WING SIDE","BACKGROUND","TOUCH WINDOW","CHEATS"};
       pd_option_row rows[4+DS_SETTINGS];int info=0;
       if(shellGame==DsGame::Unsupported){
         rows[info++]={"THIS CART",ds_unsupported_label.c_str()};
