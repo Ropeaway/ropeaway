@@ -17,6 +17,8 @@
 #define BAR_Y(c) ((c)->h - 30) // the tab bar: 28 tall, 2 above the edge
 #define MARGIN 4
 #define ROW_H 18
+// How many tabs may sit on the tab bar (UI_BAR_CHOICE, pd_ui.c).
+#define UI_BAR_CHOICES 14
 
 // Hit ids.
 // The game pd_ui_draw is drawing (its names and types for the widgets that aren't handed it).
@@ -24,12 +26,13 @@ extern const struct pd_game* ui_game;
 
 enum {
     HIT_TAB = 100,         // + tab
-    HIT_FF = 110,
-    HIT_SCROLL_BAR = 113,  // a list's bar: dragged, not tapped
-    HIT_SHOULDER_L = 114,  // the L / R keys at the tab bar's ends while the buttons are the companion's
-    HIT_SHOULDER_R = 115,
+    // Past HIT_TAB + every tab (PD_TAB_COUNT, up to 30): a tab's chip never shares an id with these.
     HIT_MORE = 130,        // the tab bar's MORE chip
-    HIT_MORE_TAB_BAR = 112, // MORE's TAB BAR button
+    HIT_FF = 131,
+    HIT_MORE_TAB_BAR = 132, // MORE's TAB BAR button
+    HIT_SCROLL_BAR = 133,  // a list's bar: dragged, not tapped
+    HIT_SHOULDER_L = 134,  // the L / R keys at the tab bar's ends while the buttons are the companion's
+    HIT_SHOULDER_R = 135,
     HIT_SLOT = 200,        // + party slot
     HIT_SUMMARY_MON = 210, // + party slot: the summary's column
     HIT_SUMMARY_TAKE = 221,
@@ -119,6 +122,8 @@ enum {
     HIT_MIS_ROW = 47700,    // + a mission's index (up to PD_MIS_MAX)
     HIT_MIS_LIST = 47850,   // MISSIONS' list (a drag scrolls it)
     HIT_MIS_FILTER = 47851, // its filter button
+    HIT_FAME_ROW = 48000,   // + a game in HALL OF FAME's list (up to PD_FAME_MAX)
+    HIT_FAME_LIST = 48090,  // its list (a drag scrolls it)
     HIT_HOME_SLOT = 6200,      // + party slot: HOME's party card
     HIT_HOME_MAP = 6210,       // HOME's MAP card
     HIT_HOME_TRAINER = 6211,   // HOME's TRAINER card
@@ -210,7 +215,7 @@ enum setting_row {
     SETTING_HOME_CARD,     // ... + a card: 0 PARTY, 1 MAP, 2 TRAINER (SHOWN / HIDDEN)
     SETTING_HOME_CARD_END = SETTING_HOME_CARD + 2,
     SETTING_HOME_SHORTCUT, // ... + an index into UI_BAR_CHOICE: that tab a shortcut or not
-    SETTING_HOME_SHORTCUT_END = SETTING_HOME_SHORTCUT + 11,
+    SETTING_HOME_SHORTCUT_END = SETTING_HOME_SHORTCUT + UI_BAR_CHOICES - 1,
     SETTING_SPOILERS, // hosts that keep pd_spoil: SHOW / HIDE, flips in place
     SETTING_LEVEL_UP, // hosts with ui.levelUp on a game it fits: PD_ACTION_LEVEL_UP
     SETTING_SLOW_SPEED, // hosts with hasSlow: SPEED OPTIONS' SLOW SPEED (PD_SLOW_SPEEDS), steps in place
@@ -227,7 +232,6 @@ bool ui_cheats_act(struct pd_ui* ui, int id);
 int ui_settings_follow(int scroll, int y, int height);
 
 // The tabs TAB BAR offers, in the bar's order.
-#define UI_BAR_CHOICES 13
 extern const enum pd_tab UI_BAR_CHOICE[UI_BAR_CHOICES];
 const char* ui_tab_label(enum pd_tab t);
 
@@ -340,6 +344,10 @@ bool ui_level_up_act(struct pd_ui* ui, int id);
 void ui_message_ok(struct pd_ui* ui, struct pd_canvas* c, const char* title, const char* text, const char* ok);
 bool ui_hunt_act(struct pd_ui* ui, int id);
 bool ui_hunt_available(const struct pd_ui* ui);
+bool ui_fame_available(const struct pd_ui* ui);
+void ui_fame_tab(struct pd_ui* ui, struct pd_canvas* c);
+bool ui_fame_act(struct pd_ui* ui, int id);
+extern const struct pd_art PD_TAB_FAME_ART;
 bool ui_hunt_going(const struct pd_ui* ui);
 extern const struct pd_art PD_TAB_HUNT_ART;
 // MISSIONS (pd_ui_missions.c).
