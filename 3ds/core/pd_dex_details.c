@@ -93,6 +93,15 @@ static int walk(const struct pd_game* g, int species, struct pd_evo* out, int n,
     return n;
 }
 
+int pd_dex_evos_from(const struct pd_game* g, int species, struct pd_evo* out, int max) {
+    if (!pd_dex_has_details(g) || species <= 0) return 0;
+    int rows, n = 0;
+    const uint8_t* e = evos_of(g, species, &rows);
+    for (int i = 0; e && i < rows && n < max; i++, e += EVO_SIZE)
+        if (evo_row(g, species, e)) out[n++] = (struct pd_evo) { species, u16le(e + 4), u16le(e), u16le(e + 2) };
+    return n;
+}
+
 int pd_dex_family(const struct pd_game* g, int species, struct pd_evo* out, int max) {
     if (!pd_dex_has_details(g)) return 0;
     int first = species, count = species_count(g);

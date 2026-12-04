@@ -25,6 +25,11 @@ enum pd_gender {
 
 // Where Monomyth's natures start in pd_mon.nature: past vanilla's 25, so they raise and lower nothing.
 #define PD_MONOMYTH_NATURE_BASE 25
+// A Gen 3 record's substruct key (Monomyth's own where the layout says so) and where its four substructs (growth,
+// attacks, EVs, misc) sit in the decrypted 48 bytes.
+struct pd_party_layout;
+uint32_t pd_gen3_key(const struct pd_party_layout* l, uint32_t personality, uint32_t otId);
+void pd_gen3_substructs(uint32_t personality, int off[4]);
 extern const char* const pd_monomyth_natures[250]; // pd_games_gen.c
 
 struct pd_mon {

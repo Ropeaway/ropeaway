@@ -27,6 +27,8 @@ struct pd_spot {
 };
 
 // [species]' whole family, both ways, starting at its first stage.
+// [species]' own links onward (its row of the table), in the table's order.
+int pd_dex_evos_from(const struct pd_game* g, int species, struct pd_evo* out, int max);
 int pd_dex_family(const struct pd_game* g, int species, struct pd_evo* out, int max);
 void pd_dex_evo_text(const struct pd_game* g, const struct pd_evo* e, char* out, size_t len);
 int pd_dex_level_moves(const struct pd_game* g, int species, struct pd_level_move* out, int max);

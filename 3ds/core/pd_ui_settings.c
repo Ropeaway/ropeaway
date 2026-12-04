@@ -422,6 +422,11 @@ static void full_rows(struct pd_ui* ui, struct pd_canvas* c, const struct pd_gam
         else muted_row(c, ix, &y, iw, "QUICK HATCH", "N/A");
         if (host->newTags & (1u << PD_NEW_QUICK_HATCH)) ui_new_badge(c, ix, ry, "QUICK HATCH");
     }
+    if (ui->levelUp && host->levelUpFits) { // only in a game whose records it knows
+        int ry = y;
+        setting(ui, c, ix, &y, iw, SETTING_LEVEL_UP, "LEVEL UP ALL", "");
+        if (host->newTags & (1u << PD_NEW_LEVEL_UP)) ui_new_badge(c, ix, ry, "LEVEL UP ALL");
+    }
     if (host->hasWildPin) {
         int ry = y;
         if (host->wildPinFits) setting(ui, c, ix, &y, iw, SETTING_WILD_PIN, "WILD PIN", on_off(!st->wildPinOff));
@@ -686,6 +691,7 @@ void ui_settings_tab(struct pd_ui* ui, struct pd_canvas* c, const struct pd_game
             if (host->quickHatchFits) setting(ui, c, ix, &y, iw, SETTING_QUICK_HATCH, "QUICK HATCH", st->quickHatch ? "ON" : "OFF");
             else muted_row(c, ix, &y, iw, "QUICK HATCH", "N/A");
         }
+        if (ui->levelUp && host->levelUpFits) setting(ui, c, ix, &y, iw, SETTING_LEVEL_UP, "LEVEL UP ALL", "");
         if (host->hasWildPin) {
             if (host->wildPinFits) setting(ui, c, ix, &y, iw, SETTING_WILD_PIN, "WILD PIN", st->wildPinOff ? "OFF" : "ON");
             else muted_row(c, ix, &y, iw, "WILD PIN", "N/A");
@@ -824,8 +830,8 @@ static void title_window(struct pd_canvas* c, int y, const char* title) {
     pd_text(c, x + f + 6, pd_text_y(y, TITLE_H), title, PD_TITLE_TEXT, PD_TITLE_SHADOW);
 }
 
-static void pick_list(struct pd_ui* ui, struct pd_canvas* c, const char* title, const char* const* options, int n,
-                      int current) {
+static int pick_list(struct pd_ui* ui, struct pd_canvas* c, const char* title, const char* const* options, int n,
+                     int current) {
     int x = MARGIN, w = c->w - 2 * MARGIN;
     int y = CONTENT_Y + 8;
     title_window(c, y, title);
@@ -846,6 +852,7 @@ static void pick_list(struct pd_ui* ui, struct pd_canvas* c, const char* title, 
         ui_add_hit(ui, ix - 4, ry, iw + 8, rh, HIT_OPTION + i);
         ry += rh;
     }
+    return y + n * rh + 2 * 7 + 4;
 }
 
 // A page of ON / OFF rows (TAB BAR's, HUD's), each flipped by A / a tap, or a plain list (MORE's: values NULL);
@@ -981,11 +988,25 @@ static void ask(struct pd_ui* ui, struct pd_canvas* c, const char* title, const 
     ui_button(ui, c, c->w / 2 + 6, y, bw, 24, no, HIT_NO);
 }
 
-void ui_pick_list(struct pd_ui* ui, struct pd_canvas* c, const char* title, const char* const* options, int n, int current) {
-    pick_list(ui, c, title, options, n, current < 0 ? 0 : current);
+int ui_pick_list(struct pd_ui* ui, struct pd_canvas* c, const char* title, const char* const* options, int n, int current) {
+    return pick_list(ui, c, title, options, n, current < 0 ? 0 : current);
 }
 void ui_confirm(struct pd_ui* ui, struct pd_canvas* c, const char* title, const char* text, const char* yes) {
     confirm(ui, c, title, text, yes);
+}
+
+void ui_message_ok(struct pd_ui* ui, struct pd_canvas* c, const char* title, const char* text, const char* ok) {
+    int x = MARGIN, w = c->w - 2 * MARGIN;
+    int y = CONTENT_Y + 8;
+    title_window(c, y, title);
+    y += TITLE_H + 4;
+    int h = 3 * 16 + 2 * 7 + 6;
+    int lf = pd_list_box(c, x, y, w, h);
+    pd_text_wrap(c, x + lf + 6, y + lf + 2, w - 2 * (lf + 6), 16, 3, text, PD_LABEL, PD_LABEL_SHADOW);
+    y += h + 6;
+    int bw = 96;
+    ui->startId = HIT_YES;
+    ui_button(ui, c, (c->w - bw) / 2, y, bw, 24, ok, HIT_YES);
 }
 
 void ui_overlay(struct pd_ui* ui, struct pd_canvas* c) {
@@ -1102,6 +1123,9 @@ void ui_overlay(struct pd_ui* ui, struct pd_canvas* c) {
         break;
     case PD_OVERLAY_CONFIRM_HATCH:
         confirm(ui, c, "QUICK HATCH", "This Egg hatches the next time you take a step on the field.", "HATCH");
+        break;
+    case PD_OVERLAY_LEVEL_UP:
+        ui_level_up_overlay(ui, c);
         break;
     case PD_OVERLAY_SPOILERS:
         ask(ui, c, "PLAY WITHOUT SPOILERS?",
