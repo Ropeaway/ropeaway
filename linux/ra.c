@@ -1,6 +1,7 @@
 /* GPL-3.0, see ../NOTICE. RetroAchievements (ra.h): rc_client, the server calls on threads, the GB / GBA / DS memory
  * maps as the Android app reads them (app/src/main/cpp/pokedaisy_ra.c, pk_ra_memory.c). */
 #include "ra.h"
+#include "product.h"
 #include "http.h"
 #include "pd_menu.h"
 #include <SDL.h>
@@ -341,7 +342,7 @@ void ra_init(const char *dataDir, const char *version, void (*sayFn)(const char 
 #else
   const char *os = "Linux";
 #endif
-  snprintf(agent, sizeof agent, "PokeDaisy/%s (%s) %s", version && *version ? version : "dev", os, clause);
+  snprintf(agent, sizeof agent, PRODUCT_NAME "/%s (%s) %s", version && *version ? version : "dev", os, clause);
   snprintf(iniPath, sizeof iniPath, "%s/retroachievements.ini", dataDir);
   FILE *f = fopen(iniPath, "r");
   if (!f)

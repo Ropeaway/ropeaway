@@ -87,8 +87,8 @@ Or, still in Desktop Mode, quit Steam (Steam's menu, `Exit`), start PokeDaisy fr
 `ADD ALL TO STEAM` as above: every game gets its own entry, ready for Game Mode.
 
 Back in Game Mode, the game opens full screen at the Deck's 1280 x 800, with the Deck's controls as an Xbox pad. Pick
-the `Gamepad` layout in Steam's controller settings if a button does something odd. The touch screen works on the
-companion.
+the `Gamepad` layout in Steam's controller settings if a button does something odd. The Linux zip plays DS games too,
+as the Windows one does, and the Deck's touch screen works on the companion and on a DS game's touch screen.
 
 ## Playnite
 

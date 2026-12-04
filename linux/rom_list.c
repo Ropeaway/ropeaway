@@ -1,5 +1,6 @@
 /* GPL-3.0, see ../NOTICE. */
 #include "rom_list.h"
+#include "product.h"
 
 #include <ctype.h>
 #include <stdio.h>
@@ -184,7 +185,7 @@ bool rom_folders_write(const char *root, char folders[][POCKET_FOLDER_MAX], int 
   FILE *f = fopen(tmp, "w");
   if (!f)
     return false;
-  fputs("# Game folders PokeDaisy lists, one a line (each searched one level deep).\n", f);
+  fputs("# Game folders " PRODUCT_NAME " lists, one a line (each searched one level deep).\n", f);
   for (int i = 0; i < count; i++)
     fprintf(f, "%s\n", folders[i]);
   bool ok = fclose(f) == 0 && pocket_replace(tmp, path);

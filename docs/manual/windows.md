@@ -3,7 +3,7 @@ title: Windows handhelds and PCs
 summary: Run the Linux host's PokeDaisy on a Windows handheld or PC from a portable zip, with your own games and saves.
 section: start
 order: 91
-keywords: [windows, pc, docked, dock, tv, television, couch, tv safe area, overscan, cut off edges, ui size on tv, big screen, big picture, playnite, launchbox, --docked, --handheld, stylus, right stick, pointer, 4k, uhd, 2160p, 1440p, high dpi, hidpi, display scale, ui size, too big, smaller, wing room, stretch, update, updates, check for updates, new version, rog ally, legion go, onexplayer, steam deck, portable, zip, exe, sdl, controller, fullscreen, full screen, f11, alt+enter, borderless, windowed, button layout, xbox, nintendo, a and b swapped, hotkeys, paddles, back buttons, guide, home button, share, screenshot, controls, touch, touch screen, mouse, tap, game touch, orientation, portrait, landscape, rotate, rotation, flipped, upside down, vertical screen, companion view, battle wings, side panel, glass drawer, step back, nds, ds, nintendo ds, melonds, touch screen, mouse, ds layout, touch window, second monitor, second screen, pop out, one screen, picture in picture, touch in wing, stacked, side by side, large + small, shader, shaders, xbrz, sharp, colors, colours, handheld, oled, dim companion, black panels, brightness, bezel, bezel bars, bezel style, glow, zoom in, zoom out, remap, r3, view, game folders, roms folders, roms-folders.txt, other folders, emulation folder, retroarch, saves beside games, save next to game, sav, time of day, night, berries, plant pots, heartgold, soulsilver, black, white, black 2, white 2, patch a rom, bps, patch, rom hack patch, makeover, day and night, trade saves, trade, trading, here, quick bag, save state button, close game, zoom percent, light mode, dark mode, sun, moon, theme button, layout, top bar, bottom bar, right wing, party types, next leader, level cap, area encounter, caught and seen, tip or weaknesses, retroachievements, achievements, cheevos, sign in, sign out, account, battle top bar, battle bottom bar, battle right wing, foe ivs, switch to, foe team, best matchup, catch chance, physical, special, accuracy, filter, lcd, lcd paper, scanlines, crt, subpixel, grid, gba colors, audio effects, equalizer, link play, link cable, cable club, start link, add a game, add any item, add an item, search by name, bag editor, items, balls, tms, friendship, pp boosts, pp, exp, experience, legal, legality, learnable moves, learnset, search all moves, egg moves, presets, sets, import sets, paste set, showdown, smogon, competitive, battle ready]
+keywords: [windows, pc, app theme, themes, look, showcase, carousel, retro, classic, console home, 16-bit, scanlines, clock, docked, dock, tv, television, couch, tv safe area, overscan, cut off edges, ui size on tv, big screen, big picture, playnite, launchbox, --docked, --handheld, stylus, right stick, pointer, 4k, uhd, 2160p, 1440p, high dpi, hidpi, display scale, ui size, too big, smaller, wing room, stretch, update, updates, check for updates, new version, rog ally, legion go, onexplayer, steam deck, portable, zip, exe, sdl, controller, fullscreen, full screen, f11, alt+enter, borderless, windowed, button layout, xbox, nintendo, a and b swapped, hotkeys, paddles, back buttons, guide, home button, share, screenshot, controls, touch, touch screen, mouse, tap, game touch, orientation, portrait, landscape, rotate, rotation, flipped, upside down, vertical screen, companion view, battle wings, side panel, glass drawer, step back, nds, ds, nintendo ds, melonds, touch screen, mouse, ds layout, touch window, second monitor, second screen, pop out, one screen, picture in picture, touch in wing, stacked, side by side, large + small, shader, shaders, xbrz, sharp, colors, colours, handheld, oled, dim companion, black panels, brightness, bezel, bezel bars, bezel style, glow, zoom in, zoom out, remap, r3, view, game folders, roms folders, roms-folders.txt, other folders, emulation folder, retroarch, saves beside games, save next to game, sav, time of day, night, berries, plant pots, heartgold, soulsilver, black, white, black 2, white 2, patch a rom, bps, patch, rom hack patch, makeover, day and night, trade saves, trade, trading, here, quick bag, save state button, close game, zoom percent, light mode, dark mode, sun, moon, theme button, layout, top bar, bottom bar, right wing, party types, next leader, level cap, area encounter, caught and seen, tip or weaknesses, retroachievements, achievements, cheevos, sign in, sign out, account, battle top bar, battle bottom bar, battle right wing, foe ivs, switch to, foe team, best matchup, catch chance, physical, special, accuracy, filter, lcd, lcd paper, scanlines, crt, subpixel, grid, gba colors, audio effects, equalizer, link play, link cable, cable club, start link, add a game, add any item, add an item, search by name, bag editor, items, balls, tms, friendship, pp boosts, pp, exp, experience, legal, legality, learnable moves, learnset, search all moves, egg moves, presets, sets, import sets, paste set, showdown, smogon, competitive, battle ready]
 ---
 
 The Windows version is the [Linux host](linux.md) built for Windows: the same
@@ -43,6 +43,36 @@ time setup: `GAME FOLDERS` (add the folders that hold your games),
 a row and moves on, B goes back a page, and each choice is saved as you make
 it. `SKIP SETUP` on the welcome page leaves it for later. To see it again, open
 `SETTINGS` > `APP` > `RUN SETUP`.
+
+## App theme
+
+`SETTINGS` > `SCREEN` > `APP THEME` changes how PokeDaisy looks outside a game:
+the game list's layout and the windows of its menus. `DARK MODE` (the moon or
+sun in the bar) still picks the light or dark side of each theme, and the
+companion inside a game keeps its own `THEME`.
+
+- **`CLASSIC`** (the default): the grid of tiles described below.
+- **`SHOWCASE`**: a big screen console home. The game you're on shows large at
+  the top over a glow in its system's colour, with its tags, and your games sit
+  in one row of covers along the bottom. LEFT and RIGHT move along the row, UP
+  goes to the buttons across the top. The clock (and the battery, on a
+  handheld) shows at the top right.
+- **`CAROUSEL`**: a handheld's home. One row of large square tiles with a ring
+  round the one you're on, its name and tags under the row, and the buttons
+  along the foot as icon keys: `SEARCH`, `SORT`, `SYNC BOX ART`,
+  `GAME FOLDERS`, `SETTINGS` and light or dark. DOWN reaches them and the name
+  of the one you're on shows above them; UP goes back to the row.
+- **`RETRO`**: a 16-bit menu. Blue windows with a white rim (cream paper when
+  it's light), your games as a list with an arrow at the one you're on, its
+  art and tags in a window beside it, and faint scanlines. UP and DOWN move a
+  game, LEFT and RIGHT a window's worth.
+
+In every theme `A` plays, `X` opens the game's options, `LB` and `RB` change
+the collection, the mouse wheel or a drag scrolls, and a tap on a game plays
+it. `SHOWCASE` and `CAROUSEL` are made for a TV: with `UI SIZE` on `LARGE`
+everything grows, and the row keeps the game you're on in view. When the
+window is too narrow for the buttons' words, `SHOWCASE` and `RETRO` show
+their icons instead.
 
 ## Your game list
 
@@ -721,7 +751,7 @@ SWAP SCREENS jobs work only in DS games. Everything is kept in `DATA\settings.in
 ### Screen, touch and orientation
 
 The game list's `SETTINGS` (in the bar at its top, or `Y`) is in the app's groups: `SCREEN`
-(`COMPANION VIEW`, `DS LAYOUT`, `DS WING SIDE`, `TOUCH WINDOW`, `LAYOUT` and `DISPLAY OPTIONS`, which has
+(`APP THEME`, `COMPANION VIEW`, `DS LAYOUT`, `DS WING SIDE`, `TOUCH WINDOW`, `LAYOUT` and `DISPLAY OPTIONS`, which has
 `SHADER`, `COLORS`, `DIM COMPANION`, `FULLSCREEN`, `ORIENTATION` and
 `GAME TOUCH`), `LIBRARY` (`GAME FOLDERS`, `PATCH A ROM`, `TRADE SAVES`, `SAVE BACKUPS`, `LINK PLAY`, `BOX ART DOWNLOAD`,
 `ART STYLE`, `STEAMGRIDDB KEY`, `BOX ART LOCATION`, `ADD ALL TO STEAM`), `CONTROLS` (`GAME BUTTONS`,
@@ -928,6 +958,12 @@ heading. Achievements pause while a pin is in and through the battle it ends
 at. The `HUD`'s `WILD` button wears a red pin while one is in. `WILD PIN`
 works in FireRed, LeafGreen and Emerald (English) and Monomyth, and reads
 `N/A` in other games. Turn it `OFF` to hide every `PIN`.
+
+The `MISSIONS` tab (under `MORE`) shows a game's own [mission log](missions.md):
+Unbound's Mission Log with its story line, the quest menu of Lazarus and Super
+Mariomon, and Odyssey's side quests (its tab says `QUESTS`). Click a mission to
+open it, and the button in the title picks which ones the list shows. It only
+reads the game.
 
 The `HUNT` tab (under `MORE`) counts a [shiny hunt](shiny-hunt.md) for you in
 Game Boy Color and GBA games: wild encounters, resets or hatched eggs, with your

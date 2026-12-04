@@ -20,6 +20,7 @@
 struct pd_layout_option; // pd_layout_pick.h
 struct pd_nuzlocke;      // pd_nuzlocke.h
 struct pd_hunts;         // pd_hunt.h
+struct pd_mis_log;       // pd_missions.h
 struct pd_lvl_flow;      // pd_level_up.h
 
 #define PD_UI_WIDTH 320
@@ -40,6 +41,7 @@ enum pd_tab {
     PD_TAB_ACHIEVEMENTS,
     PD_TAB_HOME, // appended: TAB BAR's stored bits keep their places
     PD_TAB_HUNT, // SHINY HUNT (appended the same way)
+    PD_TAB_MISSIONS, // the game's own mission log (appended the same way)
     PD_TAB_COUNT,
 };
 
@@ -167,6 +169,7 @@ struct pd_settings {
     bool reduceMotion; // ... and REDUCE MOTION (no easing HP bars or sliding cards in the wings)
     bool boxartAuto;   // ... and BOX ART DOWNLOAD (the game list looks for box art by itself)
     int artStyle;      // ... and ART STYLE (the game list's tiles): 0 TALL (SteamGridDB's 2:3), 1 BOX
+    int appTheme;      // APP THEME (desktop): the app's own look outside a game, linux/app_theme.h's APP_THEME_*
     int librarySort;   // ... and the game list's SORT (library_view.h's LIBRARY_SORT_*: A-Z, Z-A, ADDED, PLAYED, CONSOLE)
     bool savesBeside;  // hosts with hasSavesBeside: SAVES BESIDE GAMES (on), an added folder's game saves next to it
     int fullscreen;    // hosts with hasFullscreen: FULLSCREEN, 1 / 0, -1 = not chosen yet (the host picks by screen size)
@@ -294,6 +297,7 @@ enum pd_action {
     PD_ACTION_CHEATS_CHANGED, // CHEATS: a code or a BUILT IN flipped or removed in ui.cheats (save it, hand it to the core)
     PD_ACTION_CHEAT_PASTE,    // CHEATS' ADD FROM CLIPBOARD
     PD_ACTION_CHEAT_IMPORT,   // CHEATS' IMPORT FILE: ui.cheatFiles[ui.cheatImport]
+    PD_ACTION_SHARE_CARD,     // CARD's SAVE PICTURE: the host writes the share picture (pd_share.h) in ui.shareFrame
 };
 
 // A party slot in USE / GIVE's pick: dimmed, or which of its moves it would help.
@@ -437,6 +441,7 @@ enum pd_overlay {
     PD_OVERLAY_HUNT_CONFIRM, // SHINY HUNT: FOUND IT or DELETE asked (ui->huntConfirm)
     PD_OVERLAY_SPOILERS,     // SPOILERS' question (pd_spoil->asking): NO SPOILERS / SHOW EVERYTHING
     PD_OVERLAY_LEVEL_UP,     // LEVEL UP ALL's pop-ups (ui->levelUp->step says which)
+    PD_OVERLAY_MIS_FILTER,   // MISSIONS' filter pick-list
 };
 
 // Optional presentation data for another emulator; IDs stay native to that backend.
@@ -648,6 +653,11 @@ struct pd_ui {
     // pick-list or question up, the earlier hunt it's about (its id) and the time from the last draw.
     struct pd_lvl_flow* levelUp; // LEVEL UP ALL's state, kept by the host (NULL: no LEVEL UP ALL)
     struct pd_hunts* hunts;
+    // MISSIONS: the host's read of the game's log (NULL or no table = no tab), the list's scroll, its filter (SHOW ALL
+    // / ACTIVE ONLY / REWARD WAITING / DONE ONLY), the mission opened (-1 = none) and a just-opened one to bring up.
+    const struct pd_mis_log* missions;
+    int misScroll, misFilter, misOpen;
+    bool misJump;
     bool huntOptions;
     int huntScroll, huntPick, huntConfirm;
     long long huntKey, huntNow;
@@ -700,6 +710,7 @@ struct pd_ui {
     bool cardBack, cardColon;
     int cardFlipMs;
     unsigned cardColonMs;
+    int shareFrame; // SAVE PICTURE's frame (enum pd_share_frame), FRAME's pick
 
     enum pd_overlay overlay;
     int sceneRow; // PD_OVERLAY_PICK_SCENE: which scene (PD_SCENE_*)
@@ -834,6 +845,8 @@ extern int pd_ui_wing_count;
 extern const struct pd_nuzlocke* pd_ui_wing_nuzlocke;
 // PARTY TYPES: the party wing's type pills under each name (on unless the host turns it off).
 extern bool pd_ui_party_types;
+// SHARE CARD: the CARD tab offers SAVE PICTURE and FRAME (a host that can write a picture sets it; off by default).
+extern bool pd_ui_card_share;
 // LAYOUT's BATTLE RIGHT WING: pd_ui_battle_panel's sections, in order (NULL = pd_battle_default). When they don't all
 // fit, the moves lose their power and accuracy line, then SWITCH TO goes, then FOE TEAM, then the rest from the
 // bottom; the cards, the moves and FOE IVS stay.
