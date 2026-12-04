@@ -1,0 +1,72 @@
+name: Upstream watch
+# PokeDaisy moved from github.com/lidor30/pokedaisy to GitLab (gitlab.com/pokedaisy/pokedaisy) in November 2026 and
+# rewrote its history, so this fork can't merge it any more: each upstream release is ported by hand, the parts the
+# desktop needs, by path-limited cherry-picks (as #240 did for 1.6.2.1 and #241 for 1.7.0).
+# Every day (and on demand) this reads GitLab's release tags (vX.Y.Z, no betas) and compares the newest with
+# .upstream-version, the last release ported here. When upstream is ahead it opens an issue saying so, once per
+# release. The PR that ports a release bumps .upstream-version. Needs no secret: GITHUB_TOKEN opens the issue.
+on:
+  schedule:
+    - cron: '17 6 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+  issues: write
+concurrency:
+  group: upstream-watch
+  cancel-in-progress: false
+env:
+  UPSTREAM: https://gitlab.com/pokedaisy/pokedaisy.git
+  UPSTREAM_WEB: https://gitlab.com/pokedaisy/pokedaisy
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - name: Compare upstream's newest release with .upstream-version
+        id: v
+        run: |
+          have=$(tr -d ' \r\n' < .upstream-version)
+          latest=$(git ls-remote --tags --refs "$UPSTREAM" 'v*' | sed 's#.*refs/tags/v##' \
+            | grep -E '^[0-9]+(\.[0-9]+)+$' | sort -V | tail -1)
+          if [ -z "$latest" ]; then
+            echo "::error::Read no release tags from $UPSTREAM"
+            exit 1
+          fi
+          echo "have=$have" >> "$GITHUB_OUTPUT"
+          echo "latest=$latest" >> "$GITHUB_OUTPUT"
+          if [ "$(printf '%s\n%s\n' "$have" "$latest" | sort -V | tail -1)" = "$have" ]; then
+            echo "::notice::Up to date: upstream's newest release is $latest, this fork has ported $have."
+            echo "new=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::Upstream $latest is out; this fork has ported $have."
+            echo "new=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Open an issue for the new release
+        if: steps.v.outputs.new == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HAVE: ${{ steps.v.outputs.have }}
+          LATEST: ${{ steps.v.outputs.latest }}
+        run: |
+          title="Upstream PokeDaisy $LATEST is out"
+          if gh issue list --repo "$GITHUB_REPOSITORY" --state all --limit 200 --json title -q '.[].title' \
+            | grep -qxF "$title"; then
+            echo "An issue for $LATEST already exists."
+            exit 0
+          fi
+          {
+            echo "PokeDaisy $LATEST is out upstream. This fork has ported up to $HAVE (\`.upstream-version\`)."
+            echo
+            echo "- Release: $UPSTREAM_WEB/-/tags/v$LATEST"
+            echo "- What changed: $UPSTREAM_WEB/-/compare/v$HAVE...v$LATEST"
+            echo
+            echo "To port it:"
+            echo
+            echo "1. \`git fetch $UPSTREAM tag v$LATEST\` and keep a copy of the tag in a private mirror."
+            echo "2. Port what the desktop needs, path by path (3ds/, gamedata/, scripts/, app/src/main/cpp/, and Kotlin"
+            echo "   from shared/src/commonMain mapped to app/src/main/kotlin). Android-only parts stay out."
+            echo "3. Credit what comes over in docs/CREDITS.md, and bump \`.upstream-version\` to $LATEST in the same PR."
+          } > "$RUNNER_TEMP/body.md"
+          gh issue create --repo "$GITHUB_REPOSITORY" --title "$title" --body-file "$RUNNER_TEMP/body.md"
