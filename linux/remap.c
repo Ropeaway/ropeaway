@@ -37,8 +37,12 @@ int remap_from_pad(const struct remap *r, int pad, int *out, int max) { return f
 
 static void path_of(const char *root, char *out, size_t size) { snprintf(out, size, "%s/controls.ini", root); }
 void remap_load(struct remap *r, const char *root, const int *buttons, const char *const *names, int count) {
-  char path[1200], line[256];
+  char path[1200];
   path_of(root, path, sizeof path);
+  remap_load_file(r, path, buttons, names, count);
+}
+void remap_load_file(struct remap *r, const char *path, const int *buttons, const char *const *names, int count) {
+  char line[256];
   FILE *f = fopen(path, "r");
   if (!f)
     return;
@@ -74,8 +78,12 @@ void remap_load(struct remap *r, const char *root, const int *buttons, const cha
   }
 }
 bool remap_save(const struct remap *r, const char *root, const int *buttons, const char *const *names, int count) {
-  char path[1200], tmp[1300];
+  char path[1200];
   path_of(root, path, sizeof path);
+  return remap_save_file(r, path, buttons, names, count);
+}
+bool remap_save_file(const struct remap *r, const char *path, const int *buttons, const char *const *names, int count) {
+  char tmp[1300];
   snprintf(tmp, sizeof tmp, "%s.tmp", path);
   FILE *f = fopen(tmp, "w");
   if (!f)

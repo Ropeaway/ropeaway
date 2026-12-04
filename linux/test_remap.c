@@ -58,6 +58,20 @@ int main(void) {
   assert(back.keyOwn && back.padOwn && !memcmp(back.key, r.key, 3 * sizeof(int)) &&
          !memcmp(back.pad, r.pad, 3 * sizeof(int)));
 
+  // A game's own file over ALL GAMES: the side it holds wins, the other follows ALL GAMES (controls.ini here).
+  char game[1200];
+  snprintf(game, sizeof game, "%s/game.ini", root);
+  struct remap own;
+  defaults(&own);
+  remap_set_pad(&own, 2, 9);
+  own.keyOwn = false;
+  assert(remap_save_file(&own, game, buttons, names, 3));
+  defaults(&back);
+  remap_load(&back, root, buttons, names, 3);
+  remap_load_file(&back, game, buttons, names, 3);
+  assert(back.pad[2] == 9 && back.padOwn && back.keyOwn && !memcmp(back.key, r.key, 3 * sizeof(int)));
+  assert(pocket_remove(game));
+
   // Both back to the defaults: the file goes.
   struct remap none;
   defaults(&none);
