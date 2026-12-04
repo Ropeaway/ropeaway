@@ -5,12 +5,9 @@
 # To roll back, re-run an older run's jobs: it builds and deploys that commit.
 name: Co-op relay
 
+# PAUSED 2026-12-04: Actions billing failed, so this runs only by hand. The removed triggers are in
+# .github/CI-PAUSED.md; local equivalent: scripts/ci-local.sh.
 on:
-  push:
-    branches: [main]
-    paths: ['server/coop-relay/**', '.github/workflows/coop-relay.yml']
-  pull_request:
-    paths: ['server/coop-relay/**', '.github/workflows/coop-relay.yml']
   workflow_dispatch:
 
 permissions:

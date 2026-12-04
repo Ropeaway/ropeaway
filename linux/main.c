@@ -40,6 +40,7 @@
 #include "display_filter.h"
 #include "updater.h"
 #include "ra.h"
+#include "game_look.h"
 #include "screen_filter.h"
 #include "link_play.h"
 #include "legality.h"
@@ -54,12 +55,14 @@
 #include "bezel.h"
 #include "wing_toast.h"
 #include "shader.h"
+#include "slang.h"
 #include "hud.h"
 #include "pd_dex.h"
 #include "pd_nuzlocke.h"
 #include "pd_cheats.h"
 #include "pd_new.h"
 #include "pd_share.h"
+#include "pd_fame.h"
 #include "../app/src/main/cpp/pk_cheats.h"
 #include "pd_guide.h"
 #include "../app/src/main/cpp/pk_call.h"
@@ -1669,10 +1672,12 @@ void pd_host_point(float nx, float ny, float *px, float *py) {
   *px = tx + rotW / 2.0f;
   *py = ty + rotH / 2.0f;
 }
+static void fame_shot_now(void);
 static void timed_present(void) {
   uint64_t t = SDL_GetPerformanceCounter();
   render_lcd();
   screenshot_now();
+  fame_shot_now();
   host_present();
   presentMs += (double)(SDL_GetPerformanceCounter() - t) * 1000.0 / SDL_GetPerformanceFrequency();
 }
@@ -3818,6 +3823,7 @@ extern bool (*pd_ds_docked)(void);
 extern bool pd_ds_dark, pd_ds_expand, pd_ds_auto_zoom, pd_ds_ff_audio;
 extern int pd_ds_ff_speed;
 extern bool pd_ds_cheats;
+extern char pd_ds_preset[200];
 extern void (*pd_ds_cheats_saved)(bool);
 /* CHEATS' master switch flipped on a DS game's page: kept in settings.ini, as the GBA companion keeps it. */
 static void ds_cheats_saved(bool on) {
@@ -3954,7 +3960,57 @@ static void settings_host_wide(struct pd_settings *dst, const struct pd_settings
   dst->tvSafe = src->tvSafe;
 }
 static char gameConfig[1100]; // the running game's own settings file, "" while it uses settings.ini
+/* LOOK: THIS GAME (game_look.h): the running game's own SHADER, COLORS, FILTER, GRID and BRIGHTNESS, "" while it has
+ * none. On top of settings.ini or THIS GAME ONLY's file, whichever the game uses: those keep their own look. */
+static char gameLook[1100];
+/* SHADER > PRESET: the picked .slangp (a path under DATA/shaders) as a full path for slang.h, "" for none. */
+static void preset_full(char *out, size_t size, const char *rel) {
+  if (rel && *rel)
+    snprintf(out, size, "%s/shaders/%s", root, rel);
+  else if (size)
+    out[0] = 0;
+}
+static bool preset_pick(char *rel, size_t size);
+/* SHADER and PRESET as SETTINGS has them, for the next draws (BATTERY SAVER draws xBRZ and PRESET as SHARP). */
+static void shader_use(const struct pd_settings *s, bool saving, bool ds) {
+  char full[1100];
+  preset_full(full, sizeof full, s->shaderPreset);
+  pocket_slang_use(s->shader == POCKET_SHADER_PRESET ? full : "");
+  bool heavy = s->shader == POCKET_SHADER_XBRZ || s->shader == POCKET_SHADER_PRESET;
+  pocket_shader_set(saving && heavy ? POCKET_SHADER_SHARP : s->shader, s->colors, ds);
+}
+static struct game_look look_of(const struct pd_settings *s) {
+  struct game_look l = {s->shader, s->colors, s->filter, s->grid, s->brightness, ""};
+  snprintf(l.preset, sizeof l.preset, "%s", s->shaderPreset);
+  return l;
+}
+static void look_put(struct pd_settings *s, const struct game_look *l) {
+  s->shader = l->shader;
+  s->colors = l->colors;
+  s->filter = l->filter;
+  s->grid = l->grid;
+  s->brightness = l->brightness;
+  snprintf(s->shaderPreset, sizeof s->shaderPreset, "%s", l->preset);
+}
+/* The game's look over S, when it has one. */
+static void look_apply(struct pd_settings *s) {
+  struct game_look l = look_of(s);
+  if (*gameLook && game_look_load(gameLook, &l))
+    look_put(s, &l);
+}
 static void settings_put(const struct pd_settings *s, const char *config) {
+  struct pd_settings own;
+  if (*gameLook) { // the look goes to the game's look file; the settings file keeps the look it had
+    struct game_look l = look_of(s);
+    if (!game_look_save(gameLook, &l))
+      fprintf(stderr, "pokedaisy: can't write %s\n", gameLook);
+    struct pd_settings base;
+    pd_settings_load(&base, *gameConfig && pocket_exists(gameConfig) ? gameConfig : config);
+    own = *s;
+    l = look_of(&base);
+    look_put(&own, &l);
+    s = &own;
+  }
   if (!*gameConfig) {
     pd_settings_save(s, config);
     return;
@@ -4257,6 +4313,160 @@ static void spoilers_store(uint32_t crc) {
   remove(path);
   rename(tmp, path);
   spoilers.dirty = false;
+}
+
+/* HALL OF FAME: every game played, DATA/fame/<crc>.txt each (pd_fame_encode), with <crc>.thumb (120x80, 0xRRGGBB) and
+ * <crc>-champion.png: the window the moment the save became champion. All read when a game starts (the FAME tab). */
+static struct pd_fame_book fameBook;
+static uint32_t fameCrc;
+static bool fameShotWanted;
+static void fame_path(char *out, size_t n, uint32_t crc, const char *tail) {
+  snprintf(out, n, "%s/fame/%08x%s", root, (unsigned)crc, tail);
+}
+static char *read_text(const char *path, size_t max) {
+  FILE *f = fopen(path, "rb");
+  if (!f)
+    return NULL;
+  char *text = malloc(max + 1);
+  size_t got = text ? fread(text, 1, max, f) : 0;
+  if (text)
+    text[got] = 0;
+  fclose(f);
+  return text;
+}
+static void fame_thumb_load(struct pd_fame *r) {
+  char path[1100];
+  fame_path(path, sizeof path, r->crc, ".thumb");
+  FILE *f = fopen(path, "rb");
+  r->hasThumb = f && fread(r->thumb, sizeof r->thumb, 1, f) == 1;
+  if (f)
+    fclose(f);
+}
+static void fame_seen(const char *name, void *user) {
+  (void)user;
+  size_t len = strlen(name);
+  if (len != 12 || strcasecmp(name + 8, ".txt") || fameBook.count >= PD_FAME_MAX)
+    return;
+  char hex[9];
+  memcpy(hex, name, 8);
+  hex[8] = 0;
+  char *end;
+  unsigned long crc = strtoul(hex, &end, 16);
+  if (*end)
+    return;
+  char path[1100];
+  fame_path(path, sizeof path, (uint32_t)crc, ".txt");
+  char *text = read_text(path, 1 << 14);
+  struct pd_fame *r = &fameBook.recs[fameBook.count];
+  r->crc = (uint32_t)crc;
+  if (text && pd_fame_decode(r, text)) {
+    if (r->hasThumb)
+      fame_thumb_load(r);
+    fameBook.count++;
+  }
+  free(text);
+}
+/* The book, with the running game's record first made if it's new. */
+static void fame_load(uint32_t crc, const struct pd_game *g) {
+  char dir[1100];
+  snprintf(dir, sizeof dir, "%s/fame", root);
+  fameBook.count = 0;
+  pocket_list_dir(dir, fame_seen, NULL);
+  fameCrc = crc;
+  fameBook.current = -1;
+  for (int i = 0; i < fameBook.count; i++)
+    if (fameBook.recs[i].crc == crc)
+      fameBook.current = i;
+  if (fameBook.current < 0) {
+    if (fameBook.count >= PD_FAME_MAX) { // full: the game played longest ago makes room
+      pd_fame_sort(&fameBook);
+      fameBook.count--;
+    }
+    struct pd_fame *r = &fameBook.recs[fameBook.count];
+    memset(r, 0, offsetof(struct pd_fame, thumb));
+    r->crc = crc;
+    r->badges = -1;
+    fameBook.current = fameBook.count++;
+  }
+  struct pd_fame *r = &fameBook.recs[fameBook.current];
+  if (g && g->title && g->title[0])
+    pd_fame_game_name(g->title, r->game, sizeof r->game);
+  else if (!r->game[0])
+    snprintf(r->game, sizeof r->game, "%.39s", shotName);
+  pd_fame_sort(&fameBook);
+}
+static void fame_store(void) {
+  if (fameBook.current < 0)
+    return;
+  const struct pd_fame *r = &fameBook.recs[fameBook.current];
+  char text[2048], path[1100], tmp[1120];
+  size_t n = pd_fame_encode(r, text, sizeof text);
+  snprintf(path, sizeof path, "%s/fame", root);
+  pocket_mkdir(path);
+  fame_path(path, sizeof path, r->crc, ".txt");
+  snprintf(tmp, sizeof tmp, "%s.tmp", path);
+  FILE *f = fopen(tmp, "wb");
+  bool ok = f && fwrite(text, 1, n, f) == n;
+  if (f)
+    ok = fclose(f) == 0 && ok;
+  if (!ok) {
+    remove(tmp);
+    return;
+  }
+  remove(path);
+  rename(tmp, path);
+}
+/* The champion's moment: the window as it is (the PNG) and a 3:2 cut of its middle at 120x80 (the FAME tab's). */
+static void fame_shot_now(void) {
+  if (!fameShotWanted || fameBook.current < 0)
+    return;
+  fameShotWanted = false;
+  int ow, oh;
+  if (SDL_GetRendererOutputSize(renderer, &ow, &oh) < 0 || ow < PD_FAME_THUMB_W || oh < PD_FAME_THUMB_H || ow > 8192 ||
+      oh > 8192)
+    return;
+  uint32_t *shot = malloc((size_t)ow * oh * 4);
+  if (!shot || SDL_RenderReadPixels(renderer, NULL, SDL_PIXELFORMAT_RGB888, shot, ow * 4) != 0) {
+    free(shot);
+    return;
+  }
+  struct pd_fame *r = &fameBook.recs[fameBook.current];
+  char path[1100];
+  snprintf(path, sizeof path, "%s/fame", root);
+  pocket_mkdir(path);
+  fame_path(path, sizeof path, r->crc, "-champion.png");
+  pd_png_write(path, ow, oh, shot);
+  int cw = ow, ch = ow * 2 / 3;
+  if (ch > oh) {
+    ch = oh;
+    cw = oh * 3 / 2;
+  }
+  int x0 = (ow - cw) / 2, y0 = (oh - ch) / 2;
+  for (int y = 0; y < PD_FAME_THUMB_H; y++)
+    for (int x = 0; x < PD_FAME_THUMB_W; x++) {
+      int sx0 = x0 + x * cw / PD_FAME_THUMB_W, sx1 = x0 + (x + 1) * cw / PD_FAME_THUMB_W;
+      int sy0 = y0 + y * ch / PD_FAME_THUMB_H, sy1 = y0 + (y + 1) * ch / PD_FAME_THUMB_H;
+      if (sx1 <= sx0)
+        sx1 = sx0 + 1;
+      if (sy1 <= sy0)
+        sy1 = sy0 + 1;
+      unsigned long rr = 0, gg = 0, bb = 0, k = 0;
+      for (int sy = sy0; sy < sy1; sy++)
+        for (int sx = sx0; sx < sx1; sx++, k++) {
+          uint32_t v = shot[sy * ow + sx];
+          rr += v >> 16 & 0xFF;
+          gg += v >> 8 & 0xFF;
+          bb += v & 0xFF;
+        }
+      r->thumb[y * PD_FAME_THUMB_W + x] = (uint32_t)(rr / k) << 16 | (uint32_t)(gg / k) << 8 | (uint32_t)(bb / k);
+    }
+  free(shot);
+  fame_path(path, sizeof path, r->crc, ".thumb");
+  FILE *f = fopen(path, "wb");
+  r->hasThumb = f && fwrite(r->thumb, sizeof r->thumb, 1, f) == 1;
+  if (f)
+    fclose(f);
+  fame_store();
 }
 
 /* ---- PC FAN GAMES (pc_game.h): the game's own player in a borderless window between the wings ---- */
@@ -4676,7 +4886,7 @@ static void pc_play(const char *path) {
   bool capture = info.player == PC_PLAYER_RGSS;
   if (capture) {
     pocket_shader_desaturate(st.filter == PD_FILTER_LCD_PAPER ? 15 : 0);
-    pocket_shader_set(st.shader, st.colors, false);
+    shader_use(&st, false, false);
     pocket_shader_brightness(st.brightness);
   }
   // WIDE VIEW from last time (the commands file keeps it with the zoom).
@@ -5387,6 +5597,7 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
       pd_ds_ff_speed = st.ffSpeed;   // FF SPEED and FF MUSIC: fast-forward's pace, and its sound sped up or none
       pd_ds_ff_audio = st.ffAudio;
       pd_ds_cheats = st.cheats;      // CHEATS: the one master switch, for DS games too
+      snprintf(pd_ds_preset, sizeof pd_ds_preset, "%s", st.shaderPreset); // SHADER > PRESET's pick
       pd_ds_cheats_saved = ds_cheats_saved;
     }
     appError = pd_ds_run(path, root, maxFrames, shot, renderer, ds_running);
@@ -5542,6 +5753,11 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
     settings_host_wide(&settings, &global);
   } else
     gameConfig[0] = 0;
+  game_look_path(gameLook, sizeof gameLook, root, name);
+  if (pocket_exists(gameLook))
+    look_apply(&settings);
+  else
+    gameLook[0] = 0;
   if (wildSwitch)
     pk_field_wild(wildSwitch, settings.wildOff);
   bool quickOpen = false;
@@ -5588,6 +5804,10 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
   // SPOILERS: kept per game for every supported game; the companion asks a save that never answered.
   spoilers_load(crc);
   pd_spoil = game.cfg ? &spoilers : NULL;
+  // HALL OF FAME: every game's record; this one's follows the save (GBA games the companion reads).
+  fame_load(crc, &game);
+  ui.fame = &fameBook;
+  uint32_t fameStoredAt = SDL_GetTicks();
   // CHEATS: GBA games (Game Boy games take none, as on Android); the companion's SETTINGS > CHEATS page.
   const bool cheatsOk = c->platform(c) == mPLATFORM_GBA;
   if (cheatsOk) {
@@ -5695,6 +5915,8 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
   host.hasPerGame = true;
   host.hasSaver = true;
   host.perGame = *gameConfig != 0;
+  host.hasGameLook = true;
+  host.gameLook = *gameLook != 0;
   slotsStale = true;
   /* RESUME GAMES: leaving a game leaves states/<rom>.resume.ss; the next start asks CONTINUE or START FROM SAVE.
    * States never carry the save, so the save file is never touched; a save newer than the state (played elsewhere
@@ -5802,8 +6024,15 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
     saverMode = settings.batterySaver;
     bool saving = saver_active();
     host.saving = saving;
-    pocket_shader_set(saving && settings.shader == POCKET_SHADER_XBRZ ? POCKET_SHADER_SHARP : settings.shader,
-                      settings.colors, false);
+    shader_use(&settings, saving, false);
+    {
+      static char presetName[48];
+      pocket_slang_name(settings.shaderPreset, presetName, sizeof presetName);
+      host.presetName = presetName;
+      const char *why = pocket_slang_error(); // a preset that didn't load says so once (it draws as SHARP)
+      if (*why)
+        notice(why);
+    }
     oledBlack = settings.colors == POCKET_COLORS_OLED;
     dimCompanion = settings.dimCompanion;
     reduceMotion = settings.reduceMotion;
@@ -6541,10 +6770,34 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
             struct pd_settings global;
             pd_settings_load(&global, config);
             settings = global;
+            look_apply(&settings); // LOOK: THIS GAME stays
             if (wildSwitch)
               pk_field_wild(wildSwitch, settings.wildOff);
             rewind_follow(settings.rewind || rewindBound || rewind_hotkey());
             notice("This game uses your usual settings again");
+          }
+          break;
+        case PD_ACTION_SHADER_PRESET:
+          if (preset_pick(settings.shaderPreset, sizeof settings.shaderPreset))
+            settings_put(&settings, config);
+          break;
+        case PD_ACTION_GAME_LOOK:
+          if (!host.gameLook) { // from now on this game's SHADER, COLORS, FILTER and BRIGHTNESS stay its own
+            game_look_path(gameLook, sizeof gameLook, root, name);
+            struct game_look l = look_of(&settings);
+            host.gameLook = game_look_save(gameLook, &l);
+            if (!host.gameLook)
+              gameLook[0] = 0;
+            notice(host.gameLook ? "This game keeps its own look now" : "Couldn't keep this game's look");
+          } else { // back to the look its settings have
+            game_look_forget(gameLook);
+            gameLook[0] = 0;
+            host.gameLook = false;
+            struct pd_settings base;
+            pd_settings_load(&base, *gameConfig ? gameConfig : config);
+            struct game_look l = look_of(&base);
+            look_put(&settings, &l);
+            notice("This game uses your usual look again");
           }
           break;
         case PD_ACTION_SETTINGS_CHANGED:
@@ -6786,6 +7039,18 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
       }
       // SPOILERS: the species read count as seen; a new save is asked once it's been in the game a moment.
       pd_spoil_sample(&game, &snap);
+      // HALL OF FAME: progress kept as it moves; becoming champion takes the window's picture at the next present.
+      if (fameBook.current >= 0 && snap.valid) {
+        int fame = pd_fame_update(&fameBook.recs[fameBook.current], &game, &snap, (long long)time(NULL));
+        if (fame & PD_FAME_NEW_CHAMPION) {
+          fameShotWanted = true;
+          notice("Hall of Fame: you're the champion!");
+        }
+        if (fame || SDL_GetTicks() - fameStoredAt > 60000) {
+          fame_store();
+          fameStoredAt = SDL_GetTicks();
+        }
+      }
     }
     if (nuzlocke.dirty)
       nuz_store(crc);
@@ -7109,6 +7374,7 @@ cleanup:
   rewind_follow(false);
   rumble(0, 0, 0); // a rumble cart left buzzing stops with the game
   gameConfig[0] = 0; // the game list writes settings.ini again
+  gameLook[0] = 0;
   pk_wide_configure(0);
   pk_wide_extras_reset(); // DAY AND NIGHT's tint goes with the game
   wideSupported = wideReady = false;
@@ -7428,6 +7694,71 @@ static bool browse_path(char *out, size_t size, const char *ext, const char *tit
   return false;
 }
 static bool browse_folder(char *out, size_t size) { return browse_path(out, size, NULL, "PICK A GAME FOLDER"); }
+/* SHADER > PRESET's pick: DATA/shaders' folders and .slangp presets (libretro's slang-shaders unzipped there, or any
+ * others), starting where the current pick is. REL gets the pick's path under DATA/shaders; false for B at the top,
+ * or when there's nothing there yet. */
+static bool preset_pick(char *rel, size_t size) {
+  char top[1100], dir[1100], from[1100] = "";
+  snprintf(top, sizeof top, "%s/shaders", root);
+  pocket_mkdir(top);
+  snprintf(dir, sizeof dir, "%s", top);
+  if (*rel) { // the current pick's folder, while it's there
+    char cur[1100];
+    preset_full(cur, sizeof cur, rel);
+    char *slash = strrchr(cur, '/'), *back = strrchr(cur, '\\');
+    if (back && (!slash || back > slash))
+      slash = back;
+    if (slash) {
+      *slash = 0;
+      if (pocket_is_dir(cur))
+        snprintf(dir, sizeof dir, "%s", cur);
+      snprintf(from, sizeof from, "%s", slash + 1);
+    }
+  }
+  while (running) {
+    char **names;
+    int n = rom_dir_entries_with(dir, ".slangp", &names);
+    if (n <= 0 && !strcmp(dir, top)) {
+      rom_dir_entries_free(names, n);
+      notice("Put RetroArch .slangp presets in DATA/shaders first");
+      return false;
+    }
+    int selected = 0;
+    for (int i = 0; i < n; i++)
+      if (*from && !strcmp(names[i], from))
+        selected = i;
+    char title[1200];
+    snprintf(title, sizeof title, "PRESETS%s%s", strlen(dir) > strlen(top) ? " > " : "", dir + strlen(top) + (strlen(dir) > strlen(top)));
+    int pick = menu_pick_hint(title, "A RETROARCH SLANG PRESET, OR A FOLDER OF THEM", (const char *const *)names, n,
+                              selected);
+    from[0] = 0;
+    bool done = false, ok = false;
+    if (pick < 0) {
+      if (!strcmp(dir, top) || !running)
+        done = true;
+      else { // up a folder, landing on the one left
+        const char *last = dir + strlen(dir);
+        while (last > dir && last[-1] != '/' && last[-1] != '\\')
+          last--;
+        snprintf(from, sizeof from, "%s", last);
+        rom_dir_up(dir);
+      }
+    } else {
+      char next[1100];
+      rom_dir_join(next, sizeof next, dir, names[pick]);
+      if (pocket_is_dir(next))
+        snprintf(dir, sizeof dir, "%s", next);
+      else {
+        snprintf(rel, size, "%s", next + strlen(top) + 1);
+        done = ok = true;
+      }
+    }
+    rom_dir_entries_free(names, n);
+    if (done)
+      return ok;
+  }
+  return false;
+}
 /* A whole file, up to MAX bytes (NULL past it or when it can't be read). */
 static uint8_t *read_all(const char *path, size_t max, size_t *len) {
   FILE *f = fopen(path, "rb");
@@ -7786,7 +8117,8 @@ static void setup_mark_done(void) {
 enum { SETUP_WELCOME, SETUP_FOLDERS, SETUP_BUTTONS, SETUP_FULL, SETUP_VIEW, SETUP_DS, SETUP_COLORS, SETUP_DONE };
 static bool get_started(void) {
   static const char *const COLOR_ROWS[PD_COLORS] = {"ORIGINAL\tTHE GAME AS MADE", "HANDHELD\tA HANDHELD SCREEN'S TINT",
-                                                    "OLED\tTRUE BLACK AROUND IT"};
+                                                    "OLED\tTRUE BLACK AROUND IT", "BACKLIT\tA BACKLIT GBA SP",
+                                                    "VBA\tTHE OLD PC EMULATORS' COLORS"};
   char path[1100];
   snprintf(path, sizeof path, "%s/settings.ini", root);
   bool changed = false;
@@ -8033,6 +8365,7 @@ enum {
   ROW_RA,
   ROW_FILTER,
   ROW_GRID,
+  ROW_PRESET,
   ROW_DOCKED,
   ROW_TV_SAFE,
   ROW_BEZEL_SLOT0 = 80,
@@ -8109,8 +8442,6 @@ static bool steamAllWanted; // ADD ALL TO STEAM was picked in SETTINGS
 static int settings_page(bool *foldersChanged) {
   static const char *const ORIENTATIONS[PD_ORIENTATIONS] = {"LANDSCAPE", "PORTRAIT", "LANDSCAPE FLIPPED",
                                                             "PORTRAIT FLIPPED"};
-  static const char *const SHADERS[PD_SHADERS] = {"OFF", "SHARP", "xBRZ"};
-  static const char *const COLORS[PD_COLORS] = {"ORIGINAL", "HANDHELD", "OLED"};
   static const char *const UI_SIZES[3] = {"SMALL", "MEDIUM", "LARGE"};
   static const char *const WING_ROOMS[4] = {"GAME FIRST", "BALANCED", "WINGS FIRST", "AUTO"};
   static const char *const TITLES[] = {"SETTINGS", "DISPLAY OPTIONS", "GAME BUTTONS", "HOTKEYS", "LAYOUT", "LIST"};
@@ -8209,8 +8540,13 @@ static int settings_page(bool *foldersChanged) {
                                  : ra_login_state() == RA_LOGGING_IN ? "SIGNING IN"
                                                                      : "SIGN IN");
     } else if (page == PAGE_SET_DISPLAY) {
-      ROW(ROW_SHADER, "SHADER\t%s", SHADERS[st.shader >= 0 && st.shader < PD_SHADERS ? st.shader : 0]);
-      ROW(ROW_COLORS, "COLORS\t%s", COLORS[st.colors >= 0 && st.colors < PD_COLORS ? st.colors : 0]);
+      ROW(ROW_SHADER, "%sSHADER\t%s", menu_new(PD_NEW_SHADER_PRESET) ? PD_MENU_NEW : "", pd_shader_names[st.shader >= 0 && st.shader < PD_SHADERS ? st.shader : 0]);
+      if (st.shader == POCKET_SHADER_PRESET) {
+        char name[48];
+        pocket_slang_name(st.shaderPreset, name, sizeof name);
+        ROW(ROW_PRESET, "PRESET\t%s", *name ? name : "PICK ONE");
+      }
+      ROW(ROW_COLORS, "COLORS\t%s", pd_colors_names[st.colors >= 0 && st.colors < PD_COLORS ? st.colors : 0]);
       ROW(ROW_FILTER, "FILTER\t%s", pd_filter_names[st.filter >= 0 && st.filter < PD_FILTERS ? st.filter : 0]);
       if (st.filter == PD_FILTER_LCD || st.filter == PD_FILTER_LCD_PAPER)
         ROW(ROW_GRID, "GRID\t%s", pd_grid_names[st.grid >= 0 && st.grid < PD_GRIDS ? st.grid : 1]);
@@ -8565,6 +8901,9 @@ static int settings_page(bool *foldersChanged) {
       break;
     case ROW_SHADER:
       st.shader = (st.shader + 1) % PD_SHADERS;
+      break;
+    case ROW_PRESET:
+      preset_pick(st.shaderPreset, sizeof st.shaderPreset);
       break;
     case ROW_COLORS:
       st.colors = (st.colors + 1) % PD_COLORS;
