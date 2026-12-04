@@ -197,6 +197,9 @@ static void list_view(struct pd_ui* ui, struct pd_canvas* c, const struct pd_gam
         bool seen = ui->dexSource?ui->dexSource->seen(ui->dexSource->ctx,nat):pd_dex_seen(s,nat);
         bool caught = ui->dexSource?ui->dexSource->caught(ui->dexSource->ctx,nat):pd_dex_caught(s,nat);
         if (sidebar && caught) seen = true;
+        // SPOILERS: an entry not seen yet is "-----", as in the game's own Pokedex.
+        const bool hidden = !ui->dexSource && pd_spoil_hiding() && !pd_spoil_seen_national(g, s, nat);
+        if (sidebar && pd_spoil_hiding()) seen = !hidden;
         const int number = shown_number(g, national, nat);
         if (sidebar) {
             const int species = pd_dex_species(g, nat);
@@ -211,8 +214,9 @@ static void list_view(struct pd_ui* ui, struct pd_canvas* c, const struct pd_gam
             const int ty = pd_text_y(ry, DEX_ROW);
             pd_text(c, ix + 22, ty, num, PD_MUTED, PD_MUTED_SHADOW);
             const char* name = ui->dexSource ? (seen ? ui->dexSource->name(ui->dexSource->ctx, nat) : "???")
-                                             : pd_species_name(g, pd_dex_species(g, nat), buf, sizeof buf);
-            pd_text(c, ix + 74, ty, name, seen ? PD_LABEL : PD_MUTED, seen ? PD_LABEL_SHADOW : PD_MUTED_SHADOW);
+                             : hidden ? "-----" : pd_species_name(g, pd_dex_species(g, nat), buf, sizeof buf);
+            const bool bright = seen && !hidden;
+            pd_text(c, ix + 74, ty, name, bright ? PD_LABEL : PD_MUTED, bright ? PD_LABEL_SHADOW : PD_MUTED_SHADOW);
         }
         int top = ry < iy ? iy : ry;
         int bottom = ry + DEX_ROW > iy + ih ? iy + ih : ry + DEX_ROW;
@@ -316,7 +320,18 @@ static void page_line(struct pd_canvas* c, int x, int* y, int top, int bottom, i
     *y += 15;
 }
 
-static void section_page(struct pd_ui* ui, struct pd_canvas* c, const struct pd_game* g, const struct pd_dex_entry* e, int x, int top, int w, int h) {
+// SPOILERS: MOVES' hidden rows as drawn, for the tap that shows one (HIT_SPOIL_MOVE + i).
+static int hiddenSpecies, hiddenCount, shutSpecies;
+static struct pd_level_move hiddenMoves[PD_LEVEL_MOVES_MAX];
+
+// A species' name, or "???" while SPOILERS hides it.
+static const char* name_or_hidden(const struct pd_game* g, const struct pd_snapshot* s, int species, char* buf, size_t len) {
+    if (pd_spoil_unseen(g, s, species)) return "???";
+    return pd_species_name(g, species, buf, len);
+}
+
+static void section_page(struct pd_ui* ui, struct pd_canvas* c, const struct pd_game* g, const struct pd_snapshot* s,
+                         const struct pd_dex_entry* e, int x, int top, int w, int h) {
     char left[64], right[32];
     if (ui->dexPageScroll > ui->dexPageMax) ui->dexPageScroll = ui->dexPageMax;
     if (ui->dexPageScroll < 0) ui->dexPageScroll = 0;
@@ -329,7 +344,8 @@ static void section_page(struct pd_ui* ui, struct pd_canvas* c, const struct pd_
         if (!n) page_line(c, x, &y, top, bottom, w, "Doesn't evolve.", NULL, false);
         for (int i = 0; i < n; i++) {
             char a[24], b[24], how[56];
-            snprintf(left, sizeof(left), "%s > %s", pd_species_name(g, evos[i].from, a, sizeof(a)), pd_species_name(g, evos[i].to, b, sizeof(b)));
+            snprintf(left, sizeof(left), "%s > %s", name_or_hidden(g, s, evos[i].from, a, sizeof(a)),
+                     name_or_hidden(g, s, evos[i].to, b, sizeof(b)));
             page_line(c, x, &y, top, bottom, w, left, NULL, evos[i].from == e->species || evos[i].to == e->species);
             pd_dex_evo_text(g, &evos[i], how, sizeof(how));
             if (y >= top - 2 && y + 15 <= bottom + 4) pd_text_fit(c, x + 8, y, w - 8, how, PD_MUTED, PD_MUTED_SHADOW);
@@ -348,8 +364,19 @@ static void section_page(struct pd_ui* ui, struct pd_canvas* c, const struct pd_
         struct pd_level_move moves[PD_LEVEL_MOVES_MAX];
         uint16_t tms[PD_TM_MOVES_MAX];
         int n = pd_dex_level_moves(g, e->species, moves, PD_LEVEL_MOVES_MAX);
+        hiddenSpecies = e->species;
+        hiddenCount = 0;
         for (int i = 0; i < n; i++) {
             snprintf(right, sizeof(right), "LV %d", moves[i].level);
+            // SPOILERS: a move past the level you have it at is "???" until tapped.
+            if (pd_spoil_move_ahead(e->species, moves[i].level, moves[i].move) && hiddenCount < PD_LEVEL_MOVES_MAX) {
+                int lineY = y;
+                page_line(c, x, &y, top, bottom, w, "???", right, false);
+                int a = lineY < top ? top : lineY, b = lineY + 15 > bottom ? bottom : lineY + 15;
+                if (b > a) ui_add_scroll_hit(ui, x, a, w, b - a, HIT_SPOIL_MOVE + hiddenCount);
+                hiddenMoves[hiddenCount++] = moves[i];
+                continue;
+            }
             page_line(c, x, &y, top, bottom, w, pd_move_name(g, moves[i].move, left, sizeof(left)), right, false);
         }
         const struct pd_dex_x* ex = g->cfg->expansion;
@@ -667,50 +694,65 @@ static void entry_view(struct pd_ui* ui, struct pd_canvas* c, const struct pd_ga
     int ix = x + f + 4, iw = w - 2 * (f + 4);
     int top = y + f + 2;
 
-    // The sprite on the list window's grey, framed.
-    int bx = ix, by = top;
-    pd_list_box(c, bx, by, PD_SPRITE + 16, PD_SPRITE + 16);
-    // Dark mode on Gen 1: the picture on its own white card, or its outline vanishes (spritePaper).
-    if (spriteOk && pd_dark && g->cfg && g->cfg->gb && g->cfg->gb->gen == 1) pd_fill(c, bx + 8, by + 8, PD_SPRITE, PD_SPRITE, 0xFFFFFF);
-    if (spriteOk) draw_sprite(c, bx + 8, by + 8, sprite);
-
-    int tx = bx + PD_SPRITE + 24, tw = ix + iw - tx;
-    snprintf(buf, sizeof(buf), "No.%03d", shown_number(g, national, e.national));
-    pd_text(c, tx, top, buf, PD_MUTED, PD_MUTED_SHADOW);
-    int nw = pd_text(c, tx + 50, top, pd_species_name(g, e.species, buf2, sizeof(buf2)), PD_LABEL, PD_LABEL_SHADOW);
-    if (pd_dex_seen(s, e.national)) ui_ball(c, tx + 50 + nw + 6, top + 4, pd_dex_caught(s, e.national));
-    snprintf(buf, sizeof(buf), "%s %s", e.category, pd_dex_category_suffix(g));
-    pd_text_fit(c, tx, top + 18, tw, buf, PD_MUTED, PD_MUTED_SHADOW);
-    if (e.type2 != e.type1 && e.type2 != PD_TYPE_NONE) {
-        snprintf(buf, sizeof(buf), "%s / %s", pd_type_name(g, e.type1), pd_type_name(g, e.type2));
+    // SPOILERS: an entry not seen yet stays shut (no picture, no name), with SHOW IT to look anyway.
+    if (pd_spoil_hiding() && !pd_spoil_seen_national(g, s, e.national)) {
+        pd_list_box(c, ix, top, PD_SPRITE + 16, PD_SPRITE + 16);
+        pd_text(c, ix + (PD_SPRITE + 16 - pd_text_width("?")) / 2, top + (PD_SPRITE + 16) / 2 - 7, "?", PD_MUTED,
+                PD_MUTED_SHADOW);
+        int tx = ix + PD_SPRITE + 24, tw = ix + iw - tx;
+        snprintf(buf, sizeof(buf), "No.%03d", shown_number(g, national, e.national));
+        pd_text(c, tx, top, buf, PD_MUTED, PD_MUTED_SHADOW);
+        pd_text(c, tx + 50, top, "-----", PD_LABEL, PD_LABEL_SHADOW);
+        pd_text_wrap(c, tx, top + 18, tw, 15, 2, "You haven't seen this POKéMON yet.", PD_MUTED, PD_MUTED_SHADOW);
+        ui_button(ui, c, tx, top + 52, 90, 22, "SHOW IT", HIT_SPOIL_SHOW);
+        shutSpecies = e.species;
     } else {
-        snprintf(buf, sizeof(buf), "%s", pd_type_name(g, e.type1));
-    }
-    pd_text(c, tx, top + 36, buf, PD_VALUE, PD_VALUE_SHADOW);
-    char ht[16], wt[20];
-    pd_dex_measures(g, &e, ht, sizeof(ht), wt, sizeof(wt));
-    snprintf(buf, sizeof(buf), "HT %s   WT %s", ht, wt);
-    pd_text_fit(c, tx, top + 52, tw, buf, PD_LABEL, PD_LABEL_SHADOW);
+        // The sprite on the list window's grey, framed.
+        int bx = ix, by = top;
+        pd_list_box(c, bx, by, PD_SPRITE + 16, PD_SPRITE + 16);
+        // Dark mode on Gen 1: the picture on its own white card, or its outline vanishes (spritePaper).
+        if (spriteOk && pd_dark && g->cfg && g->cfg->gb && g->cfg->gb->gen == 1) pd_fill(c, bx + 8, by + 8, PD_SPRITE, PD_SPRITE, 0xFFFFFF);
+        if (spriteOk) draw_sprite(c, bx + 8, by + 8, sprite);
 
-    int dy = by + PD_SPRITE + 20;
-    pd_fill(c, ix, dy - 2, iw, 1, PD_DIVIDER);
-    int sectionCount = pd_dex_has_details(g) ? 4 : 1;
-    if (sectionCount > 1) {
-        // Chips switch what fills the rest of the entry (DexSection).
-        static const char* const SECTIONS[4] = { "INFO", "EVOLVE", "AREA", "MOVES" };
-        int cw = (iw - 3 * 2) / 4;
-        for (int i = 0; i < 4; i++) {
-            int cx = ix + i * (cw + 2);
-            pd_title_box(c, cx, dy, cw, 18, i == ui->dexSection ? PD_TITLE_FILL : PD_LIST_FILL);
-            pd_text(c, cx + (cw - pd_text_width(SECTIONS[i])) / 2, pd_text_y(dy, 18), SECTIONS[i],
-                    i == ui->dexSection ? PD_VALUE : PD_LABEL, i == ui->dexSection ? PD_VALUE_SHADOW : PD_LABEL_SHADOW);
-            ui_add_hit(ui, cx, dy, cw, 18, HIT_DEX_SECTION + i);
+        int tx = bx + PD_SPRITE + 24, tw = ix + iw - tx;
+        snprintf(buf, sizeof(buf), "No.%03d", shown_number(g, national, e.national));
+        pd_text(c, tx, top, buf, PD_MUTED, PD_MUTED_SHADOW);
+        int nw = pd_text(c, tx + 50, top, pd_species_name(g, e.species, buf2, sizeof(buf2)), PD_LABEL, PD_LABEL_SHADOW);
+        if (pd_dex_seen(s, e.national)) ui_ball(c, tx + 50 + nw + 6, top + 4, pd_dex_caught(s, e.national));
+        snprintf(buf, sizeof(buf), "%s %s", e.category, pd_dex_category_suffix(g));
+        pd_text_fit(c, tx, top + 18, tw, buf, PD_MUTED, PD_MUTED_SHADOW);
+        if (e.type2 != e.type1 && e.type2 != PD_TYPE_NONE) {
+            snprintf(buf, sizeof(buf), "%s / %s", pd_type_name(g, e.type1), pd_type_name(g, e.type2));
+        } else {
+            snprintf(buf, sizeof(buf), "%s", pd_type_name(g, e.type1));
         }
-        dy += 20;
+        pd_text(c, tx, top + 36, buf, PD_VALUE, PD_VALUE_SHADOW);
+        char ht[16], wt[20];
+        pd_dex_measures(g, &e, ht, sizeof(ht), wt, sizeof(wt));
+        snprintf(buf, sizeof(buf), "HT %s   WT %s", ht, wt);
+        pd_text_fit(c, tx, top + 52, tw, buf, PD_LABEL, PD_LABEL_SHADOW);
+
+        int dy = by + PD_SPRITE + 20;
+        pd_fill(c, ix, dy - 2, iw, 1, PD_DIVIDER);
+        int sectionCount = pd_dex_has_details(g) ? 4 : 1;
+        if (sectionCount > 1) {
+            // Chips switch what fills the rest of the entry (DexSection).
+            static const char* const SECTIONS[4] = { "INFO", "EVOLVE", "AREA", "MOVES" };
+            int cw = (iw - 3 * 2) / 4;
+            for (int i = 0; i < 4; i++) {
+                int cx = ix + i * (cw + 2);
+                pd_title_box(c, cx, dy, cw, 18, i == ui->dexSection ? PD_TITLE_FILL : PD_LIST_FILL);
+                pd_text(c, cx + (cw - pd_text_width(SECTIONS[i])) / 2, pd_text_y(dy, 18), SECTIONS[i],
+                        i == ui->dexSection ? PD_VALUE : PD_LABEL, i == ui->dexSection ? PD_VALUE_SHADOW : PD_LABEL_SHADOW);
+                ui_add_hit(ui, cx, dy, cw, 18, HIT_DEX_SECTION + i);
+            }
+            dy += 20;
+        }
+        int pageBottom = y + h - f - 28;
+        if (ui->dexSection == 0 || sectionCount == 1) info_page(c, &e, ix, dy, iw, (y + h - f - 28 - dy) / 15);
+        else section_page(ui, c, g, s, &e, ix, dy, iw, pageBottom - dy);
+
     }
-    int pageBottom = y + h - f - 28;
-    if (ui->dexSection == 0 || sectionCount == 1) info_page(c, &e, ix, dy, iw, (y + h - f - 28 - dy) / 15);
-    else section_page(ui, c, g, &e, ix, dy, iw, pageBottom - dy);
 
     // Step through the list (wrapping) or go back to it.
     int byBtn = y + h - f - 26;
@@ -756,6 +798,15 @@ void ui_dex_next_filter(struct pd_ui* ui) {
 }
 
 bool ui_dex_act(struct pd_ui* ui, int id) {
+    if (id == HIT_SPOIL_SHOW) {
+        pd_spoil_reveal_species(shutSpecies);
+        return true;
+    }
+    if (id >= HIT_SPOIL_MOVE && id < HIT_SPOIL_MOVE + hiddenCount) {
+        const struct pd_level_move* m = &hiddenMoves[id - HIT_SPOIL_MOVE];
+        pd_spoil_reveal_move(hiddenSpecies, m->level, m->move);
+        return true;
+    }
     if (id >= HIT_DEX_SECTION && id < HIT_DEX_SECTION + 4) {
         ui->dexSection = id - HIT_DEX_SECTION;
         ui->dexPageScroll = 0;

@@ -428,6 +428,7 @@ enum pd_overlay {
     PD_OVERLAY_CONFIRM_HATCH, // QUICK HATCH's question
     PD_OVERLAY_HUNT_PICK,    // SHINY HUNT: a pick-list (ui->huntPick says which)
     PD_OVERLAY_HUNT_CONFIRM, // SHINY HUNT: FOUND IT or DELETE asked (ui->huntConfirm)
+    PD_OVERLAY_SPOILERS,     // SPOILERS' question (pd_spoil->asking): NO SPOILERS / SHOW EVERYTHING
 };
 
 // Optional presentation data for another emulator; IDs stay native to that backend.

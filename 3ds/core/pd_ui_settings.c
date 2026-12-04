@@ -482,6 +482,11 @@ static void full_rows(struct pd_ui* ui, struct pd_canvas* c, const struct pd_gam
     setting(ui, c, ix, &y, iw, SETTING_ONE_TAP, "ONE-TAP MOVES", on_off(st->oneTapMoves));
     setting(ui, c, ix, &y, iw, SETTING_FOE_IVS, "FOE IVS", on_off(st->foeIvs));
     setting(ui, c, ix, &y, iw, SETTING_BATTLE_FOCUS, "BATTLE FOCUS", on_off(st->battleFocus));
+    if (pd_spoil) {
+        int ry = y;
+        setting(ui, c, ix, &y, iw, SETTING_SPOILERS, "SPOILERS", pd_spoil_hiding() ? "HIDE" : "SHOW");
+        if (host->newTags & (1u << PD_NEW_SPOILERS)) ui_new_badge(c, ix, ry, "SPOILERS");
+    }
     snprintf(buf, sizeof(buf), "%d TABS", ui_bar_count(ui));
     setting(ui, c, ix, &y, iw, SETTING_TAB_BAR, "TAB BAR", buf);
     {
@@ -771,6 +776,7 @@ void ui_settings_tab(struct pd_ui* ui, struct pd_canvas* c, const struct pd_game
         setting(ui, c, ix, &y, iw, SETTING_ONE_TAP, "ONE-TAP MOVES", st->oneTapMoves ? "ON" : "OFF");
         setting(ui, c, ix, &y, iw, SETTING_FOE_IVS, "FOE IVS", st->foeIvs ? "ON" : "OFF");
         setting(ui, c, ix, &y, iw, SETTING_BATTLE_FOCUS, "BATTLE FOCUS", st->battleFocus ? "ON" : "OFF");
+        if (pd_spoil) setting(ui, c, ix, &y, iw, SETTING_SPOILERS, "SPOILERS", pd_spoil_hiding() ? "HIDE" : "SHOW");
     }
     snprintf(buf, sizeof(buf), "%d TABS", ui_bar_count(ui));
     setting(ui, c, ix, &y, iw, SETTING_TAB_BAR, "TAB BAR", buf);
@@ -957,6 +963,24 @@ static void confirm(struct pd_ui* ui, struct pd_canvas* c, const char* title, co
     ui_button(ui, c, c->w / 2 + 6, y, bw, 24, "CANCEL", HIT_NO);
 }
 
+// confirm with its own second button, for a question with two answers.
+static void ask(struct pd_ui* ui, struct pd_canvas* c, const char* title, const char* text, const char* yes,
+                const char* no) {
+    int x = MARGIN, w = c->w - 2 * MARGIN;
+    int y = CONTENT_Y + 8;
+    title_window(c, y, title);
+    y += TITLE_H + 4;
+    int h = 3 * 16 + 2 * 7 + 6;
+    int lf = pd_list_box(c, x, y, w, h);
+    pd_text_wrap(c, x + lf + 6, y + lf + 2, w - 2 * (lf + 6), 16, 3, text, PD_LABEL, PD_LABEL_SHADOW);
+    y += h + 6;
+    int bw = (w - 12) / 2;
+    if (bw > 140) bw = 140;
+    ui->startId = HIT_NO;
+    ui_button(ui, c, c->w / 2 - bw - 6, y, bw, 24, yes, HIT_YES);
+    ui_button(ui, c, c->w / 2 + 6, y, bw, 24, no, HIT_NO);
+}
+
 void ui_pick_list(struct pd_ui* ui, struct pd_canvas* c, const char* title, const char* const* options, int n, int current) {
     pick_list(ui, c, title, options, n, current < 0 ? 0 : current);
 }
@@ -1078,6 +1102,12 @@ void ui_overlay(struct pd_ui* ui, struct pd_canvas* c) {
         break;
     case PD_OVERLAY_CONFIRM_HATCH:
         confirm(ui, c, "QUICK HATCH", "This Egg hatches the next time you take a step on the field.", "HATCH");
+        break;
+    case PD_OVERLAY_SPOILERS:
+        ask(ui, c, "PLAY WITHOUT SPOILERS?",
+            "The companion can keep to what your game has shown you, with the rest as ???. Change it any time in "
+            "SETTINGS, SPOILERS.",
+            "NO SPOILERS", "SHOW EVERYTHING");
         break;
     default:
         break;

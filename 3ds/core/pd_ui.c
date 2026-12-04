@@ -470,6 +470,11 @@ void pd_ui_draw(struct pd_ui* ui, struct pd_canvas* c, const struct pd_game* g,
     } else {
         ui_battle_tab(ui, c, g, s);
     }
+    // SPOILERS' question, for a save that never answered: over the first DEX or GUIDE opened, or an early save's start
+    // (pd_spoil_sample); never over a battle.
+    if (g->cfg && ui->overlay == PD_OVERLAY_NONE && (ui->tab == PD_TAB_DEX || ui->tab == PD_TAB_GUIDE)) pd_spoil_page_opened();
+    if (pd_spoil && pd_spoil->asking && ui->overlay == PD_OVERLAY_NONE && ui->tab != PD_TAB_BATTLE)
+        ui->overlay = PD_OVERLAY_SPOILERS;
     // Overlays black out the whole companion, the bar too.
     c = &full;
     if (ui->overlay == PD_OVERLAY_PLACES) {
@@ -539,6 +544,14 @@ static void act(struct pd_ui* ui, int id) {
         }
         return;
     }
+    if (ui->overlay == PD_OVERLAY_SPOILERS) {
+        // NO SPOILERS hides, SHOW EVERYTHING doesn't; a tap beside it lets it go by (asked again on a later run).
+        if (id == HIT_YES || id == HIT_NO) pd_spoil_set(id == HIT_YES);
+        else if (id == HIT_SCRIM) pd_spoil_dismiss();
+        else return;
+        close_overlay(ui, PD_ACTION_NONE);
+        return;
+    }
     if (ui->overlay != PD_OVERLAY_NONE) {
         if (id >= HIT_OPTION && id < HIT_OPTION + 16) {
             int i = id - HIT_OPTION;
@@ -599,6 +612,8 @@ static void act(struct pd_ui* ui, int id) {
         ui->overlay = PD_OVERLAY_HUD;
     } else if (id == HIT_SETTING + SETTING_FF_TOGGLE) {
         ui->action = PD_ACTION_TOGGLE_FF;
+    } else if (id == HIT_SETTING + SETTING_SPOILERS) {
+        pd_spoil_set(!pd_spoil_hiding());
     } else if (id == HIT_SETTING + SETTING_NUZLOCKE) {
         ui_nuzlocke_toggle(ui);
     } else if (id == HIT_SETTING + SETTING_SHINY_ODDS) {
@@ -947,6 +962,7 @@ bool pd_ui_back(struct pd_ui* ui) {
     }
     // The GUIDE's notice: BACK is its GO BACK.
     if (ui->overlay == PD_OVERLAY_GUIDE_NOTICE) return ui_guide_act(ui, HIT_NOTICE_BACK);
+    if (ui->overlay == PD_OVERLAY_SPOILERS) pd_spoil_dismiss();
     if (ui->overlay != PD_OVERLAY_NONE) {
         ui->overlay = PD_OVERLAY_NONE;
         return true;
