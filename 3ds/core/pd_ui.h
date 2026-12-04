@@ -19,6 +19,7 @@
 
 struct pd_layout_option; // pd_layout_pick.h
 struct pd_nuzlocke;      // pd_nuzlocke.h
+struct pd_hunts;         // pd_hunt.h
 
 #define PD_UI_WIDTH 320
 #define PD_UI_HEIGHT 240
@@ -37,6 +38,7 @@ enum pd_tab {
     PD_TAB_NUZLOCKE,
     PD_TAB_ACHIEVEMENTS,
     PD_TAB_HOME, // appended: TAB BAR's stored bits keep their places
+    PD_TAB_HUNT, // SHINY HUNT (appended the same way)
     PD_TAB_COUNT,
 };
 
@@ -248,7 +250,8 @@ static inline int PD_HOME_SHORTCUTS(const struct pd_settings* s) {
 
 // The HUD's parts (the app's FieldHudPart, in its order) and SETTINGS > HUD's LAYOUT / LOOK / SIZE
 // (FieldHudSettings.kt). The buttons (PC, BAG, WILD) are reached with the HUD hotkey on a host without touch.
-enum pd_hud_part { PD_HUD_PARTY, PD_HUD_MAP, PD_HUD_BALLS, PD_HUD_REPEL, PD_HUD_PC, PD_HUD_BAG, PD_HUD_WILD, PD_HUD_PARTS };
+enum pd_hud_part { PD_HUD_PARTY, PD_HUD_MAP, PD_HUD_BALLS, PD_HUD_REPEL, PD_HUD_PC, PD_HUD_BAG, PD_HUD_WILD, PD_HUD_HUNT,
+                   PD_HUD_PARTS };
 enum pd_hud_layout { PD_HUD_CORNERS, PD_HUD_CORNERS_2, PD_HUD_RAILS, PD_HUD_DOCK, PD_HUD_LAYOUTS };
 enum pd_hud_look { PD_HUD_GLASS, PD_HUD_WHITE_GLASS, PD_HUD_WINDOW, PD_HUD_LOOKS };
 enum pd_hud_size { PD_HUD_SMALL, PD_HUD_NORMAL, PD_HUD_LARGE, PD_HUD_SIZES };
@@ -384,6 +387,7 @@ struct pd_host_info {
     int wildPinSpecies;      // the species pinned on the player's map (0 = none) ...
     int wildPinMethod;       // ... and its enum pd_pin_method
     int slotSelected;
+    long long nowMs;         // the time (epoch ms), for SHINY HUNT's dates; 0 = unknown
 };
 
 #define PD_UI_MAX_HITS 64
@@ -422,6 +426,8 @@ enum pd_overlay {
     PD_OVERLAY_NUZ_CONFIRM, // NUZLOCKE: a Pokemon marked fainted or brought back, or NEW RUN (ui->nuzConfirm)
     PD_OVERLAY_CHEAT_FILES, // CHEATS' IMPORT FILE: ui->cheatFiles
     PD_OVERLAY_CONFIRM_HATCH, // QUICK HATCH's question
+    PD_OVERLAY_HUNT_PICK,    // SHINY HUNT: a pick-list (ui->huntPick says which)
+    PD_OVERLAY_HUNT_CONFIRM, // SHINY HUNT: FOUND IT or DELETE asked (ui->huntConfirm)
 };
 
 // Optional presentation data for another emulator; IDs stay native to that backend.
@@ -629,6 +635,13 @@ struct pd_ui {
     int cheatFileCount, cheatImport;
     const char* cheatNote; // a line under the page's rows (the host's last result), or NULL
     int nuzScroll, nuzKey, nuzConfirm;
+    // SHINY HUNT: the host's hunts for this game (NULL = no tab), its OPTIONS page open, the list's scroll, the
+    // pick-list or question up, the earlier hunt it's about (its id) and the time from the last draw.
+    struct pd_hunts* hunts;
+    bool huntOptions;
+    int huntScroll, huntPick, huntConfirm;
+    long long huntKey, huntNow;
+    unsigned newTags; // the host's PD_NEW_* bits as of the last draw (for the overlays, which get no host)
     bool summaryEvolve; // the open summary's Pokémon gets EVOLVE (set from host->evolveTarget)
     bool summaryHatch;  // ... an Egg in the party gets HATCH (QUICK HATCH)
     // WILD PIN: GUIDE > HERE's PINs this draw (set from the host), and the row a tap asked for (PD_ACTION_WILD_PIN).

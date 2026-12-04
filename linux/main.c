@@ -12,6 +12,7 @@
 #include "pd_settings.h"
 #include "pd_rom_tweaks.h"
 #include "pd_wild_pin.h"
+#include "pd_hunt.h"
 #include "pd_ui.h"
 #include "pd_icon.h"
 #include "pd_experience.h"
@@ -1800,6 +1801,22 @@ static uint32_t bezelSavedAt; // the last save (the game's, or a state): the bez
 static uint32_t gameSavedAt;  // the game's own last save this run, else when the game started: LAST SAVED
 static bool gameSavedYet;     // the game has saved since it started
 static struct pd_nuzlocke nuzlocke; // NUZLOCKE's run (nuz_load / nuz_store below)
+static struct pd_hunts hunts;       // SHINY HUNT: the running game's hunts (hunts_load / hunts_store below)
+static bool huntsOn;                // the running game has them (pd_hunts_supports)
+/* The wall clock in ms, steady between two reads (a hunt's id, its play time): the epoch at start plus SDL's ticks. */
+static int64_t epoch_ms(void) {
+  static int64_t base;
+  static uint64_t ticks0;
+  if (!base) {
+    base = (int64_t)time(NULL) * 1000;
+    ticks0 = SDL_GetTicks64();
+  }
+  return base + (int64_t)(SDL_GetTicks64() - ticks0);
+}
+/* SHINY HUNT's guard: LOAD STATE and RESTART GAME wait while a shiny is out (its battle, and a few seconds after). */
+static bool hunt_holds(void) { return huntsOn && pd_hunts_load_held(&hunts, epoch_ms()); }
+#define HUNT_LOAD_HELD "A shiny is out: LOAD STATE waits a moment"
+#define HUNT_RESTART_HELD "A shiny is out: RESTART waits a moment"
 static int bezelFf;           // fast-forward's speed while it runs, in percent, else 0
 static int bezelPacePct = 100; // the game's speed off fast-forward, in percent
 static uint32_t zoomChangedAt; // when the zoom last changed (ZOOM shows a few seconds after)
@@ -3130,6 +3147,8 @@ static bool state(struct mCore *c, const char *path, bool save) {
     pk_heal_rtc(c);
     pk_wide_reset(); // EXPAND's RAM history is from before the jump
     wideReady = false;
+    if (huntsOn)
+      pd_hunts_state_loaded(&hunts); // a RESETS hunt's next try is the first Pokemon read from here
   }
   if (save) {
     if (ok)
@@ -4027,6 +4046,51 @@ static void nuz_store(uint32_t crc) {
   }
   remove(path);
   rename(tmp, path);
+}
+/* SHINY HUNT: each game's hunts in DATA/hunts/<crc>.txt, the app's own text (HuntLog.encode). */
+static void hunts_path(char *out, size_t n, uint32_t crc) { snprintf(out, n, "%s/hunts/%08x.txt", root, (unsigned)crc); }
+static void hunts_load(uint32_t crc) {
+  char path[1024];
+  hunts_path(path, sizeof path, crc);
+  char *text = NULL;
+  FILE *f = fopen(path, "rb");
+  if (f) {
+    enum { MAX = 1 << 20 };
+    text = malloc(MAX + 1);
+    size_t got = text ? fread(text, 1, MAX, f) : 0;
+    if (text)
+      text[got] = 0;
+    fclose(f);
+  }
+  pd_hunts_load(&hunts, text);
+  free(text);
+}
+/* Written when a hunt changed, and now and then ([timeToo]) when only its play time did. */
+static void hunts_store(uint32_t crc, bool timeToo) {
+  if (!huntsOn || !(hunts.dirty || (timeToo && hunts.timeDirty)))
+    return;
+  size_t n = pd_hunt_encode(&hunts.log, NULL, 0);
+  char *text = malloc(n + 1);
+  if (!text)
+    return;
+  pd_hunt_encode(&hunts.log, text, n + 1);
+  char path[1024], tmp[1040];
+  snprintf(path, sizeof path, "%s/hunts", root);
+  pocket_mkdir(path);
+  hunts_path(path, sizeof path, crc);
+  snprintf(tmp, sizeof tmp, "%s.tmp", path);
+  FILE *f = fopen(tmp, "wb");
+  bool ok = f && fwrite(text, 1, n, f) == n;
+  if (f)
+    ok = fclose(f) == 0 && ok;
+  free(text);
+  if (!ok) {
+    remove(tmp);
+    return;
+  }
+  remove(path);
+  rename(tmp, path);
+  hunts.dirty = hunts.timeDirty = false;
 }
 
 /* ---- PC FAN GAMES (pc_game.h): the game's own player in a borderless window between the wings ---- */
@@ -5287,6 +5351,11 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
   nuz_load(crc);
   nuzlocke.supported = c->platform(c) == mPLATFORM_GBA && pd_nuz_supports(&game);
   ui.nuzlocke = &nuzlocke; // N/A where it doesn't work, as on Android
+  // SHINY HUNT: this game's hunts (every game but Gen 1's), counted from the samples; a starting game is a reset too.
+  huntsOn = pd_hunts_supports(&game);
+  hunts_load(crc);
+  ui.hunts = huntsOn ? &hunts : NULL;
+  uint32_t huntStoredAt = SDL_GetTicks();
   // CHEATS: GBA games (Game Boy games take none, as on Android); the companion's SETTINGS > CHEATS page.
   const bool cheatsOk = c->platform(c) == mPLATFORM_GBA;
   if (cheatsOk) {
@@ -5552,15 +5621,21 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
       notice("Soft reset");
     }
     if (host_action(HA_RESTART)) {
-      c->reset(c);
-      ra_reset();
-      notice("Game restarted");
+      if (hunt_holds()) {
+        notice(HUNT_RESTART_HELD);
+      } else {
+        c->reset(c);
+        ra_reset();
+        if (huntsOn)
+          pd_hunts_state_loaded(&hunts);
+        notice("Game restarted");
+      }
     }
     hostActions &= ~((1u << HA_DS_LAYOUT_NEXT) | (1u << HA_DS_LAYOUT_BACK) | (1u << HA_SWAP_SCREENS)); // DS only
     if (hkFired & (1u << HK_SAVE))
       notice(user_state(c, ss, true) ? "State saved" : "State save failed");
     if (hkFired & (1u << HK_LOAD))
-      notice(!pocket_exists(ss) ? "No state saved yet" : user_state(c, ss, false) ? "State loaded" : "State load failed");
+      notice(!pocket_exists(ss) ? "No state saved yet" : hunt_holds() ? HUNT_LOAD_HELD : user_state(c, ss, false) ? "State loaded" : "State load failed");
     bool ffHeld = (hkOn & (1u << HK_FF)) || ffHoldHeld, rewinding = ((hkOn & (1u << HK_REWIND)) || rewindHeld || rewindKey) && rewindOn;
     // R3 (its usual use): a tap switches between WINGS and BATTLE WINGS (from any other view: WINGS), a hold opens
     // every view to pick from (A or a tap picks, B leaves it as it was). The view's name shows either way.
@@ -5680,7 +5755,10 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
         pd_ui_update(&ui, &snap);
         hudFocus = false;
         hudState.focus = -1;
-        if (id == HUD_PC) {
+        const struct pd_hunt *tappedHunt = id == HUD_HUNT && huntsOn ? pd_hunts_active(&hunts) : NULL;
+        if (tappedHunt && tappedHunt->method == PD_HUNT_BY_HAND) {
+          pd_hunts_add(&hunts, tappedHunt->step);
+        } else if (id == HUD_PC) {
           job = JOB_PC;
           jobFrames = 0;
         } else {
@@ -5696,6 +5774,9 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
             ui.tab = PD_TAB_GUIDE;
             ui.guidePage = 0;
             ui.guideOpen = -1;
+          } else if (id == HUD_HUNT && huntsOn) {
+            ui.tab = PD_TAB_HUNT;
+            ui.huntOptions = false;
           }
           companion = true;
           c->setKeys(c, 0);
@@ -5836,7 +5917,7 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
           notice(user_state(c, ss, true) ? "State saved" : "State save failed");
           break;
         case QUICK_LOAD_STATE:
-          notice(user_state(c, ss, false) ? "State loaded" : "State load failed");
+          notice(hunt_holds() ? HUNT_LOAD_HELD : user_state(c, ss, false) ? "State loaded" : "State load failed");
           break;
         case QUICK_FF:
           ff = !ff;
@@ -5948,8 +6029,8 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
                   notice(user_state(c, ss, true) ? "State saved"
                                             : "State save failed");
                 else
-                  notice(user_state(c, ss, false) ? "State loaded"
-                                             : "State load failed");
+                  notice(hunt_holds() ? HUNT_LOAD_HELD : user_state(c, ss, false) ? "State loaded"
+                                                                     : "State load failed");
               }
               menuOpen = 1;
               if (wingClose) { // asked from the wing: NO goes back to the game
@@ -6036,13 +6117,13 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
           notice(user_state(c, ss, true) ? "State saved" : "State save failed");
           break;
         case PD_ACTION_LOAD_STATE:
-          notice(user_state(c, ss, false) ? "State loaded" : "State load failed");
+          notice(hunt_holds() ? HUNT_LOAD_HELD : user_state(c, ss, false) ? "State loaded" : "State load failed");
           break;
         case PD_ACTION_UNDO_SAVE:
           notice(undo_save() ? "Save undone: the slot is as it was" : "Nothing to undo");
           break;
         case PD_ACTION_UNDO_LOAD:
-          notice(undo_load(c) ? "Load undone" : "Nothing to undo");
+          notice(hunt_holds() ? HUNT_LOAD_HELD : undo_load(c) ? "Load undone" : "Nothing to undo");
           break;
         case PD_ACTION_STATE_SLOT:
           // The picked slot is where SAVE / LOAD and their hotkeys go from now on.
@@ -6082,8 +6163,14 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
           }
           break;
         case PD_ACTION_RESTART_GAME:
+          if (hunt_holds()) {
+            notice(HUNT_RESTART_HELD);
+            break;
+          }
           c->reset(c);
           ra_reset();
+          if (huntsOn)
+            pd_hunts_state_loaded(&hunts);
           notice("Game restarted");
           break;
         case PD_ACTION_PER_GAME:
@@ -6302,9 +6389,30 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
         for (int i = 0; i < nuzlocke.eventCount; i++)
           notice(nuzlocke.events[i]);
       }
+      // SHINY HUNT: the active hunt counts and its time runs; a shiny met stops fast forward and says so a while.
+      if (huntsOn) {
+        hunts.gameOdds = shinyOk && settings.shinyOdds > 0 ? SHINY_ODDS[settings.shinyOdds] : PD_HUNT_NORMAL_ODDS;
+        struct pd_hunt_sample sample;
+        struct pd_hunt_found found;
+        pd_hunt_sample_of(&sample, &game, &snap);
+        if (pd_hunts_sample(&hunts, &sample, pd_hunts_reads(&game), epoch_ms(), &found)) {
+          char text[96];
+          pd_hunt_found_text(&found, text, sizeof text);
+          notice(text);
+          if (!found.repeat) {
+            ff = false;
+            messageUntil = SDL_GetTicks() + 8000;
+          }
+        }
+      }
     }
     if (nuzlocke.dirty)
       nuz_store(crc);
+    // A hunt's change is written at once, its play time every half minute.
+    if (huntsOn && (hunts.dirty || (hunts.timeDirty && SDL_GetTicks() - huntStoredAt > 30000))) {
+      hunts_store(crc, true);
+      huntStoredAt = SDL_GetTicks();
+    }
     companionWas = companion;
     rumbleOn = settings.rumble;
     rumble_events(&snap, (fieldFlags & PK_FIELD_BATTLE) != 0);
@@ -6472,6 +6580,7 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
       host.undoSave = undoSaveSlot[0] != 0;
       host.undoLoad = undoLoadState[0] != 0;
         host.hasState = pocket_exists(ss);
+        host.nowMs = epoch_ms();
         if (slotsStale)
           slots_read(&host, root, name);
         home_status(&host);
@@ -6541,6 +6650,13 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
         hudState.pc = pcOk;
         hudState.wild = hud_wild_uncaught(&game, &snap);
         hudState.wildPinned = !settings.wildPinOff && pd_wild_pin_on_map(&wildPin, snap.mapGroup, snap.mapNum);
+        // SHINY HUNT's count while a hunt goes.
+        const struct pd_hunt *hunt = huntsOn ? pd_hunts_active(&hunts) : NULL;
+        hudState.hunting = hunt != NULL;
+        hudState.huntSpecies = hunt ? hunt->target : 0;
+        hudState.huntCount = hunt ? hunt->count : 0;
+        int huntPct = hunt ? (int)(pd_hunt_chance_by(hunt->count, pd_hunts_odds(&hunts, hunt)) * 100) : 0;
+        hudState.huntPct = huntPct > 99 ? 99 : huntPct;
         companion_canvas();
         present_hud_game(&game, &snap, &hudState, &settings, gw, gh);
       } else {
@@ -6591,6 +6707,8 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
 cleanup:
   ffm_clip_free(&ffClip);
   nuz_store(crc);
+  hunts_store(crc, true);
+  huntsOn = false;
   ffm_stop(ffMusic);
   rewind_follow(false);
   rumble(0, 0, 0); // a rumble cart left buzzing stops with the game
