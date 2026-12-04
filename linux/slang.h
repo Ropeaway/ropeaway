@@ -18,9 +18,12 @@ bool pocket_slang_built(void);
 /* The preset to draw with from now on: a .slangp path, "" or NULL for none. Loaded (compiled) on the next draw;
  * the same path again changes nothing. */
 void pocket_slang_use(const char *path);
-/* Draws the w x h picture (XRGB words, pitch in pixels) through the preset into dst on r. False when there's no
- * preset, it didn't load (pocket_slang_error says why, once) or there's no OpenGL: the caller draws it another way. */
-bool pocket_slang_draw(SDL_Renderer *r, const uint32_t *px, int pitch, int w, int h, const SDL_Rect *dst);
+/* Draws the w x h picture (XRGB words, pitch in pixels) through the preset into dst on r. KEY names the picture
+ * (a DS or 3DS game's two screens pass two keys, such as their own pixels' address): each keeps its own chain, its
+ * history and textures. False when there's no preset, it didn't load (pocket_slang_error says why, once) or there's
+ * no OpenGL: the caller draws it another way. */
+bool pocket_slang_draw(SDL_Renderer *r, const void *key, const uint32_t *px, int pitch, int w, int h,
+                       const SDL_Rect *dst);
 /* Why the last preset didn't load, once (then ""): for a notice. */
 const char *pocket_slang_error(void);
 /* A preset's name for a settings row: its file name without .slangp, upper case, at most size - 1 characters. */
