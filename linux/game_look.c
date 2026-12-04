@@ -23,7 +23,7 @@ bool game_look_load(const char *path, struct game_look *look) {
   FILE *f = fopen(path, "r");
   if (!f)
     return false;
-  char line[128];
+  char line[320];
   while (fgets(line, sizeof line, f)) {
     char *eq = strchr(line, '=');
     if (!eq || line[0] == '#')
@@ -40,6 +40,13 @@ bool game_look_load(const char *path, struct game_look *look) {
       take(value, 0, PD_GRIDS - 1, &look->grid);
     else if (!strcmp(key, "brightness"))
       take(value, POCKET_BRIGHTNESS_MIN, POCKET_BRIGHTNESS_MAX, &look->brightness);
+    else if (!strcmp(key, "preset")) {
+      size_t n = strcspn(value, "\r\n");
+      if (n < sizeof look->preset) {
+        memcpy(look->preset, value, n);
+        look->preset[n] = 0;
+      }
+    }
   }
   fclose(f);
   return true;
@@ -58,8 +65,8 @@ bool game_look_save(const char *path, const struct game_look *look) {
   FILE *f = fopen(tmp, "w");
   if (!f)
     return false;
-  int ok = fprintf(f, "# PokeDaisy: this game's look\nshader=%d\ncolors=%d\nfilter=%d\ngrid=%d\nbrightness=%d\n",
-                   look->shader, look->colors, look->filter, look->grid, look->brightness) > 0;
+  int ok = fprintf(f, "# PokeDaisy: this game's look\nshader=%d\ncolors=%d\nfilter=%d\ngrid=%d\nbrightness=%d\npreset=%s\n",
+                   look->shader, look->colors, look->filter, look->grid, look->brightness, look->preset) > 0;
   if (fclose(f) != 0 || !ok) {
     pocket_remove(tmp);
     return false;
