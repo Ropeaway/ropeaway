@@ -208,6 +208,9 @@ Every change, one line each (a pull request that changes what the fork adds upda
 - **Slow motion and TURBO RATE** on the desktop host: `SLOW HOLD` / `SLOW TOGGLE` hotkeys play at `SLOW SPEED`
   (0.75x, 0.5x, 0.25x, over fast forward), and `TURBO RATE` sets `TURBO A` / `TURBO B` to 8, 15 or 30 presses a
   second; both in `SPEED OPTIONS`, and kept per game with `THIS GAME ONLY`.
+- **SKIP ANIMATIONS and RUN TOGGLE** on the desktop host: `GAMEPLAY` > `SKIP ANIMATIONS` keeps the game's own
+  `BATTLE SCENE` off in the retail Gen 3 games (put back on when it's turned off), and the `RUN TOGGLE` hotkey flips
+  `AUTO-RUN` with one press.
 - **COMPANION VIEW** on the desktop host: `BATTLE WINGS`, `WINDOW`, `SIDE PANEL`, `WINGS`, `GLASS DRAWER` and
   `STEP BACK`.
 - **Controllers**: hot plugging, several at once (a handheld's own controls and an Xbox pad together).

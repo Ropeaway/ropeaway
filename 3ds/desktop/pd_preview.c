@@ -235,6 +235,7 @@ static void desktop_settings(struct preview* p, struct pd_host_info* host, struc
     host->hasDisplayFilter = host->hasQuickMenu = host->hasButtonRows = host->hasPerf = true;
     host->hasRewind = host->hasFfMusic = host->hasSceneSpeeds = host->hasSteady = host->hasSlow = true;
     host->hasShinyOdds = host->shinyOddsFits = true;
+    host->hasSkipAnims = host->skipAnimsFits = true; // GAMEPLAY's SKIP ANIMATIONS
     host->expandGame = host->hasLookAround = true; // ASPECT and LOOK AROUND's rows
     host->hasDayNight = host->dayNightFits = true; // MAKEOVER's DAY AND NIGHT row
     settings->shinyOdds = 3;
