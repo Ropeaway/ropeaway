@@ -53,6 +53,7 @@ void pd_settings_defaults(struct pd_settings* s) {
     s->resumeInstant = false;
     s->slowSpeed = 50;
     s->turboRate = 15;
+    s->buttonPrompts = 0;
     s->recapOnStart = true;
     s->rumble = false;
     s->batterySaver = PD_SAVER_AUTO;
@@ -301,6 +302,7 @@ bool pd_settings_load(struct pd_settings* s, const char* path) {
         else if (!strcmp(key, "apptheme")) int_in(value, 0, 3, &s->appTheme);
         else if (!strcmp(key, "discord")) int_in(value, 0, 2, &s->discord);
         else if (!strcmp(key, "challenges")) s->challenges = atoi(value) != 0;
+        else if (!strcmp(key, "buttonprompts")) int_in(value, 0, 2, &s->buttonPrompts);
         else if (!strcmp(key, "slowspeed")) {
             int n;
             for (int i = 0; i < PD_SLOW_CHOICES; i++)
@@ -409,6 +411,7 @@ bool pd_settings_save(const struct pd_settings* s, const char* path) {
     fprintf(f, "nopchints=%d\n", s->hidePcHints ? 1 : 0);
     fprintf(f, "resumeinstant=%d\n", s->resumeInstant ? 1 : 0);
     fprintf(f, "slowspeed=%d\nturborate=%d\n", s->slowSpeed, s->turboRate);
+    fprintf(f, "buttonprompts=%d\n", s->buttonPrompts);
     fprintf(f, "skipanims=%d\n", s->skipBattleAnims ? 1 : 0);
     fprintf(f, "recaponstart=%d\n", s->recapOnStart ? 1 : 0);
     fprintf(f, "backupkeep=%d\n", s->backupKeep);
