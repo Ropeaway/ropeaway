@@ -98,6 +98,33 @@ int main(void) {
   assert(pocket_file_time(path) > 0);
   pocket_remove(path);
   pocket_rmdir(dir);
+  // SWITCH GAME: played games only, newest first, the running one left out, at most MAX.
+  {
+    const long long played[] = {500, 0, 900, 700, 100, 900};
+    int out[6];
+    int n = library_recent(played, 6, -1, 6, out);
+    assert(n == 5 && out[0] == 2 && out[1] == 5 && out[2] == 3 && out[3] == 0 && out[4] == 4);
+    n = library_recent(played, 6, 2, 3, out);
+    assert(n == 3 && out[0] == 5 && out[1] == 3 && out[2] == 0);
+    assert(library_recent(played, 6, -1, 0, out) == 0);
+    char when[32];
+    library_ago(0, 1000, when, sizeof when);
+    assert(!strcmp(when, "NEVER"));
+    library_ago(1000, 1030, when, sizeof when);
+    assert(!strcmp(when, "JUST NOW"));
+    library_ago(1000, 1000 + 5 * 60, when, sizeof when);
+    assert(!strcmp(when, "5 MIN AGO"));
+    library_ago(1000, 1000 + 2 * 3600 + 5, when, sizeof when);
+    assert(!strcmp(when, "2 H AGO"));
+    library_ago(1000, 1000 + 30 * 3600, when, sizeof when);
+    assert(!strcmp(when, "YESTERDAY"));
+    library_ago(1000, 1000 + 3 * 86400, when, sizeof when);
+    assert(!strcmp(when, "3 DAYS AGO"));
+    library_ago(1000, 1000 + 15 * 86400, when, sizeof when);
+    assert(!strcmp(when, "2 WEEKS AGO"));
+    library_ago(1000, 1000 + 100 * 86400, when, sizeof when);
+    assert(!strcmp(when, "LONG AGO"));
+  }
   puts("library view ok");
   return 0;
 }
