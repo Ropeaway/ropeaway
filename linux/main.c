@@ -17,6 +17,7 @@
 #include "pd_rom_tweaks.h"
 #include "pd_wild_pin.h"
 #include "pd_hunt.h"
+#include "pd_achievements.h"
 #include "pd_level_up.h"
 #include "pd_missions.h"
 #include "pd_spoilers.h"
@@ -1900,6 +1901,7 @@ static uint32_t gameSavedAt;  // the game's own last save this run, else when th
 static bool gameSavedYet;     // the game has saved since it started
 static struct pd_nuzlocke nuzlocke; // NUZLOCKE's run (nuz_load / nuz_store below)
 static struct pd_hunts hunts;       // SHINY HUNT: the running game's hunts (hunts_load / hunts_store below)
+static struct pd_achievements raTab; // the ACHIEVEMENTS tab's view of RetroAchievements (ra_sync)
 static bool huntsOn;                // the running game has them (pd_hunts_supports)
 // LEVEL UP ALL (pd_level_up.h): the roster read when its row is tapped, its plans and answers. Monomyth only.
 static struct pd_lvl_flow levelUpFlow;
@@ -5774,6 +5776,10 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
   hunts_load(crc);
   ui.hunts = huntsOn ? &hunts : NULL;
   uint32_t huntStoredAt = SDL_GetTicks();
+  // ACHIEVEMENTS: every game, signed in or not (the tab says what's missing); refreshed while it shows.
+  memset(&raTab, 0, sizeof raTab);
+  ui.achievements = &raTab;
+  uint32_t raSyncedAt = 0;
   // SPOILERS: kept per game for every supported game; the companion asks a save that never answered.
   spoilers_load(crc);
   pd_spoil = game.cfg ? &spoilers : NULL;
@@ -7177,6 +7183,11 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
         home_status(&host);
         host.wildPinSpecies = pd_wild_pin_on_map(&wildPin, snap.mapGroup, snap.mapNum) ? wildPin.species : 0;
         host.wildPinMethod = wildPin.method;
+        if (ui.tab == PD_TAB_ACHIEVEMENTS &&
+            (SDL_GetTicks() - raSyncedAt >= 250 || raTab.wantBoard || raTab.wantRetry || !raSyncedAt)) {
+          ra_sync(&raTab);
+          raSyncedAt = SDL_GetTicks() | 1;
+        }
         pd_ui_draw(&ui, &canvas, &game, &snap, &host);
         map_cursor_sync(&ui, &game, &snap);
         focus_draw(&ui, focus_resolve(&ui));

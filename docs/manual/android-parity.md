@@ -73,8 +73,8 @@ and Berry Pots, and the `DEX` tab in Modern Emerald.
 
 ## Not in the desktop version yet
 
-- The `ACHIEVEMENTS` tab and the leaderboards. Game Boy, Game Boy Advance and
-  DS games earn achievements, and a GB or GBA game's menu lists them (see
+- The `ACHIEVEMENTS` tab in DS games. DS games earn achievements, and a Game
+  Boy or Game Boy Advance game's companion has the tab and the leaderboards (see
   [Windows](windows.md#retroachievements)).
 - The rest of the `MAKEOVER` group: `PLAYER LOOK`, `RIVAL LOOK`, `TEXT LOOK` and `FOLLOWER`. `DAY AND NIGHT` is in.
 - `BATTLE BUTTONS` over the game (the desktop's `BATTLE WINGS` keep the battle

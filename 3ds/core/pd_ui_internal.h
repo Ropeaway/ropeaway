@@ -122,6 +122,9 @@ enum {
     HIT_MIS_ROW = 47700,    // + a mission's index (up to PD_MIS_MAX)
     HIT_MIS_LIST = 47850,   // MISSIONS' list (a drag scrolls it)
     HIT_MIS_FILTER = 47851, // its filter button
+    HIT_ACH_ROW = 47900,    // + ACHIEVEMENTS' leaderboard row (up to PD_ACH_BOARDS)
+    HIT_ACH_LIST = 47990,   // its list (a drag scrolls it)
+    HIT_ACH_FILTER, HIT_ACH_BOARDS, HIT_ACH_BACK, HIT_ACH_RETRY,
     HIT_FAME_ROW = 48000,   // + a game in HALL OF FAME's list (up to PD_FAME_MAX)
     HIT_FAME_LIST = 48090,  // its list (a drag scrolls it)
     HIT_HOME_SLOT = 6200,      // + party slot: HOME's party card
@@ -350,6 +353,11 @@ bool ui_fame_act(struct pd_ui* ui, int id);
 extern const struct pd_art PD_TAB_FAME_ART;
 bool ui_hunt_going(const struct pd_ui* ui);
 extern const struct pd_art PD_TAB_HUNT_ART;
+// ACHIEVEMENTS (pd_ui_achievements.c): the tab, its filter's pick-list and its taps; the tab is there while the host
+// has RetroAchievements (ui->achievements).
+void ui_achievements_tab(struct pd_ui* ui, struct pd_canvas* c);
+void ui_achievements_overlay(struct pd_ui* ui, struct pd_canvas* c);
+bool ui_achievements_act(struct pd_ui* ui, int id);
 // MISSIONS (pd_ui_missions.c).
 void ui_missions_tab(struct pd_ui* ui, struct pd_canvas* c, const struct pd_game* g);
 void ui_missions_overlay(struct pd_ui* ui, struct pd_canvas* c);
