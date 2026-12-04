@@ -338,8 +338,8 @@ first use, box-averaged to 2048 a side; `gen` changes per decode. The core draws
 game lists call `pd_look_backdrop` before their page fill. `library_look()` points it at the APP picture,
 `run_game`'s loop at the companion's each frame, `library_look_again()` puts the library's back after a game; DS and
 3DS games run with none. SIDE BARS are drawn in `render_game` (`side_bars`, SDL textures per gen) right after the
-clear, so wings and panels still cover them. `pd_new`'s bits are full at 32 with `PD_NEW_MY_LOOK` (a
-`_Static_assert` guards it): the next NEW tag needs `pd_new_tags` widened. Test: `linux-my-look-test`.
+clear, so wings and panels still cover them. `pd_new_tags` / `newTags` are `unsigned long long` (64 bits; a
+`_Static_assert` guards it) since `PD_NEW_CUSTOMIZE` took the 33rd. Test: `linux-my-look-test`.
 
 MY THEMES (upstream's ThemeDraft / ThemeFiles) are on the same page. `linux/my_themes.c` keeps each in
 `DATA/look/themes/theme-<id>.json` (ids from `PD_FIRST_MY_THEME` 1000, at most `PD_MY_THEMES` 7 because THEME's
@@ -365,6 +365,21 @@ glyphs' points fitting their bytes, composites in range and not looping (depth 8
 bounds-checked `cmap_glyph`, `STBTT_assert` is a no-op, and the vendored header reads CFF within its table
 (`stbtt__find_table_len`, upstream used 512 MB). Fuzzed with ASan (random byte mutations of TTF and CFF fonts) with
 no finding. Test: `linux-my-fonts-test` (reads the app's own TTFs from `app/src/main/assets/fonts`).
+
+## CUSTOMIZE (desktop)
+
+`SETTINGS` > `SCREEN` > `CUSTOMIZE` (`customize_screen` in main.c, its own NEW tag) and GET STARTED's `SETUP_LOOK`
+page are upstream's CustomizeWizard as menu pages. `linux/customize.c` is the pure part: the steps (`enum
+customize_step`), each one's choices from the lists the rows use (`pd_theme_at` less seasonal, `my_fonts_at`, MY
+LOOK's pictures as MY LOOK offers them), `customize_choose` / `customize_put_step`, the `customize_look` snapshot
+for UNDO ALL, and ALL SET's rows (`customize_changes`, "VIEW\tMODERN, WAS RETRO", muted so they can't be picked).
+The page loop wears the row under the cursor in an in-memory `pd_settings` (`customize_wear`: `library_look`, the
+`uiSize` globals, and the companion's picture as `pd_look_picture` on COMPANION BACKGROUND's page) and saves only on
+A; B puts the page's start back. ADD A FONT / ADD A PICTURE go through `my_font_take` / `my_look_use` (they save)
+and reopen the page. Left out: IN A GAME (no such setting), TAB BAR and HOME (their tabs depend on the game), BATTLE
+(no BATTLE STYLE), SAVE AS A THEME, the after-update ask (a NEW tag does that job; an ask on the game list would
+also break headless scripts that touch setup-done), and an in-game entry. Headless: `POCKET_MENU_KEYS="YA"` opens it
+(CUSTOMIZE is SETTINGS' first row). Test: `linux-customize-test`.
 
 ## APP THEME (desktop)
 

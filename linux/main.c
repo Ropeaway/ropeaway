@@ -62,6 +62,7 @@
 #include "my_look.h"
 #include "my_themes.h"
 #include "my_fonts.h"
+#include "customize.h"
 #include "wing_toast.h"
 #include "shader.h"
 #include "slang.h"
@@ -1482,11 +1483,13 @@ static bool docked_hook(void) { return docked_now(); }
 /* DOCKED's row carries NEW for its first week (DATA/new.ini, pd_new.h). */
 /* A game-list row's NEW tag (pd_new.h): DATA/new.ini read once, as a game's companion reads it. */
 static bool menu_new(int feature) {
-  static long long tags = -1;
-  if (tags < 0) {
+  static unsigned long long tags;
+  static bool read;
+  if (!read) {
     char newIni[1100];
     snprintf(newIni, sizeof newIni, "%s/new.ini", root);
     tags = pd_new_tags(newIni, (long long)time(NULL));
+    read = true;
   }
   return (tags >> feature) & 1;
 }
@@ -8904,8 +8907,8 @@ static int rail_taps(struct pd_menu *m, int *act) {
   return open;
 }
 /* GET STARTED (the app's first-time setup): a welcome, then GAME FOLDERS, BUTTON LAYOUT, FULLSCREEN, the
- * COMPANION VIEW and DS LAYOUT pickers and COLORS, one page each, then the game list. Shown on a first start with no
- * games and no DATA/setup-done; SETTINGS > APP > RUN SETUP brings it back. A on a row picks it and goes on, B goes
+ * COMPANION VIEW and DS LAYOUT pickers, COLORS and MAKE IT YOURS (CUSTOMIZE, or skip it), one page each, then the game
+ * list. Shown on a first start with no games and no DATA/setup-done; SETTINGS > APP > RUN SETUP brings it back. A on a row picks it and goes on, B goes
  * back a page (on the welcome: skips setup). Every choice is saved as it is made. True when the game list needs
  * reading again (a folder was added). */
 static bool setup_done(void) {
@@ -8922,7 +8925,8 @@ static void setup_mark_done(void) {
     fclose(f);
   }
 }
-enum { SETUP_WELCOME, SETUP_FOLDERS, SETUP_BUTTONS, SETUP_FULL, SETUP_VIEW, SETUP_DS, SETUP_COLORS, SETUP_DONE };
+static void customize_screen(void);
+enum { SETUP_WELCOME, SETUP_FOLDERS, SETUP_BUTTONS, SETUP_FULL, SETUP_VIEW, SETUP_DS, SETUP_COLORS, SETUP_LOOK, SETUP_DONE };
 static bool get_started(void) {
   static const char *const COLOR_ROWS[PD_COLORS] = {"ORIGINAL\tTHE GAME AS MADE", "HANDHELD\tA HANDHELD SCREEN'S TINT",
                                                     "OLED\tTRUE BLACK AROUND IT", "BACKLIT\tA BACKLIT GBA SP",
@@ -8932,9 +8936,9 @@ static bool get_started(void) {
   bool changed = false;
   int step = SETUP_WELCOME;
 #ifdef POCKET_DS
-  const int steps = 6; // the numbered pages: folders, buttons, fullscreen, view, DS layout, colours
+  const int steps = 7; // the numbered pages: folders, buttons, fullscreen, view, DS layout, colours, the look
 #else
-  const int steps = 5;
+  const int steps = 6;
 #endif
   static char hints[SETUP_DONE + 1][160]; // a buffer per page
   while (running) {
@@ -9057,6 +9061,21 @@ static bool get_started(void) {
         pd_settings_save(&st, path);
         pocket_shader_set(st.shader, st.colors, false);
         oledBlack = st.colors == POCKET_COLORS_OLED;
+        step = SETUP_LOOK;
+      }
+      break;
+    }
+    case SETUP_LOOK: {
+      // MAKE IT YOURS: CUSTOMIZE now, or later from SETTINGS.
+      static const char *const rows[] = {"CUSTOMIZE\tVIEW, COLORS, FONT AND MORE", "SKIP"};
+      snprintf(hint, hintSize, "STEP %d OF %d. Skip this if you like: CUSTOMIZE is in SETTINGS > SCREEN any time.",
+               number, steps);
+      pick = menu_pick_hint("MAKE IT YOURS (OPTIONAL)", hint, rows, 2, 0);
+      if (pick < 0)
+        step = SETUP_COLORS;
+      else {
+        if (pick == 0)
+          customize_screen();
         step = SETUP_DONE;
       }
       break;
@@ -9065,7 +9084,7 @@ static bool get_started(void) {
       static const char *const rows[] = {"GO TO MY GAMES"};
       pick = menu_pick_hint("YOU'RE ALL SET", "SETTINGS > APP > RUN SETUP brings this back.", rows, 1, 0);
       if (pick < 0 && running)
-        step = SETUP_COLORS;
+        step = SETUP_LOOK;
       else {
         setup_mark_done();
         return changed;
@@ -9199,6 +9218,7 @@ enum {
   ROW_DISCORD,
   ROW_CHALLENGES,
   ROW_MY_LOOK,
+  ROW_CUSTOMIZE,
   ROW_BEZEL_SLOT0 = 80,
   ROW_PAD_RESET,
   ROW_KEY_RESET,
@@ -9790,6 +9810,160 @@ static void my_look_screen(void) {
     }
   }
 }
+/* CUSTOMIZE's look worn as it would be: the game list's (THEME, DARK MODE, VIEW, FONT TYPE, APP BACKGROUND, APP
+ * THEME), UI SIZE, and on COMPANION BACKGROUND's page the companion's picture behind the page. */
+static void customize_wear(const struct pd_settings *st, int step) {
+  library_look(st);
+  uiSize = st->uiSize;
+  uiSizeDocked = st->uiSizeDocked;
+  if (step == CUSTOMIZE_COMPANION_BG)
+    pd_look_picture = my_look_companion(root, st);
+}
+/* CUSTOMIZE (customize.h, upstream's CustomizeWizard): the look's settings a page each. The choice under the cursor
+ * is worn at once, so the page itself shows it; A keeps it (saved) and goes on, B puts the page's setting back and
+ * goes a page back (on the first: leaves, asking KEEP IT / UNDO ALL when something changed), Y (SEE BEFORE) shows
+ * the page as it was. ADD A FONT and CHOOSE A PICTURE add the file as MY LOOK does and stay on the page. ALL SET lists
+ * what changed: KEEP IT, or UNDO ALL. */
+static void customize_screen(void) {
+  char ini[1100];
+  snprintf(ini, sizeof ini, "%s/settings.ini", root);
+  struct pd_settings st;
+  pd_settings_load(&st, ini);
+  struct customize_look start;
+  customize_take(&start, &st);
+  int step = 0, selected = -1;
+  while (running) {
+    const bool docked = docked_now();
+    struct pd_menu m;
+    if (step >= CUSTOMIZE_STEPS) {
+      // ALL SET: KEEP IT / UNDO ALL, then what changed, each with what it was.
+      struct customize_look now;
+      customize_take(&now, &st);
+      static char rows[CUSTOMIZE_STEPS + 3][CUSTOMIZE_ROW];
+      const char *items[CUSTOMIZE_STEPS + 3];
+      int changed = customize_changes(&start, &now, docked, rows + 3, CUSTOMIZE_STEPS), n = 0;
+      items[n++] = changed ? "KEEP IT" : "DONE";
+      if (changed) {
+        items[n++] = "UNDO ALL";
+        items[n++] = PD_MENU_GROUP "YOUR CHANGES";
+        for (int i = 0; i < changed; i++)
+          items[n++] = rows[3 + i];
+      }
+      int pick = menu_pick_hint("ALL SET",
+                                changed ? "Here's what you changed. KEEP IT, or put everything back."
+                                        : "Nothing changed: the look is as it was.",
+                                items, n, 0);
+      if (!running)
+        return;
+      if (pick < 0) {
+        step = CUSTOMIZE_STEPS - 1;
+        selected = -1;
+        continue;
+      }
+      if (pick == 1) {
+        customize_put(&start, &st);
+        pd_settings_save(&st, ini);
+        notice("The look is as it was");
+      }
+      customize_wear(&st, -1);
+      return;
+    }
+    struct customize_choice choices[CUSTOMIZE_CHOICES];
+    const char *items[CUSTOMIZE_CHOICES];
+    int now = 0, n = customize_choices(step, &st, docked, my_look_pictures(root), choices, &now);
+    for (int i = 0; i < n; i++)
+      items[i] = choices[i].text;
+    struct customize_look before; // the page as it opened: B and SEE BEFORE put it back
+    customize_take(&before, &st);
+    char title[96];
+    snprintf(title, sizeof title, "%s  %d/%d", pd_tr(customize_title(step, docked)), step + 1, CUSTOMIZE_STEPS);
+    pd_menu_init(&m, title, items, n);
+    m.hint = customize_line(step, &st);
+    m.selected = selected >= 0 && selected < n ? selected : now;
+    selected = -1;
+    int shown = -1, pick = -1;
+    bool back = false, seeBefore = false;
+    while (running && pick < 0 && !back) {
+      events();
+      repeat_directions();
+      menu_script();
+      if (down(B) || down(MENU))
+        back = true;
+      if (down(UP))
+        pd_menu_move(&m, -1), seeBefore = false;
+      if (down(DOWN))
+        pd_menu_move(&m, 1), seeBefore = false;
+      if (down(Y))
+        seeBefore = !seeBefore, shown = -1;
+      if (down(A))
+        pick = m.selected;
+      int tapped = menu_taps(&m);
+      if (tapped >= 0 && tapped < n)
+        pick = tapped;
+      if (back || pick >= 0)
+        break;
+      int want = seeBefore ? -2 : m.selected;
+      if (want != shown) {
+        // The choice under the cursor worn (the file rows and SEE BEFORE: the page as it opened).
+        customize_put_step(step, &before, &st, docked);
+        if (!seeBefore && choices[m.selected].value != CUSTOMIZE_ADD)
+          customize_choose(step, &st, docked, choices[m.selected].value);
+        customize_wear(&st, step);
+        shown = want;
+      }
+      m.keys = seeBefore ? "A NEXT   B BACK   Y SEE AFTER" : "A NEXT   B BACK   Y SEE BEFORE";
+      companion_canvas();
+      pd_menu_draw(&m, &canvas);
+      if (menu_frame())
+        return;
+    }
+    if (!running)
+      return;
+    if (back) {
+      customize_put_step(step, &before, &st, docked);
+      customize_wear(&st, step - 1);
+      if (step > 0) {
+        step--;
+        continue;
+      }
+      if (!customize_same(&start, &before)) {
+        static const char *const ask[] = {"KEEP IT", "UNDO ALL"};
+        struct customize_look now;
+        customize_take(&now, &st);
+        char rows[CUSTOMIZE_STEPS][CUSTOMIZE_ROW], count[12], line[160];
+        snprintf(count, sizeof count, "%d", customize_changes(&start, &now, docked, rows, CUSTOMIZE_STEPS));
+        PD_TRF1(line, "You changed {0} of the look's settings.", count);
+        int k = menu_pick_hint("KEEP YOUR CHANGES?", line, ask, 2, 0);
+        if (k < 0) // not leaving after all
+          continue;
+        if (k == 1) {
+          customize_put(&start, &st);
+          customize_wear(&st, -1);
+        }
+      }
+      pd_settings_save(&st, ini);
+      return;
+    }
+    const struct customize_choice *c = &choices[pick];
+    if (c->value == CUSTOMIZE_ADD) {
+      // ADD A FONT / CHOOSE A PICTURE: the file added and worn as MY LOOK does it, then this page again on it.
+      customize_put_step(step, &before, &st, docked);
+      char file[POCKET_FOLDER_MAX];
+      if (step == CUSTOMIZE_FONT) {
+        if (browse_path(file, sizeof file, ".ttf|.otf", "PICK A FONT"))
+          my_font_take(&st, ini, file);
+      } else if (browse_path(file, sizeof file, ".png|.jpg|.jpeg|.gif|.bmp", "PICK A PICTURE"))
+        my_look_use(&st, ini, step == CUSTOMIZE_APP_BG ? PD_LOOK_SLOT_APP : PD_LOOK_SLOT_COMPANION, file);
+      customize_wear(&st, step);
+      continue;
+    }
+    customize_put_step(step, &before, &st, docked);
+    customize_choose(step, &st, docked, c->value);
+    pd_settings_save(&st, ini);
+    customize_wear(&st, step + 1);
+    step++;
+  }
+}
 static bool steamAllWanted; // ADD ALL TO STEAM was picked in SETTINGS
 /* The page SETTINGS opens on (a game's OPTIONS opens GAME BUTTONS alone: B there leaves). */
 static int settingsStart = PAGE_SET_HOME;
@@ -9830,6 +10004,7 @@ static int settings_page(bool *foldersChanged) {
   } while (0)
     if (page == PAGE_SET_HOME) {
       ROW(0, PD_MENU_GROUP "SCREEN");
+      ROW(ROW_CUSTOMIZE, "%sCUSTOMIZE" PD_MENU_PAGE, menu_new(PD_NEW_CUSTOMIZE) ? PD_MENU_NEW : "");
       ROW(ROW_APP_THEME, "%sAPP THEME\t%s", app_theme_new() ? PD_MENU_NEW : "", app_theme_name(st.appTheme));
       {
         int d = st.docked >= 0 && st.docked < POCKET_DOCKED_SETTINGS ? st.docked : 0;
@@ -10115,6 +10290,10 @@ static int settings_page(bool *foldersChanged) {
       break;
     case ROW_MY_LOOK:
       my_look_screen();
+      save = false;
+      break;
+    case ROW_CUSTOMIZE:
+      customize_screen();
       save = false;
       break;
     case ROW_FOLDERS:
