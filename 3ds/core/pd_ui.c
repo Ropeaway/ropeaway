@@ -25,23 +25,28 @@ static void cycle_button(struct pd_settings* s, int row);
 // left off it, and the gear at the end. Which tabs may sit on it, in the bar's order.
 const enum pd_tab UI_BAR_CHOICE[UI_BAR_CHOICES] = {
     PD_TAB_HOME, PD_TAB_PARTY, PD_TAB_DEX, PD_TAB_MAP, PD_TAB_BAG, PD_TAB_BOXES, PD_TAB_GUIDE, PD_TAB_NUZLOCKE, PD_TAB_HUNT,
-    PD_TAB_CARD, PD_TAB_STATES, PD_TAB_ACHIEVEMENTS,
+    PD_TAB_MISSIONS, PD_TAB_CARD, PD_TAB_STATES, PD_TAB_ACHIEVEMENTS,
 };
 static const char* const TAB_LABELS[PD_TAB_COUNT] = {
     [PD_TAB_PARTY] = "PARTY", [PD_TAB_BAG] = "BAG", [PD_TAB_MAP] = "MAP", [PD_TAB_GUIDE] = "GUIDE",
     [PD_TAB_DEX] = "DEX", [PD_TAB_BATTLE] = "BATTLE", [PD_TAB_SETTINGS] = "", [PD_TAB_CARD] = "CARD",
     [PD_TAB_STATES] = "STATES", [PD_TAB_BOXES] = "BOXES", [PD_TAB_NUZLOCKE] = "NUZLOCKE",
     [PD_TAB_ACHIEVEMENTS] = "CHEEVOS", [PD_TAB_HOME] = "HOME", [PD_TAB_HUNT] = "HUNT",
+    [PD_TAB_MISSIONS] = "MISSIONS",
 };
+// MISSIONS' word where the game says QUESTS (Odyssey), as of the last draw.
+static const char* missionsWord = "MISSIONS";
 
-const char* ui_tab_label(enum pd_tab t) { return t < PD_TAB_COUNT ? TAB_LABELS[t] : ""; }
+const char* ui_tab_label(enum pd_tab t) { return t == PD_TAB_MISSIONS ? missionsWord : t < PD_TAB_COUNT ? TAB_LABELS[t] : ""; }
 
 const struct pd_art* ui_tab_art(enum pd_tab t) {
-    // HOME's and HUNT's tiles are ours (pd_ui_home.c, pd_ui_hunt.c); the others are PD_TAB_ART's, in the bar's order.
+    // HOME's, HUNT's and MISSIONS' tiles are ours (pd_ui_home.c, pd_ui_hunt.c, pd_ui_missions.c); the others are
+    // PD_TAB_ART's, in the bar's order.
     if (t == PD_TAB_HOME) return &PD_TAB_HOME_ART;
     if (t == PD_TAB_HUNT) return &PD_TAB_HUNT_ART;
+    if (t == PD_TAB_MISSIONS) return &PD_TAB_MISSIONS_ART;
     for (int i = 1, k = 0; i < UI_BAR_CHOICES; i++) {
-        if (UI_BAR_CHOICE[i] == PD_TAB_HUNT) continue;
+        if (UI_BAR_CHOICE[i] == PD_TAB_HUNT || UI_BAR_CHOICE[i] == PD_TAB_MISSIONS) continue;
         if (UI_BAR_CHOICE[i] == t) return &PD_TAB_ART[k];
         k++;
     }
@@ -61,6 +66,7 @@ bool ui_tab_available(const struct pd_ui* ui, const struct pd_game* g, enum pd_t
     case PD_TAB_BOXES: return ui->boxes != NULL;
     case PD_TAB_NUZLOCKE: return ui->nuzlocke != NULL;
     case PD_TAB_HUNT: return ui_hunt_available(ui);
+    case PD_TAB_MISSIONS: return ui_missions_available(ui);
     case PD_TAB_ACHIEVEMENTS: return false; // not ported yet
     default: return true;
     }
@@ -82,6 +88,7 @@ static int bar_tabs(const struct pd_ui* ui, const struct pd_game* g, enum pd_tab
     }
     for (int i = 0; i < UI_BAR_CHOICES && n < room; i++) {
         if (!ui->content && (!ui->shoulderTabs || !n) && !picked[i] && ui_tab_available(ui, g, UI_BAR_CHOICE[i]) && UI_BAR_CHOICE[i] != PD_TAB_NUZLOCKE &&
+            UI_BAR_CHOICE[i] != PD_TAB_MISSIONS && // under MORE unless picked, as in the app
             // SHINY HUNT fills a gap only while a hunt goes (the app's fillers)
             (UI_BAR_CHOICE[i] != PD_TAB_HUNT || ui_hunt_going(ui))) {
             picked[i] = true;
@@ -105,6 +112,7 @@ int ui_configurable_tabs(const struct pd_ui* ui, enum pd_tab out[UI_BAR_CHOICES]
     for (int i = 0; i < UI_BAR_CHOICES; i++) {
         const enum pd_tab tab = UI_BAR_CHOICE[i];
         if (tab == PD_TAB_HUNT && !ui_hunt_available(ui)) continue; // a host without hunts (the 3DS)
+        if (tab == PD_TAB_MISSIONS && !ui->missions) continue;      // ... or without the mission log
         if (!ui->availableTabs || (ui->availableTabs & (1u << tab))) out[n++] = tab;
     }
     return n;
@@ -200,6 +208,7 @@ void pd_ui_init(struct pd_ui* ui, struct pd_settings* settings) {
     ui->foeSelected = ui->foeShown = -1;
     ui->focusSlot = -1;
     ui->itemMoveSlot = -1;
+    ui->misOpen = -1;
     ui->lastFoeActive = ui->lastFoeNext = -1;
     ui->settings = settings;
     // The companion opens on the bar's first tab: HOME, unless the player took it off.
@@ -322,8 +331,8 @@ static void tab_bar(struct pd_ui* ui, struct pd_canvas* c, const struct pd_game*
         int w = room / texts + (k < room % texts ? 1 : 0);
         k++;
         chip(ui, c, x, w, open, HIT_TAB + (int) t);
-        int tw = pd_text_width(TAB_LABELS[t]);
-        pd_text(c, x + (w - tw) / 2, pd_text_y(by, CHIP_H), TAB_LABELS[t], open ? PD_VALUE : PD_TITLE_TEXT,
+        int tw = pd_text_width(ui_tab_label(t));
+        pd_text(c, x + (w - tw) / 2, pd_text_y(by, CHIP_H), ui_tab_label(t), open ? PD_VALUE : PD_TITLE_TEXT,
                 open ? PD_VALUE_SHADOW : PD_TITLE_SHADOW);
         x += w + CHIP_GAP;
     }
@@ -423,6 +432,8 @@ void pd_ui_draw(struct pd_ui* ui, struct pd_canvas* c, const struct pd_game* g,
     ui->drawn = s;
     ui->drawnGame = g;
     ui->hostHasStates = host && host->hasStates;
+    missionsWord = ui_missions_label(ui);
+    if (ui->tab == PD_TAB_MISSIONS && !ui_missions_available(ui) && ui->missions) ui->misOpen = -1;
     if (!ui->keepBackdrop && !pd_party_backdrop(c, g)) pd_backdrop(c);
     tab_bar(ui, c, g, host);
     // The tabs draw above the bar: the same pixels, a shorter canvas.
@@ -467,6 +478,8 @@ void pd_ui_draw(struct pd_ui* ui, struct pd_canvas* c, const struct pd_game* g,
         ui_nuzlocke_tab(ui, c, g, s);
     } else if (ui->tab == PD_TAB_HUNT) {
         ui_hunt_tab(ui, c, g, s, host);
+    } else if (ui->tab == PD_TAB_MISSIONS) {
+        ui_missions_tab(ui, c, g);
     } else {
         ui_battle_tab(ui, c, g, s);
     }
@@ -500,6 +513,7 @@ static int* scroll_target(struct pd_ui* ui) {
     case PD_TAB_SETTINGS: return &ui->settingsScroll;
     case PD_TAB_NUZLOCKE: return &ui->nuzScroll;
     case PD_TAB_HUNT: return &ui->huntScroll;
+    case PD_TAB_MISSIONS: return &ui->misScroll;
     default: return NULL;
     }
 }
@@ -528,7 +542,7 @@ bool ui_summary_learn(struct pd_ui* ui) {
 }
 
 static void act(struct pd_ui* ui, int id) {
-    if (ui_cheats_act(ui, id) || ui_nuzlocke_act(ui, id) || ui_hunt_act(ui, id) || ui_level_up_act(ui, id) || ui_map_act(ui, id) || ui_dex_act(ui, id) || ui_guide_act(ui, id) || ui_battle_act(ui, id) || ui_card_act(ui, id) || ui_home_act(ui, id) || ui_home_tab_act(ui, id) ||
+    if (ui_cheats_act(ui, id) || ui_nuzlocke_act(ui, id) || ui_hunt_act(ui, id) || ui_missions_act(ui, id) || ui_level_up_act(ui, id) || ui_map_act(ui, id) || ui_dex_act(ui, id) || ui_guide_act(ui, id) || ui_battle_act(ui, id) || ui_card_act(ui, id) || ui_home_act(ui, id) || ui_home_tab_act(ui, id) ||
         ui_battle_controls_act(ui, id, ui->drawn) || ui_states_act(ui, id) || ui_boxes_act(ui, id, ui->drawn) ||
         ui_bag_act(ui, id, ui->drawn)) {
         return;
@@ -989,6 +1003,10 @@ bool pd_ui_back(struct pd_ui* ui) {
     }
     if (ui->boxSwapPick) {
         ui->boxSwapPick = false;
+        return true;
+    }
+    if (ui->tab == PD_TAB_MISSIONS && ui->misOpen >= 0) {
+        ui->misOpen = -1;
         return true;
     }
     if (ui->tab == PD_TAB_BOXES && ui->boxSummary >= 0) {
