@@ -55,6 +55,7 @@
 #include "pd_cheats.h"
 #include "pd_new.h"
 #include "pd_share.h"
+#include "pd_fame.h"
 #include "../app/src/main/cpp/pk_cheats.h"
 #include "pd_guide.h"
 #include "../app/src/main/cpp/pk_call.h"
@@ -1634,10 +1635,12 @@ void pd_host_point(float nx, float ny, float *px, float *py) {
   *px = tx + rotW / 2.0f;
   *py = ty + rotH / 2.0f;
 }
+static void fame_shot_now(void);
 static void timed_present(void) {
   uint64_t t = SDL_GetPerformanceCounter();
   render_lcd();
   screenshot_now();
+  fame_shot_now();
   host_present();
   presentMs += (double)(SDL_GetPerformanceCounter() - t) * 1000.0 / SDL_GetPerformanceFrequency();
 }
@@ -4208,6 +4211,160 @@ static void spoilers_store(uint32_t crc) {
   spoilers.dirty = false;
 }
 
+/* HALL OF FAME: every game played, DATA/fame/<crc>.txt each (pd_fame_encode), with <crc>.thumb (120x80, 0xRRGGBB) and
+ * <crc>-champion.png: the window the moment the save became champion. All read when a game starts (the FAME tab). */
+static struct pd_fame_book fameBook;
+static uint32_t fameCrc;
+static bool fameShotWanted;
+static void fame_path(char *out, size_t n, uint32_t crc, const char *tail) {
+  snprintf(out, n, "%s/fame/%08x%s", root, (unsigned)crc, tail);
+}
+static char *read_text(const char *path, size_t max) {
+  FILE *f = fopen(path, "rb");
+  if (!f)
+    return NULL;
+  char *text = malloc(max + 1);
+  size_t got = text ? fread(text, 1, max, f) : 0;
+  if (text)
+    text[got] = 0;
+  fclose(f);
+  return text;
+}
+static void fame_thumb_load(struct pd_fame *r) {
+  char path[1100];
+  fame_path(path, sizeof path, r->crc, ".thumb");
+  FILE *f = fopen(path, "rb");
+  r->hasThumb = f && fread(r->thumb, sizeof r->thumb, 1, f) == 1;
+  if (f)
+    fclose(f);
+}
+static void fame_seen(const char *name, void *user) {
+  (void)user;
+  size_t len = strlen(name);
+  if (len != 12 || strcasecmp(name + 8, ".txt") || fameBook.count >= PD_FAME_MAX)
+    return;
+  char hex[9];
+  memcpy(hex, name, 8);
+  hex[8] = 0;
+  char *end;
+  unsigned long crc = strtoul(hex, &end, 16);
+  if (*end)
+    return;
+  char path[1100];
+  fame_path(path, sizeof path, (uint32_t)crc, ".txt");
+  char *text = read_text(path, 1 << 14);
+  struct pd_fame *r = &fameBook.recs[fameBook.count];
+  r->crc = (uint32_t)crc;
+  if (text && pd_fame_decode(r, text)) {
+    if (r->hasThumb)
+      fame_thumb_load(r);
+    fameBook.count++;
+  }
+  free(text);
+}
+/* The book, with the running game's record first made if it's new. */
+static void fame_load(uint32_t crc, const struct pd_game *g) {
+  char dir[1100];
+  snprintf(dir, sizeof dir, "%s/fame", root);
+  fameBook.count = 0;
+  pocket_list_dir(dir, fame_seen, NULL);
+  fameCrc = crc;
+  fameBook.current = -1;
+  for (int i = 0; i < fameBook.count; i++)
+    if (fameBook.recs[i].crc == crc)
+      fameBook.current = i;
+  if (fameBook.current < 0) {
+    if (fameBook.count >= PD_FAME_MAX) { // full: the game played longest ago makes room
+      pd_fame_sort(&fameBook);
+      fameBook.count--;
+    }
+    struct pd_fame *r = &fameBook.recs[fameBook.count];
+    memset(r, 0, offsetof(struct pd_fame, thumb));
+    r->crc = crc;
+    r->badges = -1;
+    fameBook.current = fameBook.count++;
+  }
+  struct pd_fame *r = &fameBook.recs[fameBook.current];
+  if (g && g->title && g->title[0])
+    pd_fame_game_name(g->title, r->game, sizeof r->game);
+  else if (!r->game[0])
+    snprintf(r->game, sizeof r->game, "%.39s", shotName);
+  pd_fame_sort(&fameBook);
+}
+static void fame_store(void) {
+  if (fameBook.current < 0)
+    return;
+  const struct pd_fame *r = &fameBook.recs[fameBook.current];
+  char text[2048], path[1100], tmp[1120];
+  size_t n = pd_fame_encode(r, text, sizeof text);
+  snprintf(path, sizeof path, "%s/fame", root);
+  pocket_mkdir(path);
+  fame_path(path, sizeof path, r->crc, ".txt");
+  snprintf(tmp, sizeof tmp, "%s.tmp", path);
+  FILE *f = fopen(tmp, "wb");
+  bool ok = f && fwrite(text, 1, n, f) == n;
+  if (f)
+    ok = fclose(f) == 0 && ok;
+  if (!ok) {
+    remove(tmp);
+    return;
+  }
+  remove(path);
+  rename(tmp, path);
+}
+/* The champion's moment: the window as it is (the PNG) and a 3:2 cut of its middle at 120x80 (the FAME tab's). */
+static void fame_shot_now(void) {
+  if (!fameShotWanted || fameBook.current < 0)
+    return;
+  fameShotWanted = false;
+  int ow, oh;
+  if (SDL_GetRendererOutputSize(renderer, &ow, &oh) < 0 || ow < PD_FAME_THUMB_W || oh < PD_FAME_THUMB_H || ow > 8192 ||
+      oh > 8192)
+    return;
+  uint32_t *shot = malloc((size_t)ow * oh * 4);
+  if (!shot || SDL_RenderReadPixels(renderer, NULL, SDL_PIXELFORMAT_RGB888, shot, ow * 4) != 0) {
+    free(shot);
+    return;
+  }
+  struct pd_fame *r = &fameBook.recs[fameBook.current];
+  char path[1100];
+  snprintf(path, sizeof path, "%s/fame", root);
+  pocket_mkdir(path);
+  fame_path(path, sizeof path, r->crc, "-champion.png");
+  pd_png_write(path, ow, oh, shot);
+  int cw = ow, ch = ow * 2 / 3;
+  if (ch > oh) {
+    ch = oh;
+    cw = oh * 3 / 2;
+  }
+  int x0 = (ow - cw) / 2, y0 = (oh - ch) / 2;
+  for (int y = 0; y < PD_FAME_THUMB_H; y++)
+    for (int x = 0; x < PD_FAME_THUMB_W; x++) {
+      int sx0 = x0 + x * cw / PD_FAME_THUMB_W, sx1 = x0 + (x + 1) * cw / PD_FAME_THUMB_W;
+      int sy0 = y0 + y * ch / PD_FAME_THUMB_H, sy1 = y0 + (y + 1) * ch / PD_FAME_THUMB_H;
+      if (sx1 <= sx0)
+        sx1 = sx0 + 1;
+      if (sy1 <= sy0)
+        sy1 = sy0 + 1;
+      unsigned long rr = 0, gg = 0, bb = 0, k = 0;
+      for (int sy = sy0; sy < sy1; sy++)
+        for (int sx = sx0; sx < sx1; sx++, k++) {
+          uint32_t v = shot[sy * ow + sx];
+          rr += v >> 16 & 0xFF;
+          gg += v >> 8 & 0xFF;
+          bb += v & 0xFF;
+        }
+      r->thumb[y * PD_FAME_THUMB_W + x] = (uint32_t)(rr / k) << 16 | (uint32_t)(gg / k) << 8 | (uint32_t)(bb / k);
+    }
+  free(shot);
+  fame_path(path, sizeof path, r->crc, ".thumb");
+  FILE *f = fopen(path, "wb");
+  r->hasThumb = f && fwrite(r->thumb, sizeof r->thumb, 1, f) == 1;
+  if (f)
+    fclose(f);
+  fame_store();
+}
+
 /* ---- PC FAN GAMES (pc_game.h): the game's own player in a borderless window between the wings ---- */
 static int menu_pick(const char *title, const char *const *items, int count, int selected);
 static void *native_window(void) {
@@ -5476,6 +5633,10 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
   // SPOILERS: kept per game for every supported game; the companion asks a save that never answered.
   spoilers_load(crc);
   pd_spoil = game.cfg ? &spoilers : NULL;
+  // HALL OF FAME: every game's record; this one's follows the save (GBA games the companion reads).
+  fame_load(crc, &game);
+  ui.fame = &fameBook;
+  uint32_t fameStoredAt = SDL_GetTicks();
   // CHEATS: GBA games (Game Boy games take none, as on Android); the companion's SETTINGS > CHEATS page.
   const bool cheatsOk = c->platform(c) == mPLATFORM_GBA;
   if (cheatsOk) {
@@ -6570,6 +6731,18 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
       }
       // SPOILERS: the species read count as seen; a new save is asked once it's been in the game a moment.
       pd_spoil_sample(&game, &snap);
+      // HALL OF FAME: progress kept as it moves; becoming champion takes the window's picture at the next present.
+      if (fameBook.current >= 0 && snap.valid) {
+        int fame = pd_fame_update(&fameBook.recs[fameBook.current], &game, &snap, (long long)time(NULL));
+        if (fame & PD_FAME_NEW_CHAMPION) {
+          fameShotWanted = true;
+          notice("Hall of Fame: you're the champion!");
+        }
+        if (fame || SDL_GetTicks() - fameStoredAt > 60000) {
+          fame_store();
+          fameStoredAt = SDL_GetTicks();
+        }
+      }
     }
     if (nuzlocke.dirty)
       nuz_store(crc);

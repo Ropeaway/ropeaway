@@ -61,7 +61,7 @@ void pd_share_compose(const struct pd_game* g, const uint32_t* card, int cw, int
         if (!g || !pd_draw_mon_icon_shiny(&c, g, info->species[i], info->shiny[i], ix, cy, 1, false))
             pd_draw_party_ball(&c, ix + (PD_ICON - 20) / 2, cy + (PD_ICON - 20) / 2);
         if (info->level[i] > 0) {
-            char lv[12];
+            char lv[16];
             snprintf(lv, sizeof lv, "Lv%d", info->level[i]);
             int lw = pd_text_width(lv);
             pd_text(&c, cx + (cellW - lw) / 2, cy + PD_ICON - 2, lv, f[2], f[3]);
