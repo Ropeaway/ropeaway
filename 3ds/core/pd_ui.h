@@ -23,6 +23,7 @@ struct pd_hunts;         // pd_hunt.h
 struct pd_mis_log;       // pd_missions.h
 struct pd_fame_book;     // pd_fame.h
 struct pd_journey;       // pd_journey.h
+struct pd_challenge_week; // pd_challenge.h
 struct pd_lvl_flow;      // pd_level_up.h
 struct pd_achievements;  // pd_achievements.h
 
@@ -47,6 +48,7 @@ enum pd_tab {
     PD_TAB_MISSIONS, // the game's own mission log (appended the same way)
     PD_TAB_FAME, // HALL OF FAME (the desktop host's; appended the same way)
     PD_TAB_JOURNEY, // JOURNEY (the desktop host's; appended the same way)
+    PD_TAB_CHALLENGES, // WEEKLY CHALLENGES (the desktop host's; appended the same way)
     PD_TAB_COUNT,
 };
 
@@ -211,7 +213,9 @@ struct pd_settings {
     bool stretch;      // ... and STRETCH: the game a little past its shape (at most VIEW_STRETCH_PERCENT) to fill
     int docked;        // ... and DOCKED (linux/docked.h): 0 AUTO, 1 ON, 2 OFF; a TV or monitor with a controller
     int uiSizeDocked;  // ... UI SIZE while DOCKED (the TV's own pick, LARGE to begin with)
-    int tvSafe;        // ... and TV SAFE AREA while DOCKED: 0 OFF, 1 SMALL (3% in from each edge), 2 LARGE (5%)
+    int tvSafe;        // ... TV SAFE AREA while DOCKED: 0 OFF, 1 SMALL (3% in from each edge), 2 LARGE (5%)
+    int discord;       // ... DISCORD STATUS (linux/discord_rpc.h): 0 OFF, 1 GAME, 2 DETAILS
+    bool challenges;   // ... and WEEKLY CHALLENGES (pd_challenge.h): this week's file downloaded, the WEEKLY tab
 };
 
 // BATTERY SAVER (the desktop host): AUTO saves only while the machine runs on its battery.
@@ -696,6 +700,9 @@ struct pd_ui {
     // JOURNEY: the host's timeline of this save (NULL = no JOURNEY tab), the kind kept (PD_J_*, PD_J_KINDS = all), scroll.
     struct pd_journey* journey;
     int journeyFilter, journeyScroll;
+    // WEEKLY CHALLENGES: this week's, with this save's progress (NULL = no WEEKLY tab), the list's scroll.
+    struct pd_challenge_week* challenges;
+    int challengeScroll;
     long long huntKey, huntNow;
     // ACHIEVEMENTS: the host's RetroAchievements (NULL = no tab), the filter (0 ALL, 1 LOCKED, 2 UNLOCKED), which page
     // is up (0 the list, 1 LEADERBOARDS, 2 a board) and each page's scroll.
