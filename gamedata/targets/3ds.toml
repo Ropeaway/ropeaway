@@ -928,6 +928,7 @@ values = { partyMenu = 0x0203B0A0, partyMenuGrid = true, monIconTable = 0x09A217
 
 [text.gaia_v3_2]
 species = 'speciesNamesGaia'
+moves = 'moveDataGaia'
 mapsecsRom = true
 
 [text.sword_shield]
