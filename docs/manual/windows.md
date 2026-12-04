@@ -954,6 +954,12 @@ at. The `HUD`'s `WILD` button wears a red pin while one is in. `WILD PIN`
 works in FireRed, LeafGreen and Emerald (English) and Monomyth, and reads
 `N/A` in other games. Turn it `OFF` to hide every `PIN`.
 
+The `MISSIONS` tab (under `MORE`) shows a game's own [mission log](missions.md):
+Unbound's Mission Log with its story line, the quest menu of Lazarus and Super
+Mariomon, and Odyssey's side quests (its tab says `QUESTS`). Click a mission to
+open it, and the button in the title picks which ones the list shows. It only
+reads the game.
+
 The `HUNT` tab (under `MORE`) counts a [shiny hunt](shiny-hunt.md) for you in
 Game Boy Color and GBA games: wild encounters, resets or hatched eggs, with your
 odds and play time. While a shiny is out, `LOAD STATE` and `RESTART GAME` wait a

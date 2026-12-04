@@ -29,7 +29,8 @@ the fork's README.
   in Game Boy and GBA games.
 - **Gameplay**: `WILD ENCOUNTERS`, `AUTO-RUN`, `RUN INDOORS`, `INSTANT TEXT`,
   `REUSABLE TMS`, `TRADE EVOS`, `QUICK HATCH` (Emerald), `LEVEL UP ALL` (Monomyth v1.0 and v1.1), `WILD PIN`, `SHINY ODDS`, `NUZLOCKE` (with its tab), the
-  [shiny hunt](shiny-hunt.md) counter (its `HUNT` tab and the `HUD`'s count), playing
+  [shiny hunt](shiny-hunt.md) counter (its `HUNT` tab and the `HUD`'s count), the
+  [mission log](missions.md) (its `MISSIONS` tab: Unbound, Lazarus, Super Mariomon, Odyssey), playing
   [without spoilers](spoilers.md) (`SPOILERS`), and
   `CHEATS` in GBA and DS games, with the `BUILT IN` cheats and imported cheat files.
 - **Sound**: `GAME VOLUME` and `MUTE GAME`.
