@@ -35,6 +35,7 @@ enum pd_new_feature {
     PD_NEW_LANGUAGE,    // SETTINGS > APP > LANGUAGE (pd_tr.h)
     PD_NEW_TIPS,        // SETTINGS > APP > TIPS (pd_tips.h)
     PD_NEW_COLLECTION,  // the desktop host's SETTINGS > LIBRARY > COLLECTION (linux/collection.h)
+    PD_NEW_VIEW,        // SETTINGS > SCREEN > VIEW (RETRO / MODERN)
     PD_NEW_COUNT
 };
 

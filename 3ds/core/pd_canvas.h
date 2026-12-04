@@ -28,6 +28,10 @@ void pd_unclip(struct pd_canvas* c);
 void pd_fill(struct pd_canvas* c, int x, int y, int w, int h, uint32_t color);
 // A filled rectangle whose corners step like the app's PixelRoundedShape(r).
 void pd_round_rect(struct pd_canvas* c, int x, int y, int w, int h, int r, uint32_t color);
+// pd_round_rect's shape mixed over what is already drawn: alpha 0 (nothing) - 255 (solid). VIEW MODERN's soft shadows.
+void pd_blend_round_rect(struct pd_canvas* c, int x, int y, int w, int h, int r, uint32_t color, int alpha);
+// One pixel mixed over what is there (clipped), alpha 0-255.
+void pd_blend_px(struct pd_canvas* c, int x, int y, uint32_t color, int alpha);
 // Nested rounded rects, outermost first, then the fill - the OPTION screen's
 // window frames (the app's drawLayeredBox). Returns the frame's total width.
 int pd_layered_box(struct pd_canvas* c, int x, int y, int w, int h, int r,

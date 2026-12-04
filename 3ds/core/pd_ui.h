@@ -173,6 +173,7 @@ struct pd_settings {
     bool ffNormal;   // FF MODE: NORMAL; off = SMART, 1x while the game waits for the player
     bool cheats;     // CHEATS: the game's file's codes on
     int theme;       // THEME: a pd_themes[] id
+    bool viewModern; // VIEW: MODERN (smooth cards on a soft page, pd_style's pd_modern) or RETRO (the pixel windows)
     // Hosts with hasCompanionView (the Linux / Windows host): where the companion goes, enum pd_companion_view, and
     // SIDE PANEL's lock (the panel kept beside the game).
     int companionView;
@@ -433,6 +434,7 @@ struct pd_host_info {
     bool quickHatchFits;     // the game's daycare step counter and party functions are known (Emerald)
     bool levelUpFits;        // LEVEL UP ALL: the game's records and tables are known (pd_lvl_tables_for)
     bool hasWildPin;         // the host shows WILD PIN (N/A unless wildPinFits)
+    bool hasView;            // the host shows VIEW (RETRO / MODERN) in SCREEN
     bool wildPinFits;        // the game's wild tables can be pinned (pd_wild_pin_offered)
     int wildPinSpecies;      // the species pinned on the player's map (0 = none) ...
     int wildPinMethod;       // ... and its enum pd_pin_method
