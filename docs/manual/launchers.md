@@ -31,7 +31,15 @@ and finds a game's save by its file name, as usual (see [Saves, backups and save
 
 ## Steam and Big Picture
 
-Steam can start one game or the game list:
+The quickest way is from PokeDaisy itself. Close Steam, then in the game list press `X` or right click on a game for its options
+and pick `ADD TO STEAM`, or pick `SETTINGS` > `LIBRARY` > `ADD ALL TO STEAM` for every game in the list. Each game
+gets its own entry in your Steam library, tagged `PokeDaisy`, that starts straight into it. Its tall box art becomes
+its cover and its icon. With a SteamGridDB key (`SETTINGS` > `LIBRARY` > `STEAMGRIDDB KEY`), the wide banner, the
+background picture and the logo come from SteamGridDB too, while you carry on. Art you set in Steam yourself is never
+replaced, and a game already in Steam is left as it is. Before it changes anything, PokeDaisy keeps a copy of Steam's
+list beside it, as `shortcuts.vdf.pokedaisy-backup`.
+
+To add one by hand instead:
 
 1. In Steam, pick `Games` > `Add a Non-Steam Game to My Library`, then `Browse` and find `PokeDaisy.exe`. Tick it and
    pick `Add Selected Programs`.
@@ -39,7 +47,7 @@ Steam can start one game or the game list:
 3. In `LAUNCH OPTIONS`, put the game's file in double quotes: `"D:\Games\GBA\My Game.gba"`. Leave it empty for the game
    list.
 
-Add PokeDaisy once for each game you want in your library. To give it its art, right-click it and pick `Manage` >
+Add PokeDaisy once for each game you want in your library this way. To give it its art, right-click it and pick `Manage` >
 `Set custom artwork`; your box art folder (see [Your game list](windows.md#your-game-list)) has a tall picture for each game already.
 For a whole folder of games at once, use Steam ROM Manager (below).
 
@@ -72,6 +80,9 @@ PokeDaisy's Linux zip runs on a Steam Deck:
 2. In Steam, add `PokeDaisy` from that folder as a non-Steam game (set the file picker to show all files), as above.
 3. In its `Properties`, `START IN` must be that folder: on Linux, PokeDaisy keeps its data where it starts. Put a game's
    file in `LAUNCH OPTIONS` to start straight into it.
+
+Or, still in Desktop Mode, quit Steam (Steam's menu, `Exit`), start PokeDaisy from its folder and use `ADD TO STEAM` or
+`ADD ALL TO STEAM` as above: every game gets its own entry, ready for Game Mode.
 
 Back in Game Mode, the game opens full screen at the Deck's 1280 x 800, with the Deck's controls as an Xbox pad. Pick
 the `Gamepad` layout in Steam's controller settings if a button does something odd. The touch screen works on the
