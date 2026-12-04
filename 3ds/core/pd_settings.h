@@ -11,6 +11,8 @@
 // The desktop host's ASPECT default: EXPAND (so AUTO ZOOM IN works from the start) where the app's is ORIGINAL. Set
 // before any load; a settings file's ORIGINAL then counts only if the player picked it (aspectpicked=1).
 extern bool pd_settings_expand_default;
+// false on a host whose companion has no HOME tab (the DS shell): a TAB BAR saved before HOME is kept as it was.
+extern bool pd_settings_has_home;
 // DARK MODE's default where the file doesn't say (the desktop host: on).
 extern bool pd_settings_dark_default;
 // DARK MODE AUTO: the host's look at the system's theme (1 dark, 0 light, -1 can't tell). NULL (the 3DS): no AUTO.

@@ -74,7 +74,9 @@ void DsCompanionUi::init(const std::string& directory,int legacyLayout,bool lega
       std::ifstream old(legacy);std::string line;
       while(std::getline(old,line))if(line.rfind("ds_layout=",0)==0){loadPath=legacy;break;}
     }
+    pd_settings_has_home=false; // no HOME here: keep the TAB BAR as it was saved
     loaded=pd_settings_load(&settings,loadPath.c_str());
+    pd_settings_has_home=true;
     if(!loaded){defaults();layout=std::clamp(legacyLayout,0,4);settings.hud=legacyHud;}
     std::ifstream file(loadPath);std::string line;
     while(std::getline(file,line)){
@@ -95,6 +97,8 @@ void DsCompanionUi::init(const std::string& directory,int legacyLayout,bool lega
   }
   if(companionButton==screenButton)screenButton=(companionButton+1)%4;
   if(hud_id()<0)settings.hudBtn=PD_BTN_NONE;
+  // HOME's bit means the core's default bar (a DS file never saves it): every DS tab, as before HOME.
+  if (settings.tabBar & (1<<PD_TAB_HOME)) settings.tabBar=dsTabs;
   settings.tabBar &= dsTabs;
   if (!settings.tabBar) settings.tabBar=dsTabs;
   pd_ui_init(&frame,&settings);pd_ui_init(&options,&settings);

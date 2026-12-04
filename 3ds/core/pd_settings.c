@@ -10,6 +10,7 @@
 const char* const pd_filter_names[PD_FILTERS] = {"OFF", "LCD", "LCD PAPER", "SCANLINES", "CRT", "SUBPIXEL"};
 const char* const pd_grid_names[PD_GRIDS] = {"SOFT", "MEDIUM", "STRONG"};
 bool pd_settings_expand_default = false;
+bool pd_settings_has_home = true;
 bool pd_settings_dark_default = false;
 const int PD_BACKUP_KEEPS[PD_BACKUP_KEEP_COUNT] = {1, 3, 5, 10, 20, 50};
 int (*pd_settings_system_dark)(void) = NULL;
@@ -331,7 +332,7 @@ bool pd_settings_load(struct pd_settings* s, const char* path) {
     }
     fclose(f);
     // A tab bar picked before HOME existed gets HOME first, once (tabshome: saved since, so a HOME taken off stays off).
-    if (tabsSeen && !homeSeen) s->tabBar = pd_settings_with_home(s->tabBar);
+    if (tabsSeen && !homeSeen && pd_settings_has_home) s->tabBar = pd_settings_with_home(s->tabBar);
     // FILTER: a settings.ini from before it had kinds keeps its LCD mask as SUBPIXEL.
     if (!filterSeen && s->lcdFilter) s->filter = PD_FILTER_SUBPIXEL;
     s->lcdFilter = s->filter == PD_FILTER_SUBPIXEL;
