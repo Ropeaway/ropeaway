@@ -211,6 +211,9 @@ Every change, one line each (a pull request that changes what the fork adds upda
 - **SKIP ANIMATIONS and RUN TOGGLE** on the desktop host: `GAMEPLAY` > `SKIP ANIMATIONS` keeps the game's own
   `BATTLE SCENE` off in the retail Gen 3 games (put back on when it's turned off), and the `RUN TOGGLE` hotkey flips
   `AUTO-RUN` with one press.
+- **SAVE BACKUPS screen** on the desktop host: a game's options in the game list list its save backups, each
+  checked (`OK` with play time and party for retail Gen 3 layouts, `DAMAGED`), and `RESTORE` one after backing up
+  the save in use; a game that starts with a damaged GBA save says so.
 - **COMPANION VIEW** on the desktop host: `BATTLE WINGS`, `WINDOW`, `SIDE PANEL`, `WINGS`, `GLASS DRAWER` and
   `STEP BACK`.
 - **Controllers**: hot plugging, several at once (a handheld's own controls and an Xbox pad together).

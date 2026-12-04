@@ -5656,6 +5656,18 @@ static void pc_play(const char *path) {
   pc_focus_self();
   held = pressed = 0;
 }
+/* SAVE BACKUPS' check of the save file at PATH (save_edit.h's SE_CHECK_*); OUT may be NULL. */
+static int save_check(const char *path, struct se_check *out) {
+  FILE *f = fopen(path, "rb");
+  if (out)
+    *out = (struct se_check){SE_CHECK_UNKNOWN, -1, -1, -1};
+  if (!f)
+    return SE_CHECK_UNKNOWN;
+  static uint8_t buf[0x20000 + 64];
+  size_t n = fread(buf, 1, sizeof buf, f);
+  fclose(f);
+  return se_check_gen3(buf, n, out);
+}
 /* SWITCH GAME: the game the player picked to go to next (run_game leaves, its caller starts this one), the game list's
  * games while one runs from it (NULL: SWITCH GAME reads the folders itself), and whether the running game came from
  * SWITCH GAME (it then goes straight back to where it was left). */
@@ -5850,6 +5862,9 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
     notice("Save backup failed; game not opened");
     goto cleanup;
   }
+  // SAVE BACKUPS' check: a GBA save whose slots are both broken is said so at once, with where to put one back.
+  if (c->platform(c) == mPLATFORM_GBA && save_check(sav, NULL) == SE_CHECK_DAMAGED)
+    notice("This save looks damaged. SAVE BACKUPS in the game's OPTIONS can put an earlier one back");
   struct VFile *sv = pocket_save_wrap(VFileOpen(sav, O_CREAT | O_RDWR), &saveStatus);
   if (!sv || !c->loadSave(c, sv)) {
     if (sv)
@@ -11295,6 +11310,98 @@ static void editor_save_path(const char *rom, char *out, size_t size) {
       snprintf(out, size, "%s", beside);
   }
 }
+/* SAVE BACKUPS (the game list's OPTIONS): the game's save copies, newest first, each checked (play time and party
+ * where it reads as a Gen 3 save), and RESTORE, which backs the save up first and sets the resume state aside. */
+static void backup_when(time_t when, char *out, size_t size) {
+  time_t now = time(NULL);
+  struct tm t, today;
+  pocket_localtime(&when, &t);
+  pocket_localtime(&now, &today);
+  char clock[16];
+  strftime(clock, sizeof clock, "%I:%M %p", &t);
+  const char *c = clock[0] == '0' ? clock + 1 : clock;
+  long days = (long)((now - (now % 86400)) - (when - (when % 86400))) / 86400; // whole days, near enough for the words
+  if (t.tm_year == today.tm_year && t.tm_yday == today.tm_yday)
+    snprintf(out, size, "TODAY %s", c);
+  else if (days <= 1 && (t.tm_yday + 1 == today.tm_yday || (today.tm_yday == 0 && t.tm_mon == 11 && t.tm_mday == 31)))
+    snprintf(out, size, "YESTERDAY %s", c);
+  else {
+    char day[32];
+    strftime(day, sizeof day, "%a %d %b", &t);
+    for (char *p = day; *p; p++)
+      *p = (char)toupper((unsigned char)*p);
+    snprintf(out, size, "%s %s", day, c);
+  }
+}
+static void backup_value(const char *path, char *out, size_t size) {
+  struct se_check k;
+  int status = save_check(path, &k);
+  if (status == SE_CHECK_OK && k.party >= 0)
+    snprintf(out, size, "OK %d:%02d, %d IN PARTY", k.hours, k.minutes, k.party);
+  else if (status == SE_CHECK_OK)
+    snprintf(out, size, "OK %d:%02d", k.hours, k.minutes);
+  else if (status == SE_CHECK_DAMAGED)
+    snprintf(out, size, "DAMAGED");
+  else
+    snprintf(out, size, "%s", pocket_exists(path) ? "SAVED" : "NONE");
+}
+static int editor_set_aside(const char *rom);
+static void save_backups_screen(const char *rom, const char *gameName) {
+  char save[1024];
+  editor_save_path(rom, save, sizeof save);
+  static struct pocket_backup list[64];
+  static char text[65][160];
+  const char *rows[65];
+  int selected = 0;
+  while (running) {
+    int n = pocket_backup_list(save, list, 64), count = 0;
+    char when[64], value[64];
+    backup_value(save, value, sizeof value);
+    snprintf(text[count], sizeof text[0], "NOW, IN USE\t%s", value);
+    rows[count] = text[count];
+    count++;
+    for (int i = 0; i < n; i++) {
+      backup_when(list[i].when, when, sizeof when);
+      backup_value(list[i].path, value, sizeof value);
+      snprintf(text[count], sizeof text[0], "%s\t%s", when, value);
+      rows[count] = text[count];
+      count++;
+    }
+    char title[160];
+    snprintf(title, sizeof title, "SAVE BACKUPS: %.100s", gameName);
+    int pick = menu_pick_hint(title,
+                              n ? "A copy is made each time the game starts with a changed save. Pick one to put it back."
+                                : "No backups yet: one is made each time the game starts with a changed save.",
+                              rows, count, selected);
+    if (pick < 0)
+      return;
+    selected = pick;
+    if (pick == 0) {
+      editor_say("SAVE BACKUPS", "This is the save the game uses now. Pick a backup below it to put that one back.");
+      continue;
+    }
+    const struct pocket_backup *b = &list[pick - 1];
+    if (strstr(rows[pick], "\tDAMAGED")) {
+      editor_say("SAVE BACKUPS", "That backup looks damaged too. Pick one marked OK.");
+      continue;
+    }
+    static const char *const ask[] = {"CANCEL", "RESTORE"};
+    backup_when(b->when, when, sizeof when);
+    char question[160];
+    snprintf(question, sizeof question, "RESTORE %s?", when);
+    if (menu_pick_hint(question, "The save in use now is backed up first, so you can come back to it.", ask, 2, 0) != 1)
+      continue;
+    if (!pocket_backup_restore(save, b->path, time(NULL))) {
+      editor_say("SAVE BACKUPS", "Couldn't put that backup back. Your save wasn't changed.");
+      continue;
+    }
+    int aside = editor_set_aside(rom);
+    editor_say("SAVE BACKUPS", aside < 0 ? "Restored. Start the game from its save (not CONTINUE) to play it."
+                                         : "Restored. The game starts from it next time; the save you had is the "
+                                           "newest backup.");
+    selected = 0;
+  }
+}
 /* A resume state from before an edit would bring the old save back with CONTINUE: set it aside. <0 when it couldn't. */
 static int editor_set_aside(const char *rom) {
   char states[1100];
@@ -12783,7 +12890,7 @@ static void steam_add_ui(struct library *l, int g) {
 }
 static int library_options(struct library *l, int g, bool *reload, bool *finding) {
   enum { OPT_PLAY, OPT_INFO, OPT_FAVORITE, OPT_ART, OPT_RENAME, OPT_RESET, OPT_EDIT, OPT_TRADE, OPT_LINK, OPT_SUPPORT,
-         OPT_HIDE, OPT_HIDE_FOLDER, OPT_SHORTCUT, OPT_STEAM };
+         OPT_HIDE, OPT_HIDE_FOLDER, OPT_SHORTCUT, OPT_STEAM, OPT_BACKUPS };
   (void)finding; // CHOOSE BOX ART no longer starts a search of its own
   const char *label = l->games.labels[g];
   char custom[256];
@@ -12835,8 +12942,13 @@ static int library_options(struct library *l, int g, bool *reload, bool *finding
   OPT(OPT_RENAME, "RENAME");
   if (hasName)
     OPT(OPT_RESET, "RESET NAME");
-  if (!pc_game_path(l->games.paths[g])) // a PC game's save is the game's own business
+  if (!pc_game_path(l->games.paths[g])) { // a PC game's save is the game's own business
     OPT(OPT_EDIT, "EDIT SAVE");
+    char newIni[1100];
+    snprintf(newIni, sizeof newIni, "%s/new.ini", root);
+    bool fresh = (pd_new_tags(newIni, (long long)time(NULL)) >> PD_NEW_SAVE_BACKUPS) & 1;
+    OPT(OPT_BACKUPS, fresh ? PD_MENU_NEW "SAVE BACKUPS\tCHECK AND RESTORE" : "SAVE BACKUPS\tCHECK AND RESTORE");
+  }
   if (trade_is_gba(l->games.paths[g])) {
     OPT(OPT_TRADE, "TRADE SAVES");
     OPT(OPT_LINK, "LINK PLAY");
@@ -12931,6 +13043,9 @@ static int library_options(struct library *l, int g, bool *reload, bool *finding
     break;
   case OPT_EDIT:
     save_editor(l->games.paths[g], l->games.names[g]);
+    break;
+  case OPT_BACKUPS:
+    save_backups_screen(l->games.paths[g], l->games.names[g]);
     break;
   case OPT_TRADE:
     trade_saves(l->games.paths[g], l->games.names[g]);

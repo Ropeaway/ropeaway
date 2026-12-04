@@ -27,6 +27,7 @@ enum pd_new_feature {
     PD_NEW_CHALLENGES,  // the WEEKLY tab's MORE tile (pd_challenge.h)
     PD_NEW_SLOW_MOTION, // SPEED OPTIONS > SLOW SPEED (and the SLOW HOLD / SLOW TOGGLE hotkeys)
     PD_NEW_SKIP_ANIMS,  // GAMEPLAY > SKIP ANIMATIONS (and the RUN TOGGLE hotkey)
+    PD_NEW_SAVE_BACKUPS, // the desktop game list's OPTIONS > SAVE BACKUPS (check and restore)
     PD_NEW_COUNT
 };
 
