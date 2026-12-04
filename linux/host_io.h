@@ -22,4 +22,14 @@ extern const char *pocket_backup_dir;
 /* SAVE BACKUPS: how many a save keeps (POCKET_BACKUP_KEEP to begin with; at least 1). */
 extern int pocket_backup_keep;
 bool pocket_save_backup(const char *savePath, time_t now);
+/* SAVE BACKUPS' list: SAVEPATH's copies, newest first, at most MAX; how many. WHEN is the time in the name. */
+struct pocket_backup {
+  char path[1400];
+  time_t when;
+};
+int pocket_backup_list(const char *savePath, struct pocket_backup *out, int max);
+/* RESTORE: BACKUPPATH's bytes become the save, through a temporary file and a rename. The save as it was is backed
+ * up first (pocket_save_backup at NOW), so a restore can be undone by restoring that copy. False and nothing
+ * changed when the copy can't be read or the save can't be backed up or written. */
+bool pocket_backup_restore(const char *savePath, const char *backupPath, time_t now);
 #endif

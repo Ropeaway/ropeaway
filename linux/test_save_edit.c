@@ -476,6 +476,46 @@ static void trade_round(const char *spec, const char *scratch) {
   remove(saveB);
 }
 
+
+/* SAVE BACKUPS' check on a made-up Emerald save: slot 0 whole (sectors summed as the game does), then three sectors
+ * broken, then nothing like a Gen 3 save. */
+static uint16_t test_sum(const unsigned char *p, int size) {
+  uint32_t sum = 0;
+  for (int i = 0; i + 4 <= size; i += 4)
+    sum += (uint32_t)p[i] | (uint32_t)p[i + 1] << 8 | (uint32_t)p[i + 2] << 16 | (uint32_t)p[i + 3] << 24;
+  return (uint16_t)((sum >> 16) + sum);
+}
+static void check_round(void) {
+  static unsigned char sav[0x20000];
+  memset(sav, 0, sizeof sav);
+  struct se_check c;
+  CHECK(se_check_gen3(sav, sizeof sav, &c) == SE_CHECK_UNKNOWN && c.hours == -1);
+  CHECK(se_check_gen3(sav, 100, NULL) == SE_CHECK_UNKNOWN);
+  const int sb2 = 0xF2C, sb1 = 0x3D88, storage = 0x83D0;
+  for (int id = 0; id < 14; id++) {
+    unsigned char *sec = sav + id * 0x1000;
+    int size = id == 0 ? sb2 : id <= 4 ? sb1 - (id - 1) * 0xF80 : storage - (id - 5) * 0xF80;
+    if (size > 0xF80)
+      size = 0xF80;
+    if (id == 0) {
+      sec[0x0E] = 14, sec[0x10] = 32; /* play time 14:32 */
+    }
+    if (id == 1)
+      sec[0x234] = 6; /* six in the party */
+    sec[0xFF4] = (unsigned char)id;
+    uint16_t sum = test_sum(sec, size);
+    sec[0xFF6] = (unsigned char)sum, sec[0xFF7] = (unsigned char)(sum >> 8);
+    sec[0xFF8] = 0x25, sec[0xFF9] = 0x20, sec[0xFFA] = 0x01, sec[0xFFB] = 0x08;
+    sec[0xFFC] = 1;
+  }
+  CHECK(se_check_gen3(sav, sizeof sav, &c) == SE_CHECK_OK && c.status == SE_CHECK_OK);
+  CHECK(c.hours == 14 && c.minutes == 32 && c.party == 6);
+  for (int id = 2; id < 5; id++)
+    sav[id * 0x1000 + 0x10] ^= 0xFF; /* three sectors' data changed, their sums not */
+  CHECK(se_check_gen3(sav, sizeof sav, &c) == SE_CHECK_DAMAGED && c.hours == -1);
+  puts("PASS save check: whole, damaged, unknown");
+}
+
 int main(void) {
 #ifdef POCKET_SAVE_EDIT_DS
   se_gen4_opener = se_open_gen4;
@@ -499,6 +539,7 @@ int main(void) {
   remove(rom);
   remove(save);
   puts("PASS save editor refuses what it doesn't know");
+  check_round();
 
   /* An edit sets the game's resume states aside (renamed, kept); other games' and the slot states stay. */
   char states[1100], path[1300];
