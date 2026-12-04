@@ -190,6 +190,7 @@ struct pd_settings {
     int appBackground;
     int companionBackground;
     int sideBars;
+    char font[64]; // MY LOOK's FONT TYPE: an added font's file under DATA/look/fonts ("" = PIXEL, the app's own)
     // Hosts with hasCompanionView (the Linux / Windows host): where the companion goes, enum pd_companion_view, and
     // SIDE PANEL's lock (the panel kept beside the game).
     int companionView;

@@ -89,6 +89,7 @@ void pd_settings_defaults(struct pd_settings* s) {
     s->language = PD_LANG_AUTO;
     s->shader = 0;
     s->shaderPreset[0] = 0;
+    s->font[0] = 0;
     s->colors = 0;
     s->dimCompanion = false;
     s->reduceMotion = false;
@@ -290,6 +291,14 @@ bool pd_settings_load(struct pd_settings* s, const char* path) {
         }
         else if (!strcmp(key, "shader")) int_in(value, 0, PD_SHADERS - 1, &s->shader);
         else if (!strcmp(key, "colors")) int_in(value, 0, PD_COLORS - 1, &s->colors);
+        else if (!strcmp(key, "font")) {
+            // A file's name under DATA/look/fonts: never a path.
+            size_t n = strcspn(value, "\r\n");
+            if (n < sizeof s->font && !memchr(value, '/', n) && !memchr(value, '\\', n) && value[0] != '.') {
+                memcpy(s->font, value, n);
+                s->font[n] = 0;
+            }
+        }
         else if (!strcmp(key, "shaderpreset")) {
             size_t n = strcspn(value, "\r\n");
             if (n < sizeof s->shaderPreset) {
@@ -441,6 +450,7 @@ bool pd_settings_save(const struct pd_settings* s, const char* path) {
     fprintf(f, "updatecheck=%d\nshader=%d\ncolors=%d\ndim=%d\nsavesbeside=%d\n", s->updateCheck ? 1 : 0, s->shader,
             s->colors, s->dimCompanion ? 1 : 0, s->savesBeside ? 1 : 0);
     fprintf(f, "shaderpreset=%s\n", s->shaderPreset);
+    fprintf(f, "font=%s\n", s->font);
     fprintf(f, "aspectpicked=%d\nfoeivs=%d\n", s->aspectPicked ? 1 : 0, s->foeIvs ? 1 : 0);
     fprintf(f, "lang=%s\n", pd_lang_code(s->language));
     fprintf(f, "battleinfo=%d\nbattleview=%d\n", s->battleInfo ? 1 : 0, s->battleViewInfo ? 1 : 0);

@@ -2,7 +2,7 @@
 // hand: change those and run `make -C 3ds tables`. The keys the 3DS / Linux code uses, in strcmp order (pd_tr.h).
 #include "pd_tr.h"
 
-const struct pd_tr_entry pd_tr_table[780] = {
+const struct pd_tr_entry pd_tr_table[787] = {
     { "  NONE", { "  NONE", "  AUCUN", "  KEINS", "  NESSUNO", "  NINGUNO", "  NENHUM", "  NENHUM" } },
     { "  UNAVAILABLE", { "  UNAVAILABLE", "  INDISPONIBLE", "  NICHT VERFÜGBAR", "  NON DISPONIBILE", "  NO DISPONIBLE", "  INDISPONÍVEL", "  INDISPONÍVEL" } },
     { " (WITH %s)", { " (WITH %s)", " (AVEC %s)", " (MIT %s)", " (CON %s)", " (CON %s)", " (COM %s)", " (COM %s)" } },
@@ -33,6 +33,7 @@ const struct pd_tr_entry pd_tr_table[780] = {
     { "ACHIEVEMENTS", { "ACHIEVEMENTS", "SUCCÈS", "ERFOLGE", "OBIETTIVI", "LOGROS", "CONQUISTAS", "CONQUISTAS" } },
     { "ACTIVE", { "ACTIVE", "EN COURS", "AKTIV", "ATTIVE", "ACTIVAS", "ATIVOS", "ATIVAS" } },
     { "ACTIVE ONLY", { "ACTIVE ONLY", "EN COURS SEULEMENT", "NUR LAUFENDE", "SOLO IN CORSO", "SOLO EN CURSO", "SÓ EM ANDAMENTO", "SÓ EM CURSO" } },
+    { "ADD A FONT", { "ADD A FONT", "AJOUTER UNE POLICE", "SCHRIFT HINZUFÜGEN", "AGGIUNGI UN CARATTERE", "AÑADIR FUENTE", "ADICIONAR FONTE", "ADICIONAR LETRA" } },
     { "ADD A GAME", { "ADD A GAME", "AJOUTER UN JEU", "SPIEL HINZUFÜGEN", "AGGIUNGI UN GIOCO", "AÑADIR JUEGO", "ADICIONAR JOGO", "ADICIONAR JOGO" } },
     { "ADD A THEME", { "ADD A THEME", "AJOUTER UN THÈME", "THEMA HINZUFÜGEN", "AGGIUNGI UN TEMA", "AÑADIR TEMA", "ADICIONAR TEMA", "ADICIONAR TEMA" } },
     { "ADD AN ITEM", { "ADD AN ITEM", "AJOUTER UN OBJET", "ITEM HINZUFÜGEN", "AGGIUNGI STRUMENTO", "AÑADIR UN OBJETO", "ADICIONAR ITEM", "ADICIONAR ITEM" } },
@@ -212,6 +213,7 @@ const struct pd_tr_entry pd_tr_table[780] = {
     { "FLY needs a new BADGE first.", { "FLY needs a new BADGE first.", "VOL demande d'abord un nouveau BADGE.", "FLIEGEN braucht erst einen neuen ORDEN.", "VOLO richiede prima una nuova MEDAGLIA.", "VUELO necesita antes una nueva MEDALLA.", "VOAR precisa antes de uma nova INSÍGNIA.", "VOAR precisa antes de uma nova INSÍGNIA." } },
     { "FOE", { "FOE", "ENNEMI", "GEGNER", "NEMICO", "ENEMIGO", "OPONENTE", "OPONENTE" } },
     { "FOE IVS", { "FOE IVS", "IV ENNEMIS", "GEGNER-DVS", "IV AVVERSARI", "IV RIVALES", "IVS DO OPONENTE", "IVS DO OPONENTE" } },
+    { "FONT TYPE", { "FONT TYPE", "TYPE DE POLICE", "SCHRIFTART", "TIPO DI CARATTERE", "TIPO DE LETRA", "TIPO DE FONTE", "TIPO DE LETRA" } },
     { "FOREST", { "FOREST", "FORÊT", "WALD", "FORESTA", "BOSQUE", "FLORESTA", "FLORESTA" } },
     { "FOUND IT", { "FOUND IT", "TROUVÉ", "GEFUNDEN", "TROVATO", "ENCONTRADO", "ENCONTREI", "ENCONTREI" } },
     { "FOUND IT?", { "FOUND IT?", "TROUVÉ ?", "GEFUNDEN?", "TROVATO?", "¿ENCONTRADO?", "ENCONTROU?", "ENCONTRASTE?" } },
@@ -447,6 +449,7 @@ const struct pd_tr_entry pd_tr_table[780] = {
     { "None here.", { "None here.", "Rien ici.", "Hier ist nichts.", "Niente qui.", "Nada por aquí.", "Nada aqui.", "Nada aqui." } },
     { "None left in the bag.", { "None left in the bag.", "Il n'y en a plus dans le sac.", "Keins mehr im Beutel.", "Non ce ne sono più nella borsa.", "No quedan en la mochila.", "Não sobrou nenhum na mochila.", "Não resta nenhum na mochila." } },
     { "None yet", { "None yet", "Aucun pour l'instant", "Noch keine", "Ancora nessuno", "Ninguno aún", "Nenhuma ainda", "Ainda nenhuma" } },
+    { "Not a font file: TTF or OTF only", { "Not a font file: TTF or OTF only", "Pas un fichier de police : TTF ou OTF seulement", "Keine Schriftdatei: nur TTF oder OTF", "Non è un file di carattere: solo TTF o OTF", "No es un archivo de fuente: solo TTF u OTF", "Não é um arquivo de fonte: só TTF ou OTF", "Não é um ficheiro de letra: só TTF ou OTF" } },
     { "Not a theme file: it isn't JSON", { "Not a theme file: it isn't JSON", "Pas un fichier de thème : ce n'est pas du JSON", "Keine Themendatei: kein JSON", "Non è un file di tema: non è JSON", "No es un archivo de tema: no es JSON", "Não é um arquivo de tema: não é JSON", "Não é um ficheiro de tema: não é JSON" } },
     { "Not found in the wild.", { "Not found in the wild.", "Introuvable à l'état sauvage.", "Nicht in freier Wildbahn zu finden.", "Non si trova allo stato selvatico.", "No aparece en estado salvaje.", "Não aparece em estado selvagem.", "Não aparece em estado selvagem." } },
     { "Not now: close the game's menus and battles first.", { "Not now: close the game's menus and battles first.", "Pas maintenant : fermez d'abord les menus et combats du jeu.", "Geht nicht, solange ein Menü offen ist oder ein Kampf läuft.", "Non ora: chiudi prima menu e lotte del gioco.", "Ahora no: cierra antes los menús y combates del juego.", "Agora não: feche antes os menus e batalhas do jogo.", "Agora não: feche antes os menus e batalhas do jogo." } },
@@ -482,6 +485,7 @@ const struct pd_tr_entry pd_tr_table[780] = {
     { "PICTURE", { "PICTURE", "IMAGE", "BILD", "IMMAGINE", "IMAGEN", "IMAGEM", "IMAGEM" } },
     { "PIN", { "PIN", "ÉPINGLER", "PINNEN", "FISSA", "FIJAR", "FIXAR", "FIXAR" } },
     { "PINK", { "PINK", "ROSE", "ROSA", "ROSA", "ROSA", "ROSA", "ROSA" } },
+    { "PIXEL", { "PIXEL", NULL, NULL, NULL, "PÍXEL", NULL, NULL } },
     { "PKMN DATA", { "PKMN DATA", "DONNÉES PKMN", "PKMN-DATEN", "DATI PKMN", "DATOS PKMN", "DADOS PKMN", "DADOS PKMN" } },
     { "PLACE", { "PLACE", "LIEU", "ORT", "LUOGO", "LUGAR", "LOCAL", "LOCAL" } },
     { "PLACES", { "PLACES", "LIEUX", "ORTE", "LUOGHI", "LUGARES", "LUGARES", "LUGARES" } },
@@ -513,6 +517,7 @@ const struct pd_tr_entry pd_tr_table[780] = {
     { "RECENT", { "RECENT", "RÉCENTS", "ZULETZT", "RECENTI", "RECIENTES", "RECENTES", "RECENTES" } },
     { "RED", { "RED", "ROUGE", "ROT", "ROSSO", "ROJO", "VERMELHO", "VERMELHO" } },
     { "REMOVE", { "REMOVE", "RETIRER", "ENTFERNEN", "RIMUOVI", "QUITAR", "REMOVER", "REMOVER" } },
+    { "REMOVE FONT?", { "REMOVE FONT?", "RETIRER LA POLICE ?", "SCHRIFT ENTFERNEN?", "RIMUOVERE IL CARATTERE?", "¿QUITAR LA FUENTE?", "REMOVER A FONTE?", "REMOVER A LETRA?" } },
     { "REMOVE PICTURE", { "REMOVE PICTURE", "RETIRER L'IMAGE", "BILD ENTFERNEN", "RIMUOVI IMMAGINE", "QUITAR IMAGEN", "REMOVER IMAGEM", "REMOVER IMAGEM" } },
     { "REMOVE PICTURE?", { "REMOVE PICTURE?", "RETIRER L'IMAGE ?", "BILD ENTFERNEN?", "RIMUOVERE L'IMMAGINE?", "¿QUITAR LA IMAGEN?", "REMOVER A IMAGEM?", "REMOVER A IMAGEM?" } },
     { "RENAME", { "RENAME", "RENOMMER", "UMBENENNEN", "RINOMINA", "RENOMBRAR", "RENOMEAR", "MUDAR NOME" } },
@@ -697,6 +702,8 @@ const struct pd_tr_entry pd_tr_table[780] = {
     { "Take one step and it hatches.", { "Take one step and it hatches.", "Faites un pas et il éclot.", "Mach einen Schritt, dann schlüpft es.", "Fai un passo e si schiude.", "Da un paso y eclosionará.", "Dê um passo e ele choca.", "Dá um passo e ele choca." } },
     { "That file is empty", { "That file is empty", "Ce fichier est vide", "Die Datei ist leer", "Il file è vuoto", "El archivo está vacío", "O arquivo está vazio", "O ficheiro está vazio" } },
     { "That file is too big for a theme", { "That file is too big for a theme", "Ce fichier est trop gros pour un thème", "Die Datei ist zu groß für ein Thema", "Il file è troppo grande per un tema", "El archivo es demasiado grande para un tema", "O arquivo é grande demais para um tema", "O ficheiro é demasiado grande para um tema" } },
+    { "That font file is damaged", { "That font file is damaged", "Ce fichier de police est abîmé", "Die Schriftdatei ist beschädigt", "Il file di carattere è danneggiato", "El archivo de fuente está dañado", "O arquivo de fonte está danificado", "O ficheiro de letra está danificado" } },
+    { "That font has no letters in it", { "That font has no letters in it", "Cette police n'a aucune lettre", "Die Schrift enthält keine Buchstaben", "Il carattere non ha lettere", "La fuente no tiene letras", "A fonte não tem letras", "A letra não tem caracteres" } },
     { "The POKéDEX shows once the game", { "The POKéDEX shows once the game", "Le POKéDEX s'affiche quand le jeu", "Der POKéDEX erscheint, sobald das Spiel", "Il POKéDEX appare quando il gioco", "La POKéDEX aparece cuando el juego", "A POKéDEX aparece quando o jogo", "A POKéDEX aparece quando o jogo" } },
     { "The QUICK MENU opens the PC, flies, gets on your bike or saves a state without leaving the field.", { "The QUICK MENU opens the PC, flies, gets on your bike or saves a state without leaving the field.", "Le MENU RAPIDE ouvre le PC, fait voler, sort le vélo ou sauve un état sans quitter la carte.", "Das SCHNELLMENÜ öffnet den PC, fliegt, steigt aufs Rad oder sichert einen Savestate, direkt unterwegs.", "Il MENU RAPIDO apre il PC, vola, prende la bici o salva uno stato senza lasciare la mappa.", "El MENÚ RÁPIDO abre el PC, vuela, saca la bici o guarda un estado sin salir del mapa.", "O MENU RÁPIDO abre o PC, voa, pega a bicicleta ou salva um estado sem sair do mapa.", "O MENU RÁPIDO abre o PC, voa, tira a bicicleta ou guarda um estado sem sair do mapa." } },
     { "The bag is empty.", { "The bag is empty.", "Le sac est vide.", "Der Beutel ist leer.", "La borsa è vuota.", "La mochila está vacía.", "A mochila está vazia.", "A mochila está vazia." } },
@@ -784,4 +791,4 @@ const struct pd_tr_entry pd_tr_table[780] = {
     { "♀ ONLY", { "♀ ONLY", "♀ SEULEMENT", "NUR ♀", "SOLO ♀", "SOLO ♀", "SÓ ♀", "SÓ ♀" } },
     { "♂ ONLY", { "♂ ONLY", "♂ SEULEMENT", "NUR ♂", "SOLO ♂", "SOLO ♂", "SÓ ♂", "SÓ ♂" } },
 };
-const int pd_tr_table_count = 780;
+const int pd_tr_table_count = 787;

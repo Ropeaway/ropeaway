@@ -121,6 +121,9 @@ The app shows every license below in full under Settings > LICENSES.
   Atkinson Hyperlegible Bold, drawn the same way.
 - stb_image 2.30 (third_party/stb/stb_image.h; the desktop host's box art and MY LOOK pictures), Sean Barrett, MIT License or public
   domain (its own choice of either, at the end of the file).
+- stb_truetype 1.28 (third_party/stb/stb_truetype.h; the desktop host's MY LOOK fonts), Sean Barrett, MIT License or public
+  domain (its own choice of either, at the end of the file). Changed for PokeDaisy: a CFF font is read within its own
+  table (stbtt__find_table_len).
 - PokeAPI (https://pokeapi.co), BSD 3-Clause: the National Dex species list
   (third_party/licenses/PokeAPI-BSD-3-Clause.txt).
 - AndroidX, Jetpack Compose, Kotlin, kotlinx.coroutines and Apache Commons
