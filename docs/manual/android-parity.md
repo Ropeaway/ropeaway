@@ -32,6 +32,9 @@ the fork's README.
   [shiny hunt](shiny-hunt.md) counter (its `HUNT` tab and the `HUD`'s count), playing
   [without spoilers](spoilers.md) (`SPOILERS`), and
   `CHEATS` in GBA and DS games, with the `BUILT IN` cheats and imported cheat files.
+- **Battles**: the `BATTLE` tab's buttons press the game's own menus, and
+  [`BATTLE BUTTONS`](battle.md#on-one-screen-battle-buttons) put `FIGHT`,
+  `POKéMON` and `RUN` over the game on your turn.
 - **Sound**: `GAME VOLUME` and `MUTE GAME`.
 - **Look**: `THEME` and `DARK MODE`.
 - **Saves**: a backup of your save each time a game starts, `RESUME GAMES`, and
@@ -76,8 +79,7 @@ and Berry Pots, and the `DEX` tab in Modern Emerald.
   Game Boy and Game Boy Advance games earn achievements, and the game menu
   lists them (see [Windows](windows.md#retroachievements)).
 - The rest of the `MAKEOVER` group: `PLAYER LOOK`, `RIVAL LOOK`, `TEXT LOOK` and `FOLLOWER`. `DAY AND NIGHT` is in.
-- `BATTLE BUTTONS` over the game (the desktop's `BATTLE WINGS` keep the battle
-  beside it instead), `OVERLAY` frames and touch control skins.
+- `OVERLAY` frames and touch control skins.
 - Feature tips and the app's other languages: the desktop version is in English.
 
 If something you use on Android matters to you on a PC, ask for it on the

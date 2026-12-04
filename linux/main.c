@@ -16,6 +16,7 @@
 #include "pd_rom_tweaks.h"
 #include "pd_wild_pin.h"
 #include "pd_hunt.h"
+#include "pd_binput.h"
 #include "pd_level_up.h"
 #include "pd_spoilers.h"
 #include "pd_ui.h"
@@ -1652,9 +1653,11 @@ void pd_host_point(float nx, float ny, float *px, float *py) {
   *px = tx + rotW / 2.0f;
   *py = ty + rotH / 2.0f;
 }
+static void battle_buttons_present(void);
 static void timed_present(void) {
   uint64_t t = SDL_GetPerformanceCounter();
   render_lcd();
+  battle_buttons_present();
   screenshot_now();
   host_present();
   presentMs += (double)(SDL_GetPerformanceCounter() - t) * 1000.0 / SDL_GetPerformanceFrequency();
@@ -1880,6 +1883,10 @@ static uint32_t gameSavedAt;  // the game's own last save this run, else when th
 static bool gameSavedYet;     // the game has saved since it started
 static struct pd_nuzlocke nuzlocke; // NUZLOCKE's run (nuz_load / nuz_store below)
 static struct pd_hunts hunts;       // SHINY HUNT: the running game's hunts (hunts_load / hunts_store below)
+/* The battle's touch controls (pd_binput.h, the app's BattleInputController): the companion's BATTLE tab and BATTLE
+ * BUTTONS press the game's own menus with keys a player could press, a frame at a time in the run loop. */
+static struct pd_binput battleIn;
+static bool battleBusyWas; // pd_binput_busy as last seen (a pick from the companion closes it)
 static bool huntsOn;                // the running game has them (pd_hunts_supports)
 // LEVEL UP ALL (pd_level_up.h): the roster read when its row is tapped, its plans and answers. Monomyth only.
 static struct pd_lvl_flow levelUpFlow;
@@ -2123,6 +2130,79 @@ static void present_hud_game(const struct pd_game *g, const struct pd_snapshot *
     hudAtScale = scale;
   }
   timed_present();
+}
+/* BATTLE BUTTONS (the app's BattleButtons.kt): FIGHT / POKéMON / RUN at the game's top right while a battle waits
+ * for the player's pick, and the move or party list they open, drawn by the core (pd_ui_battle_buttons) at the
+ * companion's canvas scale over QUICK_CLEAR. bbUi is a pd_ui of its own (its tab stays BATTLE) so the companion's
+ * page, scroll and focus aren't touched; its taps go to the same battle input the BATTLE tab drives. */
+static struct pd_ui bbUi;
+static bool bbOn;                    // drawn this frame (set before the game's present)
+static bool bbInGame;                // a view with panels: kept inside the game's picture, off the wing beside it
+static const struct pd_game *bbGame;
+static const struct pd_snapshot *bbSnap;
+static uint32_t bbPixels[CANVAS_MAX_W * CANVAS_MAX_H];
+static SDL_Texture *bbTexture;
+static SDL_Rect bbAt;   // where they were last drawn, in the renderer's pixels (w 0: not shown)
+static int bbScale = 1; // ... at this many pixels per canvas pixel
+static void battle_buttons_present(void) {
+  bbAt.w = 0;
+  if (!bbOn || !bbGame || !bbSnap || lastGameRect.w <= 0 || canvasW <= 0 || canvasH <= 0)
+    return;
+  int ow, oh;
+  SDL_GetRendererOutputSize(renderer, &ow, &oh);
+  int scale = ow / canvasW < oh / canvasH ? ow / canvasW : oh / canvasH;
+  if (scale < 1)
+    scale = 1;
+  // From the game's left edge to the window's right one: the buttons sit right of a narrow game, over a wide one
+  // (with wings, at the game's own top right).
+  SDL_Rect area = {lastGameRect.x, lastGameRect.y, bbInGame ? lastGameRect.w : ow - lastGameRect.x, lastGameRect.h};
+  if (area.y < 0)
+    area.h += area.y, area.y = 0;
+  if (area.y + area.h > oh)
+    area.h = oh - area.y;
+  int w = area.w / scale, h = area.h / scale;
+  if (w > CANVAS_MAX_W)
+    w = CANVAS_MAX_W;
+  if (h > CANVAS_MAX_H)
+    h = CANVAS_MAX_H;
+  if (w < 120 || h < 120)
+    return;
+  if (!bbTexture) {
+    bbTexture = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_ARGB8888, SDL_TEXTUREACCESS_STREAMING, CANVAS_MAX_W,
+                                  CANVAS_MAX_H);
+    if (!bbTexture)
+      return;
+    SDL_SetTextureBlendMode(bbTexture, SDL_BLENDMODE_BLEND);
+  }
+  struct pd_canvas bc;
+  pd_canvas_init(&bc, w, h, bbPixels);
+  for (int i = 0; i < w * h; i++)
+    bbPixels[i] = QUICK_CLEAR;
+  pd_ui_battle_buttons(&bbUi, &bc, bbGame, bbSnap, QUICK_CLEAR);
+  quick_finish(&bc);
+  SDL_UpdateTexture(bbTexture, &(SDL_Rect){0, 0, w, h}, bbPixels, w * 4);
+  SDL_Rect at = {area.x + area.w - w * scale, area.y, w * scale, h * scale};
+  SDL_RenderCopy(renderer, bbTexture, &(SDL_Rect){0, 0, w, h}, &at);
+  bbAt = at;
+  bbScale = scale;
+}
+/* A click at (x, y) in the renderer's pixels on the BATTLE BUTTONS: true if they took it. One that hits nothing
+ * while a list is open closes the list, as a tap beside the app's does. */
+static bool battle_buttons_click(float x, float y) {
+  if (bbAt.w <= 0 || x < bbAt.x || y < bbAt.y || x >= bbAt.x + bbAt.w || y >= bbAt.y + bbAt.h)
+    return false;
+  int cx = (int)((x - bbAt.x) / bbScale), cy = (int)((y - bbAt.y) / bbScale);
+  pd_ui_touch(&bbUi, cx, cy, true);
+  if (bbUi.pressedId != -1) {
+    pd_ui_touch(&bbUi, cx, cy, false);
+    return true;
+  }
+  pd_ui_touch(&bbUi, cx, cy, false);
+  if (bbUi.battleChoosingMove || bbUi.battleChoosingMon) {
+    bbUi.battleChoosingMove = bbUi.battleChoosingMon = false;
+    return true;
+  }
+  return false;
 }
 /* The game menu (resume, states, quit): an OPTION window over the game's
  * picture, EXPAND's edges and all, dimmed behind it - the companion's canvas
@@ -5496,6 +5576,11 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
   hunts_load(crc);
   ui.hunts = huntsOn ? &hunts : NULL;
   uint32_t huntStoredAt = SDL_GetTicks();
+  // BATTLE: FIGHT / BAG / POKéMON / RUN, the moves and a switch from the companion, where the game's menus are known.
+  pd_binput_init(&battleIn, &game, read_memory, write_memory, c);
+  ui.battleInput = pd_binput_available(&battleIn) ? &battleIn : NULL;
+  pd_ui_init(&bbUi, &settings);
+  bbUi.battleInput = ui.battleInput;
   // SPOILERS: kept per game for every supported game; the companion asks a save that never answered.
   spoilers_load(crc);
   pd_spoil = game.cfg ? &spoilers : NULL;
@@ -5597,6 +5682,7 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
   uint32_t hatchPers = 0;
   host.hasResume = true;
   host.hasRumble = true;
+  host.hasBattleButtons = ui.battleInput != NULL;
   host.hasPerGame = true;
   host.hasSaver = true;
   host.perGame = *gameConfig != 0;
@@ -5831,6 +5917,9 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
     // a battle).
     // A tap on a HUD target (a party slot, the minimap, the balls, PC, BAG, WILD, COMPANION) presses it, as the HUD
     // hotkey's A does.
+    // A click on the BATTLE BUTTONS over the game picks there.
+    if (wingClicked && !companion && !menuOpen && !quickOpen && battle_buttons_click(wingClickX, wingClickY))
+      wingClicked = false;
     int hudTapped = -1;
     if (wingClicked && !companion && !menuOpen && !quickOpen && hudShown) {
       hudTapped = hud_target_at(wingClickX, wingClickY);
@@ -6410,6 +6499,13 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
         confirmMenu.title = "Load state? Current progress will rewind.";
         confirmMenu.selected = 0;
       }
+      // A pick on the BATTLE tab is the game's to play: the companion steps aside for it (the game waits under it).
+      bool battleBusy = ui.battleInput && pd_binput_busy(&battleIn);
+      if (battleBusy && !battleBusyWas && !menuOpen && ui.tab == PD_TAB_BATTLE) {
+        companion = false;
+        c->setKeys(c, 0);
+      }
+      battleBusyWas = battleBusy;
     } else {
       bool fast = (ff || ffHeld) && !rewinding &&
                   (settings.ffNormal || !smart_slows(c, &game, snap.inBattle || (fieldFlags & PK_FIELD_BATTLE)));
@@ -6447,6 +6543,7 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
       }
       muted = rewinding || clipOn || (racing && songState == FFM_COMING) || (racing && !settings.ffAudio);
       static unsigned turboTick;
+      static bool battleWas; // the battle controls pressed last frame: their keys come off again
       uint32_t playerKeys = (quickOpen || hudFocus) ? 0 : (held & ~hotkeyMask & 1023) | turbo_keys(turboTick++);
       // AUTO-RUN: B flipped while walking on the player's own field (holding it walks), as on the 3DS and Android -
       // never in a script, a battle, a menu or on a bike (the Acro Bike's wheelie is B).
@@ -6500,8 +6597,17 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
           rewindTick = 0;
           pk_rewind_append(&rewindRing, c);
         }
+        // The battle's touch controls: their presses this frame; while they steer, the player's keys stay out.
+        if (ui.battleInput && !rewinding) {
+          bool steering = false;
+          uint32_t script = pd_binput_tick(&battleIn, &steering);
+          if (script || steering || battleWas)
+            c->setKeys(c, steering ? script : playerKeys | script | (gameKeyFrames > 0 ? gameKeys : 0));
+          battleWas = script || steering;
+        }
         c->runFrame(c);
         ra_frame();
+        battleBusyWas = ui.battleInput && pd_binput_busy(&battleIn);
         if (gameKeyFrames > 0 && --gameKeyFrames == 0)
           c->setKeys(c, (quickOpen || hudFocus) ? 0 : (held & ~hotkeyMask & 1023) | turbo_keys(turboTick));
         if (c->platform(c) == mPLATFORM_GBA)
@@ -6564,7 +6670,9 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
     }
     // The companion's data: fresh when it opens (it pauses the game), else twice a
     // second - read through the bus byte by byte, every frame cost frame time.
-    if (!snap.valid || (companion && !companionWas) || (!companion && frames % 30 == 0)) {
+    // ... and at once when the battle starts waiting for something else, so its controls follow it.
+    bool battleMoved = ui.battleInput && snap.valid && pd_binput_state(&battleIn) != snap.battleState;
+    if (!snap.valid || (companion && !companionWas) || (!companion && frames % 30 == 0) || battleMoved) {
       pd_snapshot_read(&snap, &game, read_memory, c);
       panelGen++;
       // WILD PIN: one map's; on another, the slots go back.
@@ -6741,6 +6849,7 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
     // With the companion open the game stands still, so the view keeps a companion open only while it is drawn.
     view_update(&settings, companion && (!menuOpen || menuOpen == 4), viewBattle, gw, gh);
     gameView = &viewShown;
+    bbOn = false;
     if (quickOpen && !companion) {
       companion_canvas();
       const char *const *rows = flyList ? flyNames : repelList ? repelNames : NULL;
@@ -6783,6 +6892,12 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
       }
       present_view_companion(&game, &snap, viewBattle, gw, gh);
     } else {
+      bbOn = !settings.battleButtonsOff && ui.battleInput && pd_ui_battle_buttons_show(&bbUi, &snap);
+      if (!bbOn) // a list is opened afresh each turn
+        bbUi.battleChoosingMove = bbUi.battleChoosingMon = false;
+      bbGame = &game;
+      bbSnap = &snap;
+      bbInGame = view_has_panels(&viewShown);
       bool field = (fieldFlags & PK_FIELD_KNOWN) && !(fieldFlags & (PK_FIELD_LOCKED | PK_FIELD_BATTLE)) &&
                    (!wideSupported || pk_wide_scene() == PK_WIDE_SCENE_FIELD) && flyStage == 0;
       hudFieldFrames = field ? hudFieldFrames + 1 : 0;

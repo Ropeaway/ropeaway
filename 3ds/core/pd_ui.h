@@ -129,6 +129,7 @@ struct pd_settings {
     int shinyOdds;        // SHINY ODDS: an index into PD_SHINY_LABELS, 0 = NORMAL
     int batterySaver; // BATTERY SAVER: enum pd_battery_saver
     bool hidePcHints; // CONTROL HINTS off: no controls in the bar under a PC game's picture
+    bool battleButtonsOff; // BATTLE BUTTONS off (on at first): no FIGHT / POKéMON / RUN over the game in a battle
     bool rumble;      // RUMBLE: the controller buzzes as a battle starts, harder for a shiny foe, and for rumble carts
     bool resumeGames; // RESUME GAMES: a state on leaving a game, offered back (CONTINUE) at its next start
     bool levelCap;   // LEVEL CAP: party levels past the next boss's top level show orange (a Nuzlocke's rule)
@@ -330,6 +331,7 @@ struct pd_host_info {
     int zoomCount, zoomLevel;
     int zoomPercent[PD_ZOOM_MAX];
     bool hasHud;         // Optional: the host draws the HUD over the game (its SETTINGS row)
+    bool hasBattleButtons; // Optional: the host draws BATTLE BUTTONS over the game (its SETTINGS row)
     bool hasLookAround;  // Optional: the host's EXPAND follows the right stick (LOOK AROUND's row)
     bool hasCompanionView; // Optional: COMPANION VIEW's row (settings.companionView) ...
     // ... opening LAYOUT's drawn picker when the host hands its layouts over (else a plain pick-list), one per
@@ -798,6 +800,14 @@ void pd_ui_party_summary_control(struct pd_ui*, const struct pd_snapshot*, int d
 void pd_ui_focus_move(struct pd_ui* ui, int direction);
 void pd_ui_focus_press(struct pd_ui* ui);
 bool pd_ui_back(struct pd_ui* ui);
+// BATTLE BUTTONS (pd_ui_battle_controls.c): whether they show now (a single battle waiting for the player's command,
+// with ui->battleInput), and the buttons or the open list drawn over [c] at its top right. A ui of its own (not the
+// companion's), its taps through pd_ui_touch as usual.
+bool pd_ui_battle_buttons_show(const struct pd_ui* ui, const struct pd_snapshot* s);
+// clear: the colour the host filled the canvas with (left alone, it shows the game); a greyed button's pixels come out
+// with their opacity in the top byte (0: solid), the desktop HUD's convention.
+void pd_ui_battle_buttons(struct pd_ui* ui, struct pd_canvas* c, const struct pd_game* g, const struct pd_snapshot* s,
+                          uint32_t clear);
 // The last thing the player asked the host for (once), or PD_ACTION_NONE.
 enum pd_action pd_ui_take_action(struct pd_ui* ui);
 // Time passing (milliseconds since the last call): true when something on
