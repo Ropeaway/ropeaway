@@ -116,8 +116,11 @@ enum {
     HIT_SPOIL_SHOW = 47500, // SPOILERS: a shut DEX entry's SHOW IT
     HIT_SPOIL_MOVE = 47510, // + a hidden move drawn on DEX > MOVES (up to PD_LEVEL_MOVES_MAX)
     HIT_LVL_STEP = 47600,   // + 0..3: LEVEL UP ALL's PICK A LEVEL -10 / -1 / +1 / +10
-    HIT_ACH_ROW = 47700,    // + ACHIEVEMENTS' leaderboard row (up to PD_ACH_BOARDS)
-    HIT_ACH_LIST = 47790,   // its list (a drag scrolls it)
+    HIT_MIS_ROW = 47700,    // + a mission's index (up to PD_MIS_MAX)
+    HIT_MIS_LIST = 47850,   // MISSIONS' list (a drag scrolls it)
+    HIT_MIS_FILTER = 47851, // its filter button
+    HIT_ACH_ROW = 47900,    // + ACHIEVEMENTS' leaderboard row (up to PD_ACH_BOARDS)
+    HIT_ACH_LIST = 47990,   // its list (a drag scrolls it)
     HIT_ACH_FILTER, HIT_ACH_BOARDS, HIT_ACH_BACK, HIT_ACH_RETRY,
     HIT_HOME_SLOT = 6200,      // + party slot: HOME's party card
     HIT_HOME_MAP = 6210,       // HOME's MAP card
@@ -225,7 +228,7 @@ bool ui_cheats_act(struct pd_ui* ui, int id);
 int ui_settings_follow(int scroll, int y, int height);
 
 // The tabs TAB BAR offers, in the bar's order.
-#define UI_BAR_CHOICES 12
+#define UI_BAR_CHOICES 13
 extern const enum pd_tab UI_BAR_CHOICE[UI_BAR_CHOICES];
 const char* ui_tab_label(enum pd_tab t);
 
@@ -345,6 +348,13 @@ extern const struct pd_art PD_TAB_HUNT_ART;
 void ui_achievements_tab(struct pd_ui* ui, struct pd_canvas* c);
 void ui_achievements_overlay(struct pd_ui* ui, struct pd_canvas* c);
 bool ui_achievements_act(struct pd_ui* ui, int id);
+// MISSIONS (pd_ui_missions.c).
+void ui_missions_tab(struct pd_ui* ui, struct pd_canvas* c, const struct pd_game* g);
+void ui_missions_overlay(struct pd_ui* ui, struct pd_canvas* c);
+bool ui_missions_act(struct pd_ui* ui, int id);
+bool ui_missions_available(const struct pd_ui* ui);
+const char* ui_missions_label(const struct pd_ui* ui); // MISSIONS, or QUESTS where the game says so
+extern const struct pd_art PD_TAB_MISSIONS_ART;
 // A party slot's gravestone, at (x, y) 11 x 12 times [scale], when NUZLOCKE has [m] out of the run.
 void ui_grave_mark(const struct pd_ui* ui, struct pd_canvas* c, const struct pd_mon* m, int x, int y, int scale);
 // SETTINGS' pick-list and yes / cancel windows, for other tabs' overlays.

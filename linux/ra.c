@@ -1,5 +1,5 @@
-/* GPL-3.0, see ../NOTICE. RetroAchievements (ra.h): rc_client, the server calls on threads, the GB / GBA memory maps
- * as the Android app reads them (app/src/main/cpp/pokedaisy_ra.c). */
+/* GPL-3.0, see ../NOTICE. RetroAchievements (ra.h): rc_client, the server calls on threads, the GB / GBA / DS memory
+ * maps as the Android app reads them (app/src/main/cpp/pokedaisy_ra.c, pk_ra_memory.c). */
 #include "ra.h"
 #include "product.h"
 #include "http.h"
@@ -26,7 +26,9 @@
 
 static rc_client_t *client;
 static struct mCore *core;
+static struct ra_ds_memory ds; /* a DS game's console (ds.ram NULL: not a DS game) */
 static void (*toast)(const char *);
+static char pausedWhy[96];
 static char iniPath[1100], agent[200], userName[64], loginError[160];
 static enum ra_login loginState = RA_LOGGED_OUT;
 static bool gameActive, paused;
@@ -155,9 +157,45 @@ static uint32_t read_gb(uint32_t address, uint8_t *buffer, uint32_t num) {
   return done;
 }
 
+uint32_t ra_ds_read(const uint8_t *ram, size_t ramSize, const uint8_t *dtcm, uint32_t address, uint8_t *buffer,
+                    uint32_t num) {
+  uint32_t done = 0;
+  while (done < num) {
+    uint32_t a = address + done, n;
+    if (a < 0x400000) { // main RAM (0x02000000)
+      if (!ram || a >= ramSize)
+        break;
+      n = (uint32_t)(ramSize < 0x400000 ? ramSize : 0x400000) - a;
+      if (n > num - done)
+        n = num - done;
+      memcpy(buffer + done, ram + a, n);
+    } else if (a < 0x1000000) { // the DSi's extra RAM: none on a DS
+      n = 0x1000000 - a;
+      if (n > num - done)
+        n = num - done;
+      memset(buffer + done, 0, n);
+    } else if (a < 0x1004000) { // the ARM9's data TCM
+      if (!dtcm)
+        break;
+      n = 0x1004000 - a;
+      if (n > num - done)
+        n = num - done;
+      memcpy(buffer + done, dtcm + (a - 0x1000000), n);
+    } else
+      break;
+    done += n;
+  }
+  return done;
+}
+
 /* RA's GBA map: $000000 IWRAM, $008000 EWRAM, $048000 the cart's save RAM. */
 static uint32_t read_memory(uint32_t address, uint8_t *buffer, uint32_t num, rc_client_t *c) {
   (void)c;
+  if (ds.ram) {
+    size_t size = 0;
+    const uint8_t *ram = ds.ram(ds.ctx, &size);
+    return ra_ds_read(ram, size, ds.dtcm ? ds.dtcm(ds.ctx) : NULL, address, buffer, num);
+  }
   if (!core)
     return 0;
   if (core->platform(core) == mPLATFORM_GB)
@@ -191,6 +229,12 @@ static uint32_t read_memory(uint32_t address, uint8_t *buffer, uint32_t num, rc_
 static void say(const char *s) {
   if (toast)
     toast(s);
+}
+
+ra_say_fn ra_set_say(ra_say_fn fn) {
+  ra_say_fn was = toast;
+  toast = fn;
+  return was;
 }
 
 static void event(const rc_client_event_t *e, rc_client_t *c) {
@@ -388,7 +432,16 @@ static void game_loaded(int result, const char *error, rc_client_t *c, void *dat
     snprintf(line, sizeof line, "RetroAchievements: no achievements for this ROM yet");
   say(line);
   if (gameActive && paused)
-    say("Achievements are paused while SHINY ODDS is raised");
+    say(pausedWhy[0] ? pausedWhy : "Achievements are paused");
+}
+
+/* Looks a set up by [hash], kept for a sign-in later (ra_pump) while signed out. */
+static void load_hash(const char *hash) {
+  memcpy(loadedHash, hash, sizeof loadedHash);
+  if (loginState == RA_LOGGED_OUT)
+    return;
+  loadState = PD_ACH_LOOKING_UP;
+  rc_client_begin_load_game(client, hash, game_loaded, NULL);
 }
 
 void ra_load_game(struct mCore *c, const uint8_t *rom, size_t size) {
@@ -405,11 +458,66 @@ void ra_load_game(struct mCore *c, const uint8_t *rom, size_t size) {
   char hash[33];
   for (int i = 0; i < 16; i++)
     snprintf(hash + 2 * i, 3, "%02x", digest[i]);
-  memcpy(loadedHash, hash, sizeof loadedHash);
-  if (loginState == RA_LOGGED_OUT)
+  load_hash(hash);
+}
+
+static uint32_t le32(const uint8_t *p) { return p[0] | p[1] << 8 | p[2] << 16 | (uint32_t)p[3] << 24; }
+
+/* [n] bytes of the file from [at], zeros past its end. */
+static void md5_part(md5_state_t *md5, const uint8_t *rom, size_t size, uint64_t at, uint32_t n) {
+  static const uint8_t zeros[4096];
+  uint64_t have = at < size ? size - at : 0;
+  if (have > n)
+    have = n;
+  if (have)
+    md5_append(md5, rom + at, (int)have);
+  for (uint32_t left = n - (uint32_t)have; left;) {
+    uint32_t k = left < sizeof zeros ? left : (uint32_t)sizeof zeros;
+    md5_append(md5, zeros, (int)k);
+    left -= k;
+  }
+}
+
+bool ra_ds_hash(const uint8_t *rom, size_t size, char out[33]) {
+  out[0] = 0;
+  if (!rom || size < 512)
+    return false;
+  // rcheevos' rc_hash_nintendo_ds (as RomIdentityReader.ndsRaHash): the header's first 0x160 bytes, the ARM9 and ARM7
+  // code, then the icon and titles block (0xA00), all after any SuperCard header.
+  uint64_t base = 0;
+  const uint8_t *h = rom;
+  if (h[0] == 0x2E && h[1] == 0 && h[2] == 0 && h[3] == 0xEA && h[0xB0] == 0x44 && h[0xB1] == 0x46 &&
+      h[0xB2] == 0x96 && h[0xB3] == 0) {
+    if (size < 1024)
+      return false;
+    base = 512;
+    h = rom + 512;
+  }
+  uint32_t arm9 = le32(h + 0x20), arm9Size = le32(h + 0x2C), arm7 = le32(h + 0x30), arm7Size = le32(h + 0x3C);
+  if ((uint64_t)arm9Size + arm7Size > 16u << 20)
+    return false;
+  md5_state_t md5;
+  md5_byte_t digest[16];
+  md5_init(&md5);
+  md5_append(&md5, h, 0x160);
+  md5_part(&md5, rom, size, base + arm9, arm9Size);
+  md5_part(&md5, rom, size, base + arm7, arm7Size);
+  md5_part(&md5, rom, size, base + le32(h + 0x68), 0xA00);
+  md5_finish(&md5, digest);
+  for (int i = 0; i < 16; i++)
+    snprintf(out + 2 * i, 3, "%02x", digest[i]);
+  return true;
+}
+
+void ra_load_ds(const uint8_t *rom, size_t size, const struct ra_ds_memory *mem) {
+  ra_unload_game();
+  if (!mem || !mem->ram)
     return;
-  loadState = PD_ACH_LOOKING_UP;
-  rc_client_begin_load_game(client, hash, game_loaded, NULL);
+  ds = *mem;
+  char hash[33];
+  if (!client || !ra_ds_hash(rom, size, hash))
+    return;
+  load_hash(hash);
 }
 
 void ra_unload_game(void) {
@@ -419,6 +527,7 @@ void ra_unload_game(void) {
   core = NULL;
   loadState = -1;
   loadedHash[0] = 0;
+  memset(&ds, 0, sizeof ds);
 }
 
 bool ra_game_active(void) { return client && gameActive && rc_client_is_game_loaded(client); }
@@ -437,6 +546,7 @@ static void badge_for(const char *why) {
 void ra_set_paused(bool on, const char *why) {
   if (on)
     badge_for(why);
+    snprintf(pausedWhy, sizeof pausedWhy, "%s", why ? why : "");
   if (on == paused)
     return;
   paused = on;
@@ -445,7 +555,7 @@ void ra_set_paused(bool on, const char *why) {
 }
 
 void ra_frame(void) {
-  if (client && core && gameActive && !paused)
+  if (client && (core || ds.ram) && gameActive && !paused)
     rc_client_do_frame(client);
 }
 
@@ -476,7 +586,7 @@ void ra_pump(void) {
     free(body);
   }
   // Signed in after the game started (or again after signing out): look its ROM up now.
-  if (loginState == RA_LOGGED_IN && core && loadState < 0 && loadedHash[0]) {
+  if (loginState == RA_LOGGED_IN && (core || ds.ram) && loadState < 0 && loadedHash[0]) {
     loadState = PD_ACH_LOOKING_UP;
     rc_client_begin_load_game(client, loadedHash, game_loaded, NULL);
   }
@@ -672,7 +782,7 @@ void ra_sync(struct pd_achievements *a) {
   a->state = !client || loginState == RA_LOGGED_OUT  ? PD_ACH_SIGNED_OUT
              : loginState == RA_LOGGING_IN || loadState < 0 ? PD_ACH_LOOKING_UP
                                                             : loadState;
-  if (retry && client && loginState == RA_LOGGED_IN && loadState == PD_ACH_OFFLINE && core && loadedHash[0]) {
+  if (retry && client && loginState == RA_LOGGED_IN && loadState == PD_ACH_OFFLINE && (core || ds.ram) && loadedHash[0]) {
     loadState = a->state = PD_ACH_LOOKING_UP;
     rc_client_begin_load_game(client, loadedHash, game_loaded, NULL);
   }

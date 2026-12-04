@@ -20,6 +20,7 @@
 struct pd_layout_option; // pd_layout_pick.h
 struct pd_nuzlocke;      // pd_nuzlocke.h
 struct pd_hunts;         // pd_hunt.h
+struct pd_mis_log;       // pd_missions.h
 struct pd_lvl_flow;      // pd_level_up.h
 struct pd_achievements;  // pd_achievements.h
 
@@ -41,6 +42,7 @@ enum pd_tab {
     PD_TAB_ACHIEVEMENTS,
     PD_TAB_HOME, // appended: TAB BAR's stored bits keep their places
     PD_TAB_HUNT, // SHINY HUNT (appended the same way)
+    PD_TAB_MISSIONS, // the game's own mission log (appended the same way)
     PD_TAB_COUNT,
 };
 
@@ -168,6 +170,7 @@ struct pd_settings {
     bool reduceMotion; // ... and REDUCE MOTION (no easing HP bars or sliding cards in the wings)
     bool boxartAuto;   // ... and BOX ART DOWNLOAD (the game list looks for box art by itself)
     int artStyle;      // ... and ART STYLE (the game list's tiles): 0 TALL (SteamGridDB's 2:3), 1 BOX
+    int appTheme;      // APP THEME (desktop): the app's own look outside a game, linux/app_theme.h's APP_THEME_*
     int librarySort;   // ... and the game list's SORT (library_view.h's LIBRARY_SORT_*: A-Z, Z-A, ADDED, PLAYED, CONSOLE)
     bool savesBeside;  // hosts with hasSavesBeside: SAVES BESIDE GAMES (on), an added folder's game saves next to it
     int fullscreen;    // hosts with hasFullscreen: FULLSCREEN, 1 / 0, -1 = not chosen yet (the host picks by screen size)
@@ -440,6 +443,7 @@ enum pd_overlay {
     PD_OVERLAY_SPOILERS,     // SPOILERS' question (pd_spoil->asking): NO SPOILERS / SHOW EVERYTHING
     PD_OVERLAY_LEVEL_UP,     // LEVEL UP ALL's pop-ups (ui->levelUp->step says which)
     PD_OVERLAY_ACH_FILTER,   // ACHIEVEMENTS' filter: SHOW ALL / LOCKED ONLY / UNLOCKED ONLY
+    PD_OVERLAY_MIS_FILTER,   // MISSIONS' filter pick-list
 };
 
 // Optional presentation data for another emulator; IDs stay native to that backend.
@@ -651,6 +655,11 @@ struct pd_ui {
     // pick-list or question up, the earlier hunt it's about (its id) and the time from the last draw.
     struct pd_lvl_flow* levelUp; // LEVEL UP ALL's state, kept by the host (NULL: no LEVEL UP ALL)
     struct pd_hunts* hunts;
+    // MISSIONS: the host's read of the game's log (NULL or no table = no tab), the list's scroll, its filter (SHOW ALL
+    // / ACTIVE ONLY / REWARD WAITING / DONE ONLY), the mission opened (-1 = none) and a just-opened one to bring up.
+    const struct pd_mis_log* missions;
+    int misScroll, misFilter, misOpen;
+    bool misJump;
     bool huntOptions;
     int huntScroll, huntPick, huntConfirm;
     long long huntKey, huntNow;

@@ -117,6 +117,7 @@ struct MelonCore final : DsCore {
   }
   const uint8_t* mainRam() const override { return nds->MainRAM; }
   size_t mainRamSize() const override { return (size_t) nds->MainRAMMask + 1; }
+  const uint8_t* dtcm() const override { return nds->ARM9.DTCM; }
   void setButtons(uint32_t held) override { nds->SetKeyMask(~held & 0xFFF); }
   void setTouch(int x, int y, bool down) override {
     if (down) nds->TouchScreen((u16) std::clamp(x, 0, 255), (u16) std::clamp(y, 0, 191));
