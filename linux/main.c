@@ -13,6 +13,7 @@
 #include "challenges.h"
 #include "discord_rpc.h"
 #include "docked.h"
+#include "battle_scene.h"
 #include "docked_screen.h"
 #include "pd_romart.h"
 #include "pd_settings.h"
@@ -308,6 +309,12 @@ static void post_audio(struct mAVStream *s, blip_t *l, blip_t *r) {
   if (audio && !muted && SDL_GetQueuedAudioSize(audio) < 32768)
     SDL_QueueAudio(audio, out, n * 4);
 }
+/* SKIP ANIMATIONS' one byte into the game's RAM (battle_scene.h). */
+static bool write_memory8(void *ctx, uint32_t a, uint8_t v) {
+  struct mCore *c = ctx;
+  c->busWrite8(c, a, v);
+  return true;
+}
 static bool read_memory(void *ctx, uint32_t a, void *out, size_t n) {
   struct mCore *c = ctx;
   unsigned char *p = out;
@@ -396,13 +403,14 @@ enum {
   HA_UNDO_SAVE, HA_UNDO_LOAD, HA_SLOT_NEXT, HA_SLOT_PREV, HA_FF_HOLD, HA_SPEED_CYCLE, HA_SOFT_RESET, HA_RESTART, HA_MUTE,
   HA_SWITCH_GAME, // SWITCH GAME's list of recent games
   HA_SLOW_HOLD, HA_SLOW_TOGGLE, // SLOW SPEED while held / on until pressed again
+  HA_RUN_TOGGLE, // AUTO-RUN on and off
 };
 // The app's HOTKEYS words (Hotkeys.kt's Action titles) where it has the same action.
 static const char *const HOTKEY_ACTIONS[PD_HOTKEY_ACTIONS] = {
     "USUAL USE",  "GAME MENU",  "COMPANION", "FF TOGGLE",      "SAVE STATE",   "LOAD STATE", "SCREENSHOT",
     "FULLSCREEN", "DS LAYOUT", "DS LAYOUT BACK", "SWAP SCREENS", "ZOOM IN",    "ZOOM OUT",   "REWIND HOLD",
     "UNDO SAVE",  "UNDO LOAD", "SLOT NEXT",      "SLOT PREV",    "FF HOLD",    "SPEED CYCLE", "SOFT RESET",
-    "RESTART",    "MUTE",       "SWITCH GAME", "SLOW HOLD",  "SLOW TOGGLE"};
+    "RESTART",    "MUTE",       "SWITCH GAME", "SLOW HOLD",  "SLOW TOGGLE", "RUN TOGGLE"};
 static unsigned hostActions;  // HA_* bits pressed since the game loop last looked
 static bool screenshotWanted; // the next present writes DATA/screenshots/...
 static int gameTouch; // GAME TOUCH, enum pd_game_touch
@@ -5994,6 +6002,8 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
     pd_reusable_tms_find(romdata, (size_t)len, &tmPatch);
     host.hasRomTweaks = true;
     host.instantTextFits = textPatch.count > 0;
+    host.hasSkipAnims = true;
+    host.skipAnimsFits = battle_scene_fits(&game);
     host.reusableTmsFits = tmPatch.count > 0;
     // Radical Red's, Unbound's and SoulGold's own TMs never run out.
     host.reusableTmsBuiltIn = game.guide == PD_GUIDE_RADICAL_RED || game.guide == PD_GUIDE_UNBOUND || game.guide == PD_GUIDE_SOULGOLD;
@@ -6112,6 +6122,8 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
                     // 8 SWITCH GAME
   bool companion = false, ff = false, leave = false;
   bool slowLatched = false, slowWas = false; // SLOW TOGGLE on; slow motion on last frame (its toast once)
+  int sceneTick = 0;         // SKIP ANIMATIONS: frames since its last look
+  bool sceneSkipped = false; // ... and the BATTLE SCENE it set OFF this run (put back ON when it's turned off)
   undo_forget(); // a new game: the last one's undos aren't this one's
   if (resumeOffer) {
     menuOpen = 6;
@@ -6275,6 +6287,11 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
       slowLatched = !slowLatched;
       if (!slowLatched)
         notice("Slow motion off");
+    }
+    if (host_action(HA_RUN_TOGGLE)) { // AUTO-RUN flipped with one press, as SETTINGS' row does
+      settings.autoRun = !settings.autoRun;
+      settings_put(&settings, config);
+      notice(settings.autoRun ? "Auto-run on" : "Auto-run off");
     }
     if (host_action(HA_MUTE)) {
       settings.gameMuted = !settings.gameMuted;
@@ -7039,6 +7056,17 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
       // GAME SPEED's sound is stretched to its pitch; fast-forward's plays sped up, as FF MUSIC says.
       stretchSpeed = fast || rewinding ? 1 : pace;
       audio_rate(c, hz, fast ? (settings.ffSpeed ? settings.ffSpeed / 100.0 : count) : stretchSpeed != 1 ? 1 : pace);
+      // SKIP ANIMATIONS: the game's BATTLE SCENE kept OFF while it's on, looked at twice a second; turned off,
+      // the scene this run switched off goes back on (one the player set OFF in the game's OPTIONS stays theirs).
+      if (host.skipAnimsFits && ++sceneTick >= 30) {
+        sceneTick = 0;
+        int off = battle_scene_off(&game, read_memory, c);
+        if (off == 0 && settings.skipBattleAnims && battle_scene_set(&game, read_memory, write_memory8, c, true))
+          sceneSkipped = true;
+        else if (off == 1 && !settings.skipBattleAnims && sceneSkipped &&
+                 battle_scene_set(&game, read_memory, write_memory8, c, false))
+          sceneSkipped = false;
+      }
       if ((settings.instantText && textPatch.count > 0) != textOn) {
         textOn = !textOn;
         tweak_apply(c, romdata, &textPatch, textOn);

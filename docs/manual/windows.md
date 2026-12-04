@@ -736,9 +736,10 @@ the screens. Pick one and choose
 `SCREENSHOT`, `FULLSCREEN`, `DS LAYOUT`, `DS LAYOUT BACK`, `SWAP SCREENS`,
 `ZOOM IN`, `ZOOM OUT`, `REWIND HOLD`, `UNDO SAVE`, `UNDO LOAD`, `SLOT NEXT`,
 `SLOT PREV`, `FF HOLD`, `SPEED CYCLE`, `SOFT RESET`, `RESTART`, `MUTE`,
-`SWITCH GAME`, `SLOW HOLD` or `SLOW TOGGLE`, or `USUAL USE` to give it back.
+`SWITCH GAME`, `SLOW HOLD`, `SLOW TOGGLE` or `RUN TOGGLE`, or `USUAL USE` to give
+it back.
 
-The last twelve work in Game Boy Advance and Game Boy games. `UNDO SAVE` and
+The last thirteen work in Game Boy Advance and Game Boy games. `UNDO SAVE` and
 `UNDO LOAD` take back your last state save or load, as in the companion's
 `STATES`. `SLOT NEXT` and `SLOT PREV` pick the state slot that save and load
 use, and say which one and whether it's empty. `FF HOLD` fast forwards for as
@@ -750,8 +751,8 @@ recent games. `SLOW HOLD` plays the game in slow
 motion for as long as you hold it, and `SLOW TOGGLE` turns slow motion on until
 you press it again: handy for a tricky dodge or a frame perfect catch. How slow
 is `SLOW SPEED` (in `SPEED OPTIONS`): 0.75x, 0.5x (the default) or 0.25x. Slow
-motion wins over fast forward while it's on. Your save file is never touched by
-any of them.
+motion wins over fast forward while it's on. `RUN TOGGLE` turns `AUTO-RUN` on and
+off. Your save file is never touched by any of them.
 
 `REWIND` (in `FF / SPEED`) keeps the last 20 seconds or so. While you hold the
 button you gave `REWIND HOLD` (or R on a keyboard, with `REWIND` on), the game
@@ -907,7 +908,7 @@ sense on a phone (touch controls, the second screen, sign ins) are left out.
 | `MAKEOVER` | `DAY AND NIGHT` (GBA games) | |
 | `FF / SPEED` | `FF`, `FF SPEED`, `GAME SPEED`, `REWIND`, `SPEED OPTIONS` (`SCENE SPEEDS`, `FF MODE`, `FF MUSIC`, `SLOW SPEED`, `TURBO RATE`) | |
 | `SOUND` | `GAME VOLUME`, `MUTE GAME` | |
-| `GAMEPLAY` | `WILD ENCOUNTERS`, `AUTO-RUN`, `RUN INDOORS`, `INSTANT TEXT`, `REUSABLE TMS`, `TRADE EVOS`, `QUICK HATCH`, `LEVEL UP ALL`, `WILD PIN`, `SHINY ODDS`, `NUZLOCKE`, `CHEATS` (GBA games) | `LEVEL CAP` |
+| `GAMEPLAY` | `WILD ENCOUNTERS`, `AUTO-RUN`, `RUN INDOORS`, `INSTANT TEXT`, `REUSABLE TMS`, `SKIP ANIMATIONS`, `TRADE EVOS`, `QUICK HATCH`, `LEVEL UP ALL`, `WILD PIN`, `SHINY ODDS`, `NUZLOCKE`, `CHEATS` (GBA games) | `LEVEL CAP` |
 | `SCREEN` | `ASPECT`, `ZOOM`, `AUTO ZOOM IN`, `LOOK AROUND`, `HUD`, `DISPLAY OPTIONS`, `COMPANION VIEW`, `THEME`, `DARK MODE`, `FPS / CPU` | `COMPANION VIEW` adds `BATTLE WINGS`, `WINGS`, `GLASS DRAWER` and `STEP BACK` |
 | `SCREEN` > `DISPLAY OPTIONS` | `SHADER`, `PRESET`, `COLORS`, `FILTER`, `GRID`, `DIM COMPANION`, `BACKGROUND`, `UI SIZE`, `WING ROOM`, `WING LOOK`, `STRETCH`, `REDUCE MOTION` | `LOOK`, `FULLSCREEN`, `ORIENTATION`, `GAME TOUCH` |
 | `COMPANION` | `BATTLE INFO`, `BATTLE HINTS`, `BATTLE VIEW`, `ONE-TAP MOVES`, `FOE IVS`, `BATTLE FOCUS`, `TAB BAR`, `HOME TAB` | |
@@ -923,7 +924,15 @@ in as a share of the closest step. Tap it to pick a step from a list instead of
 pressing LT or RT until you reach it.
 
 `WILD ENCOUNTERS`, `AUTO-RUN` and `RUN INDOORS` work in every Game Boy Advance
-game whose quick menu has them, and read `N/A` in the others.
+game whose quick menu has them, and read `N/A` in the others. Give `RUN TOGGLE`
+a button in `HOTKEYS` to turn `AUTO-RUN` on and off with one press.
+
+`SKIP ANIMATIONS` (`OFF` at first) turns on the game's own `BATTLE SCENE: OFF`
+option for you, so moves land without their animations and battles go by
+quicker. It works in Ruby, Sapphire, FireRed, LeafGreen and Emerald, and reads
+`N/A` in other games. Turn it off and the battle scene comes back on. Since it's
+the game's own option, saving in the game keeps it in your save, and you can
+change it any time in the game's `OPTIONS`.
 
 `CHEATS` opens the game's cheats: the `BUILT IN` ones, your codes, and
 `ADD FROM CLIPBOARD` and `IMPORT FILE` to add more. Cheat files go in
