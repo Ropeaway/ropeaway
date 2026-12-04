@@ -325,6 +325,22 @@ every tab, the game's party art included. `library_look()` turns `pd_modern` off
 Not ported yet: THEME re-hueing MODERN, the modern party pills and stage, Nunito. Looks without a ROM:
 `PD_PREVIEW_DESKTOP=1` pd_preview writes `desktop-modern[-dark]-{settings,home,party,bag,dex,guide}`.
 
+## MY LOOK (desktop)
+
+`SETTINGS` > `SCREEN` > `MY LOOK` (`my_look_screen` in main.c) is upstream's CustomLook pictures. Settings: `appBackground`
+/ `companionBackground` (`enum pd_look_bg`, ini `appbg` / `companionbg`) and `sideBars` (`enum pd_side_bars`, ini
+`sidebars`); host flags `hasMyLook` / `lookPictures` (bit per `enum pd_look_slot`) give the companion's SETTINGS its
+SIDE BARS and COMPANION BACKGROUND rows (`SETTING_SIDE_BARS`, `SETTING_COMPANION_BG`), whose cycles skip a value
+with no picture (`pd_look_bg_next`, `pd_side_bars_next`). `linux/my_look.c` keeps one file a slot in `DATA/look/<base>.<kind>`
+(kind by its bytes; size, sides and a test decode before it's written via `.part` + `pocket_replace`) and decodes on
+first use, box-averaged to 2048 a side; `gen` changes per decode. The core draws `pd_look_picture` (pd_style.c) from
+`pd_look_backdrop` / `pd_backdrop`, cropped to fill with a cached scaled copy and a night scrim in dark mode; the
+game lists call `pd_look_backdrop` before their page fill. `library_look()` points it at the APP picture,
+`run_game`'s loop at the companion's each frame, `library_look_again()` puts the library's back after a game; DS and
+3DS games run with none. SIDE BARS are drawn in `render_game` (`side_bars`, SDL textures per gen) right after the
+clear, so wings and panels still cover them. `pd_new`'s bits are full at 32 with `PD_NEW_MY_LOOK` (a
+`_Static_assert` guards it): the next NEW tag needs `pd_new_tags` widened. Test: `linux-my-look-test`.
+
 ## APP THEME (desktop)
 
 `SETTINGS` > `SCREEN` > `APP THEME` (`pd_settings.appTheme`, ini key `apptheme`, 0 CLASSIC by default) picks the

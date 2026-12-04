@@ -236,8 +236,10 @@ enum setting_row {
     SETTING_LANGUAGE, // hosts with hasLanguage: a pick-list, AUTO first
     SETTING_TIPS,     // hosts with hasTips: ON / OFF, flips in place
     SETTING_APP_VIEW, // hosts with hasView: RETRO / MODERN, flips in place
+    SETTING_SIDE_BARS, // hosts with hasMyLook: DEFAULT / BLACK / MY PICTURES (with a bar picture), steps in place
+    SETTING_COMPANION_BG, // ... COMPANION BACKGROUND, while there's a picture: DEFAULT / MY PICTURE / SAME AS APP
 };
-_Static_assert(SETTING_APP_VIEW < 1000, "HIT_SETTING + a row stays inside its 49000..49999 range");
+_Static_assert(SETTING_COMPANION_BG < 1000, "HIT_SETTING + a row stays inside its 49000..49999 range");
 // SETTINGS' pages (ui->settingsPage): HOME, then one per SETTING_PAGE_* row in their order.
 enum settings_page { PAGE_HOME, PAGE_SPEED, PAGE_DISPLAY, PAGE_BUTTONS, PAGE_HOTKEYS, PAGE_QUICK, PAGE_CHEATS, PAGE_HOME_TAB };
 // SETTINGS > HOME TAB's rows hit (pd_ui_settings.c): true when [id] was one of them.

@@ -455,6 +455,7 @@ const struct pd_game* ui_game;
 void pd_ui_draw(struct pd_ui* ui, struct pd_canvas* c, const struct pd_game* g,
                 const struct pd_snapshot* s, const struct pd_host_info* host) {
     ui->newTags = host ? host->newTags : 0;
+    ui->lookPictures = host && host->hasMyLook ? host->lookPictures : 0;
     const bool dexFont = ui->handheldDex && ui->tab == PD_TAB_DEX;
     const struct pd_glyph* glyphs;
     int glyphCount;
@@ -471,7 +472,7 @@ void pd_ui_draw(struct pd_ui* ui, struct pd_canvas* c, const struct pd_game* g,
     missionsWord = ui_missions_label(ui);
     if (ui->tab == PD_TAB_MISSIONS && !ui_missions_available(ui) && ui->missions) ui->misOpen = -1;
     // VIEW MODERN keeps its own page behind every tab (ModernBackdrop), the pixel look the game's party art.
-    if (!ui->keepBackdrop && (pd_modern || !pd_party_backdrop(c, g))) pd_backdrop(c);
+    if (!ui->keepBackdrop && (pd_look_picture || pd_modern || !pd_party_backdrop(c, g))) pd_backdrop(c);
     tab_bar(ui, c, g, host);
     // The tabs draw above the bar: the same pixels, a shorter canvas.
     struct pd_canvas full = *c, view = *c;
@@ -698,6 +699,12 @@ static void act(struct pd_ui* ui, int id) {
         ui->overlay = PD_OVERLAY_PICK_VOLUME;
     } else if (id == HIT_SETTING + SETTING_APP_VIEW) {
         ui->settings->viewModern = !ui->settings->viewModern;
+        ui->action = PD_ACTION_SETTINGS_CHANGED;
+    } else if (id == HIT_SETTING + SETTING_SIDE_BARS) {
+        ui->settings->sideBars = pd_side_bars_next(ui->settings->sideBars, ui->lookPictures);
+        ui->action = PD_ACTION_SETTINGS_CHANGED;
+    } else if (id == HIT_SETTING + SETTING_COMPANION_BG) {
+        ui->settings->companionBackground = pd_look_bg_next(ui->settings->companionBackground, ui->lookPictures);
         ui->action = PD_ACTION_SETTINGS_CHANGED;
     } else if (id == HIT_SETTING + SETTING_THEME) {
         ui->overlay = PD_OVERLAY_PICK_THEME;

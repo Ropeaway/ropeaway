@@ -2,6 +2,7 @@
 #include "pd_tr.h"
 
 #include <math.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include "pd_games.h"
@@ -178,7 +179,83 @@ void pd_modern_page(struct pd_canvas* c, bool dark) {
     }
 }
 
+const struct pd_picture* pd_look_picture;
+
+// The scaled copy pd_picture_fill keeps: one, for the picture and size last drawn.
+static struct {
+    const uint32_t* src;
+    unsigned gen;
+    int w, h, scrim;
+    uint32_t* px;
+    size_t cap;
+} lookScaled;
+
+void pd_picture_fill(struct pd_canvas* c, const struct pd_picture* p, int scrim) {
+    if (!p || !p->px || p->w <= 0 || p->h <= 0 || c->w <= 0 || c->h <= 0) return;
+    if (scrim < 0) scrim = 0;
+    if (scrim > 255) scrim = 255;
+    size_t n = (size_t)c->w * (size_t)c->h;
+    if (lookScaled.src != p->px || lookScaled.gen != p->gen || lookScaled.w != c->w || lookScaled.h != c->h ||
+        lookScaled.scrim != scrim || !lookScaled.px) {
+        if (lookScaled.cap < n) {
+            uint32_t* grown = realloc(lookScaled.px, n * sizeof *grown);
+            if (!grown) return;
+            lookScaled.px = grown;
+            lookScaled.cap = n;
+        }
+        // Cropped to fill: the picture's scale is the larger of the two, its middle on the canvas's middle. Each
+        // canvas pixel is the mean of the picture's pixels under it (a box filter), so a big photo shrinks smoothly.
+        double k = (double)c->w / p->w > (double)c->h / p->h ? (double)c->w / p->w : (double)c->h / p->h;
+        double ox = (p->w * k - c->w) / 2, oy = (p->h * k - c->h) / 2;
+        const uint32_t night = 0x0E1220;
+        for (int y = 0; y < c->h; y++) {
+            int sy0 = (int)((y + oy) / k), sy1 = (int)((y + 1 + oy) / k);
+            if (sy0 >= p->h) sy0 = p->h - 1;
+            if (sy1 <= sy0) sy1 = sy0 + 1;
+            if (sy1 > p->h) sy1 = p->h;
+            for (int x = 0; x < c->w; x++) {
+                int sx0 = (int)((x + ox) / k), sx1 = (int)((x + 1 + ox) / k);
+                if (sx0 >= p->w) sx0 = p->w - 1;
+                if (sx1 <= sx0) sx1 = sx0 + 1;
+                if (sx1 > p->w) sx1 = p->w;
+                // At most a 6 x 6 sample of the box: a huge shrink stays quick.
+                int stepY = (sy1 - sy0 + 5) / 6, stepX = (sx1 - sx0 + 5) / 6;
+                unsigned r = 0, g = 0, b = 0, cnt = 0;
+                for (int sy = sy0; sy < sy1; sy += stepY)
+                    for (int sx = sx0; sx < sx1; sx += stepX) {
+                        uint32_t v = p->px[(size_t)sy * (size_t)p->w + (size_t)sx];
+                        r += v >> 16 & 0xFF, g += v >> 8 & 0xFF, b += v & 0xFF, cnt++;
+                    }
+                r /= cnt, g /= cnt, b /= cnt;
+                if (scrim) {
+                    r = (r * (255 - scrim) + (night >> 16 & 0xFF) * scrim) / 255;
+                    g = (g * (255 - scrim) + (night >> 8 & 0xFF) * scrim) / 255;
+                    b = (b * (255 - scrim) + (night & 0xFF) * scrim) / 255;
+                }
+                lookScaled.px[(size_t)y * (size_t)c->w + (size_t)x] = r << 16 | g << 8 | b;
+            }
+        }
+        lookScaled.src = p->px;
+        lookScaled.gen = p->gen;
+        lookScaled.w = c->w;
+        lookScaled.h = c->h;
+        lookScaled.scrim = scrim;
+    }
+    int x0 = c->cx0 > 0 ? c->cx0 : 0, y0 = c->cy0 > 0 ? c->cy0 : 0;
+    int x1 = c->cx1 < c->w ? c->cx1 : c->w, y1 = c->cy1 < c->h ? c->cy1 : c->h;
+    for (int y = y0; y < y1; y++)
+        if (x1 > x0) memcpy(&c->px[(size_t)y * (size_t)c->w + (size_t)x0], &lookScaled.px[(size_t)y * (size_t)c->w + (size_t)x0], (size_t)(x1 - x0) * 4);
+}
+
+bool pd_look_backdrop(struct pd_canvas* c) {
+    if (!pd_look_picture) return false;
+    // Dark mode: the picture at night, so the light windows and text over it don't glare (upstream's backdropScrim).
+    pd_picture_fill(c, pd_look_picture, pd_dark ? 110 : 0);
+    return true;
+}
+
 void pd_backdrop(struct pd_canvas* c) {
+    if (pd_look_backdrop(c)) return;
     if (pd_modern) {
         pd_modern_page(c, pd_dark);
         return;

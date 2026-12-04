@@ -5,7 +5,9 @@
 #include <stdlib.h>
 #include <string.h>
 
-static const char* const KEYS[PD_NEW_COUNT] = {"cheats", "home", "quickhatch", "wildpin", "shinyhunt", "spoilers", "levelupall", "docked", "sharecard", "apptheme", "missions", "dsachievements", "switchgame", "halloffame", "gamelook", "shaderpreset", "achievements", "journey", "discord", "challenges", "slowmotion", "skipanims", "savebackups", "recap", "battlecalc", "buttonprofiles", "battlebuttons", "language", "tips", "collection", "view"};
+static const char* const KEYS[PD_NEW_COUNT] = {"cheats", "home", "quickhatch", "wildpin", "shinyhunt", "spoilers", "levelupall", "docked", "sharecard", "apptheme", "missions", "dsachievements", "switchgame", "halloffame", "gamelook", "shaderpreset", "achievements", "journey", "discord", "challenges", "slowmotion", "skipanims", "savebackups", "recap", "battlecalc", "buttonprofiles", "battlebuttons", "language", "tips", "collection", "view", "mylook"};
+// pd_new_tags hands the tags back as an unsigned's bits: past 32 it needs a wider type.
+_Static_assert(PD_NEW_COUNT <= 32, "PD_NEW_* bits fit an unsigned");
 
 const char* pd_new_key(int feature) { return feature >= 0 && feature < PD_NEW_COUNT ? KEYS[feature] : ""; }
 

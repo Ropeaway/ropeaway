@@ -549,6 +549,11 @@ Every change, one line each (a pull request that changes what the fork adds upda
   windows, `MODERN` is upstream's VIEW MODERN for the companion: white cards with a hairline rim, larger corners and a
   soft shadow on a pale gradient page with two glows and a faint weave, no text shadows, light and dark. Game Boy games
   keep their windows; outside a game a non-CLASSIC `APP THEME` wins.
+- **MY LOOK** on the desktop host (`SETTINGS` > `SCREEN`): your own pictures (PNG, JPEG, GIF's first frame, BMP)
+  behind the game list (`APP BACKGROUND`), behind the companion (`COMPANION BACKGROUND`, or `SAME AS APP`) and in the
+  room beside the game (`SIDE BARS`: `DEFAULT`, `BLACK` or `MY PICTURES` with a `LEFT BAR` and `RIGHT BAR`). Picked
+  with the file browser or dropped on the window, checked by their bytes and sides before they're kept in
+  `DATA/look`, cut to fill and a little darker in dark mode. Own themes and fonts aren't ported yet.
 - **ART STYLE** on the desktop host (`SETTINGS` > `LIBRARY`): the game list's tiles are SteamGridDB's tall 600 x 900
   shape by default (`TALL`), or the game's own box (`BOX`), always filled edge to edge with no black bars (art of
   another shape over a blurred copy of itself). With a SteamGridDB key, `TALL` looks for tall art first and keeps the
