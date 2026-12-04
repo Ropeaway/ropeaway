@@ -52,7 +52,7 @@ bool pocket_save_backup(const char*,time_t);
 extern const char* pocket_backup_dir;
 extern int pd_ds_xbox_layout;  // BUTTON LAYOUT XBOX, set by the host (outside the unnamed namespace, so it links)
 }
-extern "C" { extern int pd_ds_ui_size; extern int pd_ds_theme; extern bool pd_ds_dark; }
+extern "C" { extern int pd_ds_ui_size; extern int pd_ds_ui_size_docked; extern int pd_ds_theme; extern bool pd_ds_dark; }
 // The handheld DS core's battle reader (linux/libretro-ds/battle_strip.cpp): the BATTLE tab's foe and matchup.
 void ds_read_battle_companion(const PkNdsFieldGame*,uint32_t (*read32)(uint32_t),const uint8_t* ram,size_t ramSize,
                               const DsCompanion&,pd_snapshot&);  // UI SIZE, set by the host (main.c), defined below
@@ -228,9 +228,11 @@ struct Texture {SDL_Texture* p=nullptr;~Texture(){if(p)SDL_DestroyTexture(p);}};
 struct Audio {SDL_AudioDeviceID id=0;SDL_AudioStream* stream=nullptr;~Audio(){SDL_FreeAudioStream(stream);if(id)SDL_CloseAudioDevice(id);}};
 // UI SIZE: the companion's canvas (341 x 256) at no more than the scale the host's companion has for this size of
 // screen (its least canvas: LARGE 320 x 240, MEDIUM 427 x 320, SMALL 560 x 420), so both are about as large.
+bool dsDocked=false;  // DOCKED this frame (the run loop's): UI SIZE is then the TV's own pick
 int ds_ui_scale(int w,int h,int ow,int oh){
   static const int leastW[3]={560,427,320},leastH[3]={420,320,240};
-  int u=pd_ds_ui_size>=0 && pd_ds_ui_size<3?pd_ds_ui_size:1;
+  const int pick=dsDocked?pd_ds_ui_size_docked:pd_ds_ui_size;
+  int u=pick>=0 && pick<3?pick:1;
   int fit=std::min(ow/w,oh/h),host=std::min(ow/leastW[u],oh/leastH[u]);
   return std::max(1,std::min(fit,host));
 }
@@ -545,7 +547,7 @@ extern "C" { bool (*pd_ds_host_event)(const SDL_Event*)=nullptr; }
 extern "C" { int pd_ds_xbox_layout=0; }
 // UI SIZE and WING ROOM, the host's SCREEN settings, for the DS companion and the layouts with wings.
 extern "C" { int pd_ds_ff_speed=0; bool pd_ds_ff_audio=true; }  // FF SPEED (percent, 0 = MAX) and FF MUSIC on
-extern "C" { int pd_ds_ui_size=1; int pd_ds_wing_room=1; int pd_ds_theme=0; bool pd_ds_dark=false;
+extern "C" { int pd_ds_ui_size=1; int pd_ds_ui_size_docked=2; int pd_ds_wing_room=1; int pd_ds_theme=0; bool pd_ds_dark=false;
   // ASPECT on EXPAND and AUTO ZOOM IN, from the host's settings.
   bool pd_ds_expand=false; bool pd_ds_auto_zoom=true; }
 // The host's HOTKEYS (main.c's HA_* bits: 1 GAME MENU, 2 COMPANION, 4 SAVE STATE, 5 LOAD STATE, 8 / 9 DS LAYOUT
@@ -874,7 +876,7 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
   // the game's window goes to the TV and back. The controller stylus: the right stick moves a pointer over the touch
   // screen (floating it in where the layout hides it), R3 presses while it shows. It and SELECT + the D-pad share one
   // point (touchX / touchY), so either picks up where the other left it.
-  bool docked=pd_ds_docked && pd_ds_docked();int* lay=docked?&prefs.dockedLayout:&prefs.layout;
+  bool docked=pd_ds_docked && pd_ds_docked();int* lay=docked?&prefs.dockedLayout:&prefs.layout;dsDocked=docked;
   std::fprintf(stderr,"DS DOCKED %s, layout %s\n",docked?"on":"off",ds_layout_name(*lay));
   pocket_stylus stylus{};bool stylusR3=false;float rightX=0,rightY=0;uint32_t stylusTick=SDL_GetTicks();
   // Tests: the right stick held, frame:x:y:frames (x and y -1..1), comma separated.
@@ -885,7 +887,7 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
   while(!done && keepRunning() && (!limit || frame<limit)) {
     DsPrefs previous=prefs;
     if(bool now=pd_ds_docked && pd_ds_docked();now!=docked){
-      docked=now;lay=docked?&prefs.dockedLayout:&prefs.layout;
+      docked=now;dsDocked=docked;lay=docked?&prefs.dockedLayout:&prefs.layout;
       showToast((std::string(docked?"DOCKED: ":"HANDHELD: ")+ds_layout_name(*lay)).c_str());
     }
     uint64_t tick=SDL_GetPerformanceCounter();uint32_t pressed=0;SDL_Event e;
