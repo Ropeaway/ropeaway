@@ -208,7 +208,8 @@ struct pd_settings {
     bool stretch;      // ... and STRETCH: the game a little past its shape (at most VIEW_STRETCH_PERCENT) to fill
     int docked;        // ... and DOCKED (linux/docked.h): 0 AUTO, 1 ON, 2 OFF; a TV or monitor with a controller
     int uiSizeDocked;  // ... UI SIZE while DOCKED (the TV's own pick, LARGE to begin with)
-    int tvSafe;        // ... and TV SAFE AREA while DOCKED: 0 OFF, 1 SMALL (3% in from each edge), 2 LARGE (5%)
+    int tvSafe;        // ... TV SAFE AREA while DOCKED: 0 OFF, 1 SMALL (3% in from each edge), 2 LARGE (5%)
+    int discord;       // ... and DISCORD STATUS (linux/discord_rpc.h): 0 OFF, 1 GAME, 2 DETAILS
 };
 
 // BATTERY SAVER (the desktop host): AUTO saves only while the machine runs on its battery.
