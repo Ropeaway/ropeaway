@@ -15,6 +15,9 @@ enum { GAME_GRID_TILES, GAME_GRID_BAR };
 /* A bar entry drawn as an icon instead of words: DARK MODE's switch (a moon while dark, a sun while light). */
 #define GAME_GRID_ICON_MOON "\x01MOON"
 #define GAME_GRID_ICON_SUN "\x01SUN"
+/* The icon keys' pictures (game_grid.barGlyphs). */
+enum { GAME_GRID_GLYPH_NONE, GAME_GRID_GLYPH_SEARCH, GAME_GRID_GLYPH_SORT, GAME_GRID_GLYPH_SYNC, GAME_GRID_GLYPH_FOLDER,
+       GAME_GRID_GLYPH_GEAR, GAME_GRID_GLYPH_THEME };
 
 struct game_grid_item {
   const char *name;    // what the list calls it
@@ -30,6 +33,7 @@ struct game_grid_item {
 struct game_grid_art {
   int x, y, w, h; // in canvas pixels, clipped to the grid
   int clipY, clipH;
+  int clipX, clipW; // the sideways clip (APP THEME's rows slide sideways)
   int index;
 };
 
@@ -47,6 +51,13 @@ struct game_grid {
   const char *emptyTitle, *emptyText; // set: what an empty list says instead (a SEARCH with no game)
   bool follow;           // keep the selected tile in view on the next draw
   int artStyle;          // ART STYLE (boxart.h's BOXART_STYLE_*): the art's shape, TALL 2:3 or BOX square
+  // APP THEME (app_theme.h): NULL or CLASSIC draws the grid; the others their own layout of the same games, bar and
+  // tabs. A theme with a clock shows `clock` ("9:41 PM", set by the host every frame) and `battery` (percent, -1 none).
+  const struct app_theme *theme;
+  const char *clock;
+  int battery;
+  // The bar's buttons as icons (GAME_GRID_GLYPH_*, one a button; NULL: words), for themes that draw them as keys.
+  const int *barGlyphs;
   // COLLECTIONS: a row of tabs under the bar ("ALL 28", "GBA 12"...), drawn with two or more; the shoulders' names
   // (tabKeys[0] / [1], "LB" / "RB") at its ends. A tab tapped: tappedTab (else -1), read and cleared by the host.
   const char *const *tabs;
@@ -60,7 +71,7 @@ struct game_grid {
   int tabX[GAME_GRID_TABS_MAX], tabW[GAME_GRID_TABS_MAX], tabY, tabH;
   // Touch:
   bool touching, dragged;
-  int touchX, touchY, lastY, pressedTile, pressedBar, pressedTab;
+  int touchX, touchY, lastX, lastY, pressedTile, pressedBar, pressedTab;
 };
 
 void game_grid_init(struct game_grid *g, const struct game_grid_item *items, int count);
