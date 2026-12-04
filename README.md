@@ -702,6 +702,12 @@ Every change, one line each (a pull request that changes what the fork adds upda
   HUD shows its count (a tap opens the tab, or counts one on a `BY HAND` hunt). A shiny met ends the hunt and stops
   fast forward, and `LOAD STATE` / `RESTART GAME` (companion, quick menu, menu and hotkeys) wait while it's out. Each
   game's hunts are kept in `hunts/<crc>.txt` beside the saves, in the app's own text format.
+- **LEVEL UP ALL on the desktop host** (Monomyth v1.0 / v1.1), as on Android: `SETTINGS` > `GAMEPLAY` > `LEVEL UP ALL`
+  raises the party, the PC or both to the highest level owned, the next unbeaten boss's strongest Pokémon or a level
+  picked up to the higher of those (stopping at `LEVEL CAP`'s while it's on), on a free field, all or nothing: every
+  record re-read first, every write put back if one fails. Level evolutions (and level + ATTACK vs DEFENSE) happen
+  silently with the rename and Pokédex marks; `ASK FOR EACH` asks the moves one at a time. Achievements pause for the
+  rest of the game once it's used. Not offered in v1.2, whose DEX tables the desktop doesn't read yet.
 - **SPOILERS on the desktop host**, as on Android: SETTINGS > COMPANION > SPOILERS (`SHOW` / `HIDE`, per game; a new
   save is asked once it's in the game, a save further on the first time the DEX or GUIDE opens). On `HIDE` the DEX's
   unseen entries are `-----` and shut (`SHOW IT`), EVOLVE's unseen names and MOVES' moves past the party's level are

@@ -58,6 +58,8 @@ enum item_result bike_register(struct mCore *core, const struct pd_config *cfg, 
 void bike_restore(struct mCore *core, const struct pd_config *cfg, int item, uint16_t old);
 /* Whether the field's controls are held now (ArePlayerFieldControlsLocked; true if it can't be asked). */
 bool field_locked(struct mCore *core, const struct pd_config *cfg);
+/* ... by the function's own address (a game whose other field functions aren't mapped: Monomyth's LEVEL UP ALL). */
+bool field_locked_at(struct mCore *core, uint32_t fn);
 /* TRADE EVOLUTIONS (TradeEvolution.kt): this ROM has the config's evolution functions where they're expected. */
 bool trade_evo_supported(const struct pd_config *cfg, const uint8_t *rom, size_t len);
 /* What each party slot would become by trade right now (0 = nothing), asked of the game on each slot with its bytes
