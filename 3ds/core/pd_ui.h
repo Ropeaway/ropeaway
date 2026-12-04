@@ -20,6 +20,7 @@
 struct pd_layout_option; // pd_layout_pick.h
 struct pd_nuzlocke;      // pd_nuzlocke.h
 struct pd_hunts;         // pd_hunt.h
+struct pd_lvl_flow;      // pd_level_up.h
 
 #define PD_UI_WIDTH 320
 #define PD_UI_HEIGHT 240
@@ -285,6 +286,8 @@ enum pd_action {
     PD_ACTION_QUICK_HATCH,  // QUICK HATCH: HATCH on ui.summarySlot's Egg, confirmed
     PD_ACTION_WILD_PIN,     // WILD PIN: PIN on a HERE row, ui.pinSpecies by ui.pinMethod (enum pd_pin_method)
     PD_ACTION_WILD_UNPIN,   // ... UNPIN
+    PD_ACTION_LEVEL_UP,     // LEVEL UP ALL tapped: the host reads the roster into ui.levelUp and opens it
+    PD_ACTION_LEVEL_UP_APPLY, // ... answered (ui.levelUp->step WRITE): the host writes it on a free field
     PD_ACTION_CHEATS_CHANGED, // CHEATS: a code or a BUILT IN flipped or removed in ui.cheats (save it, hand it to the core)
     PD_ACTION_CHEAT_PASTE,    // CHEATS' ADD FROM CLIPBOARD
     PD_ACTION_CHEAT_IMPORT,   // CHEATS' IMPORT FILE: ui.cheatFiles[ui.cheatImport]
@@ -382,6 +385,7 @@ struct pd_host_info {
     int evolveTarget[6];     // what each party slot would become by trade now (0 = no EVOLVE)
     bool hasQuickHatch;      // the host shows QUICK HATCH (N/A unless quickHatchFits)
     bool quickHatchFits;     // the game's daycare step counter and party functions are known (Emerald)
+    bool levelUpFits;        // LEVEL UP ALL: the game's records and tables are known (pd_lvl_tables_for)
     bool hasWildPin;         // the host shows WILD PIN (N/A unless wildPinFits)
     bool wildPinFits;        // the game's wild tables can be pinned (pd_wild_pin_offered)
     int wildPinSpecies;      // the species pinned on the player's map (0 = none) ...
@@ -429,6 +433,7 @@ enum pd_overlay {
     PD_OVERLAY_HUNT_PICK,    // SHINY HUNT: a pick-list (ui->huntPick says which)
     PD_OVERLAY_HUNT_CONFIRM, // SHINY HUNT: FOUND IT or DELETE asked (ui->huntConfirm)
     PD_OVERLAY_SPOILERS,     // SPOILERS' question (pd_spoil->asking): NO SPOILERS / SHOW EVERYTHING
+    PD_OVERLAY_LEVEL_UP,     // LEVEL UP ALL's pop-ups (ui->levelUp->step says which)
 };
 
 // Optional presentation data for another emulator; IDs stay native to that backend.
@@ -638,6 +643,7 @@ struct pd_ui {
     int nuzScroll, nuzKey, nuzConfirm;
     // SHINY HUNT: the host's hunts for this game (NULL = no tab), its OPTIONS page open, the list's scroll, the
     // pick-list or question up, the earlier hunt it's about (its id) and the time from the last draw.
+    struct pd_lvl_flow* levelUp; // LEVEL UP ALL's state, kept by the host (NULL: no LEVEL UP ALL)
     struct pd_hunts* hunts;
     bool huntOptions;
     int huntScroll, huntPick, huntConfirm;
