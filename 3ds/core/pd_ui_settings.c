@@ -505,9 +505,7 @@ static void full_rows(struct pd_ui* ui, struct pd_canvas* c, const struct pd_gam
     page_row(ui, c, ix, &y, iw, SETTING_PAGE_DISPLAY, "DISPLAY OPTIONS");
     if (host->hasCompanionView)
         setting(ui, c, ix, &y, iw, SETTING_VIEW, "COMPANION VIEW", pd_companion_view_name(st->companionView));
-    const char* themeName = pd_themes[0].label;
-    for (int i = 0; i < pd_theme_count; i++)
-        if (pd_themes[i].id == st->theme) themeName = pd_themes[i].label;
+    const char* themeName = pd_theme_find(st->theme) ? pd_theme_find(st->theme)->label : pd_themes[0].label;
     if (host->hasView) {
         int ry = y;
         setting(ui, c, ix, &y, iw, SETTING_APP_VIEW, "VIEW", st->viewModern ? "MODERN" : "RETRO");
@@ -838,9 +836,7 @@ void ui_settings_tab(struct pd_ui* ui, struct pd_canvas* c, const struct pd_game
     }
     if (full) {
         setting(ui, c, ix, &y, iw, SETTING_DARK, "DARK MODE", st->darkAuto ? "AUTO" : st->darkMode ? "ON" : "OFF");
-        const char* themeName = pd_themes[0].label;
-        for (int i = 0; i < pd_theme_count; i++)
-            if (pd_themes[i].id == st->theme) themeName = pd_themes[i].label;
+        const char* themeName = pd_theme_find(st->theme) ? pd_theme_find(st->theme)->label : pd_themes[0].label;
         setting(ui, c, ix, &y, iw, SETTING_THEME, "THEME", themeName);
         group(c, ix, &y, "COMPANION");
         setting(ui, c, ix, &y, iw, SETTING_BATTLE_INFO, "BATTLE INFO", st->battleInfo ? "ON" : "OFF");
@@ -1151,10 +1147,11 @@ void ui_overlay(struct pd_ui* ui, struct pd_canvas* c) {
         // Limited-time themes are offered only around their holidays on the app: not here yet.
         static const char* names[16];
         int n = 0, current = 0;
-        for (int i = 0; i < pd_theme_count && n < 16; i++) {
-            if (pd_themes[i].seasonal) continue;
-            if (pd_themes[i].id == ui->settings->theme) current = n;
-            names[n++] = pd_themes[i].label;
+        for (int i = 0; i < pd_theme_total() && n < 16; i++) {
+            const struct pd_theme* t = pd_theme_at(i);
+            if (t->seasonal) continue;
+            if (t->id == ui->settings->theme) current = n;
+            names[n++] = t->label;
         }
         pick_list(ui, c, "THEME", names, n, current);
         break;
