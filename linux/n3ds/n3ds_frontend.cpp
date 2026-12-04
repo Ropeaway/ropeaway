@@ -335,7 +335,7 @@ extern "C" int pd_n3ds_run(const char* rom, const char* root, int limit, const c
   float leftX = 0, leftY = 0, rightX = 0, rightY = 0;
   bool mouseDown = false, done = false;
   bool swapped = false, touchByHand = false, fastForward = false, muted = false;
-  bool r3Down = false, r3Stylus = false;
+  bool r3Down = false, r3Edge = false, r3Stylus = false;
   pocket_stylus stylus{};
   uint32_t stylusTick = SDL_GetTicks();
   int stateWant = 0, stateTries = 0;  // 1 save, 2 load: tried after each frame until the game isn't busy
@@ -388,7 +388,7 @@ extern "C" int pd_n3ds_run(const char* rom, const char* root, int limit, const c
           break;
         case SDL_CONTROLLERBUTTONDOWN:
           if (e.cbutton.button == SDL_CONTROLLER_BUTTON_GUIDE) done = true;
-          if (e.cbutton.button == SDL_CONTROLLER_BUTTON_RIGHTSTICK) r3Down = true;
+          if (e.cbutton.button == SDL_CONTROLLER_BUTTON_RIGHTSTICK) r3Down = r3Edge = true;
           padHeld |= pad_bit(e.cbutton.button);
           break;
         case SDL_CONTROLLERBUTTONUP:
@@ -494,7 +494,9 @@ extern "C" int pd_n3ds_run(const char* rom, const char* root, int limit, const c
       for (const Stick& st : sticks)
         if (frame >= st.at && frame < st.at + st.n) sx = st.x, sy = st.y;
       pocket_stylus_move(&stylus, sx, sy, dt, n3ds::LAYOUT_TOUCH_W, n3ds::LAYOUT_TOUCH_H, nowMs);
-      if (r3Down && !r3Stylus && !stylus.down && pocket_stylus_press(&stylus, true, nowMs)) r3Stylus = true;
+      // Only R3's press itself, on a pointer already showing: R3 held while the pointer appears stays the layout's.
+      if (r3Edge && pocket_stylus_press(&stylus, true, nowMs)) r3Stylus = true;
+      r3Edge = false;
       if (!r3Down && stylus.down) pocket_stylus_press(&stylus, false, nowMs);
     }
     const bool stylusShown = pocket_stylus_shown(&stylus, SDL_GetTicks());
