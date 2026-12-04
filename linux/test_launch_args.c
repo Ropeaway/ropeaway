@@ -23,6 +23,17 @@ int main(void) {
     assert(a.screen == LAUNCH_SCREEN_FULL && !a.help && !a.version && !a.unknown);
   }
   {
+    // DOCKED for one run: neither flag leaves it to SETTINGS; the last one wins.
+    assert(a.docked == -1);
+    char *argv[] = {"PokeDaisy", "--handheld", "--docked", "game.nds"};
+    launch_args_parse(4, argv, &a);
+    assert(a.docked == 1 && !a.unknown && !strcmp(a.rom, "game.nds"));
+    char *argv2[] = {"PokeDaisy", "--handheld"};
+    launch_args_parse(2, argv2, &a);
+    assert(a.docked == 0 && !a.rom);
+    assert(strstr(launch_usage(), "--docked"));
+  }
+  {
     // Steam's launch options go before the ROM, a launcher may leave an empty argument, an unknown option is
     // ignored (never taken for a game) and the last of --fullscreen / --windowed wins.
     char *argv[] = {"PokeDaisy", "-f", "--steam-thing", "", "-w", "game.nds", "--frames", "5", "--shot", "x.png"};

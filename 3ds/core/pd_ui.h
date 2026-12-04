@@ -196,6 +196,7 @@ struct pd_settings {
     int uiSize;        // ... and UI SIZE: 0 SMALL, 1 MEDIUM, 2 LARGE (the menus, HUD, wings and companion)
     int wingRoom;      // ... and WING ROOM (linux/view_layout.h): 0 GAME FIRST, 1 BALANCED, 2 WINGS FIRST, 3 AUTO
     bool stretch;      // ... and STRETCH: the game a little past its shape (at most VIEW_STRETCH_PERCENT) to fill
+    int docked;        // ... and DOCKED (linux/docked.h): 0 AUTO, 1 ON, 2 OFF; a TV or monitor with a controller
 };
 
 // BATTERY SAVER (the desktop host): AUTO saves only while the machine runs on its battery.
