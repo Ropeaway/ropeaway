@@ -13,6 +13,7 @@ enum pd_new_feature {
     PD_NEW_SPOILERS,    // SETTINGS > COMPANION > SPOILERS
     PD_NEW_LEVEL_UP,    // SETTINGS > QUALITY OF LIFE > LEVEL UP ALL
     PD_NEW_DOCKED,      // the desktop host's SETTINGS > SCREEN > DOCKED (linux/docked.h)
+    PD_NEW_SHARE_CARD,  // the CARD tab's SAVE PICTURE (pd_share.h)
     PD_NEW_GAME_LOOK,   // SETTINGS > DISPLAY OPTIONS > LOOK
     PD_NEW_SHADER_PRESET, // SETTINGS > DISPLAY OPTIONS > SHADER > PRESET (desktop)
     PD_NEW_COUNT

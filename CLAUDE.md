@@ -44,10 +44,11 @@ These come first where they differ from upstream's notes:
   `main`.
 - **README's "How this fork differs from PokeDaisy"** gets a line for every behaviour change, in the same PR. The
   manual gets one too (`docs/manual/windows.md` for the desktop host).
-- **Upstream sync**: `.github/workflows/upstream-sync.yml` merges lidor30/pokedaisy daily. `CLAUDE.md` always
-  resolves as ours. Whatever upstream changed in its CLAUDE.md is appended to `docs/notes/upstream-claude-md.md` for a
-  person to fold into the right note. The workflow defines the `ours` merge driver itself; before syncing by hand, run
-  `git config merge.ours.driver true` once in the checkout, or `merge=ours` is ignored and CLAUDE.md conflicts.
+- **Upstream**: PokeDaisy now lives at https://gitlab.com/pokedaisy/pokedaisy (it left github.com/lidor30/pokedaisy in
+  November 2026 and rewrote its history, so it can't be merged any more). Each release is ported by hand, the parts
+  the desktop needs, by path-limited cherry-picks (#240, #241). `.upstream-version` is the last release ported:
+  `.github/workflows/upstream-watch.yml` opens an issue when GitLab has a newer one, and the PR that ports it bumps
+  the file and credits what came over in `docs/CREDITS.md`.
 
 ## Build and test
 
