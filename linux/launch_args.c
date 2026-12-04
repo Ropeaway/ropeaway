@@ -1,5 +1,6 @@
 /* The command line, and whether a launcher wants full screen. GPL-3.0, see ../NOTICE. */
 #include "launch_args.h"
+#include "product.h"
 #include <stdlib.h>
 #include <string.h>
 
@@ -59,10 +60,10 @@ int launch_screen(const struct launch_args *a, const char *(*get)(const char *na
 }
 
 const char *launch_usage(void) {
-  return "Usage: PokeDaisy [options] [game]\n"
+  return "Usage: " PRODUCT_NAME " [options] [game]\n"
          "\n"
          "  game              a ROM (.gba .gbc .gb .nds, zipped too) or a PC fan game's folder:\n"
-         "                    it starts straight away, and closing it closes PokeDaisy (back to your launcher)\n"
+         "                    it starts straight away, and closing it closes " PRODUCT_NAME " (back to your launcher)\n"
          "  --fullscreen, -f  start full screen (your FULLSCREEN choice is left as it is)\n"
          "  --windowed, -w    start in a window\n"
          "  --docked          play this run DOCKED (on a TV with a controller), whatever SETTINGS says\n"
@@ -71,5 +72,5 @@ const char *launch_usage(void) {
          "  --version         print the version\n"
          "  --help, -h        this text\n"
          "\n"
-         "Started from Steam Big Picture or a Steam Deck's Game Mode, PokeDaisy goes full screen by itself.\n";
+         "Started from Steam Big Picture or a Steam Deck's Game Mode, " PRODUCT_NAME " goes full screen by itself.\n";
 }
