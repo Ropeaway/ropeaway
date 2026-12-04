@@ -45,6 +45,7 @@ class MoneyTest {
         assertEquals(1_048_458L, money("quetzal_moemon_084", NATIVE_QUETZAL_MOEMON_V084))
         assertEquals(1_048_458L, money("quetzal_moemon_es_084", NATIVE_QUETZAL_MOEMON_V084_ES))
         assertEquals(1748L, money("unbound_fr", NATIVE_UNBOUND_FR))
+        assertEquals(3848L, money("unbound_it", NATIVE_UNBOUND_IT)) // English's save, booted in the Italian build
         assertEquals(2000L, money("orange_islands", NATIVE_ORANGE_ISLANDS))
         assertEquals(3080L, money("ultra_violet", NATIVE_ULTRA_VIOLET))
         // Retail FireRed's save, booted in FireRed Rocket Edition and Ash Gray.
@@ -57,6 +58,7 @@ class MoneyTest {
         // Monomyth's (the user's save): SaveBlock1 +0x494 XOR the key at SaveBlock2 +0x40.
         assertEquals(1968L, money("monomyth", NATIVE_MONOMYTH))
         assertEquals(1968L, money("monomyth_v1_1", NATIVE_MONOMYTH_V1_1))
+        assertEquals(1968L, money("monomyth_v1_2", NATIVE_MONOMYTH_V1_2))
         // Team Rocket Edition: Dragonsden's save: past 999,999 (its AddMoney caps at 99,999,999).
         assertEquals(3_000_000L, money("team_rocket", NATIVE_TEAM_ROCKET))
         // Wishes of Tomorrow's new game (its START menu: ₽3000), the randomizer one too.

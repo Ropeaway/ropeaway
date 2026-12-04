@@ -268,6 +268,15 @@ val POKEDEX_UNBOUND_FR = POKEDEX_UNBOUND.copy(
     probeCategory = "Graine",
 )
 
+/** Unbound v2.1.1.1 IT: English's tables, the dex text translated in place - metric with a decimal comma
+ * ("Alt." / "Peso ... kg", headless, the game's own POKéDEX); BULBASAUR's category stayed English's "Seed". */
+val POKEDEX_UNBOUND_IT = POKEDEX_UNBOUND.copy(
+    categoryPrefix = "Pokémon",
+    categorySuffix = "",
+    metric = true,
+    probeCategory = "Seed",
+)
+
 /** Ruby (rev 1 and rev 2 share every address): Emerald's flag rules,
  * seen copies at SaveBlock1+0x938/+0x3A8C, two-page dex text. */
 val POKEDEX_RUBY = PokedexTables(
@@ -699,6 +708,18 @@ val POKEDEX_MONOMYTH_V1_1 = POKEDEX_MONOMYTH.copy(
     abilityNames = 0x084EEA8BL,
     evoLayout = EvoLayout(EvoScheme.MONOMYTH, table = 0x08500594L, perMon = 8, probeLevel = 31),
     levelUpLearnsets = 0x08506AD4L,
+)
+
+/** Monomyth v1.2: v1.1's tables moved back (by -0x444 to -0x4A4; gen_monomyth_tables.py checks them equal). */
+val POKEDEX_MONOMYTH_V1_2 = POKEDEX_MONOMYTH.copy(
+    entries = 0x089D376CL,
+    frontPics = 0x0849F6F4L,
+    palettes = 0x084880B0L,
+    speciesInfo = 0x084F6DA0L,
+    speciesToNational = 0x084F4504L,
+    abilityNames = 0x084EE5DFL,
+    evoLayout = EvoLayout(EvoScheme.MONOMYTH, table = 0x085000F0L, perMon = 8, probeLevel = 31),
+    levelUpLearnsets = 0x08506630L,
 )
 
 val POKEDEX_ROWE = PokedexTables(

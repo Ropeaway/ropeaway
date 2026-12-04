@@ -3489,6 +3489,17 @@ metric = true
 decimalPoint = '.'
 probeCategory = 'Graine'
 
+# Unbound v2.1.1.1 IT: English's tables, the dex text translated in place, metric with a decimal comma (the game's
+# own page: "Alt." / "Peso ... kg"). BULBASAUR's category stayed English's "Seed".
+[record.POKEDEX_UNBOUND_IT]
+schema = 'gen3_pokedex'
+base = 'POKEDEX_UNBOUND'
+kotlin = false
+categoryPrefix = 'Pokémon'
+categorySuffix = ''
+metric = true
+probeCategory = 'Seed'
+
 #
 # Pokémon Wishes of Tomorrow v1.2.6 (expansion 1.15.3): the page from gSpeciesInfo (0x104-byte entries with Imperium's
 # field offsets: natDexNum +0x3C, category +0x1F, text +0x4C, smol front pic +0x58, a plain palette +0x60, footprint
@@ -3817,6 +3828,26 @@ trainers = 0x084B710C
 learnsets = 0x08506AD4
 wildHeaders = 0x089C3284
 mapGroups = 0x0886F3A8
+
+[record.POKEDEX_MONOMYTH_V1_2]
+schema = 'gen3_pokedex'
+base = 'POKEDEX_MONOMYTH'
+kotlin = false
+entries = 0x089D376C
+frontPics = 0x0849F6F4
+abilityNames = 0x084EE5DF
+palettes = 0x084880B0
+speciesInfo = 0x084F6DA0
+speciesToNational = 0x084F4504
+
+[record.GUIDE_TABLES_MONOMYTH_V1_2]
+schema = 'gen3_guide'
+base = 'GUIDE_TABLES_MONOMYTH'
+kotlin = false
+trainers = 0x084B6C60
+learnsets = 0x08506630
+wildHeaders = 0x089C2E40
+mapGroups = 0x0886EF64
 
 # SoulGold v1.2.1: v1.2's dex moved.
 #

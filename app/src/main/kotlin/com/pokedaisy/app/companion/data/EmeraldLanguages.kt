@@ -74,6 +74,14 @@ private val UNBOUND_FR by lazy {
         englishMapSecs = { mapSecDataUnbound }, englishMoves = { moveDataUnbound })
 }
 
+// Pokémon Unbound v2.1.1.1's Italian translation (gen_unbound_fr_tables.py, patch v7): the same, every move translated.
+const val UNBOUND_IT_TEXT = "UNBOUND_IT"
+private val UNBOUND_IT by lazy {
+    GameText({ speciesNamesUnboundIt }, { moveNamesUnboundIt }, { itemNamesUnboundIt },
+        natureNamesUnboundIt, { mapSecNamesUnboundIt }, { IntArray(0) },
+        englishMapSecs = { mapSecDataUnbound }, englishMoves = { moveDataUnbound })
+}
+
 // Pokémon Emerald Kaizo v2.0 (gen_emerald_lang_tables.py kaizo): English Emerald edited in place - its own moves (29
 // replaced, 217 rebalanced: names, types and powers from its gBattleMoves) under English's names for the rest. Not a
 // game code: the hack keeps retail's header (BPEE), so NATIVE_EMERALD_KAIZO names it.
@@ -107,11 +115,14 @@ fun gameText(code: String): GameText? = when (code) {
     "BPEI" -> EMERALD_IT
     "BPEJ" -> EMERALD_JA
     UNBOUND_FR_TEXT -> UNBOUND_FR
+    UNBOUND_IT_TEXT -> UNBOUND_IT
     KAIZO_TEXT -> EMERALD_KAIZO
     "APSD" -> YELLOW_DE_TEXT
     "APSF" -> YELLOW_FR_TEXT
     "APSI" -> YELLOW_IT_TEXT
     "APSS" -> YELLOW_ES_TEXT
+    "BYTD" -> CRYSTAL_DE_TEXT
+    "AAUD", "AAXD" -> GOLD_SILVER_DE_TEXT
     LEGACY_TEXT -> EMERALD_LEGACY
     else -> RETAIL_PORT_TEXTS[code]?.let { make -> portTexts.getOrPut(code, make) }
 }
