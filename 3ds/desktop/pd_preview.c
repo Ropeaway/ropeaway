@@ -231,7 +231,7 @@ static const struct pd_layout_option PREVIEW_LAYOUTS[] = {
 static void desktop_settings(struct preview* p, struct pd_host_info* host, struct pd_settings* settings) {
     struct pd_host_info saved = *host;
     host->fullSettings = host->androidMenus = true;
-    host->hasExpand = host->hasHud = host->hasCompanionView = host->hasUpdateCheck = host->hasLanguage = host->hasShaders = true;
+    host->hasExpand = host->hasHud = host->hasCompanionView = host->hasUpdateCheck = host->hasLanguage = host->hasTips = host->hasShaders = true;
     host->hasFullscreen = host->hasButtonLayout = host->hasOrientation = host->hasGameTouch = true;
     host->hasDisplayFilter = host->hasQuickMenu = host->hasButtonRows = host->hasPerf = true;
     host->hasRewind = host->hasFfMusic = host->hasSceneSpeeds = host->hasSteady = host->hasSlow = true;
@@ -251,6 +251,14 @@ static void desktop_settings(struct preview* p, struct pd_host_info* host, struc
     tap(p, HIT_TAB + PD_TAB_PARTY, 0);
     tap(p, HIT_TAB + PD_TAB_SETTINGS, 0);
     shot(p->out, p->name, "desktop-settings", p->c->px);
+    // The APP group's TIPS row (feature tip cards), scrolled into view.
+    for (int scroll = 0; scroll < 4000 && !has_hit(p, HIT_SETTING + SETTING_TIPS); scroll += 40) {
+        p->ui->settingsScroll = scroll;
+        draw(p);
+    }
+    if (has_hit(p, HIT_SETTING + SETTING_TIPS)) shot(p->out, p->name, "desktop-settings-tips", p->c->px);
+    p->ui->settingsScroll = 0;
+    draw(p);
     // GAME SPEED's list, 1.15x picked: eleven steps on one screen.
     settings->gameSpeed = 1;
     p->ui->overlay = PD_OVERLAY_PICK_SPEED;

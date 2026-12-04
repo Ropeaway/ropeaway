@@ -43,6 +43,9 @@ the fork's README.
   [Windows](windows.md#language)).
 - **Saves**: a backup of your save each time a game starts, `RESUME GAMES`, and
   states that never hold the save.
+- **Tips**: `TIPS`, the cards about features you haven't tried yet, with the
+  same timing (see [Windows](windows.md#tips)). The FLY card and the DS
+  triggers card aren't in the desktop version yet.
 
 ## Done the desktop's way
 
@@ -84,7 +87,7 @@ and Berry Pots, and the `DEX` tab in Modern Emerald.
   [Windows](windows.md#retroachievements)).
 - The rest of the `MAKEOVER` group: `PLAYER LOOK`, `RIVAL LOOK`, `TEXT LOOK` and `FOLLOWER`. `DAY AND NIGHT` is in.
 - `OVERLAY` frames and touch control skins.
-- Feature tips, and Japanese and Korean menus (their letters aren't in the
+- Japanese and Korean menus (their letters aren't in the
   desktop's fonts yet).
 
 If something you use on Android matters to you on a PC, ask for it on the
