@@ -226,6 +226,8 @@ Press `X`, right click or hold a finger on a game for its options:
   game's box art, saves, play time and picks. Names are kept in
   `DATA\names.txt`; the files themselves are never renamed.
 - **`EDIT SAVE`** changes the game's save file: see "Editing a save" below.
+- **`SAVE BACKUPS`** lists the game's save backups and puts one back: see
+  "Save backups" below.
 - **`TRADE SAVES`** (GBA games) moves Pokemon between this game's save and
   another's: see "Trading between saves" below.
 - **`LINK PLAY`** (GBA games) runs this game with up to three others, joined
@@ -324,7 +326,25 @@ folder next to it (`DATA\saves\pokedaisy-backups` unless the save sits beside
 the game), and the newest ten
 different copies are kept. `SETTINGS` > `LIBRARY` > `SAVE BACKUPS` sets how
 many each game keeps: 1, 3, 5, 10, 20 or 50. A lower number takes effect the
-next time a game starts, and the oldest copies go then. Save states go to `DATA\states`. A state is written
+next time a game starts, and the oldest copies go then.
+
+### Save backups
+
+`SAVE BACKUPS` in a game's options in the game list (press `X`, right click or
+hold) lists its backups, newest first, under `NOW, IN USE` (the save the game
+plays). Each row says when the copy was made and checks it: for a GBA save
+that reads like Ruby, Sapphire, FireRed, LeafGreen or Emerald's own you see
+`OK` with its play time and how many are in the party, or `DAMAGED` when its
+data is broken. Other saves just say `SAVED`.
+
+Pick a backup and `RESTORE` puts it back as the game's save. The save in use is
+backed up first, so you can always go back to it: it's the newest row next
+time. The game then starts from the restored save, not from where you left it.
+
+When a game starts with a GBA save that looks `DAMAGED`, a message says so and
+points you here.
+
+Save states go to `DATA\states`. A state is written
 to a new file first and then put in place in one step, so a crash while saving a
 state never leaves half a file behind.
 

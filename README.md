@@ -198,6 +198,9 @@ Every change, one line each (a pull request that changes what the fork adds upda
   (or `--docked` / `--handheld` from a launcher). DS games then keep a `DS LAYOUT` of their own (`WINGS` to begin
   with), and in every DS game the right stick moves a stylus pointer over the touch screen, floating it in where the
   layout hides it, with R3 to tap and drag.
+- **SAVE BACKUPS screen** on the desktop host: a game's options in the game list list its save backups, each
+  checked (`OK` with play time and party for retail Gen 3 layouts, `DAMAGED`), and `RESTORE` one after backing up
+  the save in use; a game that starts with a damaged GBA save says so.
 - **COMPANION VIEW** on the desktop host: `BATTLE WINGS`, `WINDOW`, `SIDE PANEL`, `WINGS`, `GLASS DRAWER` and
   `STEP BACK`.
 - **Controllers**: hot plugging, several at once (a handheld's own controls and an Xbox pad together).
