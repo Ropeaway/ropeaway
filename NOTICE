@@ -80,7 +80,16 @@ The app shows every license below in full under Settings > LICENSES.
   Copyright (C) Zenju, GNU GPL 3.0 with the author's linking exception, from
   DOSBox-X's copy (https://github.com/joncampbell123/dosbox-x, src/libs/xBRZ),
   unmodified. Its COLORS > HANDHELD follows libretro's gba-color and nds-color
-  shaders (hunterk, Pokefan531; public domain).
+  shaders, BACKLIT its sp101-color (also crashGG) and VBA its vba-color
+  (hunterk, Pokefan531; public domain).
+- Windows / Linux host's SHADER > PRESET (linux/slang, linux/slang.cpp): librashader
+  0.12.1, by Ronny Chan and contributors, MPL-2.0 OR GPL-3.0, used
+  under GPL-3.0 - https://github.com/SnowflakePowered/librashader. It runs the
+  RetroArch .slangp presets a player puts in DATA/shaders; none are bundled. Built
+  with the Rust crates it needs (glslang, SPIRV-Cross, naga, glow and others under
+  MIT, Apache-2.0, BSD, Zlib, Unicode-3.0, CC0 and MPL-2.0), each listed with its
+  license text in linux/slang/THIRD_PARTY.txt (licenses/librashader-crates.txt in
+  the desktop packages; made by linux/slang/licenses.py).
 - Windows package only: SDL2 (SDL2.dll, the official release or MSYS2's build of
   it), Copyright (C) 1997-2024 Sam Lantinga, zlib License - https://www.libsdl.org
   (linux/windows/SDL2-zlib.txt, copied into the package's licenses folder).

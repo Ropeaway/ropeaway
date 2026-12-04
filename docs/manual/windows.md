@@ -3,7 +3,7 @@ title: Windows handhelds and PCs
 summary: Run the Linux host's PokeDaisy on a Windows handheld or PC from a portable zip, with your own games and saves.
 section: start
 order: 91
-keywords: [windows, pc, docked, dock, tv, television, couch, tv safe area, overscan, cut off edges, ui size on tv, big screen, big picture, playnite, launchbox, --docked, --handheld, stylus, right stick, pointer, 4k, uhd, 2160p, 1440p, high dpi, hidpi, display scale, ui size, too big, smaller, wing room, stretch, update, updates, check for updates, new version, collection, all my pokemon, every save, find a pokemon, shiny only, rog ally, legion go, onexplayer, steam deck, portable, zip, exe, sdl, controller, fullscreen, full screen, f11, alt+enter, borderless, windowed, button layout, xbox, nintendo, a and b swapped, hotkeys, paddles, back buttons, guide, home button, share, screenshot, controls, touch, touch screen, mouse, tap, game touch, orientation, portrait, landscape, rotate, rotation, flipped, upside down, vertical screen, companion view, battle wings, side panel, glass drawer, step back, nds, ds, nintendo ds, melonds, touch screen, mouse, ds layout, touch window, second monitor, second screen, pop out, one screen, picture in picture, touch in wing, stacked, side by side, large + small, shader, shaders, xbrz, sharp, colors, colours, handheld, oled, dim companion, black panels, brightness, bezel, bezel bars, bezel style, glow, zoom in, zoom out, remap, r3, view, game folders, roms folders, roms-folders.txt, other folders, emulation folder, retroarch, saves beside games, save next to game, sav, time of day, night, berries, plant pots, heartgold, soulsilver, black, white, black 2, white 2, patch a rom, bps, patch, rom hack patch, makeover, day and night, trade saves, trade, trading, here, quick bag, save state button, close game, zoom percent, light mode, dark mode, sun, moon, theme button, layout, top bar, bottom bar, right wing, party types, next leader, level cap, area encounter, caught and seen, tip or weaknesses, retroachievements, achievements, cheevos, sign in, sign out, account, battle top bar, battle bottom bar, battle right wing, foe ivs, switch to, foe team, best matchup, catch chance, physical, special, accuracy, filter, lcd, lcd paper, scanlines, crt, subpixel, grid, gba colors, audio effects, equalizer, link play, link cable, cable club, start link, add a game, add any item, add an item, search by name, bag editor, items, balls, tms, friendship, pp boosts, pp, exp, experience, legal, legality, learnable moves, learnset, search all moves, egg moves, presets, sets, import sets, paste set, showdown, smogon, competitive, battle ready]
+keywords: [windows, pc, app theme, themes, look, showcase, carousel, retro, classic, console home, 16-bit, scanlines, clock, docked, dock, tv, television, couch, tv safe area, overscan, cut off edges, ui size on tv, big screen, big picture, playnite, launchbox, --docked, --handheld, stylus, right stick, pointer, 4k, uhd, 2160p, 1440p, high dpi, hidpi, display scale, ui size, too big, smaller, wing room, stretch, update, updates, check for updates, new version, rog ally, legion go, onexplayer, steam deck, portable, zip, exe, sdl, controller, fullscreen, full screen, f11, alt+enter, borderless, windowed, button layout, xbox, nintendo, a and b swapped, hotkeys, paddles, back buttons, guide, home button, share, screenshot, controls, touch, touch screen, mouse, tap, game touch, orientation, portrait, landscape, rotate, rotation, flipped, upside down, vertical screen, companion view, battle wings, side panel, glass drawer, step back, nds, ds, nintendo ds, melonds, touch screen, mouse, ds layout, touch window, second monitor, second screen, pop out, one screen, picture in picture, touch in wing, stacked, side by side, large + small, shader, shaders, xbrz, sharp, colors, colours, handheld, oled, dim companion, black panels, brightness, bezel, bezel bars, bezel style, glow, zoom in, zoom out, remap, r3, view, game folders, roms folders, roms-folders.txt, other folders, emulation folder, retroarch, saves beside games, save next to game, sav, time of day, night, berries, plant pots, heartgold, soulsilver, black, white, black 2, white 2, patch a rom, bps, patch, rom hack patch, makeover, day and night, trade saves, trade, trading, here, quick bag, save state button, close game, zoom percent, light mode, dark mode, sun, moon, theme button, layout, top bar, bottom bar, right wing, party types, next leader, level cap, area encounter, caught and seen, tip or weaknesses, retroachievements, achievements, cheevos, sign in, sign out, account, battle top bar, battle bottom bar, battle right wing, foe ivs, switch to, foe team, best matchup, catch chance, physical, special, accuracy, filter, lcd, lcd paper, scanlines, crt, subpixel, grid, gba colors, audio effects, equalizer, link play, link cable, cable club, start link, add a game, add any item, add an item, search by name, bag editor, items, balls, tms, friendship, pp boosts, pp, exp, experience, legal, legality, learnable moves, learnset, search all moves, egg moves, presets, sets, import sets, paste set, showdown, smogon, competitive, battle ready, collection, all my pokemon, every save, find a pokemon, shiny only]
 ---
 
 The Windows version is the [Linux host](linux.md) built for Windows: the same
@@ -43,6 +43,36 @@ time setup: `GAME FOLDERS` (add the folders that hold your games),
 a row and moves on, B goes back a page, and each choice is saved as you make
 it. `SKIP SETUP` on the welcome page leaves it for later. To see it again, open
 `SETTINGS` > `APP` > `RUN SETUP`.
+
+## App theme
+
+`SETTINGS` > `SCREEN` > `APP THEME` changes how PokeDaisy looks outside a game:
+the game list's layout and the windows of its menus. `DARK MODE` (the moon or
+sun in the bar) still picks the light or dark side of each theme, and the
+companion inside a game keeps its own `THEME`.
+
+- **`CLASSIC`** (the default): the grid of tiles described below.
+- **`SHOWCASE`**: a big screen console home. The game you're on shows large at
+  the top over a glow in its system's colour, with its tags, and your games sit
+  in one row of covers along the bottom. LEFT and RIGHT move along the row, UP
+  goes to the buttons across the top. The clock (and the battery, on a
+  handheld) shows at the top right.
+- **`CAROUSEL`**: a handheld's home. One row of large square tiles with a ring
+  round the one you're on, its name and tags under the row, and the buttons
+  along the foot as icon keys: `SEARCH`, `SORT`, `SYNC BOX ART`,
+  `GAME FOLDERS`, `SETTINGS` and light or dark. DOWN reaches them and the name
+  of the one you're on shows above them; UP goes back to the row.
+- **`RETRO`**: a 16-bit menu. Blue windows with a white rim (cream paper when
+  it's light), your games as a list with an arrow at the one you're on, its
+  art and tags in a window beside it, and faint scanlines. UP and DOWN move a
+  game, LEFT and RIGHT a window's worth.
+
+In every theme `A` plays, `X` opens the game's options, `LB` and `RB` change
+the collection, the mouse wheel or a drag scrolls, and a tap on a game plays
+it. `SHOWCASE` and `CAROUSEL` are made for a TV: with `UI SIZE` on `LARGE`
+everything grows, and the row keeps the game you're on in view. When the
+window is too narrow for the buttons' words, `SHOWCASE` and `RETRO` show
+their icons instead.
 
 ## Your game list
 
@@ -289,7 +319,7 @@ companion's `SETTINGS`.
 
 ## RetroAchievements
 
-Game Boy, Game Boy Color and Game Boy Advance games earn
+Game Boy, Game Boy Color, Game Boy Advance and DS games earn
 [RetroAchievements](achievements.md) on the desktop too, in softcore, as on
 Android.
 
@@ -303,13 +333,28 @@ app keeps only the site's token, in `DATA\retroachievements.ini`, and signs
 you in with it each time it starts. Pick `ACCOUNT` again to `SIGN OUT`.
 
 When a game starts, a line says how many of its achievements you have, or that
-the site has none for that exact ROM. Each one you earn pops up as you play. To
-see the whole set, open the game menu and pick `Achievements`: those still to
-earn show their points, the ones you have show `DONE`, and pressing A on one
-shows what it asks for. A save state keeps the progress your achievements had
+the site has none for that exact ROM. Each one you earn pops up as you play.
+
+The companion's `CHEEVOS` tab (under `MORE`, or on the bar from `TAB BAR`) has
+the whole set, as on Android: each achievement with its trophy, what it asks
+for, its points and a bar for one that counts up. The title shows how many you
+have and your points. `FILTER` shows all of them, only the locked ones or only
+the ones you have. When the game has leaderboards, `LEADERBOARDS` lists them;
+pick one to see the top 10 and the players round your own entry, your row
+highlighted. If you aren't signed in, the tab says so, and if the site can't be
+reached, `TRY AGAIN` asks it again. Sign in while a game runs and its
+achievements start at once. The game menu's `Achievements` still lists the set
+too: pressing A on one shows what it asks for.
+
+A save state keeps the progress your achievements had
 made, and loading it puts that back. Raising `SHINY ODDS` pauses them until you
-set it back to `NORMAL`, as on Android. DS games don't earn achievements on the
-desktop yet.
+set it back to `NORMAL`, as on Android.
+
+In a DS game, the same lines show one after another at the top of the game:
+how many you have when it starts, then each one you earn. Saving and loading a
+state from the DS pause menu keeps your progress the same way. Achievements
+pause while any DS cheat is on, and pick up again once they're all off. The
+`ACCOUNT` row wears a green `NEW` for a week after you update.
 
 ## Saves
 
@@ -345,12 +390,19 @@ Saved over the wrong card? `UNDO SAVE` puts back what that card held. Loaded by
 mistake? `UNDO LOAD` takes you back to where you were just before. Each undoes
 only the last save or load, until you leave the game.
 
-`RESUME GAMES` (in `SETTINGS`, `APP`, on at first) keeps your place when you
-leave a GBA or Game Boy game. The next time you open it you're asked
+`RESUME GAMES` (in `SETTINGS`, `APP`, `ASK` at first) keeps your place when you
+leave a GBA or Game Boy game. With `ASK`, the next time you open it you're asked
 `Continue where you left off?`: `Continue` puts you back where you were,
-`Start from save` (or B) starts from your save as usual. Your save file is never
-changed by this. If the save was played somewhere else since, the question is
-skipped and the game starts from the save.
+`Start from save` (or B) starts from your save as usual. `INSTANT` skips the
+question and drops you straight back on the exact frame you left. `OFF` forgets
+your place. Your save file is never changed by this. If the save was played
+somewhere else since, the game starts from the save.
+
+`SWITCH GAME` (in the `GAME` menu, or on a button in `HOTKEYS`) lists the six
+games you played last, newest first, with when you last played each. Pick one
+and the game you're in is kept exactly as it is, the one you picked opens
+where you left it, and you can switch back the same way. It keeps your place
+even with `RESUME GAMES` off.
 
 `THIS GAME ONLY` (in the companion's `SETTINGS`, `APP`) gives the game you're
 playing its own settings. Turn it on and every change you make while that game
@@ -364,7 +416,7 @@ your usual settings; what it had of its own is forgotten.
 `BATTERY SAVER` (in `SETTINGS`, `APP`) helps a handheld PC last longer.
 `AUTO`, the first choice, saves only while you're on battery and reads
 `AUTO, SAVING` then; `ON` always saves, `OFF` never does. While it saves, fast
-forward goes no faster than 3x, the `xBRZ` shader draws as `SHARP`, and the
+forward goes no faster than 3x, the `xBRZ` and `PRESET` shaders draw as `SHARP`, and the
 companion and the game list are redrawn half as often (the game itself still
 runs at its full speed).
 
@@ -702,18 +754,18 @@ the screens. Pick one and choose
 `GAME MENU`, `COMPANION`, `FF TOGGLE`, `SAVE STATE`, `LOAD STATE`,
 `SCREENSHOT`, `FULLSCREEN`, `DS LAYOUT`, `DS LAYOUT BACK`, `SWAP SCREENS`,
 `ZOOM IN`, `ZOOM OUT`, `REWIND HOLD`, `UNDO SAVE`, `UNDO LOAD`, `SLOT NEXT`,
-`SLOT PREV`, `FF HOLD`, `SPEED CYCLE`, `SOFT RESET`, `RESTART` or `MUTE`, or
-`USUAL USE` to give it back.
+`SLOT PREV`, `FF HOLD`, `SPEED CYCLE`, `SOFT RESET`, `RESTART`, `MUTE` or
+`SWITCH GAME`, or `USUAL USE` to give it back.
 
-The last nine work in Game Boy Advance and Game Boy games. `UNDO SAVE` and
+The last ten work in Game Boy Advance and Game Boy games. `UNDO SAVE` and
 `UNDO LOAD` take back your last state save or load, as in the companion's
 `STATES`. `SLOT NEXT` and `SLOT PREV` pick the state slot that save and load
 use, and say which one and whether it's empty. `FF HOLD` fast forwards for as
 long as you hold it. `SPEED CYCLE` steps through `GAME SPEED`. `SOFT RESET`
 presses A, B, `SELECT` and `START` together for a moment, the game's own
 reset; `RESTART` starts the game over from its power on. `MUTE` turns the
-game's sound off and on (`MUTE GAME`). Your save file is never touched by any
-of them.
+game's sound off and on (`MUTE GAME`). `SWITCH GAME` opens the list of your
+recent games. Your save file is never touched by any of them.
 
 `REWIND` (in `FF / SPEED`) keeps the last 20 seconds or so. While you hold the
 button you gave `REWIND HOLD` (or R on a keyboard, with `REWIND` on), the game
@@ -736,7 +788,7 @@ SWAP SCREENS jobs work only in DS games. Everything is kept in `DATA\settings.in
 ### Screen, touch and orientation
 
 The game list's `SETTINGS` (in the bar at its top, or `Y`) is in the app's groups: `SCREEN`
-(`COMPANION VIEW`, `DS LAYOUT`, `DS WING SIDE`, `TOUCH WINDOW`, `LAYOUT` and `DISPLAY OPTIONS`, which has
+(`APP THEME`, `COMPANION VIEW`, `DS LAYOUT`, `DS WING SIDE`, `TOUCH WINDOW`, `LAYOUT` and `DISPLAY OPTIONS`, which has
 `SHADER`, `COLORS`, `DIM COMPANION`, `FULLSCREEN`, `ORIENTATION` and
 `GAME TOUCH`), `LIBRARY` (`GAME FOLDERS`, `PATCH A ROM`, `TRADE SAVES`, `COLLECTION`, `SAVE BACKUPS`, `LINK PLAY`, `BOX ART DOWNLOAD`,
 `ART STYLE`, `STEAMGRIDDB KEY`, `BOX ART LOCATION`, `ADD ALL TO STEAM`), `CONTROLS` (`GAME BUTTONS`,
@@ -871,14 +923,14 @@ sense on a phone (touch controls, the second screen, sign ins) are left out.
 | `SOUND` | `GAME VOLUME`, `MUTE GAME` | |
 | `GAMEPLAY` | `WILD ENCOUNTERS`, `AUTO-RUN`, `RUN INDOORS`, `INSTANT TEXT`, `REUSABLE TMS`, `TRADE EVOS`, `QUICK HATCH`, `LEVEL UP ALL`, `WILD PIN`, `SHINY ODDS`, `NUZLOCKE`, `CHEATS` (GBA games) | `LEVEL CAP` |
 | `SCREEN` | `ASPECT`, `ZOOM`, `AUTO ZOOM IN`, `LOOK AROUND`, `HUD`, `DISPLAY OPTIONS`, `COMPANION VIEW`, `THEME`, `DARK MODE`, `FPS / CPU` | `COMPANION VIEW` adds `BATTLE WINGS`, `WINGS`, `GLASS DRAWER` and `STEP BACK` |
-| `SCREEN` > `DISPLAY OPTIONS` | `SHADER`, `COLORS`, `FILTER`, `GRID`, `DIM COMPANION`, `BACKGROUND`, `UI SIZE`, `WING ROOM`, `WING LOOK`, `STRETCH`, `REDUCE MOTION` | `FULLSCREEN`, `ORIENTATION`, `GAME TOUCH` |
+| `SCREEN` > `DISPLAY OPTIONS` | `SHADER`, `PRESET`, `COLORS`, `FILTER`, `GRID`, `DIM COMPANION`, `BACKGROUND`, `UI SIZE`, `WING ROOM`, `WING LOOK`, `STRETCH`, `REDUCE MOTION` | `LOOK`, `FULLSCREEN`, `ORIENTATION`, `GAME TOUCH` |
 | `COMPANION` | `BATTLE INFO`, `BATTLE HINTS`, `BATTLE VIEW`, `ONE-TAP MOVES`, `FOE IVS`, `BATTLE FOCUS`, `TAB BAR`, `HOME TAB` | |
 | `CONTROLS` | `GAME BUTTONS`, `HOTKEYS`, `QUICK MENU` | `RUMBLE`; `CONTROL HINTS` (the controls under a PC fan game's picture, on at first); `GAME BUTTONS` > `BUTTON LAYOUT`; `HOTKEYS` sets which button opens the quick menu, the companion and the HUD cursor |
-| `APP` | | `BATTERY SAVER`, `THIS GAME ONLY`, `RESUME GAMES`, `CHECK FOR UPDATES` |
+| `APP` | | `BATTERY SAVER`, `THIS GAME ONLY`, `RESUME GAMES`, `CHECK FOR UPDATES`, `DISCORD STATUS`, `WEEKLY CHALLENGES` |
 
 Under the list are `CLOSE GAME` and `RESTART GAME`. Pages open with A and close
 with B. A DS game's companion keeps its own `SETTINGS` (the gear tab), which has
-`DS LAYOUT`, `DS WING SIDE`, `TOUCH WINDOW` and `CHEATS`.
+`DS LAYOUT`, `LOOK`, `DS WING SIDE`, `TOUCH WINDOW` and `CHEATS`.
 
 `ZOOM`, under `ASPECT` when it isn't `ORIGINAL`, shows how far you're zoomed
 in as a share of the closest step. Tap it to pick a step from a list instead of
@@ -944,6 +996,12 @@ at. The `HUD`'s `WILD` button wears a red pin while one is in. `WILD PIN`
 works in FireRed, LeafGreen and Emerald (English) and Monomyth, and reads
 `N/A` in other games. Turn it `OFF` to hide every `PIN`.
 
+The `MISSIONS` tab (under `MORE`) shows a game's own [mission log](missions.md):
+Unbound's Mission Log with its story line, the quest menu of Lazarus and Super
+Mariomon, and Odyssey's side quests (its tab says `QUESTS`). Click a mission to
+open it, and the button in the title picks which ones the list shows. It only
+reads the game.
+
 The `HUNT` tab (under `MORE`) counts a [shiny hunt](shiny-hunt.md) for you in
 Game Boy Color and GBA games: wild encounters, resets or hatched eggs, with your
 odds and play time. While a shiny is out, `LOAD STATE` and `RESTART GAME` wait a
@@ -958,6 +1016,25 @@ choice is kept in the `spoilers` folder beside your saves.
 A feature new in this version carries a green `NEW` beside its row for a week
 after you first run a version that has it.
 
+## Discord and Steam status
+
+With the Discord app open on the same computer, your Discord friends see what you're playing.
+`SETTINGS` > `APP` > `DISCORD STATUS` picks how much they see:
+
+- `GAME` (the start): the game's name and how long you've played this time.
+- `DETAILS`: the same, plus where you are, your badges and the partner at the front of your party, such as
+  `ROUTE 104 · 3 badges · EMBERPUP Lv18`. It changes as you play, at most every 15 seconds.
+- `OFF`: nothing. PokeDaisy doesn't talk to Discord at all.
+
+It needs nothing set up and no sign in: PokeDaisy talks to the Discord app on your computer, never to the internet.
+Start Discord before or after the game, either way works; PokeDaisy looks for it every 20 seconds. Discord's own
+`Settings` > `Activity Privacy` > `Share your detected activities with others` has to be on. A build that reads
+`NOT IN THIS BUILD` beside `DISCORD STATUS` wasn't made with a Discord app to show the status under.
+
+Steam can't show more than a name for a game it didn't sell, so your Steam friends see `Playing` and the name of the
+Steam shortcut. Add each game with `ADD TO STEAM` (see [Steam and Big Picture](launchers.md#steam-and-big-picture)) and
+start it from Steam, and they see the game's own name. A game started from PokeDaisy's own list shows nothing in Steam.
+
 ## Shaders and colours
 
 These rows in the companion's `SETTINGS` change how the game looks:
@@ -967,11 +1044,25 @@ These rows in the companion's `SETTINGS` change how the game looks:
   at a whole number scale. `xBRZ` smooths the edges of the pixel art, for a
   cleaner picture on a big, sharp screen. It smooths the creatures on the
   panels beside the game too, drawn at your screen's full resolution, so on a
-  4K screen they're round and clean instead of large squares.
+  4K screen they're round and clean instead of large squares. `PRESET` draws
+  the game through a RetroArch shader preset of your choice (see below).
+- **`PRESET`**: under `SHADER` `PRESET`, the preset the game is drawn with. Tap
+  it to pick a `.slangp` file from `DATA\shaders`; folders open as you go. Any
+  RetroArch slang preset works: download the libretro slang shaders
+  (https://github.com/libretro/slang-shaders) and copy the folders you want,
+  such as `handheld` (LCD grids and the handhelds' colours) or `crt`, into
+  `DATA\shaders`. Presets run on your graphics card and need OpenGL 3.3, which
+  almost every computer has. If one doesn't load, a notice says so and the game
+  is drawn `SHARP`; the log says why. `COLORS`, `FILTER` and `BRIGHTNESS` still
+  apply under a preset, and `LOOK` keeps a preset per game. A DS game's
+  `SETTINGS` uses the preset picked here, or the game's own under `LOOK`.
 - **`COLORS`**: `ORIGINAL` shows the game's colours as it sends them.
   `HANDHELD` gives the softer colours of the handheld's own screen. `OLED` takes
   a little glare off on an OLED screen, and the panels around the game go true
-  black, which an OLED doesn't light at all.
+  black, which an OLED doesn't light at all. `BACKLIT` shows the brighter,
+  cleaner colours of the backlit GBA SP. `VBA` gives the soft, slightly warm
+  colours the old PC emulators showed. `HANDHELD`, `BACKLIT` and `VBA` come from
+  the community's colour shaders made for RetroArch.
 - **`FILTER`**: the same screen effects as on Android, lined up with the game's
   own pixels. `LCD` draws a grid between them, `LCD PAPER` a softer grid over
   slightly duller colours on a paper grain, `SCANLINES` dark lines between the
@@ -981,6 +1072,14 @@ These rows in the companion's `SETTINGS` change how the game looks:
   drawn at least two or three times its size to show.
 - **`GRID`**: how strong the lines of `LCD` and `LCD PAPER` are: `SOFT`,
   `MEDIUM` (the default) or `STRONG`. It only shows under those two.
+- **`LOOK`**: `USUAL` (the default) gives every game the same look. Pick
+  `THIS GAME` while a game runs and its `SHADER`, `COLORS`, `FILTER`, `GRID` and
+  `BRIGHTNESS` become its own: change them and only this game changes, so a
+  Game Boy game can keep `LCD` while your GBA games stay `SHARP`. Your other
+  settings stay shared (or stay this game's own under `THIS GAME ONLY`). Pick
+  `USUAL` again to give the game back your usual look; what it had of its own is
+  forgotten. A DS game's `SETTINGS` (the gear tab) has the same `LOOK` row for its
+  `SHADER` and `COLORS`. Each game's look is kept in `DATA\game-looks`.
 - **Sound effects**: the game plays through your computer's normal sound output,
   so any equalizer or effects you have set up there (Windows' sound
   enhancements, Equalizer APO, EasyEffects on Linux) already apply. That's why
