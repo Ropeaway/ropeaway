@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <atomic>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 
 #include "common/file_util.h"
@@ -148,6 +149,9 @@ void init_once(const std::filesystem::path& user) {
   FileUtil::SetUserPath(dir);  // first: Azahar sets its paths once
   Common::Log::Initialize();
   Common::Log::Start();
+  // The log's thread is stopped before the process's static objects go, so it is never left to their teardown (on
+  // Windows, exiting after a 3DS game aborted there with std::system_error).
+  std::atexit([] { Common::Log::Stop(); });
   Common::Log::Filter filter;
   filter.ParseFilterString("*:Warning");
   Common::Log::SetGlobalFilter(filter);
