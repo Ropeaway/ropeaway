@@ -91,6 +91,16 @@ static void check_backup(const char *name, void *user) {
   fclose(f);
   assert(pocket_remove(path));
 }
+static unsigned char *read_all(const char *path, size_t *n) {
+  FILE *f = fopen(path, "rb");
+  if (!f)
+    return NULL;
+  static const size_t cap = 4096;
+  unsigned char *b = malloc(cap);
+  *n = b ? fread(b, 1, cap, f) : 0;
+  fclose(f);
+  return b;
+}
 static void write_save(const char *path, unsigned char fill, unsigned char clock) {
   unsigned char data[512 + 16];
   memset(data, fill, 512);
@@ -119,6 +129,29 @@ static void test_backups(void) {
   pocket_backup_keep = 3;
   write_save(save, 20, 0);
   assert(pocket_save_backup(save, t++) && backups(dir) == 3);
+  // The list, newest first with its time back from the name; RESTORE of the oldest backs the save up first.
+  struct pocket_backup list[8];
+  assert(pocket_backup_list(save, list, 8) == 3);
+  assert(list[0].when > list[1].when && list[1].when > list[2].when);
+  assert(pocket_backup_list(save, list, 2) == 2);
+  assert(pocket_backup_list(save, list, 8) == 3);
+  size_t n;
+  unsigned char *old = read_all(list[2].path, &n);
+  assert(old && n);
+  write_save(save, 21, 0); // the save moved on since its last backup
+  assert(pocket_backup_restore(save, list[2].path, t++));
+  size_t m;
+  unsigned char *now = read_all(save, &m);
+  assert(now && m == n && !memcmp(now, old, n));
+  free(now);
+  free(old);
+  assert(pocket_backup_list(save, list, 8) == 3); // the save before the restore is the newest copy (KEEP 3)
+  now = read_all(list[0].path, &m);
+  assert(now && now[0] == 21);
+  free(now);
+  char nothing[700];
+  snprintf(nothing, sizeof nothing, "%s/no-such.sav", dir);
+  assert(!pocket_backup_restore(save, nothing, t++));
   pocket_backup_keep = POCKET_BACKUP_KEEP;
   char path[700];
   snprintf(path, sizeof path, "%s/" POCKET_BACKUP_DIR, dir);

@@ -33,8 +33,14 @@ the fork's README.
   [mission log](missions.md) (its `MISSIONS` tab: Unbound, Lazarus, Super Mariomon, Odyssey), playing
   [without spoilers](spoilers.md) (`SPOILERS`), and
   `CHEATS` in GBA and DS games, with the `BUILT IN` cheats and imported cheat files.
+- **Battles**: the `BATTLE` tab's buttons press the game's own menus, and
+  [`BATTLE BUTTONS`](battle.md#on-one-screen-battle-buttons) put `FIGHT`,
+  `POKéMON` and `RUN` over the game on your turn.
 - **Sound**: `GAME VOLUME` and `MUTE GAME`.
 - **Look**: `THEME` and `DARK MODE`.
+- **Language**: `LANGUAGE`, with the companion's menus in French, German,
+  Italian, Spanish and both Portuguese choices (see
+  [Windows](windows.md#language)).
 - **Saves**: a backup of your save each time a game starts, `RESUME GAMES`, and
   states that never hold the save.
 
@@ -73,17 +79,17 @@ and Berry Pots, and the `DEX` tab in Modern Emerald.
 
 ## Not in the desktop version yet
 
-- The `ACHIEVEMENTS` tab and the leaderboards. Game Boy, Game Boy Advance and
-  DS games earn achievements, and a GB or GBA game's menu lists them (see
+- The `ACHIEVEMENTS` tab in DS games. DS games earn achievements, and a Game
+  Boy or Game Boy Advance game's companion has the tab and the leaderboards (see
   [Windows](windows.md#retroachievements)).
 - Most of what Android has for 3DS games. A build with them plays the games
   with both screens (see [Windows](windows.md#nintendo-3ds-games)); the
   companion, the HUD, states, fast forward, `ZOOM` and the camera on the right
   stick come next.
 - The rest of the `MAKEOVER` group: `PLAYER LOOK`, `RIVAL LOOK`, `TEXT LOOK` and `FOLLOWER`. `DAY AND NIGHT` is in.
-- `BATTLE BUTTONS` over the game (the desktop's `BATTLE WINGS` keep the battle
-  beside it instead), `OVERLAY` frames and touch control skins.
-- Feature tips and the app's other languages: the desktop version is in English.
+- `OVERLAY` frames and touch control skins.
+- Feature tips, and Japanese and Korean menus (their letters aren't in the
+  desktop's fonts yet).
 
 If something you use on Android matters to you on a PC, ask for it on the
 fork's issues page.

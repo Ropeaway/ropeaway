@@ -12,6 +12,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "../core/pd_tr.h"
 #include "../core/pd_canvas.h"
 #include "../core/pd_card.h"
 #include "../core/pd_romart.h"
@@ -230,11 +231,12 @@ static const struct pd_layout_option PREVIEW_LAYOUTS[] = {
 static void desktop_settings(struct preview* p, struct pd_host_info* host, struct pd_settings* settings) {
     struct pd_host_info saved = *host;
     host->fullSettings = host->androidMenus = true;
-    host->hasExpand = host->hasHud = host->hasCompanionView = host->hasUpdateCheck = host->hasShaders = true;
+    host->hasExpand = host->hasHud = host->hasCompanionView = host->hasUpdateCheck = host->hasLanguage = host->hasShaders = true;
     host->hasFullscreen = host->hasButtonLayout = host->hasOrientation = host->hasGameTouch = true;
     host->hasDisplayFilter = host->hasQuickMenu = host->hasButtonRows = host->hasPerf = true;
-    host->hasRewind = host->hasFfMusic = host->hasSceneSpeeds = host->hasSteady = true;
+    host->hasRewind = host->hasFfMusic = host->hasSceneSpeeds = host->hasSteady = host->hasSlow = true;
     host->hasShinyOdds = host->shinyOddsFits = true;
+    host->hasSkipAnims = host->skipAnimsFits = true; // GAMEPLAY's SKIP ANIMATIONS
     host->expandGame = host->hasLookAround = true; // ASPECT and LOOK AROUND's rows
     host->hasDayNight = host->dayNightFits = true; // MAKEOVER's DAY AND NIGHT row
     settings->shinyOdds = 3;
@@ -254,6 +256,10 @@ static void desktop_settings(struct preview* p, struct pd_host_info* host, struc
     p->ui->overlay = PD_OVERLAY_PICK_SPEED;
     draw(p);
     shot(p->out, p->name, "desktop-game-speed-pick", p->c->px);
+    // LANGUAGE's list: AUTO and the six languages, each in its own words.
+    p->ui->overlay = PD_OVERLAY_PICK_LANGUAGE;
+    draw(p);
+    shot(p->out, p->name, "desktop-language-pick", p->c->px);
     p->ui->overlay = PD_OVERLAY_NONE;
     settings->gameSpeed = 0;
     draw(p);
@@ -269,6 +275,14 @@ static void desktop_settings(struct preview* p, struct pd_host_info* host, struc
         pd_ui_back(p->ui);
         draw(p);
     }
+    // SPEED OPTIONS opened straight (its row can sit below the fold): SLOW AND TURBO at its foot.
+    p->ui->settingsPage = PAGE_SPEED;
+    p->ui->settingsScroll = 0;
+    draw(p);
+    drag(p, HIT_SETTINGS_LIST, -200);
+    shot(p->out, p->name, "desktop-speed-page", p->c->px);
+    p->ui->settingsPage = PAGE_HOME;
+    draw(p);
     drag(p, HIT_SETTINGS_LIST, -120);
     shot(p->out, p->name, "desktop-settings-scrolled", p->c->px);
     drag(p, HIT_SETTINGS_LIST, -400);
@@ -384,6 +398,8 @@ int main(int argc, char** argv) {
         return 2;
     }
     const char *dir = argv[1], *code = argv[2], *out = argv[3], *name = argv[4];
+    // PD_PREVIEW_LANG=DE (FR, IT, ES, BR, PT): the menus in that language, whatever the setting.
+    if (getenv("PD_PREVIEW_LANG")) pd_tr_force(pd_lang_of_code(getenv("PD_PREVIEW_LANG")));
     library_shot(out, name);
     // A Game Boy fixture with its cart (code GB): the party, bag, DEX and GUIDE shots in the Game Boy look.
     gbFixture = !strcmp(code, "GB");
