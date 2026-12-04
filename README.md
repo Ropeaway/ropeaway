@@ -174,7 +174,7 @@ An OLED screen doesn't light black pixels at all, so PokeDaisy can keep everythi
 | Platforms | A Windows build of the desktop host (one zip for GBA, Game Boy and DS), Linux zips, self-updates and automatic `desktop-vX.Y.Z` pre-releases |
 | Nintendo DS | melonDS, `DS LAYOUT` (one screen, picture in picture, stacked, side by side, large + small, wings, touch pieces), `TOUCH WINDOW` (the touch screen in a window of its own, for a second monitor), touch by mouse, finger or controller, rewind, time of day and Berry Pots |
 | Companion on one screen | `COMPANION VIEW`: `BATTLE WINGS`, `WINDOW`, `SIDE PANEL`, `WINGS`, `GLASS DRAWER`, `STEP BACK`, with redesigned wing cards |
-| Screen | `DOCKED` for a TV or monitor (its own DS layout, a right stick stylus), `SHARP` / `xBRZ`, `HANDHELD` / `OLED` colours, `BRIGHTNESS`, black backgrounds and bezel bars, full screen, `ORIENTATION`, 4K and high DPI screens (crisp `SHARP` / `xBRZ` at 4K, `xBRZ` smoothing the wings' creatures at full resolution and the default on a 4K screen's first start, a window and UI that follow Windows' display scale) |
+| Screen | `DOCKED` for a TV or monitor (its own DS layout and UI SIZE, `TV SAFE AREA`, a right stick stylus), `SHARP` / `xBRZ`, `HANDHELD` / `OLED` colours, `BRIGHTNESS`, black backgrounds and bezel bars, full screen, `ORIENTATION`, 4K and high DPI screens (crisp `SHARP` / `xBRZ` at 4K, `xBRZ` smoothing the wings' creatures at full resolution and the default on a 4K screen's first start, a window and UI that follow Windows' display scale) |
 | Controls | Hot plugged controllers (several at once), `NINTENDO` / `XBOX` layouts, hotkeys for paddles and extra buttons, touch and mouse, rumble |
 | Games and saves | `APP THEME` (`CLASSIC`, `SHOWCASE`, `CAROUSEL`, `RETRO`), a box art game grid, your own game folders with saves beside the games, ten state slots, resume, per-game settings, `EDIT SAVE` |
 | PC fan games | RPG Maker fan games (Reborn, Tectonic, Fire Ash, Insurgence, ...) played full screen on Windows with the wings beside them, `LT` / `RT` camera zoom, `WIDE VIEW` on the map, `L3` fast forward and instant text, `BUTTON LAYOUT` deciding the confirm button, the controller pressing the game's own keys in games that only read the keyboard, the controls shown under the picture (`CONTROL HINTS`), and the game put back (and given the controller again) after switching windows or a resolution change; Phoenix Rising (its own player) gets xBRZ from its real pixels, gliding zoom with right stick pan, the left stick as the D-pad, and the clock and play time beside it |
@@ -197,7 +197,8 @@ Every change, one line each (a pull request that changes what the fork adds upda
 - **DOCKED** on the desktop host (`SETTINGS` > `SCREEN`): `AUTO` turns it on for a TV or monitor with a controller
   (or `--docked` / `--handheld` from a launcher). DS games then keep a `DS LAYOUT` of their own (`WINGS` to begin
   with), and in every DS game the right stick moves a stylus pointer over the touch screen, floating it in where the
-  layout hides it, with R3 to tap and drag.
+  layout hides it, with R3 to tap and drag. Docked, `UI SIZE` has its own pick for the TV (`LARGE` to begin with) and
+  `TV SAFE AREA` keeps everything clear of a TV's cropped edges.
 - **COMPANION VIEW** on the desktop host: `BATTLE WINGS`, `WINDOW`, `SIDE PANEL`, `WINGS`, `GLASS DRAWER` and
   `STEP BACK`.
 - **Controllers**: hot plugging, several at once (a handheld's own controls and an Xbox pad together).
@@ -728,6 +729,10 @@ Every change, one line each (a pull request that changes what the fork adds upda
   Steam Deck's Game Mode starts it (`SteamTenfoot`, `SteamGamepadUI`, `SteamDeck`, gamescope). The manual's
   "Steam, Playnite and other launchers" page has setups for Steam, Steam ROM Manager (with the box art beside the
   games), a Steam Deck, Playnite, LaunchBox, the Xbox app and Winhanced.
+- **ADD TO STEAM** in a game's options and **ADD ALL TO STEAM** in SETTINGS > LIBRARY: non-Steam shortcuts written
+  straight into the signed-in player's `shortcuts.vdf` (read and written back whole; a backup first; nothing while
+  Steam runs), each starting the game, tagged `PokeDaisy`, with the tall box art as the capsule and its icon, and with
+  a SteamGridDB key the hero, logo and wide grid fetched in the background. The player's own Steam art stays.
 
 </details>
 

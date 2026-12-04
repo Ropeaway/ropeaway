@@ -28,6 +28,7 @@
 #include "remap.h"
 #include "shortcut.h"
 #include "launch_args.h"
+#include "steam.h"
 #include "library_view.h"
 #include "field_items.h"
 #include "ff_music.h"
@@ -1352,6 +1353,8 @@ static int display_ui_scale(void) {
 }
 /* DOCKED (SETTINGS > SCREEN, docked.h): the setting, and --docked / --handheld / POCKET_DOCKED for this run (-1 none). */
 static int dockedSetting = POCKET_DOCKED_AUTO, dockedForced = -1;
+/* While docked: UI SIZE's own pick for the TV (LARGE to begin with), and TV SAFE AREA (0 OFF, 1 SMALL, 2 LARGE). */
+static int uiSizeDocked = 2, tvSafe;
 /* Docked now? AUTO looks at the window's screen (every two seconds: a window dragged to the TV, a dock plugged in) and
  * whether a controller is plugged in. */
 static bool docked_now(void) {
@@ -1384,7 +1387,9 @@ static bool docked_new(void) {
 }
 static void companion_size(int ow, int oh, int *w, int *h) {
   static const int leastW[3] = {560, 427, 320}, leastH[3] = {420, 320, 240};
-  int u = uiSize >= 0 && uiSize < 3 ? uiSize : 1;
+  int u = docked_now() ? uiSizeDocked : uiSize; // DOCKED: the TV's own UI SIZE
+  if (u < 0 || u > 2)
+    u = 1;
   int scale = ow / leastW[u] < oh / leastH[u] ? ow / leastW[u] : oh / leastH[u];
   bool full = window && (SDL_GetWindowFlags(window) & SDL_WINDOW_FULLSCREEN) != 0; // a game goes full screen by itself
   int dpiScale = full ? 1 : display_ui_scale();
@@ -1534,18 +1539,28 @@ static void screenshot_now(void) {
 static int orientation;
 static SDL_Texture *rotTarget;
 static int rotW, rotH, winOutW = 1, winOutH = 1;
+/* TV SAFE AREA (while DOCKED): the same target, made smaller than the window by a margin on each side, and copied
+ * into its middle at 1:1, so a TV that crops its edges (overscan) shows everything and the pixels stay whole. */
+static void safe_margins(int ow, int oh, int *mx, int *my) {
+  int pct = docked_now() ? (tvSafe == 1 ? 3 : tvSafe == 2 ? 5 : 0) : 0;
+  *mx = ow * pct / 100;
+  *my = oh * pct / 100;
+}
 /* With no target set: (re)make the target for the window's size and draw into it, or drop it when not turned. */
 static void rotation_ready(void) {
   if (!renderer)
     return;
   if (SDL_GetRendererOutputSize(renderer, &winOutW, &winOutH) < 0 || winOutW <= 0 || winOutH <= 0)
     winOutW = winOutH = 1;
-  if (orientation == PD_ORIENT_LANDSCAPE) {
+  int mx, my;
+  safe_margins(winOutW, winOutH, &mx, &my);
+  if (orientation == PD_ORIENT_LANDSCAPE && !mx && !my) {
     SDL_DestroyTexture(rotTarget);
     rotTarget = NULL;
     return;
   }
-  int tw = orientation & 1 ? winOutH : winOutW, th = orientation & 1 ? winOutW : winOutH;
+  int sw = winOutW - 2 * mx, sh = winOutH - 2 * my;
+  int tw = orientation & 1 ? sh : sw, th = orientation & 1 ? sw : sh;
   if (!rotTarget || tw != rotW || th != rotH) {
     SDL_DestroyTexture(rotTarget);
     rotTarget = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_ARGB8888, SDL_TEXTUREACCESS_TARGET, tw, th);
@@ -1570,7 +1585,7 @@ static void orientation_set(int o) {
 static void host_present(void) {
   if (!rotTarget) {
     SDL_RenderPresent(renderer);
-    if (orientation != PD_ORIENT_LANDSCAPE)
+    if (orientation != PD_ORIENT_LANDSCAPE || (docked_now() && tvSafe))
       rotation_ready();
     return;
   }
@@ -1603,7 +1618,9 @@ void pd_host_point(float nx, float ny, float *px, float *py) {
     return;
   }
   float dx = x - ow / 2.0f, dy = y - oh / 2.0f, tx, ty;
-  if (orientation == PD_ORIENT_PORTRAIT)
+  if (orientation == PD_ORIENT_LANDSCAPE) // only TV SAFE AREA's margin
+    tx = dx, ty = dy;
+  else if (orientation == PD_ORIENT_PORTRAIT)
     tx = dy, ty = -dx;
   else if (orientation == PD_ORIENT_LANDSCAPE_FLIPPED)
     tx = -dx, ty = -dy;
@@ -3754,7 +3771,7 @@ extern void (*pd_ds_point)(float, float, float *, float *);
 extern int pd_ds_game_touch_off;
 extern bool (*pd_ds_rewind_held)(void);
 extern int pd_ds_rewind_on;
-extern int pd_ds_ui_size, pd_ds_wing_room, pd_ds_theme;
+extern int pd_ds_ui_size, pd_ds_ui_size_docked, pd_ds_wing_room, pd_ds_theme;
 extern bool (*pd_ds_docked)(void);
 extern bool pd_ds_dark, pd_ds_expand, pd_ds_auto_zoom, pd_ds_ff_audio;
 extern int pd_ds_ff_speed;
@@ -3889,7 +3906,9 @@ static void settings_host_wide(struct pd_settings *dst, const struct pd_settings
   dst->companionBtn = src->companionBtn;
   dst->hudBtn = src->hudBtn;
   dst->uiSize = src->uiSize; // UI SIZE is the screen's, not a game's
-  dst->docked = src->docked; // and DOCKED
+  dst->docked = src->docked; // and DOCKED, with its UI SIZE and TV SAFE AREA
+  dst->uiSizeDocked = src->uiSizeDocked;
+  dst->tvSafe = src->tvSafe;
 }
 static char gameConfig[1100]; // the running game's own settings file, "" while it uses settings.ini
 static void settings_put(const struct pd_settings *s, const char *config) {
@@ -5260,7 +5279,10 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
       pd_ds_theme = st.theme;        // THEME and DARK MODE: the DS companion wears the app's look
       pd_ds_dark = st.darkMode;
       pd_ds_wing_room = st.wingRoom;
-      dockedSetting = st.docked;     // DOCKED: the DS layouts and the controller stylus
+      dockedSetting = st.docked;     // DOCKED: the DS layouts and the controller stylus, the TV's UI SIZE and margin
+      pd_ds_ui_size_docked = st.uiSizeDocked;
+      uiSizeDocked = st.uiSizeDocked;
+      tvSafe = st.tvSafe;
       pd_ds_docked = docked_hook;
       pd_ds_expand = st.aspect == PD_ASPECT_EXPAND; // ASPECT and AUTO ZOOM IN: DS EXPAND and its camera
       pd_ds_auto_zoom = st.autoZoom;
@@ -5647,6 +5669,8 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
     wingLook = settings.wingLook;
     uiSize = settings.uiSize;
     dockedSetting = settings.docked;
+    uiSizeDocked = settings.uiSizeDocked;
+    tvSafe = settings.tvSafe;
     pocket_shader_brightness(settings.brightness);
     // DARK MODE and THEME: the core's look follows them (the wings, the strips, the HUD, the companion).
     static int lookKey = -1;
@@ -7754,6 +7778,7 @@ enum {
   ROW_APP_THEME,
   ROW_SGDB,
   ROW_BOXART_WHERE,
+  ROW_STEAM_ALL,
   ROW_BUTTONS,
   ROW_HOTKEYS,
   ROW_UPDATES,
@@ -7791,6 +7816,7 @@ enum {
   ROW_FILTER,
   ROW_GRID,
   ROW_DOCKED,
+  ROW_TV_SAFE,
   ROW_BEZEL_SLOT0 = 80,
   ROW_PAD_RESET,
   ROW_KEY_RESET,
@@ -7861,6 +7887,7 @@ static bool app_theme_new(void) {
   snprintf(ini, sizeof ini, "%s/new.ini", root);
   return pd_new_tags(ini, (long long)time(NULL)) & 1u << PD_NEW_APP_THEME;
 }
+static bool steamAllWanted; // ADD ALL TO STEAM was picked in SETTINGS
 static int settings_page(bool *foldersChanged) {
   static const char *const ORIENTATIONS[PD_ORIENTATIONS] = {"LANDSCAPE", "PORTRAIT", "LANDSCAPE FLIPPED",
                                                             "PORTRAIT FLIPPED"};
@@ -7910,6 +7937,8 @@ static int settings_page(bool *foldersChanged) {
           ROW(ROW_DOCKED, "%sDOCKED\t%s", docked_new() ? PD_MENU_NEW : "", docked_now() ? "AUTO, ON A TV" : "AUTO, HANDHELD");
         else
           ROW(ROW_DOCKED, "%sDOCKED\t%s", docked_new() ? PD_MENU_NEW : "", pocket_docked_name(d));
+        static const char *const SAFE[3] = {"OFF", "SMALL", "LARGE"};
+        ROW(ROW_TV_SAFE, "TV SAFE AREA\t%s", SAFE[st.tvSafe >= 0 && st.tvSafe < 3 ? st.tvSafe : 0]);
       }
       ROW(ROW_VIEW, "COMPANION VIEW\t%s", views[st.companionView].name);
       if (dsLayouts) {
@@ -7937,6 +7966,7 @@ static int settings_page(bool *foldersChanged) {
         boxart_location(&where, folder, sizeof folder);
         ROW(ROW_BOXART_WHERE, "BOX ART LOCATION\t%s", where == BOXART_ONE_FOLDER ? "ONE FOLDER" : "BESIDE GAMES");
       }
+      ROW(ROW_STEAM_ALL, "ADD ALL TO STEAM\tEVERY GAME IN THE LIST");
       ROW(0, PD_MENU_GROUP "CONTROLS");
       ROW(ROW_BUTTONS, "GAME BUTTONS" PD_MENU_PAGE);
       ROW(ROW_HOTKEYS, "HOTKEYS" PD_MENU_PAGE);
@@ -7966,7 +7996,10 @@ static int settings_page(bool *foldersChanged) {
       ROW(ROW_MOTION, "REDUCE MOTION\t%s", st.reduceMotion ? "ON" : "OFF");
       ROW(ROW_BACKGROUND, "BACKGROUND\t%s",
           pocket_background_name(pocket_background_resolve(st.background, st.colors == POCKET_COLORS_OLED, st.darkMode)));
-      ROW(ROW_UI_SIZE, "UI SIZE\t%s", UI_SIZES[st.uiSize >= 0 && st.uiSize < 3 ? st.uiSize : 1]);
+      if (docked_now()) // DOCKED: the TV's own pick
+        ROW(ROW_UI_SIZE, "UI SIZE ON TV\t%s", UI_SIZES[st.uiSizeDocked >= 0 && st.uiSizeDocked < 3 ? st.uiSizeDocked : 2]);
+      else
+        ROW(ROW_UI_SIZE, "UI SIZE\t%s", UI_SIZES[st.uiSize >= 0 && st.uiSize < 3 ? st.uiSize : 1]);
       ROW(ROW_WING_ROOM, "WING ROOM\t%s", WING_ROOMS[st.wingRoom >= 0 && st.wingRoom < 4 ? st.wingRoom : 3]);
       ROW(ROW_WING_LOOK, "WING LOOK\t%s", pocket_wing_look_name(st.wingLook));
       ROW(ROW_STRETCH, "STRETCH\t%s", st.stretch ? "ON" : "OFF");
@@ -8154,6 +8187,9 @@ static int settings_page(bool *foldersChanged) {
       trade_saves(NULL, NULL);
       save = false;
       break;
+    case ROW_STEAM_ALL:
+      steamAllWanted = true; // the game list does it, with its games, once SETTINGS closes
+      return RAIL_GAMES;
     case ROW_LINK:
       link_setup(NULL, NULL);
       save = false;
@@ -8365,11 +8401,24 @@ static int settings_page(bool *foldersChanged) {
     case ROW_UI_SIZE: {
       static const char *const rows[3] = {"SMALL\tMORE ON SCREEN", "MEDIUM\tTHE USUAL",
                                           "LARGE\tBIG TEXT, FROM A DISTANCE"};
-      int l = menu_pick("UI SIZE", rows, 3, st.uiSize);
+      const bool tv = docked_now();
+      int l = menu_pick(tv ? "UI SIZE ON TV" : "UI SIZE", rows, 3, tv ? st.uiSizeDocked : st.uiSize);
+      if (l < 0)
+        save = false;
+      else if (tv)
+        st.uiSizeDocked = uiSizeDocked = l;
+      else
+        st.uiSize = l;
+      break;
+    }
+    case ROW_TV_SAFE: {
+      static const char *const rows[3] = {"OFF\tTHE WHOLE SCREEN", "SMALL\tA LITTLE ROOM ROUND THE EDGES",
+                                          "LARGE\tFOR A TV THAT CUTS OFF MORE"};
+      int l = menu_pick("TV SAFE AREA", rows, 3, st.tvSafe);
       if (l < 0)
         save = false;
       else
-        st.uiSize = l;
+        st.tvSafe = tvSafe = l;
       break;
     }
     case ROW_WING_ROOM: {
@@ -11849,9 +11898,118 @@ static bool library_info(struct library *l, int g) {
     editor_say(label, tab ? tab + 1 : rows[pick]);
   }
 }
+/* ADD TO STEAM: game G (or every game in the list, G -1) as a non-Steam shortcut that starts it, its tall box art as
+ * the capsule and its icon; with a SteamGridDB key, the hero, logo and wide art follow in the background. */
+struct steam_extra {
+  char title[256];
+  char grid[1800];
+  uint32_t id;
+};
+static int steam_extras_work(void *data) {
+  struct steam_extra *x = data;
+  static const char *const suffix[] = {"_hero", "_logo", "", "_icon"};
+  for (int i = 0; x[i].id; i++)
+    for (int k = BOXART_SGDB_HERO; k <= BOXART_SGDB_WIDE; k++) {
+      char path[2100];
+      bool have = false;
+      static const char *const exts[] = {".png", ".jpg", ".jpeg", ".webp"};
+      for (int e = 0; e < 4 && !have; e++) {
+        snprintf(path, sizeof path, "%.1800s/%u%s%s", x[i].grid, x[i].id, suffix[k], exts[e]);
+        have = pocket_exists(path);
+      }
+      if (have) // the player's own (or one from before) stays
+        continue;
+      size_t len = 0;
+      char *img = boxart_sgdb_art(x[i].title, k, &len);
+      if (!img)
+        continue;
+      bool jpeg = len > 2 && (unsigned char)img[0] == 0xFF && (unsigned char)img[1] == 0xD8;
+      snprintf(path, sizeof path, "%.1800s/%u%s%s", x[i].grid, x[i].id, suffix[k], jpeg ? ".jpg" : ".png");
+      char tmp[2200];
+      snprintf(tmp, sizeof tmp, "%.2100s.part", path); // never half a picture if PokeDaisy closes meanwhile
+      FILE *f = fopen(tmp, "wb");
+      if (f) {
+        bool ok = fwrite(img, 1, len, f) == len;
+        if (fclose(f) == 0 && ok)
+          pocket_replace(tmp, path);
+        else
+          pocket_remove(tmp);
+      }
+      free(img);
+    }
+  free(x);
+  return 0;
+}
+static void steam_add_ui(struct library *l, int g) {
+  if (!l->games.count && g < 0)
+    return;
+  char config[1700], program[1400], data[1400];
+  if (!steam_config_folder(config, sizeof config)) {
+    notice("Steam isn't installed here, or nobody has signed in to it yet");
+    return;
+  }
+  if (steam_running()) {
+    notice("Close Steam first (it rewrites its library as it closes), then try again");
+    return;
+  }
+  if (!steam_program(program, sizeof program)) {
+    notice("Couldn't add to Steam");
+    return;
+  }
+  shortcut_full_path(root, data, sizeof data);
+  int from = g < 0 ? 0 : g, to = g < 0 ? l->games.count : g + 1, n = to - from;
+  struct steam_game *games = calloc((size_t)n, sizeof *games);
+  char (*roms)[1400] = calloc((size_t)n, sizeof *roms), (*arts)[1500] = calloc((size_t)n, sizeof *arts);
+  unsigned char *icons = calloc((size_t)n, (size_t)STEAM_ICON_SIZE * STEAM_ICON_SIZE * 4);
+  if (!games || !roms || !arts || !icons) {
+    free(games), free(roms), free(arts), free(icons);
+    notice("Couldn't add to Steam");
+    return;
+  }
+  for (int i = 0; i < n; i++) {
+    int k = from + i;
+    shortcut_full_path(l->games.paths[k], roms[i], sizeof roms[i]);
+    if (!boxart_art_file(l->stems[k], BOXART_STYLE_TALL, arts[i], sizeof arts[i]))
+      arts[i][0] = 0;
+    unsigned char *icon = icons + (size_t)i * STEAM_ICON_SIZE * STEAM_ICON_SIZE * 4;
+    games[i] = (struct steam_game){.name = l->games.names[k], .rom = roms[i], .art = arts[i],
+                                   .icon = boxart_icon(l->stems[k], STEAM_ICON_SIZE, icon) ? icon : NULL};
+  }
+  int added = steam_add_games(config, program, data, games, n);
+  char key[80];
+  boxart_key(key, sizeof key);
+  if (added >= 0 && *key) { // the rest of Steam's art, for every one of them (the player's own stays)
+    struct steam_extra *x = calloc((size_t)n + 1, sizeof *x);
+    if (x) {
+      for (int i = 0; i < n; i++) {
+        snprintf(x[i].title, sizeof x[i].title, "%s", l->games.names[from + i]);
+        snprintf(x[i].grid, sizeof x[i].grid, "%.1700s/grid", config);
+        x[i].id = games[i].id;
+      }
+      SDL_Thread *t = SDL_CreateThread(steam_extras_work, "steam-art", x);
+      if (t)
+        SDL_DetachThread(t);
+      else
+        free(x);
+    }
+  }
+  char say[200];
+  if (added < 0)
+    snprintf(say, sizeof say, "Couldn't change Steam's library (it was left as it was)");
+  else if (!added)
+    snprintf(say, sizeof say, n == 1 ? "It's in Steam already" : "They're all in Steam already");
+  else if (n == 1)
+    snprintf(say, sizeof say, "Added to Steam: start Steam to play it from there%s", *key ? " (its art is on the way)" : "");
+  else
+    snprintf(say, sizeof say, "Added %d game%s to Steam%s: start Steam to see %s%s", added, added == 1 ? "" : "s",
+             added < n ? " (the rest were there already)" : "", added == 1 ? "it" : "them",
+             *key ? ". The art is on the way" : "");
+  notice(say);
+  free(games), free(roms), free(arts), free(icons);
+}
 static int library_options(struct library *l, int g, bool *reload, bool *finding) {
   enum { OPT_PLAY, OPT_INFO, OPT_FAVORITE, OPT_ART, OPT_RENAME, OPT_RESET, OPT_EDIT, OPT_TRADE, OPT_LINK, OPT_SUPPORT,
-         OPT_HIDE, OPT_HIDE_FOLDER, OPT_SHORTCUT };
+         OPT_HIDE, OPT_HIDE_FOLDER, OPT_SHORTCUT, OPT_STEAM };
   (void)finding; // CHOOSE BOX ART no longer starts a search of its own
   const char *label = l->games.labels[g];
   char custom[256];
@@ -11917,6 +12075,7 @@ static int library_options(struct library *l, int g, bool *reload, bool *finding
     OPT(OPT_HIDE, fileHidden ? "INCLUDE\tBACK IN THE LIST" : "HIDE\tKEEP IT OUT OF THE LIST");
   OPT(OPT_HIDE_FOLDER, folderRow);
   OPT(OPT_SHORTCUT, "ADD TO DESKTOP\tA SHORTCUT THAT STARTS IT");
+  OPT(OPT_STEAM, "ADD TO STEAM\tIN YOUR STEAM LIBRARY");
 #undef OPT
   int pick = menu_pick(l->games.names[g], rows, n, 0);
   int id = pick >= 0 ? ids[pick] : -1;
@@ -11926,6 +12085,9 @@ static int library_options(struct library *l, int g, bool *reload, bool *finding
   case OPT_INFO:
     if (library_info(l, g))
       *reload = true;
+    break;
+  case OPT_STEAM:
+    steam_add_ui(l, g);
     break;
   case OPT_SHORTCUT: {
     // A shortcut on the desktop that starts PokeDaisy straight into this game, its box art as the icon.
@@ -12309,6 +12471,10 @@ static void library_screen(void) {
       int next = settings_page(&changed);
       if (changed)
         library_load(&lib);
+      if (steamAllWanted) {
+        steamAllWanted = false;
+        steam_add_ui(&lib, -1);
+      }
       if (next < 0)
         break;
     } else if (options >= 0 && options < lib.count) {
@@ -12500,6 +12666,14 @@ int main(int argc, char **argv) {
     }
   }
   controls_load();
+  { // DOCKED, its UI SIZE and TV SAFE AREA hold in the game list too, before any game has run
+    snprintf(path, sizeof path, "%s/settings.ini", root);
+    struct pd_settings st;
+    pd_settings_load(&st, path);
+    dockedSetting = st.docked;
+    uiSizeDocked = st.uiSizeDocked;
+    tvSafe = st.tvSafe;
+  }
   SDL_DisplayMode display = {0};
   // --fullscreen / --windowed, POCKET_FULLSCREEN, or Steam Big Picture / a Deck's Game Mode starting it: this start
   // only, the saved FULLSCREEN stays as it is.
