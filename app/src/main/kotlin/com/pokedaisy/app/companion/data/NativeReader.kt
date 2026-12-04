@@ -295,6 +295,13 @@ val TEAM_ROCKET_V3_BAG_POCKET_ORDER = listOf(
     POCKET_MEGA_STONES,
 )
 
+/** Pokémon Generation 3 Evolved's gBagPockets: seven, {slots*, capacity:10, id:6}, in its bag screen's order (Items,
+ * Medicine, Berries, TMs & HMs, Poké Balls, Power Ups, Key Items); Medicine and Power Ups fold into the app's ITEMS, like the
+ * other hacks' extra pockets. */
+val GEN3_EVOLVED_BAG_POCKET_ORDER = listOf(
+    POCKET_ITEMS, POCKET_ITEMS, POCKET_BERRIES, POCKET_TM_HM, POCKET_POKE_BALLS, POCKET_ITEMS, POCKET_KEY_ITEMS,
+)
+
 /** Pokémon Dreamstone Mysteries' gBagPockets: seven, in its items' own pocket numbers (gItemsInfo +0x41: 1 Items,
  * 2 Medicine, 3 Battle Items, 4 Poké Balls, 5 Berries, 6 TMs, 7 Key Items), as its bag screen's tabs show them; Medicine
  * and Battle Items fold into the app's ITEMS, like the other hacks' extra pockets. */
@@ -598,10 +605,14 @@ data class PcStorageLayout(
     val format: BoxRecordFormat = BoxRecordFormat.ENCRYPTED,
     val cfru: CfruStorage? = null,
     val direct: Boolean = false,
+    val expansionSpecies: PcSpeciesInfo? = null,
 ) {
     /** The struct's bytes: current box, the records, the names, the wallpapers (CFRU's stays vanilla's size). */
     val size: Int get() = if (cfru != null) CFRU_STORAGE_SIZE else PC_STORAGE_MONS_OFF + boxes * PC_BOX_SLOTS * recordSize + boxes * (PC_BOX_NAME_LEN + 1)
 }
+
+/** gSpeciesInfo for packed expansion boxes, where the full Pokédex layout is unavailable. */
+data class PcSpeciesInfo(val base: Long, val stride: Int, val count: Int)
 
 /**
  * CFRU's PC (Complete-Fire-Red-Upgrade's src/pokemon_storage_system.c): 25 boxes of 58-byte CompressedPokemon. Boxes
