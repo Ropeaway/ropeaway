@@ -8566,6 +8566,21 @@ static const char *layout_name(int list, int item) {
          : list == LIST_BATTLE_WING ? pd_battle_section_names[item]
                                     : BEZEL_ITEM_NAMES[item];
 }
+/* A LAYOUT row's name, with its NEW tag (the battle wing's CATCH, for a week after damage and catch odds came). */
+static const char *layout_row_name(int list, int item) {
+  static int calcNew = -1;
+  if (calcNew < 0) {
+    char newIni[1100];
+    snprintf(newIni, sizeof newIni, "%s/new.ini", root);
+    calcNew = (pd_new_tags(newIni, (long long)time(NULL)) >> PD_NEW_BATTLE_CALC) & 1;
+  }
+  static char tagged[48];
+  if (list == LIST_BATTLE_WING && item == PD_BS_CATCH && calcNew) {
+    snprintf(tagged, sizeof tagged, "%s%s", PD_MENU_NEW, layout_name(list, item));
+    return tagged;
+  }
+  return layout_name(list, item);
+}
 /* An item's place in its list, -1 = off. */
 static int layout_at(const int *items, int n, int item) {
   for (int i = 0; i < n; i++)
@@ -8857,12 +8872,12 @@ static int settings_page(bool *foldersChanged) {
         if (pinned)
           ROW(ROW_LIST_ITEM0 + list[i], "%s\t%s", layout_name(listOpen, list[i]), list[i] == PD_WS_MAP ? "TOP" : "FOOT");
         else
-          ROW(ROW_LIST_ITEM0 + list[i], "%s\t%d", layout_name(listOpen, list[i]), i + 1);
+          ROW(ROW_LIST_ITEM0 + list[i], "%s\t%d", layout_row_name(listOpen, list[i]), i + 1);
       }
       ROW(0, PD_MENU_GROUP "OFF");
       for (int it = list_is_wing(listOpen) ? 0 : 1; it < layout_items(listOpen); it++)
         if (layout_at(list, count, it) < 0)
-          ROW(ROW_LIST_ITEM0 + it, "%s\tOFF", layout_name(listOpen, it));
+          ROW(ROW_LIST_ITEM0 + it, "%s\tOFF", layout_row_name(listOpen, it));
       ROW(0, PD_MENU_GROUP "");
       ROW(ROW_LIST_RESET, "RESET TO DEFAULT");
       if (listOpen == LIST_BATTLE_TOP && st.barCount[2] < 0)

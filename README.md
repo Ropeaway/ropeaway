@@ -235,6 +235,9 @@ Every change, one line each (a pull request that changes what the fork adds upda
   bars that glide and cards that slide in when the party changes (`REDUCE MOTION` turns both off).
 - **Wings that move**: a gold glow on a card that levels up, a popping new badge, money that counts to its new sum, bars that fade between words, and short notes over the right wing for a level up, a new area, a save or the spray wearing off (`REDUCE MOTION` stops the motion)
 - **Battle wing**: the matchup wing lists the types the foe is weak to and, at its foot, the party Pokemon to switch to
+- **Damage ranges and catch odds** on the desktop host: each move in the battle wing and the `BATTLE` tab shows the
+  share of the foe's HP it takes (`31-37%`, `KO` / `KO?`), by Gen 3's damage formula, and a wild foe gets a `CATCH`
+  line with its odds for a x1, x1.5 and x2 ball.
 - **UI SIZE, WING ROOM and STRETCH** on the desktop host: the menus, HUD, wings and companion are drawn a size
   smaller by default (`UI SIZE` `MEDIUM`; `LARGE` is the old size, `SMALL` smaller still), `WING ROOM` shares the
   width between the game and the wings (`AUTO` by default: `WINGS FIRST` while the game still fills 80% of the height, else
