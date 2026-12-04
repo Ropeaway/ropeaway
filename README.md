@@ -758,6 +758,11 @@ Every change, one line each (a pull request that changes what the fork adds upda
   record re-read first, every write put back if one fails. Level evolutions (and level + ATTACK vs DEFENSE) happen
   silently with the rename and Pokédex marks; `ASK FOR EACH` asks the moves one at a time. Achievements pause for the
   rest of the game once it's used. Not offered in v1.2, whose DEX tables the desktop doesn't read yet.
+- **BATTLE BUTTONS on the desktop host**, as on Android's single screen: in a single battle of a game with battle
+  input, `FIGHT` / `POKéMON` / `RUN` are drawn at the top right on the player's pick (beside a narrow game, inside it
+  with the wings out) and clicked; `FIGHT` and `POKéMON` open the move and party lists (`BEST` / `OUT`, greyed rows part
+  see-through over the game). The companion's `BATTLE` tab now drives the battle too, and closes after a pick so the
+  game plays it. `SETTINGS` > `SCREEN` > `BATTLE BUTTONS` turns them off (saved as `nobattlebuttons`).
 - **SPOILERS on the desktop host**, as on Android: SETTINGS > COMPANION > SPOILERS (`SHOW` / `HIDE`, per game; a new
   save is asked once it's in the game, a save further on the first time the DEX or GUIDE opens). On `HIDE` the DEX's
   unseen entries are `-----` and shut (`SHOW IT`), EVOLVE's unseen names and MOVES' moves past the party's level are
