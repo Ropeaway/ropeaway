@@ -22,7 +22,9 @@ struct pd_nuzlocke;      // pd_nuzlocke.h
 struct pd_hunts;         // pd_hunt.h
 struct pd_mis_log;       // pd_missions.h
 struct pd_fame_book;     // pd_fame.h
+struct pd_journey;       // pd_journey.h
 struct pd_lvl_flow;      // pd_level_up.h
+struct pd_achievements;  // pd_achievements.h
 
 #define PD_UI_WIDTH 320
 #define PD_UI_HEIGHT 240
@@ -44,6 +46,7 @@ enum pd_tab {
     PD_TAB_HUNT, // SHINY HUNT (appended the same way)
     PD_TAB_MISSIONS, // the game's own mission log (appended the same way)
     PD_TAB_FAME, // HALL OF FAME (the desktop host's; appended the same way)
+    PD_TAB_JOURNEY, // JOURNEY (the desktop host's; appended the same way)
     PD_TAB_COUNT,
 };
 
@@ -466,6 +469,7 @@ enum pd_overlay {
     PD_OVERLAY_HUNT_CONFIRM, // SHINY HUNT: FOUND IT or DELETE asked (ui->huntConfirm)
     PD_OVERLAY_SPOILERS,     // SPOILERS' question (pd_spoil->asking): NO SPOILERS / SHOW EVERYTHING
     PD_OVERLAY_LEVEL_UP,     // LEVEL UP ALL's pop-ups (ui->levelUp->step says which)
+    PD_OVERLAY_ACH_FILTER,   // ACHIEVEMENTS' filter: SHOW ALL / LOCKED ONLY / UNLOCKED ONLY
     PD_OVERLAY_MIS_FILTER,   // MISSIONS' filter pick-list
 };
 
@@ -688,7 +692,14 @@ struct pd_ui {
     // HALL OF FAME: the host's book of every game played (NULL = no FAME tab), the record shown, the list's scroll.
     struct pd_fame_book* fame;
     int fameSel, fameScroll;
+    // JOURNEY: the host's timeline of this save (NULL = no JOURNEY tab), the kind kept (PD_J_*, PD_J_KINDS = all), scroll.
+    struct pd_journey* journey;
+    int journeyFilter, journeyScroll;
     long long huntKey, huntNow;
+    // ACHIEVEMENTS: the host's RetroAchievements (NULL = no tab), the filter (0 ALL, 1 LOCKED, 2 UNLOCKED), which page
+    // is up (0 the list, 1 LEADERBOARDS, 2 a board) and each page's scroll.
+    struct pd_achievements* achievements;
+    int achFilter, achPage, achScroll, achBoardScroll;
     unsigned newTags; // the host's PD_NEW_* bits as of the last draw (for the overlays, which get no host)
     bool summaryEvolve; // the open summary's Pokémon gets EVOLVE (set from host->evolveTarget)
     bool summaryHatch;  // ... an Egg in the party gets HATCH (QUICK HATCH)

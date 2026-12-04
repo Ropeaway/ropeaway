@@ -335,10 +335,20 @@ app keeps only the site's token, in `DATA\retroachievements.ini`, and signs
 you in with it each time it starts. Pick `ACCOUNT` again to `SIGN OUT`.
 
 When a game starts, a line says how many of its achievements you have, or that
-the site has none for that exact ROM. Each one you earn pops up as you play. To
-see the whole set, open the game menu and pick `Achievements`: those still to
-earn show their points, the ones you have show `DONE`, and pressing A on one
-shows what it asks for. A save state keeps the progress your achievements had
+the site has none for that exact ROM. Each one you earn pops up as you play.
+
+The companion's `CHEEVOS` tab (under `MORE`, or on the bar from `TAB BAR`) has
+the whole set, as on Android: each achievement with its trophy, what it asks
+for, its points and a bar for one that counts up. The title shows how many you
+have and your points. `FILTER` shows all of them, only the locked ones or only
+the ones you have. When the game has leaderboards, `LEADERBOARDS` lists them;
+pick one to see the top 10 and the players round your own entry, your row
+highlighted. If you aren't signed in, the tab says so, and if the site can't be
+reached, `TRY AGAIN` asks it again. Sign in while a game runs and its
+achievements start at once. The game menu's `Achievements` still lists the set
+too: pressing A on one shows what it asks for.
+
+A save state keeps the progress your achievements had
 made, and loading it puts that back. Raising `SHINY ODDS` pauses them until you
 set it back to `NORMAL`, as on Android.
 
