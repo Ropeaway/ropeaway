@@ -131,6 +131,7 @@ struct pd_settings {
     bool hidePcHints; // CONTROL HINTS off: no controls in the bar under a PC game's picture
     bool rumble;      // RUMBLE: the controller buzzes as a battle starts, harder for a shiny foe, and for rumble carts
     bool resumeGames; // RESUME GAMES: a state on leaving a game, offered back (CONTINUE) at its next start
+    bool tips;        // hosts with hasTips: TIPS, a card now and then about a feature not found yet (pd_tips.h)
     bool levelCap;   // LEVEL CAP: party levels past the next boss's top level show orange (a Nuzlocke's rule)
     bool lcdFilter;  // hosts with hasDisplayFilter: FILTER is SUBPIXEL (kept in step with filter, for older builds)
     int filter;      // ... FILTER: enum pd_filter (the app's SHADERS > FILTER, and the desktop's SUBPIXEL mask)
@@ -338,6 +339,7 @@ struct pd_host_info {
     int layoutCount;
     bool hasUpdateCheck;   // Optional: CHECK FOR UPDATES' row (settings.updateCheck)
     bool hasResume;        // Optional: RESUME GAMES' row (settings.resumeGames)
+    bool hasTips;          // Optional: TIPS' row in APP (settings.tips; the host runs pd_tips)
     bool hasRumble;        // Optional: RUMBLE's row in CONTROLS (settings.rumble)
     bool hasSaver;         // Optional: BATTERY SAVER's row in APP (settings.batterySaver) ...
     bool saving;           // ... and whether it is saving right now (AUTO on battery, or ON)

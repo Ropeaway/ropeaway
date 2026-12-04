@@ -36,6 +36,9 @@ the fork's README.
 - **Look**: `THEME` and `DARK MODE`.
 - **Saves**: a backup of your save each time a game starts, `RESUME GAMES`, and
   states that never hold the save.
+- **Tips**: `TIPS`, the cards about features you haven't tried yet, with the
+  same timing (see [Windows](windows.md#tips)). The FLY card and the DS
+  triggers card aren't in the desktop version yet.
 
 ## Done the desktop's way
 
@@ -78,7 +81,7 @@ and Berry Pots, and the `DEX` tab in Modern Emerald.
 - The rest of the `MAKEOVER` group: `PLAYER LOOK`, `RIVAL LOOK`, `TEXT LOOK` and `FOLLOWER`. `DAY AND NIGHT` is in.
 - `BATTLE BUTTONS` over the game (the desktop's `BATTLE WINGS` keep the battle
   beside it instead), `OVERLAY` frames and touch control skins.
-- Feature tips and the app's other languages: the desktop version is in English.
+- The app's other languages: the desktop version is in English.
 
 If something you use on Android matters to you on a PC, ask for it on the
 fork's issues page.

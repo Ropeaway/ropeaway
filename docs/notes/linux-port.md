@@ -287,3 +287,7 @@ DS and PC fan game wings don't do this yet.
   was mostly missed; off, Indigo holds its own 40 fps and Eon Guardians 60. In keys mode (`PC_PAD_KEYS`) the loop
   runs every 8 ms and each press stays down at least 60 ms (`downUntil` in main.c), so a tap between two of
   PokeDaisy's polls or two of the game's frames still lands.
+
+- **TIPS** (feature tip cards): `pd_tips.c` in the core, wired in `run_game`; the "used" marks sit where each feature
+  runs (zoom step, quick menu open, HUD tap, `JOB_PC`, FLY's stage, the settings). See `docs/notes/feature-tips.md`.
+

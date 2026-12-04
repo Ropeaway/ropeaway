@@ -509,8 +509,13 @@ static void full_rows(struct pd_ui* ui, struct pd_canvas* c, const struct pd_gam
         if (host->hasQuickMenu) page_row(ui, c, ix, &y, iw, SETTING_PAGE_QUICK, "QUICK MENU");
         if (host->hasRumble) setting(ui, c, ix, &y, iw, SETTING_RUMBLE, "RUMBLE", on_off(st->rumble));
     }
-    if (host->hasUpdateCheck || host->hasResume || host->hasPerGame || host->hasSaver) {
+    if (host->hasUpdateCheck || host->hasResume || host->hasPerGame || host->hasSaver || host->hasTips) {
         group(c, ix, &y, "APP");
+        if (host->hasTips) {
+            int ry = y;
+            setting(ui, c, ix, &y, iw, SETTING_TIPS, "TIPS", on_off(st->tips));
+            if (host->newTags & (1u << PD_NEW_TIPS)) ui_new_badge(c, ix, ry, "TIPS");
+        }
         if (host->hasSaver) {
             static const char* const SAVER[PD_SAVER_COUNT] = {"AUTO", "ON", "OFF"};
             int v = st->batterySaver >= 0 && st->batterySaver < PD_SAVER_COUNT ? st->batterySaver : 0;

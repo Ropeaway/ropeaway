@@ -735,6 +735,12 @@ Every change, one line each (a pull request that changes what the fork adds upda
   straight into the signed-in player's `shortcuts.vdf` (read and written back whole; a backup first; nothing while
   Steam runs), each starting the game, tagged `PokeDaisy`, with the tall box art as the capsule and its icon, and with
   a SteamGridDB key the hero, logo and wide grid fetched in the background. The player's own Steam art stays.
+- **TIPS on the desktop host**, as on Android: `SETTINGS` > `APP` > `TIPS` (on at first) shows a TIP card at the top
+  of the game now and then about a feature not tried yet (ZOOM, EXPAND, QUICK MENU, clicking the HUD, the PC, AUTO-RUN,
+  WILD ENCOUNTERS, REUSABLE TMS) with the app's scheduler rules: 30 min of field play first, 5 min between cards, a calm
+  field only, moments first (B held while walking, three wild battles in three minutes, a TM used up), never for a
+  feature already used. NO THANKS / TRY IT are clicked; unanswered, the bar runs out and it may come back once an hour
+  later. Kept in `tips.ini`. The FLY card (no region-map read yet) and the DS triggers card are left out.
 - **DS games in the Linux zip**: the desktop release builds the Linux host with melonDS too (`POCKET_MELONDS=ON`,
   its notices in `licenses/`), as the Windows zip, so a Steam Deck plays DS games.
 
