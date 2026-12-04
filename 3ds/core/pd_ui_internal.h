@@ -6,6 +6,7 @@
 #include <stddef.h>
 
 #include "pd_icons_gen.h"
+#include "pd_spoilers.h"
 #include "pd_style.h"
 #include "pd_ui.h"
 
@@ -111,6 +112,8 @@ enum {
     HIT_HUNT_LIST = 47400, // its list (a drag scrolls it)
     HIT_HUNT_START, HIT_HUNT_PLUS, HIT_HUNT_MINUS, HIT_HUNT_TARGET, HIT_HUNT_FOUND, HIT_HUNT_OPTIONS, HIT_HUNT_LOAD,
     HIT_HUNT_RESTART, HIT_HUNT_BACK, HIT_HUNT_PHASES,
+    HIT_SPOIL_SHOW = 47500, // SPOILERS: a shut DEX entry's SHOW IT
+    HIT_SPOIL_MOVE = 47510, // + a hidden move drawn on DEX > MOVES (up to PD_LEVEL_MOVES_MAX)
     HIT_HOME_SLOT = 6200,      // + party slot: HOME's party card
     HIT_HOME_MAP = 6210,       // HOME's MAP card
     HIT_HOME_TRAINER = 6211,   // HOME's TRAINER card
@@ -201,8 +204,9 @@ enum setting_row {
     SETTING_HOME_CARD_END = SETTING_HOME_CARD + 2,
     SETTING_HOME_SHORTCUT, // ... + an index into UI_BAR_CHOICE: that tab a shortcut or not
     SETTING_HOME_SHORTCUT_END = SETTING_HOME_SHORTCUT + 11,
+    SETTING_SPOILERS, // hosts that keep pd_spoil: SHOW / HIDE, flips in place
 };
-_Static_assert(SETTING_HOME_SHORTCUT_END < 100, "HIT_SETTING + a row stays under HIT_OPTION");
+_Static_assert(SETTING_SPOILERS < 100, "HIT_SETTING + a row stays under HIT_OPTION");
 // SETTINGS' pages (ui->settingsPage): HOME, then one per SETTING_PAGE_* row in their order.
 enum settings_page { PAGE_HOME, PAGE_SPEED, PAGE_DISPLAY, PAGE_BUTTONS, PAGE_HOTKEYS, PAGE_QUICK, PAGE_CHEATS, PAGE_HOME_TAB };
 // SETTINGS > HOME TAB's rows hit (pd_ui_settings.c): true when [id] was one of them.
