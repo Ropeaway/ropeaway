@@ -11,11 +11,9 @@
 # the cron line below.
 name: Nightly
 
+# PAUSED 2026-12-04: Actions billing failed, so this runs only by hand. The removed triggers are in
+# .github/CI-PAUSED.md; local equivalent: scripts/ci-local.sh.
 on:
-  schedule:
-    # 00:47 UTC = 02:47 Israel in winter (03:47 in summer). Off the hour on purpose: GitHub queues scheduled runs and
-    # the top of the hour is when it's busiest - '0 1' started at 06:51 UTC on its first night (2026-11-08).
-    - cron: '47 0 * * *'
   workflow_dispatch:
     inputs:
       branch:

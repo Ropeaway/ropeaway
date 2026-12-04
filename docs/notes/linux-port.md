@@ -302,3 +302,18 @@ The clock and battery come from the host each frame (`grid_status`, `POCKET_CLOC
 look). Its row carries the NEW tag (`PD_MENU_NEW` before the label). Looks without a ROM:
 `PD_THEME_SHOTS=<dir> linux/build/linux-app-theme-test` writes every theme, light and dark, at four canvas sizes.
 Theme names and art are the app's own: no console maker's look, marks or sounds.
+
+## Shader presets (linux/slang, linux/slang.cpp)
+
+- `SHADER` > `PRESET` runs a RetroArch `.slangp` from `DATA/shaders` through librashader (a Rust staticlib in
+  `linux/slang`, built by CMake with `cargo build --locked`; `POCKET_SLANG` is on when cargo is found). Without cargo
+  the host still builds and `PRESET` draws as `SHARP`. Windows CI gets cargo from MSYS2's `mingw-w64-ucrt-x86_64-rust`.
+- It draws on a hidden SDL window's own OpenGL 3.3 core context, whatever SDL renderer draws the window: upload,
+  `pd_slang_frame`, `glGetTexImage` back into an SDL streaming texture. Restore the caller's GL context after every
+  use, and restore the GL attributes after making ours (SDL's GL renderer reads them).
+- An input texture needs `GL_TEXTURE_MAX_LEVEL 0` (or mipmaps): without it the texture is incomplete and samples black.
+- After changing `Cargo.lock`, run `python3 linux/slang/licenses.py` to rewrite `THIRD_PARTY.txt` (the packages ship
+  it as `licenses/librashader-crates.txt`).
+- SDL can hand back a context older than asked for (Windows CI's software GL: glow then panics on `glCreateShader`), so
+  `start()` checks `GL_VERSION` itself.
+- `linux-slang-test` skips (77) where no OpenGL 3.3 context can be made; under `xvfb-run` Mesa runs it for real.

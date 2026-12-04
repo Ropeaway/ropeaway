@@ -18,6 +18,9 @@ enum pd_new_feature {
     PD_NEW_MISSIONS,    // the MISSIONS tab (its MORE tile)
     PD_NEW_DS_ACHIEVEMENTS, // RetroAchievements in DS games: the game list's SETTINGS > RETROACHIEVEMENTS > ACCOUNT
     PD_NEW_SWITCH_GAME, // SETTINGS > APP > RESUME GAMES' INSTANT and the GAME menu's SWITCH GAME
+    PD_NEW_FAME,        // the FAME tab's MORE tile (HALL OF FAME, pd_fame.h)
+    PD_NEW_GAME_LOOK,   // SETTINGS > DISPLAY OPTIONS > LOOK
+    PD_NEW_SHADER_PRESET, // SETTINGS > DISPLAY OPTIONS > SHADER > PRESET (desktop)
     PD_NEW_SLOW_MOTION, // SPEED OPTIONS > SLOW SPEED (and the SLOW HOLD / SLOW TOGGLE hotkeys)
     PD_NEW_SKIP_ANIMS,  // GAMEPLAY > SKIP ANIMATIONS (and the RUN TOGGLE hotkey)
     PD_NEW_SAVE_BACKUPS, // the desktop game list's OPTIONS > SAVE BACKUPS (check and restore)

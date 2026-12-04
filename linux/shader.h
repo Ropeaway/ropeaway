@@ -1,9 +1,12 @@
 /* GPL-3.0. The game picture's SHADER and COLORS (SETTINGS > SCREEN on the Linux / Windows host), done on the CPU
  * so they work on every SDL renderer (Direct3D, OpenGL, software):
  * - SHADER: OFF (whole pixels, as before), SHARP (a whole-pixel prescale smoothed the last bit to the screen, like
- *   libretro's sharp-bilinear: even pixels at any size), xBRZ (Zenju's xBRZ, third_party/xbrz: rounded edges);
- * - COLORS: ORIGINAL, HANDHELD (the GBA's / DS's own LCD, libretro's gba-color / nds-color, public domain) and
- *   OLED (ours: true black, a little less saturation and peak white, for OLED panels).
+ *   libretro's sharp-bilinear: even pixels at any size), xBRZ (Zenju's xBRZ, third_party/xbrz: rounded edges),
+ *   PRESET (any RetroArch slang preset, on the GPU: slang.h);
+ * - COLORS: ORIGINAL, HANDHELD (the GBA's / DS's own LCD, libretro's gba-color / nds-color, public domain),
+ *   OLED (ours: true black, a little less saturation and peak white, for OLED panels), BACKLIT (the backlit GBA SP
+ *   AGS-101, libretro's sp101-color) and VBA (VBA-M's and No$GBA's soft colours, libretro's vba-color); the last two
+ *   are Pokefan531's and hunterk's, public domain.
  * Nothing here touches the emulator's frame: it reads it and draws a copy. */
 #ifndef POCKET_SHADER_H
 #define POCKET_SHADER_H
@@ -14,8 +17,16 @@
 extern "C" {
 #endif
 
-enum pocket_shader { POCKET_SHADER_OFF, POCKET_SHADER_SHARP, POCKET_SHADER_XBRZ, POCKET_SHADERS };
-enum pocket_colors { POCKET_COLORS_ORIGINAL, POCKET_COLORS_HANDHELD, POCKET_COLORS_OLED, POCKET_COLORS_COUNT };
+/* PRESET: a RetroArch slang preset (slang.h, pocket_slang_use), drawn as SHARP where it can't be. */
+enum pocket_shader { POCKET_SHADER_OFF, POCKET_SHADER_SHARP, POCKET_SHADER_XBRZ, POCKET_SHADER_PRESET, POCKET_SHADERS };
+enum pocket_colors {
+  POCKET_COLORS_ORIGINAL,
+  POCKET_COLORS_HANDHELD,
+  POCKET_COLORS_OLED,
+  POCKET_COLORS_BACKLIT,
+  POCKET_COLORS_VBA,
+  POCKET_COLORS_COUNT
+};
 const char *pocket_shader_name(int shader);
 const char *pocket_colors_name(int colors);
 /* BRIGHTNESS (SETTINGS > SCREEN): a percent, 100 = the game's own colours. Above 100 the mid-tones are lifted (a gamma
