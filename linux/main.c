@@ -45,6 +45,9 @@
 #include "hud.h"
 #include "pd_dex.h"
 #include "pd_nuzlocke.h"
+#include "pd_cheats.h"
+#include "pd_new.h"
+#include "../app/src/main/cpp/pk_cheats.h"
 #include "pd_guide.h"
 #include "../app/src/main/cpp/pk_call.h"
 #include "../app/src/main/cpp/pk_host.h"
@@ -59,6 +62,7 @@
 #include "pc_companion_rb.h"
 #include "pc_standins_rb.h"
 #include <sys/stat.h>
+#include <ctype.h>
 #ifdef _WIN32
 #include <SDL_syswm.h>
 #include <windows.h>
@@ -3781,6 +3785,147 @@ static bool saver_active(void) {
   }
   return onBattery;
 }
+/* CHEATS (pd_cheats.h, the app's GameCheats): a GBA game's codes in DATA/cheats/<CRC32>.cheats (its BUILT IN picks in
+ * <CRC32>.cheats.builtin), handed to mGBA's cheat engine as the enabled ones only while CHEATS is on (pk_cheats.c), so
+ * with none on the ROM is the file again. BUILT IN runs between frames. Achievements pause while any is on. */
+static struct pd_cheats cheats;
+static struct pd_builtin_session cheatSession;
+static bool cheatsMaster; // what the core was last handed: CHEATS on
+static char cheatFileNames[16][200];
+static char cheatNote[160];
+static void cheats_dir(char *out, size_t n) { snprintf(out, n, "%s/cheats", root); }
+static bool write_memory(void *ctx, uint32_t a, const void *in, size_t n) {
+  struct mCore *c = ctx;
+  // EWRAM and IWRAM only: what BUILT IN writes.
+  if (a < 0x02000000 || a >= 0x03008000 || n > 0x03008000 - a)
+    return false;
+  const uint8_t *p = in;
+  for (size_t i = 0; i < n; i++)
+    c->busWrite8(c, a + (uint32_t)i, p[i]);
+  return true;
+}
+static void cheats_hand(struct mCore *c, bool master) {
+  cheatsMaster = master;
+  char *text = master ? pd_cheats_write(&cheats, true) : NULL;
+  int sets = pk_cheats_apply(c, text, text ? strlen(text) : 0);
+  if (sets < 0)
+    fprintf(stderr, "pokedaisy: mGBA couldn't read a cheat\n");
+  free(text);
+}
+static void cheats_start(struct mCore *c, uint32_t crc, const struct pd_config *cfg, bool master) {
+  pd_cheats_free(&cheats);
+  pd_cheats_init(&cheats, false);
+  memset(&cheatSession, 0, sizeof cheatSession);
+  cheatNote[0] = 0;
+  char dir[1100], path[1200];
+  cheats_dir(dir, sizeof dir);
+  pd_cheats_path(path, sizeof path, dir, crc);
+  pd_cheats_load(&cheats, path);
+  cheats.builtInOffered = pd_builtin_supported(cfg);
+  cheats_hand(c, master);
+}
+static void cheats_changed(struct mCore *c, bool master) {
+  char dir[1100];
+  cheats_dir(dir, sizeof dir);
+  pocket_mkdir(dir);
+  if (!pd_cheats_save(&cheats))
+    notice("Couldn't keep this game's cheats");
+  cheats_hand(c, master);
+}
+/* ADD FROM CLIPBOARD: the copied code, its first line the name when it isn't code itself. */
+static void cheats_paste(struct mCore *c, bool master) {
+  char *clip = SDL_HasClipboardText() ? SDL_GetClipboardText() : NULL;
+  if (!clip || !*clip) {
+    snprintf(cheatNote, sizeof cheatNote, "Nothing copied: copy a code first, then ADD FROM CLIPBOARD.");
+    SDL_free(clip);
+    return;
+  }
+  char name[PD_CHEAT_NAME];
+  const char *code = clip;
+  snprintf(name, sizeof name, "CODE %d", cheats.count + 1);
+  const char *nl = strchr(clip, '\n');
+  if (nl) {
+    // A line with no hex code in it (letters past A-F, words) names the code under it.
+    size_t n = (size_t)(nl - clip);
+    bool words = false;
+    for (size_t i = 0; i < n; i++)
+      words |= isalpha((unsigned char)clip[i]) && !isxdigit((unsigned char)clip[i]);
+    if (words) {
+      size_t shown = n; // without a Windows line end or trailing spaces
+      while (shown > 0 && (clip[shown - 1] == '\r' || clip[shown - 1] == ' ' || clip[shown - 1] == '\t'))
+        shown--;
+      snprintf(name, sizeof name, "%.*s", (int)(shown < sizeof name - 1 ? shown : sizeof name - 1), clip);
+      code = nl + 1;
+    }
+  }
+  char bad[64];
+  if (pd_cheats_add(&cheats, name, code, PD_CHEAT_AUTO, pk_cheats_check, bad, sizeof bad)) {
+    cheats_changed(c, master);
+    snprintf(cheatNote, sizeof cheatNote, "Added %s, switched on.", cheats.list[cheats.count - 1].name);
+  } else {
+    snprintf(cheatNote, sizeof cheatNote, "Not added: this line isn't a code PokeDaisy can read: %s", bad);
+  }
+  SDL_free(clip);
+}
+/* IMPORT FILE's list: DATA/cheats' own files but the games' lists (<CRC32>.cheats and what's beside them). */
+struct cheat_files { int n; };
+static void cheat_file_seen(const char *name, void *user) {
+  struct cheat_files *f = user;
+  size_t len = strlen(name);
+  bool ours = len >= 15 && !strncasecmp(name + 8, ".cheats", 7);
+  for (int i = 0; ours && i < 8; i++)
+    ours = isxdigit((unsigned char)name[i]);
+  bool kind = (len > 4 && (!strcasecmp(name + len - 4, ".cht") || !strcasecmp(name + len - 4, ".dat"))) ||
+              (len > 7 && !strcasecmp(name + len - 7, ".cheats"));
+  if (ours || !kind || f->n >= 16 || len >= sizeof cheatFileNames[0])
+    return;
+  snprintf(cheatFileNames[f->n++], sizeof cheatFileNames[0], "%s", name);
+}
+static int cheats_list_files(void) {
+  char dir[1100];
+  cheats_dir(dir, sizeof dir);
+  pocket_mkdir(dir);
+  struct cheat_files f = {0};
+  pocket_list_dir(dir, cheat_file_seen, &f);
+  return f.n;
+}
+static void cheats_import(struct mCore *c, const char *path, bool master) {
+  FILE *f = fopen(path, "rb");
+  if (!f) {
+    snprintf(cheatNote, sizeof cheatNote, "Couldn't open that file.");
+    return;
+  }
+  size_t cap = PD_CHEAT_FILE_MAX + 1, n = 0;
+  uint8_t *data = malloc(cap);
+  if (data)
+    n = fread(data, 1, cap, f);
+  fclose(f);
+  if (!data || !n || n > PD_CHEAT_FILE_MAX) {
+    free(data);
+    snprintf(cheatNote, sizeof cheatNote, !n ? "That file is empty." : "That file is over 1 MiB: not imported.");
+    return;
+  }
+  // The file's name, without its folder and kind, names bare codes.
+  const char *base = path;
+  for (const char *p = path; *p; p++)
+    if (*p == '/' || *p == '\\')
+      base = p + 1;
+  char fallback[PD_CHEAT_NAME];
+  snprintf(fallback, sizeof fallback, "%s", base);
+  char *dot = strrchr(fallback, '.');
+  if (dot && dot != fallback)
+    *dot = 0;
+  struct pd_cheat_import r = pd_cheats_import(&cheats, data, n, fallback, pk_cheats_check);
+  free(data);
+  if (r.added)
+    cheats_changed(c, master);
+  int len = snprintf(cheatNote, sizeof cheatNote, "%d cheat%s imported, switched off.", r.added, r.added == 1 ? "" : "s");
+  if (r.badCheats && len > 0 && (size_t)len < sizeof cheatNote)
+    len += snprintf(cheatNote + len, sizeof cheatNote - (size_t)len, " %d left out: %d line%s couldn't be read.",
+                    r.badCheats, r.badLines, r.badLines == 1 ? "" : "s");
+  if (r.duplicates && len > 0 && (size_t)len < sizeof cheatNote)
+    snprintf(cheatNote + len, sizeof cheatNote - (size_t)len, " %d already in the list.", r.duplicates);
+}
 /* NUZLOCKE: each game's run in DATA/nuzlocke/<crc>.txt, "on" then the app's own text for the run (NuzlockeRun). */
 static void nuz_path(char *out, size_t n, uint32_t crc) { snprintf(out, n, "%s/nuzlocke/%08x.txt", root, (unsigned)crc); }
 static void nuz_load(uint32_t crc) {
@@ -5079,6 +5224,13 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
   nuz_load(crc);
   nuzlocke.supported = c->platform(c) == mPLATFORM_GBA && pd_nuz_supports(&game);
   ui.nuzlocke = &nuzlocke; // N/A where it doesn't work, as on Android
+  // CHEATS: GBA games (Game Boy games take none, as on Android); the companion's SETTINGS > CHEATS page.
+  const bool cheatsOk = c->platform(c) == mPLATFORM_GBA;
+  if (cheatsOk) {
+    cheats_start(c, crc, game.cfg, settings.cheats);
+    ui.cheats = &cheats;
+    ui.cheatNote = cheatNote;
+  }
   hotkeys_load();
   rewind_follow(settings.rewind || rewindBound || rewind_hotkey());
   double frameCost = 0;
@@ -5090,6 +5242,12 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
                               .batteryPct = -1, .layouts = companion_layouts(), .layoutCount = POCKET_VIEWS};
   snprintf(host.values[0], 40, POCKET_HOST_NAME);
   host.hasStates = true; // STATES: slot 0 (the old one state file) is picked to begin with
+  host.hasCheats = cheatsOk;
+  { // NEW tags: each feature dated on the first launch that has it (DATA/new.ini), tagged for a week after.
+    char newIni[1100];
+    snprintf(newIni, sizeof newIni, "%s/new.ini", root);
+    host.newTags = pd_new_tags(newIni, (long long)time(NULL));
+  }
   // WILD ENCOUNTERS, AUTO-RUN and RUN INDOORS: the rows work where the quick menu's do (the game's own wild switch,
   // the field read), N/A elsewhere.
   host.wildSupported = wildSwitch != 0;
@@ -5788,6 +5946,31 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
             wideCam.level = ui.actionZoom;
           }
           break;
+        case PD_ACTION_CHEATS_CHANGED:
+          cheatNote[0] = 0;
+          cheats_changed(c, settings.cheats);
+          break;
+        case PD_ACTION_CHEAT_PASTE:
+          cheats_paste(c, settings.cheats);
+          break;
+        case PD_ACTION_CHEAT_IMPORT:
+          if (ui.cheatImport < 0) { // the list wanted: DATA/cheats' files
+            ui.cheatFileCount = cheats_list_files();
+            for (int i = 0; i < ui.cheatFileCount; i++)
+              ui.cheatFiles[i] = cheatFileNames[i];
+            if (ui.cheatFileCount)
+              ui.overlay = PD_OVERLAY_CHEAT_FILES;
+            else
+              snprintf(cheatNote, sizeof cheatNote,
+                       "No cheat files yet: put .cht or .cheats files in the cheats folder in PokeDaisy's data folder, "
+                       "or drop one on this window.");
+          } else if (ui.cheatImport < ui.cheatFileCount) {
+            char dir[1100], path[1400];
+            cheats_dir(dir, sizeof dir);
+            snprintf(path, sizeof path, "%s/%s", dir, cheatFileNames[ui.cheatImport]);
+            cheats_import(c, path, settings.cheats);
+          }
+          break;
         case PD_ACTION_RESTART_GAME:
           c->reset(c);
           ra_reset();
@@ -5910,7 +6093,12 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
         tmsOn = !tmsOn;
         tweak_apply(c, romdata, &tmPatch, tmsOn);
       }
-      ra_set_paused(shinyOk && settings.shinyOdds > 0);
+      // CHEATS hand the core what changed (the switch can flip from any SETTINGS, THIS GAME ONLY included).
+      if (cheatsOk && settings.cheats != cheatsMaster)
+        cheats_hand(c, settings.cheats);
+      bool cheating = cheatsOk && pd_cheats_active(&cheats, settings.cheats);
+      ra_set_paused((shinyOk && settings.shinyOdds > 0) || cheating,
+                    cheating ? "Achievements are paused while cheats are on" : "Achievements are paused while SHINY ODDS is raised");
       uint64_t runStart = SDL_GetPerformanceCounter();
       for (int i = 0; i < count; i++) {
         uint64_t t = SDL_GetPerformanceCounter();
@@ -5986,6 +6174,21 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
     companionWas = companion;
     rumbleOn = settings.rumble;
     rumble_events(&snap, (fieldFlags & PK_FIELD_BATTLE) != 0);
+    // CHEATS' BUILT IN: HP, PP and money held through the game's memory between frames.
+    if (cheatsOk && settings.cheats && (cheats.builtIn & cheats.builtInOffered))
+      pd_builtin_step(&cheatSession, game.cfg, cheats.builtIn & cheats.builtInOffered,
+                      snap.inBattle || (fieldFlags & PK_FIELD_BATTLE), read_memory, write_memory, c);
+    // A cheat file dropped on the window while a GBA game runs: its cheats come in (switched off).
+    if (droppedFile && cheatsOk) {
+      size_t dl = strlen(droppedFile);
+      if ((dl > 4 && (!strcasecmp(droppedFile + dl - 4, ".cht") || !strcasecmp(droppedFile + dl - 4, ".dat"))) ||
+          (dl > 7 && !strcasecmp(droppedFile + dl - 7, ".cheats"))) {
+        cheats_import(c, droppedFile, settings.cheats);
+        notice(cheatNote);
+        free(droppedFile);
+        droppedFile = NULL;
+      }
+    }
     // FLY's steps, each between two frames the game's own code can be called in (pk_call_safe), as the app's
     // field-item jobs wait for one.
     bool flyBattle = snap.inBattle || (fieldFlags & PK_FIELD_BATTLE);
@@ -6255,6 +6458,8 @@ cleanup:
   pk_wide_extras_reset(); // DAY AND NIGHT's tint goes with the game
   wideSupported = wideReady = false;
   ra_unload_game();
+  pk_cheats_clear(c); // the ROM as the file has it, the hooks out
+  pd_cheats_free(&cheats);
   c->unloadROM(c);
   if(saveStatus.failed)appError=1;
   mCoreConfigDeinit(&c->config);

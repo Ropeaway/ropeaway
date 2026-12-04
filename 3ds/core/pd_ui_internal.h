@@ -104,6 +104,7 @@ enum {
     HIT_NUZ_ROW = 40000,   // + NUZLOCKE row
     HIT_NUZ_ON = 41100,    // NUZLOCKE's TURN ON
     HIT_NUZ_LIST = 41101,  // its list (a drag scrolls it)
+    HIT_CHEAT_ROW = 42000, // + a cheat in SETTINGS > CHEATS (up to 4000)
     HIT_OPEN_CARD = 3100,
     HIT_CARD = 3101,
 };
@@ -177,10 +178,18 @@ enum setting_row {
     SETTING_SCENE_END = SETTING_SCENE + PD_SCENE_COUNT - 1,
     SETTING_GRID, // hasDisplayFilter: GRID, under FILTER's LCD and LCD PAPER
     SETTING_ZOOM, // hasExpand off ORIGINAL with two or more zoom steps: opens ZOOM's pick-list
+    SETTING_PAGE_CHEATS,  // fullSettings with hasCheats: CHEATS' page (PAGE_CHEATS)
+    SETTING_CHEAT_PASTE,  // ... its ADD FROM CLIPBOARD
+    SETTING_CHEAT_IMPORT, // ... IMPORT FILE
+    SETTING_CHEAT_REMOVE, // ... REMOVE / DONE
+    SETTING_CHEAT_BUILTIN, // ... + a BUILT IN kind
+    SETTING_CHEAT_BUILTIN_END = SETTING_CHEAT_BUILTIN + 2,
 };
-_Static_assert(SETTING_ZOOM < 100, "HIT_SETTING + a row stays under HIT_OPTION");
+_Static_assert(SETTING_CHEAT_BUILTIN_END < 100, "HIT_SETTING + a row stays under HIT_OPTION");
 // SETTINGS' pages (ui->settingsPage): HOME, then one per SETTING_PAGE_* row in their order.
-enum settings_page { PAGE_HOME, PAGE_SPEED, PAGE_DISPLAY, PAGE_BUTTONS, PAGE_HOTKEYS, PAGE_QUICK };
+enum settings_page { PAGE_HOME, PAGE_SPEED, PAGE_DISPLAY, PAGE_BUTTONS, PAGE_HOTKEYS, PAGE_QUICK, PAGE_CHEATS };
+// SETTINGS > CHEATS' rows hit (pd_ui_settings.c): true when [id] was one of them.
+bool ui_cheats_act(struct pd_ui* ui, int id);
 
 int ui_settings_follow(int scroll, int y, int height);
 
@@ -206,6 +215,8 @@ void ui_button(struct pd_ui* ui, struct pd_canvas* c, int x, int y, int w, int h
 // The party menu's HP bar: a dark frame, the "HP" tag, a two-tone fill.
 void ui_hp_bar(struct pd_canvas* c, int x, int y, int barW, int hp, int maxHp);
 void ui_status_badge(struct pd_canvas* c, int x, int y, uint32_t status);
+// The green NEW pill (OptionBadge) on a row at [y] whose label starts at [x]: drawn after the label.
+void ui_new_badge(struct pd_canvas* c, int x, int y, const char* label);
 // Our 7 x 7 held-item satchel.
 void ui_held_mark(struct pd_canvas* c, int x, int y);
 // A message in a list window across the content area.

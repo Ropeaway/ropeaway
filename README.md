@@ -172,7 +172,7 @@ An OLED screen doesn't light black pixels at all, so PokeDaisy can keep everythi
 | Controls | Hot plugged controllers (several at once), `NINTENDO` / `XBOX` layouts, hotkeys for paddles and extra buttons, touch and mouse, rumble |
 | Games and saves | A box art game grid, your own game folders with saves beside the games, ten state slots, resume, per-game settings, `EDIT SAVE` |
 | PC fan games | RPG Maker fan games (Reborn, Tectonic, Fire Ash, Insurgence, ...) played full screen on Windows with the wings beside them, `LT` / `RT` camera zoom, `WIDE VIEW` on the map, `L3` fast forward and instant text, `BUTTON LAYOUT` deciding the confirm button, the controller pressing the game's own keys in games that only read the keyboard, the controls shown under the picture (`CONTROL HINTS`), and the game put back (and given the controller again) after switching windows or a resolution change; Phoenix Rising (its own player) gets xBRZ from its real pixels, gliding zoom with right stick pan, the left stick as the D-pad, and the clock and play time beside it |
-| Play | Level cap, low PP warning, battery saver |
+| Play | Level cap, low PP warning, battery saver, `CHEATS` on the desktop |
 | Games | A [game compatibility](#game-compatibility) table comparing Android with Windows / Linux |
 
 Every change, one line each (a pull request that changes what the fork adds updates this list):
@@ -663,6 +663,11 @@ Every change, one line each (a pull request that changes what the fork adds upda
   keyboard opens as the game's own letter grid instead, for that entry only. Games with a second, cursor name screen
   (Essentials v17 to v21) get that one; Reborn and Rejuvenation get the grid built into their name screen. Your saved
   text entry option is never changed, and a keyboard-only player still types as before.
+- **CHEATS on the desktop host** (GBA games), as on Android: the companion's `SETTINGS` > `CHEATS` page with the master
+  switch, the `BUILT IN` cheats (`INFINITE HP`, `INFINITE PP`, `MAX MONEY`), your codes switched on and off live,
+  `ADD FROM CLIPBOARD` (no keyboard needed, every line checked by mGBA first), `IMPORT FILE` from `DATA\cheats`
+  (`.cht`, `.cheats`) or a file dropped on the window, and `REMOVE`. Turning a cheat off undoes it, and
+  achievements pause while one is on. New features on the desktop carry a green `NEW` on their row for a week.
 
 </details>
 

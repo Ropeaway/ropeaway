@@ -29,8 +29,8 @@ void ra_load_game(struct mCore *core, const uint8_t *rom, size_t size);
 void ra_unload_game(void);
 bool ra_game_active(void); /* a game the server knows, with achievements */
 void ra_frame(void);       /* after every emulated frame */
-/* SHINY ODDS raised on a game it works in: achievements pause (sets reward a shiny catch), as on Android. */
-void ra_set_paused(bool paused);
+/* SHINY ODDS raised, or cheats on: achievements pause (WHY is said once), as on Android. */
+void ra_set_paused(bool paused, const char *why);
 void ra_pump(void);        /* the server's answers, and rc_client's idle work: every turn of any loop */
 void ra_reset(void);       /* the game was reset */
 

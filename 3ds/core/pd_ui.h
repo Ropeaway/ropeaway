@@ -262,6 +262,9 @@ enum pd_action {
     PD_ACTION_FLY_TO,    // ... and the pick: ui.flyPick
     PD_ACTION_PER_GAME,  // THIS GAME ONLY flipped (host->perGame says which way it was)
     PD_ACTION_TRADE_EVOLVE, // TRADE EVOLUTIONS: EVOLVE on ui.summarySlot's Pokémon
+    PD_ACTION_CHEATS_CHANGED, // CHEATS: a code or a BUILT IN flipped or removed in ui.cheats (save it, hand it to the core)
+    PD_ACTION_CHEAT_PASTE,    // CHEATS' ADD FROM CLIPBOARD
+    PD_ACTION_CHEAT_IMPORT,   // CHEATS' IMPORT FILE: ui.cheatFiles[ui.cheatImport]
 };
 
 // A party slot in USE / GIVE's pick: dimmed, or which of its moves it would help.
@@ -345,6 +348,7 @@ struct pd_host_info {
     struct pd_state_slot slots[PD_STATE_SLOTS];
     bool undoSave, undoLoad; // STATES' UNDO has something to put back
     bool hasCheats;          // the game has a .cheats file
+    unsigned newTags;        // PD_NEW_* bits whose rows carry NEW (pd_new_tags)
     bool hasRomTweaks;       // the host can patch the ROM: the INSTANT TEXT and REUSABLE TMS rows
     bool instantTextFits;    // the ROM's text code is known
     bool reusableTmsFits;    // the ROM's code that uses a TM up is known
@@ -389,6 +393,7 @@ enum pd_overlay {
     PD_OVERLAY_PICK_ZOOM,  // ZOOM's pick-list (the host's zoom steps)
     PD_OVERLAY_NUZ_PICK,    // NUZLOCKE: an encounter's CAUGHT / MISSED / NOT USED (ui->nuzKey: its area)
     PD_OVERLAY_NUZ_CONFIRM, // NUZLOCKE: a Pokemon marked fainted or brought back, or NEW RUN (ui->nuzConfirm)
+    PD_OVERLAY_CHEAT_FILES, // CHEATS' IMPORT FILE: ui->cheatFiles
 };
 
 // Optional presentation data for another emulator; IDs stay native to that backend.
@@ -588,6 +593,13 @@ struct pd_ui {
     const struct pd_boxes* boxes;
     // NUZLOCKE: the host's tracker for this game (NULL = no tab), its list's scroll and the row being changed.
     struct pd_nuzlocke* nuzlocke;
+    // CHEATS (hosts with hasCheats and fullSettings): this game's list, its page in SETTINGS, the files IMPORT FILE
+    // offers (the host's, names only) and the pick.
+    struct pd_cheats* cheats;
+    bool cheatRemoving;
+    const char* cheatFiles[16];
+    int cheatFileCount, cheatImport;
+    const char* cheatNote; // a line under the page's rows (the host's last result), or NULL
     int nuzScroll, nuzKey, nuzConfirm;
     bool summaryEvolve; // the open summary's Pokémon gets EVOLVE (set from host->evolveTarget)
     bool boxMoves;   // WITHDRAW / DEPOSIT / SWAP work here

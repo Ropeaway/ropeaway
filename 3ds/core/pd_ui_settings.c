@@ -7,6 +7,8 @@
 
 #include "pd_layout_pick.h"
 #include "pd_ui_internal.h"
+#include "pd_cheats.h"
+#include "pd_new.h"
 
 #define TITLE_H 24
 #define LIST_Y (CONTENT_Y + TITLE_H + 4)
@@ -70,19 +72,24 @@ static void settings_outline(struct pd_canvas* c, int x, int y, int w, int h) {
     pd_fill(c, x+w-2, y, 2, h, PD_VALUE);
 }
 
+// A row by its hit id: the cursor's place on a handheld, the stylus' hit, the outline round the D-pad's row.
+static void row_hit(struct pd_ui* ui, struct pd_canvas* c, int x, int y, int w, int id) {
+    if (ui->shoulderTabs) {
+        int top = y + ui->settingsScroll - listTop;
+        settings_nav_row(ui, id, ui->settingsNavCount == 0 ? 0 : top);
+    }
+    // A scroll hit: a tap is the row, a drag on it still scrolls the list.
+    if (y >= listTop && y + ROW_H <= listBottom) {
+        ui_add_scroll_hit(ui, x - 4, y, w + 8, ROW_H, id);
+        if (ui->shoulderTabs && ui->overlay == PD_OVERLAY_NONE && ui->settingsNavId == id)
+            settings_outline(c, x - 4, y, w + 8, ROW_H);
+    }
+}
+
 static void setting(struct pd_ui* ui, struct pd_canvas* c, int x, int* y, int w, enum setting_row row,
                     const char* label, const char* value) {
-    if (ui->shoulderTabs) {
-        int top = *y + ui->settingsScroll - listTop;
-        settings_nav_row(ui, HIT_SETTING + row, ui->settingsNavCount == 0 ? 0 : top);
-    }
     ui_row(c, x, *y, w, label, value, ui->pressedId == HIT_SETTING + (int) row);
-    // A scroll hit: a tap is the row, a drag on it still scrolls the list.
-    if (*y >= listTop && *y + ROW_H <= listBottom) {
-        ui_add_scroll_hit(ui, x - 4, *y, w + 8, ROW_H, HIT_SETTING + (int) row);
-        if (ui->shoulderTabs && ui->overlay == PD_OVERLAY_NONE && ui->settingsNavId == HIT_SETTING + (int) row)
-            settings_outline(c, x - 4, *y, w + 8, ROW_H);
-    }
+    row_hit(ui, c, x, *y, w, HIT_SETTING + (int) row);
     *y += ROW_H;
 }
 
@@ -123,6 +130,107 @@ static void page_row(struct pd_ui* ui, struct pd_canvas* c, int x, int* y, int w
 }
 
 static const char* on_off(bool on) { return on ? "ON" : "OFF"; }
+
+// CHEATS' rows: the label cut to its room, the value at the row's right end.
+static void cheat_row(struct pd_ui* ui, struct pd_canvas* c, int x, int* y, int w, int id, const char* label,
+                      const char* value, bool muted) {
+    bool sel = ui->pressedId == id;
+    if (sel) pd_fill(c, x - 4, *y, w + 8, ROW_H, PD_ROW_SELECTED);
+    int ty = pd_text_y(*y, ROW_H), vw = value ? pd_text_width(value) : 0;
+    uint32_t text = muted ? PD_MUTED : PD_LABEL, shadow = muted ? PD_MUTED_SHADOW : PD_LABEL_SHADOW;
+    pd_text_fit(c, x, ty, w - vw - (value ? 10 : 0), label, text, shadow);
+    if (value) pd_text(c, x + w - vw, ty, value, muted ? PD_MUTED : PD_VALUE, muted ? PD_MUTED_SHADOW : PD_VALUE_SHADOW);
+    row_hit(ui, c, x, *y, w, id);
+    *y += ROW_H;
+}
+
+// CHEATS (CompanionSettingsScreen's cheatRows): the master switch, BUILT IN where the game has them, the player's
+// codes each ON / OFF (REMOVE while removing), then ADD FROM CLIPBOARD, IMPORT FILE and REMOVE / DONE.
+static void cheats_page(struct pd_ui* ui, struct pd_canvas* c, int ix, int* yp, int iw) {
+    struct pd_cheats* ch = ui->cheats;
+    const bool master = ui->settings->cheats;
+    int y = *yp;
+    cheat_row(ui, c, ix, &y, iw, HIT_SETTING + SETTING_CHEATS, "CHEATS", on_off(master), false);
+    if (ch->builtInOffered) {
+        group(c, ix, &y, "BUILT IN");
+        for (int k = 0; k < PD_BUILTIN_KINDS; k++)
+            if (ch->builtInOffered & (1u << k))
+                cheat_row(ui, c, ix, &y, iw, HIT_SETTING + SETTING_CHEAT_BUILTIN + k, pd_builtin_name(k),
+                          on_off(ch->builtIn & (1u << k)), !master);
+        group(c, ix, &y, "YOUR CODES");
+    }
+    if (!ch->count) muted_row(c, ix, &y, iw, "NO CHEATS FOR THIS GAME", "");
+    for (int i = 0; i < ch->count && i < 4000; i++)
+        cheat_row(ui, c, ix, &y, iw, HIT_CHEAT_ROW + i, ch->list[i].name,
+                  ui->cheatRemoving ? "REMOVE" : on_off(ch->list[i].enabled), !master && !ui->cheatRemoving);
+    pd_fill(c, ix, y + 1, iw, 1, PD_DIVIDER);
+    y += 4;
+    page_row(ui, c, ix, &y, iw, SETTING_CHEAT_PASTE, "ADD FROM CLIPBOARD");
+    page_row(ui, c, ix, &y, iw, SETTING_CHEAT_IMPORT, "IMPORT FILE");
+    if (ch->count) setting(ui, c, ix, &y, iw, SETTING_CHEAT_REMOVE, ui->cheatRemoving ? "DONE" : "REMOVE", NULL);
+    const char* note = ui->cheatNote && *ui->cheatNote ? ui->cheatNote
+                     : ch->ds ? "Action Replay DS codes. Copy a code, then ADD FROM CLIPBOARD."
+                              : "GameShark, Action Replay and CodeBreaker codes. Copy one, then ADD FROM CLIPBOARD.";
+    y += 2;
+    y += pd_text_wrap(c, ix, y, iw, 15, 3, note, PD_MUTED, PD_MUTED_SHADOW) * 15 + 4;
+    *yp = y;
+}
+
+bool ui_cheats_act(struct pd_ui* ui, int id) {
+    if (ui->overlay == PD_OVERLAY_CHEAT_FILES) {
+        if (id >= HIT_OPTION && id < HIT_OPTION + ui->cheatFileCount) {
+            ui->cheatImport = id - HIT_OPTION;
+            ui->action = PD_ACTION_CHEAT_IMPORT;
+            ui->overlay = PD_OVERLAY_NONE;
+        } else if (id == HIT_NO || id == HIT_SCRIM) {
+            ui->overlay = PD_OVERLAY_NONE;
+        }
+        return true;
+    }
+    struct pd_cheats* ch = ui->cheats;
+    if (!ch || ui->overlay != PD_OVERLAY_NONE || ui->tab != PD_TAB_SETTINGS) return false;
+    if (id == HIT_SETTING + SETTING_PAGE_CHEATS) {
+        ui->settingsPage = PAGE_CHEATS;
+        ui->settingsNavId = -1;
+        ui->settingsScroll = 0;
+        ui->focusId = -1;
+        ui->cheatRemoving = false;
+        ui->cheatNote = NULL;
+        return true;
+    }
+    if (ui->settingsPage != PAGE_CHEATS) return false;
+    if (id >= HIT_CHEAT_ROW && id < HIT_CHEAT_ROW + ch->count) {
+        int i = id - HIT_CHEAT_ROW;
+        if (ui->cheatRemoving) {
+            pd_cheats_remove(ch, i);
+            if (!ch->count) ui->cheatRemoving = false;
+        } else {
+            ch->list[i].enabled = !ch->list[i].enabled;
+        }
+        ui->action = PD_ACTION_CHEATS_CHANGED;
+        return true;
+    }
+    if (id >= HIT_SETTING + SETTING_CHEAT_BUILTIN && id <= HIT_SETTING + SETTING_CHEAT_BUILTIN_END) {
+        ch->builtIn ^= 1u << (id - HIT_SETTING - SETTING_CHEAT_BUILTIN);
+        ui->action = PD_ACTION_CHEATS_CHANGED;
+        return true;
+    }
+    if (id == HIT_SETTING + SETTING_CHEAT_PASTE) {
+        ui->action = PD_ACTION_CHEAT_PASTE;
+        return true;
+    }
+    if (id == HIT_SETTING + SETTING_CHEAT_IMPORT) {
+        // The host lists the cheats folder (ui->cheatFiles) and opens the pick, or says why it can't.
+        ui->cheatImport = -1;
+        ui->action = PD_ACTION_CHEAT_IMPORT;
+        return true;
+    }
+    if (id == HIT_SETTING + SETTING_CHEAT_REMOVE) {
+        ui->cheatRemoving = !ui->cheatRemoving && ch->count > 0;
+        return true;
+    }
+    return false;
+}
 
 // fullSettings (the Linux / Windows host): the app's companion SETTINGS, group by group in its order, the rows it has
 // and this host's own in the group they fit; sub-pages for the set-once ones.
@@ -186,6 +294,10 @@ static void full_rows(struct pd_ui* ui, struct pd_canvas* c, const struct pd_gam
         return;
     case PAGE_QUICK:
         setting(ui, c, ix, &y, iw, SETTING_QUICK_MENU, "STYLE", st->quickGrid ? "GRID" : "RING");
+        *yp = y;
+        return;
+    case PAGE_CHEATS:
+        if (ui->cheats) cheats_page(ui, c, ix, &y, iw);
         *yp = y;
         return;
     default:
@@ -259,7 +371,18 @@ static void full_rows(struct pd_ui* ui, struct pd_canvas* c, const struct pd_gam
         else muted_row(c, ix, &y, iw, "NUZLOCKE", "N/A");
     }
     setting(ui, c, ix, &y, iw, SETTING_LEVEL_CAP, "LEVEL CAP", on_off(st->levelCap));
-    if (host->hasCheats) setting(ui, c, ix, &y, iw, SETTING_CHEATS, "CHEATS", on_off(st->cheats));
+    if (host->hasCheats && ui->cheats) {
+        // OFF, or how many of this game's cheats are on (BUILT IN too); its page on a tap.
+        int on = pd_cheats_enabled_count(ui->cheats);
+        for (int k = 0; k < PD_BUILTIN_KINDS; k++) on += (ui->cheats->builtIn & ui->cheats->builtInOffered) >> k & 1;
+        if (st->cheats) snprintf(buf, sizeof(buf), "%d ON", on);
+        int ry = y;
+        setting(ui, c, ix, &y, iw, SETTING_PAGE_CHEATS, "CHEATS", st->cheats ? buf : "OFF");
+        pd_triangle(c, ix + iw - 8, ry + 5, 4, PD_RIGHT, PD_VALUE);
+        if (host->newTags & (1u << PD_NEW_CHEATS)) ui_new_badge(c, ix, ry, "CHEATS");
+    } else if (host->hasCheats) {
+        setting(ui, c, ix, &y, iw, SETTING_CHEATS, "CHEATS", on_off(st->cheats));
+    }
 
     group(c, ix, &y, "SCREEN");
     ui->pixelOff = host->expandGame && st->aspect != PD_ASPECT_ORIGINAL;
@@ -342,9 +465,10 @@ void ui_settings_tab(struct pd_ui* ui, struct pd_canvas* c, const struct pd_game
     int f = pd_title_box(c, x, CONTENT_Y, w, TITLE_H, PD_TITLE_FILL);
     int ty = pd_text_y(CONTENT_Y, TITLE_H);
     static const char* const PAGE_TITLES[] = {"SETTINGS", "SPEED OPTIONS", "DISPLAY OPTIONS", "GAME BUTTONS", "HOTKEYS",
-                                              "QUICK MENU"};
+                                              "QUICK MENU", "CHEATS"};
     const bool full = host && host->fullSettings;
-    if (!full || !host->androidMenus || ui->settingsPage < 0 || ui->settingsPage > PAGE_QUICK) ui->settingsPage = PAGE_HOME;
+    if (!full || !host->androidMenus || ui->settingsPage < 0 || ui->settingsPage > PAGE_CHEATS ||
+        (ui->settingsPage == PAGE_CHEATS && !ui->cheats)) ui->settingsPage = PAGE_HOME;
     const char* pageTitle = ui->optionSource ? ui->optionSource->title : PAGE_TITLES[ui->settingsPage];
     pd_text(c, x + f + 6, ty, pageTitle, PD_TITLE_TEXT, PD_TITLE_SHADOW);
     int right = x + w - f - 6;
@@ -832,6 +956,11 @@ void ui_overlay(struct pd_ui* ui, struct pd_canvas* c) {
         break;
     case PD_OVERLAY_HUD:
         hud_page(ui, c);
+        break;
+    case PD_OVERLAY_CHEAT_FILES:
+        // The files in the cheats folder, by name: none marked.
+        pick_list(ui, c, "IMPORT FILE", ui->cheatFiles, ui->cheatFileCount, -1);
+        ui->startId = HIT_OPTION;
         break;
     case PD_OVERLAY_CONFIRM_SAVE:
         confirm(ui, c, "SAVE STATE",
