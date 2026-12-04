@@ -3,7 +3,7 @@ title: Windows handhelds and PCs
 summary: Run the Linux host's PokeDaisy on a Windows handheld or PC from a portable zip, with your own games and saves.
 section: start
 order: 91
-keywords: [windows, pc, docked, dock, tv, television, couch, big screen, big picture, playnite, launchbox, --docked, --handheld, stylus, right stick, pointer, 4k, uhd, 2160p, 1440p, high dpi, hidpi, display scale, ui size, too big, smaller, wing room, stretch, update, updates, check for updates, new version, rog ally, legion go, onexplayer, steam deck, portable, zip, exe, sdl, controller, fullscreen, full screen, f11, alt+enter, borderless, windowed, button layout, xbox, nintendo, a and b swapped, hotkeys, paddles, back buttons, guide, home button, share, screenshot, controls, touch, touch screen, mouse, tap, game touch, orientation, portrait, landscape, rotate, rotation, flipped, upside down, vertical screen, companion view, battle wings, side panel, glass drawer, step back, nds, ds, nintendo ds, melonds, touch screen, mouse, ds layout, touch window, second monitor, second screen, pop out, one screen, picture in picture, touch in wing, stacked, side by side, large + small, shader, shaders, xbrz, sharp, colors, colours, handheld, oled, dim companion, black panels, brightness, bezel, bezel bars, bezel style, glow, zoom in, zoom out, remap, r3, view, game folders, roms folders, roms-folders.txt, other folders, emulation folder, retroarch, saves beside games, save next to game, sav, time of day, night, berries, plant pots, heartgold, soulsilver, black, white, black 2, white 2, patch a rom, bps, patch, rom hack patch, makeover, day and night, trade saves, trade, trading, here, quick bag, save state button, close game, zoom percent, light mode, dark mode, sun, moon, theme button, layout, top bar, bottom bar, right wing, party types, next leader, level cap, area encounter, caught and seen, tip or weaknesses, retroachievements, achievements, cheevos, sign in, sign out, account, battle top bar, battle bottom bar, battle right wing, foe ivs, switch to, foe team, best matchup, catch chance, physical, special, accuracy, filter, lcd, lcd paper, scanlines, crt, subpixel, grid, gba colors, audio effects, equalizer, link play, link cable, cable club, start link, add a game, add any item, add an item, search by name, bag editor, items, balls, tms, friendship, pp boosts, pp, exp, experience, legal, legality, learnable moves, learnset, search all moves, egg moves, presets, sets, import sets, paste set, showdown, smogon, competitive, battle ready]
+keywords: [windows, pc, docked, dock, tv, television, couch, tv safe area, overscan, cut off edges, ui size on tv, big screen, big picture, playnite, launchbox, --docked, --handheld, stylus, right stick, pointer, 4k, uhd, 2160p, 1440p, high dpi, hidpi, display scale, ui size, too big, smaller, wing room, stretch, update, updates, check for updates, new version, rog ally, legion go, onexplayer, steam deck, portable, zip, exe, sdl, controller, fullscreen, full screen, f11, alt+enter, borderless, windowed, button layout, xbox, nintendo, a and b swapped, hotkeys, paddles, back buttons, guide, home button, share, screenshot, controls, touch, touch screen, mouse, tap, game touch, orientation, portrait, landscape, rotate, rotation, flipped, upside down, vertical screen, companion view, battle wings, side panel, glass drawer, step back, nds, ds, nintendo ds, melonds, touch screen, mouse, ds layout, touch window, second monitor, second screen, pop out, one screen, picture in picture, touch in wing, stacked, side by side, large + small, shader, shaders, xbrz, sharp, colors, colours, handheld, oled, dim companion, black panels, brightness, bezel, bezel bars, bezel style, glow, zoom in, zoom out, remap, r3, view, game folders, roms folders, roms-folders.txt, other folders, emulation folder, retroarch, saves beside games, save next to game, sav, time of day, night, berries, plant pots, heartgold, soulsilver, black, white, black 2, white 2, patch a rom, bps, patch, rom hack patch, makeover, day and night, trade saves, trade, trading, here, quick bag, save state button, close game, zoom percent, light mode, dark mode, sun, moon, theme button, layout, top bar, bottom bar, right wing, party types, next leader, level cap, area encounter, caught and seen, tip or weaknesses, retroachievements, achievements, cheevos, sign in, sign out, account, battle top bar, battle bottom bar, battle right wing, foe ivs, switch to, foe team, best matchup, catch chance, physical, special, accuracy, filter, lcd, lcd paper, scanlines, crt, subpixel, grid, gba colors, audio effects, equalizer, link play, link cable, cable club, start link, add a game, add any item, add an item, search by name, bag editor, items, balls, tms, friendship, pp boosts, pp, exp, experience, legal, legality, learnable moves, learnset, search all moves, egg moves, presets, sets, import sets, paste set, showdown, smogon, competitive, battle ready]
 ---
 
 The Windows version is the [Linux host](linux.md) built for Windows: the same
@@ -215,6 +215,12 @@ Press `X`, right click or hold a finger on a game for its options:
   with no box art gets its own program's icon). On Linux it is a `.desktop`
   file in your desktop folder. A file of that name already on your desktop is
   never replaced. A game started this way still counts as recently played.
+- **`ADD TO STEAM`** puts the game in your Steam library, starting straight
+  into it, with its tall box art as the cover and its icon. With a SteamGridDB
+  key, the wide banner, the background picture and the logo come from
+  SteamGridDB too, in the background. Close Steam first: it rewrites its library
+  as it closes. `SETTINGS` > `LIBRARY` > `ADD ALL TO STEAM` does every game in
+  the list at once. See [Steam, Playnite and other launchers](launchers.md#steam-and-big-picture).
 - **`RENAME`** gives the game a name of your own. It opens with the name the
   game has now and the cursor at its end, so you can fix one word and keep the
   rest. Type on a real keyboard (the arrow keys, `HOME` and `END` move the
@@ -339,12 +345,19 @@ Saved over the wrong card? `UNDO SAVE` puts back what that card held. Loaded by
 mistake? `UNDO LOAD` takes you back to where you were just before. Each undoes
 only the last save or load, until you leave the game.
 
-`RESUME GAMES` (in `SETTINGS`, `APP`, on at first) keeps your place when you
-leave a GBA or Game Boy game. The next time you open it you're asked
+`RESUME GAMES` (in `SETTINGS`, `APP`, `ASK` at first) keeps your place when you
+leave a GBA or Game Boy game. With `ASK`, the next time you open it you're asked
 `Continue where you left off?`: `Continue` puts you back where you were,
-`Start from save` (or B) starts from your save as usual. Your save file is never
-changed by this. If the save was played somewhere else since, the question is
-skipped and the game starts from the save.
+`Start from save` (or B) starts from your save as usual. `INSTANT` skips the
+question and drops you straight back on the exact frame you left. `OFF` forgets
+your place. Your save file is never changed by this. If the save was played
+somewhere else since, the game starts from the save.
+
+`SWITCH GAME` (in the `GAME` menu, or on a button in `HOTKEYS`) lists the six
+games you played last, newest first, with when you last played each. Pick one
+and the game you're in is kept exactly as it is, the one you picked opens
+where you left it, and you can switch back the same way. It keeps your place
+even with `RESUME GAMES` off.
 
 `THIS GAME ONLY` (in the companion's `SETTINGS`, `APP`) gives the game you're
 playing its own settings. Turn it on and every change you make while that game
@@ -590,6 +603,16 @@ large as it goes, with your party and the map in the bars beside it, and the
 touch screen only when the game wants it. The `SETTINGS` row reads
 `DS LAYOUT ON TV` while you're docked.
 
+`UI SIZE` has a pick of its own for the TV too, `LARGE` to begin with, so the
+menus, wings and companion are easy to read from the couch. While you're
+docked its row (in `DISPLAY OPTIONS`) reads `UI SIZE ON TV`, and changing it
+leaves the handheld's size alone.
+
+If your TV cuts off the edges of the picture (overscan), set `TV SAFE AREA`
+(under `DOCKED`) to `SMALL` or `LARGE`. Everything is then drawn a little in
+from each edge, still at whole pixels, with black around it. It only applies
+while you're docked.
+
 **The controller stylus.** In a DS game, push the right stick and a pointer
 appears on the touch screen, which floats in over the game if your layout
 hides it. Press R3 (the right stick) to tap where the pointer is; hold it and
@@ -650,8 +673,9 @@ every menu; a DS game keeps its own buttons. While you haven't changed a side,
 the controller follows `BUTTON LAYOUT` as before.
 
 `TURBO A` and `TURBO B`, at the end of each list, press A or B over and over
-(about 15 times a second) for as long as you hold them: good for mashing
-through text. They aren't on any button until you give them one here.
+for as long as you hold them: good for mashing through text. `TURBO RATE` (in
+`SPEED OPTIONS`) sets how fast: 8, 15 (the default) or 30 times a second.
+They aren't on any button until you give them one here.
 
 In `HOTKEYS`, the triggers and sticks come first (`L2 / LT`, `R2 / RT`, `L3`,
 `R3`), then each extra button your controller may have: `GUIDE / HOME`, `SHARE`
@@ -666,17 +690,23 @@ the screens. Pick one and choose
 `GAME MENU`, `COMPANION`, `FF TOGGLE`, `SAVE STATE`, `LOAD STATE`,
 `SCREENSHOT`, `FULLSCREEN`, `DS LAYOUT`, `DS LAYOUT BACK`, `SWAP SCREENS`,
 `ZOOM IN`, `ZOOM OUT`, `REWIND HOLD`, `UNDO SAVE`, `UNDO LOAD`, `SLOT NEXT`,
-`SLOT PREV`, `FF HOLD`, `SPEED CYCLE`, `SOFT RESET`, `RESTART`, `MUTE` or
-`RUN TOGGLE`, or `USUAL USE` to give it back.
+`SLOT PREV`, `FF HOLD`, `SPEED CYCLE`, `SOFT RESET`, `RESTART`, `MUTE`,
+`SWITCH GAME`, `SLOW HOLD`, `SLOW TOGGLE` or `RUN TOGGLE`, or `USUAL USE` to give
+it back.
 
-The last ten work in Game Boy Advance and Game Boy games. `UNDO SAVE` and
+The last thirteen work in Game Boy Advance and Game Boy games. `UNDO SAVE` and
 `UNDO LOAD` take back your last state save or load, as in the companion's
 `STATES`. `SLOT NEXT` and `SLOT PREV` pick the state slot that save and load
 use, and say which one and whether it's empty. `FF HOLD` fast forwards for as
 long as you hold it. `SPEED CYCLE` steps through `GAME SPEED`. `SOFT RESET`
 presses A, B, `SELECT` and `START` together for a moment, the game's own
 reset; `RESTART` starts the game over from its power on. `MUTE` turns the
-game's sound off and on (`MUTE GAME`). `RUN TOGGLE` turns `AUTO-RUN` on and
+game's sound off and on (`MUTE GAME`). `SWITCH GAME` opens the list of your
+recent games. `SLOW HOLD` plays the game in slow
+motion for as long as you hold it, and `SLOW TOGGLE` turns slow motion on until
+you press it again: handy for a tricky dodge or a frame perfect catch. How slow
+is `SLOW SPEED` (in `SPEED OPTIONS`): 0.75x, 0.5x (the default) or 0.25x. Slow
+motion wins over fast forward while it's on. `RUN TOGGLE` turns `AUTO-RUN` on and
 off. Your save file is never touched by any of them.
 
 `REWIND` (in `FF / SPEED`) keeps the last 20 seconds or so. While you hold the
@@ -703,7 +733,7 @@ The game list's `SETTINGS` (in the bar at its top, or `Y`) is in the app's group
 (`COMPANION VIEW`, `DS LAYOUT`, `DS WING SIDE`, `TOUCH WINDOW`, `LAYOUT` and `DISPLAY OPTIONS`, which has
 `SHADER`, `COLORS`, `DIM COMPANION`, `FULLSCREEN`, `ORIENTATION` and
 `GAME TOUCH`), `LIBRARY` (`GAME FOLDERS`, `PATCH A ROM`, `TRADE SAVES`, `SAVE BACKUPS`, `LINK PLAY`, `BOX ART DOWNLOAD`,
-`ART STYLE`, `STEAMGRIDDB KEY`, `BOX ART LOCATION`), `CONTROLS` (`GAME BUTTONS`,
+`ART STYLE`, `STEAMGRIDDB KEY`, `BOX ART LOCATION`, `ADD ALL TO STEAM`), `CONTROLS` (`GAME BUTTONS`,
 `HOTKEYS`) and `APP` (`CHECK FOR UPDATES`, `RUN SETUP`, `VERSION`). The companion's
 `SETTINGS` has the same rows (see "Where the settings are" below).
 
@@ -831,7 +861,7 @@ sense on a phone (touch controls, the second screen, sign ins) are left out.
 | Group | Rows | Added for Windows and Linux |
 | --- | --- | --- |
 | `MAKEOVER` | `DAY AND NIGHT` (GBA games) | |
-| `FF / SPEED` | `FF`, `FF SPEED`, `GAME SPEED`, `REWIND`, `SPEED OPTIONS` (`SCENE SPEEDS`, `FF MODE`, `FF MUSIC`) | |
+| `FF / SPEED` | `FF`, `FF SPEED`, `GAME SPEED`, `REWIND`, `SPEED OPTIONS` (`SCENE SPEEDS`, `FF MODE`, `FF MUSIC`, `SLOW SPEED`, `TURBO RATE`) | |
 | `SOUND` | `GAME VOLUME`, `MUTE GAME` | |
 | `GAMEPLAY` | `WILD ENCOUNTERS`, `AUTO-RUN`, `RUN INDOORS`, `INSTANT TEXT`, `REUSABLE TMS`, `SKIP ANIMATIONS`, `TRADE EVOS`, `QUICK HATCH`, `LEVEL UP ALL`, `WILD PIN`, `SHINY ODDS`, `NUZLOCKE`, `CHEATS` (GBA games) | `LEVEL CAP` |
 | `SCREEN` | `ASPECT`, `ZOOM`, `AUTO ZOOM IN`, `LOOK AROUND`, `HUD`, `DISPLAY OPTIONS`, `COMPANION VIEW`, `THEME`, `DARK MODE`, `FPS / CPU` | `COMPANION VIEW` adds `BATTLE WINGS`, `WINGS`, `GLASS DRAWER` and `STEP BACK` |

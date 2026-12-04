@@ -122,6 +122,8 @@ enum {
     HIT_HOME_SHORTCUT = 6220,  // + enum pd_tab: a HOME shortcut
     HIT_OPEN_CARD = 3100,
     HIT_CARD = 3101,
+    HIT_CARD_SHARE = 3102,
+    HIT_CARD_FRAME = 3103,
 };
 
 enum setting_row {
@@ -208,6 +210,8 @@ enum setting_row {
     SETTING_HOME_SHORTCUT_END = SETTING_HOME_SHORTCUT + 11,
     SETTING_SPOILERS, // hosts that keep pd_spoil: SHOW / HIDE, flips in place
     SETTING_LEVEL_UP, // hosts with ui.levelUp on a game it fits: PD_ACTION_LEVEL_UP
+    SETTING_SLOW_SPEED, // hosts with hasSlow: SPEED OPTIONS' SLOW SPEED (PD_SLOW_SPEEDS), steps in place
+    SETTING_TURBO_RATE, // ... and TURBO RATE (PD_TURBO_RATES), steps in place
     SETTING_SKIP_ANIMS, // hosts with hasSkipAnims: SKIP ANIMATIONS, flips in place
 };
 _Static_assert(SETTING_SKIP_ANIMS < 100, "HIT_SETTING + a row stays under HIT_OPTION");
