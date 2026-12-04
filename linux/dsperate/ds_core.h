@@ -21,6 +21,8 @@ struct DsCore {
   virtual void write32(uint32_t addr, uint32_t value) = 0;
   virtual const uint8_t* mainRam() const = 0;
   virtual size_t mainRamSize() const = 0;
+  // The ARM9's data TCM (16 KiB), which RetroAchievements' DS map reads; nullptr where the core doesn't show it.
+  virtual const uint8_t* dtcm() const { return nullptr; }
   // The DS buttons as DSperate numbers them (bit 0 A, 1 B, 2 SELECT, 3 START, 4-7 RIGHT LEFT UP DOWN, 8 R, 9 L,
   // 10 X, 11 Y), and the stylus on the bottom screen (0-255, 0-191).
   virtual void setButtons(uint32_t held) = 0;

@@ -16,6 +16,7 @@ enum pd_new_feature {
     PD_NEW_SHARE_CARD,  // the CARD tab's SAVE PICTURE (pd_share.h)
     PD_NEW_APP_THEME,   // the desktop's SETTINGS > APP THEME
     PD_NEW_MISSIONS,    // the MISSIONS tab (its MORE tile)
+    PD_NEW_DS_ACHIEVEMENTS, // RetroAchievements in DS games: the game list's SETTINGS > RETROACHIEVEMENTS > ACCOUNT
     PD_NEW_COUNT
 };
 

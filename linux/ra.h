@@ -26,10 +26,28 @@ void ra_logout(void);
 /* A GB / GBA game: rom is the ROM file's bytes (never the running ROM: mGBA writes into it). Nothing happens when
  * nobody is signed in. */
 void ra_load_game(struct mCore *core, const uint8_t *rom, size_t size);
+/* A DS game (melonDS): rom is the cart file's bytes, hashed as RetroAchievements hashes a DS cart. mem gives the
+ * running console's main RAM and the ARM9's data TCM (NULL where the core can't), read while the game runs. */
+struct ra_ds_memory {
+  void *ctx;
+  const uint8_t *(*ram)(void *ctx, size_t *size);
+  const uint8_t *(*dtcm)(void *ctx); /* 16 KiB */
+};
+void ra_load_ds(const uint8_t *rom, size_t size, const struct ra_ds_memory *mem);
+/* RetroAchievements' DS hash (rcheevos' rc_hash_nintendo_ds) as 32 hex digits; false when it isn't a DS cart. */
+bool ra_ds_hash(const uint8_t *rom, size_t size, char out[33]);
+/* RA's DS map: $0000000 main RAM (4 MiB), $0400000 the DSi's RAM (zeros on a DS), $1000000 the data TCM. Returns the
+ * bytes read (it stops where nothing is mapped). */
+uint32_t ra_ds_read(const uint8_t *ram, size_t ramSize, const uint8_t *dtcm, uint32_t address, uint8_t *buffer,
+                    uint32_t num);
+/* Where the host's lines go (the DS frontend draws its own); returns the one it replaced. */
+typedef void (*ra_say_fn)(const char *);
+ra_say_fn ra_set_say(ra_say_fn say);
 void ra_unload_game(void);
 bool ra_game_active(void); /* a game the server knows, with achievements */
 void ra_frame(void);       /* after every emulated frame */
-/* SHINY ODDS raised, or cheats on: achievements pause (WHY is said once), as on Android. */
+/* SHINY ODDS raised, or cheats on: achievements pause (WHY is said once, and again when a game's set loads), as on
+ * Android. */
 void ra_set_paused(bool paused, const char *why);
 void ra_pump(void);        /* the server's answers, and rc_client's idle work: every turn of any loop */
 void ra_reset(void);       /* the game was reset */
