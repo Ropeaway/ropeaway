@@ -548,6 +548,11 @@ static void full_rows(struct pd_ui* ui, struct pd_canvas* c, const struct pd_gam
                     !st->resumeGames ? "OFF" : st->resumeInstant ? "INSTANT" : "ASK");
             if (host->newTags & (1u << PD_NEW_SWITCH_GAME)) ui_new_badge(c, ix, ry, "RESUME GAMES");
         }
+        if (host->hasRecap) {
+            int ry = y;
+            setting(ui, c, ix, &y, iw, SETTING_RECAP, "RECAP ON START", on_off(st->recapOnStart));
+            if (host->newTags & (1u << PD_NEW_RECAP)) ui_new_badge(c, ix, ry, "RECAP ON START");
+        }
         if (host->hasUpdateCheck)
             setting(ui, c, ix, &y, iw, SETTING_UPDATES, "CHECK FOR UPDATES", on_off(st->updateCheck));
     }

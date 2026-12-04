@@ -73,6 +73,7 @@
 #include "../app/src/main/cpp/pk_call.h"
 #include "../app/src/main/cpp/pk_host.h"
 #include "quick_menu.h"
+#include "recap.h"
 #include "wild.h"
 #include "../app/src/main/cpp/pk_wide.h"
 #include "../app/src/main/cpp/pk_rewind.h"
@@ -2213,6 +2214,29 @@ static void present_quick(const struct pd_game *g, const struct quick_item *item
   SDL_RenderCopy(renderer, menuTexture, &(SDL_Rect){0, 0, canvasW, canvasH}, &at);
   timed_present();
 }
+/* WHERE WAS I's card over the running game, as the QUICK MENU's. */
+static void present_recap(const struct recap *r, int secondsLeft, unsigned gw, unsigned gh) {
+  if (!render_game(gw, gh) || !overlay_texture())
+    return;
+  int ow, oh;
+  SDL_GetRendererOutputSize(renderer, &ow, &oh);
+  int scale = ow / canvasW < oh / canvasH ? ow / canvasW : oh / canvasH;
+  if (scale < 1)
+    scale = 1;
+  struct pd_canvas rc;
+  pd_canvas_init(&rc, canvasW, canvasH, menuPixels);
+  recap_draw(&rc, r, secondsLeft);
+  quick_finish(&rc);
+  SDL_UpdateTexture(menuTexture, &(SDL_Rect){0, 0, canvasW, canvasH}, menuPixels, canvasW * 4);
+  SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_BLEND);
+  SDL_SetRenderDrawColor(renderer, 0, 0, 0, 0x55);
+  SDL_RenderFillRect(renderer, NULL);
+  SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_NONE);
+  SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
+  SDL_Rect at = {(ow - canvasW * scale) / 2, (oh - canvasH * scale) / 2, canvasW * scale, canvasH * scale};
+  SDL_RenderCopy(renderer, menuTexture, &(SDL_Rect){0, 0, canvasW, canvasH}, &at);
+  timed_present();
+}
 static void present_menu(struct pd_menu *m, unsigned gw, unsigned gh) {
   if (!render_game(gw, gh))
     return;
@@ -3952,6 +3976,7 @@ static void settings_host_wide(struct pd_settings *dst, const struct pd_settings
   dst->updateCheck = src->updateCheck;
   dst->resumeGames = src->resumeGames;
   dst->resumeInstant = src->resumeInstant;
+  dst->recapOnStart = src->recapOnStart;
   dst->rumble = src->rumble;
   dst->hidePcHints = src->hidePcHints;
   dst->batterySaver = src->batterySaver;
@@ -6084,6 +6109,7 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
   int hatchSlot = -1;
   uint32_t hatchPers = 0;
   host.hasResume = true;
+  host.hasRecap = true;
   host.hasRumble = true;
   host.hasPerGame = true;
   host.hasSaver = true;
@@ -6106,6 +6132,19 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
   bool resumeNow = resumeOffer && (settings.resumeInstant || cameBySwitch);
   if (resumeNow)
     resumeOffer = false;
+  /* WHERE WAS I (RECAP ON START): when the game was last played (its save or resume state written) an hour or more
+   * ago, a card once it first reaches the field; any button or RECAP_SECONDS closes it. */
+  time_t recapLast = 0;
+  {
+    struct stat rs;
+    if (!stat(sav, &rs))
+      recapLast = rs.st_mtime;
+    if (!stat(resumePath, &rs) && rs.st_mtime > recapLast)
+      recapLast = rs.st_mtime;
+  }
+  int recapState = settings.recapOnStart && recap_due(recapLast, time(NULL)) ? 1 : 0; // 1 waiting for the field, 2 up, 0 done
+  Uint32 recapSince = 0;
+  static struct recap recapCard;
   const char *opts[] = {"Resume game",
                         "Party",
                         "Save state",
@@ -6530,7 +6569,11 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
     if (quickSel >= quickN)
       quickSel = 0;
     quick_set_grid(settings.quickGrid);
-    if (down(Y) && !companion) {
+    if (recapState == 2 && (pressed & 1023) && !companion) {
+      // WHERE WAS I: any of the game's buttons closes the card, and goes no further.
+      recapState = 0;
+      pressed = 0;
+    } else if (down(Y) && !companion) {
       quickOpen = !quickOpen;
       flyList = repelList = false;
       flyAsk = 0;
@@ -7049,7 +7092,7 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
       }
       muted = rewinding || clipOn || (racing && songState == FFM_COMING) || (racing && !settings.ffAudio);
       static unsigned turboTick;
-      uint32_t playerKeys = (quickOpen || hudFocus) ? 0 : (held & ~hotkeyMask & 1023) | turbo_keys(turboTick++);
+      uint32_t playerKeys = (quickOpen || hudFocus || recapState == 2) ? 0 : (held & ~hotkeyMask & 1023) | turbo_keys(turboTick++);
       // AUTO-RUN: B flipped while walking on the player's own field (holding it walks), as on the 3DS and Android -
       // never in a script, a battle, a menu or on a bike (the Acro Bike's wheelie is B).
       if (settings.autoRun && gameKeyFrames <= 0 && (playerKeys & 0xF0) && !(playerKeys & 1) &&
@@ -7116,7 +7159,7 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
         c->runFrame(c);
         ra_frame();
         if (gameKeyFrames > 0 && --gameKeyFrames == 0)
-          c->setKeys(c, (quickOpen || hudFocus) ? 0 : (held & ~hotkeyMask & 1023) | turbo_keys(turboTick));
+          c->setKeys(c, (quickOpen || hudFocus || recapState == 2) ? 0 : (held & ~hotkeyMask & 1023) | turbo_keys(turboTick));
         if (c->platform(c) == mPLATFORM_GBA)
           pk_rest_note(c);
         if (shinyOk && settings.shinyOdds > 0 && shiny_tick(&shinyRoller, SHINY_ODDS[settings.shinyOdds], c))
@@ -7395,7 +7438,20 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
     // With the companion open the game stands still, so the view keeps a companion open only while it is drawn.
     view_update(&settings, companion && (!menuOpen || menuOpen == 4), viewBattle, gw, gh);
     gameView = &viewShown;
-    if (quickOpen && !companion) {
+    // WHERE WAS I: built the first time the game stands on the field (nothing to tell without a party), then up
+    // until a button or RECAP_SECONDS; the companion or a menu over it closes it.
+    if (recapState == 1 && snap.valid && !companion && !menuOpen && !quickOpen && (fieldFlags & PK_FIELD_KNOWN) &&
+        !(fieldFlags & (PK_FIELD_LOCKED | PK_FIELD_BATTLE))) {
+      recapState = recap_build(&recapCard, &game, &snap, game.title && *game.title ? game.title : shotName, recapLast,
+                               time(NULL)) ? 2 : 0;
+      recapSince = SDL_GetTicks();
+    }
+    if (recapState == 2 && (companion || menuOpen || quickOpen || SDL_GetTicks() - recapSince >= RECAP_SECONDS * 1000u))
+      recapState = 0;
+    if (recapState == 2) {
+      companion_canvas();
+      present_recap(&recapCard, (int)(RECAP_SECONDS - (SDL_GetTicks() - recapSince) / 1000u), gw, gh);
+    } else if (quickOpen && !companion) {
       companion_canvas();
       const char *const *rows = flyList ? flyNames : repelList ? repelNames : NULL;
       present_quick(&game, quick, quickN, quickSel, flyList ? "FLY" : "REPEL", rows,

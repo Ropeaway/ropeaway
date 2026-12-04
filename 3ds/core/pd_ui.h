@@ -144,6 +144,7 @@ struct pd_settings {
     bool resumeInstant; // ... INSTANT: that state loads by itself at the next start, with no question
     int slowSpeed;    // SLOW SPEED: the SLOW HOLD / SLOW TOGGLE hotkeys' pace in percent (one of PD_SLOW_SPEEDS)
     int turboRate;    // TURBO RATE: TURBO A / B's presses a second (one of PD_TURBO_RATES)
+    bool recapOnStart;  // RECAP ON START: WHERE WAS I's card when a game reaches the field after a break
     bool levelCap;   // LEVEL CAP: party levels past the next boss's top level show orange (a Nuzlocke's rule)
     bool lcdFilter;  // hosts with hasDisplayFilter: FILTER is SUBPIXEL (kept in step with filter, for older builds)
     int filter;      // ... FILTER: enum pd_filter (the app's SHADERS > FILTER, and the desktop's SUBPIXEL mask)
@@ -365,6 +366,7 @@ struct pd_host_info {
     int layoutCount;
     bool hasUpdateCheck;   // Optional: CHECK FOR UPDATES' row (settings.updateCheck)
     bool hasResume;        // Optional: RESUME GAMES' row (settings.resumeGames)
+    bool hasRecap;         // Optional: RECAP ON START's row (settings.recapOnStart)
     bool hasRumble;        // Optional: RUMBLE's row in CONTROLS (settings.rumble)
     bool hasSaver;         // Optional: BATTERY SAVER's row in APP (settings.batterySaver) ...
     bool saving;           // ... and whether it is saving right now (AUTO on battery, or ON)
