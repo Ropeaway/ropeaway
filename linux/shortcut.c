@@ -1,6 +1,7 @@
 /* ADD TO DESKTOP: a Windows shortcut (.lnk) or a Linux desktop entry (.desktop) that starts PokeDaisy straight into one
  * game. GPL-3.0, see ../NOTICE. */
 #include "shortcut.h"
+#include "product.h"
 #include "pocket_os.h"
 #include "zlib.h"
 #include <stdio.h>
@@ -295,7 +296,7 @@ int shortcut_create(const char *root, const char *rom, const char *name, const u
     shown[k++] = *s == '\n' || *s == '\r' ? ' ' : *s;
   shown[k] = 0;
   snprintf(text, sizeof text,
-           "[Desktop Entry]\nType=Application\nName=%s\nComment=Play in PokeDaisy\nExec=%s\n%s%s%sTerminal=false\n"
+           "[Desktop Entry]\nType=Application\nName=%s\nComment=Play in " PRODUCT_NAME "\nExec=%s\n%s%s%sTerminal=false\n"
            "Categories=Game;\n",
            shown, exec, hasIcon ? "Icon=" : "", hasIcon ? png : "", hasIcon ? "\n" : "");
   if (!write_file(out, (const unsigned char *)text, strlen(text)))
