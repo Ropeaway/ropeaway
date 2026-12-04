@@ -319,7 +319,7 @@ companion's `SETTINGS`.
 
 ## RetroAchievements
 
-Game Boy, Game Boy Color and Game Boy Advance games earn
+Game Boy, Game Boy Color, Game Boy Advance and DS games earn
 [RetroAchievements](achievements.md) on the desktop too, in softcore, as on
 Android.
 
@@ -338,8 +338,13 @@ see the whole set, open the game menu and pick `Achievements`: those still to
 earn show their points, the ones you have show `DONE`, and pressing A on one
 shows what it asks for. A save state keeps the progress your achievements had
 made, and loading it puts that back. Raising `SHINY ODDS` pauses them until you
-set it back to `NORMAL`, as on Android. DS games don't earn achievements on the
-desktop yet.
+set it back to `NORMAL`, as on Android.
+
+In a DS game, the same lines show one after another at the top of the game:
+how many you have when it starts, then each one you earn. Saving and loading a
+state from the DS pause menu keeps your progress the same way. Achievements
+pause while any DS cheat is on, and pick up again once they're all off. The
+`ACCOUNT` row wears a green `NEW` for a week after you update.
 
 ## Saves
 

@@ -743,6 +743,11 @@ Every change, one line each (a pull request that changes what the fork adds upda
   straight into the signed-in player's `shortcuts.vdf` (read and written back whole; a backup first; nothing while
   Steam runs), each starting the game, tagged `PokeDaisy`, with the tall box art as the capsule and its icon, and with
   a SteamGridDB key the hero, logo and wide grid fetched in the background. The player's own Steam art stays.
+- **RetroAchievements in DS games on the desktop host** (melonDS), as on Android: a DS cart's set is found by
+  rcheevos' DS hash of the file and read over RA's DS map (main RAM, the ARM9's data TCM). Its lines show one after
+  another at the top of the game, the pause menu's states keep the progress (`<state>.ra`), and achievements pause
+  while a DS cheat is on. `SETTINGS` > `RETROACHIEVEMENTS` > `ACCOUNT` wears `NEW` for a week.
+
 - **DS games in the Linux zip**: the desktop release builds the Linux host with melonDS too (`POCKET_MELONDS=ON`,
   its notices in `licenses/`), as the Windows zip, so a Steam Deck plays DS games.
 
