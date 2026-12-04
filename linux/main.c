@@ -18,6 +18,7 @@
 #include "pd_wild_pin.h"
 #include "pd_hunt.h"
 #include "pd_level_up.h"
+#include "pd_missions.h"
 #include "pd_spoilers.h"
 #include "pd_ui.h"
 #include "pd_icon.h"
@@ -1896,6 +1897,8 @@ static bool huntsOn;                // the running game has them (pd_hunts_suppo
 static struct pd_lvl_flow levelUpFlow;
 // Set once LEVEL UP ALL has raised anyone: achievements pause until another game opens (the app's setLevelUpUsed).
 static bool levelUpUsed;
+// MISSIONS: the game's own mission log, read with the companion's data (NULL table = the game has none).
+static struct pd_mis_log missionLog;
 static struct pd_spoilers spoilers; // SPOILERS: the running game's (pd_spoil while a supported game runs)
 /* The wall clock in ms, steady between two reads (a hunt's id, its play time): the epoch at start plus SDL's ticks. */
 static int64_t epoch_ms(void) {
@@ -5581,6 +5584,10 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
   ui.levelUp = &levelUpFlow;
   levelUpFlow.step = PD_LVL_STEP_NONE;
   levelUpUsed = false;
+  // MISSIONS: Unbound's Mission Log, Odyssey's quests, Lazarus' and Super Mariomon's quest menu (pd_missions.c).
+  const bool missionsOk = c->platform(c) == mPLATFORM_GBA && pd_mis_table_for(&game) != NULL;
+  memset(&missionLog, 0, sizeof missionLog);
+  ui.missions = c->platform(c) == mPLATFORM_GBA ? &missionLog : NULL;
   // WILD PIN: retail English FireRed rev 1, LeafGreen, Emerald, Monomyth v1.0 / v1.1 and the expansion's time-of-day
   // tables, where HERE reads the ROM. A new game starts with none in.
   memset(&wildPin, 0, sizeof wildPin);
@@ -6579,6 +6586,10 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
     if (!snap.valid || (companion && !companionWas) || (!companion && frames % 30 == 0)) {
       pd_snapshot_read(&snap, &game, read_memory, c);
       panelGen++;
+      if (missionsOk && snap.valid) { // a read that fails keeps the last one
+        static struct pd_mis_log fresh;
+        if (pd_mis_read(&game, read_memory, c, &fresh)) missionLog = fresh;
+      }
       // WILD PIN: one map's; on another, the slots go back.
       if (wildPin.blockCount && snap.valid && snap.posOk && !pd_wild_pin_on_map(&wildPin, snap.mapGroup, snap.mapNum))
         pin_end(c, romdata, (size_t)len);
