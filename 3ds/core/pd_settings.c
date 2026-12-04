@@ -273,6 +273,7 @@ bool pd_settings_load(struct pd_settings* s, const char* path) {
         } else if (!strcmp(key, "wingroom2")) int_in(value, 0, 3, &s->wingRoom);
         else if (!strcmp(key, "artstyle")) int_in(value, 0, 1, &s->artStyle);
         else if (!strcmp(key, "sort")) int_in(value, 0, 4, &s->librarySort);
+        else if (!strcmp(key, "apptheme")) int_in(value, 0, 3, &s->appTheme);
         else if (!strcmp(key, "stretch")) {
             int on;
             if (int_in(value, 0, 1, &on)) s->stretch = on;
@@ -383,6 +384,7 @@ bool pd_settings_save(const struct pd_settings* s, const char* path) {
             s->dayNight ? 1 : 0);
     fprintf(f, "fullscreen=%d\nreducemotion=%d\nboxart=%d\nartstyle=%d\nsort=%d\n", s->fullscreen,
             s->reduceMotion ? 1 : 0, s->boxartAuto ? 1 : 0, s->artStyle, s->librarySort);
+    fprintf(f, "apptheme=%d\n", s->appTheme);
     fprintf(f, "buttons=%d\nhotkeys=", s->buttonLayout);
     for (int i = 0; i < PD_HOTKEY_BUTTONS; i++) fprintf(f, i ? ",%d" : "%d", s->hotkeys[i]);
     fprintf(f, "\norientation=%d\ngametouch=%d\nbackground=%d\nbrightness=%d\n", s->orientation, s->gameTouch,

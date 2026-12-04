@@ -14,6 +14,8 @@
 #define PD_MENU_GROUP "\x01"
 #define PD_MENU_MUTED "\x02"
 #define PD_MENU_PAGE "\x03"
+// PD_MENU_NEW at the end of a row's label draws the NEW tag after it (a just-shipped feature, pd_new.h).
+#define PD_MENU_NEW "\x04"
 
 enum pd_menu_focus { PD_MENU_FOCUS_LIST, PD_MENU_FOCUS_NAV, PD_MENU_FOCUS_ACTIONS };
 

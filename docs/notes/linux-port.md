@@ -285,3 +285,17 @@ DS and PC fan game wings don't do this yet.
   was mostly missed; off, Indigo holds its own 40 fps and Eon Guardians 60. In keys mode (`PC_PAD_KEYS`) the loop
   runs every 8 ms and each press stays down at least 60 ms (`downUntil` in main.c), so a tap between two of
   PokeDaisy's polls or two of the game's frames still lands.
+
+## APP THEME (desktop)
+
+`SETTINGS` > `SCREEN` > `APP THEME` (`pd_settings.appTheme`, ini key `apptheme`, 0 CLASSIC by default) picks the
+app's look outside a game: `linux/app_theme.c` holds each theme's palettes (light and dark) and builds the menus'
+`pd_look` from POKéDAISY's (flat one-pixel rims for SHOWCASE / CAROUSEL, RETRO's bevel); `library_look()` in
+main.c applies THEME and DARK MODE then the theme's windows wherever the library's look is put back. The game list
+keeps `struct game_grid`: `grid.theme` NULL or CLASSIC draws `game_grid.c`'s grid, any other theme goes to
+`game_grid_themed.c` (SHELF for SHOWCASE / CAROUSEL: one row, `scrollY` is the sideways scroll; LIST for RETRO).
+The host draws the art in `art[]`, which now carries `clipX` / `clipW` too (a row slides past the window's edges).
+The clock and battery come from the host each frame (`grid_status`, `POCKET_CLOCK` pins the time for a headless
+look). Desktop menu rows can carry the NEW tag with `PD_MENU_NEW` at the end of the label. Looks without a ROM:
+`PD_THEME_SHOTS=<dir> linux/build/linux-app-theme-test` writes every theme, light and dark, at four canvas sizes.
+Theme names and art are the app's own: no console maker's look, marks or sounds.
