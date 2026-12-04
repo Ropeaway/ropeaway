@@ -10,6 +10,7 @@
 #include "pd_menu.h"
 #include "pd_layout_pick.h"
 #include "view_layout.h"
+#include "challenges.h"
 #include "discord_rpc.h"
 #include "docked.h"
 #include "docked_screen.h"
@@ -64,6 +65,7 @@
 #include "pd_new.h"
 #include "pd_share.h"
 #include "pd_fame.h"
+#include "pd_challenge.h"
 #include "pd_journey.h"
 #include "../app/src/main/cpp/pk_cheats.h"
 #include "pd_guide.h"
@@ -1401,6 +1403,8 @@ static bool menu_new(int feature) {
   return (tags >> feature) & 1;
 }
 static bool docked_new(void) { return menu_new(PD_NEW_DOCKED); }
+/* WEEKLY CHALLENGES' row, the same. */
+static bool challenges_new(void) { return menu_new(PD_NEW_CHALLENGES); }
 /* DISCORD STATUS's row, the same. */
 static bool discord_new(void) { return menu_new(PD_NEW_DISCORD); }
 static void companion_size(int ow, int oh, int *w, int *h) {
@@ -3956,7 +3960,8 @@ static void settings_host_wide(struct pd_settings *dst, const struct pd_settings
   dst->docked = src->docked; // and DOCKED, with its UI SIZE and TV SAFE AREA
   dst->uiSizeDocked = src->uiSizeDocked;
   dst->tvSafe = src->tvSafe;
-  dst->discord = src->discord; // and DISCORD STATUS
+  dst->discord = src->discord; // DISCORD STATUS
+  dst->challenges = src->challenges; // and WEEKLY CHALLENGES
 }
 static char gameConfig[1100]; // the running game's own settings file, "" while it uses settings.ini
 /* LOOK: THIS GAME (game_look.h): the running game's own SHADER, COLORS, FILTER, GRID and BRIGHTNESS, "" while it has
@@ -4379,6 +4384,63 @@ static void journey_load(uint32_t crc) {
   if (!text || !pd_journey_decode(&journey, text))
     pd_journey_reset(&journey);
   free(text);
+}
+/* WEEKLY CHALLENGES: this week's (DATA/challenges/weekly.txt, challenges.h), with this game's progress in
+ * DATA/challenges/<crc>.txt. Read again when a download lands, when the week ends, and every ten minutes. */
+static struct pd_challenge_week chWeek;
+static uint32_t chReadAt;
+static void challenges_progress_path(char *out, size_t n, uint32_t crc) {
+  snprintf(out, n, "%s/challenges/%08x.txt", root, (unsigned)crc);
+}
+static void challenges_store(uint32_t crc) {
+  if (!chWeek.dirty || !chWeek.week[0])
+    return;
+  size_t n = pd_challenge_encode_progress(&chWeek, NULL, 0);
+  char *text = malloc(n + 1);
+  if (!text)
+    return;
+  pd_challenge_encode_progress(&chWeek, text, n + 1);
+  char path[1100], tmp[1120];
+  snprintf(path, sizeof path, "%s/challenges", root);
+  pocket_mkdir(path);
+  challenges_progress_path(path, sizeof path, crc);
+  snprintf(tmp, sizeof tmp, "%s.tmp", path);
+  FILE *f = fopen(tmp, "wb");
+  bool ok = f && fwrite(text, 1, n, f) == n;
+  if (f)
+    ok = fclose(f) == 0 && ok;
+  free(text);
+  if (ok && pocket_replace(tmp, path))
+    chWeek.dirty = false;
+  else
+    remove(tmp);
+}
+static void challenges_read_week(uint32_t crc) {
+  challenges_store(crc);
+  int asked = chWeek.startAsked;
+  char asked_id[PD_CHALLENGE_ID] = "";
+  if (asked >= 0 && asked < chWeek.count)
+    snprintf(asked_id, sizeof asked_id, "%s", chWeek.list[asked].id);
+  char *text = challenges_read(root);
+  pd_challenge_parse(text, (long long)time(NULL), &chWeek);
+  free(text);
+  char path[1100];
+  challenges_progress_path(path, sizeof path, crc);
+  FILE *f = fopen(path, "rb");
+  if (f) {
+    char buf[4096];
+    size_t got = fread(buf, 1, sizeof buf - 1, f);
+    buf[got] = 0;
+    fclose(f);
+    pd_challenge_decode_progress(&chWeek, buf);
+  }
+  // A START picked just before the week was read again still happens.
+  for (int i = 0; asked_id[0] && i < chWeek.count; i++)
+    if (!strcmp(chWeek.list[i].id, asked_id) && chWeek.list[i].state != PD_CH_DONE) {
+      chWeek.startAsked = i;
+      chWeek.list[i].state = PD_CH_ACTIVE;
+    }
+  chReadAt = SDL_GetTicks();
 }
 static void journey_store(uint32_t crc) {
   if (!journey.dirty)
@@ -5891,6 +5953,9 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
   // JOURNEY: this game's timeline, written as the save moves on.
   journey_load(crc);
   ui.journey = &journey;
+  // WEEKLY CHALLENGES: this week's, with this game's progress.
+  challenges_read_week(crc);
+  ui.challenges = settings.challenges ? &chWeek : NULL;
   discordStart = (long long)time(NULL);
   uint32_t fameStoredAt = SDL_GetTicks();
   // CHEATS: GBA games (Game Boy games take none, as on Android); the companion's SETTINGS > CHEATS page.
@@ -7122,11 +7187,29 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
       if (snap.valid)
         pd_journey_sample(&journey, &game, &snap, nuzlocke.on && nuzlocke.supported ? &nuzlocke.run : NULL,
                           (long long)time(NULL));
+      // WEEKLY CHALLENGES: counted from JOURNEY's lines since each one's START.
+      ui.challenges = settings.challenges ? &chWeek : NULL;
+      if (settings.challenges) {
+        if (challenges_fetch_landed() || SDL_GetTicks() - chReadAt > 600000 ||
+            (chWeek.week[0] && (long long)time(NULL) >= chWeek.to))
+          challenges_read_week(crc);
+        char title[PD_CHALLENGE_TITLE + 24];
+        int ev = pd_challenge_sample(&chWeek, &journey, &snap, title, sizeof title);
+        char msg[PD_CHALLENGE_TITLE + 40];
+        if (ev & PD_CH_EVENT_DONE) {
+          snprintf(msg, sizeof msg, "Challenge done: %s", title);
+          notice(msg);
+        } else if (ev & PD_CH_EVENT_FAILED) {
+          snprintf(msg, sizeof msg, "Challenge over: %s", title);
+          notice(msg);
+        }
+      }
     }
     if (nuzlocke.dirty)
       nuz_store(crc);
     spoilers_store(crc);
     journey_store(crc);
+    challenges_store(crc);
     // A hunt's change is written at once, its play time every half minute.
     if (huntsOn && (hunts.dirty || (hunts.timeDirty && SDL_GetTicks() - huntStoredAt > 30000))) {
       hunts_store(crc, true);
@@ -8447,6 +8530,7 @@ enum {
   ROW_DOCKED,
   ROW_TV_SAFE,
   ROW_DISCORD,
+  ROW_CHALLENGES,
   ROW_BEZEL_SLOT0 = 80,
   ROW_PAD_RESET,
   ROW_KEY_RESET,
@@ -8612,6 +8696,7 @@ static int settings_page(bool *foldersChanged) {
             pocket_discord_names[st.discord >= 0 && st.discord < POCKET_DISCORD_SETTINGS ? st.discord : 0]);
       else
         ROW(0, "DISCORD STATUS\t" PD_MENU_MUTED "NOT IN THIS BUILD");
+      ROW(ROW_CHALLENGES, "%sWEEKLY CHALLENGES\t%s", challenges_new() ? PD_MENU_NEW : "", st.challenges ? "ON" : "OFF");
       ROW(ROW_SETUP, "RUN SETUP" PD_MENU_PAGE);
       ROW(0, "VERSION\t" PD_MENU_MUTED "%s", POCKET_VERSION);
       ROW(0, PD_MENU_GROUP "RETROACHIEVEMENTS");
@@ -8839,6 +8924,10 @@ static int settings_page(bool *foldersChanged) {
       break;
     case ROW_UPDATES:
       st.updateCheck = !st.updateCheck;
+      break;
+    case ROW_CHALLENGES:
+      st.challenges = !st.challenges;
+      challenges_fetch_start(root, st.challenges);
       break;
     case ROW_DISCORD: {
       static const char *const rows[POCKET_DISCORD_SETTINGS] = {
@@ -13443,6 +13532,8 @@ int main(int argc, char **argv) {
     pd_settings_load(&st, path);
     const char *as = getenv("POCKET_UPDATE_AS");
     updater_start(root, as ? as : POCKET_VERSION, st.updateCheck && (!frames || as) && !getenv("POCKET_NO_UPDATE_CHECK"));
+    // WEEKLY CHALLENGES: this week's file, in the background (never in a headless run).
+    challenges_fetch_start(root, st.challenges && !frames);
     // RetroAchievements: a saved sign-in signs in again (never in a headless run).
     if (!frames)
       ra_init(root, POCKET_VERSION, notice);
