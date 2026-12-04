@@ -1,12 +1,15 @@
 # PokeDaisy for Windows and Linux
 
 > [!IMPORTANT]
-> **This is a fork of [PokeDaisy](https://github.com/lidor30/pokedaisy), made by Lidor Itzhari ([lidor30](https://github.com/lidor30)).**
+> **Based on PokeDaisy by Lidor Itzhari - https://pokedaisy.com**
+>
+> This is a fork of [PokeDaisy](https://pokedaisy.com), made by Lidor Itzhari.
 > PokeDaisy, its companion and its design are Lidor's work. This fork only adds the Windows and Linux desktop /
-> handheld version. For the Android app use [the original project](https://github.com/lidor30/pokedaisy), and if you
+> handheld version. For the Android app use [the original project](https://gitlab.com/pokedaisy/pokedaisy), and if you
 > enjoy PokeDaisy, support Lidor on [Patreon](https://www.patreon.com/cw/pokedaisy),
 > [Buy me a coffee](https://buymeacoffee.com/lidor30g) or [Ko-fi](https://ko-fi.com/pokedaisy). PokeDaisy stays under
 > the GNU GPL v3 with Lidor's copyright and credit notices kept as they are ([LICENSE](LICENSE), [NOTICE](NOTICE)).
+> Which parts of this program are Lidor's, and which are this fork's, is in [docs/CREDITS.md](docs/CREDITS.md).
 
 One portable program for Windows handhelds (ROG Ally, Legion Go, OneXPlayer, ...), PCs and Linux that plays the Game
 Boy, Game Boy Color, GBA and Nintendo DS Pokemon games you own, with PokeDaisy's live companion beside the game on one
@@ -61,7 +64,7 @@ listed on the site. Each tile in the game list carries a tag:
 ### Game compatibility
 
 Every game the companion knows, on Android and on Windows / Linux. The Android column comes from
-[PokeDaisy's own table](https://github.com/lidor30/pokedaisy#supported-games), where a game is ✅ when it has every
+[PokeDaisy's own table](https://gitlab.com/pokedaisy/pokedaisy#supported-games), where a game is ✅ when it has every
 tab there and ◐ when one is missing. The Windows / Linux column is the tag the game list shows, with what's missing
 when it's `PARTLY`. "Real save" means the game was checked on the desktop against a save from a real playthrough, "Run
 on copy" that it was run on a copy of the game, and "Not yet" that it hasn't been run on the desktop yet. Any other
@@ -171,7 +174,7 @@ An OLED screen doesn't light black pixels at all, so PokeDaisy can keep everythi
 
 | Area | What the fork adds |
 | --- | --- |
-| Platforms | A Windows build of the desktop host (one zip for GBA, Game Boy and DS), Linux zips, self-updates and automatic `desktop-vX.Y.Z` pre-releases |
+| Platforms | A Windows build of the desktop host (one zip for GBA, Game Boy and DS), Linux zips (DS too), self-updates and automatic `desktop-vX.Y.Z` pre-releases |
 | Nintendo DS | melonDS, `DS LAYOUT` (one screen, picture in picture, stacked, side by side, large + small, wings, touch pieces), `TOUCH WINDOW` (the touch screen in a window of its own, for a second monitor), touch by mouse, finger or controller, rewind, time of day and Berry Pots |
 | Companion on one screen | `COMPANION VIEW`: `BATTLE WINGS`, `WINDOW`, `SIDE PANEL`, `WINGS`, `GLASS DRAWER`, `STEP BACK`, with redesigned wing cards |
 | Screen | `DOCKED` for a TV or monitor (its own DS layout and UI SIZE, `TV SAFE AREA`, a right stick stylus), `SHARP` / `xBRZ`, `HANDHELD` / `OLED` colours, `BRIGHTNESS`, black backgrounds and bezel bars, full screen, `ORIENTATION`, 4K and high DPI screens (crisp `SHARP` / `xBRZ` at 4K, `xBRZ` smoothing the wings' creatures at full resolution and the default on a 4K screen's first start, a window and UI that follow Windows' display scale) |
@@ -202,6 +205,15 @@ Every change, one line each (a pull request that changes what the fork adds upda
 - **SWITCH GAME and instant resume** on the desktop host: `RESUME GAMES` is `ASK` (the old `ON`), `INSTANT` (straight
   back to the frame you left, no question) or `OFF`; the `GAME` menu's `SWITCH GAME` (also a `HOTKEYS` action) lists
   the six games played last and hops to one, keeping the game you leave exactly where it was.
+- **Slow motion and TURBO RATE** on the desktop host: `SLOW HOLD` / `SLOW TOGGLE` hotkeys play at `SLOW SPEED`
+  (0.75x, 0.5x, 0.25x, over fast forward), and `TURBO RATE` sets `TURBO A` / `TURBO B` to 8, 15 or 30 presses a
+  second; both in `SPEED OPTIONS`, and kept per game with `THIS GAME ONLY`.
+- **SKIP ANIMATIONS and RUN TOGGLE** on the desktop host: `GAMEPLAY` > `SKIP ANIMATIONS` keeps the game's own
+  `BATTLE SCENE` off in the retail Gen 3 games (put back on when it's turned off), and the `RUN TOGGLE` hotkey flips
+  `AUTO-RUN` with one press.
+- **SAVE BACKUPS screen** on the desktop host: a game's options in the game list list its save backups, each
+  checked (`OK` with play time and party for retail Gen 3 layouts, `DAMAGED`), and `RESTORE` one after backing up
+  the save in use; a game that starts with a damaged GBA save says so.
 - **WHERE WAS I** on the desktop host: back at a GBA or Game Boy game after an hour or more, a card shows where you
   are, play time, badges, the party, the next boss against your top level and what's left to do here
   (`SETTINGS > APP > RECAP ON START`, on).
@@ -726,6 +738,9 @@ Every change, one line each (a pull request that changes what the fork adds upda
   and the wings' HERE icons keep unseen species back, BATTLE FOCUS and the wings leave out a foe's ability, item,
   stats and moves, unsent foes can't be opened, and HUNT's targets skip unseen wild species. Seen = the save's
   Pokédex, the species read in the party and battles, and what was clicked open; kept in `spoilers/<crc>.txt`.
+- **SHARE CARD on the desktop host**: the `CARD` tab's `SAVE PICTURE` writes `shares/<game>-card-<time>.png`
+  (1200x630): the game's own card front beside the party icons, the trainer's name, the game and `CHAMPION` once there
+  is a Hall of Fame entry, on the frame `FRAME` picks (`DUSK`, `SUNSET`, `MEADOW`, `SLATE`). Upstream has no such button.
 - **Launchers on the desktop host**: `--fullscreen` / `--windowed` (this start only, the saved FULLSCREEN stays),
   `--help`, unknown options ignored (never taken for a game), and full screen by itself when Steam's Big Picture or a
   Steam Deck's Game Mode starts it (`SteamTenfoot`, `SteamGamepadUI`, `SteamDeck`, gamescope). The manual's
@@ -735,6 +750,11 @@ Every change, one line each (a pull request that changes what the fork adds upda
   straight into the signed-in player's `shortcuts.vdf` (read and written back whole; a backup first; nothing while
   Steam runs), each starting the game, tagged `PokeDaisy`, with the tall box art as the capsule and its icon, and with
   a SteamGridDB key the hero, logo and wide grid fetched in the background. The player's own Steam art stays.
+- **DS games in the Linux zip**: the desktop release builds the Linux host with melonDS too (`POCKET_MELONDS=ON`,
+  its notices in `licenses/`), as the Windows zip, so a Steam Deck plays DS games.
+
+- **Credits**: the game menu's `About` points to PokeDaisy's current home, pokedaisy.com, and
+  [docs/CREDITS.md](docs/CREDITS.md) lists which parts of the program are Lidor's PokeDaisy and which are this fork's.
 
 </details>
 
@@ -754,4 +774,5 @@ On Windows build in MSYS2's UCRT64 shell (gcc, cmake, ninja, SDL2) and package w
 
 Everything else, the Android app and the companion itself, is Lidor's PokeDaisy: its own README is kept in
 [docs/pokedaisy-readme.md](docs/pokedaisy-readme.md), and its home is [pokedaisy.com](https://pokedaisy.com) and
-[lidor30/pokedaisy](https://github.com/lidor30/pokedaisy).
+[gitlab.com/pokedaisy/pokedaisy](https://gitlab.com/pokedaisy/pokedaisy) (it moved there from GitHub in November 2026).
+Who wrote which part of the desktop program is listed in [docs/CREDITS.md](docs/CREDITS.md).

@@ -49,6 +49,8 @@ void pd_settings_defaults(struct pd_settings* s) {
     s->levelCap = false;
     s->resumeGames = true;
     s->resumeInstant = false;
+    s->slowSpeed = 50;
+    s->turboRate = 15;
     s->recapOnStart = true;
     s->rumble = false;
     s->batterySaver = PD_SAVER_AUTO;
@@ -127,6 +129,8 @@ static int int_list(const char* p, int* list, int cap, int max) {
     return n;
 }
 
+const int PD_SLOW_SPEEDS[PD_SLOW_CHOICES] = {75, 50, 25};
+const int PD_TURBO_RATES[PD_TURBO_CHOICES] = {8, 15, 30};
 const int PD_GAME_SPEED_PCT[PD_GAME_SPEED_COUNT] = {100, 115, 125, 150, 175, 200, 250, 300, 400, 50, 25};
 
 int pd_game_speed_index(int pct) {
@@ -281,6 +285,15 @@ bool pd_settings_load(struct pd_settings* s, const char* path) {
         else if (!strcmp(key, "docked")) int_in(value, 0, 2, &s->docked);
         else if (!strcmp(key, "uisizetv")) int_in(value, 0, 2, &s->uiSizeDocked);
         else if (!strcmp(key, "tvsafe")) int_in(value, 0, 2, &s->tvSafe);
+        else if (!strcmp(key, "slowspeed")) {
+            int n;
+            for (int i = 0; i < PD_SLOW_CHOICES; i++)
+                if (int_in(value, 1, 100, &n) && n == PD_SLOW_SPEEDS[i]) s->slowSpeed = n;
+        } else if (!strcmp(key, "turborate")) {
+            int n;
+            for (int i = 0; i < PD_TURBO_CHOICES; i++)
+                if (int_in(value, 1, 60, &n) && n == PD_TURBO_RATES[i]) s->turboRate = n;
+        }
         else if (!strcmp(key, "stretch")) {
             int on;
             if (int_in(value, 0, 1, &on)) s->stretch = on;
@@ -334,7 +347,7 @@ bool pd_settings_load(struct pd_settings* s, const char* path) {
                     : !strcmp(key, "mute") ? &s->gameMuted
                     : !strcmp(key, "aspectpicked") ? &s->aspectPicked : !strcmp(key, "autorun") ? &s->autoRun : !strcmp(key, "updatecheck") ? &s->updateCheck
                     : !strcmp(key, "dim") ? &s->dimCompanion : !strcmp(key, "savesbeside") ? &s->savesBeside
-                    : !strcmp(key, "reducemotion") ? &s->reduceMotion : !strcmp(key, "levelcap") ? &s->levelCap : !strcmp(key, "instanttext") ? &s->instantText : !strcmp(key, "reusabletms") ? &s->reusableTms : !strcmp(key, "tradeevos") ? &s->tradeEvolutions : !strcmp(key, "quickhatch") ? &s->quickHatch : !strcmp(key, "nowildpin") ? &s->wildPinOff : !strcmp(key, "resume") ? &s->resumeGames : !strcmp(key, "resumeinstant") ? &s->resumeInstant : !strcmp(key, "recaponstart") ? &s->recapOnStart : !strcmp(key, "rumble") ? &s->rumble : !strcmp(key, "nopchints") ? &s->hidePcHints
+                    : !strcmp(key, "reducemotion") ? &s->reduceMotion : !strcmp(key, "levelcap") ? &s->levelCap : !strcmp(key, "instanttext") ? &s->instantText : !strcmp(key, "skipanims") ? &s->skipBattleAnims : !strcmp(key, "reusabletms") ? &s->reusableTms : !strcmp(key, "tradeevos") ? &s->tradeEvolutions : !strcmp(key, "quickhatch") ? &s->quickHatch : !strcmp(key, "nowildpin") ? &s->wildPinOff : !strcmp(key, "resume") ? &s->resumeGames : !strcmp(key, "resumeinstant") ? &s->resumeInstant : !strcmp(key, "recaponstart") ? &s->recapOnStart : !strcmp(key, "rumble") ? &s->rumble : !strcmp(key, "nopchints") ? &s->hidePcHints
                     : !strcmp(key, "boxart") ? &s->boxartAuto : NULL;
             if (b && int_in(value, 0, 1, &on)) *b = on;
         }
@@ -379,6 +392,8 @@ bool pd_settings_save(const struct pd_settings* s, const char* path) {
             s->rumble ? 1 : 0, s->batterySaver);
     fprintf(f, "nopchints=%d\n", s->hidePcHints ? 1 : 0);
     fprintf(f, "resumeinstant=%d\n", s->resumeInstant ? 1 : 0);
+    fprintf(f, "slowspeed=%d\nturborate=%d\n", s->slowSpeed, s->turboRate);
+    fprintf(f, "skipanims=%d\n", s->skipBattleAnims ? 1 : 0);
     fprintf(f, "recaponstart=%d\n", s->recapOnStart ? 1 : 0);
     fprintf(f, "backupkeep=%d\n", s->backupKeep);
     fprintf(f, "dark=%d\ndarkauto=%d\ntheme=%d\nffnormal=%d\ncheats=%d\n", s->darkMode, s->darkAuto, s->theme, s->ffNormal,
