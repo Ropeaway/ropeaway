@@ -961,7 +961,8 @@ void ui_more_page(struct pd_ui* ui, struct pd_canvas* c, const struct pd_game* g
         if ((more[i] == PD_TAB_HUNT && (ui->newTags & (1u << PD_NEW_SHINY_HUNT))) ||
             (more[i] == PD_TAB_ACHIEVEMENTS && (ui->newTags & (1u << PD_NEW_ACHIEVEMENTS))) ||
             (more[i] == PD_TAB_MISSIONS && (ui->newTags & (1u << PD_NEW_MISSIONS))) ||
-            (more[i] == PD_TAB_FAME && (ui->newTags & (1u << PD_NEW_FAME)))) {
+            (more[i] == PD_TAB_FAME && (ui->newTags & (1u << PD_NEW_FAME))) ||
+            (more[i] == PD_TAB_JOURNEY && (ui->newTags & (1u << PD_NEW_JOURNEY)))) {
             // NEW on the tile's top right corner.
             int bw = pd_text_width("NEW") + 8;
             pd_round_rect(c, tx + tile - bw + 2, ty - 3, bw, 14, 3, PD_NEW_BADGE);
