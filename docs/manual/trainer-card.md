@@ -3,7 +3,7 @@ title: Trainer card
 summary: The CARD tab shows your trainer card, drawn the way your game draws it, front and back.
 section: companion
 order: 9
-keywords: [trainer card, id, play time, badges, stars, money, profile]
+keywords: [trainer card, id, play time, badges, stars, money, profile, share, share card, save picture, picture, image, png, post, frame]
 ---
 
 The CARD tab shows your trainer card without opening the START menu: your name, ID number, money, Pokédex count, play time and badges on the front, and the records the game keeps on the back. It updates while you play, so the play time ticks along and the colon between hours and minutes blinks, as it does in the game.
@@ -26,6 +26,17 @@ Tap the card to flip it. It folds shut and opens on the other side, like the gam
 The back has the extra records the game keeps for you, like your Hall of Fame debut, link battles and trades. What's there depends on the game, the same as on the real card.
 
 The card is drawn at the largest whole size that fits the screen, so the pixels stay sharp.
+
+## Saving a picture to share
+
+On Windows and Linux, two buttons sit under the card:
+
+- **`SAVE PICTURE`** saves one picture of your game, ready to post: the front of your card beside your party, your name and the game, on a coloured frame. It's 1200 by 630 pixels, the size link previews use on Discord, Reddit and most other sites.
+- **`FRAME`** picks the frame's colour: `DUSK`, `SUNSET`, `MEADOW` or `SLATE`. Each press moves to the next one.
+
+The picture goes in the `shares` folder inside your data folder, named after the game and the time you saved it. A gold `CHAMPION` shows when your card has a Hall of Fame entry.
+
+The card shows your trainer ID and money, as it does in the game. Crop them out before you post if you'd rather keep them to yourself.
 
 ## Games with a trainer card
 

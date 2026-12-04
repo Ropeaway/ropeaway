@@ -3,11 +3,16 @@
 // second like the game's, and a tap flips it over the way the game does -
 // squashed shut top and bottom, opened on the other side. It opens from
 // SETTINGS (the app keeps it off the tab bar too); BACK goes back there.
+#include <stdio.h>
 #include <string.h>
 
 #include "pd_card.h"
 #include "pd_font.h"
+#include "pd_new.h"
+#include "pd_share.h"
 #include "pd_ui_internal.h"
+
+bool pd_ui_card_share;
 
 #define FLIP_MS 150 // each half of the flip
 
@@ -64,8 +69,12 @@ void ui_card_tab(struct pd_ui* ui, struct pd_canvas* c, const struct pd_game* g,
     const char* caption = ui->cardBack ? "TAP TO SEE THE FRONT" : "TAP TO FLIP THE CARD";
     int areaH = c->h - CONTENT_Y - MARGIN;
     int gap = 6;
+    // SHARE CARD's buttons under the caption, where the host can save a picture and there's room for them.
+    const int btnH = 22;
+    bool share = pd_ui_card_share && areaH >= r->h + gap + PD_FONT_HEIGHT + gap + btnH;
+    int below = gap + PD_FONT_HEIGHT + (share ? gap + btnH : 0);
     int x = (c->w - r->w) / 2;
-    int y = CONTENT_Y + (areaH - r->h - gap - PD_FONT_HEIGHT) / 2;
+    int y = CONTENT_Y + (areaH - r->h - below) / 2;
     // The flip: squashed towards the card's middle row, then opened again.
     int h = r->h;
     if (ui->cardFlipMs > 0) {
@@ -87,6 +96,20 @@ void ui_card_tab(struct pd_ui* ui, struct pd_canvas* c, const struct pd_game* g,
     ui_add_hit(ui, x, y, r->w, r->h, HIT_CARD);
     int cw = pd_text_width(caption);
     pd_text(c, (c->w - cw) / 2, y + r->h + gap, caption, PD_ON_BACKDROP, PD_ON_BACKDROP_SHADOW);
+    if (share) {
+        char frame[24];
+        int f = ui->shareFrame >= 0 && ui->shareFrame < PD_SHARE_FRAMES ? ui->shareFrame : 0;
+        snprintf(frame, sizeof frame, "FRAME %s", pd_share_frame_names[f]);
+        int w1 = pd_text_width("SAVE PICTURE") + 16, w2 = pd_text_width("FRAME SUNSET") + 16;
+        int bx = (c->w - w1 - 6 - w2) / 2, by = y + r->h + gap + PD_FONT_HEIGHT + gap;
+        ui_button(ui, c, bx, by, w1, btnH, "SAVE PICTURE", HIT_CARD_SHARE);
+        if (ui->newTags & (1u << PD_NEW_SHARE_CARD)) {
+            int nw = pd_text_width("NEW") + 8;
+            pd_round_rect(c, bx + w1 - nw / 2, by - 8, nw, 14, 3, PD_NEW_BADGE);
+            pd_text(c, bx + w1 - nw / 2 + 4, by - 10, "NEW", PD_BADGE_TEXT, PD_NO_SHADOW);
+        }
+        ui_button(ui, c, bx + w1 + 6, by, w2, btnH, frame, HIT_CARD_FRAME);
+    }
 }
 
 bool ui_card_act(struct pd_ui* ui, int id) {
@@ -97,6 +120,15 @@ bool ui_card_act(struct pd_ui* ui, int id) {
         // The colon starts shown, a second each way from here.
         ui->cardColon = true;
         ui->cardColonMs = 0;
+        return true;
+    }
+    if (id == HIT_CARD_SHARE) {
+        ui->action = PD_ACTION_SHARE_CARD;
+        return true;
+    }
+    if (id == HIT_CARD_FRAME) {
+        ui->shareFrame = (ui->shareFrame + 1) % PD_SHARE_FRAMES;
+        if (ui->shareFrame < 0) ui->shareFrame = 0;
         return true;
     }
     if (id == HIT_CARD) {
