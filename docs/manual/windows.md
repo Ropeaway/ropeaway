@@ -215,6 +215,12 @@ Press `X`, right click or hold a finger on a game for its options:
   with no box art gets its own program's icon). On Linux it is a `.desktop`
   file in your desktop folder. A file of that name already on your desktop is
   never replaced. A game started this way still counts as recently played.
+- **`ADD TO STEAM`** puts the game in your Steam library, starting straight
+  into it, with its tall box art as the cover and its icon. With a SteamGridDB
+  key, the wide banner, the background picture and the logo come from
+  SteamGridDB too, in the background. Close Steam first: it rewrites its library
+  as it closes. `SETTINGS` > `LIBRARY` > `ADD ALL TO STEAM` does every game in
+  the list at once. See [Steam, Playnite and other launchers](launchers.md#steam-and-big-picture).
 - **`RENAME`** gives the game a name of your own. It opens with the name the
   game has now and the cursor at its end, so you can fix one word and keep the
   rest. Type on a real keyboard (the arrow keys, `HOME` and `END` move the
@@ -713,7 +719,7 @@ The game list's `SETTINGS` (in the bar at its top, or `Y`) is in the app's group
 (`COMPANION VIEW`, `DS LAYOUT`, `DS WING SIDE`, `TOUCH WINDOW`, `LAYOUT` and `DISPLAY OPTIONS`, which has
 `SHADER`, `COLORS`, `DIM COMPANION`, `FULLSCREEN`, `ORIENTATION` and
 `GAME TOUCH`), `LIBRARY` (`GAME FOLDERS`, `PATCH A ROM`, `TRADE SAVES`, `SAVE BACKUPS`, `LINK PLAY`, `BOX ART DOWNLOAD`,
-`ART STYLE`, `STEAMGRIDDB KEY`, `BOX ART LOCATION`), `CONTROLS` (`GAME BUTTONS`,
+`ART STYLE`, `STEAMGRIDDB KEY`, `BOX ART LOCATION`, `ADD ALL TO STEAM`), `CONTROLS` (`GAME BUTTONS`,
 `HOTKEYS`) and `APP` (`CHECK FOR UPDATES`, `RUN SETUP`, `VERSION`). The companion's
 `SETTINGS` has the same rows (see "Where the settings are" below).
 
