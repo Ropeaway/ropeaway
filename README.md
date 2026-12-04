@@ -668,6 +668,10 @@ Every change, one line each (a pull request that changes what the fork adds upda
   `ADD FROM CLIPBOARD` (no keyboard needed, every line checked by mGBA first), `IMPORT FILE` from `DATA\cheats`
   (`.cht`, `.cheats`) or a file dropped on the window, and `REMOVE`. Turning a cheat off undoes it, and
   achievements pause while one is on. New features on the desktop carry a green `NEW` on their row for a week.
+- **DS cheats on the desktop host**: Action Replay DS codes run by melonDS, from the DS companion's `SETTINGS` > `CHEATS`
+  page (the master switch shared with GBA games, codes on and off, `ADD FROM CLIPBOARD`, an `IMPORT` row for each file
+  in `DATA\cheats`, `usrcheat.dat` databases included, and `REMOVE`). Pressing A on a DS `SETTINGS` row no longer also
+  opens a stray `DS LAYOUT` list.
 
 </details>
 

@@ -441,5 +441,17 @@ int main(int argc,char** argv){
   assert(boot->loadState(state,true,error));
   assert(boot->read32(0x02010000)==0x12345678);
   assert(!boot->loadState(std::vector<uint8_t>(4),true,error));
+  // CHEATS: an Action Replay DS 32-bit write (0XXXXXXX YYYYYYYY) lands each frame while it's on, and stops once cleared.
+  if(boot->cheatsSupported()){
+    boot->setCheats({{0x02010100u,0xCAFEF00Du}});
+    boot->write32(0x02010100,0);
+    for(int i=0;i<3;i++)boot->runFrame();
+    assert(boot->read32(0x02010100)==0xCAFEF00Du);
+    boot->setCheats({});
+    boot->write32(0x02010100,0);
+    for(int i=0;i<3;i++)boot->runFrame();
+    assert(boot->read32(0x02010100)==0);
+    std::printf("PASS Action Replay DS codes on %s\n",boot->name());
+  }
   std::printf("PASS original DS diagnostic boot, video and state roundtrip on %s\n",boot->name());
 }
