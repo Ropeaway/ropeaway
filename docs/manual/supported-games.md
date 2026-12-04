@@ -32,7 +32,7 @@ Any GBA, Game Boy or DS game plays in PokeDaisy. "Supported" is about the compan
 
 **Nintendo DS:**
 
-- Pokémon Platinum: the USA release (revision 1), and the French and Spanish ones (revision 0).
+- Pokémon Platinum: the USA release (revisions 0 and 1), the European revision 10, and the French and Spanish ones (revision 0).
 - Pokémon HeartGold: the USA, German, French, Spanish, Italian, Japanese and Korean releases (revision 0), and the English one sold in Europe (revision 10).
 - Pokémon SoulSilver: the USA, German, French, Spanish, Italian, Japanese and Korean releases (revision 0), and the English one sold in Europe (revision 10).
 - Pokémon Black: the USA / Europe, French, German, Spanish, Italian, Japanese and Korean releases.
@@ -50,7 +50,7 @@ The companion reads their party, bag, map, Pokédex and guide, with pictures, Po
 
 | Hack | Version |
 | --- | --- |
-| Pokémon Unbound | 2.1.1.1, and its French and Italian translations |
+| Pokémon Unbound | 2.1.1.1, and its French, Italian and Spanish (v1.25, its "No ZA" build) translations |
 | Pokémon Radical Red | 4.1 |
 | Pokémon Gaia | 3.2 |
 | Pokémon Odyssey | 4.1.1 |
@@ -87,6 +87,17 @@ The companion reads their party, bag, map, Pokédex and guide, with pictures, Po
 | Emerald Rogue | 2.2.1-EX |
 | Pokémon SoulGold | 1.1.4, three builds of 1.2, and two of 1.2.1 |
 | Pokémon R.O.W.E. | 2.1.9.1 Experimental |
+
+**Windows and Linux only, for now**: the desktop companion also reads these hacks. It shows their party, bag and place
+names, and the battle where the hack has one the companion knows. They have no Pokédex or guide yet.
+
+| Hack | Version |
+| --- | --- |
+| Pokémon Generation 3 Evolved | 1.0.17, 1.0.22 and 1.0.26 (party, bag, battle) |
+| Pokémon Heart and Soul Legends | M9.16 (party, bag, map) |
+| Pokémon Ceruleum | 1.1.1, both builds (party, bag, battle) |
+| Pokémon RecordKeepers | 1.2.1 (party, bag) |
+| Pokémon Oops All Eevees! | 1.3.2 (party, bag, battle) |
 
 **PC fan games** (Windows only): games made with RPG Maker, such as Reborn,
 Tectonic, Fire Ash and Insurgence, play from their own folders with the wings
