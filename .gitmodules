@@ -22,3 +22,7 @@
 	# The build applies third_party/patches/azahar-pokedaisy.patch here; scripts/check_azahar_patch.py checks that
 	# nothing else changed.
 	ignore = dirty
+	# Only the 3DS build (POCKET_AZAHAR) needs it, and it's thousands of files with Gradle wrappers of its own that
+	# the Android CI's wrapper check doesn't know: a recursive checkout skips it. Fetch it with
+	# git submodule update --init --recursive --checkout --depth 1 third_party/azahar
+	update = none
