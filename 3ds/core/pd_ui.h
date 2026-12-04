@@ -21,6 +21,7 @@ struct pd_layout_option; // pd_layout_pick.h
 struct pd_nuzlocke;      // pd_nuzlocke.h
 struct pd_hunts;         // pd_hunt.h
 struct pd_mis_log;       // pd_missions.h
+struct pd_fame_book;     // pd_fame.h
 struct pd_lvl_flow;      // pd_level_up.h
 struct pd_achievements;  // pd_achievements.h
 
@@ -43,6 +44,7 @@ enum pd_tab {
     PD_TAB_HOME, // appended: TAB BAR's stored bits keep their places
     PD_TAB_HUNT, // SHINY HUNT (appended the same way)
     PD_TAB_MISSIONS, // the game's own mission log (appended the same way)
+    PD_TAB_FAME, // HALL OF FAME (the desktop host's; appended the same way)
     PD_TAB_COUNT,
 };
 
@@ -93,7 +95,7 @@ enum pd_game_touch { PD_GAME_TOUCH_DS_SCREEN, PD_GAME_TOUCH_OFF, PD_GAME_TOUCHES
 // The desktop host's HOTKEYS buttons, stored in this order (GUIDE, SHARE, PADDLE 1-4, L3, R3, then the triggers L2,
 // R2: a file from before 1.11 has the first eight) and its actions (linux/main.c's HOTKEY_ACTIONS).
 #define PD_HOTKEY_BUTTONS 10
-#define PD_HOTKEY_ACTIONS 23
+#define PD_HOTKEY_ACTIONS 24
 enum { PD_HOTKEY_L3 = 6, PD_HOTKEY_R3 = 7, PD_HOTKEY_L2 = 8, PD_HOTKEY_R2 = 9 };
 enum { PD_HOTKEY_DO_FF = 3, PD_HOTKEY_DO_ZOOM_IN = 11, PD_HOTKEY_DO_ZOOM_OUT = 12 };
 #define PD_BAR_LIST_MAX 32
@@ -134,6 +136,7 @@ struct pd_settings {
     bool hidePcHints; // CONTROL HINTS off: no controls in the bar under a PC game's picture
     bool rumble;      // RUMBLE: the controller buzzes as a battle starts, harder for a shiny foe, and for rumble carts
     bool resumeGames; // RESUME GAMES: a state on leaving a game, offered back (CONTINUE) at its next start
+    bool resumeInstant; // ... INSTANT: that state loads by itself at the next start, with no question
     bool levelCap;   // LEVEL CAP: party levels past the next boss's top level show orange (a Nuzlocke's rule)
     bool lcdFilter;  // hosts with hasDisplayFilter: FILTER is SUBPIXEL (kept in step with filter, for older builds)
     int filter;      // ... FILTER: enum pd_filter (the app's SHADERS > FILTER, and the desktop's SUBPIXEL mask)
@@ -164,7 +167,8 @@ struct pd_settings {
     int companionView;
     bool panelLocked;
     bool updateCheck; // hosts with hasUpdateCheck: look for a newer release at start
-    int shader;        // hosts with hasShaders: the game picture's SHADER (OFF / SHARP / xBRZ)
+    int shader;        // hosts with hasShaders: the game picture's SHADER (OFF / SHARP / xBRZ / PRESET) ...
+    char shaderPreset[200]; // ... and PRESET's .slangp, under DATA/shaders ("" = none picked)
     int colors;        // ... and COLORS (ORIGINAL / HANDHELD / OLED)
     bool dimCompanion; // ... and DIM COMPANION (its panels drawn darker, against OLED burn-in)
     bool reduceMotion; // ... and REDUCE MOTION (no easing HP bars or sliding cards in the wings)
@@ -220,9 +224,13 @@ const char* pd_companion_view_name(int view);
 
 enum pd_button { PD_BTN_X, PD_BTN_Y, PD_BTN_L2, PD_BTN_R2, PD_BTN_NONE, PD_BUTTONS };
 
-// SHADER and COLORS' values (the Linux / Windows host's linux/shader.h uses the same numbers).
-#define PD_SHADERS 3
-#define PD_COLORS 3
+// SHADER and COLORS' values (the Linux / Windows host's linux/shader.h uses the same numbers). SHADER: OFF, SHARP,
+// xBRZ, PRESET (a RetroArch slang preset, linux/slang.h). COLORS: ORIGINAL, HANDHELD, OLED, BACKLIT, VBA.
+#define PD_SHADERS 4
+#define PD_SHADER_PRESET 3
+#define PD_COLORS 5
+extern const char* const pd_shader_names[PD_SHADERS];
+extern const char* const pd_colors_names[PD_COLORS];
 // FILTER's values: the app's (OFF, LCD, LCD PAPER, SCANLINES, CRT), then the desktop's own SUBPIXEL (the window-wide
 // mask that was its only LCD before). GRID: SOFT, MEDIUM, STRONG.
 enum pd_filter { PD_FILTER_OFF, PD_FILTER_LCD, PD_FILTER_LCD_PAPER, PD_FILTER_SCANLINES, PD_FILTER_CRT,
@@ -289,6 +297,8 @@ enum pd_action {
     PD_ACTION_FLY_ASK,   // MAP's FLY: where it can go is wanted
     PD_ACTION_FLY_TO,    // ... and the pick: ui.flyPick
     PD_ACTION_PER_GAME,  // THIS GAME ONLY flipped (host->perGame says which way it was)
+    PD_ACTION_SHADER_PRESET, // DISPLAY OPTIONS' PRESET row: pick a .slangp (the host's own picker)
+    PD_ACTION_GAME_LOOK, // LOOK flipped between USUAL and THIS GAME (host->gameLook says which way it was)
     PD_ACTION_TRADE_EVOLVE, // TRADE EVOLUTIONS: EVOLVE on ui.summarySlot's Pokémon
     PD_ACTION_QUICK_HATCH,  // QUICK HATCH: HATCH on ui.summarySlot's Egg, confirmed
     PD_ACTION_WILD_PIN,     // WILD PIN: PIN on a HERE row, ui.pinSpecies by ui.pinMethod (enum pd_pin_method)
@@ -348,6 +358,9 @@ struct pd_host_info {
     bool hasPerGame;       // Optional: THIS GAME ONLY's row in APP ...
     bool perGame;          // ... on: this game keeps its own settings
     bool hasShaders;       // Optional: SHADER, COLORS and DIM COMPANION's rows
+    const char* presetName; // Optional: with SHADER on PRESET, PRESET's row (the picked preset's name, "" = none)
+    bool hasGameLook;      // Optional: LOOK's row in DISPLAY OPTIONS (fullSettings) ...
+    bool gameLook;         // ... THIS GAME: this game keeps its own SHADER, COLORS, FILTER, GRID and BRIGHTNESS
     bool hasSavesBeside;   // Optional: SAVES BESIDE GAMES' row (settings.savesBeside)
     bool hasFullscreen;    // Optional: FULLSCREEN's row (settings.fullscreen)
     bool hasButtonLayout;  // Optional: BUTTON LAYOUT's row (settings.buttonLayout)
@@ -662,6 +675,9 @@ struct pd_ui {
     bool misJump;
     bool huntOptions;
     int huntScroll, huntPick, huntConfirm;
+    // HALL OF FAME: the host's book of every game played (NULL = no FAME tab), the record shown, the list's scroll.
+    struct pd_fame_book* fame;
+    int fameSel, fameScroll;
     long long huntKey, huntNow;
     // ACHIEVEMENTS: the host's RetroAchievements (NULL = no tab), the filter (0 ALL, 1 LOCKED, 2 UNLOCKED), which page
     // is up (0 the list, 1 LEADERBOARDS, 2 a board) and each page's scroll.

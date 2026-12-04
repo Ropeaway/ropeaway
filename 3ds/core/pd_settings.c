@@ -7,6 +7,8 @@
 #include <windows.h>
 #endif
 
+const char* const pd_shader_names[PD_SHADERS] = {"OFF", "SHARP", "xBRZ", "PRESET"};
+const char* const pd_colors_names[PD_COLORS] = {"ORIGINAL", "HANDHELD", "OLED", "BACKLIT", "VBA"};
 const char* const pd_filter_names[PD_FILTERS] = {"OFF", "LCD", "LCD PAPER", "SCANLINES", "CRT", "SUBPIXEL"};
 const char* const pd_grid_names[PD_GRIDS] = {"SOFT", "MEDIUM", "STRONG"};
 bool pd_settings_expand_default = false;
@@ -48,6 +50,7 @@ void pd_settings_defaults(struct pd_settings* s) {
     s->runIndoors = false;
     s->levelCap = false;
     s->resumeGames = true;
+    s->resumeInstant = false;
     s->rumble = false;
     s->batterySaver = PD_SAVER_AUTO;
     s->quickGrid = false;
@@ -76,6 +79,7 @@ void pd_settings_defaults(struct pd_settings* s) {
     s->panelLocked = false;
     s->updateCheck = true;
     s->shader = 0;
+    s->shaderPreset[0] = 0;
     s->colors = 0;
     s->dimCompanion = false;
     s->reduceMotion = false;
@@ -153,7 +157,7 @@ int pd_settings_with_home(int tabBar) {
     // The bar's order (pd_ui.c's UI_BAR_CHOICE): HOME, then the old pick, cut to the bar's five (the last goes under MORE).
     static const int ORDER[] = { PD_TAB_HOME, PD_TAB_PARTY, PD_TAB_DEX, PD_TAB_MAP, PD_TAB_BAG, PD_TAB_BOXES,
                                  PD_TAB_GUIDE, PD_TAB_NUZLOCKE, PD_TAB_HUNT, PD_TAB_MISSIONS, PD_TAB_CARD, PD_TAB_STATES,
-                                 PD_TAB_ACHIEVEMENTS };
+                                 PD_TAB_ACHIEVEMENTS, PD_TAB_FAME };
     int out = 1 << PD_TAB_HOME, n = 1;
     for (int i = 1; i < (int) (sizeof(ORDER) / sizeof(ORDER[0])) && n < PD_MAX_BAR_TABS; i++)
         if (tabBar >> ORDER[i] & 1) {
@@ -167,7 +171,7 @@ bool pd_settings_load(struct pd_settings* s, const char* path) {
     pd_settings_defaults(s);
     FILE* f = fopen(path, "r");
     if (!f) return false;
-    char line[128];
+    char line[320];
     bool filterSeen = false, tabsSeen = false, homeSeen = false;
     while (fgets(line, sizeof(line), f)) {
         char* eq = strchr(line, '=');
@@ -262,6 +266,13 @@ bool pd_settings_load(struct pd_settings* s, const char* path) {
         }
         else if (!strcmp(key, "shader")) int_in(value, 0, PD_SHADERS - 1, &s->shader);
         else if (!strcmp(key, "colors")) int_in(value, 0, PD_COLORS - 1, &s->colors);
+        else if (!strcmp(key, "shaderpreset")) {
+            size_t n = strcspn(value, "\r\n");
+            if (n < sizeof s->shaderPreset) {
+                memcpy(s->shaderPreset, value, n);
+                s->shaderPreset[n] = 0;
+            }
+        }
         else if (!strcmp(key, "fullscreen")) int_in(value, -1, 1, &s->fullscreen);
         else if (!strcmp(key, "buttons")) int_in(value, 0, PD_BUTTON_LAYOUTS - 1, &s->buttonLayout);
         else if (!strcmp(key, "orientation")) int_in(value, 0, PD_ORIENTATIONS - 1, &s->orientation);
@@ -333,7 +344,7 @@ bool pd_settings_load(struct pd_settings* s, const char* path) {
                     : !strcmp(key, "mute") ? &s->gameMuted
                     : !strcmp(key, "aspectpicked") ? &s->aspectPicked : !strcmp(key, "autorun") ? &s->autoRun : !strcmp(key, "updatecheck") ? &s->updateCheck
                     : !strcmp(key, "dim") ? &s->dimCompanion : !strcmp(key, "savesbeside") ? &s->savesBeside
-                    : !strcmp(key, "reducemotion") ? &s->reduceMotion : !strcmp(key, "levelcap") ? &s->levelCap : !strcmp(key, "instanttext") ? &s->instantText : !strcmp(key, "reusabletms") ? &s->reusableTms : !strcmp(key, "tradeevos") ? &s->tradeEvolutions : !strcmp(key, "quickhatch") ? &s->quickHatch : !strcmp(key, "nowildpin") ? &s->wildPinOff : !strcmp(key, "resume") ? &s->resumeGames : !strcmp(key, "rumble") ? &s->rumble : !strcmp(key, "nopchints") ? &s->hidePcHints
+                    : !strcmp(key, "reducemotion") ? &s->reduceMotion : !strcmp(key, "levelcap") ? &s->levelCap : !strcmp(key, "instanttext") ? &s->instantText : !strcmp(key, "reusabletms") ? &s->reusableTms : !strcmp(key, "tradeevos") ? &s->tradeEvolutions : !strcmp(key, "quickhatch") ? &s->quickHatch : !strcmp(key, "nowildpin") ? &s->wildPinOff : !strcmp(key, "resume") ? &s->resumeGames : !strcmp(key, "resumeinstant") ? &s->resumeInstant : !strcmp(key, "rumble") ? &s->rumble : !strcmp(key, "nopchints") ? &s->hidePcHints
                     : !strcmp(key, "boxart") ? &s->boxartAuto : NULL;
             if (b && int_in(value, 0, 1, &on)) *b = on;
         }
@@ -377,6 +388,7 @@ bool pd_settings_save(const struct pd_settings* s, const char* path) {
     fprintf(f, "levelcap=%d\nresume=%d\nrumble=%d\nbatterysaver=%d\n", s->levelCap ? 1 : 0, s->resumeGames ? 1 : 0,
             s->rumble ? 1 : 0, s->batterySaver);
     fprintf(f, "nopchints=%d\n", s->hidePcHints ? 1 : 0);
+    fprintf(f, "resumeinstant=%d\n", s->resumeInstant ? 1 : 0);
     fprintf(f, "backupkeep=%d\n", s->backupKeep);
     fprintf(f, "dark=%d\ndarkauto=%d\ntheme=%d\nffnormal=%d\ncheats=%d\n", s->darkMode, s->darkAuto, s->theme, s->ffNormal,
             s->cheats);
@@ -384,6 +396,7 @@ bool pd_settings_save(const struct pd_settings* s, const char* path) {
             s->gameVolume, s->hideHints, s->oneTapMoves, s->gameMuted, s->autoRun, s->showPerf ? 1 : 0);
     fprintf(f, "updatecheck=%d\nshader=%d\ncolors=%d\ndim=%d\nsavesbeside=%d\n", s->updateCheck ? 1 : 0, s->shader,
             s->colors, s->dimCompanion ? 1 : 0, s->savesBeside ? 1 : 0);
+    fprintf(f, "shaderpreset=%s\n", s->shaderPreset);
     fprintf(f, "aspectpicked=%d\nfoeivs=%d\n", s->aspectPicked ? 1 : 0, s->foeIvs ? 1 : 0);
     fprintf(f, "battleinfo=%d\nbattleview=%d\n", s->battleInfo ? 1 : 0, s->battleViewInfo ? 1 : 0);
     fprintf(f, "battlefocus=%d\nlookaround=%d\ndaynight=%d\n", s->battleFocus ? 1 : 0, s->lookAround ? 1 : 0,

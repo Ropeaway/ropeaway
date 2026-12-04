@@ -59,7 +59,7 @@ add_library(pd_archive STATIC ${PD_ZLIB_SRC} ${PD_MGBA_3RD}/zlib/contrib/minizip
 target_include_directories(pd_archive PUBLIC ${PD_MGBA_3RD}/zlib ${PD_MGBA_3RD}/zlib/contrib/minizip ${PD_MGBA_3RD}/lzma)
 target_compile_definitions(pd_archive PUBLIC Z_PREFIX NOCRYPT NOUNCRYPT _7ZIP_PPMD_SUPPPORT PRIVATE _LARGEFILE64_SOURCE)
 target_compile_options(pd_archive PRIVATE -w)
-add_library(pd_linux_common STATIC rom_archive.c shortcut.c launch_args.c steam.c remap.c pc_game.c pc_wings.c bps.c ff_music.c shiny_odds.c host_io.c pocket_os.c wild.c fly.c field_items.c hud.c quick_menu.c view_layout.c updater.c http.c boxart.c save_edit.c game_grid.c game_grid_themed.c app_theme.c game_support.c rom_list.c game_name.c library_view.c ra.c screen_filter.c link_play.c presets.c legality.c stat_tools.c docked_screen.c shader.cpp ../third_party/xbrz/xbrz.cpp ${PD_CORE} ../3ds/desktop/pd_png.c ../app/src/main/cpp/pk_savevf.c
+add_library(pd_linux_common STATIC rom_archive.c shortcut.c launch_args.c steam.c remap.c pc_game.c pc_wings.c bps.c ff_music.c shiny_odds.c host_io.c pocket_os.c wild.c fly.c field_items.c hud.c quick_menu.c view_layout.c updater.c http.c boxart.c save_edit.c game_grid.c game_grid_themed.c app_theme.c game_support.c rom_list.c game_name.c library_view.c ra.c screen_filter.c game_look.c link_play.c presets.c legality.c stat_tools.c docked_screen.c shader.cpp slang.cpp ../third_party/xbrz/xbrz.cpp ${PD_CORE} ../3ds/desktop/pd_png.c ../app/src/main/cpp/pk_savevf.c
   ../app/src/main/cpp/pk_call.c ../app/src/main/cpp/pk_host.c ../app/src/main/cpp/pk_wide.c ../app/src/main/cpp/pk_wide_gb.c
   ../app/src/main/cpp/pk_rewind.c ../app/src/main/cpp/pk_link.c ../app/src/main/cpp/pk_cheats.c)
 target_include_directories(pd_linux_common PUBLIC ${CMAKE_CURRENT_BINARY_DIR} ../third_party/xbrz ../3ds/core ../third_party/mgba/include ${CMAKE_CURRENT_BINARY_DIR}/mgba/include ${SDL2_INCLUDE_DIR})
@@ -81,6 +81,41 @@ set_source_files_properties(../app/src/main/cpp/pk_wide.c ../app/src/main/cpp/pk
 target_link_libraries(pd_linux_common PUBLIC pd_archive pd_rcheevos mgba ${SDL2_LIBRARY} m Threads::Threads ${CMAKE_DL_LIBS})
 if(WIN32)
   target_link_libraries(pd_linux_common PUBLIC winhttp ole32 uuid shell32 advapi32) # updater.c's release check and download; shortcut.c's .lnk
+endif()
+# SHADER > PRESET (slang.cpp): librashader's OpenGL runtime, built from linux/slang by cargo and linked in statically.
+# On by default wherever cargo is; without it PRESET draws as SHARP.
+find_program(CARGO_EXECUTABLE cargo HINTS $ENV{HOME}/.cargo/bin $ENV{CARGO_HOME}/bin)
+if(CARGO_EXECUTABLE AND NOT CMAKE_CROSSCOMPILING)
+  set(pd_slang_default ON)
+else()
+  set(pd_slang_default OFF)
+endif()
+option(POCKET_SLANG "SHADER > PRESET: RetroArch slang presets through librashader (needs cargo)" ${pd_slang_default})
+if(POCKET_SLANG)
+  if(NOT CARGO_EXECUTABLE)
+    message(FATAL_ERROR "POCKET_SLANG needs cargo (https://rustup.rs, or MSYS2's mingw-w64-ucrt-x86_64-rust)")
+  endif()
+  set(pd_slang_dir ${CMAKE_CURRENT_BINARY_DIR}/slang)
+  set(pd_slang_lib ${pd_slang_dir}/release/libpd_slang.a)
+  add_custom_command(OUTPUT ${pd_slang_lib}
+    COMMAND ${CARGO_EXECUTABLE} build --release --locked --manifest-path ${CMAKE_CURRENT_SOURCE_DIR}/slang/Cargo.toml
+            --target-dir ${pd_slang_dir}
+    DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/slang/Cargo.toml ${CMAKE_CURRENT_SOURCE_DIR}/slang/Cargo.lock
+            ${CMAKE_CURRENT_SOURCE_DIR}/slang/src/lib.rs
+    COMMENT "Building librashader (SHADER > PRESET)"
+    USES_TERMINAL)
+  add_custom_target(pd_slang_build DEPENDS ${pd_slang_lib})
+  add_library(pd_slang STATIC IMPORTED GLOBAL)
+  set_target_properties(pd_slang PROPERTIES IMPORTED_LOCATION ${pd_slang_lib})
+  add_dependencies(pd_slang pd_slang_build)
+  add_dependencies(pd_linux_common pd_slang_build)
+  target_compile_definitions(pd_linux_common PRIVATE POCKET_SLANG)
+  if(WIN32)
+    # What rustc's x86_64-pc-windows-gnu staticlib asks for (--print native-static-libs).
+    target_link_libraries(pd_linux_common PUBLIC pd_slang kernel32 advapi32 ntdll userenv ws2_32 dbghelp bcrypt synchronization)
+  else()
+    target_link_libraries(pd_linux_common PUBLIC pd_slang stdc++ util rt ${CMAKE_DL_LIBS} Threads::Threads m)
+  endif()
 endif()
 add_executable(pokedaisy-linux main.c)
 # The release's version (desktop-release.yml passes the tag's); a local build says "dev".
@@ -159,12 +194,15 @@ if(BUILD_TESTING)
   add_executable(linux-shiny-hunt-test test_shiny_hunt.c)
   add_executable(linux-spoilers-test test_spoilers.c)
   add_executable(linux-level-up-test test_level_up.c)
+  add_executable(linux-game-look-test test_game_look.c)
+  add_executable(linux-slang-test test_slang.c)
   add_executable(linux-ra-ds-test test_ra_ds.c)
   add_executable(linux-docked-test test_docked.c)
   add_executable(linux-share-test test_share.c)
   add_executable(linux-achievements-test test_achievements.c)
   add_executable(linux-missions-test test_missions.c)
-  foreach(test linux-io-test linux-runtime-test linux-wild-test linux-view-test linux-updater-test linux-shader-test linux-rom-list-test linux-game-name-test linux-library-view-test linux-boxart-folder-test linux-backdrop-test linux-wide-camera-test linux-day-night-test linux-bps-test linux-bezel-test linux-moves-test linux-save-edit-test linux-rom-tweaks-test linux-cheats-test linux-ff-music-test linux-shiny-odds-test linux-nuzlocke-test linux-screen-filter-test linux-link-play-test linux-presets-test linux-touch-test linux-stretch-test linux-pc-game-test linux-rom-archive-test linux-shortcut-test linux-launch-args-test linux-steam-test linux-remap-test linux-home-test linux-quick-hatch-test linux-wild-pin-test linux-shiny-hunt-test linux-spoilers-test linux-level-up-test linux-docked-test linux-share-test linux-app-theme-test linux-missions-test linux-ra-ds-test linux-achievements-test)
+  add_executable(linux-fame-test test_fame.c)
+  foreach(test linux-io-test linux-runtime-test linux-wild-test linux-view-test linux-updater-test linux-shader-test linux-rom-list-test linux-game-name-test linux-library-view-test linux-boxart-folder-test linux-backdrop-test linux-wide-camera-test linux-day-night-test linux-bps-test linux-bezel-test linux-moves-test linux-save-edit-test linux-rom-tweaks-test linux-cheats-test linux-ff-music-test linux-shiny-odds-test linux-nuzlocke-test linux-screen-filter-test linux-link-play-test linux-presets-test linux-touch-test linux-stretch-test linux-pc-game-test linux-rom-archive-test linux-shortcut-test linux-launch-args-test linux-steam-test linux-remap-test linux-home-test linux-quick-hatch-test linux-wild-pin-test linux-shiny-hunt-test linux-spoilers-test linux-level-up-test linux-docked-test linux-share-test linux-app-theme-test linux-missions-test linux-ra-ds-test linux-fame-test linux-game-look-test linux-slang-test linux-achievements-test)
     target_compile_options(${test} PRIVATE -UNDEBUG -Wall -Wextra -Werror)
     target_link_libraries(${test} PRIVATE pd_linux_common)
     if(WIN32)
@@ -172,6 +210,9 @@ if(BUILD_TESTING)
     endif()
     add_test(NAME ${test} COMMAND ${test})
   endforeach()
+  # SHADER > PRESET's test: its presets from the source tree; no display or no OpenGL 3.3 there is a skip.
+  set_tests_properties(linux-slang-test PROPERTIES SKIP_RETURN_CODE 77)
+  target_compile_definitions(linux-slang-test PRIVATE SLANG_TEST_DATA="${CMAKE_CURRENT_SOURCE_DIR}/test_data/slang")
   if(NOT WIN32)
     target_link_libraries(linux-wide-camera-test PRIVATE m)
     target_link_libraries(linux-home-test PRIVATE m)
