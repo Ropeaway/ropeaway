@@ -506,6 +506,10 @@ Every change, one line each (a pull request that changes what the fork adds upda
   grid; `SHOWCASE` is a big screen console home (the game you're on large over a glow, one row of covers, a clock);
   `CAROUSEL` a handheld's row of square tiles with icon keys along the foot; `RETRO` a 16-bit list beside the
   game's art, with scanlines. Each has a light and a dark side, and the menus wear its windows.
+- **VIEW** on the desktop host (`SETTINGS` > `SCREEN`, in the game list and the companion): `RETRO` keeps the pixel
+  windows, `MODERN` is upstream's VIEW MODERN for the companion: white cards with a hairline rim, larger corners and a
+  soft shadow on a pale gradient page with two glows and a faint weave, no text shadows, light and dark. Game Boy games
+  keep their windows; outside a game a non-CLASSIC `APP THEME` wins.
 - **ART STYLE** on the desktop host (`SETTINGS` > `LIBRARY`): the game list's tiles are SteamGridDB's tall 600 x 900
   shape by default (`TALL`), or the game's own box (`BOX`), always filled edge to edge with no black bars (art of
   another shape over a blurred copy of itself). With a SteamGridDB key, `TALL` looks for tall art first and keeps the

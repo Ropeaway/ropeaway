@@ -34,7 +34,8 @@ the fork's README.
   [without spoilers](spoilers.md) (`SPOILERS`), and
   `CHEATS` in GBA and DS games, with the `BUILT IN` cheats and imported cheat files.
 - **Sound**: `GAME VOLUME` and `MUTE GAME`.
-- **Look**: `THEME` and `DARK MODE`.
+- **Look**: `THEME`, `DARK MODE` and `VIEW` (`RETRO` or `MODERN`; see
+  [Windows](windows.md#view)).
 - **Saves**: a backup of your save each time a game starts, `RESUME GAMES`, and
   states that never hold the save.
 
