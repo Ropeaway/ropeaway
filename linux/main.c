@@ -31,6 +31,7 @@
 #include "display_filter.h"
 #include "updater.h"
 #include "ra.h"
+#include "game_look.h"
 #include "screen_filter.h"
 #include "link_play.h"
 #include "legality.h"
@@ -3838,7 +3839,38 @@ static void settings_host_wide(struct pd_settings *dst, const struct pd_settings
   dst->uiSize = src->uiSize; // UI SIZE is the screen's, not a game's
 }
 static char gameConfig[1100]; // the running game's own settings file, "" while it uses settings.ini
+/* LOOK: THIS GAME (game_look.h): the running game's own SHADER, COLORS, FILTER, GRID and BRIGHTNESS, "" while it has
+ * none. On top of settings.ini or THIS GAME ONLY's file, whichever the game uses: those keep their own look. */
+static char gameLook[1100];
+static struct game_look look_of(const struct pd_settings *s) {
+  return (struct game_look){s->shader, s->colors, s->filter, s->grid, s->brightness};
+}
+static void look_put(struct pd_settings *s, const struct game_look *l) {
+  s->shader = l->shader;
+  s->colors = l->colors;
+  s->filter = l->filter;
+  s->grid = l->grid;
+  s->brightness = l->brightness;
+}
+/* The game's look over S, when it has one. */
+static void look_apply(struct pd_settings *s) {
+  struct game_look l = look_of(s);
+  if (*gameLook && game_look_load(gameLook, &l))
+    look_put(s, &l);
+}
 static void settings_put(const struct pd_settings *s, const char *config) {
+  struct pd_settings own;
+  if (*gameLook) { // the look goes to the game's look file; the settings file keeps the look it had
+    struct game_look l = look_of(s);
+    if (!game_look_save(gameLook, &l))
+      fprintf(stderr, "pokedaisy: can't write %s\n", gameLook);
+    struct pd_settings base;
+    pd_settings_load(&base, *gameConfig && pocket_exists(gameConfig) ? gameConfig : config);
+    own = *s;
+    l = look_of(&base);
+    look_put(&own, &l);
+    s = &own;
+  }
   if (!*gameConfig) {
     pd_settings_save(s, config);
     return;
@@ -5363,6 +5395,11 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
     settings_host_wide(&settings, &global);
   } else
     gameConfig[0] = 0;
+  game_look_path(gameLook, sizeof gameLook, root, name);
+  if (pocket_exists(gameLook))
+    look_apply(&settings);
+  else
+    gameLook[0] = 0;
   if (wildSwitch)
     pk_field_wild(wildSwitch, settings.wildOff);
   bool quickOpen = false;
@@ -5504,6 +5541,8 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
   host.hasPerGame = true;
   host.hasSaver = true;
   host.perGame = *gameConfig != 0;
+  host.hasGameLook = true;
+  host.gameLook = *gameLook != 0;
   slotsStale = true;
   /* RESUME GAMES: leaving a game leaves states/<rom>.resume.ss; the next start asks CONTINUE or START FROM SAVE.
    * States never carry the save, so the save file is never touched; a save newer than the state (played elsewhere
@@ -6244,10 +6283,30 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
             struct pd_settings global;
             pd_settings_load(&global, config);
             settings = global;
+            look_apply(&settings); // LOOK: THIS GAME stays
             if (wildSwitch)
               pk_field_wild(wildSwitch, settings.wildOff);
             rewind_follow(settings.rewind || rewindBound || rewind_hotkey());
             notice("This game uses your usual settings again");
+          }
+          break;
+        case PD_ACTION_GAME_LOOK:
+          if (!host.gameLook) { // from now on this game's SHADER, COLORS, FILTER and BRIGHTNESS stay its own
+            game_look_path(gameLook, sizeof gameLook, root, name);
+            struct game_look l = look_of(&settings);
+            host.gameLook = game_look_save(gameLook, &l);
+            if (!host.gameLook)
+              gameLook[0] = 0;
+            notice(host.gameLook ? "This game keeps its own look now" : "Couldn't keep this game's look");
+          } else { // back to the look its settings have
+            game_look_forget(gameLook);
+            gameLook[0] = 0;
+            host.gameLook = false;
+            struct pd_settings base;
+            pd_settings_load(&base, *gameConfig ? gameConfig : config);
+            struct game_look l = look_of(&base);
+            look_put(&settings, &l);
+            notice("This game uses your usual look again");
           }
           break;
         case PD_ACTION_SETTINGS_CHANGED:
@@ -6771,6 +6830,7 @@ cleanup:
   rewind_follow(false);
   rumble(0, 0, 0); // a rumble cart left buzzing stops with the game
   gameConfig[0] = 0; // the game list writes settings.ini again
+  gameLook[0] = 0;
   pk_wide_configure(0);
   pk_wide_extras_reset(); // DAY AND NIGHT's tint goes with the game
   wideSupported = wideReady = false;
@@ -7448,7 +7508,8 @@ static void setup_mark_done(void) {
 enum { SETUP_WELCOME, SETUP_FOLDERS, SETUP_BUTTONS, SETUP_FULL, SETUP_VIEW, SETUP_DS, SETUP_COLORS, SETUP_DONE };
 static bool get_started(void) {
   static const char *const COLOR_ROWS[PD_COLORS] = {"ORIGINAL\tTHE GAME AS MADE", "HANDHELD\tA HANDHELD SCREEN'S TINT",
-                                                    "OLED\tTRUE BLACK AROUND IT"};
+                                                    "OLED\tTRUE BLACK AROUND IT", "BACKLIT\tA BACKLIT GBA SP",
+                                                    "VBA\tTHE OLD PC EMULATORS' COLORS"};
   char path[1100];
   snprintf(path, sizeof path, "%s/settings.ini", root);
   bool changed = false;
@@ -7760,8 +7821,6 @@ static int bind_wait(const char *button, bool pad) {
 static int settings_page(bool *foldersChanged) {
   static const char *const ORIENTATIONS[PD_ORIENTATIONS] = {"LANDSCAPE", "PORTRAIT", "LANDSCAPE FLIPPED",
                                                             "PORTRAIT FLIPPED"};
-  static const char *const SHADERS[PD_SHADERS] = {"OFF", "SHARP", "xBRZ"};
-  static const char *const COLORS[PD_COLORS] = {"ORIGINAL", "HANDHELD", "OLED"};
   static const char *const UI_SIZES[3] = {"SMALL", "MEDIUM", "LARGE"};
   static const char *const WING_ROOMS[4] = {"GAME FIRST", "BALANCED", "WINGS FIRST", "AUTO"};
   static const char *const TITLES[] = {"SETTINGS", "DISPLAY OPTIONS", "GAME BUTTONS", "HOTKEYS", "LAYOUT", "LIST"};
@@ -7840,8 +7899,8 @@ static int settings_page(bool *foldersChanged) {
                                  : ra_login_state() == RA_LOGGING_IN ? "SIGNING IN"
                                                                      : "SIGN IN");
     } else if (page == PAGE_SET_DISPLAY) {
-      ROW(ROW_SHADER, "SHADER\t%s", SHADERS[st.shader >= 0 && st.shader < PD_SHADERS ? st.shader : 0]);
-      ROW(ROW_COLORS, "COLORS\t%s", COLORS[st.colors >= 0 && st.colors < PD_COLORS ? st.colors : 0]);
+      ROW(ROW_SHADER, "SHADER\t%s", pd_shader_names[st.shader >= 0 && st.shader < PD_SHADERS ? st.shader : 0]);
+      ROW(ROW_COLORS, "COLORS\t%s", pd_colors_names[st.colors >= 0 && st.colors < PD_COLORS ? st.colors : 0]);
       ROW(ROW_FILTER, "FILTER\t%s", pd_filter_names[st.filter >= 0 && st.filter < PD_FILTERS ? st.filter : 0]);
       if (st.filter == PD_FILTER_LCD || st.filter == PD_FILTER_LCD_PAPER)
         ROW(ROW_GRID, "GRID\t%s", pd_grid_names[st.grid >= 0 && st.grid < PD_GRIDS ? st.grid : 1]);

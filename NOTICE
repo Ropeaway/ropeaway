@@ -74,7 +74,8 @@ The app shows every license below in full under Settings > LICENSES.
   Copyright (C) Zenju, GNU GPL 3.0 with the author's linking exception, from
   DOSBox-X's copy (https://github.com/joncampbell123/dosbox-x, src/libs/xBRZ),
   unmodified. Its COLORS > HANDHELD follows libretro's gba-color and nds-color
-  shaders (hunterk, Pokefan531; public domain).
+  shaders, BACKLIT its sp101-color (also crashGG) and VBA its vba-color
+  (hunterk, Pokefan531; public domain).
 - Windows package only: SDL2 (SDL2.dll, the official release or MSYS2's build of
   it), Copyright (C) 1997-2024 Sam Lantinga, zlib License - https://www.libsdl.org
   (linux/windows/SDL2-zlib.txt, copied into the package's licenses folder).
