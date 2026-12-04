@@ -1,12 +1,8 @@
 name: 3DS games (desktop)
 # The desktop host with 3DS games (POCKET_AZAHAR: Azahar built in, linux/n3ds/). Its own workflow: Azahar is a few
 # thousand files, so the everyday Windows / Linux checks stay quick and this one runs when the 3DS side changes.
+# Manual only for now: GitHub Actions minutes are paused for this repo, and PRs pass on scripts/ci-local.sh instead.
 on:
-  pull_request:
-    paths: ['linux/n3ds/**', 'linux/CMakeLists.txt', 'linux/main.c', 'linux/rom_list.*', 'third_party/azahar', 'third_party/patches/*azahar*', 'scripts/check_azahar_patch.py', '.github/workflows/n3ds.yml']
-  push:
-    branches: [main, dev]
-    paths: ['linux/n3ds/**', 'linux/CMakeLists.txt', 'linux/main.c', 'linux/rom_list.*', 'third_party/azahar', 'third_party/patches/*azahar*', 'scripts/check_azahar_patch.py', '.github/workflows/n3ds.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -44,13 +40,6 @@ jobs:
           cmake --build linux/build-win
       - name: Test
         run: ctest --test-dir linux/build-win --output-on-failure -E "package-smoke|linux-runtime-test"
-      - name: Where the 3DS smoke test stops (temporary)
-        if: failure()
-        run: |
-          pacman -S --noconfirm --needed mingw-w64-ucrt-x86_64-gdb
-          python linux/n3ds/tests/smoke_elf.py smoke.3ds
-          export POCKET_N3DS_ANY=1 POCKET_N3DS_RENDERER=software SDL_AUDIODRIVER=dummy SDL_VIDEODRIVER=dummy POCKET_N3DS_TRACE=1
-          gdb -batch -ex "set pagination off" -ex "catch throw" -ex run -ex bt -ex "info threads" -ex "thread apply all bt 12" --args linux/build-win/pokedaisy.exe --data gdbdata --frames 90 --shot shot.png smoke.3ds
       - name: Package the portable zip
         run: python linux/windows/package.py --melonds linux/build-win/pokedaisy.exe "$RUNNER_TEMP/windows-artifacts"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
