@@ -40,6 +40,12 @@ constexpr int OW = PK_NDS_WIDE_MAX_W, OH = PK_NDS_WIDE_MAX_H;
 // and only a sprite that has kept its place across the screen EDGE_STEADY frames (a box that has slid in; not one sliding).
 constexpr int EDGE_BAND = 5;
 constexpr int EDGE_STEADY = 8;
+// A carried box goes this far past the screen's side, then ends in its own outline (its top line's colour and
+// thickness), its corners stepped round like a pixel-art window's (BOX_CORNER: how far each row from the top / bottom
+// stops short): the box closed just past where the DS's screen ended, the battle's scene beyond it. Carried to the
+// view's edge, a box ran across the whole margin (players' reports).
+constexpr int BOX_RUN = 3;
+constexpr int BOX_CORNER[] = {2, 1};
 constexpr u32 NONE = 0xFFFFFFFFu;   // not drawn (a 3D colour's alpha is 5 bits: never this)
 // Threads drawing the slices besides the caller's: the slices are independent, and the 3x zoom step's (eight of them,
 // ~4.7 screens) took ~6 ms a frame on one thread on an M-series Mac, more on a handheld.
@@ -137,9 +143,18 @@ struct Wide {
     std::vector<Polygon*> gpuRender;
     WidePolygonList gpuList;
     PkNdsWidePlan plan;
+    // The ground's colour at the screen's left / right edge, by bands of 8 rows (15-bit, NO_FILL where none held), from
+    // the last field frame shown: what a margin's untextured ground (unboundTexture) is drawn in.
+    u16 fill[2][H3D / 8];
+    u32 groundLit = 0xFFFFFFFF; // the lit colour of the last repeating unbound material (unboundGround)
+    bool fillReady = false;
 };
 
+constexpr u16 NO_FILL = 0xFFFF;
 Wide wide;
+// The polygon being submitted is unbound ground (onSubmit -> storePolygon)
+bool fillNow = false;
+bool groundFill = false;   // Gen 4's field (pk_nds_wide_ground_fill): where the fill was tried
 
 // Engine A as it drew the frame on screen (GPU::VisibleEndHook, at line 192): the game's VBlank handler goes on to set
 // the next frame's fade, scroll, palettes and sprites before the margins are made, which ran them a frame ahead of the
@@ -148,6 +163,7 @@ struct Shown2D {
     u32 DispCnt = 0;
     u16 BGCnt[4] = {}, BGXPos[4] = {}, BGYPos[4] = {};
     u8 WinCnt[4] = {};
+    u8 Win0Coords[4] = {}, Win1Coords[4] = {};   // x1, x2, y1, y2 (melonDS's order)
     u16 BlendCnt = 0;
     u8 EVA = 0, EVB = 0, EVY = 0;
     u16 MasterBrightness = 0;
@@ -166,6 +182,8 @@ void takeShown2D(Shown2D& d, const GPU& gpu)
         d.BGXPos[i] = u.BGXPos[i];
         d.BGYPos[i] = u.BGYPos[i];
         d.WinCnt[i] = u.WinCnt[i];
+        d.Win0Coords[i] = u.Win0Coords[i];
+        d.Win1Coords[i] = u.Win1Coords[i];
     }
     d.BlendCnt = u.BlendCnt;
     d.EVA = u.EVA;
@@ -197,6 +215,7 @@ struct Store {
     u32& numOpaque;
     int screenH;     // the picture's height: a polygon reaching below it is degenerate
     bool wideKeys;   // sort keys for a picture taller than 255 rows
+    int offX, offY;  // its pixels' place on the screen: screen = picture + off
 };
 
 void storePolygon(GPU3D& g, const Store& st, Vertex* cv, int nverts, bool facingview, int polytype);
@@ -237,8 +256,54 @@ void addPolygon(GPU3D& g, Slice& s, Vertex* cv, int nverts, bool facingview, int
             vtx->HiresPosition[1] = posY & 0xFFF;
         }
     }
-    storePolygon(g, Store {s.verts[s.bank].data(), s.polys[s.bank].data(), s.numVerts, s.numPolys, s.numOpaque, H3D, false},
+    storePolygon(g, Store {s.verts[s.bank].data(), s.polys[s.bank].data(), s.numVerts, s.numPolys, s.numOpaque, H3D, false,
+        s.sx * (W3D - OVERLAP), s.sy * (H3D - OVERLAP)},
         cv, nverts, facingview, polytype);
+}
+
+// Unbound ground in the colour of the ground beside it: the edge band of the screen nearest the polygon's middle (its
+// side, its rows), flat, the material's toon / highlight mode dropped (it would look the colour up in the toon table).
+void fillGround(const Store& st, Polygon* poly)
+{
+    s64 sx = 0, sy = 0;
+    for (u32 i = 0; i < poly->NumVertices; i++) {
+        sx += poly->Vertices[i]->FinalPosition[0];
+        sy += poly->Vertices[i]->FinalPosition[1];
+    }
+    int x = (int) (sx / poly->NumVertices) + st.offX, y = (int) (sy / poly->NumVertices) + st.offY;
+    const int side = x < W3D / 2 ? 0 : 1;
+    const int band = std::clamp(y, 0, H3D - 1) / 8;
+    u16 c = NO_FILL;
+    for (int d = 0; d < H3D / 8 && c == NO_FILL; d++) {
+        if (band - d >= 0 && wide.fill[side][band - d] != NO_FILL) c = wide.fill[side][band - d];
+        else if (band + d < H3D / 8 && wide.fill[side][band + d] != NO_FILL) c = wide.fill[side][band + d];
+    }
+    if (c == NO_FILL) return;
+    const u32 rgb[3] = {(u32) (c & 31), (u32) ((c >> 5) & 31), (u32) ((c >> 10) & 31)};
+    for (u32 i = 0; i < poly->NumVertices; i++)
+        for (int k = 0; k < 3; k++) poly->Vertices[i]->FinalColor[k] = rgb[k] ? (rgb[k] << 4) | 0xF : 0;
+    if (((poly->Attr >> 4) & 3) == 2) poly->Attr &= ~0x30u;
+}
+
+// The ground's colour (wide.fill): the colour most of the frame's pixels have, leaving out dark ones (trees' and
+// buildings' shade: a forest's would win) and water's blue (a lake's would); the frame is the field's, shown with no
+// fade. Bands of the edge columns were tried, and each side's half: beside a forest a town's ground took the trees'
+// green, beside a lake the water's blue.
+void takeFill(const uint32_t* top)
+{
+    static std::vector<u32> count(1 << 15);
+    std::fill(count.begin(), count.end(), 0);
+    u16 best = NO_FILL;
+    u32 most = 0;
+    for (int i = 0; i < W3D * H3D; i++) {
+        u32 p = top[i];
+        u32 r = (p >> 19) & 31, gr = (p >> 11) & 31, b = (p >> 3) & 31;
+        if (r + gr + b < 30 || b * 4 > (r + gr) * 3 + 16) continue;
+        u16 c = (u16) (r | gr << 5 | b << 10);
+        if (++count[c] > most) { most = count[c]; best = c; }
+    }
+    for (int side = 0; side < 2; side++) for (int band = 0; band < H3D / 8; band++) wide.fill[side][band] = best;
+    wide.fillReady = best != NO_FILL;
 }
 
 // The rest of SubmitPolygon from its screen coordinates on: the zero-dot check, the polygon's attributes, its
@@ -287,6 +352,7 @@ void storePolygon(GPU3D& g, const Store& st, Vertex* cv, int nverts, bool facing
             if (vtx->FinalColor[c]) vtx->FinalColor[c] = ((vtx->FinalColor[c] << 4) + 0xF);
         }
     }
+    if (fillNow) fillGround(st, poly);
 
     // bounds, W shift and normalisation
     u32 vtop = 0, vbot = 0;
@@ -344,6 +410,14 @@ void storePolygon(GPU3D& g, const Store& st, Vertex* cv, int nverts, bool facing
         poly->FinalZ[i] = z;
         poly->FinalW[i] = w;
     }
+    // Filled ground goes behind everything, just in front of the clear depth: where the area's real ground lies under
+    // it (Route 3's slab over Mt. Moon's rock) that shows, and only a hole through to the backdrop gets the fill. A
+    // raised one over ground further down goes with it: Route 12's untextured bridge shows its river.
+    if (fillNow) {
+        const u32 far = (g.ClearAttr2 & 0x7FFF) * 0x200 + 0x1FF - 1;
+        for (int i = 0; i < nverts; i++) poly->FinalZ[i] = (s32) far;
+        poly->Attr &= ~(1u << 15); // no fog: at that depth it would wash the fill out (Veilstone's)
+    }
 }
 
 // GPU mode: the polygon into the whole view's list. The view - L / R / T / B pixels past the screen's sides - is
@@ -398,11 +472,40 @@ void submitGpu(GPU3D& g, const Vertex* in, int nverts, bool facingview, int poly
         vtx->FinalPosition[1] = vtx->HiresPosition[1] >> 4;
     }
     storePolygon(g, Store {wide.gpuVerts[wide.gpuBank].data(), wide.gpuPolys[wide.gpuBank].data(), wide.gpuNumVerts,
-        wide.gpuNumPolys, wide.gpuNumOpaque, (int) vh, true}, cv, n, facingview, polytype);
+        wide.gpuNumPolys, wide.gpuNumOpaque, (int) vh, true, -wide.gpuL, -wide.gpuT}, cv, n, facingview, polytype);
+}
+
+// A material that wanted a texture the game didn't load: no format, no address (NNS fills them when it binds the
+// texture), its repeat / flip bits kept or not, and lit by light 0 like every map model's. Drawn untextured, a pale
+// lavender slab; the screen never shows one (HeartGold's and Platinum's ground of a map in another area, past Route 8's
+// gate to Saffron), EXPAND's margins draw it in the ground's colour (fillGround). The field's own untextured polygons
+// (Platinum's shadows) are unlit.
+inline bool unboundTexture(const GPU3D& g)
+{
+    return ((g.TexParam >> 26) & 7) == 0 && (g.TexParam & 0xFFFF) == 0 &&
+        ((g.TexParam & 0x000F0000) != 0 || (g.CurPolygonAttr & 1) != 0);
+}
+
+// Of those, the ground: a repeating material (a tile of ground), or one lit about as the last of those was (up, as
+// Platinum's untextured ground). The sides of a lamp post, a fence or a sign are lit darker: left as the game draws
+// them, else the fill (behind everything) would take them away.
+inline bool unboundGround(const GPU3D& g, const Vertex* in)
+{
+    const u32 lit = (u32) (in[0].Color[0] >> 12) | (u32) (in[0].Color[1] >> 12) << 5 | (u32) (in[0].Color[2] >> 12) << 10;
+    if (g.TexParam & 0x000F0000) {
+        wide.groundLit = lit;
+        return true;
+    }
+    if (wide.groundLit == 0xFFFFFFFF) return false;
+    auto sum = [](u32 c) { return (c & 31) + ((c >> 5) & 31) + ((c >> 10) & 31); };
+    return sum(lit) * 8 >= sum(wide.groundLit) * 7;
 }
 
 void onSubmit(GPU3D& g, const Vertex* in, int nverts, bool facingview, int polytype, void*)
 {
+    // Not in GPU mode (DS RESOLUTION): its list draws the middle too, which must stay the game's.
+    fillNow = groundFill && !wide.gpu && unboundTexture(g) && unboundGround(g, in);
+    if (fillNow && !wide.fillReady) return;
     if (wide.gpu) {
         submitGpu(g, in, nverts, facingview, polytype);
         return;
@@ -840,6 +943,49 @@ inline bool objOpaque(NDS* nds, u16 a0, u16 a1, u16 a2, int w, int h, int px, in
     return objPixel(nds, a0, a1, a2, w, h, px, py) != 0;
 }
 
+// Whether engine A's BG [bg] shows at screen pixel ([x], [y]) through the windows (DISPCNT bits 13-15, WININ / WINOUT):
+// WIN0, then WIN1, then the OBJ window (a sprite in OBJ-window mode with a pixel there; an affine one counts over its
+// whole box), else outside. A Gen 4 battle's stat-change effect shows its pattern layer (BG2, covering the screen) only
+// through the OBJ window, the Pokemon's shape: at the screen's sides it isn't seen, so it mustn't carry them.
+bool bgThroughWindows(NDS* nds, const Shown2D& u, int bg, int x, int y)
+{
+    u32 d = u.DispCnt;
+    if (!(d & 0xE000)) return true;
+    auto inside = [&](const u8* c) {
+        bool inX = c[0] <= c[1] ? x >= c[0] && x < c[1] : x >= c[0] || x < c[1];
+        bool inY = c[2] <= c[3] ? y >= c[2] && y < c[3] : y >= c[2] || y < c[3];
+        return inX && inY;
+    };
+    auto objWindow = [&]() {
+        if (!(d & (1 << 12))) return false;
+        static const int sizes[3][4][2] = {
+            {{8, 8}, {16, 16}, {32, 32}, {64, 64}}, {{16, 8}, {32, 8}, {32, 16}, {64, 32}}, {{8, 16}, {8, 32}, {16, 32}, {32, 64}},
+        };
+        for (int i = 0; i < 128; i++) {
+            const u8* o = &u.OAM[i * 8];
+            u16 a0 = (u16) (o[0] | o[1] << 8), a1 = (u16) (o[2] | o[3] << 8), a2 = (u16) (o[4] | o[5] << 8);
+            if (((a0 >> 10) & 3) != 2) continue;               // not an OBJ-window sprite
+            if (!(a0 & 0x100) && (a0 & 0x200)) continue;        // hidden
+            int shape = (a0 >> 14) & 3;
+            if (shape == 3) continue;
+            int w = sizes[shape][(a1 >> 14) & 3][0], h = sizes[shape][(a1 >> 14) & 3][1];
+            if ((a0 & 0x300) == 0x300) { w *= 2; h *= 2; }
+            int ox = a1 & 0x1FF, oy = a0 & 0xFF;
+            if (ox >= 256) ox -= 512;
+            if (oy >= 192) oy -= 256;
+            if (x < ox || x >= ox + w || y < oy || y >= oy + h) continue;
+            if (objPixel(nds, a0, a1, a2, w, h, x - ox, y - oy)) return true;
+        }
+        return false;
+    };
+    u8 mask;
+    if ((d & 0x2000) && inside(u.Win0Coords)) mask = u.WinCnt[0];
+    else if ((d & 0x4000) && inside(u.Win1Coords)) mask = u.WinCnt[1];
+    else if ((d & 0x8000) && objWindow()) mask = u.WinCnt[3];
+    else mask = u.WinCnt[2];
+    return (mask >> bg) & 1;
+}
+
 // Wide-frame pixel (x, y) as the screen would show it, its 3D colour [c] (NONE / alpha 0: the 3D clear there), as RGBA.
 inline u32 composed(Compose& k, int x, int y, u32 c)
 {
@@ -1063,6 +1209,8 @@ const WidePolygonList* pk_nds_wide_gpu_list() { return &wide.gpuList; }
 
 void pk_nds_wide_gpu_want(bool threeD) { wide.gpuWant = threeD; }
 
+void pk_nds_wide_ground_fill(bool on) { groundFill = on; }
+
 void pk_nds_wide_plan(PkNdsWidePlan* out)
 {
     *out = wide.on && wide.gpu ? wide.plan : PkNdsWidePlan();
@@ -1113,6 +1261,13 @@ bool pk_nds_wide_frame(NDS* nds, const uint32_t* top, bool draw, bool margins, b
     // Only while the 3D engine (engine A) is the top screen, and the caller says it's the overworld.
     bool aOnTop = (nds->PowerControl9 & (1 << 15)) != 0;
     bool threeDOnTop = margins && aOnTop;
+    // The ground's edge colours for the next frame's unbound ground: from a field frame with no fade (the master
+    // brightness's mode and factor), else kept; none off the field.
+    if (!threeDOnTop) wide.fillReady = false;
+    else if (draw) {
+        u16 mb = nds->GPU.GPU2D_A.MasterBrightness;
+        if (!((mb >> 14) & 3) || !(mb & 31)) takeFill(top);
+    }
     // A battle: its background layer, BG3 - a text BG (mode 0-2), shown - drawn on past the screen.
     const Shown2D& unitA = shown(nds);
     bool battleBg = battle && !threeDOnTop && aOnTop && (unitA.DispCnt & 7) <= 2 && (unitA.DispCnt & (1 << 11));
@@ -1151,6 +1306,10 @@ bool pk_nds_wide_frame(NDS* nds, const uint32_t* top, bool draw, bool margins, b
             for (int y = 0; y < H3D; y++) {
                 u16 cl = pk_nds_bg_pixel(nds, bg, unitA.BGXPos[bg], y + unitA.BGYPos[bg]);
                 u16 cr = pk_nds_bg_pixel(nds, bg, W3D - 1 + unitA.BGXPos[bg], y + unitA.BGYPos[bg]);
+                // Only where the windows let the layer show (a move's effect layer seen through the Pokemon alone
+                // smeared every row's edge pixel across the margins).
+                if (cl && !bgThroughWindows(nds, unitA, bg, 0, y)) cl = 0;
+                if (cr && !bgThroughWindows(nds, unitA, bg, W3D - 1, y)) cr = 0;
                 // A row the layer covers from edge to edge (HG/SS's "look at the touch screen" bar under the field
                 // menu) carries on too; a text box stops short of the edges.
                 bool across = cl && cr;
@@ -1314,6 +1473,19 @@ bool pk_nds_wide_frame(NDS* nds, const uint32_t* top, bool draw, bool margins, b
                     }
                 }
             }
+        // Each run of carried rows (a box, or boxes touching): its outline row (the run's first) and that line's
+        // thickness, for the end drawn past BOX_RUN.
+        int runTop[2][H3D] = {}, runBottom[2][H3D] = {}, capW[2][H3D] = {};
+        for (int side = 0; side < 2; side++)
+            for (int y = 0; y < H3D;) {
+                if (!carry[side][y]) { y++; continue; }
+                int r1 = y;
+                while (r1 + 1 < H3D && carry[side][r1 + 1]) r1++;
+                int t = 1;
+                while (y + t <= r1 && t < 3 && carry[side][y + t] == carry[side][y]) t++;
+                for (int r = y; r <= r1; r++) { runTop[side][r] = y; runBottom[side][r] = r1; capW[side][r] = t; }
+                y = r1 + 1;
+            }
         wide.cx0 = -wide.needL;
         wide.cx1 = W3D + wide.needR;
         wide.cy0 = -wide.needT;
@@ -1354,8 +1526,20 @@ bool pk_nds_wide_frame(NDS* nds, const uint32_t* top, bool draw, bool margins, b
                     }
                     int side = x < 0 ? 0 : 1;
                     if (y >= 0 && y < H3D && carry[side][y]) {
-                        row[x] = wide.gpu ? screen(side ? W3D - 1 : 0, carryRow[side][y]) : carry[side][y];
-                        return;
+                        int d = side ? x - (W3D - 1) : -x;   // 1 = the first column past the screen
+                        int t = capW[side][y];
+                        int k = std::min(y - runTop[side][y], runBottom[side][y] - y);   // rows from the box's top / bottom
+                        int end = BOX_RUN + t - (k < 2 ? BOX_CORNER[k] : 0);
+                        if (d <= end - t) {
+                            row[x] = wide.gpu ? screen(side ? W3D - 1 : 0, carryRow[side][y]) : carry[side][y];
+                            return;
+                        }
+                        if (d <= end) {
+                            int r0 = runTop[side][y];
+                            row[x] = wide.gpu ? screen(side ? W3D - 1 : 0, carryRow[side][r0]) : carry[side][r0];
+                            return;
+                        }
+                        // Past the box's end: the scene, as anywhere else in the margin.
                     }
                     u16 c = y >= 0 && y < H3D ? pk_nds_bg_pixel(nds, 3, x + bgx, y + bgy) : 0;
                     // The background, else the backdrop (its palette's colour 0), or a sprite over it - under the

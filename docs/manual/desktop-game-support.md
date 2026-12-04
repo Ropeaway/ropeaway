@@ -65,8 +65,8 @@ By tab:
 | Yellow (GB) | USA/Europe; SHA-1 cc7d0326 | works | works | partly | works | works | works | None |
 | Yellow (GB) | German, French, Italian, Spanish; SHA-1 42f3714e, 0aceec0e, 05bb8e99, 1dc24203 | works | works | partly | works | works | works | None |
 | Yellow Legacy (GB) | 1.0.10; SHA-1 2ac87de4 | works | works | partly | works | works | works | None |
-| Gold / Silver (GBC) | USA/Europe; SHA-1 d8b8a360, 49b163f7 | works | works | partly | works | works | no | None (no guide on Android either) |
-| Crystal (GBC) | USA, USA/Europe rev 1, Australia; SHA-1 f4cd194b, f2f52230, a0fc810f | works | works | partly | works | works | works | None |
+| Gold / Silver (GBC) | USA/Europe; SHA-1 d8b8a360, 49b163f7; German (Goldene / Silberne Edition): 9254195d, 8ecc58d6 | works | works | partly | works | works | no | None (no guide on Android either) |
+| Crystal (GBC) | USA, USA/Europe rev 1, Australia; SHA-1 f4cd194b, f2f52230, a0fc810f; German (Kristall): accb5842 | works | works | partly | works | works | works | None |
 | Crystal Legacy (GBC) | 1.3.1; SHA-1 74a6727e | works | works | partly | works | works | works | None |
 | Crystal Clear (GBC) | 2.5.11 and 2.6.0, each with a Color Filter build (4 builds) | works | works | partly | works | works | no | None (no guide on Android either) |
 | Prism (GBC) | 0.95 build 254 Hotfix 5; SHA-1 75207669 | works | works | partly | works | works | no | None (no guide on Android either) |
@@ -92,7 +92,7 @@ By tab:
 | Origin HeartGold (DS) | 4.0.3 English 1.0.0 (IPKJ rev 0) | works | works | partly | works | works | partly | Its guide has `HERE` (with its items) and `NEXT BOSS` only, read from its cart (no guide on Android) |
 | Renegade Platinum (DS) | 1.2.0, 1.3.0 and 1.3.0 Classic (CPUE rev 1) | works | works | works | works | works | partly | None. Its guide has `HERE` (with its items) and `NEXT BOSS`, read from its cart (no guide on Android) |
 | Unbound | 2.1.1.1; SHA-1 b4776b82 | works | works | partly | works | works | works | None |
-| Unbound | 2.1.1.1 French; SHA-1 0ce2a880 | works | works | partly | works | works | works | None |
+| Unbound | 2.1.1.1 French and Italian (patch v7); SHA-1 0ce2a880, 8114e0f8 | works | works | partly | works | works | works | None |
 | Radical Red | 4.1; SHA-1 964f951a | works | works | partly | works | works | works | None |
 | Gaia | 3.2; SHA-1 d5b1e779 | works | works | partly | works | works | works | None |
 | Odyssey | 4.1.1; SHA-1 8745ddbd | works | works | partly | works | works | works | None |
@@ -128,7 +128,7 @@ By tab:
 | Wishes of Tomorrow | 1.2.6; SHA-1 60182b93 | works | works | partly | works | works | partly | None |
 | Petalburg Dynasty | 1.12.2; SHA-1 648c88a4 | works | works | partly | works | works | partly | None |
 | Dreamstone Mysteries | The one release; SHA-1 20e91aec | works | works | partly | works | works | partly | None |
-| Monomyth | 1.0 (SHA-1 ae1c4be9), 1.1 (eb660caf) | works | works | partly | works | works | partly | None. Its `DEX` has `EVOLVE`, `AREA` and `MOVES`, and its guide reads its trainers' teams and wild tables |
+| Monomyth | 1.0 (SHA-1 ae1c4be9), 1.1 (eb660caf), 1.2 (742e62ff) | works | works | partly | works | works | partly | None. Its `DEX` has `EVOLVE`, `AREA` and `MOVES`, and its guide reads its trainers' teams and wild tables |
 | Emerald Rogue | 2.2.1 EX; SHA-1 7600af1f | works | works | works | works | works | no | None (no `GUIDE` on Android either) |
 | SoulGold | 1.1.4, 1.2 (3 builds), 1.2.1 (2 builds) | works | works | partly | works | works | partly | None (its `DEX` was checked on a 1.2.1 cart; the other builds read the app's own tables for them) |
 | R.O.W.E. | 2.1.9.1 Experimental; SHA-1 81bd0f4b | works | works | partly | works | partly | partly | GUIDE has HERE but no NEXT BOSS (its gyms come in any order), as on Android |

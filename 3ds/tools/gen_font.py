@@ -21,8 +21,9 @@ SIZE = 16
 # Rasterized this many times larger and sampled at each pixel's centre: at
 # 16 px FreeType's hinting breaks diagonal strokes (é's accent got a gap).
 SCALE = 10
-# ASCII plus the few non-ASCII letters the names use (Poké Ball, Pokémon ...).
-EXTRA = "é×·"
+# ASCII plus the non-ASCII characters the names use (Poké Ball, Pokémon ...) and the European games' letters (German,
+# French, Italian, Spanish names and titles: Pokémon Blattgrüne Edition read "Blattgr?ne" before).
+EXTRA = "é×·" + "ÀÁÂÄÇÈÉÊËÌÍÎÏÑÒÓÔÖÙÚÛÜßàáâäçèêëìíîïñòóôöùúûüŒœ¡¿‘’“”…"
 CHARS = [chr(c) for c in range(32, 127)] + list(EXTRA)
 
 # Pixel Operator has no gender symbols; these are drawn here, on the font's
@@ -38,6 +39,23 @@ PIXEL_GLYPHS = {
         "#...#..",
         ".###...",
         ".......",
+    ]),
+    "º": (5, [
+        ".##.",
+        "#..#",
+        "#..#",
+        ".##.",
+        "....",
+        "####",
+    ]),
+    "ª": (5, [
+        ".##.",
+        "...#",
+        ".###",
+        "#..#",
+        ".###",
+        "....",
+        "####",
     ]),
     "♀": (6, [
         ".###.",

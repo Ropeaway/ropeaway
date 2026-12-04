@@ -4031,6 +4031,33 @@ val NATIVE_MONOMYTH_V1_1 = NATIVE_MONOMYTH.copy(
     guideTables = GUIDE_TABLES_MONOMYTH_V1_1,
 )
 
+// Pokémon Monomyth v1.2 (32 MB, BPEE, sha1 742e62ff…; released 2026-11-15, monomyth.jp's monomyth_v1_2.bps over retail
+// Emerald): v1.1 rebuilt again, mapped by word pairs (each v1.1 literal-pool word found at its place in v1.2's code). Its
+// RAM up to the battle globals is v1.1's, but a word was added before gMapHeader: gMapHeader, gObjectEvents, gBagPockets,
+// sLockFieldControls and gPartyMenu (and EXPAND's camera) sit 4 bytes later. Code moved by -0x1F8 around the battle
+// controllers (HandleInputChooseTarget's body changed: found by the two pool words naming it), +0x220 at the field
+// scripts; tables by -0x43C / -0x444 (gItems, the icons) and on to -0x3A8 (gItemIconTable). The user's v1.0 save loads as
+// it is (the monomyth_v1_2 fixtures: the same party, money and CATSEAR CITY building).
+val NATIVE_MONOMYTH_V1_2 = NATIVE_MONOMYTH.copy(
+    itemDescs = ItemDescTable(0x089F15ACL, 0x20, 0x18, count = 447),
+    handleInputChooseAction = 0x08048329L,
+    handleInputChooseMove = 0x08048C55L,
+    completeWhenChoseItem = 0x0804AAB9L,
+    waitForMonSelection = 0x0804A9F1L,
+    handleInputChooseTarget = 0x08048601L,
+    partyMenu = 0x0203D8D4L,
+    objectEvents = 0x02038284L,
+    mapHeader = 0x02038214L,
+    bagPockets = 0x0203C190L,
+    monIconTable = 0x089DF520L,
+    monIconPaletteIndices = 0x089DFB78L,
+    monIconPaletteTable = 0x089DFD10L,
+    itemIconTable = 0x08AAFA64L,
+    pokedex = POKEDEX_MONOMYTH_V1_2,
+    fieldItems = FIELD_ITEMS_MONOMYTH_V1_2,
+    guideTables = GUIDE_TABLES_MONOMYTH_V1_2,
+)
+
 // ---- gamedata/gen3/hacks/odyssey.toml ----
 
 // Pokemon Odyssey (English) v4.1.1 - a 32 MB BPRE hack like the others above.
@@ -5543,6 +5570,18 @@ val NATIVE_UNBOUND_FR = NATIVE_UNBOUND_WITH_DEX.copy(
     gameCode = UNBOUND_FR_TEXT,
     pokedex = POKEDEX_UNBOUND_FR,
     guideTables = GUIDE_TABLES_UNBOUND_FR,
+)
+
+// Pokémon Unbound v2.1.1.1 IT - the Italian fan translation (giacomo-spadoni/pokemon-unbound-ita, patch v7 over
+// English: sha1 8114e0f8…, MD5 c0b35748…). Like the French one, only text and a few pictures changed, and in place:
+// every literal pool holds English's word (species, moves, gItems, natures and map names at English's addresses,
+// the header's revision byte kept at 0), and the user's English save boots in it (`unbound_it`). Names in Italian
+// (UNBOUND_IT_TEXT, gen_unbound_fr_tables.py); its POKéDEX page is metric with a decimal comma ("Alt." / "Peso",
+// headless); its trainers keep their English names, so English's guide tables check out as they are.
+val NATIVE_UNBOUND_IT = NATIVE_UNBOUND_WITH_DEX.copy(
+    language = 'I',
+    gameCode = UNBOUND_IT_TEXT,
+    pokedex = POKEDEX_UNBOUND_IT,
 )
 
 // ---- gamedata/gen3/hacks/wishes.toml ----

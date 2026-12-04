@@ -302,6 +302,9 @@ private inline val monomyth get() = activeGame == GameKind.MONOMYTH
 /** Elite Redux 2.65.3b is running (its few names / types / moves over 2.65.4.1b's). Set with [activeGame] by the Poller. */
 var eliteRedux265_3 = false
 
+/** Monomyth v1.2 is running (v1.0's tables but one move's power: [moveDataMonomythV1_2]). Set with [activeGame] by the Poller. */
+var monomythV1_2 = false
+
 /** Team Rocket Edition 2026 is running (an expansion 1.14.4 rebuild: every table its own, expansion's type ids). Set with
  * [activeGame] by the Poller. */
 var teamRocketV3 = false
@@ -384,7 +387,7 @@ val activeMoveData: Map<Int, MoveInfo> get() = localText?.moveData ?: when {
     wishes -> moveDataWishes
     petalburg -> moveDataPetalburg
     dreamstone -> moveDataDreamstone
-    monomyth -> moveDataMonomyth
+    monomyth -> if (monomythV1_2) moveDataMonomythV1_2 else moveDataMonomyth
     odyssey -> fireRedHackOdyssey.movesMerged
     else -> frHack?.movesMerged ?: moveData
 }

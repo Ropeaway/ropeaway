@@ -77,7 +77,9 @@ Game Boy, Game Boy Color, GBA or DS game still plays, as `PLAY ONLY`.
 | Yellow (GB) | DE / FR / IT / ES | GB | Original | ✅ | ✅ FULL | Not yet |
 | Yellow Legacy (GB) | 1.0.10 | GB | ROM hack | ✅ | ✅ FULL | Not yet |
 | Gold / Silver (GBC) | USA/Europe | GBC | Original | ◐ | ◐ PARTLY: no GUIDE | Not yet |
+| Gold / Silver (GBC) | DE (Goldene / Silberne Edition) | GBC | Original | ◐ | ◐ PARTLY: no GUIDE | Not yet |
 | Crystal (GBC) | USA, USA/Europe rev 1, AU | GBC | Original | ✅ | ✅ FULL | Not yet |
+| Crystal (GBC) | DE (Kristall) | GBC | Original | ✅ | ✅ FULL | Not yet |
 | Crystal Legacy (GBC) | 1.3.1 | GBC | ROM hack | ✅ | ✅ FULL | Not yet |
 | Crystal Clear (GBC) | 2.5.11, 2.6.0 (4 builds) | GBC | ROM hack | ◐ | ◐ PARTLY: no GUIDE | Not yet |
 | Prism (GBC) | 0.95 build 254 | GBC | ROM hack | ◐ | ◐ PARTLY: no GUIDE | Not yet |
@@ -104,6 +106,7 @@ Game Boy, Game Boy Color, GBA or DS game still plays, as `PLAY ONLY`.
 | Renegade Platinum (DS) | 1.2.0, 1.3.0 (+ Classic) | NDS | ROM hack | ◐ | ◐ PARTLY: GUIDE has HERE and NEXT BOSS | Run on copy |
 | Unbound | 2.1.1.1 | GBA | ROM hack | ✅ | ✅ FULL | Run on copy |
 | Unbound | 2.1.1.1 French | GBA | ROM hack | ✅ | ✅ FULL | Not yet |
+| Unbound | 2.1.1.1 Italian (patch v7) | GBA | ROM hack | ✅ | ✅ FULL | Not yet |
 | Radical Red | 4.1 | GBA | ROM hack | ✅ | ✅ FULL | Not yet |
 | Gaia | 3.2 | GBA | ROM hack | ✅ | ✅ FULL | Real save |
 | Odyssey | 4.1.1 | GBA | ROM hack | ✅ | ✅ FULL | Real save |
@@ -139,7 +142,7 @@ Game Boy, Game Boy Color, GBA or DS game still plays, as `PLAY ONLY`.
 | Wishes of Tomorrow | 1.2.6 | GBA | ROM hack | ✅ | ✅ FULL | Real save |
 | Petalburg Dynasty | 1.12.2 | GBA | ROM hack | ✅ (not in its table) | ✅ FULL | Run on copy |
 | Dreamstone Mysteries | the one release | GBA | ROM hack | ✅ | ✅ FULL | Run on copy |
-| Monomyth | 1.0, 1.1 | GBA | ROM hack | ✅ | ✅ FULL | Run on copy |
+| Monomyth | 1.0, 1.1, 1.2 | GBA | ROM hack | ✅ | ✅ FULL | Run on copy (1.2: not yet) |
 | Emerald Rogue | 2.2.1-EX | GBA | ROM hack | ◐ | ◐ PARTLY: no GUIDE (none on Android either) | Run on copy |
 | SoulGold | 1.1.4, 1.2 (3), 1.2.1 (2) | GBA | ROM hack | ✅ | ✅ FULL | Run on copy (1.2.1) |
 | R.O.W.E. | 2.1.9.1 Experimental | GBA | ROM hack | ◐ | ✅ FULL | Run on copy |
@@ -439,7 +442,11 @@ Every change, one line each (a pull request that changes what the fork adds upda
 - **Releases**: a desktop release (`desktop-vX.Y.Z`) is cut automatically when `main` gets a `feat`, `fix` or `perf`
   change. Desktop builds are a beta: every one goes up as a GitHub pre-release until one is called stable, and the
   update check counts pre-releases.
-- **Upstream mirroring**: a daily job opens a pull request bringing PokeDaisy's own changes in.
+- **Upstream mirroring**: a daily job opens a pull request bringing PokeDaisy's own changes in. PokeDaisy's repository
+  has been offline since 2026-11-26, so its last state (1.6.2.1, 2026-11-24) came in by hand: the new games and the
+  fixes in the shared companion, EXPAND and DS code (Monomyth 1.2, Unbound Italian, the German Gold, Silver, Crystal and
+  Platinum, EXPAND on Red, Blue, Gold, Silver and the European Yellows, the European letters in the menus' font), not
+  its own Windows host, which rebuilt the Linux host around libretro cores.
 - **Game compatibility**: the README's [table](#game-compatibility) puts each game's Android and Windows / Linux
   support side by side, with how far it was tested on the desktop, the games only the desktop supports included.
 - **Dark by default, with a LIGHT / DARK button** on the desktop host: the game list starts dark until you pick
