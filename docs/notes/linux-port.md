@@ -308,6 +308,11 @@ Japanese and Korean are left out until their glyphs are in `gen_font.py`'s fonts
 - **TIPS** (feature tip cards): `pd_tips.c` in the core, wired in `run_game`; the "used" marks sit where each feature
   runs (zoom step, quick menu open, HUD tap, `JOB_PC`, FLY's stage, the settings). See `docs/notes/feature-tips.md`.
 
+- **COLLECTION** (`linux/collection.c`, test `linux-collection-test` with fake `se_ops`): `collection()` in main.c opens
+  every list game's save with `se_open` (one read per save file), gathers, closes them, then lists; OPEN and TRADE go
+  through `save_editor_at` / `trade_saves_at` and the list is read again after. `pickHintFor` gives `menu_pick_hint` a
+  line per selected row. `se_national` maps Gen 3 species to National numbers (0 past 411).
+
 ## APP THEME (desktop)
 
 `SETTINGS` > `SCREEN` > `APP THEME` (`pd_settings.appTheme`, ini key `apptheme`, 0 CLASSIC by default) picks the
