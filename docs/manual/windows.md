@@ -724,7 +724,8 @@ stays in the middle of the screen in every view but a locked side panel.
 
 Tap or click the HUD's buttons to use them: a party slot opens its summary, the
 minimap opens `MAP`, the balls and `BAG` open the bag, `PC` turns on the game's
-PC, `WILD` opens `GUIDE`, and `COMPANION` opens the companion. A tap on a wing
+PC, `WILD` opens `GUIDE`, a [shiny hunt](shiny-hunt.md)'s count opens `HUNT`
+(or counts one on a `BY HAND` hunt), and `COMPANION` opens the companion. A tap on a wing
 opens the companion on that wing's page (the party wing on `PARTY`, even in a
 battle).
 - **`GLASS DRAWER`**: a see-through sheet over the bottom of the screen.
@@ -842,6 +843,12 @@ heading. Achievements pause while a pin is in and through the battle it ends
 at. The `HUD`'s `WILD` button wears a red pin while one is in. `WILD PIN`
 works in FireRed, LeafGreen and Emerald (English) and Monomyth, and reads
 `N/A` in other games. Turn it `OFF` to hide every `PIN`.
+
+The `HUNT` tab (under `MORE`) counts a [shiny hunt](shiny-hunt.md) for you in
+Game Boy Color and GBA games: wild encounters, resets or hatched eggs, with your
+odds and play time. While a shiny is out, `LOAD STATE` and `RESTART GAME` wait a
+few seconds, so a slip can't lose it. Each game's hunts are kept in the `hunts`
+folder beside your saves.
 
 A feature new in this version carries a green `NEW` beside its row for a week
 after you first run a version that has it.
