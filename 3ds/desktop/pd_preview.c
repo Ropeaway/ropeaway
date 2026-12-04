@@ -18,6 +18,7 @@
 #include "../core/pd_game.h"
 #include "../core/pd_library.h"
 #include "../core/pd_snapshot.h"
+#include "../core/pd_cheats.h"
 #include "../core/pd_ui.h"
 #include "../core/pd_ui_internal.h"
 #include "../core/pd_layout_pick.h"
@@ -287,6 +288,49 @@ static void desktop_settings(struct preview* p, struct pd_host_info* host, struc
     } else {
         printf("desktop: no COMPANION VIEW row on screen\n");
     }
+    // CHEATS: its page with a few codes, one on, and the BUILT IN ones this game runs.
+    static struct pd_cheats cheats;
+    pd_cheats_init(&cheats, false);
+    pd_cheats_push(&cheats, "Walk Through Walls", "509197D2 1DC27BB5", "", true);
+    pd_cheats_push(&cheats, "Max Items", "82025840 0044\n82025842 0063", "", false);
+    pd_cheats_push(&cheats, "Infinite Safari Steps", "3203A0FA 0000", "", false);
+    cheats.builtInOffered = p->g->cfg ? pd_builtin_supported(p->g->cfg) : 0;
+    cheats.builtIn = PD_BUILTIN_HP;
+    host->hasCheats = true;
+    host->newTags = ~0u; // as on a first launch
+    settings->cheats = true;
+    p->ui->cheats = &cheats;
+    p->ui->overlay = PD_OVERLAY_NONE;
+    p->ui->settingsPage = PAGE_HOME;
+    p->ui->settingsScroll = 0;
+    draw(p);
+    drag(p, HIT_SETTINGS_LIST, -150); // down to GAMEPLAY
+    shot(p->out, p->name, "desktop-settings-cheats-row", p->c->px);
+    if (has_hit(p, HIT_SETTING + SETTING_PAGE_CHEATS)) {
+        tap(p, HIT_SETTING + SETTING_PAGE_CHEATS, 0);
+    } else {
+        p->ui->settingsPage = PAGE_CHEATS;
+        draw(p);
+    }
+    shot(p->out, p->name, "desktop-cheats", p->c->px);
+    if (has_hit(p, HIT_SETTING + SETTING_CHEAT_REMOVE)) { // below the fold on a small screen
+        tap(p, HIT_SETTING + SETTING_CHEAT_REMOVE, 0);
+        shot(p->out, p->name, "desktop-cheats-remove", p->c->px);
+    }
+    pd_ui_back(p->ui);
+    p->ui->cheats = NULL;
+    pd_cheats_free(&cheats);
+    settings->cheats = false;
+    // HOME TAB's page (its row's NEW tag in the shot before), then HOME with its PARTY card hidden.
+    p->ui->settingsPage = PAGE_HOME_TAB;
+    p->ui->settingsScroll = 0;
+    draw(p);
+    shot(p->out, p->name, "desktop-home-tab", p->c->px);
+    tap(p, HIT_SETTING + SETTING_HOME_CARD, 0);
+    p->ui->settingsPage = PAGE_HOME;
+    tap(p, HIT_TAB + PD_TAB_HOME, 0);
+    shot(p->out, p->name, "desktop-home-no-party", p->c->px);
+    settings->homeHidden = 0;
     *host = saved;
 }
 
@@ -388,8 +432,12 @@ int main(int argc, char** argv) {
     snprintf(host.values[1], sizeof(host.values[1]), "100%% (60 FPS)");
     snprintf(host.stateWhen, sizeof(host.stateWhen), "10-09 12:30");
 
+    snprintf(host.clock, sizeof(host.clock), "12:34");
+    host.batteryPct = 76;
     struct preview p = { &ui, &c, &game, &snap, &host, out, name };
     draw(&p);
+    // The companion opens on HOME (a battle fixture: on BATTLE).
+    if (ui.tab == PD_TAB_HOME) shot(out, name, "home", px);
     // A battle fixture opens on BATTLE by itself.
     if (ui.tab != PD_TAB_PARTY) tap(&p, HIT_TAB + PD_TAB_PARTY, 0);
     shot(out, name, "party", px);
@@ -502,7 +550,13 @@ int main(int argc, char** argv) {
 
     // BAG: a tapped item shows its description; a drag scrolls the list; the
     // arrow opens the next pocket.
-    tap(&p, HIT_TAB + PD_TAB_BAG, 0);
+    // In a battle BATTLE leads the bar and BAG, its last tab, waits under MORE.
+    if (has_hit(&p, HIT_TAB + PD_TAB_BAG)) {
+        tap(&p, HIT_TAB + PD_TAB_BAG, 0);
+    } else {
+        ui.tab = PD_TAB_BAG;
+        draw(&p);
+    }
     shot(out, name, "bag", px);
     if (has_hit(&p, HIT_BAG_ROW + 2)) {  // a save with fewer items in the first pocket shows none open
         tap(&p, HIT_BAG_ROW + 2, 0);

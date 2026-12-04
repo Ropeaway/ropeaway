@@ -6,6 +6,7 @@
 #include <stddef.h>
 
 #include "pd_icons_gen.h"
+#include "pd_spoilers.h"
 #include "pd_style.h"
 #include "pd_ui.h"
 
@@ -36,6 +37,8 @@ enum {
     HIT_SUMMARY_INFO = 302,
     HIT_SUMMARY_LEARN = 303,
     HIT_SUMMARY_EVOLVE = 304,
+    HIT_SUMMARY_HATCH = 305,
+    HIT_GUIDE_PIN = 6300, // + GUIDE entry: its PIN / UNPIN (up to 160)
     HIT_BAG_TAB = 400,     // + the bag's pocket tab (ALL first)
     HIT_BAG_LIST = 410,
     HIT_SETTINGS_LIST = 411, // the SETTINGS list (a drag scrolls it)
@@ -104,6 +107,17 @@ enum {
     HIT_NUZ_ROW = 40000,   // + NUZLOCKE row
     HIT_NUZ_ON = 41100,    // NUZLOCKE's TURN ON
     HIT_NUZ_LIST = 41101,  // its list (a drag scrolls it)
+    HIT_CHEAT_ROW = 42000, // + a cheat in SETTINGS > CHEATS (up to 4000)
+    HIT_HUNT_ROW = 47000,  // + SHINY HUNT's OPTIONS / EARLIER HUNTS row (up to 300)
+    HIT_HUNT_LIST = 47400, // its list (a drag scrolls it)
+    HIT_HUNT_START, HIT_HUNT_PLUS, HIT_HUNT_MINUS, HIT_HUNT_TARGET, HIT_HUNT_FOUND, HIT_HUNT_OPTIONS, HIT_HUNT_LOAD,
+    HIT_HUNT_RESTART, HIT_HUNT_BACK, HIT_HUNT_PHASES,
+    HIT_SPOIL_SHOW = 47500, // SPOILERS: a shut DEX entry's SHOW IT
+    HIT_SPOIL_MOVE = 47510, // + a hidden move drawn on DEX > MOVES (up to PD_LEVEL_MOVES_MAX)
+    HIT_HOME_SLOT = 6200,      // + party slot: HOME's party card
+    HIT_HOME_MAP = 6210,       // HOME's MAP card
+    HIT_HOME_TRAINER = 6211,   // HOME's TRAINER card
+    HIT_HOME_SHORTCUT = 6220,  // + enum pd_tab: a HOME shortcut
     HIT_OPEN_CARD = 3100,
     HIT_CARD = 3101,
 };
@@ -140,6 +154,8 @@ enum setting_row {
     SETTING_INSTANT_TEXT,
     SETTING_REUSABLE_TMS,
     SETTING_TRADE_EVOS,
+    SETTING_QUICK_HATCH,
+    SETTING_WILD_PIN,
     SETTING_HINTS,
     SETTING_ONE_TAP,
     SETTING_FOE_IVS,
@@ -177,15 +193,31 @@ enum setting_row {
     SETTING_SCENE_END = SETTING_SCENE + PD_SCENE_COUNT - 1,
     SETTING_GRID, // hasDisplayFilter: GRID, under FILTER's LCD and LCD PAPER
     SETTING_ZOOM, // hasExpand off ORIGINAL with two or more zoom steps: opens ZOOM's pick-list
+    SETTING_PAGE_CHEATS,  // fullSettings with hasCheats: CHEATS' page (PAGE_CHEATS)
+    SETTING_CHEAT_PASTE,  // ... its ADD FROM CLIPBOARD
+    SETTING_CHEAT_IMPORT, // ... IMPORT FILE
+    SETTING_CHEAT_REMOVE, // ... REMOVE / DONE
+    SETTING_CHEAT_BUILTIN, // ... + a BUILT IN kind
+    SETTING_CHEAT_BUILTIN_END = SETTING_CHEAT_BUILTIN + 2,
+    SETTING_PAGE_HOME_TAB, // fullSettings: HOME TAB's page (PAGE_HOME_TAB) ...
+    SETTING_HOME_CARD,     // ... + a card: 0 PARTY, 1 MAP, 2 TRAINER (SHOWN / HIDDEN)
+    SETTING_HOME_CARD_END = SETTING_HOME_CARD + 2,
+    SETTING_HOME_SHORTCUT, // ... + an index into UI_BAR_CHOICE: that tab a shortcut or not
+    SETTING_HOME_SHORTCUT_END = SETTING_HOME_SHORTCUT + 11,
+    SETTING_SPOILERS, // hosts that keep pd_spoil: SHOW / HIDE, flips in place
 };
-_Static_assert(SETTING_ZOOM < 100, "HIT_SETTING + a row stays under HIT_OPTION");
+_Static_assert(SETTING_SPOILERS < 100, "HIT_SETTING + a row stays under HIT_OPTION");
 // SETTINGS' pages (ui->settingsPage): HOME, then one per SETTING_PAGE_* row in their order.
-enum settings_page { PAGE_HOME, PAGE_SPEED, PAGE_DISPLAY, PAGE_BUTTONS, PAGE_HOTKEYS, PAGE_QUICK };
+enum settings_page { PAGE_HOME, PAGE_SPEED, PAGE_DISPLAY, PAGE_BUTTONS, PAGE_HOTKEYS, PAGE_QUICK, PAGE_CHEATS, PAGE_HOME_TAB };
+// SETTINGS > HOME TAB's rows hit (pd_ui_settings.c): true when [id] was one of them.
+bool ui_home_tab_act(struct pd_ui* ui, int id);
+// SETTINGS > CHEATS' rows hit (pd_ui_settings.c): true when [id] was one of them.
+bool ui_cheats_act(struct pd_ui* ui, int id);
 
 int ui_settings_follow(int scroll, int y, int height);
 
 // The tabs TAB BAR offers, in the bar's order.
-#define UI_BAR_CHOICES 10
+#define UI_BAR_CHOICES 12
 extern const enum pd_tab UI_BAR_CHOICE[UI_BAR_CHOICES];
 const char* ui_tab_label(enum pd_tab t);
 
@@ -206,6 +238,8 @@ void ui_button(struct pd_ui* ui, struct pd_canvas* c, int x, int y, int w, int h
 // The party menu's HP bar: a dark frame, the "HP" tag, a two-tone fill.
 void ui_hp_bar(struct pd_canvas* c, int x, int y, int barW, int hp, int maxHp);
 void ui_status_badge(struct pd_canvas* c, int x, int y, uint32_t status);
+// The green NEW pill (OptionBadge) on a row at [y] whose label starts at [x]: drawn after the label.
+void ui_new_badge(struct pd_canvas* c, int x, int y, const char* label);
 // Our 7 x 7 held-item satchel.
 void ui_held_mark(struct pd_canvas* c, int x, int y);
 // A message in a list window across the content area.
@@ -256,6 +290,15 @@ bool ui_dex_act(struct pd_ui* ui, int id);
 bool ui_guide_act(struct pd_ui* ui, int id);
 bool ui_battle_act(struct pd_ui* ui, int id);
 bool ui_card_act(struct pd_ui* ui, int id);
+// HOME (pd_ui_home.c): the tab, a tap on it, its chip's icon and its MORE tile.
+void ui_home_tab(struct pd_ui* ui, struct pd_canvas* c, const struct pd_game* g, const struct pd_snapshot* s,
+                 const struct pd_host_info* host);
+bool ui_home_act(struct pd_ui* ui, int id);
+extern const struct pd_mono PD_ICON_HOME;
+extern const struct pd_art PD_TAB_HOME_ART;
+// The region map round the player in (x, y, w, h), one map pixel a canvas pixel where it fits (MAP's art, the player's
+// head, the place's cursor); false when the game has no map art.
+bool ui_map_window(struct pd_canvas* c, const struct pd_game* g, const struct pd_snapshot* s, int x, int y, int w, int h);
 void ui_card_tab(struct pd_ui* ui, struct pd_canvas* c, const struct pd_game* g, const struct pd_snapshot* s);
 bool ui_card_tick(struct pd_ui* ui, unsigned ms);
 
@@ -276,6 +319,14 @@ bool ui_nuzlocke_act(struct pd_ui* ui, int id);
 bool ui_nuzlocke_supported(const struct pd_ui* ui);
 bool ui_nuzlocke_on(const struct pd_ui* ui);
 void ui_nuzlocke_toggle(struct pd_ui* ui);
+// SHINY HUNT (pd_ui_hunt.c): the tab, its overlays and its taps; whether the host keeps hunts, and one is going.
+void ui_hunt_tab(struct pd_ui* ui, struct pd_canvas* c, const struct pd_game* g, const struct pd_snapshot* s,
+                 const struct pd_host_info* host);
+void ui_hunt_overlay(struct pd_ui* ui, struct pd_canvas* c);
+bool ui_hunt_act(struct pd_ui* ui, int id);
+bool ui_hunt_available(const struct pd_ui* ui);
+bool ui_hunt_going(const struct pd_ui* ui);
+extern const struct pd_art PD_TAB_HUNT_ART;
 // A party slot's gravestone, at (x, y) 11 x 12 times [scale], when NUZLOCKE has [m] out of the run.
 void ui_grave_mark(const struct pd_ui* ui, struct pd_canvas* c, const struct pd_mon* m, int x, int y, int scale);
 // SETTINGS' pick-list and yes / cancel windows, for other tabs' overlays.

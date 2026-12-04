@@ -64,6 +64,10 @@ struct DsCore {
   virtual bool wideView(uint32_t* out, int x, int y, int w, int h) { (void) out; (void) x; (void) y; (void) w; (void) h; return false; }
   // The top screen faded all the way to black or white (a door, a warp): the camera's FADE.
   virtual bool topFadedOut() const { return false; }
+  // CHEATS: Action Replay DS codes (two words a line, one vector a cheat) run by the core every frame, as the app's
+  // pk_ndsm_set_cheats; an empty list clears them. False where the core has no Action Replay engine (DSperate).
+  virtual bool cheatsSupported() const { return false; }
+  virtual void setCheats(const std::vector<std::vector<uint32_t>>& codes) { (void) codes; }
 };
 
 std::unique_ptr<DsCore> ds_core_create();

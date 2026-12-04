@@ -505,6 +505,7 @@ struct wing_fact { char label[24], value[48]; int pips; }; // pips >= 0: that ma
 enum { WILD_ICONS = -2, WILD_MAX = 24, ITEMS_SHOWN = 4 };
 static int wildSpecies[WILD_MAX], wildMin[WILD_MAX], wildMax[WILD_MAX], wildCount, wildHere, wildKinds;
 static bool wildCaught[WILD_MAX];
+static bool wildHidden[WILD_MAX]; // SPOILERS: a kind not seen yet shows as "?"
 // HERE lists the area's kinds under the facts: CAUGHT HERE's icon row is left out then.
 static bool hereAsList;
 
@@ -532,6 +533,7 @@ static void wing_refresh(const struct pd_game* g, const struct pd_snapshot* s) {
     wildCount = kinds > 0 ? pd_ui_wild_levels_here(g, s, wildSpecies, wildCaught, wildMin, wildMax, WILD_MAX) : 0;
     wildHere = here;
     wildKinds = kinds;
+    for (int i = 0; i < wildCount; i++) wildHidden[i] = pd_spoil_unseen(g, s, wildSpecies[i]);
     itemsLeft = pd_ui_area_items(g, s, false, itemNames, ITEMS_SHOWN);
     tmsLeft = pd_ui_area_items(g, s, true, tmNames, ITEMS_SHOWN);
     tipOk = pd_ui_area_tip(g, s, tip, sizeof(tip));
@@ -612,6 +614,11 @@ static bool wing_fact(const struct pd_game* g, const struct pd_snapshot* s, int 
 
 static int fact_height(const struct wing_fact* f) { return f->pips == WILD_ICONS ? WILD_ROW_H : 2 * 16 + 4; }
 
+// SPOILERS' stand-in for a kind not seen yet: a "?" in an icon's place.
+static void hidden_icon(struct pd_canvas* c, int x, int y, int h) {
+    pd_text(c, x + (PD_ICON - pd_text_width("?")) / 2, pd_text_y(y, h), "?", PD_MUTED, PD_MUTED_SHADOW);
+}
+
 // The area's icons in one row across w: a step apart (overlapping when they don't fit), as many as fit at 12 px.
 static void wild_icons(struct pd_canvas* c, const struct pd_game* g, int x, int y, int w) {
     int n = wildCount, step = PD_ICON;
@@ -622,7 +629,10 @@ static void wild_icons(struct pd_canvas* c, const struct pd_game* g, int x, int 
             n = (w - PD_ICON) / step + 1;
         }
     }
-    for (int i = 0; i < n; i++) pd_draw_mon_icon(c, g, wildSpecies[i], x + i * step, y, !wildCaught[i]);
+    for (int i = 0; i < n; i++) {
+        if (wildHidden[i]) hidden_icon(c, x + i * step, y, PD_ICON);
+        else pd_draw_mon_icon(c, g, wildSpecies[i], x + i * step, y, !wildCaught[i]);
+    }
 }
 
 static void draw_fact(struct pd_canvas* c, const struct wing_fact* row, int x, int y, int w) {
@@ -780,7 +790,8 @@ static void here_list(struct pd_canvas* c, const struct pd_game* g, int x, int y
     int fit = (bottom - y) / HERE_ROW;
     int shown = wildCount < fit ? wildCount : fit;
     for (int i = 0; i < shown; i++, y += HERE_ROW) {
-        row_icon(c, g, wildSpecies[i], x, y, !wildCaught[i]);
+        if (wildHidden[i]) hidden_icon(c, x, y, HERE_ROW);
+        else row_icon(c, g, wildSpecies[i], x, y, !wildCaught[i]);
         char lv[32];
         if (wildMin[i] > 0 && wildMax[i] > wildMin[i]) snprintf(lv, sizeof(lv), "Lv%d-%d", wildMin[i] % 1000, wildMax[i] % 1000);
         else if (wildMin[i] > 0) snprintf(lv, sizeof(lv), "Lv%d", wildMin[i] % 1000);
@@ -983,7 +994,8 @@ static int ready_to_evolve(struct pd_canvas* c, const struct pd_game* g, const s
         const struct pd_mon* m = &s->party[slot[i]];
         row_icon(c, g, m->species, x, y, false);
         char name[40], line[48];
-        pd_species_name(g, into[i], name, sizeof(name));
+        if (pd_spoil_unseen(g, s, into[i])) snprintf(name, sizeof(name), "???"); // SPOILERS
+        else pd_species_name(g, into[i], name, sizeof(name));
         snprintf(line, sizeof(line), "> %s", name);
         pd_text_fit(c, x + PD_ICON + 2, pd_text_y(y, HERE_ROW), w - PD_ICON - 2, line, PD_LABEL, PD_LABEL_SHADOW);
     }
@@ -1158,4 +1170,67 @@ void pd_ui_map_panel(struct pd_canvas* c, const struct pd_game* g, const struct 
     for (int i = 0; i < n; i++)
         cursor_pixels(c, rects[i].x * 8, rects[i].y * 8, rects[i].w * 8, rects[i].h * 8, blink,
                       g->kind == PD_GAME_GB ? PD_GB_INK : CURSOR);
+}
+
+// HOME's MAP card (the app's MiniMapPicture, wholeIfFits): the whole region at the largest whole scale that fits, else a
+// window round the player at one map pixel a canvas pixel. MAP's own view and crop are put back after.
+bool ui_map_window(struct pd_canvas* c, const struct pd_game* g, const struct pd_snapshot* s, int x, int y, int w, int h) {
+    const struct pd_map_art* art = pd_map_art(g);
+    if (!art || w < 8 || h < 8) return false;
+    char savedView[sizeof view], savedCrop[sizeof crop];
+    memcpy(savedView, &view, sizeof view);
+    memcpy(savedCrop, &crop, sizeof crop);
+    int savedW = mapW, savedH = mapH;
+    int playerPage = -1, ptx = 0, pty = 0;
+    bool hasPlayer = s->valid && pd_map_player_tile(g, s, &playerPage, &ptx, &pty);
+    int page = hasPlayer && playerPage < art->pages ? playerPage : 0;
+    const int16_t* k = art->crop[page];
+    bool cropped = k[2] > k[0] && k[3] > k[1];
+    mapW = art->w;
+    mapH = art->h;
+    crop.l = cropped ? k[0] : 0;
+    crop.t = cropped ? k[1] : 0;
+    crop.r = cropped ? k[2] : art->w;
+    crop.b = cropped ? k[3] : art->h;
+    int mw = crop.r - crop.l, mh = crop.b - crop.t;
+    int scale = w / mw < h / mh ? w / mw : h / mh;
+    if (scale >= 1) {
+        view.w = mw * scale;
+        view.h = mh * scale;
+    } else {
+        // A window round the player, as big as the card, the map's edges kept inside it.
+        view.w = w < mw ? w : mw;
+        view.h = h < mh ? h : mh;
+        int cx = crop.l + mw / 2, cy = crop.t + mh / 2;
+        if (hasPlayer && page == playerPage) {
+            cx = ptx * 8 + 4;
+            cy = pty * 8 + 4;
+        }
+        int l = cx - view.w / 2, t = cy - view.h / 2;
+        l = l < crop.l ? crop.l : l > crop.r - view.w ? crop.r - view.w : l;
+        t = t < crop.t ? crop.t : t > crop.b - view.h ? crop.b - view.h : t;
+        crop.l = l;
+        crop.t = t;
+        crop.r = l + view.w;
+        crop.b = t + view.h;
+    }
+    view.x = x + (w - view.w) / 2;
+    view.y = y + (h - view.h) / 2;
+    draw_page(c, art->page[page]);
+    if (hasPlayer && page == playerPage) {
+        struct pd_tile_rect rects[MAX_RECTS];
+        int p, n = pd_map_tiles(g, pd_map_player_section(g, s), &p, rects, MAX_RECTS);
+        for (int i = 0; i < n; i++)
+            cursor_pixels(c, rects[i].x * 8, rects[i].y * 8, rects[i].w * 8, rects[i].h * 8, false,
+                          g->kind == PD_GAME_GB ? PD_GB_INK : CURSOR);
+        int gender = s->gender == 1 ? 1 : 0;
+        pd_clip(c, view.x, view.y, view.w, view.h);
+        if (art->hasHead[gender]) draw_head(c, art->head[gender], ptx, pty);
+        pd_unclip(c);
+    }
+    memcpy(&view, savedView, sizeof view);
+    memcpy(&crop, savedCrop, sizeof crop);
+    mapW = savedW;
+    mapH = savedH;
+    return true;
 }

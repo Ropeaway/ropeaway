@@ -226,7 +226,8 @@ static void foe_strip(struct pd_ui* ui, struct pd_canvas* c, const struct battle
             pd_text(c, sx + (cell - pd_text_width(lv)) / 2, pd_text_y(y, cell), lv,
                     m->hp ? PD_LABEL : PD_MUTED, PD_NO_SHADOW);
         }
-        if (!d->source || shown) ui_add_hit(ui, sx, y, cell, cell, HIT_FOE_SLOT + i);
+        // SPOILERS: a trainer's Pokemon still in its ball can't be opened.
+        if ((!d->source && !pd_spoil_hiding()) || shown) ui_add_hit(ui, sx, y, cell, cell, HIT_FOE_SLOT + i);
     }
 }
 
@@ -556,8 +557,9 @@ static int focus_group(struct pd_canvas* c, const struct pd_game* g, int x, int 
     return (line + 1) * (LINE + 2);
 }
 
+// [hide]: a foe while SPOILERS hides: its types and matchups only (not its ability, item, stats or moves).
 static void focus_mon_page(struct pd_canvas* c, const struct battle_data* d, const struct focus_mon* f,
-                           const struct mon_view* other, bool hints, int ix, int iy, int iw, int ih) {
+                           const struct mon_view* other, bool hints, bool hide, int ix, int iy, int iw, int ih) {
     char buf[40], ability[32];
     const struct mon_view* m = &f->v;
     // The header: icon, name and types; ABILITY and HELD ITEM beside them. No HP or level.
@@ -573,6 +575,7 @@ static void focus_mon_page(struct pd_canvas* c, const struct battle_data* d, con
     if (*status) ui_status_badge(c, nameEnd + 4, ty + 1, m->status);
     bool roomy = right - split >= pd_text_width("HELD ITEM") + 60;
     focus_ability(d, f, ability, sizeof(ability));
+    if (hide) snprintf(ability, sizeof(ability), "???");
     int vx = split + pd_text(c, split, ty, "ABILITY", PD_MUTED, PD_MUTED_SHADOW) + 5;
     pd_text_fit(c, vx, ty, right - vx, ability, PD_VALUE, PD_VALUE_SHADOW);
     ty += LINE + 3;
@@ -582,7 +585,7 @@ static void focus_mon_page(struct pd_canvas* c, const struct battle_data* d, con
         if (m->type2 != m->type1 && m->type2 != PD_TYPE_NONE) bx += ui_type_badge(c, bx, ty + 2, m->type2) + 3;
     }
     if (f->pill && *f->pill && bx + pd_text_width(f->pill) + 6 <= split - 4) pill(c, bx + 1, ty, f->pill, VERDICT_GREY);
-    const char* item = f->item < 0 || d->source ? "-" : f->item == 0 ? "NONE" : pd_item_name(d->game, f->item);
+    const char* item = hide ? "???" : f->item < 0 || d->source ? "-" : f->item == 0 ? "NONE" : pd_item_name(d->game, f->item);
     vx = split + pd_text(c, split, ty, roomy ? "HELD ITEM" : "ITEM", PD_MUTED, PD_MUTED_SHADOW) + 5;
     pd_text_fit(c, vx, ty, right - vx, item && *item ? item : "-", PD_VALUE, PD_VALUE_SHADOW);
     int y = iy + (PD_ICON + 4 > 2 * LINE + 4 ? PD_ICON + 4 : 2 * LINE + 4);
@@ -590,7 +593,10 @@ static void focus_mon_page(struct pd_canvas* c, const struct battle_data* d, con
     y += RULE;
 
     // The stats, two columns of three, with their stage pills.
-    if (f->hasStats || f->hasStages) {
+    if (hide) {
+        pd_text_fit(c, ix, y, iw, "SPOILERS KEEP ITS STATS BACK", PD_MUTED, PD_MUTED_SHADOW);
+        y += LINE;
+    } else if (f->hasStats || f->hasStages) {
         static const char* const NAMES[5] = { "ATTACK", "DEFENSE", "SPEED", "SP. ATK", "SP. DEF" };
         int cw = (iw - 12) / 2;
         for (int i = 0; i < 5; i++)
@@ -626,7 +632,9 @@ static void focus_mon_page(struct pd_canvas* c, const struct battle_data* d, con
     int extra = lines > nGroups ? 1 : 0;
     int groupH = nGroups ? (nGroups + extra) * (LINE + 2) + RULE : 0;
     int movesH = iy + ih - y - groupH;
-    if (m->moves[0] || m->moves[1] || m->moves[2] || m->moves[3]) {
+    if (hide) {
+        pd_text_fit(c, ix, y, iw, "SPOILERS KEEP ITS MOVES BACK", PD_MUTED, PD_MUTED_SHADOW);
+    } else if (m->moves[0] || m->moves[1] || m->moves[2] || m->moves[3]) {
         int gap = 4, bw = (iw - gap) / 2, bh = (movesH - gap) / 2;
         for (int i = 0; i < PD_NUM_MOVES; i++)
             move_cell(c, d, ix + (i % 2) * (bw + gap), y + (i / 2) * (bh + gap), bw, bh, m->moves[i], m->pp[i],
@@ -683,7 +691,7 @@ static void focus_column(struct pd_ui* ui, struct pd_canvas* c, const struct bat
                     PD_NO_SHADOW);
         }
         if (yours) ui_add_hit(ui, cx, y, cell, cell, HIT_FOCUS_OWN + i);
-        else if (!d->source || shown) ui_add_hit(ui, cx, y, cell, cell, HIT_FOE_SLOT + i);
+        else if ((!d->source && !pd_spoil_hiding()) || shown) ui_add_hit(ui, cx, y, cell, cell, HIT_FOE_SLOT + i);
     }
 }
 
@@ -727,8 +735,8 @@ static void focus_page(struct pd_ui* ui, struct pd_canvas* c, const struct battl
     int ix = x + f + 4, iy = top + f + 2, iw = pw - 2 * (f + 4), ih = h - 2 * (f + 2);
     int cx0 = c->cx0, cy0 = c->cy0, cx1 = c->cx1, cy1 = c->cy1;
     pd_clip(c, ix, iy, iw, ih);
-    if (yours) focus_mon_page(c, d, &you, haveFoe ? &foe.v : NULL, hints, ix, iy, iw, ih);
-    else focus_mon_page(c, d, &foe, &youOut, hints, ix, iy, iw, ih);
+    if (yours) focus_mon_page(c, d, &you, haveFoe ? &foe.v : NULL, hints, false, ix, iy, iw, ih);
+    else focus_mon_page(c, d, &foe, &youOut, hints, pd_spoil_hiding(), ix, iy, iw, ih);
     c->cx0 = cx0, c->cy0 = cy0, c->cx1 = cx1, c->cy1 = cy1;
     if (column) focus_column(ui, c, d, s, x + pw + 6, top, colW, h, yours, viewed, haveFoe, controls);
 }
@@ -1025,7 +1033,8 @@ static int foe_extras(struct pd_canvas* c, const struct wing* w, int x, int y, i
     if (w->foeF.hasStats) {
         char ability[32];
         focus_ability(w->d, &w->foeF, ability, sizeof(ability));
-        const char* item = w->foeF.item < 0 || w->d->source ? "" : w->foeF.item == 0 ? "NO ITEM"
+        if (pd_spoil_hiding()) snprintf(ability, sizeof(ability), "???"); // SPOILERS: not its ability or item
+        const char* item = pd_spoil_hiding() || w->foeF.item < 0 || w->d->source ? "" : w->foeF.item == 0 ? "NO ITEM"
                                                                                       : pd_item_name(w->d->game, w->foeF.item);
         int half = iw / 2;
         pd_text_fit(c, x, y, half - 4, ability, PD_LABEL, PD_LABEL_SHADOW);

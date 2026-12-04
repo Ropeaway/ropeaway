@@ -10,6 +10,7 @@
 const char* const pd_filter_names[PD_FILTERS] = {"OFF", "LCD", "LCD PAPER", "SCANLINES", "CRT", "SUBPIXEL"};
 const char* const pd_grid_names[PD_GRIDS] = {"SOFT", "MEDIUM", "STRONG"};
 bool pd_settings_expand_default = false;
+bool pd_settings_has_home = true;
 bool pd_settings_dark_default = false;
 const int PD_BACKUP_KEEPS[PD_BACKUP_KEEP_COUNT] = {1, 3, 5, 10, 20, 50};
 int (*pd_settings_system_dark)(void) = NULL;
@@ -145,12 +146,26 @@ static bool int_in(const char* v, int lo, int hi, int* out) {
     return true;
 }
 
+int pd_settings_with_home(int tabBar) {
+    // The bar's order (pd_ui.c's UI_BAR_CHOICE): HOME, then the old pick, cut to the bar's five (the last goes under MORE).
+    static const int ORDER[] = { PD_TAB_HOME, PD_TAB_PARTY, PD_TAB_DEX, PD_TAB_MAP, PD_TAB_BAG, PD_TAB_BOXES,
+                                 PD_TAB_GUIDE, PD_TAB_NUZLOCKE, PD_TAB_HUNT, PD_TAB_CARD, PD_TAB_STATES,
+                                 PD_TAB_ACHIEVEMENTS };
+    int out = 1 << PD_TAB_HOME, n = 1;
+    for (int i = 1; i < (int) (sizeof(ORDER) / sizeof(ORDER[0])) && n < PD_MAX_BAR_TABS; i++)
+        if (tabBar >> ORDER[i] & 1) {
+            out |= 1 << ORDER[i];
+            n++;
+        }
+    return out;
+}
+
 bool pd_settings_load(struct pd_settings* s, const char* path) {
     pd_settings_defaults(s);
     FILE* f = fopen(path, "r");
     if (!f) return false;
     char line[128];
-    bool filterSeen = false;
+    bool filterSeen = false, tabsSeen = false, homeSeen = false;
     while (fgets(line, sizeof(line), f)) {
         char* eq = strchr(line, '=');
         if (!eq) continue;
@@ -187,7 +202,16 @@ bool pd_settings_load(struct pd_settings* s, const char* path) {
             if (int_in(value, 0, 1, &on)) s->wildOff = on;
         } else if (!strcmp(key, "tabs")) {
             int bits;
-            if (int_in(value, 1, (1 << PD_TAB_COUNT) - 1, &bits)) s->tabBar = bits;
+            if (int_in(value, 1, (1 << PD_TAB_COUNT) - 1, &bits)) {
+                s->tabBar = bits;
+                tabsSeen = true;
+            }
+        } else if (!strcmp(key, "tabshome")) {
+            homeSeen = true;
+        } else if (!strcmp(key, "homehidden")) {
+            int_in(value, 0, PD_HOME_CARDS_ALL, &s->homeHidden);
+        } else if (!strcmp(key, "homeshortcuts")) {
+            int_in(value, 0, (1 << PD_TAB_COUNT) - 1, &s->homeShortcuts);
         } else if (!strcmp(key, "hud")) {
             int on;
             if (int_in(value, 0, 1, &on)) s->hud = on;
@@ -302,12 +326,14 @@ bool pd_settings_load(struct pd_settings* s, const char* path) {
                     : !strcmp(key, "mute") ? &s->gameMuted
                     : !strcmp(key, "aspectpicked") ? &s->aspectPicked : !strcmp(key, "autorun") ? &s->autoRun : !strcmp(key, "updatecheck") ? &s->updateCheck
                     : !strcmp(key, "dim") ? &s->dimCompanion : !strcmp(key, "savesbeside") ? &s->savesBeside
-                    : !strcmp(key, "reducemotion") ? &s->reduceMotion : !strcmp(key, "levelcap") ? &s->levelCap : !strcmp(key, "instanttext") ? &s->instantText : !strcmp(key, "reusabletms") ? &s->reusableTms : !strcmp(key, "tradeevos") ? &s->tradeEvolutions : !strcmp(key, "resume") ? &s->resumeGames : !strcmp(key, "rumble") ? &s->rumble : !strcmp(key, "nopchints") ? &s->hidePcHints
+                    : !strcmp(key, "reducemotion") ? &s->reduceMotion : !strcmp(key, "levelcap") ? &s->levelCap : !strcmp(key, "instanttext") ? &s->instantText : !strcmp(key, "reusabletms") ? &s->reusableTms : !strcmp(key, "tradeevos") ? &s->tradeEvolutions : !strcmp(key, "quickhatch") ? &s->quickHatch : !strcmp(key, "nowildpin") ? &s->wildPinOff : !strcmp(key, "resume") ? &s->resumeGames : !strcmp(key, "rumble") ? &s->rumble : !strcmp(key, "nopchints") ? &s->hidePcHints
                     : !strcmp(key, "boxart") ? &s->boxartAuto : NULL;
             if (b && int_in(value, 0, 1, &on)) *b = on;
         }
     }
     fclose(f);
+    // A tab bar picked before HOME existed gets HOME first, once (tabshome: saved since, so a HOME taken off stays off).
+    if (tabsSeen && !homeSeen && pd_settings_has_home) s->tabBar = pd_settings_with_home(s->tabBar);
     // FILTER: a settings.ini from before it had kinds keeps its LCD mask as SUBPIXEL.
     if (!filterSeen && s->lcdFilter) s->filter = PD_FILTER_SUBPIXEL;
     s->lcdFilter = s->filter == PD_FILTER_SUBPIXEL;
@@ -328,6 +354,7 @@ bool pd_settings_save(const struct pd_settings* s, const char* path) {
             s->screenMode, s->ffSpeed, s->guideNotice, s->aspect, s->autoZoom ? 1 : 0, s->wildOff ? 1 : 0, s->tabBar,
             s->hud ? 1 : 0, s->hudHidden, s->quickGrid ? 1 : 0, s->filter == PD_FILTER_SUBPIXEL ? 1 : 0);
     fprintf(f, "filter=%d\ngrid=%d\n", s->filter, s->grid);
+    fprintf(f, "tabshome=1\nhomehidden=%d\nhomeshortcuts=%d\n", s->homeHidden, s->homeShortcuts);
     fprintf(f, "hudlayout=%d\nhudlook=%d\nhudsize=%d\n", s->hudLayout, s->hudLook, s->hudSize);
     fprintf(f, "view=%d\npanellock=%d\n", s->companionView, s->panelLocked ? 1 : 0);
     fprintf(f, "shinyodds=%d\n", s->shinyOdds);
@@ -336,8 +363,9 @@ bool pd_settings_save(const struct pd_settings* s, const char* path) {
             s->rewind ? 1 : 0, s->runIndoors ? 1 : 0);
     fprintf(f, "battlespeed=%d\ntextspeed=%d\nmenuspeed=%d\nbikespeed=%d\nsurfspeed=%d\n", s->sceneSpeed[0], s->sceneSpeed[1],
             s->sceneSpeed[2], s->sceneSpeed[3], s->sceneSpeed[4]);
-    fprintf(f, "instanttext=%d\nreusabletms=%d\ntradeevos=%d\n", s->instantText ? 1 : 0, s->reusableTms ? 1 : 0,
-            s->tradeEvolutions ? 1 : 0);
+    fprintf(f, "instanttext=%d\nreusabletms=%d\ntradeevos=%d\nquickhatch=%d\n", s->instantText ? 1 : 0, s->reusableTms ? 1 : 0,
+            s->tradeEvolutions ? 1 : 0, s->quickHatch ? 1 : 0);
+    fprintf(f, "nowildpin=%d\n", s->wildPinOff ? 1 : 0);
     fprintf(f, "quickbtn=%d\ncompanionbtn=%d\nhudbtn=%d\n", s->quickBtn, s->companionBtn, s->hudBtn);
     fprintf(f, "levelcap=%d\nresume=%d\nrumble=%d\nbatterysaver=%d\n", s->levelCap ? 1 : 0, s->resumeGames ? 1 : 0,
             s->rumble ? 1 : 0, s->batterySaver);

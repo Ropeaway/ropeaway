@@ -19,6 +19,7 @@
 
 struct pd_layout_option; // pd_layout_pick.h
 struct pd_nuzlocke;      // pd_nuzlocke.h
+struct pd_hunts;         // pd_hunt.h
 
 #define PD_UI_WIDTH 320
 #define PD_UI_HEIGHT 240
@@ -36,6 +37,8 @@ enum pd_tab {
     PD_TAB_BOXES,
     PD_TAB_NUZLOCKE,
     PD_TAB_ACHIEVEMENTS,
+    PD_TAB_HOME, // appended: TAB BAR's stored bits keep their places
+    PD_TAB_HUNT, // SHINY HUNT (appended the same way)
     PD_TAB_COUNT,
 };
 
@@ -102,6 +105,9 @@ struct pd_settings {
     bool dayNight;   // DAY AND NIGHT (off): the overworld outdoors follows the clock (hasDayNight hosts)
     bool wildOff;    // WILD ENCOUNTERS off (hosts that can: the Linux host's quick menu)
     int tabBar;      // TAB BAR: a bit per enum pd_tab on the bar (PARTY .. DEX, CARD); the rest open from MORE
+    int homeHidden;    // SETTINGS > HOME TAB: a bit per PD_HOME_CARD_* left off HOME (0 = every card) ...
+    int homeShortcuts; // ... and its shortcuts: 0 = PD_HOME_SHORTCUTS_DEFAULT, else PD_HOME_SHORTCUTS_SET and a bit per
+                       // enum pd_tab (at most PD_HOME_MAX_SHORTCUTS, in the bar's order)
     bool showPerf;   // FPS / CPU in the corner of the game (hosts with hasPerf)
     bool hud;        // HUD over the overworld (hosts with hasHud) ...
     int hudHidden;   // ... less these parts: a bit per enum pd_hud_part
@@ -117,6 +123,8 @@ struct pd_settings {
     bool instantText; // INSTANT TEXT: a text box's words appear at once (pd_rom_tweaks.c)
     bool reusableTms; // REUSABLE TMS: a TM stays in the bag after it teaches a move
     bool tradeEvolutions; // TRADE EVOS: a Pokémon that evolves by trading gets EVOLVE on its summary
+    bool quickHatch;      // QUICK HATCH: an Egg in the party gets HATCH on its summary (off at first)
+    bool wildPinOff;      // WILD PIN off (on at first): no PIN on GUIDE > HERE's wild rows
     int shinyOdds;        // SHINY ODDS: an index into PD_SHINY_LABELS, 0 = NORMAL
     int batterySaver; // BATTERY SAVER: enum pd_battery_saver
     bool hidePcHints; // CONTROL HINTS off: no controls in the bar under a PC game's picture
@@ -227,11 +235,23 @@ extern const char* const PD_GAME_SPEEDS[PD_GAME_SPEED_COUNT];
 
 // TAB BAR: at most this many tabs beside the gear (the app's MAX_BAR_TABS).
 #define PD_MAX_BAR_TABS 5
-#define PD_TAB_BAR_DEFAULT (1 << PD_TAB_PARTY | 1 << PD_TAB_DEX | 1 << PD_TAB_MAP | 1 << PD_TAB_BAG | 1 << PD_TAB_GUIDE)
+#define PD_TAB_BAR_DEFAULT (1 << PD_TAB_HOME | 1 << PD_TAB_PARTY | 1 << PD_TAB_DEX | 1 << PD_TAB_MAP | 1 << PD_TAB_BAG)
+
+// HOME's cards (the app's HomeCard) and its shortcuts (HomeTab.DEFAULT_SHORTCUTS: the tabs that start off the bar).
+enum { PD_HOME_CARD_PARTY = 1, PD_HOME_CARD_MAP = 2, PD_HOME_CARD_TRAINER = 4, PD_HOME_CARDS_ALL = 7 };
+#define PD_HOME_MAX_SHORTCUTS 6
+#define PD_HOME_SHORTCUTS_SET (1 << PD_TAB_HOME) // HOME is never its own shortcut: its bit says the player picked
+// The shortcuts in use: the player's pick, else the default.
+#define PD_HOME_SHORTCUTS_DEFAULT (1 << PD_TAB_BOXES | 1 << PD_TAB_GUIDE | 1 << PD_TAB_NUZLOCKE | 1 << PD_TAB_CARD | \
+                                   1 << PD_TAB_STATES | 1 << PD_TAB_ACHIEVEMENTS)
+static inline int PD_HOME_SHORTCUTS(const struct pd_settings* s) {
+    return s && s->homeShortcuts ? s->homeShortcuts & ~PD_HOME_SHORTCUTS_SET : PD_HOME_SHORTCUTS_DEFAULT;
+}
 
 // The HUD's parts (the app's FieldHudPart, in its order) and SETTINGS > HUD's LAYOUT / LOOK / SIZE
 // (FieldHudSettings.kt). The buttons (PC, BAG, WILD) are reached with the HUD hotkey on a host without touch.
-enum pd_hud_part { PD_HUD_PARTY, PD_HUD_MAP, PD_HUD_BALLS, PD_HUD_REPEL, PD_HUD_PC, PD_HUD_BAG, PD_HUD_WILD, PD_HUD_PARTS };
+enum pd_hud_part { PD_HUD_PARTY, PD_HUD_MAP, PD_HUD_BALLS, PD_HUD_REPEL, PD_HUD_PC, PD_HUD_BAG, PD_HUD_WILD, PD_HUD_HUNT,
+                   PD_HUD_PARTS };
 enum pd_hud_layout { PD_HUD_CORNERS, PD_HUD_CORNERS_2, PD_HUD_RAILS, PD_HUD_DOCK, PD_HUD_LAYOUTS };
 enum pd_hud_look { PD_HUD_GLASS, PD_HUD_WHITE_GLASS, PD_HUD_WINDOW, PD_HUD_LOOKS };
 enum pd_hud_size { PD_HUD_SMALL, PD_HUD_NORMAL, PD_HUD_LARGE, PD_HUD_SIZES };
@@ -262,6 +282,12 @@ enum pd_action {
     PD_ACTION_FLY_TO,    // ... and the pick: ui.flyPick
     PD_ACTION_PER_GAME,  // THIS GAME ONLY flipped (host->perGame says which way it was)
     PD_ACTION_TRADE_EVOLVE, // TRADE EVOLUTIONS: EVOLVE on ui.summarySlot's Pokémon
+    PD_ACTION_QUICK_HATCH,  // QUICK HATCH: HATCH on ui.summarySlot's Egg, confirmed
+    PD_ACTION_WILD_PIN,     // WILD PIN: PIN on a HERE row, ui.pinSpecies by ui.pinMethod (enum pd_pin_method)
+    PD_ACTION_WILD_UNPIN,   // ... UNPIN
+    PD_ACTION_CHEATS_CHANGED, // CHEATS: a code or a BUILT IN flipped or removed in ui.cheats (save it, hand it to the core)
+    PD_ACTION_CHEAT_PASTE,    // CHEATS' ADD FROM CLIPBOARD
+    PD_ACTION_CHEAT_IMPORT,   // CHEATS' IMPORT FILE: ui.cheatFiles[ui.cheatImport]
 };
 
 // A party slot in USE / GIVE's pick: dimmed, or which of its moves it would help.
@@ -345,6 +371,8 @@ struct pd_host_info {
     struct pd_state_slot slots[PD_STATE_SLOTS];
     bool undoSave, undoLoad; // STATES' UNDO has something to put back
     bool hasCheats;          // the game has a .cheats file
+    char clock[8];           // HOME's status bar: the time now ("14:05"), empty = none
+    unsigned newTags;        // PD_NEW_* bits whose rows carry NEW (pd_new_tags)
     bool hasRomTweaks;       // the host can patch the ROM: the INSTANT TEXT and REUSABLE TMS rows
     bool instantTextFits;    // the ROM's text code is known
     bool reusableTmsFits;    // the ROM's code that uses a TM up is known
@@ -352,7 +380,14 @@ struct pd_host_info {
     bool hasTradeEvos;       // the host shows TRADE EVOS (N/A unless tradeEvoFits)
     bool tradeEvoFits;       // the game's evolution code is known
     int evolveTarget[6];     // what each party slot would become by trade now (0 = no EVOLVE)
+    bool hasQuickHatch;      // the host shows QUICK HATCH (N/A unless quickHatchFits)
+    bool quickHatchFits;     // the game's daycare step counter and party functions are known (Emerald)
+    bool hasWildPin;         // the host shows WILD PIN (N/A unless wildPinFits)
+    bool wildPinFits;        // the game's wild tables can be pinned (pd_wild_pin_offered)
+    int wildPinSpecies;      // the species pinned on the player's map (0 = none) ...
+    int wildPinMethod;       // ... and its enum pd_pin_method
     int slotSelected;
+    long long nowMs;         // the time (epoch ms), for SHINY HUNT's dates; 0 = unknown
 };
 
 #define PD_UI_MAX_HITS 64
@@ -389,6 +424,11 @@ enum pd_overlay {
     PD_OVERLAY_PICK_ZOOM,  // ZOOM's pick-list (the host's zoom steps)
     PD_OVERLAY_NUZ_PICK,    // NUZLOCKE: an encounter's CAUGHT / MISSED / NOT USED (ui->nuzKey: its area)
     PD_OVERLAY_NUZ_CONFIRM, // NUZLOCKE: a Pokemon marked fainted or brought back, or NEW RUN (ui->nuzConfirm)
+    PD_OVERLAY_CHEAT_FILES, // CHEATS' IMPORT FILE: ui->cheatFiles
+    PD_OVERLAY_CONFIRM_HATCH, // QUICK HATCH's question
+    PD_OVERLAY_HUNT_PICK,    // SHINY HUNT: a pick-list (ui->huntPick says which)
+    PD_OVERLAY_HUNT_CONFIRM, // SHINY HUNT: FOUND IT or DELETE asked (ui->huntConfirm)
+    PD_OVERLAY_SPOILERS,     // SPOILERS' question (pd_spoil->asking): NO SPOILERS / SHOW EVERYTHING
 };
 
 // Optional presentation data for another emulator; IDs stay native to that backend.
@@ -588,8 +628,27 @@ struct pd_ui {
     const struct pd_boxes* boxes;
     // NUZLOCKE: the host's tracker for this game (NULL = no tab), its list's scroll and the row being changed.
     struct pd_nuzlocke* nuzlocke;
+    // CHEATS (hosts with hasCheats and fullSettings): this game's list, its page in SETTINGS, the files IMPORT FILE
+    // offers (the host's, names only) and the pick.
+    struct pd_cheats* cheats;
+    bool cheatRemoving;
+    const char* cheatFiles[16];
+    int cheatFileCount, cheatImport;
+    const char* cheatNote; // a line under the page's rows (the host's last result), or NULL
     int nuzScroll, nuzKey, nuzConfirm;
+    // SHINY HUNT: the host's hunts for this game (NULL = no tab), its OPTIONS page open, the list's scroll, the
+    // pick-list or question up, the earlier hunt it's about (its id) and the time from the last draw.
+    struct pd_hunts* hunts;
+    bool huntOptions;
+    int huntScroll, huntPick, huntConfirm;
+    long long huntKey, huntNow;
+    unsigned newTags; // the host's PD_NEW_* bits as of the last draw (for the overlays, which get no host)
     bool summaryEvolve; // the open summary's Pokémon gets EVOLVE (set from host->evolveTarget)
+    bool summaryHatch;  // ... an Egg in the party gets HATCH (QUICK HATCH)
+    // WILD PIN: GUIDE > HERE's PINs this draw (set from the host), and the row a tap asked for (PD_ACTION_WILD_PIN).
+    bool guidePins;
+    int guidePinned, guidePinnedMethod;
+    int pinSpecies, pinMethod;
     bool boxMoves;   // WITHDRAW / DEPOSIT / SWAP work here
     int boxShown, boxSlot, boxSummary, boxPartySlot, boxTarget;
     bool boxSwapPick, boxDepositing;
@@ -637,6 +696,7 @@ struct pd_ui {
     int sceneRow; // PD_OVERLAY_PICK_SCENE: which scene (PD_SCENE_*)
     bool steadyOffered; // FF MUSIC's row last drawn offered STEADY
     bool moreOpened; // the open tab came from MORE (BACK doesn't send the CARD to SETTINGS then)
+    bool homeOpened; // the open tab came from HOME (a card or a shortcut): BACK goes back to HOME
     int settingsNavId, settingsNavCount, settingsNavHeight;
     struct { int id, top; } settingsNav[PD_UI_MAX_HITS];
     int settingsScroll; // SETTINGS' list, in canvas pixels

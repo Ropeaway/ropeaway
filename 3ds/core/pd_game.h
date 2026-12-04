@@ -69,6 +69,7 @@ enum pd_guide_id {
     PD_GUIDE_GB_CRYSTAL,
     PD_GUIDE_LETS_GO,
     PD_GUIDE_MONOMYTH,
+    PD_GUIDE_MONOMYTH_V1_2,
     PD_GUIDE_GB_POLISHED,
     PD_GUIDE_GB_YELLOW_LEGACY,
     PD_GUIDE_GB_CRYSTAL_LEGACY,
@@ -151,7 +152,8 @@ struct pd_battle_layout {
 };
 extern const struct pd_battle_layout pd_battle_layout_vanilla, pd_battle_layout_expansion, pd_battle_layout_tmt2,
     pd_battle_layout_team_rocket, pd_battle_layout_team_rocket_v3, pd_battle_layout_wishes, pd_battle_layout_petalburg, pd_battle_layout_rowe, pd_battle_layout_soulgold,
-    pd_battle_layout_elite_redux, pd_battle_layout_monomyth;
+    pd_battle_layout_elite_redux, pd_battle_layout_monomyth, pd_battle_layout_gen3_evolved,
+    pd_battle_layout_recordkeepers;
 
 struct pd_gb_config;
 struct pd_game_entry;
@@ -491,5 +493,7 @@ void pd_game_identify(struct pd_game* g);
 // pd_game_identify without its side effect on the shared look (pd_look_apply): for a ROM looked at but not played (the
 // desktop's game list support tags, the save editor), so the screen's DARK MODE and theme stay as they are.
 void pd_game_identify_quiet(struct pd_game* g);
+// WILD PIN's retail slice (pd_wild_pin.c): retail English FireRed rev 1, LeafGreen rev 0 / 1, Emerald, Monomyth v1.0 / v1.1.
+bool pd_game_wild_pin_base(const struct pd_game* g);
 
 #endif

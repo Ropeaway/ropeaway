@@ -11,6 +11,9 @@
 #include "pd_romart.h"
 #include "pd_settings.h"
 #include "pd_rom_tweaks.h"
+#include "pd_wild_pin.h"
+#include "pd_hunt.h"
+#include "pd_spoilers.h"
 #include "pd_ui.h"
 #include "pd_icon.h"
 #include "pd_experience.h"
@@ -45,6 +48,9 @@
 #include "hud.h"
 #include "pd_dex.h"
 #include "pd_nuzlocke.h"
+#include "pd_cheats.h"
+#include "pd_new.h"
+#include "../app/src/main/cpp/pk_cheats.h"
 #include "pd_guide.h"
 #include "../app/src/main/cpp/pk_call.h"
 #include "../app/src/main/cpp/pk_host.h"
@@ -59,6 +65,7 @@
 #include "pc_companion_rb.h"
 #include "pc_standins_rb.h"
 #include <sys/stat.h>
+#include <ctype.h>
 #ifdef _WIN32
 #include <SDL_syswm.h>
 #include <windows.h>
@@ -1795,6 +1802,23 @@ static uint32_t bezelSavedAt; // the last save (the game's, or a state): the bez
 static uint32_t gameSavedAt;  // the game's own last save this run, else when the game started: LAST SAVED
 static bool gameSavedYet;     // the game has saved since it started
 static struct pd_nuzlocke nuzlocke; // NUZLOCKE's run (nuz_load / nuz_store below)
+static struct pd_hunts hunts;       // SHINY HUNT: the running game's hunts (hunts_load / hunts_store below)
+static bool huntsOn;                // the running game has them (pd_hunts_supports)
+static struct pd_spoilers spoilers; // SPOILERS: the running game's (pd_spoil while a supported game runs)
+/* The wall clock in ms, steady between two reads (a hunt's id, its play time): the epoch at start plus SDL's ticks. */
+static int64_t epoch_ms(void) {
+  static int64_t base;
+  static uint64_t ticks0;
+  if (!base) {
+    base = (int64_t)time(NULL) * 1000;
+    ticks0 = SDL_GetTicks64();
+  }
+  return base + (int64_t)(SDL_GetTicks64() - ticks0);
+}
+/* SHINY HUNT's guard: LOAD STATE and RESTART GAME wait while a shiny is out (its battle, and a few seconds after). */
+static bool hunt_holds(void) { return huntsOn && pd_hunts_load_held(&hunts, epoch_ms()); }
+#define HUNT_LOAD_HELD "A shiny is out: LOAD STATE waits a moment"
+#define HUNT_RESTART_HELD "A shiny is out: RESTART waits a moment"
 static int bezelFf;           // fast-forward's speed while it runs, in percent, else 0
 static int bezelPacePct = 100; // the game's speed off fast-forward, in percent
 static uint32_t zoomChangedAt; // when the zoom last changed (ZOOM shows a few seconds after)
@@ -3045,6 +3069,23 @@ static void slot_path(char *out, size_t n, const char *root, const char *name, i
   else
     snprintf(out, n, "%s/states/%s.%d.ss", root, name, slot);
 }
+/* HOME's status bar: the time and, on a machine with a battery, its charge (also SETTINGS' title). Read once a second. */
+static void home_status(struct pd_host_info *host) {
+  static Uint32 last;
+  Uint32 now = SDL_GetTicks();
+  if (last && now - last < 1000)
+    return;
+  last = now ? now : 1;
+  time_t t = time(NULL);
+  struct tm *lt = localtime(&t);
+  if (lt)
+    snprintf(host->clock, sizeof host->clock, "%02d:%02d", lt->tm_hour, lt->tm_min);
+  else
+    host->clock[0] = 0;
+  int pct = -1;
+  SDL_PowerState ps = SDL_GetPowerInfo(NULL, &pct);
+  host->batteryPct = ps == SDL_POWERSTATE_NO_BATTERY || ps == SDL_POWERSTATE_UNKNOWN ? -1 : pct;
+}
 static void slots_read(struct pd_host_info *host, const char *root, const char *name) {
   for (int i = 0; i < PD_STATE_SLOTS; i++) {
     struct pd_state_slot *out = &host->slots[i];
@@ -3108,6 +3149,8 @@ static bool state(struct mCore *c, const char *path, bool save) {
     pk_heal_rtc(c);
     pk_wide_reset(); // EXPAND's RAM history is from before the jump
     wideReady = false;
+    if (huntsOn)
+      pd_hunts_state_loaded(&hunts); // a RESETS hunt's next try is the first Pokemon read from here
   }
   if (save) {
     if (ok)
@@ -3472,6 +3515,36 @@ static void tweak_apply(struct mCore *c, const uint8_t *rom, const struct pd_twe
       c->rawWrite8(c, 0x08000000u + p->writes[i].at + (uint32_t)b, -1, on ? p->writes[i].value[b] : rom[p->writes[i].at + (uint32_t)b]);
 }
 
+// WILD PIN (pd_wild_pin.c): the pin that's in (blockCount 0 = none), written over the running ROM's copy the way the
+// tweaks are; the file's bytes go back when it ends. pinHold keeps achievements paused through the wild battle it ended
+// at, pinWasBattling is the last frame's battle (a battle's start ends a pin).
+static struct pd_wild_pin wildPin;
+static bool pinHold, pinWasBattling;
+// Puts a pin's blocks in (only where the file's bytes still have the CRC it was made from) or the file's bytes back.
+static bool pin_put(struct mCore *c, const uint8_t *rom, size_t len, const struct pd_wild_pin *p, bool on) {
+  for (int k = 0; on && k < p->blockCount; k++) {
+    const struct pd_pin_block *b = &p->blocks[k];
+    uint32_t at = b->addr - 0x08000000u;
+    if (b->addr < 0x08000000u || (size_t)at + (size_t)b->size > len || pd_crc32(rom + at, (size_t)b->size) != b->crc)
+      return false;
+  }
+  for (int k = 0; k < p->blockCount; k++) {
+    const struct pd_pin_block *b = &p->blocks[k];
+    uint32_t at = b->addr - 0x08000000u;
+    if ((size_t)at + (size_t)b->size > len)
+      continue;
+    for (int i = 0; i < b->size; i++)
+      c->rawWrite8(c, b->addr + (uint32_t)i, -1, on ? b->data[i] : rom[at + (uint32_t)i]);
+  }
+  return true;
+}
+static void pin_end(struct mCore *c, const uint8_t *rom, size_t len) {
+  if (!wildPin.blockCount)
+    return;
+  pin_put(c, rom, len, &wildPin, false);
+  memset(&wildPin, 0, sizeof wildPin);
+}
+
 static void audio_rate(struct mCore *c, double gameHz, double speed) {
   double rate = 32768;
   if (vsyncPaced && audio && screenHz > 0) {
@@ -3633,6 +3706,19 @@ extern int pd_ds_rewind_on;
 extern int pd_ds_ui_size, pd_ds_wing_room, pd_ds_theme;
 extern bool pd_ds_dark, pd_ds_expand, pd_ds_auto_zoom, pd_ds_ff_audio;
 extern int pd_ds_ff_speed;
+extern bool pd_ds_cheats;
+extern void (*pd_ds_cheats_saved)(bool);
+/* CHEATS' master switch flipped on a DS game's page: kept in settings.ini, as the GBA companion keeps it. */
+static void ds_cheats_saved(bool on) {
+  char cfg[1100];
+  struct pd_settings st;
+  snprintf(cfg, sizeof cfg, "%s/settings.ini", root);
+  pd_settings_load(&st, cfg);
+  if (st.cheats != on) {
+    st.cheats = on;
+    pd_settings_save(&st, cfg);
+  }
+}
 static bool ds_rewind_held(void) { return rewindHeld || rewindKey; }
 static bool ds_running(void) { return running != 0; }
 #endif
@@ -3793,6 +3879,147 @@ static bool saver_active(void) {
   }
   return onBattery;
 }
+/* CHEATS (pd_cheats.h, the app's GameCheats): a GBA game's codes in DATA/cheats/<CRC32>.cheats (its BUILT IN picks in
+ * <CRC32>.cheats.builtin), handed to mGBA's cheat engine as the enabled ones only while CHEATS is on (pk_cheats.c), so
+ * with none on the ROM is the file again. BUILT IN runs between frames. Achievements pause while any is on. */
+static struct pd_cheats cheats;
+static struct pd_builtin_session cheatSession;
+static bool cheatsMaster; // what the core was last handed: CHEATS on
+static char cheatFileNames[16][200];
+static char cheatNote[160];
+static void cheats_dir(char *out, size_t n) { snprintf(out, n, "%s/cheats", root); }
+static bool write_memory(void *ctx, uint32_t a, const void *in, size_t n) {
+  struct mCore *c = ctx;
+  // EWRAM and IWRAM only: what BUILT IN writes.
+  if (a < 0x02000000 || a >= 0x03008000 || n > 0x03008000 - a)
+    return false;
+  const uint8_t *p = in;
+  for (size_t i = 0; i < n; i++)
+    c->busWrite8(c, a + (uint32_t)i, p[i]);
+  return true;
+}
+static void cheats_hand(struct mCore *c, bool master) {
+  cheatsMaster = master;
+  char *text = master ? pd_cheats_write(&cheats, true) : NULL;
+  int sets = pk_cheats_apply(c, text, text ? strlen(text) : 0);
+  if (sets < 0)
+    fprintf(stderr, "pokedaisy: mGBA couldn't read a cheat\n");
+  free(text);
+}
+static void cheats_start(struct mCore *c, uint32_t crc, const struct pd_config *cfg, bool master) {
+  pd_cheats_free(&cheats);
+  pd_cheats_init(&cheats, false);
+  memset(&cheatSession, 0, sizeof cheatSession);
+  cheatNote[0] = 0;
+  char dir[1100], path[1200];
+  cheats_dir(dir, sizeof dir);
+  pd_cheats_path(path, sizeof path, dir, crc);
+  pd_cheats_load(&cheats, path);
+  cheats.builtInOffered = pd_builtin_supported(cfg);
+  cheats_hand(c, master);
+}
+static void cheats_changed(struct mCore *c, bool master) {
+  char dir[1100];
+  cheats_dir(dir, sizeof dir);
+  pocket_mkdir(dir);
+  if (!pd_cheats_save(&cheats))
+    notice("Couldn't keep this game's cheats");
+  cheats_hand(c, master);
+}
+/* ADD FROM CLIPBOARD: the copied code, its first line the name when it isn't code itself. */
+static void cheats_paste(struct mCore *c, bool master) {
+  char *clip = SDL_HasClipboardText() ? SDL_GetClipboardText() : NULL;
+  if (!clip || !*clip) {
+    snprintf(cheatNote, sizeof cheatNote, "Nothing copied: copy a code first, then ADD FROM CLIPBOARD.");
+    SDL_free(clip);
+    return;
+  }
+  char name[PD_CHEAT_NAME];
+  const char *code = clip;
+  snprintf(name, sizeof name, "CODE %d", cheats.count + 1);
+  const char *nl = strchr(clip, '\n');
+  if (nl) {
+    // A line with no hex code in it (letters past A-F, words) names the code under it.
+    size_t n = (size_t)(nl - clip);
+    bool words = false;
+    for (size_t i = 0; i < n; i++)
+      words |= isalpha((unsigned char)clip[i]) && !isxdigit((unsigned char)clip[i]);
+    if (words) {
+      size_t shown = n; // without a Windows line end or trailing spaces
+      while (shown > 0 && (clip[shown - 1] == '\r' || clip[shown - 1] == ' ' || clip[shown - 1] == '\t'))
+        shown--;
+      snprintf(name, sizeof name, "%.*s", (int)(shown < sizeof name - 1 ? shown : sizeof name - 1), clip);
+      code = nl + 1;
+    }
+  }
+  char bad[64];
+  if (pd_cheats_add(&cheats, name, code, PD_CHEAT_AUTO, pk_cheats_check, bad, sizeof bad)) {
+    cheats_changed(c, master);
+    snprintf(cheatNote, sizeof cheatNote, "Added %s, switched on.", cheats.list[cheats.count - 1].name);
+  } else {
+    snprintf(cheatNote, sizeof cheatNote, "Not added: this line isn't a code PokeDaisy can read: %s", bad);
+  }
+  SDL_free(clip);
+}
+/* IMPORT FILE's list: DATA/cheats' own files but the games' lists (<CRC32>.cheats and what's beside them). */
+struct cheat_files { int n; };
+static void cheat_file_seen(const char *name, void *user) {
+  struct cheat_files *f = user;
+  size_t len = strlen(name);
+  bool ours = len >= 15 && !strncasecmp(name + 8, ".cheats", 7);
+  for (int i = 0; ours && i < 8; i++)
+    ours = isxdigit((unsigned char)name[i]);
+  bool kind = (len > 4 && (!strcasecmp(name + len - 4, ".cht") || !strcasecmp(name + len - 4, ".dat"))) ||
+              (len > 7 && !strcasecmp(name + len - 7, ".cheats"));
+  if (ours || !kind || f->n >= 16 || len >= sizeof cheatFileNames[0])
+    return;
+  snprintf(cheatFileNames[f->n++], sizeof cheatFileNames[0], "%s", name);
+}
+static int cheats_list_files(void) {
+  char dir[1100];
+  cheats_dir(dir, sizeof dir);
+  pocket_mkdir(dir);
+  struct cheat_files f = {0};
+  pocket_list_dir(dir, cheat_file_seen, &f);
+  return f.n;
+}
+static void cheats_import(struct mCore *c, const char *path, bool master) {
+  FILE *f = fopen(path, "rb");
+  if (!f) {
+    snprintf(cheatNote, sizeof cheatNote, "Couldn't open that file.");
+    return;
+  }
+  size_t cap = PD_CHEAT_FILE_MAX + 1, n = 0;
+  uint8_t *data = malloc(cap);
+  if (data)
+    n = fread(data, 1, cap, f);
+  fclose(f);
+  if (!data || !n || n > PD_CHEAT_FILE_MAX) {
+    free(data);
+    snprintf(cheatNote, sizeof cheatNote, !n ? "That file is empty." : "That file is over 1 MiB: not imported.");
+    return;
+  }
+  // The file's name, without its folder and kind, names bare codes.
+  const char *base = path;
+  for (const char *p = path; *p; p++)
+    if (*p == '/' || *p == '\\')
+      base = p + 1;
+  char fallback[PD_CHEAT_NAME];
+  snprintf(fallback, sizeof fallback, "%s", base);
+  char *dot = strrchr(fallback, '.');
+  if (dot && dot != fallback)
+    *dot = 0;
+  struct pd_cheat_import r = pd_cheats_import(&cheats, data, n, fallback, pk_cheats_check);
+  free(data);
+  if (r.added)
+    cheats_changed(c, master);
+  int len = snprintf(cheatNote, sizeof cheatNote, "%d cheat%s imported, switched off.", r.added, r.added == 1 ? "" : "s");
+  if (r.badCheats && len > 0 && (size_t)len < sizeof cheatNote)
+    len += snprintf(cheatNote + len, sizeof cheatNote - (size_t)len, " %d left out: %d line%s couldn't be read.",
+                    r.badCheats, r.badLines, r.badLines == 1 ? "" : "s");
+  if (r.duplicates && len > 0 && (size_t)len < sizeof cheatNote)
+    snprintf(cheatNote + len, sizeof cheatNote - (size_t)len, " %d already in the list.", r.duplicates);
+}
 /* NUZLOCKE: each game's run in DATA/nuzlocke/<crc>.txt, "on" then the app's own text for the run (NuzlockeRun). */
 static void nuz_path(char *out, size_t n, uint32_t crc) { snprintf(out, n, "%s/nuzlocke/%08x.txt", root, (unsigned)crc); }
 static void nuz_load(uint32_t crc) {
@@ -3833,6 +4060,99 @@ static void nuz_store(uint32_t crc) {
   }
   remove(path);
   rename(tmp, path);
+}
+/* SHINY HUNT: each game's hunts in DATA/hunts/<crc>.txt, the app's own text (HuntLog.encode). */
+static void hunts_path(char *out, size_t n, uint32_t crc) { snprintf(out, n, "%s/hunts/%08x.txt", root, (unsigned)crc); }
+static void hunts_load(uint32_t crc) {
+  char path[1024];
+  hunts_path(path, sizeof path, crc);
+  char *text = NULL;
+  FILE *f = fopen(path, "rb");
+  if (f) {
+    enum { MAX = 1 << 20 };
+    text = malloc(MAX + 1);
+    size_t got = text ? fread(text, 1, MAX, f) : 0;
+    if (text)
+      text[got] = 0;
+    fclose(f);
+  }
+  pd_hunts_load(&hunts, text);
+  free(text);
+}
+/* Written when a hunt changed, and now and then ([timeToo]) when only its play time did. */
+static void hunts_store(uint32_t crc, bool timeToo) {
+  if (!huntsOn || !(hunts.dirty || (timeToo && hunts.timeDirty)))
+    return;
+  size_t n = pd_hunt_encode(&hunts.log, NULL, 0);
+  char *text = malloc(n + 1);
+  if (!text)
+    return;
+  pd_hunt_encode(&hunts.log, text, n + 1);
+  char path[1024], tmp[1040];
+  snprintf(path, sizeof path, "%s/hunts", root);
+  pocket_mkdir(path);
+  hunts_path(path, sizeof path, crc);
+  snprintf(tmp, sizeof tmp, "%s.tmp", path);
+  FILE *f = fopen(tmp, "wb");
+  bool ok = f && fwrite(text, 1, n, f) == n;
+  if (f)
+    ok = fclose(f) == 0 && ok;
+  free(text);
+  if (!ok) {
+    remove(tmp);
+    return;
+  }
+  remove(path);
+  rename(tmp, path);
+  hunts.dirty = hunts.timeDirty = false;
+}
+
+/* SPOILERS: each game's choice, what the companion read and what was tapped open, in DATA/spoilers/<crc>.txt. */
+static void spoilers_path(char *out, size_t n, uint32_t crc) {
+  snprintf(out, n, "%s/spoilers/%08x.txt", root, (unsigned)crc);
+}
+static void spoilers_load(uint32_t crc) {
+  char path[1024];
+  spoilers_path(path, sizeof path, crc);
+  char *text = NULL;
+  FILE *f = fopen(path, "rb");
+  if (f) {
+    enum { MAX = 1 << 18 };
+    text = malloc(MAX + 1);
+    size_t got = text ? fread(text, 1, MAX, f) : 0;
+    if (text)
+      text[got] = 0;
+    fclose(f);
+  }
+  pd_spoilers_load(&spoilers, text);
+  free(text);
+}
+/* Written when it changed: the choice, a species read for the first time, something tapped open. */
+static void spoilers_store(uint32_t crc) {
+  if (!pd_spoil || !spoilers.dirty)
+    return;
+  size_t n = pd_spoilers_encode(&spoilers, NULL, 0);
+  char *text = malloc(n + 1);
+  if (!text)
+    return;
+  pd_spoilers_encode(&spoilers, text, n + 1);
+  char path[1024], tmp[1040];
+  snprintf(path, sizeof path, "%s/spoilers", root);
+  pocket_mkdir(path);
+  spoilers_path(path, sizeof path, crc);
+  snprintf(tmp, sizeof tmp, "%s.tmp", path);
+  FILE *f = fopen(tmp, "wb");
+  bool ok = f && fwrite(text, 1, n, f) == n;
+  if (f)
+    ok = fclose(f) == 0 && ok;
+  free(text);
+  if (!ok) {
+    remove(tmp);
+    return;
+  }
+  remove(path);
+  rename(tmp, path);
+  spoilers.dirty = false;
 }
 
 /* ---- PC FAN GAMES (pc_game.h): the game's own player in a borderless window between the wings ---- */
@@ -4902,6 +5222,8 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
       pd_ds_auto_zoom = st.autoZoom;
       pd_ds_ff_speed = st.ffSpeed;   // FF SPEED and FF MUSIC: fast-forward's pace, and its sound sped up or none
       pd_ds_ff_audio = st.ffAudio;
+      pd_ds_cheats = st.cheats;      // CHEATS: the one master switch, for DS games too
+      pd_ds_cheats_saved = ds_cheats_saved;
     }
     appError = pd_ds_run(path, root, maxFrames, shot, renderer, ds_running);
     // The DS backend owns its device while running. Restore the normal host's
@@ -5088,7 +5410,7 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
   bool itemsOk = game.cfg && c->platform(c) == mPLATFORM_GBA && field_items_supported(game.cfg, romdata, (size_t)len);
   bool pcOk = itemsOk && pc_supported(game.cfg, romdata, (size_t)len);
   bool bikeOk = itemsOk && bike_supported(game.cfg);
-  enum { JOB_NONE, JOB_PC, JOB_REPEL, JOB_BIKE, JOB_BIKE_WAIT, JOB_BIKE_RESTORE, JOB_EVOLVE } job = JOB_NONE;
+  enum { JOB_NONE, JOB_PC, JOB_REPEL, JOB_BIKE, JOB_BIKE_WAIT, JOB_BIKE_RESTORE, JOB_EVOLVE, JOB_HATCH } job = JOB_NONE;
   int jobItem = 0, jobFrames = 0, jobTries = 0, repelSel = 0, repelKinds[REPEL_KINDS], repelKindCount = 0;
   bool repelList = false, bikeWasRiding = false, bikeTook = false;
   uint16_t bikeOld = 0;
@@ -5107,6 +5429,21 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
   nuz_load(crc);
   nuzlocke.supported = c->platform(c) == mPLATFORM_GBA && pd_nuz_supports(&game);
   ui.nuzlocke = &nuzlocke; // N/A where it doesn't work, as on Android
+  // SHINY HUNT: this game's hunts (every game but Gen 1's), counted from the samples; a starting game is a reset too.
+  huntsOn = pd_hunts_supports(&game);
+  hunts_load(crc);
+  ui.hunts = huntsOn ? &hunts : NULL;
+  uint32_t huntStoredAt = SDL_GetTicks();
+  // SPOILERS: kept per game for every supported game; the companion asks a save that never answered.
+  spoilers_load(crc);
+  pd_spoil = game.cfg ? &spoilers : NULL;
+  // CHEATS: GBA games (Game Boy games take none, as on Android); the companion's SETTINGS > CHEATS page.
+  const bool cheatsOk = c->platform(c) == mPLATFORM_GBA;
+  if (cheatsOk) {
+    cheats_start(c, crc, game.cfg, settings.cheats);
+    ui.cheats = &cheats;
+    ui.cheatNote = cheatNote;
+  }
   hotkeys_load();
   rewind_follow(settings.rewind || rewindBound || rewind_hotkey());
   double frameCost = 0;
@@ -5118,6 +5455,12 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
                               .batteryPct = -1, .layouts = companion_layouts(), .layoutCount = POCKET_VIEWS};
   snprintf(host.values[0], 40, POCKET_HOST_NAME);
   host.hasStates = true; // STATES: slot 0 (the old one state file) is picked to begin with
+  host.hasCheats = cheatsOk;
+  { // NEW tags: each feature dated on the first launch that has it (DATA/new.ini), tagged for a week after.
+    char newIni[1100];
+    snprintf(newIni, sizeof newIni, "%s/new.ini", root);
+    host.newTags = pd_new_tags(newIni, (long long)time(NULL));
+  }
   // WILD ENCOUNTERS, AUTO-RUN and RUN INDOORS: the rows work where the quick menu's do (the game's own wild switch,
   // the field read), N/A elsewhere.
   host.wildSupported = wildSwitch != 0;
@@ -5155,6 +5498,15 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
   double paceAcc = 0;
   sceneFieldSeen = false;
   host.tradeEvoFits = tradeOk;
+  // QUICK HATCH: retail Emerald (any language, Kaizo, randomized), where the field and party functions check out.
+  host.hasQuickHatch = c->platform(c) == mPLATFORM_GBA;
+  host.quickHatchFits = host.hasQuickHatch && quick_hatch_supported(&game, romdata, (size_t)len);
+  // WILD PIN: retail English FireRed rev 1, LeafGreen, Emerald, Monomyth v1.0 / v1.1 and the expansion's time-of-day
+  // tables, where HERE reads the ROM. A new game starts with none in.
+  memset(&wildPin, 0, sizeof wildPin);
+  pinHold = pinWasBattling = false;
+  host.hasWildPin = c->platform(c) == mPLATFORM_GBA;
+  host.wildPinFits = host.hasWildPin && pd_wild_pin_offered(&game);
   // SHINY ODDS: retail and the hacks the app checked, by hash; each new wild foe looked at as the game makes it.
   struct shiny_target shinyTarget;
   static struct shiny_roller shinyRoller;
@@ -5173,6 +5525,8 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
   uint32_t dayNightClock = 0;
   uint32_t evolvePers[6] = {0}, evolveSign = 0;
   int evolveSlot = -1, evolveTick = 0;
+  int hatchSlot = -1;
+  uint32_t hatchPers = 0;
   host.hasResume = true;
   host.hasRumble = true;
   host.hasPerGame = true;
@@ -5348,15 +5702,21 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
       notice("Soft reset");
     }
     if (host_action(HA_RESTART)) {
-      c->reset(c);
-      ra_reset();
-      notice("Game restarted");
+      if (hunt_holds()) {
+        notice(HUNT_RESTART_HELD);
+      } else {
+        c->reset(c);
+        ra_reset();
+        if (huntsOn)
+          pd_hunts_state_loaded(&hunts);
+        notice("Game restarted");
+      }
     }
     hostActions &= ~((1u << HA_DS_LAYOUT_NEXT) | (1u << HA_DS_LAYOUT_BACK) | (1u << HA_SWAP_SCREENS)); // DS only
     if (hkFired & (1u << HK_SAVE))
       notice(user_state(c, ss, true) ? "State saved" : "State save failed");
     if (hkFired & (1u << HK_LOAD))
-      notice(!pocket_exists(ss) ? "No state saved yet" : user_state(c, ss, false) ? "State loaded" : "State load failed");
+      notice(!pocket_exists(ss) ? "No state saved yet" : hunt_holds() ? HUNT_LOAD_HELD : user_state(c, ss, false) ? "State loaded" : "State load failed");
     bool ffHeld = (hkOn & (1u << HK_FF)) || ffHoldHeld, rewinding = ((hkOn & (1u << HK_REWIND)) || rewindHeld || rewindKey) && rewindOn;
     // R3 (its usual use): a tap switches between WINGS and BATTLE WINGS (from any other view: WINGS), a hold opens
     // every view to pick from (A or a tap picks, B leaves it as it was). The view's name shows either way.
@@ -5476,7 +5836,10 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
         pd_ui_update(&ui, &snap);
         hudFocus = false;
         hudState.focus = -1;
-        if (id == HUD_PC) {
+        const struct pd_hunt *tappedHunt = id == HUD_HUNT && huntsOn ? pd_hunts_active(&hunts) : NULL;
+        if (tappedHunt && tappedHunt->method == PD_HUNT_BY_HAND) {
+          pd_hunts_add(&hunts, tappedHunt->step);
+        } else if (id == HUD_PC) {
           job = JOB_PC;
           jobFrames = 0;
         } else {
@@ -5492,6 +5855,9 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
             ui.tab = PD_TAB_GUIDE;
             ui.guidePage = 0;
             ui.guideOpen = -1;
+          } else if (id == HUD_HUNT && huntsOn) {
+            ui.tab = PD_TAB_HUNT;
+            ui.huntOptions = false;
           }
           companion = true;
           c->setKeys(c, 0);
@@ -5632,7 +5998,7 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
           notice(user_state(c, ss, true) ? "State saved" : "State save failed");
           break;
         case QUICK_LOAD_STATE:
-          notice(user_state(c, ss, false) ? "State loaded" : "State load failed");
+          notice(hunt_holds() ? HUNT_LOAD_HELD : user_state(c, ss, false) ? "State loaded" : "State load failed");
           break;
         case QUICK_FF:
           ff = !ff;
@@ -5744,8 +6110,8 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
                   notice(user_state(c, ss, true) ? "State saved"
                                             : "State save failed");
                 else
-                  notice(user_state(c, ss, false) ? "State loaded"
-                                             : "State load failed");
+                  notice(hunt_holds() ? HUNT_LOAD_HELD : user_state(c, ss, false) ? "State loaded"
+                                                                     : "State load failed");
               }
               menuOpen = 1;
               if (wingClose) { // asked from the wing: NO goes back to the game
@@ -5789,6 +6155,42 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
             companion = false;
           }
           break;
+        case PD_ACTION_QUICK_HATCH:
+          // The Egg is set on a safe frame with the companion closed; the player walks next, so it stays closed.
+          if (settings.quickHatch && host.quickHatchFits && ui.summarySlot >= 0 && ui.summarySlot < snap.partyCount &&
+              ui.summarySlot < 6 && snap.party[ui.summarySlot].egg) {
+            hatchSlot = ui.summarySlot;
+            hatchPers = snap.party[ui.summarySlot].personality;
+            job = JOB_HATCH;
+            jobFrames = 0;
+            pd_ui_back(&ui);
+            companion = false;
+          }
+          break;
+        case PD_ACTION_WILD_PIN: {
+          // The map's slots for the method, read from the ROM, go in at once (the companion holds the game still).
+          struct pd_wild_pin pin;
+          bool battling = snap.inBattle || (fieldFlags & PK_FIELD_BATTLE);
+          if (!host.wildPinFits || settings.wildPinOff || pd_wild_pin_blocked(nuzlocke.on, battling))
+            break;
+          if (!pd_wild_pin_for(&game, &snap, ui.pinMethod, ui.pinSpecies, &pin)) {
+            notice("That one can't be pinned here");
+            break;
+          }
+          pin_end(c, romdata, (size_t)len);
+          if (pin_put(c, romdata, (size_t)len, &pin, true)) {
+            wildPin = pin;
+            pinWasBattling = battling;
+            fprintf(stderr, "wild pin: %d on %d.%d, levels %d-%d\n", pin.species, pin.group, pin.num, pin.minLevel,
+                    pin.maxLevel);
+          } else {
+            notice("That one can't be pinned here");
+          }
+          break;
+        }
+        case PD_ACTION_WILD_UNPIN:
+          pin_end(c, romdata, (size_t)len);
+          break;
         case PD_ACTION_TOGGLE_FF:
           ff = !ff;
           break;
@@ -5796,13 +6198,13 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
           notice(user_state(c, ss, true) ? "State saved" : "State save failed");
           break;
         case PD_ACTION_LOAD_STATE:
-          notice(user_state(c, ss, false) ? "State loaded" : "State load failed");
+          notice(hunt_holds() ? HUNT_LOAD_HELD : user_state(c, ss, false) ? "State loaded" : "State load failed");
           break;
         case PD_ACTION_UNDO_SAVE:
           notice(undo_save() ? "Save undone: the slot is as it was" : "Nothing to undo");
           break;
         case PD_ACTION_UNDO_LOAD:
-          notice(undo_load(c) ? "Load undone" : "Nothing to undo");
+          notice(hunt_holds() ? HUNT_LOAD_HELD : undo_load(c) ? "Load undone" : "Nothing to undo");
           break;
         case PD_ACTION_STATE_SLOT:
           // The picked slot is where SAVE / LOAD and their hotkeys go from now on.
@@ -5816,9 +6218,40 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
             wideCam.level = ui.actionZoom;
           }
           break;
+        case PD_ACTION_CHEATS_CHANGED:
+          cheatNote[0] = 0;
+          cheats_changed(c, settings.cheats);
+          break;
+        case PD_ACTION_CHEAT_PASTE:
+          cheats_paste(c, settings.cheats);
+          break;
+        case PD_ACTION_CHEAT_IMPORT:
+          if (ui.cheatImport < 0) { // the list wanted: DATA/cheats' files
+            ui.cheatFileCount = cheats_list_files();
+            for (int i = 0; i < ui.cheatFileCount; i++)
+              ui.cheatFiles[i] = cheatFileNames[i];
+            if (ui.cheatFileCount)
+              ui.overlay = PD_OVERLAY_CHEAT_FILES;
+            else
+              snprintf(cheatNote, sizeof cheatNote,
+                       "No cheat files yet: put .cht or .cheats files in the cheats folder in PokeDaisy's data folder, "
+                       "or drop one on this window.");
+          } else if (ui.cheatImport < ui.cheatFileCount) {
+            char dir[1100], path[1400];
+            cheats_dir(dir, sizeof dir);
+            snprintf(path, sizeof path, "%s/%s", dir, cheatFileNames[ui.cheatImport]);
+            cheats_import(c, path, settings.cheats);
+          }
+          break;
         case PD_ACTION_RESTART_GAME:
+          if (hunt_holds()) {
+            notice(HUNT_RESTART_HELD);
+            break;
+          }
           c->reset(c);
           ra_reset();
+          if (huntsOn)
+            pd_hunts_state_loaded(&hunts);
           notice("Game restarted");
           break;
         case PD_ACTION_PER_GAME:
@@ -5938,7 +6371,18 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
         tmsOn = !tmsOn;
         tweak_apply(c, romdata, &tmPatch, tmsOn);
       }
-      ra_set_paused(shinyOk && settings.shinyOdds > 0);
+      // CHEATS hand the core what changed (the switch can flip from any SETTINGS, THIS GAME ONLY included).
+      if (cheatsOk && settings.cheats != cheatsMaster)
+        cheats_hand(c, settings.cheats);
+      bool cheating = cheatsOk && pd_cheats_active(&cheats, settings.cheats);
+      // WILD PIN: out when it's turned off or the NUZLOCKE tracker comes on.
+      if (wildPin.blockCount && (settings.wildPinOff || nuzlocke.on))
+        pin_end(c, romdata, (size_t)len);
+      bool shinyRaised = shinyOk && settings.shinyOdds > 0, pinning = wildPin.blockCount > 0 || pinHold;
+      ra_set_paused(shinyRaised || cheating || pinning,
+                    cheating      ? "Achievements are paused while cheats are on"
+                    : shinyRaised ? "Achievements are paused while SHINY ODDS is raised"
+                                  : "Achievements are paused while a WILD PIN is in");
       uint64_t runStart = SDL_GetPerformanceCounter();
       for (int i = 0; i < count; i++) {
         uint64_t t = SDL_GetPerformanceCounter();
@@ -5959,6 +6403,21 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
           fprintf(stderr, "shiny odds: foe made shiny (1 in %d)\n", SHINY_ODDS[settings.shinyOdds]);
         if (fieldKnown)
           fieldFlags = pk_field_state(c, settings.runIndoors, wildSwitch && settings.wildOff ? 0 : 100);
+        // WILD PIN: out on the frame a wild battle starts (the foe is made by then); a trainer's battle keeps it.
+        if (wildPin.blockCount || pinHold) {
+          bool battling = (fieldFlags & PK_FIELD_BATTLE) || snap.inBattle;
+          if (wildPin.blockCount && battling && !pinWasBattling) {
+            uint32_t at = game.cfg ? game.cfg->battleTypeFlags : 0;
+            if (pd_wild_pin_ends_on_battle(at ? c->busRead32(c, at) : 0, at != 0)) {
+              fprintf(stderr, "wild pin: its battle started, the map's slots go back\n");
+              pinHold = true;
+              pin_end(c, romdata, (size_t)len);
+            }
+          }
+          if (pinHold && pinWasBattling && !battling)
+            pinHold = false;
+          pinWasBattling = battling;
+        }
         if (host.dayNightFits) {
           // The clock's tint outdoors on the field (text boxes keep their own colours); none in a battle or a menu,
           // eased in and out. The clock is read every ten seconds.
@@ -6001,6 +6460,9 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
     if (!snap.valid || (companion && !companionWas) || (!companion && frames % 30 == 0)) {
       pd_snapshot_read(&snap, &game, read_memory, c);
       panelGen++;
+      // WILD PIN: one map's; on another, the slots go back.
+      if (wildPin.blockCount && snap.valid && snap.posOk && !pd_wild_pin_on_map(&wildPin, snap.mapGroup, snap.mapNum))
+        pin_end(c, romdata, (size_t)len);
       if (nuzlocke.on && nuzlocke.supported && snap.valid) {
         struct pd_nuz_sample sample;
         pd_nuz_sample_of(&sample, &game, &snap);
@@ -6008,12 +6470,51 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
         for (int i = 0; i < nuzlocke.eventCount; i++)
           notice(nuzlocke.events[i]);
       }
+      // SHINY HUNT: the active hunt counts and its time runs; a shiny met stops fast forward and says so a while.
+      if (huntsOn) {
+        hunts.gameOdds = shinyOk && settings.shinyOdds > 0 ? SHINY_ODDS[settings.shinyOdds] : PD_HUNT_NORMAL_ODDS;
+        struct pd_hunt_sample sample;
+        struct pd_hunt_found found;
+        pd_hunt_sample_of(&sample, &game, &snap);
+        if (pd_hunts_sample(&hunts, &sample, pd_hunts_reads(&game), epoch_ms(), &found)) {
+          char text[96];
+          pd_hunt_found_text(&found, text, sizeof text);
+          notice(text);
+          if (!found.repeat) {
+            ff = false;
+            messageUntil = SDL_GetTicks() + 8000;
+          }
+        }
+      }
+      // SPOILERS: the species read count as seen; a new save is asked once it's been in the game a moment.
+      pd_spoil_sample(&game, &snap);
     }
     if (nuzlocke.dirty)
       nuz_store(crc);
+    spoilers_store(crc);
+    // A hunt's change is written at once, its play time every half minute.
+    if (huntsOn && (hunts.dirty || (hunts.timeDirty && SDL_GetTicks() - huntStoredAt > 30000))) {
+      hunts_store(crc, true);
+      huntStoredAt = SDL_GetTicks();
+    }
     companionWas = companion;
     rumbleOn = settings.rumble;
     rumble_events(&snap, (fieldFlags & PK_FIELD_BATTLE) != 0);
+    // CHEATS' BUILT IN: HP, PP and money held through the game's memory between frames.
+    if (cheatsOk && settings.cheats && (cheats.builtIn & cheats.builtInOffered))
+      pd_builtin_step(&cheatSession, game.cfg, cheats.builtIn & cheats.builtInOffered,
+                      snap.inBattle || (fieldFlags & PK_FIELD_BATTLE), read_memory, write_memory, c);
+    // A cheat file dropped on the window while a GBA game runs: its cheats come in (switched off).
+    if (droppedFile && cheatsOk) {
+      size_t dl = strlen(droppedFile);
+      if ((dl > 4 && (!strcasecmp(droppedFile + dl - 4, ".cht") || !strcasecmp(droppedFile + dl - 4, ".dat"))) ||
+          (dl > 7 && !strcasecmp(droppedFile + dl - 7, ".cheats"))) {
+        cheats_import(c, droppedFile, settings.cheats);
+        notice(cheatNote);
+        free(droppedFile);
+        droppedFile = NULL;
+      }
+    }
     // FLY's steps, each between two frames the game's own code can be called in (pk_call_safe), as the app's
     // field-item jobs wait for one.
     bool flyBattle = snap.inBattle || (fieldFlags & PK_FIELD_BATTLE);
@@ -6066,6 +6567,9 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
       for (int i = 0; i < 6; i++)
         host.evolveTarget[i] = 0;
       evolveSign = 0;
+    } else if (job == JOB_HATCH && safe) {
+      job = JOB_NONE;
+      notice(item_reason(quick_hatch(c, &game, romdata, (size_t)len, hatchSlot, hatchPers, flyBusy, flyBattle)));
     } else if (job == JOB_PC && safe) {
       job = JOB_NONE;
       enum item_result r = pc_open(c, game.cfg, romdata, (size_t)len, flyBusy, flyBattle);
@@ -6111,7 +6615,7 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
     } else if (job == JOB_BIKE_RESTORE && ++jobFrames >= 20) {
       job = JOB_NONE;
       bike_restore(c, game.cfg, jobItem, bikeOld);
-    } else if ((job == JOB_PC || job == JOB_REPEL || job == JOB_BIKE || job == JOB_EVOLVE) && !companion && ++jobFrames > 120) {
+    } else if ((job == JOB_PC || job == JOB_REPEL || job == JOB_BIKE || job == JOB_EVOLVE || job == JOB_HATCH) && !companion && ++jobFrames > 120) {
       job = JOB_NONE;
       notice(item_reason(ITEM_FAILED));
     }
@@ -6160,8 +6664,12 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
       host.undoSave = undoSaveSlot[0] != 0;
       host.undoLoad = undoLoadState[0] != 0;
         host.hasState = pocket_exists(ss);
+        host.nowMs = epoch_ms();
         if (slotsStale)
           slots_read(&host, root, name);
+        home_status(&host);
+        host.wildPinSpecies = pd_wild_pin_on_map(&wildPin, snap.mapGroup, snap.mapNum) ? wildPin.species : 0;
+        host.wildPinMethod = wildPin.method;
         pd_ui_draw(&ui, &canvas, &game, &snap, &host);
         map_cursor_sync(&ui, &game, &snap);
         focus_draw(&ui, focus_resolve(&ui));
@@ -6225,6 +6733,14 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
         hudRepelSteps = hudState.repel;
         hudState.pc = pcOk;
         hudState.wild = hud_wild_uncaught(&game, &snap);
+        hudState.wildPinned = !settings.wildPinOff && pd_wild_pin_on_map(&wildPin, snap.mapGroup, snap.mapNum);
+        // SHINY HUNT's count while a hunt goes.
+        const struct pd_hunt *hunt = huntsOn ? pd_hunts_active(&hunts) : NULL;
+        hudState.hunting = hunt != NULL;
+        hudState.huntSpecies = hunt ? hunt->target : 0;
+        hudState.huntCount = hunt ? hunt->count : 0;
+        int huntPct = hunt ? (int)(pd_hunt_chance_by(hunt->count, pd_hunts_odds(&hunts, hunt)) * 100) : 0;
+        hudState.huntPct = huntPct > 99 ? 99 : huntPct;
         companion_canvas();
         present_hud_game(&game, &snap, &hudState, &settings, gw, gh);
       } else {
@@ -6275,6 +6791,10 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
 cleanup:
   ffm_clip_free(&ffClip);
   nuz_store(crc);
+  hunts_store(crc, true);
+  huntsOn = false;
+  spoilers_store(crc);
+  pd_spoil = NULL;
   ffm_stop(ffMusic);
   rewind_follow(false);
   rumble(0, 0, 0); // a rumble cart left buzzing stops with the game
@@ -6283,6 +6803,8 @@ cleanup:
   pk_wide_extras_reset(); // DAY AND NIGHT's tint goes with the game
   wideSupported = wideReady = false;
   ra_unload_game();
+  pk_cheats_clear(c); // the ROM as the file has it, the hooks out
+  pd_cheats_free(&cheats);
   c->unloadROM(c);
   if(saveStatus.failed)appError=1;
   mCoreConfigDeinit(&c->config);

@@ -1,0 +1,24 @@
+// NEW tags (the app's NewFeatures): a just-shipped feature's settings row carries a green NEW for 7 days from the
+// first launch of a build that has it. Every new feature gets an id here and the tag on its row.
+#pragma once
+
+#include <stdbool.h>
+
+enum pd_new_feature {
+    PD_NEW_CHEATS, // SETTINGS > CHEATS (codes, BUILT IN, IMPORT FILE)
+    PD_NEW_HOME,   // the HOME tab: SETTINGS > HOME TAB
+    PD_NEW_QUICK_HATCH, // GAMEPLAY > QUICK HATCH
+    PD_NEW_WILD_PIN,    // GAMEPLAY > WILD PIN
+    PD_NEW_SHINY_HUNT,  // the HUNT tab (its MORE tile) and the HUD's SHINY HUNT row
+    PD_NEW_SPOILERS,    // SETTINGS > COMPANION > SPOILERS
+    PD_NEW_COUNT
+};
+
+#define PD_NEW_DAYS 7
+
+// Reads [path] (one "id=unix seconds" a line), dates every feature it doesn't have yet [now] and writes it back when
+// one was added. Returns the PD_NEW_* bits still new at [now]. A file that can't be read dates them all [now].
+unsigned pd_new_tags(const char* path, long long now);
+// The same from dates in hand (0 = not dated yet: new), for tests and hosts that keep the dates elsewhere.
+unsigned pd_new_tags_at(const long long since[PD_NEW_COUNT], long long now);
+const char* pd_new_key(int feature);

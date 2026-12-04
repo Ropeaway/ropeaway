@@ -95,7 +95,7 @@ Game Boy, Game Boy Color, GBA or DS game still plays, as `PLAY ONLY`.
 | Ruby | ES/DE/FR/IT/JP, rev 0-1 | GBA | Original | ✅ | ◐ PARTLY: no GUIDE on the Japanese cart | Not yet |
 | Sapphire | USA, rev 0, 1 and 2 | GBA | Original | ✅ | ✅ FULL | Not yet |
 | Sapphire | ES/DE/FR/IT/JP, rev 0-1 | GBA | Original | ✅ | ◐ PARTLY: no GUIDE on the Japanese cart | Not yet |
-| Platinum (DS) | USA rev 1, FR/ES rev 0 | NDS | Original | ✅ | ✅ FULL (USA cart) | Real save |
+| Platinum (DS) | USA rev 0 / 1, Europe rev 10, FR/ES rev 0 | NDS | Original | ✅ | ✅ FULL (USA cart) | Real save |
 | HeartGold (DS) | USA, EU, every language | NDS | Original | ◐ | ✅ FULL (USA cart) | Not yet |
 | SoulSilver (DS) | USA, EU, every language | NDS | Original | ◐ | ✅ FULL (USA cart) | Real save |
 | Black (DS) | USA/Europe, every language | NDS | Original | ✅ | ✅ FULL (USA / Europe cart) | Real save |
@@ -107,6 +107,7 @@ Game Boy, Game Boy Color, GBA or DS game still plays, as `PLAY ONLY`.
 | Unbound | 2.1.1.1 | GBA | ROM hack | ✅ | ✅ FULL | Run on copy |
 | Unbound | 2.1.1.1 French | GBA | ROM hack | ✅ | ✅ FULL | Not yet |
 | Unbound | 2.1.1.1 Italian (patch v7) | GBA | ROM hack | ✅ | ✅ FULL | Not yet |
+| Unbound | 2.1.1.1 Spanish (v1.25, No ZA) | GBA | ROM hack | ✅ | ✅ FULL | Not yet |
 | Radical Red | 4.1 | GBA | ROM hack | ✅ | ✅ FULL | Not yet |
 | Gaia | 3.2 | GBA | ROM hack | ✅ | ✅ FULL | Real save |
 | Odyssey | 4.1.1 | GBA | ROM hack | ✅ | ✅ FULL | Real save |
@@ -146,6 +147,11 @@ Game Boy, Game Boy Color, GBA or DS game still plays, as `PLAY ONLY`.
 | Emerald Rogue | 2.2.1-EX | GBA | ROM hack | ◐ | ◐ PARTLY: no GUIDE (none on Android either) | Run on copy |
 | SoulGold | 1.1.4, 1.2 (3), 1.2.1 (2) | GBA | ROM hack | ✅ | ✅ FULL | Run on copy (1.2.1) |
 | R.O.W.E. | 2.1.9.1 Experimental | GBA | ROM hack | ◐ | ✅ FULL | Run on copy |
+| Generation 3 Evolved | 1.0.17, 1.0.22, 1.0.26 | GBA | ROM hack | — | ◐ PARTLY: party, bag, battle, no DEX or GUIDE | Not yet |
+| Heart and Soul Legends | M9.16 | GBA | ROM hack | — | ◐ PARTLY: party, bag, map, no DEX or GUIDE | Not yet |
+| Ceruleum | 1.1.1 (2 builds) | GBA | ROM hack | — | ◐ PARTLY: party, bag, battle, no DEX or GUIDE | Not yet |
+| RecordKeepers | 1.2.1 | GBA | ROM hack | — | ◐ PARTLY: party, bag, no DEX or GUIDE | Not yet |
+| Oops All Eevees! | 1.3.2 | GBA | ROM hack | — | ◐ PARTLY: party, bag, battle, no DEX or GUIDE | Not yet |
 
 On the DS, the desktop's companion reads the USA carts of Platinum, HeartGold and SoulSilver and the USA / Europe
 carts of Black, White, Black 2 and White 2; the other languages play without it for now.
@@ -173,7 +179,7 @@ An OLED screen doesn't light black pixels at all, so PokeDaisy can keep everythi
 | Games and saves | A box art game grid, your own game folders with saves beside the games, ten state slots, resume, per-game settings, `EDIT SAVE` |
 | PC fan games | RPG Maker fan games (Reborn, Tectonic, Fire Ash, Insurgence, ...) played full screen on Windows with the wings beside them, `LT` / `RT` camera zoom, `WIDE VIEW` on the map, `L3` fast forward and instant text, `BUTTON LAYOUT` deciding the confirm button, the controller pressing the game's own keys in games that only read the keyboard, the controls shown under the picture (`CONTROL HINTS`), and the game put back (and given the controller again) after switching windows or a resolution change; Phoenix Rising (its own player) gets xBRZ from its real pixels, gliding zoom with right stick pan, the left stick as the D-pad, and the clock and play time beside it |
 | Nintendo 3DS | X, Y, Omega Ruby, Alpha Sapphire, Sun and Moon from your own decrypted carts on Azahar, both screens with the touch screen under the mouse (a build with `POCKET_AZAHAR`; Android's companion, layouts and ZOOM still to come) |
-| Play | Level cap, low PP warning, battery saver |
+| Play | Level cap, low PP warning, battery saver, `CHEATS` on the desktop |
 | Games | A [game compatibility](#game-compatibility) table comparing Android with Windows / Linux |
 
 Every change, one line each (a pull request that changes what the fork adds updates this list):
@@ -447,7 +453,10 @@ Every change, one line each (a pull request that changes what the fork adds upda
   has been offline since 2026-11-26, so its last state (1.6.2.1, 2026-11-24) came in by hand: the new games and the
   fixes in the shared companion, EXPAND and DS code (Monomyth 1.2, Unbound Italian, the German Gold, Silver, Crystal and
   Platinum, EXPAND on Red, Blue, Gold, Silver and the European Yellows, the European letters in the menus' font), not
-  its own Windows host, which rebuilt the Linux host around libretro cores.
+  its own Windows host, which rebuilt the Linux host around libretro cores. PokeDaisy now lives on GitLab; its 1.7.0
+  brought Generation 3 Evolved, Heart and Soul Legends, Ceruleum, RecordKeepers and Oops All Eevees to the desktop
+  companion (the fork's Android app doesn't read them yet), Unbound Spanish, Platinum USA rev 0 and Europe rev 10,
+  Monomyth 1.2's `HERE` items, Gaia's own move names and Gold / Silver / Crystal place names without stray hyphens.
 - **Game compatibility**: the README's [table](#game-compatibility) puts each game's Android and Windows / Linux
   support side by side, with how far it was tested on the desktop, the games only the desktop supports included.
 - **Dark by default, with a LIGHT / DARK button** on the desktop host: the game list starts dark until you pick
@@ -664,6 +673,43 @@ Every change, one line each (a pull request that changes what the fork adds upda
   keyboard opens as the game's own letter grid instead, for that entry only. Games with a second, cursor name screen
   (Essentials v17 to v21) get that one; Reborn and Rejuvenation get the grid built into their name screen. Your saved
   text entry option is never changed, and a keyboard-only player still types as before.
+- **CHEATS on the desktop host** (GBA games), as on Android: the companion's `SETTINGS` > `CHEATS` page with the master
+  switch, the `BUILT IN` cheats (`INFINITE HP`, `INFINITE PP`, `MAX MONEY`), your codes switched on and off live,
+  `ADD FROM CLIPBOARD` (no keyboard needed, every line checked by mGBA first), `IMPORT FILE` from `DATA\cheats`
+  (`.cht`, `.cheats`) or a file dropped on the window, and `REMOVE`. Turning a cheat off undoes it, and
+  achievements pause while one is on. New features on the desktop carry a green `NEW` on their row for a week.
+- **DS cheats on the desktop host**: Action Replay DS codes run by melonDS, from the DS companion's `SETTINGS` > `CHEATS`
+  page (the master switch shared with GBA games, codes on and off, `ADD FROM CLIPBOARD`, an `IMPORT` row for each file
+  in `DATA\cheats`, `usrcheat.dat` databases included, and `REMOVE`). Pressing A on a DS `SETTINGS` row no longer also
+  opens a stray `DS LAYOUT` list.
+- **HOME tab on the desktop host** (GBA and Game Boy games), as on Android: the first tab, which the companion opens
+  on. A status bar (money, the computer's clock, a laptop's battery) over the party, the map and the trainer's badges,
+  play time and dex, with shortcuts along the bottom; it fits itself to the companion's size and never scrolls.
+  `SETTINGS` > `HOME TAB` shows or hides each card and picks the shortcuts. A `TAB BAR` saved before HOME gets HOME
+  first (its fifth tab moves under `MORE`), and BACK from a tab HOME opened returns to HOME.
+- **QUICK HATCH on the desktop host** (Emerald), as on Android: `SETTINGS` > `GAMEPLAY` > `QUICK HATCH` (off at
+  first) gives an Egg in the party a `HATCH` button on its summary. After a confirm the companion closes and the next
+  step on the field plays the game's own hatching (the Egg's cycles to 0 through the game's SetMonData, the daycare's
+  step counter to 254). It refuses while an Egg higher in the party is already due, since that one would hatch first.
+- **WILD PIN on the desktop host** (English FireRed rev 1, LeafGreen, Emerald, Monomyth v1.0 / v1.1), as on Android:
+  `SETTINGS` > `GAMEPLAY` > `WILD PIN` (on at first) puts `PIN` on `GUIDE` > `HERE`'s grass, surfing, rock smash and
+  rod rows. While pinned, that method's slot array on the map is written over the running ROM's copy (every slot the
+  species at its own lowest and highest level there; all ten fishing slots, so any rod), guarded by the file's CRC32;
+  the file's bytes go back when a wild battle starts (gBattleTypeFlags' TRAINER bit clear), on another map, or on
+  `UNPIN`. Greyed in a battle or with the NUZLOCKE tracker on; achievements pause while one is in. The HUD's `WILD`
+  button wears a red pin meanwhile.
+- **SHINY HUNT on the desktop host** (Game Boy Color and GBA games), as on Android: a `HUNT` tab under `MORE` counts
+  a hunt by `ENCOUNTERS`, `RESETS`, `EGGS` or `BY HAND`, with its odds, play time, phases and earlier hunts, and the
+  HUD shows its count (a tap opens the tab, or counts one on a `BY HAND` hunt). A shiny met ends the hunt and stops
+  fast forward, and `LOAD STATE` / `RESTART GAME` (companion, quick menu, menu and hotkeys) wait while it's out. Each
+  game's hunts are kept in `hunts/<crc>.txt` beside the saves, in the app's own text format.
+- **SPOILERS on the desktop host**, as on Android: SETTINGS > COMPANION > SPOILERS (`SHOW` / `HIDE`, per game; a new
+  save is asked once it's in the game, a save further on the first time the DEX or GUIDE opens). On `HIDE` the DEX's
+  unseen entries are `-----` and shut (`SHOW IT`), EVOLVE's unseen names and MOVES' moves past the party's level are
+  `???` (click to show), NEXT BOSS shows the next boss only with a count of the rest, HERE / WHERE IS gifts and trades
+  and the wings' HERE icons keep unseen species back, BATTLE FOCUS and the wings leave out a foe's ability, item,
+  stats and moves, unsent foes can't be opened, and HUNT's targets skip unseen wild species. Seen = the save's
+  Pokédex, the species read in the party and battles, and what was clicked open; kept in `spoilers/<crc>.txt`.
 
 - **Nintendo 3DS games on the desktop host** (X, Y, Omega Ruby, Alpha Sapphire, Sun, Moon and the X / Y Legacy
   carts), on Azahar built in with `POCKET_AZAHAR`. Decrypted `.3ds` / `.cci` carts only (no console keys are ever

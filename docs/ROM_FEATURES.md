@@ -97,7 +97,12 @@ change to any of the places listed under "Where it's decided" updates its rows h
 | Team Rocket Dragonsden | 2026 3.0.9 (Spanish) | — | ✅ | ✅ | ✅ | — | — | — | — | — | — | — | — | — | — | — | — |
 | Too Many Types 2 | 1.5.2 | ✅ | ✅ | ✅ | ✅ | — | — | — | ◐ ⁶ | — | ✅ | — | — | — | ✅ ¹⁹ | — | — |
 | Ultra Violet | 1.22 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | — | ✅ | ✅ | ✅ | ✅ | ✅ ¹⁵ | ✅ ¹⁸ | ✅ ¹⁹ | ✅ | ✅ |
-| Unbound | 2.1.1.1, 2.1.1.1 French, 2.1.1.1 Italian (patch v7) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ ¹⁶ | — | ✅ ¹⁹ | ✅ | ✅ ³³ |
+| Unbound | 2.1.1.1, 2.1.1.1 French, 2.1.1.1 Italian (patch v7), 2.1.1.1 Spanish (v1.25, No ZA) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ ¹⁶ | — | ✅ ¹⁹ | ✅ | ✅ ³³ |
+| Generation 3 Evolved | 1.0.17, 1.0.22, 1.0.26 ³⁶ | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
+| Heart and Soul Legends | M9.16 ³⁶ | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
+| Ceruleum | 1.1.1 (2 builds) ³⁶ | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
+| RecordKeepers | 1.2.1 ³⁶ | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
+| Oops All Eevees! | 1.3.2 ³⁶ | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
 | Wishes of Tomorrow | 1.2.6 | — | ✅ ²¹ | ✅ ²¹ | ✅ ²¹ | — | — | — | — | — | — ²¹ | — | — | — | — | — | — |
 | Unknown FireRed / Emerald hacks edited in place | any (proven by code) | ◐ ³⁰ | ◐ ³⁰ | ◐ ³⁰ | ◐ ³⁰ | — | — | — | ◐ ³⁰ | ◐ ³⁰ | — | — | — | — | — | — | — |
 
@@ -349,6 +354,9 @@ change to any of the places listed under "Where it's decided" updates its rows h
     on that save headless: the five handlers read live at their new addresses, the POKéMON switch (DOWN slot 0 -> 2, SHIFT
     sent slot 2 in), a written move cell + A (its PP 19 -> 18), BAG, the PC opened and closed (`FIELD_ITEMS_MONOMYTH_V1_1`),
     verify_wide.py (map 440/440, battle 1064/1064 exact). `ReusableTms.find` does read BPEE there, and finds no site.
+    GUIDE > HERE on v1.2 also lists each area's item balls, hidden items and gifts, ticked by their flags, and WHERE IS is
+    built from them (`GuideId.MONOMYTH_V1_2`, from the ROM by `scripts/gen_guide_areas_monomyth.py`, from PokeDaisy 1.7.0);
+    v1.0 and v1.1 keep HERE's wild Pokémon only. The desktop host lists them too.
 
 23. Retail FireRed / Emerald run through Universal Pokémon Randomizer ZX 4.6.1 (`RandomizedRetail.kt`, docs/DEVELOPMENT.md's
     "Randomized ROMs"): retail's code and RAM, so retail's row. EXPAND and the field reads look it up by retail's CRC
@@ -502,6 +510,11 @@ change to any of the places listed under "Where it's decided" updates its rows h
     crystal, so a scratch state gave the lead one: a Mega Stone holder's Mega Evolution shows as its Mega form (its
     own types and HP) and a Z crystal's Z-Move plays out with the panes unchanged.
 
+36. Generation 3 Evolved, Heart and Soul Legends, Ceruleum, RecordKeepers and Oops All Eevees! (from PokeDaisy 1.7.0's
+    3DS / Linux companion): the desktop host reads their party and bag (and the battle, with the foe's team, in Generation
+    3 Evolved, Ceruleum and Oops All Eevees!, and place names) from `gamedata/gen3/hacks/`.
+    The fork's Android app doesn't detect them yet, and none of the in-game features above is mapped for them.
+
 ## What each column is
 
 - **EXPAND**: ASPECT > EXPAND, the overworld rebuilt past the GBA's edges (`pk_wide.c`; a Game Boy game's past its
@@ -641,7 +654,7 @@ against the app's recorded cards (`make -C 3ds test-card`), the GUIDE's boss tea
 
 | Game | DEX | CARD | GUIDE |
 | ---- | :-: | :--: | :---: |
-| Unbound 2.1.1.1 (and the French fan translation) | ✅ | ✅ | ✅ ²⁶ |
+| Unbound 2.1.1.1 (and the French, Italian and Spanish fan translations) | ✅ | ✅ | ✅ ²⁶ |
 | Lazarus | ✅ | ✅ | ✅ ²⁹ |
 | Recharged Yellow 1.8.0 | ✅ | ✅ | ✅ ²⁸ |
 | Recharged Yellow 1.9.x | ✅ | ✅ | ✅ ²⁸ |

@@ -724,7 +724,8 @@ stays in the middle of the screen in every view but a locked side panel.
 
 Tap or click the HUD's buttons to use them: a party slot opens its summary, the
 minimap opens `MAP`, the balls and `BAG` open the bag, `PC` turns on the game's
-PC, `WILD` opens `GUIDE`, and `COMPANION` opens the companion. A tap on a wing
+PC, `WILD` opens `GUIDE`, a [shiny hunt](shiny-hunt.md)'s count opens `HUNT`
+(or counts one on a `BY HAND` hunt), and `COMPANION` opens the companion. A tap on a wing
 opens the companion on that wing's page (the party wing on `PARTY`, even in a
 battle).
 - **`GLASS DRAWER`**: a see-through sheet over the bottom of the screen.
@@ -757,6 +758,36 @@ rule. It takes the top level of the next leader you haven't beaten as your cap:
 shows that level in orange. It follows the guide, so games without a `NEXT BOSS`
 page have no cap.
 
+## The HOME tab
+
+`HOME` is the first tab, the house at the start of the bar, and the companion
+opens on it in GBA and Game Boy games. It puts the things you check most on one
+page:
+
+- Along the top, a status bar with your game's name, your money, the time on
+  your computer's clock and, on a laptop, how much battery is left.
+- `PARTY`: your six, with each one's level and HP. Tap one to open its summary.
+- `MAP`: the region with you on it and the name of the place you're in. Tap it
+  to open `MAP`. When the game has no map to draw, it's a line with the place's
+  name.
+- `TRAINER`: your badges, your play time and how many you've caught and seen.
+  Tap it to open your trainer card.
+- Along the bottom, shortcuts to tabs that aren't on the bar.
+
+HOME fits itself to the companion's size. In a small window the party becomes
+a column of icons and the shortcuts show icons alone; in a wide one the map gets
+a column of its own, and in a tall one it goes across the top. Nothing scrolls:
+a card that doesn't fit is left out until the window is bigger.
+
+When you open a tab from HOME, BACK takes you back to HOME.
+
+To choose what HOME shows, open `SETTINGS` and pick `HOME TAB` in the
+`COMPANION` group. Under `CARDS`, pick a card to switch it between `SHOWN` and
+`HIDDEN`. Under `SHORTCUTS`, switch each tab `ON` or `OFF`: up to six sit along
+the bottom, in the tab bar's order. Your choice is shared by every game. Don't
+want HOME? Hide it in `TAB BAR` like any other tab, and the companion opens on
+`PARTY` instead. A DS game's companion has no HOME.
+
 ## Where the settings are
 
 The companion's `SETTINGS` has the same groups in the same order as the app on
@@ -769,16 +800,16 @@ sense on a phone (touch controls, the second screen, sign ins) are left out.
 | `MAKEOVER` | `DAY AND NIGHT` (GBA games) | |
 | `FF / SPEED` | `FF`, `FF SPEED`, `GAME SPEED`, `REWIND`, `SPEED OPTIONS` (`SCENE SPEEDS`, `FF MODE`, `FF MUSIC`) | |
 | `SOUND` | `GAME VOLUME`, `MUTE GAME` | |
-| `GAMEPLAY` | `WILD ENCOUNTERS`, `AUTO-RUN`, `RUN INDOORS`, `INSTANT TEXT`, `REUSABLE TMS`, `TRADE EVOS`, `SHINY ODDS`, `NUZLOCKE` | `LEVEL CAP` |
+| `GAMEPLAY` | `WILD ENCOUNTERS`, `AUTO-RUN`, `RUN INDOORS`, `INSTANT TEXT`, `REUSABLE TMS`, `TRADE EVOS`, `QUICK HATCH`, `WILD PIN`, `SHINY ODDS`, `NUZLOCKE`, `CHEATS` (GBA games) | `LEVEL CAP` |
 | `SCREEN` | `ASPECT`, `ZOOM`, `AUTO ZOOM IN`, `LOOK AROUND`, `HUD`, `DISPLAY OPTIONS`, `COMPANION VIEW`, `THEME`, `DARK MODE`, `FPS / CPU` | `COMPANION VIEW` adds `BATTLE WINGS`, `WINGS`, `GLASS DRAWER` and `STEP BACK` |
 | `SCREEN` > `DISPLAY OPTIONS` | `SHADER`, `COLORS`, `FILTER`, `GRID`, `DIM COMPANION`, `BACKGROUND`, `UI SIZE`, `WING ROOM`, `WING LOOK`, `STRETCH`, `REDUCE MOTION` | `FULLSCREEN`, `ORIENTATION`, `GAME TOUCH` |
-| `COMPANION` | `BATTLE INFO`, `BATTLE HINTS`, `BATTLE VIEW`, `ONE-TAP MOVES`, `FOE IVS`, `BATTLE FOCUS`, `TAB BAR` | |
+| `COMPANION` | `BATTLE INFO`, `BATTLE HINTS`, `BATTLE VIEW`, `ONE-TAP MOVES`, `FOE IVS`, `BATTLE FOCUS`, `TAB BAR`, `HOME TAB` | |
 | `CONTROLS` | `GAME BUTTONS`, `HOTKEYS`, `QUICK MENU` | `RUMBLE`; `CONTROL HINTS` (the controls under a PC fan game's picture, on at first); `GAME BUTTONS` > `BUTTON LAYOUT`; `HOTKEYS` sets which button opens the quick menu, the companion and the HUD cursor |
 | `APP` | | `BATTERY SAVER`, `THIS GAME ONLY`, `RESUME GAMES`, `CHECK FOR UPDATES` |
 
 Under the list are `CLOSE GAME` and `RESTART GAME`. Pages open with A and close
 with B. A DS game's companion keeps its own `SETTINGS` (the gear tab), which has
-`DS LAYOUT`, `DS WING SIDE` and `TOUCH WINDOW`.
+`DS LAYOUT`, `DS WING SIDE`, `TOUCH WINDOW` and `CHEATS`.
 
 `ZOOM`, under `ASPECT` when it isn't `ORIGINAL`, shows how far you're zoomed
 in as a share of the closest step. Tap it to pick a step from a list instead of
@@ -786,6 +817,46 @@ pressing LT or RT until you reach it.
 
 `WILD ENCOUNTERS`, `AUTO-RUN` and `RUN INDOORS` work in every Game Boy Advance
 game whose quick menu has them, and read `N/A` in the others.
+
+`CHEATS` opens the game's cheats: the `BUILT IN` ones, your codes, and
+`ADD FROM CLIPBOARD` and `IMPORT FILE` to add more. Cheat files go in
+`DATA\cheats`, or drag one onto the window. See [Cheats](cheats.md#on-windows-and-linux).
+
+`QUICK HATCH` (`OFF` until you turn it on) saves you the walk an Egg needs.
+With it on, an Egg in your party gets a `HATCH` button on its summary. Pick it
+and confirm: the companion closes, and the next step you take on the field
+plays the game's own hatching, with its nickname question, and adds the new
+Pokemon to your Pokedex. It works on the field with no menu, text or battle
+open, and an Egg higher in your party that's already about to hatch goes first,
+so `HATCH` tells you to hatch that one before this one. **Save in the game** to
+keep it. `QUICK HATCH` works in Emerald and reads `N/A` in other games.
+
+`WILD PIN` (`ON` at first) puts a `PIN` button on the wild rows of `GUIDE` >
+`HERE`: `GRASS / CAVE`, `SURFING`, `ROCK SMASH` and the three rods. Pin one and
+the next wild Pokemon you meet that way on this map is that one, at a level
+from its own range there. A pinned fishing row works with any rod. The pin is
+for one encounter: it goes when a wild battle starts, when you leave the map,
+or when you tap `UNPIN`. A trainer battle leaves it in place. The game still
+makes the Pokemon itself, and your save is never changed. `PIN` is greyed in a
+battle and while the `NUZLOCKE` tracker is on, which says why under the first
+heading. Achievements pause while a pin is in and through the battle it ends
+at. The `HUD`'s `WILD` button wears a red pin while one is in. `WILD PIN`
+works in FireRed, LeafGreen and Emerald (English) and Monomyth, and reads
+`N/A` in other games. Turn it `OFF` to hide every `PIN`.
+
+The `HUNT` tab (under `MORE`) counts a [shiny hunt](shiny-hunt.md) for you in
+Game Boy Color and GBA games: wild encounters, resets or hatched eggs, with your
+odds and play time. While a shiny is out, `LOAD STATE` and `RESTART GAME` wait a
+few seconds, so a slip can't lose it. Each game's hunts are kept in the `hunts`
+folder beside your saves.
+
+`SPOILERS` (`SETTINGS`, `COMPANION`) plays a game [without spoilers](spoilers.md):
+on `HIDE`, Pokémon you haven't seen, moves still to come and the bosses past the
+next stay "???" until you click them open. A new save asks you once. Each game's
+choice is kept in the `spoilers` folder beside your saves.
+
+A feature new in this version carries a green `NEW` beside its row for a week
+after you first run a version that has it.
 
 ## Shaders and colours
 

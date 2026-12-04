@@ -101,6 +101,7 @@
     {"sha1": "3fa8e61ec1727cc51540c54677623f736a446e1b", "title": "Pokémon Too Many Types 2", "version": "v1.5.2"},
     {"sha1": "3b6c51d8fb6b513bdd01b7bda3ed8965bc985d58", "title": "Pokémon Ultra Violet", "version": "v1.22"},
     {"sha1": "b4776b82a4c7915d0fadeaa27e013523f99dfd94", "title": "Pokémon Unbound", "version": "v2.1.1.1"},
+    {"sha1": "e7573638cd25aa455b933090775de42338a0dcd7", "title": "Pokémon Unbound", "version": "v2.1.1.1-ES"},
     {"sha1": "0ce2a880aa097f1dce4e1db8ee513d0e82d15859", "title": "Pokémon Unbound", "version": "v2.1.1.1-FR"},
     {"sha1": "8114e0f81eb3581f699c74a5891c7b75a130269d", "title": "Pokémon Unbound", "version": "v2.1.1.1-IT"},
     {"sha1": "60182b934d2e8eb3eef226a9bbc25e5df6becd4f", "title": "Pokémon Wishes of Tomorrow", "version": "v1.2.6"},
@@ -167,7 +168,9 @@
   ],
   "ds": [
     {"code": "CPUD", "rev": 0, "title": "Pokémon Platin-Edition"},
+    {"code": "CPUE", "rev": 0, "title": "Pokémon Platinum"},
     {"code": "CPUE", "rev": 1, "title": "Pokémon Platinum"},
+    {"code": "CPUE", "rev": 10, "title": "Pokémon Platinum"},
     {"code": "CPUF", "rev": 0, "title": "Pokémon Version Platine"},
     {"code": "CPUS", "rev": 0, "title": "Pokémon Edición Platino"},
     {"code": "IPGD", "rev": 0, "title": "Pokémon Silberne Edition SoulSilver"},

@@ -15,6 +15,7 @@
 #include "pd_randomized.h"
 #include "pd_tables.h"
 #include "pd_ui_internal.h"
+#include "pd_wild_pin.h"
 
 #define CHIP_H 22
 #define ROW 18
@@ -33,6 +34,10 @@ struct view_entry {
     char hintBuf[96], answerBuf[220];
     bool owned;
     int revealSteps; // cached when an adapter owns the hint and answer text
+    // WILD PIN: the row's PIN (pinSpecies 0 = none), by pinMethod (enum pd_pin_method); UNPIN while it's the one pinned,
+    // greyed while pinBlocked.
+    int pinSpecies, pinMethod;
+    bool pinned, pinBlocked;
 };
 
 struct view_section {
@@ -52,6 +57,7 @@ static struct view_section sections[MAX_SECTIONS];
 static int entryCount, sectionCount;
 static struct page_ref pages[MAX_PAGES];
 static int pageCount;
+static const struct pd_ui* pinUi; // WILD PIN: the companion HERE is built for (its guidePins, the pin that's in)
 
 
 static struct view_section* add_section(const char* heading, const char* note) {
@@ -138,7 +144,9 @@ static void build_static(const struct pd_game* g, const struct pd_snapshot* s, c
     }
 }
 
+// The Pokedex's seen mark, and while SPOILERS hides, what the companion read and what was tapped open too.
 static bool seen_species(const struct pd_game* g, const struct pd_snapshot* s, int species) {
+    if (pd_spoil_hiding()) return pd_spoil_seen(g, s, species);
     int nat = pd_dex_national(g, species);
     return nat && pd_dex_seen(s, nat);
 }
@@ -167,6 +175,13 @@ static void area_entry(const struct pd_game* g, const struct pd_snapshot* s, con
     e->owned = pd_area_done(g, s, t);
     switch (t->kind) {
     case PD_AREA_MON:
+        // SPOILERS: a gift not seen yet keeps its name back until tapped.
+        if (pd_spoil_unseen(g, s, t->id)) {
+            snprintf(e->title, sizeof(e->title), "A GIFT POKéMON");
+            snprintf(e->answerBuf, sizeof(e->answerBuf), "Someone %s gives you %s.", at,
+                     pd_species_name(g, t->id, name, sizeof(name)));
+            break;
+        }
         snprintf(e->title, sizeof(e->title), "%s", pd_species_name(g, t->id, name, sizeof(name)));
         snprintf(e->answerBuf, sizeof(e->answerBuf), "Someone %s gives you this POKéMON.", at);
         break;
@@ -176,7 +191,14 @@ static void area_entry(const struct pd_game* g, const struct pd_snapshot* s, con
                  pd_species_name(g, t->id, name, sizeof(name)));
         break;
     case PD_AREA_TRADE:
-        snprintf(e->title, sizeof(e->title), "TRADE FOR %s", pd_species_name(g, t->id, name, sizeof(name)));
+        pd_species_name(g, t->id, name, sizeof(name));
+        if (pd_spoil_unseen(g, s, t->id)) { // SPOILERS: what you'd get stays back until tapped
+            snprintf(e->title, sizeof(e->title), "A TRADE");
+            snprintf(e->answerBuf, sizeof(e->answerBuf), "Someone %s trades %s for your %s.", at, name,
+                     pd_species_name(g, t->wants, buf, sizeof(buf)));
+            break;
+        }
+        snprintf(e->title, sizeof(e->title), "TRADE FOR %.36s", name);
         snprintf(e->answerBuf, sizeof(e->answerBuf), "Someone %s trades it for your %s.", at,
                  pd_species_name(g, t->wants, buf, sizeof(buf)));
         break;
@@ -237,14 +259,26 @@ static void build_here(const struct pd_game* g, const struct pd_snapshot* s, con
     // The wild POKéMON: unseen ones stay "???" until revealed.
     static struct pd_wild_set wild;
     bool hasWild = pd_wild_here(g, s, &wild);
+    // WILD PIN: why the PINs are greyed, said once under the first heading that has them.
+    bool pins = pinUi && pinUi->guidePins;
+    const char* pinWhy = pins ? pd_wild_pin_blocked(ui_nuzlocke_on(pinUi), s->inBattle) : NULL;
     for (int m = 0; hasWild && m < PD_WILD_METHODS; m++) {
         if (!wild.count[m]) continue;
+        int method = pins ? pd_wild_pin_method_for_section(m) : -1;
         // Polished Crystal's grass lists follow the clock: the first says which one it is.
-        add_section(pd_wild_method_name(m), m == 0 ? pd_gbw_clock(g, s) : NULL);
+        const char* clock = m == 0 ? pd_gbw_clock(g, s) : NULL;
+        add_section(pd_wild_method_name(m), clock ? clock : method >= 0 ? pinWhy : NULL);
+        if (method >= 0) pinWhy = NULL;
         for (int i = 0; i < wild.count[m]; i++) {
             const struct pd_wild* w = &wild.mons[m][i];
             struct view_entry* e = add_entry();
             if (!e) break;
+            if (method >= 0) {
+                e->pinSpecies = w->species;
+                e->pinMethod = method;
+                e->pinned = pinUi->guidePinned == w->species && pinUi->guidePinnedMethod == method;
+                e->pinBlocked = pd_wild_pin_blocked(ui_nuzlocke_on(pinUi), s->inBattle) != NULL;
+            }
             char name[40];
             pd_species_name(g, w->species, name, sizeof(name));
             if (w->minLv == w->maxLv) {
@@ -308,10 +342,12 @@ static void build_where(const struct pd_game* g, const struct pd_snapshot* s) {
             if (!t) continue;
             bool gift = t->kind == PD_AREA_GIFT || t->kind == PD_AREA_KEY, mon = t->kind == PD_AREA_MON || t->kind == PD_AREA_EGG;
             char name[48], sp[40];
+            bool hidden = false;
             if (mon) {
                 if (sec != 2) continue;
                 snprintf(name, sizeof(name), "%s%s", pd_species_name(g, t->id, sp, sizeof(sp)),
                          t->kind == PD_AREA_EGG ? " (egg)" : "");
+                hidden = pd_spoil_unseen(g, s, t->id); // SPOILERS: "???" until tapped
             } else {
                 if (!gift && t->kind != PD_AREA_ITEM) continue;
                 const char* item = pd_item_name(g, t->id);
@@ -326,7 +362,7 @@ static void build_where(const struct pd_game* g, const struct pd_snapshot* s) {
             struct view_entry* e = add_entry();
             if (!e) break;
             const char* area = pd_mapsec_name(g, t->mapsec);
-            snprintf(e->title, sizeof(e->title), "%s", name);
+            snprintf(e->title, sizeof(e->title), "%s", hidden ? "???" : name);
             const char* lying = t->kind == PD_AREA_ITEM ? "Lying" : "Someone";
             if (!area[0]) {  // a hack's map sections have no names here: say only what the data knows
                 if (t->where[0]) snprintf(e->answerBuf, sizeof(e->answerBuf), "%s in the %s.", lying, t->where);
@@ -340,6 +376,11 @@ static void build_where(const struct pd_game* g, const struct pd_snapshot* s) {
                 else
                     snprintf(e->answerBuf, sizeof(e->answerBuf), t->where[0] ? "Someone in the %s (%s)." : "Someone around %s.",
                              t->where[0] ? t->where : area, area);
+            }
+            if (hidden) { // the name leads the answer
+                char said[sizeof e->answerBuf];
+                snprintf(said, sizeof said, "%s", e->answerBuf);
+                snprintf(e->answerBuf, sizeof e->answerBuf, "%.47s. %.160s", name, said);
             }
             e->answer = e->answerBuf;
             e->owned = pd_area_done(g, s, t);
@@ -405,13 +446,29 @@ static void team_section(const struct pd_game* g, const char* title, const char*
     team_entries(g, team, n);
 }
 
+// SPOILERS hides the bosses past the next: one shows, and a line says how many come after.
+static int bosses_shown(void) {
+    return pd_spoil_hiding() ? 1 : MAX_BOSSES_SHOWN;
+}
+
+static void more_ahead(int more) {
+    if (more <= 0 || !pd_spoil_hiding()) return;
+    char note[96];
+    snprintf(note, sizeof note, "%d more after this one. SPOILERS keeps them back.", more);
+    add_section(more == 1 ? "1 MORE BOSS AHEAD" : "MORE BOSSES AHEAD", note);
+}
+
 // A Game Boy world's bosses (Polished Crystal): what's ahead in the game's order; the champion's teams side by side until the
 // save picks one.
 static void build_world_bosses(const struct pd_game* g, const struct pd_snapshot* s, int best) {
-    int shown = 0;
-    for (int b = 0; b < pd_gbw_boss_count(g) && shown < MAX_BOSSES_SHOWN; b++) {
+    int shown = 0, more = 0;
+    for (int b = 0; b < pd_gbw_boss_count(g); b++) {
         const struct pd_gbw_boss* boss = pd_gbw_boss_at(g, b);
         if (pd_gbw_boss_done(s, boss)) continue;
+        if (shown >= bosses_shown()) {
+            more++;
+            continue;
+        }
         int teams = pd_gbw_boss_teams(s, boss);
         for (int k = 0; k < teams; k++) {
             struct pd_team_mon team[PD_TEAM_MAX];
@@ -420,13 +477,17 @@ static void build_world_bosses(const struct pd_game* g, const struct pd_snapshot
             int top = 0;
             for (int i = 1; i < n; i++) top = team[i].level > team[top].level ? i : top;
             // The heading is long enough as it is: what tells the teams apart goes first under it.
-            if (teams > 1) snprintf(where, sizeof(where), "WITH %s - %s", pd_species_name(g, team[top].species, name, sizeof(name)), boss->where);
+            if (teams > 1) {
+                const char* ace = pd_spoil_unseen(g, s, team[top].species) ? "???" : pd_species_name(g, team[top].species, name, sizeof(name));
+                snprintf(where, sizeof(where), "WITH %s - %s", ace, boss->where);
+            }
             else snprintf(where, sizeof(where), "%s", boss->where);
             team_section(g, boss->title, where, !shown, best, team, n);
             shown++;
         }
     }
     if (!shown) add_section("ALL DONE", "Every boss is beaten.");
+    more_ahead(more);
 }
 
 static bool ui_level_cap_on;  // LEVEL CAP is on: NEXT BOSS names the cap
@@ -589,12 +650,16 @@ static void build_bosses(const struct pd_game* g, const struct pd_snapshot* s, c
         build_world_bosses(g, s, best);
         return;
     }
-    int shown = 0;
+    int shown = 0, more = 0;
     int order[256];
     int count = pd_boss_order(gd, s, order, 256);
-    for (int oi = 0; oi < count && shown < MAX_BOSSES_SHOWN; oi++) {
+    for (int oi = 0; oi < count && (shown < MAX_BOSSES_SHOWN || pd_spoil_hiding()); oi++) {
         const struct pd_boss* boss = &gd->bosses[order[oi]];
         if (pd_boss_done(boss, s)) continue;
+        if (shown >= bosses_shown()) {
+            more++;
+            continue;
+        }
         const struct pd_variant* variants = pd_boss_variants(gd, boss, s);
         if (boss->kind == PD_BOSS_TEAMVAR) {  // Gen 1's champion: the save's team byte picks one, else every team shows
             for (const uint16_t* p = boss->alts; p && p[0]; p += 2)
@@ -616,7 +681,8 @@ static void build_bosses(const struct pd_game* g, const struct pd_snapshot* s, c
             size_t hl = strlen(heading);
             char with[40];
             if (var->label[0]) snprintf(heading + hl, sizeof(heading) - hl, " (%s)", var->label);
-            else snprintf(heading + hl, sizeof(heading) - hl, " (WITH %s)", pd_species_name(g, aceSpecies, with, sizeof(with)));
+            else snprintf(heading + hl, sizeof(heading) - hl, " (WITH %s)",
+                          pd_spoil_unseen(g, s, aceSpecies) ? "???" : pd_species_name(g, aceSpecies, with, sizeof(with)));
         }
         pd_ui_guide_boss_note(note, sizeof note, boss->where, n, ace, best);
         if (!shown && !vi && ui_level_cap_on) {
@@ -629,6 +695,7 @@ static void build_bosses(const struct pd_game* g, const struct pd_snapshot* s, c
         shown++;
     }
     if (!shown) add_section("ALL BEATEN", "Every gym leader and the League are beaten.");
+    more_ahead(more);
 }
 
 
@@ -650,6 +717,26 @@ static void guide_focus(struct pd_canvas* c, int x, int y, int w, int h) {
     pd_fill(c, x, y + h - 2, w, 2, color);
     pd_fill(c, x, y, 2, h, color);
     pd_fill(c, x + w - 2, y, 2, h, color);
+}
+
+// WILD PIN's button on a wild row: a push pin before PIN (UNPIN in red while it's the one pinned), greyed when it can't be
+// tapped now.
+static const char* const PIN_ROWS[9] = {
+    "..11111..", ".1111111.", ".1111111.", "..11111..", "...111...", "111111111", "....1....", "....1....", "....1....",
+};
+static int pin_width(const struct view_entry* e) {
+    return 4 + 9 + 3 + pd_text_width(e->pinned ? "UNPIN" : "PIN") + 5;
+}
+static void draw_pin(struct pd_ui* ui, struct pd_canvas* c, int x, int y, const struct view_entry* e, int i) {
+    int w = pin_width(e), h = ROW - 2;
+    bool pressed = ui->pressedId == HIT_GUIDE_PIN + i;
+    int f = pd_title_box(c, x, y, w, h, pressed ? PD_LIST_FILL : PD_TITLE_FILL);
+    (void) f;
+    uint32_t ink = e->pinBlocked ? PD_MUTED : e->pinned ? PD_VALUE : PD_TITLE_TEXT;
+    uint32_t shadow = e->pinBlocked ? PD_MUTED_SHADOW : e->pinned ? PD_VALUE_SHADOW : PD_TITLE_SHADOW;
+    const struct pd_art art = { 9, 9, PIN_ROWS, "1", &ink };
+    ui_art_at(c, &art, x + 4, y + (h - 9) / 2, 1);
+    pd_text(c, x + 4 + 9 + 3, pd_text_y(y, h), e->pinned ? "UNPIN" : "PIN", ink, shadow);
 }
 
 static int entry_height(const struct pd_ui* ui, int i, int w) {
@@ -703,6 +790,13 @@ static void draw_list(struct pd_ui* ui, struct pd_canvas* c, int x, int y, int w
                 int right = x + w - 8;
                 if (*tag) right -= pd_text_width(tag) + 8;
                 if (*tag) pd_text(c, right + 8, ty, tag, PD_MUTED, PD_MUTED_SHADOW);
+                int pinX = 0, pinW = 0;
+                if (e->pinSpecies) {
+                    pinW = pin_width(e);
+                    pinX = right - pinW;
+                    draw_pin(ui, c, pinX, cy + 1, e, i);
+                    right = pinX - 6;
+                }
                 if (*e->detail) {
                     pd_text_right(c, right, ty, e->detail, PD_LABEL, PD_LABEL_SHADOW);
                     right -= pd_text_width(e->detail) + 8;
@@ -719,6 +813,9 @@ static void draw_list(struct pd_ui* ui, struct pd_canvas* c, int x, int y, int w
                 int top = cy < y ? y : cy;
                 int bottom = cy + eh > y + h ? y + h : cy + eh;
                 ui_add_scroll_hit(ui, x, top, w, bottom - top, HIT_GUIDE_ROW + i);
+                // The PIN over its row (the last hit wins): only its own box.
+                int pt = cy + 1 < y ? y : cy + 1, pb = cy + ROW - 1 > y + h ? y + h : cy + ROW - 1;
+                if (e->pinSpecies && !e->pinBlocked && pb > pt) ui_add_scroll_hit(ui, pinX, pt, pinW, pb - pt, HIT_GUIDE_PIN + i);
             }
             cy += eh;
         }
@@ -838,6 +935,7 @@ void ui_guide_tab(struct pd_ui* ui, struct pd_canvas* c, const struct pd_game* g
     }
     const struct page_ref* p = &pages[ui->guidePage];
     ui_level_cap_on = ui->settings && ui->settings->levelCap;
+    pinUi = ui;
     if (p->kind == PAGE_HERE) build_here(g, s, gd);
     else if (p->kind == PAGE_BOSS) build_bosses(g, s, gd);
     else if (p->kind == PAGE_WHERE) build_where(g, s);
@@ -887,6 +985,18 @@ bool ui_guide_act(struct pd_ui* ui, int id) {
     if (id >= HIT_GUIDE_PAGE && id < HIT_GUIDE_PAGE + MAX_PAGES) {
         ui->guidePage = id - HIT_GUIDE_PAGE;
         pd_ui_guide_reset(ui);
+        return true;
+    }
+    if (id >= HIT_GUIDE_PIN && id < HIT_GUIDE_PIN + MAX_ENTRIES) {
+        int i = id - HIT_GUIDE_PIN;
+        if (i >= entryCount || !entries[i].pinSpecies || entries[i].pinBlocked) return true;
+        if (entries[i].pinned) {
+            ui->action = PD_ACTION_WILD_UNPIN;
+        } else {
+            ui->pinSpecies = entries[i].pinSpecies;
+            ui->pinMethod = entries[i].pinMethod;
+            ui->action = PD_ACTION_WILD_PIN;
+        }
         return true;
     }
     if (id >= HIT_GUIDE_ROW && id < HIT_GUIDE_ROW + MAX_ENTRIES) {
