@@ -287,3 +287,9 @@ DS and PC fan game wings don't do this yet.
   was mostly missed; off, Indigo holds its own 40 fps and Eon Guardians 60. In keys mode (`PC_PAD_KEYS`) the loop
   runs every 8 ms and each press stays down at least 60 ms (`downUntil` in main.c), so a tap between two of
   PokeDaisy's polls or two of the game's frames still lands.
+
+- **COLLECTION** (`linux/collection.c`, test `linux-collection-test` with fake `se_ops`): `collection()` in main.c opens
+  every list game's save with `se_open` (one read per save file), gathers, closes them, then lists; OPEN and TRADE go
+  through `save_editor_at` / `trade_saves_at` and the list is read again after. `pickHintFor` gives `menu_pick_hint` a
+  line per selected row. `se_national` maps Gen 3 species to National numbers (0 past 411).
+

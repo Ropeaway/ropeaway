@@ -735,6 +735,11 @@ Every change, one line each (a pull request that changes what the fork adds upda
   straight into the signed-in player's `shortcuts.vdf` (read and written back whole; a backup first; nothing while
   Steam runs), each starting the game, tagged `PokeDaisy`, with the tall box art as the capsule and its icon, and with
   a SteamGridDB key the hero, logo and wide grid fetched in the background. The player's own Steam art stays.
+- **COLLECTION on the desktop host**, as on Android: `SETTINGS` > `LIBRARY` > `COLLECTION` reads every save the save
+  editor can (GBA, and HeartGold / SoulSilver / Platinum with the DS build) and lists each party and box Pokémon in one
+  list, with `SEARCH` (a name or a species), `GAME`, `SHINY ONLY` and `SORT` (`BY NUMBER` / `BY LEVEL` / `BY GAME`); the
+  line under the list names its game and box. Picking one opens its save in the editor on it, or TRADE SAVES with its
+  slot already picked (GBA PC Pokémon). Read only itself. The `GRID` / `CARDS` views and `PAL PARK` aren't ported.
 - **DS games in the Linux zip**: the desktop release builds the Linux host with melonDS too (`POCKET_MELONDS=ON`,
   its notices in `licenses/`), as the Windows zip, so a Steam Deck plays DS games.
 

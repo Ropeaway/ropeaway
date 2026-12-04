@@ -123,6 +123,8 @@ struct save_edit *se_open_gen4(const uint8_t *save, size_t saveSize, const uint8
                                size_t errSize);
 
 const char *se_nature_name(int nature);
+/* SPECIES' National Dex number in E's game, 0 when not known (a hack's own species past the GBA games' 411). */
+int se_national(struct save_edit *e, int species);
 /* The game's generation: 3 for the GBA games, 4 for the DS ones (PRESETS lists that generation's sets). */
 int se_generation(struct save_edit *e);
 

@@ -1465,6 +1465,13 @@ static const struct {
 
 bool se_trade_ready(struct save_edit *e) { return e && e->ops == &G3_OPS; }
 int se_generation(struct save_edit *e) { return e && e->ops == &G3_OPS ? 3 : 4; }
+int se_national(struct save_edit *e, int species) {
+  if (!e || species <= 0)
+    return 0;
+  if (e->ops != &G3_OPS)
+    return species; /* Gen 4 numbers its species by the National Dex */
+  return species < 412 ? SPECIES_NATIONAL[species] : 0;
+}
 
 static bool flag_on(struct g3 *g, int id) { return id >= 0 && (g->sb1[dex_of(g)->flagsOff + id / 8] >> (id % 8) & 1); }
 static int var_of(struct g3 *g, int id) { return rd16(g->sb1 + dex_of(g)->varsOff + (id - 0x4000) * 2); }

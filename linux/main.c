@@ -67,6 +67,7 @@
 #include "../app/src/main/cpp/pk_rewind.h"
 #include "pocket_os.h"
 #include "save_edit.h"
+#include "collection.h"
 #include "pc_game.h"
 #include "pc_wings.h"
 #include "pc_companion_rb.h"
@@ -1383,6 +1384,16 @@ static bool docked_new(void) {
     char newIni[1100];
     snprintf(newIni, sizeof newIni, "%s/new.ini", root);
     known = (pd_new_tags(newIni, (long long)time(NULL)) >> PD_NEW_DOCKED) & 1;
+  }
+  return known == 1;
+}
+/* COLLECTION's row carries NEW for its first week. */
+static bool collection_new(void) {
+  static int known = -1;
+  if (known < 0) {
+    char newIni[1100];
+    snprintf(newIni, sizeof newIni, "%s/new.ini", root);
+    known = (pd_new_tags(newIni, (long long)time(NULL)) >> PD_NEW_COLLECTION) & 1;
   }
   return known == 1;
 }
@@ -7028,9 +7039,13 @@ static int letter_jump(const struct pd_menu *m, bool next) {
   }
   return best >= 0 ? best : wrap >= 0 ? wrap : m->selected;
 }
+/* Set just before a menu_pick: the line under the list for the row selected, as it moves (NULL row text = HINT). */
+static const char *(*pickHintFor)(int row);
 /* A pick-list: the chosen row, or -1 for B (or the app closing). HINT, when set, is a line under the list. */
 static int menu_pick_hint(const char *title, const char *hint, const char *const *items, int count, int selected) {
   char shortTitle[1100], bar[120];
+  const char *(*hintFor)(int row) = pickHintFor;
+  pickHintFor = NULL;
   struct pd_menu m;
   pd_menu_init(&m, menu_title(title, shortTitle, sizeof shortTitle), items, count);
   m.emptyPath = ROMS_PATH;
@@ -7061,6 +7076,10 @@ static int menu_pick_hint(const char *title, const char *hint, const char *const
     int tapped = menu_taps(&m);
     if (tapped >= 0 && tapped < count)
       return tapped;
+    if (hintFor) {
+      const char *line = hintFor(m.selected);
+      m.hint = line ? line : hint;
+    }
     companion_canvas();
     pd_menu_draw(&m, &canvas);
     if (menu_frame())
@@ -7739,6 +7758,7 @@ static bool get_started(void) {
  * DATA/ds-settings.ini) at once. Returns the rail item to open next (RAIL_GAMES), or -1 when the app closes;
  * *foldersChanged says the game list needs reading again. */
 static void trade_saves(const char *firstRom, const char *firstName);
+static void collection(void);
 enum { PAGE_SET_HOME, PAGE_SET_DISPLAY, PAGE_SET_BUTTONS, PAGE_SET_HOTKEYS, PAGE_SET_BEZEL, PAGE_SET_LIST };
 /* LAYOUT's lists (SETTINGS > SCREEN > LAYOUT): the top bar, the bottom bar and the right wing. */
 enum { LIST_TOP, LIST_BOTTOM, LIST_WING, LIST_BATTLE_TOP, LIST_BATTLE_BOTTOM, LIST_BATTLE_WING, LISTS };
@@ -7788,6 +7808,7 @@ enum {
   ROW_FOLDERS,
   ROW_PATCH,
   ROW_TRADE,
+  ROW_COLLECTION,
   ROW_LINK,
   ROW_BOXART,
   ROW_ART_STYLE,
@@ -7961,6 +7982,7 @@ static int settings_page(bool *foldersChanged) {
       ROW(ROW_FOLDERS, "GAME FOLDERS" PD_MENU_PAGE);
       ROW(ROW_PATCH, "PATCH A ROM" PD_MENU_PAGE);
       ROW(ROW_TRADE, "TRADE SAVES" PD_MENU_PAGE);
+      ROW(ROW_COLLECTION, "%sCOLLECTION" PD_MENU_PAGE, collection_new() ? PD_MENU_NEW : "");
       ROW(ROW_BACKUP_KEEP, "SAVE BACKUPS\tKEEP %d", st.backupKeep);
       ROW(ROW_LINK, "LINK PLAY" PD_MENU_PAGE);
       ROW(ROW_BOXART, "BOX ART DOWNLOAD	%s", st.boxartAuto ? "ON" : "OFF");
@@ -8193,6 +8215,10 @@ static int settings_page(bool *foldersChanged) {
     }
     case ROW_TRADE:
       trade_saves(NULL, NULL);
+      save = false;
+      break;
+    case ROW_COLLECTION:
+      collection();
       save = false;
       break;
     case ROW_STEAM_ALL:
@@ -10764,7 +10790,11 @@ static void editor_trainer(struct save_edit *e) {
     }
   }
 }
-static void save_editor(const char *rom, const char *gameName) {
+static void save_editor_at(const char *rom, const char *gameName, int startBox, int startSlot);
+static void save_editor(const char *rom, const char *gameName) { save_editor_at(rom, gameName, 0, -1); }
+/* The editor opened straight on the Pokemon at STARTBOX / STARTSLOT (SE_PARTY for the party; -1 slot: none), then its
+ * own page as usual (COLLECTION's OPEN). */
+static void save_editor_at(const char *rom, const char *gameName, int startBox, int startSlot) {
   char save[1024], err[200] = "";
   editor_save_path(rom, save, sizeof save);
   struct save_edit *e = se_open(save, rom, err, sizeof err);
@@ -10774,6 +10804,8 @@ static void save_editor(const char *rom, const char *gameName) {
   }
   int selected = 0;
   editorDepth++;
+  if (startSlot >= 0)
+    editor_mon(e, startBox, startSlot);
   while (running) {
     enum { E_MONEY, E_COINS, E_TRAINER, E_BAG, E_PARTY, E_BOXES, E_PRESETS, E_HEAL, E_UNDO, E_SAVE };
     char money[48], coins[48];
@@ -11032,7 +11064,10 @@ static struct save_edit *trade_open(const char *rom, char *save, size_t size) {
   return e;
 }
 /* FIRST (NULL: picked here) and a second GBA game picked here. Nothing is written until SAVE BOTH. */
-static void trade_saves(const char *firstRom, const char *firstName) {
+static void trade_saves_at(const char *firstRom, const char *firstName, int firstBox, int firstSlot);
+static void trade_saves(const char *firstRom, const char *firstName) { trade_saves_at(firstRom, firstName, -1, -1); }
+/* FIRST's PC slot FIRSTBOX / FIRSTSLOT (-1: picked here) already picked: COLLECTION's TRADE. */
+static void trade_saves_at(const char *firstRom, const char *firstName, int firstBox, int firstSlot) {
   char romA[1024], nameA[256], romB[1024], nameB[256], saveA[1024], saveB[1024];
   if (firstRom) {
     snprintf(romA, sizeof romA, "%s", firstRom);
@@ -11055,7 +11090,7 @@ static void trade_saves(const char *firstRom, const char *firstName) {
     se_close(b);
     return;
   }
-  int boxA = -1, slotA = -1, boxB = -1, slotB = -1, selected = 0;
+  int boxA = firstBox, slotA = firstSlot, boxB = -1, slotB = -1, selected = firstSlot >= 0 ? 1 : 0;
   while (running) {
     enum { T_A, T_B, T_TRADE, T_UNDO, T_SAVE };
     static char text[3][200];
@@ -11161,6 +11196,194 @@ static void trade_saves(const char *firstRom, const char *firstName) {
   }
   se_close(a);
   se_close(b);
+}
+/* ---- COLLECTION (collection.h): every Pokemon in every save the editor reads, in one list ---- */
+struct coll_save {
+  char rom[1024], name[256];
+  bool trade; /* a Gen 3 save TRADE SAVES works with */
+};
+static struct coll collSeen;
+static struct coll_save *collSaves;
+static int *collShown, collShownCount, collFirst; /* COLLECTION's rows: collFirst filter rows, then the Pokemon */
+static const char *coll_hint_for(int row) {
+  static char line[400];
+  if (row < collFirst || row - collFirst >= collShownCount)
+    return NULL;
+  const struct coll_item *it = &collSeen.items[collShown[row - collFirst]];
+  char where[32];
+  coll_where(it, where, sizeof where);
+  snprintf(line, sizeof line, "%.200s, %s", collSaves[it->source].name, where);
+  return line;
+}
+static void collection_reading(void) {
+  struct pd_menu m;
+  pd_menu_init(&m, "COLLECTION", NULL, 0);
+  m.hint = "Reading your saves...";
+  companion_canvas();
+  pd_menu_draw(&m, &canvas);
+  menu_frame();
+}
+/* Whether ITEM has a save of its own kind to go to with TRADE SAVES. */
+static bool coll_can_trade(const struct coll_item *it, int saves) {
+  if (!collSaves[it->source].trade)
+    return false;
+  for (int i = 0; i < saves; i++)
+    if (i != it->source && collSaves[i].trade)
+      return true;
+  return false;
+}
+static void collection(void) {
+  int game = -1, selected = 0;
+  bool shinyOnly = false;
+  enum coll_sort sort = COLL_BY_NUMBER;
+  char query[16] = "";
+again:
+  collection_reading();
+  struct rom_list l = {0};
+  rom_list_load(&l, root, false);
+  struct save_edit **eds = calloc(l.count ? l.count : 1, sizeof *eds);
+  collSaves = calloc(l.count ? l.count : 1, sizeof *collSaves);
+  int saves = 0;
+  for (int i = 0; eds && collSaves && i < l.count && running; i++) {
+    char save[1024], err[200] = "";
+    editor_save_path(l.paths[i], save, sizeof save);
+    if (!pocket_exists(save))
+      continue;
+    bool dup = false; /* two games on one save file: read it once */
+    for (int k = 0; k < saves && !dup; k++)
+      dup = same_path(eds[k]->path, save);
+    if (dup)
+      continue;
+    struct save_edit *e = se_open(save, l.paths[i], err, sizeof err);
+    if (!e)
+      continue;
+    eds[saves] = e;
+    snprintf(collSaves[saves].rom, sizeof collSaves[saves].rom, "%s", l.paths[i]);
+    snprintf(collSaves[saves].name, sizeof collSaves[saves].name, "%s", l.names[i]);
+    collSaves[saves].trade = se_trade_ready(e);
+    saves++;
+  }
+  rom_list_free(&l);
+  memset(&collSeen, 0, sizeof collSeen);
+  bool ok = eds && collSaves && coll_gather(&collSeen, eds, saves);
+  for (int i = 0; eds && i < saves; i++)
+    se_close(eds[i]);
+  free(eds);
+  if (!running || !ok || !saves) {
+    if (running)
+      editor_say("COLLECTION", ok ? "No game here has a save the save editor can read yet." : "Out of memory.");
+    coll_free(&collSeen);
+    free(collSaves);
+    collSaves = NULL;
+    return;
+  }
+  collShown = calloc((size_t)collSeen.count + 1, sizeof *collShown);
+  const char **rows = calloc((size_t)collSeen.count + 5, sizeof *rows);
+  char (*text)[120] = calloc((size_t)collSeen.count + 5, sizeof *text);
+  if (game >= saves)
+    game = -1;
+  while (running && collShown && rows && text) {
+    enum { C_SEARCH, C_GAME, C_SHINY, C_SORT, C_FIRST };
+    collFirst = C_FIRST;
+    snprintf(text[C_SEARCH], sizeof text[0], "SEARCH\t%s", query[0] ? query : "A NAME OR A SPECIES");
+    snprintf(text[C_GAME], sizeof text[0], "GAME\t%.100s", game < 0 ? "ALL GAMES" : collSaves[game].name);
+    snprintf(text[C_SHINY], sizeof text[0], "SHINY ONLY\t%s", shinyOnly ? "ON" : "OFF");
+    snprintf(text[C_SORT], sizeof text[0], "SORT\t%s", coll_sort_label(sort));
+    collShownCount = coll_shown(&collSeen, game, shinyOnly, query, sort, collShown);
+    int n = C_FIRST;
+    for (int i = 0; i < collShownCount; i++, n++) {
+      const struct coll_item *it = &collSeen.items[collShown[i]];
+      char number[20] = "", name[80];
+      if (it->national > 0 && !it->egg)
+        snprintf(number, sizeof number, "No.%03d ", it->national);
+      if (it->egg || !it->speciesName[0] || !strcasecmp(it->speciesName, it->nick))
+        snprintf(name, sizeof name, "%s", it->nick);
+      else
+        snprintf(name, sizeof name, "%.31s (%.31s)", it->nick, it->speciesName);
+      if (it->egg)
+        snprintf(text[n], sizeof text[0], "%s%s", number, name);
+      else
+        snprintf(text[n], sizeof text[0], "%s%s\t%sLv%d", number, name, it->shiny ? "SHINY " : "", it->level);
+    }
+    if (!collShownCount)
+      snprintf(text[n++], sizeof text[0], "%s", PD_MENU_MUTED "No Pokemon like that in your saves.");
+    for (int i = 0; i < n; i++)
+      rows[i] = text[i];
+    char title[120], hint[120];
+    snprintf(title, sizeof title, "COLLECTION: %d POKEMON, %d KINDS", collSeen.count, coll_species(&collSeen));
+    snprintf(hint, sizeof hint, "%d shown. Pick one to open its save or trade it.", collShownCount);
+    pickHintFor = coll_hint_for;
+    pickLetters = false;
+    int pick = menu_pick_hint(title, hint, rows, n, selected);
+    if (pick < 0)
+      break;
+    selected = pick;
+    if (pick == C_SEARCH) {
+      char typed[16];
+      snprintf(typed, sizeof typed, "%s", query);
+      if (text_entry("A NAME OR A SPECIES", typed, sizeof typed))
+        snprintf(query, sizeof query, "%s", typed);
+    } else if (pick == C_GAME) {
+      const char **games = calloc((size_t)saves + 1, sizeof *games);
+      if (games) {
+        games[0] = "ALL GAMES";
+        for (int i = 0; i < saves; i++)
+          games[i + 1] = collSaves[i].name;
+        int g = menu_pick("GAME", games, saves + 1, game + 1);
+        if (g >= 0)
+          game = g - 1;
+        free(games);
+      }
+    } else if (pick == C_SHINY)
+      shinyOnly = !shinyOnly;
+    else if (pick == C_SORT) {
+      const char *sorts[COLL_SORTS];
+      for (int i = 0; i < COLL_SORTS; i++)
+        sorts[i] = coll_sort_label((enum coll_sort)i);
+      int k = menu_pick("SORT", sorts, COLL_SORTS, sort);
+      if (k >= 0)
+        sort = (enum coll_sort)k;
+    } else if (pick - C_FIRST < collShownCount) {
+      struct coll_item it = collSeen.items[collShown[pick - C_FIRST]];
+      const struct coll_save *from = &collSaves[it.source];
+      bool trade = coll_can_trade(&it, saves) && it.box != SE_PARTY;
+      static char tradeRow[80];
+      if (trade)
+        snprintf(tradeRow, sizeof tradeRow, "TRADE\tTO ANOTHER OF YOUR SAVES");
+      else
+        snprintf(tradeRow, sizeof tradeRow, "TRADE\t" PD_MENU_MUTED "%s",
+                 !coll_can_trade(&it, saves) ? "NO SAVE TO TRADE WITH" : "PUT IT IN A BOX FIRST");
+      const char *acts[] = {"OPEN\tITS SAVE, ON THIS POKEMON", tradeRow};
+      char head[160];
+      snprintf(head, sizeof head, "%.40s: %.100s", it.nick, from->name);
+      int act = menu_pick(head, acts, 2, 0);
+      if (act < 0)
+        continue;
+      char rom[1024], name[256];
+      snprintf(rom, sizeof rom, "%s", from->rom);
+      snprintf(name, sizeof name, "%s", from->name);
+      if (act == 0)
+        save_editor_at(rom, name, it.box, it.slot);
+      else
+        trade_saves_at(rom, name, it.box, it.slot);
+      /* The saves may have changed: read them all again, the list as it was. */
+      free(collShown);
+      collShown = NULL;
+      free(rows);
+      free(text);
+      coll_free(&collSeen);
+      free(collSaves);
+      collSaves = NULL;
+      goto again;
+    }
+  }
+  free(collShown);
+  collShown = NULL;
+  free(rows);
+  free(text);
+  coll_free(&collSeen);
+  free(collSaves);
+  collSaves = NULL;
 }
 /* CHOOSE BOX ART: every cover for a game as a grid, like SteamGridDB's own picker: the game's own pictures in its
  * art folder first (its box art, then its alternates), libretro's cover and the base game's, then each grid

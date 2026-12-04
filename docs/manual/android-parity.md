@@ -56,7 +56,10 @@ the fork's README.
 - **Save editing**: `EDIT SAVE` in a game's options changes money, the bag and
   your Pokemon in the GBA games and English HeartGold, SoulSilver and Platinum, with a
   backup first. Moving Pokemon between the party and the boxes and trading
-  between two saves (TRADE SAVES) work too, in the GBA games.
+  between two saves (TRADE SAVES) work too, in the GBA games. `COLLECTION`
+  lists every Pokemon in all your saves, in `SETTINGS` > `LIBRARY` (see
+  [Windows](windows.md#collection)); its `GRID` and `CARDS` views and `PAL PARK`
+  aren't in the desktop version yet.
 - **Updates**: the program updates itself from this version's releases.
 - **Cheat codes**: with no keyboard on the companion, you copy a code and pick
   `ADD FROM CLIPBOARD`, and cheat files come from the `cheats` folder or are
