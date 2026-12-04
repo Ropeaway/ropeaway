@@ -1,5 +1,6 @@
 /* Native single-screen host for PokeDaisy. GPL-3.0, see ../NOTICE. */
 #include "../3ds/desktop/pd_png.h"
+#include "product.h"
 #include "boxart.h"
 #include "stretch.h"
 #include "game_grid.h"
@@ -56,6 +57,7 @@
 #include "pd_nuzlocke.h"
 #include "pd_cheats.h"
 #include "pd_new.h"
+#include "pd_share.h"
 #include "../app/src/main/cpp/pk_cheats.h"
 #include "pd_guide.h"
 #include "../app/src/main/cpp/pk_call.h"
@@ -100,9 +102,9 @@
 #include "view_layout.h"
 // The host's name in its window title, menu and SETTINGS.
 #ifdef _WIN32
-#define POCKET_HOST_NAME "PokeDaisy Windows"
+#define POCKET_HOST_NAME PRODUCT_NAME " Windows"
 #else
-#define POCKET_HOST_NAME "PokeDaisy Linux"
+#define POCKET_HOST_NAME PRODUCT_NAME " Linux"
 #endif
 // The window's size without POCKET_FULLSCREEN / POCKET_WINDOW, and the companion's
 // canvas until a screen says otherwise (companion_size).
@@ -209,7 +211,7 @@ static void update_announce(void) {
     return;
   updateAnnounced = true;
   char s[96];
-  snprintf(s, sizeof s, "PokeDaisy %s is out: back on the game list to update", updater_latest());
+  snprintf(s, sizeof s, PRODUCT_NAME " %s is out: back on the game list to update", updater_latest());
   notice(s);
   messageUntil = SDL_GetTicks() + 6000;
 }
@@ -1532,6 +1534,28 @@ static void screenshot_now(void) {
   strftime(when, sizeof when, "%Y%m%d-%H%M%S", localtime(&now));
   snprintf(path, sizeof path, "%s/%s-%s.png", dir, shotName, when);
   notice(capture_frame(path, NULL) ? "Screenshot saved" : "Screenshot failed");
+}
+/* SHARE CARD (the CARD tab's SAVE PICTURE): DATA/shares/<game>-card-<date>-<time>.png, 1200x630, the trainer card
+ * beside the party on the frame picked (pd_share.h). */
+static void share_card_save(const struct pd_game *g, const struct pd_snapshot *s, int frame) {
+  static uint32_t small[PD_SHARE_W * PD_SHARE_H];
+  uint32_t *big = malloc((size_t)PD_SHARE_W * PD_SHARE_H * PD_SHARE_SCALE * PD_SHARE_SCALE * 4);
+  char dir[1100], path[1500], when[32], day[16];
+  time_t now = time(NULL);
+  strftime(when, sizeof when, "%Y%m%d-%H%M%S", localtime(&now));
+  strftime(day, sizeof day, "%Y-%m-%d", localtime(&now));
+  if (!big || !pd_share_render(g, s, frame, day, small)) {
+    free(big);
+    notice("No card to save in this game");
+    return;
+  }
+  pd_share_upscale(small, big);
+  snprintf(dir, sizeof dir, "%s/shares", root);
+  pocket_mkdir(dir);
+  snprintf(path, sizeof path, "%s/%s-card-%s.png", dir, shotName, when);
+  notice(pd_png_write(path, PD_SHARE_W * PD_SHARE_SCALE, PD_SHARE_H * PD_SHARE_SCALE, big) ? "Card saved to shares"
+                                                                                           : "Couldn't save the card");
+  free(big);
 }
 /* DISPLAY ORIENTATION (SETTINGS > ORIENTATION, the game list's SCREEN): while turned, everything is drawn into
  * rotTarget, a texture the size of the turned screen (SDL_GetRendererOutputSize then answers its size, so every
@@ -4038,7 +4062,7 @@ static void cheats_paste(struct mCore *c, bool master) {
     cheats_changed(c, master);
     snprintf(cheatNote, sizeof cheatNote, "Added %s, switched on.", cheats.list[cheats.count - 1].name);
   } else {
-    snprintf(cheatNote, sizeof cheatNote, "Not added: this line isn't a code PokeDaisy can read: %s", bad);
+    snprintf(cheatNote, sizeof cheatNote, "Not added: this line isn't a code " PRODUCT_NAME " can read: %s", bad);
   }
   SDL_free(clip);
 }
@@ -4596,7 +4620,7 @@ static void pc_play(const char *path) {
   struct pc_game_info info;
   if (!pc_game_info(path, &info) || info.player == PC_PLAYER_NONE) {
     appError = 1;
-    notice("No player PokeDaisy can start in that folder");
+    notice("No player " PRODUCT_NAME " can start in that folder");
     return;
   }
 #ifndef _WIN32
@@ -4960,7 +4984,7 @@ static void pc_play(const char *path) {
         SDL_GetWindowSize(window, &nw, &nh);
         SDL_GetWindowPosition(window, &nx, &ny);
         if (nw != ow || nh != oh || nx != wx || ny != wy) {
-          fprintf(stderr, "PC game: PokeDaisy's window is now %d,%d %dx%d (was %d,%d %dx%d)\n", nx, ny, nw, nh, wx, wy,
+          fprintf(stderr, "PC game: " PRODUCT_NAME "'s window is now %d,%d %dx%d (was %d,%d %dx%d)\n", nx, ny, nw, nh, wx, wy,
                   ow, oh);
           ow = nw, oh = nh, wx = nx, wy = ny;
           wingsDirty = true;
@@ -6336,6 +6360,9 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
             wideCam.level = ui.actionZoom;
           }
           break;
+        case PD_ACTION_SHARE_CARD:
+          share_card_save(&game, &snap, ui.shareFrame);
+          break;
         case PD_ACTION_CHEATS_CHANGED:
           cheatNote[0] = 0;
           cheats_changed(c, settings.cheats);
@@ -6352,7 +6379,7 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
               ui.overlay = PD_OVERLAY_CHEAT_FILES;
             else
               snprintf(cheatNote, sizeof cheatNote,
-                       "No cheat files yet: put .cht or .cheats files in the cheats folder in PokeDaisy's data folder, "
+                       "No cheat files yet: put .cht or .cheats files in the cheats folder in " PRODUCT_NAME "'s data folder, "
                        "or drop one on this window.");
           } else if (ui.cheatImport < ui.cheatFileCount) {
             char dir[1100], path[1400];
@@ -6789,8 +6816,8 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
       }
       if (menuOpen) {
         if (menuOpen == 4) {
-          pd_splash_draw(&canvas, "Based on PokeDaisy by Lidor Itzhari",
-                         "https://github.com/lidor30/pokedaisy",
+          pd_splash_draw(&canvas, PRODUCT_CREDIT,
+                         PRODUCT_CREDIT_URL,
                          "GPL-3.0 | mGBA MPL-2.0 | B: Back");
         } else
           pd_menu_draw(menuOpen == 1 ? &gameMenu : menuOpen == 6 ? &resumeMenu : menuOpen == 7 ? &raMenu : &confirmMenu, &canvas);
@@ -6855,6 +6882,7 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
       battleSectionCount = battle_list_of(&settings, battleSections);
       pd_ui_foe_ivs = settings.foeIvs;
       pd_ui_party_types = settings.partyTypes;
+      pd_ui_card_share = true;
       if (game.cfg && c->platform(c) == mPLATFORM_GBA && (frames & 15) == 0) {
         int steps = repel_steps(c, game.cfg);
         hudRepelSteps = steps > 0 ? steps : 0;
@@ -8663,14 +8691,14 @@ static bool update_prompt(void) {
           PD_TITLE_TEXT, PD_TITLE_SHADOW);
   char line[160];
   if (st == UPDATER_AVAILABLE)
-    snprintf(line, sizeof line, "PokeDaisy %s is out. You have %s.", updater_latest(), updater_current());
+    snprintf(line, sizeof line, PRODUCT_NAME " %s is out. You have %s.", updater_latest(), updater_current());
   else if (st == UPDATER_DOWNLOADING)
-    snprintf(line, sizeof line, "Downloading PokeDaisy %s...", updater_latest());
+    snprintf(line, sizeof line, "Downloading " PRODUCT_NAME " %s...", updater_latest());
   else if (st == UPDATER_READY)
-    snprintf(line, sizeof line, "PokeDaisy %s goes in when you close PokeDaisy. Your saves and settings stay.",
+    snprintf(line, sizeof line, PRODUCT_NAME " %s goes in when you close " PRODUCT_NAME ". Your saves and settings stay.",
              updater_latest());
   else
-    snprintf(line, sizeof line, "The download didn't work. PokeDaisy asks again next time.");
+    snprintf(line, sizeof line, "The download didn't work. " PRODUCT_NAME " asks again next time.");
   pd_text_wrap(c, ix, ty + 20, iw, 14, 3, line, PD_LABEL, PD_LABEL_SHADOW);
   int ry = y + h - f - 6 - 18 * (rowCount ? rowCount : 1);
   for (int i = 0; i < rowCount; i++) {
@@ -9322,7 +9350,7 @@ static void library_show(struct library *l) {
   l->grid.tabSelected = tabSelected;
   l->grid.tabKeys[0] = buttonLayout == PD_LAYOUT_XBOX ? "LB" : "L";
   l->grid.tabKeys[1] = buttonLayout == PD_LAYOUT_XBOX ? "RB" : "R";
-  l->grid.title = "PokeDaisy"; // the platform stays in the window title and SETTINGS' HOST row
+  l->grid.title = PRODUCT_NAME; // the platform stays in the window title and SETTINGS' HOST row
   l->grid.bar = LIBRARY_BAR;
   l->grid.barCount = 6;
   l->grid.hint = l->tabCount > 1 ? (buttonLayout == PD_LAYOUT_XBOX
@@ -12574,11 +12602,11 @@ int main(int argc, char **argv) {
   struct launch_args launch;
   launch_args_parse(argc, argv, &launch);
   if (launch.version) {
-    printf("PokeDaisy %s\n", POCKET_VERSION);
+    printf(PRODUCT_NAME " %s\n", POCKET_VERSION);
     return 0;
   }
   if (launch.help) {
-    printf("PokeDaisy %s\n\n%s", POCKET_VERSION, launch_usage());
+    printf(PRODUCT_NAME " %s\n\n%s", POCKET_VERSION, launch_usage());
     return 0;
   }
   if (launch.data)
@@ -12602,7 +12630,7 @@ int main(int argc, char **argv) {
     pocket_attach_log(log);
   }
 #endif
-  fprintf(stderr, "PokeDaisy %s\n", POCKET_VERSION);
+  fprintf(stderr, PRODUCT_NAME " %s\n", POCKET_VERSION);
   if (launch.unknown)
     fprintf(stderr, "Ignored an option it doesn't know: %s (--help lists them)\n", launch.unknown);
 #ifndef POCKET_TEST

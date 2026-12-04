@@ -1,6 +1,7 @@
 // GPL-3.0. The SDL host's DS frontend, over whichever DS core the build has (ds_core.h: DSperate or melonDS); never
 // used by mGBA.
 #include "ds_core.h"
+#include "../product.h"
 #include "companion.h"
 #include "data_gen.h"
 #include "battle_view.h"
@@ -125,7 +126,7 @@ DsPrefs load_prefs(const std::string& path){
   return p;
 }
 bool save_prefs(const std::string& path,const DsPrefs& p){
-  std::string text="# PokeDaisy DS preferences\nbottom="+std::to_string(p.bottom)+"\nresume="+std::to_string(p.resume)+"\nbattle="+std::to_string(p.battle)+"\nhud="+std::to_string(p.hud)+"\nlayout="+std::to_string(p.layout)+"\ndockedlayout="+std::to_string(p.dockedLayout)+"\nshader="+std::to_string(p.shader)+"\ncolors="+std::to_string(p.colors)+"\ndim="+std::to_string(p.dim)+"\nwingside="+std::to_string(p.wingLeft)+"\nbackground="+std::to_string(p.background)+"\npopout="+std::to_string(p.popout)+"\n";
+  std::string text="# " PRODUCT_NAME " DS preferences\nbottom="+std::to_string(p.bottom)+"\nresume="+std::to_string(p.resume)+"\nbattle="+std::to_string(p.battle)+"\nhud="+std::to_string(p.hud)+"\nlayout="+std::to_string(p.layout)+"\ndockedlayout="+std::to_string(p.dockedLayout)+"\nshader="+std::to_string(p.shader)+"\ncolors="+std::to_string(p.colors)+"\ndim="+std::to_string(p.dim)+"\nwingside="+std::to_string(p.wingLeft)+"\nbackground="+std::to_string(p.background)+"\npopout="+std::to_string(p.popout)+"\n";
   if(p.popW>0)text+="popwindow="+std::to_string(p.popX)+","+std::to_string(p.popY)+","+std::to_string(p.popW)+","+std::to_string(p.popH)+"\n";
   return atomic_file(path,reinterpret_cast<const uint8_t*>(text.data()),text.size());
 }
@@ -1210,7 +1211,7 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
     }
     if(prefs.popout && !pop.win){
       SDL_Window* game=SDL_RenderGetWindow(renderer);int x,y,w,h;ds_popout_spot(game,prefs,x,y,w,h);
-      pop.win=SDL_CreateWindow("PokeDaisy touch screen",x,y,w,h,SDL_WINDOW_RESIZABLE);
+      pop.win=SDL_CreateWindow(PRODUCT_NAME " touch screen",x,y,w,h,SDL_WINDOW_RESIZABLE);
       if(pop.win)pop.ren=SDL_CreateRenderer(pop.win,-1,0);
       if(pop.ren)pop.tex=SDL_CreateTexture(pop.ren,SDL_PIXELFORMAT_ARGB8888,SDL_TEXTUREACCESS_STREAMING,256,192);
       if(!pop.tex){std::fprintf(stderr,"TOUCH WINDOW: %s\n",SDL_GetError());pop.close();prefs.popout=false;showToast("NO TOUCH WINDOW HERE");}
