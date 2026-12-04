@@ -1,0 +1,19 @@
+/* GPL-3.0, see ../NOTICE. The desktop program's name as players see it, in one place, so a rename is one edit here
+ * (window titles, menus, notices, --help, files it writes, its user agent).
+ *
+ * PRODUCT_CREDIT is not branding: it is the attribution NOTICE's additional term (GPL-3.0 section 7(b)) requires
+ * wherever the program shows credits or an About screen. It stays word for word whatever PRODUCT_NAME becomes.
+ *
+ * Left out on purpose: the updater's file names (pokedaisy*.zip, PokeDaisy.exe, the staging folder) and the release
+ * repos it asks (updater.c / updater.h). Installed copies look for exactly those, so they change only with a bridge
+ * release. */
+#ifndef POCKET_PRODUCT_H
+#define POCKET_PRODUCT_H
+
+#define PRODUCT_NAME "PokeDaisy"
+#define PRODUCT_NAME_W L"PokeDaisy" /* the same, for WinHTTP */
+
+#define PRODUCT_CREDIT "Based on PokeDaisy by Lidor Itzhari"
+#define PRODUCT_CREDIT_URL "https://pokedaisy.com"
+
+#endif

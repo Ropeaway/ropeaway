@@ -573,8 +573,9 @@ static void test_remap_keys(void) {
 static void test_hotkey_names(void) {
   for(int i=0;i<PD_HOTKEY_ACTIONS;i++)assert(HOTKEY_ACTIONS[i] && *HOTKEY_ACTIONS[i]);
   assert(!strcmp(HOTKEY_ACTIONS[HA_MUTE],"MUTE") && !strcmp(HOTKEY_ACTIONS[HA_UNDO_SAVE],"UNDO SAVE"));
+  assert(!strcmp(HOTKEY_ACTIONS[HA_SWITCH_GAME],"SWITCH GAME"));
   assert(!strcmp(HOTKEY_ACTIONS[HA_SLOW_HOLD],"SLOW HOLD") && !strcmp(HOTKEY_ACTIONS[HA_SLOW_TOGGLE],"SLOW TOGGLE"));
-  assert(HA_SLOW_TOGGLE==PD_HOTKEY_ACTIONS-1 && HA_SLOW_TOGGLE<32); // hostActions is a bit each
+  assert(HA_SWITCH_GAME<HA_SLOW_TOGGLE && HA_SLOW_TOGGLE==PD_HOTKEY_ACTIONS-1 && HA_SLOW_TOGGLE<32); // hostActions is a bit each
   // TURBO RATE: presses a second over 60 refreshes, each one a down and an up.
   for(int r=0;r<PD_TURBO_CHOICES;r++){
     turboRate=PD_TURBO_RATES[r];held=1u<<TURBO_A;int presses=0;bool was=false;

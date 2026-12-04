@@ -90,7 +90,7 @@ enum pd_game_touch { PD_GAME_TOUCH_DS_SCREEN, PD_GAME_TOUCH_OFF, PD_GAME_TOUCHES
 // The desktop host's HOTKEYS buttons, stored in this order (GUIDE, SHARE, PADDLE 1-4, L3, R3, then the triggers L2,
 // R2: a file from before 1.11 has the first eight) and its actions (linux/main.c's HOTKEY_ACTIONS).
 #define PD_HOTKEY_BUTTONS 10
-#define PD_HOTKEY_ACTIONS 25
+#define PD_HOTKEY_ACTIONS 26
 enum { PD_HOTKEY_L3 = 6, PD_HOTKEY_R3 = 7, PD_HOTKEY_L2 = 8, PD_HOTKEY_R2 = 9 };
 enum { PD_HOTKEY_DO_FF = 3, PD_HOTKEY_DO_ZOOM_IN = 11, PD_HOTKEY_DO_ZOOM_OUT = 12 };
 #define PD_BAR_LIST_MAX 32
@@ -131,6 +131,7 @@ struct pd_settings {
     bool hidePcHints; // CONTROL HINTS off: no controls in the bar under a PC game's picture
     bool rumble;      // RUMBLE: the controller buzzes as a battle starts, harder for a shiny foe, and for rumble carts
     bool resumeGames; // RESUME GAMES: a state on leaving a game, offered back (CONTINUE) at its next start
+    bool resumeInstant; // ... INSTANT: that state loads by itself at the next start, with no question
     int slowSpeed;    // SLOW SPEED: the SLOW HOLD / SLOW TOGGLE hotkeys' pace in percent (one of PD_SLOW_SPEEDS)
     int turboRate;    // TURBO RATE: TURBO A / B's presses a second (one of PD_TURBO_RATES)
     bool levelCap;   // LEVEL CAP: party levels past the next boss's top level show orange (a Nuzlocke's rule)
@@ -197,6 +198,8 @@ struct pd_settings {
     int wingRoom;      // ... and WING ROOM (linux/view_layout.h): 0 GAME FIRST, 1 BALANCED, 2 WINGS FIRST, 3 AUTO
     bool stretch;      // ... and STRETCH: the game a little past its shape (at most VIEW_STRETCH_PERCENT) to fill
     int docked;        // ... and DOCKED (linux/docked.h): 0 AUTO, 1 ON, 2 OFF; a TV or monitor with a controller
+    int uiSizeDocked;  // ... UI SIZE while DOCKED (the TV's own pick, LARGE to begin with)
+    int tvSafe;        // ... and TV SAFE AREA while DOCKED: 0 OFF, 1 SMALL (3% in from each edge), 2 LARGE (5%)
 };
 
 // BATTERY SAVER (the desktop host): AUTO saves only while the machine runs on its battery.
@@ -298,6 +301,7 @@ enum pd_action {
     PD_ACTION_CHEATS_CHANGED, // CHEATS: a code or a BUILT IN flipped or removed in ui.cheats (save it, hand it to the core)
     PD_ACTION_CHEAT_PASTE,    // CHEATS' ADD FROM CLIPBOARD
     PD_ACTION_CHEAT_IMPORT,   // CHEATS' IMPORT FILE: ui.cheatFiles[ui.cheatImport]
+    PD_ACTION_SHARE_CARD,     // CARD's SAVE PICTURE: the host writes the share picture (pd_share.h) in ui.shareFrame
 };
 
 // A party slot in USE / GIVE's pick: dimmed, or which of its moves it would help.
@@ -705,6 +709,7 @@ struct pd_ui {
     bool cardBack, cardColon;
     int cardFlipMs;
     unsigned cardColonMs;
+    int shareFrame; // SAVE PICTURE's frame (enum pd_share_frame), FRAME's pick
 
     enum pd_overlay overlay;
     int sceneRow; // PD_OVERLAY_PICK_SCENE: which scene (PD_SCENE_*)
@@ -839,6 +844,8 @@ extern int pd_ui_wing_count;
 extern const struct pd_nuzlocke* pd_ui_wing_nuzlocke;
 // PARTY TYPES: the party wing's type pills under each name (on unless the host turns it off).
 extern bool pd_ui_party_types;
+// SHARE CARD: the CARD tab offers SAVE PICTURE and FRAME (a host that can write a picture sets it; off by default).
+extern bool pd_ui_card_share;
 // LAYOUT's BATTLE RIGHT WING: pd_ui_battle_panel's sections, in order (NULL = pd_battle_default). When they don't all
 // fit, the moves lose their power and accuracy line, then SWITCH TO goes, then FOE TEAM, then the rest from the
 // bottom; the cards, the moves and FOE IVS stay.
