@@ -199,6 +199,7 @@ struct pd_settings {
     int wingRoom;      // ... and WING ROOM (linux/view_layout.h): 0 GAME FIRST, 1 BALANCED, 2 WINGS FIRST, 3 AUTO
     bool stretch;      // ... and STRETCH: the game a little past its shape (at most VIEW_STRETCH_PERCENT) to fill
     int docked;        // ... and DOCKED (linux/docked.h): 0 AUTO, 1 ON, 2 OFF; a TV or monitor with a controller
+    int discord;       // ... and DISCORD STATUS (linux/discord_rpc.h): 0 OFF, 1 GAME, 2 DETAILS
 };
 
 // BATTERY SAVER (the desktop host): AUTO saves only while the machine runs on its battery.

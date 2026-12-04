@@ -838,7 +838,7 @@ sense on a phone (touch controls, the second screen, sign ins) are left out.
 | `SCREEN` > `DISPLAY OPTIONS` | `SHADER`, `COLORS`, `FILTER`, `GRID`, `DIM COMPANION`, `BACKGROUND`, `UI SIZE`, `WING ROOM`, `WING LOOK`, `STRETCH`, `REDUCE MOTION` | `FULLSCREEN`, `ORIENTATION`, `GAME TOUCH` |
 | `COMPANION` | `BATTLE INFO`, `BATTLE HINTS`, `BATTLE VIEW`, `ONE-TAP MOVES`, `FOE IVS`, `BATTLE FOCUS`, `TAB BAR`, `HOME TAB` | |
 | `CONTROLS` | `GAME BUTTONS`, `HOTKEYS`, `QUICK MENU` | `RUMBLE`; `CONTROL HINTS` (the controls under a PC fan game's picture, on at first); `GAME BUTTONS` > `BUTTON LAYOUT`; `HOTKEYS` sets which button opens the quick menu, the companion and the HUD cursor |
-| `APP` | | `BATTERY SAVER`, `THIS GAME ONLY`, `RESUME GAMES`, `CHECK FOR UPDATES` |
+| `APP` | | `BATTERY SAVER`, `THIS GAME ONLY`, `RESUME GAMES`, `CHECK FOR UPDATES`, `DISCORD STATUS` |
 
 Under the list are `CLOSE GAME` and `RESTART GAME`. Pages open with A and close
 with B. A DS game's companion keeps its own `SETTINGS` (the gear tab), which has
@@ -921,6 +921,25 @@ choice is kept in the `spoilers` folder beside your saves.
 
 A feature new in this version carries a green `NEW` beside its row for a week
 after you first run a version that has it.
+
+## Discord and Steam status
+
+With the Discord app open on the same computer, your Discord friends see what you're playing.
+`SETTINGS` > `APP` > `DISCORD STATUS` picks how much they see:
+
+- `GAME` (the start): the game's name and how long you've played this time.
+- `DETAILS`: the same, plus where you are, your badges and the partner at the front of your party, such as
+  `ROUTE 104 · 3 badges · EMBERPUP Lv18`. It changes as you play, at most every 15 seconds.
+- `OFF`: nothing. PokeDaisy doesn't talk to Discord at all.
+
+It needs nothing set up and no sign in: PokeDaisy talks to the Discord app on your computer, never to the internet.
+Start Discord before or after the game, either way works; PokeDaisy looks for it every 20 seconds. Discord's own
+`Settings` > `Activity Privacy` > `Share your detected activities with others` has to be on. A build that reads
+`NOT IN THIS BUILD` beside `DISCORD STATUS` wasn't made with a Discord app to show the status under.
+
+Steam can't show more than a name for a game it didn't sell, so your Steam friends see `Playing` and the name of the
+Steam shortcut. Add each game with `ADD TO STEAM` (see [Steam and Big Picture](launchers.md#steam-and-big-picture)) and
+start it from Steam, and they see the game's own name. A game started from PokeDaisy's own list shows nothing in Steam.
 
 ## Shaders and colours
 

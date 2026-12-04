@@ -16,6 +16,7 @@ enum pd_new_feature {
     PD_NEW_SHARE_CARD,  // the CARD tab's SAVE PICTURE (pd_share.h)
     PD_NEW_FAME,        // the FAME tab's MORE tile (HALL OF FAME, pd_fame.h)
     PD_NEW_JOURNEY,     // the JOURNEY tab's MORE tile (pd_journey.h)
+    PD_NEW_DISCORD,     // the desktop host's SETTINGS > APP > DISCORD STATUS (linux/discord_rpc.h)
     PD_NEW_COUNT
 };
 
