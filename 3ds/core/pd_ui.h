@@ -142,6 +142,7 @@ struct pd_settings {
     bool battleButtonsOff; // BATTLE BUTTONS off (on at first): no FIGHT / POKéMON / RUN over the game in a battle
     bool rumble;      // RUMBLE: the controller buzzes as a battle starts, harder for a shiny foe, and for rumble carts
     bool resumeGames; // RESUME GAMES: a state on leaving a game, offered back (CONTINUE) at its next start
+    bool tips;        // hosts with hasTips: TIPS, a card now and then about a feature not found yet (pd_tips.h)
     bool resumeInstant; // ... INSTANT: that state loads by itself at the next start, with no question
     int slowSpeed;    // SLOW SPEED: the SLOW HOLD / SLOW TOGGLE hotkeys' pace in percent (one of PD_SLOW_SPEEDS)
     int turboRate;    // TURBO RATE: TURBO A / B's presses a second (one of PD_TURBO_RATES)
@@ -371,6 +372,7 @@ struct pd_host_info {
     bool hasUpdateCheck;   // Optional: CHECK FOR UPDATES' row (settings.updateCheck)
     bool hasLanguage;      // Optional: LANGUAGE's row in APP (settings.language; the host calls pd_look_apply)
     bool hasResume;        // Optional: RESUME GAMES' row (settings.resumeGames)
+    bool hasTips;          // Optional: TIPS' row in APP (settings.tips; the host runs pd_tips)
     bool hasRecap;         // Optional: RECAP ON START's row (settings.recapOnStart)
     bool hasRumble;        // Optional: RUMBLE's row in CONTROLS (settings.rumble)
     bool hasSaver;         // Optional: BATTERY SAVER's row in APP (settings.batterySaver) ...

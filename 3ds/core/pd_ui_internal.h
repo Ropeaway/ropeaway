@@ -234,8 +234,9 @@ enum setting_row {
     SETTING_SKIP_ANIMS, // hosts with hasSkipAnims: SKIP ANIMATIONS, flips in place
     SETTING_BATTLE_BUTTONS, // hosts with hasBattleButtons: flips in place
     SETTING_LANGUAGE, // hosts with hasLanguage: a pick-list, AUTO first
+    SETTING_TIPS,     // hosts with hasTips: ON / OFF, flips in place
 };
-_Static_assert(SETTING_LANGUAGE < 1000, "HIT_SETTING + a row stays inside its 49000..49999 range");
+_Static_assert(SETTING_TIPS < 1000, "HIT_SETTING + a row stays inside its 49000..49999 range");
 // SETTINGS' pages (ui->settingsPage): HOME, then one per SETTING_PAGE_* row in their order.
 enum settings_page { PAGE_HOME, PAGE_SPEED, PAGE_DISPLAY, PAGE_BUTTONS, PAGE_HOTKEYS, PAGE_QUICK, PAGE_CHEATS, PAGE_HOME_TAB };
 // SETTINGS > HOME TAB's rows hit (pd_ui_settings.c): true when [id] was one of them.
