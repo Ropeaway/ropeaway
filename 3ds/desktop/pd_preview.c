@@ -20,6 +20,7 @@
 #include "../core/pd_library.h"
 #include "../core/pd_snapshot.h"
 #include "../core/pd_cheats.h"
+#include "../core/pd_new.h"
 #include "../core/pd_ui.h"
 #include "../core/pd_ui_internal.h"
 #include "../core/pd_layout_pick.h"
@@ -277,9 +278,19 @@ static void desktop_settings(struct preview* p, struct pd_host_info* host, struc
     shot(p->out, p->name, "desktop-settings-scrolled", p->c->px);
     drag(p, HIT_SETTINGS_LIST, -400);
     shot(p->out, p->name, "desktop-settings-end", p->c->px);
-    if (has_hit(p, HIT_SETTING + SETTING_PAGE_DISPLAY)) {
-        tap(p, HIT_SETTING + SETTING_PAGE_DISPLAY, 0);
+    {
+        // DISPLAY OPTIONS: LOOK on THIS GAME, with a community COLORS profile, tagged NEW as on its first week.
+        host->hasGameLook = host->gameLook = true;
+        settings->colors = 3; // BACKLIT
+        unsigned tags = host->newTags;
+        host->newTags = 1u << PD_NEW_GAME_LOOK;
+        p->ui->settingsPage = PAGE_DISPLAY;
+        p->ui->settingsScroll = 0;
+        draw(p);
         shot(p->out, p->name, "desktop-display-options", p->c->px);
+        host->newTags = tags;
+        settings->colors = 0;
+        p->ui->settingsPage = PAGE_HOME;
         pd_ui_back(p->ui);
         draw(p);
     }

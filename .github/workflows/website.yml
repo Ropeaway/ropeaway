@@ -6,16 +6,9 @@
 # push, docs/RELEASING.md): a branch pushed by a collaborator can't reach it, so there are no PR previews.
 name: Website
 
+# PAUSED 2026-12-04: Actions billing failed, so this runs only by hand. The removed triggers are in
+# .github/CI-PAUSED.md; local equivalent: scripts/ci-local.sh.
 on:
-  push:
-    branches: [main]
-    paths: ['website/**', 'docs/manual/**', '.github/workflows/website.yml']
-  pull_request:
-    paths: ['website/**', 'docs/manual/**', '.github/workflows/website.yml']
-  # "released": published as a full release, or a pre-release promoted to one. The home and releases
-  # pages list GitHub releases, read at build time.
-  release:
-    types: [released]
   workflow_dispatch:
     inputs:
       tag:

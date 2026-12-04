@@ -14,6 +14,17 @@ enum pd_new_feature {
     PD_NEW_LEVEL_UP,    // SETTINGS > QUALITY OF LIFE > LEVEL UP ALL
     PD_NEW_DOCKED,      // the desktop host's SETTINGS > SCREEN > DOCKED (linux/docked.h)
     PD_NEW_SHARE_CARD,  // the CARD tab's SAVE PICTURE (pd_share.h)
+    PD_NEW_APP_THEME,   // the desktop's SETTINGS > APP THEME
+    PD_NEW_MISSIONS,    // the MISSIONS tab (its MORE tile)
+    PD_NEW_DS_ACHIEVEMENTS, // RetroAchievements in DS games: the game list's SETTINGS > RETROACHIEVEMENTS > ACCOUNT
+    PD_NEW_SWITCH_GAME, // SETTINGS > APP > RESUME GAMES' INSTANT and the GAME menu's SWITCH GAME
+    PD_NEW_FAME,        // the FAME tab's MORE tile (HALL OF FAME, pd_fame.h)
+    PD_NEW_GAME_LOOK,   // SETTINGS > DISPLAY OPTIONS > LOOK
+    PD_NEW_SHADER_PRESET, // SETTINGS > DISPLAY OPTIONS > SHADER > PRESET (desktop)
+    PD_NEW_ACHIEVEMENTS, // the ACHIEVEMENTS tab (its MORE tile) on the desktop host
+    PD_NEW_JOURNEY,     // the JOURNEY tab's MORE tile (pd_journey.h)
+    PD_NEW_DISCORD,     // the desktop host's SETTINGS > APP > DISCORD STATUS (linux/discord_rpc.h)
+    PD_NEW_CHALLENGES,  // the WEEKLY tab's MORE tile (pd_challenge.h)
     PD_NEW_LANGUAGE,    // SETTINGS > APP > LANGUAGE (pd_tr.h)
     PD_NEW_COUNT
 };

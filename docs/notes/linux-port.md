@@ -85,7 +85,9 @@ DS and PC fan game wings don't do this yet.
 - rc_client as on Android (softcore). Its server calls run on SDL threads through `http_post` (WinHTTP, or curl reading the body from a 0600 temp file so a password never shows in `ps`); the answers wait in a queue that `ra_pump` delivers from `events()`, so they always land on the main thread, between frames.
 - The GB / GBA hash is the MD5 of the ROM *file* (`romdata` in run_game), never the core's ROM: mGBA writes the GPIO registers into it.
 - The token lives in DATA/retroachievements.ini; a token the server turns down deletes it. Headless runs (`--frames`) never sign in.
-- Progress is written beside each state as `<state>.ra` inside `state()`. DS games don't load a set yet (the DS loop is dsperate's).
+- Progress is written beside each state as `<state>.ra` inside `state()`.
+- DS games (2026-12-04): `pd_ds_run` loads the set with `ra_load_ds` (rcheevos' DS hash of the cart file, `ra_ds_hash`) and reads RA's DS map (`ra_ds_read`: main RAM, zeros for the DSi's RAM, `DsCore::dtcm()`, which only melonDS shows). Its loop calls `ra_pump` itself and `ra_frame` after every `runFrame` but rewind's; `ra_set_say` sends the lines to the DS toast for the run (`RaGame` puts the host's back). DS cheats on pause it; the pause menu's states carry `<state>.ra`. The auto-resume state doesn't (the set loads after it).
+- The companion's ACHIEVEMENTS tab (`3ds/core/pd_ui_achievements.c`) draws `struct pd_achievements` (`pd_achievements.h`), which `ra_sync` fills while the tab shows (every 250 ms, or at once when the tab asked for a board or TRY AGAIN). Its states follow `game_loaded`'s result (`loadState`: RC_NO_GAME_LOADED / RC_NOT_FOUND = no set, a title starting "Unsupported Game Version" = another version's, other errors = offline). The ROM's hash is kept even while signed out, so `ra_pump` looks the game up as soon as someone signs in. A board's top 10 and the entries round the player are fetched together; `board.gen` drops answers for a board no longer open.
 
 **LINK PLAY** (2026-11-13, a GBA game's options and SETTINGS > LIBRARY; `main.c`'s link_setup / link_run, `link_play.c`): the app's `pk_link.c` compiled into the host as it is, with one hook added there, `pk_link_open_save`, so each game's save goes through `pocket_save_wrap` (NULL back = that game isn't opened) after `pocket_save_backup`. `pk_link_after_reset` = `pk_heal_rtc`. The host loop is timer-paced at game 0's rate; only the focused game's audio is queued (its rate nudged toward a 60 ms queue), the others are drained and dropped. `POCKET_LINK="romA|romB"` with `--frames` / `--shot` opens it headless. A second copy of a ROM plays `<save stem> (link N).<ext>` as LinkActivity names it.
 
@@ -300,3 +302,32 @@ unchanged. The game loop's look key includes the language, so a pick in the comp
 Desktop-only rows aren't in upstream's table and stay English; their translations would go in `3ds/tools/tr_3ds.txt`.
 Japanese and Korean are left out until their glyphs are in `gen_font.py`'s fonts (`ãõÃÕ°` were added for Portuguese).
 `PD_PREVIEW_LANG=DE` renders the previews in a language.
+
+## APP THEME (desktop)
+
+`SETTINGS` > `SCREEN` > `APP THEME` (`pd_settings.appTheme`, ini key `apptheme`, 0 CLASSIC by default) picks the
+app's look outside a game: `linux/app_theme.c` holds each theme's palettes (light and dark) and builds the menus'
+`pd_look` from POKéDAISY's (flat one-pixel rims for SHOWCASE / CAROUSEL, RETRO's bevel); `library_look()` in
+main.c applies THEME and DARK MODE then the theme's windows wherever the library's look is put back. The game list
+keeps `struct game_grid`: `grid.theme` NULL or CLASSIC draws `game_grid.c`'s grid, any other theme goes to
+`game_grid_themed.c` (SHELF for SHOWCASE / CAROUSEL: one row, `scrollY` is the sideways scroll; LIST for RETRO).
+The host draws the art in `art[]`, which now carries `clipX` / `clipW` too (a row slides past the window's edges).
+The clock and battery come from the host each frame (`grid_status`, `POCKET_CLOCK` pins the time for a headless
+look). Its row carries the NEW tag (`PD_MENU_NEW` before the label). Looks without a ROM:
+`PD_THEME_SHOTS=<dir> linux/build/linux-app-theme-test` writes every theme, light and dark, at four canvas sizes.
+Theme names and art are the app's own: no console maker's look, marks or sounds.
+
+## Shader presets (linux/slang, linux/slang.cpp)
+
+- `SHADER` > `PRESET` runs a RetroArch `.slangp` from `DATA/shaders` through librashader (a Rust staticlib in
+  `linux/slang`, built by CMake with `cargo build --locked`; `POCKET_SLANG` is on when cargo is found). Without cargo
+  the host still builds and `PRESET` draws as `SHARP`. Windows CI gets cargo from MSYS2's `mingw-w64-ucrt-x86_64-rust`.
+- It draws on a hidden SDL window's own OpenGL 3.3 core context, whatever SDL renderer draws the window: upload,
+  `pd_slang_frame`, `glGetTexImage` back into an SDL streaming texture. Restore the caller's GL context after every
+  use, and restore the GL attributes after making ours (SDL's GL renderer reads them).
+- An input texture needs `GL_TEXTURE_MAX_LEVEL 0` (or mipmaps): without it the texture is incomplete and samples black.
+- After changing `Cargo.lock`, run `python3 linux/slang/licenses.py` to rewrite `THIRD_PARTY.txt` (the packages ship
+  it as `licenses/librashader-crates.txt`).
+- SDL can hand back a context older than asked for (Windows CI's software GL: glow then panics on `glCreateShader`), so
+  `start()` checks `GL_VERSION` itself.
+- `linux-slang-test` skips (77) where no OpenGL 3.3 context can be made; under `xvfb-run` Mesa runs it for real.
