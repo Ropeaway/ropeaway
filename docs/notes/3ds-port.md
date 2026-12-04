@@ -26,3 +26,8 @@ and keeps it in `3ds/build/fixtures/emerald_trainer` for `make azahar-battle-tes
 loads every ROM into one fixed buffer, so per-ROM caches key on `pd_rom_id()`, never the ROM pointer. The GPU path
 (`3ds/ctr/gpu.c`) writes textures from the CPU in the tiled order: display transfers into textures drew
 upside down / rotated in Azahar, so don't go back to them without checking on hardware.
+
+**Hit ids** (`pd_ui_internal.h`): each screen owns a numeric range, and a new tab or list takes a free one (the desktop
+tabs sit at 47000..48999). SETTINGS' rows are `HIT_SETTING + enum setting_row`; they outgrew 600..699 in December 2026
+(every new tab adds a HOME TAB shortcut row through `UI_BAR_CHOICES`), so `HIT_SETTING` moved to 49000 with room for
+1000 rows. A `_Static_assert` after the enum catches the next overflow.
