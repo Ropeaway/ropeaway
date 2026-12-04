@@ -24,21 +24,23 @@ static void cycle_button(struct pd_settings* s, int row);
 // The tab bar (CompanionScreen): BATTLE first while a battle's on, the chosen tabs this game has, MORE when any are
 // left off it, and the gear at the end. Which tabs may sit on it, in the bar's order.
 const enum pd_tab UI_BAR_CHOICE[UI_BAR_CHOICES] = {
-    PD_TAB_PARTY, PD_TAB_DEX, PD_TAB_MAP, PD_TAB_BAG, PD_TAB_BOXES, PD_TAB_GUIDE, PD_TAB_NUZLOCKE, PD_TAB_CARD,
+    PD_TAB_HOME, PD_TAB_PARTY, PD_TAB_DEX, PD_TAB_MAP, PD_TAB_BAG, PD_TAB_BOXES, PD_TAB_GUIDE, PD_TAB_NUZLOCKE, PD_TAB_CARD,
     PD_TAB_STATES, PD_TAB_ACHIEVEMENTS,
 };
 static const char* const TAB_LABELS[PD_TAB_COUNT] = {
     [PD_TAB_PARTY] = "PARTY", [PD_TAB_BAG] = "BAG", [PD_TAB_MAP] = "MAP", [PD_TAB_GUIDE] = "GUIDE",
     [PD_TAB_DEX] = "DEX", [PD_TAB_BATTLE] = "BATTLE", [PD_TAB_SETTINGS] = "", [PD_TAB_CARD] = "CARD",
     [PD_TAB_STATES] = "STATES", [PD_TAB_BOXES] = "BOXES", [PD_TAB_NUZLOCKE] = "NUZLOCKE",
-    [PD_TAB_ACHIEVEMENTS] = "CHEEVOS",
+    [PD_TAB_ACHIEVEMENTS] = "CHEEVOS", [PD_TAB_HOME] = "HOME",
 };
 
 const char* ui_tab_label(enum pd_tab t) { return t < PD_TAB_COUNT ? TAB_LABELS[t] : ""; }
 
 const struct pd_art* ui_tab_art(enum pd_tab t) {
-    for (int i = 0; i < UI_BAR_CHOICES; i++)
-        if (UI_BAR_CHOICE[i] == t) return &PD_TAB_ART[i];
+    // HOME's tile is ours (pd_ui_home.c); the others are PD_TAB_ART's, in the bar's order after it.
+    if (t == PD_TAB_HOME) return &PD_TAB_HOME_ART;
+    for (int i = 1; i < UI_BAR_CHOICES; i++)
+        if (UI_BAR_CHOICE[i] == t) return &PD_TAB_ART[i - 1];
     return NULL;
 }
 
@@ -140,6 +142,7 @@ void ui_toggle_act(struct pd_ui* ui, int i) {
             ui->tab = more[i];
             ui->summarySlot = -1;
             ui->moreOpened = true;
+            ui->homeOpened = false;
         }
         ui->overlay = PD_OVERLAY_NONE;
         return;
@@ -191,6 +194,8 @@ void pd_ui_init(struct pd_ui* ui, struct pd_settings* settings) {
     ui->itemMoveSlot = -1;
     ui->lastFoeActive = ui->lastFoeNext = -1;
     ui->settings = settings;
+    // The companion opens on the bar's first tab: HOME, unless the player took it off.
+    if ((settings && settings->tabBar ? settings->tabBar : PD_TAB_BAR_DEFAULT) & (1 << PD_TAB_HOME)) ui->tab = PD_TAB_HOME;
 }
 
 void pd_ui_update(struct pd_ui* ui, const struct pd_snapshot* s) {
@@ -281,13 +286,17 @@ static void tab_bar(struct pd_ui* ui, struct pd_canvas* c, const struct pd_game*
     enum pd_tab more[UI_BAR_CHOICES];
     int n = chips(ui, g, tabs);
     bool hasMore = ui_more_tabs(ui, g, more) > 0;
-    int icons = hasMore ? 2 : 1;
+    // HOME is an icon chip like the gear and MORE (the app's IconTabChip), counted among the bar's five.
+    int homes = 0;
+    for (int i = 0; i < n; i++) homes += tabs[i] == PD_TAB_HOME;
+    int icons = (hasMore ? 2 : 1) + homes, texts = n - homes;
     // L / R at the ends while the buttons are the companion's (ShoulderHint).
     const bool shoulderHints = ui->keyFocus && !ui->shoulderTabs;
     int keys = shoulderHints ? 2 * (SHOULDER_W + CHIP_GAP) : 0;
     // Fast-forward's chip, on the hosts that show one (libretro frontends own fast-forward).
     int ffW = host && host->hasFfChip && !host->frontendOwnsPlayback ? FF_W + CHIP_GAP : 0;
-    int room = c->w - 2 * MARGIN - icons * ICON_CHIP_W - (n + icons - 1) * CHIP_GAP - keys - ffW;
+    int room = c->w - 2 * MARGIN - icons * ICON_CHIP_W - (texts + icons - 1) * CHIP_GAP - keys - ffW;
+    int k = 0; // the text chips drawn so far
     int x = MARGIN;
     if (shoulderHints) {
         chip(ui, c, x, SHOULDER_W, false, HIT_SHOULDER_L);
@@ -295,9 +304,15 @@ static void tab_bar(struct pd_ui* ui, struct pd_canvas* c, const struct pd_game*
         x += SHOULDER_W + CHIP_GAP;
     }
     for (int i = 0; i < n; i++) {
-        int w = room / n + (i < room % n ? 1 : 0);
         enum pd_tab t = tabs[i];
         bool open = ui->tab == t && ui->overlay != PD_OVERLAY_MORE;
+        if (t == PD_TAB_HOME) {
+            icon_chip(ui, c, x, &PD_ICON_HOME, open, HIT_TAB + (int) t);
+            x += ICON_CHIP_W + CHIP_GAP;
+            continue;
+        }
+        int w = room / texts + (k < room % texts ? 1 : 0);
+        k++;
         chip(ui, c, x, w, open, HIT_TAB + (int) t);
         int tw = pd_text_width(TAB_LABELS[t]);
         pd_text(c, x + (w - tw) / 2, pd_text_y(by, CHIP_H), TAB_LABELS[t], open ? PD_VALUE : PD_TITLE_TEXT,
@@ -417,6 +432,8 @@ void pd_ui_draw(struct pd_ui* ui, struct pd_canvas* c, const struct pd_game* g,
         ui_settings_tab(ui, c, g, s, host);
     } else if (!g->cfg) {
         ui_notice(c, "NOT SUPPORTED", g->unsupported ? g->unsupported : "", "SETTINGS has what was detected.");
+    } else if (ui->tab == PD_TAB_HOME) {
+        ui_home_tab(ui, c, g, s, host);
     } else if (ui->tab == PD_TAB_PARTY) {
         ui_party_tab(ui, c, g, s, host);
     } else if (ui->tab == PD_TAB_BAG) {
@@ -490,7 +507,7 @@ bool ui_summary_learn(struct pd_ui* ui) {
 }
 
 static void act(struct pd_ui* ui, int id) {
-    if (ui_cheats_act(ui, id) || ui_nuzlocke_act(ui, id) || ui_map_act(ui, id) || ui_dex_act(ui, id) || ui_guide_act(ui, id) || ui_battle_act(ui, id) || ui_card_act(ui, id) ||
+    if (ui_cheats_act(ui, id) || ui_nuzlocke_act(ui, id) || ui_map_act(ui, id) || ui_dex_act(ui, id) || ui_guide_act(ui, id) || ui_battle_act(ui, id) || ui_card_act(ui, id) || ui_home_act(ui, id) || ui_home_tab_act(ui, id) ||
         ui_battle_controls_act(ui, id, ui->drawn) || ui_states_act(ui, id) || ui_boxes_act(ui, id, ui->drawn) ||
         ui_bag_act(ui, id, ui->drawn)) {
         return;
@@ -553,6 +570,7 @@ static void act(struct pd_ui* ui, int id) {
         ui->tab = (enum pd_tab) (id - HIT_TAB);
         ui->summarySlot = -1;
         ui->moreOpened = false;
+        ui->homeOpened = false;
     } else if (id == HIT_MORE) {
         ui->overlay = ui->overlay == PD_OVERLAY_MORE ? PD_OVERLAY_NONE : PD_OVERLAY_MORE;
     } else if (id == HIT_MORE_TAB_BAR) {
@@ -864,6 +882,7 @@ void pd_ui_next_tab(struct pd_ui* ui, int dir) {
     ui->tab = next == PD_TAB_COUNT ? PD_TAB_SETTINGS : next;
     ui->summarySlot = -1;
     ui->moreOpened = false;
+    ui->homeOpened = false;
 }
 
 void pd_ui_focus_move(struct pd_ui* ui, int direction) {
@@ -912,6 +931,7 @@ bool pd_ui_back(struct pd_ui* ui) {
     }
     if (ui->tab == PD_TAB_SETTINGS && ui->settingsPage != PAGE_HOME) {
         ui->settingsNavId = ui->settingsPage == PAGE_CHEATS ? HIT_SETTING + SETTING_PAGE_CHEATS
+                          : ui->settingsPage == PAGE_HOME_TAB ? HIT_SETTING + SETTING_PAGE_HOME_TAB
                                                             : HIT_SETTING + SETTING_PAGE_SPEED + ui->settingsPage - PAGE_SPEED;
         ui->cheatRemoving = false;
         ui->focusId = ui->settingsNavId;
@@ -947,15 +967,7 @@ bool pd_ui_back(struct pd_ui* ui) {
         ui->mapSel = ui->mapDungeon = ui->mapPage = -1;
         return true;
     }
-    // BACK from a tab opened from MORE returns there; the CARD opened from SETTINGS, to SETTINGS.
-    if (ui->tab == PD_TAB_CARD && !on_bar(ui, PD_TAB_CARD) && !ui->moreOpened) {
-        ui->tab = PD_TAB_SETTINGS;
-        return true;
-    }
-    if (!on_bar(ui, ui->tab) && ui->tab != PD_TAB_SETTINGS) {
-        ui->overlay = PD_OVERLAY_MORE;
-        return true;
-    }
+    // A tab's own steps back come first, wherever it was opened from (GUIDE now opens from MORE by default).
     if (ui->tab == PD_TAB_BATTLE && ui->battlePane) {
         ui->battlePane = 0;
         return true;
@@ -967,6 +979,22 @@ bool pd_ui_back(struct pd_ui* ui) {
     if (ui->tab == PD_TAB_GUIDE && ui->guideOpen >= 0) {
         ui->guideOpen = -1;
         ui->guideLevel = 0;
+        return true;
+    }
+    // BACK from a tab HOME opened (a card's, a shortcut's) returns to HOME.
+    if (ui->homeOpened && ui->tab != PD_TAB_HOME) {
+        ui->tab = PD_TAB_HOME;
+        ui->homeOpened = false;
+        ui->moreOpened = false;
+        return true;
+    }
+    // BACK from a tab opened from MORE returns there; the CARD opened from SETTINGS, to SETTINGS.
+    if (ui->tab == PD_TAB_CARD && !on_bar(ui, PD_TAB_CARD) && !ui->moreOpened) {
+        ui->tab = PD_TAB_SETTINGS;
+        return true;
+    }
+    if (!on_bar(ui, ui->tab) && ui->tab != PD_TAB_SETTINGS) {
+        ui->overlay = PD_OVERLAY_MORE;
         return true;
     }
     return false;

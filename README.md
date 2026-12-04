@@ -672,6 +672,11 @@ Every change, one line each (a pull request that changes what the fork adds upda
   page (the master switch shared with GBA games, codes on and off, `ADD FROM CLIPBOARD`, an `IMPORT` row for each file
   in `DATA\cheats`, `usrcheat.dat` databases included, and `REMOVE`). Pressing A on a DS `SETTINGS` row no longer also
   opens a stray `DS LAYOUT` list.
+- **HOME tab on the desktop host** (GBA and Game Boy games), as on Android: the first tab, which the companion opens
+  on. A status bar (money, the computer's clock, a laptop's battery) over the party, the map and the trainer's badges,
+  play time and dex, with shortcuts along the bottom; it fits itself to the companion's size and never scrolls.
+  `SETTINGS` > `HOME TAB` shows or hides each card and picks the shortcuts. A `TAB BAR` saved before HOME gets HOME
+  first (its fifth tab moves under `MORE`), and BACK from a tab HOME opened returns to HOME.
 
 </details>
 

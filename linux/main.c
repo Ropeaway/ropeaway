@@ -3049,6 +3049,23 @@ static void slot_path(char *out, size_t n, const char *root, const char *name, i
   else
     snprintf(out, n, "%s/states/%s.%d.ss", root, name, slot);
 }
+/* HOME's status bar: the time and, on a machine with a battery, its charge (also SETTINGS' title). Read once a second. */
+static void home_status(struct pd_host_info *host) {
+  static Uint32 last;
+  Uint32 now = SDL_GetTicks();
+  if (last && now - last < 1000)
+    return;
+  last = now ? now : 1;
+  time_t t = time(NULL);
+  struct tm *lt = localtime(&t);
+  if (lt)
+    snprintf(host->clock, sizeof host->clock, "%02d:%02d", lt->tm_hour, lt->tm_min);
+  else
+    host->clock[0] = 0;
+  int pct = -1;
+  SDL_PowerState ps = SDL_GetPowerInfo(NULL, &pct);
+  host->batteryPct = ps == SDL_POWERSTATE_NO_BATTERY || ps == SDL_POWERSTATE_UNKNOWN ? -1 : pct;
+}
 static void slots_read(struct pd_host_info *host, const char *root, const char *name) {
   for (int i = 0; i < PD_STATE_SLOTS; i++) {
     struct pd_state_slot *out = &host->slots[i];
@@ -6352,6 +6369,7 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
         host.hasState = pocket_exists(ss);
         if (slotsStale)
           slots_read(&host, root, name);
+        home_status(&host);
         pd_ui_draw(&ui, &canvas, &game, &snap, &host);
         map_cursor_sync(&ui, &game, &snap);
         focus_draw(&ui, focus_resolve(&ui));

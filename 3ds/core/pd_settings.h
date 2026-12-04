@@ -21,6 +21,9 @@ bool pd_settings_follow_system(struct pd_settings* s);
 #define PD_BACKUP_KEEP_COUNT 6
 extern const int PD_BACKUP_KEEPS[PD_BACKUP_KEEP_COUNT];
 void pd_settings_defaults(struct pd_settings* s);
+// A TAB BAR pick saved before HOME existed: HOME first, the pick after it in the bar's order, the last past the bar's
+// five dropped (it opens from MORE).
+int pd_settings_with_home(int tabBar);
 // Missing file = defaults (and false).
 bool pd_settings_load(struct pd_settings* s, const char* path);
 bool pd_settings_save(const struct pd_settings* s, const char* path);

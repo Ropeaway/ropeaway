@@ -36,6 +36,7 @@ enum pd_tab {
     PD_TAB_BOXES,
     PD_TAB_NUZLOCKE,
     PD_TAB_ACHIEVEMENTS,
+    PD_TAB_HOME, // appended: TAB BAR's stored bits keep their places
     PD_TAB_COUNT,
 };
 
@@ -102,6 +103,9 @@ struct pd_settings {
     bool dayNight;   // DAY AND NIGHT (off): the overworld outdoors follows the clock (hasDayNight hosts)
     bool wildOff;    // WILD ENCOUNTERS off (hosts that can: the Linux host's quick menu)
     int tabBar;      // TAB BAR: a bit per enum pd_tab on the bar (PARTY .. DEX, CARD); the rest open from MORE
+    int homeHidden;    // SETTINGS > HOME TAB: a bit per PD_HOME_CARD_* left off HOME (0 = every card) ...
+    int homeShortcuts; // ... and its shortcuts: 0 = PD_HOME_SHORTCUTS_DEFAULT, else PD_HOME_SHORTCUTS_SET and a bit per
+                       // enum pd_tab (at most PD_HOME_MAX_SHORTCUTS, in the bar's order)
     bool showPerf;   // FPS / CPU in the corner of the game (hosts with hasPerf)
     bool hud;        // HUD over the overworld (hosts with hasHud) ...
     int hudHidden;   // ... less these parts: a bit per enum pd_hud_part
@@ -227,7 +231,18 @@ extern const char* const PD_GAME_SPEEDS[PD_GAME_SPEED_COUNT];
 
 // TAB BAR: at most this many tabs beside the gear (the app's MAX_BAR_TABS).
 #define PD_MAX_BAR_TABS 5
-#define PD_TAB_BAR_DEFAULT (1 << PD_TAB_PARTY | 1 << PD_TAB_DEX | 1 << PD_TAB_MAP | 1 << PD_TAB_BAG | 1 << PD_TAB_GUIDE)
+#define PD_TAB_BAR_DEFAULT (1 << PD_TAB_HOME | 1 << PD_TAB_PARTY | 1 << PD_TAB_DEX | 1 << PD_TAB_MAP | 1 << PD_TAB_BAG)
+
+// HOME's cards (the app's HomeCard) and its shortcuts (HomeTab.DEFAULT_SHORTCUTS: the tabs that start off the bar).
+enum { PD_HOME_CARD_PARTY = 1, PD_HOME_CARD_MAP = 2, PD_HOME_CARD_TRAINER = 4, PD_HOME_CARDS_ALL = 7 };
+#define PD_HOME_MAX_SHORTCUTS 6
+#define PD_HOME_SHORTCUTS_SET (1 << PD_TAB_HOME) // HOME is never its own shortcut: its bit says the player picked
+// The shortcuts in use: the player's pick, else the default.
+#define PD_HOME_SHORTCUTS_DEFAULT (1 << PD_TAB_BOXES | 1 << PD_TAB_GUIDE | 1 << PD_TAB_NUZLOCKE | 1 << PD_TAB_CARD | \
+                                   1 << PD_TAB_STATES | 1 << PD_TAB_ACHIEVEMENTS)
+static inline int PD_HOME_SHORTCUTS(const struct pd_settings* s) {
+    return s && s->homeShortcuts ? s->homeShortcuts & ~PD_HOME_SHORTCUTS_SET : PD_HOME_SHORTCUTS_DEFAULT;
+}
 
 // The HUD's parts (the app's FieldHudPart, in its order) and SETTINGS > HUD's LAYOUT / LOOK / SIZE
 // (FieldHudSettings.kt). The buttons (PC, BAG, WILD) are reached with the HUD hotkey on a host without touch.
@@ -348,6 +363,7 @@ struct pd_host_info {
     struct pd_state_slot slots[PD_STATE_SLOTS];
     bool undoSave, undoLoad; // STATES' UNDO has something to put back
     bool hasCheats;          // the game has a .cheats file
+    char clock[8];           // HOME's status bar: the time now ("14:05"), empty = none
     unsigned newTags;        // PD_NEW_* bits whose rows carry NEW (pd_new_tags)
     bool hasRomTweaks;       // the host can patch the ROM: the INSTANT TEXT and REUSABLE TMS rows
     bool instantTextFits;    // the ROM's text code is known
@@ -649,6 +665,7 @@ struct pd_ui {
     int sceneRow; // PD_OVERLAY_PICK_SCENE: which scene (PD_SCENE_*)
     bool steadyOffered; // FF MUSIC's row last drawn offered STEADY
     bool moreOpened; // the open tab came from MORE (BACK doesn't send the CARD to SETTINGS then)
+    bool homeOpened; // the open tab came from HOME (a card or a shortcut): BACK goes back to HOME
     int settingsNavId, settingsNavCount, settingsNavHeight;
     struct { int id, top; } settingsNav[PD_UI_MAX_HITS];
     int settingsScroll; // SETTINGS' list, in canvas pixels
