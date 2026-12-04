@@ -48,6 +48,9 @@ the fork's README.
   each choice shown as you move to it, with `SEE BEFORE`, `ALL SET` and
   `UNDO ALL`, and the last page of the first time setup (see
   [Windows](windows.md#customize)).
+- **Mystery Dungeon**: Red Rescue Team's own companion, its `TEAM`,
+  `DUNGEON`, `ITEMS` and `JOBS` tabs with the faces from your game file (see
+  [Mystery Dungeon games](mystery-dungeon.md)).
 - **Language**: `LANGUAGE`, with the companion's menus in French, German,
   Italian, Spanish and both Portuguese choices (see
   [Windows](windows.md#language)).
@@ -113,6 +116,8 @@ and Berry Pots, and the `DEX` tab in Modern Emerald.
   opening it from a game's companion.
 - Japanese and Korean menus (their letters aren't in the
   desktop's fonts yet).
+- The Explorers games' Mystery Dungeon companion, and the item descriptions
+  in Red Rescue Team's `ITEMS`.
 
 If something you use on Android matters to you on a PC, ask for it on the
 fork's issues page.

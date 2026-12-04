@@ -99,6 +99,9 @@ names, and the battle where the hack has one the companion knows. They have no P
 | Pokémon RecordKeepers | 1.2.1 (party, bag) |
 | Pokémon Oops All Eevees! | 1.3.2 (party, bag, battle) |
 
+**Pokémon Mystery Dungeon: Red Rescue Team**, the US and European carts, on Windows and Linux: a companion of its own
+(team, dungeon floor, items and jobs, see [Mystery Dungeon games](mystery-dungeon.md)).
+
 **PC fan games** (Windows only): games made with RPG Maker, such as Reborn,
 Tectonic, Fire Ash and Insurgence, play from their own folders with the wings
 beside them. They aren't ROMs, so none of this page's version checks apply;

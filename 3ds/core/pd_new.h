@@ -38,6 +38,7 @@ enum pd_new_feature {
     PD_NEW_VIEW,        // SETTINGS > SCREEN > VIEW (RETRO / MODERN)
     PD_NEW_MY_LOOK,     // the game list's SETTINGS > SCREEN > MY LOOK, and the companion's SIDE BARS
     PD_NEW_CUSTOMIZE,   // the game list's SETTINGS > SCREEN > CUSTOMIZE (linux/customize.h)
+    PD_NEW_MYSTERY_DUNGEON, // Red Rescue Team's companion: its game's COMPANION row (INFO, OPTIONS)
     PD_NEW_COUNT
 };
 
