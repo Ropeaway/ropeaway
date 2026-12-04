@@ -9,6 +9,7 @@ enum pd_new_feature {
     PD_NEW_HOME,   // the HOME tab: SETTINGS > HOME TAB
     PD_NEW_QUICK_HATCH, // GAMEPLAY > QUICK HATCH
     PD_NEW_WILD_PIN,    // GAMEPLAY > WILD PIN
+    PD_NEW_SHINY_HUNT,  // the HUNT tab (its MORE tile) and the HUD's SHINY HUNT row
     PD_NEW_COUNT
 };
 

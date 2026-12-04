@@ -107,6 +107,10 @@ enum {
     HIT_NUZ_ON = 41100,    // NUZLOCKE's TURN ON
     HIT_NUZ_LIST = 41101,  // its list (a drag scrolls it)
     HIT_CHEAT_ROW = 42000, // + a cheat in SETTINGS > CHEATS (up to 4000)
+    HIT_HUNT_ROW = 47000,  // + SHINY HUNT's OPTIONS / EARLIER HUNTS row (up to 300)
+    HIT_HUNT_LIST = 47400, // its list (a drag scrolls it)
+    HIT_HUNT_START, HIT_HUNT_PLUS, HIT_HUNT_MINUS, HIT_HUNT_TARGET, HIT_HUNT_FOUND, HIT_HUNT_OPTIONS, HIT_HUNT_LOAD,
+    HIT_HUNT_RESTART, HIT_HUNT_BACK, HIT_HUNT_PHASES,
     HIT_HOME_SLOT = 6200,      // + party slot: HOME's party card
     HIT_HOME_MAP = 6210,       // HOME's MAP card
     HIT_HOME_TRAINER = 6211,   // HOME's TRAINER card
@@ -196,7 +200,7 @@ enum setting_row {
     SETTING_HOME_CARD,     // ... + a card: 0 PARTY, 1 MAP, 2 TRAINER (SHOWN / HIDDEN)
     SETTING_HOME_CARD_END = SETTING_HOME_CARD + 2,
     SETTING_HOME_SHORTCUT, // ... + an index into UI_BAR_CHOICE: that tab a shortcut or not
-    SETTING_HOME_SHORTCUT_END = SETTING_HOME_SHORTCUT + 10,
+    SETTING_HOME_SHORTCUT_END = SETTING_HOME_SHORTCUT + 11,
 };
 _Static_assert(SETTING_HOME_SHORTCUT_END < 100, "HIT_SETTING + a row stays under HIT_OPTION");
 // SETTINGS' pages (ui->settingsPage): HOME, then one per SETTING_PAGE_* row in their order.
@@ -209,7 +213,7 @@ bool ui_cheats_act(struct pd_ui* ui, int id);
 int ui_settings_follow(int scroll, int y, int height);
 
 // The tabs TAB BAR offers, in the bar's order.
-#define UI_BAR_CHOICES 11
+#define UI_BAR_CHOICES 12
 extern const enum pd_tab UI_BAR_CHOICE[UI_BAR_CHOICES];
 const char* ui_tab_label(enum pd_tab t);
 
@@ -311,6 +315,14 @@ bool ui_nuzlocke_act(struct pd_ui* ui, int id);
 bool ui_nuzlocke_supported(const struct pd_ui* ui);
 bool ui_nuzlocke_on(const struct pd_ui* ui);
 void ui_nuzlocke_toggle(struct pd_ui* ui);
+// SHINY HUNT (pd_ui_hunt.c): the tab, its overlays and its taps; whether the host keeps hunts, and one is going.
+void ui_hunt_tab(struct pd_ui* ui, struct pd_canvas* c, const struct pd_game* g, const struct pd_snapshot* s,
+                 const struct pd_host_info* host);
+void ui_hunt_overlay(struct pd_ui* ui, struct pd_canvas* c);
+bool ui_hunt_act(struct pd_ui* ui, int id);
+bool ui_hunt_available(const struct pd_ui* ui);
+bool ui_hunt_going(const struct pd_ui* ui);
+extern const struct pd_art PD_TAB_HUNT_ART;
 // A party slot's gravestone, at (x, y) 11 x 12 times [scale], when NUZLOCKE has [m] out of the run.
 void ui_grave_mark(const struct pd_ui* ui, struct pd_canvas* c, const struct pd_mon* m, int x, int y, int scale);
 // SETTINGS' pick-list and yes / cancel windows, for other tabs' overlays.

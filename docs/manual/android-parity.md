@@ -28,7 +28,8 @@ the fork's README.
 - **Speed**: `FF`, `FF SPEED`, `GAME SPEED`, `REWIND`, `FF MODE`, and `SCENE SPEEDS`
   in Game Boy and GBA games.
 - **Gameplay**: `WILD ENCOUNTERS`, `AUTO-RUN`, `RUN INDOORS`, `INSTANT TEXT`,
-  `REUSABLE TMS`, `TRADE EVOS`, `QUICK HATCH` (Emerald), `WILD PIN`, `SHINY ODDS`, `NUZLOCKE` (with its tab), and
+  `REUSABLE TMS`, `TRADE EVOS`, `QUICK HATCH` (Emerald), `WILD PIN`, `SHINY ODDS`, `NUZLOCKE` (with its tab), the
+  [shiny hunt](shiny-hunt.md) counter (its `HUNT` tab and the `HUD`'s count), and
   `CHEATS` in GBA and DS games, with the `BUILT IN` cheats and imported cheat files.
 - **Sound**: `GAME VOLUME` and `MUTE GAME`.
 - **Look**: `THEME` and `DARK MODE`.

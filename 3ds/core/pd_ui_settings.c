@@ -845,7 +845,8 @@ static void pick_list(struct pd_ui* ui, struct pd_canvas* c, const char* title, 
 // A page of ON / OFF rows (TAB BAR's, HUD's), each flipped by A / a tap, or a plain list (MORE's: values NULL);
 // a grey note under them. B / a tap beside it closes it.
 static void toggle_page(struct pd_ui* ui, struct pd_canvas* c, const char* title, const char* const* labels,
-                        const bool* on, const bool* muted, int n, const char* note, const char* const* values) {
+                        const bool* on, const bool* muted, int n, const char* note, const char* const* values,
+                        int* firstRow) {
     int x = MARGIN, w = c->w - 2 * MARGIN;
     int y = CONTENT_Y + 4;
     title_window(c, y, title);
@@ -853,6 +854,7 @@ static void toggle_page(struct pd_ui* ui, struct pd_canvas* c, const char* title
     int lf = pd_list_box(c, x, y, w, n * ROW_H + 2 * 7 + 4 + (note ? 16 : 0));
     int ix = x + lf + 4, iw = w - 2 * (lf + 4);
     int ry = y + lf + 2;
+    if (firstRow) firstRow[0] = ix, firstRow[1] = ry;
     if (ui->startId < 0) ui->startId = HIT_OPTION;
     for (int i = 0; i < n; i++) {
         bool sel = ui->pressedId == HIT_OPTION + i;
@@ -885,7 +887,7 @@ static void tab_bar_page(struct pd_ui* ui, struct pd_canvas* c) {
         labels[i] = ui_tab_label(tabs[i]);
         on[i] = (ui->settings->tabBar >> tabs[i]) & 1;
     }
-    toggle_page(ui, c, "TAB BAR", labels, on, NULL, n, "At most 5 on the bar; the rest open from MORE.", NULL);
+    toggle_page(ui, c, "TAB BAR", labels, on, NULL, n, "At most 5 on the bar; the rest open from MORE.", NULL, NULL);
 }
 
 // FieldHud.kt's fieldHudRows: the switch, LAYOUT / LOOK / SIZE (a press cycles them), then which parts show.
@@ -896,12 +898,17 @@ static void hud_page(struct pd_ui* ui, struct pd_canvas* c) {
     const char* values[N] = { NULL, pd_hud_layout_name(s->hudLayout), pd_hud_look_name(s->hudLook),
                               pd_hud_size_name(s->hudSize) };
     bool on[N] = { s->hud, true, true, true }, muted[N] = { false, !s->hud, !s->hud, !s->hud };
+    // SHINY HUNT's count is last: left off where the host keeps no hunts (the 3DS).
+    int n = ui_hunt_available(ui) ? N : N - 1;
     for (int i = 0; i < PD_HUD_PARTS; i++) {
         labels[4 + i] = pd_hud_part_name(i);
         on[4 + i] = !((s->hudHidden >> i) & 1);
         muted[4 + i] = !s->hud;
     }
-    toggle_page(ui, c, "HUD", labels, on, muted, N, "Shown over the overworld, off in menus and battles.", values);
+    int row[2];
+    toggle_page(ui, c, "HUD", labels, on, muted, n, "Shown over the overworld, off in menus and battles.", values, row);
+    if (n == N && (ui->newTags & (1u << PD_NEW_SHINY_HUNT)))
+        ui_new_badge(c, row[0], row[1] + (4 + PD_HUD_HUNT) * ROW_H, labels[4 + PD_HUD_HUNT]);
 }
 
 // MoreScreen: every tab this game has off the bar as an app tile, a line, and the way to SETTINGS' page for it.
@@ -921,6 +928,12 @@ void ui_more_page(struct pd_ui* ui, struct pd_canvas* c, const struct pd_game* g
         if (art) ui_art(c, art, tx + (tile - 32) / 2, ty + 4, 2);
         const char* label = ui_tab_label(more[i]);
         pd_text(c, tx + (tile - pd_text_width(label)) / 2, ty + tile - 16, label, PD_TITLE_TEXT, PD_TITLE_SHADOW);
+        if (more[i] == PD_TAB_HUNT && (ui->newTags & (1u << PD_NEW_SHINY_HUNT))) {
+            // NEW on the tile's top right corner.
+            int bw = pd_text_width("NEW") + 8;
+            pd_round_rect(c, tx + tile - bw + 2, ty - 3, bw, 14, 3, PD_NEW_BADGE);
+            pd_text(c, tx + tile - bw + 6, ty - 5, "NEW", PD_BADGE_TEXT, PD_NO_SHADOW);
+        }
         ui_add_hit(ui, tx, ty, tile, tile, HIT_OPTION + i);
     }
     int by = y + h - f - 23;
@@ -987,6 +1000,10 @@ void ui_overlay(struct pd_ui* ui, struct pd_canvas* c) {
     case PD_OVERLAY_NUZ_PICK:
     case PD_OVERLAY_NUZ_CONFIRM:
         ui_nuzlocke_overlay(ui, c);
+        break;
+    case PD_OVERLAY_HUNT_PICK:
+    case PD_OVERLAY_HUNT_CONFIRM:
+        ui_hunt_overlay(ui, c);
         break;
     case PD_OVERLAY_PICK_SHINY:
         pick_list(ui, c, "SHINY ODDS", PD_SHINY_LABELS, PD_SHINY_CHOICES, ui->settings->shinyOdds);

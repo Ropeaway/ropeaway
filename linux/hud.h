@@ -1,6 +1,6 @@
 /* The HUD over the overworld: the app's FieldHud.kt - its four layouts (CORNERS, CORNERS 2, RAILS, DOCK, and the
  * compact one when the party doesn't fit beside the buttons), three looks (GLASS, WHITE GLASS, WINDOW) and every part
- * (PARTY, MINIMAP, POKé BALLS, REPEL STEPS and the PC / BAG / WILD / COMPANION buttons). SIZE is the host's: the
+ * (PARTY, MINIMAP, POKé BALLS, REPEL STEPS, SHINY HUNT's count and the PC / BAG / WILD / COMPANION buttons). SIZE is the host's: the
  * canvas scale one step smaller or bigger. Without a touch screen the buttons, party and minimap are reached with
  * the HUD hotkey: hud_draw lists where each one is (struct hud_hits) and rings the focused one. Drawn into a canvas
  * whose see-through pixels carry their alpha, like the quick menu's. GPL-3.0, see ../NOTICE. */
@@ -24,6 +24,10 @@ struct hud_state {
   bool noButtons;  // no PC / BAG / WILD / COMPANION buttons (a 3DS: no touch on the top screen, X opens the companion)
   int repelItem;   // the item the REPEL STEPS icon shows, 0 = the plain Repel (last, so positional initializers leave it 0)
   bool wildPinned; // WILD PIN: a pin is in on this map (a red pin on WILD's top-left corner)
+  bool hunting;    // SHINY HUNT: a hunt goes (its count by REPEL STEPS) ...
+  int huntSpecies; // ... its target (0 = any shiny: the sparkles),
+  int huntCount;   // its count
+  int huntPct;     // and the chance of a shiny by now, 0-99
 };
 
 /* How wide the compact HUD's minimap is, its frame included. */
@@ -40,6 +44,7 @@ enum hud_target {
   HUD_WILD,
   HUD_MAP_BUTTON, // the compact HUD's MAP (no minimap there)
   HUD_COMPANION,
+  HUD_HUNT, // SHINY HUNT's count
   HUD_TARGETS
 };
 #define HUD_MAX_HITS 16

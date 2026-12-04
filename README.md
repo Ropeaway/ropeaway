@@ -697,6 +697,11 @@ Every change, one line each (a pull request that changes what the fork adds upda
   the file's bytes go back when a wild battle starts (gBattleTypeFlags' TRAINER bit clear), on another map, or on
   `UNPIN`. Greyed in a battle or with the NUZLOCKE tracker on; achievements pause while one is in. The HUD's `WILD`
   button wears a red pin meanwhile.
+- **SHINY HUNT on the desktop host** (Game Boy Color and GBA games), as on Android: a `HUNT` tab under `MORE` counts
+  a hunt by `ENCOUNTERS`, `RESETS`, `EGGS` or `BY HAND`, with its odds, play time, phases and earlier hunts, and the
+  HUD shows its count (a tap opens the tab, or counts one on a `BY HAND` hunt). A shiny met ends the hunt and stops
+  fast forward, and `LOAD STATE` / `RESTART GAME` (companion, quick menu, menu and hotkeys) wait while it's out. Each
+  game's hunts are kept in `hunts/<crc>.txt` beside the saves, in the app's own text format.
 
 </details>
 
