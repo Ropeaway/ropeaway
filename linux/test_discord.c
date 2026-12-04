@@ -4,6 +4,7 @@
 #include "discord_rpc.h"
 
 #include <assert.h>
+#include <signal.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -83,7 +84,8 @@ static void* server(void* arg) {
         const char* reply = op == 0 ? "{\"cmd\":\"DISPATCH\",\"evt\":\"READY\"}" : "{\"cmd\":\"SET_ACTIVITY\"}";
         unsigned char out[128];
         size_t n = discord_frame(out, sizeof out, 1, reply);
-        if (write(fd, out, n) != (ssize_t) n) break;
+        // The client may have hung up already (discord_close sends its last frame and goes): keep reading what it sent.
+        if (write(fd, out, n) != (ssize_t) n) continue;
     }
     close(fd);
     return NULL;
@@ -138,6 +140,8 @@ static void test_ipc(void) {
 #endif
 
 int main(void) {
+    // The fake server answers a client that may already have hung up: that is an error to it, not a signal.
+    signal(SIGPIPE, SIG_IGN);
     test_json();
 #ifndef _WIN32
     test_ipc();
