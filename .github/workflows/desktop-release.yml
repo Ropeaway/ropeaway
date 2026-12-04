@@ -7,9 +7,9 @@ name: Desktop release
 # The version is baked into the program (POCKET_VERSION) and the zips are attached
 # under fixed names, which the program's update check looks for.
 # Its tags are desktop-v*, never v*: v* tags are the Android app's (release.yml).
+# PAUSED 2026-12-04: Actions billing failed, so this runs only by hand. The removed triggers are in
+# .github/CI-PAUSED.md; local equivalent: scripts/ci-local.sh.
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
 permissions:
   contents: read
@@ -101,6 +101,7 @@ jobs:
             mingw-w64-ucrt-x86_64-SDL2
             mingw-w64-ucrt-x86_64-python
             mingw-w64-ucrt-x86_64-pkgconf
+            mingw-w64-ucrt-x86_64-rust
       - run: git config --global --add safe.directory "$(pwd)" && git submodule update --init third_party/rcheevos third_party/mgba third_party/melonds
       - name: Build and test
         run: |
