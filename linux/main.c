@@ -4,6 +4,7 @@
 #include "boxart.h"
 #include "stretch.h"
 #include "game_grid.h"
+#include "app_theme.h"
 #include "game_support.h"
 #include "game_name.h"
 #include "pd_menu.h"
@@ -17,6 +18,7 @@
 #include "pd_wild_pin.h"
 #include "pd_hunt.h"
 #include "pd_level_up.h"
+#include "pd_missions.h"
 #include "pd_spoilers.h"
 #include "pd_ui.h"
 #include "pd_icon.h"
@@ -59,6 +61,7 @@
 #include "pd_cheats.h"
 #include "pd_new.h"
 #include "pd_share.h"
+#include "pd_fame.h"
 #include "../app/src/main/cpp/pk_cheats.h"
 #include "pd_guide.h"
 #include "../app/src/main/cpp/pk_call.h"
@@ -386,13 +389,14 @@ enum {
   HA_DS_LAYOUT_NEXT, HA_DS_LAYOUT_BACK, HA_SWAP_SCREENS, HA_ZOOM_IN, HA_ZOOM_OUT, HA_REWIND,
   // GB / GBA games only (as the companion's STATES and SPEED have them; a DS game ignores them):
   HA_UNDO_SAVE, HA_UNDO_LOAD, HA_SLOT_NEXT, HA_SLOT_PREV, HA_FF_HOLD, HA_SPEED_CYCLE, HA_SOFT_RESET, HA_RESTART, HA_MUTE,
+  HA_SWITCH_GAME, // SWITCH GAME's list of recent games
 };
 // The app's HOTKEYS words (Hotkeys.kt's Action titles) where it has the same action.
 static const char *const HOTKEY_ACTIONS[PD_HOTKEY_ACTIONS] = {
     "USUAL USE",  "GAME MENU",  "COMPANION", "FF TOGGLE",      "SAVE STATE",   "LOAD STATE", "SCREENSHOT",
     "FULLSCREEN", "DS LAYOUT", "DS LAYOUT BACK", "SWAP SCREENS", "ZOOM IN",    "ZOOM OUT",   "REWIND HOLD",
     "UNDO SAVE",  "UNDO LOAD", "SLOT NEXT",      "SLOT PREV",    "FF HOLD",    "SPEED CYCLE", "SOFT RESET",
-    "RESTART",    "MUTE"};
+    "RESTART",    "MUTE",       "SWITCH GAME"};
 static unsigned hostActions;  // HA_* bits pressed since the game loop last looked
 static bool screenshotWanted; // the next present writes DATA/screenshots/...
 static int gameTouch; // GAME TOUCH, enum pd_game_touch
@@ -1378,8 +1382,9 @@ static bool docked_now(void) {
 #ifdef POCKET_DS
 static bool docked_hook(void) { return docked_now(); }
 #endif
-/* A game-list row (DOCKED, SHADER) carries NEW for its feature's first week (DATA/new.ini, pd_new.h). */
-static bool row_new(int feature) {
+/* DOCKED's row carries NEW for its first week (DATA/new.ini, pd_new.h). */
+/* A game-list row's NEW tag (pd_new.h): DATA/new.ini read once, as a game's companion reads it. */
+static bool menu_new(int feature) {
   static long long tags = -1;
   if (tags < 0) {
     char newIni[1100];
@@ -1388,7 +1393,7 @@ static bool row_new(int feature) {
   }
   return (tags >> feature) & 1;
 }
-static bool docked_new(void) { return row_new(PD_NEW_DOCKED); }
+static bool docked_new(void) { return menu_new(PD_NEW_DOCKED); }
 static void companion_size(int ow, int oh, int *w, int *h) {
   static const int leastW[3] = {560, 427, 320}, leastH[3] = {420, 320, 240};
   int u = docked_now() ? uiSizeDocked : uiSize; // DOCKED: the TV's own UI SIZE
@@ -1655,10 +1660,12 @@ void pd_host_point(float nx, float ny, float *px, float *py) {
   *px = tx + rotW / 2.0f;
   *py = ty + rotH / 2.0f;
 }
+static void fame_shot_now(void);
 static void timed_present(void) {
   uint64_t t = SDL_GetPerformanceCounter();
   render_lcd();
   screenshot_now();
+  fame_shot_now();
   host_present();
   presentMs += (double)(SDL_GetPerformanceCounter() - t) * 1000.0 / SDL_GetPerformanceFrequency();
 }
@@ -1699,7 +1706,12 @@ static void grid_art_draw(void) {
       bottom = limit;
     if (bottom <= top)
       continue;
-    SDL_Rect clip = {canvasAt.x + (int)(a->x * k), canvasAt.y + (int)(top * k), (int)(a->w * k + 0.5),
+    // Sideways: the art's own width inside the grid's clip (APP THEME's rows slide past the window's edges).
+    int left = a->x > a->clipX ? a->x : a->clipX;
+    int right = a->x + a->w < a->clipX + a->clipW ? a->x + a->w : a->clipX + a->clipW;
+    if (right <= left)
+      continue;
+    SDL_Rect clip = {canvasAt.x + (int)(left * k), canvasAt.y + (int)(top * k), (int)((right - left) * k + 0.5),
                      (int)((bottom - top) * k + 0.5)};
     if (clip.w > wx + 0.5)
       clip.w = (int)(wx + 0.5);
@@ -1864,6 +1876,11 @@ static bool dimCompanion; // DIM COMPANION: the companion and its panels drawn d
 static bool reduceMotion; // REDUCE MOTION: no easing HP bars or sliding cards in the wings
 static int background = POCKET_BACKGROUND_THEME; // BACKGROUND in force (backdrop.h)
 static int wingLook = POCKET_WING_COMFY;          // WING LOOK (backdrop.h)
+/* The look outside a game: THEME and DARK MODE (pd_look_apply), then APP THEME's windows over them. */
+static void library_look(const struct pd_settings *st) {
+  pd_look_apply(NULL, st);
+  app_theme_menus(st->appTheme);
+}
 
 static uint32_t panel_back(void) {
   struct pocket_backdrop b = pocket_backdrop_for(background);
@@ -1888,6 +1905,8 @@ static bool huntsOn;                // the running game has them (pd_hunts_suppo
 static struct pd_lvl_flow levelUpFlow;
 // Set once LEVEL UP ALL has raised anyone: achievements pause until another game opens (the app's setLevelUpUsed).
 static bool levelUpUsed;
+// MISSIONS: the game's own mission log, read with the companion's data (NULL table = the game has none).
+static struct pd_mis_log missionLog;
 static struct pd_spoilers spoilers; // SPOILERS: the running game's (pd_spoil while a supported game runs)
 /* The wall clock in ms, steady between two reads (a hunt's id, its play time): the epoch at start plus SDL's ticks. */
 static int64_t epoch_ms(void) {
@@ -3910,6 +3929,7 @@ static void settings_host_wide(struct pd_settings *dst, const struct pd_settings
   dst->gameTouch = src->gameTouch;
   dst->updateCheck = src->updateCheck;
   dst->resumeGames = src->resumeGames;
+  dst->resumeInstant = src->resumeInstant;
   dst->rumble = src->rumble;
   dst->hidePcHints = src->hidePcHints;
   dst->batterySaver = src->batterySaver;
@@ -3917,6 +3937,7 @@ static void settings_host_wide(struct pd_settings *dst, const struct pd_settings
   dst->savesBeside = src->savesBeside;
   dst->boxartAuto = src->boxartAuto;
   dst->artStyle = src->artStyle;
+  dst->appTheme = src->appTheme;
   dst->librarySort = src->librarySort;
   dst->quickBtn = src->quickBtn;
   dst->companionBtn = src->companionBtn;
@@ -4280,6 +4301,160 @@ static void spoilers_store(uint32_t crc) {
   remove(path);
   rename(tmp, path);
   spoilers.dirty = false;
+}
+
+/* HALL OF FAME: every game played, DATA/fame/<crc>.txt each (pd_fame_encode), with <crc>.thumb (120x80, 0xRRGGBB) and
+ * <crc>-champion.png: the window the moment the save became champion. All read when a game starts (the FAME tab). */
+static struct pd_fame_book fameBook;
+static uint32_t fameCrc;
+static bool fameShotWanted;
+static void fame_path(char *out, size_t n, uint32_t crc, const char *tail) {
+  snprintf(out, n, "%s/fame/%08x%s", root, (unsigned)crc, tail);
+}
+static char *read_text(const char *path, size_t max) {
+  FILE *f = fopen(path, "rb");
+  if (!f)
+    return NULL;
+  char *text = malloc(max + 1);
+  size_t got = text ? fread(text, 1, max, f) : 0;
+  if (text)
+    text[got] = 0;
+  fclose(f);
+  return text;
+}
+static void fame_thumb_load(struct pd_fame *r) {
+  char path[1100];
+  fame_path(path, sizeof path, r->crc, ".thumb");
+  FILE *f = fopen(path, "rb");
+  r->hasThumb = f && fread(r->thumb, sizeof r->thumb, 1, f) == 1;
+  if (f)
+    fclose(f);
+}
+static void fame_seen(const char *name, void *user) {
+  (void)user;
+  size_t len = strlen(name);
+  if (len != 12 || strcasecmp(name + 8, ".txt") || fameBook.count >= PD_FAME_MAX)
+    return;
+  char hex[9];
+  memcpy(hex, name, 8);
+  hex[8] = 0;
+  char *end;
+  unsigned long crc = strtoul(hex, &end, 16);
+  if (*end)
+    return;
+  char path[1100];
+  fame_path(path, sizeof path, (uint32_t)crc, ".txt");
+  char *text = read_text(path, 1 << 14);
+  struct pd_fame *r = &fameBook.recs[fameBook.count];
+  r->crc = (uint32_t)crc;
+  if (text && pd_fame_decode(r, text)) {
+    if (r->hasThumb)
+      fame_thumb_load(r);
+    fameBook.count++;
+  }
+  free(text);
+}
+/* The book, with the running game's record first made if it's new. */
+static void fame_load(uint32_t crc, const struct pd_game *g) {
+  char dir[1100];
+  snprintf(dir, sizeof dir, "%s/fame", root);
+  fameBook.count = 0;
+  pocket_list_dir(dir, fame_seen, NULL);
+  fameCrc = crc;
+  fameBook.current = -1;
+  for (int i = 0; i < fameBook.count; i++)
+    if (fameBook.recs[i].crc == crc)
+      fameBook.current = i;
+  if (fameBook.current < 0) {
+    if (fameBook.count >= PD_FAME_MAX) { // full: the game played longest ago makes room
+      pd_fame_sort(&fameBook);
+      fameBook.count--;
+    }
+    struct pd_fame *r = &fameBook.recs[fameBook.count];
+    memset(r, 0, offsetof(struct pd_fame, thumb));
+    r->crc = crc;
+    r->badges = -1;
+    fameBook.current = fameBook.count++;
+  }
+  struct pd_fame *r = &fameBook.recs[fameBook.current];
+  if (g && g->title && g->title[0])
+    pd_fame_game_name(g->title, r->game, sizeof r->game);
+  else if (!r->game[0])
+    snprintf(r->game, sizeof r->game, "%.39s", shotName);
+  pd_fame_sort(&fameBook);
+}
+static void fame_store(void) {
+  if (fameBook.current < 0)
+    return;
+  const struct pd_fame *r = &fameBook.recs[fameBook.current];
+  char text[2048], path[1100], tmp[1120];
+  size_t n = pd_fame_encode(r, text, sizeof text);
+  snprintf(path, sizeof path, "%s/fame", root);
+  pocket_mkdir(path);
+  fame_path(path, sizeof path, r->crc, ".txt");
+  snprintf(tmp, sizeof tmp, "%s.tmp", path);
+  FILE *f = fopen(tmp, "wb");
+  bool ok = f && fwrite(text, 1, n, f) == n;
+  if (f)
+    ok = fclose(f) == 0 && ok;
+  if (!ok) {
+    remove(tmp);
+    return;
+  }
+  remove(path);
+  rename(tmp, path);
+}
+/* The champion's moment: the window as it is (the PNG) and a 3:2 cut of its middle at 120x80 (the FAME tab's). */
+static void fame_shot_now(void) {
+  if (!fameShotWanted || fameBook.current < 0)
+    return;
+  fameShotWanted = false;
+  int ow, oh;
+  if (SDL_GetRendererOutputSize(renderer, &ow, &oh) < 0 || ow < PD_FAME_THUMB_W || oh < PD_FAME_THUMB_H || ow > 8192 ||
+      oh > 8192)
+    return;
+  uint32_t *shot = malloc((size_t)ow * oh * 4);
+  if (!shot || SDL_RenderReadPixels(renderer, NULL, SDL_PIXELFORMAT_RGB888, shot, ow * 4) != 0) {
+    free(shot);
+    return;
+  }
+  struct pd_fame *r = &fameBook.recs[fameBook.current];
+  char path[1100];
+  snprintf(path, sizeof path, "%s/fame", root);
+  pocket_mkdir(path);
+  fame_path(path, sizeof path, r->crc, "-champion.png");
+  pd_png_write(path, ow, oh, shot);
+  int cw = ow, ch = ow * 2 / 3;
+  if (ch > oh) {
+    ch = oh;
+    cw = oh * 3 / 2;
+  }
+  int x0 = (ow - cw) / 2, y0 = (oh - ch) / 2;
+  for (int y = 0; y < PD_FAME_THUMB_H; y++)
+    for (int x = 0; x < PD_FAME_THUMB_W; x++) {
+      int sx0 = x0 + x * cw / PD_FAME_THUMB_W, sx1 = x0 + (x + 1) * cw / PD_FAME_THUMB_W;
+      int sy0 = y0 + y * ch / PD_FAME_THUMB_H, sy1 = y0 + (y + 1) * ch / PD_FAME_THUMB_H;
+      if (sx1 <= sx0)
+        sx1 = sx0 + 1;
+      if (sy1 <= sy0)
+        sy1 = sy0 + 1;
+      unsigned long rr = 0, gg = 0, bb = 0, k = 0;
+      for (int sy = sy0; sy < sy1; sy++)
+        for (int sx = sx0; sx < sx1; sx++, k++) {
+          uint32_t v = shot[sy * ow + sx];
+          rr += v >> 16 & 0xFF;
+          gg += v >> 8 & 0xFF;
+          bb += v & 0xFF;
+        }
+      r->thumb[y * PD_FAME_THUMB_W + x] = (uint32_t)(rr / k) << 16 | (uint32_t)(gg / k) << 8 | (uint32_t)(bb / k);
+    }
+  free(shot);
+  fame_path(path, sizeof path, r->crc, ".thumb");
+  FILE *f = fopen(path, "wb");
+  r->hasThumb = f && fwrite(r->thumb, sizeof r->thumb, 1, f) == 1;
+  if (f)
+    fclose(f);
+  fame_store();
 }
 
 /* ---- PC FAN GAMES (pc_game.h): the game's own player in a borderless window between the wings ---- */
@@ -5297,7 +5472,7 @@ static void pc_play(const char *path) {
       SDL_DestroyTexture(pcSideTexture[i]);
     pcSideTexture[i] = NULL;
   }
-  pd_look_apply(NULL, &st);
+  library_look(&st);
   if (sized)
     SDL_SetWindowBordered(window, SDL_TRUE);
   else if (!wasFull)
@@ -5307,7 +5482,50 @@ static void pc_play(const char *path) {
   pc_focus_self();
   held = pressed = 0;
 }
+/* SWITCH GAME: the game the player picked to go to next (run_game leaves, its caller starts this one), the game list's
+ * games while one runs from it (NULL: SWITCH GAME reads the folders itself), and whether the running game came from
+ * SWITCH GAME (it then goes straight back to where it was left). */
+static char switchTo[1400];
+static const struct rom_list *switchList;
+static bool switchedIn;
+static void switch_follow(bool stamp);
+/* SWITCH GAME's rows: up to SWITCH_ROWS recent games other than PATH, "NAME\tWHEN", into ROWS / PATHS; how many. */
+#define SWITCH_ROWS 6
+static int switch_rows(const char *path, char rows[][160], char paths[][1400]) {
+  static struct rom_list own;
+  const struct rom_list *l = switchList;
+  if (!l) {
+    rom_list_free(&own);
+    own = (struct rom_list){0};
+    rom_list_load(&own, root, true);
+    l = &own;
+  }
+  struct library_stamps played;
+  library_stamps_load(&played, root, "played.txt");
+  long long *when = calloc(l->count ? (size_t)l->count : 1, sizeof *when);
+  int skip = -1, pick[SWITCH_ROWS], n = 0;
+  if (when) {
+    for (int i = 0; i < l->count; i++) {
+      when[i] = library_stamps_get(&played, l->labels[i]);
+      if (!strcmp(l->paths[i], path))
+        skip = i;
+    }
+    n = library_recent(when, l->count, skip, SWITCH_ROWS, pick);
+  }
+  long long now = (long long)time(NULL);
+  for (int i = 0; i < n; i++) {
+    char ago[32];
+    library_ago(when[pick[i]], now, ago, sizeof ago);
+    snprintf(rows[i], 160, "%.100s\t%s", l->names && l->names[pick[i]] ? l->names[pick[i]] : l->labels[pick[i]], ago);
+    snprintf(paths[i], 1400, "%s", l->paths[pick[i]]);
+  }
+  free(when);
+  library_stamps_free(&played);
+  return n;
+}
 static void run_game(const char *path, int maxFrames, const char *shot) {
+  bool cameBySwitch = switchedIn;
+  switchedIn = false;
   {
     const char *file = path + strlen(path);
     while (file > path && file[-1] != '/' && file[-1] != '\\')
@@ -5559,6 +5777,10 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
   // SPOILERS: kept per game for every supported game; the companion asks a save that never answered.
   spoilers_load(crc);
   pd_spoil = game.cfg ? &spoilers : NULL;
+  // HALL OF FAME: every game's record; this one's follows the save (GBA games the companion reads).
+  fame_load(crc, &game);
+  ui.fame = &fameBook;
+  uint32_t fameStoredAt = SDL_GetTicks();
   // CHEATS: GBA games (Game Boy games take none, as on Android); the companion's SETTINGS > CHEATS page.
   const bool cheatsOk = c->platform(c) == mPLATFORM_GBA;
   if (cheatsOk) {
@@ -5629,6 +5851,10 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
   ui.levelUp = &levelUpFlow;
   levelUpFlow.step = PD_LVL_STEP_NONE;
   levelUpUsed = false;
+  // MISSIONS: Unbound's Mission Log, Odyssey's quests, Lazarus' and Super Mariomon's quest menu (pd_missions.c).
+  const bool missionsOk = c->platform(c) == mPLATFORM_GBA && pd_mis_table_for(&game) != NULL;
+  memset(&missionLog, 0, sizeof missionLog);
+  ui.missions = c->platform(c) == mPLATFORM_GBA ? &missionLog : NULL;
   // WILD PIN: retail English FireRed rev 1, LeafGreen, Emerald, Monomyth v1.0 / v1.1 and the expansion's time-of-day
   // tables, where HERE reads the ROM. A new game starts with none in.
   memset(&wildPin, 0, sizeof wildPin);
@@ -5671,9 +5897,13 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
   bool resumeOffer = false;
   {
     struct stat rs, vs;
-    if (settings.resumeGames && !stat(resumePath, &rs) && rs.st_size > 0)
+    if ((settings.resumeGames || cameBySwitch) && !stat(resumePath, &rs) && rs.st_size > 0)
       resumeOffer = stat(sav, &vs) || vs.st_mtime <= rs.st_mtime + 10;
   }
+  // RESUME GAMES' INSTANT, and every game SWITCH GAME opens: straight back to the frame it was left on, no question.
+  bool resumeNow = resumeOffer && (settings.resumeInstant || cameBySwitch);
+  if (resumeNow)
+    resumeOffer = false;
   const char *opts[] = {"Resume game",
                         "Party",
                         "Save state",
@@ -5681,21 +5911,28 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
                         "Toggle fast-forward",
                         "Toggle fullscreen",
                         "Quit to game list",
+                        "Switch game",
                         "Achievements",
                         "About"};
   const char *confirmOpts[] = {"Cancel", "Confirm"};
   const char *resumeOpts[] = {"Continue", "Start from save"};
-  struct pd_menu gameMenu, confirmMenu, resumeMenu, raMenu;
+  struct pd_menu gameMenu, confirmMenu, resumeMenu, raMenu, switchMenu;
+  // SWITCH GAME (menuOpen 8): the recent games, made when it opens; switchBack: B goes back to the GAME menu.
+  static char switchRowText[SWITCH_ROWS][160], switchPaths[SWITCH_ROWS][1400];
+  static const char *switchItems[SWITCH_ROWS];
+  bool switchBack = false, switchOpen = false;
   // ACHIEVEMENTS (menuOpen 7): the game's RetroAchievements, made when it opens.
   static char raRows[400][96], raDesc[400][160];
   static const char *raItems[400];
   static char raTitle[64];
   bool wingClose = false; // the CLOSE GAME question came from the right wing's button
-  pd_menu_init(&gameMenu, "GAME", opts, 9);
+  pd_menu_init(&gameMenu, "GAME", opts, 10);
+  pd_menu_init(&switchMenu, "SWITCH GAME", switchItems, 0);
   pd_menu_init(&raMenu, "ACHIEVEMENTS", raItems, 0);
   pd_menu_init(&confirmMenu, "CONFIRM", confirmOpts, 2);
   pd_menu_init(&resumeMenu, "Continue where you left off?", resumeOpts, 2);
-  int menuOpen = 0; // 1 the game menu, 2 / 3 / 5 its confirms, 4 About, 6 RESUME GAMES' question, 7 ACHIEVEMENTS
+  int menuOpen = 0; // 1 the game menu, 2 / 3 / 5 its confirms, 4 About, 6 RESUME GAMES' question, 7 ACHIEVEMENTS,
+                    // 8 SWITCH GAME
   bool companion = false, ff = false, leave = false;
   undo_forget(); // a new game: the last one's undos aren't this one's
   if (resumeOffer) {
@@ -5710,6 +5947,27 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
   double hz = (double)c->frequency(c) / c->frameCycles(c);
   pacing_start(hz);
   while (running && !leave) {
+    if (resumeNow) { // RESUME GAMES: INSTANT (or SWITCH GAME): the state loads before the first frame is shown
+      resumeNow = false;
+      notice(state(c, resumePath, false) ? "Resumed where you left off" : "Couldn't resume; started from the save");
+    }
+    if (switchOpen) { // SWITCH GAME's list, from the GAME menu or its hotkey
+      switchOpen = false;
+      int n = switch_rows(path, switchRowText, switchPaths);
+      for (int i = 0; i < n; i++)
+        switchItems[i] = switchRowText[i];
+      if (!n) {
+        notice("No other games played yet");
+      } else {
+        pd_menu_init(&switchMenu, "SWITCH GAME", switchItems, n);
+        switchMenu.selected = 0;
+        menuOpen = 8;
+        companion = true;
+        c->setKeys(c, 0);
+        if (audio)
+          SDL_ClearQueuedAudio(audio);
+      }
+    }
     settings.fullscreen = fullscreenOn ? 1 : 0; // F11 / L3 + R3 changed it behind SETTINGS' back
     uint64_t frameStart = SDL_GetPerformanceCounter();
     if(saveStatus.failed) { appError=1; notice("Save I/O failed; stopping game"); break; }
@@ -5830,6 +6088,10 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
       static char speedText[32];
       snprintf(speedText, sizeof speedText, "Game speed %s", PD_GAME_SPEEDS[settings.gameSpeed]);
       notice(speedText);
+    }
+    if (host_action(HA_SWITCH_GAME) && menuOpen != 6) {
+      switchOpen = true;
+      switchBack = false;
     }
     if (host_action(HA_MUTE)) {
       settings.gameMuted = !settings.gameMuted;
@@ -6160,7 +6422,11 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
           if (down(B) || down(A))
             menuOpen = 1;
         } else {
-          struct pd_menu *pm = menuOpen == 1 ? &gameMenu : menuOpen == 6 ? &resumeMenu : menuOpen == 7 ? &raMenu : &confirmMenu;
+          struct pd_menu *pm = menuOpen == 1   ? &gameMenu
+                               : menuOpen == 6 ? &resumeMenu
+                               : menuOpen == 7 ? &raMenu
+                               : menuOpen == 8 ? &switchMenu
+                                               : &confirmMenu;
           int tapped = menu_taps(pm);
           if (tapped >= 0 && tapped < pm->count) {
             pm->selected = tapped;
@@ -6170,7 +6436,19 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
             pd_menu_move(pm, -1);
           if (down(DOWN))
             pd_menu_move(pm, 1);
-          if (menuOpen == 7 && (down(A) || down(B))) {
+          if (menuOpen == 8 && (down(A) || down(B))) {
+            // SWITCH GAME: A goes to the game picked (this one keeps its place: the leave writes its resume state);
+            // B back to the GAME menu, or to the game when the hotkey opened the list.
+            if (down(A) && switchMenu.selected >= 0 && switchMenu.selected < switchMenu.count) {
+              snprintf(switchTo, sizeof switchTo, "%s", switchPaths[switchMenu.selected]);
+              leave = true;
+            } else if (switchBack) {
+              menuOpen = 1;
+            } else {
+              menuOpen = 0;
+              companion = false;
+            }
+          } else if (menuOpen == 7 && (down(A) || down(B))) {
             // A: the achievement's description; B: back to the GAME menu.
             if (down(A) && pd_menu_pickable(&raMenu, raMenu.selected) && raDesc[raMenu.selected][0])
               notice(raDesc[raMenu.selected]);
@@ -6222,7 +6500,10 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
                 confirmMenu.title = "Quit? Save in-game first.";
                 confirmMenu.selected = 0;
                 break;
-              case 7: {
+              case 7:
+                switchOpen = switchBack = true;
+                break;
+              case 8: {
                 int rn = ra_rows(raRows, raDesc, 400);
                 if (!rn) {
                   notice(ra_login_state() != RA_LOGGED_IN ? "Sign in to RetroAchievements in SETTINGS first"
@@ -6238,7 +6519,7 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
                 menuOpen = 7;
                 break;
               }
-              case 8:
+              case 9:
                 menuOpen = 4;
                 break;
               }
@@ -6660,6 +6941,10 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
     if (!snap.valid || (companion && !companionWas) || (!companion && frames % 30 == 0)) {
       pd_snapshot_read(&snap, &game, read_memory, c);
       panelGen++;
+      if (missionsOk && snap.valid) { // a read that fails keeps the last one
+        static struct pd_mis_log fresh;
+        if (pd_mis_read(&game, read_memory, c, &fresh)) missionLog = fresh;
+      }
       // WILD PIN: one map's; on another, the slots go back.
       if (wildPin.blockCount && snap.valid && snap.posOk && !pd_wild_pin_on_map(&wildPin, snap.mapGroup, snap.mapNum))
         pin_end(c, romdata, (size_t)len);
@@ -6688,6 +6973,18 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
       }
       // SPOILERS: the species read count as seen; a new save is asked once it's been in the game a moment.
       pd_spoil_sample(&game, &snap);
+      // HALL OF FAME: progress kept as it moves; becoming champion takes the window's picture at the next present.
+      if (fameBook.current >= 0 && snap.valid) {
+        int fame = pd_fame_update(&fameBook.recs[fameBook.current], &game, &snap, (long long)time(NULL));
+        if (fame & PD_FAME_NEW_CHAMPION) {
+          fameShotWanted = true;
+          notice("Hall of Fame: you're the champion!");
+        }
+        if (fame || SDL_GetTicks() - fameStoredAt > 60000) {
+          fame_store();
+          fameStoredAt = SDL_GetTicks();
+        }
+      }
     }
     if (nuzlocke.dirty)
       nuz_store(crc);
@@ -6841,7 +7138,12 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
                     flyList ? flyT.count : repelKindCount,
                     flyList ? flySel : repelSel, gw, gh);
     } else if (companion && menuOpen && menuOpen != 4) {
-      present_menu(menuOpen == 1 ? &gameMenu : menuOpen == 6 ? &resumeMenu : menuOpen == 7 ? &raMenu : &confirmMenu, gw, gh);
+      present_menu(menuOpen == 1   ? &gameMenu
+                   : menuOpen == 6 ? &resumeMenu
+                   : menuOpen == 7 ? &raMenu
+                   : menuOpen == 8 ? &switchMenu
+                                   : &confirmMenu,
+                   gw, gh);
     } else if (companion) {
       {
         struct view_rect cr = view_companion(&viewTo);
@@ -6854,7 +7156,12 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
                          PRODUCT_CREDIT_URL,
                          "GPL-3.0 | mGBA MPL-2.0 | B: Back");
         } else
-          pd_menu_draw(menuOpen == 1 ? &gameMenu : menuOpen == 6 ? &resumeMenu : menuOpen == 7 ? &raMenu : &confirmMenu, &canvas);
+          pd_menu_draw(menuOpen == 1   ? &gameMenu
+                       : menuOpen == 6 ? &resumeMenu
+                       : menuOpen == 7 ? &raMenu
+                       : menuOpen == 8 ? &switchMenu
+                                       : &confirmMenu,
+                       &canvas);
       } else {
         pd_ui_update(&ui, &snap);
         // The companion draws the focused hit as its own cursor where it has one.
@@ -6982,7 +7289,8 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
   }
   pk_finish_save(c, PK_FINISH_SAVE_FRAMES, NULL); // a save the game is writing finishes before the core stops
   // RESUME GAMES: where the game was left, for CONTINUE next time (with RESUME GAMES off, a stale one goes).
-  if (settings.resumeGames && menuOpen != 6) {
+  // SWITCH GAME keeps the place whatever RESUME GAMES says: the game list's SWITCH GAME back opens it there.
+  if ((settings.resumeGames || switchTo[0]) && menuOpen != 6) {
     if (!state(c, resumePath, true))
       fprintf(stderr, "pokedaisy: resume state not written\n");
   } else if (!settings.resumeGames)
@@ -7951,6 +8259,7 @@ enum {
   ROW_LINK,
   ROW_BOXART,
   ROW_ART_STYLE,
+  ROW_APP_THEME,
   ROW_SGDB,
   ROW_BOXART_WHERE,
   ROW_STEAM_ALL,
@@ -8057,6 +8366,12 @@ static int bind_wait(const char *button, bool pad) {
   held = pressed = 0; // the key that was bound doesn't also press the row under it
   return captured;
 }
+/* APP THEME's NEW tag: dated in DATA/new.ini on the first launch that has it, shown for a week. */
+static bool app_theme_new(void) {
+  char ini[1100];
+  snprintf(ini, sizeof ini, "%s/new.ini", root);
+  return pd_new_tags(ini, (long long)time(NULL)) & 1u << PD_NEW_APP_THEME;
+}
 static bool steamAllWanted; // ADD ALL TO STEAM was picked in SETTINGS
 static int settings_page(bool *foldersChanged) {
   static const char *const ORIENTATIONS[PD_ORIENTATIONS] = {"LANDSCAPE", "PORTRAIT", "LANDSCAPE FLIPPED",
@@ -8095,6 +8410,7 @@ static int settings_page(bool *foldersChanged) {
   } while (0)
     if (page == PAGE_SET_HOME) {
       ROW(0, PD_MENU_GROUP "SCREEN");
+      ROW(ROW_APP_THEME, "%sAPP THEME\t%s", app_theme_new() ? PD_MENU_NEW : "", app_theme_name(st.appTheme));
       {
         int d = st.docked >= 0 && st.docked < POCKET_DOCKED_SETTINGS ? st.docked : 0;
         dockedSetting = d; // the row says what AUTO decides now
@@ -8149,11 +8465,16 @@ static int settings_page(bool *foldersChanged) {
       ROW(ROW_SETUP, "RUN SETUP" PD_MENU_PAGE);
       ROW(0, "VERSION\t" PD_MENU_MUTED "%s", POCKET_VERSION);
       ROW(0, PD_MENU_GROUP "RETROACHIEVEMENTS");
-      ROW(ROW_RA, "ACCOUNT\t%s", ra_login_state() == RA_LOGGED_IN    ? ra_user()
+#ifdef POCKET_DS
+      const char *raNew = menu_new(PD_NEW_DS_ACHIEVEMENTS) ? PD_MENU_NEW : ""; // DS games earn them now
+#else
+      const char *raNew = "";
+#endif
+      ROW(ROW_RA, "%sACCOUNT\t%s", raNew, ra_login_state() == RA_LOGGED_IN    ? ra_user()
                                  : ra_login_state() == RA_LOGGING_IN ? "SIGNING IN"
                                                                      : "SIGN IN");
     } else if (page == PAGE_SET_DISPLAY) {
-      ROW(ROW_SHADER, "%sSHADER\t%s", row_new(PD_NEW_SHADER_PRESET) ? PD_MENU_NEW : "", pd_shader_names[st.shader >= 0 && st.shader < PD_SHADERS ? st.shader : 0]);
+      ROW(ROW_SHADER, "%sSHADER\t%s", menu_new(PD_NEW_SHADER_PRESET) ? PD_MENU_NEW : "", pd_shader_names[st.shader >= 0 && st.shader < PD_SHADERS ? st.shader : 0]);
       if (st.shader == POCKET_SHADER_PRESET) {
         char name[48];
         pocket_slang_name(st.shaderPreset, name, sizeof name);
@@ -8406,6 +8727,19 @@ static int settings_page(bool *foldersChanged) {
       st.boxartAuto = !st.boxartAuto;
       *foldersChanged = true; // the list looks again (or stops)
       break;
+    case ROW_APP_THEME: {
+      static const char *const rows[APP_THEMES] = {"CLASSIC\tTHE GRID OF TILES", "SHOWCASE\tA CONSOLE'S BIG SCREEN HOME",
+                                                   "CAROUSEL\tA HANDHELD'S ROW OF TILES", "RETRO\tA 16-BIT MENU"};
+      int k = menu_pick_hint("APP THEME",
+                             "How the app looks outside a game: the game list's layout and the menus' windows. "
+                             "DARK MODE still picks light or dark.",
+                             rows, APP_THEMES, st.appTheme >= 0 && st.appTheme < APP_THEMES ? st.appTheme : 0);
+      if (k >= 0 && k != st.appTheme) {
+        st.appTheme = k;
+        library_look(&st); // SETTINGS itself changes at once
+      }
+      break;
+    }
     case ROW_ART_STYLE: {
       static const char *const rows[] = {"TALL\tSTEAMGRIDDB'S 600 X 900", "BOX\tTHE GAME'S OWN BOX"};
       int k = menu_pick_hint("ART STYLE",
@@ -9471,10 +9805,15 @@ static void library_show(struct library *l) {
   snprintf(path, sizeof path, "%s/settings.ini", root);
   struct pd_settings st;
   pd_settings_load(&st, path);
-  pd_look_apply(NULL, &st); // DARK MODE on the landing page too
+  library_look(&st); // DARK MODE and APP THEME on the landing page too
   LIBRARY_BAR[GRID_BAR_THEME] = st.darkMode ? GAME_GRID_ICON_MOON : GAME_GRID_ICON_SUN;
   boxart_style_set(st.artStyle); // ART STYLE: the tiles' shape, and the art drawn and looked for
   l->grid.artStyle = boxart_style();
+  // APP THEME: the list's layout; its icon keys in LIBRARY_BAR's order.
+  static const int LIBRARY_GLYPHS[] = {GAME_GRID_GLYPH_SEARCH, GAME_GRID_GLYPH_SORT, GAME_GRID_GLYPH_SYNC,
+                                       GAME_GRID_GLYPH_FOLDER, GAME_GRID_GLYPH_GEAR, GAME_GRID_GLYPH_THEME};
+  l->grid.theme = app_theme_get(st.appTheme);
+  l->grid.barGlyphs = LIBRARY_GLYPHS;
   // Never from a headless check unless asked (POCKET_BOXART): those don't go online.
   if (st.boxartAuto && (!menuFrames || getenv("POCKET_BOXART")))
     boxart_queue(l->art, count);
@@ -12333,6 +12672,32 @@ static bool library_frame(struct library *l) {
   gridOverlay = NULL;
   return quit;
 }
+/* APP THEME's clock and battery on the game list (themes that show them): the time as the system says it ("9:41 PM",
+ * POCKET_CLOCK sets it for a headless look), the battery while one runs the machine, looked at every few seconds. */
+static void grid_status(struct game_grid *grid) {
+  static char clock[16];
+  static Uint32 batteryAt;
+  static int battery = -1;
+  const char *fixed = getenv("POCKET_CLOCK");
+  if (fixed)
+    snprintf(clock, sizeof clock, "%s", fixed);
+  else {
+    time_t now = time(NULL);
+    struct tm *t = localtime(&now);
+    if (t)
+      snprintf(clock, sizeof clock, "%d:%02d %s", t->tm_hour % 12 ? t->tm_hour % 12 : 12, t->tm_min,
+               t->tm_hour < 12 ? "AM" : "PM");
+  }
+  if (!batteryAt || SDL_GetTicks() - batteryAt > 5000) {
+    int pct = -1;
+    SDL_PowerState power = SDL_GetPowerInfo(NULL, &pct);
+    battery = power == SDL_POWERSTATE_ON_BATTERY || power == SDL_POWERSTATE_CHARGING ? pct : -1;
+    batteryAt = SDL_GetTicks() | 1;
+  }
+  grid->clock = clock;
+  grid->battery = battery;
+}
+
 static void library_screen(void) {
   static struct library lib; // static: its grid is big (the art's places)
   memset(&lib, 0, sizeof lib);
@@ -12347,6 +12712,7 @@ static void library_screen(void) {
   if (getenv("POCKET_DROP") && !droppedFile)
     droppedFile = strdup(getenv("POCKET_DROP"));
   struct game_grid *grid = &lib.grid;
+  grid_status(grid);
   uint32_t touchAt = 0;
   bool wasTouching = false, finding = false, syncing = false;
   static char syncHint[96];
@@ -12355,6 +12721,7 @@ static void library_screen(void) {
     repeat_directions();
     menu_script();
     companion_canvas();
+    grid_status(grid);
     game_grid_draw(grid, &canvas);
     if (update_prompt()) {
       gridModal = true; // the dialog over a dimmed grid, not the box art over the dialog
@@ -12589,7 +12956,7 @@ static void library_screen(void) {
       st.darkMode = !st.darkMode;
       st.darkAuto = false; // a pick of its own ends AUTO
       pd_settings_save(&st, ini);
-      pd_look_apply(NULL, &st);
+      library_look(&st);
       LIBRARY_BAR[GRID_BAR_THEME] = st.darkMode ? GAME_GRID_ICON_MOON : GAME_GRID_ICON_SUN;
       notice(st.darkMode ? "Dark mode" : "Light mode");
     } else if (bar == GRID_BAR_FOLDERS) {
@@ -12620,7 +12987,10 @@ static void library_screen(void) {
       snprintf(rom, sizeof rom, "%s", lib.games.paths[play]);
       if (!menuFrames) // RECENTLY PLAYED (a headless check never writes DATA's lists)
         library_stamp(root, "played.txt", lib.games.labels[play], (long long)time(NULL));
+      switchList = &lib.all;
       run_game(rom, 0, NULL);
+      switch_follow(menuFrames == 0);
+      switchList = NULL;
     }
     if (!running)
       break;
@@ -12637,6 +13007,20 @@ static void library_screen(void) {
   rom_list_free(&lib.all);
 }
 
+static void played_from_outside(const char *rom);
+/* SWITCH GAME: after run_game, the games picked to go to next, one after another, each opening where it was left. */
+static void switch_follow(bool stamp) {
+  while (switchTo[0] && running) {
+    char next[1400];
+    snprintf(next, sizeof next, "%s", switchTo);
+    switchTo[0] = 0;
+    if (stamp)
+      played_from_outside(next);
+    switchedIn = true;
+    run_game(next, 0, NULL);
+  }
+  switchTo[0] = 0;
+}
 /* RECENTLY PLAYED for a game started by its path: its name in the list (played.txt is kept by that), when it's there. */
 static void played_from_outside(const char *rom) {
   struct rom_list l = {0};
@@ -12918,6 +13302,7 @@ int main(int argc, char **argv) {
     if (!frames) // a game started from its desktop shortcut (or a frontend) counts as RECENTLY PLAYED too
       played_from_outside(rom);
     run_game(rom, frames, shot);
+    switch_follow(!frames); // a launcher's game can SWITCH GAME too; the app closes after the last one
   }
   else {
     // The landing page: the games in DATA/roms and the GAME FOLDERS (rom_list.c) as a grid of box art.

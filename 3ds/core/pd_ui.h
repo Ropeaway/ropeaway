@@ -20,6 +20,8 @@
 struct pd_layout_option; // pd_layout_pick.h
 struct pd_nuzlocke;      // pd_nuzlocke.h
 struct pd_hunts;         // pd_hunt.h
+struct pd_mis_log;       // pd_missions.h
+struct pd_fame_book;     // pd_fame.h
 struct pd_lvl_flow;      // pd_level_up.h
 
 #define PD_UI_WIDTH 320
@@ -40,6 +42,8 @@ enum pd_tab {
     PD_TAB_ACHIEVEMENTS,
     PD_TAB_HOME, // appended: TAB BAR's stored bits keep their places
     PD_TAB_HUNT, // SHINY HUNT (appended the same way)
+    PD_TAB_MISSIONS, // the game's own mission log (appended the same way)
+    PD_TAB_FAME, // HALL OF FAME (the desktop host's; appended the same way)
     PD_TAB_COUNT,
 };
 
@@ -90,7 +94,7 @@ enum pd_game_touch { PD_GAME_TOUCH_DS_SCREEN, PD_GAME_TOUCH_OFF, PD_GAME_TOUCHES
 // The desktop host's HOTKEYS buttons, stored in this order (GUIDE, SHARE, PADDLE 1-4, L3, R3, then the triggers L2,
 // R2: a file from before 1.11 has the first eight) and its actions (linux/main.c's HOTKEY_ACTIONS).
 #define PD_HOTKEY_BUTTONS 10
-#define PD_HOTKEY_ACTIONS 23
+#define PD_HOTKEY_ACTIONS 24
 enum { PD_HOTKEY_L3 = 6, PD_HOTKEY_R3 = 7, PD_HOTKEY_L2 = 8, PD_HOTKEY_R2 = 9 };
 enum { PD_HOTKEY_DO_FF = 3, PD_HOTKEY_DO_ZOOM_IN = 11, PD_HOTKEY_DO_ZOOM_OUT = 12 };
 #define PD_BAR_LIST_MAX 32
@@ -131,6 +135,7 @@ struct pd_settings {
     bool hidePcHints; // CONTROL HINTS off: no controls in the bar under a PC game's picture
     bool rumble;      // RUMBLE: the controller buzzes as a battle starts, harder for a shiny foe, and for rumble carts
     bool resumeGames; // RESUME GAMES: a state on leaving a game, offered back (CONTINUE) at its next start
+    bool resumeInstant; // ... INSTANT: that state loads by itself at the next start, with no question
     bool levelCap;   // LEVEL CAP: party levels past the next boss's top level show orange (a Nuzlocke's rule)
     bool lcdFilter;  // hosts with hasDisplayFilter: FILTER is SUBPIXEL (kept in step with filter, for older builds)
     int filter;      // ... FILTER: enum pd_filter (the app's SHADERS > FILTER, and the desktop's SUBPIXEL mask)
@@ -168,6 +173,7 @@ struct pd_settings {
     bool reduceMotion; // ... and REDUCE MOTION (no easing HP bars or sliding cards in the wings)
     bool boxartAuto;   // ... and BOX ART DOWNLOAD (the game list looks for box art by itself)
     int artStyle;      // ... and ART STYLE (the game list's tiles): 0 TALL (SteamGridDB's 2:3), 1 BOX
+    int appTheme;      // APP THEME (desktop): the app's own look outside a game, linux/app_theme.h's APP_THEME_*
     int librarySort;   // ... and the game list's SORT (library_view.h's LIBRARY_SORT_*: A-Z, Z-A, ADDED, PLAYED, CONSOLE)
     bool savesBeside;  // hosts with hasSavesBeside: SAVES BESIDE GAMES (on), an added folder's game saves next to it
     int fullscreen;    // hosts with hasFullscreen: FULLSCREEN, 1 / 0, -1 = not chosen yet (the host picks by screen size)
@@ -448,6 +454,7 @@ enum pd_overlay {
     PD_OVERLAY_HUNT_CONFIRM, // SHINY HUNT: FOUND IT or DELETE asked (ui->huntConfirm)
     PD_OVERLAY_SPOILERS,     // SPOILERS' question (pd_spoil->asking): NO SPOILERS / SHOW EVERYTHING
     PD_OVERLAY_LEVEL_UP,     // LEVEL UP ALL's pop-ups (ui->levelUp->step says which)
+    PD_OVERLAY_MIS_FILTER,   // MISSIONS' filter pick-list
 };
 
 // Optional presentation data for another emulator; IDs stay native to that backend.
@@ -659,8 +666,16 @@ struct pd_ui {
     // pick-list or question up, the earlier hunt it's about (its id) and the time from the last draw.
     struct pd_lvl_flow* levelUp; // LEVEL UP ALL's state, kept by the host (NULL: no LEVEL UP ALL)
     struct pd_hunts* hunts;
+    // MISSIONS: the host's read of the game's log (NULL or no table = no tab), the list's scroll, its filter (SHOW ALL
+    // / ACTIVE ONLY / REWARD WAITING / DONE ONLY), the mission opened (-1 = none) and a just-opened one to bring up.
+    const struct pd_mis_log* missions;
+    int misScroll, misFilter, misOpen;
+    bool misJump;
     bool huntOptions;
     int huntScroll, huntPick, huntConfirm;
+    // HALL OF FAME: the host's book of every game played (NULL = no FAME tab), the record shown, the list's scroll.
+    struct pd_fame_book* fame;
+    int fameSel, fameScroll;
     long long huntKey, huntNow;
     unsigned newTags; // the host's PD_NEW_* bits as of the last draw (for the overlays, which get no host)
     bool summaryEvolve; // the open summary's Pokémon gets EVOLVE (set from host->evolveTarget)

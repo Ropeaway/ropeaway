@@ -526,7 +526,12 @@ static void full_rows(struct pd_ui* ui, struct pd_canvas* c, const struct pd_gam
         }
         if (host->hasPerGame)
             setting(ui, c, ix, &y, iw, SETTING_PER_GAME, "THIS GAME ONLY", on_off(host->perGame));
-        if (host->hasResume) setting(ui, c, ix, &y, iw, SETTING_RESUME, "RESUME GAMES", on_off(st->resumeGames));
+        if (host->hasResume) {
+            int ry = y;
+            setting(ui, c, ix, &y, iw, SETTING_RESUME, "RESUME GAMES",
+                    !st->resumeGames ? "OFF" : st->resumeInstant ? "INSTANT" : "ASK");
+            if (host->newTags & (1u << PD_NEW_SWITCH_GAME)) ui_new_badge(c, ix, ry, "RESUME GAMES");
+        }
         if (host->hasUpdateCheck)
             setting(ui, c, ix, &y, iw, SETTING_UPDATES, "CHECK FOR UPDATES", on_off(st->updateCheck));
     }
@@ -946,7 +951,9 @@ void ui_more_page(struct pd_ui* ui, struct pd_canvas* c, const struct pd_game* g
         if (art) ui_art(c, art, tx + (tile - 32) / 2, ty + 4, 2);
         const char* label = ui_tab_label(more[i]);
         pd_text(c, tx + (tile - pd_text_width(label)) / 2, ty + tile - 16, label, PD_TITLE_TEXT, PD_TITLE_SHADOW);
-        if (more[i] == PD_TAB_HUNT && (ui->newTags & (1u << PD_NEW_SHINY_HUNT))) {
+        if ((more[i] == PD_TAB_HUNT && (ui->newTags & (1u << PD_NEW_SHINY_HUNT))) ||
+            (more[i] == PD_TAB_MISSIONS && (ui->newTags & (1u << PD_NEW_MISSIONS))) ||
+            (more[i] == PD_TAB_FAME && (ui->newTags & (1u << PD_NEW_FAME)))) {
             // NEW on the tile's top right corner.
             int bw = pd_text_width("NEW") + 8;
             pd_round_rect(c, tx + tile - bw + 2, ty - 3, bw, 14, 3, PD_NEW_BADGE);
@@ -1054,6 +1061,9 @@ void ui_overlay(struct pd_ui* ui, struct pd_canvas* c) {
     case PD_OVERLAY_HUNT_PICK:
     case PD_OVERLAY_HUNT_CONFIRM:
         ui_hunt_overlay(ui, c);
+        break;
+    case PD_OVERLAY_MIS_FILTER:
+        ui_missions_overlay(ui, c);
         break;
     case PD_OVERLAY_PICK_SHINY:
         pick_list(ui, c, "SHINY ODDS", PD_SHINY_LABELS, PD_SHINY_CHOICES, ui->settings->shinyOdds);
