@@ -79,7 +79,7 @@ bool ui_tab_available(const struct pd_ui* ui, const struct pd_game* g, enum pd_t
     case PD_TAB_FAME: return ui_fame_available(ui);
     case PD_TAB_JOURNEY: return ui_journey_available(ui);
     case PD_TAB_CHALLENGES: return ui_challenges_available(ui);
-    case PD_TAB_ACHIEVEMENTS: return false; // not ported yet
+    case PD_TAB_ACHIEVEMENTS: return ui->achievements != NULL; // hosts with RetroAchievements
     default: return true;
     }
 }
@@ -469,6 +469,8 @@ void pd_ui_draw(struct pd_ui* ui, struct pd_canvas* c, const struct pd_game* g,
         ui->content(ui->contentCtx, ui, c);
     } else if (ui->tab == PD_TAB_SETTINGS) {
         ui_settings_tab(ui, c, g, s, host);
+    } else if (ui->tab == PD_TAB_ACHIEVEMENTS && ui->achievements) {
+        ui_achievements_tab(ui, c); // the server's, so a game the companion doesn't know has them too
     } else if (!g->cfg) {
         ui_notice(c, "NOT SUPPORTED", g->unsupported ? g->unsupported : "", "SETTINGS has what was detected.");
     } else if (ui->tab == PD_TAB_HOME) {
@@ -538,6 +540,7 @@ static int* scroll_target(struct pd_ui* ui) {
     case PD_TAB_SETTINGS: return &ui->settingsScroll;
     case PD_TAB_NUZLOCKE: return &ui->nuzScroll;
     case PD_TAB_HUNT: return &ui->huntScroll;
+    case PD_TAB_ACHIEVEMENTS: return ui->achPage ? &ui->achBoardScroll : &ui->achScroll;
     case PD_TAB_MISSIONS: return &ui->misScroll;
     case PD_TAB_FAME: return &ui->fameScroll;
     case PD_TAB_JOURNEY: return &ui->journeyScroll;
@@ -570,7 +573,7 @@ bool ui_summary_learn(struct pd_ui* ui) {
 }
 
 static void act(struct pd_ui* ui, int id) {
-    if (ui_cheats_act(ui, id) || ui_nuzlocke_act(ui, id) || ui_hunt_act(ui, id) || ui_missions_act(ui, id) || ui_level_up_act(ui, id) || ui_map_act(ui, id) || ui_dex_act(ui, id) || ui_guide_act(ui, id) || ui_battle_act(ui, id) || ui_card_act(ui, id) || ui_fame_act(ui, id) || ui_journey_act(ui, id) || ui_challenges_act(ui, id) || ui_home_act(ui, id) || ui_home_tab_act(ui, id) ||
+    if (ui_cheats_act(ui, id) || ui_nuzlocke_act(ui, id) || ui_hunt_act(ui, id) || ui_achievements_act(ui, id) || ui_missions_act(ui, id) || ui_level_up_act(ui, id) || ui_map_act(ui, id) || ui_dex_act(ui, id) || ui_guide_act(ui, id) || ui_battle_act(ui, id) || ui_card_act(ui, id) || ui_fame_act(ui, id) || ui_journey_act(ui, id) || ui_challenges_act(ui, id) || ui_home_act(ui, id) || ui_home_tab_act(ui, id) ||
         ui_battle_controls_act(ui, id, ui->drawn) || ui_states_act(ui, id) || ui_boxes_act(ui, id, ui->drawn) ||
         ui_bag_act(ui, id, ui->drawn)) {
         return;
@@ -1053,6 +1056,7 @@ bool pd_ui_back(struct pd_ui* ui) {
         ui->bagSelected = -1;
         return true;
     }
+    if (ui->tab == PD_TAB_ACHIEVEMENTS && ui->achPage > 0) return ui_achievements_act(ui, HIT_ACH_BACK);
     if (ui->tab == PD_TAB_DEX && ui->dexOpen) {
         if (ui->handheldDex) ui->dexReturn = ui->dexOpen;
         ui->dexOpen = 0;
