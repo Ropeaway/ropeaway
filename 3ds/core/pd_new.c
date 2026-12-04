@@ -5,7 +5,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-static const char* const KEYS[PD_NEW_COUNT] = {"cheats", "home", "quickhatch", "wildpin", "shinyhunt", "spoilers", "levelupall", "docked", "sharecard", "apptheme", "missions", "dsachievements", "switchgame"};
+static const char* const KEYS[PD_NEW_COUNT] = {"cheats", "home", "quickhatch", "wildpin", "shinyhunt", "spoilers", "levelupall", "docked", "sharecard", "apptheme", "missions", "dsachievements", "switchgame", "halloffame", "gamelook", "shaderpreset"};
 
 const char* pd_new_key(int feature) { return feature >= 0 && feature < PD_NEW_COUNT ? KEYS[feature] : ""; }
 
