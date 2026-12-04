@@ -27,6 +27,7 @@
 #include "remap.h"
 #include "shortcut.h"
 #include "launch_args.h"
+#include "steam.h"
 #include "library_view.h"
 #include "field_items.h"
 #include "ff_music.h"
@@ -7764,6 +7765,7 @@ enum {
   ROW_ART_STYLE,
   ROW_SGDB,
   ROW_BOXART_WHERE,
+  ROW_STEAM_ALL,
   ROW_BUTTONS,
   ROW_HOTKEYS,
   ROW_UPDATES,
@@ -7866,6 +7868,7 @@ static int bind_wait(const char *button, bool pad) {
   held = pressed = 0; // the key that was bound doesn't also press the row under it
   return captured;
 }
+static bool steamAllWanted; // ADD ALL TO STEAM was picked in SETTINGS
 static int settings_page(bool *foldersChanged) {
   static const char *const ORIENTATIONS[PD_ORIENTATIONS] = {"LANDSCAPE", "PORTRAIT", "LANDSCAPE FLIPPED",
                                                             "PORTRAIT FLIPPED"};
@@ -7943,6 +7946,7 @@ static int settings_page(bool *foldersChanged) {
         boxart_location(&where, folder, sizeof folder);
         ROW(ROW_BOXART_WHERE, "BOX ART LOCATION\t%s", where == BOXART_ONE_FOLDER ? "ONE FOLDER" : "BESIDE GAMES");
       }
+      ROW(ROW_STEAM_ALL, "ADD ALL TO STEAM\tEVERY GAME IN THE LIST");
       ROW(0, PD_MENU_GROUP "CONTROLS");
       ROW(ROW_BUTTONS, "GAME BUTTONS" PD_MENU_PAGE);
       ROW(ROW_HOTKEYS, "HOTKEYS" PD_MENU_PAGE);
@@ -8163,6 +8167,9 @@ static int settings_page(bool *foldersChanged) {
       trade_saves(NULL, NULL);
       save = false;
       break;
+    case ROW_STEAM_ALL:
+      steamAllWanted = true; // the game list does it, with its games, once SETTINGS closes
+      return RAIL_GAMES;
     case ROW_LINK:
       link_setup(NULL, NULL);
       save = false;
@@ -11853,9 +11860,118 @@ static bool library_info(struct library *l, int g) {
     editor_say(label, tab ? tab + 1 : rows[pick]);
   }
 }
+/* ADD TO STEAM: game G (or every game in the list, G -1) as a non-Steam shortcut that starts it, its tall box art as
+ * the capsule and its icon; with a SteamGridDB key, the hero, logo and wide art follow in the background. */
+struct steam_extra {
+  char title[256];
+  char grid[1800];
+  uint32_t id;
+};
+static int steam_extras_work(void *data) {
+  struct steam_extra *x = data;
+  static const char *const suffix[] = {"_hero", "_logo", "", "_icon"};
+  for (int i = 0; x[i].id; i++)
+    for (int k = BOXART_SGDB_HERO; k <= BOXART_SGDB_WIDE; k++) {
+      char path[2100];
+      bool have = false;
+      static const char *const exts[] = {".png", ".jpg", ".jpeg", ".webp"};
+      for (int e = 0; e < 4 && !have; e++) {
+        snprintf(path, sizeof path, "%.1800s/%u%s%s", x[i].grid, x[i].id, suffix[k], exts[e]);
+        have = pocket_exists(path);
+      }
+      if (have) // the player's own (or one from before) stays
+        continue;
+      size_t len = 0;
+      char *img = boxart_sgdb_art(x[i].title, k, &len);
+      if (!img)
+        continue;
+      bool jpeg = len > 2 && (unsigned char)img[0] == 0xFF && (unsigned char)img[1] == 0xD8;
+      snprintf(path, sizeof path, "%.1800s/%u%s%s", x[i].grid, x[i].id, suffix[k], jpeg ? ".jpg" : ".png");
+      char tmp[2200];
+      snprintf(tmp, sizeof tmp, "%.2100s.part", path); // never half a picture if PokeDaisy closes meanwhile
+      FILE *f = fopen(tmp, "wb");
+      if (f) {
+        bool ok = fwrite(img, 1, len, f) == len;
+        if (fclose(f) == 0 && ok)
+          pocket_replace(tmp, path);
+        else
+          pocket_remove(tmp);
+      }
+      free(img);
+    }
+  free(x);
+  return 0;
+}
+static void steam_add_ui(struct library *l, int g) {
+  if (!l->games.count && g < 0)
+    return;
+  char config[1700], program[1400], data[1400];
+  if (!steam_config_folder(config, sizeof config)) {
+    notice("Steam isn't installed here, or nobody has signed in to it yet");
+    return;
+  }
+  if (steam_running()) {
+    notice("Close Steam first (it rewrites its library as it closes), then try again");
+    return;
+  }
+  if (!steam_program(program, sizeof program)) {
+    notice("Couldn't add to Steam");
+    return;
+  }
+  shortcut_full_path(root, data, sizeof data);
+  int from = g < 0 ? 0 : g, to = g < 0 ? l->games.count : g + 1, n = to - from;
+  struct steam_game *games = calloc((size_t)n, sizeof *games);
+  char (*roms)[1400] = calloc((size_t)n, sizeof *roms), (*arts)[1500] = calloc((size_t)n, sizeof *arts);
+  unsigned char *icons = calloc((size_t)n, (size_t)STEAM_ICON_SIZE * STEAM_ICON_SIZE * 4);
+  if (!games || !roms || !arts || !icons) {
+    free(games), free(roms), free(arts), free(icons);
+    notice("Couldn't add to Steam");
+    return;
+  }
+  for (int i = 0; i < n; i++) {
+    int k = from + i;
+    shortcut_full_path(l->games.paths[k], roms[i], sizeof roms[i]);
+    if (!boxart_art_file(l->stems[k], BOXART_STYLE_TALL, arts[i], sizeof arts[i]))
+      arts[i][0] = 0;
+    unsigned char *icon = icons + (size_t)i * STEAM_ICON_SIZE * STEAM_ICON_SIZE * 4;
+    games[i] = (struct steam_game){.name = l->games.names[k], .rom = roms[i], .art = arts[i],
+                                   .icon = boxart_icon(l->stems[k], STEAM_ICON_SIZE, icon) ? icon : NULL};
+  }
+  int added = steam_add_games(config, program, data, games, n);
+  char key[80];
+  boxart_key(key, sizeof key);
+  if (added >= 0 && *key) { // the rest of Steam's art, for every one of them (the player's own stays)
+    struct steam_extra *x = calloc((size_t)n + 1, sizeof *x);
+    if (x) {
+      for (int i = 0; i < n; i++) {
+        snprintf(x[i].title, sizeof x[i].title, "%s", l->games.names[from + i]);
+        snprintf(x[i].grid, sizeof x[i].grid, "%.1700s/grid", config);
+        x[i].id = games[i].id;
+      }
+      SDL_Thread *t = SDL_CreateThread(steam_extras_work, "steam-art", x);
+      if (t)
+        SDL_DetachThread(t);
+      else
+        free(x);
+    }
+  }
+  char say[200];
+  if (added < 0)
+    snprintf(say, sizeof say, "Couldn't change Steam's library (it was left as it was)");
+  else if (!added)
+    snprintf(say, sizeof say, n == 1 ? "It's in Steam already" : "They're all in Steam already");
+  else if (n == 1)
+    snprintf(say, sizeof say, "Added to Steam: start Steam to play it from there%s", *key ? " (its art is on the way)" : "");
+  else
+    snprintf(say, sizeof say, "Added %d game%s to Steam%s: start Steam to see %s%s", added, added == 1 ? "" : "s",
+             added < n ? " (the rest were there already)" : "", added == 1 ? "it" : "them",
+             *key ? ". The art is on the way" : "");
+  notice(say);
+  free(games), free(roms), free(arts), free(icons);
+}
 static int library_options(struct library *l, int g, bool *reload, bool *finding) {
   enum { OPT_PLAY, OPT_INFO, OPT_FAVORITE, OPT_ART, OPT_RENAME, OPT_RESET, OPT_EDIT, OPT_TRADE, OPT_LINK, OPT_SUPPORT,
-         OPT_HIDE, OPT_HIDE_FOLDER, OPT_SHORTCUT };
+         OPT_HIDE, OPT_HIDE_FOLDER, OPT_SHORTCUT, OPT_STEAM };
   (void)finding; // CHOOSE BOX ART no longer starts a search of its own
   const char *label = l->games.labels[g];
   char custom[256];
@@ -11921,6 +12037,7 @@ static int library_options(struct library *l, int g, bool *reload, bool *finding
     OPT(OPT_HIDE, fileHidden ? "INCLUDE\tBACK IN THE LIST" : "HIDE\tKEEP IT OUT OF THE LIST");
   OPT(OPT_HIDE_FOLDER, folderRow);
   OPT(OPT_SHORTCUT, "ADD TO DESKTOP\tA SHORTCUT THAT STARTS IT");
+  OPT(OPT_STEAM, "ADD TO STEAM\tIN YOUR STEAM LIBRARY");
 #undef OPT
   int pick = menu_pick(l->games.names[g], rows, n, 0);
   int id = pick >= 0 ? ids[pick] : -1;
@@ -11930,6 +12047,9 @@ static int library_options(struct library *l, int g, bool *reload, bool *finding
   case OPT_INFO:
     if (library_info(l, g))
       *reload = true;
+    break;
+  case OPT_STEAM:
+    steam_add_ui(l, g);
     break;
   case OPT_SHORTCUT: {
     // A shortcut on the desktop that starts PokeDaisy straight into this game, its box art as the icon.
@@ -12285,6 +12405,10 @@ static void library_screen(void) {
       int next = settings_page(&changed);
       if (changed)
         library_load(&lib);
+      if (steamAllWanted) {
+        steamAllWanted = false;
+        steam_add_ui(&lib, -1);
+      }
       if (next < 0)
         break;
     } else if (options >= 0 && options < lib.count) {

@@ -88,6 +88,12 @@ bool boxart_has_custom(const char *stem);
 /* ADD TO DESKTOP's icon: the art shown for STEM fitted into SIZE x SIZE RGBA pixels (OUT), centred, the rest clear;
  * false when it has none. */
 bool boxart_icon(const char *stem, int size, unsigned char *out);
+/* ADD TO STEAM's other pictures from SteamGridDB (the player's key) for the game called TITLE: its first English
+ * picture of KIND (else its first), the bytes malloc'd (*LEN); NULL with no key, no entry or none. Blocks. */
+enum { BOXART_SGDB_HERO, BOXART_SGDB_LOGO, BOXART_SGDB_WIDE, BOXART_SGDB_ICON };
+char *boxart_sgdb_art(const char *title, int kind, size_t *len);
+/* The game's art file for a style (BOXART_STYLE_TALL: the tall one when it has one); false when it has none. */
+bool boxart_art_file(const char *stem, int style, char *out, size_t size);
 /* The art as a texture (cached; NULL while there is none). */
 SDL_Texture *boxart_texture(SDL_Renderer *r, const char *stem, int *w, int *h);
 void boxart_textures_free(void);

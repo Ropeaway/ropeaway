@@ -725,6 +725,10 @@ Every change, one line each (a pull request that changes what the fork adds upda
   Steam Deck's Game Mode starts it (`SteamTenfoot`, `SteamGamepadUI`, `SteamDeck`, gamescope). The manual's
   "Steam, Playnite and other launchers" page has setups for Steam, Steam ROM Manager (with the box art beside the
   games), a Steam Deck, Playnite, LaunchBox, the Xbox app and Winhanced.
+- **ADD TO STEAM** in a game's options and **ADD ALL TO STEAM** in SETTINGS > LIBRARY: non-Steam shortcuts written
+  straight into the signed-in player's `shortcuts.vdf` (read and written back whole; a backup first; nothing while
+  Steam runs), each starting the game, tagged `PokeDaisy`, with the tall box art as the capsule and its icon, and with
+  a SteamGridDB key the hero, logo and wide grid fetched in the background. The player's own Steam art stays.
 
 </details>
 
