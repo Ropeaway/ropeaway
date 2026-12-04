@@ -21,6 +21,7 @@ enum pd_new_feature {
     PD_NEW_FAME,        // the FAME tab's MORE tile (HALL OF FAME, pd_fame.h)
     PD_NEW_GAME_LOOK,   // SETTINGS > DISPLAY OPTIONS > LOOK
     PD_NEW_SHADER_PRESET, // SETTINGS > DISPLAY OPTIONS > SHADER > PRESET (desktop)
+    PD_NEW_ACHIEVEMENTS, // the ACHIEVEMENTS tab (its MORE tile) on the desktop host
     PD_NEW_COUNT
 };
 
