@@ -121,5 +121,40 @@ with tempfile.TemporaryDirectory(prefix='pd-ds-frontend-') as directory:
     os.utime(battery, ns=(now + 2_000_000_000, now + 2_000_000_000))
     log = run()
     assert 'resume skipped: battery save is newer' in log and 'core frames 2' in log, log
+# DOCKED: its own DS LAYOUT (WINGS to begin with), and the controller stylus: the right stick (up and to the right)
+# moves the pointer from the middle, R3 presses where it is. Without the stick, R3 is still DS LAYOUT's.
+with tempfile.TemporaryDirectory(prefix='pd-ds-docked-') as directory:
+    games = Path(directory) / 'games'
+    games.mkdir()
+    rom = str(games / 'diagnostic.nds')
+    shutil.copyfile(sys.argv[1], rom)
+    env = dict(os.environ, SDL_VIDEODRIVER='offscreen' if len(command) > 1 else 'dummy',
+               SDL_AUDIODRIVER='dummy', SDL_RENDER_DRIVER='software', POCKET_WINDOW='1280x720')
+
+    def docked(extra, *flags):
+        result = subprocess.run(command + ['--data', directory, '--frames', '34', *flags, rom],
+                                env=dict(env, **extra), capture_output=True, text=True, timeout=70)
+        assert result.returncode == 0, result.stderr
+        return result.stderr
+
+    log = docked({'POCKET_DS_STICK': '5:0.9:-0.9:20', 'POCKET_DS_HOST_KEYS': '30:16384:2'}, '--docked')
+    assert 'DS DOCKED on, layout WINGS' in log, log
+    press = re.search(r'DS STYLUS (\d+),(\d+)', log)
+    assert press and int(press.group(1)) > 140 and int(press.group(2)) < 84, log
+    log = docked({'POCKET_DS_HOST_KEYS': '30:16384:2'}, '--docked')
+    assert 'DS STYLUS' not in log and 'DS LAYOUT' in log.split('DS DOCKED')[1], log
+    # The handheld pick is its own: ONE SCREEN by default, untouched by the docked runs.
+    log = docked({}, '--handheld')
+    assert 'DS DOCKED off, layout ONE SCREEN' in log, log
+    log = docked({'POCKET_DOCKED': '1'})
+    assert 'DS DOCKED on, layout' in log and 'layout WINGS' not in log, log  # R3 stepped the docked pick on
+    # TV SAFE AREA LARGE: docked, everything is drawn 5% in from each edge (the shot is that picture); handheld, the
+    # whole window.
+    (Path(directory) / 'settings.ini').write_text('tvsafe=2\n')
+    for flag, size in (('--docked', (1152, 648)), ('--handheld', (1280, 720))):
+        image = Path(directory) / 'safe.png'
+        docked({}, flag, '--shot', str(image))
+        assert struct.unpack_from('>II', image.read_bytes(), 16) == size, (flag, size)
+print('PASS docked layout and controller stylus')
 print('PASS restart/resume, corrupt-state recovery, bypass and newer-save precedence')
 print('PASS real DS launcher, diagnostic display screenshot and companion pause')

@@ -1,6 +1,8 @@
 /* GPL-3.0, see ../NOTICE. The game list's grid (game_grid.h). */
 #include "game_grid.h"
+#include "app_theme.h"
 #include "boxart.h"
+#include "game_grid_parts.h"
 #include "pd_style.h"
 
 #include <stdio.h>
@@ -28,8 +30,16 @@ static struct palette colors(void) {
 static const char *const SYSTEM_NAMES[] = {"GBA", "GBC", "GB", "NDS", "PC", "3DS"};
 static const uint32_t SYSTEM_COLORS[] = {0x5A6FD8, 0x8E5BD0, 0x6E9B3A, 0xC2415E, 0x2F7FB8, 0xC9372C};
 
+const char *game_grid_system_name(int sys) {
+  return SYSTEM_NAMES[sys >= 0 && sys < (int)(sizeof SYSTEM_NAMES / sizeof *SYSTEM_NAMES) ? sys : 0];
+}
+uint32_t game_grid_system_color(int sys) {
+  return SYSTEM_COLORS[sys >= 0 && sys < (int)(sizeof SYSTEM_COLORS / sizeof *SYSTEM_COLORS) ? sys : 0];
+}
+
 void game_grid_init(struct game_grid *g, const struct game_grid_item *items, int count) {
   memset(g, 0, sizeof *g);
+  g->battery = -1;
   g->items = items;
   g->count = count;
   g->pressedTile = g->pressedBar = g->pressedTab = g->tappedTab = -1;
@@ -91,7 +101,7 @@ static int span_width(const char *name, int from, int to) {
   return pd_text_width(buf);
 }
 
-static int wrap_name(const char *name, int w, int most, int starts[3], int ends[3]) {
+int game_grid_wrap(const char *name, int w, int most, int starts[3], int ends[3]) {
   int words[24], wordEnd[24], n = 0;
   for (int i = 0; name[i] && n < 24;) {
     while (name[i] == ' ')
@@ -173,7 +183,7 @@ static void draw_tile(struct game_grid *g, struct pd_canvas *c, int i, const str
   pd_fill(c, ax, ay + ah * 7 / 10 - 1, aw, 1, sc);
   {
     int cs[3], ce[3];
-    int n = wrap_name(name, aw - 10, 3, cs, ce);
+    int n = game_grid_wrap(name, aw - 10, 3, cs, ce);
     int top = ay + ah / 2 - n * LINE_H / 2 - 3;
     for (int l = 0; l < n; l++) {
       char line[256];
@@ -195,6 +205,8 @@ static void draw_tile(struct game_grid *g, struct pd_canvas *c, int i, const str
     a->x = ax, a->y = ay, a->w = aw, a->h = ah - bannerH, a->index = i;
     a->clipY = g->gridTop;
     a->clipH = g->gridBottom - g->gridTop;
+    a->clipX = 0;
+    a->clipW = g->drawnW;
   }
   if (bannerH) {
     pd_fill(c, ax, ay + ah - bannerH, aw, bannerH, 0xD9822B);
@@ -208,7 +220,7 @@ static void draw_tile(struct game_grid *g, struct pd_canvas *c, int i, const str
   bool version = it->version && *it->version;
   const char *kind = sys == BOXART_PC ? "FAN GAME" : it->hack ? "ROMHACK" : "ORIGINAL";
   uint32_t kindColor = sys == BOXART_PC ? 0x7A55B8 : it->hack ? 0xD9822B : 0x2E9E6A;
-  int lines = wrap_name(name, g->tileW - 8, NAME_LINES + 1, starts, ends);
+  int lines = game_grid_wrap(name, g->tileW - 8, NAME_LINES + 1, starts, ends);
   if (lines > NAME_LINES) { // three lines' worth: the first as it is, the rest on the second, cut with "..."
     ends[1] = ends[2];
     lines = NAME_LINES;
@@ -283,7 +295,7 @@ static uint32_t logo_color(char ch) {
 
 /* The logo at (x, y); in the dark looks a light rim, so its dark outline reads on the dark (and OLED black) bar. Its
  * width. */
-static int draw_logo(struct pd_canvas *c, int x, int y) {
+int game_grid_logo(struct pd_canvas *c, int x, int y) {
   for (int r = 0; pd_dark && r < 16; r++)
     for (int col = 0; col < 16; col++)
       if (LOGO[r][col] == 'a') {
@@ -310,7 +322,7 @@ static const char *const SUN[12] = {
     ".....##.....", ".#...##...#.", "..#......#..", "....####....", "...######...", "##.######.##",
     "##.######.##", "...######...", "....####....", "..#......#..", ".#...##...#.", ".....##.....",
 };
-static void draw_icon(struct pd_canvas *c, int x, int y, bool moon, uint32_t ink) {
+void game_grid_icon(struct pd_canvas *c, int x, int y, bool moon, uint32_t ink) {
   const char *const *rows = moon ? MOON : SUN;
   for (int r = 0; r < 12; r++)
     for (int col = 0; col < 12; col++)
@@ -321,7 +333,7 @@ static void draw_icon(struct pd_canvas *c, int x, int y, bool moon, uint32_t ink
 static void draw_bar(struct game_grid *g, struct pd_canvas *c, const struct palette *p) {
   pd_fill(c, 0, 0, c->w, BAR_H, p->bar);
   pd_fill(c, 0, BAR_H, c->w, 1, p->barEdge);
-  int titleX = PAD + draw_logo(c, PAD, (BAR_H - 16) / 2) + 5;
+  int titleX = PAD + game_grid_logo(c, PAD, (BAR_H - 16) / 2) + 5;
   g->barY = 4;
   g->barH = BAR_H - 8;
   int right = c->w - PAD;
@@ -333,7 +345,7 @@ static void draw_bar(struct game_grid *g, struct pd_canvas *c, const struct pale
     pd_round_rect(c, x, g->barY, w, g->barH, 5, on ? RING : p->tileEdge);
     pd_round_rect(c, x + 1, g->barY + 1, w - 2, g->barH - 2, 4, on ? RING : p->tile);
     if (icon)
-      draw_icon(c, x + (w - 12) / 2, g->barY + (g->barH - 12) / 2, !strcmp(g->bar[i] + 1, "MOON"),
+      game_grid_icon(c, x + (w - 12) / 2, g->barY + (g->barH - 12) / 2, !strcmp(g->bar[i] + 1, "MOON"),
                 on ? 0xFFFFFF : pd_dark ? 0xF2D46A : 0x4A5568);
     else
       pd_text(c, x + 7, g->barY - 1, g->bar[i], on ? 0xFFFFFF : p->text, PD_NO_SHADOW);
@@ -399,7 +411,15 @@ static void draw_tabs(struct game_grid *g, struct pd_canvas *c, const struct pal
   }
 }
 
+static bool themed(const struct game_grid *g) {
+  return g->theme && g->theme->layout != APP_LAYOUT_GRID;
+}
+
 void game_grid_draw(struct game_grid *g, struct pd_canvas *c) {
+  if (themed(g)) {
+    game_grid_themed_draw(g, c);
+    return;
+  }
   struct palette p = colors();
   layout(g, c->w, c->h);
   if (g->selected >= g->count)
@@ -460,6 +480,10 @@ void game_grid_draw(struct game_grid *g, struct pd_canvas *c) {
 
 void game_grid_move(struct game_grid *g, int dx, int dy) {
   g->follow = true;
+  if (themed(g)) {
+    game_grid_themed_move(g, dx, dy);
+    return;
+  }
   if (g->focus == GAME_GRID_BAR) {
     if (dx)
       g->barSelected = (g->barSelected + dx + g->barCount) % (g->barCount ? g->barCount : 1);
@@ -494,11 +518,17 @@ void game_grid_move(struct game_grid *g, int dx, int dy) {
 }
 
 void game_grid_scroll(struct game_grid *g, int dy) {
+  if (themed(g)) {
+    game_grid_themed_scroll(g, dy);
+    return;
+  }
   g->scrollY += dy;
   clamp_scroll(g);
 }
 
 int game_grid_tile_at(const struct game_grid *g, int x, int y) {
+  if (themed(g))
+    return game_grid_themed_tile_at(g, x, y);
   if (y < g->gridTop || y >= g->gridBottom || g->columns <= 0)
     return -1;
   for (int i = 0; i < g->count; i++) {
@@ -520,7 +550,7 @@ static int tab_at(const struct game_grid *g, int x, int y) {
 }
 
 static int bar_at(const struct game_grid *g, int x, int y) {
-  if (y < 0 || y >= BAR_H)
+  if (themed(g) ? y < g->barY || y >= g->barY + g->barH : y < 0 || y >= BAR_H)
     return -1;
   for (int i = 0; i < g->barCount && i < 8; i++)
     if (x >= g->barX[i] && x < g->barX[i] + g->barW[i])
@@ -535,6 +565,7 @@ int game_grid_touch(struct game_grid *g, int x, int y, bool down, int *bar) {
     g->dragged = false;
     g->touchX = x;
     g->touchY = g->lastY = y;
+    g->lastX = x;
     g->pressedTile = game_grid_tile_at(g, x, y);
     g->pressedBar = bar_at(g, x, y);
     g->pressedTab = tab_at(g, x, y);
@@ -543,9 +574,10 @@ int game_grid_touch(struct game_grid *g, int x, int y, bool down, int *bar) {
   if (down) {
     if (!g->dragged && (y - g->touchY > 6 || g->touchY - y > 6 || x - g->touchX > 6 || g->touchX - x > 6))
       g->dragged = true;
-    if (g->dragged && g->pressedBar < 0)
-      game_grid_scroll(g, g->lastY - y);
+    if (g->dragged && g->pressedBar < 0) // a sideways row drags sideways
+      game_grid_scroll(g, themed(g) && g->theme->layout == APP_LAYOUT_SHELF ? g->lastX - x : g->lastY - y);
     g->lastY = y;
+    g->lastX = x;
     return -1;
   }
   if (!g->touching)

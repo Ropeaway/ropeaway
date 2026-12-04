@@ -28,8 +28,9 @@ the fork's README.
 - **Speed**: `FF`, `FF SPEED`, `GAME SPEED`, `REWIND`, `FF MODE`, and `SCENE SPEEDS`
   in Game Boy and GBA games.
 - **Gameplay**: `WILD ENCOUNTERS`, `AUTO-RUN`, `RUN INDOORS`, `INSTANT TEXT`,
-  `REUSABLE TMS`, `TRADE EVOS`, `QUICK HATCH` (Emerald), `WILD PIN`, `SHINY ODDS`, `NUZLOCKE` (with its tab), the
-  [shiny hunt](shiny-hunt.md) counter (its `HUNT` tab and the `HUD`'s count), playing
+  `REUSABLE TMS`, `TRADE EVOS`, `QUICK HATCH` (Emerald), `LEVEL UP ALL` (Monomyth v1.0 and v1.1), `WILD PIN`, `SHINY ODDS`, `NUZLOCKE` (with its tab), the
+  [shiny hunt](shiny-hunt.md) counter (its `HUNT` tab and the `HUD`'s count), the
+  [mission log](missions.md) (its `MISSIONS` tab: Unbound, Lazarus, Super Mariomon, Odyssey), playing
   [without spoilers](spoilers.md) (`SPOILERS`), and
   `CHEATS` in GBA and DS games, with the `BUILT IN` cheats and imported cheat files.
 - **Sound**: `GAME VOLUME` and `MUTE GAME`.
@@ -72,9 +73,9 @@ and Berry Pots, and the `DEX` tab in Modern Emerald.
 
 ## Not in the desktop version yet
 
-- RetroAchievements in DS games, the `ACHIEVEMENTS` tab and the leaderboards.
-  Game Boy and Game Boy Advance games earn achievements, and the game menu
-  lists them (see [Windows](windows.md#retroachievements)).
+- The `ACHIEVEMENTS` tab and the leaderboards. Game Boy, Game Boy Advance and
+  DS games earn achievements, and a GB or GBA game's menu lists them (see
+  [Windows](windows.md#retroachievements)).
 - Most of what Android has for 3DS games. A build with them plays the games
   with both screens (see [Windows](windows.md#nintendo-3ds-games)); the
   companion, the HUD, states, fast forward, `ZOOM` and the camera on the right

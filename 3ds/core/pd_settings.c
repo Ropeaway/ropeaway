@@ -97,6 +97,9 @@ void pd_settings_defaults(struct pd_settings* s) {
     s->uiSize = 1;
     s->wingRoom = 3; // AUTO
     s->stretch = false;
+    s->docked = 0; // AUTO
+    s->uiSizeDocked = 2; // LARGE: read from the couch
+    s->tvSafe = 0;
     // linux/bezel.h's BEZEL_DEFAULT_SLOTS: LOCATION, CLOCK AND BATTERY, NEXT BOSS AND CAP, BADGES, PLAY TIME,
     // REPEL OR MONEY.
     static const int BEZEL_SLOTS[6] = {1, 2, 12, 6, 7, 10};
@@ -149,7 +152,7 @@ static bool int_in(const char* v, int lo, int hi, int* out) {
 int pd_settings_with_home(int tabBar) {
     // The bar's order (pd_ui.c's UI_BAR_CHOICE): HOME, then the old pick, cut to the bar's five (the last goes under MORE).
     static const int ORDER[] = { PD_TAB_HOME, PD_TAB_PARTY, PD_TAB_DEX, PD_TAB_MAP, PD_TAB_BAG, PD_TAB_BOXES,
-                                 PD_TAB_GUIDE, PD_TAB_NUZLOCKE, PD_TAB_HUNT, PD_TAB_CARD, PD_TAB_STATES,
+                                 PD_TAB_GUIDE, PD_TAB_NUZLOCKE, PD_TAB_HUNT, PD_TAB_MISSIONS, PD_TAB_CARD, PD_TAB_STATES,
                                  PD_TAB_ACHIEVEMENTS };
     int out = 1 << PD_TAB_HOME, n = 1;
     for (int i = 1; i < (int) (sizeof(ORDER) / sizeof(ORDER[0])) && n < PD_MAX_BAR_TABS; i++)
@@ -273,6 +276,10 @@ bool pd_settings_load(struct pd_settings* s, const char* path) {
         } else if (!strcmp(key, "wingroom2")) int_in(value, 0, 3, &s->wingRoom);
         else if (!strcmp(key, "artstyle")) int_in(value, 0, 1, &s->artStyle);
         else if (!strcmp(key, "sort")) int_in(value, 0, 4, &s->librarySort);
+        else if (!strcmp(key, "docked")) int_in(value, 0, 2, &s->docked);
+        else if (!strcmp(key, "uisizetv")) int_in(value, 0, 2, &s->uiSizeDocked);
+        else if (!strcmp(key, "tvsafe")) int_in(value, 0, 2, &s->tvSafe);
+        else if (!strcmp(key, "apptheme")) int_in(value, 0, 3, &s->appTheme);
         else if (!strcmp(key, "stretch")) {
             int on;
             if (int_in(value, 0, 1, &on)) s->stretch = on;
@@ -383,12 +390,14 @@ bool pd_settings_save(const struct pd_settings* s, const char* path) {
             s->dayNight ? 1 : 0);
     fprintf(f, "fullscreen=%d\nreducemotion=%d\nboxart=%d\nartstyle=%d\nsort=%d\n", s->fullscreen,
             s->reduceMotion ? 1 : 0, s->boxartAuto ? 1 : 0, s->artStyle, s->librarySort);
+    fprintf(f, "apptheme=%d\n", s->appTheme);
     fprintf(f, "buttons=%d\nhotkeys=", s->buttonLayout);
     for (int i = 0; i < PD_HOTKEY_BUTTONS; i++) fprintf(f, i ? ",%d" : "%d", s->hotkeys[i]);
     fprintf(f, "\norientation=%d\ngametouch=%d\nbackground=%d\nbrightness=%d\n", s->orientation, s->gameTouch,
             s->background, s->brightness);
     fprintf(f, "winglook=%d\nuisize=%d\nwingroom2=%d\nstretch=%d\n", s->wingLook, s->uiSize, s->wingRoom,
             s->stretch ? 1 : 0);
+    fprintf(f, "docked=%d\nuisizetv=%d\ntvsafe=%d\n", s->docked, s->uiSizeDocked, s->tvSafe);
     fprintf(f, "bezel=%d\nbezelslots=%d,%d,%d,%d,%d,%d\n", s->bezelStyle, s->bezelSlots[0], s->bezelSlots[1],
             s->bezelSlots[2], s->bezelSlots[3], s->bezelSlots[4], s->bezelSlots[5]);
     static const char* const LISTS[4] = {"bartop", "barbottom", "battlebartop", "battlebarbottom"};

@@ -733,15 +733,13 @@ bool boxart_title_matches(const char *want, const char *got) {
  * grid (600x900, else any) as a PNG or JPEG. None that match: nothing, so a hack falls back to its base game's box. */
 /* SteamGridDB's grid sizes of each ART STYLE (BOX: its tall grid first, as before ART STYLE). */
 static const char *const STYLE_DIMENSIONS[] = {"600x900,342x482,660x930", "600x900"};
-static char *from_steamgriddb(const struct boxart_game *g, const char *key, size_t *len, int style, bool strict) {
-  if (!*key)
-    return NULL;
-  char auth[160], term[512], url[1024], id[32];
-  snprintf(auth, sizeof auth, "Authorization: Bearer %s", key);
+/* SteamGridDB's entry for TITLE: the first the search finds with the same name (boxart_title_matches). */
+static bool sgdb_game_id(const char *title, const char *auth, char *id, size_t idSize) {
+  char term[512], url[1024];
   // Plain ASCII for the search ("Pokémon" -> "Pokemon").
   char ascii[256];
   size_t n = 0;
-  for (const unsigned char *p = (const unsigned char *)g->title; *p && n + 1 < sizeof ascii; p++) {
+  for (const unsigned char *p = (const unsigned char *)title; *p && n + 1 < sizeof ascii; p++) {
     if (*p == 0xC3 && (p[1] == 0xA9 || p[1] == 0x89)) {
       ascii[n++] = p[1] == 0xA9 ? 'e' : 'E';
       p++;
@@ -757,13 +755,22 @@ static char *from_steamgriddb(const struct boxart_game *g, const char *key, size
   bool found = false;
   for (const char *p = data; p && !found && (p = strstr(p, "\"id\"")); p += 4) {
     char name[256];
-    if (json_value(p, "id", id, sizeof id) && json_value(p, "name", name, sizeof name) &&
-        boxart_title_matches(ascii, name))
+    if (json_value(p, "id", id, idSize) && json_value(p, "name", name, sizeof name) && boxart_title_matches(ascii, name))
       found = true;
   }
   free(json);
-  if (!found)
+  return found;
+}
+static char *from_steamgriddb(const struct boxart_game *g, const char *key, size_t *len, int style, bool strict) {
+  if (!*key)
     return NULL;
+  char auth[160], url[1024], id[32];
+  snprintf(auth, sizeof auth, "Authorization: Bearer %s", key);
+  if (!sgdb_game_id(g->title, auth, id, sizeof id))
+    return NULL;
+  size_t jlen;
+  char *json;
+  const char *data;
   for (int q = 0; q < (strict ? 1 : 2); q++) {
     if (q == 0)
       snprintf(url, sizeof url, "https://www.steamgriddb.com/api/v2/grids/game/%s?dimensions=%s&mimes=image/png,image/jpeg",
@@ -792,6 +799,42 @@ static char *from_steamgriddb(const struct boxart_game *g, const char *key, size
     }
   }
   return NULL;
+}
+
+char *boxart_sgdb_art(const char *title, int kind, size_t *len) {
+  static const char *const paths[] = {"heroes/game/%s?mimes=image/png,image/jpeg",
+                                      "logos/game/%s?mimes=image/png",
+                                      "grids/game/%s?dimensions=920x430,460x215&mimes=image/png,image/jpeg",
+                                      "icons/game/%s?mimes=image/png"};
+  char key[80], auth[160], id[32], url[1024], path[256];
+  boxart_key(key, sizeof key);
+  if (!*key || kind < 0 || kind > BOXART_SGDB_ICON)
+    return NULL;
+  snprintf(auth, sizeof auth, "Authorization: Bearer %s", key);
+  if (!sgdb_game_id(title, auth, id, sizeof id))
+    return NULL;
+  snprintf(path, sizeof path, paths[kind], id);
+  snprintf(url, sizeof url, "https://www.steamgriddb.com/api/v2/%s&nsfw=false&humor=false", path);
+  size_t jlen;
+  char *json = http_get(url, auth, MAX_JSON, &jlen);
+  const char *data = json ? strstr(json, "\"data\"") : NULL;
+  // The first in English, else the first of all (a logo or icon often has no words).
+  char art[1024] = "", any[1024] = "";
+  for (const char *p = data; p && !*art && (p = strstr(p, "{\"id\"")); p += 5) {
+    const char *next = strstr(p + 5, "{\"id\"");
+    char url1[1024], code[8];
+    if (!json_value(p, "url", url1, sizeof url1))
+      continue;
+    const char *lang = strstr(p, "\"language\"");
+    if (lang && (!next || lang < next) && json_value(lang, "language", code, sizeof code) && !strcmp(code, "en"))
+      snprintf(art, sizeof art, "%s", url1);
+    else if (!*any)
+      snprintf(any, sizeof any, "%s", url1);
+  }
+  free(json);
+  if (!*art)
+    snprintf(art, sizeof art, "%s", any);
+  return *art ? fetch_image(art, NULL, len) : NULL;
 }
 
 static bool look(const struct boxart_game *g) {
@@ -1812,6 +1855,9 @@ static bool art_path(const char *stem, char *path, size_t size) {
       path_of(path, size, stem, "img");
   }
   return pocket_exists(path);
+}
+bool boxart_art_file(const char *stem, int style, char *out, size_t size) {
+  return art_styled_path(stem, style, out, size, NULL);
 }
 bool boxart_icon(const char *stem, int size, unsigned char *out) {
   char path[1500];

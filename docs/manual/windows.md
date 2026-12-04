@@ -3,7 +3,7 @@ title: Windows handhelds and PCs
 summary: Run the Linux host's PokeDaisy on a Windows handheld or PC from a portable zip, with your own games and saves.
 section: start
 order: 91
-keywords: [windows, pc, 3ds, nintendo 3ds, azahar, citra, .3ds, .cci, decrypted, encrypted, x and y, omega ruby, alpha sapphire, sun and moon, x legacy, y legacy, circle pad, zl, zr, 4k, uhd, 2160p, 1440p, high dpi, hidpi, display scale, ui size, too big, smaller, wing room, stretch, update, updates, check for updates, new version, rog ally, legion go, onexplayer, steam deck, portable, zip, exe, sdl, controller, fullscreen, full screen, f11, alt+enter, borderless, windowed, button layout, xbox, nintendo, a and b swapped, hotkeys, paddles, back buttons, guide, home button, share, screenshot, controls, touch, touch screen, mouse, tap, game touch, orientation, portrait, landscape, rotate, rotation, flipped, upside down, vertical screen, companion view, battle wings, side panel, glass drawer, step back, nds, ds, nintendo ds, melonds, touch screen, mouse, ds layout, touch window, second monitor, second screen, pop out, one screen, picture in picture, touch in wing, stacked, side by side, large + small, shader, shaders, xbrz, sharp, colors, colours, handheld, oled, dim companion, black panels, brightness, bezel, bezel bars, bezel style, glow, zoom in, zoom out, remap, r3, view, game folders, roms folders, roms-folders.txt, other folders, emulation folder, retroarch, saves beside games, save next to game, sav, time of day, night, berries, plant pots, heartgold, soulsilver, black, white, black 2, white 2, patch a rom, bps, patch, rom hack patch, makeover, day and night, trade saves, trade, trading, here, quick bag, save state button, close game, zoom percent, light mode, dark mode, sun, moon, theme button, layout, top bar, bottom bar, right wing, party types, next leader, level cap, area encounter, caught and seen, tip or weaknesses, retroachievements, achievements, cheevos, sign in, sign out, account, battle top bar, battle bottom bar, battle right wing, foe ivs, switch to, foe team, best matchup, catch chance, physical, special, accuracy, filter, lcd, lcd paper, scanlines, crt, subpixel, grid, gba colors, audio effects, equalizer, link play, link cable, cable club, start link, add a game, add any item, add an item, search by name, bag editor, items, balls, tms, friendship, pp boosts, pp, exp, experience, legal, legality, learnable moves, learnset, search all moves, egg moves, presets, sets, import sets, paste set, showdown, smogon, competitive, battle ready]
+keywords: [windows, pc, 3ds, nintendo 3ds, azahar, citra, .3ds, .cci, decrypted, encrypted, x and y, omega ruby, alpha sapphire, sun and moon, x legacy, y legacy, circle pad, zl, zr, app theme, themes, look, showcase, carousel, retro, classic, console home, 16-bit, scanlines, clock, docked, dock, tv, television, couch, tv safe area, overscan, cut off edges, ui size on tv, big screen, big picture, playnite, launchbox, --docked, --handheld, stylus, right stick, pointer, 4k, uhd, 2160p, 1440p, high dpi, hidpi, display scale, ui size, too big, smaller, wing room, stretch, update, updates, check for updates, new version, rog ally, legion go, onexplayer, steam deck, portable, zip, exe, sdl, controller, fullscreen, full screen, f11, alt+enter, borderless, windowed, button layout, xbox, nintendo, a and b swapped, hotkeys, paddles, back buttons, guide, home button, share, screenshot, controls, touch, touch screen, mouse, tap, game touch, orientation, portrait, landscape, rotate, rotation, flipped, upside down, vertical screen, companion view, battle wings, side panel, glass drawer, step back, nds, ds, nintendo ds, melonds, touch screen, mouse, ds layout, touch window, second monitor, second screen, pop out, one screen, picture in picture, touch in wing, stacked, side by side, large + small, shader, shaders, xbrz, sharp, colors, colours, handheld, oled, dim companion, black panels, brightness, bezel, bezel bars, bezel style, glow, zoom in, zoom out, remap, r3, view, game folders, roms folders, roms-folders.txt, other folders, emulation folder, retroarch, saves beside games, save next to game, sav, time of day, night, berries, plant pots, heartgold, soulsilver, black, white, black 2, white 2, patch a rom, bps, patch, rom hack patch, makeover, day and night, trade saves, trade, trading, here, quick bag, save state button, close game, zoom percent, light mode, dark mode, sun, moon, theme button, layout, top bar, bottom bar, right wing, party types, next leader, level cap, area encounter, caught and seen, tip or weaknesses, retroachievements, achievements, cheevos, sign in, sign out, account, battle top bar, battle bottom bar, battle right wing, foe ivs, switch to, foe team, best matchup, catch chance, physical, special, accuracy, filter, lcd, lcd paper, scanlines, crt, subpixel, grid, gba colors, audio effects, equalizer, link play, link cable, cable club, start link, add a game, add any item, add an item, search by name, bag editor, items, balls, tms, friendship, pp boosts, pp, exp, experience, legal, legality, learnable moves, learnset, search all moves, egg moves, presets, sets, import sets, paste set, showdown, smogon, competitive, battle ready]
 ---
 
 The Windows version is the [Linux host](linux.md) built for Windows: the same
@@ -43,6 +43,36 @@ time setup: `GAME FOLDERS` (add the folders that hold your games),
 a row and moves on, B goes back a page, and each choice is saved as you make
 it. `SKIP SETUP` on the welcome page leaves it for later. To see it again, open
 `SETTINGS` > `APP` > `RUN SETUP`.
+
+## App theme
+
+`SETTINGS` > `SCREEN` > `APP THEME` changes how PokeDaisy looks outside a game:
+the game list's layout and the windows of its menus. `DARK MODE` (the moon or
+sun in the bar) still picks the light or dark side of each theme, and the
+companion inside a game keeps its own `THEME`.
+
+- **`CLASSIC`** (the default): the grid of tiles described below.
+- **`SHOWCASE`**: a big screen console home. The game you're on shows large at
+  the top over a glow in its system's colour, with its tags, and your games sit
+  in one row of covers along the bottom. LEFT and RIGHT move along the row, UP
+  goes to the buttons across the top. The clock (and the battery, on a
+  handheld) shows at the top right.
+- **`CAROUSEL`**: a handheld's home. One row of large square tiles with a ring
+  round the one you're on, its name and tags under the row, and the buttons
+  along the foot as icon keys: `SEARCH`, `SORT`, `SYNC BOX ART`,
+  `GAME FOLDERS`, `SETTINGS` and light or dark. DOWN reaches them and the name
+  of the one you're on shows above them; UP goes back to the row.
+- **`RETRO`**: a 16-bit menu. Blue windows with a white rim (cream paper when
+  it's light), your games as a list with an arrow at the one you're on, its
+  art and tags in a window beside it, and faint scanlines. UP and DOWN move a
+  game, LEFT and RIGHT a window's worth.
+
+In every theme `A` plays, `X` opens the game's options, `LB` and `RB` change
+the collection, the mouse wheel or a drag scrolls, and a tap on a game plays
+it. `SHOWCASE` and `CAROUSEL` are made for a TV: with `UI SIZE` on `LARGE`
+everything grows, and the row keeps the game you're on in view. When the
+window is too narrow for the buttons' words, `SHOWCASE` and `RETRO` show
+their icons instead.
 
 ## Your game list
 
@@ -215,6 +245,12 @@ Press `X`, right click or hold a finger on a game for its options:
   with no box art gets its own program's icon). On Linux it is a `.desktop`
   file in your desktop folder. A file of that name already on your desktop is
   never replaced. A game started this way still counts as recently played.
+- **`ADD TO STEAM`** puts the game in your Steam library, starting straight
+  into it, with its tall box art as the cover and its icon. With a SteamGridDB
+  key, the wide banner, the background picture and the logo come from
+  SteamGridDB too, in the background. Close Steam first: it rewrites its library
+  as it closes. `SETTINGS` > `LIBRARY` > `ADD ALL TO STEAM` does every game in
+  the list at once. See [Steam, Playnite and other launchers](launchers.md#steam-and-big-picture).
 - **`RENAME`** gives the game a name of your own. It opens with the name the
   game has now and the cursor at its end, so you can fix one word and keep the
   rest. Type on a real keyboard (the arrow keys, `HOME` and `END` move the
@@ -283,7 +319,7 @@ companion's `SETTINGS`.
 
 ## RetroAchievements
 
-Game Boy, Game Boy Color and Game Boy Advance games earn
+Game Boy, Game Boy Color, Game Boy Advance and DS games earn
 [RetroAchievements](achievements.md) on the desktop too, in softcore, as on
 Android.
 
@@ -302,8 +338,13 @@ see the whole set, open the game menu and pick `Achievements`: those still to
 earn show their points, the ones you have show `DONE`, and pressing A on one
 shows what it asks for. A save state keeps the progress your achievements had
 made, and loading it puts that back. Raising `SHINY ODDS` pauses them until you
-set it back to `NORMAL`, as on Android. DS games don't earn achievements on the
-desktop yet.
+set it back to `NORMAL`, as on Android.
+
+In a DS game, the same lines show one after another at the top of the game:
+how many you have when it starts, then each one you earn. Saving and loading a
+state from the DS pause menu keeps your progress the same way. Achievements
+pause while any DS cheat is on, and pick up again once they're all off. The
+`ACCOUNT` row wears a green `NEW` for a week after you update.
 
 ## Saves
 
@@ -568,6 +609,46 @@ resized. `POCKET_FULLSCREEN=1` still starts it full screen whatever you chose,
 for a frontend or a shortcut, and `POCKET_WINDOW=1920x1080` opens the window at
 a size you choose, to try a handheld's layout on a desktop.
 
+### Docked: playing on a TV or monitor
+
+`DOCKED` (in `SETTINGS`, `SCREEN`) is for playing on a TV or monitor with a
+controller in your hands and nothing touching the screen. It starts on `AUTO`:
+docked when the game's window is on a screen plugged into your machine (HDMI,
+DisplayPort or a dock, or any screen of a desktop PC) and a controller is
+connected. A handheld's own screen stays a handheld's, even with a controller
+plugged in, and a monitor played with the mouse stays as it was. The row says
+what `AUTO` decided (`AUTO, ON A TV` or `AUTO, HANDHELD`). Set it to `ON` or `OFF`
+to decide yourself. Drag the window to the TV, or plug the dock in, and the
+game follows within a couple of seconds.
+
+A launcher that knows it's on the TV (Steam's Big Picture, Playnite, LaunchBox)
+can decide for one run: add `--docked` (or `--handheld`) to the command line,
+or set `POCKET_DOCKED=1` (or `0`).
+
+While docked, DS games keep a `DS LAYOUT` of their own, so the TV and the
+handheld each remember their pick. It starts on `WINGS`: the top screen as
+large as it goes, with your party and the map in the bars beside it, and the
+touch screen only when the game wants it. The `SETTINGS` row reads
+`DS LAYOUT ON TV` while you're docked.
+
+`UI SIZE` has a pick of its own for the TV too, `LARGE` to begin with, so the
+menus, wings and companion are easy to read from the couch. While you're
+docked its row (in `DISPLAY OPTIONS`) reads `UI SIZE ON TV`, and changing it
+leaves the handheld's size alone.
+
+If your TV cuts off the edges of the picture (overscan), set `TV SAFE AREA`
+(under `DOCKED`) to `SMALL` or `LARGE`. Everything is then drawn a little in
+from each edge, still at whole pixels, with black around it. It only applies
+while you're docked.
+
+**The controller stylus.** In a DS game, push the right stick and a pointer
+appears on the touch screen, which floats in over the game if your layout
+hides it. Press R3 (the right stick) to tap where the pointer is; hold it and
+move the stick to drag. A small push moves the pointer slowly for small
+buttons, a full push crosses the screen in about a second. The pointer fades a
+few seconds after you last move it, and R3 then goes back to stepping
+`DS LAYOUT`. This works docked or not, in every layout and in `TOUCH WINDOW`.
+
 ### 4K and high DPI screens
 
 PokeDaisy draws at your screen's own resolution, 4K (3840 x 2160) included, so
@@ -670,10 +751,10 @@ SWAP SCREENS jobs work only in DS games. Everything is kept in `DATA\settings.in
 ### Screen, touch and orientation
 
 The game list's `SETTINGS` (in the bar at its top, or `Y`) is in the app's groups: `SCREEN`
-(`COMPANION VIEW`, `DS LAYOUT`, `DS WING SIDE`, `TOUCH WINDOW`, `LAYOUT` and `DISPLAY OPTIONS`, which has
+(`APP THEME`, `COMPANION VIEW`, `DS LAYOUT`, `DS WING SIDE`, `TOUCH WINDOW`, `LAYOUT` and `DISPLAY OPTIONS`, which has
 `SHADER`, `COLORS`, `DIM COMPANION`, `FULLSCREEN`, `ORIENTATION` and
 `GAME TOUCH`), `LIBRARY` (`GAME FOLDERS`, `PATCH A ROM`, `TRADE SAVES`, `SAVE BACKUPS`, `LINK PLAY`, `BOX ART DOWNLOAD`,
-`ART STYLE`, `STEAMGRIDDB KEY`, `BOX ART LOCATION`), `CONTROLS` (`GAME BUTTONS`,
+`ART STYLE`, `STEAMGRIDDB KEY`, `BOX ART LOCATION`, `ADD ALL TO STEAM`), `CONTROLS` (`GAME BUTTONS`,
 `HOTKEYS`) and `APP` (`CHECK FOR UPDATES`, `RUN SETUP`, `VERSION`). The companion's
 `SETTINGS` has the same rows (see "Where the settings are" below).
 
@@ -692,8 +773,11 @@ never moves your character; `OFF` leaves the touch screen to the D-pad
 the controller.
 
 To start a game straight away, for a frontend or a shortcut, give its file:
-`PokeDaisy.exe "D:\Games\My Game.gba"`. `--data FOLDER` uses another data
-folder than the one beside the program.
+`PokeDaisy.exe "D:\Games\My Game.gba"`. `--fullscreen` or `--windowed` before
+it picks the screen for that start, and `--data FOLDER` uses another data
+folder than the one beside the program. Started from Steam's Big Picture or a
+Steam Deck's Game Mode, it goes full screen by itself. See
+[Steam, Playnite and other launchers](launchers.md) for each launcher's setup.
 
 ## Companion views
 
@@ -800,7 +884,7 @@ sense on a phone (touch controls, the second screen, sign ins) are left out.
 | `MAKEOVER` | `DAY AND NIGHT` (GBA games) | |
 | `FF / SPEED` | `FF`, `FF SPEED`, `GAME SPEED`, `REWIND`, `SPEED OPTIONS` (`SCENE SPEEDS`, `FF MODE`, `FF MUSIC`) | |
 | `SOUND` | `GAME VOLUME`, `MUTE GAME` | |
-| `GAMEPLAY` | `WILD ENCOUNTERS`, `AUTO-RUN`, `RUN INDOORS`, `INSTANT TEXT`, `REUSABLE TMS`, `TRADE EVOS`, `QUICK HATCH`, `WILD PIN`, `SHINY ODDS`, `NUZLOCKE`, `CHEATS` (GBA games) | `LEVEL CAP` |
+| `GAMEPLAY` | `WILD ENCOUNTERS`, `AUTO-RUN`, `RUN INDOORS`, `INSTANT TEXT`, `REUSABLE TMS`, `TRADE EVOS`, `QUICK HATCH`, `LEVEL UP ALL`, `WILD PIN`, `SHINY ODDS`, `NUZLOCKE`, `CHEATS` (GBA games) | `LEVEL CAP` |
 | `SCREEN` | `ASPECT`, `ZOOM`, `AUTO ZOOM IN`, `LOOK AROUND`, `HUD`, `DISPLAY OPTIONS`, `COMPANION VIEW`, `THEME`, `DARK MODE`, `FPS / CPU` | `COMPANION VIEW` adds `BATTLE WINGS`, `WINGS`, `GLASS DRAWER` and `STEP BACK` |
 | `SCREEN` > `DISPLAY OPTIONS` | `SHADER`, `COLORS`, `FILTER`, `GRID`, `DIM COMPANION`, `BACKGROUND`, `UI SIZE`, `WING ROOM`, `WING LOOK`, `STRETCH`, `REDUCE MOTION` | `FULLSCREEN`, `ORIENTATION`, `GAME TOUCH` |
 | `COMPANION` | `BATTLE INFO`, `BATTLE HINTS`, `BATTLE VIEW`, `ONE-TAP MOVES`, `FOE IVS`, `BATTLE FOCUS`, `TAB BAR`, `HOME TAB` | |
@@ -831,6 +915,37 @@ open, and an Egg higher in your party that's already about to hatch goes first,
 so `HATCH` tells you to hatch that one before this one. **Save in the game** to
 keep it. `QUICK HATCH` works in Emerald and reads `N/A` in other games.
 
+### LEVEL UP ALL
+
+`LEVEL UP ALL` brings every Pokemon in your party and PC up to one level. It's
+in `GAMEPLAY` in Monomyth v1.0 and v1.1, and it works from the field: finish any
+battle, menu or text box first.
+
+First pick whose Pokemon go up: `PARTY AND PC`, `PARTY ONLY` or `PC ONLY`. A
+choice with nobody to raise reads `N/A`. Then pick how high to go:
+
+- `HIGHEST`: the level of your strongest Pokemon, party and PC alike.
+- `NEXT BOSS`: the level of the strongest Pokemon on the next team you haven't
+  beaten. Once every boss is beaten it reads `N/A`.
+- `PICK A LEVEL`: any level up to the higher of those two, with `-10`, `-1`,
+  `+1` and `+10`, then `DONE`. It starts at the top, and with `LEVEL CAP` on it
+  stops at the cap.
+
+Last, pick what happens to new moves. `SKIP THEM ALL` leaves every Pokemon's
+moves as they are. `ASK FOR EACH` asks about each new move a Pokemon with four
+moves could learn and fills an empty move slot without asking: pick a move to
+forget, `DON'T LEARN IT` or `SKIP THE REST`.
+
+A Pokemon that evolves by reaching a level evolves on the way up, without the
+animation, and one still using its species name takes the new one. Evolutions
+that need an item, a trade or friendship stay yours to do, and a held item that
+stops evolutions still stops this one. Eggs, and Pokemon already at that level or
+above it, don't change.
+
+The change is in your running game until you save, so **save in the game** to
+keep it. If you change your mind, restart the game before saving. Once you've
+used it, achievements pause until you open another game.
+
 `WILD PIN` (`ON` at first) puts a `PIN` button on the wild rows of `GUIDE` >
 `HERE`: `GRASS / CAVE`, `SURFING`, `ROCK SMASH` and the three rods. Pin one and
 the next wild Pokemon you meet that way on this map is that one, at a level
@@ -843,6 +958,12 @@ heading. Achievements pause while a pin is in and through the battle it ends
 at. The `HUD`'s `WILD` button wears a red pin while one is in. `WILD PIN`
 works in FireRed, LeafGreen and Emerald (English) and Monomyth, and reads
 `N/A` in other games. Turn it `OFF` to hide every `PIN`.
+
+The `MISSIONS` tab (under `MORE`) shows a game's own [mission log](missions.md):
+Unbound's Mission Log with its story line, the quest menu of Lazarus and Super
+Mariomon, and Odyssey's side quests (its tab says `QUESTS`). Click a mission to
+open it, and the button in the title picks which ones the list shows. It only
+reads the game.
 
 The `HUNT` tab (under `MORE`) counts a [shiny hunt](shiny-hunt.md) for you in
 Game Boy Color and GBA games: wild encounters, resets or hatched eggs, with your
@@ -1083,8 +1204,9 @@ touch screen alone, in `PICTURE IN PICTURE`, `LARGE + SMALL` and
 `TOUCH IN WING` the touch screen becomes the large one, in `WINGS` it
 floats in over the game, and in `TOUCH PIECES` it shows whole in the middle. `GUIDE / HOME` (Tab) opens the quick menu. To touch the touch
 screen, click it with the mouse or tap it with your finger on a touch display,
-wherever it shows; a drag works too. With a controller, hold SELECT, move the
-pointer with the D-pad and press A to tap. On a keyboard the DS's X and Y are S
+wherever it shows; a drag works too. With a controller, push the right stick to
+move the stylus pointer and press R3 to tap (see "Docked: playing on a TV or
+monitor"), or hold SELECT, move the pointer with the D-pad and press A to tap. On a keyboard the DS's X and Y are S
 and A. Escape pauses the game.
 
 With `ASPECT` on `EXPAND` (the default here), a DS game with a companion

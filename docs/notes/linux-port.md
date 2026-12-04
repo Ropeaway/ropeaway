@@ -78,12 +78,15 @@ be checked on a real high-DPI screen. With xBRZ on, the GBA / GB wings' Pokemon 
 the canvas drew over an icon afterwards (the held item mark) is found by diffing against `under` and put back on top.
 DS and PC fan game wings don't do this yet.
 
+**DOCKED** (2026-12-04, `linux/docked.h` pure + `test_docked.c`, `docked_screen.c`, settings.ini `docked`, 0 AUTO / 1 ON / 2 OFF): AUTO = the window's display is external **and** a controller is connected (`docked_now()` in main.c, re-read every 2 s). External on Windows is `QueryDisplayConfig`'s output technology for the path whose source position equals `SDL_GetDisplayBounds` (INTERNAL / DISPLAYPORT_EMBEDDED / UDI_EMBEDDED are built in; that TU sets `_WIN32_WINNT` 0x0601 itself since the host builds for Vista). On Linux it's `/sys/class/drm` (an external connector enabled and no eDP / LVDS / DSI enabled), because SDL doesn't say which connector a display is. `--docked` / `--handheld` / `POCKET_DOCKED=1|0` force it for a run; `POCKET_SCREEN_EXTERNAL=1|0` fakes the screen for tests. The DS frontend asks `pd_ds_docked()` every frame and switches between `layout=` and `dockedlayout=` (WINGS by default) in ds-settings.ini; `lay` points at the one in use, so every DS LAYOUT step / picker edits the active pick. `pd_ds_layout_load/save` take `docked`. The controller stylus (`pocket_stylus`) shares touchX / touchY with SELECT + D-pad; while it shows it counts as `touchWanted` (floats the touch screen in ONE SCREEN / WINGS / PIP) and R3 is its press, not DS LAYOUT's. Tests: `POCKET_DS_STICK=frame:x:y:frames`; the log prints `DS DOCKED on|off, layout X` and `DS STYLUS x,y`. The host's pd_menu rows take `PD_MENU_NEW` ("\x04") before a label for a NEW tag. Docked also has `uisizetv` (UI SIZE ON TV, LARGE by default; companion_size and the DS frontend's `ds_ui_scale` pick it while docked) and `tvsafe` (0 OFF, 1 3%, 2 5% a side): TV SAFE AREA reuses ORIENTATION's `rotTarget`, made smaller than the window by the margins and copied 1:1 into its middle, so every layout just sees a smaller output; `pd_host_point` maps clicks back. The library reads these three at startup (they used to only be set by a game's loop).
+
 ## RetroAchievements (linux/ra.c)
 
 - rc_client as on Android (softcore). Its server calls run on SDL threads through `http_post` (WinHTTP, or curl reading the body from a 0600 temp file so a password never shows in `ps`); the answers wait in a queue that `ra_pump` delivers from `events()`, so they always land on the main thread, between frames.
 - The GB / GBA hash is the MD5 of the ROM *file* (`romdata` in run_game), never the core's ROM: mGBA writes the GPIO registers into it.
 - The token lives in DATA/retroachievements.ini; a token the server turns down deletes it. Headless runs (`--frames`) never sign in.
-- Progress is written beside each state as `<state>.ra` inside `state()`. DS games don't load a set yet (the DS loop is dsperate's).
+- Progress is written beside each state as `<state>.ra` inside `state()`.
+- DS games (2026-12-04): `pd_ds_run` loads the set with `ra_load_ds` (rcheevos' DS hash of the cart file, `ra_ds_hash`) and reads RA's DS map (`ra_ds_read`: main RAM, zeros for the DSi's RAM, `DsCore::dtcm()`, which only melonDS shows). Its loop calls `ra_pump` itself and `ra_frame` after every `runFrame` but rewind's; `ra_set_say` sends the lines to the DS toast for the run (`RaGame` puts the host's back). DS cheats on pause it; the pause menu's states carry `<state>.ra`. The auto-resume state doesn't (the set loads after it).
 
 **LINK PLAY** (2026-11-13, a GBA game's options and SETTINGS > LIBRARY; `main.c`'s link_setup / link_run, `link_play.c`): the app's `pk_link.c` compiled into the host as it is, with one hook added there, `pk_link_open_save`, so each game's save goes through `pocket_save_wrap` (NULL back = that game isn't opened) after `pocket_save_backup`. `pk_link_after_reset` = `pk_heal_rtc`. The host loop is timer-paced at game 0's rate; only the focused game's audio is queued (its rate nudged toward a 60 ms queue), the others are drained and dropped. `POCKET_LINK="romA|romB"` with `--frames` / `--shot` opens it headless. A second copy of a ROM plays `<save stem> (link N).<ext>` as LinkActivity names it.
 
@@ -285,3 +288,17 @@ DS and PC fan game wings don't do this yet.
   was mostly missed; off, Indigo holds its own 40 fps and Eon Guardians 60. In keys mode (`PC_PAD_KEYS`) the loop
   runs every 8 ms and each press stays down at least 60 ms (`downUntil` in main.c), so a tap between two of
   PokeDaisy's polls or two of the game's frames still lands.
+
+## APP THEME (desktop)
+
+`SETTINGS` > `SCREEN` > `APP THEME` (`pd_settings.appTheme`, ini key `apptheme`, 0 CLASSIC by default) picks the
+app's look outside a game: `linux/app_theme.c` holds each theme's palettes (light and dark) and builds the menus'
+`pd_look` from POKéDAISY's (flat one-pixel rims for SHOWCASE / CAROUSEL, RETRO's bevel); `library_look()` in
+main.c applies THEME and DARK MODE then the theme's windows wherever the library's look is put back. The game list
+keeps `struct game_grid`: `grid.theme` NULL or CLASSIC draws `game_grid.c`'s grid, any other theme goes to
+`game_grid_themed.c` (SHELF for SHOWCASE / CAROUSEL: one row, `scrollY` is the sideways scroll; LIST for RETRO).
+The host draws the art in `art[]`, which now carries `clipX` / `clipW` too (a row slides past the window's edges).
+The clock and battery come from the host each frame (`grid_status`, `POCKET_CLOCK` pins the time for a headless
+look). Its row carries the NEW tag (`PD_MENU_NEW` before the label). Looks without a ROM:
+`PD_THEME_SHOTS=<dir> linux/build/linux-app-theme-test` writes every theme, light and dark, at four canvas sizes.
+Theme names and art are the app's own: no console maker's look, marks or sounds.
