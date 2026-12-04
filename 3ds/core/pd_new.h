@@ -8,6 +8,7 @@ enum pd_new_feature {
     PD_NEW_CHEATS, // SETTINGS > CHEATS (codes, BUILT IN, IMPORT FILE)
     PD_NEW_HOME,   // the HOME tab: SETTINGS > HOME TAB
     PD_NEW_QUICK_HATCH, // GAMEPLAY > QUICK HATCH
+    PD_NEW_WILD_PIN,    // GAMEPLAY > WILD PIN
     PD_NEW_COUNT
 };
 

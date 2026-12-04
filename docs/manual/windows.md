@@ -799,7 +799,7 @@ sense on a phone (touch controls, the second screen, sign ins) are left out.
 | `MAKEOVER` | `DAY AND NIGHT` (GBA games) | |
 | `FF / SPEED` | `FF`, `FF SPEED`, `GAME SPEED`, `REWIND`, `SPEED OPTIONS` (`SCENE SPEEDS`, `FF MODE`, `FF MUSIC`) | |
 | `SOUND` | `GAME VOLUME`, `MUTE GAME` | |
-| `GAMEPLAY` | `WILD ENCOUNTERS`, `AUTO-RUN`, `RUN INDOORS`, `INSTANT TEXT`, `REUSABLE TMS`, `TRADE EVOS`, `QUICK HATCH`, `SHINY ODDS`, `NUZLOCKE`, `CHEATS` (GBA games) | `LEVEL CAP` |
+| `GAMEPLAY` | `WILD ENCOUNTERS`, `AUTO-RUN`, `RUN INDOORS`, `INSTANT TEXT`, `REUSABLE TMS`, `TRADE EVOS`, `QUICK HATCH`, `WILD PIN`, `SHINY ODDS`, `NUZLOCKE`, `CHEATS` (GBA games) | `LEVEL CAP` |
 | `SCREEN` | `ASPECT`, `ZOOM`, `AUTO ZOOM IN`, `LOOK AROUND`, `HUD`, `DISPLAY OPTIONS`, `COMPANION VIEW`, `THEME`, `DARK MODE`, `FPS / CPU` | `COMPANION VIEW` adds `BATTLE WINGS`, `WINGS`, `GLASS DRAWER` and `STEP BACK` |
 | `SCREEN` > `DISPLAY OPTIONS` | `SHADER`, `COLORS`, `FILTER`, `GRID`, `DIM COMPANION`, `BACKGROUND`, `UI SIZE`, `WING ROOM`, `WING LOOK`, `STRETCH`, `REDUCE MOTION` | `FULLSCREEN`, `ORIENTATION`, `GAME TOUCH` |
 | `COMPANION` | `BATTLE INFO`, `BATTLE HINTS`, `BATTLE VIEW`, `ONE-TAP MOVES`, `FOE IVS`, `BATTLE FOCUS`, `TAB BAR`, `HOME TAB` | |
@@ -829,6 +829,19 @@ Pokemon to your Pokedex. It works on the field with no menu, text or battle
 open, and an Egg higher in your party that's already about to hatch goes first,
 so `HATCH` tells you to hatch that one before this one. **Save in the game** to
 keep it. `QUICK HATCH` works in Emerald and reads `N/A` in other games.
+
+`WILD PIN` (`ON` at first) puts a `PIN` button on the wild rows of `GUIDE` >
+`HERE`: `GRASS / CAVE`, `SURFING`, `ROCK SMASH` and the three rods. Pin one and
+the next wild Pokemon you meet that way on this map is that one, at a level
+from its own range there. A pinned fishing row works with any rod. The pin is
+for one encounter: it goes when a wild battle starts, when you leave the map,
+or when you tap `UNPIN`. A trainer battle leaves it in place. The game still
+makes the Pokemon itself, and your save is never changed. `PIN` is greyed in a
+battle and while the `NUZLOCKE` tracker is on, which says why under the first
+heading. Achievements pause while a pin is in and through the battle it ends
+at. The `HUD`'s `WILD` button wears a red pin while one is in. `WILD PIN`
+works in FireRed, LeafGreen and Emerald (English) and Monomyth, and reads
+`N/A` in other games. Turn it `OFF` to hide every `PIN`.
 
 A feature new in this version carries a green `NEW` beside its row for a week
 after you first run a version that has it.

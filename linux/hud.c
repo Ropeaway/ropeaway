@@ -676,6 +676,14 @@ static void button(struct hud *u, int id, int x, int y, int w, bool framed) {
     art(u->c, quick_icon_companion, ax + 4, ay + 1, "", NULL, u->L->text);
   const char *label = button_label(id);
   text(u, x + (w - pd_text_width(label)) / 2, ay + 16 + 1 - 2, label, u->L->text);
+  if (id == HUD_WILD && u->h->wildPinned) {
+    // WILD PIN's mark: K outline, R head, W its glint, G the point (the app's PinnedWildFace). Top left: the top right is
+    // the uncaught count's badge.
+    static const char *const PIN_MARK[10] = {
+        "..KKKKK..", ".KRRRRRK.", "KRWRRRRRK", "KRRRRRRRK", ".KRRRRRK.", "..KKKKK..", "...KGK...", "...KGK...", "....K....", NULL,
+    };
+    art(u->c, PIN_MARK, x - 3, y - 3, "KRWG", (const uint32_t[]){0x202020, 0xE83028, 0xF8C8C0, 0xB8B8C8}, 0);
+  }
   if (id == HUD_WILD && u->h->wild > 0) {
     char t[8];
     snprintf(t, sizeof t, "%d", u->h->wild);
@@ -981,6 +989,7 @@ uint32_t hud_key(const struct pd_game *g, const struct pd_snapshot *s, const str
   MIX(h->repelItem);
   MIX(h->pc);
   MIX(h->wild);
+  MIX(h->wildPinned);
   MIX(h->focus);
   MIX(h->compact);
   MIX(h->noButtons);

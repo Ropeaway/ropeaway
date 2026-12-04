@@ -37,6 +37,7 @@ enum {
     HIT_SUMMARY_LEARN = 303,
     HIT_SUMMARY_EVOLVE = 304,
     HIT_SUMMARY_HATCH = 305,
+    HIT_GUIDE_PIN = 6300, // + GUIDE entry: its PIN / UNPIN (up to 160)
     HIT_BAG_TAB = 400,     // + the bag's pocket tab (ALL first)
     HIT_BAG_LIST = 410,
     HIT_SETTINGS_LIST = 411, // the SETTINGS list (a drag scrolls it)
@@ -147,6 +148,7 @@ enum setting_row {
     SETTING_REUSABLE_TMS,
     SETTING_TRADE_EVOS,
     SETTING_QUICK_HATCH,
+    SETTING_WILD_PIN,
     SETTING_HINTS,
     SETTING_ONE_TAP,
     SETTING_FOE_IVS,

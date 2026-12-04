@@ -833,3 +833,14 @@ void pd_game_identify(struct pd_game* g) {
     pd_game_identify_quiet(g);
     pd_look_apply(g, NULL); // the game's windows until the host applies its settings
 }
+
+bool pd_game_wild_pin_base(const struct pd_game* g) {
+    if (!g || !g->cfg) return false;
+    // By game and revision (a hash-keyed entry's config is a merged copy), then retail's wild table where it read.
+    const struct pd_config* base = NULL;
+    if (g->guide == PD_GUIDE_FIRERED && !strcmp(g->code, "BPRE") && g->revision == 1) base = &PD_CONFIG_FIRERED_REV1;
+    else if (g->guide == PD_GUIDE_LEAFGREEN && !strcmp(g->code, "BPGE")) base = g->revision ? &PD_CONFIG_LEAFGREEN_REV1 : &PD_CONFIG_LEAFGREEN_REV0;
+    else if (g->guide == PD_GUIDE_EMERALD && !strcmp(g->code, "BPEE")) base = &PD_CONFIG_EMERALD;
+    else if (g->guide == PD_GUIDE_MONOMYTH) base = g->cfg->wildHeaders == PD_CONFIG_MONOMYTH_V1_1.wildHeaders ? &PD_CONFIG_MONOMYTH_V1_1 : &PD_CONFIG_MONOMYTH;
+    return base && g->cfg->wildHeaders == base->wildHeaders;
+}

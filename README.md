@@ -690,6 +690,13 @@ Every change, one line each (a pull request that changes what the fork adds upda
   first) gives an Egg in the party a `HATCH` button on its summary. After a confirm the companion closes and the next
   step on the field plays the game's own hatching (the Egg's cycles to 0 through the game's SetMonData, the daycare's
   step counter to 254). It refuses while an Egg higher in the party is already due, since that one would hatch first.
+- **WILD PIN on the desktop host** (English FireRed rev 1, LeafGreen, Emerald, Monomyth v1.0 / v1.1), as on Android:
+  `SETTINGS` > `GAMEPLAY` > `WILD PIN` (on at first) puts `PIN` on `GUIDE` > `HERE`'s grass, surfing, rock smash and
+  rod rows. While pinned, that method's slot array on the map is written over the running ROM's copy (every slot the
+  species at its own lowest and highest level there; all ten fishing slots, so any rod), guarded by the file's CRC32;
+  the file's bytes go back when a wild battle starts (gBattleTypeFlags' TRAINER bit clear), on another map, or on
+  `UNPIN`. Greyed in a battle or with the NUZLOCKE tracker on; achievements pause while one is in. The HUD's `WILD`
+  button wears a red pin meanwhile.
 
 </details>
 
