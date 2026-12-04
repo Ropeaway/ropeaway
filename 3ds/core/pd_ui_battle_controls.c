@@ -41,6 +41,10 @@ static uint32_t mix(uint32_t a, uint32_t b, int pct) {
     return out;
 }
 
+// BATTLE BUTTONS' see-through colour while they draw (fadeClearOn): a fade over it is the drawn colour, part see-through.
+static uint32_t fadeClear;
+static bool fadeClearOn;
+
 void ui_fade_rect(struct pd_canvas* c, const uint32_t* before, int x, int y, int w, int h, int alpha) {
     for (int yy = 0; yy < h; yy++) {
         int sy = y + yy;
@@ -50,6 +54,10 @@ void ui_fade_rect(struct pd_canvas* c, const uint32_t* before, int x, int y, int
             if (sx < c->cx0 || sx >= c->cx1) continue;
             uint32_t* d = &c->px[sy * c->w + sx];
             uint32_t out = 0, was = before[yy * w + xx];
+            if (fadeClearOn && was == fadeClear) {
+                if (*d != fadeClear) *d = (*d & 0xFFFFFF) | (uint32_t) (alpha > 0 ? alpha : 1) << 24;
+                continue;
+            }
             for (int sh = 0; sh <= 16; sh += 8) {
                 uint32_t a = (*d >> sh) & 0xFF, b = (was >> sh) & 0xFF;
                 out |= ((a * (uint32_t) alpha + b * (255 - (uint32_t) alpha)) / 255) << sh;
@@ -374,4 +382,105 @@ bool ui_battle_controls_act(struct pd_ui* ui, int id, const struct pd_snapshot* 
         break;
     }
     return true;
+}
+
+// ---- BATTLE BUTTONS (the app's BattleButtons.kt): the same controls over the game itself ----
+// On a host that shows the game alone (the desktop), FIGHT / POKéMON / RUN sit in a column at the canvas' top right
+// and FIGHT or POKéMON opens a list down its right side; everything else is left as it was, so the host's clear
+// colour (clear) shows the game through, and a greyed button is drawn part see-through over it. Taps go through pd_ui_touch as the BATTLE tab's do (ui->tab is BATTLE for this ui).
+
+bool pd_ui_battle_buttons_show(const struct pd_ui* ui, const struct pd_snapshot* s) {
+    return s && s->valid && s->inBattle && !s->isDouble && ui->battleInput && pd_binput_available(ui->battleInput) &&
+           s->battleState == PD_BATTLE_ACTION;
+}
+
+// One of the party, a row: icon, name, level, HP; BEST / OUT on the right. Fainted ones, Eggs and the one out can't be
+// sent in.
+static void party_row(struct pd_ui* ui, struct pd_canvas* c, const struct pd_game* g, const struct pd_mon* m, int i,
+                      int x, int y, int w, int h, bool best, bool out, bool busy) {
+    bool usable = !busy && m->hp > 0 && !m->egg && m->personality && !out;
+    if (!usable) save_rect(c, x, y, w, h);
+    ui_platinum(ui, c, x, y, w, h, best ? 0xF8E8A0 : MOVE_CARD_FILL, best ? 0xE0A030 : MON_GREEN, usable ? HIT_SLOT + i : -1);
+    pd_draw_mon_icon(c, g, m->species, x + 4, y + (h - PD_ICON) / 2, false);
+    int tx = x + 6 + PD_ICON, tw = x + w - 8 - tx;
+    char lv[16];
+    snprintf(lv, sizeof lv, "Lv%d", m->level);
+    const char* tag = best ? "BEST" : out ? "OUT" : NULL;
+    int tagW = tag ? pd_text_width(tag) + 8 : 0;
+    pd_text_fit(c, tx, y + 3, tw - pd_text_width(lv) - tagW - 6, m->nickname, MOVE_TEXT, MOVE_TEXT_SHADOW);
+    pd_text(c, x + w - 8 - tagW - pd_text_width(lv), y + 3, lv, PD_MUTED, MOVE_TEXT_SHADOW);
+    if (tag) {
+        pd_round_rect(c, x + w - 6 - tagW, y + 5, tagW, 12, 2, best ? 0x60B048 : 0x5878C0);
+        pd_text(c, x + w - 2 - tagW, y + 3, tag, 0xFFFFFF, PD_NO_SHADOW);
+    }
+    ui_hp_bar(c, tx, y + h - 12, tw > 120 ? 120 : tw, m->hp, m->maxHp);
+    if (!usable) ui_fade_rect(c, saved, x, y, w, h, DISABLED_ALPHA);
+}
+
+static void battle_buttons_draw(struct pd_ui* ui, struct pd_canvas* c, const struct pd_game* g, const struct pd_snapshot* s);
+
+void pd_ui_battle_buttons(struct pd_ui* ui, struct pd_canvas* c, const struct pd_game* g, const struct pd_snapshot* s,
+                          uint32_t clear) {
+    fadeClear = clear;
+    fadeClearOn = true;
+    battle_buttons_draw(ui, c, g, s);
+    fadeClearOn = false;
+}
+
+static void battle_buttons_draw(struct pd_ui* ui, struct pd_canvas* c, const struct pd_game* g, const struct pd_snapshot* s) {
+    ui->hitCount = 0;
+    ui->startId = -1;
+    ui->drawn = s;
+    ui->drawnGame = g;
+    ui->tab = PD_TAB_BATTLE;
+    ui_game = g;
+    if (!pd_ui_battle_buttons_show(ui, s) || !g) {
+        ui->battleChoosingMove = ui->battleChoosingMon = false;
+        return;
+    }
+    bool busy = busy_now(ui);
+    bool hints = ui_battle_info_on(ui) && (!ui->settings || !ui->settings->hideHints);
+    const struct pd_battle_mon* you = &s->battlers[PD_POS_PLAYER_LEFT];
+    int m = 4;
+    if (ui->battleChoosingMove || ui->battleChoosingMon) {
+        // The list down the right side, CANCEL under it.
+        int lw = c->w * 45 / 100, rowH = ui->battleChoosingMove ? 36 : 30;
+        // On a short canvas the moves' cards shrink to fit their four (never under the party rows' height).
+        int fitH = (c->h - 2 * m - 24) / PD_NUM_MOVES - GAP;
+        if (ui->battleChoosingMove && fitH < rowH) rowH = fitH < 26 ? 26 : fitH;
+        if (lw < 180) lw = 180;
+        if (lw > 240) lw = 240;
+        if (lw > c->w - 2 * m) lw = c->w - 2 * m;
+        int x = c->w - m - lw, y = m;
+        if (ui->battleChoosingMove) {
+            for (int i = 0; i < PD_NUM_MOVES; i++, y += rowH + GAP)
+                move_card(ui, c, g, x, y, lw, rowH, you->moves[i], you->pp[i], &s->battlers[PD_POS_OPPONENT_LEFT], i, busy, hints);
+        } else {
+            int best = hints ? ui_recommended_switch(s) : -1, out = ui_out_slots(s);
+            int fit = (c->h - 2 * m - 24 - GAP) / (rowH + GAP);
+            for (int i = 0; i < s->partyCount && i < fit; i++, y += rowH + GAP)
+                party_row(ui, c, g, &s->party[i], i, x, y, lw, rowH, i == best, (out >> i) & 1, busy);
+        }
+        button(ui, c, x, y, lw, 24, "CANCEL", 1, RUN_BLUE, RUN_BLUE_DARK, HIT_BATTLE_CANCEL, !busy);
+        ui->startId = HIT_BATTLE_CANCEL;
+        return;
+    }
+    int bw = c->w * 24 / 100, bh = 26;
+    if (bw < 96) bw = 96;
+    if (bw > 132) bw = 132;
+    int x = c->w - m - bw, y = m;
+    // FIGHT carries the Pokémon that's out, as the BATTLE tab's does.
+    if (busy) save_rect(c, x, y, bw, bh + 6);
+    ui_platinum(ui, c, x, y, bw, bh + 6, FIGHT_RED, FIGHT_RED_DARK, busy ? -1 : HIT_BATTLE_FIGHT);
+    int fw = pd_text_width("FIGHT") * 2, iconW = PD_ICON + 4, fx = x + (bw - fw - iconW) / 2;
+    if (pd_draw_mon_icon(c, g, you->species, fx, y + (bh + 6 - PD_ICON) / 2, false)) fx += iconW;
+    else fx += iconW / 2;
+    pd_text_scaled(c, fx, y + (bh + 6 - PD_FONT_HEIGHT * 2) / 2 + 2, "FIGHT", 0xFFFFFF, LABEL_SHADOW, 2);
+    if (busy) ui_fade_rect(c, saved, x, y, bw, bh + 6, DISABLED_ALPHA);
+    y += bh + 6 + GAP;
+    button(ui, c, x, y, bw, bh, "POKéMON", 1, MON_GREEN, MON_GREEN_DARK, HIT_BATTLE_POKEMON, !busy);
+    y += bh + GAP;
+    // RUN: a trainer battle can't be run from.
+    button(ui, c, x, y, bw, bh, "RUN", 1, RUN_BLUE, RUN_BLUE_DARK, HIT_BATTLE_RUN, !busy && !s->isTrainer);
+    ui->startId = HIT_BATTLE_FIGHT;
 }

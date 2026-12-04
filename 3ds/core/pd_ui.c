@@ -800,6 +800,9 @@ static void act(struct pd_ui* ui, int id) {
         ui->action = PD_ACTION_SETTINGS_CHANGED;
     } else if (id == HIT_SETTING + SETTING_PER_GAME) {
         ui->action = PD_ACTION_PER_GAME;
+    } else if (id == HIT_SETTING + SETTING_BATTLE_BUTTONS) {
+        ui->settings->battleButtonsOff = !ui->settings->battleButtonsOff;
+        ui->action = PD_ACTION_SETTINGS_CHANGED;
     } else if (id == HIT_SETTING + SETTING_GAME_LOOK) {
         ui->action = PD_ACTION_GAME_LOOK;
     } else if (id == HIT_SETTING + SETTING_PRESET) {

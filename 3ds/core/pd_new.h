@@ -31,6 +31,7 @@ enum pd_new_feature {
     PD_NEW_RECAP,       // SETTINGS > APP > RECAP ON START (WHERE WAS I on a game's start after a break)
     PD_NEW_BATTLE_CALC, // damage ranges on the moves and the battle wing's CATCH (LAYOUT > BATTLE RIGHT WING)
     PD_NEW_BUTTON_PROFILES, // a game's OPTIONS > GAME BUTTONS (its own buttons) and CONTROLS > BUTTON PROMPTS
+    PD_NEW_BATTLE_BUTTONS, // the desktop host's SETTINGS > BATTLE BUTTONS (FIGHT / POKéMON / RUN over the game)
     PD_NEW_COUNT
 };
 

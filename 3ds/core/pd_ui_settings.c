@@ -493,6 +493,11 @@ static void full_rows(struct pd_ui* ui, struct pd_canvas* c, const struct pd_gam
         }
     }
     if (host->hasHud) setting(ui, c, ix, &y, iw, SETTING_HUD, "HUD", on_off(st->hud));
+    if (host->hasBattleButtons) {
+        int ry = y;
+        setting(ui, c, ix, &y, iw, SETTING_BATTLE_BUTTONS, "BATTLE BUTTONS", on_off(!st->battleButtonsOff));
+        if (host->newTags & (1u << PD_NEW_BATTLE_BUTTONS)) ui_new_badge(c, ix, ry, "BATTLE BUTTONS");
+    }
     page_row(ui, c, ix, &y, iw, SETTING_PAGE_DISPLAY, "DISPLAY OPTIONS");
     if (host->hasCompanionView)
         setting(ui, c, ix, &y, iw, SETTING_VIEW, "COMPANION VIEW", pd_companion_view_name(st->companionView));
@@ -765,6 +770,8 @@ void ui_settings_tab(struct pd_ui* ui, struct pd_canvas* c, const struct pd_game
     if (host && host->hasCompanionView)
         setting(ui, c, ix, &y, iw, SETTING_VIEW, "COMPANION VIEW", pd_companion_view_name(st->companionView));
     if (host && host->hasHud) setting(ui, c, ix, &y, iw, SETTING_HUD, "HUD", st->hud ? "ON" : "OFF");
+    if (host && host->hasBattleButtons)
+        setting(ui, c, ix, &y, iw, SETTING_BATTLE_BUTTONS, "BATTLE BUTTONS", st->battleButtonsOff ? "OFF" : "ON");
     if (host && host->hasPerf) setting(ui, c, ix, &y, iw, SETTING_PERF, "FPS / CPU", st->showPerf ? "ON" : "OFF");
     if (host && host->hasUpdateCheck)
         setting(ui, c, ix, &y, iw, SETTING_UPDATES, "CHECK FOR UPDATES", st->updateCheck ? "ON" : "OFF");
