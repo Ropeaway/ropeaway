@@ -78,6 +78,8 @@ be checked on a real high-DPI screen. With xBRZ on, the GBA / GB wings' Pokemon 
 the canvas drew over an icon afterwards (the held item mark) is found by diffing against `under` and put back on top.
 DS and PC fan game wings don't do this yet.
 
+**DOCKED** (2026-12-04, `linux/docked.h` pure + `test_docked.c`, `docked_screen.c`, settings.ini `docked`, 0 AUTO / 1 ON / 2 OFF): AUTO = the window's display is external **and** a controller is connected (`docked_now()` in main.c, re-read every 2 s). External on Windows is `QueryDisplayConfig`'s output technology for the path whose source position equals `SDL_GetDisplayBounds` (INTERNAL / DISPLAYPORT_EMBEDDED / UDI_EMBEDDED are built in; that TU sets `_WIN32_WINNT` 0x0601 itself since the host builds for Vista). On Linux it's `/sys/class/drm` (an external connector enabled and no eDP / LVDS / DSI enabled), because SDL doesn't say which connector a display is. `--docked` / `--handheld` / `POCKET_DOCKED=1|0` force it for a run; `POCKET_SCREEN_EXTERNAL=1|0` fakes the screen for tests. The DS frontend asks `pd_ds_docked()` every frame and switches between `layout=` and `dockedlayout=` (WINGS by default) in ds-settings.ini; `lay` points at the one in use, so every DS LAYOUT step / picker edits the active pick. `pd_ds_layout_load/save` take `docked`. The controller stylus (`pocket_stylus`) shares touchX / touchY with SELECT + D-pad; while it shows it counts as `touchWanted` (floats the touch screen in ONE SCREEN / WINGS / PIP) and R3 is its press, not DS LAYOUT's. Tests: `POCKET_DS_STICK=frame:x:y:frames`; the log prints `DS DOCKED on|off, layout X` and `DS STYLUS x,y`. The host's pd_menu rows take `PD_MENU_NEW` ("\x04") before a label for a NEW tag.
+
 ## RetroAchievements (linux/ra.c)
 
 - rc_client as on Android (softcore). Its server calls run on SDL threads through `http_post` (WinHTTP, or curl reading the body from a 0600 temp file so a password never shows in `ps`); the answers wait in a queue that `ra_pump` delivers from `events()`, so they always land on the main thread, between frames.
@@ -296,6 +298,6 @@ keeps `struct game_grid`: `grid.theme` NULL or CLASSIC draws `game_grid.c`'s gri
 `game_grid_themed.c` (SHELF for SHOWCASE / CAROUSEL: one row, `scrollY` is the sideways scroll; LIST for RETRO).
 The host draws the art in `art[]`, which now carries `clipX` / `clipW` too (a row slides past the window's edges).
 The clock and battery come from the host each frame (`grid_status`, `POCKET_CLOCK` pins the time for a headless
-look). Desktop menu rows can carry the NEW tag with `PD_MENU_NEW` at the end of the label. Looks without a ROM:
+look). Its row carries the NEW tag (`PD_MENU_NEW` before the label). Looks without a ROM:
 `PD_THEME_SHOTS=<dir> linux/build/linux-app-theme-test` writes every theme, light and dark, at four canvas sizes.
 Theme names and art are the app's own: no console maker's look, marks or sounds.
