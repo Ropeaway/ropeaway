@@ -557,7 +557,8 @@ static void act(struct pd_ui* ui, int id) {
             enum pd_action a = ui->overlay == PD_OVERLAY_CONFIRM_SAVE ? PD_ACTION_SAVE_STATE
                 : ui->overlay == PD_OVERLAY_CONFIRM_LOAD ? PD_ACTION_LOAD_STATE
                 : ui->overlay == PD_OVERLAY_CONFIRM_LEAVE ? PD_ACTION_LEAVE_GAME
-                : ui->overlay == PD_OVERLAY_CONFIRM_RESTART ? PD_ACTION_RESTART_GAME : PD_ACTION_NONE;
+                : ui->overlay == PD_OVERLAY_CONFIRM_RESTART ? PD_ACTION_RESTART_GAME
+                : ui->overlay == PD_OVERLAY_CONFIRM_HATCH ? PD_ACTION_QUICK_HATCH : PD_ACTION_NONE;
             close_overlay(ui, a);
         } else if (id == HIT_NO || id == HIT_SCRIM) {
             close_overlay(ui, PD_ACTION_NONE);
@@ -622,6 +623,7 @@ static void act(struct pd_ui* ui, int id) {
                id == HIT_SETTING + SETTING_RUN_INDOORS || id == HIT_SETTING + SETTING_HINTS || id == HIT_SETTING + SETTING_ONE_TAP ||
                id == HIT_SETTING + SETTING_LEVEL_CAP || id == HIT_SETTING + SETTING_INSTANT_TEXT ||
                id == HIT_SETTING + SETTING_REUSABLE_TMS || id == HIT_SETTING + SETTING_TRADE_EVOS ||
+               id == HIT_SETTING + SETTING_QUICK_HATCH ||
                id == HIT_SETTING + SETTING_FOE_IVS || id == HIT_SETTING + SETTING_BATTLE_INFO ||
                id == HIT_SETTING + SETTING_BATTLE_VIEW || id == HIT_SETTING + SETTING_BATTLE_FOCUS) {
         struct pd_settings* st = ui->settings;
@@ -631,6 +633,7 @@ static void act(struct pd_ui* ui, int id) {
             : id == HIT_SETTING + SETTING_LEVEL_CAP ? &st->levelCap : id == HIT_SETTING + SETTING_INSTANT_TEXT ? &st->instantText
             : id == HIT_SETTING + SETTING_REUSABLE_TMS ? &st->reusableTms
             : id == HIT_SETTING + SETTING_TRADE_EVOS ? &st->tradeEvolutions
+            : id == HIT_SETTING + SETTING_QUICK_HATCH ? &st->quickHatch
             : id == HIT_SETTING + SETTING_FOE_IVS ? &st->foeIvs : id == HIT_SETTING + SETTING_BATTLE_INFO ? &st->battleInfo
             : id == HIT_SETTING + SETTING_BATTLE_VIEW ? &st->battleViewInfo
             : id == HIT_SETTING + SETTING_BATTLE_FOCUS ? &st->battleFocus : &st->oneTapMoves;
@@ -657,6 +660,8 @@ static void act(struct pd_ui* ui, int id) {
         ui->action = PD_ACTION_ITEM_TAKE;
     } else if (id == HIT_SUMMARY_EVOLVE) {
         ui->action = PD_ACTION_TRADE_EVOLVE;
+    } else if (id == HIT_SUMMARY_HATCH) {
+        ui->overlay = PD_OVERLAY_CONFIRM_HATCH;
     } else if (id == HIT_BACK) {
         pd_ui_back(ui);
     } else if (id >= HIT_BAG_TAB && id < HIT_BAG_LIST) {

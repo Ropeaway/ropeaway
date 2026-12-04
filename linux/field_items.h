@@ -20,6 +20,9 @@ enum item_result {
   ITEM_FAILED,       // the game's code isn't where the config says, or a call didn't return
   ITEM_NO_EVOLUTION, // TRADE EVOLUTIONS: it doesn't evolve by trading now
   ITEM_MOVED,        // ... the party changed under the summary
+  ITEM_NOT_EGG,      // QUICK HATCH: it isn't an Egg (or is a Bad Egg)
+  ITEM_EGG_AHEAD,    // ... an Egg higher in the party is ready and would hatch instead
+  ITEM_HATCHING,     // ... set: it hatches on the next step
 };
 
 /* REPEL's kinds, weakest first (QuickMenuSettings.kt's REPEL_KINDS): item id, steps. */
@@ -65,6 +68,18 @@ bool trade_evo_targets(struct mCore *core, const struct pd_config *cfg, const ui
  * field back when it ends. */
 enum item_result trade_evolve(struct mCore *core, const struct pd_config *cfg, const uint8_t *rom, size_t len,
                               int slot, uint32_t personality, bool busy, bool battle);
+/* QUICK HATCH (QuickHatch.kt): where this ROM keeps SaveBlock1's daycare step counter, or 0 where HATCH isn't offered.
+ * Retail Emerald in every language and its Kaizo / randomized builds (English's save layout), not the rebuilds whose
+ * SaveBlock1 moved (Legacy, Recharged) or Ruby / Sapphire. */
+uint32_t quick_hatch_counter_off(const struct pd_game *game);
+/* ... and this ROM has the field functions and the party's GetMonData / SetMonData where the config says. */
+bool quick_hatch_supported(const struct pd_game *game, const uint8_t *rom, size_t len);
+/* Makes party slot [slot] ([personality]), an Egg, hatch on the player's next step, the game's own way: its egg cycles
+ * (MON_DATA_FRIENDSHIP) to 0 through SetMonData and the daycare's step counter to 254, so TryProduceOrHatchEgg starts
+ * the hatch on the next step. Refused when an Egg ahead of it is already at 0 (that one would hatch instead).
+ * ITEM_HATCHING when set. Between frames, on the free field. */
+enum item_result quick_hatch(struct mCore *core, const struct pd_game *game, const uint8_t *rom, size_t len, int slot,
+                             uint32_t personality, bool busy, bool battle);
 /* What happened, in the app's words (ItemsScreen.kt's itemUseMessage). */
 const char *item_reason(enum item_result r);
 
