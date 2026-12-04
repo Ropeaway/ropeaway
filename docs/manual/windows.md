@@ -1464,9 +1464,9 @@ which game and revision it found, and which ones the companion reads.
 ## Nintendo 3DS games
 
 A build with 3DS games plays a few Nintendo 3DS games on Azahar, in the same
-program and the same game list. This is the first step: the games play with
-both screens, and the companion, the HUD, save states, fast forward and the
-`DS LAYOUT` views come in the next versions.
+program and the same game list. The games play with both screens in the
+layout you pick, with save states and fast forward. The companion, the HUD and
+the field camera come in the next versions.
 
 The games it plays are the US carts of Pokémon X and Y, Omega Ruby and Alpha
 Sapphire (revision 2) and Sun and Moon, and X Legacy and Y Legacy (1.0). A US
@@ -1482,9 +1482,7 @@ What you need:
 - A graphics card with OpenGL 4.3, which any PC from the last ten years has.
   Without it the game draws with the slower software renderer.
 
-The two screens fill the window together: the touch screen under the top one,
-or beside it in a wide window. Click or tap the touch screen as you would with
-the stylus. The controls:
+Click or tap the touch screen as you would with the stylus. The controls:
 
 | 3DS | Controller | Keyboard |
 | --- | --- | --- |
@@ -1497,6 +1495,60 @@ the stylus. The controls:
 
 Escape or the Guide button closes the game and brings back the game list.
 `F11` and Alt+Enter still switch to full screen.
+
+### Where the screens go
+
+The 3DS has its own six layouts, kept in `DATA\n3ds-settings.ini`:
+
+| Layout | What you see |
+| --- | --- |
+| `BOTH SCREENS` | Both screens as large as they fit, the touch screen under the top one, or beside it in a wide window. The first pick. |
+| `ONE SCREEN` | The top screen alone. The touch screen comes in over it when you want it. |
+| `PICTURE IN PICTURE` | The top screen, with the touch screen small in its corner. |
+| `LARGE + SMALL` | The top screen large, the touch screen small beside it. |
+| `STACKED` | The touch screen under the top one, as on the 3DS. |
+| `SIDE BY SIDE` | The two screens next to each other, the same height. |
+
+To change it, tap R3 (V on a keyboard) for the next layout, or hold SELECT
+(Backspace) and press RT or LT (Space or Tab) for the next or the one before.
+The `DS LAYOUT` and `DS LAYOUT BACK` hotkeys do the same.
+
+`SWAP SCREENS` (RT, Space, or SELECT + R3) trades the two screens' places: in
+`ONE SCREEN` you then see the touch screen alone, and in `PICTURE IN PICTURE`
+and `LARGE + SMALL` the touch screen becomes the large one. LT (Tab) brings the
+touch screen in over the top one, and out again, in `ONE SCREEN` and
+`PICTURE IN PICTURE`.
+
+When `ZOOM IN` and `ZOOM OUT` sit on RT and LT (the first `HOTKEYS`), RT and LT
+change the layout only with SELECT held. Set them to `USUAL USE` for the
+swap and the touch screen above.
+
+### The controller stylus
+
+Push the right stick and a pointer appears on the touch screen. In a layout
+that hides the touch screen, it comes in over the top one while the pointer
+shows. Press R3 to touch where it points, and hold R3 to drag. The pointer
+fades three seconds after you last move it, and R3 changes the layout again.
+
+When `DOCKED` is on (`SETTINGS` > `SCREEN`), a 3DS game keeps a layout of its
+own for the TV, `ONE SCREEN` at first, so the top screen fills the TV and the
+touch screen comes in with the pointer.
+
+### Save states and fast forward
+
+A 3DS game has one state slot, in `DATA\states`. Use the `SAVE STATE` and
+`LOAD STATE` hotkeys, or F5 and F7 on a keyboard. A state never touches the
+game's own save. When the game is reading its files, the state waits a moment
+and then saves.
+
+L3 (the `FF TOGGLE` hotkey, K on a keyboard) turns fast forward on and off, at
+your `FF SPEED`. `MUTE` silences the game.
+
+### Looks
+
+`SHADER`, `COLORS` and `PRESET` apply to 3DS games too. A game that keeps its
+own look (`LOOK: THIS GAME`, set from a DS or GBA game with the same file name)
+wears it.
 
 A 3DS game keeps its save where the 3DS itself keeps it on its SD card, inside
 `DATA\n3ds\sdmc\Nintendo 3DS\...\title\00040000\<game>\data\00000001\main`:

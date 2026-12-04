@@ -1,9 +1,10 @@
 // GPL-3.0. The SDL host's 3DS games (POCKET_AZAHAR): one cart from the game list played on Azahar (n3ds_core.h), its two
-// screens placed in the window, the keyboard, pads and mouse as the 3DS's buttons, circle pad and stylus. The first
-// step of the Android app's 3DS wing on the desktop: the DS frontend's layouts, states, fast-forward, the companion and
-// the field camera come next.
+// screens placed in the window by 3DS LAYOUT (n3ds_layout.h), the keyboard, pads and mouse as the 3DS's buttons, circle
+// pad and stylus, the right stick as a stylus too (docked.h), states, fast-forward and the HOTKEYS, and the SHADER /
+// COLORS look (this game's own when it keeps one). The companion and the field camera come next.
 #include "n3ds_cart.h"
 #include "n3ds_core.h"
+#include "n3ds_layout.h"
 
 #include <SDL.h>
 
@@ -18,25 +19,48 @@
 #include <fstream>
 #include <string>
 #include <vector>
+#ifdef _WIN32
+#include <io.h>
+#else
+#include <unistd.h>
+#endif
+
+#include "../docked.h"
+#include "../game_look.h"
+#include "../shader.h"
+#include "../slang.h"
 
 extern "C" {
+#include "pd_canvas.h"
 #include "pd_png.h"
 }
 
 namespace fs = std::filesystem;
 
-// The host's hooks (main.c), as the DS frontend has them: its controller bookkeeping, its own keys (FULLSCREEN: F11,
-// Alt+Enter, L3 + R3; true = taken), its present (screenshot, DISPLAY ORIENTATION) and a window point (0..1) turned
-// back into drawing pixels; BUTTON LAYOUT XBOX (the bottom face button is A).
+// The host's hooks (main.c), as the DS frontend has them: its controller bookkeeping, its own keys (FULLSCREEN and the
+// HOTKEYS; true = taken), the HOTKEYS' actions since the last frame (bits of main.c's HOTKEY_ACTIONS), its present
+// (screenshot, DISPLAY ORIENTATION), a window point (0..1) turned back into drawing pixels, BUTTON LAYOUT XBOX (the
+// bottom face button is A), DOCKED (NULL = a handheld), FF SPEED (percent, 0 = MAX) and SHADER / COLORS / PRESET.
 extern "C" {
 void (*pd_n3ds_device_event)(const SDL_Event*) = nullptr;
 bool (*pd_n3ds_host_event)(const SDL_Event*) = nullptr;
+unsigned (*pd_n3ds_host_actions)(void) = nullptr;
 void (*pd_n3ds_present)(void) = nullptr;
 void (*pd_n3ds_point)(float, float, float*, float*) = nullptr;
+bool (*pd_n3ds_docked)(void) = nullptr;
 int pd_n3ds_xbox_layout = 0;
+int pd_n3ds_ff_speed = 300;
+int pd_n3ds_shader = 0, pd_n3ds_colors = 0;
+char pd_n3ds_preset[200] = "";
 }
 
 namespace {
+
+// The HOTKEYS' actions this loop knows (main.c's HOTKEY_ACTIONS, by number).
+enum : unsigned {
+  ACT_FF = 1u << 3, ACT_SAVE = 1u << 4, ACT_LOAD = 1u << 5, ACT_LAYOUT_NEXT = 1u << 8, ACT_LAYOUT_BACK = 1u << 9,
+  ACT_SWAP = 1u << 10, ACT_ZOOM_IN = 1u << 11, ACT_ZOOM_OUT = 1u << 12, ACT_MUTE = 1u << 22,
+};
 
 uint32_t keyboard_bit(SDL_Keycode k) {
   switch (k) {
@@ -83,36 +107,57 @@ uint32_t pad_bit(int b) {
   }
 }
 
-struct Box {
-  float x = 0, y = 0, w = 0, h = 0;
-  bool contains(float px, float py) const { return px >= x && py >= y && px < x + w && py < y + h; }
-};
-// Both screens as large as the window allows: the touch screen under the top one, or beside it when that's larger
-// (a wide window). Each keeps its shape; the pair is centred.
-struct Placement {
-  Box top, bottom;
-};
-Placement place(int w, int h) {
-  const float stacked = std::min(float(w) / n3ds::TOP_W, float(h) / (n3ds::TOP_H + n3ds::BOTTOM_H));
-  const float side = std::min(float(w) / (n3ds::TOP_W + n3ds::BOTTOM_W), float(h) / n3ds::TOP_H);
-  Placement p;
-  if (stacked >= side) {
-    const float s = stacked, x0 = (w - n3ds::TOP_W * s) / 2, y0 = (h - (n3ds::TOP_H + n3ds::BOTTOM_H) * s) / 2;
-    p.top = {x0, y0, n3ds::TOP_W * s, n3ds::TOP_H * s};
-    p.bottom = {x0 + (n3ds::TOP_W - n3ds::BOTTOM_W) * s / 2, y0 + n3ds::TOP_H * s, n3ds::BOTTOM_W * s, n3ds::BOTTOM_H * s};
-  } else {
-    const float s = side, x0 = (w - (n3ds::TOP_W + n3ds::BOTTOM_W) * s) / 2, y0 = (h - n3ds::TOP_H * s) / 2;
-    p.top = {x0, y0, n3ds::TOP_W * s, n3ds::TOP_H * s};
-    p.bottom = {x0 + n3ds::TOP_W * s, y0, n3ds::BOTTOM_W * s, n3ds::BOTTOM_H * s};
-  }
-  return p;
-}
-
 std::string stamp_now() {
   const std::time_t t = std::time(nullptr);
   char s[32];
   std::strftime(s, sizeof s, "%Y%m%d-%H%M%S", std::localtime(&t));
   return s;
+}
+
+// Written whole or not at all: a .tmp, flushed to the disk, moved over the file in one step (on Windows too).
+bool atomic_file(const fs::path& path, const uint8_t* data, size_t size) {
+  fs::path temp = path;
+  temp += ".tmp";
+#ifdef _WIN32
+  FILE* f = _wfopen(temp.c_str(), L"wb");
+#else
+  FILE* f = std::fopen(temp.c_str(), "wb");
+#endif
+  if (!f) return false;
+  bool ok = std::fwrite(data, 1, size, f) == size;
+#ifdef _WIN32
+  if (std::fflush(f) || _commit(_fileno(f))) ok = false;
+#else
+  if (std::fflush(f) || fsync(fileno(f))) ok = false;
+#endif
+  if (std::fclose(f)) ok = false;
+  std::error_code ec;
+  if (ok) {
+    fs::rename(temp, path, ec);
+    if (!ec) return true;
+  }
+  fs::remove(temp, ec);
+  return false;
+}
+
+// DATA/n3ds-settings.ini: 3DS LAYOUT, handheld and DOCKED (the TV's own pick, docked.h).
+struct Prefs {
+  int layout = n3ds::L_BOTH, dockedLayout = n3ds::L_ONE;
+};
+Prefs load_prefs(const fs::path& path) {
+  Prefs p;
+  std::ifstream f(path);
+  for (std::string line; std::getline(f, line);) {
+    int v = -1;
+    if (std::sscanf(line.c_str(), "layout=%d", &v) == 1 && v >= 0 && v < n3ds::L_COUNT) p.layout = v;
+    else if (std::sscanf(line.c_str(), "dockedlayout=%d", &v) == 1 && v >= 0 && v < n3ds::L_COUNT) p.dockedLayout = v;
+  }
+  return p;
+}
+bool save_prefs(const fs::path& path, const Prefs& p) {
+  const std::string text = "# 3DS preferences\nlayout=" + std::to_string(p.layout) +
+                           "\ndockedlayout=" + std::to_string(p.dockedLayout) + "\n";
+  return atomic_file(path, reinterpret_cast<const uint8_t*>(text.data()), text.size());
 }
 
 struct Texture {
@@ -121,10 +166,10 @@ struct Texture {
   ~Texture() {
     if (p) SDL_DestroyTexture(p);
   }
-  bool fit(SDL_Renderer* r, int width, int height) {
+  bool fit(SDL_Renderer* r, int width, int height, Uint32 format = SDL_PIXELFORMAT_ARGB8888) {
     if (p && w == width && h == height) return true;
     if (p) SDL_DestroyTexture(p);
-    p = SDL_CreateTexture(r, SDL_PIXELFORMAT_ARGB8888, SDL_TEXTUREACCESS_STREAMING, width, height);
+    p = SDL_CreateTexture(r, format, SDL_TEXTUREACCESS_STREAMING, width, height);
     w = width, h = height;
     return p != nullptr;
   }
@@ -150,6 +195,57 @@ std::vector<Press> script(const char* env, bool taps) {
     if (*s == ',') s++;
   }
   return out;
+}
+// POCKET_N3DS_ACTIONS=FRAME:ACTION,... (HOTKEY_ACTIONS numbers, as the host's hotkeys send them) and
+// POCKET_N3DS_STICK=FRAME:X:Y:FRAMES,... (the right stick, -1..1): headless hotkeys and controller stylus.
+std::vector<std::pair<int, int>> action_script() {
+  std::vector<std::pair<int, int>> out;
+  const char* s = std::getenv("POCKET_N3DS_ACTIONS");
+  int at = 0, a = 0, used = 0;
+  while (s && std::sscanf(s, "%d:%d%n", &at, &a, &used) == 2) {
+    out.push_back({at, a});
+    s += used;
+    if (*s != ',') break;
+    s++;
+  }
+  return out;
+}
+struct Stick {
+  int at, n;
+  float x, y;
+};
+std::vector<Stick> stick_script() {
+  std::vector<Stick> out;
+  const char* s = std::getenv("POCKET_N3DS_STICK");
+  Stick st{};
+  int used = 0;
+  while (s && std::sscanf(s, "%d:%f:%f:%d%n", &st.at, &st.x, &st.y, &st.n, &used) == 4) {
+    out.push_back(st);
+    s += used;
+    if (*s != ',') break;
+    s++;
+  }
+  return out;
+}
+
+// The controller stylus's pointer: a white ring in a black one, filled red while R3 presses (the DS frontend's).
+void draw_stylus(SDL_Renderer* r, int cx, int cy, int radius, bool down) {
+  auto ring = [&](int rad, int width, uint32_t rgb) {
+    SDL_SetRenderDrawColor(r, uint8_t(rgb >> 16), uint8_t(rgb >> 8), uint8_t(rgb), 255);
+    const int in = std::max(0, rad - width);
+    for (int dy = -rad; dy <= rad; dy++)
+      for (int dx = -rad; dx <= rad; dx++) {
+        const int d = dx * dx + dy * dy;
+        if (d <= rad * rad && (in == 0 || d > in * in)) SDL_RenderDrawPoint(r, cx + dx, cy + dy);
+      }
+  };
+  const int w = std::max(2, radius / 4);
+  ring(radius + w, w, 0);
+  ring(radius, w, 0xffffff);
+  if (down) {
+    ring(radius - w, w, 0);
+    ring(radius - 2 * w, radius, 0xe8403c);
+  }
 }
 
 }  // namespace
@@ -206,26 +302,85 @@ extern "C" int pd_n3ds_run(const char* rom, const char* root, int limit, const c
   std::fprintf(stderr, "3DS: %s (%016llx) on %s\n", n3ds::title_of(header.titleId) ? n3ds::title_of(header.titleId) : "homebrew",
                (unsigned long long)header.titleId, core->rendererName());
 
-  Texture tex[2];
+  // 3DS LAYOUT (DATA/n3ds-settings.ini), DOCKED's own pick while docked.
+  const fs::path config = data / "n3ds-settings.ini";
+  Prefs prefs = load_prefs(config);
+  if (const char* v = std::getenv("POCKET_N3DS_LAYOUT")) prefs.layout = prefs.dockedLayout = std::clamp(std::atoi(v), 0, n3ds::L_COUNT - 1);
+  bool docked = pd_n3ds_docked && pd_n3ds_docked();
+  int* lay = docked ? &prefs.dockedLayout : &prefs.layout;
+  std::fprintf(stderr, "3DS DOCKED %s, layout %s\n", docked ? "on" : "off", n3ds::layout_name(*lay));
+
+  // SHADER / COLORS: this game's own look (DATA/game-looks, as GBA and DS games keep theirs), else the usual one.
+  const std::string filename = n3ds::utf8(romPath.filename());
+  char lookPath[1100];
+  game_look_path(lookPath, sizeof lookPath, root, filename.c_str());
+  game_look look{pd_n3ds_shader, pd_n3ds_colors, 0, 1, 100, {0}};
+  std::snprintf(look.preset, sizeof look.preset, "%s", pd_n3ds_preset);
+  game_look_load(lookPath, &look);
+  const std::string preset = look.shader == POCKET_SHADER_PRESET && look.preset[0]
+                                 ? n3ds::utf8(data / "shaders" / fs::u8path(look.preset)) : std::string();
+  pocket_slang_use(preset.c_str());
+  pocket_shader_set(look.shader, look.colors, true);
+
+  // States: DATA/states/<cart file>.ss, one slot. A state holds the running game, never the save (that's the
+  // emulated SD card's, under DATA/n3ds).
+  const fs::path statePath = data / "states" / fs::u8path(filename + ".ss");
+
+  Texture tex[2], toastTex;
   const auto keys = script("POCKET_N3DS_KEYS", false), taps = script("POCKET_N3DS_TAPS", true);
+  const auto actions = action_script();
+  const auto sticks = stick_script();
+  const bool headless = limit > 0;
   uint32_t held = 0, padHeld = 0;
-  float leftX = 0, leftY = 0;
+  float leftX = 0, leftY = 0, rightX = 0, rightY = 0;
   bool mouseDown = false, done = false;
+  bool swapped = false, touchByHand = false, fastForward = false, muted = false;
+  bool r3Down = false, r3Stylus = false;
+  pocket_stylus stylus{};
+  uint32_t stylusTick = SDL_GetTicks();
+  int stateWant = 0, stateTries = 0;  // 1 save, 2 load: tried after each frame until the game isn't busy
+  std::string toast;
+  uint32_t toastUntil = 0;
+  auto showToast = [&](const std::string& text) {
+    toast = text;
+    toastUntil = SDL_GetTicks() + 1500;
+    std::fprintf(stderr, "3DS: %s\n", text.c_str());
+  };
+  auto stepLayout = [&](int step) {
+    *lay = n3ds::layout_step(*lay, step);
+    if (!save_prefs(config, prefs)) std::fprintf(stderr, "3DS: can't write %s\n", n3ds::utf8(config).c_str());
+    showToast(n3ds::layout_name(*lay));
+  };
+  auto setSpeed = [&]() { core->setSpeed(fastForward ? pd_n3ds_ff_speed : 100); };
   int frame = 0;
-  Placement lastPlace{};
+  n3ds::Placement lastPlace{};
   int outW = 0, outH = 0;
   auto lastFps = std::chrono::steady_clock::now();
 
   while (!done && (!keepRunning || keepRunning())) {
+    unsigned act = 0;
     SDL_Event e;
     while (SDL_PollEvent(&e)) {
       if (pd_n3ds_host_event && pd_n3ds_host_event(&e)) continue;
       switch (e.type) {
         case SDL_QUIT: done = true; break;
-        case SDL_KEYDOWN:
-          if (e.key.keysym.sym == SDLK_ESCAPE) done = true;  // back to the game list (the host's menu comes later)
-          held |= keyboard_bit(e.key.keysym.sym);
+        case SDL_KEYDOWN: {
+          const SDL_Keycode k = e.key.keysym.sym;
+          if (k == SDLK_ESCAPE) done = true;  // back to the game list (the host's menu comes later)
+          if (!e.key.repeat) {
+            const bool select = (held & n3ds::BTN_SELECT) != 0;
+            // TAB / SPACE: the touch screen in or out / SWAP SCREENS (L2 / R2's); with SELECT (BACKSPACE), the layout
+            // back / next. V: R3's tap, the next layout. K: FAST FORWARD. F5 / F7: SAVE / LOAD STATE.
+            if (k == SDLK_TAB) act |= select ? ACT_LAYOUT_BACK : 1u << 30;
+            if (k == SDLK_SPACE) act |= select ? ACT_LAYOUT_NEXT : ACT_SWAP;
+            if (k == SDLK_v) act |= ACT_LAYOUT_NEXT;
+            if (k == SDLK_k) act |= ACT_FF;
+            if (k == SDLK_F5) act |= ACT_SAVE;
+            if (k == SDLK_F7) act |= ACT_LOAD;
+          }
+          held |= keyboard_bit(k);
           break;
+        }
         case SDL_KEYUP: held &= ~keyboard_bit(e.key.keysym.sym); break;
         case SDL_CONTROLLERDEVICEADDED:
         case SDL_CONTROLLERDEVICEREMOVED:
@@ -233,17 +388,33 @@ extern "C" int pd_n3ds_run(const char* rom, const char* root, int limit, const c
           break;
         case SDL_CONTROLLERBUTTONDOWN:
           if (e.cbutton.button == SDL_CONTROLLER_BUTTON_GUIDE) done = true;
+          if (e.cbutton.button == SDL_CONTROLLER_BUTTON_RIGHTSTICK) r3Down = true;
           padHeld |= pad_bit(e.cbutton.button);
           break;
-        case SDL_CONTROLLERBUTTONUP: padHeld &= ~pad_bit(e.cbutton.button); break;
+        case SDL_CONTROLLERBUTTONUP:
+          if (e.cbutton.button == SDL_CONTROLLER_BUTTON_RIGHTSTICK) {
+            r3Down = false;
+            // R3 let go: the stylus's press ends, or (a tap, no stylus showing) the next layout; SELECT + R3 swaps.
+            if (r3Stylus) r3Stylus = false;
+            else act |= ((held | padHeld) & n3ds::BTN_SELECT) ? ACT_SWAP : ACT_LAYOUT_NEXT;
+          }
+          padHeld &= ~pad_bit(e.cbutton.button);
+          break;
         case SDL_CONTROLLERAXISMOTION: {
           const float v = e.caxis.value / 32767.f;
+          static bool trigger[2];
           if (e.caxis.axis == SDL_CONTROLLER_AXIS_LEFTX) leftX = v;
           if (e.caxis.axis == SDL_CONTROLLER_AXIS_LEFTY) leftY = -v;
-          if (e.caxis.axis == SDL_CONTROLLER_AXIS_TRIGGERLEFT)
-            padHeld = v > 0.5f ? padHeld | n3ds::BTN_ZL : padHeld & ~n3ds::BTN_ZL;
-          if (e.caxis.axis == SDL_CONTROLLER_AXIS_TRIGGERRIGHT)
-            padHeld = v > 0.5f ? padHeld | n3ds::BTN_ZR : padHeld & ~n3ds::BTN_ZR;
+          if (e.caxis.axis == SDL_CONTROLLER_AXIS_RIGHTX) rightX = v;
+          if (e.caxis.axis == SDL_CONTROLLER_AXIS_RIGHTY) rightY = v;
+          // L2 / R2 on USUAL USE (HOTKEYS): the touch screen in or out / SWAP SCREENS, as a DS game's.
+          if (e.caxis.axis == SDL_CONTROLLER_AXIS_TRIGGERLEFT || e.caxis.axis == SDL_CONTROLLER_AXIS_TRIGGERRIGHT) {
+            const int i = e.caxis.axis == SDL_CONTROLLER_AXIS_TRIGGERRIGHT;
+            const bool down = v > 0.5f;
+            if (down && !trigger[i]) act |= ((held | padHeld) & n3ds::BTN_SELECT) ? (i ? ACT_LAYOUT_NEXT : ACT_LAYOUT_BACK)
+                                                                             : (i ? ACT_SWAP : 1u << 30);
+            trigger[i] = down;
+          }
           break;
         }
         case SDL_MOUSEBUTTONDOWN:
@@ -264,9 +435,10 @@ extern "C" int pd_n3ds_run(const char* rom, const char* root, int limit, const c
           const float nx = ww > 0 ? float(wx) / ww : 0, ny = wh > 0 ? float(wy) / wh : 0;
           float px = nx * ow, py = ny * oh;
           if (pd_n3ds_point) pd_n3ds_point(nx, ny, &px, &py);
-          const Box& b = lastPlace.bottom;
-          if (b.contains(px, py))
-            core->setTouch(int((px - b.x) * n3ds::BOTTOM_W / b.w), int((py - b.y) * n3ds::BOTTOM_H / b.h), true);
+          int tx = 0, ty = 0;
+          // A press starts on the touch screen; a drag keeps to its edge when it leaves.
+          if (n3ds::touch_at(lastPlace.touch, int(px), int(py), e.type != SDL_MOUSEBUTTONDOWN, tx, ty))
+            core->setTouch(tx, ty, true);
           else if (e.type == SDL_MOUSEBUTTONDOWN)
             mouseDown = false;
           break;
@@ -274,13 +446,69 @@ extern "C" int pd_n3ds_run(const char* rom, const char* root, int limit, const c
         default: break;
       }
     }
+
+    // DOCKED changed (a TV plugged in or out): its own layout.
+    if (const bool now = pd_n3ds_docked && pd_n3ds_docked(); now != docked) {
+      docked = now;
+      lay = docked ? &prefs.dockedLayout : &prefs.layout;
+      showToast(std::string(docked ? "DOCKED: " : "HANDHELD: ") + n3ds::layout_name(*lay));
+    }
+
+    for (const auto& a : actions)
+      if (a.first == frame) act |= a.second >= 0 && a.second < 31 ? 1u << a.second : 0;
+    act |= pd_n3ds_host_actions ? pd_n3ds_host_actions() : 0u;
+    const bool select = ((held | padHeld) & n3ds::BTN_SELECT) != 0;
+    if (act & (1u << 30)) {  // the touch screen in or out (ONE SCREEN and PICTURE IN PICTURE float it in)
+      touchByHand = !touchByHand;
+      showToast(touchByHand ? "TOUCH SCREEN IN" : "TOUCH SCREEN OUT");
+    }
+    if (act & (ACT_LAYOUT_NEXT | ACT_LAYOUT_BACK)) stepLayout(act & ACT_LAYOUT_NEXT ? 1 : -1);
+    // ZOOM IN / OUT (LT / RT by default): with SELECT held, the layout next / back as in a DS game. Alone they wait
+    // for the 3DS field camera.
+    if ((act & (ACT_ZOOM_IN | ACT_ZOOM_OUT)) && select) stepLayout(act & ACT_ZOOM_IN ? 1 : -1);
+    if (act & ACT_SWAP) {
+      swapped = !swapped;
+      showToast(swapped ? "SCREENS SWAPPED" : "SCREENS AS USUAL");
+    }
+    if (act & ACT_FF) {
+      fastForward = !fastForward;
+      setSpeed();
+      showToast(fastForward ? "FAST FORWARD ON" : "FAST FORWARD OFF");
+    }
+    if (act & ACT_MUTE) {
+      muted = !muted;
+      core->setVolume(muted ? 0.f : 1.f);
+      showToast(muted ? "MUTED" : "SOUND ON");
+    }
+    if (act & (ACT_SAVE | ACT_LOAD)) {
+      stateWant = act & ACT_SAVE ? 1 : 2;
+      stateTries = 0;
+    }
+
+    // The controller stylus: the right stick moves a pointer over the touch screen (a headless run counts 16 ms a
+    // frame); R3 presses it while it shows.
+    {
+      const uint32_t nowMs = SDL_GetTicks(), dt = headless ? 16 : nowMs - stylusTick;
+      stylusTick = nowMs;
+      float sx = rightX, sy = rightY;
+      for (const Stick& st : sticks)
+        if (frame >= st.at && frame < st.at + st.n) sx = st.x, sy = st.y;
+      pocket_stylus_move(&stylus, sx, sy, dt, n3ds::LAYOUT_TOUCH_W, n3ds::LAYOUT_TOUCH_H, nowMs);
+      if (r3Down && !r3Stylus && !stylus.down && pocket_stylus_press(&stylus, true, nowMs)) r3Stylus = true;
+      if (!r3Down && stylus.down) pocket_stylus_press(&stylus, false, nowMs);
+    }
+    const bool stylusShown = pocket_stylus_shown(&stylus, SDL_GetTicks());
+
     uint32_t scripted = 0;
     for (const auto& p : keys)
       if (frame >= p.at && frame < p.at + p.n) scripted |= p.mask;
     bool tapping = false;
     for (const auto& p : taps)
       if (frame >= p.at && frame < p.at + p.n) core->setTouch(p.x, p.y, tapping = true);
-    if (!tapping && !mouseDown && !taps.empty()) core->setTouch(0, 0, false);
+    if (stylus.down) core->setTouch(int(stylus.x + 0.5f), int(stylus.y + 0.5f), tapping = true);
+    static bool stylusWasDown = false;
+    if (!tapping && !mouseDown && (!taps.empty() || stylusWasDown)) core->setTouch(0, 0, false);
+    stylusWasDown = stylus.down;
     core->setButtons(held | padHeld | scripted);
     const float dead = 0.15f;
     core->setStick(std::fabs(leftX) > dead ? leftX : 0, std::fabs(leftY) > dead ? leftY : 0);
@@ -291,21 +519,94 @@ extern "C" int pd_n3ds_run(const char* rom, const char* root, int limit, const c
     }
     frame++;
 
+    // SAVE / LOAD STATE, between two frames; the game busy with a file read waits a frame (two seconds at most).
+    if (stateWant) {
+      std::string why;
+      bool ok = false;
+      if (stateWant == 1) {
+        std::vector<uint8_t> buf;
+        if (core->saveState(buf, why)) {
+          fs::create_directories(statePath.parent_path(), ec);
+          ok = atomic_file(statePath, buf.data(), buf.size());
+          if (!ok) why = "can't write " + n3ds::utf8(statePath);
+        }
+      } else {
+        std::ifstream f(statePath, std::ios::binary);
+        const std::vector<uint8_t> buf{std::istreambuf_iterator<char>(f), {}};
+        if (buf.empty()) why = "no state yet";
+        else ok = core->loadState(buf, why);
+        if (ok) setSpeed();
+      }
+      const bool busy = !ok && why.rfind("The game is busy", 0) == 0;
+      if (ok || !busy || ++stateTries > 120) {
+        if (!ok) std::fprintf(stderr, "3DS state: %s\n", why.c_str());
+        showToast(stateWant == 1 ? (ok ? "STATE SAVED" : "COULDN'T SAVE THE STATE")
+                                 : (ok ? "STATE LOADED" : why == "no state yet" ? "NO STATE YET" : "COULDN'T LOAD THE STATE"));
+        stateWant = 0;
+      }
+    }
+
     // Drawn in the renderer's own pixels, as the DS link loop does; the mouse comes back through pd_n3ds_point.
     SDL_RenderSetLogicalSize(renderer, 0, 0);
     SDL_RenderSetIntegerScale(renderer, SDL_FALSE);
     SDL_GetRendererOutputSize(renderer, &outW, &outH);
-    lastPlace = place(outW, outH);
+    lastPlace = n3ds::place(*lay, outW, outH, swapped, touchByHand || stylusShown);
     SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
     SDL_RenderClear(renderer);
-    for (int i = 0; i < 2; i++) {
+    // The large screen first, then the small one (framed when it sits inside the large one's picture, over a dim
+    // when it floats).
+    const bool touchFirst = swapped && (lastPlace.used == n3ds::L_PIP || lastPlace.used == n3ds::L_LARGE);
+    for (int n = 0; n < 2; n++) {
+      const int i = touchFirst ? 1 - n : n;
+      const DsBox& b = i ? lastPlace.touch : lastPlace.top;
+      if (!b.shown()) continue;
+      if (i == 1 && lastPlace.touchFloats) {
+        SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_BLEND);
+        SDL_SetRenderDrawColor(renderer, 0, 0, 0, 150);
+        SDL_RenderFillRect(renderer, nullptr);
+        SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_NONE);
+      }
+      if (n == 1 && (lastPlace.inset || lastPlace.touchFloats)) {
+        const int f = std::max(2, b.w / 160);
+        const SDL_Rect frameRect{b.x - f, b.y - f, b.w + 2 * f, b.h + 2 * f};
+        SDL_SetRenderDrawColor(renderer, 240, 240, 240, 255);
+        SDL_RenderFillRect(renderer, &frameRect);
+      }
       int w = 0, h = 0;
       const uint32_t* px = core->frame(i, w, h);
+      const SDL_Rect dst{b.x, b.y, b.w, b.h};
+      if (pocket_shader_active() && pocket_shader_draw(renderer, px, w, w, h, true, &dst)) continue;
       if (!tex[i].fit(renderer, w, h)) continue;
       SDL_UpdateTexture(tex[i].p, nullptr, px, w * 4);
-      const Box& b = i ? lastPlace.bottom : lastPlace.top;
-      const SDL_Rect dst{int(std::lround(b.x)), int(std::lround(b.y)), int(std::lround(b.w)), int(std::lround(b.h))};
       SDL_RenderCopy(renderer, tex[i].p, nullptr, &dst);
+    }
+    if (stylusShown && lastPlace.touch.shown()) {
+      int cx = 0, cy = 0;
+      n3ds::touch_to_window(lastPlace.touch, int(stylus.x + 0.5f), int(stylus.y + 0.5f), cx, cy);
+      draw_stylus(renderer, cx, cy, std::max(5, lastPlace.touch.w / 40), stylus.down);
+    }
+    // A toast (the layout's name, FAST FORWARD ON, STATE SAVED...): the app's text, whole pixels, top centre.
+    if (!toast.empty() && int(toastUntil - SDL_GetTicks()) > 0) {
+      const int tw = pd_text_width(toast.c_str()) + 20, th = 22;
+      std::vector<uint32_t> px(size_t(tw) * th, 0x202838);
+      pd_canvas c;
+      pd_canvas_init(&c, tw, th, px.data());
+      pd_text(&c, 10, 5, toast.c_str(), 0xf8f8f8, 0x000000);
+      if (toastTex.fit(renderer, tw, th, SDL_PIXELFORMAT_RGB888)) {
+        SDL_UpdateTexture(toastTex.p, nullptr, px.data(), tw * 4);
+        const int s = std::max(1, std::min(outW / 4 / tw, outH / 12 / th));
+        const SDL_Rect dst{(outW - tw * s) / 2, std::max(4, outH / 40), tw * s, th * s};
+        SDL_RenderCopy(renderer, toastTex.p, nullptr, &dst);
+      }
+    }
+    // POCKET_N3DS_WINDOW_SHOT: the window as drawn, at the last frame (headless checks of the layouts).
+    const char* windowShot = std::getenv("POCKET_N3DS_WINDOW_SHOT");
+    if (limit > 0 && frame >= limit && windowShot && *windowShot) {
+      std::vector<uint32_t> px(size_t(outW) * outH);
+      if (!SDL_RenderReadPixels(renderer, nullptr, SDL_PIXELFORMAT_ARGB8888, px.data(), outW * 4)) {
+        for (auto& p : px) p |= 0xFF000000u;
+        if (!pd_png_write(windowShot, outW, outH, px.data())) std::fprintf(stderr, "3DS: can't write %s\n", windowShot);
+      }
     }
     if (pd_n3ds_present) pd_n3ds_present();
     else SDL_RenderPresent(renderer);
@@ -330,6 +631,7 @@ extern "C" int pd_n3ds_run(const char* rom, const char* root, int limit, const c
     }
   }
   std::fprintf(stderr, "3DS: closed after %d frames\n", frame);
+  pocket_shader_free();
   core.reset();
   if (std::getenv("POCKET_N3DS_TRACE")) std::fprintf(stderr, "3DS: back to the host\n");
   return 0;
