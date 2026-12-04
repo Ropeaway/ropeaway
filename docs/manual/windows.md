@@ -769,7 +769,7 @@ sense on a phone (touch controls, the second screen, sign ins) are left out.
 | `MAKEOVER` | `DAY AND NIGHT` (GBA games) | |
 | `FF / SPEED` | `FF`, `FF SPEED`, `GAME SPEED`, `REWIND`, `SPEED OPTIONS` (`SCENE SPEEDS`, `FF MODE`, `FF MUSIC`) | |
 | `SOUND` | `GAME VOLUME`, `MUTE GAME` | |
-| `GAMEPLAY` | `WILD ENCOUNTERS`, `AUTO-RUN`, `RUN INDOORS`, `INSTANT TEXT`, `REUSABLE TMS`, `TRADE EVOS`, `SHINY ODDS`, `NUZLOCKE` | `LEVEL CAP` |
+| `GAMEPLAY` | `WILD ENCOUNTERS`, `AUTO-RUN`, `RUN INDOORS`, `INSTANT TEXT`, `REUSABLE TMS`, `TRADE EVOS`, `SHINY ODDS`, `NUZLOCKE`, `CHEATS` (GBA games) | `LEVEL CAP` |
 | `SCREEN` | `ASPECT`, `ZOOM`, `AUTO ZOOM IN`, `LOOK AROUND`, `HUD`, `DISPLAY OPTIONS`, `COMPANION VIEW`, `THEME`, `DARK MODE`, `FPS / CPU` | `COMPANION VIEW` adds `BATTLE WINGS`, `WINGS`, `GLASS DRAWER` and `STEP BACK` |
 | `SCREEN` > `DISPLAY OPTIONS` | `SHADER`, `COLORS`, `FILTER`, `GRID`, `DIM COMPANION`, `BACKGROUND`, `UI SIZE`, `WING ROOM`, `WING LOOK`, `STRETCH`, `REDUCE MOTION` | `FULLSCREEN`, `ORIENTATION`, `GAME TOUCH` |
 | `COMPANION` | `BATTLE INFO`, `BATTLE HINTS`, `BATTLE VIEW`, `ONE-TAP MOVES`, `FOE IVS`, `BATTLE FOCUS`, `TAB BAR` | |
@@ -786,6 +786,13 @@ pressing LT or RT until you reach it.
 
 `WILD ENCOUNTERS`, `AUTO-RUN` and `RUN INDOORS` work in every Game Boy Advance
 game whose quick menu has them, and read `N/A` in the others.
+
+`CHEATS` opens the game's cheats: the `BUILT IN` ones, your codes, and
+`ADD FROM CLIPBOARD` and `IMPORT FILE` to add more. Cheat files go in
+`DATA\cheats`, or drag one onto the window. See [Cheats](cheats.md#on-windows-and-linux).
+
+A feature new in this version carries a green `NEW` beside its row for a week
+after you first run a version that has it.
 
 ## Shaders and colours
 

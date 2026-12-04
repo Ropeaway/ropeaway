@@ -58,6 +58,9 @@ void pd_look_apply(const struct pd_game* g, const struct pd_settings* s);
 #define PD_MUTED (pd_cur->muted)
 #define PD_MUTED_SHADOW (pd_cur->mutedShadow)
 #define PD_DIVIDER (pd_cur->divider)
+// The NEW tag's pill and its letters (OptionColors.newBadge, badgeText).
+#define PD_NEW_BADGE (pd_cur->newBadge)
+#define PD_BADGE_TEXT (pd_cur->badgeText)
 // Text straight on the backdrop.
 #define PD_ON_BACKDROP (pd_cur->onBackdrop)
 #define PD_ON_BACKDROP_SHADOW (pd_cur->onBackdropShadow)

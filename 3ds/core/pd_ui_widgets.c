@@ -160,6 +160,13 @@ void ui_status_badge(struct pd_canvas* c, int x, int y, uint32_t status) {
     pd_text(c, x + 3, y - 2, label, 0xFFFFFF, PD_NO_SHADOW);
 }
 
+void ui_new_badge(struct pd_canvas* c, int x, int y, const char* label) {
+    int bx = x + pd_text_width(label) + 6, w = pd_text_width("NEW") + 8;
+    int by = y + (ROW_H - 14) / 2;
+    pd_round_rect(c, bx, by, w, 14, 3, PD_NEW_BADGE);
+    pd_text(c, bx + 4, by - 2, "NEW", PD_BADGE_TEXT, PD_NO_SHADOW);
+}
+
 void ui_notice(struct pd_canvas* c, const char* title, const char* line1, const char* line2) {
     int y = CONTENT_Y + 30;
     int f = pd_list_box(c, MARGIN, y, c->w - 2 * MARGIN, 76);
