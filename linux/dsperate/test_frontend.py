@@ -148,6 +148,13 @@ with tempfile.TemporaryDirectory(prefix='pd-ds-docked-') as directory:
     assert 'DS DOCKED off, layout ONE SCREEN' in log, log
     log = docked({'POCKET_DOCKED': '1'})
     assert 'DS DOCKED on, layout' in log and 'layout WINGS' not in log, log  # R3 stepped the docked pick on
+    # TV SAFE AREA LARGE: docked, everything is drawn 5% in from each edge (the shot is that picture); handheld, the
+    # whole window.
+    (Path(directory) / 'settings.ini').write_text('tvsafe=2\n')
+    for flag, size in (('--docked', (1152, 648)), ('--handheld', (1280, 720))):
+        image = Path(directory) / 'safe.png'
+        docked({}, flag, '--shot', str(image))
+        assert struct.unpack_from('>II', image.read_bytes(), 16) == size, (flag, size)
 print('PASS docked layout and controller stylus')
 print('PASS restart/resume, corrupt-state recovery, bypass and newer-save precedence')
 print('PASS real DS launcher, diagnostic display screenshot and companion pause')

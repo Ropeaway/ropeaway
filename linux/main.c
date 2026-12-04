@@ -1351,6 +1351,8 @@ static int display_ui_scale(void) {
 }
 /* DOCKED (SETTINGS > SCREEN, docked.h): the setting, and --docked / --handheld / POCKET_DOCKED for this run (-1 none). */
 static int dockedSetting = POCKET_DOCKED_AUTO, dockedForced = -1;
+/* While docked: UI SIZE's own pick for the TV (LARGE to begin with), and TV SAFE AREA (0 OFF, 1 SMALL, 2 LARGE). */
+static int uiSizeDocked = 2, tvSafe;
 /* Docked now? AUTO looks at the window's screen (every two seconds: a window dragged to the TV, a dock plugged in) and
  * whether a controller is plugged in. */
 static bool docked_now(void) {
@@ -1383,7 +1385,9 @@ static bool docked_new(void) {
 }
 static void companion_size(int ow, int oh, int *w, int *h) {
   static const int leastW[3] = {560, 427, 320}, leastH[3] = {420, 320, 240};
-  int u = uiSize >= 0 && uiSize < 3 ? uiSize : 1;
+  int u = docked_now() ? uiSizeDocked : uiSize; // DOCKED: the TV's own UI SIZE
+  if (u < 0 || u > 2)
+    u = 1;
   int scale = ow / leastW[u] < oh / leastH[u] ? ow / leastW[u] : oh / leastH[u];
   bool full = window && (SDL_GetWindowFlags(window) & SDL_WINDOW_FULLSCREEN) != 0; // a game goes full screen by itself
   int dpiScale = full ? 1 : display_ui_scale();
@@ -1533,18 +1537,28 @@ static void screenshot_now(void) {
 static int orientation;
 static SDL_Texture *rotTarget;
 static int rotW, rotH, winOutW = 1, winOutH = 1;
+/* TV SAFE AREA (while DOCKED): the same target, made smaller than the window by a margin on each side, and copied
+ * into its middle at 1:1, so a TV that crops its edges (overscan) shows everything and the pixels stay whole. */
+static void safe_margins(int ow, int oh, int *mx, int *my) {
+  int pct = docked_now() ? (tvSafe == 1 ? 3 : tvSafe == 2 ? 5 : 0) : 0;
+  *mx = ow * pct / 100;
+  *my = oh * pct / 100;
+}
 /* With no target set: (re)make the target for the window's size and draw into it, or drop it when not turned. */
 static void rotation_ready(void) {
   if (!renderer)
     return;
   if (SDL_GetRendererOutputSize(renderer, &winOutW, &winOutH) < 0 || winOutW <= 0 || winOutH <= 0)
     winOutW = winOutH = 1;
-  if (orientation == PD_ORIENT_LANDSCAPE) {
+  int mx, my;
+  safe_margins(winOutW, winOutH, &mx, &my);
+  if (orientation == PD_ORIENT_LANDSCAPE && !mx && !my) {
     SDL_DestroyTexture(rotTarget);
     rotTarget = NULL;
     return;
   }
-  int tw = orientation & 1 ? winOutH : winOutW, th = orientation & 1 ? winOutW : winOutH;
+  int sw = winOutW - 2 * mx, sh = winOutH - 2 * my;
+  int tw = orientation & 1 ? sh : sw, th = orientation & 1 ? sw : sh;
   if (!rotTarget || tw != rotW || th != rotH) {
     SDL_DestroyTexture(rotTarget);
     rotTarget = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_ARGB8888, SDL_TEXTUREACCESS_TARGET, tw, th);
@@ -1569,7 +1583,7 @@ static void orientation_set(int o) {
 static void host_present(void) {
   if (!rotTarget) {
     SDL_RenderPresent(renderer);
-    if (orientation != PD_ORIENT_LANDSCAPE)
+    if (orientation != PD_ORIENT_LANDSCAPE || (docked_now() && tvSafe))
       rotation_ready();
     return;
   }
@@ -1602,7 +1616,9 @@ void pd_host_point(float nx, float ny, float *px, float *py) {
     return;
   }
   float dx = x - ow / 2.0f, dy = y - oh / 2.0f, tx, ty;
-  if (orientation == PD_ORIENT_PORTRAIT)
+  if (orientation == PD_ORIENT_LANDSCAPE) // only TV SAFE AREA's margin
+    tx = dx, ty = dy;
+  else if (orientation == PD_ORIENT_PORTRAIT)
     tx = dy, ty = -dx;
   else if (orientation == PD_ORIENT_LANDSCAPE_FLIPPED)
     tx = -dx, ty = -dy;
@@ -3743,7 +3759,7 @@ extern void (*pd_ds_point)(float, float, float *, float *);
 extern int pd_ds_game_touch_off;
 extern bool (*pd_ds_rewind_held)(void);
 extern int pd_ds_rewind_on;
-extern int pd_ds_ui_size, pd_ds_wing_room, pd_ds_theme;
+extern int pd_ds_ui_size, pd_ds_ui_size_docked, pd_ds_wing_room, pd_ds_theme;
 extern bool (*pd_ds_docked)(void);
 extern bool pd_ds_dark, pd_ds_expand, pd_ds_auto_zoom, pd_ds_ff_audio;
 extern int pd_ds_ff_speed;
@@ -3877,7 +3893,9 @@ static void settings_host_wide(struct pd_settings *dst, const struct pd_settings
   dst->companionBtn = src->companionBtn;
   dst->hudBtn = src->hudBtn;
   dst->uiSize = src->uiSize; // UI SIZE is the screen's, not a game's
-  dst->docked = src->docked; // and DOCKED
+  dst->docked = src->docked; // and DOCKED, with its UI SIZE and TV SAFE AREA
+  dst->uiSizeDocked = src->uiSizeDocked;
+  dst->tvSafe = src->tvSafe;
 }
 static char gameConfig[1100]; // the running game's own settings file, "" while it uses settings.ini
 static void settings_put(const struct pd_settings *s, const char *config) {
@@ -5248,7 +5266,10 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
       pd_ds_theme = st.theme;        // THEME and DARK MODE: the DS companion wears the app's look
       pd_ds_dark = st.darkMode;
       pd_ds_wing_room = st.wingRoom;
-      dockedSetting = st.docked;     // DOCKED: the DS layouts and the controller stylus
+      dockedSetting = st.docked;     // DOCKED: the DS layouts and the controller stylus, the TV's UI SIZE and margin
+      pd_ds_ui_size_docked = st.uiSizeDocked;
+      uiSizeDocked = st.uiSizeDocked;
+      tvSafe = st.tvSafe;
       pd_ds_docked = docked_hook;
       pd_ds_expand = st.aspect == PD_ASPECT_EXPAND; // ASPECT and AUTO ZOOM IN: DS EXPAND and its camera
       pd_ds_auto_zoom = st.autoZoom;
@@ -5635,6 +5656,8 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
     wingLook = settings.wingLook;
     uiSize = settings.uiSize;
     dockedSetting = settings.docked;
+    uiSizeDocked = settings.uiSizeDocked;
+    tvSafe = settings.tvSafe;
     pocket_shader_brightness(settings.brightness);
     // DARK MODE and THEME: the core's look follows them (the wings, the strips, the HUD, the companion).
     static int lookKey = -1;
@@ -7778,6 +7801,7 @@ enum {
   ROW_FILTER,
   ROW_GRID,
   ROW_DOCKED,
+  ROW_TV_SAFE,
   ROW_BEZEL_SLOT0 = 80,
   ROW_PAD_RESET,
   ROW_KEY_RESET,
@@ -7890,6 +7914,8 @@ static int settings_page(bool *foldersChanged) {
           ROW(ROW_DOCKED, "%sDOCKED\t%s", docked_new() ? PD_MENU_NEW : "", docked_now() ? "AUTO, ON A TV" : "AUTO, HANDHELD");
         else
           ROW(ROW_DOCKED, "%sDOCKED\t%s", docked_new() ? PD_MENU_NEW : "", pocket_docked_name(d));
+        static const char *const SAFE[3] = {"OFF", "SMALL", "LARGE"};
+        ROW(ROW_TV_SAFE, "TV SAFE AREA\t%s", SAFE[st.tvSafe >= 0 && st.tvSafe < 3 ? st.tvSafe : 0]);
       }
       ROW(ROW_VIEW, "COMPANION VIEW\t%s", views[st.companionView].name);
       if (dsLayouts) {
@@ -7946,7 +7972,10 @@ static int settings_page(bool *foldersChanged) {
       ROW(ROW_MOTION, "REDUCE MOTION\t%s", st.reduceMotion ? "ON" : "OFF");
       ROW(ROW_BACKGROUND, "BACKGROUND\t%s",
           pocket_background_name(pocket_background_resolve(st.background, st.colors == POCKET_COLORS_OLED, st.darkMode)));
-      ROW(ROW_UI_SIZE, "UI SIZE\t%s", UI_SIZES[st.uiSize >= 0 && st.uiSize < 3 ? st.uiSize : 1]);
+      if (docked_now()) // DOCKED: the TV's own pick
+        ROW(ROW_UI_SIZE, "UI SIZE ON TV\t%s", UI_SIZES[st.uiSizeDocked >= 0 && st.uiSizeDocked < 3 ? st.uiSizeDocked : 2]);
+      else
+        ROW(ROW_UI_SIZE, "UI SIZE\t%s", UI_SIZES[st.uiSize >= 0 && st.uiSize < 3 ? st.uiSize : 1]);
       ROW(ROW_WING_ROOM, "WING ROOM\t%s", WING_ROOMS[st.wingRoom >= 0 && st.wingRoom < 4 ? st.wingRoom : 3]);
       ROW(ROW_WING_LOOK, "WING LOOK\t%s", pocket_wing_look_name(st.wingLook));
       ROW(ROW_STRETCH, "STRETCH\t%s", st.stretch ? "ON" : "OFF");
@@ -8332,11 +8361,24 @@ static int settings_page(bool *foldersChanged) {
     case ROW_UI_SIZE: {
       static const char *const rows[3] = {"SMALL\tMORE ON SCREEN", "MEDIUM\tTHE USUAL",
                                           "LARGE\tBIG TEXT, FROM A DISTANCE"};
-      int l = menu_pick("UI SIZE", rows, 3, st.uiSize);
+      const bool tv = docked_now();
+      int l = menu_pick(tv ? "UI SIZE ON TV" : "UI SIZE", rows, 3, tv ? st.uiSizeDocked : st.uiSize);
+      if (l < 0)
+        save = false;
+      else if (tv)
+        st.uiSizeDocked = uiSizeDocked = l;
+      else
+        st.uiSize = l;
+      break;
+    }
+    case ROW_TV_SAFE: {
+      static const char *const rows[3] = {"OFF\tTHE WHOLE SCREEN", "SMALL\tA LITTLE ROOM ROUND THE EDGES",
+                                          "LARGE\tFOR A TV THAT CUTS OFF MORE"};
+      int l = menu_pick("TV SAFE AREA", rows, 3, st.tvSafe);
       if (l < 0)
         save = false;
       else
-        st.uiSize = l;
+        st.tvSafe = tvSafe = l;
       break;
     }
     case ROW_WING_ROOM: {
@@ -12434,6 +12476,14 @@ int main(int argc, char **argv) {
     }
   }
   controls_load();
+  { // DOCKED, its UI SIZE and TV SAFE AREA hold in the game list too, before any game has run
+    snprintf(path, sizeof path, "%s/settings.ini", root);
+    struct pd_settings st;
+    pd_settings_load(&st, path);
+    dockedSetting = st.docked;
+    uiSizeDocked = st.uiSizeDocked;
+    tvSafe = st.tvSafe;
+  }
   SDL_DisplayMode display = {0};
   // --fullscreen / --windowed, POCKET_FULLSCREEN, or Steam Big Picture / a Deck's Game Mode starting it: this start
   // only, the saved FULLSCREEN stays as it is.
