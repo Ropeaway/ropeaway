@@ -7,7 +7,11 @@ read are shared (`linux/dsperate/`), and only `DsCore` (`linux/dsperate/ds_core.
 
 - `core_melonds.cpp`: boot (FreeBIOS, generated firmware, direct boot), frames, input, touch, audio,
   the battery save and states, through the app's `app/src/main/cpp/nds/pk_nds_platform.cpp`.
-- `build.cmake`: melonDS's core library only (no Qt, no OpenGL, no GDB stub, no LTO), JIT on.
+- `build.cmake`: melonDS's core library only (no Qt, no GDB stub, no LTO), JIT on, with its OpenGL renderer and
+  glad for DS RESOLUTION.
+- `test_resolution.cpp` (`ds-resolution`): DS RESOLUTION at 4x and 2x against the software renderer on
+  `make_diagnostic.py --3d`'s triangle; a skip with no display or no OpenGL 3.2 (`xvfb-run`, or SDL's offscreen
+  driver with Mesa's EGL, runs it in a container).
 
 Saves go beside the ROM as `<name>.sav` (the cartridge's own memory, the format other DS emulators use),
 backed up to `DATA/backups` on every start; states go to `DATA/states/<file>.melonds.ss` and never carry

@@ -183,14 +183,18 @@ void ui_notice(struct pd_canvas* c, const char* title, const char* line1, const 
 
 void ui_row(struct pd_canvas* c, int x, int y, int w, const char* label, const char* value, bool selected) {
     // The menus' rows translate what they draw (the app's OptionLine): their literals need no pd_tr of their own.
+    // A label starting with PD_MENU_NEW carries the NEW tag after it (a host's own rows: the DS game's SETTINGS).
+    const bool fresh = label && label[0] == '\x04';
+    if (fresh) label++;
     label = pd_tr(label);
     value = pd_tr(value);
     if (selected) pd_fill(c, x - 4, y, w + 8, ROW_H, PD_ROW_SELECTED);
     int ty = pd_text_y(y, ROW_H);
     pd_text(c, x, ty, label, PD_LABEL, PD_LABEL_SHADOW);
+    if (fresh) ui_new_badge(c, x, y, label);
     if (value) {
         // The value column, or past a label too long for it (a Game Boy font's QUICK MENU BUTTON ran under its value).
-        int vx = x + w * 42 / 100, past = x + pd_text_width(label) + 8;
+        int vx = x + w * 42 / 100, past = x + pd_text_width(label) + 8 + (fresh ? pd_text_width("NEW") + 14 : 0);
         if (vx < past) vx = past;
         pd_text_fit(c, vx, ty, x + w - vx, value, PD_VALUE, PD_VALUE_SHADOW);
     }

@@ -1,20 +1,25 @@
 # melonDS (third_party/melonds, pinned to 1.1, the app's patch applied at configure time) for the SDL host's DS games:
-# its core library only, as the Android app builds it (app/src/main/cpp/CMakeLists.txt), without the app's OpenGL ES
-# renderer (the host draws melonDS's software frames). The x86-64 and ARM64 JITs, no GDB stub, no Qt frontend, no LTO.
+# its core library only, as the Android app builds it (app/src/main/cpp/CMakeLists.txt), with melonDS's own desktop
+# OpenGL renderer (DS RESOLUTION: core_melonds.cpp draws the 3D at 2x to 8x in a hidden window's OpenGL 3.2 context,
+# through glad, and reads the picture back). The x86-64 and ARM64 JITs, no GDB stub, no Qt frontend, no LTO.
 get_filename_component(MELONDS_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../third_party/melonds" ABSOLUTE)
 if(NOT EXISTS "${MELONDS_DIR}/src/NDS.h")
   message(FATAL_ERROR "Initialize third_party/melonds for POCKET_MELONDS (git submodule update --init third_party/melonds)")
 endif()
 set(BUILD_QT_SDL        OFF CACHE BOOL "" FORCE)
-set(ENABLE_OGLRENDERER  OFF CACHE BOOL "" FORCE)
+set(ENABLE_OGLRENDERER  ON CACHE BOOL "" FORCE)
 set(ENABLE_GDBSTUB      OFF CACHE BOOL "" FORCE)
 set(ENABLE_LTO_RELEASE  OFF CACHE BOOL "" FORCE)
 set(ENABLE_LTO          OFF CACHE BOOL "" FORCE)
 include("${MELONDS_DIR}/../patches/apply_melonds_patch.cmake")
 add_subdirectory("${MELONDS_DIR}" "${CMAKE_CURRENT_BINARY_DIR}/melonds" EXCLUDE_FROM_ALL)
 set_property(TARGET core PROPERTY INTERPROCEDURAL_OPTIMIZATION FALSE)
+# glad, from melonDS's own tree (its header's default spelling doesn't expand to a usable include).
+target_compile_definitions(core PUBLIC "MELONDS_GL_HEADER=\"frontend/glad/glad.h\"")
 # melonDS's Platform layer (files, threads, clocks, the save write-back) is the app's, shared.
-add_library(pd_melonds_core STATIC ../app/src/main/cpp/nds/pk_nds_platform.cpp melonds/pk_nds_wide_host.cpp)
+add_library(pd_melonds_core STATIC ../app/src/main/cpp/nds/pk_nds_platform.cpp melonds/pk_nds_wide_host.cpp
+  "${MELONDS_DIR}/src/frontend/glad/glad.c")
+target_link_libraries(pd_melonds_core PUBLIC ${CMAKE_DL_LIBS})
 target_include_directories(pd_melonds_core PUBLIC ../app/src/main/cpp/nds)
 target_link_libraries(pd_melonds_core PUBLIC core)
 set_target_properties(pd_melonds_core PROPERTIES CXX_STANDARD 17 CXX_STANDARD_REQUIRED ON)

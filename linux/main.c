@@ -4161,6 +4161,7 @@ extern bool pd_ds_dark, pd_ds_expand, pd_ds_auto_zoom, pd_ds_ff_audio;
 extern int pd_ds_ff_speed;
 extern bool pd_ds_cheats;
 extern char pd_ds_preset[200];
+extern bool pd_ds_resolution_new;
 extern void (*pd_ds_cheats_saved)(bool);
 /* CHEATS' master switch flipped on a DS game's page: kept in settings.ini, as the GBA companion keeps it. */
 static void ds_cheats_saved(bool on) {
@@ -6103,6 +6104,9 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
       pd_ds_cheats = st.cheats;      // CHEATS: the one master switch, for DS games too
       snprintf(pd_ds_preset, sizeof pd_ds_preset, "%s", st.shaderPreset); // SHADER > PRESET's pick
       pd_ds_cheats_saved = ds_cheats_saved;
+      char newIni[1100];
+      snprintf(newIni, sizeof newIni, "%s/new.ini", root);
+      pd_ds_resolution_new = (pd_new_tags(newIni, (long long)time(NULL)) >> PD_NEW_DS_RESOLUTION) & 1; // its NEW tag
     }
     pd_look_picture = NULL; // MY LOOK: DS games keep their own look for now
     appError = pd_ds_run(path, root, maxFrames, shot, renderer, ds_running);

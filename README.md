@@ -588,6 +588,11 @@ Every change, one line each (a pull request that changes what the fork adds upda
   OTF, picked or dropped, checked before it's kept in `DATA/look/fonts`, at most 30) and `FONT TYPE` (`PIXEL` or one of
   yours), drawn as the app's 1-bit letters with its capitals at Pixel Operator's height; missing letters come from
   Pixel Operator.
+- **DS RESOLUTION** on the desktop host (a DS game's `SETTINGS`, melonDS builds): the 3D drawn at `2x` to `8x` by
+  melonDS's own desktop OpenGL renderer and compositor (OpenGL 3.2 core in a hidden window of its own, so the host's
+  renderer backend doesn't matter), read back each frame; the 1x picture every reader uses is sampled from it.
+  `ORIGINAL` by default, `N/A` without OpenGL 3.2. Not yet with `EXPAND` (it draws at `ORIGINAL` while EXPAND is on)
+  and `SHADER` / `COLORS` step aside at `2x` and up. Upstream's own compositor (EXPAND on the GPU) isn't ported.
 - **Mystery Dungeon: Red Rescue Team** on the desktop host (the US and European carts, by hash): upstream's own
   companion for it, ported to C. `TEAM` (faces rebuilt from the player's cart, HP, belly, IQ, held item, moves with
   PP), `DUNGEON` (the floor's name, the map as the team has seen it with the leader, partners and stairs, and a status

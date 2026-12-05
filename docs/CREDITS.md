@@ -38,6 +38,8 @@ code, so each counts as Lidor's design and work too:
   memory maps (`linux/ra.c`).
 - Names read from the cart (`3ds/core/pd_rom_text.c`): PokeDaisy 1.7.0's MappedExpansionText and MercuryRomText,
   with its tables' addresses for Crestfall, Petalburg Dynasty 1.11.1, the German Heart and Soul and Mercury.
+- DS RESOLUTION (the setting, its choices and how it treats the 1x picture), from PokeDaisy's pk_nds_gl; the
+  desktop draws it with melonDS's own OpenGL renderer.
 - Mystery Dungeon: Red Rescue Team's companion (`3ds/core/pd_pmd.c`, `pd_ui_pmd.c`), from PokeDaisy 1.7.0's
   PmdReader, PmdArt and PMD tabs; its names (`pd_pmd_gen.c`) come from PokeDaisy's tables, which pret's pmd-red
   decompilation gives.

@@ -73,6 +73,8 @@ A few things worth knowing:
 - **It works the graphics chip harder.** If a game slows down or your device runs warm, pick a lower choice.
 - **Not every device can do it.** It needs a fairly recent graphics chip (OpenGL ES 3.2, which most handhelds of the last few years have). On a device without one the row shows `N/A` and the game uses `ORIGINAL`.
 - **Some shaders step aside.** `SMOOTHING` and `UNLIT SCREEN` work on the DS's own pixels, so they're off at `2x` and up. `FILTER` and `GBA COLORS` still apply.
+
+On Windows and Linux, `DS RESOLUTION` is in a DS game's own `SETTINGS` (the gear tab); see [Windows](windows.md#ds-resolution).
 - On the companion, the row only shows while a DS game is running, and a change shows on the game straight away.
 
 ## DS CPU boost: fewer slowdowns

@@ -48,6 +48,8 @@ the fork's README.
   each choice shown as you move to it, with `SEE BEFORE`, `ALL SET` and
   `UNDO ALL`, and the last page of the first time setup (see
   [Windows](windows.md#customize)).
+- **DS resolution**: `DS RESOLUTION`, a DS game's 3D drawn at `2x` to `8x`
+  (see [Windows](windows.md#ds-resolution)).
 - **Mystery Dungeon**: Red Rescue Team's own companion, its `TEAM`,
   `DUNGEON`, `ITEMS` and `JOBS` tabs with the faces from your game file (see
   [Mystery Dungeon games](mystery-dungeon.md)).
@@ -116,6 +118,8 @@ and Berry Pots, and the `DEX` tab in Modern Emerald.
   opening it from a game's companion.
 - Japanese and Korean menus (their letters aren't in the
   desktop's fonts yet).
+- `DS RESOLUTION` together with `EXPAND` (the wider view is drawn at
+  `ORIGINAL`), and `SHADER` and `COLORS` on the sharper picture.
 - The Explorers games' Mystery Dungeon companion, and the item descriptions
   in Red Rescue Team's `ITEMS`.
 
