@@ -112,6 +112,10 @@ names, and the battle where the hack has one the companion knows. They have no P
 | Pokémon Petalburg Dynasty | 1.11.1 (party, bag, battle, names read from the game) |
 | Pokémon Crestfall | 2.0.0 (party, bag, battle, names read from the game) |
 | Pokémon Mercury | DE Beta 28 (party, bag, battle, names read from the game) |
+| Pokémon Clover | 1.3.3 (party, bag, battle, Pokédex, place names) |
+| Pokémon Elysium | 2.5.0, Part A and Part B (party, bag, battle, place names; the Pokédex on Part A) |
+| Pokémon Crystal Advance Redux | the 22-11-25 build (party, bag, battle, place names) |
+| Pokémon Rhythm | 1.4.0 and 1.6.0 (party, bag, battle, place names) |
 
 **Pokémon Mystery Dungeon: Red Rescue Team**, the US and European carts, on Windows and Linux: a companion of its own
 (team, dungeon floor, items and jobs, see [Mystery Dungeon games](mystery-dungeon.md)).
