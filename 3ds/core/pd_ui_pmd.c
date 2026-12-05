@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Mystery Dungeon's own tabs (upstream's PmdScreens.kt), for Red Rescue Team: TEAM, DUNGEON, JOBS and ITEMS in the
+// Mystery Dungeon's own tabs (upstream's PmdScreens.kt), for Red Rescue Team and the Explorers games: TEAM, DUNGEON, JOBS and ITEMS in the
 // game's look. Every colour is upstream's, sampled off the game's menus headless: navy windows in a periwinkle frame,
 // text white with a black shadow, names yellow, moves green, the HP bar green over orange as the floor's top line draws
 // it. The faces are the game's own, rebuilt from the player's cart (pd_pmd.c). The tabs take the places of PARTY (TEAM),
@@ -301,11 +301,14 @@ static void dungeon_tab(struct pd_ui* ui, struct pd_canvas* c, const struct pd_p
             ly += 2 * LINE + 8;
         }
     } else {
-        snprintf(buf, sizeof buf, "%d", s->rankPoints);
-        stat(c, ix, ly, iw, "RANK POINTS", buf);
+        if (s->hasRank) {
+            snprintf(buf, sizeof buf, "%d", s->rankPoints);
+            stat(c, ix, ly, iw, "RANK POINTS", buf);
+            ly += LINE;
+        }
         snprintf(buf, sizeof buf, "%u", (unsigned) s->savings);
-        stat(c, ix, ly + LINE, iw, "SAVINGS", buf);
-        ly += 2 * LINE;
+        stat(c, ix, ly, iw, "SAVINGS", buf);
+        ly += LINE;
     }
     snprintf(buf, sizeof buf, "%u", (unsigned) s->money);
     stat(c, ix, ly, iw, "MONEY", buf);
@@ -363,6 +366,12 @@ static void jobs_tab(struct pd_ui* ui, struct pd_canvas* c, const struct pd_pmd_
     ly += 6;
     ly += jobs_title(c, ix, ly, iw, "BULLETIN BOARD", s->boardCount ? NULL : "Nothing posted");
     for (int i = 0; i < s->boardCount; i++) ly += job_row(c, ix, ly, iw, &s->board[i]);
+    // Explorers of Sky's second board (Red has none).
+    if (s->hasOutlaws) {
+        ly += 6;
+        ly += jobs_title(c, ix, ly, iw, "OUTLAW BOARD", s->outlawCount ? NULL : "Nothing posted");
+        for (int i = 0; i < s->outlawCount; i++) ly += job_row(c, ix, ly, iw, &s->outlaws[i]);
+    }
     list_end(ui, c, &l, ly + 3);
 }
 
@@ -385,7 +394,7 @@ static void items_tab(struct pd_ui* ui, struct pd_canvas* c, const struct pd_pmd
     ly += LINE + 2;
     pd_fill(c, ix, ly + 1, iw, 1, 0x6384FF);
     ly += 4;
-    snprintf(buf, sizeof buf, "%d/%d", s->itemCount, PD_PMD_ITEMS);
+    snprintf(buf, sizeof buf, "%d/%d", s->itemCount, s->itemCap ? s->itemCap : PD_PMD_RED_ITEMS);
     pd_text_fit(c, ix, ly, iw - pd_text_width(buf) - 6, pd_tr("ITEMS"), LABEL, SHADOW);
     pd_text_right(c, ix + iw, ly, buf, MUTED, SHADOW);
     ly += LINE + 1;
@@ -403,6 +412,9 @@ static void items_tab(struct pd_ui* ui, struct pd_canvas* c, const struct pd_pmd
     }
     list_end(ui, c, &l, ly + 3);
 }
+
+void pd_ui_pmd_tab(struct pd_ui* ui, struct pd_canvas* c) { ui_pmd_tab(ui, c); }
+int* pd_ui_pmd_scroll(struct pd_ui* ui) { return ui_pmd_scroll(ui); }
 
 void ui_pmd_tab(struct pd_ui* ui, struct pd_canvas* c) {
     const struct pd_pmd_state* s = ui->pmd;

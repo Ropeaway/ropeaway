@@ -47,6 +47,7 @@ extern "C" {
 #include "pd_tables.h"
 #include "pd_cheats.h"
 #include "pd_romart.h"
+#include "pd_pmd.h"
 #include "../quick_menu.h"
 #include "../hud.h"
 #include "../docked.h"
@@ -634,7 +635,7 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
   ds_set_redux(redux?&reduxTables:nullptr);
   static struct pd_ds_types reduxTypes;reduxTypes={"Fairy",reduxTables.chart.data()};
   if(redux)pd_ds_types=&reduxTypes;
-  struct OriginReset{~OriginReset(){ds_set_origin(nullptr);ds_set_renegade(nullptr);ds_set_heartfelt(nullptr);ds_set_sacred(nullptr);ds_set_redux(nullptr);ds_set_boundless(nullptr);ds_set_port(0,0);ds_set_diamond(0);pd_ds_types=nullptr;}} originReset;
+  struct OriginReset{~OriginReset(){ds_set_origin(nullptr);ds_set_renegade(nullptr);ds_set_heartfelt(nullptr);ds_set_sacred(nullptr);ds_set_redux(nullptr);ds_set_boundless(nullptr);ds_set_port(0,0);ds_set_diamond(0);pd_ds_types=nullptr;pd_pmd_set_game(PD_PMD_RED,false);}} originReset;
   // HeartGold / SoulSilver: the TRAINER wing's facts only (time of day, Berry Pots, money, place) for now.
   // It only reads RAM, so a US cart's other dumps (by its header) count too.
   const bool johto=!supported&&!(heartfeltCart&&!heartfelt)&&(origin||portJohto||ds_companion_game(ds_canonical_sha1(hex))==DsGame::Johto||
@@ -677,10 +678,20 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
   shell->init(root);shell->hostSettings=true; // SET is always this frontend's rows (frontend.cpp draws them)
   const bool soulSilverCart=johto && !std::memcmp(bytes.data()+12,"IPG",3);
   shell->set_game(shellGame,soulSilverCart);
+  // Mystery Dungeon: Explorers of Sky, Time and Darkness: their own reader (pd_pmd.c) and Red Rescue Team's tabs.
+  bool pmdEurope=false;
+  const enum pd_pmd_game pmdGame=shellGame==DsGame::Unsupported?pd_pmd_explorers_cart(code,revision,&pmdEurope):PD_PMD_RED;
+  const bool pmd=pmdGame!=PD_PMD_RED;
+  static pd_pmd_state pmdState;pmdState=pd_pmd_state{};
+  if(pmd){
+    pd_pmd_set_game(pmdGame,pmdEurope);
+    shell->set_pmd(&pmdState,pmdGame==PD_PMD_SKY?"Pokémon Mystery Dungeon: Explorers of Sky":
+                             pmdGame==PD_PMD_TIME?"Pokémon Mystery Dungeon: Explorers of Time":"Pokémon Mystery Dungeon: Explorers of Darkness");
+  }
   if(shellGame!=DsGame::Unsupported && !diamond && !boundless)shell->dexArt=ds_dex_art(bytes,shellGame);
   DsCompanion shellSnap,lastGood;bool shellOpen=false;
   auto nds=ds_core_create();active=nds.get();
-  std::fprintf(stderr,"%s %s rev %d SHA1 %s, companion %s\n",nds->name(),code,revision,hex,renegade?"Renegade Platinum":diamond?"Diamond / Pearl":supported?"Platinum":origin?"Origin HeartGold":heartfelt?"HeartFelt Gold":sacred?"Sacred Gold / Storm Silver":redux?"Black 2 / White 2 Redux":boundless?"Boundless Black 2":johto?"HeartGold / SoulSilver":other?"Black / White":"unsupported");
+  std::fprintf(stderr,"%s %s rev %d SHA1 %s, companion %s\n",nds->name(),code,revision,hex,renegade?"Renegade Platinum":diamond?"Diamond / Pearl":supported?"Platinum":origin?"Origin HeartGold":heartfelt?"HeartFelt Gold":sacred?"Sacred Gold / Storm Silver":redux?"Black 2 / White 2 Redux":boundless?"Boundless Black 2":johto?"HeartGold / SoulSilver":other?"Black / White":pmd?"Mystery Dungeon: Explorers":"unsupported");
   std::deque<std::vector<uint8_t>> rewindRing;int rewindTick=0,rewindStep=0;
   std::string err;if(!nds->boot(rom,bytes,err)){std::fprintf(stderr,"DS boot failed: %s\n",err.c_str());return 1;}
   std::filesystem::path dir=std::filesystem::u8path(root);auto romPath=std::filesystem::u8path(rom);auto filename=romPath.filename().u8string();
@@ -1345,6 +1356,16 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
         shell->guideLoadedPage=-1;pd_ui_guide_reset(&shell->frame);
         ds_read_battle_companion(battleField,read32,nds->mainRam(),nds->mainRamSize(),shellSnap,shell->battle);
         shell->update_battle();shellOpen=true;
+        if(pmd){
+          struct Ram{const uint8_t* p;size_t n;} ram{nds->mainRam(),nds->mainRamSize()};
+          pd_pmd_read_explorers(&pmdState,pmdGame,pmdEurope,[](void* ctx,uint32_t addr,void* out,size_t len){
+            const auto* r=static_cast<const Ram*>(ctx);
+            if(addr<0x02000000u || !r->p || !r->n)return false;
+            const size_t at=(addr-0x02000000u)%r->n;  // main RAM mirrors through 0x02000000-0x02FFFFFF
+            if(at+len>r->n)return false;
+            std::memcpy(out,r->p+at,len);return true;
+          },&ram);
+        }
       }
       shell->settings.theme=pd_ds_theme;shell->darkMode=pd_ds_dark;
       // SET: the facts (TRAINER, PLACE, MONEY, DEX, or what this cart is), then this app's DS settings.
@@ -1358,7 +1379,15 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
       static const char* const labels[DS_SETTINGS]={"SCREEN","DS LAYOUT","AUTO-RESUME","BATTLES","HUD","SHADER","COLORS","LOOK","DIM COMPANION","DS WING SIDE","BACKGROUND","TOUCH WINDOW","CHEATS","DS RESOLUTION"};
       pd_option_row rows[4+DS_SETTINGS];int info=0;
       std::string resolutionLabel=std::string(pd_ds_resolution_new?"\x04":"")+labels[13];
-      if(shellGame==DsGame::Unsupported){
+      char pmdPlace[64]="-",pmdMoney[32];
+      if(pmd){
+        if(pmdState.valid && pd_pmd_in_dungeon(&pmdState))pd_pmd_floor_name(pmdState.dungeon,pmdState.floor,pmdPlace,sizeof pmdPlace);
+        else if(pmdState.valid)std::snprintf(pmdPlace,sizeof pmdPlace,"TOWN");
+        pd_ui_format_money(pmdState.valid?long(pmdState.money):-1,pmdMoney,sizeof pmdMoney);
+        rows[info++]={"TEAM",pmdState.valid && *pmdState.teamName?pmdState.teamName:"-"};
+        rows[info++]={"PLACE",pmdPlace};
+        rows[info++]={"MONEY",pmdMoney};
+      }else if(shellGame==DsGame::Unsupported){
         rows[info++]={"THIS CART",ds_unsupported_label.c_str()};
         rows[info++]={"COMPANION","PLATINUM, HEARTGOLD, SOULSILVER, BLACK, WHITE, BLACK 2, WHITE 2"};
       }else{

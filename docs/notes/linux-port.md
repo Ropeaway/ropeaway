@@ -409,10 +409,16 @@ itself (every 30 frames, at once when the companion opens) into `pmdState`, whic
 tab ids (PARTY = TEAM, MAP = DUNGEON, BAG = ITEMS, MISSIONS = JOBS) so TAB BAR's bits carry over; `bar_tabs` keeps
 STATES and ACHIEVEMENTS out of the fillers and forces MISSIONS in; `ui_tab_label` uses `pmdWords`, set at draw only
 while the host reads the game, so the 3DS port (no reader) keeps its usual words and a NOT SUPPORTED notice.
-Names come from `pd_pmd_gen.c`, written by `3ds/tools/gen_pmd.py` from upstream's `PmdRedTablesGen.kt` (`--check`
-for staleness). Faces: the cart's `pksdir0` archive, `kaoNNN` SIRO entries (16-colour palette, AT4PX 5 x 5 tiles),
-decoded once at load into 40 x 40 RGB (`pd_pmd_faces_load(NULL)` frees them). Item descriptions and the Explorers
-DS games (they'd go through the libretro DS companion's `ui->content`) aren't ported. Test: `linux-pmd-test` (a
+Names come from `pd_pmd_gen.c`, written by `3ds/tools/gen_pmd.py <upstream companion/data folder>` from upstream's
+`PmdRedTablesGen.kt` and `PmdSky*Gen.kt` / `PmdTd*Gen.kt` (`--check` for staleness): one `struct pd_pmd_names` a game,
+`pd_pmd_set_game` picks whose names the lookups use (Red's by default; the DS frontend resets it on exit). Faces: the cart's `pksdir0` archive, `kaoNNN` SIRO entries (16-colour palette, AT4PX 5 x 5 tiles),
+decoded once at load into 40 x 40 RGB (`pd_pmd_faces_load(NULL)` frees them). Item descriptions aren't ported.
+Explorers of Sky / Time / Darkness (DS): `frontend.cpp` tells the cart by its header (`pd_pmd_explorers_cart`, rev 0
+only), reads main RAM with `pd_pmd_read_explorers` once each time the companion opens (the game stands still under it),
+and `DsCompanionUi::set_pmd` swaps the shell's tabs for TEAM / DUNGEON / ITEMS / JOBS (`frame.pmd`,
+`presentation.kind = PD_GAME_PMD`; `draw_body` calls `pd_ui_pmd_tab`, the D-pad scrolls `pd_ui_pmd_scroll`). Sky's
+missions are read (three boards); Time / Darkness's keep theirs another way (not read). No DS faces yet (upstream's
+PmdArt reads the cart's kaomado). Test: `linux-pmd-explorers-test`. Test: `linux-pmd-test` (a
 synthetic EWRAM; `PD_PMD_SHOTS=<dir>` writes each tab as a PNG).
 
 ## APP THEME (desktop)
