@@ -83,7 +83,7 @@ jobs:
     needs: plan
     if: needs.plan.outputs.release == 'true'
     runs-on: windows-latest
-    timeout-minutes: 40
+    timeout-minutes: 150  # Azahar (3DS games) is a few thousand files
     defaults:
       run:
         shell: msys2 {0}
@@ -102,10 +102,14 @@ jobs:
             mingw-w64-ucrt-x86_64-python
             mingw-w64-ucrt-x86_64-pkgconf
             mingw-w64-ucrt-x86_64-rust
-      - run: git config --global --add safe.directory "$(pwd)" && git submodule update --init third_party/rcheevos third_party/mgba third_party/melonds
+      # 3DS games on Azahar (POCKET_AZAHAR, linux/n3ds/): its submodule isn't fetched by default (.gitmodules).
+      - run: |
+          git config --global --add safe.directory "$(pwd)"
+          git submodule update --init third_party/rcheevos third_party/mgba third_party/melonds
+          git submodule update --init --recursive --checkout --depth 1 third_party/azahar
       - name: Build and test
         run: |
-          cmake -S linux -B linux/build-win -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_LTO=OFF -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -DPOCKET_MELONDS=ON -DPOCKET_VERSION=${{ needs.plan.outputs.version }} -DPOCKET_DISCORD_APP_ID=${{ vars.POCKET_DISCORD_APP_ID }}
+          cmake -S linux -B linux/build-win -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_LTO=OFF -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -DPOCKET_MELONDS=ON -DPOCKET_AZAHAR=ON -DPOCKET_VERSION=${{ needs.plan.outputs.version }} -DPOCKET_DISCORD_APP_ID=${{ vars.POCKET_DISCORD_APP_ID }}
           cmake --build linux/build-win
           ctest --test-dir linux/build-win --output-on-failure
       - name: Package
@@ -119,16 +123,19 @@ jobs:
     needs: plan
     if: needs.plan.outputs.release == 'true'
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
       # DS games on melonDS, as in the Windows zip (a Steam Deck plays the Linux one).
-      - run: git submodule update --init third_party/rcheevos third_party/mgba third_party/melonds
-      - run: bash .github/scripts/apt-install.sh cmake libsdl2-dev pkg-config
+      # and 3DS games on Azahar, as in the Windows zip.
+      - run: |
+          git submodule update --init third_party/rcheevos third_party/mgba third_party/melonds
+          git submodule update --init --recursive --checkout --depth 1 third_party/azahar
+      - run: bash .github/scripts/apt-install.sh cmake libsdl2-dev pkg-config ninja-build libpulse-dev libasound2-dev
       - name: Build and test
         run: |
-          cmake -S linux -B linux/build -DCMAKE_BUILD_TYPE=Release -DBUILD_LTO=OFF -DPOCKET_MELONDS=ON -DPOCKET_VERSION=${{ needs.plan.outputs.version }} -DPOCKET_DISCORD_APP_ID=${{ vars.POCKET_DISCORD_APP_ID }}
-          cmake --build linux/build -j2
+          cmake -S linux -B linux/build -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_LTO=OFF -DPOCKET_MELONDS=ON -DPOCKET_AZAHAR=ON -DPOCKET_VERSION=${{ needs.plan.outputs.version }} -DPOCKET_DISCORD_APP_ID=${{ vars.POCKET_DISCORD_APP_ID }}
+          cmake --build linux/build
           ctest --test-dir linux/build --output-on-failure
       - name: Package
         run: python3 linux/package.py --melonds --version ${{ needs.plan.outputs.version }} linux/build/pokedaisy-linux "$RUNNER_TEMP/out"

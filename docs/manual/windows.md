@@ -1590,8 +1590,9 @@ layout you pick, with save states and fast forward. The companion, the HUD and
 the field camera come in the next versions.
 
 The games it plays are the US carts of Pokémon X and Y, Omega Ruby and Alpha
-Sapphire (revision 2) and Sun and Moon, and X Legacy and Y Legacy (1.0). A US
-cart holds every language, and the game plays in the one your save picked.
+Sapphire (revision 2), Sun and Moon, Ultra Sun and Ultra Moon, and X Legacy and
+Y Legacy (1.0). A US cart holds every language, and the game plays in the one
+your save picked.
 
 What you need:
 
@@ -1682,6 +1683,8 @@ A 3DS game keeps its save where the 3DS itself keeps it on its SD card, inside
 | Pokémon Alpha Sapphire | `0011c500` |
 | Pokémon Sun | `00164800` |
 | Pokémon Moon | `00175e00` |
+| Pokémon Ultra Sun | `001b5000` |
+| Pokémon Ultra Moon | `001b5100` |
 | X Legacy | `0e4c3100` |
 | Y Legacy | `0e4c3200` |
 

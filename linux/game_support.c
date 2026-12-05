@@ -49,7 +49,7 @@ static int n3ds_support(const char *path, char *detail, size_t size) {
   uint32_t low = ncsd[0x108] | ncsd[0x109] << 8 | ncsd[0x10A] << 16 | (uint32_t)ncsd[0x10B] << 24;
   uint32_t high = ncsd[0x10C] | ncsd[0x10D] << 8 | ncsd[0x10E] << 16 | (uint32_t)ncsd[0x10F] << 24;
   static const uint32_t KNOWN[] = {0x00055D00, 0x00055E00, 0x0011C400, 0x0011C500, 0x00164800, 0x00175E00,
-                                   0x0E4C3100, 0x0E4C3200};
+                                   0x001B5000, 0x001B5100, 0x0E4C3100, 0x0E4C3200};
   for (size_t i = 0; high == 0x00040000 && i < sizeof KNOWN / sizeof KNOWN[0]; i++)
     if (low == KNOWN[i]) {
       snprintf(detail, size, "Plays with both screens; no companion yet");

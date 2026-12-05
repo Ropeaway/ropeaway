@@ -38,6 +38,9 @@ static size_t count_dirs(const fs::path& p) {
 int main() {
   assert(cart_extension("Pokemon X.3ds") && cart_extension("y.CCI") && !cart_extension("x.nds") && !cart_extension("3ds"));
   assert(supported_title(POKEMON_SUN_USA) && !supported_title(0x0004000000000000ull));
+  // Ultra Sun / Ultra Moon: their own saves, a little larger than Sun / Moon's.
+  assert(supported_title(POKEMON_US_USA) && supported_title(POKEMON_UM_USA) && game_of(POKEMON_UM_USA) == Game::UltraMoon);
+  assert(main_size(POKEMON_US_USA) == 0x6CC00 && std::string(title_of(POKEMON_UM_USA)) == "POKEMON ULTRA MOON");
   assert(game_of(POKEMON_Y_LEGACY) == Game::Y && !std::strcmp(title_of(POKEMON_OR_USA), "POKEMON OMEGA RUBY"));
 
   const fs::path dir = fs::temp_directory_path() / "pd-n3ds-cart-test";
