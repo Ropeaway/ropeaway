@@ -2800,6 +2800,25 @@ private val NATIVE_PORT_AXPS1 by lazy {
     )
 }
 
+// ---- gamedata/gen3/hacks/aesthetic_red.toml ----
+
+// Pokémon Aesthetic Red v1.1 Final (2025-12-30; 32 MB, a patch over FireRed 1.0 rev 0, sha1 df958f9d…): a visual and musical
+// overhaul of Kanto on CFRU with DPE (Gen 8 battle engine, Leon's ROM base items, 277 obtainable species). FireRed rev 0's
+// RAM, as Oops All Eevees! (the same CFRU + DPE build on rev 0). Its tables through FireRed 1.0's literal pools
+// (gen_cfru_tables.py aesthetic_red); the icon tables likewise: gMonIconTable 0x099B7EDC (pools 0x08000138, 0x08097050),
+// gMonIconPaletteIndices 0x099B79E8 (11 refs; 1268 species, the icon table follows it), sItemIconTable 0x093C8100 (pool
+// 0x0809899C). Kanto's map and place names are retail's, drawn from the ROM (RomRegionMap).
+val NATIVE_AESTHETIC_RED = NATIVE_FIRERED_REV0.copy(
+    // FOE TEAM: gEnemyParty at FireRed's address, as on Oops All Eevees! and Rhythm (CFRU leaves it in place).
+    enemyParty = 0x0202402CL,
+    itemDescs = vanillaItems(0x093C0000L),
+    monIconTable = 0x099B7EDCL,
+    monIconPaletteIndices = 0x099B79E8L,
+    itemIconTable = 0x093C8100L,
+    actionCursor = 0x02023FF8L,
+    moveCursor = 0x02023FFCL,
+)
+
 // ---- gamedata/gen3/hacks/amethyst.toml ----
 
 // Pokemon Amethyst v1.3.0 - FireRed-based (BPRE), no source access. Kept

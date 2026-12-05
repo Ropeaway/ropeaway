@@ -167,6 +167,7 @@ Game Boy, Game Boy Color, GBA or DS game still plays, as `PLAY ONLY`.
 | Ceruleum | 1.1.1 (2 builds) | GBA | ROM hack | — | ◐ PARTLY: party, bag, battle, no DEX or GUIDE | Not yet |
 | RecordKeepers | 1.2.1 | GBA | ROM hack | — | ◐ PARTLY: party, bag, no DEX or GUIDE | Not yet |
 | Oops All Eevees! | 1.3.2 | GBA | ROM hack | — | ◐ PARTLY: party, bag, battle, no DEX or GUIDE | Not yet |
+| Aesthetic Red | 1.1 Final | GBA | ROM hack | — | ◐ PARTLY: party, bag, battle, place names, no DEX or GUIDE | Not yet |
 | Emerald, MWisBest's RTC + RNG fix | 1.0 | GBA | Original | — | ✅ FULL (read as Emerald) | Not yet |
 | Amethyst | 1.4.3 (its current download) | GBA | ROM hack | — | ✅ FULL | Not yet |
 | Heart and Soul | German patch | GBA | ROM hack | — | ◐ PARTLY: party, bag, battle, names from the cart, no DEX or GUIDE | Not yet |

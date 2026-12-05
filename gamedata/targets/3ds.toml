@@ -964,6 +964,11 @@ parts = ['ram', 'icons', 'engine']
 name = 'OOPS_ALL_EEVEES'
 parts = ['ram', 'foes', 'icons', 'battle', 'engine']
 
+# Aesthetic Red (CFRU + DPE on FireRed rev 0): rev 0's RAM, its own icon tables.
+[config.aesthetic_red]
+name = 'AESTHETIC_RED'
+parts = ['ram', 'foes', 'icons', 'battle', 'engine']
+
 [config.recordkeepers]
 name = 'RECORDKEEPERS'
 parts = ['ram', 'foes', 'icons', 'engine']
@@ -1951,6 +1956,14 @@ typeChart = 'typeEffectivenessHnsLegends'
 speciesTypes = 'speciesTypeDataHnsLegends'
 genderRatios = 'genderRatiosHnsLegends'
 mapsecs = 'mapSecDataHnsLegends'
+
+[text.aesthetic_red]
+species = 'speciesNamesAestheticRed'
+items = 'itemNamesAestheticRed'
+moves = 'moveDataAestheticRed'
+speciesTypes = 'speciesTypeDataAestheticRed'
+genderRatios = 'genderRatiosAestheticRed'
+mapsecs = 'mapSecDataAestheticRed'
 
 [text.oops_all_eevees]
 species = 'speciesNamesOopsAllEevees'
