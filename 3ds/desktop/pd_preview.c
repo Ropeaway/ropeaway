@@ -300,7 +300,7 @@ static void desktop_settings(struct preview* p, struct pd_host_info* host, struc
         // DISPLAY OPTIONS: LOOK on THIS GAME, with a community COLORS profile, tagged NEW as on its first week.
         host->hasGameLook = host->gameLook = true;
         settings->colors = 3; // BACKLIT
-        unsigned tags = host->newTags;
+        unsigned long long tags = host->newTags;
         host->newTags = 1u << PD_NEW_GAME_LOOK;
         p->ui->settingsPage = PAGE_DISPLAY;
         p->ui->settingsScroll = 0;

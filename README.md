@@ -549,6 +549,32 @@ Every change, one line each (a pull request that changes what the fork adds upda
   windows, `MODERN` is upstream's VIEW MODERN for the companion: white cards with a hairline rim, larger corners and a
   soft shadow on a pale gradient page with two glows and a faint weave, no text shadows, light and dark. Game Boy games
   keep their windows; outside a game a non-CLASSIC `APP THEME` wins.
+- **MY LOOK** on the desktop host (`SETTINGS` > `SCREEN`): your own pictures (PNG, JPEG, GIF's first frame, BMP)
+  behind the game list (`APP BACKGROUND`), behind the companion (`COMPANION BACKGROUND`, or `SAME AS APP`) and in the
+  room beside the game (`SIDE BARS`: `DEFAULT`, `BLACK` or `MY PICTURES` with a `LEFT BAR` and `RIGHT BAR`). Picked
+  with the file browser or dropped on the window, checked by their bytes and sides before they're kept in
+  `DATA/look`, cut to fill and a little darker in dark mode. `MY THEMES` (upstream's ThemeDraft / ThemeFiles): `CREATE A THEME`,
+  `ADD A THEME` (a `.json` theme file, picked or dropped, checked before it's kept in `DATA/look/themes`) and an
+  editor (`NAME`, `COLOR`, `WINDOW TINT`, `TEXT COLOR`, `SECOND COLOR`, `WEAR IT`, `EXPORT`, `DELETE THEME`); up to 7,
+  listed in `THEME` after the app's own, the look worked out from the colour at run time. Android's page, glows and
+  font fields are kept but not drawn. `MY FONTS` (upstream's CustomLook fonts / FontFileInfo): `ADD A FONT` (TTF or
+  OTF, picked or dropped, checked before it's kept in `DATA/look/fonts`, at most 30) and `FONT TYPE` (`PIXEL` or one of
+  yours), drawn as the app's 1-bit letters with its capitals at Pixel Operator's height; missing letters come from
+  Pixel Operator.
+- **Mystery Dungeon: Red Rescue Team** on the desktop host (the US and European carts, by hash): upstream's own
+  companion for it, ported to C. `TEAM` (faces rebuilt from the player's cart, HP, belly, IQ, held item, moves with
+  PP), `DUNGEON` (the floor's name, the map as the team has seen it with the leader, partners and stairs, and a status
+  window; the team name, rank points, savings and play time in town), `ITEMS` (money, savings, the toolbox) and `JOBS`
+  (`JOB LIST`, `BULLETIN BOARD`, rewards worded as the game does), in the game's window colours; `STATES` and
+  `CHEEVOS` under `MORE`. The European cart is no longer listed as not a game. Item descriptions and the Explorers DS
+  games aren't ported yet; the 3DS port still shows it as not supported.
+- **CUSTOMIZE** on the desktop host (`SETTINGS` > `SCREEN`, and setup's last page MAKE IT YOURS): upstream's
+  CustomizeWizard as menu pages over the app itself: VIEW, THEME, DARK MODE, FONT TYPE (with ADD A FONT), UI SIZE, APP
+  BACKGROUND, COMPANION BACKGROUND (with ADD A PICTURE) and APP THEME. The choice under the cursor is worn at once
+  (COMPANION BACKGROUND's page wears the companion's picture), A keeps it, B goes back a page putting it back, Y is
+  SEE BEFORE / SEE AFTER. ALL SET lists each change with its old value: KEEP IT or UNDO ALL. Upstream's IN A GAME,
+  TAB BAR, HOME and BATTLE pages, SAVE AS A THEME and the after-update question aren't ported (the desktop has no
+  such settings outside a game). NEW tags are a 64-bit set now.
 - **ART STYLE** on the desktop host (`SETTINGS` > `LIBRARY`): the game list's tiles are SteamGridDB's tall 600 x 900
   shape by default (`TALL`), or the game's own box (`BOX`), always filled edge to edge with no black bars (art of
   another shape over a blurred copy of itself). With a SteamGridDB key, `TALL` looks for tall art first and keeps the

@@ -25,6 +25,7 @@
 #include "pd_achievements.h"
 #include "pd_level_up.h"
 #include "pd_missions.h"
+#include "pd_pmd.h"
 #include "pd_spoilers.h"
 #include "pd_ui.h"
 #include "pd_icon.h"
@@ -59,6 +60,10 @@
 #include "day_night.h"
 #include "bps.h"
 #include "bezel.h"
+#include "my_look.h"
+#include "my_themes.h"
+#include "my_fonts.h"
+#include "customize.h"
 #include "wing_toast.h"
 #include "shader.h"
 #include "slang.h"
@@ -1479,11 +1484,13 @@ static bool docked_hook(void) { return docked_now(); }
 /* DOCKED's row carries NEW for its first week (DATA/new.ini, pd_new.h). */
 /* A game-list row's NEW tag (pd_new.h): DATA/new.ini read once, as a game's companion reads it. */
 static bool menu_new(int feature) {
-  static long long tags = -1;
-  if (tags < 0) {
+  static unsigned long long tags;
+  static bool read;
+  if (!read) {
     char newIni[1100];
     snprintf(newIni, sizeof newIni, "%s/new.ini", root);
     tags = pd_new_tags(newIni, (long long)time(NULL));
+    read = true;
   }
   return (tags >> feature) & 1;
 }
@@ -2062,9 +2069,19 @@ static int wingLook = POCKET_WING_COMFY;          // WING LOOK (backdrop.h)
 /* The look outside a game: THEME and DARK MODE (pd_look_apply), then APP THEME's windows over them. */
 static void library_look(const struct pd_settings *st) {
   pd_look_apply(NULL, st);
+  my_fonts_wear(root, st->font); // FONT TYPE (read again only when it changes)
+  pd_look_picture = my_look_app(root, st); // MY LOOK's APP BACKGROUND, behind the game list and SETTINGS
   app_theme_menus(st->appTheme);
   if (st->appTheme != APP_THEME_CLASSIC)
     pd_modern = false; // APP THEME's windows win outside a game; VIEW MODERN dresses CLASSIC's menus and the companion
+}
+/* After a game: the game list's own look again (its THEME, and MY LOOK's APP BACKGROUND rather than the companion's). */
+static void library_look_again(void) {
+  char ini[1100];
+  snprintf(ini, sizeof ini, "%s/settings.ini", root);
+  struct pd_settings st;
+  pd_settings_load(&st, ini);
+  library_look(&st);
 }
 
 static uint32_t panel_back(void) {
@@ -2097,6 +2114,7 @@ static struct pd_lvl_flow levelUpFlow;
 static bool levelUpUsed;
 // MISSIONS: the game's own mission log, read with the companion's data (NULL table = the game has none).
 static struct pd_mis_log missionLog;
+static struct pd_pmd_state pmdState; // MYSTERY DUNGEON's read (pd_pmd.c)
 static struct pd_spoilers spoilers; // SPOILERS: the running game's (pd_spoil while a supported game runs)
 /* The wall clock in ms, steady between two reads (a hunt's id, its play time): the epoch at start plus SDL's ticks. */
 static int64_t epoch_ms(void) {
@@ -2168,6 +2186,50 @@ static int bezelStyle = BEZEL_STYLE_THEME, bezelSlots[BEZEL_SLOTS];
 static SDL_Texture *bezelGlow; // GLOW: the game's frame, tiny, stretched back up (a blur for free)
 static SDL_Texture *bezelGlowSource;
 static SDL_Rect bezelGlowSourceRect;
+static int sideBars;                           // SIDE BARS in a game (pd_ui.h's pd_side_bars)
+static const struct pd_picture *sideBarPic[2]; // MY PICTURES' LEFT BAR and RIGHT BAR (my_look.h); NULL: none
+/* SIDE BARS: the room left and right of the game BLACK, or the player's own pictures there, cropped to fill. */
+static void side_bars(int ow, int oh) {
+  static SDL_Texture *tex[2];
+  static unsigned gen[2];
+  if (sideBars == PD_SIDE_BARS_BLACK) {
+    SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
+    SDL_RenderClear(renderer);
+    return;
+  }
+  if (sideBars != PD_SIDE_BARS_PICTURES)
+    return;
+  int right = lastGameRect.x + lastGameRect.w;
+  SDL_Rect room[2] = {{0, 0, lastGameRect.x, oh}, {right, 0, ow - right, oh}};
+  for (int i = 0; i < 2; i++) {
+    const struct pd_picture *p = sideBarPic[i];
+    if (!p || room[i].w <= 0 || room[i].h <= 0)
+      continue;
+    if (!tex[i] || gen[i] != p->gen) {
+      if (tex[i])
+        SDL_DestroyTexture(tex[i]);
+      tex[i] = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_RGB888, SDL_TEXTUREACCESS_STATIC, p->w, p->h);
+      if (!tex[i])
+        continue;
+      SDL_UpdateTexture(tex[i], NULL, p->px, p->w * 4);
+      gen[i] = p->gen;
+    }
+    // The picture's middle, at the room's shape.
+    SDL_Rect src = {0, 0, p->w, p->h};
+    if ((long)p->w * room[i].h > (long)p->h * room[i].w) {
+      src.w = (int)((long)p->h * room[i].w / room[i].h);
+      src.x = (p->w - src.w) / 2;
+    } else {
+      src.h = (int)((long)p->w * room[i].h / room[i].w);
+      src.y = (p->h - src.h) / 2;
+    }
+    if (src.w < 1)
+      src.w = 1;
+    if (src.h < 1)
+      src.h = 1;
+    SDL_RenderCopy(renderer, tex[i], &src, &room[i]);
+  }
+}
 static bool render_game(unsigned gw, unsigned gh) {
   canvasAt.w = 0; // only the game: nothing to tap until a canvas goes over it
   int ow, oh;
@@ -2226,6 +2288,7 @@ static bool render_game(unsigned gw, unsigned gh) {
   }
   set_color(pocket_backdrop_for(background).outside, 255);
   SDL_RenderClear(renderer);
+  side_bars(ow, oh);
   SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
   if (pocket_shader_active()) {
     // SHADER / COLORS: a filtered copy of the same pixels (shader.cpp), drawn into the same rectangle.
@@ -5287,6 +5350,7 @@ static void pc_play(const char *path) {
   reduceMotion = st.reduceMotion;
   background = pocket_background_resolve(st.background, oledBlack, st.darkMode);
   pd_look_apply(NULL, &st);
+  pd_look_picture = my_look_companion(root, &st); // MY LOOK: the companion's picture behind its tabs
   // The game's folder name as DATA/pc's folder for it.
   char stem[200];
   {
@@ -6043,7 +6107,9 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
       snprintf(pd_ds_preset, sizeof pd_ds_preset, "%s", st.shaderPreset); // SHADER > PRESET's pick
       pd_ds_cheats_saved = ds_cheats_saved;
     }
+    pd_look_picture = NULL; // MY LOOK: DS games keep their own look for now
     appError = pd_ds_run(path, root, maxFrames, shot, renderer, ds_running);
+    library_look_again();
     // The DS backend owns its device while running. Restore the normal host's
     // device for the next GB/GBA game selected without restarting the app.
     audio_open();
@@ -6077,7 +6143,9 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
       pd_n3ds_colors = st.colors;
       snprintf(pd_n3ds_preset, sizeof pd_n3ds_preset, "%s", st.shaderPreset);
     }
+    pd_look_picture = NULL;
     appError = pd_n3ds_run(path, root, maxFrames, shot, renderer, n3ds_running);
+    library_look_again();
     audio_open();
     audioLost = !audio;
     held = pressed = 0;
@@ -6376,6 +6444,12 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
   const bool missionsOk = c->platform(c) == mPLATFORM_GBA && pd_mis_table_for(&game) != NULL;
   memset(&missionLog, 0, sizeof missionLog);
   ui.missions = c->platform(c) == mPLATFORM_GBA ? &missionLog : NULL;
+  // MYSTERY DUNGEON: Red Rescue Team's own reader and tabs (pd_pmd.c, pd_ui_pmd.c), its faces rebuilt from the cart.
+  const bool pmdOk = c->platform(c) == mPLATFORM_GBA && game.kind == PD_GAME_PMD;
+  memset(&pmdState, 0, sizeof pmdState);
+  ui.pmd = pmdOk ? &pmdState : NULL;
+  memset(ui.pmdScroll, 0, sizeof ui.pmdScroll);
+  pd_pmd_faces_load(pmdOk ? romdata : NULL, pmdOk ? (size_t)len : 0);
   // WILD PIN: retail English FireRed rev 1, LeafGreen, Emerald, Monomyth v1.0 / v1.1 and the expansion's time-of-day
   // tables, where HERE reads the ROM. A new game starts with none in.
   memset(&wildPin, 0, sizeof wildPin);
@@ -6404,6 +6478,7 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
   uint32_t hatchPers = 0;
   host.hasResume = true;
   host.hasView = true; // VIEW: RETRO / MODERN (pd_style's pd_modern)
+  host.hasMyLook = true; // MY LOOK: SIDE BARS and COMPANION BACKGROUND (the pictures are added in the game list)
   host.hasTips = true;
   host.hasLanguage = true;
   host.hasRecap = true;
@@ -6573,10 +6648,10 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
     tvSafe = settings.tvSafe;
     pocket_shader_brightness(settings.brightness);
     // DARK MODE and THEME: the core's look follows them (the wings, the strips, the HUD, the companion).
-    static int lookKey = -1;
+    static long long lookKey = -1;
     pd_settings_follow_system(&settings); // DARK MODE AUTO: the system's theme, looked at every few seconds
     // LANGUAGE too: the HUD and the panels are drawn again in the new words.
-    int lookNow = (settings.darkMode ? 1 : 0) | settings.theme << 1 | (settings.language + 1) << 8;
+    long long lookNow = (settings.darkMode ? 1 : 0) | (settings.language + 1) << 1 | (long long)settings.theme << 8;
     if (lookNow != lookKey) {
       lookKey = lookNow;
       pd_look_apply(&game, &settings);
@@ -6584,6 +6659,12 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
       panelGen++;
     }
     gameScaling = settings.aspect == PD_ASPECT_ORIGINAL || !wideSupported ? settings.scaling : PD_SCALE_INTEGER;
+    // MY LOOK: the companion's picture and SIDE BARS as the settings say now (decoded once, then kept).
+    host.lookPictures = my_look_pictures(root);
+    pd_look_picture = my_look_companion(root, &settings);
+    sideBars = settings.sideBars;
+    sideBarPic[0] = my_look_bar(root, &settings, false);
+    sideBarPic[1] = my_look_bar(root, &settings, true);
     events();
     audio_check();
     repeat_directions();
@@ -7577,6 +7658,12 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
     // The companion's data: fresh when it opens (it pauses the game), else twice a
     // second - read through the bus byte by byte, every frame cost frame time.
     // ... and at once when the battle starts waiting for something else, so its controls follow it.
+    // MYSTERY DUNGEON: its own read, on the same pace (it has no Gen 3 snapshot, so the one below runs every frame).
+    if (pmdOk && (!pmdState.valid || (companion && !companionWas) || frames % 30 == 0)) {
+      static struct pd_pmd_state fresh;
+      if (pd_pmd_read(&fresh, game.pmdEurope, read_memory, c)) // a read that fails keeps the last one
+        pmdState = fresh;
+    }
     bool battleMoved = ui.battleInput && snap.valid && pd_binput_state(&battleIn) != snap.battleState;
     if (!snap.valid || (companion && !companionWas) || (!companion && frames % 30 == 0) || battleMoved) {
       pd_snapshot_read(&snap, &game, read_memory, c);
@@ -8135,6 +8222,7 @@ cleanup:
   c->deinit(c);
   free(romdata);
   held = pressed = 0;
+  library_look_again();
 }
 #ifndef POCKET_VERSION
 #define POCKET_VERSION "dev"
@@ -8852,8 +8940,8 @@ static int rail_taps(struct pd_menu *m, int *act) {
   return open;
 }
 /* GET STARTED (the app's first-time setup): a welcome, then GAME FOLDERS, BUTTON LAYOUT, FULLSCREEN, the
- * COMPANION VIEW and DS LAYOUT pickers and COLORS, one page each, then the game list. Shown on a first start with no
- * games and no DATA/setup-done; SETTINGS > APP > RUN SETUP brings it back. A on a row picks it and goes on, B goes
+ * COMPANION VIEW and DS LAYOUT pickers, COLORS and MAKE IT YOURS (CUSTOMIZE, or skip it), one page each, then the game
+ * list. Shown on a first start with no games and no DATA/setup-done; SETTINGS > APP > RUN SETUP brings it back. A on a row picks it and goes on, B goes
  * back a page (on the welcome: skips setup). Every choice is saved as it is made. True when the game list needs
  * reading again (a folder was added). */
 static bool setup_done(void) {
@@ -8870,7 +8958,8 @@ static void setup_mark_done(void) {
     fclose(f);
   }
 }
-enum { SETUP_WELCOME, SETUP_FOLDERS, SETUP_BUTTONS, SETUP_FULL, SETUP_VIEW, SETUP_DS, SETUP_COLORS, SETUP_DONE };
+static void customize_screen(void);
+enum { SETUP_WELCOME, SETUP_FOLDERS, SETUP_BUTTONS, SETUP_FULL, SETUP_VIEW, SETUP_DS, SETUP_COLORS, SETUP_LOOK, SETUP_DONE };
 static bool get_started(void) {
   static const char *const COLOR_ROWS[PD_COLORS] = {"ORIGINAL\tTHE GAME AS MADE", "HANDHELD\tA HANDHELD SCREEN'S TINT",
                                                     "OLED\tTRUE BLACK AROUND IT", "BACKLIT\tA BACKLIT GBA SP",
@@ -8880,9 +8969,9 @@ static bool get_started(void) {
   bool changed = false;
   int step = SETUP_WELCOME;
 #ifdef POCKET_DS
-  const int steps = 6; // the numbered pages: folders, buttons, fullscreen, view, DS layout, colours
+  const int steps = 7; // the numbered pages: folders, buttons, fullscreen, view, DS layout, colours, the look
 #else
-  const int steps = 5;
+  const int steps = 6;
 #endif
   static char hints[SETUP_DONE + 1][160]; // a buffer per page
   while (running) {
@@ -9005,6 +9094,21 @@ static bool get_started(void) {
         pd_settings_save(&st, path);
         pocket_shader_set(st.shader, st.colors, false);
         oledBlack = st.colors == POCKET_COLORS_OLED;
+        step = SETUP_LOOK;
+      }
+      break;
+    }
+    case SETUP_LOOK: {
+      // MAKE IT YOURS: CUSTOMIZE now, or later from SETTINGS.
+      static const char *const rows[] = {"CUSTOMIZE\tVIEW, COLORS, FONT AND MORE", "SKIP"};
+      snprintf(hint, hintSize, "STEP %d OF %d. Skip this if you like: CUSTOMIZE is in SETTINGS > SCREEN any time.",
+               number, steps);
+      pick = menu_pick_hint("MAKE IT YOURS (OPTIONAL)", hint, rows, 2, 0);
+      if (pick < 0)
+        step = SETUP_COLORS;
+      else {
+        if (pick == 0)
+          customize_screen();
         step = SETUP_DONE;
       }
       break;
@@ -9013,7 +9117,7 @@ static bool get_started(void) {
       static const char *const rows[] = {"GO TO MY GAMES"};
       pick = menu_pick_hint("YOU'RE ALL SET", "SETTINGS > APP > RUN SETUP brings this back.", rows, 1, 0);
       if (pick < 0 && running)
-        step = SETUP_COLORS;
+        step = SETUP_LOOK;
       else {
         setup_mark_done();
         return changed;
@@ -9146,6 +9250,8 @@ enum {
   ROW_TV_SAFE,
   ROW_DISCORD,
   ROW_CHALLENGES,
+  ROW_MY_LOOK,
+  ROW_CUSTOMIZE,
   ROW_BEZEL_SLOT0 = 80,
   ROW_PAD_RESET,
   ROW_KEY_RESET,
@@ -9216,6 +9322,681 @@ static bool app_theme_new(void) {
   snprintf(ini, sizeof ini, "%s/new.ini", root);
   return pd_new_tags(ini, (long long)time(NULL)) & 1u << PD_NEW_APP_THEME;
 }
+/* MY LOOK (upstream's CustomLook): the player's own pictures behind the game list (APP BACKGROUND), behind the
+ * companion (COMPANION BACKGROUND) and beside the game (SIDE BARS). A row's A opens its choices; a picture dropped on
+ * the window goes to the row selected. The pictures are kept in DATA/look (my_look.h). */
+enum { LOOK_ROW_APP = 1, LOOK_ROW_COMPANION, LOOK_ROW_BARS, LOOK_ROW_LEFT, LOOK_ROW_RIGHT, LOOK_ROW_CREATE,
+       LOOK_ROW_ADD, LOOK_ROW_FONT_TYPE, LOOK_ROW_ADD_FONT, LOOK_ROW_THEME = 100, LOOK_ROW_FONT = 200 };
+static int look_row_slot(int id) {
+  return id == LOOK_ROW_APP         ? PD_LOOK_SLOT_APP
+         : id == LOOK_ROW_COMPANION ? PD_LOOK_SLOT_COMPANION
+         : id == LOOK_ROW_LEFT      ? PD_LOOK_SLOT_LEFT_BAR
+         : id == LOOK_ROW_RIGHT     ? PD_LOOK_SLOT_RIGHT_BAR
+                                    : -1;
+}
+/* FILE kept as SLOT's picture, and worn at once: the background set to it, SIDE BARS to MY PICTURES. */
+static void my_look_use(struct pd_settings *st, const char *ini, int slot, const char *file) {
+  char err[96];
+  if (!my_look_add(root, slot, file, err, sizeof err)) {
+    char line[160];
+    snprintf(line, sizeof line, "Not added: %s", err);
+    notice(line);
+    return;
+  }
+  if (slot == PD_LOOK_SLOT_APP)
+    st->appBackground = PD_LOOK_BG_PICTURE;
+  else if (slot == PD_LOOK_SLOT_COMPANION)
+    st->companionBackground = PD_LOOK_BG_PICTURE;
+  else
+    st->sideBars = PD_SIDE_BARS_PICTURES;
+  pd_settings_save(st, ini);
+  notice(slot == PD_LOOK_SLOT_APP         ? "Picture set: it's behind the game list and SETTINGS now"
+         : slot == PD_LOOK_SLOT_COMPANION ? "Picture set: it's behind the companion now"
+                                          : "Picture set: it's beside the game now, when the game doesn't fill the screen");
+}
+/* REMOVE PICTURE, asked first; what showed it goes back to DEFAULT. */
+static void my_look_drop(struct pd_settings *st, const char *ini, int slot) {
+  static const char *const ask[] = {"KEEP IT", "REMOVE"};
+  if (menu_pick("REMOVE PICTURE?", ask, 2, 0) != 1)
+    return;
+  my_look_remove(root, slot);
+  unsigned has = my_look_pictures(root);
+  if (slot == PD_LOOK_SLOT_APP) {
+    st->appBackground = PD_LOOK_BG_DEFAULT;
+    if (st->companionBackground == PD_LOOK_BG_SAME_AS_APP)
+      st->companionBackground = PD_LOOK_BG_DEFAULT;
+  } else if (slot == PD_LOOK_SLOT_COMPANION) {
+    if (st->companionBackground == PD_LOOK_BG_PICTURE)
+      st->companionBackground = PD_LOOK_BG_DEFAULT;
+  } else if (!(has & (1u << PD_LOOK_SLOT_LEFT_BAR | 1u << PD_LOOK_SLOT_RIGHT_BAR)) &&
+             st->sideBars == PD_SIDE_BARS_PICTURES)
+    st->sideBars = PD_SIDE_BARS_DEFAULT;
+  pd_settings_save(st, ini);
+}
+/* MY LOOK > MY THEMES: the ready colours a theme's COLOR / SECOND COLOR / TEXT COLOR offer. */
+static const struct {
+  const char *name;
+  uint32_t rgb;
+} THEME_COLORS[] = {{"BLUE", 0x3D6FE0},  {"SKY", 0x2E9BD9},    {"TEAL", 0x1A9E96},   {"GREEN", 0x2E9E4F},
+                    {"YELLOW", 0xC99A00}, {"ORANGE", 0xE57A1F}, {"RED", 0xD93A3A},    {"PINK", 0xD9479A},
+                    {"PURPLE", 0x7A4FD9}, {"BROWN", 0x8A5A3C},  {"GREY", 0x6B7280}};
+enum { THEME_COLOR_COUNT = sizeof THEME_COLORS / sizeof THEME_COLORS[0] };
+/* A colour's name among the ready ones, else its #RRGGBB (in BUF). */
+static const char *theme_color_name(uint32_t rgb, char *buf, size_t size) {
+  for (int i = 0; i < THEME_COLOR_COUNT; i++)
+    if (THEME_COLORS[i].rgb == (rgb & 0xFFFFFF))
+      return THEME_COLORS[i].name;
+  snprintf(buf, size, "#%06X", rgb & 0xFFFFFF);
+  return buf;
+}
+/* A colour picked from the ready ones or typed (#RRGGBB); FIRST, when set, is a row of its own ahead of them that
+ * answers 1 (SAME AS COLOR, AUTO); THEME, when set, a second (THEME COLOR) that answers 2. 0: nothing picked. */
+static int theme_color_pick(const char *title, uint32_t now, const char *first, bool firstOn, const char *theme,
+                            uint32_t *out) {
+  const char *items[THEME_COLOR_COUNT + 3];
+  int n = 0, selected = 0, base;
+  if (first) {
+    if (firstOn)
+      selected = n;
+    items[n++] = first;
+  }
+  if (theme)
+    items[n++] = theme;
+  base = n;
+  for (int i = 0; i < THEME_COLOR_COUNT; i++) {
+    if (!firstOn && THEME_COLORS[i].rgb == (now & 0xFFFFFF))
+      selected = n;
+    items[n++] = THEME_COLORS[i].name;
+  }
+  items[n++] = "TYPE A COLOR";
+  int pick = menu_pick_hint(title, "A colour of your own: TYPE A COLOR, like 3D6FE0", items, n, selected);
+  if (pick < 0)
+    return 0;
+  if (first && pick == 0)
+    return 1;
+  if (theme && pick == (first ? 1 : 0))
+    return 2;
+  if (pick < n - 1) {
+    *out = THEME_COLORS[pick - base].rgb;
+    return 3;
+  }
+  char typed[16];
+  snprintf(typed, sizeof typed, "%06X", now & 0xFFFFFF);
+  if (!text_entry("TYPE A COLOR (RRGGBB)", typed, sizeof typed))
+    return 0;
+  if (!my_theme_color(typed, out)) {
+    notice("Not a colour: six of 0-9 and A-F, like 3D6FE0");
+    return 0;
+  }
+  return 3;
+}
+/* A theme's page (upstream's EDIT THEME): every change kept at once, and worn if it's the theme on. */
+static void my_theme_page(int id) {
+  char ini[1100];
+  snprintf(ini, sizeof ini, "%s/settings.ini", root);
+  int selected = -1;
+  enum { T_NAME = 1, T_COLOR, T_TINT, T_TEXT, T_SECOND, T_WEAR, T_EXPORT, T_DELETE };
+  while (running) {
+    const struct my_theme *found = my_themes_find(id);
+    if (!found)
+      return;
+    struct my_theme t = *found;
+    struct pd_settings st;
+    pd_settings_load(&st, ini);
+    library_look(&st); // the page wears the theme while it's the one on
+    static char rows[12][96];
+    const char *items[12];
+    int ids[12], n = 0;
+    char c1[16], c2[16];
+#define ROW(rid, ...)                                                                                                  \
+  do {                                                                                                                 \
+    snprintf(rows[n], sizeof rows[n], __VA_ARGS__);                                                                    \
+    ids[n++] = (rid);                                                                                                  \
+  } while (0)
+    ROW(T_NAME, "NAME\t%s", t.spec.name);
+    ROW(T_COLOR, "COLOR\t%s", theme_color_name(t.spec.color, c1, sizeof c1));
+    ROW(T_TINT, "WINDOW TINT\t%d", t.spec.tint);
+    ROW(T_TEXT, "TEXT COLOR\t%s", !t.spec.hasText ? "AUTO" : theme_color_name(t.spec.text, c2, sizeof c2));
+    ROW(T_SECOND, "SECOND COLOR\t%s",
+        !t.spec.hasSecond ? "SAME AS COLOR" : theme_color_name(t.spec.second, c2, sizeof c2));
+    if (st.theme == id)
+      ROW(0, "WEAR IT\t" PD_MENU_MUTED "WORN");
+    else
+      ROW(T_WEAR, "WEAR IT");
+    ROW(T_EXPORT, "EXPORT" PD_MENU_PAGE);
+    ROW(T_DELETE, "DELETE THEME");
+#undef ROW
+    for (int i = 0; i < n; i++)
+      items[i] = rows[i];
+    char title[64];
+    snprintf(title, sizeof title, "EDIT THEME: %s", t.spec.name);
+    int pick = menu_pick(title, items, n, selected >= 0 ? selected : 0);
+    if (pick < 0)
+      return;
+    selected = pick;
+    bool keep = true;
+    uint32_t c;
+    switch (ids[pick]) {
+    case T_NAME: {
+      char name[64];
+      snprintf(name, sizeof name, "%s", t.spec.name);
+      keep = text_entry("THEME NAME", name, sizeof name) && my_theme_clean_name(name, t.spec.name, sizeof t.spec.name);
+      break;
+    }
+    case T_COLOR:
+      keep = theme_color_pick("COLOR", t.spec.color, NULL, false, NULL, &c) == 3;
+      if (keep) {
+        // A new colour: what was worked out from the old one goes, so the whole theme follows (ThemeDraft.recolored).
+        t.spec.color = c;
+        t.spec.hasDarkColor = t.spec.hasGameTint = t.hasPage = false;
+        t.glowCount = 0;
+      }
+      break;
+    case T_TINT: {
+      static const char *const TINTS[] = {"0", "10", "20", "30", "40", "50", "60", "70", "80", "90", "100"};
+      int at = menu_pick_hint("WINDOW TINT", "How much the windows take the colour: 0 is plain grey", TINTS, 11,
+                              (t.spec.tint + 5) / 10);
+      keep = at >= 0;
+      if (keep)
+        t.spec.tint = at * 10;
+      break;
+    }
+    case T_TEXT: {
+      int r = theme_color_pick("TEXT COLOR", t.spec.text, "AUTO", !t.spec.hasText, "THEME COLOR", &c);
+      keep = r != 0;
+      if (r == 1)
+        t.spec.hasText = t.spec.hasDarkText = false;
+      else if (r == 2)
+        t.spec.hasText = true, t.spec.text = pd_hsl(pd_hue_of(t.spec.color), 0.6f, 0.25f), t.spec.hasDarkText = false;
+      else if (r == 3)
+        t.spec.hasText = true, t.spec.text = c, t.spec.hasDarkText = false;
+      break;
+    }
+    case T_SECOND: {
+      int r = theme_color_pick("SECOND COLOR", t.spec.second, "SAME AS COLOR", !t.spec.hasSecond, NULL, &c);
+      keep = r != 0;
+      if (r == 1)
+        t.spec.hasSecond = false;
+      else if (r == 3)
+        t.spec.hasSecond = true, t.spec.second = c;
+      break;
+    }
+    case T_WEAR:
+      st.theme = id;
+      pd_settings_save(&st, ini);
+      keep = false;
+      break;
+    case T_EXPORT: {
+      char dir[POCKET_FOLDER_MAX], out[POCKET_FOLDER_MAX + 64];
+      keep = false;
+      if (browse_path(dir, sizeof dir, NULL, "PICK A FOLDER FOR THE THEME")) {
+        if (my_themes_export(&t, dir, out, sizeof out)) {
+          char line[POCKET_FOLDER_MAX + 160];
+          snprintf(line, sizeof line, "Theme saved: %s. ADD A THEME takes it on another PC.", out);
+          notice(line);
+        } else
+          notice("Couldn't save the theme there");
+      }
+      break;
+    }
+    case T_DELETE: {
+      static const char *const ask[] = {"KEEP IT", "DELETE"};
+      keep = false;
+      if (menu_pick("DELETE THEME?", ask, 2, 0) == 1) {
+        my_themes_delete(root, id);
+        if (st.theme == id) { // the theme on goes: back to the default
+          st.theme = pd_themes[0].id;
+          pd_settings_save(&st, ini);
+        }
+        return;
+      }
+      break;
+    }
+    }
+    if (keep && !my_themes_save(root, &t))
+      notice("Couldn't keep the theme");
+  }
+}
+/* FONT TYPE set to FILE ("" = PIXEL, the app's own) and worn. */
+static void my_font_use(struct pd_settings *st, const char *ini, const char *file) {
+  snprintf(st->font, sizeof st->font, "%s", file);
+  if (!my_fonts_wear(root, st->font)) {
+    st->font[0] = 0;
+    notice("That font can't be read, so PIXEL is on");
+  }
+  pd_settings_save(st, ini);
+}
+/* ADD A FONT: the font at FILE kept and worn. */
+static void my_font_take(struct pd_settings *st, const char *ini, const char *file) {
+  char err[96], line[160], kept[64];
+  if (!my_fonts_add(root, file, kept, sizeof kept, err, sizeof err)) {
+    snprintf(line, sizeof line, "Not added: %s", err);
+    notice(line);
+    return;
+  }
+  my_font_use(st, ini, kept);
+  const struct my_font *f = my_fonts_find(kept);
+  if (*st->font && f) {
+    snprintf(line, sizeof line, "%s is on. Pick it again any time under FONT TYPE.", f->name);
+    notice(line);
+  }
+}
+/* ADD A THEME: the theme file at FILE kept and worn. */
+static void my_theme_take(struct pd_settings *st, const char *ini, const char *file) {
+  char err[96], line[160];
+  int id = my_themes_add_file(root, file, err, sizeof err);
+  if (id < 0) {
+    snprintf(line, sizeof line, "Not added: %s", err);
+    notice(line);
+    return;
+  }
+  st->theme = id;
+  pd_settings_save(st, ini);
+  const struct my_theme *t = my_themes_find(id);
+  snprintf(line, sizeof line, "Theme added and worn: %s", t ? t->spec.name : "");
+  notice(line);
+}
+static void my_look_screen(void) {
+  char ini[1100];
+  snprintf(ini, sizeof ini, "%s/settings.ini", root);
+  int selected = -1;
+  while (running) {
+    struct pd_settings st;
+    pd_settings_load(&st, ini);
+    library_look(&st); // the page itself shows the APP BACKGROUND as it is now
+    unsigned has = my_look_pictures(root);
+    bool app = has & 1u << PD_LOOK_SLOT_APP, comp = has & 1u << PD_LOOK_SLOT_COMPANION;
+    bool left = has & 1u << PD_LOOK_SLOT_LEFT_BAR, right = has & 1u << PD_LOOK_SLOT_RIGHT_BAR;
+    static char rows[64][96];
+    const char *items[64];
+    int ids[64], n = 0;
+#define ROW(id, ...)                                                                                                   \
+  do {                                                                                                                 \
+    snprintf(rows[n], sizeof rows[n], __VA_ARGS__);                                                                    \
+    ids[n++] = (id);                                                                                                   \
+  } while (0)
+    ROW(0, PD_MENU_GROUP "BACKGROUNDS");
+    ROW(LOOK_ROW_APP, "APP BACKGROUND\t%s", pd_look_bg_name(app ? st.appBackground : PD_LOOK_BG_DEFAULT));
+    ROW(LOOK_ROW_COMPANION, "COMPANION BACKGROUND\t%s",
+        pd_look_bg_name((st.companionBackground == PD_LOOK_BG_PICTURE && !comp) ||
+                                (st.companionBackground == PD_LOOK_BG_SAME_AS_APP && !app)
+                            ? PD_LOOK_BG_DEFAULT
+                            : st.companionBackground));
+    ROW(0, PD_MENU_GROUP "SIDE BARS");
+    ROW(LOOK_ROW_BARS, "SIDE BARS\t%s",
+        pd_side_bars_name(st.sideBars == PD_SIDE_BARS_PICTURES && !left && !right ? PD_SIDE_BARS_DEFAULT : st.sideBars));
+    ROW(LOOK_ROW_LEFT, "LEFT BAR\t%s", left ? "PICTURE" : "NONE");
+    ROW(LOOK_ROW_RIGHT, "RIGHT BAR\t%s", right ? "PICTURE" : "NONE");
+    ROW(0, PD_MENU_GROUP "MY THEMES");
+    for (int i = 0; i < my_themes_count(); i++) {
+      const struct my_theme *t = my_themes_at(i);
+      if (st.theme == t->spec.id)
+        ROW(LOOK_ROW_THEME + i, "%s\tWORN", t->spec.name);
+      else
+        ROW(LOOK_ROW_THEME + i, "%s" PD_MENU_PAGE, t->spec.name);
+    }
+    ROW(LOOK_ROW_CREATE, "CREATE A THEME");
+    ROW(LOOK_ROW_ADD, "ADD A THEME");
+    ROW(0, PD_MENU_GROUP "MY FONTS");
+    const struct my_font *worn = my_fonts_find(st.font);
+    ROW(LOOK_ROW_FONT_TYPE, "FONT TYPE\t%s", worn ? worn->name : "PIXEL");
+    for (int i = 0; i < my_fonts_count(); i++) {
+      const struct my_font *f = my_fonts_at(i);
+      if (f == worn)
+        ROW(LOOK_ROW_FONT + i, "%s\tWORN", f->name);
+      else
+        ROW(LOOK_ROW_FONT + i, "%s", f->name);
+    }
+    ROW(LOOK_ROW_ADD_FONT, "ADD A FONT");
+#undef ROW
+    for (int i = 0; i < n; i++)
+      items[i] = rows[i];
+    struct pd_menu m;
+    pd_menu_init(&m, "MY LOOK", items, n);
+    m.hint = "PICTURES: PNG, JPEG, GIF OR BMP. THEMES: .JSON. FONTS: TTF OR OTF. DROP ONE ON THE WINDOW TO ADD IT";
+    if (selected >= 0 && selected < n && pd_menu_pickable(&m, selected))
+      m.selected = selected;
+    else if (!pd_menu_pickable(&m, m.selected))
+      pd_menu_move(&m, 1);
+    int pick = -1;
+    bool back = false;
+    while (running && pick < 0 && !back) {
+      events();
+      repeat_directions();
+      menu_script();
+      if (down(B) || down(MENU))
+        back = true;
+      if (down(UP))
+        pd_menu_move(&m, -1);
+      if (down(DOWN))
+        pd_menu_move(&m, 1);
+      if (down(A) && pd_menu_pickable(&m, m.selected))
+        pick = m.selected;
+      int tapped = menu_taps(&m);
+      if (tapped >= 0)
+        pick = tapped;
+      if (droppedFile && strlen(droppedFile) > 5 && !strcasecmp(droppedFile + strlen(droppedFile) - 5, ".json")) {
+        // A theme file dropped on the window: ADD A THEME.
+        char file[POCKET_FOLDER_MAX];
+        snprintf(file, sizeof file, "%s", droppedFile);
+        free(droppedFile);
+        droppedFile = NULL;
+        my_theme_take(&st, ini, file);
+        break;
+      }
+      size_t dl = droppedFile ? strlen(droppedFile) : 0;
+      if (dl > 4 && (!strcasecmp(droppedFile + dl - 4, ".ttf") || !strcasecmp(droppedFile + dl - 4, ".otf"))) {
+        // A font dropped on the window: ADD A FONT.
+        char file[POCKET_FOLDER_MAX];
+        snprintf(file, sizeof file, "%s", droppedFile);
+        free(droppedFile);
+        droppedFile = NULL;
+        my_font_take(&st, ini, file);
+        break;
+      }
+      if (droppedFile) {
+        // A picture dropped on the window: the selected row's (SIDE BARS' own row: the left bar's).
+        int slot = look_row_slot(ids[m.selected]);
+        if (ids[m.selected] == LOOK_ROW_BARS)
+          slot = PD_LOOK_SLOT_LEFT_BAR;
+        char file[POCKET_FOLDER_MAX];
+        snprintf(file, sizeof file, "%s", droppedFile);
+        free(droppedFile);
+        droppedFile = NULL;
+        if (slot >= 0) {
+          my_look_use(&st, ini, slot, file);
+          break;
+        }
+      }
+      companion_canvas();
+      pd_menu_draw(&m, &canvas);
+      if (menu_frame())
+        return;
+    }
+    selected = m.selected;
+    if (!running || back)
+      return;
+    if (pick < 0)
+      continue; // a dropped picture: the rows again
+    int id = ids[pick], slot = look_row_slot(id);
+    if (id >= LOOK_ROW_THEME && id < LOOK_ROW_FONT) {
+      const struct my_theme *t = my_themes_at(id - LOOK_ROW_THEME);
+      if (t)
+        my_theme_page(t->spec.id);
+      continue;
+    }
+    if (id == LOOK_ROW_CREATE) {
+      // A new theme in the colour of the one worn (BLUE for the app's own), worn at once and opened to edit.
+      const struct my_theme *worn = my_themes_find(st.theme);
+      char err[96];
+      int made = my_themes_create(root, worn ? worn->spec.color : THEME_COLORS[0].rgb, err, sizeof err);
+      if (made < 0) {
+        notice(err);
+        continue;
+      }
+      st.theme = made;
+      pd_settings_save(&st, ini);
+      my_theme_page(made);
+      continue;
+    }
+    if (id == LOOK_ROW_ADD) {
+      char file[POCKET_FOLDER_MAX];
+      if (browse_path(file, sizeof file, ".json", "PICK A THEME FILE"))
+        my_theme_take(&st, ini, file);
+      continue;
+    }
+    if (id == LOOK_ROW_ADD_FONT) {
+      char file[POCKET_FOLDER_MAX];
+      if (browse_path(file, sizeof file, ".ttf|.otf", "PICK A FONT"))
+        my_font_take(&st, ini, file);
+      continue;
+    }
+    if (id == LOOK_ROW_FONT_TYPE) {
+      // PIXEL (the app's own), then the fonts added.
+      const char *names[MY_FONTS_MAX + 1];
+      int count = 0, now = 0;
+      names[count++] = "PIXEL";
+      for (int i = 0; i < my_fonts_count(); i++) {
+        if (worn == my_fonts_at(i))
+          now = count;
+        names[count++] = my_fonts_at(i)->name;
+      }
+      int at = menu_pick_hint("FONT TYPE", "Your own: ADD A FONT (TTF or OTF)", names, count, now);
+      if (at >= 0)
+        my_font_use(&st, ini, at == 0 ? "" : my_fonts_at(at - 1)->file);
+      continue;
+    }
+    if (id >= LOOK_ROW_FONT) {
+      const struct my_font *f = my_fonts_at(id - LOOK_ROW_FONT);
+      if (!f)
+        continue;
+      char file[64];
+      snprintf(file, sizeof file, "%s", f->file);
+      static const char *const opts[] = {"WEAR IT", "REMOVE FONT"};
+      int at = menu_pick(f->name, opts, 2, 0);
+      if (at == 0)
+        my_font_use(&st, ini, file);
+      else if (at == 1) {
+        static const char *const ask[] = {"KEEP IT", "REMOVE"};
+        if (menu_pick("REMOVE FONT?", ask, 2, 0) == 1) {
+          my_fonts_remove(root, file);
+          if (!strcmp(st.font, file)) // the font worn goes: PIXEL again
+            my_font_use(&st, ini, "");
+        }
+      }
+      continue;
+    }
+    const char *opts[6];
+    int vals[6], count = 0, now = 0;
+    enum { OPT_CHOOSE = 100, OPT_REMOVE };
+#define OPT(text, v)                                                                                                   \
+  do {                                                                                                                 \
+    opts[count] = (text);                                                                                              \
+    vals[count++] = (v);                                                                                               \
+  } while (0)
+    if (id == LOOK_ROW_APP || id == LOOK_ROW_COMPANION) {
+      bool own = id == LOOK_ROW_APP ? app : comp;
+      int cur = id == LOOK_ROW_APP ? st.appBackground : st.companionBackground;
+      OPT(pd_look_bg_name(PD_LOOK_BG_DEFAULT), PD_LOOK_BG_DEFAULT);
+      if (own)
+        OPT(pd_look_bg_name(PD_LOOK_BG_PICTURE), PD_LOOK_BG_PICTURE);
+      if (id == LOOK_ROW_COMPANION && app)
+        OPT(pd_look_bg_name(PD_LOOK_BG_SAME_AS_APP), PD_LOOK_BG_SAME_AS_APP);
+      for (int i = 0; i < count; i++)
+        if (vals[i] == cur)
+          now = i;
+    } else if (id == LOOK_ROW_BARS) {
+      OPT(pd_side_bars_name(PD_SIDE_BARS_DEFAULT), PD_SIDE_BARS_DEFAULT);
+      OPT(pd_side_bars_name(PD_SIDE_BARS_BLACK), PD_SIDE_BARS_BLACK);
+      if (left || right)
+        OPT(pd_side_bars_name(PD_SIDE_BARS_PICTURES), PD_SIDE_BARS_PICTURES);
+      for (int i = 0; i < count; i++)
+        if (vals[i] == st.sideBars)
+          now = i;
+    }
+    if (slot >= 0) {
+      OPT("CHOOSE A PICTURE", OPT_CHOOSE);
+      if (has & 1u << slot)
+        OPT("REMOVE PICTURE", OPT_REMOVE);
+    }
+#undef OPT
+    char title[96];
+    snprintf(title, sizeof title, "%.*s", (int)strcspn(rows[pick], "\t"), rows[pick]);
+    int at = menu_pick(title, opts, count, now);
+    if (at < 0)
+      continue;
+    int v = vals[at];
+    if (v == OPT_CHOOSE) {
+      char file[POCKET_FOLDER_MAX];
+      if (browse_path(file, sizeof file, ".png|.jpg|.jpeg|.gif|.bmp", "PICK A PICTURE"))
+        my_look_use(&st, ini, slot, file);
+    } else if (v == OPT_REMOVE)
+      my_look_drop(&st, ini, slot);
+    else {
+      if (id == LOOK_ROW_APP)
+        st.appBackground = v;
+      else if (id == LOOK_ROW_COMPANION)
+        st.companionBackground = v;
+      else
+        st.sideBars = v;
+      pd_settings_save(&st, ini);
+    }
+  }
+}
+/* CUSTOMIZE's look worn as it would be: the game list's (THEME, DARK MODE, VIEW, FONT TYPE, APP BACKGROUND, APP
+ * THEME), UI SIZE, and on COMPANION BACKGROUND's page the companion's picture behind the page. */
+static void customize_wear(const struct pd_settings *st, int step) {
+  library_look(st);
+  uiSize = st->uiSize;
+  uiSizeDocked = st->uiSizeDocked;
+  if (step == CUSTOMIZE_COMPANION_BG)
+    pd_look_picture = my_look_companion(root, st);
+}
+/* CUSTOMIZE (customize.h, upstream's CustomizeWizard): the look's settings a page each. The choice under the cursor
+ * is worn at once, so the page itself shows it; A keeps it (saved) and goes on, B puts the page's setting back and
+ * goes a page back (on the first: leaves, asking KEEP IT / UNDO ALL when something changed), Y (SEE BEFORE) shows
+ * the page as it was. ADD A FONT and CHOOSE A PICTURE add the file as MY LOOK does and stay on the page. ALL SET lists
+ * what changed: KEEP IT, or UNDO ALL. */
+static void customize_screen(void) {
+  char ini[1100];
+  snprintf(ini, sizeof ini, "%s/settings.ini", root);
+  struct pd_settings st;
+  pd_settings_load(&st, ini);
+  struct customize_look start;
+  customize_take(&start, &st);
+  int step = 0, selected = -1;
+  while (running) {
+    const bool docked = docked_now();
+    struct pd_menu m;
+    if (step >= CUSTOMIZE_STEPS) {
+      // ALL SET: KEEP IT / UNDO ALL, then what changed, each with what it was.
+      struct customize_look now;
+      customize_take(&now, &st);
+      static char rows[CUSTOMIZE_STEPS + 3][CUSTOMIZE_ROW];
+      const char *items[CUSTOMIZE_STEPS + 3];
+      int changed = customize_changes(&start, &now, docked, rows + 3, CUSTOMIZE_STEPS), n = 0;
+      items[n++] = changed ? "KEEP IT" : "DONE";
+      if (changed) {
+        items[n++] = "UNDO ALL";
+        items[n++] = PD_MENU_GROUP "YOUR CHANGES";
+        for (int i = 0; i < changed; i++)
+          items[n++] = rows[3 + i];
+      }
+      int pick = menu_pick_hint("ALL SET",
+                                changed ? "Here's what you changed. KEEP IT, or put everything back."
+                                        : "Nothing changed: the look is as it was.",
+                                items, n, 0);
+      if (!running)
+        return;
+      if (pick < 0) {
+        step = CUSTOMIZE_STEPS - 1;
+        selected = -1;
+        continue;
+      }
+      if (pick == 1) {
+        customize_put(&start, &st);
+        pd_settings_save(&st, ini);
+        notice("The look is as it was");
+      }
+      customize_wear(&st, -1);
+      return;
+    }
+    struct customize_choice choices[CUSTOMIZE_CHOICES];
+    const char *items[CUSTOMIZE_CHOICES];
+    int now = 0, n = customize_choices(step, &st, docked, my_look_pictures(root), choices, &now);
+    for (int i = 0; i < n; i++)
+      items[i] = choices[i].text;
+    struct customize_look before; // the page as it opened: B and SEE BEFORE put it back
+    customize_take(&before, &st);
+    char title[96];
+    snprintf(title, sizeof title, "%s  %d/%d", pd_tr(customize_title(step, docked)), step + 1, CUSTOMIZE_STEPS);
+    pd_menu_init(&m, title, items, n);
+    m.hint = customize_line(step, &st);
+    m.selected = selected >= 0 && selected < n ? selected : now;
+    selected = -1;
+    int shown = -1, pick = -1;
+    bool back = false, seeBefore = false;
+    while (running && pick < 0 && !back) {
+      events();
+      repeat_directions();
+      menu_script();
+      if (down(B) || down(MENU))
+        back = true;
+      if (down(UP))
+        pd_menu_move(&m, -1), seeBefore = false;
+      if (down(DOWN))
+        pd_menu_move(&m, 1), seeBefore = false;
+      if (down(Y))
+        seeBefore = !seeBefore, shown = -1;
+      if (down(A))
+        pick = m.selected;
+      int tapped = menu_taps(&m);
+      if (tapped >= 0 && tapped < n)
+        pick = tapped;
+      if (back || pick >= 0)
+        break;
+      int want = seeBefore ? -2 : m.selected;
+      if (want != shown) {
+        // The choice under the cursor worn (the file rows and SEE BEFORE: the page as it opened).
+        customize_put_step(step, &before, &st, docked);
+        if (!seeBefore && choices[m.selected].value != CUSTOMIZE_ADD)
+          customize_choose(step, &st, docked, choices[m.selected].value);
+        customize_wear(&st, step);
+        shown = want;
+      }
+      m.keys = seeBefore ? "A NEXT   B BACK   Y SEE AFTER" : "A NEXT   B BACK   Y SEE BEFORE";
+      companion_canvas();
+      pd_menu_draw(&m, &canvas);
+      if (menu_frame())
+        return;
+    }
+    if (!running)
+      return;
+    if (back) {
+      customize_put_step(step, &before, &st, docked);
+      customize_wear(&st, step - 1);
+      if (step > 0) {
+        step--;
+        continue;
+      }
+      if (!customize_same(&start, &before)) {
+        static const char *const ask[] = {"KEEP IT", "UNDO ALL"};
+        struct customize_look now;
+        customize_take(&now, &st);
+        char rows[CUSTOMIZE_STEPS][CUSTOMIZE_ROW], count[12], line[160];
+        snprintf(count, sizeof count, "%d", customize_changes(&start, &now, docked, rows, CUSTOMIZE_STEPS));
+        PD_TRF1(line, "You changed {0} of the look's settings.", count);
+        int k = menu_pick_hint("KEEP YOUR CHANGES?", line, ask, 2, 0);
+        if (k < 0) // not leaving after all
+          continue;
+        if (k == 1) {
+          customize_put(&start, &st);
+          customize_wear(&st, -1);
+        }
+      }
+      pd_settings_save(&st, ini);
+      return;
+    }
+    const struct customize_choice *c = &choices[pick];
+    if (c->value == CUSTOMIZE_ADD) {
+      // ADD A FONT / CHOOSE A PICTURE: the file added and worn as MY LOOK does it, then this page again on it.
+      customize_put_step(step, &before, &st, docked);
+      char file[POCKET_FOLDER_MAX];
+      if (step == CUSTOMIZE_FONT) {
+        if (browse_path(file, sizeof file, ".ttf|.otf", "PICK A FONT"))
+          my_font_take(&st, ini, file);
+      } else if (browse_path(file, sizeof file, ".png|.jpg|.jpeg|.gif|.bmp", "PICK A PICTURE"))
+        my_look_use(&st, ini, step == CUSTOMIZE_APP_BG ? PD_LOOK_SLOT_APP : PD_LOOK_SLOT_COMPANION, file);
+      customize_wear(&st, step);
+      continue;
+    }
+    customize_put_step(step, &before, &st, docked);
+    customize_choose(step, &st, docked, c->value);
+    pd_settings_save(&st, ini);
+    customize_wear(&st, step + 1);
+    step++;
+  }
+}
 static bool steamAllWanted; // ADD ALL TO STEAM was picked in SETTINGS
 /* The page SETTINGS opens on (a game's OPTIONS opens GAME BUTTONS alone: B there leaves). */
 static int settingsStart = PAGE_SET_HOME;
@@ -9256,6 +10037,7 @@ static int settings_page(bool *foldersChanged) {
   } while (0)
     if (page == PAGE_SET_HOME) {
       ROW(0, PD_MENU_GROUP "SCREEN");
+      ROW(ROW_CUSTOMIZE, "%sCUSTOMIZE" PD_MENU_PAGE, menu_new(PD_NEW_CUSTOMIZE) ? PD_MENU_NEW : "");
       ROW(ROW_APP_THEME, "%sAPP THEME\t%s", app_theme_new() ? PD_MENU_NEW : "", app_theme_name(st.appTheme));
       {
         int d = st.docked >= 0 && st.docked < POCKET_DOCKED_SETTINGS ? st.docked : 0;
@@ -9270,6 +10052,7 @@ static int settings_page(bool *foldersChanged) {
         ROW(ROW_TV_SAFE, "TV SAFE AREA\t%s", SAFE[st.tvSafe >= 0 && st.tvSafe < 3 ? st.tvSafe : 0]);
       }
       ROW(ROW_APP_VIEW, "%sVIEW\t%s", view_new() ? PD_MENU_NEW : "", st.viewModern ? "MODERN" : "RETRO");
+      ROW(ROW_MY_LOOK, "%sMY LOOK" PD_MENU_PAGE, menu_new(PD_NEW_MY_LOOK) ? PD_MENU_NEW : "");
       ROW(ROW_VIEW, "COMPANION VIEW\t%s", views[st.companionView].name);
       if (dsLayouts) {
         // While DOCKED the row is the TV's own pick (docked.h).
@@ -9536,6 +10319,14 @@ static int settings_page(bool *foldersChanged) {
     case ROW_HOTKEYS:
       homeRow = pick;
       page = id == ROW_DISPLAY ? PAGE_SET_DISPLAY : id == ROW_BUTTONS ? PAGE_SET_BUTTONS : PAGE_SET_HOTKEYS;
+      save = false;
+      break;
+    case ROW_MY_LOOK:
+      my_look_screen();
+      save = false;
+      break;
+    case ROW_CUSTOMIZE:
+      customize_screen();
       save = false;
       break;
     case ROW_FOLDERS:
@@ -13554,7 +14345,9 @@ static bool library_info(struct library *l, int g) {
   if (l->versions && l->versions[g][0])
     ROW(I_VERSION, "VERSION\t%s", l->versions[g]);
   if (game_support_word(support))
-    ROW(I_SUPPORT, "COMPANION\t%s", game_support_word(support));
+    ROW(I_SUPPORT, "%sCOMPANION\t%s",
+        !strcmp(supportDetail, GAME_SUPPORT_PMD_DETAIL) && menu_new(PD_NEW_MYSTERY_DUNGEON) ? PD_MENU_NEW : "",
+        game_support_word(support));
   if (pc) { // the game's own folder, whole, and the program in it that PLAY starts
     ROW(I_FOLDER, "GAME FOLDER\t%s", path);
     if (hasExe)
@@ -13827,7 +14620,9 @@ static int library_options(struct library *l, int g, bool *reload, bool *finding
     OPT(OPT_LINK, "LINK PLAY");
   }
   if (game_support_word(support)) { // the companion's support, and what it lacks (A shows it whole)
-    snprintf(supportRow, sizeof supportRow, "COMPANION\t%s", game_support_word(support));
+    snprintf(supportRow, sizeof supportRow, "%sCOMPANION\t%s",
+             !strcmp(supportDetail, GAME_SUPPORT_PMD_DETAIL) && menu_new(PD_NEW_MYSTERY_DUNGEON) ? PD_MENU_NEW : "",
+             game_support_word(support));
     OPT(OPT_SUPPORT, supportRow);
   }
   if (fileHidden || !hiddenNow)
@@ -14440,6 +15235,14 @@ int main(int argc, char **argv) {
   for (int i = 0; i < 3; i++) {
     snprintf(path, sizeof path, "%s/%s", root, dirs[i]);
     pocket_mkdir(path);
+  }
+  my_themes_load(root); // MY LOOK's own themes and fonts, before any look is worn
+  my_fonts_load(root);
+  {
+    struct pd_settings st;
+    snprintf(path, sizeof path, "%s/settings.ini", root);
+    pd_settings_load(&st, path);
+    my_fonts_wear(root, st.font);
   }
 #ifdef _WIN32
   // An Xbox style pad (most handheld PCs' built in controls) through XInput, not raw input or Windows.Gaming.Input:

@@ -13,6 +13,8 @@
 #include "pd_ui_internal.h"
 #include "../3ds/desktop/pd_png.h"
 
+#include "pocket_os.h"
+
 #include <assert.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -304,8 +306,9 @@ static void test_repo_file(void) {
 }
 
 static void test_keep(void) {
-    char dir[] = "/tmp/pd-challenges-XXXXXX";
-    if (!mkdtemp(dir)) abort();
+    char dir[160];
+    snprintf(dir, sizeof dir, "%s/pd-challenges-XXXXXX", pocket_temp_root());
+    if (!pocket_mkdtemp(dir)) abort();
     assert(!challenges_read(dir) && !challenges_fresh(dir, 3600));
     assert(!challenges_keep(dir, "<html>", 6));
     assert(challenges_keep(dir, FILE_TEXT, strlen(FILE_TEXT)));
@@ -323,9 +326,9 @@ static void test_keep(void) {
     snprintf(path, sizeof path, "%s/challenges", dir);
     rmdir(path);
     rmdir(dir);
-    setenv("POCKET_CHALLENGES_URL", "https://example.invalid/weekly.txt", 1);
+    pocket_setenv("POCKET_CHALLENGES_URL", "https://example.invalid/weekly.txt");
     assert(!strcmp(challenges_url(), "https://example.invalid/weekly.txt"));
-    unsetenv("POCKET_CHALLENGES_URL");
+    pocket_setenv("POCKET_CHALLENGES_URL", ""); // empty means unset to challenges_url()
     assert(!strncmp(challenges_url(), "https://", 8));
 }
 

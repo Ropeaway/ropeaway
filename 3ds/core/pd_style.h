@@ -30,6 +30,33 @@ struct pd_theme {
 
 extern const struct pd_theme pd_themes[];
 extern const int pd_theme_count;
+
+// MY LOOK's own themes (pd_my_themes.c): made in the app or added from a file, worked out from a colour at run time.
+// Their ids start at PD_FIRST_MY_THEME; the host hands them over with pd_my_themes_set.
+#define PD_MY_THEMES 7 // the THEME pick-list's 16 rows: the 9 always there and these
+#define PD_FIRST_MY_THEME 1000
+#define PD_MY_THEME_NAME 20
+struct pd_theme_spec {
+    int id;
+    char name[PD_MY_THEME_NAME + 1];
+    uint32_t color;            // the values, and the hue the windows take
+    int tint;                  // 0-100: how much the windows take it (50)
+    bool hasDarkColor, hasText, hasDarkText, hasSecond, hasGameTint, noGameTint;
+    uint32_t darkColor;        // values in DARK MODE (else a lighter color)
+    uint32_t text, darkText;   // the windows' words
+    uint32_t second;           // the bands and tabs
+    uint32_t gameTint;         // over a game's backdrop (else a light color; noGameTint: none)
+};
+void pd_my_themes_set(const struct pd_theme_spec* specs, int n);
+int pd_my_theme_count(void);
+void pd_my_theme_build(const struct pd_theme_spec* t, struct pd_theme* out, const char* label);
+// Every theme: the app's (pd_themes) then the player's. pd_theme_find: NULL when no theme has [id].
+int pd_theme_total(void);
+const struct pd_theme* pd_theme_at(int i);
+const struct pd_theme* pd_theme_find(int id);
+// HSL (hue 0-360, saturation and lightness 0-1) to 0xRRGGBB, and a colour's hue.
+uint32_t pd_hsl(float h, float s, float l);
+float pd_hue_of(uint32_t c);
 // The Game Boy games' own windows: Yellow, Red / Blue, PureRed / PureBlue, the Gen 2 games.
 enum { PD_GB_LOOK_YELLOW, PD_GB_LOOK_RED, PD_GB_LOOK_PURE, PD_GB_LOOK_GEN2, PD_GB_LOOK_COUNT };
 extern const struct pd_look pd_gb_looks[PD_GB_LOOK_COUNT][2];
@@ -90,6 +117,19 @@ void pd_backdrop(struct pd_canvas* c);
 // VIEW MODERN's page (ModernLook.kt's ModernBackdrop): a soft vertical gradient, a blue glow top left, a coral one bottom
 // right and a faint diagonal weave. pd_backdrop draws it while pd_modern is on.
 void pd_modern_page(struct pd_canvas* c, bool dark);
+// MY LOOK: a picture the player added (0xRRGGBB pixels, kept by the host; gen changes whenever its pixels do).
+struct pd_picture {
+    int w, h;
+    const uint32_t* px;
+    unsigned gen;
+};
+// The picture behind the screens as they're drawn now (the host sets it: the game list's APP BACKGROUND, a game's
+// COMPANION BACKGROUND; NULL = the look's own backdrop). pd_backdrop draws it, cropped to fill, instead of the page.
+extern const struct pd_picture* pd_look_picture;
+// [p] cropped to fill the canvas (its middle kept), [scrim] 0..255 of night over it. Scaled once per size and kept.
+void pd_picture_fill(struct pd_canvas* c, const struct pd_picture* p, int scrim);
+// pd_look_picture drawn as pd_backdrop would (dark mode's scrim on it); false with none set.
+bool pd_look_backdrop(struct pd_canvas* c);
 // A coloured icon: 1 canvas pixel a pixel at scale 1, half size at 0 (every other pixel).
 struct pd_art;
 void ui_art_at(struct pd_canvas* c, const struct pd_art* art, int x, int y, int scale);

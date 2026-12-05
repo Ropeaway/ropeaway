@@ -36,6 +36,9 @@ code, so each counts as Lidor's design and work too:
   ALL, FF MUSIC, the wide camera and day and night tints.
 - The save editor's save formats (`linux/save_edit.c`, `linux/dsperate/save_edit_ds.cpp`) and the RetroAchievements
   memory maps (`linux/ra.c`).
+- Mystery Dungeon: Red Rescue Team's companion (`3ds/core/pd_pmd.c`, `pd_ui_pmd.c`), from PokeDaisy 1.7.0's
+  PmdReader, PmdArt and PMD tabs; its names (`pd_pmd_gen.c`) come from PokeDaisy's tables, which pret's pmd-red
+  decompilation gives.
 
 ## Written by this fork (kinetic-hq/pokedaisy)
 

@@ -39,6 +39,18 @@ the fork's README.
 - **Sound**: `GAME VOLUME` and `MUTE GAME`.
 - **Look**: `THEME`, `DARK MODE` and `VIEW` (`RETRO` or `MODERN`; see
   [Windows](windows.md#view)).
+- **My look**: your own pictures for `APP BACKGROUND`, `COMPANION BACKGROUND`
+  and the `SIDE BARS` beside the game, your own themes (`CREATE A THEME`,
+  `ADD A THEME`, theme files shared with Android; see
+  [Windows](windows.md#my-themes)) and your own fonts (`ADD A FONT`, `FONT TYPE`;
+  see [Windows](windows.md#my-fonts)).
+- **Customize**: `CUSTOMIZE`, the walk through the look one page at a time,
+  each choice shown as you move to it, with `SEE BEFORE`, `ALL SET` and
+  `UNDO ALL`, and the last page of the first time setup (see
+  [Windows](windows.md#customize)).
+- **Mystery Dungeon**: Red Rescue Team's own companion, its `TEAM`,
+  `DUNGEON`, `ITEMS` and `JOBS` tabs with the faces from your game file (see
+  [Mystery Dungeon games](mystery-dungeon.md)).
 - **Language**: `LANGUAGE`, with the companion's menus in French, German,
   Italian, Spanish and both Portuguese choices (see
   [Windows](windows.md#language)).
@@ -95,8 +107,17 @@ and Berry Pots, and the `DEX` tab in Modern Emerald.
   stick come next.
 - The rest of the `MAKEOVER` group: `PLAYER LOOK`, `RIVAL LOOK`, `TEXT LOOK` and `FOLLOWER`. `DAY AND NIGHT` is in.
 - `OVERLAY` frames and touch control skins.
+- The rest of `MY LOOK`: a theme's page colour, glows and font, and moving GIF
+  pictures. `FONT TYPE`'s `SMOOTH`, `MODERN` and `SYSTEM` fonts and `FONT SIZE`
+  aren't on the desktop yet, and your own fonts are drawn in the app's pixels
+  rather than smooth. DS games don't show your pictures yet.
+- `CUSTOMIZE`'s `IN A GAME`, `TAB BAR`, `HOME` and `BATTLE` pages, its
+  `SAVE AS A THEME`, the question that offers it once after an update, and
+  opening it from a game's companion.
 - Japanese and Korean menus (their letters aren't in the
   desktop's fonts yet).
+- The Explorers games' Mystery Dungeon companion, and the item descriptions
+  in Red Rescue Team's `ITEMS`.
 
 If something you use on Android matters to you on a PC, ask for it on the
 fork's issues page.

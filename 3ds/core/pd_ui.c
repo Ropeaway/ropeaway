@@ -41,8 +41,15 @@ static const char* const TAB_LABELS[PD_TAB_COUNT] = {
 };
 // MISSIONS' word where the game says QUESTS (Odyssey), as of the last draw.
 static const char* missionsWord = "MISSIONS";
+// Mystery Dungeon's tab words, while the host reads it (as of the last draw).
+static bool pmdWords;
 
-const char* ui_tab_label(enum pd_tab t) { return t == PD_TAB_MISSIONS ? pd_tr(missionsWord) : t < PD_TAB_COUNT ? pd_tr(TAB_LABELS[t]) : ""; }
+const char* ui_tab_label(enum pd_tab t) {
+    // Mystery Dungeon's own words for the tabs it reuses (TEAM, DUNGEON, ITEMS, JOBS).
+    const char* pmd = pmdWords ? ui_pmd_tab_label(t) : NULL;
+    if (pmd) return pd_tr(pmd);
+    return t == PD_TAB_MISSIONS ? pd_tr(missionsWord) : t < PD_TAB_COUNT ? pd_tr(TAB_LABELS[t]) : "";
+}
 
 const struct pd_art* ui_tab_art(enum pd_tab t) {
     // HOME's, HUNT's and MISSIONS' tiles are ours (pd_ui_home.c, pd_ui_hunt.c, pd_ui_missions.c); the others are
@@ -67,6 +74,7 @@ bool ui_tab_available(const struct pd_ui* ui, const struct pd_game* g, enum pd_t
     // A backend that draws its own tabs (ui->content) says which it has; 0 = every tab this game has.
     if (ui->availableTabs && !(ui->availableTabs & (1u << t))) return false;
     if (ui->content) return true;
+    if (ui_pmd_game(ui, g)) return ui_pmd_tab_available(ui, t);
     const struct pd_config* cfg = g ? g->cfg : NULL;
     switch (t) {
     case PD_TAB_DEX: return pd_dex_tab(g);
@@ -99,7 +107,15 @@ static int bar_tabs(const struct pd_ui* ui, const struct pd_game* g, enum pd_tab
             n++;
         }
     }
+    // Mystery Dungeon: its four own tabs fill the bar (JOBS too); STATES and CHEEVOS wait under MORE, as in the app.
+    const bool pmd = ui_pmd_game(ui, g);
     for (int i = 0; i < UI_BAR_CHOICES && n < room; i++) {
+        if (pmd && (UI_BAR_CHOICE[i] == PD_TAB_STATES || UI_BAR_CHOICE[i] == PD_TAB_ACHIEVEMENTS)) continue;
+        if (pmd && UI_BAR_CHOICE[i] == PD_TAB_MISSIONS && !picked[i] && ui_tab_available(ui, g, PD_TAB_MISSIONS)) {
+            picked[i] = true;
+            n++;
+            continue;
+        }
         if (!ui->content && (!ui->shoulderTabs || !n) && !picked[i] && ui_tab_available(ui, g, UI_BAR_CHOICE[i]) && UI_BAR_CHOICE[i] != PD_TAB_NUZLOCKE &&
             UI_BAR_CHOICE[i] != PD_TAB_MISSIONS && // under MORE unless picked, as in the app
             UI_BAR_CHOICE[i] != PD_TAB_FAME && UI_BAR_CHOICE[i] != PD_TAB_JOURNEY &&
@@ -455,6 +471,7 @@ const struct pd_game* ui_game;
 void pd_ui_draw(struct pd_ui* ui, struct pd_canvas* c, const struct pd_game* g,
                 const struct pd_snapshot* s, const struct pd_host_info* host) {
     ui->newTags = host ? host->newTags : 0;
+    ui->lookPictures = host && host->hasMyLook ? host->lookPictures : 0;
     const bool dexFont = ui->handheldDex && ui->tab == PD_TAB_DEX;
     const struct pd_glyph* glyphs;
     int glyphCount;
@@ -469,9 +486,12 @@ void pd_ui_draw(struct pd_ui* ui, struct pd_canvas* c, const struct pd_game* g,
     ui->drawnGame = g;
     ui->hostHasStates = host && host->hasStates;
     missionsWord = ui_missions_label(ui);
+    pmdWords = ui_pmd_game(ui, g);
+    // Mystery Dungeon has its own four tabs (and STATES, CHEEVOS, SETTINGS): any other one open goes to TEAM.
+    if (ui_pmd_game(ui, g) && ui->tab != PD_TAB_SETTINGS && !ui_tab_available(ui, g, ui->tab)) ui->tab = PD_TAB_PARTY;
     if (ui->tab == PD_TAB_MISSIONS && !ui_missions_available(ui) && ui->missions) ui->misOpen = -1;
     // VIEW MODERN keeps its own page behind every tab (ModernBackdrop), the pixel look the game's party art.
-    if (!ui->keepBackdrop && (pd_modern || !pd_party_backdrop(c, g))) pd_backdrop(c);
+    if (!ui->keepBackdrop && (pd_look_picture || pd_modern || !pd_party_backdrop(c, g))) pd_backdrop(c);
     tab_bar(ui, c, g, host);
     // The tabs draw above the bar: the same pixels, a shorter canvas.
     struct pd_canvas full = *c, view = *c;
@@ -489,8 +509,14 @@ void pd_ui_draw(struct pd_ui* ui, struct pd_canvas* c, const struct pd_game* g,
         ui_settings_tab(ui, c, g, s, host);
     } else if (ui->tab == PD_TAB_ACHIEVEMENTS && ui->achievements) {
         ui_achievements_tab(ui, c); // the server's, so a game the companion doesn't know has them too
+    } else if (ui_pmd_game(ui, g) && ui->tab == PD_TAB_STATES) {
+        ui_states_tab(ui, c, host);
+    } else if (ui_pmd_game(ui, g)) {
+        ui_pmd_tab(ui, c);
     } else if (!g->cfg) {
-        ui_notice(c, "NOT SUPPORTED", g->unsupported ? g->unsupported : "", "SETTINGS has what was detected.");
+        // (Mystery Dungeon with no reader: the 3DS port, which doesn't read it yet.)
+        const char* why = g->kind == PD_GAME_PMD ? "The 3DS companion doesn't read this game yet" : g->unsupported;
+        ui_notice(c, "NOT SUPPORTED", why ? why : "", "SETTINGS has what was detected.");
     } else if (ui->tab == PD_TAB_HOME) {
         ui_home_tab(ui, c, g, s, host);
     } else if (ui->tab == PD_TAB_PARTY) {
@@ -551,6 +577,7 @@ void pd_ui_draw(struct pd_ui* ui, struct pd_canvas* c, const struct pd_game* g,
 // The list a drag scrolls right now.
 static int* scroll_target(struct pd_ui* ui) {
     if (ui->overlay == PD_OVERLAY_PLACES || ui->overlay == PD_OVERLAY_FLY) return &ui->placesScroll;
+    if (ui_pmd_game(ui, ui->drawnGame) && ui_pmd_scroll(ui)) return ui_pmd_scroll(ui);
     switch (ui->tab) {
     case PD_TAB_BAG: return &ui->bagScroll;
     case PD_TAB_DEX: return ui->dexOpen && ui->dexSection ? &ui->dexPageScroll : &ui->dexScroll;
@@ -620,9 +647,9 @@ static void act(struct pd_ui* ui, int id) {
             int i = id - HIT_OPTION;
             if (ui->overlay == PD_OVERLAY_PICK_THEME) {
                 int n = 0;
-                for (int k = 0; k < pd_theme_count; k++) {
-                    if (pd_themes[k].seasonal) continue;
-                    if (n++ == i) ui->settings->theme = pd_themes[k].id;
+                for (int k = 0; k < pd_theme_total(); k++) {
+                    if (pd_theme_at(k)->seasonal) continue;
+                    if (n++ == i) ui->settings->theme = pd_theme_at(k)->id;
                 }
             }
             if (ui->overlay == PD_OVERLAY_PICK_SCREEN) ui->settings->screenMode = i + (ui->pixelOff ? 1 : 0);
@@ -698,6 +725,12 @@ static void act(struct pd_ui* ui, int id) {
         ui->overlay = PD_OVERLAY_PICK_VOLUME;
     } else if (id == HIT_SETTING + SETTING_APP_VIEW) {
         ui->settings->viewModern = !ui->settings->viewModern;
+        ui->action = PD_ACTION_SETTINGS_CHANGED;
+    } else if (id == HIT_SETTING + SETTING_SIDE_BARS) {
+        ui->settings->sideBars = pd_side_bars_next(ui->settings->sideBars, ui->lookPictures);
+        ui->action = PD_ACTION_SETTINGS_CHANGED;
+    } else if (id == HIT_SETTING + SETTING_COMPANION_BG) {
+        ui->settings->companionBackground = pd_look_bg_next(ui->settings->companionBackground, ui->lookPictures);
         ui->action = PD_ACTION_SETTINGS_CHANGED;
     } else if (id == HIT_SETTING + SETTING_THEME) {
         ui->overlay = PD_OVERLAY_PICK_THEME;
