@@ -8,6 +8,7 @@
 #include "display.h"
 #include "map_art.h"
 #include "pk_nds_field.h"
+#include "../ds_ports.h"
 #include "pk_nds_wide.h"
 #include "ds_layout.h"
 #include "touch_pieces.h"
@@ -583,6 +584,10 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
   // Platinum (USA) rev 1: the retail dump, or any cart with its header (a trimmed or decrypted dump, Renegade
   // Platinum), as the Android app reads it; map art and icons come through the cart's file system, so they follow.
   bool supported=!std::strcmp(hex,pd_ds_data::sha1)||ds_platinum_cart(bytes.data(),bytes.size());
+  // A language cart (ds_ports.h: Spain, Germany, France, Italy, Japan, Korea; Europe's Platinum, HeartGold and
+  // SoulSilver rev 10): the US cart's reader on the cart's own save and field pointers.
+  const ds_port port=supported?ds_port{}:ds_language_port((const char*)bytes.data()+12,bytes[30]);
+  if(port.game==DS_PORT_PLATINUM)supported=true;
   ds_unsupported_label=ds_cart_label(bytes.data(),bytes.size());
   // Origin HeartGold: HeartGold's companion on its own save offsets and the tables its cart holds (OriginHeartGold.kt).
   static DsOrigin originTables;
@@ -609,10 +614,14 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
   ds_set_heartfelt(heartfelt?&heartfeltTables:nullptr);
   static struct pd_ds_types heartfeltTypes;heartfeltTypes={"Fairy",heartfeltTables.chart.data()};
   if(heartfelt)pd_ds_types=&heartfeltTypes;
-  struct OriginReset{~OriginReset(){ds_set_origin(nullptr);ds_set_renegade(nullptr);ds_set_heartfelt(nullptr);pd_ds_types=nullptr;}} originReset;
+  // Origin HeartGold's header is Japanese HeartGold's: its own reader wins over the language port's.
+  const bool portJohto=!origin && (port.game==DS_PORT_HEARTGOLD || port.game==DS_PORT_SOULSILVER);
+  const bool portOn=port.game==DS_PORT_PLATINUM || portJohto || port.game>=DS_PORT_BLACK;
+  ds_set_port(portOn?port.saveData:0,portOn?port.system:0);
+  struct OriginReset{~OriginReset(){ds_set_origin(nullptr);ds_set_renegade(nullptr);ds_set_heartfelt(nullptr);ds_set_port(0,0);pd_ds_types=nullptr;}} originReset;
   // HeartGold / SoulSilver: the TRAINER wing's facts only (time of day, Berry Pots, money, place) for now.
   // It only reads RAM, so a US cart's other dumps (by its header) count too.
-  const bool johto=!supported&&!(heartfeltCart&&!heartfelt)&&(origin||ds_companion_game(ds_canonical_sha1(hex))==DsGame::Johto||
+  const bool johto=!supported&&!(heartfeltCart&&!heartfelt)&&(origin||portJohto||ds_companion_game(ds_canonical_sha1(hex))==DsGame::Johto||
                                 ((!std::memcmp(bytes.data()+12,"IPKE",4)||!std::memcmp(bytes.data()+12,"IPGE",4))&&bytes[30]==0));char code[5]={};std::memcpy(code,bytes.data()+12,4);int revision=bytes[30];
   // Black, White, Black 2 and White 2 (USA / Europe rev 0): the Gen 5 reader (Gen5Reader.kt's layout). It reads RAM
   // and the cart's file system only, so any dump with the cart's header counts, as on Android.
@@ -620,6 +629,9 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
   if(!supported && !johto){
     const DsGame known=ds_companion_game(ds_canonical_sha1(hex));
     if(ds_unova(known))unova=known;
+    else if(port.game>=DS_PORT_BLACK)
+      unova=port.game==DS_PORT_BLACK?DsGame::Black:port.game==DS_PORT_WHITE?DsGame::White:
+            port.game==DS_PORT_BLACK2?DsGame::Black2:DsGame::White2;
     else if(revision==0){
       static const struct {const char* code;DsGame game;} carts[]={{"IRBO",DsGame::Black},{"IRAO",DsGame::White},
                                                                  {"IREO",DsGame::Black2},{"IRDO",DsGame::White2}};
@@ -807,7 +819,7 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
   // menus sit; it keeps retail's FieldSystem pointer, battle template, BattleSystem and battle mons (a headless
   // trainer fight). So BATTLE, auto battles, touch moments and EXPAND work as HeartGold's.
   const auto* field=supported?pk_nds_field_game(code,!std::strcmp(code,"CPUE")?1:revision):
-    origin?originField:heartfelt?pk_nds_field_game("IPKE",0):other?pk_nds_field_game(code,0):nullptr;
+    origin?originField:heartfelt?pk_nds_field_game("IPKE",0):other?pk_nds_field_game(code,portOn?revision:0):nullptr;
   const auto* battleField=field;
   // EXPAND (ASPECT on EXPAND, melonDS, a game with field rules): the world drawn past the top screen's edges, with the
   // GBA's camera (wide_camera.h): ZOOM IN / OUT step it on the overworld; battles, menus and (AUTO ZOOM IN) text boxes

@@ -104,13 +104,13 @@ Game Boy, Game Boy Color, GBA or DS game still plays, as `PLAY ONLY`.
 | Ruby | ES/DE/FR/IT/JP, rev 0-1 | GBA | Original | ✅ | ◐ PARTLY: no GUIDE on the Japanese cart | Not yet |
 | Sapphire | USA, rev 0, 1 and 2 | GBA | Original | ✅ | ✅ FULL | Not yet |
 | Sapphire | ES/DE/FR/IT/JP, rev 0-1 | GBA | Original | ✅ | ◐ PARTLY: no GUIDE on the Japanese cart | Not yet |
-| Platinum (DS) | USA rev 0 / 1, Europe rev 10, FR/ES rev 0 | NDS | Original | ✅ | ✅ FULL (USA cart) | Real save |
-| HeartGold (DS) | USA, EU, every language | NDS | Original | ◐ | ✅ FULL (USA cart) | Not yet |
-| SoulSilver (DS) | USA, EU, every language | NDS | Original | ◐ | ✅ FULL (USA cart) | Real save |
-| Black (DS) | USA/Europe, every language | NDS | Original | ✅ | ✅ FULL (USA / Europe cart) | Real save |
-| White (DS) | USA/Europe, every language | NDS | Original | ✅ | ✅ FULL (USA / Europe cart) | Not yet |
-| Black 2 (DS) | USA/Europe, every language | NDS | Original | ✅ | ✅ FULL (USA / Europe cart) | Not yet |
-| White 2 (DS) | USA/Europe, every language | NDS | Original | ✅ | ✅ FULL (USA / Europe cart) | Real save |
+| Platinum (DS) | USA rev 0 / 1, Europe rev 10, FR/DE/ES rev 0 | NDS | Original | ✅ | ✅ FULL (every language) | Real save |
+| HeartGold (DS) | USA, EU, every language | NDS | Original | ◐ | ✅ FULL (every language; JP / KR names blank) | Not yet |
+| SoulSilver (DS) | USA, EU, every language | NDS | Original | ◐ | ✅ FULL (every language; JP / KR names blank) | Real save |
+| Black (DS) | USA/Europe, every language | NDS | Original | ✅ | ✅ FULL (every language; JP / KR names blank) | Real save |
+| White (DS) | USA/Europe, every language | NDS | Original | ✅ | ✅ FULL (every language; JP / KR names blank) | Not yet |
+| Black 2 (DS) | USA/Europe, every language | NDS | Original | ✅ | ✅ FULL (every language; JP / KR names blank) | Not yet |
+| White 2 (DS) | USA/Europe, every language | NDS | Original | ✅ | ✅ FULL (every language; JP / KR names blank) | Real save |
 | Origin HeartGold (DS) | 4.0.3 English 1.0.0 | NDS | ROM hack | ◐ | ◐ PARTLY: GUIDE has HERE and NEXT BOSS | Run on copy |
 | Renegade Platinum (DS) | 1.2.0, 1.3.0 (+ Classic) | NDS | ROM hack | ◐ | ◐ PARTLY: GUIDE has HERE and NEXT BOSS | Run on copy |
 | Unbound | 2.1.1.1 | GBA | ROM hack | ✅ | ✅ FULL | Run on copy |
@@ -176,8 +176,8 @@ Game Boy, Game Boy Color, GBA or DS game still plays, as `PLAY ONLY`.
 | Rhythm | 1.4.0, 1.6.0 | GBA | ROM hack | — | ◐ PARTLY: party, bag, battle, place names, no DEX or GUIDE | Not yet |
 | Epsilon Emerald | 1.0.0, 1.0.3 | GBA | ROM hack | — | ◐ PARTLY: party, bag, battle, place names, no DEX, GUIDE or party icons | Not yet |
 
-On the DS, the desktop's companion reads the USA carts of Platinum, HeartGold and SoulSilver and the USA / Europe
-carts of Black, White, Black 2 and White 2; the other languages play without it for now.
+On the DS, the desktop's companion reads Platinum, HeartGold, SoulSilver, Black, White, Black 2 and White 2 in every
+language on PokeDaisy's list (Japanese and Korean names don't show yet).
 [desktop-game-support.md](docs/manual/desktop-game-support.md) goes through each tab, game by game.
 
 ## OLED handhelds (OneXPlayer 3, Legion Go 2)
@@ -526,6 +526,9 @@ Every change, one line each (a pull request that changes what the fork adds upda
 - **More Game Boy carts on the desktop**: the German, French, Italian and Spanish Red and Blue, the French, Italian and
   Spanish Gold, Silver and Crystal, Red and Yellow Gen II Graphics, Brown 6.1.2 / 6.0.1 and the translated Green get a
   desktop companion, from PokeDaisy 1.7.0's list (the fork's Android app doesn't read them yet).
+- **DS carts in every language on the desktop**: the Spanish, German, French, Italian, Japanese and Korean Platinum,
+  HeartGold, SoulSilver, Black, White, Black 2 and White 2 (and Europe's Platinum, HeartGold and SoulSilver rev 10) get
+  the DS companion, the US reader on each cart's own pointers (`linux/ds_ports.h`).
 - **Game compatibility**: the README's [table](#game-compatibility) puts each game's Android and Windows / Linux
   support side by side, with how far it was tested on the desktop, the games only the desktop supports included.
 - **Dark by default, with a LIGHT / DARK button** on the desktop host: the game list starts dark until you pick

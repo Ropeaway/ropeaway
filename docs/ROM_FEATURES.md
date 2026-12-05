@@ -531,6 +531,9 @@ change to any of the places listed under "Where it's decided" updates its rows h
     Silver and Crystal, Red / Yellow Gen II Graphics, Brown, the translated Green): only the desktop host reads them
     (`3ds/core/pd_gb.c`, `pd_game.c`'s GB_ROMS). Its BATTLE tab drives their battle menus as it does the originals'
     (◐: the desktop only; Green's Japanese battle menu isn't mapped). The fork's Android app doesn't detect them yet.
+39. The desktop host's DS companion reads every language cart above (`linux/ds_ports.h`: the US reader on each cart's
+    own SaveData / SaveControl and FieldSystem / GameSystem pointers, from `gamedata/nds/ports.toml` and upstream's
+    French / German configs). On Japanese and Korean carts the names the player gave don't show (no font for them).
 
 ## What each column is
 

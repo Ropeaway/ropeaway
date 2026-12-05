@@ -6,6 +6,8 @@
 #define PD_TEST_DSPERATE 1
 #endif
 #include "companion.h"
+#include "../ds_ports.h"
+#include "data_gen.h"
 #include "battle_view.h"
 #include "pk_nds_field.h"
 #include <filesystem>
@@ -124,6 +126,34 @@ int main(int argc,char** argv){
   assert(potion && balls);
   assert(std::strcmp(ds_species(387),"TURTWIG")==0);
   std::puts("PASS captured upstream Platinum RAM fixture: party, checksum/decryption and bag");
+  {
+    // A language cart (ds_ports.h): the US reader on the cart's own pointers. Spanish Platinum's sit 0x200 higher.
+    const ds_port spain=ds_language_port("CPUS",0);
+    assert(spain.game==DS_PORT_PLATINUM && spain.saveData==0x021C0994 && spain.system==0x021C09DC);
+    auto moved=ram;
+    auto word=[&](uint32_t at)->uint8_t*{return moved.data()+(at-0x02000000);};
+    std::memcpy(word(spain.saveData),word(pd_ds_data::saveDataPtr),4);std::memset(word(pd_ds_data::saveDataPtr),0,4);
+    std::memcpy(word(spain.system),word(pd_ds_data::fieldSystemPtr),4);std::memset(word(pd_ds_data::fieldSystemPtr),0,4);
+    assert(!ds_read_companion(moved.data(),moved.size()).valid);  // the US pointer: nothing there now
+    ds_set_port(spain.saveData,spain.system);
+    auto t=ds_read_companion(moved.data(),moved.size());
+    ds_set_port(0,0);
+    assert(t.valid && t.party.size()==1 && t.party[0].species==387 && t.mapX==s.mapX && t.mapY==s.mapY);
+    // Every list's cart: the derived French / German pointers match upstream's configs; US carts have their own readers.
+    const ds_port fr=ds_language_port("CPUF",0),de=ds_language_port("IPGD",0),wf=ds_language_port("IRAF",0);
+    assert(fr.game==DS_PORT_PLATINUM && fr.saveData==0x021C0974 && fr.system==0x021C09BC);
+    assert(de.game==DS_PORT_SOULSILVER && de.saveData==0x021D2208 && de.system==0x021D4138);
+    assert(wf.game==DS_PORT_WHITE && wf.saveData==0x020A7238 && wf.system==0x021461E8);
+    assert(ds_language_port("IPKE",10).game==DS_PORT_HEARTGOLD && ds_language_port("IRDJ",1).game==DS_PORT_WHITE2);
+    assert(ds_language_port("IREK",0).game==DS_PORT_BLACK2 && ds_language_port("IRBK",0).game==DS_PORT_BLACK);
+    assert(ds_language_port("IPKE",0).game==DS_PORT_NONE && ds_language_port("IRBO",0).game==DS_PORT_NONE);
+    assert(ds_language_port("IRDJ",0).game==DS_PORT_NONE && ds_language_port("ADAE",5).game==DS_PORT_NONE);
+    static const char* const listed[]={"CPUD","CPUF","CPUS","IPGD","IPGF","IPGI","IPGJ","IPGK","IPGS","IPKD","IPKF","IPKI",
+      "IPKJ","IPKK","IPKS","IRAD","IRAF","IRAI","IRAJ","IRAK","IRAS","IRBD","IRBF","IRBI","IRBJ","IRBK","IRBS","IRDD","IRDF",
+      "IRDI","IRDK","IRDS","IRED","IREF","IREI","IREK","IRES"};
+    for(const char* c:listed)assert(ds_language_port(c,0).game!=DS_PORT_NONE);
+    std::puts("PASS language carts: the US reader on a port's own pointers, every listed cart mapped");
+  }
   // Truncated/corrupt input must not become a valid companion snapshot.
   assert(!ds_read_companion(ram.data(),16).valid);
   auto invalid=ram;std::memset(invalid.data(),0,invalid.size());

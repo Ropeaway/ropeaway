@@ -57,6 +57,9 @@ bool ds_heartfelt_cart(const uint8_t* rom,size_t size);
 constexpr int dsHeartfeltLastSpecies=1534;
 constexpr int dsHeartfeltLastNationalId=1075;  // national 1025 (Gen 5 on sit at national + 50; forms after)
 void ds_set_heartfelt(const DsOrigin* data);
+// A language port (gamedata/nds/ports.toml, pk_nds_ports_gen.h): the cart's own SaveData / SaveControl pointer and its
+// FieldSystem / GameSystem pointer, in place of the US cart's. 0, 0 = the US cart's (the default).
+void ds_set_port(uint32_t saveData,uint32_t fieldSystem);
 const DsOrigin* ds_heartfelt();
 // What the cart is, by its header, for messages: "Platinum (USA) rev 0", "Black 2 (USA / Europe)"...
 std::string ds_cart_label(const uint8_t* rom,size_t size);
