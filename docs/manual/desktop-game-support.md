@@ -135,9 +135,10 @@ By tab:
 
 ## Only on the desktop for now
 
-These hacks have a companion on Windows and Linux before the Android app in this
-fork has one, so they aren't counted above. None of the ROM hacks has a `DEX` or a
-`GUIDE` yet; the Game Boy carts below say which tabs they get.
+These games have a companion on Windows and Linux before the Android app in this
+fork has one, so they aren't counted above. The first five ROM hacks and the last
+four have no `DEX` or `GUIDE` yet; the builds that follow another get what it gets,
+and the Game Boy carts say which tabs they get.
 
 | Game | Versions / builds | What the companion reads |
 | --- | --- | --- |
@@ -146,6 +147,15 @@ fork has one, so they aren't counted above. None of the ROM hacks has a `DEX` or
 | Ceruleum | 1.1.1, both builds | `PARTY`, `BAG`, `BATTLE` with the foe's team, place names |
 | RecordKeepers | 1.2.1 | `PARTY`, `BAG`, place names |
 | Oops All Eevees! | 1.3.2 | `PARTY`, `BAG`, `BATTLE` with the foe's team, place names |
+| Emerald, MWisBest's RTC + RNG fix | 1.0 | Everything Emerald gets: it's read as Emerald |
+| Amethyst | 1.4.3 as its download serves it now | Everything the other 1.4.3 build gets |
+| Quetzal | Alpha 9 v1, German v0.17 | Everything the English v1 gets, its names in English |
+| SoulGold | 1.2 German Alpha 1 | Everything 1.2 gets, its names in English |
+| Team Rocket Dragonsden | 2026 3.1 (Spanish) | Everything 3.0.9 gets |
+| Heart and Soul | German patch | `PARTY`, `BAG`, `BATTLE` with the foe's team, place names, its names read from the game |
+| Petalburg Dynasty | 1.11.1 | `PARTY`, `BAG`, `BATTLE` with the foe's team, place names, its names read from the game |
+| Crestfall | 2.0.0 | `PARTY`, `BAG`, `BATTLE` with the foe's team, place names, its names read from the game |
+| Mercury | DE Beta 28 | `PARTY`, `BAG`, `BATTLE` with the foe's team, place names, its names read from the game |
 | Red / Blue (GB) | German, French, Italian, Spanish (8 carts) | `PARTY`, `BAG`, `BATTLE`, `MAP`, the `GUIDE`, `DEX` progress (no Pokédex pages), each cart's own names |
 | Gold / Silver (GBC) | French, Italian, Spanish (6 carts) | `PARTY`, `BAG`, `BATTLE`, `MAP`, `DEX` progress (no Pokédex pages), each cart's own names |
 | Crystal (GBC) | French, Italian, Spanish | `PARTY`, `BAG`, `BATTLE`, `MAP`, the `GUIDE`, `DEX` progress (no Pokédex pages), each cart's own names |

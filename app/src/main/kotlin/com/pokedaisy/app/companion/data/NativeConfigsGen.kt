@@ -2888,6 +2888,16 @@ val NATIVE_AMETHYST_V1_4_3 = NATIVE_AMETHYST_V1_4_1.copy(
     handleInputChooseTarget = 0x0890C4A5L,
 )
 
+// Pokemon Amethyst v1.4.3 as its download serves it now (sha1 b43db8fe; PokeDaisy 1.7.0's build): the build above's RAM
+// and names, its tables moved further (gMoveNames and the ability names +0x16F4 from v1.4.1, gBattleMoves, the PC's second
+// table and the four trainer tables +0x1E10, the target-select handler +0xD8C).
+val NATIVE_AMETHYST_V1_4_3B = NATIVE_AMETHYST_V1_4_3.copy(
+    pcStorage = AMETHYST_V143B_PC_STORAGE,
+    pokedex = POKEDEX_AMETHYST_V1_4_3B,
+    guideTables = GUIDE_TABLES_AMETHYST_V1_4_3B,
+    handleInputChooseTarget = 0x0890CB8DL,
+)
+
 // ---- gamedata/gen3/hacks/celia.toml ----
 
 // Pokemon Celia's Stupid Romhack v1.1.4 - BPRE rev 0, ~28.7 MB, no source.
@@ -3048,6 +3058,52 @@ val NATIVE_CERULEUM_ALT = NATIVE_CERULEUM.copy(
     monIconPaletteIndices = 0x08748CE2L, // gSpeciesInfo[0].iconPalIndex
     monIconPaletteTable = 0x08CD27A8L,
     itemIconTable = 0x086FBC9CL, // gItemsInfo[0].iconPic
+)
+
+// ---- gamedata/gen3/hacks/crestfall.toml ----
+
+// Crestfall 2.0.0, BPEE, CRC32 7F430939 (official v2.0.0 BPS target).
+// Live swaps distinguish gPlayerParty from the saved copy; potion use changed both HP and bag quantity.
+// Save pointers, map section, and player coordinates checked after walking in Allenwood Forest.
+// In a wild battle, Pound consumed one PP and the foe's HP followed gBattleMons.
+val NATIVE_CRESTFALL = NativeConfig(
+    playerParty = 0x02000240L,
+    playerPartyCount = 0x020207B0L,
+    battleMons = 0x02000BA0L,
+    battleMonLayout = GEN3_EVOLVED_BATTLE_MON,
+    battlerPositions = 0x0200007CL,
+    battlerPartyIndexes = 0x020000FCL,
+    enemyParty = 0x02000498L,
+    battlersCount = 0x0200003CL,
+    battleTypeFlags = 0x020000CCL,
+    gMain = 0x030024D0L,
+    saveBlock1Ptr = 0x03002448L,
+    saveBlock2Ptr = 0x03002444L,
+    objectEvents = 0x02000DD0L,
+    mapHeader = 0x020207B4L,
+    mapTypeOff = 0x16,
+    bagPockets = 0x020207D0L,
+    bagPocketCount = 5,
+    bagPocketOrder = EMERALD_BAG_POCKET_ORDER,
+    encryptionKeyOff = 0xB4L,
+    moneyOff = 0x490L,
+    playerGenderOff = 0x10L,
+    speciesMask = 0x7FF,
+    moveMask = 0x7FF,
+    ppMask = 0x7F,
+    heldItemMask = 0x3FF,
+    partyMonLayout = EXPANSION_LONG_NAME_PARTY_MON,
+    eggSpecies = 1573,
+    monIconTable = 0x08A05818L, // gSpeciesInfo[0].iconSprite
+    monIconStride = 0x108,
+    monIconPaletteIndices = 0x08A0583AL,
+    monPalIdxStride = 0x108,
+    monPalIdxMask = 0x07,
+    monIconPaletteTable = 0x08486ADCL,
+    itemIconTable = 0x089EBCE0L, // gItemsInfo[0].icon
+    itemIconStride = 0x30,
+    itemPalCompressed = false,
+    itemDescs = ItemDescTable(0x089EBCD0L, 0x30, -8, count = 884),
 )
 
 // ---- gamedata/gen3/hacks/dreamstone.toml ----
@@ -3801,6 +3857,43 @@ val NATIVE_HNS_LEGENDS = NATIVE_EMERALD.copy(
     guideTables = null,
 )
 
+// ---- gamedata/gen3/hacks/heart_and_soul.toml ----
+
+// Heart & Soul Deutsch (CRC32 DCC4406E), an expansion 1.15.2 build.
+// Runtime captures of the field, native menus and movement confirmed the
+// party, gMain counters, save coordinates, map header and six bag pockets.
+// The English v2.0.6 gMain address lands in changing audio memory here.
+// The separate battle layout below was checked in a native wild fight.
+val NATIVE_HEART_AND_SOUL_DE = NATIVE_HNS_LEGENDS.copy(
+    language = 'D',
+    playerParty = 0x020002D4L,
+    playerPartyCount = 0x02021444L,
+    gMain = 0x03002F94L,
+    saveBlock1Ptr = 0x03002F0CL,
+    saveBlock2Ptr = 0x03002F08L,
+    // 14 boxes of 80-byte encrypted records. The storage moves between boots.
+    pokemonStoragePtr = 0x0300387CL,
+    pcStorage = PcStorageLayout(expansionSpecies = PcSpeciesInfo(0x089C83D0L, 0x10C, 1573)),
+    objectEvents = 0x020009A4L,
+    mapHeader = 0x02020220L,
+    bagPockets = 0x02021324L,
+    // Corasonn-G and Sheinux in the native fight, including Tackle's PP decrement.
+    enemyParty = 0x0200052CL,
+    battleMons = 0x02000784L,
+    battleMonLayout = WISHES_BATTLE_MON, // expansion's, 0x88 bytes
+    battlersCount = 0x0200004CL,
+    battlerPositions = 0x02000050L,
+    battleTypeFlags = 0x0200005CL,
+    battlerPartyIndexes = 0x020000C0L,
+    monIconTable = 0x089C843CL,
+    monIconPaletteIndices = 0x089C845EL,
+    monIconPaletteTable = 0x08994260L,
+    itemIconTable = 0x089BE4D8L,
+    itemDescs = ItemDescTable(0x089BE4C8L, 0x2C, -8, count = 901),
+)
+
+// ---- gamedata/gen3/hacks/hns_legends.toml ----
+
 // Legends M8.1b (CRC32 8F727140) has a separate runtime layout. Its species,
 // item, move and map names agree by ID with M9.16's where present.
 // The party, bag, player object, map header and gMain counters were checked
@@ -4196,6 +4289,28 @@ val NATIVE_MARIOMON_V1_2_1 = NATIVE_MARIOMON_V1_2_2.copy(
     guideTables = GUIDE_TABLES_MARIOMON_V1_2_1,
 )
 
+// ---- gamedata/gen3/hacks/mercury.toml ----
+
+// Mercury DE Beta 28 (BPRE, CRC32 9FFC4E3C). The CFRU cart keeps FireRed
+// rev 0's party, SaveBlocks, battlers and gBagPockets. Its items pocket holds
+// 450 slots. The party uses fixed-order plaintext and its EXP is at +0x24.
+val NATIVE_MERCURY_DE_B28 = NATIVE_FIRERED_REV0.copy(
+    language = 'D',
+    bagCapacity16 = true,
+    itemDescs = ItemDescTable(0x087C7E00L, 44, 0x14, idOff = 0x0E, count = 750),
+    partyMonLayout = PLAIN_EXP_PARTY_MON,
+    monIconTable = 0x097BFC18L,
+    monIconPaletteIndices = 0x097BF606L,
+    itemIconTable = 0x093C8100L,
+    monPalettes = 0,
+    battlerControllerFuncs = 0,
+    handleInputChooseAction = 0,
+    handleInputChooseMove = 0,
+    completeWhenChoseItem = 0,
+    waitForMonSelection = 0,
+    handleInputChooseTarget = 0,
+)
+
 // ---- gamedata/gen3/hacks/modern_emerald.toml ----
 
 // Pokémon Modern Emerald v3.6 (resetes12's pokeemerald fork, BPEE, 32 MB, sha1 ab3bc012…): its source is public
@@ -4536,6 +4651,49 @@ val NATIVE_PETALBURG = NATIVE_EMERALD.copy(
     guideTables = GUIDE_TABLES_PETALBURG,
 )
 
+// ---- gamedata/gen3/hacks/petalburg_dynasty.toml ----
+
+// Petalburg Dynasty 1.11.1, BPEE, CRC32 7135BEFD.
+// The player party count increased at the starter handoff and Pikipek survived a cold reload.
+// Two relocated SaveBlocks and keys gave the same Rule Book quantity; walking and crossing a
+// doorway changed SaveBlock1 coordinates and the live map header.
+val NATIVE_PETALBURG_DYNASTY = NativeConfig(
+    playerParty = 0x02036E4CL,
+    playerPartyCount = 0x02036E40L,
+    battleMons = 0x020004FCL,
+    battleMonLayout = GEN3_EVOLVED_BATTLE_MON,
+    battlerPositions = 0x02000280L,
+    battlersCount = 0x020000E4L,
+    battleTypeFlags = 0x020000E0L,
+    enemyParty = 0x020370A4L,
+    gMain = 0x03006960L,
+    saveBlock1Ptr = 0x03005464L,
+    saveBlock2Ptr = 0x03005460L,
+    objectEvents = 0x020016A8L,
+    mapHeader = 0x02001BBCL,
+    bagPockets = 0x0200B8A0L,
+    bagPocketCount = 5,
+    bagPocketOrder = EMERALD_BAG_POCKET_ORDER,
+    encryptionKeyOff = 0xACL,
+    moneyOff = 0x490L,
+    speciesMask = 0x7FF,
+    moveMask = 0x7FF,
+    ppMask = 0x7F,
+    heldItemMask = 0x3FF,
+    partyMonLayout = EXPANSION_LONG_NAME_PARTY_MON,
+    eggSpecies = 1574,
+    monIconTable = 0x0874BC9CL, // gSpeciesInfo[0].iconSprite
+    monIconStride = 0x108,
+    monIconPaletteIndices = 0x0874BCBEL,
+    monPalIdxStride = 0x108,
+    monPalIdxMask = 0x07,
+    monIconPaletteTable = 0x08CF94A8L,
+    itemIconTable = 0x086F91ACL, // gItemsInfo[0].icon
+    itemIconStride = 0x30,
+    itemPalCompressed = false,
+    itemDescs = ItemDescTable(0x086F919CL, 0x30, -8, count = 1018),
+)
+
 // ---- gamedata/gen3/hacks/quetzal.toml ----
 
 // Pokémon Quetzal English Alpha 9 v0 - BPEE, 32 MB ("PKM QUETZAL"), TenmaRH's own
@@ -4778,6 +4936,16 @@ val NATIVE_QUETZAL_MOEMON_V084_ES = NATIVE_QUETZAL_V084_ES.copy(
     itemIconTable = 0x09061828L,
     pokedex = POKEDEX_QUETZAL_MOEMON_V084_ES,
     guideTables = GUIDE_TABLES_QUETZAL_MOEMON_V084_ES,
+)
+
+// German v017 (SHA1 64c03f28..., CRC32 5619F2D8) keeps the v1 English RAM,
+// stats, power/type, type chart and inventory data. Action and fight callbacks
+// were observed in a headless trainer battle. Companion controls stay read-only.
+val NATIVE_QUETZAL_DE_V1 = NATIVE_QUETZAL_V1.copy(
+    language = 'D',
+    actionCursor = 0,
+    moveCursor = 0,
+    partyMenu = 0,
 )
 
 // ---- gamedata/gen3/hacks/radical_red.toml ----
@@ -5552,6 +5720,18 @@ val NATIVE_SOULGOLD_V1_2_1 = NATIVE_SOULGOLD_V1_2.copy(
     pokedex = POKEDEX_SOULGOLD_V1_2_1,
 )
 
+// SoulGold v1.2 Deutsch Alpha 1 (CRC32 9D5FECB9), a translation of v1.2b.
+// Live field and wild-battle replay verified the party, both battlers and PP.
+// Keep the companion's battle and party RAM writes off for this translation.
+val NATIVE_SOULGOLD_V1_2_DE_ALPHA1 = NATIVE_SOULGOLD_V1_2B.copy(
+    language = 'D',
+    actionCursor = 0,
+    moveCursor = 0,
+    partyMenu = 0,
+    battlerControllerFuncs = 0,
+    shinyBelow = 0,
+)
+
 // ---- gamedata/gen3/hacks/sword_shield.toml ----
 
 // Pokémon Sword and Shield Ultimate Plus v1.2.1.2 (32 MB, sha1 afe4c8e0…): Galar on CFRU, so
@@ -5720,6 +5900,31 @@ val NATIVE_TEAM_ROCKET_V3 = NATIVE_EMERALD.copy(
     itemPalCompressed = false,
     pokedex = POKEDEX_TEAM_ROCKET_V3,
     guideTables = GUIDE_TABLES_TEAM_ROCKET_V3,
+)
+
+// Pokémon Team Rocket Edition 2026 - Dragonsden, Spanish v3.1 (32 MB, BPEE, sha1 32d9e438…; its START menu says V.3.1):
+// v3.0.9 rebuilt, its RAM word for word (gPlayerParty's literal-pool words 552, the save-block pointers, gMain, gBagPockets,
+// gBattleMons, gPartyMenu all where v3.0.9 has them), its ROM moved. Mapped headless on a new game played in it
+// (`team_rocket_v3_1*` fixtures): the GF header's gSpeciesInfo 0x089758C0 and icon palettes 0x08969848 (+0x4BD8), gItemsInfo
+// 0x088D17EC (+0x4BD0); the battle controller's handlers +0x68, the one shift that turns all five of v3.0.9's into
+// literal-pool words, then read live in a wild battle (action 0x0805500D, move 0x08054031, bag 0x08052BFD, party 0x08052C3D;
+// the cursors walked RIGHT / DOWN 0 -> 1 -> 3, a written move cell + A spent that move's PP, gPartyMenu's slot 0 -> 7 on
+// DOWN; the target screen's +0x68 like the rest, a pool word, not opened: a single battle never shows it). Every name / type /
+// move / chart / map-section table is v3.0.9's (gen_expansion_tables.py team_rocket_v3_1 checks); trainers +0x12E0, wild
+// headers +0x5048, gAbilitiesInfo +0x4F20 (its RHHEXP block's word), each found by its contents (POKEDEX / GUIDE_TABLES_*_V3_1).
+val NATIVE_TEAM_ROCKET_V3_1 = NATIVE_TEAM_ROCKET_V3.copy(
+    itemDescs = ItemDescTable(0x088D1800L, 0x2C, -8),
+    handleInputChooseAction = 0x0805500DL,
+    handleInputChooseMove = 0x08054031L,
+    completeWhenChoseItem = 0x08052BFDL,
+    waitForMonSelection = 0x08052C3DL,
+    handleInputChooseTarget = 0x080530B9L,
+    monIconTable = 0x08975928L, // gSpeciesInfo[0].iconSprite
+    monIconPaletteIndices = 0x08975946L, // gSpeciesInfo[0].iconPalIndex
+    monIconPaletteTable = 0x08969848L,
+    itemIconTable = 0x088D1810L, // gItemsInfo[0].iconPic
+    pokedex = POKEDEX_TEAM_ROCKET_V3_1,
+    guideTables = GUIDE_TABLES_TEAM_ROCKET_V3_1,
 )
 
 // ---- gamedata/gen3/hacks/tmt2.toml ----

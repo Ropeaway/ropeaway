@@ -923,6 +923,21 @@ val FLASH_LEAFGREEN_REV1: FlashFns by lazy {
 
 // ---- gamedata/gen3/records/ported.toml ----
 
+// Amethyst v1.4.3 as its download serves it now (sha1 b43db8fe): the four trainer tables 0x1E10 past v1.4.1's.
+val GUIDE_TABLES_AMETHYST_V1_4_3B: GuideTables by lazy {
+    GUIDE_TABLES_AMETHYST_V1_4_1.copy(
+        trainers = 0x08A27824L,
+        altTrainers = listOf(0x08A1A42CL, 0x08A04194L, 0x08A11B18L),
+    )
+}
+
+// Amethyst v1.4.3 as its download serves it now (sha1 b43db8fe): its ability names 0x16F4 past v1.4.1's.
+val POKEDEX_AMETHYST_V1_4_3B: PokedexTables by lazy {
+    POKEDEX_AMETHYST_V1_4_1.copy(
+        abilityNames = 0x0894F410L,
+    )
+}
+
 // FLASH (Flash.kt): retail Ruby rev 1 and rev 2 (the same addresses and code), pret's pokeruby built as ruby_rev1 /
 // ruby_rev2 (byte for byte retail) and its ELF. FLASH is field move 1 here as in Emerald: the Knuckle Badge. Its party
 // menu sets gFieldCallback (not a gFieldCallback2), and the cut-in reads gLastFieldPokeMenuOpened.
@@ -1092,5 +1107,24 @@ val FLASH_RECHARGED_EMERALD_REBALANCED_V2_2_8: FlashFns by lazy {
         codeCrcs = listOf(0x6DE8DF3FL, 0xB135D945L, 0x250CAFA5L, 0x6ACA142FL),
         monMoveField = 22,
         monEggField = 54,
+    )
+}
+
+// ---- gamedata/gen3/records/team_rocket_v3.toml ----
+
+// v3.1 (sha1 32d9e438): v3.0.9's tables moved (PokeDaisy 1.7.0's Pokedex.kt / GuideRom.kt). gSpeciesInfo 0x089758C0,
+// gAbilitiesInfo 0x08E65B68; trainers +0x12E0, learnsets from gSpeciesInfo[0].levelUpLearnset, wild headers +0x5048.
+val POKEDEX_TEAM_ROCKET_V3_1: PokedexTables by lazy {
+    POKEDEX_TEAM_ROCKET_V3.copy(
+        speciesInfo = 0x089758C0L,
+        abilityNames = 0x08E65B68L,
+    )
+}
+
+val GUIDE_TABLES_TEAM_ROCKET_V3_1: GuideTables by lazy {
+    GUIDE_TABLES_TEAM_ROCKET_V3.copy(
+        trainers = 0x0850F568L,
+        learnsets = 0x08975950L,
+        wildHeaders = 0x0909E11CL,
     )
 }

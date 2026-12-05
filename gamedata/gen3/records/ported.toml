@@ -798,6 +798,13 @@ kotlin = false
 trainers = 0x08A26D20
 altTrainers = [0x08A19928, 0x08A03690, 0x08A11014]
 
+# Amethyst v1.4.3 as its download serves it now (sha1 b43db8fe): the four trainer tables 0x1E10 past v1.4.1's.
+[record.GUIDE_TABLES_AMETHYST_V1_4_3B]
+schema = 'gen3_guide'
+base = 'GUIDE_TABLES_AMETHYST_V1_4_1'
+trainers = 0x08A27824
+altTrainers = [0x08A1A42C, 0x08A04194, 0x08A11B18]
+
 #
 # Pokémon Ultra Violet: retail FireRed rev 0's gTrainers (FireRed's gyms and League, one
 # trainer added at 530) and gLevelUpLearnsets, its own gWildMonHeaders (0x087339C0, all 14
@@ -2087,6 +2094,12 @@ schema = 'gen3_pokedex'
 base = 'POKEDEX_AMETHYST_V1_4_1'
 kotlin = false
 abilityNames = 0x0894ED28
+
+# Amethyst v1.4.3 as its download serves it now (sha1 b43db8fe): its ability names 0x16F4 past v1.4.1's.
+[record.POKEDEX_AMETHYST_V1_4_3B]
+schema = 'gen3_pokedex'
+base = 'POKEDEX_AMETHYST_V1_4_1'
+abilityNames = 0x0894F410
 
 #
 # Celia's Stupid Romhack v1.1.4: one 150-entry dex in its own order (No. 1

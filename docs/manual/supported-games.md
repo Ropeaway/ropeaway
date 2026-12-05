@@ -103,6 +103,15 @@ names, and the battle where the hack has one the companion knows. They have no P
 | Pokémon Ceruleum | 1.1.1, both builds (party, bag, battle) |
 | Pokémon RecordKeepers | 1.2.1 (party, bag) |
 | Pokémon Oops All Eevees! | 1.3.2 (party, bag, battle) |
+| Pokémon Emerald with MWisBest's RTC + RNG fix | 1.0 (everything Emerald has) |
+| Pokémon Amethyst | 1.4.3 as its download serves it now (everything the other 1.4.3 has) |
+| Pokémon Heart and Soul, German patch | party, bag, battle, names read from the game |
+| Pokémon Quetzal | Alpha 9 v1, German v0.17 (everything the English v1 has, in English) |
+| Pokémon SoulGold | 1.2 German Alpha 1 (everything 1.2 has, in English) |
+| Pokémon Team Rocket Edition 2026 | 3.1, Spanish (everything 3.0.9 has) |
+| Pokémon Petalburg Dynasty | 1.11.1 (party, bag, battle, names read from the game) |
+| Pokémon Crestfall | 2.0.0 (party, bag, battle, names read from the game) |
+| Pokémon Mercury | DE Beta 28 (party, bag, battle, names read from the game) |
 
 **Pokémon Mystery Dungeon: Red Rescue Team**, the US and European carts, on Windows and Linux: a companion of its own
 (team, dungeon floor, items and jobs, see [Mystery Dungeon games](mystery-dungeon.md)).
