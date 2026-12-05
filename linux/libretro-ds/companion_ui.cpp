@@ -127,7 +127,8 @@ void DsCompanionUi::set_game(DsGame value,bool soulSilverVersion){
   switch(game){
     case DsGame::Platinum:presentation.title=ds_diamond()==1?"Pokémon Diamond":ds_diamond()==2?"Pokémon Pearl":
                                               ds_renegade()?"Pokémon Renegade Platinum":"Pokémon Platinum";break;
-    case DsGame::Johto:presentation.title=ds_heartfelt()?"Pokémon HeartFelt Gold":soulSilver?"Pokémon SoulSilver":"Pokémon HeartGold";break;
+    case DsGame::Johto:presentation.title=ds_heartfelt()?"Pokémon HeartFelt Gold":ds_sacred()?(soulSilver?"Pokémon Storm Silver":"Pokémon Sacred Gold"):
+                                           soulSilver?"Pokémon SoulSilver":"Pokémon HeartGold";break;
     case DsGame::Black:presentation.title="Pokémon Black";break;
     case DsGame::White:presentation.title="Pokémon White";break;
     case DsGame::Black2:presentation.title="Pokémon Black 2";break;
@@ -146,6 +147,11 @@ void DsCompanionUi::set_game(DsGame value,bool soulSilverVersion){
   // HUD and the wings).
   if(game==DsGame::Platinum && ds_diamond()){
     frame.availableTabs&=~((1<<PD_TAB_GUIDE)|(1<<PD_TAB_DEX)|(1<<PD_TAB_MAP));
+    if(!(frame.availableTabs&(1<<frame.tab)))frame.tab=PD_TAB_PARTY;
+  }
+  // Sacred Gold / Storm Silver: their wild creatures and trainers are their own, so no GUIDE (as on Android).
+  if(game==DsGame::Johto && ds_sacred()){
+    frame.availableTabs&=~(1<<PD_TAB_GUIDE);
     if(!(frame.availableTabs&(1<<frame.tab)))frame.tab=PD_TAB_PARTY;
   }
   // HeartFelt Gold: its GUIDE is HERE's wild encounters and NEXT BOSS, from the cart.
