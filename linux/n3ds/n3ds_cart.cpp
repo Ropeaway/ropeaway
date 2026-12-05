@@ -29,6 +29,8 @@ const Known KNOWN[] = {
     {POKEMON_AS_USA, Game::AlphaSapphire, "POKEMON ALPHA SAPPHIRE", 0x76000},
     {POKEMON_SUN_USA, Game::Sun, "POKEMON SUN", 0x6BE00},
     {POKEMON_MOON_USA, Game::Moon, "POKEMON MOON", 0x6BE00},
+    {POKEMON_US_USA, Game::UltraSun, "POKEMON ULTRA SUN", 0x6CC00},
+    {POKEMON_UM_USA, Game::UltraMoon, "POKEMON ULTRA MOON", 0x6CC00},
 };
 const Known* known(uint64_t id) {
   for (const auto& k : KNOWN)

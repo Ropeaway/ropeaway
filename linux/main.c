@@ -1478,7 +1478,7 @@ static bool docked_now(void) {
   }
   return pocket_docked_resolve(dockedSetting, dockedForced, (struct pocket_dock_signals){external, padCount > 0});
 }
-#ifdef POCKET_DS
+#if defined(POCKET_DS) || defined(POCKET_N3DS)
 static bool docked_hook(void) { return docked_now(); }
 #endif
 /* DOCKED's row carries NEW for its first week (DATA/new.ini, pd_new.h). */
@@ -4186,11 +4186,14 @@ extern bool (*pd_n3ds_host_event)(const SDL_Event *);
 extern void (*pd_n3ds_present)(void);
 extern void (*pd_n3ds_point)(float, float, float *, float *);
 extern int pd_n3ds_xbox_layout;
+extern unsigned (*pd_n3ds_host_actions)(void);
+extern bool (*pd_n3ds_docked)(void);
+extern int pd_n3ds_ff_speed, pd_n3ds_shader, pd_n3ds_colors;
+extern char pd_n3ds_preset[200];
 static bool n3ds_running(void) { return running != 0; }
-static bool n3ds_host_event(const SDL_Event *e) { return fullscreen_event(e); }
 #endif
-#ifdef POCKET_DS
-/* The DS loop's share of the HOTKEYS: its bits, cleared once read (pd_ds_host_actions). */
+#if defined(POCKET_DS) || defined(POCKET_N3DS)
+/* The DS (and 3DS) loop's share of the HOTKEYS: its bits, cleared once read (pd_ds_host_actions). */
 /* A DS game's controller events, before the DS loop's own use of them: FULLSCREEN's keys, then HOTKEYS as a GBA game
  * has them (stick_hotkeys, the extra buttons): LT / RT ZOOM OUT / IN, L3 FF TOGGLE and R3 USUAL USE (DS LAYOUT, held
  * the picker) by default. A button left on USUAL USE goes on to the DS loop: L2 its quick menu, R2 SWAP SCREENS. */
@@ -6124,10 +6127,26 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
     // Azahar sends its own sound out (cubeb): the host's device is closed meanwhile and opened again after.
     if (audio) { SDL_CloseAudioDevice(audio); audio = 0; }
     pd_n3ds_device_event = controller_device_event;
-    pd_n3ds_host_event = n3ds_host_event;
+    pd_n3ds_host_event = ds_host_event; // HOTKEYS as a DS game has them (L2 / R2 / L3 / R3 and the extra buttons)
+    pd_n3ds_host_actions = ds_host_actions;
     pd_n3ds_xbox_layout = buttonLayout == PD_LAYOUT_XBOX;
     pd_n3ds_present = timed_present;
     pd_n3ds_point = pd_host_point;
+    rewindHeld = rewindKey = ffHoldHeld = slowHoldHeld = false;
+    {
+      char cfg[1100];
+      struct pd_settings st;
+      snprintf(cfg, sizeof cfg, "%s/settings.ini", root);
+      pd_settings_load(&st, cfg);
+      dockedSetting = st.docked; // DOCKED: 3DS LAYOUT's own pick on a TV
+      uiSizeDocked = st.uiSizeDocked;
+      tvSafe = st.tvSafe;
+      pd_n3ds_docked = docked_hook;
+      pd_n3ds_ff_speed = st.ffSpeed; // FF SPEED
+      pd_n3ds_shader = st.shader;    // SHADER, COLORS and PRESET (a game's own LOOK wins)
+      pd_n3ds_colors = st.colors;
+      snprintf(pd_n3ds_preset, sizeof pd_n3ds_preset, "%s", st.shaderPreset);
+    }
     pd_look_picture = NULL;
     appError = pd_n3ds_run(path, root, maxFrames, shot, renderer, n3ds_running);
     library_look_again();

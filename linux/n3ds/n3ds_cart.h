@@ -16,11 +16,13 @@ constexpr uint64_t POKEMON_OR_USA = 0x000400000011C400ull;  // Omega Ruby, revis
 constexpr uint64_t POKEMON_AS_USA = 0x000400000011C500ull;  // Alpha Sapphire, revision 2
 constexpr uint64_t POKEMON_SUN_USA = 0x0004000000164800ull;
 constexpr uint64_t POKEMON_MOON_USA = 0x0004000000175E00ull;
+constexpr uint64_t POKEMON_US_USA = 0x00040000001B5000ull;  // Ultra Sun
+constexpr uint64_t POKEMON_UM_USA = 0x00040000001B5100ull;  // Ultra Moon
 // X Legacy / Y Legacy v1.0: hacks built from the player's own X / Y under title ids of their own (own saves).
 constexpr uint64_t POKEMON_X_LEGACY = 0x000400000E4C3100ull;
 constexpr uint64_t POKEMON_Y_LEGACY = 0x000400000E4C3200ull;
 
-enum class Game { Unknown, X, Y, OmegaRuby, AlphaSapphire, Sun, Moon };
+enum class Game { Unknown, X, Y, OmegaRuby, AlphaSapphire, Sun, Moon, UltraSun, UltraMoon };
 Game game_of(uint64_t titleId);
 // "POKEMON X", "X LEGACY", ...; nullptr for a cart PokeDaisy doesn't know.
 const char* title_of(uint64_t titleId);
