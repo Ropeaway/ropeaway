@@ -90,6 +90,7 @@ By tab:
 | Black 2 (DS) | USA/Europe (IREO, SHA-1 e51e6dfb) and every language | works | works | partly | works | works | works | Same as Black |
 | White 2 (DS) | USA/Europe (IRDO, SHA-1 b5d7490b) and every language | works | works | partly | works | works | works | Same as Black |
 | Sacred Gold / Storm Silver (DS) | 1.05 and Sacred Gold Classic (IPKE / IPGE rev 0) | works | works | partly | works | works | no | Names, types and moves come from the cart; no `GUIDE`, because its wild creatures and trainers are its own |
+| Blaze Black 2 / Volt White 2 Redux (DS) | 1.4.1 and its Classic and EVless builds (IREO / IRDO rev 0) | works | works | partly | works | works | no | Names, types, moves and the type chart (with Fairy) come from the cart; no `GUIDE`, because its wild creatures and trainers are its own |
 | Diamond / Pearl (DS) | USA rev 5 (ADAE, APAE) | works | works | no | no | no | no | `PARTY`, `BAG`, the trainer and the place only, as on PokeDaisy's Android app |
 | Origin HeartGold (DS) | 4.0.3 English 1.0.0 (IPKJ rev 0) | works | works | partly | works | works | partly | Its guide has `HERE` (with its items) and `NEXT BOSS` only, read from its cart (no guide on Android) |
 | Renegade Platinum (DS) | 1.2.0, 1.3.0 and 1.3.0 Classic (CPUE rev 1) | works | works | works | works | works | partly | None. Its guide has `HERE` (with its items) and `NEXT BOSS`, read from its cart (no guide on Android) |
@@ -195,8 +196,8 @@ aren't counted above. Their tags:
   battle engine, and a `GUIDE` with its wild creatures, which the app doesn't
   have.
   The other languages get the same companion, on each cart's own
-  addresses. Sacred Gold and Storm Silver read their own names, types and
-  moves from the cart. Diamond and Pearl (USA) show `PARTY`, `BAG`, your trainer's
+  addresses. Sacred Gold, Storm Silver and the two Black 2 / White 2 Redux
+  builds read their own names, types and moves from the cart. Diamond and Pearl (USA) show `PARTY`, `BAG`, your trainer's
   facts and where you are; their `DEX`, `MAP` and `GUIDE` aren't read yet. On a Japanese or Korean cart, names you gave (yours and your
   creatures') don't show yet: the companion's font has no letters for them.
 - **A missing `DEX` tab.** Heart and Soul, Wishes of Tomorrow, Dreamstone

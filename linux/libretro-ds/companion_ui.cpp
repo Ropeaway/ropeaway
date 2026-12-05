@@ -131,8 +131,8 @@ void DsCompanionUi::set_game(DsGame value,bool soulSilverVersion){
                                            soulSilver?"Pokémon SoulSilver":"Pokémon HeartGold";break;
     case DsGame::Black:presentation.title="Pokémon Black";break;
     case DsGame::White:presentation.title="Pokémon White";break;
-    case DsGame::Black2:presentation.title="Pokémon Black 2";break;
-    case DsGame::White2:presentation.title="Pokémon White 2";break;
+    case DsGame::Black2:presentation.title=ds_redux()?"Pokémon Blaze Black 2 Redux":"Pokémon Black 2";break;
+    case DsGame::White2:presentation.title=ds_redux()?"Pokémon Volt White 2 Redux":"Pokémon White 2";break;
     default:presentation.title=nullptr;break;
   }
   frame.availableTabs=dsTabs;
@@ -150,7 +150,7 @@ void DsCompanionUi::set_game(DsGame value,bool soulSilverVersion){
     if(!(frame.availableTabs&(1<<frame.tab)))frame.tab=PD_TAB_PARTY;
   }
   // Sacred Gold / Storm Silver: their wild creatures and trainers are their own, so no GUIDE (as on Android).
-  if(game==DsGame::Johto && ds_sacred()){
+  if((game==DsGame::Johto && ds_sacred()) || (ds_unova_sequel(game) && ds_redux())){
     frame.availableTabs&=~(1<<PD_TAB_GUIDE);
     if(!(frame.availableTabs&(1<<frame.tab)))frame.tab=PD_TAB_PARTY;
   }

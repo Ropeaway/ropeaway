@@ -85,7 +85,17 @@ int ds_diamond(){return diamondData;}
 bool ds_diamond_cart(const uint8_t* rom,size_t size){
   return size>=0x200 && (!std::memcmp(rom+0x0C,"ADAE",4) || !std::memcmp(rom+0x0C,"APAE",4)) && rom[0x1E]==5;
 }
-namespace { const DsOrigin* sacredData=nullptr; }
+namespace { const DsOrigin* sacredData=nullptr; const DsOrigin* reduxData=nullptr; }
+void ds_set_redux(const DsOrigin* data){reduxData=data;}
+const DsOrigin* ds_redux(){return reduxData;}
+int ds_redux_cart(const uint8_t* rom,size_t size){
+  // BlackRedux.kt's check: overlay 167's entry in the overlay table (moved to cart 0x9EE00) holds its RAM address.
+  constexpr size_t sig=0x9EE00+167*32+4;
+  if(size<sig+4 || rom[0x1E]!=0)return 0;
+  if(!std::memcmp(rom+0x0C,"IREO",4) && u32(rom+sig)==0x02199740u)return 1;
+  if(!std::memcmp(rom+0x0C,"IRDO",4) && u32(rom+sig)==0x02199780u)return 2;
+  return 0;
+}
 void ds_set_sacred(const DsOrigin* data){sacredData=data;}
 const DsOrigin* ds_sacred(){return sacredData;}
 bool ds_sacred_cart(const uint8_t* rom,size_t size){
@@ -103,7 +113,8 @@ namespace {
 const DsOrigin* tables_for(DsGame game){
   if(game==DsGame::Platinum)return renegadeData;
   const DsOrigin* own=origin_for(game);
-  return own?own:game==DsGame::Johto?sacredData:nullptr;
+  if(own)return own;
+  return game==DsGame::Johto?sacredData:ds_unova_sequel(game)?reduxData:nullptr;
 }
 }
 int DsOrigin::formSpecies(int id,int form) const{

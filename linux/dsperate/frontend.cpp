@@ -627,7 +627,14 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
   bool sacred=!supported && !origin && !heartfeltCart && ds_sacred_cart(bytes.data(),bytes.size());
   if(sacred){sacredTables=ds_read_sacred(bytes);sacred=!sacredTables.species.empty();}
   ds_set_sacred(sacred?&sacredTables:nullptr);
-  struct OriginReset{~OriginReset(){ds_set_origin(nullptr);ds_set_renegade(nullptr);ds_set_heartfelt(nullptr);ds_set_sacred(nullptr);ds_set_port(0,0);ds_set_diamond(0);pd_ds_types=nullptr;}} originReset;
+  // Blaze Black 2 / Volt White 2 Redux: Black 2's reader with their own names, types, moves and Fairy's chart.
+  static DsOrigin reduxTables;
+  bool redux=!supported && ds_redux_cart(bytes.data(),bytes.size())!=0;
+  if(redux){reduxTables=ds_read_redux(bytes);redux=!reduxTables.species.empty();}
+  ds_set_redux(redux?&reduxTables:nullptr);
+  static struct pd_ds_types reduxTypes;reduxTypes={"Fairy",reduxTables.chart.data()};
+  if(redux)pd_ds_types=&reduxTypes;
+  struct OriginReset{~OriginReset(){ds_set_origin(nullptr);ds_set_renegade(nullptr);ds_set_heartfelt(nullptr);ds_set_sacred(nullptr);ds_set_redux(nullptr);ds_set_port(0,0);ds_set_diamond(0);pd_ds_types=nullptr;}} originReset;
   // HeartGold / SoulSilver: the TRAINER wing's facts only (time of day, Berry Pots, money, place) for now.
   // It only reads RAM, so a US cart's other dumps (by its header) count too.
   const bool johto=!supported&&!(heartfeltCart&&!heartfelt)&&(origin||portJohto||ds_companion_game(ds_canonical_sha1(hex))==DsGame::Johto||
@@ -664,7 +671,7 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
   if(shellGame!=DsGame::Unsupported && !diamond)shell->dexArt=ds_dex_art(bytes,shellGame);
   DsCompanion shellSnap,lastGood;bool shellOpen=false;
   auto nds=ds_core_create();active=nds.get();
-  std::fprintf(stderr,"%s %s rev %d SHA1 %s, companion %s\n",nds->name(),code,revision,hex,renegade?"Renegade Platinum":diamond?"Diamond / Pearl":supported?"Platinum":origin?"Origin HeartGold":heartfelt?"HeartFelt Gold":sacred?"Sacred Gold / Storm Silver":johto?"HeartGold / SoulSilver":other?"Black / White":"unsupported");
+  std::fprintf(stderr,"%s %s rev %d SHA1 %s, companion %s\n",nds->name(),code,revision,hex,renegade?"Renegade Platinum":diamond?"Diamond / Pearl":supported?"Platinum":origin?"Origin HeartGold":heartfelt?"HeartFelt Gold":sacred?"Sacred Gold / Storm Silver":redux?"Black 2 / White 2 Redux":johto?"HeartGold / SoulSilver":other?"Black / White":"unsupported");
   std::deque<std::vector<uint8_t>> rewindRing;int rewindTick=0,rewindStep=0;
   std::string err;if(!nds->boot(rom,bytes,err)){std::fprintf(stderr,"DS boot failed: %s\n",err.c_str());return 1;}
   std::filesystem::path dir=std::filesystem::u8path(root);auto romPath=std::filesystem::u8path(rom);auto filename=romPath.filename().u8string();

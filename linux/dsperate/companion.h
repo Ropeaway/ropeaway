@@ -58,6 +58,12 @@ const DsOrigin* ds_renegade();
 void ds_set_sacred(const DsOrigin* data);
 const DsOrigin* ds_sacred();
 bool ds_sacred_cart(const uint8_t* rom,size_t size);
+// Blaze Black 2 / Volt White 2 Redux 1.4.1 (ds_redux_cart: retail's header, overlay 167 loaded 0x180 lower to hold an
+// 18 x 18 type chart with Fairy): Black 2's reader and RAM, their names, types, moves and chart from the cart
+// (ds_read_redux, map_art.h). No GUIDE: their wild creatures and trainers are their own.
+void ds_set_redux(const DsOrigin* data);
+const DsOrigin* ds_redux();
+int ds_redux_cart(const uint8_t* rom,size_t size);  // 0 no, 1 Blaze Black 2, 2 Volt White 2
 void ds_set_diamond(int which);  // 0 off, 1 Diamond, 2 Pearl
 int ds_diamond();
 bool ds_diamond_cart(const uint8_t* rom,size_t size);
