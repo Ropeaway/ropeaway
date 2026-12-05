@@ -221,7 +221,7 @@ bool pd_pmd_read(struct pd_pmd_state* s, bool europe, pd_read_fn read, void* ctx
 
     uint8_t inv[INVENTORY_BYTES];
     if (read(ctx, inventory, inv, sizeof inv)) {
-        for (int i = 0; i < PD_PMD_ITEMS; i++) {
+        for (int i = 0; i < PD_PMD_RED_ITEMS; i++) {
             const uint8_t* it = inv + i * 4;
             if (!(it[0] & 1) || !it[2]) continue;
             s->items[s->itemCount].id = it[2];
@@ -235,7 +235,9 @@ bool pd_pmd_read(struct pd_pmd_state* s, bool europe, pd_read_fn read, void* ctx
     if (read(ctx, teamInfo, info, sizeof info)) {
         text(info, 10, s->teamName, sizeof s->teamName);
         s->rankPoints = (int) le(info + 0x0C, 4);
+        s->hasRank = true;
     }
+    s->itemCap = PD_PMD_RED_ITEMS;
     uint8_t t[6];
     if (playTime && read(ctx, playTime, t, sizeof t)) s->playSeconds = (uint32_t) s16(t) * 3600 + t[2] * 60u + t[3];
     if (mail) {
@@ -246,25 +248,262 @@ bool pd_pmd_read(struct pd_pmd_state* s, bool europe, pd_read_fn read, void* ctx
     return true;
 }
 
+// ---- Explorers of Sky / Time / Darkness ----
+
+// One Explorers game's addresses (main RAM) and struct offsets (struct dungeon d*, struct monster mon*), upstream's
+// PmdExplorersLayout.
+struct explorers {
+    uint32_t dungeonPtr, teamTablePtr, bagItemsPtr, money, moneyStored, playSeconds, teamName, missionsPtr;
+    int rosterOff, memberLevel, dId, dTilePtrs, dActive;
+    int monIndex;
+    bool monIndexWide;
+    int monIq, monHp, monMaxHp, monHpBoost, monExp, monHeld, monMoves, monBelly, monBellyMax;
+};
+// Sky (US "C2SE"): pmdsky-debug's US symbols and structs, each checked upstream against headless dumps.
+static const struct explorers SKY = {
+    0x02353538, 0x020B0A48, 0x022A3BA8, 0x022A4BB8, 0x022A4BC4, 0x022AB694, 0x022AB918, 0x020B0A60 + 0x18,
+    0x936C, 0x02, 0x748, 0xD2E4, 0x12B28 + 0x50,
+    0x0C, true,
+    0x0E, 0x10, 0x12, 0x16, 0x20, 0x62, 0x124, 0x146, 0x14A,
+};
+// Time ("YFTE"): Sky's engine a build earlier, found upstream in headless dumps; its jobs aren't read yet.
+#define TD_OFFSETS 0xA3E8, 0x03, 0x740, 0xD06C, 0x12894 + 0x50, 0x0B, false, 0x0C, 0x0E, 0x10, 0x14, 0x1C, 0x5E, 0x11C, 0x13E, 0x142
+static const struct explorers TIME = { 0x0234F8BC, 0x020A7BB8, 0x0229B148, 0x0229C120, 0x0229C128, 0x022A2BE8, 0x022A2E2C, 0, TD_OFFSETS };
+// Darkness ("YFYE"): Time's code with its statics moved.
+static const struct explorers DARKNESS = { 0x0234F81C, 0x020A7AF8, 0x0229B088, 0x0229C060, 0x0229C068, 0x022A2B28, 0x022A2D6C, 0, TD_OFFSETS };
+// The European carts ("YFTP" / "YFYP", five languages' text): every static moved, the structs the US carts'.
+static const struct explorers TIME_EU = { 0x023530BC, 0x020A92AC, 0x0229C848, 0x0229D820, 0x0229D828, 0x022A5EEC, 0x022A6130, 0, TD_OFFSETS };
+static const struct explorers DARKNESS_EU = { 0x02352FFC, 0x020A91EC, 0x0229C788, 0x0229D760, 0x0229D768, 0x022A5E2C, 0x022A6070, 0, TD_OFFSETS };
+#undef TD_OFFSETS
+
+#define MEMBER_SIZE 104 // struct team_member
+#define BAG_SLOT 6      // struct item: {flags, held_by, quantity u16, id u16}
+#define EX_ENTITY_INFO 0xB4
+#define EX_ENTITY_SIZE 184
+#define EX_INFO_SIZE 0x150
+#define EX_ACTIVE 20 // entity_table.header.active_monster_ptrs, null-ended
+
+enum pd_pmd_game pd_pmd_explorers_cart(const char code[4], int revision, bool* europe) {
+    static const struct { char code[5]; enum pd_pmd_game game; bool europe; } CARTS[] = {
+        {"C2SE", PD_PMD_SKY, false}, {"YFTE", PD_PMD_TIME, false}, {"YFYE", PD_PMD_DARKNESS, false},
+        {"YFTP", PD_PMD_TIME, true}, {"YFYP", PD_PMD_DARKNESS, true},
+    };
+    if (europe) *europe = false;
+    if (!code || revision != 0) return PD_PMD_RED;
+    for (size_t i = 0; i < sizeof CARTS / sizeof *CARTS; i++)
+        if (!memcmp(code, CARTS[i].code, 4)) {
+            if (europe) *europe = CARTS[i].europe;
+            return CARTS[i].game;
+        }
+    return PD_PMD_RED;
+}
+
+static bool main_ram(uint32_t p) { return p >= 0x02000000 && p < 0x02400000; }
+
+static uint32_t ex_ptr(pd_read_fn read, void* ctx, uint32_t at) {
+    uint8_t b[4];
+    if (!read(ctx, at, b, 4)) return 0;
+    uint32_t p = le(b, 4);
+    return main_ram(p) ? p : 0;
+}
+
+// A struct move list (8 bytes each: f_exists bit 0, the id at +4, PP at +6).
+static void ex_moves(const uint8_t* b, struct pd_pmd_member* m) {
+    for (int k = 0; k < 4; k++) {
+        const uint8_t* mv = b + k * 8;
+        m->moves[k] = mv[0] & 1 ? (int) le(mv + 4, 2) : 0;
+        m->pp[k] = m->moves[k] ? mv[6] : 0;
+    }
+}
+static int ex_item(const uint8_t* b) { return b[0] & 1 ? (int) le(b + 4, 2) : 0; }
+
+// Eight missions from at (pmdsky-debug's struct mission, 0x20 bytes: status +0 (0 = an empty slot), type +1, dungeon /
+// floor +4 / +5, client / target +0xE / +0x10, the item wanted +0x14, reward type +0x16, the reward's item +0x18).
+static int ex_jobs(pd_read_fn read, void* ctx, uint32_t at, struct pd_pmd_job* out) {
+    static const uint8_t KIND[13] = { PD_PMD_RESCUE_CLIENT, PD_PMD_RESCUE_TARGET, PD_PMD_ESCORT, PD_PMD_EXPLORE, PD_PMD_EXPLORE,
+                                      PD_PMD_EXPLORE, PD_PMD_FIND_ITEM, PD_PMD_DELIVER_ITEM, PD_PMD_SEARCH, PD_PMD_OUTLAW_ITEM,
+                                      PD_PMD_OUTLAW, PD_PMD_CHALLENGE, PD_PMD_TREASURE };
+    uint8_t raw[PD_PMD_JOBS * 0x20];
+    if (!read(ctx, at, raw, sizeof raw)) return 0;
+    int n = 0;
+    for (int k = 0; k < PD_PMD_JOBS; k++) {
+        const uint8_t* r = raw + k * 0x20;
+        if (!r[0]) continue;
+        struct pd_pmd_job* j = &out[n++];
+        j->kind = r[1] < 13 ? KIND[r[1]] : PD_PMD_SPECIAL;
+        // Money / item / either + ??; the hidden ones (an exclusive item, hidden money, an egg or a recruit) read "??".
+        j->reward = r[0x16] == 0 ? PD_PMD_MONEY : r[0x16] == 1 ? PD_PMD_MONEY_EXTRA : r[0x16] == 2 ? PD_PMD_ITEM
+                    : r[0x16] == 3 ? PD_PMD_ITEM_EXTRA : PD_PMD_OTHER;
+        j->client = s16(r + 0x0E);
+        j->target = s16(r + 0x10);
+        j->dungeon = r[4];
+        j->floor = r[5];
+        j->item = j->kind == PD_PMD_FIND_ITEM || j->kind == PD_PMD_DELIVER_ITEM || j->kind == PD_PMD_OUTLAW_ITEM ? s16(r + 0x14) : 0;
+        j->rewardItem = j->reward == PD_PMD_ITEM || j->reward == PD_PMD_ITEM_EXTRA ? s16(r + 0x18) : 0;
+    }
+    return n;
+}
+
+// The floor's tiles as the team has seen them, through the dungeon's tile pointers (a tile: terrain flags u16, its
+// visibility u16 at +2; terrain bit 0x200 = the stairs).
+static void ex_floor(struct pd_pmd_state* s, pd_read_fn read, void* ctx, uint32_t ptrs) {
+    static uint8_t raw[PD_PMD_MAP_W * PD_PMD_MAP_H * 4];
+    memset(s->map, PD_PMD_UNSEEN, sizeof s->map);
+    if (!read(ctx, ptrs, raw, sizeof raw)) return;
+    for (int i = 0; i < PD_PMD_MAP_W * PD_PMD_MAP_H; i++) {
+        uint32_t at = le(raw + i * 4, 4);
+        uint8_t t[4];
+        if (!main_ram(at) || !read(ctx, at, t, 4)) continue;
+        int terrain = (int) le(t, 2), seen = (int) le(t + 2, 2) & 3;
+        if (terrain & 0x200) {
+            s->hasStairs = true;
+            s->stairsX = i % PD_PMD_MAP_W;
+            s->stairsY = i / PD_PMD_MAP_W;
+        }
+        s->map[i] = !(terrain & 3) ? PD_PMD_UNSEEN
+                    : seen & 2      ? (terrain & 1 ? PD_PMD_FLOOR : PD_PMD_LIQUID)
+                    : seen & 1      ? PD_PMD_REVEALED
+                                    : PD_PMD_UNSEEN;
+    }
+}
+
+bool pd_pmd_read_explorers(struct pd_pmd_state* s, enum pd_pmd_game game, bool europe, pd_read_fn read, void* ctx) {
+    memset(s, 0, sizeof *s);
+    s->dungeon = -1;
+    s->leader = -1;
+    s->itemCap = PD_PMD_ITEMS;
+    const struct explorers* l = game == PD_PMD_SKY ? &SKY : game == PD_PMD_DARKNESS ? (europe ? &DARKNESS_EU : &DARKNESS)
+                                : game == PD_PMD_TIME ? (europe ? &TIME_EU : &TIME) : NULL;
+    if (!l) return false;
+    uint32_t table = ex_ptr(read, ctx, l->teamTablePtr), bag = ex_ptr(read, ctx, l->bagItemsPtr);
+    if (!table || !bag) return false;
+    static uint8_t roster[PD_PMD_TEAM * MEMBER_SIZE];
+    bool named = read(ctx, table + (uint32_t) l->rosterOff, roster, sizeof roster);
+    uint32_t dungeon = ex_ptr(read, ctx, l->dungeonPtr);
+
+    if (dungeon) {
+        uint8_t loc[2], active[EX_ACTIVE * 4];
+        if (read(ctx, dungeon + (uint32_t) l->dId, loc, 2)) {
+            s->dungeon = loc[0];
+            s->floor = loc[1];
+        }
+        ex_floor(s, read, ctx, dungeon + (uint32_t) l->dTilePtrs);
+        int order[PD_PMD_TEAM];
+        if (read(ctx, dungeon + (uint32_t) l->dActive, active, sizeof active))
+            for (int k = 0; k < EX_ACTIVE && s->count < PD_PMD_TEAM; k++) {
+                uint32_t at = le(active + k * 4, 4);
+                if (!main_ram(at)) break;
+                static uint8_t e[EX_ENTITY_SIZE], info[EX_INFO_SIZE];
+                if (!read(ctx, at, e, sizeof e) || le(e, 4) != 1) continue; // ENTITY_MONSTER
+                uint32_t infoAt = le(e + EX_ENTITY_INFO, 4);
+                if (!main_ram(infoAt) || !read(ctx, infoAt, info, sizeof info)) continue;
+                if (info[0x06]) continue; // is_not_team_member: a foe or an ally on loan
+                struct pd_pmd_member m;
+                memset(&m, 0, sizeof m);
+                m.species = (int) le(info + 0x02, 2);
+                if (m.species <= 0) continue;
+                int index = l->monIndexWide ? s16(info + l->monIndex) : info[l->monIndex];
+                if (named && index >= 0 && index < PD_PMD_TEAM) text(roster + index * MEMBER_SIZE + 0x5E, 10, m.name, sizeof m.name);
+                m.level = info[0x0A];
+                m.hp = s16(info + l->monHp);
+                if (m.hp < 0) m.hp = 0;
+                m.maxHp = s16(info + l->monMaxHp) + s16(info + l->monHpBoost);
+                m.iq = s16(info + l->monIq);
+                m.exp = le(info + l->monExp, 4);
+                m.held = ex_item(info + l->monHeld);
+                ex_moves(info + l->monMoves, &m);
+                m.hasBelly = true;
+                m.belly = s16(info + l->monBelly);
+                m.bellyMax = s16(info + l->monBellyMax);
+                // In the team's own order (its index), as the game's menus list them.
+                int at_ = s->count;
+                while (at_ > 0 && order[at_ - 1] > index) {
+                    s->team[at_] = s->team[at_ - 1];
+                    s->spotX[at_] = s->spotX[at_ - 1];
+                    s->spotY[at_] = s->spotY[at_ - 1];
+                    order[at_] = order[at_ - 1];
+                    if (s->leader == at_ - 1) s->leader = at_;
+                    at_--;
+                }
+                s->team[at_] = m;
+                order[at_] = index;
+                s->spotX[at_] = s16(e + 4);
+                s->spotY[at_] = s16(e + 6);
+                if (info[0x07]) s->leader = at_;
+                s->count++;
+            }
+    } else if (named) {
+        for (int i = 0; i < PD_PMD_TEAM; i++) {
+            const uint8_t* b = roster + i * MEMBER_SIZE;
+            struct pd_pmd_member* m = &s->team[s->count];
+            memset(m, 0, sizeof *m);
+            if (!(b[0] & 1)) continue;
+            m->species = (int) le(b + 0x0C, 2);
+            if (m->species <= 0) continue;
+            m->level = b[l->memberLevel];
+            m->hp = (int) le(b + 0x0E, 2);
+            m->maxHp = (int) le(b + 0x10, 2);
+            m->iq = (int) le(b + 0x06, 2);
+            m->exp = le(b + 0x18, 4);
+            m->held = ex_item(b + 0x3E);
+            ex_moves(b + 0x1C, m);
+            text(b + 0x5E, 10, m->name, sizeof m->name);
+            s->count++;
+        }
+    }
+
+    static uint8_t items[PD_PMD_ITEMS * BAG_SLOT];
+    if (read(ctx, bag, items, sizeof items))
+        for (int i = 0; i < PD_PMD_ITEMS; i++) {
+            const uint8_t* it = items + i * BAG_SLOT;
+            int id = (int) le(it + 4, 2), n = (int) le(it + 2, 2);
+            if (!(it[0] & 1) || id <= 0) continue;
+            s->items[s->itemCount].id = id;
+            s->items[s->itemCount].count = n > 0 ? n : 1;
+            s->itemCount++;
+        }
+    uint8_t b[10];
+    if (read(ctx, l->money, b, 4)) s->money = le(b, 4);
+    if (read(ctx, l->moneyStored, b, 4)) s->savings = le(b, 4);
+    if (read(ctx, l->playSeconds, b, 4)) s->playSeconds = le(b, 4);
+    if (read(ctx, l->teamName, b, 10)) text(b, 10, s->teamName, sizeof s->teamName);
+    // Sky's missions: the Job List at +0x100, the Job Bulletin Board at +0, the Outlaw Notice Board at +0x200.
+    uint32_t missions = l->missionsPtr ? ex_ptr(read, ctx, l->missionsPtr) : 0;
+    if (missions) {
+        s->jobCount = ex_jobs(read, ctx, missions + 0x100, s->jobs);
+        s->boardCount = ex_jobs(read, ctx, missions, s->board);
+        s->outlawCount = ex_jobs(read, ctx, missions + 0x200, s->outlaws);
+        s->hasOutlaws = true;
+    }
+    s->valid = true;
+    return true;
+}
+
+// ---- Names ----
+
+static const struct pd_pmd_names* names = &pd_pmd_red_names;
+
+void pd_pmd_set_game(enum pd_pmd_game game, bool europe) {
+    names = game == PD_PMD_SKY                                ? &pd_pmd_sky_names
+            : game == PD_PMD_TIME || game == PD_PMD_DARKNESS ? (europe ? &pd_pmd_td_europe_names : &pd_pmd_td_names)
+                                                              : &pd_pmd_red_names;
+}
+
 const char* pd_pmd_species(int id) {
-    return id > 0 && id < pd_pmd_species_count && pd_pmd_species_names[id] ? pd_pmd_species_names[id] : "";
+    return id > 0 && id < names->speciesCount && names->species[id] ? names->species[id] : "";
 }
-const char* pd_pmd_item(int id) {
-    return id > 0 && id < pd_pmd_item_count && pd_pmd_item_names[id] ? pd_pmd_item_names[id] : "";
-}
-const char* pd_pmd_move(int id) {
-    return id > 0 && id < pd_pmd_move_count && pd_pmd_move_names[id] ? pd_pmd_move_names[id] : "";
-}
-int pd_pmd_move_pp(int id) { return id > 0 && id < pd_pmd_move_count ? pd_pmd_move_pps[id] : 0; }
+const char* pd_pmd_item(int id) { return id > 0 && id < names->itemCount && names->items[id] ? names->items[id] : ""; }
+const char* pd_pmd_move(int id) { return id > 0 && id < names->moveCount && names->moves[id] ? names->moves[id] : ""; }
+int pd_pmd_move_pp(int id) { return id > 0 && id < names->moveCount ? names->pps[id] : 0; }
 
 void pd_pmd_floor_name(int dungeon, int floor, char* out, size_t size) {
-    const char* name = dungeon >= 0 && dungeon < pd_pmd_dungeon_count ? pd_pmd_dungeon_names[dungeon] : NULL;
+    const char* name = dungeon >= 0 && dungeon < names->dungeonCount ? names->dungeons[dungeon] : NULL;
     if (!name) {
         snprintf(out, size, "%s", "");
         return;
     }
     bool up = false;
-    for (int i = 0; i < pd_pmd_dungeon_up_count; i++) up |= pd_pmd_dungeon_up[i] == dungeon;
+    for (int i = 0; i < names->upCount; i++) up |= names->up[i] == dungeon;
     snprintf(out, size, up ? "%s %dF" : "%s B%dF", name, floor);
 }
 
@@ -275,6 +514,12 @@ void pd_pmd_job_asks(const struct pd_pmd_job* j, char* out, size_t size) {
     case PD_PMD_ESCORT: pd_trf(out, size, "Escort to {0}", pd_pmd_species(j->target), NULL, NULL, NULL); break;
     case PD_PMD_FIND_ITEM: pd_trf(out, size, "Find {0}", pd_pmd_item(j->item), NULL, NULL, NULL); break;
     case PD_PMD_DELIVER_ITEM: pd_trf(out, size, "Deliver {0}", pd_pmd_item(j->item), NULL, NULL, NULL); break;
+    case PD_PMD_EXPLORE: pd_trf(out, size, "Explore with {0}", pd_pmd_species(j->client), NULL, NULL, NULL); break;
+    case PD_PMD_SEARCH: pd_trf(out, size, "Find {0}", pd_pmd_species(j->target), NULL, NULL, NULL); break;
+    case PD_PMD_OUTLAW: pd_trf(out, size, "Arrest {0}", pd_pmd_species(j->target), NULL, NULL, NULL); break;
+    case PD_PMD_OUTLAW_ITEM: pd_trf(out, size, "Get {0} back", pd_pmd_item(j->item), NULL, NULL, NULL); break;
+    case PD_PMD_CHALLENGE: snprintf(out, size, "%s", pd_tr("Challenge letter")); break;
+    case PD_PMD_TREASURE: snprintf(out, size, "%s", pd_tr("Treasure memo")); break;
     default: snprintf(out, size, "%s", pd_tr("Special job")); break;
     }
 }

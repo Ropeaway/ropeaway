@@ -16,7 +16,7 @@ enum pd_game_kind {
     PD_GAME_FIRERED,  // FireRed and LeafGreen (LeafGreen runs as FireRed, like the app)
     PD_GAME_EMERALD,
     PD_GAME_GB,       // Gen 1 / Gen 2 (cfg->gb)
-    PD_GAME_PMD,      // Mystery Dungeon: Red Rescue Team (pd_pmd.c; no cfg: its own reader and tabs)
+    PD_GAME_PMD,      // Mystery Dungeon: Red Rescue Team, Explorers on the DS (pd_pmd.c; no cfg: its own reader and tabs)
 };
 
 // Which GUIDE a game gets (pd_guide_for): its own, or none until it's ported.
