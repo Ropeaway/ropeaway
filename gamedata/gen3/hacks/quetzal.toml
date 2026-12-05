@@ -241,3 +241,13 @@ monIconPaletteTable = 0x08F87434
 itemIconTable = 0x09061828
 pokedex = 'POKEDEX_QUETZAL_MOEMON_V084_ES'
 guideTables = 'GUIDE_TABLES_QUETZAL_MOEMON_V084_ES'
+
+# German v017 (SHA1 64c03f28..., CRC32 5619F2D8) keeps the v1 English RAM,
+# stats, power/type, type chart and inventory data. Action and fight callbacks
+# were observed in a headless trainer battle. Companion controls stay read-only.
+[config.quetzal_de_v1]
+base = 'quetzal_v1'
+language = 'D'
+actionCursor = 0
+moveCursor = 0
+partyMenu = 0

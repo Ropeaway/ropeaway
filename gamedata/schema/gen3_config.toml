@@ -64,6 +64,12 @@ type = 'int'
 kotlin = 'Long'
 type = 'long'
 
+# The capacity in a gBagPockets record occupies two bytes.
+[field.bagCapacity16]
+kotlin = 'Boolean'
+type = 'bool'
+default = false
+
 # bagPocketOrder[p] is the stable POCKET_* id (see Telemetry.kt) that
 # native gBagPockets[p] holds for THIS game's engine - the array's
 # index-to-pocket assignment is compiled-in per game and FireRed/Emerald
@@ -189,6 +195,15 @@ default = 0xFF
 # gBattlerControllerFuncs[] scan (readNativeBattleInputFast says why a scan,
 # not a single index read). 0 = not known for this game -> touch battle
 # control just stays disabled.
+[field.heldItemMask]
+kotlin = 'Int'
+type = 'int'
+default = 0xFFFF
+
+# Bottom-screen touch battle control (PLAN.md Phase 5): addresses for the
+# gBattlerControllerFuncs[] scan (readNativeBattleInputFast says why a scan,
+# not a single index read). 0 = not known for this game -> touch battle
+# control just stays disabled.
 [field.battlerControllerFuncs]
 kotlin = 'Long'
 type = 'long'
@@ -277,6 +292,12 @@ default = 'VANILLA_PARTY_MON'
 kotlin = 'Boolean'
 type = 'bool'
 default = false
+
+# The POKéDEX tab's ROM tables + flag offsets (Pokedex.kt); null = no tab.
+[field.mapTypeOff]
+kotlin = 'Int'
+type = 'int'
+default = -1
 
 # The POKéDEX tab's ROM tables + flag offsets (Pokedex.kt); null = no tab.
 [field.pokedex]

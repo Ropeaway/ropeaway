@@ -303,6 +303,7 @@ bool pd_decode_party_mon_c(const uint8_t* raw, const struct pd_party_layout* l, 
     m->species = (uint16_t) species;
     if (cfg && cfg->activeGimmickOff && sum == stored && stored != 0) m->teraType = u16(growth) >> 11;
     m->heldItem = u16(growth + 2) & (sum == stored && stored != 0 ? 0xFFFF : l->plainItemMask);
+    if (cfg && cfg->heldItemMask > 0 && cfg->heldItemMask < 0xFFFF) m->heldItem &= cfg->heldItemMask;
     m->hasHeldItem = true;
     if (l->hasStats) {
         int nature = l->monomythKey ? PD_MONOMYTH_NATURE_BASE + monomyth_nature(personality) : (int) (personality % 25);
@@ -617,7 +618,7 @@ void pd_snapshot_read(struct pd_snapshot* s, const struct pd_game* g, pd_read_fn
         s->bagOk = true;
         for (int p = 0; p < nPockets; p++) {
             uint32_t slots = u32(pockets + p * 8);
-            int capacity = pockets[p * 8 + 4];
+            int capacity = cfg->bagCapacity16 ? u16(pockets + p * 8 + 4) : pockets[p * 8 + 4];
             if (!in_ram(slots) || capacity == 0) continue;
             if (capacity > PD_POCKET_SLOTS) capacity = PD_POCKET_SLOTS;
             uint8_t items[PD_POCKET_SLOTS * 4];
@@ -644,7 +645,9 @@ void pd_snapshot_read(struct pd_snapshot* s, const struct pd_game* g, pd_read_fn
     if (read_u32(read, ctx, cfg->mapHeader, &layout) && (in_ram(layout) || (layout >= 0x08000000 && layout < 0x0A000000)) &&
         read_u32(read, ctx, layout, &w) &&
         read_u32(read, ctx, layout + 4, &h) && w >= 1 && w <= 1024 && h >= 1 && h <= 1024 &&
-        read(ctx, cfg->mapHeader + MAP_HEADER_MAP_TYPE_OFF, &type, 1)) {
+        read(ctx, cfg->mapHeader + (cfg->mapTypeOff > 0 ? (uint32_t) cfg->mapTypeOff
+                                                         : MAP_HEADER_MAP_TYPE_OFF + (cfg->mapSecWide ? 1u : 0u)),
+             &type, 1)) {
         s->mapW = (int) w;
         s->mapH = (int) h;
         s->mapType = type;

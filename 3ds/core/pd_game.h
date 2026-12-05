@@ -106,7 +106,7 @@ struct pd_party_layout {
     int shinyBelow, shinyModifier, shinyBits;
     unsigned shinyBitsMask;
 };
-extern const struct pd_party_layout pd_party_layout_vanilla, pd_party_layout_quetzal, pd_party_layout_soulgold, pd_party_layout_soulgold_v121,
+extern const struct pd_party_layout pd_party_layout_vanilla, pd_party_layout_plain_exp, pd_party_layout_quetzal, pd_party_layout_soulgold, pd_party_layout_soulgold_v121,
     pd_party_layout_team_rocket, pd_party_layout_rowe, pd_party_layout_rogue, pd_party_layout_elite_redux,
     pd_party_layout_monomyth;
 
@@ -139,7 +139,7 @@ struct pd_pc_storage {
     uint32_t cfruExtra[6];
 };
 extern const struct pd_pc_storage pd_pc_vanilla, pd_pc_static, pd_pc_plain, pd_pc_soulgold, pd_pc_unbound, pd_pc_radical_red,
-    pd_pc_amethyst, pd_pc_amethyst_v141, pd_pc_amethyst_v143, pd_pc_sword_shield, pd_pc_gs_chronicles;
+    pd_pc_amethyst, pd_pc_amethyst_v141, pd_pc_amethyst_v143, pd_pc_amethyst_v143b, pd_pc_sword_shield, pd_pc_gs_chronicles;
 
 // struct BattlePokemon's field offsets (the app's BattleMonLayout); a config without one is retail's.
 struct pd_battle_layout {
@@ -246,10 +246,12 @@ struct pd_config {
     int eggSpecies, speciesCount;
     // Bits an expansion game packs above the species / move / PP words (0xFFFF / 0xFFFF / 0xFF = none).
     int speciesMask, moveMask, ppMask;
+    int heldItemMask; // 0 = all 16 bits (gamedata's 0xFFFF): an expansion build packs a nickname letter above the item
     // gBagPockets: five {slots pointer, capacity} pairs, 8 bytes apart;
     // bagOrder[i] is the pocket (PD_POCKET_*) the game keeps at index i.
     uint32_t bagPockets;
     uint8_t bagOrder[PD_BAG_POCKETS_MAX];
+    bool bagCapacity16; // a pocket's capacity is a u16 (Mercury's CFRU bag)
     int bagCount; // how many pockets gBagPockets holds (a hack's: up to PD_BAG_POCKETS_MAX); folded into PD_POCKET_*
     // Bags of their own (0 / NULL = gBagPockets): Quetzal's BAG3 bit-stream (bag3Off / bag3TailOff in SaveBlock1, split at
     // bag3SplitAt, key items from bag3KeyBit) and Elite Redux's owned bits (itemFlagsCount bits at itemFlagsOff); each item's
@@ -274,6 +276,7 @@ struct pd_config {
     int monStride;
     uint32_t saveBlock1PosOff, playerGenderOff, frameCounterOff;
     bool mapSecWide;
+    int mapTypeOff; // gMapHeader's mapType where a build moved it; 0 or -1 = the usual (+0x17, +0x18 with mapSecWide)
     bool monIconPacked;       // Monomyth's own tile coder
     bool monIconRecord;       // Unbound's: an entry points at the tiles with their palette behind them (UnboundIconSource)
     // Emerald Rogue's own items: {tiles, palette} per entry from extraItemFirst on, extraItemCount of them.

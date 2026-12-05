@@ -16,6 +16,8 @@ POCKET_TM_HM = 'PD_POCKET_TMHM'
 POCKET_BERRIES = 'PD_POCKET_BERRIES'
 POCKET_KEY_ITEMS = 'PD_POCKET_KEY'
 VANILLA_PARTY_MON = '&pd_party_layout_vanilla'
+EXPANSION_LONG_NAME_PARTY_MON = '&pd_party_layout_vanilla'
+PLAIN_EXP_PARTY_MON = '&pd_party_layout_plain_exp'
 QUETZAL_PARTY_MON = '&pd_party_layout_quetzal'
 SOULGOLD_PARTY_MON = '&pd_party_layout_soulgold'
 SOULGOLD_V1_2_1_PARTY_MON = '&pd_party_layout_soulgold_v121'
@@ -46,6 +48,7 @@ RADICAL_RED_PC_STORAGE = '&pd_pc_radical_red'
 AMETHYST_PC_STORAGE = '&pd_pc_amethyst'
 AMETHYST_V141_PC_STORAGE = '&pd_pc_amethyst_v141'
 AMETHYST_V143_PC_STORAGE = '&pd_pc_amethyst_v143'
+AMETHYST_V143B_PC_STORAGE = '&pd_pc_amethyst_v143b'
 SWORD_SHIELD_PC_STORAGE = '&pd_pc_sword_shield'
 GS_CHRONICLES_PC_STORAGE = '&pd_pc_gs_chronicles'
 
@@ -79,6 +82,7 @@ playerPartyCount = 'playerPartyCount'
 speciesMask = 'speciesMask'
 moveMask = 'moveMask'
 ppMask = 'ppMask'
+heldItemMask = 'heldItemMask'
 battleMons = 'battleMons'
 battleLayout = 'battleMonLayout'
 battlerPositions = 'battlerPositions'
@@ -95,6 +99,7 @@ staticSaveBlocks = 'staticSaveBlocks'
 bagPockets = 'bagPockets'
 bagOrder = 'bagPocketOrder'
 bagCount = 'bagPocketCount'
+bagCapacity16 = 'bagCapacity16'
 dexSeenCopy1 = 'pokedex.flags.seenCopies.0'
 dexSeenCopy2 = 'pokedex.flags.seenCopies.1'
 dexBlock = 'pokedex.flags.block'
@@ -322,6 +327,7 @@ saveBlock1PosOff = 'saveBlock1PosOff'
 playerGenderOff = 'playerGenderOff'
 frameCounterOff = 'frameCounterOff'
 mapSecWide = 'mapSecWide'
+mapTypeOff = 'mapTypeOff'
 monIconPacked = 'monIconPacked'
 extraItemIconTable = 'extraItemIconTable'
 extraItemFirst = 'extraItemFirst'
@@ -925,6 +931,42 @@ name = 'UNBOUND_ES'
 parts = ['ram', 'foes', 'dex', 'card', 'guide', 'battle', 'icons', 'engine', 'boxes']
 values = { partyMenu = 0x0203B0A0, partyMenuGrid = true, monIconTable = 0x09A217FC, monIconRecord = true, itemIconTable = 0x0825A554 }
 
+# Builds of known games and hacks PokeDaisy 1.7.0 reads that the desktop didn't yet (the "Support every game" work).
+# German Quetzal v017, German SoulGold Alpha 1 and Dragonsden v3.1 read their base build's tables. Crestfall, Petalburg
+# Dynasty 1.11.1, German Heart and Soul and Mercury have no [text.*]: pd_game.c reads their names from the cart
+# (pd_rom_text.c).
+[config.quetzal_de_v1]
+name = 'QUETZAL_DE_V1'
+parts = ['ram', 'foes', 'icons', 'dex', 'guide', 'battle', 'engine', 'boxes']
+
+[config.soulgold_v1_2_de_alpha1]
+name = 'SOULGOLD_V1_2_DE_ALPHA1'
+parts = ['ram', 'foes', 'icons', 'dex', 'card', 'guide', 'battle', 'engine', 'boxes']
+
+[config.team_rocket_v3_1]
+name = 'TEAM_ROCKET_V3_1'
+parts = ['ram', 'foes', 'icons', 'dex', 'guide', 'battle', 'engine', 'boxes']
+
+[config.amethyst_v1_4_3b]
+name = 'AMETHYST_V1_4_3B'
+parts = ['ram', 'foes', 'dex', 'guide', 'battle', 'icons', 'engine', 'boxes']
+values = { partyMenu = 0x0203B0A0, partyMenuGrid = true }
+
+[config.heart_and_soul_de]
+name = 'HEART_AND_SOUL_DE'
+parts = ['ram', 'foes', 'icons', 'battle', 'engine']
+
+[config.crestfall]
+name = 'CRESTFALL'
+parts = ['ram', 'foes', 'icons', 'battle', 'engine']
+
+[config.petalburg_dynasty]
+name = 'PETALBURG_DYNASTY'
+parts = ['ram', 'foes', 'icons', 'battle', 'engine']
+
+[config.mercury_de_b28]
+name = 'MERCURY_DE_B28'
+parts = ['ram', 'foes', 'icons', 'battle', 'engine']
 
 [text.gaia_v3_2]
 species = 'speciesNamesGaia'
@@ -1815,3 +1857,39 @@ genderRatios = 'genderRatiosUnbound'
 mapsecs = 'mapSecDataUnbound'
 mapsecsRom = true
 
+[text.quetzal_de_v1]
+species = 'speciesNamesQuetzal'
+items = 'itemNamesQuetzal'
+moves = 'moveDataQuetzal'
+typeNames = 'typeNamesQuetzal'
+typeChart = 'typeEffectivenessQuetzal'
+speciesTypes = 'speciesTypeDataQuetzal'
+genderRatios = 'genderRatiosQuetzal'
+mapsecs = 'mapSecDataQuetzal'
+
+[text.soulgold_v1_2_de_alpha1]
+species = 'speciesNamesSoulGold'
+items = 'itemNamesSoulGold'
+moves = 'moveDataSoulGold'
+typeNames = 'typeNamesSoulGold'
+typeChart = 'typeEffectivenessSoulGold'
+speciesTypes = 'speciesTypeDataSoulGold'
+genderRatios = 'genderRatiosSoulGold'
+mapsecs = 'mapSecDataSoulGold'
+
+[text.team_rocket_v3_1]
+species = 'speciesNamesTeamRocketV3'
+items = 'itemNamesTeamRocketV3'
+moves = 'moveDataTeamRocketV3'
+typeNames = 'typeNamesTeamRocketV3'
+typeChart = 'typeEffectivenessTeamRocketV3'
+speciesTypes = 'speciesTypeDataTeamRocketV3'
+genderRatios = 'genderRatiosTeamRocketV3'
+mapsecs = 'mapSecDataTeamRocketV3'
+
+[text.amethyst_v1_4_3b]
+species = 'speciesNamesAmethystV141'
+items = 'itemNamesAmethystV141'
+moves = 'moveDataAmethyst'
+genderRatios = 'genderRatiosAmethystV141'
+mapsecsRom = true

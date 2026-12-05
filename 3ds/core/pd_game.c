@@ -9,6 +9,7 @@
 #include "pd_gb.h"
 #include "pd_games.h"
 #include "pd_randomized.h"
+#include "pd_rom_text.h"
 #include "pd_sha1.h"
 
 // The configs come from gamedata/ (gamedata/targets/3ds.toml picks the fields
@@ -17,6 +18,12 @@ const struct pd_party_layout pd_party_layout_vanilla = {
     .size = 100, .status = 0x50, .level = 0x54, .hp = 0x56, .maxHp = 0x58, .flags = 0x13, .eggMask = 0x04,
     .plainBox = 0x20, .plainSpeciesMask = 0xFFFF, .plainItemMask = 0xFFFF, .hpBits = 16, .statusMask = 0xFFFFFFFFu,
     .hasStats = true, .natureModifier = true, .nicknameOff = 0x08, .nicknameLen = 10,
+};
+// Mercury's (Gen3Mon.kt's PLAIN_EXP_PARTY_MON): retail's, a plaintext box's experience read too.
+const struct pd_party_layout pd_party_layout_plain_exp = {
+    .size = 100, .status = 0x50, .level = 0x54, .hp = 0x56, .maxHp = 0x58, .flags = 0x13, .eggMask = 0x04,
+    .plainBox = 0x20, .plainSpeciesMask = 0xFFFF, .plainItemMask = 0xFFFF, .hpBits = 16, .statusMask = 0xFFFFFFFFu,
+    .hasStats = true, .natureModifier = true, .nicknameOff = 0x08, .nicknameLen = 10, .plainExp = true,
 };
 // struct BattlePokemon layouts (Gen3Mon.kt): retail's / CFRU's, pokeemerald-expansion's and the hacks' variants of it.
 const struct pd_battle_layout pd_battle_layout_vanilla = {
@@ -452,6 +459,9 @@ static const char* const RETAIL_SHA1S[] = {
     "574fa542ffebb14be69902d1d36f1ec0a4afd71e", // LeafGreen rev 0
     "7862c67bdecbe21d1d69ce082ce34327e1c6ed5e", // LeafGreen rev 1
     "f3ae088181bf583e55daf962a92bb46f4f1d07b7", // Emerald
+    // MWisBest's RTC + RNG fix v1.0 (Poller.kt's EMERALD_MWISBEST_V1_0_SHA1): retail Emerald with a new routine in its
+    // zero space seeding the RNG from a timer and the clock; retail's RAM, code and tables, so it's read as retail.
+    "bfe52fb1b279792bc02aa5ebb7e162cb91435f4f",
 };
 
 // A collection's dump of a retail cart (the app's RETAIL_DUMPS, RetailDumpsGen.kt): bytes [0, end) with the
@@ -484,6 +494,17 @@ struct known_rom {
     const char* title;
     enum pd_guide_id guide;
 };
+// The KNOWN_ROMS whose names come from the cart itself (pd_rom_text.c), where the app reads them live.
+static const struct {
+    const char* sha1;
+    const struct pd_rom_text_desc* desc;
+} ROM_TEXT[] = {
+    {"7c7aeb5a0773a0aae674202ee3c86a65606873ee", &pd_rom_text_heart_and_soul_de},
+    {"42ea70a45ab67dd4c4ed5629eff7f13404b7650d", &pd_rom_text_crestfall},
+    {"9c0100b78a76b1e71a14571239ff369cd8a6aeea", &pd_rom_text_petalburg_dynasty},
+    {"f86c0228dd40a8408b5fb98f14dbd8db1cbc4007", &pd_rom_text_mercury},
+};
+
 static const struct known_rom KNOWN_ROMS[] = {
     // Guessed from the retail layout: the ROM's code reads the same addresses as often as retail's does (unverified on a save,
     // except Altered Emerald). Scorched Silver, below, reads none of them.
@@ -671,6 +692,21 @@ static const struct known_rom KNOWN_ROMS[] = {
      "Pokémon Emerald Rogue 2.2.1 Vanilla (unverified)", PD_GUIDE_NONE},
     {"5b93702f0e464df37b01500d4716d59f05c0425e", &PD_CONFIG_QUETZAL_V9_1, PD_GAME_EMERALD,
      "Moemon Quetzal 0.9.1 (unverified)", PD_GUIDE_QUETZAL},
+    // PokeDaisy 1.7.0's builds the desktop didn't read yet (Poller.kt's *_SHA1 cases of the same names).
+    {"b43db8fec159324f8eef63d779a19d618d30d3c1", &PD_CONFIG_AMETHYST_V1_4_3B, PD_GAME_FIRERED, "Pokémon Amethyst",
+     PD_GUIDE_AMETHYST_V141},
+    {"64c03f28f3d00390435343c830f2af7a1a216425", &PD_CONFIG_QUETZAL_DE_V1, PD_GAME_EMERALD, "Pokémon Quetzal (Deutsch v0.17)",
+     PD_GUIDE_QUETZAL},
+    {"cf1ef78123c43a5bcdf1ac9dc608ec75b347a69e", &PD_CONFIG_SOULGOLD_V1_2_DE_ALPHA1, PD_GAME_EMERALD,
+     "Pokémon SoulGold (Deutsch Alpha 1)", PD_GUIDE_SOULGOLD},
+    {"32d9e438ab791a0477fffe9f1cca750cab5a4a80", &PD_CONFIG_TEAM_ROCKET_V3_1, PD_GAME_EMERALD,
+     "Pokémon Team Rocket Edition 2026 (ES)", PD_GUIDE_TEAM_ROCKET},
+    {"7c7aeb5a0773a0aae674202ee3c86a65606873ee", &PD_CONFIG_HEART_AND_SOUL_DE, PD_GAME_EMERALD, "Pokémon Heart & Soul (Deutsch)",
+     PD_GUIDE_NONE},
+    {"42ea70a45ab67dd4c4ed5629eff7f13404b7650d", &PD_CONFIG_CRESTFALL, PD_GAME_EMERALD, "Pokémon Crestfall", PD_GUIDE_NONE},
+    {"9c0100b78a76b1e71a14571239ff369cd8a6aeea", &PD_CONFIG_PETALBURG_DYNASTY, PD_GAME_EMERALD, "Pokémon Petalburg Dynasty",
+     PD_GUIDE_NONE},
+    {"f86c0228dd40a8408b5fb98f14dbd8db1cbc4007", &PD_CONFIG_MERCURY_DE_B28, PD_GAME_FIRERED, "Pokémon Mercury", PD_GUIDE_NONE},
     {NULL, NULL, PD_GAME_NONE, NULL, PD_GUIDE_NONE},
 };
 
@@ -770,6 +806,8 @@ static void identify(struct pd_game* g) {
     for (const struct known_rom* k = KNOWN_ROMS; k->sha1; k++) {
         if (strcmp(k->sha1, g->sha1)) continue;
         g->cfg = k->cfg;
+        for (size_t i = 0; i < sizeof ROM_TEXT / sizeof *ROM_TEXT; i++)
+            if (!strcmp(ROM_TEXT[i].sha1, g->sha1)) g->cfg = pd_rom_text_config(g, k->cfg, ROM_TEXT[i].desc);
         g->kind = k->kind;
         g->title = k->title;
         g->guide = k->guide;
