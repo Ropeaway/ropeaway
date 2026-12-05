@@ -432,6 +432,76 @@ DsOrigin ds_read_origin(const std::vector<uint8_t>& rom){
   return o;
 }
 
+namespace {
+// An ARM9 overlay as the game loads it: the overlay table (header 0x50) entry's file, BLZ-unpacked when flagged
+// (Gen5Lz.blz: the backward LZ the NDS SDK packs overlays with).
+Bytes nds_overlay(const Bytes& rom,unsigned id){
+  if(u32(rom,0x54)<(id+1)*32)throw std::runtime_error("no such overlay");
+  const size_t entry=u32(rom,0x50)+id*32;
+  const size_t file=u32(rom,entry+0x18);
+  const bool packed=rom.at(entry+0x1F)&1;
+  const size_t start=u32(rom,u32(rom,0x48)+file*8),end=u32(rom,u32(rom,0x48)+file*8+4);
+  if(end<=start || end>rom.size() || end-start>(4u<<20))throw std::runtime_error("bad overlay");
+  Bytes d=slice(rom,start,end-start);
+  if(!packed)return d;
+  if(d.size()<8)throw std::runtime_error("bad overlay");
+  const uint32_t lenHdr=u32(d,d.size()-8),inc=u32(d,d.size()-4);
+  const size_t hdrLen=lenHdr>>24,encLen=lenHdr&0xFFFFFF;
+  if(encLen>d.size() || hdrLen>encLen || inc>(4u<<20))throw std::runtime_error("bad overlay");
+  Bytes out(d.size()+inc);std::copy(d.begin(),d.end(),out.begin());
+  size_t src=d.size()-hdrLen,dst=out.size();const size_t end2=d.size()-encLen;
+  while(src>end2){
+    unsigned flags=d.at(--src);
+    for(int bit=0;bit<8 && src>end2;++bit,flags<<=1){
+      if(flags&0x80){
+        if(src<end2+2)throw std::runtime_error("bad overlay");
+        src-=2;const unsigned v=d.at(src)|d.at(src+1)<<8,n=(v>>12)+3,disp=(v&0xFFF)+3;
+        for(unsigned i=0;i<n;++i){if(!dst || dst-1+disp>=out.size())throw std::runtime_error("bad overlay");--dst;out[dst]=out[dst+disp];}
+      }else{
+        if(!dst)throw std::runtime_error("bad overlay");
+        out.at(--dst)=d.at(--src);
+      }
+    }
+  }
+  return out;
+}
+}
+std::vector<uint8_t> ds_overlay(const std::vector<uint8_t>& rom,unsigned id){return nds_overlay(rom,id);}
+namespace {
+// Gen 5's type ids to the app's (Gen 4's): Fairy (17) in ???'s slot (9), the rest past it one up (Gen5Reader's gen5Type).
+uint8_t gen5_type(uint8_t t){return t==17?9:t>=9?uint8_t(t+1):t;}
+}
+
+DsOrigin ds_read_redux(const std::vector<uint8_t>& rom){
+  // NdsArt.readRedux / hackTables: Black 2's names (/a/0/0/2: species 90, moves 403, items 64), the personal records'
+  // types at 6 / 7, the move records' type at 0 and power at 3, and overlay 167's 18 x 18 chart (4 = 1x), all by Gen 5's
+  // type ids, turned into the app's.
+  DsOrigin o;
+  o.lastSpecies=649;
+  try{
+    const auto messages=file(rom,"/a/0/0/2");
+    o.species=dex_text(member(messages,90),true,1200);
+    o.moves=dex_text(member(messages,403),true,1200);
+    o.items=dex_text(member(messages,64),true,1200);
+    const auto personal=file(rom,"/a/0/1/6");
+    o.speciesTypes.assign(650,{255,255});
+    for(int id=1;id<=649;++id){
+      try{const auto p=member(personal,id);if(p.size()>=8)o.speciesTypes[id]={gen5_type(p[6]),gen5_type(p[7])};}
+      catch(const std::exception&){}
+    }
+    const auto moves=file(rom,"/a/0/2/1");
+    o.moveMeta.assign(std::max<size_t>(o.moves.size(),u16(moves,24)),{255,0});
+    for(size_t id=1;id<o.moveMeta.size();++id){
+      try{const auto m=member(moves,unsigned(id));if(m.size()>=4)o.moveMeta[id]={gen5_type(m[0]),m[3]};}
+      catch(const std::exception&){}
+    }
+    const auto chart=nds_overlay(rom,167);
+    if(chart.size()<18*18)throw std::runtime_error("no type chart");
+    for(int atk=0;atk<18;++atk)for(int def=0;def<18;++def)o.chart[gen5_type(uint8_t(atk))*18+gen5_type(uint8_t(def))]=chart[atk*18+def];
+  }catch(const std::exception& e){std::fprintf(stderr,"Redux tables: %s\n",e.what());o.species.clear();}
+  return o;
+}
+
 DsOrigin ds_read_sacred(const std::vector<uint8_t>& rom){
   // NdsArt.readSacredGold: HeartGold's message archive (species 237, moves 750, items 222), the personal records' types
   // at 6 / 7 and the move records' power at 3, type at 4. Gen 4's 17 types and chart are kept (v1.05 has no Fairy).

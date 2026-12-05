@@ -119,6 +119,19 @@ static int ds_support(const char *path, char *detail, size_t size) {
     snprintf(detail, size, "Read as %s by its header: a hack's changes aren't followed", head[15] == 'E' && head[14] == 'K' ? "HeartGold" : "SoulSilver");
     return GAME_SUPPORT_PARTLY;
   }
+  // Blaze Black 2 / Volt White 2 Redux (companion.cpp's ds_redux_cart): overlay 167's table entry moved to 0x9EE00.
+  if ((!memcmp(head + 12, "IREO", 4) || !memcmp(head + 12, "IRDO", 4)) && !head[30]) {
+    unsigned char sig[4] = {0};
+    FILE *g = fopen(path, "rb");
+    const bool read = g && !fseek(g, 0x9EE00 + 167 * 32 + 4, SEEK_SET) && fread(sig, 1, 4, g) == 4;
+    if (g)
+      fclose(g);
+    const uint32_t at = sig[0] | sig[1] << 8 | sig[2] << 16 | (uint32_t)sig[3] << 24;
+    if (read && (at == 0x02199740u || at == 0x02199780u)) {
+      snprintf(detail, size, "Every tab but GUIDE; names, types, moves and chart from the cart");
+      return GAME_SUPPORT_PARTLY;
+    }
+  }
   // Black, White, Black 2 and White 2 (USA / Europe rev 0): the Gen 5 companion (frontend.cpp's unova carts).
   static const char *const UNOVA[] = {"IRBO", "IRAO", "IREO", "IRDO"};
   for (int i = 0; i < 4; i++)

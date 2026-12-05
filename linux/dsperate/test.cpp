@@ -66,6 +66,33 @@ int main(int argc,char** argv){
       assert(ds_species(1,DsGame::Johto)==retailName);
       std::puts("PASS Sacred Gold / Storm Silver: told apart by the cart's layout; their own tables on Johto's reader");
     }
+    {
+      // Blaze Black 2 / Volt White 2 Redux: overlay 167's table entry (at 0x9EE00) holds its own load address.
+      std::vector<uint8_t> h(0x9EE00+168*32,0);std::memcpy(h.data()+0x0C,"IRDO",4);
+      const uint32_t w2=0x02199780,b2=0x02199740;std::memcpy(h.data()+0x9EE00+167*32+4,&w2,4);
+      assert(ds_redux_cart(h.data(),h.size())==2);
+      std::memcpy(h.data()+0x0C,"IREO",4);assert(ds_redux_cart(h.data(),h.size())==0);
+      std::memcpy(h.data()+0x9EE00+167*32+4,&b2,4);assert(ds_redux_cart(h.data(),h.size())==1);
+      h[0x1E]=1;assert(ds_redux_cart(h.data(),h.size())==0);
+      DsOrigin t;t.species.assign(650,"");t.species[1]="SPROUTLE";t.speciesTypes.assign(650,{255,255});t.speciesTypes[35]={9,9};
+      ds_set_redux(&t);
+      assert(std::strcmp(ds_species(1,DsGame::White2),"SPROUTLE")==0 && ds_species_type(35,0,DsGame::Black2)==9);
+      assert(std::strcmp(ds_species(1,DsGame::Black),"SPROUTLE")!=0);  // the first games keep their own
+      ds_set_redux(nullptr);
+      // An overlay as the game loads it: as stored, or BLZ-unpacked (four literals, then 18 bytes from 4 back).
+      auto put=[](std::vector<uint8_t>& b,size_t at,uint32_t v){for(int i=0;i<4;i++)b[at+i]=uint8_t(v>>(8*i));};
+      const unsigned ref=((18-3)<<12)|(4-3);
+      std::vector<uint8_t> ov={'P','P',uint8_t(ref),uint8_t(ref>>8),'A','B','C','D',0x08,0,0,0,0,0,0,0,0};
+      put(ov,9,(8u<<24)|15u);put(ov,13,7);
+      for(int packed=0;packed<2;++packed){
+        std::vector<uint8_t> rom(0x400,0);
+        put(rom,0x50,0x100);put(rom,0x54,32);put(rom,0x48,0x200);rom[0x100+0x1F]=uint8_t(packed);
+        put(rom,0x200,0x300);put(rom,0x204,0x300+uint32_t(ov.size()));std::copy(ov.begin(),ov.end(),rom.begin()+0x300);
+        const auto out=ds_overlay(rom,0);
+        assert(packed?std::string(out.begin(),out.end())=="PPCDABCDABCDABCDABCDABCD":out==ov);
+      }
+      std::puts("PASS Redux: told apart by overlay 167's entry; its tables on the sequels' reader; BLZ overlays unpacked");
+    }
     code("CPUF",0);assert(!ds_platinum_cart(rom.data(),rom.size()));
     code("ZZZZ",0);assert(ds_cart_label(rom.data(),rom.size())=="a cart coded ZZZZ");
   }
