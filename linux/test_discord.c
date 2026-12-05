@@ -141,7 +141,9 @@ static void test_ipc(void) {
 
 int main(void) {
     // The fake server answers a client that may already have hung up: that is an error to it, not a signal.
+#ifdef SIGPIPE
     signal(SIGPIPE, SIG_IGN);
+#endif
     test_json();
 #ifndef _WIN32
     test_ipc();

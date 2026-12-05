@@ -94,8 +94,9 @@ static void test_names(void) {
 }
 
 static void test_store(void) {
-  char root[] = "/tmp/pd-mythemes-XXXXXX";
-  assert(mkdtemp(root));
+  char root[160];
+  snprintf(root, sizeof root, "%s/pd-mythemes-XXXXXX", pocket_temp_root());
+  assert(pocket_mkdtemp(root));
   char err[96] = "", file[1100], path[1200];
   assert(my_themes_load(root) == 0 && pd_my_theme_count() == 0);
   assert(pd_theme_total() == pd_theme_count);
