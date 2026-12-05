@@ -2,7 +2,7 @@
 // hand: change those and run `make -C 3ds tables`. The keys the 3DS / Linux code uses, in strcmp order (pd_tr.h).
 #include "pd_tr.h"
 
-const struct pd_tr_entry pd_tr_table[818] = {
+const struct pd_tr_entry pd_tr_table[824] = {
     { "  NONE", { "  NONE", "  AUCUN", "  KEINS", "  NESSUNO", "  NINGUNO", "  NENHUM", "  NENHUM" } },
     { "  UNAVAILABLE", { "  UNAVAILABLE", "  INDISPONIBLE", "  NICHT VERFÜGBAR", "  NON DISPONIBILE", "  NO DISPONIBLE", "  INDISPONÍVEL", "  INDISPONÍVEL" } },
     { " (WITH %s)", { " (WITH %s)", " (AVEC %s)", " (MIT %s)", " (CON %s)", " (CON %s)", " (COM %s)", " (COM %s)" } },
@@ -63,6 +63,7 @@ const struct pd_tr_entry pd_tr_table[818] = {
     { "AUTO-RUN makes you run on the field by itself. Hold B when you want to walk.", { "AUTO-RUN makes you run on the field by itself. Hold B when you want to walk.", "COURSE AUTO vous fait courir tout seul. Maintenez B pour marcher.", "DAUERRENNEN lässt dich von selbst rennen. Halte B, um zu gehen.", "CORSA AUTO ti fa correre da solo. Tieni premuto B per camminare.", "CORRER AUTO te hace correr solo. Mantén B para caminar.", "CORRIDA AUTO faz você correr sozinho. Segure B para andar.", "CORRIDA AUTO faz você correr sozinho. Mantenha B para andar." } },
     { "Add or take away many at once", { "Add or take away many at once", "En ajouter ou en retirer plusieurs d'un coup", "Viele auf einmal dazu oder weg", "Aggiungi o togli molti in una volta", "Suma o resta muchos de una vez", "Some ou tire vários de uma vez", "Soma ou tira vários de uma vez" } },
     { "An Egg higher in your party hatches first. Hatch that one, then this one.", { "An Egg higher in your party hatches first. Hatch that one, then this one.", "Un Œuf plus haut dans l'équipe éclot d'abord. Faites éclore celui-là, puis celui-ci.", "Ein Ei weiter oben im Team schlüpft zuerst. Lass erst das schlüpfen, dann dieses.", "Un Uovo più in alto nella squadra si schiude prima. Fai schiudere prima quello, poi questo.", "Un Huevo más arriba en tu equipo eclosiona antes. Haz eclosionar ese primero y luego este.", "Um Ovo mais acima na equipe choca primeiro. Choque aquele antes e depois este.", "Um Ovo mais acima na equipa choca primeiro. Choca esse antes e depois este." } },
+    { "Arrest {0}", { "Arrest {0}", "Arrêter {0}", "{0} fassen", "Arrestare {0}", "Arrestar a {0}", "Prender {0}", "Prender {0}" } },
     { "B  BACK", { "B  BACK", "B  RETOUR", "B  ZURÜCK", "B  INDIETRO", "B  ATRÁS", "B  VOLTAR", "B  VOLTAR" } },
     { "B BACK", { "B BACK", "B RETOUR", "B ZURÜCK", "B INDIETRO", "B ATRÁS", "B VOLTAR", "B VOLTAR" } },
     { "BACK", { "BACK", "RETOUR", "ZURÜCK", "INDIETRO", "ATRÁS", "VOLTAR", "VOLTAR" } },
@@ -137,6 +138,7 @@ const struct pd_tr_entry pd_tr_table[818] = {
     { "CURRENT MOVES", { "CURRENT MOVES", "CAPACITÉS ACTUELLES", "AKTUELLE ATTACKEN", "MOSSE ATTUALI", "MOVIMIENTOS ACTUALES", "GOLPES ATUAIS", "GOLPES ATUAIS" } },
     { "Cannot read ROM", { "Cannot read ROM", "Impossible de lire la ROM", "ROM nicht lesbar", "Impossibile leggere la ROM", "No se puede leer la ROM", "Não foi possível ler a ROM", "Não foi possível ler a ROM" } },
     { "Caught", { "Caught", "Pris", "Gefangen", "Preso", "Capturado", "Capturado", "Capturado" } },
+    { "Challenge letter", { "Challenge letter", "Lettre de défi", "Herausforderung", "Lettera di sfida", "Carta de desafío", "Carta de desafio", "Carta de desafio" } },
     { "Choose a POKéMON.", { "Choose a POKéMON.", "Choisis un POKéMON.", "Wähle ein POKéMON.", "Scegli un POKéMON.", "Elige un POKéMON.", "Escolha um POKéMON.", "Escolha um POKéMON." } },
     { "Confirming target...", { "Confirming target...", "Confirmation de la cible...", "Ziel wird bestätigt...", "Conferma del bersaglio...", "Confirmando objetivo...", "Confirmando alvo...", "A confirmar o alvo..." } },
     { "Couldn't download that cover", { "Couldn't download that cover", "Impossible de télécharger cette jaquette", "Das Cover konnte nicht geladen werden", "Impossibile scaricare la copertina", "No se pudo descargar la portada", "Não foi possível baixar essa capa", "Não foi possível transferir essa capa" } },
@@ -199,6 +201,7 @@ const struct pd_tr_entry pd_tr_table[818] = {
     { "Every gym leader and the League are beaten.", { "Every gym leader and the League are beaten.", "Tous les champions d'arène et la Ligue sont battus.", "Alle Arenaleiter und die Liga sind besiegt.", "Tutti i capopalestra e la Lega sono battuti.", "Todos los líderes de gimnasio y la Liga están vencidos.", "Todos os líderes de ginásio e a Liga foram vencidos.", "Todos os líderes de ginásio e a Liga foram vencidos." } },
     { "Every wild POKéMON you meet counts", { "Every wild POKéMON you meet counts", "Chaque POKéMON sauvage rencontré compte", "Jedes wilde POKéMON zählt", "Conta ogni POKéMON selvatico incontrato", "Cuenta cada POKéMON salvaje que encuentras", "Conta cada POKéMON selvagem que você encontra", "Conta cada POKéMON selvagem que encontras" } },
     { "Everyone is at that level already.", { "Everyone is at that level already.", "Tout le monde a déjà ce niveau.", "Alle haben dieses Level schon.", "Tutti sono già a quel livello.", "Todos tienen ya ese nivel.", "Todos já estão nesse nível.", "Todos já estão nesse nível." } },
+    { "Explore with {0}", { "Explore with {0}", "Explorer avec {0}", "Mit {0} erkunden", "Esplorare con {0}", "Explorar con {0}", "Explorar com {0}", "Explorar com {0}" } },
     { "FAINTED", { "FAINTED", "K.O.", "BESIEGT", "ESAUSTO", "DEBILITADO", "DESMAIADO", "DESMAIADO" } },
     { "FAST FORWARD", { "FAST FORWARD", "AVANCE RAPIDE", "VORSPULEN", "AVANTI VELOCE", "AVANCE RÁPIDO", "AVANÇO RÁPIDO", "AVANÇO RÁPIDO" } },
     { "FAST-FORWARD", { "FAST-FORWARD", "AVANCE RAPIDE", "VORSPULEN", "AVANTI VELOCE", "AVANCE RÁPIDO", "AVANÇO RÁPIDO", "AVANÇO RÁPIDO" } },
@@ -265,6 +268,7 @@ const struct pd_tr_entry pd_tr_table[818] = {
     { "Game muted", { "Game muted", "Jeu muet", "Spiel stumm", "Gioco muto", "Juego silenciado", "Jogo silenciado", "Jogo silenciado" } },
     { "Game restarted", { "Game restarted", "Jeu redémarré", "Spiel neu gestartet", "Gioco riavviato", "Juego reiniciado", "Jogo reiniciado", "Jogo reiniciado" } },
     { "Game sound on", { "Game sound on", "Son du jeu activé", "Spielton an", "Audio del gioco attivo", "Sonido del juego activado", "Som do jogo ligado", "Som do jogo ligado" } },
+    { "Get {0} back", { "Get {0} back", "Récupérer {0}", "{0} zurückholen", "Recuperare {0}", "Recuperar {0}", "Recuperar {0}", "Recuperar {0}" } },
     { "Give %s to which POKéMON?", { "Give %s to which POKéMON?", "Donner %s à quel POKéMON ?", "%s welchem POKéMON geben?", "Dare %s a quale POKéMON?", "¿Dar %s a qué POKéMON?", "Dar %s para qual POKéMON?", "Dar %s a qual POKéMON?" } },
     { "HACK", { "HACK", NULL, NULL, NULL, NULL, NULL, NULL } },
     { "HACKS", { "HACKS", NULL, NULL, "HACK", NULL, NULL, NULL } },
@@ -489,6 +493,7 @@ const struct pd_tr_entry pd_tr_table[818] = {
     { "ORIGINAL", { "ORIGINAL", NULL, NULL, "ORIGINALE", NULL, NULL, NULL } },
     { "OTHER PLACES", { "OTHER PLACES", "AUTRES LIEUX", "ANDERE ORTE", "ALTRI LUOGHI", "OTROS LUGARES", "OUTROS LUGARES", "OUTROS LUGARES" } },
     { "OUT", { "OUT", "EN JEU", "AKTIV", "ATTIVO", "ACTIVO", "EM CAMPO", "EM CAMPO" } },
+    { "OUTLAW BOARD", { "OUTLAW BOARD", "TABLEAU DES HORS-LA-LOI", "STECKBRIEFE", "BACHECA RICERCATI", "TABLÓN DE FORAJIDOS", "MURAL DE FORAS DA LEI", "QUADRO DE FORAS DA LEI" } },
     { "OWNED", { "OWNED", "PRIS", "GEFANGEN", "PRESI", "CAPTURADOS", "CAPTURADOS", "CAPTURADOS" } },
     { "Only + and - count", { "Only + and - count", "Seuls + et - comptent", "Nur + und - zählen", "Contano solo + e -", "Solo cuentan + y -", "Só + e - contam", "Só + e - contam" } },
     { "Open your boxes from the BAG tab or the QUICK MENU. No walk back to town.", { "Open your boxes from the BAG tab or the QUICK MENU. No walk back to town.", "Ouvrez vos boîtes depuis l'onglet SAC ou le MENU RAPIDE. Plus besoin de rentrer en ville.", "Öffne deine Boxen über BEUTEL oder das SCHNELLMENÜ. Kein Weg zurück in die Stadt.", "Apri i box dalla scheda BORSA o dal MENU RAPIDO. Niente ritorno in città.", "Abre tus cajas desde MOCHILA o el MENÚ RÁPIDO. Sin volver a la ciudad.", "Abra suas caixas pela MOCHILA ou pelo MENU RÁPIDO. Sem voltar à cidade.", "Abra as suas caixas pela MOCHILA ou pelo MENU RÁPIDO. Sem voltar à cidade." } },
@@ -751,6 +756,7 @@ const struct pd_tr_entry pd_tr_table[818] = {
     { "This version's POKéDEX tables", { "This version's POKéDEX tables", "Les tables du POKéDEX de cette version", "Die POKéDEX-Tabellen dieser Version", "Le tabelle del POKéDEX di questa versione", "Las tablas de la POKéDEX de esta versión", "As tabelas da POKéDEX desta versão", "As tabelas da POKéDEX desta versão" } },
     { "Trade", { "Trade", "Échange", "Tausch", "Scambio", "Intercambio", "Troca", "Troca" } },
     { "Trade holding ", { "Trade holding ", "Échange en tenant ", "Tausch, trägt ", "Scambio tenendo ", "Intercambio con ", "Troca segurando ", "Troca a segurar " } },
+    { "Treasure memo", { "Treasure memo", "Mémo de trésor", "Schatznotiz", "Nota del tesoro", "Nota del tesoro", "Nota do tesouro", "Nota do tesouro" } },
     { "UNDO ALL", { "UNDO ALL", "TOUT ANNULER", "ALLES ZURÜCK", "ANNULLA TUTTO", "DESHACER TODO", "DESFAZER TUDO", "DESFAZER TUDO" } },
     { "UNDO LOAD", { "UNDO LOAD", "ANNULER CHARG.", "LADEN RÜCKG.", "ANNULLA CARIC.", "DESHACER CARGA", "DESFAZER CARGA", "DESFAZER CARGA" } },
     { "UNDO SAVE", { "UNDO SAVE", "ANNULER SAUV.", "SICHERN RÜCKG.", "ANNULLA SALV.", "DESHACER GUARD.", "DESFAZER SALVAR", "DESFAZER GUARDAR" } },
@@ -822,4 +828,4 @@ const struct pd_tr_entry pd_tr_table[818] = {
     { "♀ ONLY", { "♀ ONLY", "♀ SEULEMENT", "NUR ♀", "SOLO ♀", "SOLO ♀", "SÓ ♀", "SÓ ♀" } },
     { "♂ ONLY", { "♂ ONLY", "♂ SEULEMENT", "NUR ♂", "SOLO ♂", "SOLO ♂", "SÓ ♂", "SÓ ♂" } },
 };
-const int pd_tr_table_count = 818;
+const int pd_tr_table_count = 824;

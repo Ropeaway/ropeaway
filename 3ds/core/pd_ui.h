@@ -722,7 +722,7 @@ struct pd_ui {
     const struct pd_mis_log* missions;
     int misScroll, misFilter, misOpen;
     bool misJump;
-    // MYSTERY DUNGEON (Red Rescue Team): the host's read (NULL = not that game); its tabs are TEAM (PARTY's place),
+    // MYSTERY DUNGEON (Red Rescue Team; Explorers on the desktop's DS companion): the host's read (NULL = not that game); its tabs are TEAM (PARTY's place),
     // DUNGEON (MAP's), ITEMS (BAG's) and JOBS (MISSIONS'), each list's scroll.
     const struct pd_pmd_state* pmd;
     int pmdScroll[4];
@@ -889,6 +889,10 @@ void pd_ui_party_summary_control(struct pd_ui*, const struct pd_snapshot*, int d
 void pd_ui_focus_move(struct pd_ui* ui, int direction);
 void pd_ui_focus_press(struct pd_ui* ui);
 bool pd_ui_back(struct pd_ui* ui);
+// MYSTERY DUNGEON's tab body (ui->pmd, ui->tab) for a backend that draws its own content (the DS companion), and the
+// scroll of the list on the open tab (NULL: none).
+void pd_ui_pmd_tab(struct pd_ui* ui, struct pd_canvas* c);
+int* pd_ui_pmd_scroll(struct pd_ui* ui);
 // BATTLE BUTTONS (pd_ui_battle_controls.c): whether they show now (a single battle waiting for the player's command,
 // with ui->battleInput), and the buttons or the open list drawn over [c] at its top right. A ui of its own (not the
 // companion's), its taps through pd_ui_touch as usual.

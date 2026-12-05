@@ -1430,9 +1430,10 @@ DS games have the same rows in the companion's `SETTINGS` (the gear tab).
 
 ## Mystery Dungeon
 
-Pokémon Mystery Dungeon: Red Rescue Team (the US and European carts) gets a
-companion of its own: `TEAM`, `DUNGEON`, `ITEMS` and `JOBS`, in the game's
-window colours, with each member's face rebuilt from your game file. The
+Pokémon Mystery Dungeon: Red Rescue Team (the US and European carts) and, on
+the DS, Explorers of Sky, Time and Darkness get a companion of their own: `TEAM`, `DUNGEON`, `ITEMS` and `JOBS`, in the game's
+window colours, with each member's face rebuilt from your game file (Red
+Rescue Team only). The
 `DUNGEON` tab maps the floor as your team has seen it. `STATES` and `CHEEVOS`
 wait under `MORE`. Your game's `INFO` says `TEAM, DUNGEON, JOBS and ITEMS`
 under what the companion reads. [Mystery Dungeon games](mystery-dungeon.md)

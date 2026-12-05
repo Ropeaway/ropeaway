@@ -170,6 +170,13 @@ void DsCompanionUi::set_game(DsGame value,bool soulSilverVersion){
     frame.tab=PD_TAB_SETTINGS;
   }
 }
+void DsCompanionUi::set_pmd(const pd_pmd_state* state,const char* title){
+  pmd=state;frame.pmd=state;
+  if(!state){presentation.kind=PD_GAME_NONE;return;}
+  presentation.kind=PD_GAME_PMD;presentation.title=title;
+  frame.availableTabs=(1<<PD_TAB_PARTY)|(1<<PD_TAB_MAP)|(1<<PD_TAB_BAG)|(1<<PD_TAB_MISSIONS);
+  frame.tab=PD_TAB_PARTY;
+}
 unsigned DsCompanionUi::companion_id()const{return buttonIds[companionButton];}
 int DsCompanionUi::screen_id()const{return screenButton<4?int(buttonIds[screenButton]):-1;}
 int DsCompanionUi::hud_id()const{
@@ -268,6 +275,7 @@ void DsCompanionUi::draw_body(pd_ui* u,pd_canvas* c){
     }
     draw_settings(c);return;
   }
+  if(pmd){pd_ui_pmd_tab(u,c);return;}
   if(!supported || !snapshot->valid){
     pd_title_box(c,4,4,c->w-8,24,PD_TITLE_FILL);
     pd_text(c,12,9,supported?"WAITING FOR SAVE DATA":"COMPANION UNAVAILABLE FOR THIS ROM",PD_TITLE_TEXT,PD_TITLE_SHADOW);return;
@@ -436,6 +444,11 @@ bool DsCompanionUi::control(unsigned pressed){
       }else if(setting==Battles || setting==Hud || setting==QuickStyle || (setting>=BattleStrip && setting<HudButton))apply(setting,!value(setting));
       else{picker=setting;choice=value(setting);}
     }return false;
+  }
+  if(pmd){
+    // Mystery Dungeon's tabs are lists: the D-pad scrolls (three lines a press), B closes.
+    if(int* at=pd_ui_pmd_scroll(&frame))*at=std::max(0,*at+dy*39);
+    return hit(RETRO_DEVICE_ID_JOYPAD_B);
   }
   if(frame.tab==PD_TAB_BATTLE){
     if(hit(RETRO_DEVICE_ID_JOYPAD_B))return !pd_ui_back(&frame);

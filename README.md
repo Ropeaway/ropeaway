@@ -115,6 +115,7 @@ Game Boy, Game Boy Color, GBA or DS game still plays, as `PLAY ONLY`.
 | Blaze Black 2 / Volt White 2 Redux (DS) | 1.4.1 (+ Classic, EVless) | NDS | ROM hack | — | ◐ PARTLY: names, types, moves and Fairy's chart from the cart; no GUIDE | Not yet |
 | Boundless Black 2 (DS) | 1.0, 1.0.8 | NDS | ROM hack | — | ◐ PARTLY: party and bag with its own names, types and places; no DEX, MAP or GUIDE | Not yet |
 | Diamond / Pearl (DS) | USA rev 5 | NDS | Original | — | ◐ PARTLY: party, bag, trainer, place; no DEX, MAP or GUIDE | Not yet |
+| Mystery Dungeon: Explorers of Sky / Time / Darkness (DS) | Sky USA; Time / Darkness USA and Europe | NDS | Original | — | ◐ PARTLY: team, dungeon map, items and jobs (Sky); no faces | Not yet |
 | Origin HeartGold (DS) | 4.0.3 English 1.0.0 | NDS | ROM hack | ◐ | ◐ PARTLY: GUIDE has HERE and NEXT BOSS | Run on copy |
 | Renegade Platinum (DS) | 1.2.0, 1.3.0 (+ Classic) | NDS | ROM hack | ◐ | ◐ PARTLY: GUIDE has HERE and NEXT BOSS | Run on copy |
 | Unbound | 2.1.1.1 | GBA | ROM hack | ✅ | ✅ FULL | Run on copy |
@@ -541,6 +542,10 @@ Every change, one line each (a pull request that changes what the fork adds upda
 - **Boundless Black 2 on the desktop**: its two builds (told apart by their code's checksum) get `PARTY` and `BAG` with
   species to its 1,085, its own names, types, moves, Fairy's chart and places, read from the cart as PokeDaisy 1.7.0
   does. Its `DEX`, Town Map and `GUIDE` aren't read yet.
+- **Mystery Dungeon: Explorers on the desktop**: Explorers of Sky (USA) and Time / Darkness (USA and Europe) get Red
+  Rescue Team's companion tabs on the DS companion, `TEAM`, `DUNGEON` (the floor map as the team has seen it), `ITEMS`
+  (the 50-slot bag) and `JOBS` (Sky's Job List, Bulletin Board and Outlaw Notice Board), read from upstream 1.7.0's
+  addresses with each game's own names. No faces yet, and Time / Darkness's jobs aren't read yet.
 - **Diamond and Pearl on the desktop**: the USA carts (rev 5) get the DS companion's `PARTY` and `BAG`, the trainer's
   facts and the place, from PokeDaisy 1.7.0's addresses (Platinum's reader on their own save). No `DEX`, `MAP` or `GUIDE`
   yet, as on PokeDaisy's Android app.
@@ -617,8 +622,8 @@ Every change, one line each (a pull request that changes what the fork adds upda
   PP), `DUNGEON` (the floor's name, the map as the team has seen it with the leader, partners and stairs, and a status
   window; the team name, rank points, savings and play time in town), `ITEMS` (money, savings, the toolbox) and `JOBS`
   (`JOB LIST`, `BULLETIN BOARD`, rewards worded as the game does), in the game's window colours; `STATES` and
-  `CHEEVOS` under `MORE`. The European cart is no longer listed as not a game. Item descriptions and the Explorers DS
-  games aren't ported yet; the 3DS port still shows it as not supported.
+  `CHEEVOS` under `MORE`. The European cart is no longer listed as not a game. Item descriptions aren't ported yet (the
+  Explorers DS games came later, above); the 3DS port still shows it as not supported.
 - **CUSTOMIZE** on the desktop host (`SETTINGS` > `SCREEN`, and setup's last page MAKE IT YOURS): upstream's
   CustomizeWizard as menu pages over the app itself: VIEW, THEME, DARK MODE, FONT TYPE (with ADD A FONT), UI SIZE, APP
   BACKGROUND, COMPANION BACKGROUND (with ADD A PICTURE) and APP THEME. The choice under the cursor is worn at once

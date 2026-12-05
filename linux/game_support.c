@@ -88,6 +88,14 @@ static int ds_support(const char *path, char *detail, size_t size) {
     snprintf(detail, size, "Every companion tab");
     return GAME_SUPPORT_FULL;
   }
+  // Mystery Dungeon: Explorers of Sky (US) and Time / Darkness (US / Europe), rev 0 (pd_pmd_explorers_cart): TEAM,
+  // DUNGEON, ITEMS and JOBS (Sky's three boards; Time / Darkness's jobs aren't read yet); no faces yet.
+  if ((!memcmp(head + 12, "C2SE", 4) || !memcmp(head + 12, "YFT", 3) || !memcmp(head + 12, "YFY", 3)) && !head[30] &&
+      (head[12] == 'C' || head[15] == 'E' || head[15] == 'P')) {
+    snprintf(detail, size, head[12] == 'C' ? "Team, dungeon, items and jobs; no faces yet"
+                                            : "Team, dungeon and items; no jobs or faces yet");
+    return GAME_SUPPORT_PARTLY;
+  }
   if (!memcmp(head + 12, "IPKJ", 4) && !head[30] && origin) {
     snprintf(detail, size, "Every companion tab; GUIDE has HERE and NEXT BOSS");
     return GAME_SUPPORT_PARTLY;
