@@ -75,3 +75,18 @@ movesOff = 0x0C
 speciesOff = 0x14
 itemOff = 0x16
 levelOff = 0x1A
+
+# v3.1 (sha1 32d9e438): v3.0.9's tables moved (PokeDaisy 1.7.0's Pokedex.kt / GuideRom.kt). gSpeciesInfo 0x089758C0,
+# gAbilitiesInfo 0x08E65B68; trainers +0x12E0, learnsets from gSpeciesInfo[0].levelUpLearnset, wild headers +0x5048.
+[record.POKEDEX_TEAM_ROCKET_V3_1]
+base = 'POKEDEX_TEAM_ROCKET_V3'
+schema = 'gen3_pokedex'
+speciesInfo = 0x089758C0
+abilityNames = 0x08E65B68
+
+[record.GUIDE_TABLES_TEAM_ROCKET_V3_1]
+base = 'GUIDE_TABLES_TEAM_ROCKET_V3'
+schema = 'gen3_guide'
+trainers = 0x0850F568
+learnsets = 0x08975950
+wildHeaders = 0x0909E11C

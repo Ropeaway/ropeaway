@@ -98,6 +98,11 @@ data class PartyMonLayout(
 )
 
 val VANILLA_PARTY_MON = PartyMonLayout()
+// Expansion builds that pack a 12-character nickname's last letters into other fields (PokeDaisy 1.7.0's
+// packedExpansionNickname). Not unpacked here yet: the first ten letters show.
+val EXPANSION_LONG_NAME_PARTY_MON = VANILLA_PARTY_MON
+// Mercury's: retail's, a plaintext box's experience (growth +4) read too.
+val PLAIN_EXP_PARTY_MON = VANILLA_PARTY_MON.copy(plainExp = true)
 
 /**
  * R.O.W.E. v2.x's 0x4C-byte struct Pokemon: plaintext and bit-packed, no substructs, checksum or
