@@ -65,6 +65,16 @@ if(PK_OWN_TEAKRA)
   endforeach()
 endif()
 
+# melonDS (DS RESOLUTION) and Azahar both bring a glad loader under the same names. melonDS's covers a subset of
+# Azahar's (GL 4.3 + GLES, the same generator), so with both built in, melonDS's is dropped and both load Azahar's
+# (each core loads it on its own context as it boots; one game runs at a time).
+if(TARGET pd_melonds_core)
+  get_target_property(pd_melonds_sources pd_melonds_core SOURCES)
+  list(FILTER pd_melonds_sources EXCLUDE REGEX "frontend/glad/glad\\.c$")
+  set_property(TARGET pd_melonds_core PROPERTY SOURCES ${pd_melonds_sources})
+  target_link_libraries(pd_melonds_core PUBLIC glad)
+endif()
+
 if(ENABLE_BUILTIN_KEYBLOB)
   message(FATAL_ERROR "ENABLE_BUILTIN_KEYBLOB is on: PokeDaisy never ships console keys")
 endif()
