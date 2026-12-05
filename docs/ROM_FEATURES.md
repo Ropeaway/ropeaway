@@ -44,6 +44,7 @@ change to any of the places listed under "Where it's decided" updates its rows h
 | Ruby / Sapphire | JP | ✅ | ✅ | ✅ | — | ✅ | ✅ | — | ◐ ⁵ | ✅ | ✅ | ✅ | ✅ ¹⁵ | ✅ ¹⁸ | ✅ ¹⁹ | — | ✅ |
 | Sacred Gold / Storm Silver (DS, desktop host) ⁴¹ | 1.05, 1.05 Classic | — | — | — | — | — | — | — | — | — | — | — | — | n/a | — | — | — |
 | Blaze Black 2 / Volt White 2 Redux (DS, desktop host) ⁴² | 1.4.1 (+ Classic, EVless) | — | — | — | — | — | — | — | — | — | — | — | — | n/a | — | — | — |
+| Boundless Black 2 (DS, desktop host) ⁴³ | 1.0, 1.0.8 | — | — | — | — | — | — | — | — | — | — | — | — | n/a | — | — | — |
 | Diamond / Pearl (DS, desktop host) ⁴⁰ | USA rev 5 | — | — | — | — | — | — | — | — | — | — | — | — | n/a | — | — | — |
 | Mystery Dungeon: Red Rescue Team (desktop host) | USA, Europe | — | n/a | n/a | n/a | n/a | n/a | — | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a |
 | Platinum (DS) | USA rev 1 | ✅ ¹⁴ | ✅ ²⁶ | — | — | — | ✅ ¹⁴ | — | ✅ ¹⁴ | ✅ ¹⁴ | ✅ ¹⁴ | ✅ ¹⁴ | — | n/a | — | — | — |
@@ -546,6 +547,9 @@ change to any of the places listed under "Where it's decided" updates its rows h
 42. Blaze Black 2 / Volt White 2 Redux 1.4.1: only the desktop host tells them apart (`companion.cpp`'s ds_redux_cart:
     overlay 167's table entry) and reads their names, types, moves and 18 x 18 chart (overlay 167, BLZ-unpacked) from the
     cart (`map_art.cpp`'s ds_read_redux); Black 2's reader and RAM otherwise. No GUIDE; no in-game features mapped.
+43. Boundless Black 2 1.0 / 1.0.8: only the desktop host reads it (`companion.cpp`'s ds_boundless_build checks its ARM9's
+    CRC32; `map_art.cpp`'s ds_read_boundless: names, types, moves, places and the chart from the unpacked ARM9). Black 2's
+    reader and RAM with species to 1085; PARTY and BAG only, no field reads (its own code runs past retail's).
 
 ## What each column is
 

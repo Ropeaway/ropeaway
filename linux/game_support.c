@@ -132,6 +132,13 @@ static int ds_support(const char *path, char *detail, size_t size) {
       return GAME_SUPPORT_PARTLY;
     }
   }
+  // Boundless Black 2 (companion.cpp's ds_boundless_build, which also checks its ARM9's CRC32): IMWE rev 0, the ARM9
+  // stored again at 0x1D0DA000.
+  if (!memcmp(head, "POKEMON B2", 10) && !memcmp(head + 12, "IMWE", 4) && !head[30] &&
+      (head[0x20] | head[0x21] << 8 | head[0x22] << 16 | (uint32_t)head[0x23] << 24) == 0x1D0DA000u) {
+    snprintf(detail, size, "PARTY and BAG with its own names and types; no DEX, MAP or GUIDE");
+    return GAME_SUPPORT_PARTLY;
+  }
   // Black, White, Black 2 and White 2 (USA / Europe rev 0): the Gen 5 companion (frontend.cpp's unova carts).
   static const char *const UNOVA[] = {"IRBO", "IRAO", "IREO", "IRDO"};
   for (int i = 0; i < 4; i++)
