@@ -437,6 +437,38 @@ name = 'ULTRA_VIOLET'
 parts = ['ram', 'foes', 'dex', 'guide', 'battle', 'icons', 'engine', 'boxes', 'dexsec']
 values = { partyMenu = 0x0203B0A0 }
 
+# PokeDaisy 1.7.0's FireRed hacks edited in place (Clover, Elysium, Crystal Advance Redux): Ultra Violet's RAM.
+[config.clover]
+name = 'CLOVER'
+parts = ['ram', 'foes', 'dex', 'guide', 'battle', 'icons', 'engine', 'boxes', 'dexsec']
+values = { partyMenu = 0x0203B0A0 }
+
+[config.elysium_a]
+name = 'ELYSIUM_A'
+parts = ['ram', 'foes', 'dex', 'guide', 'battle', 'icons', 'engine', 'boxes', 'dexsec']
+values = { partyMenu = 0x0203B0A0 }
+
+[config.elysium_b]
+name = 'ELYSIUM_B'
+parts = ['ram', 'foes', 'battle', 'icons', 'engine', 'boxes']
+values = { partyMenu = 0x0203B0A0 }
+
+[config.crystal_advance_redux]
+name = 'CRYSTAL_ADVANCE_REDUX'
+parts = ['ram', 'foes', 'battle', 'icons', 'engine', 'boxes']
+values = { partyMenu = 0x0203B0A0 }
+
+# Rhythm (CFRU on FireRed rev 0, PokeDaisy 1.7.0): rev 0's RAM, its own icon tables.
+[config.rhythm]
+name = 'RHYTHM'
+parts = ['ram', 'foes', 'battle', 'icons', 'engine', 'boxes']
+values = { partyMenu = 0x0203B0A0 }
+
+[config.rhythm_v1_6_0]
+name = 'RHYTHM_V1_6_0'
+parts = ['ram', 'foes', 'battle', 'icons', 'engine', 'boxes']
+values = { partyMenu = 0x0203B0A0 }
+
 [config.rocket_edition]
 name = 'ROCKET_EDITION'
 parts = ['ram', 'foes', 'dex', 'guide', 'battle', 'icons', 'engine', 'boxes', 'dexsec']
@@ -1411,6 +1443,65 @@ typeChart = 'typeEffectiveness + fireRedHackAshGray.typeChart'
 speciesTypes = 'speciesTypeData + fireRedHackAshGray.types'
 genderRatios = 'fireRedHackAshGray.genderRatios'
 mapsecs = 'mapSecData + fireRedHackAshGray.mapSecs'
+mapsecsRom = true
+
+# Their own names (Clover's and Crystal Advance Redux's whole, mixed-case tables; Elysium's renames in capitals).
+[text.clover]
+species = 'fireRedHackClover.species'
+items = 'fireRedHackClover.items'
+moves = 'fireRedHackClover.moves'
+typeNames = 'typeNames + fireRedHackClover.typeNames'
+typeChart = 'typeEffectiveness + fireRedHackClover.typeChart'
+speciesTypes = 'speciesTypeData + fireRedHackClover.types'
+mapsecs = 'mapSecData + fireRedHackClover.mapSecs'
+mapsecsRom = true
+
+[text.elysium_a]
+species = 'UPPER speciesNames + fireRedHackElysiumA.species'
+items = 'UPPER itemNames + fireRedHackElysiumA.items'
+moves = 'UPPER moveData + fireRedHackElysiumA.moves'
+typeNames = 'typeNames + fireRedHackElysiumA.typeNames'
+typeChart = 'typeEffectiveness + fireRedHackElysiumA.typeChart'
+speciesTypes = 'speciesTypeData + fireRedHackElysiumA.types'
+mapsecs = 'mapSecData + fireRedHackElysiumA.mapSecs'
+mapsecsRom = true
+
+[text.elysium_b]
+species = 'UPPER speciesNames + fireRedHackElysiumB.species'
+items = 'UPPER itemNames + fireRedHackElysiumB.items'
+moves = 'UPPER moveData + fireRedHackElysiumB.moves'
+typeNames = 'typeNames + fireRedHackElysiumB.typeNames'
+typeChart = 'typeEffectiveness + fireRedHackElysiumB.typeChart'
+speciesTypes = 'speciesTypeData + fireRedHackElysiumB.types'
+mapsecs = 'mapSecData + fireRedHackElysiumB.mapSecs'
+mapsecsRom = true
+
+[text.crystal_advance_redux]
+species = 'fireRedHackCrystalAdvanceRedux.species'
+items = 'fireRedHackCrystalAdvanceRedux.items'
+moves = 'fireRedHackCrystalAdvanceRedux.moves'
+typeNames = 'typeNames + fireRedHackCrystalAdvanceRedux.typeNames'
+typeChart = 'typeEffectiveness + fireRedHackCrystalAdvanceRedux.typeChart'
+speciesTypes = 'speciesTypeData + fireRedHackCrystalAdvanceRedux.types'
+mapsecs = 'mapSecData + fireRedHackCrystalAdvanceRedux.mapSecs'
+mapsecsRom = true
+
+[text.rhythm]
+species = 'speciesNamesRhythm'
+items = 'itemNamesRhythm'
+moves = 'moveDataRhythm'
+speciesTypes = 'speciesTypeDataRhythm'
+genderRatios = 'genderRatiosRhythm'
+mapsecs = 'mapSecDataRhythm'
+mapsecsRom = true
+
+[text.rhythm_v1_6_0]
+species = 'speciesNamesRhythmV160'
+items = 'itemNamesRhythm'
+moves = 'moveDataRhythm'
+speciesTypes = 'speciesTypeDataRhythmV160'
+genderRatios = 'genderRatiosRhythmV160'
+mapsecs = 'mapSecDataRhythm'
 mapsecsRom = true
 
 [text.rocket_edition]

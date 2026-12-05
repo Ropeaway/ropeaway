@@ -136,9 +136,9 @@ By tab:
 ## Only on the desktop for now
 
 These games have a companion on Windows and Linux before the Android app in this
-fork has one, so they aren't counted above. The first five ROM hacks and the last
-four have no `DEX` or `GUIDE` yet; the builds that follow another get what it gets,
-and the Game Boy carts say which tabs they get.
+fork has one, so they aren't counted above. A build that follows another gets
+what that one gets. The other hacks have no `GUIDE` yet, and a `DEX` only where
+their row says so; the Game Boy carts say which tabs they get.
 
 | Game | Versions / builds | What the companion reads |
 | --- | --- | --- |
@@ -156,6 +156,10 @@ and the Game Boy carts say which tabs they get.
 | Petalburg Dynasty | 1.11.1 | `PARTY`, `BAG`, `BATTLE` with the foe's team, place names, its names read from the game |
 | Crestfall | 2.0.0 | `PARTY`, `BAG`, `BATTLE` with the foe's team, place names, its names read from the game |
 | Mercury | DE Beta 28 | `PARTY`, `BAG`, `BATTLE` with the foe's team, place names, its names read from the game |
+| Clover | 1.3.3 | `PARTY`, `BAG`, `BATTLE` with the foe's team, `DEX`, place names |
+| Elysium | 2.5.0 Part A and Part B | `PARTY`, `BAG`, `BATTLE` with the foe's team, place names, `DEX` on Part A |
+| Crystal Advance Redux | 22-11-25 | `PARTY`, `BAG`, `BATTLE` with the foe's team, place names |
+| Rhythm | 1.4.0, 1.6.0 | `PARTY`, `BAG`, `BATTLE` with the foe's team, place names |
 | Red / Blue (GB) | German, French, Italian, Spanish (8 carts) | `PARTY`, `BAG`, `BATTLE`, `MAP`, the `GUIDE`, `DEX` progress (no Pokédex pages), each cart's own names |
 | Gold / Silver (GBC) | French, Italian, Spanish (6 carts) | `PARTY`, `BAG`, `BATTLE`, `MAP`, `DEX` progress (no Pokédex pages), each cart's own names |
 | Crystal (GBC) | French, Italian, Spanish | `PARTY`, `BAG`, `BATTLE`, `MAP`, the `GUIDE`, `DEX` progress (no Pokédex pages), each cart's own names |
