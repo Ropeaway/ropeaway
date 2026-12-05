@@ -65,6 +65,8 @@ struct pd_gb_config {
     // Gen 2: BattleMenu's left column and BattleMonMenu's (SWITCH / STATS / CANCEL); 0 = English (0x09, 0x0C).
     uint8_t gen2BattleMenuLeft, gen2SwitchMenuLeft;
     char language; // a European cart's language letter (Gen1Config / Gen2Config.language); 0 = English
+    uint8_t nameLen;   // the names' length (the Japanese carts' 6); 0 = 11
+    bool greenCharset; // Green in LandaR's translation: its own letters (Gen1Charset.GREEN_EN)
 };
 extern const uint16_t pd_gb_landmarks_gold_silver[][2];
 extern const int pd_gb_landmarks_gold_silver_count;
@@ -74,6 +76,9 @@ extern const int pd_gb_landmarks_polished_count;
 extern const uint32_t pd_gb_polished_variants[];
 extern const int pd_gb_polished_variants_count;
 
+extern const struct pd_gb_config pd_gb_red_de, pd_gb_blue_de, pd_gb_red_fr, pd_gb_blue_fr, pd_gb_red_it, pd_gb_blue_it,
+    pd_gb_red_es, pd_gb_blue_es, pd_gb_brown, pd_gb_green_landar, pd_gb_crystal_fr, pd_gb_crystal_it, pd_gb_crystal_es,
+    pd_gb_gold_fr, pd_gb_gold_it, pd_gb_gold_es;
 extern const struct pd_gb_config pd_gb_yellow, pd_gb_red, pd_gb_pure_red, pd_gb_crystal, pd_gb_gold, pd_gb_prism,
     pd_gb_polished, pd_gb_crystal_clear, pd_gb_blue, pd_gb_yume_blue, pd_gb_crystal_legacy, pd_gb_ambrosia,
     pd_gb_yellow_de, pd_gb_yellow_fr, pd_gb_yellow_it, pd_gb_yellow_es, pd_gb_yellow_legacy, pd_gb_crystal_de, pd_gb_gold_de;

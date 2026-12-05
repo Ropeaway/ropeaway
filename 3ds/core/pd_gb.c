@@ -22,9 +22,9 @@
 #define G2_TMS 57
 
 extern const struct pd_gb_team pd_gb_teams_crystal[], pd_gb_teams_crystal_legacy[];
-extern const uint16_t pd_gb_internal_to_dex_yellow[], pd_gb_internal_to_dex_pure_rgb[], pd_gb_internal_to_dex_yellow_legacy[], pd_gb_gender_crystal[],
+extern const uint16_t pd_gb_internal_to_dex_yellow[], pd_gb_internal_to_dex_brown[], pd_gb_internal_to_dex_pure_rgb[], pd_gb_internal_to_dex_yellow_legacy[], pd_gb_gender_crystal[],
     pd_gb_gender_prism[], pd_gb_gender_polished[], pd_gb_tm_crystal[], pd_gb_tm_prism[], pd_gb_tm_polished[];
-extern const int pd_gb_internal_to_dex_yellow_count, pd_gb_internal_to_dex_pure_rgb_count, pd_gb_internal_to_dex_yellow_legacy_count, pd_gb_gender_crystal_count,
+extern const int pd_gb_internal_to_dex_yellow_count, pd_gb_internal_to_dex_brown_count, pd_gb_internal_to_dex_pure_rgb_count, pd_gb_internal_to_dex_yellow_legacy_count, pd_gb_gender_crystal_count,
     pd_gb_gender_prism_count, pd_gb_gender_polished_count, pd_gb_tm_crystal_count, pd_gb_tm_prism_count,
     pd_gb_tm_polished_count;
 
@@ -76,6 +76,42 @@ const struct pd_gb_config pd_gb_blue = {
     PD_GB_RED_BASE
     .teams = pd_gb_teams_blue,
 };
+// German Red and Blue (Gen1Reader.kt's GEN1_RED_DE): English Red's code with German Yellow's text, everything from
+// wOnSGB up 5 bytes later (the menus and tile map didn't move); the GUIDE's RAM shifted with it. The French, Italian and
+// Spanish carts (GEN1_RED_FR / _IT / _ES) share German Red's RAM; only the battle menu's columns differ.
+#define PD_GB_RED_EUROPE \
+    .gen = 1, .partyCount = 0xD168, .partyMons = 0xD170, .numItems = 0xD322, .money = 0xD34C, .battleMode = 0xD05C, \
+    .battleMon = 0xD019, .enemyMon = 0xCFEA, .otPartyCount = 0xD8A1, .otPartyMons = 0xD8A9, .curOTMon = 0xCFED, \
+    .internalToDex = pd_gb_internal_to_dex_yellow, .bagSlots = 20, \
+    .dexCaught = 0xD2FC, .dexSeen = 0xD30F, .dexCount = 151, \
+    .guideRam = &(const struct pd_gb_guide_ram){ 0xD74C, 0xD5AB, 0xD6F5, 0xD73C, 0xD35B, 0xD71A, 0xD363 }, \
+    .tileMap = 0xC3A0, .moveMenuType = 0xCCDB, .outSlot = 0xCC2F, .topMenuItemY = 0xCC24, .battlePartyMenu = 2, .partyMenuType = 0xD082,
+const struct pd_gb_config pd_gb_red_de = { PD_GB_RED_EUROPE .teams = pd_gb_teams_red, .language = 'D', .battleMenuLeftX = 7, .battleMenuRightX = 12 };
+const struct pd_gb_config pd_gb_blue_de = { PD_GB_RED_EUROPE .teams = pd_gb_teams_blue, .language = 'D', .battleMenuLeftX = 7, .battleMenuRightX = 12 };
+const struct pd_gb_config pd_gb_red_fr = { PD_GB_RED_EUROPE .teams = pd_gb_teams_red, .language = 'F', .battleMenuLeftX = 7, .battleMenuRightX = 13 };
+const struct pd_gb_config pd_gb_blue_fr = { PD_GB_RED_EUROPE .teams = pd_gb_teams_blue, .language = 'F', .battleMenuLeftX = 7, .battleMenuRightX = 13 };
+const struct pd_gb_config pd_gb_red_it = { PD_GB_RED_EUROPE .teams = pd_gb_teams_red, .language = 'I', .battleMenuLeftX = 7, .battleMenuRightX = 14 };
+const struct pd_gb_config pd_gb_blue_it = { PD_GB_RED_EUROPE .teams = pd_gb_teams_blue, .language = 'I', .battleMenuLeftX = 7, .battleMenuRightX = 14 };
+const struct pd_gb_config pd_gb_red_es = { PD_GB_RED_EUROPE .teams = pd_gb_teams_red, .language = 'S', .battleMenuLeftX = 9, .battleMenuRightX = 15 };
+const struct pd_gb_config pd_gb_blue_es = { PD_GB_RED_EUROPE .teams = pd_gb_teams_blue, .language = 'S', .battleMenuLeftX = 9, .battleMenuRightX = 15 };
+// Pokemon Brown 6.x (GEN1_BROWN): Red's RAM with its own internal species order. Its 252-entry DEX keeps its flags
+// elsewhere and in its own order, so no DEX here; its region is its own, so no GUIDE either.
+const struct pd_gb_config pd_gb_brown = {
+    .gen = 1, .partyCount = 0xD163, .partyMons = 0xD16B, .numItems = 0xD31D, .money = 0xD347, .battleMode = 0xD057,
+    .battleMon = 0xD014, .enemyMon = 0xCFE5, .otPartyCount = 0xD89C, .otPartyMons = 0xD8A4, .curOTMon = 0xCFE8,
+    .internalToDex = pd_gb_internal_to_dex_brown, .bagSlots = 20,
+    .tileMap = 0xC3A0, .moveMenuType = 0xCCDB, .outSlot = 0xCC2F, .topMenuItemY = 0xCC24, .battleMenuLeftX = 9, .battleMenuRightX = 15, .battlePartyMenu = 2, .partyMenuType = 0xD07D,
+};
+// Japanese Green in LandaR's English translation (GEN1_GREEN_LANDAR): the Japanese cart's RAM (pret's pokegreen.sym),
+// 6-byte names in the translation's own letters. Its battle menu is the Japanese one, so no battle controls; its event
+// flags are elsewhere, so no GUIDE.
+const struct pd_gb_config pd_gb_green_landar = {
+    .gen = 1, .partyCount = 0xD123, .partyMons = 0xD12B, .numItems = 0xD2A1, .money = 0xD2CB, .battleMode = 0xD034,
+    .battleMon = 0xCFFB, .enemyMon = 0xCFCC, .otPartyCount = 0xD81B, .otPartyMons = 0xD823, .curOTMon = 0xCFCF,
+    .internalToDex = pd_gb_internal_to_dex_yellow, .bagSlots = 20,
+    .dexCaught = 0xD27B, .dexSeen = 0xD28E, .dexCount = 151,
+    .nameLen = 6, .greenCharset = true,
+};
 const struct pd_gb_config pd_gb_pure_red = {
     .gen = 1, .partyCount = PD_WRAMX(1, 0xD16B), .partyMons = PD_WRAMX(1, 0xD173), .numItems = PD_WRAMX(1, 0xD542),
     .money = PD_WRAMX(1, 0xD34F), .battleMode = PD_WRAMX(1, 0xD057), .battleMon = PD_WRAMX(1, 0xD014),
@@ -106,6 +142,10 @@ const struct pd_gb_config pd_gb_crystal = { PD_GB_CRYSTAL_FULL };
 // German Crystal (Kristall): Crystal's RAM, its battle menu and SWITCH / STATS / CANCEL a column further left (Gen2Reader.kt
 // GEN2_CRYSTAL_DE).
 const struct pd_gb_config pd_gb_crystal_de = { PD_GB_CRYSTAL_FULL .language = 'D', .gen2BattleMenuLeft = 0x05, .gen2SwitchMenuLeft = 0x0A };
+// French / Italian / Spanish Crystal (GEN2_CRYSTAL_FR / _IT / _ES): English Crystal's RAM, their battle menu's columns.
+const struct pd_gb_config pd_gb_crystal_fr = { PD_GB_CRYSTAL_FULL .language = 'F', .gen2BattleMenuLeft = 0x07, .gen2SwitchMenuLeft = 0x0B };
+const struct pd_gb_config pd_gb_crystal_it = { PD_GB_CRYSTAL_FULL .language = 'I', .gen2BattleMenuLeft = 0x08, .gen2SwitchMenuLeft = 0x0C };
+const struct pd_gb_config pd_gb_crystal_es = { PD_GB_CRYSTAL_FULL .language = 'S', .gen2BattleMenuLeft = 0x07, .gen2SwitchMenuLeft = 0x0C };
 // Crystal Clear v2.6.0: Crystal's RAM with its own wPokedexCaught; the app keeps Crystal's wPokedexSeen (unverified on a save).
 const struct pd_gb_config pd_gb_crystal_clear = {
     PD_GB_CRYSTAL_BASE
@@ -162,6 +202,10 @@ const struct pd_gb_config pd_gb_ambrosia = {
 const struct pd_gb_config pd_gb_gold = { PD_GB_GOLD_FULL };
 // German Gold / Silver (Goldene / Silberne Edition): their battle menu columns as Kristall's (GEN2_GOLD_DE).
 const struct pd_gb_config pd_gb_gold_de = { PD_GB_GOLD_FULL .language = 'D', .gen2BattleMenuLeft = 0x05, .gen2SwitchMenuLeft = 0x0A };
+// French / Italian / Spanish Gold and Silver (GEN2_GOLD_FR / _IT / _ES): English Gold's RAM, their battle menu's columns.
+const struct pd_gb_config pd_gb_gold_fr = { PD_GB_GOLD_FULL .language = 'F', .gen2BattleMenuLeft = 0x07, .gen2SwitchMenuLeft = 0x0B };
+const struct pd_gb_config pd_gb_gold_it = { PD_GB_GOLD_FULL .language = 'I', .gen2BattleMenuLeft = 0x08, .gen2SwitchMenuLeft = 0x0C };
+const struct pd_gb_config pd_gb_gold_es = { PD_GB_GOLD_FULL .language = 'S', .gen2BattleMenuLeft = 0x07, .gen2SwitchMenuLeft = 0x0C };
 // Prism: Crystal's RAM but the bag, and its own 254 species ids.
 const struct pd_gb_config pd_gb_prism = {
     .gen = 2, .partyCount = PD_WRAMX(1, 0xDCD7), .partyMons = PD_WRAMX(1, 0xDCDF), .numItems = PD_WRAMX(1, 0xD866),
@@ -196,7 +240,7 @@ static int be16(const uint8_t* b) {
 // The cart's text (constants/charmap.asm) for the letters, digits and signs the companion prints, one table per
 // charmap as the app has them: Gen1Charset.EN, Gen2Art.CHARS and Gen2Art.POLISHED_CHARS. Polished Crystal ends
 // names with 0x53 / 0x52 too.
-enum { MAP_GEN1, MAP_GEN2, MAP_POLISHED, MAPS };
+enum { MAP_GEN1, MAP_GEN2, MAP_POLISHED, MAP_GREEN, MAPS };
 
 static const char* gb_map[MAPS][256];
 static char gb_letters[MAPS][52 + 10][2];
@@ -210,7 +254,7 @@ static void gb_map_init(void) {
             gb_letters[m][i][0] = (char) ('A' + i);
             gb_letters[m][26 + i][0] = (char) ('a' + i);
             gb_map[m][0x80 + i] = gb_letters[m][i];
-            gb_map[m][0xA0 + i] = gb_letters[m][26 + i];
+            gb_map[m][(m == MAP_GREEN ? 0xB1 : 0xA0) + i] = gb_letters[m][26 + i];
         }
         for (int i = 0; i < 10; i++) {
             gb_letters[m][52 + i][0] = (char) ('0' + i);
@@ -224,6 +268,11 @@ static void gb_map_init(void) {
     g1[0xE0] = "'"; g1[0xE3] = "-"; g1[0xE4] = "'r"; g1[0xE5] = "'m"; g1[0xE6] = "?"; g1[0xE7] = "!"; g1[0xE8] = ".";
     g1[0xEC] = "▷"; g1[0xED] = "▶"; g1[0xEE] = "▼"; g1[0xEF] = "♂"; g1[0xF0] = "¥"; g1[0xF1] = "×"; g1[0xF2] = ".";
     g1[0xF3] = "/"; g1[0xF4] = ","; g1[0xF5] = "♀"; g1[0x54] = "POKé"; g1[0x75] = "…";
+
+    // Green in LandaR's translation (Gen1Charset.GREEN_EN): lower case from 0xB1, a few signs.
+    const char** gr = gb_map[MAP_GREEN];
+    gr[0x7F] = " "; gr[0x4E] = " "; gr[0x4F] = " "; gr[0xE3] = "-"; gr[0xED] = "▶"; gr[0xEF] = "♂"; gr[0xF5] = "♀";
+    gr[0xE4] = "."; gr[0xE5] = ","; gr[0xE6] = "?"; gr[0xE7] = "!";
 
     const char** g2 = gb_map[MAP_GEN2];
     g2[0x7F] = " ";
@@ -243,11 +292,11 @@ static void gb_map_init(void) {
     pc[0xF0] = "▶";
 }
 
-static void gb_name(const uint8_t* src, int gen, bool polished, char* out, size_t outLen) {
+static void gb_name_n(const uint8_t* src, int len, int which, bool polished, char* out, size_t outLen) {
     gb_map_init();
-    const char** map = gb_map[polished ? MAP_POLISHED : gen == 1 ? MAP_GEN1 : MAP_GEN2];
+    const char** map = gb_map[which];
     size_t n = 0;
-    for (int i = 0; i < NAME_LEN; i++) {
+    for (int i = 0; i < len; i++) {
         int c = src[i];
         if (c == 0x00 || c == 0x50 || (polished && (c == 0x52 || c == 0x53))) break;
         const char* s = map[c];
@@ -263,6 +312,10 @@ static void gb_name(const uint8_t* src, int gen, bool polished, char* out, size_
     size_t lead = 0;
     while (out[lead] == ' ') lead++;
     if (lead) memmove(out, out + lead, n - lead + 1);
+}
+
+static void gb_name(const uint8_t* src, int gen, bool polished, char* out, size_t outLen) {
+    gb_name_n(src, NAME_LEN, polished ? MAP_POLISHED : gen == 1 ? MAP_GEN1 : MAP_GEN2, polished, out, outLen);
 }
 
 static bool rd(pd_read_fn read, void* ctx, uint32_t a, void* out, size_t n) {
@@ -514,6 +567,7 @@ static bool read_gen2_bag(const struct pd_gb_config* g, struct pd_snapshot* s, p
 static void fill_counts(struct pd_gb_config* c) {
     if (c->internalToDex == pd_gb_internal_to_dex_yellow) c->internalCount = pd_gb_internal_to_dex_yellow_count;
     if (c->internalToDex == pd_gb_internal_to_dex_pure_rgb) c->internalCount = pd_gb_internal_to_dex_pure_rgb_count;
+    if (c->internalToDex == pd_gb_internal_to_dex_brown) c->internalCount = pd_gb_internal_to_dex_brown_count;
     if (c->internalToDex == pd_gb_internal_to_dex_yellow_legacy) c->internalCount = pd_gb_internal_to_dex_yellow_legacy_count;
     if (c->genderRatios == pd_gb_gender_crystal) c->genderCount = pd_gb_gender_crystal_count;
     if (c->genderRatios == pd_gb_gender_prism) c->genderCount = pd_gb_gender_prism_count;
@@ -547,14 +601,16 @@ void pd_gb_snapshot_read(struct pd_snapshot* s, const struct pd_config* cfg, pd_
     if (count > PD_PARTY_SIZE || (g->gen == 2 && !g->polished && count != PD_PARTY_SIZE && head[1 + count] != 0xFF) ||
         (g->gen == 1 && head[1 + count] != 0xFF))
         count = 0;
+    int nameLen = g->nameLen ? g->nameLen : NAME_LEN;
     uint8_t raw[PD_PARTY_SIZE * G2_MON + PD_PARTY_SIZE * NAME_LEN * 2];
-    size_t span = (size_t) PD_PARTY_SIZE * monSize + 2 * (size_t) PD_PARTY_SIZE * NAME_LEN;
+    size_t span = (size_t) PD_PARTY_SIZE * monSize + 2 * (size_t) PD_PARTY_SIZE * nameLen;
     if (count && rd(read, ctx, g->partyMons, raw, span)) {
-        const uint8_t* nick = raw + PD_PARTY_SIZE * monSize + PD_PARTY_SIZE * NAME_LEN;
+        const uint8_t* nick = raw + PD_PARTY_SIZE * monSize + PD_PARTY_SIZE * nameLen;
         for (int i = 0; i < count; i++) {
             struct pd_mon* m = &s->party[s->partyCount];
             if (!decode_mon(g, raw + i * monSize, g->gen == 2 && !g->polished && head[1 + i] == G2_EGG, m)) continue;
-            gb_name(nick + i * NAME_LEN, g->gen, g->polished, m->nickname, sizeof m->nickname);
+            if (g->greenCharset) gb_name_n(nick + i * nameLen, nameLen, MAP_GREEN, false, m->nickname, sizeof m->nickname);
+            else gb_name(nick + i * nameLen, g->gen, g->polished, m->nickname, sizeof m->nickname);
             s->partyCount++;
         }
     }

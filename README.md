@@ -79,10 +79,16 @@ Game Boy, Game Boy Color, GBA or DS game still plays, as `PLAY ONLY`.
 | Yellow (GB) | USA/Europe | GB | Original | ✅ | ✅ FULL | Not yet |
 | Yellow (GB) | DE / FR / IT / ES | GB | Original | ✅ | ✅ FULL | Not yet |
 | Yellow Legacy (GB) | 1.0.10 | GB | ROM hack | ✅ | ✅ FULL | Not yet |
+| Red / Blue (GB) | DE / FR / IT / ES | GB | Original | Not yet | ◐ PARTLY: no DEX pages | Not yet |
+| Red / Yellow Gen II Graphics (GB) | Red 2.0, Yellow 1.1 | GB | ROM hack | Not yet | ◐ PARTLY: no DEX pages, standard look | Not yet |
+| Brown (GB) | 6.1.2, 6.0.1 | GB | ROM hack | Not yet | ◐ PARTLY: no DEX, no GUIDE, no place names | Not yet |
+| Green, translated (GB) | LandaR 1.0 | GB | ROM hack | Not yet | ◐ PARTLY: no battle buttons, no GUIDE, no place names | Not yet |
 | Gold / Silver (GBC) | USA/Europe | GBC | Original | ◐ | ◐ PARTLY: no GUIDE | Not yet |
 | Gold / Silver (GBC) | DE (Goldene / Silberne Edition) | GBC | Original | ◐ | ◐ PARTLY: no GUIDE | Not yet |
 | Crystal (GBC) | USA, USA/Europe rev 1, AU | GBC | Original | ✅ | ✅ FULL | Not yet |
 | Crystal (GBC) | DE (Kristall) | GBC | Original | ✅ | ✅ FULL | Not yet |
+| Gold / Silver (GBC) | FR / IT / ES | GBC | Original | Not yet | ◐ PARTLY: no GUIDE, no DEX pages | Not yet |
+| Crystal (GBC) | FR / IT / ES | GBC | Original | Not yet | ◐ PARTLY: no DEX pages | Not yet |
 | Crystal Legacy (GBC) | 1.3.1 | GBC | ROM hack | ✅ | ✅ FULL | Not yet |
 | Crystal Clear (GBC) | 2.5.11, 2.6.0 (4 builds) | GBC | ROM hack | ◐ | ◐ PARTLY: no GUIDE | Not yet |
 | Prism (GBC) | 0.95 build 254 | GBC | ROM hack | ◐ | ◐ PARTLY: no GUIDE | Not yet |
@@ -512,6 +518,9 @@ Every change, one line each (a pull request that changes what the fork adds upda
   brought Generation 3 Evolved, Heart and Soul Legends, Ceruleum, RecordKeepers and Oops All Eevees to the desktop
   companion (the fork's Android app doesn't read them yet), Unbound Spanish, Platinum USA rev 0 and Europe rev 10,
   Monomyth 1.2's `HERE` items, Gaia's own move names and Gold / Silver / Crystal place names without stray hyphens.
+- **More Game Boy carts on the desktop**: the German, French, Italian and Spanish Red and Blue, the French, Italian and
+  Spanish Gold, Silver and Crystal, Red and Yellow Gen II Graphics, Brown 6.1.2 / 6.0.1 and the translated Green get a
+  desktop companion, from PokeDaisy 1.7.0's list (the fork's Android app doesn't read them yet).
 - **Game compatibility**: the README's [table](#game-compatibility) puts each game's Android and Windows / Linux
   support side by side, with how far it was tested on the desktop, the games only the desktop supports included.
 - **Dark by default, with a LIGHT / DARK button** on the desktop host: the game list starts dark until you pick
