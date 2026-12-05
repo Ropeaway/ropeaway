@@ -85,3 +85,13 @@ pcStorage = 'AMETHYST_V143_PC_STORAGE'
 pokedex = 'POKEDEX_AMETHYST_V1_4_3'
 guideTables = 'GUIDE_TABLES_AMETHYST_V1_4_3'
 handleInputChooseTarget = 0x0890C4A5
+
+# Pokemon Amethyst v1.4.3 as its download serves it now (sha1 b43db8fe; PokeDaisy 1.7.0's build): the build above's RAM
+# and names, its tables moved further (gMoveNames and the ability names +0x16F4 from v1.4.1, gBattleMoves, the PC's second
+# table and the four trainer tables +0x1E10, the target-select handler +0xD8C).
+[config.amethyst_v1_4_3b]
+base = 'amethyst_v1_4_3'
+pcStorage = 'AMETHYST_V143B_PC_STORAGE'
+pokedex = 'POKEDEX_AMETHYST_V1_4_3B'
+guideTables = 'GUIDE_TABLES_AMETHYST_V1_4_3B'
+handleInputChooseTarget = 0x0890CB8D

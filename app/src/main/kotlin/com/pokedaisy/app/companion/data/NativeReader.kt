@@ -32,6 +32,8 @@ data class NativeConfig(
     val bagPockets: Long,
     val bagPocketCount: Int,
     val encryptionKeyOff: Long,
+    /** Mercury's CFRU bag keeps a u16 capacity per pocket. */
+    val bagCapacity16: Boolean = false,
     // bagPocketOrder[p] is the stable POCKET_* id (see Telemetry.kt) that
     // native gBagPockets[p] holds for THIS game's engine - the array's
     // index-to-pocket assignment is compiled-in per game and FireRed/Emerald
@@ -73,6 +75,7 @@ data class NativeConfig(
     val speciesMask: Int = 0xFFFF,
     val moveMask: Int = 0xFFFF,
     val ppMask: Int = 0xFF,
+    val heldItemMask: Int = 0xFFFF,
     // Bottom-screen touch battle control (PLAN.md Phase 5): addresses for the
     // gBattlerControllerFuncs[] scan (readNativeBattleInputFast says why a scan,
     // not a single index read). 0 = not known for this game -> touch battle
@@ -110,6 +113,8 @@ data class NativeConfig(
     // gMapHeader.regionMapSectionId is a u16 (SoulGold: 314 sections), which
     // moves cave / weather / mapType a byte later (mapType at +0x18).
     val mapSecWide: Boolean = false,
+    /** Offset of map type in builds that moved this byte. -1 uses the standard layout. */
+    val mapTypeOff: Int = -1,
     // The POKéDEX tab's ROM tables + flag offsets (Pokedex.kt); null = no tab.
     val pokedex: PokedexTables? = null,
     // The GUIDE's ROM tables + save flag/var offsets (GuideRom.kt); null = no HERE / NEXT BOSS.
@@ -579,7 +584,8 @@ fun readNativeTelemetry(client: MemoryReader, cfg: NativeConfig): Telemetry {
         battlerPartySlots = battlerPartySlots,
         enemyPartySlots = if (isTrainer) foeRead.map { it.first } else emptyList(),
         money = readMoney(client, cfg),
-    ).withMapShape(readMapShape(client, cfg.mapHeader, if (cfg.mapSecWide) MAP_HEADER_MAP_TYPE_OFF + 1 else MAP_HEADER_MAP_TYPE_OFF)).copy(
+    ).withMapShape(readMapShape(client, cfg.mapHeader,
+        cfg.mapTypeOff.takeIf { it >= 0 } ?: (MAP_HEADER_MAP_TYPE_OFF + if (cfg.mapSecWide) 1 else 0))).copy(
         playerGender = readPlayerGender(client, cfg),
         mapSecName = if (regionMapSectionId == 0) readHubName(client, cfg) else null,
         trainerCard = readTrainerCard(client, cfg),
@@ -671,6 +677,8 @@ val AMETHYST_V141_PC_STORAGE = cfruPcStorage(0x089FFCA8L, 0x08A0DAECL)
 
 /** Amethyst v1.4.3: v1.4.1's gBattleMoves and gExperienceTables, 0x130C later (n cubed at the table's start). */
 val AMETHYST_V143_PC_STORAGE = cfruPcStorage(0x08A00FB4L, 0x08A0EDF8L)
+// v1.4.3 as its download serves it now (sha1 b43db8fe): both tables 0xB04 further on.
+val AMETHYST_V143B_PC_STORAGE = cfruPcStorage(0x08A01AB8L, 0x08A0F8FCL)
 val SWORD_SHIELD_PC_STORAGE = cfruPcStorage(0x094BFA7CL, 0x094C24E8L)
 val GS_CHRONICLES_PC_STORAGE = cfruPcStorage(0x09D10BE3L, 0x09D13854L)
 
@@ -896,16 +904,19 @@ private fun readNativeBag(c: MemoryReader, cfg: NativeConfig): List<Item> {
         }
     }
     val pockets = c.readCoreMemory(cfg.bagPockets, cfg.bagPocketCount * BAG_POCKET_STRIDE)
+    val slotLimit = if (cfg.bagCapacity16) 512 else BAG_POCKET_SLOTS
+    val itemLimit = if (cfg.bagCapacity16) cfg.bagPocketCount * slotLimit else BAG_MAX_ITEMS
     val out = mutableListOf<Item>()
     for (p in 0 until cfg.bagPocketCount) {
         val slotsPtr = u32le(pockets, p * BAG_POCKET_STRIDE)
-        val capacity = pockets[p * BAG_POCKET_STRIDE + 4].toInt() and 0xFF
+        val capacity = if (cfg.bagCapacity16) u16le(pockets, p * BAG_POCKET_STRIDE + 4)
+        else pockets[p * BAG_POCKET_STRIDE + 4].toInt() and 0xFF
         if (slotsPtr < 0x02000000L || slotsPtr >= 0x04000000L || capacity == 0) continue
-        val readSlots = minOf(capacity, BAG_POCKET_SLOTS)
+        val readSlots = minOf(capacity, slotLimit)
         val raw = c.readCoreMemory(slotsPtr, readSlots * 4)
         val pocket = cfg.bagPocketOrder.getOrElse(p) { POCKET_ITEMS }
         var i = 0
-        while (i < readSlots && out.size < BAG_MAX_ITEMS) {
+        while (i < readSlots && out.size < itemLimit) {
             val id = u16le(raw, i * 4)
             if (id != 0) out.add(Item(id, u16le(raw, i * 4 + 2) xor key, pocket))
             i++
@@ -991,7 +1002,7 @@ private fun Mon.withNativeGender(raw: ByteArray, off: Int, layout: PartyMonLayou
 }
 
 private fun Mon.masked(cfg: NativeConfig): Mon =
-    if (cfg.speciesMask == 0xFFFF && cfg.moveMask == 0xFFFF && cfg.ppMask == 0xFF) this
+    if (cfg.speciesMask == 0xFFFF && cfg.moveMask == 0xFFFF && cfg.ppMask == 0xFF && cfg.heldItemMask == 0xFFFF) this
     else copy(
         species = species and cfg.speciesMask,
         moves = IntArray(moves.size) { moves[it] and cfg.moveMask },
@@ -999,6 +1010,7 @@ private fun Mon.masked(cfg: NativeConfig): Mon =
         // The same packing puts experience in 21 bits, the nickname's 11th character above
         // them (Imperium's Charmander: 0x1FE00087, 135 exp).
         exp = exp?.let { it and 0x1FFFFFL },
+        heldItem = heldItem and cfg.heldItemMask,
     )
 
 private fun emptyBattleMon() = BattleMon(0, 0, 0, 0, 0, 0, 0L, IntArray(NUM_MOVES), IntArray(NUM_MOVES))
