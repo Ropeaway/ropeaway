@@ -481,6 +481,47 @@ static void read_item_flags(struct pd_snapshot* s, const struct pd_config* cfg, 
 }
 
 // Quetzal's "BAG3" bit-stream (readBag3): 25-bit items from bit 0x80, key items 11 bits each.
+// Epsilon Emerald's packed bag (the app's readPackedBag): {*slots, u16 capacity} every bagStride bytes; the TM pocket a
+// bit per machine; the other pockets keep only the items that belong in them (its Items pocket runs on over an Emerald
+// save's old Key Items and Poke Balls slots).
+static void read_packed_bag(struct pd_snapshot* s, const struct pd_config* cfg, pd_read_fn read, void* ctx, int nPockets,
+                            uint32_t key) {
+    uint8_t pockets[PD_BAG_POCKETS_MAX * 8];
+    int stride = cfg->bagStride > 0 && cfg->bagStride <= 8 ? cfg->bagStride : 8;
+    if (!read(ctx, cfg->bagPockets, pockets, (size_t) nPockets * (size_t) stride)) return;
+    s->bagOk = true;
+    for (int p = 0; p < nPockets; p++) {
+        uint32_t slots = u32(pockets + p * stride);
+        int capacity = u16(pockets + p * stride + 4);
+        if (!in_ram(slots) || capacity == 0) continue;
+        int pocket = cfg->bagOrder[p];
+        struct pd_pocket_items* out = &s->bag[pocket];
+        if (p == cfg->bagFlagPocket && cfg->bagFlagItems) {
+            int n = capacity < cfg->bagFlagCount ? capacity : cfg->bagFlagCount;
+            uint8_t bits[64];
+            if (n > (int) sizeof bits * 8) n = (int) sizeof bits * 8;
+            if (!read(ctx, slots, bits, (size_t) (n + 7) / 8)) continue;
+            for (int i = 0; i < n && out->count < PD_POCKET_SLOTS; i++) {
+                if (!((bits[i / 8] >> (i % 8)) & 1)) continue;
+                out->items[out->count].id = cfg->bagFlagItems[i];
+                out->items[out->count].quantity = 1;
+                out->count++;
+            }
+            continue;
+        }
+        if (capacity > PD_POCKET_SLOTS) capacity = PD_POCKET_SLOTS;
+        uint8_t items[PD_POCKET_SLOTS * 4];
+        if (!read(ctx, slots, items, (size_t) capacity * 4)) continue;
+        for (int i = 0; i < capacity && out->count < PD_POCKET_SLOTS; i++) {
+            uint16_t id = u16(items + i * 4);
+            if (!id || id >= cfg->bagItemPocketCount || cfg->bagItemPockets[id] != pocket) continue;
+            out->items[out->count].id = id;
+            out->items[out->count].quantity = (uint16_t) (u16(items + i * 4 + 2) ^ (key & 0xFFFF));
+            out->count++;
+        }
+    }
+}
+
 static void read_bag3(struct pd_snapshot* s, const struct pd_config* cfg, pd_read_fn read, void* ctx, uint32_t sb1, uint32_t sb2) {
     static uint8_t raw[0x1000];
     uint8_t keyBytes[4] = { 0 };
@@ -614,7 +655,9 @@ void pd_snapshot_read(struct pd_snapshot* s, const struct pd_game* g, pd_read_fn
     if (in_ram(sb1) && in_ram(sb2) && cfg->bag3Off) read_bag3(s, cfg, read, ctx, sb1, sb2);
     uint8_t pockets[PD_BAG_POCKETS_MAX * 8];
     int nPockets = cfg->bagCount > PD_BAG_POCKETS_MAX ? PD_BAG_POCKETS_MAX : cfg->bagCount;
-    if (haveKey && nPockets > 0 && read(ctx, cfg->bagPockets, pockets, (size_t) nPockets * 8)) {
+    if (cfg->bagItemPockets) {
+        if (haveKey && nPockets > 0) read_packed_bag(s, cfg, read, ctx, nPockets, key);
+    } else if (haveKey && nPockets > 0 && read(ctx, cfg->bagPockets, pockets, (size_t) nPockets * 8)) {
         s->bagOk = true;
         for (int p = 0; p < nPockets; p++) {
             uint32_t slots = u32(pockets + p * 8);

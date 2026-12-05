@@ -574,6 +574,34 @@ static const struct {
     {"f86c0228dd40a8408b5fb98f14dbd8db1cbc4007", &pd_rom_text_mercury},
 };
 
+// The KNOWN_ROMS with Epsilon Emerald's packed bag (pd_snapshot.c's read_packed_bag; pd_packed_bag_gen.c's tables):
+// their config with the bag's layout, one copy per config.
+extern const int pd_epsilon_item_pocket_count, pd_epsilon_tm_count;
+extern const uint8_t pd_epsilon_item_pockets[];
+extern const uint16_t pd_epsilon_tm_items[];
+static const char* const PACKED_BAG_SHA1S[] = {
+    "8decf0571ba3f17d31c76168346e240a14e248ce", // Epsilon Emerald 1.0.0
+    "fec5d3190cf396fa21d4bed815f088289501a78d", // Epsilon Emerald 1.0.3
+};
+static const struct pd_config* packed_bag_config(const struct pd_config* base) {
+    static struct pd_config copies[2];
+    static const struct pd_config* bases[2];
+    for (int i = 0; i < 2; i++) {
+        if (bases[i] == base) return &copies[i];
+        if (bases[i]) continue;
+        bases[i] = base;
+        copies[i] = *base;
+        copies[i].bagStride = 6;
+        copies[i].bagFlagPocket = 2;
+        copies[i].bagFlagItems = pd_epsilon_tm_items;
+        copies[i].bagFlagCount = pd_epsilon_tm_count;
+        copies[i].bagItemPockets = pd_epsilon_item_pockets;
+        copies[i].bagItemPocketCount = pd_epsilon_item_pocket_count;
+        return &copies[i];
+    }
+    return base;
+}
+
 static const struct known_rom KNOWN_ROMS[] = {
     // Guessed from the retail layout: the ROM's code reads the same addresses as often as retail's does (unverified on a save,
     // except Altered Emerald). Scorched Silver, below, reads none of them.
@@ -598,6 +626,10 @@ static const struct known_rom KNOWN_ROMS[] = {
     {"3b6c51d8fb6b513bdd01b7bda3ed8965bc985d58", &PD_CONFIG_ULTRA_VIOLET, PD_GAME_FIRERED, "Pokémon Ultra Violet",
      PD_GUIDE_ULTRA_VIOLET},
     // PokeDaisy 1.7.0's list: FireRed rev 0 edited in place (Clover's header says BPEE, its code is FireRed's) and Rhythm (CFRU).
+    {"8decf0571ba3f17d31c76168346e240a14e248ce", &PD_CONFIG_EPSILON_EMERALD, PD_GAME_EMERALD, "Pokémon Epsilon Emerald",
+     PD_GUIDE_NONE},
+    {"fec5d3190cf396fa21d4bed815f088289501a78d", &PD_CONFIG_EPSILON_EMERALD_V1_0_3, PD_GAME_EMERALD, "Pokémon Epsilon Emerald 1.0.3",
+     PD_GUIDE_NONE},
     {"7eca3ef1580e21b96027b721ecd3ba1aa36a6ea2", &PD_CONFIG_CLOVER, PD_GAME_FIRERED, "Pokémon Clover", PD_GUIDE_NONE},
     {"d2440fd6bae5a12dfc3cecc129b9bbff22d74b2e", &PD_CONFIG_ELYSIUM_A, PD_GAME_FIRERED, "Pokémon Elysium (Part A)", PD_GUIDE_NONE},
     {"71bf40178a1f5c69dc1c22099623434ba1e74318", &PD_CONFIG_ELYSIUM_B, PD_GAME_FIRERED, "Pokémon Elysium (Part B)", PD_GUIDE_NONE},
@@ -894,6 +926,8 @@ static void identify(struct pd_game* g) {
         g->cfg = k->cfg;
         for (size_t i = 0; i < sizeof ROM_TEXT / sizeof *ROM_TEXT; i++)
             if (!strcmp(ROM_TEXT[i].sha1, g->sha1)) g->cfg = pd_rom_text_config(g, k->cfg, ROM_TEXT[i].desc);
+        for (size_t i = 0; i < sizeof PACKED_BAG_SHA1S / sizeof *PACKED_BAG_SHA1S; i++)
+            if (!strcmp(PACKED_BAG_SHA1S[i], g->sha1)) g->cfg = packed_bag_config(k->cfg);
         g->kind = k->kind;
         g->title = k->title;
         g->guide = k->guide;

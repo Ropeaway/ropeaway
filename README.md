@@ -174,6 +174,7 @@ Game Boy, Game Boy Color, GBA or DS game still plays, as `PLAY ONLY`.
 | Elysium | 2.5.0 Part A, Part B | GBA | ROM hack | — | ◐ PARTLY: party, bag, battle, place names; DEX on Part A only; no GUIDE | Not yet |
 | Crystal Advance Redux | 22-11-25 | GBA | ROM hack | — | ◐ PARTLY: party, bag, battle, place names, no DEX or GUIDE | Not yet |
 | Rhythm | 1.4.0, 1.6.0 | GBA | ROM hack | — | ◐ PARTLY: party, bag, battle, place names, no DEX or GUIDE | Not yet |
+| Epsilon Emerald | 1.0.0, 1.0.3 | GBA | ROM hack | — | ◐ PARTLY: party, bag, battle, place names, no DEX, GUIDE or party icons | Not yet |
 
 On the DS, the desktop's companion reads the USA carts of Platinum, HeartGold and SoulSilver and the USA / Europe
 carts of Black, White, Black 2 and White 2; the other languages play without it for now.
@@ -211,7 +212,7 @@ Every change, one line each (a pull request that changes what the fork adds upda
 
 - **More of PokeDaisy's games on the desktop**: Emerald with MWisBest's RTC + RNG fix, Amethyst 1.4.3 as its download
   serves it now, the German Heart and Soul, Quetzal and SoulGold, Team Rocket Dragonsden 3.1, Petalburg Dynasty 1.11.1,
-  Crestfall, Mercury, Clover, Elysium (both parts), Crystal Advance Redux and Rhythm get the companion on Windows and Linux. Where the app reads a hack's names from the cart, the
+  Crestfall, Mercury, Clover, Elysium (both parts), Crystal Advance Redux, Rhythm and Epsilon Emerald get the companion on Windows and Linux. Where the app reads a hack's names from the cart, the
   desktop does too (`pd_rom_text.c`).
 
 - **Windows build of the desktop host**: one portable zip that plays GBA, Game Boy and DS games, with an icon,

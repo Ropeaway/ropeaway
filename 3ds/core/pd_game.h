@@ -252,6 +252,12 @@ struct pd_config {
     uint32_t bagPockets;
     uint8_t bagOrder[PD_BAG_POCKETS_MAX];
     bool bagCapacity16; // a pocket's capacity is a u16 (Mercury's CFRU bag)
+    // Epsilon Emerald's packed bag (the app's PackedBagLayout): gBagPockets' entries bagStride bytes apart (0 = 8) with a
+    // u16 capacity; pocket bagFlagPocket a bit per machine in bagFlagItems' order; every other pocket shows only the items
+    // whose own pocket (bagItemPockets, by id, 0xFF = none) is that pocket. NULL bagItemPockets = gBagPockets as usual.
+    int bagStride, bagFlagPocket, bagFlagCount, bagItemPocketCount;
+    const uint16_t* bagFlagItems;
+    const uint8_t* bagItemPockets;
     int bagCount; // how many pockets gBagPockets holds (a hack's: up to PD_BAG_POCKETS_MAX); folded into PD_POCKET_*
     // Bags of their own (0 / NULL = gBagPockets): Quetzal's BAG3 bit-stream (bag3Off / bag3TailOff in SaveBlock1, split at
     // bag3SplitAt, key items from bag3KeyBit) and Elite Redux's owned bits (itemFlagsCount bits at itemFlagsOff); each item's

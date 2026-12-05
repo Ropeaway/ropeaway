@@ -45,6 +45,8 @@ code, so each counts as Lidor's design and work too:
   decompilation gives.
 - Clover, Elysium, Crystal Advance Redux and Rhythm on the desktop: their configs (`gamedata/gen3/hacks/`) and name tables
   (`CloverGen.kt`, `ElysiumGen.kt`, `CrystalAdvanceReduxGen.kt`, the `*Rhythm*.kt` files) are PokeDaisy 1.7.0's.
+- Epsilon Emerald on the desktop: its config, name tables (`EpsilonEmeraldGen.kt`) and packed-bag reader
+  (`read_packed_bag`, a C port of `readPackedBag`) are PokeDaisy 1.7.0's.
 - The European Red, Blue, Gold, Silver and Crystal carts, Red / Yellow Gen II Graphics, Brown and the translated Green
   on the desktop (`3ds/core/pd_gb.c`): their RAM, art addresses and name tables (the `Gen2Text*` and `*Brown` files)
   are PokeDaisy 1.7.0's Gen1Reader / Gen2Reader / Gen1Art / Gen2Art, ported to C.

@@ -160,6 +160,7 @@ their row says so; the Game Boy carts say which tabs they get.
 | Elysium | 2.5.0 Part A and Part B | `PARTY`, `BAG`, `BATTLE` with the foe's team, place names, `DEX` on Part A |
 | Crystal Advance Redux | 22-11-25 | `PARTY`, `BAG`, `BATTLE` with the foe's team, place names |
 | Rhythm | 1.4.0, 1.6.0 | `PARTY`, `BAG`, `BATTLE` with the foe's team, place names |
+| Epsilon Emerald | 1.0.0, 1.0.3 | `PARTY`, `BAG` (its own packed bag, TMs included), `BATTLE` with the foe's team, place names |
 | Red / Blue (GB) | German, French, Italian, Spanish (8 carts) | `PARTY`, `BAG`, `BATTLE`, `MAP`, the `GUIDE`, `DEX` progress (no Pokédex pages), each cart's own names |
 | Gold / Silver (GBC) | French, Italian, Spanish (6 carts) | `PARTY`, `BAG`, `BATTLE`, `MAP`, `DEX` progress (no Pokédex pages), each cart's own names |
 | Crystal (GBC) | French, Italian, Spanish | `PARTY`, `BAG`, `BATTLE`, `MAP`, the `GUIDE`, `DEX` progress (no Pokédex pages), each cart's own names |
