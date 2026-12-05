@@ -109,7 +109,8 @@ struct DsPrefs {
   int background=POCKET_BACKGROUND_AUTO;  // BACKGROUND (backdrop.h): -1 = BLACK (a DS window is mostly room round the screens)
   // TOUCH WINDOW: the touch screen in a window of its own, where it was last left (popW 0 = not placed yet).
   bool popout=false;int popX=0,popY=0,popW=0,popH=0;
-  bool operator!=(const DsPrefs& other)const{return bottom!=other.bottom || resume!=other.resume || battle!=other.battle || hud!=other.hud || layout!=other.layout || dockedLayout!=other.dockedLayout || shader!=other.shader || colors!=other.colors || dim!=other.dim || wingLeft!=other.wingLeft || background!=other.background || popout!=other.popout || popX!=other.popX || popY!=other.popY || popW!=other.popW || popH!=other.popH;}
+  int resolution=1;  // DS RESOLUTION: the 3D at 1 (ORIGINAL) to 8 times the DS's pixels (melonDS's OpenGL renderer)
+  bool operator!=(const DsPrefs& other)const{return resolution!=other.resolution || bottom!=other.bottom || resume!=other.resume || battle!=other.battle || hud!=other.hud || layout!=other.layout || dockedLayout!=other.dockedLayout || shader!=other.shader || colors!=other.colors || dim!=other.dim || wingLeft!=other.wingLeft || background!=other.background || popout!=other.popout || popX!=other.popX || popY!=other.popY || popW!=other.popW || popH!=other.popH;}
   int look()const{return background==POCKET_BACKGROUND_AUTO?POCKET_BACKGROUND_BLACK:pocket_background_resolve(background,true,false);}
 };
 DsPrefs load_prefs(const std::string& path){
@@ -127,13 +128,14 @@ DsPrefs load_prefs(const std::string& path){
     else if(line=="dim=1")p.dim=true;else if(line=="dim=0")p.dim=false;
     else if(line=="wingside=1")p.wingLeft=true;else if(line=="wingside=0")p.wingLeft=false;
     else if(line.rfind("background=",0)==0){int v=std::atoi(line.c_str()+11);if(v>=-1 && v<POCKET_BACKGROUNDS)p.background=v;}
+    else if(line.rfind("resolution=",0)==0){int v=std::atoi(line.c_str()+11);if(v>=1 && v<=8)p.resolution=v;}
     else if(line=="popout=1")p.popout=true;else if(line=="popout=0")p.popout=false;
     else if(line.rfind("popwindow=",0)==0){int x,y,w,h;if(std::sscanf(line.c_str()+10,"%d,%d,%d,%d",&x,&y,&w,&h)==4 && w>=128 && h>=96 && w<=8192 && h<=8192){p.popX=x;p.popY=y;p.popW=w;p.popH=h;}}
   }
   return p;
 }
 bool save_prefs(const std::string& path,const DsPrefs& p){
-  std::string text="# " PRODUCT_NAME " DS preferences\nbottom="+std::to_string(p.bottom)+"\nresume="+std::to_string(p.resume)+"\nbattle="+std::to_string(p.battle)+"\nhud="+std::to_string(p.hud)+"\nlayout="+std::to_string(p.layout)+"\ndockedlayout="+std::to_string(p.dockedLayout)+"\nshader="+std::to_string(p.shader)+"\ncolors="+std::to_string(p.colors)+"\ndim="+std::to_string(p.dim)+"\nwingside="+std::to_string(p.wingLeft)+"\nbackground="+std::to_string(p.background)+"\npopout="+std::to_string(p.popout)+"\n";
+  std::string text="# " PRODUCT_NAME " DS preferences\nbottom="+std::to_string(p.bottom)+"\nresume="+std::to_string(p.resume)+"\nbattle="+std::to_string(p.battle)+"\nhud="+std::to_string(p.hud)+"\nlayout="+std::to_string(p.layout)+"\ndockedlayout="+std::to_string(p.dockedLayout)+"\nshader="+std::to_string(p.shader)+"\ncolors="+std::to_string(p.colors)+"\ndim="+std::to_string(p.dim)+"\nwingside="+std::to_string(p.wingLeft)+"\nbackground="+std::to_string(p.background)+"\npopout="+std::to_string(p.popout)+"\nresolution="+std::to_string(p.resolution)+"\n";
   if(p.popW>0)text+="popwindow="+std::to_string(p.popX)+","+std::to_string(p.popY)+","+std::to_string(p.popW)+","+std::to_string(p.popH)+"\n";
   return atomic_file(path,reinterpret_cast<const uint8_t*>(text.data()),text.size());
 }
@@ -204,8 +206,8 @@ extern "C" bool pd_ds_popout_save(const char* root,bool on){
   DsPrefs p=load_prefs(path);p.popout=on;return save_prefs(path,p);
 }
 // The SET tab's rows: SCREEN, DS LAYOUT, AUTO-RESUME, BATTLES, HUD, SHADER, COLORS, LOOK, DIM COMPANION,
-// WING SIDE, BACKGROUND, TOUCH WINDOW, CHEATS.
-constexpr int DS_SETTINGS=13;
+// WING SIDE, BACKGROUND, TOUCH WINDOW, CHEATS, DS RESOLUTION.
+constexpr int DS_SETTINGS=14;
 // TOUCH WINDOW: the touch screen in a second window (for a second monitor, or a dual-screen handheld's other panel).
 // The main window keeps the top screen (WINGS keeps its wings); a click, a finger or SELECT + the D-pad press the touch
 // screen there. Closing that window turns TOUCH WINDOW off.
@@ -574,6 +576,7 @@ extern "C" { bool (*pd_ds_rewind_held)(void)=nullptr; int pd_ds_rewind_on=0; }
 extern "C" { bool pd_ds_cheats=false; void (*pd_ds_cheats_saved)(bool)=nullptr; }
 // SHADER > PRESET's .slangp (under DATA/shaders), picked in the host's SETTINGS > DISPLAY OPTIONS.
 extern "C" { char pd_ds_preset[200]=""; }
+extern "C" { bool pd_ds_resolution_new=false; }  // DS RESOLUTION's row carries the NEW tag (pd_new.h)
 extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* shot,SDL_Renderer* renderer,bool (*keepRunning)()) {
   auto bytes=read_file(rom);if(bytes.size()<512 || bytes.size()>512u*1024*1024){std::fprintf(stderr,"DS: invalid ROM size\n");return 1;}
   char hex[41];{pd_sha1 h;pd_sha1_init(&h);pd_sha1_update(&h,bytes.data(),bytes.size());pd_sha1_hex(&h,hex);}
@@ -670,6 +673,7 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
   auto presetFull=[&]()->std::string{const std::string rel=presetRel();return rel.empty()?std::string():(dir/"shaders"/std::filesystem::u8path(rel)).u8string();};
   if(auto value=std::getenv("POCKET_DS_RESUME"))prefs.resume=std::strcmp(value,"0")!=0;
   if(auto value=std::getenv("POCKET_DS_BATTLE"))prefs.battle=std::clamp(std::atoi(value),0,1);
+  if(auto value=std::getenv("POCKET_DS_RESOLUTION"))prefs.resolution=std::clamp(std::atoi(value),1,8);
   bool autoResumed=false;
   if(prefs.resume && std::filesystem::exists(resume)){
     if(std::filesystem::exists(std::filesystem::u8path(save)) && std::filesystem::last_write_time(std::filesystem::u8path(save))>std::filesystem::last_write_time(resume)){
@@ -813,6 +817,25 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
   std::fprintf(stderr,"DS EXPAND %s\n",expand?"on":"off");
   struct wide_camera wideCam{};float wideLevels[WIDE_CAMERA_LEVELS];int wideLevelCount=1;
   Texture wideTex;int wideTexW=0,wideTexH=0;std::vector<uint32_t> widePixels;bool wideMargins=false;
+  // DS RESOLUTION: the scale asked for last and the one in effect, and each screen's texture at it.
+  int resolutionAsked=0,resolutionNow=1;Texture hiTex[2];int hiW[2]={0,0},hiH[2]={0,0};
+  // A screen into its box: at DS RESOLUTION's scale where it's on (drawn as is: SHADER and COLORS work on the DS's
+  // own pixels), else the 1x picture through draw_screen.
+  auto drawDs=[&](int screen,SDL_Texture* t,const DsBox& box){
+    if(!box.shown())return;
+    int w=0,h=0;const uint32_t* hi=nds->framebufferHi(screen,&w,&h);
+    if(hi && (w!=hiW[screen] || h!=hiH[screen])){
+      if(hiTex[screen].p)SDL_DestroyTexture(hiTex[screen].p);
+      hiTex[screen].p=SDL_CreateTexture(renderer,SDL_PIXELFORMAT_ARGB8888,SDL_TEXTUREACCESS_STREAMING,w,h);
+      if(hiTex[screen].p)SDL_SetTextureScaleMode(hiTex[screen].p,SDL_ScaleModeLinear);
+      hiW[screen]=w;hiH[screen]=h;
+    }
+    if(hi && hiTex[screen].p){
+      SDL_Rect dst{box.x,box.y,box.w,box.h};SDL_UpdateTexture(hiTex[screen].p,nullptr,hi,w*4);SDL_RenderCopy(renderer,hiTex[screen].p,nullptr,&dst);
+      return;
+    }
+    draw_screen(renderer,t,nds->framebuffer(screen),box);
+  };
   bool& bottom=prefs.bottom;
   bool done=false,showCompanion=false,showQuick=false,paused=false,failed=false;
   int quickSelected=0;uint32_t blocked=0;
@@ -839,7 +862,7 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
   struct Tap{int at,x,y,n;};std::vector<Tap> hostTaps;
   if(auto s=std::getenv("POCKET_DS_HOST_TAPS")){std::string text=s;size_t pos=0;while(pos<text.size()){Tap t{};int used=0;if(std::sscanf(text.c_str()+pos,"%d:%d:%d:%d%n",&t.at,&t.x,&t.y,&t.n,&used)!=4)break;hostTaps.push_back(t);pos+=used+1;}}
   // The mouse's left button and a finger on a touch display press the DS touch screen where it's drawn.
-  bool pointerDown=false;const char* driver=SDL_GetCurrentVideoDriver();const bool headless=driver && !std::strcmp(driver,"dummy");int pointerX=0,pointerY=0;SDL_FingerID pointerFinger=-1;
+  bool pointerDown=false;const char* driver=SDL_GetCurrentVideoDriver();const bool headless=driver && (!std::strcmp(driver,"dummy") || !std::strcmp(driver,"offscreen"));int pointerX=0,pointerY=0;SDL_FingerID pointerFinger=-1;
   DsPlacement touchPlace;  // where the touch screen was last drawn, in output pixels (none = not shown)
   DsPopout pop;int focusCheck=-1;  // TOUCH WINDOW; the frame a window lost focus (paused if neither has it after)
   // The wings as last drawn: a tap on one opens the companion, as in a GBA game; the right wing's buttons do their own.
@@ -994,7 +1017,7 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
       if(e.type==SDL_FINGERMOTION && pointerDown && e.tfinger.fingerId==pointerFinger){float px,py;fingerAt(e.tfinger.x,e.tfinger.y,px,py);pointerAt(px,py,false);}
       if(e.type==SDL_FINGERUP && e.tfinger.fingerId==pointerFinger){pointerDown=false;pointerFinger=-1;}
       if(!pointerDown)pointerFinger=-1;
-      // A headless (dummy driver) window has no focus to lose: it pausing there kept test runs from playing.
+      // A headless (dummy or offscreen driver) window has no focus to lose: it pausing there kept test runs from playing.
       if(e.type==SDL_WINDOWEVENT && e.window.event==SDL_WINDOWEVENT_FOCUS_LOST && !headless){
         if(pop.win)focusCheck=frame;  // the focus may only have gone to TOUCH WINDOW: looked at next frame
         else{keys=0;pointerDown=false;nds->setButtons(0);nds->setTouch(0,0,false);paused=true;}
@@ -1173,7 +1196,8 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
             if(!gameLook){ownLook.shader=prefs.shader;ownLook.colors=prefs.colors;std::snprintf(ownLook.preset,sizeof ownLook.preset,"%s",pd_ds_preset);gameLook=game_look_save(lookPath,&ownLook);showToast(gameLook?"THIS GAME KEEPS ITS OWN LOOK":"COULDN'T KEEP THIS GAME'S LOOK");}
             else{game_look_forget(lookPath);gameLook=false;const DsPrefs usual=load_prefs(config);prefs.shader=usual.shader;prefs.colors=usual.colors;previous.shader=prefs.shader;previous.colors=prefs.colors;showToast("YOUR USUAL LOOK AGAIN");}}
           else if(setting==8)prefs.dim=!prefs.dim;else if(setting==9)prefs.wingLeft=!prefs.wingLeft;else if(setting==10)prefs.background=(prefs.look()+1)%POCKET_BACKGROUNDS;else if(setting==11)prefs.popout=!prefs.popout;
-          else if(setting==12 && nds->cheatsSupported()){cheatPage=true;cheatSel=0;cheatRemoving=false;cheatNote.clear();cheatFilesList();}}
+          else if(setting==12 && nds->cheatsSupported()){cheatPage=true;cheatSel=0;cheatRemoving=false;cheatNote.clear();cheatFilesList();}
+          else if(setting==13 && nds->resolutionSupported()!=0 && nds->wideAvailable()){prefs.resolution=prefs.resolution>=8?1:prefs.resolution+1;}}
       }
       if(retro && shell->control(retro) && (!shell->frame.moreOpened || !pd_ui_back(&shell->frame)))showCompanion=false;
     }else if(!done){
@@ -1203,6 +1227,11 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
           if(nds->saveState(w,err)){rewindRing.push_back(std::move(w));if(rewindRing.size()>20)rewindRing.pop_front();}
         }
         nds->setButtons(held);
+        if(prefs.resolution!=resolutionAsked){
+          resolutionAsked=prefs.resolution;resolutionNow=nds->setResolution(resolutionAsked);
+          if(resolutionAsked>1 && nds->resolutionSupported()==0){prefs.resolution=1;showToast("DS RESOLUTION NEEDS OPENGL 3.2");}
+          std::fprintf(stderr,"DS RESOLUTION %dx (asked %dx)\n",resolutionNow,resolutionAsked);
+        }
         nds->runFrame();ra_frame();
         if(fastForward){
           // FF SPEED's frames this refresh (1.5x: one more, then none, the fraction carried; MAX: as many as about
@@ -1285,9 +1314,13 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
       char money[32];pd_ui_format_money(shellSnap.valid?shellSnap.money:-1,money,sizeof money);
       const std::string values[]={bottom?"BOTTOM":"TOP",ds_layout_name((*lay)),prefs.resume?"ON":"OFF",prefs.battle?"AUTO":"OFF",prefs.hud?"ON":"OFF",
         prefs.shader!=POCKET_SHADER_PRESET?std::string(pocket_shader_name(prefs.shader)):presetRel().empty()?std::string("PRESET (PICK IN SETTINGS)"):[&]{char n[48];pocket_slang_name(presetRel().c_str(),n,sizeof n);return std::string(n);}(),pocket_colors_name(prefs.colors),gameLook?"THIS GAME":"USUAL",prefs.dim?"ON":"OFF",std::string("TOUCH ")+(prefs.wingLeft?"LEFT":"RIGHT"),pocket_background_name(look),prefs.popout?"ON":"OFF",
-        !nds->cheatsSupported()?"N/A":!pd_ds_cheats?"OFF":std::to_string(pd_cheats_enabled_count(&cheats))+" ON"};
-      static const char* const labels[DS_SETTINGS]={"SCREEN","DS LAYOUT","AUTO-RESUME","BATTLES","HUD","SHADER","COLORS","LOOK","DIM COMPANION","DS WING SIDE","BACKGROUND","TOUCH WINDOW","CHEATS"};
+        !nds->cheatsSupported()?"N/A":!pd_ds_cheats?"OFF":std::to_string(pd_cheats_enabled_count(&cheats))+" ON",
+        // N/A: DSperate, or no OpenGL 3.2 here; EXPAND draws from the software renderer, so it says so while it's on.
+        !nds->wideAvailable() || nds->resolutionSupported()==0?"N/A":prefs.resolution<2?"ORIGINAL":
+          std::to_string(prefs.resolution)+(resolutionNow<2 && expand?"x (OFF WITH EXPAND)":"x")};
+      static const char* const labels[DS_SETTINGS]={"SCREEN","DS LAYOUT","AUTO-RESUME","BATTLES","HUD","SHADER","COLORS","LOOK","DIM COMPANION","DS WING SIDE","BACKGROUND","TOUCH WINDOW","CHEATS","DS RESOLUTION"};
       pd_option_row rows[4+DS_SETTINGS];int info=0;
+      std::string resolutionLabel=std::string(pd_ds_resolution_new?"\x04":"")+labels[13];
       if(shellGame==DsGame::Unsupported){
         rows[info++]={"THIS CART",ds_unsupported_label.c_str()};
         rows[info++]={"COMPANION","PLATINUM, HEARTGOLD, SOULSILVER, BLACK, WHITE, BLACK 2, WHITE 2"};
@@ -1297,7 +1330,7 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
         rows[info++]={"MONEY",money};
         rows[info++]={"NATIONAL DEX",!shellSnap.dexValid?"-":shellSnap.nationalDex?"UNLOCKED":"LOCKED"};
       }
-      for(int i=0;i<DS_SETTINGS;i++)rows[info+i]={labels[i],values[i].c_str()};
+      for(int i=0;i<DS_SETTINGS;i++)rows[info+i]={i==13?resolutionLabel.c_str():labels[i],values[i].c_str()};
       shell->hostRows=rows;shell->hostRowCount=info+DS_SETTINGS;shell->hostInfo=info;shell->hostSelected=setting;
       std::vector<pd_option_row> cheatView;
       if(cheatPage){
@@ -1409,8 +1442,8 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
       if(place.pieces){int sc=ds_pieces_detect(*pieceGame,nds->framebuffer(1));if(sc>=0)lay=ds_pieces_arrange(*pieceGame,sc,place.wing);}
       if(lay.shown()!=pieceLay.shown() || lay.screen!=pieceLay.screen)pointerDown=false;  // the screen changed under a press
       bool topInset=place.inset && view.bottom;  // PICTURE IN PICTURE swapped: the top screen is the small one
-      if(topInset)draw_screen(renderer,touchTex.p,nds->framebuffer(1),place.touch);
-      if(!wideShown)draw_screen(renderer,top.p,nds->framebuffer(0),place.top);
+      if(topInset)drawDs(1,touchTex.p,place.touch);
+      if(!wideShown)drawDs(0,top.p,place.top);
       // TOUCH IN WING / WINGS: the companion's panels in the wings (under a floating touch screen's dim).
       if(!wideShown && (place.panel[0].shown() || place.panel[1].shown() || place.split()))gutter_screen(renderer,topInset?place.touch:place.top,look);
       for(auto& b:wingButtons)b={};
@@ -1438,8 +1471,8 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
           SDL_Rect src{0,0,lw,24},dst{touchCard.x+2*step,place.touch.y-24*s,lw*s,24*s};SDL_RenderCopy(renderer,cardLabel.p,&src,&dst);
         }
       }
-      if(topInset)draw_screen(renderer,top.p,nds->framebuffer(0),place.top);
-      else draw_screen(renderer,touchTex.p,nds->framebuffer(1),place.touch);
+      if(topInset)drawDs(0,top.p,place.top);
+      else drawDs(1,touchTex.p,place.touch);
       if(lay.shown() && pieceTex.p && pieceLabel.p)draw_pieces(renderer,pieceTex.p,pieceLabel.p,*pieceGame,lay,nds->framebuffer(1),look);
       else if(place.split()){for(int i=0;i<2;i++)gutter_screen(renderer,place.half[i],look);draw_halves(renderer,touchTex.p,nds->framebuffer(1),place);}
       pieceLay=paused?DsPieceLayout{}:lay;
