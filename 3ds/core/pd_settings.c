@@ -82,12 +82,14 @@ void pd_settings_defaults(struct pd_settings* s) {
     s->cheats = false;
     s->theme = 8; // POKéDAISY
     s->viewModern = false;
+    s->appBackground = s->companionBackground = s->sideBars = 0;
     s->companionView = PD_VIEW_BATTLE_WINGS;
     s->panelLocked = false;
     s->updateCheck = true;
     s->language = PD_LANG_AUTO;
     s->shader = 0;
     s->shaderPreset[0] = 0;
+    s->font[0] = 0;
     s->colors = 0;
     s->dimCompanion = false;
     s->reduceMotion = false;
@@ -206,8 +208,11 @@ bool pd_settings_load(struct pd_settings* s, const char* path) {
         else if (!strcmp(key, "darkauto")) s->darkAuto = atoi(value) != 0;
         else if (!strcmp(key, "ffnormal")) s->ffNormal = atoi(value) != 0;
         else if (!strcmp(key, "cheats")) s->cheats = atoi(value) != 0;
-        else if (!strcmp(key, "theme")) int_in(value, 0, 99, &s->theme);
+        else if (!strcmp(key, "theme")) int_in(value, 0, 99999, &s->theme);
         else if (!strcmp(key, "appview")) s->viewModern = atoi(value) != 0;
+        else if (!strcmp(key, "appbg")) int_in(value, 0, PD_LOOK_BG_PICTURE, &s->appBackground);
+        else if (!strcmp(key, "companionbg")) int_in(value, 0, PD_LOOK_BGS - 1, &s->companionBackground);
+        else if (!strcmp(key, "sidebars")) int_in(value, 0, PD_SIDE_BARS_COUNT - 1, &s->sideBars);
         else if (!strcmp(key, "lang")) {
             char code[8];
             snprintf(code, sizeof code, "%s", value);
@@ -286,6 +291,14 @@ bool pd_settings_load(struct pd_settings* s, const char* path) {
         }
         else if (!strcmp(key, "shader")) int_in(value, 0, PD_SHADERS - 1, &s->shader);
         else if (!strcmp(key, "colors")) int_in(value, 0, PD_COLORS - 1, &s->colors);
+        else if (!strcmp(key, "font")) {
+            // A file's name under DATA/look/fonts: never a path.
+            size_t n = strcspn(value, "\r\n");
+            if (n < sizeof s->font && !memchr(value, '/', n) && !memchr(value, '\\', n) && value[0] != '.') {
+                memcpy(s->font, value, n);
+                s->font[n] = 0;
+            }
+        }
         else if (!strcmp(key, "shaderpreset")) {
             size_t n = strcspn(value, "\r\n");
             if (n < sizeof s->shaderPreset) {
@@ -422,6 +435,7 @@ bool pd_settings_save(const struct pd_settings* s, const char* path) {
             s->rumble ? 1 : 0, s->batterySaver);
     fprintf(f, "nopchints=%d\n", s->hidePcHints ? 1 : 0);
     fprintf(f, "appview=%d\n", s->viewModern ? 1 : 0);
+    fprintf(f, "appbg=%d\ncompanionbg=%d\nsidebars=%d\n", s->appBackground, s->companionBackground, s->sideBars);
     fprintf(f, "tips=%d\n", s->tips ? 1 : 0);
     fprintf(f, "resumeinstant=%d\n", s->resumeInstant ? 1 : 0);
     fprintf(f, "slowspeed=%d\nturborate=%d\n", s->slowSpeed, s->turboRate);
@@ -436,6 +450,7 @@ bool pd_settings_save(const struct pd_settings* s, const char* path) {
     fprintf(f, "updatecheck=%d\nshader=%d\ncolors=%d\ndim=%d\nsavesbeside=%d\n", s->updateCheck ? 1 : 0, s->shader,
             s->colors, s->dimCompanion ? 1 : 0, s->savesBeside ? 1 : 0);
     fprintf(f, "shaderpreset=%s\n", s->shaderPreset);
+    fprintf(f, "font=%s\n", s->font);
     fprintf(f, "aspectpicked=%d\nfoeivs=%d\n", s->aspectPicked ? 1 : 0, s->foeIvs ? 1 : 0);
     fprintf(f, "lang=%s\n", pd_lang_code(s->language));
     fprintf(f, "battleinfo=%d\nbattleview=%d\n", s->battleInfo ? 1 : 0, s->battleViewInfo ? 1 : 0);
@@ -480,4 +495,29 @@ bool pd_settings_save(const struct pd_settings* s, const char* path) {
 #else
     return rename(tmp, path) == 0;
 #endif
+}
+
+const char* pd_look_bg_name(int bg) {
+    return bg == PD_LOOK_BG_PICTURE ? "MY PICTURE" : bg == PD_LOOK_BG_SAME_AS_APP ? "SAME AS APP" : "DEFAULT";
+}
+
+const char* pd_side_bars_name(int bars) {
+    return bars == PD_SIDE_BARS_BLACK ? "BLACK" : bars == PD_SIDE_BARS_PICTURES ? "MY PICTURES" : "DEFAULT";
+}
+
+int pd_look_bg_next(int bg, unsigned pictures) {
+    for (int i = 1; i <= PD_LOOK_BGS; i++) {
+        int v = (bg + i) % PD_LOOK_BGS;
+        if (v == PD_LOOK_BG_PICTURE && !(pictures & 1u << PD_LOOK_SLOT_COMPANION)) continue;
+        if (v == PD_LOOK_BG_SAME_AS_APP && !(pictures & 1u << PD_LOOK_SLOT_APP)) continue;
+        return v;
+    }
+    return PD_LOOK_BG_DEFAULT;
+}
+
+int pd_side_bars_next(int bars, unsigned pictures) {
+    unsigned barPictures = 1u << PD_LOOK_SLOT_LEFT_BAR | 1u << PD_LOOK_SLOT_RIGHT_BAR;
+    int v = (bars + 1) % PD_SIDE_BARS_COUNT;
+    if (v == PD_SIDE_BARS_PICTURES && !(pictures & barPictures)) v = PD_SIDE_BARS_DEFAULT;
+    return v;
 }

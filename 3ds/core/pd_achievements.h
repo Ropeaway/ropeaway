@@ -54,7 +54,7 @@ enum pd_ach_board_state { PD_BOARD_LOADING, PD_BOARD_ERROR, PD_BOARD_READY };
 struct pd_ach_board_page {
     uint32_t id; // the board open, 0 = none
     int state;   // enum pd_ach_board_state
-    struct pd_ach_entry top[PD_ACH_ENTRIES], near[PD_ACH_ENTRIES];
+    struct pd_ach_entry top[PD_ACH_ENTRIES], nearby[PD_ACH_ENTRIES];
     int topCount, nearCount;
     uint32_t total; // how many entries the board has
 };

@@ -119,8 +119,11 @@ The app shows every license below in full under Settings > LICENSES.
   3ds/tools/gen_font_faces.py: the desktop wings' headings), Copyright 2001 The Silkscreen Project Authors
   (Jason Kottke), SIL Open Font License 1.1 (third_party/fonts/silkscreen/OFL.txt). The wings' numbers are
   Atkinson Hyperlegible Bold, drawn the same way.
-- stb_image 2.30 (third_party/stb/stb_image.h; the desktop host's box art), Sean Barrett, MIT License or public
+- stb_image 2.30 (third_party/stb/stb_image.h; the desktop host's box art and MY LOOK pictures), Sean Barrett, MIT License or public
   domain (its own choice of either, at the end of the file).
+- stb_truetype 1.28 (third_party/stb/stb_truetype.h; the desktop host's MY LOOK fonts), Sean Barrett, MIT License or public
+  domain (its own choice of either, at the end of the file). Changed for PokeDaisy: a CFF font is read within its own
+  table (stbtt__find_table_len).
 - PokeAPI (https://pokeapi.co), BSD 3-Clause: the National Dex species list
   (third_party/licenses/PokeAPI-BSD-3-Clause.txt).
 - AndroidX, Jetpack Compose, Kotlin, kotlinx.coroutines and Apache Commons
@@ -146,13 +149,15 @@ The app shows every license below in full under Settings > LICENSES.
   encoding for co-op invites.
 - Some decoders and layouts follow the community decompilations of the games
   (pret's pokered / pokeyellow / pokegold / pokecrystal / pokefirered /
-  pokeemerald / pokeruby / pokeplatinum / pokeheartgold, pokeemerald-expansion,
+  pokeemerald / pokeruby / pokeplatinum / pokeheartgold / pmd-red, pokeemerald-expansion,
   Rangi42's polishedcrystal, Vortyne's pureRGB and cRz-Shadows' Pokemon_Yellow_Legacy
   and Pokemon_Crystal_Legacy), which publish no license of their own: the Gen 1 picture decompressor (and PureRGB's icon and Pokedex
   layouts), the Gen 2 LZ decompressor (with Polished
   Crystal's variant and its text compression), expansion's "smol"
   decompressor, the DS games' text, archive and picture decoding and the
-  trainer card's layout are re-implemented from them in Kotlin.
+  trainer card's layout are re-implemented from them in Kotlin; the desktop
+  companion's Mystery Dungeon: Red Rescue Team reader (its memory layout, names
+  and AT4PX face decoder) is re-implemented from pmd-red in C.
 
 GAMES AND TRADEMARKS
 

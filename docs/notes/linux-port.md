@@ -325,6 +325,78 @@ every tab, the game's party art included. `library_look()` turns `pd_modern` off
 Not ported yet: THEME re-hueing MODERN, the modern party pills and stage, Nunito. Looks without a ROM:
 `PD_PREVIEW_DESKTOP=1` pd_preview writes `desktop-modern[-dark]-{settings,home,party,bag,dex,guide}`.
 
+## MY LOOK (desktop)
+
+`SETTINGS` > `SCREEN` > `MY LOOK` (`my_look_screen` in main.c) is upstream's CustomLook pictures. Settings: `appBackground`
+/ `companionBackground` (`enum pd_look_bg`, ini `appbg` / `companionbg`) and `sideBars` (`enum pd_side_bars`, ini
+`sidebars`); host flags `hasMyLook` / `lookPictures` (bit per `enum pd_look_slot`) give the companion's SETTINGS its
+SIDE BARS and COMPANION BACKGROUND rows (`SETTING_SIDE_BARS`, `SETTING_COMPANION_BG`), whose cycles skip a value
+with no picture (`pd_look_bg_next`, `pd_side_bars_next`). `linux/my_look.c` keeps one file a slot in `DATA/look/<base>.<kind>`
+(kind by its bytes; size, sides and a test decode before it's written via `.part` + `pocket_replace`) and decodes on
+first use, box-averaged to 2048 a side; `gen` changes per decode. The core draws `pd_look_picture` (pd_style.c) from
+`pd_look_backdrop` / `pd_backdrop`, cropped to fill with a cached scaled copy and a night scrim in dark mode; the
+game lists call `pd_look_backdrop` before their page fill. `library_look()` points it at the APP picture,
+`run_game`'s loop at the companion's each frame, `library_look_again()` puts the library's back after a game; DS and
+3DS games run with none. SIDE BARS are drawn in `render_game` (`side_bars`, SDL textures per gen) right after the
+clear, so wings and panels still cover them. `pd_new_tags` / `newTags` are `unsigned long long` (64 bits; a
+`_Static_assert` guards it) since `PD_NEW_CUSTOMIZE` took the 33rd. Test: `linux-my-look-test`.
+
+MY THEMES (upstream's ThemeDraft / ThemeFiles) are on the same page. `linux/my_themes.c` keeps each in
+`DATA/look/themes/theme-<id>.json` (ids from `PD_FIRST_MY_THEME` 1000, at most `PD_MY_THEMES` 7 because THEME's
+pick list holds 16 rows), parses with its own small JSON reader (16 KB cap, a name and a `#RRGGBB` colour needed,
+upstream's error texts), keeps names free of each other's and of the built-ins' (`free_name`), and hands the specs to
+the core with `pd_my_themes_set` on every load / write; `main()` loads them once before any look. The core
+(`3ds/core/pd_my_themes.c`) builds a `struct pd_theme` from POKéDAISY's look with C ports of NightColors.kt's
+`rehued` + `themed`: windows in the colour's hue, bands (title, chips, tabs, section titles) in the second colour's,
+`value` = the colour (dark: `darkColor` or `brighter`). Everything that looked a theme up by index now goes through
+`pd_theme_total` / `pd_theme_at` / `pd_theme_find`, and the ini `theme` key takes 0..99999. `page`, `darkPage`,
+`glows` and `fontFile` are kept for EXPORT but not drawn. MY THEMES shares MY LOOK's NEW tag. Test:
+`linux-my-themes-test`.
+
+MY FONTS: `linux/my_fonts.c` keeps TTF / OTF files in `DATA/look/fonts/<safe name>.<kind by bytes>` (30 at most,
+10 MB) and wears the one named by `pd_settings.font` (ini `font`, a bare file name; "" = PIXEL) from
+`library_look()` and `main()`. Wearing rasterizes each codepoint of `pd_font_glyphs` the font has with stb_truetype
+into 1-bit `pd_glyph`s: scale = 9 px / cap height (OS/2 sCapHeight, else H's top, else 0.7 em), baseline row 13, ink
+threshold half the glyph's darkest pixel (at most 0x80) so thin fonts keep their strokes; Pixel Operator's own TTF
+comes out pixel-exact (the test checks). The core's `pd_font_app` layer sits ahead of the GB game font and Pixel
+Operator, behind the wings' faces. stb_truetype trusts its input, so `my_font_problem` checks first: table
+directory, head magic and em, hhea / hmtx counts, cmap subtables in bounds, loca monotonic inside glyf, simple
+glyphs' points fitting their bytes, composites in range and not looping (depth 8); the cmap is looked up by our own
+bounds-checked `cmap_glyph`, `STBTT_assert` is a no-op, and the vendored header reads CFF within its table
+(`stbtt__find_table_len`, upstream used 512 MB). Fuzzed with ASan (random byte mutations of TTF and CFF fonts) with
+no finding. Test: `linux-my-fonts-test` (reads the app's own TTFs from `app/src/main/assets/fonts`).
+
+## CUSTOMIZE (desktop)
+
+`SETTINGS` > `SCREEN` > `CUSTOMIZE` (`customize_screen` in main.c, its own NEW tag) and GET STARTED's `SETUP_LOOK`
+page are upstream's CustomizeWizard as menu pages. `linux/customize.c` is the pure part: the steps (`enum
+customize_step`), each one's choices from the lists the rows use (`pd_theme_at` less seasonal, `my_fonts_at`, MY
+LOOK's pictures as MY LOOK offers them), `customize_choose` / `customize_put_step`, the `customize_look` snapshot
+for UNDO ALL, and ALL SET's rows (`customize_changes`, "VIEW\tMODERN, WAS RETRO", muted so they can't be picked).
+The page loop wears the row under the cursor in an in-memory `pd_settings` (`customize_wear`: `library_look`, the
+`uiSize` globals, and the companion's picture as `pd_look_picture` on COMPANION BACKGROUND's page) and saves only on
+A; B puts the page's start back. ADD A FONT / ADD A PICTURE go through `my_font_take` / `my_look_use` (they save)
+and reopen the page. Left out: IN A GAME (no such setting), TAB BAR and HOME (their tabs depend on the game), BATTLE
+(no BATTLE STYLE), SAVE AS A THEME, the after-update ask (a NEW tag does that job; an ask on the game list would
+also break headless scripts that touch setup-done), and an in-game entry. Headless: `POCKET_MENU_KEYS="YA"` opens it
+(CUSTOMIZE is SETTINGS' first row). Test: `linux-customize-test`.
+
+## Mystery Dungeon: Red Rescue Team (desktop)
+
+`3ds/core/pd_pmd.c` is upstream's PmdReader / PmdArt in C, `pd_ui_pmd.c` its four tabs. `identify()` sends a
+`B24E` / `B24P` cart to `PD_GAME_PMD` when `pd_pmd_known` knows its SHA-1 (US, EU, and each as mGBA reads it with its
+RTC registers zeroed: `pmdEurope` picks the EWRAM globals), else `PD_GAME_NONE` "Not a version the companion knows".
+`cfg` stays NULL, so `snap` never goes valid and the generic read block runs each frame: main.c paces `pd_pmd_read`
+itself (every 30 frames, at once when the companion opens) into `pmdState`, which `ui.pmd` points at. The UI reuses
+tab ids (PARTY = TEAM, MAP = DUNGEON, BAG = ITEMS, MISSIONS = JOBS) so TAB BAR's bits carry over; `bar_tabs` keeps
+STATES and ACHIEVEMENTS out of the fillers and forces MISSIONS in; `ui_tab_label` uses `pmdWords`, set at draw only
+while the host reads the game, so the 3DS port (no reader) keeps its usual words and a NOT SUPPORTED notice.
+Names come from `pd_pmd_gen.c`, written by `3ds/tools/gen_pmd.py` from upstream's `PmdRedTablesGen.kt` (`--check`
+for staleness). Faces: the cart's `pksdir0` archive, `kaoNNN` SIRO entries (16-colour palette, AT4PX 5 x 5 tiles),
+decoded once at load into 40 x 40 RGB (`pd_pmd_faces_load(NULL)` frees them). Item descriptions and the Explorers
+DS games (they'd go through the libretro DS companion's `ui->content`) aren't ported. Test: `linux-pmd-test` (a
+synthetic EWRAM; `PD_PMD_SHOTS=<dir>` writes each tab as a PNG).
+
 ## APP THEME (desktop)
 
 `SETTINGS` > `SCREEN` > `APP THEME` (`pd_settings.appTheme`, ini key `apptheme`, 0 CLASSIC by default) picks the
@@ -347,6 +419,8 @@ Theme names and art are the app's own: no console maker's look, marks or sounds.
 - It draws on a hidden SDL window's own OpenGL 3.3 core context, whatever SDL renderer draws the window: upload,
   `pd_slang_frame`, `glGetTexImage` back into an SDL streaming texture. Restore the caller's GL context after every
   use, and restore the GL attributes after making ours (SDL's GL renderer reads them).
+- `pocket_slang_draw` keeps a slot per picture (key = the caller's pixels, as `shader.cpp`'s slots): a DS or 3DS
+  game's two screens each get their own chain (preset history) and textures instead of reallocating every draw.
 - An input texture needs `GL_TEXTURE_MAX_LEVEL 0` (or mipmaps): without it the texture is incomplete and samples black.
 - After changing `Cargo.lock`, run `python3 linux/slang/licenses.py` to rewrite `THIRD_PARTY.txt` (the packages ship
   it as `licenses/librashader-crates.txt`).

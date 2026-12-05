@@ -20,4 +20,7 @@ int game_support_get(int i, char *detail, size_t size);
 /* Bumped as results come in. */
 int game_support_generation(void);
 void game_support_stop(void);
+// The detail Mystery Dungeon: Red Rescue Team gets (its own tabs): its COMPANION row carries a NEW tag.
+#define GAME_SUPPORT_PMD_DETAIL "TEAM, DUNGEON, JOBS and ITEMS"
+
 #endif
