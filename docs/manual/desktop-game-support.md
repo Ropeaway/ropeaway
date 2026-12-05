@@ -95,6 +95,7 @@ By tab:
 | Diamond / Pearl (DS) | USA rev 5 (ADAE, APAE) | works | works | no | no | no | no | `PARTY`, `BAG`, the trainer and the place only, as on PokeDaisy's Android app |
 | Mystery Dungeon: Explorers of Sky (DS) | USA (C2SE rev 0) | works | works | no | no | works | no | Its own tabs: `TEAM`, `DUNGEON`, `ITEMS` and `JOBS` (see [Mystery Dungeon games](mystery-dungeon.md)); no faces yet |
 | Mystery Dungeon: Explorers of Time / Darkness (DS) | USA and Europe (YFTE, YFYE, YFTP, YFYP rev 0) | works | works | no | no | works | no | `TEAM`, `DUNGEON` and `ITEMS`; `JOBS` stays empty, and no faces yet |
+| HeartFelt Gold (DS) | hg-engine release (IPKE rev 0, its ARM9 0x111EF8 bytes) | works | works | works | works | works | partly | Its guide has `HERE` and `NEXT BOSS` only, read from its cart (not read on Android); the hack is still being made, so a newer build may read wrongly |
 | Origin HeartGold (DS) | 4.0.3 English 1.0.0 (IPKJ rev 0) | works | works | partly | works | works | partly | Its guide has `HERE` (with its items) and `NEXT BOSS` only, read from its cart (no guide on Android) |
 | Renegade Platinum (DS) | 1.2.0, 1.3.0 and 1.3.0 Classic (CPUE rev 1) | works | works | works | works | works | partly | None. Its guide has `HERE` (with its items) and `NEXT BOSS`, read from its cart (no guide on Android) |
 | Unbound | 2.1.1.1; SHA-1 b4776b82 | works | works | partly | works | works | works | None |
