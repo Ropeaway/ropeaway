@@ -95,6 +95,10 @@ class PkWindow final : public Frontend::EmuWindow {
  public:
   PkWindow(Gl* gl, bool secondary, int w, int h) : EmuWindow(secondary), gl(gl) {
     window_info.type = Frontend::WindowSystemType::Headless;
+    // The disk shader cache loads on the game's context, as Azahar's libretro core has it. Otherwise it builds on one
+    // shared context per CPU thread, and a context that failed (null, or a failed compile, whose log line then reads
+    // past an empty vector) aborted the boot now and then.
+    strict_context_required = true;
     UpdateCurrentFramebufferLayout(unsigned(w), unsigned(h), false);
   }
   void PollEvents() override { ++frames; }
