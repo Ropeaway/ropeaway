@@ -110,6 +110,12 @@ static int ds_support(const char *path, char *detail, size_t size) {
       snprintf(detail, size, "Every companion tab");
       return GAME_SUPPORT_FULL;
     }
+    // Sacred Gold / Storm Silver (ds_sacred_cart): the ARM9 packed again, the file name table moved.
+    const uint32_t arm9 = head[0x2C] | head[0x2D] << 8 | head[0x2E] << 16 | (uint32_t)head[0x2F] << 24;
+    if (arm9 == 0xBA148u) {
+      snprintf(detail, size, "Every tab but GUIDE; names, types and moves from the cart");
+      return GAME_SUPPORT_PARTLY;
+    }
     snprintf(detail, size, "Read as %s by its header: a hack's changes aren't followed", head[15] == 'E' && head[14] == 'K' ? "HeartGold" : "SoulSilver");
     return GAME_SUPPORT_PARTLY;
   }

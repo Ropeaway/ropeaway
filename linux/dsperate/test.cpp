@@ -46,6 +46,26 @@ int main(int argc,char** argv){
     code("CPUE",2);assert(!ds_platinum_cart(rom.data(),rom.size()));code("CPUE",0);
     assert(ds_cart_label(rom.data(),rom.size())=="Platinum (USA) rev 0 (CPUE)");
     code("IRDO",0);assert(ds_cart_label(rom.data(),rom.size())=="White 2 (USA / Europe) rev 0 (IRDO)");
+    {
+      // Sacred Gold / Storm Silver: retail's header with the ARM9 packed to 0xBA148 and the name table at 0xE6A00.
+      std::vector<uint8_t> h(0x200,0);std::memcpy(h.data()+0x0C,"IPGE",4);
+      const uint32_t arm9=0xBA148,fnt=0xE6A00;std::memcpy(h.data()+0x2C,&arm9,4);std::memcpy(h.data()+0x40,&fnt,4);
+      assert(ds_sacred_cart(h.data(),h.size()));
+      h[0x1E]=10;assert(!ds_sacred_cart(h.data(),h.size()));h[0x1E]=0;
+      const uint32_t retail=0xBA318;std::memcpy(h.data()+0x2C,&retail,4);assert(!ds_sacred_cart(h.data(),h.size()));
+      // Its tables win over retail's on Johto's reader only (HeartGold's own names, types and moves elsewhere).
+      DsOrigin t;t.lastSpecies=493;t.species.assign(494,"");t.species[1]="SPROUTLE";
+      t.speciesTypes.assign(494,{255,255});t.speciesTypes[1]={10,10};t.moveMeta.assign(5,{255,0});t.moveMeta[1]={13,75};
+      t.moves.assign(5,"");t.items.assign(5,"");
+      const std::string retailName=ds_species(1,DsGame::Johto);
+      ds_set_sacred(&t);
+      assert(std::strcmp(ds_species(1,DsGame::Johto),"SPROUTLE")==0 && ds_species_type(1,0,DsGame::Johto)==10);
+      assert(ds_move_type(1,DsGame::Johto)==13 && ds_move_power(1,DsGame::Johto)==75);
+      assert(std::strcmp(ds_species(1,DsGame::Platinum),"SPROUTLE")!=0);
+      ds_set_sacred(nullptr);
+      assert(ds_species(1,DsGame::Johto)==retailName);
+      std::puts("PASS Sacred Gold / Storm Silver: told apart by the cart's layout; their own tables on Johto's reader");
+    }
     code("CPUF",0);assert(!ds_platinum_cart(rom.data(),rom.size()));
     code("ZZZZ",0);assert(ds_cart_label(rom.data(),rom.size())=="a cart coded ZZZZ");
   }

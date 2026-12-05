@@ -85,14 +85,26 @@ int ds_diamond(){return diamondData;}
 bool ds_diamond_cart(const uint8_t* rom,size_t size){
   return size>=0x200 && (!std::memcmp(rom+0x0C,"ADAE",4) || !std::memcmp(rom+0x0C,"APAE",4)) && rom[0x1E]==5;
 }
+namespace { const DsOrigin* sacredData=nullptr; }
+void ds_set_sacred(const DsOrigin* data){sacredData=data;}
+const DsOrigin* ds_sacred(){return sacredData;}
+bool ds_sacred_cart(const uint8_t* rom,size_t size){
+  return size>=0x200 && (!std::memcmp(rom+0x0C,"IPKE",4) || !std::memcmp(rom+0x0C,"IPGE",4)) && rom[0x1E]==0 &&
+         u32(rom+0x2C)==0xBA148u && u32(rom+0x40)==0xE6A00u;
+}
 void ds_set_heartfelt(const DsOrigin* data){heartfeltData=data;}
 const DsOrigin* ds_heartfelt(){return heartfeltData;}
 bool ds_heartfelt_cart(const uint8_t* rom,size_t size){
   return size>=0x200 && !std::memcmp(rom+0x0C,"IPKE",4) && rom[0x1E]==0 && u32(rom+0x2C)==0x111EF8u;
 }
 namespace {
-// The tables a cart brings of its own: Origin HeartGold's on Johto's reader, Renegade Platinum's on Platinum's.
-const DsOrigin* tables_for(DsGame game){return game==DsGame::Platinum?renegadeData:origin_for(game);}
+// The tables a cart brings of its own: Origin HeartGold's on Johto's reader, Renegade Platinum's on Platinum's,
+// Sacred Gold's (names, types and moves only: retail's RAM and layout) on Johto's.
+const DsOrigin* tables_for(DsGame game){
+  if(game==DsGame::Platinum)return renegadeData;
+  const DsOrigin* own=origin_for(game);
+  return own?own:game==DsGame::Johto?sacredData:nullptr;
+}
 }
 int DsOrigin::formSpecies(int id,int form) const{
   if(!form)return id;
