@@ -326,6 +326,12 @@ extern "C" int pd_n3ds_run(const char* rom, const char* root, int limit, const c
   // emulated SD card's, under DATA/n3ds).
   const fs::path statePath = data / "states" / fs::u8path(filename + ".ss");
 
+  // Azahar's frame limiter paces the game to real time; the renderer's vsync on top of it waited out another refresh
+  // after each frame and ran games at a third of their speed. Off while a 3DS game runs, back as it was after.
+  SDL_RendererInfo rendererInfo{};
+  const bool hadVsync = SDL_GetRendererInfo(renderer, &rendererInfo) == 0 && (rendererInfo.flags & SDL_RENDERER_PRESENTVSYNC);
+  if (hadVsync) SDL_RenderSetVSync(renderer, 0);
+
   Texture tex[2], toastTex;
   const auto keys = script("POCKET_N3DS_KEYS", false), taps = script("POCKET_N3DS_TAPS", true);
   const auto actions = action_script();
@@ -633,6 +639,7 @@ extern "C" int pd_n3ds_run(const char* rom, const char* root, int limit, const c
     }
   }
   std::fprintf(stderr, "3DS: closed after %d frames\n", frame);
+  if (hadVsync) SDL_RenderSetVSync(renderer, 1);
   pocket_shader_free();
   core.reset();
   if (std::getenv("POCKET_N3DS_TRACE")) std::fprintf(stderr, "3DS: back to the host\n");

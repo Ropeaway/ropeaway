@@ -7,6 +7,7 @@
 #include <glad/glad.h>
 
 #include <algorithm>
+#include <chrono>
 #include <atomic>
 #include <cstdio>
 #include <cstdlib>
@@ -234,8 +235,11 @@ class AzaharCore final : public Core {
     auto& system = ::Core::System::GetInstance();
     if (usesGl) top->MakeCurrent();
     const uint64_t before = top->frames;
-    // A frame is a few RunLoop slices; stop at the frame's end (the renderer's EndFrame polls the window).
-    for (int slices = 0; top->frames == before && slices < 64; slices++) {
+    // A frame is many RunLoop slices; stop at the frame's end (the renderer's EndFrame polls the window). Bounded by
+    // time, not slices: a slice cap returned early on busy frames, and each early return cost the host a present (a
+    // vsync wait) without a new picture.
+    const auto until = std::chrono::steady_clock::now() + std::chrono::milliseconds(200);
+    while (top->frames == before && std::chrono::steady_clock::now() < until) {
       const auto r = system.RunLoop();
       if (r == ::Core::System::ResultStatus::Success) continue;
       running = false;
