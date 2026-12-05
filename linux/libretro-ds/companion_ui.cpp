@@ -125,7 +125,8 @@ void DsCompanionUi::set_game(DsGame value,bool soulSilverVersion){
   game=value;
   soulSilver=soulSilverVersion;
   switch(game){
-    case DsGame::Platinum:presentation.title=ds_renegade()?"Pokémon Renegade Platinum":"Pokémon Platinum";break;
+    case DsGame::Platinum:presentation.title=ds_diamond()==1?"Pokémon Diamond":ds_diamond()==2?"Pokémon Pearl":
+                                              ds_renegade()?"Pokémon Renegade Platinum":"Pokémon Platinum";break;
     case DsGame::Johto:presentation.title=ds_heartfelt()?"Pokémon HeartFelt Gold":soulSilver?"Pokémon SoulSilver":"Pokémon HeartGold";break;
     case DsGame::Black:presentation.title="Pokémon Black";break;
     case DsGame::White:presentation.title="Pokémon White";break;
@@ -140,6 +141,12 @@ void DsCompanionUi::set_game(DsGame value,bool soulSilverVersion){
      (game==DsGame::Johto && ds_origin() && ds_origin()->mapWild.empty())){
     frame.availableTabs&=~(1<<PD_TAB_GUIDE);
     if(frame.tab==PD_TAB_GUIDE)frame.tab=PD_TAB_PARTY;
+  }
+  // Diamond / Pearl: PARTY and BAG for now (their Town Map art, DEX and GUIDE aren't read yet; the place shows on the
+  // HUD and the wings).
+  if(game==DsGame::Platinum && ds_diamond()){
+    frame.availableTabs&=~((1<<PD_TAB_GUIDE)|(1<<PD_TAB_DEX)|(1<<PD_TAB_MAP));
+    if(!(frame.availableTabs&(1<<frame.tab)))frame.tab=PD_TAB_PARTY;
   }
   // HeartFelt Gold: its GUIDE is HERE's wild encounters and NEXT BOSS, from the cart.
   if(game==DsGame::Johto && ds_heartfelt()){

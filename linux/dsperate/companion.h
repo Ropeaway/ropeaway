@@ -49,6 +49,12 @@ const DsOrigin* ds_origin();
 // from its cart), or nullptr. Platinum's reader and RAM layout stay as they are.
 void ds_set_renegade(const DsOrigin* data);
 const DsOrigin* ds_renegade();
+// Diamond / Pearl (USA rev 5, ADAE / APAE): Platinum's reader on their own save (upstream's GEN4_DIAMOND_US: sSaveDataPtr
+// 0x021C59C8, the body 0x214 in; trainer 0x64, party 0x90, bag 0x624, Location 0x1238). PARTY, BAG and the trainer's
+// facts, the place from their own map headers; no DEX, GUIDE, Town Map or battle reads yet, as on Android.
+void ds_set_diamond(int which);  // 0 off, 1 Diamond, 2 Pearl
+int ds_diamond();
+bool ds_diamond_cart(const uint8_t* rom,size_t size);
 // HeartFelt Gold (an hg-engine build of HeartGold USA: IPKE rev 0, its ARM9 grown to 0x111EF8 bytes). It runs as
 // DsGame::Johto on its own save offsets (a bigger bag shifts everything after it by 496 bytes) and, once
 // ds_set_heartfelt hands them over, its own tables (ds_read_heartfelt, map_art.h). Species ids run to 1534: the

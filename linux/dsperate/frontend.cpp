@@ -588,6 +588,10 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
   // SoulSilver rev 10): the US cart's reader on the cart's own save and field pointers.
   const ds_port port=supported?ds_port{}:ds_language_port((const char*)bytes.data()+12,bytes[30]);
   if(port.game==DS_PORT_PLATINUM)supported=true;
+  // Diamond / Pearl (USA rev 5): Platinum's shell on their own save (ds_set_diamond); their cart's art isn't read yet.
+  const bool diamond=!supported && ds_diamond_cart(bytes.data(),bytes.size());
+  if(diamond)supported=true;
+  ds_set_diamond(diamond?bytes[0x0D]=='P'?2:1:0);
   ds_unsupported_label=ds_cart_label(bytes.data(),bytes.size());
   // Origin HeartGold: HeartGold's companion on its own save offsets and the tables its cart holds (OriginHeartGold.kt).
   static DsOrigin originTables;
@@ -618,7 +622,7 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
   const bool portJohto=!origin && (port.game==DS_PORT_HEARTGOLD || port.game==DS_PORT_SOULSILVER);
   const bool portOn=port.game==DS_PORT_PLATINUM || portJohto || port.game>=DS_PORT_BLACK;
   ds_set_port(portOn?port.saveData:0,portOn?port.system:0);
-  struct OriginReset{~OriginReset(){ds_set_origin(nullptr);ds_set_renegade(nullptr);ds_set_heartfelt(nullptr);ds_set_port(0,0);pd_ds_types=nullptr;}} originReset;
+  struct OriginReset{~OriginReset(){ds_set_origin(nullptr);ds_set_renegade(nullptr);ds_set_heartfelt(nullptr);ds_set_port(0,0);ds_set_diamond(0);pd_ds_types=nullptr;}} originReset;
   // HeartGold / SoulSilver: the TRAINER wing's facts only (time of day, Berry Pots, money, place) for now.
   // It only reads RAM, so a US cart's other dumps (by its header) count too.
   const bool johto=!supported&&!(heartfeltCart&&!heartfelt)&&(origin||portJohto||ds_companion_game(ds_canonical_sha1(hex))==DsGame::Johto||
@@ -639,8 +643,8 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
     }
   }
   const bool other=johto || unova!=DsGame::Unsupported;  // a game with its own art (not Platinum's)
-  DsMapArt mapArt=supported?ds_map_art(bytes):DsMapArt{};
-  auto partyArt=supported?ds_party_icons(bytes):std::vector<std::vector<uint32_t>>{};
+  DsMapArt mapArt=supported&&!diamond?ds_map_art(bytes):DsMapArt{};
+  auto partyArt=supported&&!diamond?ds_party_icons(bytes):std::vector<std::vector<uint32_t>>{};
   // The companion: the handheld DS core's shell (PARTY, BAG, DEX, MAP, GUIDE, BATTLE), with HeartGold, SoulSilver,
   // Black, White and their sequels' own art read from their cart.
   const DsGame shellGame=supported?DsGame::Platinum:johto?DsGame::Johto:unova;
@@ -652,10 +656,10 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
   shell->init(root);shell->hostSettings=true; // SET is always this frontend's rows (frontend.cpp draws them)
   const bool soulSilverCart=johto && !std::memcmp(bytes.data()+12,"IPG",3);
   shell->set_game(shellGame,soulSilverCart);
-  if(shellGame!=DsGame::Unsupported)shell->dexArt=ds_dex_art(bytes,shellGame);
+  if(shellGame!=DsGame::Unsupported && !diamond)shell->dexArt=ds_dex_art(bytes,shellGame);
   DsCompanion shellSnap,lastGood;bool shellOpen=false;
   auto nds=ds_core_create();active=nds.get();
-  std::fprintf(stderr,"%s %s rev %d SHA1 %s, companion %s\n",nds->name(),code,revision,hex,renegade?"Renegade Platinum":supported?"Platinum":origin?"Origin HeartGold":heartfelt?"HeartFelt Gold":johto?"HeartGold / SoulSilver":other?"Black / White":"unsupported");
+  std::fprintf(stderr,"%s %s rev %d SHA1 %s, companion %s\n",nds->name(),code,revision,hex,renegade?"Renegade Platinum":diamond?"Diamond / Pearl":supported?"Platinum":origin?"Origin HeartGold":heartfelt?"HeartFelt Gold":johto?"HeartGold / SoulSilver":other?"Black / White":"unsupported");
   std::deque<std::vector<uint8_t>> rewindRing;int rewindTick=0,rewindStep=0;
   std::string err;if(!nds->boot(rom,bytes,err)){std::fprintf(stderr,"DS boot failed: %s\n",err.c_str());return 1;}
   std::filesystem::path dir=std::filesystem::u8path(root);auto romPath=std::filesystem::u8path(rom);auto filename=romPath.filename().u8string();
@@ -818,7 +822,7 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
   // touch-app function's bytes match US SoulSilver's) and overlay 1 the same where the field map's template and the
   // menus sit; it keeps retail's FieldSystem pointer, battle template, BattleSystem and battle mons (a headless
   // trainer fight). So BATTLE, auto battles, touch moments and EXPAND work as HeartGold's.
-  const auto* field=supported?pk_nds_field_game(code,!std::strcmp(code,"CPUE")?1:revision):
+  const auto* field=diamond?nullptr:supported?pk_nds_field_game(code,!std::strcmp(code,"CPUE")?1:revision):
     origin?originField:heartfelt?pk_nds_field_game("IPKE",0):other?pk_nds_field_game(code,portOn?revision:0):nullptr;
   const auto* battleField=field;
   // EXPAND (ASPECT on EXPAND, melonDS, a game with field rules): the world drawn past the top screen's edges, with the
