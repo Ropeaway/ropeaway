@@ -136,7 +136,8 @@ By tab:
 ## Only on the desktop for now
 
 These hacks have a companion on Windows and Linux before the Android app in this
-fork has one, so they aren't counted above. None has a `DEX` or a `GUIDE` yet.
+fork has one, so they aren't counted above. None of the ROM hacks has a `DEX` or a
+`GUIDE` yet; the Game Boy carts below say which tabs they get.
 
 | Game | Versions / builds | What the companion reads |
 | --- | --- | --- |
@@ -145,6 +146,12 @@ fork has one, so they aren't counted above. None has a `DEX` or a `GUIDE` yet.
 | Ceruleum | 1.1.1, both builds | `PARTY`, `BAG`, `BATTLE` with the foe's team, place names |
 | RecordKeepers | 1.2.1 | `PARTY`, `BAG`, place names |
 | Oops All Eevees! | 1.3.2 | `PARTY`, `BAG`, `BATTLE` with the foe's team, place names |
+| Red / Blue (GB) | German, French, Italian, Spanish (8 carts) | `PARTY`, `BAG`, `BATTLE`, `MAP`, the `GUIDE`, `DEX` progress (no Pokédex pages), each cart's own names |
+| Gold / Silver (GBC) | French, Italian, Spanish (6 carts) | `PARTY`, `BAG`, `BATTLE`, `MAP`, `DEX` progress (no Pokédex pages), each cart's own names |
+| Crystal (GBC) | French, Italian, Spanish | `PARTY`, `BAG`, `BATTLE`, `MAP`, the `GUIDE`, `DEX` progress (no Pokédex pages), each cart's own names |
+| Red / Yellow Gen II Graphics (GB) | Red 2.0, Yellow 1.1 | Red's or Yellow's companion, the `GUIDE` included, without the cart's own look or Pokédex pages |
+| Brown (GB) | 6.1.2, 6.0.1 | `PARTY`, `BAG`, `BATTLE`, its own creatures, moves, items and types |
+| Green, translated (GB) | LandaR's 1.0 | `PARTY`, `BAG`, `DEX` progress |
 
 ## PC fan games
 

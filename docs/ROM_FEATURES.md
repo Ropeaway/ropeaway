@@ -17,6 +17,12 @@ change to any of the places listed under "Where it's decided" updates its rows h
 | Gold / Silver (GBC) | DE (Goldene Edition, Silberne Edition) | n/a | ✅ | ✅ ¹ | ✅ ⁸ | — | — | — | n/a | n/a | n/a | n/a | — | n/a | — | — | — |
 | Crystal (GBC) | USA, USA/Europe rev 1, AU | ✅ ¹² | ✅ | ✅ ¹ | ✅ ⁸ | — | ✅ ¹³ | — | n/a | n/a | ✅ ¹³ | ✅ ¹³ | — | n/a | — | — | — |
 | Crystal (GBC) | DE (Kristall) | ✅ ¹² | ✅ | ✅ ¹ | ✅ ⁸ | — | ✅ ¹³ | — | n/a | n/a | ✅ ¹³ | ✅ ¹³ | — | n/a | — | — | — |
+| Red / Blue (GB) | DE / FR / IT / ES ³⁸ | — | ◐ | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
+| Red / Yellow Gen II Graphics (GB) | Red 2.0, Yellow 1.1 ³⁸ | — | ◐ | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
+| Brown (GB) | 6.1.2, 6.0.1 ³⁸ | — | ◐ | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
+| Green, translated (GB) | LandaR 1.0 ³⁸ | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
+| Gold / Silver (GBC) | FR / IT / ES ³⁸ | — | ◐ | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
+| Crystal (GBC) | FR / IT / ES ³⁸ | — | ◐ | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
 | Crystal Legacy (GBC) | 1.3.1 | ✅ ¹² | ✅ | ✅ ¹ | ✅ ⁸ | — | ✅ ¹³ | — | n/a | n/a | ✅ ¹³ | ✅ ¹³ | — | n/a | — | — | — |
 | Crystal Clear (GBC) | 2.5.11, 2.6.0 (4 builds) | ✅ ¹² | ✅ | ✅ ¹ | ✅ ⁸ | — | — | — | n/a | n/a | n/a | n/a | — | n/a | — | — | — |
 | Prism (GBC) | 0.95 build 254 | n/a | ✅ | ✅ ¹ | ✅ ⁸ | — | — | — | n/a | n/a | n/a | n/a | ✅ ¹⁶ | n/a | — | — | — |
@@ -515,6 +521,10 @@ change to any of the places listed under "Where it's decided" updates its rows h
     3DS / Linux companion): the desktop host reads their party and bag (and the battle, with the foe's team, in Generation
     3 Evolved, Ceruleum and Oops All Eevees!, and place names) from `gamedata/gen3/hacks/`.
     The fork's Android app doesn't detect them yet, and none of the in-game features above is mapped for them.
+38. The Game Boy carts from PokeDaisy 1.7.0's list (the European Reds and Blues, the French, Italian and Spanish Gold,
+    Silver and Crystal, Red / Yellow Gen II Graphics, Brown, the translated Green): only the desktop host reads them
+    (`3ds/core/pd_gb.c`, `pd_game.c`'s GB_ROMS). Its BATTLE tab drives their battle menus as it does the originals'
+    (◐: the desktop only; Green's Japanese battle menu isn't mapped). The fork's Android app doesn't detect them yet.
 
 ## What each column is
 

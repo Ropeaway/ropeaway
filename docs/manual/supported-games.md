@@ -20,11 +20,16 @@ Any GBA, Game Boy or DS game plays in PokeDaisy. "Supported" is about the compan
 **Game Boy and Game Boy Color:**
 
 - Pokémon Red and Blue: the USA / Europe releases, drawn in the game's own look: the colours they show on a Super Game Boy.
+- Pokémon Red and Blue in German, French, Italian and Spanish (Windows and Linux only for now): each copy shows its own names, with the guide. The Pokédex tab counts what you've seen and caught but has no entry pages yet.
+- Pokémon Red and Yellow Gen II Graphics (Red version 2.0, Yellow version 1.1), Windows and Linux only for now: read like the originals, in the standard look.
+- Pokémon Brown, versions 6.1.2 and 6.0.1 (Windows and Linux only for now): your party, bag and battles, with the hack's own creatures, moves, items and types. No Pokédex or guide.
+- Pocket Monsters Green in LandaR's English translation, version 1.0 (Windows and Linux only for now): your party, bag and Pokédex progress. No battle buttons or guide.
 - PureRed and PureBlue, the PureRGB hack of Red and Blue: version 2.7.6, drawn in the game's own look (the colours of its default OG setting), with its own types, moves, items, places and Pokédex. A save from the original Red or Blue works too, once the game itself has updated it: pick CONTINUE and answer its questions.
 - Pokémon Yellow: the USA / Europe release and the German, French, Italian and Spanish ones, drawn in the game's own look. A German, French, Italian or Spanish copy shows its own names and Pokédex text. Item descriptions are only shown in the English one, as these games have none of their own.
 - Pokémon Yellow Legacy: version 1.0.10, drawn in the game's own look, with its own moves, trainers, wild Pokémon, party icons and town map. Make it from your English Yellow with `PATCH A ROM` and the release's patch. Start a new game: a save from the original Yellow doesn't load correctly in it.
 - Pokémon Gold and Silver: the USA / Europe releases and the German ones (Goldene Edition and Silberne Edition), drawn in the game's own look. The German copies show their own names and Pokédex text.
 - Pokémon Crystal: the USA release, the USA / Europe revision 1, the Australian one and the German one (Kristall), drawn in the game's own look. The German copy shows its own names and Pokédex text.
+- Pokémon Gold, Silver and Crystal in French, Italian and Spanish (Windows and Linux only for now): each copy shows its own names, and Crystal gets the guide. The Pokédex tab counts what you've seen and caught but has no entry pages yet.
 - Pokémon Crystal Legacy: version 1.3.1, drawn in the game's own look, with its own moves, items, trainers, wild Pokémon, coloured party icons and maps. Make it from your Crystal (the USA release or revision 1) with `PATCH A ROM` and the release's matching patch. A save from the original Crystal starts, but its bag comes out wrong, so start a new game.
 - Pokémon Crystal Clear, the open world hack of Crystal: versions 2.5.11 and 2.6.0, each in its Standard Colors and its Color Filter build, drawn in the game's own look.
 - Pokémon Prism, built on Crystal with regions of its own: version 0.95 build 254 (Hotfix 5), drawn in the game's own look, with its own Pokédex.
