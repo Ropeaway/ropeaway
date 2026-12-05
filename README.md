@@ -117,6 +117,7 @@ Game Boy, Game Boy Color, GBA or DS game still plays, as `PLAY ONLY`.
 | Diamond / Pearl (DS) | USA rev 5 | NDS | Original | — | ◐ PARTLY: party, bag, trainer, place; no DEX, MAP or GUIDE | Not yet |
 | Mystery Dungeon: Explorers of Sky / Time / Darkness (DS) | Sky USA; Time / Darkness USA and Europe | NDS | Original | — | ◐ PARTLY: team, dungeon map, items and jobs (Sky); no faces | Not yet |
 | Origin HeartGold (DS) | 4.0.3 English 1.0.0 | NDS | ROM hack | ◐ | ◐ PARTLY: GUIDE has HERE and NEXT BOSS | Run on copy |
+| HeartFelt Gold (DS) | hg-engine release | NDS | ROM hack | — | ◐ PARTLY: GUIDE has HERE and NEXT BOSS | Run on copy |
 | Renegade Platinum (DS) | 1.2.0, 1.3.0 (+ Classic) | NDS | ROM hack | ◐ | ◐ PARTLY: GUIDE has HERE and NEXT BOSS | Run on copy |
 | Unbound | 2.1.1.1 | GBA | ROM hack | ✅ | ✅ FULL | Run on copy |
 | Unbound | 2.1.1.1 French | GBA | ROM hack | ✅ | ✅ FULL | Not yet |
@@ -542,6 +543,9 @@ Every change, one line each (a pull request that changes what the fork adds upda
 - **Boundless Black 2 on the desktop**: its two builds (told apart by their code's checksum) get `PARTY` and `BAG` with
   species to its 1,085, its own names, types, moves, Fairy's chart and places, read from the cart as PokeDaisy 1.7.0
   does. Its `DEX`, Town Map and `GUIDE` aren't read yet.
+- **HeartFelt Gold back on** on the desktop host (PokeDaisy 1.7.0 lists it): `PARTY`, `BAG`, `MAP`, `DEX`, `BATTLE`
+  and a `GUIDE` with `HERE` and `NEXT BOSS`, from its own save offsets and the tables its cart holds, as before #139.
+  Its library tag reads PARTLY again.
 - **Mystery Dungeon: Explorers on the desktop**: Explorers of Sky (USA) and Time / Darkness (USA and Europe) get Red
   Rescue Team's companion tabs on the DS companion, `TEAM`, `DUNGEON` (the floor map as the team has seen it), `ITEMS`
   (the 50-slot bag) and `JOBS` (Sky's Job List, Bulletin Board and Outlaw Notice Board), read from upstream 1.7.0's
@@ -554,9 +558,8 @@ Every change, one line each (a pull request that changes what the fork adds upda
 - **Dark by default, with a LIGHT / DARK button** on the desktop host: the game list starts dark until you pick
   light, keeps your choice from the very first frame (an update no longer flashes it back to light), and a sun /
   moon button at the right end of its top bar switches it by controller, mouse or touch.
-- **HeartFelt Gold switched off** on the desktop host: the hack is still being made, so its companion is
-  off for now and the game plays without one, like any game PokeDaisy doesn't read. Its reading code stays, ready
-  for when the hack is finished.
+- **HeartFelt Gold switched off** on the desktop host (later turned back on, below): the hack is still being made, so
+  its companion was off and the game played without one. Its reading code stayed.
 - **PokeDaisy file names** on the desktop host: `PokeDaisy.exe`, `PokeDaisy-<version>-windows-x86_64.zip` and
   `PokeDaisy-<version>-linux-x86_64.zip` (its program `PokeDaisy`). Each release keeps a
   `pokedaisy-windows-x86_64.zip` copy so 1.18.1 and older still update themselves, and an updated install's
