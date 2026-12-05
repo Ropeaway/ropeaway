@@ -5152,6 +5152,32 @@ val NATIVE_RECORDKEEPERS = NATIVE_EMERALD.copy(
     itemPalCompressed = false,
 )
 
+// ---- gamedata/gen3/hacks/rhythm.toml ----
+
+// Pokémon Rhythm v1.4.0 (invis292; 32 MB, Hackdex's xdelta over FireRed 1.0 rev 0, sha1 b0d6b913…): Vedeo on CFRU, no source.
+// FireRed rev 0's RAM, checked on a new game played headless (it deletes retail FireRed's save; `rhythm`: the intro, then the
+// game's own givemon / additem through rev 0's ScriptContext_SetupScript, saved in game). Its tables through FireRed 1.0's
+// literal pools (gen_cfru_tables.py rhythm); the icon tables likewise: gMonIconTable 0x09E89400, gMonIconPaletteIndices
+// 0x099B6C8C, sItemIconTable 0x09E51180. The battle menus' cursors are FireRed's (a written cell + A, headless: `rhythm_battle`).
+// Its region map is its own, drawn from the ROM (RomRegionMap).
+val NATIVE_RHYTHM = NATIVE_FIRERED_REV0.copy(
+    // FOE TEAM: gEnemyParty at FireRed rev 1's address, checked against `rhythm_battle` (its foe battler's species and level).
+    enemyParty = 0x0202402CL,
+    itemDescs = vanillaItems(0x09E486C0L),
+    monIconTable = 0x09E89400L,
+    monIconPaletteIndices = 0x099B6C8CL,
+    itemIconTable = 0x09E51180L,
+    actionCursor = 0x02023FF8L,
+    moveCursor = 0x02023FFCL,
+)
+
+// Pokémon Rhythm v1.6.0 (sha1 6df2b5dc…): v1.4.0's RAM, and v1.4.0's save loads in it (after a login reward: `rhythm_v1_6_0`);
+// every table where v1.4.0 has it but the moves (gen_cfru_tables.py rhythm_v1_6_0: the same literal-pool slots, gMoveNames
+// 0x08DF7384 / gBattleMoves 0x08DF4540, whose names and powers come out as v1.4.0's), with a few form slots reused (new
+// Dialga / Palkia / Ho-Oh and Mega forms where Vivillon and Zygarde forms were: its own species names, types and gender
+// ratios, `rhythmV160`). Its battle cursors are FireRed's: a written move cell + A spent that move's PP (`rhythm_v1_6_0_battle`).
+val NATIVE_RHYTHM_V1_6_0 = NATIVE_RHYTHM.copy()
+
 // ---- gamedata/gen3/hacks/rowe.toml ----
 
 // R.O.W.E. v2.1.9.1 Experimental (BPEE, 32 MB, BelialClover's own pokeemerald fork - no expansion;
@@ -5844,6 +5870,57 @@ val NATIVE_ULTRA_VIOLET = NATIVE_FIRERED_REV0.copy(
 val NATIVE_ASH_GRAY = NATIVE_ULTRA_VIOLET.copy(
     pokedex = POKEDEX_ULTRA_VIOLET,
     guideTables = GUIDE_TABLES_ASH_GRAY,
+)
+
+// ---- gamedata/gen3/hacks/clover.toml ----
+
+// Pokémon Clover v1.3.3 (16 MB, sha1 7eca3ef1…; poclo.net's BPS over FireRed 1.0 rev 0): FireRed 1.0 edited in place, no
+// source, but its header's game code is BPEE (title "POKEMON EMER"), so it's told apart by its hash in the small-BPEE check and
+// runs as FIRERED on the FireRed engine (Poller's fireRedEngine). Its literal pools still name rev 0's RAM, and retail FireRed's
+// save loads in it (`clover`: the save's party and bag, its own species' pictures). Its fakemon sit in FireRed's species
+// slots; names, types, moves (to 719, gMoveNames 0x08F46858 / gBattleMoves 0x08F44698), FAIRY (23) and growth rates in
+// CloverGen.kt (gen_firered_hack_tables.py clover). The POKéDEX keeps rev 0's tables in place but its ability names
+// (0x0893A1C0); HERE reads its own gWildMonHeaders (0x082CD614) over gMapGroups at rev 0's address, reshaped (43 groups).
+// Its region map is its own art on rev 0's region_map.c (RomRegionMap, let through for its CRC though the header says BPEE).
+val NATIVE_CLOVER = NATIVE_ULTRA_VIOLET.copy(
+    // The fork: Ultra Violet's (rev 0's) POKéDEX tables, which Clover keeps in place; no GUIDE of its own yet.
+)
+
+// ---- gamedata/gen3/hacks/crystal_advance_redux.toml ----
+
+// Pokémon Crystal Advance Redux (22-11-25 build; 32 MB, FireRed 1.0 rev 0 edited in place, sha1 9e825608…): Johto and Kanto on
+// FireRed's code and RAM, its tables repointed (CrystalAdvanceReduxGen.kt, gen_firered_hack_tables.py crystal_advance_redux:
+// species grown to 753 ids - Gen 1 to 5 picks, its trainer slots 252-260 among them - moves to 511, FAIRY at 23). Its own
+// icon tables (their literal-pool words). The save of it on disk is another build's ("The save file has been deleted"), so
+// its fixtures are a new game played headless (the party and bag given by the game's own script commands, saved in game).
+// No DEX or GUIDE yet: its Pokédex keeps 753 species past FireRed's flag bytes, not mapped.
+val NATIVE_CRYSTAL_ADVANCE_REDUX = NATIVE_ULTRA_VIOLET.copy(
+    monIconTable = 0x0948F6A0L,
+    monIconPaletteIndices = 0x08B204E8L,
+    itemIconTable = 0x09E31D00L,
+    monPalettes = 0x09486B60L,
+    pokedex = null,
+    guideTables = null,
+)
+
+// ---- gamedata/gen3/hacks/elysium.toml ----
+
+// Pokémon Elysium v2.5.0 (black_kaiser; 16 MB each, Hackdex's two BPS patches over FireRed 1.0 rev 0): FireRed rev 0 edited in
+// place, no source, in two parts - Part A (sha1 d2440fd6…, the main game) and Part B (sha1 71bf4017…, the finale), told apart by
+// hash in the small-BPRE check and run as FIRERED with their own names (ElysiumGen.kt, gen_firered_hack_tables.py elysium: its
+// moves to 454 repointed, FAIRY in FireRed's type 9; Part B's species tables repointed too). Rev 0's RAM in both, checked on a
+// capture of each (`elysium_a`: a new game played headless, as Part A deletes retail FireRed's save; `elysium_b`: retail
+// FireRed's save, which Part B keeps), and its battle cursors (a written cell + A, headless on both). The POKéDEX: Part A keeps
+// rev 0's tables in place; Part B repointed entries, pictures, base stats, numbering, footprints, evolutions and TM learnsets
+// (their literal-pool words). HERE reads each part's own gWildMonHeaders over gMapGroups at rev 0's address.
+val NATIVE_ELYSIUM_A = NATIVE_ULTRA_VIOLET.copy(
+    // The fork: rev 0's POKéDEX tables in place (upstream's POKEDEX_ELYSIUM_A = Ultra Violet's); no GUIDE yet.
+)
+
+val NATIVE_ELYSIUM_B = NATIVE_ULTRA_VIOLET.copy(
+    // The fork: no POKéDEX (its species tables are repointed) or GUIDE yet.
+    pokedex = null,
+    guideTables = null,
 )
 
 // ---- gamedata/gen3/hacks/ghost_grey.toml ----
