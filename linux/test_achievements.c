@@ -174,9 +174,9 @@ int main(void) {
     }
     ach.page.topCount = 3;
     for (int i = 0; i < 3; i++) {
-        ach.page.near[i] = (struct pd_ach_entry){ .rank = (uint32_t)(40 + i), .mine = i == 1 };
-        snprintf(ach.page.near[i].user, sizeof ach.page.near[i].user, "%s", i == 1 ? "PLAYERONE" : "SOMEONE");
-        snprintf(ach.page.near[i].score, sizeof ach.page.near[i].score, "%d,000", 120 - i * 10);
+        ach.page.nearby[i] = (struct pd_ach_entry){ .rank = (uint32_t)(40 + i), .mine = i == 1 };
+        snprintf(ach.page.nearby[i].user, sizeof ach.page.nearby[i].user, "%s", i == 1 ? "PLAYERONE" : "SOMEONE");
+        snprintf(ach.page.nearby[i].score, sizeof ach.page.nearby[i].score, "%d,000", 120 - i * 10);
     }
     ach.page.nearCount = 3;
     pd_ui_draw(&ui, &c, &g, &snap, &host);

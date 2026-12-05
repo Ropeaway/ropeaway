@@ -13,6 +13,7 @@
 #ifdef _WIN32
 #include <windows.h>
 #else
+#include <fcntl.h>
 #include <sys/wait.h>
 #include <unistd.h>
 #endif
@@ -798,7 +799,7 @@ static bool run(const char *const *argv) {
   if (pid < 0)
     return false;
   if (!pid) {
-    int null = open("/dev/null", 1);
+    int null = open("/dev/null", O_WRONLY);
     if (null >= 0)
       dup2(null, 1), dup2(null, 2);
     execvp(argv[0], (char *const *)argv);

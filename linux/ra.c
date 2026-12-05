@@ -713,7 +713,7 @@ static struct {
   uint32_t id;
   int gen, pending;
   bool error;
-  struct pd_ach_entry top[PD_ACH_ENTRIES], near[PD_ACH_ENTRIES];
+  struct pd_ach_entry top[PD_ACH_ENTRIES], nearby[PD_ACH_ENTRIES];
   int topCount, nearCount;
   uint32_t total;
 } board;
@@ -739,7 +739,7 @@ static void board_entries(int result, const char *error, rc_client_leaderboard_e
     if (result != RC_OK || !list) {
       board.error = true;
     } else {
-      struct pd_ach_entry *out = nearPart ? board.near : board.top;
+      struct pd_ach_entry *out = nearPart ? board.nearby : board.top;
       int n = 0;
       for (uint32_t i = 0; i < list->num_entries && n < PD_ACH_ENTRIES; i++, n++) {
         const rc_client_leaderboard_entry_t *e = &list->entries[i];
@@ -861,7 +861,7 @@ void ra_sync(struct pd_achievements *a) {
   if (a->page.id && a->page.id == board.id) {
     a->page.state = board.pending > 0 ? PD_BOARD_LOADING : board.error ? PD_BOARD_ERROR : PD_BOARD_READY;
     memcpy(a->page.top, board.top, sizeof board.top);
-    memcpy(a->page.near, board.near, sizeof board.near);
+    memcpy(a->page.nearby, board.nearby, sizeof board.nearby);
     a->page.topCount = board.topCount;
     a->page.nearCount = board.nearCount;
     a->page.total = board.total;

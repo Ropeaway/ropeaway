@@ -263,7 +263,7 @@ static void board_page(struct pd_ui* ui, struct pd_canvas* c, const struct pd_ac
         }
         bool gap = false;
         for (int i = 0; i < a->page.nearCount; i++) {
-            const struct pd_ach_entry* e = &a->page.near[i];
+            const struct pd_ach_entry* e = &a->page.nearby[i];
             if (e->rank <= last) continue; // already among the top
             if (!gap && last && e->rank > last + 1) {
                 pd_text(c, l.ix + (l.iw - pd_text_width(". . .")) / 2, pd_text_y(l.y, ROW_H), ". . .", PD_MUTED, PD_MUTED_SHADOW);
