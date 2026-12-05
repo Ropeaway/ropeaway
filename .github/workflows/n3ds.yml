@@ -30,16 +30,29 @@ jobs:
             mingw-w64-ucrt-x86_64-SDL2
             mingw-w64-ucrt-x86_64-python
             mingw-w64-ucrt-x86_64-pkgconf
+            mingw-w64-ucrt-x86_64-gdb
       - run: |
           git config --global --add safe.directory "$(pwd)"
           git submodule update --init third_party/rcheevos third_party/mgba third_party/melonds
           git submodule update --init --recursive --checkout --depth 1 third_party/azahar
       - name: Build the host with 3DS games and its tests
         run: |
-          cmake -S linux -B linux/build-win -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_LTO=OFF -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -DPOCKET_MELONDS=ON -DPOCKET_AZAHAR=ON
+          cmake -S linux -B linux/build-win -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_LTO=OFF -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -DPOCKET_MELONDS=ON -DPOCKET_AZAHAR=ON -DCMAKE_C_FLAGS=-g1 -DCMAKE_CXX_FLAGS=-g1
           cmake --build linux/build-win
       - name: Test
         run: ctest --test-dir linux/build-win --output-on-failure -E "package-smoke|linux-runtime-test"
+      # Where a std::system_error comes from when a 3DS game closes (it aborted the process at exit): the bare test
+      # program under gdb, a backtrace at every such throw.
+      - name: Exit under gdb
+        if: always()
+        run: |
+          mkdir -p "$RUNNER_TEMP/gdb/data"
+          python linux/n3ds/tests/smoke_elf.py "$RUNNER_TEMP/gdb/smoke.3ds"
+          export POCKET_N3DS_ANY=1 POCKET_N3DS_RENDERER=software SDL_AUDIODRIVER=dummy SDL_VIDEODRIVER=dummy POCKET_WINDOW=1280x720 POCKET_N3DS_TRACE=1
+          printf '%s\n' "set pagination off" "set print thread-events off" "catch throw" "commands" "bt 25" "continue" "end" \
+            "break abort" "commands" "bt 40" "end" "run" "bt 40" > "$RUNNER_TEMP/gdb/cmds"
+          gdb -batch -x "$RUNNER_TEMP/gdb/cmds" --args linux/build-win/pokedaisy.exe --data "$RUNNER_TEMP/gdb/data" \
+            --frames 60 "$RUNNER_TEMP/gdb/smoke.3ds" 2>&1 | tail -400 || true
       - name: Package the portable zip
         run: python linux/windows/package.py --melonds linux/build-win/pokedaisy.exe "$RUNNER_TEMP/windows-artifacts"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2

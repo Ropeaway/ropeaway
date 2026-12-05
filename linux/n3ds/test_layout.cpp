@@ -1,0 +1,75 @@
+// GPL-3.0. Every 3DS LAYOUT on every window shape: inside the window, each screen at its own shape (5:3 top, 4:3
+// touch), no overlaps but the ones meant, and the touch screen's pixels mapped both ways.
+#include "n3ds_layout.h"
+
+#include <cassert>
+#include <cstdio>
+#include <cstdlib>
+#include <string_view>
+
+using namespace n3ds;
+
+static void inside(const DsBox& b, int ow, int oh, int sw, int sh) {
+  if (!b.shown()) return;
+  assert(b.x >= 0 && b.y >= 0 && b.x + b.w <= ow && b.y + b.h <= oh);
+  assert(std::abs(b.w * sh - b.h * sw) <= 2 * (sw + sh));  // its own shape, give or take rounding
+}
+static bool overlap(const DsBox& a, const DsBox& b) {
+  return a.shown() && b.shown() && a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+}
+
+int main() {
+  const int sizes[][2] = {{1920, 1080}, {1280, 800}, {1024, 768}, {800, 1280}, {640, 480},
+                          {2560, 1080}, {1280, 720}, {400, 480},  {3840, 2160}, {1920, 1200}};
+  for (auto& s : sizes)
+    for (int layout = 0; layout < L_COUNT; layout++)
+      for (int swapped = 0; swapped < 2; swapped++)
+        for (int want = 0; want < 2; want++) {
+          const Placement p = place(layout, s[0], s[1], swapped, want);
+          inside(p.top, s[0], s[1], LAYOUT_TOP_W, LAYOUT_TOP_H);
+          inside(p.touch, s[0], s[1], LAYOUT_TOUCH_W, LAYOUT_TOUCH_H);
+          assert(p.used != L_BOTH);  // BOTH SCREENS is always one of STACKED and SIDE BY SIDE
+          assert(p.top.shown() || p.touch.shown());
+          if (!p.inset && !p.touchFloats) assert(!overlap(p.top, p.touch));
+          if (p.inset) assert(overlap(p.top, p.touch));
+          if (p.touchFloats) assert(p.top.shown() && p.touch.shown() && !swapped && want);
+          if (p.used == L_STACKED || p.used == L_SIDE || p.used == L_LARGE || p.used == L_PIP)
+            assert(p.top.shown() && p.touch.shown());
+          // ONE SCREEN: one screen unless the touch screen is wanted over the top one.
+          if (p.used == L_ONE) assert(swapped ? !p.top.shown() && p.touch.shown() : p.top.shown() && p.touch.shown() == bool(want));
+          // SIDE BY SIDE never on a tall window.
+          if (s[1] > s[0]) assert(p.used != L_SIDE);
+          // The large screen is the one asked for.
+          if (p.used == L_LARGE || (p.used == L_PIP && !p.touchFloats))
+            assert(swapped ? p.touch.w > p.top.w : p.top.w > p.touch.w);
+          // Touch points: every corner of the drawn screen maps inside 320 x 240, and back near where it was.
+          if (p.touch.shown()) {
+            int x = 0, y = 0, wx = 0, wy = 0;
+            assert(touch_at(p.touch, p.touch.x, p.touch.y, false, x, y) && x == 0 && y == 0);
+            assert(touch_at(p.touch, p.touch.x + p.touch.w - 1, p.touch.y + p.touch.h - 1, false, x, y));
+            // (a screen drawn smaller than its own pixels skips some: the last drawn pixel is within one step of the edge)
+            assert(x >= LAYOUT_TOUCH_W - 1 - (LAYOUT_TOUCH_W + p.touch.w - 1) / p.touch.w);
+            assert(y >= LAYOUT_TOUCH_H - 1 - (LAYOUT_TOUCH_H + p.touch.h - 1) / p.touch.h);
+            assert(!touch_at(p.touch, p.touch.x - 1, p.touch.y, false, x, y));
+            assert(touch_at(p.touch, p.touch.x - 50, p.touch.y + p.touch.h + 50, true, x, y) && x == 0 &&
+                   y == LAYOUT_TOUCH_H - 1);
+            touch_to_window(p.touch, 160, 120, wx, wy);
+            assert(touch_at(p.touch, wx, wy, false, x, y) && std::abs(x - 160) <= 1 + LAYOUT_TOUCH_W / p.touch.w &&
+                   std::abs(y - 120) <= 1 + LAYOUT_TOUCH_H / p.touch.h);
+          }
+        }
+  // BOTH SCREENS: stacked on a 4:3 or tall window, side by side on an ultrawide one.
+  assert(place(L_BOTH, 1024, 768, false, false).used == L_STACKED);
+  assert(place(L_BOTH, 800, 1280, false, false).used == L_STACKED);
+  assert(place(L_BOTH, 2560, 1080, false, false).used == L_SIDE);
+  // Whole scales from 3x up: 4K stacks the screens at 4x (4.5 fits), keeping every pixel the same size.
+  const Placement big = place(L_STACKED, 3840, 2160, false, false);
+  assert(big.top.w == 1600 && big.top.h == 960 && big.touch.w == 1280);
+  // A window of no size places nothing.
+  const Placement none = place(L_BOTH, 0, 0, false, false);
+  assert(!none.top.shown() && !none.touch.shown());
+  // The layout steps round both ways.
+  assert(layout_step(L_COUNT - 1, 1) == 0 && layout_step(0, -1) == L_COUNT - 1 && layout_step(99, 1) == 0);
+  assert(std::string_view(layout_name(L_PIP)) == "PICTURE IN PICTURE");
+  std::puts("n3ds layout: ok");
+}

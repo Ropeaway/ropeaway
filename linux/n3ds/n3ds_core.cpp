@@ -7,6 +7,7 @@
 #include <glad/glad.h>
 
 #include <algorithm>
+#include <chrono>
 #include <atomic>
 #include <cstdio>
 #include <cstdlib>
@@ -94,6 +95,10 @@ class PkWindow final : public Frontend::EmuWindow {
  public:
   PkWindow(Gl* gl, bool secondary, int w, int h) : EmuWindow(secondary), gl(gl) {
     window_info.type = Frontend::WindowSystemType::Headless;
+    // The disk shader cache loads on the game's context, as Azahar's libretro core has it. Otherwise it builds on one
+    // shared context per CPU thread, and a context that failed (null, or a failed compile, whose log line then reads
+    // past an empty vector) aborted the boot now and then.
+    strict_context_required = true;
     UpdateCurrentFramebufferLayout(unsigned(w), unsigned(h), false);
   }
   void PollEvents() override { ++frames; }
@@ -147,11 +152,7 @@ void init_once(const std::filesystem::path& user) {
   std::string dir = utf8(user);
   if (dir.empty() || (dir.back() != '/' && dir.back() != '\\')) dir += '/';
   FileUtil::SetUserPath(dir);  // first: Azahar sets its paths once
-  Common::Log::Initialize();
-  Common::Log::Start();
-  // The log's thread is stopped before the process's static objects go, so it is never left to their teardown (on
-  // Windows, exiting after a 3DS game aborted there with std::system_error).
-  std::atexit([] { Common::Log::Stop(); });
+  Common::Log::Initialize();  // its thread runs only while a game does (AzaharCore::boot / shutdown)
   Common::Log::Filter filter;
   filter.ParseFilterString("*:Warning");
   Common::Log::SetGlobalFilter(filter);
@@ -187,6 +188,9 @@ class AzaharCore final : public Core {
       err = "A 3DS game is already running";
       return false;
     }
+    // The log's thread lives as long as the game. Stopped from an atexit handler instead, it threw std::system_error
+    // (EINVAL) on Windows: the libstdc++ atomic-wait state that jthread::request_stop notifies was already torn down.
+    if (!logging) Common::Log::Start(), logging = true;
     const bool gl = options.renderer == Renderer::OpenGL && makeGl(err);
     if (options.renderer == Renderer::OpenGL && !gl) return false;
     const int res = gl ? options.resolution : 1;
@@ -235,8 +239,11 @@ class AzaharCore final : public Core {
     auto& system = ::Core::System::GetInstance();
     if (usesGl) top->MakeCurrent();
     const uint64_t before = top->frames;
-    // A frame is a few RunLoop slices; stop at the frame's end (the renderer's EndFrame polls the window).
-    for (int slices = 0; top->frames == before && slices < 64; slices++) {
+    // A frame is many RunLoop slices; stop at the frame's end (the renderer's EndFrame polls the window). Bounded by
+    // time, not slices: a slice cap returned early on busy frames, and each early return cost the host a present (a
+    // vsync wait) without a new picture.
+    const auto until = std::chrono::steady_clock::now() + std::chrono::milliseconds(200);
+    while (top->frames == before && std::chrono::steady_clock::now() < until) {
       const auto r = system.RunLoop();
       if (r == ::Core::System::ResultStatus::Success) continue;
       running = false;
@@ -315,7 +322,8 @@ class AzaharCore final : public Core {
   uint64_t frames() const override { return top ? top->frames : 0; }
   double gameFps() const override {
     auto& system = ::Core::System::GetInstance();
-    return system.IsPoweredOn() && system.perf_stats ? system.perf_stats->GetLastStats().game_fps : 0;
+    // GetLastStats only repeats what the last reset measured, and nothing else resets: measure since the last call.
+    return system.IsPoweredOn() ? system.GetAndResetPerfStats().game_fps : 0;
   }
   const char* rendererName() const override { return usesGl ? "OpenGL" : "software"; }
 
@@ -406,6 +414,7 @@ class AzaharCore final : public Core {
     top.reset(), bottom.reset();
     if (glState.window) SDL_GL_MakeCurrent(glState.window, nullptr);
     if (trace) std::fprintf(stderr, "3DS: windows closed\n");
+    if (logging) Common::Log::Stop(), logging = false;
   }
 
   static std::string loadError(::Core::System::ResultStatus s, const std::string& details) {
@@ -427,7 +436,7 @@ class AzaharCore final : public Core {
   std::vector<uint32_t> pixels[2], scratch;
   int sizes[2][2] = {};
   int resolution = 1;
-  bool usesGl = false, running = false, touching = false;
+  bool usesGl = false, running = false, touching = false, logging = false;
   u64 programId = 0;
 };
 

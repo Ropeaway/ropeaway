@@ -65,6 +65,16 @@ if a.melonds:
             (repo/'third_party/licenses/xxHash-BSD-2-Clause.txt','xxHash-BSD-2-Clause.txt')]:
         shutil.copy2(source,licenses/target)
     (licenses/'melonDS-public-domain.txt').write_text('tiny-AES-c: The Unlicense (public domain).\nSHA-1 by Steve Reid: public domain.\n')
+n3ds=b'3DS: running' in a.binary.read_bytes()  # a POCKET_AZAHAR build: 3DS games on Azahar
+if n3ds:
+    # Azahar (GPL 2.0 or later) and the libraries it builds in: each one's own license file, as its tree has it
+    # (the Windows zip's licenses/azahar/ too).
+    az=repo/'third_party/azahar';out=licenses/'azahar';out.mkdir(parents=True,exist_ok=True)
+    shutil.copy2(az/'license.txt',out/'Azahar-GPL-2.0-or-later.txt')
+    for lib in sorted(d for d in (az/'externals').iterdir() if d.is_dir()):
+        found=[f for depth in ('*','*/*') for f in sorted(lib.glob(depth))
+               if f.is_file() and f.name.lower().startswith(('license','licence','copying'))]
+        for f in found[:2]:shutil.copy2(f,out/f'{lib.name}-{f.name}')
 sha=subprocess.check_output(['git','rev-parse','HEAD'],cwd=repo,text=True).strip()
 core=subprocess.check_output(['git','rev-parse','HEAD:third_party/mgba'],cwd=repo,text=True).strip()
 (dest/'SOURCE.txt').write_text(f'Source: https://github.com/kinetic-hq/pokedaisy\nUpstream: https://gitlab.com/pokedaisy/pokedaisy (https://pokedaisy.com)\nFork: https://github.com/keeganwhitacre/pokedaisy-brick\nCommit: {sha}\nmGBA: {core}\nBuild: linux/README.md at this commit\n')
@@ -76,6 +86,10 @@ if a.melonds:
     melon=subprocess.check_output(['git','rev-parse','HEAD:third_party/melonds'],cwd=repo,text=True).strip()
     with (dest/'SOURCE.txt').open('a') as f:
         f.write(f'melonDS: https://github.com/melonDS-emu/melonDS {melon}\nwith third_party/patches/melonds-pokedaisy.patch at this commit\n')
+if n3ds:
+    azahar=subprocess.check_output(['git','rev-parse','HEAD:third_party/azahar'],cwd=repo,text=True).strip()
+    with (dest/'SOURCE.txt').open('a') as f:
+        f.write(f'Azahar: https://github.com/azahar-emu/azahar {azahar}\nwith third_party/patches/azahar-pokedaisy.patch at this commit\n')
 archive=a.output/(f'PokeDaisy-{a.version}-linux-{machine}'+('-ds-experiment' if a.dsperate else '')+'.zip'
                     if a.version and not a.portmaster else name+'.zip')
 with zipfile.ZipFile(archive,'w',zipfile.ZIP_DEFLATED) as z:

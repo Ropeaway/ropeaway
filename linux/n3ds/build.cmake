@@ -65,6 +65,16 @@ if(PK_OWN_TEAKRA)
   endforeach()
 endif()
 
+# melonDS (DS RESOLUTION) and Azahar both bring a glad loader under the same names. melonDS's covers a subset of
+# Azahar's (GL 4.3 + GLES, the same generator), so with both built in, melonDS's is dropped and both load Azahar's
+# (each core loads it on its own context as it boots; one game runs at a time).
+if(TARGET pd_melonds_core)
+  get_target_property(pd_melonds_sources pd_melonds_core SOURCES)
+  list(FILTER pd_melonds_sources EXCLUDE REGEX "frontend/glad/glad\\.c$")
+  set_property(TARGET pd_melonds_core PROPERTY SOURCES ${pd_melonds_sources})
+  target_link_libraries(pd_melonds_core PUBLIC glad)
+endif()
+
 if(ENABLE_BUILTIN_KEYBLOB)
   message(FATAL_ERROR "ENABLE_BUILTIN_KEYBLOB is on: PokeDaisy never ships console keys")
 endif()
@@ -91,6 +101,14 @@ if(BUILD_TESTING)
     target_link_options(linux-n3ds-cart-test PRIVATE -static)
   endif()
   add_test(NAME n3ds-cart COMMAND linux-n3ds-cart-test)
+  add_executable(linux-n3ds-layout-test n3ds/test_layout.cpp)
+  set_target_properties(linux-n3ds-layout-test PROPERTIES CXX_STANDARD 20 CXX_STANDARD_REQUIRED ON)
+  target_include_directories(linux-n3ds-layout-test PRIVATE dsperate)
+  target_compile_options(linux-n3ds-layout-test PRIVATE -UNDEBUG -Wall -Wextra -Werror)
+  if(WIN32)
+    target_link_options(linux-n3ds-layout-test PRIVATE -static)
+  endif()
+  add_test(NAME n3ds-layout COMMAND linux-n3ds-layout-test)
   # The 3DS loop with no game: a bare program boots, frames come, the screenshot holds both screens.
   add_test(NAME n3ds-smoke COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/n3ds/tests/test_smoke.py $<TARGET_FILE:pokedaisy-linux>)
   add_test(NAME n3ds-azahar-patch COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/../scripts/check_azahar_patch.py)
