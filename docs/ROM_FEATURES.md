@@ -110,7 +110,7 @@ change to any of the places listed under "Where it's decided" updates its rows h
 | Ceruleum | 1.1.1 (2 builds) ³⁶ | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
 | RecordKeepers | 1.2.1 ³⁶ | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
 | Oops All Eevees! | 1.3.2 ³⁶ | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
-| PokeDaisy 1.7.0 builds | Emerald (MWisBest's RTC + RNG fix), Amethyst 1.4.3 (current download), Quetzal DE v0.17, SoulGold 1.2 DE Alpha 1, Team Rocket Dragonsden 3.1, Heart and Soul DE, Petalburg Dynasty 1.11.1, Crestfall 2.0.0, Mercury DE Beta 28, Clover 1.3.3, Elysium 2.5.0 A / B, Crystal Advance Redux, Rhythm 1.4.0 / 1.6.0 ³⁷ | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
+| PokeDaisy 1.7.0 builds | Emerald (MWisBest's RTC + RNG fix), Amethyst 1.4.3 (current download), Quetzal DE v0.17, SoulGold 1.2 DE Alpha 1, Team Rocket Dragonsden 3.1, Heart and Soul DE, Petalburg Dynasty 1.11.1, Crestfall 2.0.0, Mercury DE Beta 28, Clover 1.3.3, Elysium 2.5.0 A / B, Crystal Advance Redux, Rhythm 1.4.0 / 1.6.0, Epsilon Emerald 1.0.0 / 1.0.3 ³⁷ | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
 | Wishes of Tomorrow | 1.2.6 | — | ✅ ²¹ | ✅ ²¹ | ✅ ²¹ | — | — | — | — | — | — ²¹ | — | — | — | — | — | — |
 | Unknown FireRed / Emerald hacks edited in place | any (proven by code) | ◐ ³⁰ | ◐ ³⁰ | ◐ ³⁰ | ◐ ³⁰ | — | — | — | ◐ ³⁰ | ◐ ³⁰ | — | — | — | — | — | — | — |
 
@@ -524,9 +524,9 @@ change to any of the places listed under "Where it's decided" updates its rows h
     The fork's Android app doesn't detect them yet, and none of the in-game features above is mapped for them.
 37. PokeDaisy 1.7.0's builds the desktop host reads too (their configs from `gamedata/gen3/hacks/`): the first five follow
     the build they come from; Heart and Soul DE, Petalburg Dynasty 1.11.1, Crestfall and Mercury read their names from
-    the cart (`3ds/core/pd_rom_text.c`); Clover, Elysium, Crystal Advance Redux and Rhythm use 1.7.0's name tables. The
-    fork's Android app doesn't detect them yet, and none of the in-game features above is mapped for them on the
-    desktop.
+    the cart (`3ds/core/pd_rom_text.c`); Clover, Elysium, Crystal Advance Redux, Rhythm and Epsilon Emerald use 1.7.0's
+    name tables (Epsilon's packed bag: `pd_snapshot.c`'s read_packed_bag). The fork's Android app doesn't detect them
+    yet, and none of the in-game features above is mapped for them on the desktop.
 38. The Game Boy carts from PokeDaisy 1.7.0's list (the European Reds and Blues, the French, Italian and Spanish Gold,
     Silver and Crystal, Red / Yellow Gen II Graphics, Brown, the translated Green): only the desktop host reads them
     (`3ds/core/pd_gb.c`, `pd_game.c`'s GB_ROMS). Its BATTLE tab drives their battle menus as it does the originals'
