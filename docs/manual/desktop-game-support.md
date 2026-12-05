@@ -136,8 +136,9 @@ By tab:
 ## Only on the desktop for now
 
 These games have a companion on Windows and Linux before the Android app in this
-fork has one, so they aren't counted above. The first five and the last four have
-no `DEX` or `GUIDE` yet; the others get what the build they follow gets.
+fork has one, so they aren't counted above. The first five ROM hacks and the last
+four have no `DEX` or `GUIDE` yet; the builds that follow another get what it gets,
+and the Game Boy carts say which tabs they get.
 
 | Game | Versions / builds | What the companion reads |
 | --- | --- | --- |
@@ -155,6 +156,12 @@ no `DEX` or `GUIDE` yet; the others get what the build they follow gets.
 | Petalburg Dynasty | 1.11.1 | `PARTY`, `BAG`, `BATTLE` with the foe's team, place names, its names read from the game |
 | Crestfall | 2.0.0 | `PARTY`, `BAG`, `BATTLE` with the foe's team, place names, its names read from the game |
 | Mercury | DE Beta 28 | `PARTY`, `BAG`, `BATTLE` with the foe's team, place names, its names read from the game |
+| Red / Blue (GB) | German, French, Italian, Spanish (8 carts) | `PARTY`, `BAG`, `BATTLE`, `MAP`, the `GUIDE`, `DEX` progress (no Pokédex pages), each cart's own names |
+| Gold / Silver (GBC) | French, Italian, Spanish (6 carts) | `PARTY`, `BAG`, `BATTLE`, `MAP`, `DEX` progress (no Pokédex pages), each cart's own names |
+| Crystal (GBC) | French, Italian, Spanish | `PARTY`, `BAG`, `BATTLE`, `MAP`, the `GUIDE`, `DEX` progress (no Pokédex pages), each cart's own names |
+| Red / Yellow Gen II Graphics (GB) | Red 2.0, Yellow 1.1 | Red's or Yellow's companion, the `GUIDE` included, without the cart's own look or Pokédex pages |
+| Brown (GB) | 6.1.2, 6.0.1 | `PARTY`, `BAG`, `BATTLE`, its own creatures, moves, items and types |
+| Green, translated (GB) | LandaR's 1.0 | `PARTY`, `BAG`, `DEX` progress |
 
 ## PC fan games
 
