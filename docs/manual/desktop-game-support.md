@@ -82,10 +82,10 @@ By tab:
 | Ruby | Spanish, German, French, Italian, Japanese rev 0 and 1 (AXVS, AXVD, AXVF, AXVI, AXVJ) | works | works | partly | works | works | partly | No guide for the Japanese cart |
 | Sapphire | USA: AXPE rev 0, 1 and 2 | works | works | partly | works | works | works | None |
 | Sapphire | Spanish, German, French, Italian, Japanese rev 0 and 1 (AXPS, AXPD, AXPF, AXPI, AXPJ) | works | works | partly | works | works | partly | No guide for the Japanese cart |
-| Platinum (DS) | USA rev 0 and 1 and Europe rev 10 (CPUE; rev 1 SHA-1 0862ec35); French and Spanish rev 0 (CPUF, CPUS) | works | works | works | works | works | works | USA carts: the full companion, as on Android; French and Spanish carts get nothing |
-| HeartGold (DS) | USA (IPKE rev 0, SHA-1 4fcded0e); Europe and every other language | works | works | partly | works | works | works | USA cart only: the full companion, as on Android |
+| Platinum (DS) | USA rev 0 and 1 and Europe rev 10 (CPUE; rev 1 SHA-1 0862ec35); French, German and Spanish rev 0 (CPUF, CPUD, CPUS) | works | works | works | works | works | works | None: the full companion, as on Android |
+| HeartGold (DS) | USA (IPKE rev 0, SHA-1 4fcded0e); Europe and every other language | works | works | partly | works | works | works | Japanese and Korean carts: names don't show |
 | SoulSilver (DS) | USA (IPGE rev 0, SHA-1 f8dc38ea); Europe and every other language | works | works | partly | works | works | works | Same as HeartGold |
-| Black (DS) | USA/Europe (IRBO, SHA-1 26ad0b99) and every language | works | works | partly | works | works | works | USA / Europe cart only: the full companion, as on Android |
+| Black (DS) | USA/Europe (IRBO, SHA-1 26ad0b99) and every language | works | works | partly | works | works | works | Japanese and Korean carts: names don't show |
 | White (DS) | USA/Europe (IRAO, SHA-1 bc696a0d) and every language | works | works | partly | works | works | works | Same as Black |
 | Black 2 (DS) | USA/Europe (IREO, SHA-1 e51e6dfb) and every language | works | works | partly | works | works | works | Same as Black |
 | White 2 (DS) | USA/Europe (IRDO, SHA-1 b5d7490b) and every language | works | works | partly | works | works | works | Same as Black |
@@ -192,8 +192,9 @@ aren't counted above. Their tags:
   `PARTY`, `BAG`, `MAP`, `DEX` and `BATTLE` from its own cart and its own
   battle engine, and a `GUIDE` with its wild creatures, which the app doesn't
   have.
-  The other languages and the French and Spanish Platinum carts get no
-  companion yet.
+  The other languages get the same companion, on each cart's own
+  addresses. On a Japanese or Korean cart, names you gave (yours and your
+  creatures') don't show yet: the companion's font has no letters for them.
 - **A missing `DEX` tab.** Heart and Soul, Wishes of Tomorrow, Dreamstone
   Mysteries, Lazarus, Monomyth, Petalburg Dynasty, Let's Go, Emerald Seaglass, Too Many Types 2, Emerald Imperium, SoulGold and Emerald Rogue now have their `DEX` on the desktop, read from
   each game's own data. The other games built the same way get it too once the

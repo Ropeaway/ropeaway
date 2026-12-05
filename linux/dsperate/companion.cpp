@@ -4,6 +4,13 @@
 #include "pk_nds_field.h"
 #include <cstring>
 #include <algorithm>
+// A language port's pointers (ds_set_port); 0 = the US cart's.
+namespace { uint32_t portSave=0,portField=0; }
+void ds_set_port(uint32_t saveData,uint32_t fieldSystem){portSave=saveData;portField=fieldSystem;}
+namespace {
+uint32_t port_save(uint32_t us){return portSave?portSave:us;}
+uint32_t port_field(uint32_t us){return portField?portField:us;}
+}
 
 namespace {
 uint16_t u16(const uint8_t* p) { return p[0] | uint16_t(p[1])<<8; }
@@ -61,7 +68,7 @@ JohtoLayout johto_layout(){
   if(heartfeltData)return {johto_saveDataPtr,uint32_t(pg_fieldSystemPtr),johto_locationOff+heartfeltShift,
                            johto_pokedexOff+heartfeltShift,0,0x3FC,dsHeartfeltLastSpecies,0,
                            uint32_t(pg_flagsOff)+heartfeltShift,0,heartfeltPockets,8};
-  return {johto_saveDataPtr,uint32_t(pg_fieldSystemPtr),johto_locationOff,johto_pokedexOff,johto_nationalDexOff,64,493,
+  return {port_save(johto_saveDataPtr),port_field(uint32_t(pg_fieldSystemPtr)),johto_locationOff,johto_pokedexOff,johto_nationalDexOff,64,493,
           johto_repelStepsOff,uint32_t(pg_flagsOff),uint32_t(pg_wordOff),johtoPockets,8};
 }
 }
@@ -234,8 +241,8 @@ void read_dex(const Ram& ram,uint32_t address,DsCompanion& out,unsigned national
 
 uint32_t unova_save(const Ram& ram,DsGame game){
   using namespace pd_ds_data;
-  const uint32_t controlPtr=game==DsGame::Black?unova_saveControlPtr:
-    game==DsGame::White?0x020a72b8:game==DsGame::Black2?0x0209a338:0x0209a378;
+  const uint32_t controlPtr=port_save(game==DsGame::Black?unova_saveControlPtr:
+    game==DsGame::White?0x020a72b8:game==DsGame::Black2?0x0209a338:0x0209a378);
   const uint32_t control=ram.word(controlPtr);
   if(!ram.at(control,unova_offBackupSystem+4))return 0;
   const uint32_t backup=ram.word(control+unova_offBackupSystem);
@@ -302,7 +309,7 @@ DsCompanion read_other_companion(const Ram& ram,DsGame game){
     const char* code=game==DsGame::Black?"IRBO":game==DsGame::White?"IRAO":game==DsGame::Black2?"IREO":"IRDO";
     const auto* field=pk_nds_field_game(code,0);
     if(field){
-      const uint32_t system=ram.word(field->fieldSystemPtr);
+      const uint32_t system=ram.word(port_field(field->fieldSystemPtr));
       if(ram.at(system,field->offGameData+4)){
         const uint32_t gd=ram.word(system+field->offGameData);
         if(ram.at(gd,field->offZone+2))out.map=u16(ram.at(gd+field->offZone,2));
@@ -347,7 +354,7 @@ DsCompanion ds_read_companion(const uint8_t* ram,size_t size,DsGame game) {
   if(game!=DsGame::Platinum)return read_other_companion(memory,game);
   DsCompanion out;
   auto at=[&](uint32_t a,size_t n){return memory.at(a,n);};
-  const uint8_t* ptr=at(pd_ds_data::saveDataPtr,4);if(!ptr)return out;
+  const uint8_t* ptr=at(port_save(pd_ds_data::saveDataPtr),4);if(!ptr)return out;
   uint32_t base=u32(ptr);if(base<0x02000000 || base>=0x023e0000)return out;base+=pd_ds_data::bodyOff;
   if(!read_party(memory,base+pd_ds_data::partyOff,out))return {};
   auto trainer=at(base+pd_ds_data::trainerOff,28);if(!trainer)return {};out.trainer=text(trainer,8);out.money=u32(trainer+20);out.badges=trainer[26];
@@ -357,7 +364,7 @@ DsCompanion ds_read_companion(const uint8_t* ram,size_t size,DsGame game) {
   read_dex(memory,base+pd_ds_data::pokedexOff,out,pd_ds_data::nationalDexOff);
   out.playerGender=trainer[24];
   auto read=[&](uint32_t addr)->uint32_t{auto p=at(addr,4);return p?u32(p):0;};
-  uint32_t fs=read(pd_ds_data::fieldSystemPtr),header=out.map;
+  uint32_t fs=read(port_field(pd_ds_data::fieldSystemPtr)),header=out.map;
   uint32_t x=read(base+pd_ds_data::locationOff+8),z=read(base+pd_ds_data::locationOff+12);
   if(at(fs,4)){
     uint32_t location=read(fs+pd_ds_data::map_offLocation),avatar=read(fs+pd_ds_data::map_offPlayerAvatar);
@@ -479,7 +486,7 @@ DsRepelResult ds_use_repel(const uint8_t* bytes,size_t size,DsGame game,int item
   }else{
     const bool johto=game==DsGame::Johto;
     const JohtoLayout lay=johto_layout();
-    const uint32_t save=ram.word(johto?lay.saveDataPtr:saveDataPtr);
+    const uint32_t save=ram.word(johto?lay.saveDataPtr:port_save(saveDataPtr));
     if(save<0x02000000||save>=0x023e0000)return R::NotAvailable;
     const uint32_t body=save+(johto?johto_bodyOff:bodyOff);
     if(johto && !lay.repelOff)return R::NotAvailable;  // HeartFelt Gold: its repel counter isn't mapped

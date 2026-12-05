@@ -1,6 +1,7 @@
 /* GPL-3.0, see ../NOTICE. The game grid's support tag (game_support.h). */
 #include "pc_game.h"
 #include "game_support.h"
+#include "ds_ports.h"
 #include "pd_dex.h"
 #include "pd_game.h"
 #include "pd_guide.h"
@@ -60,8 +61,8 @@ static int n3ds_support(const char *path, char *detail, size_t size) {
 }
 
 /* DS: the carts the desktop's DS companion reads (linux/dsperate/frontend.cpp): Platinum (USA, CPUE: Renegade
- * Platinum too), HeartGold / SoulSilver (USA rev 0) and Black / White / Black 2 / White 2 (USA / Europe rev 0).
- * Everything else plays without one. */
+ * Platinum too), HeartGold / SoulSilver (USA rev 0), Black / White / Black 2 / White 2 (USA / Europe rev 0) and their
+ * language carts (ds_ports.h). Everything else plays without one. */
 static int ds_support(const char *path, char *detail, size_t size) {
   FILE *f = fopen(path, "rb");
   unsigned char head[0x30] = {0}, mark[4] = {0}, originMark[4] = {0};
@@ -119,6 +120,16 @@ static int ds_support(const char *path, char *detail, size_t size) {
       snprintf(detail, size, "Every companion tab");
       return GAME_SUPPORT_FULL;
     }
+  // The language carts (ds_ports.h): the US readers on their own pointers. Japanese and Korean names are in a script the
+  // companion's font doesn't draw.
+  if (ds_language_port((const char *)head + 12, head[30]).game != DS_PORT_NONE) {
+    if (head[15] == 'J' || head[15] == 'K') {
+      snprintf(detail, size, "Every companion tab; Japanese and Korean names don't show");
+      return GAME_SUPPORT_PARTLY;
+    }
+    snprintf(detail, size, "Every companion tab");
+    return GAME_SUPPORT_FULL;
+  }
   snprintf(detail, size, "No DS companion for this cart (%.4s) yet: the game runs", (const char *)head + 12);
   return GAME_SUPPORT_PLAY;
 }
