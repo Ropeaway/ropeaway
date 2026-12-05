@@ -36,9 +36,20 @@ code, so each counts as Lidor's design and work too:
   ALL, FF MUSIC, the wide camera and day and night tints.
 - The save editor's save formats (`linux/save_edit.c`, `linux/dsperate/save_edit_ds.cpp`) and the RetroAchievements
   memory maps (`linux/ra.c`).
+- Names read from the cart (`3ds/core/pd_rom_text.c`): PokeDaisy 1.7.0's MappedExpansionText and MercuryRomText,
+  with its tables' addresses for Crestfall, Petalburg Dynasty 1.11.1, the German Heart and Soul and Mercury.
+- DS RESOLUTION (the setting, its choices and how it treats the 1x picture), from PokeDaisy's pk_nds_gl; the
+  desktop draws it with melonDS's own OpenGL renderer.
 - Mystery Dungeon: Red Rescue Team's companion (`3ds/core/pd_pmd.c`, `pd_ui_pmd.c`), from PokeDaisy 1.7.0's
   PmdReader, PmdArt and PMD tabs; its names (`pd_pmd_gen.c`) come from PokeDaisy's tables, which pret's pmd-red
   decompilation gives.
+- Clover, Elysium, Crystal Advance Redux and Rhythm on the desktop: their configs (`gamedata/gen3/hacks/`) and name tables
+  (`CloverGen.kt`, `ElysiumGen.kt`, `CrystalAdvanceReduxGen.kt`, the `*Rhythm*.kt` files) are PokeDaisy 1.7.0's.
+- Epsilon Emerald on the desktop: its config, name tables (`EpsilonEmeraldGen.kt`) and packed-bag reader
+  (`read_packed_bag`, a C port of `readPackedBag`) are PokeDaisy 1.7.0's.
+- The European Red, Blue, Gold, Silver and Crystal carts, Red / Yellow Gen II Graphics, Brown and the translated Green
+  on the desktop (`3ds/core/pd_gb.c`): their RAM, art addresses and name tables (the `Gen2Text*` and `*Brown` files)
+  are PokeDaisy 1.7.0's Gen1Reader / Gen2Reader / Gen1Art / Gen2Art, ported to C.
 
 ## Written by this fork (kinetic-hq/pokedaisy)
 

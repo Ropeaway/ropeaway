@@ -16,6 +16,8 @@ POCKET_TM_HM = 'PD_POCKET_TMHM'
 POCKET_BERRIES = 'PD_POCKET_BERRIES'
 POCKET_KEY_ITEMS = 'PD_POCKET_KEY'
 VANILLA_PARTY_MON = '&pd_party_layout_vanilla'
+EXPANSION_LONG_NAME_PARTY_MON = '&pd_party_layout_vanilla'
+PLAIN_EXP_PARTY_MON = '&pd_party_layout_plain_exp'
 QUETZAL_PARTY_MON = '&pd_party_layout_quetzal'
 SOULGOLD_PARTY_MON = '&pd_party_layout_soulgold'
 SOULGOLD_V1_2_1_PARTY_MON = '&pd_party_layout_soulgold_v121'
@@ -46,6 +48,7 @@ RADICAL_RED_PC_STORAGE = '&pd_pc_radical_red'
 AMETHYST_PC_STORAGE = '&pd_pc_amethyst'
 AMETHYST_V141_PC_STORAGE = '&pd_pc_amethyst_v141'
 AMETHYST_V143_PC_STORAGE = '&pd_pc_amethyst_v143'
+AMETHYST_V143B_PC_STORAGE = '&pd_pc_amethyst_v143b'
 SWORD_SHIELD_PC_STORAGE = '&pd_pc_sword_shield'
 GS_CHRONICLES_PC_STORAGE = '&pd_pc_gs_chronicles'
 
@@ -79,6 +82,7 @@ playerPartyCount = 'playerPartyCount'
 speciesMask = 'speciesMask'
 moveMask = 'moveMask'
 ppMask = 'ppMask'
+heldItemMask = 'heldItemMask'
 battleMons = 'battleMons'
 battleLayout = 'battleMonLayout'
 battlerPositions = 'battlerPositions'
@@ -95,6 +99,7 @@ staticSaveBlocks = 'staticSaveBlocks'
 bagPockets = 'bagPockets'
 bagOrder = 'bagPocketOrder'
 bagCount = 'bagPocketCount'
+bagCapacity16 = 'bagCapacity16'
 dexSeenCopy1 = 'pokedex.flags.seenCopies.0'
 dexSeenCopy2 = 'pokedex.flags.seenCopies.1'
 dexBlock = 'pokedex.flags.block'
@@ -322,6 +327,7 @@ saveBlock1PosOff = 'saveBlock1PosOff'
 playerGenderOff = 'playerGenderOff'
 frameCounterOff = 'frameCounterOff'
 mapSecWide = 'mapSecWide'
+mapTypeOff = 'mapTypeOff'
 monIconPacked = 'monIconPacked'
 extraItemIconTable = 'extraItemIconTable'
 extraItemFirst = 'extraItemFirst'
@@ -429,6 +435,38 @@ values = { partyMenu = 0x0203B0A0 }
 [config.ultra_violet]
 name = 'ULTRA_VIOLET'
 parts = ['ram', 'foes', 'dex', 'guide', 'battle', 'icons', 'engine', 'boxes', 'dexsec']
+values = { partyMenu = 0x0203B0A0 }
+
+# PokeDaisy 1.7.0's FireRed hacks edited in place (Clover, Elysium, Crystal Advance Redux): Ultra Violet's RAM.
+[config.clover]
+name = 'CLOVER'
+parts = ['ram', 'foes', 'dex', 'guide', 'battle', 'icons', 'engine', 'boxes', 'dexsec']
+values = { partyMenu = 0x0203B0A0 }
+
+[config.elysium_a]
+name = 'ELYSIUM_A'
+parts = ['ram', 'foes', 'dex', 'guide', 'battle', 'icons', 'engine', 'boxes', 'dexsec']
+values = { partyMenu = 0x0203B0A0 }
+
+[config.elysium_b]
+name = 'ELYSIUM_B'
+parts = ['ram', 'foes', 'battle', 'icons', 'engine', 'boxes']
+values = { partyMenu = 0x0203B0A0 }
+
+[config.crystal_advance_redux]
+name = 'CRYSTAL_ADVANCE_REDUX'
+parts = ['ram', 'foes', 'battle', 'icons', 'engine', 'boxes']
+values = { partyMenu = 0x0203B0A0 }
+
+# Rhythm (CFRU on FireRed rev 0, PokeDaisy 1.7.0): rev 0's RAM, its own icon tables.
+[config.rhythm]
+name = 'RHYTHM'
+parts = ['ram', 'foes', 'battle', 'icons', 'engine', 'boxes']
+values = { partyMenu = 0x0203B0A0 }
+
+[config.rhythm_v1_6_0]
+name = 'RHYTHM_V1_6_0'
+parts = ['ram', 'foes', 'battle', 'icons', 'engine', 'boxes']
 values = { partyMenu = 0x0203B0A0 }
 
 [config.rocket_edition]
@@ -657,6 +695,16 @@ name = 'MOEMON_QUETZAL_V0_8_4_ES'
 parts = ['ram', 'foes', 'icons', 'dex', 'guide', 'battle', 'engine', 'boxes']
 
 # pokeemerald-expansion family (and Recharged Yellow): PARTY / BAG / BATTLE from RAM, party and bag icons from the ROM.
+# Epsilon Emerald (PokeDaisy 1.7.0): its own RAM and battle engine (expansion's battle mons); its packed bag is read by
+# pd_game.c's PACKED_BAGS (pd_packed_bag_gen.c). No party icons yet (its palettes are laid out its own way).
+[config.epsilon_emerald]
+name = 'EPSILON_EMERALD'
+parts = ['ram', 'foes', 'battle', 'engine']
+
+[config.epsilon_emerald_v1_0_3]
+name = 'EPSILON_EMERALD_V1_0_3'
+parts = ['ram', 'foes', 'battle', 'engine']
+
 [config.recharged_emerald_v2_2_5]
 name = 'RECHARGED_EMERALD_V2_2_5'
 parts = ['ram', 'foes', 'icons', 'dex', 'guide', 'battle', 'engine', 'boxes']
@@ -925,6 +973,42 @@ name = 'UNBOUND_ES'
 parts = ['ram', 'foes', 'dex', 'card', 'guide', 'battle', 'icons', 'engine', 'boxes']
 values = { partyMenu = 0x0203B0A0, partyMenuGrid = true, monIconTable = 0x09A217FC, monIconRecord = true, itemIconTable = 0x0825A554 }
 
+# Builds of known games and hacks PokeDaisy 1.7.0 reads that the desktop didn't yet (the "Support every game" work).
+# German Quetzal v017, German SoulGold Alpha 1 and Dragonsden v3.1 read their base build's tables. Crestfall, Petalburg
+# Dynasty 1.11.1, German Heart and Soul and Mercury have no [text.*]: pd_game.c reads their names from the cart
+# (pd_rom_text.c).
+[config.quetzal_de_v1]
+name = 'QUETZAL_DE_V1'
+parts = ['ram', 'foes', 'icons', 'dex', 'guide', 'battle', 'engine', 'boxes']
+
+[config.soulgold_v1_2_de_alpha1]
+name = 'SOULGOLD_V1_2_DE_ALPHA1'
+parts = ['ram', 'foes', 'icons', 'dex', 'card', 'guide', 'battle', 'engine', 'boxes']
+
+[config.team_rocket_v3_1]
+name = 'TEAM_ROCKET_V3_1'
+parts = ['ram', 'foes', 'icons', 'dex', 'guide', 'battle', 'engine', 'boxes']
+
+[config.amethyst_v1_4_3b]
+name = 'AMETHYST_V1_4_3B'
+parts = ['ram', 'foes', 'dex', 'guide', 'battle', 'icons', 'engine', 'boxes']
+values = { partyMenu = 0x0203B0A0, partyMenuGrid = true }
+
+[config.heart_and_soul_de]
+name = 'HEART_AND_SOUL_DE'
+parts = ['ram', 'foes', 'icons', 'battle', 'engine']
+
+[config.crestfall]
+name = 'CRESTFALL'
+parts = ['ram', 'foes', 'icons', 'battle', 'engine']
+
+[config.petalburg_dynasty]
+name = 'PETALBURG_DYNASTY'
+parts = ['ram', 'foes', 'icons', 'battle', 'engine']
+
+[config.mercury_de_b28]
+name = 'MERCURY_DE_B28'
+parts = ['ram', 'foes', 'icons', 'battle', 'engine']
 
 [text.gaia_v3_2]
 species = 'speciesNamesGaia'
@@ -1371,6 +1455,65 @@ genderRatios = 'fireRedHackAshGray.genderRatios'
 mapsecs = 'mapSecData + fireRedHackAshGray.mapSecs'
 mapsecsRom = true
 
+# Their own names (Clover's and Crystal Advance Redux's whole, mixed-case tables; Elysium's renames in capitals).
+[text.clover]
+species = 'fireRedHackClover.species'
+items = 'fireRedHackClover.items'
+moves = 'fireRedHackClover.moves'
+typeNames = 'typeNames + fireRedHackClover.typeNames'
+typeChart = 'typeEffectiveness + fireRedHackClover.typeChart'
+speciesTypes = 'speciesTypeData + fireRedHackClover.types'
+mapsecs = 'mapSecData + fireRedHackClover.mapSecs'
+mapsecsRom = true
+
+[text.elysium_a]
+species = 'UPPER speciesNames + fireRedHackElysiumA.species'
+items = 'UPPER itemNames + fireRedHackElysiumA.items'
+moves = 'UPPER moveData + fireRedHackElysiumA.moves'
+typeNames = 'typeNames + fireRedHackElysiumA.typeNames'
+typeChart = 'typeEffectiveness + fireRedHackElysiumA.typeChart'
+speciesTypes = 'speciesTypeData + fireRedHackElysiumA.types'
+mapsecs = 'mapSecData + fireRedHackElysiumA.mapSecs'
+mapsecsRom = true
+
+[text.elysium_b]
+species = 'UPPER speciesNames + fireRedHackElysiumB.species'
+items = 'UPPER itemNames + fireRedHackElysiumB.items'
+moves = 'UPPER moveData + fireRedHackElysiumB.moves'
+typeNames = 'typeNames + fireRedHackElysiumB.typeNames'
+typeChart = 'typeEffectiveness + fireRedHackElysiumB.typeChart'
+speciesTypes = 'speciesTypeData + fireRedHackElysiumB.types'
+mapsecs = 'mapSecData + fireRedHackElysiumB.mapSecs'
+mapsecsRom = true
+
+[text.crystal_advance_redux]
+species = 'fireRedHackCrystalAdvanceRedux.species'
+items = 'fireRedHackCrystalAdvanceRedux.items'
+moves = 'fireRedHackCrystalAdvanceRedux.moves'
+typeNames = 'typeNames + fireRedHackCrystalAdvanceRedux.typeNames'
+typeChart = 'typeEffectiveness + fireRedHackCrystalAdvanceRedux.typeChart'
+speciesTypes = 'speciesTypeData + fireRedHackCrystalAdvanceRedux.types'
+mapsecs = 'mapSecData + fireRedHackCrystalAdvanceRedux.mapSecs'
+mapsecsRom = true
+
+[text.rhythm]
+species = 'speciesNamesRhythm'
+items = 'itemNamesRhythm'
+moves = 'moveDataRhythm'
+speciesTypes = 'speciesTypeDataRhythm'
+genderRatios = 'genderRatiosRhythm'
+mapsecs = 'mapSecDataRhythm'
+mapsecsRom = true
+
+[text.rhythm_v1_6_0]
+species = 'speciesNamesRhythmV160'
+items = 'itemNamesRhythm'
+moves = 'moveDataRhythm'
+speciesTypes = 'speciesTypeDataRhythmV160'
+genderRatios = 'genderRatiosRhythmV160'
+mapsecs = 'mapSecDataRhythm'
+mapsecsRom = true
+
 [text.rocket_edition]
 species = 'fireRedHackRocketEdition.species'
 items = 'fireRedHackRocketEdition.items'
@@ -1411,6 +1554,26 @@ speciesTypes = 'speciesTypeData + speciesTypesUltraViolet'
 mapsecs = 'mapSecData + mapSecNamesUltraViolet'
 
 # Recharged Emerald lays its renamed species / moves / items and re-typed species over Emerald's (ActiveTables' emeraldHackFor).
+[text.epsilon_emerald]
+species = 'speciesNamesEpsilonEmerald'
+items = 'itemNamesEpsilonEmerald'
+moves = 'movesEpsilonEmerald'
+typeNames = 'typeNames + hackTextEpsilonEmerald.typeNames'
+typeChart = 'typeChartEpsilonEmerald'
+speciesTypes = 'speciesTypeData + speciesTypesEpsilonEmerald'
+genderRatios = 'hackTextEpsilonEmerald.genderRatios'
+mapsecs = 'mapSecData + hackTextEpsilonEmerald.mapSecs'
+
+[text.epsilon_emerald_v1_0_3]
+species = 'speciesNamesEpsilonEmerald'
+items = 'itemNamesEpsilonEmerald'
+moves = 'movesEpsilonEmerald'
+typeNames = 'typeNames + hackTextEpsilonEmerald.typeNames'
+typeChart = 'typeChartEpsilonEmerald'
+speciesTypes = 'speciesTypeData + speciesTypesEpsilonEmerald'
+genderRatios = 'hackTextEpsilonEmerald.genderRatios'
+mapsecs = 'mapSecData + hackTextEpsilonEmerald.mapSecs'
+
 [text.recharged_emerald_v2_2_5]
 species = 'speciesNames + hackTextRechargedEmerald.species'
 items = 'itemNames + hackTextRechargedEmerald.items'
@@ -1815,3 +1978,39 @@ genderRatios = 'genderRatiosUnbound'
 mapsecs = 'mapSecDataUnbound'
 mapsecsRom = true
 
+[text.quetzal_de_v1]
+species = 'speciesNamesQuetzal'
+items = 'itemNamesQuetzal'
+moves = 'moveDataQuetzal'
+typeNames = 'typeNamesQuetzal'
+typeChart = 'typeEffectivenessQuetzal'
+speciesTypes = 'speciesTypeDataQuetzal'
+genderRatios = 'genderRatiosQuetzal'
+mapsecs = 'mapSecDataQuetzal'
+
+[text.soulgold_v1_2_de_alpha1]
+species = 'speciesNamesSoulGold'
+items = 'itemNamesSoulGold'
+moves = 'moveDataSoulGold'
+typeNames = 'typeNamesSoulGold'
+typeChart = 'typeEffectivenessSoulGold'
+speciesTypes = 'speciesTypeDataSoulGold'
+genderRatios = 'genderRatiosSoulGold'
+mapsecs = 'mapSecDataSoulGold'
+
+[text.team_rocket_v3_1]
+species = 'speciesNamesTeamRocketV3'
+items = 'itemNamesTeamRocketV3'
+moves = 'moveDataTeamRocketV3'
+typeNames = 'typeNamesTeamRocketV3'
+typeChart = 'typeEffectivenessTeamRocketV3'
+speciesTypes = 'speciesTypeDataTeamRocketV3'
+genderRatios = 'genderRatiosTeamRocketV3'
+mapsecs = 'mapSecDataTeamRocketV3'
+
+[text.amethyst_v1_4_3b]
+species = 'speciesNamesAmethystV141'
+items = 'itemNamesAmethystV141'
+moves = 'moveDataAmethyst'
+genderRatios = 'genderRatiosAmethystV141'
+mapsecsRom = true

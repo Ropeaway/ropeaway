@@ -381,6 +381,24 @@ and reopen the page. Left out: IN A GAME (no such setting), TAB BAR and HOME (th
 also break headless scripts that touch setup-done), and an in-game entry. Headless: `POCKET_MENU_KEYS="YA"` opens it
 (CUSTOMIZE is SETTINGS' first row). Test: `linux-customize-test`.
 
+## DS RESOLUTION (desktop, melonDS)
+
+`MelonCore::setResolution` swaps melonDS's renderer between frames: `SoftRenderer` (threaded off, as at boot) or its
+own desktop `GLRenderer` (`SetRenderSettings(false, scale)`), built with `ENABLE_OGLRENDERER` and glad from melonDS's
+tree (`MELONDS_GL_HEADER` is defined in build.cmake: the header's default doesn't expand). The GL context is a hidden
+SDL window's 3.2 core one (`GlContext`), made current around `RunFrame`, renderer swaps, states and the destructor,
+the previous context (the host's SDL_Renderer, if it's GL) made current again after; the GL attributes are put back.
+After a frame `readScreens` binds the compositor's output (`BindOutputTexture(FrontBuffer)`, 256s x 386s, top screen
+first, 2s padding rows) to an FBO and `glReadPixels` it as GL_RGBA (melonDS keeps xRGB byte order, so the words come
+out ARGB), splits the screens into `framebufferHi`, and samples each DS pixel's middle texel for the 1x `framebuffer()`
+every reader uses. EXPAND (`wideEnable`) forces 1x: pk_nds_wide reads the software renderer's frame. The frontend
+(`drawDs`) draws the hi texture (linear, no SHADER / COLORS) for the top and touch screens in their boxes; halves,
+pieces and TOUCH WINDOW stay 1x. `ds-settings.ini` `resolution=1..8`, `POCKET_DS_RESOLUTION` overrides it headless.
+The DS SET rows take a NEW tag now: `ui_row` draws one for a label starting with `PD_MENU_NEW`. Headless with GL:
+`SDL_VIDEODRIVER=offscreen` (Mesa EGL), which the frontend now counts as headless (no focus pause). Test:
+`ds-resolution` (`linux/melonds/test_resolution.cpp`). Not ported: upstream's own compositor (EXPAND drawn on the GPU),
+PBO readback.
+
 ## Mystery Dungeon: Red Rescue Team (desktop)
 
 `3ds/core/pd_pmd.c` is upstream's PmdReader / PmdArt in C, `pd_ui_pmd.c` its four tabs. `identify()` sends a

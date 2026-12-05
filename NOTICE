@@ -63,7 +63,9 @@ The app shows every license below in full under Settings > LICENSES.
   with its bundled FatFs (ChaN, FatFs license), Teakra (MIT), xxHash (Yann
   Collet, BSD 2-Clause; third_party/licenses/xxHash-BSD-2-Clause.txt),
   tiny-AES-c (The Unlicense), SHA-1 by Steve Reid (public domain), blip_buf
-  (GNU LGPL 2.1) and Dolphin's ARM64 emitter (GNU GPL 2.0 or later).
+  (GNU LGPL 2.1), Dolphin's ARM64 emitter (GNU GPL 2.0 or later) and, for
+  the desktop's DS RESOLUTION, its OpenGL renderer with the glad loader it
+  ships (generated code, public domain; Khronos' khrplatform.h, MIT-style).
 - Azahar (third_party/azahar), Copyright (C) Citra Emulator Project / Azahar
   Emulator Project, GNU GPL 2.0 or later - https://github.com/azahar-emu/azahar
   (source: the submodule's pinned commit, with PokeDaisy's changes in

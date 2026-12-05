@@ -70,6 +70,14 @@ struct DsCore {
   // pk_ndsm_set_cheats; an empty list clears them. False where the core has no Action Replay engine (DSperate).
   virtual bool cheatsSupported() const { return false; }
   virtual void setCheats(const std::vector<std::vector<uint32_t>>& codes) { (void) codes; }
+  // DS RESOLUTION (melonDS only: its OpenGL renderer): the 3D drawn at [scale] (2-8) times the DS's pixels, 1 the
+  // software renderer. Between frames. Returns the scale now in effect: 1 while EXPAND draws (its margins come from the
+  // software renderer's frame) or where OpenGL 3.2 can't start. resolutionSupported: -1 not tried yet, 0 no, 1 yes.
+  virtual int setResolution(int scale) { (void) scale; return 1; }
+  virtual int resolutionSupported() const { return 0; }
+  // A screen at the scale in effect (ARGB, w x h, valid until the next frame), or null at 1x: framebuffer() is always
+  // the 1x picture (every read of the screen uses it).
+  virtual const uint32_t* framebufferHi(int screen, int* w, int* h) { (void) screen; (void) w; (void) h; return nullptr; }
 };
 
 std::unique_ptr<DsCore> ds_core_create();
