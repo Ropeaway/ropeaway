@@ -184,8 +184,9 @@ static void test_names(void) {
 }
 
 static void test_store(void) {
-  char root[] = "/tmp/pd-myfonts-XXXXXX";
-  assert(mkdtemp(root));
+  char root[160];
+  snprintf(root, sizeof root, "%s/pd-myfonts-XXXXXX", pocket_temp_root());
+  assert(pocket_mkdtemp(root));
   char src[1100], bad[1100], path[1200], file[64], err[96] = "";
   assert(my_fonts_load(root) == 0 && !my_fonts_count());
 

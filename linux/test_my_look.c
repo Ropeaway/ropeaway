@@ -72,8 +72,9 @@ static bool exists_in(const char *root, const char *name) {
 }
 
 static void test_store(void) {
-  char root[] = "/tmp/pd-mylook-XXXXXX";
-  assert(mkdtemp(root));
+  char root[160];
+  snprintf(root, sizeof root, "%s/pd-mylook-XXXXXX", pocket_temp_root());
+  assert(pocket_mkdtemp(root));
   char src[1100], bad[1100], tiny[1100], other[1100];
   snprintf(src, sizeof src, "%s/photo.png", root); // a BMP named .png: the kind goes by its bytes
   snprintf(bad, sizeof bad, "%s/notes.png", root);
@@ -198,8 +199,9 @@ static void test_settings(void) {
   assert(!strcmp(pd_look_bg_name(PD_LOOK_BG_SAME_AS_APP), "SAME AS APP"));
   assert(!strcmp(pd_side_bars_name(PD_SIDE_BARS_PICTURES), "MY PICTURES"));
 
-  char dir[] = "/tmp/pd-mylookset-XXXXXX";
-  assert(mkdtemp(dir));
+  char dir[160];
+  snprintf(dir, sizeof dir, "%s/pd-mylookset-XXXXXX", pocket_temp_root());
+  assert(pocket_mkdtemp(dir));
   char ini[1100];
   snprintf(ini, sizeof ini, "%s/settings.ini", dir);
   struct pd_settings st, back;

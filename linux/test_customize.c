@@ -10,6 +10,8 @@
 #include "pd_style.h"
 #include "pd_ui.h"
 
+#include "pocket_os.h"
+
 #include <assert.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -115,8 +117,9 @@ static void test_choices(void) {
 }
 
 static void test_fonts(void) {
-  char root[] = "/tmp/pd-customize-XXXXXX";
-  assert(mkdtemp(root));
+  char root[160];
+  snprintf(root, sizeof root, "%s/pd-customize-XXXXXX", pocket_temp_root());
+  assert(pocket_mkdtemp(root));
   my_fonts_load(root);
   struct pd_settings st;
   pd_settings_defaults(&st);

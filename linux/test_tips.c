@@ -9,6 +9,8 @@
 #include "pd_ui_internal.h"
 #include "../3ds/desktop/pd_png.h"
 
+#include "pocket_os.h"
+
 #include <assert.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -145,8 +147,9 @@ static void test_session_settle(void) {
 }
 
 static void test_file(void) {
-    char dir[] = "/tmp/pd-tips-XXXXXX";
-    assert(mkdtemp(dir));
+    char dir[160];
+    snprintf(dir, sizeof dir, "%s/pd-tips-XXXXXX", pocket_temp_root());
+    assert(pocket_mkdtemp(dir));
     char path[256];
     snprintf(path, sizeof path, "%s/tips.ini", dir);
     struct pd_tips t;
@@ -238,8 +241,9 @@ static void test_setting(void) {
     struct pd_settings st;
     pd_settings_defaults(&st);
     assert(st.tips);
-    char dir[] = "/tmp/pd-tipset-XXXXXX";
-    assert(mkdtemp(dir));
+    char dir[160];
+    snprintf(dir, sizeof dir, "%s/pd-tipset-XXXXXX", pocket_temp_root());
+    assert(pocket_mkdtemp(dir));
     char path[256];
     snprintf(path, sizeof path, "%s/settings.ini", dir);
     st.tips = false;
