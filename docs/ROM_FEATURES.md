@@ -116,6 +116,7 @@ change to any of the places listed under "Where it's decided" updates its rows h
 | Ceruleum | 1.1.1 (2 builds) ³⁶ | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
 | RecordKeepers | 1.2.1 ³⁶ | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
 | Oops All Eevees! | 1.3.2 ³⁶ | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
+| Aesthetic Red (desktop only) | 1.1 Final | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
 | PokeDaisy 1.7.0 builds | Emerald (MWisBest's RTC + RNG fix), Amethyst 1.4.3 (current download), Quetzal DE v0.17, SoulGold 1.2 DE Alpha 1, Team Rocket Dragonsden 3.1, Heart and Soul DE, Petalburg Dynasty 1.11.1, Crestfall 2.0.0, Mercury DE Beta 28, Clover 1.3.3, Elysium 2.5.0 A / B, Crystal Advance Redux, Rhythm 1.4.0 / 1.6.0, Epsilon Emerald 1.0.0 / 1.0.3 ³⁷ | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
 | Wishes of Tomorrow | 1.2.6 | — | ✅ ²¹ | ✅ ²¹ | ✅ ²¹ | — | — | — | — | — | — ²¹ | — | — | — | — | — | — |
 | Unknown FireRed / Emerald hacks edited in place | any (proven by code) | ◐ ³⁰ | ◐ ³⁰ | ◐ ³⁰ | ◐ ³⁰ | — | — | — | ◐ ³⁰ | ◐ ³⁰ | — | — | — | — | — | — | — |

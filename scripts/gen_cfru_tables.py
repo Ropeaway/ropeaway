@@ -154,6 +154,27 @@ GAMES = {
                     items={1: "Master Ball", 13: "Potion", 740: "Gay Scarf", 256: "Trans Scarf"},
                     mapsecs={0x58: "Pallet Town", 0x59: "Viridian City"}),
     ),
+    # Pokemon Aesthetic Red v1.1 Final (2025-12-30; a visual and musical overhaul of FireRed on CFRU with DPE and Leon's
+    # ROM base items, over FireRed 1.0 "1636"). FireRed 1.0's literal pools say: gSpeciesNames 0x0961849C (40 refs, pool
+    # 0x08000144), gBaseStats 0x099786A0 (56), gMoveNames 0x094B0E44 (13 bytes, 32 refs; no long-name table), gBattleMoves
+    # 0x094BE470 (137; real moves end at DRAGON ENERGY 739, Z-moves after), gItems 0x093C0000 (15; unused slots "Free
+    # SpaceNN"), sMapNames retail's (Kanto's names kept). Its own typings (Bulbasaur pure Grass, Charizard Fire / Dragon).
+    "aesthetic_red": dict(
+        suffix="AestheticRed",
+        label="Pokemon Aesthetic Red v1.1",
+        sha1="df958f9d667b4c06c0189ed26e58435ae5de069a",
+        species_names=0x0961849C, species_max=1268,
+        base_stats=0x099786A0,
+        move_names=0x094B0E44, move_name_len=13, battle_moves=0x094BE470, moves_max=739,
+        items=0x093C0000, items_max=2000, item_skip="Free Space",
+        gender=True,
+        map_names=0x083F1CAC,
+        checks=dict(species={1: "Bulbasaur", 25: "Pikachu", 151: "Mew", 152: "Chikorita", 251: "Celebi", 277: "Treecko"},
+                    types={1: (12, 12), 4: (10, 10), 6: (10, 16), 25: (13, 13), 35: (23, 23)},
+                    moves={1: ("Pound", 0, 40), 7: ("Fire Punch", 10, 75), 33: ("Tackle", 0, 40), 45: ("Growl", 0, 0)},
+                    items={1: "Master Ball", 13: "Potion", 184: "Soothe Bell", 262: "Old Rod", 700: "Eviolite"},
+                    mapsecs={0x58: "Pallet Town", 0x59: "Viridian City"}),
+    ),
     # Pokemon Gaia v3.2 (its species names have their own generator, gen_gaia_species.py; only the moves come from here): FireRed
     # 1.0's literal pools say gMoveNames 0x08905C00 (13-byte names, all 32 refs) and gBattleMoves 0x08900000 (135 of 137), moves
     # to ICICLE CRASH, 510; gBaseStats 0x08ACD000 (56), gItems retail's. Past FireRed's 354 its moves read "Move#N" in battle
