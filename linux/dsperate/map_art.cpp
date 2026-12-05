@@ -432,6 +432,30 @@ DsOrigin ds_read_origin(const std::vector<uint8_t>& rom){
   return o;
 }
 
+DsOrigin ds_read_sacred(const std::vector<uint8_t>& rom){
+  // NdsArt.readSacredGold: HeartGold's message archive (species 237, moves 750, items 222), the personal records' types
+  // at 6 / 7 and the move records' power at 3, type at 4. Gen 4's 17 types and chart are kept (v1.05 has no Fairy).
+  DsOrigin o;
+  o.lastSpecies=493;
+  try{
+    const auto messages=file(rom,"/a/0/2/7");
+    o.species=dex_text(member(messages,237),false,600);
+    o.moves=dex_text(member(messages,750),false,600);
+    o.items=dex_text(member(messages,222),false,600);
+    const auto personal=file(rom,"/a/0/0/2");
+    o.speciesTypes.assign(494,{255,255});
+    for(int id=1;id<=493;++id){
+      try{const auto p=member(personal,id);if(p.size()>=8)o.speciesTypes[id]={p[6],p[7]};}catch(const std::exception&){}
+    }
+    const auto moves=file(rom,"/a/0/1/1");
+    o.moveMeta.assign(std::max<size_t>(o.moves.size(),u16(moves,24)),{255,0});
+    for(size_t id=1;id<o.moveMeta.size();++id){
+      try{const auto m=member(moves,unsigned(id));if(m.size()>=5)o.moveMeta[id]={m[4],m[3]};}catch(const std::exception&){}
+    }
+  }catch(const std::exception& e){std::fprintf(stderr,"Sacred Gold tables: %s\n",e.what());o.species.clear();}
+  return o;
+}
+
 DsOrigin ds_read_heartfelt(const std::vector<uint8_t>& rom){
   DsOrigin o;
   o.lastSpecies=dsHeartfeltLastSpecies;

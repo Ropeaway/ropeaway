@@ -199,6 +199,7 @@ bool ds_fly_unlocked(const DsCompanion& s,const DsFlySpot& spot){
 
 std::vector<DsGuideSpot> ds_guide_spots(DsGame game,int species,bool soulSilver){
   using namespace ds_guide_data;
+  if(game==DsGame::Johto && ds_sacred() && !ds_origin() && !ds_heartfelt())return {};
   if(const auto* o=origin_wild(game)){
     std::vector<DsGuideSpot> result;
     for(int map=0;map<int(o->mapWild.size());++map)for(int time=0;time<3;++time){
@@ -470,6 +471,7 @@ std::vector<GuideRow> boss_rows(const DsCompanion& s,const BossTeam (&teams)[N],
 
 std::vector<GuideRow> ds_guide_rows(const DsCompanion& s,GuidePage page,bool soulSilver){
   using namespace ds_guide_data;
+  if(s.game==DsGame::Johto && ds_sacred() && !ds_origin() && !ds_heartfelt())return {};  // Sacred Gold: its own wild sets
   if(s.game==DsGame::Platinum && ds_diamond())return {};  // Diamond / Pearl: their wild sets and trainers aren't mapped
   if(page==GuidePage::NextBoss){
     if(s.eventFlags.empty())return {};

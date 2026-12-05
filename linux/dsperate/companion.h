@@ -52,6 +52,12 @@ const DsOrigin* ds_renegade();
 // Diamond / Pearl (USA rev 5, ADAE / APAE): Platinum's reader on their own save (upstream's GEN4_DIAMOND_US: sSaveDataPtr
 // 0x021C59C8, the body 0x214 in; trainer 0x64, party 0x90, bag 0x624, Location 0x1238). PARTY, BAG and the trainer's
 // facts, the place from their own map headers; no DEX, GUIDE, Town Map or battle reads yet, as on Android.
+// Sacred Gold / Storm Silver (Drayano's v1.05, ds_sacred_cart: HeartGold / SoulSilver USA's header, ARM9 packed again
+// to 0xBA148 bytes, the file name table at 0xE6A00): HeartGold's reader and RAM, their names, types and moves from the
+// cart (ds_read_sacred, map_art.h). No GUIDE: their wild creatures and trainers are their own.
+void ds_set_sacred(const DsOrigin* data);
+const DsOrigin* ds_sacred();
+bool ds_sacred_cart(const uint8_t* rom,size_t size);
 void ds_set_diamond(int which);  // 0 off, 1 Diamond, 2 Pearl
 int ds_diamond();
 bool ds_diamond_cart(const uint8_t* rom,size_t size);
