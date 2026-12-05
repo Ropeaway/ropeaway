@@ -1,5 +1,8 @@
 """Build an original, logo-free NDS test cart: ARM9 fills VRAM green, ARM7 waits on VBlank interrupts.
 
+With --3d the ARM9 draws a red triangle on a blue backdrop with the 3D engine instead, on the top screen, every frame
+(DS RESOLUTION's test: melonDS's OpenGL renderer against its software one).
+
 No game, firmware, BIOS or Nintendo header logo is copied. ARM instructions
 are emitted directly so this diagnostic does not need a devkitARM install.
 """
@@ -8,7 +11,48 @@ import struct
 import sys
 
 
-def diagnostic():
+def arm9_3d():
+    """The 3D engine on the top screen: a red triangle over a blue clear colour, sent again after each SWAP_BUFFERS."""
+    words, literals = [], []
+
+    def load(register, value):
+        literals.append((len(words), register, value))
+        words.append(0)
+
+    def store(address, value):
+        load(0, address)
+        load(1, value)
+        words.append(0xe5801000)  # str r1, [r0]
+
+    store(0x04000304, 0x820F)      # POWCNT1: LCDs, 2D A, 3D render and geometry, 2D B; engine A on the top screen
+    store(0x04000000, 0x00010108)  # DISPCNT: graphics display, BG0 on, BG0 is the 3D
+    store(0x04000060, 0)           # DISP3DCNT: no textures, no fog
+    store(0x04000350, 0x001F7C00)  # CLEAR_COLOR: opaque blue
+    store(0x04000354, 0x7FFF)      # CLEAR_DEPTH: the far plane
+    store(0x04000580, 0xBFFF0000)  # VIEWPORT: (0, 0) to (255, 191)
+    store(0x04000440, 0)           # MTX_MODE: projection
+    store(0x04000454, 0)           # MTX_IDENTITY
+    store(0x04000440, 2)           # MTX_MODE: position and vector
+    store(0x04000454, 0)           # MTX_IDENTITY
+    loop = len(words)
+    store(0x040004A4, 0x001F00C0)  # POLYGON_ATTR: opaque, both faces
+    store(0x04000500, 0)           # BEGIN_VTXS: triangles
+    store(0x04000480, 0x001F)      # COLOR: red
+    for x, y in [(-0xCCC, -0xCCC), (0xCCC, -0xCCC), (0, 0xCCC)]:  # 1.3.12 fixed point: (-0.8, -0.8) ...
+        store(0x0400048C, (x & 0xFFFF) | (y & 0xFFFF) << 16)
+        store(0x0400048C, 0)       # z 0
+    store(0x04000504, 0)           # END_VTXS
+    store(0x04000540, 0)           # SWAP_BUFFERS (the next command waits for VBlank)
+    words.append(0xea000000 | ((loop - len(words) - 2) & 0xFFFFFF))  # b loop
+    for index, register, value in literals:
+        distance = (len(words) - index) * 4 - 8
+        assert distance < 4096
+        words[index] = 0xe59f0000 | register << 12 | distance
+        words.append(value)
+    return struct.pack('<' + 'I' * len(words), *words)
+
+
+def diagnostic(three_d=False):
     words, literals = [], []
 
     def load(register, value):
@@ -35,7 +79,7 @@ def diagnostic():
         distance = (len(words) - index) * 4 - 8
         words[index] = 0xe59f0000 | register << 12 | distance
         words.append(value)
-    arm9 = struct.pack('<' + 'I' * len(words), *words)
+    arm9 = arm9_3d() if three_d else struct.pack('<' + 'I' * len(words), *words)
     arm7 = arm7_code()
     rom = bytearray(0x10000)
     rom[:12] = b'PD DS TEST  '
@@ -87,4 +131,4 @@ def arm7_code():
 
 
 if __name__ == '__main__':
-    Path(sys.argv[1]).write_bytes(diagnostic())
+    Path(sys.argv[1]).write_bytes(diagnostic('--3d' in sys.argv[2:]))

@@ -14,6 +14,7 @@ feature (dated at app start, `Prefs.newFeatureSince`), then goes by itself.
 The desktop companion (`3ds/core`) has its own NEW tags: add the feature's id to `enum pd_new_feature` and its key to
 `KEYS` in `3ds/core/pd_new.c`, then draw `ui_new_badge(c, x, rowY, label)` on its row when
 `host->newTags >> PD_NEW_<ID> & 1` (`newTags` and `pd_new_tags` are `unsigned long long` since CUSTOMIZE took the
-33rd bit: write `1ull <<`, never `1u <<`, for an id past 31). The host dates each id on the first launch that has it (`DATA/new.ini`,
+33rd bit: write `1ull <<`, never `1u <<`, for an id past 31). A host's own option rows (`pd_option_row`, the DS game's SETTINGS) get the tag from a label starting with
+`PD_MENU_NEW`, which `ui_row` draws as the menus do. The host dates each id on the first launch that has it (`DATA/new.ini`,
 `pd_new_tags`) and tags it for `PD_NEW_DAYS` (7) days, like `NewFeatures`. A feature ported from Android counts as
 new on the desktop.
