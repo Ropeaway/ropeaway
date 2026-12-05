@@ -207990,3 +207990,48 @@ const struct pd_text pd_text_unbound_es = {
     .mapsecs = pd_mapSecDataUnbound, .mapsecsCount = 197,
     .mapsecsRom = true,
 };
+
+const struct pd_text pd_text_quetzal_de_v1 = {
+    .species = pd_speciesNamesQuetzal, .speciesCount = 1529,
+    .items = pd_itemNamesQuetzal, .itemsCount = 890,
+    .moves = pd_moveDataQuetzal, .movesCount = 849,
+    .typeNames = pd_typeNamesQuetzal, .typeNamesCount = 19,
+    .typeChart = pd_typeEffectivenessQuetzal, .typeChartCount = 120,
+    .speciesTypes = pd_speciesTypeDataQuetzal, .speciesTypesCount = 1529,
+    .genderRatios = pd_genderRatiosQuetzal, .genderRatiosCount = 1529,
+    .mapsecs = pd_mapSecDataQuetzal, .mapsecsCount = 469,
+};
+
+const struct pd_text pd_text_soulgold_v1_2_de_alpha1 = {
+    .species = pd_speciesNamesSoulGold, .speciesCount = 1578,
+    .items = pd_itemNamesSoulGold, .itemsCount = 930,
+    .moves = pd_moveDataSoulGold, .movesCount = 936,
+    .typeNames = pd_typeNamesSoulGold, .typeNamesCount = 20,
+    .typeChart = pd_typeEffectivenessSoulGold, .typeChartCount = 120,
+    .speciesTypes = pd_speciesTypeDataSoulGold, .speciesTypesCount = 1578,
+    .genderRatios = pd_genderRatiosSoulGold, .genderRatiosCount = 1578,
+    .mapsecs = pd_mapSecDataSoulGold, .mapsecsCount = 314,
+};
+
+const struct pd_text pd_text_team_rocket_v3_1 = {
+    .species = pd_speciesNamesTeamRocketV3, .speciesCount = 1698,
+    .items = pd_itemNamesTeamRocketV3, .itemsCount = 1049,
+    .moves = pd_moveDataTeamRocketV3, .movesCount = 935,
+    .typeNames = pd_typeNamesTeamRocketV3, .typeNamesCount = 20,
+    .typeChart = pd_typeEffectivenessTeamRocketV3, .typeChartCount = 120,
+    .speciesTypes = pd_speciesTypeDataTeamRocketV3, .speciesTypesCount = 1698,
+    .genderRatios = pd_genderRatiosTeamRocketV3, .genderRatiosCount = 1698,
+    .mapsecs = pd_mapSecDataTeamRocketV3, .mapsecsCount = 484,
+};
+
+const struct pd_text pd_text_amethyst_v1_4_3b = {
+    .species = pd_speciesNamesAmethystV141, .speciesCount = 1294,
+    .items = pd_itemNamesAmethystV141, .itemsCount = 723,
+    .moves = pd_moveDataAmethyst, .movesCount = 829,
+    .typeNames = 0, .typeNamesCount = 0,
+    .typeChart = 0, .typeChartCount = 0,
+    .speciesTypes = 0, .speciesTypesCount = 0,
+    .genderRatios = pd_genderRatiosAmethystV141, .genderRatiosCount = 1294,
+    .mapsecs = 0, .mapsecsCount = 0,
+    .mapsecsRom = true,
+};

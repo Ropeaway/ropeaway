@@ -9,6 +9,7 @@
 #include "pd_gb.h"
 #include "pd_games.h"
 #include "pd_randomized.h"
+#include "pd_rom_text.h"
 #include "pd_sha1.h"
 
 // The configs come from gamedata/ (gamedata/targets/3ds.toml picks the fields
@@ -17,6 +18,12 @@ const struct pd_party_layout pd_party_layout_vanilla = {
     .size = 100, .status = 0x50, .level = 0x54, .hp = 0x56, .maxHp = 0x58, .flags = 0x13, .eggMask = 0x04,
     .plainBox = 0x20, .plainSpeciesMask = 0xFFFF, .plainItemMask = 0xFFFF, .hpBits = 16, .statusMask = 0xFFFFFFFFu,
     .hasStats = true, .natureModifier = true, .nicknameOff = 0x08, .nicknameLen = 10,
+};
+// Mercury's (Gen3Mon.kt's PLAIN_EXP_PARTY_MON): retail's, a plaintext box's experience read too.
+const struct pd_party_layout pd_party_layout_plain_exp = {
+    .size = 100, .status = 0x50, .level = 0x54, .hp = 0x56, .maxHp = 0x58, .flags = 0x13, .eggMask = 0x04,
+    .plainBox = 0x20, .plainSpeciesMask = 0xFFFF, .plainItemMask = 0xFFFF, .hpBits = 16, .statusMask = 0xFFFFFFFFu,
+    .hasStats = true, .natureModifier = true, .nicknameOff = 0x08, .nicknameLen = 10, .plainExp = true,
 };
 // struct BattlePokemon layouts (Gen3Mon.kt): retail's / CFRU's, pokeemerald-expansion's and the hacks' variants of it.
 const struct pd_battle_layout pd_battle_layout_vanilla = {
@@ -291,7 +298,9 @@ void pd_game_detect(struct pd_game* g, const uint8_t* header, size_t romSize) {
 // Game Boy games: a config with the Gen 3 fields empty, the reader's addresses (pd_gb.c) and the game's own names.
 extern const struct pd_text pd_text_gb_yellow, pd_text_gb_yellow_de, pd_text_gb_yellow_fr, pd_text_gb_yellow_it,
     pd_text_gb_yellow_es, pd_text_gb_yellow_legacy, pd_text_gb_pure_rgb, pd_text_gb_crystal, pd_text_gb_gold_silver, pd_text_gb_crystal_de, pd_text_gb_gold_silver_de,
-    pd_text_gb_crystal_clear, pd_text_gb_prism, pd_text_gb_polished, pd_text_gb_polished_faithful;
+    pd_text_gb_crystal_clear, pd_text_gb_prism, pd_text_gb_polished, pd_text_gb_polished_faithful, pd_text_gb_crystal_fr,
+    pd_text_gb_crystal_it, pd_text_gb_crystal_es, pd_text_gb_gold_silver_fr, pd_text_gb_gold_silver_it, pd_text_gb_gold_silver_es,
+    pd_text_gb_brown, pd_text_gb_brown_v601;
 #define PD_GB_BAG { PD_POCKET_ITEMS, PD_POCKET_BALLS, PD_POCKET_TMHM, PD_POCKET_BERRIES, PD_POCKET_KEY }
 #define PD_GB_CONFIG(NAME, GB, TEXT) \
     static const struct pd_config PD_GB_CONFIG_##NAME = { .text = &pd_text_##TEXT, .gb = &GB, .bagOrder = PD_GB_BAG, .bagCount = 5 };
@@ -312,6 +321,28 @@ PD_GB_CONFIG(CRYSTAL_DE, pd_gb_crystal_de, gb_crystal_de)
 PD_GB_CONFIG(GOLD_DE, pd_gb_gold_de, gb_gold_silver_de)
 PD_GB_CONFIG(SILVER_DE, pd_gb_gold_de, gb_gold_silver_de)
 PD_GB_CONFIG(CRYSTAL_CLEAR, pd_gb_crystal_clear, gb_crystal_clear)
+PD_GB_CONFIG(RED_DE, pd_gb_red_de, gb_yellow_de)
+PD_GB_CONFIG(BLUE_DE, pd_gb_blue_de, gb_yellow_de)
+PD_GB_CONFIG(RED_FR, pd_gb_red_fr, gb_yellow_fr)
+PD_GB_CONFIG(BLUE_FR, pd_gb_blue_fr, gb_yellow_fr)
+PD_GB_CONFIG(RED_IT, pd_gb_red_it, gb_yellow_it)
+PD_GB_CONFIG(BLUE_IT, pd_gb_blue_it, gb_yellow_it)
+PD_GB_CONFIG(RED_ES, pd_gb_red_es, gb_yellow_es)
+PD_GB_CONFIG(BLUE_ES, pd_gb_blue_es, gb_yellow_es)
+PD_GB_CONFIG(RED_GEN2_GRAPHICS, pd_gb_red, gb_yellow)
+PD_GB_CONFIG(YELLOW_GEN2_GRAPHICS, pd_gb_yellow, gb_yellow)
+PD_GB_CONFIG(BROWN, pd_gb_brown, gb_brown)
+PD_GB_CONFIG(BROWN_V601, pd_gb_brown, gb_brown_v601)
+PD_GB_CONFIG(GREEN_LANDAR, pd_gb_green_landar, gb_yellow)
+PD_GB_CONFIG(CRYSTAL_FR, pd_gb_crystal_fr, gb_crystal_fr)
+PD_GB_CONFIG(CRYSTAL_IT, pd_gb_crystal_it, gb_crystal_it)
+PD_GB_CONFIG(CRYSTAL_ES, pd_gb_crystal_es, gb_crystal_es)
+PD_GB_CONFIG(GOLD_FR, pd_gb_gold_fr, gb_gold_silver_fr)
+PD_GB_CONFIG(SILVER_FR, pd_gb_gold_fr, gb_gold_silver_fr)
+PD_GB_CONFIG(GOLD_IT, pd_gb_gold_it, gb_gold_silver_it)
+PD_GB_CONFIG(SILVER_IT, pd_gb_gold_it, gb_gold_silver_it)
+PD_GB_CONFIG(GOLD_ES, pd_gb_gold_es, gb_gold_silver_es)
+PD_GB_CONFIG(SILVER_ES, pd_gb_gold_es, gb_gold_silver_es)
 PD_GB_CONFIG(PRISM, pd_gb_prism, gb_prism)
 PD_GB_CONFIG(YUME_BLUE, pd_gb_yume_blue, gb_yellow)
 PD_GB_CONFIG(CRYSTAL_LEGACY, pd_gb_crystal_legacy, gb_crystal)
@@ -366,6 +397,28 @@ static const struct gb_rom GB_ROMS[] = {
     {"accb584293ba056152f1fd908439b019017ff2fe", &PD_GB_CONFIG_CRYSTAL_DE, "Pokémon Kristall-Edition"},
     {"9254195d461ea942eaaa08cc4b83de3cf82aea0d", &PD_GB_CONFIG_GOLD_DE, "Pokémon Goldene Edition"},
     {"8ecc58d621faaedf2a934bd2583d527220df7bb9", &PD_GB_CONFIG_SILVER_DE, "Pokémon Silberne Edition"},
+    {"87d523fe1a0c548db7c5477b451ddec1eb083c06", &PD_GB_CONFIG_RED_DE, "Pokémon Rote Edition"},
+    {"20e72dc6f41493eee1fdd0cef54214e6c3389688", &PD_GB_CONFIG_BLUE_DE, "Pokémon Blaue Edition"},
+    {"47a7622fa30e6402a3891fe65b3a930bf9bd7aec", &PD_GB_CONFIG_RED_FR, "Pokémon Version Rouge"},
+    {"47faa910d0e073c600665bf9c83b6bd17babdf8a", &PD_GB_CONFIG_BLUE_FR, "Pokémon Version Bleue"},
+    {"65b97cf8f2f1cff711a6d08c6c894c8ce65ce522", &PD_GB_CONFIG_RED_IT, "Pokémon Versione Rossa"},
+    {"f69ed1a1332f04c24c7db899a09019bb045fa8b3", &PD_GB_CONFIG_BLUE_IT, "Pokémon Versione Blu"},
+    {"fc17c5b904d551b1b908054ccd1c493f755f832a", &PD_GB_CONFIG_RED_ES, "Pokémon Edición Roja"},
+    {"7715e7b133e8634df48918b9138374110212a108", &PD_GB_CONFIG_BLUE_ES, "Pokémon Edición Azul"},
+    {"ad1adc824456f593f5bdb4cbfeb0ec12b24abb6d", &PD_GB_CONFIG_RED_GEN2_GRAPHICS, "Pokémon Red (Gen II Graphics)"},
+    {"8e3d5a2b508ad832b86ae1dea72dd6d646b634c0", &PD_GB_CONFIG_YELLOW_GEN2_GRAPHICS, "Pokémon Yellow (Gen II Graphics)"},
+    {"24eeda80ee78fa214a6f4a85164a2492d2b017ad", &PD_GB_CONFIG_BROWN, "Pokémon Brown"},
+    {"2d6d1f1a6010f578d67045802611a288ebd8748b", &PD_GB_CONFIG_BROWN_V601, "Pokémon Brown 6.0.1"},
+    {"a2fcbaeaeac0ca6ef13776147aeedba301775028", &PD_GB_CONFIG_GREEN_LANDAR, "Pokémon Green (Translated)"},
+    {"c055992b16b7399c687647725cdd1f4f13a2f75c", &PD_GB_CONFIG_CRYSTAL_FR, "Pokémon Version Cristal"},
+    {"6cee05e5b95beeae74b8365ad18ec4a07a8c4af8", &PD_GB_CONFIG_CRYSTAL_IT, "Pokémon Versione Cristallo"},
+    {"889a06fc0bb863666865aa69def0adf97945ac2a", &PD_GB_CONFIG_CRYSTAL_ES, "Pokémon Edición Cristal"},
+    {"c147c0d8c2b71b7628a7233436f5c052b5b17081", &PD_GB_CONFIG_GOLD_FR, "Pokémon Version Or"},
+    {"a4a7e8079b7a53e4d9ef43382bbb1090b9d45d1a", &PD_GB_CONFIG_SILVER_FR, "Pokémon Version Argent"},
+    {"032608fe8947b627584a4a0eccc7bf9ad3588426", &PD_GB_CONFIG_GOLD_IT, "Pokémon Versione Oro"},
+    {"c9eca9d0a837beb9137bb7d779e469c54e9f8d77", &PD_GB_CONFIG_SILVER_IT, "Pokémon Versione Argento"},
+    {"162ea54c6a3cff374642e6dd842f9bffac847e7b", &PD_GB_CONFIG_GOLD_ES, "Pokémon Edición Oro"},
+    {"05bd978ab2cb104b0aff3f696896e30885203a18", &PD_GB_CONFIG_SILVER_ES, "Pokémon Edición Plata"},
     {"a1c4da6b0057c98fe4ebea45d6812a484fc69abd", &PD_GB_CONFIG_CRYSTAL_CLEAR, "Pokémon Crystal Clear"},
     {"6fc677bf7a9db103cb9ee11ac08d26782e69ae41", &PD_GB_CONFIG_CRYSTAL_CLEAR, "Pokémon Crystal Clear"},
     {"84d5c4924c3f1f3fc690669148b7e392948fb23d", &PD_GB_CONFIG_CRYSTAL_CLEAR, "Pokémon Crystal Clear"},
@@ -406,6 +459,21 @@ static const struct pd_gb_icons GB_ICONS_CRYSTAL = { .gen = 2, .pointers = GB_OF
     .bank = 0x23, .menuPal = GB_OFF(0x02, 0x7681), .eggIcon = 0x1C };
 static const struct pd_gb_icons GB_ICONS_GOLD_SILVER = { .gen = 2, .pointers = GB_OFF(0x23, 0x6A70), .data = GB_OFF(0x23, 0x6975),
     .bank = 0x23, .menuPal = GB_OFF(0x02, 0x7AC6), .eggIcon = 0x1C };
+// The European Reds and Blues (Gen1Art.RED_DE ... RED_ES): Red's icons, their tables moved by each language's text.
+static const struct pd_gb_icons GB_ICONS_RED_BLUE_DE = { .gen = 1, .pointers = GB_OFF(0x1C, 0x579A), .data = GB_OFF(0x1C, 0x58E7),
+    .pointerCount = 28, .colors = { 0xFFEFFF, 0xF7B58C, 0x181010 } };
+static const struct pd_gb_icons GB_ICONS_RED_BLUE_FR = { .gen = 1, .pointers = GB_OFF(0x1C, 0x5791), .data = GB_OFF(0x1C, 0x58DE),
+    .pointerCount = 28, .colors = { 0xFFEFFF, 0xF7B58C, 0x181010 } };
+static const struct pd_gb_icons GB_ICONS_RED_BLUE_IT = { .gen = 1, .pointers = GB_OFF(0x1C, 0x5800), .data = GB_OFF(0x1C, 0x594D),
+    .pointerCount = 28, .colors = { 0xFFEFFF, 0xF7B58C, 0x181010 } };
+static const struct pd_gb_icons GB_ICONS_RED_BLUE_ES = { .gen = 1, .pointers = GB_OFF(0x1C, 0x57B0), .data = GB_OFF(0x1C, 0x58FD),
+    .pointerCount = 28, .colors = { 0xFFEFFF, 0xF7B58C, 0x181010 } };
+// Italian / Spanish Gold and Silver (Gen2Art.GOLD_IT ... SILVER_ES): four bytes before the German tables. French
+// Gold / Silver share the German ones.
+static const struct pd_gb_icons GB_ICONS_GOLD_IT = { .gen = 2, .pointers = GB_OFF(0x23, 0x6A6E), .data = GB_OFF(0x23, 0x6973),
+    .bank = 0x23, .menuPal = GB_OFF(0x02, 0x7AC6), .eggIcon = 0x1C };
+static const struct pd_gb_icons GB_ICONS_SILVER_IT = { .gen = 2, .pointers = GB_OFF(0x23, 0x6A54), .data = GB_OFF(0x23, 0x6959),
+    .bank = 0x23, .menuPal = GB_OFF(0x02, 0x7AC6), .eggIcon = 0x1C };
 // German Gold / Silver (Gen2Art.GOLD_DE / SILVER_DE): the icon tables a few bytes later, each version its own.
 static const struct pd_gb_icons GB_ICONS_GOLD_DE = { .gen = 2, .pointers = GB_OFF(0x23, 0x6A72), .data = GB_OFF(0x23, 0x6977),
     .bank = 0x23, .menuPal = GB_OFF(0x02, 0x7AC6), .eggIcon = 0x1C };
@@ -424,9 +492,17 @@ static const struct pd_gb_dex1 GB_DEX_RED = { .baseStats = GB_OFF(0x0E, 0x43DE),
 static void gb_font(const struct pd_game* g, const struct pd_config* cfg) {
     pd_gb_dex_use(cfg == &PD_GB_CONFIG_YELLOW ? &GB_DEX_YELLOW : cfg == &PD_GB_CONFIG_RED || cfg == &PD_GB_CONFIG_BLUE ? &GB_DEX_RED : NULL);
     pd_gb_icons_use(cfg == &PD_GB_CONFIG_YELLOW ? &GB_ICONS_YELLOW : cfg == &PD_GB_CONFIG_RED || cfg == &PD_GB_CONFIG_BLUE ? &GB_ICONS_RED_BLUE :
-                    cfg == &PD_GB_CONFIG_CRYSTAL || cfg == &PD_GB_CONFIG_CRYSTAL_DE ? &GB_ICONS_CRYSTAL :
+                    cfg == &PD_GB_CONFIG_RED_DE || cfg == &PD_GB_CONFIG_BLUE_DE ? &GB_ICONS_RED_BLUE_DE :
+                    cfg == &PD_GB_CONFIG_RED_FR || cfg == &PD_GB_CONFIG_BLUE_FR ? &GB_ICONS_RED_BLUE_FR :
+                    cfg == &PD_GB_CONFIG_RED_IT || cfg == &PD_GB_CONFIG_BLUE_IT ? &GB_ICONS_RED_BLUE_IT :
+                    cfg == &PD_GB_CONFIG_RED_ES || cfg == &PD_GB_CONFIG_BLUE_ES ? &GB_ICONS_RED_BLUE_ES :
+                    cfg == &PD_GB_CONFIG_CRYSTAL || cfg == &PD_GB_CONFIG_CRYSTAL_DE || cfg == &PD_GB_CONFIG_CRYSTAL_FR ||
+                    cfg == &PD_GB_CONFIG_CRYSTAL_IT || cfg == &PD_GB_CONFIG_CRYSTAL_ES ? &GB_ICONS_CRYSTAL :
                     cfg == &PD_GB_CONFIG_GOLD || cfg == &PD_GB_CONFIG_SILVER ? &GB_ICONS_GOLD_SILVER :
-                    cfg == &PD_GB_CONFIG_GOLD_DE ? &GB_ICONS_GOLD_DE : cfg == &PD_GB_CONFIG_SILVER_DE ? &GB_ICONS_SILVER_DE :
+                    cfg == &PD_GB_CONFIG_GOLD_DE || cfg == &PD_GB_CONFIG_GOLD_FR ? &GB_ICONS_GOLD_DE :
+                    cfg == &PD_GB_CONFIG_SILVER_DE || cfg == &PD_GB_CONFIG_SILVER_FR ? &GB_ICONS_SILVER_DE :
+                    cfg == &PD_GB_CONFIG_GOLD_IT || cfg == &PD_GB_CONFIG_GOLD_ES ? &GB_ICONS_GOLD_IT :
+                    cfg == &PD_GB_CONFIG_SILVER_IT || cfg == &PD_GB_CONFIG_SILVER_ES ? &GB_ICONS_SILVER_IT :
                     NULL);
     uint32_t off = 0;
     enum pd_gb_charset cs = PD_GB_CHARS_GEN1;
@@ -452,6 +528,9 @@ static const char* const RETAIL_SHA1S[] = {
     "574fa542ffebb14be69902d1d36f1ec0a4afd71e", // LeafGreen rev 0
     "7862c67bdecbe21d1d69ce082ce34327e1c6ed5e", // LeafGreen rev 1
     "f3ae088181bf583e55daf962a92bb46f4f1d07b7", // Emerald
+    // MWisBest's RTC + RNG fix v1.0 (Poller.kt's EMERALD_MWISBEST_V1_0_SHA1): retail Emerald with a new routine in its
+    // zero space seeding the RNG from a timer and the clock; retail's RAM, code and tables, so it's read as retail.
+    "bfe52fb1b279792bc02aa5ebb7e162cb91435f4f",
 };
 
 // A collection's dump of a retail cart (the app's RETAIL_DUMPS, RetailDumpsGen.kt): bytes [0, end) with the
@@ -484,6 +563,17 @@ struct known_rom {
     const char* title;
     enum pd_guide_id guide;
 };
+// The KNOWN_ROMS whose names come from the cart itself (pd_rom_text.c), where the app reads them live.
+static const struct {
+    const char* sha1;
+    const struct pd_rom_text_desc* desc;
+} ROM_TEXT[] = {
+    {"7c7aeb5a0773a0aae674202ee3c86a65606873ee", &pd_rom_text_heart_and_soul_de},
+    {"42ea70a45ab67dd4c4ed5629eff7f13404b7650d", &pd_rom_text_crestfall},
+    {"9c0100b78a76b1e71a14571239ff369cd8a6aeea", &pd_rom_text_petalburg_dynasty},
+    {"f86c0228dd40a8408b5fb98f14dbd8db1cbc4007", &pd_rom_text_mercury},
+};
+
 static const struct known_rom KNOWN_ROMS[] = {
     // Guessed from the retail layout: the ROM's code reads the same addresses as often as retail's does (unverified on a save,
     // except Altered Emerald). Scorched Silver, below, reads none of them.
@@ -679,6 +769,21 @@ static const struct known_rom KNOWN_ROMS[] = {
      "Pokémon Emerald Rogue 2.2.1 Vanilla (unverified)", PD_GUIDE_NONE},
     {"5b93702f0e464df37b01500d4716d59f05c0425e", &PD_CONFIG_QUETZAL_V9_1, PD_GAME_EMERALD,
      "Moemon Quetzal 0.9.1 (unverified)", PD_GUIDE_QUETZAL},
+    // PokeDaisy 1.7.0's builds the desktop didn't read yet (Poller.kt's *_SHA1 cases of the same names).
+    {"b43db8fec159324f8eef63d779a19d618d30d3c1", &PD_CONFIG_AMETHYST_V1_4_3B, PD_GAME_FIRERED, "Pokémon Amethyst",
+     PD_GUIDE_AMETHYST_V141},
+    {"64c03f28f3d00390435343c830f2af7a1a216425", &PD_CONFIG_QUETZAL_DE_V1, PD_GAME_EMERALD, "Pokémon Quetzal (Deutsch v0.17)",
+     PD_GUIDE_QUETZAL},
+    {"cf1ef78123c43a5bcdf1ac9dc608ec75b347a69e", &PD_CONFIG_SOULGOLD_V1_2_DE_ALPHA1, PD_GAME_EMERALD,
+     "Pokémon SoulGold (Deutsch Alpha 1)", PD_GUIDE_SOULGOLD},
+    {"32d9e438ab791a0477fffe9f1cca750cab5a4a80", &PD_CONFIG_TEAM_ROCKET_V3_1, PD_GAME_EMERALD,
+     "Pokémon Team Rocket Edition 2026 (ES)", PD_GUIDE_TEAM_ROCKET},
+    {"7c7aeb5a0773a0aae674202ee3c86a65606873ee", &PD_CONFIG_HEART_AND_SOUL_DE, PD_GAME_EMERALD, "Pokémon Heart & Soul (Deutsch)",
+     PD_GUIDE_NONE},
+    {"42ea70a45ab67dd4c4ed5629eff7f13404b7650d", &PD_CONFIG_CRESTFALL, PD_GAME_EMERALD, "Pokémon Crestfall", PD_GUIDE_NONE},
+    {"9c0100b78a76b1e71a14571239ff369cd8a6aeea", &PD_CONFIG_PETALBURG_DYNASTY, PD_GAME_EMERALD, "Pokémon Petalburg Dynasty",
+     PD_GUIDE_NONE},
+    {"f86c0228dd40a8408b5fb98f14dbd8db1cbc4007", &PD_CONFIG_MERCURY_DE_B28, PD_GAME_FIRERED, "Pokémon Mercury", PD_GUIDE_NONE},
     {NULL, NULL, PD_GAME_NONE, NULL, PD_GUIDE_NONE},
 };
 
@@ -761,9 +866,18 @@ static void identify(struct pd_game* g) {
             if (strcmp(r->sha1, g->sha1)) continue;
             g->cfg = r->cfg;
             g->title = r->title;
-            g->guide = r->cfg == &PD_GB_CONFIG_RED ? PD_GUIDE_GB_RED : r->cfg == &PD_GB_CONFIG_BLUE ? PD_GUIDE_GB_BLUE :
+            const struct pd_gb_config* gb = r->cfg->gb;
+            // Every language's Red / Blue and Red Gen II Graphics: Red's maps, so Red's or Blue's GUIDE.
+            bool red = r->cfg == &PD_GB_CONFIG_RED || r->cfg == &PD_GB_CONFIG_RED_GEN2_GRAPHICS || gb == &pd_gb_red_de ||
+                       gb == &pd_gb_red_fr || gb == &pd_gb_red_it || gb == &pd_gb_red_es;
+            bool blue = r->cfg == &PD_GB_CONFIG_BLUE || gb == &pd_gb_blue_de || gb == &pd_gb_blue_fr || gb == &pd_gb_blue_it ||
+                        gb == &pd_gb_blue_es;
+            g->guide = red ? PD_GUIDE_GB_RED : blue ? PD_GUIDE_GB_BLUE :
+                       r->cfg == &PD_GB_CONFIG_YELLOW_GEN2_GRAPHICS ||
                        r->cfg == &PD_GB_CONFIG_YELLOW || r->cfg == &PD_GB_CONFIG_YELLOW_DE || r->cfg == &PD_GB_CONFIG_YELLOW_FR ||
-                       r->cfg == &PD_GB_CONFIG_YELLOW_IT || r->cfg == &PD_GB_CONFIG_YELLOW_ES ? PD_GUIDE_GB_YELLOW : r->cfg == &PD_GB_CONFIG_CRYSTAL || r->cfg == &PD_GB_CONFIG_CRYSTAL_DE ? PD_GUIDE_GB_CRYSTAL :
+                       r->cfg == &PD_GB_CONFIG_YELLOW_IT || r->cfg == &PD_GB_CONFIG_YELLOW_ES ? PD_GUIDE_GB_YELLOW :
+                       r->cfg == &PD_GB_CONFIG_CRYSTAL || r->cfg == &PD_GB_CONFIG_CRYSTAL_DE || r->cfg == &PD_GB_CONFIG_CRYSTAL_FR ||
+                       r->cfg == &PD_GB_CONFIG_CRYSTAL_IT || r->cfg == &PD_GB_CONFIG_CRYSTAL_ES ? PD_GUIDE_GB_CRYSTAL :
                        r->cfg == &PD_GB_CONFIG_POLISHED || r->cfg == &PD_GB_CONFIG_POLISHED_FAITHFUL ? PD_GUIDE_GB_POLISHED :
                        r->cfg == &PD_GB_CONFIG_YELLOW_LEGACY ? PD_GUIDE_GB_YELLOW_LEGACY :
                        r->cfg == &PD_GB_CONFIG_CRYSTAL_LEGACY ? PD_GUIDE_GB_CRYSTAL_LEGACY : PD_GUIDE_NONE;
@@ -778,6 +892,8 @@ static void identify(struct pd_game* g) {
     for (const struct known_rom* k = KNOWN_ROMS; k->sha1; k++) {
         if (strcmp(k->sha1, g->sha1)) continue;
         g->cfg = k->cfg;
+        for (size_t i = 0; i < sizeof ROM_TEXT / sizeof *ROM_TEXT; i++)
+            if (!strcmp(ROM_TEXT[i].sha1, g->sha1)) g->cfg = pd_rom_text_config(g, k->cfg, ROM_TEXT[i].desc);
         g->kind = k->kind;
         g->title = k->title;
         g->guide = k->guide;

@@ -79,10 +79,16 @@ Game Boy, Game Boy Color, GBA or DS game still plays, as `PLAY ONLY`.
 | Yellow (GB) | USA/Europe | GB | Original | ✅ | ✅ FULL | Not yet |
 | Yellow (GB) | DE / FR / IT / ES | GB | Original | ✅ | ✅ FULL | Not yet |
 | Yellow Legacy (GB) | 1.0.10 | GB | ROM hack | ✅ | ✅ FULL | Not yet |
+| Red / Blue (GB) | DE / FR / IT / ES | GB | Original | Not yet | ◐ PARTLY: no DEX pages | Not yet |
+| Red / Yellow Gen II Graphics (GB) | Red 2.0, Yellow 1.1 | GB | ROM hack | Not yet | ◐ PARTLY: no DEX pages, standard look | Not yet |
+| Brown (GB) | 6.1.2, 6.0.1 | GB | ROM hack | Not yet | ◐ PARTLY: no DEX, no GUIDE, no place names | Not yet |
+| Green, translated (GB) | LandaR 1.0 | GB | ROM hack | Not yet | ◐ PARTLY: no battle buttons, no GUIDE, no place names | Not yet |
 | Gold / Silver (GBC) | USA/Europe | GBC | Original | ◐ | ◐ PARTLY: no GUIDE | Not yet |
 | Gold / Silver (GBC) | DE (Goldene / Silberne Edition) | GBC | Original | ◐ | ◐ PARTLY: no GUIDE | Not yet |
 | Crystal (GBC) | USA, USA/Europe rev 1, AU | GBC | Original | ✅ | ✅ FULL | Not yet |
 | Crystal (GBC) | DE (Kristall) | GBC | Original | ✅ | ✅ FULL | Not yet |
+| Gold / Silver (GBC) | FR / IT / ES | GBC | Original | Not yet | ◐ PARTLY: no GUIDE, no DEX pages | Not yet |
+| Crystal (GBC) | FR / IT / ES | GBC | Original | Not yet | ◐ PARTLY: no DEX pages | Not yet |
 | Crystal Legacy (GBC) | 1.3.1 | GBC | ROM hack | ✅ | ✅ FULL | Not yet |
 | Crystal Clear (GBC) | 2.5.11, 2.6.0 (4 builds) | GBC | ROM hack | ◐ | ◐ PARTLY: no GUIDE | Not yet |
 | Prism (GBC) | 0.95 build 254 | GBC | ROM hack | ◐ | ◐ PARTLY: no GUIDE | Not yet |
@@ -155,6 +161,15 @@ Game Boy, Game Boy Color, GBA or DS game still plays, as `PLAY ONLY`.
 | Ceruleum | 1.1.1 (2 builds) | GBA | ROM hack | — | ◐ PARTLY: party, bag, battle, no DEX or GUIDE | Not yet |
 | RecordKeepers | 1.2.1 | GBA | ROM hack | — | ◐ PARTLY: party, bag, no DEX or GUIDE | Not yet |
 | Oops All Eevees! | 1.3.2 | GBA | ROM hack | — | ◐ PARTLY: party, bag, battle, no DEX or GUIDE | Not yet |
+| Emerald, MWisBest's RTC + RNG fix | 1.0 | GBA | Original | — | ✅ FULL (read as Emerald) | Not yet |
+| Amethyst | 1.4.3 (its current download) | GBA | ROM hack | — | ✅ FULL | Not yet |
+| Heart and Soul | German patch | GBA | ROM hack | — | ◐ PARTLY: party, bag, battle, names from the cart, no DEX or GUIDE | Not yet |
+| Quetzal | Alpha 9 v1 (DE v0.17) | GBA | ROM hack | — | ✅ FULL (English names) | Not yet |
+| SoulGold | 1.2 German Alpha 1 | GBA | ROM hack | — | ✅ FULL (English names) | Not yet |
+| Team Rocket Dragonsden | 2026 3.1 (Spanish) | GBA | ROM hack | — | ✅ FULL | Not yet |
+| Petalburg Dynasty | 1.11.1 | GBA | ROM hack | — | ◐ PARTLY: party, bag, battle, names from the cart, no DEX or GUIDE | Not yet |
+| Crestfall | 2.0.0 | GBA | ROM hack | — | ◐ PARTLY: party, bag, battle, names from the cart, no DEX or GUIDE | Not yet |
+| Mercury | DE Beta 28 | GBA | ROM hack | — | ◐ PARTLY: party, bag, battle, names from the cart, no DEX or GUIDE | Not yet |
 
 On the DS, the desktop's companion reads the USA carts of Platinum, HeartGold and SoulSilver and the USA / Europe
 carts of Black, White, Black 2 and White 2; the other languages play without it for now.
@@ -189,6 +204,11 @@ Every change, one line each (a pull request that changes what the fork adds upda
 
 <details>
 <summary>The full list</summary>
+
+- **More of PokeDaisy's games on the desktop**: Emerald with MWisBest's RTC + RNG fix, Amethyst 1.4.3 as its download
+  serves it now, the German Heart and Soul, Quetzal and SoulGold, Team Rocket Dragonsden 3.1, Petalburg Dynasty 1.11.1,
+  Crestfall and Mercury get the companion on Windows and Linux. Where the app reads a hack's names from the cart, the
+  desktop does too (`pd_rom_text.c`).
 
 - **Windows build of the desktop host**: one portable zip that plays GBA, Game Boy and DS games, with an icon,
   a UTF-8 manifest and safe save / state writes on Windows.
@@ -498,6 +518,9 @@ Every change, one line each (a pull request that changes what the fork adds upda
   brought Generation 3 Evolved, Heart and Soul Legends, Ceruleum, RecordKeepers and Oops All Eevees to the desktop
   companion (the fork's Android app doesn't read them yet), Unbound Spanish, Platinum USA rev 0 and Europe rev 10,
   Monomyth 1.2's `HERE` items, Gaia's own move names and Gold / Silver / Crystal place names without stray hyphens.
+- **More Game Boy carts on the desktop**: the German, French, Italian and Spanish Red and Blue, the French, Italian and
+  Spanish Gold, Silver and Crystal, Red and Yellow Gen II Graphics, Brown 6.1.2 / 6.0.1 and the translated Green get a
+  desktop companion, from PokeDaisy 1.7.0's list (the fork's Android app doesn't read them yet).
 - **Game compatibility**: the README's [table](#game-compatibility) puts each game's Android and Windows / Linux
   support side by side, with how far it was tested on the desktop, the games only the desktop supports included.
 - **Dark by default, with a LIGHT / DARK button** on the desktop host: the game list starts dark until you pick
