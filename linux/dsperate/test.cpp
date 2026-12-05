@@ -92,6 +92,28 @@ int main(int argc,char** argv){
         assert(packed?std::string(out.begin(),out.end())=="PPCDABCDABCDABCDABCDABCD":out==ov);
       }
       std::puts("PASS Redux: told apart by overlay 167's entry; its tables on the sequels' reader; BLZ overlays unpacked");
+      // Boundless Black 2: a header alone isn't enough (its ARM9 at 0x1D0DA000 is checked by CRC32).
+      std::vector<uint8_t> bh(0x200,0);std::memcpy(bh.data(),"POKEMON B2",10);std::memcpy(bh.data()+0x0C,"IMWE",4);
+      const uint32_t at=0x1D0DA000,sz=0x900A4;std::memcpy(bh.data()+0x20,&at,4);std::memcpy(bh.data()+0x2C,&sz,4);
+      assert(ds_boundless_build(bh.data(),bh.size())==0);
+      DsOrigin b;b.lastSpecies=dsBoundlessLastSpecies;b.species.assign(1086,"");b.species[1085]="GLIMMERWING";
+      b.places={"","Aspertia City","New Bark Town"};b.zonePlaces={0,1,2};
+      ds_set_boundless(&b);
+      assert(std::strcmp(ds_species(1085,DsGame::Black2),"GLIMMERWING")==0);
+      assert(std::strcmp(ds_place(2,DsGame::Black2),"New Bark Town")==0 && std::strcmp(ds_place(9,DsGame::Black2),"?")==0);
+      ds_set_boundless(nullptr);
+      assert(std::strcmp(ds_place(2,DsGame::Black2),"New Bark Town")!=0);
+      // The ARM9 as it runs: the module parameters (0x1C before the nitro magic) say where the packed part ends.
+      std::vector<uint8_t> rom(0x1000,0);
+      const uint32_t ram=0x02000000;put(rom,0x20,0x400);put(rom,0x28,ram);
+      std::vector<uint8_t> code(0x40,0x11);put(code,0x20,0xDEC00621);put(code,0x24,0x2106C0DE);
+      put(code,0x20-0x1C+0x14,ram+0x40+uint32_t(ov.size()));  // packed part: the code, then the BLZ stream
+      code.insert(code.end(),ov.begin(),ov.end());code.push_back(0x77);
+      put(rom,0x2C,uint32_t(code.size()));std::copy(code.begin(),code.end(),rom.begin()+0x400);
+      const auto arm9=ds_arm9(rom);
+      assert(arm9.size()==code.size()+7 && arm9.back()==0x77);
+      assert(std::string(arm9.begin()+0x40,arm9.begin()+0x40+24)=="PPCDABCDABCDABCDABCDABCD");
+      std::puts("PASS Boundless Black 2: its names and places on the sequels' reader; the ARM9 unpacked by its parameters");
     }
     code("CPUF",0);assert(!ds_platinum_cart(rom.data(),rom.size()));
     code("ZZZZ",0);assert(ds_cart_label(rom.data(),rom.size())=="a cart coded ZZZZ");

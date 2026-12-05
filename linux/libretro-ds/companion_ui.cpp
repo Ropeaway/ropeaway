@@ -131,7 +131,8 @@ void DsCompanionUi::set_game(DsGame value,bool soulSilverVersion){
                                            soulSilver?"Pokémon SoulSilver":"Pokémon HeartGold";break;
     case DsGame::Black:presentation.title="Pokémon Black";break;
     case DsGame::White:presentation.title="Pokémon White";break;
-    case DsGame::Black2:presentation.title=ds_redux()?"Pokémon Blaze Black 2 Redux":"Pokémon Black 2";break;
+    case DsGame::Black2:presentation.title=ds_redux()?"Pokémon Blaze Black 2 Redux":ds_boundless()?"Pokémon Boundless Black 2":
+                                           "Pokémon Black 2";break;
     case DsGame::White2:presentation.title=ds_redux()?"Pokémon Volt White 2 Redux":"Pokémon White 2";break;
     default:presentation.title=nullptr;break;
   }
@@ -142,6 +143,11 @@ void DsCompanionUi::set_game(DsGame value,bool soulSilverVersion){
      (game==DsGame::Johto && ds_origin() && ds_origin()->mapWild.empty())){
     frame.availableTabs&=~(1<<PD_TAB_GUIDE);
     if(frame.tab==PD_TAB_GUIDE)frame.tab=PD_TAB_PARTY;
+  }
+  // Boundless Black 2: PARTY and BAG for now (its Town Map, DEX and wild sets are its own and aren't read yet).
+  if(ds_unova_sequel(game) && ds_boundless() && !ds_redux()){
+    frame.availableTabs&=~((1<<PD_TAB_GUIDE)|(1<<PD_TAB_DEX)|(1<<PD_TAB_MAP));
+    if(!(frame.availableTabs&(1<<frame.tab)))frame.tab=PD_TAB_PARTY;
   }
   // Diamond / Pearl: PARTY and BAG for now (their Town Map art, DEX and GUIDE aren't read yet; the place shows on the
   // HUD and the wings).

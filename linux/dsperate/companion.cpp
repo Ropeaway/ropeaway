@@ -3,6 +3,9 @@
 #include "data_gen.h"
 #include "pk_nds_field.h"
 #include "diamond_places.h"
+extern "C" {
+#include "pd_romart.h"
+}
 #include "map_art.h"
 #include <cstring>
 #include <algorithm>
@@ -85,7 +88,18 @@ int ds_diamond(){return diamondData;}
 bool ds_diamond_cart(const uint8_t* rom,size_t size){
   return size>=0x200 && (!std::memcmp(rom+0x0C,"ADAE",4) || !std::memcmp(rom+0x0C,"APAE",4)) && rom[0x1E]==5;
 }
-namespace { const DsOrigin* sacredData=nullptr; const DsOrigin* reduxData=nullptr; }
+namespace { const DsOrigin* sacredData=nullptr; const DsOrigin* reduxData=nullptr; const DsOrigin* boundlessData=nullptr; }
+void ds_set_boundless(const DsOrigin* data){boundlessData=data;}
+const DsOrigin* ds_boundless(){return boundlessData;}
+int ds_boundless_build(const uint8_t* rom,size_t size){
+  // BoundlessBlack2.buildOf: its header (POKEMON B2, IMWE rev 0, the ARM9 stored again at 0x1D0DA000, 0x900A4 bytes)
+  // and that ARM9's CRC32, so a build whose code moved is never read with another's offsets.
+  constexpr size_t arm9=0x1D0DA000,arm9Size=0x900A4;
+  if(size<arm9+arm9Size || std::memcmp(rom,"POKEMON B2",10) || std::memcmp(rom+0x0C,"IMWE",4) || rom[0x1E]!=0 ||
+     u32(rom+0x20)!=arm9 || u32(rom+0x2C)!=arm9Size)return 0;
+  const uint32_t crc=pd_crc32(rom+arm9,arm9Size);
+  return crc==0xA36811EFu?1:crc==0x5790C029u?2:0;
+}
 void ds_set_redux(const DsOrigin* data){reduxData=data;}
 const DsOrigin* ds_redux(){return reduxData;}
 int ds_redux_cart(const uint8_t* rom,size_t size){
@@ -114,7 +128,7 @@ const DsOrigin* tables_for(DsGame game){
   if(game==DsGame::Platinum)return renegadeData;
   const DsOrigin* own=origin_for(game);
   if(own)return own;
-  return game==DsGame::Johto?sacredData:ds_unova_sequel(game)?reduxData:nullptr;
+  return game==DsGame::Johto?sacredData:ds_unova_sequel(game)?(reduxData?reduxData:boundlessData):nullptr;
 }
 }
 int DsOrigin::formSpecies(int id,int form) const{
@@ -189,7 +203,8 @@ bool decode_mon(const uint8_t* raw,size_t size,DsMon& mon,DsGame game) {
   auto block=[&](char c){return blocks+32*(std::strchr(order,c)-order);};
   const uint8_t *a=block('A'),*b=block('B'),*c=block('C');
   const DsOrigin* origin=origin_for(game);
-  int species=u16(a);if(species<1 || species>(unova?649:origin?origin->lastSpecies:493))return false;
+  const int unovaLast=ds_unova_sequel(game)&&boundlessData?boundlessData->lastSpecies:649;
+  int species=u16(a);if(species<1 || species>(unova?unovaLast:origin?origin->lastSpecies:493))return false;
   if(origin)species=origin->formSpecies(species,b[24]>>3);
   uint8_t party[100];static_assert(pd_ds_data::monSize-pd_ds_data::boxSize==sizeof party);
   const size_t partySize=record-pd_ds_data::boxSize;
@@ -494,6 +509,10 @@ const char* ds_item(int id,DsGame game){
 const char* ds_place(int id,DsGame game){
   using namespace pd_ds_data;
   if(game==DsGame::Johto)return name(johtoPlaces,id);
+  if(ds_unova_sequel(game) && boundlessData && !reduxData){  // Boundless Black 2: its zones' places, from its cart
+    const unsigned place=size_t(id)<boundlessData->zonePlaces.size()?boundlessData->zonePlaces[id]:0xFFFF;
+    return place<boundlessData->places.size() && !boundlessData->places[place].empty()?boundlessData->places[place].c_str():"?";
+  }
   if(ds_unova_sequel(game))return name(sequelPlaces,id);
   if(game==DsGame::Platinum && diamondData){  // Diamond / Pearl: their own headers' sections
     const char* place=size_t(id)<std::size(dsDiamondHeaderPlaces)?ds_map_name(dsDiamondHeaderPlaces[id]):"";
