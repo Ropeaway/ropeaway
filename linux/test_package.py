@@ -15,7 +15,16 @@ with tempfile.TemporaryDirectory(prefix='pd-linux-package-') as d:
     assert archive.exists() and Path(result.stdout.strip())==archive
     with zipfile.ZipFile(archive) as z:
         assert z.testzip() is None
-        names=z.namelist();assert len(names)==15+extra,names
+        names=z.namelist()
+        # A POCKET_AZAHAR build (3DS games) also carries Azahar's and its libraries' licenses under licenses/azahar/.
+        n3ds=b'3DS: running' in binary.read_bytes()
+        azahar=[n for n in names if n.startswith(name+'/licenses/azahar/')]
+        assert len(names)-len(azahar)==15+extra,names
+        if n3ds:
+            assert name+'/licenses/azahar/Azahar-GPL-2.0-or-later.txt' in names
+            assert b'Azahar: https://github.com/azahar-emu/azahar' in z.read(name+'/SOURCE.txt')
+        else:
+            assert not azahar,azahar
         assert name+'/licenses/xBRZ.txt' in names
         assert name+'/licenses/rcheevos-MIT.txt' in names
         assert name+'/licenses/librashader-crates.txt' in names
@@ -43,7 +52,10 @@ with tempfile.TemporaryDirectory(prefix='pd-linux-package-') as d:
     result=subprocess.run([sys.executable,str(script),'--portmaster',*options,str(binary),d],capture_output=True,text=True)
     assert result.returncode==0,result.stderr
     with zipfile.ZipFile(Path(d)/(pm+'.zip')) as z:
-        names=z.namelist();assert len(names)==13+extra,names
+        names=z.namelist()
+        azahar=[n for n in names if n.startswith(pm+'/pokedaisy/licenses/azahar/')]
+        assert len(names)-len(azahar)==13+extra,names
+        assert bool(azahar)==n3ds,azahar
         assert z.getinfo(pm+'/PokeDaisy.sh').external_attr>>16 & 0o111
         assert z.read(pm+'/pokedaisy/pokedaisy-linux')==binary.read_bytes()
         assert z.getinfo(pm+'/pokedaisy/pokedaisy-linux').external_attr>>16 & 0o111
