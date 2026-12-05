@@ -70,6 +70,7 @@ change to any of the places listed under "Where it's decided" updates its rows h
 | White 2 (DS) | USA/Europe | ✅ ¹⁴ | ✅ ²⁷ | — | — | — | ✅ ¹⁴ | — | ✅ ¹⁴ | ◐ ¹⁴ | ✅ ¹⁴ | ✅ ¹⁴ | ✅ ¹⁶ | n/a | — | — | — |
 | White 2 (DS) | France, Germany, Spain, Italy, Korea; Japan rev 1 ³¹ | ✅ ¹⁴ | ✅ ²⁷ | — | — | — | ✅ ¹⁴ | — | ✅ ¹⁴ | ◐ ¹⁴ | ✅ ¹⁴ | ✅ ¹⁴ | ✅ ¹⁶ | n/a | — | — | — |
 | Origin HeartGold (DS) | 4.0.3 English 1.0.0 | ✅ ¹⁴ | — ²⁹ | — | — | — | ✅ ²⁹ | — | ✅ ²⁹ | ✅ ¹⁴ | ✅ ²⁹ | ✅ ²⁹ | — | n/a | — | — | — |
+| HeartFelt Gold (DS, desktop host) ⁴⁵ | hg-engine release | ✅ ⁴⁵ | — | — | — | — | — | — | ✅ ⁴⁵ | — | — | — | — | n/a | — | — | — |
 | Renegade Platinum (DS) | 1.3.0, 1.3.0 Classic, 1.2.0 | ✅ ³² | ✅ ³² | — | — | — | ✅ ³² | — | ✅ ³² | ◐ ³² | ◐ ³² | ✅ ³² | — | n/a | — | — | — |
 | Amethyst | 1.3.0, 1.4.1 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | — | ✅ | ✅ | ✅ | ✅ | — | — | ✅ ¹⁹ | — ³³ | ✅ ³³ |
 | Amethyst | 1.4.3 ³⁴ | — | — | — | — | — | — | — | — | — | — | — | — | — | ✅ ¹⁹ | — | — |
@@ -554,6 +555,10 @@ change to any of the places listed under "Where it's decided" updates its rows h
 44. Mystery Dungeon: Explorers of Sky (C2SE) and Time / Darkness (YFTE / YFYE / YFTP / YFYP), rev 0: only the desktop
     host reads them (`pd_pmd.c`'s pd_pmd_read_explorers, upstream's PmdExplorersLayout), with Red Rescue Team's tabs
     (TEAM, DUNGEON, ITEMS, JOBS) on the DS companion. Jobs on Sky only; no faces; none of the in-game features applies.
+45. HeartFelt Gold (IPKE rev 0 with its ARM9 grown to 0x111EF8 bytes, `companion.cpp`'s ds_heartfelt_cart): only the
+    desktop host reads it, switched off in #139 and back on since. Its code is retail HeartGold's where the field read
+    looks, so EXPAND, auto battles and the touch screen floating in run on HeartGold's field read; companion tables from
+    the cart (`ds_read_heartfelt`). No other in-game feature is mapped.
 
 ## What each column is
 
