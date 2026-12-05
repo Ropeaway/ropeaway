@@ -39,6 +39,8 @@ struct DsOrigin {
   std::vector<std::vector<uint8_t>> trainers,trainerParties;  // Renegade Platinum: trdata / trpoke, by trainer id
   struct FieldItem {uint16_t map,item,flag;uint8_t qty;bool hidden;};
   std::vector<FieldItem> fieldItems;                 // Origin HeartGold, Renegade Platinum: item balls and hidden items
+  std::vector<std::string> places;                   // Boundless Black 2: the cart's place names
+  std::vector<uint16_t> zonePlaces;                  // Boundless Black 2: each zone's place (a line of places)
   int formSpecies(int species,int form) const;       // a form's own id (species when form 0 or unknown)
   int baseSpecies(int id) const;                     // the National Dex species of a form id
 };
@@ -64,6 +66,13 @@ bool ds_sacred_cart(const uint8_t* rom,size_t size);
 void ds_set_redux(const DsOrigin* data);
 const DsOrigin* ds_redux();
 int ds_redux_cart(const uint8_t* rom,size_t size);  // 0 no, 1 Blaze Black 2, 2 Volt White 2
+// Boundless Black 2 (IMWE rev 0, v1.0 and v1.0.8, told apart by their ARM9's CRC32: ds_boundless_build): Black 2's
+// reader and RAM with species ids to 1085, its names, types, moves, Gen 6's chart and places from the cart
+// (ds_read_boundless, map_art.h). PARTY and BAG; no DEX, MAP, GUIDE or field reads yet.
+constexpr int dsBoundlessLastSpecies=1085;
+void ds_set_boundless(const DsOrigin* data);
+const DsOrigin* ds_boundless();
+int ds_boundless_build(const uint8_t* rom,size_t size);  // 0 none, 1 v1.0, 2 v1.0.8
 void ds_set_diamond(int which);  // 0 off, 1 Diamond, 2 Pearl
 int ds_diamond();
 bool ds_diamond_cart(const uint8_t* rom,size_t size);

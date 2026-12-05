@@ -435,6 +435,7 @@ DsOrigin ds_read_origin(const std::vector<uint8_t>& rom){
 namespace {
 // An ARM9 overlay as the game loads it: the overlay table (header 0x50) entry's file, BLZ-unpacked when flagged
 // (Gen5Lz.blz: the backward LZ the NDS SDK packs overlays with).
+Bytes blz(const Bytes& d);
 Bytes nds_overlay(const Bytes& rom,unsigned id){
   if(u32(rom,0x54)<(id+1)*32)throw std::runtime_error("no such overlay");
   const size_t entry=u32(rom,0x50)+id*32;
@@ -443,7 +444,25 @@ Bytes nds_overlay(const Bytes& rom,unsigned id){
   const size_t start=u32(rom,u32(rom,0x48)+file*8),end=u32(rom,u32(rom,0x48)+file*8+4);
   if(end<=start || end>rom.size() || end-start>(4u<<20))throw std::runtime_error("bad overlay");
   Bytes d=slice(rom,start,end-start);
-  if(!packed)return d;
+  return packed?blz(d):d;
+}
+// The ARM9 as it runs (Gen5Lz.arm9): its packed part, which the module parameters (0x1C before the nitro code's magic)
+// say ends at +0x14 in RAM, BLZ-unpacked; the rest as stored.
+Bytes nds_arm9(const Bytes& rom,size_t off,size_t size,uint32_t ram){
+  const Bytes raw=slice(rom,off,size);
+  for(size_t i=0x1C;i+8<=raw.size();i+=4){
+    if(u32(raw,i)!=0xDEC00621u || u32(raw,i+4)!=0x2106C0DEu)continue;
+    const uint32_t end=u32(raw,i-0x1C+0x14);
+    if(!end)return raw;
+    if(end<ram+8 || end-ram>raw.size())throw std::runtime_error("bad ARM9");
+    const size_t packedEnd=end-ram;
+    Bytes out=blz(Bytes(raw.begin(),raw.begin()+packedEnd));
+    out.insert(out.end(),raw.begin()+packedEnd,raw.end());
+    return out;
+  }
+  return raw;
+}
+Bytes blz(const Bytes& d){
   if(d.size()<8)throw std::runtime_error("bad overlay");
   const uint32_t lenHdr=u32(d,d.size()-8),inc=u32(d,d.size()-4);
   const size_t hdrLen=lenHdr>>24,encLen=lenHdr&0xFFFFFF;
@@ -467,6 +486,7 @@ Bytes nds_overlay(const Bytes& rom,unsigned id){
 }
 }
 std::vector<uint8_t> ds_overlay(const std::vector<uint8_t>& rom,unsigned id){return nds_overlay(rom,id);}
+std::vector<uint8_t> ds_arm9(const std::vector<uint8_t>& rom){return nds_arm9(rom,u32(rom,0x20),u32(rom,0x2C),u32(rom,0x28));}
 namespace {
 // Gen 5's type ids to the app's (Gen 4's): Fairy (17) in ???'s slot (9), the rest past it one up (Gen5Reader's gen5Type).
 uint8_t gen5_type(uint8_t t){return t==17?9:t>=9?uint8_t(t+1):t;}
@@ -499,6 +519,43 @@ DsOrigin ds_read_redux(const std::vector<uint8_t>& rom){
     if(chart.size()<18*18)throw std::runtime_error("no type chart");
     for(int atk=0;atk<18;++atk)for(int def=0;def<18;++def)o.chart[gen5_type(uint8_t(atk))*18+gen5_type(uint8_t(def))]=chart[atk*18+def];
   }catch(const std::exception& e){std::fprintf(stderr,"Redux tables: %s\n",e.what());o.species.clear();}
+  return o;
+}
+
+DsOrigin ds_read_boundless(const std::vector<uint8_t>& rom,int build){
+  // NdsArt.readBoundless / hackTables: Black 2's banks (species 90, moves 403, items 64, places 109) to its own ids, the
+  // personal records' types to 1085, the move records' type and power, the zones' places (/a/0/1/2 member 0, 48 bytes
+  // each, +0x1A) and the 18 x 18 chart its added code keeps in the unpacked ARM9 (v1.0 at 0xADCB2, v1.0.8 0xADD26).
+  DsOrigin o;
+  o.lastSpecies=dsBoundlessLastSpecies;
+  try{
+    const auto messages=file(rom,"/a/0/0/2");
+    o.species=dex_text(member(messages,90),true,4000);
+    o.moves=dex_text(member(messages,403),true,4000);
+    o.items=dex_text(member(messages,64),true,4000);
+    o.places=dex_text(member(messages,109),true,4000);
+    const auto personal=file(rom,"/a/0/1/6");
+    o.speciesTypes.assign(dsBoundlessLastSpecies+1,{255,255});
+    for(int id=1;id<=dsBoundlessLastSpecies;++id){
+      try{const auto p=member(personal,id);if(p.size()>=8)o.speciesTypes[id]={gen5_type(p[6]),gen5_type(p[7])};}
+      catch(const std::exception&){}
+    }
+    const auto moves=file(rom,"/a/0/2/1");
+    o.moveMeta.assign(std::max<size_t>(o.moves.size(),u16(moves,24)),{255,0});
+    for(size_t id=1;id<o.moveMeta.size();++id){
+      try{const auto m=member(moves,unsigned(id));if(m.size()>=4)o.moveMeta[id]={gen5_type(m[0]),m[3]};}
+      catch(const std::exception&){}
+    }
+    try{
+      const auto zones=member(file(rom,"/a/0/1/2"),0);
+      for(size_t z=0;z+48<=zones.size();z+=48)o.zonePlaces.push_back(u16(zones,z+0x1A)&0x1FF);
+    }catch(const std::exception&){o.zonePlaces.clear();}
+    const auto arm9=nds_arm9(rom,u32(rom,0x20),u32(rom,0x2C),u32(rom,0x28));
+    const size_t chart=build==2?0xADD26:0xADCB2;
+    if(arm9.size()<chart+18*18)throw std::runtime_error("no type chart");
+    for(int atk=0;atk<18;++atk)for(int def=0;def<18;++def)
+      o.chart[gen5_type(uint8_t(atk))*18+gen5_type(uint8_t(def))]=arm9[chart+atk*18+def];
+  }catch(const std::exception& e){std::fprintf(stderr,"Boundless Black 2 tables: %s\n",e.what());o.species.clear();}
   return o;
 }
 

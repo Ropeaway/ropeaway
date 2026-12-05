@@ -61,6 +61,9 @@ DsOrigin ds_read_heartfelt(const std::vector<uint8_t>& rom);
 DsOrigin ds_read_sacred(const std::vector<uint8_t>& rom);
 // ARM9 overlay id as the game loads it (BLZ-unpacked when the overlay table says so); throws if the cart has none.
 std::vector<uint8_t> ds_overlay(const std::vector<uint8_t>& rom,unsigned id);
+// The ARM9 as it runs: its packed part BLZ-unpacked, as the module parameters say.
+std::vector<uint8_t> ds_arm9(const std::vector<uint8_t>& rom);
+DsOrigin ds_read_boundless(const std::vector<uint8_t>& rom,int build);  // Boundless Black 2 (ds_boundless_build)
 DsOrigin ds_read_redux(const std::vector<uint8_t>& rom);  // Blaze Black 2 / Volt White 2 Redux (ds_redux_cart)  // Sacred Gold / Storm Silver (ds_sacred_cart)
 
 std::vector<std::vector<uint32_t>> ds_hud_item_icons(const std::vector<uint8_t>& rom, DsGame game);

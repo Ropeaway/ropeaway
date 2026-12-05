@@ -113,6 +113,7 @@ Game Boy, Game Boy Color, GBA or DS game still plays, as `PLAY ONLY`.
 | White 2 (DS) | USA/Europe, every language | NDS | Original | ✅ | ✅ FULL (every language; JP / KR names blank) | Real save |
 | Sacred Gold / Storm Silver (DS) | 1.05 (+ Sacred Gold Classic) | NDS | ROM hack | — | ◐ PARTLY: names, types and moves from the cart; no GUIDE | Not yet |
 | Blaze Black 2 / Volt White 2 Redux (DS) | 1.4.1 (+ Classic, EVless) | NDS | ROM hack | — | ◐ PARTLY: names, types, moves and Fairy's chart from the cart; no GUIDE | Not yet |
+| Boundless Black 2 (DS) | 1.0, 1.0.8 | NDS | ROM hack | — | ◐ PARTLY: party and bag with its own names, types and places; no DEX, MAP or GUIDE | Not yet |
 | Diamond / Pearl (DS) | USA rev 5 | NDS | Original | — | ◐ PARTLY: party, bag, trainer, place; no DEX, MAP or GUIDE | Not yet |
 | Origin HeartGold (DS) | 4.0.3 English 1.0.0 | NDS | ROM hack | ◐ | ◐ PARTLY: GUIDE has HERE and NEXT BOSS | Run on copy |
 | Renegade Platinum (DS) | 1.2.0, 1.3.0 (+ Classic) | NDS | ROM hack | ◐ | ◐ PARTLY: GUIDE has HERE and NEXT BOSS | Run on copy |
@@ -537,6 +538,9 @@ Every change, one line each (a pull request that changes what the fork adds upda
   wild creatures and trainers are their own.
 - **Blaze Black 2 and Volt White 2 Redux on the desktop**: told apart from Black 2 and White 2 by their cart, they read
   their names, types, moves and type chart (Fairy included) from the cart, as PokeDaisy 1.7.0 does. No `GUIDE`.
+- **Boundless Black 2 on the desktop**: its two builds (told apart by their code's checksum) get `PARTY` and `BAG` with
+  species to its 1,085, its own names, types, moves, Fairy's chart and places, read from the cart as PokeDaisy 1.7.0
+  does. Its `DEX`, Town Map and `GUIDE` aren't read yet.
 - **Diamond and Pearl on the desktop**: the USA carts (rev 5) get the DS companion's `PARTY` and `BAG`, the trainer's
   facts and the place, from PokeDaisy 1.7.0's addresses (Platinum's reader on their own save). No `DEX`, `MAP` or `GUIDE`
   yet, as on PokeDaisy's Android app.
