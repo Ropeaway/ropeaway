@@ -120,6 +120,11 @@ static int ds_support(const char *path, char *detail, size_t size) {
       snprintf(detail, size, "Every companion tab");
       return GAME_SUPPORT_FULL;
     }
+  // Diamond / Pearl (USA rev 5): Platinum's reader on their own save (companion.cpp's ds_set_diamond).
+  if ((!memcmp(head + 12, "ADAE", 4) || !memcmp(head + 12, "APAE", 4)) && head[30] == 5) {
+    snprintf(detail, size, "PARTY, BAG and trainer facts; no DEX, MAP or GUIDE yet");
+    return GAME_SUPPORT_PARTLY;
+  }
   // The language carts (ds_ports.h): the US readers on their own pointers. Japanese and Korean names are in a script the
   // companion's font doesn't draw.
   if (ds_language_port((const char *)head + 12, head[30]).game != DS_PORT_NONE) {

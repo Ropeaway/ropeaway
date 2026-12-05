@@ -470,6 +470,7 @@ std::vector<GuideRow> boss_rows(const DsCompanion& s,const BossTeam (&teams)[N],
 
 std::vector<GuideRow> ds_guide_rows(const DsCompanion& s,GuidePage page,bool soulSilver){
   using namespace ds_guide_data;
+  if(s.game==DsGame::Platinum && ds_diamond())return {};  // Diamond / Pearl: their wild sets and trainers aren't mapped
   if(page==GuidePage::NextBoss){
     if(s.eventFlags.empty())return {};
     switch(s.game){

@@ -154,6 +154,30 @@ int main(int argc,char** argv){
     for(const char* c:listed)assert(ds_language_port(c,0).game!=DS_PORT_NONE);
     std::puts("PASS language carts: the US reader on a port's own pointers, every listed cart mapped");
   }
+  {
+    // Diamond / Pearl (ds_set_diamond): the fixture's party, trainer and bag moved to Diamond's offsets read the same.
+    std::vector<uint8_t> rom(0x200,0);std::memcpy(rom.data()+0x0C,"APAE",4);rom[0x1E]=5;
+    assert(ds_diamond_cart(rom.data(),rom.size()));rom[0x1E]=0;assert(!ds_diamond_cart(rom.data(),rom.size()));
+    const auto word=[&](const std::vector<uint8_t>& m,uint32_t at){uint32_t v;std::memcpy(&v,m.data()+(at-0x02000000),4);return v;};
+    const uint32_t plat=word(ram,pd_ds_data::saveDataPtr)+pd_ds_data::bodyOff;
+    std::vector<uint8_t> dp(ram.size(),0);
+    const uint32_t save=0x02280000,body=save+0x214;
+    std::memcpy(dp.data()+(0x021C59C8-0x02000000),&save,4);
+    auto copy=[&](uint32_t to,uint32_t from,size_t n){std::memcpy(dp.data()+(to-0x02000000),ram.data()+(from-0x02000000),n);};
+    copy(body+0x64,plat+pd_ds_data::trainerOff,28);copy(body+0x90,plat+pd_ds_data::partyOff,0x594);
+    copy(body+0x624,plat+pd_ds_data::bagOff,0x770);
+    const uint32_t jubilife=3;std::memcpy(dp.data()+(body+0x1238-0x02000000),&jubilife,4);  // header 3: Jubilife City
+    assert(!ds_read_companion(dp.data(),dp.size()).valid);  // Platinum's reader: no save at its pointer
+    ds_set_diamond(1);
+    auto d=ds_read_companion(dp.data(),dp.size());
+    assert(std::strcmp(ds_place(d.map,DsGame::Platinum),"Jubilife City")==0);
+    assert(ds_guide_rows(d,GuidePage::Here,false).empty());
+    ds_set_diamond(0);
+    assert(d.valid && d.party.size()==1 && d.party[0].species==387 && d.party[0].level==6);
+    assert(d.trainer==s.trainer && d.money==s.money && d.bag.size()==s.bag.size() && !d.dexValid);
+    assert(d.mapX>=0 && std::strcmp(ds_map_name(ds_map_section(d.mapX,d.mapY)),"Jubilife City")==0);
+    std::puts("PASS Diamond / Pearl: party, trainer, bag at their own offsets; the place from their own map headers");
+  }
   // Truncated/corrupt input must not become a valid companion snapshot.
   assert(!ds_read_companion(ram.data(),16).valid);
   auto invalid=ram;std::memset(invalid.data(),0,invalid.size());

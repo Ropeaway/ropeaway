@@ -2,6 +2,8 @@
 #include "companion.h"
 #include "data_gen.h"
 #include "pk_nds_field.h"
+#include "diamond_places.h"
+#include "map_art.h"
 #include <cstring>
 #include <algorithm>
 // A language port's pointers (ds_set_port); 0 = the US cart's.
@@ -77,6 +79,12 @@ const DsOrigin* ds_origin(){return originData;}
 namespace { const DsOrigin* renegadeData=nullptr; }
 void ds_set_renegade(const DsOrigin* data){renegadeData=data;}
 const DsOrigin* ds_renegade(){return renegadeData;}
+namespace { int diamondData=0; }
+void ds_set_diamond(int which){diamondData=which;}
+int ds_diamond(){return diamondData;}
+bool ds_diamond_cart(const uint8_t* rom,size_t size){
+  return size>=0x200 && (!std::memcmp(rom+0x0C,"ADAE",4) || !std::memcmp(rom+0x0C,"APAE",4)) && rom[0x1E]==5;
+}
 void ds_set_heartfelt(const DsOrigin* data){heartfeltData=data;}
 const DsOrigin* ds_heartfelt(){return heartfeltData;}
 bool ds_heartfelt_cart(const uint8_t* rom,size_t size){
@@ -349,11 +357,40 @@ DsCompanion read_other_companion(const Ram& ram,DsGame game){
 bool ds_decode_mon(const uint8_t* raw,size_t size,DsMon& mon,DsGame game){
   return decode_mon(raw,size,mon,game);
 }
+namespace {
+// Diamond / Pearl (ds_set_diamond): the party, bag and trainer as Platinum's at their own offsets; the place from the
+// header's section, put on the Town Map grid where that section has a cell (an indoor one's falls back on its exit).
+DsCompanion read_diamond(const Ram& ram){
+  constexpr uint32_t saveDataPtr=0x021C59C8,bodyOff=0x214,trainerOff=0x64,partyOff=0x90,bagOff=0x624,locationOff=0x1238;
+  DsCompanion out;
+  const uint32_t save=ram.word(saveDataPtr);
+  if(save<0x02000000 || save>=0x023e0000)return out;
+  const uint32_t base=save+bodyOff;
+  if(!read_party(ram,base+partyOff,out))return {};
+  const auto* trainer=ram.at(base+trainerOff,28);if(!trainer)return {};
+  out.trainer=text(trainer,8);out.money=u32(trainer+20);out.badges=trainer[26];out.playerGender=trainer[24];
+  if(!read_bag(ram,base+bagOff,pd_ds_data::pockets,out))return {};
+  if(ram.at(base+locationOff,16)){
+    out.map=ram.word(base+locationOff);
+    const unsigned section=size_t(out.map)<std::size(dsDiamondHeaderPlaces)?dsDiamondHeaderPlaces[out.map]:0;
+    bool onGrid=false;
+    for(int i=0;section && i<30*30 && !onGrid;++i)
+      if(pd_ds_data::mapGrid[i]==section){out.mapX=i%30;out.mapY=i/30;onGrid=true;}
+    if(!onGrid && ram.at(base+locationOff+pd_ds_data::map_offExitLocation+8,8)){
+      const uint32_t x=ram.word(base+locationOff+pd_ds_data::map_offExitLocation+8)/32,
+                     z=ram.word(base+locationOff+pd_ds_data::map_offExitLocation+12)/32;
+      if(x<30 && z<30){out.mapX=int(x);out.mapY=int(z);}
+    }
+  }
+  out.valid=true;return out;
+}
+}
 DsCompanion ds_read_companion(const uint8_t* ram,size_t size,DsGame game) {
   const Ram memory{ram,size};
   if(game!=DsGame::Platinum)return read_other_companion(memory,game);
   DsCompanion out;
   auto at=[&](uint32_t a,size_t n){return memory.at(a,n);};
+  if(diamondData)return read_diamond(memory);
   const uint8_t* ptr=at(port_save(pd_ds_data::saveDataPtr),4);if(!ptr)return out;
   uint32_t base=u32(ptr);if(base<0x02000000 || base>=0x023e0000)return out;base+=pd_ds_data::bodyOff;
   if(!read_party(memory,base+pd_ds_data::partyOff,out))return {};
@@ -435,6 +472,10 @@ const char* ds_place(int id,DsGame game){
   using namespace pd_ds_data;
   if(game==DsGame::Johto)return name(johtoPlaces,id);
   if(ds_unova_sequel(game))return name(sequelPlaces,id);
+  if(game==DsGame::Platinum && diamondData){  // Diamond / Pearl: their own headers' sections
+    const char* place=size_t(id)<std::size(dsDiamondHeaderPlaces)?ds_map_name(dsDiamondHeaderPlaces[id]):"";
+    return *place?place:"?";
+  }
   return ds_unova(game)?name(unovaPlaces,id):name(places,id);
 }
 
