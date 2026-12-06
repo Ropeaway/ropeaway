@@ -6,7 +6,7 @@
 #include <vector>
 #include <string>
 
-// Kalos: the 3DS's Gen 6 games (X / Y, Omega Ruby / Alpha Sapphire), read by the 3DS host (linux/n3ds/gen6.h) into a
+// Kalos: the 3DS's Gen 6 and 7 games (X / Y, Omega Ruby / Alpha Sapphire, Sun / Moon), read by the 3DS host (linux/n3ds/gen6.h) into a
 // DsCompanion, their names, types and moves from their cart (ds_set_kalos). PARTY and BAG.
 enum class DsGame { Unsupported, Platinum, Johto, Black, White, Black2, White2, Kalos };
 bool ds_unova(DsGame game);
@@ -84,7 +84,8 @@ void ds_set_boundless(const DsOrigin* data);
 const DsOrigin* ds_boundless();
 int ds_boundless_build(const uint8_t* rom,size_t size);  // 0 none, 1 v1.0, 2 v1.0.8
 // The running 3DS game's tables (DsGame::Kalos) and its name for the companion's title, or nullptr.
-void ds_set_kalos(const DsOrigin* data,const char* title=nullptr);
+// eggIcon: the icons' slot for an egg (722 in Gen 6, 808 in Gen 7).
+void ds_set_kalos(const DsOrigin* data,const char* title=nullptr,int eggIcon=722);
 const DsOrigin* ds_kalos();
 const char* ds_kalos_title();
 // The games whose bag has Gen 5's five pockets (items, key items, TMs / HMs, medicine, berries).

@@ -34,14 +34,18 @@ std::string utf16(const uint8_t* p, size_t n) {
 
 // The save's language (1 Japanese, 2 English, 3 French, 4 Italian, 5 German, 7 Spanish, 8 Korean) to its archive.
 const Gen6Layout GEN6_XY{Gen6Layout::XY, {-1, 3, 4, 5, 6, 7, -1, 8, 9}, 80, 13, 96, 72, "a/2/1/2", false, "a/2/1/8",
-                         "a/0/1/2", -1, 721, "a/0/9/3"};
+                         "a/0/1/2", -1, 721, "a/0/9/3", "a/0/7/", 0x38, 0x1FF, GEN6_XY_ICONS, 722};
 const Gen6Layout GEN6_ORAS{Gen6Layout::ORAS, {-1, 2, 3, 4, 5, 6, -1, 7, 8}, 98, 14, 114, 90, "a/1/8/9", true, "a/1/9/5",
-                           "a/0/1/3", -2, 721, "a/0/9/1"};
+                           "a/0/1/3", -2, 721, "a/0/9/1", "a/0/7/", 0x38, 0x1FF, GEN6_ORAS_ICONS, 722};
+// Sun / Moon: text a/0/3/<n> (Chinese has no archive the DS shell's font can draw, so English stands in), the zones'
+// 0x54-byte records LZ11-packed in a/0/7/7's first file with a u16 place line, BFLIM icons.
+const Gen6Layout GEN7_SM{Gen6Layout::SM, {-1, 1, 2, 3, 4, 5, -1, 6, 7}, 55, 113, 36, 67, "a/0/1/1", true, "a/0/1/7",
+                         "a/0/7/7", 0, 807, "a/0/6/2", "a/0/3/", 0x54, 0xFFFF, GEN7_SM_ICONS, 803};
 
 std::string Gen6Layout::textArchive(int language) const {
   const int n = language >= 0 && language < int(textArchives.size()) && textArchives[language] >= 0
                     ? textArchives[language] : textArchives[2];
-  return "a/0/7/" + std::to_string(n);
+  return textPrefix + std::to_string(n);
 }
 
 // ---- RomFS ----
@@ -262,6 +266,25 @@ std::vector<uint32_t> gen6_icon(const std::vector<uint8_t>& file) {
   return img;
 }
 
+std::vector<uint32_t> gen7_icon(const std::vector<uint8_t>& file) {
+  constexpr int W = 40, H = 30;
+  const std::vector<uint8_t> d = !file.empty() && file[0] == 0x11 ? lz11(file) : file;
+  if (d.size() < 0x1028 || std::memcmp(&d[d.size() - 0x28], "FLIM", 4)) return {};
+  // stored(y, x) of the 32 x 64 texture, from its 8 x 8 Morton tiles (4 across); the icon is stored(x + 12, 30 - y).
+  auto stored = [&](int y, int x) -> uint32_t {
+    const int t = y / 8 * 4 + x / 8, ix = x % 8, iy = y % 8;
+    int i = 0;
+    for (int bit = 0; bit < 3; bit++) i |= (ix >> bit & 1) << (2 * bit) | (iy >> bit & 1) << (2 * bit + 1);
+    const uint32_t v = le16(&d[size_t(t * 64 + i) * 2]);
+    auto c5 = [](uint32_t c) { return (c & 31) * 255 / 31; };
+    return v & 1 ? 0xFF000000u | c5(v >> 11) << 16 | c5(v >> 6) << 8 | c5(v >> 1) : 0;
+  };
+  std::vector<uint32_t> img(size_t(W) * H);
+  for (int y = 0; y < H; y++)
+    for (int x = 0; x < W; x++) img[size_t(y) * W + size_t(x)] = stored(x + 12, 30 - y);
+  return img;
+}
+
 bool load_icons(const std::filesystem::path& cart, const Gen6Layout& layout, std::vector<std::vector<uint32_t>>& out) {
   out.clear();
   RomFs fs;
@@ -269,12 +292,14 @@ bool load_icons(const std::filesystem::path& cart, const Gen6Layout& layout, std
   if (!fs.open(cart) || !fs.read(layout.iconPath, blob)) return false;
   const auto files = garc_files(blob);
   if (files.empty()) return false;
-  const uint16_t* table = layout.family == Gen6Layout::ORAS ? GEN6_ORAS_ICONS : GEN6_XY_ICONS;
-  out.resize(723);
-  for (int species = 1; species <= 722; species++) {
-    const size_t index = species <= 721 ? table[species] : table[0];  // 722: the egg (the archive's first)
+  const int egg = layout.eggIcon();
+  out.resize(size_t(egg) + 1);
+  for (int species = 1; species <= egg; species++) {
+    const int at = species == egg ? 0 : species;  // the egg: the table's 0 (the archive's first)
+    if (at >= layout.iconCount) continue;
+    const size_t index = layout.icons[at];
     if (index >= files.size()) continue;
-    const auto icon = gen6_icon(files[index]);
+    const auto icon = layout.gen7() ? gen7_icon(files[index]) : gen6_icon(files[index]);
     if (icon.empty()) continue;
     // 40 x 30 into the DS companion's 32 x 32: the middle 32 columns, 2 rows down.
     std::vector<uint32_t> sq(32 * 32, 0);
@@ -345,13 +370,16 @@ bool load_tables(const std::filesystem::path& cart, const Gen6Layout& layout, in
     if (layout.movesPacked) files = files.empty() ? files : packed_files(files[0]);
     for (const auto& f : files) out.moveMeta.push_back(f.size() >= 6 ? std::array<uint8_t, 3>{f[0], f[3], f[2]} : std::array<uint8_t, 3>{255, 0, 0});
   }
-  // The zones' records (0x38 bytes each; +0x1C's low 9 bits the place's line).
+  // The zones' records (zoneRecord bytes each, LZ11-packed in Gen 7; +0x1C's u16 under zonePlaceMask the place's line).
   if (fs.read(layout.zonesPath, blob)) {
     const auto files = garc_files(blob);
     const long at = layout.zoneRecordsFile < 0 ? long(files.size()) + layout.zoneRecordsFile : layout.zoneRecordsFile;
-    if (at >= 0 && size_t(at) < files.size() && !files[size_t(at)].empty() && files[size_t(at)].size() % 0x38 == 0) {
-      const auto& all = files[size_t(at)];
-      for (size_t z = 0; z < all.size() / 0x38; z++) out.zonePlaces.push_back(uint16_t(le16(&all[z * 0x38 + 0x1C]) & 0x1FF));
+    if (at >= 0 && size_t(at) < files.size()) {
+      const auto& f = files[size_t(at)];
+      const std::vector<uint8_t> all = !f.empty() && f[0] == 0x11 ? lz11(f) : f;
+      const size_t rec = size_t(layout.zoneRecord);
+      if (!all.empty() && all.size() % rec == 0)
+        for (size_t z = 0; z < all.size() / rec; z++) out.zonePlaces.push_back(uint16_t(le16(&all[z * rec + 0x1C]) & layout.zonePlaceMask));
     }
   }
   return out.ok();
@@ -366,6 +394,12 @@ const Gen6Config CONFIG_X{0x08CE1CE8, 0x1E4, 0x158, 0x08C79C2C, 0x08C67154, 0x08
 const Gen6Config CONFIG_X_LEGACY{0x08CE1CF8, 0x1E4, 0x158, 0x08C79C3C, 0x08C67164, 0x08C670AE, POCKETS_XY};
 // Omega Ruby / Alpha Sapphire (rev 2): X's structures at their own addresses, the live zone.
 const Gen6Config CONFIG_ORAS{0x08CF727C, 0x1E4, 0x158, 0x08C7D350, 0x08C6A880, 0x08C6A7B2, POCKETS_XY};
+// Sun / Moon (upstream's, from a Moon save's dumps in Seafolk Village): the heap at 0x30000000 up, X's party shape,
+// six pockets of u32 entries (PKHeX's MyItem7SM; the Z-Crystals shown with the key items), MyStatus' language at
+// +0x35 and name at +0x38, the live zone (the save's situation keeps the last save's place).
+const Gen6Config CONFIG_SM{0x34195E10, 0x1E4, 0x158, 0x330D67D0, 0x330D5934, 0x300019AC,
+                           {{0x000, 430, 0}, {0x6B8, 184, 1}, {0x998, 108, 2}, {0xB48, 64, 3}, {0xC48, 72, 4}, {0xD68, 30, 1}},
+                           0x35, 0x38, true};
 }  // namespace
 
 const Gen6Config* gen6_config(uint64_t id) {
@@ -373,12 +407,15 @@ const Gen6Config* gen6_config(uint64_t id) {
     case 0x0004000000055D00ull: case 0x0004000000055E00ull: return &CONFIG_X;   // X, Y: every address X's
     case 0x000400000E4C3100ull: case 0x000400000E4C3200ull: return &CONFIG_X_LEGACY;
     case 0x000400000011C400ull: case 0x000400000011C500ull: return &CONFIG_ORAS;
+    case 0x0004000000164800ull: case 0x0004000000175E00ull: return &CONFIG_SM;  // Sun, Moon
     default: return nullptr;
   }
 }
 const Gen6Layout* gen6_layout(uint64_t id) {
   if (!gen6_config(id)) return nullptr;
-  return id == 0x000400000011C400ull || id == 0x000400000011C500ull ? &GEN6_ORAS : &GEN6_XY;
+  if (id == 0x000400000011C400ull || id == 0x000400000011C500ull) return &GEN6_ORAS;
+  if (id == 0x0004000000164800ull || id == 0x0004000000175E00ull) return &GEN7_SM;
+  return &GEN6_XY;
 }
 
 // ---- PK6 ----
@@ -455,7 +492,8 @@ Gen6Sample gen6_read(const Gen6Config& c, const ReadMemory& read) {
     std::vector<uint8_t> bytes(size_t(p.capacity) * 4);
     if (!read(c.bag + p.offset, bytes.data(), uint32_t(bytes.size()))) return s;
     for (uint32_t i = 0; i < p.capacity; i++) {
-      const int id = le16(&bytes[i * 4]), count = le16(&bytes[i * 4 + 2]);
+      const uint32_t v = le32(&bytes[i * 4]);
+      const int id = c.bagGen7 ? int(v & 0x3FF) : int(v & 0xFFFF), count = c.bagGen7 ? int(v >> 10 & 0x3FF) : int(v >> 16);
       if (!id) break;
       s.bag.push_back({id, count, p.pocket});
     }

@@ -1,4 +1,4 @@
-// GPL-3.0. See n3ds_companion.h. The DS shell hosts a Gen 6 game as DsGame::Kalos: the cart's names, types, moves and
+// GPL-3.0. See n3ds_companion.h. The DS shell hosts a Gen 6 or 7 game as DsGame::Kalos: the cart's names, types, moves and
 // Gen 6's chart in a DsOrigin (ds_set_kalos), the party and bag in a DsCompanion.
 #include "n3ds_companion.h"
 
@@ -30,15 +30,19 @@ const char* game_title(uint64_t id) {
     case 0x000400000E4C3200ull: return "Y Legacy";
     case 0x000400000011C400ull: return "Pokémon Omega Ruby";
     case 0x000400000011C500ull: return "Pokémon Alpha Sapphire";
+    case 0x0004000000164800ull: return "Pokémon Sun";
+    case 0x0004000000175E00ull: return "Pokémon Moon";
+    case 0x00040000001B5000ull: return "Pokémon Ultra Sun";
+    case 0x00040000001B5100ull: return "Pokémon Ultra Moon";
     default: return nullptr;
   }
 }
 
 // The cart's tables as the DS companion takes them: its type numbers (Fairy in slot 9) and its chart in quarters.
-DsOrigin as_origin(const Gen6Tables& t) {
+DsOrigin as_origin(const Gen6Tables& t, int lastSpecies) {
   DsOrigin o;
   o.species = t.species, o.moves = t.moves, o.items = t.items;
-  o.lastSpecies = 721;
+  o.lastSpecies = lastSpecies;
   o.speciesTypes.reserve(t.speciesTypes.size());
   for (const auto& p : t.speciesTypes) o.speciesTypes.push_back({uint8_t(gen6_to_ds_type(p[0])), uint8_t(gen6_to_ds_type(p[1]))});
   o.moveMeta.reserve(t.moveMeta.size());
@@ -93,10 +97,10 @@ class Gen6Companion final : public Companion {
     // The names come in the save's language: the cart's tables are read again when it's another (or not yet read).
     if (s.valid && (!tables_.ok() || s.language != language_)) {
       language_ = s.language;
-      if (load_tables(cart_, layout_, s.language, tables_)) origin_ = as_origin(tables_);
+      if (load_tables(cart_, layout_, s.language, tables_)) origin_ = as_origin(tables_, layout_.maxSpecies);
       else std::fprintf(stderr, "3DS companion: can't read the cart's names\n");
     }
-    ds_set_kalos(tables_.ok() ? &origin_ : nullptr, title_);
+    ds_set_kalos(tables_.ok() ? &origin_ : nullptr, title_, layout_.eggIcon());
     types_ = {"Fairy", origin_.chart.data()};
     pd_ds_types = tables_.ok() ? &types_ : previousTypes_;
     shell_->set_game(DsGame::Kalos);
