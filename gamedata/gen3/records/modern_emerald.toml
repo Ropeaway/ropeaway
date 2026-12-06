@@ -16,7 +16,7 @@
 # Lv16 at +0x40); gLevelUpLearnsets 0x088F7480 and gLevelUpLearnsets_Original 0x088F7BB8 after it (both start with
 # BULBASAUR's list twice; CHARMANDER's modern one is two moves longer); gTMHMLearnsets 0x088E2DB4 and
 # gTMHMLearnsets_Old 0x088E3C24 (58 bits a species, ARBOK / KRABBY / TYPHLOSION as each source table has them);
-# sTMHMMoves 0x088C4784; gWildMonHeaders 0x08BDD874 (20 bytes, ROUTE 101 first); gMapGroups 0x08CDEC28 (group 0's
+# sTMHMMoves 0x088C4784; gWildMonHeaders 0x08BDD84C (20 bytes, ROUTE 101's three first; its 11 literal-pool words); gMapGroups 0x08CDEC28 (group 0's
 # maps in PETALBURG .. SOOTOPOLIS's MAPSEC order).
 [record.MODERN_EMERALD_DEX_FLAGS]
 schema = 'gen3_dexflags'
@@ -48,3 +48,20 @@ flags = 'MODERN_EMERALD_DEX_FLAGS'
 # pd_snapshot reads it at SaveBlock2 + 0x18 + this: the Pokedex's nationalMagic, +2 into it at +0x1C.
 nationalMagicOff = 6
 nationalMagic = 0xDA
+
+# Its GUIDE (GuideModernEmerald.kt): gTrainers 0x086DEE18 (33 literal-pool words; vanilla's 0x28-byte records with
+# mixed-case names, 265 Roxanne), gLevelUpLearnsets 0x088F7480 (the modern movepool's), gWildMonHeaders 0x08BDD84C (each
+# map's vanilla header first; VAR_ENCOUNTER_TABLE 2 / 3 read the modern day / night ones after it), gMapGroups
+# 0x08CDEC28; SaveBlock1's flags / vars where Emerald keeps them.
+#
+# From app/src/main/kotlin/com/pokedaisy/app/companion/data/GuideRom.kt.
+[record.GUIDE_TABLES_MODERN_EMERALD]
+schema = 'gen3_guide'
+base = 'GUIDE_TABLES_EMERALD'
+kotlin = false
+trainers = 0x086DEE18
+learnsets = 0x088F7480
+wildHeaders = 0x08BDD84C
+probeName = 'Roxanne'
+guide = 'GuideId.MODERN_EMERALD'
+mapGroups = 0x08CDEC28

@@ -32,7 +32,7 @@ HACK_GUIDES = [
     ("tmt2", "Tmt2", "TMT2"), ("seaglass", "Seaglass", "SEAGLASS"), ("lazarus", "Lazarus", "LAZARUS"),
     ("heart_and_soul", "HeartAndSoul", "HEART_AND_SOUL"), ("glazed", "Glazed", "GLAZED"), ("mariomon", "Mariomon", "MARIOMON"),
     ("dreamstone", "Dreamstone", "DREAMSTONE"), ("wishes", "Wishes", "WISHES"), ("petalburg", "Petalburg", "PETALBURG"), ("rowe", "Rowe", "ROWE"), ("team_rocket", "TeamRocket", "TEAM_ROCKET"),
-    ("elite_redux", "EliteRedux", "ELITE_REDUX"), ("ultra_violet", "UltraViolet", "ULTRA_VIOLET"), ("aesthetic_red", "AestheticRed", "AESTHETIC_RED"),
+    ("elite_redux", "EliteRedux", "ELITE_REDUX"), ("ultra_violet", "UltraViolet", "ULTRA_VIOLET"), ("aesthetic_red", "AestheticRed", "AESTHETIC_RED"), ("modern_emerald", "ModernEmerald", "MODERN_EMERALD"),
     ("lets_go", "LetsGo", "LETS_GO"), ("monomyth", "Monomyth", "MONOMYTH"),
 ]
 # Hacks whose guide has no area file in the app (their WHERE IS is empty here).
@@ -1057,6 +1057,8 @@ def main():
             bosses = lambda_bosses(slug, text, env)
             if bosses is None and "bosses = BOSSES_FIRERED" in text:
                 bosses = "FIRERED"  # FireRed's own (Ultra Violet), filled in below
+            elif bosses is None and "bosses = BOSSES_EMERALD" in text:
+                bosses = "EMERALD"  # Emerald's own (Modern Emerald), filled in below
             elif bosses is None and f"val BOSSES_{up}" not in text:
                 bosses = []  # a guide with no NEXT BOSS (HERE and TIPS only)
             if bosses is None:
@@ -1093,6 +1095,8 @@ def main():
         extra = f"0x{env['consts']['FLAG_SYS_GAME_CLEAR']:X}, 0" if slug == "recharged_yellow" else "0, 0"
         if bosses == "FIRERED":
             bosses, extra = fr_bosses, f"0x{league_flag:X}, 0x{starter_var:X}"
+        elif bosses == "EMERALD":
+            bosses = em_bosses
         elif bosses and bosses[-1] == "FIRERED_LEAGUE":  # Aesthetic Red: its gyms, then FireRed's League
             bosses, extra = bosses[:-1] + fr_bosses[8:], f"0x{league_flag:X}, 0x{starter_var:X}"
         verified = "verified = false" not in text
