@@ -13325,7 +13325,10 @@ static void save_editor_at(const char *rom, const char *gameName, int startBox, 
       for (int i = 0; i < count; i++)
         pockets[i] = e->ops->pocket_name(e, i);
       // ADD ANY ITEM: the game's whole list, each item put in its own pocket.
-      if (e->ops->item_pocket)
+      bool sorts = false; // a game whose pockets aren't known (R.O.W.E.) has no ADD ANY ITEM
+      for (int id = 1; e->ops->item_pocket && id <= e->ops->item_max(e) && !sorts; id++)
+        sorts = e->ops->item_pocket(e, id) >= 0;
+      if (sorts)
         pockets[rows++] = "ADD ANY ITEM\tINTO ITS OWN POCKET";
       while (running && (p = menu_pick("BAG", pockets, rows, p)) >= 0) {
         if (p < count) {
