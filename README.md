@@ -725,6 +725,8 @@ Every change, one line each (a pull request that changes what the fork adds upda
 - **EDIT SAVE's bag**: a HOW MANY? stepper (left / right, LB / RB by ten, Y most, X least), MAX ALL per pocket, ADD ALL
   TMS and ADD ALL BERRIES (with how many didn't fit when the pocket fills), the items added last at the top of ADD AN
   ITEM, and each pocket's slots used.
+- **EDIT SAVE's bag in FireRed / LeafGreen games**: their items go in the right pockets (Poke Balls had shown as TMs,
+  key items as Poke Balls, TMs as berries), since FireRed numbers its pockets in its own bag's order.
 - **EDIT SAVE's CHANGES**: SAVE CHANGES first lists every change against the save on disk (money, coins, each item
   stack, each Pokemon with what changed), and A on one puts just that one back.
 - **EDIT SAVE's TRAINER** (GBA saves): play time, the eight badges one by one, and filling the regional or national

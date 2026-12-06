@@ -253,8 +253,15 @@ static const struct g3_format G3_E = {"EMERALD", 0xF2C, 0x3D88, 0x234, 0x238, 0x
 static const struct g3_format G3_FRLG = {"FIRERED / LEAFGREEN", 0xF24, 0x3D68, 0x34, 0x38, 0x290, 0xF20, 0x294, 0x310,
                                          {42, 30, 13, 58, 43}, 999};
 
-/* The game's pocket number (struct Item.pocket) for each of SaveBlock1's pockets. */
-static const int POCKET_ID[P_COUNT] = {1, 5, 2, 3, 4};
+/* SaveBlock1's pocket (P_*) for each struct Item.pocket value (index 1 .. 5). The games number them differently:
+ * pokeemerald / pokeruby's POCKET_ITEMS 1, POCKET_POKE_BALLS 2, POCKET_TM_HM 3, POCKET_BERRIES 4, POCKET_KEY_ITEMS 5;
+ * pokefirered's POCKET_ITEMS 1, POCKET_KEY_ITEMS 2, POCKET_POKE_BALLS 3, POCKET_TM_CASE 4, POCKET_BERRY_POUCH 5 (its
+ * bag's own order). Reading FireRed's numbers as Emerald's put Poke Balls under TMs and key items under Poke Balls. */
+static const int POCKET_OF_HOENN[6] = {-1, P_ITEMS, P_BALLS, P_TMHM, P_BERRIES, P_KEY};
+static const int POCKET_OF_KANTO[6] = {-1, P_ITEMS, P_KEY, P_BALLS, P_TMHM, P_BERRIES};
+int se_gen3_pocket_of(bool kanto, int gamePocket) {
+  return gamePocket >= 1 && gamePocket <= 5 ? (kanto ? POCKET_OF_KANTO : POCKET_OF_HOENN)[gamePocket] : -1;
+}
 static const char *const POCKET_NAME[P_COUNT] = {"ITEMS", "KEY ITEMS", "POKé BALLS", "TMs & HMs", "BERRIES"};
 
 /* gSubstructOrders: where Growth (0), Attacks (1), EVs (2) and Misc (3) are stored, by personality % 24. */
@@ -493,11 +500,11 @@ static int g3_item_max(struct save_edit *e) {
   return (G(e)->game.kind == PD_GAME_EMERALD ? pd_item_names_emerald_count : pd_item_names_firered_count) - 1;
 }
 
-/* struct Item.pocket in the ROM's gItems, -1 when it can't be read. The record is retail's from its itemId on (price,
- * holdEffect, holdEffectParam, description, importance, registrability, pocket): the pocket 12 bytes after the id,
- * the description 6 after it (44-byte records with the id at 14, 40-byte ones with it at 10); a record whose id isn't
- * the item's own isn't trusted. A game numbering its items as retail does and without such a table falls back to
- * retail's ranges. */
+/* The pocket (P_*) an item goes in, from struct Item.pocket in the ROM's gItems; -1 when it can't be read. The record is
+ * retail's from its itemId on (price, holdEffect, holdEffectParam, description, importance, registrability, pocket):
+ * the pocket 12 bytes after the id, the description 6 after it (44-byte records with the id at 14, 40-byte ones with
+ * it at 10); a record whose id isn't the item's own isn't trusted. The byte is read with the game's own numbering
+ * (POCKET_OF_*). A game numbering its items as retail does and without such a table falls back to retail's ranges. */
 static int item_pocket(struct g3 *g, int item) {
   const struct pd_item_descs *t = g->game.cfg->itemDescs;
   if (item <= 0)
@@ -508,7 +515,7 @@ static int item_pocket(struct g3 *g, int item) {
     if (rom_at(g, t->base + (uint32_t)t->stride * (uint32_t)item, rec, (size_t)t->stride) &&
         rd16(rec + t->idOff) == item) {
       int p = rec[t->idOff + 12];
-      return p >= 1 && p <= 5 ? p : -1;
+      return se_gen3_pocket_of(g->f == &G3_FRLG, p);
     }
     return -1;
   }
@@ -516,26 +523,22 @@ static int item_pocket(struct g3 *g, int item) {
   if (names && names->items)
     return -1; /* its own numbering: retail's ranges would be wrong */
   if (item <= 12)
-    return 2;
+    return P_BALLS;
   if (item >= 133 && item <= 175)
-    return 4;
+    return P_BERRIES;
   if ((item >= 259 && item <= 288) || (item >= 349 && item <= 376))
-    return 5;
+    return P_KEY;
   if (item >= 289 && item <= 346)
-    return 3;
+    return P_TMHM;
   if (item < 259)
-    return 1;
+    return P_ITEMS;
   return -1;
 }
 /* The editor's pocket (P_*) for an item, -1 when it has none. */
 static int g3_item_pocket(struct save_edit *e, int id) {
   if (!g3_item_name(e, id))
     return -1;
-  int game = item_pocket(G(e), id);
-  for (int p = 0; p < P_COUNT; p++)
-    if (POCKET_ID[p] == game)
-      return p;
-  return -1;
+  return item_pocket(G(e), id);
 }
 
 static bool base_stats(struct g3 *g, int species, uint8_t out[28]) {
@@ -1008,7 +1011,7 @@ static bool g3_set_mon(struct save_edit *e, int box, int slot, const struct se_m
   }
   if (want->held) {
     int pocket = item_pocket(g, want->held);
-    if (!g3_item_name(e, want->held) || pocket == 5 || (pocket == 3 && want->held >= FIRST_HM) || pocket < 0) {
+    if (!g3_item_name(e, want->held) || pocket == P_KEY || (pocket == P_TMHM && want->held >= FIRST_HM) || pocket < 0) {
       say(err, n, "That isn't an item a Pokemon can hold");
       return false;
     }
