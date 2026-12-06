@@ -295,7 +295,9 @@ DS and PC fan game wings don't do this yet.
   bag and the marks. Shapes by what objects answer to: v19+ (`$bag`, `GameData::Item / Species / Encounter`,
   `pokedex.seen? / owned?`), v15 to v18 (`$PokemonBag` `[id, qty]`, `pbPocketNames`, `PBSpecies.maxValue`,
   `$Trainer.seen / owned` arrays, `Data/encounters.dat` or `pbLoadEncountersData`), Reborn style (`@contents` for
-  quantities, `$cache`). The host reads it as a GAME MENU page opens (`pc_book_page`, `pc_book_parse` in pc_game.c);
+  quantities, `$cache.mapdata[id]`'s `Land` / `Cave` / `OldRod`... lists of species => [[chance, min, max]],
+  `dexList` hashes with `:seen?` / `:owned?`, Rejuvenation's `PokedexListEntry` with marks per form, and
+  `$cache.pkmn[sym]` a wrapper whose `[0]` has `name` / `Type1` / `Type2`, never asked directly). The host reads it as a GAME MENU page opens (`pc_book_page`, `pc_book_parse` in pc_game.c);
   `POCKET_PC_BOOK=bag|dex|guide:<dir>` (+ `POCKET_PC_MAP=<id>:<name>`) pictures a page with no game. Tests:
   `companion-book` (mock v20, v16, Reborn and a battle) and `test_pc_game`'s `test_book`. Survey of the real games'
   scripts (2026-12-06): v15/16 Opalo, Realidea, Africanvs, Reminiscencia, GS Vitro; v17.2 Awakening, Empire; v18.1
