@@ -111,14 +111,14 @@ Game Boy, Game Boy Color, GBA or DS game still plays, as `PLAY ONLY`.
 | White (DS) | USA/Europe, every language | NDS | Original | ✅ | ✅ FULL (every language; JP / KR names blank) | Not yet |
 | Black 2 (DS) | USA/Europe, every language | NDS | Original | ✅ | ✅ FULL (every language; JP / KR names blank) | Not yet |
 | White 2 (DS) | USA/Europe, every language | NDS | Original | ✅ | ✅ FULL (every language; JP / KR names blank) | Real save |
-| Sacred Gold / Storm Silver (DS) | 1.05 (+ Sacred Gold Classic) | NDS | ROM hack | — | ◐ PARTLY: names, types and moves from the cart; no GUIDE | Not yet |
-| Blaze Black 2 / Volt White 2 Redux (DS) | 1.4.1 (+ Classic, EVless) | NDS | ROM hack | — | ◐ PARTLY: names, types, moves and Fairy's chart from the cart; no GUIDE | Not yet |
+| Sacred Gold / Storm Silver (DS) | 1.05 (+ Sacred Gold Classic) | NDS | ROM hack | — | ✅ FULL: names, types, moves and GUIDE from the cart | Not yet |
+| Blaze Black 2 / Volt White 2 Redux (DS) | 1.4.1 (+ Classic, EVless) | NDS | ROM hack | — | ✅ FULL: names, types, moves, Fairy's chart and GUIDE from the cart | Not yet |
 | Boundless Black 2 (DS) | 1.0, 1.0.8 | NDS | ROM hack | — | ◐ PARTLY: party and bag with its own names, types and places; no DEX, MAP or GUIDE | Not yet |
 | Diamond / Pearl (DS) | USA rev 5 | NDS | Original | — | ◐ PARTLY: party, bag, trainer, place; no DEX, MAP or GUIDE | Not yet |
 | Mystery Dungeon: Explorers of Sky / Time / Darkness (DS) | Sky USA; Time / Darkness USA and Europe | NDS | Original | — | ◐ PARTLY: team, dungeon map, items and jobs (Sky); no faces | Not yet |
-| Origin HeartGold (DS) | 4.0.3 English 1.0.0 | NDS | ROM hack | ◐ | ◐ PARTLY: GUIDE has HERE and NEXT BOSS | Run on copy |
-| HeartFelt Gold (DS) | hg-engine release | NDS | ROM hack | — | ◐ PARTLY: GUIDE has HERE and NEXT BOSS | Run on copy |
-| Renegade Platinum (DS) | 1.2.0, 1.3.0 (+ Classic) | NDS | ROM hack | ◐ | ◐ PARTLY: GUIDE has HERE and NEXT BOSS | Run on copy |
+| Origin HeartGold (DS) | 4.0.3 English 1.0.0 | NDS | ROM hack | ◐ | ✅ FULL: GUIDE from the cart | Run on copy |
+| HeartFelt Gold (DS) | hg-engine release | NDS | ROM hack | — | ◐ PARTLY: GUIDE has HERE, NEXT BOSS and EVOLUTIONS | Run on copy |
+| Renegade Platinum (DS) | 1.2.0, 1.3.0 (+ Classic) | NDS | ROM hack | ◐ | ✅ FULL: GUIDE from the cart | Run on copy |
 | Unbound | 2.1.1.1 | GBA | ROM hack | ✅ | ✅ FULL | Run on copy |
 | Unbound | 2.1.1.1 French | GBA | ROM hack | ✅ | ✅ FULL | Not yet |
 | Unbound | 2.1.1.1 Italian (patch v7) | GBA | ROM hack | ✅ | ✅ FULL | Not yet |
@@ -216,6 +216,12 @@ Every change, one line each (a pull request that changes what the fork adds upda
 
 <details>
 <summary>The full list</summary>
+
+- **GUIDE for the DS hacks, from their carts**: Storm Silver, Sacred Gold and the two Black 2 / White 2 Redux builds get
+  `HERE` (their own wild creatures, by season on the Redux builds, and their items), `NEXT BOSS` with the hacks' own
+  teams, `EVOLUTIONS` and `WHERE IS`. Renegade Platinum and Origin HeartGold get `EVOLUTIONS` (every evolution that
+  isn't a plain level-up, as the cart has it) and `WHERE IS` (where each TM, HM and evolution item lies) too, and
+  HeartFelt Gold `EVOLUTIONS`.
 
 - **More of PokeDaisy's games on the desktop**: Emerald with MWisBest's RTC + RNG fix, Amethyst 1.4.3 as its download
   serves it now, the German Heart and Soul, Quetzal and SoulGold, Team Rocket Dragonsden 3.1, Petalburg Dynasty 1.11.1,

@@ -89,15 +89,15 @@ By tab:
 | White (DS) | USA/Europe (IRAO, SHA-1 bc696a0d) and every language | works | works | partly | works | works | works | Same as Black |
 | Black 2 (DS) | USA/Europe (IREO, SHA-1 e51e6dfb) and every language | works | works | partly | works | works | works | Same as Black |
 | White 2 (DS) | USA/Europe (IRDO, SHA-1 b5d7490b) and every language | works | works | partly | works | works | works | Same as Black |
-| Sacred Gold / Storm Silver (DS) | 1.05 and Sacred Gold Classic (IPKE / IPGE rev 0) | works | works | partly | works | works | no | Names, types and moves come from the cart; no `GUIDE`, because its wild creatures and trainers are its own |
-| Blaze Black 2 / Volt White 2 Redux (DS) | 1.4.1 and its Classic and EVless builds (IREO / IRDO rev 0) | works | works | partly | works | works | no | Names, types, moves and the type chart (with Fairy) come from the cart; no `GUIDE`, because its wild creatures and trainers are its own |
+| Sacred Gold / Storm Silver (DS) | 1.05 and Sacred Gold Classic (IPKE / IPGE rev 0) | works | works | partly | works | works | works | None. Names, types and moves come from the cart, and so does the guide: `HERE` (with its items), `NEXT BOSS`, `EVOLUTIONS` and `WHERE IS` (no guide on Android) |
+| Blaze Black 2 / Volt White 2 Redux (DS) | 1.4.1 and its Classic and EVless builds (IREO / IRDO rev 0) | works | works | partly | works | works | works | None. Names, types, moves and the type chart (with Fairy) come from the cart, and so does the guide: `HERE` by season (with its items), `NEXT BOSS`, `EVOLUTIONS` and `WHERE IS` (no guide on Android) |
 | Boundless Black 2 (DS) | 1.0 and 1.0.8 (IMWE rev 0) | works | works | no | no | no | no | `PARTY` and `BAG` only, with its own names, types and places from the cart |
 | Diamond / Pearl (DS) | USA rev 5 (ADAE, APAE) | works | works | no | no | no | no | `PARTY`, `BAG`, the trainer and the place only, as on PokeDaisy's Android app |
 | Mystery Dungeon: Explorers of Sky (DS) | USA (C2SE rev 0) | works | works | no | no | works | no | Its own tabs: `TEAM`, `DUNGEON`, `ITEMS` and `JOBS` (see [Mystery Dungeon games](mystery-dungeon.md)); no faces yet |
 | Mystery Dungeon: Explorers of Time / Darkness (DS) | USA and Europe (YFTE, YFYE, YFTP, YFYP rev 0) | works | works | no | no | works | no | `TEAM`, `DUNGEON` and `ITEMS`; `JOBS` stays empty, and no faces yet |
-| HeartFelt Gold (DS) | hg-engine release (IPKE rev 0, its ARM9 0x111EF8 bytes) | works | works | works | works | works | partly | Its guide has `HERE` and `NEXT BOSS` only, read from its cart (not read on Android); the hack is still being made, so a newer build may read wrongly |
-| Origin HeartGold (DS) | 4.0.3 English 1.0.0 (IPKJ rev 0) | works | works | partly | works | works | partly | Its guide has `HERE` (with its items) and `NEXT BOSS` only, read from its cart (no guide on Android) |
-| Renegade Platinum (DS) | 1.2.0, 1.3.0 and 1.3.0 Classic (CPUE rev 1) | works | works | works | works | works | partly | None. Its guide has `HERE` (with its items) and `NEXT BOSS`, read from its cart (no guide on Android) |
+| HeartFelt Gold (DS) | hg-engine release (IPKE rev 0, its ARM9 0x111EF8 bytes) | works | works | works | works | works | partly | Its guide has `HERE`, `NEXT BOSS` and `EVOLUTIONS`, read from its cart (not read on Android); the hack is still being made, so a newer build may read wrongly |
+| Origin HeartGold (DS) | 4.0.3 English 1.0.0 (IPKJ rev 0) | works | works | partly | works | works | works | None. Its guide has `HERE` (with its items), `NEXT BOSS`, `EVOLUTIONS` and `WHERE IS`, read from its cart (no guide on Android) |
+| Renegade Platinum (DS) | 1.2.0, 1.3.0 and 1.3.0 Classic (CPUE rev 1) | works | works | works | works | works | works | None. Its guide has `HERE` (with its items), `NEXT BOSS`, `EVOLUTIONS` and `WHERE IS`, read from its cart (no guide on Android) |
 | Unbound | 2.1.1.1; SHA-1 b4776b82 | works | works | partly | works | works | works | None |
 | Unbound | 2.1.1.1 French, Italian (patch v7) and Spanish (v1.25, No ZA); SHA-1 0ce2a880, 8114e0f8, e7573638 | works | works | partly | works | works | works | None |
 | Radical Red | 4.1; SHA-1 964f951a | works | works | partly | works | works | works | None |
@@ -198,11 +198,11 @@ aren't counted above. Their tags:
   Black, White, Black 2 and White 2 (USA / Europe). Renegade Platinum reads
   its own types, moves and type chart from its cart. Origin HeartGold has
   `PARTY`, `BAG`, `MAP`, `DEX` and `BATTLE` from its own cart and its own
-  battle engine, and a `GUIDE` with its wild creatures, which the app doesn't
+  battle engine, and a `GUIDE` read from its cart, which the app doesn't
   have.
   The other languages get the same companion, on each cart's own
   addresses. Sacred Gold, Storm Silver and the two Black 2 / White 2 Redux
-  builds read their own names, types and moves from the cart. Boundless
+  builds read their own names, types, moves and `GUIDE` from the cart. Boundless
   Black 2 does too, with `PARTY` and `BAG` only for now. Diamond and Pearl (USA) show `PARTY`, `BAG`, your trainer's
   facts and where you are; their `DEX`, `MAP` and `GUIDE` aren't read yet. The Mystery
   Dungeon Explorers games get their own tabs instead (your team, the floor,
