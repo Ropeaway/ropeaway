@@ -598,7 +598,7 @@ Every change, one line each (a pull request that changes what the fork adds upda
   and "Pokémon Desolation"); a RENAME still wins.
 - **APP THEME** on the desktop host (`SETTINGS` > `SCREEN`): how the app looks outside a game. `CLASSIC` is the
   grid; `SHOWCASE` is a big screen console home (the game you're on large over a glow, one row of covers, a clock);
-  `CAROUSEL` a handheld's row of square tiles with icon keys along the foot; `RETRO` a 16-bit list beside the
+  `CAROUSEL` a handheld's row of large tiles (in `ART STYLE`'s shape) with icon keys along the foot; `RETRO` a 16-bit list beside the
   game's art, with scanlines. Each has a light and a dark side, and the menus wear its windows.
 - **VIEW** on the desktop host (`SETTINGS` > `SCREEN`, in the game list and the companion): `RETRO` keeps the pixel
   windows, `MODERN` is upstream's VIEW MODERN for the companion: white cards with a hairline rim, larger corners and a
@@ -637,7 +637,8 @@ Every change, one line each (a pull request that changes what the fork adds upda
   such settings outside a game). NEW tags are a 64-bit set now.
 - **ART STYLE** on the desktop host (`SETTINGS` > `LIBRARY`): the game list's tiles are SteamGridDB's tall 600 x 900
   shape by default (`TALL`), or the game's own box (`BOX`), always filled edge to edge with no black bars (art of
-  another shape over a blurred copy of itself). With a SteamGridDB key, `TALL` looks for tall art first and keeps the
+  another shape whole on a flat matte of its own average colour, darkened; no smeared blur). Every theme's tiles
+  follow it, `CAROUSEL` too, so a library of mixed covers keeps one shape. With a SteamGridDB key, `TALL` looks for tall art first and keeps the
   box as an alternate; the BOX ART picker asks for the style's sizes, and a pick is kept per style.
 - **The game list's bar** keeps its buttons whole: when they leave no room (a big window at a large UI SIZE), the
   PokeDaisy name steps aside and only the daisy shows.

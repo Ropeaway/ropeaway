@@ -87,7 +87,7 @@ static void geo_of(const struct game_grid *g, int w, int h, struct geo *o) {
     // The row 8 under the tabs (its ring's room), the name and tags 10 under the row (40 tall), 14 over the keys.
     int avail = o->barY - 14 - 40 - 10 - (o->contentTop + 8);
     o->tileH = avail > 240 ? 240 : avail < 40 ? 40 : avail;
-    o->tileW = o->tileH;
+    o->tileW = g->artStyle == BOXART_STYLE_TALL ? o->tileH * 2 / 3 : o->tileH; // ART STYLE's shape, as SHOWCASE
     o->rowY = o->contentTop + 8 + (avail - o->tileH) / 2;
     o->nameY = o->rowY + o->tileH + 10;
     return;
@@ -103,7 +103,7 @@ static void geo_of(const struct game_grid *g, int w, int h, struct geo *o) {
     o->tileH = 260;
   if (o->tileH < 40)
     o->tileH = 40;
-  o->tileW = g->artStyle == BOXART_STYLE_TALL && !t->squareArt ? o->tileH * 2 / 3 : o->tileH;
+  o->tileW = g->artStyle == BOXART_STYLE_TALL ? o->tileH * 2 / 3 : o->tileH;
   o->rowY = o->bottom - 12 - o->tileH;
   o->heroBottom = o->rowY - 12;
 }
