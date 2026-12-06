@@ -35,6 +35,9 @@ int lg_check(struct save_edit *e, const struct se_mon *m, struct lg_issue *out, 
     if (m->ivs[i] > 31 || m->ivs[i] < 0) {
       snprintf(t, sizeof t, "%s IV is %d: an IV goes up to 31.", STAT[i], m->ivs[i]);
       add(out, cap, &n, LG_IV, i, true, true, t);
+    } else if (m->noIvs && m->ivs[i]) {
+      snprintf(t, sizeof t, "%s IV is %d: this game keeps no IVs.", STAT[i], m->ivs[i]);
+      add(out, cap, &n, LG_IV, i, true, true, t);
     }
     if (m->evs[i] > 255 || m->evs[i] < 0) {
       snprintf(t, sizeof t, "%s EVs are %d: a stat takes up to 255.", STAT[i], m->evs[i]);
@@ -103,7 +106,7 @@ bool lg_fix(struct save_edit *e, struct se_mon *m, const struct lg_issue *is) {
     m->level = clamp(m->level, 1, 100);
     break;
   case LG_IV:
-    m->ivs[is->index] = clamp(m->ivs[is->index], 0, 31);
+    m->ivs[is->index] = clamp(m->ivs[is->index], 0, m->noIvs ? 0 : 31);
     break;
   case LG_EV:
     m->evs[is->index] = clamp(m->evs[is->index], 0, 255);

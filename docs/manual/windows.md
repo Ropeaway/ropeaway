@@ -629,7 +629,10 @@ of Gaia, Odyssey, Unbound and Radical Red, which keep their Pokemon, bag and
 extra PC boxes their own way (Unbound and Radical Red have 25 boxes), and of
 Wishes of Tomorrow, Petalburg Dynasty and Heart and Soul (whose bag has a
 `MEDICINE` pocket too). In those three a Pokemon's ability stays as it is and a
-nickname takes 9 letters at most. In Black, White, Black 2 and White 2 a
+nickname takes 9 letters at most. R.O.W.E.'s saves open too, with its 21 boxes
+and its ten bag pockets. It keeps no IVs, so they stay 0, and its bag takes
+changes to how many you have or an item taken out, not new items. Its TM case
+isn't in the save, so that pocket stays as it is. In Black, White, Black 2 and White 2 a
 Pokemon keeps a hidden ability unless you pick another one, and TMs and HMs stay
 at one each, as the game never uses them up. Any other
 game, or a save that doesn't check out, is refused and left alone.

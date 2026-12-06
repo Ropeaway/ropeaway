@@ -18,7 +18,7 @@ extern "C" {
 #endif
 
 #define SE_PARTY (-1)    /* se_mon's box for the party */
-#define SE_POCKETS_MAX 8
+#define SE_POCKETS_MAX 10
 
 struct se_item {
   int id, count;
@@ -44,6 +44,7 @@ struct se_mon {
   char ot[16];
   long tid;
   int metGame, metLevel;
+  bool noIvs; /* the game keeps no IVs (R.O.W.E.): they read 0 and stay 0 */
 };
 
 struct save_edit;
@@ -138,7 +139,7 @@ extern const struct se_ops *se_gen5_ops;
 /* TRADE SAVES (Gen 3 saves only), PC box to PC box with the games' own rules; nothing is written until se_save_both.
  * se_trade_ready: a save the trade works with (the retail games' and the hacks that keep their Pokemon as they do;
  * not the hacks EDIT SAVE knows by their ROM: Gaia, Odyssey, Unbound, Radical Red, Wishes, Petalburg,
- * Heart and Soul).
+ * Heart and Soul, R.O.W.E.).
  * se_trade_slot: 1 a Pokemon, 0 empty, -1 unreadable (a Bad Egg). */
 bool se_trade_ready(struct save_edit *e);
 int se_trade_slot(struct save_edit *e, int box, int slot);
