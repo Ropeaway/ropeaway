@@ -152,7 +152,7 @@ Game Boy, Game Boy Color, GBA or DS game still plays, as `PLAY ONLY`.
 | Moemon Quetzal | Alpha 0.8.4 Hotfix (EN/ES) | GBA | ROM hack | ✅ | ◐ PARTLY: GUIDE has NEXT BOSS and wild creatures only | Not yet |
 | Super Mariomon | 1.2.1-1.3, 1.5.1, 1.5.2 | GBA | ROM hack | ✅ | ◐ PARTLY: GUIDE has NEXT BOSS and wild creatures only | Not yet |
 | Recharged Emerald | 2.2.5, 2.2.8, Rebalanced | GBA | ROM hack | ✅ | ◐ PARTLY: GUIDE has NEXT BOSS and wild creatures only | Not yet |
-| Modern Emerald | 3.6 | GBA | ROM hack | ◐ | ◐ PARTLY: no GUIDE (none on Android either) | Run on copy |
+| Modern Emerald | 3.6 | GBA | ROM hack | ✅ | ◐ PARTLY: GUIDE's HERE shows the original wild encounters, not the modern ones | Run on copy |
 | Elite Redux | 2.65.3b, 2.65.4.1b | GBA | ROM hack | ✅ | ◐ PARTLY: GUIDE has wild creatures only | Not yet |
 | Team Rocket Dragonsden | 1.5 | GBA | ROM hack | ◐ | ◐ PARTLY: no DEX | Not yet |
 | Team Rocket Dragonsden | 2026 3.0.9 (Spanish) | GBA | ROM hack | ✅ | ◐ PARTLY: GUIDE has wild creatures only | Not yet |
@@ -168,7 +168,7 @@ Game Boy, Game Boy Color, GBA or DS game still plays, as `PLAY ONLY`.
 | Ceruleum | 1.1.1 (2 builds) | GBA | ROM hack | — | ◐ PARTLY: party, bag, battle, no DEX or GUIDE | Not yet |
 | RecordKeepers | 1.2.1 | GBA | ROM hack | — | ◐ PARTLY: party, bag, no DEX or GUIDE | Not yet |
 | Oops All Eevees! | 1.3.2 | GBA | ROM hack | — | ◐ PARTLY: party, bag, battle, no DEX or GUIDE | Not yet |
-| Aesthetic Red | 1.1 Final | GBA | ROM hack | — | ◐ PARTLY: party, bag, battle, place names, DEX, no GUIDE | Not yet |
+| Aesthetic Red | 1.1 Final | GBA | ROM hack | — | ◐ PARTLY: party, bag, battle, place names, DEX, GUIDE | Not yet |
 | Emerald, MWisBest's RTC + RNG fix | 1.0 | GBA | Original | — | ✅ FULL (read as Emerald) | Not yet |
 | Amethyst | 1.4.3 (its current download) | GBA | ROM hack | — | ✅ FULL | Not yet |
 | Heart and Soul | German patch | GBA | ROM hack | — | ◐ PARTLY: party, bag, battle, names from the cart, no DEX or GUIDE | Not yet |
@@ -986,7 +986,7 @@ Every change, one line each (a pull request that changes what the fork adds upda
   Lazarus, Monomyth 1.1, Emerald Seaglass, Glazed, Petalburg Dynasty, Wishes of Tomorrow, Too Many Types 2, SoulGold,
   Emerald Imperium, Dreamstone Mysteries and R.O.W.E., read from each player's own ROM
   (`scripts/gen_guide_areas_emerald_rom.py`). Aesthetic Red gets a GUIDE: its gyms' teams, FireRed's League, HERE and
-  WHERE IS.
+  WHERE IS. Modern Emerald gets one too: Emerald's bosses, HERE and WHERE IS from its source.
 
 </details>
 

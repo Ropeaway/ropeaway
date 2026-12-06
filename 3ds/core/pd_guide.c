@@ -70,6 +70,7 @@ const struct pd_guide* pd_guide_for(const struct pd_game* g) {
     case PD_GUIDE_ELITE_REDUX: return &pd_guide_elite_redux;
     case PD_GUIDE_ULTRA_VIOLET: return &pd_guide_ultra_violet;
     case PD_GUIDE_AESTHETIC_RED: return &pd_guide_aesthetic_red;
+    case PD_GUIDE_MODERN_EMERALD: return &pd_guide_modern_emerald;
     case PD_GUIDE_LETS_GO: return &pd_guide_lets_go;
     case PD_GUIDE_MONOMYTH:
     case PD_GUIDE_MONOMYTH_V1_1:
@@ -114,6 +115,7 @@ const struct pd_area_thing* pd_areas_for(const struct pd_game* g, int* count) {
     case PD_GUIDE_HEART_AND_SOUL: *count = pd_areas_heart_and_soul_count; return pd_areas_heart_and_soul;
     case PD_GUIDE_ULTRA_VIOLET: *count = pd_areas_ultra_violet_count; return pd_areas_ultra_violet;
     case PD_GUIDE_AESTHETIC_RED: *count = pd_areas_aesthetic_red_count; return pd_areas_aesthetic_red;
+    case PD_GUIDE_MODERN_EMERALD: *count = pd_areas_modern_emerald_count; return pd_areas_modern_emerald;
     case PD_GUIDE_LETS_GO: *count = pd_areas_lets_go_count; return pd_areas_lets_go;
     case PD_GUIDE_AMETHYST_V141: *count = pd_areas_amethyst_v141_count; return pd_areas_amethyst_v141;
     case PD_GUIDE_RECHARGED_YELLOW_V180: *count = pd_areas_recharged_yellow_v180_count; return pd_areas_recharged_yellow_v180;
