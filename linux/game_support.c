@@ -80,10 +80,10 @@ static int ds_support(const char *path, char *detail, size_t size) {
     return GAME_SUPPORT_UNKNOWN;
   }
   if (!memcmp(head + 12, "CPUE", 4) && head[30] <= 1) {
-    // Renegade Platinum reads its own tables (docs/manual/desktop-game-support.md); its guide is HERE and NEXT BOSS.
+    // Renegade Platinum reads its own tables (docs/manual/desktop-game-support.md), its GUIDE too.
     if (head[30] == 1 && renegade) {
-      snprintf(detail, size, "Every companion tab; GUIDE has HERE and NEXT BOSS");
-      return GAME_SUPPORT_PARTLY;
+      snprintf(detail, size, "Every companion tab; GUIDE read from the cart");
+      return GAME_SUPPORT_FULL;
     }
     snprintf(detail, size, "Every companion tab");
     return GAME_SUPPORT_FULL;
@@ -97,8 +97,8 @@ static int ds_support(const char *path, char *detail, size_t size) {
     return GAME_SUPPORT_PARTLY;
   }
   if (!memcmp(head + 12, "IPKJ", 4) && !head[30] && origin) {
-    snprintf(detail, size, "Every companion tab; GUIDE has HERE and NEXT BOSS");
-    return GAME_SUPPORT_PARTLY;
+    snprintf(detail, size, "Every companion tab; GUIDE read from the cart");
+    return GAME_SUPPORT_FULL;
   }
   // HeartFelt Gold (ds_heartfelt_cart): HeartGold's header with its ARM9 grown to 0x111EF8 bytes.
   if (!memcmp(head + 12, "IPKE", 4) && !head[30] &&
@@ -108,7 +108,7 @@ static int ds_support(const char *path, char *detail, size_t size) {
       snprintf(detail, size, "No DS companion for this hack yet: the game runs");
       return GAME_SUPPORT_PLAY;
     }
-    snprintf(detail, size, "Every companion tab; GUIDE has HERE and NEXT BOSS");
+    snprintf(detail, size, "Every companion tab; GUIDE has HERE, NEXT BOSS and EVOLUTIONS");
     return GAME_SUPPORT_PARTLY;
   }
   if ((!memcmp(head + 12, "IPKE", 4) || !memcmp(head + 12, "IPGE", 4)) && !head[30]) {
@@ -121,8 +121,8 @@ static int ds_support(const char *path, char *detail, size_t size) {
     // Sacred Gold / Storm Silver (ds_sacred_cart): the ARM9 packed again, the file name table moved.
     const uint32_t arm9 = head[0x2C] | head[0x2D] << 8 | head[0x2E] << 16 | (uint32_t)head[0x2F] << 24;
     if (arm9 == 0xBA148u) {
-      snprintf(detail, size, "Every tab but GUIDE; names, types and moves from the cart");
-      return GAME_SUPPORT_PARTLY;
+      snprintf(detail, size, "Every companion tab; names, types, moves and GUIDE from the cart");
+      return GAME_SUPPORT_FULL;
     }
     snprintf(detail, size, "Read as %s by its header: a hack's changes aren't followed", head[15] == 'E' && head[14] == 'K' ? "HeartGold" : "SoulSilver");
     return GAME_SUPPORT_PARTLY;
@@ -136,8 +136,8 @@ static int ds_support(const char *path, char *detail, size_t size) {
       fclose(g);
     const uint32_t at = sig[0] | sig[1] << 8 | sig[2] << 16 | (uint32_t)sig[3] << 24;
     if (read && (at == 0x02199740u || at == 0x02199780u)) {
-      snprintf(detail, size, "Every tab but GUIDE; names, types, moves and chart from the cart");
-      return GAME_SUPPORT_PARTLY;
+      snprintf(detail, size, "Every companion tab; names, types, moves, chart and GUIDE from the cart");
+      return GAME_SUPPORT_FULL;
     }
   }
   // Boundless Black 2 (companion.cpp's ds_boundless_build, which also checks its ARM9's CRC32): IMWE rev 0, the ARM9
