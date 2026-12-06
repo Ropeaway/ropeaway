@@ -754,7 +754,7 @@ static const struct known_rom KNOWN_ROMS[] = {
     {"ae1c4be9be8d706bb989602bc05731203d42860d", &PD_CONFIG_MONOMYTH, PD_GAME_EMERALD, "Pokémon Monomyth",
      PD_GUIDE_MONOMYTH},
     {"eb660caffbc26e1f09f86714d03af4c3eccd9e4d", &PD_CONFIG_MONOMYTH_V1_1, PD_GAME_EMERALD, "Pokémon Monomyth",
-     PD_GUIDE_MONOMYTH},
+     PD_GUIDE_MONOMYTH_V1_1},
     {"742e62ffa5a8d607171fdb8477eb1f417dc36086", &PD_CONFIG_MONOMYTH_V1_2, PD_GAME_EMERALD, "Pokémon Monomyth",
      PD_GUIDE_MONOMYTH_V1_2},
     {"07f9c0735b2e26778f4844daad29743fdd64dc45", &PD_CONFIG_GEN3_EVOLVED_V1_0_0, PD_GAME_EMERALD, "Pokémon Generation 3 Evolved",
@@ -1030,6 +1030,6 @@ bool pd_game_wild_pin_base(const struct pd_game* g) {
     if (g->guide == PD_GUIDE_FIRERED && !strcmp(g->code, "BPRE") && g->revision == 1) base = &PD_CONFIG_FIRERED_REV1;
     else if (g->guide == PD_GUIDE_LEAFGREEN && !strcmp(g->code, "BPGE")) base = g->revision ? &PD_CONFIG_LEAFGREEN_REV1 : &PD_CONFIG_LEAFGREEN_REV0;
     else if (g->guide == PD_GUIDE_EMERALD && !strcmp(g->code, "BPEE")) base = &PD_CONFIG_EMERALD;
-    else if (g->guide == PD_GUIDE_MONOMYTH) base = g->cfg->wildHeaders == PD_CONFIG_MONOMYTH_V1_1.wildHeaders ? &PD_CONFIG_MONOMYTH_V1_1 : &PD_CONFIG_MONOMYTH;
+    else if (g->guide == PD_GUIDE_MONOMYTH || g->guide == PD_GUIDE_MONOMYTH_V1_1) base = g->cfg->wildHeaders == PD_CONFIG_MONOMYTH_V1_1.wildHeaders ? &PD_CONFIG_MONOMYTH_V1_1 : &PD_CONFIG_MONOMYTH;
     return base && g->cfg->wildHeaders == base->wildHeaders;
 }

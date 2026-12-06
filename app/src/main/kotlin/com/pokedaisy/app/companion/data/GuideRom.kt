@@ -1116,12 +1116,14 @@ val GUIDE_TABLES_MONOMYTH = GuideTables(
     trainerMonHeader = 4,
 )
 
-/** Monomyth v1.1: v1.0's tables moved. Its trainers are v1.0's but for one name, so the guide's bosses hold. */
+/** Monomyth v1.1: v1.0's tables moved. Its trainers are v1.0's but for one name, so the guide's bosses hold. Its own
+ * area data (MONOMYTH_V1_1, scripts/gen_guide_areas_emerald_rom.py). */
 val GUIDE_TABLES_MONOMYTH_V1_1 = GUIDE_TABLES_MONOMYTH.copy(
     trainers = 0x084B710CL,
     learnsets = 0x08506AD4L,
     wildHeaders = 0x089C3284L,
     mapGroups = 0x0886F3A8L,
+    guide = GuideId.MONOMYTH_V1_1,
 )
 
 /** Monomyth v1.2: v1.1's tables moved back. Its own area data (MONOMYTH_V1_2, scripts/gen_guide_areas_monomyth.py). */
