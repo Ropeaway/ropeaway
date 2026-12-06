@@ -830,7 +830,7 @@ static const struct known_rom KNOWN_ROMS[] = {
     {"80f332149fe0ea543ff79f091163a5fdee19a60b", &PD_CONFIG_SUPER_EMERALD, PD_GAME_EMERALD, "Pokémon Super Emerald",
      PD_GUIDE_SUPER_EMERALD},
     {"a0ebb90257f03fd15c721306c8530f1f8b9b2b52", &PD_CONFIG_SPIRITS_OF_THE_STORM, PD_GAME_EMERALD,
-     "Pokémon Spirits of the Storm", PD_GUIDE_NONE},
+     "Pokémon Spirits of the Storm", PD_GUIDE_SPIRITS_OF_THE_STORM},
     {NULL, NULL, PD_GAME_NONE, NULL, PD_GUIDE_NONE},
 };
 

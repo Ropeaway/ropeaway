@@ -71,6 +71,7 @@ const struct pd_guide* pd_guide_for(const struct pd_game* g) {
     case PD_GUIDE_ULTRA_VIOLET: return &pd_guide_ultra_violet;
     case PD_GUIDE_AESTHETIC_RED: return &pd_guide_aesthetic_red;
     case PD_GUIDE_SUPER_EMERALD: return &pd_guide_super_emerald;
+    case PD_GUIDE_SPIRITS_OF_THE_STORM: return &pd_guide_spirits_of_the_storm;
     case PD_GUIDE_MODERN_EMERALD: return &pd_guide_modern_emerald;
     case PD_GUIDE_LETS_GO: return &pd_guide_lets_go;
     case PD_GUIDE_MONOMYTH:
@@ -117,6 +118,7 @@ const struct pd_area_thing* pd_areas_for(const struct pd_game* g, int* count) {
     case PD_GUIDE_ULTRA_VIOLET: *count = pd_areas_ultra_violet_count; return pd_areas_ultra_violet;
     case PD_GUIDE_AESTHETIC_RED: *count = pd_areas_aesthetic_red_count; return pd_areas_aesthetic_red;
     case PD_GUIDE_SUPER_EMERALD: *count = pd_areas_super_emerald_count; return pd_areas_super_emerald;
+    case PD_GUIDE_SPIRITS_OF_THE_STORM: *count = pd_areas_spirits_of_the_storm_count; return pd_areas_spirits_of_the_storm;
     case PD_GUIDE_MODERN_EMERALD: *count = pd_areas_modern_emerald_count; return pd_areas_modern_emerald;
     case PD_GUIDE_LETS_GO: *count = pd_areas_lets_go_count; return pd_areas_lets_go;
     case PD_GUIDE_AMETHYST_V141: *count = pd_areas_amethyst_v141_count; return pd_areas_amethyst_v141;

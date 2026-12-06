@@ -64,6 +64,8 @@ HACKS = {
     "rowe": ("81bd0f4b", "ROWE", "Rowe", "ItemNamesRowe.kt", 0x08F76D78, 0x38, "R.O.W.E."),
     # Names read from the cart (gItemsInfo's name pointer at +0x14, as pd_rom_text.c reads them): "rom:<count>".
     "super_emerald": ("80f33214", "SUPER_EMERALD", "SuperEmerald", "rom:909", 0x08ADA8FC, 0x30, "Super Emerald"),
+    "spirits_of_the_storm": ("a0ebb902", "SPIRITS_OF_THE_STORM", "SpiritsOfTheStorm", "rom:829", 0x08650868, 0x2C,
+                             "Spirits of the Storm"),
 }
 
 # Argument codes: B 1 byte, H 2, W 4, digits that many opaque bytes, D dynmultichoice (HHBBBHBB, a count byte, that
