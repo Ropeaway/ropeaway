@@ -10,6 +10,7 @@
 #include <string.h>
 #include <time.h>
 
+#include "pd_boxes.h"
 #include "pd_dex.h"
 #include "pd_experience.h"
 #include "pd_game.h"
@@ -244,14 +245,23 @@ struct g3_format {
   int sb2Size, sb1Size, partyCountOff, partyOff, moneyOff, keyOff, coinsOff, pocketsOff;
   int slots[P_COUNT];
   int stackMax;
+  int data;      /* a sector's share of a block (retail 0xF80; FireRed hacks fill 0xFF0 of it) */
+  uint32_t sig;  /* the sectors' signature */
+  bool kanto;    /* FireRed's numbering (its bag pockets, its flags) */
 };
 
 static const struct g3_format G3_RS = {"RUBY / SAPPHIRE", 0x890, 0x3AC0, 0x234, 0x238, 0x490, -1, 0x494, 0x560,
-                                       {20, 20, 16, 64, 46}, 99};
+                                       {20, 20, 16, 64, 46}, 99, DATA, SIGNATURE, false};
 static const struct g3_format G3_E = {"EMERALD", 0xF2C, 0x3D88, 0x234, 0x238, 0x490, 0xAC, 0x494, 0x560,
-                                      {30, 30, 16, 64, 46}, 99};
+                                      {30, 30, 16, 64, 46}, 99, DATA, SIGNATURE, false};
 static const struct g3_format G3_FRLG = {"FIRERED / LEAFGREEN", 0xF24, 0x3D68, 0x34, 0x38, 0x290, 0xF20, 0x294, 0x310,
-                                         {42, 30, 13, 58, 43}, 999};
+                                         {42, 30, 13, 58, 43}, 999, DATA, SIGNATURE, true};
+/* FireRed hacks that fill 0xFF0 bytes of each sector (Gaia, Odyssey, Radical Red; Unbound signs its own way). The
+ * blocks keep FireRed's sizes; the bag and the extra boxes are elsewhere (struct g3_hack). */
+static const struct g3_format G3_FF0 = {"FIRERED HACK", 0xF24, 0x3D68, 0x34, 0x38, 0x290, 0xF20, 0x294, 0x310,
+                                        {42, 30, 13, 58, 43}, 999, 0xFF0, SIGNATURE, true};
+static const struct g3_format G3_UNBOUND = {"FIRERED HACK", 0xF24, 0x3D68, 0x34, 0x38, 0x290, 0xF20, 0x294, 0x310,
+                                            {42, 30, 13, 58, 43}, 999, 0xFF0, 0x01121999u, true};
 
 /* SaveBlock1's pocket (P_*) for each struct Item.pocket value (index 1 .. 5). The games number them differently:
  * pokeemerald / pokeruby's POCKET_ITEMS 1, POCKET_POKE_BALLS 2, POCKET_TM_HM 3, POCKET_BERRIES 4, POCKET_KEY_ITEMS 5;
@@ -262,6 +272,41 @@ static const int POCKET_OF_KANTO[6] = {-1, P_ITEMS, P_KEY, P_BALLS, P_TMHM, P_BE
 int se_gen3_pocket_of(bool kanto, int gamePocket) {
   return gamePocket >= 1 && gamePocket <= 5 ? (kanto ? POCKET_OF_KANTO : POCKET_OF_HOENN)[gamePocket] : -1;
 }
+/* The FireRed hacks EDIT SAVE knows, by the ROM's SHA-1 (where they keep things moves from build to build). Each keeps
+ * FireRed's blocks with 0xFF0 bytes a sector and saves more past the storage block in sector 13 (RAM from tailBase on);
+ * CFRU's (Unbound, Radical Red) also write flash sectors 30 and 31 whole, RAM 0x0203C038 on, right after that. Their
+ * party is plain (substructs in Growth, Attacks, EVs, Misc order, no checksum); the PC is plain 80-byte records
+ * (HB_PLAIN, 14 boxes) or CFRU's 58-byte ones (HB_CFRU: 19 boxes in the storage block, 6 more where the config's
+ * cfruExtra says). The bag's pockets (P_* order) are RAM addresses, found by filling each from gBagPockets and saving. */
+enum { HB_PLAIN, HB_CFRU };
+struct g3_hack {
+  const char *sha1;
+  const struct g3_format *f;
+  int box, boxes;
+  uint32_t tailBase;
+  bool raw30;
+  uint32_t pocket[P_COUNT];
+  int slots[P_COUNT];
+};
+#define HACK_PLAIN_BAG {0x0203C930u, 0x0203C7D0u, 0x0203C8C0u, 0x0202583Cu, 0x02025A3Cu}
+#define HACK_CFRU_BAG {0x0203BB20u, 0x0203C228u, 0x0203C354u, 0x0203C41Cu, 0x0203C61Cu}, {450, 75, 50, 128, 75}
+static const struct g3_hack HACKS[] = {
+    /* Gaia v3.2: its items pocket holds 400 but only the first 357 are saved */
+    {"d5b1e77975fcda831e0e9a7b527906bf3f40ecd0", &G3_FF0, HB_PLAIN, 14, 0x0203C324u, false, HACK_PLAIN_BAG,
+     {357, 60, 28, 128, 67}},
+    {"8745ddbdbfadf6abaf66de4e9055923b62eb4668", &G3_FF0, HB_PLAIN, 14, 0x0203C424u, false, HACK_PLAIN_BAG,
+     {400, 60, 28, 128, 67}}, /* Odyssey */
+    {"b4776b82a4c7915d0fadeaa27e013523f99dfd94", &G3_UNBOUND, HB_CFRU, 25, 0x0203B498u, true, HACK_CFRU_BAG},
+    {"964f951a0fdaf209e4ea1344883ef0d557bb3a80", &G3_FF0, HB_CFRU, 25, 0x0203B498u, true, HACK_CFRU_BAG}, /* RR */
+};
+#define SB2_RAM 0x02024588u
+#define SB1_RAM 0x0202552Cu
+#define STORAGE_RAM 0x02029314u
+#define RAW30_OFF 0x1E000
+#define RAW30_SIZE 0x2000
+#define CFRU_RECORD 58
+#define CFRU_IN_STORAGE 19
+
 static const char *const POCKET_NAME[P_COUNT] = {"ITEMS", "KEY ITEMS", "POKé BALLS", "TMs & HMs", "BERRIES"};
 
 /* gSubstructOrders: where Growth (0), Attacks (1), EVs (2) and Misc (3) are stored, by personality % 24. */
@@ -286,6 +331,15 @@ struct g3 {
   char ability[2][24];
   int tables; /* ST_*: the retail game whose move lists hold (retail_tables), ST_NONE = the ROM's own only */
   uint32_t eggMoves; /* gEggMoves' offset in the ROM (find_egg_moves), 0 = not found */
+  /* A FireRed hack (HACKS): NULL for the retail games. The editor works on retail's forms (encrypted 80 / 100-byte
+   * records, the party in place in sb1, the boxes in BOXES); g3_build turns them back into the hack's own. */
+  const struct g3_hack *hack;
+  uint8_t *sec;              /* the loaded slot's 14 sectors by id, whole: what lies past each block is kept */
+  uint8_t *ext;              /* sector 13 past the storage block, then (raw30) flash sectors 30 and 31 */
+  int extSize, tailSize;
+  uint8_t *boxes, *boxes0;   /* every box's records as retail's, now and as loaded */
+  uint8_t party0[6 * PARTY_MON], partyGame[6 * PARTY_MON]; /* the party as loaded: retail's form, the game's own */
+  uint32_t moves;            /* gBattleMoves (12 bytes a move), 0 = not found */
 };
 
 static uint16_t rd16(const uint8_t *p) { return (uint16_t)(p[0] | p[1] << 8); }
@@ -307,8 +361,8 @@ static int chunk(const struct g3_format *f, int id) {
     size = f->sb1Size, n = id - 1;
   else
     size = STORAGE_SIZE, n = id - 5;
-  int left = size - n * DATA;
-  return left < 0 ? 0 : left > DATA ? DATA : left;
+  int left = size - n * f->data;
+  return left < 0 ? 0 : left > f->data ? f->data : left;
 }
 
 static uint16_t sector_sum(const uint8_t *p, int size) {
@@ -334,7 +388,7 @@ static struct slot_read read_slot(const struct g3_format *f, const uint8_t *b, i
     s.base[i] = -1;
   for (int i = 0; i < SECTORS; i++) {
     int off = (slot * SECTORS + i) * SECTOR;
-    if (rd32(b + off + SIG_OFF) != SIGNATURE)
+    if (rd32(b + off + SIG_OFF) != f->sig)
       continue;
     any = true;
     int id = rd16(b + off + ID_OFF);
@@ -386,9 +440,11 @@ static const char *g3_parse(const struct g3_format *f, const uint8_t *b, size_t 
       if (id == 0)
         memcpy(g->sb2, src, (size_t)n);
       else if (id <= 4)
-        memcpy(g->sb1 + (id - 1) * DATA, src, (size_t)n);
+        memcpy(g->sb1 + (id - 1) * f->data, src, (size_t)n);
       else
-        memcpy(g->storage + (id - 5) * DATA, src, (size_t)n);
+        memcpy(g->storage + (id - 5) * f->data, src, (size_t)n);
+      if (g->sec)
+        memcpy(g->sec + id * SECTOR, src, SECTOR);
     }
     g->rotation = (s[pick].base[0] / SECTOR) % SECTORS;
   }
@@ -398,14 +454,14 @@ static const char *g3_parse(const struct g3_format *f, const uint8_t *b, size_t 
 /* SAVE BACKUPS' check (save_edit.h): the first of the retail layouts B reads as, with a whole slot; else how near any
  * came (a damaged save still has most of a slot's sectors signed and summed right, a hack's own layout few or none). */
 int se_check_gen3(const uint8_t *b, size_t size, struct se_check *out) {
-  static const struct g3_format *const FORMATS[] = {&G3_E, &G3_FRLG, &G3_RS};
+  static const struct g3_format *const FORMATS[] = {&G3_E, &G3_FRLG, &G3_RS, &G3_FF0, &G3_UNBOUND};
   struct se_check none = {SE_CHECK_UNKNOWN, -1, -1, -1};
   if (out)
     *out = none;
   if (!b || size < 2 * SECTORS * SECTOR)
     return SE_CHECK_UNKNOWN;
   int best = 0;
-  for (int k = 0; k < 3; k++) {
+  for (int k = 0; k < (int)(sizeof FORMATS / sizeof *FORMATS); k++) {
     const struct g3_format *f = FORMATS[k];
     int slot;
     uint32_t counter;
@@ -427,7 +483,7 @@ int se_check_gen3(const uint8_t *b, size_t size, struct se_check *out) {
       for (int i = 0; i < SECTORS; i++) {
         int off = (sl * SECTORS + i) * SECTOR;
         int id = rd16(b + off + ID_OFF);
-        if (rd32(b + off + SIG_OFF) == SIGNATURE && id < SECTORS &&
+        if (rd32(b + off + SIG_OFF) == f->sig && id < SECTORS &&
             rd16(b + off + SUM_OFF) == sector_sum(b + off, chunk(f, id)))
           whole++;
       }
@@ -446,16 +502,64 @@ static struct g3 *G(struct save_edit *e) { return (struct g3 *)e->impl; }
 
 static uint32_t key32(struct g3 *g) { return g->f->keyOff >= 0 ? rd32(g->sb2 + g->f->keyOff) : 0; }
 
-static int pocket_off(struct g3 *g, int p) {
+/* A hack's RAM address as a place in the editor's blocks (len bytes from it in one of them), NULL when it isn't saved. */
+static uint8_t *ram(struct g3 *g, uint32_t addr, size_t len) {
+  struct {
+    uint32_t base;
+    uint8_t *p;
+    size_t n;
+  } at[4] = {{SB2_RAM, g->sb2, (size_t)g->f->sb2Size},
+             {SB1_RAM, g->sb1, (size_t)g->f->sb1Size},
+             {STORAGE_RAM, g->storage, STORAGE_SIZE},
+             {g->hack ? g->hack->tailBase : 0, g->ext, (size_t)g->extSize}};
+  for (int i = 0; i < 4; i++)
+    if (at[i].p && addr >= at[i].base && addr - at[i].base + len <= at[i].n)
+      return at[i].p + (addr - at[i].base);
+  return NULL;
+}
+
+static int pocket_slots(struct g3 *g, int p) {
+  return p < 0 || p >= P_COUNT ? 0 : g->hack ? g->hack->slots[p] : g->f->slots[p];
+}
+static uint8_t *pocket_at(struct g3 *g, int p) {
+  if (g->hack)
+    return ram(g, g->hack->pocket[p], (size_t)g->hack->slots[p] * 4);
   int off = g->f->pocketsOff;
   for (int i = 0; i < p; i++)
     off += g->f->slots[i] * 4;
-  return off;
+  return g->sb1 + off;
 }
+static bool is_hm(int item) { return item >= FIRST_HM && item <= FIRST_HM + 7; }
 
 /* -- tables -- */
 
 static bool rom_at(struct g3 *g, uint32_t addr, void *out, size_t n) { return pd_rom_read(&g->game, addr, out, n); }
+
+/* A hack's gBattleMoves (12 bytes a move, PP at +4): CFRU's from its config, else found by MOVE_NONE's record (no
+ * power, no accuracy; Gaia gives it PP) with Pound's and Scratch's (both Normal, 40 power, 100 accuracy, 35 PP) at 1
+ * and 10. 0 when it isn't there. */
+static uint32_t find_moves(struct g3 *g) {
+  const struct pd_pc_storage *pc = g->game.cfg->pcStorage;
+  if (pc && pc->format == PD_BOX_CFRU && pc->cfruMoves)
+    return pc->cfruMoves;
+  static const uint8_t pound[5] = {0, 40, 0, 100, 35};
+  for (size_t i = 0; i + 12 * 11 <= g->romSize; i += 4)
+    if (!memcmp(g->rom + i + 12, pound, 5) && !memcmp(g->rom + i + 120, pound, 5) && !g->rom[i + 1] && !g->rom[i + 3])
+      return 0x08000000u + (uint32_t)i;
+  return 0;
+}
+
+/* A move's PP before PP Ups; -1 for one the editor can't give (CFRU's boxes keep 10 bits a move). */
+static int move_pp(struct g3 *g, int mv) {
+  if (mv <= 0)
+    return -1;
+  if (!g->hack)
+    return mv < pd_move_pp_count ? pd_move_pp[mv] : -1;
+  uint8_t r[12];
+  if ((g->hack->box == HB_CFRU && mv > 0x3FF) || !g->moves || !rom_at(g, g->moves + 12u * (uint32_t)mv, r, 12))
+    return -1;
+  return r[4];
+}
 
 static const char *g3_species_name(struct save_edit *e, int id) {
   struct g3 *g = G(e);
@@ -515,7 +619,7 @@ static int item_pocket(struct g3 *g, int item) {
     if (rom_at(g, t->base + (uint32_t)t->stride * (uint32_t)item, rec, (size_t)t->stride) &&
         rd16(rec + t->idOff) == item) {
       int p = rec[t->idOff + 12];
-      return se_gen3_pocket_of(g->f == &G3_FRLG, p);
+      return se_gen3_pocket_of(g->f->kanto, p);
     }
     return -1;
   }
@@ -689,15 +793,158 @@ static void encode_box(const struct box_mon *m, uint8_t *r) {
   }
 }
 
+/* -- a hack's own records, as retail's and back -- */
+
+/* A plain record (the substructs in order, unencrypted, the checksum left 0) as retail's encrypted one. */
+static void plain_to_retail(const uint8_t *p, uint8_t r[BOX_MON]) {
+  struct box_mon m;
+  memcpy(m.head, p, 32);
+  memcpy(m.data, p + 32, 48);
+  encode_box(&m, r);
+}
+static void retail_to_plain(const uint8_t *r, uint8_t p[BOX_MON]) {
+  struct box_mon m;
+  decode_box(r, &m);
+  memcpy(p, m.head, 32);
+  wr16(p + 0x1C, 0);
+  memcpy(p + 32, m.data, 48);
+}
+
+/* CFRU's 58-byte box record (CompressedPokemon): retail's head to the markings, then species, item, EXP, PP Ups,
+ * friendship, ball, four 10-bit moves in 5 bytes, EVs, Pokerus, met location, origins and the IV word. PP isn't kept
+ * (the game fills it in), nor contest stats or ribbons. */
+static void cfru_to_retail(struct g3 *g, const uint8_t *c, uint8_t r[BOX_MON]) {
+  struct box_mon m;
+  memset(&m, 0, sizeof m);
+  bool empty = true;
+  for (int i = 0; i < CFRU_RECORD && empty; i++)
+    empty = !c[i];
+  if (empty) {
+    memset(r, 0, BOX_MON);
+    return;
+  }
+  memcpy(m.head, c, 0x1C);
+  memcpy(m.data, c + 0x1C, 8); /* species, held item, EXP */
+  m.data[8] = c[0x24];
+  m.data[9] = c[0x25];
+  m.data[10] = c[0x26];
+  uint64_t packed = 0;
+  for (int i = 0; i < 5; i++)
+    packed |= (uint64_t)c[0x27 + i] << (8 * i);
+  for (int i = 0; i < 4; i++) {
+    int mv = (int)(packed >> (10 * i) & 0x3FF), base = move_pp(g, mv);
+    wr16(m.data + 12 + i * 2, (unsigned)mv);
+    int ups = (c[0x24] >> (i * 2)) & 3;
+    m.data[20 + i] = (uint8_t)(base > 0 ? base + base * ups / 5 : 0);
+  }
+  memcpy(m.data + 24, c + 0x2C, 6);
+  m.data[36] = c[0x32];
+  m.data[37] = c[0x33];
+  memcpy(m.data + 38, c + 0x34, 6); /* origins, IV word */
+  encode_box(&m, r);
+}
+static bool retail_to_cfru(const uint8_t *r, uint8_t c[CFRU_RECORD]) {
+  struct box_mon m;
+  decode_box(r, &m);
+  memset(c, 0, CFRU_RECORD);
+  if (!rd16(m.data) && !rd32(m.head))
+    return true;
+  memcpy(c, m.head, 0x1C);
+  memcpy(c + 0x1C, m.data, 8);
+  c[0x24] = m.data[8];
+  c[0x25] = m.data[9];
+  c[0x26] = m.data[10];
+  uint64_t packed = 0;
+  for (int i = 0; i < 4; i++) {
+    unsigned mv = rd16(m.data + 12 + i * 2);
+    if (mv > 0x3FF)
+      return false;
+    packed |= (uint64_t)mv << (10 * i);
+  }
+  for (int i = 0; i < 5; i++)
+    c[0x27 + i] = (uint8_t)(packed >> (8 * i));
+  memcpy(c + 0x2C, m.data + 24, 6);
+  c[0x32] = m.data[36];
+  c[0x33] = m.data[37];
+  memcpy(c + 0x34, m.data + 38, 6);
+  return true;
+}
+
+/* Where box B's slot S is in the hack's own blocks. */
+static uint8_t *hack_box(struct g3 *g, int b, int s) {
+  if (g->hack->box == HB_PLAIN)
+    return g->storage + 4 + (b * BOX_SLOTS + s) * BOX_MON;
+  if (b < CFRU_IN_STORAGE)
+    return g->storage + 4 + (b * BOX_SLOTS + s) * CFRU_RECORD;
+  return ram(g, g->game.cfg->pcStorage->cfruExtra[b - CFRU_IN_STORAGE] + (uint32_t)(s * CFRU_RECORD), CFRU_RECORD);
+}
+
+/* Loaded: the party (in place) and the boxes as retail's records. False when a box isn't where the table says. */
+static bool hack_load(struct g3 *g) {
+  int count = g->hack->boxes * BOX_SLOTS;
+  g->boxes = malloc((size_t)count * BOX_MON);
+  g->boxes0 = malloc((size_t)count * BOX_MON);
+  if (!g->boxes || !g->boxes0)
+    return false;
+  uint8_t *party = g->sb1 + g->f->partyOff;
+  memcpy(g->partyGame, party, sizeof g->partyGame);
+  for (int i = 0; i < 6; i++)
+    plain_to_retail(g->partyGame + i * PARTY_MON, party + i * PARTY_MON);
+  memcpy(g->party0, party, sizeof g->party0);
+  for (int b = 0; b < g->hack->boxes; b++)
+    for (int s = 0; s < BOX_SLOTS; s++) {
+      const uint8_t *at = hack_box(g, b, s);
+      uint8_t *r = g->boxes + (b * BOX_SLOTS + s) * BOX_MON;
+      if (!at)
+        return false;
+      if (g->hack->box == HB_PLAIN)
+        plain_to_retail(at, r);
+      else
+        cfru_to_retail(g, at, r);
+    }
+  memcpy(g->boxes0, g->boxes, (size_t)count * BOX_MON);
+  return true;
+}
+
+/* W (a copy of G with blocks of its own, copies of G's) as the hack keeps them: what the editor changed turned back
+ * into the hack's records, the rest as it was read. */
+static bool hack_store(struct g3 *g, struct g3 *w, char *err, size_t n) {
+  const uint8_t *party = g->sb1 + g->f->partyOff;
+  uint8_t *out = w->sb1 + g->f->partyOff;
+  for (int i = 0; i < 6; i++) {
+    const uint8_t *r = party + i * PARTY_MON;
+    uint8_t *o = out + i * PARTY_MON;
+    if (!memcmp(r, g->party0 + i * PARTY_MON, PARTY_MON))
+      memcpy(o, g->partyGame + i * PARTY_MON, PARTY_MON);
+    else {
+      retail_to_plain(r, o);
+      memcpy(o + BOX_MON, r + BOX_MON, PARTY_MON - BOX_MON);
+    }
+  }
+  for (int b = 0; b < g->hack->boxes; b++)
+    for (int s = 0; s < BOX_SLOTS; s++) {
+      size_t at = (size_t)(b * BOX_SLOTS + s) * BOX_MON;
+      if (!memcmp(g->boxes + at, g->boxes0 + at, BOX_MON))
+        continue;
+      uint8_t *o = hack_box(w, b, s);
+      if (!o || (g->hack->box == HB_PLAIN ? (retail_to_plain(g->boxes + at, o), false)
+                                          : !retail_to_cfru(g->boxes + at, o))) {
+        say(err, n, "A Pokemon couldn't be put back the game's way");
+        return false;
+      }
+    }
+  return true;
+}
+
 static uint8_t *record(struct g3 *g, int box, int slot) {
   if (box == SE_PARTY) {
     if (slot < 0 || slot >= 6 || (uint32_t)slot >= rd32(g->sb1 + g->f->partyCountOff))
       return NULL;
     return g->sb1 + g->f->partyOff + slot * PARTY_MON;
   }
-  if (box < 0 || box >= BOXES || slot < 0 || slot >= BOX_SLOTS)
+  if (box < 0 || box >= (g->hack ? g->hack->boxes : BOXES) || slot < 0 || slot >= BOX_SLOTS)
     return NULL;
-  return g->storage + 4 + (box * BOX_SLOTS + slot) * BOX_MON;
+  return (g->boxes ? g->boxes : g->storage + 4) + (box * BOX_SLOTS + slot) * BOX_MON;
 }
 
 static bool is_shiny(uint32_t pid, uint32_t ot) {
@@ -973,7 +1220,7 @@ static bool g3_set_mon(struct save_edit *e, int box, int slot, const struct se_m
     int m = want->moves[i];
     if (!m)
       continue;
-    if (!g3_move_name(e, m) || m >= pd_move_pp_count) {
+    if (!g3_move_name(e, m) || move_pp(g, m) < 0) {
       say(err, n, "That isn't a move this game has");
       return false;
     }
@@ -1011,7 +1258,7 @@ static bool g3_set_mon(struct save_edit *e, int box, int slot, const struct se_m
   }
   if (want->held) {
     int pocket = item_pocket(g, want->held);
-    if (!g3_item_name(e, want->held) || pocket == P_KEY || (pocket == P_TMHM && want->held >= FIRST_HM) || pocket < 0) {
+    if (!g3_item_name(e, want->held) || pocket == P_KEY || (pocket == P_TMHM && is_hm(want->held)) || pocket < 0) {
       say(err, n, "That isn't an item a Pokemon can hold");
       return false;
     }
@@ -1102,7 +1349,7 @@ static bool g3_set_mon(struct save_edit *e, int box, int slot, const struct se_m
     int mv = want->moves[i];
     if (mv != now.moves[i] || rd16(m.data + 12 + i * 2) != mv) {
       wr16(m.data + 12 + i * 2, (unsigned)mv);
-      m.data[20 + i] = mv ? pd_move_pp[mv] : 0;
+      m.data[20 + i] = mv ? (uint8_t)move_pp(g, mv) : 0;
       ppUps = (uint8_t)(ppUps & ~(3 << (i * 2)));
     }
   }
@@ -1112,7 +1359,7 @@ static bool g3_set_mon(struct save_edit *e, int box, int slot, const struct se_m
       if (!mv || ups == was)
         continue;
       /* The most PP grows (or shrinks) by a fifth of the base a PP Up, and what's left with it, as using one does. */
-      int base = pd_move_pp[mv], fullWas = base + base * was / 5, full = base + base * ups / 5;
+      int base = move_pp(g, mv), fullWas = base + base * was / 5, full = base + base * ups / 5;
       int pp = m.data[20 + i] + full - fullWas;
       m.data[20 + i] = (uint8_t)(pp < 0 ? 0 : pp > full ? full : pp);
       ppUps = (uint8_t)((ppUps & ~(3 << (i * 2))) | ups << (i * 2));
@@ -1153,9 +1400,10 @@ static int g3_heal(struct save_edit *e) {
     bool changed = rd32(r + 0x50) != 0 || rd16(r + 0x56) != rd16(r + 0x58);
     for (int k = 0; k < 4; k++) {
       int mv = rd16(m.data + 12 + k * 2);
-      if (!mv || mv >= pd_move_pp_count)
+      int base = move_pp(g, mv);
+      if (base < 0)
         continue;
-      int ups = (m.data[8] >> (k * 2)) & 3, base = pd_move_pp[mv];
+      int ups = (m.data[8] >> (k * 2)) & 3;
       int full = base + base * ups / 5;
       if (m.data[20 + k] != full) {
         m.data[20 + k] = (uint8_t)full;
@@ -1217,12 +1465,12 @@ static const char *g3_pocket_name(struct save_edit *e, int p) {
   (void)e;
   return p >= 0 && p < P_COUNT ? POCKET_NAME[p] : "";
 }
-static int g3_pocket_slots(struct save_edit *e, int p) { return p >= 0 && p < P_COUNT ? G(e)->f->slots[p] : 0; }
+static int g3_pocket_slots(struct save_edit *e, int p) { return pocket_slots(G(e), p); }
 static bool g3_pocket_item(struct save_edit *e, int p, int i, struct se_item *out) {
   struct g3 *g = G(e);
-  if (p < 0 || p >= P_COUNT || i < 0 || i >= g->f->slots[p])
+  if (p < 0 || p >= P_COUNT || i < 0 || i >= pocket_slots(g, p))
     return false;
-  const uint8_t *s = g->sb1 + pocket_off(g, p) + i * 4;
+  const uint8_t *s = pocket_at(g, p) + i * 4;
   out->id = rd16(s);
   out->count = (rd16(s + 2) ^ (key32(g) & 0xFFFF)) & 0xFFFF;
   if (!out->id)
@@ -1234,13 +1482,14 @@ static const char *g3_pocket_locked(struct save_edit *e, int p) {
   return p == P_KEY ? "Key items are the story's: the editor leaves them be" : NULL;
 }
 static int g3_item_max_count(struct save_edit *e, int p, int id) {
-  if (p == P_TMHM && id >= FIRST_HM)
+  if (p == P_TMHM && is_hm(id))
     return 1;
   return p == P_BERRIES ? 999 : G(e)->f->stackMax;
 }
 static bool g3_set_item(struct save_edit *e, int p, int i, int id, int count, char *err, size_t n) {
   struct g3 *g = G(e);
-  if (p < 0 || p >= P_COUNT || i < 0 || i >= g->f->slots[p]) {
+  int slots = pocket_slots(g, p);
+  if (p < 0 || p >= P_COUNT || i < 0 || i >= slots) {
     say(err, n, "There's no such bag slot");
     return false;
   }
@@ -1250,18 +1499,18 @@ static bool g3_set_item(struct save_edit *e, int p, int i, int id, int count, ch
   }
   struct se_item old;
   g3_pocket_item(e, p, i, &old);
-  if (old.id && p == P_TMHM && old.id >= FIRST_HM) {
+  if (old.id && p == P_TMHM && is_hm(old.id)) {
     say(err, n, "HMs are the story's: the editor leaves them be");
     return false;
   }
-  uint8_t *base = g->sb1 + pocket_off(g, p);
+  uint8_t *base = pocket_at(g, p);
   if (!count || !id) {
     /* Taken out: the slots after it move up, as RemoveBagItem's compaction leaves them. */
     if (!old.id)
       return true;
-    memmove(base + i * 4, base + (i + 1) * 4, (size_t)(g->f->slots[p] - i - 1) * 4);
-    wr16(base + (g->f->slots[p] - 1) * 4, 0);
-    wr16(base + (g->f->slots[p] - 1) * 4 + 2, key32(g) & 0xFFFF);
+    memmove(base + i * 4, base + (i + 1) * 4, (size_t)(slots - i - 1) * 4);
+    wr16(base + (slots - 1) * 4, 0);
+    wr16(base + (slots - 1) * 4 + 2, key32(g) & 0xFFFF);
     e->dirty = true;
     return true;
   }
@@ -1269,7 +1518,7 @@ static bool g3_set_item(struct save_edit *e, int p, int i, int id, int count, ch
     snprintf(err, n, "That item doesn't go in %s", POCKET_NAME[p]);
     return false;
   }
-  if (p == P_TMHM && id >= FIRST_HM) {
+  if (p == P_TMHM && is_hm(id)) {
     say(err, n, "HMs are the story's: the editor leaves them be");
     return false;
   }
@@ -1277,7 +1526,7 @@ static bool g3_set_item(struct save_edit *e, int p, int i, int id, int count, ch
     snprintf(err, n, "One stack holds 1 to %d", g3_item_max_count(e, p, id));
     return false;
   }
-  for (int k = 0; k < g->f->slots[p]; k++) {
+  for (int k = 0; k < slots; k++) {
     struct se_item other;
     g3_pocket_item(e, p, k, &other);
     if (k != i && other.id == id) {
@@ -1289,9 +1538,9 @@ static bool g3_set_item(struct save_edit *e, int p, int i, int id, int count, ch
     /* A new item goes in the first empty slot, as AddBagItem puts it. */
     int k = 0;
     struct se_item s;
-    while (k < g->f->slots[p] && g3_pocket_item(e, p, k, &s) && s.id)
+    while (k < slots && g3_pocket_item(e, p, k, &s) && s.id)
       k++;
-    if (k >= g->f->slots[p]) {
+    if (k >= slots) {
       say(err, n, "That pocket is full");
       return false;
     }
@@ -1303,10 +1552,7 @@ static bool g3_set_item(struct save_edit *e, int p, int i, int id, int count, ch
   return true;
 }
 
-static int g3_boxes(struct save_edit *e) {
-  (void)e;
-  return BOXES;
-}
+static int g3_boxes(struct save_edit *e) { return G(e)->hack ? G(e)->hack->boxes : BOXES; }
 static int g3_box_slots(struct save_edit *e) {
   (void)e;
   return BOX_SLOTS;
@@ -1314,27 +1560,71 @@ static int g3_box_slots(struct save_edit *e) {
 
 /* -- writing -- */
 
+/* W: G's blocks as they go in the file (a hack's: copies, with its own records put back). hack_drop frees them. */
+static void hack_drop(struct g3 *g, struct g3 *w) {
+  if (!g->hack)
+    return;
+  free(w->sb2);
+  free(w->sb1);
+  free(w->storage);
+  free(w->ext);
+}
+static bool file_blocks(struct g3 *g, struct g3 *w, char *err, size_t n) {
+  *w = *g;
+  if (!g->hack)
+    return true;
+  w->sb2 = malloc((size_t)g->f->sb2Size);
+  w->sb1 = malloc((size_t)g->f->sb1Size);
+  w->storage = malloc(STORAGE_SIZE);
+  w->ext = malloc((size_t)g->extSize);
+  if (!w->sb2 || !w->sb1 || !w->storage || !w->ext) {
+    hack_drop(g, w);
+    say(err, n, "Out of memory");
+    return false;
+  }
+  memcpy(w->sb2, g->sb2, (size_t)g->f->sb2Size);
+  memcpy(w->sb1, g->sb1, (size_t)g->f->sb1Size);
+  memcpy(w->storage, g->storage, STORAGE_SIZE);
+  memcpy(w->ext, g->ext, (size_t)g->extSize);
+  if (!hack_store(g, w, err, n)) {
+    hack_drop(g, w);
+    return false;
+  }
+  return true;
+}
+
 static bool g3_build(struct save_edit *e, uint8_t **outp, size_t *size, char *err, size_t n) {
-  struct g3 *g = G(e);
+  struct g3 *g = G(e), w;
+  if (!file_blocks(g, &w, err, n))
+    return false;
   uint8_t *out = malloc(g->rawSize);
   if (!out) {
+    hack_drop(g, &w);
     say(err, n, "Out of memory");
     return false;
   }
   memcpy(out, g->raw, g->rawSize);
-  int target = 1 - g->slot, rotation = (g->rotation + 1) % SECTORS;
+  int target = 1 - g->slot, rotation = (g->rotation + 1) % SECTORS, data = g->f->data;
   uint32_t counter = g->counter + 1;
   for (int id = 0; id < SECTORS; id++) {
     uint8_t *s = out + (target * SECTORS + (id + rotation) % SECTORS) * SECTOR;
-    memset(s, 0, SECTOR);
+    if (g->hack) /* what a hack keeps past the block stays (sector 13's tail: the editor's, from ext) */
+      memcpy(s, g->sec + id * SECTOR, SECTOR);
+    else
+      memset(s, 0, SECTOR);
     int size1 = chunk(g->f, id);
-    const uint8_t *src = id == 0 ? g->sb2 : id <= 4 ? g->sb1 + (id - 1) * DATA : g->storage + (id - 5) * DATA;
+    const uint8_t *src = id == 0 ? w.sb2 : id <= 4 ? w.sb1 + (id - 1) * data : w.storage + (id - 5) * data;
     memcpy(s, src, (size_t)size1);
+    if (g->hack && id == SECTORS - 1)
+      memcpy(s + size1, w.ext, (size_t)g->tailSize);
     wr16(s + ID_OFF, (unsigned)id);
     wr16(s + SUM_OFF, sector_sum(s, size1));
-    wr32(s + SIG_OFF, SIGNATURE);
+    wr32(s + SIG_OFF, g->f->sig);
     wr32(s + COUNT_OFF, counter);
   }
+  if (g->hack && g->hack->raw30)
+    memcpy(out + RAW30_OFF, w.ext + g->tailSize, RAW30_SIZE);
+  hack_drop(g, &w);
   if (!e->ops->verify(e, out, g->rawSize, err, n)) {
     free(out);
     return false;
@@ -1346,12 +1636,15 @@ static bool g3_build(struct save_edit *e, uint8_t **outp, size_t *size, char *er
 
 /* B is exactly the loaded save with the editor's blocks saved over it the game's way. */
 static bool g3_verify(struct save_edit *e, const uint8_t *b, size_t size, char *err, size_t n) {
-  struct g3 *g = G(e);
+  struct g3 *g = G(e), w;
   if (size != g->rawSize) {
     say(err, n, "The save's size changed");
     return false;
   }
+  if (!file_blocks(g, &w, err, n))
+    return false;
   struct g3 again = *g;
+  again.sec = NULL;
   uint8_t *sb2 = malloc((size_t)g->f->sb2Size), *sb1 = malloc((size_t)g->f->sb1Size), *st = malloc(STORAGE_SIZE);
   bool ok = false;
   if (sb2 && sb1 && st) {
@@ -1364,14 +1657,19 @@ static bool g3_verify(struct save_edit *e, const uint8_t *b, size_t size, char *
       say(err, n, why);
     else if (slot == g->slot || counter != g->counter + 1 || other != SLOT_OK)
       say(err, n, "The game wouldn't load the new save over the old one");
-    else if (memcmp(sb2, g->sb2, (size_t)g->f->sb2Size) || memcmp(sb1, g->sb1, (size_t)g->f->sb1Size) ||
-             memcmp(st, g->storage, STORAGE_SIZE))
+    else if (memcmp(sb2, w.sb2, (size_t)g->f->sb2Size) || memcmp(sb1, w.sb1, (size_t)g->f->sb1Size) ||
+             memcmp(st, w.storage, STORAGE_SIZE))
+      say(err, n, "The save read back differently");
+    else if (g->hack && (memcmp(b + read_slot(g->f, b, slot).base[SECTORS - 1] + chunk(g->f, SECTORS - 1), w.ext,
+                                (size_t)g->tailSize) ||
+                         (g->hack->raw30 && memcmp(b + RAW30_OFF, w.ext + g->tailSize, RAW30_SIZE))))
       say(err, n, "The save read back differently");
     else {
       size_t start = (size_t)(1 - g->slot) * SECTORS * SECTOR, end = start + SECTORS * SECTOR;
+      bool raw30 = g->hack && g->hack->raw30;
       ok = true;
       for (size_t i = 0; i < size && ok; i++)
-        if ((i < start || i >= end) && b[i] != g->raw[i]) {
+        if ((i < start || i >= end) && !(raw30 && i >= RAW30_OFF && i < RAW30_OFF + RAW30_SIZE) && b[i] != g->raw[i]) {
           ok = false;
           say(err, n, "A byte outside the new save slot changed");
         }
@@ -1380,6 +1678,7 @@ static bool g3_verify(struct save_edit *e, const uint8_t *b, size_t size, char *
   free(sb2);
   free(sb1);
   free(st);
+  hack_drop(g, &w);
   return ok;
 }
 
@@ -1389,6 +1688,10 @@ static void g3_free(struct save_edit *e) {
   free(g->sb1);
   free(g->sb2);
   free(g->storage);
+  free(g->sec);
+  free(g->ext);
+  free(g->boxes);
+  free(g->boxes0);
   free(g->rom);
   free(g);
   free(e);
@@ -1434,7 +1737,17 @@ struct save_edit *se_open_gen3(const uint8_t *save, size_t saveSize, const uint8
   g->game.romSize = romSize;
   pd_game_identify_quiet(&g->game);
   const char *code = g->game.code, *why = NULL;
-  if (code[3] == 'J')
+  for (size_t i = 0; i < sizeof HACKS / sizeof *HACKS; i++)
+    if (!strcmp(g->game.sha1, HACKS[i].sha1))
+      g->hack = &HACKS[i];
+  const struct pd_pc_storage *pc = g->game.cfg ? g->game.cfg->pcStorage : NULL;
+  if (g->hack) {
+    g->f = g->hack->f;
+    if (!pc || pc->format != (g->hack->box == HB_CFRU ? PD_BOX_CFRU : PD_BOX_PLAIN))
+      why = "This game keeps its Pokemon or bag its own way, so the editor won't change its save";
+    else if (g->hack->raw30 && saveSize < RAW30_OFF + RAW30_SIZE)
+      why = "This save is smaller than the game's own saves, so the editor won't change it";
+  } else if (code[3] == 'J')
     why = "Japanese saves aren't covered yet";
   else if (!strncmp(code, "AXV", 3) || !strncmp(code, "AXP", 3))
     g->f = &G3_RS;
@@ -1447,7 +1760,7 @@ struct save_edit *se_open_gen3(const uint8_t *save, size_t saveSize, const uint8
   const struct pd_config *c = g->game.cfg;
   if (!why && (!c || c->gb))
     why = g->game.unsupported ? g->game.unsupported : "This game isn't one the companion reads";
-  if (!why && ((c->partyLayout && c->partyLayout != &pd_party_layout_vanilla) ||
+  if (!why && !g->hack && ((c->partyLayout && c->partyLayout != &pd_party_layout_vanilla) ||
                (c->pcStorage && c->pcStorage != &pd_pc_vanilla && c->pcStorage != &pd_pc_static) || c->expansion ||
                (c->moneyOff && (int)c->moneyOff != g->f->moneyOff) || c->encryptionKeyOff != g->f->keyOff))
     why = "This game keeps its Pokemon or bag its own way, so the editor won't change its save";
@@ -1456,7 +1769,13 @@ struct save_edit *se_open_gen3(const uint8_t *save, size_t saveSize, const uint8
     g->sb2 = calloc(1, (size_t)g->f->sb2Size);
     g->sb1 = calloc(1, (size_t)g->f->sb1Size);
     g->storage = calloc(1, STORAGE_SIZE);
-    if (!g->raw || !g->sb1 || !g->sb2 || !g->storage)
+    if (g->hack) {
+      g->sec = calloc(SECTORS, SECTOR);
+      g->tailSize = g->f->data - chunk(g->f, SECTORS - 1);
+      g->extSize = g->tailSize + (g->hack->raw30 ? RAW30_SIZE : 0);
+      g->ext = calloc(1, (size_t)g->extSize);
+    }
+    if (!g->raw || !g->sb1 || !g->sb2 || !g->storage || (g->hack && (!g->sec || !g->ext)))
       why = "Out of memory";
   }
   if (!why) {
@@ -1467,6 +1786,17 @@ struct save_edit *se_open_gen3(const uint8_t *save, size_t saveSize, const uint8
   }
   if (!why && rd32(g->sb1 + g->f->partyCountOff) > 6)
     why = "The save's party doesn't read right, so the editor won't change it";
+  if (!why && g->hack) {
+    memcpy(g->ext, g->sec + (SECTORS - 1) * SECTOR + chunk(g->f, SECTORS - 1), (size_t)g->tailSize);
+    if (g->hack->raw30)
+      memcpy(g->ext + g->tailSize, save + RAW30_OFF, RAW30_SIZE);
+    g->moves = find_moves(g);
+    for (int p = 0; p < P_COUNT && !why; p++)
+      if (!pocket_at(g, p))
+        why = "This game's bag isn't where the editor looks, so it won't change the save";
+    if (!why && !hack_load(g))
+      why = "This game's boxes aren't where the editor looks, so it won't change the save";
+  }
   if (why) {
     say(err, errSize, why);
     g->rom = NULL; /* the caller still owns it on failure */
@@ -1474,6 +1804,10 @@ struct save_edit *se_open_gen3(const uint8_t *save, size_t saveSize, const uint8
     free(g->sb1);
     free(g->sb2);
     free(g->storage);
+    free(g->sec);
+    free(g->ext);
+    free(g->boxes);
+    free(g->boxes0);
     free(g);
     free(e);
     return NULL;
@@ -1481,7 +1815,7 @@ struct save_edit *se_open_gen3(const uint8_t *save, size_t saveSize, const uint8
   g->baseStats = find_base_stats(g);
   snprintf(g->title, sizeof g->title, "%s", g->game.title ? g->game.title : g->f->label);
   e->ops = &G3_OPS;
-  g->tables = retail_tables(g);
+  g->tables = g->hack ? ST_NONE : retail_tables(g);
   g->eggMoves = g->tables ? find_egg_moves(g) : 0;
   return e;
 }
@@ -1514,7 +1848,8 @@ static const struct {
 } TRADE_EVOS[] = {{61, 187, 186}, {64, 0, 65},     {67, 0, 68},     {75, 0, 76},     {79, 187, 199},  {93, 0, 94},
                   {95, 199, 208}, {117, 201, 230}, {123, 199, 212}, {137, 218, 233}, {373, 192, 374}, {373, 193, 375}};
 
-bool se_trade_ready(struct save_edit *e) { return e && e->ops == &G3_OPS; }
+bool se_trade_ready(struct save_edit *e) { return e && e->ops == &G3_OPS && !G(e)->hack; }
+bool se_move_ready(struct save_edit *e) { return e && e->ops == &G3_OPS; }
 int se_generation(struct save_edit *e) { return e && e->ops == &G3_OPS ? 3 : 4; }
 int se_national(struct save_edit *e, int species) {
   if (!e || species <= 0)
@@ -1770,10 +2105,10 @@ static uint32_t party_count(struct g3 *g) {
   return c > 6 ? 6 : c;
 }
 
-int se_party_count(struct save_edit *e) { return se_trade_ready(e) ? (int)party_count(G(e)) : 0; }
+int se_party_count(struct save_edit *e) { return se_move_ready(e) ? (int)party_count(G(e)) : 0; }
 
 int se_slot(struct save_edit *e, int box, int slot) {
-  if (!se_trade_ready(e))
+  if (!se_move_ready(e))
     return -1;
   struct g3 *g = G(e);
   if (box == SE_PARTY && slot >= 0 && slot < 6 && (uint32_t)slot >= party_count(g))
@@ -1827,7 +2162,7 @@ static bool party_can_battle(struct g3 *g) {
 }
 
 bool se_move(struct save_edit *e, int fromBox, int fromSlot, int toBox, int toSlot, char *err, size_t n) {
-  if (!se_trade_ready(e)) {
+  if (!se_move_ready(e)) {
     say(err, n, "Pokemon move between slots in the GBA games' saves only");
     return false;
   }
@@ -1922,14 +2257,14 @@ bool se_move(struct save_edit *e, int fromBox, int fromSlot, int toBox, int toSl
 /* ---- TRAINER (Gen 3): play time, badges, the Pokedex ---------------------------------------------------------- */
 
 bool se_play_time(struct save_edit *e, int *h, int *m, int *s) {
-  if (!se_trade_ready(e))
+  if (!se_move_ready(e))
     return false;
   const uint8_t *p = G(e)->sb2 + PLAY_TIME_OFF;
   *h = rd16(p), *m = p[2], *s = p[3];
   return true;
 }
 bool se_set_play_time(struct save_edit *e, int h, int m, int s) {
-  if (!se_trade_ready(e) || h < 0 || h > 999 || m < 0 || m > 59 || s < 0 || s > 59)
+  if (!se_move_ready(e) || h < 0 || h > 999 || m < 0 || m > 59 || s < 0 || s > 59)
     return false;
   uint8_t *p = G(e)->sb2 + PLAY_TIME_OFF;
   wr16(p, (unsigned)h);

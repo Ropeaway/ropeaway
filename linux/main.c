@@ -12368,7 +12368,7 @@ static void editor_mon(struct save_edit *e, int box, int slot) {
     snprintf(text[R_MOVE_IT], 96, "MOVE IT\tTO ANOTHER SLOT OR BOX");
     for (int i = 0; i < R_COUNT; i++)
       if ((m.extras || (i != R_EXP && i != R_FRIEND && i != R_PPUPS)) && (m.origin || (i != R_OT && i != R_FROM)) &&
-          (i != R_MOVE_IT || se_trade_ready(e)) && ((i != R_STATS && i != R_ROLES) || e->ops->base_stats))
+          (i != R_MOVE_IT || se_move_ready(e)) && ((i != R_STATS && i != R_ROLES) || e->ops->base_stats))
         rows[shown] = text[i], ids[shown++] = i;
     int row = menu_pick_hint(m.nick, "B leaves this Pokemon as it was.", rows, shown, selected);
     if (row < 0)
@@ -12521,7 +12521,7 @@ static void editor_mon(struct save_edit *e, int box, int slot) {
 static bool editor_slot_label(struct save_edit *e, int box, int s, char *out, size_t n) {
   struct se_mon m;
   if (!e->ops->mon(e, box, s, &m)) {
-    bool bad = se_trade_ready(e) && se_slot(e, box, s) < 0;
+    bool bad = se_move_ready(e) && se_slot(e, box, s) < 0;
     snprintf(out, n, "%d  %s", s + 1, bad ? "BAD EGG" : "(EMPTY)");
     return bad;
   }
@@ -12614,7 +12614,7 @@ static void editor_box(struct save_edit *e, int box, const char *title) {
       editor_say(title, "A Bad Egg can't be changed or moved.");
     else if (!m.egg)
       editor_mon(e, box, ids[pick]);
-    else if (!se_trade_ready(e))
+    else if (!se_move_ready(e))
       editor_say(title, "Eggs aren't changed: hatch it first.");
     else {
       static const char *const egg[] = {"MOVE IT\tTO ANOTHER SLOT OR BOX"};
@@ -14774,9 +14774,10 @@ static int library_options(struct library *l, int g, bool *reload, bool *finding
   if (hasName)
     OPT(OPT_RESET, "RESET NAME");
   if (!pc_game_path(l->games.paths[g])) { // a PC game's save is the game's own business
-    OPT(OPT_EDIT, "EDIT SAVE");
     char newIni[1100];
     snprintf(newIni, sizeof newIni, "%s/new.ini", root);
+    bool hackSaves = trade_is_gba(l->games.paths[g]) && ((pd_new_tags(newIni, (long long)time(NULL)) >> PD_NEW_HACK_SAVES) & 1);
+    OPT(OPT_EDIT, hackSaves ? PD_MENU_NEW "EDIT SAVE" : "EDIT SAVE");
     bool fresh = (pd_new_tags(newIni, (long long)time(NULL)) >> PD_NEW_SAVE_BACKUPS) & 1;
     OPT(OPT_BACKUPS, fresh ? PD_MENU_NEW "SAVE BACKUPS\tCHECK AND RESTORE" : "SAVE BACKUPS\tCHECK AND RESTORE");
     // GAME BUTTONS of its own (DATA/game-controls/<file>.ini), over ALL GAMES'.
