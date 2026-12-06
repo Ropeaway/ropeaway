@@ -112,7 +112,7 @@ names, and the battle where the hack has one the companion knows. They have no P
 | Pokémon Team Rocket Edition 2026 | 3.1, Spanish (everything 3.0.9 has) |
 | Pokémon Petalburg Dynasty | 1.11.1 (party, bag, battle, names read from the game) |
 | Pokémon Crestfall | 2.0.0 (party, bag, battle, names read from the game) |
-| Pokémon Super Emerald | the expansion 1.18 build (party, bag, dex, battle, names read from the game) |
+| Pokémon Super Emerald | the expansion 1.18 build (party, bag, dex, guide, battle, names read from the game) |
 | Pokémon Liquid Crystal | the build in circulation (party, bag, map, battle, place names) |
 | Pokémon Emerald Wally Version | the build in circulation (everything Emerald has but the guide) |
 | Pokémon Spirits of the Storm | the expansion 1.13.1 build (party, bag, dex, battle, names read from the game) |

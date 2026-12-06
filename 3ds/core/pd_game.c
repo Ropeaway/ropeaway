@@ -828,7 +828,7 @@ static const struct known_rom KNOWN_ROMS[] = {
     {"f86c0228dd40a8408b5fb98f14dbd8db1cbc4007", &PD_CONFIG_MERCURY_DE_B28, PD_GAME_FIRERED, "Pokémon Mercury", PD_GUIDE_NONE},
     // Hacks only the desktop reads (gamedata/gen3/hacks/<name>.toml says how each was mapped).
     {"80f332149fe0ea543ff79f091163a5fdee19a60b", &PD_CONFIG_SUPER_EMERALD, PD_GAME_EMERALD, "Pokémon Super Emerald",
-     PD_GUIDE_NONE},
+     PD_GUIDE_SUPER_EMERALD},
     {"a0ebb90257f03fd15c721306c8530f1f8b9b2b52", &PD_CONFIG_SPIRITS_OF_THE_STORM, PD_GAME_EMERALD,
      "Pokémon Spirits of the Storm", PD_GUIDE_NONE},
     {NULL, NULL, PD_GAME_NONE, NULL, PD_GUIDE_NONE},

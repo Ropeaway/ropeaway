@@ -532,6 +532,46 @@ val POKEDEX_SPIRITS_OF_THE_STORM: PokedexTables by lazy {
     )
 }
 
+// Super Emerald's GUIDE (GuideSuperEmerald.kt), HERE and WHERE IS only, as Petalburg Dynasty's: gTrainers' NORMAL array
+// 0x08AB83D8 (0x34-byte records, a 12-byte name at +0x22; 265 is "Roxanne"), whose party size is a 3-bit field the guide
+// can't read, so there are no bosses. Learnsets from gSpeciesInfo's levelUpLearnset pairs, gWildMonHeaders 0x08CD3A04
+// (84-byte headers, four time-of-day sets, the first read), gMapGroups 0x0950A498 (50 groups). SaveBlock1's flags at
+// +0x1270 (GetFlagPointer's literal pool), vars after them as in expansion.
+val GUIDE_TABLES_SUPER_EMERALD: GuideTables by lazy {
+    GuideTables(
+        trainers = 0x08AB83D8L,
+        learnsets = 0x08AF44B0L, // gSpeciesInfo[0].levelUpLearnset
+        learnsetStride = 0x108,
+        learnsetPairs = true,
+        wildHeaders = 0x08CD3A04L,
+        sb1FlagsOff = 0x1270L,
+        sb1VarsOff = 0x139CL,
+        flagBytes = 0x12C,
+        probeTrainer = 265,
+        probeName = "Roxanne",
+        guide = GuideId.SUPER_EMERALD,
+        trainerStride = 0x34,
+        trainerNameOff = 0x22,
+        trainerNameLen = 12,
+        trainerSizeOff = 0x1E,
+        trainerPartyOff = 8,
+        trainerMon = GUIDE_TABLES_SUPER_EMERALD_TRAINER_MON,
+        wildSets = 4,
+        wildSet = 0,
+        mapGroups = 0x0950A498L,
+    )
+}
+
+val GUIDE_TABLES_SUPER_EMERALD_TRAINER_MON: TrainerMonLayout by lazy {
+    TrainerMonLayout(
+        stride = 0x24,
+        movesOff = 0x0C,
+        speciesOff = 0x14,
+        itemOff = 0x16,
+        levelOff = 0x1A,
+    )
+}
+
 // ---- gamedata/gen3/records/firered.toml ----
 
 // FireRed's own gBagPockets[] index order (item.c: gBagPockets[POCKET_X-1] =
