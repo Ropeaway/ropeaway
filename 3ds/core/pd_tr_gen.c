@@ -2,7 +2,7 @@
 // hand: change those and run `make -C 3ds tables`. The keys the 3DS / Linux code uses, in strcmp order (pd_tr.h).
 #include "pd_tr.h"
 
-const struct pd_tr_entry pd_tr_table[826] = {
+const struct pd_tr_entry pd_tr_table[828] = {
     { "  NONE", { "  NONE", "  AUCUN", "  KEINS", "  NESSUNO", "  NINGUNO", "  NENHUM", "  NENHUM" } },
     { "  UNAVAILABLE", { "  UNAVAILABLE", "  INDISPONIBLE", "  NICHT VERFÜGBAR", "  NON DISPONIBILE", "  NO DISPONIBLE", "  INDISPONÍVEL", "  INDISPONÍVEL" } },
     { " (WITH %s)", { " (WITH %s)", " (AVEC %s)", " (MIT %s)", " (CON %s)", " (CON %s)", " (COM %s)", " (COM %s)" } },
@@ -78,6 +78,7 @@ const struct pd_tr_entry pd_tr_table[826] = {
     { "BATTLE FOCUS", { "BATTLE FOCUS", "COMBAT CIBLÉ", "KAMPFFOKUS", "FOCUS LOTTA", "FOCO COMBATE", "FOCO NA BATALHA", "FOCO NA BATALHA" } },
     { "BATTLE HINTS", { "BATTLE HINTS", "CONSEILS COMBAT", "KAMPFTIPPS", "CONSIGLI LOTTA", "PISTAS COMBATE", "DICAS DE BATALHA", "DICAS DE BATALHA" } },
     { "BATTLE INFO", { "BATTLE INFO", "INFOS COMBAT", "KAMPFINFOS", "INFO LOTTA", "INFO COMBATE", "INFO BATALHA", "INFO BATALHA" } },
+    { "BATTLE ITEMS", { "BATTLE ITEMS", "OBJETS COMBAT", "KAMPFITEMS", "STRUM. LOTTA", "OBJ. BATALLA", "ITENS BATALHA", "ITENS BATALHA" } },
     { "BATTLE SPEED", { "BATTLE SPEED", "VITESSE COMBAT", "KAMPFTEMPO", "VELOCITÀ LOTTA", "VEL. COMBATE", "VEL. BATALHA", "VEL. BATALHA" } },
     { "BATTLE VIEW", { "BATTLE VIEW", "VUE COMBAT", "KAMPFANSICHT", "VISTA LOTTA", "VISTA COMBATE", "VISTA BATALHA", "VISTA BATALHA" } },
     { "BEFORE YOU READ", { "BEFORE YOU READ", "AVANT DE LIRE", "VOR DEM LESEN", "PRIMA DI LEGGERE", "ANTES DE LEER", "ANTES DE LER", "ANTES DE LER" } },
@@ -376,6 +377,7 @@ const struct pd_tr_entry pd_tr_table[826] = {
     { "ME", { "ME", "MOI", "ICH", "IO", "YO", "EU", "EU" } },
     { "MEDICINE", { "MEDICINE", "SOINS", "MEDIZIN", NULL, "MEDICINAS", "REMÉDIOS", "REMÉDIOS" } },
     { "MEDIUM", { "MEDIUM", "MOYEN", "MITTEL", "MEDIO", "MEDIO", "MÉDIO", "MÉDIO" } },
+    { "MEGA STONES", { "MEGA STONES", "MÉGA-GEMMES", "MEGA-STEINE", "MEGAPIETRE", "MEGAPIEDRAS", "MEGAPEDRAS", "MEGAPEDRAS" } },
     { "MENU", { "MENU", NULL, "MENÜ", NULL, "MENÚ", NULL, NULL } },
     { "MENU SPEED", { "MENU SPEED", "VITESSE MENUS", "MENÜTEMPO", "VELOCITÀ MENU", "VEL. MENÚS", "VEL. MENUS", "VEL. MENUS" } },
     { "METHOD", { "METHOD", "MÉTHODE", "METHODE", "METODO", "MÉTODO", "MÉTODO", "MÉTODO" } },
@@ -830,4 +832,4 @@ const struct pd_tr_entry pd_tr_table[826] = {
     { "♀ ONLY", { "♀ ONLY", "♀ SEULEMENT", "NUR ♀", "SOLO ♀", "SOLO ♀", "SÓ ♀", "SÓ ♀" } },
     { "♂ ONLY", { "♂ ONLY", "♂ SEULEMENT", "NUR ♂", "SOLO ♂", "SOLO ♂", "SÓ ♂", "SÓ ♂" } },
 };
-const int pd_tr_table_count = 826;
+const int pd_tr_table_count = 828;

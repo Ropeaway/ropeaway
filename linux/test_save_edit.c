@@ -104,7 +104,7 @@ static void round_trip(const char *spec, const char *scratch) {
     int total = 0;
     for (int i = 0; i < 6; i++) {
       total += bad.evs[i];
-      CHECK(bad.ivs[i] == 31);
+      CHECK(bad.ivs[i] == (bad.noIvs ? 0 : 31));
     }
     CHECK(total == 510 && bad.evs[0] == 255 && bad.evs[5] == 0 && bad.held == 0);
     puts("  FIX ALL puts IVs, EVs and the item right");
@@ -176,12 +176,17 @@ static void round_trip(const char *spec, const char *scratch) {
   want.level = m.level < 100 ? m.level + 1 : 99;
   want.nature = (m.nature + 3) % 25;
   for (int i = 0; i < 6; i++)
-    want.ivs[i] = 31;
+    want.ivs[i] = m.noIvs ? 0 : 31; /* R.O.W.E. keeps none: an IV is refused */
+  if (m.noIvs) {
+    struct se_mon iv = m;
+    iv.ivs[0] = 1;
+    CHECK(!o->set_mon(e, SE_PARTY, 0, &iv, err, sizeof err));
+  }
   snprintf(want.nick, sizeof want.nick, "DAISY");
   CHECK(o->set_mon(e, SE_PARTY, 0, &want, err, sizeof err) || (fprintf(stderr, "%s\n", err), 0));
   CHECK(o->mon(e, SE_PARTY, 0, &again));
   CHECK(again.level == want.level && again.nature == want.nature && !strcmp(again.nick, "DAISY"));
-  CHECK(again.ivs[5] == 31 && again.species == m.species && again.shiny == m.shiny);
+  CHECK(again.ivs[5] == want.ivs[5] && again.species == m.species && again.shiny == m.shiny);
   CHECK(again.maxHp > 0 && again.hp <= again.maxHp);
   struct se_mon bad = again;
   bad.moves[1] = bad.moves[0];
@@ -196,8 +201,8 @@ static void round_trip(const char *spec, const char *scratch) {
   bad.level = 101;
   CHECK(!o->set_mon(e, SE_PARTY, 0, &bad, err, sizeof err));
 
-  /* DS games: the second Pokemon made shiny (or not), its nature and gender kept. */
-  if (se_generation(e) >= 4) {
+  /* DS games and R.O.W.E.: the second Pokemon made shiny (or not), its nature and gender kept. */
+  if (se_generation(e) >= 4 || m.noIvs) { /* and R.O.W.E., whose shininess is a flag */
     struct se_mon two, back;
     if (o->mon(e, SE_PARTY, 1, &two) && !two.egg) {
       struct se_mon flip = two;
@@ -214,7 +219,7 @@ static void round_trip(const char *spec, const char *scratch) {
     long lo = again.exp;
     want = again;
     want.friendship = again.friendship == 200 ? 201 : 200;
-    if (want.moves[0])
+    if (want.moves[0] && !again.noIvs) /* R.O.W.E. keeps no PP Ups either */
       want.ppUps[0] = 3;
     want.exp = lo + 1;
     CHECK(o->set_mon(e, SE_PARTY, 0, &want, err, sizeof err) || (fprintf(stderr, "%s\n", err), 0));
@@ -239,7 +244,7 @@ static void round_trip(const char *spec, const char *scratch) {
     bool complete = false;
     int count = o->learnable(e, again.species, again.level, ok, 512, &complete);
     printf("  %d moves it can learn%s\n", count, complete ? " (retail lists)" : "");
-    CHECK(count > 0);
+    CHECK(count > 0 || (count == -1 && !complete)); /* -1: a hack whose lists the companion can't read */
     if (complete) {
       /* Egg moves count: Bulbasaur (species 1) hatches knowing Light Screen (113) in every Gen 3 game. */
       static uint16_t egg[512];
@@ -307,8 +312,8 @@ static void round_trip(const char *spec, const char *scratch) {
       if (p == addPocket && !inBag && addId < 0)
         addId = id;
     }
-    printf("  %d items sorted into pockets\n", sorted);
-    CHECK(sorted > 100);
+    printf("  %d items sorted into pockets%s\n", sorted, sorted ? "" : " (the game's pockets aren't known)");
+    CHECK(sorted > 100 || (sorted == 0 && m.noIvs)); /* R.O.W.E.: its item table's pockets aren't mapped */
     for (int i = 0; i < o->pocket_slots(e, addPocket) && addSlot < 0; i++)
       if (o->pocket_item(e, addPocket, i, &it) && !it.id)
         addSlot = i;
