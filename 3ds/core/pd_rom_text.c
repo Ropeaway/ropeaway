@@ -17,6 +17,10 @@ const struct pd_rom_text_desc pd_rom_text_petalburg_dynasty = {
 const struct pd_rom_text_desc pd_rom_text_heart_and_soul_de = {
     PD_ROM_TEXT_EXPANSION, 0x089C83D0, 1573, 0x08A2F398, 0x44, 848, 0x089BE4B4, 901, 0x08D99428, 0x10C, 0x2F, 0x2C,
 };
+// Super Emerald (expansion 1.18.0): same tables as Crestfall's, found in the cart (pd_game.c's KNOWN_ROMS row).
+const struct pd_rom_text_desc pd_rom_text_super_emerald = {
+    PD_ROM_TEXT_EXPANSION, 0x08AF441C, 1573, 0x08AE5348, 0x40, 935, 0x08ADA8E8, 909, 0x0902A9D8, 0, 0, 0,
+};
 // MercuryRomText.kt: names 11 / 13 / 14 bytes wide, base stats 28 bytes, map sections 0x58 to 0xDD by pointer.
 const struct pd_rom_text_desc pd_rom_text_mercury = {
     PD_ROM_TEXT_MERCURY, 0x0941B350, 1554, 0x09D97378, 13, 1000, 0x087C7E00, 750, 0x08C2B000, 28, 0, 44,

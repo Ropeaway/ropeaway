@@ -177,6 +177,7 @@ Game Boy, Game Boy Color, GBA or DS game still plays, as `PLAY ONLY`.
 | Team Rocket Dragonsden | 2026 3.1 (Spanish) | GBA | ROM hack | — | ◐ PARTLY: GUIDE has wild creatures only | Not yet |
 | Petalburg Dynasty | 1.11.1 | GBA | ROM hack | — | ◐ PARTLY: party, bag, battle, names from the cart, no DEX or GUIDE | Not yet |
 | Crestfall | 2.0.0 | GBA | ROM hack | — | ◐ PARTLY: party, bag, battle, names from the cart, no DEX or GUIDE | Not yet |
+| Super Emerald | expansion 1.18 build | GBA | ROM hack | — | ◐ PARTLY: party, bag, battle, names from the cart, no DEX or GUIDE | Not yet |
 | Mercury | DE Beta 28 | GBA | ROM hack | — | ◐ PARTLY: party, bag, battle, names from the cart, no DEX or GUIDE | Not yet |
 | Clover | 1.3.3 | GBA | ROM hack | — | ◐ PARTLY: party, bag, battle, DEX, place names, no GUIDE | Not yet |
 | Elysium | 2.5.0 Part A, Part B | GBA | ROM hack | — | ◐ PARTLY: party, bag, battle, place names; DEX on Part A only; no GUIDE | Not yet |
@@ -222,6 +223,8 @@ Every change, one line each (a pull request that changes what the fork adds upda
   serves it now, the German Heart and Soul, Quetzal and SoulGold, Team Rocket Dragonsden 3.1, Petalburg Dynasty 1.11.1,
   Crestfall, Mercury, Clover, Elysium (both parts), Crystal Advance Redux, Rhythm and Epsilon Emerald get the companion on Windows and Linux. Where the app reads a hack's names from the cart, the
   desktop does too (`pd_rom_text.c`).
+- **Super Emerald gets the companion** on the desktop: party, bag, battle with the foe's team and place names, its
+  names read from the cart, and its party icons in pokeemerald-expansion 1.18's compressed (`rlfast`) form.
 - **Blaze Black and Volt White read as themselves** on the desktop (not as Black / White): their own types and moves
   from the cart, and no GUIDE, since their wild creatures and trainers are their own. The library tag now says `PARTLY`
   for a hack whose GUIDE has only the wild creatures (and the next boss), not `FULL`.

@@ -5872,6 +5872,53 @@ val NATIVE_SOULGOLD_V1_2_DE_ALPHA1 = NATIVE_SOULGOLD_V1_2B.copy(
     shinyBelow = 0,
 )
 
+// ---- gamedata/gen3/hacks/super_emerald.toml ----
+
+// Super Emerald (pokeemerald-expansion 1.18.0 build, BPEE, 32 MB), SHA-1 80f332149fe0ea543ff79f091163a5fdee19a60b.
+// Crestfall's layout, 0x10 lower in EWRAM, with a 7-letter player name (save key at SB2+0xAC, gender at +8).
+// Found by literal-pool matching against an expansion 1.18.0 reference build, then checked in a new game played
+// headless: a mon written to gParties[0] showed in battle and was copied to SB1+0x238 by an in-game save; a scripted
+// wild battle (setwildbattle through ScriptContext_SetupScript 0x082449A1) filled gBattleMons (0x8C each), and a
+// Tackle took one PP and the foe's HP; additem put a POTION and five POKe BALLs in pockets 0 and 1.
+val NATIVE_SUPER_EMERALD = NativeConfig(
+    playerParty = 0x02000230L,
+    playerPartyCount = 0x020207CCL,
+    battleMons = 0x02000B90L,
+    battleMonLayout = GEN3_EVOLVED_BATTLE_MON,
+    battlerPositions = 0x02000054L,
+    battlerPartyIndexes = 0x020000D4L,
+    enemyParty = 0x02000488L,
+    battlersCount = 0x02000014L,
+    battleTypeFlags = 0x020000A4L,
+    gMain = 0x0300238CL,
+    saveBlock1Ptr = 0x03002304L,
+    saveBlock2Ptr = 0x03002300L,
+    objectEvents = 0x02000DC0L,
+    mapHeader = 0x020207D0L,
+    mapTypeOff = 0x17,
+    bagPockets = 0x020207F0L,
+    bagPocketCount = 5,
+    bagPocketOrder = EMERALD_BAG_POCKET_ORDER,
+    encryptionKeyOff = 0xACL,
+    moneyOff = 0x490L,
+    speciesMask = 0x7FF,
+    moveMask = 0x7FF,
+    ppMask = 0x7F,
+    heldItemMask = 0x3FF,
+    partyMonLayout = EXPANSION_LONG_NAME_PARTY_MON,
+    eggSpecies = 1573,
+    monIconTable = 0x08AF4484L, // gSpeciesInfo[0].iconSprite (gSpeciesInfo 0x08AF441C)
+    monIconStride = 0x108,
+    monIconPaletteIndices = 0x08AF44A6L,
+    monPalIdxStride = 0x108,
+    monPalIdxMask = 0x07,
+    monIconPaletteTable = 0x0856FDF4L,
+    itemIconTable = 0x08ADA910L, // gItemsInfo[0].icon (gItemsInfo 0x08ADA8E8)
+    itemIconStride = 0x30,
+    itemPalCompressed = false,
+    itemDescs = ItemDescTable(0x08ADA8E8L, 0x30, 12, count = 909),
+)
+
 // ---- gamedata/gen3/hacks/sword_shield.toml ----
 
 // Pokémon Sword and Shield Ultimate Plus v1.2.1.2 (32 MB, sha1 afe4c8e0…): Galar on CFRU, so
