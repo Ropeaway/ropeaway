@@ -2,7 +2,7 @@
 // hand: change those and run `make -C 3ds tables`. The keys the 3DS / Linux code uses, in strcmp order (pd_tr.h).
 #include "pd_tr.h"
 
-const struct pd_tr_entry pd_tr_table[825] = {
+const struct pd_tr_entry pd_tr_table[826] = {
     { "  NONE", { "  NONE", "  AUCUN", "  KEINS", "  NESSUNO", "  NINGUNO", "  NENHUM", "  NENHUM" } },
     { "  UNAVAILABLE", { "  UNAVAILABLE", "  INDISPONIBLE", "  NICHT VERFÜGBAR", "  NON DISPONIBILE", "  NO DISPONIBLE", "  INDISPONÍVEL", "  INDISPONÍVEL" } },
     { " (WITH %s)", { " (WITH %s)", " (AVEC %s)", " (MIT %s)", " (CON %s)", " (CON %s)", " (COM %s)", " (COM %s)" } },
@@ -374,6 +374,7 @@ const struct pd_tr_entry pd_tr_table[825] = {
     { "MAX", { "MAX", NULL, NULL, NULL, "MÁX", "MÁX.", "MÁX." } },
     { "MAX MONEY", { "MAX MONEY", "ARGENT MAX", "MAX. GELD", "SOLDI AL MASSIMO", "DINERO MÁXIMO", "DINHEIRO MÁXIMO", "DINHEIRO MÁXIMO" } },
     { "ME", { "ME", "MOI", "ICH", "IO", "YO", "EU", "EU" } },
+    { "MEDICINE", { "MEDICINE", "SOINS", "MEDIZIN", NULL, "MEDICINAS", "REMÉDIOS", "REMÉDIOS" } },
     { "MEDIUM", { "MEDIUM", "MOYEN", "MITTEL", "MEDIO", "MEDIO", "MÉDIO", "MÉDIO" } },
     { "MENU", { "MENU", NULL, "MENÜ", NULL, "MENÚ", NULL, NULL } },
     { "MENU SPEED", { "MENU SPEED", "VITESSE MENUS", "MENÜTEMPO", "VELOCITÀ MENU", "VEL. MENÚS", "VEL. MENUS", "VEL. MENUS" } },
@@ -829,4 +830,4 @@ const struct pd_tr_entry pd_tr_table[825] = {
     { "♀ ONLY", { "♀ ONLY", "♀ SEULEMENT", "NUR ♀", "SOLO ♀", "SOLO ♀", "SÓ ♀", "SÓ ♀" } },
     { "♂ ONLY", { "♂ ONLY", "♂ SEULEMENT", "NUR ♂", "SOLO ♂", "SOLO ♂", "SÓ ♂", "SÓ ♂" } },
 };
-const int pd_tr_table_count = 825;
+const int pd_tr_table_count = 826;

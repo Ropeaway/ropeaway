@@ -239,7 +239,7 @@ bool se_save(struct save_edit *e, char *backup, size_t backupSize, char *err, si
 #define SPECIES_UNOWN 201
 #define SPECIES_SHEDINJA 303
 
-enum { P_ITEMS, P_KEY, P_BALLS, P_TMHM, P_BERRIES, P_COUNT };
+enum { P_ITEMS, P_KEY, P_BALLS, P_TMHM, P_BERRIES, P_MEDICINE, P_COUNT }; /* MEDICINE: Heart and Soul's own */
 
 struct g3_format {
   const char *label;
@@ -269,6 +269,9 @@ static const struct g3_format G3_UNBOUND = {"FIRERED HACK", 0xF24, 0x3D68, 0x34,
  * high bits (the config's masks). */
 static const struct g3_format G3_WISHES = {"EMERALD HACK", 0xF44, 0x3CD4, 0x234, 0x238, 0x490, 0xAC, 0x494, 0x560,
                                            {30, 30, 16, 64, 46}, 99, DATA, SIGNATURE, false, 0x8560};
+/* Heart and Soul: its party 4 bytes on (the count at 0x238), money and coins too, and six pockets of its own. */
+static const struct g3_format G3_HEART_AND_SOUL = {"EMERALD HACK", 0xF34, 0x3D90, 0x238, 0x23C, 0x494, 0xAC, 0x498, 0x564,
+                                                   {0}, 99, DATA, SIGNATURE, false, 0x8560};
 static const struct g3_format G3_PETALBURG = {"EMERALD HACK", 0xF2C, 0x3CD0, 0x234, 0x238, 0x490, 0xAC, 0x494, 0x560,
                                               {30, 30, 16, 64, 46}, 99, DATA, SIGNATURE, false, 0x8560};
 
@@ -288,6 +291,10 @@ int se_gen3_pocket_of(bool kanto, int gamePocket) {
  * (HB_PLAIN, 14 boxes) or CFRU's 58-byte ones (HB_CFRU: 19 boxes in the storage block, 6 more where the config's
  * cfruExtra says). The bag's pockets (P_* order) are RAM addresses, found by filling each from gBagPockets and saving. */
 enum { HB_PLAIN, HB_CFRU, HB_EXPANSION };
+#define SB2_RAM 0x02024588u
+#define SB1_RAM 0x0202552Cu
+static const int EXPANSION_POCKETS[] = {P_ITEMS, P_BALLS, P_TMHM, P_BERRIES, P_KEY};
+static const int HNS_POCKETS[] = {P_ITEMS, P_MEDICINE, P_BALLS, P_TMHM, P_BERRIES, P_KEY};
 struct g3_hack {
   const char *sha1;
   const struct g3_format *f;
@@ -298,35 +305,41 @@ struct g3_hack {
   int slots[P_COUNT];
   uint32_t moves; /* gMovesInfo (expansion: moveStride bytes a move, PP 6 bits at byte 14), 0 = found as retail's */
   int moveStride;
+  const int *pocketOf; /* expansion: the editor's pocket (P_*) for each of the game's (counted from 0) */
+  int pocketCount;
   uint32_t items; /* expansion: gItems (itemStride bytes an item, its name's pointer at 20, its pocket byte 30's top 5 bits,
                    * counted from 0: items, balls, TMs, berries, key items) */
   int itemStride;
 };
 #define HACK_PLAIN_BAG {0x0203C930u, 0x0203C7D0u, 0x0203C8C0u, 0x0202583Cu, 0x02025A3Cu}
-#define HACK_CFRU_BAG {0x0203BB20u, 0x0203C228u, 0x0203C354u, 0x0203C41Cu, 0x0203C61Cu}, {450, 75, 50, 128, 75}, 0, 0, 0, 0
+#define HACK_CFRU_BAG {0x0203BB20u, 0x0203C228u, 0x0203C354u, 0x0203C41Cu, 0x0203C61Cu}, {450, 75, 50, 128, 75}, 0, 0, NULL, 0, 0, 0
 static const struct g3_hack HACKS[] = {
     /* Gaia v3.2: its items pocket holds 400 but only the first 357 are saved */
     {"d5b1e77975fcda831e0e9a7b527906bf3f40ecd0", &G3_FF0, HB_PLAIN, 14, 0x0203C324u, false, HACK_PLAIN_BAG,
-     {357, 60, 28, 128, 67}, 0, 0, 0, 0},
+     {357, 60, 28, 128, 67}, 0, 0, NULL, 0, 0, 0},
     {"8745ddbdbfadf6abaf66de4e9055923b62eb4668", &G3_FF0, HB_PLAIN, 14, 0x0203C424u, false, HACK_PLAIN_BAG,
-     {400, 60, 28, 128, 67}, 0, 0, 0, 0}, /* Odyssey */
+     {400, 60, 28, 128, 67}, 0, 0, NULL, 0, 0, 0}, /* Odyssey */
     {"b4776b82a4c7915d0fadeaa27e013523f99dfd94", &G3_UNBOUND, HB_CFRU, 25, 0x0203B498u, true, HACK_CFRU_BAG},
     {"964f951a0fdaf209e4ea1344883ef0d557bb3a80", &G3_FF0, HB_CFRU, 25, 0x0203B498u, true, HACK_CFRU_BAG}, /* RR */
     /* The expansion ones: Emerald's records and boxes, so only the blocks' sizes and the move table are their own */
     {"60182b934d2e8eb3eef226a9bbc25e5df6becd4f", &G3_WISHES, HB_EXPANSION, 14, 0, false, {0}, {0}, 0x086D00FCu, 68,
-     0x086AF774u, 44},
+     EXPANSION_POCKETS, 5, 0x086AF774u, 44},
     {"648c88a4fd099e6bcb4fcca79b06878b7fb28d06", &G3_PETALBURG, HB_EXPANSION, 14, 0, false, {0}, {0}, 0x0872F8E4u,
-     68, 0x086FDAC0u, 48},
+     68, EXPANSION_POCKETS, 5, 0x086FDAC0u, 48},
+    /* Heart and Soul: its pockets' places in SaveBlock1 (gBagPockets), as RAM with SaveBlock1 at SB1_RAM */
+    {"79ee6df0869c1773c8c6a5f764afc1f8d833d8bb", &G3_HEART_AND_SOUL, HB_EXPANSION, 14, 0, false,
+     {SB1_RAM + 0x564, SB1_RAM + 0x914, SB1_RAM + 0xA04, SB1_RAM + 0xAA0, SB1_RAM + 0xD20, SB1_RAM + 0xE28},
+     {236, 60, 39, 160, 66, 92}, 0x087B5C68u, 68, HNS_POCKETS, 6, 0x0878EFC0u, 44},
 };
-#define SB2_RAM 0x02024588u
-#define SB1_RAM 0x0202552Cu
+
 #define STORAGE_RAM 0x02029314u
 #define RAW30_OFF 0x1E000
 #define RAW30_SIZE 0x2000
 #define CFRU_RECORD 58
 #define CFRU_IN_STORAGE 19
 
-static const char *const POCKET_NAME[P_COUNT] = {"ITEMS", "KEY ITEMS", "POKé BALLS", "TMs & HMs", "BERRIES"};
+static const char *const POCKET_NAME[P_COUNT] = {"ITEMS", "KEY ITEMS", "POKé BALLS", "TMs & HMs", "BERRIES",
+                                                 "MEDICINE"};
 
 /* gSubstructOrders: where Growth (0), Attacks (1), EVs (2) and Misc (3) are stored, by personality % 24. */
 static const char ORDERS[24][5] = {"ABCD", "ABDC", "ACBD", "ACDB", "ADBC", "ADCB", "BACD", "BADC",
@@ -651,14 +664,13 @@ static int item_pocket(struct g3 *g, int item) {
   if (item <= 0)
     return -1;
   if (g->hack && g->hack->items) {
-    static const int EXPANSION_POCKET[5] = {P_ITEMS, P_BALLS, P_TMHM, P_BERRIES, P_KEY};
     uint8_t rec[32];
     uint32_t name;
     if (!rom_at(g, g->hack->items + (uint32_t)(g->hack->itemStride * item), rec, sizeof rec) ||
         (name = rd32(rec + 20)) < 0x08000000u || name >= 0x08000000u + g->romSize)
       return -1; /* past the table: no name of its own */
     int p = rec[30] >> 3;
-    return p < 5 ? EXPANSION_POCKET[p] : -1;
+    return p < g->hack->pocketCount ? g->hack->pocketOf[p] : -1;
   }
   if (t && !t->first && t->idOff >= 0 && t->descOff == t->idOff + 6 && t->stride >= t->idOff + 13 &&
       t->stride <= 64 && (!t->count || item < (int)t->count)) {
@@ -1574,8 +1586,7 @@ static bool g3_set_coins(struct save_edit *e, long v, char *err, size_t n) {
   return true;
 }
 static int g3_pockets(struct save_edit *e) {
-  (void)e;
-  return P_COUNT;
+  return G(e)->hack && G(e)->hack->slots[P_MEDICINE] ? P_COUNT : P_MEDICINE;
 }
 static const char *g3_pocket_name(struct save_edit *e, int p) {
   (void)e;
@@ -1911,7 +1922,7 @@ struct save_edit *se_open_gen3(const uint8_t *save, size_t saveSize, const uint8
       memcpy(g->ext + g->tailSize, save + RAW30_OFF, RAW30_SIZE);
     g->moves = find_moves(g);
     for (int p = 0; p < P_COUNT && !why; p++)
-      if (!pocket_at(g, p))
+      if (pocket_slots(g, p) && !pocket_at(g, p))
         why = "This game's bag isn't where the editor looks, so it won't change the save";
     if (!why && g->hack->box != HB_EXPANSION && !hack_load(g))
       why = "This game's boxes aren't where the editor looks, so it won't change the save";
