@@ -1,8 +1,12 @@
 package com.pokedaisy.app.companion.data
 
 /**
- * Pokémon R.O.W.E.'s guide: HERE's wild Pokémon, read from its ROM (GUIDE_TABLES_ROWE). No NEXT BOSS: its gyms come in
- * any order, and its badge flags are renumbered and haven't been found.
+ * Pokémon R.O.W.E.'s guide: HERE's wild Pokémon from its ROM (GUIDE_TABLES_ROWE), its items, gifts and WHERE IS from its
+ * maps' scripts (GuideAreasRoweGen.kt; a ball's item is the one its 0xE9 command names, before the item randomizer).
+ * No NEXT BOSS: the gyms set badge flags 0xCD7..0xCDE (RUSTBORO, DEWFORD, MAUVILLE, LAVARIDGE, PETALBURG, FORTREE,
+ * MOSSDEEP, SOOTOPOLIS), but each leader battles one of five records (ROXANNE 265 or 770..773) picked as you go, each
+ * with up to four party pointers in a TrainerMon layout the public RoweSource doesn't match, and levels scale with your
+ * badges: no team could be shown that the game is sure to field.
  */
 internal val GUIDE_ROWE = GameGuide(
     verified = false,
@@ -13,7 +17,7 @@ internal val GUIDE_ROWE = GameGuide(
                 "THIS GUIDE",
                 entry(
                     "Where does this guide come from?",
-                    "HERE lists the wild POKéMON of the place you're in, read from the game itself.",
+                    "HERE lists the wild POKéMON, items and gifts of the place you're in, read from the game itself.",
                 ),
                 entry(
                     "Why are the levels so low?",
