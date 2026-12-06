@@ -398,7 +398,41 @@ static void test_zoom_label(void) {
   assert(!strcmp(b, "ZOOM 125%"));
 }
 
+/* THE BOOK: pockets, items, the dex's marks and counts, areas and where a species is wild. */
+static void test_book(void) {
+  static const char json[] =
+      "{\"v\":1,\"bag\":[{\"name\":\"Items\",\"items\":[{\"n\":\"Tonic\",\"q\":3,\"d\":\"Heals 20 HP.\"},"
+      "{\"n\":\"Rope\",\"q\":1,\"d\":\"\"}]},{\"name\":\"Balls\",\"items\":[]},{\"name\":\"Keys\",\"items\":"
+      "[{\"n\":\"Bike\",\"q\":1}]}],\"dex\":[{\"n\":\"Sparkit\",\"s\":2,\"t\":[\"ELECTRIC\"]},{\"n\":\"Leafa\",\"s\":1,"
+      "\"t\":[\"GRASS\",\"POISON\"]},{\"n\":\"Ratto\",\"s\":0,\"t\":[\"NORMAL\"]}],\"guide\":[{\"map\":\"Route 1\","
+      "\"ids\":[5,9],\"wild\":[{\"n\":\"Ratto\",\"lo\":2,\"hi\":4,\"k\":\"GRASS\"},{\"n\":\"Leafa\",\"lo\":3,\"hi\":3,"
+      "\"k\":\"GRASS\"}]},{\"map\":\"Empty\",\"ids\":[7],\"wild\":[]},{\"map\":\"Lake\",\"ids\":[12],\"wild\":[{\"n\":"
+      "\"Ratto\",\"lo\":10,\"hi\":15,\"k\":\"FISHING\"}]}]}";
+  struct pc_book b;
+  assert(pc_book_parse(json, &b) && b.hasBag && b.hasDex);
+  assert(b.pocketCount == 3 && !strcmp(b.pockets[2], "Keys"));
+  assert(b.itemCount == 3 && b.items[0].qty == 3 && !strcmp(b.items[0].desc, "Heals 20 HP."));
+  assert(b.items[2].pocket == 2 && !strcmp(b.items[2].name, "Bike"));
+  assert(b.speciesCount == 3 && b.seen == 2 && b.caught == 1 && b.species[2].mark == 0);
+  assert(!strcmp(b.species[1].types[1], "POISON"));
+  assert(b.areaCount == 2 && b.wildCount == 3); // the empty area left out
+  assert(b.areas[0].idCount == 2 && b.areas[0].ids[1] == 9 && b.areas[1].wildAt == 2);
+  assert(!strcmp(b.wild[2].kind, "FISHING") && b.wild[2].max == 15);
+  assert(pc_book_area_at(&b, 9, "") == 0 && pc_book_area_at(&b, 99, "Lake") == 1 && pc_book_area_at(&b, 99, "X") < 0);
+  int where[3];
+  assert(pc_book_where(&b, "Ratto", where, 3) == 2 && where[1] == 1);
+  assert(pc_book_where(&b, "Sparkit", where, 3) == 0);
+  pc_book_free(&b);
+  assert(!b.items && !b.valid);
+  assert(!pc_book_parse("{\"bag\":[", &b));
+  pc_book_free(&b);
+  assert(!pc_book_parse(NULL, &b));
+  assert(pc_book_parse("{\"v\":1}", &b) && !b.hasBag && !b.hasDex && !b.areaCount);
+  pc_book_free(&b);
+}
+
 int main(void) {
+  test_book();
   test_zoom_label();
   test_stick();
   test_lean();

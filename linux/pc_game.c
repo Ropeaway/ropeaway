@@ -808,6 +808,211 @@ bool pc_state_parse(const char *json, struct pc_state *out) {
   return out->valid;
 }
 
+/* ---- THE BOOK ---- */
+#define BOOK_ITEMS 400
+#define BOOK_SPECIES 2500
+#define BOOK_AREAS 300
+#define BOOK_WILD 24
+struct book_ctx {
+  struct pc_book *b;
+  int pocket;
+  struct pc_book_item *item;
+  struct pc_book_species *sp;
+  struct pc_book_area *area;
+  struct pc_book_wild *w;
+};
+static bool item_key(struct jr *r, const char *k, void *user) {
+  struct pc_book_item *it = user;
+  if (!strcmp(k, "n"))
+    return jr_string(r, it->name, sizeof it->name);
+  if (!strcmp(k, "d"))
+    return jr_string(r, it->desc, sizeof it->desc);
+  if (!strcmp(k, "q"))
+    return it->qty = (int)jr_number(r), true;
+  return false;
+}
+static bool book_item(struct jr *r, int i, void *user) {
+  (void)i;
+  struct book_ctx *x = user;
+  struct pc_book *b = x->b;
+  if (b->itemCount >= BOOK_ITEMS)
+    return false;
+  struct pc_book_item *it = &b->items[b->itemCount];
+  memset(it, 0, sizeof *it);
+  if (!jr_object(r, item_key, it))
+    return true;
+  if (!it->name[0])
+    return true;
+  it->pocket = x->pocket;
+  b->itemCount++;
+  return true;
+}
+static bool pocket_key(struct jr *r, const char *k, void *user) {
+  struct book_ctx *x = user;
+  if (!strcmp(k, "name"))
+    return jr_string(r, x->b->pockets[x->pocket], sizeof x->b->pockets[x->pocket]);
+  if (!strcmp(k, "items"))
+    return jr_array(r, book_item, x);
+  return false;
+}
+static bool book_pocket(struct jr *r, int i, void *user) {
+  (void)i;
+  struct book_ctx *x = user;
+  if (x->b->pocketCount >= PC_BOOK_POCKETS)
+    return false;
+  x->pocket = x->b->pocketCount++;
+  x->b->pockets[x->pocket][0] = 0;
+  return jr_object(r, pocket_key, x), true;
+}
+static bool species_key(struct jr *r, const char *k, void *user) {
+  struct pc_book_species *sp = user;
+  if (!strcmp(k, "n"))
+    return jr_string(r, sp->name, sizeof sp->name);
+  if (!strcmp(k, "s"))
+    return sp->mark = (int)jr_number(r), true;
+  if (!strcmp(k, "t")) {
+    struct types_ctx t = {sp->types};
+    return jr_array(r, type_item, &t);
+  }
+  return false;
+}
+static bool book_species(struct jr *r, int i, void *user) {
+  (void)i;
+  struct pc_book *b = ((struct book_ctx *)user)->b;
+  if (b->speciesCount >= BOOK_SPECIES)
+    return false;
+  struct pc_book_species *sp = &b->species[b->speciesCount];
+  memset(sp, 0, sizeof *sp);
+  if (!jr_object(r, species_key, sp))
+    return true;
+  sp->mark = sp->mark < 0 ? 0 : sp->mark > 2 ? 2 : sp->mark;
+  b->speciesCount++;
+  b->seen += sp->mark >= 1;
+  b->caught += sp->mark == 2;
+  return true;
+}
+static bool wild_row_key(struct jr *r, const char *k, void *user) {
+  struct pc_book_wild *w = user;
+  if (!strcmp(k, "n"))
+    return jr_string(r, w->name, sizeof w->name);
+  if (!strcmp(k, "k"))
+    return jr_string(r, w->kind, sizeof w->kind);
+  if (!strcmp(k, "lo"))
+    return w->min = (int)jr_number(r), true;
+  if (!strcmp(k, "hi"))
+    return w->max = (int)jr_number(r), true;
+  return false;
+}
+static bool book_wild(struct jr *r, int i, void *user) {
+  struct book_ctx *x = user;
+  struct pc_book *b = x->b;
+  if (i >= BOOK_WILD || b->wildCount >= BOOK_AREAS * BOOK_WILD)
+    return false;
+  struct pc_book_wild *w = &b->wild[b->wildCount];
+  memset(w, 0, sizeof *w);
+  if (!jr_object(r, wild_row_key, w) || !w->name[0])
+    return true;
+  b->wildCount++;
+  x->area->wildCount++;
+  return true;
+}
+static bool area_id(struct jr *r, int i, void *user) {
+  struct pc_book_area *a = user;
+  long v = jr_number(r);
+  if (i < PC_BOOK_IDS)
+    a->ids[a->idCount++] = (int)v;
+  return true;
+}
+static bool area_key(struct jr *r, const char *k, void *user) {
+  struct book_ctx *x = user;
+  if (!strcmp(k, "map"))
+    return jr_string(r, x->area->name, sizeof x->area->name);
+  if (!strcmp(k, "ids"))
+    return jr_array(r, area_id, x->area);
+  if (!strcmp(k, "wild"))
+    return jr_array(r, book_wild, x);
+  return false;
+}
+static bool book_area(struct jr *r, int i, void *user) {
+  (void)i;
+  struct book_ctx *x = user;
+  struct pc_book *b = x->b;
+  if (b->areaCount >= BOOK_AREAS)
+    return false;
+  x->area = &b->areas[b->areaCount];
+  memset(x->area, 0, sizeof *x->area);
+  x->area->wildAt = b->wildCount;
+  if (!jr_object(r, area_key, x)) {
+    b->wildCount = x->area->wildAt;
+    return true;
+  }
+  if (x->area->wildCount)
+    b->areaCount++;
+  else
+    b->wildCount = x->area->wildAt;
+  return true;
+}
+static bool book_key(struct jr *r, const char *k, void *user) {
+  struct book_ctx *x = user;
+  if (!strcmp(k, "bag"))
+    return x->b->hasBag = true, jr_array(r, book_pocket, x);
+  if (!strcmp(k, "dex"))
+    return x->b->hasDex = true, jr_array(r, book_species, x);
+  if (!strcmp(k, "guide"))
+    return jr_array(r, book_area, x);
+  return false;
+}
+
+void pc_book_free(struct pc_book *b) {
+  free(b->items);
+  free(b->species);
+  free(b->areas);
+  free(b->wild);
+  memset(b, 0, sizeof *b);
+}
+
+bool pc_book_parse(const char *json, struct pc_book *out) {
+  memset(out, 0, sizeof *out);
+  if (!json)
+    return false;
+  out->items = calloc(BOOK_ITEMS, sizeof *out->items);
+  out->species = calloc(BOOK_SPECIES, sizeof *out->species);
+  out->areas = calloc(BOOK_AREAS, sizeof *out->areas);
+  out->wild = calloc((size_t)BOOK_AREAS * BOOK_WILD, sizeof *out->wild);
+  if (!out->items || !out->species || !out->areas || !out->wild) {
+    pc_book_free(out);
+    return false;
+  }
+  struct book_ctx x = {out, 0, NULL, NULL, NULL, NULL};
+  struct jr r = {json, json + strlen(json)};
+  out->valid = jr_object(&r, book_key, &x);
+  return out->valid;
+}
+
+int pc_book_area_at(const struct pc_book *b, int mapId, const char *map) {
+  for (int i = 0; i < b->areaCount; i++)
+    for (int k = 0; k < b->areas[i].idCount; k++)
+      if (mapId > 0 && b->areas[i].ids[k] == mapId)
+        return i;
+  for (int i = 0; map && map[0] && i < b->areaCount; i++)
+    if (!strcmp(b->areas[i].name, map))
+      return i;
+  return -1;
+}
+
+int pc_book_where(const struct pc_book *b, const char *species, int *areas, int max) {
+  int n = 0;
+  for (int i = 0; i < b->areaCount && n < max; i++) {
+    const struct pc_book_area *a = &b->areas[i];
+    for (int k = 0; k < a->wildCount; k++)
+      if (!strcmp(b->wild[a->wildAt + k].name, species)) {
+        areas[n++] = i;
+        break;
+      }
+  }
+  return n;
+}
+
 /* The companion's ZOOM_STEPS (1.5, 1.25, 1, 0.75, 0.5) as 100 / step: test_companion_feed.rb checks they agree. */
 static const int PC_ZOOM_PCT[] = {67, 80, 100, 133, 200};
 
@@ -1436,6 +1641,11 @@ bool pc_start(const struct pc_game_info *info, const char *dir, const char *json
   remove(restartFile);
   SetEnvironmentVariableA("POKEDAISY_PC_RESTART", restartFile);
   SetEnvironmentVariableA("POKEDAISY_PC_EXE", info->exe);
+  // THE BOOK (BAG, DEX, GUIDE): book.json beside the companion's JSON, none yet.
+  char bookFile[1400];
+  join(bookFile, sizeof bookFile, dir, "book.json");
+  remove(bookFile);
+  SetEnvironmentVariableA("POKEDAISY_PC_BOOK", bookFile);
   // The companion's log (a step that failed or held the game over 20 ms, the frame stats), copied into pokedaisy.log
   // after the play (pc_companion_log). A check's own POKEDAISY_PC_LOG is kept.
   if (!getenv("POKEDAISY_PC_LOG") || strstr(getenv("POKEDAISY_PC_LOG"), "companion.log")) {

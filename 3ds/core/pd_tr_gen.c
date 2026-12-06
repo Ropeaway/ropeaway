@@ -2,7 +2,7 @@
 // hand: change those and run `make -C 3ds tables`. The keys the 3DS / Linux code uses, in strcmp order (pd_tr.h).
 #include "pd_tr.h"
 
-const struct pd_tr_entry pd_tr_table[824] = {
+const struct pd_tr_entry pd_tr_table[825] = {
     { "  NONE", { "  NONE", "  AUCUN", "  KEINS", "  NESSUNO", "  NINGUNO", "  NENHUM", "  NENHUM" } },
     { "  UNAVAILABLE", { "  UNAVAILABLE", "  INDISPONIBLE", "  NICHT VERFÜGBAR", "  NON DISPONIBILE", "  NO DISPONIBLE", "  INDISPONÍVEL", "  INDISPONÍVEL" } },
     { " (WITH %s)", { " (WITH %s)", " (AVEC %s)", " (MIT %s)", " (CON %s)", " (CON %s)", " (COM %s)", " (COM %s)" } },
@@ -218,6 +218,7 @@ const struct pd_tr_entry pd_tr_table[824] = {
     { "FILE", { "FILE", "FICHIER", "DATEI", NULL, "ARCHIVO", "ARQUIVO", "FICHEIRO" } },
     { "FILTER", { "FILTER", "FILTRE", NULL, "FILTRO", "FILTRO", "FILTRO", "FILTRO" } },
     { "FISH", { "FISH", "PÊCHE", "ANGELN", "PESCA", "PESCA", "PESCA", "PESCA" } },
+    { "FISHING", { "FISHING", "PÊCHE", "ANGELN", "PESCA", "PESCA", "PESCA", "PESCA" } },
     { "FLY", { "FLY", "VOL", "FLIEGEN", "VOLO", "VUELO", "VOAR", "VOAR" } },
     { "FLY NOW", { "FLY NOW", "VOLER", "FLIEGEN", "VOLA", "VOLAR", "VOAR", "VOAR" } },
     { "FLY WITHOUT THE MENUS", { "FLY WITHOUT THE MENUS", "VOLER SANS LES MENUS", "FLIEGEN OHNE MENÜS", "VOLA SENZA MENU", "VUELA SIN MENÚS", "VOE SEM MENUS", "VOE SEM MENUS" } },
@@ -828,4 +829,4 @@ const struct pd_tr_entry pd_tr_table[824] = {
     { "♀ ONLY", { "♀ ONLY", "♀ SEULEMENT", "NUR ♀", "SOLO ♀", "SOLO ♀", "SÓ ♀", "SÓ ♀" } },
     { "♂ ONLY", { "♂ ONLY", "♂ SEULEMENT", "NUR ♂", "SOLO ♂", "SOLO ♂", "SÓ ♂", "SÓ ♂" } },
 };
-const int pd_tr_table_count = 824;
+const int pd_tr_table_count = 825;
