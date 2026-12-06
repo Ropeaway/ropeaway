@@ -33,7 +33,6 @@ struct app_theme {
   int layout;     // APP_LAYOUT_*
   bool clock;     // the time (and the battery, where there is one) at the top
   bool scanlines; // every other canvas row a little darker
-  bool squareArt; // the tiles are square whatever ART STYLE says
   bool barBelow;  // the bar's buttons sit along the foot as icon keys (else across the top)
   struct app_palette pal[2]; // light, dark
 };

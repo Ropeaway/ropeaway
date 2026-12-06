@@ -1881,8 +1881,8 @@ static void grid_art_draw(void) {
     if (!t || tw <= 0 || th <= 0)
       continue;
     // Edge to edge in ART STYLE's shape, never a bare bar: art about the tile's shape fills it, its edges trimmed (a
-    // seventh or less cut off); any other shape is drawn whole, as large as fits, over a blurred, darkened copy of
-    // itself filling the rest (a box in a TALL tile, a tall grid in a BOX one).
+    // seventh or less cut off); any other shape is drawn whole, as large as fits, on a flat matte of its own average
+    // colour, darkened (a box in a TALL tile, a tall grid in a BOX one): every tile the same shape and edge, no smear.
     double wx = a->w * k, wy = a->h * k, f = wx / tw < wy / th ? wx / tw : wy / th;
     double cf = wx / tw > wy / th ? wx / tw : wy / th;
     if (cf <= f * 1.16)
@@ -1907,20 +1907,26 @@ static void grid_art_draw(void) {
       clip.w = (int)(wx + 0.5);
     bool fits = dw >= (int)(wx + 0.5) - 1 && dh >= (int)(wy + 0.5) - 1;
     if (!fits) {
-      // The blur: the cover squeezed into a few pixels, then stretched back with smoothing.
-      static SDL_Texture *small;
-      if (!small) {
-        small = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_ARGB8888, SDL_TEXTUREACCESS_TARGET, 12, 12);
-        if (small)
-          SDL_SetTextureScaleMode(small, SDL_ScaleModeLinear);
+      // The matte: the cover halved and halved again down to one pixel (each step a 2 x 2 average), stretched over
+      // the tile and darkened.
+      static SDL_Texture *steps[7]; // 64, 32, ... 1 pixels square
+      bool ready = true;
+      for (int s = 0; s < 7 && ready; s++) {
+        if (!steps[s]) {
+          steps[s] = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_ARGB8888, SDL_TEXTUREACCESS_TARGET, 64 >> s, 64 >> s);
+          if (steps[s])
+            SDL_SetTextureScaleMode(steps[s], SDL_ScaleModeLinear);
+        }
+        ready = steps[s] && SDL_SetRenderTarget(renderer, steps[s]) == 0 &&
+                SDL_RenderCopy(renderer, s ? steps[s - 1] : t, NULL, NULL) == 0;
       }
-      if (small && SDL_SetRenderTarget(renderer, small) == 0) {
-        SDL_RenderCopy(renderer, t, NULL, NULL);
-        SDL_SetRenderTarget(renderer, NULL);
-        SDL_RenderSetLogicalSize(renderer, 0, 0);
+      SDL_SetRenderTarget(renderer, NULL);
+      SDL_RenderSetLogicalSize(renderer, 0, 0);
+      if (ready) {
         SDL_RenderSetClipRect(renderer, &clip);
-        SDL_SetTextureColorMod(small, 150, 150, 150);
-        SDL_RenderCopy(renderer, small, NULL, &fill);
+        uint8_t dim = gridModal ? 30 : 110;
+        SDL_SetTextureColorMod(steps[6], dim, dim, dim);
+        SDL_RenderCopy(renderer, steps[6], NULL, &fill);
       }
     }
     SDL_RenderSetClipRect(renderer, &clip);
