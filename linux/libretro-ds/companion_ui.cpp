@@ -134,6 +134,7 @@ void DsCompanionUi::set_game(DsGame value,bool soulSilverVersion){
     case DsGame::Black2:presentation.title=ds_redux()?"Pokémon Blaze Black 2 Redux":ds_boundless()?"Pokémon Boundless Black 2":
                                            "Pokémon Black 2";break;
     case DsGame::White2:presentation.title=ds_redux()?"Pokémon Volt White 2 Redux":"Pokémon White 2";break;
+    case DsGame::Kalos:presentation.title=ds_kalos_title();break;
     default:presentation.title=nullptr;break;
   }
   frame.availableTabs=dsTabs;
@@ -163,6 +164,11 @@ void DsCompanionUi::set_game(DsGame value,bool soulSilverVersion){
   // HeartFelt Gold: its GUIDE is HERE's wild encounters and NEXT BOSS, from the cart.
   if(game==DsGame::Johto && ds_heartfelt()){
     frame.availableTabs&=~(ds_heartfelt()->mapWild.empty()?1<<PD_TAB_GUIDE:0);
+    if(!(frame.availableTabs&(1<<frame.tab)))frame.tab=PD_TAB_PARTY;
+  }
+  // The 3DS's Gen 6 games: PARTY and BAG for now (their DEX, MAP and GUIDE aren't read yet).
+  if(game==DsGame::Kalos){
+    frame.availableTabs=(1<<PD_TAB_PARTY)|(1<<PD_TAB_BAG);
     if(!(frame.availableTabs&(1<<frame.tab)))frame.tab=PD_TAB_PARTY;
   }
   if(game==DsGame::Unsupported){

@@ -48,7 +48,7 @@ DsBagPockets ds_bag_view(pd_canvas* c,const DsCompanion& s,int pocket,int select
     const auto game=static_cast<DsCompanion*>(data)->game;
     static const char* names[]={"ALL","ITEMS","KEY ITEMS","TMs/HMs","MAIL","MEDICINE","BERRIES","BALLS","BATTLE"};
     if(tab<0||tab>=ds_bag_tabs(game))return "";
-    return names[ds_unova(game)&&tab>=4?tab+1:tab];
+    return names[ds_five_pockets(game)&&tab>=4?tab+1:tab];
   };
   source.item=[](void* data,int row,int* pocket,pd_item* out,bool* quantity){
     const auto& bag=static_cast<DsCompanion*>(data)->bag;

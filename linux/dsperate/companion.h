@@ -6,7 +6,9 @@
 #include <vector>
 #include <string>
 
-enum class DsGame { Unsupported, Platinum, Johto, Black, White, Black2, White2 };
+// Kalos: the 3DS's Gen 6 games (X / Y, Omega Ruby / Alpha Sapphire), read by the 3DS host (linux/n3ds/gen6.h) into a
+// DsCompanion, their names, types and moves from their cart (ds_set_kalos). PARTY and BAG.
+enum class DsGame { Unsupported, Platinum, Johto, Black, White, Black2, White2, Kalos };
 bool ds_unova(DsGame game);
 bool ds_unova_sequel(DsGame game);
 DsGame ds_companion_game(const char* sha1);
@@ -78,6 +80,12 @@ constexpr int dsBoundlessLastSpecies=1085;
 void ds_set_boundless(const DsOrigin* data);
 const DsOrigin* ds_boundless();
 int ds_boundless_build(const uint8_t* rom,size_t size);  // 0 none, 1 v1.0, 2 v1.0.8
+// The running 3DS game's tables (DsGame::Kalos) and its name for the companion's title, or nullptr.
+void ds_set_kalos(const DsOrigin* data,const char* title=nullptr);
+const DsOrigin* ds_kalos();
+const char* ds_kalos_title();
+// The games whose bag has Gen 5's five pockets (items, key items, TMs / HMs, medicine, berries).
+bool ds_five_pockets(DsGame game);
 void ds_set_diamond(int which);  // 0 off, 1 Diamond, 2 Pearl
 int ds_diamond();
 bool ds_diamond_cart(const uint8_t* rom,size_t size);

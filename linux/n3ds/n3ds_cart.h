@@ -21,8 +21,12 @@ constexpr uint64_t POKEMON_UM_USA = 0x00040000001B5100ull;  // Ultra Moon
 // X Legacy / Y Legacy v1.0: hacks built from the player's own X / Y under title ids of their own (own saves).
 constexpr uint64_t POKEMON_X_LEGACY = 0x000400000E4C3100ull;
 constexpr uint64_t POKEMON_Y_LEGACY = 0x000400000E4C3200ull;
+// The Mystery Dungeon games: they play (both screens), with no companion. Their save formats aren't known here, so a
+// save without its format file is refused rather than given the main series' format, and LOAD SAVE isn't offered.
+constexpr uint64_t PMD_GATES_USA = 0x00040000000BA800ull;           // Gates to Infinity
+constexpr uint64_t PMD_SUPER_MYSTERY_USA = 0x0004000000174600ull;   // Super Mystery Dungeon
 
-enum class Game { Unknown, X, Y, OmegaRuby, AlphaSapphire, Sun, Moon, UltraSun, UltraMoon };
+enum class Game { Unknown, X, Y, OmegaRuby, AlphaSapphire, Sun, Moon, UltraSun, UltraMoon, GatesToInfinity, SuperMystery };
 Game game_of(uint64_t titleId);
 // "POKEMON X", "X LEGACY", ...; nullptr for a cart PokeDaisy doesn't know.
 const char* title_of(uint64_t titleId);
@@ -47,7 +51,7 @@ uint32_t first_partition_offset(const uint8_t* ncsd, size_t ncsdSize);  // bytes
 // sdmc/Nintendo 3DS/<32 zeros>/<32 zeros>/title/<high>/<low>/data/00000001, its format in 00000001.metadata beside it.
 std::filesystem::path save_folder(const std::filesystem::path& userDir, uint64_t titleId);
 std::filesystem::path save_metadata(const std::filesystem::path& userDir, uint64_t titleId);
-// The size of each game's one save file, "main" (0 for a game without one known).
+// The size of each game's one save file, "main" (0 for a game without one known: its save format isn't known either).
 uint32_t main_size(uint64_t titleId);
 
 // Before a boot. Without the format file the game is told its save isn't formatted and formats it again, deleting it

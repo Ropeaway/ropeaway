@@ -92,6 +92,11 @@ namespace { const DsOrigin* sacredData=nullptr; const DsOrigin* reduxData=nullpt
 void ds_set_unova_hack(const DsOrigin* data){unovaHackData=data;}
 const DsOrigin* ds_unova_hack(){return unovaHackData;}
 void ds_set_boundless(const DsOrigin* data){boundlessData=data;}
+namespace { const DsOrigin* kalosData=nullptr; const char* kalosTitle=nullptr; }
+void ds_set_kalos(const DsOrigin* data,const char* title){kalosData=data;kalosTitle=title;}
+const DsOrigin* ds_kalos(){return kalosData;}
+const char* ds_kalos_title(){return kalosTitle;}
+bool ds_five_pockets(DsGame game){return ds_unova(game)||game==DsGame::Kalos;}
 const DsOrigin* ds_boundless(){return boundlessData;}
 int ds_boundless_build(const uint8_t* rom,size_t size){
   // BoundlessBlack2.buildOf: its header (POKEMON B2, IMWE rev 0, the ARM9 stored again at 0x1D0DA000, 0x900A4 bytes)
@@ -133,6 +138,7 @@ namespace {
 // The tables a cart brings of its own: Origin HeartGold's on Johto's reader, Renegade Platinum's on Platinum's,
 // Sacred Gold's (names, types and moves only: retail's RAM and layout) on Johto's.
 const DsOrigin* tables_for(DsGame game){
+  if(game==DsGame::Kalos)return kalosData;
   if(game==DsGame::Platinum)return renegadeData;
   const DsOrigin* own=origin_for(game);
   if(own)return own;
@@ -156,7 +162,7 @@ bool ds_origin_cart(const uint8_t* rom,size_t size){
 }
 bool ds_unova(DsGame game){return game==DsGame::Black||game==DsGame::White||ds_unova_sequel(game);}
 bool ds_unova_sequel(DsGame game){return game==DsGame::Black2||game==DsGame::White2;}
-int ds_egg_icon(DsGame game){return ds_unova(game)?650:game==DsGame::Johto&&originData?dsOriginEgg:pd_ds_data::iconEgg;}
+int ds_egg_icon(DsGame game){return game==DsGame::Kalos?722:ds_unova(game)?650:game==DsGame::Johto&&originData?dsOriginEgg:pd_ds_data::iconEgg;}
 const char* ds_canonical_sha1(const char* digest){
   using namespace pd_ds_data;
   // Decrypted dumps: the secure area differs, the rest of the file (every offset the
