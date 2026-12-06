@@ -92,8 +92,8 @@ namespace { const DsOrigin* sacredData=nullptr; const DsOrigin* reduxData=nullpt
 void ds_set_unova_hack(const DsOrigin* data){unovaHackData=data;}
 const DsOrigin* ds_unova_hack(){return unovaHackData;}
 void ds_set_boundless(const DsOrigin* data){boundlessData=data;}
-namespace { const DsOrigin* kalosData=nullptr; const char* kalosTitle=nullptr; }
-void ds_set_kalos(const DsOrigin* data,const char* title){kalosData=data;kalosTitle=title;}
+namespace { const DsOrigin* kalosData=nullptr; const char* kalosTitle=nullptr; int kalosEgg=722; }
+void ds_set_kalos(const DsOrigin* data,const char* title,int eggIcon){kalosData=data;kalosTitle=title;kalosEgg=eggIcon;}
 const DsOrigin* ds_kalos(){return kalosData;}
 const char* ds_kalos_title(){return kalosTitle;}
 bool ds_five_pockets(DsGame game){return ds_unova(game)||game==DsGame::Kalos;}
@@ -162,7 +162,7 @@ bool ds_origin_cart(const uint8_t* rom,size_t size){
 }
 bool ds_unova(DsGame game){return game==DsGame::Black||game==DsGame::White||ds_unova_sequel(game);}
 bool ds_unova_sequel(DsGame game){return game==DsGame::Black2||game==DsGame::White2;}
-int ds_egg_icon(DsGame game){return game==DsGame::Kalos?722:ds_unova(game)?650:game==DsGame::Johto&&originData?dsOriginEgg:pd_ds_data::iconEgg;}
+int ds_egg_icon(DsGame game){return game==DsGame::Kalos?kalosEgg:ds_unova(game)?650:game==DsGame::Johto&&originData?dsOriginEgg:pd_ds_data::iconEgg;}
 const char* ds_canonical_sha1(const char* digest){
   using namespace pd_ds_data;
   // Decrypted dumps: the secure area differs, the rest of the file (every offset the
