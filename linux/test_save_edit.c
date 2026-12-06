@@ -365,7 +365,7 @@ static void move_round(const char *spec, const char *scratch) {
   CHECK(e && se_move_ready(e));
   const struct se_ops *o = e->ops;
   int count = se_party_count(e), bb, bs, eb, es;
-  CHECK(count >= 1 && se_slot(e, SE_PARTY, count) == 0 && se_slot(e, SE_PARTY, 0) == 1);
+  CHECK(count >= 1 && (count == 6 || se_slot(e, SE_PARTY, count) == 0) && se_slot(e, SE_PARTY, 0) == 1);
   CHECK(!se_move(e, SE_PARTY, 0, SE_PARTY, 0, err, sizeof err));
   CHECK(first_slot(e, 0, &eb, &es));
   struct se_mon lead, m, back;

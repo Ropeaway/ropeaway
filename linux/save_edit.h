@@ -134,7 +134,8 @@ int se_generation(struct save_edit *e);
 
 /* TRADE SAVES (Gen 3 saves only), PC box to PC box with the games' own rules; nothing is written until se_save_both.
  * se_trade_ready: a save the trade works with (the retail games' and the hacks that keep their Pokemon as they do;
- * not the FireRed hacks EDIT SAVE turns to retail's form and back, Gaia, Odyssey, Unbound, Radical Red). se_trade_slot: 1 a Pokemon, 0 empty, -1 unreadable (a Bad Egg). */
+ * not the hacks EDIT SAVE knows by their ROM: Gaia, Odyssey, Unbound, Radical Red, Wishes, Petalburg).
+ * se_trade_slot: 1 a Pokemon, 0 empty, -1 unreadable (a Bad Egg). */
 bool se_trade_ready(struct save_edit *e);
 int se_trade_slot(struct save_edit *e, int box, int slot);
 /* Why FireRed / LeafGreen and Ruby / Sapphire / Emerald can't link yet, or NULL (BUF holds the text). */
