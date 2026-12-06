@@ -177,8 +177,8 @@ Game Boy, Game Boy Color, GBA or DS game still plays, as `PLAY ONLY`.
 | Team Rocket Dragonsden | 2026 3.1 (Spanish) | GBA | ROM hack | — | ◐ PARTLY: GUIDE has wild creatures only | Not yet |
 | Petalburg Dynasty | 1.11.1 | GBA | ROM hack | — | ◐ PARTLY: party, bag, battle, names from the cart, no DEX or GUIDE | Not yet |
 | Crestfall | 2.0.0 | GBA | ROM hack | — | ◐ PARTLY: party, bag, battle, names from the cart, no DEX or GUIDE | Not yet |
-| Super Emerald | expansion 1.18 build | GBA | ROM hack | — | ◐ PARTLY: party, bag, battle, names from the cart, no DEX or GUIDE | Not yet |
-| Spirits of the Storm | expansion 1.13.1 build | GBA | ROM hack | — | ◐ PARTLY: party, bag, battle, names from the cart, no DEX or GUIDE | Not yet |
+| Super Emerald | expansion 1.18 build | GBA | ROM hack | — | ◐ PARTLY: party, bag, battle, dex, names from the cart, no GUIDE | Not yet |
+| Spirits of the Storm | expansion 1.13.1 build | GBA | ROM hack | — | ◐ PARTLY: party, bag, battle, dex, names from the cart, no GUIDE | Not yet |
 | Liquid Crystal | the build in circulation | GBA | ROM hack | — | ◐ PARTLY: party, bag, battle, place names, no MAP, DEX or GUIDE | Not yet |
 | Emerald Wally Version | the build in circulation | GBA | ROM hack | — | ◐ PARTLY: Emerald's tabs, no GUIDE (its trainers are its own) | Not yet |
 | Mercury | DE Beta 28 | GBA | ROM hack | — | ◐ PARTLY: party, bag, battle, names from the cart, no DEX or GUIDE | Not yet |
@@ -234,7 +234,8 @@ Every change, one line each (a pull request that changes what the fork adds upda
   desktop does too (`pd_rom_text.c`).
 - **Super Emerald and Spirits of the Storm get the companion** on the desktop: party, bag, battle with the foe's team
   and place names, their names read from the cart, and Super Emerald's party icons in pokeemerald-expansion 1.18's
-  compressed (`rlfast`) form.
+  compressed (`rlfast`) form. Both get a DEX too: every entry's page, picture, stats and abilities from the cart, the
+  game's own seen / caught marks, and the Hoenn / National switch.
 - **Liquid Crystal gets the companion** on the desktop: FireRed's RAM, its own names, types and Johto place names from
   `gen_firered_hack_tables.py` (`LiquidCrystalGen.kt`). Its region map art isn't one MAP can draw yet.
 - **Emerald Wally Version** reads as Emerald on the desktop (its names, stats and wild tables are Emerald's, unchanged),

@@ -442,6 +442,96 @@ val FLASH_SOULGOLD_V1_2_1: FlashFns by lazy {
     )
 }
 
+// ---- gamedata/gen3/records/expansion_hacks.toml ----
+
+// The dex flags' offsets come from GetSetPokedexFlag's literal pool (gSaveBlock1Ptr, then caught, then seen); a
+// headless save of Spirits of the Storm reads its two caught species there.
+val POKEDEX_SUPER_EMERALD_FLAGS: DexFlags by lazy {
+    DexFlags(
+        block = DexFlagBlock.SAVE_BLOCK_1,
+        seen = 0x33ACL,
+        caught = 0x342DL,
+        bytes = 129,
+    )
+}
+
+// gSpeciesInfo 0x08AF441C (0x108-byte entries), gAbilitiesInfo 0x08B6009C (0x1C-byte records, "Stench" at +0x1C).
+val POKEDEX_SUPER_EMERALD: PokedexTables by lazy {
+    PokedexTables(
+        entries = 0,
+        frontPics = 0,
+        palettes = 0,
+        speciesInfo = 0x08AF441CL,
+        speciesToNational = 0,
+        abilityNames = 0x08B6009CL,
+        footprints = 0,
+        abilityNameLength = 17,
+        abilityNameStride = 0x1C,
+        categorySuffix = "Pokémon",
+        speciesCount = 1573,
+        nationalCount = 1025,
+        regionalCount = 214,
+        regionName = "HOENN",
+        regionalOrder = 0x08C9E230L,
+        regionalOrderStride = 4,
+        evoLayout = EvoLayout(EvoScheme.EXPANSION_PARAMS, record = 12, conditionsEnd = 39),
+        flags = POKEDEX_SUPER_EMERALD_FLAGS,
+        nationalMagicOff = 2,
+        nationalMagic = 0xDA,
+        expansion = SpeciesInfoDex(
+            stride = 0x108,
+            paletteOff = 0x60,
+            footprintOff = 0x80,
+            levelUpOff = 0x94,
+            teachableOff = 0x98,
+            evolutionsOff = 0xA0,
+        ),
+    )
+}
+
+val POKEDEX_SPIRITS_OF_THE_STORM_FLAGS: DexFlags by lazy {
+    DexFlags(
+        block = DexFlagBlock.SAVE_BLOCK_1,
+        seen = 0x3148L,
+        caught = 0x31C9L,
+        bytes = 129,
+    )
+}
+
+// gSpeciesInfo 0x08693DC0 (0x104-byte entries), gAbilitiesInfo 0x08C1D900. Expansion 1.13.1's conditions end at 37.
+val POKEDEX_SPIRITS_OF_THE_STORM: PokedexTables by lazy {
+    PokedexTables(
+        entries = 0,
+        frontPics = 0,
+        palettes = 0,
+        speciesInfo = 0x08693DC0L,
+        speciesToNational = 0,
+        abilityNames = 0x08C1D900L,
+        footprints = 0,
+        abilityNameLength = 17,
+        abilityNameStride = 0x1C,
+        categorySuffix = "Pokémon",
+        speciesCount = 1525,
+        nationalCount = 1025,
+        regionalCount = 214,
+        regionName = "HOENN",
+        regionalOrder = 0x08C1D5A8L,
+        regionalOrderStride = 4,
+        evoLayout = EvoLayout(EvoScheme.EXPANSION_PARAMS, record = 12, conditionsEnd = 37),
+        flags = POKEDEX_SPIRITS_OF_THE_STORM_FLAGS,
+        nationalMagicOff = 2,
+        nationalMagic = 0xDA,
+        expansion = SpeciesInfoDex(
+            stride = 0x104,
+            paletteOff = 0x60,
+            footprintOff = 0x80,
+            levelUpOff = 0x94,
+            teachableOff = 0x98,
+            evolutionsOff = 0xA0,
+        ),
+    )
+}
+
 // ---- gamedata/gen3/records/firered.toml ----
 
 // FireRed's own gBagPockets[] index order (item.c: gBagPockets[POCKET_X-1] =
