@@ -1019,7 +1019,7 @@ parts = ['ram', 'foes', 'icons', 'dex', 'guide', 'battle', 'engine']
 
 [config.liquid_crystal]
 name = 'LIQUID_CRYSTAL'
-parts = ['ram', 'foes', 'icons', 'battle', 'engine', 'boxes']
+parts = ['ram', 'foes', 'icons', 'dex', 'guide', 'battle', 'engine', 'boxes']
 
 [config.petalburg_dynasty]
 name = 'PETALBURG_DYNASTY'

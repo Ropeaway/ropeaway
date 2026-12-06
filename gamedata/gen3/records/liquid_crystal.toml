@@ -1,0 +1,35 @@
+# Gen 3 records (Pokémon Liquid Crystal, sha1 cc3032ac…; FireRed 1.0 rev 0 edited in place): its Pokédex for the desktop
+# companion (gamedata/targets/3ds.toml). The format and the commands: gamedata/README.md.
+
+# Every dex table at rev 0's address, holding its own data (No1 "Seed", No252 "Wood Gecko"). Its dex menu says
+# "NUMERICAL MODE JOHTO" where FireRed's says KANTO, but its dex code is hooked out to new code (0x087AB000 on), so which
+# numbers the Johto list holds isn't known: one National list, the game's own seen / caught marks.
+[record.POKEDEX_LIQUID_CRYSTAL]
+schema = 'gen3_pokedex'
+entries = 0x0844E850
+frontPics = 0x082350AC
+palettes = 0x0823730C
+speciesInfo = 0x08254784
+speciesToNational = 0x08251FEE
+abilityNames = 0x0824FC40
+footprints = 0x0843FAB0
+evolutions = 0x08259754
+tmhmLearnsets = 0x08252BC8
+tmhmMoves = 0x0845A5A4
+regionalCount = 386
+regionName = 'none'
+
+# Its GUIDE (GuideLiquidCrystal.kt): rev 0's code with its tables moved, each found at rev 0's literal: gTrainers
+# 0x08ABFD84 (20 refs; 0x28-byte records, mixed-case names: Falkner 21), gWildMonHeaders 0x08C10200 (14 refs, 257
+# maps), gMapGroups still 0x083526A8 (43 groups), the learnsets at rev 0's. Flags 0x900 .. 0x20FF live in EWRAM from
+# 0x0203D100 (its GetFlagPointer hook at 0x087B81DC), where most of its item and gift flags are.
+[record.GUIDE_TABLES_LIQUID_CRYSTAL]
+schema = 'gen3_guide'
+trainers = 0x08ABFD84
+learnsets = 0x0825D7B4
+wildHeaders = 0x08C10200
+mapGroups = 0x083526A8
+probeTrainer = 21
+probeName = 'Falkner'
+guide = 'GuideId.LIQUID_CRYSTAL'
+flagBanks = { kotlin = 'listOf(SaveBank(firstId = 0x900, sb1Off = 0x0203D100, count = 0x1800))' }
