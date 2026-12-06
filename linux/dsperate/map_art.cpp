@@ -544,6 +544,33 @@ DsOrigin ds_read_redux(const std::vector<uint8_t>& rom){
   return o;
 }
 
+DsOrigin ds_read_unova_hack(const std::vector<uint8_t>& rom){
+  // A Black / White hack on retail's file system (Drayano's Blaze Black / Volt White, ds_unova_hack_cart): Black's names
+  // (/a/0/0/2: species 70, moves 203, items 54), the personal records' types at 6 / 7 and the move records' type at 0
+  // and power at 3, read from the cart since the hack changes them. Gen 5's 17 types and chart are kept (no Fairy).
+  DsOrigin o;
+  o.lastSpecies=649;
+  try{
+    const auto messages=file(rom,"/a/0/0/2");
+    o.species=dex_text(member(messages,70),true,1200);
+    o.moves=dex_text(member(messages,203),true,1200);
+    o.items=dex_text(member(messages,54),true,1200);
+    const auto personal=file(rom,"/a/0/1/6");
+    o.speciesTypes.assign(650,{255,255});
+    for(int id=1;id<=649;++id){
+      try{const auto p=member(personal,id);if(p.size()>=8)o.speciesTypes[id]={gen5_type(p[6]),gen5_type(p[7])};}
+      catch(const std::exception&){}
+    }
+    const auto moves=file(rom,"/a/0/2/1");
+    o.moveMeta.assign(std::max<size_t>(o.moves.size(),u16(moves,24)),{255,0});
+    for(size_t id=1;id<o.moveMeta.size();++id){
+      try{const auto m=member(moves,unsigned(id));if(m.size()>=4)o.moveMeta[id]={gen5_type(m[0]),m[3]};}
+      catch(const std::exception&){}
+    }
+  }catch(const std::exception& e){std::fprintf(stderr,"Black / White hack tables: %s\n",e.what());o.species.clear();}
+  return o;
+}
+
 DsOrigin ds_read_boundless(const std::vector<uint8_t>& rom,int build){
   // NdsArt.readBoundless / hackTables: Black 2's banks (species 90, moves 403, items 64, places 109) to its own ids, the
   // personal records' types to 1085, the move records' type and power, the zones' places (/a/0/1/2 member 0, 48 bytes

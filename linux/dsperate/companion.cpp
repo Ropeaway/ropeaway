@@ -88,7 +88,9 @@ int ds_diamond(){return diamondData;}
 bool ds_diamond_cart(const uint8_t* rom,size_t size){
   return size>=0x200 && (!std::memcmp(rom+0x0C,"ADAE",4) || !std::memcmp(rom+0x0C,"APAE",4)) && rom[0x1E]==5;
 }
-namespace { const DsOrigin* sacredData=nullptr; const DsOrigin* reduxData=nullptr; const DsOrigin* boundlessData=nullptr; }
+namespace { const DsOrigin* sacredData=nullptr; const DsOrigin* reduxData=nullptr; const DsOrigin* boundlessData=nullptr; const DsOrigin* unovaHackData=nullptr; }
+void ds_set_unova_hack(const DsOrigin* data){unovaHackData=data;}
+const DsOrigin* ds_unova_hack(){return unovaHackData;}
 void ds_set_boundless(const DsOrigin* data){boundlessData=data;}
 const DsOrigin* ds_boundless(){return boundlessData;}
 int ds_boundless_build(const uint8_t* rom,size_t size){
@@ -110,6 +112,12 @@ int ds_redux_cart(const uint8_t* rom,size_t size){
   if(!std::memcmp(rom+0x0C,"IRDO",4) && u32(rom+sig)==0x02199780u)return 2;
   return 0;
 }
+bool ds_unova_hack_cart(const uint8_t* rom,size_t size){
+  // A Black / White hack rebuilt on retail's file system (Blaze Black / Volt White): retail's code and rev 0, but its
+  // header's game title padded with spaces where the retail carts have zeros (0x09, 0x0A).
+  return size>=0x200 && (!std::memcmp(rom+0x0C,"IRBO",4) || !std::memcmp(rom+0x0C,"IRAO",4)) && rom[0x1E]==0 &&
+         rom[0x09]==' ' && rom[0x0A]==' ';
+}
 void ds_set_sacred(const DsOrigin* data){sacredData=data;}
 const DsOrigin* ds_sacred(){return sacredData;}
 bool ds_sacred_cart(const uint8_t* rom,size_t size){
@@ -128,6 +136,7 @@ const DsOrigin* tables_for(DsGame game){
   if(game==DsGame::Platinum)return renegadeData;
   const DsOrigin* own=origin_for(game);
   if(own)return own;
+  if(game==DsGame::Black||game==DsGame::White)return unovaHackData;  // Blaze Black / Volt White (ds_unova_hack_cart)
   return game==DsGame::Johto?sacredData:ds_unova_sequel(game)?(reduxData?reduxData:boundlessData):nullptr;
 }
 }

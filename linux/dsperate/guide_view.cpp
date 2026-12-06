@@ -244,7 +244,7 @@ bool ds_fly_unlocked(const DsCompanion& s,const DsFlySpot& spot){
 std::vector<DsGuideSpot> ds_guide_spots(DsGame game,int species,bool soulSilver){
   using namespace ds_guide_data;
   const auto* cart=origin_wild(game);
-  if(!cart && ((game==DsGame::Johto && ds_sacred()) || (ds_unova_sequel(game) && (ds_redux() || ds_boundless()))))
+  if(!cart && ((game==DsGame::Johto && ds_sacred()) || (ds_unova(game) && (ds_redux() || ds_boundless() || ds_unova_hack()))))
     return {};  // a hack whose wild sets couldn't be read: retail's would be wrong
   if(const auto* o=cart){
     std::vector<DsGuideSpot> result;
@@ -608,8 +608,10 @@ std::vector<GuideRow> boss_rows(const DsCompanion& s,const BossTeam (&teams)[N],
 
 std::vector<GuideRow> ds_guide_rows(const DsCompanion& s,GuidePage page,bool soulSilver){
   using namespace ds_guide_data;
-  // Sacred Gold, the Redux builds and Boundless: their own wild sets and trainers, so nothing unless read from the cart.
-  if(!origin_wild(s.game) && ((s.game==DsGame::Johto && ds_sacred()) || (ds_unova_sequel(s.game) && (ds_redux() || ds_boundless()))))
+  // Sacred Gold, the Redux builds, Boundless, Blaze Black: their own wild sets and trainers, so nothing unless read from
+  // the cart.
+  if(!origin_wild(s.game) && ((s.game==DsGame::Johto && ds_sacred()) ||
+                              (ds_unova(s.game) && (ds_redux() || ds_boundless() || ds_unova_hack()))))
     return {};
   if(s.game==DsGame::Platinum && ds_diamond())return {};  // Diamond / Pearl: their wild sets and trainers aren't mapped
   if(page==GuidePage::NextBoss){

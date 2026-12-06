@@ -147,6 +147,12 @@ static int ds_support(const char *path, char *detail, size_t size) {
     snprintf(detail, size, "PARTY and BAG with its own names and types; no DEX, MAP or GUIDE");
     return GAME_SUPPORT_PARTLY;
   }
+  // Blaze Black / Volt White (companion.cpp's ds_unova_hack_cart): Black's or White's header, rev 0, its title padded
+  // with spaces. Black's reader with the cart's own types and moves; no GUIDE (its wild creatures and trainers are its own).
+  if ((!memcmp(head + 12, "IRBO", 4) || !memcmp(head + 12, "IRAO", 4)) && !head[30] && head[9] == ' ' && head[10] == ' ') {
+    snprintf(detail, size, "Every tab but GUIDE; types and moves from the cart");
+    return GAME_SUPPORT_PARTLY;
+  }
   // Black, White, Black 2 and White 2 (USA / Europe rev 0): the Gen 5 companion (frontend.cpp's unova carts).
   static const char *const UNOVA[] = {"IRBO", "IRAO", "IREO", "IRDO"};
   for (int i = 0; i < 4; i++)
@@ -232,7 +238,11 @@ int game_support_of_rom(const char *path, char *detail, size_t size) {
     // The tabs the companion shows for it (pd_ui.c's ui_tab_available) and the battle's foe team.
     const struct pd_config *cfg = g.cfg;
     bool dex = pd_dex_tab(&g);
-    bool guide = pd_guide_for(&g) != NULL;
+    const struct pd_guide *gd = pd_guide_for(&g);
+    bool guide = gd != NULL;
+    // A GUIDE with NEXT BOSS and HERE's people and items (pd_areas_for), not only the wild creatures, counts as whole.
+    int areas = 0;
+    bool thinGuide = guide && g.kind != PD_GAME_GB && (!gd->bossCount || !pd_areas_for(&g, &areas) || !areas);
     bool foes = cfg->enemyParty != 0;
     char missing[96] = "";
     if (!dex)
@@ -241,7 +251,10 @@ int game_support_of_rom(const char *path, char *detail, size_t size) {
       strcat(strcat(missing, *missing ? ", " : ""), "GUIDE");
     if (!foes)
       strcat(strcat(missing, *missing ? ", " : ""), "FOE TEAM");
-    if (*missing) {
+    if (thinGuide && !*missing) {
+      snprintf(detail, size, "%s", gd->bossCount ? "GUIDE has NEXT BOSS and wild creatures only" : "GUIDE has wild creatures only");
+      level = GAME_SUPPORT_PARTLY;
+    } else if (*missing) {
       snprintf(detail, size, "No %s", missing);
       level = GAME_SUPPORT_PARTLY;
     } else {
@@ -376,7 +389,7 @@ void game_support_start(const char *root, const char *const *list, int n, const 
     lock = SDL_CreateMutex();
   snprintf(cachePath, sizeof cachePath, "%s/support-cache.tsv", root);
   // The rules' own revision too, so a build that changes them looks again within a version.
-  snprintf(stampText, sizeof stampText, "pokedaisy %s rules 7", stamp ? stamp : "?");
+  snprintf(stampText, sizeof stampText, "pokedaisy %s rules 8", stamp ? stamp : "?");
   entries = calloc((size_t)n + 1, sizeof *entries);
   paths = calloc((size_t)n + 1, sizeof *paths);
   if (!entries || !paths || !lock)
