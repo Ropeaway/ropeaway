@@ -62,7 +62,7 @@ private fun rawAreas(guide: GuideId): List<String> = when (guide) {
     GuideId.RECHARGED_YELLOW_V190 -> GUIDE_AREAS_RECHARGED_YELLOW_V190_RAW
     GuideId.RECHARGED_YELLOW_V194 -> GUIDE_AREAS_RECHARGED_YELLOW_V194_RAW
     // No area data yet: HERE lists the wild Pokémon alone.
-    GuideId.GLAZED, GuideId.IMPERIUM, GuideId.QUETZAL, GuideId.QUETZAL_V084, GuideId.LAZARUS, GuideId.SEAGLASS, GuideId.TMT2, GuideId.SOULGOLD,
+    GuideId.GLAZED, GuideId.IMPERIUM, GuideId.QUETZAL, GuideId.QUETZAL_V084, GuideId.SEAGLASS, GuideId.TMT2, GuideId.SOULGOLD,
     GuideId.MARIOMON, GuideId.RECHARGED_EMERALD, GuideId.ELITE_REDUX, GuideId.TEAM_ROCKET,
     GuideId.WISHES -> emptyList()
     GuideId.PETALBURG -> emptyList()
@@ -70,6 +70,8 @@ private fun rawAreas(guide: GuideId): List<String> = when (guide) {
     GuideId.DREAMSTONE -> emptyList()
     // Monomyth v1.2's from its ROM (scripts/gen_guide_areas_monomyth.py). v1.0 and v1.1: none (only v1.2's ROM was read).
     GuideId.MONOMYTH -> emptyList()
+    GuideId.LAZARUS -> GUIDE_AREAS_LAZARUS_RAW
+    GuideId.MONOMYTH_V1_1 -> GUIDE_AREAS_MONOMYTH_V1_1_RAW
     GuideId.MONOMYTH_V1_2 -> GUIDE_AREAS_MONOMYTH_V1_2_RAW
     // The DS games: item balls and hidden items (scripts/gen_gen4_guide.py), keyed by place - see [areaSection].
     GuideId.PLATINUM -> PT_AREAS_RAW

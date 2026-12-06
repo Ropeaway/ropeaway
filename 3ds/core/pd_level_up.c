@@ -52,7 +52,7 @@ static void put16(uint8_t* b, unsigned v) { b[0] = (uint8_t) v, b[1] = (uint8_t)
 static void put32(uint8_t* b, uint32_t v) { for (int i = 0; i < 4; i++) b[i] = (uint8_t) (v >> (8 * i)); }
 
 const struct pd_lvl_tables* pd_lvl_tables_for(const struct pd_game* g) {
-    if (!g || !g->cfg || !g->rom || g->guide != PD_GUIDE_MONOMYTH || !g->cfg->partyLayout ||
+    if (!g || !g->cfg || !g->rom || (g->guide != PD_GUIDE_MONOMYTH && g->guide != PD_GUIDE_MONOMYTH_V1_1) || !g->cfg->partyLayout ||
         !g->cfg->partyLayout->monomythKey || !g->cfg->speciesInfo || !g->cfg->baseStats || !pd_dex_has_details(g))
         return NULL;
     for (size_t i = 0; i < sizeof MONOMYTH / sizeof *MONOMYTH; i++)
