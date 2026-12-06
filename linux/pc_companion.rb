@@ -986,6 +986,8 @@ module PokeDaisyCompanion
           ts.compact.map { |t| type_id(t) }.uniq[0, 2]
         elsif defined?($cache) && $cache.respond_to?(:pkmn) && $cache.pkmn[sp]
           d = $cache.pkmn[sp]
+          # Reborn style: a wrapper of forms; form 0's data has the types.
+          d = d[0] if !d.respond_to?(:Type1) && d.respond_to?(:[])
           [d.respond_to?(:Type1) ? d.Type1 : nil, d.respond_to?(:Type2) ? d.Type2 : nil].compact.map { |t| type_id(t) }.uniq
         elsif respond_to_global?(:pbGetSpeciesData) && defined?(SpeciesType1)
           [pbGetSpeciesData(sp, 0, SpeciesType1), pbGetSpeciesData(sp, 0, SpeciesType2)].compact.map { |t| type_id(t) }.uniq
@@ -1453,7 +1455,9 @@ module PokeDaisyCompanion
         flag = lambda { |e, k| e.is_a?(Hash) ? e[k] : (e.respond_to?(k) ? e.send(k) : false) }
         return lambda do |sp|
           e = list[sp]
-          e.nil? ? 0 : flag.call(e, :owned?) ? 2 : flag.call(e, :seen?) ? 1 : 0
+          next 0 if e.nil?
+          next form_marks(e) if !e.is_a?(Hash) && e.respond_to?(:forms) && e.forms.is_a?(Hash)
+          flag.call(e, :owned?) ? 2 : flag.call(e, :seen?) ? 1 : 0
         end
       end
       seen = p.respond_to?(:seen) ? p.seen : p.instance_variable_get(:@seen)
@@ -1465,6 +1469,17 @@ module PokeDaisyCompanion
         else 0
         end
       end
+    end
+
+    # Rejuvenation: a PokedexListEntry per species, its marks per form ({:seen => bool, :owned => count}).
+    def form_marks(e)
+      best = 0
+      e.forms.each_value do |f|
+        next unless f.is_a?(Hash)
+        best = 2 if f[:owned].to_i > 0 || f[:owned] == true
+        best = 1 if best == 0 && f[:seen]
+      end
+      best
     end
 
     def read_dex
@@ -1565,11 +1580,35 @@ module PokeDaisyCompanion
       (names.is_a?(Array) && names[k]) || OLD_ENC[k] || k.to_s
     end
 
+    # Reborn style: $cache.mapdata[id] is the map's metadata, one attribute per kind (Land, Cave, Water, OldRod...),
+    # each species => [[chance, min, max]] or nil.
+    MAPDATA_KINDS = %w[Land Cave Water RockSmash OldRod GoodRod SuperRod Headbutt LandMorning LandDay LandNight
+                       BugContest Lava].freeze
+
+    def mapdata_encounters
+      md = $cache.mapdata
+      ids = md.respond_to?(:keys) ? md.keys : (0...md.size).to_a
+      out = {}
+      ids.each do |id|
+        d = (md[id] rescue nil)
+        next if d.nil?
+        kinds = {}
+        MAPDATA_KINDS.each do |k|
+          next unless d.respond_to?(k)
+          list = (d.send(k) rescue nil)
+          kinds[k] = list if list.is_a?(Hash) && !list.empty?
+        end
+        out[id] = kinds unless kinds.empty?
+      end
+      out
+    end
+
     # Essentials v16 to v18 and Reborn: the game's own loader, else its data file.
     def encounter_data
       if defined?($cache) && $cache.respond_to?(:encounters) && $cache.encounters.is_a?(Hash)
         return $cache.encounters
       end
+      return mapdata_encounters if defined?($cache) && $cache.respond_to?(:mapdata) && $cache.mapdata
       return pbLoadEncountersData if respond_to_global?(:pbLoadEncountersData)
       %w[Data/encounters.dat Data/encounters.rxdata].each do |f|
         d = (load_data(f) rescue nil)
