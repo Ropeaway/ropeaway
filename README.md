@@ -178,7 +178,7 @@ Game Boy, Game Boy Color, GBA or DS game still plays, as `PLAY ONLY`.
 | Petalburg Dynasty | 1.11.1 | GBA | ROM hack | — | ◐ PARTLY: party, bag, battle, names from the cart, no DEX or GUIDE | Not yet |
 | Crestfall | 2.0.0 | GBA | ROM hack | — | ◐ PARTLY: party, bag, battle, names from the cart, no DEX or GUIDE | Not yet |
 | Super Emerald | expansion 1.18 build | GBA | ROM hack | — | ◐ PARTLY: party, bag, battle, dex, guide (HERE, WHERE IS), names from the cart, no NEXT BOSS | Not yet |
-| Spirits of the Storm | expansion 1.13.1 build | GBA | ROM hack | — | ◐ PARTLY: party, bag, battle, dex, names from the cart, no GUIDE | Not yet |
+| Spirits of the Storm | expansion 1.13.1 build | GBA | ROM hack | — | ◐ PARTLY: party, bag, battle, dex, guide (HERE, WHERE IS), names from the cart, no NEXT BOSS | Not yet |
 | Liquid Crystal | the build in circulation | GBA | ROM hack | — | ◐ PARTLY: party, bag, battle, map, place names, no DEX or GUIDE | Not yet |
 | Emerald Wally Version | the build in circulation | GBA | ROM hack | — | ◐ PARTLY: Emerald's tabs, no GUIDE (its trainers are its own) | Not yet |
 | Mercury | DE Beta 28 | GBA | ROM hack | — | ◐ PARTLY: party, bag, battle, names from the cart, no DEX or GUIDE | Not yet |
@@ -235,9 +235,10 @@ Every change, one line each (a pull request that changes what the fork adds upda
 - **Super Emerald and Spirits of the Storm get the companion** on the desktop: party, bag, battle with the foe's team
   and place names, their names read from the cart, and Super Emerald's party icons in pokeemerald-expansion 1.18's
   compressed (`rlfast`) form. Both get a DEX too: every entry's page, picture, stats and abilities from the cart, the
-  game's own seen / caught marks, and the Hoenn / National switch. Super Emerald also gets a GUIDE: HERE's wild
-  POKéMON, items and gifts and WHERE IS, read from its maps (`gen_guide_areas_emerald_rom.py super_emerald`), with no
-  NEXT BOSS since its trainers' team sizes aren't read.
+  game's own seen / caught marks, and the Hoenn / National switch. Both get a GUIDE too: HERE's wild POKéMON, items
+  and gifts and WHERE IS, read from their maps (`gen_guide_areas_emerald_rom.py super_emerald` /
+  `spirits_of_the_storm`), with no NEXT BOSS yet (Super Emerald's team sizes aren't read; Spirits of the Storm's trainer
+  list is reordered).
 - **Liquid Crystal gets the companion** on the desktop: FireRed's RAM, its own names, types and Johto place names from
   `gen_firered_hack_tables.py` (`LiquidCrystalGen.kt`). Its MAP shows its own Kanto and Johto screens, read from the
   cart with each place where the game draws it.
