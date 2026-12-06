@@ -184,11 +184,14 @@ aren't counted above. Their tags:
 
 | Game | Tag | Wings |
 | --- | --- | --- |
-| Reborn, Tectonic, Fire Ash, Eon Guardians | `PARTLY` | Party, place, battle |
-| Awakening, Bushido, Desolation, Empire | `PARTLY` | Party, place |
-| Insurgence | `PARTLY` | Party, place (on another game's newer player) |
-| Indigo, Opalo, Realidea, Africanvs, Reminiscencia | `PARTLY` | Party, place; start in English |
-| Rejuvenation, Floral Tempest, Itinerant | `PARTLY` | Party, place |
+| Reborn, Tectonic, Fire Ash, Eon Guardians | `PARTLY` | Party, place, battle; `BAG`, `DEX`, `GUIDE` in the game menu |
+| Awakening, Bushido, Desolation, Empire | `PARTLY` | Party, place, battle; `BAG`, `DEX`, `GUIDE` in the game menu |
+| Insurgence | `PARTLY` | The same (on another game's newer player) |
+| Indigo, Opalo, Realidea, Africanvs, Reminiscencia | `PARTLY` | The same; start in English |
+| Rejuvenation, Floral Tempest, Itinerant | `PARTLY` | Party, place, battle; `BAG`, `DEX`, `GUIDE` in the game menu |
+
+Fan games have no `MAP` (their maps are the game's own pictures), so they stay
+`PARTLY`.
 | Phoenix Rising | `PLAY ONLY` | None |
 
 ## What the gaps come from

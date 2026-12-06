@@ -760,6 +760,12 @@ Every change, one line each (a pull request that changes what the fork adds upda
   stand-ins for their helper DLLs; a game on its own player is drawn whole, full screen, through `SHADER` and `COLORS`.
   A game that lists another language before English starts in English (its language choice and a new
   adventure's options start there), without changing its files.
+- **PC fan games' BAG, DEX and GUIDE**: the game menu of a fan game with wings has `BAG` (pocket by pocket, each
+  item's own text), `DEX` (every species with `SEEN` / `CAUGHT`, unseen ones hidden, types and where each is wild)
+  and `GUIDE` (every area's wild Pokemon from the game's data, the area you're in first). The companion script reads
+  them from the game (Essentials v15 to v21 and Reborn style games) and writes `book.json` every few seconds while
+  they change. The battle hook is checked again every few seconds, so a game whose scripts define the battle again
+  after it loads (the foe's card stayed empty) is followed too.
 - **The controller in mkxp-z fan games** (Fire Ash, Floral Tempest, Reborn, Tectonic, ...) goes through
   PokeDaisy: the game's player reads only the first controller Windows lists, which on some handhelds isn't the
   built in one (stuck on a CONTROLS screen, or `A` and `B` swapped), so the player sees no controller and

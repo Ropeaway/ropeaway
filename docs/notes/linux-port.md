@@ -288,6 +288,26 @@ DS and PC fan game wings don't do this yet.
 - **32-bit players** (Bushido's mkxp-z) get LARGE_ADDRESS_AWARE set on PokeDaisy's copy (`pc_large_address`): without
   it a big window on a handheld's driver left too little of 2 GB and `load_data` of the battle animations failed with
   NoMemoryError.
+- **THE BOOK: BAG, DEX, GUIDE for fan games** (2026-12-06): `pc_companion.rb` writes `<pc dir>/book.json`
+  (`POKEDAISY_PC_BOOK`, set by `pc_start`) every 3 s (8 s on LEAN games) when its text changed: `bag` (pockets of
+  `{n, q, d}`), `dex` (`{n, s, t}`, s 0 unseen / 1 seen / 2 caught) and `guide` (areas `{map, ids, wild}`, maps of one
+  name merged, 300 areas x 24 rows at most). Names, types and the areas are read once a play; a write only asks the
+  bag and the marks. Shapes by what objects answer to: v19+ (`$bag`, `GameData::Item / Species / Encounter`,
+  `pokedex.seen? / owned?`), v15 to v18 (`$PokemonBag` `[id, qty]`, `pbPocketNames`, `PBSpecies.maxValue`,
+  `$Trainer.seen / owned` arrays, `Data/encounters.dat` or `pbLoadEncountersData`), Reborn style (`@contents` for
+  quantities, `$cache`). The host reads it as a GAME MENU page opens (`pc_book_page`, `pc_book_parse` in pc_game.c);
+  `POCKET_PC_BOOK=bag|dex|guide:<dir>` (+ `POCKET_PC_MAP=<id>:<name>`) pictures a page with no game. Tests:
+  `companion-book` (mock v20, v16, Reborn and a battle) and `test_pc_game`'s `test_book`. Survey of the real games'
+  scripts (2026-12-06): v15/16 Opalo, Realidea, Africanvs, Reminiscencia, GS Vitro; v17.2 Awakening, Empire; v18.1
+  Bushido; v19.1 Fire Ash, Tectonic; v20.1 Itinerant, Floral Tempus, Giovanni Origins; v21.1 Eon Guardians, Indigo;
+  `$cache` style Reborn, Rejuvenation, Desolation. Insurgence's and Giovanni Origins' scripts are in an encrypted
+  rgssad (the companion still reads the running objects); Phoenix Rising's own engine keeps its code in an encrypted
+  `Scripts.pkg` and its data in scrambled files, so it stays PLAY ONLY.
+- **Battle hook checked again** (2026-12-06): v15/16 games and Reborn / Desolation never set `in_battle`, so the foe
+  card rests on the `pbStartBattle` wrapper alone. `hook_battle` now runs every 200 frames for the whole play and
+  wraps `initialize` / `pbStartBattle` again (a numbered alias each time) whenever the class's method isn't the last
+  wrapper (`UnboundMethod#==`): a game that loads its scripts from files or plugins can define it after the class
+  first appears, or over the wrapper. The log says "battle: <class> <method> wrapped".
 - **mkxp-z vsync**: the shadow mkxp.json forces `vsync` and `syncToRefreshrate` false. With them on (Indigo, Eon
   Guardians) the player's window over PokeDaisy's stalled at about 7 fps (264 to 577 ms frames) and a 60 ms key press
   was mostly missed; off, Indigo holds its own 40 fps and Eon Guardians 60. In keys mode (`PC_PAD_KEYS`) the loop

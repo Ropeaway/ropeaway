@@ -109,6 +109,46 @@ struct pc_state {
   bool zoomOff;                         // the companion gave ZOOM up for this play (the game's events kept undoing it)
 };
 bool pc_state_parse(const char *json, struct pc_state *out);
+/* THE BOOK (pc_companion.rb's book.json, BAG / DEX / GUIDE in the GAME MENU): the bag pocket by pocket, every species
+ * with its seen / caught mark, and each area's wild Pokemon. Its lists are allocated: pc_book_free lets them go. */
+struct pc_book_item {
+  char name[40], desc[200];
+  int qty, pocket; // pocket: an index into pockets
+};
+struct pc_book_species {
+  char name[40], types[2][12];
+  int mark; // 0 unseen, 1 seen, 2 caught
+};
+struct pc_book_wild {
+  char name[40], kind[16];
+  int min, max;
+};
+#define PC_BOOK_IDS 8
+struct pc_book_area {
+  char name[64];
+  int ids[PC_BOOK_IDS], idCount; // the game's maps that make the area (the first PC_BOOK_IDS)
+  int wildCount, wildAt;          // wildAt: the first of its rows in wild
+};
+#define PC_BOOK_POCKETS 16
+struct pc_book {
+  bool valid, hasBag, hasDex;
+  int pocketCount;
+  char pockets[PC_BOOK_POCKETS][32];
+  int itemCount;
+  struct pc_book_item *items;
+  int speciesCount, seen, caught;
+  struct pc_book_species *species;
+  int areaCount;
+  struct pc_book_area *areas;
+  int wildCount;
+  struct pc_book_wild *wild;
+};
+bool pc_book_parse(const char *json, struct pc_book *out);
+void pc_book_free(struct pc_book *b);
+/* The area the player is in (MAPID from companion.json, else by MAP's name), or -1. */
+int pc_book_area_at(const struct pc_book *b, int mapId, const char *map);
+/* Where SPECIES (a name) is wild: up to MAX area indexes into AREAS, the area count found returned. */
+int pc_book_where(const struct pc_book *b, const char *species, int *areas, int max);
 /* ZOOM's one step to percent mapping, as big as the game's things look against its own size: a companion game's
  * LT / RT steps (-2..2, the game draws a 1.5 to 0.5 times picture: 67% to 200%) or a PLAY ONLY game's RT steps (0..4,
  * PokeDaisy enlarges the picture 25% a step: 100% to 200%). A step out of range is clamped. */
