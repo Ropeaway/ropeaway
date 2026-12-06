@@ -164,6 +164,7 @@ their row says so; the Game Boy carts say which tabs they get.
 | Petalburg Dynasty | 1.11.1 | `PARTY`, `BAG`, `BATTLE` with the foe's team, place names, its names read from the game |
 | Crestfall | 2.0.0 | `PARTY`, `BAG`, `BATTLE` with the foe's team, place names, its names read from the game |
 | Super Emerald | expansion 1.18 build | `PARTY`, `BAG`, `BATTLE` with the foe's team, place names, its names read from the game |
+| Liquid Crystal | the build in circulation | `PARTY`, `BAG`, `BATTLE` with the foe's team, place names (no `MAP` yet) |
 | Emerald Wally Version | the build in circulation | `PARTY`, `DEX`, `MAP`, `BAG`, `BATTLE` as Emerald has them, no `GUIDE` |
 | Spirits of the Storm | expansion 1.13.1 build | `PARTY`, `BAG`, `BATTLE` with the foe's team, place names, its names read from the game |
 | Mercury | DE Beta 28 | `PARTY`, `BAG`, `BATTLE` with the foe's team, place names, its names read from the game |

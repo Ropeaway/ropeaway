@@ -179,6 +179,7 @@ Game Boy, Game Boy Color, GBA or DS game still plays, as `PLAY ONLY`.
 | Crestfall | 2.0.0 | GBA | ROM hack | — | ◐ PARTLY: party, bag, battle, names from the cart, no DEX or GUIDE | Not yet |
 | Super Emerald | expansion 1.18 build | GBA | ROM hack | — | ◐ PARTLY: party, bag, battle, names from the cart, no DEX or GUIDE | Not yet |
 | Spirits of the Storm | expansion 1.13.1 build | GBA | ROM hack | — | ◐ PARTLY: party, bag, battle, names from the cart, no DEX or GUIDE | Not yet |
+| Liquid Crystal | the build in circulation | GBA | ROM hack | — | ◐ PARTLY: party, bag, battle, place names, no MAP, DEX or GUIDE | Not yet |
 | Emerald Wally Version | the build in circulation | GBA | ROM hack | — | ◐ PARTLY: Emerald's tabs, no GUIDE (its trainers are its own) | Not yet |
 | Mercury | DE Beta 28 | GBA | ROM hack | — | ◐ PARTLY: party, bag, battle, names from the cart, no DEX or GUIDE | Not yet |
 | Clover | 1.3.3 | GBA | ROM hack | — | ◐ PARTLY: party, bag, battle, DEX, place names, no GUIDE | Not yet |
@@ -228,6 +229,8 @@ Every change, one line each (a pull request that changes what the fork adds upda
 - **Super Emerald and Spirits of the Storm get the companion** on the desktop: party, bag, battle with the foe's team
   and place names, their names read from the cart, and Super Emerald's party icons in pokeemerald-expansion 1.18's
   compressed (`rlfast`) form.
+- **Liquid Crystal gets the companion** on the desktop: FireRed's RAM, its own names, types and Johto place names from
+  `gen_firered_hack_tables.py` (`LiquidCrystalGen.kt`). Its region map art isn't one MAP can draw yet.
 - **Emerald Wally Version** reads as Emerald on the desktop (its names, stats and wild tables are Emerald's, unchanged),
   without the GUIDE, since its trainers' teams are its own.
 - **Party icons past the first 411 creatures** now show in the hacks whose names come from the cart (Crestfall,

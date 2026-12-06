@@ -1015,6 +1015,10 @@ parts = ['ram', 'foes', 'icons', 'battle', 'engine']
 name = 'SPIRITS_OF_THE_STORM'
 parts = ['ram', 'foes', 'icons', 'battle', 'engine']
 
+[config.liquid_crystal]
+name = 'LIQUID_CRYSTAL'
+parts = ['ram', 'foes', 'icons', 'battle', 'engine', 'boxes']
+
 [config.petalburg_dynasty]
 name = 'PETALBURG_DYNASTY'
 parts = ['ram', 'foes', 'icons', 'battle', 'engine']
@@ -1526,6 +1530,14 @@ speciesTypes = 'speciesTypeDataRhythmV160'
 genderRatios = 'genderRatiosRhythmV160'
 mapsecs = 'mapSecDataRhythm'
 mapsecsRom = true
+
+[text.liquid_crystal]
+species = 'fireRedHackLiquidCrystal.species'
+items = 'fireRedHackLiquidCrystal.items'
+moves = 'fireRedHackLiquidCrystal.moves'
+speciesTypes = 'speciesTypeData + fireRedHackLiquidCrystal.types'
+genderRatios = 'fireRedHackLiquidCrystal.genderRatios'
+mapsecs = 'mapSecData + fireRedHackLiquidCrystal.mapSecs'
 
 [text.rocket_edition]
 species = 'fireRedHackRocketEdition.species'

@@ -4244,6 +4244,16 @@ val NATIVE_LAZARUS = NATIVE_EMERALD.copy(
     trainerCard = TRAINER_CARD_LAZARUS,
 )
 
+// ---- gamedata/gen3/hacks/liquid_crystal.toml ----
+
+// Pokémon Liquid Crystal (16 MB, BPRE rev 0, sha1 cc3032ac…): FireRed 1.0 edited in place, no source. Every table
+// but the map names sits at rev 0's address (LiquidCrystalGen.kt, gen_firered_hack_tables.py), and the RAM is rev 0's:
+// checked in a new game played headless (party, bag, money, map section, a scripted wild battle and its foe).
+val NATIVE_LIQUID_CRYSTAL = NATIVE_FIRERED_REV0.copy(
+    enemyParty = 0x0202402CL,
+    battlerPartyIndexes = 0x02023BCEL,
+)
+
 // ---- gamedata/gen3/hacks/mariomon.toml ----
 
 // Super Mariomon (Too Many Productions; BPEE, 32 MB, no source): every release is an old

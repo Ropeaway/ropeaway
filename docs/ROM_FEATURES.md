@@ -117,7 +117,7 @@ change to any of the places listed under "Where it's decided" updates its rows h
 | RecordKeepers | 1.2.1 ³⁶ | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
 | Oops All Eevees! | 1.3.2 ³⁶ | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
 | Aesthetic Red (desktop only) | 1.1 Final | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
-| Super Emerald, Spirits of the Storm, Emerald Wally Version (desktop only) | expansion 1.18 build, 1.13.1 build, Wally: Emerald's tables | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
+| Super Emerald, Spirits of the Storm, Emerald Wally Version, Liquid Crystal (desktop only) | expansion 1.18 build, 1.13.1 build, Wally: Emerald's tables, Liquid Crystal: FireRed rev 0 in place | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
 | PokeDaisy 1.7.0 builds | Emerald (MWisBest's RTC + RNG fix), Amethyst 1.4.3 (current download), Quetzal DE v0.17, SoulGold 1.2 DE Alpha 1, Team Rocket Dragonsden 3.1, Heart and Soul DE, Petalburg Dynasty 1.11.1, Crestfall 2.0.0, Mercury DE Beta 28, Clover 1.3.3, Elysium 2.5.0 A / B, Crystal Advance Redux, Rhythm 1.4.0 / 1.6.0, Epsilon Emerald 1.0.0 / 1.0.3 ³⁷ | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
 | Wishes of Tomorrow | 1.2.6 | — | ✅ ²¹ | ✅ ²¹ | ✅ ²¹ | — | — | — | — | — | — ²¹ | — | — | — | — | — | — |
 | Unknown FireRed / Emerald hacks edited in place | any (proven by code) | ◐ ³⁰ | ◐ ³⁰ | ◐ ³⁰ | ◐ ³⁰ | — | — | — | ◐ ³⁰ | ◐ ³⁰ | — | — | — | — | — | — | — |
@@ -538,7 +538,8 @@ change to any of the places listed under "Where it's decided" updates its rows h
     Storm (their row above) are read the same way as Crestfall: `gamedata/gen3/hacks/super_emerald.toml` and
     `spirits_of_the_storm.toml`, names from the cart, Super Emerald's party icons in expansion 1.18's `rlfast` form
     (`pd_icon.c`). Emerald Wally Version runs on Emerald's own config (its tables are Emerald's, at Emerald's
-    addresses), without the GUIDE.
+    addresses), without the GUIDE. Liquid Crystal runs on FireRed rev 0's RAM with its names from
+    `gen_firered_hack_tables.py liquid_crystal` (`LiquidCrystalGen.kt`); its region map isn't read yet.
 38. The Game Boy carts from PokeDaisy 1.7.0's list (the European Reds and Blues, the French, Italian and Spanish Gold,
     Silver and Crystal, Red / Yellow Gen II Graphics, Brown, the translated Green): only the desktop host reads them
     (`3ds/core/pd_gb.c`, `pd_game.c`'s GB_ROMS). Its BATTLE tab drives their battle menus as it does the originals'
