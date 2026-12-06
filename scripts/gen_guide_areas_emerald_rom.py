@@ -43,6 +43,7 @@ DATA = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "app", "sr
                     "pokedaisy", "app", "companion", "data")
 MAX_SPECIES = 0x4000  # a var's id (0x4000+) is no species
 MAX_GIFTS_PER_SCRIPT = 5
+MAX_AREAS_PER_GIFT = 6  # more areas than this: a shared center / mart script
 FLAG_HIDDEN_ITEMS_START = 0x1F4
 
 # key: (sha1, GuideId name, generated file's class part, ItemNames file, name-field base, stride, title)
@@ -293,7 +294,8 @@ def find_items_named(r, names, base, stride):
         for shift in (0, 3):
             val = lambda i: r.u8(base + stride * i + off) >> shift
             vals = [val(i) for i in range(1, n)]
-            if max(vals) > 12 or len(set(vals)) < 4:
+            # (A names file may run a few ids past the ROM's table.)
+            if sum(v > 12 for v in vals) > 0.01 * len(vals) or len(set(vals)) < 4:
                 continue
             kv = collections.Counter(val(i) for i in keys)
             key, agree = kv.most_common(1)[0]
@@ -330,17 +332,18 @@ def find_std(r, decode):
         # Std_ObtainItem: `additem VAR_0x8000, VAR_0x8001` first (newer expansion copies VAR_0x8000 to VAR_0x8006
         # before it).
         add = bytes([ADDITEM]) + struct.pack("<HH", VAR_8000, VAR_8001)
-        ob = [k for k, a in enumerate(entries) if r.raw(a, 5) == add or r.raw(a, 10) == bytes([0x19]) + struct.pack(
-            "<HH", 0x8006, VAR_8000) + add]
+        # (Or a native or a copyvar or two first: SoulGold, Imperium.)
+        ob = [k for k, a in enumerate(entries) if r.raw(a, 5) == add or (r.raw(a, 1)[0] in (CALLNATIVE, 0x19)
+                                                                       and add in r.raw(a, 20))]
         fi = [k for k, a in enumerate(entries)
-              if r.raw(a, 2) == bytes([LOCK, FACEPLAYER]) and bytes([CHECKITEMSPACE]) + struct.pack("<HH", VAR_8000, VAR_8001) in r.raw(a, 40)
-              and bytes([0x19]) + struct.pack("<HH", VAR_8004, VAR_8000) in r.raw(a, 40)]
-        if len(ob) == 1 and len(fi) == 1:
+              if r.raw(a, 2) == bytes([LOCK, FACEPLAYER]) and bytes([CHECKITEMSPACE]) + struct.pack("<HH", VAR_8000, VAR_8001) in r.raw(a, 64)
+              and bytes([0x19]) + struct.pack("<HH", VAR_8004, VAR_8000) in r.raw(a, 64)]
+        if 1 <= len(ob) <= 2 and len(fi) == 1:  # (Imperium has two obtain-item variants.)
             core_find = [a for a, op, _ in decode(entries[fi[0]]) if op == CHECKITEMSPACE]
             if not core_find:
                 continue
             reach = [{a for a, _, _ in decode(x)} for x in entries]
-            obtain = {k for k in range(len(entries)) if entries[ob[0]] in reach[k] or entries[ob[0]] + 5 in reach[k]}
+            obtain = {k for k in range(len(entries)) for o in ob if entries[o] in reach[k] or entries[o] + 5 in reach[k]}
             find = {k for k in range(len(entries)) if core_find[0] in reach[k]}
             note("gStdScripts at %#x (%d entries): obtain-item %s, find-item %s" % (s, len(entries), sorted(obtain),
                  sorted(find)))
@@ -416,6 +419,7 @@ class Decoder:
             del self.args[op]
         self.unknown = collections.Counter()
         self.mon_natives = {}  # native -> header form ("cs": side/slot first, "s": species first)
+        self.item_cmd = None  # ITEM_CMDS
         self.cache = {}
 
     def mon_block(self, a):
@@ -526,18 +530,25 @@ def ball_head(dec, start):
         out.append((a, op, raw))
         if op == CALLSTD:
             return out
-        if op not in (CALLNATIVE, SETORCOPYVAR, LOCK, FACEPLAYER, CALL, GOTO):
+        if op not in (CALLNATIVE, SETORCOPYVAR, LOCK, FACEPLAYER, CALL, GOTO, dec.item_cmd):
             return []
         a = struct.unpack_from("<I", raw, 1)[0] if op in (CALL, GOTO) else a + n
     return []
 
 
-def var_pair(cmds, i):
+# Commands a hack added that put an item (u16 item, u16 count) in VAR_RESULT for the std script that follows:
+# R.O.W.E.'s 0xE9 (its item randomizer's lookup; the item given is the unrandomized one).
+ITEM_CMDS = {"rowe": 0xE9}
+
+
+def var_pair(cmds, i, item_cmd=None):
     if i < 2 or cmds[i - 2][1] != SETORCOPYVAR or cmds[i - 1][1] != SETORCOPYVAR:
         return None
     a, b = struct.unpack_from("<HH", cmds[i - 2][2], 1), struct.unpack_from("<HH", cmds[i - 1][2], 1)
     if a[0] != VAR_8000 or b[0] != VAR_8001:
         return None
+    if a[1] == VAR_RESULT and item_cmd is not None and i >= 3 and cmds[i - 3][1] == item_cmd:
+        return struct.unpack_from("<H", cmds[i - 3][2], 1)[0], b[1]
     return a[1], b[1]
 
 
@@ -706,7 +717,8 @@ def hidden_rows(r, starts, n_items, names_ok):
             got = [(sec,) + f(w) for sec, w in evs]
             ok = sum(1 for _, i, fl, q in got if 0 < i < n_items and names_ok(i) and fl < 0x400 and q >= 1) / len(got)
             distinct = len({fl for _, _, fl, _ in got}) / len(got)
-            if ok > 0.9 and distinct > 0.6 and (best is None or (ok, len(got)) > best[0]):
+            # (R.O.W.E. is 87% clean: some of its flags are past the hidden range.)
+            if ok > 0.85 and distinct > 0.6 and (best is None or (ok, len(got)) > best[0]):
                 best = ((ok, len(got)), kind, name, got)
     if best is None:
         note("no hidden items found")
@@ -739,6 +751,10 @@ def generate(r, hack, profile=None):
     starts = all_starts(r, all_maps)
     profile = profile or ("monomyth" if hack.startswith("monomyth") else None)
     dec = pick_decoder(r, starts, find_cmd_count(r), profile)
+    dec.item_cmd = ITEM_CMDS.get(hack)
+    if dec.item_cmd is not None:
+        dec.args[dec.item_cmd] = "#4"
+        dec.cache.clear()
     profile = dec.profile
     note("createmon / givemon natives %s" % {hex(k): v for k, v in dec.mon_natives.items()})
     std_obtain, std_find = find_std(r, dec.decode)
@@ -751,7 +767,7 @@ def generate(r, hack, profile=None):
     for sec, s, o in objects:
         cmds = ball_head(dec, s)
         for j, (_, op, raw) in enumerate(cmds):
-            pair = var_pair(cmds, j) if op == CALLSTD and raw[1] in std_find else None
+            pair = var_pair(cmds, j, dec.item_cmd) if op == CALLSTD and raw[1] in std_find else None
             if not pair:
                 continue
             item, qty = pair
@@ -775,9 +791,11 @@ def generate(r, hack, profile=None):
         if len(objs) < 5:
             continue
         best = None
-        for off in (0x0E, 0x0C, 0x02):
-            ok = sum(1 for _, o, _ in objs if 0 < r.u16(o + off) < n_items and names_ok(r.u16(o + off)))
-            if ok >= 0.95 * len(objs) and (best is None or ok > best[1]):
+        for off in (0x0E, 0x0C):
+            vals = [r.u16(o + off) for _, o, _ in objs]
+            ok = sum(1 for v in vals if 0 < v < n_items and names_ok(v))
+            # (R.O.W.E. leaves a few balls' field 0.) A field that names a different item for most balls.
+            if ok >= 0.85 * len(objs) and len(set(vals)) > len(vals) / 4 and (best is None or ok > best[1]):
                 best = (off, ok)
         if best is None:
             note("shared ball script %#x (%d balls): no item field" % (s, len(objs)))
@@ -803,7 +821,7 @@ def generate(r, hack, profile=None):
         before = set(rows)
         gives = std_obtain | std_find if uses[start] == 1 and not ball else std_obtain
         for i, (a, op, raw) in enumerate(cmds):
-            pair = var_pair(cmds, i) if op == CALLSTD and raw[1] in gives else None
+            pair = var_pair(cmds, i, dec.item_cmd) if op == CALLSTD and raw[1] in gives else None
             if op == ADDITEM:
                 pair = struct.unpack_from("<HH", raw, 1)
             if pair and 0 < pair[0] < n_items and 0 < pair[1] < 0x4000 and names_ok(pair[0]):
@@ -821,6 +839,13 @@ def generate(r, hack, profile=None):
         if len({(x[1], x[2]) for x in new}) > MAX_GIFTS_PER_SCRIPT:
             rows.difference_update(new)
             stats["scripts dropped as shops / menus"] += 1
+    # A gift that turns up in many areas comes from a script every town's center or mart calls (the mystery-event
+    # ticket, a hack's heal pass), not from anyone you can walk up to there.
+    spread = collections.Counter(x[1:] for x in {(x[0], x[1], x[2], x[3]) for x in rows})
+    common = {k for k, n in spread.items() if n > MAX_AREAS_PER_GIFT and k[0] not in ("ITEM", "HIDDEN")}
+    if common:
+        rows = {x for x in rows if (x[1], x[2], x[3]) not in common}
+        stats["gifts dropped as shared center / mart scripts"] = len(common)
     if dec.unknown:
         note("unknown script commands (paths stopped there): %s" % {hex(k): v for k, v in dec.unknown.most_common(8)})
     note("found: %s" % dict(stats))
