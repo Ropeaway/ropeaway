@@ -32,7 +32,7 @@ HACK_GUIDES = [
     ("tmt2", "Tmt2", "TMT2"), ("seaglass", "Seaglass", "SEAGLASS"), ("lazarus", "Lazarus", "LAZARUS"),
     ("heart_and_soul", "HeartAndSoul", "HEART_AND_SOUL"), ("glazed", "Glazed", "GLAZED"), ("mariomon", "Mariomon", "MARIOMON"),
     ("dreamstone", "Dreamstone", "DREAMSTONE"), ("wishes", "Wishes", "WISHES"), ("petalburg", "Petalburg", "PETALBURG"), ("rowe", "Rowe", "ROWE"), ("team_rocket", "TeamRocket", "TEAM_ROCKET"),
-    ("elite_redux", "EliteRedux", "ELITE_REDUX"), ("ultra_violet", "UltraViolet", "ULTRA_VIOLET"),
+    ("elite_redux", "EliteRedux", "ELITE_REDUX"), ("ultra_violet", "UltraViolet", "ULTRA_VIOLET"), ("aesthetic_red", "AestheticRed", "AESTHETIC_RED"),
     ("lets_go", "LetsGo", "LETS_GO"), ("monomyth", "Monomyth", "MONOMYTH"),
 ]
 # Hacks whose guide has no area file in the app (their WHERE IS is empty here).
@@ -482,6 +482,20 @@ def lambda_bosses(slug, text, env):
     E = lambda e: _ev(env, e)
     c = env["consts"]
     out = []
+    if slug == "aesthetic_red":
+        # gym(title, where, n, first): first + var 0x40FF held to 0..7; then FireRed's League ("FIRERED_LEAGUE", filled in
+        # by main from BOSSES_FIRERED).
+        body = text[text.index("val BOSSES_AESTHETIC_RED = listOf("):]
+        body = body[:matching_paren(body, body.index("(")) + 1]
+        lam = re.search(r"Boss\(title, where, FLAG_BADGE01_GET \+ n\) \{ p -> first \+ p\.variable\((\w+)\)\.coerceIn\(0, (\d+)\) \}",
+                        text)
+        assert lam, "aesthetic_red: gym() isn't first + a var"
+        for m in re.finditer(r'gym\(("[^"]*"), ("[^"]*"), (\d+), (\d+)\)', body):
+            out.append((E(m.group(1)), E(m.group(2)), c["FLAG_BADGE01_GET"] + int(m.group(3)), "VAR_ADD", int(m.group(4)), 0,
+                        [], [], [], dict(addVar=c[lam.group(1)], addMax=int(lam.group(2)))))
+        assert len(out) == body.count("gym("), "aesthetic_red: a boss not read"
+        assert "+ BOSSES_FIRERED.drop(8)" in text, "aesthetic_red: no FireRed League"
+        return out + ["FIRERED_LEAGUE"]
     if slug == "tmt2":
         body = _list_body(text, "BOSSES_TMT2")
         for m in re.finditer(r'Boss\(("[^"]*"), ("[^"]*"), ([^)]+?)\) \{ (\d+) \}|elite\((\d+), ("[^"]*")\) \{ ([^}]*) \}', body):
@@ -1079,6 +1093,8 @@ def main():
         extra = f"0x{env['consts']['FLAG_SYS_GAME_CLEAR']:X}, 0" if slug == "recharged_yellow" else "0, 0"
         if bosses == "FIRERED":
             bosses, extra = fr_bosses, f"0x{league_flag:X}, 0x{starter_var:X}"
+        elif bosses and bosses[-1] == "FIRERED_LEAGUE":  # Aesthetic Red: its gyms, then FireRed's League
+            bosses, extra = bosses[:-1] + fr_bosses[8:], f"0x{league_flag:X}, 0x{starter_var:X}"
         verified = "verified = false" not in text
         if slug == "quetzal":  # three campaigns, the player's region's first; Alpha 0.8.4 is Hoenn's alone
             emit_guide(out, "pd_guide_quetzal_v084", [], [b for b in bosses if not boss_extra(b).get("region")], verified, "0, 0")

@@ -116,11 +116,11 @@ By tab:
 | GS Chronicles | 2.7.6; SHA-1 25f8840e | works | works | partly | works | works | works | None |
 | Recharged Yellow | 1.8.0, 1.9.0, 1.9.4, 1.9.7 | works | works | partly | works | works | works | None |
 | Emerald Legacy | 1.1.4; SHA-1 cbd71af6 | works | works | partly | works | works | works | None |
-| Lazarus | 2.0; SHA-1 7dcdc7e2 | works | works | partly | works | works | partly | None |
-| Emerald Seaglass | 3.0; SHA-1 b9f4d332 | works | works | partly | works | works | partly | None |
-| Too Many Types 2 | 1.5.2; SHA-1 3fa8e61e | works | works | partly | works | works | partly | None |
-| Glazed | 9.2.0; SHA-1 e10105d8 | works | works | partly | works | works | partly | None |
-| Emerald Imperium | 1.3.1; SHA-1 1d20091c | works | works | partly | works | works | partly | None |
+| Lazarus | 2.0; SHA-1 7dcdc7e2 | works | works | partly | works | works | works | None |
+| Emerald Seaglass | 3.0; SHA-1 b9f4d332 | works | works | partly | works | works | works | None |
+| Too Many Types 2 | 1.5.2; SHA-1 3fa8e61e | works | works | partly | works | works | works | None |
+| Glazed | 9.2.0; SHA-1 e10105d8 | works | works | partly | works | works | works | None |
+| Emerald Imperium | 1.3.1; SHA-1 1d20091c | works | works | partly | works | works | works | None |
 | Quetzal | English Alpha 9 v0; SHA-1 d0658315 | works | works | partly | works | works | partly | None |
 | Quetzal | Spanish Alpha 9 v0; SHA-1 fe346b5b | works | works | partly | works | works | partly | None |
 | Quetzal | Alpha 9 v1, English and Spanish; SHA-1 c108cec7, ff008b70 | works | works | partly | works | works | partly | None |
@@ -132,13 +132,13 @@ By tab:
 | Elite Redux | 2.65.3b (SHA-1 5b38a681), 2.65.4.1b (2f3e17e5) | works | works | partly | works | works | partly | None |
 | Team Rocket Dragonsden | 1.5; SHA-1 40780347 | works | works | partly | partly | no | partly | None (no `DEX` on Android either) |
 | Team Rocket Dragonsden | 2026 3.0.9 Spanish (BPEE, 32 MB, SHA-1 0d8bdaee) | works | works | partly | works | works | partly | None (read from the app's own data for this build; not yet run on a PC) |
-| Wishes of Tomorrow | 1.2.6; SHA-1 60182b93 | works | works | partly | works | works | partly | None |
-| Petalburg Dynasty | 1.12.2; SHA-1 648c88a4 | works | works | partly | works | works | partly | None |
-| Dreamstone Mysteries | The one release; SHA-1 20e91aec | works | works | partly | works | works | partly | None |
-| Monomyth | 1.0 (SHA-1 ae1c4be9), 1.1 (eb660caf), 1.2 (742e62ff) | works | works | partly | works | works | partly | None. Its `DEX` has `EVOLVE`, `AREA` and `MOVES`, and its guide reads its trainers' teams and wild tables |
+| Wishes of Tomorrow | 1.2.6; SHA-1 60182b93 | works | works | partly | works | works | partly | `GUIDE` has `HERE` (with items and people) and `WHERE IS`, but no `NEXT BOSS`: its story doesn't give out badges in a fixed order |
+| Petalburg Dynasty | 1.12.2; SHA-1 648c88a4 | works | works | partly | works | works | partly | `GUIDE` has `HERE` (with items and people) and `WHERE IS`, but no `NEXT BOSS`: its story doesn't give out badges in a fixed order |
+| Dreamstone Mysteries | The one release; SHA-1 20e91aec | works | works | partly | works | works | works | None |
+| Monomyth | 1.0 (SHA-1 ae1c4be9), 1.1 (eb660caf), 1.2 (742e62ff) | works | works | partly | works | works | works | None. Its `DEX` has `EVOLVE`, `AREA` and `MOVES`, and its guide reads its trainers' teams and wild tables |
 | Emerald Rogue | 2.2.1 EX; SHA-1 7600af1f | works | works | works | works | works | no | None (no `GUIDE` on Android either) |
-| SoulGold | 1.1.4, 1.2 (3 builds), 1.2.1 (2 builds) | works | works | partly | works | works | partly | None (its `DEX` was checked on a 1.2.1 cart; the other builds read the app's own tables for them) |
-| R.O.W.E. | 2.1.9.1 Experimental; SHA-1 81bd0f4b | works | works | partly | works | partly | partly | GUIDE has HERE but no NEXT BOSS (its gyms come in any order), as on Android |
+| SoulGold | 1.1.4, 1.2 (3 builds), 1.2.1 (2 builds) | works | works | partly | works | works | works | None (its `DEX` was checked on a 1.2.1 cart; the other builds read the app's own tables for them) |
+| R.O.W.E. | 2.1.9.1 Experimental; SHA-1 81bd0f4b | works | works | partly | works | partly | partly | `GUIDE` has `HERE` (with items and people) and `WHERE IS`, but no `NEXT BOSS`: its gyms come in any order and pick their teams as you go |
 
 ## Only on the desktop for now
 
@@ -154,7 +154,7 @@ their row says so; the Game Boy carts say which tabs they get.
 | Ceruleum | 1.1.1, both builds | `PARTY`, `BAG`, `BATTLE` with the foe's team, place names |
 | RecordKeepers | 1.2.1 | `PARTY`, `BAG`, place names |
 | Oops All Eevees! | 1.3.2 | `PARTY`, `BAG`, `BATTLE` with the foe's team, place names |
-| Aesthetic Red | 1.1 Final | `PARTY`, `BAG`, `BATTLE` with the foe's team, `DEX`, place names (tables read from the ROM by `gen_cfru_tables.py`) |
+| Aesthetic Red | 1.1 Final | `PARTY`, `BAG`, `BATTLE` with the foe's team, `DEX`, `GUIDE` (`HERE` with items and people, `NEXT BOSS`, `WHERE IS`), place names (tables read from the ROM by `gen_cfru_tables.py`) |
 | Emerald, MWisBest's RTC + RNG fix | 1.0 | Everything Emerald gets: it's read as Emerald |
 | Amethyst | 1.4.3 as its download serves it now | Everything the other 1.4.3 build gets |
 | Quetzal | Alpha 9 v1, German v0.17 | Everything the English v1 gets, its names in English |

@@ -914,6 +914,20 @@ val GUIDE_TABLES_ULTRA_VIOLET = GuideTables(
     mapGroups = 0x0872AF04L,
 )
 
+/**
+ * Pokémon Aesthetic Red v1.1 (CFRU with DPE over FireRed rev 0): rev 0's gTrainers (its gyms' eight teams each at 1..80,
+ * mixed-case names; FireRed's League kept), CFRU's 3-byte learnsets at 0x099BAB70, gWildMonHeaders 0x083C9CB8 (its 14
+ * literal-pool words) and gMapGroups 0x083526A8, rev 0's; FireRed's SaveBlock1 flags / vars. GuideAestheticRed.kt.
+ */
+val GUIDE_TABLES_AESTHETIC_RED = GUIDE_TABLES_ULTRA_VIOLET.copy(
+    learnsets = 0x099BAB70L,
+    learnsetCfru = true,
+    wildHeaders = 0x083C9CB8L,
+    probeName = "Brock",
+    guide = GuideId.AESTHETIC_RED,
+    mapGroups = 0x083526A8L,
+)
+
 /** FireRed Rocket Edition: rev 0's tables and maps, its own story's guide (GuideRocketEdition.kt). */
 val GUIDE_TABLES_ROCKET_EDITION = GUIDE_TABLES_ULTRA_VIOLET.copy(
     wildHeaders = 0x083C9CB8L,
