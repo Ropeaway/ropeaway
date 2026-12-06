@@ -980,7 +980,7 @@ values = { partyMenu = 0x0203B0A0, partyMenuGrid = true, monIconTable = 0x09A217
 
 # Builds of known games and hacks PokeDaisy 1.7.0 reads that the desktop didn't yet (the "Support every game" work).
 # German Quetzal v017, German SoulGold Alpha 1 and Dragonsden v3.1 read their base build's tables. Crestfall, Petalburg
-# Dynasty 1.11.1, German Heart and Soul, Mercury and Super Emerald have no [text.*]: pd_game.c reads their names from the cart
+# Dynasty 1.11.1, German Heart and Soul, Mercury, Super Emerald and Spirits of the Storm have no [text.*]: pd_game.c reads their names from the cart
 # (pd_rom_text.c).
 [config.quetzal_de_v1]
 name = 'QUETZAL_DE_V1'
@@ -1009,6 +1009,10 @@ parts = ['ram', 'foes', 'icons', 'battle', 'engine']
 
 [config.super_emerald]
 name = 'SUPER_EMERALD'
+parts = ['ram', 'foes', 'icons', 'battle', 'engine']
+
+[config.spirits_of_the_storm]
+name = 'SPIRITS_OF_THE_STORM'
 parts = ['ram', 'foes', 'icons', 'battle', 'engine']
 
 [config.petalburg_dynasty]

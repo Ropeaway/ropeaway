@@ -5872,6 +5872,52 @@ val NATIVE_SOULGOLD_V1_2_DE_ALPHA1 = NATIVE_SOULGOLD_V1_2B.copy(
     shinyBelow = 0,
 )
 
+// ---- gamedata/gen3/hacks/spirits_of_the_storm.toml ----
+
+// Spirits of the Storm (pokeemerald-expansion 1.13.1 build, BPEE, 32 MB), SHA-1 a0ebb90257f03fd15c721306c8530f1f8b9b2b52.
+// RAM by literal-pool matching against an expansion 1.13.1 reference build (every symbol unanimous), then checked in a
+// new game played headless: the opening hands over two creatures (gPlayerParty, count 2); a scripted wild battle
+// (setwildbattle through ScriptContext_SetupScript 0x081D81AD) filled gBattleMons with Team Rocket v3's 0x68-byte
+// struct (otId at +0x60, the player's id) and gEnemyParty; the player's object is the first of gObjectEvents, at
+// SaveBlock1's position + 7. The save key sits at SB2+0x44 (money 3000 and the bag counts decode with it).
+val NATIVE_SPIRITS_OF_THE_STORM = NativeConfig(
+    playerParty = 0x02032E6CL,
+    playerPartyCount = 0x02032C0DL,
+    enemyParty = 0x02032C14L,
+    gMain = 0x03006604L,
+    saveBlock1Ptr = 0x03005048L,
+    saveBlock2Ptr = 0x03005044L,
+    encryptionKeyOff = 0x44L,
+    moneyOff = 0x490L,
+    objectEvents = 0x0200168CL,
+    mapHeader = 0x02001BDCL,
+    mapTypeOff = 0x17,
+    bagPockets = 0x02006C44L,
+    bagPocketCount = 5,
+    bagPocketOrder = EMERALD_BAG_POCKET_ORDER,
+    speciesMask = 0x7FF,
+    moveMask = 0x7FF,
+    ppMask = 0x7F,
+    heldItemMask = 0x3FF,
+    battleTypeFlags = 0x0200009CL,
+    battlersCount = 0x020000A0L,
+    battlerPartyIndexes = 0x02000134L,
+    battlerPositions = 0x02000130L,
+    battleMons = 0x02000550L,
+    battleMonLayout = TEAM_ROCKET_V3_BATTLE_MON,
+    eggSpecies = 1525,
+    monIconTable = 0x08693E28L, // gSpeciesInfo[0].iconSprite (gSpeciesInfo 0x08693DC0)
+    monIconStride = 0x104,
+    monIconPaletteIndices = 0x08693E4AL,
+    monPalIdxStride = 0x104,
+    monPalIdxMask = 0x07,
+    monIconPaletteTable = 0x08C21E8CL,
+    itemIconTable = 0x08650878L, // gItemsInfo[0].iconPic (gItemsInfo 0x08650854)
+    itemIconStride = 0x2C,
+    itemPalCompressed = false,
+    itemDescs = ItemDescTable(0x08650854L, 0x2C, 12, count = 829),
+)
+
 // ---- gamedata/gen3/hacks/super_emerald.toml ----
 
 // Super Emerald (pokeemerald-expansion 1.18.0 build, BPEE, 32 MB), SHA-1 80f332149fe0ea543ff79f091163a5fdee19a60b.

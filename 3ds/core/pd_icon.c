@@ -216,7 +216,13 @@ static bool decode(const struct pd_game* g, int species, bool shiny, uint32_t* o
     }
     if (!cfg || !cfg->monIconTable || species <= 0) return false;
     if (species == PD_SPECIES_EGG) species = cfg->eggSpecies ? cfg->eggSpecies : 412;
-    else if (species >= (cfg->speciesCount ? cfg->speciesCount : cfg->eggSpecies ? cfg->eggSpecies + 1 : 412)) return false;
+    else {
+        // The icon table runs up to the egg's entry, even where the config's dex (speciesCount) stops at retail's 412
+        // (Crestfall, Petalburg Dynasty, Super Emerald...).
+        int limit = cfg->speciesCount ? cfg->speciesCount : 412;
+        if (cfg->eggSpecies + 1 > limit) limit = cfg->eggSpecies + 1;
+        if (species >= limit) return false;
+    }
     uint32_t stride = (uint32_t) (cfg->monIconStride ? cfg->monIconStride : 4);
     uint32_t idxStride = (uint32_t) (cfg->monPalIdxStride ? cfg->monPalIdxStride : 1);
     uint8_t w[4], idx;

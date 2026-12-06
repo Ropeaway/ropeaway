@@ -573,6 +573,7 @@ static const struct {
     {"9c0100b78a76b1e71a14571239ff369cd8a6aeea", &pd_rom_text_petalburg_dynasty},
     {"f86c0228dd40a8408b5fb98f14dbd8db1cbc4007", &pd_rom_text_mercury},
     {"80f332149fe0ea543ff79f091163a5fdee19a60b", &pd_rom_text_super_emerald},
+    {"a0ebb90257f03fd15c721306c8530f1f8b9b2b52", &pd_rom_text_spirits_of_the_storm},
 };
 
 // The KNOWN_ROMS with Epsilon Emerald's packed bag (pd_snapshot.c's read_packed_bag; pd_packed_bag_gen.c's tables):
@@ -822,6 +823,8 @@ static const struct known_rom KNOWN_ROMS[] = {
     // Hacks only the desktop reads (gamedata/gen3/hacks/<name>.toml says how each was mapped).
     {"80f332149fe0ea543ff79f091163a5fdee19a60b", &PD_CONFIG_SUPER_EMERALD, PD_GAME_EMERALD, "Pokémon Super Emerald",
      PD_GUIDE_NONE},
+    {"a0ebb90257f03fd15c721306c8530f1f8b9b2b52", &PD_CONFIG_SPIRITS_OF_THE_STORM, PD_GAME_EMERALD,
+     "Pokémon Spirits of the Storm", PD_GUIDE_NONE},
     {NULL, NULL, PD_GAME_NONE, NULL, PD_GUIDE_NONE},
 };
 
