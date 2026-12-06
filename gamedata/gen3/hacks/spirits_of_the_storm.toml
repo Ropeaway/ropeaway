@@ -1,0 +1,42 @@
+# Spirits of the Storm (pokeemerald-expansion 1.13.1 build, BPEE, 32 MB), SHA-1 a0ebb90257f03fd15c721306c8530f1f8b9b2b52.
+# RAM by literal-pool matching against an expansion 1.13.1 reference build (every symbol unanimous), then checked in a
+# new game played headless: the opening hands over two creatures (gPlayerParty, count 2); a scripted wild battle
+# (setwildbattle through ScriptContext_SetupScript 0x081D81AD) filled gBattleMons with Team Rocket v3's 0x68-byte
+# struct (otId at +0x60, the player's id) and gEnemyParty; the player's object is the first of gObjectEvents, at
+# SaveBlock1's position + 7. The save key sits at SB2+0x44 (money 3000 and the bag counts decode with it).
+[config.spirits_of_the_storm]
+playerParty = 0x02032E6C
+playerPartyCount = 0x02032C0D
+enemyParty = 0x02032C14
+gMain = 0x03006604
+saveBlock1Ptr = 0x03005048
+saveBlock2Ptr = 0x03005044
+encryptionKeyOff = 0x44
+moneyOff = 0x490
+objectEvents = 0x0200168C
+mapHeader = 0x02001BDC
+mapTypeOff = 0x17
+bagPockets = 0x02006C44
+bagPocketCount = 5
+bagPocketOrder = 'EMERALD_BAG_POCKET_ORDER'
+speciesMask = 0x7FF
+moveMask = 0x7FF
+ppMask = 0x7F
+heldItemMask = 0x3FF
+battleTypeFlags = 0x0200009C
+battlersCount = 0x020000A0
+battlerPartyIndexes = 0x02000134
+battlerPositions = 0x02000130
+battleMons = 0x02000550
+battleMonLayout = 'TEAM_ROCKET_V3_BATTLE_MON'
+eggSpecies = 1525
+monIconTable = 0x08693E28 # gSpeciesInfo[0].iconSprite (gSpeciesInfo 0x08693DC0)
+monIconStride = 0x104
+monIconPaletteIndices = 0x08693E4A
+monPalIdxStride = 0x104
+monPalIdxMask = 0x07
+monIconPaletteTable = 0x08C21E8C
+itemIconTable = 0x08650878 # gItemsInfo[0].iconPic (gItemsInfo 0x08650854)
+itemIconStride = 0x2C
+itemPalCompressed = false
+itemDescs = { base = 0x08650854, stride = 0x2C, descOff = 12, count = 829 }

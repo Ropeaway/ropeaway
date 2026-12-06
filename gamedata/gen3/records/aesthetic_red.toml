@@ -1,0 +1,28 @@
+# Gen 3 records (Pokémon Aesthetic Red v1.1 Final, sha1 df958f9d…; CFRU with DPE over FireRed 1.0 rev 0): its Pokédex for
+# the desktop companion (gamedata/targets/3ds.toml) and the app's NATIVE_AESTHETIC_RED. The format and the
+# commands: gamedata/README.md.
+
+# Every table through FireRed 1.0's literal pools (each pool word the same in all of its refs): gPokedexEntries 0x099CB7D4
+# (8 refs; 0x24-byte entries by national number: No1 "Seed", No25 "Mouse", No898 "King"), gMonFrontPicTable 0x099B3E30
+# (28), gMonPaletteTable 0x099C8DFC (5), gBaseStats 0x099786A0 (56; DPE's hidden ability at +0x1A, as Sword and Shield),
+# the species-to-national table 0x099D7C34 (2: Treecko, species 277, is No252; species 1267 No892), gAbilityNames
+# 0x094A7AAC (4), gEvolutionTable 0x0998B060 (5; CFRU's 16 per species). DPE's 1268 species and one National list,
+# Sword and Shield's shape (same engine); retail's footprints are dropped there too.
+[record.POKEDEX_AESTHETIC_RED]
+schema = 'gen3_pokedex'
+entries = 0x099CB7D4
+frontPics = 0x099B3E30
+palettes = 0x099C8DFC
+speciesInfo = 0x099786A0
+speciesToNational = 0x099D7C34
+abilityNames = 0x094A7AAC
+footprints = 0
+hiddenAbilityOff = 0x1A
+categorySuffix = 'Pokémon'
+speciesCount = 1268
+nationalCount = 898
+regionalCount = 898
+regionName = 'none'
+flags = 'CFRU_DEX_FLAGS'
+nationalMagicOff = -1
+evoLayout = { kotlin = 'EvoLayout(EvoScheme.CFRU, table = 0x0998B060L, perMon = 16)' }

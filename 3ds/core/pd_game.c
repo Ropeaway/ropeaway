@@ -572,6 +572,8 @@ static const struct {
     {"42ea70a45ab67dd4c4ed5629eff7f13404b7650d", &pd_rom_text_crestfall},
     {"9c0100b78a76b1e71a14571239ff369cd8a6aeea", &pd_rom_text_petalburg_dynasty},
     {"f86c0228dd40a8408b5fb98f14dbd8db1cbc4007", &pd_rom_text_mercury},
+    {"80f332149fe0ea543ff79f091163a5fdee19a60b", &pd_rom_text_super_emerald},
+    {"a0ebb90257f03fd15c721306c8530f1f8b9b2b52", &pd_rom_text_spirits_of_the_storm},
 };
 
 // The KNOWN_ROMS with Epsilon Emerald's packed bag (pd_snapshot.c's read_packed_bag; pd_packed_bag_gen.c's tables):
@@ -609,6 +611,10 @@ static const struct known_rom KNOWN_ROMS[] = {
      PD_GUIDE_NONE},
     {"6650b2f7f2b7aa0c880061e0e362bbdb9ab999c6", &PD_CONFIG_EMERALD, PD_GAME_EMERALD, "Pokémon Delta Emerald (unverified)",
      PD_GUIDE_NONE},
+    // Emerald Wally Version: Emerald edited in place, every name / stats / moves / items / wild table at retail's address
+    // and unchanged; its trainers' teams and some maps are its own, so no GUIDE. Checked on an Emerald save it boots.
+    {"8e877dc2a47e8c3eea1b56fac3a8ca3dd05dde46", &PD_CONFIG_EMERALD, PD_GAME_EMERALD, "Pokémon Emerald Wally Version",
+     PD_GUIDE_NONE},
     {"186449f6208675af4d8cfe4ace5afbf5186cea6d", &PD_CONFIG_SAPPHIRE, PD_GAME_EMERALD, "Pokémon Royal Sapphire (unverified)",
      PD_GUIDE_NONE},
     {"cbd71af65ee3dcd53280a6a12014bfb11e8f626a", &PD_CONFIG_EMERALD_LEGACY, PD_GAME_EMERALD, "Pokémon Emerald Legacy",
@@ -623,6 +629,8 @@ static const struct known_rom KNOWN_ROMS[] = {
      PD_GUIDE_ORANGE_ISLANDS},
     {"d2e3800e69e44c9649c3d9a15dc1cd12c1d90501", &PD_CONFIG_ORANGE_ISLANDS, PD_GAME_FIRERED, "Pokémon Orange Islands",
      PD_GUIDE_ORANGE_ISLANDS},
+    {"cc3032ac4fa45bb475c29ad5d2d6dbbaeee71ebd", &PD_CONFIG_LIQUID_CRYSTAL, PD_GAME_FIRERED, "Pokémon Liquid Crystal",
+     PD_GUIDE_NONE},
     {"3b6c51d8fb6b513bdd01b7bda3ed8965bc985d58", &PD_CONFIG_ULTRA_VIOLET, PD_GAME_FIRERED, "Pokémon Ultra Violet",
      PD_GUIDE_ULTRA_VIOLET},
     // PokeDaisy 1.7.0's list: FireRed rev 0 edited in place (Clover's header says BPEE, its code is FireRed's) and Rhythm (CFRU).
@@ -818,6 +826,11 @@ static const struct known_rom KNOWN_ROMS[] = {
     {"9c0100b78a76b1e71a14571239ff369cd8a6aeea", &PD_CONFIG_PETALBURG_DYNASTY, PD_GAME_EMERALD, "Pokémon Petalburg Dynasty",
      PD_GUIDE_NONE},
     {"f86c0228dd40a8408b5fb98f14dbd8db1cbc4007", &PD_CONFIG_MERCURY_DE_B28, PD_GAME_FIRERED, "Pokémon Mercury", PD_GUIDE_NONE},
+    // Hacks only the desktop reads (gamedata/gen3/hacks/<name>.toml says how each was mapped).
+    {"80f332149fe0ea543ff79f091163a5fdee19a60b", &PD_CONFIG_SUPER_EMERALD, PD_GAME_EMERALD, "Pokémon Super Emerald",
+     PD_GUIDE_NONE},
+    {"a0ebb90257f03fd15c721306c8530f1f8b9b2b52", &PD_CONFIG_SPIRITS_OF_THE_STORM, PD_GAME_EMERALD,
+     "Pokémon Spirits of the Storm", PD_GUIDE_NONE},
     {NULL, NULL, PD_GAME_NONE, NULL, PD_GUIDE_NONE},
 };
 

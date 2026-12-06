@@ -8,6 +8,7 @@ tables (ActiveTables' `fireRedHack`, a `HackText`).
     scripts/gen_firered_hack_tables.py ash_gray <Pokemon Ash Gray (v4.5.3).gba> <Pokemon Ash Gray Fork Bug Fix (v1.0).gba> <firered-rev0.gba>
     scripts/gen_firered_hack_tables.py ghost_grey <Pokemon Ghost Grey (v1.0.1).gba> <(v1.0.2).gba> <(v1.0.4).gba> <firered-rev0.gba>
     scripts/gen_firered_hack_tables.py odyssey <Pokemon Odyssey (v4.1.1).gba> <firered-rev0.gba>
+    scripts/gen_firered_hack_tables.py liquid_crystal <Pokemon Liquid Crystal.gba> <firered-rev0.gba>
     scripts/gen_firered_hack_tables.py lets_go <Pokemon Let's Go Pikachu.gba> <... (Translation Only).gba>
         <Pokemon Let's Go Eevee.gba> <... (Translation Only).gba> <firered-rev0.gba>
 
@@ -41,6 +42,10 @@ Pokémon Odyssey v4.1.1 (32 MB, runs as its own GameKind.ODYSSEY, not FIRERED: A
 and rewrites ~120 species slots (its regional forms and newer species: ROAR. MOON 234, TLACHTGA 404 ...);
 its moves (to 477) and gTypeEffectiveness are repointed. Type 9 (FireRed's "???") is AETHER (GitHub #206:
 its CUBONE is GROUND / AETHER, shown as Fairy before). Mixed case.
+
+Pokémon Liquid Crystal (16 MB) keeps every rev 0 table in place but sMapNames (its Johto / Kanto sections, 0x082C8980) and
+rewrites them in mixed case (`ownCase`): a few species slots past 251 (TURTWIG 252 ...), Johto's key items and apricorns,
+its own region map (`ownRegionMap`).
 
 Pokémon Let's Go Pikachu / Eevee (Kevin Pokefan, English translation; 32 MB, no version in the game) sits on Rocket Edition's
 moves (to 510, FAIRY 23, ability names 0x08950000) and grew the species to 987 ids: gSpeciesNames 0x08A000E8, gBaseStats
@@ -93,6 +98,11 @@ GAMES = {
         label="Pokemon Odyssey v4.1.1", out="OdysseyGen.kt", name="Odyssey",
         sha1s=["8745ddbdbfadf6abaf66de4e9055923b62eb4668"], own_case=True, own_region_map=True, moves_count=478,
         type_names_app={9: "Aether"},
+    ),
+    "liquid_crystal": dict(
+        label="Pokemon Liquid Crystal", out="LiquidCrystalGen.kt", name="LiquidCrystal",
+        sha1s=["cc3032ac4fa45bb475c29ad5d2d6dbbaeee71ebd"], own_case=True, own_region_map=True, moves_count=355,
+        type_names_app={},
     ),
     "lets_go": dict(
         label="Pokemon Let's Go Pikachu / Eevee", out="LetsGoGen.kt", name="LetsGoPikachu",
@@ -300,6 +310,9 @@ def block(key, g, base, h, suffix, what):
         assert sp[104] == "Cubone" and ty[104] == (4, 9) and sp[234] == "Roar. Moon" and sp[404] == "Tlachtga"
         assert new_types == {9: "Aether"} and mv[477] == ("Twineedle", 6, 60) and 478 not in mv and it[1] == "Master Ball"
         assert chart[409] != 100 or chart[904] != 100
+    elif key == "liquid_crystal":
+        assert sp[1] == "Bulbasaur" and sp[252] == "Turtwig" and it[51] == "SLOPOKETAIL" and ms[99] == "OLIVINE CITY"
+        assert mv[354] == ("Psycho Boost", 14, 140) and chart is None and not new_types
     else:
         assert gr and chart[1304] == 50 and it[349] == "Gs Ball" and ms[143] == "Valencia Island"
         assert not new_types

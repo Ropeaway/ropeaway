@@ -1,0 +1,9 @@
+# Gen 3 configs (hacks). The format and the commands: gamedata/README.md.
+
+# Pokémon Liquid Crystal (16 MB, BPRE rev 0, sha1 cc3032ac…): FireRed 1.0 edited in place, no source. Every table
+# but the map names sits at rev 0's address (LiquidCrystalGen.kt, gen_firered_hack_tables.py), and the RAM is rev 0's:
+# checked in a new game played headless (party, bag, money, map section, a scripted wild battle and its foe).
+[config.liquid_crystal]
+base = 'firered_rev0'
+enemyParty = 0x0202402C
+battlerPartyIndexes = 0x02023BCE
