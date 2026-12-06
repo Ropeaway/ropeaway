@@ -523,6 +523,22 @@ static bool art_save_main(const char *stem, const char *data, size_t len) {
   if (!f)
     return false;
   int n = art_files(home, g.name, f, 256);
+  // Named as the player names this game's pictures already ("Pokemon - Emerald.jpg"), else by the game's name.
+  int own = -1;
+  for (int i = 0; i < n; i++)
+    if (own < 0 || (!f[i].num && f[own].num))
+      own = i;
+  if (own >= 0) {
+    char name[300];
+    snprintf(name, sizeof name, "%s", f[own].name);
+    char *cut = strrchr(name, '.');
+    if (cut)
+      *cut = 0;
+    if (f[own].num && (cut = strrchr(name, ' ')) != NULL)
+      *cut = 0; // "Name 2" -> "Name"
+    if (*name)
+      snprintf(base, sizeof base, "%s", name);
+  }
   bool ok = art_shift_main(home, base, f, n);
   free(f);
   char to[1500];
@@ -970,8 +986,12 @@ static bool tried(const struct boxart_game *g) {
   if (style != BOXART_STYLE_BOX && (*key || can_generate(g))) { // TALL: looked for that shape, or has it
     bool shaped;
     char now[1500];
+    // A picture of the player's own in the folder doesn't count unless it has this shape (or was picked under this
+    // style): the list says TALL looks for tall art for each game with none, and the box stays as an alternate.
     path_of(path, sizeof path, stem, STYLE_KINDS[style]);
-    if (!pocket_exists(path) && !boxart_has_custom(stem) &&
+    char custom[1400];
+    path_of(custom, sizeof custom, stem, "custom");
+    if (!pocket_exists(path) && !pocket_exists(custom) &&
         !(art_styled_path(stem, style, now, sizeof now, &shaped) && shaped))
       return false;
   }
@@ -1080,6 +1100,16 @@ static void forget_base(const char *name, void *dir) {
   }
 }
 
+/* A "no tall art found" mark from before 1.86.0: TALL looks once more, and can make a GBA game's cover now. */
+static void forget_no_tall(const char *name, void *dir) {
+  size_t n = strlen(name);
+  if (n > 10 && !strcmp(name + n - 10, ".none-tall")) {
+    char path[1400];
+    snprintf(path, sizeof path, "%s/%s", (const char *)dir, name);
+    pocket_remove(path);
+  }
+}
+
 void boxart_init(const char *data) {
   snprintf(root, sizeof root, "%s", data);
   char dir[1100];
@@ -1096,6 +1126,12 @@ void boxart_init(const char *data) {
   snprintf(mark, sizeof mark, "%s/matching-v3", dir);
   if (!pocket_exists(mark)) {
     pocket_list_dir(dir, forget_base, dir);
+    write_file(mark, "", 0);
+  }
+  // 1.86.0 makes covers for GBA games with no tall art, but marks from before said "none": forgotten, once.
+  snprintf(mark, sizeof mark, "%s/generated-covers", dir);
+  if (!pocket_exists(mark)) {
+    pocket_list_dir(dir, forget_no_tall, dir);
     write_file(mark, "", 0);
   }
   snprintf(dir, sizeof dir, "%s/boxart/custom", root);

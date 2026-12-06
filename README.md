@@ -648,7 +648,8 @@ Every change, one line each (a pull request that changes what the fork adds upda
   headless in mGBA (logo cut out and xBRZ-smoothed, the screen blurred behind as the scene), the hero's trainer
   picture from the ROM's table (a hack's own hero), and the base game's box legend as official artwork (downloaded
   once from PokeAPI's sprites into DATA/boxart/official), with light, rays and sparkles. Saved as the game's box art,
-  so a pick or the player's own picture replaces it.
+  so a pick or the player's own picture replaces it. A square picture of the player's own doesn't stop `TALL` looking
+  (it stays as an alternate); new art takes the name the player's pictures already use ("Pokemon - Emerald.jpg").
 - **The game list's bar** keeps its buttons whole: when they leave no room (a big window at a large UI SIZE), the
   PokeDaisy name steps aside and only the daisy shows.
 - **Every spelling of Pokemon** in a file, folder or PC game's title becomes "Pokémon <Title>": any case, the é composed,
