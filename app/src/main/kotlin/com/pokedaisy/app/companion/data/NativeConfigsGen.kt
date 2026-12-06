@@ -5920,6 +5920,7 @@ val NATIVE_SPIRITS_OF_THE_STORM = NativeConfig(
     battleMonLayout = TEAM_ROCKET_V3_BATTLE_MON,
     eggSpecies = 1525,
     pokedex = POKEDEX_SPIRITS_OF_THE_STORM,
+    guideTables = GUIDE_TABLES_SPIRITS_OF_THE_STORM,
     monIconTable = 0x08693E28L, // gSpeciesInfo[0].iconSprite (gSpeciesInfo 0x08693DC0)
     monIconStride = 0x104,
     monIconPaletteIndices = 0x08693E4AL,

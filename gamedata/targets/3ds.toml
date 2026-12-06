@@ -1013,7 +1013,7 @@ parts = ['ram', 'foes', 'icons', 'dex', 'guide', 'battle', 'engine']
 
 [config.spirits_of_the_storm]
 name = 'SPIRITS_OF_THE_STORM'
-parts = ['ram', 'foes', 'icons', 'dex', 'battle', 'engine']
+parts = ['ram', 'foes', 'icons', 'dex', 'guide', 'battle', 'engine']
 
 [config.liquid_crystal]
 name = 'LIQUID_CRYSTAL'

@@ -166,7 +166,7 @@ their row says so; the Game Boy carts say which tabs they get.
 | Super Emerald | expansion 1.18 build | `PARTY`, `BAG`, `DEX`, `GUIDE` (`HERE` and `WHERE IS`), `BATTLE` with the foe's team, place names, its names read from the game |
 | Liquid Crystal | the build in circulation | `PARTY`, `BAG`, `MAP` (its Kanto and Johto), `BATTLE` with the foe's team, place names |
 | Emerald Wally Version | the build in circulation | `PARTY`, `DEX`, `MAP`, `BAG`, `BATTLE` as Emerald has them, no `GUIDE` |
-| Spirits of the Storm | expansion 1.13.1 build | `PARTY`, `BAG`, `DEX`, `BATTLE` with the foe's team, place names, its names read from the game |
+| Spirits of the Storm | expansion 1.13.1 build | `PARTY`, `BAG`, `DEX`, `GUIDE` (`HERE` and `WHERE IS`), `BATTLE` with the foe's team, place names, its names read from the game |
 | Mercury | DE Beta 28 | `PARTY`, `BAG`, `BATTLE` with the foe's team, place names, its names read from the game |
 | Clover | 1.3.3 | `PARTY`, `BAG`, `BATTLE` with the foe's team, `DEX`, place names |
 | Elysium | 2.5.0 Part A and Part B | `PARTY`, `BAG`, `BATTLE` with the foe's team, place names, `DEX` on Part A |

@@ -572,6 +572,36 @@ val GUIDE_TABLES_SUPER_EMERALD_TRAINER_MON: TrainerMonLayout by lazy {
     )
 }
 
+// Spirits of the Storm's GUIDE (GuideSpiritsOfTheStorm.kt), HERE and WHERE IS: gTrainers' NORMAL array 0x084149FC
+// (expansion 1.13's 0x30-byte records, an 11-byte name at +0x17, the party size a byte at +0x24; 265 is ROXANNE as in
+// expansion; its EASY array before it, 37 literal-pool words at 0x08404A9C), learnsets from gSpeciesInfo's
+// levelUpLearnset pairs, gWildMonHeaders 0x08D960A4, gMapGroups 0x08E68C90 (38 groups). SaveBlock1's flags / vars at
+// +0x1218 / +0x1344 (the literal pools of GetFlagPointer / GetVarPointer).
+val GUIDE_TABLES_SPIRITS_OF_THE_STORM: GuideTables by lazy {
+    GuideTables(
+        trainers = 0x084149FCL,
+        learnsets = 0x08693E54L, // gSpeciesInfo[0].levelUpLearnset
+        learnsetStride = 0x104,
+        learnsetPairs = true,
+        wildHeaders = 0x08D960A4L,
+        sb1FlagsOff = 0x1218L,
+        sb1VarsOff = 0x1344L,
+        flagBytes = 0x12C,
+        probeTrainer = 265,
+        probeName = "ROXANNE",
+        guide = GuideId.SPIRITS_OF_THE_STORM,
+        trainerStride = 0x30,
+        trainerNameOff = 0x17,
+        trainerNameLen = 11,
+        trainerSizeOff = 0x24,
+        trainerPartyOff = 8,
+        trainerMon = GUIDE_TABLES_SUPER_EMERALD_TRAINER_MON,
+        wildSets = 4,
+        wildSet = 0,
+        mapGroups = 0x08E68C90L,
+    )
+}
+
 // ---- gamedata/gen3/records/firered.toml ----
 
 // FireRed's own gBagPockets[] index order (item.c: gBagPockets[POCKET_X-1] =
