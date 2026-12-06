@@ -15025,19 +15025,31 @@ const struct pd_area_thing pd_areas_modern_emerald[] = {
 const int pd_areas_modern_emerald_count = 414;
 
 static const struct pd_guide_entry pd_guide_super_emerald_p0_s0[] = {
-    { "Where does this guide come from?", "HERE lists the wild POKéMON, items and gifts of the place you're in, read from the game itself.", NULL, PD_HAVE_NONE, { 0, 0, 0 }, NULL, 0 },
-    { "Why is there no NEXT BOSS page?", "This game's trainer teams aren't read yet, so there's no boss to show next.", NULL, PD_HAVE_NONE, { 0, 0, 0 }, NULL, 0 },
+    { "Where does this guide come from?", "HERE lists the wild POKéMON, items and gifts of the place you're in, and NEXT BOSS the gym leaders' and the League's teams, all read from the game itself.", NULL, PD_HAVE_NONE, { 0, 0, 0 }, NULL, 0 },
 };
 static const struct pd_guide_section pd_guide_super_emerald_p0[] = {
-    { "THIS GUIDE", NULL, pd_guide_super_emerald_p0_s0, 2, 0 },
+    { "THIS GUIDE", NULL, pd_guide_super_emerald_p0_s0, 1, 0 },
 };
 static const struct pd_guide_page pd_guide_super_emerald_pages[] = {
     { "TIPS", pd_guide_super_emerald_p0, 1 },
 };
 static const struct pd_boss pd_guide_super_emerald_bosses[] = {
+    { "LEADER ROXANNE", "RUSTBORO CITY GYM", 0x867, PD_BOSS_FIXED, 265, 0, NULL, NULL, NULL, .region = 0 },
+    { "LEADER BRAWLY", "DEWFORD TOWN GYM", 0x868, PD_BOSS_FIXED, 266, 0, NULL, NULL, NULL, .region = 0 },
+    { "LEADER WATTSON", "MAUVILLE CITY GYM", 0x869, PD_BOSS_FIXED, 267, 0, NULL, NULL, NULL, .region = 0 },
+    { "LEADER FLANNERY", "LAVARIDGE TOWN GYM", 0x86A, PD_BOSS_FIXED, 268, 0, NULL, NULL, NULL, .region = 0 },
+    { "LEADER NORMAN", "PETALBURG CITY GYM", 0x86B, PD_BOSS_FIXED, 269, 0, NULL, NULL, NULL, .region = 0 },
+    { "LEADER WINONA", "FORTREE CITY GYM", 0x86C, PD_BOSS_FIXED, 270, 0, NULL, NULL, NULL, .region = 0 },
+    { "LEADERS TATE AND LIZA", "MOSSDEEP CITY GYM", 0x86D, PD_BOSS_FIXED, 271, 0, NULL, NULL, NULL, .region = 0 },
+    { "LEADER WALLACE", "SOOTOPOLIS CITY GYM", 0x86E, PD_BOSS_FIXED, 272, 0, NULL, NULL, NULL, .region = 0 },
+    { "ELITE FOUR SIDNEY", "POKéMON LEAGUE", 0x4FB, PD_BOSS_FIXED, 261, 0, NULL, NULL, NULL, .region = 0 },
+    { "ELITE FOUR PHOEBE", "POKéMON LEAGUE", 0x4FC, PD_BOSS_FIXED, 262, 0, NULL, NULL, NULL, .region = 0 },
+    { "ELITE FOUR GLACIA", "POKéMON LEAGUE", 0x4FD, PD_BOSS_FIXED, 263, 0, NULL, NULL, NULL, .region = 0 },
+    { "ELITE FOUR DRAKE", "POKéMON LEAGUE", 0x4FE, PD_BOSS_FIXED, 264, 0, NULL, NULL, NULL, .region = 0 },
+    { "CHAMPION STEVEN", "POKéMON LEAGUE", 0x864, PD_BOSS_FIXED, 335, 0, NULL, NULL, NULL, .region = 0 },
 };
 const struct pd_guide pd_guide_super_emerald = {
-    pd_guide_super_emerald_pages, 1, pd_guide_super_emerald_bosses, 0, false, 0, 0, .regionOf = NULL,
+    pd_guide_super_emerald_pages, 1, pd_guide_super_emerald_bosses, 13, false, 0, 0, .regionOf = NULL,
 };
 
 const struct pd_area_thing pd_areas_super_emerald[] = {

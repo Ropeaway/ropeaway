@@ -197,6 +197,14 @@ kotlin = 'Int'
 type = 'int'
 default = -1
 
+# The party size is a 3-bit field in the size byte, this many bits up (pokeemerald-expansion 1.18's
+# `u16 ...:12, partySize:3` packed beside the encounter music: Super Emerald's byte 0x1F, shift 5);
+# 0 = the whole byte.
+[field.trainerSizeShift]
+kotlin = 'Int'
+type = 'int'
+default = 0
+
 # Maps (group << 8 | num) with more than one wild header back to back, and the var whose value picks one:
 # GetCurrentMapWildMonHeaderId's `i += VarGet(VAR_*_WILD_SET)` after the map's first header (Emerald Legacy).
 [field.wildSetVars]

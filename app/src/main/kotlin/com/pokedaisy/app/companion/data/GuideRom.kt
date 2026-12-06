@@ -80,6 +80,9 @@ data class GuideTables(
      * nibble and the normal one's in the low (Recharged Yellow); -1 = none. A trainer id or'd with
      * 1 << [TRAINER_TABLE_SHIFT] reads it. */
     val trainerHardPartyOff: Int = -1,
+    /** The party size is a 3-bit field in the size byte, this many bits up (pokeemerald-expansion 1.18's packed
+     * partySize: Super Emerald); 0 = the whole byte. */
+    val trainerSizeShift: Int = 0,
     /** Maps (group << 8 | num) with more than one wild header back to back, and the var whose value picks one:
      * GetCurrentMapWildMonHeaderId's `i += VarGet(VAR_*_WILD_SET)` after the map's first header (Emerald Legacy). */
     val wildSetVars: Map<Int, Int> = emptyMap(),
@@ -407,7 +410,7 @@ object GuideRomSource {
                 ?.takeIf { it[0].toInt() != 0 || u32le(it, t.trainerPartyOff) != 0L }
                 ?: rd(t.trainers + local * t.trainerStride, t.trainerStride)
             val flags = rec[0].toInt() and 0xFF
-            val sizeByte = rec[t.trainerSizeOff].toInt() and 0xFF
+            val sizeByte = (rec[t.trainerSizeOff].toInt() and 0xFF).let { if (t.trainerSizeShift > 0) (it shr t.trainerSizeShift) and 7 else it }
             val hard = t.trainerHardPartyOff >= 0 && id shr TRAINER_TABLE_SHIFT == 1
             val size = when {
                 t.trainerHardPartyOff < 0 -> sizeByte

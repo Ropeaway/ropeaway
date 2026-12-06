@@ -177,7 +177,7 @@ Game Boy, Game Boy Color, GBA or DS game still plays, as `PLAY ONLY`.
 | Team Rocket Dragonsden | 2026 3.1 (Spanish) | GBA | ROM hack | — | ◐ PARTLY: GUIDE has wild creatures only | Not yet |
 | Petalburg Dynasty | 1.11.1 | GBA | ROM hack | — | ◐ PARTLY: party, bag, battle, names from the cart, no DEX or GUIDE | Not yet |
 | Crestfall | 2.0.0 | GBA | ROM hack | — | ◐ PARTLY: party, bag, battle, names from the cart, no DEX or GUIDE | Not yet |
-| Super Emerald | expansion 1.18 build | GBA | ROM hack | — | ◐ PARTLY: party, bag, battle, dex, guide (HERE, WHERE IS), names from the cart, no NEXT BOSS | Not yet |
+| Super Emerald | expansion 1.18 build | GBA | ROM hack | — | ◐ PARTLY: party, bag, battle, dex, guide (HERE, WHERE IS, NEXT BOSS), names from the cart | Not yet |
 | Spirits of the Storm | expansion 1.13.1 build | GBA | ROM hack | — | ◐ PARTLY: party, bag, battle, dex, guide (HERE, WHERE IS), names from the cart, no NEXT BOSS | Not yet |
 | Liquid Crystal | the build in circulation | GBA | ROM hack | — | ◐ PARTLY: party, bag, battle, map, place names, no DEX or GUIDE | Not yet |
 | Emerald Wally Version | the build in circulation | GBA | ROM hack | — | ◐ PARTLY: Emerald's tabs, no GUIDE (its trainers are its own) | Not yet |
@@ -237,8 +237,11 @@ Every change, one line each (a pull request that changes what the fork adds upda
   compressed (`rlfast`) form. Both get a DEX too: every entry's page, picture, stats and abilities from the cart, the
   game's own seen / caught marks, and the Hoenn / National switch. Both get a GUIDE too: HERE's wild POKéMON, items
   and gifts and WHERE IS, read from their maps (`gen_guide_areas_emerald_rom.py super_emerald` /
-  `spirits_of_the_storm`), with no NEXT BOSS yet (Super Emerald's team sizes aren't read; Spirits of the Storm's trainer
-  list is reordered).
+  `spirits_of_the_storm`). Super Emerald's has NEXT BOSS too (its gyms' and League's teams from the cart, its packed
+  team size read by `trainerSizeShift`); Spirits of the Storm's doesn't yet (its trainer list is reordered).
+- **NEXT BOSS's level-up moves** (for a trainer the game gives no moves) and EDIT SAVE's move list read the right
+  learnset on hacks that keep it in their species records (Super Emerald, Spirits of the Storm, Petalburg Dynasty,
+  Wishes of Tomorrow, Team Rocket Dragonsden 3): the desktop used to step 4 bytes per species instead of the record's size.
 - **Liquid Crystal gets the companion** on the desktop: FireRed's RAM, its own names, types and Johto place names from
   `gen_firered_hack_tables.py` (`LiquidCrystalGen.kt`). Its MAP shows its own Kanto and Johto screens, read from the
   cart with each place where the game draws it.

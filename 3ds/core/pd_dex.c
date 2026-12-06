@@ -30,7 +30,7 @@ static uint32_t u32(const uint8_t* p) {
 int pd_level_moves(const struct pd_game* g,int species,struct pd_level_move* out,int capacity){
     const struct pd_config* cfg=g->cfg;
     if(!cfg || !cfg->learnsets || species<=0)return 0;
-    const uint8_t* ptr=pd_rom_at(g,pd_modern_emerald_learnsets(g,cfg->learnsets)+(uint32_t)species*4,4);
+    const uint8_t* ptr=pd_rom_at(g,pd_modern_emerald_learnsets(g,cfg->learnsets)+(uint32_t)species*(uint32_t)(cfg->learnsetStride?cfg->learnsetStride:4),4);
     if(!ptr)return 0;
     const uint32_t at=u32(ptr);
     const int stride=cfg->learnsetPairs?4:cfg->learnsetCfru?3:2;
