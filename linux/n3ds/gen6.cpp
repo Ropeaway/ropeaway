@@ -1,5 +1,6 @@
 // GPL-3.0. See gen6.h.
 #include "gen6.h"
+#include "gen6_icons.h"
 
 #include <algorithm>
 #include <cstring>
@@ -33,9 +34,9 @@ std::string utf16(const uint8_t* p, size_t n) {
 
 // The save's language (1 Japanese, 2 English, 3 French, 4 Italian, 5 German, 7 Spanish, 8 Korean) to its archive.
 const Gen6Layout GEN6_XY{Gen6Layout::XY, {-1, 3, 4, 5, 6, 7, -1, 8, 9}, 80, 13, 96, 72, "a/2/1/2", false, "a/2/1/8",
-                         "a/0/1/2", -1, 721};
+                         "a/0/1/2", -1, 721, "a/0/9/3"};
 const Gen6Layout GEN6_ORAS{Gen6Layout::ORAS, {-1, 2, 3, 4, 5, 6, -1, 7, 8}, 98, 14, 114, 90, "a/1/8/9", true, "a/1/9/5",
-                           "a/0/1/3", -2, 721};
+                           "a/0/1/3", -2, 721, "a/0/9/1"};
 
 std::string Gen6Layout::textArchive(int language) const {
   const int n = language >= 0 && language < int(textArchives.size()) && textArchives[language] >= 0
@@ -192,6 +193,96 @@ std::vector<std::string> text_lines(const std::vector<uint8_t>& f) {
     out.push_back(std::move(s));
   }
   return out;
+}
+
+// ---- icons (Gen6Icons.kt) ----
+
+std::vector<uint8_t> lz11(const std::vector<uint8_t>& in) {
+  if (in.size() < 4 || in[0] != 0x11) return {};
+  size_t size = in[1] | in[2] << 8 | in[3] << 16, at = 4;
+  if (!size) {
+    if (in.size() < 8) return {};
+    size = le32(&in[4]), at = 8;
+  }
+  if (size > (16u << 20)) return {};
+  std::vector<uint8_t> out;
+  out.reserve(size);
+  while (out.size() < size && at < in.size()) {
+    const uint8_t flags = in[at++];
+    for (int bit = 7; bit >= 0 && out.size() < size; bit--) {
+      if (!(flags >> bit & 1)) {
+        if (at >= in.size()) return {};
+        out.push_back(in[at++]);
+        continue;
+      }
+      if (at + 1 >= in.size()) return {};
+      const uint8_t b0 = in[at];
+      size_t len, disp;
+      if (b0 >> 4 == 0) {
+        if (at + 2 >= in.size()) return {};
+        len = ((b0 & 0xF) << 4 | in[at + 1] >> 4) + 0x11, disp = ((in[at + 1] & 0xF) << 8 | in[at + 2]) + 1, at += 3;
+      } else if (b0 >> 4 == 1) {
+        if (at + 3 >= in.size()) return {};
+        len = ((b0 & 0xF) << 12 | in[at + 1] << 4 | in[at + 2] >> 4) + 0x111, disp = ((in[at + 2] & 0xF) << 8 | in[at + 3]) + 1, at += 4;
+      } else {
+        len = (b0 >> 4) + 1, disp = ((b0 & 0xF) << 8 | in[at + 1]) + 1, at += 2;
+      }
+      if (disp > out.size()) return {};
+      for (size_t i = 0; i < len && out.size() < size; i++) out.push_back(out[out.size() - disp]);
+    }
+  }
+  return out.size() == size ? out : std::vector<uint8_t>();
+}
+
+std::vector<uint32_t> gen6_icon(const std::vector<uint8_t>& file) {
+  constexpr int W = 40, H = 30;
+  const std::vector<uint8_t> d = !file.empty() && file[0] == 0x11 ? lz11(file) : file;
+  if (d.size() < 4) return {};
+  const uint32_t n = le16(&d[2]);
+  if (!n || n > 256 || d.size() < 4 + 2 * size_t(n)) return {};
+  const bool wide = n > 16;
+  auto c5 = [](uint32_t v) { return (v & 31) * 255 / 31; };
+  std::vector<uint32_t> pal(n);
+  for (uint32_t i = 0; i < n; i++) {
+    const uint32_t v = le16(&d[4 + 2 * i]);
+    pal[i] = v & 1 ? 0xFF000000u | c5(v >> 11) << 16 | c5(v >> 6) << 8 | c5(v >> 1) : 0;
+  }
+  const size_t base = 4 + 2 * size_t(n);
+  std::vector<uint32_t> img(size_t(W) * H, 0);
+  for (int t = 0; t < 32; t++) {
+    const int tx = t % 8 * 8, ty = t / 8 * 8;
+    for (int i = 0; i < 64; i++) {
+      const size_t k = wide ? base + size_t(t) * 64 + size_t(i) : base + size_t(t) * 32 + size_t(i) / 2;
+      const uint32_t byte = k < d.size() ? d[k] : 0;
+      const uint32_t idx = wide ? byte : i & 1 ? byte & 0xF : byte >> 4;
+      const int x = tx + ((i & 1) | (i >> 1 & 2) | (i >> 2 & 4)), y = ty + ((i >> 1 & 1) | (i >> 2 & 2) | (i >> 3 & 4));
+      if (x < W && y < H && idx < n) img[size_t(y) * W + size_t(x)] = pal[idx];
+    }
+  }
+  return img;
+}
+
+bool load_icons(const std::filesystem::path& cart, const Gen6Layout& layout, std::vector<std::vector<uint32_t>>& out) {
+  out.clear();
+  RomFs fs;
+  std::vector<uint8_t> blob;
+  if (!fs.open(cart) || !fs.read(layout.iconPath, blob)) return false;
+  const auto files = garc_files(blob);
+  if (files.empty()) return false;
+  const uint16_t* table = layout.family == Gen6Layout::ORAS ? GEN6_ORAS_ICONS : GEN6_XY_ICONS;
+  out.resize(723);
+  for (int species = 1; species <= 722; species++) {
+    const size_t index = species <= 721 ? table[species] : table[0];  // 722: the egg (the archive's first)
+    if (index >= files.size()) continue;
+    const auto icon = gen6_icon(files[index]);
+    if (icon.empty()) continue;
+    // 40 x 30 into the DS companion's 32 x 32: the middle 32 columns, 2 rows down.
+    std::vector<uint32_t> sq(32 * 32, 0);
+    for (int y = 0; y < 30; y++)
+      for (int x = 0; x < 32; x++) sq[size_t(y + 2) * 32 + size_t(x)] = icon[size_t(y) * 40 + size_t(x + 4)];
+    out[size_t(species)] = std::move(sq);
+  }
+  return true;
 }
 
 // ---- types ----

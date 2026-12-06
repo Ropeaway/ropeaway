@@ -38,6 +38,23 @@ int main() {
   assert(files.size() == 3 && files[0] == std::vector<uint8_t>({1, 2, 3}) && files[1] == t && files[2].empty());
   assert(garc_files({1, 2, 3}).empty());
 
+  // LZ11: literals, then a short and a long back reference.
+  {
+    const std::vector<uint8_t> packedData = {0x11, 0x16, 0, 0, 0x30, 'a', 'b', 0x30, 0x01, 0x00, 0x00, 0x01};
+    const auto un = lz11(packedData);
+    assert(un.size() == 0x16 && un[0] == 'a' && un[1] == 'b' && un[2] == 'a' && un[5] == 'b' && un[21] == 'b');
+    assert(lz11({0x10, 1, 0, 0}).empty());
+  }
+  // A 4-bit icon: two colours (0 clear, 1 opaque red), its first tile's first pixel the red.
+  {
+    std::vector<uint8_t> icon(4 + 4 + 32 * 32, 0);
+    icon[2] = 2;
+    put16(icon, 6, 31u << 11 | 1);
+    icon[8] = 0x10;
+    const auto img = gen6_icon(icon);
+    assert(img.size() == 40 * 30 && img[0] == 0xFFFF0000u && img[1] == 0 && img[40] == 0);
+  }
+
   // Types: Water on Fire twice, Normal on Ghost nothing; Fairy is the DS companion's 9.
   assert(gen6_type_percent(10, 9) == 200 && gen6_type_percent(0, 7) == 0 && gen6_type_percent(17, 15) == 200);
   assert(gen6_type_percent(15, 17) == 0 && gen6_type_percent(9, 9) == 50 && gen6_type_percent(0, 0) == 100);

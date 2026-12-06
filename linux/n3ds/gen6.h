@@ -24,6 +24,7 @@ struct Gen6Layout {
   const char* zonesPath;
   int zoneRecordsFile;  // negative: from the end
   int maxSpecies;
+  const char* iconPath;  // the party icons' archive
   std::string textArchive(int language) const;
 };
 extern const Gen6Layout GEN6_XY, GEN6_ORAS;
@@ -50,6 +51,15 @@ std::vector<std::vector<uint8_t>> garc_files(const std::vector<uint8_t>& blob);
 std::vector<std::vector<uint8_t>> packed_files(const std::vector<uint8_t>& f);
 // A Gen 6 text file's lines as UTF-8, the game's variables (0x10, a count, its words) left out.
 std::vector<std::string> text_lines(const std::vector<uint8_t>& f);
+
+// An LZ11 stream (0x11, its size, then flagged blocks) unpacked; empty when it isn't one.
+std::vector<uint8_t> lz11(const std::vector<uint8_t>& in);
+// One party icon file (compressed or not: u16, u16 colour count, RGBA5551 colours, then 4- or 8-bit pixels in Morton
+// tiles over 64 x 32) as 40 x 30 ARGB; empty when it isn't one.
+std::vector<uint32_t> gen6_icon(const std::vector<uint8_t>& file);
+// The party icons by species (1..721, the last + 1 the egg's), each 32 x 32 ARGB as the DS companion draws them (the
+// icon's middle 32 columns, its 30 rows 2 down); empty where there's none. False when the cart's archive can't be read.
+bool load_icons(const std::filesystem::path& cart, const Gen6Layout& layout, std::vector<std::vector<uint32_t>>& out);
 
 // Gen 6's types by number (NORMAL 0 .. FAIRY 17) and its chart: percent (0, 50, 100, 200) of a move of type atk on def.
 int gen6_type_percent(int atk, int def);

@@ -167,4 +167,22 @@ inline std::vector<uint8_t> cart(const std::map<std::string, std::vector<uint8_t
 }
 
 
+// A made-up 4-bit party icon (40 x 30 drawn in a 64 x 32 texture): a round body of one colour with a dark outline.
+inline std::vector<uint8_t> icon(uint16_t rgb555) {
+  std::vector<uint8_t> f(4 + 2 * 3 + 32 * 32, 0);
+  f[2] = 3;
+  put16(f, 6, uint32_t(rgb555) << 1 | 1), put16(f, 8, 1u << 11 | 1u << 6 | 1u << 1 | 1);
+  for (int y = 0; y < 30; y++)
+    for (int x = 0; x < 40; x++) {
+      const int dx = x - 20, dy = y - 17, d = dx * dx * 4 / 3 + dy * dy;
+      const int c = d < 100 ? 1 : d < 130 ? 2 : 0;
+      if (!c) continue;
+      const int t = y / 8 * 8 + x / 8, ix = x % 8, iy = y % 8;
+      int i = 0;
+      for (int b = 0; b < 3; b++) i |= (ix >> b & 1) << (2 * b) | (iy >> b & 1) << (2 * b + 1);
+      uint8_t& byte = f[10 + size_t(t) * 32 + size_t(i) / 2];
+      byte |= i & 1 ? uint8_t(c) : uint8_t(c << 4);
+    }
+  return f;
+}
 }  // namespace gen6_fixture

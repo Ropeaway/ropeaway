@@ -79,6 +79,8 @@ class Gen6Companion final : public Companion {
     shell_->init(dataDir);
     shell_->hostSettings = true;  // SETTINGS: this game's facts
     previousTypes_ = pd_ds_types;
+    // The party icons, from the cart once (they don't change with the language).
+    if (!load_icons(cart_, layout_, icons_)) std::fprintf(stderr, "3DS companion: can't read the cart's icons\n");
   }
   ~Gen6Companion() override {
     ds_set_kalos(nullptr);

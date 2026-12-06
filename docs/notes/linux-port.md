@@ -466,5 +466,8 @@ Theme names and art are the app's own: no console maker's look, marks or sounds.
 - The game doesn't run while the companion shows (no `runFrame`), so one read at open is enough.
 - Tests: `linux-n3ds-gen6-test` (made-up cart, `tests/gen6_fixture.h`) and `linux-n3ds-companion-test`
   (`PD_N3DS_COMPANION_SHOTS=<dir>` keeps party / summary / bag PNGs).
-- Not yet: party icons (Gen6Icons, CLIM), Sun / Moon (upstream's addresses are unchecked here), Ultra Sun / Ultra
+- Party icons: the cart's archive (`a/0/9/3` X / Y, `a/0/9/1` ORAS), LZ11, 40 x 30 cut to the DS shell's 32 x 32
+  (`load_icons`), indexed by `gen6_icons.h` (upstream's tables, plain forms only); the egg is slot 722 (archive file 0,
+  unchecked on a real cart).
+- Not yet: form / female icons, Sun / Moon (upstream's addresses are unchecked here), Ultra Sun / Ultra
   Moon (no addresses anywhere yet: find them with dumps on a real save), DEX / MAP / GUIDE, battle.

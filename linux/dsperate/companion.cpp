@@ -153,7 +153,7 @@ bool ds_origin_cart(const uint8_t* rom,size_t size){
 }
 bool ds_unova(DsGame game){return game==DsGame::Black||game==DsGame::White||ds_unova_sequel(game);}
 bool ds_unova_sequel(DsGame game){return game==DsGame::Black2||game==DsGame::White2;}
-int ds_egg_icon(DsGame game){return ds_unova(game)?650:game==DsGame::Johto&&originData?dsOriginEgg:pd_ds_data::iconEgg;}
+int ds_egg_icon(DsGame game){return game==DsGame::Kalos?722:ds_unova(game)?650:game==DsGame::Johto&&originData?dsOriginEgg:pd_ds_data::iconEgg;}
 const char* ds_canonical_sha1(const char* digest){
   using namespace pd_ds_data;
   // Decrypted dumps: the secure area differs, the rest of the file (every offset the

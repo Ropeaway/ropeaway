@@ -62,6 +62,8 @@ int main() {
       {"a/2/1/8", garc({personal(0, 0), personal(11, 3), personal(10, 10), personal(9, 17)})},
       {"a/2/1/2", garc({move(0, 0, 0), move(0, 1, 40), move(12, 2, 90), move(10, 1, 60)})},
       {"a/0/1/2", garc({{9}, zones})},
+      // The party icons: X / Y's archive, the first species' at 1, 2 and 4 (Gen6IconTable).
+      {"a/0/9/3", garc({icon(0x7FFF), icon(0x03E0), icon(0x7C00), {}, icon(0x001F)})},
   };
   const fs::path cartPath = dir / "x.3ds";
   {
