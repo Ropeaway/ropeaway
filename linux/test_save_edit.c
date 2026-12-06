@@ -128,7 +128,7 @@ static void round_trip(const char *spec, const char *scratch) {
     printf("  STATS: %d party HP worked out as the game has them\n", checked);
   }
   /* TRAINER (Gen 3): play time, badges and the Pokedex read, changed and read back. */
-  if (se_trade_ready(e)) {
+  if (se_move_ready(e)) {
     int h, mi, s;
     CHECK(se_play_time(e, &h, &mi, &s));
     int badges = se_badges(e), seen = se_dex_count(e, false), caught = se_dex_count(e, true);
@@ -344,9 +344,9 @@ static void round_trip(const char *spec, const char *scratch) {
 /* TRADE SAVES on copies of two real games' saves (POCKET_SAVE_TRADE="<romA>|<saveA>|<romB>|<saveB>"): A's first
  * Pokemon in its boxes sent to B's first empty slot, both written, read back, then sent home again. */
 static bool first_slot(struct save_edit *e, int want, int *box, int *slot) {
-  for (int b = 0; b < 14; b++)
+  for (int b = 0; b < e->ops->boxes(e); b++)
     for (int s = 0; s < 30; s++)
-      if (se_trade_slot(e, b, s) == want) {
+      if ((se_trade_ready(e) ? se_trade_slot(e, b, s) : se_slot(e, b, s)) == want) {
         *box = b, *slot = s;
         return true;
       }
@@ -362,7 +362,7 @@ static void move_round(const char *spec, const char *scratch) {
   snprintf(save, sizeof save, "%s/move-test.sav", scratch);
   copy_file(bar + 1, save);
   struct save_edit *e = se_open(save, rom, err, sizeof err);
-  CHECK(e && se_trade_ready(e));
+  CHECK(e && se_move_ready(e));
   const struct se_ops *o = e->ops;
   int count = se_party_count(e), bb, bs, eb, es;
   CHECK(count >= 1 && se_slot(e, SE_PARTY, count) == 0 && se_slot(e, SE_PARTY, 0) == 1);
@@ -393,6 +393,12 @@ static void move_round(const char *spec, const char *scratch) {
     /* Box to box: into the empty slot. */
     CHECK(se_move(e, bb, bs, eb, es, err, sizeof err));
     CHECK(se_slot(e, bb, bs) == 0 && o->mon(e, eb, es, &back) && back.species == m.species);
+    /* And on to the last box's last slot (CFRU's last box is kept apart from the others). */
+    int lb = o->boxes(e) - 1, ls = 29;
+    if (se_slot(e, lb, ls) == 0) {
+      CHECK(se_move(e, eb, es, lb, ls, err, sizeof err) || (fprintf(stderr, "%s\n", err), 0));
+      eb = lb, es = ls;
+    }
     char backup[1100];
     CHECK(se_save(e, backup, sizeof backup, err, sizeof err) || (fprintf(stderr, "%s\n", err), 0));
     se_close(e);
@@ -401,10 +407,12 @@ static void move_round(const char *spec, const char *scratch) {
     CHECK(e && se_party_count(e) == count && se_slot(e, bb, bs) == 0);
     CHECK(e->ops->mon(e, eb, es, &back) && back.species == m.species && !strcmp(back.nick, m.nick));
     CHECK(back.origin && back.ot[0]);
-    printf("  OT %s %05ld, from %s\n", back.ot, back.tid, se_game_name(back.metGame) ? se_game_name(back.metGame) : "?");
+    printf("  OT %s %05ld, from %s; now in box %d slot %d\n", back.ot, back.tid,
+           se_game_name(back.metGame) ? se_game_name(back.metGame) : "?", eb + 1, es + 1);
   }
   se_close(e);
-  remove(save);
+  if (!getenv("POCKET_SAVE_EDIT_KEEP"))
+    remove(save);
   puts("PASS move between the party and the boxes");
 }
 static void trade_round(const char *spec, const char *scratch) {
@@ -513,7 +521,27 @@ static void check_round(void) {
   for (int id = 2; id < 5; id++)
     sav[id * 0x1000 + 0x10] ^= 0xFF; /* three sectors' data changed, their sums not */
   CHECK(se_check_gen3(sav, sizeof sav, &c) == SE_CHECK_DAMAGED && c.hours == -1);
-  puts("PASS save check: whole, damaged, unknown");
+  /* Unbound's layout: FireRed's blocks at 0xFF0 bytes a sector, its own signature, more saved past them. */
+  memset(sav, 0, sizeof sav);
+  for (int id = 0; id < 14; id++) {
+    unsigned char *sec = sav + id * 0x1000;
+    int size = id == 0 ? 0xF24 : id <= 4 ? 0x3D68 - (id - 1) * 0xFF0 : storage - (id - 5) * 0xFF0;
+    if (size > 0xFF0)
+      size = 0xFF0;
+    if (id == 0)
+      sec[0x0E] = 3, sec[0x10] = 7;
+    if (id == 1)
+      sec[0x34] = 2;
+    if (id == 13)
+      sec[0x800] = 0x5A; /* past the storage block: not in the sum */
+    sec[0xFF4] = (unsigned char)id;
+    uint16_t sum = test_sum(sec, size);
+    sec[0xFF6] = (unsigned char)sum, sec[0xFF7] = (unsigned char)(sum >> 8);
+    sec[0xFF8] = 0x99, sec[0xFF9] = 0x19, sec[0xFFA] = 0x12, sec[0xFFB] = 0x01;
+    sec[0xFFC] = 1;
+  }
+  CHECK(se_check_gen3(sav, sizeof sav, &c) == SE_CHECK_OK && c.hours == 3 && c.minutes == 7 && c.party == 2);
+  puts("PASS save check: whole, damaged, unknown, a FireRed hack's own layout");
 }
 
 /* BAG POCKETS: each game's own numbering of struct Item.pocket. FireRed / LeafGreen number them Items 1, Key Items 2,

@@ -777,6 +777,11 @@ Every change, one line each (a pull request that changes what the fork adds upda
 - **EDIT SAVE's moves** on the desktop host list what the Pokemon can learn by its level first (level up, TM / HM, the
   tutors, its pre-evolutions), and a retail GBA game refuses a new move it couldn't learn, as the Android editor does.
   Egg moves count too, read from the game's own egg move table.
+- **EDIT SAVE for Gaia, Odyssey, Unbound and Radical Red** on the desktop host: their saves (0xFF0 bytes a sector,
+  Unbound's own signature, the bag and extra boxes past the usual blocks, CFRU's 58-byte boxes and 25 of them, plain
+  party and box records) open for money, the bag, the party, every box, MOVE IT and play time. The editor works on
+  them as retail's records and writes back only what changed, the game's way; TRADE SAVES stays with the games that
+  keep retail's Pokemon. EDIT SAVE carries NEW on GBA games for its first week.
 - **EDIT SAVE's PRESETS** on the desktop host: `IMPORT SETS` copies battle sets (Showdown text, CSV, JSON, or a .zip /
   .rar of them) into `<data>/presets`; a Pokemon's `PRESETS` lists its sets for the game's generation and fills in moves,
   nature, EVs, IVs (Hidden Power's type through them), item and ability, naming what the game can't do. `PASTE SET`
