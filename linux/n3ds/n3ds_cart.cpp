@@ -31,6 +31,8 @@ const Known KNOWN[] = {
     {POKEMON_MOON_USA, Game::Moon, "POKEMON MOON", 0x6BE00},
     {POKEMON_US_USA, Game::UltraSun, "POKEMON ULTRA SUN", 0x6CC00},
     {POKEMON_UM_USA, Game::UltraMoon, "POKEMON ULTRA MOON", 0x6CC00},
+    {PMD_GATES_USA, Game::GatesToInfinity, "GATES TO INFINITY", 0},
+    {PMD_SUPER_MYSTERY_USA, Game::SuperMystery, "SUPER MYSTERY DUNGEON", 0},
 };
 const Known* known(uint64_t id) {
   for (const auto& k : KNOWN)
@@ -168,7 +170,7 @@ bool prepare_save(const fs::path& user, const fs::path& backupsDir, uint64_t id,
   if (files.empty()) return true;  // a new game: it formats its own save
   std::error_code ec;
   if (!fs::is_regular_file(save_metadata(user, id), ec)) {
-    if (!supported_title(id)) {
+    if (!main_size(id)) {  // only the main series' format is known
       err = "This game's save has no format file, and PokeDaisy doesn't know the game's own.";
       return false;
     }

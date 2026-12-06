@@ -3,7 +3,7 @@ title: Windows handhelds and PCs
 summary: Run the Linux host's PokeDaisy on a Windows handheld or PC from a portable zip, with your own games and saves.
 section: start
 order: 91
-keywords: [windows, pc, 3ds, nintendo 3ds, azahar, citra, .3ds, .cci, decrypted, encrypted, x and y, omega ruby, alpha sapphire, sun and moon, x legacy, y legacy, circle pad, zl, zr, app theme, themes, look, showcase, carousel, retro, classic, console home, 16-bit, scanlines, clock, docked, dock, tv, television, couch, tv safe area, overscan, cut off edges, ui size on tv, big screen, big picture, playnite, launchbox, --docked, --handheld, stylus, right stick, pointer, 4k, uhd, 2160p, 1440p, high dpi, hidpi, display scale, ui size, too big, smaller, wing room, stretch, update, updates, check for updates, new version, rog ally, legion go, onexplayer, steam deck, portable, zip, exe, sdl, controller, fullscreen, full screen, f11, alt+enter, borderless, windowed, button layout, xbox, nintendo, a and b swapped, hotkeys, paddles, back buttons, guide, home button, share, screenshot, controls, touch, touch screen, mouse, tap, game touch, orientation, portrait, landscape, rotate, rotation, flipped, upside down, vertical screen, companion view, battle wings, side panel, glass drawer, step back, nds, ds, nintendo ds, melonds, touch screen, mouse, ds layout, touch window, second monitor, second screen, pop out, one screen, picture in picture, touch in wing, stacked, side by side, large + small, shader, shaders, xbrz, sharp, colors, colours, handheld, oled, dim companion, black panels, brightness, bezel, bezel bars, bezel style, glow, zoom in, zoom out, remap, r3, view, game folders, roms folders, roms-folders.txt, other folders, emulation folder, retroarch, saves beside games, save next to game, sav, time of day, night, berries, plant pots, heartgold, soulsilver, black, white, black 2, white 2, patch a rom, bps, patch, rom hack patch, makeover, day and night, trade saves, trade, trading, here, quick bag, save state button, close game, zoom percent, light mode, dark mode, sun, moon, theme button, layout, top bar, bottom bar, right wing, party types, next leader, level cap, area encounter, caught and seen, tip or weaknesses, retroachievements, achievements, cheevos, sign in, sign out, account, battle top bar, battle bottom bar, battle right wing, foe ivs, switch to, foe team, best matchup, catch chance, physical, special, accuracy, filter, lcd, lcd paper, scanlines, crt, subpixel, grid, gba colors, audio effects, equalizer, link play, link cable, cable club, start link, add a game, add any item, add an item, search by name, bag editor, items, balls, tms, friendship, pp boosts, pp, exp, experience, legal, legality, learnable moves, learnset, search all moves, egg moves, presets, sets, import sets, paste set, showdown, smogon, competitive, battle ready, button prompts, shapes, cross, circle, square, triangle, per game buttons, game buttons per game, language, translation, translated, french, german, italian, spanish, portuguese, brazilian, francais, deutsch, italiano, espanol, portugues, menus in my language, tips, feature tips, tip card, no thanks, try it, collection, all my pokemon, every save, find a pokemon, shiny only, my look, app background, companion background, side bars, my pictures, left bar, right bar, wallpaper, background picture, own picture, custom background, my themes, create a theme, add a theme, edit theme, theme file, json, export theme, delete theme, window tint, text color, second color, own theme, custom theme, my fonts, add a font, font type, font, fonts, ttf, otf, truetype, opentype, typeface, own font, custom font, remove font, letters, customize, customise, personalize, personalise, make it yours, wizard, walkthrough, look setup, see before, see after, undo all, all set, keep your changes, mystery dungeon, pmd, rescue team, red rescue team, dungeon floor, belly, iq, job list, bulletin board, toolbox, rank points, ds resolution, upscaling, upscale, internal resolution, sharper 3d, jagged, hd, opengl]
+keywords: [windows, pc, 3ds, nintendo 3ds, 3ds companion, gates to infinity, super mystery dungeon, azahar, citra, .3ds, .cci, decrypted, encrypted, x and y, omega ruby, alpha sapphire, sun and moon, x legacy, y legacy, circle pad, zl, zr, app theme, themes, look, showcase, carousel, retro, classic, console home, 16-bit, scanlines, clock, docked, dock, tv, television, couch, tv safe area, overscan, cut off edges, ui size on tv, big screen, big picture, playnite, launchbox, --docked, --handheld, stylus, right stick, pointer, 4k, uhd, 2160p, 1440p, high dpi, hidpi, display scale, ui size, too big, smaller, wing room, stretch, update, updates, check for updates, new version, rog ally, legion go, onexplayer, steam deck, portable, zip, exe, sdl, controller, fullscreen, full screen, f11, alt+enter, borderless, windowed, button layout, xbox, nintendo, a and b swapped, hotkeys, paddles, back buttons, guide, home button, share, screenshot, controls, touch, touch screen, mouse, tap, game touch, orientation, portrait, landscape, rotate, rotation, flipped, upside down, vertical screen, companion view, battle wings, side panel, glass drawer, step back, nds, ds, nintendo ds, melonds, touch screen, mouse, ds layout, touch window, second monitor, second screen, pop out, one screen, picture in picture, touch in wing, stacked, side by side, large + small, shader, shaders, xbrz, sharp, colors, colours, handheld, oled, dim companion, black panels, brightness, bezel, bezel bars, bezel style, glow, zoom in, zoom out, remap, r3, view, game folders, roms folders, roms-folders.txt, other folders, emulation folder, retroarch, saves beside games, save next to game, sav, time of day, night, berries, plant pots, heartgold, soulsilver, black, white, black 2, white 2, patch a rom, bps, patch, rom hack patch, makeover, day and night, trade saves, trade, trading, here, quick bag, save state button, close game, zoom percent, light mode, dark mode, sun, moon, theme button, layout, top bar, bottom bar, right wing, party types, next leader, level cap, area encounter, caught and seen, tip or weaknesses, retroachievements, achievements, cheevos, sign in, sign out, account, battle top bar, battle bottom bar, battle right wing, foe ivs, switch to, foe team, best matchup, catch chance, physical, special, accuracy, filter, lcd, lcd paper, scanlines, crt, subpixel, grid, gba colors, audio effects, equalizer, link play, link cable, cable club, start link, add a game, add any item, add an item, search by name, bag editor, items, balls, tms, friendship, pp boosts, pp, exp, experience, legal, legality, learnable moves, learnset, search all moves, egg moves, presets, sets, import sets, paste set, showdown, smogon, competitive, battle ready, button prompts, shapes, cross, circle, square, triangle, per game buttons, game buttons per game, language, translation, translated, french, german, italian, spanish, portuguese, brazilian, francais, deutsch, italiano, espanol, portugues, menus in my language, tips, feature tips, tip card, no thanks, try it, collection, all my pokemon, every save, find a pokemon, shiny only, my look, app background, companion background, side bars, my pictures, left bar, right bar, wallpaper, background picture, own picture, custom background, my themes, create a theme, add a theme, edit theme, theme file, json, export theme, delete theme, window tint, text color, second color, own theme, custom theme, my fonts, add a font, font type, font, fonts, ttf, otf, truetype, opentype, typeface, own font, custom font, remove font, letters, customize, customise, personalize, personalise, make it yours, wizard, walkthrough, look setup, see before, see after, undo all, all set, keep your changes, mystery dungeon, pmd, rescue team, red rescue team, dungeon floor, belly, iq, job list, bulletin board, toolbox, rank points, ds resolution, upscaling, upscale, internal resolution, sharper 3d, jagged, hd, opengl]
 ---
 
 The Windows version is the [Linux host](linux.md) built for Windows: the same
@@ -1621,13 +1621,16 @@ which game and revision it found, and which ones the companion reads.
 
 A build with 3DS games plays a few Nintendo 3DS games on Azahar, in the same
 program and the same game list. The games play with both screens in the
-layout you pick, with save states and fast forward. The companion, the HUD and
-the field camera come in the next versions.
+layout you pick, with save states and fast forward. X, Y, Omega Ruby, Alpha
+Sapphire and X Legacy and Y Legacy have the companion's `PARTY` and `BAG` too
+(see below). The other tabs, the HUD and the field camera come in the next
+versions.
 
 The games it plays are the US carts of Pokémon X and Y, Omega Ruby and Alpha
 Sapphire (revision 2), Sun and Moon, Ultra Sun and Ultra Moon, and X Legacy and
 Y Legacy (1.0). A US cart holds every language, and the game plays in the one
-your save picked.
+your save picked. The two Mystery Dungeon games, Gates to Infinity and Super
+Mystery Dungeon (US carts), play too, without a companion.
 
 What you need:
 
@@ -1651,6 +1654,7 @@ Click or tap the touch screen as you would with the stylus. The controls:
 | START, SELECT | START, BACK | Enter, Backspace |
 
 Escape or the Guide button closes the game and brings back the game list.
+`C`, or the `COMPANION` hotkey (`SETTINGS` > `HOTKEYS`), opens the companion.
 `F11` and Alt+Enter still switch to full screen.
 
 ### Where the screens go
@@ -1722,6 +1726,8 @@ A 3DS game keeps its save where the 3DS itself keeps it on its SD card, inside
 | Pokémon Ultra Moon | `001b5100` |
 | X Legacy | `0e4c3100` |
 | Y Legacy | `0e4c3200` |
+| Gates to Infinity | `000ba800` |
+| Super Mystery Dungeon | `00174600` |
 
 To bring a save from your console or another emulator, close the game and put
 its `main` file there (make the folders if they aren't there yet). The format
@@ -1729,6 +1735,27 @@ file beside the folder is written for you on the next start, so the game never
 mistakes your save for an empty one. Before every start the save is copied to
 `DATA\n3ds\backups`, one folder per game; the newest 10 different copies are
 kept.
+
+### The companion in 3DS games
+
+In X, Y, Omega Ruby, Alpha Sapphire, X Legacy and Y Legacy, press `C` or your
+`COMPANION` hotkey to open the companion over the game. The game waits while
+it shows. It has two tabs for now:
+
+- **`PARTY`**: your team with levels and HP. Press A on one for its summary:
+  its types, what it's weak to and resists, its stats and its moves.
+- **`BAG`**: everything in your bag, pocket by pocket.
+
+`L` and `R` switch tabs, and B, Escape or the Guide button closes it. The
+names come from your own cart, in the language your save uses, so they read as
+they do in your game. The settings tab shows your game, trainer name and where
+you are.
+
+The Mystery Dungeon games keep their saves in the same place, but under their
+own file names, and PokeDaisy doesn't know their format file. To bring one of
+their saves over, copy the whole `00000001` folder together with the
+`00000001.metadata` file beside it. A save without that file isn't started, so
+it's never mistaken for an empty one.
 
 The first start of a game takes a little longer, and the first minutes can
 stutter now and then while its pictures are prepared for your graphics card.

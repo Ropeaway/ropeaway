@@ -1,8 +1,9 @@
 // GPL-3.0. The SDL host's 3DS games (POCKET_AZAHAR): one cart from the game list played on Azahar (n3ds_core.h), its two
 // screens placed in the window by 3DS LAYOUT (n3ds_layout.h), the keyboard, pads and mouse as the 3DS's buttons, circle
 // pad and stylus, the right stick as a stylus too (docked.h), states, fast-forward and the HOTKEYS, and the SHADER /
-// COLORS look (this game's own when it keeps one). The companion and the field camera come next.
+// COLORS look (this game's own when it keeps one), and the companion (n3ds_companion.h). The field camera comes next.
 #include "n3ds_cart.h"
+#include "n3ds_companion.h"
 #include "n3ds_core.h"
 #include "n3ds_layout.h"
 
@@ -58,7 +59,7 @@ namespace {
 
 // The HOTKEYS' actions this loop knows (main.c's HOTKEY_ACTIONS, by number).
 enum : unsigned {
-  ACT_FF = 1u << 3, ACT_SAVE = 1u << 4, ACT_LOAD = 1u << 5, ACT_LAYOUT_NEXT = 1u << 8, ACT_LAYOUT_BACK = 1u << 9,
+  ACT_COMPANION = 1u << 2, ACT_FF = 1u << 3, ACT_SAVE = 1u << 4, ACT_LOAD = 1u << 5, ACT_LAYOUT_NEXT = 1u << 8, ACT_LAYOUT_BACK = 1u << 9,
   ACT_SWAP = 1u << 10, ACT_ZOOM_IN = 1u << 11, ACT_ZOOM_OUT = 1u << 12, ACT_MUTE = 1u << 22,
 };
 
@@ -332,6 +333,11 @@ extern "C" int pd_n3ds_run(const char* rom, const char* root, int limit, const c
   const bool hadVsync = SDL_GetRendererInfo(renderer, &rendererInfo) == 0 && (rendererInfo.flags & SDL_RENDERER_PRESENTVSYNC);
   if (hadVsync) SDL_RenderSetVSync(renderer, 0);
 
+  // The companion (PARTY, BAG) for the games it reads; the game stands still while it shows.
+  auto companion = header.cart ? n3ds::create_companion(header.titleId, romPath, root) : nullptr;
+  bool showCompanion = false;
+  uint32_t companionHeld = 0;
+
   Texture tex[2], toastTex;
   const auto keys = script("POCKET_N3DS_KEYS", false), taps = script("POCKET_N3DS_TAPS", true);
   const auto actions = action_script();
@@ -372,7 +378,11 @@ extern "C" int pd_n3ds_run(const char* rom, const char* root, int limit, const c
         case SDL_QUIT: done = true; break;
         case SDL_KEYDOWN: {
           const SDL_Keycode k = e.key.keysym.sym;
-          if (k == SDLK_ESCAPE) done = true;  // back to the game list (the host's menu comes later)
+          // ESCAPE: the companion closes, else back to the game list (the host's menu comes later).
+          if (k == SDLK_ESCAPE) {
+            if (showCompanion) showCompanion = false;
+            else done = true;
+          }
           if (!e.key.repeat) {
             const bool select = (held & n3ds::BTN_SELECT) != 0;
             // TAB / SPACE: the touch screen in or out / SWAP SCREENS (L2 / R2's); with SELECT (BACKSPACE), the layout
@@ -383,6 +393,7 @@ extern "C" int pd_n3ds_run(const char* rom, const char* root, int limit, const c
             if (k == SDLK_k) act |= ACT_FF;
             if (k == SDLK_F5) act |= ACT_SAVE;
             if (k == SDLK_F7) act |= ACT_LOAD;
+            if (k == SDLK_c) act |= ACT_COMPANION;
           }
           held |= keyboard_bit(k);
           break;
@@ -393,7 +404,10 @@ extern "C" int pd_n3ds_run(const char* rom, const char* root, int limit, const c
           if (pd_n3ds_device_event) pd_n3ds_device_event(&e);
           break;
         case SDL_CONTROLLERBUTTONDOWN:
-          if (e.cbutton.button == SDL_CONTROLLER_BUTTON_GUIDE) done = true;
+          if (e.cbutton.button == SDL_CONTROLLER_BUTTON_GUIDE) {
+            if (showCompanion) showCompanion = false;
+            else done = true;
+          }
           if (e.cbutton.button == SDL_CONTROLLER_BUTTON_RIGHTSTICK) r3Down = r3Edge = true;
           padHeld |= pad_bit(e.cbutton.button);
           break;
@@ -489,6 +503,40 @@ extern "C" int pd_n3ds_run(const char* rom, const char* root, int limit, const c
     if (act & (ACT_SAVE | ACT_LOAD)) {
       stateWant = act & ACT_SAVE ? 1 : 2;
       stateTries = 0;
+    }
+    if (act & ACT_COMPANION) {
+      if (!companion) showToast("NO COMPANION FOR THIS GAME YET");
+      else if ((showCompanion = !showCompanion)) {
+        companion->open([&](uint32_t addr, void* out, uint32_t size) { return core->read(addr, out, size); });
+        companionHeld = held | padHeld;  // a button held as it opens isn't a press in it
+      }
+    }
+
+    // The companion: its own input and picture; the game waits (no frame runs) until it closes.
+    if (showCompanion && companion) {
+      uint32_t now = held | padHeld;
+      for (const auto& p : keys)
+        if (frame >= p.at && frame < p.at + p.n) now |= p.mask;
+      const uint32_t pressed = now & ~companionHeld;
+      companionHeld = now;
+      if (pressed && companion->control(pressed)) showCompanion = false;
+      SDL_RenderSetLogicalSize(renderer, 0, 0);
+      SDL_GetRendererOutputSize(renderer, &outW, &outH);
+      companion->draw(renderer, outW, outH);
+      frame++;
+      const char* shotPath = std::getenv("POCKET_N3DS_WINDOW_SHOT");
+      if (limit > 0 && frame >= limit && shotPath && *shotPath) {
+        std::vector<uint32_t> px(size_t(outW) * outH);
+        if (!SDL_RenderReadPixels(renderer, nullptr, SDL_PIXELFORMAT_ARGB8888, px.data(), outW * 4)) {
+          for (auto& p : px) p |= 0xFF000000u;
+          if (!pd_png_write(shotPath, outW, outH, px.data())) std::fprintf(stderr, "3DS: can't write %s\n", shotPath);
+        }
+      }
+      if (pd_n3ds_present) pd_n3ds_present();
+      else SDL_RenderPresent(renderer);
+      if (limit > 0 && frame >= limit) break;
+      SDL_Delay(headless ? 0 : 16);
+      continue;
     }
 
     // The controller stylus: the right stick moves a pointer over the touch screen (a headless run counts 16 ms a

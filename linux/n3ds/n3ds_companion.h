@@ -1,0 +1,31 @@
+// GPL-3.0. The 3DS games' companion over the game (COMPANION, a HOTKEYS action, or C): the DS companion's shell
+// (linux/libretro-ds/companion_ui.h) with PARTY and BAG, filled from the running game's memory (gen6.h) and named from
+// the player's own cart. Built when the host has the DS companion too (POCKET_MELONDS or POCKET_DSPERATE); without it,
+// create() gives nothing and the 3DS games play without one.
+#pragma once
+#include <SDL.h>
+
+#include <cstdint>
+#include <filesystem>
+#include <memory>
+#include <string>
+
+#include "gen6.h"
+
+namespace n3ds {
+
+class Companion {
+ public:
+  virtual ~Companion() = default;
+  // The game stands still while the companion shows: it reads the party, bag and trainer once, as it opens.
+  virtual void open(const ReadMemory& read) = 0;
+  // The 3DS buttons pressed since the last frame (n3ds_core.h's bits); true closes the companion.
+  virtual bool control(uint32_t pressed) = 0;
+  // Over the whole renderer, at the host's UI SIZE.
+  virtual void draw(SDL_Renderer* renderer, int outW, int outH) = 0;
+};
+
+// The companion for this cart, or nullptr: a game it can't read yet, or a host without the DS companion.
+std::unique_ptr<Companion> create_companion(uint64_t titleId, const std::filesystem::path& cart, const std::string& dataDir);
+
+}  // namespace n3ds
