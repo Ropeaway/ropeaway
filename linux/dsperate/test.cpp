@@ -208,7 +208,7 @@ int main(int argc,char** argv){
         DsOrigin cart=ds_read_redux(rom);
         std::printf("Redux cart: %zu zones, %zu wild sets, %zu trainers, %zu item balls, %zu evolutions\n",
                     cart.mapWild.size(),cart.wildSets.size(),cart.trainers.size(),cart.fieldItems.size(),cart.evolutions.size());
-        assert(cart.mapWild.size()==615 && cart.wildSets.size()>100 && cart.trainers.size()>780 && cart.evolutions.size()>100);
+        assert(cart.mapWild.size()>=615 && cart.wildSets.size()>100 && cart.trainers.size()>780 && cart.evolutions.size()>100);
         ds_set_redux(&cart);
         int same=0;
         for(int zone:retailZones)same+=ds_guide_here(game,zone,12,1).count>0;

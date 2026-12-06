@@ -616,7 +616,7 @@ namespace {
 //    archives and over a hundred of their wild sets do;
 //  - /a/0/3/7's sets in HeartGold's 196-byte format; trdata / trpoke (/a/0/5/5, /a/0/5/6) at retail's trainer ids;
 //  - the item balls (retail's item scripts, scr_seq 141) and the hidden items: retail's table { u16 item, u8 count, u8,
-//    u16, u16 index } (flags 800 + index), found as the longest run whose entry n has index n.
+//    u16, u16 index } (flags 800 + index), where Origin HeartGold's layout puts it or found past the map headers.
 // Each part that fails only costs itself.
 void sacred_guide(DsOrigin& o,const Bytes& rom){
   Bytes arm9;
@@ -655,16 +655,26 @@ void sacred_guide(DsOrigin& o,const Bytes& rom){
       o.trainerParties.push_back(member(trpoke,i));
     }
   }catch(const std::exception&){o.trainers.clear();o.trainerParties.clear();}
-  size_t hidden=0;
-  unsigned hiddenCount=0;
-  for(size_t at=0;at+8<=arm9.size();at+=2){
-    unsigned n=0;
-    for(size_t e=at;e+8<=arm9.size() && u16(arm9,e+6)==n && u16(arm9,e)>0 && u16(arm9,e)<1000 && arm9[e+2]>0 && arm9[e+2]<100;
-        e+=8)++n;
-    if(n>hiddenCount){hiddenCount=n;hidden=at;}
+  // The hidden items: 231 entries { u16 item, u8 count, u8, u16, u16 index } (flags 800 + index), 0x730 past the map
+  // headers' end as in Origin HeartGold's ARM9 (its headers 0xF37C4, its table 0xF7194); else the first run of 231
+  // entries that all look like one (an item id under 1000, a count under 100, an index under 256, most items set).
+  constexpr unsigned hiddenCount=231;
+  const auto plausible=[&](size_t at){
+    if(at+hiddenCount*8>arm9.size())return false;
+    unsigned items=0;
+    for(unsigned n=0;n<hiddenCount;++n){
+      const size_t e=at+n*8;
+      if(u16(arm9,e)>=1000 || arm9[e+2]>=100 || u16(arm9,e+6)>=256)return false;
+      items+=u16(arm9,e)!=0;
+    }
+    return items>=hiddenCount*9/10;
+  };
+  size_t hidden=headers+540*24+0x730;
+  if(!plausible(hidden)){
+    hidden=0;
+    for(size_t at=headers+540*24;at+hiddenCount*8<=arm9.size() && !hidden;at+=2)if(plausible(at))hidden=at;
   }
-  if(hiddenCount<100)hidden=hiddenCount=0;
-  field_items(o,rom,arm9,{headers,540,6,"/a/0/3/2","/a/0/1/2",141,0x29,hidden,hiddenCount,800,false});
+  field_items(o,rom,arm9,{headers,540,6,"/a/0/3/2","/a/0/1/2",141,0x29,hidden,hidden?hiddenCount:0,800,false});
 }
 
 // Blaze Black 2 / Volt White 2 Redux's GUIDE, as scripts/gen_gen5_guide.py reads retail Black 2 (FILES_B2W2): the zones
