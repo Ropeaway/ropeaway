@@ -622,12 +622,16 @@ know it works.
 a finger on the game) changes the game's save file while the game
 isn't running. It covers FireRed, LeafGreen, Emerald, Ruby and Sapphire in
 English and the other Western languages, the hacks that kept those games' save
-layout, and English HeartGold, SoulSilver and Platinum. It also opens the saves
+layout, English HeartGold, SoulSilver and Platinum, and English Black, White,
+Black 2 and White 2 (with the hacks built on them, such as Blaze Black and
+Volt White 2 Redux). It also opens the saves
 of Gaia, Odyssey, Unbound and Radical Red, which keep their Pokemon, bag and
 extra PC boxes their own way (Unbound and Radical Red have 25 boxes), and of
 Wishes of Tomorrow, Petalburg Dynasty and Heart and Soul (whose bag has a
 `MEDICINE` pocket too). In those three a Pokemon's ability stays as it is and a
-nickname takes 9 letters at most. Any other
+nickname takes 9 letters at most. In Black, White, Black 2 and White 2 a
+Pokemon keeps a hidden ability unless you pick another one, and TMs and HMs stay
+at one each, as the game never uses them up. Any other
 game, or a save that doesn't check out, is refused and left alone.
 
 With a controller, the bar along the bottom of each editor screen shows what the

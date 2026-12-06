@@ -14776,7 +14776,12 @@ static int library_options(struct library *l, int g, bool *reload, bool *finding
   if (!pc_game_path(l->games.paths[g])) { // a PC game's save is the game's own business
     char newIni[1100];
     snprintf(newIni, sizeof newIni, "%s/new.ini", root);
-    bool hackSaves = trade_is_gba(l->games.paths[g]) && ((pd_new_tags(newIni, (long long)time(NULL)) >> PD_NEW_HACK_SAVES) & 1);
+    unsigned long long tags = pd_new_tags(newIni, (long long)time(NULL));
+    const char *gamePath = l->games.paths[g];
+    size_t pathLen = strlen(gamePath);
+    bool nds = pathLen > 4 && !strcasecmp(gamePath + pathLen - 4, ".nds");
+    bool hackSaves = (trade_is_gba(gamePath) && ((tags >> PD_NEW_HACK_SAVES) & 1)) ||
+                     (nds && ((tags >> PD_NEW_GEN5_SAVES) & 1));
     OPT(OPT_EDIT, hackSaves ? PD_MENU_NEW "EDIT SAVE" : "EDIT SAVE");
     bool fresh = (pd_new_tags(newIni, (long long)time(NULL)) >> PD_NEW_SAVE_BACKUPS) & 1;
     OPT(OPT_BACKUPS, fresh ? PD_MENU_NEW "SAVE BACKUPS\tCHECK AND RESTORE" : "SAVE BACKUPS\tCHECK AND RESTORE");

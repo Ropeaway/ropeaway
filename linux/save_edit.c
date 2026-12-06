@@ -1980,7 +1980,12 @@ static const struct {
 
 bool se_trade_ready(struct save_edit *e) { return e && e->ops == &G3_OPS && !G(e)->hack; }
 bool se_move_ready(struct save_edit *e) { return e && e->ops == &G3_OPS; }
-int se_generation(struct save_edit *e) { return e && e->ops == &G3_OPS ? 3 : 4; }
+const struct se_ops *se_gen5_ops;
+int se_generation(struct save_edit *e) {
+  if (!e)
+    return 4;
+  return e->ops == &G3_OPS ? 3 : se_gen5_ops && e->ops == se_gen5_ops ? 5 : 4;
+}
 int se_national(struct save_edit *e, int species) {
   if (!e || species <= 0)
     return 0;

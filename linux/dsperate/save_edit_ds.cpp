@@ -7,6 +7,7 @@
 #include "companion.h"
 #include "data_gen.h"
 
+#include <algorithm>
 #include <array>
 #include <iterator>
 #include <memory>
@@ -89,7 +90,15 @@ size_t active(const uint8_t *save, size_t saveSize, size_t off, size_t size, siz
 }
 
 // The cart's file system (map_art.cpp's).
-Bytes rom_file(const Bytes &rom, const std::string &path) {
+Bytes rom_file(const uint8_t *data, size_t size, const std::string &path) {
+  struct View {
+    const uint8_t *d;
+    size_t n;
+    size_t size() const { return n; }
+    const uint8_t *data() const { return d; }
+    uint8_t operator[](size_t i) const { return d[i]; }
+    const uint8_t *begin() const { return d; }
+  } rom{data, size};
   auto r16 = [&](size_t p) { return p + 2 <= rom.size() ? rd16(rom.data() + p) : throw std::runtime_error("rom"); };
   auto r32 = [&](size_t p) { return p + 4 <= rom.size() ? rd32(rom.data() + p) : throw std::runtime_error("rom"); };
   size_t fnt = r32(0x40);
@@ -110,7 +119,7 @@ Bytes rom_file(const Bytes &rom, const std::string &path) {
       int n = len & 127;
       if (p + n > rom.size())
         throw std::runtime_error("fnt");
-      std::string label(rom.begin() + long(p), rom.begin() + long(p + n));
+      std::string label(rom.begin() + p, rom.begin() + p + n);
       p += n;
       unsigned value = (len & 128) ? r16(p) : next++;
       if (len & 128)
@@ -129,7 +138,7 @@ Bytes rom_file(const Bytes &rom, const std::string &path) {
   size_t fat = r32(0x48) + id * 8, start = r32(fat), end = r32(fat + 4);
   if (end < start || end > rom.size())
     throw std::runtime_error("fat");
-  return Bytes(rom.begin() + long(start), rom.begin() + long(end));
+  return Bytes(rom.begin() + start, rom.begin() + end);
 }
 Bytes narc_member(const Bytes &narc, unsigned id) {
   if (narc.size() < 16 || std::memcmp(narc.data(), "NARC", 4))
@@ -247,7 +256,7 @@ uint16_t sum128(const uint8_t *p) {
     s = uint16_t(s + rd16(p + i));
   return s;
 }
-Mon decode(const uint8_t *r, bool party) {
+Mon decode(const uint8_t *r, bool party, size_t partyLen = 100) {
   Mon m{};
   std::memcpy(m.head, r, 8);
   uint32_t pid = rd32(r);
@@ -260,13 +269,13 @@ Mon decode(const uint8_t *r, bool party) {
     std::memcpy(m.data + 32 * (order[i] - 'A'), shuffled + 32 * i, 32);
   m.ok = sum128(m.data) == rd16(r + 6);
   if (party) {
-    std::memcpy(m.party, r + BOX_MON, 100);
+    std::memcpy(m.party, r + BOX_MON, partyLen);
     if (!(rd16(r + 4) & 1))
-      crypt(m.party, 100, pid);
+      crypt(m.party, partyLen, pid);
   }
   return m;
 }
-void encode(const Mon &m, uint8_t *r, bool party) {
+void encode(const Mon &m, uint8_t *r, bool party, size_t partyLen = 100) {
   uint32_t pid = rd32(m.head);
   uint16_t sum = sum128(m.data);
   std::memcpy(r, m.head, 8);
@@ -277,8 +286,8 @@ void encode(const Mon &m, uint8_t *r, bool party) {
     std::memcpy(r + 8 + 32 * i, m.data + 32 * (order[i] - 'A'), 32);
   crypt(r + 8, 128, sum);
   if (party) {
-    std::memcpy(r + BOX_MON, m.party, 100);
-    crypt(r + BOX_MON, 100, pid);
+    std::memcpy(r + BOX_MON, m.party, partyLen);
+    crypt(r + BOX_MON, partyLen, pid);
   }
 }
 
@@ -767,6 +776,644 @@ const se_ops G4_OPS = {
     move_max,      item_name,  item_max,     abilities,    build,     verify,     free_edit, item_pocket,
     nullptr /* learnable */, base_six,
 };
+
+// ---- Black / White and Black 2 / White 2 ----
+// The battery save holds two copies (the second COPY5 bytes on); in each the game's blocks end in a footer (a u16
+// save count, then the block's CRC-16), and a table near the copy's end keeps every block's CRC again, in block
+// order, with its own CRC after it (pokemon-bw save layout, checked on real saves). The editor changes the PC's
+// boxes (blocks 1 to 24), the bag (25), the party (26) and the block that keeps the money (52); each changed block's
+// CRC is written in its footer and the table, the table's CRC again, and the copy is mirrored to the second one
+// when the two matched.
+struct Layout5 {
+  size_t copy, table, tableLen, bagLen, money, moneyLen;
+  DsGame game;
+  unsigned abilityBank;
+  int species, moves;
+};
+const Layout5 UNOVA = {0x24000, 0x23F00, 0x8C, 0x9C0, 0x21200, 0xEC, DsGame::Black, 182, 649, 559};
+const Layout5 SEQUEL = {0x26000, 0x25F00, 0x94, 0x9EC, 0x21100, 0xF0, DsGame::Black2, 374, 649, 559};
+constexpr size_t G5_PARTY_BLOCK = 0x18E00, G5_PARTY_LEN = 0x534, G5_PARTY_COUNT = 0x18E04, G5_PARTY = 0x18E08;
+constexpr size_t G5_BAG = 0x18400, G5_BOXES = 0x400, G5_BOX_STRIDE = 0x1000, G5_BOX_LEN = 0xFF0;
+constexpr int G5_PARTY_MON = 220, G5_PARTY_EXTRA = G5_PARTY_MON - BOX_MON, G5_BOX_COUNT = 24, G5_POCKETS = 5;
+constexpr int G5_POCKET_SLOTS[G5_POCKETS] = {310, 83, 109, 48, 64};
+const char *const G5_POCKET_NAME[G5_POCKETS] = {"ITEMS", "KEY ITEMS", "TMs & HMs", "MEDICINE", "BERRIES"};
+constexpr int G5_FIRST_HM = 420, G5_LAST_HM = 425, G5_MONEY_BLOCK = 52, G5_BAG_BLOCK = 25, G5_PARTY_INDEX = 26;
+constexpr int P5_KEY = 1, P5_TMHM = 2;
+// Gen 5's own codes for the gender signs.
+constexpr uint16_t G5_MALE = 0x246D, G5_FEMALE = 0x246E;
+
+struct Block5 {
+  size_t start, len;
+  int index;
+};
+
+struct G5 {
+  const Layout5 *lay = &UNOVA;
+  DsGame game = DsGame::Black;
+  Bytes raw;   // the file as read
+  Bytes main;  // the first copy, as edited
+  bool mirror; // the second copy matched the first: it's written the same
+  std::vector<Bytes> personal; // each record (forms after the species, as the cart has them)
+  std::vector<uint8_t> movePp;
+  std::vector<std::string> abilityNames;
+  std::string title;
+  int speciesMax = 649, moveMax = 559;
+};
+G5 *G5_(save_edit *e) { return static_cast<G5 *>(e->impl); }
+
+std::vector<Block5> g5_blocks(const Layout5 &L) {
+  std::vector<Block5> b;
+  for (int i = 0; i < G5_BOX_COUNT; i++)
+    b.push_back({G5_BOXES + size_t(i) * G5_BOX_STRIDE, G5_BOX_LEN, 1 + i});
+  b.push_back({G5_BAG, L.bagLen, G5_BAG_BLOCK});
+  b.push_back({G5_PARTY_BLOCK, G5_PARTY_LEN, G5_PARTY_INDEX});
+  b.push_back({L.money, L.moneyLen, G5_MONEY_BLOCK});
+  return b;
+}
+// Do the blocks the editor changes, and the table, check in the copy at C?
+bool g5_checks(const Layout5 &L, const uint8_t *c) {
+  for (const Block5 &b : g5_blocks(L)) {
+    uint16_t crc = crc16(c + b.start, b.len);
+    if (rd16(c + b.start + b.len + 2) != crc || rd16(c + L.table + 2 * size_t(b.index)) != crc)
+      return false;
+  }
+  return rd16(c + L.table + L.tableLen + 0xE) == crc16(c + L.table, L.tableLen);
+}
+
+void put_utf8(std::string &out, unsigned c) {
+  if (c < 0x80)
+    out += char(c);
+  else if (c < 0x800)
+    out += char(0xC0 | c >> 6), out += char(0x80 | (c & 63));
+  else
+    out += char(0xE0 | c >> 12), out += char(0x80 | (c >> 6 & 63)), out += char(0x80 | (c & 63));
+}
+std::string g5_char(uint16_t c) {
+  std::string s;
+  put_utf8(s, c == G5_MALE ? 0x2642u : c == G5_FEMALE ? 0x2640u : c);
+  return s;
+}
+// A Gen 5 text file's lines (its first section): each line is encrypted on its own, from its end backwards.
+std::vector<std::string> g5_lines(const Bytes &f) {
+  std::vector<std::string> lines;
+  if (f.size() < 16)
+    return lines;
+  size_t entries = rd16(f.data() + 2), section = rd32(f.data() + 12);
+  if (section + 4 + entries * 8 > f.size())
+    return lines;
+  for (size_t i = 0; i < entries; i++) {
+    const uint8_t *e = f.data() + section + 4 + i * 8;
+    size_t at = section + rd32(e), len = rd16(e + 4);
+    std::string line;
+    if (len && at + len * 2 <= f.size()) {
+      std::vector<uint16_t> c(len);
+      for (size_t k = 0; k < len; k++)
+        c[k] = rd16(f.data() + at + 2 * k);
+      uint16_t key = uint16_t(c[len - 1] ^ 0xFFFF);
+      for (size_t k = len; k-- > 0;) {
+        c[k] ^= key;
+        key = uint16_t(key >> 3 | key << 13);
+      }
+      for (size_t k = 0; k < len; k++) {
+        if (c[k] == 0xFFFF)
+          break;
+        if (c[k] >= 0xF000) { // a variable or a line break: names have none
+          line.clear();
+          break;
+        }
+        line += g5_char(c[k]);
+      }
+    }
+    lines.push_back(line);
+  }
+  return lines;
+}
+std::string g5_nick(const uint8_t *p) {
+  std::string out;
+  for (int i = 0; i < 11; i++) {
+    uint16_t v = rd16(p + 2 * i);
+    if (v == 0xFFFF || !v)
+      break;
+    out += g5_char(v);
+  }
+  return out;
+}
+// UTF-8 to the game's UTF-16 (10 letters at most, the terminator, then the rest 0xFFFF as the game leaves it):
+// false for a letter the game's font has none of.
+bool g5_encode_nick(const char *s, uint8_t out[22]) {
+  int n = 0;
+  const unsigned char *u = reinterpret_cast<const unsigned char *>(s);
+  while (*u) {
+    unsigned c;
+    if (*u < 0x80)
+      c = *u++;
+    else if ((*u & 0xE0) == 0xC0 && (u[1] & 0xC0) == 0x80)
+      c = (u[0] & 31u) << 6 | (u[1] & 63u), u += 2;
+    else if ((*u & 0xF0) == 0xE0 && (u[1] & 0xC0) == 0x80 && (u[2] & 0xC0) == 0x80)
+      c = (u[0] & 15u) << 12 | (u[1] & 63u) << 6 | (u[2] & 63u), u += 3;
+    else
+      return false;
+    if (c == 0x2642)
+      c = G5_MALE;
+    else if (c == 0x2640)
+      c = G5_FEMALE;
+    else if (c < 0x20 || (c > 0x7E && c < 0xA0) || (c > 0xFF && c != 0x2026))
+      return false;
+    if (n >= 10)
+      return false;
+    wr16(out + 2 * n++, c);
+  }
+  if (!n)
+    return false;
+  for (int i = n; i < 11; i++)
+    wr16(out + 2 * i, 0xFFFF);
+  return true;
+}
+
+const char *g5_species_name(save_edit *e, int id) {
+  G5 *g = G5_(e);
+  if (id < 1 || id > g->speciesMax)
+    return nullptr;
+  const char *s = ds_species(id, g->game);
+  return *s && std::strcmp(s, "?") ? s : nullptr;
+}
+int g5_species_max(save_edit *e) { return G5_(e)->speciesMax; }
+const char *g5_move_name(save_edit *e, int id) {
+  G5 *g = G5_(e);
+  if (id < 1 || id > g->moveMax || size_t(id) >= g->movePp.size() || !g->movePp[size_t(id)])
+    return nullptr;
+  const char *s = ds_move(id, g->game);
+  return *s && std::strcmp(s, "?") ? s : nullptr;
+}
+int g5_move_max(save_edit *e) { return G5_(e)->moveMax; }
+const char *g5_item_name(save_edit *e, int id) {
+  if (id < 1)
+    return nullptr;
+  const char *s = ds_item(id, G5_(e)->game);
+  return *s && std::strcmp(s, "?") ? s : nullptr;
+}
+int g5_item_max(save_edit *e) {
+  return int(ds_unova_sequel(G5_(e)->game) ? std::size(pd_ds_data::sequelItems) : std::size(pd_ds_data::unovaItems)) -
+         1;
+}
+// Items a Pokemon can hold: Gen 4's (no Mail), and Gen 5's new hold items, Wings, fossils, Dream Ball and relics.
+bool g5_holdable(save_edit *e, int id) {
+  if (!g5_item_name(e, id))
+    return false;
+  return (id >= 1 && id <= 327 && !(id >= 137 && id <= 148)) || (id >= 537 && id <= 573) || id == 576 ||
+         (id >= 580 && id <= 591);
+}
+// The record for SPECIES in FORM: forms with their own stats have records after the last species.
+const uint8_t *g5_base(G5 *g, int species, int form = 0) {
+  if (species < 1 || size_t(species) >= g->personal.size() || g->personal[size_t(species)].size() < 0x28)
+    return nullptr;
+  const uint8_t *b = g->personal[size_t(species)].data();
+  size_t first = rd16(b + 0x1C);
+  if (form > 0 && first && form < b[0x20]) {
+    size_t at = first + size_t(form) - 1;
+    if (at < g->personal.size() && g->personal[at].size() >= 0x28)
+      return g->personal[at].data();
+  }
+  return b;
+}
+int g5_growth(G5 *g, int species) {
+  const uint8_t *b = g5_base(g, species);
+  return b && b[0x15] < 6 ? b[0x15] : -1;
+}
+const char *g5_ability_name(G5 *g, int id) {
+  return id > 0 && size_t(id) < g->abilityNames.size() && !g->abilityNames[size_t(id)].empty()
+             ? g->abilityNames[size_t(id)].c_str()
+             : nullptr;
+}
+bool g5_abilities(save_edit *e, int species, const char **first, const char **second) {
+  G5 *g = G5_(e);
+  const uint8_t *b = g5_base(g, species);
+  if (!b)
+    return false;
+  *first = g5_ability_name(g, b[0x18]);
+  *second = b[0x19] && b[0x19] != b[0x18] ? g5_ability_name(g, b[0x19]) : nullptr;
+  return *first != nullptr;
+}
+
+uint8_t *g5_record(G5 *g, int box, int slot) {
+  if (box == SE_PARTY)
+    return slot >= 0 && slot < 6 && uint32_t(slot) < rd32(g->main.data() + G5_PARTY_COUNT)
+               ? g->main.data() + G5_PARTY + size_t(slot) * G5_PARTY_MON
+               : nullptr;
+  if (box < 0 || box >= G5_BOX_COUNT || slot < 0 || slot >= BOX_SLOTS)
+    return nullptr;
+  return g->main.data() + G5_BOXES + size_t(box) * G5_BOX_STRIDE + size_t(slot) * BOX_MON;
+}
+
+bool g5_mon(save_edit *e, int box, int slot, se_mon *out) {
+  G5 *g = G5_(e);
+  const uint8_t *r = g5_record(g, box, slot);
+  if (!r || empty_record(r) || (rd16(r + 4) & 4))
+    return false;
+  Mon m = decode(r, box == SE_PARTY, G5_PARTY_EXTRA);
+  int species = rd16(m.A());
+  if (!m.ok || species < 1 || species > g->speciesMax)
+    return false;
+  *out = se_mon{};
+  out->species = species;
+  out->held = rd16(m.A() + 2);
+  uint32_t exp = rd32(m.A() + 8), iv = rd32(m.B() + 16);
+  int rate = g5_growth(g, species);
+  out->level = box == SE_PARTY ? m.party[4] : rate >= 0 ? level_for(rate, exp) : 0;
+  for (int i = 0; i < 4; i++)
+    out->moves[i] = rd16(m.B() + 2 * i);
+  for (int i = 0; i < 6; i++) {
+    out->evs[i] = m.A()[16 + i];
+    out->ivs[i] = int(iv >> (5 * i) & 31);
+  }
+  out->egg = (iv >> 30) & 1;
+  const uint8_t *b = g5_base(g, species, m.B()[24] >> 3);
+  out->ability = b && b[0x19] && b[0x19] != b[0x18] && m.A()[13] == b[0x19] ? 1 : 0;
+  uint32_t pid = rd32(m.head);
+  out->nature = m.B()[25] < 25 ? m.B()[25] : int(pid % 25);
+  out->shiny = is_shiny(pid, rd32(m.A() + 4));
+  std::snprintf(out->nick, sizeof out->nick, "%s", g5_nick(m.C()).c_str());
+  if (box == SE_PARTY) {
+    out->hp = rd16(m.party + 6);
+    out->maxHp = rd16(m.party + 8);
+  }
+  return true;
+}
+
+bool g5_set_mon(save_edit *e, int box, int slot, const se_mon *want, char *err, size_t n) {
+  G5 *g = G5_(e);
+  uint8_t *r = g5_record(g, box, slot);
+  se_mon now;
+  if (!r || !g5_mon(e, box, slot, &now))
+    return say(err, n, "There's no Pokemon there to change"), false;
+  if (now.egg)
+    return say(err, n, "Eggs aren't changed: hatch it first"), false;
+  if (!g5_species_name(e, want->species))
+    return say(err, n, "That isn't a Pokemon this game has"), false;
+  if (want->level < 1 || want->level > 100)
+    return say(err, n, "Levels go from 1 to 100"), false;
+  if (want->nature < 0 || want->nature > 24)
+    return say(err, n, "That isn't a nature"), false;
+  int evTotal = 0;
+  for (int i = 0; i < 6; i++) {
+    if (want->ivs[i] < 0 || want->ivs[i] > 31)
+      return say(err, n, "IVs go from 0 to 31"), false;
+    if (want->evs[i] < 0 || want->evs[i] > 255)
+      return say(err, n, "An EV goes from 0 to 255"), false;
+    evTotal += want->evs[i];
+  }
+  if (evTotal > 510)
+    return say(err, n, "EVs add up to 510 at most"), false;
+  int moveCount = 0;
+  for (int i = 0; i < 4; i++) {
+    int mv = want->moves[i];
+    if (!mv)
+      continue;
+    if (!g5_move_name(e, mv))
+      return say(err, n, "That isn't a move this game has"), false;
+    for (int k = 0; k < i; k++)
+      if (want->moves[k] == mv)
+        return say(err, n, "A Pokemon can't know one move twice"), false;
+    moveCount++;
+  }
+  if (!moveCount)
+    return say(err, n, "A Pokemon needs at least one move"), false;
+  if (want->held && want->held != now.held && !g5_holdable(e, want->held))
+    return say(err, n, "That isn't an item a Pokemon can hold"), false;
+  const char *a1 = nullptr, *a2 = nullptr;
+  if (!g5_abilities(e, want->species, &a1, &a2))
+    return say(err, n, "This game's abilities couldn't be read"), false;
+  if (want->ability && !a2 && want->ability != now.ability)
+    return say(err, n, "This Pokemon has only one ability"), false;
+  int rate = g5_growth(g, want->species);
+  if (rate < 0)
+    return say(err, n, "This game's growth tables couldn't be read"), false;
+
+  Mon m = decode(r, box == SE_PARTY, G5_PARTY_EXTRA);
+  int form = m.B()[24] >> 3;
+  const bool sameSpecies = want->species == now.species;
+  if (!sameSpecies)
+    form = 0; // a new species starts on its first form
+  const uint8_t *b = g5_base(g, want->species, form);
+
+  uint8_t nick[22];
+  bool rename = false, nicknamed = (rd32(m.B() + 16) >> 31) & 1;
+  if (std::strcmp(want->nick, now.nick)) {
+    if (!g5_encode_nick(want->nick, nick))
+      return say(err, n, "That name has letters the game can't show (10 at most)"), false;
+    rename = true;
+    nicknamed = std::strcmp(want->nick, g5_species_name(e, want->species));
+  } else if (!sameSpecies && !nicknamed) {
+    // An unnamed Pokemon takes its new species' name, as an evolution renames it.
+    rename = g5_encode_nick(g5_species_name(e, want->species), nick);
+  }
+
+  // The nature is its own byte here; the personality changes only for shininess, keeping its low half (the gender)
+  // and the bit the game ties to the ability.
+  uint32_t pid = rd32(m.head), ot = rd32(m.A() + 4);
+  if (want->shiny != is_shiny(pid, ot)) {
+    uint32_t lo = pid & 0xFFFF, hi = pid >> 16;
+    if (want->shiny) {
+      uint32_t base = ((ot >> 16) ^ (ot & 0xFFFF) ^ lo) & 0xFFFF;
+      hi = base ^ ((base ^ hi) & 1); // stays shiny: differs by at most bit 0
+    } else
+      hi ^= 0x8000;
+    pid = hi << 16 | lo;
+  }
+  int stats[6] = {0};
+  if (box == SE_PARTY) {
+    for (int s = 0; s < 6; s++) {
+      int v = (2 * b[s] + want->ivs[s] + want->evs[s] / 4) * want->level / 100;
+      if (s == 0)
+        stats[0] = want->species == SPECIES_SHEDINJA ? 1 : v + want->level + 10;
+      else {
+        v += 5;
+        if (s == nature_up(want->nature))
+          v = v * 110 / 100;
+        if (s == nature_down(want->nature))
+          v = v * 90 / 100;
+        stats[s] = v;
+      }
+    }
+  }
+
+  wr32(m.head, pid);
+  wr16(m.A(), unsigned(want->species));
+  wr16(m.A() + 2, unsigned(want->held));
+  if (want->level != now.level || !sameSpecies || level_for(rate, rd32(m.A() + 8)) != want->level)
+    wr32(m.A() + 8, uint32_t(pd_exp_at(rate, want->level)));
+  // The ability: kept (a hidden one too) unless the species or the pick changes.
+  if (!sameSpecies || want->ability != now.ability) {
+    m.A()[13] = want->ability && b[0x19] ? b[0x19] : b[0x18];
+    m.B()[26] &= uint8_t(~1u); // not the hidden ability
+  }
+  for (int i = 0; i < 6; i++)
+    m.A()[16 + i] = uint8_t(want->evs[i]);
+  for (int i = 0; i < 4; i++) {
+    int mv = want->moves[i];
+    if (mv != rd16(m.B() + 2 * i)) {
+      wr16(m.B() + 2 * i, unsigned(mv));
+      m.B()[8 + i] = mv ? g->movePp[size_t(mv)] : 0;
+      m.B()[12 + i] = 0;
+    }
+  }
+  uint32_t iv = rd32(m.B() + 16) & (1u << 30);
+  for (int i = 0; i < 6; i++)
+    iv |= uint32_t(want->ivs[i]) << (5 * i);
+  if (nicknamed)
+    iv |= 1u << 31;
+  wr32(m.B() + 16, iv);
+  int ratio = b[0x12];
+  int gender = ratio == 255 ? 4 : ratio == 254 || (ratio && (pid & 0xFF) < uint32_t(ratio)) ? 2 : 0;
+  m.B()[24] = uint8_t((m.B()[24] & 1) | gender | form << 3);
+  m.B()[25] = uint8_t(want->nature);
+  if (rename)
+    std::memcpy(m.C(), nick, 22);
+  if (box == SE_PARTY) {
+    int oldMax = rd16(m.party + 8), oldHp = rd16(m.party + 6);
+    m.party[4] = uint8_t(want->level);
+    for (int s = 0; s < 6; s++)
+      wr16(m.party + 8 + 2 * s, unsigned(stats[s]));
+    int hp = oldMax ? int(long(oldHp) * stats[0] / oldMax) : stats[0];
+    if (oldHp && !hp)
+      hp = 1;
+    wr16(m.party + 6, unsigned(hp > stats[0] ? stats[0] : hp));
+  }
+  encode(m, r, box == SE_PARTY, G5_PARTY_EXTRA);
+  e->dirty = true;
+  return true;
+}
+
+int g5_heal(save_edit *e) {
+  G5 *g = G5_(e);
+  uint32_t count = rd32(g->main.data() + G5_PARTY_COUNT);
+  int healed = 0;
+  for (uint32_t i = 0; i < count && i < 6; i++) {
+    uint8_t *r = g->main.data() + G5_PARTY + i * G5_PARTY_MON;
+    Mon m = decode(r, true, G5_PARTY_EXTRA);
+    if (!m.ok || !rd16(m.A()) || ((rd32(m.B() + 16) >> 30) & 1))
+      continue;
+    bool changed = rd32(m.party) || rd16(m.party + 6) != rd16(m.party + 8);
+    for (int k = 0; k < 4; k++) {
+      int mv = rd16(m.B() + 2 * k);
+      if (mv < 1 || size_t(mv) >= g->movePp.size())
+        continue;
+      int base = g->movePp[size_t(mv)], full = base + base * m.B()[12 + k] / 5;
+      if (m.B()[8 + k] != full)
+        m.B()[8 + k] = uint8_t(full), changed = true;
+    }
+    if (!changed)
+      continue;
+    wr32(m.party, 0);
+    wr16(m.party + 6, rd16(m.party + 8));
+    encode(m, r, true, G5_PARTY_EXTRA);
+    healed++;
+  }
+  if (healed)
+    e->dirty = true;
+  return healed;
+}
+
+const char *g5_title(save_edit *e) { return G5_(e)->title.c_str(); }
+long g5_money(save_edit *e) { return long(rd32(G5_(e)->main.data() + G5_(e)->lay->money)); }
+long g5_money_max(save_edit *) { return 9999999; }
+bool g5_set_money(save_edit *e, long v, char *err, size_t n) {
+  if (v < 0 || v > 9999999)
+    return say(err, n, "Money goes from 0 to 9999999"), false;
+  wr32(G5_(e)->main.data() + G5_(e)->lay->money, uint32_t(v));
+  e->dirty = true;
+  return true;
+}
+int g5_pockets(save_edit *) { return G5_POCKETS; }
+const char *g5_pocket_name(save_edit *, int p) { return p >= 0 && p < G5_POCKETS ? G5_POCKET_NAME[p] : ""; }
+int g5_pocket_slots(save_edit *, int p) { return p >= 0 && p < G5_POCKETS ? G5_POCKET_SLOTS[p] : 0; }
+uint8_t *g5_pocket_base(G5 *g, int p) {
+  size_t off = G5_BAG;
+  for (int i = 0; i < p; i++)
+    off += size_t(G5_POCKET_SLOTS[i]) * 4;
+  return g->main.data() + off;
+}
+bool g5_pocket_item(save_edit *e, int p, int i, se_item *out) {
+  if (p < 0 || p >= G5_POCKETS || i < 0 || i >= G5_POCKET_SLOTS[p])
+    return false;
+  const uint8_t *s = g5_pocket_base(G5_(e), p) + i * 4;
+  out->id = rd16(s);
+  out->count = out->id ? rd16(s + 2) : 0;
+  return true;
+}
+const char *g5_pocket_locked(save_edit *, int p) {
+  return p == P5_KEY ? "Key items are the story's: the editor leaves them be" : nullptr;
+}
+// TMs and HMs are never used up in Gen 5: the game keeps one of each.
+int g5_item_max_count(save_edit *, int p, int) { return p == P5_TMHM ? 1 : 999; }
+bool g5_set_item(save_edit *e, int p, int i, int id, int count, char *err, size_t n) {
+  if (p < 0 || p >= G5_POCKETS || i < 0 || i >= G5_POCKET_SLOTS[p])
+    return say(err, n, "There's no such bag slot"), false;
+  if (g5_pocket_locked(e, p))
+    return say(err, n, g5_pocket_locked(e, p)), false;
+  se_item old;
+  g5_pocket_item(e, p, i, &old);
+  if (p == P5_TMHM && old.id >= G5_FIRST_HM && old.id <= G5_LAST_HM)
+    return say(err, n, "HMs are the story's: the editor leaves them be"), false;
+  uint8_t *base = g5_pocket_base(G5_(e), p);
+  const int slots = G5_POCKET_SLOTS[p];
+  if (!count || !id) {
+    if (!old.id)
+      return true;
+    std::memmove(base + i * 4, base + (i + 1) * 4, size_t(slots - i - 1) * 4);
+    wr32(base + (slots - 1) * 4, 0);
+    e->dirty = true;
+    return true;
+  }
+  if (!old.id || id != old.id)
+    return say(err, n, "In DS games the editor changes how many you have, or takes an item out; it doesn't add new ones"),
+           false;
+  if (count < 1 || count > g5_item_max_count(e, p, id)) {
+    std::snprintf(err, n, "One stack holds 1 to %d", g5_item_max_count(e, p, id));
+    return false;
+  }
+  wr16(base + i * 4 + 2, unsigned(count));
+  e->dirty = true;
+  return true;
+}
+int g5_boxes(save_edit *) { return G5_BOX_COUNT; }
+
+// The file with the edited copy in: each changed block's CRC in its footer and the table, the table's own CRC,
+// and the second copy the same when it matched.
+Bytes g5_bytes(G5 *g) {
+  const Layout5 &L = *g->lay;
+  Bytes out = g->raw;
+  uint8_t *c = out.data();
+  bool any = false;
+  for (const Block5 &b : g5_blocks(L)) {
+    if (!std::memcmp(g->main.data() + b.start, g->raw.data() + b.start, b.len))
+      continue;
+    std::memcpy(c + b.start, g->main.data() + b.start, b.len);
+    uint16_t crc = crc16(c + b.start, b.len);
+    wr16(c + b.start + b.len + 2, crc);
+    wr16(c + L.table + 2 * size_t(b.index), crc);
+    any = true;
+  }
+  if (any)
+    wr16(c + L.table + L.tableLen + 0xE, crc16(c + L.table, L.tableLen));
+  if (g->mirror)
+    std::memcpy(c + L.copy, c, L.copy);
+  return out;
+}
+bool g5_verify(save_edit *e, const uint8_t *b, size_t size, char *err, size_t n) {
+  G5 *g = G5_(e);
+  const Layout5 &L = *g->lay;
+  if (size != g->raw.size())
+    return say(err, n, "The save's size changed"), false;
+  if (!g5_checks(L, b))
+    return say(err, n, "The game wouldn't load the changed save"), false;
+  for (const Block5 &bl : g5_blocks(L))
+    if (std::memcmp(b + bl.start, g->main.data() + bl.start, bl.len))
+      return say(err, n, "The save read back differently"), false;
+  Bytes want = g5_bytes(g);
+  if (std::memcmp(b, want.data(), size))
+    return say(err, n, "A byte outside the edited blocks changed"), false;
+  // Outside the blocks, their CRCs and the table's, the first copy is as it was.
+  std::vector<bool> may(L.copy, false);
+  for (const Block5 &bl : g5_blocks(L)) {
+    for (size_t i = 0; i < bl.len; i++)
+      may[bl.start + i] = true;
+    may[bl.start + bl.len + 2] = may[bl.start + bl.len + 3] = true;
+    may[L.table + 2 * size_t(bl.index)] = may[L.table + 2 * size_t(bl.index) + 1] = true;
+  }
+  may[L.table + L.tableLen + 0xE] = may[L.table + L.tableLen + 0xF] = true;
+  for (size_t i = 0; i < L.copy; i++)
+    if (!may[i] && b[i] != g->raw[i])
+      return say(err, n, "A byte outside the game's save blocks changed"), false;
+  for (size_t i = 2 * L.copy; i < size; i++)
+    if (b[i] != g->raw[i])
+      return say(err, n, "A byte outside the game's save blocks changed"), false;
+  return true;
+}
+bool g5_build(save_edit *e, uint8_t **out, size_t *size, char *err, size_t n) {
+  G5 *g = G5_(e);
+  Bytes bytes = g5_bytes(g);
+  if (!g5_verify(e, bytes.data(), bytes.size(), err, n))
+    return false;
+  *out = static_cast<uint8_t *>(std::malloc(bytes.size()));
+  if (!*out)
+    return say(err, n, "Out of memory"), false;
+  std::memcpy(*out, bytes.data(), bytes.size());
+  *size = bytes.size();
+  return true;
+}
+void g5_free(save_edit *e) {
+  delete G5_(e);
+  delete e;
+}
+bool g5_base_six(save_edit *e, int species, int out[6]) {
+  const uint8_t *b = g5_base(G5_(e), species);
+  if (!b)
+    return false;
+  for (int i = 0; i < 6; i++)
+    out[i] = b[i];
+  return true;
+}
+
+const se_ops G5_OPS = {
+    g5_title,         g5_money,          g5_money_max,     g5_set_money,       coins,          set_coins,
+    g5_pockets,       g5_pocket_name,    g5_pocket_slots,  g5_pocket_item,     g5_pocket_locked, g5_set_item,
+    g5_item_max_count, g5_boxes,         box_slots,        g5_mon,             g5_set_mon,     g5_heal,
+    g5_species_name,  g5_species_max,    g5_move_name,     g5_move_max,        g5_item_name,   g5_item_max,
+    g5_abilities,     g5_build,          g5_verify,        g5_free,            nullptr /* item_pocket */,
+    nullptr /* learnable */, g5_base_six,
+};
+
+save_edit *open_gen5(const uint8_t *save, size_t saveSize, const uint8_t *rom, size_t romSize, const char *code,
+                     char *err, size_t errSize) {
+  const bool sequel = code[2] == 'E' || code[2] == 'D';
+  if (code[3] != 'O')
+    return say(err, errSize, "Only English Black / White and Black 2 / White 2 saves are covered so far"), nullptr;
+  auto g = std::make_unique<G5>();
+  g->lay = sequel ? &SEQUEL : &UNOVA;
+  const Layout5 &L = *g->lay;
+  g->game = code[2] == 'B' ? DsGame::Black : code[2] == 'A' ? DsGame::White : code[2] == 'E' ? DsGame::Black2 : DsGame::White2;
+  if (saveSize < 2 * L.copy)
+    return say(err, errSize, "This save is too small to be a DS save"), nullptr;
+  if (!g5_checks(L, save))
+    return say(err, errSize, "The save doesn't check out, so the editor won't change it"), nullptr;
+  g->raw.assign(save, save + saveSize);
+  g->main.assign(save, save + L.copy);
+  g->mirror = !std::memcmp(save, save + L.copy, L.copy);
+  if (rd32(g->main.data() + G5_PARTY_COUNT) > 6)
+    return say(err, errSize, "The save's party doesn't read right, so the editor won't change it"), nullptr;
+  try {
+    Bytes personal = rom_file(rom, romSize, "/a/0/1/6"), moves = rom_file(rom, romSize, "/a/0/2/1");
+    unsigned records = narc_count(personal);
+    for (unsigned s = 0; s < records; s++)
+      g->personal.push_back(narc_member(personal, s));
+    g->speciesMax = int(std::min<unsigned>(records ? records - 1 : 0, unsigned(L.species)));
+    g->movePp.assign(size_t(L.moves) + 1, 0);
+    for (unsigned mv = 1; mv <= unsigned(L.moves) && mv < narc_count(moves); mv++) {
+      Bytes rec = narc_member(moves, mv);
+      if (rec.size() >= 6)
+        g->movePp[mv] = rec[5];
+    }
+    g->moveMax = int(std::min<unsigned>(narc_count(moves) ? narc_count(moves) - 1 : 0, unsigned(L.moves)));
+    g->abilityNames = g5_lines(narc_member(rom_file(rom, romSize, "/a/0/0/2"), L.abilityBank));
+  } catch (const std::exception &) {
+    return say(err, errSize, "This cart's tables couldn't be read, so the editor won't change its save"), nullptr;
+  }
+  // The ability names (Overgrow where every Gen 5 cart has it), a whole personal table and the first move's PP prove
+  // the tables are the ones read here (hacks such as Volt White 2 Redux change Bulbasaur's abilities, so not those).
+  if (g->speciesMax < 493 || !g5_base(g.get(), 1) || g->abilityNames.size() < 124 ||
+      g->abilityNames[65] != "Overgrow" || !g->movePp[1])
+    return say(err, errSize, "This cart's tables aren't the ones the editor knows"), nullptr;
+  g->title = g->game == DsGame::Black    ? "POKéMON BLACK"
+             : g->game == DsGame::White  ? "POKéMON WHITE"
+             : g->game == DsGame::Black2 ? "POKéMON BLACK 2"
+                                         : "POKéMON WHITE 2";
+  auto *e = new save_edit{};
+  e->ops = se_gen5_ops = &G5_OPS;
+  e->impl = g.release();
+  std::free(const_cast<uint8_t *>(rom)); // owned on success (se_open's contract); the tables are copied out
+  return e;
+}
 } // namespace
 
 extern "C" struct save_edit *se_open_gen4(const uint8_t *save, size_t saveSize, const uint8_t *rom, size_t romSize,
@@ -775,10 +1422,12 @@ extern "C" struct save_edit *se_open_gen4(const uint8_t *save, size_t saveSize, 
     return say(err, errSize, "This isn't a DS game the editor knows"), nullptr;
   char code[5] = {};
   std::memcpy(code, rom + 0x0C, 4);
+  if (code[0] == 'I' && code[1] == 'R' && std::strchr("BAED", code[2]))
+    return open_gen5(save, saveSize, rom, romSize, code, err, errSize);
   const bool johto = !std::strncmp(code, "IPK", 3) || !std::strncmp(code, "IPG", 3);
   const bool platinum = !std::strncmp(code, "CPU", 3);
   if (!johto && !platinum)
-    return say(err, errSize, "The save editor covers HeartGold / SoulSilver and Platinum among the DS games so far"),
+    return say(err, errSize, "The save editor covers HeartGold / SoulSilver, Platinum, Black / White and Black 2 / White 2 among the DS games so far"),
            nullptr;
   if (code[3] != 'E')
     return say(err, errSize, "Only English HeartGold / SoulSilver and Platinum saves are covered so far"), nullptr;
@@ -801,8 +1450,7 @@ extern "C" struct save_edit *se_open_gen4(const uint8_t *save, size_t saveSize, 
   if (rd32(g->gen.data() + L.partyCount) > 6)
     return say(err, errSize, "The save's party doesn't read right, so the editor won't change it"), nullptr;
   try {
-    Bytes cart(rom, rom + romSize);
-    Bytes personal = rom_file(cart, L.personal), moves = rom_file(cart, L.moves);
+    Bytes personal = rom_file(rom, romSize, L.personal), moves = rom_file(rom, romSize, L.moves);
     g->personal.resize(SPECIES_MAX + 1);
     for (int s = 1; s <= SPECIES_MAX; s++) {
       Bytes rec = narc_member(personal, unsigned(s));
@@ -816,7 +1464,7 @@ extern "C" struct save_edit *se_open_gen4(const uint8_t *save, size_t saveSize, 
       if (rec.size() >= 7)
         g->movePp[mv] = rec[6];
     }
-    g->abilityNames = bank_lines(narc_member(rom_file(cart, L.messages), L.abilityBank));
+    g->abilityNames = bank_lines(narc_member(rom_file(rom, romSize, L.messages), L.abilityBank));
   } catch (const std::exception &) {
     return say(err, errSize, "This cart's tables couldn't be read, so the editor won't change its save"), nullptr;
   }
