@@ -28,7 +28,7 @@ void ds_move_row(const void* ctx, bool machine, int index, pd_dex_move_row* row)
   std::snprintf(row->name, sizeof row->name, "%s", ds_move(move, source.game));
   std::snprintf(row->type, sizeof row->type, "%s", pd_type_name(nullptr, ds_move_type(move, source.game)));
 }
-std::string evolution_requirement(const DsDexEvolution& evo,DsGame game){
+std::string requirement(const DsDexEvolution& evo,DsGame game){
   int method=evo.method,param=evo.param;
   if(ds_unova(game)){
     if(method==7)return param?std::string("Trade for ")+ds_species(param,game):"Trade";
@@ -77,6 +77,7 @@ std::string evolution_requirement(const DsDexEvolution& evo,DsGame game){
   }
 }
 }
+std::string ds_evolution_requirement(const DsDexEvolution& evo,DsGame game){return requirement(evo,game);}
 
 void ds_dex_view(pd_canvas* c,const DsCompanion& s,int filter,int selected,int filterFocus,
                  const std::vector<std::vector<uint32_t>>* icons,const std::vector<int>* regional,const char* modeLabel){
@@ -143,7 +144,7 @@ void ds_dex_entry(pd_canvas* c,const DsCompanion& s,int species,int number,const
       const bool incoming = evo.to == x.species;
       std::snprintf(row->name, sizeof row->name, "%s  %s", incoming ? "FROM" : "TO",
                     ds_species(incoming ? evo.from : evo.to, x.game));
-      const auto req = evolution_requirement(evo, x.game);
+      const auto req = requirement(evo, x.game);
       std::snprintf(row->requirement, sizeof row->requirement, "%s", req.c_str());
     }, int(evolutions.size())};
     pd_ui_dex_links(c, pane, &links, detailRow);

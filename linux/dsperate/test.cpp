@@ -65,6 +65,50 @@ int main(int argc,char** argv){
       ds_set_sacred(nullptr);
       assert(ds_species(1,DsGame::Johto)==retailName);
       std::puts("PASS Sacred Gold / Storm Silver: told apart by the cart's layout; their own tables on Johto's reader");
+      // Its GUIDE from the cart (sacred_guide): map header 1's set 0 in HeartGold's format; by day its first land slot.
+      t.mapWild={0xFF,0};
+      std::vector<uint8_t> set(196,0);set[0]=10;
+      for(int i=0;i<12;++i)set[8+i]=5;
+      set[44]=16;set[46]=19;
+      t.wildSets={set};
+      ds_set_sacred(&t);
+      const auto here=ds_guide_here(DsGame::Johto,1,12,6);
+      assert(here.count==2 && here.entries[0].species==16 && here.entries[0].chance==20 && here.entries[0].low==5);
+      assert(ds_guide_here(DsGame::Johto,0,12,6).count==0 && ds_guide_page_count(DsGame::Johto)==1);
+      assert(!ds_guide_spots(DsGame::Johto,19).empty());
+      ds_set_sacred(nullptr);
+      std::puts("PASS Sacred Gold / Storm Silver: GUIDE's HERE from the cart's own wild sets");
+      // A real Sacred Gold / Storm Silver cart, when one is given (PD_SACRED_ROM; nothing of it is in the repo).
+      if(const char* path=std::getenv("PD_SACRED_ROM")){
+        const auto rom=read_file_bytes(path);
+        assert(ds_sacred_cart(rom.data(),rom.size()));
+        const bool silver=rom[0x0F]=='E' && rom[0x0E]=='G';  // IPGE: Storm Silver
+        // Which maps retail's guide lists wild creatures for, before the hack's tables take over.
+        std::vector<int> retailMaps;
+        for(int map=0;map<540;++map)if(ds_guide_here(DsGame::Johto,map,12,6,silver).count)retailMaps.push_back(map);
+        DsOrigin cart=ds_read_sacred(rom);
+        int hidden=0;for(const auto& f:cart.fieldItems)hidden+=f.hidden;
+        std::printf("Sacred cart: %zu map headers, %zu wild sets, %zu trainers, %zu items (%d hidden), %zu evolutions\n",
+                    cart.mapWild.size(),cart.wildSets.size(),cart.trainers.size(),cart.fieldItems.size(),hidden,cart.evolutions.size());
+        assert(cart.mapWild.size()==540 && cart.wildSets.size()>100 && cart.trainers.size()>700 && cart.evolutions.size()>100);
+        ds_set_sacred(&cart);
+        int same=0;
+        for(int map:retailMaps)same+=ds_guide_here(DsGame::Johto,map,12,6,silver).count>0;
+        std::printf("Sacred cart: %d of retail's %zu wild maps have wild creatures here too\n",same,retailMaps.size());
+        assert(same*10>=int(retailMaps.size())*9);
+        assert(ds_guide_page_count(DsGame::Johto)==4);
+        DsCompanion st{};st.game=DsGame::Johto;st.eventFlags.assign(512,0);
+        const auto bosses=ds_guide_rows(st,GuidePage::NextBoss,silver);
+        for(size_t i=0;i<std::min<size_t>(bosses.size(),8);++i)
+          std::printf("  %s | %s | %s\n",bosses[i].title.c_str(),bosses[i].detail.c_str(),bosses[i].answer.c_str());
+        assert(bosses.size()>=3 && bosses[0].title=="NEXT: LEADER FALKNER" && !bosses[1].heading);
+        const auto tips=ds_guide_rows(st,GuidePage::Tips,silver),where=ds_guide_rows(st,GuidePage::WhereIs,silver);
+        std::printf("Sacred cart: TIPS %zu rows, WHERE IS %zu rows\n",tips.size(),where.size());
+        assert(!tips.empty() && !where.empty());
+        assert(cart.fieldItems.size()>200 && hidden>50);
+        ds_set_sacred(nullptr);
+        std::puts("PASS a real Sacred Gold / Storm Silver cart: its map headers, wild sets, trainers, items and evolutions");
+      }
     }
     {
       // Blaze Black 2 / Volt White 2 Redux: overlay 167's table entry (at 0x9EE00) holds its own load address.
@@ -106,6 +150,82 @@ int main(int argc,char** argv){
         assert(packed?std::string(out.begin(),out.end())=="PPCDABCDABCDABCDABCDABCD":out==ov);
       }
       std::puts("PASS Redux: told apart by overlay 167's entry; its tables on the sequels' reader; BLZ overlays unpacked");
+      {
+        // Its GUIDE from the cart (redux_guide): zone 1's seasonal set (four 0xE8-byte blocks), a slot each season.
+        DsOrigin g;g.lastSpecies=649;g.species.assign(650,"");g.moves.assign(500,"");g.items.assign(700,"");
+        g.speciesTypes.assign(650,{0,0});
+        for(int i=1;i<650;++i)g.species[i]="MON"+std::to_string(i);
+        g.items[80]="GLOWSTONE";g.items[334]="TM07";g.moves[33]="BUMP";
+        std::vector<uint8_t> set(4*0xE8,0);
+        for(int season=0;season<4;++season){
+          uint8_t* b=set.data()+season*0xE8;b[0]=10;b[8]=uint8_t(500+season);b[9]=uint8_t((500+season)>>8);b[10]=3;b[11]=5;
+          b[3]=5;b[0x98]=uint8_t(550);b[0x99]=uint8_t(550>>8);b[0x9A]=20;b[0x9B]=30;  // surfing, all year
+        }
+        g.mapWild={0xFFFF,0};g.wildSets={set};
+        // CHEREN (156): moves and items given (type 3), two mons of 18 bytes, level at 2, species at 4, item at 8.
+        g.trainers.assign(782,{});g.trainerParties.assign(782,{});
+        g.trainers[156]={3,0,0,2};
+        std::vector<uint8_t> party(36,0);
+        party[2]=11;party[4]=uint8_t(504);party[5]=uint8_t(504>>8);party[8]=80;party[10]=33;
+        party[18+2]=13;party[18+4]=uint8_t(506);party[18+5]=uint8_t(506>>8);
+        g.trainerParties[156]=party;
+        // Evolutions: one by a used item (Gen 5's method 8), one plain level-up (left out of TIPS); item balls in zone 1.
+        g.evolutions={{1,2,8,80},{4,5,4,16}};
+        g.fieldItems={{1,80,2400,1,false},{1,334,2401,1,false}};
+        ds_set_redux(&g);
+        const auto spring=ds_guide_here(DsGame::White2,1,12,1),summer=ds_guide_here(DsGame::White2,1,12,2);
+        assert(spring.count==2 && spring.entries[0].species==500 && spring.entries[0].low==3 && spring.entries[0].high==5);
+        assert(spring.entries[0].chance==20 && spring.entries[1].method==3 && spring.entries[1].species==550);
+        assert(summer.entries[0].species==501 && ds_guide_here(DsGame::White2,1,12,5).entries[0].species==500);
+        assert(ds_guide_page_count(DsGame::White2)==4);
+        const auto spots=ds_guide_spots(DsGame::White2,501);
+        assert(spots.size()==1 && spots[0].map==1 && spots[0].variants==2u);
+        DsCompanion s{};s.game=DsGame::White2;s.eventFlags.assign(512,0);s.map=1;
+        const auto bosses=ds_guide_rows(s,GuidePage::NextBoss,false);
+        assert(bosses.size()>=3 && bosses[0].heading && bosses[0].title.rfind("NEXT: ",0)==0);
+        assert(bosses[1].detail=="Lv11" && bosses[1].answer=="MON504: BUMP. HOLDS GLOWSTONE" && bosses[2].detail=="Lv13");
+        const auto tips=ds_guide_rows(s,GuidePage::Tips,false);
+        assert(tips.size()==1 && tips[0].title=="MON1" && tips[0].detail=="EVOLUTION BY ITEM" && tips[0].hint=="Into MON2.");
+        const auto where=ds_guide_rows(s,GuidePage::WhereIs,false);
+        assert(where.size()==2 && where[0].title=="TM07" && where[0].detail=="TMs AND HMs" && where[1].title=="GLOWSTONE");
+        assert(where[1].detail=="EVOLUTION ITEMS" && where[1].answer.rfind("Lying around ",0)==0 && !where[1].done);
+        s.eventFlags[2400/8]|=1u<<(2400%8);
+        assert(ds_guide_rows(s,GuidePage::WhereIs,false)[1].done);
+        const auto items=ds_guide_rows(s,GuidePage::Here,false);
+        assert(std::any_of(items.begin(),items.end(),[](const GuideRow& row){return row.heading && row.title=="ITEMS";}));
+        ds_set_redux(nullptr);
+        assert(ds_guide_page_count(DsGame::White2)==int(GuidePage::Stuck));
+        std::puts("PASS Redux: GUIDE's HERE by season, NEXT BOSS, evolutions and WHERE IS from the cart's own data");
+      }
+      // A real Blaze Black 2 / Volt White 2 Redux cart, when one is given (PD_REDUX_ROM; nothing of it is in the repo).
+      if(const char* path=std::getenv("PD_REDUX_ROM")){
+        const auto rom=read_file_bytes(path);
+        const int which=ds_redux_cart(rom.data(),rom.size());
+        assert(which);
+        const DsGame game=which==1?DsGame::Black2:DsGame::White2;
+        std::vector<int> retailZones;
+        for(int zone=0;zone<615;++zone)if(ds_guide_here(game,zone,12,1).count)retailZones.push_back(zone);
+        DsOrigin cart=ds_read_redux(rom);
+        std::printf("Redux cart: %zu zones, %zu wild sets, %zu trainers, %zu item balls, %zu evolutions\n",
+                    cart.mapWild.size(),cart.wildSets.size(),cart.trainers.size(),cart.fieldItems.size(),cart.evolutions.size());
+        assert(cart.mapWild.size()==615 && cart.wildSets.size()>100 && cart.trainers.size()>780 && cart.evolutions.size()>100);
+        ds_set_redux(&cart);
+        int same=0;
+        for(int zone:retailZones)same+=ds_guide_here(game,zone,12,1).count>0;
+        std::printf("Redux cart: %d of retail's %zu wild zones have wild creatures here too\n",same,retailZones.size());
+        assert(same*10>=int(retailZones.size())*9);
+        assert(ds_guide_page_count(game)==4);
+        DsCompanion st{};st.game=game;st.eventFlags.assign(1024,0);
+        const auto bosses=ds_guide_rows(st,GuidePage::NextBoss,false);
+        for(size_t i=0;i<std::min<size_t>(bosses.size(),10);++i)
+          std::printf("  %s | %s | %s\n",bosses[i].title.c_str(),bosses[i].detail.c_str(),bosses[i].answer.c_str());
+        assert(bosses.size()>=3 && bosses[0].title.rfind("NEXT: LEADER CHEREN",0)==0 && !bosses[1].heading);
+        const auto tips=ds_guide_rows(st,GuidePage::Tips,false),where=ds_guide_rows(st,GuidePage::WhereIs,false);
+        std::printf("Redux cart: TIPS %zu rows, WHERE IS %zu rows\n",tips.size(),where.size());
+        assert(!tips.empty() && !where.empty() && cart.fieldItems.size()>100);
+        ds_set_redux(nullptr);
+        std::puts("PASS a real Redux cart: its zones, wild sets by season, trainers, item balls and evolutions");
+      }
       // Boundless Black 2: a header alone isn't enough (its ARM9 at 0x1D0DA000 is checked by CRC32).
       std::vector<uint8_t> bh(0x200,0);std::memcpy(bh.data(),"POKEMON B2",10);std::memcpy(bh.data()+0x0C,"IMWE",4);
       const uint32_t at=0x1D0DA000,sz=0x900A4;std::memcpy(bh.data()+0x20,&at,4);std::memcpy(bh.data()+0x2C,&sz,4);
@@ -336,7 +456,7 @@ int main(int argc,char** argv){
       assert(c.mapWild.size()==540 && c.wildSets.size()==147 && c.mapWild[9]==111);
       const auto day=ds_guide_here(DsGame::Johto,9,12,6);
       assert(day.count>=2 && day.entries[0].species==584 && day.entries[0].chance==20 && day.entries[0].low==79);
-      assert(day.entries[1].species==68 && ds_guide_page_count(DsGame::Johto)==2 && !ds_guide_spots(DsGame::Johto,584).empty());
+      assert(day.entries[1].species==68 && ds_guide_page_count(DsGame::Johto)==3 && !ds_guide_spots(DsGame::Johto,584).empty());
       // NEXT BOSS from its hg-engine trpoke: Falkner (20) opens with a Lv14 species 570, as a fight showed; Lance (244,
       // the count's top bit set, 33 bytes a mon) has six, his ace a Lv65 species 149.
       {
@@ -448,7 +568,7 @@ int main(int argc,char** argv){
       assert(cartTables.mapWild.size()==540 && cartTables.wildSets.size()==149 && cartTables.mapWild[9]==111 && cartTables.mapWild[65]==89);
       const auto day=ds_guide_here(DsGame::Johto,9,12,6);
       assert(day.count>=2 && day.entries[0].method==0 && day.entries[0].species==10 && day.entries[1].species==19 && day.entries[0].low==2);
-      assert(ds_guide_here(DsGame::Johto,65,12,6).count>0 && ds_guide_page_count(DsGame::Johto)==2);
+      assert(ds_guide_here(DsGame::Johto,65,12,6).count>0 && ds_guide_page_count(DsGame::Johto)==4);
       assert(!ds_guide_spots(DsGame::Johto,10).empty());
       // NEXT BOSS from its trpoke (28 bytes a mon): Kanto first by level, so Brock (253) leads with a Lv12 Geodude, as
       // a headless fight showed; Lance's Lv100 ace comes after the Elite Four, and RED (moved to 956) is in the list.
@@ -489,6 +609,14 @@ int main(int argc,char** argv){
       assert(ds_dex_page(dex,DsGame::Johto,151).machines.size()==138);
       bool sylveon=false;for(auto& e:dex.evolutions)sylveon|=e.from==133 && e.to==700 && e.method==27 && e.param==9;
       assert(sylveon);
+      // GUIDE's TIPS and WHERE IS from the cart: Sylveon's evolution (know a Fairy move) and the TMs lying around.
+      {
+        DsCompanion s{};s.game=DsGame::Johto;s.eventFlags.assign(512,0);
+        const auto tips=ds_guide_rows(s,GuidePage::Tips,false),where=ds_guide_rows(s,GuidePage::WhereIs,false);
+        std::printf("Origin cart: %zu evolutions, TIPS %zu rows, WHERE IS %zu rows\n",cartTables.evolutions.size(),tips.size(),where.size());
+        assert(std::any_of(tips.begin(),tips.end(),[](const GuideRow& r){return r.hint=="Into Sylveon." && r.detail=="OTHER EVOLUTIONS";}));
+        assert(std::any_of(where.begin(),where.end(),[](const GuideRow& r){return r.detail=="TMs AND HMs";}));
+      }
       ds_set_origin(nullptr);
       std::puts("PASS Origin HeartGold's cart: names, types, chart, forms, machines, icons and DEX pages");
     }
@@ -516,7 +644,7 @@ int main(int argc,char** argv){
       assert(day.entries[1].species==399 && day.entries[2].species==16 && day.entries[2].chance==20);
       const auto night=ds_guide_here(DsGame::Platinum,342,22,6);
       assert(std::any_of(night.entries,night.entries+night.count,[](const DsGuideEncounter& e){return e.species==163;}));
-      assert(ds_guide_page_count(DsGame::Platinum)==2 && !ds_guide_spots(DsGame::Platinum,396).empty());
+      assert(ds_guide_page_count(DsGame::Platinum)==4 && !ds_guide_spots(DsGame::Platinum,396).empty());
       // NEXT BOSS: the leaders at retail's trainer ids with the hack's teams; Roark (246) has six, Lv15 and a Lv16 ace.
       {
         DsCompanion s{};s.game=DsGame::Platinum;s.eventFlags.assign(512,0);
@@ -554,6 +682,15 @@ int main(int argc,char** argv){
       assert(fight.battlers[0].species==387 && fight.battlers[1].species==35 && fight.battlers[0].pp[0]==35);
       assert(ds_species_type(fight.battlers[1].species,0,DsGame::Platinum)==9);
       assert(!std::strcmp(ds_move(fight.battlers[0].moves[0],DsGame::Platinum),"Tackle"));
+      {
+        // GUIDE's TIPS and WHERE IS from the cart: its evolutions (trades turned into other ways) and its TMs, with moves.
+        DsCompanion s{};s.game=DsGame::Platinum;s.eventFlags.assign(512,0);
+        const auto tips=ds_guide_rows(s,GuidePage::Tips,false),where=ds_guide_rows(s,GuidePage::WhereIs,false);
+        std::printf("Renegade cart: %zu evolutions, TIPS %zu rows, WHERE IS %zu rows\n",t.evolutions.size(),tips.size(),where.size());
+        assert(t.evolutions.size()>100 && !tips.empty());
+        assert(std::any_of(where.begin(),where.end(),[](const GuideRow& r){
+          return r.detail=="TMs AND HMs" && r.title.rfind("TM",0)==0 && r.title.find(' ')!=std::string::npos;}));
+      }
       ds_set_renegade(nullptr);
       assert(ds_species_type(35,0,DsGame::Platinum)!=9);
       std::puts("PASS Renegade Platinum's cart: names, Fairy types, moves, chart, machines, icon palettes and DEX machines");

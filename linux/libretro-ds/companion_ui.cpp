@@ -139,7 +139,7 @@ void DsCompanionUi::set_game(DsGame value,bool soulSilverVersion){
   }
   frame.availableTabs=dsTabs;
   // Renegade Platinum and Origin HeartGold have trainers and wild sets of their own, so their GUIDE reads them from the
-  // cart: HERE's wild encounters (and Renegade's NEXT BOSS). No GUIDE if they can't be read.
+  // cart: HERE, NEXT BOSS, TIPS' evolutions and WHERE IS. No GUIDE if they can't be read.
   if((game==DsGame::Platinum && ds_renegade() && ds_renegade()->mapWild.empty()) ||
      (game==DsGame::Johto && ds_origin() && ds_origin()->mapWild.empty())){
     frame.availableTabs&=~(1<<PD_TAB_GUIDE);
@@ -156,8 +156,10 @@ void DsCompanionUi::set_game(DsGame value,bool soulSilverVersion){
     frame.availableTabs&=~((1<<PD_TAB_GUIDE)|(1<<PD_TAB_DEX)|(1<<PD_TAB_MAP));
     if(!(frame.availableTabs&(1<<frame.tab)))frame.tab=PD_TAB_PARTY;
   }
-  // Sacred Gold / Storm Silver: their wild creatures and trainers are their own, so no GUIDE (as on Android).
-  if((game==DsGame::Johto && ds_sacred()) || (ds_unova_sequel(game) && ds_redux())){
+  // Sacred Gold / Storm Silver and the Redux builds: their wild creatures and trainers are their own, so their GUIDE is
+  // read from the cart (Android has none); none if it couldn't be.
+  if((game==DsGame::Johto && ds_sacred() && ds_sacred()->mapWild.empty()) ||
+     (ds_unova_sequel(game) && ds_redux() && ds_redux()->mapWild.empty())){
     frame.availableTabs&=~(1<<PD_TAB_GUIDE);
     if(!(frame.availableTabs&(1<<frame.tab)))frame.tab=PD_TAB_PARTY;
   }

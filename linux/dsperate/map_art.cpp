@@ -304,12 +304,30 @@ struct FieldItemLayout {
   size_t headers;unsigned maps,scriptsAt;const char *events,*scripts;unsigned itemFile;uint8_t setvar;
   size_t hidden;unsigned hiddenCount,hiddenFlags;bool ownScripts;
 };
+// GUIDE's TIPS: a cart's evolutions, up to `per` 6-byte { u16 method, u16 param, u16 target } entries a species. A failure
+// only costs the list.
+void cart_evolutions(DsOrigin& o,const Bytes& rom,const char* path,int last,int per){
+  try{
+    const auto evo=file(rom,path);
+    const int count=std::min<int>(last,int(u16(evo,24))-1);
+    for(int species=1;species<=count;++species){
+      const auto record=member(evo,unsigned(species));
+      for(size_t i=0;i+6<=record.size() && i<size_t(per)*6;i+=6){
+        const int method=u16(record,i),param=u16(record,i+2),to=u16(record,i+4);
+        if(method && to>0 && to<=last && to!=species)
+          o.evolutions.push_back({uint16_t(species),uint16_t(to),uint16_t(method),uint16_t(param)});
+      }
+    }
+  }catch(const std::exception&){o.evolutions.clear();}
+}
 // The item balls and hidden items, map by map: each map header's events (the u16 at 16) and scripts (the u16 at
 // scriptsAt). An item ball is an object with sprite 87: script 7000+n is the item script file's script n (setvar 0x8008
 // item, 0x8009 count), and, with ownScripts (Origin HeartGold), the map's own script (playse, lockall, setvar 0x8004
 // item, 0x8005 count). A hidden item is a background event with script 8000+n, the ARM9's table entry n { u16 item,
 // u8 count, u8, u16, u16 index }, its flag hiddenFlags + index. A failure only costs the lists.
-void field_items(DsOrigin& o,const Bytes& rom,const FieldItemLayout& l){
+// The map headers and the hidden item table are read from `tables` (the cart itself when its ARM9 is stored unpacked, the
+// offsets then counting from the cart's start; or the unpacked ARM9).
+void field_items(DsOrigin& o,const Bytes& rom,const Bytes& tables,const FieldItemLayout& l){
   try{
     const auto events=file(rom,l.events),scripts=file(rom,l.scripts);
     const auto starts=[](const Bytes& code){
@@ -324,7 +342,7 @@ void field_items(DsOrigin& o,const Bytes& rom,const FieldItemLayout& l){
     const auto itemStarts=starts(itemScripts);
     const unsigned banks=u16(events,24);
     for(uint16_t map=0;map<l.maps;++map){
-      const unsigned bank=u16(rom,l.headers+map*24+16);
+      const unsigned bank=u16(tables,l.headers+map*24+16);
       if(bank>=banks)continue;
       const auto ev=member(events,bank);
       const size_t bgs=u32(ev,0),objs=4+bgs*20+4,objCount=u32(ev,4+bgs*20);
@@ -332,12 +350,12 @@ void field_items(DsOrigin& o,const Bytes& rom,const FieldItemLayout& l){
         const unsigned script=u16(ev,4+i*20);
         if(script<8000 || script>=8000+l.hiddenCount)continue;
         const size_t entry=l.hidden+(script-8000)*8;
-        if(const uint16_t item=u16(rom,entry))
-          o.fieldItems.push_back({map,item,uint16_t(l.hiddenFlags+u16(rom,entry+6)),rom.at(entry+2),true});
+        if(const uint16_t item=u16(tables,entry))
+          o.fieldItems.push_back({map,item,uint16_t(l.hiddenFlags+u16(tables,entry+6)),tables.at(entry+2),true});
       }
-      Bytes code;
+      Bytes own;
       std::vector<size_t> local;
-      if(l.ownScripts){code=member(scripts,u16(rom,l.headers+map*24+l.scriptsAt));local=starts(code);}
+      if(l.ownScripts){own=member(scripts,u16(tables,l.headers+map*24+l.scriptsAt));local=starts(own);}
       for(size_t i=0;i<objCount;++i){
         const size_t ob=objs+i*32;
         if(u16(ev,ob+2)!=87)continue;
@@ -349,8 +367,8 @@ void field_items(DsOrigin& o,const Bytes& rom,const FieldItemLayout& l){
             o.fieldItems.push_back({map,u16(itemScripts,at+4),flag,uint8_t(u16(itemScripts,at+10)),false});
         }else if(script>=1 && script<=local.size()){
           const size_t at=local[script-1];
-          if(matches(code,at,{0x49,0,0xdc,0x05,0x60,0,l.setvar,0,0x04,0x80}) && matches(code,at+12,{l.setvar,0,0x05,0x80}))
-            o.fieldItems.push_back({map,u16(code,at+10),flag,uint8_t(u16(code,at+16)),false});
+          if(matches(own,at,{0x49,0,0xdc,0x05,0x60,0,l.setvar,0,0x04,0x80}) && matches(own,at+12,{l.setvar,0,0x05,0x80}))
+            o.fieldItems.push_back({map,u16(own,at+10),flag,uint8_t(u16(own,at+16)),false});
         }
       }
     }
@@ -427,7 +445,8 @@ DsOrigin ds_read_origin(const std::vector<uint8_t>& rom){
     }catch(const std::exception&){o.trainers.clear();o.trainerParties.clear();}
     // GUIDE's items (field_items): the map headers' events (/a/0/3/2) and scripts (/a/0/1/2), retail's item scripts in
     // scr_seq 141, the hidden item table at ARM9 0xF7194 (231 entries, flags 800 + index, retail HeartGold's).
-    field_items(o,rom,{0x4000+0xF37C4,540,6,"/a/0/3/2","/a/0/1/2",141,0x29,0x4000+0xF7194,231,800,true});
+    field_items(o,rom,rom,{0x4000+0xF37C4,540,6,"/a/0/3/2","/a/0/1/2",141,0x29,0x4000+0xF7194,231,800,true});
+    cart_evolutions(o,rom,"/a/0/3/4",dsOriginLastNational,10);
   }catch(const std::exception& e){std::fprintf(stderr,"Origin HeartGold tables: %s\n",e.what());o.species.clear();}
   return o;
 }
@@ -490,6 +509,7 @@ std::vector<uint8_t> ds_arm9(const std::vector<uint8_t>& rom){return nds_arm9(ro
 namespace {
 // Gen 5's type ids to the app's (Gen 4's): Fairy (17) in ???'s slot (9), the rest past it one up (Gen5Reader's gen5Type).
 uint8_t gen5_type(uint8_t t){return t==17?9:t>=9?uint8_t(t+1):t;}
+void redux_guide(DsOrigin& o,const Bytes& rom);  // below, beside Sacred Gold's
 }
 
 DsOrigin ds_read_redux(const std::vector<uint8_t>& rom){
@@ -518,6 +538,8 @@ DsOrigin ds_read_redux(const std::vector<uint8_t>& rom){
     const auto chart=nds_overlay(rom,167);
     if(chart.size()<18*18)throw std::runtime_error("no type chart");
     for(int atk=0;atk<18;++atk)for(int def=0;def<18;++def)o.chart[gen5_type(uint8_t(atk))*18+gen5_type(uint8_t(def))]=chart[atk*18+def];
+    redux_guide(o,rom);
+    cart_evolutions(o,rom,"/a/0/1/9",649,7);
   }catch(const std::exception& e){std::fprintf(stderr,"Redux tables: %s\n",e.what());o.species.clear();}
   return o;
 }
@@ -586,6 +608,118 @@ DsOrigin ds_read_boundless(const std::vector<uint8_t>& rom,int build){
   return o;
 }
 
+namespace {
+// Sacred Gold / Storm Silver's GUIDE. Drayano's hacks keep HeartGold / SoulSilver's formats and only change what's in them,
+// so it's Origin HeartGold's read on a packed ARM9:
+//  - the map headers (540 of 24 bytes: the wild set a u8 at 0, 0xFF none; the scripts bank at 6, the events bank at 16)
+//    in the unpacked ARM9, at retail's 0xF6BE0, or else wherever 540 records' scripts and events banks all fit the cart's
+//    archives and over a hundred of their wild sets do;
+//  - /a/0/3/7's sets in HeartGold's 196-byte format; trdata / trpoke (/a/0/5/5, /a/0/5/6) at retail's trainer ids;
+//  - the item balls (retail's item scripts, scr_seq 141) and the hidden items: retail's table { u16 item, u8 count, u8,
+//    u16, u16 index } (flags 800 + index), found as the longest run whose entry n has index n.
+// Each part that fails only costs itself.
+void sacred_guide(DsOrigin& o,const Bytes& rom){
+  Bytes arm9;
+  size_t headers=0;
+  try{
+    arm9=nds_arm9(rom,u32(rom,0x20),u32(rom,0x2C),u32(rom,0x28));
+    const auto sets=file(rom,"/a/0/3/7"),events=file(rom,"/a/0/3/2"),scripts=file(rom,"/a/0/1/2");
+    const unsigned setCount=u16(sets,24),eventCount=u16(events,24),scriptCount=u16(scripts,24);
+    const auto fits=[&](size_t at){
+      if(at+540*24>arm9.size())return false;
+      int wild=0;
+      for(size_t i=0;i<540;++i){
+        const size_t h=at+i*24;
+        if(u16(arm9,h+16)>=eventCount || u16(arm9,h+6)>=scriptCount)return false;
+        wild+=arm9[h]<setCount;
+      }
+      return wild>100;
+    };
+    if(fits(0xF6BE0))headers=0xF6BE0;
+    else for(size_t at=0;at+540*24<=arm9.size() && !headers;at+=4)if(fits(at))headers=at;
+    if(!headers)throw std::runtime_error("no map headers");
+    o.mapWild.resize(540);
+    for(size_t i=0;i<o.mapWild.size();++i)o.mapWild[i]=arm9[headers+i*24];
+    for(unsigned i=0;i<setCount;++i){
+      auto set=member(sets,i);
+      if(set.size()<196)set.resize(196,0);
+      o.wildSets.push_back(std::move(set));
+    }
+  }catch(const std::exception& e){
+    std::fprintf(stderr,"Sacred Gold guide: %s\n",e.what());o.mapWild.clear();o.wildSets.clear();return;
+  }
+  try{
+    const auto trdata=file(rom,"/a/0/5/5"),trpoke=file(rom,"/a/0/5/6");
+    for(unsigned i=0;i<std::min(u16(trdata,24),u16(trpoke,24));++i){
+      o.trainers.push_back(member(trdata,i));
+      o.trainerParties.push_back(member(trpoke,i));
+    }
+  }catch(const std::exception&){o.trainers.clear();o.trainerParties.clear();}
+  size_t hidden=0;
+  unsigned hiddenCount=0;
+  for(size_t at=0;at+8<=arm9.size();at+=2){
+    unsigned n=0;
+    for(size_t e=at;e+8<=arm9.size() && u16(arm9,e+6)==n && u16(arm9,e)>0 && u16(arm9,e)<1000 && arm9[e+2]>0 && arm9[e+2]<100;
+        e+=8)++n;
+    if(n>hiddenCount){hiddenCount=n;hidden=at;}
+  }
+  if(hiddenCount<100)hidden=hiddenCount=0;
+  field_items(o,rom,arm9,{headers,540,6,"/a/0/3/2","/a/0/1/2",141,0x29,hidden,hiddenCount,800,false});
+}
+
+// Blaze Black 2 / Volt White 2 Redux's GUIDE, as scripts/gen_gen5_guide.py reads retail Black 2 (FILES_B2W2): the zones
+// (/a/0/1/2 member 0, 48 bytes each: the wild set in +0x14's bits 0-12, 0x1FFF none; the event file at +0x16), the wild
+// sets (/a/1/2/7: one 0xE8-byte block, or four for spring, summer, autumn and winter), the trainers (/a/0/9/1 and
+// /a/0/9/2) at retail's ids, and the item balls: a person (0x24 bytes after the 0x14-byte furniture) running script
+// 7000 + n of /a/0/5/6 member 1240, which sets 0x800C to the item and 0x800D to the count; its hide flag at +8. Each part
+// that fails only costs itself.
+void redux_guide(DsOrigin& o,const Bytes& rom){
+  Bytes zones;
+  try{
+    zones=member(file(rom,"/a/0/1/2"),0);
+    const auto sets=file(rom,"/a/1/2/7");
+    for(size_t z=0;z+48<=zones.size();z+=48){
+      const unsigned set=u16(zones,z+0x14)&0x1FFF;
+      o.mapWild.push_back(set==0x1FFF?0xFFFF:uint16_t(set));
+    }
+    for(unsigned i=0;i<u16(sets,24);++i)o.wildSets.push_back(member(sets,i));
+  }catch(const std::exception& e){
+    std::fprintf(stderr,"Redux guide: %s\n",e.what());o.mapWild.clear();o.wildSets.clear();return;
+  }
+  try{
+    const auto trdata=file(rom,"/a/0/9/1"),trpoke=file(rom,"/a/0/9/2");
+    for(unsigned i=0;i<std::min(u16(trdata,24),u16(trpoke,24));++i){
+      o.trainers.push_back(member(trdata,i));
+      o.trainerParties.push_back(member(trpoke,i));
+    }
+  }catch(const std::exception&){o.trainers.clear();o.trainerParties.clear();}
+  try{
+    const auto events=file(rom,"/a/1/2/6");
+    const auto scripts=member(file(rom,"/a/0/5/6"),1240);
+    std::vector<size_t> starts;
+    for(size_t p=0;p+4<=scripts.size() && u16(scripts,p)!=0xFD13;p+=4)starts.push_back(p+4+u32(scripts,p));
+    const auto at=[&](size_t p,std::initializer_list<uint8_t> want){
+      return p+want.size()<=scripts.size() && std::equal(want.begin(),want.end(),scripts.begin()+p);
+    };
+    const unsigned eventCount=u16(events,24);
+    for(uint16_t zone=0;size_t(zone+1)*48<=zones.size();++zone){
+      const unsigned ev=u16(zones,zone*48+0x16);
+      if(ev>=eventCount)continue;
+      const auto d=member(events,ev);
+      if(d.size()<8)continue;
+      for(size_t i=0,p=8+d[4]*0x14;i<d[5] && p+0x24<=d.size();++i,p+=0x24){
+        const unsigned script=u16(d,p+10);
+        const uint16_t flag=u16(d,p+8);
+        if(script<7000 || script>=7000+starts.size() || !flag)continue;
+        const size_t s=starts[script-7000];
+        if(at(s+2,{0x28,0,0x0C,0x80}) && at(s+8,{0x28,0,0x0D,0x80}) && s+14<=scripts.size())
+          o.fieldItems.push_back({zone,u16(scripts,s+6),flag,uint8_t(u16(scripts,s+12)),false});
+      }
+    }
+  }catch(const std::exception&){o.fieldItems.clear();}
+}
+}
+
 DsOrigin ds_read_sacred(const std::vector<uint8_t>& rom){
   // NdsArt.readSacredGold: HeartGold's message archive (species 237, moves 750, items 222), the personal records' types
   // at 6 / 7 and the move records' power at 3, type at 4. Gen 4's 17 types and chart are kept (v1.05 has no Fairy).
@@ -606,6 +740,8 @@ DsOrigin ds_read_sacred(const std::vector<uint8_t>& rom){
     for(size_t id=1;id<o.moveMeta.size();++id){
       try{const auto m=member(moves,unsigned(id));if(m.size()>=5)o.moveMeta[id]={m[4],m[3]};}catch(const std::exception&){}
     }
+    sacred_guide(o,rom);
+    cart_evolutions(o,rom,"/a/0/3/4",493,7);
   }catch(const std::exception& e){std::fprintf(stderr,"Sacred Gold tables: %s\n",e.what());o.species.clear();}
   return o;
 }
@@ -672,6 +808,7 @@ DsOrigin ds_read_heartfelt(const std::vector<uint8_t>& rom){
         o.trainerParties.push_back(member(trpoke,i));
       }
     }catch(const std::exception&){o.trainers.clear();o.trainerParties.clear();}
+    cart_evolutions(o,rom,"/a/0/3/4",dsHeartfeltLastSpecies,9);
   }catch(const std::exception& e){std::fprintf(stderr,"HeartFelt Gold tables: %s\n",e.what());o.species.clear();}
   return o;
 }
@@ -728,8 +865,9 @@ DsOrigin ds_read_renegade(const std::vector<uint8_t>& rom){
     }catch(const std::exception&){o.mapWild.clear();o.wildSets.clear();o.trainers.clear();o.trainerParties.clear();}
     // GUIDE's items (field_items): Platinum's events and scripts, its item scripts in scr_seq 404 (setvar is 0x28), the
     // hidden item table at ARM9 0xEA378 (257 entries, flags 730 + index, as retail Platinum's guide data has them).
-    field_items(o,rom,{0x4000+0xE601C,593,4,"/fielddata/eventdata/zone_event.narc","/fielddata/script/scr_seq.narc",404,
+    field_items(o,rom,rom,{0x4000+0xE601C,593,4,"/fielddata/eventdata/zone_event.narc","/fielddata/script/scr_seq.narc",404,
                        0x28,0x4000+0xEA378,257,730,false});
+    cart_evolutions(o,rom,"/poketool/personal/evo.narc",493,7);
   }catch(const std::exception& e){std::fprintf(stderr,"Renegade Platinum tables: %s\n",e.what());o.species.clear();}
   return o;
 }
