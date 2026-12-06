@@ -93,19 +93,19 @@ static int logo_patch(const uint32_t *t, int *px0, int *py0, int *px1, int *py1)
   // The logo's word is the biggest patch of logo yellow (its letters joined across their gaps); stars, flames and
   // the like are smaller patches of their own.
   enum { W = COVER_SCREEN_W, H = COVER_SCREEN_H * 2 / 3, GAP = 4 };
-  static uint8_t near[W * H];
+  static uint8_t joined[W * H];
   static int patch[W * H], queue[W * H];
-  memset(near, 0, sizeof near);
+  memset(joined, 0, sizeof joined);
   for (int y = 0; y < H; y++)
     for (int x = 0; x < W; x++)
       if (logo_yellow(t[y * W + x]))
         for (int j = y - GAP < 0 ? 0 : y - GAP; j <= y + GAP && j < H; j++)
           for (int i = x - GAP < 0 ? 0 : x - GAP; i <= x + GAP && i < W; i++)
-            near[j * W + i] = 1;
+            joined[j * W + i] = 1;
   memset(patch, 0, sizeof patch);
   int bestCount = 0, x0 = 0, y0 = 0, x1 = -1, y1 = -1;
   for (int start = 0, id = 0; start < W * H; start++) {
-    if (!near[start] || patch[start])
+    if (!joined[start] || patch[start])
       continue;
     id++;
     int head = 0, tail = 0, count = 0, ax = W, ay = H, zx = -1, zy = -1;
@@ -119,7 +119,7 @@ static int logo_patch(const uint32_t *t, int *px0, int *py0, int *px1, int *py1)
       static const int dx[4] = {1, -1, 0, 0}, dy[4] = {0, 0, 1, -1};
       for (int d = 0; d < 4; d++) {
         int nx = x + dx[d], ny = y + dy[d];
-        if (nx >= 0 && ny >= 0 && nx < W && ny < H && near[ny * W + nx] && !patch[ny * W + nx])
+        if (nx >= 0 && ny >= 0 && nx < W && ny < H && joined[ny * W + nx] && !patch[ny * W + nx])
           patch[ny * W + nx] = id, queue[tail++] = ny * W + nx;
       }
     }
