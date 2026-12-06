@@ -746,6 +746,9 @@ static void read_card_fields(struct pd_snapshot* s, const struct pd_config* cfg,
     if (cfg->cardMagicOff && !read(ctx, sb2 + cfg->cardMagicOff, &s->cardMagic, 1)) return;
     s->cardOk = true;
 }
+// A save bank's address: an offset in SaveBlock1, or an absolute EWRAM address from 0x02000000 (Liquid Crystal's flags).
+static uint32_t bank_addr(uint32_t sb1, uint32_t off) { return off >= 0x02000000u ? off : sb1 + off; }
+
 
 static void read_save_fields(struct pd_snapshot* s, const struct pd_game* g, pd_read_fn read, void* ctx,
                              uint32_t sb1, uint32_t sb2) {
@@ -831,10 +834,10 @@ static void read_save_fields(struct pd_snapshot* s, const struct pd_game* g, pd_
             for (int i = 0; i < PD_VAR_COUNT; i++) s->vars[i] = u16(vars + i * 2);
         }
         uint32_t fb = (cfg->flagBank.count + 7) / 8;
-        if (fb && fb <= PD_BANK_FLAG_BYTES && !read(ctx, sb1 + cfg->flagBank.sb1Off, s->bankFlags, fb)) memset(s->bankFlags, 0, fb);
+        if (fb && fb <= PD_BANK_FLAG_BYTES && !read(ctx, bank_addr(sb1, cfg->flagBank.sb1Off), s->bankFlags, fb)) memset(s->bankFlags, 0, fb);
         if (cfg->varBank.count && cfg->varBank.count <= PD_BANK_VARS) {
             uint8_t bv[PD_BANK_VARS * 2];
-            if (read(ctx, sb1 + cfg->varBank.sb1Off, bv, cfg->varBank.count * 2))
+            if (read(ctx, bank_addr(sb1, cfg->varBank.sb1Off), bv, cfg->varBank.count * 2))
                 for (uint32_t i = 0; i < cfg->varBank.count; i++) s->bankVars[i] = u16(bv + i * 2);
         }
     }

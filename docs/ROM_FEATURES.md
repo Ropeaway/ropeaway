@@ -543,7 +543,10 @@ change to any of the places listed under "Where it's decided" updates its rows h
     top 3 bits of the record's 0x1E byte (`trainerSizeShift = 5`). Emerald Wally Version runs on Emerald's own config (its tables are Emerald's, at Emerald's
     addresses), without the GUIDE. Liquid Crystal runs on FireRed rev 0's RAM with its names from
     `gen_firered_hack_tables.py liquid_crystal` (`LiquidCrystalGen.kt`); its MAP is read from the cart like other FireRed
-    1.0 hacks' (`pd_map.c`'s read_rom_map), with its per-section screen table in place of FireRed's Sevii search.
+    1.0 hacks' (`pd_map.c`'s read_rom_map), with its per-section screen table in place of FireRed's Sevii search. Its
+    DEX and GUIDE: `gen3/records/liquid_crystal.toml` (dex tables at rev 0's addresses; gTrainers and the wild headers
+    moved), HERE and WHERE IS from `gen_guide_areas_rom.py`, flags 0x900 and up in EWRAM (a `flagBanks` entry with an
+    absolute address).
 38. The Game Boy carts from PokeDaisy 1.7.0's list (the European Reds and Blues, the French, Italian and Spanish Gold,
     Silver and Crystal, Red / Yellow Gen II Graphics, Brown, the translated Green): only the desktop host reads them
     (`3ds/core/pd_gb.c`, `pd_game.c`'s GB_ROMS). Its BATTLE tab drives their battle menus as it does the originals'

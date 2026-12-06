@@ -1111,6 +1111,45 @@ val FLASH_LEAFGREEN_REV1: FlashFns by lazy {
     )
 }
 
+// ---- gamedata/gen3/records/liquid_crystal.toml ----
+
+// Every dex table at rev 0's address, holding its own data (No1 "Seed", No252 "Wood Gecko"). Its dex menu says
+// "NUMERICAL MODE JOHTO" where FireRed's says KANTO, but its dex code is hooked out to new code (0x087AB000 on), so which
+// numbers the Johto list holds isn't known: one National list, the game's own seen / caught marks.
+val POKEDEX_LIQUID_CRYSTAL: PokedexTables by lazy {
+    PokedexTables(
+        entries = 0x0844E850L,
+        frontPics = 0x082350ACL,
+        palettes = 0x0823730CL,
+        speciesInfo = 0x08254784L,
+        speciesToNational = 0x08251FEEL,
+        abilityNames = 0x0824FC40L,
+        footprints = 0x0843FAB0L,
+        evolutions = 0x08259754L,
+        tmhmLearnsets = 0x08252BC8L,
+        tmhmMoves = 0x0845A5A4L,
+        regionalCount = 386,
+        regionName = null,
+    )
+}
+
+// Its GUIDE (GuideLiquidCrystal.kt): rev 0's code with its tables moved, each found at rev 0's literal: gTrainers
+// 0x08ABFD84 (20 refs; 0x28-byte records, mixed-case names: Falkner 21), gWildMonHeaders 0x08C10200 (14 refs, 257
+// maps), gMapGroups still 0x083526A8 (43 groups), the learnsets at rev 0's. Flags 0x900 .. 0x20FF live in EWRAM from
+// 0x0203D100 (its GetFlagPointer hook at 0x087B81DC), where most of its item and gift flags are.
+val GUIDE_TABLES_LIQUID_CRYSTAL: GuideTables by lazy {
+    GuideTables(
+        trainers = 0x08ABFD84L,
+        learnsets = 0x0825D7B4L,
+        wildHeaders = 0x08C10200L,
+        mapGroups = 0x083526A8L,
+        probeTrainer = 21,
+        probeName = "Falkner",
+        guide = GuideId.LIQUID_CRYSTAL,
+        flagBanks = listOf(SaveBank(firstId = 0x900, sb1Off = 0x0203D100, count = 0x1800)),
+    )
+}
+
 // ---- gamedata/gen3/records/ported.toml ----
 
 // Amethyst v1.4.3 as its download serves it now (sha1 b43db8fe): the four trainer tables 0x1E10 past v1.4.1's.
