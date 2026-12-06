@@ -491,7 +491,11 @@ Theme names and art are the app's own: no console maker's look, marks or sounds.
 - Party icons: the cart's archive (`a/0/9/3` X / Y, `a/0/9/1` ORAS), LZ11, 40 x 30 cut to the DS shell's 32 x 32
   (`load_icons`), indexed by `gen6_icons.h` (upstream's tables, plain forms only); the egg is slot 722 (archive file 0,
   unchecked on a real cart).
-- Not yet: form / female icons, Sun / Moon (upstream's addresses are unchecked here), Ultra Sun / Ultra
+- Sun / Moon (`GEN7_SM`, `CONFIG_SM`): the same PK7 record, text in `a/0/3/<n>` (Chinese falls back to English),
+  zones LZ11-packed 0x54-byte records with a u16 place line, bag entries u32 (item 10 bits, count 10 bits:
+  `bagGen7`), MyStatus' language +0x35 and name +0x38, BFLIM icons (`gen7_icon`), the egg in the DS shell's slot
+  808 (`ds_set_kalos`' eggIcon). Addresses are upstream's (a Moon save's dumps), not yet checked on the desktop.
+- Not yet: form / female icons, Ultra Sun / Ultra
   Moon (no addresses anywhere yet: find them with dumps on a real save), DEX / MAP / GUIDE, battle.
 - Mapping a new 3DS game: `POCKET_N3DS_DUMP=FRAME:START:END:FILE,...` (hex addresses) makes the frontend write the
   game's memory at that frame (unmapped pages as zeros). `linux/n3ds/tools/n3ds_find.cpp` (built by hand, see its top
