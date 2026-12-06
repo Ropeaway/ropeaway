@@ -88,7 +88,7 @@ companion inside a game keeps its own `THEME`.
   in one row of covers along the bottom. LEFT and RIGHT move along the row, UP
   goes to the buttons across the top. The clock (and the battery, on a
   handheld) shows at the top right.
-- **`CAROUSEL`**: a handheld's home. One row of large square tiles with a ring
+- **`CAROUSEL`**: a handheld's home. One row of large tiles (`ART STYLE`'s shape) with a ring
   round the one you're on, its name and tags under the row, and the buttons
   along the foot as icon keys: `SEARCH`, `SORT`, `SYNC BOX ART`,
   `GAME FOLDERS`, `SETTINGS` and light or dark. DOWN reaches them and the name
@@ -207,8 +207,10 @@ export gives them back.
 Your games open as a grid of box art. `SETTINGS` > `LIBRARY` > `ART STYLE`
 picks the tiles' shape: `TALL` (the default) is SteamGridDB's tall 600 x 900
 art, and `BOX` is the shape of the game's own box. Art of the tile's shape fills
-it edge to edge. Art of another shape is shown whole over a blurred, darker copy
-of itself, so there's never a black bar. Each game
+it edge to edge. Art of another shape is shown whole on a flat, darker matte of
+its own colour, so there's never a black bar. Every `APP THEME` uses this shape,
+so with `TALL` a game that has only its square box shows it on a matte, and with
+`BOX` a game that has only tall art does. Pick the style most of your art has. Each game
 shows its name (on up to two lines, cut with "..." when it is longer), the
 system (`GBA`, `GBC`, `GB` or `NDS`) and `ORIGINAL` or `ROMHACK` on one row, then
 its version when the file name has one at the left of the last row and how much
