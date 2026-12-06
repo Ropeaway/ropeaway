@@ -36,6 +36,8 @@ int main(void) {
   assert(library_in_collection(LIBRARY_ALL, BOXART_PC, false, false, false));
   assert(library_in_collection(LIBRARY_GBC, BOXART_GBC, true, false, false));
   assert(!library_in_collection(LIBRARY_GBA, BOXART_GBC, true, false, false));
+  assert(library_in_collection(LIBRARY_N3DS, BOXART_N3DS, false, false, false)); // 3DS games have a tab of their own
+  assert(!library_in_collection(LIBRARY_NDS, BOXART_N3DS, false, false, false));
   assert(library_in_collection(LIBRARY_HACKS, BOXART_GBA, true, false, false));
   assert(!library_in_collection(LIBRARY_HACKS, BOXART_PC, true, false, false)); // a fan game is PC's, not a ROM hack
   assert(!library_in_collection(LIBRARY_ORIGINALS, BOXART_PC, false, false, false));

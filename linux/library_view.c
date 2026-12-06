@@ -14,7 +14,7 @@ const char *const LIBRARY_SORT_BAR[LIBRARY_SORTS] = {"SORT: A-Z", "SORT: Z-A", "
                                                       "SORT: CONSOLE"};
 
 const char *const LIBRARY_COLLECTION_NAMES[LIBRARY_COLLECTIONS] = {
-    "ALL", "GBA", "GBC", "GB", "NDS", "PC", "ROM HACKS", "ORIGINALS", "FAVORITES", "HIDDEN"};
+    "ALL", "GBA", "GBC", "GB", "NDS", "3DS", "PC", "ROM HACKS", "ORIGINALS", "FAVORITES", "HIDDEN"};
 
 /* TEXT folded for SEARCH: ASCII lowered, the é / É (C3 A9 / C3 89) an e. */
 static void fold(const char *s, char *out, size_t size) {
@@ -76,6 +76,8 @@ bool library_in_collection(int collection, int system, bool hack, bool favorite,
     return system == BOXART_GB;
   case LIBRARY_NDS:
     return system == BOXART_NDS;
+  case LIBRARY_N3DS:
+    return system == BOXART_N3DS;
   case LIBRARY_PC:
     return system == BOXART_PC;
   case LIBRARY_HACKS:
@@ -102,8 +104,10 @@ static int console_rank(int system) {
     return 2;
   case BOXART_NDS:
     return 3;
-  default:
+  case BOXART_N3DS:
     return 4;
+  default:
+    return 5;
   }
 }
 static int by_sort(const void *pa, const void *pb) {
