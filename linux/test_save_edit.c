@@ -196,6 +196,19 @@ static void round_trip(const char *spec, const char *scratch) {
   bad.level = 101;
   CHECK(!o->set_mon(e, SE_PARTY, 0, &bad, err, sizeof err));
 
+  /* DS games: the second Pokemon made shiny (or not), its nature and gender kept. */
+  if (se_generation(e) >= 4) {
+    struct se_mon two, back;
+    if (o->mon(e, SE_PARTY, 1, &two) && !two.egg) {
+      struct se_mon flip = two;
+      flip.shiny = !two.shiny;
+      CHECK(o->set_mon(e, SE_PARTY, 1, &flip, err, sizeof err) || (fprintf(stderr, "%s\n", err), 0));
+      CHECK(o->mon(e, SE_PARTY, 1, &back) && back.shiny == flip.shiny && back.nature == two.nature);
+      CHECK(back.species == two.species && back.ability == two.ability && !strcmp(back.nick, two.nick));
+      printf("  %s made %s\n", o->species_name(e, two.species), back.shiny ? "shiny" : "not shiny");
+    }
+  }
+
   /* Gen 3's extras: friendship, the first move's PP Ups, and EXP one past the level's least; then refusals. */
   if (again.extras && again.level < 100) {
     long lo = again.exp;
