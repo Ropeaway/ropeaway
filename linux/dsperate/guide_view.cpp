@@ -1,5 +1,6 @@
 // GPL-3.0. Guide HERE uses the same encounter sets as Android.
 #include "guide_view.h"
+#include "dex_view.h"
 #include <algorithm>
 #include <cstdio>
 #include <cstring>
@@ -100,25 +101,68 @@ std::vector<DsGuideEncounter> platinum_encounters(const std::vector<uint8_t>& d,
   }
   return out;
 }
-// A hack whose wild encounters come from its own cart: Origin HeartGold or HeartFelt Gold (Johto), Renegade Platinum.
+// Blaze Black 2 / Volt White 2 Redux's, from a Gen 5 wild set (scripts/gen_gen5_guide.py's format): one 0xE8-byte
+// block, or four (spring, summer, autumn, winter). A block: the seven methods' rates, then 4-byte slots { u16 species (bits
+// 0-10), u8 min, u8 max }: 12 grass, 12 dark grass, 12 rustling grass, 5 surfing, 5 rippling water, 5 fishing, 5 rippling
+// fishing, as gen_guide.py turns Android's Gen 5 lines into methods 0-6.
+std::vector<DsGuideEncounter> unova_encounters(const std::vector<uint8_t>& raw,int season){
+  static constexpr uint8_t land[12]={20,20,10,10,10,10,5,5,4,4,1,1},water[5]={60,30,5,4,1};
+  constexpr size_t block=0xE8;
+  std::vector<DsGuideEncounter> out;
+  if(raw.size()<block)return out;
+  const size_t base=raw.size()>=4*block?size_t(season&3)*block:0;
+  const auto u16=[&](size_t at){return unsigned(raw[base+at]|raw[base+at+1]<<8);};
+  static constexpr struct {int count;size_t at;} list[]={{12,0x08},{12,0x38},{12,0x68},{5,0x98},{5,0xAC},{5,0xC0},{5,0xD4}};
+  for(uint8_t method=0;method<7;++method){
+    if(!raw[base+method])continue;
+    const uint8_t* odds=method<3?land:water;
+    std::vector<DsGuideEncounter> merged;
+    for(int i=0;i<list[method].count;++i){
+      const size_t at=list[method].at+4*size_t(i);
+      const unsigned species=u16(at)&0x7FF,low=raw[base+at+2],high=raw[base+at+3];
+      if(!species)continue;
+      auto it=std::find_if(merged.begin(),merged.end(),[&](const DsGuideEncounter& e){return e.species==species;});
+      if(it==merged.end())merged.push_back({method,uint16_t(species),uint8_t(low),uint8_t(high),odds[i]});
+      else{it->low=std::min<uint8_t>(it->low,low);it->high=std::max<uint8_t>(it->high,high);it->chance+=odds[i];}
+    }
+    std::stable_sort(merged.begin(),merged.end(),[](const auto& a,const auto& b){return a.chance>b.chance;});
+    out.insert(out.end(),merged.begin(),merged.end());
+  }
+  return out;
+}
+// A hack whose GUIDE comes from its own cart: Origin HeartGold, HeartFelt Gold or Sacred Gold / Storm Silver (Johto),
+// Renegade Platinum, Blaze Black 2 / Volt White 2 Redux.
 const DsOrigin* origin_wild(DsGame game){
-  const auto* o=game==DsGame::Johto?(ds_origin()?ds_origin():ds_heartfelt()):game==DsGame::Platinum?ds_renegade():nullptr;
+  const DsOrigin* o=nullptr;
+  if(game==DsGame::Johto)o=ds_origin()?ds_origin():ds_heartfelt()?ds_heartfelt():ds_sacred();
+  else if(game==DsGame::Platinum && !ds_diamond())o=ds_renegade();
+  else if(ds_unova_sequel(game))o=ds_redux();
   return o && !o->mapWild.empty()?o:nullptr;
 }
-const std::vector<DsGuideEncounter>* origin_set(const DsOrigin& o,int map,int time){
+// The variants a map's list comes in: the morning, day and night (Gen 4), or the four seasons (Gen 5).
+int variant_count(DsGame game){return ds_unova(game)?4:3;}
+const std::vector<DsGuideEncounter>* origin_set(const DsOrigin& o,DsGame game,int map,int variant){
   if(map<0 || size_t(map)>=o.mapWild.size() || o.mapWild[map]>=o.wildSets.size())return nullptr;
-  // Built once per set and time, for the game's run (the tables don't change under it).
+  // Built once per set and variant, for the game's run (the tables don't change under it; a cart read again into the
+  // same tables brings new sets, so their storage is part of the key).
   static const DsOrigin* owner=nullptr;
-  static std::vector<std::array<std::vector<DsGuideEncounter>,3>> cache;
-  static std::vector<std::array<bool,3>> built;
-  if(owner!=&o || cache.size()!=o.wildSets.size()){owner=&o;cache.assign(o.wildSets.size(),{});built.assign(o.wildSets.size(),{});}
-  const unsigned set=o.mapWild[map];
-  if(!built[set][time]){
-    const auto& d=o.wildSets[set];
-    cache[set][time]=d.size()>=424?platinum_encounters(d,time):origin_encounters(d,time);
-    built[set][time]=true;
+  static const std::vector<uint8_t>* sets=nullptr;
+  static DsGame ownerGame=DsGame::Unsupported;
+  static std::vector<std::array<std::vector<DsGuideEncounter>,4>> cache;
+  static std::vector<std::array<bool,4>> built;
+  if(owner!=&o || sets!=o.wildSets.data() || ownerGame!=game || cache.size()!=o.wildSets.size()){
+    owner=&o;sets=o.wildSets.data();ownerGame=game;
+    cache.assign(o.wildSets.size(),{});built.assign(o.wildSets.size(),{});
   }
-  return &cache[set][time];
+  const unsigned set=o.mapWild[map];
+  variant&=3;
+  if(!built[set][variant]){
+    const auto& d=o.wildSets[set];
+    cache[set][variant]=ds_unova(game)?unova_encounters(d,variant):
+                        d.size()>=424?platinum_encounters(d,variant):origin_encounters(d,variant);
+    built[set][variant]=true;
+  }
+  return &cache[set][variant];
 }
 
 template<size_t N>
@@ -199,12 +243,13 @@ bool ds_fly_unlocked(const DsCompanion& s,const DsFlySpot& spot){
 
 std::vector<DsGuideSpot> ds_guide_spots(DsGame game,int species,bool soulSilver){
   using namespace ds_guide_data;
-  if(game==DsGame::Johto && ds_sacred() && !ds_origin() && !ds_heartfelt())return {};
-  if(ds_unova(game) && (ds_redux() || ds_boundless() || ds_unova_hack()))return {};
-  if(const auto* o=origin_wild(game)){
+  const auto* cart=origin_wild(game);
+  if(!cart && ((game==DsGame::Johto && ds_sacred()) || (ds_unova(game) && (ds_redux() || ds_boundless() || ds_unova_hack()))))
+    return {};  // a hack whose wild sets couldn't be read: retail's would be wrong
+  if(const auto* o=cart){
     std::vector<DsGuideSpot> result;
-    for(int map=0;map<int(o->mapWild.size());++map)for(int time=0;time<3;++time){
-      const auto* set=origin_set(*o,map,time);
+    for(int map=0;map<int(o->mapWild.size());++map)for(int time=0;time<variant_count(game);++time){
+      const auto* set=origin_set(*o,game,map,time);
       if(!set)break;
       for(const auto& e:*set){
         if(e.species!=species)continue;
@@ -238,7 +283,7 @@ DsGuideHere ds_guide_here(DsGame game,int map,int hour,int month,bool soulSilver
   const int time=hour>=4 && hour<10?0:hour>=10 && hour<20?1:2;
   const int key=map*4+(ds_unova(game)?(month-1)%4:time);
   if(const auto* o=origin_wild(game)){
-    const auto* set=origin_set(*o,map,time);
+    const auto* set=origin_set(*o,game,map,ds_unova(game)?(month-1)%4:time);
     return set?DsGuideHere{set->data(),int(set->size())}:DsGuideHere{};
   }
   switch(game){
@@ -297,6 +342,77 @@ void append_cart_items(std::vector<GuideRow>& rows,const DsCompanion& s,const Ds
     }
   }
 }
+// An item an evolution needs (used, held, or held in a trade), or 0. Gen 5 numbers its methods from 8 one higher (7 is a
+// trade for a species); Origin HeartGold's hg-engine adds its own past 26.
+int evolution_item(const std::array<uint16_t,4>& e,DsGame game){
+  int method=e[2];
+  if(ds_unova(game)){if(method==7)return 0;if(method>7)--method;}
+  if(game==DsGame::Johto && ds_origin() && method>26)return method==34 || method==37?e[3]:0;
+  return method==6 || method==7 || (method>=16 && method<=19)?e[3]:0;
+}
+// TIPS on a hack read from its cart: every evolution that isn't a plain level-up, grouped by what it takes, in the
+// cart's species order. Done once you've caught what it evolves into.
+void cart_evolution_rows(std::vector<GuideRow>& rows,const DsCompanion& s,const DsOrigin& o){
+  constexpr const char* sections[]={"EVOLUTION BY ITEM","EVOLUTION BY TRADE","EVOLUTION BY FRIENDSHIP","OTHER EVOLUTIONS"};
+  std::vector<GuideRow> grouped[4];
+  for(const auto& e:o.evolutions){
+    const DsDexEvolution evo{e[0],e[1],e[2],e[3]};
+    const std::string how=ds_evolution_requirement(evo,s.game);
+    if(how=="Level up" || (how.size()>2 && how.compare(0,2,"Lv")==0 && how.find(' ')==std::string::npos))continue;
+    const int section=evolution_item(e,s.game)?0:how.compare(0,5,"Trade")==0?1:how.find("riendship")!=std::string::npos?2:3;
+    const bool caught=e[1]<s.dexCaught.size() && s.dexCaught[e[1]];
+    grouped[section].push_back({ds_species(e[0],s.game),sections[section],std::string("Into ")+ds_species(e[1],s.game)+".",
+                                how+".",caught});
+  }
+  for(auto& group:grouped)rows.insert(rows.end(),group.begin(),group.end());
+}
+// WHERE IS on a hack read from its cart: where each TM and HM, and each item an evolution needs, lies in the field (its
+// item balls and hidden items). Done once every one of them is picked up.
+void cart_where_rows(std::vector<GuideRow>& rows,const DsCompanion& s,const DsOrigin& o){
+  std::vector<int> evolutionItems;
+  for(const auto& e:o.evolutions)if(const int item=evolution_item(e,s.game))evolutionItems.push_back(item);
+  const auto machine=[&](int item){
+    const char* name=ds_item(item,s.game);
+    return (name[0]=='T' || name[0]=='H') && name[1]=='M' && name[2]>='0' && name[2]<='9';
+  };
+  struct Found {int item; std::vector<const DsOrigin::FieldItem*> spots;};
+  std::vector<Found> machines,evolution;
+  for(const auto& f:o.fieldItems){
+    auto* list=machine(f.item)?&machines:
+      std::find(evolutionItems.begin(),evolutionItems.end(),f.item)!=evolutionItems.end()?&evolution:nullptr;
+    if(!list)continue;
+    auto it=std::find_if(list->begin(),list->end(),[&](const Found& x){return x.item==f.item;});
+    if(it==list->end()){list->push_back({f.item,{}});it=list->end()-1;}
+    it->spots.push_back(&f);
+  }
+  std::sort(machines.begin(),machines.end(),[&](const Found& a,const Found& b){
+    return std::strcmp(ds_item(a.item,s.game),ds_item(b.item,s.game))<0;});
+  std::sort(evolution.begin(),evolution.end(),[&](const Found& a,const Found& b){
+    return std::strcmp(ds_item(a.item,s.game),ds_item(b.item,s.game))<0;});
+  const auto add=[&](const std::vector<Found>& list,const char* section){
+    for(const auto& found:list){
+      std::string answer,first;
+      std::vector<std::string> said;
+      bool done=true;
+      for(const auto* spot:found.spots){
+        done=done && ds_event_flag(s,spot->flag);
+        std::string line=(spot->hidden?"Hidden around ":"Lying around ")+std::string(ds_place(spot->map,s.game));
+        if(std::find(said.begin(),said.end(),line)!=said.end())continue;
+        said.push_back(line);
+        if(first.empty())first=std::string(ds_place(spot->map,s.game))+".";
+        answer+=(answer.empty()?"":". ")+line;
+      }
+      std::string title=ds_item(found.item,s.game);
+      // Gen 4's TM01..TM92 and HM01..HM08 are items 328..427, their moves the cart's machine table.
+      const int index=found.item-328;
+      if(!ds_unova(s.game) && index>=0 && index<100 && o.machines[index]>0)title+=std::string(" ")+ds_move(o.machines[index],s.game);
+      rows.push_back({title,section,first,answer+".",done});
+    }
+  };
+  add(machines,"TMs AND HMs");
+  add(evolution,"EVOLUTION ITEMS");
+}
+
 std::string area_key(const char* place){
   std::string key;
   for(;*place;++place){
@@ -375,6 +491,19 @@ std::vector<BossMon> cart_team(const DsOrigin& o,int trainer){
   const auto& t=o.trainers[trainer];
   const auto& p=o.trainerParties[trainer];
   const auto u16=[&](size_t at){return int(p[at]|p[at+1]<<8);};
+  // The Redux builds keep Black 2's format (scripts/gen_gen5_guide.py): 8 bytes a mon (level at 2, species at 4, form at
+  // 6), then a held item when the type's bit 1 is set and four moves when bit 0 is.
+  if(&o==ds_redux()){
+    const int type=t[0],size=8+(type&2?2:0)+(type&1?8:0);
+    for(int i=0;i<std::min<int>(t[3],6) && size_t((i+1)*size)<=p.size();++i){
+      size_t at=size_t(i*size)+8;
+      BossMon mon{p[size_t(i*size)+2],u16(i*size+4)&0x7FF,0,{}};
+      if(type&2){mon.item=u16(at);at+=2;}
+      if(type&1)for(int k=0;k<4;++k)mon.moves[k]=u16(at+2*k);
+      team.push_back(mon);
+    }
+    return team;
+  }
   // HeartFelt Gold (hg-engine): the count's top bit is a flag, and the type's further bits add fields after the moves,
   // so a mon's size is the party's over the count; species run past 1023.
   if(&o==ds_heartfelt()){
@@ -438,8 +567,15 @@ std::vector<GuideRow> boss_rows(const DsCompanion& s,const BossTeam (&teams)[N],
     const bool next=std::strcmp(first,boss.title)==0;
     const bool rematch=boss_flag(s,boss.rematchFlag);
     const int offset=rematch?boss.rematchOffset:boss.offset;
-    // Renegade Platinum: the same leaders at the same ids, with the hack's own teams.
-    const auto own=cart?cart_team(*cart,boss.trainer):std::vector<BossMon>{};
+    // Renegade Platinum: the same leaders at the same ids, with the hack's own teams. Black 2's Elite Four and champion
+    // come back once the game is cleared under other ids (gen_gen5_guide.py's sequel_bosses).
+    int trainer=boss.trainer;
+    if(cart && rematch){
+      static constexpr int again[][2]={{38,143},{39,144},{40,145},{41,146},{341,536},
+                                       {772,777},{773,778},{774,779},{775,780},{776,781}};
+      for(const auto& pair:again)if(pair[0]==trainer){trainer=pair[1];break;}
+    }
+    const auto own=cart?cart_team(*cart,trainer):std::vector<BossMon>{};
     const BossMon* team=cart?own.data():mons+offset;
     const int count=cart?int(own.size()):rematch?boss.rematchCount:boss.count;
     int ace=0;
@@ -472,8 +608,11 @@ std::vector<GuideRow> boss_rows(const DsCompanion& s,const BossTeam (&teams)[N],
 
 std::vector<GuideRow> ds_guide_rows(const DsCompanion& s,GuidePage page,bool soulSilver){
   using namespace ds_guide_data;
-  if(s.game==DsGame::Johto && ds_sacred() && !ds_origin() && !ds_heartfelt())return {};  // Sacred Gold: its own wild sets
-  if(ds_unova(s.game) && (ds_redux() || ds_boundless() || ds_unova_hack()))return {};  // the Redux builds, Boundless, Blaze Black: theirs too
+  // Sacred Gold, the Redux builds, Boundless, Blaze Black: their own wild sets and trainers, so nothing unless read from
+  // the cart.
+  if(!origin_wild(s.game) && ((s.game==DsGame::Johto && ds_sacred()) ||
+                              (ds_unova(s.game) && (ds_redux() || ds_boundless() || ds_unova_hack()))))
+    return {};
   if(s.game==DsGame::Platinum && ds_diamond())return {};  // Diamond / Pearl: their wild sets and trainers aren't mapped
   if(page==GuidePage::NextBoss){
     if(s.eventFlags.empty())return {};
@@ -486,17 +625,23 @@ std::vector<GuideRow> ds_guide_rows(const DsCompanion& s,GuidePage page,bool sou
       }
       case DsGame::Black:return boss_rows(s,blackBossTeams,blackBossMons);
       case DsGame::White:return boss_rows(s,whiteBossTeams,whiteBossMons);
-      case DsGame::Black2:return boss_rows(s,black2BossTeams,black2BossMons);
-      case DsGame::White2:return boss_rows(s,white2BossTeams,white2BossMons);
+      case DsGame::Black2:case DsGame::White2:{
+        // The Redux builds: retail's ids with the hacks' own teams, from their carts.
+        const auto* cart=origin_wild(s.game);
+        if(cart && !cart->trainers.empty())return boss_rows(s,black2BossTeams,black2BossMons,cart);
+        return s.game==DsGame::Black2?boss_rows(s,black2BossTeams,black2BossMons):boss_rows(s,white2BossTeams,white2BossMons);
+      }
       default:return {};
     }
   }
   std::vector<GuideRow> rows;
-  // Origin HeartGold and Renegade Platinum: HERE's wild encounters from the cart only (their tips are their own,
-  // unmapped; their bosses come from their carts above, and their items from the carts below).
+  // A hack read from its cart: HERE's wild encounters and items, TIPS' evolutions and WHERE IS's TMs and evolution items,
+  // all from the cart (retail's written tips aren't its; its bosses come from its cart above).
   const bool origin=origin_wild(s.game)!=nullptr;
   if(page!=GuidePage::Here){
     if(!origin)authored_rows(rows,s,page,soulSilver);
+    else if(page==GuidePage::Tips)cart_evolution_rows(rows,s,*origin_wild(s.game));
+    else if(page==GuidePage::WhereIs)cart_where_rows(rows,s,*origin_wild(s.game));
     return rows;
   }
   const auto place=area_key(ds_place(s.map,s.game));
@@ -537,12 +682,16 @@ std::vector<GuideRow> ds_guide_rows(const DsCompanion& s,GuidePage page,bool sou
 }
 
 int ds_guide_page_count(DsGame game){
-  if(const auto* o=origin_wild(game))return o->trainers.empty()?1:2;  // HERE, and NEXT BOSS from the cart
+  // HERE, then NEXT BOSS, TIPS (evolutions) and WHERE IS from the cart.
+  if(const auto* o=origin_wild(game))return o->trainers.empty()?1:!o->fieldItems.empty()?4:o->evolutions.empty()?2:3;
   return game==DsGame::Platinum || game==DsGame::Johto?int(GuidePage::Count):int(GuidePage::Stuck);
 }
 
 void ds_guide_view(pd_ui* ui,pd_canvas* c,const DsCompanion& s,const std::vector<GuideRow>& entries,bool soulSilver){
-  constexpr const char* labels[]={"HERE","NEXT BOSS","TIPS","WHERE IS","STUCK?"};
+  constexpr const char* retailLabels[]={"HERE","NEXT BOSS","TIPS","WHERE IS","STUCK?"};
+  // A hack read from its cart: its TIPS page is the cart's evolutions, so it's called that (as on the GBA games).
+  constexpr const char* cartLabels[]={"HERE","NEXT BOSS","EVOLUTIONS","WHERE IS","STUCK?"};
+  const auto* labels=origin_wild(s.game)?cartLabels:retailLabels;
   const auto page=static_cast<GuidePage>(ui->guidePage);
   std::vector<pd_guide_row> view;
   view.reserve(entries.size()+1);

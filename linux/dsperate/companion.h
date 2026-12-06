@@ -36,11 +36,13 @@ struct DsOrigin {
   std::array<int,138> machines{};                    // TM01..TM92, HM01..HM08, TM93..TM130
   std::vector<uint8_t> iconPalettes;                 // Renegade Platinum, HeartFelt Gold: each species' icon palette (empty: the game's own)
   int lastSpecies=dsOriginLastSpecies;               // the highest species id a party record may hold
-  std::vector<uint16_t> mapWild;                     // Origin HeartGold, Renegade Platinum: each map header's encounter set
-  std::vector<std::vector<uint8_t>> wildSets;        // its encounter sets: HeartGold's 196-byte or Platinum's 424-byte records
-  std::vector<std::vector<uint8_t>> trainers,trainerParties;  // Renegade Platinum: trdata / trpoke, by trainer id
+  std::vector<uint16_t> mapWild;                     // the hacks GUIDE reads: each map header's (Gen 5: zone's) encounter set
+  std::vector<std::vector<uint8_t>> wildSets;        // its encounter sets: HeartGold's 196-byte, Platinum's 424-byte or
+                                                     // Gen 5's 0xE8-byte records (four of them when the seasons change)
+  std::vector<std::vector<uint8_t>> trainers,trainerParties;  // trdata / trpoke, by trainer id
   struct FieldItem {uint16_t map,item,flag;uint8_t qty;bool hidden;};
-  std::vector<FieldItem> fieldItems;                 // Origin HeartGold, Renegade Platinum: item balls and hidden items
+  std::vector<FieldItem> fieldItems;                 // item balls and hidden items (Gen 5: item balls), by map / zone
+  std::vector<std::array<uint16_t,4>> evolutions;    // GUIDE's TIPS: the cart's evolutions { from, to, method, param }
   std::vector<std::string> places;                   // Boundless Black 2: the cart's place names
   std::vector<uint16_t> zonePlaces;                  // Boundless Black 2: each zone's place (a line of places)
   int formSpecies(int species,int form) const;       // a form's own id (species when form 0 or unknown)
@@ -58,13 +60,14 @@ const DsOrigin* ds_renegade();
 // facts, the place from their own map headers; no DEX, GUIDE, Town Map or battle reads yet, as on Android.
 // Sacred Gold / Storm Silver (Drayano's v1.05, ds_sacred_cart: HeartGold / SoulSilver USA's header, ARM9 packed again
 // to 0xBA148 bytes, the file name table at 0xE6A00): HeartGold's reader and RAM, their names, types and moves from the
-// cart (ds_read_sacred, map_art.h). No GUIDE: their wild creatures and trainers are their own.
+// cart (ds_read_sacred, map_art.h). Their GUIDE comes from the cart too: the wild sets, the trainers, the item balls and
+// the map headers in the unpacked ARM9.
 void ds_set_sacred(const DsOrigin* data);
 const DsOrigin* ds_sacred();
 bool ds_sacred_cart(const uint8_t* rom,size_t size);
 // Blaze Black 2 / Volt White 2 Redux 1.4.1 (ds_redux_cart: retail's header, overlay 167 loaded 0x180 lower to hold an
 // 18 x 18 type chart with Fairy): Black 2's reader and RAM, their names, types, moves and chart from the cart
-// (ds_read_redux, map_art.h). No GUIDE: their wild creatures and trainers are their own.
+// (ds_read_redux, map_art.h). Their GUIDE comes from the cart too: Black 2's zones, wild sets, trainers and item balls.
 void ds_set_redux(const DsOrigin* data);
 const DsOrigin* ds_redux();
 int ds_redux_cart(const uint8_t* rom,size_t size);  // 0 no, 1 Blaze Black 2, 2 Volt White 2
