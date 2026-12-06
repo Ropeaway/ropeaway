@@ -341,6 +341,7 @@ int pd_trainer_team(const struct pd_game* g, int trainer, struct pd_team_mon* ou
     const struct pd_config* cfg = g->cfg;
     bool hard = cfg->trainerStride && cfg->trainerHardPartyOff >= 0 && (trainer >> 16) == 1;
     int flags = t[0], size = t[tr_size_off(cfg)];
+    if (cfg->trainerStride && cfg->trainerSizeShift > 0) size = (size >> cfg->trainerSizeShift) & 7;
     if (cfg->trainerStride && cfg->trainerHardPartyOff >= 0) size = hard ? size >> 4 : size & 0x0F;
     if (size < 1 || size > PD_TEAM_MAX) return 0;
     uint32_t partyPtr = u32(t + (hard ? cfg->trainerHardPartyOff : tr_party_off(cfg)));

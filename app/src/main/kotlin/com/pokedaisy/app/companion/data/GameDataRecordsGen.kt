@@ -553,7 +553,8 @@ val GUIDE_TABLES_SUPER_EMERALD: GuideTables by lazy {
         trainerStride = 0x34,
         trainerNameOff = 0x22,
         trainerNameLen = 12,
-        trainerSizeOff = 0x1E,
+        trainerSizeOff = 0x1E, // its top 3 bits are the party size (they match the party pointers' spacing)
+        trainerSizeShift = 5,
         trainerPartyOff = 8,
         trainerMon = GUIDE_TABLES_SUPER_EMERALD_TRAINER_MON,
         wildSets = 4,
