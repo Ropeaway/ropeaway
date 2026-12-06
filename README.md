@@ -643,6 +643,12 @@ Every change, one line each (a pull request that changes what the fork adds upda
   another shape whole on a flat matte of its own average colour, darkened; no smeared blur). Every theme's tiles
   follow it, `CAROUSEL` too, so a library of mixed covers keeps one shape. With a SteamGridDB key, `TALL` looks for tall art first and keeps the
   box as an alternate; the BOX ART picker asks for the style's sizes, and a pick is kept per style.
+- **Generated covers** on the desktop host: under `TALL`, a GBA game nobody has tall art for (SteamGridDB found none, or
+  there's no key) gets a 600 x 900 cover made from the player's own ROM (`linux/cover_gen.c`): its title screen run
+  headless in mGBA (logo cut out and xBRZ-smoothed, the screen blurred behind as the scene), the hero's trainer
+  picture from the ROM's table (a hack's own hero), and the base game's box legend as official artwork (downloaded
+  once from PokeAPI's sprites into DATA/boxart/official), with light, rays and sparkles. Saved as the game's box art,
+  so a pick or the player's own picture replaces it.
 - **The game list's bar** keeps its buttons whole: when they leave no room (a big window at a large UI SIZE), the
   PokeDaisy name steps aside and only the daisy shows.
 - **Every spelling of Pokemon** in a file, folder or PC game's title becomes "Pokémon <Title>": any case, the é composed,

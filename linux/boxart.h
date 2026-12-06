@@ -26,6 +26,7 @@ struct boxart_game {
   int baseSystem;
   bool hack;       // a ROM hack: the base game's box is the last resort, with a banner
   char dir[1024];  // the ROM's folder: BESIDE GAMES keeps its art in dir/boxart
+  char rom[1024];  // the ROM itself ("" unknown): TALL makes a GBA game a cover from it when nobody has tall art
   char pcArt[1024]; // a PC fan game's own title picture ("" none). Never its box art (a "PRESS ENTER" screen): the
                     // tile shows a title card instead, and a copy 1.50 and older saved as the box art is cleared
 };
