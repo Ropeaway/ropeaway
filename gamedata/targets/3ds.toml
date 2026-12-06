@@ -967,7 +967,7 @@ parts = ['ram', 'foes', 'icons', 'battle', 'engine']
 # Aesthetic Red (CFRU + DPE on FireRed rev 0): rev 0's RAM, its own icon tables.
 [config.aesthetic_red]
 name = 'AESTHETIC_RED'
-parts = ['ram', 'foes', 'icons', 'dex', 'battle', 'engine']
+parts = ['ram', 'foes', 'icons', 'dex', 'guide', 'battle', 'engine']
 
 [config.recordkeepers]
 name = 'RECORDKEEPERS'
