@@ -537,7 +537,7 @@ change to any of the places listed under "Where it's decided" updates its rows h
     yet, and none of the in-game features above is mapped for them on the desktop. Super Emerald and Spirits of the
     Storm (their row above) are read the same way as Crestfall: `gamedata/gen3/hacks/super_emerald.toml` and
     `spirits_of_the_storm.toml`, names from the cart, Super Emerald's party icons in expansion 1.18's `rlfast` form
-    (`pd_icon.c`). Emerald Wally Version runs on Emerald's own config (its tables are Emerald's, at Emerald's
+    (`pd_icon.c`), and a DEX from their gSpeciesInfo (`gen3/records/expansion_hacks.toml`). Emerald Wally Version runs on Emerald's own config (its tables are Emerald's, at Emerald's
     addresses), without the GUIDE. Liquid Crystal runs on FireRed rev 0's RAM with its names from
     `gen_firered_hack_tables.py liquid_crystal` (`LiquidCrystalGen.kt`); its region map isn't read yet.
 38. The Game Boy carts from PokeDaisy 1.7.0's list (the European Reds and Blues, the French, Italian and Spanish Gold,
