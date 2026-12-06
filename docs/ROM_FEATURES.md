@@ -538,7 +538,9 @@ change to any of the places listed under "Where it's decided" updates its rows h
     Storm (their row above) are read the same way as Crestfall: `gamedata/gen3/hacks/super_emerald.toml` and
     `spirits_of_the_storm.toml`, names from the cart, Super Emerald's party icons in expansion 1.18's `rlfast` form
     (`pd_icon.c`), and a DEX from their gSpeciesInfo (`gen3/records/expansion_hacks.toml`); Their GUIDE (HERE, WHERE
-    IS) comes from `gen_guide_areas_emerald_rom.py super_emerald` / `spirits_of_the_storm`, item names read from the cart. Emerald Wally Version runs on Emerald's own config (its tables are Emerald's, at Emerald's
+    IS) comes from `gen_guide_areas_emerald_rom.py super_emerald` / `spirits_of_the_storm`, item names read from the cart;
+    Super Emerald's NEXT BOSS battles Emerald's trainer ids (272 is its WALLACE, 335 its STEVEN), the team size being the
+    top 3 bits of the record's 0x1E byte (`trainerSizeShift = 5`). Emerald Wally Version runs on Emerald's own config (its tables are Emerald's, at Emerald's
     addresses), without the GUIDE. Liquid Crystal runs on FireRed rev 0's RAM with its names from
     `gen_firered_hack_tables.py liquid_crystal` (`LiquidCrystalGen.kt`); its MAP is read from the cart like other FireRed
     1.0 hacks' (`pd_map.c`'s read_rom_map), with its per-section screen table in place of FireRed's Sevii search.

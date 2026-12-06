@@ -342,6 +342,7 @@ struct pd_config {
     uint32_t trainers;    // gTrainers, 0x28 bytes each
     uint32_t learnsets;   // gLevelUpLearnsets, a pointer per species
     bool learnsetCfru;    // ... as {u16 move, u8 level} entries ending at level 0xFF (CFRU: Radical Red, Unbound, Amethyst)
+    int learnsetStride;   // bytes from one species' learnset pointer to the next (4; expansion's gSpeciesInfo records)
     bool learnsetPairs;   // ... as {u16 move, u16 level} entries ending at move 0xFFFF
     uint32_t wildHeaders; // gWildMonHeaders, 20 bytes each
     uint32_t flagsOff, varsOff, flagBytes; // in SaveBlock1
@@ -353,7 +354,8 @@ struct pd_config {
     // struct Trainer's shape (GuideTables.trainerStride ...): size, where the name / party size byte / party pointer sit.
     // trainerHardPartyOff >= 0: a second party pointer in the record (size in the size byte's high nibble).
     // altTrainers: more tables a trainer id picks with (k + 1) << 16 (0 = none); an empty record falls back to `trainers`.
-    int trainerStride, trainerNameOff, trainerNameLen, trainerSizeOff, trainerPartyOff, trainerHardPartyOff;
+    // trainerSizeShift > 0: the size is a 3-bit field that many bits up the size byte (expansion 1.18's packed partySize).
+    int trainerStride, trainerNameOff, trainerNameLen, trainerSizeOff, trainerPartyOff, trainerHardPartyOff, trainerSizeShift;
     uint32_t altTrainers[3];
     int probeTrainer;     // checks the tables match the ROM ...
     const char* probeName; // ... by this trainer's name
