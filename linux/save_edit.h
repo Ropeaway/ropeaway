@@ -116,6 +116,10 @@ int se_set_resume_aside(const char *statesDir, const char *romFile, time_t now);
 /* Gen 3 from bytes (tests, and se_open's GBA path). ROM is kept by the editor (not copied). */
 struct save_edit *se_open_gen3(const uint8_t *save, size_t saveSize, const uint8_t *rom, size_t romSize, char *err,
                                size_t errSize);
+/* Gen 3's struct Item.pocket (1 .. 5) as the editor's pocket (0 ITEMS, 1 KEY ITEMS, 2 POKe BALLS, 3 TMs & HMs,
+ * 4 BERRIES), -1 for none. KANTO: FireRed / LeafGreen's numbering (Items, Key Items, Poke Balls, TM Case, Berry
+ * Pouch), else Ruby / Sapphire / Emerald's (Items, Poke Balls, TMs & HMs, Berries, Key Items). */
+int se_gen3_pocket_of(bool kanto, int gamePocket);
 /* HeartGold / SoulSilver (dsperate/save_edit_ds.cpp's se_open_gen4): the DS build sets it at start, NULL without one. */
 extern struct save_edit *(*se_gen4_opener)(const uint8_t *save, size_t saveSize, const uint8_t *rom, size_t romSize,
                                            char *err, size_t errSize);

@@ -516,6 +516,75 @@ static void check_round(void) {
   puts("PASS save check: whole, damaged, unknown");
 }
 
+/* BAG POCKETS: each game's own numbering of struct Item.pocket. FireRed / LeafGreen number them Items 1, Key Items 2,
+ * Poke Balls 3, TM Case 4, Berry Pouch 5; Ruby, Sapphire and Emerald Items 1, Poke Balls 2, TMs & HMs 3, Berries 4,
+ * Key Items 5. Reading FireRed's numbers as Emerald's put Poke Balls under TMs and key items under Poke Balls. */
+static void pockets_numbering(void) {
+  /* The editor's pockets: ITEMS 0, KEY ITEMS 1, POKe BALLS 2, TMs & HMs 3, BERRIES 4. */
+  const int kanto[6] = {-1, 0, 1, 2, 3, 4}, hoenn[6] = {-1, 0, 2, 3, 4, 1};
+  for (int b = 0; b < 8; b++) {
+    CHECK(se_gen3_pocket_of(true, b) == (b <= 5 ? kanto[b] : -1));
+    CHECK(se_gen3_pocket_of(false, b) == (b <= 5 ? hoenn[b] : -1));
+  }
+  CHECK(se_gen3_pocket_of(true, -1) == -1 && se_gen3_pocket_of(false, -1) == -1);
+  puts("PASS bag pockets: FireRed's numbering and Emerald's");
+}
+
+/* With a real ROM (pret's decomp builds, 3ds/test/build_decomps.sh): POCKET_TEST_FIRERED / POCKET_TEST_EMERALD. A save
+ * with one item in each pocket: every item reads as belonging to the pocket it's in, and a ball can't go in TMs. */
+static void pockets_round(const char *romPath, int sb1Size, int sb2Size, int pocketsOff, const int slots[5],
+                          const char *label) {
+  static unsigned char sav[0x20000];
+  memset(sav, 0, sizeof sav);
+  FILE *f = fopen(romPath, "rb");
+  CHECK(f);
+  fseek(f, 0, SEEK_END);
+  long n = ftell(f);
+  fseek(f, 0, SEEK_SET);
+  unsigned char *rom = malloc((size_t)n);
+  CHECK(rom && fread(rom, 1, (size_t)n, f) == (size_t)n);
+  fclose(f);
+  /* A potion, a key item (the Itemfinder), a ball, TM01 and the first berry: retail's ids in both games. */
+  const int ids[5] = {13, 261, 4, 289, 133};
+  int off = pocketsOff;
+  for (int p = 0; p < 5; p++) {
+    unsigned char *sb1 = sav + 0x1000; /* sector ids 1 .. 4 in order: SaveBlock1's first 0xF80 bytes */
+    CHECK(off < 0xF80);
+    sb1[off] = (unsigned char)ids[p], sb1[off + 1] = (unsigned char)(ids[p] >> 8);
+    sb1[off + 2] = 1; /* one of it (the key is 0) */
+    off += slots[p] * 4;
+  }
+  for (int id = 0; id < 14; id++) {
+    unsigned char *sec = sav + id * 0x1000;
+    int size = id == 0 ? sb2Size : id <= 4 ? sb1Size - (id - 1) * 0xF80 : 0x83D0 - (id - 5) * 0xF80;
+    if (size > 0xF80)
+      size = 0xF80;
+    sec[0xFF4] = (unsigned char)id;
+    uint16_t sum = test_sum(sec, size);
+    sec[0xFF6] = (unsigned char)sum, sec[0xFF7] = (unsigned char)(sum >> 8);
+    sec[0xFF8] = 0x25, sec[0xFF9] = 0x20, sec[0xFFA] = 0x01, sec[0xFFB] = 0x08;
+    sec[0xFFC] = 1;
+  }
+  char err[200] = "";
+  struct save_edit *e = se_open_gen3(sav, sizeof sav, rom, (size_t)n, err, sizeof err);
+  if (!e)
+    fprintf(stderr, "%s: %s\n", label, err);
+  CHECK(e);
+  const struct se_ops *o = e->ops;
+  for (int p = 0; p < 5; p++) {
+    struct se_item it;
+    CHECK(o->pocket_item(e, p, 0, &it) && it.id == ids[p] && it.count == 1);
+    if (o->item_pocket(e, ids[p]) != p)
+      fprintf(stderr, "%s: item %d is in %s, read as %d\n", label, ids[p], o->pocket_name(e, p),
+              o->item_pocket(e, ids[p]));
+    CHECK(o->item_pocket(e, ids[p]) == p);
+  }
+  CHECK(!o->set_item(e, 3, 1, 4, 5, err, sizeof err) && strstr(err, "doesn't go in"));
+  CHECK(o->set_item(e, 2, 1, 1, 5, err, sizeof err)); /* a second kind of ball goes in POKe BALLS */
+  se_close(e);
+  printf("PASS bag pockets read with %s's own numbering\n", label);
+}
+
 int main(void) {
 #ifdef POCKET_SAVE_EDIT_DS
   se_gen4_opener = se_open_gen4;
@@ -540,6 +609,15 @@ int main(void) {
   remove(save);
   puts("PASS save editor refuses what it doesn't know");
   check_round();
+  pockets_numbering();
+  {
+    const int frlg[5] = {42, 30, 13, 58, 43}, em[5] = {30, 30, 16, 64, 46};
+    const char *fr = getenv("POCKET_TEST_FIRERED"), *emerald = getenv("POCKET_TEST_EMERALD");
+    if (fr && *fr)
+      pockets_round(fr, 0x3D68, 0xF24, 0x310, frlg, "FIRERED");
+    if (emerald && *emerald)
+      pockets_round(emerald, 0x3D88, 0xF2C, 0x560, em, "EMERALD");
+  }
 
   /* An edit sets the game's resume states aside (renamed, kept); other games' and the slot states stay. */
   char states[1100], path[1300];
