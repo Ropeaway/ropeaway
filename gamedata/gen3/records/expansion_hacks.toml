@@ -84,3 +84,39 @@ footprintOff = 0x80
 levelUpOff = 0x94
 teachableOff = 0x98
 evolutionsOff = 0xA0
+
+# Super Emerald's GUIDE (GuideSuperEmerald.kt), HERE and WHERE IS only, as Petalburg Dynasty's: gTrainers' NORMAL array
+# 0x08AB83D8 (0x34-byte records, a 12-byte name at +0x22; 265 is "Roxanne"), whose party size is a 3-bit field the guide
+# can't read, so there are no bosses. Learnsets from gSpeciesInfo's levelUpLearnset pairs, gWildMonHeaders 0x08CD3A04
+# (84-byte headers, four time-of-day sets, the first read), gMapGroups 0x0950A498 (50 groups). SaveBlock1's flags at
+# +0x1270 (GetFlagPointer's literal pool), vars after them as in expansion.
+[record.GUIDE_TABLES_SUPER_EMERALD]
+schema = 'gen3_guide'
+trainers = 0x08AB83D8
+learnsets = 0x08AF44B0  # gSpeciesInfo[0].levelUpLearnset
+learnsetStride = 0x108
+learnsetPairs = true
+wildHeaders = 0x08CD3A04
+sb1FlagsOff = 0x1270
+sb1VarsOff = 0x139C
+flagBytes = 0x12C
+probeTrainer = 265
+probeName = 'Roxanne'
+guide = 'GuideId.SUPER_EMERALD'
+trainerStride = 0x34
+trainerNameOff = 0x22
+trainerNameLen = 12
+trainerSizeOff = 0x1E
+trainerPartyOff = 8
+trainerMon = 'GUIDE_TABLES_SUPER_EMERALD_TRAINER_MON'
+wildSets = 4
+wildSet = 0
+mapGroups = 0x0950A498
+
+[record.GUIDE_TABLES_SUPER_EMERALD_TRAINER_MON]
+schema = 'gen3_trainer_mon'
+stride = 0x24
+movesOff = 0x0C
+speciesOff = 0x14
+itemOff = 0x16
+levelOff = 0x1A

@@ -163,7 +163,7 @@ their row says so; the Game Boy carts say which tabs they get.
 | Heart and Soul | German patch | `PARTY`, `BAG`, `BATTLE` with the foe's team, place names, its names read from the game |
 | Petalburg Dynasty | 1.11.1 | `PARTY`, `BAG`, `BATTLE` with the foe's team, place names, its names read from the game |
 | Crestfall | 2.0.0 | `PARTY`, `BAG`, `BATTLE` with the foe's team, place names, its names read from the game |
-| Super Emerald | expansion 1.18 build | `PARTY`, `BAG`, `DEX`, `BATTLE` with the foe's team, place names, its names read from the game |
+| Super Emerald | expansion 1.18 build | `PARTY`, `BAG`, `DEX`, `GUIDE` (`HERE` and `WHERE IS`), `BATTLE` with the foe's team, place names, its names read from the game |
 | Liquid Crystal | the build in circulation | `PARTY`, `BAG`, `MAP` (its Kanto and Johto), `BATTLE` with the foe's team, place names |
 | Emerald Wally Version | the build in circulation | `PARTY`, `DEX`, `MAP`, `BAG`, `BATTLE` as Emerald has them, no `GUIDE` |
 | Spirits of the Storm | expansion 1.13.1 build | `PARTY`, `BAG`, `DEX`, `BATTLE` with the foe's team, place names, its names read from the game |
