@@ -71,6 +71,7 @@ const struct pd_guide* pd_guide_for(const struct pd_game* g) {
     case PD_GUIDE_ULTRA_VIOLET: return &pd_guide_ultra_violet;
     case PD_GUIDE_LETS_GO: return &pd_guide_lets_go;
     case PD_GUIDE_MONOMYTH:
+    case PD_GUIDE_MONOMYTH_V1_1:
     case PD_GUIDE_MONOMYTH_V1_2: return &pd_guide_monomyth;
     case PD_GUIDE_AMETHYST_V141: return &pd_guide_amethyst;
     case PD_GUIDE_RECHARGED_YELLOW_V180:
@@ -115,6 +116,12 @@ const struct pd_area_thing* pd_areas_for(const struct pd_game* g, int* count) {
     case PD_GUIDE_AMETHYST_V141: *count = pd_areas_amethyst_v141_count; return pd_areas_amethyst_v141;
     case PD_GUIDE_RECHARGED_YELLOW_V180: *count = pd_areas_recharged_yellow_v180_count; return pd_areas_recharged_yellow_v180;
     case PD_GUIDE_MONOMYTH_V1_2: *count = pd_areas_monomyth_v1_2_count; return pd_areas_monomyth_v1_2;
+    case PD_GUIDE_MONOMYTH_V1_1: *count = pd_areas_monomyth_v1_1_count; return pd_areas_monomyth_v1_1;
+    case PD_GUIDE_LAZARUS: *count = pd_areas_lazarus_count; return pd_areas_lazarus;
+    case PD_GUIDE_WISHES: *count = pd_areas_wishes_count; return pd_areas_wishes;
+    case PD_GUIDE_PETALBURG: *count = pd_areas_petalburg_count; return pd_areas_petalburg;
+    case PD_GUIDE_GLAZED: *count = pd_areas_glazed_count; return pd_areas_glazed;
+    case PD_GUIDE_SEAGLASS: *count = pd_areas_seaglass_count; return pd_areas_seaglass;
     case PD_GUIDE_RECHARGED_YELLOW_V190: *count = pd_areas_recharged_yellow_v190_count; return pd_areas_recharged_yellow_v190;
     case PD_GUIDE_RECHARGED_YELLOW_V194: *count = pd_areas_recharged_yellow_v194_count; return pd_areas_recharged_yellow_v194;
     case PD_GUIDE_EMERALD_KAIZO: *count = pd_areas_emerald_count; return pd_areas_emerald;

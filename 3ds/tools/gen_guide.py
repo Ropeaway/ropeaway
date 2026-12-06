@@ -36,8 +36,8 @@ HACK_GUIDES = [
     ("lets_go", "LetsGo", "LETS_GO"), ("monomyth", "Monomyth", "MONOMYTH"),
 ]
 # Hacks whose guide has no area file in the app (their WHERE IS is empty here).
-AREAS_OPTIONAL = {"soulgold", "imperium", "quetzal", "recharged_emerald", "tmt2", "seaglass", "lazarus", "glazed", "mariomon",
-                  "dreamstone", "wishes", "petalburg", "rowe", "team_rocket", "elite_redux", "monomyth"}
+AREAS_OPTIONAL = {"soulgold", "imperium", "quetzal", "recharged_emerald", "tmt2", "mariomon",
+                  "dreamstone", "rowe", "team_rocket", "elite_redux", "monomyth"}
 AREA_KINDS = ["ITEM", "HIDDEN", "GIFT", "KEY", "MON", "EGG", "TRADE"]
 
 
@@ -1094,6 +1094,7 @@ def main():
     for slug, cls, up in [("amethyst_v141", "AmethystV141", "AMETHYST_V141"), ("recharged_yellow_v180", "RechargedYellowV180", "RECHARGED_YELLOW_V180"),
                           ("recharged_yellow_v190", "RechargedYellowV190", "RECHARGED_YELLOW_V190"),
                           ("recharged_yellow_v194", "RechargedYellowV194", "RECHARGED_YELLOW_V194"),
+                          ("monomyth_v1_1", "MonomythV11", "MONOMYTH_V1_1"),
                           ("monomyth_v1_2", "MonomythV12", "MONOMYTH_V1_2")]:
         emit_areas(out, f"pd_areas_{slug}", areas_of(f"GuideAreas{cls}Gen.kt", f"GUIDE_AREAS_{up}_RAW"))
     emit_gb(out)

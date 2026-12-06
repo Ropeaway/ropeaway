@@ -38,7 +38,7 @@ class GuideAreasTest {
 
     /** Monomyth v1.2 (from its ROM): ROUTE 1 (map section 16) has item balls 8, 74 and 37 (flags 0x196, 0x197, 0x8B4) and
      *  hidden items 42 and 4 (0x1F4 + their ids 0 and 0xFFA4: flags 0x1F4 and 0x198); CHAMOMILE TOWN (0) hands out 5 of
-     *  item 4 and 2 of item 32 under flag 0x881. v1.0 and v1.1 have none. */
+     *  item 4 and 2 of item 32 under flag 0x881. v1.1 (gen_guide_areas_emerald_rom.py) has the same ROUTE 1; v1.0 has none. */
     @Test fun monomythV12() {
         assertEquals(GuideId.MONOMYTH_V1_2, GUIDE_TABLES_MONOMYTH_V1_2.guide)
         val route1 = areaThings(GuideId.MONOMYTH_V1_2, 16)
@@ -50,7 +50,13 @@ class GuideAreasTest {
         assertTrue(town.any { it.kind == AreaKind.GIFT && it.id == 4 && it.qty == 5 && it.flag == 0x881 })
         assertTrue(town.any { it.kind == AreaKind.GIFT && it.id == 32 && it.qty == 2 && it.flag == 0x881 })
         assertTrue(areaThings(GuideId.MONOMYTH, 16).isEmpty())
-        assertTrue(areaThings(GUIDE_TABLES_MONOMYTH_V1_1.guide, 16).isEmpty())
+        assertEquals(route1.map { Triple(it.kind, it.id, it.flag) }.toSet(),
+            areaThings(GUIDE_TABLES_MONOMYTH_V1_1.guide, 16).map { Triple(it.kind, it.id, it.flag) }.toSet())
+    }
+
+    /** Lazarus (from its ROM): ACRISIA CITY (map section 90) has one item ball, item 465 under flag 0x3E8. */
+    @Test fun lazarus() {
+        assertTrue(areaThings(GuideId.LAZARUS, 90).any { it.kind == AreaKind.ITEM && it.id == 465 && it.flag == 0x3E8 })
     }
 
     @Test fun otherGamesHaveNone() {
