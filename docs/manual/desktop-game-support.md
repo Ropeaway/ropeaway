@@ -154,7 +154,7 @@ their row says so; the Game Boy carts say which tabs they get.
 | Ceruleum | 1.1.1, both builds | `PARTY`, `BAG`, `BATTLE` with the foe's team, place names |
 | RecordKeepers | 1.2.1 | `PARTY`, `BAG`, place names |
 | Oops All Eevees! | 1.3.2 | `PARTY`, `BAG`, `BATTLE` with the foe's team, place names |
-| Aesthetic Red | 1.1 Final | `PARTY`, `BAG`, `BATTLE` with the foe's team, place names (tables read from the ROM by `gen_cfru_tables.py`) |
+| Aesthetic Red | 1.1 Final | `PARTY`, `BAG`, `BATTLE` with the foe's team, `DEX`, place names (tables read from the ROM by `gen_cfru_tables.py`) |
 | Emerald, MWisBest's RTC + RNG fix | 1.0 | Everything Emerald gets: it's read as Emerald |
 | Amethyst | 1.4.3 as its download serves it now | Everything the other 1.4.3 build gets |
 | Quetzal | Alpha 9 v1, German v0.17 | Everything the English v1 gets, its names in English |
@@ -163,6 +163,10 @@ their row says so; the Game Boy carts say which tabs they get.
 | Heart and Soul | German patch | `PARTY`, `BAG`, `BATTLE` with the foe's team, place names, its names read from the game |
 | Petalburg Dynasty | 1.11.1 | `PARTY`, `BAG`, `BATTLE` with the foe's team, place names, its names read from the game |
 | Crestfall | 2.0.0 | `PARTY`, `BAG`, `BATTLE` with the foe's team, place names, its names read from the game |
+| Super Emerald | expansion 1.18 build | `PARTY`, `BAG`, `BATTLE` with the foe's team, place names, its names read from the game |
+| Liquid Crystal | the build in circulation | `PARTY`, `BAG`, `BATTLE` with the foe's team, place names (no `MAP` yet) |
+| Emerald Wally Version | the build in circulation | `PARTY`, `DEX`, `MAP`, `BAG`, `BATTLE` as Emerald has them, no `GUIDE` |
+| Spirits of the Storm | expansion 1.13.1 build | `PARTY`, `BAG`, `BATTLE` with the foe's team, place names, its names read from the game |
 | Mercury | DE Beta 28 | `PARTY`, `BAG`, `BATTLE` with the foe's team, place names, its names read from the game |
 | Clover | 1.3.3 | `PARTY`, `BAG`, `BATTLE` with the foe's team, `DEX`, place names |
 | Elysium | 2.5.0 Part A and Part B | `PARTY`, `BAG`, `BATTLE` with the foe's team, place names, `DEX` on Part A |

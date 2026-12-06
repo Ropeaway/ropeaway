@@ -33,7 +33,8 @@ struct pd_rom_text_desc {
 };
 
 extern const struct pd_rom_text_desc pd_rom_text_crestfall, pd_rom_text_petalburg_dynasty, pd_rom_text_heart_and_soul_de,
-    pd_rom_text_mercury;
+    pd_rom_text_mercury, pd_rom_text_super_emerald,
+    pd_rom_text_spirits_of_the_storm;
 
 struct pd_config;
 

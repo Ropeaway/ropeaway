@@ -177,6 +177,31 @@ static bool shiny_icon_pal(const struct pd_game* g, uint32_t battle, int species
     return true;
 }
 
+// pokeemerald-expansion 1.18's ".4bpp.rlfast" icons (its tools/rl_compress): a byte of tiles per frame less one, a frame
+// count, a u16 offset per frame (from byte 2), then u16 tokens: bit 0 set = copy bits 9.. + 1 halfwords, then zero
+// bits 1..8 halfwords; clear = zero the rest of the token's halfwords. Frame 0 into out, or false if src isn't one.
+static bool rlfast_frame0(const uint8_t* src, size_t avail, uint8_t* out, size_t size) {
+    if (avail < 4 || (size_t) (src[0] + 1) * 32 != size || !src[1] || src[1] > 8) return false;
+    size_t first = (size_t) (src[2] | src[3] << 8);
+    if (first != (size_t) src[1] * 2) return false;
+    size_t p = 2 + first, o = 0;
+    while (o < size) {
+        if (p + 2 > avail) return false;
+        uint16_t t = (uint16_t) (src[p] | src[p + 1] << 8);
+        p += 2;
+        size_t copy = t & 1 ? ((size_t) (t >> 9) + 1) * 2 : 0;
+        size_t zero = t & 1 ? (size_t) ((t >> 1) & 0xFF) * 2 : (size_t) (t >> 1) * 2;
+        if (!copy && !zero) return false;
+        if (o + copy + zero > size || p + copy > avail) return false;
+        memcpy(out + o, src + p, copy);
+        p += copy;
+        o += copy;
+        memset(out + o, 0, zero);
+        o += zero;
+    }
+    return true;
+}
+
 static bool decode(const struct pd_game* g, int species, bool shiny, uint32_t* out) {
     const struct pd_config* cfg = g->cfg;
     if (cfg && cfg->gb) {  // a Game Boy cart's own 16x16 icon, at twice its size like the GBA's 32x32
@@ -191,7 +216,13 @@ static bool decode(const struct pd_game* g, int species, bool shiny, uint32_t* o
     }
     if (!cfg || !cfg->monIconTable || species <= 0) return false;
     if (species == PD_SPECIES_EGG) species = cfg->eggSpecies ? cfg->eggSpecies : 412;
-    else if (species >= (cfg->speciesCount ? cfg->speciesCount : cfg->eggSpecies ? cfg->eggSpecies + 1 : 412)) return false;
+    else {
+        // The icon table runs up to the egg's entry, even where the config's dex (speciesCount) stops at retail's 412
+        // (Crestfall, Petalburg Dynasty, Super Emerald...).
+        int limit = cfg->speciesCount ? cfg->speciesCount : 412;
+        if (cfg->eggSpecies + 1 > limit) limit = cfg->eggSpecies + 1;
+        if (species >= limit) return false;
+    }
     uint32_t stride = (uint32_t) (cfg->monIconStride ? cfg->monIconStride : 4);
     uint32_t idxStride = (uint32_t) (cfg->monPalIdxStride ? cfg->monPalIdxStride : 1);
     uint8_t w[4], idx;
@@ -205,6 +236,9 @@ static bool decode(const struct pd_game* g, int species, bool shiny, uint32_t* o
     if (cfg->monIconPacked) {
         if (!mm_frame(tiles, unpacked)) return false;
         tiles = unpacked;
+    } else if (!record) {
+        static uint8_t rl[16 * 32];
+        if (rlfast_frame0(tiles, g->romSize - (size_t) (tiles - g->rom), rl, sizeof rl)) tiles = rl;
     }
     const uint8_t* raw;
     if (record) {

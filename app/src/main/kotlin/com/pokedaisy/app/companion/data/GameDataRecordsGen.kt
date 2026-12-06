@@ -4,6 +4,35 @@ package com.pokedaisy.app.companion.data
 // TOML there and run `make gamedata` (gamedata/README.md). Each one is built on first use, so
 // they can name each other and vals in any other file, whichever file is initialised first.
 
+// ---- gamedata/gen3/records/aesthetic_red.toml ----
+
+// Every table through FireRed 1.0's literal pools (each pool word the same in all of its refs): gPokedexEntries 0x099CB7D4
+// (8 refs; 0x24-byte entries by national number: No1 "Seed", No25 "Mouse", No898 "King"), gMonFrontPicTable 0x099B3E30
+// (28), gMonPaletteTable 0x099C8DFC (5), gBaseStats 0x099786A0 (56; DPE's hidden ability at +0x1A, as Sword and Shield),
+// the species-to-national table 0x099D7C34 (2: Treecko, species 277, is No252; species 1267 No892), gAbilityNames
+// 0x094A7AAC (4), gEvolutionTable 0x0998B060 (5; CFRU's 16 per species). DPE's 1268 species and one National list,
+// Sword and Shield's shape (same engine); retail's footprints are dropped there too.
+val POKEDEX_AESTHETIC_RED: PokedexTables by lazy {
+    PokedexTables(
+        entries = 0x099CB7D4L,
+        frontPics = 0x099B3E30L,
+        palettes = 0x099C8DFCL,
+        speciesInfo = 0x099786A0L,
+        speciesToNational = 0x099D7C34L,
+        abilityNames = 0x094A7AACL,
+        footprints = 0,
+        hiddenAbilityOff = 0x1A,
+        categorySuffix = "Pokémon",
+        speciesCount = 1268,
+        nationalCount = 898,
+        regionalCount = 898,
+        regionName = null,
+        flags = CFRU_DEX_FLAGS,
+        nationalMagicOff = -1,
+        evoLayout = EvoLayout(EvoScheme.CFRU, table = 0x0998B060L, perMon = 16),
+    )
+}
+
 // ---- gamedata/gen3/records/emerald.toml ----
 
 // Emerald's own item.c: gBagPockets[ITEMS_POCKET=0/BALLS_POCKET=1/

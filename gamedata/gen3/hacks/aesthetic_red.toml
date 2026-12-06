@@ -8,6 +8,7 @@
 # 0x0809899C). Kanto's map and place names are retail's, drawn from the ROM (RomRegionMap).
 [config.aesthetic_red]
 base = 'firered_rev0'
+pokedex = 'POKEDEX_AESTHETIC_RED'
 # FOE TEAM: gEnemyParty at FireRed's address, as on Oops All Eevees! and Rhythm (CFRU leaves it in place).
 enemyParty = 0x0202402C
 itemDescs = { preset = 'vanilla', base = 0x093C0000 }

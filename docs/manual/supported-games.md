@@ -103,7 +103,7 @@ names, and the battle where the hack has one the companion knows. They have no P
 | Pokémon Ceruleum | 1.1.1, both builds (party, bag, battle) |
 | Pokémon RecordKeepers | 1.2.1 (party, bag) |
 | Pokémon Oops All Eevees! | 1.3.2 (party, bag, battle) |
-| Pokémon Aesthetic Red | 1.1 Final (party, bag, battle, place names; desktop only) |
+| Pokémon Aesthetic Red | 1.1 Final (party, bag, battle, Pokédex, place names; desktop only) |
 | Pokémon Emerald with MWisBest's RTC + RNG fix | 1.0 (everything Emerald has) |
 | Pokémon Amethyst | 1.4.3 as its download serves it now (everything the other 1.4.3 has) |
 | Pokémon Heart and Soul, German patch | party, bag, battle, names read from the game |
@@ -112,6 +112,10 @@ names, and the battle where the hack has one the companion knows. They have no P
 | Pokémon Team Rocket Edition 2026 | 3.1, Spanish (everything 3.0.9 has) |
 | Pokémon Petalburg Dynasty | 1.11.1 (party, bag, battle, names read from the game) |
 | Pokémon Crestfall | 2.0.0 (party, bag, battle, names read from the game) |
+| Pokémon Super Emerald | the expansion 1.18 build (party, bag, battle, names read from the game) |
+| Pokémon Liquid Crystal | the build in circulation (party, bag, battle, place names) |
+| Pokémon Emerald Wally Version | the build in circulation (everything Emerald has but the guide) |
+| Pokémon Spirits of the Storm | the expansion 1.13.1 build (party, bag, battle, names read from the game) |
 | Pokémon Mercury | DE Beta 28 (party, bag, battle, names read from the game) |
 | Pokémon Clover | 1.3.3 (party, bag, battle, Pokédex, place names) |
 | Pokémon Elysium | 2.5.0, Part A and Part B (party, bag, battle, place names; the Pokédex on Part A) |
