@@ -493,3 +493,9 @@ Theme names and art are the app's own: no console maker's look, marks or sounds.
   unchecked on a real cart).
 - Not yet: form / female icons, Sun / Moon (upstream's addresses are unchecked here), Ultra Sun / Ultra
   Moon (no addresses anywhere yet: find them with dumps on a real save), DEX / MAP / GUIDE, battle.
+- Mapping a new 3DS game: `POCKET_N3DS_DUMP=FRAME:START:END:FILE,...` (hex addresses) makes the frontend write the
+  game's memory at that frame (unmapped pages as zeros). `linux/n3ds/tools/n3ds_find.cpp` (built by hand, see its top
+  comment) then finds the party (`pk`: every record whose checksum holds, "party" when the stats 0x158 on decrypt),
+  a save block (`blob`: bytes of the .sav in the dump, e.g. MyStatus / MyItem), the trainer's name (`name`), and reads
+  the cart's RomFS (`garc`, `text`, `texts`) to find its text, personal and move archives. Dumps hold the save's data:
+  keep them in a scratch folder, never commit them.

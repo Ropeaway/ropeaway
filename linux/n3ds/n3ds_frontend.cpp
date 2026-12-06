@@ -575,6 +575,31 @@ extern "C" int pd_n3ds_run(const char* rom, const char* root, int limit, const c
     }
     frame++;
 
+    // POCKET_N3DS_DUMP=FRAME:START:END:FILE,... (hex addresses): the game's memory from START to END written to FILE
+    // after that frame, unmapped pages as zeros, for finding a game's addresses (Android's n3ds_dump, headless). Point
+    // it at a scratch folder: a dump holds the save's data.
+    if (const char* d = std::getenv("POCKET_N3DS_DUMP")) {
+      for (const char* s = d; s && *s;) {
+        int at = 0, used = 0;
+        unsigned start = 0, end = 0;
+        char path[512] = {0};
+        if (std::sscanf(s, "%d:%x:%x:%511[^,]%n", &at, &start, &end, path, &used) != 4) break;
+        if (at == frame && end > start) {
+          std::vector<uint8_t> buf(end - start, 0);
+          for (unsigned a = start; a < end; a += 0x1000) {
+            const unsigned n = std::min(0x1000u, end - a);
+            if (!core->read(a, &buf[a - start], n)) std::memset(&buf[a - start], 0, n);
+          }
+          std::FILE* f = std::fopen(path, "wb");
+          const bool ok = f && std::fwrite(buf.data(), 1, buf.size(), f) == buf.size();
+          if (f) std::fclose(f);
+          std::fprintf(stderr, "3DS: dump %08x-%08x at frame %d %s %s\n", start, end, frame, ok ? "to" : "FAILED", path);
+        }
+        s += used;
+        if (*s == ',') s++;
+      }
+    }
+
     // SAVE / LOAD STATE, between two frames; the game busy with a file read waits a frame (two seconds at most).
     if (stateWant) {
       std::string why;
