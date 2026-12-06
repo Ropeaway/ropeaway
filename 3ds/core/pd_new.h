@@ -40,6 +40,7 @@ enum pd_new_feature {
     PD_NEW_CUSTOMIZE,   // the game list's SETTINGS > SCREEN > CUSTOMIZE (linux/customize.h)
     PD_NEW_MYSTERY_DUNGEON, // Red Rescue Team's companion: its game's COMPANION row (INFO, OPTIONS)
     PD_NEW_DS_RESOLUTION, // a DS game's SETTINGS (gear tab) > DS RESOLUTION (melonDS's OpenGL renderer)
+    PD_NEW_PC_BOOK,     // a PC fan game's GAME MENU: BAG, DEX and GUIDE (linux/main.c pc_book_page)
     PD_NEW_COUNT
 };
 

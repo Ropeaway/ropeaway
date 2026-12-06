@@ -199,7 +199,7 @@ int game_support_of_rom(const char *path, char *detail, size_t size) {
       return GAME_SUPPORT_UNKNOWN;
     }
     if (pc.companion) {
-      snprintf(detail, size, "Wings: party, place, battle. No BAG, DEX, GUIDE");
+      snprintf(detail, size, "Wings: party, place, battle. BAG, DEX, GUIDE in the GAME MENU. No MAP");
       return GAME_SUPPORT_PARTLY;
     }
     snprintf(detail, size, "Its own player, drawn full height with your SHADER; no wings");

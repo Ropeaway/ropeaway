@@ -4984,6 +4984,8 @@ static void fame_shot_now(void) {
 
 /* ---- PC FAN GAMES (pc_game.h): the game's own player in a borderless window between the wings ---- */
 static int menu_pick(const char *title, const char *const *items, int count, int selected);
+static int menu_pick_hint(const char *title, const char *hint, const char *const *items, int count, int selected);
+static const char *(*pickHintFor)(int row);
 static void *native_window(void) {
 #ifdef _WIN32
   SDL_SysWMinfo info;
@@ -5332,11 +5334,157 @@ static char *pc_read_file(const char *path) {
   fseek(f, 0, SEEK_END);
   long n = ftell(f);
   rewind(f);
-  char *s = n > 0 && n < (1 << 20) ? malloc((size_t)n + 1) : NULL;
+  char *s = n > 0 && n < (4 << 20) ? malloc((size_t)n + 1) : NULL; // the book can pass 1 MB
   if (s)
     s[fread(s, 1, (size_t)n, f)] = 0;
   fclose(f);
   return s;
+}
+/* THE BOOK's pages (GAME MENU's BAG, DEX and GUIDE in a fan game with the companion): pick-lists of the companion's
+ * book.json (pc_book_parse), read as the page opens. The line under the list says more of the row picked: an item's
+ * own text; a species' types and where it's wild; a wild one's levels, how it's found and its DEX mark. */
+enum { PC_PAGE_BAG, PC_PAGE_DEX, PC_PAGE_GUIDE };
+static char **bookRows, **bookHints;
+static int bookRowCount, bookRowCap;
+static void book_rows_clear(void) {
+  for (int i = 0; i < bookRowCount; i++)
+    free(bookRows[i]), free(bookHints[i]);
+  bookRowCount = 0;
+}
+static void book_row(const char *row, const char *hint);
+/* A group title (a pocket, an area) in the app's capitals: ASCII letters only, so a game's accents stay as they are. */
+static void book_group(const char *fmt, const char *a, const char *b) {
+  char g[120];
+  snprintf(g, sizeof g, fmt, a, b);
+  for (char *p = g; *p; p++)
+    if (*p >= 'a' && *p <= 'z')
+      *p = (char)(*p - 'a' + 'A');
+  book_row(g, NULL);
+}
+static void book_row(const char *row, const char *hint) {
+  if (bookRowCount == bookRowCap) {
+    int cap = bookRowCap ? bookRowCap * 2 : 256;
+    char **r = realloc(bookRows, (size_t)cap * sizeof *r), **h = r ? realloc(bookHints, (size_t)cap * sizeof *h) : NULL;
+    if (r)
+      bookRows = r;
+    if (!h)
+      return;
+    bookHints = h;
+    bookRowCap = cap;
+  }
+  bookRows[bookRowCount] = strdup(row);
+  bookHints[bookRowCount] = hint && hint[0] ? strdup(hint) : NULL;
+  bookRowCount++;
+}
+static const char *book_hint_for(int row) { return row >= 0 && row < bookRowCount ? bookHints[row] : NULL; }
+static void book_types(const char (*types)[12], char *out, size_t n) {
+  snprintf(out, n, "%s%s%s", types[0], types[1][0] ? " / " : "", types[1]);
+}
+static const char *book_mark_word(const struct pc_book *b, const char *species) {
+  for (int i = 0; i < b->speciesCount; i++)
+    if (!strcmp(b->species[i].name, species))
+      return b->species[i].mark == 2 ? "CAUGHT" : b->species[i].mark == 1 ? "SEEN" : "NOT SEEN YET";
+  return "";
+}
+static void book_wild_rows(const struct pc_book *b, int area) {
+  const struct pc_book_area *a = &b->areas[area];
+  for (int k = 0; k < a->wildCount; k++) {
+    const struct pc_book_wild *w = &b->wild[a->wildAt + k];
+    char row[120], hint[200], lv[32];
+    if (w->max > w->min)
+      snprintf(lv, sizeof lv, "LV %d-%d", w->min, w->max);
+    else
+      snprintf(lv, sizeof lv, "LV %d", w->min);
+    snprintf(row, sizeof row, "%s\t%s", w->name, lv);
+    const char *mark = book_mark_word(b, w->name);
+    snprintf(hint, sizeof hint, "%s%s%s%s%s", w->kind[0] ? w->kind : "WILD", mark[0] ? ". " : "", mark,
+             ". IN ", a->name);
+    book_row(row, hint);
+  }
+}
+static void pc_book_page(int page, const char *dir, const struct pc_state *s) {
+  char path[1400], title[96];
+  snprintf(path, sizeof path, "%s/book.json", dir);
+  char *text = pc_read_file(path);
+  struct pc_book b;
+  memset(&b, 0, sizeof b);
+  bool ok = text && pc_book_parse(text, &b);
+  free(text);
+  book_rows_clear();
+  const char *empty = NULL;
+  if (page == PC_PAGE_BAG) {
+    snprintf(title, sizeof title, "BAG");
+    for (int p = 0; ok && p < b.pocketCount; p++) {
+      int n = 0;
+      for (int i = 0; i < b.itemCount; i++)
+        n += b.items[i].pocket == p;
+      if (!n)
+        continue;
+      book_group(PD_MENU_GROUP "%s%s", b.pockets[p], "");
+      for (int i = 0; i < b.itemCount; i++) {
+        if (b.items[i].pocket != p)
+          continue;
+        char row[80];
+        snprintf(row, sizeof row, "%s\tx%d", b.items[i].name, b.items[i].qty);
+        book_row(row, b.items[i].desc);
+      }
+    }
+    empty = ok && b.hasBag ? "THE BAG IS EMPTY" : NULL;
+  } else if (page == PC_PAGE_DEX) {
+    if (ok && b.hasDex)
+      snprintf(title, sizeof title, "DEX   SEEN %d   CAUGHT %d", b.seen, b.caught);
+    else
+      snprintf(title, sizeof title, "DEX");
+    for (int i = 0; ok && i < b.speciesCount; i++) {
+      const struct pc_book_species *sp = &b.species[i];
+      char row[96], hint[240], types[32];
+      if (!sp->mark) { // not seen: no name, as the game's own dex
+        snprintf(row, sizeof row, "%03d -----\t" PD_MENU_MUTED " ", i + 1);
+        book_row(row, NULL);
+        continue;
+      }
+      snprintf(row, sizeof row, "%03d %s\t%s", i + 1, sp->name, sp->mark == 2 ? "CAUGHT" : "SEEN");
+      book_types(sp->types, types, sizeof types);
+      int where[3];
+      int n = pc_book_where(&b, sp->name, where, 3);
+      int len = snprintf(hint, sizeof hint, "%s", types[0] ? types : "");
+      for (int k = 0; k < n && len < (int)sizeof hint; k++)
+        len += snprintf(hint + len, sizeof hint - (size_t)len, "%s%s", k ? ", " : len ? ". WILD IN " : "WILD IN ",
+                        b.areas[where[k]].name);
+      book_row(row, hint);
+    }
+    empty = NULL;
+  } else {
+    snprintf(title, sizeof title, "GUIDE");
+    int here = ok ? pc_book_area_at(&b, s->mapId, s->map) : -1;
+    if (here >= 0) {
+      book_group(PD_MENU_GROUP "%s%s", "HERE: ", b.areas[here].name);
+      book_wild_rows(&b, here);
+    }
+    for (int i = 0; ok && i < b.areaCount; i++) {
+      if (i == here)
+        continue;
+      book_group(PD_MENU_GROUP "%s%s", b.areas[i].name, "");
+      book_wild_rows(&b, i);
+    }
+    empty = ok ? "NO WILD POKEMON IN THIS GAME'S DATA" : NULL;
+  }
+  pc_book_free(&b);
+  if (!bookRowCount) {
+    char row[96];
+    snprintf(row, sizeof row, "%s\t" PD_MENU_MUTED " ", empty ? empty : "NOT READ YET");
+    book_row(row, NULL);
+  }
+  const char *hint = ok ? NULL : "The game sends this a few seconds after a save is loaded.";
+  int sel = 0;
+  while (running) {
+    pickHintFor = book_hint_for;
+    int r = menu_pick_hint(title, hint, (const char *const *)bookRows, bookRowCount, sel);
+    if (r < 0)
+      break;
+    sel = r;
+  }
+  book_rows_clear();
 }
 static void pc_play(const char *path) {
   struct pc_game_info info;
@@ -5629,9 +5777,21 @@ static void pc_play(const char *path) {
         fedMask = 0;
       pc_show(false);
       pc_focus_self();
-      static const char *const rows[] = {"BACK TO THE GAME", "CLOSE GAME", "FAST FORWARD", "INSTANT TEXT",
-                                         "WIDE VIEW"};
-      int pick = menu_pick(info.title, rows, info.companion ? 5 : 2, 0);
+      // BAG, DEX and GUIDE (the companion's book) open a page each and come back to this menu.
+      static char bookRow[3][24];
+      const char *tag = menu_new(PD_NEW_PC_BOOK) ? PD_MENU_NEW : "";
+      snprintf(bookRow[0], sizeof bookRow[0], "%sBAG", tag);
+      snprintf(bookRow[1], sizeof bookRow[1], "%sDEX", tag);
+      snprintf(bookRow[2], sizeof bookRow[2], "%sGUIDE", tag);
+      const char *const rows[] = {"BACK TO THE GAME", "CLOSE GAME", bookRow[0], bookRow[1], bookRow[2],
+                                  "FAST FORWARD", "INSTANT TEXT", "WIDE VIEW"};
+      int pick = menu_pick(info.title, rows, info.companion ? 8 : 2, 0);
+      while (pick >= 2 && pick <= 4 && running) {
+        pc_book_page(pick == 2 ? PC_PAGE_BAG : pick == 3 ? PC_PAGE_DEX : PC_PAGE_GUIDE, dir, &state);
+        pick = menu_pick(info.title, rows, 8, pick);
+      }
+      if (pick >= 5)
+        pick -= 3; // FAST FORWARD, INSTANT TEXT, WIDE VIEW as before
       if (pick == 2) {
         ff = ff > 1 ? 1 : 4;
         pc_commands(cmdPath, ff, instant, zoom);
@@ -15400,7 +15560,21 @@ int main(int argc, char **argv) {
     if (!frames)
       ra_init(root, POCKET_VERSION, notice);
   }
-  if (getenv("POCKET_LINK")) {
+  if (getenv("POCKET_PC_BOOK")) {
+    // POCKET_PC_BOOK="bag|dex|guide:<dir>": a fan game's book page from <dir>/book.json, no game (a headless look;
+    // --frames / --shot, POCKET_MENU_KEYS, POCKET_PC_MAP="<id>:<name>" for GUIDE's HERE).
+    const char *v = getenv("POCKET_PC_BOOK"), *colon = strchr(v, ':');
+    struct pc_state st;
+    memset(&st, 0, sizeof st);
+    if (getenv("POCKET_PC_MAP"))
+      sscanf(getenv("POCKET_PC_MAP"), "%d:%63[^\n]", &st.mapId, st.map);
+    menuFrames = frames;
+    menuShot = shot;
+    menuKeys = getenv("POCKET_MENU_KEYS");
+    if (colon)
+      pc_book_page(!strncmp(v, "bag", 3) ? PC_PAGE_BAG : !strncmp(v, "dex", 3) ? PC_PAGE_DEX : PC_PAGE_GUIDE, colon + 1,
+                   &st);
+  } else if (getenv("POCKET_LINK")) {
     // POCKET_LINK="romA|romB[|...]": LINK PLAY straight away (a headless look; --frames / --shot as for a game).
     static char roms[LINK_PLAY_MAX][1024];
     int n = 0;

@@ -3,7 +3,7 @@ title: PC fan games
 summary: Play PC fan games made with RPG Maker inside PokeDaisy on Windows, full screen, with your party and the battle in the wings.
 section: start
 order: 92
-keywords: [pc, fan game, left stick, analog stick, thumbstick, button layout, alt tab, control hints, keyboard, language, english, spanish, idioma, fan games, rpg maker, rpg maker xp, essentials, mkxp, mkxp-z, game.exe, game.ini, restart, vsync, skips rows, cursor jumps, lag, input lag, latency, reborn, tectonic, fire ash, insurgence, phoenix rising, rejuvenation, desolation, awakening, bushido, empire, eon guardians, wing room, wide view, wide, zoom, camera, pan, xbrz, play time, fast forward, instant text, controller, full screen, pc game, windows]
+keywords: [pc, fan game, bag, dex, guide, wild, items, pokedex, left stick, analog stick, thumbstick, button layout, alt tab, control hints, keyboard, language, english, spanish, idioma, fan games, rpg maker, rpg maker xp, essentials, mkxp, mkxp-z, game.exe, game.ini, restart, vsync, skips rows, cursor jumps, lag, input lag, latency, reborn, tectonic, fire ash, insurgence, phoenix rising, rejuvenation, desolation, awakening, bushido, empire, eon guardians, wing room, wide view, wide, zoom, camera, pan, xbrz, play time, fast forward, instant text, controller, full screen, pc game, windows]
 ---
 
 On Windows, PokeDaisy plays PC fan games made with RPG Maker (most of them are
@@ -26,7 +26,8 @@ game's own program in it.
 Each fan game gets a tile with `PC`, `FAN GAME` and a tag:
 
 - `PARTLY`: the game plays with the wings beside it (your party, where you are,
-  the battle). The `BAG`, `DEX` and `GUIDE` tabs aren't there for fan games.
+  the battle), and the game menu has `BAG`, `DEX` and `GUIDE`
+  ([Bag, dex and guide](#bag-dex-and-guide)). There's no `MAP` for fan games.
 - `PLAY ONLY`: the game plays full screen through PokeDaisy, with no wings.
 
 When the game's folder or title has a version in it (for example `19.5`), the
@@ -44,7 +45,7 @@ Nothing in the game's folder is written by PokeDaisy.
 
 Press the controller's Guide button (or hold `SELECT` and `START` for a second)
 for the game menu: `BACK TO THE GAME`, `CLOSE GAME`, and on games with wings,
-`FAST FORWARD`, `INSTANT TEXT` and `WIDE VIEW`. `CLOSE GAME` asks the game to close the way
+`BAG`, `DEX`, `GUIDE`, `FAST FORWARD`, `INSTANT TEXT` and `WIDE VIEW`. `CLOSE GAME` asks the game to close the way
 its own close button would; if it hasn't closed after a few seconds, you're
 asked whether to wait or end it (unsaved play is lost).
 
@@ -82,6 +83,28 @@ card: its name, level, types and HP, and what it's weak to.
 
 The wings and the bars use the same text size as a Game Boy Advance game's
 wings, and they never cover the game.
+
+## Bag, dex and guide
+
+On games with wings, the game menu (the Guide button, or `SELECT` and `START`
+held a second) has three pages. The game waits behind them, and `B` takes you
+back to the game menu.
+
+- `BAG`: what you carry, pocket by pocket, with how many of each. The line
+  under the list is the item's own text from the game.
+- `DEX`: every species in the game's dex, in its order, with `SEEN` or
+  `CAUGHT`, and the counts at the top. One you haven't seen shows as `-----`,
+  the way the game's own dex hides it. The line under the list gives its types
+  and where it's wild.
+- `GUIDE`: the wild Pokemon of every area in the game's data, with their levels.
+  The area you're in comes first, under `HERE`. Areas that share a name (a long
+  route in parts) are one area. The line under the list says how each one is
+  found (`GRASS`, `CAVE`, `SURF`, `FISHING`, `ROCK SMASH`, `HEADBUTT`) and
+  whether you've seen or caught it.
+
+The game sends these a few seconds after a save is loaded, and again whenever
+your bag or dex changes, so a page shows what you had a moment ago. Names are
+the game's own, in the game's language. Trainers aren't in the `GUIDE` yet.
 
 ## Zoom, fast forward and instant text
 
@@ -236,6 +259,10 @@ the keyboard and the mouse too. If the game stops with a script error while it's
 starting, PokeDaisy starts it again for you.
 
 ## Tested games
+
+Every game here with `PARTLY` also has `BAG`, `DEX` and `GUIDE` in the game
+menu, and the foe's card in a battle (a game that sets up its battles again
+after it starts is followed too).
 
 | Game | Tag | Notes |
 | --- | --- | --- |

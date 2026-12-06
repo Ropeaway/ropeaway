@@ -28,7 +28,6 @@ module PokeDaisyCompanion
   @failures = Hash.new(0)
   @frames = 0
   @battle = nil
-  @hooked = false
   @hookTries = 0
   @encMap = nil
   @encList = []
@@ -149,7 +148,7 @@ module PokeDaisyCompanion
       @frames += 1
       return if @frames % 10 != 0
       t = now
-      timed(:hook_battle) { hook_battle } unless @hooked
+      timed(:hook_battle) { hook_battle } if @frames % 200 == 0 || !@battleClass
       timed(:hook_text) { hook_text } unless @textHooked
       timed(:hook_entry) { hook_entry } unless @entryHooked
       timed(:hook_zoom) { hook_zoom } unless @zoomHooked
@@ -161,6 +160,7 @@ module PokeDaisyCompanion
       return if t - @last < interval
       @last = t
       timed(:dump) { dump }
+      book_tick(t)
       took = now - t
       @slow = took > 0.03 ? @slow + 1 : [@slow - 1, 0].max
     rescue Exception => e
@@ -169,33 +169,58 @@ module PokeDaisyCompanion
     end
 
     # ---- the battle: the class is defined after this file runs, so it's hooked once it exists ----
+    # Looked at again every few seconds for the whole play: a game that loads its scripts from files of its own (or a
+    # plugin) can define pbStartBattle after the class first shows up, or define it again over PokeDaisy's wrapper,
+    # and then the battle was never seen (the wings showed no foe). Each time the game's definition isn't the
+    # wrapper any more, the newest one is wrapped (under an alias of its own, so an older wrapper still calls the
+    # definition it wrapped).
     def hook_battle
       @hookTries += 1
-      @hooked = true if @hookTries > 600
       klass = nil
       klass = ::Battle if defined?(::Battle) && ::Battle.is_a?(Class)
-      klass ||= ::PokeBattle_Battle if defined?(::PokeBattle_Battle)
+      klass ||= ::PokeBattle_Battle if defined?(::PokeBattle_Battle) && ::PokeBattle_Battle.is_a?(Class)
       return unless klass
-      chain(klass, :initialize) do |obj, args, orig|
-        r = orig.call(*args)
-        PokeDaisyCompanion.battle = obj
-        r
+      @battleWraps ||= {}
+      @battleWraps.clear if @battleClass != klass
+      @battleClass = klass
+      [:initialize, :pbStartBattle].each do |name|
+        next unless klass.method_defined?(name) || klass.private_method_defined?(name)
+        cur = (klass.instance_method(name) rescue nil)
+        next if cur && @battleWraps[name] && cur == @battleWraps[name]
+        battle_wrap(klass, name)
+        @battleWraps[name] = (klass.instance_method(name) rescue nil)
       end
-      # The whole battle runs inside pbStartBattle: its end is the battle's (some games never set in_battle).
-      chain(klass, :pbStartBattle) do |obj, args, orig|
-        begin
-          PokeDaisyCompanion.unzoom
-          PokeDaisyCompanion.battle = obj
-          PokeDaisyCompanion.fighting = true
-          orig.call(*args)
-        ensure
-          PokeDaisyCompanion.fighting = false
-          PokeDaisyCompanion.battle = nil
+    rescue Exception => e
+      note(:hook_battle, e)
+    end
+
+    def battle_wrap(klass, name)
+      @battleWrapN = (@battleWrapN || 0) + 1
+      orig = :"pokedaisy_battle_#{name}_#{@battleWrapN}"
+      klass.send(:alias_method, orig, name)
+      if name == :initialize
+        klass.send(:define_method, name) do |*args|
+          r = send(orig, *args)
+          PokeDaisyCompanion.battle = self
+          r
+        end
+        klass.send(:private, name)
+      else
+        # The whole battle runs inside pbStartBattle: its end is the battle's (some games never set in_battle).
+        klass.send(:define_method, name) do |*args|
+          begin
+            PokeDaisyCompanion.unzoom
+            PokeDaisyCompanion.battle = self
+            PokeDaisyCompanion.fighting = true
+            send(orig, *args)
+          ensure
+            PokeDaisyCompanion.fighting = false
+            PokeDaisyCompanion.battle = nil
+          end
         end
       end
-      @hooked = true
-    rescue Exception
-      @hooked = true
+      klass.send(:ruby2_keywords, name) if klass.respond_to?(:ruby2_keywords, true)
+      log_line("battle: #{klass} #{name} wrapped#{@battleWrapN > 2 ? ' again (the game defined it anew)' : ''}")
     end
 
     # A game's method wrapped: HOOK gets the object, the arguments and the original to call. The old way (an alias)
@@ -1270,6 +1295,287 @@ module PokeDaisyCompanion
       raise if e.is_a?(SystemExit) || e.is_a?(Interrupt)
       @failures[:dump] += 1
       note(:dump, e)
+    end
+  end
+end
+
+# THE BOOK (BAG, DEX and GUIDE in PokeDaisy's GAME MENU): what's in the bag, every species with its seen / caught
+# mark, and the wild Pokemon of every area, written to POKEDAISY_PC_BOOK every few seconds while it changes. The
+# names, the types and the areas are read once a play (the game's data doesn't change); each write only asks the
+# bag and the seen / caught marks again. Shapes, as for the rest: v19+ ($bag, GameData, symbols), Essentials v16 to
+# v18 ($PokemonBag, PBItems / PBSpecies, $Trainer.seen / owned, Data/encounters.dat) and Reborn's own ($cache).
+module PokeDaisyCompanion
+  BOOK = ENV['POKEDAISY_PC_BOOK']
+  BOOK_EVERY = LEAN ? 8.0 : 3.0
+  BAG_MAX = 400
+  DEX_MAX = 2500
+  AREA_MAX = 300
+  AREA_WILD = 24
+  # The game's encounter kinds, as the GUIDE names them.
+  ENC_KINDS = [[/land|grass/i, 'GRASS'], [/cave/i, 'CAVE'], [/water|surf/i, 'SURF'], [/rod|fish/i, 'FISHING'],
+               [/rock|smash/i, 'ROCK SMASH'], [/headbutt|tree/i, 'HEADBUTT'], [/contest/i, 'CONTEST']].freeze
+  # Essentials v16 to v18's encounter kinds, by number (EncounterTypes).
+  OLD_ENC = %w[Land Cave Water RockSmash OldRod GoodRod SuperRod HeadbuttLow HeadbuttHigh LandMorning LandDay
+               LandNight BugContest].freeze
+
+  class << self
+    def book_tick(t)
+      return unless BOOK && player
+      return if @bookAt && t - @bookAt < BOOK_EVERY
+      @bookAt = t
+      timed(:book) { write_book }
+    end
+
+    def write_book
+      h = { 'v' => 1 }
+      bag = safe(:bag, nil) { read_bag }
+      h['bag'] = bag if bag
+      dex = safe(:dexlist, nil) { read_dex }
+      h['dex'] = dex if dex
+      guide = @guide
+      guide = @guide = (safe(:guide, []) { read_guide } || []) if guide.nil?
+      h['guide'] = guide
+      text = json(h)
+      return if text == @bookText
+      tmp = BOOK + '.tmp'
+      File.open(tmp, 'wb') { |f| f.write(text) }
+      begin
+        File.rename(tmp, BOOK)
+      rescue StandardError
+        File.open(BOOK, 'wb') { |f| f.write(text) }
+      end
+      @bookText = text
+    rescue Exception => e
+      raise if e.is_a?(SystemExit) || e.is_a?(Interrupt)
+      @failures[:book] += 1
+      note(:book, e)
+    end
+
+    # ---- BAG: [{name, items: [{n, q, d}]}], pocket by pocket ----
+    def bag_object
+      return $bag if defined?($bag) && $bag
+      return $PokemonBag if defined?($PokemonBag) && $PokemonBag
+      nil
+    end
+
+    def read_bag
+      bag = bag_object
+      return nil unless bag
+      pockets = bag.respond_to?(:pockets) ? bag.pockets : bag.instance_variable_get(:@pockets)
+      return nil unless pockets.is_a?(Array)
+      names = pocket_names
+      # Reborn style: a pocket lists the items, @contents keeps how many of each.
+      contents = bag.instance_variable_get(:@contents)
+      contents = nil unless contents.is_a?(Hash)
+      out = []
+      total = 0
+      pockets.each_with_index do |list, i|
+        next unless list.is_a?(Array)
+        items = []
+        list.each do |slot|
+          break if total >= BAG_MAX
+          it, qty = slot.is_a?(Array) ? [slot[0], slot[1]] : [slot, contents ? contents[slot] : 1]
+          next if it.nil? || it == 0 || qty.to_i <= 0
+          @itemText ||= {}
+          @itemText[it] ||= [item_name(it).to_s, item_desc(it).to_s]
+          n, d = @itemText[it]
+          next if n.empty?
+          items << { 'n' => n, 'q' => qty.to_i, 'd' => d }
+          total += 1
+        end
+        next if items.empty? && i == 0
+        name = names[names.size == pockets.size ? i : i - 1] if names
+        name = "POCKET #{i}" if name.nil? || name.to_s.strip.empty?
+        out << { 'name' => name.to_s, 'items' => items }
+      end
+      out
+    end
+
+    def pocket_names
+      safe(:pockets, nil) do
+        if defined?(::PokemonBag) && ::PokemonBag.respond_to?(:pocket_names)
+          ::PokemonBag.pocket_names
+        elsif defined?(::Settings) && ::Settings.respond_to?(:bag_pocket_names)
+          ::Settings.bag_pocket_names
+        elsif respond_to_global?(:pbPocketNames)
+          pbPocketNames
+        elsif defined?(::POCKETNAMES)
+          ::POCKETNAMES
+        end
+      end
+    end
+
+    def item_desc(it)
+      safe(:idesc, '') do
+        if defined?(GameData::Item) && GameData::Item.respond_to?(:get)
+          GameData::Item.get(it).description
+        elsif defined?($cache) && $cache.respond_to?(:items) && $cache.items[it]
+          d = $cache.items[it]
+          d.respond_to?(:desc) ? d.desc : d.respond_to?(:description) ? d.description : ''
+        elsif respond_to_global?(:pbGetMessage) && defined?(MessageTypes::ItemDescriptions)
+          pbGetMessage(MessageTypes::ItemDescriptions, it)
+        else
+          ''
+        end
+      end
+    end
+
+    # ---- DEX: [{n, s (0 unseen, 1 seen, 2 caught), t}], in the national dex's order ----
+    def dex_species
+      return @dexSpecies if @dexSpecies
+      list = []
+      if defined?(GameData::Species) && GameData::Species.respond_to?(:each)
+        if GameData::Species.respond_to?(:each_species)
+          GameData::Species.each_species { |s| list << s.species }
+        else
+          GameData::Species.each { |s| list << s.species if !s.respond_to?(:form) || s.form == 0 }
+        end
+      elsif defined?($cache) && $cache.respond_to?(:pkmn) && $cache.pkmn.respond_to?(:keys)
+        list = $cache.pkmn.keys
+        list = list.sort if list.all? { |k| k.is_a?(Integer) }
+      elsif defined?(PBSpecies) && PBSpecies.respond_to?(:maxValue)
+        list = (1..PBSpecies.maxValue).to_a
+      elsif defined?(PBSpecies) && PBSpecies.respond_to?(:getCount)
+        list = (1..PBSpecies.getCount).to_a
+      end
+      list = list[0, DEX_MAX]
+      @dexSpecies = list.map { |sp| [sp, species_name(sp).to_s, species_types(sp)] }
+    end
+
+    def dex_marks(p)
+      dex = p.respond_to?(:pokedex) ? p.pokedex : nil
+      if dex && dex.respond_to?(:owned?)
+        return lambda { |sp| dex.owned?(sp) ? 2 : (dex.respond_to?(:seen?) && dex.seen?(sp)) ? 1 : 0 }
+      end
+      # Reborn style: dexList, a hash per species with its :seen? and :owned? marks.
+      list = dex.respond_to?(:dexList) ? dex.dexList : (dex.instance_variable_get(:@dexList) rescue nil) if dex
+      if list.respond_to?(:[])
+        flag = lambda { |e, k| e.is_a?(Hash) ? e[k] : (e.respond_to?(k) ? e.send(k) : false) }
+        return lambda do |sp|
+          e = list[sp]
+          e.nil? ? 0 : flag.call(e, :owned?) ? 2 : flag.call(e, :seen?) ? 1 : 0
+        end
+      end
+      seen = p.respond_to?(:seen) ? p.seen : p.instance_variable_get(:@seen)
+      owned = p.respond_to?(:owned) ? p.owned : p.instance_variable_get(:@owned)
+      return nil unless seen || owned
+      lambda do |sp|
+        if owned && (owned[sp] rescue false) then 2
+        elsif seen && (seen[sp] rescue false) then 1
+        else 0
+        end
+      end
+    end
+
+    def read_dex
+      p = player
+      mark = dex_marks(p)
+      return nil unless mark
+      dex_species.map do |sp, name, types|
+        s = (mark.call(sp) rescue 0) || 0
+        { 'n' => name, 's' => s, 't' => types }
+      end
+    end
+
+    # ---- GUIDE: [{map, ids, wild: [{n, lo, hi, k}]}], each area's wild Pokemon, areas of one name merged ----
+    def read_guide
+      by_map = all_encounters
+      return [] if by_map.empty?
+      areas = []
+      at = {}
+      by_map.keys.sort_by { |k| k.to_i }.each do |id|
+        rows = by_map[id]
+        next if rows.empty?
+        name = map_name_now(id).to_s
+        name = "MAP #{id}" if name.strip.empty?
+        a = at[name]
+        unless a
+          break if areas.size >= AREA_MAX
+          a = at[name] = { 'map' => name, 'ids' => [], 'wild' => [], :seen => {} }
+          areas << a
+        end
+        a['ids'] << id.to_i
+        rows.each do |sp, lo, hi, kind|
+          k = [sp.to_s, kind]
+          if (w = a[:seen][k])
+            w['lo'] = [w['lo'], lo].min
+            w['hi'] = [w['hi'], hi].max
+          elsif a['wild'].size < AREA_WILD
+            w = { 'n' => species_name(sp).to_s, 'lo' => lo, 'hi' => hi, 'k' => kind }
+            a[:seen][k] = w
+            a['wild'] << w
+          end
+        end
+      end
+      areas.each { |a| a.delete(:seen) }
+      areas
+    end
+
+    def enc_kind(name)
+      s = name.to_s
+      ENC_KINDS.each { |re, label| return label if s =~ re }
+      s.upcase
+    end
+
+    # Every map's wild Pokemon: { map id => [[species, min, max, kind]] }.
+    def all_encounters
+      out = {}
+      add = lambda do |id, kind, sp, lo, hi|
+        next if sp.nil? || sp == 0
+        (out[id] ||= []) << [sp, lo.to_i, (hi || lo).to_i, enc_kind(kind)]
+      end
+      if defined?(GameData::Encounter) && GameData::Encounter.respond_to?(:each)
+        ver = ($PokemonGlobal.respond_to?(:encounter_version) ? $PokemonGlobal.encounter_version : 0) rescue 0
+        best = {}
+        GameData::Encounter.each do |e|
+          v = e.respond_to?(:version) ? e.version : 0
+          next unless v == ver || v == 0
+          best[e.map] = e if best[e.map].nil? || v == ver
+        end
+        best.each do |id, e|
+          next unless e.respond_to?(:types)
+          e.types.each { |kind, list| (list || []).each { |s| add.call(id, kind, s[1], s[2], s[3]) } }
+        end
+      else
+        data = encounter_data
+        (data || {}).each do |id, d|
+          types = d.is_a?(Array) ? d[1] : d
+          if types.is_a?(Hash) # by kind's name or number
+            types.each { |kind, list| enc_list(list) { |sp, lo, hi| add.call(id, kind_name(kind), sp, lo, hi) } }
+          elsif types.is_a?(Array)
+            types.each_with_index { |list, kind| enc_list(list) { |sp, lo, hi| add.call(id, kind_name(kind), sp, lo, hi) } }
+          end
+        end
+      end
+      out
+    end
+
+    # One kind's list: [species, min, max] rows (Essentials) or Reborn's species => [[chance, min, max]].
+    def enc_list(list)
+      if list.is_a?(Hash)
+        list.each { |sp, xs| Array(xs).each { |x| yield sp, x[1], x[2] if x.is_a?(Array) } }
+      elsif list.is_a?(Array)
+        list.each { |x| yield x[0], x[1], x[2] if x.is_a?(Array) }
+      end
+    end
+
+    def kind_name(k)
+      return k.to_s unless k.is_a?(Integer)
+      names = (EncounterTypes::Names rescue nil) if defined?(EncounterTypes)
+      (names.is_a?(Array) && names[k]) || OLD_ENC[k] || k.to_s
+    end
+
+    # Essentials v16 to v18 and Reborn: the game's own loader, else its data file.
+    def encounter_data
+      if defined?($cache) && $cache.respond_to?(:encounters) && $cache.encounters.is_a?(Hash)
+        return $cache.encounters
+      end
+      return pbLoadEncountersData if respond_to_global?(:pbLoadEncountersData)
+      %w[Data/encounters.dat Data/encounters.rxdata].each do |f|
+        d = (load_data(f) rescue nil)
+        return d if d.is_a?(Hash)
+      end
+      nil
     end
   end
 end
