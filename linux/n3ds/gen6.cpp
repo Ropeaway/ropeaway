@@ -1,0 +1,378 @@
+// GPL-3.0. See gen6.h.
+#include "gen6.h"
+
+#include <algorithm>
+#include <cstring>
+#include <fstream>
+
+namespace n3ds {
+namespace {
+uint16_t le16(const uint8_t* p) { return uint16_t(p[0] | p[1] << 8); }
+uint32_t le32(const uint8_t* p) { return uint32_t(le16(p)) | uint32_t(le16(p + 2)) << 16; }
+uint64_t le64(const uint8_t* p) { return uint64_t(le32(p)) | uint64_t(le32(p + 4)) << 32; }
+
+void put_utf8(std::string& s, uint32_t c) {
+  if (c < 0x80) s += char(c);
+  else if (c < 0x800) s += char(0xC0 | c >> 6), s += char(0x80 | (c & 0x3F));
+  else s += char(0xE0 | c >> 12), s += char(0x80 | ((c >> 6) & 0x3F)), s += char(0x80 | (c & 0x3F));
+}
+// A UTF-16 name (up to n characters, ended by 0) as UTF-8. The games' private symbols (U+E000..) are left out.
+std::string utf16(const uint8_t* p, size_t n) {
+  std::string s;
+  for (size_t i = 0; i < n; i++) {
+    const uint16_t c = le16(p + 2 * i);
+    if (!c) break;
+    if (c >= 0xE000 && c < 0xF900) continue;
+    put_utf8(s, c);
+  }
+  return s;
+}
+}  // namespace
+
+// ---- layouts (N3dsLayout.kt: found on the US carts) ----
+
+// The save's language (1 Japanese, 2 English, 3 French, 4 Italian, 5 German, 7 Spanish, 8 Korean) to its archive.
+const Gen6Layout GEN6_XY{Gen6Layout::XY, {-1, 3, 4, 5, 6, 7, -1, 8, 9}, 80, 13, 96, 72, "a/2/1/2", false, "a/2/1/8",
+                         "a/0/1/2", -1, 721};
+const Gen6Layout GEN6_ORAS{Gen6Layout::ORAS, {-1, 2, 3, 4, 5, 6, -1, 7, 8}, 98, 14, 114, 90, "a/1/8/9", true, "a/1/9/5",
+                           "a/0/1/3", -2, 721};
+
+std::string Gen6Layout::textArchive(int language) const {
+  const int n = language >= 0 && language < int(textArchives.size()) && textArchives[language] >= 0
+                    ? textArchives[language] : textArchives[2];
+  return "a/0/7/" + std::to_string(n);
+}
+
+// ---- RomFS ----
+
+bool RomFs::readAt(uint64_t at, void* out, size_t n) const {
+  std::ifstream f(cart_, std::ios::binary);
+  if (!f) return false;
+  f.seekg(std::streamoff(at));
+  f.read(static_cast<char*>(out), std::streamsize(n));
+  return size_t(f.gcount()) == n;
+}
+
+bool RomFs::open(const std::filesystem::path& cart) {
+  cart_ = cart;
+  uint8_t h[0x200], n[0x200], iv[0x60], l3[0x28];
+  if (!readAt(0, h, sizeof h) || std::memcmp(h + 0x100, "NCSD", 4)) return false;
+  const uint64_t part0 = uint64_t(le32(h + 0x120)) * 0x200;
+  if (!readAt(part0, n, sizeof n) || std::memcmp(n + 0x100, "NCCH", 4) || !(n[0x18F] & 0x04)) return false;
+  const uint64_t romfs = part0 + uint64_t(le32(n + 0x1B0)) * 0x200;
+  if (!le32(n + 0x1B0) || !readAt(romfs, iv, sizeof iv) || std::memcmp(iv, "IVFC", 4)) return false;
+  const uint64_t master = le32(iv + 8), shift = le32(iv + 0x4C);
+  if (shift > 24) return false;
+  const uint64_t block = 1ull << shift, level3 = romfs + (0x60 + master + block - 1) / block * block;
+  if (!readAt(level3, l3, sizeof l3)) return false;
+  const uint32_t dirSize = le32(l3 + 0x10), fileSize = le32(l3 + 0x20);
+  if (dirSize > (16u << 20) || fileSize > (16u << 20)) return false;
+  dirs_.resize(dirSize), files_.resize(fileSize);
+  data_ = level3 + le32(l3 + 0x24);
+  return readAt(level3 + le32(l3 + 0x0C), dirs_.data(), dirSize) && readAt(level3 + le32(l3 + 0x1C), files_.data(), fileSize);
+}
+
+bool RomFs::find(const std::string& path, uint64_t& at, uint64_t& size) const {
+  constexpr uint32_t NONE = 0xFFFFFFFFu;
+  auto name_is = [](const std::vector<uint8_t>& meta, uint32_t o, uint32_t lenOff, const std::string& want) {
+    if (size_t(o) + lenOff + 4 > meta.size()) return false;
+    const uint32_t len = le32(&meta[o + lenOff]);
+    if (len != want.size() * 2 || size_t(o) + lenOff + 4 + len > meta.size()) return false;
+    for (size_t i = 0; i < want.size(); i++)
+      if (le16(&meta[o + lenOff + 4 + 2 * i]) != uint8_t(want[i])) return false;
+    return true;
+  };
+  std::vector<std::string> parts;
+  for (size_t s = 0; s <= path.size();) {
+    const size_t e = std::min(path.find('/', s), path.size());
+    if (e > s) parts.push_back(path.substr(s, e - s));
+    s = e + 1;
+  }
+  uint32_t dir = 0;
+  for (size_t i = 0; i < parts.size(); i++) {
+    if (size_t(dir) + 0x18 > dirs_.size()) return false;
+    if (i + 1 == parts.size()) {
+      for (uint32_t file = le32(&dirs_[dir + 0x0C]), guard = 0; file != NONE && guard < 100000; guard++) {
+        if (size_t(file) + 0x20 > files_.size()) return false;
+        if (name_is(files_, file, 0x1C, parts[i])) {
+          at = data_ + le64(&files_[file + 0x08]), size = le64(&files_[file + 0x10]);
+          return true;
+        }
+        file = le32(&files_[file + 0x04]);
+      }
+      return false;
+    }
+    uint32_t child = le32(&dirs_[dir + 0x08]);
+    for (int guard = 0; child != NONE && guard < 100000 && !name_is(dirs_, child, 0x14, parts[i]); guard++) {
+      if (size_t(child) + 0x18 > dirs_.size()) return false;
+      child = le32(&dirs_[child + 0x04]);
+    }
+    if (child == NONE) return false;
+    dir = child;
+  }
+  return false;
+}
+
+bool RomFs::read(const std::string& path, std::vector<uint8_t>& out) {
+  uint64_t at = 0, size = 0;
+  if (!find(path, at, size) || size > (256ull << 20)) return false;
+  out.resize(size_t(size));
+  return readAt(at, out.data(), out.size());
+}
+
+// ---- GARC, packed files, text ----
+
+std::vector<std::vector<uint8_t>> garc_files(const std::vector<uint8_t>& b) {
+  std::vector<std::vector<uint8_t>> out;
+  if (b.size() < 0x1C || std::memcmp(b.data(), "CRAG", 4)) return out;
+  const uint32_t headerSize = le32(&b[4]), dataOff = le32(&b[0x10]);
+  size_t o = headerSize;
+  if (o + 8 > b.size() || std::memcmp(&b[o], "OTAF", 4)) return out;
+  o += le32(&b[o + 4]);
+  if (o + 12 > b.size() || std::memcmp(&b[o], "BTAF", 4)) return out;
+  const uint32_t count = le32(&b[o + 8]);
+  size_t p = o + 12;
+  for (uint32_t i = 0; i < count && p + 4 <= b.size(); i++) {
+    const uint32_t bits = le32(&b[p]);
+    p += 4;
+    std::vector<uint8_t> first;
+    bool got = false;
+    for (int bit = 0; bit < 32; bit++)
+      if (bits >> bit & 1) {
+        if (p + 12 > b.size()) return {};
+        const uint64_t start = uint64_t(dataOff) + le32(&b[p]), end = uint64_t(dataOff) + le32(&b[p + 4]);
+        p += 12;
+        if (!got && end >= start && end <= b.size()) first.assign(b.begin() + long(start), b.begin() + long(end));
+        got = true;
+      }
+    out.push_back(std::move(first));
+  }
+  return out;
+}
+
+std::vector<std::vector<uint8_t>> packed_files(const std::vector<uint8_t>& f) {
+  std::vector<std::vector<uint8_t>> out;
+  if (f.size() < 8) return out;
+  const uint32_t n = le16(&f[2]);
+  if (4 + 4 * size_t(n + 1) > f.size()) return out;
+  for (uint32_t i = 0; i < n; i++) {
+    const uint32_t a = le32(&f[4 + 4 * i]), z = le32(&f[8 + 4 * i]);
+    out.push_back(z <= f.size() && a <= z ? std::vector<uint8_t>(f.begin() + a, f.begin() + z) : std::vector<uint8_t>());
+  }
+  return out;
+}
+
+std::vector<std::string> text_lines(const std::vector<uint8_t>& f) {
+  std::vector<std::string> out;
+  if (f.size() < 0x10) return out;
+  const uint32_t lines = le16(&f[2]), base = le32(&f[0x0C]);
+  uint16_t key = 0x7C89;
+  for (uint32_t i = 0; i < lines; i++) {
+    const size_t entry = size_t(base) + 4 + i * 8;
+    if (entry + 6 > f.size()) break;
+    const size_t off = size_t(base) + le32(&f[entry]), len = le16(&f[entry + 4]);
+    std::vector<uint16_t> chars(len);
+    uint16_t k = key;
+    for (size_t j = 0; j < len && off + 2 * j + 2 <= f.size(); j++) {
+      chars[j] = le16(&f[off + 2 * j]) ^ k;
+      k = uint16_t(k << 3 | k >> 13);
+    }
+    key = uint16_t(key + 0x2983);
+    std::string s;
+    for (size_t j = 0; j < len;) {
+      const uint16_t c = chars[j];
+      if (!c) break;
+      if (c == 0x10) {  // a variable: 0x10, its word count, its words
+        j += 2 + (j + 1 < len ? chars[j + 1] : 0);
+        continue;
+      }
+      if (c < 0xE000 || c >= 0xF900) put_utf8(s, c);
+      j++;
+    }
+    out.push_back(std::move(s));
+  }
+  return out;
+}
+
+// ---- types ----
+
+int gen6_type_percent(int atk, int def) {
+  enum { NOR, FIG, FLY, POI, GRO, ROC, BUG, GHO, STE, FIR, WAT, GRA, ELE, PSY, ICE, DRA, DAR, FAI };
+  struct Rule {
+    std::vector<int> twice, half, none;
+  };
+  static const Rule RULES[18] = {
+      {{}, {ROC, STE}, {GHO}},
+      {{NOR, ROC, STE, ICE, DAR}, {FLY, POI, BUG, PSY, FAI}, {GHO}},
+      {{FIG, BUG, GRA}, {ROC, STE, ELE}, {}},
+      {{GRA, FAI}, {POI, GRO, ROC, GHO}, {STE}},
+      {{POI, ROC, STE, FIR, ELE}, {BUG, GRA}, {FLY}},
+      {{FLY, BUG, FIR, ICE}, {FIG, GRO, STE}, {}},
+      {{GRA, PSY, DAR}, {FIG, FLY, POI, GHO, STE, FIR, FAI}, {}},
+      {{GHO, PSY}, {DAR}, {NOR}},
+      {{ROC, ICE, FAI}, {STE, FIR, WAT, ELE}, {}},
+      {{BUG, STE, GRA, ICE}, {ROC, FIR, WAT, DRA}, {}},
+      {{GRO, ROC, FIR}, {WAT, GRA, DRA}, {}},
+      {{GRO, ROC, WAT}, {FLY, POI, BUG, STE, FIR, GRA, DRA}, {}},
+      {{FLY, WAT}, {GRA, ELE, DRA}, {GRO}},
+      {{FIG, POI}, {STE, PSY}, {DAR}},
+      {{FLY, GRO, GRA, DRA}, {STE, FIR, WAT, ICE}, {}},
+      {{DRA}, {STE}, {FAI}},
+      {{GHO, PSY}, {FIG, DAR, FAI}, {}},
+      {{FIG, DRA, DAR}, {POI, STE, FIR}, {}},
+  };
+  if (atk < 0 || atk >= 18 || def < 0 || def >= 18) return 100;
+  const Rule& r = RULES[atk];
+  auto has = [&](const std::vector<int>& v) { return std::find(v.begin(), v.end(), def) != v.end(); };
+  return has(r.twice) ? 200 : has(r.half) ? 50 : has(r.none) ? 0 : 100;
+}
+
+int gen6_to_ds_type(int t) { return t < 0 || t > 17 ? -1 : t < 9 ? t : t == 17 ? 9 : t + 1; }
+
+// ---- the cart's tables ----
+
+bool load_tables(const std::filesystem::path& cart, const Gen6Layout& layout, int language, Gen6Tables& out) {
+  out = {};
+  RomFs fs;
+  if (!fs.open(cart)) return false;
+  std::vector<uint8_t> blob;
+  if (!fs.read(layout.textArchive(language), blob)) return false;
+  {
+    const auto text = garc_files(blob);
+    auto lines = [&](int file) { return size_t(file) < text.size() ? text_lines(text[size_t(file)]) : std::vector<std::string>(); };
+    out.species = lines(layout.speciesFile);
+    out.moves = lines(layout.movesFile);
+    out.items = lines(layout.itemsFile);
+    out.places = lines(layout.placesFile);
+  }
+  // The personal records: +6 / +7 the two types (the same twice for one).
+  if (fs.read(layout.personalPath, blob))
+    for (const auto& f : garc_files(blob)) out.speciesTypes.push_back(f.size() >= 8 ? std::array<uint8_t, 2>{f[6], f[7]} : std::array<uint8_t, 2>{255, 255});
+  // The moves' records: +0 type, +2 category, +3 power.
+  if (fs.read(layout.movesPath, blob)) {
+    auto files = garc_files(blob);
+    if (layout.movesPacked) files = files.empty() ? files : packed_files(files[0]);
+    for (const auto& f : files) out.moveMeta.push_back(f.size() >= 6 ? std::array<uint8_t, 3>{f[0], f[3], f[2]} : std::array<uint8_t, 3>{255, 0, 0});
+  }
+  // The zones' records (0x38 bytes each; +0x1C's low 9 bits the place's line).
+  if (fs.read(layout.zonesPath, blob)) {
+    const auto files = garc_files(blob);
+    const long at = layout.zoneRecordsFile < 0 ? long(files.size()) + layout.zoneRecordsFile : layout.zoneRecordsFile;
+    if (at >= 0 && size_t(at) < files.size() && !files[size_t(at)].empty() && files[size_t(at)].size() % 0x38 == 0) {
+      const auto& all = files[size_t(at)];
+      for (size_t z = 0; z < all.size() / 0x38; z++) out.zonePlaces.push_back(uint16_t(le16(&all[z * 0x38 + 0x1C]) & 0x1FF));
+    }
+  }
+  return out.ok();
+}
+
+// ---- configs (Gen6Reader.kt: found headless on the players' saves) ----
+
+namespace {
+const std::vector<Gen6Pocket> POCKETS_XY = {{0x400, 400, 0}, {0xA40, 96, 1}, {0xBC0, 106, 2}, {0xD68, 64, 3}, {0xE68, 64, 4}};
+const Gen6Config CONFIG_X{0x08CE1CE8, 0x1E4, 0x158, 0x08C79C2C, 0x08C67154, 0x08C6709E, POCKETS_XY};
+// X / Y Legacy 1.0: X's update 1.5 code, the save's blocks 0x10 later.
+const Gen6Config CONFIG_X_LEGACY{0x08CE1CF8, 0x1E4, 0x158, 0x08C79C3C, 0x08C67164, 0x08C670AE, POCKETS_XY};
+// Omega Ruby / Alpha Sapphire (rev 2): X's structures at their own addresses, the live zone.
+const Gen6Config CONFIG_ORAS{0x08CF727C, 0x1E4, 0x158, 0x08C7D350, 0x08C6A880, 0x08C6A7B2, POCKETS_XY};
+}  // namespace
+
+const Gen6Config* gen6_config(uint64_t id) {
+  switch (id) {
+    case 0x0004000000055D00ull: case 0x0004000000055E00ull: return &CONFIG_X;   // X, Y: every address X's
+    case 0x000400000E4C3100ull: case 0x000400000E4C3200ull: return &CONFIG_X_LEGACY;
+    case 0x000400000011C400ull: case 0x000400000011C500ull: return &CONFIG_ORAS;
+    default: return nullptr;
+  }
+}
+const Gen6Layout* gen6_layout(uint64_t id) {
+  if (!gen6_config(id)) return nullptr;
+  return id == 0x000400000011C400ull || id == 0x000400000011C500ull ? &GEN6_ORAS : &GEN6_XY;
+}
+
+// ---- PK6 ----
+
+bool pk6_decrypt(const uint8_t* raw, uint8_t* out) {
+  static const char* const ORDERS[24] = {"ABCD", "ABDC", "ACBD", "ACDB", "ADBC", "ADCB", "BACD", "BADC",
+                                         "BCAD", "BCDA", "BDAC", "BDCA", "CABD", "CADB", "CBAD", "CBDA",
+                                         "CDAB", "CDBA", "DABC", "DACB", "DBAC", "DBCA", "DCAB", "DCBA"};
+  const uint32_t ec = le32(raw);
+  uint8_t dec[PK6_PARTY];
+  std::memcpy(dec, raw, 8);
+  uint32_t seed = ec;
+  for (size_t i = 8; i < PK6_PARTY; i += 2) {
+    if (i == PK6_STORED) seed = ec;  // the party stats: the cipher started again
+    seed = seed * 0x41C64E6Du + 0x6073u;
+    const uint16_t v = uint16_t(le16(raw + i) ^ (seed >> 16));
+    dec[i] = uint8_t(v), dec[i + 1] = uint8_t(v >> 8);
+  }
+  std::memcpy(out, dec, PK6_PARTY);
+  const char* order = ORDERS[((ec >> 13) & 31) % 24];
+  for (int k = 0; k < 4; k++) std::memcpy(out + 8 + 56 * (order[k] - 'A'), dec + 8 + 56 * k, 56);
+  uint16_t sum = 0;
+  for (size_t j = 8; j < PK6_STORED; j += 2) sum = uint16_t(sum + le16(out + j));
+  return sum == le16(out + 6);
+}
+
+bool pk6_decode(const uint8_t* p, Gen6Mon& m) {
+  m = {};
+  m.species = le16(p + 0x08);
+  if (!m.species) return false;
+  m.encryptionConstant = le32(p);
+  m.heldItem = le16(p + 0x0A);
+  const uint16_t tid = le16(p + 0x0C), sid = le16(p + 0x0E);
+  m.exp = le32(p + 0x10);
+  m.ability = p[0x14];
+  m.pid = le32(p + 0x18);
+  m.nature = p[0x1C];
+  m.female = p[0x1D] & 2;
+  m.genderless = p[0x1D] & 4;
+  m.form = p[0x1D] >> 3;
+  for (int i = 0; i < 6; i++) m.evs[size_t(i)] = p[0x1E + i];
+  m.nickname = utf16(p + 0x40, 12);
+  for (int i = 0; i < 4; i++) m.moves[size_t(i)] = le16(p + 0x5A + 2 * i), m.pp[size_t(i)] = p[0x62 + i];
+  const uint32_t iv = le32(p + 0x74);
+  for (int i = 0; i < 6; i++) m.ivs[size_t(i)] = int(iv >> (5 * i) & 31);
+  m.egg = iv >> 30 & 1;
+  m.friendship = p[0xA2];
+  m.shiny = ((tid ^ sid ^ (m.pid >> 16) ^ (m.pid & 0xFFFF)) & 0xFFFF) < 16;
+  m.status = le32(p + 0xE8);
+  m.level = p[0xEC];
+  m.hp = le16(p + 0xF0);
+  m.maxHp = le16(p + 0xF2);
+  m.stats[0] = m.maxHp;
+  for (int i = 0; i < 5; i++) m.stats[size_t(i + 1)] = le16(p + 0xF4 + 2 * i);
+  return true;
+}
+
+Gen6Sample gen6_read(const Gen6Config& c, const ReadMemory& read) {
+  Gen6Sample s;
+  std::vector<uint8_t> party(size_t(c.partyStride) * 6);
+  uint8_t status[0x170];
+  if (!read(c.party, party.data(), uint32_t(party.size())) || !read(c.myStatus, status, sizeof status)) return s;
+  for (int slot = 0; slot < 6; slot++) {
+    uint8_t raw[PK6_PARTY], plain[PK6_PARTY];
+    const uint8_t* at = &party[size_t(slot) * c.partyStride];
+    std::memcpy(raw, at, PK6_STORED);
+    std::memcpy(raw + PK6_STORED, at + c.partyStatsAt, PK6_PARTY - PK6_STORED);
+    Gen6Mon m;
+    if (pk6_decrypt(raw, plain) && pk6_decode(plain, m) && m.level >= 1 && m.level <= 100) s.party.push_back(std::move(m));
+  }
+  s.language = status[c.languageAt];
+  s.trainer = utf16(status + c.nameAt, 13);
+  for (const auto& p : c.pockets) {
+    std::vector<uint8_t> bytes(size_t(p.capacity) * 4);
+    if (!read(c.bag + p.offset, bytes.data(), uint32_t(bytes.size()))) return s;
+    for (uint32_t i = 0; i < p.capacity; i++) {
+      const int id = le16(&bytes[i * 4]), count = le16(&bytes[i * 4 + 2]);
+      if (!id) break;
+      s.bag.push_back({id, count, p.pocket});
+    }
+  }
+  uint8_t zone[2];
+  if (read(c.zone, zone, 2)) s.zone = le16(zone);
+  s.valid = true;
+  return s;
+}
+
+}  // namespace n3ds

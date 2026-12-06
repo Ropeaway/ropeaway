@@ -453,3 +453,18 @@ Theme names and art are the app's own: no console maker's look, marks or sounds.
 - SDL can hand back a context older than asked for (Windows CI's software GL: glow then panics on `glCreateShader`), so
   `start()` checks `GL_VERSION` itself.
 - `linux-slang-test` skips (77) where no OpenGL 3.3 context can be made; under `xvfb-run` Mesa runs it for real.
+
+## 3DS games' companion (linux/n3ds/gen6.*, n3ds_companion.*)
+
+- `gen6.cpp` is Android's Gen6Reader / Gen6Text / N3dsLayout ported with no Azahar dependency: RomFS from the cart file
+  (decrypted carts only), GARC, the text cipher, PK6 decryption, the X / Y, X / Y Legacy and Omega Ruby / Alpha Sapphire
+  addresses. Names are always read from the player's cart in the save's language (MyStatus +0x2D), never bundled.
+- The companion is the DS shell (`DsCompanionUi`) with `DsGame::Kalos`: the cart's tables go in a `DsOrigin`
+  (`ds_set_kalos`), types renumbered to the DS companion's (Fairy in slot 9, `gen6_to_ds_type`), Gen 6's chart in
+  quarters, `pd_ds_types` pointed at it while the companion lives. So it only builds with a DS backend
+  (`n3ds_companion_none.cpp` otherwise). Kalos uses the five Gen 5 pockets (`ds_five_pockets`).
+- The game doesn't run while the companion shows (no `runFrame`), so one read at open is enough.
+- Tests: `linux-n3ds-gen6-test` (made-up cart, `tests/gen6_fixture.h`) and `linux-n3ds-companion-test`
+  (`PD_N3DS_COMPANION_SHOTS=<dir>` keeps party / summary / bag PNGs).
+- Not yet: party icons (Gen6Icons, CLIM), Sun / Moon (upstream's addresses are unchecked here), Ultra Sun / Ultra
+  Moon (no addresses anywhere yet: find them with dumps on a real save), DEX / MAP / GUIDE, battle.
