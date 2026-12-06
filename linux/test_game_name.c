@@ -133,6 +133,10 @@ int main(void) {
     assert(game_is_original("Pokemon - FireRed Version (USA, Europe) (Rev 1).gba"));
     assert(game_is_original("Pokemon - SoulSilver Version (USA).nds"));
     assert(!game_is_original("Pokemon - Ash Gray (v4.5.3).gba"));
+    // 3DS carts, as the player names them ("Pokemon - XYZ"); X Legacy is a hack.
+    assert(game_is_original("Pokemon - Ultra Moon.cci") && game_is_original("Pokemon - X.3ds"));
+    assert(game_is_original("Pokemon Mystery Dungeon - Gates to Infinity.cci"));
+    assert(!game_is_original("Pokemon - X Legacy.3ds"));
     assert(!game_is_original("Pokemon Emerald (USA) (Hack).gba"));
     assert(!game_is_original("Pokemon Unbound (v2.1.1.1).gba"));
     assert(game_is_original("pokemon firered.gba"));

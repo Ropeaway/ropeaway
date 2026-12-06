@@ -649,9 +649,11 @@ Every change, one line each (a pull request that changes what the fork adds upda
   and a PC fan game's own title screen (mostly "PRESS ENTER") is never its cover; a cover older versions saved from
   it (byte for byte the game's title picture, never one you picked) is cleared so SteamGridDB can look again. A long
   name no longer runs off the foot of a tile whose tags take two lines.
-- **COLLECTIONS** on the desktop host's game list: a row of tabs under the bar (ALL, GBA, GBC, GB, NDS, PC, ROM HACKS,
-  ORIGINALS, FAVORITES, each with its count, empty ones hidden), switched with LB / RB or a tap; FAVORITE /
+- **COLLECTIONS** on the desktop host's game list: a row of tabs under the bar (ALL, GBA, GBC, GB, NDS, 3DS, PC, ROM
+  HACKS, ORIGINALS, FAVORITES, each with its count, empty ones hidden), switched with LB / RB or a tap; FAVORITE /
   UNFAVORITE in a game's X options (DATA/favorites.txt).
+- Desktop: 3DS games get their own 3DS tab in the game list, and a 3DS cart image (.3ds / .cci) counts as an original
+  game (not ROM HACK) whatever its file is called; X / Y Legacy stay hacks.
 - Desktop: every library tile is laid out alike (name in two lines at most, cut with "..."; system and kind on one
   row; version left and FULL / PARTLY / PLAY ONLY right on the last row), so the tags line up across a row
 - Desktop: CHOOSE BOX ART marks only the picture in use as "Its box art now"; any other picture in the game's
