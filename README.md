@@ -784,6 +784,10 @@ Every change, one line each (a pull request that changes what the fork adds upda
   party and box records) open for money, the bag, the party, every box, MOVE IT and play time. The editor works on
   them as retail's records and writes back only what changed, the game's way; TRADE SAVES stays with the games that
   keep retail's Pokemon. EDIT SAVE carries NEW on GBA games for its first week.
+- **EDIT SAVE for Wishes of Tomorrow and Petalburg Dynasty** (pokeemerald-expansion builds) on the desktop host:
+  their blocks' own sizes, the fields they pack into a record's high bits kept as they are (species, moves, PP, EXP),
+  PP from their own move table and each item's pocket from their own item table. The ability isn't changed there and
+  a nickname takes 9 letters (letters 11 and 12 live elsewhere).
 - **EDIT SAVE's PRESETS** on the desktop host: `IMPORT SETS` copies battle sets (Showdown text, CSV, JSON, or a .zip /
   .rar of them) into `<data>/presets`; a Pokemon's `PRESETS` lists its sets for the game's generation and fills in moves,
   nature, EVs, IVs (Hidden Power's type through them), item and ability, naming what the game can't do. `PASTE SET`
