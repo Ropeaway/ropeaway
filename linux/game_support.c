@@ -56,6 +56,11 @@ static int n3ds_support(const char *path, char *detail, size_t size) {
       snprintf(detail, size, "Plays with both screens; no companion yet");
       return GAME_SUPPORT_PLAY;
     }
+  // The Mystery Dungeon games (Gates to Infinity, Super Mystery Dungeon): they play, and have no companion.
+  if (high == 0x00040000 && (low == 0x000BA800 || low == 0x00174600)) {
+    snprintf(detail, size, "Plays with both screens (a Mystery Dungeon game: no companion)");
+    return GAME_SUPPORT_PLAY;
+  }
   snprintf(detail, size, "Not a 3DS game PokeDaisy plays yet");
   return GAME_SUPPORT_UNKNOWN;
 }

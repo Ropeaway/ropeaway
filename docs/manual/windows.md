@@ -1626,7 +1626,8 @@ the field camera come in the next versions.
 The games it plays are the US carts of Pokémon X and Y, Omega Ruby and Alpha
 Sapphire (revision 2), Sun and Moon, Ultra Sun and Ultra Moon, and X Legacy and
 Y Legacy (1.0). A US cart holds every language, and the game plays in the one
-your save picked.
+your save picked. The two Mystery Dungeon games, Gates to Infinity and Super
+Mystery Dungeon (US carts), play too, without a companion.
 
 What you need:
 
@@ -1721,6 +1722,8 @@ A 3DS game keeps its save where the 3DS itself keeps it on its SD card, inside
 | Pokémon Ultra Moon | `001b5100` |
 | X Legacy | `0e4c3100` |
 | Y Legacy | `0e4c3200` |
+| Gates to Infinity | `000ba800` |
+| Super Mystery Dungeon | `00174600` |
 
 To bring a save from your console or another emulator, close the game and put
 its `main` file there (make the folders if they aren't there yet). The format
@@ -1728,6 +1731,12 @@ file beside the folder is written for you on the next start, so the game never
 mistakes your save for an empty one. Before every start the save is copied to
 `DATA\n3ds\backups`, one folder per game; the newest 10 different copies are
 kept.
+
+The Mystery Dungeon games keep their saves in the same place, but under their
+own file names, and PokeDaisy doesn't know their format file. To bring one of
+their saves over, copy the whole `00000001` folder together with the
+`00000001.metadata` file beside it. A save without that file isn't started, so
+it's never mistaken for an empty one.
 
 The first start of a game takes a little longer, and the first minutes can
 stutter now and then while its pictures are prepared for your graphics card.
