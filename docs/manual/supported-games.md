@@ -113,6 +113,7 @@ names, and the battle where the hack has one the companion knows. They have no P
 | Pokémon Petalburg Dynasty | 1.11.1 (party, bag, battle, names read from the game) |
 | Pokémon Crestfall | 2.0.0 (party, bag, battle, names read from the game) |
 | Pokémon Super Emerald | the expansion 1.18 build (party, bag, battle, names read from the game) |
+| Pokémon Emerald Wally Version | the build in circulation (everything Emerald has but the guide) |
 | Pokémon Spirits of the Storm | the expansion 1.13.1 build (party, bag, battle, names read from the game) |
 | Pokémon Mercury | DE Beta 28 (party, bag, battle, names read from the game) |
 | Pokémon Clover | 1.3.3 (party, bag, battle, Pokédex, place names) |
