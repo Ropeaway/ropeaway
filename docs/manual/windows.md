@@ -252,7 +252,7 @@ Your choice stays through restarts and updates, and the game you had selected
 stays selected.
 
 A row of tabs under the bar splits the list into collections: `ALL`, then
-`GBA`, `GBC`, `GB`, `NDS`, `PC` (the PC fan games), `ROM HACKS`, `ORIGINALS`,
+`GBA`, `GBC`, `GB`, `NDS`, `3DS`, `PC` (the PC fan games), `ROM HACKS`, `ORIGINALS`,
 `FAVORITES` and `HIDDEN`. Each tab shows how many games it holds, and a tab with none
 is left out. Press `LB` or `RB` (`L` or `R` with the `NINTENDO` button layout)
 to go to the tab before or after, or tap or click one. To add a game to
