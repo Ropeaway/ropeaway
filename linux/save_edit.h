@@ -133,7 +133,8 @@ int se_national(struct save_edit *e, int species);
 int se_generation(struct save_edit *e);
 
 /* TRADE SAVES (Gen 3 saves only), PC box to PC box with the games' own rules; nothing is written until se_save_both.
- * se_trade_ready: a save the trade works with. se_trade_slot: 1 a Pokemon, 0 empty, -1 unreadable (a Bad Egg). */
+ * se_trade_ready: a save the trade works with (the retail games' and the hacks that keep their Pokemon as they do;
+ * not the FireRed hacks EDIT SAVE turns to retail's form and back, Gaia, Odyssey, Unbound, Radical Red). se_trade_slot: 1 a Pokemon, 0 empty, -1 unreadable (a Bad Egg). */
 bool se_trade_ready(struct save_edit *e);
 int se_trade_slot(struct save_edit *e, int box, int slot);
 /* Why FireRed / LeafGreen and Ruby / Sapphire / Emerald can't link yet, or NULL (BUF holds the text). */
@@ -146,8 +147,9 @@ int se_trade_evolution(struct save_edit *from, int box, int slot, struct save_ed
  * Refused, with nothing changed, when the games wouldn't. */
 bool se_trade(struct save_edit *a, int boxA, int slotA, struct save_edit *b, int boxB, int slotB, bool evolve,
               char *err, size_t n);
-/* MOVE (Gen 3 saves, as se_trade_ready): what's in a slot, the party's too (SE_PARTY): 1 a Pokemon or an egg, 0 empty,
+/* MOVE (every Gen 3 save the editor opens, se_move_ready): what's in a slot, the party's too (SE_PARTY): 1 a Pokemon or an egg, 0 empty,
  * -1 a Bad Egg or unreadable. */
+bool se_move_ready(struct save_edit *e);
 int se_slot(struct save_edit *e, int box, int slot);
 int se_party_count(struct save_edit *e);
 /* Moves the Pokemon at FROM to TO the way the game's PC does: two Pokemon swap; one into the party goes last, with its

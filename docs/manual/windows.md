@@ -622,8 +622,10 @@ know it works.
 a finger on the game) changes the game's save file while the game
 isn't running. It covers FireRed, LeafGreen, Emerald, Ruby and Sapphire in
 English and the other Western languages, the hacks that kept those games' save
-layout, and English HeartGold, SoulSilver and Platinum. Any other game, or a save that
-doesn't check out, is refused and left alone.
+layout, and English HeartGold, SoulSilver and Platinum. It also opens the saves
+of Gaia, Odyssey, Unbound and Radical Red, which keep their Pokemon, bag and
+extra PC boxes their own way (Unbound and Radical Red have 25 boxes). Any other
+game, or a save that doesn't check out, is refused and left alone.
 
 With a controller, the bar along the bottom of each editor screen shows what the
 buttons do there. It names the shoulder buttons `LB` and `RB`, or `L` and `R`
@@ -755,7 +757,8 @@ added to its name.
 
 `TRADE SAVES` in a GBA game's options, or `SETTINGS` > `LIBRARY` > `TRADE
 SAVES`, opens two games' saves side by side, the way a link cable trade would.
-It works with the same GBA saves as `EDIT SAVE`.
+It works with the same GBA saves as `EDIT SAVE`, except Gaia, Odyssey, Unbound
+and Radical Red, whose Pokemon don't fit the other games.
 
 - Each game's row picks a PC box slot: a Pokemon, or an empty slot.
 - `TRADE` swaps the two Pokemon. With one slot empty it reads `SEND` and moves
