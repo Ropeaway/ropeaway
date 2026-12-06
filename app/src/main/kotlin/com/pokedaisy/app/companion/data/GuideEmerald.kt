@@ -33,7 +33,8 @@ private const val ITEM_HM01 = 339 // CUT, FLY, SURF, STRENGTH, FLASH, ROCK SMASH
  * teams are the _1 trainers. Beating the champion is the HALL OF FAME, which
  * sets FLAG_SYS_GAME_CLEAR (GameClear in post_battle_event_funcs.c).
  */
-private val BOSSES_EMERALD = listOf(
+/** Modern Emerald's too (GuideModernEmerald.kt): the same trainers, badge scripts and League. */
+internal val BOSSES_EMERALD = listOf(
     Boss("LEADER ROXANNE", "RUSTBORO CITY GYM", FLAG_BADGE01_GET) { 265 },
     Boss("LEADER BRAWLY", "DEWFORD TOWN GYM", FLAG_BADGE01_GET + 1) { 266 },
     Boss("LEADER WATTSON", "MAUVILLE CITY GYM", FLAG_BADGE01_GET + 2) { 267 },

@@ -130,6 +130,22 @@ data class TrainerMonLayout(val stride: Int, val movesOff: Int, val speciesOff: 
 
 // The European Emerald releases: English's tables, moved (found through the
 // literal pools of English's code); ROXANNE is each game's own name for her.
+/**
+ * Pokémon Modern Emerald v3.6 (resetes12/pokeemerald, tag Release3.6): vanilla's structs at its own addresses, found in
+ * the release ROM by their bytes and literal-pool words: gTrainers 0x086DEE18 (33; mixed-case names, 265 Roxanne),
+ * gLevelUpLearnsets 0x088F7480 (8; the modern movepool's), gWildMonHeaders 0x08BDD84C (11; each map's vanilla header
+ * first, then the modern day and night ones VAR_ENCOUNTER_TABLE picks; HERE reads the first), gMapGroups 0x08CDEC28.
+ * Emerald's SaveBlock1 flags / vars and trainer, badge and League ids. GuideModernEmerald.kt.
+ */
+val GUIDE_TABLES_MODERN_EMERALD = GUIDE_TABLES_EMERALD.copy(
+    trainers = 0x086DEE18L,
+    learnsets = 0x088F7480L,
+    wildHeaders = 0x08BDD84CL,
+    probeName = "Roxanne",
+    guide = GuideId.MODERN_EMERALD,
+    mapGroups = 0x08CDEC28L,
+)
+
 val GUIDE_TABLES_EMERALD_ES = GUIDE_TABLES_EMERALD.copy(
     trainers = 0x08316294L, learnsets = 0x0832F638L, wildHeaders = 0x085563A4L, probeName = "PETRA", mapGroups = 0x08489BD4L,
 )

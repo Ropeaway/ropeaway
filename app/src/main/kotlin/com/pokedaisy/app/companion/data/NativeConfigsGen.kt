@@ -4452,6 +4452,7 @@ val NATIVE_MERCURY_DE_B28 = NATIVE_FIRERED_REV0.copy(
 // types) pick its types and chart: ModernEmerald.kt. Retail Emerald's save doesn't load ("erased due to corruption"):
 // a new game played headless (`modern_emerald` fixtures' README).
 val NATIVE_MODERN_EMERALD = NativeConfig(
+    guideTables = GUIDE_TABLES_MODERN_EMERALD,
     itemDescs = vanillaItems(0x088A89A4L),
     playerParty = 0x0201D9CCL,
     playerPartyCount = 0x0201D9C9L,
