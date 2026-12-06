@@ -215959,6 +215959,7 @@ const struct pd_text pd_text_liquid_crystal = {
     .speciesTypes = pd_speciesTypeData_fireRedHackLiquidCrystal_types, .speciesTypesCount = 412,
     .genderRatios = pd_fireRedHackLiquidCrystal_genderRatios, .genderRatiosCount = 412,
     .mapsecs = pd_mapSecData_fireRedHackLiquidCrystal_mapSecs, .mapsecsCount = 199,
+    .mapsecsRom = true,
 };
 
 const struct pd_text pd_text_rocket_edition = {

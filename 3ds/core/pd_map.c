@@ -191,7 +191,7 @@ static bool read_rom_map(const struct pd_game* g, struct pd_map_art* art, struct
     }
     for (int k = 0; ok && k < nDistinct; k++) {
         size_t n = 0;
-        uint8_t* map = rrm_lz(g, distinct[k], 30 * 20, 0x800, &n);
+        uint8_t* map = rrm_lz(g, distinct[k], 30 * 20, 0x1000, &n);
         if (!map) { ok = false; break; }
         // A tilemap cut short of the whole screen (Unbound's) ends, from its last whole row, in its top-left tile.
         for (size_t i = n / 60 * 60; i < 30 * 20 * 2; i++) map[i] = map[i & 1];
@@ -212,6 +212,16 @@ static bool read_rom_map(const struct pd_game* g, struct pd_map_art* art, struct
     // Where the Sevii sections start (InitRegionMap's `cmp r0, #SEVII_MAPSEC_START - 1` + bls), or none at all (Gaia).
     const uint8_t* cmp = pd_rom_at(g, 0x08000000u + RRM_SEVII_CMP, 4);
     int seviiStart = cmp && cmp[1] == 0x28 && cmp[3] == 0xD9 ? cmp[0] + 1 : 0x100;
+    // Liquid Crystal swaps that search for a byte per section (`cmp r0, #0xFD` + bge, then `subs r0, #0x58` and a load
+    // from the table its literal points at): the screen each section is drawn on. Its fourth screen is a placeholder that
+    // reads "ERROR", so a section placed there (or past it) isn't drawn.
+    const uint8_t* regionOf = NULL;
+    uint32_t regionOff;
+    if (cmp && cmp[0] == 0xFD && cmp[1] == 0x28 && cmp[3] == 0xDA) {
+        const uint8_t* sub = pd_rom_at(g, 0x080C0074u, 2);
+        if (sub && sub[0] == 0x58 && sub[1] == 0x38 && rrm_ptr(g, 0xC00DCu, &regionOff))
+            regionOf = pd_rom_at(g, 0x08000000u + regionOff, RRM_SECTIONS);
+    }
     for (int i = 0; i < RRM_FIRST + RRM_SECTIONS; i++) rm->rects[i].page = -1;
     int sections = 0;
     for (int i = 0; i < RRM_SECTIONS; i++) {
@@ -220,7 +230,9 @@ static bool read_rom_map(const struct pd_game* g, struct pd_map_art* art, struct
         const uint8_t* np = pd_rom_at(g, 0x08000000u + at, 1);
         if (!np || *np == 0xFF) continue;  // no name: not a section here
         int mapsec = RRM_FIRST + i, region = 0;
-        if (mapsec >= seviiStart)
+        if (regionOf && regionOf[i] >= 3) continue;
+        if (regionOf) region = regionOf[i];
+        else if (mapsec >= seviiStart)
             for (int j = 0; j < 3 && !region; j++)
                 for (int k = 0; k < 30 && sevii[j * 30 + k] != RRM_NONE; k++)
                     if (sevii[j * 30 + k] == mapsec) { region = j + 1; break; }
@@ -249,6 +261,12 @@ static bool read_rom_map(const struct pd_game* g, struct pd_map_art* art, struct
                     if (rm->rects[m].page == k) rm->rects[m] = (struct pd_mapsec_rect) { (int8_t) imageOf[0], 0, 0, 0, 0 };
             }
         }
+    }
+    // Liquid Crystal's leftover screens (FireRed's Sevii art, its placeholder) hold none of its sections: dropped.
+    for (int k = 0; regionOf && k < nDistinct; k++) {
+        int on = 0;
+        for (int m = 0; m < RRM_FIRST + RRM_SECTIONS; m++) on += rm->rects[m].page == k;
+        if (k != imageOf[0] && !on) junk[k] = true;
     }
     // Each page's cursor grid (the first region drawn on it), kept only if 9 in 10 of its cells name this ROM's sections.
     int kept[4], nKept = 0;
