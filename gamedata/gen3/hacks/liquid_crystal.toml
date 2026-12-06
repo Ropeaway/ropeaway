@@ -5,5 +5,7 @@
 # checked in a new game played headless (party, bag, money, map section, a scripted wild battle and its foe).
 [config.liquid_crystal]
 base = 'firered_rev0'
+pokedex = 'POKEDEX_LIQUID_CRYSTAL'
+guideTables = 'GUIDE_TABLES_LIQUID_CRYSTAL'
 enemyParty = 0x0202402C
 battlerPartyIndexes = 0x02023BCE

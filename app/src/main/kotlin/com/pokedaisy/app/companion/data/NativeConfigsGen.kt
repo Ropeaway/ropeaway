@@ -4252,6 +4252,8 @@ val NATIVE_LAZARUS = NATIVE_EMERALD.copy(
 // but the map names sits at rev 0's address (LiquidCrystalGen.kt, gen_firered_hack_tables.py), and the RAM is rev 0's:
 // checked in a new game played headless (party, bag, money, map section, a scripted wild battle and its foe).
 val NATIVE_LIQUID_CRYSTAL = NATIVE_FIRERED_REV0.copy(
+    pokedex = POKEDEX_LIQUID_CRYSTAL,
+    guideTables = GUIDE_TABLES_LIQUID_CRYSTAL,
     enemyParty = 0x0202402CL,
     battlerPartyIndexes = 0x02023BCEL,
 )

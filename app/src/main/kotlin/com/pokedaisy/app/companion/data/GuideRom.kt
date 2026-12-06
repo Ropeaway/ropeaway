@@ -124,7 +124,10 @@ fun GuideTables.otherTimeSetOf(group: Int, num: Int, p: SaveProgress?): Int? =
 data class WildLayout(val stride: Int, val land: Int = 0, val water: Int = 1, val rockSmash: Int = 2, val fishing: Int = 3)
 
 /** [count] flags (or vars) numbered from [firstId], kept at SaveBlock1 + [sb1Off]. */
-data class SaveBank(val firstId: Int, val sb1Off: Long, val count: Int)
+/** [sb1Off] of 0x02000000 or more is an absolute EWRAM address rather than an offset in SaveBlock1 (Liquid Crystal). */
+data class SaveBank(val firstId: Int, val sb1Off: Long, val count: Int) {
+    fun address(sb1: Long): Long = if (sb1Off >= 0x02000000L) sb1Off else sb1 + sb1Off
+}
 
 const val TRAINER_TABLE_SHIFT = 16
 
@@ -248,8 +251,8 @@ fun readSaveProgress(c: MemoryReader, cfg: NativeConfig, t: GuideTables): SavePr
     if (sb1 !in 0x02000000L until 0x04000000L) return null
     return SaveProgress(
         c.readCoreMemory(sb1 + t.sb1FlagsOff, t.flagBytes), c.readCoreMemory(sb1 + t.sb1VarsOff, t.varCount * 2),
-        t.flagBanks.map { it to c.readCoreMemory(sb1 + it.sb1Off, (it.count + 7) / 8) },
-        t.varBanks.map { it to c.readCoreMemory(sb1 + it.sb1Off, it.count * 2) } +
+        t.flagBanks.map { it to c.readCoreMemory(it.address(sb1), (it.count + 7) / 8) },
+        t.varBanks.map { it to c.readCoreMemory(it.address(sb1), it.count * 2) } +
             listOfNotNull(t.nightWild?.let { SaveBank(GBA_VAR_HOUR, 0, 1) to byteArrayOf(c.readCoreMemory(it.hourAddr, 1).getOrElse(0) { -1 }, 0) }) +
             listOfNotNull(if (t.trainerIdVar) SaveBank(GBA_VAR_TRAINER_ID, 0, 2) to c.readCoreMemory(saveBlock2(c, cfg) + 0xA, 4) else null),
     )

@@ -179,7 +179,7 @@ Game Boy, Game Boy Color, GBA or DS game still plays, as `PLAY ONLY`.
 | Crestfall | 2.0.0 | GBA | ROM hack | — | ◐ PARTLY: party, bag, battle, names from the cart, no DEX or GUIDE | Not yet |
 | Super Emerald | expansion 1.18 build | GBA | ROM hack | — | ◐ PARTLY: party, bag, battle, dex, guide (HERE, WHERE IS, NEXT BOSS), names from the cart | Not yet |
 | Spirits of the Storm | expansion 1.13.1 build | GBA | ROM hack | — | ◐ PARTLY: party, bag, battle, dex, guide (HERE, WHERE IS), names from the cart, no NEXT BOSS | Not yet |
-| Liquid Crystal | the build in circulation | GBA | ROM hack | — | ◐ PARTLY: party, bag, battle, map, place names, no DEX or GUIDE | Not yet |
+| Liquid Crystal | the build in circulation | GBA | ROM hack | — | ◐ PARTLY: party, bag, battle, map, dex, guide (HERE, WHERE IS), place names, no NEXT BOSS | Not yet |
 | Emerald Wally Version | the build in circulation | GBA | ROM hack | — | ◐ PARTLY: Emerald's tabs, no GUIDE (its trainers are its own) | Not yet |
 | Mercury | DE Beta 28 | GBA | ROM hack | — | ◐ PARTLY: party, bag, battle, names from the cart, no DEX or GUIDE | Not yet |
 | Clover | 1.3.3 | GBA | ROM hack | — | ◐ PARTLY: party, bag, battle, DEX, place names, no GUIDE | Not yet |
@@ -244,7 +244,9 @@ Every change, one line each (a pull request that changes what the fork adds upda
   Wishes of Tomorrow, Team Rocket Dragonsden 3): the desktop used to step 4 bytes per species instead of the record's size.
 - **Liquid Crystal gets the companion** on the desktop: FireRed's RAM, its own names, types and Johto place names from
   `gen_firered_hack_tables.py` (`LiquidCrystalGen.kt`). Its MAP shows its own Kanto and Johto screens, read from the
-  cart with each place where the game draws it.
+  cart with each place where the game draws it. Its DEX reads its own entries, pictures and stats (one National
+  list), and its GUIDE shows HERE's wild POKéMON, items and gifts and WHERE IS, read from its maps
+  (`gen_guide_areas_rom.py`), with its items' flags read where the game keeps them (EWRAM from 0x0203D100).
 - **Emerald Wally Version** reads as Emerald on the desktop (its names, stats and wild tables are Emerald's, unchanged),
   without the GUIDE, since its trainers' teams are its own.
 - **Aesthetic Red gets a DEX** on the desktop: its 898 entries, pictures, stats and abilities read from the ROM

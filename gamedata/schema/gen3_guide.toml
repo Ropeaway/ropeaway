@@ -154,6 +154,7 @@ type = 'ref'
 default = 'none'
 
 # Flags / vars past the main arrays that live elsewhere in SaveBlock1 (Quetzal's 0x1000+ flags, 0x5000+ vars).
+# An sb1Off of 0x02000000 or more is an absolute EWRAM address instead (Liquid Crystal's 0x900+ flags).
 [field.flagBanks]
 kotlin = 'List<SaveBank>'
 type = 'ref'

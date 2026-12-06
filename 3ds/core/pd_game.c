@@ -630,7 +630,7 @@ static const struct known_rom KNOWN_ROMS[] = {
     {"d2e3800e69e44c9649c3d9a15dc1cd12c1d90501", &PD_CONFIG_ORANGE_ISLANDS, PD_GAME_FIRERED, "Pokémon Orange Islands",
      PD_GUIDE_ORANGE_ISLANDS},
     {"cc3032ac4fa45bb475c29ad5d2d6dbbaeee71ebd", &PD_CONFIG_LIQUID_CRYSTAL, PD_GAME_FIRERED, "Pokémon Liquid Crystal",
-     PD_GUIDE_NONE},
+     PD_GUIDE_LIQUID_CRYSTAL},
     {"3b6c51d8fb6b513bdd01b7bda3ed8965bc985d58", &PD_CONFIG_ULTRA_VIOLET, PD_GAME_FIRERED, "Pokémon Ultra Violet",
      PD_GUIDE_ULTRA_VIOLET},
     // PokeDaisy 1.7.0's list: FireRed rev 0 edited in place (Clover's header says BPEE, its code is FireRed's) and Rhythm (CFRU).

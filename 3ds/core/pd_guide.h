@@ -150,7 +150,7 @@ extern const struct pd_guide pd_guide_firered, pd_guide_leafgreen, pd_guide_emer
     pd_guide_emerald_legacy,
     pd_guide_rocket_edition, pd_guide_ash_gray, pd_guide_gs_chronicles, pd_guide_radical_red, pd_guide_orange_islands,
     pd_guide_odyssey, pd_guide_sword_shield, pd_guide_unbound, pd_guide_gaia, pd_guide_ghost_grey, pd_guide_celia, pd_guide_imperium, pd_guide_recharged_yellow, pd_guide_recharged_emerald,
-    pd_guide_amethyst, pd_guide_soulgold, pd_guide_quetzal_v084, pd_guide_quetzal, pd_guide_tmt2, pd_guide_seaglass, pd_guide_lazarus, pd_guide_heart_and_soul, pd_guide_glazed, pd_guide_mariomon, pd_guide_dreamstone, pd_guide_wishes, pd_guide_petalburg, pd_guide_rowe, pd_guide_team_rocket, pd_guide_elite_redux, pd_guide_ultra_violet, pd_guide_aesthetic_red, pd_guide_modern_emerald, pd_guide_super_emerald, pd_guide_spirits_of_the_storm, pd_guide_lets_go, pd_guide_monomyth;
+    pd_guide_amethyst, pd_guide_soulgold, pd_guide_quetzal_v084, pd_guide_quetzal, pd_guide_tmt2, pd_guide_seaglass, pd_guide_lazarus, pd_guide_heart_and_soul, pd_guide_glazed, pd_guide_mariomon, pd_guide_dreamstone, pd_guide_wishes, pd_guide_petalburg, pd_guide_rowe, pd_guide_team_rocket, pd_guide_elite_redux, pd_guide_ultra_violet, pd_guide_aesthetic_red, pd_guide_modern_emerald, pd_guide_super_emerald, pd_guide_spirits_of_the_storm, pd_guide_liquid_crystal, pd_guide_lets_go, pd_guide_monomyth;
 
 enum pd_area_kind { PD_AREA_ITEM, PD_AREA_HIDDEN, PD_AREA_GIFT, PD_AREA_KEY, PD_AREA_MON, PD_AREA_EGG, PD_AREA_TRADE };
 
@@ -170,14 +170,14 @@ extern const struct pd_area_thing pd_areas_firered[], pd_areas_leafgreen[], pd_a
     pd_areas_amethyst[], pd_areas_recharged_yellow[], pd_areas_heart_and_soul[], pd_areas_ultra_violet[], pd_areas_lets_go[], pd_areas_amethyst_v141[], pd_areas_recharged_yellow_v180[], pd_areas_recharged_yellow_v190[], pd_areas_recharged_yellow_v194[], pd_areas_monomyth_v1_2[],
     pd_areas_monomyth_v1_1[], pd_areas_lazarus[], pd_areas_seaglass[],
     pd_areas_glazed[], pd_areas_petalburg[], pd_areas_wishes[], pd_areas_tmt2[], pd_areas_soulgold[], pd_areas_imperium[],
-    pd_areas_dreamstone[], pd_areas_rowe[], pd_areas_aesthetic_red[], pd_areas_modern_emerald[], pd_areas_super_emerald[], pd_areas_spirits_of_the_storm[];
+    pd_areas_dreamstone[], pd_areas_rowe[], pd_areas_aesthetic_red[], pd_areas_modern_emerald[], pd_areas_super_emerald[], pd_areas_spirits_of_the_storm[], pd_areas_liquid_crystal[];
 extern const int pd_areas_firered_count, pd_areas_leafgreen_count, pd_areas_emerald_count, pd_areas_ruby_sapphire_count,
     pd_areas_emerald_legacy_count, pd_areas_rocket_edition_count, pd_areas_ash_gray_count, pd_areas_gs_chronicles_count, pd_areas_radical_red_count, pd_areas_orange_islands_count,
     pd_areas_odyssey_count, pd_areas_sword_shield_count, pd_areas_unbound_count, pd_areas_gaia_count, pd_areas_ghost_grey_count, pd_areas_celia_count,
     pd_areas_amethyst_count, pd_areas_recharged_yellow_count, pd_areas_heart_and_soul_count, pd_areas_ultra_violet_count, pd_areas_lets_go_count, pd_areas_amethyst_v141_count, pd_areas_recharged_yellow_v180_count, pd_areas_recharged_yellow_v190_count, pd_areas_recharged_yellow_v194_count, pd_areas_monomyth_v1_2_count,
     pd_areas_monomyth_v1_1_count, pd_areas_lazarus_count, pd_areas_seaglass_count,
     pd_areas_glazed_count, pd_areas_petalburg_count, pd_areas_wishes_count, pd_areas_tmt2_count, pd_areas_soulgold_count,
-    pd_areas_imperium_count, pd_areas_dreamstone_count, pd_areas_rowe_count, pd_areas_aesthetic_red_count, pd_areas_modern_emerald_count, pd_areas_super_emerald_count, pd_areas_spirits_of_the_storm_count;
+    pd_areas_imperium_count, pd_areas_dreamstone_count, pd_areas_rowe_count, pd_areas_aesthetic_red_count, pd_areas_modern_emerald_count, pd_areas_super_emerald_count, pd_areas_spirits_of_the_storm_count, pd_areas_liquid_crystal_count;
 
 // Quetzal's campaigns: a map group's region (34-35 Johto, 36-39 Kanto / Sevii, else Hoenn) and each region's order.
 int pd_quetzal_region(int mapGroup);
