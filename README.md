@@ -982,6 +982,11 @@ Every change, one line each (a pull request that changes what the fork adds upda
   SELECT + RT / LT to step them, SWAP SCREENS, the touch screen brought in over the top one, the right stick's
   controller stylus, one state slot (`SAVE STATE` / `LOAD STATE`, F5 / F7), `FF TOGGLE` at `FF SPEED`, `MUTE`, and
   `SHADER` / `COLORS` / `PRESET` (a game's own look wins).
+- **Deeper GBA hack guides**: GUIDE > HERE lists each area's items and people, and WHERE IS is built from them, for
+  Lazarus, Monomyth 1.1, Emerald Seaglass, Glazed, Petalburg Dynasty, Wishes of Tomorrow, Too Many Types 2, SoulGold,
+  Emerald Imperium, Dreamstone Mysteries and R.O.W.E., read from each player's own ROM
+  (`scripts/gen_guide_areas_emerald_rom.py`). Aesthetic Red gets a GUIDE: its gyms' teams, FireRed's League, HERE and
+  WHERE IS.
 
 </details>
 

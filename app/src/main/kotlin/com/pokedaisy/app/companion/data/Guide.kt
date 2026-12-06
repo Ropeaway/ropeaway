@@ -173,6 +173,8 @@ enum class GuideId {
     // Monomyth v1.1 and v1.2: v1.0's guide, each its own area data.
     MONOMYTH_V1_2,
     MONOMYTH_V1_1,
+    // Aesthetic Red: FireRed's League, its own gyms' teams and maps.
+    AESTHETIC_RED,
     // Let's Go Pikachu and Eevee share their text and maps, not their wild Pokémon.
     LETS_GO,
     // Quetzal Alpha 0.8.4: Hoenn alone (Alpha 9 added Johto and Kanto).
@@ -247,6 +249,7 @@ private fun wholeGuide(id: GuideId?): GameGuide? = when (id) {
     GuideId.SOULGOLD -> GUIDE_SOULGOLD
     GuideId.ORANGE_ISLANDS -> GUIDE_ORANGE_ISLANDS
     GuideId.ULTRA_VIOLET -> GUIDE_ULTRA_VIOLET
+    GuideId.AESTHETIC_RED -> GUIDE_AESTHETIC_RED
     GuideId.ROCKET_EDITION -> GUIDE_ROCKET_EDITION
     GuideId.ASH_GRAY -> GUIDE_ASH_GRAY
     GuideId.GHOST_GREY -> GUIDE_GHOST_GREY
