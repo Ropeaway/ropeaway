@@ -1538,6 +1538,7 @@ moves = 'fireRedHackLiquidCrystal.moves'
 speciesTypes = 'speciesTypeData + fireRedHackLiquidCrystal.types'
 genderRatios = 'fireRedHackLiquidCrystal.genderRatios'
 mapsecs = 'mapSecData + fireRedHackLiquidCrystal.mapSecs'
+mapsecsRom = true
 
 [text.rocket_edition]
 species = 'fireRedHackRocketEdition.species'

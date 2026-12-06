@@ -539,7 +539,8 @@ change to any of the places listed under "Where it's decided" updates its rows h
     `spirits_of_the_storm.toml`, names from the cart, Super Emerald's party icons in expansion 1.18's `rlfast` form
     (`pd_icon.c`), and a DEX from their gSpeciesInfo (`gen3/records/expansion_hacks.toml`). Emerald Wally Version runs on Emerald's own config (its tables are Emerald's, at Emerald's
     addresses), without the GUIDE. Liquid Crystal runs on FireRed rev 0's RAM with its names from
-    `gen_firered_hack_tables.py liquid_crystal` (`LiquidCrystalGen.kt`); its region map isn't read yet.
+    `gen_firered_hack_tables.py liquid_crystal` (`LiquidCrystalGen.kt`); its MAP is read from the cart like other FireRed
+    1.0 hacks' (`pd_map.c`'s read_rom_map), with its per-section screen table in place of FireRed's Sevii search.
 38. The Game Boy carts from PokeDaisy 1.7.0's list (the European Reds and Blues, the French, Italian and Spanish Gold,
     Silver and Crystal, Red / Yellow Gen II Graphics, Brown, the translated Green): only the desktop host reads them
     (`3ds/core/pd_gb.c`, `pd_game.c`'s GB_ROMS). Its BATTLE tab drives their battle menus as it does the originals'
