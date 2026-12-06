@@ -108,25 +108,45 @@ when 'battle'
   Game_Temp = Struct.new(:in_battle)
   $game_temp = Game_Temp.new(false) # never set, as in Essentials v15 / v16 games and Reborn
 when 'reborn'
+  # The shapes read from Reborn, Rejuvenation and Desolation's scripts: $cache.pkmn[sym] wraps the forms (no name or
+  # types of its own), $cache.mapdata[id] has a list per kind, dexList keeps a hash per species (Rejuvenation: an
+  # entry object with its marks per form), and @contents keeps the quantities.
   ItemRow = Struct.new(:name, :desc)
   MonRow = Struct.new(:name, :Type1, :Type2)
-  Cache = Struct.new(:items, :pkmn, :encounters)
+  class MonWrapper
+    def initialize(row); @row = row; end
+    def [](form); @row; end
+  end
+  class MapMetadata
+    attr_reader :Land, :Cave, :OldRod
+    def initialize(land = nil, cave = nil, rod = nil); @Land = land; @Cave = cave; @OldRod = rod; end
+  end
+  Cache = Struct.new(:items, :pkmn, :mapdata)
+  md = Hash.new { MapMetadata.new }
+  md[9] = MapMetadata.new({ :LEAFA => [[50, 7, 9], [10, 11, 12]] }, nil, { :SPARKIT => [[100, 5, 5]] })
+  md[4] = MapMetadata.new
   $cache = Cache.new({ :TONIC => ItemRow.new('Tonic', 'Heals.') },
-                     { :SPARKIT => MonRow.new('Sparkit', :ELECTRIC, nil), :LEAFA => MonRow.new('Leafa', :GRASS, :POISON) },
-                     { 9 => { :Land => { :LEAFA => [[50, 7, 9]] } } })
+                     { :SPARKIT => MonWrapper.new(MonRow.new('Sparkit', :ELECTRIC, nil)),
+                       :LEAFA => MonWrapper.new(MonRow.new('Leafa', :GRASS, :POISON)),
+                       :RATTO => MonWrapper.new(MonRow.new('Ratto', :NORMAL, nil)) }, md)
   def getItemName(i); $cache.items[i].name; end
-  def getMonName(sp, form = 0); $cache.pkmn[sp].name; end
+  def getMonName(sp, form = 0); $cache.pkmn[sp][form].name; end
   class PokemonBag
     attr_reader :pockets
-    def initialize; @pockets = [nil, [[:TONIC, 2]]]; end
+    def initialize; @pockets = [nil, [:TONIC]]; @contents = { :TONIC => 2 }; end
   end
   $PokemonBag = PokemonBag.new
-  class Dex
-    def owned?(s); false; end
-    def seen?(s); s == :LEAFA; end
+  class PokedexListEntry
+    attr_reader :forms
+    def initialize(forms); @forms = forms; end
   end
+  Dex = Struct.new(:dexList)
   Trainer = Struct.new(:name, :pokedex, :party)
-  $Trainer = Trainer.new('Daisy', Dex.new, [])
+  $Trainer = Trainer.new('Daisy', Dex.new({ :SPARKIT => { :seen? => true, :owned? => false },
+                                            :LEAFA => { :seen? => true, :owned? => true },
+                                            :RATTO => PokedexListEntry.new({ 'Normal' => { :seen => true, :owned => 0 },
+                                                                              'Alt' => { :seen => true, :owned => 1 } }) }),
+                         [])
 end
 
 src = File.read(ARGV[0])
@@ -191,8 +211,8 @@ when 'old'
                               ['Town', [9], [['Ratto', 20, 25, 'SURF']]]])
 when 'reborn'
   check.call('bag', bag, [['POCKET 1', [['Tonic', 2]]]])
-  check.call('dex marks', dex.map { |d| [d[0], d[1]] }, [['Sparkit', 0], ['Leafa', 1]])
-  check.call('guide', guide, [['Town', [9], [['Leafa', 7, 9, 'GRASS']]]])
+  check.call('dex', dex, [['Sparkit', 1, ['ELECTRIC']], ['Leafa', 2, %w[GRASS POISON]], ['Ratto', 2, ['NORMAL']]])
+  check.call('guide', guide, [['Town', [9], [['Leafa', 7, 12, 'GRASS'], ['Sparkit', 5, 5, 'FISHING']]]])
 end
 File.delete(BOOKF) rescue nil
 exit(ok ? 0 : 1)
