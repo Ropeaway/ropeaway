@@ -635,7 +635,7 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
   ds_set_redux(redux?&reduxTables:nullptr);
   static struct pd_ds_types reduxTypes;reduxTypes={"Fairy",reduxTables.chart.data()};
   if(redux)pd_ds_types=&reduxTypes;
-  struct OriginReset{~OriginReset(){ds_set_origin(nullptr);ds_set_renegade(nullptr);ds_set_heartfelt(nullptr);ds_set_sacred(nullptr);ds_set_redux(nullptr);ds_set_boundless(nullptr);ds_set_port(0,0);ds_set_diamond(0);pd_ds_types=nullptr;pd_pmd_set_game(PD_PMD_RED,false);}} originReset;
+  struct OriginReset{~OriginReset(){ds_set_origin(nullptr);ds_set_renegade(nullptr);ds_set_heartfelt(nullptr);ds_set_sacred(nullptr);ds_set_redux(nullptr);ds_set_unova_hack(nullptr);ds_set_boundless(nullptr);ds_set_port(0,0);ds_set_diamond(0);pd_ds_types=nullptr;pd_pmd_set_game(PD_PMD_RED,false);}} originReset;
   // HeartGold / SoulSilver: the TRAINER wing's facts only (time of day, Berry Pots, money, place) for now.
   // It only reads RAM, so a US cart's other dumps (by its header) count too.
   const bool johto=!supported&&!(heartfeltCart&&!heartfelt)&&(origin||portJohto||ds_companion_game(ds_canonical_sha1(hex))==DsGame::Johto||
@@ -655,6 +655,11 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
       for(const auto& cart:carts)if(!std::memcmp(code,cart.code,4))unova=cart.game;
     }
   }
+  // Blaze Black / Volt White: Black's reader with their own types and moves (the chart stays Gen 5's).
+  static DsOrigin unovaHackTables;
+  bool unovaHack=(unova==DsGame::Black||unova==DsGame::White) && ds_unova_hack_cart(bytes.data(),bytes.size());
+  if(unovaHack){unovaHackTables=ds_read_unova_hack(bytes);unovaHack=!unovaHackTables.species.empty();}
+  ds_set_unova_hack(unovaHack?&unovaHackTables:nullptr);
   // Boundless Black 2: Black 2's reader and RAM, with its own names, types, moves, chart and places (its own code
   // runs past retail's, so no field reads, and its Town Map and DEX aren't read yet).
   static DsOrigin boundlessTables;
@@ -691,7 +696,7 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
   if(shellGame!=DsGame::Unsupported && !diamond && !boundless)shell->dexArt=ds_dex_art(bytes,shellGame);
   DsCompanion shellSnap,lastGood;bool shellOpen=false;
   auto nds=ds_core_create();active=nds.get();
-  std::fprintf(stderr,"%s %s rev %d SHA1 %s, companion %s\n",nds->name(),code,revision,hex,renegade?"Renegade Platinum":diamond?"Diamond / Pearl":supported?"Platinum":origin?"Origin HeartGold":heartfelt?"HeartFelt Gold":sacred?"Sacred Gold / Storm Silver":redux?"Black 2 / White 2 Redux":boundless?"Boundless Black 2":johto?"HeartGold / SoulSilver":other?"Black / White":pmd?"Mystery Dungeon: Explorers":"unsupported");
+  std::fprintf(stderr,"%s %s rev %d SHA1 %s, companion %s\n",nds->name(),code,revision,hex,renegade?"Renegade Platinum":diamond?"Diamond / Pearl":supported?"Platinum":origin?"Origin HeartGold":heartfelt?"HeartFelt Gold":sacred?"Sacred Gold / Storm Silver":redux?"Black 2 / White 2 Redux":unovaHack?"Blaze Black / Volt White":boundless?"Boundless Black 2":johto?"HeartGold / SoulSilver":other?"Black / White":pmd?"Mystery Dungeon: Explorers":"unsupported");
   std::deque<std::vector<uint8_t>> rewindRing;int rewindTick=0,rewindStep=0;
   std::string err;if(!nds->boot(rom,bytes,err)){std::fprintf(stderr,"DS boot failed: %s\n",err.c_str());return 1;}
   std::filesystem::path dir=std::filesystem::u8path(root);auto romPath=std::filesystem::u8path(rom);auto filename=romPath.filename().u8string();

@@ -112,6 +112,7 @@ Game Boy, Game Boy Color, GBA or DS game still plays, as `PLAY ONLY`.
 | Black 2 (DS) | USA/Europe, every language | NDS | Original | ✅ | ✅ FULL (every language; JP / KR names blank) | Not yet |
 | White 2 (DS) | USA/Europe, every language | NDS | Original | ✅ | ✅ FULL (every language; JP / KR names blank) | Real save |
 | Sacred Gold / Storm Silver (DS) | 1.05 (+ Sacred Gold Classic) | NDS | ROM hack | — | ◐ PARTLY: names, types and moves from the cart; no GUIDE | Not yet |
+| Blaze Black / Volt White (DS) | Drayano's releases (IRBO / IRAO rev 0) | NDS | ROM hack | — | ◐ PARTLY: types and moves from the cart; no GUIDE | Run on copy |
 | Blaze Black 2 / Volt White 2 Redux (DS) | 1.4.1 (+ Classic, EVless) | NDS | ROM hack | — | ◐ PARTLY: names, types, moves and Fairy's chart from the cart; no GUIDE | Not yet |
 | Boundless Black 2 (DS) | 1.0, 1.0.8 | NDS | ROM hack | — | ◐ PARTLY: party and bag with its own names, types and places; no DEX, MAP or GUIDE | Not yet |
 | Diamond / Pearl (DS) | USA rev 5 | NDS | Original | — | ◐ PARTLY: party, bag, trainer, place; no DEX, MAP or GUIDE | Not yet |
@@ -139,29 +140,29 @@ Game Boy, Game Boy Color, GBA or DS game still plays, as `PLAY ONLY`.
 | GS Chronicles | 2.7.6 | GBA | ROM hack | ✅ | ✅ FULL | Not yet |
 | Recharged Yellow | 1.8.0, 1.9.0, 1.9.4, 1.9.7 | GBA | ROM hack | ✅ | ✅ FULL | Not yet |
 | Emerald Legacy | 1.1.4 | GBA | ROM hack | ✅ | ✅ FULL | Not yet |
-| Lazarus | 2.0 | GBA | ROM hack | ✅ | ✅ FULL | Run on copy |
-| Emerald Seaglass | 3.0 | GBA | ROM hack | ✅ | ✅ FULL | Run on copy |
-| Too Many Types 2 | 1.5.2 | GBA | ROM hack | ✅ | ✅ FULL | Run on copy |
-| Glazed | 9.2.0 | GBA | ROM hack | ✅ | ✅ FULL | Real save |
-| Emerald Imperium | 1.3.1 | GBA | ROM hack | ✅ | ✅ FULL | Run on copy |
-| Quetzal | English Alpha 9 v0 | GBA | ROM hack | ✅ | ✅ FULL | Not yet |
-| Quetzal | Spanish Alpha 9 v0 | GBA | ROM hack | ✅ | ✅ FULL | Not yet |
-| Quetzal | Alpha 9 v1 (EN / ES) | GBA | ROM hack | ✅ | ✅ FULL | Not yet |
-| Quetzal | Alpha 0.8.4 (EN / ES) | GBA | ROM hack | ✅ | ✅ FULL | Not yet |
-| Moemon Quetzal | Alpha 0.8.4 Hotfix (EN/ES) | GBA | ROM hack | ✅ | ✅ FULL | Not yet |
-| Super Mariomon | 1.2.1-1.3, 1.5.1, 1.5.2 | GBA | ROM hack | ✅ | ✅ FULL | Not yet |
-| Recharged Emerald | 2.2.5, 2.2.8, Rebalanced | GBA | ROM hack | ✅ | ✅ FULL | Not yet |
+| Lazarus | 2.0 | GBA | ROM hack | ✅ | ◐ PARTLY: GUIDE has NEXT BOSS and wild creatures only | Run on copy |
+| Emerald Seaglass | 3.0 | GBA | ROM hack | ✅ | ◐ PARTLY: GUIDE has NEXT BOSS and wild creatures only | Run on copy |
+| Too Many Types 2 | 1.5.2 | GBA | ROM hack | ✅ | ◐ PARTLY: GUIDE has NEXT BOSS and wild creatures only | Run on copy |
+| Glazed | 9.2.0 | GBA | ROM hack | ✅ | ◐ PARTLY: GUIDE has NEXT BOSS and wild creatures only | Real save |
+| Emerald Imperium | 1.3.1 | GBA | ROM hack | ✅ | ◐ PARTLY: GUIDE has NEXT BOSS and wild creatures only | Run on copy |
+| Quetzal | English Alpha 9 v0 | GBA | ROM hack | ✅ | ◐ PARTLY: GUIDE has NEXT BOSS and wild creatures only | Not yet |
+| Quetzal | Spanish Alpha 9 v0 | GBA | ROM hack | ✅ | ◐ PARTLY: GUIDE has NEXT BOSS and wild creatures only | Not yet |
+| Quetzal | Alpha 9 v1 (EN / ES) | GBA | ROM hack | ✅ | ◐ PARTLY: GUIDE has NEXT BOSS and wild creatures only | Not yet |
+| Quetzal | Alpha 0.8.4 (EN / ES) | GBA | ROM hack | ✅ | ◐ PARTLY: GUIDE has NEXT BOSS and wild creatures only | Not yet |
+| Moemon Quetzal | Alpha 0.8.4 Hotfix (EN/ES) | GBA | ROM hack | ✅ | ◐ PARTLY: GUIDE has NEXT BOSS and wild creatures only | Not yet |
+| Super Mariomon | 1.2.1-1.3, 1.5.1, 1.5.2 | GBA | ROM hack | ✅ | ◐ PARTLY: GUIDE has NEXT BOSS and wild creatures only | Not yet |
+| Recharged Emerald | 2.2.5, 2.2.8, Rebalanced | GBA | ROM hack | ✅ | ◐ PARTLY: GUIDE has NEXT BOSS and wild creatures only | Not yet |
 | Modern Emerald | 3.6 | GBA | ROM hack | ◐ | ◐ PARTLY: no GUIDE (none on Android either) | Run on copy |
-| Elite Redux | 2.65.3b, 2.65.4.1b | GBA | ROM hack | ✅ | ✅ FULL | Not yet |
+| Elite Redux | 2.65.3b, 2.65.4.1b | GBA | ROM hack | ✅ | ◐ PARTLY: GUIDE has wild creatures only | Not yet |
 | Team Rocket Dragonsden | 1.5 | GBA | ROM hack | ◐ | ◐ PARTLY: no DEX | Not yet |
-| Team Rocket Dragonsden | 2026 3.0.9 (Spanish) | GBA | ROM hack | ✅ | ✅ FULL | Not yet |
-| Wishes of Tomorrow | 1.2.6 | GBA | ROM hack | ✅ | ✅ FULL | Real save |
-| Petalburg Dynasty | 1.12.2 | GBA | ROM hack | ✅ (not in its table) | ✅ FULL | Run on copy |
-| Dreamstone Mysteries | the one release | GBA | ROM hack | ✅ | ✅ FULL | Run on copy |
-| Monomyth | 1.0, 1.1, 1.2 | GBA | ROM hack | ✅ | ✅ FULL | Run on copy (1.2: not yet) |
+| Team Rocket Dragonsden | 2026 3.0.9 (Spanish) | GBA | ROM hack | ✅ | ◐ PARTLY: GUIDE has wild creatures only | Not yet |
+| Wishes of Tomorrow | 1.2.6 | GBA | ROM hack | ✅ | ◐ PARTLY: GUIDE has wild creatures only | Real save |
+| Petalburg Dynasty | 1.12.2 | GBA | ROM hack | ✅ (not in its table) | ◐ PARTLY: GUIDE has wild creatures only | Run on copy |
+| Dreamstone Mysteries | the one release | GBA | ROM hack | ✅ | ◐ PARTLY: GUIDE has NEXT BOSS and wild creatures only | Run on copy |
+| Monomyth | 1.0, 1.1, 1.2 | GBA | ROM hack | ✅ | ◐ PARTLY: GUIDE has NEXT BOSS and wild creatures only | Run on copy (1.2: not yet) |
 | Emerald Rogue | 2.2.1-EX | GBA | ROM hack | ◐ | ◐ PARTLY: no GUIDE (none on Android either) | Run on copy |
-| SoulGold | 1.1.4, 1.2 (3), 1.2.1 (2) | GBA | ROM hack | ✅ | ✅ FULL | Run on copy (1.2.1) |
-| R.O.W.E. | 2.1.9.1 Experimental | GBA | ROM hack | ◐ | ✅ FULL | Run on copy |
+| SoulGold | 1.1.4, 1.2 (3), 1.2.1 (2) | GBA | ROM hack | ✅ | ◐ PARTLY: GUIDE has NEXT BOSS and wild creatures only | Run on copy (1.2.1) |
+| R.O.W.E. | 2.1.9.1 Experimental | GBA | ROM hack | ◐ | ◐ PARTLY: GUIDE has wild creatures only | Run on copy |
 | Generation 3 Evolved | 1.0.17, 1.0.22, 1.0.26 | GBA | ROM hack | — | ◐ PARTLY: party, bag, battle, no DEX or GUIDE | Not yet |
 | Heart and Soul Legends | M9.16 | GBA | ROM hack | — | ◐ PARTLY: party, bag, map, no DEX or GUIDE | Not yet |
 | Ceruleum | 1.1.1 (2 builds) | GBA | ROM hack | — | ◐ PARTLY: party, bag, battle, no DEX or GUIDE | Not yet |
@@ -171,9 +172,9 @@ Game Boy, Game Boy Color, GBA or DS game still plays, as `PLAY ONLY`.
 | Emerald, MWisBest's RTC + RNG fix | 1.0 | GBA | Original | — | ✅ FULL (read as Emerald) | Not yet |
 | Amethyst | 1.4.3 (its current download) | GBA | ROM hack | — | ✅ FULL | Not yet |
 | Heart and Soul | German patch | GBA | ROM hack | — | ◐ PARTLY: party, bag, battle, names from the cart, no DEX or GUIDE | Not yet |
-| Quetzal | Alpha 9 v1 (DE v0.17) | GBA | ROM hack | — | ✅ FULL (English names) | Not yet |
-| SoulGold | 1.2 German Alpha 1 | GBA | ROM hack | — | ✅ FULL (English names) | Not yet |
-| Team Rocket Dragonsden | 2026 3.1 (Spanish) | GBA | ROM hack | — | ✅ FULL | Not yet |
+| Quetzal | Alpha 9 v1 (DE v0.17) | GBA | ROM hack | — | ◐ PARTLY: GUIDE has NEXT BOSS and wild creatures only (English names) | Not yet |
+| SoulGold | 1.2 German Alpha 1 | GBA | ROM hack | — | ◐ PARTLY: GUIDE has NEXT BOSS and wild creatures only (English names) | Not yet |
+| Team Rocket Dragonsden | 2026 3.1 (Spanish) | GBA | ROM hack | — | ◐ PARTLY: GUIDE has wild creatures only | Not yet |
 | Petalburg Dynasty | 1.11.1 | GBA | ROM hack | — | ◐ PARTLY: party, bag, battle, names from the cart, no DEX or GUIDE | Not yet |
 | Crestfall | 2.0.0 | GBA | ROM hack | — | ◐ PARTLY: party, bag, battle, names from the cart, no DEX or GUIDE | Not yet |
 | Mercury | DE Beta 28 | GBA | ROM hack | — | ◐ PARTLY: party, bag, battle, names from the cart, no DEX or GUIDE | Not yet |
@@ -221,6 +222,9 @@ Every change, one line each (a pull request that changes what the fork adds upda
   serves it now, the German Heart and Soul, Quetzal and SoulGold, Team Rocket Dragonsden 3.1, Petalburg Dynasty 1.11.1,
   Crestfall, Mercury, Clover, Elysium (both parts), Crystal Advance Redux, Rhythm and Epsilon Emerald get the companion on Windows and Linux. Where the app reads a hack's names from the cart, the
   desktop does too (`pd_rom_text.c`).
+- **Blaze Black and Volt White read as themselves** on the desktop (not as Black / White): their own types and moves
+  from the cart, and no GUIDE, since their wild creatures and trainers are their own. The library tag now says `PARTLY`
+  for a hack whose GUIDE has only the wild creatures (and the next boss), not `FULL`.
 
 - **Windows build of the desktop host**: one portable zip that plays GBA, Game Boy and DS games, with an icon,
   a UTF-8 manifest and safe save / state writes on Windows.
