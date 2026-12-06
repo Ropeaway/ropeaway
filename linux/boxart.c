@@ -231,6 +231,19 @@ static void art_key(const char *s, char *out, size_t size) {
   out[n] = 0;
 }
 
+/* KEY (art_key's) less a leading "pokemon" and the spaces, dashes and underscores after it, when more follows. */
+static void art_unbrand(char *key) {
+  if (strncmp(key, "pokemon", 7))
+    return;
+  const char *p = key + 7;
+  if (*p && !strchr(" -_", *p))
+    return; // "pokemonia": a word of its own
+  while (*p && strchr(" -_", *p))
+    p++;
+  if (*p)
+    memmove(key, p, strlen(p) + 1);
+}
+
 /* The name a new picture gets: the game's own, with what a file name can't hold as "_". */
 static void art_file_base(const char *s, char *out, size_t size) {
   size_t n = 0;
@@ -256,12 +269,11 @@ bool boxart_art_name_matches(const char *file, const char *name, int *num) {
   base[bl] = 0;
   art_key(base, kb, sizeof kb);
   art_key(name, kn, sizeof kn);
+  // Both less a leading "Pokemon" and what follows it (" ", " - ", "_ "): "Pokemon - Amethyst.jpg", "Pokémon
+  // Amethyst.png" and "Amethyst.png" are all the art of the game the list calls "Pokémon Amethyst".
+  art_unbrand(kb);
+  art_unbrand(kn);
   size_t ln = strlen(kn);
-  // The tile's own name too: the list name less "Pokemon " (game_grid shows the rest).
-  if (ln && strncmp(kb, kn, ln) && !strncmp(kn, "pokemon ", 8) && kn[8]) {
-    memmove(kn, kn + 8, ln - 7);
-    ln -= 8;
-  }
   if (!ln || strncmp(kb, kn, ln))
     return false;
   if (!kb[ln]) {
