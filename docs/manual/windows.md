@@ -315,8 +315,8 @@ The art you choose is kept as a plain picture you can see and change yourself.
 
 A picture is named after the game as its options show it, for example
 `Pokemon Emerald.png`. Capital letters don't matter, and the name works with or
-without the accent and with or without the "Pokemon " (or "Pokemon - ") in
-front, so `Pokemon - Emerald.png` works too. PNG and JPG
+without the accent and with or without the "Pokemon " in front. A dash after
+"Pokemon" is fine too: `Pokemon - Emerald.png` works. PNG and JPG
 files are read (WebP isn't). `Pokemon Emerald 1.png`, `Pokemon Emerald 2.png` and
 so on are alternates: you can add your own, and they show up when the program
 starts or after `SYNC BOX ART`. When you choose new art, the old picture becomes
