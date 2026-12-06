@@ -1752,14 +1752,17 @@ kept.
 
 ### The companion in 3DS games
 
-In X, Y, Omega Ruby, Alpha Sapphire, X Legacy, Y Legacy, Sun and Moon, press
-`C` or your `COMPANION` hotkey to open the companion over the game. The game waits while
+In X, Y, Omega Ruby, Alpha Sapphire, X Legacy, Y Legacy, Sun, Moon, Ultra Sun
+and Ultra Moon, press `C` or your `COMPANION` hotkey to open the companion over the game. The game waits while
 it shows. It has two tabs for now:
 
 - **`PARTY`**: your team with levels and HP. Press A on one for its summary:
   its types, what it's weak to and resists, its stats and its moves.
 - **`BAG`**: everything in your bag, pocket by pocket. In Sun and Moon your
   crystals show with the key items.
+
+In Ultra Sun and Ultra Moon the party has no pictures yet, and the settings
+tab doesn't show where you are yet.
 
 `L` and `R` switch tabs, and B, Escape or the Guide button closes it. The
 names come from your own cart, in the language your save uses, so they read as

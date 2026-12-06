@@ -21,7 +21,7 @@ struct Gen6Layout {
   const char* movesPath;
   bool movesPacked;  // one file of records (ORAS) instead of one file a move (X / Y)
   const char* personalPath;
-  const char* zonesPath;
+  const char* zonesPath;  // nullptr: no zone records known (no PLACE)
   int zoneRecordsFile;  // negative: from the end
   int maxSpecies;
   const char* iconPath;  // the party icons' archive (X / ORAS: CLIM; Gen 7: a BFLIM stored turned)
@@ -35,7 +35,7 @@ struct Gen6Layout {
   // The DS shell's slot for the egg's icon (after the last species).
   int eggIcon() const { return maxSpecies + 1; }
 };
-extern const Gen6Layout GEN6_XY, GEN6_ORAS, GEN7_SM;
+extern const Gen6Layout GEN6_XY, GEN6_ORAS, GEN7_SM, GEN7_USUM;
 
 // A decrypted cart image's RomFS (NCSD, the first NCCH partition, IVFC level 3): files by path ("a/0/7/4").
 class RomFs {
@@ -101,7 +101,7 @@ struct Gen6Config {
   uint32_t languageAt = 0x2D, nameAt = 0x48;
   bool bagGen7 = false;  // u32 entries: the item the low 10 bits, the count the next 10 (Gen 6: u16 item, u16 count)
 };
-// The game's config and cart layout for a title id (X / Y, X / Y Legacy, Omega Ruby / Alpha Sapphire, Sun / Moon); nullptr for
+// The game's config and cart layout for a title id (X / Y, X / Y Legacy, Omega Ruby / Alpha Sapphire, Sun / Moon, Ultra Sun / Ultra Moon); nullptr for
 // a game the companion can't read yet.
 const Gen6Config* gen6_config(uint64_t titleId);
 const Gen6Layout* gen6_layout(uint64_t titleId);

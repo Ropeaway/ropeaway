@@ -101,7 +101,9 @@ int main() {
   // A game's memory: X's config, two party slots, a name, two pockets.
   const Gen6Config& x = *gen6_config(0x0004000000055D00ull);
   assert(gen6_config(0x000400000011C500ull) && gen6_layout(0x000400000011C500ull) == &GEN6_ORAS);
-  assert(gen6_layout(0x0004000000055E00ull) == &GEN6_XY && !gen6_config(0x00040000001B5100ull));  // Ultra Moon: not yet
+  assert(gen6_layout(0x0004000000055E00ull) == &GEN6_XY && !gen6_config(0x00040000000BA800ull));  // Mystery Dungeon: none
+  assert(gen6_layout(0x00040000001B5100ull) == &GEN7_USUM && gen6_config(0x00040000001B5100ull)->bag == 0x33011934);
+  assert(GEN7_USUM.speciesFile == 60 && !GEN7_USUM.zonesPath && GEN7_USUM.eggIcon() == 808);
   std::map<uint32_t, std::vector<uint8_t>> ram;
   std::vector<uint8_t> party(size_t(x.partyStride) * 6, 0);
   for (int slot = 0; slot < 2; slot++) {
