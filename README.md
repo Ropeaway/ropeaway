@@ -635,6 +635,9 @@ Every change, one line each (a pull request that changes what the fork adds upda
   SEE BEFORE / SEE AFTER. ALL SET lists each change with its old value: KEEP IT or UNDO ALL. Upstream's IN A GAME,
   TAB BAR, HOME and BATTLE pages, SAVE AS A THEME and the after-update question aren't ported (the desktop has no
   such settings outside a game). NEW tags are a 64-bit set now.
+- **Box art file names** on the desktop host: a picture named "Pokemon - Emerald.png" (a dash after "Pokemon") is that
+  game's art too, as "Pokemon Emerald.png" and "Emerald.png" are; before, such files were skipped and the list fell
+  back to old downloads in DATA.
 - **ART STYLE** on the desktop host (`SETTINGS` > `LIBRARY`): the game list's tiles are SteamGridDB's tall 600 x 900
   shape by default (`TALL`), or the game's own box (`BOX`), always filled edge to edge with no black bars (art of
   another shape whole on a flat matte of its own average colour, darkened; no smeared blur). Every theme's tiles

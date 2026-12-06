@@ -64,6 +64,12 @@ int main(void) {
   assert(!boxart_art_name_matches("Pokemon Emerald2.png", "Pok" E "mon Emerald", &num));
   assert(!boxart_art_name_matches("Pokemon Emerald X.png", "Pok" E "mon Emerald", &num));
   assert(!boxart_art_name_matches("Pokemon Emerald Plus.png", "Pok" E "mon Emerald", &num));
+  // "Pokemon - XYZ" files (the dash) and bare names are the same game's art.
+  assert(boxart_art_name_matches("Pokemon - Amethyst.jpg", "Pok" E "mon Amethyst", &num) && num == 0);
+  assert(boxart_art_name_matches("Pokemon - Amethyst 2.jpg", "Pok" E "mon Amethyst", &num) && num == 2);
+  assert(boxart_art_name_matches("Amethyst.png", "Pok" E "mon Amethyst", &num) && num == 0);
+  assert(!boxart_art_name_matches("Pokemon - Amethyst - Square Icon.jpg", "Pok" E "mon Amethyst", &num));
+  assert(!boxart_art_name_matches("Pokemonia.png", "Pok" E "mon Ia", &num));
   assert(boxart_art_name_matches("Pokemon_ Ash Gray.png", "Pok" E "mon: Ash Gray", &num) && num == 0);
   // The tile's name ("Pokemon " left off) works too.
   assert(boxart_art_name_matches("emerald 3.png", "Pok" E "mon Emerald", &num) && num == 3);
