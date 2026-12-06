@@ -79,6 +79,20 @@ int main(int argc,char** argv){
       assert(std::strcmp(ds_species(1,DsGame::White2),"SPROUTLE")==0 && ds_species_type(35,0,DsGame::Black2)==9);
       assert(std::strcmp(ds_species(1,DsGame::Black),"SPROUTLE")!=0);  // the first games keep their own
       ds_set_redux(nullptr);
+      // Blaze Black / Volt White: Black's or White's header, rev 0, its title padded with spaces; Black's reader with
+      // the cart's types (the sequels keep theirs).
+      std::vector<uint8_t> bw(0x200,0);std::memcpy(bw.data(),"POKEMON B",9);std::memcpy(bw.data()+0x0C,"IRBO",4);
+      assert(!ds_unova_hack_cart(bw.data(),bw.size()));
+      bw[0x09]=bw[0x0A]=' ';assert(ds_unova_hack_cart(bw.data(),bw.size()));
+      std::memcpy(bw.data()+0x0C,"IRAO",4);assert(ds_unova_hack_cart(bw.data(),bw.size()));
+      std::memcpy(bw.data()+0x0C,"IREO",4);assert(!ds_unova_hack_cart(bw.data(),bw.size()));
+      std::memcpy(bw.data()+0x0C,"IRBO",4);bw[0x1E]=1;assert(!ds_unova_hack_cart(bw.data(),bw.size()));
+      DsOrigin bb;bb.species.assign(650,"");bb.species[1]="SPROUTLE";bb.speciesTypes.assign(650,{255,255});bb.speciesTypes[497]={12,16};
+      ds_set_unova_hack(&bb);
+      assert(ds_species_type(497,1,DsGame::Black)==16 && std::strcmp(ds_species(1,DsGame::White),"SPROUTLE")==0);
+      assert(std::strcmp(ds_species(1,DsGame::Black2),"SPROUTLE")!=0);
+      ds_set_unova_hack(nullptr);
+      std::puts("PASS Blaze Black / Volt White: told apart by the header; the cart's types on Black's reader");
       // An overlay as the game loads it: as stored, or BLZ-unpacked (four literals, then 18 bytes from 4 back).
       auto put=[](std::vector<uint8_t>& b,size_t at,uint32_t v){for(int i=0;i<4;i++)b[at+i]=uint8_t(v>>(8*i));};
       const unsigned ref=((18-3)<<12)|(4-3);
