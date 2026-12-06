@@ -62,6 +62,8 @@ HACKS = {
                   "Petalburg Dynasty v1.12.2"),
     "wishes": ("60182b93", "WISHES", "Wishes", "ItemNamesWishes.kt", 0x086AF788, 0x2C, "Wishes of Tomorrow v1.2.6"),
     "rowe": ("81bd0f4b", "ROWE", "Rowe", "ItemNamesRowe.kt", 0x08F76D78, 0x38, "R.O.W.E."),
+    # Names read from the cart (gItemsInfo's name pointer at +0x14, as pd_rom_text.c reads them): "rom:<count>".
+    "super_emerald": ("80f33214", "SUPER_EMERALD", "SuperEmerald", "rom:909", 0x08ADA8FC, 0x30, "Super Emerald"),
 }
 
 # Argument codes: B 1 byte, H 2, W 4, digits that many opaque bytes, D dynmultichoice (HHBBBHBB, a count byte, that
@@ -276,6 +278,23 @@ def find_items_monomyth(r):
 def item_names(fname):
     text = open(os.path.join(DATA, fname), encoding="utf-8").read()
     return {int(i): n for i, n in re.findall(r'^\s*(\d+) to "((?:[^"\\]|\\.)*)"', text, re.M)}
+
+
+def rom_item_names(r, base, stride, count):
+    """{id: name} from the name pointer each record keeps at `base` (Gen 3 text, as far as the key-item match needs)."""
+    names = {}
+    for i in range(count):
+        p = r.u32(base + stride * i)
+        if not BASE <= p < BASE + len(r.d):
+            continue
+        s = ""
+        for b in r.d[p - BASE:p - BASE + 20]:
+            if b == 0xFF:
+                break
+            s += (chr(b - 0xBB + 65) if 0xBB <= b <= 0xD4 else chr(b - 0xD5 + 97) if 0xD5 <= b <= 0xEE
+                  else chr(b - 0xA1 + 48) if 0xA1 <= b <= 0xAA else "é" if b == 0x1B else " " if b == 0 else "?")
+        names[i] = s
+    return names
 
 
 def find_items_named(r, names, base, stride):
@@ -738,7 +757,11 @@ def generate(r, hack, profile=None):
     all_maps = maps(r, groups, count)
     note("gMapGroups at %#x, %d groups, %d maps" % (groups, count, len(all_maps)))
     max_species = MAX_SPECIES
-    if names_file:
+    if names_file and names_file.startswith("rom:"):
+        names = rom_item_names(r, item_base, stride, int(names_file[4:]))
+        n_items, key_items = find_items_named(r, names, item_base, stride)
+        names_ok = lambda i: bool(names.get(i, "").strip("? "))
+    elif names_file:
         names = item_names(names_file)
         sp_file = names_file.replace("ItemNames", "SpeciesNames")
         if os.path.exists(os.path.join(DATA, sp_file)):
@@ -802,7 +825,10 @@ def generate(r, hack, profile=None):
             continue
         off = best[0]
         nib = [r.u8(o + 9) & 0xF for _, o, _ in objs]
-        use_nib = sum(1 for x in nib if x >= 1) >= 0.95 * len(objs)
+        # Most balls hold one item, so a count field reads 1 most often (Super Emerald keeps 8 in most balls' nibble:
+        # no count).
+        use_nib = (sum(1 for x in nib if x >= 1) >= 0.95 * len(objs)
+                   and collections.Counter(nib).most_common(1)[0][0] == 1)
         for sec, o, qty in objs:
             item = r.u16(o + off)
             q = (r.u8(o + 9) & 0xF) if use_nib else (qty if qty < 0x4000 else 1)

@@ -5968,6 +5968,7 @@ val NATIVE_SUPER_EMERALD = NativeConfig(
     partyMonLayout = EXPANSION_LONG_NAME_PARTY_MON,
     eggSpecies = 1573,
     pokedex = POKEDEX_SUPER_EMERALD,
+    guideTables = GUIDE_TABLES_SUPER_EMERALD,
     monIconTable = 0x08AF4484L, // gSpeciesInfo[0].iconSprite (gSpeciesInfo 0x08AF441C)
     monIconStride = 0x108,
     monIconPaletteIndices = 0x08AF44A6L,
