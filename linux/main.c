@@ -11462,6 +11462,7 @@ static void library_show(struct library *l) {
     l->art[i].system = pc ? BOXART_PC : grid_system(label);
     // The ROM's folder: BOX ART LOCATION's BESIDE GAMES keeps its art in a "boxart" folder there.
     snprintf(l->art[i].dir, sizeof l->art[i].dir, "%s", l->games.paths[i]);
+    snprintf(l->art[i].rom, sizeof l->art[i].rom, "%s", pc ? "" : l->games.paths[i]);
     char *cut = strrchr(l->art[i].dir, '/'), *back = strrchr(l->art[i].dir, '\\');
     if (back > cut)
       cut = back;
