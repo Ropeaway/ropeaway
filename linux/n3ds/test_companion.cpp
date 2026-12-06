@@ -100,7 +100,7 @@ int main() {
     return false;
   };
 
-  assert(!create_companion(0x00040000001B5100ull, cartPath, dir.string()));  // Ultra Moon: not read yet
+  assert(!create_companion(0x00040000000BA800ull, cartPath, dir.string()));  // Gates to Infinity: no companion
   auto companion = create_companion(X, cartPath, dir.string());
   assert(companion);
   SDL_Surface* surface = SDL_CreateRGBSurfaceWithFormat(0, 1280, 720, 32, SDL_PIXELFORMAT_RGB888);
