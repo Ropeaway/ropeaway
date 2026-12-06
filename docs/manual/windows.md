@@ -293,7 +293,12 @@ game under a name of your own still gets its box), then SteamGridDB when you add
 your own key, which has many ROM hacks. With `ART STYLE` on `TALL` and a key,
 SteamGridDB's tall art is looked for first. The box a game had stays in its art
 folder as an alternate, and `BOX` still shows it. When you switch to `TALL`, the
-list looks for tall art for each game that has none. SteamGridDB's art is only used when its
+list looks for tall art for each game that has none. When nobody has tall art for
+a Game Boy Advance game (most ROM hacks), or you have no key, the list makes its
+cover from your own ROM: the game's title screen with its logo, its hero, and
+the creature from the box of the game it was made from in official artwork,
+smoothed so nothing looks blocky. It is saved in the art folder like any other
+cover, so a pick in `CHOOSE BOX ART` or a picture of your own replaces it. SteamGridDB's art is only used when its
 game has the same name as yours, and only in English, so a hack never gets the
 box of a sequel or a spin off. Spaces and "and" don't count, so "Ash Gray" finds
 "AshGray" and "Heart and Soul" finds "Heart & Soul". To add one, make a free key on

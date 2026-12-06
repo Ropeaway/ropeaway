@@ -1,5 +1,6 @@
 /* GPL-3.0, see ../NOTICE. The game list's box art (boxart.h). */
 #include "boxart.h"
+#include "cover_gen.h"
 #include "http.h"
 #include "pocket_os.h"
 
@@ -851,6 +852,23 @@ char *boxart_sgdb_art(const char *title, int kind, size_t *len) {
   return *art ? fetch_image(art, NULL, len) : NULL;
 }
 
+/* TALL with no tall art anywhere: a GBA game gets a cover made from its own ROM (cover_gen.h). */
+static bool can_generate(const struct boxart_game *g) {
+  const char *ext = strrchr(g->rom, '.');
+  return g->system == BOXART_GBA && ext && !strcasecmp(ext, ".gba") && pocket_exists(g->rom);
+}
+
+static bool generate(const struct boxart_game *g) {
+  char cache[1100];
+  snprintf(cache, sizeof cache, "%s/boxart/official", root); // the Pokemon's artwork, fetched once
+  pocket_mkdir(cache);
+  size_t len = 0;
+  unsigned char *png = cover_gen_make(g->rom, cache, &len);
+  bool saved = png && art_save_main(g->stem, (const char *)png, len);
+  free(png);
+  return saved;
+}
+
 static bool look(const struct boxart_game *g) {
   char key[80];
   boxart_key(key, sizeof key);
@@ -858,18 +876,21 @@ static bool look(const struct boxart_game *g) {
   bool base = false;
   char path[1400], had[1400];
   int style = boxart_style();
-  if (style != BOXART_STYLE_BOX && *key) {
+  if (style != BOXART_STYLE_BOX && (*key || can_generate(g))) {
     // TALL: SteamGridDB's tall grid first, put in the game's folder as its box art (the box art it had
-    // stays, an alternate the BOX style still draws). None: marked, so the list doesn't ask again each time.
+    // stays, an alternate the BOX style still draws); none there, a GBA game's cover made from its ROM. None
+    // either: marked, so the list doesn't ask again each time.
     bool shaped;
     char now[1500];
     if (!art_styled_path(g->stem, style, now, sizeof now, &shaped) || !shaped) {
-      char *grid = from_steamgriddb(g, key, &len, style, true);
+      char *grid = *key ? from_steamgriddb(g, key, &len, style, true) : NULL;
       int w = 0, h = 0, n;
       bool fits = grid && stbi_info_from_memory((const unsigned char *)grid, (int)len, &w, &h, &n) &&
                   boxart_shape(w, h) == style;
       bool saved = fits && art_save_main(g->stem, grid, len);
       free(grid);
+      if (!saved && style == BOXART_STYLE_TALL && can_generate(g))
+        saved = generate(g);
       path_of(path, sizeof path, g->stem, STYLE_KINDS[style]);
       if (saved) {
         pocket_remove(path);
@@ -941,11 +962,12 @@ bool boxart_is_base(const char *stem) {
   return pocket_exists(path);
 }
 
-static bool tried(const char *stem) {
+static bool tried(const struct boxart_game *g) {
+  const char *stem = g->stem;
   char path[1400], key[80];
   int style = boxart_style();
   boxart_key(key, sizeof key);
-  if (style != BOXART_STYLE_BOX && *key) { // TALL with a key: looked for that shape, or has it
+  if (style != BOXART_STYLE_BOX && (*key || can_generate(g))) { // TALL: looked for that shape, or has it
     bool shaped;
     char now[1500];
     path_of(path, sizeof path, stem, STYLE_KINDS[style]);
@@ -997,7 +1019,7 @@ static int work(void *unused) {
         SDL_AtomicSet(&finding, 0);
       }
       SDL_UnlockMutex(lock);
-    } else if (force ? !boxart_has_custom(g.stem) : !tried(g.stem))
+    } else if (force ? !boxart_has_custom(g.stem) : !tried(&g))
       look(&g); // ALL AGAIN: the old art stays until a new one replaces it
     SDL_LockMutex(lock);
     working = 0;
