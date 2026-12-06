@@ -495,8 +495,12 @@ Theme names and art are the app's own: no console maker's look, marks or sounds.
   zones LZ11-packed 0x54-byte records with a u16 place line, bag entries u32 (item 10 bits, count 10 bits:
   `bagGen7`), MyStatus' language +0x35 and name +0x38, BFLIM icons (`gen7_icon`), the egg in the DS shell's slot
   808 (`ds_set_kalos`' eggIcon). Addresses are upstream's (a Moon save's dumps), not yet checked on the desktop.
-- Not yet: form / female icons, Ultra Sun / Ultra
-  Moon (no addresses anywhere yet: find them with dumps on a real save), DEX / MAP / GUIDE, battle.
+- Ultra Sun / Ultra Moon (`GEN7_USUM`, `CONFIG_USUM`, mapped 2026-12-06 on an Ultra Moon v1.2 save with
+  POCKET_N3DS_DUMP + n3ds_find): live party 0x33F7FA44 (0x1E4), the save's blocks mirrored from 0x33011934 (MyItem;
+  pockets per PKHeX's MyItem7USUM), MyStatus 0x33012818, Situation 0x3301277C (the save's 0x1000), live zone
+  0x300019CC (0 in cutscenes: read as none). Text files: species 60, moves 118, items 40, places 72 in `a/0/3/2`.
+  Not yet: its zone records (no PLACE), its icon table (no icons), Ultra Sun checked.
+- Not yet: form / female icons, DEX / MAP / GUIDE, battle.
 - Mapping a new 3DS game: `POCKET_N3DS_DUMP=FRAME:START:END:FILE,...` (hex addresses) makes the frontend write the
   game's memory at that frame (unmapped pages as zeros). `linux/n3ds/tools/n3ds_find.cpp` (built by hand, see its top
   comment) then finds the party (`pk`: every record whose checksum holds, "party" when the stats 0x158 on decrypt),

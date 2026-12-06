@@ -41,6 +41,10 @@ const Gen6Layout GEN6_ORAS{Gen6Layout::ORAS, {-1, 2, 3, 4, 5, 6, -1, 7, 8}, 98, 
 // 0x54-byte records LZ11-packed in a/0/7/7's first file with a u16 place line, BFLIM icons.
 const Gen6Layout GEN7_SM{Gen6Layout::SM, {-1, 1, 2, 3, 4, 5, -1, 6, 7}, 55, 113, 36, 67, "a/0/1/1", true, "a/0/1/7",
                          "a/0/7/7", 0, 807, "a/0/6/2", "a/0/3/", 0x54, 0xFFFF, GEN7_SM_ICONS, 803};
+// Ultra Sun / Ultra Moon (found on Ultra Moon's US cart, 2026-12-06): Sun / Moon's paths with their own text files
+// (species 60, moves 118, items 40, places 72). Its zone records and icon table aren't mapped yet: no PLACE, no icons.
+const Gen6Layout GEN7_USUM{Gen6Layout::SM, {-1, 1, 2, 3, 4, 5, -1, 6, 7}, 60, 118, 40, 72, "a/0/1/1", true, "a/0/1/7",
+                           nullptr, 0, 807, "a/0/6/2", "a/0/3/", 0x54, 0xFFFF, nullptr, 0};
 
 std::string Gen6Layout::textArchive(int language) const {
   const int n = language >= 0 && language < int(textArchives.size()) && textArchives[language] >= 0
@@ -371,7 +375,7 @@ bool load_tables(const std::filesystem::path& cart, const Gen6Layout& layout, in
     for (const auto& f : files) out.moveMeta.push_back(f.size() >= 6 ? std::array<uint8_t, 3>{f[0], f[3], f[2]} : std::array<uint8_t, 3>{255, 0, 0});
   }
   // The zones' records (zoneRecord bytes each, LZ11-packed in Gen 7; +0x1C's u16 under zonePlaceMask the place's line).
-  if (fs.read(layout.zonesPath, blob)) {
+  if (layout.zonesPath && fs.read(layout.zonesPath, blob)) {
     const auto files = garc_files(blob);
     const long at = layout.zoneRecordsFile < 0 ? long(files.size()) + layout.zoneRecordsFile : layout.zoneRecordsFile;
     if (at >= 0 && size_t(at) < files.size()) {
@@ -400,6 +404,12 @@ const Gen6Config CONFIG_ORAS{0x08CF727C, 0x1E4, 0x158, 0x08C7D350, 0x08C6A880, 0
 const Gen6Config CONFIG_SM{0x34195E10, 0x1E4, 0x158, 0x330D67D0, 0x330D5934, 0x300019AC,
                            {{0x000, 430, 0}, {0x6B8, 184, 1}, {0x998, 108, 2}, {0xB48, 64, 3}, {0xC48, 72, 4}, {0xD68, 30, 1}},
                            0x35, 0x38, true};
+// Ultra Sun / Ultra Moon (found headless on an Ultra Moon v1.2 save, 2026-12-06: the live party decoded, all six; the
+// bag's 0xDE0 bytes equal the save's MyItem; the zone 35 in the bedroom, 36 in the living room, 0 in a cutscene).
+// The pockets are PKHeX's MyItem7USUM (the TMs from TM01 at +0x9C4). Ultra Sun's are taken to be the same, unchecked.
+const Gen6Config CONFIG_USUM{0x33F7FA44, 0x1E4, 0x158, 0x33012818, 0x33011934, 0x300019CC,
+                             {{0x000, 427, 0}, {0x6AC, 198, 1}, {0x9C4, 108, 2}, {0xB74, 60, 3}, {0xC64, 67, 4}, {0xD70, 35, 1}},
+                             0x35, 0x38, true};
 }  // namespace
 
 const Gen6Config* gen6_config(uint64_t id) {
@@ -408,6 +418,7 @@ const Gen6Config* gen6_config(uint64_t id) {
     case 0x000400000E4C3100ull: case 0x000400000E4C3200ull: return &CONFIG_X_LEGACY;
     case 0x000400000011C400ull: case 0x000400000011C500ull: return &CONFIG_ORAS;
     case 0x0004000000164800ull: case 0x0004000000175E00ull: return &CONFIG_SM;  // Sun, Moon
+    case 0x00040000001B5000ull: case 0x00040000001B5100ull: return &CONFIG_USUM;  // Ultra Sun, Ultra Moon
     default: return nullptr;
   }
 }
@@ -415,6 +426,7 @@ const Gen6Layout* gen6_layout(uint64_t id) {
   if (!gen6_config(id)) return nullptr;
   if (id == 0x000400000011C400ull || id == 0x000400000011C500ull) return &GEN6_ORAS;
   if (id == 0x0004000000164800ull || id == 0x0004000000175E00ull) return &GEN7_SM;
+  if (id == 0x00040000001B5000ull || id == 0x00040000001B5100ull) return &GEN7_USUM;
   return &GEN6_XY;
 }
 
@@ -500,6 +512,7 @@ Gen6Sample gen6_read(const Gen6Config& c, const ReadMemory& read) {
   }
   uint8_t zone[2];
   if (read(c.zone, zone, 2)) s.zone = le16(zone);
+  if (c.bagGen7 && s.zone == 0) s.zone = -1;  // Gen 7's live zone reads 0 in cutscenes
   s.valid = true;
   return s;
 }
