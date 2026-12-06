@@ -41,6 +41,9 @@ int main() {
   // Ultra Sun / Ultra Moon: their own saves, a little larger than Sun / Moon's.
   assert(supported_title(POKEMON_US_USA) && supported_title(POKEMON_UM_USA) && game_of(POKEMON_UM_USA) == Game::UltraMoon);
   assert(main_size(POKEMON_US_USA) == 0x6CC00 && std::string(title_of(POKEMON_UM_USA)) == "POKEMON ULTRA MOON");
+  // The Mystery Dungeon games boot, but their save format isn't known: no LOAD SAVE, no format written.
+  assert(game_of(PMD_GATES_USA) == Game::GatesToInfinity && game_of(PMD_SUPER_MYSTERY_USA) == Game::SuperMystery);
+  assert(supported_title(PMD_SUPER_MYSTERY_USA) && main_size(PMD_GATES_USA) == 0);
   assert(game_of(POKEMON_Y_LEGACY) == Game::Y && !std::strcmp(title_of(POKEMON_OR_USA), "POKEMON OMEGA RUBY"));
 
   const fs::path dir = fs::temp_directory_path() / "pd-n3ds-cart-test";
@@ -84,6 +87,13 @@ int main() {
   const uint64_t other = 0x0004000000123400ull;
   write(save_folder(user, other) / "main", std::vector<uint8_t>(16, 1));
   assert(!prepare_save(user, backups, other, err, "x") && !err.empty());
+  // A Mystery Dungeon save without its format file: refused too (its own format isn't known), with no file written.
+  err.clear();
+  write(save_folder(user, PMD_GATES_USA) / "game_data", std::vector<uint8_t>(16, 2));
+  assert(!prepare_save(user, backups, PMD_GATES_USA, err, "x") && !err.empty());
+  assert(!fs::exists(save_metadata(user, PMD_GATES_USA)));
+  err.clear();
+  assert(!load_save(user, backups, PMD_GATES_USA, std::vector<uint8_t>(16, 1), err, "x") && !err.empty());
   // LOAD SAVE: the wrong size is refused; the right one replaces main after a backup.
   err.clear();
   assert(!load_save(user, backups, POKEMON_X_USA, std::vector<uint8_t>(100, 1), err, "20261204-020000") && !err.empty());
