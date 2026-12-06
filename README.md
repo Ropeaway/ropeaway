@@ -168,7 +168,7 @@ Game Boy, Game Boy Color, GBA or DS game still plays, as `PLAY ONLY`.
 | Ceruleum | 1.1.1 (2 builds) | GBA | ROM hack | — | ◐ PARTLY: party, bag, battle, no DEX or GUIDE | Not yet |
 | RecordKeepers | 1.2.1 | GBA | ROM hack | — | ◐ PARTLY: party, bag, no DEX or GUIDE | Not yet |
 | Oops All Eevees! | 1.3.2 | GBA | ROM hack | — | ◐ PARTLY: party, bag, battle, no DEX or GUIDE | Not yet |
-| Aesthetic Red | 1.1 Final | GBA | ROM hack | — | ◐ PARTLY: party, bag, battle, place names, no DEX or GUIDE | Not yet |
+| Aesthetic Red | 1.1 Final | GBA | ROM hack | — | ◐ PARTLY: party, bag, battle, place names, DEX, no GUIDE | Not yet |
 | Emerald, MWisBest's RTC + RNG fix | 1.0 | GBA | Original | — | ✅ FULL (read as Emerald) | Not yet |
 | Amethyst | 1.4.3 (its current download) | GBA | ROM hack | — | ✅ FULL | Not yet |
 | Heart and Soul | German patch | GBA | ROM hack | — | ◐ PARTLY: party, bag, battle, names from the cart, no DEX or GUIDE | Not yet |
@@ -233,6 +233,9 @@ Every change, one line each (a pull request that changes what the fork adds upda
   `gen_firered_hack_tables.py` (`LiquidCrystalGen.kt`). Its region map art isn't one MAP can draw yet.
 - **Emerald Wally Version** reads as Emerald on the desktop (its names, stats and wild tables are Emerald's, unchanged),
   without the GUIDE, since its trainers' teams are its own.
+- **Aesthetic Red gets a DEX** on the desktop: its 898 entries, pictures, stats and abilities read from the ROM
+  (`gamedata/gen3/records/aesthetic_red.toml`). A dex with no regional list (here and in Sword and Shield) no longer
+  shows a `(null)` toggle.
 - **Party icons past the first 411 creatures** now show in the hacks whose names come from the cart (Crestfall,
   Petalburg Dynasty and the like): the icon table is read up to the egg's entry.
 - **Blaze Black and Volt White read as themselves** on the desktop (not as Black / White): their own types and moves

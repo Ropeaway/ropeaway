@@ -2809,6 +2809,7 @@ private val NATIVE_PORT_AXPS1 by lazy {
 // gMonIconPaletteIndices 0x099B79E8 (11 refs; 1268 species, the icon table follows it), sItemIconTable 0x093C8100 (pool
 // 0x0809899C). Kanto's map and place names are retail's, drawn from the ROM (RomRegionMap).
 val NATIVE_AESTHETIC_RED = NATIVE_FIRERED_REV0.copy(
+    pokedex = POKEDEX_AESTHETIC_RED,
     // FOE TEAM: gEnemyParty at FireRed's address, as on Oops All Eevees! and Rhythm (CFRU leaves it in place).
     enemyParty = 0x0202402CL,
     itemDescs = vanillaItems(0x093C0000L),

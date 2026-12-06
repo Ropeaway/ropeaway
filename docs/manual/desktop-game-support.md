@@ -154,7 +154,7 @@ their row says so; the Game Boy carts say which tabs they get.
 | Ceruleum | 1.1.1, both builds | `PARTY`, `BAG`, `BATTLE` with the foe's team, place names |
 | RecordKeepers | 1.2.1 | `PARTY`, `BAG`, place names |
 | Oops All Eevees! | 1.3.2 | `PARTY`, `BAG`, `BATTLE` with the foe's team, place names |
-| Aesthetic Red | 1.1 Final | `PARTY`, `BAG`, `BATTLE` with the foe's team, place names (tables read from the ROM by `gen_cfru_tables.py`) |
+| Aesthetic Red | 1.1 Final | `PARTY`, `BAG`, `BATTLE` with the foe's team, `DEX`, place names (tables read from the ROM by `gen_cfru_tables.py`) |
 | Emerald, MWisBest's RTC + RNG fix | 1.0 | Everything Emerald gets: it's read as Emerald |
 | Amethyst | 1.4.3 as its download serves it now | Everything the other 1.4.3 build gets |
 | Quetzal | Alpha 9 v1, German v0.17 | Everything the English v1 gets, its names in English |

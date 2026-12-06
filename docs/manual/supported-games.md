@@ -103,7 +103,7 @@ names, and the battle where the hack has one the companion knows. They have no P
 | Pokémon Ceruleum | 1.1.1, both builds (party, bag, battle) |
 | Pokémon RecordKeepers | 1.2.1 (party, bag) |
 | Pokémon Oops All Eevees! | 1.3.2 (party, bag, battle) |
-| Pokémon Aesthetic Red | 1.1 Final (party, bag, battle, place names; desktop only) |
+| Pokémon Aesthetic Red | 1.1 Final (party, bag, battle, Pokédex, place names; desktop only) |
 | Pokémon Emerald with MWisBest's RTC + RNG fix | 1.0 (everything Emerald has) |
 | Pokémon Amethyst | 1.4.3 as its download serves it now (everything the other 1.4.3 has) |
 | Pokémon Heart and Soul, German patch | party, bag, battle, names read from the game |

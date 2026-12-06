@@ -55,7 +55,8 @@ static int shown_number(const struct pd_game* g, bool national, int nat) {
 
 static void title(struct pd_ui* ui, struct pd_canvas* c, const struct pd_game* g, const struct pd_snapshot* s,
                   const int* list, int n, bool national) {
-    bool one = !ui->dexSource && pd_dex_gb_count(g) > 0; // a Game Boy dex has the one list
+    // A Game Boy dex has the one list, and so does a hack with no regional dex (Sword and Shield, Aesthetic Red).
+    bool one = !ui->dexSource && (pd_dex_gb_count(g) > 0 || !g->cfg->regionName);
     int x = MARGIN, w = c->w - 2 * MARGIN - (one ? 0 : TOGGLE_W + 4);
     int f = pd_title_box(c, x, CONTENT_Y, w, TITLE_H, PD_TITLE_FILL);
     int ty = pd_text_y(CONTENT_Y, TITLE_H);
