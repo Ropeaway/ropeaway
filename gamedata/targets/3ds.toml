@@ -1009,11 +1009,11 @@ parts = ['ram', 'foes', 'icons', 'battle', 'engine']
 
 [config.super_emerald]
 name = 'SUPER_EMERALD'
-parts = ['ram', 'foes', 'icons', 'battle', 'engine']
+parts = ['ram', 'foes', 'icons', 'dex', 'battle', 'engine']
 
 [config.spirits_of_the_storm]
 name = 'SPIRITS_OF_THE_STORM'
-parts = ['ram', 'foes', 'icons', 'battle', 'engine']
+parts = ['ram', 'foes', 'icons', 'dex', 'battle', 'engine']
 
 [config.liquid_crystal]
 name = 'LIQUID_CRYSTAL'
