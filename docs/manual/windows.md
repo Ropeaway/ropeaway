@@ -217,10 +217,11 @@ its version when the file name has one at the left of the last row and how much
 of the companion it gets at the right. Every tile has these in the same places,
 so they line up across a row:
 
-- **`FULL`**: every companion tab, including the `DEX`, the `GUIDE` and the
-  foe's team in `BATTLE`.
-- **`PARTLY`**: the companion, with some of that missing. Press `X` on the game
-  and pick `COMPANION` to see what.
+- **`FULL`**: every companion tab, including the `DEX`, the `GUIDE` (with
+  `NEXT BOSS` and the people and items in `HERE`) and the foe's team in `BATTLE`.
+- **`PARTLY`**: the companion, with some of that missing (a hack whose `GUIDE`
+  has only its wild creatures is one). Press `X` on the game and pick
+  `COMPANION` to see what.
 - **`PLAY ONLY`**: the game runs, without a companion.
 
 Move with
