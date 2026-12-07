@@ -162,7 +162,7 @@ their row says so; the Game Boy carts say which tabs they get.
 | Team Rocket Dragonsden | 2026 3.1 (Spanish) | Everything 3.0.9 gets |
 | Heart and Soul | German patch | `PARTY`, `BAG`, `BATTLE` with the foe's team, place names, its names read from the game |
 | Petalburg Dynasty | 1.11.1 | `PARTY`, `BAG`, `BATTLE` with the foe's team, place names, its names read from the game |
-| Crestfall | 2.0.0 | `PARTY`, `BAG`, `BATTLE` with the foe's team, place names, its names read from the game |
+| Crestfall | 2.0.0, 2.1.0 | `PARTY`, `BAG`, `BATTLE` with the foe's team, place names, its names read from the game |
 | Super Emerald | expansion 1.18 build | `PARTY`, `BAG`, `DEX`, `GUIDE` (`HERE`, `WHERE IS` and `NEXT BOSS`), `BATTLE` with the foe's team, place names, its names read from the game |
 | Liquid Crystal | the build in circulation | `PARTY`, `BAG`, `DEX`, `GUIDE` (`HERE` and `WHERE IS`), `MAP` (its Kanto and Johto), `BATTLE` with the foe's team, place names |
 | Emerald Wally Version | the build in circulation | `PARTY`, `DEX`, `MAP`, `BAG`, `BATTLE` as Emerald has them, no `GUIDE` |
@@ -170,8 +170,8 @@ their row says so; the Game Boy carts say which tabs they get.
 | Mercury | DE Beta 28 | `PARTY`, `BAG`, `BATTLE` with the foe's team, place names, its names read from the game |
 | Clover | 1.3.3 | `PARTY`, `BAG`, `BATTLE` with the foe's team, `DEX`, place names |
 | Elysium | 2.5.0 Part A and Part B | `PARTY`, `BAG`, `BATTLE` with the foe's team, place names, `DEX` on Part A |
-| Crystal Advance Redux | 22-11-25 | `PARTY`, `BAG`, `BATTLE` with the foe's team, place names |
-| Rhythm | 1.4.0, 1.6.0 | `PARTY`, `BAG`, `BATTLE` with the foe's team, place names |
+| Crystal Advance Redux | 22-11-25, 6-12-26 | `PARTY`, `BAG`, `BATTLE` with the foe's team, place names |
+| Rhythm | 1.4.0, 1.6.0, 1.7.0 | `PARTY`, `BAG`, `BATTLE` with the foe's team, place names |
 | Epsilon Emerald | 1.0.0, 1.0.3 | `PARTY`, `BAG` (its own packed bag, TMs included), `BATTLE` with the foe's team, place names |
 | Blaze Black / Volt White (DS) | Drayano's releases (Black or White's header, rev 0, the title padded with spaces) | `PARTY`, `BAG`, `BATTLE`, `MAP`, `DEX` with the cart's own types and moves; no `GUIDE`, because its wild creatures and trainers are its own |
 | Red / Blue (GB) | German, French, Italian, Spanish (8 carts) | `PARTY`, `BAG`, `BATTLE`, `MAP`, the `GUIDE`, `DEX` progress (no Pokédex pages), each cart's own names |
