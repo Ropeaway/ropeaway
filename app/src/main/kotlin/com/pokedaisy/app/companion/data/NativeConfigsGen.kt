@@ -6683,7 +6683,7 @@ val NATIVE_TOURMALINE = NATIVE_EMERALD_RETAIL.copy(
     actionCursor = 0x02025114L,
     moveCursor = 0x02025118L,
     trainerCard = null,
-    pokedex = null,
+    pokedex = POKEDEX_TOURMALINE,
     guideTables = null,
 )
 
