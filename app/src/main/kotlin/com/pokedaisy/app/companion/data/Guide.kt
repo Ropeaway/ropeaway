@@ -178,6 +178,7 @@ enum class GuideId {
     SUPER_EMERALD,
     SPIRITS_OF_THE_STORM,
     LIQUID_CRYSTAL,
+    ELYSIUM,
     // Modern Emerald: Emerald's bosses, its own maps.
     MODERN_EMERALD,
     // Let's Go Pikachu and Eevee share their text and maps, not their wild Pokémon.
@@ -258,6 +259,7 @@ private fun wholeGuide(id: GuideId?): GameGuide? = when (id) {
     GuideId.SUPER_EMERALD -> GUIDE_SUPER_EMERALD
     GuideId.SPIRITS_OF_THE_STORM -> GUIDE_SPIRITS_OF_THE_STORM
     GuideId.LIQUID_CRYSTAL -> GUIDE_LIQUID_CRYSTAL
+    GuideId.ELYSIUM -> GUIDE_ELYSIUM
     GuideId.MODERN_EMERALD -> GUIDE_MODERN_EMERALD
     GuideId.ROCKET_EDITION -> GUIDE_ROCKET_EDITION
     GuideId.ASH_GRAY -> GUIDE_ASH_GRAY

@@ -6545,7 +6545,8 @@ val NATIVE_CRYSTAL_ADVANCE_REDUX_6_12_26 = NATIVE_CRYSTAL_ADVANCE_REDUX.copy(
 // rev 0's tables in place; Part B repointed entries, pictures, base stats, numbering, footprints, evolutions and TM learnsets
 // (their literal-pool words). HERE reads each part's own gWildMonHeaders over gMapGroups at rev 0's address.
 val NATIVE_ELYSIUM_A = NATIVE_ULTRA_VIOLET.copy(
-    // The fork: rev 0's POKéDEX tables in place (upstream's POKEDEX_ELYSIUM_A = Ultra Violet's); no GUIDE yet.
+    // The fork: rev 0's POKéDEX tables in place (upstream's POKEDEX_ELYSIUM_A = Ultra Violet's) and its own GUIDE tables.
+    guideTables = GUIDE_TABLES_ELYSIUM,
 )
 
 val NATIVE_ELYSIUM_B = NATIVE_ULTRA_VIOLET.copy(

@@ -33,6 +33,24 @@ val POKEDEX_AESTHETIC_RED: PokedexTables by lazy {
     )
 }
 
+// ---- gamedata/gen3/records/elysium.toml ----
+
+// Its GUIDE (GuideElysium.kt): rev 0's gTrainers, learnsets and gMapGroups in place (their literal-pool words), its own
+// gWildMonHeaders at 0x08AAB86C. Its items and gifts use flags up to 0x18FF; its GetFlagPointer is retail's, so flag N
+// sits at SaveBlock1 + 0xEE0 + N / 8 like any other: the 0x900+ ones past the flags array, read as one bank.
+val GUIDE_TABLES_ELYSIUM: GuideTables by lazy {
+    GuideTables(
+        trainers = 0x0823EAC8L,
+        learnsets = 0x0825D7B4L,
+        wildHeaders = 0x08AAB86CL,
+        mapGroups = 0x083526A8L,
+        probeTrainer = 1,
+        probeName = "APRIL",
+        guide = GuideId.ELYSIUM,
+        flagBanks = listOf(SaveBank(firstId = 0x900, sb1Off = 0x1000, count = 0x1000)),
+    )
+}
+
 // ---- gamedata/gen3/records/emerald.toml ----
 
 // Emerald's own item.c: gBagPockets[ITEMS_POCKET=0/BALLS_POCKET=1/
