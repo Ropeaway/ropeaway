@@ -30,11 +30,21 @@ struct pd_rom_text_desc {
     int speciesStride;     // 0 = 0x108
     int speciesNameOffset; // 0 = 0x2C
     int itemStride;        // 0 = 0x30
+    // The fixed-width kind (MERCURY) only; 0 = Mercury's own. Tourmaline keeps the same names but its own tables.
+    uint32_t statsBase;    // 0 = 0x0976DFBC
+    int statsStride;       // 0 = 28
+    uint32_t battleBase;   // 0 = 0x09E0326F
+    int battleStride;      // 0 = 12
+    int battlePowerOff;    // 0 = 1
+    int battleTypeOff;     // 0 = 2
+    int sectionsCount;     // != 0: gRegionMapEntries (8 bytes, the name's pointer at +4) from section 0, this many
+    uint32_t typeNamesBase; // != 0: 7-byte type names, typeNamesCount of them (else retail's and FAIRY at 23)
+    int typeNamesCount;
 };
 
 extern const struct pd_rom_text_desc pd_rom_text_crestfall, pd_rom_text_crestfall_v2_1_0, pd_rom_text_petalburg_dynasty, pd_rom_text_heart_and_soul_de,
     pd_rom_text_mercury, pd_rom_text_super_emerald,
-    pd_rom_text_spirits_of_the_storm, pd_rom_text_investigations;
+    pd_rom_text_spirits_of_the_storm, pd_rom_text_investigations, pd_rom_text_tourmaline;
 
 struct pd_config;
 

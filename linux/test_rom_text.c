@@ -124,6 +124,41 @@ static void mercury(void) {
   assert(cfg->text->typeNames[0] && cfg->text->typeNames[0] == pd_type_names[0]);
 }
 
+// Tourmaline: Mercury's fixed-width names with its own strides, Emerald's gRegionMapEntries and the cart's type names.
+static void tourmaline(void) {
+  const struct pd_rom_text_desc *d = &pd_rom_text_tourmaline;
+  memset(rom, 0, ROM_SIZE);
+  text(d->speciesBase + 498 * 11, "Emberhog");
+  uint32_t st = d->statsBase + 498 * 36;
+  at(st)[0] = 65, at(st)[6] = 10, at(st)[7] = 18, at(st)[0x10] = 31;
+  text(d->movesBase + 33 * 13, "Bump");
+  at(d->battleBase + 33 * 24)[2] = 40, at(d->battleBase + 33 * 24)[4] = 18;
+  text(d->itemsBase + 28 * 52, "Fizz Tonic");
+  put16(d->itemsBase + 28 * 52 + 0x0E, 28);
+  text(0x09F00000u, "Seaside Town");
+  put32(d->sectionsBase + 3 * 8 + 4, 0x09F00000u);
+  text(d->typeNamesBase + 18 * 7, "FAIRY");
+  text(d->typeNamesBase + 10 * 7, "FIRE");
+
+  struct pd_config base;
+  memset(&base, 0, sizeof base);
+  struct pd_game g = game("8879916a227b4ddc5bdc415ef3217cbf67d9e055");
+  const struct pd_config *cfg = pd_rom_text_config(&g, &base, d);
+  assert(cfg != &base && cfg->text);
+  g.cfg = cfg;
+  char buf[64];
+  assert(!strcmp(pd_species_name(&g, 498, buf, sizeof buf), "Emberhog"));
+  int t1, t2;
+  pd_species_type_pair(&g, 498, &t1, &t2);
+  assert(t1 == 10 && t2 == 18);
+  assert(pd_gender_ratio(&g, 498) == 31);
+  assert(!strcmp(pd_move_name(&g, 33, buf, sizeof buf), "Bump"));
+  assert(pd_move_power(&g, 33) == 40 && pd_move_type(&g, 33) == 18);
+  assert(!strcmp(cfg->text->items[28], "Fizz Tonic"));
+  assert(!strcmp(cfg->text->mapsecs[3], "Seaside Town"));
+  assert(!strcmp(pd_type_name(&g, 18), "FAIRY") && !strcmp(pd_type_name(&g, 10), "FIRE"));
+}
+
 static void charset(void) {
   char out[64];
   // "Bär", "Æ"-free European letters: B ä r, then É c o l e.
@@ -146,6 +181,7 @@ int main(void) {
   charset();
   expansion();
   mercury();
+  tourmaline();
   free(rom);
   puts("rom-text: ok");
   return 0;
