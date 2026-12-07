@@ -6645,7 +6645,12 @@ val NATIVE_TMT2 = NATIVE_EMERALD.copy(
 // 0x02024C3A, positions 0x02024C42 (retail's, 0xBCC up). Icons: gMonIconTable 0x08827AC8 (the egg's at 1317),
 // gMonIconPaletteIndices 0x088299D4, gMonIconPaletteTable 0x0882A284, gItemIconTable 0x088F0388; items 52 bytes, the
 // description's pointer at +0x18. Names from the cart (pd_rom_text.c's pd_rom_text_tourmaline). The battle menus' code is
-// its own (no one-press picks); its POKéDEX, GUIDE and TRAINER CARD tables moved, so those stay off.
+// its own, read live from gBattlerControllerFuncs 0x03004B30 in the starter's battle: HandleInputChooseAction 0x08077AE0,
+// HandleInputChooseMove 0x080785DC (the move menu open), WaitForMonSelection 0x0807A6B8 (the party menu open),
+// CompleteWhenChoseItem 0x0807A774 (retail's code word for word), HandleInputChooseTarget 0x08077E14 (retail's order:
+// the function after ChooseAction's small neighbour); gActionSelectionCursor 0x02025114 (1 after RIGHT),
+// gMoveSelectionCursor 0x02025118 (1 after RIGHT in the move menu), gPartyMenu 0x0203DE44 (pret's literal pools). Its
+// POKéDEX, GUIDE and TRAINER CARD tables moved, so those stay off.
 val NATIVE_TOURMALINE = NATIVE_EMERALD_RETAIL.copy(
     playerParty = 0x02025190L,
     playerPartyCount = 0x0202518DL,
@@ -6669,6 +6674,14 @@ val NATIVE_TOURMALINE = NATIVE_EMERALD_RETAIL.copy(
     monIconPaletteTable = 0x0882A284L,
     itemIconTable = 0x088F0388L,
     itemDescs = ItemDescTable(0x0883733CL, 52, 0x18, count = 829),
+    battlerControllerFuncs = 0x03004B30L,
+    handleInputChooseAction = 0x08077AE0L,
+    handleInputChooseMove = 0x080785DCL,
+    handleInputChooseTarget = 0x08077E14L,
+    completeWhenChoseItem = 0x0807A774L,
+    waitForMonSelection = 0x0807A6B8L,
+    actionCursor = 0x02025114L,
+    moveCursor = 0x02025118L,
     trainerCard = null,
     pokedex = null,
     guideTables = null,

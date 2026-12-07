@@ -11,7 +11,12 @@
 # 0x02024C3A, positions 0x02024C42 (retail's, 0xBCC up). Icons: gMonIconTable 0x08827AC8 (the egg's at 1317),
 # gMonIconPaletteIndices 0x088299D4, gMonIconPaletteTable 0x0882A284, gItemIconTable 0x088F0388; items 52 bytes, the
 # description's pointer at +0x18. Names from the cart (pd_rom_text.c's pd_rom_text_tourmaline). The battle menus' code is
-# its own (no one-press picks); its POKéDEX, GUIDE and TRAINER CARD tables moved, so those stay off.
+# its own, read live from gBattlerControllerFuncs 0x03004B30 in the starter's battle: HandleInputChooseAction 0x08077AE0,
+# HandleInputChooseMove 0x080785DC (the move menu open), WaitForMonSelection 0x0807A6B8 (the party menu open),
+# CompleteWhenChoseItem 0x0807A774 (retail's code word for word), HandleInputChooseTarget 0x08077E14 (retail's order:
+# the function after ChooseAction's small neighbour); gActionSelectionCursor 0x02025114 (1 after RIGHT),
+# gMoveSelectionCursor 0x02025118 (1 after RIGHT in the move menu), gPartyMenu 0x0203DE44 (pret's literal pools). Its
+# POKéDEX, GUIDE and TRAINER CARD tables moved, so those stay off.
 [config.tourmaline]
 base = 'emerald_retail'
 playerParty = 0x02025190
@@ -36,6 +41,14 @@ monIconPaletteIndices = 0x088299D4
 monIconPaletteTable = 0x0882A284
 itemIconTable = 0x088F0388
 itemDescs = { base = 0x0883733C, stride = 52, descOff = 0x18, count = 829 }
+battlerControllerFuncs = 0x03004B30
+handleInputChooseAction = 0x08077AE0
+handleInputChooseMove = 0x080785DC
+handleInputChooseTarget = 0x08077E14
+completeWhenChoseItem = 0x0807A774
+waitForMonSelection = 0x0807A6B8
+actionCursor = 0x02025114
+moveCursor = 0x02025118
 trainerCard = 'none'
 pokedex = 'none'
 guideTables = 'none'

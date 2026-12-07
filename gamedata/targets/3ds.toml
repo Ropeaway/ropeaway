@@ -395,8 +395,8 @@ values = { partyMenu = 0x0203CFD4, pokemonStoragePtr = 0x03005D94 }
 
 [config.tourmaline]
 name = 'TOURMALINE'
-parts = ['ram', 'foes', 'icons', 'engine', 'boxes']
-values = { pokemonStoragePtr = 0x03004B64 }
+parts = ['ram', 'foes', 'icons', 'battle', 'engine', 'boxes']
+values = { partyMenu = 0x0203DE44, pokemonStoragePtr = 0x03004B64 }
 
 # plorpOS's Linux port: the hacks, as their records reach gen3/records/c_hacks.toml. Emerald Legacy v1.1.4: retail's
 # structs with its own addresses, its own TrainerMon (guideTables.trainerMon).

@@ -1558,7 +1558,7 @@ static const struct pd_config PD_CONFIG_EMERALD_EXTENDED_CUT = {
     .text = &pd_text_emerald_extended_cut,
 };
 
-// gamedata/gen3/hacks/tourmaline.toml: tourmaline (ram, foes, icons, engine, boxes)
+// gamedata/gen3/hacks/tourmaline.toml: tourmaline (ram, foes, icons, battle, engine, boxes)
 static const struct pd_config PD_CONFIG_TOURMALINE = {
     .itemDescs = &(const struct pd_item_descs){ .base = 142832444, .stride = 52, .descOff = 24, .count = 829, .idOff = -1 },
     .playerParty = 0x02025190,
@@ -1625,6 +1625,16 @@ static const struct pd_config PD_CONFIG_TOURMALINE = {
     .monIconPalettes = 0,
     .dexPalettes = 0,
     .monPalettes = 0,
+    .inBattleOff = 0x439,
+    .battlerControllerFuncs = 0x03004B30,
+    .handleInputChooseAction = 0x08077AE0,
+    .handleInputChooseMove = 0x080785DC,
+    .handleInputChooseTarget = 0x08077E14,
+    .completeWhenChoseItem = 0x0807A774,
+    .waitForMonSelection = 0x0807A6B8,
+    .actionCursor = 0x02025114,
+    .moveCursor = 0x02025118,
+    .partyMenu = 0x0203DE44,
     .monStride = 100,
     .saveBlock1PosOff = 0,
     .playerGenderOff = 8,
