@@ -3,7 +3,7 @@
 # Pokémon Adventure Red Chapter (33,555,563 bytes: 32 MB and a tail; FireRed 1.0 rev 0 edited in place, sha1 b787edeb…):
 # rev 0's RAM and battle handlers; species to 1459 (forms past the National Dex), moves to 495, its own gItems
 # (0x0949EC58), item and mon icon tables, icon palettes and front-pic palettes, all where rev 0's literal pools now point
-# (gen_cfru_tables.py adventure_red). No DEX or GUIDE yet.
+# (gen_cfru_tables.py adventure_red). Its DEX and GUIDE: gamedata/gen3/records/adventure_red.toml.
 [config.adventure_red]
 base = 'firered_rev0'
 pokemonStoragePtr = 0x03005010
@@ -14,8 +14,8 @@ monIconPaletteIndices = 0x0961FC54
 monIconPaletteTable = 0x0894FE80
 itemIconTable = 0x094A38D4
 monPalettes = 0x096152C4
-pokedex = 'none'
-guideTables = 'none'
+pokedex = 'POKEDEX_ADVENTURE_RED'
+guideTables = 'GUIDE_TABLES_ADVENTURE_RED'
 actionCursor = 0x02023FF8
 moveCursor = 0x02023FFC
 enemyParty = { from = 'firered_rev1' }

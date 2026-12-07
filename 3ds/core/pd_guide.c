@@ -74,6 +74,7 @@ const struct pd_guide* pd_guide_for(const struct pd_game* g) {
     case PD_GUIDE_TOURMALINE: return &pd_guide_tourmaline;
     case PD_GUIDE_MU_MAGMA: return &pd_guide_mu_magma;
     case PD_GUIDE_GEN3_EVOLVED_V1_1_3: return &pd_guide_gen3_evolved_v1_1_3;
+    case PD_GUIDE_ADVENTURE_RED: return &pd_guide_adventure_red;
     case PD_GUIDE_TEAM_ROCKET_JJ: return &pd_guide_team_rocket_jj;
     case PD_GUIDE_SORS: return &pd_guide_sors;
     case PD_GUIDE_SAIPH_2: return &pd_guide_saiph_2;
@@ -132,6 +133,7 @@ const struct pd_area_thing* pd_areas_for(const struct pd_game* g, int* count) {
     case PD_GUIDE_TOURMALINE: *count = pd_areas_tourmaline_count; return pd_areas_tourmaline;
     case PD_GUIDE_MU_MAGMA: *count = pd_areas_mu_magma_count; return pd_areas_mu_magma;
     case PD_GUIDE_GEN3_EVOLVED_V1_1_3: *count = pd_areas_gen3_evolved_v1_1_3_count; return pd_areas_gen3_evolved_v1_1_3;
+    case PD_GUIDE_ADVENTURE_RED: *count = pd_areas_adventure_red_count; return pd_areas_adventure_red;
     case PD_GUIDE_TEAM_ROCKET_JJ: *count = pd_areas_team_rocket_jj_count; return pd_areas_team_rocket_jj;
     case PD_GUIDE_SORS: *count = pd_areas_sors_count; return pd_areas_sors;
     case PD_GUIDE_SAIPH_2: *count = pd_areas_saiph_2_count; return pd_areas_saiph_2;
