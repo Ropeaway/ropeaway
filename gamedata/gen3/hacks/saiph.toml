@@ -1,0 +1,22 @@
+# Gen 3 configs (hacks). The format and the commands: gamedata/README.md.
+
+# Pokémon Saiph (32 MB, FireRed 1.0 rev 0 edited in place, sha1 4778d1ac…): rev 0's RAM (every RAM word of rev 0's literal
+# pools holds there too, gPokemonStoragePtr's 23 included) and battle handlers; its tables where rev 0's literal pools now
+# point: species to 824 (gen_cfru_tables.py saiph), a battle engine's moves (gBattleMoves 0x08900000, names 0x08901800),
+# its own icon tables and front-pic palettes. No DEX or GUIDE yet.
+[config.saiph]
+base = 'firered_rev0'
+pokemonStoragePtr = 0x03005010
+pcStorage = 'PLAIN_PC_STORAGE'
+itemDescs = { preset = 'vanilla', base = 0x083DB028 }
+monIconTable = 0x088B3110
+monIconPaletteIndices = 0x088B4100
+monPalettes = 0x0881BD74
+pokedex = 'none'
+guideTables = 'none'
+actionCursor = 0x02023FF8
+moveCursor = 0x02023FFC
+enemyParty = { from = 'firered_rev1' }
+battlerPartyIndexes = { from = 'firered_rev1' }
+battleStructPtr = { from = 'firered_rev1' }
+monToSwitchIntoOff = { from = 'firered_rev1' }

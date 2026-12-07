@@ -2800,6 +2800,31 @@ private val NATIVE_PORT_AXPS1 by lazy {
     )
 }
 
+// ---- gamedata/gen3/hacks/adventure_red.toml ----
+
+// Pokémon Adventure Red Chapter (33,555,563 bytes: 32 MB and a tail; FireRed 1.0 rev 0 edited in place, sha1 b787edeb…):
+// rev 0's RAM and battle handlers; species to 1459 (forms past the National Dex), moves to 495, its own gItems
+// (0x0949EC58), item and mon icon tables, icon palettes and front-pic palettes, all where rev 0's literal pools now point
+// (gen_cfru_tables.py adventure_red). No DEX or GUIDE yet.
+val NATIVE_ADVENTURE_RED = NATIVE_FIRERED_REV0.copy(
+    pokemonStoragePtr = 0x03005010L,
+    pcStorage = PLAIN_PC_STORAGE,
+    itemDescs = vanillaItems(0x0949EC58L),
+    monIconTable = 0x0961E580L,
+    monIconPaletteIndices = 0x0961FC54L,
+    monIconPaletteTable = 0x0894FE80L,
+    itemIconTable = 0x094A38D4L,
+    monPalettes = 0x096152C4L,
+    pokedex = null,
+    guideTables = null,
+    actionCursor = 0x02023FF8L,
+    moveCursor = 0x02023FFCL,
+    enemyParty = NATIVE_FIRERED_REV1.enemyParty,
+    battlerPartyIndexes = NATIVE_FIRERED_REV1.battlerPartyIndexes,
+    battleStructPtr = NATIVE_FIRERED_REV1.battleStructPtr,
+    monToSwitchIntoOff = NATIVE_FIRERED_REV1.monToSwitchIntoOff,
+)
+
 // ---- gamedata/gen3/hacks/aesthetic_red.toml ----
 
 // Pokémon Aesthetic Red v1.1 Final (2025-12-30; 32 MB, a patch over FireRed 1.0 rev 0, sha1 df958f9d…): a visual and musical
@@ -5562,6 +5587,47 @@ val NATIVE_ROWE = NATIVE_EMERALD.copy(
     guideTables = GUIDE_TABLES_ROWE,
 )
 
+// ---- gamedata/gen3/hacks/saiph.toml ----
+
+// Pokémon Saiph (32 MB, FireRed 1.0 rev 0 edited in place, sha1 4778d1ac…): rev 0's RAM (every RAM word of rev 0's literal
+// pools holds there too, gPokemonStoragePtr's 23 included) and battle handlers; its tables where rev 0's literal pools now
+// point: species to 824 (gen_cfru_tables.py saiph), a battle engine's moves (gBattleMoves 0x08900000, names 0x08901800),
+// its own icon tables and front-pic palettes. No DEX or GUIDE yet.
+val NATIVE_SAIPH = NATIVE_FIRERED_REV0.copy(
+    pokemonStoragePtr = 0x03005010L,
+    pcStorage = PLAIN_PC_STORAGE,
+    itemDescs = vanillaItems(0x083DB028L),
+    monIconTable = 0x088B3110L,
+    monIconPaletteIndices = 0x088B4100L,
+    monPalettes = 0x0881BD74L,
+    pokedex = null,
+    guideTables = null,
+    actionCursor = 0x02023FF8L,
+    moveCursor = 0x02023FFCL,
+    enemyParty = NATIVE_FIRERED_REV1.enemyParty,
+    battlerPartyIndexes = NATIVE_FIRERED_REV1.battlerPartyIndexes,
+    battleStructPtr = NATIVE_FIRERED_REV1.battleStructPtr,
+    monToSwitchIntoOff = NATIVE_FIRERED_REV1.monToSwitchIntoOff,
+)
+
+// ---- gamedata/gen3/hacks/saiph_2.toml ----
+
+// Pokémon Saiph 2 (32 MB, CFRU with DPE on FireRed 1.0 rev 0, sha1 3e6a338a…): Aesthetic Red's layout. Rev 0's RAM; species
+// to 1267, moves to 895, gItems 0x093C0000 (gen_cfru_tables.py saiph_2), its own icon tables where rev 0's literal pools
+// now point. No DEX or GUIDE yet, and no PC boxes (CFRU's boxes past FireRed's).
+val NATIVE_SAIPH_2 = NATIVE_FIRERED_REV0.copy(
+    enemyParty = 0x0202402CL,
+    itemDescs = vanillaItems(0x093C0000L),
+    monIconTable = 0x099B6C2CL,
+    monIconPaletteIndices = 0x099B6738L,
+    itemIconTable = 0x093C8100L,
+    monPalettes = 0x099C6B4CL,
+    pokedex = null,
+    guideTables = null,
+    actionCursor = 0x02023FF8L,
+    moveCursor = 0x02023FFCL,
+)
+
 // ---- gamedata/gen3/hacks/seaglass.toml ----
 
 // Emerald Seaglass v3.0 - BPEE, exactly 16 MB (so Poller.detect()'s >16 MB
@@ -5675,6 +5741,28 @@ val NATIVE_EMERALD_SEAGLASS = NATIVE_EMERALD.copy(
     waitForMonSelection = 0x0805F34DL,
     handleInputChooseTarget = 0x0805CF85L,
     pokedex = POKEDEX_EMERALD_SEAGLASS,
+)
+
+// ---- gamedata/gen3/hacks/sors.toml ----
+
+// Pokémon Sors (32 MB, FireRed 1.0 rev 0 edited in place, sha1 3c64d4ac…): Saiph's maker's engine. Rev 0's RAM and battle
+// handlers; species to 1176 (numbered placeholders between), moves to 510, the ECLIPSE type at 9 (gen_cfru_tables.py sors),
+// its own icon tables and front-pic palettes. No DEX or GUIDE yet.
+val NATIVE_SORS = NATIVE_FIRERED_REV0.copy(
+    pokemonStoragePtr = 0x03005010L,
+    pcStorage = PLAIN_PC_STORAGE,
+    itemDescs = vanillaItems(0x083DB028L),
+    monIconTable = 0x09AD93A8L,
+    monIconPaletteIndices = 0x09ADA668L,
+    monPalettes = 0x09A13E78L,
+    pokedex = null,
+    guideTables = null,
+    actionCursor = 0x02023FF8L,
+    moveCursor = 0x02023FFCL,
+    enemyParty = NATIVE_FIRERED_REV1.enemyParty,
+    battlerPartyIndexes = NATIVE_FIRERED_REV1.battlerPartyIndexes,
+    battleStructPtr = NATIVE_FIRERED_REV1.battleStructPtr,
+    monToSwitchIntoOff = NATIVE_FIRERED_REV1.monToSwitchIntoOff,
 )
 
 // ---- gamedata/gen3/hacks/soulgold.toml ----
@@ -6192,6 +6280,24 @@ val NATIVE_TEAM_ROCKET_V3_1 = NATIVE_TEAM_ROCKET_V3.copy(
     itemIconTable = 0x088D1810L, // gItemsInfo[0].iconPic
     pokedex = POKEDEX_TEAM_ROCKET_V3_1,
     guideTables = GUIDE_TABLES_TEAM_ROCKET_V3_1,
+)
+
+// ---- gamedata/gen3/hacks/team_rocket_jj.toml ----
+
+// Pokémon Team Rocket: Jessie & James (16 MB, FireRed 1.0 rev 0 edited in place, sha1 4ce89980…): rev 0's RAM and tables
+// (its species are FireRed's; moves and items renamed in mixed case and 22 map sections renamed, gen_cfru_tables.py
+// team_rocket_jj). Its wild table (0x08A6017C) and map groups (0x0871A554) moved, so no GUIDE yet; no DEX yet.
+val NATIVE_TEAM_ROCKET_JJ = NATIVE_FIRERED_REV0.copy(
+    pokemonStoragePtr = 0x03005010L,
+    pcStorage = PLAIN_PC_STORAGE,
+    pokedex = null,
+    guideTables = null,
+    actionCursor = 0x02023FF8L,
+    moveCursor = 0x02023FFCL,
+    enemyParty = NATIVE_FIRERED_REV1.enemyParty,
+    battlerPartyIndexes = NATIVE_FIRERED_REV1.battlerPartyIndexes,
+    battleStructPtr = NATIVE_FIRERED_REV1.battleStructPtr,
+    monToSwitchIntoOff = NATIVE_FIRERED_REV1.monToSwitchIntoOff,
 )
 
 // ---- gamedata/gen3/hacks/tmt2.toml ----

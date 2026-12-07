@@ -194,6 +194,92 @@ GAMES = {
                     items={1: "Master Ball", 13: "Potion"},
                     mapsecs={}),
     ),
+    # The FireRed hacks Ayon added on 2026-12-07, each FireRed 1.0 edited in place: rev 0's RAM (every RAM word of rev 0's
+    # literal pools holds there too), their tables where rev 0's literal pools now point. Saiph 2 is CFRU with DPE (Aesthetic
+    # Red's layout); Saiph, Sors and Adventure Red Chapter keep a battle engine's gBattleMoves at 0x08900000 and 13-byte
+    # names at 0x08901800 (Gaia's), with species tables of their own.
+    "saiph": dict(
+        suffix="Saiph",
+        label="Pokemon Saiph",
+        sha1="4778d1ac3f3a95922b4e0b0645a2f4c8ad03a146",
+        species_names=0x0880D260, species_max=825,
+        base_stats=0x0880FE34,
+        move_names=0x08901800, move_name_len=13, battle_moves=0x08900000, moves_max=485,
+        items=0x083DB028, items_max=375,
+        gender=True,
+        map_names=0x083F1CAC,
+        checks=dict(species={1: "Bulbasaur", 25: "Pikachu", 152: "Chikorita", 824: "Diancie-M"},
+                    types={1: (12, 3), 4: (10, 10)},
+                    moves={1: ("Pound", 0, 40), 33: ("Tackle", 0, 50), 485: ("Assurance", 17, 60)},
+                    items={1: "Master Ball", 13: "Potion"},
+                    mapsecs={0x58: "Bydan Town", 0x59: "Chargy City"}),
+    ),
+    "saiph_2": dict(
+        suffix="Saiph2",
+        label="Pokemon Saiph 2",
+        sha1="3e6a338a58976f8798cb0f5d32df1cb1124bc8c6",
+        species_names=0x096183D0, species_max=1268,
+        base_stats=0x09977588,
+        move_names=0x094B2E04, move_name_len=13, battle_moves=0x094C01A4, moves_max=895,
+        items=0x093C0000, items_max=2000, item_skip="Free Space",
+        gender=True,
+        map_names=0x083F1CAC,
+        checks=dict(species={1: "Bulbasaur", 25: "Pikachu", 152: "Chikorita", 1267: "Urshifu"},
+                    types={1: (12, 3), 4: (10, 10)},
+                    moves={1: ("Pound", 0, 40), 33: ("Tackle", 0, 40), 895: ("Rapid Flow", 11, 10)},
+                    items={1: "Master Ball", 13: "Potion"},
+                    mapsecs={0x58: "Marrgon City", 0x59: "Fillbur Isle"}),
+    ),
+    "sors": dict(
+        suffix="Sors",
+        label="Pokemon Sors",
+        sha1="3c64d4ac7a4f37c4da4117baa67671549b0d205a",
+        species_names=0x09A029E8, species_max=1177, skip_numeric=True,
+        base_stats=0x09A05D78,
+        move_names=0x08901800, move_name_len=13, battle_moves=0x08900000, moves_max=510,
+        items=0x083DB028, items_max=375,
+        gender=True,
+        map_names=0x083F1CAC,
+        checks=dict(species={1: "Bulbasaur", 25: "Pikachu", 152: "Chikorita", 1176: "Gible-E"},
+                    types={1: (12, 3), 4: (10, 10)},
+                    moves={1: ("Pound", 0, 40), 33: ("Tackle", 0, 40), 510: ("FlyNew", 2, 90)},
+                    items={1: "Master Ball", 13: "Potion"},
+                    mapsecs={0x58: "Inizio Isle", 0x59: "Lancio Town"}),
+    ),
+    "adventure_red": dict(
+        suffix="AdventureRed",
+        label="Pokemon Adventure Red Chapter",
+        sha1="b787edeb95f8b606ff33caaab3b257f24db6825c",
+        species_names=0x08804F84, species_max=1460,
+        base_stats=0x09603FA4,
+        move_names=0x08901800, move_name_len=13, battle_moves=0x08900000, moves_max=495,
+        items=0x0949EC58, items_max=2000,
+        gender=True,
+        map_names=0x083F1CAC,
+        checks=dict(species={1: "Bulbasaur", 25: "Pikachu", 152: "Chikorita", 1459: "Venusaur Y"},
+                    types={1: (12, 3), 4: (10, 10)},
+                    moves={1: ("Pound", 0, 40), 33: ("Tackle", 0, 50), 495: ("Evil Glance", 3, 80)},
+                    items={1: "Master Ball", 13: "Potion"},
+                    mapsecs={0x58: "Pallet Town", 0x59: "Viridian City"}),
+    ),
+    # Team Rocket: Jessie & James (16 MB): retail rev 0's own tables in place (species unchanged; moves and items renamed
+    # in mixed case, 22 map sections renamed: Johto's).
+    "team_rocket_jj": dict(
+        suffix="TeamRocketJJ",
+        label="Pokemon Team Rocket Jessie and James",
+        sha1="4ce89980f030d1923be73a24a690368dd241cf51",
+        species_names=0x08245EE0, species_max=412,
+        base_stats=0x08254784,
+        move_names=0x08247094, move_name_len=13, battle_moves=0x08250C04, moves_max=354,
+        items=0x083DB028, items_max=375,
+        gender=True,
+        map_names=0x083F1CAC,
+        checks=dict(species={1: "BULBASAUR", 25: "PIKACHU"},
+                    types={1: (12, 3), 4: (10, 10)},
+                    moves={1: ("Pound", 0, 40), 33: ("Tackle", 0, 35), 354: ("Psycho Boost", 14, 140)},
+                    items={1: "Master Ball", 13: "Potion"},
+                    mapsecs={0x58: "PALLET TOWN"}),
+    ),
 }
 
 
@@ -230,7 +316,7 @@ def main():
     names = {}
     for i in range(1, g["species_max"]):
         n = rom.text(g["species_names"] + 11 * i, 11)
-        if n and not n.startswith("?"):
+        if n and not n.startswith("?") and not (g.get("skip_numeric") and n.isdigit()):
             names[i] = n
     for i, n in checks["species"].items():
         assert names.get(i) == n, (i, names.get(i), n)
