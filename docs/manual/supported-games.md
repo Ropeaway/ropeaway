@@ -119,6 +119,7 @@ names, and the battle where the hack has one the companion knows. They have no P
 | Pokémon Sors | the build in circulation (party, bag, battle, place names) |
 | Pokémon Adventure Red Chapter | the build in circulation (party, bag, battle, place names) |
 | Pokémon Team Rocket: Jessie & James | the build in circulation (party, bag, battle, place names) |
+| Pokémon RiverTeal | the build in circulation (party, bag, dex, trainer card, battle, place names) |
 | Pokémon Emerald Wally Version | the build in circulation (everything Emerald has but the guide) |
 | Pokémon Spirits of the Storm | the expansion 1.13.1 build (party, bag, dex, guide, battle, names read from the game) |
 | Pokémon Mercury | DE Beta 28 (party, bag, battle, names read from the game) |
