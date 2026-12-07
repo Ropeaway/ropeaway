@@ -1,0 +1,10 @@
+# Ruby Destiny's GUIDE (GuideRubyDestiny.kt), HERE and WHERE IS: Ruby rev 1's gTrainers (the probe, 265 ROXANNE) and
+# level-up pointers in place, its own gWildMonHeaders 0x08857140 (105 headers; no literal points there: its wild code
+# is hooked) and gMapGroups 0x0880B5E8 (29 groups). Ruby's SaveBlock1 flags and vars.
+[record.GUIDE_TABLES_RUBY_DESTINY]
+schema = 'gen3_guide'
+base = 'GUIDE_TABLES_RUBY'
+kotlin = false
+wildHeaders = 0x08857140
+mapGroups = 0x0880B5E8
+guide = 'GuideId.RUBY_DESTINY'

@@ -425,7 +425,7 @@ records = { items = 'FIELD_ITEMS_PORTS_AXVE0' }
 
 [config.ruby_destiny]
 name = 'RUBY_DESTINY'
-parts = ['ram', 'foes', 'icons', 'dex', 'battle', 'engine', 'boxes', 'dexsec']
+parts = ['ram', 'foes', 'icons', 'dex', 'guide', 'battle', 'engine', 'boxes', 'dexsec']
 
 [config.light_platinum]
 name = 'LIGHT_PLATINUM'
