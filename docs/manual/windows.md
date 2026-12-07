@@ -544,9 +544,10 @@ click or hold), pick an `EMPTY` slot and `START A NEW GAME`. Your finished save
 goes to its slot as it is, and the game starts from the beginning.
 
 Each slot shows what's known of its save: badges, how many Pokemon are in the
-party and the play time, and under the list where you were, the next boss, how
-many you've caught, your top level, `HALL OF FAME` once you've beaten the
-champion, and when you last played. A game's companion fills this in when you
+party and the play time, and on the line under it the trainer's name and
+`LAST PLAYED` with the day and time. Under the list: where you were, the next
+boss, how many you've caught, your top level and `HALL OF FAME` once you've
+beaten the champion. A game's companion fills this in when you
 leave the game; a Gen 3 retail save is read straight from the file too. A slot
 with nothing known says `SAVED`.
 
