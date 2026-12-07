@@ -172,6 +172,7 @@ their row says so; the Game Boy carts say which tabs they get.
 | Adventure Red Chapter | the build in circulation | `PARTY`, `BAG`, `BATTLE` with the foe's team, place names |
 | Team Rocket: Jessie & James | the build in circulation | `PARTY`, `BAG`, `BATTLE` with the foe's team, place names |
 | RiverTeal | the build in circulation | `PARTY`, `BAG`, `DEX`, the trainer card, `BATTLE` with the foe's team, place names |
+| Emerald Extended Cut | the build in circulation | `PARTY`, `BAG`, `BATTLE` with the foe's team, place names |
 | Ruby Destiny | the build in circulation | `PARTY`, `BAG`, `DEX`, `BATTLE` with the foe's team, place names |
 | Light Platinum | the build in circulation | `PARTY`, `BAG`, `BATTLE` with the foe's team, its own names |
 | Dreams | 1.5.3 | `PARTY`, `BAG`, `BATTLE` with the foe's team, place names |

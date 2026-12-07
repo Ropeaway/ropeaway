@@ -187,6 +187,7 @@ Game Boy, Game Boy Color, GBA or DS game still plays, as `PLAY ONLY`.
 | Adventure Red Chapter | the build in circulation | GBA | ROM hack | — | ◐ PARTLY: party, bag, battle, names, place names, no DEX or GUIDE | Not yet |
 | Team Rocket: Jessie & James | the build in circulation | GBA | ROM hack | — | ◐ PARTLY: party, bag, battle, names, place names, no DEX or GUIDE | Not yet |
 | RiverTeal | the build in circulation | GBA | ROM hack | — | ◐ PARTLY: party, bag, battle, dex, card, place names, no GUIDE | Not yet |
+| Emerald Extended Cut | the build in circulation | GBA | ROM hack | — | ◐ PARTLY: party, bag, battle, names, place names, no DEX or GUIDE | Not yet |
 | Ruby Destiny | the build in circulation | GBA | ROM hack | — | ◐ PARTLY: party, bag, battle, dex, Ruby's names, no GUIDE | Not yet |
 | Light Platinum | the build in circulation | GBA | ROM hack | — | ◐ PARTLY: party, bag, battle, its own names, no DEX or GUIDE | Not yet |
 | Dreams | 1.5.3 | GBA | ROM hack | — | ◐ PARTLY: party, bag, battle, names, place names, no DEX or GUIDE | Not yet |
@@ -276,6 +277,9 @@ Every change, one line each (a pull request that changes what the fork adds upda
 - **Ruby Destiny and Light Platinum read as themselves** on the desktop, not as retail Ruby: their headers say Ruby,
   so they used to get Ruby's GUIDE, FLY spots and field items, which aren't theirs. Light Platinum shows its own names,
   types, moves and items (`gen_emerald_inplace_tables.py light_platinum`).
+- **Emerald Extended Cut gets the companion** on the desktop: party, bag, battle with the foe's team and place names (its
+  Johto routes included). It is Emerald rebuilt with its tables moved, so its RAM and tables were found by matching its
+  code to Emerald's and checked in a new game played headless.
 - **RiverTeal gets the companion** on the desktop: it is Emerald edited in place, so Emerald's reading with its own
   place names, items and move changes laid over (`gen_emerald_inplace_tables.py`). Its DEX is Emerald's; no GUIDE yet,
   and no FLY, field items or trade evolutions, which are Hoenn's.

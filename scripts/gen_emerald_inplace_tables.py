@@ -51,6 +51,15 @@ GAMES = {
         checks=dict(species={252: "Turtwig", 411: "Reshiram"}, moves={148: ("Lava Surf", 10, 95)},
                     items={1: "Master Ball", 13: "Potion"}, sections={}),
     ),
+    # Pokemon Emerald Extended Cut (32 MB, BPEE): retail Emerald rebuilt from the decomp with agbcc, its RAM retail's
+    # (functions matched into retail by pret's symbols), its tables moved: each found the same way.
+    "emerald_extended_cut": dict(
+        label="Pokemon Emerald Extended Cut", suffix="EmeraldExtendedCut", out="EmeraldExtendedCutGen.kt", retail="emerald",
+        sha1="1cba8678",
+        at=dict(species=0x08355840, base_stats=0x0835D684, move_names=0x083569F4, battle_moves=0x08359B4C,
+                items=0x088F9C6C, sections=0x08917E0C),
+        checks=dict(species={}, moves={}, items={272: "Skateboard"}, sections={130: "Mt. Silver", 99: "Route 26"}),
+    ),
 }
 
 

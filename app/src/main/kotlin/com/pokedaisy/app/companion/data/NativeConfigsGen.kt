@@ -3366,6 +3366,35 @@ val NATIVE_ELITE_REDUX_V2_65_3B = NATIVE_ELITE_REDUX_V2_65_4_1B.copy(
     guideTables = GUIDE_TABLES_ELITE_REDUX_V2_65_3B,
 )
 
+// ---- gamedata/gen3/hacks/emerald_extended_cut.toml ----
+
+// Pokémon Emerald Extended Cut (32 MB, BPEE, sha1 1cba8678…): retail Emerald rebuilt from the decomp with agbcc, Johto's
+// routes added. Its functions match retail's byte for byte (pret's symbols), so its RAM was read from their literal
+// pools: retail's for the party, the save pointers, gMain and the battle, gMapHeader 0x020373A8 / gObjectEvents
+// 0x020373E0 (0x90 up), gBagPockets 0x02039EE4 and gPartyMenu 0x0203CFD4 (0x10C up). Checked in a new game played
+// headless (retail Emerald's save resets it): the field's map header, a givemon + setwildbattle script through
+// ScriptContext_SetupScript 0x0809CDD9 (the party, gBattleMons of both sides). Its tables moved: names from
+// gen_emerald_inplace_tables.py emerald_extended_cut, icons and the battle menus' code found the same way. Its
+// POKéDEX, GUIDE and TRAINER CARD tables moved too, so those stay off.
+val NATIVE_EMERALD_EXTENDED_CUT = NATIVE_EMERALD_RETAIL.copy(
+    itemDescs = vanillaItems(0x088F9C6CL),
+    objectEvents = 0x020373E0L,
+    mapHeader = 0x020373A8L,
+    bagPockets = 0x02039EE4L,
+    monIconTable = 0x088F1E40L,
+    monIconPaletteIndices = 0x088F2520L,
+    monIconPaletteTable = 0x088F26D8L,
+    itemIconTable = 0x0898B6FCL,
+    handleInputChooseAction = 0x080577C8L,
+    handleInputChooseMove = 0x08057E3CL,
+    completeWhenChoseItem = 0x08059B20L,
+    waitForMonSelection = 0x08059A68L,
+    handleInputChooseTarget = 0x08057A64L,
+    trainerCard = null,
+    pokedex = null,
+    guideTables = null,
+)
+
 // ---- gamedata/gen3/hacks/emerald_kaizo.toml ----
 
 // Pokémon Glazed 9.2.0 - BPEE, 32 MB, an in-place binary edit of retail
