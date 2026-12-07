@@ -122,6 +122,8 @@ names, and the battle where the hack has one the companion knows. They have no P
 | Pokémon RiverTeal | the build in circulation (party, bag, dex, trainer card, battle, place names) |
 | Pokémon Ruby Destiny | the build in circulation (party, bag, dex, battle, place names) |
 | Pokémon Light Platinum | the build in circulation (party, bag, battle, its own names) |
+| Pokémon Dreams | 1.5.3 (party, bag, battle, place names) |
+| Pokémon Crown | Beta 1 v9 (party, bag, dex, battle, place names) |
 | Pokémon Emerald Wally Version | the build in circulation (everything Emerald has but the guide) |
 | Pokémon Spirits of the Storm | the expansion 1.13.1 build (party, bag, dex, guide, battle, names read from the game) |
 | Pokémon Mercury | DE Beta 28 (party, bag, battle, names read from the game) |

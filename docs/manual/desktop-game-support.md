@@ -173,6 +173,8 @@ their row says so; the Game Boy carts say which tabs they get.
 | RiverTeal | the build in circulation | `PARTY`, `BAG`, `DEX`, the trainer card, `BATTLE` with the foe's team, place names |
 | Ruby Destiny | the build in circulation | `PARTY`, `BAG`, `DEX`, `BATTLE` with the foe's team, place names |
 | Light Platinum | the build in circulation | `PARTY`, `BAG`, `BATTLE` with the foe's team, its own names |
+| Dreams | 1.5.3 | `PARTY`, `BAG`, `BATTLE` with the foe's team, place names |
+| Crown | Beta 1 v9 | `PARTY`, `BAG`, `DEX`, `BATTLE` with the foe's team, place names |
 | Emerald Wally Version | the build in circulation | `PARTY`, `DEX`, `MAP`, `BAG`, `BATTLE` as Emerald has them, no `GUIDE` |
 | Spirits of the Storm | expansion 1.13.1 build | `PARTY`, `BAG`, `DEX`, `GUIDE` (`HERE` and `WHERE IS`), `BATTLE` with the foe's team, place names, its names read from the game |
 | Mercury | DE Beta 28 | `PARTY`, `BAG`, `BATTLE` with the foe's team, place names, its names read from the game |
