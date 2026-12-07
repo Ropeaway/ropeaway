@@ -429,7 +429,7 @@ parts = ['ram', 'foes', 'icons', 'dex', 'battle', 'engine', 'boxes', 'dexsec']
 
 [config.light_platinum]
 name = 'LIGHT_PLATINUM'
-parts = ['ram', 'foes', 'icons', 'battle', 'engine', 'boxes']
+parts = ['ram', 'foes', 'icons', 'guide', 'battle', 'engine', 'boxes']
 
 [config.port_axpe0]
 name = 'SAPPHIRE_REV0'
