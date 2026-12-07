@@ -663,7 +663,7 @@ static const struct known_rom KNOWN_ROMS[] = {
     {"6df2b5dcf6bcea936c643929146b336246c4a210", &PD_CONFIG_RHYTHM_V1_6_0, PD_GAME_FIRERED, "Pokémon Rhythm 1.6.0", PD_GUIDE_NONE},
     // The FireRed hacks added on 2026-12-07: rev 0's RAM, their own names and icons (gen_cfru_tables.py).
     {"4778d1ac3f3a95922b4e0b0645a2f4c8ad03a146", &PD_CONFIG_SAIPH, PD_GAME_FIRERED, "Pokémon Saiph", PD_GUIDE_SAIPH},
-    {"3e6a338a58976f8798cb0f5d32df1cb1124bc8c6", &PD_CONFIG_SAIPH_2, PD_GAME_FIRERED, "Pokémon Saiph 2", PD_GUIDE_NONE},
+    {"3e6a338a58976f8798cb0f5d32df1cb1124bc8c6", &PD_CONFIG_SAIPH_2, PD_GAME_FIRERED, "Pokémon Saiph 2", PD_GUIDE_SAIPH_2},
     {"3c64d4ac7a4f37c4da4117baa67671549b0d205a", &PD_CONFIG_SORS, PD_GAME_FIRERED, "Pokémon Sors", PD_GUIDE_NONE},
     {"b787edeb95f8b606ff33caaab3b257f24db6825c", &PD_CONFIG_ADVENTURE_RED, PD_GAME_FIRERED, "Pokémon Adventure Red Chapter",
      PD_GUIDE_NONE},

@@ -5898,7 +5898,7 @@ val NATIVE_SAIPH = NATIVE_FIRERED_REV0.copy(
 
 // Pokémon Saiph 2 (32 MB, CFRU with DPE on FireRed 1.0 rev 0, sha1 3e6a338a…): Aesthetic Red's layout. Rev 0's RAM; species
 // to 1267, moves to 895, gItems 0x093C0000 (gen_cfru_tables.py saiph_2), its own icon tables where rev 0's literal pools
-// now point. No DEX or GUIDE yet, and no PC boxes (CFRU's boxes past FireRed's).
+// now point. Its DEX and GUIDE: gamedata/gen3/records/saiph_2.toml. No PC boxes (CFRU's boxes past FireRed's).
 val NATIVE_SAIPH_2 = NATIVE_FIRERED_REV0.copy(
     enemyParty = 0x0202402CL,
     itemDescs = vanillaItems(0x093C0000L),
@@ -5906,8 +5906,8 @@ val NATIVE_SAIPH_2 = NATIVE_FIRERED_REV0.copy(
     monIconPaletteIndices = 0x099B6738L,
     itemIconTable = 0x093C8100L,
     monPalettes = 0x099C6B4CL,
-    pokedex = null,
-    guideTables = null,
+    pokedex = POKEDEX_SAIPH_2,
+    guideTables = GUIDE_TABLES_SAIPH_2,
     actionCursor = 0x02023FF8L,
     moveCursor = 0x02023FFCL,
 )

@@ -182,7 +182,7 @@ Game Boy, Game Boy Color, GBA or DS game still plays, as `PLAY ONLY`.
 | Spirits of the Storm | expansion 1.13.1 build | GBA | ROM hack | — | ◐ PARTLY: party, bag, battle, dex, guide (HERE, WHERE IS), names from the cart, no NEXT BOSS | Not yet |
 | Liquid Crystal | the build in circulation | GBA | ROM hack | — | ◐ PARTLY: party, bag, battle, map, dex, guide (HERE, WHERE IS), place names, no NEXT BOSS | Not yet |
 | Saiph | the build in circulation | GBA | ROM hack | — | ✅ FULL: party, bag, DEX, GUIDE (gyms only), battle, names, place names | Not yet |
-| Saiph 2 | the build in circulation | GBA | ROM hack | — | ◐ PARTLY: party, bag, battle, names, place names, no DEX or GUIDE | Not yet |
+| Saiph 2 | the build in circulation | GBA | ROM hack | — | ◐ PARTLY: party, bag, DEX, GUIDE (HERE, WHERE IS; no NEXT BOSS), battle, names, place names | Not yet |
 | Sors | the build in circulation | GBA | ROM hack | — | ◐ PARTLY: party, bag, battle, names, place names, no DEX or GUIDE | Not yet |
 | Adventure Red Chapter | the build in circulation | GBA | ROM hack | — | ◐ PARTLY: party, bag, battle, names, place names, no DEX or GUIDE | Not yet |
 | Team Rocket: Jessie & James | the build in circulation | GBA | ROM hack | — | ◐ PARTLY: party, bag, battle, names, place names, no DEX or GUIDE | Not yet |
@@ -319,6 +319,8 @@ Every change, one line each (a pull request that changes what the fork adds upda
 - **Saiph gets a DEX and a GUIDE** on the desktop, read from the cart: its National list (its later entries carry no
   height or weight in the game itself), EVOLVE and MOVES, HERE, WHERE IS, and NEXT BOSS on its eight gyms. Its League
   sets no flags the guide can follow, so NEXT BOSS ends there.
+- **Saiph 2 gets a DEX and a GUIDE** on the desktop, read from the cart: its National list with EVOLVE and MOVES, HERE
+  and WHERE IS. No NEXT BOSS: its gyms start their battles in a way of their own, so the guide can't tell its leaders.
 - **Party icons past the first 411 creatures** now show in the hacks whose names come from the cart (Crestfall,
   Petalburg Dynasty and the like): the icon table is read up to the egg's entry.
 - **Blaze Black and Volt White read as themselves** on the desktop (not as Black / White): their own types and moves

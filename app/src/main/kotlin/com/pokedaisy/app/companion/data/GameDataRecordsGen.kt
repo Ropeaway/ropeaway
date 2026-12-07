@@ -1489,6 +1489,34 @@ val POKEDEX_SAIPH: PokedexTables by lazy {
     )
 }
 
+// ---- gamedata/gen3/records/saiph_2.toml ----
+
+// Every table through FireRed 1.0's literal pools (each pool word the same in all of its refs): gPokedexEntries 0x099C9524,
+// gMonFrontPicTable 0x099B2B1C, gMonPaletteTable 0x099C6B4C, gBaseStats 0x09977588 (DPE's hidden ability at +0x1A), the
+// species-to-national table 0x099D5888 (species to 1267, national numbers to 898), gAbilityNames 0x094A99AC,
+// gEvolutionTable 0x09989D4C (CFRU's 16 per species). Its rewritten GetSetPokedexFlag reads Aesthetic Red's bits
+// (CFRU_DEX_FLAGS). One National list.
+val POKEDEX_SAIPH_2: PokedexTables by lazy {
+    PokedexTables(
+        entries = 0x099C9524L,
+        frontPics = 0x099B2B1CL,
+        palettes = 0x099C6B4CL,
+        speciesInfo = 0x09977588L,
+        speciesToNational = 0x099D5888L,
+        abilityNames = 0x094A99ACL,
+        footprints = 0,
+        hiddenAbilityOff = 0x1A,
+        categorySuffix = "Pokémon",
+        speciesCount = 1268,
+        nationalCount = 898,
+        regionalCount = 898,
+        regionName = null,
+        flags = CFRU_DEX_FLAGS,
+        nationalMagicOff = -1,
+        evoLayout = EvoLayout(EvoScheme.CFRU, table = 0x09989D4CL, perMon = 16),
+    )
+}
+
 // ---- gamedata/gen3/records/team_rocket_v3.toml ----
 
 // v3.1 (sha1 32d9e438): v3.0.9's tables moved (PokeDaisy 1.7.0's Pokedex.kt / GuideRom.kt). gSpeciesInfo 0x089758C0,
