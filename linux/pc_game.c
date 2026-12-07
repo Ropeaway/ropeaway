@@ -761,6 +761,8 @@ static bool state_key(struct jr *r, const char *k, void *user) {
   }
   if (!strcmp(k, "player"))
     return jr_string(r, s->player, sizeof s->player);
+  if (!strcmp(k, "save"))
+    return jr_string(r, s->save, sizeof s->save);
   if (!strcmp(k, "map"))
     return jr_string(r, s->map, sizeof s->map);
   if (!strcmp(k, "scene"))

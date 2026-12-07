@@ -283,6 +283,10 @@ Every change, one line each (a pull request that changes what the fork adds upda
 - **SAVE BACKUPS screen** on the desktop host: a game's options in the game list list its save backups, each
   checked (`OK` with play time and party for retail Gen 3 layouts, `DAMAGED`), and `RESTORE` one after backing up
   the save in use; a game that starts with a damaged GBA save says so.
+- **SAVE SLOTS** on the desktop host: up to three saves of a game (GBA, Game Boy, DS, 3DS and PC fan games), each
+  with its own states and CONTINUE point; a new game in an empty slot keeps the old save whole. Slots show badges,
+  party, play time, place, next boss, caught count and HALL OF FAME; with two in use, a game asks WHICH SAVE? as it
+  starts. The other slots wait in `DATA/save-slots/<game>/`, copied and checked byte for byte before a switch.
 - **WHERE WAS I** on the desktop host: back at a GBA or Game Boy game after an hour or more, a card shows where you
   are, play time, badges, the party, the next boss against your top level and what's left to do here
   (`SETTINGS > APP > RECAP ON START`, on).

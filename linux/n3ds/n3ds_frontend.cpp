@@ -718,3 +718,14 @@ extern "C" int pd_n3ds_run(const char* rom, const char* root, int limit, const c
   if (std::getenv("POCKET_N3DS_TRACE")) std::fprintf(stderr, "3DS: back to the host\n");
   return 0;
 }
+
+// SAVE SLOTS (save_slots.h): the cart's save folder under DATA/n3ds and its format file, which a slot keeps whole.
+extern "C" bool pd_n3ds_save_paths(const char* rom, const char* root, char* folder, size_t folderSize, char* format,
+                                   size_t formatSize) {
+  const n3ds::Header header = n3ds::header_of(fs::u8path(rom));
+  if (!header.cart) return false;
+  const fs::path user = fs::u8path(root) / "n3ds";
+  std::snprintf(folder, folderSize, "%s", n3ds::utf8(n3ds::save_folder(user, header.titleId)).c_str());
+  std::snprintf(format, formatSize, "%s", n3ds::utf8(n3ds::save_metadata(user, header.titleId)).c_str());
+  return true;
+}

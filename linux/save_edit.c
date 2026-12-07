@@ -2666,6 +2666,14 @@ int se_badges(struct save_edit *e) {
     mask |= flag_on(G(e), first + i) << i;
   return mask;
 }
+/* FLAG_SYS_GAME_CLEAR, set as the player enters the Hall of Fame (pokeruby 0x804, pokeemerald 0x864, pokefirered
+ * 0x82C); the retail games only, as the badges. */
+int se_hall_of_fame(struct save_edit *e) {
+  if (badge_flag(e) < 0)
+    return -1;
+  int id = G(e)->f == &G3_RS ? 0x804 : G(e)->f == &G3_E ? 0x864 : 0x82C;
+  return flag_on(G(e), id) ? 1 : 0;
+}
 bool se_set_badges(struct save_edit *e, int mask) {
   int first = badge_flag(e);
   if (first < 0)

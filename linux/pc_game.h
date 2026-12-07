@@ -107,6 +107,7 @@ struct pc_state {
   bool padFeed;                         // the companion reads the buttons from PokeDaisy's pad file (pc_pad_feed)
   int zoomPct;                          // ZOOM as the game shows it now, a share of its own size (0: not said)
   bool zoomOff;                         // the companion gave ZOOM up for this play (the game's events kept undoing it)
+  char save[1024];                      // the game's save file (Game.rxdata wherever the game keeps it), "" not said
 };
 bool pc_state_parse(const char *json, struct pc_state *out);
 /* THE BOOK (pc_companion.rb's book.json, BAG / DEX / GUIDE in the GAME MENU): the bag pocket by pocket, every species
