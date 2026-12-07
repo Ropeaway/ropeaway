@@ -137,6 +137,7 @@ int main(void) {
     assert(game_is_original("Pokemon - Ultra Moon.cci") && game_is_original("Pokemon - X.3ds"));
     assert(game_is_original("Pokemon Mystery Dungeon - Gates to Infinity.cci"));
     assert(!game_is_original("Pokemon - X Legacy.3ds"));
+    assert(!game_is_original("Pokemon - Rising Ruby.cci") && !game_is_original("Pokemon - Sinking Sapphire.cci"));
     assert(!game_is_original("Pokemon Emerald (USA) (Hack).gba"));
     assert(!game_is_original("Pokemon Unbound (v2.1.1.1).gba"));
     assert(game_is_original("pokemon firered.gba"));

@@ -417,6 +417,7 @@ const Gen6Config* gen6_config(uint64_t id) {
     case 0x0004000000055D00ull: case 0x0004000000055E00ull: return &CONFIG_X;   // X, Y: every address X's
     case 0x000400000E4C3100ull: case 0x000400000E4C3200ull: return &CONFIG_X_LEGACY;
     case 0x000400000011C400ull: case 0x000400000011C500ull: return &CONFIG_ORAS;
+    case 0x000400000FF5C400ull: case 0x000400000FF5C500ull: return &CONFIG_ORAS;  // Rising Ruby, Sinking Sapphire
     case 0x0004000000164800ull: case 0x0004000000175E00ull: return &CONFIG_SM;  // Sun, Moon
     case 0x00040000001B5000ull: case 0x00040000001B5100ull: return &CONFIG_USUM;  // Ultra Sun, Ultra Moon
     default: return nullptr;
@@ -424,7 +425,9 @@ const Gen6Config* gen6_config(uint64_t id) {
 }
 const Gen6Layout* gen6_layout(uint64_t id) {
   if (!gen6_config(id)) return nullptr;
-  if (id == 0x000400000011C400ull || id == 0x000400000011C500ull) return &GEN6_ORAS;
+  if (id == 0x000400000011C400ull || id == 0x000400000011C500ull || id == 0x000400000FF5C400ull ||
+      id == 0x000400000FF5C500ull)
+    return &GEN6_ORAS;
   if (id == 0x0004000000164800ull || id == 0x0004000000175E00ull) return &GEN7_SM;
   if (id == 0x00040000001B5000ull || id == 0x00040000001B5100ull) return &GEN7_USUM;
   return &GEN6_XY;

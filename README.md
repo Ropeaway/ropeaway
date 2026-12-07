@@ -228,7 +228,7 @@ An OLED screen doesn't light black pixels at all, so PokeDaisy can keep everythi
 | Controls | Hot plugged controllers (several at once), `NINTENDO` / `XBOX` layouts, hotkeys for paddles and extra buttons, touch and mouse, rumble |
 | Games and saves | `APP THEME` (`CLASSIC`, `SHOWCASE`, `CAROUSEL`, `RETRO`), a box art game grid, your own game folders with saves beside the games, ten state slots, instant resume, `SWITCH GAME` and a `WHERE WAS I` recap, per-game settings, `EDIT SAVE` |
 | PC fan games | RPG Maker fan games (Reborn, Tectonic, Fire Ash, Insurgence, ...) played full screen on Windows with the wings beside them, `LT` / `RT` camera zoom, `WIDE VIEW` on the map, `L3` fast forward and instant text, `BUTTON LAYOUT` deciding the confirm button, the controller pressing the game's own keys in games that only read the keyboard, the controls shown under the picture (`CONTROL HINTS`), and the game put back (and given the controller again) after switching windows or a resolution change; Phoenix Rising (its own player) gets xBRZ from its real pixels, gliding zoom with right stick pan, the left stick as the D-pad, and the clock and play time beside it |
-| Nintendo 3DS | X, Y, Omega Ruby, Alpha Sapphire, Sun, Moon, Ultra Sun and Ultra Moon (and the Mystery Dungeon games Gates to Infinity and Super Mystery Dungeon, with no companion) from your own decrypted carts on Azahar (X, Y, Omega Ruby, Alpha Sapphire, X / Y Legacy, Sun, Moon, Ultra Sun and Ultra Moon with the companion's PARTY and BAG, named from the cart), both screens in six 3DS layouts with SWAP SCREENS, the touch screen under the mouse or the right stick's stylus, a DOCKED layout, save states, fast forward and SHADER / COLORS (a build with `POCKET_AZAHAR`; the rest of Android's companion and ZOOM still to come) |
+| Nintendo 3DS | X, Y, Omega Ruby, Alpha Sapphire, Sun, Moon, Ultra Sun and Ultra Moon (and the Mystery Dungeon games Gates to Infinity and Super Mystery Dungeon, with no companion) from your own decrypted carts on Azahar (X, Y, Omega Ruby, Alpha Sapphire, X / Y Legacy, Rising Ruby, Sinking Sapphire, Sun, Moon, Ultra Sun and Ultra Moon with the companion's PARTY and BAG, named from the cart), both screens in six 3DS layouts with SWAP SCREENS, the touch screen under the mouse or the right stick's stylus, a DOCKED layout, save states, fast forward and SHADER / COLORS (a build with `POCKET_AZAHAR`; the rest of Android's companion and ZOOM still to come) |
 | Play | Level cap, low PP warning, battery saver, `CHEATS` on the desktop |
 | Games | A [game compatibility](#game-compatibility) table comparing Android with Windows / Linux |
 
@@ -805,7 +805,9 @@ Every change, one line each (a pull request that changes what the fork adds upda
   HACKS, ORIGINALS, FAVORITES, each with its count, empty ones hidden), switched with LB / RB or a tap; FAVORITE /
   UNFAVORITE in a game's X options (DATA/favorites.txt).
 - Desktop: 3DS games get their own 3DS tab in the game list, and a 3DS cart image (.3ds / .cci) counts as an original
-  game (not ROM HACK) whatever its file is called; X / Y Legacy stay hacks.
+  game (not ROM HACK) whatever its file is called; X / Y Legacy, Rising Ruby and Sinking Sapphire stay hacks.
+- Desktop: Rising Ruby and Sinking Sapphire 2.1 (built on Omega Ruby / Alpha Sapphire 1.4 under title ids of their own,
+  000400000FF5C400 / 000400000FF5C500) boot with their own saves and get the ORAS companion's PARTY and BAG.
 - Desktop: the 3DS Mystery Dungeon games (Gates to Infinity, Super Mystery Dungeon, US carts) boot; a save of theirs
   without its format file is refused instead of given the main series' format.
 - Desktop: X / Y, Omega Ruby / Alpha Sapphire and X / Y Legacy have a companion (C or the COMPANION hotkey):
