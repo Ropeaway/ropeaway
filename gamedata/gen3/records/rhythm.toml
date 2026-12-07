@@ -1,0 +1,49 @@
+# Gen 3 records (Pokémon Rhythm 1.7.0, sha1 34d5478f…; CFRU with DPE over FireRed 1.0 rev 0): its Pokédex and GUIDE
+# for the desktop companion (gamedata/targets/3ds.toml). The format and the commands: gamedata/README.md.
+
+# Every table through FireRed 1.0's literal pools (each pool word the same in all of its refs): gPokedexEntries 0x09ED4680
+# (No1 "Seed", No252 "Wood Gecko"), gMonFrontPicTable 0x09E7CEC0, gMonPaletteTable 0x09E83480, gBaseStats 0x09E8AC00
+# (DPE's hidden ability at +0x1A), the species-to-national table 0x09ECC180 (1,518 species, national numbers to 1025),
+# gAbilityNames 0x094AAB7C, gEvolutionTable 0x09E95280 (CFRU's 16 per species). One National list, as Aesthetic Red's.
+[record.POKEDEX_RHYTHM_V1_7_0]
+schema = 'gen3_pokedex'
+entries = 0x09ED4680
+frontPics = 0x09E7CEC0
+palettes = 0x09E83480
+speciesInfo = 0x09E8AC00
+speciesToNational = 0x09ECC180
+abilityNames = 0x094AAB7C
+footprints = 0
+hiddenAbilityOff = 0x1A
+categorySuffix = 'Pokémon'
+speciesCount = 1519
+nationalCount = 1025
+regionalCount = 1025
+regionName = 'none'
+flags = 'POKEDEX_RHYTHM_V1_7_0_FLAGS'
+nationalMagicOff = -1
+evoLayout = { kotlin = 'EvoLayout(EvoScheme.CFRU, table = 0x09E95280L, perMon = 16)' }
+
+# Its seen / caught bits: CFRU's GetSetPokedexFlag (0x08104AB0, rewritten in place) reads 0x0202583C and 0x020258E0,
+# SaveBlock1 (0x0202552C) + 0x310 and + 0x3B4: 164 bytes each, past Aesthetic Red's 125 for its 1,025 numbers.
+[record.POKEDEX_RHYTHM_V1_7_0_FLAGS]
+schema = 'gen3_dexflags'
+kotlin = false
+block = 'DexFlagBlock.SAVE_BLOCK_1'
+seen = 0x310
+caught = 0x3B4
+bytes = 164
+
+# Its GUIDE (GuideRhythmV170.kt): rev 0's gTrainers (FireRed's ids, its own names: Kiana 417 ..), CFRU's 3-byte learnsets
+# at 0x09EC4A40, gWildMonHeaders 0x099CDB00 (14 refs), rev 0's gMapGroups.
+[record.GUIDE_TABLES_RHYTHM_V1_7_0]
+schema = 'gen3_guide'
+base = 'GUIDE_TABLES_ULTRA_VIOLET'
+kotlin = false
+learnsets = 0x09EC4A40
+learnsetCfru = true
+wildHeaders = 0x099CDB00
+probeTrainer = 417
+probeName = 'Kiana'
+guide = 'GuideId.RHYTHM_V1_7_0'
+mapGroups = 0x083526A8

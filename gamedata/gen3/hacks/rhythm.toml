@@ -24,3 +24,10 @@ moveCursor = 0x02023FFC
 # ratios, `rhythmV160`). Its battle cursors are FireRed's: a written move cell + A spent that move's PP (`rhythm_v1_6_0_battle`).
 [config.rhythm_v1_6_0]
 base = 'rhythm'
+
+# Pokémon Rhythm 1.7.0 (sha1 34d5478f…): 1.6.0's RAM and tables, with its DEX and GUIDE read from its own cart
+# (gamedata/gen3/records/rhythm.toml).
+[config.rhythm_v1_7_0]
+base = 'rhythm_v1_6_0'
+pokedex = 'POKEDEX_RHYTHM_V1_7_0'
+guideTables = 'GUIDE_TABLES_RHYTHM_V1_7_0'
