@@ -3167,6 +3167,44 @@ val NATIVE_CRESTFALL_V2_1_0 = NATIVE_CRESTFALL.copy(
     itemDescs = ItemDescTable(0x089ED4F0L, 0x30, -8, count = 884),
 )
 
+// ---- gamedata/gen3/hacks/crown.toml ----
+
+// Pokémon Crown Beta 1 v9 (33,554,430 bytes, FireRed 1.0 rev 0 edited in place, sha1 fe815c5f…): rev 0's RAM, code and
+// tables (26,198 of 26,202 RAM words and 22,854 of 23,131 ROM pointer words of rev 0's literal pools hold), so FireRed's
+// names; its own region's place names (gen_cfru_tables.py crown). Its maps and trainers are its own, so no GUIDE; its
+// Pokédex is FireRed's.
+val NATIVE_CROWN = NATIVE_FIRERED_REV0.copy(
+    pokemonStoragePtr = 0x03005010L,
+    pcStorage = PLAIN_PC_STORAGE,
+    pokedex = POKEDEX_FIRERED_REV0,
+    guideTables = null,
+    actionCursor = 0x02023FF8L,
+    moveCursor = 0x02023FFCL,
+    enemyParty = NATIVE_FIRERED_REV1.enemyParty,
+    battlerPartyIndexes = NATIVE_FIRERED_REV1.battlerPartyIndexes,
+    battleStructPtr = NATIVE_FIRERED_REV1.battleStructPtr,
+    monToSwitchIntoOff = NATIVE_FIRERED_REV1.monToSwitchIntoOff,
+)
+
+// ---- gamedata/gen3/hacks/dreams.toml ----
+
+// Pokémon Dreams v1.5.3 (32 MB, CFRU with DPE on FireRed 1.0 rev 0, sha1 ab4206b5…): Saiph 2's layout. Rev 0's RAM (26,121
+// of 26,202 RAM words of rev 0's literal pools hold); species to 1159, moves to 895, gItems 0x08BB89E0 (gen_cfru_tables.py
+// dreams), its own icon tables and front-pic palettes where rev 0's literal pools now point. No DEX or GUIDE yet, and no PC
+// boxes (CFRU's boxes past FireRed's).
+val NATIVE_DREAMS = NATIVE_FIRERED_REV0.copy(
+    enemyParty = 0x0202402CL,
+    itemDescs = vanillaItems(0x08BB89E0L),
+    monIconTable = 0x09B428FCL,
+    monIconPaletteIndices = 0x09B4246CL,
+    itemIconTable = 0x08BC0808L,
+    monPalettes = 0x09B51264L,
+    pokedex = null,
+    guideTables = null,
+    actionCursor = 0x02023FF8L,
+    moveCursor = 0x02023FFCL,
+)
+
 // ---- gamedata/gen3/hacks/dreamstone.toml ----
 
 // Pokémon Dreamstone Mysteries (32 MB, BPEE, sha1 20e91aec…; dsmyst, no version shown in the game): the Cormoria region on
