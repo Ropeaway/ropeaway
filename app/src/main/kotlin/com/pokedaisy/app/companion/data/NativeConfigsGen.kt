@@ -6570,12 +6570,13 @@ val NATIVE_TEAM_ROCKET_V3_1 = NATIVE_TEAM_ROCKET_V3.copy(
 
 // Pokémon Team Rocket: Jessie & James (16 MB, FireRed 1.0 rev 0 edited in place, sha1 4ce89980…): rev 0's RAM and tables
 // (its species are FireRed's; moves and items renamed in mixed case and 22 map sections renamed, gen_cfru_tables.py
-// team_rocket_jj). Its wild table (0x08A6017C) and map groups (0x0871A554) moved, so no GUIDE yet; no DEX yet.
+// team_rocket_jj). Its wild table (0x08A6017C) and map groups (0x0871A554)
+// moved (its GUIDE: gamedata/gen3/records/team_rocket_jj.toml); its DEX is FireRed's, every table in place.
 val NATIVE_TEAM_ROCKET_JJ = NATIVE_FIRERED_REV0.copy(
     pokemonStoragePtr = 0x03005010L,
     pcStorage = PLAIN_PC_STORAGE,
-    pokedex = null,
-    guideTables = null,
+    pokedex = POKEDEX_FIRERED_REV0,
+    guideTables = GUIDE_TABLES_TEAM_ROCKET_JJ,
     actionCursor = 0x02023FF8L,
     moveCursor = 0x02023FFCL,
     enemyParty = NATIVE_FIRERED_REV1.enemyParty,
