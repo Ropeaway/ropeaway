@@ -46,3 +46,41 @@ regionalOrder = 0x0842AC70
 flags = 'POKEDEX_TOURMALINE_FLAGS'
 nationalMagicOff = 2
 nationalMagic = 0xDA
+
+# Its GUIDE (GuideTourmaline.kt): gTrainers 0x084069D8 (0x24-byte records: class +0, a name of 11 bytes at +3, party
+# size +0xF, party pointer +0x18; 265 is "ROXANNE" .. 272 JUAN, SIDNEY 261 .. DRAKE 264, WALLACE 335, Emerald's ids). The
+# bosses' parties are 16-byte {iv, level, species, item, moves[4]} (their flag byte +0xE reads 6, not vanilla's 3), so
+# every party is read that way. Level-up lists 0x0847CE48 ({u16 move, u16 level} pairs), gWildMonHeaders 0x087E29F8
+# (32-byte headers, the four tables at +4; three back to back for each place, the first read: ROUTE 101's ZIGZAGOON,
+# WURMPLE, POOCHYENA), gMapGroups 0x086B1BB8 (59 groups). SaveBlock1's flags +0x13A4 and vars +0x1528 (the GF ROM
+# header's), 0x184 flag bytes.
+[record.GUIDE_TABLES_TOURMALINE]
+schema = 'gen3_guide'
+kotlin = false
+trainers = 0x084069D8
+learnsets = 0x0847CE48
+learnsetPairs = true
+wildHeaders = 0x087E29F8
+wildLayout = { kotlin = 'WildLayout(stride = 32)' }
+sb1FlagsOff = 0x13A4
+sb1VarsOff = 0x1528
+flagBytes = 0x184
+probeTrainer = 265
+probeName = 'ROXANNE'
+guide = 'GuideId.TOURMALINE'
+trainerStride = 0x24
+trainerNameOff = 3
+trainerNameLen = 11
+trainerSizeOff = 0x0F
+trainerPartyOff = 0x18
+trainerMon = 'GUIDE_TABLES_TOURMALINE_TRAINER_MON'
+mapGroups = 0x086B1BB8
+
+[record.GUIDE_TABLES_TOURMALINE_TRAINER_MON]
+schema = 'gen3_trainer_mon'
+kotlin = false
+stride = 0x10
+movesOff = 0x08
+speciesOff = 0x04
+itemOff = 0x06
+levelOff = 0x02
