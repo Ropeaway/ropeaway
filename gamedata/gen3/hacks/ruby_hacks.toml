@@ -3,11 +3,11 @@
 # Pokémon Ruby Destiny (16 MB, AXVE rev 1, sha1 d4fccf1f…): Ruby rev 1 edited in place. Every RAM word of rev 1's literal
 # pools holds (25,427 of 25,434), and so do the icon, base stats, dex and trainer tables' pool words. It used to read as
 # retail Ruby by its header, GUIDE included: its gBattleMoves moved (0x08F01A10) and its story is its own, so it keeps
-# Ruby's reading without the GUIDE, FLY spots and field items. Its species names are mixed case where retail's sit
-# (the app shows its shared names).
+# Ruby's reading without Ruby's GUIDE, FLY spots and field items (its own GUIDE: gen3/records/ruby_destiny.toml). Its
+# species names are mixed case where retail's sit (the app shows its shared names).
 [config.ruby_destiny]
 base = 'ruby'
-guideTables = 'none'
+guideTables = 'GUIDE_TABLES_RUBY_DESTINY'
 
 # Pokémon Light Platinum (16 MB, AXVE rev 0, sha1 3b0d97f9…): Ruby rev 0 edited in place, a region of its own (Zhery) with
 # Gen 4 and 5 creatures in Ruby's species slots. Rev 0's RAM and tables (its icon, base stats, dex, trainer and front-pic

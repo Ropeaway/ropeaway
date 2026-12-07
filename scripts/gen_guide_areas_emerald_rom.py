@@ -78,6 +78,9 @@ HACKS = {
                        "Investigations: Turnabout at Sea"),
     # Ruby rev 0's gItems in place (inline names, its own in mixed case), as Light Platinum keeps it.
     "light_platinum": ("3b0d97f9", "LIGHT_PLATINUM", "LightPlatinum", "rominline:349", 0x083C5564, 0x2C, "Light Platinum"),
+    # Ruby's gItems in place (inline names), as Ruby Destiny keeps it; its records' pocket bytes are overwritten (see
+    # KEY_ITEMS_FIXED).
+    "ruby_destiny": ("d4fccf1f", "RUBY_DESTINY", "RubyDestiny", "rominline:349", 0x083C5580, 0x2C, "Ruby Destiny"),
     "ceruleum_alt": ("1e27af00", "CERULEUM_ALT", "CeruleumAlt", "rom:831", 0x086FBC8C, 0x2C, "Ceruleum v1.1.1"),
     "spirits_of_the_storm": ("a0ebb902", "SPIRITS_OF_THE_STORM", "SpiritsOfTheStorm", "rom:829", 0x08650868, 0x2C,
                              "Spirits of the Storm"),
@@ -222,6 +225,32 @@ def note(msg):
 def native(p):
     """A callnative / command-table target without expansion's +ROM_SIZE `requests_effects` marker."""
     return p - ROM_SIZE if BASE + ROM_SIZE <= p < BASE + 2 * ROM_SIZE else p
+
+
+# Key items by id where a hack's gItems records can't tell them (Ruby Destiny wrote text over the records' pocket bytes
+# but kept Ruby's ids: MACH BIKE 259 .. DEVON SCOPE 288).
+KEY_ITEMS_FIXED = {
+    "ruby_destiny": (349, set(range(259, 289))),
+}
+
+# gStdScripts' obtain-item and find-item ids where its table can't be read (Ruby Destiny overwrote its first entries;
+# its scripts still `callstd 0` / `callstd 1` as Ruby's).
+STD_FIXED = {
+    "ruby_destiny": ({0}, {1}),
+}
+
+# gMapGroups where the shape search can't find it (a hack that moved it and blanked a map header): its address.
+MAP_GROUPS_AT = {
+    "ruby_destiny": 0x0880B5E8,  # 29 groups, the last one new (its 0x0880E260 list)
+}
+
+
+def map_groups_at(r, g):
+    """(gMapGroups, group count) for a known address: the pointers to lists of map headers there."""
+    n = 0
+    while n < 64 and r.isrom(r.u32(g + 4 * n)) and r.isrom(r.u32(r.u32(g + 4 * n))):
+        n += 1
+    return g, n
 
 
 def find_map_groups(r):
@@ -777,13 +806,13 @@ def hidden_rows(r, starts, n_items, names_ok):
 
 def generate(r, hack, profile=None):
     sha, gid, cls, names_file, item_base, stride, title = HACKS[hack]
-    groups, count = find_map_groups(r)
+    groups, count = map_groups_at(r, MAP_GROUPS_AT[hack]) if hack in MAP_GROUPS_AT else find_map_groups(r)
     all_maps = maps(r, groups, count)
     note("gMapGroups at %#x, %d groups, %d maps" % (groups, count, len(all_maps)))
     max_species = MAX_SPECIES
     if names_file and names_file.startswith("rominline:"):
         names = rom_item_names(r, item_base, stride, int(names_file[10:]), inline=14)
-        n_items, key_items = find_items_named(r, names, item_base, stride)
+        n_items, key_items = KEY_ITEMS_FIXED.get(hack) or find_items_named(r, names, item_base, stride)
         names_ok = lambda i: bool(names.get(i, "").strip("? "))
     elif names_file and names_file.startswith("rom:"):
         names = rom_item_names(r, item_base, stride, int(names_file[4:]))
@@ -808,7 +837,7 @@ def generate(r, hack, profile=None):
         dec.cache.clear()
     profile = dec.profile
     note("createmon / givemon natives %s" % {hex(k): v for k, v in dec.mon_natives.items()})
-    std_obtain, std_find = find_std(r, dec.decode)
+    std_obtain, std_find = STD_FIXED.get(hack) or find_std(r, dec.decode)
     stats = collections.Counter()
 
     # Pass 1: item balls.
