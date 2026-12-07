@@ -550,7 +550,8 @@ change to any of the places listed under "Where it's decided" updates its rows h
     `gen_firered_hack_tables.py liquid_crystal` (`LiquidCrystalGen.kt`); its MAP is read from the cart like other FireRed
     1.0 hacks' (`pd_map.c`'s read_rom_map), with its per-section screen table in place of FireRed's Sevii search. Its
     DEX and GUIDE: `gen3/records/liquid_crystal.toml` (dex tables at rev 0's addresses; gTrainers and the wild headers
-    moved), HERE and WHERE IS from `gen_guide_areas_rom.py`, flags 0x900 and up in EWRAM (a `flagBanks` entry with an
+    moved), HERE and WHERE IS from `gen_guide_areas_rom.py`, NEXT BOSS from `gen_guide_bosses_fr_rom.py` (Clair and the
+    League by hand: `GuideLiquidCrystal.kt`), flags 0x900 and up in EWRAM (a `flagBanks` entry with an
     absolute address). Elysium Part A's GUIDE (HERE, WHERE IS, no NEXT BOSS): `gen3/records/elysium.toml` (rev 0's
     trainers and map groups, its own wild headers at 0x08AAB86C), its items' flags up to 0x18FF past FireRed's flags
     array (retail GetFlagPointer, a `flagBanks` entry from SaveBlock1 + 0x1000).
@@ -750,6 +751,7 @@ against the app's recorded cards (`make -C 3ds test-card`), the GUIDE's boss tea
 | Team Rocket: Jessie & James (desktop only) | ✅ | — | ✅ (seven gyms and the Elite Four) |
 | Adventure Red Chapter (desktop only) | ✅ (no EVOLVE) | — | ✅ (its five badges) |
 | Crown (desktop only) | ✅ (FireRed's) | — | ✅ (its first two gyms) |
+| Liquid Crystal (desktop only) | ✅ | — | ✅ (Johto's eight gyms and the Elite Four) |
 | Crystal Advance Redux 6-12-26 (desktop only) | ✅ (to No. 800) | — | ✅ (its seven Johto gyms) |
 | Wishes of Tomorrow, Petalburg Dynasty, Team Rocket Edition, Elite Redux, R.O.W.E. | ✅ | — | ◐ ³⁰ |
 | Emerald Rogue (EX) | ✅ | — | — |
