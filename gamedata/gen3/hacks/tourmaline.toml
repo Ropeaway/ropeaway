@@ -51,4 +51,4 @@ actionCursor = 0x02025114
 moveCursor = 0x02025118
 trainerCard = 'none'
 pokedex = 'POKEDEX_TOURMALINE'
-guideTables = 'none'
+guideTables = 'GUIDE_TABLES_TOURMALINE'

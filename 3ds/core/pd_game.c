@@ -868,7 +868,7 @@ static const struct known_rom KNOWN_ROMS[] = {
      "Pokémon Investigations: Turnabout at Sea", PD_GUIDE_NONE},
     // Tourmaline: an agbcc Emerald rebuild, species in National order to 1316 (gamedata/gen3/hacks/tourmaline.toml), names
     // from the cart.
-    {"8879916a227b4ddc5bdc415ef3217cbf67d9e055", &PD_CONFIG_TOURMALINE, PD_GAME_EMERALD, "Pokémon Tourmaline", PD_GUIDE_NONE},
+    {"8879916a227b4ddc5bdc415ef3217cbf67d9e055", &PD_CONFIG_TOURMALINE, PD_GAME_EMERALD, "Pokémon Tourmaline", PD_GUIDE_TOURMALINE},
     // Mu Magma: pokeemerald-expansion 1.9.1 (gamedata/gen3/hacks/mu_magma.toml), names from the cart.
     {"8d864746d3769b1f16308ada6294903184841de5", &PD_CONFIG_MU_MAGMA, PD_GAME_EMERALD, "Pokémon Mu Magma", PD_GUIDE_NONE},
     {NULL, NULL, PD_GAME_NONE, NULL, PD_GUIDE_NONE},

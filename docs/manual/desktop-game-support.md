@@ -173,7 +173,7 @@ their row says so; the Game Boy carts say which tabs they get.
 | Team Rocket: Jessie & James | the build in circulation | `PARTY`, `BAG`, `BATTLE` with the foe's team, place names |
 | RiverTeal | the build in circulation | `PARTY`, `BAG`, `DEX`, the trainer card, `BATTLE` with the foe's team, place names |
 | Emerald Extended Cut | the build in circulation | `PARTY`, `BAG`, `BATTLE` with the foe's team, place names |
-| Tourmaline | the build in circulation | `PARTY`, `BAG`, `DEX`, `BATTLE` with the foe's team and one-press picks, place names, PC boxes |
+| Tourmaline | the build in circulation | `PARTY`, `BAG`, `DEX`, `GUIDE`, `BATTLE` with the foe's team and one-press picks, place names, PC boxes |
 | Mu Magma | the build in circulation | `PARTY`, `BAG`, `BATTLE` with the foe's team, place names, PC boxes |
 | Ruby Destiny | the build in circulation | `PARTY`, `BAG`, `DEX`, `BATTLE` with the foe's team, place names |
 | Light Platinum | the build in circulation | `PARTY`, `BAG`, `BATTLE` with the foe's team, its own names |

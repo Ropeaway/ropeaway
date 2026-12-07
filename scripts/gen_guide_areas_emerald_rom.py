@@ -64,6 +64,8 @@ HACKS = {
     "rowe": ("81bd0f4b", "ROWE", "Rowe", "ItemNamesRowe.kt", 0x08F76D78, 0x38, "R.O.W.E."),
     # Names read from the cart (gItemsInfo's name pointer at +0x14, as pd_rom_text.c reads them): "rom:<count>".
     "super_emerald": ("80f33214", "SUPER_EMERALD", "SuperEmerald", "rom:909", 0x08ADA8FC, 0x30, "Super Emerald"),
+    # Names inline at the record's start (14 bytes), as pd_rom_text.c's pd_rom_text_tourmaline reads them: "rominline:<count>".
+    "tourmaline": ("8879916a", "TOURMALINE", "Tourmaline", "rominline:829", 0x0883733C, 0x34, "Tourmaline"),
     "spirits_of_the_storm": ("a0ebb902", "SPIRITS_OF_THE_STORM", "SpiritsOfTheStorm", "rom:829", 0x08650868, 0x2C,
                              "Spirits of the Storm"),
 }
@@ -282,11 +284,12 @@ def item_names(fname):
     return {int(i): n for i, n in re.findall(r'^\s*(\d+) to "((?:[^"\\]|\\.)*)"', text, re.M)}
 
 
-def rom_item_names(r, base, stride, count):
-    """{id: name} from the name pointer each record keeps at `base` (Gen 3 text, as far as the key-item match needs)."""
+def rom_item_names(r, base, stride, count, inline=0):
+    """{id: name} from the name pointer each record keeps at `base`, or the name itself there (`inline` bytes long)
+    (Gen 3 text, as far as the key-item match needs)."""
     names = {}
     for i in range(count):
-        p = r.u32(base + stride * i)
+        p = base + stride * i if inline else r.u32(base + stride * i)
         if not BASE <= p < BASE + len(r.d):
             continue
         s = ""
@@ -759,7 +762,11 @@ def generate(r, hack, profile=None):
     all_maps = maps(r, groups, count)
     note("gMapGroups at %#x, %d groups, %d maps" % (groups, count, len(all_maps)))
     max_species = MAX_SPECIES
-    if names_file and names_file.startswith("rom:"):
+    if names_file and names_file.startswith("rominline:"):
+        names = rom_item_names(r, item_base, stride, int(names_file[10:]), inline=14)
+        n_items, key_items = find_items_named(r, names, item_base, stride)
+        names_ok = lambda i: bool(names.get(i, "").strip("? "))
+    elif names_file and names_file.startswith("rom:"):
         names = rom_item_names(r, item_base, stride, int(names_file[4:]))
         n_items, key_items = find_items_named(r, names, item_base, stride)
         names_ok = lambda i: bool(names.get(i, "").strip("? "))
