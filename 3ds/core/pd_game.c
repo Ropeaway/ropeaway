@@ -578,6 +578,7 @@ static const struct {
     {"01392ba25e1d1fe1acd24dcdb0b45cd6313697c3", &pd_rom_text_investigations},
     {"8879916a227b4ddc5bdc415ef3217cbf67d9e055", &pd_rom_text_tourmaline},
     {"8d864746d3769b1f16308ada6294903184841de5", &pd_rom_text_mu_magma},
+    {"a023a48a52035131064aa0d60b61970976b9dada", &pd_rom_text_gen3_evolved_v1_1_3},
 };
 
 // The KNOWN_ROMS with Epsilon Emerald's packed bag (pd_snapshot.c's read_packed_bag; pd_packed_bag_gen.c's tables):
@@ -791,6 +792,9 @@ static const struct known_rom KNOWN_ROMS[] = {
     {"558de0902cc92f67d10f0524724a46a37afbe003", &PD_CONFIG_GEN3_EVOLVED, PD_GAME_EMERALD, "Pokémon Generation 3 Evolved",
      PD_GUIDE_NONE},
     {"26d9feea3e8dde937a6f43ebb24758e515be8a61", &PD_CONFIG_GEN3_EVOLVED_V1_0_26, PD_GAME_EMERALD, "Pokémon Generation 3 Evolved",
+     PD_GUIDE_NONE},
+    // v1.1.3: rebuilt on expansion 1.16.3, its RAM and tables moved (gamedata/gen3/hacks/gen3_evolved.toml), names from the cart.
+    {"a023a48a52035131064aa0d60b61970976b9dada", &PD_CONFIG_GEN3_EVOLVED_V1_1_3, PD_GAME_EMERALD, "Pokémon Generation 3 Evolved",
      PD_GUIDE_NONE},
     {"18624b59e398eb1406d236150bfac2c685e84c45", &PD_CONFIG_HNS_LEGENDS, PD_GAME_EMERALD, "Pokémon Heart and Soul Legends",
      PD_GUIDE_NONE},
