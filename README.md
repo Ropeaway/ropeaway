@@ -353,6 +353,8 @@ Every change, one line each (a pull request that changes what the fork adds upda
 - **Blaze Black and Volt White read as themselves** on the desktop (not as Black / White): their own types and moves
   from the cart, and no GUIDE, since their wild creatures and trainers are their own. The library tag now says `PARTLY`
   for a hack whose GUIDE has only the wild creatures (and the next boss), not `FULL`.
+- Desktop: a hack whose GUIDE has HERE and WHERE IS but no NEXT BOSS (RiverTeal, Saiph 2, Sors, Ruby Destiny and the
+  like) now says so in the library's `PARTLY` line instead of "GUIDE has wild creatures only".
 
 - **Windows build of the desktop host**: one portable zip that plays GBA, Game Boy and DS games, with an icon,
   a UTF-8 manifest and safe save / state writes on Windows.
