@@ -280,6 +280,39 @@ GAMES = {
                     items={1: "Master Ball", 13: "Potion"},
                     mapsecs={0x58: "PALLET TOWN"}),
     ),
+    # Pokemon Dreams v1.5.3 (32 MB, CFRU with DPE on FireRed 1.0 rev 0): Saiph 2's layout, gItems at 0x08BB89E0. Species
+    # to 1159 (then "Extra Mega" placeholders), moves to 895.
+    "dreams": dict(
+        suffix="Dreams",
+        label="Pokemon Dreams v1.5.3",
+        sha1="ab4206b55f9b82c4b09e0d0bcbc684188100ed1f",
+        species_names=0x0981BE7C, species_max=1160,
+        base_stats=0x09B083A4,
+        move_names=0x093B20C8, move_name_len=13, battle_moves=0x093BF9EC, moves_max=895,
+        items=0x08BB89E0, items_max=2000, item_skip="Free Space",
+        gender=True,
+        map_names=0x083F1CAC,
+        checks=dict(species={1: "Bulbasaur", 1159: "Delcatty"},
+                    types={1: (12, 3), 4: (10, 10)},
+                    moves={1: ("Pound", 0, 40), 895: ("Rapid Flow", 11, 10)},
+                    items={1: "Master Ball", 13: "Potion", 500: "Flame Plate"},
+                    mapsecs={0x58: "Thicket Town"}),
+    ),
+    # Pokemon Crown Beta 1 v9 (33,554,430 bytes, FireRed 1.0 rev 0 edited in place): retail's tables, its own region's
+    # place names (only those are written: map_names_only).
+    "crown": dict(
+        suffix="Crown",
+        label="Pokemon Crown Beta 1 v9",
+        only={"MapSecData"},
+        sha1="fe815c5f41912f7c311dd5252d39d14f1e2a1d7e",
+        species_names=0x08245EE0, species_max=412,
+        base_stats=0x08254784,
+        move_names=0x08247094, move_name_len=13, battle_moves=0x08250C04, moves_max=354,
+        items=0x083DB028, items_max=375,
+        map_names=0x083F1CAC,
+        checks=dict(species={1: "BULBASAUR"}, types={1: (12, 3)}, moves={1: ("POUND", 0, 40)},
+                    items={1: "MASTER BALL"}, mapsecs={0x58: "Seaside City", 0x5B: "Lockholme", 0x6A: "Villamton Woods"}),
+    ),
 }
 
 
@@ -293,7 +326,12 @@ def header(g, what):
             f"// (sha1 {g['sha1'][:8]}...) - do not hand-edit. {what}\n")
 
 
+ONLY = None  # a game's `only`: the tables it writes (the rest come from elsewhere)
+
+
 def write(name, body):
+    if ONLY and not any(name.startswith(o) for o in ONLY):
+        return
     path = os.path.join(OUT_DIR, name)
     with open(path, "w") as f:
         f.write(body)
@@ -304,6 +342,8 @@ def main():
     if len(sys.argv) != 3 or sys.argv[1] not in GAMES:
         sys.exit(f"usage: {sys.argv[0]} <{'|'.join(GAMES)}> <rom.gba>")
     g = GAMES[sys.argv[1]]
+    global ONLY
+    ONLY = g.get("only")
     data = open(sys.argv[2], "rb").read()
     sha1 = hashlib.sha1(data).hexdigest()
     if sha1 != g["sha1"]:

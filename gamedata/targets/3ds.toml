@@ -1068,6 +1068,16 @@ name = 'TEAM_ROCKET_JJ'
 parts = ['ram', 'foes', 'icons', 'battle', 'engine', 'boxes']
 values = { partyMenu = 0x0203B0A0 }
 
+[config.dreams]
+name = 'DREAMS'
+parts = ['ram', 'foes', 'icons', 'battle', 'engine']
+values = { partyMenu = 0x0203B0A0 }
+
+[config.crown]
+name = 'CROWN'
+parts = ['ram', 'foes', 'icons', 'dex', 'battle', 'engine', 'boxes', 'dexsec']
+values = { partyMenu = 0x0203B0A0 }
+
 [config.petalburg_dynasty]
 name = 'PETALBURG_DYNASTY'
 parts = ['ram', 'foes', 'icons', 'battle', 'engine']
@@ -2094,6 +2104,17 @@ mapsecs = 'mapSecDataAdventureRed'
 items = 'itemNamesTeamRocketJJ'
 moves = 'moveDataTeamRocketJJ'
 mapsecs = 'mapSecDataTeamRocketJJ'
+
+[text.dreams]
+species = 'speciesNamesDreams'
+items = 'itemNamesDreams'
+moves = 'moveDataDreams'
+speciesTypes = 'speciesTypeDataDreams'
+genderRatios = 'genderRatiosDreams'
+mapsecs = 'mapSecDataDreams'
+
+[text.crown]
+mapsecs = 'mapSecDataCrown'
 
 [text.oops_all_eevees]
 species = 'speciesNamesOopsAllEevees'
