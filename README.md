@@ -164,7 +164,7 @@ Game Boy, Game Boy Color, GBA or DS game still plays, as `PLAY ONLY`.
 | Emerald Rogue | 2.2.1-EX | GBA | ROM hack | ◐ | ◐ PARTLY: no GUIDE (none on Android either) | Run on copy |
 | SoulGold | 1.1.4, 1.2 (3), 1.2.1 (2) | GBA | ROM hack | ✅ | ◐ PARTLY: GUIDE has NEXT BOSS and wild creatures only | Run on copy (1.2.1) |
 | R.O.W.E. | 2.1.9.1 Experimental | GBA | ROM hack | ◐ | ◐ PARTLY: GUIDE has wild creatures only | Run on copy |
-| Generation 3 Evolved | 1.0.17, 1.0.22, 1.0.26, 1.1.3 | GBA | ROM hack | — | ◐ PARTLY: party, bag, battle, no DEX or GUIDE | Not yet |
+| Generation 3 Evolved | 1.0.17, 1.0.22, 1.0.26, 1.1.3 | GBA | ROM hack | — | ◐ PARTLY: party, bag, battle; 1.1.3 also DEX, GUIDE (no NEXT BOSS) and one-press picks | Not yet |
 | Heart and Soul Legends | M9.16 | GBA | ROM hack | — | ◐ PARTLY: party, bag, map, no DEX or GUIDE | Not yet |
 | Ceruleum | 1.1.1 (2 builds) | GBA | ROM hack | — | ◐ PARTLY: party, bag, battle, dex (the more common build), no GUIDE | Not yet |
 | RecordKeepers | 1.2.1 | GBA | ROM hack | — | ◐ PARTLY: party, bag, no DEX or GUIDE | Not yet |
@@ -289,8 +289,11 @@ Every change, one line each (a pull request that changes what the fork adds upda
   386-long HOENN list) with EVOLVE and MOVES, and seen / caught from the save. Its GUIDE reads HERE's wild creatures,
   items and gifts, WHERE IS and NEXT BOSS (Emerald's gyms and League, with its own teams and badge flags) from the cart.
 - **Generation 3 Evolved 1.1.3 gets the companion** on the desktop: party, bag, battle with the foe's team and place
-  names. It was rebuilt on a newer engine, so its memory was mapped again in a new game played headless. One-press
-  picks in battle stay off for this version for now.
+  names. It was rebuilt on a newer engine, so its memory was mapped again in a new game played headless. Its battle now
+  takes one-press picks (checked headless by picking the second move). Its DEX reads the cart's own tables (1,025 in the
+  National list, a 214-long HOENN list) with EVOLVE (its newer evolution rows, with their conditions) and MOVES, and
+  seen / caught from the save. Its GUIDE reads HERE's wild creatures, items and gifts and WHERE IS from the cart. It has
+  no NEXT BOSS: the game renumbers its trainers and its trainer records carry no levels, so a team list would be wrong.
 - **Mu Magma gets the companion** on the desktop: party, bag, battle with the foe's team, place names and PC boxes, named
   from the cart. It is a pokeemerald-expansion 1.9 build with no reference build to match, so every address was found in
   a new game played headless up to the first battle. It now has one-press battle picks, a DEX (493 creatures, with

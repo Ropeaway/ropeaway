@@ -3878,7 +3878,11 @@ val NATIVE_GEN3_EVOLVED_V1_0_0 = NATIVE_GEN3_EVOLVED.copy(
 // gBattlerPartyIndexes 0x02000164 (1 after a switch to the second creature), gBattlerPositions 0x0200017C. ROM tables
 // (names from the cart, pd_rom_text.c's pd_rom_text_gen3_evolved_v1_1_3): gSpeciesInfo 0x0881AF68 (0x108 apart: the icon
 // at +0x68, its palette index at +0x8A), gItemsInfo 0x087C0C90 (0x30 apart: the icon and its palette at +0x20 / +0x24),
-// gMonIconPaletteTable 0x08D28C84. Its battle menus' code moved, so no one-press picks yet.
+// gMonIconPaletteTable 0x08D28C84. One-press picks: gBattlerControllerFuncs 0x03002550 (v1.0.22's + 0x3C), read live in the
+// scripted wild battle: HandleInputChooseAction 0x08066B00 (the action menu), HandleInputChooseMove 0x08065A20 (the move
+// menu), WaitForMonSelection 0x0806471C (the party menu), CompleteWhenChoseItem 0x080646D8 (the bag; 0x44 below it, as
+// in v1.0.22); gActionSelectionCursor 0x02000360 / gMoveSelectionCursor 0x02000364 (1 after RIGHT; 1 written then A
+// used the second move), gPartyMenu 0x020349C0 (pe-1.13.1's literal pools; its exit callback set while the menu is open).
 val NATIVE_GEN3_EVOLVED_V1_1_3 = NATIVE_GEN3_EVOLVED.copy(
     playerParty = 0x02034AB4L,
     playerPartyCount = 0x02034AA4L,
@@ -3901,6 +3905,17 @@ val NATIVE_GEN3_EVOLVED_V1_1_3 = NATIVE_GEN3_EVOLVED.copy(
     monIconPaletteTable = 0x08D28C84L,
     itemIconTable = 0x087C0CB0L, // gItemsInfo[0].iconPic
     itemDescs = ItemDescTable(0x087C0C90L, 0x30, 12, count = 901),
+    actionCursor = 0x02000360L,
+    moveCursor = 0x02000364L,
+    battlerControllerFuncs = 0x03002550L,
+    handleInputChooseAction = 0x08066B00L,
+    handleInputChooseMove = 0x08065A20L,
+    completeWhenChoseItem = 0x080646D8L,
+    waitForMonSelection = 0x0806471CL,
+    partyMenu = 0x020349C0L,
+    handleInputChooseTarget = 0,
+    pokedex = POKEDEX_GEN3_EVOLVED_V1_1_3,
+    guideTables = GUIDE_TABLES_GEN3_EVOLVED_V1_1_3,
 )
 
 // ---- gamedata/gen3/hacks/glazed.toml ----
