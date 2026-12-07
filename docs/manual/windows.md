@@ -1676,13 +1676,14 @@ which game and revision it found, and which ones the companion reads.
 A build with 3DS games plays a few Nintendo 3DS games on Azahar, in the same
 program and the same game list. The games play with both screens in the
 layout you pick, with save states and fast forward. X, Y, Omega Ruby, Alpha
-Sapphire and X Legacy and Y Legacy have the companion's `PARTY` and `BAG` too
+Sapphire, X Legacy and Y Legacy, and Rising Ruby and Sinking Sapphire have the companion's `PARTY` and `BAG` too
 (see below). The other tabs, the HUD and the field camera come in the next
 versions.
 
 The games it plays are the US carts of Pokémon X and Y, Omega Ruby and Alpha
-Sapphire (revision 2), Sun and Moon, Ultra Sun and Ultra Moon, and X Legacy and
-Y Legacy (1.0). A US cart holds every language, and the game plays in the one
+Sapphire (revision 2), Sun and Moon, Ultra Sun and Ultra Moon, X Legacy and
+Y Legacy (1.0), and Rising Ruby and Sinking Sapphire (2.1, built on Omega Ruby and
+Alpha Sapphire 1.4). A US cart holds every language, and the game plays in the one
 your save picked. The two Mystery Dungeon games, Gates to Infinity and Super
 Mystery Dungeon (US carts), play too, without a companion.
 
@@ -1780,6 +1781,8 @@ A 3DS game keeps its save where the 3DS itself keeps it on its SD card, inside
 | Pokémon Ultra Moon | `001b5100` |
 | X Legacy | `0e4c3100` |
 | Y Legacy | `0e4c3200` |
+| Rising Ruby | `0ff5c400` |
+| Sinking Sapphire | `0ff5c500` |
 | Gates to Infinity | `000ba800` |
 | Super Mystery Dungeon | `00174600` |
 
@@ -1792,8 +1795,8 @@ kept.
 
 ### The companion in 3DS games
 
-In X, Y, Omega Ruby, Alpha Sapphire, X Legacy, Y Legacy, Sun, Moon, Ultra Sun
-and Ultra Moon, press `C` or your `COMPANION` hotkey to open the companion over the game. The game waits while
+In X, Y, Omega Ruby, Alpha Sapphire, X Legacy, Y Legacy, Rising Ruby, Sinking
+Sapphire, Sun, Moon, Ultra Sun and Ultra Moon, press `C` or your `COMPANION` hotkey to open the companion over the game. The game waits while
 it shows. It has two tabs for now:
 
 - **`PARTY`**: your team with levels and HP. Press A on one for its summary:
