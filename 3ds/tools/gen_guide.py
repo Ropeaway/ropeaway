@@ -32,7 +32,7 @@ HACK_GUIDES = [
     ("tmt2", "Tmt2", "TMT2"), ("seaglass", "Seaglass", "SEAGLASS"), ("lazarus", "Lazarus", "LAZARUS"),
     ("heart_and_soul", "HeartAndSoul", "HEART_AND_SOUL"), ("glazed", "Glazed", "GLAZED"), ("mariomon", "Mariomon", "MARIOMON"),
     ("dreamstone", "Dreamstone", "DREAMSTONE"), ("wishes", "Wishes", "WISHES"), ("petalburg", "Petalburg", "PETALBURG"), ("rowe", "Rowe", "ROWE"), ("team_rocket", "TeamRocket", "TEAM_ROCKET"),
-    ("elite_redux", "EliteRedux", "ELITE_REDUX"), ("ultra_violet", "UltraViolet", "ULTRA_VIOLET"), ("aesthetic_red", "AestheticRed", "AESTHETIC_RED"), ("modern_emerald", "ModernEmerald", "MODERN_EMERALD"), ("super_emerald", "SuperEmerald", "SUPER_EMERALD"), ("tourmaline", "Tourmaline", "TOURMALINE"), ("mu_magma", "MuMagma", "MU_MAGMA"), ("gen3_evolved_v1_1_3", "Gen3EvolvedV113", "GEN3_EVOLVED_V1_1_3"), ("riverteal", "RiverTeal", "RIVERTEAL"), ("crystal_advance_redux_6_12_26", "CrystalAdvanceRedux6Dec26", "CRYSTAL_ADVANCE_REDUX_6_12_26"), ("crown", "Crown", "CROWN"), ("adventure_red", "AdventureRed", "ADVENTURE_RED"), ("team_rocket_jj", "TeamRocketJj", "TEAM_ROCKET_JJ"), ("sors", "Sors", "SORS"), ("saiph_2", "Saiph2", "SAIPH_2"), ("saiph", "Saiph", "SAIPH"), ("dreams", "Dreams", "DREAMS"), ("rhythm_v1_7_0", "RhythmV170", "RHYTHM_V1_7_0"),
+    ("elite_redux", "EliteRedux", "ELITE_REDUX"), ("ultra_violet", "UltraViolet", "ULTRA_VIOLET"), ("aesthetic_red", "AestheticRed", "AESTHETIC_RED"), ("modern_emerald", "ModernEmerald", "MODERN_EMERALD"), ("super_emerald", "SuperEmerald", "SUPER_EMERALD"), ("tourmaline", "Tourmaline", "TOURMALINE"), ("mu_magma", "MuMagma", "MU_MAGMA"), ("gen3_evolved_v1_1_3", "Gen3EvolvedV113", "GEN3_EVOLVED_V1_1_3"), ("emerald_extended_cut", "EmeraldExtendedCut", "EMERALD_EXTENDED_CUT"), ("riverteal", "RiverTeal", "RIVERTEAL"), ("crystal_advance_redux_6_12_26", "CrystalAdvanceRedux6Dec26", "CRYSTAL_ADVANCE_REDUX_6_12_26"), ("crown", "Crown", "CROWN"), ("adventure_red", "AdventureRed", "ADVENTURE_RED"), ("team_rocket_jj", "TeamRocketJj", "TEAM_ROCKET_JJ"), ("sors", "Sors", "SORS"), ("saiph_2", "Saiph2", "SAIPH_2"), ("saiph", "Saiph", "SAIPH"), ("dreams", "Dreams", "DREAMS"), ("rhythm_v1_7_0", "RhythmV170", "RHYTHM_V1_7_0"),
     ("spirits_of_the_storm", "SpiritsOfTheStorm", "SPIRITS_OF_THE_STORM"), ("liquid_crystal", "LiquidCrystal", "LIQUID_CRYSTAL"), ("elysium", "Elysium", "ELYSIUM"),
     ("lets_go", "LetsGo", "LETS_GO"), ("monomyth", "Monomyth", "MONOMYTH"),
 ]
@@ -1056,9 +1056,9 @@ def main():
             text = expand_helpers(slug, text)
             env = {"consts": consts(text), "template": no_template}
             bosses = lambda_bosses(slug, text, env)
-            if bosses is None and "bosses = BOSSES_FIRERED" in text:
+            if bosses is None and re.search(r"bosses = BOSSES_FIRERED\b", text):
                 bosses = "FIRERED"  # FireRed's own (Ultra Violet), filled in below
-            elif bosses is None and "bosses = BOSSES_EMERALD" in text:
+            elif bosses is None and re.search(r"bosses = BOSSES_EMERALD\b", text):
                 bosses = "EMERALD"  # Emerald's own (Modern Emerald), filled in below
             elif bosses is None and f"val BOSSES_{up}" not in text:
                 bosses = []  # a guide with no NEXT BOSS (HERE and TIPS only)

@@ -71,6 +71,8 @@ HACKS = {
                             "Generation 3 Evolved v1.1.3"),
     # Retail Emerald's gItems in place (inline names), as RiverTeal keeps it.
     "riverteal": ("2a15013b", "RIVERTEAL", "RiverTeal", "rominline:377", 0x085839A0, 0x2C, "RiverTeal"),
+    "emerald_extended_cut": ("1cba8678", "EMERALD_EXTENDED_CUT", "EmeraldExtendedCut", "rominline:377", 0x088F9C6C, 0x2C,
+                             "Emerald Extended Cut"),
     "spirits_of_the_storm": ("a0ebb902", "SPIRITS_OF_THE_STORM", "SpiritsOfTheStorm", "rom:829", 0x08650868, 0x2C,
                              "Spirits of the Storm"),
 }

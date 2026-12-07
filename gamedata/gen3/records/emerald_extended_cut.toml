@@ -1,0 +1,48 @@
+# Gen 3 records (Pokémon Emerald Extended Cut, sha1 1cba8678…; retail Emerald rebuilt with agbcc): its Pokédex and GUIDE
+# for the desktop companion (gamedata/targets/3ds.toml). The format and the commands: gamedata/README.md.
+
+# Its functions match retail's byte for byte, so each table is the literal its retail twin reads (match_sym.py on
+# pret's symbols): gPokedexEntries 0x088E1748, gMonFrontPicTable 0x0833E65C, gMonPaletteTable 0x083372A4, gSpeciesInfo
+# 0x0835D684, gAbilityNames 0x0835898F, gMonFootprintTable 0x088E482C, gEvolutionTable 0x083625D0, gTMHMLearnsets
+# 0x0835BB50; the species-to-national and Hoenn order tables (indexed past their start, so no literal) found by their
+# retail bytes at 0x0835AF36 / 0x0835B26C, sTMHMMoves 0x0898D9C4 (the copy with refs). Its GetSetPokedexFlag is
+# retail's with SaveBlock1's second seen copy at 0x3B9C (retail 0x3B24).
+[record.EMERALD_EXTENDED_CUT_DEX_FLAGS]
+schema = 'gen3_dexflags'
+kotlin = false
+base = 'FIRERED_DEX_FLAGS'
+seenCopies = [0x988, 0x3B9C]
+
+[record.POKEDEX_EMERALD_EXTENDED_CUT]
+schema = 'gen3_pokedex'
+base = 'POKEDEX_EMERALD'
+kotlin = false
+entries = 0x088E1748
+frontPics = 0x0833E65C
+palettes = 0x083372A4
+speciesInfo = 0x0835D684
+speciesToNational = 0x0835AF36
+abilityNames = 0x0835898F
+footprints = 0x088E482C
+regionalOrder = 0x0835B26C
+flags = 'EMERALD_EXTENDED_CUT_DEX_FLAGS'
+evolutions = 0x083625D0
+tmhmLearnsets = 0x0835BB50
+tmhmMoves = 0x0898D9C4
+
+# Its GUIDE (GuideEmeraldExtendedCut.kt): gTrainers 0x08348DE8 (retail's ids and names, its own teams), gLevelUpLearnsets
+# 0x08366630, gWildMonHeaders 0x088C7EF0, gMapGroups 0x08664638, each the literal its retail twin reads. Its
+# GetFlagPointer / GetVarPointer put SaveBlock1's flags at 0x12B0 and its vars at 0x1412 (retail 0x1270 / 0x139C), so
+# 0x162 flag bytes; its badges are flags 0xA17 .. 0xA1E (each gym's defeat script sets one).
+[record.GUIDE_TABLES_EMERALD_EXTENDED_CUT]
+schema = 'gen3_guide'
+base = 'GUIDE_TABLES_EMERALD'
+kotlin = false
+trainers = 0x08348DE8
+learnsets = 0x08366630
+wildHeaders = 0x088C7EF0
+mapGroups = 0x08664638
+sb1FlagsOff = 0x12B0
+sb1VarsOff = 0x1412
+flagBytes = 0x162
+guide = 'GuideId.EMERALD_EXTENDED_CUT'
