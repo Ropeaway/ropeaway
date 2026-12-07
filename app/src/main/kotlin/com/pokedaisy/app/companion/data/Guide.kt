@@ -176,6 +176,7 @@ enum class GuideId {
     // Aesthetic Red: FireRed's League, its own gyms' teams and maps.
     AESTHETIC_RED,
     SUPER_EMERALD,
+    TOURMALINE,
     SPIRITS_OF_THE_STORM,
     LIQUID_CRYSTAL,
     ELYSIUM,
@@ -257,6 +258,7 @@ private fun wholeGuide(id: GuideId?): GameGuide? = when (id) {
     GuideId.ULTRA_VIOLET -> GUIDE_ULTRA_VIOLET
     GuideId.AESTHETIC_RED -> GUIDE_AESTHETIC_RED
     GuideId.SUPER_EMERALD -> GUIDE_SUPER_EMERALD
+    GuideId.TOURMALINE -> GUIDE_TOURMALINE
     GuideId.SPIRITS_OF_THE_STORM -> GUIDE_SPIRITS_OF_THE_STORM
     GuideId.LIQUID_CRYSTAL -> GUIDE_LIQUID_CRYSTAL
     GuideId.ELYSIUM -> GUIDE_ELYSIUM

@@ -6684,7 +6684,7 @@ val NATIVE_TOURMALINE = NATIVE_EMERALD_RETAIL.copy(
     moveCursor = 0x02025118L,
     trainerCard = null,
     pokedex = POKEDEX_TOURMALINE,
-    guideTables = null,
+    guideTables = GUIDE_TABLES_TOURMALINE,
 )
 
 // ---- gamedata/gen3/hacks/ultra_violet.toml ----
