@@ -192,7 +192,7 @@ Game Boy, Game Boy Color, GBA or DS game still plays, as `PLAY ONLY`.
 | Mu Magma | the build in circulation | GBA | ROM hack | — | ✅ FULL: party, bag, DEX, GUIDE, battle with one-press picks, names, place names, PC boxes | Not yet |
 | Ruby Destiny | the build in circulation | GBA | ROM hack | — | ◐ PARTLY: party, bag, battle, dex, Ruby's names, no GUIDE | Not yet |
 | Light Platinum | the build in circulation | GBA | ROM hack | — | ◐ PARTLY: party, bag, battle, its own names, no DEX or GUIDE | Not yet |
-| Dreams | 1.5.3 | GBA | ROM hack | — | ◐ PARTLY: party, bag, battle, names, place names, no DEX or GUIDE | Not yet |
+| Dreams | 1.5.3 | GBA | ROM hack | — | ✅ FULL: party, bag, DEX, GUIDE, battle, names, place names | Not yet |
 | Crown | Beta 1 v9 | GBA | ROM hack | — | ◐ PARTLY: party, bag, battle, dex, place names, no GUIDE | Not yet |
 | Investigations: Turnabout at Sea | the build in circulation | GBA | ROM hack | — | ◐ PARTLY: party, bag (with its EVIDENCE), battle, names, place names, no DEX or GUIDE | Not yet |
 | Emerald Wally Version | the build in circulation | GBA | ROM hack | — | ◐ PARTLY: Emerald's tabs, no GUIDE (its trainers are its own) | Not yet |
@@ -313,6 +313,9 @@ Every change, one line each (a pull request that changes what the fork adds upda
   NEXT BOSS on its eight gyms and League (each leader, gym town and team as the game's own scripts give them). A new
   generator (`gen_guide_bosses_fr_rom.py`) reads a FireRed-based hack's gym and League bosses this way. Its champion
   isn't listed: the rival's teams it left behind are weaker than its League's, so the real one is someone else.
+- **Dreams gets a DEX and a GUIDE** on the desktop, read from the cart the same way: its National list with EVOLVE and
+  MOVES, HERE, WHERE IS, and NEXT BOSS on its eight badges (its Luna Boss holds the sixth), League and rival. The boss
+  generator now passes over the old FireRed gym scripts a hack left behind, and never gives one leader two badges.
 - **Party icons past the first 411 creatures** now show in the hacks whose names come from the cart (Crestfall,
   Petalburg Dynasty and the like): the icon table is read up to the egg's entry.
 - **Blaze Black and Volt White read as themselves** on the desktop (not as Black / White): their own types and moves

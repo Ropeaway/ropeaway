@@ -125,7 +125,7 @@ names, and the battle where the hack has one the companion knows. They have no P
 | Pokémon Mu Magma | the build in circulation (party, bag, dex, guide, battle with one-press picks, place names, PC boxes) |
 | Pokémon Ruby Destiny | the build in circulation (party, bag, dex, battle, place names) |
 | Pokémon Light Platinum | the build in circulation (party, bag, battle, its own names) |
-| Pokémon Dreams | 1.5.3 (party, bag, battle, place names) |
+| Pokémon Dreams | 1.5.3 (party, bag, dex, guide, battle, place names) |
 | Pokémon Crown | Beta 1 v9 (party, bag, dex, battle, place names) |
 | Pokémon Investigations: Turnabout at Sea | the build in circulation (party, bag, battle, place names) |
 | Pokémon Emerald Wally Version | the build in circulation (everything Emerald has but the guide) |
