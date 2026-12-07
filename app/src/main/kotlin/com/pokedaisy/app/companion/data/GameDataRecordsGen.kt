@@ -1517,6 +1517,32 @@ val POKEDEX_SAIPH_2: PokedexTables by lazy {
     )
 }
 
+// ---- gamedata/gen3/records/sors.toml ----
+
+// Every table through FireRed 1.0's literal pools: gPokedexEntries 0x09B14330 (No1 "Seed"), gMonFrontPicTable 0x09A0F378,
+// gMonPaletteTable 0x09A13E78, gBaseStats 0x09A05D78 (vanilla's 28 bytes), the species-to-national table 0x09ADAB18
+// (species to 1176), gAbilityNames 0x08950000, gEvolutionTable 0x09ADEC88 (16 per species), footprints 0x09B13070. Its
+// rewritten GetSetPokedexFlag keeps the bits in EWRAM past SaveBlock1, as Saiph's: 0x0203C0C8 seen, 0x0203C13A caught,
+// 114 bytes each, so the list stops at No. 912 (its numbers past that, placeholders mostly, have no bits).
+val POKEDEX_SORS: PokedexTables by lazy {
+    PokedexTables(
+        entries = 0x09B14330L,
+        frontPics = 0x09A0F378L,
+        palettes = 0x09A13E78L,
+        speciesInfo = 0x09A05D78L,
+        speciesToNational = 0x09ADAB18L,
+        abilityNames = 0x08950000L,
+        footprints = 0x09B13070L,
+        speciesCount = 1177,
+        nationalCount = 912,
+        regionalCount = 912,
+        regionName = null,
+        flags = POKEDEX_SORS_FLAGS,
+        nationalMagicOff = -1,
+        evoLayout = EvoLayout(EvoScheme.VANILLA, table = 0x09ADEC88L, perMon = 16),
+    )
+}
+
 // ---- gamedata/gen3/records/team_rocket_v3.toml ----
 
 // v3.1 (sha1 32d9e438): v3.0.9's tables moved (PokeDaisy 1.7.0's Pokedex.kt / GuideRom.kt). gSpeciesInfo 0x089758C0,
