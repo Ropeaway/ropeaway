@@ -3375,7 +3375,8 @@ val NATIVE_ELITE_REDUX_V2_65_3B = NATIVE_ELITE_REDUX_V2_65_4_1B.copy(
 // headless (retail Emerald's save resets it): the field's map header, a givemon + setwildbattle script through
 // ScriptContext_SetupScript 0x0809CDD9 (the party, gBattleMons of both sides). Its tables moved: names from
 // gen_emerald_inplace_tables.py emerald_extended_cut, icons and the battle menus' code found the same way. Its
-// POKéDEX, GUIDE and TRAINER CARD tables moved too, so those stay off.
+// POKéDEX and GUIDE: gamedata/gen3/records/emerald_extended_cut.toml. Its TRAINER CARD tables moved too, so that
+// stays off.
 val NATIVE_EMERALD_EXTENDED_CUT = NATIVE_EMERALD_RETAIL.copy(
     itemDescs = vanillaItems(0x088F9C6CL),
     objectEvents = 0x020373E0L,
@@ -3391,8 +3392,8 @@ val NATIVE_EMERALD_EXTENDED_CUT = NATIVE_EMERALD_RETAIL.copy(
     waitForMonSelection = 0x08059A68L,
     handleInputChooseTarget = 0x08057A64L,
     trainerCard = null,
-    pokedex = null,
-    guideTables = null,
+    pokedex = POKEDEX_EMERALD_EXTENDED_CUT,
+    guideTables = GUIDE_TABLES_EMERALD_EXTENDED_CUT,
 )
 
 // ---- gamedata/gen3/hacks/emerald_kaizo.toml ----
