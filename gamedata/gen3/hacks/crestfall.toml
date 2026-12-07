@@ -40,3 +40,18 @@ itemIconTable = 0x089EBCE0 # gItemsInfo[0].icon
 itemIconStride = 0x30
 itemPalCompressed = false
 itemDescs = { base = 0x089EBCD0, stride = 0x30, descOff = -8, count = 884 }
+
+# Crestfall v2.1.0 (sha1 75f4ba9c…, the title screen's "v2.1.0"): the same expansion (RHHEXP 1.17.2: 848 moves, 1573 species,
+# 884 items). Its EWRAM is v2.0.0's (each address above is still among the ROM's most used literal-pool words); IWRAM's save
+# pointers sit 4 lower (booted headless: 0x03002440 / 0x03002444 point at SaveBlock2 / SaveBlock1, 0x03002448 is 0, gMain's
+# callback1 still at 0x030024D0). Its GF header moves gSpeciesInfo, gItemsInfo, gMovesInfo and the icon palettes 0x1820 up
+# (Bulbasaur, Pound / Tackle / Earthquake, the Potion's description read there).
+[config.crestfall_v2_1_0]
+base = 'crestfall'
+saveBlock1Ptr = 0x03002444
+saveBlock2Ptr = 0x03002440
+monIconTable = 0x08A07038 # gSpeciesInfo[0].iconSprite
+monIconPaletteIndices = 0x08A0705A
+monIconPaletteTable = 0x084882FC
+itemIconTable = 0x089ED500 # gItemsInfo[0].icon
+itemDescs = { base = 0x089ED4F0, stride = 0x30, descOff = -8, count = 884 }

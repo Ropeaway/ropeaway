@@ -176,7 +176,7 @@ Game Boy, Game Boy Color, GBA or DS game still plays, as `PLAY ONLY`.
 | SoulGold | 1.2 German Alpha 1 | GBA | ROM hack | — | ◐ PARTLY: GUIDE has NEXT BOSS and wild creatures only (English names) | Not yet |
 | Team Rocket Dragonsden | 2026 3.1 (Spanish) | GBA | ROM hack | — | ◐ PARTLY: GUIDE has wild creatures only | Not yet |
 | Petalburg Dynasty | 1.11.1 | GBA | ROM hack | — | ◐ PARTLY: party, bag, battle, names from the cart, no DEX or GUIDE | Not yet |
-| Crestfall | 2.0.0 | GBA | ROM hack | — | ◐ PARTLY: party, bag, battle, names from the cart, no DEX or GUIDE | Not yet |
+| Crestfall | 2.0.0, 2.1.0 | GBA | ROM hack | — | ◐ PARTLY: party, bag, battle, names from the cart, no DEX or GUIDE | Not yet |
 | Super Emerald | expansion 1.18 build | GBA | ROM hack | — | ◐ PARTLY: party, bag, battle, dex, guide (HERE, WHERE IS, NEXT BOSS), names from the cart | Not yet |
 | Spirits of the Storm | expansion 1.13.1 build | GBA | ROM hack | — | ◐ PARTLY: party, bag, battle, dex, guide (HERE, WHERE IS), names from the cart, no NEXT BOSS | Not yet |
 | Liquid Crystal | the build in circulation | GBA | ROM hack | — | ◐ PARTLY: party, bag, battle, map, dex, guide (HERE, WHERE IS), place names, no NEXT BOSS | Not yet |
@@ -184,8 +184,8 @@ Game Boy, Game Boy Color, GBA or DS game still plays, as `PLAY ONLY`.
 | Mercury | DE Beta 28 | GBA | ROM hack | — | ◐ PARTLY: party, bag, battle, names from the cart, no DEX or GUIDE | Not yet |
 | Clover | 1.3.3 | GBA | ROM hack | — | ◐ PARTLY: party, bag, battle, DEX, place names, no GUIDE | Not yet |
 | Elysium | 2.5.0 Part A, Part B | GBA | ROM hack | — | ◐ PARTLY: party, bag, battle, place names; DEX on Part A only; no GUIDE | Not yet |
-| Crystal Advance Redux | 22-11-25 | GBA | ROM hack | — | ◐ PARTLY: party, bag, battle, place names, no DEX or GUIDE | Not yet |
-| Rhythm | 1.4.0, 1.6.0 | GBA | ROM hack | — | ◐ PARTLY: party, bag, battle, place names, no DEX or GUIDE | Not yet |
+| Crystal Advance Redux | 22-11-25, 6-12-26 | GBA | ROM hack | — | ◐ PARTLY: party, bag, battle, place names, no DEX or GUIDE | Not yet |
+| Rhythm | 1.4.0, 1.6.0, 1.7.0 | GBA | ROM hack | — | ◐ PARTLY: party, bag, battle, place names, no DEX or GUIDE | Not yet |
 | Epsilon Emerald | 1.0.0, 1.0.3 | GBA | ROM hack | — | ◐ PARTLY: party, bag, battle, place names, no DEX, GUIDE or party icons | Not yet |
 
 On the DS, the desktop's companion reads Platinum, HeartGold, SoulSilver, Black, White, Black 2 and White 2 in every
@@ -252,6 +252,9 @@ Every change, one line each (a pull request that changes what the fork adds upda
 - **Aesthetic Red gets a DEX** on the desktop: its 898 entries, pictures, stats and abilities read from the ROM
   (`gamedata/gen3/records/aesthetic_red.toml`). A dex with no regional list (here and in Sword and Shield) no longer
   shows a `(null)` toggle.
+- **Newer builds of three hacks** read on the desktop: Crestfall 2.1.0 (its save pointers and tables moved; names
+  still read from the cart), Crystal Advance Redux's 6-12-26 build (its own names again, since later creatures changed)
+  and Rhythm 1.7.0 (1.6.0's tables).
 - **Party icons past the first 411 creatures** now show in the hacks whose names come from the cart (Crestfall,
   Petalburg Dynasty and the like): the icon table is read up to the egg's entry.
 - **Blaze Black and Volt White read as themselves** on the desktop (not as Black / White): their own types and moves

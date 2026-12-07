@@ -460,6 +460,11 @@ name = 'CRYSTAL_ADVANCE_REDUX'
 parts = ['ram', 'foes', 'battle', 'icons', 'engine', 'boxes']
 values = { partyMenu = 0x0203B0A0 }
 
+[config.crystal_advance_redux_6_12_26]
+name = 'CRYSTAL_ADVANCE_REDUX_6_12_26'
+parts = ['ram', 'foes', 'battle', 'icons', 'engine', 'boxes']
+values = { partyMenu = 0x0203B0A0 }
+
 # Rhythm (CFRU on FireRed rev 0, PokeDaisy 1.7.0): rev 0's RAM, its own icon tables.
 [config.rhythm]
 name = 'RHYTHM'
@@ -1009,6 +1014,10 @@ parts = ['ram', 'foes', 'icons', 'battle', 'engine']
 name = 'CRESTFALL'
 parts = ['ram', 'foes', 'icons', 'battle', 'engine']
 
+[config.crestfall_v2_1_0]
+name = 'CRESTFALL_V2_1_0'
+parts = ['ram', 'foes', 'icons', 'battle', 'engine']
+
 [config.super_emerald]
 name = 'SUPER_EMERALD'
 parts = ['ram', 'foes', 'icons', 'dex', 'guide', 'battle', 'engine']
@@ -1513,6 +1522,16 @@ typeNames = 'typeNames + fireRedHackCrystalAdvanceRedux.typeNames'
 typeChart = 'typeEffectiveness + fireRedHackCrystalAdvanceRedux.typeChart'
 speciesTypes = 'speciesTypeData + fireRedHackCrystalAdvanceRedux.types'
 mapsecs = 'mapSecData + fireRedHackCrystalAdvanceRedux.mapSecs'
+mapsecsRom = true
+
+[text.crystal_advance_redux_6_12_26]
+species = 'fireRedHackCrystalAdvanceReduxDec26.species'
+items = 'fireRedHackCrystalAdvanceReduxDec26.items'
+moves = 'fireRedHackCrystalAdvanceReduxDec26.moves'
+typeNames = 'typeNames + fireRedHackCrystalAdvanceReduxDec26.typeNames'
+typeChart = 'typeEffectiveness + fireRedHackCrystalAdvanceReduxDec26.typeChart'
+speciesTypes = 'speciesTypeData + fireRedHackCrystalAdvanceReduxDec26.types'
+mapsecs = 'mapSecData + fireRedHackCrystalAdvanceReduxDec26.mapSecs'
 mapsecsRom = true
 
 [text.rhythm]
