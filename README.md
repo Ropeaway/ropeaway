@@ -180,6 +180,11 @@ Game Boy, Game Boy Color, GBA or DS game still plays, as `PLAY ONLY`.
 | Super Emerald | expansion 1.18 build | GBA | ROM hack | — | ◐ PARTLY: party, bag, battle, dex, guide (HERE, WHERE IS, NEXT BOSS), names from the cart | Not yet |
 | Spirits of the Storm | expansion 1.13.1 build | GBA | ROM hack | — | ◐ PARTLY: party, bag, battle, dex, guide (HERE, WHERE IS), names from the cart, no NEXT BOSS | Not yet |
 | Liquid Crystal | the build in circulation | GBA | ROM hack | — | ◐ PARTLY: party, bag, battle, map, dex, guide (HERE, WHERE IS), place names, no NEXT BOSS | Not yet |
+| Saiph | the build in circulation | GBA | ROM hack | — | ◐ PARTLY: party, bag, battle, names, place names, no DEX or GUIDE | Not yet |
+| Saiph 2 | the build in circulation | GBA | ROM hack | — | ◐ PARTLY: party, bag, battle, names, place names, no DEX or GUIDE | Not yet |
+| Sors | the build in circulation | GBA | ROM hack | — | ◐ PARTLY: party, bag, battle, names, place names, no DEX or GUIDE | Not yet |
+| Adventure Red Chapter | the build in circulation | GBA | ROM hack | — | ◐ PARTLY: party, bag, battle, names, place names, no DEX or GUIDE | Not yet |
+| Team Rocket: Jessie & James | the build in circulation | GBA | ROM hack | — | ◐ PARTLY: party, bag, battle, names, place names, no DEX or GUIDE | Not yet |
 | Emerald Wally Version | the build in circulation | GBA | ROM hack | — | ◐ PARTLY: Emerald's tabs, no GUIDE (its trainers are its own) | Not yet |
 | Mercury | DE Beta 28 | GBA | ROM hack | — | ◐ PARTLY: party, bag, battle, names from the cart, no DEX or GUIDE | Not yet |
 | Clover | 1.3.3 | GBA | ROM hack | — | ◐ PARTLY: party, bag, battle, DEX, place names, no GUIDE | Not yet |
@@ -252,6 +257,9 @@ Every change, one line each (a pull request that changes what the fork adds upda
 - **Aesthetic Red gets a DEX** on the desktop: its 898 entries, pictures, stats and abilities read from the ROM
   (`gamedata/gen3/records/aesthetic_red.toml`). A dex with no regional list (here and in Sword and Shield) no longer
   shows a `(null)` toggle.
+- **Five more FireRed hacks get the companion** on the desktop: Saiph, Saiph 2, Sors, Adventure Red Chapter and Team
+  Rocket: Jessie & James. Each runs on FireRed's RAM with its own names, types, moves, items, place names and icons read
+  from the cart (`gen_cfru_tables.py`), with no DEX or GUIDE yet.
 - **Newer builds of three hacks** read on the desktop: Crestfall 2.1.0 (its save pointers and tables moved; names
   still read from the cart), Crystal Advance Redux's 6-12-26 build (its own names again, since later creatures changed)
   and Rhythm 1.7.0 (1.6.0's tables).

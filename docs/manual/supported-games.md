@@ -114,6 +114,11 @@ names, and the battle where the hack has one the companion knows. They have no P
 | Pokémon Crestfall | 2.0.0 and 2.1.0 (party, bag, battle, names read from the game) |
 | Pokémon Super Emerald | the expansion 1.18 build (party, bag, dex, guide, battle, names read from the game) |
 | Pokémon Liquid Crystal | the build in circulation (party, bag, dex, guide, map, battle, place names) |
+| Pokémon Saiph | the build in circulation (party, bag, battle, place names) |
+| Pokémon Saiph 2 | the build in circulation (party, bag, battle, place names) |
+| Pokémon Sors | the build in circulation (party, bag, battle, place names) |
+| Pokémon Adventure Red Chapter | the build in circulation (party, bag, battle, place names) |
+| Pokémon Team Rocket: Jessie & James | the build in circulation (party, bag, battle, place names) |
 | Pokémon Emerald Wally Version | the build in circulation (everything Emerald has but the guide) |
 | Pokémon Spirits of the Storm | the expansion 1.13.1 build (party, bag, dex, guide, battle, names read from the game) |
 | Pokémon Mercury | DE Beta 28 (party, bag, battle, names read from the game) |
