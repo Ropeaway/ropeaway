@@ -10,41 +10,47 @@
 // against the names the games show.
 const struct pd_rom_text_desc pd_rom_text_crestfall = {
     PD_ROM_TEXT_EXPANSION, 0x08A057B0, 1573, 0x089F66BC, 0x40, 848, 0x089EBCBC, 884, 0x08D235C4, 0, 0, 0,
-    0, 0, 0, 0, 0, 0, 0, 0, 0,
+    0, 0, 0, 0, 0, 0, 0, 0, 0, false,
 };
 // Crestfall v2.1.0: its GF header's tables, 0x1820 up; the map sections 0x1BE0 up (Kinneret Town first, as in v2.0.0).
 const struct pd_rom_text_desc pd_rom_text_crestfall_v2_1_0 = {
     PD_ROM_TEXT_EXPANSION, 0x08A06FD0, 1573, 0x089F7EDC, 0x40, 848, 0x089ED4DC, 884, 0x08D251A4, 0, 0, 0,
-    0, 0, 0, 0, 0, 0, 0, 0, 0,
+    0, 0, 0, 0, 0, 0, 0, 0, 0, false,
 };
 const struct pd_rom_text_desc pd_rom_text_petalburg_dynasty = {
     PD_ROM_TEXT_EXPANSION, 0x0874BC34, 1574, 0x0872AFAC, 0x44, 849, 0x086F9188, 1018, 0x08D10688, 0, 0, 0,
-    0, 0, 0, 0, 0, 0, 0, 0, 0,
+    0, 0, 0, 0, 0, 0, 0, 0, 0, false,
 };
 const struct pd_rom_text_desc pd_rom_text_heart_and_soul_de = {
     PD_ROM_TEXT_EXPANSION, 0x089C83D0, 1573, 0x08A2F398, 0x44, 848, 0x089BE4B4, 901, 0x08D99428, 0x10C, 0x2F, 0x2C,
-    0, 0, 0, 0, 0, 0, 0, 0, 0,
+    0, 0, 0, 0, 0, 0, 0, 0, 0, false,
 };
 // Super Emerald (expansion 1.18.0): same tables as Crestfall's, found in the cart (pd_game.c's KNOWN_ROMS row).
 const struct pd_rom_text_desc pd_rom_text_super_emerald = {
     PD_ROM_TEXT_EXPANSION, 0x08AF441C, 1573, 0x08AE5348, 0x40, 935, 0x08ADA8E8, 909, 0x0902A9D8, 0, 0, 0,
-    0, 0, 0, 0, 0, 0, 0, 0, 0,
+    0, 0, 0, 0, 0, 0, 0, 0, 0, false,
 };
 // Spirits of the Storm (expansion 1.13.1): species 0x104 apart, items 0x2C, moves 0x30, Hoenn's map sections.
 const struct pd_rom_text_desc pd_rom_text_spirits_of_the_storm = {
     PD_ROM_TEXT_EXPANSION, 0x08693DC0, 1525, 0x0866F270, 0x30, 935, 0x08650854, 829, 0x08C3559C, 0x104, 0, 0x2C,
-    0, 0, 0, 0, 0, 0, 0, 0, 0,
+    0, 0, 0, 0, 0, 0, 0, 0, 0, false,
 };
 // Investigations: Turnabout at Sea (expansion 1.18.0): its GF header's gSpeciesInfo / gItemsInfo / gMovesInfo, Hoenn's map
 // sections (gRegionMapEntries, matched into a 1.18.0 reference build).
 const struct pd_rom_text_desc pd_rom_text_investigations = {
     PD_ROM_TEXT_EXPANSION, 0x0870B404, 1573, 0x086EF878, 0x40, 935, 0x086C325C, 922, 0x08CB8C4C, 0, 0, 0,
-    0, 0, 0, 0, 0, 0, 0, 0, 0,
+    0, 0, 0, 0, 0, 0, 0, 0, 0, false,
 };
 // MercuryRomText.kt: names 11 / 13 / 14 bytes wide, base stats 28 bytes, map sections 0x58 to 0xDD by pointer.
 const struct pd_rom_text_desc pd_rom_text_mercury = {
     PD_ROM_TEXT_MERCURY, 0x0941B350, 1554, 0x09D97378, 13, 1000, 0x087C7E00, 750, 0x08C2B000, 28, 0, 44,
-    0, 0, 0, 0, 0, 0, 0, 0, 0,
+    0, 0, 0, 0, 0, 0, 0, 0, 0, false,
+};
+// Mu Magma (expansion 1.9.1): gSpeciesInfo 0xD4 apart, gMovesInfo 0x34, gItemsInfo 0x50 with the names inside them.
+const struct pd_rom_text_desc pd_rom_text_mu_magma = {
+    .kind = PD_ROM_TEXT_EXPANSION, .speciesBase = 0x0898CD58, .speciesCount = 1524, .movesBase = 0x086861C0, .moveStride = 0x34,
+    .moveCount = 935, .itemsBase = 0x08651AC8, .itemCount = 828, .sectionsBase = 0x089F5720, .speciesStride = 0xD4,
+    .itemStride = 0x50, .itemNameInline = true,
 };
 // Tourmaline (an agbcc Emerald rebuild, species in National order to 1316): Mercury's fixed-width names (11 / 13 / 14
 // bytes) with its own tables: base stats 36 bytes (types +6 / +7, gender +0x10), battle moves 24 bytes (power +2, type
@@ -192,9 +198,12 @@ static bool build(const struct pd_game* g, const struct pd_rom_text_desc* d, str
                 uint16_t bits = u16le(e + 0x0A);
                 moves[id] = (struct pd_move_info) { name, bits & 0x1F, bits >> 7 };
             }
-        // gItemsInfo: the name's pointer at +0x14.
+        // gItemsInfo: the name's pointer at +0x14 (expansion 1.9: the name itself there, 20 bytes at most).
         if (pd_rom_read(g, d->itemsBase, raw, (size_t) ic * itemStride))
-            for (int id = 1; id < ic; id++) items[id] = name_at(g, u32le(raw + (size_t) id * itemStride + 0x14));
+            for (int id = 1; id < ic; id++) {
+                const uint8_t* e = raw + (size_t) id * itemStride + 0x14;
+                items[id] = d->itemNameInline ? name_in(e, 20) : name_at(g, u32le(e));
+            }
         // gRegionMapEntries: 8 bytes each, the name's pointer at +4.
         if (pd_rom_read(g, d->sectionsBase, raw, (size_t) secCount * 8))
             for (int id = 0; id < secCount; id++) sections[id] = name_at(g, u32le(raw + (size_t) id * 8 + 4));
