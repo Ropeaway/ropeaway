@@ -1,0 +1,48 @@
+# Gen 3 records for Pokémon Tourmaline (sha1 8879916a…, Emerald rebuilt with agbcc, an old pokeemerald-expansion's
+# vanilla-shaped tables), for the desktop / 3DS target only. Super Mariomon's shape (gen3/records/ported.toml).
+#
+# The GF ROM header names front pics 0x083F975C, palettes 0x083E6D54, gBaseStats 0x0842CD1C (0x24-byte entries:
+# BULBASAUR 45/49/49/45/65/65, GRASS / POISON, OVERGROW u16 at +0x18, CHLOROPHYLL hidden at +0x1C), ability names
+# 0x0841AE60 (17 bytes, STENCH at +17) and 944 in the National dex. Found by their bytes: gPokedexEntries 0x08811088
+# (0x24 apart by dex number: category[14] "Seed", height +0xE 7, weight +0x10 69, text +0x14),
+# sSpeciesToNationalPokedexNum 0x0842A228 (identity to 905, forms after) and right after it the HOENN list
+# 0x0842AC70 (386 national numbers, the Kalos / Unova / Alola starters first), gEvolutionTable 0x084632B8 (10
+# {method, param, target, pad} rows a species: BULBASAUR LV 16 -> IVYSAUR), the level-up lists' pointers 0x0847CE48
+# ({u16 move, u16 level} to 0xFFFF; IVYSAUR's starts with three moves at level 1).
+#
+# Dex flags in SaveBlock1, 119 bytes each, seen at +0x3868 (the header's seen offset) and caught at +0x38DF: in a new
+# game played headless to the starter's first battle, seen holds the starter and the foe, caught the starter alone.
+[record.POKEDEX_TOURMALINE_FLAGS]
+schema = 'gen3_dexflags'
+kotlin = false
+block = 'DexFlagBlock.SAVE_BLOCK_1'
+seen = 0x3868
+caught = 0x38DF
+bytes = 119
+
+[record.POKEDEX_TOURMALINE]
+schema = 'gen3_pokedex'
+kotlin = false
+entries = 0x08811088
+frontPics = 0x083F975C
+palettes = 0x083E6D54
+speciesInfo = 0x0842CD1C
+speciesToNational = 0x0842A228
+abilityNames = 0x0841AE60
+footprints = 0
+abilityNameLength = 17
+hiddenAbilityOff = 0x1C
+entryStride = 0x24
+entryCategoryLen = 14
+entryHeightOff = 0x0E
+entryDescOff = 0x14
+baseStats = { kotlin = 'BaseStatsLayout(stride = 0x24, genderOff = 0x12, eggGroupsOff = 0x16, abilitiesOff = 0x18, abilityU16 = true)' }
+categorySuffix = 'Pokémon'
+speciesCount = 1317
+nationalCount = 944
+regionalCount = 386
+regionName = 'HOENN'
+regionalOrder = 0x0842AC70
+flags = 'POKEDEX_TOURMALINE_FLAGS'
+nationalMagicOff = 2
+nationalMagic = 0xDA

@@ -50,5 +50,5 @@ waitForMonSelection = 0x0807A6B8
 actionCursor = 0x02025114
 moveCursor = 0x02025118
 trainerCard = 'none'
-pokedex = 'none'
+pokedex = 'POKEDEX_TOURMALINE'
 guideTables = 'none'

@@ -150,7 +150,7 @@ their row says so; the Game Boy carts say which tabs they get.
 
 | Game | Versions / builds | What the companion reads |
 | --- | --- | --- |
-| Generation 3 Evolved | 1.0.17, 1.0.22, 1.0.26, 1.1.3 | `PARTY`, `BAG`, `BATTLE` with the foe's team and one-press picks, place names |
+| Generation 3 Evolved | 1.0.17, 1.0.22, 1.0.26, 1.1.3 | `PARTY`, `BAG`, `BATTLE` with the foe's team, place names |
 | Heart and Soul Legends | M9.16 | `PARTY`, `BAG`, place names |
 | Ceruleum | 1.1.1, both builds | `PARTY`, `BAG`, `DEX` (the more common build), `BATTLE` with the foe's team, place names |
 | RecordKeepers | 1.2.1 | `PARTY`, `BAG`, place names |
@@ -173,7 +173,7 @@ their row says so; the Game Boy carts say which tabs they get.
 | Team Rocket: Jessie & James | the build in circulation | `PARTY`, `BAG`, `BATTLE` with the foe's team, place names |
 | RiverTeal | the build in circulation | `PARTY`, `BAG`, `DEX`, the trainer card, `BATTLE` with the foe's team, place names |
 | Emerald Extended Cut | the build in circulation | `PARTY`, `BAG`, `BATTLE` with the foe's team, place names |
-| Tourmaline | the build in circulation | `PARTY`, `BAG`, `BATTLE` with the foe's team, place names, PC boxes |
+| Tourmaline | the build in circulation | `PARTY`, `BAG`, `DEX`, `BATTLE` with the foe's team and one-press picks, place names, PC boxes |
 | Mu Magma | the build in circulation | `PARTY`, `BAG`, `BATTLE` with the foe's team, place names, PC boxes |
 | Ruby Destiny | the build in circulation | `PARTY`, `BAG`, `DEX`, `BATTLE` with the foe's team, place names |
 | Light Platinum | the build in circulation | `PARTY`, `BAG`, `BATTLE` with the foe's team, its own names |
