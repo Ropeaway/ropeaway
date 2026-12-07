@@ -279,6 +279,10 @@ static const struct g3_format G3_PETALBURG = {"EMERALD HACK", 0xF2C, 0x3CD0, 0x2
  * under the key at SaveBlock2 + 0x40, no coins the editor knows, and 21 boxes of 52-byte records (struct g3_hack). */
 static const struct g3_format G3_ROWE = {"EMERALD HACK", 0xCC0, 0x35F0, 0x234, 0x238, 0x400, 0x40, -1, 0,
                                          {0}, 999, 0xFF4, SIGNATURE, false, 0x80D0};
+/* Modern Emerald 3.6: retail Emerald's records and places, but 0xFF4 bytes a sector (its sSaveSlotLayout at
+ * 0x0891FAC8), a 90-slot Items pocket that moves the others on, the key at SaveBlock2 + 0xBC and 15 boxes. */
+static const struct g3_format G3_MODERN_EMERALD = {"EMERALD HACK", 0xF8C, 0x3DAC, 0x234, 0x238, 0x490, 0xBC, 0x494,
+                                                   0x560, {90, 30, 16, 64, 46}, 99, 0xFF4, SIGNATURE, false, 0x8D3C};
 
 /* SaveBlock1's pocket (P_*) for each struct Item.pocket value (index 1 .. 5). The games number them differently:
  * pokeemerald / pokeruby's POCKET_ITEMS 1, POCKET_POKE_BALLS 2, POCKET_TM_HM 3, POCKET_BERRIES 4, POCKET_KEY_ITEMS 5;
@@ -295,7 +299,8 @@ int se_gen3_pocket_of(bool kanto, int gamePocket) {
  * party is plain (substructs in Growth, Attacks, EVs, Misc order, no checksum); the PC is plain 80-byte records
  * (HB_PLAIN, 14 boxes) or CFRU's 58-byte ones (HB_CFRU: 19 boxes in the storage block, 6 more where the config's
  * cfruExtra says). The bag's pockets (P_* order) are RAM addresses, found by filling each from gBagPockets and saving. */
-enum { HB_PLAIN, HB_CFRU, HB_EXPANSION, HB_ROWE };
+/* HB_RETAIL: retail's records where retail keeps them, in blocks of the format's own sizes. */
+enum { HB_PLAIN, HB_CFRU, HB_EXPANSION, HB_ROWE, HB_RETAIL };
 #define SB2_RAM 0x02024588u
 #define SB1_RAM 0x0202552Cu
 static const int EXPANSION_POCKETS[] = {P_ITEMS, P_BALLS, P_TMHM, P_BERRIES, P_KEY};
@@ -342,6 +347,9 @@ static const struct g3_hack HACKS[] = {
      {SB1_RAM + 0x4D0, SB1_RAM + 0x610, SB1_RAM + 0x6D8, 0, SB1_RAM + 0x770, SB1_RAM + 0x888, SB1_RAM + 0x928,
       SB1_RAM + 0xBD0, SB1_RAM + 0xD10, SB1_RAM + 0xAB8},
      {80, 50, 31, 0, 70, 40, 100, 80, 47, 70}, 0x08435298u, 56, NULL, 0, 0, 0, 5},
+    /* Modern Emerald v3.6: gBattleMoves found as retail's, gSpeciesInfo 40 bytes a species (the config's) */
+    {"ab3bc012598d73dce965450df79893aeff97c834", &G3_MODERN_EMERALD, HB_RETAIL, 15, 0, false, {0}, {0}, 0, 0, NULL, 0,
+     0, 0, 0},
 };
 
 #define STORAGE_RAM 0x02029314u
@@ -502,7 +510,7 @@ static const char *g3_parse(const struct g3_format *f, const uint8_t *b, size_t 
 int se_check_gen3(const uint8_t *b, size_t size, struct se_check *out) {
   static const struct g3_format *const FORMATS[] = {&G3_E,    &G3_FRLG,   &G3_RS,
                                                     &G3_FF0,  &G3_UNBOUND, &G3_WISHES, &G3_PETALBURG,
-                                                    &G3_ROWE};
+                                                    &G3_ROWE, &G3_MODERN_EMERALD};
   struct se_check none = {SE_CHECK_UNKNOWN, -1, -1, -1};
   if (out)
     *out = none;
@@ -745,8 +753,13 @@ static bool base_stats(struct g3 *g, int species, uint8_t out[28]) {
     out[22] = r[30], out[23] = r[32];
     return rd16(r) != 0;
   }
-  if (!x)
-    return g->baseStats && rom_at(g, g->baseStats + (uint32_t)species * 28, out, 28);
+  if (!x) {
+    /* a stride of its own (Modern Emerald's 40) where the record starts as retail's 28 bytes */
+    const struct pd_base_stats *bs = g->game.cfg->baseStats;
+    uint32_t stride = bs && bs->stride > 28 && !bs->statsU16 && !bs->abilityU16 && bs->abilitiesOff == 0x16 &&
+                              bs->genderOff == 0x10 ? (uint32_t)bs->stride : 28;
+    return g->baseStats && rom_at(g, g->baseStats + (uint32_t)species * stride, out, 28);
+  }
   uint8_t r[64];
   if (!g->baseStats || x->genderOff + 3 >= (int)sizeof r || x->abilitiesOff + 4 > (int)sizeof r ||
       !rom_at(g, g->baseStats + (uint32_t)(species * x->stride), r, sizeof r))
@@ -1904,7 +1917,9 @@ static int g3_box_slots(struct save_edit *e) {
 /* -- writing -- */
 
 /* W: G's blocks as they go in the file (a hack's: copies, with its own records put back). hack_drop frees them. */
-static bool own_records(struct g3 *g) { return g->hack && g->hack->box != HB_EXPANSION; }
+static bool own_records(struct g3 *g) {
+  return g->hack && g->hack->box != HB_EXPANSION && g->hack->box != HB_RETAIL;
+}
 static void hack_drop(struct g3 *g, struct g3 *w) {
   if (!own_records(g))
     return;
@@ -2090,7 +2105,11 @@ struct save_edit *se_open_gen3(const uint8_t *save, size_t saveSize, const uint8
   if (g->hack) {
     g->f = g->hack->f;
     int want = g->hack->box == HB_CFRU ? PD_BOX_CFRU : g->hack->box == HB_PLAIN ? PD_BOX_PLAIN : PD_BOX_ENCRYPTED;
-    if (g->hack->box == HB_ROWE) {
+    if (g->hack->box == HB_RETAIL) {
+      if (!g->game.cfg || g->game.cfg->expansion ||
+          (g->game.cfg->partyLayout && g->game.cfg->partyLayout != &pd_party_layout_vanilla))
+        why = "This game keeps its Pokemon or bag its own way, so the editor won't change its save";
+    } else if (g->hack->box == HB_ROWE) {
       if (!g->game.cfg || g->game.cfg->partyLayout != &pd_party_layout_rowe)
         why = "This game keeps its Pokemon or bag its own way, so the editor won't change its save";
     } else if (!pc || pc->format != want ||
@@ -2147,7 +2166,7 @@ struct save_edit *se_open_gen3(const uint8_t *save, size_t saveSize, const uint8
     for (int p = 0; p < P_COUNT && !why; p++)
       if (pocket_slots(g, p) && !pocket_at(g, p))
         why = "This game's bag isn't where the editor looks, so it won't change the save";
-    if (!why && g->hack->box != HB_EXPANSION && !hack_load(g))
+    if (!why && own_records(g) && !hack_load(g))
       why = "This game's boxes aren't where the editor looks, so it won't change the save";
   }
   if (why) {
