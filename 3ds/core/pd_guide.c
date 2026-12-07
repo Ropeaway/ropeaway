@@ -74,6 +74,7 @@ const struct pd_guide* pd_guide_for(const struct pd_game* g) {
     case PD_GUIDE_TOURMALINE: return &pd_guide_tourmaline;
     case PD_GUIDE_MU_MAGMA: return &pd_guide_mu_magma;
     case PD_GUIDE_GEN3_EVOLVED_V1_1_3: return &pd_guide_gen3_evolved_v1_1_3;
+    case PD_GUIDE_SAIPH: return &pd_guide_saiph;
     case PD_GUIDE_DREAMS: return &pd_guide_dreams;
     case PD_GUIDE_RHYTHM_V1_7_0: return &pd_guide_rhythm_v1_7_0;
     case PD_GUIDE_SPIRITS_OF_THE_STORM: return &pd_guide_spirits_of_the_storm;
@@ -128,6 +129,7 @@ const struct pd_area_thing* pd_areas_for(const struct pd_game* g, int* count) {
     case PD_GUIDE_TOURMALINE: *count = pd_areas_tourmaline_count; return pd_areas_tourmaline;
     case PD_GUIDE_MU_MAGMA: *count = pd_areas_mu_magma_count; return pd_areas_mu_magma;
     case PD_GUIDE_GEN3_EVOLVED_V1_1_3: *count = pd_areas_gen3_evolved_v1_1_3_count; return pd_areas_gen3_evolved_v1_1_3;
+    case PD_GUIDE_SAIPH: *count = pd_areas_saiph_count; return pd_areas_saiph;
     case PD_GUIDE_DREAMS: *count = pd_areas_dreams_count; return pd_areas_dreams;
     case PD_GUIDE_RHYTHM_V1_7_0: *count = pd_areas_rhythm_v1_7_0_count; return pd_areas_rhythm_v1_7_0;
     case PD_GUIDE_SPIRITS_OF_THE_STORM: *count = pd_areas_spirits_of_the_storm_count; return pd_areas_spirits_of_the_storm;

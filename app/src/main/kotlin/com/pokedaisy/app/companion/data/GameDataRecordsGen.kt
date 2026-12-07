@@ -1463,6 +1463,32 @@ val POKEDEX_RHYTHM_V1_7_0: PokedexTables by lazy {
     )
 }
 
+// ---- gamedata/gen3/records/saiph.toml ----
+
+// Every table through FireRed 1.0's literal pools (each pool word the same in all of its refs): gPokedexEntries 0x088CEB80
+// (No1 "Seed", No252 "Wood Gecko"), gMonFrontPicTable 0x08817DB4, gMonPaletteTable 0x0881BD74, gBaseStats 0x0880FE34
+// (vanilla's 28 bytes, no hidden ability), the species-to-national table 0x088B44FC (species to 824, national numbers to
+// 771), gAbilityNames 0x08950000, gEvolutionTable 0x0874FC2C (8 per species), footprints 0x088CDB90. Its rewritten
+// GetSetPokedexFlag keeps the bits in EWRAM past SaveBlock1: 0x0203C0C8 seen, 0x0203C145 caught, 125 bytes each.
+val POKEDEX_SAIPH: PokedexTables by lazy {
+    PokedexTables(
+        entries = 0x088CEB80L,
+        frontPics = 0x08817DB4L,
+        palettes = 0x0881BD74L,
+        speciesInfo = 0x0880FE34L,
+        speciesToNational = 0x088B44FCL,
+        abilityNames = 0x08950000L,
+        footprints = 0x088CDB90L,
+        speciesCount = 825,
+        nationalCount = 771,
+        regionalCount = 771,
+        regionName = null,
+        flags = POKEDEX_SAIPH_FLAGS,
+        nationalMagicOff = -1,
+        evoLayout = EvoLayout(EvoScheme.VANILLA, table = 0x0874FC2CL, perMon = 8),
+    )
+}
+
 // ---- gamedata/gen3/records/team_rocket_v3.toml ----
 
 // v3.1 (sha1 32d9e438): v3.0.9's tables moved (PokeDaisy 1.7.0's Pokedex.kt / GuideRom.kt). gSpeciesInfo 0x089758C0,
