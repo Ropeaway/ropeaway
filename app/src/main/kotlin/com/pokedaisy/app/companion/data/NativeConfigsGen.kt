@@ -6542,6 +6542,48 @@ val NATIVE_TMT2 = NATIVE_EMERALD.copy(
     pokedex = POKEDEX_TMT2,
 )
 
+// ---- gamedata/gen3/hacks/tourmaline.toml ----
+
+// Pokémon Tourmaline (32 MB, BPEE, sha1 8879916a…): Emerald rebuilt from the decomp with agbcc, species in National order
+// to 1316 (forms after), Fairy at type 18, script commands one up from 0x45 on (setwildbattle 0xB7 takes a second
+// creature). Its RAM was read from the literal pools of functions matching retail's (pret's symbols): gMain 0x03002BF0,
+// gSaveBlock1Ptr / 2Ptr 0x03004B5C / 0x03004B60 (the key at SB2+0xAC, money SB1+0x490: 3000 on a new game),
+// gPlayerParty 0x02025190, gEnemyParty 0x020253E8, gMapHeader 0x02038290, gObjectEvents 0x020382C8, gBagPockets
+// 0x0203AD50 (retail's five pockets, Items 120 slots), gPokemonStoragePtr 0x03004B64 (BOX1 at +0x8344). Checked in a new
+// game played headless to the starter's battle: the party, the foe and gBattleMons 0x02024C50 (expansion's 0x60-byte
+// struct: ability u16 +0x20, types +0x22 / +0x23), the battle's flags 0x02024BB8, count 0x02024C38, party indexes
+// 0x02024C3A, positions 0x02024C42 (retail's, 0xBCC up). Icons: gMonIconTable 0x08827AC8 (the egg's at 1317),
+// gMonIconPaletteIndices 0x088299D4, gMonIconPaletteTable 0x0882A284, gItemIconTable 0x088F0388; items 52 bytes, the
+// description's pointer at +0x18. Names from the cart (pd_rom_text.c's pd_rom_text_tourmaline). The battle menus' code is
+// its own (no one-press picks); its POKéDEX, GUIDE and TRAINER CARD tables moved, so those stay off.
+val NATIVE_TOURMALINE = NATIVE_EMERALD_RETAIL.copy(
+    playerParty = 0x02025190L,
+    playerPartyCount = 0x0202518DL,
+    enemyParty = 0x020253E8L,
+    battleMons = 0x02024C50L,
+    battleMonLayout = EXPANSION_BATTLE_MON,
+    battlerPositions = 0x02024C42L,
+    battlerPartyIndexes = 0x02024C3AL,
+    battlersCount = 0x02024C38L,
+    battleTypeFlags = 0x02024BB8L,
+    battleStructPtr = 0,
+    gMain = 0x03002BF0L,
+    saveBlock1Ptr = 0x03004B5CL,
+    saveBlock2Ptr = 0x03004B60L,
+    objectEvents = 0x020382C8L,
+    mapHeader = 0x02038290L,
+    bagPockets = 0x0203AD50L,
+    eggSpecies = 1317,
+    monIconTable = 0x08827AC8L,
+    monIconPaletteIndices = 0x088299D4L,
+    monIconPaletteTable = 0x0882A284L,
+    itemIconTable = 0x088F0388L,
+    itemDescs = ItemDescTable(0x0883733CL, 52, 0x18, count = 829),
+    trainerCard = null,
+    pokedex = null,
+    guideTables = null,
+)
+
 // ---- gamedata/gen3/hacks/ultra_violet.toml ----
 
 // Pokémon Ultra Violet v1.22 (16 MB, sha1 3b6c51d8…): FireRed 1.0 edited in place, under a

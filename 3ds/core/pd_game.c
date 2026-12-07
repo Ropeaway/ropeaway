@@ -576,6 +576,7 @@ static const struct {
     {"80f332149fe0ea543ff79f091163a5fdee19a60b", &pd_rom_text_super_emerald},
     {"a0ebb90257f03fd15c721306c8530f1f8b9b2b52", &pd_rom_text_spirits_of_the_storm},
     {"01392ba25e1d1fe1acd24dcdb0b45cd6313697c3", &pd_rom_text_investigations},
+    {"8879916a227b4ddc5bdc415ef3217cbf67d9e055", &pd_rom_text_tourmaline},
 };
 
 // The KNOWN_ROMS with Epsilon Emerald's packed bag (pd_snapshot.c's read_packed_bag; pd_packed_bag_gen.c's tables):
@@ -860,6 +861,9 @@ static const struct known_rom KNOWN_ROMS[] = {
      "Pokémon Spirits of the Storm", PD_GUIDE_SPIRITS_OF_THE_STORM},
     {"01392ba25e1d1fe1acd24dcdb0b45cd6313697c3", &PD_CONFIG_INVESTIGATIONS, PD_GAME_EMERALD,
      "Pokémon Investigations: Turnabout at Sea", PD_GUIDE_NONE},
+    // Tourmaline: an agbcc Emerald rebuild, species in National order to 1316 (gamedata/gen3/hacks/tourmaline.toml), names
+    // from the cart.
+    {"8879916a227b4ddc5bdc415ef3217cbf67d9e055", &PD_CONFIG_TOURMALINE, PD_GAME_EMERALD, "Pokémon Tourmaline", PD_GUIDE_NONE},
     {NULL, NULL, PD_GAME_NONE, NULL, PD_GUIDE_NONE},
 };
 
