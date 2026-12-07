@@ -744,6 +744,7 @@ against the app's recorded cards (`make -C 3ds test-card`), the GUIDE's boss tea
 | Mu Magma (desktop only) | ✅ | — | ✅ |
 | Rhythm 1.7.0 (desktop only) | ✅ | — | ✅ (gyms and Elite Four, no champion) |
 | Dreams (desktop only) | ✅ | — | ✅ |
+| Saiph (desktop only) | ✅ | — | ✅ (gyms only) |
 | Wishes of Tomorrow, Petalburg Dynasty, Team Rocket Edition, Elite Redux, R.O.W.E. | ✅ | — | ◐ ³⁰ |
 | Emerald Rogue (EX) | ✅ | — | — |
 | Celia's Stupid Romhack | ◐ ²⁵ | — | ✅ |
