@@ -171,7 +171,7 @@ their row says so; the Game Boy carts say which tabs they get.
 | Sors | the build in circulation | `PARTY`, `BAG`, `DEX`, `GUIDE` (no next boss page), `BATTLE` with the foe's team, place names |
 | Adventure Red Chapter | the build in circulation | `PARTY`, `BAG`, `DEX`, `GUIDE`, `BATTLE` with the foe's team, place names |
 | Team Rocket: Jessie & James | the build in circulation | `PARTY`, `BAG`, `DEX`, `GUIDE`, `BATTLE` with the foe's team, place names |
-| RiverTeal | the build in circulation | `PARTY`, `BAG`, `DEX`, the trainer card, `BATTLE` with the foe's team, place names |
+| RiverTeal | the build in circulation | `PARTY`, `BAG`, `DEX`, `GUIDE` (`HERE` and `WHERE IS`), the trainer card, `BATTLE` with the foe's team, place names |
 | Emerald Extended Cut | the build in circulation | `PARTY`, `BAG`, `BATTLE` with the foe's team, place names |
 | Tourmaline | the build in circulation | `PARTY`, `BAG`, `DEX`, `GUIDE`, `BATTLE` with the foe's team and one-press picks, place names, PC boxes |
 | Mu Magma | the build in circulation | `PARTY`, `BAG`, `DEX`, `GUIDE`, `BATTLE` with the foe's team and one-press picks, place names, PC boxes |

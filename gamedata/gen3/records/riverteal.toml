@@ -1,0 +1,12 @@
+# Gen 3 records (Pokémon RiverTeal, sha1 2a15013b…; retail Emerald edited in place): its GUIDE for the desktop companion
+# (gamedata/targets/3ds.toml). Its DEX is Emerald's (every table in place).
+
+# GuideRiverTeal.kt: gTrainers 0x08FF2000 (35 refs; retail's records copied, Roxanne still 265, one more at 855),
+# gWildMonHeaders 0x08F91540 (14 refs), retail's learnsets, map groups and flags.
+[record.GUIDE_TABLES_RIVERTEAL]
+schema = 'gen3_guide'
+base = 'GUIDE_TABLES_EMERALD'
+kotlin = false
+trainers = 0x08FF2000
+wildHeaders = 0x08F91540
+guide = 'GuideId.RIVERTEAL'

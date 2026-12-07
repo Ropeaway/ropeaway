@@ -74,6 +74,7 @@ const struct pd_guide* pd_guide_for(const struct pd_game* g) {
     case PD_GUIDE_TOURMALINE: return &pd_guide_tourmaline;
     case PD_GUIDE_MU_MAGMA: return &pd_guide_mu_magma;
     case PD_GUIDE_GEN3_EVOLVED_V1_1_3: return &pd_guide_gen3_evolved_v1_1_3;
+    case PD_GUIDE_RIVERTEAL: return &pd_guide_riverteal;
     case PD_GUIDE_CRYSTAL_ADVANCE_REDUX_6_12_26: return &pd_guide_crystal_advance_redux_6_12_26;
     case PD_GUIDE_CROWN: return &pd_guide_crown;
     case PD_GUIDE_ADVENTURE_RED: return &pd_guide_adventure_red;
@@ -135,6 +136,7 @@ const struct pd_area_thing* pd_areas_for(const struct pd_game* g, int* count) {
     case PD_GUIDE_TOURMALINE: *count = pd_areas_tourmaline_count; return pd_areas_tourmaline;
     case PD_GUIDE_MU_MAGMA: *count = pd_areas_mu_magma_count; return pd_areas_mu_magma;
     case PD_GUIDE_GEN3_EVOLVED_V1_1_3: *count = pd_areas_gen3_evolved_v1_1_3_count; return pd_areas_gen3_evolved_v1_1_3;
+    case PD_GUIDE_RIVERTEAL: *count = pd_areas_riverteal_count; return pd_areas_riverteal;
     case PD_GUIDE_CRYSTAL_ADVANCE_REDUX_6_12_26: *count = pd_areas_crystal_advance_redux_6_12_26_count; return pd_areas_crystal_advance_redux_6_12_26;
     case PD_GUIDE_CROWN: *count = pd_areas_crown_count; return pd_areas_crown;
     case PD_GUIDE_ADVENTURE_RED: *count = pd_areas_adventure_red_count; return pd_areas_adventure_red;
