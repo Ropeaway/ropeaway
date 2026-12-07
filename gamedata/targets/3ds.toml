@@ -1081,8 +1081,8 @@ values = { partyMenu = 0x0203B0A0, dexEvolutions = 0x0874FC2C, dexEvoPerMon = 8,
 
 [config.saiph_2]
 name = 'SAIPH_2'
-parts = ['ram', 'foes', 'icons', 'battle', 'engine']
-values = { partyMenu = 0x0203B0A0 }
+parts = ['ram', 'foes', 'icons', 'dex', 'guide', 'battle', 'engine']
+values = { partyMenu = 0x0203B0A0, dexEvolutions = 0x09989D4C, dexEvoPerMon = 16, dexEvoScheme = 0, dexSpeciesCount = 1268, dexMapGroups = 0x083526A8 }
 
 [config.sors]
 name = 'SORS'
