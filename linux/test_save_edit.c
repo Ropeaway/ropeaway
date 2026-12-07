@@ -134,6 +134,9 @@ static void round_trip(const char *spec, const char *scratch) {
     int badges = se_badges(e), seen = se_dex_count(e, false), caught = se_dex_count(e, true);
     printf("  trainer: play time %d:%02d:%02d, badges %02X, dex %d seen / %d caught, national %s\n", h, mi, s, badges,
            seen, caught, se_dex_national(e) ? "on" : "off");
+    // SAVE SLOTS' HALL OF FAME: known exactly where the badges are.
+    CHECK((se_hall_of_fame(e) >= 0) == (badges >= 0));
+    printf("  hall of fame: %d\n", se_hall_of_fame(e));
     CHECK(se_set_play_time(e, 123, 45, 6) && se_play_time(e, &h, &mi, &s) && h == 123 && mi == 45 && s == 6);
     CHECK(!se_set_play_time(e, 1, 60, 0));
     if (badges >= 0) {

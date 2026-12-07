@@ -887,6 +887,22 @@ module PokeDaisyCompanion
       h
     end
 
+    # SAVE SLOTS: where the game keeps its save (v19+ SaveData::FILE_PATH, older RTP.getSaveFileName, which may
+    # pick a Saved Games folder or the game's own), once a play; PokeDaisy keeps its other slots beside it.
+    def save_file
+      return @saveFile if @saveFileAsked
+      @saveFileAsked = true
+      @saveFile = safe(:savefile, nil) do
+        f = nil
+        if defined?(SaveData) && SaveData.const_defined?(:FILE_PATH)
+          f = SaveData::FILE_PATH
+        elsif defined?(RTP) && RTP.respond_to?(:getSaveFileName)
+          f = RTP.getSaveFileName('Game.rxdata')
+        end
+        f ? File.expand_path(f.to_s) : nil
+      end
+    end
+
     # ---- the player ----
     def player
       return $player if defined?($player) && $player
@@ -1256,6 +1272,8 @@ module PokeDaisyCompanion
         dex = dex_counts(p)
         h['seen'], h['caught'] = dex if dex
       end
+      sf = save_file
+      h['save'] = sf if sf
       # The game's own size, not the zoomed one: PokeDaisy lays its window out by its shape, and a zoomed size
       # rounded to 32 has another shape (the window changed size each time the zoom came and went).
       own = zoomed? && @baseSize ? @baseSize : nil

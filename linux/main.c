@@ -88,6 +88,8 @@
 #include "../app/src/main/cpp/pk_rewind.h"
 #include "pocket_os.h"
 #include "save_edit.h"
+#include "save_slots.h"
+#include "pd_card.h"
 #include "collection.h"
 #include "pc_game.h"
 #include "pc_wings.h"
@@ -172,6 +174,9 @@ static const char *root = ".";
 /* plorpOS: --save FILE, the battery save another emulator keeps (its backups
  * then go to DATA/backups); NULL = DATA/saves/ROM.sav. */
 static const char *saveFile;
+static bool slots_start_pick(const char *path, const char *gameName);
+static const char *slots_file_of(const char *path);
+static void slots_note(const char *rom, const struct slot_summary *seen, const char *pcSave);
 static char message[128];
 static unsigned messageUntil;
 enum {
@@ -6146,6 +6151,35 @@ static void pc_play(const char *path) {
     pc_close(false);
   pc_pad_feed(NULL, 0); // the pad file closed (kept open through the play)
   fprintf(stderr, "PC game: ended (%d)\n", pc_exit_code());
+  if (state.valid || state.save[0]) { // SAVE SLOTS: where the game keeps its save, and what it was like
+    struct slot_summary m;
+    memset(&m, 0, sizeof m);
+    m.when = (long long)time(NULL);
+    m.hours = state.seconds > 0 ? (int)(state.seconds / 3600) : -1;
+    m.minutes = state.seconds > 0 ? (int)(state.seconds / 60 % 60) : -1;
+    m.badges = state.player[0] ? state.badges : -1;
+    m.party = state.player[0] ? state.partyCount : -1;
+    m.topLevel = 0;
+    for (int i = 0; i < state.partyCount && i < PC_PARTY_MAX; i++)
+      if (state.party[i].level > m.topLevel)
+        m.topLevel = state.party[i].level;
+    m.dex = state.caught > 0 ? state.caught : -1;
+    m.champion = -1;
+    for (const char *p = state.player; *p && strlen(m.trainer) + 1 < sizeof m.trainer; p++)
+      m.trainer[strlen(m.trainer)] = (char)toupper((unsigned char)*p);
+    for (const char *p = state.map; *p && strlen(m.place) + 1 < sizeof m.place; p++)
+      m.place[strlen(m.place)] = (char)toupper((unsigned char)*p);
+    if (state.player[0])
+      slots_note(path, &m, state.save);
+    else { // no party yet (the title screen): the save's place alone
+      struct save_slots s;
+      slots_load(&s, root, slots_file_of(path));
+      if (state.save[0] && strcmp(s.pcSave, state.save)) {
+        snprintf(s.pcSave, sizeof s.pcSave, "%s", state.save);
+        slots_store(&s);
+      }
+    }
+  }
   if (info.companion)
     pc_companion_log(dir, stderr); // its slow steps and frame stats, as "PC companion: ..." lines
   pc_wings_types(false);
@@ -6234,6 +6268,9 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
       *dot = 0;
   }
   hostActions = 0;
+  // SAVE SLOTS: with two or more of the game's slots used, which save to play (B: back to the list).
+  if (!saveFile && !cameBySwitch && (!maxFrames || getenv("POCKET_SLOTS_ASK")) && !slots_start_pick(path, shotName))
+    return;
   if (pc_game_path(path)) {
     pc_play(path);
     return;
@@ -8365,6 +8402,31 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
       fprintf(stderr, "pokedaisy: resume state not written\n");
   } else if (!settings.resumeGames)
     pocket_remove(resumePath);
+  // SAVE SLOTS: what the game was like as it closed, the slot in play's summary.
+  if (!saveFile && snap.valid && snap.partyCount > 0) {
+    struct recap seen;
+    if (recap_build(&seen, &game, &snap, "", 0, time(NULL))) {
+      struct slot_summary m;
+      memset(&m, 0, sizeof m);
+      m.when = (long long)time(NULL);
+      m.hours = seen.hours;
+      m.minutes = seen.hours >= 0 ? seen.minutes : -1;
+      m.badges = seen.badges;
+      m.party = seen.partyCount;
+      m.topLevel = seen.topLevel;
+      m.dex = -1;
+      m.champion = -1;
+      struct pd_card_info card;
+      if (pd_card_info(&game, &snap, &card)) {
+        m.dex = card.dexCaught;
+        if (card.hofDebut)
+          m.champion = 1;
+      }
+      snprintf(m.place, sizeof m.place, "%s", seen.place);
+      snprintf(m.boss, sizeof m.boss, "%s", seen.boss);
+      slots_note(path, &m, NULL);
+    }
+  }
   if (audio)
     SDL_ClearQueuedAudio(audio);
 cleanup:
@@ -13010,6 +13072,294 @@ static int editor_set_aside(const char *rom) {
   snprintf(states, sizeof states, "%s/states", root);
   return se_set_resume_aside(states, file, time(NULL));
 }
+/* SAVE SLOTS (save_slots.h): up to three saves of a game, from its OPTIONS and, once two are used, before it starts. */
+#ifdef POCKET_N3DS
+extern bool pd_n3ds_save_paths(const char *rom, const char *root, char *folder, size_t folderSize, char *format,
+                               size_t formatSize);
+#endif
+static const char *slots_file_of(const char *path) {
+  const char *file = path;
+  for (const char *s = path; *s; s++)
+    if ((*s == '/' || *s == '\\') && s[1])
+      file = s + 1;
+  return file;
+}
+/* Where ROM's save is now, every place the game may read it from. False (WHY says it) when slots can't work for it. */
+static bool slots_live_for(const char *rom, const struct save_slots *s, struct slot_live *l, const char **why) {
+  slots_live_init(l);
+  *why = NULL;
+  char buf[1100];
+  const char *file = slots_file_of(rom);
+  if (pc_game_path(rom)) {
+    if (!s->pcSave[0]) {
+      *why = "Play this game once with " PRODUCT_NAME " first, so it finds out where the game keeps its save. (Games "
+             "on their own player, like Insurgence, keep their saves to themselves.)";
+      return false;
+    }
+    snprintf(buf, sizeof buf, "%s", s->pcSave);
+    char *cut = strrchr(buf, '/'), *back = strrchr(buf, '\\');
+    if (back > cut)
+      cut = back;
+    if (!cut)
+      return *why = "The game's save place isn't known", false;
+    *cut = 0;
+    char stem[260];
+    snprintf(stem, sizeof stem, "%s", cut + 1);
+    char *dot = strchr(stem, '.');
+    if (dot)
+      *dot = 0;
+    slots_live_group(l, SLOT_GROUP_PC, buf, stem);
+    return true;
+  }
+  const char *ext = strrchr(file, '.');
+  if (ext && rom_list_n3ds_file(file)) {
+#ifdef POCKET_N3DS
+    char folder[1100], format[1100];
+    if (!pd_n3ds_save_paths(rom, root, folder, sizeof folder, format, sizeof format))
+      return *why = "That doesn't read as a 3DS game", false;
+    slots_live_file(l, folder);
+    slots_live_file(l, format);
+#else
+    return *why = "This build has no 3DS games", false;
+#endif
+  } else if (ext && !strcasecmp(ext, ".nds")) {
+    snprintf(buf, sizeof buf, "%.*s.sav", (int)(ext - rom), rom); // melonDS's, beside the game
+    slots_live_file(l, buf);
+    snprintf(buf, sizeof buf, "%s/saves/%s.sav", root, file);
+    slots_live_file(l, buf);
+  } else {
+    snprintf(buf, sizeof buf, "%s/saves/%s.sav", root, file);
+    slots_live_file(l, buf);
+    char ini[1100];
+    snprintf(ini, sizeof ini, "%s/settings.ini", root);
+    struct pd_settings st;
+    pd_settings_load(&st, ini);
+    if (st.savesBeside && rom_in_added_folder(root, rom)) { // SAVES BESIDE GAMES: both, or the old one comes back
+      rom_save_beside(buf, sizeof buf, rom);
+      slots_live_file(l, buf);
+    }
+  }
+  snprintf(buf, sizeof buf, "%s/states", root);
+  slots_live_group(l, SLOT_GROUP_STATES, buf, file); // its states, CONTINUE's resume state among them
+  return true;
+}
+/* What a save file says of itself (EDIT SAVE's readers), over M where it's newer than M's date. */
+static void slots_read_save(const char *save, const char *rom, struct slot_summary *m) {
+  if (!pocket_exists(save) || pocket_is_dir(save))
+    return;
+  struct stat st;
+  if (stat(save, &st) || (m->when && (long long)st.st_mtime <= m->when + 5))
+    return; // what the game said when it closed is as new (and a hack's resume state may be newer than its save)
+  char err[160];
+  struct save_edit *e = se_open(save, rom, err, sizeof err);
+  if (e) {
+    int party = 0;
+    struct se_mon mon;
+    for (int i = 0; i < 6; i++)
+      if (e->ops->mon(e, SE_PARTY, i, &mon) && mon.species > 0)
+        party++;
+    if (party)
+      m->party = party;
+    if (se_generation(e) == 3) {
+      int h, mi, sec;
+      if (se_play_time(e, &h, &mi, &sec))
+        m->hours = h, m->minutes = mi;
+      int b = se_badges(e);
+      if (b >= 0) {
+        m->badges = 0;
+        for (int i = 0; i < 8; i++)
+          m->badges += b >> i & 1;
+      }
+      int dex = se_dex_count(e, true);
+      if (dex >= 0)
+        m->dex = dex;
+      int fame = se_hall_of_fame(e);
+      if (fame >= 0)
+        m->champion = fame;
+    }
+    se_close(e);
+  } else {
+    struct se_check k;
+    if (save_check(save, &k) == SE_CHECK_OK) {
+      m->hours = k.hours, m->minutes = k.minutes;
+      if (k.party >= 0)
+        m->party = k.party;
+    }
+  }
+  if ((long long)st.st_mtime > m->when)
+    m->when = (long long)st.st_mtime;
+}
+/* Slot I's summary as best known: the one in play from its files, a kept one from its copy. */
+static struct slot_summary slots_summary(const char *rom, const struct save_slots *s, const struct slot_live *l, int i) {
+  struct slot_summary m = s->sum[i];
+  if (i == s->active) {
+    long long t = slots_live_time(l);
+    if (l->fileCount)
+      for (int f = 0; f < l->fileCount; f++)
+        slots_read_save(l->files[f], rom, &m);
+    if (t > m.when)
+      m.when = t;
+  } else if (s->stored[i] && m.hours < 0 && m.party < 0) {
+    char kept[1300];
+    for (int f = 0; f < l->fileCount; f++)
+      if (slots_kept_file(s, l, i, f, kept, sizeof kept)) {
+        long long when = m.when;
+        slots_read_save(kept, rom, &m);
+        m.when = when; // the copy's date is when it was put away
+      }
+  }
+  return m;
+}
+/* The game just closed: what the companion saw, as the slot in play's summary. */
+static void slots_note(const char *rom, const struct slot_summary *seen, const char *pcSave) {
+  struct save_slots s;
+  slots_load(&s, root, slots_file_of(rom));
+  s.sum[s.active] = *seen;
+  if (pcSave && *pcSave)
+    snprintf(s.pcSave, sizeof s.pcSave, "%s", pcSave);
+  if (!slots_store(&s))
+    fprintf(stderr, "pokedaisy: save slots' summary not written\n");
+}
+static char slotsHint[SLOTS_COUNT][220];
+static const char *slots_hint_for(int row) { return row >= 0 && row < SLOTS_COUNT && slotsHint[row][0] ? slotsHint[row] : NULL; }
+static bool slotsChosen; // a slot was just picked to play: run_game doesn't ask again
+/* SAVE SLOTS' screen: 1 when a slot was put in play to start now, 0 back with nothing to start, -1 B at the start's
+ * question (the game isn't started). AT_START: asked as the game starts (A on a slot with a save just plays it). */
+static int save_slots_screen(const char *rom, const char *gameName, bool atStart) {
+  int selected = -1;
+  while (running) {
+    struct save_slots s;
+    struct slot_live live;
+    const char *why;
+    slots_load(&s, root, slots_file_of(rom));
+    if (!slots_live_for(rom, &s, &live, &why)) {
+      editor_say("SAVE SLOTS", why);
+      return atStart ? 1 : 0;
+    }
+    bool liveAny = slots_live_any(&live);
+    static char text[SLOTS_COUNT][160];
+    const char *rows[SLOTS_COUNT];
+    struct slot_summary sum[SLOTS_COUNT];
+    for (int i = 0; i < SLOTS_COUNT; i++) {
+      sum[i] = slots_summary(rom, &s, &live, i);
+      bool has = i == s.active ? liveAny : s.stored[i];
+      char label[64], value[96], ago[48] = "";
+      if (s.name[i][0])
+        snprintf(label, sizeof label, "%d. %.30s", i + 1, s.name[i]);
+      else
+        snprintf(label, sizeof label, "SLOT %d", i + 1);
+      if (has && sum[i].when > 0)
+        backup_when((time_t)sum[i].when, ago, sizeof ago);
+      slots_summary_text(&sum[i], ago, value, sizeof value, slotsHint[i], sizeof slotsHint[i]);
+      if (!has) {
+        snprintf(value, sizeof value, "EMPTY: A NEW GAME");
+        snprintf(slotsHint[i], sizeof slotsHint[i], "%s",
+                 atStart ? "Starts a new game here. Your other saves stay as they are."
+                         : "Pick it to start a new game here. Your other saves stay as they are.");
+      } else if (!value[0])
+        snprintf(value, sizeof value, "SAVED");
+      snprintf(text[i], sizeof text[i], "%.40s%s\t%.100s", label, i == s.active ? " *" : "", value);
+      rows[i] = text[i];
+    }
+    char title[160];
+    if (atStart)
+      snprintf(title, sizeof title, "WHICH SAVE? %.100s", gameName);
+    else
+      snprintf(title, sizeof title, "SAVE SLOTS: %.100s", gameName);
+    pickHintFor = slots_hint_for;
+    int pick = menu_pick_hint(title, "* is the save in play. Each slot is a save of its own.", rows, SLOTS_COUNT,
+                              selected >= 0 ? selected : s.active);
+    if (pick < 0)
+      return atStart ? -1 : 0;
+    selected = pick;
+    bool has = pick == s.active ? liveAny : s.stored[pick];
+    int act; // 0 play, 1 rename, 2 erase
+    char head[64];
+    snprintf(head, sizeof head, "SLOT %d", pick + 1);
+    if (pick == s.active) {
+      if (atStart)
+        return 1;
+      static const char *const ask[] = {"PLAY", "RENAME"};
+      act = menu_pick(head, ask, 2, 0);
+    } else if (has && atStart) {
+      act = 0; // as the game starts: that save, straight away
+    } else if (has) {
+      static const char *const ask[] = {"PLAY THIS SAVE", "RENAME", "ERASE"};
+      act = menu_pick(head, ask, 3, 0);
+    } else {
+      static const char *const ask[] = {"CANCEL", "START A NEW GAME"};
+      char question[200];
+      snprintf(question, sizeof question, "NEW GAME IN SLOT %d?", pick + 1);
+      act = menu_pick_hint(question,
+                           liveAny ? "The save in play now goes to its slot, kept as it is, and comes back when you "
+                                     "pick that slot."
+                                   : "The game starts from the beginning.",
+                           ask, 2, 0) == 1 ? 0 : -1;
+    }
+    if (act < 0)
+      continue;
+    if (act == 1) {
+      char name[32];
+      snprintf(name, sizeof name, "%s", s.name[pick]);
+      if (text_entry("SLOT NAME", name, sizeof name)) {
+        for (char *p = name; *p; p++)
+          if (*p == '\n' || *p == '\r' || *p == '=')
+            *p = ' ';
+        snprintf(s.name[pick], sizeof s.name[pick], "%s", name);
+        if (!slots_store(&s))
+          editor_say("SAVE SLOTS", "Couldn't save the name");
+      }
+      continue;
+    }
+    if (act == 2) {
+      static const char *const ask[] = {"CANCEL", "ERASE"};
+      char question[64];
+      snprintf(question, sizeof question, "ERASE SLOT %d?", pick + 1);
+      if (menu_pick_hint(question, "Its save is moved aside to DATA/save-slots (not deleted), and the slot is empty.",
+                         ask, 2, 0) == 1 &&
+          !slots_erase(&s, pick, (long long)time(NULL)))
+        editor_say("SAVE SLOTS", "Couldn't erase that slot. Nothing changed");
+      continue;
+    }
+    if (pick != s.active) {
+      s.sum[s.active] = sum[s.active]; // the save put away keeps what it was like
+      if (!has) { // a new game: nothing known of it yet
+        memset(&s.sum[pick], 0, sizeof s.sum[pick]);
+        s.sum[pick].hours = s.sum[pick].minutes = s.sum[pick].badges = s.sum[pick].party = s.sum[pick].topLevel =
+            s.sum[pick].dex = s.sum[pick].champion = -1;
+      }
+      // Save files are sacred: a SAVE BACKUPS copy of the battery save first, on top of the slot's own checked copy.
+      for (int f = 0; f < live.fileCount; f++)
+        if (pocket_exists(live.files[f]) && !pocket_is_dir(live.files[f]))
+          pocket_save_backup(live.files[f], time(NULL));
+      char err[200];
+      if (!slots_switch(&s, &live, pick, (long long)time(NULL), err, sizeof err)) {
+        editor_say("SAVE SLOTS", err);
+        continue;
+      }
+      fprintf(stderr, "pokedaisy: save slot %d in play for %s\n", pick + 1, slots_file_of(rom));
+    }
+    slotsChosen = true;
+    return 1;
+  }
+  return 0;
+}
+/* At a game's start: with two or more slots used, which one to play. False: back to the list. */
+static bool slots_start_pick(const char *path, const char *gameName) {
+  if (slotsChosen) {
+    slotsChosen = false;
+    return true;
+  }
+  struct save_slots s;
+  struct slot_live live;
+  const char *why;
+  slots_load(&s, root, slots_file_of(path));
+  if (!slots_live_for(path, &s, &live, &why) || slots_used(&s, &live) < 2)
+    return true;
+  int r = save_slots_screen(path, gameName, true);
+  slotsChosen = false;
+  return r > 0;
+}
 /* CHANGES: what differs from the save on disk (ORIG, opened again), a row each; A on one puts it back as it was. */
 enum { CH_MONEY, CH_COINS, CH_ITEM, CH_MON, CH_TIME, CH_BADGES, CH_DEX };
 struct editor_change {
@@ -14724,7 +15074,7 @@ static void game_buttons(const char *file, const char *name) {
 }
 static int library_options(struct library *l, int g, bool *reload, bool *finding) {
   enum { OPT_PLAY, OPT_INFO, OPT_FAVORITE, OPT_ART, OPT_RENAME, OPT_RESET, OPT_EDIT, OPT_TRADE, OPT_LINK, OPT_SUPPORT,
-         OPT_HIDE, OPT_HIDE_FOLDER, OPT_SHORTCUT, OPT_STEAM, OPT_BACKUPS, OPT_BUTTONS };
+         OPT_HIDE, OPT_HIDE_FOLDER, OPT_SHORTCUT, OPT_STEAM, OPT_BACKUPS, OPT_BUTTONS, OPT_SLOTS };
   (void)finding; // CHOOSE BOX ART no longer starts a search of its own
   const char *label = l->games.labels[g];
   char custom[256];
@@ -14776,6 +15126,14 @@ static int library_options(struct library *l, int g, bool *reload, bool *finding
   OPT(OPT_RENAME, "RENAME");
   if (hasName)
     OPT(OPT_RESET, "RESET NAME");
+  char slotsRow[96];
+  { // SAVE SLOTS: every game, PC fan games too (once played, so the save's place is known)
+    struct save_slots sl;
+    slots_load(&sl, root, slots_file_of(l->games.paths[g]));
+    snprintf(slotsRow, sizeof slotsRow, "%sSAVE SLOTS\tSLOT %d IN PLAY", menu_new(PD_NEW_SAVE_SLOTS) ? PD_MENU_NEW : "",
+             sl.active + 1);
+    OPT(OPT_SLOTS, slotsRow);
+  }
   if (!pc_game_path(l->games.paths[g])) { // a PC game's save is the game's own business
     char newIni[1100];
     snprintf(newIni, sizeof newIni, "%s/new.ini", root);
@@ -14897,6 +15255,10 @@ static int library_options(struct library *l, int g, bool *reload, bool *finding
     break;
   case OPT_BACKUPS:
     save_backups_screen(l->games.paths[g], l->games.names[g]);
+    break;
+  case OPT_SLOTS:
+    if (save_slots_screen(l->games.paths[g], l->games.names[g], false) > 0)
+      return g; // a slot put in play to start now
     break;
   case OPT_TRADE:
     trade_saves(l->games.paths[g], l->games.names[g]);

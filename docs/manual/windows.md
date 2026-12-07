@@ -401,6 +401,8 @@ Press `X`, right click or hold a finger on a game for its options:
   game's box art, saves, play time and picks. Names are kept in
   `DATA\names.txt`; the files themselves are never renamed.
 - **`EDIT SAVE`** changes the game's save file: see "Editing a save" below.
+- **`SAVE SLOTS`** keeps up to three saves of the game side by side: see
+  "Save slots" below.
 - **`SAVE BACKUPS`** lists the game's save backups and puts one back: see
   "Save backups" below.
 - **`TRADE SAVES`** (GBA games) moves Pokemon between this game's save and
@@ -533,6 +535,41 @@ time. The game then starts from the restored save, not from where you left it.
 
 When a game starts with a GBA save that looks `DAMAGED`, a message says so and
 points you here.
+
+### Save slots
+
+A game can have up to three saves of its own. Finished Emerald and want to start
+over without losing it? Open `SAVE SLOTS` in the game's options (press `X`, right
+click or hold), pick an `EMPTY` slot and `START A NEW GAME`. Your finished save
+goes to its slot as it is, and the game starts from the beginning.
+
+Each slot shows what's known of its save: badges, how many Pokemon are in the
+party and the play time, and under the list where you were, the next boss, how
+many you've caught, your top level, `HALL OF FAME` once you've beaten the
+champion, and when you last played. A game's companion fills this in when you
+leave the game; a Gen 3 retail save is read straight from the file too. A slot
+with nothing known says `SAVED`.
+
+Once two slots have saves, starting the game asks `WHICH SAVE?`, with the slot
+you played last (`*`) picked: `A` plays it, another slot puts that one in play,
+`B` goes back to the list. Pick a slot in `SAVE SLOTS` for `PLAY THIS SAVE`,
+`RENAME` (a name of your own, like `NUZLOCKE`) or `ERASE`. `ERASE` doesn't
+delete: the save is moved aside to `DATA\save-slots\<game>\erased-...`.
+
+How it works: the game always plays the save in its usual place, so `EDIT SAVE`,
+`SAVE BACKUPS`, `CONTINUE` and other emulators see what they always did. The
+other slots wait in `DATA\save-slots\<game file>\slot1` to `slot3`, each with
+its save states and `CONTINUE` point. Switching copies the save in play to its
+slot and checks every byte before anything is cleared, and if anything goes
+wrong the save you had is put back.
+
+- **GBA, Game Boy and DS games**: the battery save (beside the game and in
+  `DATA\saves`) and the game's states.
+- **3DS games**: the game's whole save folder under `DATA\n3ds`.
+- **PC fan games**: the game's `Game.rxdata` and its other save files
+  (`Game_2.rxdata`, autosaves) wherever the game keeps them. Play the game once
+  with PokeDaisy first so its companion can say where that is. Games on their
+  own player (Insurgence, Phoenix Rising) can't have slots.
 
 Save states go to `DATA\states`. A state is written
 to a new file first and then put in place in one step, so a crash while saving a
