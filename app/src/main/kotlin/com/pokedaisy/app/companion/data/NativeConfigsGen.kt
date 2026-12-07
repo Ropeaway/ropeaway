@@ -3867,6 +3867,42 @@ val NATIVE_GEN3_EVOLVED_V1_0_0 = NATIVE_GEN3_EVOLVED.copy(
     shinyBelow = 0,
 )
 
+// Generation 3 Evolved v1.1.3 (sha1 a023a48a…): rebuilt on pokeemerald-expansion 1.16.3 (its RHHEXP block: 1576 species,
+// 857 moves), so its RAM moved and no older save or build of it was left to compare. Every address below was found in a
+// new game played headless (`gen3_evolved_v1_1_3`: the intro, NORMAL mode, a warp script to Route 101 through
+// ScriptContext_SetupScript 0x08213AD1, two creatures made by its createmon callnative 0x0A2164E9 and a scripted wild
+// battle): gPlayerParty 0x02034AB4 (the foe's 600 bytes on), gPlayerPartyCount 0x02034AA4, gSaveBlock1Ptr / 2Ptr
+// 0x0300531C / 0x03005318 (the key at SB2+0xB0 as before, money 3000), gMain 0x03006818 (the frame counter at +0x24),
+// gMapHeader 0x02001BC4, gObjectEvents 0x02001660, gBagPockets 0x02006CB0 (v1.0's seven pockets). Battle: gBattleMons
+// 0x02000500 (v1.0's 0x8C-byte struct), gBattleTypeFlags 0x020000D0, gBattleStruct 0x020000D4, gBattlersCount 0x02000178,
+// gBattlerPartyIndexes 0x02000164 (1 after a switch to the second creature), gBattlerPositions 0x0200017C. ROM tables
+// (names from the cart, pd_rom_text.c's pd_rom_text_gen3_evolved_v1_1_3): gSpeciesInfo 0x0881AF68 (0x108 apart: the icon
+// at +0x68, its palette index at +0x8A), gItemsInfo 0x087C0C90 (0x30 apart: the icon and its palette at +0x20 / +0x24),
+// gMonIconPaletteTable 0x08D28C84. Its battle menus' code moved, so no one-press picks yet.
+val NATIVE_GEN3_EVOLVED_V1_1_3 = NATIVE_GEN3_EVOLVED.copy(
+    playerParty = 0x02034AB4L,
+    playerPartyCount = 0x02034AA4L,
+    enemyParty = 0x02034D0CL,
+    gMain = 0x03006818L,
+    saveBlock1Ptr = 0x0300531CL,
+    saveBlock2Ptr = 0x03005318L,
+    objectEvents = 0x02001660L,
+    mapHeader = 0x02001BC4L,
+    bagPockets = 0x02006CB0L,
+    battleTypeFlags = 0x020000D0L,
+    battleStructPtr = 0x020000D4L,
+    battlersCount = 0x02000178L,
+    battlerPartyIndexes = 0x02000164L,
+    battlerPositions = 0x0200017CL,
+    battleMons = 0x02000500L,
+    eggSpecies = 1576,
+    monIconTable = 0x0881AFD0L, // gSpeciesInfo[0].iconSprite
+    monIconPaletteIndices = 0x0881AFF2L, // gSpeciesInfo[0].iconPalIndex
+    monIconPaletteTable = 0x08D28C84L,
+    itemIconTable = 0x087C0CB0L, // gItemsInfo[0].iconPic
+    itemDescs = ItemDescTable(0x087C0C90L, 0x30, 12, count = 901),
+)
+
 // ---- gamedata/gen3/hacks/glazed.toml ----
 
 val NATIVE_GLAZED = NATIVE_EMERALD.copy(

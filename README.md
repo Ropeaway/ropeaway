@@ -164,7 +164,7 @@ Game Boy, Game Boy Color, GBA or DS game still plays, as `PLAY ONLY`.
 | Emerald Rogue | 2.2.1-EX | GBA | ROM hack | ◐ | ◐ PARTLY: no GUIDE (none on Android either) | Run on copy |
 | SoulGold | 1.1.4, 1.2 (3), 1.2.1 (2) | GBA | ROM hack | ✅ | ◐ PARTLY: GUIDE has NEXT BOSS and wild creatures only | Run on copy (1.2.1) |
 | R.O.W.E. | 2.1.9.1 Experimental | GBA | ROM hack | ◐ | ◐ PARTLY: GUIDE has wild creatures only | Run on copy |
-| Generation 3 Evolved | 1.0.17, 1.0.22, 1.0.26 | GBA | ROM hack | — | ◐ PARTLY: party, bag, battle, no DEX or GUIDE | Not yet |
+| Generation 3 Evolved | 1.0.17, 1.0.22, 1.0.26, 1.1.3 | GBA | ROM hack | — | ◐ PARTLY: party, bag, battle, no DEX or GUIDE | Not yet |
 | Heart and Soul Legends | M9.16 | GBA | ROM hack | — | ◐ PARTLY: party, bag, map, no DEX or GUIDE | Not yet |
 | Ceruleum | 1.1.1 (2 builds) | GBA | ROM hack | — | ◐ PARTLY: party, bag, battle, dex (the more common build), no GUIDE | Not yet |
 | RecordKeepers | 1.2.1 | GBA | ROM hack | — | ◐ PARTLY: party, bag, no DEX or GUIDE | Not yet |
@@ -285,6 +285,9 @@ Every change, one line each (a pull request that changes what the fork adds upda
 - **Tourmaline gets the companion** on the desktop: party, bag, battle with the foe's team, place names and PC boxes,
   with its 1,300 creatures and FAIRY type named from the cart. Its RAM was found by matching its code to Emerald's and
   checked in a new game played headless up to the first battle.
+- **Generation 3 Evolved 1.1.3 gets the companion** on the desktop: party, bag, battle with the foe's team and place
+  names. It was rebuilt on a newer engine, so its memory was mapped again in a new game played headless. One-press
+  picks in battle stay off for this version for now.
 - **Mu Magma gets the companion** on the desktop: party, bag, battle with the foe's team, place names and PC boxes, named
   from the cart. It is a pokeemerald-expansion 1.9 build with no reference build to match, so every address was found in
   a new game played headless up to the first battle.
