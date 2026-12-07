@@ -3100,6 +3100,7 @@ val NATIVE_CERULEUM = NATIVE_EMERALD.copy(
 // ceruleum_alt). Its cursors and handlers read the same in its own scripted wild battle (`ceruleum_alt_battle`).
 val NATIVE_CERULEUM_ALT = NATIVE_CERULEUM.copy(
     pokedex = POKEDEX_CERULEUM_ALT,
+    guideTables = GUIDE_TABLES_CERULEUM_ALT,
     itemDescs = ItemDescTable(0x086FBC8CL, 0x2C, -8),
     monIconTable = 0x08748CC0L, // gSpeciesInfo[0].iconSprite
     monIconPaletteIndices = 0x08748CE2L, // gSpeciesInfo[0].iconPalIndex

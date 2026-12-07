@@ -534,7 +534,9 @@ change to any of the places listed under "Where it's decided" updates its rows h
 36. Generation 3 Evolved, Heart and Soul Legends, Ceruleum, RecordKeepers and Oops All Eevees! (from PokeDaisy 1.7.0's
     3DS / Linux companion): the desktop host reads their party and bag (and the battle, with the foe's team, in Generation
     3 Evolved, Ceruleum and Oops All Eevees!, and place names) from `gamedata/gen3/hacks/`.
-    The fork's Android app doesn't detect them yet, and none of the in-game features above is mapped for them.
+    The fork's Android app doesn't detect them yet, and none of the in-game features above is mapped for them. Ceruleum's
+    1e27af00 build has a GUIDE on the desktop (`GUIDE_TABLES_CERULEUM_ALT`: gTrainers 0x0843B650 at Emerald's ids, 100-byte
+    wild headers, SaveBlock1 flags +0x1370; NEXT BOSS is Emerald's list, `GuideCeruleumAlt.kt`).
 37. PokeDaisy 1.7.0's builds the desktop host reads too (their configs from `gamedata/gen3/hacks/`): the first five follow
     the build they come from; Heart and Soul DE, Petalburg Dynasty 1.11.1, Crestfall and Mercury read their names from
     the cart (`3ds/core/pd_rom_text.c`); Clover, Elysium, Crystal Advance Redux, Rhythm and Epsilon Emerald use 1.7.0's

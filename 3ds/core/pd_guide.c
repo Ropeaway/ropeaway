@@ -74,6 +74,7 @@ const struct pd_guide* pd_guide_for(const struct pd_game* g) {
     case PD_GUIDE_TOURMALINE: return &pd_guide_tourmaline;
     case PD_GUIDE_MU_MAGMA: return &pd_guide_mu_magma;
     case PD_GUIDE_GEN3_EVOLVED_V1_1_3: return &pd_guide_gen3_evolved_v1_1_3;
+    case PD_GUIDE_CERULEUM_ALT: return &pd_guide_ceruleum_alt;
     case PD_GUIDE_CRESTFALL_V2_1_0: return &pd_guide_crestfall_v2_1_0;
     case PD_GUIDE_EMERALD_EXTENDED_CUT: return &pd_guide_emerald_extended_cut;
     case PD_GUIDE_RIVERTEAL: return &pd_guide_riverteal;
@@ -138,6 +139,7 @@ const struct pd_area_thing* pd_areas_for(const struct pd_game* g, int* count) {
     case PD_GUIDE_TOURMALINE: *count = pd_areas_tourmaline_count; return pd_areas_tourmaline;
     case PD_GUIDE_MU_MAGMA: *count = pd_areas_mu_magma_count; return pd_areas_mu_magma;
     case PD_GUIDE_GEN3_EVOLVED_V1_1_3: *count = pd_areas_gen3_evolved_v1_1_3_count; return pd_areas_gen3_evolved_v1_1_3;
+    case PD_GUIDE_CERULEUM_ALT: *count = pd_areas_ceruleum_alt_count; return pd_areas_ceruleum_alt;
     case PD_GUIDE_CRESTFALL_V2_1_0: *count = pd_areas_crestfall_v2_1_0_count; return pd_areas_crestfall_v2_1_0;
     case PD_GUIDE_EMERALD_EXTENDED_CUT: *count = pd_areas_emerald_extended_cut_count; return pd_areas_emerald_extended_cut;
     case PD_GUIDE_RIVERTEAL: *count = pd_areas_riverteal_count; return pd_areas_riverteal;

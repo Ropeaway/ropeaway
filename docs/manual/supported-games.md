@@ -100,7 +100,7 @@ names, and the battle where the hack has one the companion knows. They have no P
 | --- | --- |
 | Pokémon Generation 3 Evolved | 1.0.17, 1.0.22, 1.0.26 and 1.1.3 (party, bag, battle; 1.1.3 also dex, guide without the next boss page, and one-press picks) |
 | Pokémon Heart and Soul Legends | M9.16 (party, bag, map) |
-| Pokémon Ceruleum | 1.1.1, both builds (party, bag, dex on the more common build, battle) |
+| Pokémon Ceruleum | 1.1.1, both builds (party, bag, dex and guide on the more common build, battle) |
 | Pokémon RecordKeepers | 1.2.1 (party, bag) |
 | Pokémon Oops All Eevees! | 1.3.2 (party, bag, battle) |
 | Pokémon Aesthetic Red | 1.1 Final (party, bag, battle, Pokédex, place names; desktop only) |

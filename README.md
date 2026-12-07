@@ -166,7 +166,7 @@ Game Boy, Game Boy Color, GBA or DS game still plays, as `PLAY ONLY`.
 | R.O.W.E. | 2.1.9.1 Experimental | GBA | ROM hack | ◐ | ◐ PARTLY: GUIDE has wild creatures only | Run on copy |
 | Generation 3 Evolved | 1.0.17, 1.0.22, 1.0.26, 1.1.3 | GBA | ROM hack | — | ◐ PARTLY: party, bag, battle; 1.1.3 also DEX, GUIDE (no NEXT BOSS) and one-press picks | Not yet |
 | Heart and Soul Legends | M9.16 | GBA | ROM hack | — | ◐ PARTLY: party, bag, map, no DEX or GUIDE | Not yet |
-| Ceruleum | 1.1.1 (2 builds) | GBA | ROM hack | — | ◐ PARTLY: party, bag, battle, dex (the more common build), no GUIDE | Not yet |
+| Ceruleum | 1.1.1 (2 builds) | GBA | ROM hack | — | ◐ PARTLY: party, bag, battle, DEX and GUIDE (HERE, WHERE IS, NEXT BOSS) on the more common build | Not yet |
 | RecordKeepers | 1.2.1 | GBA | ROM hack | — | ◐ PARTLY: party, bag, no DEX or GUIDE | Not yet |
 | Oops All Eevees! | 1.3.2 | GBA | ROM hack | — | ◐ PARTLY: party, bag, battle, no DEX or GUIDE | Not yet |
 | Aesthetic Red | 1.1 Final | GBA | ROM hack | — | ◐ PARTLY: party, bag, battle, place names, DEX, GUIDE | Not yet |
@@ -270,7 +270,8 @@ Every change, one line each (a pull request that changes what the fork adds upda
   (`gamedata/gen3/records/aesthetic_red.toml`). A dex with no regional list (here and in Sword and Shield) no longer
   shows a `(null)` toggle.
 - **Ceruleum gets a DEX** on the desktop (the build sha1 1e27af00, the one most players have): its own dex order,
-  entries, pictures, stats and abilities read from the ROM (`gamedata/gen3/records/expansion_hacks.toml`).
+  entries, pictures, stats and abilities read from the ROM (`gamedata/gen3/records/expansion_hacks.toml`). That build
+  gets a GUIDE too: HERE's wild POKéMON, items and gifts, WHERE IS, and NEXT BOSS with its gym leaders' and League's teams.
 - **Investigations: Turnabout at Sea gets the companion** on the desktop: party, bag (its EVIDENCE pocket shows with the
   key items), battle with the foe's team and place names, its names read from the cart (a pokeemerald-expansion 1.18.0
   build, mapped in a new game played headless).
