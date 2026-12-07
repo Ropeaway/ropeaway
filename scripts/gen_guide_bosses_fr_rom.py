@@ -140,11 +140,16 @@ def main():
         best = votes.most_common()
         sole = {v.most_common(1)[0][0][1] for m, v in picks.items() if m != n and len(v) == 1}
         (t, sec), _ = next((b for b in best if b[0][1] not in sole and b[0][0] == best[0][0][0]), best[0])
+        # A leader with a first battle and a rematch record in the same script (Crystal Advance Redux, Liquid Crystal:
+        # Falkner 21 at L14, 470 at L52): NEXT BOSS wants the first, the lower team.
+        same = [k for k in votes if trainer(k[0])[1] == trainer(t)[1] and k[1] == sec]
+        t = min(same, key=lambda k: top_level(k[0]))[0]
         flag = 0x820 + n
         c, name = trainer(t)
         title = up("%s %s" % (cls_name(c), name))
-        # A leader's town has its gym; a badge won elsewhere (Adventure Red's from TEAM ROCKET in SILPH CO.) is just there.
-        where = mapsec(sec) + (" GYM" if "LEADER" in cls_name(c) else "")
+        # A town has its gym; a badge won elsewhere (Adventure Red's from TEAM ROCKET in SILPH CO.) is just there.
+        town = re.search(r"\b(CITY|TOWN|ISLAND|HAMLET|VILLAGE|VOLCANO)$", mapsec(sec)) or "LEADER" in cls_name(c)
+        where = mapsec(sec) + (" GYM" if town else "")
         lines.append('    Boss("%s", "%s", FLAG_BADGE01_GET + %d) { %d },' % (title, where, n, t))
         why.append("badge %d: trainer %d %s at %s (of %s)" % (n + 1, t, title, mapsec(sec), dict(votes)))
     league = []

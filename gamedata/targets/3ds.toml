@@ -486,8 +486,8 @@ values = { partyMenu = 0x0203B0A0 }
 
 [config.crystal_advance_redux_6_12_26]
 name = 'CRYSTAL_ADVANCE_REDUX_6_12_26'
-parts = ['ram', 'foes', 'battle', 'icons', 'engine', 'boxes']
-values = { partyMenu = 0x0203B0A0 }
+parts = ['ram', 'foes', 'dex', 'guide', 'battle', 'icons', 'engine', 'boxes']
+values = { partyMenu = 0x0203B0A0, dexEvolutions = 0x0949CB54, dexEvoPerMon = 8, dexEvoScheme = 0, dexSpeciesCount = 760, dexMapGroups = 0x083526A8 }
 
 # Rhythm (CFRU on FireRed rev 0, PokeDaisy 1.7.0): rev 0's RAM, its own icon tables.
 [config.rhythm]
