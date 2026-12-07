@@ -541,7 +541,10 @@ change to any of the places listed under "Where it's decided" updates its rows h
     `GUIDE_TABLES_INVESTIGATIONS`: Emerald's trainer ids with its own badge flags 0x86D on and game clear 0x86A,
     `GuideInvestigations.kt`). Light Platinum has a GUIDE on the desktop (`GUIDE_TABLES_LIGHT_PLATINUM`: Ruby rev 0's
     tables, its own wild headers; NEXT BOSS from the trainers its badge scripts battle, `GuideLightPlatinum.kt`; Ruby's
-    hidden items aren't found by the generator yet).
+    hidden items aren't found by the generator yet). Ruby Destiny's GUIDE has HERE and WHERE IS only
+    (`GUIDE_TABLES_RUBY_DESTINY`: its own wild headers 0x08857140 and map groups 0x0880B5E8; its gStdScripts' first
+    entries and its items' pocket bytes are overwritten, so the generator takes them as Ruby's: `STD_FIXED`,
+    `KEY_ITEMS_FIXED`).
 37. PokeDaisy 1.7.0's builds the desktop host reads too (their configs from `gamedata/gen3/hacks/`): the first five follow
     the build they come from; Heart and Soul DE, Petalburg Dynasty 1.11.1, Crestfall and Mercury read their names from
     the cart (`3ds/core/pd_rom_text.c`); Clover, Elysium, Crystal Advance Redux, Rhythm and Epsilon Emerald use 1.7.0's
