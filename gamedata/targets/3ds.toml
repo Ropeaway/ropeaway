@@ -973,7 +973,9 @@ parts = ['ram', 'foes', 'icons', 'battle', 'engine']
 
 [config.gen3_evolved_v1_1_3]
 name = 'GEN3_EVOLVED_V1_1_3'
-parts = ['ram', 'foes', 'icons', 'engine']
+parts = ['ram', 'foes', 'icons', 'dex', 'guide', 'battle', 'engine']
+# The DEX's EVOLVE: expansion 1.16's 12-byte rows and method numbers (gen3/records/expansion_hacks.toml).
+values = { dexEvoSize = 12, dexEvoScheme = 3, dexMapGroups = 0x09070FB0, dexSpeciesCount = 1576 }
 
 [config.gen3_evolved_v1_0_0]
 name = 'GEN3_EVOLVED_V1_0_0'

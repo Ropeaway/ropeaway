@@ -795,7 +795,7 @@ static const struct known_rom KNOWN_ROMS[] = {
      PD_GUIDE_NONE},
     // v1.1.3: rebuilt on expansion 1.16.3, its RAM and tables moved (gamedata/gen3/hacks/gen3_evolved.toml), names from the cart.
     {"a023a48a52035131064aa0d60b61970976b9dada", &PD_CONFIG_GEN3_EVOLVED_V1_1_3, PD_GAME_EMERALD, "Pokémon Generation 3 Evolved",
-     PD_GUIDE_NONE},
+     PD_GUIDE_GEN3_EVOLVED_V1_1_3},
     {"18624b59e398eb1406d236150bfac2c685e84c45", &PD_CONFIG_HNS_LEGENDS, PD_GAME_EMERALD, "Pokémon Heart and Soul Legends",
      PD_GUIDE_NONE},
     {"6dae8b08bc7b50f294a6e5823bf7d01f636e3354", &PD_CONFIG_HNS_LEGENDS_M8_1B, PD_GAME_EMERALD, "Pokémon Heart and Soul Legends",
