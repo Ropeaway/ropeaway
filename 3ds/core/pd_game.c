@@ -619,7 +619,7 @@ static const struct known_rom KNOWN_ROMS[] = {
     // Ruby hacks edited in place: their header says Ruby, so without these rows they read as retail Ruby, GUIDE included.
     {"d4fccf1f6299fd10fb3923ee6b0c00656cccaf49", &PD_CONFIG_RUBY_DESTINY, PD_GAME_EMERALD, "Pokémon Ruby Destiny", PD_GUIDE_NONE},
     {"3b0d97f93913244c95623fa4c9b4e27b23d73875", &PD_CONFIG_LIGHT_PLATINUM, PD_GAME_EMERALD, "Pokémon Light Platinum",
-     PD_GUIDE_NONE},
+     PD_GUIDE_LIGHT_PLATINUM},
     // RiverTeal: Emerald edited in place, its own region's names (gen_emerald_inplace_tables.py).
     {"2a15013b8f8729a903f3b467d6fbee5657a53870", &PD_CONFIG_RIVERTEAL, PD_GAME_EMERALD, "Pokémon RiverTeal", PD_GUIDE_RIVERTEAL},
     {"1cba867852e3ce5d8b04e1534cabe49344296ad5", &PD_CONFIG_EMERALD_EXTENDED_CUT, PD_GAME_EMERALD,

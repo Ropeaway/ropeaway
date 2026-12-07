@@ -176,7 +176,7 @@ their row says so; the Game Boy carts say which tabs they get.
 | Tourmaline | the build in circulation | `PARTY`, `BAG`, `DEX`, `GUIDE`, `BATTLE` with the foe's team and one-press picks, place names, PC boxes |
 | Mu Magma | the build in circulation | `PARTY`, `BAG`, `DEX`, `GUIDE`, `BATTLE` with the foe's team and one-press picks, place names, PC boxes |
 | Ruby Destiny | the build in circulation | `PARTY`, `BAG`, `DEX`, `BATTLE` with the foe's team, place names |
-| Light Platinum | the build in circulation | `PARTY`, `BAG`, `BATTLE` with the foe's team, its own names |
+| Light Platinum | the build in circulation | `PARTY`, `BAG`, `BATTLE` with the foe's team, its own names, `GUIDE` (`HERE`, `WHERE IS`, `NEXT BOSS`) |
 | Dreams | 1.5.3 | `PARTY`, `BAG`, `DEX`, `GUIDE`, `BATTLE` with the foe's team, place names |
 | Crown | Beta 1 v9 | `PARTY`, `BAG`, `DEX`, `GUIDE`, `BATTLE` with the foe's team, place names |
 | Investigations: Turnabout at Sea | the build in circulation | `PARTY`, `BAG` (its evidence with the key items), `BATTLE` with the foe's team, place names |

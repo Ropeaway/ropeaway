@@ -191,7 +191,7 @@ Game Boy, Game Boy Color, GBA or DS game still plays, as `PLAY ONLY`.
 | Tourmaline | the build in circulation | GBA | ROM hack | — | ✅ FULL: party, bag, DEX, GUIDE, battle with one-press picks, names, place names, PC boxes | Not yet |
 | Mu Magma | the build in circulation | GBA | ROM hack | — | ✅ FULL: party, bag, DEX, GUIDE, battle with one-press picks, names, place names, PC boxes | Not yet |
 | Ruby Destiny | the build in circulation | GBA | ROM hack | — | ◐ PARTLY: party, bag, battle, dex, Ruby's names, no GUIDE | Not yet |
-| Light Platinum | the build in circulation | GBA | ROM hack | — | ◐ PARTLY: party, bag, battle, its own names, no DEX or GUIDE | Not yet |
+| Light Platinum | the build in circulation | GBA | ROM hack | — | ◐ PARTLY: party, bag, battle, its own names, GUIDE (HERE, WHERE IS, NEXT BOSS), no DEX | Not yet |
 | Dreams | 1.5.3 | GBA | ROM hack | — | ✅ FULL: party, bag, DEX, GUIDE, battle, names, place names | Not yet |
 | Crown | Beta 1 v9 | GBA | ROM hack | — | ✅ FULL: party, bag, DEX, GUIDE, battle, place names | Not yet |
 | Investigations: Turnabout at Sea | the build in circulation | GBA | ROM hack | — | ◐ PARTLY: party, bag (with its EVIDENCE), battle, names, place names, DEX, GUIDE (HERE, WHERE IS, NEXT BOSS) | Not yet |
@@ -280,7 +280,8 @@ Every change, one line each (a pull request that changes what the fork adds upda
   types, moves, items and icons; Crown keeps FireRed's names and DEX with its own place names (`gen_cfru_tables.py`).
 - **Ruby Destiny and Light Platinum read as themselves** on the desktop, not as retail Ruby: their headers say Ruby,
   so they used to get Ruby's GUIDE, FLY spots and field items, which aren't theirs. Light Platinum shows its own names,
-  types, moves and items (`gen_emerald_inplace_tables.py light_platinum`).
+  types, moves and items (`gen_emerald_inplace_tables.py light_platinum`), and now a GUIDE: HERE's wild POKéMON,
+  items and gifts (no hidden items yet), WHERE IS, and NEXT BOSS with its eight gym leaders and its champion.
 - **Emerald Extended Cut gets the companion** on the desktop: party, bag, battle with the foe's team and place names (its
   Johto routes included). It is Emerald rebuilt with its tables moved, so its RAM and tables were found by matching its
   code to Emerald's and checked in a new game played headless.
