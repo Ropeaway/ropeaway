@@ -348,10 +348,11 @@ bool game_is_original(const char *file) {
                                        "Yellow", "Gold", "Silver", "Crystal", "Diamond", "Pearl", "Platinum",
                                        "HeartGold", "SoulSilver", "Black", "White", "Black 2", "White 2"};
   // A 3DS cart image is a dump of a retail cart (Mystery Dungeon included), whatever its name; X / Y Legacy, Rising
-  // Ruby and Sinking Sapphire are hacks.
+  // Ruby, Sinking Sapphire and Prismatic Moon are hacks.
   const char *dot = strrchr(file, '.');
   if (dot && (!strcasecmp(dot, ".3ds") || !strcasecmp(dot, ".cci")))
-    return !strstr(low, "legacy") && !strstr(low, "rising ruby") && !strstr(low, "sinking sapphire");
+    return !strstr(low, "legacy") && !strstr(low, "rising ruby") && !strstr(low, "sinking sapphire") &&
+           !strstr(low, "prismatic moon");
   char version[64], name[256];
   game_version(file, version, sizeof version);
   if (*version)

@@ -33,6 +33,7 @@ const Known KNOWN[] = {
     {POKEMON_MOON_USA, Game::Moon, "POKEMON MOON", 0x6BE00},
     {POKEMON_US_USA, Game::UltraSun, "POKEMON ULTRA SUN", 0x6CC00},
     {POKEMON_UM_USA, Game::UltraMoon, "POKEMON ULTRA MOON", 0x6CC00},
+    {POKEMON_PRISMATIC_MOON, Game::UltraMoon, "PRISMATIC MOON", 0x6CC00},
     {PMD_GATES_USA, Game::GatesToInfinity, "GATES TO INFINITY", 0},
     {PMD_SUPER_MYSTERY_USA, Game::SuperMystery, "SUPER MYSTERY DUNGEON", 0},
 };
