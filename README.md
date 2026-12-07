@@ -184,7 +184,7 @@ Game Boy, Game Boy Color, GBA or DS game still plays, as `PLAY ONLY`.
 | Saiph | the build in circulation | GBA | ROM hack | — | ✅ FULL: party, bag, DEX, GUIDE (gyms only), battle, names, place names | Not yet |
 | Saiph 2 | the build in circulation | GBA | ROM hack | — | ◐ PARTLY: party, bag, DEX, GUIDE (HERE, WHERE IS; no NEXT BOSS), battle, names, place names | Not yet |
 | Sors | the build in circulation | GBA | ROM hack | — | ◐ PARTLY: party, bag, DEX, GUIDE (HERE, WHERE IS; no NEXT BOSS), battle, names, place names | Not yet |
-| Adventure Red Chapter | the build in circulation | GBA | ROM hack | — | ◐ PARTLY: party, bag, battle, names, place names, no DEX or GUIDE | Not yet |
+| Adventure Red Chapter | the build in circulation | GBA | ROM hack | — | ✅ FULL: party, bag, DEX, GUIDE, battle, names, place names | Not yet |
 | Team Rocket: Jessie & James | the build in circulation | GBA | ROM hack | — | ✅ FULL: party, bag, DEX, GUIDE, battle, names, place names | Not yet |
 | RiverTeal | the build in circulation | GBA | ROM hack | — | ◐ PARTLY: party, bag, battle, dex, card, place names, no GUIDE | Not yet |
 | Emerald Extended Cut | the build in circulation | GBA | ROM hack | — | ◐ PARTLY: party, bag, battle, names, place names, no DEX or GUIDE | Not yet |
@@ -327,6 +327,9 @@ Every change, one line each (a pull request that changes what the fork adds upda
 - **Team Rocket: Jessie & James gets a DEX and a GUIDE** on the desktop: FireRed's DEX (its tables are FireRed's), HERE
   and WHERE IS from its own wild table and maps, and NEXT BOSS on its seven gyms and its League, with the late teams
   it gives them.
+- **Adventure Red Chapter gets a DEX and a GUIDE** on the desktop, read from the cart: its list to No. 1025 with MOVES
+  (its evolution table is empty in the cart, so no EVOLVE), HERE, WHERE IS, and NEXT BOSS on the five badges its
+  chapter gives, two of them won in a building rather than a gym.
 - **Party icons past the first 411 creatures** now show in the hacks whose names come from the cart (Crestfall,
   Petalburg Dynasty and the like): the icon table is read up to the egg's entry.
 - **Blaze Black and Volt White read as themselves** on the desktop (not as Black / White): their own types and moves

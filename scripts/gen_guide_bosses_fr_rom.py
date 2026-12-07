@@ -143,7 +143,9 @@ def main():
         flag = 0x820 + n
         c, name = trainer(t)
         title = up("%s %s" % (cls_name(c), name))
-        lines.append('    Boss("%s", "%s GYM", FLAG_BADGE01_GET + %d) { %d },' % (title, mapsec(sec), n, t))
+        # A leader's town has its gym; a badge won elsewhere (Adventure Red's from TEAM ROCKET in SILPH CO.) is just there.
+        where = mapsec(sec) + (" GYM" if "LEADER" in cls_name(c) else "")
+        lines.append('    Boss("%s", "%s", FLAG_BADGE01_GET + %d) { %d },' % (title, where, n, t))
         why.append("badge %d: trainer %d %s at %s (of %s)" % (n + 1, t, title, mapsec(sec), dict(votes)))
     league = []
     for n in range(4):
