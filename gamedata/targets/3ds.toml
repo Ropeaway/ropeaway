@@ -1030,6 +1030,31 @@ parts = ['ram', 'foes', 'icons', 'dex', 'guide', 'battle', 'engine']
 name = 'LIQUID_CRYSTAL'
 parts = ['ram', 'foes', 'icons', 'dex', 'guide', 'battle', 'engine', 'boxes']
 
+[config.saiph]
+name = 'SAIPH'
+parts = ['ram', 'foes', 'icons', 'battle', 'engine', 'boxes']
+values = { partyMenu = 0x0203B0A0 }
+
+[config.saiph_2]
+name = 'SAIPH_2'
+parts = ['ram', 'foes', 'icons', 'battle', 'engine']
+values = { partyMenu = 0x0203B0A0 }
+
+[config.sors]
+name = 'SORS'
+parts = ['ram', 'foes', 'icons', 'battle', 'engine', 'boxes']
+values = { partyMenu = 0x0203B0A0 }
+
+[config.adventure_red]
+name = 'ADVENTURE_RED'
+parts = ['ram', 'foes', 'icons', 'battle', 'engine', 'boxes']
+values = { partyMenu = 0x0203B0A0 }
+
+[config.team_rocket_jj]
+name = 'TEAM_ROCKET_JJ'
+parts = ['ram', 'foes', 'icons', 'battle', 'engine', 'boxes']
+values = { partyMenu = 0x0203B0A0 }
+
 [config.petalburg_dynasty]
 name = 'PETALBURG_DYNASTY'
 parts = ['ram', 'foes', 'icons', 'battle', 'engine']
@@ -2006,6 +2031,43 @@ moves = 'moveDataAestheticRed'
 speciesTypes = 'speciesTypeDataAestheticRed'
 genderRatios = 'genderRatiosAestheticRed'
 mapsecs = 'mapSecDataAestheticRed'
+
+[text.saiph]
+species = 'speciesNamesSaiph'
+items = 'itemNamesSaiph'
+moves = 'moveDataSaiph'
+speciesTypes = 'speciesTypeDataSaiph'
+genderRatios = 'genderRatiosSaiph'
+mapsecs = 'mapSecDataSaiph'
+
+[text.saiph_2]
+species = 'speciesNamesSaiph2'
+items = 'itemNamesSaiph2'
+moves = 'moveDataSaiph2'
+speciesTypes = 'speciesTypeDataSaiph2'
+genderRatios = 'genderRatiosSaiph2'
+mapsecs = 'mapSecDataSaiph2'
+
+[text.sors]
+species = 'speciesNamesSors'
+items = 'itemNamesSors'
+moves = 'moveDataSors'
+speciesTypes = 'speciesTypeDataSors'
+genderRatios = 'genderRatiosSors'
+mapsecs = 'mapSecDataSors'
+
+[text.adventure_red]
+species = 'speciesNamesAdventureRed'
+items = 'itemNamesAdventureRed'
+moves = 'moveDataAdventureRed'
+speciesTypes = 'speciesTypeDataAdventureRed'
+genderRatios = 'genderRatiosAdventureRed'
+mapsecs = 'mapSecDataAdventureRed'
+
+[text.team_rocket_jj]
+items = 'itemNamesTeamRocketJJ'
+moves = 'moveDataTeamRocketJJ'
+mapsecs = 'mapSecDataTeamRocketJJ'
 
 [text.oops_all_eevees]
 species = 'speciesNamesOopsAllEevees'
