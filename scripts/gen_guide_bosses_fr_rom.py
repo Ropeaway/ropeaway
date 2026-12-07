@@ -154,15 +154,18 @@ def main():
         c, name = trainer(ts[0])
         title = up("%s %s" % (cls_name(c), name))
         rematch = ts[1] if len(ts) > 1 else ts[0]
-        league.append('    Boss("%s", "%s", FLAG_DEFEATED_LORELEI + %d, trainer = league(%d, %d)),'
-                      % (title, mapsec(sec), n, ts[0], rematch))
+        if rematch == ts[0]:  # one team only (Jessie & James's League)
+            league.append('    Boss("%s", "%s", FLAG_DEFEATED_LORELEI + %d) { %d },' % (title, mapsec(sec), n, ts[0]))
+        else:
+            league.append('    Boss("%s", "%s", FLAG_DEFEATED_LORELEI + %d, trainer = league(%d, %d)),'
+                          % (title, mapsec(sec), n, ts[0], rematch))
         why.append("league %d: %d / %d %s" % (n + 1, ts[0], rematch, title))
     if len(league) == 4:
         lines += league
         champs = [trainer(t) for t in (438, 439, 440)]
         # FireRed's rival, unless a hack left its teams behind (Rhythm's League tops out above them: its champion is
         # someone else).
-        league_top = max(top_level(int(re.search(r"league\((\d+)", l).group(1))) for l in league)
+        league_top = max(top_level(int(re.search(r"(?:league\(|\{ )(\d+)", l).group(1))) for l in league)
         champ_top = min(top_level(t) for t in (438, 439, 440))
         if all("CHAMPION" in cls_name(c) for c, _ in champs) and champ_top >= league_top:
             lines.append('    Boss("CHAMPION (YOUR RIVAL)", "%s", FLAG_DEFEATED_LORELEI + 4) { p ->' % mapsec(hits[0x4B8][0][0]))

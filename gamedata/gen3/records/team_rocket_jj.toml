@@ -1,0 +1,14 @@
+# Gen 3 records (Pokémon Team Rocket: Jessie & James, sha1 4ce89980…; FireRed 1.0 rev 0 edited in place): its GUIDE for
+# the desktop companion (gamedata/targets/3ds.toml). Its DEX is FireRed rev 0's (every table at rev 0's address).
+
+# GuideTeamRocketJj.kt: rev 0's gTrainers (its leaders' late teams at their own ids: Brock 545, Misty 400, ..) and
+# learnsets, gWildMonHeaders 0x08A6017C and gMapGroups 0x0871A554 (each at rev 0's literals, 14 refs / 1).
+[record.GUIDE_TABLES_TEAM_ROCKET_JJ]
+schema = 'gen3_guide'
+base = 'GUIDE_TABLES_ULTRA_VIOLET'
+kotlin = false
+wildHeaders = 0x08A6017C
+probeTrainer = 545
+probeName = 'BROCK'
+guide = 'GuideId.TEAM_ROCKET_JJ'
+mapGroups = 0x0871A554

@@ -2,13 +2,14 @@
 
 # Pokémon Team Rocket: Jessie & James (16 MB, FireRed 1.0 rev 0 edited in place, sha1 4ce89980…): rev 0's RAM and tables
 # (its species are FireRed's; moves and items renamed in mixed case and 22 map sections renamed, gen_cfru_tables.py
-# team_rocket_jj). Its wild table (0x08A6017C) and map groups (0x0871A554) moved, so no GUIDE yet; no DEX yet.
+# team_rocket_jj). Its wild table (0x08A6017C) and map groups (0x0871A554)
+# moved (its GUIDE: gamedata/gen3/records/team_rocket_jj.toml); its DEX is FireRed's, every table in place.
 [config.team_rocket_jj]
 base = 'firered_rev0'
 pokemonStoragePtr = 0x03005010
 pcStorage = 'PLAIN_PC_STORAGE'
-pokedex = 'none'
-guideTables = 'none'
+pokedex = 'POKEDEX_FIRERED_REV0'
+guideTables = 'GUIDE_TABLES_TEAM_ROCKET_JJ'
 actionCursor = 0x02023FF8
 moveCursor = 0x02023FFC
 enemyParty = { from = 'firered_rev1' }

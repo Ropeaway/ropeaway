@@ -12,8 +12,9 @@ private fun league(first: Int, rematch: Int): (SaveProgress) -> Int = { if (it.f
  * Pokémon Rhythm 1.7.0's guide (the desktop host reads this ROM): HERE's wild Pokémon from its ROM
  * (GUIDE_TABLES_RHYTHM_V1_7_0), its items, gifts and WHERE IS from its maps' scripts (GuideAreasRhythmV170Gen.kt,
  * gen_guide_areas_rom.py). NEXT BOSS from its gym and League scripts (gen_guide_bosses_fr_rom.py: the trainer each
- * badge's script battles, its name and gym town from the ROM); its gyms run FireRed's badge flags in its own order. Its champion isn't FireRed's rival (the rival's
- * teams it left behind are below its League's), so NEXT BOSS ends with the Elite Four.
+ * badge's script battles, its name and gym town from the ROM); its gyms run FireRed's badge flags in its own order.
+ * Its champion isn't FireRed's rival (the rival's teams it left behind are below its League's), so NEXT BOSS ends
+ * with the Elite Four.
  */
 internal val BOSSES_RHYTHM_V1_7_0 = listOf(
     Boss("LEADER KIANA", "SERENADE CITY GYM", FLAG_BADGE01_GET + 0) { 417 },
