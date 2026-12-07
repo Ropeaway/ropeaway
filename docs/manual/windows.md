@@ -753,7 +753,8 @@ and `LB` to the previous letter, so you don't have to scroll through it.
   `SEARCH ALL MOVES` finds any other. In a retail GBA game a new move it
   couldn't learn there is refused; a move it already knows stays. In a ROM hack
   the list comes from the hack's own tables and nothing is refused.
-  `PRESETS` on a Pokemon lists its battle sets (see below) from this game's
+  `PRESETS`, the first row on a Pokemon with `PASTE SET` under it, lists its
+  battle sets (see below) from this game's
   generation, with `OTHER GENERATIONS` for the rest. Picking
   one fills in its moves, nature, EVs, IVs, held item and ability, and lists
   what the game can't do: a move it can't learn or that the game doesn't have,
