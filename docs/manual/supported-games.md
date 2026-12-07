@@ -111,7 +111,7 @@ names, and the battle where the hack has one the companion knows. They have no P
 | Pokémon SoulGold | 1.2 German Alpha 1 (everything 1.2 has, in English) |
 | Pokémon Team Rocket Edition 2026 | 3.1, Spanish (everything 3.0.9 has) |
 | Pokémon Petalburg Dynasty | 1.11.1 (party, bag, battle, names read from the game) |
-| Pokémon Crestfall | 2.0.0 and 2.1.0 (party, bag, battle, names read from the game) |
+| Pokémon Crestfall | 2.0.0 and 2.1.0 (party, bag, battle, names read from the game; dex and guide on 2.1.0) |
 | Pokémon Super Emerald | the expansion 1.18 build (party, bag, dex, guide, battle, names read from the game) |
 | Pokémon Liquid Crystal | the build in circulation (party, bag, dex, guide, map, battle, place names) |
 | Pokémon Saiph | the build in circulation (party, bag, dex, guide, battle, place names) |

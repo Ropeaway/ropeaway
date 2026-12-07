@@ -1051,7 +1051,9 @@ parts = ['ram', 'foes', 'icons', 'battle', 'engine']
 
 [config.crestfall_v2_1_0]
 name = 'CRESTFALL_V2_1_0'
-parts = ['ram', 'foes', 'icons', 'battle', 'engine']
+parts = ['ram', 'foes', 'icons', 'dex', 'guide', 'battle', 'engine']
+# The DEX's EVOLVE: expansion's 12-byte rows (gen3/records/expansion_hacks.toml).
+values = { dexEvoSize = 12, dexEvoScheme = 3, dexMapGroups = 0x090204AC, dexSpeciesCount = 1573 }
 
 [config.super_emerald]
 name = 'SUPER_EMERALD'

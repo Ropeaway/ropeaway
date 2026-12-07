@@ -55,3 +55,6 @@ monIconPaletteIndices = 0x08A0705A
 monIconPaletteTable = 0x084882FC
 itemIconTable = 0x089ED500 # gItemsInfo[0].icon
 itemDescs = { base = 0x089ED4F0, stride = 0x30, descOff = -8, count = 884 }
+# Its DEX and GUIDE: gamedata/gen3/records/expansion_hacks.toml.
+pokedex = 'POKEDEX_CRESTFALL_V2_1_0'
+guideTables = 'GUIDE_TABLES_CRESTFALL_V2_1_0'
