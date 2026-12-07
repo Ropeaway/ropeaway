@@ -76,6 +76,8 @@ HACKS = {
     "crestfall_v2_1_0": ("75f4ba9c", "CRESTFALL_V2_1_0", "CrestfallV210", "rom:884", 0x089ED4F0, 0x30, "Crestfall v2.1.0"),
     "investigations": ("01392ba2", "INVESTIGATIONS", "Investigations", "rom:922", 0x086C3270, 0x30,
                        "Investigations: Turnabout at Sea"),
+    # Ruby rev 0's gItems in place (inline names, its own in mixed case), as Light Platinum keeps it.
+    "light_platinum": ("3b0d97f9", "LIGHT_PLATINUM", "LightPlatinum", "rominline:349", 0x083C5564, 0x2C, "Light Platinum"),
     "ceruleum_alt": ("1e27af00", "CERULEUM_ALT", "CeruleumAlt", "rom:831", 0x086FBC8C, 0x2C, "Ceruleum v1.1.1"),
     "spirits_of_the_storm": ("a0ebb902", "SPIRITS_OF_THE_STORM", "SpiritsOfTheStorm", "rom:829", 0x08650868, 0x2C,
                              "Spirits of the Storm"),
@@ -373,8 +375,14 @@ def find_std(r, decode):
         fi = [k for k, a in enumerate(entries)
               if r.raw(a, 2) == bytes([LOCK, FACEPLAYER]) and bytes([CHECKITEMSPACE]) + struct.pack("<HH", VAR_8000, VAR_8001) in r.raw(a, 64)
               and bytes([0x19]) + struct.pack("<HH", VAR_8004, VAR_8000) in r.raw(a, 64)]
+        core_op = CHECKITEMSPACE
+        if not fi:
+            # Ruby's Std_FindItem: `lock; faceplayer; waitse; additem VAR_0x8000, VAR_0x8001`, no checkitemspace.
+            fi = [k for k, a in enumerate(entries) if k not in ob and r.raw(a, 2) == bytes([LOCK, FACEPLAYER])
+                  and add in r.raw(a, 16)]
+            core_op = ADDITEM
         if 1 <= len(ob) <= 2 and len(fi) == 1:  # (Imperium has two obtain-item variants.)
-            core_find = [a for a, op, _ in decode(entries[fi[0]]) if op == CHECKITEMSPACE]
+            core_find = [a for a, op, _ in decode(entries[fi[0]]) if op == core_op]
             if not core_find:
                 continue
             reach = [{a for a, _, _ in decode(x)} for x in entries]
@@ -654,7 +662,7 @@ def find_cmd_count(r):
     pairs = collections.Counter()
     for i in range(len(words) - 1):
         s, e = words[i], words[i + 1]
-        if BASE <= s < e and 200 * 4 <= e - s <= 300 * 4 and (e - s) % 4 == 0 and r.isrom(e):
+        if BASE <= s < e and 190 * 4 <= e - s <= 300 * 4 and (e - s) % 4 == 0 and r.isrom(e):
             pairs[s, e] += 1
     for (s, e), hits in pairs.most_common(20):
         if hits >= 2 and all(native(r.u32(p)) & 1 and r.isrom(native(r.u32(p))) for p in range(s, e, 4)):

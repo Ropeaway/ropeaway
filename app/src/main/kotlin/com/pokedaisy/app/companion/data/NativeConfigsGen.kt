@@ -5874,9 +5874,9 @@ val NATIVE_RUBY_DESTINY = NATIVE_RUBY.copy(
 // Pokémon Light Platinum (16 MB, AXVE rev 0, sha1 3b0d97f9…): Ruby rev 0 edited in place, a region of its own (Zhery) with
 // Gen 4 and 5 creatures in Ruby's species slots. Rev 0's RAM and tables (its icon, base stats, dex, trainer and front-pic
 // pool words are rev 0's); its own names, types, five moves and items: gen_emerald_inplace_tables.py light_platinum.
-// Its wild headers moved, so no GUIDE; no FLY or field items either (Hoenn's).
+// Its GUIDE: gen3/records/light_platinum.toml (its wild headers moved); no FLY or field items (Hoenn's).
 val NATIVE_LIGHT_PLATINUM = NATIVE_PORT_AXVE0.copy(
-    guideTables = null,
+    guideTables = GUIDE_TABLES_LIGHT_PLATINUM,
 )
 
 // ---- gamedata/gen3/hacks/saiph.toml ----

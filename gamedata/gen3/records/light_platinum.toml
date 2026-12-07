@@ -1,0 +1,15 @@
+# Light Platinum's GUIDE (GuideLightPlatinum.kt): Ruby rev 0's tables in place (gTrainers 0x081F04FC, the level-up
+# pointer table 0x08207BC8, gMapGroups 0x08308588: rev 1's less 0x18, by the literals rev 1's code holds), its own
+# gWildMonHeaders 0x08ACED20 (123 headers; the literal pools of the wild-encounter code point there). Ruby's SaveBlock1
+# flags and vars. The probe is its first gym leader, 25 "Jessica" (its 265 .. 272 keep Ruby's scripts but no name).
+[record.GUIDE_TABLES_LIGHT_PLATINUM]
+schema = 'gen3_guide'
+base = 'GUIDE_TABLES_RUBY'
+kotlin = false
+trainers = 0x081F04FC
+learnsets = 0x08207BC8
+wildHeaders = 0x08ACED20
+mapGroups = 0x08308588
+probeTrainer = 25
+probeName = 'Jessica'
+guide = 'GuideId.LIGHT_PLATINUM'
