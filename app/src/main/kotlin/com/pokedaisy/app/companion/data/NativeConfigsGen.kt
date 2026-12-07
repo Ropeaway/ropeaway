@@ -5515,6 +5515,17 @@ val NATIVE_RHYTHM = NATIVE_FIRERED_REV0.copy(
 // ratios, `rhythmV160`). Its battle cursors are FireRed's: a written move cell + A spent that move's PP (`rhythm_v1_6_0_battle`).
 val NATIVE_RHYTHM_V1_6_0 = NATIVE_RHYTHM.copy()
 
+// ---- gamedata/gen3/hacks/riverteal.toml ----
+
+// Pokémon RiverTeal (32 MB, BPEE, sha1 2a15013b…): retail Emerald edited in place, a region of its own. Every RAM word of
+// retail's literal pools holds (gPlayerParty's 1,091, the save pointers', gMain's, the bag's, gBattleMons'), and so do its
+// name, stats, move, item, icon and dex tables; only gTrainers (0x08FF2000) and the wild headers (0x08F91540) moved, so no
+// GUIDE yet. Its names: gen_emerald_inplace_tables.py riverteal (map sections renamed, a few items and moves its own).
+// Hoenn's FLY spots, field items and trade evolutions aren't its own, so those parts are off.
+val NATIVE_RIVERTEAL = NATIVE_EMERALD_RETAIL.copy(
+    guideTables = null,
+)
+
 // ---- gamedata/gen3/hacks/rowe.toml ----
 
 // R.O.W.E. v2.1.9.1 Experimental (BPEE, 32 MB, BelialClover's own pokeemerald fork - no expansion;

@@ -1,0 +1,10 @@
+# Gen 3 configs (hacks). The format and the commands: gamedata/README.md.
+
+# Pokémon RiverTeal (32 MB, BPEE, sha1 2a15013b…): retail Emerald edited in place, a region of its own. Every RAM word of
+# retail's literal pools holds (gPlayerParty's 1,091, the save pointers', gMain's, the bag's, gBattleMons'), and so do its
+# name, stats, move, item, icon and dex tables; only gTrainers (0x08FF2000) and the wild headers (0x08F91540) moved, so no
+# GUIDE yet. Its names: gen_emerald_inplace_tables.py riverteal (map sections renamed, a few items and moves its own).
+# Hoenn's FLY spots, field items and trade evolutions aren't its own, so those parts are off.
+[config.riverteal]
+base = 'emerald_retail'
+guideTables = 'none'

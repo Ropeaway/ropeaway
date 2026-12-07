@@ -383,6 +383,11 @@ parts = ['ram', 'foes', 'icons', 'dex', 'guide', 'card', 'fly', 'field', 'battle
 records = { items = 'FIELD_ITEMS_EMERALD', trade = 'TRADE_EVO_EMERALD' }
 values = { partyMenu = 0x0203CEC8, pokemonStoragePtr = 0x03005D94 }
 
+[config.riverteal]
+name = 'RIVERTEAL'
+parts = ['ram', 'foes', 'icons', 'dex', 'card', 'battle', 'engine', 'boxes', 'dexsec']
+values = { partyMenu = 0x0203CEC8, pokemonStoragePtr = 0x03005D94 }
+
 # plorpOS's Linux port: the hacks, as their records reach gen3/records/c_hacks.toml. Emerald Legacy v1.1.4: retail's
 # structs with its own addresses, its own TrainerMon (guideTables.trainerMon).
 [config.emerald_legacy]
@@ -1645,6 +1650,13 @@ typeChart = 'typeChartEpsilonEmerald'
 speciesTypes = 'speciesTypeData + speciesTypesEpsilonEmerald'
 genderRatios = 'hackTextEpsilonEmerald.genderRatios'
 mapsecs = 'mapSecData + hackTextEpsilonEmerald.mapSecs'
+
+[text.riverteal]
+species = 'speciesNames + hackTextRiverTeal.species'
+items = 'itemNames + hackTextRiverTeal.items'
+moves = 'moveData + hackTextRiverTeal.moves'
+speciesTypes = 'speciesTypeData + hackTextRiverTeal.types'
+mapsecs = 'mapSecDataEmerald + hackTextRiverTeal.mapSecs'
 
 [text.recharged_emerald_v2_2_5]
 species = 'speciesNames + hackTextRechargedEmerald.species'
