@@ -32,7 +32,7 @@ HACK_GUIDES = [
     ("tmt2", "Tmt2", "TMT2"), ("seaglass", "Seaglass", "SEAGLASS"), ("lazarus", "Lazarus", "LAZARUS"),
     ("heart_and_soul", "HeartAndSoul", "HEART_AND_SOUL"), ("glazed", "Glazed", "GLAZED"), ("mariomon", "Mariomon", "MARIOMON"),
     ("dreamstone", "Dreamstone", "DREAMSTONE"), ("wishes", "Wishes", "WISHES"), ("petalburg", "Petalburg", "PETALBURG"), ("rowe", "Rowe", "ROWE"), ("team_rocket", "TeamRocket", "TEAM_ROCKET"),
-    ("elite_redux", "EliteRedux", "ELITE_REDUX"), ("ultra_violet", "UltraViolet", "ULTRA_VIOLET"), ("aesthetic_red", "AestheticRed", "AESTHETIC_RED"), ("modern_emerald", "ModernEmerald", "MODERN_EMERALD"), ("super_emerald", "SuperEmerald", "SUPER_EMERALD"), ("tourmaline", "Tourmaline", "TOURMALINE"),
+    ("elite_redux", "EliteRedux", "ELITE_REDUX"), ("ultra_violet", "UltraViolet", "ULTRA_VIOLET"), ("aesthetic_red", "AestheticRed", "AESTHETIC_RED"), ("modern_emerald", "ModernEmerald", "MODERN_EMERALD"), ("super_emerald", "SuperEmerald", "SUPER_EMERALD"), ("tourmaline", "Tourmaline", "TOURMALINE"), ("mu_magma", "MuMagma", "MU_MAGMA"),
     ("spirits_of_the_storm", "SpiritsOfTheStorm", "SPIRITS_OF_THE_STORM"), ("liquid_crystal", "LiquidCrystal", "LIQUID_CRYSTAL"), ("elysium", "Elysium", "ELYSIUM"),
     ("lets_go", "LetsGo", "LETS_GO"), ("monomyth", "Monomyth", "MONOMYTH"),
 ]
