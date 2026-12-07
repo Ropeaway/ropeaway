@@ -180,7 +180,7 @@ Game Boy, Game Boy Color, GBA or DS game still plays, as `PLAY ONLY`.
 | Crestfall | 2.0.0, 2.1.0 | GBA | ROM hack | — | ◐ PARTLY: party, bag, battle, names from the cart, no DEX or GUIDE | Not yet |
 | Super Emerald | expansion 1.18 build | GBA | ROM hack | — | ◐ PARTLY: party, bag, battle, dex, guide (HERE, WHERE IS, NEXT BOSS), names from the cart | Not yet |
 | Spirits of the Storm | expansion 1.13.1 build | GBA | ROM hack | — | ◐ PARTLY: party, bag, battle, dex, guide (HERE, WHERE IS), names from the cart, no NEXT BOSS | Not yet |
-| Liquid Crystal | the build in circulation | GBA | ROM hack | — | ◐ PARTLY: party, bag, battle, map, dex, guide (HERE, WHERE IS), place names, no NEXT BOSS | Not yet |
+| Liquid Crystal | the build in circulation | GBA | ROM hack | — | ✅ FULL: party, bag, battle, map, DEX, GUIDE, place names | Not yet |
 | Saiph | the build in circulation | GBA | ROM hack | — | ✅ FULL: party, bag, DEX, GUIDE (gyms only), battle, names, place names | Not yet |
 | Saiph 2 | the build in circulation | GBA | ROM hack | — | ◐ PARTLY: party, bag, DEX, GUIDE (HERE, WHERE IS; no NEXT BOSS), battle, names, place names | Not yet |
 | Sors | the build in circulation | GBA | ROM hack | — | ◐ PARTLY: party, bag, DEX, GUIDE (HERE, WHERE IS; no NEXT BOSS), battle, names, place names | Not yet |
@@ -332,6 +332,8 @@ Every change, one line each (a pull request that changes what the fork adds upda
   chapter gives, two of them won in a building rather than a gym.
 - **Crown gets a GUIDE** on the desktop: HERE and WHERE IS from its own maps, and NEXT BOSS on the two gyms in the towns
   this beta reaches (the gyms past them are FireRed's, in towns it hasn't made its own yet).
+- **Liquid Crystal's GUIDE gets NEXT BOSS** on the desktop: Johto's eight gyms and the Elite Four, each with the first
+  team you meet (not the rematch one).
 - **Crystal Advance Redux's 6-12-26 build gets a DEX and a GUIDE** on the desktop, read from the cart: its list to
   No. 800 with EVOLVE and MOVES, HERE, WHERE IS, and NEXT BOSS on the seven Johto gyms the build reaches (each leader's
   first team, not the rematch one).
