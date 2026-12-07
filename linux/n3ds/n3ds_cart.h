@@ -21,6 +21,10 @@ constexpr uint64_t POKEMON_UM_USA = 0x00040000001B5100ull;  // Ultra Moon
 // X Legacy / Y Legacy v1.0: hacks built from the player's own X / Y under title ids of their own (own saves).
 constexpr uint64_t POKEMON_X_LEGACY = 0x000400000E4C3100ull;
 constexpr uint64_t POKEMON_Y_LEGACY = 0x000400000E4C3200ull;
+// Rising Ruby / Sinking Sapphire 2.1: Drayano's hacks built from the player's own Omega Ruby / Alpha Sapphire 1.4 under
+// title ids of their own (own saves); the game code is unchanged, so they read as ORAS.
+constexpr uint64_t POKEMON_RISING_RUBY = 0x000400000FF5C400ull;
+constexpr uint64_t POKEMON_SINKING_SAPPHIRE = 0x000400000FF5C500ull;
 // The Mystery Dungeon games: they play (both screens), with no companion. Their save formats aren't known here, so a
 // save without its format file is refused rather than given the main series' format, and LOAD SAVE isn't offered.
 constexpr uint64_t PMD_GATES_USA = 0x00040000000BA800ull;           // Gates to Infinity

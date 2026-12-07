@@ -30,6 +30,8 @@ const char* game_title(uint64_t id) {
     case 0x000400000E4C3200ull: return "Y Legacy";
     case 0x000400000011C400ull: return "Pokémon Omega Ruby";
     case 0x000400000011C500ull: return "Pokémon Alpha Sapphire";
+    case 0x000400000FF5C400ull: return "Rising Ruby";
+    case 0x000400000FF5C500ull: return "Sinking Sapphire";
     case 0x0004000000164800ull: return "Pokémon Sun";
     case 0x0004000000175E00ull: return "Pokémon Moon";
     case 0x00040000001B5000ull: return "Pokémon Ultra Sun";
