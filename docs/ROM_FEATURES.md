@@ -119,8 +119,9 @@ change to any of the places listed under "Where it's decided" updates its rows h
 | Oops All Eevees! | 1.3.2 ³⁶ | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
 | Aesthetic Red (desktop only) | 1.1 Final | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
 | Super Emerald, Spirits of the Storm, Emerald Wally Version, Liquid Crystal (desktop only) | expansion 1.18 build, 1.13.1 build, Wally: Emerald's tables, Liquid Crystal: FireRed rev 0 in place | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
-| Saiph, Saiph 2, Sors, Adventure Red Chapter, Team Rocket: Jessie & James, RiverTeal, Emerald Extended Cut, Mu Magma, Ruby Destiny, Light Platinum, Dreams, Crown (desktop only) | FireRed rev 0 in place (Saiph 2, Dreams: CFRU with DPE); RiverTeal: Emerald in place; Emerald Extended Cut: Emerald rebuilt with agbcc (retail's RAM, its tables moved); Mu Magma: pokeemerald-expansion 1.9.1 (names from the cart); Ruby Destiny / Light Platinum: Ruby rev 1 / rev 0 in place | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
+| Saiph, Saiph 2, Sors, Adventure Red Chapter, Team Rocket: Jessie & James, RiverTeal, Emerald Extended Cut, Ruby Destiny, Light Platinum, Dreams, Crown (desktop only) | FireRed rev 0 in place (Saiph 2, Dreams: CFRU with DPE); RiverTeal: Emerald in place; Emerald Extended Cut: Emerald rebuilt with agbcc (retail's RAM, its tables moved); Ruby Destiny / Light Platinum: Ruby rev 1 / rev 0 in place | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
 | Tourmaline (desktop only) | the build in circulation (Emerald rebuilt with agbcc) | — | ✅ | ✅ | — | — | — | — | — | — | — | — | — | — | — | — | — |
+| Mu Magma (desktop only) | the build in circulation (pokeemerald-expansion 1.9.1) | — | ✅ | ✅ | — | — | — | — | — | — | — | — | — | — | — | — | — |
 | Investigations: Turnabout at Sea (desktop only) | the build in circulation (pokeemerald-expansion 1.18.0) | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
 | PokeDaisy 1.7.0 builds | Emerald (MWisBest's RTC + RNG fix), Amethyst 1.4.3 (current download), Quetzal DE v0.17, SoulGold 1.2 DE Alpha 1, Team Rocket Dragonsden 3.1, Heart and Soul DE, Petalburg Dynasty 1.11.1, Crestfall 2.0.0 / 2.1.0, Mercury DE Beta 28, Clover 1.3.3, Elysium 2.5.0 A / B, Crystal Advance Redux (22-11-25 / 6-12-26), Rhythm 1.4.0 / 1.6.0 / 1.7.0, Epsilon Emerald 1.0.0 / 1.0.3 ³⁷ | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
 | Wishes of Tomorrow | 1.2.6 | — | ✅ ²¹ | ✅ ²¹ | ✅ ²¹ | — | — | — | — | — | — ²¹ | — | — | — | — | — | — |
@@ -739,6 +740,7 @@ against the app's recorded cards (`make -C 3ds test-card`), the GUIDE's boss tea
 | Kaizo | ✅ | ✅ ³¹ | ✅ ²⁹ |
 | Amethyst, Heart and Soul, Seaglass, Too Many Types 2, Super Mariomon, Dreamstone Mysteries, Ultra Violet | ✅ | — | ✅ ²⁹ |
 | Tourmaline (desktop only) | ✅ | — | ✅ |
+| Mu Magma (desktop only) | ✅ | — | ✅ |
 | Wishes of Tomorrow, Petalburg Dynasty, Team Rocket Edition, Elite Redux, R.O.W.E. | ✅ | — | ◐ ³⁰ |
 | Emerald Rogue (EX) | ✅ | — | — |
 | Celia's Stupid Romhack | ◐ ²⁵ | — | ✅ |

@@ -189,7 +189,7 @@ Game Boy, Game Boy Color, GBA or DS game still plays, as `PLAY ONLY`.
 | RiverTeal | the build in circulation | GBA | ROM hack | — | ◐ PARTLY: party, bag, battle, dex, card, place names, no GUIDE | Not yet |
 | Emerald Extended Cut | the build in circulation | GBA | ROM hack | — | ◐ PARTLY: party, bag, battle, names, place names, no DEX or GUIDE | Not yet |
 | Tourmaline | the build in circulation | GBA | ROM hack | — | ✅ FULL: party, bag, DEX, GUIDE, battle with one-press picks, names, place names, PC boxes | Not yet |
-| Mu Magma | the build in circulation | GBA | ROM hack | — | ◐ PARTLY: party, bag, battle, names, place names, PC boxes, no DEX or GUIDE | Not yet |
+| Mu Magma | the build in circulation | GBA | ROM hack | — | ✅ FULL: party, bag, DEX, GUIDE, battle with one-press picks, names, place names, PC boxes | Not yet |
 | Ruby Destiny | the build in circulation | GBA | ROM hack | — | ◐ PARTLY: party, bag, battle, dex, Ruby's names, no GUIDE | Not yet |
 | Light Platinum | the build in circulation | GBA | ROM hack | — | ◐ PARTLY: party, bag, battle, its own names, no DEX or GUIDE | Not yet |
 | Dreams | 1.5.3 | GBA | ROM hack | — | ◐ PARTLY: party, bag, battle, names, place names, no DEX or GUIDE | Not yet |
@@ -293,7 +293,9 @@ Every change, one line each (a pull request that changes what the fork adds upda
   picks in battle stay off for this version for now.
 - **Mu Magma gets the companion** on the desktop: party, bag, battle with the foe's team, place names and PC boxes, named
   from the cart. It is a pokeemerald-expansion 1.9 build with no reference build to match, so every address was found in
-  a new game played headless up to the first battle.
+  a new game played headless up to the first battle. It now has one-press battle picks, a DEX (493 creatures, with
+  EVOLVE and MOVES) and a GUIDE (HERE, WHERE IS and NEXT BOSS on Emerald's gyms and League, with its own teams), all
+  read from the cart.
 - **RiverTeal gets the companion** on the desktop: it is Emerald edited in place, so Emerald's reading with its own
   place names, items and move changes laid over (`gen_emerald_inplace_tables.py`). Its DEX is Emerald's; no GUIDE yet,
   and no FLY, field items or trade evolutions, which are Hoenn's.
