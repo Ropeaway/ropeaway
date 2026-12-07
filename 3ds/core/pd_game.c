@@ -612,6 +612,10 @@ static const struct known_rom KNOWN_ROMS[] = {
      PD_GUIDE_NONE},
     {"6650b2f7f2b7aa0c880061e0e362bbdb9ab999c6", &PD_CONFIG_EMERALD, PD_GAME_EMERALD, "Pokémon Delta Emerald (unverified)",
      PD_GUIDE_NONE},
+    // Ruby hacks edited in place: their header says Ruby, so without these rows they read as retail Ruby, GUIDE included.
+    {"d4fccf1f6299fd10fb3923ee6b0c00656cccaf49", &PD_CONFIG_RUBY_DESTINY, PD_GAME_EMERALD, "Pokémon Ruby Destiny", PD_GUIDE_NONE},
+    {"3b0d97f93913244c95623fa4c9b4e27b23d73875", &PD_CONFIG_LIGHT_PLATINUM, PD_GAME_EMERALD, "Pokémon Light Platinum",
+     PD_GUIDE_NONE},
     // RiverTeal: Emerald edited in place, its own region's names (gen_emerald_inplace_tables.py).
     {"2a15013b8f8729a903f3b467d6fbee5657a53870", &PD_CONFIG_RIVERTEAL, PD_GAME_EMERALD, "Pokémon RiverTeal", PD_GUIDE_NONE},
     // Emerald Wally Version: Emerald edited in place, every name / stats / moves / items / wild table at retail's address
