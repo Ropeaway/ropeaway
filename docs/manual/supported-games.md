@@ -121,6 +121,7 @@ names, and the battle where the hack has one the companion knows. They have no P
 | Pokémon Team Rocket: Jessie & James | the build in circulation (party, bag, battle, place names) |
 | Pokémon RiverTeal | the build in circulation (party, bag, dex, trainer card, battle, place names) |
 | Pokémon Emerald Extended Cut | the build in circulation (party, bag, battle, place names) |
+| Pokémon Tourmaline | the build in circulation (party, bag, battle, place names, PC boxes) |
 | Pokémon Ruby Destiny | the build in circulation (party, bag, dex, battle, place names) |
 | Pokémon Light Platinum | the build in circulation (party, bag, battle, its own names) |
 | Pokémon Dreams | 1.5.3 (party, bag, battle, place names) |
