@@ -74,6 +74,8 @@ HACKS = {
     "emerald_extended_cut": ("1cba8678", "EMERALD_EXTENDED_CUT", "EmeraldExtendedCut", "rominline:377", 0x088F9C6C, 0x2C,
                              "Emerald Extended Cut"),
     "crestfall_v2_1_0": ("75f4ba9c", "CRESTFALL_V2_1_0", "CrestfallV210", "rom:884", 0x089ED4F0, 0x30, "Crestfall v2.1.0"),
+    "investigations": ("01392ba2", "INVESTIGATIONS", "Investigations", "rom:922", 0x086C3270, 0x30,
+                       "Investigations: Turnabout at Sea"),
     "ceruleum_alt": ("1e27af00", "CERULEUM_ALT", "CeruleumAlt", "rom:831", 0x086FBC8C, 0x2C, "Ceruleum v1.1.1"),
     "spirits_of_the_storm": ("a0ebb902", "SPIRITS_OF_THE_STORM", "SpiritsOfTheStorm", "rom:829", 0x08650868, 0x2C,
                              "Spirits of the Storm"),
