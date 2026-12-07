@@ -193,7 +193,7 @@ Game Boy, Game Boy Color, GBA or DS game still plays, as `PLAY ONLY`.
 | Ruby Destiny | the build in circulation | GBA | ROM hack | — | ◐ PARTLY: party, bag, battle, dex, Ruby's names, no GUIDE | Not yet |
 | Light Platinum | the build in circulation | GBA | ROM hack | — | ◐ PARTLY: party, bag, battle, its own names, no DEX or GUIDE | Not yet |
 | Dreams | 1.5.3 | GBA | ROM hack | — | ✅ FULL: party, bag, DEX, GUIDE, battle, names, place names | Not yet |
-| Crown | Beta 1 v9 | GBA | ROM hack | — | ◐ PARTLY: party, bag, battle, dex, place names, no GUIDE | Not yet |
+| Crown | Beta 1 v9 | GBA | ROM hack | — | ✅ FULL: party, bag, DEX, GUIDE, battle, place names | Not yet |
 | Investigations: Turnabout at Sea | the build in circulation | GBA | ROM hack | — | ◐ PARTLY: party, bag (with its EVIDENCE), battle, names, place names, no DEX or GUIDE | Not yet |
 | Emerald Wally Version | the build in circulation | GBA | ROM hack | — | ◐ PARTLY: Emerald's tabs, no GUIDE (its trainers are its own) | Not yet |
 | Mercury | DE Beta 28 | GBA | ROM hack | — | ◐ PARTLY: party, bag, battle, names from the cart, no DEX or GUIDE | Not yet |
@@ -330,6 +330,8 @@ Every change, one line each (a pull request that changes what the fork adds upda
 - **Adventure Red Chapter gets a DEX and a GUIDE** on the desktop, read from the cart: its list to No. 1025 with MOVES
   (its evolution table is empty in the cart, so no EVOLVE), HERE, WHERE IS, and NEXT BOSS on the five badges its
   chapter gives, two of them won in a building rather than a gym.
+- **Crown gets a GUIDE** on the desktop: HERE and WHERE IS from its own maps, and NEXT BOSS on the two gyms in the towns
+  this beta reaches (the gyms past them are FireRed's, in towns it hasn't made its own yet).
 - **Party icons past the first 411 creatures** now show in the hacks whose names come from the cart (Crestfall,
   Petalburg Dynasty and the like): the icon table is read up to the egg's entry.
 - **Blaze Black and Volt White read as themselves** on the desktop (not as Black / White): their own types and moves

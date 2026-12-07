@@ -179,6 +179,7 @@ enum class GuideId {
     TOURMALINE,
     MU_MAGMA,
     GEN3_EVOLVED_V1_1_3,
+    CROWN,
     ADVENTURE_RED,
     TEAM_ROCKET_JJ,
     SORS,
@@ -270,6 +271,7 @@ private fun wholeGuide(id: GuideId?): GameGuide? = when (id) {
     GuideId.TOURMALINE -> GUIDE_TOURMALINE
     GuideId.MU_MAGMA -> GUIDE_MU_MAGMA
     GuideId.GEN3_EVOLVED_V1_1_3 -> GUIDE_GEN3_EVOLVED_V1_1_3
+    GuideId.CROWN -> GUIDE_CROWN
     GuideId.ADVENTURE_RED -> GUIDE_ADVENTURE_RED
     GuideId.TEAM_ROCKET_JJ -> GUIDE_TEAM_ROCKET_JJ
     GuideId.SORS -> GUIDE_SORS

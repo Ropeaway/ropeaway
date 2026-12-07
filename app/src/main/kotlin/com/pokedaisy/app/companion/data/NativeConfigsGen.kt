@@ -3172,13 +3172,13 @@ val NATIVE_CRESTFALL_V2_1_0 = NATIVE_CRESTFALL.copy(
 
 // Pokémon Crown Beta 1 v9 (33,554,430 bytes, FireRed 1.0 rev 0 edited in place, sha1 fe815c5f…): rev 0's RAM, code and
 // tables (26,198 of 26,202 RAM words and 22,854 of 23,131 ROM pointer words of rev 0's literal pools hold), so FireRed's
-// names; its own region's place names (gen_cfru_tables.py crown). Its maps and trainers are its own, so no GUIDE; its
-// Pokédex is FireRed's.
+// names; its own region's place names (gen_cfru_tables.py crown). Its Pokédex is FireRed's; its GUIDE reads its own
+// map groups (gamedata/gen3/records/crown.toml).
 val NATIVE_CROWN = NATIVE_FIRERED_REV0.copy(
     pokemonStoragePtr = 0x03005010L,
     pcStorage = PLAIN_PC_STORAGE,
     pokedex = POKEDEX_FIRERED_REV0,
-    guideTables = null,
+    guideTables = GUIDE_TABLES_CROWN,
     actionCursor = 0x02023FF8L,
     moveCursor = 0x02023FFCL,
     enemyParty = NATIVE_FIRERED_REV1.enemyParty,

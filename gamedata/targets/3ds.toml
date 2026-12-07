@@ -1106,7 +1106,7 @@ values = { partyMenu = 0x0203B0A0, dexEvolutions = 0x09B1956E, dexEvoPerMon = 16
 
 [config.crown]
 name = 'CROWN'
-parts = ['ram', 'foes', 'icons', 'dex', 'battle', 'engine', 'boxes', 'dexsec']
+parts = ['ram', 'foes', 'icons', 'dex', 'guide', 'battle', 'engine', 'boxes', 'dexsec']
 values = { partyMenu = 0x0203B0A0 }
 
 [config.petalburg_dynasty]
