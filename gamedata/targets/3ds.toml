@@ -970,7 +970,7 @@ parts = ['ram', 'foes', 'icons', 'battle', 'engine']
 
 [config.ceruleum_alt]
 name = 'CERULEUM_ALT'
-parts = ['ram', 'foes', 'icons', 'dex', 'battle', 'engine']
+parts = ['ram', 'foes', 'icons', 'dex', 'guide', 'battle', 'engine']
 
 [config.gen3_evolved]
 name = 'GEN3_EVOLVED'
