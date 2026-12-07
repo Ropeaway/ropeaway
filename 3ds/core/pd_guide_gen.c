@@ -23332,19 +23332,30 @@ const struct pd_area_thing pd_areas_spirits_of_the_storm[] = {
 const int pd_areas_spirits_of_the_storm_count = 419;
 
 static const struct pd_guide_entry pd_guide_liquid_crystal_p0_s0[] = {
-    { "Where does this guide come from?", "HERE lists the wild POKéMON, items and gifts of the place you're in, read from the game itself.", NULL, PD_HAVE_NONE, { 0, 0, 0 }, NULL, 0 },
-    { "Why is there no NEXT BOSS page?", "This game's leaders and their rematches aren't told apart yet, so there's no boss to show next.", NULL, PD_HAVE_NONE, { 0, 0, 0 }, NULL, 0 },
+    { "Where does this guide come from?", "HERE lists the wild POKéMON, items and gifts of the place you're in, and NEXT BOSS the gym leaders' teams and the League's, all read from the game itself.", NULL, PD_HAVE_NONE, { 0, 0, 0 }, NULL, 0 },
 };
 static const struct pd_guide_section pd_guide_liquid_crystal_p0[] = {
-    { "THIS GUIDE", NULL, pd_guide_liquid_crystal_p0_s0, 2, 0 },
+    { "THIS GUIDE", NULL, pd_guide_liquid_crystal_p0_s0, 1, 0 },
 };
 static const struct pd_guide_page pd_guide_liquid_crystal_pages[] = {
     { "TIPS", pd_guide_liquid_crystal_p0, 1 },
 };
 static const struct pd_boss pd_guide_liquid_crystal_bosses[] = {
+    { "LEADER FALKNER", "VIOLET CITY GYM", 0x820, PD_BOSS_FIXED, 21, 0, NULL, NULL, NULL, .region = 0 },
+    { "LEADER BUGSY", "AZALEA TOWN GYM", 0x821, PD_BOSS_FIXED, 509, 0, NULL, NULL, NULL, .region = 0 },
+    { "LEADER WHITNEY", "GOLDENROD CITY GYM", 0x822, PD_BOSS_FIXED, 103, 0, NULL, NULL, NULL, .region = 0 },
+    { "LEADER MORTY", "ECRUTEAK CITY GYM", 0x823, PD_BOSS_FIXED, 172, 0, NULL, NULL, NULL, .region = 0 },
+    { "LEADER CHUCK", "CIANWOOD CITY GYM", 0x824, PD_BOSS_FIXED, 365, 0, NULL, NULL, NULL, .region = 0 },
+    { "LEADER JASMINE", "OLIVINE CITY GYM", 0x825, PD_BOSS_FIXED, 186, 0, NULL, NULL, NULL, .region = 0 },
+    { "LEADER PRYCE", "MAHOGANY TOWN GYM", 0x826, PD_BOSS_FIXED, 332, 0, NULL, NULL, NULL, .region = 0 },
+    { "LEADER CLAIR", "BLACKTHORN CITY GYM", 0x827, PD_BOSS_FIXED, 382, 0, NULL, NULL, NULL, .region = 0 },
+    { "ELITE FOUR WILL", "POKéMON LEAGUE", 0x4B8, PD_BOSS_FIXED, 410, 0, NULL, NULL, NULL, .region = 0 },
+    { "ELITE FOUR BRUNO", "POKéMON LEAGUE", 0x4B9, PD_BOSS_FIXED, 411, 0, NULL, NULL, NULL, .region = 0 },
+    { "ELITE FOUR KOGA", "POKéMON LEAGUE", 0x4BA, PD_BOSS_FIXED, 412, 0, NULL, NULL, NULL, .region = 0 },
+    { "ELITE FOUR KAREN", "POKéMON LEAGUE", 0x4BB, PD_BOSS_FIXED, 413, 0, NULL, NULL, NULL, .region = 0 },
 };
 const struct pd_guide pd_guide_liquid_crystal = {
-    pd_guide_liquid_crystal_pages, 1, pd_guide_liquid_crystal_bosses, 0, false, 0, 0, .regionOf = NULL,
+    pd_guide_liquid_crystal_pages, 1, pd_guide_liquid_crystal_bosses, 12, false, 0, 0, .regionOf = NULL,
 };
 
 const struct pd_area_thing pd_areas_liquid_crystal[] = {
