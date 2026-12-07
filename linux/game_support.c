@@ -255,7 +255,8 @@ int game_support_of_rom(const char *path, char *detail, size_t size) {
     bool guide = gd != NULL;
     // A GUIDE with NEXT BOSS and HERE's people and items (pd_areas_for), not only the wild creatures, counts as whole.
     int areas = 0;
-    bool thinGuide = guide && g.kind != PD_GAME_GB && (!gd->bossCount || !pd_areas_for(&g, &areas) || !areas);
+    bool hasAreas = guide && g.kind != PD_GAME_GB && pd_areas_for(&g, &areas) && areas;
+    bool thinGuide = guide && g.kind != PD_GAME_GB && (!gd->bossCount || !hasAreas);
     bool foes = cfg->enemyParty != 0;
     char missing[96] = "";
     if (!dex)
@@ -265,7 +266,10 @@ int game_support_of_rom(const char *path, char *detail, size_t size) {
     if (!foes)
       strcat(strcat(missing, *missing ? ", " : ""), "FOE TEAM");
     if (thinGuide && !*missing) {
-      snprintf(detail, size, "%s", gd->bossCount ? "GUIDE has NEXT BOSS and wild creatures only" : "GUIDE has wild creatures only");
+      // HERE and WHERE IS with no boss list (badges not tied to trainer battles) says what it lacks, not "wild only".
+      snprintf(detail, size, "%s", gd->bossCount ? "GUIDE has NEXT BOSS and wild creatures only"
+                                   : hasAreas   ? "GUIDE has HERE and WHERE IS, no NEXT BOSS"
+                                                : "GUIDE has wild creatures only");
       level = GAME_SUPPORT_PARTLY;
     } else if (*missing) {
       snprintf(detail, size, "No %s", missing);
@@ -402,7 +406,7 @@ void game_support_start(const char *root, const char *const *list, int n, const 
     lock = SDL_CreateMutex();
   snprintf(cachePath, sizeof cachePath, "%s/support-cache.tsv", root);
   // The rules' own revision too, so a build that changes them looks again within a version.
-  snprintf(stampText, sizeof stampText, "pokedaisy %s rules 52", stamp ? stamp : "?");
+  snprintf(stampText, sizeof stampText, "pokedaisy %s rules 53", stamp ? stamp : "?");
   entries = calloc((size_t)n + 1, sizeof *entries);
   paths = calloc((size_t)n + 1, sizeof *paths);
   if (!entries || !paths || !lock)
