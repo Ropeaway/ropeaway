@@ -199,7 +199,7 @@ Game Boy, Game Boy Color, GBA or DS game still plays, as `PLAY ONLY`.
 | Mercury | DE Beta 28 | GBA | ROM hack | — | ◐ PARTLY: party, bag, battle, names from the cart, no DEX or GUIDE | Not yet |
 | Clover | 1.3.3 | GBA | ROM hack | — | ◐ PARTLY: party, bag, battle, DEX, place names, no GUIDE | Not yet |
 | Elysium | 2.5.0 Part A, Part B | GBA | ROM hack | — | ◐ PARTLY: party, bag, battle, place names; DEX and GUIDE (HERE, WHERE IS) on Part A only, no NEXT BOSS | Not yet |
-| Crystal Advance Redux | 22-11-25, 6-12-26 | GBA | ROM hack | — | ◐ PARTLY: party, bag, battle, place names, no DEX or GUIDE | Not yet |
+| Crystal Advance Redux | 22-11-25, 6-12-26 | GBA | ROM hack | — | ✅ FULL on 6-12-26: party, bag, DEX, GUIDE, battle, place names (22-11-25: no DEX or GUIDE) | Not yet |
 | Rhythm | 1.4.0, 1.6.0, 1.7.0 | GBA | ROM hack | — | ◐ PARTLY: party, bag, battle, place names; 1.7.0 also DEX and GUIDE (✅ FULL) | Not yet |
 | Epsilon Emerald | 1.0.0, 1.0.3 | GBA | ROM hack | — | ◐ PARTLY: party, bag, battle, place names, no DEX, GUIDE or party icons | Not yet |
 
@@ -332,6 +332,9 @@ Every change, one line each (a pull request that changes what the fork adds upda
   chapter gives, two of them won in a building rather than a gym.
 - **Crown gets a GUIDE** on the desktop: HERE and WHERE IS from its own maps, and NEXT BOSS on the two gyms in the towns
   this beta reaches (the gyms past them are FireRed's, in towns it hasn't made its own yet).
+- **Crystal Advance Redux's 6-12-26 build gets a DEX and a GUIDE** on the desktop, read from the cart: its list to
+  No. 800 with EVOLVE and MOVES, HERE, WHERE IS, and NEXT BOSS on the seven Johto gyms the build reaches (each leader's
+  first team, not the rematch one).
 - **Party icons past the first 411 creatures** now show in the hacks whose names come from the cart (Crestfall,
   Petalburg Dynasty and the like): the icon table is read up to the egg's entry.
 - **Blaze Black and Volt White read as themselves** on the desktop (not as Black / White): their own types and moves

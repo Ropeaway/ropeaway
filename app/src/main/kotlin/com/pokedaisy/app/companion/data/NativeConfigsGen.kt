@@ -6799,10 +6799,13 @@ val NATIVE_CRYSTAL_ADVANCE_REDUX = NATIVE_ULTRA_VIOLET.copy(
 // RAM word of rev 0's literal pools holds there too), the same mon icon tables (their literal-pool words), the item icons
 // moved to 0x09E20A90 (the word that replaced 0x09E31D00 in the same pool). Its names are read from it again
 // (CrystalAdvanceReduxDec26Gen.kt, gen_firered_hack_tables.py crystal_advance_redux_6_12_26): species 637 on are other
-// picks than the 22-11-25 build's, and gItems sits at 0x081B2E8C.
+// picks than the 22-11-25 build's, and gItems sits at 0x081B2E8C. Its DEX and GUIDE:
+// gamedata/gen3/records/crystal_advance_redux.toml.
 val NATIVE_CRYSTAL_ADVANCE_REDUX_6_12_26 = NATIVE_CRYSTAL_ADVANCE_REDUX.copy(
     itemIconTable = 0x09E20A90L,
     itemDescs = vanillaItems(0x081B2E8CL),
+    pokedex = POKEDEX_CRYSTAL_ADVANCE_REDUX_6_12_26,
+    guideTables = GUIDE_TABLES_CRYSTAL_ADVANCE_REDUX_6_12_26,
 )
 
 // ---- gamedata/gen3/hacks/elysium.toml ----

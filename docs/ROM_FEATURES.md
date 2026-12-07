@@ -750,6 +750,7 @@ against the app's recorded cards (`make -C 3ds test-card`), the GUIDE's boss tea
 | Team Rocket: Jessie & James (desktop only) | ✅ | — | ✅ (seven gyms and the Elite Four) |
 | Adventure Red Chapter (desktop only) | ✅ (no EVOLVE) | — | ✅ (its five badges) |
 | Crown (desktop only) | ✅ (FireRed's) | — | ✅ (its first two gyms) |
+| Crystal Advance Redux 6-12-26 (desktop only) | ✅ (to No. 800) | — | ✅ (its seven Johto gyms) |
 | Wishes of Tomorrow, Petalburg Dynasty, Team Rocket Edition, Elite Redux, R.O.W.E. | ✅ | — | ◐ ³⁰ |
 | Emerald Rogue (EX) | ✅ | — | — |
 | Celia's Stupid Romhack | ◐ ²⁵ | — | ✅ |

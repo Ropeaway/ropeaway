@@ -658,7 +658,7 @@ static const struct known_rom KNOWN_ROMS[] = {
     {"9e8256086f1e41ac137ccd895444e93ee3fc4132", &PD_CONFIG_CRYSTAL_ADVANCE_REDUX, PD_GAME_FIRERED, "Pokémon Crystal Advance Redux",
      PD_GUIDE_NONE},
     {"9665a41d8f2e0e58bca4c17af6b1b92be9062e8b", &PD_CONFIG_CRYSTAL_ADVANCE_REDUX_6_12_26, PD_GAME_FIRERED,
-     "Pokémon Crystal Advance Redux", PD_GUIDE_NONE},
+     "Pokémon Crystal Advance Redux", PD_GUIDE_CRYSTAL_ADVANCE_REDUX_6_12_26},
     {"b0d6b91356ee4d4c8f8c70020fe0352c391a12e2", &PD_CONFIG_RHYTHM, PD_GAME_FIRERED, "Pokémon Rhythm", PD_GUIDE_NONE},
     {"6df2b5dcf6bcea936c643929146b336246c4a210", &PD_CONFIG_RHYTHM_V1_6_0, PD_GAME_FIRERED, "Pokémon Rhythm 1.6.0", PD_GUIDE_NONE},
     // The FireRed hacks added on 2026-12-07: rev 0's RAM, their own names and icons (gen_cfru_tables.py).

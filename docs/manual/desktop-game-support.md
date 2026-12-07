@@ -185,7 +185,7 @@ their row says so; the Game Boy carts say which tabs they get.
 | Mercury | DE Beta 28 | `PARTY`, `BAG`, `BATTLE` with the foe's team, place names, its names read from the game |
 | Clover | 1.3.3 | `PARTY`, `BAG`, `BATTLE` with the foe's team, `DEX`, place names |
 | Elysium | 2.5.0 Part A and Part B | `PARTY`, `BAG`, `BATTLE` with the foe's team, place names, `DEX` and `GUIDE` (`HERE`, `WHERE IS`) on Part A |
-| Crystal Advance Redux | 22-11-25, 6-12-26 | `PARTY`, `BAG`, `BATTLE` with the foe's team, place names |
+| Crystal Advance Redux | 22-11-25, 6-12-26 | `PARTY`, `BAG`, `BATTLE` with the foe's team, place names; the 6-12-26 build adds `DEX` and `GUIDE` |
 | Rhythm | 1.4.0, 1.6.0, 1.7.0 | `PARTY`, `BAG`, `BATTLE` with the foe's team, place names; on 1.7.0 also `DEX` and `GUIDE` |
 | Epsilon Emerald | 1.0.0, 1.0.3 | `PARTY`, `BAG` (its own packed bag, TMs included), `BATTLE` with the foe's team, place names |
 | Blaze Black / Volt White (DS) | Drayano's releases (Black or White's header, rev 0, the title padded with spaces) | `PARTY`, `BAG`, `BATTLE`, `MAP`, `DEX` with the cart's own types and moves; no `GUIDE`, because its wild creatures and trainers are its own |
