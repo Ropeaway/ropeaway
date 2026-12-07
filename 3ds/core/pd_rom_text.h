@@ -40,11 +40,13 @@ struct pd_rom_text_desc {
     int sectionsCount;     // != 0: gRegionMapEntries (8 bytes, the name's pointer at +4) from section 0, this many
     uint32_t typeNamesBase; // != 0: 7-byte type names, typeNamesCount of them (else retail's and FAIRY at 23)
     int typeNamesCount;
+    bool itemNameInline;   // EXPANSION: the item's name in the entry at +0x14 (expansion 1.9), not a pointer there
 };
 
 extern const struct pd_rom_text_desc pd_rom_text_crestfall, pd_rom_text_crestfall_v2_1_0, pd_rom_text_petalburg_dynasty, pd_rom_text_heart_and_soul_de,
     pd_rom_text_mercury, pd_rom_text_super_emerald,
-    pd_rom_text_spirits_of_the_storm, pd_rom_text_investigations, pd_rom_text_tourmaline;
+    pd_rom_text_spirits_of_the_storm, pd_rom_text_investigations, pd_rom_text_tourmaline,
+    pd_rom_text_mu_magma;
 
 struct pd_config;
 

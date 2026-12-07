@@ -1049,6 +1049,11 @@ parts = ['ram', 'foes', 'icons', 'dex', 'guide', 'battle', 'engine']
 name = 'INVESTIGATIONS'
 parts = ['ram', 'foes', 'icons', 'battle', 'engine']
 
+[config.mu_magma]
+name = 'MU_MAGMA'
+parts = ['ram', 'foes', 'icons', 'engine', 'boxes']
+values = { pokemonStoragePtr = 0x030051C4 }
+
 [config.spirits_of_the_storm]
 name = 'SPIRITS_OF_THE_STORM'
 parts = ['ram', 'foes', 'icons', 'dex', 'guide', 'battle', 'engine']

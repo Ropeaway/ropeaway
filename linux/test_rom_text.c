@@ -124,6 +124,34 @@ static void mercury(void) {
   assert(cfg->text->typeNames[0] && cfg->text->typeNames[0] == pd_type_names[0]);
 }
 
+// Mu Magma (expansion 1.9.1): gSpeciesInfo 0xD4 apart, the item's name inside its 0x50-byte entry.
+static void mu_magma(void) {
+  const struct pd_rom_text_desc *d = &pd_rom_text_mu_magma;
+  memset(rom, 0, ROM_SIZE);
+  uint32_t sp = d->speciesBase + 255 * 0xD4;
+  text(sp + 0x2C, "Cinderchick");
+  at(sp)[6] = 11, at(sp)[7] = 11, at(sp)[0x12] = 31;
+  text(0x09F00000u, "Peck");
+  put32(d->movesBase + 64 * 0x34, 0x09F00000u);
+  put16(d->movesBase + 64 * 0x34 + 0x0A, 3 | 35 << 7);
+  text(d->itemsBase + 28 * 0x50 + 0x14, "Fizz Tonic");
+
+  struct pd_config base;
+  memset(&base, 0, sizeof base);
+  struct pd_game g = game("8d864746d3769b1f16308ada6294903184841de5");
+  const struct pd_config *cfg = pd_rom_text_config(&g, &base, d);
+  assert(cfg != &base && cfg->text);
+  g.cfg = cfg;
+  char buf[64];
+  assert(!strcmp(pd_species_name(&g, 255, buf, sizeof buf), "Cinderchick"));
+  int t1, t2;
+  pd_species_type_pair(&g, 255, &t1, &t2);
+  assert(t1 == 11 && t2 == 11);
+  assert(!strcmp(pd_move_name(&g, 64, buf, sizeof buf), "Peck"));
+  assert(pd_move_power(&g, 64) == 35 && pd_move_type(&g, 64) == 3);
+  assert(!strcmp(cfg->text->items[28], "Fizz Tonic") && !cfg->text->items[29]);
+}
+
 // Tourmaline: Mercury's fixed-width names with its own strides, Emerald's gRegionMapEntries and the cart's type names.
 static void tourmaline(void) {
   const struct pd_rom_text_desc *d = &pd_rom_text_tourmaline;
@@ -182,6 +210,7 @@ int main(void) {
   expansion();
   mercury();
   tourmaline();
+  mu_magma();
   free(rom);
   puts("rom-text: ok");
   return 0;

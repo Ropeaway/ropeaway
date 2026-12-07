@@ -4788,6 +4788,60 @@ val NATIVE_MONOMYTH_V1_2 = NATIVE_MONOMYTH.copy(
     guideTables = GUIDE_TABLES_MONOMYTH_V1_2,
 )
 
+// ---- gamedata/gen3/hacks/mu_magma.toml ----
+
+// Pokémon Mu Magma (BPEE, 32 MB, sha1 8d864746…): a pokeemerald-expansion 1.9.1 build (its RHHEXP block: 1524 species,
+// the first four generations named), no source and no reference build, so every address below was found in a new game
+// played headless (`mu_magma`: the intro pressed through, a warp script to Route 101 through ScriptContext_SetupScript
+// 0x081E5DF9, the starter's battle from Birch's bag):
+// - gPlayerParty 0x0201A0A8 (the starter, read with its nickname), gPlayerPartyCount 0x0201A0A5, gEnemyParty 0x0201A300.
+// - gSaveBlock1Ptr / 2Ptr 0x030051BC / 0x030051C0 (the player's name at SB2+0), the key at SB2+0xAC, money SB1+0x490
+//   XOR it (3000 on a new game); gPokemonStoragePtr 0x030051C4 (BOX1 at +0x8344).
+// - gMain 0x030014B4 (the frame counter at +0x24, in battle bit at +0x439), gMapHeader 0x0200A648 (Route 101's section,
+//   mapType +0x17), gObjectEvents 0x0200A680 (the player first), gBagPockets 0x0200B0BC (retail's five pockets).
+// - Battle: gBattleMons 0x02000360 (expansion's 0x60-byte struct: the starter and the wild one), gBattleTypeFlags
+//   0x020002C0 (FIRST_BATTLE), gBattlersCount 0x02000344, gBattlerPartyIndexes 0x02000348, gBattlerPositions 0x02000350.
+// - Icons: gSpeciesInfo 0x0898CD58 (0xD4-byte entries: iconSprite +0x78, the palette index +0x8A, the egg at 1524),
+//   gMonIconPaletteTable 0x089DCA0C; gItemsInfo 0x08651AC8 (0x50-byte entries, the icon at +0x48, the description at
+//   +0x0C). Names from the cart (pd_rom_text.c's pd_rom_text_mu_magma).
+val NATIVE_MU_MAGMA = NativeConfig(
+    playerParty = 0x0201A0A8L,
+    playerPartyCount = 0x0201A0A5L,
+    battleMons = 0x02000360L,
+    battleMonLayout = EXPANSION_BATTLE_MON,
+    battlerPositions = 0x02000350L,
+    battlerPartyIndexes = 0x02000348L,
+    enemyParty = 0x0201A300L,
+    battlersCount = 0x02000344L,
+    battleTypeFlags = 0x020002C0L,
+    gMain = 0x030014B4L,
+    saveBlock1Ptr = 0x030051BCL,
+    saveBlock2Ptr = 0x030051C0L,
+    objectEvents = 0x0200A680L,
+    mapHeader = 0x0200A648L,
+    mapTypeOff = 0x17,
+    bagPockets = 0x0200B0BCL,
+    bagPocketCount = 5,
+    bagPocketOrder = EMERALD_BAG_POCKET_ORDER,
+    encryptionKeyOff = 0xACL,
+    moneyOff = 0x490L,
+    speciesMask = 0x7FF,
+    moveMask = 0x7FF,
+    ppMask = 0x7F,
+    heldItemMask = 0x3FF,
+    partyMonLayout = EXPANSION_LONG_NAME_PARTY_MON,
+    eggSpecies = 1524,
+    monIconTable = 0x0898CDD0L, // gSpeciesInfo[0].iconSprite
+    monIconStride = 0xD4,
+    monIconPaletteIndices = 0x0898CDE2L,
+    monPalIdxStride = 0xD4,
+    monPalIdxMask = 0x07,
+    monIconPaletteTable = 0x089DCA0CL,
+    itemIconTable = 0x08651B10L, // gItemsInfo[0].iconPic
+    itemIconStride = 0x50,
+    itemDescs = ItemDescTable(0x08651AC8L, 0x50, 0x0C, count = 828),
+)
+
 // ---- gamedata/gen3/hacks/odyssey.toml ----
 
 // Pokemon Odyssey (English) v4.1.1 - a 32 MB BPRE hack like the others above.
