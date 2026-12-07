@@ -55,3 +55,5 @@ itemIconTable = 0x086C3284 # gItemsInfo[0].icon
 itemIconStride = 0x30
 itemPalCompressed = false
 itemDescs = { base = 0x086C325C, stride = 0x30, descOff = 12, count = 922 }
+pokedex = 'POKEDEX_INVESTIGATIONS'
+guideTables = 'GUIDE_TABLES_INVESTIGATIONS'

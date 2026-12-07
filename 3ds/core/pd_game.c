@@ -865,7 +865,7 @@ static const struct known_rom KNOWN_ROMS[] = {
     {"a0ebb90257f03fd15c721306c8530f1f8b9b2b52", &PD_CONFIG_SPIRITS_OF_THE_STORM, PD_GAME_EMERALD,
      "Pokémon Spirits of the Storm", PD_GUIDE_SPIRITS_OF_THE_STORM},
     {"01392ba25e1d1fe1acd24dcdb0b45cd6313697c3", &PD_CONFIG_INVESTIGATIONS, PD_GAME_EMERALD,
-     "Pokémon Investigations: Turnabout at Sea", PD_GUIDE_NONE},
+     "Pokémon Investigations: Turnabout at Sea", PD_GUIDE_INVESTIGATIONS},
     // Tourmaline: an agbcc Emerald rebuild, species in National order to 1316 (gamedata/gen3/hacks/tourmaline.toml), names
     // from the cart.
     {"8879916a227b4ddc5bdc415ef3217cbf67d9e055", &PD_CONFIG_TOURMALINE, PD_GAME_EMERALD, "Pokémon Tourmaline", PD_GUIDE_TOURMALINE},
