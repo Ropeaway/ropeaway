@@ -131,7 +131,7 @@ void DsCompanionUi::set_game(DsGame value,bool soulSilverVersion){
                                            soulSilver?"Pokémon SoulSilver":"Pokémon HeartGold";break;
     case DsGame::Black:presentation.title="Pokémon Black";break;
     case DsGame::White:presentation.title="Pokémon White";break;
-    case DsGame::Black2:presentation.title=ds_redux()?"Pokémon Blaze Black 2 Redux":ds_boundless()?"Pokémon Boundless Black 2":
+    case DsGame::Black2:presentation.title=ds_moon_black2()?"Pokémon Moon Black 2":ds_redux()?"Pokémon Blaze Black 2 Redux":ds_boundless()?"Pokémon Boundless Black 2":
                                            "Pokémon Black 2";break;
     case DsGame::White2:presentation.title=ds_redux()?"Pokémon Volt White 2 Redux":"Pokémon White 2";break;
     case DsGame::Kalos:presentation.title=ds_kalos_title();break;

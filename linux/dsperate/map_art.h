@@ -64,7 +64,7 @@ std::vector<uint8_t> ds_overlay(const std::vector<uint8_t>& rom,unsigned id);
 // The ARM9 as it runs: its packed part BLZ-unpacked, as the module parameters say.
 std::vector<uint8_t> ds_arm9(const std::vector<uint8_t>& rom);
 DsOrigin ds_read_boundless(const std::vector<uint8_t>& rom,int build);  // Boundless Black 2 (ds_boundless_build)
-DsOrigin ds_read_redux(const std::vector<uint8_t>& rom);  // Blaze Black 2 / Volt White 2 Redux (ds_redux_cart)  // Sacred Gold / Storm Silver (ds_sacred_cart)
+DsOrigin ds_read_redux(const std::vector<uint8_t>& rom,bool ownChart=true);  // Blaze Black 2 / Volt White 2 Redux (ds_redux_cart)  // Sacred Gold / Storm Silver (ds_sacred_cart)
 DsOrigin ds_read_unova_hack(const std::vector<uint8_t>& rom);  // a Black / White hack (ds_unova_hack_cart)
 
 std::vector<std::vector<uint32_t>> ds_hud_item_icons(const std::vector<uint8_t>& rom, DsGame game);

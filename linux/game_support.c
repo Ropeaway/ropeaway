@@ -71,7 +71,7 @@ static int n3ds_support(const char *path, char *detail, size_t size) {
  * language carts (ds_ports.h). Everything else plays without one. */
 static int ds_support(const char *path, char *detail, size_t size) {
   FILE *f = fopen(path, "rb");
-  unsigned char head[0x30] = {0}, mark[4] = {0}, originMark[4] = {0};
+  unsigned char head[0x34] = {0}, mark[4] = {0}, originMark[4] = {0};
   size_t n = f ? fread(head, 1, sizeof head, f) : 0;
   // Renegade Platinum's mark (linux/dsperate/companion.cpp's ds_renegade_platinum): overlay 16's pointer to its type
   // chart. Origin HeartGold's (ds_origin_cart): SaveData_Get's pool word in its ARM9.
@@ -141,6 +141,13 @@ static int ds_support(const char *path, char *detail, size_t size) {
     if (g)
       fclose(g);
     const uint32_t at = sig[0] | sig[1] << 8 | sig[2] << 16 | (uint32_t)sig[3] << 24;
+    // Moon Black 2 (ds_moon_black2_cart): Black 2's header on a repacked file system (ARM9 0x73540 bytes, ARM7 at 0x7A200).
+    const uint32_t arm9Size = head[0x2C] | head[0x2D] << 8 | head[0x2E] << 16 | (uint32_t)head[0x2F] << 24;
+    const uint32_t arm7At = head[0x30] | head[0x31] << 8 | head[0x32] << 16 | (uint32_t)head[0x33] << 24;
+    if (!memcmp(head + 12, "IREO", 4) && arm9Size == 0x73540u && arm7At == 0x7A200u) {
+      snprintf(detail, size, "Every companion tab; names, types, moves, evolutions and GUIDE from the cart");
+      return GAME_SUPPORT_FULL;
+    }
     if (read && (at == 0x02199740u || at == 0x02199780u)) {
       snprintf(detail, size, "Every companion tab; names, types, moves, chart and GUIDE from the cart");
       return GAME_SUPPORT_FULL;
@@ -395,7 +402,7 @@ void game_support_start(const char *root, const char *const *list, int n, const 
     lock = SDL_CreateMutex();
   snprintf(cachePath, sizeof cachePath, "%s/support-cache.tsv", root);
   // The rules' own revision too, so a build that changes them looks again within a version.
-  snprintf(stampText, sizeof stampText, "pokedaisy %s rules 22", stamp ? stamp : "?");
+  snprintf(stampText, sizeof stampText, "pokedaisy %s rules 23", stamp ? stamp : "?");
   entries = calloc((size_t)n + 1, sizeof *entries);
   paths = calloc((size_t)n + 1, sizeof *paths);
   if (!entries || !paths || !lock)

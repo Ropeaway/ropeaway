@@ -117,6 +117,14 @@ int ds_redux_cart(const uint8_t* rom,size_t size){
   if(!std::memcmp(rom+0x0C,"IRDO",4) && u32(rom+sig)==0x02199780u)return 2;
   return 0;
 }
+namespace { bool moonBlack2=false; }
+void ds_set_moon_black2(bool on){moonBlack2=on;}
+bool ds_moon_black2(){return moonBlack2;}
+bool ds_moon_black2_cart(const uint8_t* rom,size_t size){
+  // Moon Black 2: Black 2's header (IREO rev 0) on a repacked file system: a 0x73540-byte ARM9, the ARM7 at 0x7A200
+  // (retail's sits at 0x33A400). Retail's code and RAM; species, moves, items, trainers and wild sets of its own.
+  return size>=0x200 && !std::memcmp(rom+0x0C,"IREO",4) && rom[0x1E]==0 && u32(rom+0x2C)==0x73540u && u32(rom+0x30)==0x7A200u;
+}
 bool ds_unova_hack_cart(const uint8_t* rom,size_t size){
   // A Black / White hack rebuilt on retail's file system (Blaze Black / Volt White): retail's code and rev 0, but its
   // header's game title padded with spaces where the retail carts have zeros (0x09, 0x0A).

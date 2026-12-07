@@ -512,7 +512,7 @@ uint8_t gen5_type(uint8_t t){return t==17?9:t>=9?uint8_t(t+1):t;}
 void redux_guide(DsOrigin& o,const Bytes& rom);  // below, beside Sacred Gold's
 }
 
-DsOrigin ds_read_redux(const std::vector<uint8_t>& rom){
+DsOrigin ds_read_redux(const std::vector<uint8_t>& rom,bool ownChart){
   // NdsArt.readRedux / hackTables: Black 2's names (/a/0/0/2: species 90, moves 403, items 64), the personal records'
   // types at 6 / 7, the move records' type at 0 and power at 3, and overlay 167's 18 x 18 chart (4 = 1x), all by Gen 5's
   // type ids, turned into the app's.
@@ -535,9 +535,12 @@ DsOrigin ds_read_redux(const std::vector<uint8_t>& rom){
       try{const auto m=member(moves,unsigned(id));if(m.size()>=4)o.moveMeta[id]={gen5_type(m[0]),m[3]};}
       catch(const std::exception&){}
     }
-    const auto chart=nds_overlay(rom,167);
-    if(chart.size()<18*18)throw std::runtime_error("no type chart");
-    for(int atk=0;atk<18;++atk)for(int def=0;def<18;++def)o.chart[gen5_type(uint8_t(atk))*18+gen5_type(uint8_t(def))]=chart[atk*18+def];
+    // The Redux builds' 18 x 18 chart (Moon Black 2 keeps retail's, so ownChart is false and the chart isn't used).
+    if(ownChart){
+      const auto chart=nds_overlay(rom,167);
+      if(chart.size()<18*18)throw std::runtime_error("no type chart");
+      for(int atk=0;atk<18;++atk)for(int def=0;def<18;++def)o.chart[gen5_type(uint8_t(atk))*18+gen5_type(uint8_t(def))]=chart[atk*18+def];
+    }
     redux_guide(o,rom);
     cart_evolutions(o,rom,"/a/0/1/9",649,7);
   }catch(const std::exception& e){std::fprintf(stderr,"Redux tables: %s\n",e.what());o.species.clear();}
