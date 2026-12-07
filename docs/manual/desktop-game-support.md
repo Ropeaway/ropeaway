@@ -163,7 +163,7 @@ their row says so; the Game Boy carts say which tabs they get.
 | Team Rocket Dragonsden | 2026 3.1 (Spanish) | Everything 3.0.9 gets |
 | Heart and Soul | German patch | `PARTY`, `BAG`, `BATTLE` with the foe's team, place names, its names read from the game |
 | Petalburg Dynasty | 1.11.1 | `PARTY`, `BAG`, `BATTLE` with the foe's team, place names, its names read from the game |
-| Crestfall | 2.0.0, 2.1.0 | `PARTY`, `BAG`, `BATTLE` with the foe's team, place names, its names read from the game |
+| Crestfall | 2.0.0, 2.1.0 | `PARTY`, `BAG`, `BATTLE` with the foe's team, place names, its names read from the game; 2.1.0 adds `DEX` and `GUIDE` |
 | Super Emerald | expansion 1.18 build | `PARTY`, `BAG`, `DEX`, `GUIDE` (`HERE`, `WHERE IS` and `NEXT BOSS`), `BATTLE` with the foe's team, place names, its names read from the game |
 | Liquid Crystal | the build in circulation | `PARTY`, `BAG`, `DEX`, `GUIDE`, `MAP` (its Kanto and Johto), `BATTLE` with the foe's team, place names |
 | Saiph | the build in circulation | `PARTY`, `BAG`, `DEX`, `GUIDE`, `BATTLE` with the foe's team, place names |

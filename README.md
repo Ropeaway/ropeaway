@@ -177,7 +177,7 @@ Game Boy, Game Boy Color, GBA or DS game still plays, as `PLAY ONLY`.
 | SoulGold | 1.2 German Alpha 1 | GBA | ROM hack | — | ◐ PARTLY: GUIDE has NEXT BOSS and wild creatures only (English names) | Not yet |
 | Team Rocket Dragonsden | 2026 3.1 (Spanish) | GBA | ROM hack | — | ◐ PARTLY: GUIDE has wild creatures only | Not yet |
 | Petalburg Dynasty | 1.11.1 | GBA | ROM hack | — | ◐ PARTLY: party, bag, battle, names from the cart, no DEX or GUIDE | Not yet |
-| Crestfall | 2.0.0, 2.1.0 | GBA | ROM hack | — | ◐ PARTLY: party, bag, battle, names from the cart, no DEX or GUIDE | Not yet |
+| Crestfall | 2.0.0, 2.1.0 | GBA | ROM hack | — | ◐ PARTLY: party, bag, battle, names from the cart; 2.1.0 also DEX and GUIDE (no PC boxes yet) | Not yet |
 | Super Emerald | expansion 1.18 build | GBA | ROM hack | — | ◐ PARTLY: party, bag, battle, dex, guide (HERE, WHERE IS, NEXT BOSS), names from the cart | Not yet |
 | Spirits of the Storm | expansion 1.13.1 build | GBA | ROM hack | — | ◐ PARTLY: party, bag, battle, dex, guide (HERE, WHERE IS), names from the cart, no NEXT BOSS | Not yet |
 | Liquid Crystal | the build in circulation | GBA | ROM hack | — | ✅ FULL: party, bag, battle, map, DEX, GUIDE, place names | Not yet |
@@ -332,6 +332,9 @@ Every change, one line each (a pull request that changes what the fork adds upda
   chapter gives, two of them won in a building rather than a gym.
 - **Crown gets a GUIDE** on the desktop: HERE and WHERE IS from its own maps, and NEXT BOSS on the two gyms in the towns
   this beta reaches (the gyms past them are FireRed's, in towns it hasn't made its own yet).
+- **Crestfall 2.1.0 gets a DEX and a GUIDE** on the desktop, read from the cart: its list to No. 1025, HERE, WHERE IS,
+  and NEXT BOSS on its eight gyms, Elite Four and champion. Crestfall's place names (both versions) now show: they were
+  read from the wrong spot and came out blank.
 - **Emerald Extended Cut gets a DEX and a GUIDE** on the desktop, read from the cart: HERE, WHERE IS, and NEXT BOSS on
   its eight gyms (the eighth is the leader this version puts in Sootopolis) and the Elite Four.
 - **RiverTeal gets a GUIDE** on the desktop: HERE and WHERE IS from its own maps. It has no NEXT BOSS, since its
