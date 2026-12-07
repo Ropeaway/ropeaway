@@ -3127,6 +3127,21 @@ val NATIVE_CRESTFALL = NativeConfig(
     itemDescs = ItemDescTable(0x089EBCD0L, 0x30, -8, count = 884),
 )
 
+// Crestfall v2.1.0 (sha1 75f4ba9c…, the title screen's "v2.1.0"): the same expansion (RHHEXP 1.17.2: 848 moves, 1573 species,
+// 884 items). Its EWRAM is v2.0.0's (each address above is still among the ROM's most used literal-pool words); IWRAM's save
+// pointers sit 4 lower (booted headless: 0x03002440 / 0x03002444 point at SaveBlock2 / SaveBlock1, 0x03002448 is 0, gMain's
+// callback1 still at 0x030024D0). Its GF header moves gSpeciesInfo, gItemsInfo, gMovesInfo and the icon palettes 0x1820 up
+// (Bulbasaur, Pound / Tackle / Earthquake, the Potion's description read there).
+val NATIVE_CRESTFALL_V2_1_0 = NATIVE_CRESTFALL.copy(
+    saveBlock1Ptr = 0x03002444L,
+    saveBlock2Ptr = 0x03002440L,
+    monIconTable = 0x08A07038L, // gSpeciesInfo[0].iconSprite
+    monIconPaletteIndices = 0x08A0705AL,
+    monIconPaletteTable = 0x084882FCL,
+    itemIconTable = 0x089ED500L, // gItemsInfo[0].icon
+    itemDescs = ItemDescTable(0x089ED4F0L, 0x30, -8, count = 884),
+)
+
 // ---- gamedata/gen3/hacks/dreamstone.toml ----
 
 // Pokémon Dreamstone Mysteries (32 MB, BPEE, sha1 20e91aec…; dsmyst, no version shown in the game): the Cormoria region on
@@ -6332,6 +6347,16 @@ val NATIVE_CRYSTAL_ADVANCE_REDUX = NATIVE_ULTRA_VIOLET.copy(
     monPalettes = 0x09486B60L,
     pokedex = null,
     guideTables = null,
+)
+
+// Crystal Advance Redux's 6-12-26 build (sha1 9665a41d…, "Version 6-12-26" in its ROM): FireRed rev 0's RAM still (every
+// RAM word of rev 0's literal pools holds there too), the same mon icon tables (their literal-pool words), the item icons
+// moved to 0x09E20A90 (the word that replaced 0x09E31D00 in the same pool). Its names are read from it again
+// (CrystalAdvanceReduxDec26Gen.kt, gen_firered_hack_tables.py crystal_advance_redux_6_12_26): species 637 on are other
+// picks than the 22-11-25 build's, and gItems sits at 0x081B2E8C.
+val NATIVE_CRYSTAL_ADVANCE_REDUX_6_12_26 = NATIVE_CRYSTAL_ADVANCE_REDUX.copy(
+    itemIconTable = 0x09E20A90L,
+    itemDescs = vanillaItems(0x081B2E8CL),
 )
 
 // ---- gamedata/gen3/hacks/elysium.toml ----

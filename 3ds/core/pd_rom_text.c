@@ -11,6 +11,10 @@
 const struct pd_rom_text_desc pd_rom_text_crestfall = {
     PD_ROM_TEXT_EXPANSION, 0x08A057B0, 1573, 0x089F66BC, 0x40, 848, 0x089EBCBC, 884, 0x08D235C4, 0, 0, 0,
 };
+// Crestfall v2.1.0: its GF header's tables, 0x1820 up; the map sections 0x1BE0 up (Kinneret Town first, as in v2.0.0).
+const struct pd_rom_text_desc pd_rom_text_crestfall_v2_1_0 = {
+    PD_ROM_TEXT_EXPANSION, 0x08A06FD0, 1573, 0x089F7EDC, 0x40, 848, 0x089ED4DC, 884, 0x08D251A4, 0, 0, 0,
+};
 const struct pd_rom_text_desc pd_rom_text_petalburg_dynasty = {
     PD_ROM_TEXT_EXPANSION, 0x0874BC34, 1574, 0x0872AFAC, 0x44, 849, 0x086F9188, 1018, 0x08D10688, 0, 0, 0,
 };

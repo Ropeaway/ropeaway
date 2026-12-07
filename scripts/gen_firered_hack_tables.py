@@ -104,6 +104,13 @@ GAMES = {
         sha1s=["cc3032ac4fa45bb475c29ad5d2d6dbbaeee71ebd"], own_case=True, own_region_map=True, moves_count=355,
         type_names_app={},
     ),
+    # Crystal Advance Redux's 6-12-26 build (its title screen's "Version 6-12-26"): species ids 637 on are other picks
+    # than the 22-11-25 build's (CrystalAdvanceReduxGen.kt, made from a ROM no longer at hand), so a table set of its own.
+    "crystal_advance_redux_6_12_26": dict(
+        label="Pokemon Crystal Advance Redux (6-12-26)", out="CrystalAdvanceReduxDec26Gen.kt",
+        name="CrystalAdvanceReduxDec26", sha1s=["9665a41d8f2e0e58bca4c17af6b1b92be9062e8b"], own_case=True,
+        own_region_map=True, moves_count=511, species_count=753, type_names_app={23: "Fairy"},
+    ),
     "lets_go": dict(
         label="Pokemon Let's Go Pikachu / Eevee", out="LetsGoGen.kt", name="LetsGoPikachu",
         sha1s=["62bb900925118796fb963b7df92d02cb548c404e", "11f6ee3890a0aaeb95903471ec73413c846e86fc",
@@ -313,6 +320,9 @@ def block(key, g, base, h, suffix, what):
     elif key == "liquid_crystal":
         assert sp[1] == "Bulbasaur" and sp[252] == "Turtwig" and it[51] == "SLOPOKETAIL" and ms[99] == "OLIVINE CITY"
         assert mv[354] == ("Psycho Boost", 14, 140) and chart is None and not new_types
+    elif key == "crystal_advance_redux_6_12_26":
+        assert sp[1] == "Bulbasaur" and sp[637] == "Great Tusk" and new_types == {23: "Fairy"} and it[1] == "Master Ball"
+        assert mv[1] == ("Pound", 0, 40) and ms[0x58] == "Pallet Town" and chart[2316] == 200
     else:
         assert gr and chart[1304] == 50 and it[349] == "Gs Ball" and ms[143] == "Valencia Island"
         assert not new_types

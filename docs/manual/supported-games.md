@@ -111,7 +111,7 @@ names, and the battle where the hack has one the companion knows. They have no P
 | Pokémon SoulGold | 1.2 German Alpha 1 (everything 1.2 has, in English) |
 | Pokémon Team Rocket Edition 2026 | 3.1, Spanish (everything 3.0.9 has) |
 | Pokémon Petalburg Dynasty | 1.11.1 (party, bag, battle, names read from the game) |
-| Pokémon Crestfall | 2.0.0 (party, bag, battle, names read from the game) |
+| Pokémon Crestfall | 2.0.0 and 2.1.0 (party, bag, battle, names read from the game) |
 | Pokémon Super Emerald | the expansion 1.18 build (party, bag, dex, guide, battle, names read from the game) |
 | Pokémon Liquid Crystal | the build in circulation (party, bag, dex, guide, map, battle, place names) |
 | Pokémon Emerald Wally Version | the build in circulation (everything Emerald has but the guide) |
@@ -119,8 +119,8 @@ names, and the battle where the hack has one the companion knows. They have no P
 | Pokémon Mercury | DE Beta 28 (party, bag, battle, names read from the game) |
 | Pokémon Clover | 1.3.3 (party, bag, battle, Pokédex, place names) |
 | Pokémon Elysium | 2.5.0, Part A and Part B (party, bag, battle, place names; the Pokédex on Part A) |
-| Pokémon Crystal Advance Redux | the 22-11-25 build (party, bag, battle, place names) |
-| Pokémon Rhythm | 1.4.0 and 1.6.0 (party, bag, battle, place names) |
+| Pokémon Crystal Advance Redux | the 22-11-25 and 6-12-26 builds (party, bag, battle, place names) |
+| Pokémon Rhythm | 1.4.0, 1.6.0 and 1.7.0 (party, bag, battle, place names) |
 | Pokémon Epsilon Emerald | 1.0.0 and 1.0.3 (party, bag, battle, place names) |
 
 **Pokémon Mystery Dungeon: Red Rescue Team**, the US and European carts, on Windows and Linux: a companion of its own
