@@ -12381,8 +12381,10 @@ static void editor_mon(struct save_edit *e, int box, int slot) {
   editorRole = -1;
   int selected = 0;
   while (running) {
-    enum { R_SPECIES, R_NICK, R_LEVEL, R_EXP, R_NATURE, R_ABILITY, R_HELD, R_FRIEND, R_MOVE, R_PPUPS = R_MOVE + 4,
-           R_IVS, R_EVS, R_STATS, R_ROLES, R_QUICK, R_SHINY, R_OT, R_FROM, R_MAX_IVS, R_PRESET, R_PASTE, R_LEGAL, R_APPLY, R_MOVE_IT, R_COUNT };
+    /* the rows in this order: PRESETS and PASTE SET first, as a set is most often where an edit starts */
+    enum { R_PRESET, R_PASTE, R_SPECIES, R_NICK, R_LEVEL, R_EXP, R_NATURE, R_ABILITY, R_HELD, R_FRIEND, R_MOVE,
+           R_PPUPS = R_MOVE + 4, R_IVS, R_EVS, R_STATS, R_ROLES, R_QUICK, R_SHINY, R_OT, R_FROM, R_MAX_IVS, R_LEGAL,
+           R_APPLY, R_MOVE_IT, R_COUNT };
     static char text[R_COUNT][96];
     const char *rows[R_COUNT];
     int ids[R_COUNT], shown = 0;
