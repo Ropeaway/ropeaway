@@ -71,6 +71,11 @@ bool ds_sacred_cart(const uint8_t* rom,size_t size);
 void ds_set_redux(const DsOrigin* data);
 const DsOrigin* ds_redux();
 int ds_redux_cart(const uint8_t* rom,size_t size);  // 0 no, 1 Blaze Black 2, 2 Volt White 2
+// Moon Black 2 (ds_moon_black2_cart): Black 2's reader and RAM with its own names, types, moves, evolutions and GUIDE
+// read the way the Redux builds' are (ds_read_redux without their chart: it keeps Gen 5's 17 types).
+bool ds_moon_black2_cart(const uint8_t* rom,size_t size);
+void ds_set_moon_black2(bool on);
+bool ds_moon_black2();
 // Blaze Black / Volt White (ds_unova_hack_cart): Black's reader and RAM, their types and moves from the cart (ds_read_unova_hack),
 // No GUIDE: their wild creatures and trainers are their own.
 bool ds_unova_hack_cart(const uint8_t* rom,size_t size);

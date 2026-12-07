@@ -114,6 +114,7 @@ Game Boy, Game Boy Color, GBA or DS game still plays, as `PLAY ONLY`.
 | Sacred Gold / Storm Silver (DS) | 1.05 (+ Sacred Gold Classic) | NDS | ROM hack | — | ✅ FULL: names, types, moves and GUIDE from the cart | Not yet |
 | Blaze Black / Volt White (DS) | Drayano's releases (IRBO / IRAO rev 0) | NDS | ROM hack | — | ◐ PARTLY: types and moves from the cart; no GUIDE | Run on copy |
 | Blaze Black 2 / Volt White 2 Redux (DS) | 1.4.1 (+ Classic, EVless) | NDS | ROM hack | — | ✅ FULL: names, types, moves, Fairy's chart and GUIDE from the cart | Not yet |
+| Moon Black 2 (DS) | the build in circulation | NDS | ROM hack | — | ✅ FULL: names, types, moves, evolutions and GUIDE from the cart | Not yet |
 | Boundless Black 2 (DS) | 1.0, 1.0.8 | NDS | ROM hack | — | ◐ PARTLY: party and bag with its own names, types and places; no DEX, MAP or GUIDE | Not yet |
 | Diamond / Pearl (DS) | USA rev 5 | NDS | Original | — | ◐ PARTLY: party, bag, trainer, place; no DEX, MAP or GUIDE | Not yet |
 | Mystery Dungeon: Explorers of Sky / Time / Darkness (DS) | Sky USA; Time / Darkness USA and Europe | NDS | Original | — | ◐ PARTLY: team, dungeon map, items and jobs (Sky); no faces | Not yet |
@@ -613,6 +614,9 @@ Every change, one line each (a pull request that changes what the fork adds upda
   wild creatures and trainers are their own.
 - **Blaze Black 2 and Volt White 2 Redux on the desktop**: told apart from Black 2 and White 2 by their cart, they read
   their names, types, moves and type chart (Fairy included) from the cart, as PokeDaisy 1.7.0 does. No `GUIDE`.
+- **Moon Black 2 on the desktop**: told apart from Black 2 by its cart's layout, it reads its own names (the newer
+  creatures it swaps in), types, moves and evolutions from the cart, and its `GUIDE` too: `HERE` by season, `NEXT BOSS`
+  with its own teams, `EVOLUTIONS` and `WHERE IS`. It used to read as plain Black 2, with retail's names and guide.
 - **Boundless Black 2 on the desktop**: its two builds (told apart by their code's checksum) get `PARTY` and `BAG` with
   species to its 1,085, its own names, types, moves, Fairy's chart and places, read from the cart as PokeDaisy 1.7.0
   does. Its `DEX`, Town Map and `GUIDE` aren't read yet.
