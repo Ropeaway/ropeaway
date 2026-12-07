@@ -3191,8 +3191,8 @@ val NATIVE_CROWN = NATIVE_FIRERED_REV0.copy(
 
 // Pokémon Dreams v1.5.3 (32 MB, CFRU with DPE on FireRed 1.0 rev 0, sha1 ab4206b5…): Saiph 2's layout. Rev 0's RAM (26,121
 // of 26,202 RAM words of rev 0's literal pools hold); species to 1159, moves to 895, gItems 0x08BB89E0 (gen_cfru_tables.py
-// dreams), its own icon tables and front-pic palettes where rev 0's literal pools now point. No DEX or GUIDE yet, and no PC
-// boxes (CFRU's boxes past FireRed's).
+// dreams), its own icon tables and front-pic palettes where rev 0's literal pools now point. Its DEX and GUIDE: gamedata/gen3/records/dreams.toml.
+// No PC boxes (CFRU's boxes past FireRed's).
 val NATIVE_DREAMS = NATIVE_FIRERED_REV0.copy(
     enemyParty = 0x0202402CL,
     itemDescs = vanillaItems(0x08BB89E0L),
@@ -3200,8 +3200,8 @@ val NATIVE_DREAMS = NATIVE_FIRERED_REV0.copy(
     monIconPaletteIndices = 0x09B4246CL,
     itemIconTable = 0x08BC0808L,
     monPalettes = 0x09B51264L,
-    pokedex = null,
-    guideTables = null,
+    pokedex = POKEDEX_DREAMS,
+    guideTables = GUIDE_TABLES_DREAMS,
     actionCursor = 0x02023FF8L,
     moveCursor = 0x02023FFCL,
 )

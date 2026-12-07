@@ -669,7 +669,7 @@ static const struct known_rom KNOWN_ROMS[] = {
      PD_GUIDE_NONE},
     {"4ce89980f030d1923be73a24a690368dd241cf51", &PD_CONFIG_TEAM_ROCKET_JJ, PD_GAME_FIRERED,
      "Pokémon Team Rocket: Jessie & James", PD_GUIDE_NONE},
-    {"ab4206b55f9b82c4b09e0d0bcbc684188100ed1f", &PD_CONFIG_DREAMS, PD_GAME_FIRERED, "Pokémon Dreams", PD_GUIDE_NONE},
+    {"ab4206b55f9b82c4b09e0d0bcbc684188100ed1f", &PD_CONFIG_DREAMS, PD_GAME_FIRERED, "Pokémon Dreams", PD_GUIDE_DREAMS},
     {"fe815c5f41912f7c311dd5252d39d14f1e2a1d7e", &PD_CONFIG_CROWN, PD_GAME_FIRERED, "Pokémon Crown", PD_GUIDE_NONE},
     // Rhythm 1.7.0: 1.6.0's tables word for word (names, types, icons and item descriptions where 1.6.0 has them).
     {"34d5478fd6d91e3081b7d46bfbbb7b68f47a10a0", &PD_CONFIG_RHYTHM_V1_7_0, PD_GAME_FIRERED, "Pokémon Rhythm 1.7.0", PD_GUIDE_RHYTHM_V1_7_0},
