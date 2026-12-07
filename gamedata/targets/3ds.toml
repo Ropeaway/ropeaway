@@ -412,6 +412,14 @@ name = 'RUBY_REV0'
 parts = ['ram', 'foes', 'icons', 'dex', 'guide', 'fly', 'field', 'battle', 'engine', 'boxes', 'dexsec']
 records = { items = 'FIELD_ITEMS_PORTS_AXVE0' }
 
+[config.ruby_destiny]
+name = 'RUBY_DESTINY'
+parts = ['ram', 'foes', 'icons', 'dex', 'battle', 'engine', 'boxes', 'dexsec']
+
+[config.light_platinum]
+name = 'LIGHT_PLATINUM'
+parts = ['ram', 'foes', 'icons', 'battle', 'engine', 'boxes']
+
 [config.port_axpe0]
 name = 'SAPPHIRE_REV0'
 parts = ['ram', 'foes', 'icons', 'dex', 'guide', 'fly', 'field', 'battle', 'engine', 'boxes', 'dexsec']
@@ -1657,6 +1665,12 @@ items = 'itemNames + hackTextRiverTeal.items'
 moves = 'moveData + hackTextRiverTeal.moves'
 speciesTypes = 'speciesTypeData + hackTextRiverTeal.types'
 mapsecs = 'mapSecDataEmerald + hackTextRiverTeal.mapSecs'
+
+[text.light_platinum]
+species = 'speciesNames + hackTextLightPlatinum.species'
+items = 'itemNames + hackTextLightPlatinum.items'
+moves = 'moveData + hackTextLightPlatinum.moves'
+speciesTypes = 'speciesTypeData + hackTextLightPlatinum.types'
 
 [text.recharged_emerald_v2_2_5]
 species = 'speciesNames + hackTextRechargedEmerald.species'
