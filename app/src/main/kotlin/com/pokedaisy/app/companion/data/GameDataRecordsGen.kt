@@ -58,6 +58,33 @@ val POKEDEX_AESTHETIC_RED: PokedexTables by lazy {
     )
 }
 
+// ---- gamedata/gen3/records/crystal_advance_redux.toml ----
+
+// Every table through FireRed 1.0's literal pools (each pool word the same in all of its refs): gPokedexEntries
+// 0x090417EC, gMonFrontPicTable 0x09483BE0, gMonPaletteTable 0x09486B60, gBaseStats 0x0947E8C0 (vanilla's 28 bytes, no
+// hidden ability), the species-to-national table 0x0958B670 (its hooked SpeciesToNationalPokedexNum at 0x087ABD90
+// reads it: the pool word 0x09490280 is a stale table; species to 759, national numbers to 800), gAbilityNames
+// 0x08FC17A0 (13 bytes), gEvolutionTable 0x0949CB54 (8 per species), footprints 0x094983B8. Its rewritten
+// GetSetPokedexFlag keeps the bits in EWRAM past SaveBlock1: 0x0203D640 seen, 0x0203D6A4 caught, 100 bytes each.
+val POKEDEX_CRYSTAL_ADVANCE_REDUX_6_12_26: PokedexTables by lazy {
+    PokedexTables(
+        entries = 0x090417ECL,
+        frontPics = 0x09483BE0L,
+        palettes = 0x09486B60L,
+        speciesInfo = 0x0947E8C0L,
+        speciesToNational = 0x0958B670L,
+        abilityNames = 0x08FC17A0L,
+        footprints = 0x094983B8L,
+        speciesCount = 760,
+        nationalCount = 800,
+        regionalCount = 800,
+        regionName = null,
+        flags = POKEDEX_CRYSTAL_ADVANCE_REDUX_6_12_26_FLAGS,
+        nationalMagicOff = -1,
+        evoLayout = EvoLayout(EvoScheme.VANILLA, table = 0x0949CB54L, perMon = 8),
+    )
+}
+
 // ---- gamedata/gen3/records/dreams.toml ----
 
 // Every table through FireRed 1.0's literal pools (each pool word the same in all of its refs): gPokedexEntries 0x09B537C4,
