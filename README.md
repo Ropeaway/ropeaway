@@ -187,7 +187,7 @@ Game Boy, Game Boy Color, GBA or DS game still plays, as `PLAY ONLY`.
 | Adventure Red Chapter | the build in circulation | GBA | ROM hack | — | ✅ FULL: party, bag, DEX, GUIDE, battle, names, place names | Not yet |
 | Team Rocket: Jessie & James | the build in circulation | GBA | ROM hack | — | ✅ FULL: party, bag, DEX, GUIDE, battle, names, place names | Not yet |
 | RiverTeal | the build in circulation | GBA | ROM hack | — | ◐ PARTLY: party, bag, battle, dex, guide (HERE, WHERE IS), card, place names, no NEXT BOSS (its badges aren't won in battle) | Not yet |
-| Emerald Extended Cut | the build in circulation | GBA | ROM hack | — | ◐ PARTLY: party, bag, battle, names, place names, no DEX or GUIDE | Not yet |
+| Emerald Extended Cut | the build in circulation | GBA | ROM hack | — | ✅ FULL: party, bag, DEX, GUIDE, battle, names, place names | Not yet |
 | Tourmaline | the build in circulation | GBA | ROM hack | — | ✅ FULL: party, bag, DEX, GUIDE, battle with one-press picks, names, place names, PC boxes | Not yet |
 | Mu Magma | the build in circulation | GBA | ROM hack | — | ✅ FULL: party, bag, DEX, GUIDE, battle with one-press picks, names, place names, PC boxes | Not yet |
 | Ruby Destiny | the build in circulation | GBA | ROM hack | — | ◐ PARTLY: party, bag, battle, dex, Ruby's names, no GUIDE | Not yet |
@@ -332,6 +332,8 @@ Every change, one line each (a pull request that changes what the fork adds upda
   chapter gives, two of them won in a building rather than a gym.
 - **Crown gets a GUIDE** on the desktop: HERE and WHERE IS from its own maps, and NEXT BOSS on the two gyms in the towns
   this beta reaches (the gyms past them are FireRed's, in towns it hasn't made its own yet).
+- **Emerald Extended Cut gets a DEX and a GUIDE** on the desktop, read from the cart: HERE, WHERE IS, and NEXT BOSS on
+  its eight gyms (the eighth is the leader this version puts in Sootopolis) and the Elite Four.
 - **RiverTeal gets a GUIDE** on the desktop: HERE and WHERE IS from its own maps. It has no NEXT BOSS, since its
   badges are handed out for the creatures you've caught rather than won in battle.
 - **Liquid Crystal's GUIDE gets NEXT BOSS** on the desktop: Johto's eight gyms and the Elite Four, each with the first

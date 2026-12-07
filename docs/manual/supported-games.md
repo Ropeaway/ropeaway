@@ -120,7 +120,7 @@ names, and the battle where the hack has one the companion knows. They have no P
 | Pokémon Adventure Red Chapter | the build in circulation (party, bag, dex, guide, battle, place names) |
 | Pokémon Team Rocket: Jessie & James | the build in circulation (party, bag, dex, guide, battle, place names) |
 | Pokémon RiverTeal | the build in circulation (party, bag, dex, guide, trainer card, battle, place names) |
-| Pokémon Emerald Extended Cut | the build in circulation (party, bag, battle, place names) |
+| Pokémon Emerald Extended Cut | the build in circulation (party, bag, dex, guide, battle, place names) |
 | Pokémon Tourmaline | the build in circulation (party, bag, dex, guide, battle with one-press picks, place names, PC boxes) |
 | Pokémon Mu Magma | the build in circulation (party, bag, dex, guide, battle with one-press picks, place names, PC boxes) |
 | Pokémon Ruby Destiny | the build in circulation (party, bag, dex, battle, place names) |
