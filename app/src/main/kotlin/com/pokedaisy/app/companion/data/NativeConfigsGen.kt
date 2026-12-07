@@ -5876,7 +5876,7 @@ val NATIVE_LIGHT_PLATINUM = NATIVE_PORT_AXVE0.copy(
 // Pokémon Saiph (32 MB, FireRed 1.0 rev 0 edited in place, sha1 4778d1ac…): rev 0's RAM (every RAM word of rev 0's literal
 // pools holds there too, gPokemonStoragePtr's 23 included) and battle handlers; its tables where rev 0's literal pools now
 // point: species to 824 (gen_cfru_tables.py saiph), a battle engine's moves (gBattleMoves 0x08900000, names 0x08901800),
-// its own icon tables and front-pic palettes. No DEX or GUIDE yet.
+// its own icon tables and front-pic palettes. Its DEX and GUIDE: gamedata/gen3/records/saiph.toml.
 val NATIVE_SAIPH = NATIVE_FIRERED_REV0.copy(
     pokemonStoragePtr = 0x03005010L,
     pcStorage = PLAIN_PC_STORAGE,
@@ -5884,8 +5884,8 @@ val NATIVE_SAIPH = NATIVE_FIRERED_REV0.copy(
     monIconTable = 0x088B3110L,
     monIconPaletteIndices = 0x088B4100L,
     monPalettes = 0x0881BD74L,
-    pokedex = null,
-    guideTables = null,
+    pokedex = POKEDEX_SAIPH,
+    guideTables = GUIDE_TABLES_SAIPH,
     actionCursor = 0x02023FF8L,
     moveCursor = 0x02023FFCL,
     enemyParty = NATIVE_FIRERED_REV1.enemyParty,

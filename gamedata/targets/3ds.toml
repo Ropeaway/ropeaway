@@ -1076,8 +1076,8 @@ parts = ['ram', 'foes', 'icons', 'dex', 'guide', 'battle', 'engine', 'boxes']
 
 [config.saiph]
 name = 'SAIPH'
-parts = ['ram', 'foes', 'icons', 'battle', 'engine', 'boxes']
-values = { partyMenu = 0x0203B0A0 }
+parts = ['ram', 'foes', 'icons', 'dex', 'guide', 'battle', 'engine', 'boxes']
+values = { partyMenu = 0x0203B0A0, dexEvolutions = 0x0874FC2C, dexEvoPerMon = 8, dexEvoScheme = 0, dexSpeciesCount = 825, dexMapGroups = 0x083526A8 }
 
 [config.saiph_2]
 name = 'SAIPH_2'

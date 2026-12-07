@@ -166,7 +166,7 @@ their row says so; the Game Boy carts say which tabs they get.
 | Crestfall | 2.0.0, 2.1.0 | `PARTY`, `BAG`, `BATTLE` with the foe's team, place names, its names read from the game |
 | Super Emerald | expansion 1.18 build | `PARTY`, `BAG`, `DEX`, `GUIDE` (`HERE`, `WHERE IS` and `NEXT BOSS`), `BATTLE` with the foe's team, place names, its names read from the game |
 | Liquid Crystal | the build in circulation | `PARTY`, `BAG`, `DEX`, `GUIDE` (`HERE` and `WHERE IS`), `MAP` (its Kanto and Johto), `BATTLE` with the foe's team, place names |
-| Saiph | the build in circulation | `PARTY`, `BAG`, `BATTLE` with the foe's team, place names |
+| Saiph | the build in circulation | `PARTY`, `BAG`, `DEX`, `GUIDE`, `BATTLE` with the foe's team, place names |
 | Saiph 2 | the build in circulation | `PARTY`, `BAG`, `BATTLE` with the foe's team, place names |
 | Sors | the build in circulation | `PARTY`, `BAG`, `BATTLE` with the foe's team, place names |
 | Adventure Red Chapter | the build in circulation | `PARTY`, `BAG`, `BATTLE` with the foe's team, place names |

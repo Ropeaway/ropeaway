@@ -179,6 +179,7 @@ enum class GuideId {
     TOURMALINE,
     MU_MAGMA,
     GEN3_EVOLVED_V1_1_3,
+    SAIPH,
     DREAMS,
     RHYTHM_V1_7_0,
     SPIRITS_OF_THE_STORM,
@@ -265,6 +266,7 @@ private fun wholeGuide(id: GuideId?): GameGuide? = when (id) {
     GuideId.TOURMALINE -> GUIDE_TOURMALINE
     GuideId.MU_MAGMA -> GUIDE_MU_MAGMA
     GuideId.GEN3_EVOLVED_V1_1_3 -> GUIDE_GEN3_EVOLVED_V1_1_3
+    GuideId.SAIPH -> GUIDE_SAIPH
     GuideId.DREAMS -> GUIDE_DREAMS
     GuideId.RHYTHM_V1_7_0 -> GUIDE_RHYTHM_V1_7_0
     GuideId.SPIRITS_OF_THE_STORM -> GUIDE_SPIRITS_OF_THE_STORM
