@@ -234,6 +234,35 @@ levelUpOff = 0x90
 teachableOff = 0x94
 evolutionsOff = 0x9C
 
+# Ceruleum v1.1.1's GUIDE (GuideCeruleumAlt.kt, the 1e27af00 build): gTrainers 0x0843B650 (expansion 1.13's 0x30-byte
+# records as Spirits of the Storm's; Emerald's ids: 265 ROXANNE .. 272 JUAN, SIDNEY 261 .. DRAKE 264, WALLACE 335, and the
+# trainers it dropped left zeroed, 151 the first), 0x24-byte TrainerMon. Learnsets from gSpeciesInfo's levelUpLearnset
+# pairs (0x08748C58 + 0x94), gWildMonHeaders 0x08E76BE4 (100-byte headers, the four tables at +4; Battle Pyramid's at
+# 0x08E73660), gMapGroups 0x08FA4F94 (34 groups). SaveBlock1's flags +0x1370 and vars +0x149C (GetFlagPointer 0x081086DC,
+# GetVarPointer 0x08108588: 0x100 past vanilla's), the badges at Emerald's 0x867.
+[record.GUIDE_TABLES_CERULEUM_ALT]
+schema = 'gen3_guide'
+kotlin = false
+trainers = 0x0843B650
+learnsets = 0x08748CEC  # gSpeciesInfo[0].levelUpLearnset
+learnsetStride = 0x104
+learnsetPairs = true
+wildHeaders = 0x08E76BE4
+wildLayout = { kotlin = 'WildLayout(stride = 100)' }
+sb1FlagsOff = 0x1370
+sb1VarsOff = 0x149C
+flagBytes = 0x12C
+probeTrainer = 265
+probeName = 'ROXANNE'
+guide = 'GuideId.CERULEUM_ALT'
+trainerStride = 0x30
+trainerNameOff = 0x17
+trainerNameLen = 11
+trainerSizeOff = 0x24
+trainerPartyOff = 8
+trainerMon = 'GUIDE_TABLES_SUPER_EMERALD_TRAINER_MON'
+mapGroups = 0x08FA4F94
+
 # Mu Magma's GUIDE (GuideMuMagma.kt): gTrainers 0x084FF6F8 (0x24-byte records: a name of 11 bytes at +3, party size
 # +0x10, party pointer +0x18; Emerald's ids, 265 "ROXANNE" .. 272 JUAN, SIDNEY 261 .. DRAKE 264, WALLACE 335), expansion
 # 1.9's 0x20-byte TrainerMon (moves +0x0C, species +0x14, item +0x16, level +0x1A: ROXANNE's first is level 16).
