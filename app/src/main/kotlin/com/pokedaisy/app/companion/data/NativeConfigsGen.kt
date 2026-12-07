@@ -3099,6 +3099,7 @@ val NATIVE_CERULEUM = NATIVE_EMERALD.copy(
 // 0x30 lower (the GF header's tables; the chart 0x18), every table equal to the first build's (gen_expansion_tables.py
 // ceruleum_alt). Its cursors and handlers read the same in its own scripted wild battle (`ceruleum_alt_battle`).
 val NATIVE_CERULEUM_ALT = NATIVE_CERULEUM.copy(
+    pokedex = POKEDEX_CERULEUM_ALT,
     itemDescs = ItemDescTable(0x086FBC8CL, 0x2C, -8),
     monIconTable = 0x08748CC0L, // gSpeciesInfo[0].iconSprite
     monIconPaletteIndices = 0x08748CE2L, // gSpeciesInfo[0].iconPalIndex

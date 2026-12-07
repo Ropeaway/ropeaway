@@ -603,6 +603,50 @@ val GUIDE_TABLES_SPIRITS_OF_THE_STORM: GuideTables by lazy {
     )
 }
 
+// Ceruleum v1.1.1's other build (ceruleum_alt, sha1 1e27af00…): Spirits of the Storm's gSpeciesInfo layout (expansion 1.13,
+// 0x104-byte entries: Natu's at 0x08748D5C, its own dex numbers from 1), gAbilitiesInfo 0x08CCE66C (STENCH's name at +0x1C).
+// Its dex flags in SaveBlock1 at +0x332C (seen) / +0x33AD (caught), 129 bytes each: GetSetPokedexFlag's literal pool. One
+// list: its natDexNum is its own order (Natu 1, Sentret 2 ... 1025).
+val POKEDEX_CERULEUM_ALT_FLAGS: DexFlags by lazy {
+    DexFlags(
+        block = DexFlagBlock.SAVE_BLOCK_1,
+        seen = 0x332CL,
+        caught = 0x33ADL,
+        bytes = 129,
+    )
+}
+
+val POKEDEX_CERULEUM_ALT: PokedexTables by lazy {
+    PokedexTables(
+        entries = 0,
+        frontPics = 0,
+        palettes = 0,
+        speciesInfo = 0x08748C58L,
+        speciesToNational = 0,
+        abilityNames = 0x08CCE66CL,
+        footprints = 0,
+        abilityNameLength = 17,
+        abilityNameStride = 0x1C,
+        categorySuffix = "Pokémon",
+        speciesCount = 1525,
+        nationalCount = 1025,
+        regionalCount = 1025,
+        regionName = null,
+        evoLayout = EvoLayout(EvoScheme.EXPANSION_PARAMS, record = 12, conditionsEnd = 37),
+        flags = POKEDEX_CERULEUM_ALT_FLAGS,
+        nationalMagicOff = 2,
+        nationalMagic = 0xDA,
+        expansion = SpeciesInfoDex(
+            stride = 0x104,
+            paletteOff = 0x60,
+            footprintOff = 0x80,
+            levelUpOff = 0x94,
+            teachableOff = 0x98,
+            evolutionsOff = 0xA0,
+        ),
+    )
+}
+
 // ---- gamedata/gen3/records/firered.toml ----
 
 // FireRed's own gBagPockets[] index order (item.c: gBagPockets[POCKET_X-1] =
