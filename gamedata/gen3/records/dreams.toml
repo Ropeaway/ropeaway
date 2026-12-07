@@ -1,0 +1,41 @@
+# Gen 3 records (Pokémon Dreams v1.5.3, sha1 ab4206b5…; CFRU with DPE over FireRed 1.0 rev 0): its Pokédex and GUIDE
+# for the desktop companion (gamedata/targets/3ds.toml). The format and the commands: gamedata/README.md.
+
+# Every table through FireRed 1.0's literal pools (each pool word the same in all of its refs): gPokedexEntries 0x09B537C4,
+# gMonFrontPicTable 0x09B3EEA8, gMonPaletteTable 0x09B51264, gBaseStats 0x09B083A4 (DPE's hidden ability at +0x1A), the
+# species-to-national table 0x09B5E600 (species to 1159, national numbers to 844), gAbilityNames 0x093A9408 (17-byte names),
+# gEvolutionTable 0x09B1956E (CFRU's 16 per species). Its rewritten GetSetPokedexFlag reads Aesthetic Red's bits
+# (0x0202583C / 0x020258B9: CFRU_DEX_FLAGS). One National list.
+[record.POKEDEX_DREAMS]
+schema = 'gen3_pokedex'
+entries = 0x09B537C4
+frontPics = 0x09B3EEA8
+palettes = 0x09B51264
+speciesInfo = 0x09B083A4
+speciesToNational = 0x09B5E600
+abilityNames = 0x093A9408
+abilityNameLength = 17
+footprints = 0
+hiddenAbilityOff = 0x1A
+categorySuffix = 'Pokémon'
+speciesCount = 1160
+nationalCount = 844
+regionalCount = 844
+regionName = 'none'
+flags = 'CFRU_DEX_FLAGS'
+nationalMagicOff = -1
+evoLayout = { kotlin = 'EvoLayout(EvoScheme.CFRU, table = 0x09B1956EL, perMon = 16)' }
+
+# Its GUIDE (GuideDreams.kt): rev 0's gTrainers (FireRed's ids, its own names: Beat 414 ..), CFRU's 3-byte learnsets at
+# 0x09B451FC, gWildMonHeaders 0x088445E0 (14 refs), rev 0's gMapGroups.
+[record.GUIDE_TABLES_DREAMS]
+schema = 'gen3_guide'
+base = 'GUIDE_TABLES_ULTRA_VIOLET'
+kotlin = false
+learnsets = 0x09B451FC
+learnsetCfru = true
+wildHeaders = 0x088445E0
+probeTrainer = 414
+probeName = 'Beat'
+guide = 'GuideId.DREAMS'
+mapGroups = 0x083526A8

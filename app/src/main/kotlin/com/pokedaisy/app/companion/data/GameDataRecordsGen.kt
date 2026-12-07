@@ -33,6 +33,35 @@ val POKEDEX_AESTHETIC_RED: PokedexTables by lazy {
     )
 }
 
+// ---- gamedata/gen3/records/dreams.toml ----
+
+// Every table through FireRed 1.0's literal pools (each pool word the same in all of its refs): gPokedexEntries 0x09B537C4,
+// gMonFrontPicTable 0x09B3EEA8, gMonPaletteTable 0x09B51264, gBaseStats 0x09B083A4 (DPE's hidden ability at +0x1A), the
+// species-to-national table 0x09B5E600 (species to 1159, national numbers to 844), gAbilityNames 0x093A9408 (17-byte names),
+// gEvolutionTable 0x09B1956E (CFRU's 16 per species). Its rewritten GetSetPokedexFlag reads Aesthetic Red's bits
+// (0x0202583C / 0x020258B9: CFRU_DEX_FLAGS). One National list.
+val POKEDEX_DREAMS: PokedexTables by lazy {
+    PokedexTables(
+        entries = 0x09B537C4L,
+        frontPics = 0x09B3EEA8L,
+        palettes = 0x09B51264L,
+        speciesInfo = 0x09B083A4L,
+        speciesToNational = 0x09B5E600L,
+        abilityNames = 0x093A9408L,
+        abilityNameLength = 17,
+        footprints = 0,
+        hiddenAbilityOff = 0x1A,
+        categorySuffix = "Pokémon",
+        speciesCount = 1160,
+        nationalCount = 844,
+        regionalCount = 844,
+        regionName = null,
+        flags = CFRU_DEX_FLAGS,
+        nationalMagicOff = -1,
+        evoLayout = EvoLayout(EvoScheme.CFRU, table = 0x09B1956EL, perMon = 16),
+    )
+}
+
 // ---- gamedata/gen3/records/elysium.toml ----
 
 // Its GUIDE (GuideElysium.kt): rev 0's gTrainers, learnsets and gMapGroups in place (their literal-pool words), its own

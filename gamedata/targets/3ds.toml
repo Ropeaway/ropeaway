@@ -1101,8 +1101,8 @@ values = { partyMenu = 0x0203B0A0 }
 
 [config.dreams]
 name = 'DREAMS'
-parts = ['ram', 'foes', 'icons', 'battle', 'engine']
-values = { partyMenu = 0x0203B0A0 }
+parts = ['ram', 'foes', 'icons', 'dex', 'guide', 'battle', 'engine']
+values = { partyMenu = 0x0203B0A0, dexEvolutions = 0x09B1956E, dexEvoPerMon = 16, dexEvoScheme = 0, dexSpeciesCount = 1160, dexMapGroups = 0x083526A8 }
 
 [config.crown]
 name = 'CROWN'

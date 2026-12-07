@@ -40,7 +40,7 @@ CLASSES = int(arg("--classes", "0"), 16) or struct.unpack_from("<I", R, 0xD80A0)
 MAPNAMES = int(arg("--mapnames", "0"), 16) or struct.unpack_from("<I", R, 0xC0C94)[0]
 MAPSEC_FIRST = 0x58  # KANTO_MAPSEC_START: sMapNames' first entry
 
-CH = {0x00: " ", 0x1B: "é", 0xAB: "!", 0xAC: "?", 0xAD: ".", 0xAE: "-", 0xB4: "'", 0xB8: ",", 0xBA: "/", 0xF0: ":"}
+CH = {0x00: " ", 0x1B: "é", 0x2D: "&", 0xAB: "!", 0xAC: "?", 0xAD: ".", 0xAE: "-", 0xB4: "'", 0xB8: ",", 0xBA: "/", 0xF0: ":"}
 CH.update({0xA1 + i: str(i) for i in range(10)})
 CH.update({0xBB + i: chr(65 + i) for i in range(26)})
 CH.update({0xD5 + i: chr(97 + i) for i in range(26)})
@@ -102,8 +102,12 @@ def main():
     hits = collections.defaultdict(list)  # flag -> [(mapsec, [trainers])]
     for m in re.finditer(r"BOSS mapsec (\d+) map \S+ trainers \[([^\]]*)\] flags \[([^\]]*)\]", boss_log()):
         sec, ts = int(m.group(1)), [int(x) for x in m.group(2).split(",")]
-        for f in re.findall(r"0x([0-9a-f]+)", m.group(3)):
-            hits[int(f, 16)].append((sec, ts))
+        flags = [int(f, 16) for f in re.findall(r"0x([0-9a-f]+)", m.group(3))]
+        # FireRed's own gym script also sets its FLAG_DEFEATED_<LEADER> (0x4B0 ..): one that does is FireRed's left
+        # behind where a hack wrote new gyms of its own (Dreams), so it counts a little less.
+        stale = any(0x4B0 <= f <= 0x4B7 for f in flags)
+        for f in flags:
+            hits[f].append((sec, ts, stale))
     lines, why, picks = [], [], {}
     for n in range(8):
         flag = 0x820 + n
@@ -111,11 +115,25 @@ def main():
             why.append("badge %d: no script sets 0x%X" % (n + 1, flag))
             continue
         votes = collections.Counter()
-        for sec, ts in hits[flag]:
+        for sec, ts, stale in hits[flag]:
             for i, t in enumerate(ts):
                 c, _ = trainer(t)
-                votes[(t, sec)] += (10 if "LEADER" in cls_name(c) else 1) + (2 if i == 0 else 0)
+                votes[(t, sec)] += (10 if "LEADER" in cls_name(c) else 1) + (2 if i == 0 else 0) - (1 if stale else 0)
         picks[n] = votes
+    # One trainer leads one gym: where two badges' best is the same trainer (Dreams' Jim, in its own gym and in FireRed's
+    # old Saffron one), the badge it scores less for takes its best other trainer.
+    for _ in range(8):
+        best = {n: v.most_common(1)[0] for n, v in picks.items()}
+        clash = [(a, b) for a in best for b in best if a < b and best[a][0][0] == best[b][0][0]]
+        if not clash:
+            break
+        a, b = clash[0]
+        loser = a if best[a][1] < best[b][1] else b
+        t = best[loser][0][0]
+        rest = collections.Counter({k: v for k, v in picks[loser].items() if k[0] != t})
+        if not rest:
+            break
+        picks[loser] = rest
     # A gym town two badges' scripts share (Rhythm's Marina also battles in the Sylens's gym map) goes to the badge
     # that has no other; the other takes its next best town.
     for n, votes in picks.items():
@@ -132,7 +150,7 @@ def main():
         flag = 0x4B8 + n
         if flag not in hits:
             break
-        sec, ts = hits[flag][0]
+        sec, ts, _ = hits[flag][0]
         c, name = trainer(ts[0])
         title = up("%s %s" % (cls_name(c), name))
         rematch = ts[1] if len(ts) > 1 else ts[0]
