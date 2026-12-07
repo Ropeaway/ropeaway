@@ -66,6 +66,7 @@ HACKS = {
     "super_emerald": ("80f33214", "SUPER_EMERALD", "SuperEmerald", "rom:909", 0x08ADA8FC, 0x30, "Super Emerald"),
     # Names inline at the record's start (14 bytes), as pd_rom_text.c's pd_rom_text_tourmaline reads them: "rominline:<count>".
     "tourmaline": ("8879916a", "TOURMALINE", "Tourmaline", "rominline:829", 0x0883733C, 0x34, "Tourmaline"),
+    "mu_magma": ("8d864746", "MU_MAGMA", "MuMagma", "rominline:828", 0x08651ADC, 0x50, "Mu Magma"),
     "spirits_of_the_storm": ("a0ebb902", "SPIRITS_OF_THE_STORM", "SpiritsOfTheStorm", "rom:829", 0x08650868, 0x2C,
                              "Spirits of the Storm"),
 }

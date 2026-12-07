@@ -1056,8 +1056,8 @@ parts = ['ram', 'foes', 'icons', 'battle', 'engine']
 
 [config.mu_magma]
 name = 'MU_MAGMA'
-parts = ['ram', 'foes', 'icons', 'engine', 'boxes']
-values = { pokemonStoragePtr = 0x030051C4 }
+parts = ['ram', 'foes', 'icons', 'dex', 'guide', 'battle', 'engine', 'boxes']
+values = { pokemonStoragePtr = 0x030051C4, partyMenu = 0x0201A014, dexMapGroups = 0x08BD5C6C, dexSpeciesCount = 1524 }
 
 [config.spirits_of_the_storm]
 name = 'SPIRITS_OF_THE_STORM'

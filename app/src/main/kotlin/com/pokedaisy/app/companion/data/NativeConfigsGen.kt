@@ -4840,6 +4840,12 @@ val NATIVE_MONOMYTH_V1_2 = NATIVE_MONOMYTH.copy(
 // - Icons: gSpeciesInfo 0x0898CD58 (0xD4-byte entries: iconSprite +0x78, the palette index +0x8A, the egg at 1524),
 //   gMonIconPaletteTable 0x089DCA0C; gItemsInfo 0x08651AC8 (0x50-byte entries, the icon at +0x48, the description at
 //   +0x0C). Names from the cart (pd_rom_text.c's pd_rom_text_mu_magma).
+// - One-press picks: gBattlerControllerFuncs 0x03002244 (pe-1.13.1's literal pools, six votes), read live in the
+//   starter's battle: HandleInputChooseAction 0x0805CB58 (the action menu), HandleInputChooseMove 0x0805D550 (the move
+//   menu), WaitForMonSelection 0x0805F310 (the party menu), CompleteWhenChoseItem 0x0805F3E0 (the bag); no
+//   HandleInputChooseTarget (a single battle never opens it). gActionSelectionCursor 0x02000834 (1 after RIGHT),
+//   gMoveSelectionCursor 0x02000838 (1 after RIGHT in the move menu; 1 written there then A used the second move),
+//   gPartyMenu 0x0201A014 (its exit callback set while the party menu is open).
 val NATIVE_MU_MAGMA = NativeConfig(
     playerParty = 0x0201A0A8L,
     playerPartyCount = 0x0201A0A5L,
@@ -4867,6 +4873,8 @@ val NATIVE_MU_MAGMA = NativeConfig(
     heldItemMask = 0x3FF,
     partyMonLayout = EXPANSION_LONG_NAME_PARTY_MON,
     eggSpecies = 1524,
+    pokedex = POKEDEX_MU_MAGMA,
+    guideTables = GUIDE_TABLES_MU_MAGMA,
     monIconTable = 0x0898CDD0L, // gSpeciesInfo[0].iconSprite
     monIconStride = 0xD4,
     monIconPaletteIndices = 0x0898CDE2L,
@@ -4876,6 +4884,13 @@ val NATIVE_MU_MAGMA = NativeConfig(
     itemIconTable = 0x08651B10L, // gItemsInfo[0].iconPic
     itemIconStride = 0x50,
     itemDescs = ItemDescTable(0x08651AC8L, 0x50, 0x0C, count = 828),
+    battlerControllerFuncs = 0x03002244L,
+    handleInputChooseAction = 0x0805CB58L,
+    handleInputChooseMove = 0x0805D550L,
+    completeWhenChoseItem = 0x0805F3E0L,
+    waitForMonSelection = 0x0805F310L,
+    actionCursor = 0x02000834L,
+    moveCursor = 0x02000838L,
 )
 
 // ---- gamedata/gen3/hacks/odyssey.toml ----
