@@ -6031,7 +6031,7 @@ val NATIVE_EMERALD_SEAGLASS = NATIVE_EMERALD.copy(
 
 // Pokémon Sors (32 MB, FireRed 1.0 rev 0 edited in place, sha1 3c64d4ac…): Saiph's maker's engine. Rev 0's RAM and battle
 // handlers; species to 1176 (numbered placeholders between), moves to 510, the ECLIPSE type at 9 (gen_cfru_tables.py sors),
-// its own icon tables and front-pic palettes. No DEX or GUIDE yet.
+// its own icon tables and front-pic palettes. Its DEX and GUIDE: gamedata/gen3/records/sors.toml.
 val NATIVE_SORS = NATIVE_FIRERED_REV0.copy(
     pokemonStoragePtr = 0x03005010L,
     pcStorage = PLAIN_PC_STORAGE,
@@ -6039,8 +6039,8 @@ val NATIVE_SORS = NATIVE_FIRERED_REV0.copy(
     monIconTable = 0x09AD93A8L,
     monIconPaletteIndices = 0x09ADA668L,
     monPalettes = 0x09A13E78L,
-    pokedex = null,
-    guideTables = null,
+    pokedex = POKEDEX_SORS,
+    guideTables = GUIDE_TABLES_SORS,
     actionCursor = 0x02023FF8L,
     moveCursor = 0x02023FFCL,
     enemyParty = NATIVE_FIRERED_REV1.enemyParty,

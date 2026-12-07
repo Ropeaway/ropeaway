@@ -746,6 +746,7 @@ against the app's recorded cards (`make -C 3ds test-card`), the GUIDE's boss tea
 | Dreams (desktop only) | ✅ | — | ✅ |
 | Saiph (desktop only) | ✅ | — | ✅ (gyms only) |
 | Saiph 2 (desktop only) | ✅ | — | ◐ HERE and WHERE IS, no NEXT BOSS |
+| Sors (desktop only) | ✅ (to No. 912) | — | ◐ HERE and WHERE IS, no NEXT BOSS |
 | Wishes of Tomorrow, Petalburg Dynasty, Team Rocket Edition, Elite Redux, R.O.W.E. | ✅ | — | ◐ ³⁰ |
 | Emerald Rogue (EX) | ✅ | — | — |
 | Celia's Stupid Romhack | ◐ ²⁵ | — | ✅ |
