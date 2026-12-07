@@ -44,6 +44,7 @@ change to any of the places listed under "Where it's decided" updates its rows h
 | Ruby / Sapphire | JP | ✅ | ✅ | ✅ | — | ✅ | ✅ | — | ◐ ⁵ | ✅ | ✅ | ✅ | ✅ ¹⁵ | ✅ ¹⁸ | ✅ ¹⁹ | — | ✅ |
 | Sacred Gold / Storm Silver (DS, desktop host) ⁴¹ | 1.05, 1.05 Classic | — | — | — | — | — | — | — | — | — | — | — | — | n/a | — | — | — |
 | Blaze Black 2 / Volt White 2 Redux (DS, desktop host) ⁴² | 1.4.1 (+ Classic, EVless) | — | — | — | — | — | — | — | — | — | — | — | — | n/a | — | — | — |
+| Moon Black 2 (DS, desktop host) ⁴⁶ | the build in circulation | — | — | — | — | — | — | — | — | — | — | — | — | n/a | — | — | — |
 | Boundless Black 2 (DS, desktop host) ⁴³ | 1.0, 1.0.8 | — | — | — | — | — | — | — | — | — | — | — | — | n/a | — | — | — |
 | Diamond / Pearl (DS, desktop host) ⁴⁰ | USA rev 5 | — | — | — | — | — | — | — | — | — | — | — | — | n/a | — | — | — |
 | Mystery Dungeon: Red Rescue Team (desktop host) | USA, Europe | — | n/a | n/a | n/a | n/a | n/a | — | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a |
@@ -578,6 +579,11 @@ change to any of the places listed under "Where it's decided" updates its rows h
     desktop host reads it, switched off in #139 and back on since. Its code is retail HeartGold's where the field read
     looks, so EXPAND, auto battles and the touch screen floating in run on HeartGold's field read; companion tables from
     the cart (`ds_read_heartfelt`). No other in-game feature is mapped.
+46. Moon Black 2 (IREO rev 0 on a repacked file system: a 0x73540-byte ARM9, the ARM7 at 0x7A200; `companion.cpp`'s
+    ds_moon_black2_cart): only the desktop host tells it apart. It swaps 41 species, a few moves and items for its own,
+    so its names, types, moves, evolutions and GUIDE are read from the cart the way the Redux builds' are
+    (`ds_read_redux` without their chart: it keeps Gen 5's 17 types; its bosses sit at Black 2's trainer ids). Black 2's
+    reader and RAM otherwise; no in-game features mapped.
 
 ## What each column is
 

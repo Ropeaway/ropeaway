@@ -123,6 +123,14 @@ int main(int argc,char** argv){
       assert(std::strcmp(ds_species(1,DsGame::White2),"SPROUTLE")==0 && ds_species_type(35,0,DsGame::Black2)==9);
       assert(std::strcmp(ds_species(1,DsGame::Black),"SPROUTLE")!=0);  // the first games keep their own
       ds_set_redux(nullptr);
+      // Moon Black 2: Black 2's header, rev 0, with its ARM9 size and ARM7 offset (retail's are 0x736xx / 0x33A400).
+      std::vector<uint8_t> mb(0x200,0);std::memcpy(mb.data(),"POKEMON B2",10);std::memcpy(mb.data()+0x0C,"IREO",4);
+      const uint32_t mbArm9=0x73540,mbArm7=0x7A200,retailArm7=0x33A400;
+      std::memcpy(mb.data()+0x2C,&mbArm9,4);std::memcpy(mb.data()+0x30,&mbArm7,4);
+      assert(ds_moon_black2_cart(mb.data(),mb.size()));
+      mb[0x1E]=1;assert(!ds_moon_black2_cart(mb.data(),mb.size()));mb[0x1E]=0;
+      std::memcpy(mb.data()+0x30,&retailArm7,4);assert(!ds_moon_black2_cart(mb.data(),mb.size()));
+      std::memcpy(mb.data()+0x30,&mbArm7,4);std::memcpy(mb.data()+0x0C,"IRDO",4);assert(!ds_moon_black2_cart(mb.data(),mb.size()));
       // Blaze Black / Volt White: Black's or White's header, rev 0, its title padded with spaces; Black's reader with
       // the cart's types (the sequels keep theirs).
       std::vector<uint8_t> bw(0x200,0);std::memcpy(bw.data(),"POKEMON B",9);std::memcpy(bw.data()+0x0C,"IRBO",4);
@@ -225,6 +233,25 @@ int main(int argc,char** argv){
         assert(!tips.empty() && !where.empty() && cart.fieldItems.size()>100);
         ds_set_redux(nullptr);
         std::puts("PASS a real Redux cart: its zones, wild sets by season, trainers, item balls and evolutions");
+      }
+      // A real Moon Black 2 cart, when one is given (PD_MOON_ROM; nothing of it is in the repo): its own names and
+      // trainers, its bosses at Black 2's ids.
+      if(const char* path=std::getenv("PD_MOON_ROM")){
+        const auto rom=read_file_bytes(path);
+        assert(ds_moon_black2_cart(rom.data(),rom.size()) && !ds_redux_cart(rom.data(),rom.size()));
+        DsOrigin cart=ds_read_redux(rom,false);
+        std::printf("Moon Black 2: %zu zones, %zu wild sets, %zu trainers, %zu item balls, %zu evolutions; No. 349 %s\n",
+                    cart.mapWild.size(),cart.wildSets.size(),cart.trainers.size(),cart.fieldItems.size(),cart.evolutions.size(),
+                    cart.species.size()>349?cart.species[349].c_str():"?");
+        assert(cart.mapWild.size()>=615 && cart.wildSets.size()>100 && cart.trainers.size()>=844);
+        ds_set_redux(&cart);ds_set_moon_black2(true);
+        DsCompanion st{};st.game=DsGame::Black2;st.eventFlags.assign(1024,0);
+        const auto bosses=ds_guide_rows(st,GuidePage::NextBoss,false);
+        for(size_t i=0;i<std::min<size_t>(bosses.size(),5);++i)
+          std::printf("  %s | %s | %s\n",bosses[i].title.c_str(),bosses[i].detail.c_str(),bosses[i].answer.c_str());
+        assert(bosses.size()>=3 && bosses[0].title.rfind("NEXT: LEADER CHEREN",0)==0);
+        ds_set_redux(nullptr);ds_set_moon_black2(false);
+        std::puts("PASS a real Moon Black 2 cart: its names, wild sets, trainers and bosses from the cart");
       }
       // Boundless Black 2: a header alone isn't enough (its ARM9 at 0x1D0DA000 is checked by CRC32).
       std::vector<uint8_t> bh(0x200,0);std::memcpy(bh.data(),"POKEMON B2",10);std::memcpy(bh.data()+0x0C,"IMWE",4);
