@@ -8421,6 +8421,8 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
         m.dex = card.dexCaught;
         if (card.hofDebut)
           m.champion = 1;
+        if (c->platform(c) == mPLATFORM_GBA && card.nameLen > 0) // the trainer's name, in the GBA games' letters
+          pd_gen3_text(card.name, (size_t)card.nameLen, m.trainer, sizeof m.trainer);
       }
       snprintf(m.place, sizeof m.place, "%s", seen.place);
       snprintf(m.boss, sizeof m.boss, "%s", seen.boss);
@@ -13173,6 +13175,7 @@ static void slots_read_save(const char *save, const char *rom, struct slot_summa
       int dex = se_dex_count(e, true);
       if (dex >= 0)
         m->dex = dex;
+      se_trainer_name(e, m->trainer, sizeof m->trainer);
       int fame = se_hall_of_fame(e);
       if (fame >= 0)
         m->champion = fame;
@@ -13220,8 +13223,10 @@ static void slots_note(const char *rom, const struct slot_summary *seen, const c
   if (!slots_store(&s))
     fprintf(stderr, "pokedaisy: save slots' summary not written\n");
 }
-static char slotsHint[SLOTS_COUNT][220];
-static const char *slots_hint_for(int row) { return row >= 0 && row < SLOTS_COUNT && slotsHint[row][0] ? slotsHint[row] : NULL; }
+static char slotsHint[SLOTS_COUNT * 2][220];
+static const char *slots_hint_for(int row) {
+  return row >= 0 && row < SLOTS_COUNT * 2 && slotsHint[row][0] ? slotsHint[row] : NULL;
+}
 static bool slotsChosen; // a slot was just picked to play: run_game doesn't ask again
 /* SAVE SLOTS' screen: 1 when a slot was put in play to start now, 0 back with nothing to start, -1 B at the start's
  * question (the game isn't started). AT_START: asked as the game starts (A on a slot with a save just plays it). */
@@ -13237,29 +13242,46 @@ static int save_slots_screen(const char *rom, const char *gameName, bool atStart
       return atStart ? 1 : 0;
     }
     bool liveAny = slots_live_any(&live);
-    static char text[SLOTS_COUNT][160];
-    const char *rows[SLOTS_COUNT];
+    // A row a slot, and under a slot with a save a second one: its trainer and LAST PLAYED. Either row picks the slot.
+    static char text[SLOTS_COUNT * 2][160];
+    const char *rows[SLOTS_COUNT * 2];
+    int rowSlot[SLOTS_COUNT * 2], count = 0, activeRow = 0;
     struct slot_summary sum[SLOTS_COUNT];
     for (int i = 0; i < SLOTS_COUNT; i++) {
       sum[i] = slots_summary(rom, &s, &live, i);
       bool has = i == s.active ? liveAny : s.stored[i];
-      char label[64], value[96], ago[48] = "";
+      char label[64], value[96], ago[48] = "", hint[sizeof slotsHint[0]];
       if (s.name[i][0])
         snprintf(label, sizeof label, "%d. %.30s", i + 1, s.name[i]);
       else
         snprintf(label, sizeof label, "SLOT %d", i + 1);
       if (has && sum[i].when > 0)
         backup_when((time_t)sum[i].when, ago, sizeof ago);
-      slots_summary_text(&sum[i], ago, value, sizeof value, slotsHint[i], sizeof slotsHint[i]);
+      struct slot_summary bare = sum[i]; // the trainer and the date have their own row
+      bare.trainer[0] = 0;
+      slots_summary_text(&bare, "", value, sizeof value, hint, sizeof hint);
       if (!has) {
         snprintf(value, sizeof value, "EMPTY: A NEW GAME");
-        snprintf(slotsHint[i], sizeof slotsHint[i], "%s",
+        snprintf(hint, sizeof hint, "%s",
                  atStart ? "Starts a new game here. Your other saves stay as they are."
                          : "Pick it to start a new game here. Your other saves stay as they are.");
       } else if (!value[0])
         snprintf(value, sizeof value, "SAVED");
-      snprintf(text[i], sizeof text[i], "%.40s%s\t%.100s", label, i == s.active ? " *" : "", value);
-      rows[i] = text[i];
+      if (i == s.active)
+        activeRow = count;
+      snprintf(slotsHint[count], sizeof slotsHint[count], "%s", hint);
+      snprintf(text[count], sizeof text[count], "%.40s%s\t%.100s", label, i == s.active ? " *" : "", value);
+      rowSlot[count] = i;
+      rows[count] = text[count];
+      count++;
+      if (has && (ago[0] || sum[i].trainer[0])) {
+        snprintf(slotsHint[count], sizeof slotsHint[count], "%s", hint);
+        snprintf(text[count], sizeof text[count], "   %s%.24s\t%s%.60s", sum[i].trainer[0] ? "TRAINER " : "",
+                 sum[i].trainer, ago[0] ? "LAST PLAYED " : "", ago);
+        rowSlot[count] = i;
+        rows[count] = text[count];
+        count++;
+      }
     }
     char title[160];
     if (atStart)
@@ -13267,11 +13289,12 @@ static int save_slots_screen(const char *rom, const char *gameName, bool atStart
     else
       snprintf(title, sizeof title, "SAVE SLOTS: %.100s", gameName);
     pickHintFor = slots_hint_for;
-    int pick = menu_pick_hint(title, "* is the save in play. Each slot is a save of its own.", rows, SLOTS_COUNT,
-                              selected >= 0 ? selected : s.active);
-    if (pick < 0)
+    int row = menu_pick_hint(title, "* is the save in play. Each slot is a save of its own.", rows, count,
+                             selected >= 0 && selected < count ? selected : activeRow);
+    if (row < 0)
       return atStart ? -1 : 0;
-    selected = pick;
+    int pick = rowSlot[row];
+    selected = row;
     bool has = pick == s.active ? liveAny : s.stored[pick];
     int act; // 0 play, 1 rename, 2 erase
     char head[64];
