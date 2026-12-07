@@ -51,7 +51,7 @@ static int n3ds_support(const char *path, char *detail, size_t size) {
   uint32_t high = ncsd[0x10C] | ncsd[0x10D] << 8 | ncsd[0x10E] << 16 | (uint32_t)ncsd[0x10F] << 24;
   // X / Y, Omega Ruby / Alpha Sapphire, X / Y Legacy, Sun / Moon and Ultra Sun / Ultra Moon: the companion's PARTY and BAG (linux/n3ds/gen6.h).
   static const uint32_t GEN6[] = {0x00055D00, 0x00055E00, 0x0011C400, 0x0011C500, 0x0E4C3100, 0x0E4C3200, 0x00164800, 0x00175E00,
-                                  0x001B5000, 0x001B5100, 0x0FF5C400, 0x0FF5C500};
+                                  0x001B5000, 0x001B5100, 0x0FF5C400, 0x0FF5C500, 0x0FF5B100};
   for (size_t i = 0; high == 0x00040000 && i < sizeof GEN6 / sizeof GEN6[0]; i++)
     if (low == GEN6[i]) {
       snprintf(detail, size, "PARTY and BAG; no DEX, MAP or GUIDE yet");
@@ -402,7 +402,7 @@ void game_support_start(const char *root, const char *const *list, int n, const 
     lock = SDL_CreateMutex();
   snprintf(cachePath, sizeof cachePath, "%s/support-cache.tsv", root);
   // The rules' own revision too, so a build that changes them looks again within a version.
-  snprintf(stampText, sizeof stampText, "pokedaisy %s rules 51", stamp ? stamp : "?");
+  snprintf(stampText, sizeof stampText, "pokedaisy %s rules 52", stamp ? stamp : "?");
   entries = calloc((size_t)n + 1, sizeof *entries);
   paths = calloc((size_t)n + 1, sizeof *paths);
   if (!entries || !paths || !lock)

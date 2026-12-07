@@ -1682,8 +1682,8 @@ versions.
 
 The games it plays are the US carts of Pokémon X and Y, Omega Ruby and Alpha
 Sapphire (revision 2), Sun and Moon, Ultra Sun and Ultra Moon, X Legacy and
-Y Legacy (1.0), and Rising Ruby and Sinking Sapphire (2.1, built on Omega Ruby and
-Alpha Sapphire 1.4). A US cart holds every language, and the game plays in the one
+Y Legacy (1.0), Rising Ruby and Sinking Sapphire (2.1, built on Omega Ruby and
+Alpha Sapphire 1.4), and Prismatic Moon (built on Ultra Moon 1.2). A US cart holds every language, and the game plays in the one
 your save picked. The two Mystery Dungeon games, Gates to Infinity and Super
 Mystery Dungeon (US carts), play too, without a companion.
 
@@ -1783,6 +1783,7 @@ A 3DS game keeps its save where the 3DS itself keeps it on its SD card, inside
 | Y Legacy | `0e4c3200` |
 | Rising Ruby | `0ff5c400` |
 | Sinking Sapphire | `0ff5c500` |
+| Prismatic Moon | `0ff5b100` |
 | Gates to Infinity | `000ba800` |
 | Super Mystery Dungeon | `00174600` |
 
@@ -1796,7 +1797,7 @@ kept.
 ### The companion in 3DS games
 
 In X, Y, Omega Ruby, Alpha Sapphire, X Legacy, Y Legacy, Rising Ruby, Sinking
-Sapphire, Sun, Moon, Ultra Sun and Ultra Moon, press `C` or your `COMPANION` hotkey to open the companion over the game. The game waits while
+Sapphire, Sun, Moon, Ultra Sun, Ultra Moon and Prismatic Moon, press `C` or your `COMPANION` hotkey to open the companion over the game. The game waits while
 it shows. It has two tabs for now:
 
 - **`PARTY`**: your team with levels and HP. Press A on one for its summary:

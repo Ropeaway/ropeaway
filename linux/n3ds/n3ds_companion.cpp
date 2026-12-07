@@ -35,6 +35,7 @@ const char* game_title(uint64_t id) {
     case 0x0004000000164800ull: return "Pokémon Sun";
     case 0x0004000000175E00ull: return "Pokémon Moon";
     case 0x00040000001B5000ull: return "Pokémon Ultra Sun";
+    case 0x000400000FF5B100ull: return "Prismatic Moon";
     case 0x00040000001B5100ull: return "Pokémon Ultra Moon";
     default: return nullptr;
   }

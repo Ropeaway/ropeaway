@@ -420,6 +420,7 @@ const Gen6Config* gen6_config(uint64_t id) {
     case 0x000400000FF5C400ull: case 0x000400000FF5C500ull: return &CONFIG_ORAS;  // Rising Ruby, Sinking Sapphire
     case 0x0004000000164800ull: case 0x0004000000175E00ull: return &CONFIG_SM;  // Sun, Moon
     case 0x00040000001B5000ull: case 0x00040000001B5100ull: return &CONFIG_USUM;  // Ultra Sun, Ultra Moon
+    case 0x000400000FF5B100ull: return &CONFIG_USUM;  // Prismatic Moon (Ultra Moon 1.2)
     default: return nullptr;
   }
 }
@@ -429,7 +430,7 @@ const Gen6Layout* gen6_layout(uint64_t id) {
       id == 0x000400000FF5C500ull)
     return &GEN6_ORAS;
   if (id == 0x0004000000164800ull || id == 0x0004000000175E00ull) return &GEN7_SM;
-  if (id == 0x00040000001B5000ull || id == 0x00040000001B5100ull) return &GEN7_USUM;
+  if (id == 0x00040000001B5000ull || id == 0x00040000001B5100ull || id == 0x000400000FF5B100ull) return &GEN7_USUM;
   return &GEN6_XY;
 }
 

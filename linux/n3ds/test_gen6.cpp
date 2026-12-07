@@ -104,6 +104,8 @@ int main() {
   assert(gen6_config(0x000400000FF5C400ull) == gen6_config(0x000400000011C400ull));  // Rising Ruby reads as ORAS
   assert(gen6_layout(0x000400000FF5C500ull) == &GEN6_ORAS);
   assert(gen6_layout(0x0004000000055E00ull) == &GEN6_XY && !gen6_config(0x00040000000BA800ull));  // Mystery Dungeon: none
+  assert(gen6_config(0x000400000FF5B100ull) == gen6_config(0x00040000001B5100ull));  // Prismatic Moon reads as Ultra Moon
+  assert(gen6_layout(0x000400000FF5B100ull) == &GEN7_USUM);
   assert(gen6_layout(0x00040000001B5100ull) == &GEN7_USUM && gen6_config(0x00040000001B5100ull)->bag == 0x33011934);
   assert(GEN7_USUM.speciesFile == 60 && !GEN7_USUM.zonesPath && GEN7_USUM.eggIcon() == 808);
   std::map<uint32_t, std::vector<uint8_t>> ram;

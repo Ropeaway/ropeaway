@@ -25,6 +25,9 @@ constexpr uint64_t POKEMON_Y_LEGACY = 0x000400000E4C3200ull;
 // title ids of their own (own saves); the game code is unchanged, so they read as ORAS.
 constexpr uint64_t POKEMON_RISING_RUBY = 0x000400000FF5C400ull;
 constexpr uint64_t POKEMON_SINKING_SAPPHIRE = 0x000400000FF5C500ull;
+// Prismatic Moon: a hack built from the player's own Ultra Moon with its 1.2 update merged in, under a title id of its
+// own (own save); it reads as Ultra Moon 1.2.
+constexpr uint64_t POKEMON_PRISMATIC_MOON = 0x000400000FF5B100ull;
 // The Mystery Dungeon games: they play (both screens), with no companion. Their save formats aren't known here, so a
 // save without its format file is refused rather than given the main series' format, and LOAD SAVE isn't offered.
 constexpr uint64_t PMD_GATES_USA = 0x00040000000BA800ull;           // Gates to Infinity
