@@ -1061,7 +1061,9 @@ parts = ['ram', 'foes', 'icons', 'dex', 'guide', 'battle', 'engine']
 
 [config.investigations]
 name = 'INVESTIGATIONS'
-parts = ['ram', 'foes', 'icons', 'battle', 'engine']
+parts = ['ram', 'foes', 'icons', 'dex', 'guide', 'battle', 'engine']
+# The DEX's EVOLVE: expansion 1.18's 12-byte rows (gen3/records/expansion_hacks.toml).
+values = { dexEvoSize = 12, dexEvoScheme = 3, dexMapGroups = 0x08F120B4, dexSpeciesCount = 1573 }
 
 [config.mu_magma]
 name = 'MU_MAGMA'

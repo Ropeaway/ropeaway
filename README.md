@@ -194,7 +194,7 @@ Game Boy, Game Boy Color, GBA or DS game still plays, as `PLAY ONLY`.
 | Light Platinum | the build in circulation | GBA | ROM hack | — | ◐ PARTLY: party, bag, battle, its own names, no DEX or GUIDE | Not yet |
 | Dreams | 1.5.3 | GBA | ROM hack | — | ✅ FULL: party, bag, DEX, GUIDE, battle, names, place names | Not yet |
 | Crown | Beta 1 v9 | GBA | ROM hack | — | ✅ FULL: party, bag, DEX, GUIDE, battle, place names | Not yet |
-| Investigations: Turnabout at Sea | the build in circulation | GBA | ROM hack | — | ◐ PARTLY: party, bag (with its EVIDENCE), battle, names, place names, no DEX or GUIDE | Not yet |
+| Investigations: Turnabout at Sea | the build in circulation | GBA | ROM hack | — | ◐ PARTLY: party, bag (with its EVIDENCE), battle, names, place names, DEX, GUIDE (HERE, WHERE IS, NEXT BOSS) | Not yet |
 | Emerald Wally Version | the build in circulation | GBA | ROM hack | — | ◐ PARTLY: Emerald's tabs, no GUIDE (its trainers are its own) | Not yet |
 | Mercury | DE Beta 28 | GBA | ROM hack | — | ◐ PARTLY: party, bag, battle, names from the cart, no DEX or GUIDE | Not yet |
 | Clover | 1.3.3 | GBA | ROM hack | — | ◐ PARTLY: party, bag, battle, DEX, place names, no GUIDE | Not yet |
@@ -274,7 +274,8 @@ Every change, one line each (a pull request that changes what the fork adds upda
   gets a GUIDE too: HERE's wild POKéMON, items and gifts, WHERE IS, and NEXT BOSS with its gym leaders' and League's teams.
 - **Investigations: Turnabout at Sea gets the companion** on the desktop: party, bag (its EVIDENCE pocket shows with the
   key items), battle with the foe's team and place names, its names read from the cart (a pokeemerald-expansion 1.18.0
-  build, mapped in a new game played headless).
+  build, mapped in a new game played headless). It gets a DEX and a GUIDE too: HERE's wild POKéMON, items and gifts,
+  WHERE IS, and NEXT BOSS with the gym leaders' and League's teams, all read from the cart.
 - **Dreams and Crown get the companion** on the desktop: both run on FireRed's RAM. Dreams (CFRU) shows its own names,
   types, moves, items and icons; Crown keeps FireRed's names and DEX with its own place names (`gen_cfru_tables.py`).
 - **Ruby Destiny and Light Platinum read as themselves** on the desktop, not as retail Ruby: their headers say Ruby,

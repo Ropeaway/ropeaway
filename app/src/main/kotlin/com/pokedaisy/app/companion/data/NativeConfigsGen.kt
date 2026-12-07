@@ -4331,6 +4331,8 @@ val NATIVE_INVESTIGATIONS = NativeConfig(
     itemIconStride = 0x30,
     itemPalCompressed = false,
     itemDescs = ItemDescTable(0x086C325CL, 0x30, 12, count = 922),
+    pokedex = POKEDEX_INVESTIGATIONS,
+    guideTables = GUIDE_TABLES_INVESTIGATIONS,
 )
 
 // ---- gamedata/gen3/hacks/lazarus.toml ----

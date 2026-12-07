@@ -152,7 +152,7 @@ their row says so; the Game Boy carts say which tabs they get.
 | --- | --- | --- |
 | Generation 3 Evolved | 1.0.17, 1.0.22, 1.0.26, 1.1.3 | `PARTY`, `BAG`, `BATTLE` with the foe's team, place names; on 1.1.3 also `DEX`, `GUIDE` (no next boss page) and one-press picks |
 | Heart and Soul Legends | M9.16 | `PARTY`, `BAG`, place names |
-| Ceruleum | 1.1.1, both builds | `PARTY`, `BAG`, `DEX` and `GUIDE` (`HERE`, `WHERE IS`, `NEXT BOSS`) on the more common build, `BATTLE` with the foe's team, place names |
+| Ceruleum | 1.1.1, both builds | `PARTY`, `BAG`, `DEX` and `GUIDE` (`HERE`, `WHERE IS`, `NEXT BOSS`) on the more common build, `BATTLE` with the foe's team, place names, `DEX`, `GUIDE` (`HERE`, `WHERE IS`, `NEXT BOSS`) |
 | RecordKeepers | 1.2.1 | `PARTY`, `BAG`, place names |
 | Oops All Eevees! | 1.3.2 | `PARTY`, `BAG`, `BATTLE` with the foe's team, place names |
 | Aesthetic Red | 1.1 Final | `PARTY`, `BAG`, `BATTLE` with the foe's team, `DEX`, `GUIDE` (`HERE` with items and people, `NEXT BOSS`, `WHERE IS`), place names (tables read from the ROM by `gen_cfru_tables.py`) |

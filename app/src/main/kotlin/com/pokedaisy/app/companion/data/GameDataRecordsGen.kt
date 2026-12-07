@@ -746,6 +746,55 @@ val POKEDEX_CERULEUM_ALT: PokedexTables by lazy {
     )
 }
 
+// Investigations: Turnabout at Sea's DEX and GUIDE (expansion 1.18.0 as Super Emerald, its own build): gSpeciesInfo
+// 0x0870B404 (0x108-byte entries), gAbilitiesInfo 0x08CA804C, HOENN order 0x08CA7A00 (HoennToNationalOrder's literal,
+// u32 entries); its dex flags in SaveBlock1 at +0x32BC / +0x333D (GetSetPokedexFlag 0x08194B58's literal pool, the GF
+// header's seen1). gTrainers 0x08480B38 (0x34-byte records, a name of 12 at +0x20, the party size the top 5 bits of
+// +0x1E as Crestfall's; Emerald's ids, 265 ROXANNE .. 272 JUAN, SIDNEY 261 .. DRAKE 264, WALLACE 335), gWildMonHeaders
+// 0x08E44888 (84-byte headers, four sets; ROUTE 101 first), gMapGroups 0x08F120B4. SaveBlock1's flags +0x129C and vars
+// +0x13F0 (the GF header's), the badges at expansion 1.18's 0x86D (its gym scripts set them after 265 .. 272).
+val POKEDEX_INVESTIGATIONS_FLAGS: DexFlags by lazy {
+    DexFlags(
+        block = DexFlagBlock.SAVE_BLOCK_1,
+        seen = 0x32BCL,
+        caught = 0x333DL,
+        bytes = 129,
+    )
+}
+
+val POKEDEX_INVESTIGATIONS: PokedexTables by lazy {
+    PokedexTables(
+        entries = 0,
+        frontPics = 0,
+        palettes = 0,
+        speciesInfo = 0x0870B404L,
+        speciesToNational = 0,
+        abilityNames = 0x08CA804CL,
+        footprints = 0,
+        abilityNameLength = 17,
+        abilityNameStride = 0x1C,
+        categorySuffix = "Pokémon",
+        speciesCount = 1573,
+        nationalCount = 1025,
+        regionalCount = 214,
+        regionName = "HOENN",
+        regionalOrder = 0x08CA7A00L,
+        regionalOrderStride = 4,
+        evoLayout = EvoLayout(EvoScheme.EXPANSION_PARAMS, record = 12, conditionsEnd = 39),
+        flags = POKEDEX_INVESTIGATIONS_FLAGS,
+        nationalMagicOff = 2,
+        nationalMagic = 0xDA,
+        expansion = SpeciesInfoDex(
+            stride = 0x108,
+            paletteOff = 0x60,
+            footprintOff = 0x80,
+            levelUpOff = 0x94,
+            teachableOff = 0x98,
+            evolutionsOff = 0xA0,
+        ),
+    )
+}
+
 // ---- gamedata/gen3/records/firered.toml ----
 
 // FireRed's own gBagPockets[] index order (item.c: gBagPockets[POCKET_X-1] =
