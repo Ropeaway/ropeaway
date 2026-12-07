@@ -2668,6 +2668,13 @@ int se_badges(struct save_edit *e) {
 }
 /* FLAG_SYS_GAME_CLEAR, set as the player enters the Hall of Fame (pokeruby 0x804, pokeemerald 0x864, pokefirered
  * 0x82C); the retail games only, as the badges. */
+/* SaveBlock2's playerName (7 letters and an end mark, the first bytes of SaveBlock2 in every Gen 3 layout). */
+bool se_trainer_name(struct save_edit *e, char *out, size_t n) {
+  if (!se_move_ready(e) || !n)
+    return false;
+  pd_gen3_text(G(e)->sb2, 7, out, n);
+  return out[0] != 0;
+}
 int se_hall_of_fame(struct save_edit *e) {
   if (badge_flag(e) < 0)
     return -1;

@@ -179,6 +179,8 @@ int se_badges(struct save_edit *e);
 bool se_set_badges(struct save_edit *e, int mask);
 /* SAVE SLOTS: 1 when the player has entered the Hall of Fame, 0 not yet, -1 not known (a hack, another generation). */
 int se_hall_of_fame(struct save_edit *e);
+/* SAVE SLOTS: the trainer's name (Gen 3 saves), UTF-8; false when it isn't known. */
+bool se_trainer_name(struct save_edit *e, char *out, size_t n);
 int se_dex_count(struct save_edit *e, bool caught);
 bool se_dex_national(struct save_edit *e);
 int se_dex_fill(struct save_edit *e, bool national);
