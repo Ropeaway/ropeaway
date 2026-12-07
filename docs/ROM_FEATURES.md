@@ -742,6 +742,7 @@ against the app's recorded cards (`make -C 3ds test-card`), the GUIDE's boss tea
 | Tourmaline (desktop only) | ✅ | — | ✅ |
 | Generation 3 Evolved 1.1.3 (desktop only) | ✅ | — | ◐ HERE and WHERE IS, no NEXT BOSS |
 | Mu Magma (desktop only) | ✅ | — | ✅ |
+| Rhythm 1.7.0 (desktop only) | ✅ | — | ✅ (gyms and Elite Four, no champion) |
 | Wishes of Tomorrow, Petalburg Dynasty, Team Rocket Edition, Elite Redux, R.O.W.E. | ✅ | — | ◐ ³⁰ |
 | Emerald Rogue (EX) | ✅ | — | — |
 | Celia's Stupid Romhack | ◐ ²⁵ | — | ✅ |

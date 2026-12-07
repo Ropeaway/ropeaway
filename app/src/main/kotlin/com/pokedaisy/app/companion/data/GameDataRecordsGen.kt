@@ -1407,6 +1407,33 @@ val FLASH_RECHARGED_EMERALD_REBALANCED_V2_2_8: FlashFns by lazy {
     )
 }
 
+// ---- gamedata/gen3/records/rhythm.toml ----
+
+// Every table through FireRed 1.0's literal pools (each pool word the same in all of its refs): gPokedexEntries 0x09ED4680
+// (No1 "Seed", No252 "Wood Gecko"), gMonFrontPicTable 0x09E7CEC0, gMonPaletteTable 0x09E83480, gBaseStats 0x09E8AC00
+// (DPE's hidden ability at +0x1A), the species-to-national table 0x09ECC180 (1,518 species, national numbers to 1025),
+// gAbilityNames 0x094AAB7C, gEvolutionTable 0x09E95280 (CFRU's 16 per species). One National list, as Aesthetic Red's.
+val POKEDEX_RHYTHM_V1_7_0: PokedexTables by lazy {
+    PokedexTables(
+        entries = 0x09ED4680L,
+        frontPics = 0x09E7CEC0L,
+        palettes = 0x09E83480L,
+        speciesInfo = 0x09E8AC00L,
+        speciesToNational = 0x09ECC180L,
+        abilityNames = 0x094AAB7CL,
+        footprints = 0,
+        hiddenAbilityOff = 0x1A,
+        categorySuffix = "Pokémon",
+        speciesCount = 1519,
+        nationalCount = 1025,
+        regionalCount = 1025,
+        regionName = null,
+        flags = POKEDEX_RHYTHM_V1_7_0_FLAGS,
+        nationalMagicOff = -1,
+        evoLayout = EvoLayout(EvoScheme.CFRU, table = 0x09E95280L, perMon = 16),
+    )
+}
+
 // ---- gamedata/gen3/records/team_rocket_v3.toml ----
 
 // v3.1 (sha1 32d9e438): v3.0.9's tables moved (PokeDaisy 1.7.0's Pokedex.kt / GuideRom.kt). gSpeciesInfo 0x089758C0,

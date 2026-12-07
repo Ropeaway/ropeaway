@@ -144,6 +144,9 @@ MAX_SPECIES = int(sys.argv[sys.argv.index("--max-species") + 1], 0) if "--max-sp
 # game whose base isn't known - Recharged Yellow moved its flags, and 1000 + n reads set for islands its save never saw.
 HIDDEN_FLAGS_START = 0 if "--no-hidden-flags" in sys.argv else 1000
 OBJ_EVENT_GFX_ITEM_BALL = 92
+# Gifts of this many or more are a tester's script (Rhythm hands out 99 MASTER BALLs in four towns, with no flag),
+# or a misread quantity: `--max-qty N` drops them (and items lying about likewise).
+MAX_QTY = int(sys.argv[sys.argv.index("--max-qty") + 1], 0) if "--max-qty" in sys.argv else 1 << 30
 
 
 def var_pair(cmds, i):
@@ -393,6 +396,7 @@ def main():
             for op, at in sorted(unknown_at.items(), key=lambda kv: -len(kv[1])):
                 for a in sorted(set(at))[:6]:
                     print("  %#04x @%#x: %s" % (op, a, R[a - BASE:a - BASE + 16].hex(" ")), file=sys.stderr)
+    rows = {r for r in rows if r[4] < MAX_QTY}
     lines = sorted("%d|%s|%d|%d|%d|%d|%s" % r for r in rows)
     if COMPARE:
         ref = set()

@@ -32,7 +32,7 @@ HACK_GUIDES = [
     ("tmt2", "Tmt2", "TMT2"), ("seaglass", "Seaglass", "SEAGLASS"), ("lazarus", "Lazarus", "LAZARUS"),
     ("heart_and_soul", "HeartAndSoul", "HEART_AND_SOUL"), ("glazed", "Glazed", "GLAZED"), ("mariomon", "Mariomon", "MARIOMON"),
     ("dreamstone", "Dreamstone", "DREAMSTONE"), ("wishes", "Wishes", "WISHES"), ("petalburg", "Petalburg", "PETALBURG"), ("rowe", "Rowe", "ROWE"), ("team_rocket", "TeamRocket", "TEAM_ROCKET"),
-    ("elite_redux", "EliteRedux", "ELITE_REDUX"), ("ultra_violet", "UltraViolet", "ULTRA_VIOLET"), ("aesthetic_red", "AestheticRed", "AESTHETIC_RED"), ("modern_emerald", "ModernEmerald", "MODERN_EMERALD"), ("super_emerald", "SuperEmerald", "SUPER_EMERALD"), ("tourmaline", "Tourmaline", "TOURMALINE"), ("mu_magma", "MuMagma", "MU_MAGMA"), ("gen3_evolved_v1_1_3", "Gen3EvolvedV113", "GEN3_EVOLVED_V1_1_3"),
+    ("elite_redux", "EliteRedux", "ELITE_REDUX"), ("ultra_violet", "UltraViolet", "ULTRA_VIOLET"), ("aesthetic_red", "AestheticRed", "AESTHETIC_RED"), ("modern_emerald", "ModernEmerald", "MODERN_EMERALD"), ("super_emerald", "SuperEmerald", "SUPER_EMERALD"), ("tourmaline", "Tourmaline", "TOURMALINE"), ("mu_magma", "MuMagma", "MU_MAGMA"), ("gen3_evolved_v1_1_3", "Gen3EvolvedV113", "GEN3_EVOLVED_V1_1_3"), ("rhythm_v1_7_0", "RhythmV170", "RHYTHM_V1_7_0"),
     ("spirits_of_the_storm", "SpiritsOfTheStorm", "SPIRITS_OF_THE_STORM"), ("liquid_crystal", "LiquidCrystal", "LIQUID_CRYSTAL"), ("elysium", "Elysium", "ELYSIUM"),
     ("lets_go", "LetsGo", "LETS_GO"), ("monomyth", "Monomyth", "MONOMYTH"),
 ]
@@ -1066,7 +1066,7 @@ def main():
                 bosses = bosses_of(text, f"BOSSES_{up}", env)
                 lst = text[text.index(f"val BOSSES_{up}"):]
                 lst = lst[lst.index("\n"):lst.index("\n)\n")]
-                helpers = re.findall(r"^\s+(?!Boss\()([a-z]\w*)\(", lst, re.M)
+                helpers = re.findall(r"^\s+(?!Boss\(|league\(\d+, \d+\)\(p\) \+ rivalOffset)([a-z]\w*)\(", lst, re.M)
                 assert not helpers, f"bosses built by helper {helpers[0]}()"
             pages_of(text, env)
         except (AssertionError, SyntaxError, KeyError, ValueError) as e:
@@ -1094,6 +1094,10 @@ def main():
     for slug, cls, up, text, env, bosses in hack_guides:
         # Recharged Yellow's League rematch teams come once the game is cleared (its own flag, no starter var).
         extra = f"0x{env['consts']['FLAG_SYS_GAME_CLEAR']:X}, 0" if slug == "recharged_yellow" else "0, 0"
+        if bosses not in ("FIRERED", "EMERALD") and any(b[3] in ("LEAGUE", "CHAMPION") for b in bosses) \
+                and "FLAG_SYS_CAN_LINK_WITH_RS" in env["consts"]:
+            # FireRed's League kept (gen_guide_bosses_fr_rom.py's lists): its rematch flag and the starter var.
+            extra = f"0x{env['consts']['FLAG_SYS_CAN_LINK_WITH_RS']:X}, 0x{env['consts'].get('VAR_STARTER_MON', 0):X}"
         if bosses == "FIRERED":
             bosses, extra = fr_bosses, f"0x{league_flag:X}, 0x{starter_var:X}"
         elif bosses == "EMERALD":

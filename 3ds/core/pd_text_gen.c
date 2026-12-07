@@ -242288,6 +242288,18 @@ const struct pd_text pd_text_rhythm_v1_6_0 = {
     .mapsecsRom = true,
 };
 
+const struct pd_text pd_text_rhythm_v1_7_0 = {
+    .species = pd_speciesNamesRhythmV160, .speciesCount = 1519,
+    .items = pd_itemNamesRhythm, .itemsCount = 805,
+    .moves = pd_moveDataRhythm, .movesCount = 896,
+    .typeNames = 0, .typeNamesCount = 0,
+    .typeChart = 0, .typeChartCount = 0,
+    .speciesTypes = pd_speciesTypeDataRhythmV160, .speciesTypesCount = 1519,
+    .genderRatios = pd_genderRatiosRhythmV160, .genderRatiosCount = 1519,
+    .mapsecs = pd_mapSecDataRhythm, .mapsecsCount = 197,
+    .mapsecsRom = true,
+};
+
 const struct pd_text pd_text_liquid_crystal = {
     .species = pd_fireRedHackLiquidCrystal_species, .speciesCount = 412,
     .items = pd_fireRedHackLiquidCrystal_items, .itemsCount = 375,

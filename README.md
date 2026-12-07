@@ -200,7 +200,7 @@ Game Boy, Game Boy Color, GBA or DS game still plays, as `PLAY ONLY`.
 | Clover | 1.3.3 | GBA | ROM hack | — | ◐ PARTLY: party, bag, battle, DEX, place names, no GUIDE | Not yet |
 | Elysium | 2.5.0 Part A, Part B | GBA | ROM hack | — | ◐ PARTLY: party, bag, battle, place names; DEX and GUIDE (HERE, WHERE IS) on Part A only, no NEXT BOSS | Not yet |
 | Crystal Advance Redux | 22-11-25, 6-12-26 | GBA | ROM hack | — | ◐ PARTLY: party, bag, battle, place names, no DEX or GUIDE | Not yet |
-| Rhythm | 1.4.0, 1.6.0, 1.7.0 | GBA | ROM hack | — | ◐ PARTLY: party, bag, battle, place names, no DEX or GUIDE | Not yet |
+| Rhythm | 1.4.0, 1.6.0, 1.7.0 | GBA | ROM hack | — | ◐ PARTLY: party, bag, battle, place names; 1.7.0 also DEX and GUIDE (✅ FULL) | Not yet |
 | Epsilon Emerald | 1.0.0, 1.0.3 | GBA | ROM hack | — | ◐ PARTLY: party, bag, battle, place names, no DEX, GUIDE or party icons | Not yet |
 
 On the DS, the desktop's companion reads Platinum, HeartGold, SoulSilver, Black, White, Black 2 and White 2 in every
@@ -308,6 +308,11 @@ Every change, one line each (a pull request that changes what the fork adds upda
 - **Newer builds of three hacks** read on the desktop: Crestfall 2.1.0 (its save pointers and tables moved; names
   still read from the cart), Crystal Advance Redux's 6-12-26 build (its own names again, since later creatures changed)
   and Rhythm 1.7.0 (1.6.0's tables).
+- **Rhythm 1.7.0 gets a DEX and a GUIDE** on the desktop, read from the cart: 1,025 in the National list with EVOLVE
+  and MOVES, seen / caught from where its engine keeps them, HERE's wild creatures, items and gifts, WHERE IS, and
+  NEXT BOSS on its eight gyms and League (each leader, gym town and team as the game's own scripts give them). A new
+  generator (`gen_guide_bosses_fr_rom.py`) reads a FireRed-based hack's gym and League bosses this way. Its champion
+  isn't listed: the rival's teams it left behind are weaker than its League's, so the real one is someone else.
 - **Party icons past the first 411 creatures** now show in the hacks whose names come from the cart (Crestfall,
   Petalburg Dynasty and the like): the icon table is read up to the egg's entry.
 - **Blaze Black and Volt White read as themselves** on the desktop (not as Black / White): their own types and moves

@@ -5762,6 +5762,13 @@ val NATIVE_RHYTHM = NATIVE_FIRERED_REV0.copy(
 // ratios, `rhythmV160`). Its battle cursors are FireRed's: a written move cell + A spent that move's PP (`rhythm_v1_6_0_battle`).
 val NATIVE_RHYTHM_V1_6_0 = NATIVE_RHYTHM.copy()
 
+// Pokémon Rhythm 1.7.0 (sha1 34d5478f…): 1.6.0's RAM and tables, with its DEX and GUIDE read from its own cart
+// (gamedata/gen3/records/rhythm.toml).
+val NATIVE_RHYTHM_V1_7_0 = NATIVE_RHYTHM_V1_6_0.copy(
+    pokedex = POKEDEX_RHYTHM_V1_7_0,
+    guideTables = GUIDE_TABLES_RHYTHM_V1_7_0,
+)
+
 // ---- gamedata/gen3/hacks/riverteal.toml ----
 
 // Pokémon RiverTeal (32 MB, BPEE, sha1 2a15013b…): retail Emerald edited in place, a region of its own. Every RAM word of

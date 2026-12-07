@@ -500,6 +500,11 @@ name = 'RHYTHM_V1_6_0'
 parts = ['ram', 'foes', 'battle', 'icons', 'engine', 'boxes']
 values = { partyMenu = 0x0203B0A0 }
 
+[config.rhythm_v1_7_0]
+name = 'RHYTHM_V1_7_0'
+parts = ['ram', 'foes', 'icons', 'dex', 'guide', 'battle', 'engine', 'boxes']
+values = { partyMenu = 0x0203B0A0, dexEvolutions = 0x09E95280, dexEvoPerMon = 16, dexEvoScheme = 0, dexSpeciesCount = 1519, dexMapGroups = 0x083526A8 }
+
 [config.rocket_edition]
 name = 'ROCKET_EDITION'
 parts = ['ram', 'foes', 'dex', 'guide', 'battle', 'icons', 'engine', 'boxes', 'dexsec']
@@ -1618,6 +1623,15 @@ mapsecs = 'mapSecDataRhythm'
 mapsecsRom = true
 
 [text.rhythm_v1_6_0]
+species = 'speciesNamesRhythmV160'
+items = 'itemNamesRhythm'
+moves = 'moveDataRhythm'
+speciesTypes = 'speciesTypeDataRhythmV160'
+genderRatios = 'genderRatiosRhythmV160'
+mapsecs = 'mapSecDataRhythm'
+mapsecsRom = true
+
+[text.rhythm_v1_7_0]
 species = 'speciesNamesRhythmV160'
 items = 'itemNamesRhythm'
 moves = 'moveDataRhythm'
