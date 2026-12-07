@@ -188,7 +188,7 @@ Game Boy, Game Boy Color, GBA or DS game still plays, as `PLAY ONLY`.
 | Team Rocket: Jessie & James | the build in circulation | GBA | ROM hack | — | ◐ PARTLY: party, bag, battle, names, place names, no DEX or GUIDE | Not yet |
 | RiverTeal | the build in circulation | GBA | ROM hack | — | ◐ PARTLY: party, bag, battle, dex, card, place names, no GUIDE | Not yet |
 | Emerald Extended Cut | the build in circulation | GBA | ROM hack | — | ◐ PARTLY: party, bag, battle, names, place names, no DEX or GUIDE | Not yet |
-| Tourmaline | the build in circulation | GBA | ROM hack | — | ◐ PARTLY: party, bag, battle, names, place names, PC boxes, no DEX or GUIDE | Not yet |
+| Tourmaline | the build in circulation | GBA | ROM hack | — | ◐ PARTLY: party, bag, battle with one-press picks, names, place names, PC boxes, no DEX or GUIDE | Not yet |
 | Mu Magma | the build in circulation | GBA | ROM hack | — | ◐ PARTLY: party, bag, battle, names, place names, PC boxes, no DEX or GUIDE | Not yet |
 | Ruby Destiny | the build in circulation | GBA | ROM hack | — | ◐ PARTLY: party, bag, battle, dex, Ruby's names, no GUIDE | Not yet |
 | Light Platinum | the build in circulation | GBA | ROM hack | — | ◐ PARTLY: party, bag, battle, its own names, no DEX or GUIDE | Not yet |
@@ -284,7 +284,8 @@ Every change, one line each (a pull request that changes what the fork adds upda
   code to Emerald's and checked in a new game played headless.
 - **Tourmaline gets the companion** on the desktop: party, bag, battle with the foe's team, place names and PC boxes,
   with its 1,300 creatures and FAIRY type named from the cart. Its RAM was found by matching its code to Emerald's and
-  checked in a new game played headless up to the first battle.
+  checked in a new game played headless up to the first battle. Its battle now takes one-press picks: tap a move or an
+  action and the game picks it (checked headless by picking the second move).
 - **Generation 3 Evolved 1.1.3 gets the companion** on the desktop: party, bag, battle with the foe's team and place
   names. It was rebuilt on a newer engine, so its memory was mapped again in a new game played headless. One-press
   picks in battle stay off for this version for now.
