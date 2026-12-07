@@ -169,7 +169,7 @@ their row says so; the Game Boy carts say which tabs they get.
 | Saiph | the build in circulation | `PARTY`, `BAG`, `DEX`, `GUIDE`, `BATTLE` with the foe's team, place names |
 | Saiph 2 | the build in circulation | `PARTY`, `BAG`, `DEX`, `GUIDE` (no next boss page), `BATTLE` with the foe's team, place names |
 | Sors | the build in circulation | `PARTY`, `BAG`, `DEX`, `GUIDE` (no next boss page), `BATTLE` with the foe's team, place names |
-| Adventure Red Chapter | the build in circulation | `PARTY`, `BAG`, `BATTLE` with the foe's team, place names |
+| Adventure Red Chapter | the build in circulation | `PARTY`, `BAG`, `DEX`, `GUIDE`, `BATTLE` with the foe's team, place names |
 | Team Rocket: Jessie & James | the build in circulation | `PARTY`, `BAG`, `DEX`, `GUIDE`, `BATTLE` with the foe's team, place names |
 | RiverTeal | the build in circulation | `PARTY`, `BAG`, `DEX`, the trainer card, `BATTLE` with the foe's team, place names |
 | Emerald Extended Cut | the build in circulation | `PARTY`, `BAG`, `BATTLE` with the foe's team, place names |

@@ -4,6 +4,31 @@ package com.pokedaisy.app.companion.data
 // TOML there and run `make gamedata` (gamedata/README.md). Each one is built on first use, so
 // they can name each other and vals in any other file, whichever file is initialised first.
 
+// ---- gamedata/gen3/records/adventure_red.toml ----
+
+// Every table through FireRed 1.0's literal pools: gPokedexEntries 0x09620D74 (No1 "Seed", entries past 1025 for its
+// forms), gMonFrontPicTable 0x0960F76C, gMonPaletteTable 0x096152C4, gBaseStats 0x09603FA4 (vanilla's 28 bytes, its own
+// stats), the species-to-national table 0x0962020C (species to 1459), gAbilityNames 0x08950000, footprints 0x096419B0.
+// Its gEvolutionTable literal (0x09A104E8) points at zeros, so no EVOLVE. Its rewritten GetSetPokedexFlag keeps the bits
+// in EWRAM past SaveBlock1: 0x0203C400 seen, 0x0203C510 caught, 272 bytes each. The list runs to No. 1025.
+val POKEDEX_ADVENTURE_RED: PokedexTables by lazy {
+    PokedexTables(
+        entries = 0x09620D74L,
+        frontPics = 0x0960F76CL,
+        palettes = 0x096152C4L,
+        speciesInfo = 0x09603FA4L,
+        speciesToNational = 0x0962020CL,
+        abilityNames = 0x08950000L,
+        footprints = 0x096419B0L,
+        speciesCount = 1460,
+        nationalCount = 1025,
+        regionalCount = 1025,
+        regionName = null,
+        flags = POKEDEX_ADVENTURE_RED_FLAGS,
+        nationalMagicOff = -1,
+    )
+}
+
 // ---- gamedata/gen3/records/aesthetic_red.toml ----
 
 // Every table through FireRed 1.0's literal pools (each pool word the same in all of its refs): gPokedexEntries 0x099CB7D4

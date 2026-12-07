@@ -2805,7 +2805,7 @@ private val NATIVE_PORT_AXPS1 by lazy {
 // Pokémon Adventure Red Chapter (33,555,563 bytes: 32 MB and a tail; FireRed 1.0 rev 0 edited in place, sha1 b787edeb…):
 // rev 0's RAM and battle handlers; species to 1459 (forms past the National Dex), moves to 495, its own gItems
 // (0x0949EC58), item and mon icon tables, icon palettes and front-pic palettes, all where rev 0's literal pools now point
-// (gen_cfru_tables.py adventure_red). No DEX or GUIDE yet.
+// (gen_cfru_tables.py adventure_red). Its DEX and GUIDE: gamedata/gen3/records/adventure_red.toml.
 val NATIVE_ADVENTURE_RED = NATIVE_FIRERED_REV0.copy(
     pokemonStoragePtr = 0x03005010L,
     pcStorage = PLAIN_PC_STORAGE,
@@ -2815,8 +2815,8 @@ val NATIVE_ADVENTURE_RED = NATIVE_FIRERED_REV0.copy(
     monIconPaletteTable = 0x0894FE80L,
     itemIconTable = 0x094A38D4L,
     monPalettes = 0x096152C4L,
-    pokedex = null,
-    guideTables = null,
+    pokedex = POKEDEX_ADVENTURE_RED,
+    guideTables = GUIDE_TABLES_ADVENTURE_RED,
     actionCursor = 0x02023FF8L,
     moveCursor = 0x02023FFCL,
     enemyParty = NATIVE_FIRERED_REV1.enemyParty,
