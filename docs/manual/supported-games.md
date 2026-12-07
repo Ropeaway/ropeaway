@@ -128,7 +128,7 @@ names, and the battle where the hack has one the companion knows. They have no P
 | Pokémon Spirits of the Storm | the expansion 1.13.1 build (party, bag, dex, guide, battle, names read from the game) |
 | Pokémon Mercury | DE Beta 28 (party, bag, battle, names read from the game) |
 | Pokémon Clover | 1.3.3 (party, bag, battle, Pokédex, place names) |
-| Pokémon Elysium | 2.5.0, Part A and Part B (party, bag, battle, place names; the Pokédex on Part A) |
+| Pokémon Elysium | 2.5.0, Part A and Part B (party, bag, battle, place names; the Pokédex and the guide on Part A) |
 | Pokémon Crystal Advance Redux | the 22-11-25 and 6-12-26 builds (party, bag, battle, place names) |
 | Pokémon Rhythm | 1.4.0, 1.6.0 and 1.7.0 (party, bag, battle, place names) |
 | Pokémon Epsilon Emerald | 1.0.0 and 1.0.3 (party, bag, battle, place names) |

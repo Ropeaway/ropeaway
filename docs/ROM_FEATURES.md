@@ -547,7 +547,9 @@ change to any of the places listed under "Where it's decided" updates its rows h
     1.0 hacks' (`pd_map.c`'s read_rom_map), with its per-section screen table in place of FireRed's Sevii search. Its
     DEX and GUIDE: `gen3/records/liquid_crystal.toml` (dex tables at rev 0's addresses; gTrainers and the wild headers
     moved), HERE and WHERE IS from `gen_guide_areas_rom.py`, flags 0x900 and up in EWRAM (a `flagBanks` entry with an
-    absolute address).
+    absolute address). Elysium Part A's GUIDE (HERE, WHERE IS, no NEXT BOSS): `gen3/records/elysium.toml` (rev 0's
+    trainers and map groups, its own wild headers at 0x08AAB86C), its items' flags up to 0x18FF past FireRed's flags
+    array (retail GetFlagPointer, a `flagBanks` entry from SaveBlock1 + 0x1000).
 38. The Game Boy carts from PokeDaisy 1.7.0's list (the European Reds and Blues, the French, Italian and Spanish Gold,
     Silver and Crystal, Red / Yellow Gen II Graphics, Brown, the translated Green): only the desktop host reads them
     (`3ds/core/pd_gb.c`, `pd_game.c`'s GB_ROMS). Its BATTLE tab drives their battle menus as it does the originals'
