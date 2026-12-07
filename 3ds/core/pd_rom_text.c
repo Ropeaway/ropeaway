@@ -9,12 +9,13 @@
 // MappedExpansionText.kt's three tables: each game's header points at them; entry sizes and map sections were checked
 // against the names the games show.
 const struct pd_rom_text_desc pd_rom_text_crestfall = {
-    PD_ROM_TEXT_EXPANSION, 0x08A057B0, 1573, 0x089F66BC, 0x40, 848, 0x089EBCBC, 884, 0x08D235C4, 0, 0, 0,
+    PD_ROM_TEXT_EXPANSION, 0x08A057B0, 1573, 0x089F66BC, 0x40, 848, 0x089EBCBC, 884, 0x08D23300, 0, 0, 0,
     0, 0, 0, 0, 0, 0, 0, 0, 0, false,
 };
-// Crestfall v2.1.0: its GF header's tables, 0x1820 up; the map sections 0x1BE0 up (Kinneret Town first, as in v2.0.0).
+// Crestfall v2.1.0: its GF header's tables, 0x1820 up; gRegionMapEntries 0x1BE0 up. Its own towns are sections 88 on
+// (KINNERET TOWN, 88, is the pointer at 0x08D251A4: the table starts 88 entries before it, as v2.0.0's).
 const struct pd_rom_text_desc pd_rom_text_crestfall_v2_1_0 = {
-    PD_ROM_TEXT_EXPANSION, 0x08A06FD0, 1573, 0x089F7EDC, 0x40, 848, 0x089ED4DC, 884, 0x08D251A4, 0, 0, 0,
+    PD_ROM_TEXT_EXPANSION, 0x08A06FD0, 1573, 0x089F7EDC, 0x40, 848, 0x089ED4DC, 884, 0x08D24EE0, 0, 0, 0,
     0, 0, 0, 0, 0, 0, 0, 0, 0, false,
 };
 const struct pd_rom_text_desc pd_rom_text_petalburg_dynasty = {

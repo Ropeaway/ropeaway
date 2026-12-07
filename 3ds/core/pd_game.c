@@ -855,7 +855,7 @@ static const struct known_rom KNOWN_ROMS[] = {
      PD_GUIDE_NONE},
     {"42ea70a45ab67dd4c4ed5629eff7f13404b7650d", &PD_CONFIG_CRESTFALL, PD_GAME_EMERALD, "Pokémon Crestfall", PD_GUIDE_NONE},
     {"75f4ba9cc8c1a8afd3dceaaa0b20c2984fec7e18", &PD_CONFIG_CRESTFALL_V2_1_0, PD_GAME_EMERALD, "Pokémon Crestfall 2.1.0",
-     PD_GUIDE_NONE},
+     PD_GUIDE_CRESTFALL_V2_1_0},
     {"9c0100b78a76b1e71a14571239ff369cd8a6aeea", &PD_CONFIG_PETALBURG_DYNASTY, PD_GAME_EMERALD, "Pokémon Petalburg Dynasty",
      PD_GUIDE_NONE},
     {"f86c0228dd40a8408b5fb98f14dbd8db1cbc4007", &PD_CONFIG_MERCURY_DE_B28, PD_GAME_FIRERED, "Pokémon Mercury", PD_GUIDE_NONE},

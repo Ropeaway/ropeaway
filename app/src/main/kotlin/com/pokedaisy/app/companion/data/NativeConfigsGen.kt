@@ -3166,6 +3166,9 @@ val NATIVE_CRESTFALL_V2_1_0 = NATIVE_CRESTFALL.copy(
     monIconPaletteTable = 0x084882FCL,
     itemIconTable = 0x089ED500L, // gItemsInfo[0].icon
     itemDescs = ItemDescTable(0x089ED4F0L, 0x30, -8, count = 884),
+    // Its DEX and GUIDE: gamedata/gen3/records/expansion_hacks.toml.
+    pokedex = POKEDEX_CRESTFALL_V2_1_0,
+    guideTables = GUIDE_TABLES_CRESTFALL_V2_1_0,
 )
 
 // ---- gamedata/gen3/hacks/crown.toml ----

@@ -73,6 +73,7 @@ HACKS = {
     "riverteal": ("2a15013b", "RIVERTEAL", "RiverTeal", "rominline:377", 0x085839A0, 0x2C, "RiverTeal"),
     "emerald_extended_cut": ("1cba8678", "EMERALD_EXTENDED_CUT", "EmeraldExtendedCut", "rominline:377", 0x088F9C6C, 0x2C,
                              "Emerald Extended Cut"),
+    "crestfall_v2_1_0": ("75f4ba9c", "CRESTFALL_V2_1_0", "CrestfallV210", "rom:884", 0x089ED4F0, 0x30, "Crestfall v2.1.0"),
     "spirits_of_the_storm": ("a0ebb902", "SPIRITS_OF_THE_STORM", "SpiritsOfTheStorm", "rom:829", 0x08650868, 0x2C,
                              "Spirits of the Storm"),
 }
