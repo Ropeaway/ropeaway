@@ -112,7 +112,7 @@ change to any of the places listed under "Where it's decided" updates its rows h
 | Too Many Types 2 | 1.5.2 | ✅ | ✅ | ✅ | ✅ | — | — | — | ◐ ⁶ | — | ✅ | — | — | — | ✅ ¹⁹ | — | — |
 | Ultra Violet | 1.22 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | — | ✅ | ✅ | ✅ | ✅ | ✅ ¹⁵ | ✅ ¹⁸ | ✅ ¹⁹ | ✅ | ✅ |
 | Unbound | 2.1.1.1, 2.1.1.1 French, 2.1.1.1 Italian (patch v7), 2.1.1.1 Spanish (v1.25, No ZA) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ ¹⁶ | — | ✅ ¹⁹ | ✅ | ✅ ³³ |
-| Generation 3 Evolved | 1.0.17, 1.0.22, 1.0.26 ³⁶ | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
+| Generation 3 Evolved | 1.0.17, 1.0.22, 1.0.26, 1.1.3 ³⁶ | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
 | Heart and Soul Legends | M9.16 ³⁶ | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
 | Ceruleum | 1.1.1 (2 builds) ³⁶ | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
 | RecordKeepers | 1.2.1 ³⁶ | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |

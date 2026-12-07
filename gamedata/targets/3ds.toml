@@ -970,6 +970,10 @@ parts = ['ram', 'foes', 'icons', 'dex', 'battle', 'engine']
 name = 'GEN3_EVOLVED'
 parts = ['ram', 'foes', 'icons', 'battle', 'engine']
 
+[config.gen3_evolved_v1_1_3]
+name = 'GEN3_EVOLVED_V1_1_3'
+parts = ['ram', 'foes', 'icons', 'engine']
+
 [config.gen3_evolved_v1_0_0]
 name = 'GEN3_EVOLVED_V1_0_0'
 parts = ['ram', 'foes', 'icons', 'battle', 'engine']
