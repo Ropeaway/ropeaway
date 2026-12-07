@@ -4189,6 +4189,65 @@ val NATIVE_IMPERIUM = NATIVE_EMERALD.copy(
     guideTables = GUIDE_TABLES_IMPERIUM,
 )
 
+// ---- gamedata/gen3/hacks/investigations.toml ----
+
+// Pokémon Investigations: Turnabout at Sea (BPEE, 32 MB, sha1 01392ba2…): a pokeemerald-expansion 1.18.0 build (its
+// RHHEXP block: 1573 species, 922 items), gcc, no source. Every address below is a literal-pool word of functions matched
+// code for code into a plain 1.18.0 reference build (scripts as for Super Emerald), then checked in a new game played
+// headless (`investigations`: the intro's dialogue pressed through to the field):
+// - gParties 0x02032C68 (the player's party, the foe's 600 bytes on) with gPartiesCount 0x02032C60: the game's first
+//   partner, read with its nickname and the player's name as OT.
+// - gSaveBlock1Ptr / 2Ptr 0x03003B8C / 0x03003B88. Its SaveBlock2 is shorter than the reference's: the encryption key
+//   sits at +0x44 (its GF ROM header says 0x40 for the field before it; the reference's +0xAC); money SB1+0x490 XOR it
+//   (3000 on a new game).
+// - gBagPockets 0x02006DA0: six pockets {slots*, capacity:10, id:6}: Items, Poké Balls, TMs & HMs, Berries, Key Items and
+//   its own EVIDENCE (SB1+0x650, 50 slots), named so in its pocket names table; EVIDENCE reads as key items here.
+// - gMain 0x03005088, gMapHeader 0x02001D24, gObjectEvents 0x02001810.
+// - Battle: a scripted wild battle (the cart's own setwildbattle script at 0x0829AC68 run through ScriptContext_SetupScript
+//   0x081D02D5; the game ignores a script poked into EWRAM): gBattleTypeFlags 0x02000114, gBattlersCount 0x02000118,
+//   gBattlerPartyIndexes 0x0200016C, gBattlerPositions 0x020002E8, gBattleMons 0x02000548 (0x8C each: the party's
+//   creature and a level 30 wild one, species as the game showed them).
+// - Icons: gSpeciesInfo 0x0870B404 (0x108-byte entries), gMonIconPaletteTable 0x08CAA7A0 (the GF header's); gItemsInfo
+//   0x086C325C (0x30-byte entries as Super Emerald's). Names from the cart (pd_rom_text.c's pd_rom_text_investigations).
+val NATIVE_INVESTIGATIONS = NativeConfig(
+    playerParty = 0x02032C68L,
+    playerPartyCount = 0x02032C60L,
+    battleMons = 0x02000548L,
+    battleMonLayout = GEN3_EVOLVED_BATTLE_MON,
+    battlerPositions = 0x020002E8L,
+    battlerPartyIndexes = 0x0200016CL,
+    enemyParty = 0x02032EC0L,
+    battlersCount = 0x02000118L,
+    battleTypeFlags = 0x02000114L,
+    gMain = 0x03005088L,
+    saveBlock1Ptr = 0x03003B8CL,
+    saveBlock2Ptr = 0x03003B88L,
+    objectEvents = 0x02001810L,
+    mapHeader = 0x02001D24L,
+    mapTypeOff = 0x17,
+    bagPockets = 0x02006DA0L,
+    bagPocketCount = 6,
+    bagPocketOrder = INVESTIGATIONS_BAG_POCKET_ORDER,
+    encryptionKeyOff = 0x44L,
+    moneyOff = 0x490L,
+    speciesMask = 0x7FF,
+    moveMask = 0x7FF,
+    ppMask = 0x7F,
+    heldItemMask = 0x3FF,
+    partyMonLayout = EXPANSION_LONG_NAME_PARTY_MON,
+    eggSpecies = 1573,
+    monIconTable = 0x0870B46CL, // gSpeciesInfo[0].iconSprite
+    monIconStride = 0x108,
+    monIconPaletteIndices = 0x0870B48EL,
+    monPalIdxStride = 0x108,
+    monPalIdxMask = 0x07,
+    monIconPaletteTable = 0x08CAA7A0L,
+    itemIconTable = 0x086C3284L, // gItemsInfo[0].icon
+    itemIconStride = 0x30,
+    itemPalCompressed = false,
+    itemDescs = ItemDescTable(0x086C325CL, 0x30, 12, count = 922),
+)
+
 // ---- gamedata/gen3/hacks/lazarus.toml ----
 
 // Lazarus v2.0 - no source access, so every address below was found

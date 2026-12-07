@@ -29,6 +29,11 @@ const struct pd_rom_text_desc pd_rom_text_super_emerald = {
 const struct pd_rom_text_desc pd_rom_text_spirits_of_the_storm = {
     PD_ROM_TEXT_EXPANSION, 0x08693DC0, 1525, 0x0866F270, 0x30, 935, 0x08650854, 829, 0x08C3559C, 0x104, 0, 0x2C,
 };
+// Investigations: Turnabout at Sea (expansion 1.18.0): its GF header's gSpeciesInfo / gItemsInfo / gMovesInfo, Hoenn's map
+// sections (gRegionMapEntries, matched into a 1.18.0 reference build).
+const struct pd_rom_text_desc pd_rom_text_investigations = {
+    PD_ROM_TEXT_EXPANSION, 0x0870B404, 1573, 0x086EF878, 0x40, 935, 0x086C325C, 922, 0x08CB8C4C, 0, 0, 0,
+};
 // MercuryRomText.kt: names 11 / 13 / 14 bytes wide, base stats 28 bytes, map sections 0x58 to 0xDD by pointer.
 const struct pd_rom_text_desc pd_rom_text_mercury = {
     PD_ROM_TEXT_MERCURY, 0x0941B350, 1554, 0x09D97378, 13, 1000, 0x087C7E00, 750, 0x08C2B000, 28, 0, 44,

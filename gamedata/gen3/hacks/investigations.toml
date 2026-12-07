@@ -1,0 +1,57 @@
+# Gen 3 configs (hacks). The format and the commands: gamedata/README.md.
+
+# Pokémon Investigations: Turnabout at Sea (BPEE, 32 MB, sha1 01392ba2…): a pokeemerald-expansion 1.18.0 build (its
+# RHHEXP block: 1573 species, 922 items), gcc, no source. Every address below is a literal-pool word of functions matched
+# code for code into a plain 1.18.0 reference build (scripts as for Super Emerald), then checked in a new game played
+# headless (`investigations`: the intro's dialogue pressed through to the field):
+# - gParties 0x02032C68 (the player's party, the foe's 600 bytes on) with gPartiesCount 0x02032C60: the game's first
+#   partner, read with its nickname and the player's name as OT.
+# - gSaveBlock1Ptr / 2Ptr 0x03003B8C / 0x03003B88. Its SaveBlock2 is shorter than the reference's: the encryption key
+#   sits at +0x44 (its GF ROM header says 0x40 for the field before it; the reference's +0xAC); money SB1+0x490 XOR it
+#   (3000 on a new game).
+# - gBagPockets 0x02006DA0: six pockets {slots*, capacity:10, id:6}: Items, Poké Balls, TMs & HMs, Berries, Key Items and
+#   its own EVIDENCE (SB1+0x650, 50 slots), named so in its pocket names table; EVIDENCE reads as key items here.
+# - gMain 0x03005088, gMapHeader 0x02001D24, gObjectEvents 0x02001810.
+# - Battle: a scripted wild battle (the cart's own setwildbattle script at 0x0829AC68 run through ScriptContext_SetupScript
+#   0x081D02D5; the game ignores a script poked into EWRAM): gBattleTypeFlags 0x02000114, gBattlersCount 0x02000118,
+#   gBattlerPartyIndexes 0x0200016C, gBattlerPositions 0x020002E8, gBattleMons 0x02000548 (0x8C each: the party's
+#   creature and a level 30 wild one, species as the game showed them).
+# - Icons: gSpeciesInfo 0x0870B404 (0x108-byte entries), gMonIconPaletteTable 0x08CAA7A0 (the GF header's); gItemsInfo
+#   0x086C325C (0x30-byte entries as Super Emerald's). Names from the cart (pd_rom_text.c's pd_rom_text_investigations).
+[config.investigations]
+playerParty = 0x02032C68
+playerPartyCount = 0x02032C60
+battleMons = 0x02000548
+battleMonLayout = 'GEN3_EVOLVED_BATTLE_MON'
+battlerPositions = 0x020002E8
+battlerPartyIndexes = 0x0200016C
+enemyParty = 0x02032EC0
+battlersCount = 0x02000118
+battleTypeFlags = 0x02000114
+gMain = 0x03005088
+saveBlock1Ptr = 0x03003B8C
+saveBlock2Ptr = 0x03003B88
+objectEvents = 0x02001810
+mapHeader = 0x02001D24
+mapTypeOff = 0x17
+bagPockets = 0x02006DA0
+bagPocketCount = 6
+bagPocketOrder = 'INVESTIGATIONS_BAG_POCKET_ORDER'
+encryptionKeyOff = 0x44
+moneyOff = 0x490
+speciesMask = 0x7FF
+moveMask = 0x7FF
+ppMask = 0x7F
+heldItemMask = 0x3FF
+partyMonLayout = 'EXPANSION_LONG_NAME_PARTY_MON'
+eggSpecies = 1573
+monIconTable = 0x0870B46C # gSpeciesInfo[0].iconSprite
+monIconStride = 0x108
+monIconPaletteIndices = 0x0870B48E
+monPalIdxStride = 0x108
+monPalIdxMask = 0x07
+monIconPaletteTable = 0x08CAA7A0
+itemIconTable = 0x086C3284 # gItemsInfo[0].icon
+itemIconStride = 0x30
+itemPalCompressed = false
+itemDescs = { base = 0x086C325C, stride = 0x30, descOff = 12, count = 922 }

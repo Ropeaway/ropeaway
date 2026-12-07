@@ -1173,6 +1173,12 @@ val FLASH_LEAFGREEN_REV1: FlashFns by lazy {
     )
 }
 
+// ---- gamedata/gen3/records/investigations.toml ----
+
+// Its gBagPockets by pocket id: Items, Poké Balls, TMs & HMs, Berries, Key Items, then its own EVIDENCE (read as key
+// items: the case's clues).
+val INVESTIGATIONS_BAG_POCKET_ORDER: List<Int> by lazy { listOf(POCKET_ITEMS, POCKET_POKE_BALLS, POCKET_TM_HM, POCKET_BERRIES, POCKET_KEY_ITEMS, POCKET_KEY_ITEMS) }
+
 // ---- gamedata/gen3/records/liquid_crystal.toml ----
 
 // Every dex table at rev 0's address, holding its own data (No1 "Seed", No252 "Wood Gecko"). Its dex menu says

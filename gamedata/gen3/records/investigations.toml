@@ -1,0 +1,8 @@
+# Gen 3 records (Pokémon Investigations: Turnabout at Sea, sha1 01392ba2…). The format and the commands:
+# gamedata/README.md.
+
+# Its gBagPockets by pocket id: Items, Poké Balls, TMs & HMs, Berries, Key Items, then its own EVIDENCE (read as key
+# items: the case's clues).
+[list.INVESTIGATIONS_BAG_POCKET_ORDER]
+of = 'Int'
+items = ['POCKET_ITEMS', 'POCKET_POKE_BALLS', 'POCKET_TM_HM', 'POCKET_BERRIES', 'POCKET_KEY_ITEMS', 'POCKET_KEY_ITEMS']
