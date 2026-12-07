@@ -552,7 +552,7 @@ change to any of the places listed under "Where it's decided" updates its rows h
     DEX and GUIDE: `gen3/records/liquid_crystal.toml` (dex tables at rev 0's addresses; gTrainers and the wild headers
     moved), HERE and WHERE IS from `gen_guide_areas_rom.py`, NEXT BOSS from `gen_guide_bosses_fr_rom.py` (Clair and the
     League by hand: `GuideLiquidCrystal.kt`), flags 0x900 and up in EWRAM (a `flagBanks` entry with an
-    absolute address). Elysium Part A's GUIDE (HERE, WHERE IS, no NEXT BOSS): `gen3/records/elysium.toml` (rev 0's
+    absolute address). Elysium Part A's GUIDE (HERE, WHERE IS, NEXT BOSS: its badges are FireRed's flags in reverse, 0x827 first, the sixth from the admin Khar's battle; `GuideElysium.kt`): `gen3/records/elysium.toml` (rev 0's
     trainers and map groups, its own wild headers at 0x08AAB86C), its items' flags up to 0x18FF past FireRed's flags
     array (retail GetFlagPointer, a `flagBanks` entry from SaveBlock1 + 0x1000).
 38. The Game Boy carts from PokeDaisy 1.7.0's list (the European Reds and Blues, the French, Italian and Spanish Gold,

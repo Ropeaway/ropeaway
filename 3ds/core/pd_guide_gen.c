@@ -25765,19 +25765,26 @@ const struct pd_area_thing pd_areas_liquid_crystal[] = {
 const int pd_areas_liquid_crystal_count = 927;
 
 static const struct pd_guide_entry pd_guide_elysium_p0_s0[] = {
-    { "Where does this guide come from?", "HERE lists the wild POKéMON, items and gifts of the place you're in, read from the game itself.", NULL, PD_HAVE_NONE, { 0, 0, 0 }, NULL, 0 },
-    { "Why is there no NEXT BOSS page?", "This game's leaders aren't mapped yet, so there's no boss to show next.", NULL, PD_HAVE_NONE, { 0, 0, 0 }, NULL, 0 },
+    { "Where does this guide come from?", "HERE lists the wild POKéMON, items and gifts of the place you're in, and NEXT BOSS the teams of the battles that give badges, all read from the game itself.", NULL, PD_HAVE_NONE, { 0, 0, 0 }, NULL, 0 },
 };
 static const struct pd_guide_section pd_guide_elysium_p0[] = {
-    { "THIS GUIDE", NULL, pd_guide_elysium_p0_s0, 2, 0 },
+    { "THIS GUIDE", NULL, pd_guide_elysium_p0_s0, 1, 0 },
 };
 static const struct pd_guide_page pd_guide_elysium_pages[] = {
     { "TIPS", pd_guide_elysium_p0, 1 },
 };
 static const struct pd_boss pd_guide_elysium_bosses[] = {
+    { "LEADER RAMA", "CRYSTA ISLAND", 0x827, PD_BOSS_FIXED, 419, 0, NULL, NULL, NULL, .region = 0 },
+    { "LEADER GREGOR", "BLUEBELL CITY", 0x826, PD_BOSS_FIXED, 13, 0, NULL, NULL, NULL, .region = 0 },
+    { "LEADER LESLIE", "BRYONY TOWN", 0x825, PD_BOSS_FIXED, 52, 0, NULL, NULL, NULL, .region = 0 },
+    { "LEADER ELLARIA", "ASTRANTIA CITY", 0x824, PD_BOSS_FIXED, 72, 0, NULL, NULL, NULL, .region = 0 },
+    { "ADMIN KHAR", "AKRA DESERT", 0x822, PD_BOSS_FIXED, 274, 0, NULL, NULL, NULL, .region = 0 },
+    { "LEADER ARYA", "KARYAP MONASTERY", 0x823, PD_BOSS_FIXED, 376, 0, NULL, NULL, NULL, .region = 0 },
+    { "LEADER WOLFGUR", "CHIONA TOWN", 0x821, PD_BOSS_FIXED, 392, 0, NULL, NULL, NULL, .region = 0 },
+    { "LEADER JANE", "AZUREA CITY", 0x820, PD_BOSS_FIXED, 459, 0, NULL, NULL, NULL, .region = 0 },
 };
 const struct pd_guide pd_guide_elysium = {
-    pd_guide_elysium_pages, 1, pd_guide_elysium_bosses, 0, false, 0, 0, .regionOf = NULL,
+    pd_guide_elysium_pages, 1, pd_guide_elysium_bosses, 8, false, 0, 0, .regionOf = NULL,
 };
 
 const struct pd_area_thing pd_areas_elysium[] = {
