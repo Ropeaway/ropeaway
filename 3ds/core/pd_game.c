@@ -612,6 +612,8 @@ static const struct known_rom KNOWN_ROMS[] = {
      PD_GUIDE_NONE},
     {"6650b2f7f2b7aa0c880061e0e362bbdb9ab999c6", &PD_CONFIG_EMERALD, PD_GAME_EMERALD, "Pokémon Delta Emerald (unverified)",
      PD_GUIDE_NONE},
+    // RiverTeal: Emerald edited in place, its own region's names (gen_emerald_inplace_tables.py).
+    {"2a15013b8f8729a903f3b467d6fbee5657a53870", &PD_CONFIG_RIVERTEAL, PD_GAME_EMERALD, "Pokémon RiverTeal", PD_GUIDE_NONE},
     // Emerald Wally Version: Emerald edited in place, every name / stats / moves / items / wild table at retail's address
     // and unchanged; its trainers' teams and some maps are its own, so no GUIDE. Checked on an Emerald save it boots.
     {"8e877dc2a47e8c3eea1b56fac3a8ca3dd05dde46", &PD_CONFIG_EMERALD, PD_GAME_EMERALD, "Pokémon Emerald Wally Version",
