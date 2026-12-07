@@ -8,7 +8,7 @@
 #include "pd_tables.h"
 
 #define EVOS_PER_MON 5
-#define EVO_SIZE 8
+#define EVO_SIZE evo_size(g)
 #define WILD_HEADER 20
 #define MAP_MAPSEC 0x14
 
@@ -44,6 +44,9 @@ static int evos_per_mon(const struct pd_game* g) {
 }
 
 static int species_count(const struct pd_game* g);
+
+// A row's size (dexEvoSize, else vanilla's 8).
+static int evo_size(const struct pd_game* g) { return g->cfg->dexEvoSize > 0 ? g->cfg->dexEvoSize : 8; }
 
 // The species' rows and how many there are (0 when none).
 static const uint8_t* evos_of(const struct pd_game* g, int species, int* count) {
@@ -87,7 +90,7 @@ static int walk(const struct pd_game* g, int species, struct pd_evo* out, int n,
         bool seen = false;
         for (int k = 0; k < n; k++) seen |= out[k].from == species && out[k].to == to && out[k].method == method;
         if (seen) continue;
-        out[n++] = (struct pd_evo) { species, to, method, param };
+        out[n++] = (struct pd_evo) { species, to, method, param, EVO_SIZE >= 12 ? u32le(e + 8) : 0 };
         n = walk(g, to, out, n, max);
     }
     return n;
@@ -98,7 +101,8 @@ int pd_dex_evos_from(const struct pd_game* g, int species, struct pd_evo* out, i
     int rows, n = 0;
     const uint8_t* e = evos_of(g, species, &rows);
     for (int i = 0; e && i < rows && n < max; i++, e += EVO_SIZE)
-        if (evo_row(g, species, e)) out[n++] = (struct pd_evo) { species, u16le(e + 4), u16le(e), u16le(e + 2) };
+        if (evo_row(g, species, e))
+            out[n++] = (struct pd_evo) { species, u16le(e + 4), u16le(e), u16le(e + 2), EVO_SIZE >= 12 ? u32le(e + 8) : 0 };
     return n;
 }
 
@@ -119,8 +123,38 @@ int pd_dex_family(const struct pd_game* g, int species, struct pd_evo* out, int 
     return walk(g, first, out, 0, max);
 }
 
+// pokeemerald-expansion 1.12+'s methods, then the conditions the page can name (enum EvolutionConditions: IF_GENDER 0,
+// IF_TIME 1, IF_NOT_TIME 2, IF_MIN_FRIENDSHIP 3, IF_HOLD_ITEM 7), as the app's DexDetails.paramsLink.
+static void params_text(const struct pd_game* g, const struct pd_evo* e, char* out, size_t len) {
+    int p = e->param;
+    switch (e->method) {
+    case 1: if (p >= 1 && p <= 100) snprintf(out, len, "LV %d", p); else snprintf(out, len, "Level up"); break;
+    case 2: snprintf(out, len, "Trade"); break;
+    case 3: snprintf(out, len, "Use %s", pd_item_name(g, p)); break;
+    case 6: snprintf(out, len, "LV %d, in battle", p); break;
+    case 7: snprintf(out, len, "After a battle"); break;
+    case 8: snprintf(out, len, "Spin around"); break;
+    default: snprintf(out, len, "Special condition"); return;
+    }
+    static const char* const TIMES[] = { "morning", "day", "evening", "night" };
+    const uint8_t* c = e->conditions ? pd_rom_at(g, e->conditions, 8 * 8) : NULL;
+    for (int i = 0; c && i < 8; i++, c += 8) {
+        int kind = u16le(c), a = u16le(c + 2);
+        size_t used = strlen(out);
+        if (kind > 40) break;  // CONDITIONS_END
+        if (kind == 0) snprintf(out + used, len - used, ", %s", a == 0xFE ? "female" : "male");
+        else if (kind == 1 && a < 4) snprintf(out + used, len - used, ", %s", TIMES[a]);
+        else if (kind == 3) snprintf(out + used, len - used, ", high friendship");
+        else if (kind == 7) snprintf(out + used, len - used, ", holding %s", pd_item_name(g, a));
+    }
+}
+
 void pd_dex_evo_text(const struct pd_game* g, const struct pd_evo* e, char* out, size_t len) {
     int p = e->param;
+    if (g->cfg->dexEvoScheme == PD_EVO_SCHEME_EXPANSION_PARAMS) {
+        params_text(g, e, out, len);
+        return;
+    }
     switch (e->method) {
     case 1: snprintf(out, len, "Level up, high friendship"); break;
     case 2: snprintf(out, len, "Level up, high friendship, day"); break;

@@ -77,6 +77,7 @@ enum pd_guide_id {
     PD_GUIDE_SUPER_EMERALD,
     PD_GUIDE_TOURMALINE,
     PD_GUIDE_MU_MAGMA,
+    PD_GUIDE_GEN3_EVOLVED_V1_1_3,
     PD_GUIDE_SPIRITS_OF_THE_STORM,
     PD_GUIDE_LIQUID_CRYSTAL,
     PD_GUIDE_ELYSIUM,
@@ -281,6 +282,9 @@ struct pd_config {
     int dexSpeciesCount;
     // gEvolutionTable's rows a species (0 = vanilla's 5) and its methods' numbering (PD_EVO_SCHEME_*).
     int dexEvoPerMon, dexEvoScheme;
+    // An evolution record's size where a game's is longer than {method, param, target, pad} (expansion 1.15+'s 12 bytes,
+    // a conditions pointer behind); 0 = 8.
+    int dexEvoSize;
     // The PC (NativeConfig.pcStorage, pokemonStoragePtr): NULL / 0 = not read.
     uint32_t pokemonStoragePtr;
     const struct pd_pc_storage* pcStorage;

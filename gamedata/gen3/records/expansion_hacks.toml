@@ -270,3 +270,77 @@ movesOff = 0x0C
 speciesOff = 0x14
 itemOff = 0x16
 levelOff = 0x1A
+
+# Generation 3 Evolved v1.1.3 (expansion 1.16, sha1 a023a48a…), desktop only: gSpeciesInfo 0x0881AF68 (Super Emerald's
+# 0x108-byte page: "Seed", 7 / 69, 16 raw palette colours at +0x60), gAbilitiesInfo 0x08D26384 (0x1C-byte records,
+# "Stench" at +0x1C), 1025 in the National dex and a 214-long HOENN list of u32s at 0x08D25D38. Its dex flags in
+# SaveBlock1, 129 bytes each, seen +0x2BD4 (the GF ROM header's seen offset) and caught +0x2C55 (GetSetPokedexFlag's
+# literal pools: in the scripted battle both hold the two creatures made). Evolutions are 12-byte rows with a conditions
+# pointer (dexEvoSize / dexEvoScheme in 3ds.toml).
+[record.POKEDEX_GEN3_EVOLVED_V1_1_3_FLAGS]
+schema = 'gen3_dexflags'
+kotlin = false
+block = 'DexFlagBlock.SAVE_BLOCK_1'
+seen = 0x2BD4
+caught = 0x2C55
+bytes = 129
+
+[record.POKEDEX_GEN3_EVOLVED_V1_1_3]
+schema = 'gen3_pokedex'
+kotlin = false
+entries = 0
+frontPics = 0
+palettes = 0
+speciesInfo = 0x0881AF68
+speciesToNational = 0
+abilityNames = 0x08D26384
+footprints = 0
+abilityNameLength = 17
+abilityNameStride = 0x1C
+categorySuffix = 'Pokémon'
+speciesCount = 1576
+nationalCount = 1025
+regionalCount = 214
+regionName = 'HOENN'
+regionalOrder = 0x08D25D38
+regionalOrderStride = 4
+evoLayout = { kotlin = 'EvoLayout(EvoScheme.EXPANSION_PARAMS, record = 12, conditionsEnd = 39)' }
+flags = 'POKEDEX_GEN3_EVOLVED_V1_1_3_FLAGS'
+nationalMagicOff = 2
+nationalMagic = 0xDA
+
+[record.POKEDEX_GEN3_EVOLVED_V1_1_3.expansion]
+stride = 0x108
+paletteOff = 0x60
+footprintOff = 0x80
+levelUpOff = 0x94
+teachableOff = 0x98
+evolutionsOff = 0xA0
+
+# Its GUIDE (GuideGen3EvolvedV113.kt), HERE and WHERE IS only: gTrainers 0x084D27AC (0x34-byte records, a 12-byte name at
+# +0x20; "Roxanne" is 377, its own numbering), whose teams keep no levels (every one reads 0), so there are no bosses.
+# Learnsets from gSpeciesInfo's level-up pairs, gWildMonHeaders 0x08EF8B5C (84-byte headers, four time-of-day sets, the
+# first read; ROUTE 101 first), gMapGroups 0x09070FB0 (41 groups). SaveBlock1's flags +0x1760 and vars +0x1880 (the GF
+# ROM header's).
+[record.GUIDE_TABLES_GEN3_EVOLVED_V1_1_3]
+schema = 'gen3_guide'
+kotlin = false
+trainers = 0x084D27AC
+learnsets = 0x0881AFFC  # gSpeciesInfo[0].levelUpLearnset
+learnsetStride = 0x108
+learnsetPairs = true
+wildHeaders = 0x08EF8B5C
+sb1FlagsOff = 0x1760
+sb1VarsOff = 0x1880
+flagBytes = 0x120
+probeTrainer = 377
+probeName = 'Roxanne'
+guide = 'GuideId.GEN3_EVOLVED_V1_1_3'
+trainerStride = 0x34
+trainerNameOff = 0x20
+trainerNameLen = 12
+trainerSizeOff = 0x2C
+trainerPartyOff = 8
+wildSets = 4
+wildSet = 0
+mapGroups = 0x09070FB0
