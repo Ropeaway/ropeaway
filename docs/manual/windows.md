@@ -1537,7 +1537,11 @@ the same way as the companion views (`TOUCH IN WING`, `WINGS` and
   `RIGHT` (the default). Tap or click that card and the touch screen grows
   over the game, as large as fits, while the game keeps running under it. Tap
   it there as you would on the DS; tap anywhere outside it, or press B, and it
-  goes back into its wing. Neither of those two taps reaches the game. A
+  goes back into its wing. Neither of those two taps reaches the game. Set
+  `TOUCH GROWS` (the game list's `SETTINGS`) to `BESIDE THE GAME` and the tap
+  instead makes the top screen a little smaller and the touch screen larger
+  beside it, so you see both with nothing dimmed; `OVER THE GAME` is the
+  first choice. A
   window too narrow for the wings gets `PICTURE IN PICTURE`; a large screen
   such as 2560 x 1600 now keeps them.
 - **`STACKED`**: the top screen over the touch screen, like the DS itself.
@@ -1727,7 +1731,7 @@ game (below):
 | `LARGE + SMALL` | The top screen large, the touch screen small beside it. |
 | `STACKED` | The touch screen under the top one, as on the 3DS. |
 | `SIDE BY SIDE` | The two screens next to each other, the same height. |
-| `TOUCH IN WING` | The top screen in the middle, with a wing on each side. The touch screen sits in the right wing, level with the top screen's bottom; the left wing shows your party, and the right wing your trainer's facts above the touch screen. Tap or click the touch screen there and it grows over the game, as large as fits; tap anywhere outside it, or press B, and it goes back into its wing. Neither of those two taps reaches the game. A window too narrow for the wings gets `PICTURE IN PICTURE`. |
+| `TOUCH IN WING` | The top screen in the middle, with a wing on each side. The touch screen sits in the right wing, level with the top screen's bottom; the left wing shows your party, and the right wing your trainer's facts above the touch screen. Tap or click the touch screen there and it grows over the game, as large as fits; tap anywhere outside it, or press B, and it goes back into its wing. Neither of those two taps reaches the game. With `TOUCH GROWS` set to `BESIDE THE GAME` the top screen gets a little smaller and the touch screen grows beside it instead. A window too narrow for the wings gets `PICTURE IN PICTURE`. |
 | `WINGS` | `ONE SCREEN` in the middle, your party in the left wing and your trainer's facts in the right. The touch screen comes in over everything when you want it. A window with no room for wings gets `ONE SCREEN`. |
 
 In `TOUCH IN WING` and `WINGS` the top screen stays centred: on a 1920 x 1080 or

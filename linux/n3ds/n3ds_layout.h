@@ -75,7 +75,11 @@ inline DsBox winged_top(int ow, int oh, int num, int den) {
 // LARGE + SMALL make it the large one, the two-screen layouts trade places, WINGS floats the touch screen in).
 // touchWanted: the touch screen was asked for (by hand, or the controller's stylus is out), which floats it over a
 // ONE SCREEN or WINGS game.
-inline Placement place(int layout, int ow, int oh, bool swapped, bool touchWanted) {
+// TOUCH GROWS (n3ds-settings.ini touchgrow=): how TOUCH IN WING's touch screen grows when it's wanted.
+enum TouchGrow { GROW_OVER = 0, GROW_BESIDE = 1, GROW_COUNT = 2 };
+inline const char* touch_grow_name(int grow) { return grow == GROW_BESIDE ? "BESIDE THE GAME" : "OVER THE GAME"; }
+
+inline Placement place(int layout, int ow, int oh, bool swapped, bool touchWanted, int grow = GROW_OVER) {
   using namespace detail;
   Placement p;
   p.used = std::clamp(layout, 0, L_COUNT - 1);
@@ -114,6 +118,20 @@ inline Placement place(int layout, int ow, int oh, bool swapped, bool touchWante
       p.panel[0] = {0, 0, winged.x, oh};
       const int under = swapped ? p.top.y : p.touch.y;
       if (under >= oh / 4) p.panel[1] = {winged.x + winged.w, 0, ow - winged.x - winged.w, under};
+      if (touchWanted && !swapped && grow == GROW_BESIDE) {
+        // BESIDE THE GAME: the top screen a tenth smaller, moved left against a narrower party wing, and the touch
+        // screen in all the room right of it, both on the top screen's middle line; nothing dimmed, the facts go.
+        const int partyW = std::max(96, ow / 12), topW = winged.w * 9 / 10, topH = topW * LAYOUT_TOP_H / LAYOUT_TOP_W;
+        const int mid = winged.y + winged.h / 2;
+        const DsBox big = touch_fit(partyW + topW, 0, ow - partyW - topW, oh, false);
+        if (big.w > p.touch.w) {
+          p.top = {partyW, mid - topH / 2, topW, topH};
+          p.touch = {big.x, std::clamp(mid - big.h / 2, 0, oh - big.h), big.w, big.h};
+          p.panel[0] = {0, 0, partyW, oh};
+          p.panel[1] = {};
+          break;
+        }
+      }
       if (touchWanted && !swapped) p.touch = floating(ow, oh), p.touchFloats = true;
       break;
     }
