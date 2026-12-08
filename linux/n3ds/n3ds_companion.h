@@ -23,6 +23,10 @@ class Companion {
   virtual bool control(uint32_t pressed) = 0;
   // Over the whole renderer, at the host's UI SIZE.
   virtual void draw(SDL_Renderer* renderer, int outW, int outH) = 0;
+  // The wing layouts (TOUCH IN WING, WINGS): the party and trainer read again while the game runs (between two frames,
+  // every second or so), and a panel drawn into its wing: which 0 the party, 1 the trainer's facts.
+  virtual void refresh(const ReadMemory& read) = 0;
+  virtual void drawWing(SDL_Renderer* renderer, const SDL_Rect& box, int which, int outH) = 0;
 };
 
 // The companion for this cart, or nullptr: a game it can't read yet, or a host without the DS companion.
