@@ -32,7 +32,24 @@ int main() {
           assert(p.top.shown() || p.touch.shown());
           if (!p.inset && !p.touchFloats) assert(!overlap(p.top, p.touch));
           if (p.inset) assert(overlap(p.top, p.touch));
-          if (p.touchFloats) assert(p.top.shown() && p.touch.shown() && !swapped && want);
+          if (p.touchFloats) assert(p.top.shown() && p.touch.shown() && (p.used == L_WINGS ? swapped || want : !swapped && want));
+          // The wing layouts: the top screen (or, swapped, the touch screen) centred, the panels in the wings beside
+          // it, inside the window and clear of both screens.
+          if (p.used == L_WING || p.used == L_WINGS) {
+            const DsBox& middle = p.used == L_WING && swapped ? p.touch : p.top;
+            assert(std::abs(middle.x * 2 + middle.w - s[0]) <= 1);
+            assert(p.panel[0].shown());
+            if (p.used == L_WINGS) assert(p.panel[1].shown());
+            if (p.used == L_WING) assert(p.top.shown() && p.touch.shown() && !p.touchFloats);
+            for (const DsBox& panel : p.panel) {
+              if (!panel.shown()) continue;
+              assert(panel.x >= 0 && panel.y >= 0 && panel.x + panel.w <= s[0] && panel.y + panel.h <= s[1]);
+              assert(!overlap(panel, p.top));
+              if (!p.touchFloats) assert(!overlap(panel, p.touch));
+            }
+          } else {
+            assert(!p.panel[0].shown() && !p.panel[1].shown());
+          }
           if (p.used == L_STACKED || p.used == L_SIDE || p.used == L_LARGE || p.used == L_PIP)
             assert(p.top.shown() && p.touch.shown());
           // ONE SCREEN: one screen unless the touch screen is wanted over the top one.
@@ -65,6 +82,19 @@ int main() {
   // Whole scales from 3x up: 4K stacks the screens at 4x (4.5 fits), keeping every pixel the same size.
   const Placement big = place(L_STACKED, 3840, 2160, false, false);
   assert(big.top.w == 1600 && big.top.h == 960 && big.touch.w == 1280);
+  // WINGS: 4x between wings of 160 on the OneXPlayer's 1920 x 1200 and on 1920 x 1080; TOUCH IN WING 3x, the touch
+  // screen filling the right wing (360 across) level with the top screen's bottom.
+  for (const int oh : {1080, 1200}) {
+    const Placement wings = place(L_WINGS, 1920, oh, false, false);
+    assert(wings.used == L_WINGS && wings.top.w == 1600 && wings.top.x == 160 && wings.panel[1].w == 160);
+    const Placement wing = place(L_WING, 1920, oh, false, false);
+    assert(wing.used == L_WING && wing.top.w == 1200 && wing.touch.w == 360 && wing.touch.x == 1560);
+    assert(wing.touch.y + wing.touch.h == wing.top.y + wing.top.h && wing.panel[1].h == wing.touch.y);
+  }
+  // No room for wings: a tall window falls back to PICTURE IN PICTURE / ONE SCREEN.
+  assert(place(L_WING, 800, 1280, false, false).used == L_PIP);
+  assert(place(L_WINGS, 800, 1280, false, false).used == L_ONE);
+  assert(std::string_view(layout_name(L_WINGS)) == "WINGS");
   // A window of no size places nothing.
   const Placement none = place(L_BOTH, 0, 0, false, false);
   assert(!none.top.shown() && !none.touch.shown());

@@ -486,6 +486,13 @@ Theme names and art are the app's own: no console maker's look, marks or sounds.
   quarters, `pd_ds_types` pointed at it while the companion lives. So it only builds with a DS backend
   (`n3ds_companion_none.cpp` otherwise). Kalos uses the five Gen 5 pockets (`ds_five_pockets`).
 - The game doesn't run while the companion shows (no `runFrame`), so one read at open is enough.
+- 3DS LAYOUT's wing layouts (2026-12-08, `n3ds_layout.h`, append only: 6 TOUCH IN WING, 7 WINGS): the top screen
+  centred by `detail::winged_top` (whole scales from 3x that leave wings of num/den of its width and 96 px, else
+  fractional), panels in `Placement::panel`. The frontend calls `Companion::refresh` (the same read as `open`, between
+  frames, every 60 frames while a panel shows) and `Companion::drawWing` (the DS wings' party panel via frontend.cpp's
+  `ds_party_snapshot` / `ds_party_icon`, a facts panel of its own). Settings' `3DS LAYOUT` row (`ROW_N3DS`) uses
+  `pd_n3ds_layouts` / `pd_n3ds_layout_load` / `_save` from `n3ds_frontend.cpp`. Headless:
+  `POCKET_N3DS_LAYOUT=7 POCKET_N3DS_WINDOW_SHOT=<png>`.
 - Tests: `linux-n3ds-gen6-test` (made-up cart, `tests/gen6_fixture.h`) and `linux-n3ds-companion-test`
   (`PD_N3DS_COMPANION_SHOTS=<dir>` keeps party / summary / bag PNGs).
 - Party icons: the cart's archive (`a/0/9/3` X / Y, `a/0/9/1` ORAS), LZ11, 40 x 30 cut to the DS shell's 32 x 32
