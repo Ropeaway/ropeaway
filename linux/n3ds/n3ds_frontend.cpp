@@ -51,6 +51,7 @@ void (*pd_n3ds_present)(void) = nullptr;
 void (*pd_n3ds_point)(float, float, float*, float*) = nullptr;
 bool (*pd_n3ds_docked)(void) = nullptr;
 int pd_n3ds_xbox_layout = 0;
+int pd_n3ds_wing_room = DS_WING_ROOM_AUTO;  // WING ROOM (the host's SCREEN setting): TOUCH IN WING's top screen size
 int pd_n3ds_ff_speed = 300;
 int pd_n3ds_shader = 0, pd_n3ds_colors = 0;
 char pd_n3ds_preset[200] = "";
@@ -660,7 +661,7 @@ extern "C" int pd_n3ds_run(const char* rom, const char* root, int limit, const c
     SDL_RenderSetIntegerScale(renderer, SDL_FALSE);
     SDL_GetRendererOutputSize(renderer, &outW, &outH);
     lastWanted = touchByHand || stylusShown || wingGrown;
-    lastPlace = n3ds::place(*lay, outW, outH, swapped, lastWanted, prefs.touchGrow);
+    lastPlace = n3ds::place(*lay, outW, outH, swapped, lastWanted, prefs.touchGrow, pd_n3ds_wing_room);
     SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
     SDL_RenderClear(renderer);
     // The wing layouts' panels (the companion's party and trainer), read again about once a second, under the screens

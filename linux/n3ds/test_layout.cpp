@@ -25,8 +25,9 @@ int main() {
     for (int layout = 0; layout < L_COUNT; layout++)
       for (int swapped = 0; swapped < 2; swapped++)
         for (int want = 0; want < 2; want++)
-        for (int grow = 0; grow < GROW_COUNT; grow++) {
-          const Placement p = place(layout, s[0], s[1], swapped, want, grow);
+        for (int grow = 0; grow < GROW_COUNT; grow++)
+        for (int room = 0; room < 4; room++) {
+          const Placement p = place(layout, s[0], s[1], swapped, want, grow, room);
           const bool beside = p.used == L_WING && want && !swapped && grow == GROW_BESIDE && !p.touchFloats;
           inside(p.top, s[0], s[1], LAYOUT_TOP_W, LAYOUT_TOP_H);
           inside(p.touch, s[0], s[1], LAYOUT_TOUCH_W, LAYOUT_TOUCH_H);
@@ -107,6 +108,20 @@ int main() {
     assert(!b.touchFloats && b.top.x == 160 && b.top.w == 1080 && b.touch.x == 1240 && b.touch.w == 680 && b.touch.h == 510);
     assert(std::abs((b.top.y + b.top.h / 2) - (b.touch.y + b.touch.h / 2)) <= 1 && !b.panel[1].shown());
   }
+  // WING ROOM: GAME FIRST (and AUTO on 1920 x 1080 / 1920 x 1200) gives TOUCH IN WING WINGS' 4x top screen, the touch
+  // screen 160 across in its wing; BALANCED keeps 3x and 360.
+  for (const int oh : {1080, 1200}) {
+    for (const int room : {DS_WING_ROOM_GAME_FIRST, DS_WING_ROOM_AUTO}) {
+      const Placement g = place(L_WING, 1920, oh, false, false, GROW_OVER, room);
+      assert(g.used == L_WING && g.top.w == 1600 && g.top.x == 160 && g.touch.w == 160 && g.touch.x == 1760);
+      const Placement grown = place(L_WING, 1920, oh, false, true, GROW_BESIDE, room);
+      assert(!grown.touchFloats && grown.touch.w > 160 && !overlap(grown.top, grown.touch));
+    }
+    assert(place(L_WING, 1920, oh, false, false, GROW_OVER, DS_WING_ROOM_BALANCED).top.w == 1200);
+  }
+  // AUTO on a 4:3 window: GAME FIRST's top screen would be short of four fifths of the height, so BALANCED.
+  assert(place(L_WING, 1024, 768, false, false, GROW_OVER, DS_WING_ROOM_AUTO).top.w ==
+         place(L_WING, 1024, 768, false, false, GROW_OVER, DS_WING_ROOM_BALANCED).top.w);
   // No room for wings: a tall window falls back to PICTURE IN PICTURE / ONE SCREEN.
   assert(place(L_WING, 800, 1280, false, false).used == L_PIP);
   assert(place(L_WINGS, 800, 1280, false, false).used == L_ONE);

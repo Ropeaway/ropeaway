@@ -1120,7 +1120,8 @@ Every change, one line each (a pull request that changes what the fork adds upda
   SELECT + RT / LT to step them, SWAP SCREENS, the touch screen brought in over the top one, the right stick's
   controller stylus, one state slot (`SAVE STATE` / `LOAD STATE`, F5 / F7), `FF TOGGLE` at `FF SPEED`, `MUTE`, and
   `SHADER` / `COLORS` / `PRESET` (a game's own look wins).
-- **3DS wing layouts**: `TOUCH IN WING` and `WINGS` keep the 3DS's top screen centred, the companion's party and
+- **3DS wing layouts**: `TOUCH IN WING` and `WINGS` keep the 3DS's top screen centred (TOUCH IN WING sized by `WING ROOM`: 4x on
+  1920 x 1080 / 1200 under `AUTO` or `GAME FIRST`), the companion's party and
   trainer facts in the wings (read again about once a second), the touch screen in the right wing (a tap grows it over the game, or
   beside it with `TOUCH GROWS` `BESIDE THE GAME` for DS and 3DS alike; a tap outside or B puts it back) or floated in on demand; `SETTINGS` > `3DS LAYOUT` (`3DS LAYOUT ON TV` while docked) picks any of the eight from drawings.
 - **Deeper GBA hack guides**: GUIDE > HERE lists each area's items and people, and WHERE IS is built from them, for
