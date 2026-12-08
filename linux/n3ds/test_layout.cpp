@@ -40,7 +40,7 @@ int main() {
             assert(std::abs(middle.x * 2 + middle.w - s[0]) <= 1);
             assert(p.panel[0].shown());
             if (p.used == L_WINGS) assert(p.panel[1].shown());
-            if (p.used == L_WING) assert(p.top.shown() && p.touch.shown() && !p.touchFloats);
+            if (p.used == L_WING) assert(p.top.shown() && p.touch.shown() && p.touchFloats == (want && !swapped));
             for (const DsBox& panel : p.panel) {
               if (!panel.shown()) continue;
               assert(panel.x >= 0 && panel.y >= 0 && panel.x + panel.w <= s[0] && panel.y + panel.h <= s[1]);
@@ -90,6 +90,12 @@ int main() {
     const Placement wing = place(L_WING, 1920, oh, false, false);
     assert(wing.used == L_WING && wing.top.w == 1200 && wing.touch.w == 360 && wing.touch.x == 1560);
     assert(wing.touch.y + wing.touch.h == wing.top.y + wing.top.h && wing.panel[1].h == wing.touch.y);
+  }
+  // TOUCH IN WING with the touch screen wanted: it grows from its wing to the middle, over the dimmed game.
+  {
+    const Placement grown = place(L_WING, 1920, 1200, false, true);
+    assert(grown.touchFloats && grown.touch.w > 360 && std::abs(grown.touch.x * 2 + grown.touch.w - 1920) <= 1);
+    assert(grown.top.w == 1200 && grown.panel[0].shown());
   }
   // No room for wings: a tall window falls back to PICTURE IN PICTURE / ONE SCREEN.
   assert(place(L_WING, 800, 1280, false, false).used == L_PIP);

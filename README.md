@@ -1121,8 +1121,8 @@ Every change, one line each (a pull request that changes what the fork adds upda
   controller stylus, one state slot (`SAVE STATE` / `LOAD STATE`, F5 / F7), `FF TOGGLE` at `FF SPEED`, `MUTE`, and
   `SHADER` / `COLORS` / `PRESET` (a game's own look wins).
 - **3DS wing layouts**: `TOUCH IN WING` and `WINGS` keep the 3DS's top screen centred, the companion's party and
-  trainer facts in the wings (read again about once a second), the touch screen in the right wing or floated in on
-  demand; `SETTINGS` > `3DS LAYOUT` (`3DS LAYOUT ON TV` while docked) picks any of the eight from drawings.
+  trainer facts in the wings (read again about once a second), the touch screen in the right wing (a tap grows it over the game, a
+  tap outside or B puts it back) or floated in on demand; `SETTINGS` > `3DS LAYOUT` (`3DS LAYOUT ON TV` while docked) picks any of the eight from drawings.
 - **Deeper GBA hack guides**: GUIDE > HERE lists each area's items and people, and WHERE IS is built from them, for
   Lazarus, Monomyth 1.1, Emerald Seaglass, Glazed, Petalburg Dynasty, Wishes of Tomorrow, Too Many Types 2, SoulGold,
   Emerald Imperium, Dreamstone Mysteries and R.O.W.E., read from each player's own ROM
