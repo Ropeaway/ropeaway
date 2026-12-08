@@ -108,11 +108,12 @@ struct DsPrefs {
   int dockedLayout=DSL_WINGS;  // DS LAYOUT while DOCKED (docked.h): the top screen large, the touch screen when wanted
   int shader=POCKET_SHADER_OFF, colors=POCKET_COLORS_ORIGINAL;bool dim=false;  // SHADER / COLORS / DIM COMPANION (shader.h)
   bool wingLeft=false;  // WING SIDE: TOUCH IN WING's touch screen (and WINGS' party) in the left wing
+  int touchGrow=0;  // TOUCH GROWS: TOUCH IN WING's tapped touch screen 0 OVER THE GAME, 1 BESIDE THE GAME (ds_wing_beside)
   int background=POCKET_BACKGROUND_AUTO;  // BACKGROUND (backdrop.h): -1 = BLACK (a DS window is mostly room round the screens)
   // TOUCH WINDOW: the touch screen in a window of its own, where it was last left (popW 0 = not placed yet).
   bool popout=false;int popX=0,popY=0,popW=0,popH=0;
   int resolution=1;  // DS RESOLUTION: the 3D at 1 (ORIGINAL) to 8 times the DS's pixels (melonDS's OpenGL renderer)
-  bool operator!=(const DsPrefs& other)const{return resolution!=other.resolution || bottom!=other.bottom || resume!=other.resume || battle!=other.battle || hud!=other.hud || layout!=other.layout || dockedLayout!=other.dockedLayout || shader!=other.shader || colors!=other.colors || dim!=other.dim || wingLeft!=other.wingLeft || background!=other.background || popout!=other.popout || popX!=other.popX || popY!=other.popY || popW!=other.popW || popH!=other.popH;}
+  bool operator!=(const DsPrefs& other)const{return resolution!=other.resolution || bottom!=other.bottom || resume!=other.resume || battle!=other.battle || hud!=other.hud || layout!=other.layout || dockedLayout!=other.dockedLayout || shader!=other.shader || colors!=other.colors || dim!=other.dim || wingLeft!=other.wingLeft || touchGrow!=other.touchGrow || background!=other.background || popout!=other.popout || popX!=other.popX || popY!=other.popY || popW!=other.popW || popH!=other.popH;}
   int look()const{return background==POCKET_BACKGROUND_AUTO?POCKET_BACKGROUND_BLACK:pocket_background_resolve(background,true,false);}
 };
 DsPrefs load_prefs(const std::string& path){
@@ -129,6 +130,7 @@ DsPrefs load_prefs(const std::string& path){
     else if(line.rfind("colors=",0)==0){int v=std::atoi(line.c_str()+7);if(v>=0 && v<POCKET_COLORS_COUNT)p.colors=v;}
     else if(line=="dim=1")p.dim=true;else if(line=="dim=0")p.dim=false;
     else if(line=="wingside=1")p.wingLeft=true;else if(line=="wingside=0")p.wingLeft=false;
+    else if(line=="touchgrow=1")p.touchGrow=1;else if(line=="touchgrow=0")p.touchGrow=0;
     else if(line.rfind("background=",0)==0){int v=std::atoi(line.c_str()+11);if(v>=-1 && v<POCKET_BACKGROUNDS)p.background=v;}
     else if(line.rfind("resolution=",0)==0){int v=std::atoi(line.c_str()+11);if(v>=1 && v<=8)p.resolution=v;}
     else if(line=="popout=1")p.popout=true;else if(line=="popout=0")p.popout=false;
@@ -137,7 +139,7 @@ DsPrefs load_prefs(const std::string& path){
   return p;
 }
 bool save_prefs(const std::string& path,const DsPrefs& p){
-  std::string text="# " PRODUCT_NAME " DS preferences\nbottom="+std::to_string(p.bottom)+"\nresume="+std::to_string(p.resume)+"\nbattle="+std::to_string(p.battle)+"\nhud="+std::to_string(p.hud)+"\nlayout="+std::to_string(p.layout)+"\ndockedlayout="+std::to_string(p.dockedLayout)+"\nshader="+std::to_string(p.shader)+"\ncolors="+std::to_string(p.colors)+"\ndim="+std::to_string(p.dim)+"\nwingside="+std::to_string(p.wingLeft)+"\nbackground="+std::to_string(p.background)+"\npopout="+std::to_string(p.popout)+"\nresolution="+std::to_string(p.resolution)+"\n";
+  std::string text="# " PRODUCT_NAME " DS preferences\nbottom="+std::to_string(p.bottom)+"\nresume="+std::to_string(p.resume)+"\nbattle="+std::to_string(p.battle)+"\nhud="+std::to_string(p.hud)+"\nlayout="+std::to_string(p.layout)+"\ndockedlayout="+std::to_string(p.dockedLayout)+"\nshader="+std::to_string(p.shader)+"\ncolors="+std::to_string(p.colors)+"\ndim="+std::to_string(p.dim)+"\nwingside="+std::to_string(p.wingLeft)+"\ntouchgrow="+std::to_string(p.touchGrow)+"\nbackground="+std::to_string(p.background)+"\npopout="+std::to_string(p.popout)+"\nresolution="+std::to_string(p.resolution)+"\n";
   if(p.popW>0)text+="popwindow="+std::to_string(p.popX)+","+std::to_string(p.popY)+","+std::to_string(p.popW)+","+std::to_string(p.popH)+"\n";
   return atomic_file(path,reinterpret_cast<const uint8_t*>(text.data()),text.size());
 }
@@ -201,6 +203,11 @@ extern "C" bool pd_ds_wing_left_load(const char* root){return load_prefs((std::f
 extern "C" bool pd_ds_wing_left_save(const char* root,bool left){
   std::string path=(std::filesystem::u8path(root)/"ds-settings.ini").string();
   DsPrefs p=load_prefs(path);p.wingLeft=left;return save_prefs(path,p);
+}
+extern "C" int pd_ds_touch_grow_load(const char* root){return load_prefs((std::filesystem::u8path(root)/"ds-settings.ini").string()).touchGrow;}
+extern "C" bool pd_ds_touch_grow_save(const char* root,int grow){
+  std::string path=(std::filesystem::u8path(root)/"ds-settings.ini").string();
+  DsPrefs p=load_prefs(path);p.touchGrow=std::clamp(grow,0,1);return save_prefs(path,p);
 }
 extern "C" bool pd_ds_popout_load(const char* root){return load_prefs((std::filesystem::u8path(root)/"ds-settings.ini").string()).popout;}
 extern "C" bool pd_ds_popout_save(const char* root,bool on){
@@ -1511,8 +1518,17 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
         const DsBox from=place.touch,big=ds_fit(ow/16,oh/16,ow-ow/8,oh-oh/8,256,192,false);
         const float k=popAnim*popAnim*(3-2*popAnim);
         auto mix=[k](int a,int b){return a+int(std::lround((b-a)*k));};
-        place.touch={mix(from.x,big.x),mix(from.y,big.y),mix(from.w,big.w),mix(from.h,big.h)};
-        place.touchFloats=true;touchCard={};
+        auto mixBox=[&](const DsBox& a,const DsBox& b){return DsBox{mix(a.x,b.x),mix(a.y,b.y),mix(a.w,b.w),mix(a.h,b.h)};};
+        // TOUCH GROWS BESIDE THE GAME: the top screen gives a little room and the touch screen takes it, side by side.
+        DsBox bTop,bTouch,bParty;
+        if(prefs.touchGrow==1 && ds_wing_beside(ow,oh,place.top,prefs.wingLeft,from.w,bTop,bTouch,bParty)){
+          place.top=mixBox(place.top,bTop);place.touch=mixBox(from,bTouch);
+          if(place.panel[0].shown())place.panel[0]=mixBox(place.panel[0],bParty);
+          place.panel[1]={};touchCard={};
+        }else{
+          place.touch=mixBox(from,big);
+          place.touchFloats=true;touchCard={};
+        }
       }
       DsPieceLayout lay;
       if(place.pieces){int sc=ds_pieces_detect(*pieceGame,nds->framebuffer(1));if(sc>=0)lay=ds_pieces_arrange(*pieceGame,sc,place.wing);}

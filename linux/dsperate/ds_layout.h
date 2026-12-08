@@ -192,6 +192,26 @@ inline DsPlacement ds_place(int layout,int ow,int oh,bool swapped,bool touchWant
   return p;
 }
 
+// TOUCH GROWS BESIDE THE GAME (TOUCH IN WING's grown touch screen, ds-settings.ini touchgrow=1): the top screen a
+// tenth smaller against a narrower party wing, the touch screen in all the room on its other side, both on the top
+// screen's middle line; nothing dimmed. touchLeft (WING SIDE) mirrors it. False: no room for a larger touch screen
+// than minTouchW.
+inline bool ds_wing_beside(int ow,int oh,const DsBox& top,bool touchLeft,int minTouchW,DsBox& newTop,DsBox& touch,
+                           DsBox& party){
+  if(!top.shown() || ow<=0 || oh<=0)return false;
+  const int partyW=std::max(96,ow/12),topW=top.w*9/10,topH=topW*3/4,mid=top.y+top.h/2;
+  const int room=ow-partyW-topW;
+  const DsBox big=ds_fit(0,0,room,oh,256,192,false);
+  if(room<=0 || big.w<=minTouchW)return false;
+  const int topY=std::clamp(mid-topH/2,0,std::max(0,oh-topH)),touchY=std::clamp(mid-big.h/2,0,std::max(0,oh-big.h));
+  if(!touchLeft){
+    party={0,0,partyW,oh};newTop={partyW,topY,topW,topH};touch={partyW+topW+(room-big.w)/2,touchY,big.w,big.h};
+  }else{
+    party={ow-partyW,0,partyW,oh};newTop={ow-partyW-topW,topY,topW,topH};touch={(room-big.w)/2,touchY,big.w,big.h};
+  }
+  return true;
+}
+
 inline bool ds_same_box(const DsBox& a,const DsBox& b){
   return a.shown()==b.shown() && (!a.shown() || (a.x==b.x && a.y==b.y && a.w==b.w && a.h==b.h));
 }

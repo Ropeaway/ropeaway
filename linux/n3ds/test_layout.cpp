@@ -24,8 +24,10 @@ int main() {
   for (auto& s : sizes)
     for (int layout = 0; layout < L_COUNT; layout++)
       for (int swapped = 0; swapped < 2; swapped++)
-        for (int want = 0; want < 2; want++) {
-          const Placement p = place(layout, s[0], s[1], swapped, want);
+        for (int want = 0; want < 2; want++)
+        for (int grow = 0; grow < GROW_COUNT; grow++) {
+          const Placement p = place(layout, s[0], s[1], swapped, want, grow);
+          const bool beside = p.used == L_WING && want && !swapped && grow == GROW_BESIDE && !p.touchFloats;
           inside(p.top, s[0], s[1], LAYOUT_TOP_W, LAYOUT_TOP_H);
           inside(p.touch, s[0], s[1], LAYOUT_TOUCH_W, LAYOUT_TOUCH_H);
           assert(p.used != L_BOTH);  // BOTH SCREENS is always one of STACKED and SIDE BY SIDE
@@ -37,10 +39,11 @@ int main() {
           // it, inside the window and clear of both screens.
           if (p.used == L_WING || p.used == L_WINGS) {
             const DsBox& middle = p.used == L_WING && swapped ? p.touch : p.top;
-            assert(std::abs(middle.x * 2 + middle.w - s[0]) <= 1);
+            if (!beside) assert(std::abs(middle.x * 2 + middle.w - s[0]) <= 1);
             assert(p.panel[0].shown());
             if (p.used == L_WINGS) assert(p.panel[1].shown());
-            if (p.used == L_WING) assert(p.top.shown() && p.touch.shown() && p.touchFloats == (want && !swapped));
+            if (p.used == L_WING) assert(p.top.shown() && p.touch.shown() && p.touchFloats == (want && !swapped && !beside));
+            if (beside) assert(!overlap(p.top, p.touch) && p.touch.x >= p.top.x + p.top.w);
             for (const DsBox& panel : p.panel) {
               if (!panel.shown()) continue;
               assert(panel.x >= 0 && panel.y >= 0 && panel.x + panel.w <= s[0] && panel.y + panel.h <= s[1]);
@@ -96,6 +99,13 @@ int main() {
     const Placement grown = place(L_WING, 1920, 1200, false, true);
     assert(grown.touchFloats && grown.touch.w > 360 && std::abs(grown.touch.x * 2 + grown.touch.w - 1920) <= 1);
     assert(grown.top.w == 1200 && grown.panel[0].shown());
+  }
+  // BESIDE THE GAME on 1920 x 1200: the top screen 1080 across after a party wing of 160, the touch screen 680 x 510
+  // beside it, both on one middle line.
+  {
+    const Placement b = place(L_WING, 1920, 1200, false, true, GROW_BESIDE);
+    assert(!b.touchFloats && b.top.x == 160 && b.top.w == 1080 && b.touch.x == 1240 && b.touch.w == 680 && b.touch.h == 510);
+    assert(std::abs((b.top.y + b.top.h / 2) - (b.touch.y + b.touch.h / 2)) <= 1 && !b.panel[1].shown());
   }
   // No room for wings: a tall window falls back to PICTURE IN PICTURE / ONE SCREEN.
   assert(place(L_WING, 800, 1280, false, false).used == L_PIP);
