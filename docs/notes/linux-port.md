@@ -493,6 +493,8 @@ Theme names and art are the app's own: no console maker's look, marks or sounds.
   `ds_party_snapshot` / `ds_party_icon`, a facts panel of its own). Settings' `3DS LAYOUT` row (`ROW_N3DS`) uses
   `pd_n3ds_layouts` / `pd_n3ds_layout_load` / `_save` from `n3ds_frontend.cpp`. Headless:
   `POCKET_N3DS_LAYOUT=7 POCKET_N3DS_WINDOW_SHOT=<png>`.
+  TOUCH IN WING's grow: `place(L_WING, ..., touchWanted)` floats the touch screen; the frontend's `wingGrown` is set
+  by a press on the wing's touch screen and cleared by a press outside or B (`eatB` keeps that B from the game).
 - Tests: `linux-n3ds-gen6-test` (made-up cart, `tests/gen6_fixture.h`) and `linux-n3ds-companion-test`
   (`PD_N3DS_COMPANION_SHOTS=<dir>` keeps party / summary / bag PNGs).
 - Party icons: the cart's archive (`a/0/9/3` X / Y, `a/0/9/1` ORAS), LZ11, 40 x 30 cut to the DS shell's 32 x 32

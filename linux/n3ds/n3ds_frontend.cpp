@@ -348,6 +348,9 @@ extern "C" int pd_n3ds_run(const char* rom, const char* root, int limit, const c
   float leftX = 0, leftY = 0, rightX = 0, rightY = 0;
   bool mouseDown = false, done = false;
   bool swapped = false, touchByHand = false, fastForward = false, muted = false;
+  // TOUCH IN WING: a tap on the touch screen in its wing grows it over the game (that tap doesn't reach the game); a
+  // tap outside it, or B, puts it back (neither reaches the game either).
+  bool wingGrown = false, eatB = false;
   bool r3Down = false, r3Edge = false, r3Stylus = false;
   pocket_stylus stylus{};
   uint32_t stylusTick = SDL_GetTicks();
@@ -457,6 +460,17 @@ extern "C" int pd_n3ds_run(const char* rom, const char* root, int limit, const c
           const float nx = ww > 0 ? float(wx) / ww : 0, ny = wh > 0 ? float(wy) / wh : 0;
           float px = nx * ow, py = ny * oh;
           if (pd_n3ds_point) pd_n3ds_point(nx, ny, &px, &py);
+          if (e.type == SDL_MOUSEBUTTONDOWN && lastPlace.used == n3ds::L_WING && !swapped) {
+            const bool on = lastPlace.touch.contains(int(px), int(py));
+            if (!lastPlace.touchFloats && on) {
+              wingGrown = true, mouseDown = false;
+              break;
+            }
+            if (lastPlace.touchFloats && !on) {
+              wingGrown = touchByHand = false, mouseDown = false;
+              break;
+            }
+          }
           int tx = 0, ty = 0;
           // A press starts on the touch screen; a drag keeps to its edge when it leaves.
           if (n3ds::touch_at(lastPlace.touch, int(px), int(py), e.type != SDL_MOUSEBUTTONDOWN, tx, ty))
@@ -567,7 +581,16 @@ extern "C" int pd_n3ds_run(const char* rom, const char* root, int limit, const c
     static bool stylusWasDown = false;
     if (!tapping && !mouseDown && (!taps.empty() || stylusWasDown)) core->setTouch(0, 0, false);
     stylusWasDown = stylus.down;
-    core->setButtons(held | padHeld | scripted);
+    // B puts a grown TOUCH IN WING touch screen back, kept from the game until it's let go.
+    {
+      static uint32_t lastButtons = 0;
+      const uint32_t now = held | padHeld | scripted, pressed = now & ~lastButtons;
+      lastButtons = now;
+      if (wingGrown && (pressed & n3ds::BTN_B)) wingGrown = touchByHand = false, eatB = true;
+      if (!(now & n3ds::BTN_B)) eatB = false;
+      if (wingGrown && lastPlace.used != n3ds::L_WING) wingGrown = false;  // the layout changed under it
+    }
+    core->setButtons((held | padHeld | scripted) & ~(eatB ? n3ds::BTN_B : 0u));
     const float dead = 0.15f;
     core->setStick(std::fabs(leftX) > dead ? leftX : 0, std::fabs(leftY) > dead ? leftY : 0);
 
@@ -633,7 +656,7 @@ extern "C" int pd_n3ds_run(const char* rom, const char* root, int limit, const c
     SDL_RenderSetLogicalSize(renderer, 0, 0);
     SDL_RenderSetIntegerScale(renderer, SDL_FALSE);
     SDL_GetRendererOutputSize(renderer, &outW, &outH);
-    lastPlace = n3ds::place(*lay, outW, outH, swapped, touchByHand || stylusShown);
+    lastPlace = n3ds::place(*lay, outW, outH, swapped, touchByHand || stylusShown || wingGrown);
     SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
     SDL_RenderClear(renderer);
     // The wing layouts' panels (the companion's party and trainer), read again about once a second, under the screens

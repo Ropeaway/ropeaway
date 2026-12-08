@@ -97,7 +97,8 @@ inline Placement place(int layout, int ow, int oh, bool swapped, bool touchWante
     case L_WING: {
       // The top screen centred, the touch screen filling the right wing level with its bottom, the party in the left
       // wing and the trainer's facts over the touch screen. SWAP SCREENS: the touch screen in the middle, as large as
-      // the top screen's room lets it, and the top screen in the wing.
+      // the top screen's room lets it, and the top screen in the wing. touchWanted (a tap on the touch screen in its
+      // wing, L2, the stylus): the touch screen grows over everything, dimmed under it, until a tap outside it.
       const int wing = std::min(winged.x, ow - winged.x - winged.w);
       const DsBox touch = touch_fit(winged.x + winged.w, winged.y, wing, winged.h, false);
       const DsBox inWing{touch.x, winged.y + winged.h - touch.h, touch.w, touch.h};
@@ -113,6 +114,7 @@ inline Placement place(int layout, int ow, int oh, bool swapped, bool touchWante
       p.panel[0] = {0, 0, winged.x, oh};
       const int under = swapped ? p.top.y : p.touch.y;
       if (under >= oh / 4) p.panel[1] = {winged.x + winged.w, 0, ow - winged.x - winged.w, under};
+      if (touchWanted && !swapped) p.touch = floating(ow, oh), p.touchFloats = true;
       break;
     }
     case L_WINGS:
