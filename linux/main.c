@@ -4196,7 +4196,7 @@ extern void (*pd_n3ds_device_event)(const SDL_Event *);
 extern bool (*pd_n3ds_host_event)(const SDL_Event *);
 extern void (*pd_n3ds_present)(void);
 extern void (*pd_n3ds_point)(float, float, float *, float *);
-extern int pd_n3ds_xbox_layout;
+extern int pd_n3ds_xbox_layout, pd_n3ds_wing_room;
 extern unsigned (*pd_n3ds_host_actions)(void);
 extern bool (*pd_n3ds_docked)(void);
 extern int pd_n3ds_ff_speed, pd_n3ds_shader, pd_n3ds_colors;
@@ -6345,6 +6345,7 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
       uiSizeDocked = st.uiSizeDocked;
       tvSafe = st.tvSafe;
       pd_n3ds_docked = docked_hook;
+      pd_n3ds_wing_room = st.wingRoom; // WING ROOM: TOUCH IN WING's top screen size
       pd_n3ds_ff_speed = st.ffSpeed; // FF SPEED
       pd_n3ds_shader = st.shader;    // SHADER, COLORS and PRESET (a game's own LOOK wins)
       pd_n3ds_colors = st.colors;

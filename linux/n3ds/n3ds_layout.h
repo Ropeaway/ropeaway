@@ -79,7 +79,12 @@ inline DsBox winged_top(int ow, int oh, int num, int den) {
 enum TouchGrow { GROW_OVER = 0, GROW_BESIDE = 1, GROW_COUNT = 2 };
 inline const char* touch_grow_name(int grow) { return grow == GROW_BESIDE ? "BESIDE THE GAME" : "OVER THE GAME"; }
 
-inline Placement place(int layout, int ow, int oh, bool swapped, bool touchWanted, int grow = GROW_OVER) {
+// room: WING ROOM (ds_layout.h's DS_WING_ROOM_*), for TOUCH IN WING only: GAME FIRST gives the top screen WINGS'
+// size (wings a tenth of its width, the touch screen small in one until a tap grows it), BALANCED and WINGS FIRST
+// wings a quarter (the touch screen readable in its wing), AUTO GAME FIRST when that top screen fills four fifths of
+// the height (1920 x 1080 and 1920 x 1200 both), else BALANCED.
+inline Placement place(int layout, int ow, int oh, bool swapped, bool touchWanted, int grow = GROW_OVER,
+                       int room = DS_WING_ROOM_BALANCED) {
   using namespace detail;
   Placement p;
   p.used = std::clamp(layout, 0, L_COUNT - 1);
@@ -94,7 +99,13 @@ inline Placement place(int layout, int ow, int oh, bool swapped, bool touchWante
   // Fallbacks: TOUCH IN WING without wings a quarter of the top screen's width is PICTURE IN PICTURE, WINGS without
   // wings a tenth is ONE SCREEN.
   DsBox winged;
-  if (p.used == L_WING && !(winged = winged_top(ow, oh, 1, 4)).shown()) p.used = L_PIP;
+  if (p.used == L_WING) {
+    const DsBox gameFirst = winged_top(ow, oh, 1, 10);
+    const bool big = room == DS_WING_ROOM_GAME_FIRST ||
+                     (room == DS_WING_ROOM_AUTO && gameFirst.shown() && gameFirst.h * 5 >= oh * 4);
+    winged = big && gameFirst.shown() ? gameFirst : winged_top(ow, oh, 1, 4);
+    if (!winged.shown()) p.used = L_PIP;
+  }
   if (p.used == L_WINGS && !(winged = winged_top(ow, oh, 1, 10)).shown()) p.used = L_ONE;
   if (p.used == L_SIDE && oh > ow) p.used = L_STACKED;
   switch (p.used) {
