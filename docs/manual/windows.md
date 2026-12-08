@@ -1714,7 +1714,10 @@ Escape or the Guide button closes the game and brings back the game list.
 
 ### Where the screens go
 
-The 3DS has its own six layouts, kept in `DATA\n3ds-settings.ini`:
+The 3DS has its own eight layouts, kept in `DATA\n3ds-settings.ini`. Pick one
+with `3DS LAYOUT` in the game list's `SETTINGS` (`3DS LAYOUT ON TV` while
+docked), which shows each as a small picture of the window, or change it in the
+game (below):
 
 | Layout | What you see |
 | --- | --- |
@@ -1724,14 +1727,25 @@ The 3DS has its own six layouts, kept in `DATA\n3ds-settings.ini`:
 | `LARGE + SMALL` | The top screen large, the touch screen small beside it. |
 | `STACKED` | The touch screen under the top one, as on the 3DS. |
 | `SIDE BY SIDE` | The two screens next to each other, the same height. |
+| `TOUCH IN WING` | The top screen in the middle, with a wing on each side. The touch screen sits in the right wing, level with the top screen's bottom; the left wing shows your party, and the right wing your trainer's facts above the touch screen. A window too narrow for the wings gets `PICTURE IN PICTURE`. |
+| `WINGS` | `ONE SCREEN` in the middle, your party in the left wing and your trainer's facts in the right. The touch screen comes in over everything when you want it. A window with no room for wings gets `ONE SCREEN`. |
+
+In `TOUCH IN WING` and `WINGS` the top screen stays centred: on a 1920 x 1080 or
+1920 x 1200 screen `WINGS` shows it four times the 3DS's size and `TOUCH IN WING`
+three times, so the touch screen in its wing is 360 pixels across. The party and
+facts come from the companion, so they show in the games it reads (X, Y, Omega
+Ruby, Alpha Sapphire, Sun, Moon, Ultra Sun, Ultra Moon and their hacks) and are
+read again about once a second; in other games the wings stay empty.
 
 To change it, tap R3 (V on a keyboard) for the next layout, or hold SELECT
 (Backspace) and press RT or LT (Space or Tab) for the next or the one before.
 The `DS LAYOUT` and `DS LAYOUT BACK` hotkeys do the same.
 
 `SWAP SCREENS` (RT, Space, or SELECT + R3) trades the two screens' places: in
-`ONE SCREEN` you then see the touch screen alone, and in `PICTURE IN PICTURE`
-and `LARGE + SMALL` the touch screen becomes the large one. LT (Tab) brings the
+`ONE SCREEN` you then see the touch screen alone, in `PICTURE IN PICTURE`
+and `LARGE + SMALL` the touch screen becomes the large one, in `TOUCH IN WING`
+the touch screen moves to the middle and the top screen into the wing, and in
+`WINGS` the touch screen comes in over the game. LT (Tab) brings the
 touch screen in over the top one, and out again, in `ONE SCREEN` and
 `PICTURE IN PICTURE`.
 

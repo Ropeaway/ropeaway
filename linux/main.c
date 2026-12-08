@@ -8664,6 +8664,12 @@ static int menu_pick_keys(const char *title, const char *hint, const char *const
   }
   return -1;
 }
+#ifdef POCKET_N3DS
+/* 3DS LAYOUT (n3ds/n3ds_frontend.cpp): its drawings, and the pick in DATA/n3ds-settings.ini (docked: the TV's own). */
+extern const struct pd_layout_option *pd_n3ds_layouts(int *count);
+extern int pd_n3ds_layout_load(const char *root, bool docked);
+extern bool pd_n3ds_layout_save(const char *root, int layout, bool docked);
+#endif
 #ifdef POCKET_DS
 extern const struct pd_layout_option *pd_ds_layouts(int *count);
 extern int pd_ds_layout_load(const char *root, bool docked); // docked: DOCKED's own pick
@@ -9486,6 +9492,7 @@ enum {
   ROW_CHALLENGES,
   ROW_MY_LOOK,
   ROW_CUSTOMIZE,
+  ROW_N3DS,
   ROW_BEZEL_SLOT0 = 80,
   ROW_PAD_RESET,
   ROW_KEY_RESET,
@@ -10294,6 +10301,15 @@ static int settings_page(bool *foldersChanged) {
         ROW(ROW_DS_SIDE, "DS WING SIDE\tTOUCH %s", dsWingLeft ? "LEFT" : "RIGHT");
         ROW(ROW_DS_POPOUT, "TOUCH WINDOW\t%s", dsPopout ? "ON" : "OFF");
       }
+#ifdef POCKET_N3DS
+      {
+        int n3dsCount = 0;
+        const struct pd_layout_option *n3dsLayouts = pd_n3ds_layouts(&n3dsCount);
+        int l = pd_n3ds_layout_load(root, docked_now());
+        ROW(ROW_N3DS, "%s\t%s", docked_now() ? "3DS LAYOUT ON TV" : "3DS LAYOUT",
+            n3dsLayouts[l >= 0 && l < n3dsCount ? l : 0].name);
+      }
+#endif
       ROW(ROW_DISPLAY, "DISPLAY OPTIONS" PD_MENU_PAGE);
       ROW(ROW_SCREEN_LAYOUT, "LAYOUT" PD_MENU_PAGE);
       ROW(0, PD_MENU_GROUP "LIBRARY");
@@ -10530,6 +10546,18 @@ static int settings_page(bool *foldersChanged) {
       int l = layout_pick("DS LAYOUT", dsLayouts, dsCount, dsLayout);
       if (l >= 0 && !pd_ds_layout_save(root, l, docked_now()))
         notice("Couldn't save DS LAYOUT");
+    }
+#endif
+      save = false;
+      break;
+    case ROW_N3DS:
+#ifdef POCKET_N3DS
+    {
+      int n3dsCount = 0;
+      const struct pd_layout_option *n3dsLayouts = pd_n3ds_layouts(&n3dsCount);
+      int l = layout_pick("3DS LAYOUT", n3dsLayouts, n3dsCount, pd_n3ds_layout_load(root, docked_now()));
+      if (l >= 0 && !pd_n3ds_layout_save(root, l, docked_now()))
+        notice("Couldn't save 3DS LAYOUT");
     }
 #endif
       save = false;

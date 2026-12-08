@@ -4,6 +4,7 @@
 
 #include <algorithm>
 #include <cstdio>
+#include <string>
 #include <vector>
 
 #include "companion.h"
@@ -18,6 +19,10 @@ extern "C" {
 extern int pd_ds_ui_size, pd_ds_ui_size_docked, pd_ds_theme;
 extern bool pd_ds_dark;
 }
+
+// dsperate/frontend.cpp: the DS wings' party panel, which the 3DS wings draw the same way.
+pd_snapshot ds_party_snapshot(const DsCompanion&);
+bool ds_party_icon(pd_canvas*, const DsMon&, const std::vector<std::vector<uint32_t>>&, int x, int y, bool faded);
 
 namespace n3ds {
 namespace {
@@ -93,9 +98,64 @@ class Gen6Companion final : public Companion {
     ds_set_kalos(nullptr);
     pd_ds_types = previousTypes_;
     if (ui_) SDL_DestroyTexture(ui_);
+    for (SDL_Texture* t : wingTex_)
+      if (t) SDL_DestroyTexture(t);
   }
 
   void open(const ReadMemory& read) override {
+    sample(read);
+    std::fprintf(stderr, "3DS companion: %s, %zu in the party, %zu items, zone %d\n", snap_.valid ? "read" : "no read",
+                 snap_.party.size(), snap_.bag.size(), zone_);
+  }
+  void refresh(const ReadMemory& read) override { sample(read); }
+
+  void drawWing(SDL_Renderer* r, const SDL_Rect& box, int which, int oh) override {
+    if (which < 0 || which > 1 || box.w < 64 || box.h < 64) return;
+    // As the DS wings: one scale for both (from the wing's width and the window's height), 150 canvas pixels across at
+    // least so the party's names fit.
+    const int scale = std::max(1, std::min(box.w / 150, oh / 300));
+    const int w = std::min(WING_W, box.w / scale), h = std::min(WING_H, box.h / scale);
+    SDL_Texture*& tex = wingTex_[which];
+    if (!tex) tex = SDL_CreateTexture(r, SDL_PIXELFORMAT_RGB888, SDL_TEXTUREACCESS_STREAMING, WING_W, WING_H);
+    if (!tex) return;
+    if (wingPixels_.size() < size_t(WING_W) * WING_H) wingPixels_.resize(size_t(WING_W) * WING_H);
+    pd_canvas c;
+    pd_canvas_init(&c, w, h, wingPixels_.data());
+    pd_fill(&c, 0, 0, w, h, 0x000000);
+    if (which == 0) {
+      const pd_snapshot hs = ds_party_snapshot(snap_);
+      struct Ctx {
+        const DsCompanion* s;
+        const std::vector<std::vector<uint32_t>>* art;
+      } ctx{&snap_, &icons_};
+      pd_ui_party_panel_icons(&c, nullptr, &hs, [](pd_canvas* c, void* data, int slot, int x, int y, bool fainted) {
+        const auto& ctx = *static_cast<Ctx*>(data);
+        return ds_party_icon(c, ctx.s->party[size_t(slot)], *ctx.art, x, y, fainted);
+      }, &ctx);
+    } else {
+      std::vector<std::string> rows;
+      rows.push_back(std::string("GAME\t") + (title_ ? title_ : "-"));
+      if (!snap_.valid) {
+        rows.push_back("WAITING\tFor the game's save");
+      } else {
+        rows.push_back("TRAINER\t" + snap_.trainer);
+        rows.push_back("PLACE\t" + place_);
+        rows.push_back("PARTY\t" + std::to_string(snap_.party.size()));
+        rows.push_back("BAG\t" + std::to_string(snap_.bag.size()) + " ITEMS");
+      }
+      std::vector<const char*> list;
+      for (const auto& row : rows) list.push_back(row.c_str());
+      pd_ui_facts_panel(&c, "TRAINER", list.data(), int(list.size()));
+    }
+    const SDL_Rect src{0, 0, w, h};
+    SDL_UpdateTexture(tex, &src, wingPixels_.data(), w * 4);
+    const SDL_Rect dst{box.x + (box.w - w * scale) / 2, box.y + (box.h - h * scale) / 2, w * scale, h * scale};
+    SDL_RenderCopy(r, tex, &src, &dst);
+  }
+
+ private:
+  static constexpr int WING_W = 512, WING_H = 1024;
+  void sample(const ReadMemory& read) {
     const Gen6Sample s = gen6_read(config_, read);
     // The names come in the save's language: the cart's tables are read again when it's another (or not yet read).
     if (s.valid && (!tables_.ok() || s.language != language_)) {
@@ -110,9 +170,10 @@ class Gen6Companion final : public Companion {
     snap_ = tables_.ok() ? as_snapshot(s, tables_) : DsCompanion{};
     place_ = s.zone >= 0 && size_t(s.zone) < tables_.zonePlaces.size() && tables_.zonePlaces[size_t(s.zone)] < tables_.places.size()
                  ? tables_.places[tables_.zonePlaces[size_t(s.zone)]] : std::string("-");
-    std::fprintf(stderr, "3DS companion: %s, %zu in the party, %zu items, zone %d\n", s.valid ? "read" : "no read",
-                 s.party.size(), s.bag.size(), s.zone);
+    zone_ = s.zone;
   }
+
+ public:
 
   bool control(uint32_t pressed) override {
     // The 3DS buttons to the shell's (libretro's joypad numbers).
@@ -173,6 +234,9 @@ class Gen6Companion final : public Companion {
   DsMapArt map_;
   std::vector<std::vector<uint32_t>> icons_;
   SDL_Texture* ui_ = nullptr;
+  SDL_Texture* wingTex_[2] = {nullptr, nullptr};
+  std::vector<uint32_t> wingPixels_;
+  int zone_ = -1;
   int w_ = 0, h_ = 0;
   std::vector<uint32_t> pixels_;
 };

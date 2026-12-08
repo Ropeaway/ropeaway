@@ -33,6 +33,7 @@
 
 extern "C" {
 #include "pd_canvas.h"
+#include "pd_layout_pick.h"
 #include "pd_png.h"
 }
 
@@ -366,6 +367,7 @@ extern "C" int pd_n3ds_run(const char* rom, const char* root, int limit, const c
   auto setSpeed = [&]() { core->setSpeed(fastForward ? pd_n3ds_ff_speed : 100); };
   int frame = 0;
   n3ds::Placement lastPlace{};
+  int wingReadAt = -1;  // the frame the wings' party was last read
   int outW = 0, outH = 0;
   auto lastFps = std::chrono::steady_clock::now();
 
@@ -634,6 +636,18 @@ extern "C" int pd_n3ds_run(const char* rom, const char* root, int limit, const c
     lastPlace = n3ds::place(*lay, outW, outH, swapped, touchByHand || stylusShown);
     SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
     SDL_RenderClear(renderer);
+    // The wing layouts' panels (the companion's party and trainer), read again about once a second, under the screens
+    // and under a floating touch screen's dim.
+    if (companion && (lastPlace.panel[0].shown() || lastPlace.panel[1].shown())) {
+      if (frame - wingReadAt >= 60 || wingReadAt < 0) {
+        companion->refresh([&](uint32_t addr, void* out, uint32_t size) { return core->read(addr, out, size); });
+        wingReadAt = frame;
+      }
+      for (int i = 0; i < 2; i++) {
+        const DsBox& b = lastPlace.panel[i];
+        if (b.shown()) companion->drawWing(renderer, SDL_Rect{b.x, b.y, b.w, b.h}, i, outH);
+      }
+    }
     // The large screen first, then the small one (framed when it sits inside the large one's picture, over a dim
     // when it floats).
     const bool touchFirst = swapped && (lastPlace.used == n3ds::L_PIP || lastPlace.used == n3ds::L_LARGE);
@@ -728,4 +742,44 @@ extern "C" bool pd_n3ds_save_paths(const char* rom, const char* root, char* fold
   std::snprintf(folder, folderSize, "%s", n3ds::utf8(n3ds::save_folder(user, header.titleId)).c_str());
   std::snprintf(format, formatSize, "%s", n3ds::utf8(n3ds::save_metadata(user, header.titleId)).c_str());
   return true;
+}
+
+// 3DS LAYOUT's drawings for the host's Settings picker (pd_layout_pick.h): each layout placed by place() on a 16:9
+// screen, ONE SCREEN and WINGS with the touch screen floated in over the dimmed game, as they show when it's asked for.
+extern "C" const pd_layout_option* pd_n3ds_layouts(int* count) {
+  static pd_layout_option options[n3ds::L_COUNT];
+  static bool made = false;
+  *count = n3ds::L_COUNT;
+  if (made) return options;
+  made = true;
+  const int ow = 1280, oh = 720;
+  const auto box = [&](const DsBox& b, int part) {
+    pd_layout_box r;
+    r.x = short(b.x * 1000 / ow), r.y = short(b.y * 1000 / oh), r.w = short(b.w * 1000 / ow), r.h = short(b.h * 1000 / oh);
+    r.part = (unsigned char)part;
+    return r;
+  };
+  for (int l = 0; l < n3ds::L_COUNT; l++) {
+    const n3ds::Placement p = n3ds::place(l, ow, oh, false, l == n3ds::L_ONE || l == n3ds::L_WINGS);
+    pd_layout_option& o = options[l];
+    o.name = n3ds::layout_name(l);
+    o.original = l != n3ds::L_WING && l != n3ds::L_WINGS;  // the wing layouts are this build's
+    o.boxCount = 0;
+    for (const DsBox& panel : p.panel)
+      if (panel.shown()) o.box[o.boxCount++] = box(panel, PD_PART_PANEL);
+    if (p.top.shown()) o.box[o.boxCount++] = box(p.top, p.touchFloats ? PD_PART_DIM : PD_PART_GAME);
+    if (p.touch.shown()) o.box[o.boxCount++] = box(p.touch, PD_PART_TOUCH);
+  }
+  return options;
+}
+// The pick in DATA/n3ds-settings.ini; docked: DOCKED's own (docked.h), else the handheld one.
+extern "C" int pd_n3ds_layout_load(const char* root, bool docked) {
+  const Prefs p = load_prefs(fs::u8path(root) / "n3ds-settings.ini");
+  return docked ? p.dockedLayout : p.layout;
+}
+extern "C" bool pd_n3ds_layout_save(const char* root, int layout, bool docked) {
+  const fs::path path = fs::u8path(root) / "n3ds-settings.ini";
+  Prefs p = load_prefs(path);
+  (docked ? p.dockedLayout : p.layout) = std::clamp(layout, 0, n3ds::L_COUNT - 1);
+  return save_prefs(path, p);
 }

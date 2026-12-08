@@ -1,9 +1,10 @@
 // GPL-3.0. 3DS LAYOUT for the desktop host's 3DS games: where the top screen (400 x 240) and the touch screen
 // (320 x 240) go in the window, in output pixels. The DS layouts' shapes (ds_layout.h, whose boxes and fit it uses) for
-// the 3DS's own sizes; the wing layouts come with the 3DS companion. Pure, so test_layout.cpp checks every layout on
-// every window shape.
+// the 3DS's own sizes, the wing layouts (TOUCH IN WING, WINGS) with the 3DS companion's panels beside the top screen.
+// Pure, so test_layout.cpp checks every layout on every window shape.
 #pragma once
 #include <algorithm>
+#include <cstdint>
 
 #include "../dsperate/ds_layout.h"
 
@@ -12,11 +13,11 @@ namespace n3ds {
 constexpr int LAYOUT_TOP_W = 400, LAYOUT_TOP_H = 240, LAYOUT_TOUCH_W = 320, LAYOUT_TOUCH_H = 240;
 
 // Saved by number in n3ds-settings.ini (layout=N): append new layouts, never renumber.
-enum Layout { L_BOTH = 0, L_ONE = 1, L_PIP = 2, L_LARGE = 3, L_STACKED = 4, L_SIDE = 5, L_COUNT = 6 };
+enum Layout { L_BOTH = 0, L_ONE = 1, L_PIP = 2, L_LARGE = 3, L_STACKED = 4, L_SIDE = 5, L_WING = 6, L_WINGS = 7, L_COUNT = 8 };
 
 inline const char* layout_name(int layout) {
   static const char* const names[] = {"BOTH SCREENS", "ONE SCREEN", "PICTURE IN PICTURE", "LARGE + SMALL", "STACKED",
-                                      "SIDE BY SIDE"};
+                                      "SIDE BY SIDE", "TOUCH IN WING", "WINGS"};
   return names[std::clamp(layout, 0, L_COUNT - 1)];
 }
 
@@ -25,6 +26,8 @@ struct Placement {
   bool touchFloats = false;  // the touch screen sits over the dimmed top screen
   bool inset = false;        // the small screen sits inside the large one's picture (framed)
   int used = L_BOTH;         // the layout drawn, after a fallback
+  // The companion's panels in the wings (TOUCH IN WING, WINGS): panel[0] the party, panel[1] the trainer's facts.
+  DsBox panel[2];
 };
 
 namespace detail {
@@ -50,11 +53,28 @@ inline void side(int ow, int oh, Placement& p) {
   p.top = {both.x, both.y, tw, both.h};
   p.touch = {both.x + tw, both.y, both.w - tw, both.h};
 }
+// The top screen centred with a wing on each side at least `num / den` of its width: the largest whole scale from 3x
+// up that leaves them, else (a small window) as large as fits, whatever the scale. Zero size: no room (a wing under
+// 96 pixels, or a top screen under its own size).
+// The 3DS's top screen is wide (5:3), so on a 16:9 screen the wings take room from its height: WINGS asks a tenth a side
+// (4x on 1920 x 1080 and 1920 x 1200, wings of 160), TOUCH IN WING a quarter (3x on those, the touch screen 360 across).
+inline DsBox winged_top(int ow, int oh, int num, int den) {
+  const auto roomy = [&](int w) { return (ow - w) / 2 * den >= w * num && (ow - w) / 2 >= 96; };
+  for (int s = std::min(ow / LAYOUT_TOP_W, oh / LAYOUT_TOP_H); s >= 3; s--) {
+    const int w = LAYOUT_TOP_W * s, h = LAYOUT_TOP_H * s;
+    if (roomy(w)) return {(ow - w) / 2, (oh - h) / 2, w, h};
+  }
+  int w = std::min(oh * LAYOUT_TOP_W / LAYOUT_TOP_H, int(int64_t(ow) * den / (den + 2 * num)));
+  if (w < LAYOUT_TOP_W || !roomy(w)) return {};
+  const int h = w * LAYOUT_TOP_H / LAYOUT_TOP_W;
+  return {(ow - w) / 2, (oh - h) / 2, w, h};
+}
 }  // namespace detail
 
 // layout: the player's pick. swapped: SWAP SCREENS (ONE SCREEN shows the touch screen, PICTURE IN PICTURE and
-// LARGE + SMALL make it the large one, the two-screen layouts trade places). touchWanted: the touch screen was asked
-// for (by hand, or the controller's stylus is out), which floats it over a ONE SCREEN game.
+// LARGE + SMALL make it the large one, the two-screen layouts trade places, WINGS floats the touch screen in).
+// touchWanted: the touch screen was asked for (by hand, or the controller's stylus is out), which floats it over a
+// ONE SCREEN or WINGS game.
 inline Placement place(int layout, int ow, int oh, bool swapped, bool touchWanted) {
   using namespace detail;
   Placement p;
@@ -67,8 +87,42 @@ inline Placement place(int layout, int ow, int oh, bool swapped, bool touchWante
     side(ow, oh, b);
     p.used = a.top.w >= b.top.w ? L_STACKED : L_SIDE;
   }
+  // Fallbacks: TOUCH IN WING without wings a quarter of the top screen's width is PICTURE IN PICTURE, WINGS without
+  // wings a tenth is ONE SCREEN.
+  DsBox winged;
+  if (p.used == L_WING && !(winged = winged_top(ow, oh, 1, 4)).shown()) p.used = L_PIP;
+  if (p.used == L_WINGS && !(winged = winged_top(ow, oh, 1, 10)).shown()) p.used = L_ONE;
   if (p.used == L_SIDE && oh > ow) p.used = L_STACKED;
   switch (p.used) {
+    case L_WING: {
+      // The top screen centred, the touch screen filling the right wing level with its bottom, the party in the left
+      // wing and the trainer's facts over the touch screen. SWAP SCREENS: the touch screen in the middle, as large as
+      // the top screen's room lets it, and the top screen in the wing.
+      const int wing = std::min(winged.x, ow - winged.x - winged.w);
+      const DsBox touch = touch_fit(winged.x + winged.w, winged.y, wing, winged.h, false);
+      const DsBox inWing{touch.x, winged.y + winged.h - touch.h, touch.w, touch.h};
+      if (swapped) {
+        p.touch = touch_fit(winged.x, winged.y, winged.w, winged.h, false);
+        const DsBox small = top_fit(winged.x + winged.w, 0, wing, oh, false);
+        p.top = {small.x, winged.y + winged.h - small.h, small.w, small.h};
+      } else {
+        p.top = winged;
+        p.touch = inWing;
+      }
+      // The panels: the left wing whole, the right one over the small screen when that leaves a quarter of the height.
+      p.panel[0] = {0, 0, winged.x, oh};
+      const int under = swapped ? p.top.y : p.touch.y;
+      if (under >= oh / 4) p.panel[1] = {winged.x + winged.w, 0, ow - winged.x - winged.w, under};
+      break;
+    }
+    case L_WINGS:
+      // ONE SCREEN with the companion's panels in both wings; the touch screen floats in over everything when it's
+      // wanted (or SWAP SCREENS asks for it).
+      p.top = winged;
+      p.panel[0] = {0, 0, winged.x, oh};
+      p.panel[1] = {winged.x + winged.w, 0, ow - winged.x - winged.w, oh};
+      if (touchWanted || swapped) p.touch = floating(ow, oh), p.touchFloats = true;
+      break;
     case L_ONE:
       if (swapped) {
         p.touch = touch_fit(0, 0, ow, oh);
