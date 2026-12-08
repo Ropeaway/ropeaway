@@ -145,6 +145,7 @@ bool atomic_file(const fs::path& path, const uint8_t* data, size_t size) {
 // DATA/n3ds-settings.ini: 3DS LAYOUT, handheld and DOCKED (the TV's own pick, docked.h).
 struct Prefs {
   int layout = n3ds::L_BOTH, dockedLayout = n3ds::L_ONE;
+  int touchGrow = n3ds::GROW_OVER;  // TOUCH GROWS
 };
 Prefs load_prefs(const fs::path& path) {
   Prefs p;
@@ -153,12 +154,14 @@ Prefs load_prefs(const fs::path& path) {
     int v = -1;
     if (std::sscanf(line.c_str(), "layout=%d", &v) == 1 && v >= 0 && v < n3ds::L_COUNT) p.layout = v;
     else if (std::sscanf(line.c_str(), "dockedlayout=%d", &v) == 1 && v >= 0 && v < n3ds::L_COUNT) p.dockedLayout = v;
+    else if (std::sscanf(line.c_str(), "touchgrow=%d", &v) == 1 && v >= 0 && v < n3ds::GROW_COUNT) p.touchGrow = v;
   }
   return p;
 }
 bool save_prefs(const fs::path& path, const Prefs& p) {
   const std::string text = "# 3DS preferences\nlayout=" + std::to_string(p.layout) +
-                           "\ndockedlayout=" + std::to_string(p.dockedLayout) + "\n";
+                           "\ndockedlayout=" + std::to_string(p.dockedLayout) +
+                           "\ntouchgrow=" + std::to_string(p.touchGrow) + "\n";
   return atomic_file(path, reinterpret_cast<const uint8_t*>(text.data()), text.size());
 }
 
@@ -350,7 +353,7 @@ extern "C" int pd_n3ds_run(const char* rom, const char* root, int limit, const c
   bool swapped = false, touchByHand = false, fastForward = false, muted = false;
   // TOUCH IN WING: a tap on the touch screen in its wing grows it over the game (that tap doesn't reach the game); a
   // tap outside it, or B, puts it back (neither reaches the game either).
-  bool wingGrown = false, eatB = false;
+  bool wingGrown = false, eatB = false, lastWanted = false;
   bool r3Down = false, r3Edge = false, r3Stylus = false;
   pocket_stylus stylus{};
   uint32_t stylusTick = SDL_GetTicks();
@@ -462,11 +465,11 @@ extern "C" int pd_n3ds_run(const char* rom, const char* root, int limit, const c
           if (pd_n3ds_point) pd_n3ds_point(nx, ny, &px, &py);
           if (e.type == SDL_MOUSEBUTTONDOWN && lastPlace.used == n3ds::L_WING && !swapped) {
             const bool on = lastPlace.touch.contains(int(px), int(py));
-            if (!lastPlace.touchFloats && on) {
+            if (!lastWanted && on) {
               wingGrown = true, mouseDown = false;
               break;
             }
-            if (lastPlace.touchFloats && !on) {
+            if (lastWanted && !on) {
               wingGrown = touchByHand = false, mouseDown = false;
               break;
             }
@@ -656,7 +659,8 @@ extern "C" int pd_n3ds_run(const char* rom, const char* root, int limit, const c
     SDL_RenderSetLogicalSize(renderer, 0, 0);
     SDL_RenderSetIntegerScale(renderer, SDL_FALSE);
     SDL_GetRendererOutputSize(renderer, &outW, &outH);
-    lastPlace = n3ds::place(*lay, outW, outH, swapped, touchByHand || stylusShown || wingGrown);
+    lastWanted = touchByHand || stylusShown || wingGrown;
+    lastPlace = n3ds::place(*lay, outW, outH, swapped, lastWanted, prefs.touchGrow);
     SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
     SDL_RenderClear(renderer);
     // The wing layouts' panels (the companion's party and trainer), read again about once a second, under the screens
@@ -804,5 +808,15 @@ extern "C" bool pd_n3ds_layout_save(const char* root, int layout, bool docked) {
   const fs::path path = fs::u8path(root) / "n3ds-settings.ini";
   Prefs p = load_prefs(path);
   (docked ? p.dockedLayout : p.layout) = std::clamp(layout, 0, n3ds::L_COUNT - 1);
+  return save_prefs(path, p);
+}
+// TOUCH GROWS (Settings): how TOUCH IN WING's touch screen grows, 0 OVER THE GAME, 1 BESIDE THE GAME.
+extern "C" int pd_n3ds_touch_grow_load(const char* root) {
+  return load_prefs(fs::u8path(root) / "n3ds-settings.ini").touchGrow;
+}
+extern "C" bool pd_n3ds_touch_grow_save(const char* root, int grow) {
+  const fs::path path = fs::u8path(root) / "n3ds-settings.ini";
+  Prefs p = load_prefs(path);
+  p.touchGrow = std::clamp(grow, 0, n3ds::GROW_COUNT - 1);
   return save_prefs(path, p);
 }

@@ -8669,7 +8669,37 @@ static int menu_pick_keys(const char *title, const char *hint, const char *const
 extern const struct pd_layout_option *pd_n3ds_layouts(int *count);
 extern int pd_n3ds_layout_load(const char *root, bool docked);
 extern bool pd_n3ds_layout_save(const char *root, int layout, bool docked);
+extern int pd_n3ds_touch_grow_load(const char *root);
+extern bool pd_n3ds_touch_grow_save(const char *root, int grow);
 #endif
+#ifdef POCKET_DS
+extern int pd_ds_touch_grow_load(const char *root);
+extern bool pd_ds_touch_grow_save(const char *root, int grow);
+#endif
+/* TOUCH GROWS: how a tap grows TOUCH IN WING's touch screen, DS and 3DS alike (each keeps it in its own settings
+ * file). -1: neither kind of game is built in. */
+static int touch_grow_load(const char *root) {
+#ifdef POCKET_DS
+  return pd_ds_touch_grow_load(root);
+#elif defined(POCKET_N3DS)
+  return pd_n3ds_touch_grow_load(root);
+#else
+  (void)root;
+  return -1;
+#endif
+}
+static bool touch_grow_save(const char *root, int grow) {
+  bool ok = true;
+#ifdef POCKET_DS
+  ok = pd_ds_touch_grow_save(root, grow) && ok;
+#endif
+#ifdef POCKET_N3DS
+  ok = pd_n3ds_touch_grow_save(root, grow) && ok;
+#endif
+  (void)root;
+  (void)grow;
+  return ok;
+}
 #ifdef POCKET_DS
 extern const struct pd_layout_option *pd_ds_layouts(int *count);
 extern int pd_ds_layout_load(const char *root, bool docked); // docked: DOCKED's own pick
@@ -9493,6 +9523,7 @@ enum {
   ROW_MY_LOOK,
   ROW_CUSTOMIZE,
   ROW_N3DS,
+  ROW_TOUCH_GROW,
   ROW_BEZEL_SLOT0 = 80,
   ROW_PAD_RESET,
   ROW_KEY_RESET,
@@ -10310,6 +10341,11 @@ static int settings_page(bool *foldersChanged) {
             n3dsLayouts[l >= 0 && l < n3dsCount ? l : 0].name);
       }
 #endif
+      {
+        int grow = touch_grow_load(root);
+        if (grow >= 0)
+          ROW(ROW_TOUCH_GROW, "TOUCH GROWS\t%s", grow == 1 ? "BESIDE THE GAME" : "OVER THE GAME");
+      }
       ROW(ROW_DISPLAY, "DISPLAY OPTIONS" PD_MENU_PAGE);
       ROW(ROW_SCREEN_LAYOUT, "LAYOUT" PD_MENU_PAGE);
       ROW(0, PD_MENU_GROUP "LIBRARY");
@@ -10550,6 +10586,13 @@ static int settings_page(bool *foldersChanged) {
 #endif
       save = false;
       break;
+    case ROW_TOUCH_GROW: {
+      int grow = touch_grow_load(root);
+      if (grow >= 0 && !touch_grow_save(root, grow == 1 ? 0 : 1))
+        notice("Couldn't save TOUCH GROWS");
+      save = false;
+      break;
+    }
     case ROW_N3DS:
 #ifdef POCKET_N3DS
     {

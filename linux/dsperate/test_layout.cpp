@@ -141,5 +141,18 @@ int main(){
     }
   }
   for(int i=0;i<DSL_COUNT;i++)std::printf("%s ",ds_layout_name(i));
+  // TOUCH GROWS BESIDE THE GAME: on 1920 x 1200 the top screen 10% smaller after a party wing of 160, the touch screen
+  // larger than in its wing and beside it, on one middle line, inside the window; WING SIDE LEFT mirrors it.
+  for(int left=0;left<2;left++){
+    const DsPlacement w=ds_place(DSL_WING,1920,1200,false,false,left);
+    DsBox top,touch,party;
+    assert(ds_wing_beside(1920,1200,w.top,left,w.touch.w,top,touch,party));
+    assert(top.w==w.top.w*9/10 && touch.w>w.touch.w && party.w==160 && !ds_same_box(top,touch));
+    assert(top.x+top.w<=touch.x || touch.x+touch.w<=top.x);
+    assert(std::abs((top.y+top.h/2)-(touch.y+touch.h/2))<=1);
+    for(const DsBox& b:{top,touch,party})assert(b.x>=0 && b.y>=0 && b.x+b.w<=1920 && b.y+b.h<=1200);
+    assert(left?party.x==1920-160 && touch.x<top.x:party.x==0 && touch.x>top.x);
+  }
+  {DsBox a,b,c;assert(!ds_wing_beside(640,480,{0,0,600,450},false,400,a,b,c));}  // no larger touch screen fits
   std::puts("\nPASS DS LAYOUT placement, fallbacks and touch mapping");
 }
