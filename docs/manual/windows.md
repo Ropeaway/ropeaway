@@ -1396,7 +1396,9 @@ These rows in the companion's `SETTINGS` change how the game looks:
   `TOUCH PIECES`) follow it as well: `GAME FIRST` fills the height and
   `WINGS FIRST` takes a size off the top screen for wider panels. On a large
   screen such as 2560 x 1600, `AUTO` keeps the DS panels as roomy as on a
-  1920 x 1200 one, so your party's names fit.
+  1920 x 1200 one, so your party's names fit. A 3DS game's `TOUCH IN WING`
+  follows it too: `GAME FIRST` (and `AUTO` on most screens) shows the top
+  screen as large as in `WINGS`, with a small touch screen in its wing.
 - **`STRETCH`**: off by default. On, the game grows a little past its own shape
   (at most 5%) to fill the gaps round it.
 - **`WING LOOK`**: how large the panels beside the game are drawn. `COMPACT`
@@ -1735,8 +1737,12 @@ game (below):
 | `WINGS` | `ONE SCREEN` in the middle, your party in the left wing and your trainer's facts in the right. The touch screen comes in over everything when you want it. A window with no room for wings gets `ONE SCREEN`. |
 
 In `TOUCH IN WING` and `WINGS` the top screen stays centred: on a 1920 x 1080 or
-1920 x 1200 screen `WINGS` shows it four times the 3DS's size and `TOUCH IN WING`
-three times, so the touch screen in its wing is 360 pixels across. The party and
+1920 x 1200 screen both show it four times the 3DS's size (1600 x 960), and the
+touch screen in `TOUCH IN WING`'s wing is 160 pixels across, ready to grow with a
+tap. `WING ROOM` (`SETTINGS` > `SCREEN`) set to `BALANCED` or `WINGS FIRST`
+gives `TOUCH IN WING` wider wings instead: the top screen three times the 3DS's
+size and the touch screen 360 pixels across in its wing. `AUTO` takes the larger
+top screen whenever it fills four fifths of the height. The party and
 facts come from the companion, so they show in the games it reads (X, Y, Omega
 Ruby, Alpha Sapphire, Sun, Moon, Ultra Sun, Ultra Moon and their hacks) and are
 read again about once a second; in other games the wings stay empty.
