@@ -8249,7 +8249,10 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
       }
       if (menuOpen) {
         if (menuOpen == 4) {
-          pd_splash_draw(&canvas, PRODUCT_CREDIT,
+          static char credit[sizeof PRODUCT_CREDIT]; // the 7(b) words, unchanged, set in capitals
+          for (size_t i = 0; i < sizeof credit; i++)
+            credit[i] = (char)toupper((unsigned char)PRODUCT_CREDIT[i]);
+          pd_splash_draw_named(&canvas, PRODUCT_NAME_CAPS, credit,
                          PRODUCT_CREDIT_URL,
                          "GPL-3.0 | mGBA MPL-2.0 | B: Back");
         } else
@@ -9258,7 +9261,7 @@ static bool get_started(void) {
     switch (step) {
     case SETUP_WELCOME: {
       static const char *const rows[] = {"GET STARTED", "SKIP SETUP"};
-      pick = menu_pick_hint("WELCOME TO POKEDAISY", "A few choices to start. SETTINGS can change any of them later.",
+      pick = menu_pick_hint("WELCOME TO " PRODUCT_NAME_CAPS, "A few choices to start. SETTINGS can change any of them later.",
                             rows, 2, 0);
       if (pick == 1 || (pick < 0 && running)) {
         setup_mark_done();

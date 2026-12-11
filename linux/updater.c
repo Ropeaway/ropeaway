@@ -1,5 +1,6 @@
 /* GPL-3.0. The update check (updater.h). */
 #include "updater.h"
+#include "product.h"
 #include "http.h"
 #include <SDL.h>
 #include <ctype.h>
@@ -306,7 +307,7 @@ static int check_thread(void *unused) {
   }
   if (newer) {
     snprintf(latestVersion, sizeof latestVersion, "%s", version);
-    fprintf(stderr, "Update: PokeDaisy %s is out (this is %s)\n", latestVersion, currentVersion);
+    fprintf(stderr, "Update: " PRODUCT_NAME " %s is out (this is %s)\n", latestVersion, currentVersion);
   }
   SDL_AtomicSet(&state, newer ? UPDATER_AVAILABLE : UPDATER_CURRENT);
   return 0;
@@ -370,7 +371,7 @@ static int download_thread(void *unused) {
   }
   free(sums);
   free(zip);
-  fprintf(stderr, ok ? "Update: %s downloaded; installed when PokeDaisy closes\n" : "Update: %s download failed\n",
+  fprintf(stderr, ok ? "Update: %s downloaded; installed when " PRODUCT_NAME " closes\n" : "Update: %s download failed\n",
           latestVersion);
   SDL_AtomicSet(&state, ok ? UPDATER_READY : UPDATER_FAILED);
   return 0;
@@ -487,7 +488,7 @@ void updater_finish(void) {
   if (started) {
     CloseHandle(pi.hThread);
     CloseHandle(pi.hProcess);
-    fprintf(stderr, "Update: installing %s after PokeDaisy closes\n", latestVersion);
+    fprintf(stderr, "Update: installing %s after " PRODUCT_NAME " closes\n", latestVersion);
   }
 #endif
 }

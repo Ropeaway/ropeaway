@@ -221,6 +221,7 @@ An OLED screen doesn't light black pixels at all, so PokeDaisy can keep everythi
 
 | Area | What the fork adds |
 | --- | --- |
+| Name | The desktop program calls itself **Ropeaway** (window title, menus, `--help`, the welcome screen, its user agent), and its About box sets the PokeDaisy credit in capitals. The exe, zip and update names stay PokeDaisy until the bridge release |
 | Platforms | A Windows build of the desktop host (one zip for GBA, Game Boy and DS), Linux zips (DS too), self-updates and automatic `desktop-vX.Y.Z` pre-releases |
 | Nintendo DS | melonDS, `DS LAYOUT` (one screen, picture in picture, stacked, side by side, large + small, wings, touch pieces), `TOUCH WINDOW` (the touch screen in a window of its own, for a second monitor), touch by mouse, finger or controller, rewind, time of day and Berry Pots |
 | Companion on one screen | `COMPANION VIEW`: `BATTLE WINGS`, `WINDOW`, `SIDE PANEL`, `WINGS`, `GLASS DRAWER`, `STEP BACK`, with redesigned wing cards |

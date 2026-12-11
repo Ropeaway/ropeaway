@@ -280,11 +280,15 @@ int pd_menu_touch(struct pd_menu* m, int x, int y, bool down) {
 }
 
 void pd_splash_draw(struct pd_canvas* c, const char* line1, const char* line2, const char* line3) {
+    pd_splash_draw_named(c, "POKéDAISY", line1, line2, line3);
+}
+
+void pd_splash_draw_named(struct pd_canvas* c, const char* name, const char* line1, const char* line2,
+                          const char* line3) {
     pd_backdrop(c);
     int w = 300, h = 120;
     int x = (c->w - w) / 2, y = (c->h - h) / 2;
     int f = pd_title_box(c, x, y, w, h, PD_TITLE_FILL);
-    const char* name = "POKéDAISY";
     pd_text(c, x + (w - pd_text_width(name)) / 2, y + f + 6, name, PD_VALUE, PD_VALUE_SHADOW);
     const char* lines[3] = { line1, line2, line3 };
     for (int i = 0; i < 3; i++) {
