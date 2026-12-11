@@ -15,6 +15,7 @@
 #include <NDSCart.h>
 #include <RTC.h>
 #include <SPU.h>
+#include <SPI_Firmware.h>
 #include <Savestate.h>
 
 #include <SDL.h>
@@ -167,6 +168,9 @@ struct MelonCore final : DsCore {
     nds->RTC.SetDateTime(t.tm_year + 1900, t.tm_mon + 1, t.tm_mday, t.tm_hour, t.tm_min, t.tm_sec);
   }
 
+  int language = -1;
+  void setLanguage(int lang) override { language = lang; }
+
   bool boot(const std::string&, const std::vector<uint8_t>& rom, std::string& err) override {
     NDSArgs args;
     args.OutputSampleRate = SAMPLE_RATE;
@@ -182,6 +186,13 @@ struct MelonCore final : DsCore {
     if (!cart) { err = "not a DS ROM melonDS can run"; return false; }
     nds->SetNDSCart(std::move(cart));
     nds->Reset();
+    // The console's language in both copies of the firmware's user settings, before SetupDirectBoot copies them to RAM:
+    // Europe's Mystery Dungeon carts read the chip itself (upstream PokeDaisy 1.7.1's pk_nds_firmware_language).
+    if (language >= 0 && language <= 5)
+      for (auto& user : nds->GetFirmware().GetUserData()) {
+        user.Settings = (u16) ((user.Settings & ~7u) | (unsigned) language);
+        user.UpdateChecksum();
+      }
     nds->SetupDirectBoot("rom.nds");
     static_cast<SoftRenderer&>(nds->GPU.GetRenderer3D()).SetThreaded(false, nds->GPU);
     setClock();

@@ -48,6 +48,7 @@ extern "C" {
 #include "pd_cheats.h"
 #include "pd_romart.h"
 #include "pd_pmd.h"
+#include "ds_language.h"
 #include "../quick_menu.h"
 #include "../hud.h"
 #include "../docked.h"
@@ -707,7 +708,9 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
   }
   if(shellGame!=DsGame::Unsupported && !diamond && !boundless)shell->dexArt=ds_dex_art(bytes,shellGame);
   DsCompanion shellSnap,lastGood;bool shellOpen=false;
-  auto nds=ds_core_create();active=nds.get();
+  // The console's language (ds_language.h): a one-language cart's own, a European cart the menus'.
+  const int firmwareLanguage=ds_firmware_language(code,pd_tr_language());
+  auto nds=ds_core_create();active=nds.get();nds->setLanguage(firmwareLanguage);
   std::fprintf(stderr,"%s %s rev %d SHA1 %s, companion %s\n",nds->name(),code,revision,hex,renegade?"Renegade Platinum":diamond?"Diamond / Pearl":supported?"Platinum":origin?"Origin HeartGold":heartfelt?"HeartFelt Gold":sacred?"Sacred Gold / Storm Silver":moonBlack2?"Moon Black 2":redux?"Black 2 / White 2 Redux":unovaHack?"Blaze Black / Volt White":boundless?"Boundless Black 2":johto?"HeartGold / SoulSilver":other?"Black / White":pmd?"Mystery Dungeon: Explorers":"unsupported");
   std::deque<std::vector<uint8_t>> rewindRing;int rewindTick=0,rewindStep=0;
   std::string err;if(!nds->boot(rom,bytes,err)){std::fprintf(stderr,"DS boot failed: %s\n",err.c_str());return 1;}
@@ -746,7 +749,7 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
     }else{
       // Deserialize into a separate console: a failed load can mutate its target.
       // Keep the fresh console and the supplied battery save intact on failure.
-      auto candidate=ds_core_create();std::string problem;
+      auto candidate=ds_core_create();candidate->setLanguage(firmwareLanguage);std::string problem;
       auto data=read_file(resume);
       if(data.size()<8)std::fprintf(stderr,"DS resume ignored: truncated state; booting normally\n");
       else {

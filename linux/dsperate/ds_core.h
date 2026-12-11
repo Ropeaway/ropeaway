@@ -14,6 +14,9 @@ struct DsCore {
   virtual const char* name() const = 0;
   // A cart from its bytes, booted straight into the game (no firmware menu). path names it in the core's logs.
   virtual bool boot(const std::string& path, const std::vector<uint8_t>& rom, std::string& err) = 0;
+  // The console language the next boot's firmware carries (ds_language.h: 0 Japanese .. 5 Spanish, -1 the firmware's
+  // own English). Before boot. melonDS only: DSperate has no firmware of its own.
+  virtual void setLanguage(int language) { (void) language; }
   // Called once on the console that will run, after any resume state is in.
   virtual bool start(std::string& err) { (void) err; return true; }
   // Main RAM (0x02000000-0x023FFFFF) only: what the companion and the field read touch.

@@ -419,10 +419,11 @@ already uses. Pick `GAME FOLDERS` in the bar at the top of the game list (or
 Pick a folder on the `GAME FOLDERS` list to take it off the list again; its
 games and saves stay where they are.
 
-PokeDaisy lists the games in each of those folders and in the folders right
-inside them (so `D:\Emulation\roms` also finds `D:\Emulation\roms\gba` and
-`D:\Emulation\roms\nds`, but not a folder deeper down). `DATA\roms` and the
-folders inside it are always listed too, and folders whose name starts with a
+PokeDaisy lists the games in each of those folders and in the folders inside
+them, up to three folders down (so `D:\Emulation\roms` also finds
+`D:\Emulation\roms\gba`, `D:\Emulation\roms\nds` and
+`D:\Emulation\roms\gba\hacks\new`, but not a folder deeper than that).
+`DATA\roms` and the folders inside it are always listed too, and folders whose name starts with a
 dot are skipped. The list is kept in `DATA\roms-folders.txt`, one folder a
 line, if you'd rather write it yourself.
 
@@ -1517,6 +1518,11 @@ Nintendo DS games play on melonDS, in the same program and the same list as
 your other games, so everything above still applies. Put your `.nds` files in
 `DATA\roms` with the others, or start one straight away with
 `PokeDaisy.exe "D:\Games\My Game.nds"`. No BIOS or firmware files are needed.
+
+A DS game starts with the DS set to its language: a French, German, Italian,
+Spanish or Japanese cartridge in its own, and a European cartridge that holds
+several languages (such as Mystery Dungeon: Explorers) in the language of your
+menus (`LANGUAGE`), or English if that's one the DS doesn't have.
 
 A DS game's save sits beside the game's file, named after it without the
 `.nds` (`My Game.sav`), the way most DS emulators keep it, so a folder you sync

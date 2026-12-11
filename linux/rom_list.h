@@ -22,7 +22,7 @@ bool rom_list_playable(const char *name, bool nds);
  * archive (they're gigabytes): only a loose file is listed. */
 extern bool rom_list_n3ds;
 bool rom_list_n3ds_file(const char *name);
-/* Adds every game in FOLDER and in its folders one level down. */
+/* Adds every game in FOLDER and in its folders, up to three levels down. */
 void rom_list_scan(struct rom_list *l, const char *folder, bool nds);
 #define POCKET_FOLDERS_MAX 32
 #define POCKET_FOLDER_MAX 1024

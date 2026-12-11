@@ -431,7 +431,7 @@ Every change, one line each (a pull request that changes what the fork adds upda
   dots, the next boss and this area's catches under the map, nothing the bars already show said again, and bar
   text a size larger (a step smaller when three places wouldn't fit).
 - **Game folders and saves beside games** on the desktop host: folders picked in the app (`GAME FOLDERS`,
-  a folder browser that works with a controller) are listed with one level inside them, and their GBA / Game
+  a folder browser that works with a controller) are listed with up to three levels of folders inside them (as upstream's 1.7.1 does), and their GBA / Game
   Boy saves sit next to the game (`SAVES BESIDE GAMES`, on), so an existing emulation folder works as it is.
 - **Full screen** on the desktop host: `FULLSCREEN` (borderless) switched any time by F11, Alt+Enter, L3 + R3, the
   game menu or `SETTINGS`, remembered, and on by default the first time on a handheld's screen.
@@ -682,6 +682,8 @@ Every change, one line each (a pull request that changes what the fork adds upda
 - **DS carts in every language on the desktop**: the Spanish, German, French, Italian, Japanese and Korean Platinum,
   HeartGold, SoulSilver, Black, White, Black 2 and White 2 (and Europe's Platinum, HeartGold and SoulSilver rev 10) get
   the DS companion, the US reader on each cart's own pointers (`linux/ds_ports.h`).
+- **DS games start in the console's language on the desktop** (melonDS, as upstream's 1.7.1): a one-language cart in
+  its own, a European multi-language cart (Mystery Dungeon: Explorers) in `LANGUAGE`'s (`linux/dsperate/ds_language.h`).
 - **Sacred Gold and Storm Silver on the desktop**: Drayano's 1.05 builds are told apart from HeartGold and SoulSilver by
   their cart's layout and read their names, types and moves from the cart, as PokeDaisy 1.7.0 does. No `GUIDE`: their
   wild creatures and trainers are their own.

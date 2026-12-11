@@ -30,21 +30,22 @@ int main(void) {
   snprintf(tmpl, sizeof tmpl, "%s/pd-romlist-XXXXXX", pocket_temp_root());
   char *root = pocket_mkdtemp(tmpl);
   assert(root);
-  char roms[1200], gbaSub[1200], extra[1200], gba[1200], nds[1200], deep[1200], hidden[1200], other[1200];
+  char roms[1200], gbaSub[1200], extra[1200], gba[1200], nds[1200], deep[1200], deeper3[1200], deep4[1200],
+      hidden[1200], other[1200];
   folder(roms, sizeof roms, root, "roms");
   touch(roms, "b game.gba");
   touch(roms, "notes.txt");
   folder(gbaSub, sizeof gbaSub, roms, "hacks");
   touch(gbaSub, "A hack.GBA");
 
-  // No roms-folders.txt: DATA/roms and its subfolders, as before plus one level.
+  // No roms-folders.txt: DATA/roms and its subfolders.
   struct rom_list l = {0};
   rom_list_load(&l, root, false);
   assert(l.count == 2);
   assert(!strcmp(l.labels[0], "A hack.GBA") && !strcmp(l.labels[1], "b game.gba"));
   rom_list_free(&l);
 
-  // Another tree like D:\Emulation\roms: gba/, nds/, a folder two levels down and a hidden one.
+  // Another tree like D:\Emulation\roms: gba/, nds/, folders two, three and four levels down and a hidden one.
   folder(extra, sizeof extra, root, "Emulation roms");
   folder(gba, sizeof gba, extra, "gba");
   touch(gba, "c red.gb");
@@ -52,7 +53,11 @@ int main(void) {
   folder(nds, sizeof nds, extra, "nds");
   touch(nds, "d ds game.nds");
   folder(deep, sizeof deep, gba, "deeper");
-  touch(deep, "too deep.gba");
+  touch(deep, "two down.gba");
+  folder(deeper3, sizeof deeper3, deep, "more");
+  touch(deeper3, "three down.gba");
+  folder(deep4, sizeof deep4, deeper3, "most");
+  touch(deep4, "too deep.gba");
   folder(hidden, sizeof hidden, extra, ".stversions");
   touch(hidden, "old copy.gba");
   folder(other, sizeof other, root, "single");
@@ -66,8 +71,9 @@ int main(void) {
   fprintf(f, "\xEF\xBB\xBF# my games\r\n\r\n  \"%s\"  \r\n%s/\r\n%s\n", extra, extra, other);
   fclose(f);
   rom_list_load(&l, root, false);
-  assert(l.count == 4);
+  assert(l.count == 6);
   assert(find(&l, "c red.gb") >= 0 && find(&l, "e color.gbc") >= 0);
+  assert(find(&l, "two down.gba") >= 0 && find(&l, "three down.gba") >= 0); // up to three levels down
   assert(find(&l, "d ds game.nds") < 0 && find(&l, "too deep.gba") < 0 && find(&l, "old copy.gba") < 0);
   int red = find(&l, "c red.gb");
   char want[1300];
@@ -78,7 +84,7 @@ int main(void) {
   rom_list_free(&l);
 
   rom_list_load(&l, root, true);
-  assert(l.count == 5 && find(&l, "d ds game.nds") >= 0);
+  assert(l.count == 7 && find(&l, "d ds game.nds") >= 0);
   rom_list_free(&l);
 
   // SAVES BESIDE GAMES' name.
