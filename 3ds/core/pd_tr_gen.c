@@ -2,7 +2,7 @@
 // hand: change those and run `make -C 3ds tables`. The keys the 3DS / Linux code uses, in strcmp order (pd_tr.h).
 #include "pd_tr.h"
 
-const struct pd_tr_entry pd_tr_table[832] = {
+const struct pd_tr_entry pd_tr_table[833] = {
     { "  NONE", { "  NONE", "  AUCUN", "  KEINS", "  NESSUNO", "  NINGUNO", "  NENHUM", "  NENHUM" } },
     { "  UNAVAILABLE", { "  UNAVAILABLE", "  INDISPONIBLE", "  NICHT VERFÜGBAR", "  NON DISPONIBILE", "  NO DISPONIBLE", "  INDISPONÍVEL", "  INDISPONÍVEL" } },
     { " (WITH %s)", { " (WITH %s)", " (AVEC %s)", " (MIT %s)", " (CON %s)", " (CON %s)", " (COM %s)", " (COM %s)" } },
@@ -508,6 +508,7 @@ const struct pd_tr_entry pd_tr_table[832] = {
     { "PARTY ONLY", { "PARTY ONLY", "ÉQUIPE SEULE", "NUR TEAM", "SOLO SQUADRA", "SOLO EQUIPO", "SÓ A EQUIPE", "SÓ A EQUIPA" } },
     { "PATCH A ROM", { "PATCH A ROM", "PATCHER UNE ROM", "ROM PATCHEN", "PATCHA UNA ROM", "PARCHEAR UNA ROM", "APLICAR PATCH EM ROM", "APLICAR PATCH A ROM" } },
     { "PC", { "PC", NULL, NULL, NULL, NULL, NULL, NULL } },
+    { "PC GAMES", { "PC GAMES", "JEUX PC", "PC-SPIELE", "GIOCHI PC", "JUEGOS DE PC", "JOGOS DE PC", "JOGOS DE PC" } },
     { "PC ONLY", { "PC ONLY", "PC SEUL", "NUR PC", "SOLO PC", "SOLO PC", "SÓ O PC", "SÓ O PC" } },
     { "PEOPLE", { "PEOPLE", "GENS", "LEUTE", "PERSONE", "GENTE", "PESSOAS", "PESSOAS" } },
     { "PER HOUR", { "PER HOUR", "PAR HEURE", "PRO STUNDE", "ALL'ORA", "POR HORA", "POR HORA", "POR HORA" } },
@@ -836,4 +837,4 @@ const struct pd_tr_entry pd_tr_table[832] = {
     { "♀ ONLY", { "♀ ONLY", "♀ SEULEMENT", "NUR ♀", "SOLO ♀", "SOLO ♀", "SÓ ♀", "SÓ ♀" } },
     { "♂ ONLY", { "♂ ONLY", "♂ SEULEMENT", "NUR ♂", "SOLO ♂", "SOLO ♂", "SÓ ♂", "SÓ ♂" } },
 };
-const int pd_tr_table_count = 832;
+const int pd_tr_table_count = 833;
