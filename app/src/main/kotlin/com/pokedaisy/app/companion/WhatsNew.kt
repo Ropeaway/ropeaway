@@ -37,9 +37,23 @@ object WhatsNew {
 
     /** Newest first. */
     val RELEASES: List<Notes> by lazy {
-        listOf(hotfix("1.5.0.1", NOTES_1_5_0, "1.5.0.1 HOTFIX: turning a Samsung Galaxy sideways no longer closes the game.")) +
+        listOf(NOTES_ROPEAWAY_0_1_0, hotfix("1.5.0.1", NOTES_1_5_0, "1.5.0.1 HOTFIX: turning a Samsung Galaxy sideways no longer closes the game.")) +
             OLDER
     }
+
+    /** The first Ropeaway release: versions start again at 0.1.0 with the new name. */
+    private val NOTES_ROPEAWAY_0_1_0 = Notes(
+        "0.1.0",
+        listOf(
+            Section(
+                NEW,
+                listOf(
+                    "New name: the app is Ropeaway now, with a new icon. It is based on PokeDaisy by Lidor Itzhari.",
+                    "Updates: new versions come from github.com/Ropeaway/ropeaway and start again at 0.1.0.",
+                ),
+            ),
+        ),
+    )
 
     private val NOTES_1_5_0 = Notes(
         "1.5.0",
