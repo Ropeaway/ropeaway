@@ -127,6 +127,10 @@ android {
     }
 
     buildTypes {
+        // A test build installs beside PokeDaisy: its own package id, and the name in src/debug/res.
+        debug {
+            applicationIdSuffix = ".littleroot.dev"
+        }
         // The release build's code (not debuggable, so ART compiles it and installs the libraries' baseline profiles)
         // under the debug key, so it installs over a debug build: for timing a device (`assembleBenchmark`).
         create("benchmark") {
