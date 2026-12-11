@@ -80,8 +80,9 @@ static bool ends_with_nocase(const char *s, const char *end) {
   return n >= m && !SDL_strcasecmp(s + n - m, end);
 }
 
-/* A release asset by its file name: exactly `name`, or with windowsZip any pokedaisy*windows-x86_64.zip whatever its
- * case (PokeDaisy-1.18.2-windows-x86_64.zip; the DS experiment's zip isn't one). */
+/* A release asset by its file name: exactly `name`, or with windowsZip any ropeaway*windows-x86_64.zip or
+ * pokedaisy*windows-x86_64.zip whatever its case (Ropeaway-0.1.0-windows-x86_64.zip, PokeDaisy-1.18.2-windows-x86_64.zip;
+ * the DS experiment's zip isn't one). */
 static bool asset_url(const char *json, const char *name, bool windowsZip, char *out, size_t size) {
   for (const char *p = json; (p = strstr(p, "\"browser_download_url\"")); p++) {
     char url[1024];
@@ -91,7 +92,8 @@ static bool asset_url(const char *json, const char *name, bool windowsZip, char 
     if (!file)
       continue;
     file++;
-    bool match = windowsZip ? !SDL_strncasecmp(file, "pokedaisy", 9) && ends_with_nocase(file, "windows-x86_64.zip")
+    bool match = windowsZip ? (!SDL_strncasecmp(file, "ropeaway", 8) || !SDL_strncasecmp(file, "pokedaisy", 9)) &&
+                                  ends_with_nocase(file, "windows-x86_64.zip")
                             : !strcmp(file, name);
     if (match && safe_url(url) && strlen(url) < size) {
       strcpy(out, url);
@@ -101,15 +103,31 @@ static bool asset_url(const char *json, const char *name, bool windowsZip, char 
   return false;
 }
 
+bool updater_newer(int line, const char *version, int ownLine, const char *current) {
+  return line != ownLine ? line > ownLine : updater_compare(version, current) > 0;
+}
+
 bool updater_parse(const char *json, char *version, size_t versionSize, char *zip, size_t zipSize,
                    char *sums, size_t sumsSize, char *page, size_t pageSize) {
+  int line;
+  return updater_parse_ex(json, &line, version, versionSize, zip, zipSize, sums, sumsSize, page, pageSize);
+}
+
+bool updater_parse_ex(const char *json, int *line, char *version, size_t versionSize, char *zip, size_t zipSize,
+                      char *sums, size_t sumsSize, char *page, size_t pageSize) {
   char tag[64];
   if (!json_string(json, "tag_name", NULL, tag, sizeof tag))
     return false;
   size_t prefix = strlen(UPDATER_TAG_PREFIX);
+  *line = 1;
+  if (strncmp(tag, UPDATER_TAG_PREFIX, prefix)) {
+    prefix = strlen(UPDATER_LEGACY_TAG_PREFIX);
+    *line = 0;
+    if (strncmp(tag, UPDATER_LEGACY_TAG_PREFIX, prefix))
+      return false;
+  }
   long v[3];
-  if (strncmp(tag, UPDATER_TAG_PREFIX, prefix) || !parse_version(tag + prefix, v) ||
-      strlen(tag + prefix) >= versionSize)
+  if (!parse_version(tag + prefix, v) || strlen(tag + prefix) >= versionSize)
     return false;
   strcpy(version, tag + prefix);
   if (!json_string(json, "html_url", NULL, page, pageSize) || !safe_url(page))
@@ -143,11 +161,17 @@ static const char *object_end(const char *p) {
 
 bool updater_parse_list(const char *json, char *version, size_t versionSize, char *zip, size_t zipSize,
                         char *sums, size_t sumsSize, char *page, size_t pageSize) {
+  int line;
+  return updater_parse_list_ex(json, &line, version, versionSize, zip, zipSize, sums, sumsSize, page, pageSize);
+}
+
+bool updater_parse_list_ex(const char *json, int *line, char *version, size_t versionSize, char *zip, size_t zipSize,
+                           char *sums, size_t sumsSize, char *page, size_t pageSize) {
   const char *p = json;
   while (*p == ' ' || *p == '\t' || *p == '\r' || *p == '\n')
     p++;
-  if (*p != '[')
-    return updater_parse(json, version, versionSize, zip, zipSize, sums, sumsSize, page, pageSize); // one release
+  if (*p != '[') // one release
+    return updater_parse_ex(json, line, version, versionSize, zip, zipSize, sums, sumsSize, page, pageSize);
   bool found = false;
   while (*++p) {
     if (*p == ']')
@@ -165,10 +189,12 @@ bool updater_parse_list(const char *json, char *version, size_t versionSize, cha
     release[n] = 0;
     // A draft never reaches an unsigned-in request, but leave one out anyway.
     char v[32], z[1024], s[1024], g[1024];
+    int l;
     bool draft = strstr(release, "\"draft\":true") || strstr(release, "\"draft\": true");
-    if (!draft && updater_parse(release, v, sizeof v, z, sizeof z, s, sizeof s, g, sizeof g) &&
+    if (!draft && updater_parse_ex(release, &l, v, sizeof v, z, sizeof z, s, sizeof s, g, sizeof g) &&
         strlen(v) < versionSize && strlen(z) < zipSize && strlen(s) < sumsSize && strlen(g) < pageSize &&
-        (!found || updater_compare(v, version) > 0)) {
+        (!found || updater_newer(l, v, *line, version))) {
+      *line = l;
       strcpy(version, v);
       strcpy(zip, z);
       strcpy(sums, s);
@@ -297,9 +323,11 @@ static int check_thread(void *unused) {
   if (!json)
     json = fetch(UPDATER_API_OLD, &size);
   char version[32], skip[32];
-  bool newer = json && updater_parse_list(json, version, sizeof version, zipUrl, sizeof zipUrl, sumsUrl, sizeof sumsUrl,
-                                          pageUrl, sizeof pageUrl) &&
-               updater_compare(version, currentVersion) > 0;
+  int line = 0;
+  bool newer = json &&
+               updater_parse_list_ex(json, &line, version, sizeof version, zipUrl, sizeof zipUrl, sumsUrl,
+                                     sizeof sumsUrl, pageUrl, sizeof pageUrl) &&
+               updater_newer(line, version, UPDATER_OWN_LINE, currentVersion);
   free(json);
   if (newer) {
     skipped(skip, sizeof skip);
@@ -459,8 +487,15 @@ void updater_finish(void) {
           "if exist staging rmdir /s /q staging\r\n"
           "mkdir staging\r\n"
           "\"%%SYS%%\\tar.exe\" -xf " UPDATER_WINDOWS_ZIP " -C staging >>apply.log 2>&1 || goto failed\r\n"
-          "\"%%SYS%%\\Robocopy.exe\" \"staging\\PokeDaisy-windows-x86_64\" \"%s\" /E /XD DATA /R:5 /W:1 /NFL /NDL /NJH /NJS /NP >>apply.log 2>&1\r\n"
+          // The zip's one top folder: Ropeaway-windows-x86_64 (PokeDaisy-windows-x86_64 in desktop-v releases).
+          "set \"SRC=\"\r\n"
+          "for /d %%%%D in (staging\\*-windows-x86_64) do set \"SRC=%%%%D\"\r\n"
+          "if not defined SRC goto failed\r\n"
+          "\"%%SYS%%\\Robocopy.exe\" \"%%SRC%%\" \"%s\" /E /XD DATA /R:5 /W:1 /NFL /NDL /NJH /NJS /NP >>apply.log 2>&1\r\n"
           "if errorlevel 8 goto failed\r\n"
+          // From PokeDaisy to Ropeaway: shortcuts, Steam and launchers still start PokeDaisy.exe, so it becomes a
+          // copy of the new program (the old one would otherwise stay behind and run forever).
+          "if exist \"%s\\Ropeaway.exe\" if exist \"%s\\PokeDaisy.exe\" copy /y \"%s\\Ropeaway.exe\" \"%s\\PokeDaisy.exe\" >>apply.log 2>&1\r\n"
           "rmdir /s /q staging\r\n"
           "del " UPDATER_WINDOWS_ZIP "\r\n"
           "echo %s> installed.txt\r\n"
@@ -468,7 +503,7 @@ void updater_finish(void) {
           ":failed\r\n"
           "echo %s> failed.txt\r\n"
           "exit /b 1\r\n",
-          self, app, latestVersion, latestVersion);
+          self, app, app, app, app, app, latestVersion, latestVersion);
   fclose(f);
   char cmd[1400];
   snprintf(cmd, sizeof cmd, "cmd.exe /c \"\"%s\" %lu\"", script, (unsigned long)GetCurrentProcessId());
