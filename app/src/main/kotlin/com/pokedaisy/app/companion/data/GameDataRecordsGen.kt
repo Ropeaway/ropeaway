@@ -29,6 +29,29 @@ val POKEDEX_ADVENTURE_RED: PokedexTables by lazy {
     )
 }
 
+val POKEDEX_ADVENTURE_RED_FLAGS: DexFlags by lazy {
+    DexFlags(
+        block = DexFlagBlock.FIXED,
+        seen = 0x0203C400L,
+        caught = 0x0203C510L,
+        bytes = 272,
+    )
+}
+
+// Its GUIDE (GuideAdventureRed.kt): gTrainers moved to 0x09643114 (21 refs; Brock 10, Misty 29, ..), vanilla learnsets at
+// 0x0960DF58, gWildMonHeaders 0x08BA1D24 (14 refs), rev 0's gMapGroups.
+val GUIDE_TABLES_ADVENTURE_RED: GuideTables by lazy {
+    GUIDE_TABLES_ULTRA_VIOLET.copy(
+        trainers = 0x09643114L,
+        learnsets = 0x0960DF58L,
+        wildHeaders = 0x08BA1D24L,
+        probeTrainer = 10,
+        probeName = "Brock",
+        guide = GuideId.ADVENTURE_RED,
+        mapGroups = 0x083526A8L,
+    )
+}
+
 // ---- gamedata/gen3/records/aesthetic_red.toml ----
 
 // Every table through FireRed 1.0's literal pools (each pool word the same in all of its refs): gPokedexEntries 0x099CB7D4
@@ -55,6 +78,18 @@ val POKEDEX_AESTHETIC_RED: PokedexTables by lazy {
         flags = CFRU_DEX_FLAGS,
         nationalMagicOff = -1,
         evoLayout = EvoLayout(EvoScheme.CFRU, table = 0x0998B060L, perMon = 16),
+    )
+}
+
+// ---- gamedata/gen3/records/crown.toml ----
+
+// GuideCrown.kt: rev 0's gTrainers, learnsets and gWildMonHeaders, its own gMapGroups at 0x08711468 (the literal in
+// Overworld_GetMapHeaderByGroupAndId; rev 0's table is blanked, 43 groups).
+val GUIDE_TABLES_CROWN: GuideTables by lazy {
+    GUIDE_TABLES_ULTRA_VIOLET.copy(
+        wildHeaders = 0x083C9CB8L,
+        guide = GuideId.CROWN,
+        mapGroups = 0x08711468L,
     )
 }
 
@@ -85,6 +120,30 @@ val POKEDEX_CRYSTAL_ADVANCE_REDUX_6_12_26: PokedexTables by lazy {
     )
 }
 
+val POKEDEX_CRYSTAL_ADVANCE_REDUX_6_12_26_FLAGS: DexFlags by lazy {
+    DexFlags(
+        block = DexFlagBlock.FIXED,
+        seen = 0x0203D640L,
+        caught = 0x0203D6A4L,
+        bytes = 100,
+    )
+}
+
+// Its GUIDE (GuideCrystalAdvanceRedux6Dec26.kt): gTrainers 0x09933B9C (Falkner 21 first, 470 his rematch), learnsets
+// 0x095A6710 as {u16 move, u16 level} pairs, gWildMonHeaders 0x0904E240, rev 0's gMapGroups.
+val GUIDE_TABLES_CRYSTAL_ADVANCE_REDUX_6_12_26: GuideTables by lazy {
+    GUIDE_TABLES_ULTRA_VIOLET.copy(
+        trainers = 0x09933B9CL,
+        learnsets = 0x095A6710L,
+        learnsetPairs = true,
+        wildHeaders = 0x0904E240L,
+        probeTrainer = 21,
+        probeName = "Falkner",
+        guide = GuideId.CRYSTAL_ADVANCE_REDUX_6_12_26,
+        mapGroups = 0x083526A8L,
+    )
+}
+
 // ---- gamedata/gen3/records/dreams.toml ----
 
 // Every table through FireRed 1.0's literal pools (each pool word the same in all of its refs): gPokedexEntries 0x09B537C4,
@@ -111,6 +170,20 @@ val POKEDEX_DREAMS: PokedexTables by lazy {
         flags = CFRU_DEX_FLAGS,
         nationalMagicOff = -1,
         evoLayout = EvoLayout(EvoScheme.CFRU, table = 0x09B1956EL, perMon = 16),
+    )
+}
+
+// Its GUIDE (GuideDreams.kt): rev 0's gTrainers (FireRed's ids, its own names: Beat 414 ..), CFRU's 3-byte learnsets at
+// 0x09B451FC, gWildMonHeaders 0x088445E0 (14 refs), rev 0's gMapGroups.
+val GUIDE_TABLES_DREAMS: GuideTables by lazy {
+    GUIDE_TABLES_ULTRA_VIOLET.copy(
+        learnsets = 0x09B451FCL,
+        learnsetCfru = true,
+        wildHeaders = 0x088445E0L,
+        probeTrainer = 414,
+        probeName = "Beat",
+        guide = GuideId.DREAMS,
+        mapGroups = 0x083526A8L,
     )
 }
 
@@ -387,6 +460,54 @@ val FLASH_EMERALD_LEGACY: FlashFns by lazy {
         partyMenuSlotId = 0x0203D1F9L,
         mapHeader = 0x020374A4L,
         codeCrcs = listOf(0xBCF97BF3L, 0x8E37859EL, 0x2A2B8D7CL, 0xB6C3FB91L),
+    )
+}
+
+// ---- gamedata/gen3/records/emerald_extended_cut.toml ----
+
+// Its functions match retail's byte for byte, so each table is the literal its retail twin reads (match_sym.py on
+// pret's symbols): gPokedexEntries 0x088E1748, gMonFrontPicTable 0x0833E65C, gMonPaletteTable 0x083372A4, gSpeciesInfo
+// 0x0835D684, gAbilityNames 0x0835898F, gMonFootprintTable 0x088E482C, gEvolutionTable 0x083625D0, gTMHMLearnsets
+// 0x0835BB50; the species-to-national and Hoenn order tables (indexed past their start, so no literal) found by their
+// retail bytes at 0x0835AF36 / 0x0835B26C, sTMHMMoves 0x0898D9C4 (the copy with refs). Its GetSetPokedexFlag is
+// retail's with SaveBlock1's second seen copy at 0x3B9C (retail 0x3B24).
+val EMERALD_EXTENDED_CUT_DEX_FLAGS: DexFlags by lazy {
+    FIRERED_DEX_FLAGS.copy(
+        seenCopies = listOf(0x988L, 0x3B9CL),
+    )
+}
+
+val POKEDEX_EMERALD_EXTENDED_CUT: PokedexTables by lazy {
+    POKEDEX_EMERALD.copy(
+        entries = 0x088E1748L,
+        frontPics = 0x0833E65CL,
+        palettes = 0x083372A4L,
+        speciesInfo = 0x0835D684L,
+        speciesToNational = 0x0835AF36L,
+        abilityNames = 0x0835898FL,
+        footprints = 0x088E482CL,
+        regionalOrder = 0x0835B26CL,
+        flags = EMERALD_EXTENDED_CUT_DEX_FLAGS,
+        evolutions = 0x083625D0L,
+        tmhmLearnsets = 0x0835BB50L,
+        tmhmMoves = 0x0898D9C4L,
+    )
+}
+
+// Its GUIDE (GuideEmeraldExtendedCut.kt): gTrainers 0x08348DE8 (retail's ids and names, its own teams), gLevelUpLearnsets
+// 0x08366630, gWildMonHeaders 0x088C7EF0, gMapGroups 0x08664638, each the literal its retail twin reads. Its
+// GetFlagPointer / GetVarPointer put SaveBlock1's flags at 0x12B0 and its vars at 0x1412 (retail 0x1270 / 0x139C), so
+// 0x162 flag bytes; its badges are flags 0xA17 .. 0xA1E (each gym's defeat script sets one).
+val GUIDE_TABLES_EMERALD_EXTENDED_CUT: GuideTables by lazy {
+    GUIDE_TABLES_EMERALD.copy(
+        trainers = 0x08348DE8L,
+        learnsets = 0x08366630L,
+        wildHeaders = 0x088C7EF0L,
+        mapGroups = 0x08664638L,
+        sb1FlagsOff = 0x12B0L,
+        sb1VarsOff = 0x1412L,
+        flagBytes = 0x162,
+        guide = GuideId.EMERALD_EXTENDED_CUT,
     )
 }
 
@@ -746,6 +867,82 @@ val POKEDEX_CERULEUM_ALT: PokedexTables by lazy {
     )
 }
 
+// Mu Magma (expansion 1.9.1, sha1 8d864746…): gSpeciesInfo 0x0898CD58 (0xD4-byte entries, expansion's default page
+// offsets: category +0x1F "Seed", natDexNum +0x3C with 7 / 69 after it, text +0x4C, front pic +0x58, palette +0x68,
+// footprint +0x80, level-up pairs / teachable / evolutions +0x90 / +0x94 / +0x9C: BULBASAUR LV 16 -> IVYSAUR),
+// gAbilitiesInfo 0x08693ED8 (0x1C-byte records, "Stench" at +0x1C). Four generations: 493 in the dex, one list. Its dex
+// flags in SaveBlock1, 62 bytes each, seen +0x3598 and caught +0x35D6 (GetSetPokedexFlag's literal pools; in the
+// starter's battle seen holds the starter and the foe, caught the starter).
+val POKEDEX_MU_MAGMA_FLAGS: DexFlags by lazy {
+    DexFlags(
+        block = DexFlagBlock.SAVE_BLOCK_1,
+        seen = 0x3598L,
+        caught = 0x35D6L,
+        bytes = 62,
+    )
+}
+
+val POKEDEX_MU_MAGMA: PokedexTables by lazy {
+    PokedexTables(
+        entries = 0,
+        frontPics = 0,
+        palettes = 0,
+        speciesInfo = 0x0898CD58L,
+        speciesToNational = 0,
+        abilityNames = 0x08693ED8L,
+        footprints = 0,
+        abilityNameLength = 17,
+        abilityNameStride = 0x1C,
+        categorySuffix = "Pokémon",
+        speciesCount = 1524,
+        nationalCount = 493,
+        regionalCount = 493,
+        regionName = null,
+        evoLayout = EvoLayout(EvoScheme.EXPANSION),
+        flags = POKEDEX_MU_MAGMA_FLAGS,
+        nationalMagicOff = 2,
+        nationalMagic = 0xDA,
+        expansion = SpeciesInfoDex(
+            stride = 0xD4,
+            paletteOff = 0x68,
+            footprintOff = 0x80,
+            levelUpOff = 0x90,
+            teachableOff = 0x94,
+            evolutionsOff = 0x9C,
+        ),
+    )
+}
+
+// Ceruleum v1.1.1's GUIDE (GuideCeruleumAlt.kt, the 1e27af00 build): gTrainers 0x0843B650 (expansion 1.13's 0x30-byte
+// records as Spirits of the Storm's; Emerald's ids: 265 ROXANNE .. 272 JUAN, SIDNEY 261 .. DRAKE 264, WALLACE 335, and the
+// trainers it dropped left zeroed, 151 the first), 0x24-byte TrainerMon. Learnsets from gSpeciesInfo's levelUpLearnset
+// pairs (0x08748C58 + 0x94), gWildMonHeaders 0x08E76BE4 (100-byte headers, the four tables at +4; Battle Pyramid's at
+// 0x08E73660), gMapGroups 0x08FA4F94 (34 groups). SaveBlock1's flags +0x1370 and vars +0x149C (GetFlagPointer 0x081086DC,
+// GetVarPointer 0x08108588: 0x100 past vanilla's), the badges at Emerald's 0x867.
+val GUIDE_TABLES_CERULEUM_ALT: GuideTables by lazy {
+    GuideTables(
+        trainers = 0x0843B650L,
+        learnsets = 0x08748CECL, // gSpeciesInfo[0].levelUpLearnset
+        learnsetStride = 0x104,
+        learnsetPairs = true,
+        wildHeaders = 0x08E76BE4L,
+        wildLayout = WildLayout(stride = 100),
+        sb1FlagsOff = 0x1370L,
+        sb1VarsOff = 0x149CL,
+        flagBytes = 0x12C,
+        probeTrainer = 265,
+        probeName = "ROXANNE",
+        guide = GuideId.CERULEUM_ALT,
+        trainerStride = 0x30,
+        trainerNameOff = 0x17,
+        trainerNameLen = 11,
+        trainerSizeOff = 0x24,
+        trainerPartyOff = 8,
+        trainerMon = GUIDE_TABLES_SUPER_EMERALD_TRAINER_MON,
+        mapGroups = 0x08FA4F94L,
+    )
+}
+
 // Investigations: Turnabout at Sea's DEX and GUIDE (expansion 1.18.0 as Super Emerald, its own build): gSpeciesInfo
 // 0x0870B404 (0x108-byte entries), gAbilitiesInfo 0x08CA804C, HOENN order 0x08CA7A00 (HoennToNationalOrder's literal,
 // u32 entries); its dex flags in SaveBlock1 at +0x32BC / +0x333D (GetSetPokedexFlag 0x08194B58's literal pool, the GF
@@ -792,6 +989,223 @@ val POKEDEX_INVESTIGATIONS: PokedexTables by lazy {
             teachableOff = 0x98,
             evolutionsOff = 0xA0,
         ),
+    )
+}
+
+val GUIDE_TABLES_INVESTIGATIONS: GuideTables by lazy {
+    GuideTables(
+        trainers = 0x08480B38L,
+        learnsets = 0x0870B498L, // gSpeciesInfo[0].levelUpLearnset
+        learnsetStride = 0x108,
+        learnsetPairs = true,
+        wildHeaders = 0x08E44888L,
+        sb1FlagsOff = 0x129CL,
+        sb1VarsOff = 0x13F0L,
+        flagBytes = 0x154,
+        probeTrainer = 265,
+        probeName = "ROXANNE",
+        guide = GuideId.INVESTIGATIONS,
+        trainerStride = 0x34,
+        trainerNameOff = 0x20,
+        trainerNameLen = 12,
+        trainerSizeOff = 0x1E,
+        trainerSizeShift = 3,
+        trainerPartyOff = 8,
+        trainerMon = GUIDE_TABLES_SUPER_EMERALD_TRAINER_MON,
+        wildSets = 4,
+        wildSet = 0,
+        mapGroups = 0x08F120B4L,
+    )
+}
+
+// Mu Magma's GUIDE (GuideMuMagma.kt): gTrainers 0x084FF6F8 (0x24-byte records: a name of 11 bytes at +3, party size
+// +0x10, party pointer +0x18; Emerald's ids, 265 "ROXANNE" .. 272 JUAN, SIDNEY 261 .. DRAKE 264, WALLACE 335), expansion
+// 1.9's 0x20-byte TrainerMon (moves +0x0C, species +0x14, item +0x16, level +0x1A: ROXANNE's first is level 16).
+// Learnsets from gSpeciesInfo's levelUpLearnset pairs, gWildMonHeaders 0x08AE30B4 (vanilla's 20-byte headers, ROUTE
+// 101 first), gMapGroups 0x08BD5C6C (34 groups). SaveBlock1's flags +0x1270 and vars +0x139C (the GF ROM header's), the
+// badges at Emerald's 0x867.
+val GUIDE_TABLES_MU_MAGMA: GuideTables by lazy {
+    GuideTables(
+        trainers = 0x084FF6F8L,
+        learnsets = 0x0898CDE8L, // gSpeciesInfo[0].levelUpLearnset
+        learnsetStride = 0xD4,
+        learnsetPairs = true,
+        wildHeaders = 0x08AE30B4L,
+        sb1FlagsOff = 0x1270L,
+        sb1VarsOff = 0x139CL,
+        flagBytes = 0x12C,
+        probeTrainer = 265,
+        probeName = "ROXANNE",
+        guide = GuideId.MU_MAGMA,
+        trainerStride = 0x24,
+        trainerNameOff = 3,
+        trainerNameLen = 11,
+        trainerSizeOff = 0x10,
+        trainerPartyOff = 0x18,
+        trainerMon = GUIDE_TABLES_MU_MAGMA_TRAINER_MON,
+        mapGroups = 0x08BD5C6CL,
+    )
+}
+
+val GUIDE_TABLES_MU_MAGMA_TRAINER_MON: TrainerMonLayout by lazy {
+    TrainerMonLayout(
+        stride = 0x20,
+        movesOff = 0x0C,
+        speciesOff = 0x14,
+        itemOff = 0x16,
+        levelOff = 0x1A,
+    )
+}
+
+// Generation 3 Evolved v1.1.3 (expansion 1.16, sha1 a023a48a…), desktop only: gSpeciesInfo 0x0881AF68 (Super Emerald's
+// 0x108-byte page: "Seed", 7 / 69, 16 raw palette colours at +0x60), gAbilitiesInfo 0x08D26384 (0x1C-byte records,
+// "Stench" at +0x1C), 1025 in the National dex and a 214-long HOENN list of u32s at 0x08D25D38. Its dex flags in
+// SaveBlock1, 129 bytes each, seen +0x2BD4 (the GF ROM header's seen offset) and caught +0x2C55 (GetSetPokedexFlag's
+// literal pools: in the scripted battle both hold the two creatures made). Evolutions are 12-byte rows with a conditions
+// pointer (dexEvoSize / dexEvoScheme in 3ds.toml).
+val POKEDEX_GEN3_EVOLVED_V1_1_3_FLAGS: DexFlags by lazy {
+    DexFlags(
+        block = DexFlagBlock.SAVE_BLOCK_1,
+        seen = 0x2BD4L,
+        caught = 0x2C55L,
+        bytes = 129,
+    )
+}
+
+val POKEDEX_GEN3_EVOLVED_V1_1_3: PokedexTables by lazy {
+    PokedexTables(
+        entries = 0,
+        frontPics = 0,
+        palettes = 0,
+        speciesInfo = 0x0881AF68L,
+        speciesToNational = 0,
+        abilityNames = 0x08D26384L,
+        footprints = 0,
+        abilityNameLength = 17,
+        abilityNameStride = 0x1C,
+        categorySuffix = "Pokémon",
+        speciesCount = 1576,
+        nationalCount = 1025,
+        regionalCount = 214,
+        regionName = "HOENN",
+        regionalOrder = 0x08D25D38L,
+        regionalOrderStride = 4,
+        evoLayout = EvoLayout(EvoScheme.EXPANSION_PARAMS, record = 12, conditionsEnd = 39),
+        flags = POKEDEX_GEN3_EVOLVED_V1_1_3_FLAGS,
+        nationalMagicOff = 2,
+        nationalMagic = 0xDA,
+        expansion = SpeciesInfoDex(
+            stride = 0x108,
+            paletteOff = 0x60,
+            footprintOff = 0x80,
+            levelUpOff = 0x94,
+            teachableOff = 0x98,
+            evolutionsOff = 0xA0,
+        ),
+    )
+}
+
+// Its GUIDE (GuideGen3EvolvedV113.kt), HERE and WHERE IS only: gTrainers 0x084D27AC (0x34-byte records, a 12-byte name at
+// +0x20; "Roxanne" is 377, its own numbering), whose teams keep no levels (every one reads 0), so there are no bosses.
+// Learnsets from gSpeciesInfo's level-up pairs, gWildMonHeaders 0x08EF8B5C (84-byte headers, four time-of-day sets, the
+// first read; ROUTE 101 first), gMapGroups 0x09070FB0 (41 groups). SaveBlock1's flags +0x1760 and vars +0x1880 (the GF
+// ROM header's).
+val GUIDE_TABLES_GEN3_EVOLVED_V1_1_3: GuideTables by lazy {
+    GuideTables(
+        trainers = 0x084D27ACL,
+        learnsets = 0x0881AFFCL, // gSpeciesInfo[0].levelUpLearnset
+        learnsetStride = 0x108,
+        learnsetPairs = true,
+        wildHeaders = 0x08EF8B5CL,
+        sb1FlagsOff = 0x1760L,
+        sb1VarsOff = 0x1880L,
+        flagBytes = 0x120,
+        probeTrainer = 377,
+        probeName = "Roxanne",
+        guide = GuideId.GEN3_EVOLVED_V1_1_3,
+        trainerStride = 0x34,
+        trainerNameOff = 0x20,
+        trainerNameLen = 12,
+        trainerSizeOff = 0x2C,
+        trainerPartyOff = 8,
+        wildSets = 4,
+        wildSet = 0,
+        mapGroups = 0x09070FB0L,
+    )
+}
+
+// Crestfall v2.1.0 (sha1 75f4ba9c…, expansion 1.17.2): its DEX from gSpeciesInfo 0x08A06FD0 (its GF ROM header's;
+// 0x108-byte entries as Super Emerald's: level-up pairs +0x94, evolutions +0xA0, BULBASAUR LV 16 -> IVYSAUR) and
+// gAbilitiesInfo 0x08A7206C (0x1C-byte records, "Stench" at +0x1C). No regional list of its own: the National one.
+// Its dex flags in SaveBlock1 at the header's seen offset 0x33B4, caught 129 bytes on (expansion's two arrays).
+val POKEDEX_CRESTFALL_V2_1_0_FLAGS: DexFlags by lazy {
+    DexFlags(
+        block = DexFlagBlock.SAVE_BLOCK_1,
+        seen = 0x33B4L,
+        caught = 0x3435L,
+        bytes = 129,
+    )
+}
+
+val POKEDEX_CRESTFALL_V2_1_0: PokedexTables by lazy {
+    PokedexTables(
+        entries = 0,
+        frontPics = 0,
+        palettes = 0,
+        speciesInfo = 0x08A06FD0L,
+        speciesToNational = 0,
+        abilityNames = 0x08A7206CL,
+        footprints = 0,
+        abilityNameLength = 17,
+        abilityNameStride = 0x1C,
+        categorySuffix = "Pokémon",
+        speciesCount = 1573,
+        nationalCount = 1025,
+        regionalCount = 1025,
+        regionName = null,
+        evoLayout = EvoLayout(EvoScheme.EXPANSION_PARAMS, record = 12, conditionsEnd = 39),
+        flags = POKEDEX_CRESTFALL_V2_1_0_FLAGS,
+        nationalMagicOff = 2,
+        nationalMagic = 0xDA,
+        expansion = SpeciesInfoDex(
+            stride = 0x108,
+            paletteOff = 0x60,
+            footprintOff = 0x80,
+            levelUpOff = 0x94,
+            teachableOff = 0x98,
+            evolutionsOff = 0xA0,
+        ),
+    )
+}
+
+// Its GUIDE (GuideCrestfallV210.kt): gTrainers 0x089CDAA8 (0x34-byte records, a 12-byte name at +0x20, the party size
+// in byte +0x1E's top 5 bits, the party at +8; 949 of them and more past an empty record), expansion's 0x24-byte
+// TrainerMon. Learnsets from gSpeciesInfo's level-up pairs, gWildMonHeaders 0x08B85D50 (84-byte headers, four
+// time-of-day sets, the first read), gMapGroups 0x090204AC (34 groups). SaveBlock1's flags +0x13A0 and vars +0x155A
+// (the GF ROM header's).
+val GUIDE_TABLES_CRESTFALL_V2_1_0: GuideTables by lazy {
+    GuideTables(
+        trainers = 0x089CDAA8L,
+        learnsets = 0x08A07064L, // gSpeciesInfo[0].levelUpLearnset
+        learnsetStride = 0x108,
+        learnsetPairs = true,
+        wildHeaders = 0x08B85D50L,
+        sb1FlagsOff = 0x13A0L,
+        sb1VarsOff = 0x155AL,
+        flagBytes = 0x1BA,
+        probeTrainer = 866,
+        probeName = "Robin",
+        guide = GuideId.CRESTFALL_V2_1_0,
+        trainerStride = 0x34,
+        trainerNameOff = 0x20,
+        trainerNameLen = 12,
+        trainerSizeOff = 0x1E,
+        trainerSizeShift = 3,
+        trainerPartyOff = 8,
+        trainerMon = GUIDE_TABLES_SUPER_EMERALD_TRAINER_MON,
+        wildSets = 4,
+        wildSet = 0,
+        mapGroups = 0x090204ACL,
     )
 }
 
@@ -1309,6 +1723,24 @@ val FLASH_LEAFGREEN_REV1: FlashFns by lazy {
 // items: the case's clues).
 val INVESTIGATIONS_BAG_POCKET_ORDER: List<Int> by lazy { listOf(POCKET_ITEMS, POCKET_POKE_BALLS, POCKET_TM_HM, POCKET_BERRIES, POCKET_KEY_ITEMS, POCKET_KEY_ITEMS) }
 
+// ---- gamedata/gen3/records/light_platinum.toml ----
+
+// Light Platinum's GUIDE (GuideLightPlatinum.kt): Ruby rev 0's tables in place (gTrainers 0x081F04FC, the level-up
+// pointer table 0x08207BC8, gMapGroups 0x08308588: rev 1's less 0x18, by the literals rev 1's code holds), its own
+// gWildMonHeaders 0x08ACED20 (123 headers; the literal pools of the wild-encounter code point there). Ruby's SaveBlock1
+// flags and vars. The probe is its first gym leader, 25 "Jessica" (its 265 .. 272 keep Ruby's scripts but no name).
+val GUIDE_TABLES_LIGHT_PLATINUM: GuideTables by lazy {
+    GUIDE_TABLES_RUBY.copy(
+        trainers = 0x081F04FCL,
+        learnsets = 0x08207BC8L,
+        wildHeaders = 0x08ACED20L,
+        mapGroups = 0x08308588L,
+        probeTrainer = 25,
+        probeName = "Jessica",
+        guide = GuideId.LIGHT_PLATINUM,
+    )
+}
+
 // ---- gamedata/gen3/records/liquid_crystal.toml ----
 
 // Every dex table at rev 0's address, holding its own data (No1 "Seed", No252 "Wood Gecko"). Its dex menu says
@@ -1348,7 +1780,470 @@ val GUIDE_TABLES_LIQUID_CRYSTAL: GuideTables by lazy {
     )
 }
 
+// ---- gamedata/gen3/records/modern_emerald.toml ----
+
+// Pokémon Modern Emerald v3.6's DEX, for the 3DS / desktop target only (the app has no DEX for it yet).
+//
+// The GF ROM header (0x08000100) names the tables retail Emerald's does: front pics 0x086D8528, palettes 0x086D0204,
+// gSpeciesInfo 0x088E5960 (40-byte entries, vanilla's fields at vanilla's offsets: BULBASAUR's 45/49/49/45/65/65 at
+// +40, OVERGROW at +0x16), ability names 0x086874D8 (13 bytes each), the Pokedex in SaveBlock2 at +0x1C (retail
+// +0x18), the seen copies in SaveBlock1 at +0xA78 / +0x3B28, 432 in the National dex. Found by their bytes:
+// gPokedexEntries 0x088D6C04 (0x20 apart; entry 1 "Seed", 0.7 m / 6.9 kg, entry 2 1.0 m / 13.0 kg),
+// sSpeciesToNationalPokedexNum 0x088E1DD8 (TREECKO 277 -> 252, the last species -> 432) and right after it
+// sHoennToNationalOrder 0x088E2174: 215 Hoenn numbers ending at DEOXYS, then the rest in national order.
+// The flag arrays are 58 bytes (owned +0x2C, seen +0x66): in the `modern_emerald` fixture the owned bits are the six
+// Pokémon its save was given (183, 252, 282, 303, 399, 416), and the battle fixture's seen bits add its foe (263), as
+// the SaveBlock1 copies do.
+//
+// The DEX sections' tables (set as values on 3ds.toml's modern_emerald config), matched against the game's source
+// (resetes12/pokeemerald): gEvolutionTable 0x088F0100 (EVOS_PER_MON 8, 64 bytes a species: BULBASAUR -> IVYSAUR at
+// Lv16 at +0x40); gLevelUpLearnsets 0x088F7480 and gLevelUpLearnsets_Original 0x088F7BB8 after it (both start with
+// BULBASAUR's list twice; CHARMANDER's modern one is two moves longer); gTMHMLearnsets 0x088E2DB4 and
+// gTMHMLearnsets_Old 0x088E3C24 (58 bits a species, ARBOK / KRABBY / TYPHLOSION as each source table has them);
+// sTMHMMoves 0x088C4784; gWildMonHeaders 0x08BDD84C (20 bytes, ROUTE 101's three first; its 11 literal-pool words); gMapGroups 0x08CDEC28 (group 0's
+// maps in PETALBURG .. SOOTOPOLIS's MAPSEC order).
+val MODERN_EMERALD_DEX_FLAGS: DexFlags by lazy {
+    DexFlags(
+        block = DexFlagBlock.SAVE_BLOCK_2,
+        seen = 0x66L,
+        caught = 0x2CL,
+        bytes = 58,
+        seenCopies = listOf(0xA78L, 0x3B28L),
+    )
+}
+
+val POKEDEX_MODERN_EMERALD: PokedexTables by lazy {
+    PokedexTables(
+        entries = 0x088D6C04L,
+        frontPics = 0x086D8528L,
+        palettes = 0x086D0204L,
+        speciesInfo = 0x088E5960L,
+        speciesToNational = 0x088E1DD8L,
+        abilityNames = 0x086874D8L,
+        footprints = 0,
+        entryStride = 0x20,
+        speciesCount = 462,
+        nationalCount = 432,
+        regionalCount = 215,
+        regionName = "HOENN",
+        regionalOrder = 0x088E2174L,
+        baseStats = BaseStatsLayout(stride = 40),
+        flags = MODERN_EMERALD_DEX_FLAGS,
+        // pd_snapshot reads it at SaveBlock2 + 0x18 + this: the Pokedex's nationalMagic, +2 into it at +0x1C.
+        nationalMagicOff = 6,
+        nationalMagic = 0xDA,
+    )
+}
+
+// ---- gamedata/gen3/records/petalburg.toml ----
+
+// Dex flags in SaveBlock1 +0x3598 / +0x3619 (the GF ROM header's seen offset), 129 bytes each: the headless party's
+// CHARIZARD, PIKACHU, GENGAR, ZIGZAGOON and LUCARIO read seen and caught there.
+val POKEDEX_PETALBURG_FLAGS: DexFlags by lazy {
+    DexFlags(
+        block = DexFlagBlock.SAVE_BLOCK_1,
+        seen = 0x3598L,
+        caught = 0x3619L,
+        bytes = 129,
+    )
+}
+
+val GUIDE_TABLES_PETALBURG_TRAINER_MON: TrainerMonLayout by lazy {
+    TrainerMonLayout(
+        stride = 0x24,
+        movesOff = 0x0C,
+        speciesOff = 0x14,
+        itemOff = 0x16,
+        levelOff = 0x1A,
+    )
+}
+
 // ---- gamedata/gen3/records/ported.toml ----
+
+// From app/src/main/kotlin/com/pokedaisy/app/companion/data/Pokedex.kt.
+val POKEDEX_CELIA_FLAGS: DexFlags by lazy {
+    DexFlags(
+        block = DexFlagBlock.SAVE_BLOCK_2,
+        seen = 0x59L,
+        caught = 0x28L,
+        bytes = 49,
+        firstBit = 0,
+    )
+}
+
+// From app/src/main/kotlin/com/pokedaisy/app/companion/data/Pokedex.kt.
+val POKEDEX_DREAMSTONE_FLAGS: DexFlags by lazy {
+    DexFlags(
+        block = DexFlagBlock.SAVE_BLOCK_1,
+        seen = 0x3494L,
+        caught = 0x3515L,
+        bytes = 129,
+    )
+}
+
+// From app/src/main/kotlin/com/pokedaisy/app/companion/data/Pokedex.kt.
+val POKEDEX_ELITE_REDUX_V2_65_4_1B_FLAGS: DexFlags by lazy {
+    DexFlags(
+        block = DexFlagBlock.SAVE_BLOCK_1,
+        seen = 0x2E54L,
+        caught = 0x2F10L,
+        bytes = 188,
+    )
+}
+
+// From app/src/main/kotlin/com/pokedaisy/app/companion/data/Pokedex.kt.
+val POKEDEX_EMERALD_ROGUE_FLAGS: DexFlags by lazy {
+    DexFlags(
+        block = DexFlagBlock.SAVE_BLOCK_1,
+        seen = 0x30B4L,
+        caught = 0x3179L,
+        bytes = 197,
+        firstBit = 0,
+        bySpecies = true,
+        seenOrCaught = true,
+    )
+}
+
+// From app/src/main/kotlin/com/pokedaisy/app/companion/data/Pokedex.kt.
+val POKEDEX_EMERALD_SEAGLASS_FLAGS: DexFlags by lazy {
+    DexFlags(
+        block = DexFlagBlock.SAVE_BLOCK_1,
+        seen = 0x28FCL,
+        caught = 0x2932L,
+        bytes = 54,
+    )
+}
+
+// From app/src/main/kotlin/com/pokedaisy/app/companion/data/Pokedex.kt.
+val POKEDEX_GAIA_FLAGS: DexFlags by lazy {
+    DexFlags(
+        block = DexFlagBlock.FIXED,
+        seen = 0x0203C400L,
+        caught = 0x0203C45BL,
+        bytes = 91,
+    )
+}
+
+// From app/src/main/kotlin/com/pokedaisy/app/companion/data/Pokedex.kt.
+val POKEDEX_HEART_AND_SOUL_FLAGS: DexFlags by lazy {
+    DexFlags(
+        block = DexFlagBlock.SAVE_BLOCK_1,
+        seen = 0x39C0L,
+        caught = 0x3A7FL,
+        bytes = 191,
+    )
+}
+
+// From app/src/main/kotlin/com/pokedaisy/app/companion/data/Pokedex.kt.
+val POKEDEX_IMPERIUM_FLAGS: DexFlags by lazy {
+    DexFlags(
+        block = DexFlagBlock.SAVE_BLOCK_1,
+        seen = 0x2F58L,
+        caught = 0x2FD9L,
+        bytes = 129,
+    )
+}
+
+// From app/src/main/kotlin/com/pokedaisy/app/companion/data/Pokedex.kt.
+val POKEDEX_LAZARUS_FLAGS: DexFlags by lazy {
+    DexFlags(
+        block = DexFlagBlock.SAVE_BLOCK_1,
+        seen = 0x32A8L,
+        caught = 0x3329L,
+        bytes = 129,
+    )
+}
+
+// From app/src/main/kotlin/com/pokedaisy/app/companion/data/Pokedex.kt.
+val POKEDEX_MARIOMON_V1_5_1_FLAGS: DexFlags by lazy {
+    DexFlags(
+        block = DexFlagBlock.SAVE_BLOCK_1,
+        seen = 0x3790L,
+        caught = 0x37A4L,
+        bytes = 20,
+    )
+}
+
+// From app/src/main/kotlin/com/pokedaisy/app/companion/data/Pokedex.kt.
+val POKEDEX_ODYSSEY_FLAGS: DexFlags by lazy {
+    DexFlags(
+        block = DexFlagBlock.SAVE_BLOCK_2,
+        seen = 0x5CL,
+        caught = 0x28L,
+        bytes = 52,
+    )
+}
+
+// From app/src/main/kotlin/com/pokedaisy/app/companion/data/Pokedex.kt.
+val POKEDEX_QUETZAL_FLAGS: DexFlags by lazy {
+    DexFlags(
+        block = DexFlagBlock.SAVE_BLOCK_1,
+        seen = 0x2560L,
+        caught = 0,
+        bytes = 150,
+        seenLevels = true,
+        caughtRegions = listOf(0x3850L, 0x304CL, 0x3254L),
+    )
+}
+
+// From app/src/main/kotlin/com/pokedaisy/app/companion/data/Pokedex.kt.
+val POKEDEX_QUETZAL_V084_FLAGS: DexFlags by lazy {
+    POKEDEX_QUETZAL_FLAGS.copy(
+        caughtRegions = emptyList(),
+        caughtFromLevel = true,
+    )
+}
+
+// From app/src/main/kotlin/com/pokedaisy/app/companion/data/Pokedex.kt.
+val POKEDEX_RADICAL_RED_FLAGS: DexFlags by lazy {
+    DexFlags(
+        block = DexFlagBlock.SAVE_BLOCK_1,
+        seen = 0x310L,
+        caught = 0x3B4L,
+        bytes = 164,
+    )
+}
+
+// From app/src/main/kotlin/com/pokedaisy/app/companion/data/Pokedex.kt.
+val POKEDEX_RECHARGED_EMERALD_REBALANCED_V2_2_8_FLAGS: DexFlags by lazy {
+    DexFlags(
+        block = DexFlagBlock.SAVE_BLOCK_2,
+        seen = 96, // = 0x5C + (4)
+        caught = 44, // = 0x28 + (4)
+        bytes = 52,
+    )
+}
+
+// From app/src/main/kotlin/com/pokedaisy/app/companion/data/Pokedex.kt.
+val POKEDEX_RECHARGED_EMERALD_V2_2_5_FLAGS: DexFlags by lazy {
+    DexFlags(
+        block = DexFlagBlock.SAVE_BLOCK_2,
+        seen = 92, // = 0x5C + (0)
+        caught = 40, // = 0x28 + (0)
+        bytes = 52,
+    )
+}
+
+// From app/src/main/kotlin/com/pokedaisy/app/companion/data/Pokedex.kt.
+val POKEDEX_RECHARGED_EMERALD_V2_2_8_FLAGS: DexFlags by lazy {
+    DexFlags(
+        block = DexFlagBlock.SAVE_BLOCK_2,
+        seen = 92, // = 0x5C + (0)
+        caught = 40, // = 0x28 + (0)
+        bytes = 52,
+    )
+}
+
+// From app/src/main/kotlin/com/pokedaisy/app/companion/data/Pokedex.kt.
+val POKEDEX_RECHARGED_YELLOW_FLAGS: DexFlags by lazy {
+    DexFlags(
+        block = DexFlagBlock.SAVE_BLOCK_2,
+        seen = 0x5CL,
+        caught = 0x28L,
+        bytes = 52,
+    )
+}
+
+// From app/src/main/kotlin/com/pokedaisy/app/companion/data/Pokedex.kt.
+val POKEDEX_ROWE_FLAGS: DexFlags by lazy {
+    DexFlags(
+        block = DexFlagBlock.SAVE_BLOCK_1,
+        seen = 0x3320L,
+        caught = 0x33DCL,
+        bytes = 0xBC,
+    )
+}
+
+// From app/src/main/kotlin/com/pokedaisy/app/companion/data/Pokedex.kt.
+val POKEDEX_RUBY_FLAGS: DexFlags by lazy {
+    DexFlags(
+        block = DexFlagBlock.SAVE_BLOCK_2,
+        seen = 0x5CL,
+        caught = 0x28L,
+        bytes = 52,
+        seenCopies = listOf(0x938L, 0x3A8CL),
+    )
+}
+
+// From app/src/main/kotlin/com/pokedaisy/app/companion/data/Pokedex.kt.
+val POKEDEX_SOULGOLD_FLAGS: DexFlags by lazy {
+    DexFlags(
+        block = DexFlagBlock.SAVE_BLOCK_1,
+        seen = 0x31F8L,
+        caught = 0x3279L,
+        bytes = 129,
+    )
+}
+
+// From app/src/main/kotlin/com/pokedaisy/app/companion/data/Pokedex.kt.
+val POKEDEX_TMT2_FLAGS: DexFlags by lazy {
+    DexFlags(
+        block = DexFlagBlock.SAVE_BLOCK_1,
+        seen = 0x289CL,
+        caught = 0x2920L,
+        bytes = 132,
+    )
+}
+
+// From app/src/main/kotlin/com/pokedaisy/app/companion/data/Pokedex.kt.
+val POKEDEX_WISHES_FLAGS: DexFlags by lazy {
+    DexFlags(
+        block = DexFlagBlock.SAVE_BLOCK_1,
+        seen = 0x359CL,
+        caught = 0x361DL,
+        bytes = 129,
+    )
+}
+
+// From app/src/main/kotlin/com/pokedaisy/app/companion/data/TrainerCard.kt.
+val TRAINER_CARD_IMPERIUM_DEX_FLAGS: DexFlags by lazy {
+    DexFlags(
+        block = DexFlagBlock.SAVE_BLOCK_1,
+        seen = 0x2F58L,
+        caught = 0x2FD9L,
+        bytes = 129,
+    )
+}
+
+// From app/src/main/kotlin/com/pokedaisy/app/companion/data/TrainerCard.kt.
+val TRAINER_CARD_LAZARUS_DEX_FLAGS: DexFlags by lazy {
+    DexFlags(
+        block = DexFlagBlock.SAVE_BLOCK_1,
+        seen = 0x32A8L,
+        caught = 0x3329L,
+        bytes = 0x81,
+    )
+}
+
+// From app/src/main/kotlin/com/pokedaisy/app/companion/data/TrainerCard.kt.
+val TRAINER_CARD_RECHARGED_YELLOW_V1_8_0_DEX_FLAGS: DexFlags by lazy {
+    DexFlags(
+        block = DexFlagBlock.SAVE_BLOCK_2,
+        seen = 0x5CL,
+        caught = 0x28L,
+        bytes = 0x34,
+    )
+}
+
+// From app/src/main/kotlin/com/pokedaisy/app/companion/data/TrainerCard.kt.
+val TRAINER_CARD_SOULGOLD_DEX_FLAGS: DexFlags by lazy {
+    DexFlags(
+        block = DexFlagBlock.SAVE_BLOCK_1,
+        seen = 0x31F8L,
+        caught = 0x3279L,
+        bytes = 0x81,
+    )
+}
+
+// Pokemon - Sapphire Version (USA, Europe).gba (SHA1 3ccbbd45...), from AXPE0.
+//
+// From app/src/main/kotlin/com/pokedaisy/app/companion/data/FieldItemsPortsGen.kt.
+val FIELD_ITEMS_PORTS_AXPE0: FieldItemFns by lazy {
+    FieldItemFns(
+        varGet = 0x08069258L,
+        varSet = 0x08069274L,
+        checkBagHasItem = 0x080A92D4L,
+        removeBagItem = 0x080A9538L,
+        fieldControlsLocked = 0x0806554CL,
+        repelVar = 0x4021,
+        items = 0x083C55BCL,
+        codeCrcs = listOf(0x98EFB2B6L, 0x82AA042BL, 0x87E0CA93L, 0xD7C65886L, 0xA306873DL),
+        itemNameLen = 14,
+        party = FIELD_ITEMS_PORTS_AXPE0_PARTY,
+        pc = FIELD_ITEMS_PORTS_AXPE0_PC,
+        fly = FIELD_ITEMS_PORTS_AXPE0_FLY,
+    )
+}
+
+// Pokemon - Ruby Version (USA, Europe).gba (SHA1 f28b6ffc...), from AXVE0.
+//
+// From app/src/main/kotlin/com/pokedaisy/app/companion/data/FieldItemsPortsGen.kt.
+val FIELD_ITEMS_PORTS_AXVE0: FieldItemFns by lazy {
+    FieldItemFns(
+        varGet = 0x08069254L,
+        varSet = 0x08069270L,
+        checkBagHasItem = 0x080A92D4L,
+        removeBagItem = 0x080A9538L,
+        fieldControlsLocked = 0x08065548L,
+        repelVar = 0x4021,
+        items = 0x083C5564L,
+        codeCrcs = listOf(0x98EFB2B6L, 0x82AA042BL, 0x87E0CA93L, 0xD7C65886L, 0xA306873DL),
+        itemNameLen = 14,
+        party = FIELD_ITEMS_PORTS_AXVE0_PARTY,
+        pc = FIELD_ITEMS_PORTS_AXVE0_PC,
+        fly = FIELD_ITEMS_PORTS_AXVE0_FLY,
+    )
+}
+
+// Pokemon - FireRed Version (USA, Europe).gba (SHA1 41cb23d8...), from BPRE0.
+//
+// From app/src/main/kotlin/com/pokedaisy/app/companion/data/FieldItemsPortsGen.kt.
+val FIELD_ITEMS_PORTS_BPRE0: FieldItemFns by lazy {
+    FieldItemFns(
+        varGet = 0x0806E568L,
+        varSet = 0x0806E584L,
+        checkBagHasItem = 0x08099F40L,
+        removeBagItem = 0x0809A1D8L,
+        fieldControlsLocked = 0x08069958L,
+        repelVar = 0x4020,
+        items = 0x083DB028L,
+        codeCrcs = listOf(0xE6DE47BAL, 0x6E7CC2BEL, 0xD30D656EL, 0xC40BF208L, 0x9C26CCA4L),
+        itemNameLen = 14,
+        party = FIELD_ITEMS_PORTS_BPRE0_PARTY,
+        pc = FIELD_ITEMS_PORTS_BPRE0_PC,
+        fly = FIELD_ITEMS_PORTS_BPRE0_FLY,
+    )
+}
+
+// From app/src/main/kotlin/com/pokedaisy/app/companion/data/FieldItemsPortsGen.kt.
+val FIELD_ITEMS_PORTS_AXPE0_FLY: FlyFns by lazy {
+    FLY_RUBY.copy(
+        flagGet = 0x08069344L,
+        setUpFieldMoveFly = 0x08054228L,
+        getMapsecType = 0x080FB758L,
+        fadeScreen = 0x0807D644L,
+        lockControls = 0x08065534L,
+        unlockControls = 0x08065540L,
+        partyMenuSlotId = 0x03005CE0L,
+        destinations = 0x083E7978L,
+        mapHeader = 0x0202E828L,
+        codeCrcs = listOf(0xAC4D17B2L, 0x6F375BAAL, 0x22721D44L, 0xF9959006L, 0xA003C21AL, 0x9807B468L, 0x5BF43808L, 0x2F1D18CAL, 0xD0FDB342L),
+        healWarp = FIELD_ITEMS_PORTS_AXPE0_FLY_HEAL_WARP,
+    )
+}
+
+// From app/src/main/kotlin/com/pokedaisy/app/companion/data/FieldItemsPortsGen.kt.
+val FIELD_ITEMS_PORTS_AXVE0_FLY: FlyFns by lazy {
+    FLY_RUBY.copy(
+        flagGet = 0x08069340L,
+        setUpFieldMoveFly = 0x08054224L,
+        getMapsecType = 0x080FB758L,
+        fadeScreen = 0x0807D644L,
+        lockControls = 0x08065530L,
+        unlockControls = 0x0806553CL,
+        partyMenuSlotId = 0x03005CE0L,
+        destinations = 0x083E7920L,
+        mapHeader = 0x0202E828L,
+        codeCrcs = listOf(0xAC4D17B2L, 0x6F375BAAL, 0x22721D44L, 0xF9959006L, 0xA003C21AL, 0x9807B468L, 0x5BF43808L, 0x2F1D18CAL, 0xD5F7FEC3L),
+        healWarp = FIELD_ITEMS_PORTS_AXVE0_FLY_HEAL_WARP,
+    )
+}
+
+// From app/src/main/kotlin/com/pokedaisy/app/companion/data/FieldItemsPortsGen.kt.
+val FIELD_ITEMS_PORTS_BPRE0_FLY: FlyFns by lazy {
+    FLY_FIRERED_REV1.copy(
+        flagGet = 0x0806E6D0L,
+        setUpFieldMoveFly = 0x08124A8CL,
+        getMapsecType = 0x080C35DCL,
+        fadeScreen = 0x0807A818L,
+        lockControls = 0x08069940L,
+        unlockControls = 0x0806994CL,
+        partyMenuSlotId = 0x0203B0A9L,
+        destinations = 0x083F2EE0L,
+        setFlyWarpDestination = 0x080C527CL,
+        codeCrcs = listOf(0x07BEBC3AL, 0x950F2C97L, 0x9A186C79L, 0xF9959006L, 0x0111A86EL, 0xBAB654BAL, 0x70EA1DFCL),
+    )
+}
 
 // Amethyst v1.4.3 as its download serves it now (sha1 b43db8fe): the four trainer tables 0x1E10 past v1.4.1's.
 val GUIDE_TABLES_AMETHYST_V1_4_3B: GuideTables by lazy {
@@ -1358,10 +2253,353 @@ val GUIDE_TABLES_AMETHYST_V1_4_3B: GuideTables by lazy {
     )
 }
 
+// From app/src/main/kotlin/com/pokedaisy/app/companion/data/Fly.kt.
+val FLY_RUBY_HEAL_WARP: HealWarp by lazy {
+    HealWarp(
+        toHealLocation = 0x08053558L,
+        toMapWarp = 0x080534B0L,
+        returnToField = 0x080865DCL,
+        saveBlock2Ptr = 0x02024EA4L,
+        special = mapOf(15 to 11, 58 to 21),
+        genderMapsec = 0,
+        maleHeal = 12,
+        femaleHeal = 13,
+        saveBlock2Static = true,
+    )
+}
+
+// From app/src/main/kotlin/com/pokedaisy/app/companion/data/FieldItemsPortsGen.kt.
+val FIELD_ITEMS_PORTS_AXPE0_FLY_HEAL_WARP: HealWarp by lazy {
+    FLY_RUBY_HEAL_WARP.copy(
+        toHealLocation = 0x08053538L,
+        toMapWarp = 0x08053490L,
+        returnToField = 0x080865BCL,
+        saveBlock2Ptr = 0x02024EA4L,
+    )
+}
+
+// From app/src/main/kotlin/com/pokedaisy/app/companion/data/FieldItemsPortsGen.kt.
+val FIELD_ITEMS_PORTS_AXVE0_FLY_HEAL_WARP: HealWarp by lazy {
+    FLY_RUBY_HEAL_WARP.copy(
+        toHealLocation = 0x08053538L,
+        toMapWarp = 0x08053490L,
+        returnToField = 0x080865BCL,
+        saveBlock2Ptr = 0x02024EA4L,
+    )
+}
+
+// From app/src/main/kotlin/com/pokedaisy/app/companion/data/Fly.kt.
+val FLY_EMERALD_LEGACY_HEAL_WARP: HealWarp by lazy {
+    HEAL_WARP_EMERALD.copy(
+        toHealLocation = 0x08085D74L,
+        toMapWarp = 0x08085CD0L,
+        returnToField = 0x080B850CL,
+        saveBlock2Ptr = 0x03005F70L,
+    )
+}
+
+// From app/src/main/kotlin/com/pokedaisy/app/companion/data/FieldItems.kt.
+val FIELD_ITEMS_EMERALD_LEGACY_PARTY: PartyItemFns by lazy {
+    PARTY_ITEMS_EMERALD.copy(
+        getMonData = 0x0806B1FCL,
+        setMonData = 0x0806B9B4L,
+        itemEffect = 0x0806CA48L,
+        addBagItem = 0x080DA0BCL,
+        codeCrcs = listOf(0xA0496642L, 0xC8B48F7BL, 0xEADAC6C9L, 0x3510B884L),
+        useFuncs = setOf(135272256L, 135272340L, 135272368L, 135272796L),
+    )
+}
+
+// From app/src/main/kotlin/com/pokedaisy/app/companion/data/FieldItemsPortsGen.kt.
+val FIELD_ITEMS_PORTS_AXPE0_PARTY: PartyItemFns by lazy {
+    PartyItemFns(
+        getMonData = 0x0803CB60L,
+        setMonData = 0x0803D1FCL,
+        itemNoEffect = null,
+        itemEffect = 0x0803E18CL,
+        addBagItem = 0x080A9424L,
+        party = 0x03004360L,
+        partyCount = 0x03004350L,
+        scratch = 0x0203FFF0L,
+        itemCount = 349,
+        unholdablePockets = setOf(5, 3),
+        codeCrcs = listOf(0x7D459654L, 0x59B8ECA4L, 0xEADAC6C9L, 0x891E35D5L),
+        useFuncs = setOf(135044528L, 135044668L, 135044696L, 135045140L),
+    )
+}
+
+// From app/src/main/kotlin/com/pokedaisy/app/companion/data/FieldItemsPortsGen.kt.
+val FIELD_ITEMS_PORTS_AXVE0_PARTY: PartyItemFns by lazy {
+    PartyItemFns(
+        getMonData = 0x0803CB60L,
+        setMonData = 0x0803D1FCL,
+        itemNoEffect = null,
+        itemEffect = 0x0803E18CL,
+        addBagItem = 0x080A9424L,
+        party = 0x03004360L,
+        partyCount = 0x03004350L,
+        scratch = 0x0203FFF0L,
+        itemCount = 349,
+        unholdablePockets = setOf(5, 3),
+        codeCrcs = listOf(0x7D459654L, 0x59B8ECA4L, 0xEADAC6C9L, 0x891E35D5L),
+        useFuncs = setOf(135044528L, 135044668L, 135044696L, 135045140L),
+    )
+}
+
+// From app/src/main/kotlin/com/pokedaisy/app/companion/data/FieldItemsPortsGen.kt.
+val FIELD_ITEMS_PORTS_BPRE0_PARTY: PartyItemFns by lazy {
+    PartyItemFns(
+        getMonData = 0x0803FBE8L,
+        setMonData = 0x0804037CL,
+        itemNoEffect = 0x08042414L,
+        itemEffect = 0x080413C0L,
+        addBagItem = 0x0809A084L,
+        party = 0x02024284L,
+        partyCount = 0x02024029L,
+        scratch = 0x0203FFF0L,
+        itemCount = 375,
+        unholdablePockets = setOf(2, 4),
+        codeCrcs = listOf(0x7841F205L, 0x9B11B0A6L, 0x788AB547L, 0xEADAC6C9L, 0xC316CD20L),
+        useFuncs = setOf(134878944L, 134878972L, 134879000L, 134879640L),
+    )
+}
+
+// From app/src/main/kotlin/com/pokedaisy/app/companion/data/FieldItemsPortsGen.kt.
+val FIELD_ITEMS_PORTS_AXPE0_PC: PcFns by lazy {
+    PcFns(
+        setupScript = 0x080655BCL,
+        special = 60,
+        specials = 0x0814B194L,
+        pcFn = 0x08096101L,
+        codeCrcs = listOf(0xBC36478CL, 0xA79046B8L),
+    )
+}
+
+// From app/src/main/kotlin/com/pokedaisy/app/companion/data/FieldItemsPortsGen.kt.
+val FIELD_ITEMS_PORTS_AXVE0_PC: PcFns by lazy {
+    PcFns(
+        setupScript = 0x080655B8L,
+        special = 60,
+        specials = 0x0814B194L,
+        pcFn = 0x08096101L,
+        codeCrcs = listOf(0xBC36478CL, 0x62C153A4L),
+    )
+}
+
+// From app/src/main/kotlin/com/pokedaisy/app/companion/data/FieldItemsPortsGen.kt.
+val FIELD_ITEMS_PORTS_BPRE0_PC: PcFns by lazy {
+    PcFns(
+        setupScript = 0x08069AE4L,
+        special = 60,
+        specials = 0x0815FD60L,
+        pcFn = 0x0808C6A9L,
+        codeCrcs = listOf(0xAAC00946L, 0x9662F022L),
+    )
+}
+
 // Amethyst v1.4.3 as its download serves it now (sha1 b43db8fe): its ability names 0x16F4 past v1.4.1's.
 val POKEDEX_AMETHYST_V1_4_3B: PokedexTables by lazy {
     POKEDEX_AMETHYST_V1_4_1.copy(
         abilityNames = 0x0894F410L,
+    )
+}
+
+// From app/src/main/kotlin/com/pokedaisy/app/companion/data/GuideRom.kt.
+val GUIDE_TABLES_AMETHYST_TRAINER_MON: TrainerMonLayout by lazy {
+    TrainerMonLayout(
+        stride = 18,
+        movesOff = 8,
+        speciesOff = 4,
+        itemOff = 6,
+        levelOff = 2,
+    )
+}
+
+// From app/src/main/kotlin/com/pokedaisy/app/companion/data/GuideRom.kt.
+val GUIDE_TABLES_DREAMSTONE_TRAINER_MON: TrainerMonLayout by lazy {
+    TrainerMonLayout(
+        stride = 0x24,
+        movesOff = 0x0C,
+        speciesOff = 0x14,
+        itemOff = 0x16,
+        levelOff = 0x1A,
+    )
+}
+
+// From app/src/main/kotlin/com/pokedaisy/app/companion/data/GuideRom.kt.
+val GUIDE_TABLES_ELITE_REDUX_V2_65_4_1B_TRAINER_MON: TrainerMonLayout by lazy {
+    TrainerMonLayout(
+        stride = 28,
+        movesOff = 8,
+        speciesOff = 2,
+        itemOff = 4,
+        levelOff = 0,
+    )
+}
+
+// From app/src/main/kotlin/com/pokedaisy/app/companion/data/GuideRom.kt.
+val GUIDE_TABLES_EMERALD_LEGACY_TRAINER_MON: TrainerMonLayout by lazy {
+    TrainerMonLayout(
+        stride = 0x2C,
+        movesOff = 0x1E,
+        speciesOff = 0x1A,
+        itemOff = 0x1C,
+        levelOff = 0x19,
+    )
+}
+
+// From app/src/main/kotlin/com/pokedaisy/app/companion/data/GuideRom.kt.
+val GUIDE_TABLES_HEART_AND_SOUL_TRAINER_MON: TrainerMonLayout by lazy {
+    TrainerMonLayout(
+        stride = 0x24,
+        movesOff = 0x0C,
+        speciesOff = 0x14,
+        itemOff = 0x16,
+        levelOff = 0x1A,
+    )
+}
+
+// From app/src/main/kotlin/com/pokedaisy/app/companion/data/GuideRom.kt.
+val GUIDE_TABLES_IMPERIUM_TRAINER_MON: TrainerMonLayout by lazy {
+    TrainerMonLayout(
+        stride = 0x24,
+        movesOff = 0x0C,
+        speciesOff = 0x14,
+        itemOff = 0x16,
+        levelOff = 0x1A,
+    )
+}
+
+// From app/src/main/kotlin/com/pokedaisy/app/companion/data/GuideRom.kt.
+val GUIDE_TABLES_LAZARUS_TRAINER_MON: TrainerMonLayout by lazy {
+    TrainerMonLayout(
+        stride = 0x24,
+        movesOff = 0x0C,
+        speciesOff = 0x14,
+        itemOff = 0x16,
+        levelOff = 0x1A,
+    )
+}
+
+// From app/src/main/kotlin/com/pokedaisy/app/companion/data/GuideRom.kt.
+val GUIDE_TABLES_MARIOMON_V1_5_1_TRAINER_MON: TrainerMonLayout by lazy {
+    TrainerMonLayout(
+        stride = 0x20,
+        movesOff = 0x0C,
+        speciesOff = 0x14,
+        itemOff = 0x16,
+        levelOff = 0x1A,
+    )
+}
+
+// From app/src/main/kotlin/com/pokedaisy/app/companion/data/GuideRom.kt.
+val GUIDE_TABLES_QUETZAL_TRAINER_MON: TrainerMonLayout by lazy {
+    TrainerMonLayout(
+        stride = 28,
+        movesOff = 0x12,
+        speciesOff = 0x0A,
+        itemOff = 0x0E,
+        levelOff = 8,
+    )
+}
+
+// From app/src/main/kotlin/com/pokedaisy/app/companion/data/GuideRom.kt.
+val GUIDE_TABLES_RECHARGED_EMERALD_TRAINER_MON: TrainerMonLayout by lazy {
+    TrainerMonLayout(
+        stride = 0x20,
+        movesOff = 0x0C,
+        speciesOff = 0x14,
+        itemOff = 0x16,
+        levelOff = 0x1A,
+    )
+}
+
+// From app/src/main/kotlin/com/pokedaisy/app/companion/data/GuideRom.kt.
+val GUIDE_TABLES_RECHARGED_YELLOW_TRAINER_MON: TrainerMonLayout by lazy {
+    TrainerMonLayout(
+        stride = 0x20,
+        movesOff = 0x0C,
+        speciesOff = 0x14,
+        itemOff = 0x16,
+        levelOff = 0x1A,
+    )
+}
+
+// From app/src/main/kotlin/com/pokedaisy/app/companion/data/GuideRom.kt.
+val GUIDE_TABLES_SEAGLASS_TRAINER_MON: TrainerMonLayout by lazy {
+    TrainerMonLayout(
+        stride = 0x20,
+        movesOff = 0x0C,
+        speciesOff = 0x14,
+        itemOff = 0x16,
+        levelOff = 0x1A,
+    )
+}
+
+// From app/src/main/kotlin/com/pokedaisy/app/companion/data/GuideRom.kt.
+val GUIDE_TABLES_SOULGOLD_TRAINER_MON: TrainerMonLayout by lazy {
+    TrainerMonLayout(
+        stride = 0x28,
+        movesOff = 0x0C,
+        speciesOff = 0x14,
+        itemOff = 0x16,
+        levelOff = 0x1C,
+    )
+}
+
+// From app/src/main/kotlin/com/pokedaisy/app/companion/data/GuideRom.kt.
+val GUIDE_TABLES_TEAM_ROCKET_TRAINER_MON: TrainerMonLayout by lazy {
+    TrainerMonLayout(
+        stride = 24,
+        movesOff = 16,
+        speciesOff = 4,
+        itemOff = 6,
+        levelOff = 2,
+    )
+}
+
+// From app/src/main/kotlin/com/pokedaisy/app/companion/data/GuideRom.kt.
+val GUIDE_TABLES_TMT2_TRAINER_MON: TrainerMonLayout by lazy {
+    TrainerMonLayout(
+        stride = 0x24,
+        movesOff = 0x0C,
+        speciesOff = 0x14,
+        itemOff = 0x16,
+        levelOff = 0x1A,
+    )
+}
+
+// From app/src/main/kotlin/com/pokedaisy/app/companion/data/GuideRom.kt.
+val GUIDE_TABLES_WISHES_TRAINER_MON: TrainerMonLayout by lazy {
+    TrainerMonLayout(
+        stride = 0x24,
+        movesOff = 0x0C,
+        speciesOff = 0x14,
+        itemOff = 0x16,
+        levelOff = 0x1A,
+    )
+}
+
+// From app/src/main/kotlin/com/pokedaisy/app/companion/data/Pokedex.kt (POKEDEX_LETS_GO): Let's Go's tables, its dex flags
+// in EWRAM by its own numbers (to 855).
+val POKEDEX_LETS_GO_FLAGS: DexFlags by lazy {
+    DexFlags(
+        block = DexFlagBlock.FIXED,
+        seen = 0x0203C0C8L,
+        caught = 0x0203C133L,
+        bytes = 0x6B,
+    )
+}
+
+// From app/src/main/kotlin/com/pokedaisy/app/companion/data/Pokedex.kt / GuideRom.kt (POKEDEX_MONOMYTH, GUIDE_TABLES_MONOMYTH):
+// what the 3DS / Linux companion reads of Monomyth: its dex flags and pages, its evolution table (EVOLVE, its own scheme),
+// its save offsets and its trainers (party structs behind a u32: TrainerMon strides of its own).
+val POKEDEX_MONOMYTH_FLAGS: DexFlags by lazy {
+    DexFlags(
+        block = DexFlagBlock.SAVE_BLOCK_1,
+        seen = 0x37F4L,
+        caught = 0x3827L,
+        bytes = 0x33,
     )
 }
 
@@ -1564,6 +2802,56 @@ val POKEDEX_RHYTHM_V1_7_0: PokedexTables by lazy {
     )
 }
 
+// Its seen / caught bits: CFRU's GetSetPokedexFlag (0x08104AB0, rewritten in place) reads 0x0202583C and 0x020258E0,
+// SaveBlock1 (0x0202552C) + 0x310 and + 0x3B4: 164 bytes each, past Aesthetic Red's 125 for its 1,025 numbers.
+val POKEDEX_RHYTHM_V1_7_0_FLAGS: DexFlags by lazy {
+    DexFlags(
+        block = DexFlagBlock.SAVE_BLOCK_1,
+        seen = 0x310L,
+        caught = 0x3B4L,
+        bytes = 164,
+    )
+}
+
+// Its GUIDE (GuideRhythmV170.kt): rev 0's gTrainers (FireRed's ids, its own names: Kiana 417 ..), CFRU's 3-byte learnsets
+// at 0x09EC4A40, gWildMonHeaders 0x099CDB00 (14 refs), rev 0's gMapGroups.
+val GUIDE_TABLES_RHYTHM_V1_7_0: GuideTables by lazy {
+    GUIDE_TABLES_ULTRA_VIOLET.copy(
+        learnsets = 0x09EC4A40L,
+        learnsetCfru = true,
+        wildHeaders = 0x099CDB00L,
+        probeTrainer = 417,
+        probeName = "Kiana",
+        guide = GuideId.RHYTHM_V1_7_0,
+        mapGroups = 0x083526A8L,
+    )
+}
+
+// ---- gamedata/gen3/records/riverteal.toml ----
+
+// GuideRiverTeal.kt: gTrainers 0x08FF2000 (35 refs; retail's records copied, Roxanne still 265, one more at 855),
+// gWildMonHeaders 0x08F91540 (14 refs), retail's learnsets, map groups and flags.
+val GUIDE_TABLES_RIVERTEAL: GuideTables by lazy {
+    GUIDE_TABLES_EMERALD.copy(
+        trainers = 0x08FF2000L,
+        wildHeaders = 0x08F91540L,
+        guide = GuideId.RIVERTEAL,
+    )
+}
+
+// ---- gamedata/gen3/records/ruby_destiny.toml ----
+
+// Ruby Destiny's GUIDE (GuideRubyDestiny.kt), HERE and WHERE IS: Ruby rev 1's gTrainers (the probe, 265 ROXANNE) and
+// level-up pointers in place, its own gWildMonHeaders 0x08857140 (105 headers; no literal points there: its wild code
+// is hooked) and gMapGroups 0x0880B5E8 (29 groups). Ruby's SaveBlock1 flags and vars.
+val GUIDE_TABLES_RUBY_DESTINY: GuideTables by lazy {
+    GUIDE_TABLES_RUBY.copy(
+        wildHeaders = 0x08857140L,
+        mapGroups = 0x0880B5E8L,
+        guide = GuideId.RUBY_DESTINY,
+    )
+}
+
 // ---- gamedata/gen3/records/saiph.toml ----
 
 // Every table through FireRed 1.0's literal pools (each pool word the same in all of its refs): gPokedexEntries 0x088CEB80
@@ -1587,6 +2875,28 @@ val POKEDEX_SAIPH: PokedexTables by lazy {
         flags = POKEDEX_SAIPH_FLAGS,
         nationalMagicOff = -1,
         evoLayout = EvoLayout(EvoScheme.VANILLA, table = 0x0874FC2CL, perMon = 8),
+    )
+}
+
+val POKEDEX_SAIPH_FLAGS: DexFlags by lazy {
+    DexFlags(
+        block = DexFlagBlock.FIXED,
+        seen = 0x0203C0C8L,
+        caught = 0x0203C145L,
+        bytes = 125,
+    )
+}
+
+// Its GUIDE (GuideSaiph.kt): rev 0's gTrainers (FireRed's ids, its own names: Cherry 414 ..), vanilla learnsets at
+// 0x08816DC4, gWildMonHeaders 0x090F4EE8 (14 refs), rev 0's gMapGroups.
+val GUIDE_TABLES_SAIPH: GuideTables by lazy {
+    GUIDE_TABLES_ULTRA_VIOLET.copy(
+        learnsets = 0x08816DC4L,
+        wildHeaders = 0x090F4EE8L,
+        probeTrainer = 414,
+        probeName = "Cherry",
+        guide = GuideId.SAIPH,
+        mapGroups = 0x083526A8L,
     )
 }
 
@@ -1618,6 +2928,19 @@ val POKEDEX_SAIPH_2: PokedexTables by lazy {
     )
 }
 
+// Its GUIDE (GuideSaiph2.kt: HERE and WHERE IS): CFRU's 3-byte learnsets at 0x099B98C0, gWildMonHeaders 0x088ECA48
+// (14 refs), rev 0's gTrainers and gMapGroups (40 groups).
+val GUIDE_TABLES_SAIPH_2: GuideTables by lazy {
+    GUIDE_TABLES_ULTRA_VIOLET.copy(
+        learnsets = 0x099B98C0L,
+        learnsetCfru = true,
+        wildHeaders = 0x088ECA48L,
+        probeName = "Brock",
+        guide = GuideId.SAIPH_2,
+        mapGroups = 0x083526A8L,
+    )
+}
+
 // ---- gamedata/gen3/records/sors.toml ----
 
 // Every table through FireRed 1.0's literal pools: gPokedexEntries 0x09B14330 (No1 "Seed"), gMonFrontPicTable 0x09A0F378,
@@ -1644,7 +2967,61 @@ val POKEDEX_SORS: PokedexTables by lazy {
     )
 }
 
+val POKEDEX_SORS_FLAGS: DexFlags by lazy {
+    DexFlags(
+        block = DexFlagBlock.FIXED,
+        seen = 0x0203C0C8L,
+        caught = 0x0203C13AL,
+        bytes = 114,
+    )
+}
+
+// Its GUIDE (GuideSors.kt: HERE and WHERE IS): vanilla learnsets at 0x09A0E0B8, gWildMonHeaders 0x08CEECBC (14 refs),
+// rev 0's gTrainers and gMapGroups.
+val GUIDE_TABLES_SORS: GuideTables by lazy {
+    GUIDE_TABLES_ULTRA_VIOLET.copy(
+        learnsets = 0x09A0E0B8L,
+        wildHeaders = 0x08CEECBCL,
+        probeName = "Brock",
+        guide = GuideId.SORS,
+        mapGroups = 0x083526A8L,
+    )
+}
+
+// ---- gamedata/gen3/records/team_rocket_jj.toml ----
+
+// GuideTeamRocketJj.kt: rev 0's gTrainers (its leaders' late teams at their own ids: Brock 545, Misty 400, ..) and
+// learnsets, gWildMonHeaders 0x08A6017C and gMapGroups 0x0871A554 (each at rev 0's literals, 14 refs / 1).
+val GUIDE_TABLES_TEAM_ROCKET_JJ: GuideTables by lazy {
+    GUIDE_TABLES_ULTRA_VIOLET.copy(
+        wildHeaders = 0x08A6017CL,
+        probeTrainer = 545,
+        probeName = "BROCK",
+        guide = GuideId.TEAM_ROCKET_JJ,
+        mapGroups = 0x0871A554L,
+    )
+}
+
 // ---- gamedata/gen3/records/team_rocket_v3.toml ----
+
+val POKEDEX_TEAM_ROCKET_V3_FLAGS: DexFlags by lazy {
+    DexFlags(
+        block = DexFlagBlock.SAVE_BLOCK_1,
+        seen = 0x3740L,
+        caught = 0x37C5L,
+        bytes = 133,
+    )
+}
+
+val GUIDE_TABLES_TEAM_ROCKET_V3_TRAINER_MON: TrainerMonLayout by lazy {
+    TrainerMonLayout(
+        stride = 0x24,
+        movesOff = 0x0C,
+        speciesOff = 0x14,
+        itemOff = 0x16,
+        levelOff = 0x1A,
+    )
+}
 
 // v3.1 (sha1 32d9e438): v3.0.9's tables moved (PokeDaisy 1.7.0's Pokedex.kt / GuideRom.kt). gSpeciesInfo 0x089758C0,
 // gAbilitiesInfo 0x08E65B68; trainers +0x12E0, learnsets from gSpeciesInfo[0].levelUpLearnset, wild headers +0x5048.
@@ -1660,5 +3037,98 @@ val GUIDE_TABLES_TEAM_ROCKET_V3_1: GuideTables by lazy {
         trainers = 0x0850F568L,
         learnsets = 0x08975950L,
         wildHeaders = 0x0909E11CL,
+    )
+}
+
+// ---- gamedata/gen3/records/tourmaline.toml ----
+
+// Gen 3 records for Pokémon Tourmaline (sha1 8879916a…, Emerald rebuilt with agbcc, an old pokeemerald-expansion's
+// vanilla-shaped tables), for the desktop / 3DS target only. Super Mariomon's shape (gen3/records/ported.toml).
+//
+// The GF ROM header names front pics 0x083F975C, palettes 0x083E6D54, gBaseStats 0x0842CD1C (0x24-byte entries:
+// BULBASAUR 45/49/49/45/65/65, GRASS / POISON, OVERGROW u16 at +0x18, CHLOROPHYLL hidden at +0x1C), ability names
+// 0x0841AE60 (17 bytes, STENCH at +17) and 944 in the National dex. Found by their bytes: gPokedexEntries 0x08811088
+// (0x24 apart by dex number: category[14] "Seed", height +0xE 7, weight +0x10 69, text +0x14),
+// sSpeciesToNationalPokedexNum 0x0842A228 (identity to 905, forms after) and right after it the HOENN list
+// 0x0842AC70 (386 national numbers, the Kalos / Unova / Alola starters first), gEvolutionTable 0x084632B8 (10
+// {method, param, target, pad} rows a species: BULBASAUR LV 16 -> IVYSAUR), the level-up lists' pointers 0x0847CE48
+// ({u16 move, u16 level} to 0xFFFF; IVYSAUR's starts with three moves at level 1).
+//
+// Dex flags in SaveBlock1, 119 bytes each, seen at +0x3868 (the header's seen offset) and caught at +0x38DF: in a new
+// game played headless to the starter's first battle, seen holds the starter and the foe, caught the starter alone.
+val POKEDEX_TOURMALINE_FLAGS: DexFlags by lazy {
+    DexFlags(
+        block = DexFlagBlock.SAVE_BLOCK_1,
+        seen = 0x3868L,
+        caught = 0x38DFL,
+        bytes = 119,
+    )
+}
+
+val POKEDEX_TOURMALINE: PokedexTables by lazy {
+    PokedexTables(
+        entries = 0x08811088L,
+        frontPics = 0x083F975CL,
+        palettes = 0x083E6D54L,
+        speciesInfo = 0x0842CD1CL,
+        speciesToNational = 0x0842A228L,
+        abilityNames = 0x0841AE60L,
+        footprints = 0,
+        abilityNameLength = 17,
+        hiddenAbilityOff = 0x1C,
+        entryStride = 0x24,
+        entryCategoryLen = 14,
+        entryHeightOff = 0x0E,
+        entryDescOff = 0x14,
+        baseStats = BaseStatsLayout(stride = 0x24, genderOff = 0x12, eggGroupsOff = 0x16, abilitiesOff = 0x18, abilityU16 = true),
+        categorySuffix = "Pokémon",
+        speciesCount = 1317,
+        nationalCount = 944,
+        regionalCount = 386,
+        regionName = "HOENN",
+        regionalOrder = 0x0842AC70L,
+        flags = POKEDEX_TOURMALINE_FLAGS,
+        nationalMagicOff = 2,
+        nationalMagic = 0xDA,
+    )
+}
+
+// Its GUIDE (GuideTourmaline.kt): gTrainers 0x084069D8 (0x24-byte records: class +0, a name of 11 bytes at +3, party
+// size +0xF, party pointer +0x18; 265 is "ROXANNE" .. 272 JUAN, SIDNEY 261 .. DRAKE 264, WALLACE 335, Emerald's ids). The
+// bosses' parties are 16-byte {iv, level, species, item, moves[4]} (their flag byte +0xE reads 6, not vanilla's 3), so
+// every party is read that way. Level-up lists 0x0847CE48 ({u16 move, u16 level} pairs), gWildMonHeaders 0x087E29F8
+// (32-byte headers, the four tables at +4; three back to back for each place, the first read: ROUTE 101's ZIGZAGOON,
+// WURMPLE, POOCHYENA), gMapGroups 0x086B1BB8 (59 groups). SaveBlock1's flags +0x13A4 and vars +0x1528 (the GF ROM
+// header's), 0x184 flag bytes.
+val GUIDE_TABLES_TOURMALINE: GuideTables by lazy {
+    GuideTables(
+        trainers = 0x084069D8L,
+        learnsets = 0x0847CE48L,
+        learnsetPairs = true,
+        wildHeaders = 0x087E29F8L,
+        wildLayout = WildLayout(stride = 32),
+        sb1FlagsOff = 0x13A4L,
+        sb1VarsOff = 0x1528L,
+        flagBytes = 0x184,
+        probeTrainer = 265,
+        probeName = "ROXANNE",
+        guide = GuideId.TOURMALINE,
+        trainerStride = 0x24,
+        trainerNameOff = 3,
+        trainerNameLen = 11,
+        trainerSizeOff = 0x0F,
+        trainerPartyOff = 0x18,
+        trainerMon = GUIDE_TABLES_TOURMALINE_TRAINER_MON,
+        mapGroups = 0x086B1BB8L,
+    )
+}
+
+val GUIDE_TABLES_TOURMALINE_TRAINER_MON: TrainerMonLayout by lazy {
+    TrainerMonLayout(
+        stride = 0x10,
+        movesOff = 0x08,
+        speciesOff = 0x04,
+        itemOff = 0x06,
+        levelOff = 0x02,
     )
 }

@@ -394,7 +394,7 @@ class LibraryActivity : ComponentActivity() {
         partialRoms = RomFolder.partial(this)
         // The support window, once its play time has come (back from a game, usually); never on WHAT'S NEW's visit.
         if (!supportAsk && whatsNew == null) {
-            supportAsk = com.pokedaisy.app.companion.SupportAsk.due(prefs.playMillis, prefs.supportAskAt, prefs.supportAskDone)
+            supportAsk = com.pokedaisy.app.companion.SupportAsk.ENABLED && com.pokedaisy.app.companion.SupportAsk.due(prefs.playMillis, prefs.supportAskAt, prefs.supportAskDone)
         }
         // A limited-time theme's dates have come (and an ended one gives way to the theme worn before it).
         com.pokedaisy.app.companion.ui.theme.loadTheme(this)
