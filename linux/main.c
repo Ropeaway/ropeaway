@@ -9214,7 +9214,7 @@ static int rail_taps(struct pd_menu *m, int *act) {
   return open;
 }
 /* GET STARTED (the app's first-time setup): a welcome, then GAME FOLDERS, BUTTON LAYOUT, FULLSCREEN, the
- * COMPANION VIEW and DS LAYOUT pickers, COLORS and MAKE IT YOURS (CUSTOMIZE, or skip it), one page each, then the game
+ * PICK A LOOK (APP THEME), COMPANION VIEW and DS LAYOUT pickers, COLORS and MAKE IT YOURS (CUSTOMIZE, or skip it), one page each, then the game
  * list. Shown on a first start with no games and no DATA/setup-done; SETTINGS > APP > RUN SETUP brings it back. A on a row picks it and goes on, B goes
  * back a page (on the welcome: skips setup). Every choice is saved as it is made. True when the game list needs
  * reading again (a folder was added). */
@@ -9233,7 +9233,7 @@ static void setup_mark_done(void) {
   }
 }
 static void customize_screen(void);
-enum { SETUP_WELCOME, SETUP_FOLDERS, SETUP_BUTTONS, SETUP_FULL, SETUP_VIEW, SETUP_DS, SETUP_COLORS, SETUP_LOOK, SETUP_DONE };
+enum { SETUP_WELCOME, SETUP_THEME, SETUP_FOLDERS, SETUP_BUTTONS, SETUP_FULL, SETUP_VIEW, SETUP_DS, SETUP_COLORS, SETUP_LOOK, SETUP_DONE };
 static bool get_started(void) {
   static const char *const COLOR_ROWS[PD_COLORS] = {"ORIGINAL\tTHE GAME AS MADE", "HANDHELD\tA HANDHELD SCREEN'S TINT",
                                                     "OLED\tTRUE BLACK AROUND IT", "BACKLIT\tA BACKLIT GBA SP",
@@ -9243,9 +9243,9 @@ static bool get_started(void) {
   bool changed = false;
   int step = SETUP_WELCOME;
 #ifdef POCKET_DS
-  const int steps = 7; // the numbered pages: folders, buttons, fullscreen, view, DS layout, colours, the look
+  const int steps = 8; // the numbered pages: app look, folders, buttons, fullscreen, view, DS layout, colours, the look
 #else
-  const int steps = 6;
+  const int steps = 7;
 #endif
   static char hints[SETUP_DONE + 1][160]; // a buffer per page
   while (running) {
@@ -9268,7 +9268,29 @@ static bool get_started(void) {
         return changed;
       }
       if (pick == 0)
+        step = SETUP_THEME;
+      break;
+    }
+    case SETUP_THEME: {
+      // PICK A LOOK: Ropeaway's three looks (APP THEME), shown at once so the rest of setup wears the one picked.
+      static const char *const rows[] = {"STICKER\tCREAM, SAGE AND INK", "HANDHELD\tPURPLE SHELL, GREEN SCREEN",
+                                         "NIGHT TRAIL\tDIM AND WARM, FOR THE DARK", "CLASSIC\tTHE GRID OF TILES"};
+      static const int themes[] = {APP_THEME_STICKER, APP_THEME_HANDHELD, APP_THEME_NIGHT, APP_THEME_CLASSIC};
+      int now = 0;
+      for (int i = 0; i < 4; i++)
+        if (st.appTheme == themes[i])
+          now = i;
+      snprintf(hint, hintSize, "STEP %d OF %d. How the app looks outside a game. SETTINGS > APP THEME changes it later.",
+               number, steps);
+      pick = menu_pick_hint("PICK A LOOK", hint, rows, 4, now);
+      if (pick < 0)
+        step = SETUP_WELCOME;
+      else {
+        st.appTheme = themes[pick];
+        pd_settings_save(&st, path);
+        library_look(&st); // the next pages wear it already
         step = SETUP_FOLDERS;
+      }
       break;
     }
     case SETUP_FOLDERS: {
@@ -9281,7 +9303,7 @@ static bool get_started(void) {
                steps);
       pick = menu_pick_hint("GAME FOLDERS", hint, rows, n ? 3 : 2, 0);
       if (pick < 0)
-        step = SETUP_WELCOME;
+        step = SETUP_THEME;
       else if (pick == 0)
         step = SETUP_BUTTONS;
       else if (pick == 1) {
@@ -9596,7 +9618,7 @@ static int bind_wait(const char *button, bool pad) {
 static bool app_theme_new(void) {
   char ini[1100];
   snprintf(ini, sizeof ini, "%s/new.ini", root);
-  return pd_new_tags(ini, (long long)time(NULL)) & 1u << PD_NEW_APP_THEME;
+  return pd_new_tags(ini, (long long)time(NULL)) & (1ull << PD_NEW_APP_THEME | 1ull << PD_NEW_LOOKS);
 }
 /* MY LOOK (upstream's CustomLook): the player's own pictures behind the game list (APP BACKGROUND), behind the
  * companion (COMPANION BACKGROUND) and beside the game (SIDE BARS). A row's A opens its choices; a picture dropped on
@@ -10737,8 +10759,10 @@ static int settings_page(bool *foldersChanged) {
       *foldersChanged = true; // the list looks again (or stops)
       break;
     case ROW_APP_THEME: {
-      static const char *const rows[APP_THEMES] = {"CLASSIC\tTHE GRID OF TILES", "SHOWCASE\tA CONSOLE'S BIG SCREEN HOME",
-                                                   "CAROUSEL\tA HANDHELD'S ROW OF TILES", "RETRO\tA 16-BIT MENU"};
+      static const char *const rows[APP_THEMES] = {
+          "CLASSIC\tTHE GRID OF TILES",          "SHOWCASE\tA CONSOLE'S BIG SCREEN HOME", "CAROUSEL\tA HANDHELD'S ROW OF TILES",
+          "RETRO\tA 16-BIT MENU",                "STICKER\tCREAM, SAGE AND INK",         "HANDHELD\tPURPLE SHELL, GREEN SCREEN",
+          "NIGHT TRAIL\tDIM AND WARM, FOR THE DARK"};
       int k = menu_pick_hint("APP THEME",
                              "How the app looks outside a game: the game list's layout and the menus' windows. "
                              "DARK MODE still picks light or dark.",

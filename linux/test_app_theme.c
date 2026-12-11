@@ -45,6 +45,7 @@ static void setup(struct game_grid *g, int theme) {
 }
 
 static void check(int theme, bool dark, int w, int h, const char *shots) {
+  const int style = app_theme_get(theme)->style; // the layout and drawing it borrows (STICKER: SHOWCASE's)
   struct pd_settings s;
   pd_settings_defaults(&s);
   s.darkMode = dark;
@@ -58,7 +59,7 @@ static void check(int theme, bool dark, int w, int h, const char *shots) {
   game_grid_draw(&g, &c);
   // A move along: the picked game stays in view and its art goes inside the canvas.
   for (int i = 0; i < 9; i++)
-    game_grid_move(&g, theme == APP_THEME_RETRO ? 0 : 1, theme == APP_THEME_RETRO ? 1 : 0);
+    game_grid_move(&g, style == APP_THEME_RETRO ? 0 : 1, style == APP_THEME_RETRO ? 1 : 0);
   assert(g.selected == 9);
   game_grid_draw(&g, &c);
   bool seen = false;
@@ -70,7 +71,7 @@ static void check(int theme, bool dark, int w, int h, const char *shots) {
       seen = true;
       int mx = a->x + a->w / 2, my = a->y + a->h / 2;
       assert(mx >= 0 && mx < w && my >= 0 && my < h);
-      if (theme != APP_THEME_RETRO) // RETRO's art is the preview; its list rows are what a tap picks
+      if (style != APP_THEME_RETRO) // RETRO's art is the preview; its list rows are what a tap picks
         assert(game_grid_tile_at(&g, mx, my) == g.selected);
     }
   }
@@ -86,7 +87,7 @@ static void check(int theme, bool dark, int w, int h, const char *shots) {
   game_grid_touch(&g, g.tabX[2] + g.tabW[2] / 2, g.tabY + g.tabH / 2, false, &(int){0});
   assert(g.tappedTab == 2);
   // To the bar and back.
-  int toBar = theme == APP_THEME_CAROUSEL ? 1 : -1;
+  int toBar = style == APP_THEME_CAROUSEL ? 1 : -1;
   for (int i = 0; i < N; i++) // the list and the grid climb a row at a time
     game_grid_move(&g, 0, toBar);
   assert(g.focus == GAME_GRID_BAR);
@@ -116,6 +117,9 @@ int main(void) {
   const char *shots = getenv("PD_THEME_SHOTS");
   assert(!strcmp(app_theme_name(APP_THEME_SHOWCASE), "SHOWCASE"));
   assert(app_theme_get(99) == app_theme_get(APP_THEME_CLASSIC));
+  assert(!strcmp(app_theme_name(APP_THEME_NIGHT), "NIGHT TRAIL"));
+  for (int t = 0; t < APP_THEMES; t++) // every theme borrows one of the first four's drawing
+    assert(app_themes[t].id == t && app_themes[t].style >= APP_THEME_CLASSIC && app_themes[t].style <= APP_THEME_RETRO);
   static const int SIZES[][2] = {{640, 360}, {480, 270}, {960, 540}, {512, 384}};
   for (int t = 0; t < APP_THEMES; t++)
     for (int d = 0; d < 2; d++)
@@ -131,7 +135,7 @@ int main(void) {
     g.count = 0;
     game_grid_draw(&g, &c);
     assert(g.artCount == 0);
-    game_grid_move(&g, 0, t == APP_THEME_CAROUSEL ? 1 : -1);
+    game_grid_move(&g, 0, app_theme_get(t)->style == APP_THEME_CAROUSEL ? 1 : -1);
     assert(g.focus == GAME_GRID_BAR);
   }
   puts("app theme ok");
