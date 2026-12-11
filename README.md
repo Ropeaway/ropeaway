@@ -754,7 +754,8 @@ Every change, one line each (a pull request that changes what the fork adds upda
   grid; `SHOWCASE` is a big screen console home (the game you're on large over a glow, one row of covers, a clock);
   `CAROUSEL` a handheld's row of large tiles (in `ART STYLE`'s shape) with icon keys along the foot; `RETRO` a 16-bit list beside the
   game's art, with scanlines. Each has a light and a dark side, and the menus wear its windows.
-  Ropeaway adds its own three looks from its logo: `STICKER` (cream and ink on sage, red focus, laid out like
+  A launch splash (the logo inside a rope ring that draws itself, red top and white bottom, in the APP THEME's
+  colours; any input skips it, REDUCE MOTION holds it still) opens the game list. Ropeaway adds its own three looks from its logo: `STICKER` (cream and ink on sage, red focus, laid out like
   SHOWCASE), `HANDHELD` (purple shell round green screen windows, laid out like RETRO) and `NIGHT TRAIL` (dim warm
   near black for a dark room, the same in light and dark). `GET STARTED` opens with `PICK A LOOK` to choose one.
 - **VIEW** on the desktop host (`SETTINGS` > `SCREEN`, in the game list and the companion): `RETRO` keeps the pixel

@@ -39,6 +39,15 @@ library does: a file's region and dump tags, version numbers, underscores and
 dashes are left out, the game's own spelling is used, and "Pokémon" goes first.
 Your files keep their names.
 
+## Launch splash
+
+When Ropeaway opens to your game list, its logo shows first for about a
+second and a half: a rope ring draws itself round it, red over the top and
+white round the bottom, and the logo pops in. It wears your `APP THEME`'s
+colours (`NIGHT TRAIL` dims it). Press any key or button, click or tap to skip
+it. With `REDUCE MOTION` on, the finished picture shows for a moment instead.
+A game started straight from a shortcut or a launcher skips it.
+
 ## Get started
 
 The first time you open Ropeaway with no games yet, `GET STARTED` walks you
