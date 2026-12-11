@@ -9,8 +9,8 @@ import java.io.File
  * - **the build**: `./gradlew assembleDebug -Ppokedaisy.screenScraper=true`, or `pokedaisy.screenScraper=true` in the
  *   untracked local.properties (app/build.gradle.kts writes it into [BuildConfig]);
  * - **a marker file on the device**, for an APK already installed (any build, no reinstall):
- *   `adb shell mkdir -p /sdcard/Android/data/com.pokedaisy.app/files/features` then
- *   `adb shell touch /sdcard/Android/data/com.pokedaisy.app/files/features/screenscraper`; delete the file to turn it off.
+ *   `adb shell mkdir -p /sdcard/Android/data/com.ropeaway.app/files/features` then
+ *   `adb shell touch /sdcard/Android/data/com.ropeaway.app/files/features/screenscraper`; delete the file to turn it off.
  *   Read each time a screen asks, so it takes effect on the next library menu.
  */
 object FeatureFlags {

@@ -1,4 +1,4 @@
-# Publishes a GitHub release with the signed APK when a v<versionName> tag is pushed
+# Publishes a GitHub release with the signed APK when an android-v<versionName> tag is pushed
 # (`make release` does that from an up-to-date main). Nothing is published unless:
 #   - the tag is on main and matches versionName in app/build.gradle.kts,
 #   - the whole CI suite passes on the tagged commit,
@@ -34,7 +34,7 @@ jobs:
         run: |
           tag="${GITHUB_REF_NAME}"
           version="$(sed -n 's/^ *versionName = "\(.*\)"/\1/p' app/build.gradle.kts)"
-          if [ "v${version}" != "${tag}" ]; then
+          if [ "android-v${version}" != "${tag}" ]; then
             echo "::error::tag ${tag} doesn't match versionName ${version}"; exit 1
           fi
           git fetch origin main
@@ -177,7 +177,7 @@ jobs:
             grep -qx "lib/${abi}/libpokedaisy.so" <<< "${files}" || { echo "::error::APK has no lib/${abi}/libpokedaisy.so"; exit 1; }
           done
           mkdir -p dist
-          cp "${apk}" "dist/PokeDaisy-${VERSION}.apk"
+          cp "${apk}" "dist/Ropeaway-${VERSION}.apk"
 
       - name: Native symbols to Crashlytics
         if: hashFiles('app/google-services.json') != ''
@@ -190,8 +190,8 @@ jobs:
       - name: Put up the draft release
         uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2.6.2
         with:
-          name: PokeDaisy ${{ env.VERSION }}
-          files: dist/PokeDaisy-${{ env.VERSION }}.apk
+          name: Ropeaway ${{ env.VERSION }}
+          files: dist/Ropeaway-${{ env.VERSION }}.apk
           generate_release_notes: true
           prerelease: ${{ needs.verify.outputs.prerelease == 'true' }}
           draft: true

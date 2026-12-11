@@ -39,14 +39,14 @@ If it stays on LOADING:
 
 ## My saves didn't carry over after updating from an old version
 
-Early versions of PokeDaisy had a different app id (the name Android knows an app by). It changed twice, from `com.pokedaisey.PokeDaiseyApp` to `com.pokedaisey.app` and then to `com.pokedaisy.app`, when the "Daisey" misspelling was fixed. To Android each of those is a different app, so a version with a new id starts empty, and your old games, saves, states and settings stay where the old one left them.
+Ropeaway has its own app id (the name Android knows an app by), `com.ropeaway.app`, so it installs beside PokeDaisy (`com.pokedaisy.app`) instead of over it. Early versions of PokeDaisy had other ids too: `com.pokedaisey.PokeDaiseyApp`, then `com.pokedaisey.app`, before the "Daisey" misspelling was fixed. To Android each of those is a different app, so a version with a new id starts empty, and your old games, saves, states and settings stay where the old one left them.
 
 They're not lost. To bring them over:
 
 1. Connect the device to a computer over USB (on Android 11 and newer, most file manager apps can't open these folders).
-2. Find `Android/data/com.pokedaisey.app/files/` (or `Android/data/com.pokedaisey.PokeDaiseyApp/files/`) on the device's storage.
-3. Copy its `roms` and `saves` folders into `Android/data/com.pokedaisy.app/files/`, the new app's folder (open PokeDaisy once first, so the folder exists).
-4. Open PokeDaisy. Your games show up with their saves.
+2. Find `Android/data/com.pokedaisy.app/files/` (or `Android/data/com.pokedaisey.app/files/`, `Android/data/com.pokedaisey.PokeDaiseyApp/files/`) on the device's storage.
+3. Copy its `roms` and `saves` folders into `Android/data/com.ropeaway.app/files/`, the new app's folder (open Ropeaway once first, so the folder exists).
+4. Open Ropeaway. Your games show up with their saves.
 
 If you kept your games in a linked ROMs folder and your saves in a folder of your own (like RetroArch's), there's nothing to copy: link the same folders again in Settings > `FOLDERS`.
 

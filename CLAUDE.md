@@ -123,7 +123,7 @@ scratch copy, never at the user's folders. Read the PNG.
   3. Write a `SHA256SUMS` and the notes.
   4. Run `gh release create ropeaway-vX.Y.Z --repo Ropeaway/ropeaway --target <full commit SHA> --prerelease`.
 - Always pass the **full** SHA and `--prerelease`.
-- Android releases (`v<versionName>` tags, the owner's signing key) follow `docs/RELEASING.md`.
+- Android releases (`android-v<versionName>` tags, app id `com.ropeaway.app`; the Kotlin package stays `com.pokedaisy.app`, the owner's signing key) follow `docs/RELEASING.md`.
 
 ## The manual (`docs/manual/`)
 
