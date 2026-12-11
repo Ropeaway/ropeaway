@@ -4,6 +4,7 @@
 #include <cassert>
 #include <cstdio>
 #include <cstdlib>
+#include <cstring>
 
 static bool overlap(const DsBox& a,const DsBox& b){
   return a.shown() && b.shown() && a.x<b.x+b.w && b.x<a.x+a.w && a.y<b.y+b.h && b.y<a.y+a.h;
@@ -82,6 +83,37 @@ static void check(const DsPieceGame& game,const char* name){
     }
     std::printf("\n");
   }
+  // ONE SCREEN's strip: the command and move screens only; on every window shape each piece whole in one row inside
+  // the band, the band across the window at the top screen's foot, the pieces centred, and a tap on a piece's middle
+  // pressing its button's middle.
+  for(int s=0;s<game.count;s++){
+    const bool strip=!std::strcmp(game.screens[s].name,"COMMAND") || !std::strcmp(game.screens[s].name,"MOVES");
+    assert(ds_pieces_strip_screen(game,s)==strip);
+    for(auto& sz:sizes){
+      const int ow=sz[0],oh=sz[1];
+      DsPlacement one=ds_place(DSL_ONE,ow,oh,false,false);DsBox band;
+      DsPieceLayout l=ds_pieces_strip(game,s,one.top,ow,band);
+      if(!strip){assert(!l.shown());continue;}
+      assert(l.shown() && band.x==0 && band.w==ow && band.y+band.h==one.top.y+one.top.h && band.h<one.top.h/3);
+      const DsPieceScreen& sc=game.screens[s];
+      int lo=1<<30,hi=0,y=-1;
+      for(int i=0;i<sc.count;i++){
+        const DsPiece& p=sc.pieces[i];const DsPiecePlaced& pl=l.placed[i];
+        assert(inside(pl.art,pl.card) && inside(pl.card,band));
+        if(y<0)y=pl.card.y;
+        assert(pl.card.y==y);   // one row
+        for(int j=0;j<i;j++)assert(!overlap(pl.card,l.placed[j].card));
+        lo=std::min(lo,pl.card.x);hi=std::max(hi,pl.card.x+pl.card.w);
+        int x,ty;assert(ds_pieces_hit(game,l,pl.art.x+pl.art.w/2,pl.art.y+pl.art.h/2,x,ty)==i);
+        assert(std::abs(x-(p.x+p.w/2))<=1 && std::abs(ty-(p.y+p.h/2))<=1);
+      }
+      assert(std::abs(lo-(ow-hi))<=2);
+      int x,ty;assert(ds_pieces_hit(game,l,one.top.x+one.top.w/2,one.top.y+one.top.h/4,x,ty)==-1);  // the battle presses nothing
+    }
+  }
+  // The strip reads in the game's order: FIGHT first.
+  {DsPlacement one=ds_place(DSL_ONE,1920,1080,false,false);DsBox band;DsPieceLayout l=ds_pieces_strip(game,0,one.top,1920,band);
+   for(int i=1;i<game.screens[0].count;i++)assert(l.placed[0].card.x<l.placed[i].card.x);}
   // The FIGHT button keeps the BAG / POKEMON / RUN buttons together in the other wing.
   const DsPieceScreen& cmd=game.screens[0];
   assert(cmd.pieces[1].wing==cmd.pieces[2].wing && cmd.pieces[2].wing==cmd.pieces[3].wing && cmd.pieces[0].wing!=cmd.pieces[1].wing);

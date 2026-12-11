@@ -30,6 +30,10 @@ struct DsPlacement {
   // halves above are what shows on a screen it doesn't know.
   bool pieces=false;
   DsBox wing[2];
+  // ONE SCREEN's battle strip (touch_pieces.h, ds_pieces_strip): the game's buttons in a band along the top screen's
+  // foot; taps on them press the touch screen, though it isn't drawn.
+  bool strip=false;
+  DsBox band;
 };
 
 // A w x h picture (in DS pixels) as large as fits in the box: whole multiples from 3x up, so pixels stay even
@@ -254,7 +258,7 @@ inline bool ds_touch_at(const DsBox& touch,int px,int py,bool clamp,int& x,int& 
 }
 
 // The touch screen is drawn somewhere (whole or in halves).
-inline bool ds_touch_shown(const DsPlacement& p){return p.touch.shown() || p.split();}
+inline bool ds_touch_shown(const DsPlacement& p){return p.touch.shown() || p.split() || p.strip;}
 
 // The same over a placement: SPLIT TOUCH's halves map back to their side of the DS screen, and with clamp a drag
 // over the top screen between them stays on the nearer half's edge, so a stroke crossing from wing to wing goes on.
