@@ -5,6 +5,7 @@
 #include "stretch.h"
 #include "game_grid.h"
 #include "app_theme.h"
+#include "launch_splash.h"
 #include "game_support.h"
 #include "game_name.h"
 #include "pd_menu.h"
@@ -15428,9 +15429,70 @@ static void grid_status(struct game_grid *grid) {
   grid->battery = battery;
 }
 
+/* The launch splash (launch_splash.h) before the game list: on a normal start only (not a headless run, unless
+ * POCKET_SPLASH=1; POCKET_SPLASH=0 never), in the APP THEME's colours. Any key, button, click or touch ends it; the
+ * window closing ends the app. POCKET_SPLASH_SHOT=<file> (with POCKET_SPLASH_AT=<ms>) saves that frame and stops. */
+static void launch_splash_play(void) {
+  const char *want = getenv("POCKET_SPLASH");
+  if ((want && !strcmp(want, "0")) || (menuFrames && !(want && !strcmp(want, "1"))))
+    return;
+  char ini[1100];
+  snprintf(ini, sizeof ini, "%s/settings.ini", root);
+  struct pd_settings st;
+  pd_settings_load(&st, ini);
+  library_look(&st); // DARK MODE as it is now (AUTO follows the system)
+  struct splash_colors c;
+  splash_colors_for(st.appTheme, pd_dark, &c);
+  SDL_Texture *logo = splash_logo(renderer);
+  const char *shot = getenv("POCKET_SPLASH_SHOT");
+  Uint32 shotAt = getenv("POCKET_SPLASH_AT") ? (Uint32)atoi(getenv("POCKET_SPLASH_AT")) : SPLASH_MS;
+  Uint32 length = st.reduceMotion ? SPLASH_STILL_MS : SPLASH_MS, start = SDL_GetTicks();
+  SDL_RenderSetLogicalSize(renderer, 0, 0); // the window's own pixels
+  SDL_RenderSetIntegerScale(renderer, SDL_FALSE);
+  while (running) {
+    Uint32 ms = shot ? shotAt : SDL_GetTicks() - start;
+    if (!shot && ms >= length)
+      break;
+    bool skip = false;
+    SDL_Event e;
+    while (SDL_PollEvent(&e)) {
+      if (e.type == SDL_QUIT)
+        running = 0;
+      else if (e.type == SDL_KEYDOWN || e.type == SDL_CONTROLLERBUTTONDOWN || e.type == SDL_JOYBUTTONDOWN ||
+               e.type == SDL_MOUSEBUTTONDOWN || e.type == SDL_FINGERDOWN)
+        skip = true;
+    }
+    if (skip)
+      break;
+    int ow, oh;
+    SDL_GetRendererOutputSize(renderer, &ow, &oh);
+    SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
+    SDL_RenderClear(renderer);
+    splash_draw(renderer, logo, ow, oh, &c, st.reduceMotion ? SPLASH_MS : ms);
+    if (shot) {
+      SDL_Surface *s = SDL_CreateRGBSurfaceWithFormat(0, ow, oh, 32, SDL_PIXELFORMAT_ARGB8888);
+      if (s && !SDL_RenderReadPixels(renderer, NULL, SDL_PIXELFORMAT_ARGB8888, s->pixels, s->pitch)) {
+        uint32_t *px = s->pixels;
+        for (int i = 0; i < ow * oh; i++)
+          px[i] &= 0xFFFFFF;
+        if (!pd_png_write(shot, ow, oh, px))
+          notice("Capture failed");
+      }
+      if (s)
+        SDL_FreeSurface(s);
+      break;
+    }
+    SDL_RenderPresent(renderer);
+    SDL_Delay(8);
+  }
+  if (logo)
+    SDL_DestroyTexture(logo);
+}
+
 static void library_screen(void) {
   static struct library lib; // static: its grid is big (the art's places)
   memset(&lib, 0, sizeof lib);
+  launch_splash_play();
   boxart_init(root);
   library_load(&lib);
   // POCKET_SETUP=1 shows GET STARTED whatever DATA holds (a headless look at it).
