@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Test builds show under their own name, so they sit beside an installed PokeDaisy. -->
+<resources>
+    <string name="app_name" translatable="false">Littleroot Dev</string>
+</resources>
