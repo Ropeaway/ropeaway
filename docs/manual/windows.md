@@ -13,7 +13,8 @@ Boy Advance games you own, and Nintendo DS games (below), all from one download.
 of your saves. [Desktop and Android compared](android-parity.md) lists what it
 shares with the Android app and what it doesn't have yet.
 
-The desktop program is called Ropeaway. It began as a fork of PokeDaisy and
+The desktop program is called Ropeaway, and its icon is the Ropeaway logo: a
+handheld in a cap, held in a lasso. It began as a fork of PokeDaisy and
 still carries a lot of PokeDaisy's work: the About box and [Credits](https://github.com/Ropeaway/ropeaway/blob/main/docs/CREDITS.md)
 say whose each part is. If you had a PokeDaisy desktop build before, it updates
 itself to Ropeaway (see [Updates](#updates)).
