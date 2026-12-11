@@ -6,6 +6,8 @@ package com.pokedaisy.app.companion
  * NO THANKS or a site picked ends it.
  */
 object SupportAsk {
+    /** Off in Ropeaway: these sites are PokeDaisy's (Lidor's) and Ropeaway has no support page of its own yet. */
+    const val ENABLED = false
     const val HOUR = 60 * 60 * 1000L
     const val FIRST_ASK = 5 * HOUR
     const val REMIND_AFTER = 5 * HOUR

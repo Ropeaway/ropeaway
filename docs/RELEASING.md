@@ -5,7 +5,7 @@ Two GitHub Actions workflows guard `main` and the releases:
 | Workflow | Runs on | What it does |
 | --- | --- | --- |
 | **CI** (`.github/workflows/ci.yml`) | every PR, every push to `main` | translations check, all JVM unit tests, the debug APK (Kotlin + native mGBA/rcheevos build), `ui-preview`'s tab-switch `stress` budgets (which compile it) and docs search check; no screen render (`make preview` locally) |
-| **Release** (`.github/workflows/release.yml`) | a pushed `v<versionName>` tag | checks the tag, runs CI again on that commit, runs the ROM-backed tests on your ROM runner, builds and signs the APK (arm64 and 32-bit ARM in one), checks the signing key and that both ABIs' libraries are in it, uploads native symbols to Crashlytics and puts the GitHub release up as a **draft**. Publishing that draft (you) starts the **Website** workflow for the tag (not for a pre-release) |
+| **Release** (`.github/workflows/release.yml`) | a pushed `android-v<versionName>` tag | checks the tag, runs CI again on that commit, runs the ROM-backed tests on your ROM runner, builds and signs the APK (arm64 and 32-bit ARM in one), checks the signing key and that both ABIs' libraries are in it, uploads native symbols to Crashlytics and puts the GitHub release up as a **draft**. Publishing that draft (you) starts the **Website** workflow for the tag (not for a pre-release) |
 
 `make check` runs the same thing as CI locally. For the everyday loop, `make test-quick` (about a minute) runs the
 unit tests without the Paparazzi renders and `BestEffortTest`, its forks side by side; `make test-quick
@@ -23,7 +23,7 @@ make release               # tags v1.2.0 on main and pushes the tag
 
 Then follow the **Release** run in the repo's Actions tab. Its last job waits for you:
 **Review deployments → release → Approve**. When it's green the release is on GitHub as a
-**draft**, with `PokeDaisy-1.2.0.apk` attached. Only you see it. Edit its notes, add any other
+**draft**, with `Ropeaway-0.2.0.apk` attached. Only you see it. Edit its notes, add any other
 platform's files (`gh release upload v1.2.0 <files>`: the Linux packages, the 3DS `.3dsx`; the
 APK stays the release's first `.apk`), then publish it: **Publish release** on its page, or
 `gh release edit v1.2.0 --draft=false`. Publishing starts the **Website** workflow (a full
@@ -46,7 +46,7 @@ release only), and the in-app updater offers the version on the next library ope
 
 The release APK carries the native code for both arm64 (the Thor, the Retroid Pocket, phones) and 32-bit ARM
 (`-Ppokedaisy.armv7=true`), so a device running a 32-bit Android (a Galaxy Tab A SM-T510, older tablets) installs
-the same `PokeDaisy-<version>.apk` as everyone else, from the website, the release page or the in-app updater
+the same `Ropeaway-<version>.apk` as everyone else, from the website, the release page or the in-app updater
 (every updater, old ones too). The cost is the 32-bit libraries: about 5 MB more in every APK (they're stored
 uncompressed, so Android maps them straight from the APK). One APK per ABI was tried and dropped (the owner's call,
 2026-11-08): players would have had to find the right file, and updaters before it take the first `.apk` of a

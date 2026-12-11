@@ -81,7 +81,7 @@ import com.pokedaisy.app.companion.data.isGen1
  * on configurable hotkeys (see [Hotkeys]). Backgrounding suspends to a state and
  * resumes exactly where you left off.
  *
- * Drop one `.gba` into `Android/data/com.pokedaisy.app/files/roms/`.
+ * Drop one `.gba` into `Android/data/com.ropeaway.app/files/roms/`.
  */
 class PokeDaisyActivity : Activity() {
 

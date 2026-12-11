@@ -67,13 +67,14 @@ android {
     ndkVersion = "28.2.13676358"
 
     defaultConfig {
-        applicationId = "com.pokedaisy.app"
+        applicationId = "com.ropeaway.app"
         minSdk = 26
         targetSdk = 34
         // Bump both for every GitHub release: the updater compares versionName
-        // against the release tag (v<versionName>), Android needs versionCode to grow.
-        versionCode = 20
-        versionName = "1.5.0.1"
+        // against the release tag (android-v<versionName>), Android needs versionCode to grow.
+        // Ropeaway restarted the numbering at 0.1.0 (the app id changed with it, so nothing installs over 1.x).
+        versionCode = 21
+        versionName = "0.1.0"
         // Whether this build can send crash reports at all (CrashReports.available).
         buildConfigField("boolean", "CRASHLYTICS", crashlytics.toString())
         buildConfigField("String", "SCREENSCRAPER_DEV_ID", "\"${buildSecret("screenscraper.devId", "SCREENSCRAPER_DEV_ID")}\"")

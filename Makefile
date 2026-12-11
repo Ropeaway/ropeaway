@@ -24,7 +24,7 @@ export MON_ICONS
 # versionName / versionCode, read from app/build.gradle.kts.
 VERSION      := $(shell sed -n 's/^ *versionName = "\(.*\)"/\1/p' app/build.gradle.kts)
 VERSION_CODE := $(shell sed -n 's/^ *versionCode = \([0-9]*\)/\1/p' app/build.gradle.kts)
-RELEASE_APK  := dist/PokeDaisy-$(VERSION).apk
+RELEASE_APK  := dist/Ropeaway-$(VERSION).apk
 ROM_AGENT_VENV := $(HOME)/.cache/pokedaisy-rom-agent/venv
 
 help: ## Show this help
@@ -118,17 +118,17 @@ release: ## Tag v<version> on an up-to-date main and push it: the Release workfl
 	@test -z "$$(git status --porcelain)" || { echo "the working tree isn't clean"; exit 1; }
 	git fetch origin main --tags
 	@test "$$(git rev-parse HEAD)" = "$$(git rev-parse origin/main)" || { echo "main isn't the same as origin/main"; exit 1; }
-	@! git rev-parse -q --verify "refs/tags/v$(VERSION)" >/dev/null || { echo "v$(VERSION) is already tagged: make bump V=... first"; exit 1; }
-	git tag -a "v$(VERSION)" -m "PokeDaisy $(VERSION)"
-	git push origin "v$(VERSION)"
-	@echo ">> pushed v$(VERSION): follow it in the repo's Actions tab (Release workflow); it ends with a draft release to publish"
+	@! git rev-parse -q --verify "refs/tags/android-v$(VERSION)" >/dev/null || { echo "android-v$(VERSION) is already tagged: make bump V=... first"; exit 1; }
+	git tag -a "android-v$(VERSION)" -m "Ropeaway $(VERSION)"
+	git push origin "android-v$(VERSION)"
+	@echo ">> pushed android-v$(VERSION): follow it in the repo's Actions tab (Release workflow); it ends with a draft release to publish"
 
 release-local: release-apk symbols ## Without CI: build, upload symbols, tag and put up a draft release with the gh CLI
 	@command -v gh >/dev/null || { echo "needs the GitHub CLI (gh)"; exit 1; }
-	git tag -a "v$(VERSION)" -m "PokeDaisy $(VERSION)"
-	git push origin "v$(VERSION)"
-	gh release create "v$(VERSION)" $(RELEASE_APK) --draft --title "PokeDaisy $(VERSION)" --generate-notes
-	@echo ">> v$(VERSION) is a draft: publish it with gh release edit v$(VERSION) --draft=false (cancel the Release run the tag started)"
+	git tag -a "android-v$(VERSION)" -m "Ropeaway $(VERSION)"
+	git push origin "android-v$(VERSION)"
+	gh release create "android-v$(VERSION)" $(RELEASE_APK) --draft --title "Ropeaway $(VERSION)" --generate-notes
+	@echo ">> android-v$(VERSION) is a draft: publish it with gh release edit android-v$(VERSION) --draft=false (cancel the Release run the tag started)"
 
 ##@ Looking at the UI
 

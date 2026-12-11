@@ -90,7 +90,7 @@ If the companion can't read the game, you're told it's `NOT SUPPORTED` and asked
 
 ### Copy files into the app's folder
 
-Games copied straight into `Android/data/com.pokedaisy.app/files/roms/` on the device (with a file manager or from a computer) show up too. Tap refresh in the library after copying.
+Games copied straight into `Android/data/com.ropeaway.app/files/roms/` on the device (with a file manager or from a computer) show up too. Tap refresh in the library after copying.
 
 ### Patch a ROM hack
 
@@ -253,7 +253,7 @@ In other frontends, add PokeDaisy as a custom or standalone emulator for each sy
 
 | Field | Value |
 | --- | --- |
-| Package | `com.pokedaisy.app` |
+| Package | `com.ropeaway.app` |
 | Activity | `com.pokedaisy.app.LaunchActivity` |
 | Action | `android.intent.action.VIEW` |
 | Data | the ROM (the frontend's ROM placeholder) |

@@ -13,7 +13,9 @@ import java.net.URL
  */
 object AppUpdater {
 
-    const val REPO = "lidor30/pokedaisy"
+    const val REPO = "Ropeaway/ropeaway"
+    /** Android releases' tags: `android-v<versionName>` (the desktop's are `ropeaway-v…` and `desktop-v…`, with no APK). */
+    const val TAG_PREFIX = "android-v"
     const val RELEASES_PAGE = "https://github.com/$REPO/releases"
 
     class Release(
@@ -30,7 +32,7 @@ object AppUpdater {
             connectTimeout = 8000
             readTimeout = 8000
             setRequestProperty("Accept", "application/vnd.github+json")
-            setRequestProperty("User-Agent", "PokeDaisy/$current")
+            setRequestProperty("User-Agent", "Ropeaway/$current")
         }
         val body = conn.inputStream.use { it.readBytes().toString(Charsets.UTF_8) }
         newest(JSONArray(body))
@@ -41,11 +43,12 @@ object AppUpdater {
         val found = (0 until releases.length()).mapNotNull { i ->
             val r = releases.getJSONObject(i)
             if (r.optBoolean("draft") || r.optBoolean("prerelease")) return@mapNotNull null
+            if (!r.optString("tag_name").startsWith(TAG_PREFIX)) return@mapNotNull null
             val assets = r.optJSONArray("assets") ?: return@mapNotNull null
             val apk = (0 until assets.length()).map { assets.getJSONObject(it) }
                 .firstOrNull { it.optString("name").endsWith(".apk", ignoreCase = true) } ?: return@mapNotNull null
             Release(
-                version = r.optString("tag_name").removePrefix("v"),
+                version = r.optString("tag_name").removePrefix(TAG_PREFIX),
                 notes = r.optString("body").trim(),
                 apkUrl = apk.optString("browser_download_url"),
                 apkSize = apk.optLong("size"),

@@ -36,7 +36,7 @@ If none of them has a save yet, the game's first save goes into the saves folder
 Open Settings > `FOLDERS` > `GAME SAVES`. You'll see the current folder and the saves in it:
 
 - `CHANGE FOLDER` picks another folder.
-- `USE DEFAULT` goes back to PokeDaisy's own folder, `Android/data/com.pokedaisy.app/files/saves/`.
+- `USE DEFAULT` goes back to PokeDaisy's own folder, `Android/data/com.ropeaway.app/files/saves/`.
 - `COPY PATH` copies the folder's path, handy for a file manager.
 
 Changing the folder doesn't move any saves. Copy them over yourself if you want them in the new place.
@@ -142,7 +142,7 @@ You can save and load without opening the tab:
 
 Change them under `HOTKEYS` in Settings. See [Controls](controls.md).
 
-Save states are kept per game in `Android/data/com.pokedaisy.app/files/states/`, listed in Settings > `FOLDERS` > `SAVE STATES`. The library's `INFO` for a game shows how many slots it uses.
+Save states are kept per game in `Android/data/com.ropeaway.app/files/states/`, listed in Settings > `FOLDERS` > `SAVE STATES`. The library's `INFO` for a game shows how many slots it uses.
 
 ## Rewind
 

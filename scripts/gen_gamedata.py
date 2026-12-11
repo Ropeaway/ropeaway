@@ -676,7 +676,20 @@ def load_records():
     return records
 
 
+def hand_written_vals():
+    """Top-level `val` names the app's own (not generated) Kotlin defines."""
+    names = set()
+    src = os.path.join(ROOT, "app", "src", "main", "kotlin")
+    for d, _, files in os.walk(src):
+        for f in files:
+            if f.endswith(".kt") and os.path.join(d, f) != RECORDS_OUT:
+                with open(os.path.join(d, f), encoding="utf-8") as fh:
+                    names.update(re.findall(r"^(?:internal |private )?val ([A-Z][A-Z0-9_]+)\b", fh.read(), re.M))
+    return names
+
+
 def record_kotlin(records):
+    hand_written = hand_written_vals()
     out = [
         "package com.pokedaisy.app.companion.data",
         "",
@@ -688,7 +701,9 @@ def record_kotlin(records):
     for r in sorted(records.values(), key=lambda r: r["rank"]):
         # `kotlin = false` (plorpOS's Linux port, scripts/port_records.py): a record whose Kotlin val the app
         # still keeps itself, here for the 3DS / Linux target only.
-        if r.get("kotlin") is False:
+        # The desktop adds games of its own with `kotlin = false` too: a record no hand-written Kotlin defines is
+        # emitted after all, so the app still compiles (it just carries the game's data).
+        if r.get("kotlin") is False and r["name"] in hand_written:
             continue
         if r["file"] != last_file:
             out += ["", f"// ---- {r['file']} ----"]
