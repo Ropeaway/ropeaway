@@ -32,10 +32,16 @@ class GameDataMigrationTest {
         "CERULEUM", "CERULEUM_ALT", "GEN3_EVOLVED", "GEN3_EVOLVED_V1_0_0", "GEN3_EVOLVED_V1_0_17", "GEN3_EVOLVED_V1_0_26", "HNS_LEGENDS",
         "HNS_LEGENDS_M8_1B", "OOPS_ALL_EEVEES", "AESTHETIC_RED", "RECORDKEEPERS", "UNBOUND_ES")
 
+    /**
+     * Every hand-written config (and every game born in gamedata/) still has a generated one. Games added since
+     * (desktop ports, upstream releases) are written in gamedata/ only, so generated configs may be more: listing
+     * each new one here as well kept failing for no reason.
+     */
     @Test
-    fun `every hand-written config has a generated one and no more`() {
+    fun `every hand-written config has a generated one`() {
         assertEquals(69, legacy.size)
-        assertEquals((legacy.keys + bornInGamedata).sorted(), generated.keys.sorted())
+        val missing = (legacy.keys + bornInGamedata) - generated.keys
+        assertTrue("hand-written configs with no generated one: ${missing.sorted()}", missing.isEmpty())
     }
 
     @Test
