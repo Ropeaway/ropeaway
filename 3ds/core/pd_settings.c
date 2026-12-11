@@ -323,7 +323,7 @@ bool pd_settings_load(struct pd_settings* s, const char* path) {
         else if (!strcmp(key, "docked")) int_in(value, 0, 2, &s->docked);
         else if (!strcmp(key, "uisizetv")) int_in(value, 0, 2, &s->uiSizeDocked);
         else if (!strcmp(key, "tvsafe")) int_in(value, 0, 2, &s->tvSafe);
-        else if (!strcmp(key, "apptheme")) int_in(value, 0, 3, &s->appTheme);
+        else if (!strcmp(key, "apptheme")) int_in(value, 0, 6, &s->appTheme); // APP_THEMES - 1 (linux/app_theme.h)
         else if (!strcmp(key, "discord")) int_in(value, 0, 2, &s->discord);
         else if (!strcmp(key, "challenges")) s->challenges = atoi(value) != 0;
         else if (!strcmp(key, "buttonprompts")) int_in(value, 0, 2, &s->buttonPrompts);

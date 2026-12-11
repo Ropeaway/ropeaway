@@ -43,7 +43,9 @@ Your files keep their names.
 
 The first time you open Ropeaway with no games yet, `GET STARTED` walks you
 through the choices that matter most, one page each, like the app's first
-time setup: `GAME FOLDERS` (add the folders that hold your games),
+time setup: `PICK A LOOK` (one of Ropeaway's own looks, `STICKER`,
+`HANDHELD` or `NIGHT TRAIL`, or `CLASSIC`; the rest of setup wears it at once),
+`GAME FOLDERS` (add the folders that hold your games),
 `BUTTON LAYOUT`, `FULLSCREEN`, `COMPANION VIEW`, `DS LAYOUT`, `COLORS`
 (`OLED` keeps everything around the game black) and `MAKE IT YOURS`, which
 opens [`CUSTOMIZE`](#customize) or lets you skip it, then your game list. A picks
@@ -65,7 +67,8 @@ question a page, as on Android:
 6. **`APP BACKGROUND`**: `DEFAULT`, your picture, or `ADD A PICTURE` to pick
    one.
 7. **`COMPANION BACKGROUND`**: the same, or `SAME AS APP`.
-8. **`APP THEME`**: `CLASSIC`, `SHOWCASE`, `CAROUSEL` or `RETRO`.
+8. **`APP THEME`**: `CLASSIC`, `SHOWCASE`, `CAROUSEL`, `RETRO`, `STICKER`,
+   `HANDHELD` or `NIGHT TRAIL`.
 
 The choice you're on shows at once on the page itself, so move UP and DOWN to
 try each one. `COMPANION BACKGROUND`'s page shows that picture behind it, the
@@ -103,6 +106,16 @@ companion inside a game keeps its own `THEME`.
   it's light), your games as a list with an arrow at the one you're on, its
   art and tags in a window beside it, and faint scanlines. UP and DOWN move a
   game, LEFT and RIGHT a window's worth.
+- **`STICKER`**: Ropeaway's own look, in the colours of its logo. Cream tiles
+  with dark ink rims on a sage green page (a deep moss when it's dark), with the
+  cap's red on the button you're on. It lays your games out like `SHOWCASE`.
+- **`HANDHELD`**: Ropeaway's own look, a purple shell round green screen
+  windows with dark ink, like the handheld in the logo. It lays your games out
+  like `RETRO`, without the scanlines.
+- **`NIGHT TRAIL`**: Ropeaway's own look for playing in a dark room. A dim,
+  warm near black with soft tan words and an amber focus, and nothing bright or
+  white anywhere. It stays dark even with `DARK MODE` off, and lays your games
+  out like `SHOWCASE`.
 
 In every theme `A` plays, `X` opens the game's options, `LB` and `RB` change
 the collection, the mouse wheel or a drag scrolls, and a tap on a game plays

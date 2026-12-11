@@ -397,7 +397,7 @@ static void key_bar(struct game_grid *g, struct pd_canvas *c, const struct geo *
  * with the picked one in a block of the cursor's colour. A row wider than the window slides so the picked tab shows. */
 static void tabs(struct game_grid *g, struct pd_canvas *c, const struct geo *o, uint32_t shadow) {
   const struct app_palette *p = pal(g);
-  int style = g->theme->id;
+  int style = g->theme->style;
   g->tabY = o->tabsY;
   g->tabH = 16;
   int n = g->tabCount < GAME_GRID_TABS_MAX ? g->tabCount : GAME_GRID_TABS_MAX;
