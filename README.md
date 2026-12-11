@@ -762,6 +762,8 @@ Every change, one line each (a pull request that changes what the fork adds upda
   colours; any input skips it, REDUCE MOTION holds it still) opens the game list. Ropeaway adds its own three looks from its logo: `STICKER` (cream and ink on sage, red focus, laid out like
   SHOWCASE), `HANDHELD` (purple shell round green screen windows, laid out like RETRO) and `NIGHT TRAIL` (dim warm
   near black for a dark room, the same in light and dark). `GET STARTED` opens with `PICK A LOOK` to choose one.
+  `LIBRARY VIEW` (`SETTINGS` > `SCREEN`, or `SELECT` on the game list) lays the games out as `SHELF`, `GRID` or `LIST`
+  whatever the APP THEME, in the theme's colours.
 - **VIEW** on the desktop host (`SETTINGS` > `SCREEN`, in the game list and the companion): `RETRO` keeps the pixel
   windows, `MODERN` is upstream's VIEW MODERN for the companion: white cards with a hairline rim, larger corners and a
   soft shadow on a pale gradient page with two glows and a faint weave, no text shadows, light and dark. Game Boy games
