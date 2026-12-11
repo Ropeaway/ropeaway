@@ -54,6 +54,7 @@ struct game_grid {
   // APP THEME (app_theme.h): NULL or CLASSIC draws the grid; the others their own layout of the same games, bar and
   // tabs. A theme with a clock shows `clock` ("9:41 PM", set by the host every frame) and `battery` (percent, -1 none).
   const struct app_theme *theme;
+  int layout; // LIBRARY VIEW: an APP_LAYOUT_* that wins over the theme's own, or -1 (game_grid_init's) for the theme's
   const char *clock;
   int battery;
   // The bar's buttons as icons (GAME_GRID_GLYPH_*, one a button; NULL: words), for themes that draw them as keys.
@@ -75,6 +76,8 @@ struct game_grid {
 };
 
 void game_grid_init(struct game_grid *g, const struct game_grid_item *items, int count);
+/* The layout the list is drawn in: LIBRARY VIEW's (layout) or the APP THEME's own (GRID without a theme). */
+int game_grid_layout(const struct game_grid *g);
 void game_grid_draw(struct game_grid *g, struct pd_canvas *c);
 /* The D-pad: dx / dy in tiles; UP off the top row goes to the bar, DOWN from it back. */
 void game_grid_move(struct game_grid *g, int dx, int dy);

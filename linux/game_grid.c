@@ -21,11 +21,20 @@
 
 struct palette {
   uint32_t page, bar, barEdge, tile, tileEdge, tileOn, well, text, muted;
+  uint32_t ring, onRing; // the focus (RING without a theme) and the words on it
 };
-static struct palette colors(void) {
+/* The grid's colours: the app's own, or an APP THEME's (LIBRARY VIEW's GRID in a theme with another layout). */
+static struct palette colors(const struct game_grid *g) {
+  if (g->theme && g->theme->id != APP_THEME_CLASSIC) {
+    const struct app_palette *t = &g->theme->pal[pd_dark ? 1 : 0];
+    return (struct palette){t->page, t->page, t->tileEdge, t->tile, t->tileEdge, t->tile, t->pageLow, t->text,
+                            t->muted, t->accent, t->onAccent};
+  }
   if (pd_dark)
-    return (struct palette){0x111318, 0x0A0B0E, 0x23262E, 0x1C1F26, 0x2A2E37, 0x272B35, 0x0D0F13, 0xF2F4F8, 0x8B93A1};
-  return (struct palette){0xE9ECF1, 0xFFFFFF, 0xD3D8E0, 0xFFFFFF, 0xD3D8E0, 0xFFFFFF, 0xDDE1E8, 0x1E2229, 0x6B7280};
+    return (struct palette){0x111318, 0x0A0B0E, 0x23262E, 0x1C1F26, 0x2A2E37, 0x272B35, 0x0D0F13, 0xF2F4F8, 0x8B93A1,
+                            RING, 0xFFFFFF};
+  return (struct palette){0xE9ECF1, 0xFFFFFF, 0xD3D8E0, 0xFFFFFF, 0xD3D8E0, 0xFFFFFF, 0xDDE1E8, 0x1E2229, 0x6B7280,
+                          RING, 0xFFFFFF};
 }
 
 static const char *const SYSTEM_NAMES[] = {"GBA", "GBC", "GB", "NDS", "PC", "3DS"};
@@ -45,6 +54,13 @@ void game_grid_init(struct game_grid *g, const struct game_grid_item *items, int
   g->count = count;
   g->pressedTile = g->pressedBar = g->pressedTab = g->tappedTab = -1;
   g->follow = true;
+  g->layout = -1;
+}
+
+int game_grid_layout(const struct game_grid *g) {
+  if (!g->theme)
+    return APP_LAYOUT_GRID;
+  return g->layout >= APP_LAYOUT_GRID && g->layout <= APP_LAYOUT_LIST ? g->layout : g->theme->layout;
 }
 
 static void layout(struct game_grid *g, int w, int h) {
@@ -164,8 +180,8 @@ static void draw_tile(struct game_grid *g, struct pd_canvas *c, int i, const str
     return;
   bool on = g->focus == GAME_GRID_TILES && i == g->selected;
   if (on)
-    pd_round_rect(c, x - 2, y - 2, g->tileW + 4, g->tileH + 4, 7, RING);
-  pd_round_rect(c, x, y, g->tileW, g->tileH, 6, on ? RING : p->tileEdge);
+    pd_round_rect(c, x - 2, y - 2, g->tileW + 4, g->tileH + 4, 7, p->ring);
+  pd_round_rect(c, x, y, g->tileW, g->tileH, 6, on ? p->ring : p->tileEdge);
   pd_round_rect(c, x + 1, y + 1, g->tileW - 2, g->tileH - 2, 5, on ? p->tileOn : p->tile);
   // Every game here is a Pokémon game: the tile shows the rest of the name, which then fits.
   const char *name = it->name ? it->name : "";
@@ -343,24 +359,24 @@ static void draw_bar(struct game_grid *g, struct pd_canvas *c, const struct pale
     int w = icon ? g->barH + 4 : pd_text_width(g->bar[i]) + 14;
     int x = right - w;
     bool on = g->focus == GAME_GRID_BAR && i == g->barSelected;
-    pd_round_rect(c, x, g->barY, w, g->barH, 5, on ? RING : p->tileEdge);
-    pd_round_rect(c, x + 1, g->barY + 1, w - 2, g->barH - 2, 4, on ? RING : p->tile);
+    pd_round_rect(c, x, g->barY, w, g->barH, 5, on ? p->ring : p->tileEdge);
+    pd_round_rect(c, x + 1, g->barY + 1, w - 2, g->barH - 2, 4, on ? p->ring : p->tile);
     if (icon)
       game_grid_icon(c, x + (w - 12) / 2, g->barY + (g->barH - 12) / 2, !strcmp(g->bar[i] + 1, "MOON"),
-                on ? 0xFFFFFF : pd_dark ? 0xF2D46A : 0x4A5568);
+                on ? p->onRing : pd_dark ? 0xF2D46A : 0x4A5568);
     else
-      pd_text(c, x + 7, g->barY - 1, g->bar[i], on ? 0xFFFFFF : p->text, PD_NO_SHADOW);
+      pd_text(c, x + 7, g->barY - 1, g->bar[i], on ? p->onRing : p->text, PD_NO_SHADOW);
     g->barX[i] = x;
     g->barW[i] = w;
     right = x - 6;
   }
   // The name after the buttons, in the room they leave (a narrow window or a big UI SIZE: left out, never under them).
   pd_clip(c, 0, 0, 0, 0); // its width: drawn nowhere
-  int titleW = pd_heading(c, 0, 0, g->title ? g->title : "", RING, PD_NO_SHADOW);
+  int titleW = pd_heading(c, 0, 0, g->title ? g->title : "", p->ring, PD_NO_SHADOW);
   pd_unclip(c);
   if (titleX + titleW <= right) { // whole or not at all
     pd_clip(c, titleX, 0, right - titleX, BAR_H);
-    pd_heading(c, titleX, 5, g->title ? g->title : "", RING, PD_NO_SHADOW);
+    pd_heading(c, titleX, 5, g->title ? g->title : "", p->ring, PD_NO_SHADOW);
     pd_unclip(c);
   }
 }
@@ -396,9 +412,9 @@ static void draw_tabs(struct game_grid *g, struct pd_canvas *c, const struct pal
   for (int i = 0; i < n; i++) {
     bool on = i == g->tabSelected;
     int w = widths[i];
-    pd_round_rect(c, x, g->tabY, w, g->tabH, 5, on ? RING : p->tileEdge);
-    pd_round_rect(c, x + 1, g->tabY + 1, w - 2, g->tabH - 2, 4, on ? RING : p->bar);
-    pd_text(c, x + 7, g->tabY - 2, g->tabs[i], on ? 0xFFFFFF : p->text, PD_NO_SHADOW);
+    pd_round_rect(c, x, g->tabY, w, g->tabH, 5, on ? p->ring : p->tileEdge);
+    pd_round_rect(c, x + 1, g->tabY + 1, w - 2, g->tabH - 2, 4, on ? p->ring : p->bar);
+    pd_text(c, x + 7, g->tabY - 2, g->tabs[i], on ? p->onRing : p->text, PD_NO_SHADOW);
     g->tabX[i] = x < left ? left : x;
     g->tabW[i] = (x + w > left + room ? left + room : x + w) - g->tabX[i];
     x += w + 4;
@@ -413,7 +429,7 @@ static void draw_tabs(struct game_grid *g, struct pd_canvas *c, const struct pal
 }
 
 static bool themed(const struct game_grid *g) {
-  return g->theme && g->theme->layout != APP_LAYOUT_GRID;
+  return game_grid_layout(g) != APP_LAYOUT_GRID;
 }
 
 void game_grid_draw(struct game_grid *g, struct pd_canvas *c) {
@@ -421,7 +437,7 @@ void game_grid_draw(struct game_grid *g, struct pd_canvas *c) {
     game_grid_themed_draw(g, c);
     return;
   }
-  struct palette p = colors();
+  struct palette p = colors(g);
   layout(g, c->w, c->h);
   if (g->selected >= g->count)
     g->selected = g->count ? g->count - 1 : 0;
@@ -578,7 +594,7 @@ int game_grid_touch(struct game_grid *g, int x, int y, bool down, int *bar) {
     if (!g->dragged && (y - g->touchY > 6 || g->touchY - y > 6 || x - g->touchX > 6 || g->touchX - x > 6))
       g->dragged = true;
     if (g->dragged && g->pressedBar < 0) // a sideways row drags sideways
-      game_grid_scroll(g, themed(g) && g->theme->layout == APP_LAYOUT_SHELF ? g->lastX - x : g->lastY - y);
+      game_grid_scroll(g, themed(g) && game_grid_layout(g) == APP_LAYOUT_SHELF ? g->lastX - x : g->lastY - y);
     g->lastY = y;
     g->lastX = x;
     return -1;

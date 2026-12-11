@@ -324,6 +324,7 @@ bool pd_settings_load(struct pd_settings* s, const char* path) {
         else if (!strcmp(key, "uisizetv")) int_in(value, 0, 2, &s->uiSizeDocked);
         else if (!strcmp(key, "tvsafe")) int_in(value, 0, 2, &s->tvSafe);
         else if (!strcmp(key, "apptheme")) int_in(value, 0, 6, &s->appTheme); // APP_THEMES - 1 (linux/app_theme.h)
+        else if (!strcmp(key, "libraryview")) int_in(value, 0, 3, &s->libraryView);
         else if (!strcmp(key, "discord")) int_in(value, 0, 2, &s->discord);
         else if (!strcmp(key, "challenges")) s->challenges = atoi(value) != 0;
         else if (!strcmp(key, "buttonprompts")) int_in(value, 0, 2, &s->buttonPrompts);
@@ -459,6 +460,7 @@ bool pd_settings_save(const struct pd_settings* s, const char* path) {
     fprintf(f, "fullscreen=%d\nreducemotion=%d\nboxart=%d\nartstyle=%d\nsort=%d\n", s->fullscreen,
             s->reduceMotion ? 1 : 0, s->boxartAuto ? 1 : 0, s->artStyle, s->librarySort);
     fprintf(f, "apptheme=%d\n", s->appTheme);
+    fprintf(f, "libraryview=%d\n", s->libraryView);
     fprintf(f, "buttons=%d\nhotkeys=", s->buttonLayout);
     for (int i = 0; i < PD_HOTKEY_BUTTONS; i++) fprintf(f, i ? ",%d" : "%d", s->hotkeys[i]);
     fprintf(f, "\norientation=%d\ngametouch=%d\nbackground=%d\nbrightness=%d\n", s->orientation, s->gameTouch,

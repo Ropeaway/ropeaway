@@ -2,7 +2,7 @@
 // hand: change those and run `make -C 3ds tables`. The keys the 3DS / Linux code uses, in strcmp order (pd_tr.h).
 #include "pd_tr.h"
 
-const struct pd_tr_entry pd_tr_table[833] = {
+const struct pd_tr_entry pd_tr_table[834] = {
     { "  NONE", { "  NONE", "  AUCUN", "  KEINS", "  NESSUNO", "  NINGUNO", "  NENHUM", "  NENHUM" } },
     { "  UNAVAILABLE", { "  UNAVAILABLE", "  INDISPONIBLE", "  NICHT VERFÜGBAR", "  NON DISPONIBILE", "  NO DISPONIBLE", "  INDISPONÍVEL", "  INDISPONÍVEL" } },
     { " (WITH %s)", { " (WITH %s)", " (AVEC %s)", " (MIT %s)", " (CON %s)", " (CON %s)", " (COM %s)", " (COM %s)" } },
@@ -354,6 +354,7 @@ const struct pd_tr_entry pd_tr_table[833] = {
     { "LEVEL UP ALL", { "LEVEL UP ALL", "TOUS MONTER NIV.", "ALLE LEVELN", "AUMENTA TUTTI", "SUBIR A TODOS", "SUBIR TODOS", "SUBIR TODOS" } },
     { "LEVEL-UP MOVES", { "LEVEL-UP MOVES", "CAPACITÉS PAR NIVEAU", "LEVEL-ATTACKEN", "MOSSE PER LIVELLO", "MOV. POR NIVEL", "GOLPES POR NÍVEL", "GOLPES POR NÍVEL" } },
     { "LIBRARY", { "LIBRARY", "BIBLIOTHÈQUE", "BIBLIOTHEK", "LIBRERIA", "BIBLIOTECA", "BIBLIOTECA", "BIBLIOTECA" } },
+    { "LIBRARY VIEW", { "LIBRARY VIEW", "VUE DE LA BIBLIOTHÈQUE", "BIBLIOTHEKSANSICHT", "VISTA LIBRERIA", "VISTA DE LA BIBLIOTECA", "VISUALIZAÇÃO DA BIBLIOTECA", "VISTA DA BIBLIOTECA" } },
     { "LINK PLAY", { "LINK PLAY", "JEU EN LIEN", "LINK-SPIEL", "GIOCO IN LINK", "JUEGO EN LINK", "JOGO EM LINK", "JOGO EM LINK" } },
     { "LIST", { "LIST", "LISTE", "LISTE", "ELENCO", "LISTA", "LISTA", "LISTA" } },
     { "LOAD", { "LOAD", "CHARGER", "LADEN", "CARICA", "CARGAR", "CARREGAR", "CARREGAR" } },
@@ -837,4 +838,4 @@ const struct pd_tr_entry pd_tr_table[833] = {
     { "♀ ONLY", { "♀ ONLY", "♀ SEULEMENT", "NUR ♀", "SOLO ♀", "SOLO ♀", "SÓ ♀", "SÓ ♀" } },
     { "♂ ONLY", { "♂ ONLY", "♂ SEULEMENT", "NUR ♂", "SOLO ♂", "SOLO ♂", "SÓ ♂", "SÓ ♂" } },
 };
-const int pd_tr_table_count = 833;
+const int pd_tr_table_count = 834;
