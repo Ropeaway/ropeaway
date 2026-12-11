@@ -1,18 +1,15 @@
-# PokeDaisy for Windows and Linux
+# Ropeaway
 
 > [!IMPORTANT]
-> **Based on PokeDaisy by Lidor Itzhari - https://pokedaisy.com**
+> **BASED ON POKEDAISY BY LIDOR ITZHARI - https://pokedaisy.com**
 >
-> This is a fork of [PokeDaisy](https://pokedaisy.com), made by Lidor Itzhari.
-> PokeDaisy, its companion and its design are Lidor's work. This fork only adds the Windows and Linux desktop /
-> handheld version. For the Android app use [the original project](https://gitlab.com/pokedaisy/pokedaisy), and if you
-> enjoy PokeDaisy, support Lidor on [Patreon](https://www.patreon.com/cw/pokedaisy),
-> [Buy me a coffee](https://buymeacoffee.com/lidor30g) or [Ko-fi](https://ko-fi.com/pokedaisy). PokeDaisy stays under
-> the GNU GPL v3 with Lidor's copyright and credit notices kept as they are ([LICENSE](LICENSE), [NOTICE](NOTICE)).
-> Which parts of this program are Lidor's, and which are this fork's, is in [docs/CREDITS.md](docs/CREDITS.md).
+> Ropeaway started as a fork of [PokeDaisy](https://pokedaisy.com), made by Lidor Itzhari, and still carries a lot of
+> his work: the companion engine, the game data and many of the features. It stays under the GNU GPL v3 with Lidor's
+> copyright and credit notices kept as they are ([LICENSE](LICENSE), [NOTICE](NOTICE)). Ropeaway takes good ideas and
+> code from many projects; [docs/CREDITS.md](docs/CREDITS.md) lists every one and says which part is whose.
 
 One portable program for Windows handhelds (ROG Ally, Legion Go, OneXPlayer, ...), PCs and Linux that plays the Game
-Boy, Game Boy Color, GBA and Nintendo DS Pokemon games you own, with PokeDaisy's live companion beside the game on one
+Boy, Game Boy Color, GBA and Nintendo DS Pokemon games you own, with a live companion beside the game on one
 screen: your party, bag, map, battle matchups, Pokedex and a spoiler-free guide.
 
 <p>
@@ -32,13 +29,13 @@ The same build on two handhelds: a OneXPlayer 3 (left, 1920 x 1200, 16:10) and a
 
 ## Install and update
 
-1. Download `PokeDaisy-<version>-windows-x86_64.zip` (or `PokeDaisy-<version>-linux-x86_64.zip`) from the top `desktop-v` release on the
-   [Releases](https://github.com/kinetic-hq/pokedaisy/releases) page. `SHA256SUMS.txt` has the checksums. (The
-   release's `pokedaisy-windows-x86_64.zip` is the same zip under the name older versions update from.)
-2. Unzip it somewhere you can write to (Documents, not `Program Files`). Keep `PokeDaisy.exe` and `SDL2.dll` together.
+1. Download `Ropeaway-<version>-windows-x86_64.zip` from the top `ropeaway-v` release on the
+   [Releases](https://github.com/Ropeaway/ropeaway/releases) page. `SHA256SUMS.txt` has the checksums. The Linux zip
+   (`Ropeaway-<version>-linux-x86_64.zip`) is there too, but it isn't tested yet.
+2. Unzip it somewhere you can write to (Documents, not `Program Files`). Keep `Ropeaway.exe` and `SDL2.dll` together.
 3. Put your `.gb`, `.gbc`, `.gba` and `.nds` files in `DATA\roms` (or add your own folders with `GAME FOLDERS`; on
    Windows, a folder of PC fan games made with RPG Maker works too, see [PC fan games](docs/manual/pc-fan-games.md)) and
-   open `PokeDaisy.exe`. The first start walks you through a few choices.
+   open `Ropeaway.exe`. The first start walks you through a few choices.
 
 Updates come by themselves: each start looks for a newer release and offers `UPDATE NOW`, `LATER` or `SKIP THIS
 VERSION`, and an update only replaces the program, never your `DATA` folder (settings, saves, states). Desktop builds
@@ -217,12 +214,12 @@ An OLED screen doesn't light black pixels at all, so PokeDaisy can keep everythi
 - Against burn in, wings that haven't changed for a minute dim, and they move by a pixel every few minutes.
 - `BRIGHTNESS` (80% to 150%) brightens the game itself if the darker look is too dim in daylight.
 
-## How this fork differs from PokeDaisy
+## How Ropeaway differs from PokeDaisy
 
-| Area | What the fork adds |
+| Area | What Ropeaway adds |
 | --- | --- |
-| Name | The desktop program calls itself **Ropeaway** (window title, menus, `--help`, the welcome screen, its user agent), and its About box sets the PokeDaisy credit in capitals. The exe, zip and update names stay PokeDaisy until the bridge release |
-| Platforms | A Windows build of the desktop host (one zip for GBA, Game Boy and DS), Linux zips (DS too), self-updates and automatic `desktop-vX.Y.Z` pre-releases |
+| Name | The desktop program is **Ropeaway** (window title, menus, `--help`, the welcome screen, its user agent, `Ropeaway.exe`, `Ropeaway-<version>-*.zip`, its Steam tag), and its About box sets the PokeDaisy credit in capitals. Releases are `ropeaway-vX.Y.Z` on [Ropeaway/ropeaway](https://github.com/Ropeaway/ropeaway/releases), starting at 0.1.0; one last `desktop-v` bridge release moves PokeDaisy-named installs over |
+| Platforms | A Windows build of the desktop host (one zip for GBA, Game Boy and DS), Linux zips (DS too), self-updates and `ropeaway-vX.Y.Z` pre-releases |
 | Nintendo DS | melonDS, `DS LAYOUT` (one screen, picture in picture, stacked, side by side, large + small, wings, touch pieces), `TOUCH WINDOW` (the touch screen in a window of its own, for a second monitor), touch by mouse, finger or controller, rewind, time of day and Berry Pots |
 | Companion on one screen | `COMPANION VIEW`: `BATTLE WINGS`, `WINDOW`, `SIDE PANEL`, `WINGS`, `GLASS DRAWER`, `STEP BACK`, with redesigned wing cards |
 | Screen | `DOCKED` for a TV or monitor (its own DS layout and UI SIZE, `TV SAFE AREA`, a right stick stylus), `SHARP` / `xBRZ`, RetroArch `.slangp` shader presets (`SHADER` > `PRESET`), `HANDHELD` / `OLED` / `BACKLIT` / `VBA` colours, a per-game `LOOK`, `BRIGHTNESS`, black backgrounds and bezel bars, full screen, `ORIENTATION`, 4K and high DPI screens (crisp `SHARP` / `xBRZ` at 4K, `xBRZ` smoothing the wings' creatures at full resolution and the default on a 4K screen's first start, a window and UI that follow Windows' display scale) |
@@ -713,7 +710,7 @@ Every change, one line each (a pull request that changes what the fork adds upda
   moon button at the right end of its top bar switches it by controller, mouse or touch.
 - **HeartFelt Gold switched off** on the desktop host (later turned back on, below): the hack is still being made, so
   its companion was off and the game played without one. Its reading code stayed.
-- **PokeDaisy file names** on the desktop host: `PokeDaisy.exe`, `PokeDaisy-<version>-windows-x86_64.zip` and
+- **PokeDaisy file names** on the desktop host (until Ropeaway 0.1.0, which renamed them): `PokeDaisy.exe`, `PokeDaisy-<version>-windows-x86_64.zip` and
   `PokeDaisy-<version>-linux-x86_64.zip` (its program `PokeDaisy`). Each release keeps a
   `pokedaisy-windows-x86_64.zip` copy so 1.18.1 and older still update themselves, and an updated install's
   `pokedaisy.exe` renames itself `PokeDaisy.exe` on its first start.

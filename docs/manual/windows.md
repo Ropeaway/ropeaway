@@ -1,6 +1,6 @@
 ---
 title: Windows handhelds and PCs
-summary: Run the Linux host's PokeDaisy on a Windows handheld or PC from a portable zip, with your own games and saves.
+summary: Run the Linux host's Ropeaway on a Windows handheld or PC from a portable zip, with your own games and saves.
 section: start
 order: 91
 keywords: [windows, pc, ropeaway, name, rename, about, 3ds, nintendo 3ds, 3ds companion, gates to infinity, super mystery dungeon, azahar, citra, .3ds, .cci, decrypted, encrypted, x and y, omega ruby, alpha sapphire, sun and moon, x legacy, y legacy, circle pad, zl, zr, app theme, themes, look, showcase, carousel, retro, classic, console home, 16-bit, scanlines, clock, docked, dock, tv, television, couch, tv safe area, overscan, cut off edges, ui size on tv, big screen, big picture, playnite, launchbox, --docked, --handheld, stylus, right stick, pointer, 4k, uhd, 2160p, 1440p, high dpi, hidpi, display scale, ui size, too big, smaller, wing room, stretch, update, updates, check for updates, new version, rog ally, legion go, onexplayer, steam deck, portable, zip, exe, sdl, controller, fullscreen, full screen, f11, alt+enter, borderless, windowed, button layout, xbox, nintendo, a and b swapped, hotkeys, paddles, back buttons, guide, home button, share, screenshot, controls, touch, touch screen, mouse, tap, game touch, orientation, portrait, landscape, rotate, rotation, flipped, upside down, vertical screen, companion view, battle wings, side panel, glass drawer, step back, nds, ds, nintendo ds, melonds, touch screen, mouse, ds layout, touch window, second monitor, second screen, pop out, one screen, picture in picture, touch in wing, stacked, side by side, large + small, shader, shaders, xbrz, sharp, colors, colours, handheld, oled, dim companion, black panels, brightness, bezel, bezel bars, bezel style, glow, zoom in, zoom out, remap, r3, view, game folders, roms folders, roms-folders.txt, other folders, emulation folder, retroarch, saves beside games, save next to game, sav, time of day, night, berries, plant pots, heartgold, soulsilver, black, white, black 2, white 2, patch a rom, bps, patch, rom hack patch, makeover, day and night, trade saves, trade, trading, here, quick bag, save state button, close game, zoom percent, light mode, dark mode, sun, moon, theme button, layout, top bar, bottom bar, right wing, party types, next leader, level cap, area encounter, caught and seen, tip or weaknesses, retroachievements, achievements, cheevos, sign in, sign out, account, battle top bar, battle bottom bar, battle right wing, foe ivs, switch to, foe team, best matchup, catch chance, physical, special, accuracy, filter, lcd, lcd paper, scanlines, crt, subpixel, grid, gba colors, audio effects, equalizer, link play, link cable, cable club, start link, add a game, add any item, add an item, search by name, bag editor, items, balls, tms, friendship, pp boosts, pp, exp, experience, legal, legality, learnable moves, learnset, search all moves, egg moves, presets, sets, import sets, paste set, showdown, smogon, competitive, battle ready, button prompts, shapes, cross, circle, square, triangle, per game buttons, game buttons per game, language, translation, translated, french, german, italian, spanish, portuguese, brazilian, francais, deutsch, italiano, espanol, portugues, menus in my language, tips, feature tips, tip card, no thanks, try it, collection, all my pokemon, every save, find a pokemon, shiny only, my look, app background, companion background, side bars, my pictures, left bar, right bar, wallpaper, background picture, own picture, custom background, my themes, create a theme, add a theme, edit theme, theme file, json, export theme, delete theme, window tint, text color, second color, own theme, custom theme, my fonts, add a font, font type, font, fonts, ttf, otf, truetype, opentype, typeface, own font, custom font, remove font, letters, customize, customise, personalize, personalise, make it yours, wizard, walkthrough, look setup, see before, see after, undo all, all set, keep your changes, mystery dungeon, pmd, rescue team, red rescue team, dungeon floor, belly, iq, job list, bulletin board, toolbox, rank points, ds resolution, upscaling, upscale, internal resolution, sharper 3d, jagged, hd, opengl]
@@ -13,22 +13,23 @@ Boy Advance games you own, and Nintendo DS games (below), all from one download.
 of your saves. [Desktop and Android compared](android-parity.md) lists what it
 shares with the Android app and what it doesn't have yet.
 
-The desktop program now goes by the name Ropeaway: you see it in the window
-title, the menus, the welcome screen and the About box. The download and the
-program file keep their PokeDaisy names for now, so updates keep working.
+The desktop program is called Ropeaway. It began as a fork of PokeDaisy and
+still carries a lot of PokeDaisy's work: the About box and [Credits](https://github.com/Ropeaway/ropeaway/blob/main/docs/CREDITS.md)
+say whose each part is. If you had a PokeDaisy desktop build before, it updates
+itself to Ropeaway (see [Updates](#updates)).
 
 ## Install it
 
-There is no installer. Download `PokeDaisy-<version>-windows-x86_64.zip` (for example `PokeDaisy-1.18.2-windows-x86_64.zip`) from the
-[Releases page](https://github.com/kinetic-hq/pokedaisy/releases) (the top `desktop-v` one: desktop builds are a beta, marked pre-release), unzip it anywhere you can write to (your Documents folder is
+There is no installer. Download `Ropeaway-<version>-windows-x86_64.zip` (for example `Ropeaway-0.1.0-windows-x86_64.zip`) from the
+[Releases page](https://github.com/Ropeaway/ropeaway/releases) (the top `ropeaway-v` one: desktop builds are a beta, marked pre-release), unzip it anywhere you can write to (your Documents folder is
 fine, `Program Files` isn't), and you get:
 
-- `PokeDaisy.exe` and `SDL2.dll`, which must stay side by side
+- `Ropeaway.exe` and `SDL2.dll`, which must stay side by side
 - a `DATA` folder with `roms`, `saves` and `states` in it
 - the licenses and this program's source record
 
 Put your `.gba`, `.gbc`, `.gb` and `.nds` files in `DATA\roms`, then open
-`PokeDaisy.exe`. It lists your games; pick one with the D-pad and press A.
+`Ropeaway.exe`. It lists your games; pick one with the D-pad and press A.
 Everything the program writes stays in that `DATA` folder, so you can move the
 whole folder to another PC or a memory card.
 
@@ -39,7 +40,7 @@ Your files keep their names.
 
 ## Get started
 
-The first time you open PokeDaisy with no games yet, `GET STARTED` walks you
+The first time you open Ropeaway with no games yet, `GET STARTED` walks you
 through the choices that matter most, one page each, like the app's first
 time setup: `GAME FOLDERS` (add the folders that hold your games),
 `BUTTON LAYOUT`, `FULLSCREEN`, `COMPANION VIEW`, `DS LAYOUT`, `COLORS`
@@ -51,7 +52,7 @@ it. `SKIP SETUP` on the welcome page leaves it for later. To see it again, open
 
 ## Customize
 
-`SETTINGS` > `SCREEN` > `CUSTOMIZE` walks you through how PokeDaisy looks, one
+`SETTINGS` > `SCREEN` > `CUSTOMIZE` walks you through how Ropeaway looks, one
 question a page, as on Android:
 
 1. **`VIEW`**: `RETRO` or `MODERN`.
@@ -81,7 +82,7 @@ places, since they depend on the game.
 
 ## App theme
 
-`SETTINGS` > `SCREEN` > `APP THEME` changes how PokeDaisy looks outside a game:
+`SETTINGS` > `SCREEN` > `APP THEME` changes how Ropeaway looks outside a game:
 the game list's layout and the windows of its menus. `DARK MODE` (the moon or
 sun in the bar) still picks the light or dark side of each theme, and the
 companion inside a game keeps its own `THEME`.
@@ -128,7 +129,7 @@ windows there. The party and the bag still show the game's own art, and
 
 ## My look
 
-`SETTINGS` > `SCREEN` > `MY LOOK` puts your own pictures in PokeDaisy, as on
+`SETTINGS` > `SCREEN` > `MY LOOK` puts your own pictures in Ropeaway, as on
 Android:
 
 - **`APP BACKGROUND`**: a picture behind the game list and its menus.
@@ -235,12 +236,12 @@ scrolls, and `Y` opens `SETTINGS`. `SORT`, `SYNC BOX ART`, `GAME FOLDERS` and
 them. The
 small button at the bar's right end switches between light and dark: a moon
 while it's dark, a sun while it's light. It's the same switch as `DARK MODE` in
-`SETTINGS`, and your choice stays through restarts and updates. PokeDaisy starts
+`SETTINGS`, and your choice stays through restarts and updates. Ropeaway starts
 dark until you pick light. In a game's companion, `DARK MODE` steps through
-`OFF`, `ON` and `AUTO`; on `AUTO` PokeDaisy follows your system's light or dark
+`OFF`, `ON` and `AUTO`; on `AUTO` Ropeaway follows your system's light or dark
 choice and changes with it within a few seconds. Pressing the moon or sun turns
 `AUTO` off. The
-bar's left end shows the PokeDaisy daisy and name (the name steps aside when the buttons need the room); the window's title and
+bar's left end shows the Ropeaway daisy and name (the name steps aside when the buttons need the room); the window's title and
 `SETTINGS` > `HOST` still say whether it's the Windows or the Linux build.
 
 `SORT` puts the list in another order, and its button says which one you
@@ -383,7 +384,7 @@ Press `X`, right click or hold a finger on a game for its options:
   game in its folder (`INCLUDE FOLDER` on a hidden one).
 - **`GAME BUTTONS`** gives the game its own buttons, or puts it back on the
   buttons every game uses (see [Button layout and hotkeys](#button-layout-and-hotkeys)).
-- **`ADD TO DESKTOP`** puts a shortcut on your desktop that starts PokeDaisy
+- **`ADD TO DESKTOP`** puts a shortcut on your desktop that starts Ropeaway
   straight into this game, with the game's box art as its icon (a PC fan game
   with no box art gets its own program's icon). On Linux it is a `.desktop`
   file in your desktop folder. A file of that name already on your desktop is
@@ -423,7 +424,7 @@ already uses. Pick `GAME FOLDERS` in the bar at the top of the game list (or
 Pick a folder on the `GAME FOLDERS` list to take it off the list again; its
 games and saves stay where they are.
 
-PokeDaisy lists the games in each of those folders and in the folders inside
+Ropeaway lists the games in each of those folders and in the folders inside
 them, up to three folders down (so `D:\Emulation\roms` also finds
 `D:\Emulation\roms\gba`, `D:\Emulation\roms\nds` and
 `D:\Emulation\roms\gba\hacks\new`, but not a folder deeper than that).
@@ -443,18 +444,21 @@ carts keep that name. A name you give a game with `RENAME` always wins.
 
 ## Updates
 
-Each time it starts, PokeDaisy looks for a newer release in the background, so
+Each time it starts, Ropeaway looks for a newer release in the background, so
 your game never waits on it and nothing shows when you're offline. When there
 is one, the game list asks what to do (in a game, a line at the top tells you
 first):
 
-The release also carries `pokedaisy-windows-x86_64.zip`: the same zip under the
-name older versions look for when they update themselves. If yours was installed
-before 1.18.2, its `pokedaisy.exe` renames itself `PokeDaisy.exe` the first time
-the update starts; your shortcuts keep working.
+Coming from a PokeDaisy desktop build (a `desktop-v` 1.x release)? It first
+updates to one last PokeDaisy release, which then offers Ropeaway 0.1 like any
+other update. Version numbers start again at 0.1 with the new name, and the
+update still counts as newer. Your `DATA` folder stays as it is, and the update
+leaves a copy of the program under the old `PokeDaisy.exe` name too, so your
+shortcuts keep working. If yours was installed before 1.18.2, its
+`pokedaisy.exe` renames itself `PokeDaisy.exe` on the way.
 
 - **`UPDATE NOW`** downloads it and checks it is the release's own file. It
-  goes in when you close PokeDaisy, and the next start is the new version. Only
+  goes in when you close Ropeaway, and the next start is the new version. Only
   the program's files change: the `DATA` folder (your settings, saves, states
   and games) is left as it is.
 - **`LATER`** asks again the next time you start it.
@@ -574,7 +578,7 @@ wrong the save you had is put back.
 - **3DS games**: the game's whole save folder under `DATA\n3ds`.
 - **PC fan games**: the game's `Game.rxdata` and its other save files
   (`Game_2.rxdata`, autosaves) wherever the game keeps them. Play the game once
-  with PokeDaisy first so its companion can say where that is. Games on their
+  with Ropeaway first so its companion can say where that is. Games on their
   own player (Insurgence, Phoenix Rising) can't have slots.
 
 Save states go to `DATA\states`. A state is written
@@ -771,7 +775,7 @@ and `LB` to the previous letter, so you don't have to scroll through it.
   moves), or switch `NATURE`, `IVS`, `EVS`, `MOVES`, `HELD ITEM` and `ABILITY`
   each between `COPY` and `KEEP MINE`, then `COPY THESE`. Nothing is kept until
   `KEEP THESE CHANGES`.
-- The first time you open a Pokemon's `PRESETS` with no sets yet, PokeDaisy
+- The first time you open a Pokemon's `PRESETS` with no sets yet, Ropeaway
   downloads Smogon's sets for every generation, as the pkmn project publishes
   them, into the `presets` folder in your data folder. `PRESETS` > `GET SETS`
   downloads them again, for newer ones.
@@ -889,7 +893,7 @@ and the companion's `SETTINGS` has a `FULLSCREEN` row. Full screen covers the
 whole display at its own resolution, with no black flash, and your choice is
 remembered for the next start.
 
-The first time PokeDaisy starts it picks for you: full screen on a handheld's
+The first time Ropeaway starts it picks for you: full screen on a handheld's
 screen (under about 10 inches), a window on a bigger one. A window can be
 resized. `POCKET_FULLSCREEN=1` still starts it full screen whatever you chose,
 for a frontend or a shortcut, and `POCKET_WINDOW=1920x1080` opens the window at
@@ -937,13 +941,13 @@ few seconds after you last move it, and R3 then goes back to stepping
 
 ### 4K and high DPI screens
 
-PokeDaisy draws at your screen's own resolution, 4K (3840 x 2160) included, so
+Ropeaway draws at your screen's own resolution, 4K (3840 x 2160) included, so
 nothing is stretched up from a smaller picture. In full screen on a 4K screen a
 GBA game gets about 13 times its size and the menus and companion are drawn as
 on 1080p, twice as big, so they're as easy to read. A 1440p screen works the
 same way in between.
 
-In a window, PokeDaisy follows Windows' display scale (`Settings` > `System` >
+In a window, Ropeaway follows Windows' display scale (`Settings` > `System` >
 `Display` > `Scale`): at 150% or 200% the first window opens that much bigger,
 and the menus and companion in it are drawn at least that much bigger too, so
 they aren't tiny on a 4K monitor. Full screen goes by `UI SIZE` alone.
@@ -951,7 +955,7 @@ they aren't tiny on a 4K monitor. Full screen goes by `UI SIZE` alone.
 A GBA game is 240 x 160 pixels, so on a 4K screen each of its pixels is a
 block about 13 screen pixels wide. `SHADER` is what changes that: `xBRZ` rounds
 off the pixel art's edges (and smooths the creatures on the panels beside the
-game too), and `SHARP` keeps the pixels square but evenly sized. The first time PokeDaisy
+game too), and `SHARP` keeps the pixels square but evenly sized. The first time Ropeaway
 starts on a 4K screen, `SHADER` starts on `xBRZ`; set it back to `OFF` or to
 `SHARP` any time, and your choice is kept. Both stay crisp
 at 4K: the picture is scaled up whole as far as the screen needs and only the
@@ -1083,7 +1087,7 @@ never moves your character; `OFF` leaves the touch screen to the D-pad
 the controller.
 
 To start a game straight away, for a frontend or a shortcut, give its file:
-`PokeDaisy.exe "D:\Games\My Game.gba"`. `--fullscreen` or `--windowed` before
+`Ropeaway.exe "D:\Games\My Game.gba"`. `--fullscreen` or `--windowed` before
 it picks the screen for that start, and `--data FOLDER` uses another data
 folder than the one beside the program. Started from Steam's Big Picture or a
 Steam Deck's Game Mode, it goes full screen by itself. See
@@ -1332,16 +1336,16 @@ With the Discord app open on the same computer, your Discord friends see what yo
 - `GAME` (the start): the game's name and how long you've played this time.
 - `DETAILS`: the same, plus where you are, your badges and the partner at the front of your party, such as
   `ROUTE 104 · 3 badges · EMBERPUP Lv18`. It changes as you play, at most every 15 seconds.
-- `OFF`: nothing. PokeDaisy doesn't talk to Discord at all.
+- `OFF`: nothing. Ropeaway doesn't talk to Discord at all.
 
-It needs nothing set up and no sign in: PokeDaisy talks to the Discord app on your computer, never to the internet.
-Start Discord before or after the game, either way works; PokeDaisy looks for it every 20 seconds. Discord's own
+It needs nothing set up and no sign in: Ropeaway talks to the Discord app on your computer, never to the internet.
+Start Discord before or after the game, either way works; Ropeaway looks for it every 20 seconds. Discord's own
 `Settings` > `Activity Privacy` > `Share your detected activities with others` has to be on. A build that reads
 `NOT IN THIS BUILD` beside `DISCORD STATUS` wasn't made with a Discord app to show the status under.
 
 Steam can't show more than a name for a game it didn't sell, so your Steam friends see `Playing` and the name of the
 Steam shortcut. Add each game with `ADD TO STEAM` (see [Steam and Big Picture](launchers.md#steam-and-big-picture)) and
-start it from Steam, and they see the game's own name. A game started from PokeDaisy's own list shows nothing in Steam.
+start it from Steam, and they see the game's own name. A game started from Ropeaway's own list shows nothing in Steam.
 
 ## Shaders and colours
 
@@ -1521,7 +1525,7 @@ has each tab.
 Nintendo DS games play on melonDS, in the same program and the same list as
 your other games, so everything above still applies. Put your `.nds` files in
 `DATA\roms` with the others, or start one straight away with
-`PokeDaisy.exe "D:\Games\My Game.nds"`. No BIOS or firmware files are needed.
+`Ropeaway.exe "D:\Games\My Game.nds"`. No BIOS or firmware files are needed.
 
 A DS game starts with the DS set to its language: a French, German, Italian,
 Spanish or Japanese cartridge in its own, and a European cartridge that holds
@@ -1712,7 +1716,7 @@ Mystery Dungeon (US carts), play too, without a companion.
 
 What you need:
 
-- Your own cart dumped as a `.3ds` or `.cci` file, **decrypted**. PokeDaisy
+- Your own cart dumped as a `.3ds` or `.cci` file, **decrypted**. Ropeaway
   never comes with a game or a console's keys and doesn't use any, so an
   encrypted dump doesn't start: the game list says `Encrypted` beside it.
 - The file unzipped, in `DATA\roms` or one of your game folders. A 3DS game is
@@ -1855,7 +1859,7 @@ they do in your game. The settings tab shows your game, trainer name and where
 you are.
 
 The Mystery Dungeon games keep their saves in the same place, but under their
-own file names, and PokeDaisy doesn't know their format file. To bring one of
+own file names, and Ropeaway doesn't know their format file. To bring one of
 their saves over, copy the whole `00000001` folder together with the
 `00000001.metadata` file beside it. A save without that file isn't started, so
 it's never mistaken for an empty one.

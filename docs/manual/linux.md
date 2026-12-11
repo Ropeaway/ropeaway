@@ -95,7 +95,7 @@ and data bridge remain an initial implementation for upstream review; see
 
 ## As a core inside a launcher
 
-On plorpOS, PokeDaisy can also run as a core of the launcher's own emulator.
+On plorpOS, the PokeDaisy core (not renamed yet) can also run inside the launcher's own emulator.
 The save is the same file the mGBA core uses, and the launcher owns save
 states, fast-forward, rewind, shaders and leaving the game. Pick PokeDaisy in
 the Core row of a Game Boy shelf.
