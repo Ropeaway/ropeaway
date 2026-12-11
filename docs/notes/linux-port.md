@@ -521,3 +521,16 @@ Theme names and art are the app's own: no console maker's look, marks or sounds.
   a save block (`blob`: bytes of the .sav in the dump, e.g. MyStatus / MyItem), the trainer's name (`name`), and reads
   the cart's RomFS (`garc`, `text`, `texts`) to find its text, personal and move archives. Dumps hold the save's data:
   keep them in a scratch folder, never commit them.
+
+### HOME and the UI kit (`linux/ui_kit.c`, `linux/home_screen.c`)
+
+- The three new looks' game list front page is drawn at the window's own resolution with `SDL_RenderGeometry`, not on
+  the pixel canvas. `present()` hands over to `home_present()` while `homeShown` is set (only for the library loop's
+  own frame); a menu opened from HOME draws on the canvas as before, over the look's plain page.
+- SDL's software renderer (headless runs, some Windows machines) drops a textured shape whose size is fractional and
+  every textured shape under a clip rectangle. The kit rounds images and glyph quads to whole pixels and HOME never
+  sets a clip: only whole shelves are drawn.
+- Fonts: `linux/fonts/*.ttf` are static 400/600 instances cut from the Google Fonts variable fonts with fontTools,
+  built in as C arrays (`ui_fonts.h`, made by CMake). `ui_kit.c` has its own static stb_truetype copy.
+- Headless look: `apptheme=4|5|6` and `libraryview=0` in the scratch DATA's settings.ini, then the usual `--shot`.
+  `PD_HOME_SHOTS=<dir> linux-home-screen-test` writes a sample screen in each look.

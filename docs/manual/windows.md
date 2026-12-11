@@ -48,6 +48,29 @@ colours (`NIGHT TRAIL` dims it). Press any key or button, click or tap to skip
 it. With `REDUCE MOTION` on, the finished picture shows for a moment instead.
 A game started straight from a shortcut or a launcher skips it.
 
+## Home
+
+With one of Ropeaway's own looks (`STICKER`, `HANDHELD` or `NIGHT TRAIL`) and
+`LIBRARY VIEW` on `THEME'S OWN` or `SHELF`, the game list opens on `HOME`,
+drawn sharp at your screen's own resolution in the look's own font.
+
+- **The top card** shows the game you're on: its box art, console and kind,
+  when you last played it, its tags, where its save is with a rope that fills
+  as you earn badges, its three save slots and one row of buttons:
+  `Play slot N`, `Edit save`, `Box art` and `Back up`.
+- **The shelves** under it: `Keep playing` (the games you played, the last
+  one first), `Favorites`, then one shelf a console.
+
+Move along a shelf with left and right, between shelves with up and down. Up
+from the first shelf reaches the buttons, up again the save slot cards. `A`
+plays the game, or presses the button you're on; on a slot card it opens
+`SAVE SLOTS` so you can switch to it safely. `Back up` copies the save now
+into its backups (nothing is copied when it hasn't changed since the last
+one). `X` opens the game's options, `Y` `SETTINGS`, `START` `SEARCH`, and `B`
+goes back down to the shelves, then leaves. With a mouse or a touch screen,
+click a cover to pick it and click it again to play, or click a button or a
+slot card. `SELECT`, or `Grid` at the top, switches to `GRID`.
+
 ## Get started
 
 The first time you open Ropeaway with no games yet, `GET STARTED` walks you
