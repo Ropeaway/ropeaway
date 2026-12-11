@@ -13,6 +13,7 @@
 #define CARD_R 6 // a card's corner, in canvas pixels (12 on screen at the wings' usual 2x)
 #define EASE_MS 400u
 #define SLIDE_MS 220u
+#define HP_UNDER 4 // a tall card's HP numbers this much lower than they were: clear of the EXP line
 
 uint32_t pd_ui_now_ms;
 bool pd_ui_reduce_motion;
@@ -213,17 +214,19 @@ void pd_ui_party_panel_icons(struct pd_canvas* c, const struct pd_game* g, const
         if (!egg && m->heldItem) ui_held_mark(c, iconX + PD_ICON - 8, iconY + PD_ICON - 8);
         int tx = iconX + PD_ICON + 3, right = cx + w - 6;
         const char* name = m->nickname[0] || !g ? m->nickname : pd_species_name(g, m->species, buf, sizeof(buf));
-        // A long name takes the icon's see-through right edge and most of the card's right margin before it's cut.
+        // A long name takes the icon's see-through right edge and most of the card's right margin before it's cut;
+        // only the name: the lines under it keep clear of the icon (a narrow wing drew the level over it).
+        int nameX = tx, nameRight = right;
         if (pd_text_width(name) + (m->shiny ? pd_text_width("*") + 2 : 0) > right - tx) {
-            tx = iconX + PD_ICON - 3;
-            right = cx + w - 3;
+            nameX = iconX + PD_ICON - 3;
+            nameRight = cx + w - 3;
         }
         // PARTY TYPES on a card tall enough for a fourth line: the pills get their own, under the name.
         bool pillLine = pd_ui_party_types && tall && t1 != PD_TYPE_NONE && m->species != PD_SPECIES_EGG &&
                         cardH >= 4 * LINE + 6;
-        int ty = y + (cardH - (tall ? 3 * LINE + 2 : 2 * LINE) - (pillLine ? LINE - 2 : 0)) / 2;
+        int ty = y + (cardH - (tall ? 3 * LINE + 2 + HP_UNDER : 2 * LINE) - (pillLine ? LINE - 2 : 0)) / 2;
         if (m->species == PD_SPECIES_EGG) {
-            pd_text_fit(c, tx, y + (cardH - LINE) / 2, right - tx, name, PD_LABEL, PD_LABEL_SHADOW);
+            pd_text_fit(c, nameX, y + (cardH - LINE) / 2, nameRight - nameX, name, PD_LABEL, PD_LABEL_SHADOW);
             continue;
         }
         char lv[12];
@@ -232,15 +235,16 @@ void pd_ui_party_panel_icons(struct pd_canvas* c, const struct pd_game* g, const
         // The level beside the name only while the whole name fits next to it; else it goes before the HP bar, so
         // a name is cut only when it's wider than the card itself.
         int starW = m->shiny ? pd_text_width("*") + 2 : 0;
-        bool lvRight = !tall && right - tx >= pd_text_width(name) + starW + lvW + 6; // tall: the level under it
-        int nameW = pd_text_fit(c, tx, ty, right - tx - starW - (lvRight ? lvW + 4 : 0), name, PD_LABEL, PD_LABEL_SHADOW);
-        if (m->shiny) pd_text(c, tx + nameW + 2, ty, "*", 0xF8C830, PD_LABEL_SHADOW); // shiny: a gold star
+        bool lvRight = !tall && nameRight - nameX >= pd_text_width(name) + starW + lvW + 6; // tall: the level under it
+        int nameW = pd_text_fit(c, nameX, ty, nameRight - nameX - starW - (lvRight ? lvW + 4 : 0), name, PD_LABEL,
+                                PD_LABEL_SHADOW);
+        if (m->shiny) pd_text(c, nameX + nameW + 2, ty, "*", 0xF8C830, PD_LABEL_SHADOW); // shiny: a gold star
         int by = ty + LINE + 1, bx = tx;
         if (pillLine) {
             ui_type_pills(c, tx, by + 1, t1, t2, right - tx, false);
             by += LINE - 2;
         }
-        int lx = lvRight ? right - lvW : tx;
+        int lx = lvRight ? nameRight - lvW : tx;
         int ly = lvRight ? ty : by;
         lx += pd_text(c, lx, ly, "Lv", PD_MUTED, PD_MUTED_SHADOW);
         lx += pd_number(c, lx, ly, lv, flash ? mix(0xD89818, PD_LABEL, 255 - flash) : PD_LABEL, PD_LABEL_SHADOW);
@@ -271,7 +275,8 @@ void pd_ui_party_panel_icons(struct pd_canvas* c, const struct pd_game* g, const
                 ui_hp_bar(c, bx, by, right - bx - 18, hpShown, m->maxHp);
                 exp_line(c, bx + 16, by + 8, right - bx - 18, exp_filled(g, m));
             }
-            pd_number_right(c, right, by + 5, hp, PD_MUTED, PD_MUTED_SHADOW);
+            // Under the bar and its EXP line, not over them (a narrow wing's "127/127" read as "1277127").
+            pd_number_right(c, right, by + 5 + HP_UNDER, hp, PD_MUTED, PD_MUTED_SHADOW);
             continue;
         }
         int barW = right - bx - 18;
