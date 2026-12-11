@@ -276,6 +276,54 @@ inline DsPlacement ds_place_with_pieces(const DsPieceGame* game,int layout,int o
   return p;
 }
 
+// ONE SCREEN's battle strip (after FullDex's one-screen view): while the battle's command or move buttons are up, the
+// battle stays whole on the top screen and the game's own buttons stand in one row along its bottom, on a dark band
+// across the window, in place of the message box. Only the command and move screens: the bag and party are pages of
+// their own. Taps on the buttons press them, as TOUCH PIECES' do.
+inline bool ds_pieces_strip_screen(const DsPieceGame& game,int screen){
+  if(screen<0 || screen>=game.count)return false;
+  const char* n=game.screens[screen].name;
+  return !std::strcmp(n,"COMMAND") || !std::strcmp(n,"MOVES");
+}
+// The band's height in DS pixels (the top screen's scale) and its margins: the message box's room.
+constexpr int DS_STRIP_H=52,DS_STRIP_MARGIN=6,DS_STRIP_GAP=6,DS_STRIP_PAD=2;
+// The strip over a top screen in an ow wide window: each piece the same height (its shape kept), the row in the
+// game's reading order (top row first, left wing before right), centred across the band. band: the band, the
+// window's width at the top screen's foot. Empty when the screen isn't a strip screen or there's no room.
+inline DsPieceLayout ds_pieces_strip(const DsPieceGame& game,int screen,const DsBox& top,int ow,DsBox& band){
+  DsPieceLayout out;band={};
+  if(!ds_pieces_strip_screen(game,screen) || !top.shown() || ow<=0)return out;
+  const DsPieceScreen& sc=game.screens[screen];
+  const double u=double(top.h)/192;
+  auto px=[&](int ds){return std::max(1,int(std::lround(ds*u)));};
+  const int bh=px(DS_STRIP_H),margin=px(DS_STRIP_MARGIN),gap=px(DS_STRIP_GAP),pad=px(DS_STRIP_PAD);
+  const int bx=0,bw=ow;
+  band={bx,top.y+top.h-bh,bw,bh};
+  std::vector<int> order;
+  for(int row=0;row<16;row++)for(int wing=0;wing<2;wing++)
+    for(int i=0;i<sc.count;i++)if(sc.pieces[i].row==row && sc.pieces[i].wing==wing)order.push_back(i);
+  if(order.empty())return out;
+  auto shapeW=[&](const DsPiece& p){return double(ds_piece_lw(p))/double(p.own?p.lh:p.h);};  // width per unit height
+  double perH=0;for(int i:order)perH+=shapeW(sc.pieces[i]);
+  int h=bh-2*margin-2*pad;
+  const int room=bw-2*margin-int(order.size())*2*pad-int(order.size()-1)*gap;
+  if(room<=0 || h<=0)return out;
+  if(perH*h>room)h=int(room/perH);
+  if(h<8)return out;
+  int total=0;for(int i:order)total+=int(std::lround(shapeW(sc.pieces[i])*h))+2*pad;
+  total+=int(order.size()-1)*gap;
+  int x=bx+(bw-total)/2;
+  const int y=band.y+(bh-h-2*pad)/2;
+  out.screen=screen;out.scale=u;out.placed.resize(sc.count);
+  for(int i:order){
+    const int w=int(std::lround(shapeW(sc.pieces[i])*h));
+    DsPiecePlaced& pl=out.placed[i];
+    pl.card={x,y,w+2*pad,h+2*pad};pl.art={x+pad,y+pad,w,h};
+    x+=w+2*pad+gap;
+  }
+  return out;
+}
+
 // A window point on a laid out piece, as the DS point to press; -1 when it's on none. An own piece presses its
 // button's middle.
 inline int ds_pieces_hit(const DsPieceGame& game,const DsPieceLayout& layout,int px,int py,int& x,int& y){

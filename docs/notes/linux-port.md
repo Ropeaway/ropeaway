@@ -46,7 +46,12 @@ fingers press the touch screen while it shows (`ds_touch_point`; tests push taps
 `x86_64` job (the one Windows zip plays GBA and DS), Linux DS's `melonds` matrix entry; packages `--melonds` (melonDS's notices; Linux's zip `-ds`).
 Its DS LAYOUT (`ds_layout.h`, pure, `test_layout.cpp`; `layout=N` in ds-settings.ini, append only): ONE SCREEN / PICTURE IN PICTURE /
 TOUCH IN WING / STACKED / SIDE BY SIDE / LARGE + SMALL, SELECT + R2 / L2 step it (R2 alone still swaps, L2 the quick menu); ONE SCREEN floats
-the touch screen on `PK_NDS_FIELD_TOUCH` and is PIP for a game without field rules.
+the touch screen on `PK_NDS_FIELD_TOUCH` and is PIP for a game without field rules. Since 2026-12-11 (after FullDex's
+one-screen view) ONE SCREEN puts the side-by-side placement (DSL_SIDE) in that float's place unless the stylus shows,
+and when TOUCH PIECES' outlines find a COMMAND / MOVES screen (`ds_pieces_strip_screen`) two frames running, for any
+game with pieces (HGSS too, with no field rules), it forces DSL_ONE with the battle on top and `ds_pieces_strip` lays
+the buttons in one row on `DsPlacement::band` (`strip=true` makes `ds_touch_shown` true so taps reach the pieces);
+three frames without the outlines end it. SWAP SCREENS / BATTLE override still win.
 **DS EXPAND on the desktop (2026-11-12)**: melonDS's `DsCore` runs the app's `pk_nds_wide.cpp` (built through
 `linux/melonds/pk_nds_wide_host.cpp`: on Windows melonDS's headers pull in `<windows.h>`, whose `near` / `far` macros and
 wingdi's `Polygon()` break that file, so the wrapper reads the headers first, drops the macros, and the file gets `NOGDI`).
