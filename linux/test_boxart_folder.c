@@ -106,7 +106,8 @@ int main(void) {
   snprintf(art, sizeof art, "%s/boxart", roms);
   assert(!pocket_exists(art)); // no folder until a picture is saved
   boxart_games(games, 2);
-  snprintf(pic, sizeof pic, "%s/Pokemon Emerald.png", art);
+  // New pictures are named as the game's file is, without its extension (the player's own naming).
+  snprintf(pic, sizeof pic, "%s/%s.png", art, stem);
   assert(width_of(pic) == 9 && width_of(path) == 9);
   assert(boxart_has_custom(stem) && !boxart_is_base(stem));
   snprintf(path, sizeof path, "%s/boxart/%s.moved", data, stem);
@@ -122,10 +123,10 @@ int main(void) {
   png(b, 2);
   char err[160];
   assert(boxart_set_custom(stem, a, err, sizeof err));
-  snprintf(pic2, sizeof pic2, "%s/Pokemon Emerald 1.png", art);
+  snprintf(pic2, sizeof pic2, "%s/%s 1.png", art, stem);
   assert(width_of(pic) == 1 && width_of(pic2) == 9);
   assert(boxart_set_custom(stem, b, err, sizeof err));
-  snprintf(path, sizeof path, "%s/Pokemon Emerald 2.png", art);
+  snprintf(path, sizeof path, "%s/%s 2.png", art, stem);
   assert(width_of(pic) == 2 && width_of(pic2) == 9 && width_of(path) == 1);
   // Using an alternate swaps names with the box art.
   assert(boxart_art_use(stem, 1));
@@ -144,7 +145,7 @@ int main(void) {
   png(path, 5); // the top level: ignored for both
   assert(!boxart_has_custom(games[1].stem));
   assert(boxart_set_custom(games[1].stem, a, err, sizeof err));
-  snprintf(path, sizeof path, "%s/gb/Pokemon Emerald.png", one);
+  snprintf(path, sizeof path, "%s/gb/Emerald (GB hack).png", one);
   assert(width_of(path) == 1);
   snprintf(path, sizeof path, "%s/Pokemon Emerald.png", one);
   assert(width_of(path) == 5); // never touched
@@ -157,9 +158,38 @@ int main(void) {
   assert(boxart_location_set(BOXART_BESIDE_GAMES, NULL));
   assert(boxart_art_folder(stem, folder, sizeof folder) && !strcmp(folder, art));
 
+  // A FOLDER PER CONSOLE: each console's own folder; one without a folder keeps its art beside its games.
+  char gbaArt[600];
+  snprintf(gbaArt, sizeof gbaArt, "%s/gba-covers", top);
+  assert(pocket_mkdir(gbaArt));
+  boxart_games(games, 2);
+  assert(boxart_console_set(BOXART_GBA, gbaArt));
+  int where;
+  boxart_location(&where, folder, sizeof folder);
+  assert(where == BOXART_PER_CONSOLE);
+  boxart_console_folder(BOXART_GBA, folder, sizeof folder);
+  assert(!strcmp(folder, gbaArt) && !strcmp(boxart_console_key(BOXART_NDS), "nds"));
+  assert(boxart_art_folder(stem, folder, sizeof folder) && !strcmp(folder, gbaArt));
+  assert(boxart_art_folder(games[1].stem, folder, sizeof folder) && strstr(folder, "/gb/boxart"));
+  // The game's file name, without its extension, is its art; a typo is listed as a stray.
+  snprintf(path, sizeof path, "%s/%s.jpg", gbaArt, stem);
+  png(path, 7);
+  snprintf(pic2, sizeof pic2, "%s/Pokemon Emrald.png", gbaArt);
+  png(pic2, 8);
+  assert(boxart_has_custom(stem));
+  char strays[8][1024];
+  assert(boxart_strays(strays, 8) == 1 && strstr(strays[0], "Pokemon Emrald.png"));
+  // The location file keeps the folders through a reload, and BOXART_PER_CONSOLE again keeps them.
+  assert(boxart_location_set(BOXART_PER_CONSOLE, NULL));
+  boxart_console_folder(BOXART_GBA, folder, sizeof folder);
+  assert(!strcmp(folder, gbaArt));
+  assert(boxart_console_set(BOXART_GBA, NULL));
+  assert(boxart_art_folder(stem, folder, sizeof folder) && !strcmp(folder, art));
+  assert(!boxart_console_set(BOXART_GBA, "two\nlines"));
+
   boxart_quit();
   pocket_list_dir(top, remove_each, top);
   pocket_rmdir(top);
-  puts("PASS box art folders: names, next free number, swaps, ONE FOLDER, the move of older art");
+  puts("PASS box art folders: names, next free number, swaps, ONE FOLDER, PER CONSOLE, strays, the move of older art");
   return 0;
 }

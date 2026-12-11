@@ -31,10 +31,22 @@ struct boxart_game {
                     // tile shows a title card instead, and a copy 1.50 and older saved as the box art is cleared
 };
 
-/* BOX ART LOCATION (DATA/boxart-location.txt). */
-enum { BOXART_BESIDE_GAMES, BOXART_ONE_FOLDER };
+/* BOX ART LOCATION (DATA/boxart-location.txt): beside the games, ONE FOLDER (with a folder per console in it), or A
+ * FOLDER PER CONSOLE (each console's own folder anywhere; a console without one keeps its art beside its games). In
+ * every case a picture is a game's when its name, less the extension, is the game file's name or the list's name. */
+enum { BOXART_BESIDE_GAMES, BOXART_ONE_FOLDER, BOXART_PER_CONSOLE };
 void boxart_location(int *where, char *folder, size_t size);
+/* WHERE: BOXART_PER_CONSOLE keeps the consoles' folders set before. */
 bool boxart_location_set(int where, const char *folder);
+/* A FOLDER PER CONSOLE: SYSTEM's folder ("" none), and setting it (NULL or "" = none); setting one picks A FOLDER PER
+ * CONSOLE. */
+void boxart_console_folder(int system, char *out, size_t size);
+bool boxart_console_set(int system, const char *folder);
+/* The console's short name as the location file and ONE FOLDER's folders spell it: "gba", "nds", "3ds"... */
+const char *boxart_console_key(int system);
+/* Pictures in the art folders in use whose names match no game on the list (a typo, a renamed ROM): up to MAX file
+ * names (with their folder) into OUT; how many there are. */
+int boxart_strays(char (*out)[1024], int max);
 /* The list's games, each time it loads: their art folders, and the art of older versions copied into them (once). */
 void boxart_games(const struct boxart_game *games, int count);
 /* ONE FOLDER: another game on another console has this one's name, so a picture in the folder's top level is

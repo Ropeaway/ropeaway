@@ -161,6 +161,7 @@ static char *read_image(const char *path, size_t *len) {
 
 static int artWhere = BOXART_BESIDE_GAMES; // under lock
 static char artFolder[1024];
+static char artConsole[BOXART_SYSTEMS][1100]; // A FOLDER PER CONSOLE: each console's folder ("" = beside its games)
 struct art_game {
   char stem[256], name[256], dir[1024];
   int system;
@@ -171,19 +172,36 @@ static int artCount;
 static const char *const ART_SUBFOLDER[] = {"gba", "gbc", "gb", "nds", "pc", "3ds"};
 static const char *const ART_EXT[] = {".png", ".jpg", ".jpeg"};
 
+/* DATA/boxart-location.txt: "beside", "folder\n<path>", or "consoles" then "<console>=<path>" lines (gba, gbc, gb,
+ * nds, pc, 3ds). */
 static void location_load(void) {
-  char path[1100], line[1024];
+  char path[1100], line[1100];
   snprintf(path, sizeof path, "%s/boxart-location.txt", root);
   artWhere = BOXART_BESIDE_GAMES;
   artFolder[0] = 0;
+  memset(artConsole, 0, sizeof artConsole);
   FILE *f = fopen(path, "r");
   if (!f)
     return;
-  if (fgets(line, sizeof line, f) && !strncmp(line, "folder", 6) && fgets(line, sizeof line, f)) {
-    line[strcspn(line, "\r\n")] = 0;
-    if (*line) {
-      artWhere = BOXART_ONE_FOLDER;
-      snprintf(artFolder, sizeof artFolder, "%s", line);
+  if (fgets(line, sizeof line, f)) {
+    if (!strncmp(line, "folder", 6) && fgets(line, sizeof line, f)) {
+      line[strcspn(line, "\r\n")] = 0;
+      if (*line) {
+        artWhere = BOXART_ONE_FOLDER;
+        snprintf(artFolder, sizeof artFolder, "%s", line);
+      }
+    } else if (!strncmp(line, "consoles", 8)) {
+      artWhere = BOXART_PER_CONSOLE;
+      while (fgets(line, sizeof line, f)) {
+        line[strcspn(line, "\r\n")] = 0;
+        char *eq = strchr(line, '=');
+        if (!eq)
+          continue;
+        *eq = 0;
+        for (int i = 0; i < BOXART_SYSTEMS; i++)
+          if (!strcmp(line, ART_SUBFOLDER[i]))
+            snprintf(artConsole[i], sizeof artConsole[i], "%s", eq + 1);
+      }
     }
   }
   fclose(f);
@@ -196,20 +214,62 @@ void boxart_location(int *where, char *folder, size_t size) {
   SDL_UnlockMutex(lock);
 }
 
-bool boxart_location_set(int where, const char *folder) {
-  char text[1200], path[1100];
-  int n = where == BOXART_ONE_FOLDER && folder && *folder ? snprintf(text, sizeof text, "folder\n%s\n", folder)
-                                                         : snprintf(text, sizeof text, "beside\n");
-  if (n < 0 || (size_t)n >= sizeof text)
-    return false;
+void boxart_console_folder(int system, char *out, size_t size) {
+  SDL_LockMutex(lock);
+  snprintf(out, size, "%s", system >= 0 && system < BOXART_SYSTEMS ? artConsole[system] : "");
+  SDL_UnlockMutex(lock);
+}
+
+const char *boxart_console_key(int system) {
+  return system >= 0 && system < BOXART_SYSTEMS ? ART_SUBFOLDER[system] : "";
+}
+
+static bool location_write(const char *text, size_t n) {
+  char path[1100];
   snprintf(path, sizeof path, "%s/boxart-location.txt", root);
-  if (!write_file(path, text, (size_t)n))
+  if (!write_file(path, text, n))
     return false;
   SDL_LockMutex(lock);
   location_load();
   SDL_UnlockMutex(lock);
   SDL_AtomicAdd(&generation, 1);
   return true;
+}
+
+bool boxart_location_set(int where, const char *folder) {
+  char text[BOXART_SYSTEMS * 1100 + 32];
+  int n;
+  if (where == BOXART_ONE_FOLDER && folder && *folder)
+    n = snprintf(text, sizeof text, "folder\n%s\n", folder);
+  else if (where == BOXART_PER_CONSOLE) { // the consoles' folders as they were (none set yet: all beside the games)
+    n = snprintf(text, sizeof text, "consoles\n");
+    SDL_LockMutex(lock);
+    for (int i = 0; i < BOXART_SYSTEMS && n > 0 && (size_t)n < sizeof text; i++)
+      if (artConsole[i][0])
+        n += snprintf(text + n, sizeof text - (size_t)n, "%s=%s\n", ART_SUBFOLDER[i], artConsole[i]);
+    SDL_UnlockMutex(lock);
+  } else
+    n = snprintf(text, sizeof text, "beside\n");
+  if (n < 0 || (size_t)n >= sizeof text)
+    return false;
+  return location_write(text, (size_t)n);
+}
+
+bool boxart_console_set(int system, const char *folder) {
+  if (system < 0 || system >= BOXART_SYSTEMS || (folder && strchr(folder, '\n')))
+    return false;
+  char text[BOXART_SYSTEMS * 1100 + 32];
+  int n = snprintf(text, sizeof text, "consoles\n");
+  SDL_LockMutex(lock);
+  for (int i = 0; i < BOXART_SYSTEMS && n > 0 && (size_t)n < sizeof text; i++) {
+    const char *dir = i == system ? (folder ? folder : "") : artConsole[i];
+    if (*dir)
+      n += snprintf(text + n, sizeof text - (size_t)n, "%s=%s\n", ART_SUBFOLDER[i], dir);
+  }
+  SDL_UnlockMutex(lock);
+  if (n < 0 || (size_t)n >= sizeof text)
+    return false;
+  return location_write(text, (size_t)n);
 }
 
 /* A name as art files are matched by it: lower case, "é" as "e", what a file name can't hold as "_", no spaces or
@@ -296,22 +356,24 @@ struct art_file {
   char name[300];
 };
 struct art_list {
-  const char *name;
+  const char *name, *stem; // the list's name for the game and its file's name: a picture named either is its
   struct art_file *files;
   int count, max;
 };
 static void art_each(const char *file, void *user) {
   struct art_list *l = user;
   int num;
-  if (l->count < l->max && boxart_art_name_matches(file, l->name, &num)) {
+  if (l->count < l->max && (boxart_art_name_matches(file, l->name, &num) ||
+                            (l->stem && *l->stem && boxart_art_name_matches(file, l->stem, &num)))) {
     l->files[l->count].num = num;
     snprintf(l->files[l->count].name, sizeof l->files[l->count].name, "%s", file);
     l->count++;
   }
 }
-/* NAME's pictures in DIR: its box art first, then the alternates by number. */
-static int art_files(const char *dir, const char *name, struct art_file *files, int max) {
-  struct art_list l = {name, files, 0, max};
+/* The pictures in DIR of the game called NAME whose file is STEM (either name, without the extension, matches): its
+ * box art first, then the alternates by number. */
+static int art_files(const char *dir, const char *name, const char *stem, struct art_file *files, int max) {
+  struct art_list l = {name, stem, files, 0, max};
   pocket_list_dir(dir, art_each, &l);
   for (int i = 1; i < l.count; i++)
     for (int k = i; k > 0 && files[k].num < files[k - 1].num; k--) {
@@ -340,6 +402,14 @@ static bool art_home(const struct art_game *g, char *out, size_t size) {
   int where;
   char folder[1024];
   boxart_location(&where, folder, sizeof folder);
+  if (where == BOXART_PER_CONSOLE) { // its console's folder, else (none picked for it) beside its games
+    char mine[1024];
+    boxart_console_folder(g->system, mine, sizeof mine);
+    if (*mine) {
+      snprintf(out, size, "%s", mine);
+      return true;
+    }
+  }
   if (where != BOXART_ONE_FOLDER || !*folder) {
     if (!*g->dir)
       return false;
@@ -349,7 +419,7 @@ static bool art_home(const struct art_game *g, char *out, size_t size) {
   char sub[1100];
   snprintf(sub, sizeof sub, "%s/%s", folder, ART_SUBFOLDER[g->system >= 0 && g->system < BOXART_SYSTEMS ? g->system : 0]);
   struct art_file one[1];
-  if (!g->shared && !art_files(sub, g->name, one, 1) && art_files(folder, g->name, one, 1))
+  if (!g->shared && !art_files(sub, g->name, g->stem, one, 1) && art_files(folder, g->name, g->stem, one, 1))
     snprintf(out, size, "%s", folder);
   else
     snprintf(out, size, "%s", sub);
@@ -369,6 +439,61 @@ bool boxart_name_shared(const char *stem) {
   return where == BOXART_ONE_FOLDER && art_game_of(stem, &g) && g.shared;
 }
 
+/* boxart_strays: the image files of one folder that are no game's. */
+struct stray_scan {
+  const char *dir;
+  const struct art_game *games;
+  int count, found, max;
+  char (*out)[1024];
+};
+static void stray_each(const char *file, void *user) {
+  struct stray_scan *k = user;
+  const char *dot = strrchr(file, '.');
+  bool image = false;
+  for (size_t i = 0; dot && i < sizeof ART_EXT / sizeof *ART_EXT; i++)
+    image = image || !strcasecmp(dot, ART_EXT[i]);
+  if (!image)
+    return;
+  int num;
+  for (int i = 0; i < k->count; i++)
+    if (boxart_art_name_matches(file, k->games[i].name, &num) || boxart_art_name_matches(file, k->games[i].stem, &num))
+      return;
+  if (k->found < k->max)
+    snprintf(k->out[k->found], sizeof k->out[0], "%s/%s", k->dir, file);
+  k->found++;
+}
+
+int boxart_strays(char (*out)[1024], int max) {
+  SDL_LockMutex(lock);
+  int count = artCount;
+  struct art_game *games = count ? malloc((size_t)count * sizeof *games) : NULL;
+  if (games)
+    memcpy(games, artGames, (size_t)count * sizeof *games);
+  SDL_UnlockMutex(lock);
+  if (!games)
+    return 0;
+  enum { DIRS = 128 };
+  static char dirs[DIRS][1100];
+  int nd = 0;
+  for (int i = 0; i < count && nd < DIRS; i++) {
+    char home[1100];
+    if (!art_home(&games[i], home, sizeof home))
+      continue;
+    bool seen = false;
+    for (int d = 0; d < nd && !seen; d++)
+      seen = !strcmp(dirs[d], home);
+    if (!seen)
+      snprintf(dirs[nd++], sizeof dirs[0], "%s", home);
+  }
+  struct stray_scan k = {NULL, games, count, 0, max, out};
+  for (int d = 0; d < nd; d++) {
+    k.dir = dirs[d];
+    pocket_list_dir(dirs[d], stray_each, &k);
+  }
+  free(games);
+  return k.found;
+}
+
 /* The game's box art in its folder. */
 static bool art_main_path(const char *stem, char *out, size_t size) {
   struct art_game g;
@@ -376,7 +501,7 @@ static bool art_main_path(const char *stem, char *out, size_t size) {
   struct art_file f[8];
   if (!art_game_of(stem, &g) || !art_home(&g, home, sizeof home))
     return false;
-  int n = art_files(home, g.name, f, 8);
+  int n = art_files(home, g.name, g.stem, f, 8);
   if (!n || f[0].num)
     return false;
   snprintf(out, size, "%s/%s", home, f[0].name);
@@ -452,7 +577,7 @@ static bool art_styled_path(const char *stem, int style, char *out, size_t size,
   struct art_file *f = malloc(64 * sizeof *f);
   if (!f)
     return false;
-  int n = art_files(home, g.name, f, 64), main = -1, best = -1;
+  int n = art_files(home, g.name, g.stem, f, 64), main = -1, best = -1;
   if (art_pin_get(stem, style, pin, sizeof pin))
     for (int i = 0; i < n; i++)
       if (!strcmp(f[i].name, pin)) {
@@ -516,14 +641,14 @@ static bool art_save_main(const char *stem, const char *data, size_t len) {
   char home[1100], base[300];
   if (!art_game_of(stem, &g) || !art_home(&g, home, sizeof home))
     return false;
-  art_file_base(g.name, base, sizeof base);
+  art_file_base(g.stem, base, sizeof base); // the game file's own name, without its extension
   if (!*base || (!pocket_is_dir(home) && !pocket_mkdir(home)))
     return false;
   struct art_file *f = malloc(256 * sizeof *f);
   if (!f)
     return false;
-  int n = art_files(home, g.name, f, 256);
-  // Named as the player names this game's pictures already ("Pokemon - Emerald.jpg"), else by the game's name.
+  int n = art_files(home, g.name, g.stem, f, 256);
+  // Named as the player names this game's pictures already ("Pokemon - Emerald.jpg"), else as the game's file is.
   int own = -1;
   for (int i = 0; i < n; i++)
     if (own < 0 || (!f[i].num && f[own].num))
@@ -558,14 +683,20 @@ bool boxart_art_use(const char *stem, int num) {
   char home[1100], base[300];
   if (num <= 0 || !art_game_of(stem, &g) || !art_home(&g, home, sizeof home))
     return false;
-  art_file_base(g.name, base, sizeof base);
+  art_file_base(g.stem, base, sizeof base);
   struct art_file f[256];
-  int n = art_files(home, g.name, f, 256), main = -1, alt = -1;
+  int n = art_files(home, g.name, g.stem, f, 256), main = -1, alt = -1;
   for (int i = 0; i < n; i++) {
     if (!f[i].num && main < 0)
       main = i;
     if (f[i].num == num && alt < 0)
       alt = i;
+  }
+  if (main >= 0) { // the player's own naming of this game's pictures wins ("Pokemon - Emerald.png")
+    snprintf(base, sizeof base, "%s", f[main].name);
+    char *cut = strrchr(base, '.');
+    if (cut)
+      *cut = 0;
   }
   if (alt < 0 || !*base)
     return false;
@@ -1597,7 +1728,7 @@ static int pick_work(void *unused) {
       struct art_game ag;
       char home[1100];
       static struct art_file files[64];
-      int nf = art_game_of(g.stem, &ag) && art_home(&ag, home, sizeof home) ? art_files(home, ag.name, files, 64) : 0;
+      int nf = art_game_of(g.stem, &ag) && art_home(&ag, home, sizeof home) ? art_files(home, ag.name, ag.stem, files, 64) : 0;
       char drawn[1500] = ""; // the one the list draws now: "Its box art now"; the rest can be picked
       if (nf && !art_styled_path(g.stem, boxart_style(), drawn, sizeof drawn, NULL))
         drawn[0] = 0;

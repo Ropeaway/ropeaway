@@ -10391,7 +10391,10 @@ static int settings_page(bool *foldersChanged) {
         int where;
         char folder[1024];
         boxart_location(&where, folder, sizeof folder);
-        ROW(ROW_BOXART_WHERE, "BOX ART LOCATION\t%s", where == BOXART_ONE_FOLDER ? "ONE FOLDER" : "BESIDE GAMES");
+        ROW(ROW_BOXART_WHERE, "BOX ART LOCATION\t%s",
+            where == BOXART_ONE_FOLDER    ? "ONE FOLDER"
+            : where == BOXART_PER_CONSOLE ? "PER CONSOLE"
+                                          : "BESIDE GAMES");
       }
       ROW(ROW_STEAM_ALL, "ADD ALL TO STEAM\tEVERY GAME IN THE LIST");
       ROW(0, PD_MENU_GROUP "CONTROLS");
@@ -10843,12 +10846,17 @@ static int settings_page(bool *foldersChanged) {
       int where;
       char folder[POCKET_FOLDER_MAX];
       boxart_location(&where, folder, sizeof folder);
-      static const char *const whereRows[] = {"BESIDE GAMES\tA BOXART FOLDER IN EACH GAME FOLDER",
-                                              "ONE FOLDER\tPICK A FOLDER"};
+      static char strays[64][1024];
+      int nStrays = boxart_strays(strays, 64);
+      char strayRow[80];
+      snprintf(strayRow, sizeof strayRow, "NAMES THAT MATCH NO GAME\t%d", nStrays);
+      const char *whereRows[] = {"BESIDE GAMES\tA BOXART FOLDER IN EACH GAME FOLDER", "ONE FOLDER\tPICK A FOLDER",
+                                 "A FOLDER PER CONSOLE\tPICK ONE FOR EACH", strayRow};
       int w = menu_pick_hint("BOX ART LOCATION",
-                             "Where each game's pictures are kept: Name.png is its box art, Name 1.png and so on its "
-                             "alternates. Put your own there too; SYNC BOX ART picks them up.",
-                             whereRows, 2, where);
+                             "Where each game's pictures are kept. A picture named like the game's file without its "
+                             "extension is its box art (Name.png), Name 1.png and so on its alternates. Put your own "
+                             "there too; SYNC BOX ART picks them up.",
+                             whereRows, 4, where);
       if (w == BOXART_BESIDE_GAMES && boxart_location_set(BOXART_BESIDE_GAMES, NULL)) {
         notice("Box art: beside the games");
         *foldersChanged = true;
@@ -10858,6 +10866,63 @@ static int settings_page(bool *foldersChanged) {
           *foldersChanged = true;
         } else
           notice("Couldn't save that");
+      } else if (w == BOXART_PER_CONSOLE) {
+        // A FOLDER PER CONSOLE: a row per console with its folder; A picks a folder for it.
+        if (where != BOXART_PER_CONSOLE)
+          boxart_location_set(BOXART_PER_CONSOLE, NULL);
+        static const char *const CONSOLES[BOXART_SYSTEMS] = {"GBA", "GBC", "GB", "NDS", "PC GAMES", "3DS"};
+        int at = 0;
+        while (running) {
+          static char lines[BOXART_SYSTEMS + 1][POCKET_FOLDER_MAX + 32];
+          const char *rows[BOXART_SYSTEMS + 1];
+          for (int i = 0; i < BOXART_SYSTEMS; i++) {
+            char dir[POCKET_FOLDER_MAX];
+            boxart_console_folder(i, dir, sizeof dir);
+            snprintf(lines[i], sizeof lines[i], "%s\t%s", CONSOLES[i], *dir ? dir : "BESIDE ITS GAMES");
+            rows[i] = lines[i];
+          }
+          rows[BOXART_SYSTEMS] = "DONE";
+          int k = menu_pick_hint("A FOLDER PER CONSOLE",
+                                 "Pick a console to choose its box art folder. A console with none keeps its art in a "
+                                 "boxart folder beside its games. Names must match the game's file, without the "
+                                 "extension.",
+                                 rows, BOXART_SYSTEMS + 1, at);
+          if (k < 0 || k == BOXART_SYSTEMS)
+            break;
+          at = k;
+          char dir[POCKET_FOLDER_MAX];
+          boxart_console_folder(k, dir, sizeof dir);
+          char title[64];
+          snprintf(title, sizeof title, "PICK THE %s BOX ART FOLDER", CONSOLES[k]);
+          if (browse_path(dir, sizeof dir, NULL, title)) {
+            if (boxart_console_set(k, dir))
+              *foldersChanged = true;
+            else
+              notice("Couldn't save that");
+          }
+        }
+        notice("Box art: a folder per console");
+        *foldersChanged = true;
+      } else if (w == 3) {
+        // NAMES THAT MATCH NO GAME: the pictures no game claims, to rename by hand.
+        static char lines[64][1100];
+        const char *rows[64];
+        int n = nStrays < 64 ? nStrays : 64;
+        for (int i = 0; i < n; i++) {
+          const char *slash = strrchr(strays[i], '/');
+          const char *back = strrchr(strays[i], '\\');
+          if (back && (!slash || back > slash))
+            slash = back;
+          snprintf(lines[i], sizeof lines[i], "%s", slash ? slash + 1 : strays[i]);
+          rows[i] = lines[i];
+        }
+        if (!n)
+          notice("Every picture matches a game");
+        else
+          menu_pick_hint("NAMES THAT MATCH NO GAME",
+                         "These pictures are in your box art folders but no game has their name. Rename each like its "
+                         "game's file, without the extension (Name.png, or Name 1.png for an alternate).",
+                         rows, n, 0);
       }
       save = false;
       break;
