@@ -50,6 +50,9 @@ code, so each counts as Lidor's design and work too:
 - The European Red, Blue, Gold, Silver and Crystal carts, Red / Yellow Gen II Graphics, Brown and the translated Green
   on the desktop (`3ds/core/pd_gb.c`): their RAM, art addresses and name tables (the `Gen2Text*` and `*Brown` files)
   are PokeDaisy 1.7.0's Gen1Reader / Gen2Reader / Gen1Art / Gen2Art, ported to C.
+- From PokeDaisy's 1.7.1 betas: game folders opened three levels down (its desktop game list), DS games started in
+  the console's language through melonDS's firmware (`pk_nds_firmware_language`, here `linux/dsperate/ds_language.h`),
+  and the save editor's empty bag slots written the game's way (`Gen3SaveData.kt`).
 
 ## Written by this fork (kinetic-hq/pokedaisy)
 
