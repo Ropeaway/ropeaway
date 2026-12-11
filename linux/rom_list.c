@@ -97,19 +97,20 @@ static char unpackRoot[1100];
 struct scan {
   struct rom_list *list;
   const char *folder;
-  bool nds, deeper, roms; // roms: ROM files here are listed (the added folder and one level down)
+  bool nds;
+  int romDepth; // how many more folders down ROM files are listed (3 from the added folder; below 0: none here)
   int pcDepth; // PC FAN GAMES: how many more folders down a game's folder is looked for
 };
 static void each(const char *name, void *user) {
   struct scan *s = user;
   if (rom_list_playable(name, s->nds) || (rom_list_n3ds && rom_list_n3ds_file(name) && name[0] != '.')) {
-    if (s->roms)
+    if (s->romDepth >= 0)
       add(s->list, s->folder, name);
     return;
   }
   // A game in a .zip or .7z: its unpacked copy is the one listed (and played; its save is the copy's).
   if (rom_archive_is(name) && name[0] != '.') {
-    if (s->roms && *unpackRoot) {
+    if (s->romDepth >= 0 && *unpackRoot) {
       char archive[1400], dir[1400], rom[1600];
       snprintf(archive, sizeof archive, "%s/%s", s->folder, name);
       snprintf(dir, sizeof dir, "%s/%s", unpackRoot, name);
@@ -118,9 +119,10 @@ static void each(const char *name, void *user) {
     }
     return;
   }
-  // Not a game: a folder one level down, or nothing (a file can't be listed). Hidden ones (.stfolder, .stversions:
-  // a synced folder's) are skipped.
-  if ((!s->deeper && s->pcDepth <= 0) || name[0] == '.')
+  // Not a game: a folder up to three levels down (players keep gba / nds / hacks folders, and folders in those, as
+  // upstream's 1.7.1 lists them), or nothing (a file can't be listed). Hidden ones (.stfolder, .stversions: a synced
+  // folder's) are skipped.
+  if ((s->romDepth <= 0 && s->pcDepth <= 0) || name[0] == '.')
     return;
   size_t n = strlen(s->folder) + strlen(name) + 2;
   char *sub = malloc(n);
@@ -133,8 +135,8 @@ static void each(const char *name, void *user) {
     if (s->pcDepth > 0 && pc_game_dir(sub))
       add(s->list, s->folder, name);
     else {
-      struct scan inner = {s->list, sub, s->nds, false, s->deeper, s->pcDepth - 1};
-      if (s->deeper || inner.pcDepth > 0)
+      struct scan inner = {s->list, sub, s->nds, s->romDepth - 1, s->pcDepth - 1};
+      if (inner.romDepth >= 0 || inner.pcDepth > 0)
         pocket_list_dir(sub, each, &inner);
     }
   }
@@ -142,7 +144,7 @@ static void each(const char *name, void *user) {
 }
 
 void rom_list_scan(struct rom_list *l, const char *folder, bool nds) {
-  struct scan s = {l, folder, nds, true, true, 3};
+  struct scan s = {l, folder, nds, 3, 3};
   pocket_list_dir(folder, each, &s);
 }
 
@@ -191,7 +193,7 @@ bool rom_folders_write(const char *root, char folders[][POCKET_FOLDER_MAX], int 
   FILE *f = fopen(tmp, "w");
   if (!f)
     return false;
-  fputs("# Game folders " PRODUCT_NAME " lists, one a line (each searched one level deep).\n", f);
+  fputs("# Game folders " PRODUCT_NAME " lists, one a line (each searched three levels deep).\n", f);
   for (int i = 0; i < count; i++)
     fprintf(f, "%s\n", folders[i]);
   bool ok = fclose(f) == 0 && pocket_replace(tmp, path);

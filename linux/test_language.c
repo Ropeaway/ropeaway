@@ -5,6 +5,7 @@
 #include "pd_settings.h"
 #include "pd_tr.h"
 #include "pd_ui.h"
+#include "dsperate/ds_language.h"
 
 #include <assert.h>
 #include <stdio.h>
@@ -75,6 +76,16 @@ int main(void) {
     assert(pd_settings_load(&back, path));
     assert(back.language == PD_LANG_AUTO);
     remove(path);
+
+    // The DS console's language (ds_language.h): a one-language cart its own, a European one the menus', else English.
+    assert(ds_firmware_language("CPUF", PD_LANG_EN) == 2); // a French cart (Platinum), whatever the menus say
+    assert(ds_firmware_language("ADAD", PD_LANG_FR) == 3); // a German one (Diamond)
+    assert(ds_firmware_language("ADAJ", PD_LANG_EN) == 0); // Japanese
+    assert(ds_firmware_language("YFTP", PD_LANG_FR) == 2);  // Mystery Dungeon (Europe) on French menus
+    assert(ds_firmware_language("YFTP", PD_LANG_DE) == 3);
+    assert(ds_firmware_language("YFTP", PD_LANG_EN) == -1); // English: the firmware's own
+    assert(ds_firmware_language("YFTP", PD_LANG_BR) == -1); // no Portuguese on a DS
+    assert(ds_firmware_language("IPGE", PD_LANG_FR) == -1); // a US cart has English only
 
     puts("language ok");
     return 0;
