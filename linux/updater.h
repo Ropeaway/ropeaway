@@ -1,5 +1,5 @@
 /* GPL-3.0. The update check: once per launch, in the background, the newest
- * desktop release of kinetic-hq/pokedaisy-desktop against the version built in (pre-releases count: every desktop
+ * desktop release of Ropeaway/ropeaway against the version built in (pre-releases count: every desktop
  * build is one until it's called stable, and GitHub's /releases/latest skips them, so the list is read). On
  * Windows UPDATE NOW downloads the release zip, checks it against the release's
  * SHA256SUMS.txt and installs it when PokeDaisy closes (a helper copies the new
@@ -21,14 +21,24 @@ enum updater_state {
   UPDATER_FAILED,      // the download or its check failed
 };
 
-#define UPDATER_API "https://api.github.com/repos/kinetic-hq/pokedaisy-desktop/releases?per_page=50"
-/* The repo's name before it was renamed: asked when the new name doesn't answer (before the rename, or if GitHub's
- * redirect from the old name ever stops). Both fetches follow redirects. */
+#define UPDATER_API "https://api.github.com/repos/Ropeaway/ropeaway/releases?per_page=50"
+/* The repo's name before it moved to the Ropeaway org: asked when the new name doesn't answer. GitHub redirects it
+ * to the new one, and both fetches follow redirects. */
 #define UPDATER_API_OLD "https://api.github.com/repos/kinetic-hq/pokedaisy/releases?per_page=50"
-#define UPDATER_TAG_PREFIX "desktop-v"
-/* The Windows zip as it's saved in DATA/update. A release names it PokeDaisy-<version>-windows-x86_64.zip and also
- * pokedaisy-windows-x86_64.zip (the name 1.18.1 and older look for): any pokedaisy*windows-x86_64.zip is taken,
- * whatever its case. */
+/* Two release lines share the repo. Ropeaway's own start again at 0.1.0 under ropeaway-v*; the PokeDaisy-named
+ * desktop builds before them were desktop-v1.x. Every ropeaway-v release is newer than every desktop-v one,
+ * whatever the numbers say. Copies from before the rename look only for desktop-v (and pokedaisy*.zip), so the
+ * last desktop-v release (the bridge, built with -DPOCKET_LEGACY_LINE=ON) is what carries them over. */
+#define UPDATER_TAG_PREFIX "ropeaway-v"
+#define UPDATER_LEGACY_TAG_PREFIX "desktop-v"
+#ifdef POCKET_LEGACY_LINE
+#define UPDATER_OWN_LINE 0 // this build is the bridge: a desktop-v release
+#else
+#define UPDATER_OWN_LINE 1
+#endif
+/* The Windows zip as it's saved in DATA/update. A release names it Ropeaway-<version>-windows-x86_64.zip (desktop-v
+ * releases: PokeDaisy-<version>-windows-x86_64.zip, and pokedaisy-windows-x86_64.zip for 1.18.1 and older): any
+ * ropeaway*windows-x86_64.zip or pokedaisy*windows-x86_64.zip is taken, whatever its case. */
 #define UPDATER_WINDOWS_ZIP "pokedaisy-windows-x86_64.zip"
 #define UPDATER_SUMS "SHA256SUMS.txt"
 
@@ -53,10 +63,17 @@ void updater_own_name(void);
 int updater_compare(const char *a, const char *b); // <0, 0, >0 by semver x.y.z
 bool updater_parse(const char *json, char *version, size_t versionSize, char *zip, size_t zipSize,
                    char *sums, size_t sumsSize, char *page, size_t pageSize);
-/* The releases list (a JSON array): the highest desktop-v* release, pre-releases included, drafts and the Android
- * app's v* tags left out. False when there is none. */
+/* The releases list (a JSON array): the newest release, pre-releases included, drafts and the Android app's v* tags
+ * left out: ropeaway-v* before desktop-v*, then by version. False when there is none. */
 bool updater_parse_list(const char *json, char *version, size_t versionSize, char *zip, size_t zipSize,
                         char *sums, size_t sumsSize, char *page, size_t pageSize);
+/* The same, also giving the release's line: 1 for ropeaway-v, 0 for desktop-v. */
+bool updater_parse_ex(const char *json, int *line, char *version, size_t versionSize, char *zip, size_t zipSize,
+                      char *sums, size_t sumsSize, char *page, size_t pageSize);
+bool updater_parse_list_ex(const char *json, int *line, char *version, size_t versionSize, char *zip, size_t zipSize,
+                           char *sums, size_t sumsSize, char *page, size_t pageSize);
+/* Whether a release (line, version) is newer than this build (ownLine, current). */
+bool updater_newer(int line, const char *version, int ownLine, const char *current);
 bool updater_sum_for(const char *sums, const char *file, char hex[65]);
 void updater_sha256(const uint8_t *data, size_t size, char hex[65]);
 #endif

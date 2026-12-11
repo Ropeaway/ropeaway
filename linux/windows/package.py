@@ -1,13 +1,16 @@
 """Package the Windows build as a portable zip, never game data.
 
-PokeDaisy-windows-x86_64/: PokeDaisy.exe, the DLLs it needs that aren't Windows' own
+Ropeaway-windows-x86_64/: Ropeaway.exe, the DLLs it needs that aren't Windows' own
 (SDL2.dll: found with objdump beside the compiler), README, licenses, the source
 record and an empty DATA/roms, DATA/saves and DATA/states.
 
-With --version the zip is PokeDaisy-<version>-windows-x86_64.zip. --updater-copy also
-writes the same zip as pokedaisy-windows-x86_64.zip: the name 1.18.1 and older look
-for (exactly, case and all) when they update themselves. The folder inside keeps the
-name those versions copy from (Windows matches it whatever its case)."""
+With --version the zip is Ropeaway-<version>-windows-x86_64.zip.
+
+--legacy packages the bridge (the last desktop-v release, built with
+-DPOCKET_LEGACY_LINE=ON) under the PokeDaisy names copies from before the rename
+update from: PokeDaisy-windows-x86_64/PokeDaisy.exe in PokeDaisy-<version>-windows-x86_64.zip.
+--updater-copy (with --legacy) also writes the same zip as pokedaisy-windows-x86_64.zip:
+the name 1.18.1 and older look for (exactly, case and all)."""
 from pathlib import Path
 import argparse, os, shutil, subprocess, zipfile
 
@@ -19,8 +22,9 @@ p.add_argument('--melonds', action='store_true', help='a POCKET_MELONDS build: D
 p.add_argument('--dll-dir', type=Path, action='append', default=[],
                help='where to look for DLLs (default: beside objdump / gcc on PATH)')
 p.add_argument('--version', default='', help="the release's version, written to VERSION.txt in the zip")
+p.add_argument('--legacy', action='store_true', help='the desktop-v bridge release, under the PokeDaisy names')
 p.add_argument('--updater-copy', action='store_true',
-               help='also write pokedaisy-windows-x86_64.zip, the name older versions update from (needs --version)')
+               help='also write pokedaisy-windows-x86_64.zip, the name 1.18.1 and older update from (needs --version and --legacy)')
 a = p.parse_args()
 repo = Path(__file__).resolve().parents[2]
 data = a.exe.read_bytes()
@@ -29,9 +33,10 @@ if data[:2] != b'MZ' or data[pe:pe + 4] != b'PE\0\0':
     p.error('Expected a Windows executable')
 if int.from_bytes(data[pe + 4:pe + 6], 'little') != 0x8664:
     p.error('Supported package target: x86_64')
-if a.updater_copy and not a.version:
-    p.error('--updater-copy needs --version (the two names differ only in case otherwise)')
-name = 'PokeDaisy-windows-x86_64'
+if a.updater_copy and not (a.version and a.legacy):
+    p.error('--updater-copy needs --version and --legacy (only the bridge release is for PokeDaisy-named copies)')
+brand = 'PokeDaisy' if a.legacy else 'Ropeaway'
+name = f'{brand}-windows-x86_64'
 experiment = ''
 if a.dsperate:
     if b'DSperate %s' not in data:
@@ -83,7 +88,7 @@ while todo:
 a.output.mkdir(parents=True, exist_ok=True)
 top = a.output / name
 top.mkdir()  # Refuse to overwrite an earlier package.
-shutil.copy2(a.exe, top / 'PokeDaisy.exe')
+shutil.copy2(a.exe, top / f'{brand}.exe')
 for path in ship.values():
     shutil.copy2(path, top / path.name)
 for source, target in [(repo / 'linux/windows/README.md', 'README.md'),
@@ -136,7 +141,7 @@ if n3ds:
             shutil.copy2(f, out / f'{lib.name}-{f.name}')
 sha = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=repo, text=True).strip()
 core = subprocess.check_output(['git', 'rev-parse', 'HEAD:third_party/mgba'], cwd=repo, text=True).strip()
-(top / 'SOURCE.txt').write_text(f'Source: https://github.com/kinetic-hq/pokedaisy\nCommit: {sha}\nmGBA: {core}\n'
+(top / 'SOURCE.txt').write_text(f'Source: https://github.com/Ropeaway/ropeaway\nCommit: {sha}\nmGBA: {core}\n'
                                 'Build: linux/windows/README.md at this commit\n')
 if a.melonds:
     melon = subprocess.check_output(['git', 'rev-parse', 'HEAD:third_party/melonds'], cwd=repo, text=True).strip()
@@ -150,7 +155,7 @@ if n3ds:
                 'with third_party/patches/azahar-pokedaisy.patch at this commit\n')
 if a.version:
     (top / 'VERSION.txt').write_text(a.version + '\n')
-archive = a.output / (f'PokeDaisy-{a.version}-windows-x86_64{experiment}.zip' if a.version else name + '.zip')
+archive = a.output / (f'{brand}-{a.version}-windows-x86_64{experiment}.zip' if a.version else name + '.zip')
 if archive.exists():
     p.error(f'{archive} exists already')
 empty = ['DATA/', 'DATA/roms/', 'DATA/saves/', 'DATA/states/']

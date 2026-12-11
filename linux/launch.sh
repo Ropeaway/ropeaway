@@ -20,8 +20,9 @@ if [ "${POCKET_CPU:-}" != keep ] && [ -x "$CPUFREQ" ] && [ -r "$CPU/scaling_gove
   "$CPUFREQ" ondemand 5 8 >> launch.log 2>&1 || restore=""
 fi
 status=0
-# The program: PokeDaisy since 1.18.2, pokedaisy-linux in older folders.
-program=./PokeDaisy
+# The program: Ropeaway, PokeDaisy from 1.18.2 until the rename, pokedaisy-linux in older folders.
+program=./Ropeaway
+[ -x "$program" ] || program=./PokeDaisy
 [ -x "$program" ] || program=./pokedaisy-linux
 "$program" --data "$PAK_DIR" "$@" >> "$PAK_DIR/launch.log" 2>&1 || status=$?
 if [ -n "$restore" ]; then

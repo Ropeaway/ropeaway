@@ -1,16 +1,27 @@
 name: Desktop release
-# Cuts a release of the Windows / Linux program when main gets a change worth one.
-# The commit subjects on main since the last desktop-v* tag decide (conventional
+# Cuts a release of the Windows / Linux program (Ropeaway) when main gets a change worth one.
+# The commit subjects on main since the last release tag decide (conventional
 # commits; a squash merge's subject is its PR title): "type!:" or a
 # "BREAKING CHANGE" bumps major, feat minor, fix / perf patch; docs, ci, chore,
-# test, refactor, style and build alone cut nothing. The first release is 1.0.0.
+# test, refactor, style and build alone cut nothing.
+# Tags are ropeaway-v*, starting at 0.1.0. The desktop-v* tags before them are the
+# PokeDaisy-named builds; the updater takes any ropeaway-v release as newer than
+# any desktop-v one (linux/updater.h). With bridge: true it cuts one more
+# desktop-v release instead, under the old names, built with POCKET_LEGACY_LINE so
+# copies from before the rename update to it and then on to Ropeaway (Windows only).
 # The version is baked into the program (POCKET_VERSION) and the zips are attached
-# under fixed names, which the program's update check looks for.
-# Its tags are desktop-v*, never v*: v* tags are the Android app's (release.yml).
+# under fixed names, which the program's update check looks for. Never v* tags:
+# those are the Android app's (release.yml). The Linux zip is attached but marked
+# not tested yet.
 # PAUSED 2026-12-04: Actions billing failed, so this runs only by hand. The removed triggers are in
 # .github/CI-PAUSED.md; local equivalent: scripts/ci-local.sh.
 on:
   workflow_dispatch:
+    inputs:
+      bridge:
+        description: "Cut the desktop-v bridge release (old names) instead of a Ropeaway release"
+        type: boolean
+        default: false
 permissions:
   contents: read
 concurrency:
@@ -22,20 +33,34 @@ jobs:
     outputs:
       release: ${{ steps.v.outputs.release }}
       version: ${{ steps.v.outputs.version }}
+      tag: ${{ steps.v.outputs.tag }}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
           fetch-depth: 0
       - name: Next version
         id: v
+        env:
+          BRIDGE: ${{ inputs.bridge }}
         run: |
-          last=$(git tag --list 'desktop-v*' --sort=-v:refname | head -1)
+          legacy=$(git tag --list 'desktop-v*' --sort=-v:refname | head -1)
+          last=$(git tag --list 'ropeaway-v*' --sort=-v:refname | head -1)
+          if [ "$BRIDGE" = true ]; then
+            # One more PokeDaisy-named release: the next minor after the last desktop-v.
+            cur=${legacy#desktop-v}; IFS=. read -r ma mi pa <<< "$cur"
+            next="$ma.$((mi + 1)).0"
+            echo "release=true" >> "$GITHUB_OUTPUT"
+            echo "version=$next" >> "$GITHUB_OUTPUT"
+            echo "tag=desktop-v$next" >> "$GITHUB_OUTPUT"
+            printf '%s\n' "The last PokeDaisy-named desktop build. It updates itself to Ropeaway, the same program under its new name: your DATA folder (settings, saves, states, ROMs) stays, and PokeDaisy.exe keeps starting it, so shortcuts and launchers keep working." > notes.md
+            cat notes.md
+            exit 0
+          fi
           if [ -n "$last" ]; then
-            range="$last..HEAD"; cur=${last#desktop-v}
+            range="$last..HEAD"; cur=${last#ropeaway-v}
           else
-            # Nothing released yet: look at what came after the newest upstream app tag.
-            base=$(git tag --list 'v*' --sort=-creatordate | head -1)
-            range="${base:+$base..}HEAD"; cur=""
+            # Nothing released as Ropeaway yet: what came after the last PokeDaisy-named release.
+            range="${legacy:+$legacy..}HEAD"; cur=""
           fi
           git log --first-parent --format='%s%n%b%n--END--' $range > "$RUNNER_TEMP/log.txt"
           git log --first-parent --format='%s' $range > "$RUNNER_TEMP/subjects.txt"
@@ -50,7 +75,7 @@ jobs:
             exit 0
           fi
           if [ -z "$cur" ]; then
-            next=1.0.0
+            next=0.1.0
           else
             IFS=. read -r ma mi pa <<< "$cur"
             case $bump in
@@ -62,6 +87,7 @@ jobs:
           echo "$bump -> $next"
           echo "release=true" >> "$GITHUB_OUTPUT"
           echo "version=$next" >> "$GITHUB_OUTPUT"
+          echo "tag=ropeaway-v$next" >> "$GITHUB_OUTPUT"
           {
             section() {
               lines=$(grep -E "^$1(\([^)]*\))?!?:" "$RUNNER_TEMP/subjects.txt" | sed -E 's/^[a-z]+(\([^)]*\))?!?: */- /')
@@ -71,7 +97,9 @@ jobs:
             section feat "New"
             section fix "Fixes"
             section perf "Faster"
-            echo "Download \`PokeDaisy-$next-windows-x86_64.zip\` for Windows or \`PokeDaisy-$next-linux-x86_64.zip\` for Linux, unzip it and run PokeDaisy. (\`pokedaisy-windows-x86_64.zip\` is the same Windows zip, for older versions updating themselves.) Your DATA folder (settings, saves, states, ROMs) is never in the zip, so an update keeps it."
+            echo "Download \`Ropeaway-$next-windows-x86_64.zip\` for Windows, unzip it and run Ropeaway. Your DATA folder (settings, saves, states, ROMs) is never in the zip, so an update keeps it."
+            echo
+            echo "\`Ropeaway-$next-linux-x86_64.zip\` is the Linux build. It isn't tested yet: try it only if you don't mind rough edges."
           } > notes.md
           cat notes.md
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -109,11 +137,11 @@ jobs:
           git submodule update --init --recursive --checkout --depth 1 third_party/azahar
       - name: Build and test
         run: |
-          cmake -S linux -B linux/build-win -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_LTO=OFF -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -DPOCKET_MELONDS=ON -DPOCKET_AZAHAR=ON -DPOCKET_VERSION=${{ needs.plan.outputs.version }} -DPOCKET_DISCORD_APP_ID=${{ vars.POCKET_DISCORD_APP_ID }}
+          cmake -S linux -B linux/build-win -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_LTO=OFF -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -DPOCKET_MELONDS=ON -DPOCKET_AZAHAR=ON -DPOCKET_VERSION=${{ needs.plan.outputs.version }} -DPOCKET_DISCORD_APP_ID=${{ vars.POCKET_DISCORD_APP_ID }} -DPOCKET_LEGACY_LINE=${{ inputs.bridge && 'ON' || 'OFF' }}
           cmake --build linux/build-win
           ctest --test-dir linux/build-win --output-on-failure
       - name: Package
-        run: python linux/windows/package.py --melonds --version ${{ needs.plan.outputs.version }} --updater-copy linux/build-win/pokedaisy.exe "$RUNNER_TEMP/out"
+        run: python linux/windows/package.py --melonds --version ${{ needs.plan.outputs.version }} ${{ inputs.bridge && '--legacy --updater-copy' || '' }} linux/build-win/pokedaisy.exe "$RUNNER_TEMP/out"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: windows
@@ -121,7 +149,7 @@ jobs:
           if-no-files-found: error
   linux:
     needs: plan
-    if: needs.plan.outputs.release == 'true'
+    if: needs.plan.outputs.release == 'true' && !inputs.bridge
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     steps:
@@ -146,6 +174,7 @@ jobs:
           if-no-files-found: error
   publish:
     needs: [plan, windows, linux]
+    if: ${{ !cancelled() && needs.windows.result == 'success' && (needs.linux.result == 'success' || needs.linux.result == 'skipped') }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -157,9 +186,16 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ needs.plan.outputs.version }}
+          TAG: ${{ needs.plan.outputs.tag }}
         run: |
+          shopt -s nullglob
           ls -R dist
-          (cd dist && sha256sum windows/*.zip linux/*.zip | sed 's#  [a-z]*/#  #' > SHA256SUMS.txt)
-          gh release create "desktop-v$VERSION" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
-            --title "PokeDaisy for Windows and Linux $VERSION" --notes-file dist/notes/notes.md --prerelease \
-            dist/windows/*.zip dist/linux/*.zip dist/SHA256SUMS.txt
+          zips=(dist/windows/*.zip dist/linux/*.zip)
+          (cd dist && sha256sum "${zips[@]#dist/}" | sed 's#  [a-z]*/#  #' > SHA256SUMS.txt)
+          case "$TAG" in
+            desktop-v*) title="PokeDaisy $VERSION (moves you to Ropeaway)" ;;
+            *) title="Ropeaway $VERSION" ;;
+          esac
+          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "$title" --notes-file dist/notes/notes.md --prerelease \
+            "${zips[@]}" dist/SHA256SUMS.txt

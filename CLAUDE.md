@@ -1,4 +1,8 @@
-# PokeDaisy (kinetic-hq fork): Notes for Claude
+# Ropeaway: Notes for Claude
+
+Ropeaway (github.com/Ropeaway/ropeaway, ropeaway.com) began as a fork of PokeDaisy, which keeps its credit (NOTICE's
+section 7(b) line, in capitals on screen; `linux/product.h`). `docs/CREDITS.md` is the one list of every project it
+takes from: add a line there whenever code, data or an idea comes over from another project.
 
 PokeDaisy is a dual-screen Android app (AYN Thor, Retroid Pocket Duo). It runs an embedded libmgba core (and melonDS
 for DS games) on the top screen and a live companion for Gen 3 Pokémon games, ROM hacks, Game Boy and DS games on the
@@ -6,7 +10,7 @@ bottom screen. This fork adds a desktop host for Windows and Linux (`linux/`) an
 
 Where to read more:
 
-- `README.md`: the fork's features and its "How this fork differs from PokeDaisy" list.
+- `README.md`: the fork's features and its "How Ropeaway differs from PokeDaisy" list.
 - `docs/pokedaisy-readme.md`: PokeDaisy's own README.
 - `docs/DEVELOPMENT.md`: per-ROM support, how each game was mapped, frontends, WIDE / EXPAND, DS, and so on.
 - `docs/notes/`: the project notes that used to fill this file, moved there verbatim (index below).
@@ -33,16 +37,16 @@ This file keeps only the rules and commands every session needs. Before you chan
 - **A change to a ROM's features** (EXPAND, battle buttons, one-press picks, the POKéMON switch, field items, FLY,
   the card) updates its row in `docs/ROM_FEATURES.md` in the same commit.
 
-## Fork working rules (kinetic-hq/pokedaisy)
+## Working rules (Ropeaway/ropeaway)
 
 These come first where they differ from upstream's notes:
 
 - **Branches** are `tanjid/<change-type>/<short-name>`, where the type is `feat`, `fix`, `docs`, `perf`, `refactor`,
   `test` or `chore`. **Commits** are `<change-type>: <what changed>`.
 - **Auto PR and merge**: once the local build and tests pass, push and open the PR against `main` of
-  kinetic-hq/pokedaisy (never lidor30/pokedaisy). Then run `gh pr merge --squash --delete-branch`. Never force-push
+  Ropeaway/ropeaway (never PokeDaisy's own repository). Then run `gh pr merge --squash --delete-branch`. Never force-push
   `main`.
-- **README's "How this fork differs from PokeDaisy"** gets a line for every behaviour change, in the same PR. The
+- **README's "How Ropeaway differs from PokeDaisy"** gets a line for every behaviour change, in the same PR. The
   manual gets one too (`docs/manual/windows.md` for the desktop host).
 - **Upstream**: PokeDaisy now lives at https://gitlab.com/pokedaisy/pokedaisy (it left github.com/lidor30/pokedaisy in
   November 2026 and rewrote its history, so it can't be merged any more). Each release is ported by hand, the parts
@@ -107,14 +111,17 @@ scratch copy, never at the user's folders. Read the PNG.
 
 ## Releases (desktop)
 
-- **Automatic**: `desktop-release.yml` cuts `desktop-vX.Y.Z` pre-releases from `main` by itself whenever there are
-  feat / fix / perf commits.
+- **Automatic**: `desktop-release.yml` is started by hand (Actions > Run workflow) and cuts a `ropeaway-vX.Y.Z`
+  pre-release from `main` when there are feat / fix / perf commits since the last one. Versions started again at
+  0.1.0 with the name; the updater treats any `ropeaway-v` as newer than every `desktop-v`. `bridge: true` cuts the
+  one last `desktop-v` release (built with `-DPOCKET_LEGACY_LINE=ON`, packaged `--legacy --updater-copy`) that
+  moves PokeDaisy-named installs over.
 - **By hand**:
   1. Build the Windows zip with `python linux/windows/package.py --melonds --version X --dll-dir <SDL2 bin> <exe>
      <out>`.
   2. Build the Linux zip under WSL with `linux/package.py --melonds ...`.
   3. Write a `SHA256SUMS` and the notes.
-  4. Run `gh release create desktop-vX.Y.Z --repo kinetic-hq/pokedaisy --target <full commit SHA> --prerelease`.
+  4. Run `gh release create ropeaway-vX.Y.Z --repo Ropeaway/ropeaway --target <full commit SHA> --prerelease`.
 - Always pass the **full** SHA and `--prerelease`.
 - Android releases (`v<versionName>` tags, the owner's signing key) follow `docs/RELEASING.md`.
 

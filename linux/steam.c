@@ -2,6 +2,7 @@
 #include "steam.h"
 #include "pocket_os.h"
 #include "shortcut.h"
+#include "product.h"
 #include "zlib.h"
 #include <ctype.h>
 #include <stdio.h>
@@ -378,7 +379,7 @@ int steam_add_games(const char *config, const char *exe, const char *data, struc
     vdf_set_string(e, "FlatpakAppID", "");
     struct vdf_node *tags = vdf_add(e, VDF_MAP, "tags");
     if (tags)
-      vdf_set_string(tags, "0", "PokeDaisy");
+      vdf_set_string(tags, "0", PRODUCT_NAME);
     g->result = STEAM_ADDED;
     added++;
   }

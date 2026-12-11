@@ -1,12 +1,14 @@
-# Credits: who wrote which part
+# Credits
 
-**Based on PokeDaisy by Lidor Itzhari - https://pokedaisy.com**
+**BASED ON POKEDAISY BY LIDOR ITZHARI - https://pokedaisy.com**
 
-This desktop program is a fork of [PokeDaisy](https://pokedaisy.com) (source:
-[gitlab.com/pokedaisy/pokedaisy](https://gitlab.com/pokedaisy/pokedaisy)). It is free software under the GNU GPL v3
-with the additional term in [NOTICE](../NOTICE). This page says, part by part, whose work each piece of the Windows
-and Linux program is. A part listed under Lidor's work stays there while any of his code for it ships here; a part
-this fork writes again from scratch moves to the fork's list.
+Ropeaway is built from good work all over the community, with a lot of its own on top. This page is the one list of
+every project it takes code, data or ideas from, and says, part by part, whose work each piece is. It started as a fork
+of [PokeDaisy](https://pokedaisy.com) (source: [gitlab.com/pokedaisy/pokedaisy](https://gitlab.com/pokedaisy/pokedaisy))
+and is free software under the GNU GPL v3 with the additional term in [NOTICE](../NOTICE), which keeps the line
+above. A part listed under someone else's work stays there while any of their code for it ships here; a part Ropeaway
+writes again from scratch moves to Ropeaway's own list. Whenever something new comes over from another project, it
+gets a line here in the same change.
 
 ## From PokeDaisy, by Lidor Itzhari and PokeDaisy's contributors
 
@@ -16,7 +18,7 @@ PokeDaisy's commits also come from Keegan Whitacre, Thwonp, KewaiiGamer and Sleq
   detection, the guide, the Pokedex and the map logic, the Game Boy companion (`3ds/core`).
 - **Game support data**: every game's and ROM hack's configuration, text tables and guides, and the generators that
   build them (`gamedata/`, `scripts/`, the `*_gen` files in `3ds/core`).
-- **The companion's screens**: party, bag, battle, map, Pokedex, guide and settings (`3ds/core/pd_ui_*`). This fork
+- **The companion's screens**: party, bag, battle, map, Pokedex, guide and settings (`3ds/core/pd_ui_*`). Ropeaway
   reworked the battle, map and settings screens.
 - **DS companion views** (`linux/dsperate`, `linux/libretro-ds`).
 - **Field features**: the HUD, the quick menu, FLY, wild encounters off, field items and Polished Crystal's field
@@ -24,12 +26,12 @@ PokeDaisy's commits also come from Keegan Whitacre, Thwonp, KewaiiGamer and Sleq
 - **The menus' translations**: the French, German, Italian, Spanish and Portuguese text of the app's menus
   (`3ds/tools/tr_app.txt`, from PokeDaisy 1.7.0's `companion/i18n`) and the lookup that uses them (`3ds/core/pd_tr.c`),
   with the translators' work in them.
-- **The first desktop host**: `linux/main.c` began as PokeDaisy's SDL host (about 2,200 lines); this fork has since
+- **The first desktop host**: `linux/main.c` began as PokeDaisy's SDL host (about 2,200 lines); Ropeaway has since
   written most of it.
 
-### Written by this fork, after PokeDaisy's Android features
+### Written for Ropeaway, after PokeDaisy's Android features
 
-These are this fork's C versions of features PokeDaisy's Android app has. Each was written from PokeDaisy's Kotlin
+These are Ropeaway's C versions of features PokeDaisy's Android app has. Each was written from PokeDaisy's Kotlin
 code, so each counts as Lidor's design and work too:
 
 - CHEATS, SHINY HUNT, the NUZLOCKE tracker, the HOME tab, SPOILERS, WILD PIN, INSTANT TEXT and REUSABLE TMS, LEVEL UP
@@ -54,7 +56,7 @@ code, so each counts as Lidor's design and work too:
   the console's language through melonDS's firmware (`pk_nds_firmware_language`, here `linux/dsperate/ds_language.h`),
   and the save editor's empty bag slots written the game's way (`Gen3SaveData.kt`).
 
-## Written by this fork (kinetic-hq/pokedaisy)
+## Ropeaway's own work
 
 - The Windows and Linux program around the companion: the game list, box art and SteamGridDB, collections, search
   and rename, settings, hotkeys and button remapping, shortcuts, ZIP and 7z games, BPS patching.
@@ -64,10 +66,43 @@ code, so each counts as Lidor's design and work too:
   view of [FullDex](https://github.com/mamesj/fulldex) by mamesj (GPL-3.0); the idea only, none of its code.
 - The save editor's presets, legality check and stat tools.
 - The updater, the release pipeline and the Windows packaging.
-- 3DS games on the desktop (Azahar), once merged.
+- 3DS games on the desktop (through Azahar, below).
+- The name, the rope-and-cap logo and the new look.
 
-## Emulators and libraries
+## Emulators, libraries and data from other projects
 
-mGBA, melonDS, DSperate, Azahar, rcheevos, xBRZ, zlib and the fonts are their own authors' work, under their own
-licenses. [NOTICE](../NOTICE) lists each one, and the download carries their license texts in its `licenses`
-folder.
+Each is its own authors' work, under its own license. [NOTICE](../NOTICE) gives every copyright line and license,
+and the download carries the license texts in its `licenses` folder.
+
+- **[mGBA](https://github.com/mgba-emu/mgba)** by Jeffrey Pfau and contributors (MPL 2.0): the Game Boy, Game Boy
+  Color and GBA emulator, its rewind code (`pk_rewind.c`) and its LCD, scanline and GBA colour shaders.
+- **[melonDS](https://github.com/melonDS-emu/melonDS)** by the melonDS team (GPL 3.0): the Nintendo DS emulator and
+  its OpenGL renderer for DS RESOLUTION.
+- **[Azahar](https://github.com/azahar-emu/azahar)**, the Citra and Azahar Emulator Projects (GPL 2.0 or later): the
+  Nintendo 3DS emulator, with the libraries its tree bundles.
+- **[DSperate](https://github.com/thwonp/dsperate-lr)** and dsperate-lr (GPL 3.0 or later): the Linux DS experiment
+  and the NXRedux collection's DS core.
+- **[rcheevos](https://github.com/RetroAchievements/rcheevos)** by RetroAchievements.org (MIT): achievements.
+- **[librashader](https://github.com/SnowflakePowered/librashader)** by Ronny Chan and contributors (MPL 2.0 or GPL
+  3.0): RetroArch shader presets.
+- **xBRZ** by Zenju (GPL 3.0, through DOSBox-X's copy), and **libretro's glsl-shaders** (xBR by Hyllian, ScaleFX by
+  Sp00kyFox, the gba-color, nds-color, sp101-color and vba-color looks by hunterk, Pokefan531 and crashGG, LCD PAPER
+  after jdgleaver's simpletex_lcd and Greg Hogan's zfast_lcd).
+- **[SDL2](https://www.libsdl.org)** by Sam Lantinga (zlib): windows, sound and controllers.
+- **zlib**, **minizip** and the **LZMA SDK**'s 7z reader: games kept in a .zip or .7z.
+- **stb_image** and **stb_truetype** by Sean Barrett (MIT or public domain): box art, MY LOOK pictures and fonts.
+- **Fonts**: Pixel Operator (Jayvee Enaguas), Atkinson Hyperlegible (Braille Institute), PixelMplus10 (itouhiro),
+  Galmuri9 (Lee Minseo) and Silkscreen (Jason Kottke).
+- **[PokeAPI](https://pokeapi.co)** (BSD 3-Clause): the National Dex species list.
+- **The game decompilations** by [pret](https://github.com/pret) (pokered, pokeyellow, pokegold, pokecrystal,
+  pokeruby, pokeemerald, pokefirered, pokeplatinum, pokeheartgold, pmd-red), pokeemerald-expansion, Rangi42's
+  polishedcrystal, Vortyne's pureRGB and cRz-Shadows' Legacy hacks: how the games store their text, pictures and
+  data, which the readers follow.
+- **The ROM hacks' own authors**, whose games the companion follows: each hack's support follows its own
+  documentation and builds (the game list and [the manual](manual/supported-games.md) name each one).
+- **Works with, not bundled**: [mkxp-z](https://github.com/mkxp-z/mkxp-z) runs the RPG Maker fan games you own,
+  [SteamGridDB](https://www.steamgriddb.com) gives box art with your own key, and Steam, Playnite, LaunchBox and the
+  Xbox app start games through their own launchers.
+
+Ropeaway is not affiliated with or endorsed by Nintendo, The Pokémon Company, Game Freak or Creatures. Pokémon and
+its names are their trademarks. Ropeaway plays only games you own and ships no game files.
