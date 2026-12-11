@@ -526,6 +526,9 @@ Every change, one line each (a pull request that changes what the fork adds upda
   folder per console (`ONE FOLDER`). `Name 1.png`, `Name 2.png` and so on are alternates, yours or kept by the program:
   a new pick turns the old one into the next free alternate, nothing is ever overwritten, and picking an alternate
   swaps the names. Art picked in an older version is copied over once and left where it was.
+  `A FOLDER PER CONSOLE` picks a box art folder for each console anywhere, a picture is matched by the game file's
+  name without its extension (or the list's name), new art takes the file's name, and `NAMES THAT MATCH NO GAME`
+  lists the pictures no game claims.
 - **Black, White, Black 2 and White 2 on the desktop host**: the USA / Europe carts (any dump with their header) get the
   whole DS companion (`PARTY`, `BAG`, `DEX`, their own Town Map in `MAP`, `GUIDE`, `BATTLE`), the party and facts wings,
   the HUD and EXPAND, on the app's Gen 5 reader and field reads.

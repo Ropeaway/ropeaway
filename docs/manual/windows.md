@@ -346,9 +346,17 @@ The art you choose is kept as a plain picture you can see and change yourself.
 - `ONE FOLDER`: a folder you pick, with a folder per console inside it (`gba`,
   `gbc`, `gb` and `nds`). A picture straight in the folder, outside the console
   folders, is used too, unless two consoles have a game of that name.
+- `A FOLDER PER CONSOLE`: pick a folder of your own for each console (`GBA`,
+  `GBC`, `GB`, `NDS`, `PC GAMES`, `3DS`), anywhere you like. A console you
+  don't pick a folder for keeps its art beside its games.
+- `NAMES THAT MATCH NO GAME`: lists the pictures in your box art folders that no
+  game claims (a typo, or a game file you renamed), so you can rename them.
 
-A picture is named after the game as its options show it, for example
-`Pokemon Emerald.png`. Capital letters don't matter, and the name works with or
+A picture is named like the game's file without its extension: the art of
+`Pokemon - Emerald.gba` is `Pokemon - Emerald.png`. The name the game list shows
+works too, for example `Pokemon Emerald.png`, and art the program saves for you
+takes the file's name unless you already name that game's pictures another way.
+Capital letters don't matter, and the name works with or
 without the accent and with or without the "Pokemon " in front. A dash after
 "Pokemon" is fine too: `Pokemon - Emerald.png` works. PNG and JPG
 files are read (WebP isn't). `Pokemon Emerald 1.png`, `Pokemon Emerald 2.png` and
