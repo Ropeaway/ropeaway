@@ -18,6 +18,7 @@ enum class DsLayout(val id: Int, val label: String, val subtitle: String) {
     LARGE_SMALL(2, tk("LARGE + SMALL"), tk("The game large, the touch screen beside it")),
     PICTURE_IN_PICTURE(3, tk("PICTURE IN PICTURE"), tk("The touch screen in the game's corner")),
     STACKED(4, tk("STACKED"), tk("The touch screen under the game")),
+    TOUCH_IN_WING(5, tk("TOUCH IN WING"), tk("The game centred, the touch screen at its side; a tap grows it")),
     ;
 
     /** The touch screen floats in over the game when it's wanted (it isn't on screen, or only small). */
@@ -58,9 +59,33 @@ object DsLayouts {
      * [layout] in a [w] x [h] area. [fill]: the game takes the whole area where it's alone on it (ASPECT's EXPAND or
      * STRETCH), else its 4:3, centred. The two-screen layouts keep both at 4:3, centred as a pair.
      */
-    fun arrange(layout: DsLayout, w: Int, h: Int, fill: Boolean): DsArrangement {
+    fun arrange(layout: DsLayout, w: Int, h: Int, fill: Boolean, grownBeside: Boolean = false): DsArrangement {
         val alone = if (fill) DsBox(0, 0, w, h) else fit(w, h, 0, 0)
         return when (layout) {
+            DsLayout.TOUCH_IN_WING -> {
+                // The game centred with a wing each side a quarter of its width at least, the touch screen filling the
+                // right wing level with the game's bottom edge. [grownBeside] (TOUCH GROWS BESIDE THE GAME, after a tap
+                // on it): the game a tenth smaller and the touch screen in all the room beside it, the pair centred on
+                // one middle line, both in full view.
+                val lw = min(h * ASPECT, w / (1f + 2 * WING_MIN))
+                val lh = lw / ASPECT
+                val x = (w - lw) / 2f
+                val y = (h - lh) / 2f
+                if (grownBeside) {
+                    val tw = lw * BESIDE_GAME
+                    val th = tw / ASPECT
+                    val margin = w * BESIDE_MARGIN
+                    val sw = min(w - tw - margin * 2, h * ASPECT)
+                    val sh = sw / ASPECT
+                    val px = (w - tw - sw) / 2f
+                    val mid = h / 2f
+                    DsArrangement(box(px, mid - th / 2, tw, th), box(px + tw, mid - sh / 2, sw, sh))
+                } else {
+                    val sw = (w - lw) / 2f
+                    val sh = sw / ASPECT
+                    DsArrangement(box(x, y, lw, lh), box(x + lw, y + lh - sh, sw, sh))
+                }
+            }
             DsLayout.ONE_SCREEN -> DsArrangement(alone, null)
             DsLayout.SIDE_BY_SIDE -> {
                 // Two at one size, edge to edge.
@@ -116,6 +141,12 @@ object DsLayouts {
     /** LARGE + SMALL: the small screen at least / at most this share of the large one's width. */
     private const val SMALL_MIN = 0.25f
     private const val SMALL_MAX = 0.5f
+
+    /** TOUCH IN WING: each wing at least this share of the game's width; BESIDE THE GAME: the game's share of its
+     * usual width, and the margin left and right (a share of the screen's width). */
+    private const val WING_MIN = 0.25f
+    private const val BESIDE_GAME = 0.9f
+    private const val BESIDE_MARGIN = 0.02f
 
     /** PICTURE IN PICTURE: the inset's width (a share of the screen's) and its margin (of the height). */
     private const val PIP_SIZE = 0.24f

@@ -76,10 +76,11 @@ Held sideways, `DS LAYOUT` (in the `SCREEN` group of Settings and of the compani
 - `LARGE + SMALL`: the game large, the touch screen small beside it, level with its bottom edge. The HUD moves its buttons to the bottom left and your party under the minimap, in two columns.
 - `PICTURE IN PICTURE`: the game fills the screen, the touch screen small in its bottom right corner, framed in white. The HUD moves its buttons to the bottom left and your party under the minimap, to keep the corner clear. When the game wants it, it floats in large instead.
 - `STACKED`: the game above its touch screen, as you hold a DS.
+- `TOUCH IN WING`: the game in the middle of the screen, as large as it can be while leaving a wing on each side, and the touch screen in the right wing, level with the game's bottom edge. Tap the touch screen to grow it. With `TOUCH GROWS` on `OVER THE GAME` (the default) it floats in large over the game, as in `ONE SCREEN`; close it with its X. With `BESIDE THE GAME`, the game shrinks a little and moves left so the touch screen can sit large beside it; tap anywhere outside the touch screen to put it back. `TOUCH GROWS` shows under `DS LAYOUT` in Settings while `TOUCH IN WING` is picked.
 
 To switch layouts while you play, press R2 (the `DS LAYOUT` hotkey, see [Hotkeys](controls.md#hotkeys)): each press steps to the next one. Wherever the screens leave room, the game itself fills it, blurred, never black bars, also where `EXPAND` has nothing to draw past the game (the title, a menu screen). Tap the touch screen with your finger in any layout.
 
-To bring up the touch screen yourself in `ONE SCREEN` or `PICTURE IN PICTURE`, tap `TOUCH` on the [HUD](hud.md), or press L2 (the `TOUCH SCREEN` hotkey, T on a keyboard). Close it with its X, the same button again, or `BACK`. Taps beside the window still reach your touch controls.
+To bring up the touch screen yourself in `ONE SCREEN`, `PICTURE IN PICTURE` or `TOUCH IN WING`, tap `TOUCH` on the [HUD](hud.md), or press L2 (the `TOUCH SCREEN` hotkey, T on a keyboard). Close it with its X, the same button again, or `BACK`. Taps beside the window still reach your touch controls.
 
 HeartGold and SoulSilver (the USA releases), Platinum, Black, White, Black 2 and White 2 are the games PokeDaisy follows this closely so far, each its own way:
 

@@ -66,6 +66,31 @@ class DsLayoutsTest {
     }
 
     @Test
+    fun touchInWingCentresTheGameAndGrowsBesideIt() {
+        // The Y700's 2560 x 1600 and a 16:9 screen: the game centred with a quarter of its width each side, the touch
+        // screen filling the right wing, level with the game's bottom.
+        for ((w, h) in listOf(2560 to 1600, 1920 to 1080, 2400 to 1080)) {
+            val a = DsLayouts.arrange(DsLayout.TOUCH_IN_WING, w, h, fill = false)
+            val t = a.touch!!
+            assertTrue("${w}x$h: not centred", kotlin.math.abs(a.top.left + a.top.right - w) <= 1)
+            assertTrue("${w}x$h: wings too narrow", a.top.left * 4 >= a.top.width - 4)
+            assertEquals(a.top.right, t.left)
+            assertEquals(a.top.bottom, t.bottom)
+            assertTrue(t.right <= w)
+            // Grown beside: the game a tenth smaller, the touch screen larger beside it, both in view, one middle line.
+            val g = DsLayouts.arrange(DsLayout.TOUCH_IN_WING, w, h, fill = false, grownBeside = true)
+            val gt = g.touch!!
+            assertTrue("${w}x$h: game ${g.top}", kotlin.math.abs(g.top.width - a.top.width * 9 / 10) <= 2)
+            assertTrue("${w}x$h: touch not larger", gt.width > t.width)
+            assertTrue(g.top.right <= gt.left && g.top.left >= 0 && gt.right <= w && gt.top >= 0 && gt.bottom <= h)
+            assertTrue(kotlin.math.abs((g.top.top + g.top.bottom) - (gt.top + gt.bottom)) <= 2)
+        }
+        val y700 = DsLayouts.arrange(DsLayout.TOUCH_IN_WING, 2560, 1600, fill = false)
+        assertTrue(kotlin.math.abs(y700.top.width - 1707) <= 1)
+        assertTrue(!DsLayout.TOUCH_IN_WING.floats)
+    }
+
+    @Test
     fun unfollowedGamesKeepTheTouchScreenInSight() {
         assertEquals(DsLayout.PICTURE_IN_PICTURE, DsLayout.ONE_SCREEN.forGame(followed = false))
         assertEquals(DsLayout.ONE_SCREEN, DsLayout.ONE_SCREEN.forGame(followed = true))

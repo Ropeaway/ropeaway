@@ -210,6 +210,10 @@ class PokeDaisyActivity : Activity() {
      * or inset in the game, and the floating touch window over it ([com.pokedaisy.app.companion.ui.DsTouchWindow]). */
     private lateinit var dsBackdropView: ComposeView
     private lateinit var dsTouchView: FrameLayout
+    /** TOUCH IN WING: over the touch screen in its wing, a tap that grows it ([growDsWing]) instead of touching it. */
+    private lateinit var dsWingTap: View
+    /** TOUCH IN WING grown beside the game: a tap anywhere but the touch screen puts it back ([shrinkDsWing]). */
+    private lateinit var dsWingOutside: View
     private lateinit var dsWindowView: ComposeView
     /** Pictures of the game for behind DS LAYOUT's screens ([DsShots]). */
     private lateinit var dsShots: DsShots
@@ -2013,6 +2017,7 @@ class PokeDaisyActivity : Activity() {
             // touch controls (which stay bright and tappable over its dim).
             addView(dsBackdropView, FrameLayout.LayoutParams(-1, -1))
             addView(view, gameParams)
+            addView(dsWingOutside, FrameLayout.LayoutParams(-1, -1))
             addView(dsTouchView, FrameLayout.LayoutParams(-1, -1))
             addView(statusBar, FrameLayout.LayoutParams(-2, -2))
             addView(dsWindowView, FrameLayout.LayoutParams(-1, -1))
@@ -3587,7 +3592,15 @@ class PokeDaisyActivity : Activity() {
         val layout = if (dsMenuUp && chosen.floats) com.pokedaisy.app.companion.DsLayout.SIDE_BY_SIDE else chosen
         // EXPAND / STRETCH fill the screen only where EXPAND has the scene to widen; elsewhere the backdrop's beside it.
         val fill = aspect != GameAspect.ORIGINAL && (dsWide || aspect == GameAspect.STRETCH)
-        stage.dsArrange = if (on) dsArranger(layout, fill) else null
+        // TOUCH IN WING: a tap on its touch screen grows it, over the game (the floating window, opened by hand) or
+        // beside it (TOUCH GROWS BESIDE THE GAME: the arrangement itself changes, [dsWingGrown]).
+        val wing = on && layout == com.pokedaisy.app.companion.DsLayout.TOUCH_IN_WING
+        if (!wing) dsWingGrown = false
+        val beside = wing && dsWingGrown
+        dsWing.value = wing
+        stage.dsArrange = if (on) dsArranger(layout, fill, beside) else null
+        dsWingTap.visibility = if (wing && !beside) View.VISIBLE else View.GONE
+        dsWingOutside.visibility = if (beside) View.VISIBLE else View.GONE
         // PICTURE IN PICTURE's inset stands off the game behind a white edge.
         val pip = layout == com.pokedaisy.app.companion.DsLayout.PICTURE_IN_PICTURE
         val frame = if (on && pip) dp(2) else 0
@@ -3603,23 +3616,24 @@ class PokeDaisyActivity : Activity() {
         if (::engine.isInitialized) engine.dsKeepStartMenu = on && chosen.floats
         // The black between a menu screen and the field goes by flat out (the overworld's picture covers it).
         if (::engine.isInitialized) engine.dsQuickLoads = on
-        dsCornerTaken.value = on && (layout == com.pokedaisy.app.companion.DsLayout.LARGE_SMALL || layout == com.pokedaisy.app.companion.DsLayout.PICTURE_IN_PICTURE)
+        dsCornerTaken.value = on && (layout == com.pokedaisy.app.companion.DsLayout.LARGE_SMALL ||
+            layout == com.pokedaisy.app.companion.DsLayout.PICTURE_IN_PICTURE || layout == com.pokedaisy.app.companion.DsLayout.TOUCH_IN_WING)
         // Over the touch screen (beside the game, inset in it, floating over it): a tap on no button reaches it.
         if (::touchControls.isInitialized) touchControls.passMisses = on
-        if (!dsFloats.value) dsWindowManual.value = false
+        if (!dsFloats.value && !dsWing.value) dsWindowManual.value = false
         // No stylus left down on a touch screen that went away.
         if (!on) runCatching { MgbaCore.pkNdsTouch(false, 0, 0) }
         // The game's box may have moved without changing size: the HUD's rects follow it after the layout.
         view.post { view.reportGamePixel() }
     }
 
-    /** One arranger per (layout, fill): the stage lays out again only when it changes. */
-    private var dsArrangerKey: Pair<com.pokedaisy.app.companion.DsLayout, Boolean>? = null
+    /** One arranger per (layout, fill, grown beside): the stage lays out again only when it changes. */
+    private var dsArrangerKey: Triple<com.pokedaisy.app.companion.DsLayout, Boolean, Boolean>? = null
     private var dsArrangerFn: ((Int, Int) -> com.pokedaisy.app.companion.DsArrangement)? = null
-    private fun dsArranger(layout: com.pokedaisy.app.companion.DsLayout, fill: Boolean): (Int, Int) -> com.pokedaisy.app.companion.DsArrangement {
-        val key = layout to fill
+    private fun dsArranger(layout: com.pokedaisy.app.companion.DsLayout, fill: Boolean, beside: Boolean): (Int, Int) -> com.pokedaisy.app.companion.DsArrangement {
+        val key = Triple(layout, fill, beside)
         dsArrangerFn?.takeIf { dsArrangerKey == key }?.let { return it }
-        val fn = { w: Int, h: Int -> com.pokedaisy.app.companion.DsLayouts.arrange(layout, w, h, fill) }
+        val fn = { w: Int, h: Int -> com.pokedaisy.app.companion.DsLayouts.arrange(layout, w, h, fill, beside) }
         dsArrangerKey = key
         dsArrangerFn = fn
         return fn
@@ -3679,9 +3693,29 @@ class PokeDaisyActivity : Activity() {
         window.decorView.postDelayed({ input.setPress(0) }, DS_B_PRESS_MS)
     }
 
+    /** DS LAYOUT is TOUCH IN WING now: the floating window opens by hand too (a tap on the wing's touch screen). */
+    private val dsWing = androidx.compose.runtime.mutableStateOf(false)
+
+    /** TOUCH IN WING's touch screen grown beside the game (TOUCH GROWS BESIDE THE GAME): [syncDsStage] arranges it so. */
+    private var dsWingGrown = false
+
+    /** A tap on TOUCH IN WING's touch screen in its wing (the tap doesn't reach the game): it grows, as TOUCH GROWS says. */
+    private fun growDsWing() {
+        if (!dsWing.value) return
+        if (Prefs(this).dsTouchGrowsBeside) { dsWingGrown = true; syncGameScreen() }
+        else dsWindowManual.value = true
+    }
+
+    /** A tap outside TOUCH IN WING's grown touch screen: back into its wing (the tap doesn't reach the game either). */
+    private fun shrinkDsWing() {
+        if (!dsWingGrown) return
+        dsWingGrown = false
+        syncGameScreen()
+    }
+
     /** The TOUCH SCREEN hotkey and the HUD's TOUCH: the floating touch screen opened by hand, or closed again. */
     private fun toggleDsTouch() {
-        if (!dsFloats.value) return
+        if (!dsFloats.value && !dsWing.value) return
         dsWindowManual.value = !dsWindowManual.value
     }
 
@@ -3726,9 +3760,21 @@ class PokeDaisyActivity : Activity() {
                 }
             }
         }
+        dsWingTap = View(this).apply {
+            visibility = View.GONE
+            isClickable = true
+            contentDescription = "Grow the touch screen"
+            setOnClickListener { growDsWing() }
+        }
         dsTouchView = FrameLayout(this).apply {
             visibility = View.GONE
             addView(NdsTouchScreenView(this@PokeDaisyActivity), FrameLayout.LayoutParams(-1, -1))
+            addView(dsWingTap, FrameLayout.LayoutParams(-1, -1))
+        }
+        dsWingOutside = View(this).apply {
+            visibility = View.GONE
+            isClickable = true
+            setOnClickListener { shrinkDsWing() }
         }
         dsWindowView = ComposeView(this).apply {
             setContent {
@@ -3764,7 +3810,8 @@ class PokeDaisyActivity : Activity() {
                     if (holding) frozen.value = runCatching { NdsBottomFrame.snapshot().asImageBitmap() }.getOrNull()
                 }
                 // (A page for both screens goes side by side, not in the window: at once, before the layout follows.)
-                val wantedNow = floats && (wanted || manual) && !menu
+                // TOUCH IN WING: only by hand (a tap on the wing's touch screen); the game wanting it there needs no window.
+                val wantedNow = (floats && (wanted || manual) || dsWing.value && manual) && !menu
                 // A window already up when its touch screen goes black (the X menu into the party, the party back out) stays
                 // up with a loader in it - one modal loading its next page, not one closing and another opening a moment
                 // later. Only through the black between two screens, or a short blank: a touch screen left one colour
@@ -3847,7 +3894,7 @@ class PokeDaisyActivity : Activity() {
                 val frozenBehind = if (freezeBehind) sessionShot.value else null
                 com.pokedaisy.app.companion.ui.DsTouchWindow(
                     open = open,
-                    onClose = if (manual && !wanted) ({ dsWindowManual.value = false }) else null,
+                    onClose = if (manual && (!wanted || dsWing.value)) ({ dsWindowManual.value = false }) else null,
                     onDismiss = ::dismissDsTouch,
                     behind = frozenBehind ?: if (menuApp) dsShots.field.value else null,
                     loading = loading,
