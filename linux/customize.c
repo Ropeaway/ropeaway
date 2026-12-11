@@ -163,6 +163,9 @@ int customize_choices(int step, const struct pd_settings *st, bool docked, unsig
     n = add(out, n, APP_THEME_SHOWCASE, "SHOWCASE\tA CONSOLE'S BIG SCREEN HOME");
     n = add(out, n, APP_THEME_CAROUSEL, "CAROUSEL\tA HANDHELD'S ROW OF TILES");
     n = add(out, n, APP_THEME_RETRO, "RETRO\tA 16-BIT MENU");
+    n = add(out, n, APP_THEME_STICKER, "STICKER\tCREAM, SAGE AND INK");
+    n = add(out, n, APP_THEME_HANDHELD, "HANDHELD\tPURPLE SHELL, GREEN SCREEN");
+    n = add(out, n, APP_THEME_NIGHT, "NIGHT TRAIL\tDIM AND WARM, FOR THE DARK");
     at = st->appTheme >= 0 && st->appTheme < APP_THEMES ? st->appTheme : 0;
     break;
   }

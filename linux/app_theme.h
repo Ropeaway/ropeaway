@@ -8,13 +8,24 @@
  *  - RETRO: a 16-bit menu. Blue windows with a white rim (cream paper in light mode), the games as a list with an
  *    arrow cursor beside the picked game's art, faint scanlines over it all.
  * Every theme has a light and a dark side: DARK MODE still picks. Names and art are the app's own (no console
- * maker's look, marks or sounds). */
+ * maker's look, marks or sounds). STICKER, HANDHELD and NIGHT TRAIL are Ropeaway's own: GET STARTED offers them
+ * first. */
 #ifndef POCKET_APP_THEME_H
 #define POCKET_APP_THEME_H
 #include <stdbool.h>
 #include <stdint.h>
 
-enum { APP_THEME_CLASSIC, APP_THEME_SHOWCASE, APP_THEME_CAROUSEL, APP_THEME_RETRO, APP_THEMES };
+enum {
+  APP_THEME_CLASSIC,
+  APP_THEME_SHOWCASE,
+  APP_THEME_CAROUSEL,
+  APP_THEME_RETRO,
+  // Ropeaway's own looks (the redesign's three directions), each drawn in one of the layouts above:
+  APP_THEME_STICKER,  // cream and sage, thick ink rims, a red focus: SHOWCASE's big name over a row of covers
+  APP_THEME_HANDHELD, // a purple shell round LCD-green windows with dark ink: RETRO's list beside the art
+  APP_THEME_NIGHT,    // NIGHT TRAIL: a dim warm near-black, soft tan text, an amber focus, for a dark room
+  APP_THEMES
+};
 /* The game list's shape: CLASSIC's grid, a sideways row (SHOWCASE, CAROUSEL) or a list beside the art (RETRO). */
 enum { APP_LAYOUT_GRID, APP_LAYOUT_SHELF, APP_LAYOUT_LIST };
 
@@ -35,6 +46,7 @@ struct app_theme {
   bool scanlines; // every other canvas row a little darker
   bool barBelow;  // the bar's buttons sit along the foot as icon keys (else across the top)
   struct app_palette pal[2]; // light, dark
+  int style; // the APP_THEME_* whose drawing (tabs, rims, windows) it borrows: its own id for the first four
 };
 
 extern const struct app_theme app_themes[APP_THEMES];
