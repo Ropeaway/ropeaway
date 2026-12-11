@@ -60,7 +60,8 @@ code, so each counts as Lidor's design and work too:
   and rename, settings, hotkeys and button remapping, shortcuts, ZIP and 7z games, BPS patching.
 - PC fan games: RPG Maker XP and VX games through mkxp-z, with the companion beside them and controller support.
 - Screens and looks: shaders and xBRZ, bezels, backdrops, wing looks, screen fitting and layouts, DS layouts, touch
-  pieces, the layout picker, DOCKED mode.
+  pieces, the layout picker, DOCKED mode. `ONE SCREEN`'s battle strip and side-by-side spread follow the one-screen
+  view of [FullDex](https://github.com/mamesj/fulldex) by mamesj (GPL-3.0); the idea only, none of its code.
 - The save editor's presets, legality check and stat tools.
 - The updater, the release pipeline and the Windows packaging.
 - 3DS games on the desktop (Azahar), once merged.

@@ -161,9 +161,9 @@ int pad(int b){
   case SDL_CONTROLLER_BUTTON_Y:return 10;case SDL_CONTROLLER_BUTTON_X:return 11;
   // GUIDE / HOME: the quick menu (L2's own), as it opens the game menu in a GBA game; Escape still pauses.
   case SDL_CONTROLLER_BUTTON_GUIDE:return 12;case SDL_CONTROLLER_BUTTON_RIGHTSTICK:return 14;default:return -1;}}
-// DS LAYOUT's drawings for the picker: each layout placed by ds_place() on a 16:9 screen. ONE SCREEN and WINGS are drawn
-// with the touch screen floated in over the dimmed game, as they show when the game wants it. All but TOUCH IN WING,
-// WINGS and TOUCH PIECES are the app's.
+// DS LAYOUT's drawings for the picker: each layout placed by ds_place() on a 16:9 screen. ONE SCREEN is drawn with a
+// battle's buttons in its strip, WINGS with the touch screen floated in over the dimmed game, as they show when the
+// game wants it. All but ONE SCREEN, TOUCH IN WING, WINGS and TOUCH PIECES are the app's.
 const pd_layout_option* ds_layout_options(){
   static pd_layout_option options[DSL_COUNT];static bool made=false;
   if(made)return options;
@@ -173,10 +173,20 @@ const pd_layout_option* ds_layout_options(){
   for(int l=0;l<DSL_COUNT;l++){
     DsPlacement pl=ds_place(l,ow,oh,false,l==DSL_ONE || l==DSL_WINGS);
     pd_layout_option& o=options[l];
-    o.name=ds_layout_name(l);o.original=l!=DSL_WING && l!=DSL_WINGS && l!=DSL_SPLIT;o.boxCount=0;
+    o.name=ds_layout_name(l);o.original=l!=DSL_ONE && l!=DSL_WING && l!=DSL_WINGS && l!=DSL_SPLIT;o.boxCount=0;
     for(auto& panel:pl.panel)if(panel.shown())o.box[o.boxCount++]=box(panel,PD_PART_PANEL);
     if(pl.top.shown())o.box[o.boxCount++]=box(pl.top,pl.touchFloats?PD_PART_DIM:PD_PART_GAME);
     if(pl.touch.shown())o.box[o.boxCount++]=box(pl.touch,PD_PART_TOUCH);
+    if(l==DSL_ONE){
+      // ONE SCREEN: the battle with its buttons in the strip along its foot (HeartGold's command screen).
+      DsPlacement one=ds_place(l,ow,oh,false,false);DsBox band;
+      DsPieceLayout strip=ds_pieces_strip(ds_pieces_hgss::GAME,0,one.top,ow,band);
+      if(strip.shown()){
+        o.boxCount=0;o.box[o.boxCount++]=box(one.top,PD_PART_GAME);
+        for(auto& pc:strip.placed)if(pc.card.shown() && o.boxCount<PD_LAYOUT_BOXES)o.box[o.boxCount++]=box(pc.card,PD_PART_TOUCH);
+        continue;
+      }
+    }
     if(l==DSL_SPLIT){
       DsPlacement pp=ds_place_with_pieces(&ds_pieces_hgss::GAME,l,ow,oh,false,false,false);
       DsPieceLayout pieces=ds_pieces_arrange(ds_pieces_hgss::GAME,0,pp.wing);
@@ -938,6 +948,9 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
   // DS LAYOUT: ONE SCREEN floats the touch screen in when the game wants it (PK_NDS_FIELD_TOUCH, held a few frames
   // so a flicker doesn't flash it). A game without touch rules can't say so, so its ONE SCREEN is PICTURE IN PICTURE.
   int touchOn=0,touchOff=0;bool touchWanted=false;
+  // ONE SCREEN's battle strip (touch_pieces.h): the command or move screen showing on the touch screen, once seen two
+  // frames running, and gone after three without it.
+  int stripScreen=-1,stripSeen=-1,stripOn=0,stripOff=0;
   // TOUCH IN WING's pop out: a tap on the wing's TOUCH SCREEN card grows the touch screen over the dimmed game (the
   // game keeps running), where taps press it; a tap outside it, or B, puts it back. Neither of those taps reaches the
   // game or the wing. popAnim runs 0 (in the wing) to 1 (popped out).
@@ -1195,6 +1208,20 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
     bool wants=field && !inBattle && (fieldBits&PK_NDS_FIELD_TOUCH);
     if(wants){touchOff=0;if(++touchOn>=2)touchWanted=true;}else{touchOn=0;if(++touchOff>=6)touchWanted=false;}
     int layout=(*lay)==DSL_ONE && !field?DSL_PIP:(*lay);
+    // ONE SCREEN's battle strip: the battle stays on the top screen with its buttons along the foot, in every game whose
+    // buttons TOUCH PIECES knows (by their outlines, so the games without touch rules too). SWAP SCREENS still shows
+    // the touch screen.
+    {
+      int seen=-1;
+      if((*lay)==DSL_ONE && pieceGame && !pop.win){
+        const int sc=ds_pieces_detect(*pieceGame,nds->framebuffer(1));
+        if(ds_pieces_strip_screen(*pieceGame,sc))seen=sc;
+      }
+      if(seen>=0){stripOff=0;stripOn=seen==stripSeen?stripOn+1:1;stripSeen=seen;if(stripOn>=2)stripScreen=seen;}
+      else{stripOn=0;stripSeen=-1;if(++stripOff>=3)stripScreen=-1;}
+      if(stripScreen>=0 && !bottom && overrideScreen<0){layout=DSL_ONE;view.bottom=false;}
+    }
+    const bool stripShown=stripScreen>=0 && layout==DSL_ONE && !view.bottom;
     // TOUCH WINDOW: the touch screen is in its own window, so this one shows the top screen (in WINGS' wings or alone).
     if(pop.win){layout=(*lay)==DSL_WINGS?DSL_WINGS:DSL_ONE;view.bottom=false;}
     if(choosing && std::getenv("POCKET_DS_STOP_ON_BATTLE_INPUT"))limit=frame+1;
@@ -1439,7 +1466,11 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
       if(layoutPick)pd_layout_picker_draw(&canvas,"DS LAYOUT",ds_layout_options(),DSL_COUNT,(*lay),layoutSel,-1,&layoutScroll,layoutTiles);
       uint8_t v=prefs.dim?150:255;SDL_SetTextureColorMod(ui.p,v,v,v);blit(renderer,ui.p,uiPixels.data(),canvas.w,canvas.h,ow,oh);SDL_SetTextureColorMod(ui.p,255,255,255);}
     else{
-      auto placeIn=[&](int room){return ds_place_with_pieces(pieceGame,layout,ow,oh,view.bottom,(touchWanted || stylusShown) && !view.bottom && !pop.win,
+      // ONE SCREEN when the game wants the touch screen and no strip knows it: both screens side by side, nothing
+      // dimmed (FullDex's spread). The controller stylus still floats it in over the game.
+      const bool spread=layout==DSL_ONE && (*lay)==DSL_ONE && touchWanted && !stylusShown && !stripShown && !view.bottom && !pop.win;
+      auto placeIn=[&](int room){return ds_place_with_pieces(pieceGame,spread?int(DSL_SIDE):layout,ow,oh,view.bottom,
+                                                             (touchWanted || stylusShown) && !view.bottom && !pop.win && !stripShown && !spread,
                                                              prefs.wingLeft,room);};
       if(zoomStep && !(expand && !view.bottom && !paused)){  // EXPAND: the camera takes ZOOM (below)
         // Larger game = less wing room: WINGS FIRST, BALANCED, GAME FIRST (AUTO starts from BALANCED).
@@ -1535,6 +1566,10 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
       }
       DsPieceLayout lay;
       if(place.pieces){int sc=ds_pieces_detect(*pieceGame,nds->framebuffer(1));if(sc>=0)lay=ds_pieces_arrange(*pieceGame,sc,place.wing);}
+      else if(stripShown && place.used==DSL_ONE && place.top.shown() && ds_pieces_detect(*pieceGame,nds->framebuffer(1))==stripScreen){
+        DsBox band;lay=ds_pieces_strip(*pieceGame,stripScreen,place.top,ow,band);
+        if(lay.shown()){place.pieces=true;place.strip=true;place.band=band;}
+      }
       if(lay.shown()!=pieceLay.shown() || lay.screen!=pieceLay.screen)pointerDown=false;  // the screen changed under a press
       bool topInset=place.inset && view.bottom;  // PICTURE IN PICTURE swapped: the top screen is the small one
       if(topInset)drawDs(1,touchTex.p,place.touch);
@@ -1568,6 +1603,16 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
       }
       if(topInset)drawDs(0,top.p,place.top);
       else drawDs(1,touchTex.p,place.touch);
+      if(place.strip && lay.shown()){
+        // The strip's band: the app's dark card colour, a lighter rule along its top, over the battle's message box.
+        const pocket_backdrop bk=pocket_backdrop_for(look);
+        SDL_SetRenderDrawBlendMode(renderer,SDL_BLENDMODE_BLEND);
+        set_color(renderer,bk.cards?bk.card:0x20242c,235);
+        SDL_Rect b{place.band.x,place.band.y,place.band.w,place.band.h};SDL_RenderFillRect(renderer,&b);
+        set_color(renderer,bk.cards?bk.border:0x5a6270,255);
+        SDL_Rect rule{place.band.x,place.band.y,place.band.w,std::max(1,place.band.h/52)};SDL_RenderFillRect(renderer,&rule);
+        SDL_SetRenderDrawBlendMode(renderer,SDL_BLENDMODE_NONE);
+      }
       if(lay.shown() && pieceTex.p && pieceLabel.p)draw_pieces(renderer,pieceTex.p,pieceLabel.p,*pieceGame,lay,nds->framebuffer(1),look);
       else if(place.split()){for(int i=0;i<2;i++)gutter_screen(renderer,place.half[i],look);draw_halves(renderer,touchTex.p,nds->framebuffer(1),place);}
       pieceLay=paused?DsPieceLayout{}:lay;

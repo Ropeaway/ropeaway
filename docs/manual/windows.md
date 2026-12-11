@@ -1538,10 +1538,17 @@ before. A tap on R3 also steps to the next one. The picker shows each layout as 
 the same way as the companion views (`TOUCH IN WING`, `WINGS` and
 `TOUCH PIECES` are the ones added here):
 
-- **`ONE SCREEN`** (the first choice): the top screen fills the window. In
-  Platinum (USA) the touch screen floats in over the dimmed game
-  when the game wants it. Other DS games can't say when, so there you get
-  `PICTURE IN PICTURE` instead.
+- **`ONE SCREEN`** (the first choice): one picture, with no second screen
+  beside it. The top screen fills the window. In a battle in HeartGold,
+  SoulSilver or Platinum, while you choose a command or a move, the battle
+  stays in view and the game's own buttons (the four commands, or the four
+  moves and `CANCEL`) stand in a row along its foot, over the message box.
+  Click or tap one to press it, or use the D-pad and A as usual. In Platinum
+  (USA), when the game wants the touch screen for something else, the two
+  screens sit side by side, with nothing dimmed. The controller stylus still
+  brings the touch screen in over the game, and `SWAP SCREENS` still shows it
+  alone. Other DS games can't say when they want the touch screen, so outside
+  those battle buttons you get `PICTURE IN PICTURE` there.
 - **`PICTURE IN PICTURE`**: the top screen fills the window and the touch
   screen sits small in its bottom right corner.
 - **`TOUCH IN WING`**: the top screen in the middle at the largest whole size
