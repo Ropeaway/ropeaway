@@ -83,6 +83,17 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@748248ddd2a24f49513d8f472f81c3a07d4d50e1 # v4.4.4
 
+      # Build and keep the debug APK first, so a sideloadable build exists even if a later check fails.
+      - name: Debug APK (Kotlin + the native mGBA / rcheevos build)
+        run: ./gradlew :app:assembleDebug --stacktrace
+
+      - name: Keep the debug APK
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: debug-apk
+          path: app/build/outputs/apk/debug/*.apk
+          retention-days: 14
+
       - name: Translations
         run: python3 scripts/check_translations.py
 
@@ -94,9 +105,6 @@ jobs:
       # fixtures, guards, Paparazzi renders and everything else run.
       - name: Unit tests
         run: ./gradlew :app:testDebugUnitTest --stacktrace
-
-      - name: Debug APK (Kotlin + the native mGBA / rcheevos build)
-        run: ./gradlew :app:assembleDebug --stacktrace
 
       - name: Test reports
         if: failure()
