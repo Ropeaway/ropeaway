@@ -1,25 +1,25 @@
 ---
 title: PC fan games
-summary: Play PC fan games made with RPG Maker inside PokeDaisy on Windows, full screen, with your party and the battle in the wings.
+summary: Play PC fan games made with RPG Maker inside Ropeaway on Windows, full screen, with your party and the battle in the wings.
 section: start
 order: 92
 keywords: [pc, fan game, bag, dex, guide, wild, items, pokedex, left stick, analog stick, thumbstick, button layout, alt tab, control hints, keyboard, language, english, spanish, idioma, fan games, rpg maker, rpg maker xp, essentials, mkxp, mkxp-z, game.exe, game.ini, restart, vsync, skips rows, cursor jumps, lag, input lag, latency, reborn, tectonic, fire ash, insurgence, phoenix rising, rejuvenation, desolation, awakening, bushido, empire, eon guardians, wing room, wide view, wide, zoom, camera, pan, xbrz, play time, fast forward, instant text, controller, full screen, pc game, windows]
 ---
 
-On Windows, PokeDaisy plays PC fan games made with RPG Maker (most of them are
+On Windows, Ropeaway plays PC fan games made with RPG Maker (most of them are
 built on Pokemon Essentials) as well as cartridge games. The game fills the
 screen at a sharp, even scale, and on most of them the wings beside it show
 your party, where you are and the battle you're in, the way they do for a Game
 Boy Advance game.
 
-You play the game you already have: PokeDaisy doesn't change its folder or
+You play the game you already have: Ropeaway doesn't change its folder or
 your saves, and the game saves exactly where it always does.
 
 ## Add your games
 
 Pick `GAME FOLDERS` in the bar at the top of the game list, then `ADD A FOLDER`,
 and pick the folder that holds your fan games (each game in a folder of its
-own, the way it unzipped). A folder above it works too: PokeDaisy looks up to
+own, the way it unzipped). A folder above it works too: Ropeaway looks up to
 three folders down for a game. A game's folder is one with a `Game.ini` and the
 game's own program in it.
 
@@ -28,7 +28,7 @@ Each fan game gets a tile with `PC`, `FAN GAME` and a tag:
 - `PARTLY`: the game plays with the wings beside it (your party, where you are,
   the battle), and the game menu has `BAG`, `DEX` and `GUIDE`
   ([Bag, dex and guide](#bag-dex-and-guide)). There's no `MAP` for fan games.
-- `PLAY ONLY`: the game plays full screen through PokeDaisy, with no wings.
+- `PLAY ONLY`: the game plays full screen through Ropeaway, with no wings.
 
 When the game's folder or title has a version in it (for example `19.5`), the
 tile shows it. The cover is the game's own title picture until you pick another
@@ -36,12 +36,12 @@ with `SYNC BOX ART` or the game menu.
 
 ## How a game starts
 
-PokeDaisy makes a folder for the game in `DATA\pc` and starts the game from
+Ropeaway makes a folder for the game in `DATA\pc` and starts the game from
 there with its own player program, the one that came with the game, set up to
-draw at the size PokeDaisy picked and to tell the wings what's happening. The
+draw at the size Ropeaway picked and to tell the wings what's happening. The
 game still reads its maps and pictures from its own folder, and saves where it
 always does (its folder, `Saved Games` or `AppData`, whatever the game uses).
-Nothing in the game's folder is written by PokeDaisy.
+Nothing in the game's folder is written by Ropeaway.
 
 Press the controller's Guide button (or hold `SELECT` and `START` for a second)
 for the game menu: `BACK TO THE GAME`, `CLOSE GAME`, and on games with wings,
@@ -71,8 +71,8 @@ instead, and the zoom moves up to the bar above when there's room.
 A `PLAY ONLY` game is as tall as the screen, with nothing beside it.
 
 A game runs at its own speed, whatever its `mkxp.json` says about waiting for the
-screen: PokeDaisy turns that waiting off, since it slowed some games (Eon
-Guardians) to a crawl in the window over PokeDaisy's.
+screen: Ropeaway turns that waiting off, since it slowed some games (Eon
+Guardians) to a crawl in the window over Ropeaway's.
 
 ## The wings
 
@@ -120,7 +120,7 @@ On games with wings:
 - The bar below the game shows the zoom you're seeing right now, so it reads
   100% in a menu or a battle. For a few seconds after you press `LT` or `RT` it
   shows the zoom even while `CONTROL HINTS` are on.
-- If a game's own events keep taking the zoom off, PokeDaisy turns zoom off for
+- If a game's own events keep taking the zoom off, Ropeaway turns zoom off for
   the rest of that play so the picture stays still, and the bar says
   `ZOOM OFF`. Your zoom is tried again the next time you start the game.
 - `L3` turns fast forward on and off.
@@ -137,16 +137,16 @@ their own options menu; use that one.
 
 ## Controllers
 
-The controller goes to the game through PokeDaisy, so the D-pad, the left
+The controller goes to the game through Ropeaway, so the D-pad, the left
 stick, `A`, `B` and the rest work in every game with wings, whichever
-controller your handheld lists first. PokeDaisy hands your buttons straight
+controller your handheld lists first. Ropeaway hands your buttons straight
 to the game, the way a game reads its own controller: it never presses a
 keyboard key for you, so nothing gets stuck down and the game never moves or
 picks by itself. Your buttons work even when Windows keeps another window in
 front of the game or the game's own key settings were changed. The keyboard
 works as the game sets it up. One press of the D-pad moves a menu's cursor one
 row; hold it to keep moving. Your presses reach the game right away even though
-the game's window is in front of PokeDaisy's.
+the game's window is in front of Ropeaway's.
 
 Here is what each button does in a game with wings. The buttons are named the
 way `BUTTON LAYOUT` names them, so `A` is always the one that confirms:
@@ -176,7 +176,7 @@ button or your handheld's extra buttons) can open the game menu, turn fast
 forward on and off, or zoom in fan games too; the others do nothing while a fan
 game is on.
 
-In Indigo, Añil, Reminiscencia, Reborn and Rejuvenation, PokeDaisy hands your
+In Indigo, Añil, Reminiscencia, Reborn and Rejuvenation, Ropeaway hands your
 buttons to the game where it reads its own keys, so its menus move just as they
 do on a keyboard. A quick press moves the cursor once, and holding the D-pad
 keeps it moving at the game's usual pace, however busy the game is.
@@ -192,7 +192,7 @@ you can still type on a keyboard. The game's own text entry option stays as
 you set it.
 
 Some games ask to restart after you change one of their options (a `VSync`
-option, for example). Pick yes: the game closes and PokeDaisy starts it again
+option, for example). Pick yes: the game closes and Ropeaway starts it again
 for you, with its wings and your controller.
 
 The bar under the picture shows your controller's buttons and what each one
@@ -216,7 +216,7 @@ one.
 
 Some fan games come in more than one language, and a few list another
 language before English, so a first start would pick that one. When a game has
-English text, PokeDaisy starts it in English the first time: its language
+English text, Ropeaway starts it in English the first time: its language
 choice, if it asks, starts on `English`, and a new adventure's options start on
 English. You can still pick another language in the game, and your save keeps
 what you picked. The game's files aren't changed.
@@ -225,7 +225,7 @@ what you picked. The game's files aren't changed.
 
 A few older games (Insurgence is one) were made for the original RPG Maker XP
 player and come without the newer player the wings need. When another fan game
-in the same folder has a newer player built for those older games, PokeDaisy
+in the same folder has a newer player built for those older games, Ropeaway
 starts the older game with that player instead, and the older game gets the
 wings too. The game's extras that only the original player can do are left out:
 its special tilted maps are drawn flat, and its own animated picture and
@@ -234,7 +234,7 @@ writes, so you can go back and forth.
 
 ## Games on their own player
 
-A game with its own player (Phoenix Rising is one) plays `PLAY ONLY`. PokeDaisy
+A game with its own player (Phoenix Rising is one) plays `PLAY ONLY`. Ropeaway
 leaves its window the size the game makes it and draws the game's picture as
 tall as the screen, whole, through your `SHADER` and `COLORS`.
 
@@ -246,17 +246,17 @@ tall as the screen, whole, through your `SHADER` and `COLORS`.
   (Phoenix Rising does) is smoothed from its real pixels, so edges come out
   round instead of blocky.
 - The room beside the picture shows the clock and the battery on the left, and
-  on the right the play time PokeDaisy has counted for the game and the zoom.
+  on the right the play time Ropeaway has counted for the game and the zoom.
   The play time is kept for each game and goes on from where it was next time.
 
 Phoenix Rising reads an Xbox style controller (most handheld PCs' built in
 controls are one) by itself, so the D-pad and buttons go straight to the game,
 by the buttons' places whatever `BUTTON LAYOUT` says. The game doesn't read the
-left stick, so PokeDaisy turns the stick into the arrow keys for it: push the
+left stick, so Ropeaway turns the stick into the arrow keys for it: push the
 stick and you walk or move through menus as with the D-pad, one direction at a
 time. Let the stick go back to the middle and you stop. The game keeps
 the keyboard and the mouse too. If the game stops with a script error while it's
-starting, PokeDaisy starts it again for you.
+starting, Ropeaway starts it again for you.
 
 ## Tested games
 
@@ -285,7 +285,7 @@ after it starts is followed too).
 | Itinerant | `PARTLY` | Party, place |
 | Phoenix Rising | `PLAY ONLY` | Its own player, drawn whole full screen; xBRZ from its real pixels, the left stick moves you, zoom with the right stick, clock and play time beside it |
 
-A game in a folder whose name has an accented letter in it plays too: PokeDaisy gives the game a plain path to its folder (a Windows junction
+A game in a folder whose name has an accented letter in it plays too: Ropeaway gives the game a plain path to its folder (a Windows junction
 in `DATA\pc\links`) without moving anything.
 
 ## When something goes wrong
@@ -296,8 +296,8 @@ in `DATA\pc\links`) without moving anything.
 - **The wings are empty.** The game hasn't started your adventure yet; they fill
   in once you're playing.
 - **A game lags or its cursor skips rows with the controller.** Play it for a
-  minute, close it, and send `pokedaisy.log` from PokeDaisy's folder. Its
+  minute, close it, and send `pokedaisy.log` from Ropeaway's folder. Its
   `PC companion: stats` lines say how fast the game ran and how it read your
   buttons.
-- **The game asks to close and doesn't.** Pick `END IT` when PokeDaisy asks; you
+- **The game asks to close and doesn't.** Pick `END IT` when Ropeaway asks; you
   lose anything you haven't saved.

@@ -93,5 +93,23 @@ int main(void) {
   updater_sha256((const unsigned char *)two, strlen(two), hex);
   assert(!strcmp(hex, "248d6a61d20638b8e5c026930c3e6039a33ce45964ff2167f6ecedd419db06c1"));
   puts("PASS updater versions, release JSON, checksums");
+    // Two release lines: every ropeaway-v release beats every desktop-v one, whatever the numbers.
+  {
+    const char *mixed =
+        "[{\"html_url\":\"https://github.com/Ropeaway/ropeaway/releases/tag/desktop-v1.90.0\","
+        "\"tag_name\":\"desktop-v1.90.0\",\"assets\":[{\"browser_download_url\":"
+        "\"https://github.com/Ropeaway/ropeaway/releases/download/desktop-v1.90.0/pokedaisy-windows-x86_64.zip\"}]},"
+        "{\"html_url\":\"https://github.com/Ropeaway/ropeaway/releases/tag/ropeaway-v0.1.0\","
+        "\"tag_name\":\"ropeaway-v0.1.0\",\"assets\":[{\"browser_download_url\":"
+        "\"https://github.com/Ropeaway/ropeaway/releases/download/ropeaway-v0.1.0/Ropeaway-0.1.0-windows-x86_64.zip\"}]}]";
+    int line = -1;
+    assert(updater_parse_list_ex(mixed, &line, version, sizeof version, zip, sizeof zip, sums, sizeof sums, page,
+                                 sizeof page));
+    assert(line == 1 && !strcmp(version, "0.1.0") && strstr(zip, "Ropeaway-0.1.0-windows-x86_64.zip"));
+    assert(updater_newer(1, "0.1.0", 0, "1.90.0"));  // the bridge (old line) moves to Ropeaway
+    assert(!updater_newer(0, "1.95.0", 1, "0.1.0")); // Ropeaway never goes back to a desktop-v build
+    assert(updater_newer(1, "0.2.0", 1, "0.1.0") && !updater_newer(1, "0.1.0", 1, "0.1.0"));
+    assert(updater_newer(0, "1.91.0", 0, "1.90.0"));
+  }
   return 0;
 }

@@ -1,3 +1,12 @@
+Ropeaway
+https://github.com/Ropeaway/ropeaway - https://ropeaway.com
+Copyright (C) 2026 the Ropeaway contributors
+
+Ropeaway is a work based on PokeDaisy. Its own changes are released under
+the same license and additional term as PokeDaisy, set out below, and it
+preserves PokeDaisy's attribution as that term requires. docs/CREDITS.md says
+which part of the program is whose.
+
 PokeDaisy
 Copyright (C) 2026 Lidor Itzhari
 https://pokedaisy.com - source: https://gitlab.com/pokedaisy/pokedaisy
@@ -167,7 +176,7 @@ Pokemon and all related names are trademarks of Nintendo, Game Freak,
 Creatures and The Pokemon Company. Game Boy, Game Boy Color, Game Boy
 Advance and Nintendo DS are trademarks of Nintendo. AYN, Retroid, Anbernic and other device
 names belong to their makers. ScreenScraper, RetroAchievements and
-SteamGridDB are separate services. PokeDaisy is not affiliated with or
+SteamGridDB are separate services. Neither Ropeaway nor PokeDaisy is affiliated with or
 endorsed by any of them. ROM hacks belong to their creators.
 
 No ROMs, BIOS files, saves or game graphics are included: players supply their

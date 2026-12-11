@@ -1,6 +1,7 @@
 /* GPL-3.0, see ../NOTICE. The game grid's support tag (game_support.h). */
 #include "pc_game.h"
 #include "game_support.h"
+#include "product.h"
 #include "ds_ports.h"
 #include "pd_dex.h"
 #include "pd_game.h"
@@ -62,7 +63,7 @@ static int n3ds_support(const char *path, char *detail, size_t size) {
     snprintf(detail, size, "Plays with both screens (a Mystery Dungeon game: no companion)");
     return GAME_SUPPORT_PLAY;
   }
-  snprintf(detail, size, "Not a 3DS game PokeDaisy plays yet");
+  snprintf(detail, size, "Not a 3DS game " PRODUCT_NAME " plays yet");
   return GAME_SUPPORT_UNKNOWN;
 }
 

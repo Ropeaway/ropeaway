@@ -10,8 +10,9 @@
 #ifndef POCKET_PRODUCT_H
 #define POCKET_PRODUCT_H
 
-#define PRODUCT_NAME "PokeDaisy"
-#define PRODUCT_NAME_W L"PokeDaisy" /* the same, for WinHTTP */
+#define PRODUCT_NAME "Ropeaway"
+#define PRODUCT_NAME_W L"Ropeaway" /* the same, for WinHTTP */
+#define PRODUCT_NAME_CAPS "ROPEAWAY" /* the same, as the pixel titles spell it */
 
 #define PRODUCT_CREDIT "Based on PokeDaisy by Lidor Itzhari"
 #define PRODUCT_CREDIT_URL "https://pokedaisy.com"

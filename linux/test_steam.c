@@ -113,7 +113,7 @@ int main(void) {
   assert(!strcmp(vdf_get(e, "Exe")->str, "\"C:\\PD\\PokeDaisy.exe\""));
   assert(!strcmp(vdf_get(e, "StartDir")->str, "\"C:\\PD\""));
   assert(!strcmp(vdf_get(e, "LaunchOptions")->str, "--data \"C:\\PD\\DATA\" \"D:\\Games\\My Game.gba\""));
-  assert(!strcmp(vdf_get(vdf_get(e, "tags"), "0")->str, "PokeDaisy"));
+  assert(!strcmp(vdf_get(vdf_get(e, "tags"), "0")->str, "Ropeaway"));
   assert(strstr(vdf_get(e, "icon")->str, "3586542134_icon.png"));
   assert(!*vdf_get(&list->kids[2], "icon")->str); // no art, no icon: Steam shows PokeDaisy's own
   vdf_free(&root);

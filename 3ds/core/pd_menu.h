@@ -58,5 +58,8 @@ bool pd_menu_pickable(const struct pd_menu* m, int row);
 
 // The top screen: the name, then up to three lines of help.
 void pd_splash_draw(struct pd_canvas* c, const char* line1, const char* line2, const char* line3);
+/* The same box under another program name (the desktop host's PRODUCT_NAME_CAPS). */
+void pd_splash_draw_named(struct pd_canvas* c, const char* name, const char* line1, const char* line2,
+                          const char* line3);
 
 #endif

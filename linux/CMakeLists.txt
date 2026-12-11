@@ -133,6 +133,12 @@ endif()
 add_executable(pokedaisy-linux main.c)
 # The release's version (desktop-release.yml passes the tag's); a local build says "dev".
 set(POCKET_VERSION "dev" CACHE STRING "Version baked into the program")
+# The bridge: the last desktop-v (PokeDaisy-named) release is built with this, so its updater sees itself on the old
+# release line and takes the first ropeaway-v release as newer (updater.h).
+option(POCKET_LEGACY_LINE "Build the desktop-v bridge release" OFF)
+if(POCKET_LEGACY_LINE)
+  target_compile_definitions(pd_linux_common PUBLIC POCKET_LEGACY_LINE)
+endif()
 target_compile_definitions(pokedaisy-linux PRIVATE POCKET_VERSION="${POCKET_VERSION}")
 target_compile_options(pokedaisy-linux PRIVATE -Wall -Wextra -Werror)
 target_link_libraries(pokedaisy-linux PRIVATE pd_linux_common)
