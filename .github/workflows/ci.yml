@@ -167,3 +167,24 @@ jobs:
       - run: npm ci
       - run: node --test test/docs.test.js test/docsearch.test.js
       - run: npm run build
+
+  # Test builds only: puts the debug APK of a CI run on a pre-release page, so a phone can download it with one tap.
+  dev-apk-release:
+    name: Dev APK pre-release
+    if: github.ref == 'refs/heads/tanjid/chore/android-debug-apk'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+        run: |
+          gh run download 48720536895 --repo "$REPO" -n debug-apk -D apk
+          cp apk/*.apk Littleroot-Dev-2026-12-11.apk
+          gh release create android-dev-2026-12-11 Littleroot-Dev-2026-12-11.apk --repo "$REPO" --target "$SHA" --prerelease \
+            --title "Littleroot Dev (Android test build, 2026-12-11)" \
+            --notes "Android test build. Installs beside PokeDaisy as Littleroot Dev. Debug-signed, for testing only."
