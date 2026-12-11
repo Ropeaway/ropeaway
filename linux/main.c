@@ -2078,6 +2078,11 @@ static bool dimCompanion; // DIM COMPANION: the companion and its panels drawn d
 static bool reduceMotion; // REDUCE MOTION: no easing HP bars or sliding cards in the wings
 static int background = POCKET_BACKGROUND_THEME; // BACKGROUND in force (backdrop.h)
 static int wingLook = POCKET_WING_COMFY;          // WING LOOK (backdrop.h)
+/* LIBRARY VIEW (pd_settings.libraryView): its names, and the game list's layout for it (-1: the APP THEME's own). */
+static const char *const LIBRARY_VIEW_NAMES[] = {"THEME'S OWN", "SHELF", "GRID", "LIST"};
+static int library_view_layout(int view) {
+  return view == 1 ? APP_LAYOUT_SHELF : view == 2 ? APP_LAYOUT_GRID : view == 3 ? APP_LAYOUT_LIST : -1;
+}
 /* The look outside a game: THEME and DARK MODE (pd_look_apply), then APP THEME's windows over them. */
 static void library_look(const struct pd_settings *st) {
   pd_look_apply(NULL, st);
@@ -4317,6 +4322,7 @@ static void settings_host_wide(struct pd_settings *dst, const struct pd_settings
   dst->boxartAuto = src->boxartAuto;
   dst->artStyle = src->artStyle;
   dst->appTheme = src->appTheme;
+  dst->libraryView = src->libraryView;
   dst->librarySort = src->librarySort;
   dst->quickBtn = src->quickBtn;
   dst->companionBtn = src->companionBtn;
@@ -9501,6 +9507,7 @@ enum {
   ROW_BOXART,
   ROW_ART_STYLE,
   ROW_APP_THEME,
+  ROW_LIBRARY_VIEW,
   ROW_SGDB,
   ROW_BOXART_WHERE,
   ROW_STEAM_ALL,
@@ -10338,6 +10345,8 @@ static int settings_page(bool *foldersChanged) {
       ROW(0, PD_MENU_GROUP "SCREEN");
       ROW(ROW_CUSTOMIZE, "%sCUSTOMIZE" PD_MENU_PAGE, menu_new(PD_NEW_CUSTOMIZE) ? PD_MENU_NEW : "");
       ROW(ROW_APP_THEME, "%sAPP THEME\t%s", app_theme_new() ? PD_MENU_NEW : "", app_theme_name(st.appTheme));
+      ROW(ROW_LIBRARY_VIEW, "%sLIBRARY VIEW\t%s", menu_new(PD_NEW_LIBRARY_VIEW) ? PD_MENU_NEW : "",
+          LIBRARY_VIEW_NAMES[st.libraryView >= 0 && st.libraryView < 4 ? st.libraryView : 0]);
       {
         int d = st.docked >= 0 && st.docked < POCKET_DOCKED_SETTINGS ? st.docked : 0;
         dockedSetting = d; // the row says what AUTO decides now
@@ -10775,6 +10784,17 @@ static int settings_page(bool *foldersChanged) {
         st.appTheme = k;
         library_look(&st); // SETTINGS itself changes at once
       }
+      break;
+    }
+    case ROW_LIBRARY_VIEW: {
+      static const char *const rows[] = {"THEME'S OWN\tAS THE APP THEME LAYS IT OUT", "SHELF\tA BIG NAME OVER A ROW OF COVERS",
+                                         "GRID\tTILES IN ROWS", "LIST\tNAMES BESIDE THE PICKED GAME'S ART"};
+      int k = menu_pick_hint("LIBRARY VIEW",
+                             "How the game list lays out your games, whatever the APP THEME. SELECT on the game list "
+                             "switches between SHELF, GRID and LIST too.",
+                             rows, 4, st.libraryView >= 0 && st.libraryView < 4 ? st.libraryView : 0);
+      if (k >= 0)
+        st.libraryView = k;
       break;
     }
     case ROW_ART_STYLE: {
@@ -11916,9 +11936,9 @@ static void library_show(struct library *l) {
   l->grid.bar = LIBRARY_BAR;
   l->grid.barCount = 6;
   l->grid.hint = l->tabCount > 1 ? (buttonLayout == PD_LAYOUT_XBOX
-                                         ? "A PLAY   X OPTIONS   Y SETTINGS   START SEARCH   LB/RB COLLECTION   B QUIT"
-                                         : "A PLAY   X OPTIONS   Y SETTINGS   START SEARCH   L/R COLLECTION   B QUIT")
-                                  : "A PLAY   X OPTIONS   Y SETTINGS   START SEARCH   B QUIT";
+                                         ? "A PLAY   X OPTIONS   Y SETTINGS   START SEARCH   SELECT VIEW   LB/RB COLLECTION   B QUIT"
+                                         : "A PLAY   X OPTIONS   Y SETTINGS   START SEARCH   SELECT VIEW   L/R COLLECTION   B QUIT")
+                                  : "A PLAY   X OPTIONS   Y SETTINGS   START SEARCH   SELECT VIEW   B QUIT";
   l->grid.emptyPath = ROMS_PATH;
   library_search_words(l);
   char path[1100];
@@ -11933,6 +11953,7 @@ static void library_show(struct library *l) {
   static const int LIBRARY_GLYPHS[] = {GAME_GRID_GLYPH_SEARCH, GAME_GRID_GLYPH_SORT, GAME_GRID_GLYPH_SYNC,
                                        GAME_GRID_GLYPH_FOLDER, GAME_GRID_GLYPH_GEAR, GAME_GRID_GLYPH_THEME};
   l->grid.theme = app_theme_get(st.appTheme);
+  l->grid.layout = library_view_layout(st.libraryView); // LIBRARY VIEW wins over the theme's own layout
   l->grid.barGlyphs = LIBRARY_GLYPHS;
   // Never from a headless check unless asked (POCKET_BOXART): those don't go online.
   if (st.boxartAuto && (!menuFrames || getenv("POCKET_BOXART")))
@@ -15671,6 +15692,22 @@ static void library_screen(void) {
       bar = GRID_BAR_SETTINGS;
     if (down(START))
       bar = GRID_BAR_SEARCH;
+    if (down(SELECT)) {
+      // LIBRARY VIEW: SHELF, GRID, LIST round (from the theme's own: the one after the layout it shows), saved at once.
+      int shown = game_grid_layout(grid); // SHELF then GRID, GRID then LIST, LIST then SHELF
+      int view = shown == APP_LAYOUT_SHELF ? 2 : shown == APP_LAYOUT_GRID ? 3 : 1;
+      char ini[1100];
+      snprintf(ini, sizeof ini, "%s/settings.ini", root);
+      struct pd_settings vs;
+      pd_settings_load(&vs, ini);
+      vs.libraryView = view;
+      pd_settings_save(&vs, ini);
+      grid->layout = library_view_layout(view);
+      grid->follow = true;
+      char line[48];
+      snprintf(line, sizeof line, "View: %s", LIBRARY_VIEW_NAMES[view]);
+      notice(line);
+    }
     // COLLECTIONS: LB / RB step through the tabs (round), a tap picks one.
     int tab = -1;
     if (lib.tabCount > 1 && (down(L) || down(R)))

@@ -19,8 +19,17 @@
 #define LIST_ROW 18
 #define HINT_H 16
 
+/* The theme's colours. A theme without windows of its own (every one but RETRO's style) drawn in LIST (LIBRARY VIEW)
+ * gets them from its tiles: the window its tile's fill, the rims its tile's edge. */
 static const struct app_palette *pal(const struct game_grid *g) {
-  return &g->theme->pal[pd_dark ? 1 : 0];
+  const struct app_palette *p = &g->theme->pal[pd_dark ? 1 : 0];
+  if (p->window || p->windowLow || p->rim)
+    return p;
+  static struct app_palette filled;
+  filled = *p;
+  filled.window = filled.windowLow = p->tile;
+  filled.rim = filled.rimInner = p->tileEdge;
+  return &filled;
 }
 
 /* a towards b by k (0-255). */
@@ -61,7 +70,7 @@ static void geo_of(const struct game_grid *g, int w, int h, struct geo *o) {
   o->h = h;
   int hint = g->hint ? HINT_H : 0;
   const struct app_theme *t = g->theme;
-  if (t->layout == APP_LAYOUT_LIST) {
+  if (game_grid_layout(g) == APP_LAYOUT_LIST) {
     o->barY = 8;
     o->barH = 18;
     o->tabsY = has_tabs(g) ? 34 : -1;
@@ -113,7 +122,7 @@ static int shelf_left(const struct geo *o, int i) {
 }
 
 static int max_scroll(const struct game_grid *g, const struct geo *o) {
-  if (g->theme->layout == APP_LAYOUT_LIST) {
+  if (game_grid_layout(g) == APP_LAYOUT_LIST) {
     int over = g->count - o->rows;
     return over > 0 ? over * LIST_ROW : 0;
   }
@@ -133,7 +142,7 @@ static void clamp_scroll(struct game_grid *g, const struct geo *o) {
 static void follow(struct game_grid *g, const struct geo *o) {
   if (!g->count)
     return;
-  if (g->theme->layout == APP_LAYOUT_LIST) {
+  if (game_grid_layout(g) == APP_LAYOUT_LIST) {
     int top = g->selected * LIST_ROW;
     if (top < g->scrollY)
       g->scrollY = top;
@@ -724,7 +733,7 @@ void game_grid_themed_draw(struct game_grid *g, struct pd_canvas *c) {
   g->follow = false;
   clamp_scroll(g, &o);
   // What the host reads: the wheel steps by about half a tile in the row, two rows in the list.
-  if (g->theme->layout == APP_LAYOUT_LIST) {
+  if (game_grid_layout(g) == APP_LAYOUT_LIST) {
     g->columns = 1;
     g->tileW = o.listW;
     g->tileH = LIST_ROW * 3;
@@ -746,7 +755,7 @@ void game_grid_themed_draw(struct game_grid *g, struct pd_canvas *c) {
 void game_grid_themed_move(struct game_grid *g, int dx, int dy) {
   struct geo o;
   geo_of(g, g->drawnW, g->drawnH, &o);
-  bool list = g->theme->layout == APP_LAYOUT_LIST;
+  bool list = game_grid_layout(g) == APP_LAYOUT_LIST;
   // Toward the bar: up in the list and SHOWCASE (the bar is on top), down in CAROUSEL (its keys are at the foot).
   int toBar = g->theme->barBelow ? 1 : -1;
   if (g->focus == GAME_GRID_BAR) {
@@ -795,7 +804,7 @@ void game_grid_themed_scroll(struct game_grid *g, int d) {
 int game_grid_themed_tile_at(const struct game_grid *g, int x, int y) {
   struct geo o;
   geo_of(g, g->drawnW, g->drawnH, &o);
-  if (g->theme->layout == APP_LAYOUT_LIST) {
+  if (game_grid_layout(g) == APP_LAYOUT_LIST) {
     int ix = o.listX + 6, iw = o.listW - 12, iy = o.listY + 6;
     if (x < ix || x >= ix + iw || y < iy || y >= iy + o.rows * LIST_ROW)
       return -1;

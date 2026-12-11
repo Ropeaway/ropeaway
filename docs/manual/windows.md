@@ -133,6 +133,22 @@ everything grows, and the row keeps the game you're on in view. When the
 window is too narrow for the buttons' words, `SHOWCASE` and `RETRO` show
 their icons instead.
 
+## Library view
+
+`SETTINGS` > `SCREEN` > `LIBRARY VIEW` picks how the game list lays out your
+games, whatever the `APP THEME`:
+
+- **`THEME'S OWN`** (the default): the layout the `APP THEME` comes with.
+- **`SHELF`**: the game you're on large at the top, your games in one row of
+  covers along the bottom.
+- **`GRID`**: tiles in rows, with each game's name, tags and support.
+- **`LIST`**: your games by name in a window, the one you're on with its art
+  and tags in a window beside it.
+
+On the game list, `SELECT` (`BACKSPACE` on a keyboard) switches between
+`SHELF`, `GRID` and `LIST` straight away and keeps your choice. Every view
+wears the `APP THEME`'s colours.
+
 ## View
 
 `SETTINGS` > `SCREEN` > `VIEW` picks the companion's look, as on Android:
