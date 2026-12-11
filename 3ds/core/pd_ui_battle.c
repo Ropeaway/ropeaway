@@ -162,6 +162,17 @@ static void verdict(int pct, const char** text, uint32_t* color, uint32_t* shado
     else { *text = "NEUTRAL 1x"; *color = PD_LABEL; *shadow = PD_LABEL_SHADOW; }
 }
 
+// Text that's whole or short, never cut to a stub: TEXT if it fits MAX_W, else its last word ("SUPER 2x" -> "2x"),
+// else nothing. A narrow wing drew "SUP..." and ".." beside the damage. Returns the width drawn.
+static int text_whole_or_tail(struct pd_canvas* c, int x, int y, int max_w, const char* text, uint32_t color,
+                              uint32_t shadow) {
+    if (!*text) return 0;
+    if (pd_text_width(text) <= max_w) return pd_text(c, x, y, text, color, shadow);
+    const char* tail = strrchr(text, ' ');
+    if (tail && pd_text_width(tail + 1) <= max_w) return pd_text(c, x, y, tail + 1, color, shadow);
+    return 0;
+}
+
 // A move's damage on the foe out ("34-41%", " KO" / " KO?" when it can finish it), in its colour; false when it can't be
 // worked out (no stats read, a status move, the DS's own data).
 static bool move_damage(const struct battle_data* d, int move, const struct pd_battle_mon* atk,
@@ -1099,9 +1110,18 @@ static int foe_extras(struct pd_canvas* c, const struct wing* w, int x, int y, i
         if (pd_spoil_hiding()) snprintf(ability, sizeof(ability), "???"); // SPOILERS: not its ability or item
         const char* item = pd_spoil_hiding() || w->foeF.item < 0 || w->d->source ? "" : w->foeF.item == 0 ? "NO ITEM"
                                                                                       : pd_item_name(w->d->game, w->foeF.item);
-        int half = iw / 2;
-        pd_text_fit(c, x, y, half - 4, ability, PD_LABEL, PD_LABEL_SHADOW);
-        if (item && *item) pd_text_fit(c, x + half, y, iw - half, item, PD_MUTED, PD_MUTED_SHADOW);
+        // Each its own width while both fit; else the item keeps what it needs up to half and the ability the rest
+        // (a narrow wing's even halves cut "KEEN EYE" beside a short "NO ITEM").
+        int itemW = item && *item ? pd_text_width(item) : 0, abW = pd_text_width(ability);
+        int abRoom = itemW ? iw - 6 - itemW : iw;
+        if (abRoom < iw / 2 - 3) abRoom = iw / 2 - 3;
+        if (abW < abRoom) abRoom = abW;
+        pd_text_fit(c, x, y, abRoom, ability, PD_LABEL, PD_LABEL_SHADOW);
+        if (itemW) {
+            int ix0 = x + abRoom + 6, room = x + iw - ix0;
+            if (itemW <= room) pd_text_right(c, x + iw, y, item, PD_MUTED, PD_MUTED_SHADOW);
+            else pd_text_fit(c, ix0, y, room, item, PD_MUTED, PD_MUTED_SHADOW);
+        }
         y += EXTRA_H;
     }
     if (w->stages) {
@@ -1178,9 +1198,12 @@ static void wing_move(struct pd_canvas* c, const struct battle_data* d, int x, i
     char ppText[12];
     snprintf(ppText, sizeof(ppText), "PP %d", pp);
     int ppW = pd_text_width(ppText);
-    pd_text_fit(c, ix, ty, iw - ppW - 6, move_name(d, move, buf, sizeof(buf)), PD_LABEL, PD_LABEL_SHADOW);
-    pd_text_right(c, ix + iw, ty, ppText, pd_pp_color(pd_move_low_pp(d->source ? NULL : d->game, move, pp), PD_MUTED),
-                  PD_MUTED_SHADOW);
+    uint32_t ppColor = pd_pp_color(pd_move_low_pp(d->source ? NULL : d->game, move, pp), PD_MUTED);
+    const char* name = move_name(d, move, buf, sizeof(buf));
+    // A narrow wing: the name the whole line when it doesn't fit beside the PP, the PP going down to POW and ACC's.
+    bool ppDown = detail && pd_text_width(name) > iw - ppW - 6;
+    pd_text_fit(c, ix, ty, ppDown ? iw : iw - ppW - 6, name, PD_LABEL, PD_LABEL_SHADOW);
+    if (!ppDown) pd_text_right(c, ix + iw, ty, ppText, ppColor, PD_MUTED_SHADOW);
     ty += LINE + 1;
     int vx = ix;
     int kind = d->source ? -1 : pd_move_kind(d->game, move);
@@ -1200,7 +1223,7 @@ static void wing_move(struct pd_canvas* c, const struct battle_data* d, int x, i
     }
     int dw = hasDmg ? pd_text_width(dmg) : 0;
     if (dw) pd_text_right(c, ix + iw, ty, dmg, dc, ds);
-    pd_text_fit(c, vx, ty, ix + iw - vx - (dw ? dw + 6 : 0), text, color, shadow);
+    text_whole_or_tail(c, vx, ty, ix + iw - vx - (dw ? dw + 6 : 0), text, color, shadow);
     if (!detail) return;
     ty += LINE + 1;
     int power = move_power(d, move), acc = d->source ? -1 : pd_move_accuracy(d->game, move);
@@ -1210,8 +1233,20 @@ static void wing_move(struct pd_canvas* c, const struct battle_data* d, int x, i
     else snprintf(pw, sizeof(pw), "-");
     if (acc > 0) snprintf(ac, sizeof(ac), "%d%%", acc);
     else snprintf(ac, sizeof(ac), acc == 0 ? "ALWAYS" : "-");
+    int room = iw;
+    if (ppDown) {
+        pd_text_right(c, ix + iw, ty, ppText, ppColor, PD_MUTED_SHADOW);
+        room -= ppW + 6;
+    }
+    // Two spaces between them, one when that's what fits, then one alone: ACC when it can miss, else POW (the
+    // damage beside it says most of what POW does).
     snprintf(line, sizeof(line), "POW %s  ACC %s", pw, ac);
-    pd_text_fit(c, ix, ty, iw, line, PD_MUTED, PD_MUTED_SHADOW);
+    if (pd_text_width(line) > room) snprintf(line, sizeof(line), "POW %s ACC %s", pw, ac);
+    if (pd_text_width(line) > room) {
+        if (acc > 0 && acc < 100) snprintf(line, sizeof(line), "ACC %s", ac);
+        else snprintf(line, sizeof(line), "POW %s", pw);
+    }
+    pd_text_fit(c, ix, ty, room, line, PD_MUTED, PD_MUTED_SHADOW);
 }
 
 static int draw_moves(struct pd_canvas* c, const struct wing* w, int ix, int y, int iw, int h) {
@@ -1241,6 +1276,7 @@ static void draw_speed(struct pd_canvas* c, const struct wing* w, int ix, int y,
     int a = battle_speed(w->youB), b = battle_speed(w->foeB);
     const char* text = a > b ? "YOU MOVE FIRST" : a < b ? "FOE MOVES FIRST" : "SPEED TIE";
     int x = ix + pd_text(c, ix, y, "SPEED", PD_VALUE, PD_VALUE_SHADOW) + 5;
+    if (x + pd_text_width(text) > ix + iw) text = a > b ? "YOU FIRST" : a < b ? "FOE FIRST" : "TIE"; // a narrow wing
     char nums[24];
     snprintf(nums, sizeof(nums), "%d/%d", a, b);
     int nw = pd_text_width(nums);
@@ -1293,9 +1329,11 @@ static void draw_foe_stats(struct pd_canvas* c, const struct wing* w, int ix, in
 
 static void draw_switch(struct pd_canvas* c, const struct wing* w, int ix, int y, int iw) {
     char buf[40];
-    int nx = ix + pd_text(c, ix, y, "SWITCH TO", PD_VALUE, PD_VALUE_SHADOW) + 5;
-    pd_text_fit(c, nx, y, ix + iw - nx, species_name(w->d, w->better->species, buf, sizeof(buf)), PD_LABEL,
-                PD_LABEL_SHADOW);
+    const char* name = species_name(w->d, w->better->species, buf, sizeof(buf));
+    // A narrow wing: SWITCH alone, so the name reads whole.
+    const char* label = pd_text_width("SWITCH TO") + 5 + pd_text_width(name) > iw ? "SWITCH" : "SWITCH TO";
+    int nx = ix + pd_text(c, ix, y, label, PD_VALUE, PD_VALUE_SHADOW) + 5;
+    pd_text_fit(c, nx, y, ix + iw - nx, name, PD_LABEL, PD_LABEL_SHADOW);
 }
 
 // The trainer's team: a cell each, a ball until one has been out, a fainted one faded, the one out framed.

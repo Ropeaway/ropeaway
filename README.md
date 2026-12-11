@@ -422,6 +422,10 @@ Every change, one line each (a pull request that changes what the fork adds upda
   and `COMPANION` answer a tap or click, the first click on the window counts, a tap on the party wing in a battle
   opens `PARTY`, and LT / RT zoom the game's area in `WINGS`
 - **Wing look and clicks** on the desktop host: `WING LOOK` (`COMPACT`, `COMFY`, `BIG`) sizes the wings, `BACKGROUND` `BLUR` puts a blurred copy of the game behind the cards, a click on a wing opens the companion on its page, the map wing shows this area's wild kinds as icons (the ones not caught yet faded), and a small card at the bottom of the left wing shows the buttons when no bar does
+- **Narrow wings that read** on the desktop host: on a 1920 x 1080 handheld the party cards' HP numbers sit under
+  the HP and EXP bars instead of over them, the level stays clear of the creature's icon, and the battle wing gives a
+  long move name its own line (its PP moved down beside POW and ACC), shows the matchup as `2x` / `1/2x` rather than a
+  cut word, splits the foe's ability and item by their lengths, and shortens SPEED and SWITCH TO before cutting them
 - **Fuller wings** on the desktop host: an EXP bar under each HP bar, an outlined card with a ball for each free
   party place (seen on dark wings too), long names given the level's room before they're cut, badges as eight
   dots, the next boss and this area's catches under the map, nothing the bars already show said again, and bar

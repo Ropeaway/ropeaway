@@ -1131,6 +1131,13 @@ stays in the middle of the screen in every view but a locked side panel.
 - **`WINGS`**: the battle layout all the time, with the map on the right when
   you're not in a battle. LT and RT zoom the game's own area beside the wings.
 
+On a narrow wing, such as a 1920 x 1080 handheld's, the wings make room rather
+than cut words short: a long move name gets its own line with its PP moved
+down beside its power, the matchup shows only its multiplier (`2x`, `1/2x`),
+and `SPEED` and `SWITCH TO` use shorter words. For roomier wings, set
+`WING ROOM` to `WINGS FIRST`: the game is a size smaller and each wing half as
+wide again.
+
 Tap or click the HUD's buttons to use them: a party slot opens its summary, the
 minimap opens `MAP`, the balls and `BAG` open the bag, `PC` turns on the game's
 PC, `WILD` opens `GUIDE`, a [shiny hunt](shiny-hunt.md)'s count opens `HUNT`

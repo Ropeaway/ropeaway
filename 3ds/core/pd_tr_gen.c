@@ -2,7 +2,7 @@
 // hand: change those and run `make -C 3ds tables`. The keys the 3DS / Linux code uses, in strcmp order (pd_tr.h).
 #include "pd_tr.h"
 
-const struct pd_tr_entry pd_tr_table[831] = {
+const struct pd_tr_entry pd_tr_table[832] = {
     { "  NONE", { "  NONE", "  AUCUN", "  KEINS", "  NESSUNO", "  NINGUNO", "  NENHUM", "  NENHUM" } },
     { "  UNAVAILABLE", { "  UNAVAILABLE", "  INDISPONIBLE", "  NICHT VERFÜGBAR", "  NON DISPONIBILE", "  NO DISPONIBLE", "  INDISPONÍVEL", "  INDISPONÍVEL" } },
     { " (WITH %s)", { " (WITH %s)", " (AVEC %s)", " (MIT %s)", " (CON %s)", " (CON %s)", " (COM %s)", " (COM %s)" } },
@@ -674,6 +674,7 @@ const struct pd_tr_entry pd_tr_table[831] = {
     { "SURF SPEED", { "SURF SPEED", "VITESSE SURF", "SURFTEMPO", "VELOCITÀ SURF", "VEL. SURF", "VEL. SURFE", "VEL. SURF" } },
     { "SURFING", { "SURFING", "SURF", "SURFER", "SURF", "SURF", "SURFANDO", "A SURFAR" } },
     { "SWAP SCREENS", { "SWAP SCREENS", "INVERSER LES ÉCRANS", "BILDSCHIRME TAUSCHEN", "SCAMBIA SCHERMI", "INTERCAMBIAR PANTALLAS", "TROCAR TELAS", "TROCAR ECRÃS" } },
+    { "SWITCH", { "SWITCH", "ÉCHANGER", "TAUSCHEN", "SCAMBIA", "CAMBIAR", "TROCAR", "TROCAR" } },
     { "SWITCH OFF", { "SWITCH OFF", "COUPER", "ABSCHALTEN", "SPEGNI", "APAGAR", "DESLIGAR", "DESLIGAR" } },
     { "Save a state of the game as it is now? It replaces the last one. The save file isn't touched.", { "Save a state of the game as it is now? It replaces the last one. The save file isn't touched.", "Sauvegarder l'état du jeu maintenant ? Il remplace le dernier. La sauvegarde ne change pas.", "Einen State des Spiels jetzt sichern? Er ersetzt den letzten. Der Spielstand bleibt unberührt.", "Salvare uno stato del gioco così com'è? Sostituisce l'ultimo. Il salvataggio resta intatto.", "¿Guardar un estado del juego tal cual? Reemplaza al último. La partida no se toca.", "Salvar um estado do jogo agora? Substitui o último. O save não muda.", "Guardar um estado do jogo agora? Substitui o último. O jogo guardado não muda." } },
     { "Save backup failed; game not opened", { "Save backup failed; game not opened", "Copie de la sauvegarde impossible, jeu non ouvert", "Sicherung des Spielstands fehlgeschlagen, Spiel nicht geöffnet", "Copia del salvataggio non riuscita, gioco non aperto", "No se ha podido copiar la partida, juego no abierto", "Falha ao copiar o save, jogo não aberto", "Falha ao copiar o jogo guardado, jogo não aberto" } },
@@ -835,4 +836,4 @@ const struct pd_tr_entry pd_tr_table[831] = {
     { "♀ ONLY", { "♀ ONLY", "♀ SEULEMENT", "NUR ♀", "SOLO ♀", "SOLO ♀", "SÓ ♀", "SÓ ♀" } },
     { "♂ ONLY", { "♂ ONLY", "♂ SEULEMENT", "NUR ♂", "SOLO ♂", "SOLO ♂", "SÓ ♂", "SÓ ♂" } },
 };
-const int pd_tr_table_count = 831;
+const int pd_tr_table_count = 832;
