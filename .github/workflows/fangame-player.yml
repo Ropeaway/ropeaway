@@ -76,8 +76,10 @@ jobs:
       - name: mkxp-z and SDL (ndk-build)
         working-directory: port/app
         run: |
-          "$ANDROID_NDK_HOME/ndk-build" NDK_PROJECT_PATH=. APP_BUILD_SCRIPT=jni/Android.mk \
-            NDK_APPLICATION_MK=jni/Application.mk APP_ABI=arm64-v8a -j"$(nproc)"
+          # Absolute paths, as Gradle passes them: the port's .mk files give prebuilt libraries as paths from
+          # $(call my-dir), which ndk-build reads relative to LOCAL_PATH unless they're absolute.
+          "$ANDROID_NDK_HOME/ndk-build" NDK_PROJECT_PATH="$PWD" APP_BUILD_SCRIPT="$PWD/jni/Android.mk" \
+            NDK_APPLICATION_MK="$PWD/jni/Application.mk" APP_ABI=arm64-v8a -j"$(nproc)"
           ls -la libs/arm64-v8a
 
       - name: Check the libraries
