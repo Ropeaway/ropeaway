@@ -92,6 +92,8 @@ games another way, drawn in the same look:
 
 The view you pick is kept (it's `LIBRARY VIEW` in `SETTINGS` > `SCREEN`).
 
+Game names are shown whole, on a second line where they need one, and without a leading "Pokemon" (`Pokemon - Emerald` shows as `Emerald`). Your files keep their names.
+
 ## The game menu
 
 With one of Ropeaway's own looks, the game menu (`SELECT` and `START` held

@@ -38,9 +38,17 @@ With one of Ropeaway's own looks (`STICKER`, `HANDHELD` or `NIGHT TRAIL`, in [Th
 | `Box art` | Finds another cover for the game. |
 | `Back up` | Copies the save into its backups now. |
 
-Below the card are shelves of covers: `Keep playing` (played this week), `Hard runs` and `All games`. Tap a cover to show it in the card, tap it again to play, and hold it for the game's menu. `Grid` and `List` at the top open the library below in that view; press back to return to `HOME`. On a phone held upright the card shows the picked slot only, with `Next slot` to move to the next one, and the buttons sit under `Play`.
+Below the card are shelves of covers: `Keep playing` (played this week), `Hard runs` and `All games`. Tap a cover to show it in the card, tap it again to play, and hold it for the game's menu. `Shelves`, `Grid` and `List` at the top switch the view, and Ropeaway remembers the one you pick. On a phone one button names the view; tap it for the next one. `Tools` opens the tools (patch a ROM, link play, the save editor, trading saves and fan games). On a phone held upright the card shows the picked slot only, with `Next slot` to move to the next one, and the buttons sit under `Play`.
 
 ![HOME in the STICKER look: the card with the game's tags, three save slots and the Play, Edit save, Box art and Back up buttons, over the Keep playing shelf](shots/rope-home.png "HOME in the STICKER look")
+
+### Grid and List
+
+`Grid` shows every game as a cover with its name, its console and its first tag. The quick views (`All`, `Favorites`, `Recent`, each console, `Hacks`) run down the left, or along the top on a phone. Tap a cover to pick it, tap it again to play, and hold it for the game's menu.
+
+`List` puts one game a row, with a small cover, its tags and its console. On a wider screen the game you picked fills a card beside the list, with its save slots and the same `Play slot 1`, `Edit save`, `Box art` and `Back up` buttons as `HOME`. On a phone held upright, tap a game to pick it and tap it again to play.
+
+Game names are shown whole, on a second line where they need one, and without a leading "Pokemon" (`Pokemon - Emerald` shows as `Emerald`). Your files keep their names.
 
 ## Games, tools and settings
 

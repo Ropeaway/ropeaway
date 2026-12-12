@@ -8688,7 +8688,7 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
     } else if (companion && sheetOn && (menuOpen == 1 || menuOpen == 2 || menuOpen == 3 || menuOpen == 5)) {
       if (!sheetAt || SDL_GetTicks() - sheetAt > 1000) { // where you are, the state's age
         sheetAt = SDL_GetTicks() | 1;
-        snprintf(sheet.title, sizeof sheet.title, "%.120s", game.title && *game.title && strcmp(game.title, "Unknown game") ? game.title : shotName);
+        snprintf(sheet.title, sizeof sheet.title, "%.120s", home_short_name(game.title && *game.title && strcmp(game.title, "Unknown game") ? game.title : shotName));
         sheet.where[0] = 0;
         struct recap here;
         if (snap.valid && recap_build(&here, &game, &snap, "", 0, time(NULL)) && here.place[0]) {
@@ -16424,7 +16424,7 @@ static void home_build(struct home_state *h, struct library *l) {
   for (int i = 0; i < l->count; i++) {
     struct home_game *g = &h->games[i];
     int sys = l->art[i].system >= 0 && l->art[i].system < BOXART_SYSTEMS ? l->art[i].system : 0;
-    g->title = l->games.names[i];
+    g->title = home_short_name(l->games.names[i]);
     g->console = CONSOLE[sys];
     unsigned hash = 5381;
     for (const char *c = g->title; *c; c++)
@@ -16434,7 +16434,7 @@ static void home_build(struct home_state *h, struct library *l) {
     g->tags[t] = l->items[i].hack ? "Romhack" : sys == BOXART_PC ? "Fan game" : "Original";
     g->tagKinds[t++] = l->items[i].hack || sys == BOXART_PC ? HOME_TAG_PURPLE : HOME_TAG_TAN;
     // GAME INFO (gamedata/info): how hard, which creatures, and its first own tag.
-    const struct game_info *gi = game_info_find(g->title);
+    const struct game_info *gi = game_info_find(l->games.names[i]);
     if (gi && strcmp(gi->difficulty, "Vanilla"))
       g->tags[t] = strcmp(gi->difficulty, "Hardcore") ? "Hard" : "Hardcore", g->tagKinds[t++] = HOME_TAG_RED;
     if (gi)
@@ -16540,7 +16540,7 @@ static void home_hero(struct home_state *h, struct library *l) {
     home_case(ago, false);
   }
   const struct home_game *hg = &m->games[g];
-  const struct game_info *gi = game_info_find(hg->title);
+  const struct game_info *gi = game_info_find(l->games.names[g]);
   snprintf(m->meta, sizeof m->meta, "%s%s · %s %s%s%s%s%s", last > 0 ? "Played " : "New to you", last > 0 ? ago : "",
            hg->console, l->items[g].hack ? "romhack" : pc_game_path(path) ? "fan game" : "game",
            gi && gi->region[0] ? " · " : "", gi ? gi->region : "", l->versions[g][0] ? " · " : "", l->versions[g]);

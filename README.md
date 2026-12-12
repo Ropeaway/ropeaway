@@ -1069,7 +1069,7 @@ Every change, one line each (a pull request that changes what the fork adds upda
   `LIBRARY VIEW` (`SETTINGS` > `SCREEN`, or `SELECT` on the game list) lays the games out as `SHELF`, `GRID` or `LIST`
   whatever the APP THEME, in the theme's colours. With one of Ropeaway's looks `GRID` and `LIST` are drawn in the look
   too: a grid of covers with the collections down the left, or a tight list of games with tags beside a card of the
-  game you're on (its save slots and `Play` bar).
+  game you're on (its save slots and `Play` bar). The Android app draws `Grid` and `List` the same way, remembers the view, and puts its tools behind a `Tools` button. Both apps show game names whole (wrapping rather than cut) and drop a leading "Pokemon" from them.
 - **VIEW** on the desktop host (`SETTINGS` > `SCREEN`, in the game list and the companion): `RETRO` keeps the pixel
   windows, `MODERN` is upstream's VIEW MODERN for the companion: white cards with a hairline rim, larger corners and a
   soft shadow on a pale gradient page with two glows and a faint weave, no text shadows, light and dark. Game Boy games
