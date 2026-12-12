@@ -512,6 +512,9 @@ Every change, one line each (a pull request that changes what the fork adds upda
   game, or a folder of games two levels deep, synced with a PC if they like) is played in place instead of copied into
   the app, and every mkxp-z game saves in its own folder (`System.data_directory` answered with the game's folder): SDL
   gave every game the app's one files/ folder, so two Essentials games wrote the same `Game.rxdata`.
+- **`SAVE SLOTS` on Android**, as on the desktop: three saves a game from the library's long-press menu; a switch
+  backs the save up, keeps it and its states in its slot (each copy read back), and puts the picked slot's save where
+  the game reads it. An empty slot starts a new game.
 - **`TOUCH IN WING` on Android** (`DS LAYOUT`, a DS game on one screen held sideways): the game centred with a wing
   each side and the touch screen in the right wing; a tap grows it over the game, or beside it with `TOUCH GROWS`
   `BESIDE THE GAME` (the game shrinks a little; a tap outside puts it back), as on the desktop host.

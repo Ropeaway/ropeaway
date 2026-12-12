@@ -191,6 +191,11 @@ class LibraryActivity : ComponentActivity() {
     internal class PendingSaveLoad(val rom: File, val bytes: ByteArray, val fileName: String)
     internal var saveLoad by mutableStateOf<PendingSaveLoad?>(null)
     private var saveTarget: File? = null
+    /** SAVE SLOTS: [rom]'s three slots, each a line ([slotLabel]), and the one picked waiting on its confirm. */
+    internal class SlotPick(val rom: File, val labels: List<String>, val empty: List<Boolean>, val active: Int)
+    internal var slotPick by mutableStateOf<SlotPick?>(null)
+    internal class SlotSwitch(val rom: File, val to: Int, val empty: Boolean)
+    internal var slotSwitch by mutableStateOf<SlotSwitch?>(null)
     /** RESTORE BACKUP: [rom]'s save backups to pick one from, newest first. */
     internal class BackupPick(val rom: File, val files: List<File>)
     internal var backupPick by mutableStateOf<BackupPick?>(null)
@@ -890,6 +895,26 @@ class LibraryActivity : ComponentActivity() {
                 )
             }
 
+            slotPick?.let { sp ->
+                OptionSelector(
+                    tr("SAVE SLOTS"), (1..SaveSlots.COUNT).toList(), sp.active, { sp.labels[it - 1] }, m,
+                    onPick = { n -> slotPick = null; if (n != sp.active) slotSwitch = SlotSwitch(sp.rom, n, sp.empty[n - 1]) },
+                    onDismiss = { slotPick = null },
+                )
+            }
+
+            slotSwitch?.let { sw ->
+                OptionConfirm(
+                    title = tr("PLAY SLOT {0}?", sw.to),
+                    message = (if (sw.empty) tr("Slot {0} is empty: the game starts a new adventure there.", sw.to) else tr("The game starts from slot {0}'s save next time.", sw.to)) +
+                        " " + tr("The save you play now is kept in its slot, with its save states, and backed up first."),
+                    confirmLabel = tr("PLAY SLOT {0}", sw.to),
+                    m = m,
+                    onDismiss = { slotSwitch = null },
+                    onConfirm = { slotSwitch = null; switchSlot(sw.rom, sw.to) },
+                )
+            }
+
             backupPick?.let { b ->
                 OptionSelector(
                     tr("RESTORE BACKUP"), b.files.indices.toList(), -1, { backupLabel(b.files[it]) }, m,
@@ -1154,7 +1179,7 @@ class LibraryActivity : ComponentActivity() {
     /** [pixel]: a [com.pokedaisy.app.companion.ui.PixelIcons] bitmap drawn instead of [icon] (the favorite stars). */
     private class RomMenuItem(
         val label: String, val icon: ImageVector, val danger: Boolean = false, val opens: Boolean = false,
-        val pixel: List<String>? = null, val onClick: () -> Unit,
+        val pixel: List<String>? = null, val isNew: Boolean = false, val onClick: () -> Unit,
     )
 
     @Composable
@@ -1193,6 +1218,8 @@ class LibraryActivity : ComponentActivity() {
             }
             add(RomMenuItem(tr("LOAD SAVE"), Icons.Filled.FileOpen, opens = true) { saveTarget = rom; pickSaveFile.launch(arrayOf("*/*")) })
             add(RomMenuItem(tr("RESTORE BACKUP"), Icons.Filled.History, opens = true) { showBackups(rom) })
+            // Three saves of one game, as on the desktop (SaveSlots): the save in play stays where the game reads it.
+            add(RomMenuItem(tr("SAVE SLOTS"), Icons.Filled.Inventory2, opens = true, isNew = com.pokedaisy.app.companion.NewFeatures.isNew(com.pokedaisy.app.companion.NewFeatures.SAVE_SLOTS)) { showSlots(rom) })
             // The save's party and PC boxes, read (and edited) from the file; Game Boy and DS saves aren't Gen 3's.
             if (rom.extension.lowercase() !in setOf("gb", "gbc", "nds")) {
                 add(RomMenuItem(tr("SAVE EDITOR"), Icons.Filled.Inventory2, opens = true) {
@@ -1236,7 +1263,12 @@ class LibraryActivity : ComponentActivity() {
         fun MenuItem(item: RomMenuItem) {
             val fg = if (item.danger) OptionColors.value else OptionColors.label
             DropdownMenuItem(
-                text = { GbaText(item.label, fg, if (item.danger) OptionColors.valueShadow else OptionColors.labelShadow, m) },
+                text = {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        GbaText(item.label, fg, if (item.danger) OptionColors.valueShadow else OptionColors.labelShadow, m)
+                        if (item.isNew) OptionBadge(tk("NEW"), m, fill = OptionColors.newBadge, shadow = OptionColors.newBadgeShadow)
+                    }
+                },
                 leadingIcon = {
                     val px = item.pixel
                     if (px != null) com.pokedaisy.app.companion.ui.PixelIcon(px, fg, Modifier.size(24.dp)) else Icon(item.icon, null, tint = fg)
@@ -1714,6 +1746,58 @@ class LibraryActivity : ComponentActivity() {
                 }
             }
         }, "pokedaisy-read-save").apply { isDaemon = true; start() }
+    }
+
+    private fun saveSlots(rom: File) = SaveSlots(File(filesDir, SaveSlots.DIR), SaveStates.crc32(rom))
+
+    /** SAVE SLOTS: each slot's line, read off the UI thread, then the pick. */
+    private fun showSlots(rom: File) {
+        Thread({
+            val slots = saveSlots(rom)
+            val live = SavesLocation.saveFor(this, prefs, rom)
+            val saves = (1..SaveSlots.COUNT).map { n -> slots.saveOf(n, live) }
+            val labels = (1..SaveSlots.COUNT).map { n -> slotLabel(rom, n, saves[n - 1], n == slots.active) }
+            runOnUiThread { slotPick = SlotPick(rom, labels, saves.map { it == null }, slots.active) }
+        }, "pokedaisy-save-slots").apply { isDaemon = true; start() }
+    }
+
+    /** `SLOT 1 · IN PLAY · TRAINER MAY · 12:34 · 2026-12-10 21:05`, or `SLOT 2 · EMPTY`. */
+    private fun slotLabel(rom: File, n: Int, save: File?, inPlay: Boolean): String {
+        val parts = mutableListOf(tr("SLOT {0}", n))
+        if (inPlay) parts += tr("IN PLAY")
+        if (save == null) return (parts + tr("EMPTY")).joinToString(" · ")
+        // A Gen 3 save's trainer and play time, where the layout is known.
+        runCatching {
+            val format = com.pokedaisy.app.companion.data.save.Gen3SaveFormat.forGameCode(RomIdentity.gameCode(rom)) ?: return@runCatching
+            val parsed = com.pokedaisy.app.companion.data.save.Gen3SaveFile.parse(save.readBytes(), format)
+            if (parsed is com.pokedaisy.app.companion.data.save.Gen3SaveFile.Parsed.Ok) {
+                val data = com.pokedaisy.app.companion.data.save.Gen3SaveData(parsed.save)
+                data.trainerName.trim().takeIf { it.isNotEmpty() }?.let { parts += tr("TRAINER {0}", it) }
+                parts += data.playTime
+            }
+        }
+        parts += java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", java.util.Locale.US).format(java.util.Date(save.lastModified()))
+        return parts.joinToString(" · ")
+    }
+
+    /** Puts slot [to] in play (the game isn't running: the library is in front). */
+    private fun switchSlot(rom: File, to: Int) {
+        Thread({
+            val live = SavesLocation.saveFor(this, prefs, rom)
+            val states = SaveStates(getExternalFilesDir(null) ?: filesDir, SaveStates.crc32(rom))
+            val statesDir = states.resumeFile.parentFile!!
+            val result = saveSlots(rom).switchTo(to, live, statesDir, states.freshBootFile) { save ->
+                SaveBackups.snapshot(save, force = true)
+            }
+            runOnUiThread {
+                val msg = when (result) {
+                    is SaveSlots.Result.Switched -> tr("Slot {0} is in play", to)
+                    is SaveSlots.Result.Failed -> result.reason
+                }
+                Toast.makeText(this, msg, Toast.LENGTH_LONG).show()
+                bump()
+            }
+        }, "pokedaisy-switch-slot").apply { isDaemon = true; start() }
     }
 
     /** Every backup of [rom]'s save: the ones each start takes ([SaveBackups]) and LOAD SAVE's. */
