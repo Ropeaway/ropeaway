@@ -267,12 +267,12 @@ extern "C" int pd_n3ds_run(const char* rom, const char* root, int limit, const c
     return 1;
   }
   if (header.cart && !header.decrypted) {
-    std::fprintf(stderr, "3DS: ENCRYPTED 3DS GAME (%016llx): PokeDaisy plays decrypted dumps only\n",
+    std::fprintf(stderr, "3DS: ENCRYPTED 3DS GAME (%016llx): Ropeaway plays decrypted dumps only\n",
                  (unsigned long long)header.titleId);
     return 1;
   }
   if (!n3ds::supported_title(header.titleId) && !any) {
-    std::fprintf(stderr, "3DS: %016llx isn't a game PokeDaisy plays yet\n", (unsigned long long)header.titleId);
+    std::fprintf(stderr, "3DS: %016llx isn't a game Ropeaway plays yet\n", (unsigned long long)header.titleId);
     return 1;
   }
   const fs::path user = data / "n3ds", backups = user / "backups";
