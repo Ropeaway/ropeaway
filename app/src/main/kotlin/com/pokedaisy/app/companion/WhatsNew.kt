@@ -98,6 +98,7 @@ object WhatsNew {
                 NEW,
                 listOf(
                     "HOTKEYS page: two columns, Controller and Keyboard, so each action shows its button and its key side by side, the same as on Windows.",
+                    "Default hotkeys: both apps now start with the same controller buttons. R2 fast-forwards while held, L2 changes game speed, L3 opens the quick menu, and Select + D-pad sets FF speed and zoom. Hotkeys you changed yourself stay as they are.",
                 ),
             ),
         ),
