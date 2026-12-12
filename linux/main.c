@@ -9,6 +9,7 @@
 #include "home_screen.h"
 #include "game_sheet.h"
 #include "settings_view.h"
+#include "game_info.h"
 #include "game_support.h"
 #include "game_name.h"
 #include "pd_menu.h"
@@ -15884,6 +15885,12 @@ static void home_build(struct home_state *h, struct library *l) {
     int t = 0;
     g->tags[t] = l->items[i].hack ? "Romhack" : sys == BOXART_PC ? "Fan game" : "Original";
     g->tagKinds[t++] = l->items[i].hack || sys == BOXART_PC ? HOME_TAG_PURPLE : HOME_TAG_TAN;
+    // GAME INFO (gamedata/info): how hard, which creatures, and its first own tag.
+    const struct game_info *gi = game_info_find(g->title);
+    if (gi && strcmp(gi->difficulty, "Vanilla"))
+      g->tags[t] = strcmp(gi->difficulty, "Hardcore") ? "Hard" : "Hardcore", g->tagKinds[t++] = HOME_TAG_RED;
+    if (gi)
+      g->tags[t] = gi->creatures, g->tagKinds[t++] = HOME_TAG_PLAIN;
     int sup = l->items[i].support;
     if (sup == GAME_SUPPORT_FULL)
       g->tags[t] = "Full companion", g->tagKinds[t++] = HOME_TAG_GREEN;
@@ -15893,6 +15900,8 @@ static void home_build(struct home_state *h, struct library *l) {
       g->tags[t] = "Play only", g->tagKinds[t++] = HOME_TAG_PLAIN;
     if (l->favorite && l->favorite[i])
       g->tags[t] = "Favorite", g->tagKinds[t++] = HOME_TAG_RED;
+    if (gi && gi->tags[0] && t < HOME_TAGS)
+      g->tags[t] = gi->tags[0], g->tagKinds[t++] = HOME_TAG_PLAIN;
   }
   // KEEP PLAYING: every game played, the last first.
   struct library_stamps played;
@@ -15977,9 +15986,12 @@ static void home_hero(struct home_state *h, struct library *l) {
     home_case(ago, false);
   }
   const struct home_game *hg = &m->games[g];
-  snprintf(m->meta, sizeof m->meta, "%s%s · %s %s%s%s", last > 0 ? "Played " : "New to you", last > 0 ? ago : "",
+  const struct game_info *gi = game_info_find(hg->title);
+  snprintf(m->meta, sizeof m->meta, "%s%s · %s %s%s%s%s%s", last > 0 ? "Played " : "New to you", last > 0 ? ago : "",
            hg->console, l->items[g].hack ? "romhack" : pc_game_path(path) ? "fan game" : "game",
-           l->versions[g][0] ? " · " : "", l->versions[g]);
+           gi && gi->region[0] ? " · " : "", gi ? gi->region : "", l->versions[g][0] ? " · " : "", l->versions[g]);
+  if (gi) // GAME INFO's synopsis (the hero drops it first when room is short)
+    snprintf(m->about, sizeof m->about, "%s", gi->synopsis);
   // The save slots, as SAVE SLOTS reads them.
   struct save_slots sl;
   struct slot_live live;

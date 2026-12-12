@@ -12,7 +12,7 @@
 
 #define HOME_SHELVES 8
 #define HOME_SHELF_MAX 64
-#define HOME_TAGS 4
+#define HOME_TAGS 6
 #define HOME_BAR_BUTTONS 4 // Play slot N, Edit save, Box art, Back up
 #define HOME_HITS 160
 
@@ -54,7 +54,7 @@ struct home_model {
   int shelfCount;
   // The hero: the game in focus.
   int hero;            // index into games, -1: none (an empty list)
-  char meta[96];       // "Keep playing · GBA romhack · v1.2"
+  char meta[160];       // "Keep playing · GBA romhack · v1.2"
   char about[240];     // a line or two about it ("" when the game info has none)
   char where[96];      // "Route 119 · 21 h 40 m · 5 of 8 badges"
   float progress;      // the rope meter, 0..1; < 0 = hidden

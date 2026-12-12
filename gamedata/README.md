@@ -28,6 +28,8 @@ gamedata/
   gen3/records/*.toml       named records ([record.POKEDEX_EMERALD]) and lists the configs name
   nds/ports.toml            the DS carts in other languages (scripts/gen_nds_ports.py: its own header has the format)
   targets/3ds.toml          what the 3DS / Linux companion's C gets, field by field
+  info/games.toml           game info for Home's card (synopsis, region, tags): scripts/gen_game_info.py
+                            -> linux/game_info_gen.h (its header lists the fields and writing rules)
 ```
 
 ## Commands
