@@ -7,6 +7,9 @@ name: Fan-game player libraries
 
 on:
   workflow_dispatch:
+  push:   # TEMPORARY: first build from the PR branch; removed before merge
+    branches: [tanjid/chore/fangame-player-workflows]
+    paths: [.github/workflows/fangame-player.yml]
 
 permissions:
   contents: write
