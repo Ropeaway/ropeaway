@@ -26,6 +26,7 @@ import android.widget.TextView
 import android.widget.Toast
 import com.pokedaisy.app.companion.i18n.tr
 import com.pokedaisy.app.companion.data.showsBattle
+import com.pokedaisy.app.companion.data.wildSetOf
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
@@ -165,6 +166,49 @@ class PokeDaisyActivity : Activity() {
     private fun shinyOddsPref(): Int = Prefs(this).shinyOdds
         .takeIf { it in com.pokedaisy.app.companion.data.ShinyOdds.choices(BuildConfig.DEBUG) }
         ?: com.pokedaisy.app.companion.data.ShinyOdds.NORMAL
+
+    /** WHERE WAS I? ([com.pokedaisy.app.companion.Recap]): the running game's key, how long since it was last played,
+     * and whether its card is still to come (the first sample out on the field). */
+    @Volatile private var recapRom: String? = null
+    @Volatile private var recapAgo = 0L
+    @Volatile private var recapPending = false
+
+    /** The game's last-played time, for the next WHERE WAS I? (its pause, or a close). */
+    private fun noteLastPlayed() {
+        recapRom?.let { Prefs(this).setLastPlayedFor(it, System.currentTimeMillis()) }
+    }
+    /** WILD PIN: [species] by [method] on the map the player is on - that method's slots read off the UI thread, the pin
+     * handed to the engine (which puts it into the ROM at the next frame boundary). Only on a free field: never in a
+     * battle, never with the NUZLOCKE tracker on (the PIN is greyed then). */
+    private fun pinWild(method: com.pokedaisy.app.companion.data.WildPin.Method, species: Int) {
+        val snap = telemetry.snapshot.value
+        val t = snap.guideTables ?: return
+        if (!com.pokedaisy.app.companion.data.WildPin.offered(t) || !::engine.isInitialized) return
+        if (com.pokedaisy.app.companion.data.WildPin.blocked(com.pokedaisy.app.companion.Nuzlocke.on, snap.inBattle) != null) return
+        val group = snap.mapGroup
+        val num = snap.mapNum
+        val set = t.wildSetOf(group, num, snap.progress)
+        lookGender.launch {
+            val pin = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                com.pokedaisy.app.companion.data.GuideRomSource.pinSlotSets(t, method, group, num, set).takeIf { it.isNotEmpty() }
+                    ?.let { com.pokedaisy.app.companion.data.WildPin.pin(species, group, num, set, it) }
+            }
+            if (pin == null) {
+                Log.w("pokedaisy", "wild pin: species $species isn't in $group.$num's $method slots")
+                return@launch
+            }
+            // The player moved on while the slots were read: no pin for a map they've left.
+            val now = telemetry.snapshot.value
+            if (!pin.onMap(now.mapGroup, now.mapNum) || now.inBattle) return@launch
+            com.pokedaisy.app.companion.WildPins.setPinned(pin)
+            engine.setWildPin(pin)
+        }
+    }
+
+    private fun unpinWild() {
+        com.pokedaisy.app.companion.WildPins.setPinned(null)
+        if (::engine.isInitialized) engine.setWildPin(null)
+    }
 
     /** RetroAchievements pause while SHINY ODDS is raised on a game it works in ("catch a shiny" sets). */
     private fun syncShinyAchievements() {
@@ -436,6 +480,18 @@ class PokeDaisyActivity : Activity() {
         }.getOrElse { return null }
         fieldSupport = key to support
         return support
+    }
+
+    /** QUICK HATCH's daycare step counter for the loaded ROM ([com.pokedaisy.app.companion.data.quickHatchCounterOff]), or
+     * null where HATCH isn't offered: retail Emerald only, with its party calls found ([fieldItemSupport]). */
+    private fun quickHatchOff(): Int? {
+        if (romIsGameBoy || romIsNds) return null
+        if (com.pokedaisy.app.companion.data.activeNativeConfig == null) return null
+        if (fieldItemSupport()?.fns?.party == null) return null
+        val hack = com.pokedaisy.app.companion.data.romGameCode == com.pokedaisy.app.companion.data.KAIZO_TEXT
+        return com.pokedaisy.app.companion.data.quickHatchCounterOff(telemetry.snapshot.value.game, romCode,
+            hack || com.pokedaisy.app.companion.data.runningFireRedHack != null || com.pokedaisy.app.companion.data.runningEmeraldHack != null ||
+                com.pokedaisy.app.companion.data.emeraldLegacy)
     }
 
     /** TRADE EVOLUTIONS' calls for the loaded ROM ([com.pokedaisy.app.companion.data.tradeEvoFor]), its code checked once
@@ -730,6 +786,24 @@ class PokeDaisyActivity : Activity() {
         }
 
         override fun canTradeEvolve() = Prefs(this@PokeDaisyActivity).tradeEvolutions && tradeEvoFns() != null
+
+        override fun canHatch() = Prefs(this@PokeDaisyActivity).quickHatch && quickHatchOff() != null
+
+        override fun hatch(slot: Int, personality: Long, done: (com.pokedaisy.app.companion.data.HatchResult) -> Unit) {
+            val off = quickHatchOff()
+            val cfg = com.pokedaisy.app.companion.data.activeNativeConfig
+            if (off == null || cfg == null || !Prefs(this@PokeDaisyActivity).quickHatch) return done(com.pokedaisy.app.companion.data.HatchResult.FAILED)
+            // Only from the field the player walks on: the hatch scene starts with the next step.
+            if (!::engine.isInitialized || !engine.onField.value) return done(com.pokedaisy.app.companion.data.HatchResult.NOT_NOW)
+            onGame(com.pokedaisy.app.companion.data.HatchResult.FAILED, { r ->
+                // The player walks next: the window over the game goes.
+                if (r == com.pokedaisy.app.companion.data.HatchResult.HATCHING) closeCompanionWindow()
+                done(r)
+            }) { s, calls, busy ->
+                com.pokedaisy.app.companion.data.hatchSoon(s.fns, cfg.saveBlock1Ptr, cfg.staticSaveBlocks, off, slot, personality,
+                    busy || !engine.onField.value, calls)
+            }
+        }
 
         override fun tradeEvolveTargets(done: (Map<Long, Int>) -> Unit) {
             val evo = tradeEvoFns()
@@ -1435,6 +1509,9 @@ class PokeDaisyActivity : Activity() {
         override val tradeEvolutions get() = Prefs(this@PokeDaisyActivity).tradeEvolutions
         override fun setTradeEvolutions(on: Boolean) { Prefs(this@PokeDaisyActivity).tradeEvolutions = on }
         override val tradeEvolutionsSupported get() = tradeEvoFns() != null
+        override val quickHatch get() = Prefs(this@PokeDaisyActivity).quickHatch
+        override fun setQuickHatch(on: Boolean) { Prefs(this@PokeDaisyActivity).quickHatch = on }
+        override val quickHatchSupported get() = quickHatchOff() != null
         override val reusableTms get() = Prefs(this@PokeDaisyActivity).reusableTms
         override fun setReusableTms(on: Boolean) {
             if (coopRefuses()) return
@@ -1465,6 +1542,8 @@ class PokeDaisyActivity : Activity() {
             Prefs(this@PokeDaisyActivity).dsLayout = layout
             runOnUiThread { syncGameScreen() }
         }
+        override val wildPinSupported get() = telemetry.snapshot.value.let { !it.unsupported && com.pokedaisy.app.companion.data.WildPin.offered(it.guideTables) }
+        override val levelCapSupported get() = telemetry.snapshot.value.let { !it.unsupported && it.guideTables != null }
         override val nuzlockeSupported get() = telemetry.snapshot.value.let { !it.unsupported && com.pokedaisy.app.companion.Nuzlocke.supports(it.game) }
         override val nuzlocke get() = com.pokedaisy.app.companion.Nuzlocke.on
         override fun setNuzlocke(on: Boolean) = com.pokedaisy.app.companion.Nuzlocke.setOn(on)
@@ -1686,6 +1765,11 @@ class PokeDaisyActivity : Activity() {
             if (turnOn) setGameAspect(com.pokedaisy.app.companion.GameAspect.WIDE)
         }
         override val tips get() = Prefs(this@PokeDaisyActivity).tips
+        override val recapOnStart get() = Prefs(this@PokeDaisyActivity).recapOnStart
+        override fun setRecapOnStart(on: Boolean) {
+            Prefs(this@PokeDaisyActivity).recapOnStart = on
+            if (!on) { recapPending = false; com.pokedaisy.app.companion.Recap.dismiss() }
+        }
         override fun setTips(on: Boolean) {
             Prefs(this@PokeDaisyActivity).tips = on
             com.pokedaisy.app.companion.FeatureTips.scheduler?.enabled = on
@@ -2145,6 +2229,18 @@ class PokeDaisyActivity : Activity() {
         com.pokedaisy.app.companion.ui.CompanionTweaks.load { Prefs(this).tweak(it) }
         Prefs(this).let { prefs ->
             com.pokedaisy.app.companion.FavoriteItems.load(prefs.favoriteItemsFor(crc)) { prefs.setFavoriteItemsFor(crc, it) }
+            // WHERE WAS I?: due when this game was last played an hour or more ago; shown once the player is out walking.
+            recapRom = crc
+            val last = prefs.lastPlayedFor(crc)
+            recapAgo = System.currentTimeMillis() - last
+            recapPending = prefs.recapOnStart && com.pokedaisy.app.companion.Recap.due(last, System.currentTimeMillis())
+            com.pokedaisy.app.companion.Recap.dismiss()
+            com.pokedaisy.app.companion.WildPins.load(prefs.wildPin) { prefs.wildPin = it }
+            com.pokedaisy.app.companion.WildPins.setPinned(null)
+            com.pokedaisy.app.companion.WildPins.host = com.pokedaisy.app.companion.WildPins.Host(::pinWild, ::unpinWild)
+            com.pokedaisy.app.companion.LevelCap.load(prefs.levelCap) { prefs.levelCap = it }
+            com.pokedaisy.app.companion.LevelCap.setCap(0)
+            com.pokedaisy.app.companion.Spoilers.start(prefs, crc.toString())
             com.pokedaisy.app.companion.Nuzlocke.load(
                 prefs.nuzlockeFor(crc), prefs.nuzlockeRunFor(crc),
                 saveOn = { prefs.setNuzlockeFor(crc, it) }, saveRun = { prefs.setNuzlockeRunFor(crc, it) },
@@ -2291,6 +2387,8 @@ class PokeDaisyActivity : Activity() {
                 it.zoomOnText = Prefs(this@PokeDaisyActivity).expandZoomOnText
                 it.lookAround = Prefs(this@PokeDaisyActivity).lookAround
             }
+            // WILD PIN: out by itself (its wild battle, a ROM that didn't match, a new core): the PINs follow.
+            onWildPinEnded = { p -> runOnUiThread { if (com.pokedaisy.app.companion.WildPins.pinned === p) com.pokedaisy.app.companion.WildPins.setPinned(null) } }
             onWideOff = { runOnUiThread { showHud(com.pokedaisy.app.companion.i18n.tr("EXPAND hit a problem and is off for this game")) } }
             gen1Music = this@PokeDaisyActivity.gen1Music
             onCoreReady = { w, h ->
@@ -2389,6 +2487,18 @@ class PokeDaisyActivity : Activity() {
                 // right then faithfully captures a real but useless "partyCount=0"
                 // moment. Bit the first fixture capture this existed for.
                 if (snap.connected && (snap.party.isNotEmpty() || forceFixtureDump)) dumpFixtureIfPending()
+                // WHERE WAS I?: once, the first time the player is out walking (a new game with no party gets none).
+                if (recapPending && snap.connected && snap.party.isNotEmpty() && !snap.inBattle && engine.onField.value) {
+                    recapPending = false
+                    val ago = recapAgo
+                    runOnUiThread { com.pokedaisy.app.companion.Recap.show(ago) }
+                }
+                // WILD PIN: it belongs to its map; on another one it goes.
+                com.pokedaisy.app.companion.WildPins.pinned?.let { p ->
+                    if (snap.connected && !p.onMap(snap.mapGroup, snap.mapNum)) runOnUiThread { unpinWild() }
+                }
+                // SPOILERS: what the companion read counts as seen in this game.
+                com.pokedaisy.app.companion.Spoilers.onSample(snap)
                 // NUZLOCKE: the run follows every sample; its notices go on the game screen.
                 com.pokedaisy.app.companion.Nuzlocke.onSample(snap).takeIf { it.isNotEmpty() }?.let { notes ->
                     runOnUiThread { showHud(notes.joinToString("\n"), NUZLOCKE_NOTICE_MS) }
@@ -3062,6 +3172,8 @@ class PokeDaisyActivity : Activity() {
         samplerThread.shutdown()
         com.pokedaisy.app.companion.FeatureTips.available = { false }
         Hotkeys.dsActive = { false }
+        com.pokedaisy.app.companion.WildPins.host = null
+        com.pokedaisy.app.companion.WildPins.setPinned(null)
         // Gone while the game slept (onPause held it): stop it now, as a close would have.
         if (::engine.isInitialized && engine.running) {
             view.unbindCoreBlocking()
@@ -3088,6 +3200,7 @@ class PokeDaisyActivity : Activity() {
         super.onPause()
         tipsResumed = false
         com.pokedaisy.app.companion.FeatureTips.scheduler?.save()
+        noteLastPlayed()
         // Android's pause around moving this activity to the other screen (moveToDisplay): the game runs on.
         val moving = movingSince != 0L && android.os.SystemClock.uptimeMillis() - movingSince < MOVE_PAUSE_MS
         movingSince = 0L
@@ -4090,6 +4203,11 @@ class PokeDaisyActivity : Activity() {
                 androidx.compose.foundation.layout.BoxWithConstraints(androidx.compose.ui.Modifier.fillMaxSize()) {
                     val narrow = maxWidth < 600.dp
                     val clearTop = with(androidx.compose.ui.platform.LocalDensity.current) { hudClear.value.first.toDp() }
+                    com.pokedaisy.app.companion.ui.RecapHost(
+                        snap, modifier = androidx.compose.ui.Modifier.padding(top = clearTop + 8.dp),
+                        cardModifier = androidx.compose.ui.Modifier.width(maxWidth * if (narrow) 0.94f else 0.54f),
+                        maxWidth = maxWidth,
+                    )
                     com.pokedaisy.app.companion.ui.FeatureTipHost(
                         active = !tipsOnCompanion.value, roomy = false,
                         modifier = androidx.compose.ui.Modifier.padding(top = clearTop + 8.dp),
@@ -4442,6 +4560,8 @@ class PokeDaisyActivity : Activity() {
             return super.dispatchKeyEvent(event)
         }
         val down = event.action == KeyEvent.ACTION_DOWN
+        // WHERE WAS I?: any button puts the card away (and goes no further).
+        if (down && event.repeatCount == 0 && com.pokedaisy.app.companion.Recap.dismiss()) return true
         bottomFocusTakes(event)?.let { return it }
         // The co-op prompt / waits / battle menu first: with the single-screen companion window open it would otherwise own every key
         // and the join prompt would time out unanswered.

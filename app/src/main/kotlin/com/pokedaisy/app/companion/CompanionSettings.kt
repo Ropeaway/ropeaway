@@ -75,6 +75,12 @@ interface CompanionSettings {
     fun setInstantText(on: Boolean) {}
     val instantTextSupported: Boolean get() = false
 
+    /** QUICK HATCH - see [com.pokedaisy.app.Prefs.quickHatch]; [quickHatchSupported]: this game's daycare step counter is
+     * known ([com.pokedaisy.app.companion.data.quickHatchCounterOff]) and its party calls are there. */
+    val quickHatch: Boolean get() = false
+    fun setQuickHatch(on: Boolean) {}
+    val quickHatchSupported: Boolean get() = false
+
     /** TRADE EVOLUTIONS - see [com.pokedaisy.app.Prefs.tradeEvolutions]; [tradeEvolutionsSupported]: this game's
      * evolution code is known ([com.pokedaisy.app.companion.data.tradeEvoFor]). */
     val tradeEvolutions: Boolean get() = false
@@ -94,6 +100,17 @@ interface CompanionSettings {
     /** DS LAYOUT ([com.pokedaisy.app.Prefs.dsLayout]): null when there's no row (not a DS game, or one on two screens). */
     val dsLayout: DsLayout? get() = null
     fun setDsLayout(layout: DsLayout) {}
+
+    /** WILD PIN ([WildPins]): the PIN on GUIDE > HERE's and the HUD's wild rows; [wildPinSupported] = a game of its
+     * slice ([com.pokedaisy.app.companion.data.WildPin.offered]). OFF hides every PIN. */
+    val wildPinSupported: Boolean get() = false
+    val wildPin: Boolean get() = WildPins.on
+    fun setWildPin(on: Boolean) = WildPins.setOn(on)
+    /** LEVEL CAP ([LevelCap]): marks party levels past the next boss's top level; [levelCapSupported] = a game with a
+     * NEXT BOSS page read from the ROM. */
+    val levelCapSupported: Boolean get() = false
+    val levelCap: Boolean get() = LevelCap.on
+    fun setLevelCap(on: Boolean) = LevelCap.setOn(on)
 
     /** NUZLOCKE ([Nuzlocke]): [nuzlockeSupported] = a GBA game whose party and battles are read; the switch is per game. */
     val nuzlockeSupported: Boolean get() = false
@@ -365,6 +382,9 @@ interface CompanionSettings {
     /** APP > TIPS ([com.pokedaisy.app.Prefs.tips], ON): a card now and then about a feature the player hasn't found. */
     val tips: Boolean get() = true
     fun setTips(on: Boolean) {}
+    /** APP > RECAP ON START ([Recap]): WHERE WAS I? when a game comes back after a break. */
+    val recapOnStart: Boolean get() = true
+    fun setRecapOnStart(on: Boolean) {}
 
     /** The tip card shows on this companion (it's on a screen of its own, not over the game: Compose state). */
     val showsTips: Boolean get() = false

@@ -29,6 +29,15 @@ PokeDaisy's commits also come from Keegan Whitacre, Thwonp, KewaiiGamer and Sleq
 - **The first desktop host**: `linux/main.c` began as PokeDaisy's SDL host (about 2,200 lines); Ropeaway has since
   written most of it.
 
+### PokeDaisy 1.7's Android features brought to Ropeaway's Android app
+
+Ropeaway's Android app began from PokeDaisy before 1.7. These come from PokeDaisy 1.7.0's own Kotlin
+(`shared/`, `shared-ui/`), with their translations:
+
+- WILD PIN (`WildPin.kt`, `WildPins.kt`, `WildPinUi.kt`, the slots `GuideRom.kt` reads, its GUIDE and HUD buttons).
+- QUICK HATCH (`QuickHatch.kt`, its summary button and setting).
+- SPOILERS (`Spoilers.kt`: what counts as seen, the hidden Pokédex page and the GUIDE's hidden entries).
+
 ### Written for Ropeaway, after PokeDaisy's Android features
 
 These are Ropeaway's C versions of features PokeDaisy's Android app has. Each was written from PokeDaisy's Kotlin
