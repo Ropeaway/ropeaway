@@ -122,6 +122,10 @@ a row and moves on, B goes back a page, and each choice is saved as you make
 it. `SKIP SETUP` on the welcome page leaves it for later. To see it again, open
 `SETTINGS` > `APP` > `RUN SETUP`.
 
+Its pages are drawn in the look you picked, like `SETTINGS`: the page's name
+and what it's for at the top, then its choices in a card. `COMPANION VIEW`
+still shows its picture tiles in the older windows.
+
 ## Customize
 
 `SETTINGS` > `SCREEN` > `CUSTOMIZE` walks you through how Ropeaway looks, one
