@@ -1117,6 +1117,7 @@ static struct settings_view kitView;
 static struct uk_look kitLook;
 static SDL_Texture *kitLogo;
 static int settingsDepth; // inside SETTINGS (its pick-lists draw on the kit too)
+static int setupDepth;    // inside GET STARTED: its pages draw on the kit as SETTINGS does
 static int menu_taps(struct pd_menu *m) {
   int row = -1;
   if (kitHitsFor == m) { // drawn on the kit: its own hits (a press and a release on the same thing)
@@ -8840,7 +8841,7 @@ static int menu_pick_hint(const char *title, const char *hint, const char *const
     }
     companion_canvas();
     pd_menu_draw(&m, &canvas);
-    kitMenu = settingsDepth > 0 && kit_menu_on() ? &m : NULL; // inside SETTINGS: the new looks' kit
+    kitMenu = (settingsDepth > 0 || setupDepth > 0) && kit_menu_on() ? &m : NULL; // inside SETTINGS: the new looks' kit
     bool quit = menu_frame();
     kitMenu = NULL;
     if (quit)
@@ -8894,7 +8895,7 @@ static int menu_pick_keys(const char *title, const char *hint, const char *const
       return tapped;
     companion_canvas();
     pd_menu_draw(&m, &canvas);
-    kitMenu = settingsDepth > 0 && kit_menu_on() ? &m : NULL; // inside SETTINGS: the new looks' kit
+    kitMenu = (settingsDepth > 0 || setupDepth > 0) && kit_menu_on() ? &m : NULL; // inside SETTINGS: the new looks' kit
     bool quit = menu_frame();
     kitMenu = NULL;
     if (quit)
@@ -9468,7 +9469,17 @@ static void setup_mark_done(void) {
 }
 static void customize_screen(void);
 enum { SETUP_WELCOME, SETUP_THEME, SETUP_FOLDERS, SETUP_BUTTONS, SETUP_FULL, SETUP_VIEW, SETUP_DS, SETUP_COLORS, SETUP_LOOK, SETUP_DONE };
+static bool get_started_in(void);
+/* GET STARTED, its pages on the kit in Ropeaway's looks (as SETTINGS draws them). */
 static bool get_started(void) {
+  setupDepth++;
+  kitHitsFor = NULL;
+  bool changed = get_started_in();
+  setupDepth--;
+  kitHitsFor = NULL;
+  return changed;
+}
+static bool get_started_in(void) {
   static const char *const COLOR_ROWS[PD_COLORS] = {"ORIGINAL\tTHE GAME AS MADE", "HANDHELD\tA HANDHELD SCREEN'S TINT",
                                                     "OLED\tTRUE BLACK AROUND IT", "BACKLIT\tA BACKLIT GBA SP",
                                                     "VBA\tTHE OLD PC EMULATORS' COLORS"};
@@ -9514,7 +9525,7 @@ static bool get_started(void) {
       for (int i = 0; i < 3; i++)
         if (st.appTheme == themes[i])
           now = i;
-      snprintf(hint, hintSize, "STEP %d OF %d. How the app looks outside a game. SETTINGS > APP THEME changes it later.",
+      snprintf(hint, hintSize, "Step %d of %d. How the app looks outside a game. Settings > App theme changes it later.",
                number, steps);
       pick = menu_pick_hint("PICK A LOOK", hint, rows, 3, now);
       if (pick < 0)
@@ -9533,7 +9544,7 @@ static bool get_started(void) {
       char count[64];
       snprintf(count, sizeof count, "YOUR FOLDERS\t%d", n);
       const char *rows[] = {"NEXT", "ADD A FOLDER", count};
-      snprintf(hint, hintSize, "STEP %d OF %d. Add the folders that hold your games.", number,
+      snprintf(hint, hintSize, "Step %d of %d. Add the folders that hold your games.", number,
                steps);
       pick = menu_pick_hint("GAME FOLDERS", hint, rows, n ? 3 : 2, 0);
       if (pick < 0)
@@ -9554,9 +9565,9 @@ static bool get_started(void) {
     }
     case SETUP_BUTTONS: {
       static const char *const rows[] = {"NINTENDO\tA ON THE RIGHT", "XBOX\tA AT THE BOTTOM"};
-      snprintf(hint, hintSize, "STEP %d OF %d. Which button is A? LT / RT zoom, L3 is fast-forward and R3 "
+      snprintf(hint, hintSize, "Step %d of %d. Which button is A? LT / RT zoom, L3 is fast-forward and R3 "
                                "switches the view (hold it to pick one): "
-                               "SETTINGS > HOTKEYS changes them.",
+                               "Settings > Hotkeys changes them.",
                number, steps);
       pick = menu_pick_hint("BUTTON LAYOUT", hint, rows, 2, st.buttonLayout == PD_LAYOUT_XBOX ? 1 : 0);
       if (pick < 0)
@@ -9571,7 +9582,7 @@ static bool get_started(void) {
     }
     case SETUP_FULL: {
       static const char *const rows[] = {"WINDOW", "FULLSCREEN"};
-      snprintf(hint, hintSize, "STEP %d OF %d. F11 (or L3 + R3 on a pad) switches it any time.", number, steps);
+      snprintf(hint, hintSize, "Step %d of %d. F11 (or L3 + R3 on a pad) switches it any time.", number, steps);
       pick = menu_pick_hint("FULLSCREEN", hint, rows, 2, fullscreenOn ? 1 : 0);
       if (pick < 0)
         step = SETUP_BUTTONS;
@@ -9611,7 +9622,7 @@ static bool get_started(void) {
       break;
     }
     case SETUP_COLORS: {
-      snprintf(hint, hintSize, "STEP %d OF %d. OLED keeps everything around the game black.", number, steps);
+      snprintf(hint, hintSize, "Step %d of %d. OLED keeps everything around the game black.", number, steps);
       pick = menu_pick_hint("COLORS", hint, COLOR_ROWS, PD_COLORS, st.colors >= 0 && st.colors < PD_COLORS ? st.colors : 0);
       if (pick < 0) {
 #ifdef POCKET_DS
@@ -9631,7 +9642,7 @@ static bool get_started(void) {
     case SETUP_LOOK: {
       // MAKE IT YOURS: CUSTOMIZE now, or later from SETTINGS.
       static const char *const rows[] = {"CUSTOMIZE\tVIEW, COLORS, FONT AND MORE", "SKIP"};
-      snprintf(hint, hintSize, "STEP %d OF %d. Skip this if you like: CUSTOMIZE is in SETTINGS > SCREEN any time.",
+      snprintf(hint, hintSize, "Step %d of %d. Skip this if you like: Customize is in Settings > Screen any time.",
                number, steps);
       pick = menu_pick_hint("MAKE IT YOURS (OPTIONAL)", hint, rows, 2, 0);
       if (pick < 0)
