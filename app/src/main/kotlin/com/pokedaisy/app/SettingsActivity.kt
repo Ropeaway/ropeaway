@@ -2066,21 +2066,32 @@ class SettingsActivity : ComponentActivity() {
                 }
             },
         )
-        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
-            OptionListWindow(m, Modifier.fillMaxWidth()) {
+        // GroupedRows scrolls by itself: it can't sit in a vertically scrolling Column (an infinite height crashes it),
+        // so the saves folder goes in its footer, the way SAVE BACKUPS shows its folder.
+        val ctx = LocalContext.current
+        Column(Modifier.fillMaxWidth()) {
+            OptionListWindow(m, Modifier.fillMaxWidth().weight(1f, fill = false)) {
                 GroupedRows(rows, m, cursor = -1, onClick = { rows[it].onClick() }, footer = {
-                    GbaText(
-                        tr("A save that is already somewhere else (beside the ROM, in this folder or in ALSO LOOK IN) keeps being played right there. Saves the app kept in its own folder move beside their game the next time it starts, and the old copy is kept."),
-                        OptionColors.muted, OptionColors.mutedShadow, small, maxLines = Int.MAX_VALUE,
-                        modifier = Modifier.padding(horizontal = m.u * 8).padding(vertical = m.u * 4),
-                    )
+                    Column(Modifier.padding(horizontal = m.u * 8).padding(top = m.u * 4)) {
+                        GbaText(tr("SAVES FOLDER"), OptionColors.label, OptionColors.labelShadow, m)
+                        GbaText(savesDir.absolutePath, OptionColors.muted, OptionColors.mutedShadow, small, maxLines = 3)
+                        Row(
+                            modifier = Modifier.padding(vertical = m.u * 4),
+                            horizontalArrangement = Arrangement.spacedBy(m.u * 4),
+                        ) {
+                            OptionButton(tk("CHANGE FOLDER"), small, onClick = { pickFolder(pick) })
+                            if (prefs.savesDirOverride != null) {
+                                OptionButton(tk("USE DEFAULT"), small, onClick = { prefs.savesDirOverride = null; folderTick++ })
+                            }
+                            OptionButton(tk("COPY PATH"), small, onClick = { copyPath(ctx, savesDir.absolutePath) })
+                        }
+                        GbaText(
+                            tr("A save that is already somewhere else (beside the ROM, in this folder or in ALSO LOOK IN) keeps being played right there. Saves the app kept in its own folder move beside their game the next time it starts, and the old copy is kept."),
+                            OptionColors.muted, OptionColors.mutedShadow, small, maxLines = Int.MAX_VALUE,
+                            modifier = Modifier.padding(bottom = m.u * 4),
+                        )
+                    }
                 })
-            }
-            FolderSection(tr("SAVES FOLDER"), savesDir, tick, m, small) {
-                OptionButton(tk("CHANGE FOLDER"), small, onClick = { pickFolder(pick) })
-                if (prefs.savesDirOverride != null) {
-                    OptionButton(tk("USE DEFAULT"), small, onClick = { prefs.savesDirOverride = null; folderTick++ })
-                }
             }
         }
     }

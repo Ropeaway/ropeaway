@@ -45,7 +45,7 @@ If PokeDaisy can't write to a game's folder (it needs All files access for that)
 Open Settings > `FOLDERS` > `GAME SAVES`:
 
 - `SAVES GO` picks where a new save goes: `BESIDE THE GAME` (the default) or `SAVES FOLDER`.
-- Under it you'll see the saves folder and the saves in it. `CHANGE FOLDER` picks another folder (and sets `SAVES GO` to `SAVES FOLDER`).
+- Under it is the saves folder. `CHANGE FOLDER` picks another folder (and sets `SAVES GO` to `SAVES FOLDER`).
 - `USE DEFAULT` goes back to PokeDaisy's own folder, `Android/data/com.ropeaway.app/files/saves/`.
 - `COPY PATH` copies the folder's path, handy for a file manager.
 
