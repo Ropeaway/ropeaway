@@ -71,6 +71,24 @@ goes back down to the shelves, then leaves. With a mouse or a touch screen,
 click a cover to pick it and click it again to play, or click a button or a
 slot card. `SELECT`, or `Grid` at the top, switches to `GRID`.
 
+## The game menu
+
+With one of Ropeaway's own looks, the game menu (`SELECT` and `START` held
+together, the controller's Guide button, or Escape) slides in from the right
+as a sheet over the paused game, drawn sharp in the look's own font.
+
+- **At the top**: `Paused`, the game's name and where you are.
+- **Four tiles**: `Resume`, `Party`, `Save state` (with how long ago you last
+  saved one) and `Load state` (how old that state is).
+- **Under them**: `Switch game`, `Fast-forward` and `Full screen` (each shows
+  `On` or `Off`), `Achievements`, `About Ropeaway` and `Back to games`.
+
+Move with the D-pad, press `A` to choose and `B` to go back to the game.
+Saving over a state, loading one and going back to your games ask first on a
+small card in the sheet, with `Cancel` picked so a stray press changes
+nothing. With a mouse or a touch screen, click a tile or a row. The older looks
+keep their pixel menu.
+
 ## Get started
 
 The first time you open Ropeaway with no games yet, `GET STARTED` walks you

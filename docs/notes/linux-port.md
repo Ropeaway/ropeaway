@@ -546,3 +546,9 @@ Theme names and art are the app's own: no console maker's look, marks or sounds.
   built in as C arrays (`ui_fonts.h`, made by CMake). `ui_kit.c` has its own static stb_truetype copy.
 - Headless look: `apptheme=4|5|6` and `libraryview=0` in the scratch DATA's settings.ini, then the usual `--shot`.
   `PD_HOME_SHOTS=<dir> linux-home-screen-test` writes a sample screen in each look.
+- The in-game menu's side sheet (`linux/game_sheet.c`) is the same kit: `run_game` draws it through `present_sheet()`
+  for `menuOpen` 1 (the menu) and 2 / 3 / 5 (its confirms) when `uk_look_is_new(apptheme)`; other looks keep
+  `present_menu`. The sheet's items are `gameMenu`'s indexes (`SHEET_*`), so the old handlers run unchanged. A
+  headless `--shot` on the sheet is read before its present (a read-back after it can be the frame before). A
+  resume-state question (`menuOpen` 6) can be up at start in a scratch DATA: press SELECT + START twice, e.g.
+  `POCKET_KEYS="20:2:6,20:3:6,40:2:6,40:3:6"`. `PD_SHEET_SHOTS=<dir> linux-game-sheet-test` draws every look and size.
