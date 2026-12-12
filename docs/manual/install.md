@@ -21,15 +21,15 @@ Ropeaway isn't on the Play Store. You install it from its GitHub page as an APK 
 
 ## First-time setup
 
-The first time you open Ropeaway with an empty library, it shows `WELCOME TO ROPEAWAY`: six short steps, numbered `1 / 6` to `6 / 6` in the corner. Every step is optional. The button at the bottom right says `SKIP` until you've chosen something, then `NEXT`, and `DONE` on the last step. `BACK` goes to the previous step.
+The first time you open Ropeaway with an empty library, it walks you through five short steps, drawn in the look you pick in the first one. Each page has its title at the top, a line under it saying which step it is (`Step 2 of 5.`) and what it's for, and its choices in a card. Every step is optional. The button at the bottom right says `Skip` until you've chosen something, then `Next`, and `Done` on the last step. `Back` at the bottom left goes to the previous step.
 
 Everything you pick here can be changed later in Settings, so don't overthink it.
 
 ### Step 1: pick a look
 
-How Ropeaway looks outside a game, the same choice as on Windows: `STICKER`, `HANDHELD` or `NIGHT TRAIL`. Each is shown as a small card drawn in it; tap one and the rest of setup wears it. The library then opens on `HOME` ([Your game library](library.md#home)). `THEME` in Settings changes it later.
+How Ropeaway looks outside a game, the same choice as on Windows: `Sticker` (cream, sage and ink), `Handheld` (a purple shell round a green screen) or `Night trail` (dim and warm, for the dark). Tap one and the page changes to it at once; the rest of setup wears it. The library then opens on `HOME` ([Your game library](library.md#home)). `THEME` in Settings changes it later.
 
-![Setup's first step: PICK A LOOK, with small cards for STICKER, HANDHELD and NIGHT TRAIL](shots/setup-look.png "Step 1: pick a look")
+![Setup's first step: PICK A LOOK, with rows for Sticker, Handheld and Night trail](shots/setup-look.png "Step 1: pick a look")
 
 ### Step 2: your ROMs folders
 
