@@ -1,0 +1,208 @@
+# Game info: what Home's card says about a game (its synopsis, region, tags), shipped inside the app so it works
+# offline. scripts/gen_game_info.py turns this file into linux/game_info_gen.h (and later the Android app's data).
+#
+# One [[game]] per game. A game in the library is matched by its name as the list shows it, made plain: lower
+# case, letters and digits only, a leading "pokemon" dropped ("Pokémon Radical Red" -> "radicalred"). `names` lists
+# every plain name that means this game; `sha1` (optional) lists whole-ROM SHA-1s for later exact matching.
+#
+# Fields:
+#   id          lower snake case, unique
+#   title       the game's name without "Pokémon"
+#   names       plain names that match it (see above)
+#   kind        "original" | "romhack" | "fan game"
+#   system      "GBA" | "GB" | "GBC" | "NDS" | "3DS" | "PC"
+#   base        the game it's built on (romhacks), "" for an original
+#   region      where it's set
+#   author      who made it ("" for an original)
+#   version     the newest version this entry describes ("" when it doesn't matter)
+#   status      "Complete" | "Beta" | "Demo"
+#   difficulty  "Vanilla" | "Harder" | "Hardcore"
+#   creatures   "Realmon" (only official ones) | "Fakemon" (all new) | "Mixed"
+#   tags        from the tag list: QoL, New story, New region, Big dex, Open world, Vanilla+, Gen-up mechanics,
+#               Nuzlocke-friendly, Roguelite, Short, Long, Anime story
+#   synopsis    2 or 3 sentences in our own words. No creature, move or item names.
+#   sources     where the facts came from
+#   checked     when they were last checked (YYYY-MM-DD)
+#
+# Writing rules: our own words, never copied from a hack's page; plain English, no dashes standing in for commas;
+# no creature, move or item names (the same rule as the manual).
+
+[[game]]
+id = "emerald"
+title = "Emerald"
+names = ["emerald", "emeraldversion"]
+kind = "original"
+system = "GBA"
+base = ""
+region = "Hoenn"
+author = ""
+version = ""
+status = "Complete"
+difficulty = "Vanilla"
+creatures = "Realmon"
+tags = ["Long"]
+synopsis = "The third generation's definitive release. You cross a warm southern region of islands, deserts and sea routes, stop two rival teams from reshaping land and ocean, then take on the Battle Frontier."
+sources = ["https://bulbapedia.bulbagarden.net/wiki/Pok%C3%A9mon_Emerald_Version"]
+checked = "2026-12-12"
+
+[[game]]
+id = "firered"
+title = "FireRed"
+names = ["firered", "fireredversion", "leafgreen", "leafgreenversion"]
+kind = "original"
+system = "GBA"
+base = ""
+region = "Kanto and the Sevii Islands"
+author = ""
+version = ""
+status = "Complete"
+difficulty = "Vanilla"
+creatures = "Realmon"
+tags = []
+synopsis = "A remake of the very first adventure. You set out from a quiet town with your first partner, collect eight badges, break up a criminal gang, and after the league sail to a chain of islands with a story of their own."
+sources = ["https://bulbapedia.bulbagarden.net/wiki/Pok%C3%A9mon_FireRed_and_LeafGreen_Versions"]
+checked = "2026-12-12"
+
+[[game]]
+id = "radical_red"
+title = "Radical Red"
+names = ["radicalred"]
+kind = "romhack"
+system = "GBA"
+base = "FireRed"
+region = "Kanto"
+author = "soupercell"
+version = "4.1"
+status = "Complete"
+difficulty = "Hardcore"
+creatures = "Realmon"
+tags = ["QoL", "Big dex", "Gen-up mechanics", "Nuzlocke-friendly"]
+synopsis = "A familiar journey rebuilt as a hard test of team building. Every leader and rival fights with competitive teams, while the game removes the grind with quick training tools, modern mechanics and creatures from every generation."
+sources = ["https://www.pokecommunity.com/threads/pok%C3%A9mon-radical-red-v4-1.437688/"]
+checked = "2026-12-12"
+
+[[game]]
+id = "unbound"
+title = "Unbound"
+names = ["unbound"]
+kind = "romhack"
+system = "GBA"
+base = "FireRed"
+region = "Borrius"
+author = "Skeli"
+version = "2.1"
+status = "Complete"
+difficulty = "Harder"
+creatures = "Realmon"
+tags = ["New region", "New story", "Big dex", "QoL", "Gen-up mechanics", "Long"]
+synopsis = "A long adventure across Borrius, a whole new region with its own legends and a dark organisation to unravel. You choose how hard it plays, and it brings in raid battles, missions and a huge pool of creatures from later generations."
+sources = ["https://www.pokecommunity.com/threads/pokemon-unbound-completed.382178/"]
+checked = "2026-12-12"
+
+[[game]]
+id = "emerald_rogue"
+title = "Emerald Rogue"
+names = ["emeraldrogue", "rogue"]
+kind = "romhack"
+system = "GBA"
+base = "Emerald"
+region = "Hoenn"
+author = "Pokabbie"
+version = "2.0"
+status = "Complete"
+difficulty = "Harder"
+creatures = "Realmon"
+tags = ["Roguelite", "Short", "Gen-up mechanics"]
+synopsis = "Hoenn turned into a run based challenge. Each run sends you through random routes and gyms with a fresh team, and a hub town between runs grows as you unlock new options."
+sources = ["https://www.pokecommunity.com/threads/pokemon-emerald-rogue.479406/"]
+checked = "2026-12-12"
+
+[[game]]
+id = "elite_redux"
+title = "Elite Redux"
+names = ["eliteredux"]
+kind = "romhack"
+system = "GBA"
+base = "Emerald"
+region = "Hoenn"
+author = "the Elite Redux team"
+version = "2.1"
+status = "Complete"
+difficulty = "Hardcore"
+creatures = "Realmon"
+tags = ["Big dex", "Gen-up mechanics", "QoL", "Nuzlocke-friendly"]
+synopsis = "A difficulty remix of Hoenn in which every creature carries several abilities at once. Trainers plan around that, so battles play more like puzzles, and the game adds modern conveniences to keep the focus on fighting."
+sources = ["https://www.pokecommunity.com/threads/499227/"]
+checked = "2026-12-12"
+
+[[game]]
+id = "gaia"
+title = "Gaia"
+names = ["gaia", "gaiaversion"]
+kind = "romhack"
+system = "GBA"
+base = "FireRed"
+region = "Orbtus"
+author = "Spherical Ice"
+version = "3.2"
+status = "Complete"
+difficulty = "Harder"
+creatures = "Realmon"
+tags = ["New region", "New story", "Gen-up mechanics"]
+synopsis = "A complete story set in Orbtus, a new region drawn from scratch. You follow a mystery tied to the planet's own spirit, meet creatures from later generations and use battle mechanics the original carts never had."
+sources = ["https://www.pokecommunity.com/threads/pok%C3%A9mon-gaia-version.326118/"]
+checked = "2026-12-12"
+
+[[game]]
+id = "glazed"
+title = "Glazed"
+names = ["glazed"]
+kind = "romhack"
+system = "GBA"
+base = "Emerald"
+region = "Tunod"
+author = "Gamer2020"
+version = ""
+status = "Beta"
+difficulty = "Vanilla"
+creatures = "Realmon"
+tags = ["New region", "New story", "Big dex", "Long"]
+synopsis = "A journey through Tunod, a new region, followed by trips to several older ones. It mixes creatures from many generations into one long adventure with a large world to roam."
+sources = ["https://gamebrew.org/wiki/Pokemon_Glazed_GBA"]
+checked = "2026-12-12"
+
+[[game]]
+id = "ash_gray"
+title = "Ash Gray"
+names = ["ashgray", "ashgrey"]
+kind = "romhack"
+system = "GBA"
+base = "FireRed"
+region = "Kanto"
+author = "metapod23"
+version = "4.5.3"
+status = "Beta"
+difficulty = "Vanilla"
+creatures = "Realmon"
+tags = ["Anime story", "New story"]
+synopsis = "Kanto told the way the first season of the cartoon told it. You replay its episodes one by one, with the show's scenes, friends and rivals, and a partner who won't stay in its ball."
+sources = ["https://www.pokecommunity.com/threads/pokemon-ashgray-walkthrough.287848/"]
+checked = "2026-12-12"
+
+[[game]]
+id = "liquid_crystal"
+title = "Liquid Crystal"
+names = ["liquidcrystal"]
+kind = "romhack"
+system = "GBA"
+base = "FireRed"
+region = "Johto and Kanto"
+author = "linkandzelda"
+version = ""
+status = "Beta"
+difficulty = "Vanilla"
+creatures = "Realmon"
+tags = ["Vanilla+"]
+synopsis = "The second generation's story remade in the third generation's look. You travel Johto with the time of day and the original's events, then head east to see what changed in Kanto."
+sources = ["https://bulbapedia.bulbagarden.net/wiki/Pok%C3%A9mon_Liquid_Crystal"]
+checked = "2026-12-12"
