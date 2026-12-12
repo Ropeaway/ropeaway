@@ -31,11 +31,8 @@ on:
 
 ### `desktop-release.yml`
 
-```yaml
-on:
-  push:
-    branches: [main]
-```
+Nothing to restore: since ONE VERSION (2026-12-12) Ropeaway releases come from `release-all.yml`, run by hand
+with the Android app, and this one is called by it (or run by hand for the bridge only).
 
 ### `libretro.yml`
 
@@ -96,12 +93,7 @@ on:
 
 ### `release.yml`
 
-```yaml
-on:
-  push:
-    tags: ['v*']
-
-```
+Nothing to restore: since ONE VERSION (2026-12-12) it is only called by `release-all.yml`, run by hand.
 
 ### `upstream-watch.yml`
 

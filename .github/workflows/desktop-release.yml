@@ -15,17 +15,27 @@ name: Desktop release
 # not tested yet.
 # PAUSED 2026-12-04: Actions billing failed, so this runs only by hand. The removed triggers are in
 # .github/CI-PAUSED.md; local equivalent: scripts/ci-local.sh.
+# ONE VERSION (2026-12-12): Ropeaway's Windows / Linux and Android releases share one number and go out together.
+# release-all.yml calls this with `version` (read from the repo's VERSION file) to build the zips; it publishes
+# them beside the APK itself. Run by hand, this cuts only the bridge release: a desktop-only Ropeaway release
+# would give the two apps different numbers again.
 on:
+  workflow_call:
+    inputs:
+      version:
+        description: "The joint version (VERSION): build the zips under it, release-all.yml publishes them"
+        type: string
+        required: true
   workflow_dispatch:
     inputs:
       bridge:
-        description: "Cut the desktop-v bridge release (old names) instead of a Ropeaway release"
+        description: "Cut the desktop-v bridge release (old names). Ropeaway releases come from the Release (Windows, Linux, Android) workflow"
         type: boolean
         default: false
 permissions:
   contents: read
 concurrency:
-  group: desktop-release
+  group: desktop-release-${{ inputs.version || 'bridge' }}
   cancel-in-progress: false
 jobs:
   plan:
@@ -42,7 +52,12 @@ jobs:
         id: v
         env:
           BRIDGE: ${{ inputs.bridge }}
+          JOINT: ${{ inputs.version }}
         run: |
+          if [ -z "$JOINT" ] && [ "$BRIDGE" != true ]; then
+            echo "::error::Ropeaway releases go out with Android under one version: run the 'Release (Windows, Linux, Android)' workflow (release-all.yml). By hand this cuts only the bridge."
+            exit 1
+          fi
           legacy=$(git tag --list 'desktop-v*' --sort=-v:refname | head -1)
           last=$(git tag --list 'ropeaway-v*' --sort=-v:refname | head -1)
           if [ "$BRIDGE" = true ]; then
@@ -69,12 +84,13 @@ jobs:
           grep -q '^BREAKING CHANGE' "$RUNNER_TEMP/log.txt" && bump=major
           [ $bump = none ] && grep -Eq '^feat(\([^)]*\))?:' "$RUNNER_TEMP/subjects.txt" && bump=minor
           [ $bump = none ] && grep -Eq '^(fix|perf)(\([^)]*\))?:' "$RUNNER_TEMP/subjects.txt" && bump=patch
-          if [ $bump = none ]; then
+          if [ -n "$JOINT" ]; then
+            next="$JOINT"   # release-all.yml checked it against VERSION and every earlier tag
+          elif [ $bump = none ]; then
             echo "Nothing to release in $range."
             echo "release=false" >> "$GITHUB_OUTPUT"
             exit 0
-          fi
-          if [ -z "$cur" ]; then
+          elif [ -z "$cur" ]; then
             next=0.1.0
           else
             IFS=. read -r ma mi pa <<< "$cur"
@@ -100,6 +116,10 @@ jobs:
             echo "Download \`Ropeaway-$next-windows-x86_64.zip\` for Windows, unzip it and run Ropeaway. Your DATA folder (settings, saves, states, ROMs) is never in the zip, so an update keeps it."
             echo
             echo "\`Ropeaway-$next-linux-x86_64.zip\` is the Linux build. It isn't tested yet: try it only if you don't mind rough edges."
+            if [ -n "$JOINT" ]; then
+              echo
+              echo "The Android app of the same version is \`Ropeaway-$next.apk\`, on the \`android-v$next\` release."
+            fi
           } > notes.md
           cat notes.md
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -174,7 +194,8 @@ jobs:
           if-no-files-found: error
   publish:
     needs: [plan, windows, linux]
-    if: ${{ !cancelled() && needs.windows.result == 'success' && (needs.linux.result == 'success' || needs.linux.result == 'skipped') }}
+    # A joint release is published by release-all.yml, with the APK, once every platform has built.
+    if: ${{ !cancelled() && !inputs.version && needs.windows.result == 'success' && (needs.linux.result == 'success' || needs.linux.result == 'skipped') }}
     runs-on: ubuntu-latest
     permissions:
       contents: write

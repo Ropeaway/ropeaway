@@ -21,9 +21,10 @@ export MON_ICONS
         check gamedata stress test-roms test-quick version bump release-apk symbols release release-local \
         rom-support rom-identify rom-checklist
 
-# versionName / versionCode, read from app/build.gradle.kts.
-VERSION      := $(shell sed -n 's/^ *versionName = "\(.*\)"/\1/p' app/build.gradle.kts)
-VERSION_CODE := $(shell sed -n 's/^ *versionCode = \([0-9]*\)/\1/p' app/build.gradle.kts)
+# ONE VERSION: VERSION is the number of the Android app and the Windows / Linux program alike (app/build.gradle.kts
+# reads it, versionCode is made from it), released together by release-all.yml.
+VERSION      := $(shell tr -d '[:space:]' < VERSION)
+VERSION_CODE := $(shell echo "$(VERSION)" | sed 's/-.*//' | awk -F. '{print $$1*1000000 + $$2*10000 + $$3*100 + $$4}')
 RELEASE_APK  := dist/Ropeaway-$(VERSION).apk
 ROM_AGENT_VENV := $(HOME)/.cache/pokedaisy-rom-agent/venv
 
@@ -91,15 +92,12 @@ test-roms: ## Unit tests with real ROMs too: ROM_DIR=<folder of your own dumps> 
 
 ##@ Releasing (docs/RELEASING.md)
 
-version: ## Print the app's versionName / versionCode
+version: ## Print the joint version (VERSION) and the Android versionCode made from it
 	@echo "$(VERSION) (code $(VERSION_CODE))"
 
-bump: ## Set versionName to V=<x.y.z> and versionCode + 1
-	@test -n "$(V)" || { echo "usage: make bump V=1.2.0"; exit 1; }
-	sed -i.bak -e 's/^\( *versionName = \)".*"/\1"$(V)"/' \
-	    -e 's/^\( *versionCode = \)[0-9]*/\1$(shell echo $$(($(VERSION_CODE) + 1)))/' app/build.gradle.kts
-	rm -f app/build.gradle.kts.bak
-	@$(MAKE) --no-print-directory version
+bump: ## Set the joint VERSION to V=<x.y.z> (or V=next) with a WHAT'S NEW draft to trim
+	@test -n "$(V)" || { echo "usage: make bump V=0.4.0   (or V=next: picked from the commits since the last release)"; exit 1; }
+	python3 scripts/bump_version.py $(if $(filter next,$(V)),--next,$(V))
 
 release-apk: ## Signed release APK (arm64) -> dist/PokeDaisy-<version>.apk (needs keystore.properties)
 	@test -f keystore.properties || { echo "keystore.properties is missing: release builds would be unsigned"; exit 1; }
@@ -113,17 +111,16 @@ symbols: ## Upload the release build's native symbols to Crashlytics (after rele
 	@test -f app/google-services.json || { echo "needs app/google-services.json"; exit 1; }
 	./gradlew :app:uploadCrashlyticsSymbolFileRelease
 
-release: ## Tag v<version> on an up-to-date main and push it: the Release workflow tests, builds and publishes
+release: ## Release VERSION for Windows, Linux and Android together (runs release-all.yml on main)
 	@test "$$(git rev-parse --abbrev-ref HEAD)" = main || { echo "release from main"; exit 1; }
 	@test -z "$$(git status --porcelain)" || { echo "the working tree isn't clean"; exit 1; }
 	git fetch origin main --tags
 	@test "$$(git rev-parse HEAD)" = "$$(git rev-parse origin/main)" || { echo "main isn't the same as origin/main"; exit 1; }
-	@! git rev-parse -q --verify "refs/tags/android-v$(VERSION)" >/dev/null || { echo "android-v$(VERSION) is already tagged: make bump V=... first"; exit 1; }
-	git tag -a "android-v$(VERSION)" -m "Ropeaway $(VERSION)"
-	git push origin "android-v$(VERSION)"
-	@echo ">> pushed android-v$(VERSION): follow it in the repo's Actions tab (Release workflow); it ends with a draft release to publish"
+	@! git rev-parse -q --verify "refs/tags/android-v$(VERSION)" >/dev/null || { echo "$(VERSION) is already released: make bump V=... first (in a PR)"; exit 1; }
+	gh workflow run release-all.yml --ref main
+	@echo ">> started 'Release (Windows, Linux, Android)' for $(VERSION): it publishes ropeaway-v$(VERSION) and android-v$(VERSION) together"
 
-release-local: release-apk symbols ## Without CI: build, upload symbols, tag and put up a draft release with the gh CLI
+release-local: release-apk symbols ## Without CI: the APK of VERSION as a draft (put the same version's desktop zips beside it)
 	@command -v gh >/dev/null || { echo "needs the GitHub CLI (gh)"; exit 1; }
 	git tag -a "android-v$(VERSION)" -m "Ropeaway $(VERSION)"
 	git push origin "android-v$(VERSION)"
