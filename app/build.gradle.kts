@@ -96,6 +96,10 @@ android {
                 // mGBA core is C-only, but keep a real STL around in case a
                 // transitive piece needs it; it's cheap.
                 arguments += "-DANDROID_STL=c++_shared"
+                // CI's release builds reuse the emulator cores' objects through ccache (release.yml, android-cache.yml).
+                if (System.getenv("ANDROID_CCACHE") != null) {
+                    arguments += listOf("-DCMAKE_C_COMPILER_LAUNCHER=ccache", "-DCMAKE_CXX_COMPILER_LAUNCHER=ccache")
+                }
                 cFlags += "-O2"
                 // melonDS (the DS core) is C++: unoptimised, a DS game runs far below full speed even in debug builds.
                 cppFlags += "-O2"
