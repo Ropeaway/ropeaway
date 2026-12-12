@@ -67,6 +67,7 @@ import com.pokedaisy.app.companion.data.displayName
 import com.pokedaisy.app.companion.ui.CompanionScreen
 import com.pokedaisy.app.companion.ui.GameStatusBar
 import java.io.File
+import com.pokedaisy.app.companion.ui.look.SheetItem
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
@@ -4185,6 +4186,8 @@ class PokeDaisyActivity : Activity() {
                     onWindow = { battlePicking.value = it },
                 )
                 com.pokedaisy.app.companion.ui.QuickMenu(quickMenu, snap, quickActions, quickShown.value, hudStyle.value.look)
+                // The GAME menu's side sheet (Ropeaway's looks), over the game and its HUD.
+                GameSheetLayer()
                 // Co-op joined battles: the join prompt, the waits, the notices - over the game, HUD on or off.
                 com.pokedaisy.app.companion.ui.CoopBattleOverlays(coopOverlay)
                 CoopLockLayer()
@@ -4567,6 +4570,7 @@ class PokeDaisyActivity : Activity() {
         // and the join prompt would time out unanswered.
         coopOverlayTakes(event)?.let { return it }
         menuKeyTakes(event)?.let { return it }
+        sheetTakes(event)?.let { return it }
         quickMenuTakes(event)?.let { return it }
         dsBattleTakes(event)?.let { return it }
         if (hotkeyTakes(event.keyCode, down)) return true
@@ -4863,14 +4867,18 @@ class PokeDaisyActivity : Activity() {
     }
 
     override fun onKeyLongPress(keyCode: Int, event: KeyEvent): Boolean {
-        if (keyCode == KeyEvent.KEYCODE_BACK) { exitGame(); return true }
+        // Held BACK: with a Ropeaway look, the GAME menu's side sheet (its Back to games leaves); else straight out.
+        if (keyCode == KeyEvent.KEYCODE_BACK) { if (ropeLook() != null && !sheetOpen.value) openSheet() else if (!sheetOpen.value) exitGame(); return true }
         return super.onKeyLongPress(keyCode, event)
     }
 
     override fun onKeyUp(keyCode: Int, event: KeyEvent): Boolean {
         if (keyCode == KeyEvent.KEYCODE_BACK) {
             // Not after a hold (that's canceled) - the long press already left.
-            if (event.isTracking && !event.isCanceled) companionBackTap()
+            if (event.isTracking && !event.isCanceled) {
+                // The side sheet: BACK closes its question, else the sheet.
+                if (sheetOpen.value) { if (sheetAsk.value != null) sheetAsk.value = null else closeSheet() } else companionBackTap()
+            }
             return true
         }
         return super.onKeyUp(keyCode, event)
@@ -5337,6 +5345,130 @@ class PokeDaisyActivity : Activity() {
      * Leaves the game. Opened by a frontend, the whole task goes, so the
      * frontend comes back rather than a library left underneath from earlier.
      */
+    // ---- The GAME menu as a side sheet (Ropeaway's looks; the desktop's in-game menu): held BACK opens it. ----
+    private val sheetOpen = androidx.compose.runtime.mutableStateOf(false)
+    private val sheetSel = androidx.compose.runtime.mutableStateOf(com.pokedaisy.app.companion.ui.look.SheetItem.RESUME)
+    /** The item whose question is up (save over / load / leave), null: none; [sheetAskSel] 0 Cancel, 1 Yes. */
+    private val sheetAsk = androidx.compose.runtime.mutableStateOf<com.pokedaisy.app.companion.ui.look.SheetItem?>(null)
+    private val sheetAskSel = androidx.compose.runtime.mutableIntStateOf(0)
+    /** A controller moved the sheet's focus: its ring shows (touch alone shows none). */
+    private val sheetPad = androidx.compose.runtime.mutableStateOf(false)
+    private val sheetTick = androidx.compose.runtime.mutableIntStateOf(0)
+
+    private fun ropeLook(): com.pokedaisy.app.companion.ui.look.RopeLook? =
+        com.pokedaisy.app.companion.ui.look.RopeLook.of(Prefs(this).appTheme)
+
+    private fun openSheet() {
+        sheetSel.value = com.pokedaisy.app.companion.ui.look.SheetItem.RESUME
+        sheetAsk.value = null
+        sheetPad.value = false
+        sheetOpen.value = true
+        if (::engine.isInitialized) engine.menuHeld = true
+    }
+
+    private fun closeSheet() {
+        sheetOpen.value = false
+        sheetAsk.value = null
+        if (::engine.isInitialized) engine.menuHeld = false
+    }
+
+    private fun stateFileNow(): File? = if (::engine.isInitialized) states?.stateFile(engine.currentSlot) else null
+
+    /** "12 min ago" for the state in the current slot, null for none. */
+    private fun stateAge(): String? {
+        val f = stateFileNow()?.takeIf { it.isFile } ?: return null
+        val min = (System.currentTimeMillis() - f.lastModified()).coerceAtLeast(0) / 60_000
+        return when {
+            min < 1 -> "just now"
+            min < 60 -> "$min min ago"
+            min < 48 * 60 -> "${min / 60} h ago"
+            else -> "${min / (60 * 24)} days ago"
+        }
+    }
+
+    private fun sheetPick(item: com.pokedaisy.app.companion.ui.look.SheetItem) {
+        sheetSel.value = item
+        val ask = com.pokedaisy.app.companion.ui.look.sheetAsk(item, stateFileNow()?.isFile == true)
+        if (ask != null && sheetAsk.value == null && (item == SheetItem.QUIT || item == SheetItem.SAVE || item == SheetItem.LOAD)) {
+            sheetAsk.value = item
+            sheetAskSel.intValue = 0 // Cancel first
+            return
+        }
+        sheetDo(item)
+    }
+
+    private fun sheetDo(item: com.pokedaisy.app.companion.ui.look.SheetItem) {
+        sheetAsk.value = null
+        when (item) {
+            SheetItem.RESUME -> closeSheet()
+            SheetItem.PARTY -> { closeSheet(); reopenCompanion() }
+            SheetItem.SAVE -> if (!coopRefuses()) { engine.requestSaveState(engine.currentSlot); closeSheet() }
+            SheetItem.LOAD -> when {
+                stateFileNow()?.isFile != true -> Toast.makeText(this, tr("Slot {0}: nothing to load", engine.currentSlot), Toast.LENGTH_SHORT).show()
+                !coopRefuses() -> { engine.requestLoadState(engine.currentSlot); closeSheet() }
+            }
+            SheetItem.FAST -> { engine.toggleFastForward(); sheetTick.intValue++ }
+            SheetItem.QUIT -> { closeSheet(); exitGame() }
+        }
+    }
+
+    /** A controller on the sheet: the D-pad moves, A picks, B goes back (the question, else the game). */
+    private fun sheetTakes(event: KeyEvent): Boolean? {
+        if (!sheetOpen.value) return null
+        val code = event.keyCode
+        if (code == KeyEvent.KEYCODE_BACK) return null // onKeyUp: a tap closes
+        if (event.action != KeyEvent.ACTION_DOWN) return true
+        val asking = sheetAsk.value
+        fun move(dx: Int, dy: Int) {
+            sheetPad.value = true
+            if (asking != null) { if (dx != 0) sheetAskSel.intValue = if (dx > 0) 1 else 0 }
+            else sheetSel.value = com.pokedaisy.app.companion.ui.look.sheetMove(sheetSel.value, dx, dy)
+        }
+        when (code) {
+            KeyEvent.KEYCODE_DPAD_UP -> move(0, -1)
+            KeyEvent.KEYCODE_DPAD_DOWN -> move(0, 1)
+            KeyEvent.KEYCODE_DPAD_LEFT -> move(-1, 0)
+            KeyEvent.KEYCODE_DPAD_RIGHT -> move(1, 0)
+            KeyEvent.KEYCODE_BUTTON_A, KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER -> {
+                if (event.repeatCount == 0) {
+                    if (asking != null) { if (sheetAskSel.intValue == 1) sheetDo(asking) else sheetAsk.value = null }
+                    else sheetPick(sheetSel.value)
+                }
+            }
+            KeyEvent.KEYCODE_BUTTON_B, KeyEvent.KEYCODE_ESCAPE -> if (event.repeatCount == 0) {
+                if (asking != null) sheetAsk.value = null else closeSheet()
+            }
+            KeyEvent.KEYCODE_BUTTON_START -> if (event.repeatCount == 0 && asking == null) closeSheet()
+        }
+        return true
+    }
+
+    @androidx.compose.runtime.Composable
+    private fun GameSheetLayer() {
+        if (!sheetOpen.value) return
+        val look = androidx.compose.runtime.remember { ropeLook() } ?: return
+        @Suppress("UNUSED_VARIABLE") val tick = sheetTick.intValue
+        val r = rom
+        val name = androidx.compose.runtime.remember(r) { r?.let { GameTitles.label(this, Prefs(this), it) }.orEmpty() }
+        val age = stateAge()
+        val asking = sheetAsk.value
+        com.pokedaisy.app.companion.ui.look.GameSheet(
+            look, com.pokedaisy.app.companion.ui.theme.DarkMode.on,
+            com.pokedaisy.app.companion.ui.look.GameSheetModel(
+                title = name,
+                saveSub = age?.let { "Saved $it" } ?: "None yet",
+                loadSub = age?.let { "From $it" } ?: "None yet",
+                fast = ::engine.isInitialized && engine.fastForwardToggled,
+                selected = if (sheetPad.value) sheetSel.value else null,
+                ask = asking?.let { com.pokedaisy.app.companion.ui.look.sheetAsk(it, true) },
+                askSelected = sheetAskSel.intValue,
+            ),
+            onItem = { sheetPick(it) },
+            onAnswer = { yes -> val a = sheetAsk.value; if (yes && a != null) sheetDo(a) else sheetAsk.value = null },
+            onDismiss = { if (sheetAsk.value != null) sheetAsk.value = null else closeSheet() },
+        )
+    }
+
     private fun exitGame() {
         if (fromFrontend) finishAndRemoveTask() else finish()
     }

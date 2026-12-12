@@ -234,6 +234,8 @@ class EmulatorEngine(
 
     /** The game's own audio is paused this frame (FF with a STEADY clip or none yet, slow-mo, rewind, a held frame). */
     @Volatile var gameAudioPaused = false
+    /** The in-game side sheet is open (Ropeaway looks): the game holds, as for co-op, its last picture kept. */
+    @Volatile var menuHeld = false
     /** SMART: 1x while a menu screen or the region map is up ([FfMenuWatch], [RegionMapWatch]) - not a shop's ([ShopWatch]). */
     @Volatile var ffMode = FfMode.SMART
 
@@ -1114,7 +1116,7 @@ class EmulatorEngine(
             while (running) {
                 val frameStart = System.nanoTime()
                 if (rewindHeld && !rewindAllowed(CoopGuards.statesBlocked)) rewindHeld = false
-                if (loopAction(CoopGuards.held, !running, pendingSave >= 0) != LoopAction.RUN) {
+                if (loopAction(CoopGuards.held || menuHeld, !running, pendingSave >= 0) != LoopAction.RUN) {
                     wasHeld = true
                     // Co-op holds the game: no frame, the last picture stays; saves, suspend, sleep and stop still served.
                     gameAudioPaused = true

@@ -1,0 +1,45 @@
+package com.pokedaisy.app.companion.ui.look
+
+/** One game's GAME INFO (gamedata/info/games.toml, the same entries the desktop's linux/game_info.c reads). */
+data class RopeGameInfo(
+    val id: String,
+    val title: String,
+    val kind: String,
+    val system: String,
+    val base: String,
+    val region: String,
+    val author: String,
+    val version: String,
+    val status: String,
+    val difficulty: String,
+    val creatures: String,
+    val synopsis: String,
+    val checked: String,
+    val names: List<String>,
+    val tags: List<String>,
+) {
+    companion object {
+        /** A name as the entries list it: lower case letters and digits only, é as e, a leading "pokemon" dropped;
+         * anything in brackets (a version, a region tag) goes first, as a ROM's display name often carries one. */
+        fun plain(name: String): String {
+            val bare = name.replace(Regex("""\([^)]*\)|\[[^\]]*\]"""), " ")
+            val sb = StringBuilder()
+            for (ch in bare) {
+                when (ch) {
+                    in 'a'..'z', in '0'..'9' -> sb.append(ch)
+                    in 'A'..'Z' -> sb.append(ch.lowercaseChar())
+                    'é', 'É' -> sb.append('e')
+                }
+            }
+            val s = sb.toString()
+            return if (s.startsWith("pokemon") && s.length > 7) s.substring(7) else s
+        }
+
+        /** The entry for a game shown as [name], or null. */
+        fun find(name: String): RopeGameInfo? {
+            val p = plain(name)
+            if (p.isEmpty()) return null
+            return GAME_INFO.firstOrNull { p in it.names }
+        }
+    }
+}

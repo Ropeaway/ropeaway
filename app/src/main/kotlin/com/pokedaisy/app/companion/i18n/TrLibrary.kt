@@ -202,6 +202,17 @@ internal val trLibrary: Map<String, Tr> = mapOf(
     "Slot {0} (used)" to Tr(ja = "スロット {0} (しようちゅう)", fr = "Emplacement {0} (utilisé)", de = "Slot {0} (belegt)", it = "Slot {0} (usato)", es = "Ranura {0} (usada)", br = "Espaço {0} (usado)", pt = "Espaço {0} (usado)", ko = "슬롯 {0} (사용 중)"),
     "Slot {0} (empty)" to Tr(ja = "スロット {0} (から)", fr = "Emplacement {0} (vide)", de = "Slot {0} (leer)", it = "Slot {0} (vuoto)", es = "Ranura {0} (vacía)", br = "Espaço {0} (vazio)", pt = "Espaço {0} (vazio)", ko = "슬롯 {0} (비어 있음)"),
     // First-time setup
+    "PICK A LOOK" to Tr(ja = "みためを えらぶ", fr = "CHOISIS UN STYLE", de = "WÄHLE EINEN LOOK", it = "SCEGLI UNO STILE", es = "ELIGE UN ESTILO", br = "ESCOLHA UM VISUAL", pt = "ESCOLHE UM VISUAL", ko = "모양 고르기"),
+    "Step {0} of {1}. How the app looks outside a game. SETTINGS > THEME changes it later." to Tr(
+        ja = "ステップ {0}/{1}。ゲームの外での アプリの みため。あとで SETTINGS > THEME で かえられます。",
+        fr = "Étape {0} sur {1}. L'apparence de l'appli hors du jeu. SETTINGS > THEME la change plus tard.",
+        de = "Schritt {0} von {1}. So sieht die App außerhalb eines Spiels aus. SETTINGS > THEME ändert es später.",
+        it = "Passo {0} di {1}. Come appare l'app fuori dal gioco. SETTINGS > THEME lo cambia in seguito.",
+        es = "Paso {0} de {1}. Cómo se ve la app fuera del juego. SETTINGS > THEME lo cambia después.",
+        br = "Etapa {0} de {1}. Como o app fica fora do jogo. SETTINGS > THEME muda isso depois.",
+        pt = "Passo {0} de {1}. Como a app fica fora do jogo. SETTINGS > THEME muda isto depois.",
+        ko = "{0}/{1}단계. 게임 밖에서 앱이 보이는 모습이에요. 나중에 SETTINGS > THEME에서 바꿀 수 있어요.",
+    ),
     "WELCOME TO ROPEAWAY" to Tr(ja = "ROPEAWAYへ ようこそ", fr = "BIENVENUE DANS ROPEAWAY", de = "WILLKOMMEN BEI ROPEAWAY", it = "BENVENUTO IN ROPEAWAY", es = "BIENVENIDO A ROPEAWAY", br = "BEM-VINDO AO ROPEAWAY", pt = "BEM-VINDO AO ROPEAWAY", ko = "Ropeaway에 오신 걸 환영해요"),
     "SKIP" to Tr(ja = "スキップ", fr = "PASSER", de = "ÜBERSPRINGEN", it = "SALTA", es = "OMITIR", br = "PULAR", pt = "SALTAR", ko = "건너뛰기"),
     "DONE" to Tr(ja = "おわり", fr = "TERMINÉ", de = "FERTIG", it = "FINE", es = "LISTO", br = "PRONTO", pt = "CONCLUÍDO", ko = "완료"),

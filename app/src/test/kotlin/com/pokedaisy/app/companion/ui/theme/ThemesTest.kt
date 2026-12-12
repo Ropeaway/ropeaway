@@ -17,10 +17,10 @@ class ThemesTest {
     @Test fun idsAreUniqueAndNeverTheOldOnes() {
         val ids = (APP_THEMES + SEASONAL_THEMES).map { it.id }
         assertEquals(ids.size, ids.toSet().size)
-        // 0-7 were FireRed, LeafGreen... (Prefs reads them as the default now).
-        assertTrue(ids.none { it in 0..7 })
-        assertEquals(DAISY_THEME_ID, APP_THEMES.first().id)
-        assertEquals(9, APP_THEMES.size)
+        // 0-7 were FireRed, LeafGreen..., 8 the classic PokéDaisy look (Prefs reads them as the default now).
+        assertTrue(ids.none { it in 0..8 })
+        assertEquals(DEFAULT_THEME_ID, APP_THEMES.first().id)
+        assertEquals(11, APP_THEMES.size)
         assertTrue(SEASONAL_THEMES.all { it.season != null } && APP_THEMES.all { it.season == null })
     }
 
@@ -54,19 +54,19 @@ class ThemesTest {
     @Test fun announcedOncePerWindow() {
         val day = d("2026-11-01")
         val halloween = named("HALLOWEEN")
-        assertEquals(halloween, seasonalThemeToAnnounce(day, emptySet(), DAISY_THEME_ID))
+        assertEquals(halloween, seasonalThemeToAnnounce(day, emptySet(), DEFAULT_THEME_ID))
         val shown = setOf(announceKey(halloween, halloween.windowOn(day)!!))
-        assertNull(seasonalThemeToAnnounce(day, shown, DAISY_THEME_ID))
+        assertNull(seasonalThemeToAnnounce(day, shown, DEFAULT_THEME_ID))
         // Already wearing it: nothing to tell.
         assertNull(seasonalThemeToAnnounce(day, emptySet(), halloween.id))
         // Next year's window is a new one.
-        assertEquals(halloween, seasonalThemeToAnnounce(d("2027-10-20"), shown, DAISY_THEME_ID))
+        assertEquals(halloween, seasonalThemeToAnnounce(d("2027-10-20"), shown, DEFAULT_THEME_ID))
         // Two at once: the one that began first, then the other (Lunar New Year 2027 began Jan 30, Valentine's Feb 7).
         val feb = d("2027-02-10")
-        val first = seasonalThemeToAnnounce(feb, emptySet(), DAISY_THEME_ID)!!
+        val first = seasonalThemeToAnnounce(feb, emptySet(), DEFAULT_THEME_ID)!!
         assertEquals("LUNAR NEW YEAR", first.label)
         val shownFirst = setOf(announceKey(first, first.windowOn(feb)!!))
-        assertEquals("VALENTINE'S DAY", seasonalThemeToAnnounce(feb, shownFirst, DAISY_THEME_ID)!!.label)
+        assertEquals("VALENTINE'S DAY", seasonalThemeToAnnounce(feb, shownFirst, DEFAULT_THEME_ID)!!.label)
     }
 
     @Test fun anEndedThemeGivesWay() {
@@ -75,10 +75,10 @@ class ThemesTest {
         assertEquals(halloween, themeToWear(halloween.id, cherry.id, d("2026-11-02")))
         assertEquals(cherry, themeToWear(halloween.id, cherry.id, d("2026-11-10")))
         // Nothing (or another limited one) to go back to: the default.
-        assertEquals(DAISY_THEME_ID, themeToWear(halloween.id, named("CHRISTMAS").id, d("2026-11-10")).id)
-        assertEquals(cherry, themeToWear(cherry.id, DAISY_THEME_ID, d("2026-11-10")))
+        assertEquals(DEFAULT_THEME_ID, themeToWear(halloween.id, named("CHRISTMAS").id, d("2026-11-10")).id)
+        assertEquals(cherry, themeToWear(cherry.id, DEFAULT_THEME_ID, d("2026-11-10")))
         // An unknown id (or an old one, 0-7, which Prefs already turns into the default): the default.
-        assertEquals(DAISY_THEME_ID, themeToWear(3, DAISY_THEME_ID, d("2026-11-10")).id)
+        assertEquals(DEFAULT_THEME_ID, themeToWear(3, DEFAULT_THEME_ID, d("2026-11-10")).id)
     }
 
     @Test fun tintKeepsLightnessAndRealColours() {
