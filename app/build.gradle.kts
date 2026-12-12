@@ -132,6 +132,10 @@ android {
     }
 
     buildTypes {
+        // A dev build for testing on a phone beside the installed app (.github/workflows/dev-apk.yml): its own
+        // app id and the name "Ropeaway Dev". Off by default, so local debug builds and the smoke harness keep the
+        // real id.
+        if (featureFlag("devApp")) getByName("debug") { applicationIdSuffix = ".dev" }
         // The release build's code (not debuggable, so ART compiles it and installs the libraries' baseline profiles)
         // under the debug key, so it installs over a debug build: for timing a device (`assembleBenchmark`).
         create("benchmark") {
@@ -168,6 +172,13 @@ android {
         kotlinCompilerExtensionVersion = "1.5.14"
     }
 
+    // FAN GAMES: SDL loads the player's libraries by their file path (SDLActivity.getMainSharedObject), so they must
+    // be unpacked on install, not read straight from the APK.
+    packaging {
+        jniLibs.useLegacyPackaging = true
+    }
+
+    if (featureFlag("devApp")) sourceSets["debug"].res.srcDir("src/dev/res")
     sourceSets["main"].java.srcDirs("src/main/kotlin")
     sourceSets["main"].assets.srcDir(layout.buildDirectory.dir("generated/licenses"))
     sourceSets["test"].java.srcDirs("src/test/kotlin", "../server/coop-relay/src/main/kotlin")
@@ -205,13 +216,20 @@ val licensesAsset by tasks.registering {
         "XZ for Java - BSD Zero Clause" to "third_party/licenses/XZ-Java-0BSD.txt",
         "Bouncy Castle (co-op) - MIT" to "third_party/licenses/BouncyCastle-MIT.txt",
     ).map { (name, path) -> name to rootProject.file(path) }
+    // FAN GAMES: the player's libraries' license texts, from the downloaded player zip (fangame/build.gradle.kts).
+    val player = rootProject.file("fangame/build/player-libs")
+    dependsOn(":fangame:fetchPlayerLibs")
     inputs.files(parts.map { it.second })
+    inputs.dir(player).optional()
     val out = layout.buildDirectory.file("generated/licenses/licenses.txt")
     outputs.file(out)
     doLast {
         out.get().asFile.apply { parentFile.mkdirs() }.writeText(
             parts.joinToString("\n\n") { (name, f) -> "=== $name\n\n" + f.readText().trim() } +
-                "\n\n=== Pixel Operator - CC0 1.0\n\nJayvee Enaguas dedicated the font to the public domain (CC0 1.0).\n",
+                "\n\n=== Pixel Operator - CC0 1.0\n\nJayvee Enaguas dedicated the font to the public domain (CC0 1.0).\n" +
+                player.resolve("licenses").listFiles().orEmpty().filter { it.name.endsWith(".txt") }.sortedBy { it.name }
+                    .joinToString("") { "\n=== Fan-game player: ${it.name.removeSuffix(".txt")}\n\n" + it.readText().trim() + "\n" } +
+                (player.resolve("SOURCE.txt").takeIf { it.isFile }?.let { "\n=== Fan-game player: source\n\n" + it.readText().trim() + "\n" } ?: ""),
         )
     }
 }
@@ -265,6 +283,8 @@ val jdkHttpServerJar by tasks.registering(Zip::class) {
 }
 
 dependencies {
+    // FAN GAMES: RPG Maker fan games on the mkxp-z player (fangame/README.md).
+    implementation(project(":fangame"))
     implementation("androidx.core:core-ktx:1.13.1")
     // FOLD LAYOUT: a foldable's hinge and posture (WindowInfoTracker's FoldingFeature), for a plain Activity.
     implementation("androidx.window:window:1.3.0")
