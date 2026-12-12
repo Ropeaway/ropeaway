@@ -81,6 +81,13 @@ interface ItemUse {
     /** TRADE EVOLUTIONS (TradeEvolution.kt): the setting is on and this game's evolution code is known. */
     fun canTradeEvolve(): Boolean = false
 
+    /** QUICK HATCH (QuickHatch.kt): the setting is on and this game's daycare step counter is known. */
+    fun canHatch(): Boolean = false
+
+    /** QUICK HATCH: party slot [slot] ([personality]), an Egg, hatches on the player's next step. */
+    fun hatch(slot: Int, personality: Long, done: (com.pokedaisy.app.companion.data.HatchResult) -> Unit) =
+        done(com.pokedaisy.app.companion.data.HatchResult.FAILED)
+
     /** The party Pokémon that would evolve by trade now, by personality: what each becomes (the game's own answer). */
     fun tradeEvolveTargets(done: (Map<Long, Int>) -> Unit) = done(emptyMap())
 
