@@ -880,6 +880,9 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
   const DsPieceGame* overlayGame=ds_pieces_overlays(code);
   const DsPieceGame* stripGame=nullptr;    // the game whose screen stripScreen is: TOUCH PIECES' or the overlays'
   const DsPieceGame* pieceLayGame=nullptr; // the game pieceLay was laid out from
+  // ONE SCREEN's menu pages (touch_pieces.h): the page shown, and its debounce.
+  const DsPages* menuPages=ds_pages_for(code);
+  int menuPage=-1,pageSeenAt=-1,pageHit=0,pageMiss=0;
   DsPieceLayout pieceLay;int pointerPiece=-1;  // TOUCH PIECES as last drawn; the piece a press began on
   // Platinum rev 0 runs on rev 1's field addresses (its party, field and battle structs sit at the same places).
   // HeartGold and SoulSilver (USA) run on the app's HeartGold field read too: BATTLE, auto battles, touch moments;
@@ -1239,6 +1242,18 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
       if(stripScreen>=0 && !bottom && overrideScreen<0){layout=DSL_ONE;view.bottom=false;}
     }
     const bool stripShown=stripScreen>=0 && layout==DSL_ONE && !view.bottom;
+    // ONE SCREEN's menu pages: a field menu as one picture of what matters on each screen (two frames to come in,
+    // three to go). SWAP SCREENS still shows either screen alone.
+    {
+      int seen=-1;
+      if((*lay)==DSL_ONE && menuPages && field && !inBattle && !pop.win && !stripShown && !bottom && overrideScreen<0)
+        seen=ds_page_detect(*menuPages,nds->framebuffer(0),nds->framebuffer(1));
+      if(seen>=0){pageMiss=0;pageHit=seen==pageSeenAt?pageHit+1:1;pageSeenAt=seen;if(pageHit>=2)menuPage=seen;}
+      else{pageHit=0;pageSeenAt=-1;if(++pageMiss>=3)menuPage=-1;}
+    }
+    const int pageKind=menuPage>=0 && (*lay)==DSL_ONE && layout==DSL_ONE && !stripShown && !view.bottom && !pop.win &&
+                       !bottom && overrideScreen<0 && !inBattle?menuPages->pages[menuPage].kind:0;
+    if(pageKind==DS_PAGE_TOUCH)view.bottom=true;   // the touch screen alone, as SWAP SCREENS shows it
     // ONE SCREEN in a battle with no strip to show (the battle's bag or party, or a choice whose buttons the strip
     // doesn't know): both screens side by side, so the touch screen is never hidden while the game waits on it.
     // A choice waits about a second for its strip first: the touch screen draws its buttons a little after the battle
@@ -1493,7 +1508,7 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
     else{
       // ONE SCREEN when the game wants the touch screen and no strip knows it: both screens side by side, nothing
       // dimmed (FullDex's spread). The controller stylus still floats it in over the game.
-      const bool spread=layout==DSL_ONE && (*lay)==DSL_ONE && (touchWanted || battleSpread) && !stylusShown && !stripShown && !view.bottom && !pop.win;
+      const bool spread=layout==DSL_ONE && (*lay)==DSL_ONE && (touchWanted || battleSpread || pageKind==DS_PAGE_SPREAD) && !stylusShown && !stripShown && !view.bottom && !pop.win;
       auto placeIn=[&](int room){return ds_place_with_pieces(pieceGame,spread?int(DSL_SIDE):layout,ow,oh,view.bottom,
                                                              (touchWanted || stylusShown) && !view.bottom && !pop.win && !stripShown && !spread,
                                                              prefs.wingLeft,room);};
@@ -1508,6 +1523,12 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
         zoomStep=0;
       }
       DsPlacement place=placeIn(zoomRoom>=0?zoomRoom:pd_ds_wing_room);
+      // A BAND page: the top screen's strip over the touch screen, one picture.
+      DsBox pageBand{};
+      if(pageKind==DS_PAGE_BAND && !stylusShown){
+        DsBox touchBox;ds_page_band(menuPages->pages[menuPage],ow,oh,pageBand,touchBox);
+        if(touchBox.shown()){place=DsPlacement{};place.used=DSL_ONE;place.touch=touchBox;}else pageBand={};
+      }
       // TOUCH IN WING: the touch screen on a card of its own in its wing, titled, so it reads as part of the wing.
       DsBox touchCard{};
       if(place.used==DSL_WING && place.touch.shown() && place.touch.w<place.top.w && !place.touchFloats){
@@ -1520,7 +1541,7 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
       // EXPAND's room: the window, less the side the touch screen sits on when it's beside the game.
       bool wideShown=false;
       // Not in the spread: both screens stay whole, level and centred.
-      if(expand && !view.bottom && !paused && !spread){
+      if(expand && !view.bottom && !paused && !spread && !pageBand.shown()){
         SDL_Rect area{0,0,ow,oh};
         const DsBox &g=place.top,&t=place.touch;
         if(t.shown() && !place.touchFloats && !place.inset){
@@ -1633,6 +1654,14 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
       }
       if(topInset)drawDs(0,top.p,place.top);
       else drawDs(1,touchTex.p,place.touch);
+      if(pageBand.shown()){
+        // The strip: the whole top screen drawn at the band's scale, clipped to the band.
+        const DsBox& src=menuPages->pages[menuPage].band;const double s=double(pageBand.w)/256;
+        const DsBox whole{pageBand.x-int(std::lround(src.x*s)),pageBand.y-int(std::lround(src.y*s)),pageBand.w,int(std::lround(192*s))};
+        SDL_Rect clip{pageBand.x,pageBand.y,pageBand.w,pageBand.h};SDL_RenderSetClipRect(renderer,&clip);
+        drawDs(0,top.p,whole);
+        SDL_RenderSetClipRect(renderer,nullptr);
+      }
       if(place.strip && lay.shown() && place.band.shown()){
         // The strip's band: the app's dark card colour, a lighter rule along its top, over the battle's message box.
         const pocket_backdrop bk=pocket_backdrop_for(look);

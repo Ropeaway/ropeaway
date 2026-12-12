@@ -434,3 +434,68 @@ inline void ds_piece_art(const DsPieceGame& game,const DsPiece& p,const uint32_t
     }
   }
 }
+
+// ONE SCREEN's menu pages (after FullDex's joined pages): a field menu shown as one picture of what matters on each
+// screen. Recognised by colour dots on both screens (no game memory), outside battles. TOUCH: the touch screen alone
+// (the top screen is only decoration there); BAND: the touch screen with one strip of the top screen over it (the
+// item's description, the window frame's sample); SPREAD: both screens side by side (a menu whose touch screen the
+// game never says it wants, so ONE SCREEN used to hide its buttons).
+enum DsPageKind { DS_PAGE_TOUCH=1, DS_PAGE_BAND=2, DS_PAGE_SPREAD=3 };
+struct DsPageDot { unsigned char screen; short x,y; uint32_t rgb; };   // screen 0 the top, 1 the touch screen
+struct DsPage {
+  const char* name;
+  const DsPageDot* dots;int dotCount;
+  int kind;
+  DsBox band;   // BAND: the top screen's strip, in DS pixels
+};
+struct DsPages { const DsPage* pages;int count; };
+
+namespace ds_pages_hgss {
+inline constexpr DsPageDot PARTY[]={{0,4,142,0x49c3cb},{0,228,142,0x69cbcb},{0,250,176,0x49c3cb}};
+inline constexpr DsPageDot BAG[]={{0,14,6,0xfbfbfb},{0,162,6,0xfbfbfb},{1,16,18,0x0071fb},{1,234,132,0xfbfbfb}};
+inline constexpr DsPageDot DEX[]={{0,18,138,0xeb3030},{0,54,112,0x282828},{1,146,86,0xeb3030},{1,18,82,0xeb3030}};
+inline constexpr DsPageDot OPTIONS[]={{0,206,114,0xe3ebeb},{0,16,58,0x718a9a},{1,202,60,0x3892d3},{1,24,76,0x3892d3}};
+inline constexpr DsPage PAGES[]={
+  {"PARTY",PARTY,3,DS_PAGE_TOUCH,{}},
+  {"BAG",BAG,4,DS_PAGE_BAND,{0,144,256,48}},
+  {"DEX",DEX,4,DS_PAGE_TOUCH,{}},
+  {"OPTIONS",OPTIONS,4,DS_PAGE_BAND,{0,142,256,50}},
+};
+inline constexpr DsPages GAME={PAGES,4};
+}
+namespace ds_pages_platinum {
+inline constexpr DsPageDot DEX_LIST[]={{0,244,66,0x717151},{0,208,170,0x696969}};
+inline constexpr DsPageDot DEX_ENTRY[]={{0,246,30,0xfbfbc3},{0,34,158,0xfbfbfb},{1,56,130,0x20dbf3},{1,186,130,0x20dbf3}};
+inline constexpr DsPage PAGES[]={
+  {"DEX LIST",DEX_LIST,2,DS_PAGE_SPREAD,{}},
+  {"DEX ENTRY",DEX_ENTRY,4,DS_PAGE_SPREAD,{}},
+};
+inline constexpr DsPages GAME={PAGES,2};
+}
+inline const DsPages* ds_pages_for(const char* code){
+  if(code && (!std::strncmp(code,"IPK",3) || !std::strncmp(code,"IPG",3)))return &ds_pages_hgss::GAME;
+  if(code && !std::strncmp(code,"CPU",3))return &ds_pages_platinum::GAME;
+  return nullptr;
+}
+// The page both screens show, else -1. Every dot within 20 a channel.
+inline int ds_page_detect(const DsPages& game,const uint32_t* top,const uint32_t* touch){
+  for(int p=0;p<game.count;p++){
+    const DsPage& pg=game.pages[p];bool all=pg.dotCount>0;
+    for(int i=0;i<pg.dotCount && all;i++){
+      const DsPageDot& d=pg.dots[i];const uint32_t* px=d.screen?touch:top;
+      const uint32_t c=px[std::clamp<int>(d.y,0,191)*256+std::clamp<int>(d.x,0,255)];
+      for(int sh=0;sh<24 && all;sh+=8)all=std::abs(int(c>>sh&255)-int(d.rgb>>sh&255))<=20;
+    }
+    if(all)return p;
+  }
+  return -1;
+}
+// A BAND page in an ow x oh window: the strip of the top screen (bandOut) over the touch screen (touchOut), one
+// width, as large as fits (whole multiples from 3x), centred.
+inline void ds_page_band(const DsPage& pg,int ow,int oh,DsBox& bandOut,DsBox& touchOut){
+  bandOut={};touchOut={};
+  const int bh=pg.band.h;if(bh<=0)return;
+  const DsBox all=ds_fit(0,0,ow,oh,256,192+bh);if(!all.shown())return;
+  const int b=int(std::lround(double(all.h)*bh/(192+bh)));
+  bandOut={all.x,all.y,all.w,b};touchOut={all.x,all.y+b,all.w,all.h-b};
+}
