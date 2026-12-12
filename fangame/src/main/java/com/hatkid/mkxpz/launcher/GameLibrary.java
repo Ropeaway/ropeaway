@@ -54,7 +54,37 @@ public final class GameLibrary
             }
         }
 
+        // 3. Ropeaway: the player's own folders, played in place (a synced folder shared with a PC works as is)
+        if (includeTraditional) {
+            java.util.Set<String> seen = new java.util.HashSet<>();
+            for (GameInfo g : out)
+                seen.add(g.dir.getAbsolutePath());
+            for (String path : com.hatkid.mkxpz.Prefs.gameFolders(ctx))
+                scanFolder(new File(path), 2, out, seen);
+        }
+
         Collections.sort(out, (a, b) -> a.title.compareToIgnoreCase(b.title));
         return out;
+    }
+
+    /** [dir] if it is a game, else its folders, [depth] levels down. Hidden folders (.stversions...) are skipped. */
+    static void scanFolder(File dir, int depth, List<GameInfo> out, java.util.Set<String> seen)
+    {
+        if (!dir.isDirectory() || dir.getName().startsWith("."))
+            return;
+        GameInfo g = GameInfo.detect(dir, GameInfo.Source.FOLDER);
+        if (g != null) {
+            if (seen.add(dir.getAbsolutePath()))
+                out.add(g);
+            return;
+        }
+        if (depth <= 0)
+            return;
+        File[] sub = dir.listFiles();
+        if (sub == null)
+            return;
+        for (File d : sub)
+            if (d.isDirectory())
+                scanFolder(d, depth - 1, out, seen);
     }
 }

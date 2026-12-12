@@ -21,6 +21,22 @@ public final class Prefs
         return ctx.getSharedPreferences(FILE, Context.MODE_PRIVATE);
     }
 
+    /** Ropeaway: the player's own fan-game folders, played in place (each a game, or a folder of games up to two
+     *  levels down). Newline separated, in the order added. */
+    public static java.util.List<String> gameFolders(Context ctx)
+    {
+        java.util.List<String> out = new java.util.ArrayList<>();
+        for (String s : get(ctx).getString("game_folders", "").split("\n"))
+            if (!s.trim().isEmpty() && !out.contains(s.trim()))
+                out.add(s.trim());
+        return out;
+    }
+
+    public static void setGameFolders(Context ctx, java.util.List<String> folders)
+    {
+        get(ctx).edit().putString("game_folders", android.text.TextUtils.join("\n", folders)).apply();
+    }
+
     /** Name used where a PC game would use the Windows/Linux user name. */
     public static String playerName(Context ctx)
     {

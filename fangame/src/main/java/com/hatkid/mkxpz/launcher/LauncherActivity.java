@@ -61,6 +61,7 @@ public class LauncherActivity extends Activity
     private static final int REQ_IMPORT_TREE = 601;
     private static final int REQ_IMPORT_ZIP = 602;
     private static final int REQ_EXPORT_TREE = 603;
+    private static final int REQ_LINK_TREE = 604;
 
     private SideDrawer mDrawer;
     private ListView mList;
@@ -197,8 +198,12 @@ public class LauncherActivity extends Activity
         mDrawer.addHeader(getString(R.string.app_name), getString(R.string.drawer_subtitle));
         mDrawer.addItem(R.drawable.ic_play, getString(R.string.games), this::refresh);
         mDrawer.addSection(getString(R.string.add_games));
-        if (Build.VERSION.SDK_INT >= 21)
+        if (Build.VERSION.SDK_INT >= 21) {
+            mDrawer.addItem(R.drawable.ic_storage, getString(R.string.link_folder), this::pickLinkFolder);
             mDrawer.addItem(R.drawable.ic_folder, getString(R.string.import_folder_saf), this::pickFolder);
+        }
+        if (!Prefs.gameFolders(this).isEmpty())
+            mDrawer.addItem(R.drawable.ic_storage, getString(R.string.game_folders), this::showGameFolders);
         mDrawer.addItem(R.drawable.ic_zip_import, getString(R.string.import_zip), this::pickZip);
         mDrawer.addItem(R.drawable.ic_storage, getString(R.string.use_traditional_folder), this::useTraditional);
         mDrawer.addSection(getString(R.string.tools));
@@ -255,8 +260,8 @@ public class LauncherActivity extends Activity
             TextView t = Ui.text(LauncherActivity.this, g.title, 17, Ui.COLOR_TEXT);
             t.setSingleLine(true);
             texts.addView(t);
-            String src = g.source == GameInfo.Source.TRADITIONAL
-                ? getString(R.string.source_traditional) : getString(R.string.source_internal);
+            String src = g.source == GameInfo.Source.TRADITIONAL ? getString(R.string.source_traditional)
+                : g.source == GameInfo.Source.FOLDER ? getString(R.string.source_folder) : getString(R.string.source_internal);
             String sub = g.incomplete ? getString(R.string.import_incomplete) : g.description() + " · " + src
                 + (SUSANOO.equals(playerOf(g)) && susanooAvailable() ? " · Susanoo" : "");
             TextView st = Ui.text(LauncherActivity.this, sub, 13,
@@ -330,6 +335,8 @@ public class LauncherActivity extends Activity
         List<String> labels = new ArrayList<>();
         final List<Runnable> actions = new ArrayList<>();
         if (Build.VERSION.SDK_INT >= 21) {
+            labels.add(getString(R.string.link_folder));
+            actions.add(this::pickLinkFolder);
             labels.add(getString(R.string.import_folder_saf));
             actions.add(this::pickFolder);
         }
@@ -356,6 +363,82 @@ public class LauncherActivity extends Activity
         } catch (Exception e) {
             Ui.error(this, getString(R.string.no_document_picker));
         }
+    }
+
+    /** Ropeaway: a folder of the player's own (one game, or a folder of games), played in place, so its saves stay
+     *  in each game's folder and a folder synced with a PC plays the same save on both. Needs All files access. */
+    private void pickLinkFolder()
+    {
+        if (!Storage.hasAccess(this)) {
+            Ui.dialog(this).setTitle(R.string.link_folder)
+                .setMessage(R.string.link_folder_access)
+                .setPositiveButton(R.string.grant_access, (d, w) -> Storage.request(this))
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
+            return;
+        }
+        Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
+        i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
+        try {
+            startActivityForResult(i, REQ_LINK_TREE);
+        } catch (Exception e) {
+            Ui.error(this, getString(R.string.no_document_picker));
+        }
+    }
+
+    /** The real path behind a folder the system picker gave (device storage and SD cards), or null. */
+    static String treePath(Uri uri)
+    {
+        if (!"com.android.externalstorage.documents".equals(uri.getAuthority()))
+            return null;
+        String id;
+        try {
+            id = android.provider.DocumentsContract.getTreeDocumentId(uri);
+        } catch (Exception e) {
+            return null;
+        }
+        int colon = id.indexOf(':');
+        if (colon < 0)
+            return null;
+        String volume = id.substring(0, colon), rel = id.substring(colon + 1);
+        String root = "primary".equals(volume) ? android.os.Environment.getExternalStorageDirectory().getAbsolutePath()
+            : "/storage/" + volume;
+        return rel.isEmpty() ? root : root + "/" + rel;
+    }
+
+    private void linkFolder(Uri uri)
+    {
+        String path = treePath(uri);
+        if (path == null || !new File(path).isDirectory()) {
+            Ui.error(this, getString(R.string.link_folder_unsupported));
+            return;
+        }
+        List<String> folders = new ArrayList<>(Prefs.gameFolders(this));
+        if (!folders.contains(path))
+            folders.add(path);
+        Prefs.setGameFolders(this, folders);
+        buildDrawer();
+        refresh();
+        Toast.makeText(this, getString(R.string.link_folder_done, path), Toast.LENGTH_LONG).show();
+    }
+
+    /** The linked folders: a tap takes one off the list (its files stay). */
+    private void showGameFolders()
+    {
+        final List<String> folders = new ArrayList<>(Prefs.gameFolders(this));
+        if (folders.isEmpty())
+            return;
+        Ui.dialog(this).setTitle(R.string.game_folders)
+            .setItems(folders.toArray(new String[0]), (d, w) -> Ui.confirm(this, getString(R.string.unlink_folder),
+                getString(R.string.unlink_folder_confirm, folders.get(w)), () -> {
+                    folders.remove(w);
+                    Prefs.setGameFolders(this, folders);
+                    buildDrawer();
+                    refresh();
+                }))
+            .setPositiveButton(R.string.link_folder, (d, w) -> pickLinkFolder())
+            .setNegativeButton(android.R.string.cancel, null)
+            .show();
     }
 
     private void pickZip()
@@ -413,7 +496,12 @@ public class LauncherActivity extends Activity
             return;
         Uri uri = data.getData();
 
-        if (requestCode == REQ_IMPORT_TREE && Build.VERSION.SDK_INT >= 21) {
+        if (requestCode == REQ_LINK_TREE && Build.VERSION.SDK_INT >= 21) {
+            try {
+                getContentResolver().takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            } catch (Exception ignored) {}
+            linkFolder(uri);
+        } else if (requestCode == REQ_IMPORT_TREE && Build.VERSION.SDK_INT >= 21) {
             try {
                 getContentResolver().takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION);
             } catch (Exception ignored) {}
@@ -640,7 +728,7 @@ public class LauncherActivity extends Activity
         actions.add(() -> openFileManager(g.dir));
         labels.add(getString(R.string.game_analysis));
         actions.add(() -> showAnalysis(g, false));
-        if (g.source == GameInfo.Source.TRADITIONAL) {
+        if (g.onSharedStorage()) {
             labels.add(getString(R.string.copy_to_internal));
             actions.add(() -> copyToInternal(g));
         }
@@ -765,7 +853,7 @@ public class LauncherActivity extends Activity
                 .setNegativeButton(android.R.string.cancel, null).show();
             return;
         }
-        if (g.source == GameInfo.Source.TRADITIONAL && !Storage.hasAccess(this)) {
+        if (g.onSharedStorage() && !Storage.hasAccess(this)) {
             mPendingLaunch = g;
             Storage.request(this);
             return;
