@@ -2745,6 +2745,7 @@ class LibraryActivity : ComponentActivity() {
 
     private fun startSetup() {
         setup = SetupState().apply {
+            look = prefs.appTheme
             hasAccess = StorageAccess.hasAllFilesAccess(this@LibraryActivity)
             romsFolders = prefs.romsFolders
             if (romsFolders.isNotEmpty()) found = RomFolder.found(this@LibraryActivity, prefs).map(::romLabel)
@@ -2802,6 +2803,9 @@ class LibraryActivity : ComponentActivity() {
                 if (s.step == steps.last()) finishSetup() else enterStep(s, steps[s.index + 1])
             },
             onPickLook = { id -> pickLook(s, id) },
+            look = com.pokedaisy.app.companion.ui.look.RopeLook.of(s.look),
+            dark = com.pokedaisy.app.companion.ui.theme.DarkMode.on,
+            logo = ropeLogo,
         )
     }
 

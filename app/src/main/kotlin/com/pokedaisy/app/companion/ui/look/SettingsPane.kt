@@ -116,7 +116,7 @@ fun LookSettings(
                 val body: @Composable () -> Unit = {
                     Column(Modifier.fillMaxSize().padding(horizontal = t.em * 1.2f)) {
                         Spacer(Modifier.height(t.em * 0.9f))
-                        LookText(t, sentenceCase(tr(title)), 1.55f, bold = true)
+                        LookText(t, sentenceCase(tr(title)), 1.55f, color = pageInk(c), bold = true)
                         Spacer(Modifier.height(t.em * 0.5f))
                         if (searching) {
                             SearchBox(t, query) { query = it }
@@ -220,7 +220,7 @@ private fun GroupPill(t: LookTheme, text: String, on: Boolean, modifier: Modifie
         on -> if (c.look == RopeLook.NIGHT) c.accent else c.sel
         else -> Color.Transparent
     }
-    val ink = if (on) (if (c.look == RopeLook.NIGHT) c.onAccent else c.onSel) else (if (c.panel != null) c.ink else c.ink)
+    val ink = if (on) (if (c.look == RopeLook.NIGHT) c.onAccent else c.onSel) else pageInk(c)
     Box(
         modifier.height(h)
             .then(if (focused) Modifier.border(t.em * 0.2f, c.accent, shape) else Modifier)
@@ -280,23 +280,25 @@ private fun RowsCard(t: LookTheme, heading: String?, rows: List<SettingRow>, que
     }
 }
 
+/** One setting's row: label (NEW), its line under it, value, a chevron for a page. [selected] keeps the pick's fill on. */
 @Composable
-private fun LookRow(t: LookTheme, r: SettingRow, modifier: Modifier = Modifier) {
+internal fun LookRow(t: LookTheme, r: SettingRow, modifier: Modifier = Modifier, selected: Boolean = false, rawValue: Boolean = false) {
     val c = t.c
     val src = remember { MutableInteractionSource() }
     val focused by src.collectIsFocusedAsState()
     val rad = if (c.look == RopeLook.HANDHELD) t.em * 0.25f else t.em * 0.55f
     val shape = RoundedCornerShape(rad)
     val fill = if (c.look == RopeLook.NIGHT) lerp(c.card, c.accent, 0.28f) else c.sel
-    val onFill = focused && c.look != RopeLook.NIGHT
+    val lit = focused || selected
+    val onFill = lit && c.look != RopeLook.NIGHT
     val ink = if (onFill) c.onSel else c.ink
-    val sub = if (onFill) c.onSel else c.muted
+    val sub = if (onFill) c.onSel else if (c.look == RopeLook.STICKER) c.ink.copy(alpha = 0.72f) else c.muted
     val h = if (r.subtitle != null) t.em * 2.9f else t.em * 2.35f
     Box(Modifier.fillMaxWidth().padding(vertical = t.em * 0.12f)) {
         Row(
             modifier.fillMaxWidth().heightIn(min = h - t.em * 0.24f)
                 .then(if (focused) Modifier.border(t.em * 0.18f, c.accent, RoundedCornerShape(rad + t.em * 0.18f)).padding(t.em * 0.22f) else Modifier)
-                .clip(shape).background(if (focused) fill else Color.Transparent)
+                .clip(shape).background(if (lit) fill else Color.Transparent)
                 .clickable(interactionSource = src, indication = null, enabled = r.enabled || r.opensPage, onClick = r.onClick)
                 .padding(horizontal = t.em * 0.8f, vertical = t.em * 0.2f),
             verticalAlignment = Alignment.CenterVertically,
@@ -314,7 +316,7 @@ private fun LookRow(t: LookTheme, r: SettingRow, modifier: Modifier = Modifier) 
             }
             r.value?.let { v ->
                 Spacer(Modifier.width(t.em * 0.8f))
-                LookText(t, sentenceCase(tr(v)), 0.88f, Modifier.widthIn(max = t.em * 14f), color = if (r.enabled) ink else sub, alpha = if (r.enabled) 0.88f else 0.6f)
+                LookText(t, if (rawValue) v else sentenceCase(tr(v)), 0.88f, Modifier.widthIn(max = t.em * 14f), color = if (r.enabled) ink else sub, alpha = if (r.enabled) 0.88f else 0.6f)
             }
             r.badge?.let {
                 Spacer(Modifier.width(t.em * 0.4f))
@@ -344,7 +346,7 @@ private fun NewTag(t: LookTheme) {
 private fun Foot(t: LookTheme, hint: String?, two: Boolean) {
     val c = t.c
     Row(Modifier.fillMaxWidth().height(t.em * 1.9f), verticalAlignment = Alignment.CenterVertically) {
-        val ink = if (c.panel != null) c.ink else c.ink
+        val ink = pageInk(c)
         LookText(t, hint?.let { sentenceCase(tr(it)) } ?: "", 0.75f, Modifier.weight(1f), color = ink, alpha = 0.67f)
         LookText(t, if (two) "A Choose · B Back · L / R Group" else "A Choose · B Back", 0.75f, color = ink, alpha = 0.67f)
     }

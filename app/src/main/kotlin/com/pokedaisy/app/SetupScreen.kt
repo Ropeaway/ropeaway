@@ -37,6 +37,21 @@ import com.pokedaisy.app.companion.ui.OptionLine
 import com.pokedaisy.app.companion.ui.OptionListWindow
 import com.pokedaisy.app.companion.ui.OptionTextField
 import com.pokedaisy.app.companion.ui.OptionTitleWindow
+import com.pokedaisy.app.companion.ui.SettingRow
+import com.pokedaisy.app.companion.ui.keyCaptureHint
+import com.pokedaisy.app.companion.ui.keyCaptureValue
+import com.pokedaisy.app.companion.ui.look.LookButton
+import com.pokedaisy.app.companion.ui.look.LookField
+import com.pokedaisy.app.companion.ui.look.LookPara
+import com.pokedaisy.app.companion.ui.look.LookProgress
+import com.pokedaisy.app.companion.ui.look.LookRow
+import com.pokedaisy.app.companion.ui.look.LookSetupFrame
+import com.pokedaisy.app.companion.ui.look.LookSubhead
+import com.pokedaisy.app.companion.ui.look.LookText
+import com.pokedaisy.app.companion.ui.look.LookTheme
+import com.pokedaisy.app.companion.ui.look.RopeLook
+import com.pokedaisy.app.companion.ui.look.sentenceCase
+import androidx.compose.ui.graphics.ImageBitmap
 
 /**
  * First-time setup, on the library's screen: link ROMs folders, pick where saves
@@ -109,10 +124,18 @@ internal fun SetupScreen(
     buttonRequest: (GbaControls.Btn) -> KeyCapture.Request = { KeyCapture.Request(it.title, chord = false, onDone = {}) },
     onScreenScraperSignIn: () -> Unit = {},
     onScreenScraperSignOut: () -> Unit = {},
-    /** PICK A LOOK: a theme id (Ropeaway's three looks, or the classic one). */
+    /** PICK A LOOK: a theme id (one of Ropeaway's three looks). */
     onPickLook: (Int) -> Unit = {},
+    /** The look setup is drawn in (the one picked), or null for the pixel OPTION windows. */
+    look: RopeLook? = null,
+    dark: Boolean = false,
+    logo: ImageBitmap? = null,
 ) {
     val steps = s.steps
+    if (look != null && s.step != SetupState.Step.MEDIA) {
+        LookSetup(s, look, dark, logo, onChooseRoms, onRemoveRoms, onChooseSaves, onUseSaves, onOpenPage, onSaveKey, onBack, onNext, buttonRequest, onPickLook)
+        return
+    }
     Box(Modifier.fillMaxSize()) {
         AppBackdrop()
         Column(Modifier.fillMaxSize().padding(16.dp)) {
@@ -144,21 +167,9 @@ internal fun SetupScreen(
                     OptionButton(tr("BACK"), m, enabled = !s.scanning, modifier = Modifier.widthIn(min = 160.dp), onClick = onBack)
                 }
                 Spacer(Modifier.weight(1f))
-                val last = s.step == steps.last()
-                val skipping = when (s.step) {
-                    SetupState.Step.LOOK -> false
-                    SetupState.Step.ROMS -> s.romsFolders.isEmpty()
-                    SetupState.Step.SAVES -> false
-                    SetupState.Step.BUTTONS -> false
-                    SetupState.Step.MEDIA -> s.ssLogin.signedInAs == null
-                    SetupState.Step.COVERS -> !s.keySaved
-                }
+                val skipping = skipping(s)
                 OptionButton(
-                    when {
-                        skipping -> tr("SKIP")
-                        last -> tr("DONE")
-                        else -> tr("NEXT|continue")
-                    },
+                    nextLabel(s),
                     m, emphasis = !skipping, enabled = !s.scanning,
                     modifier = Modifier.widthIn(min = 160.dp),
                     onClick = onNext,
@@ -166,6 +177,22 @@ internal fun SetupScreen(
             }
         }
     }
+}
+
+/** NEXT's job on this step: SKIP while nothing was done on an optional one, DONE on the last. */
+private fun skipping(s: SetupState) = when (s.step) {
+    SetupState.Step.LOOK -> false
+    SetupState.Step.ROMS -> s.romsFolders.isEmpty()
+    SetupState.Step.SAVES -> false
+    SetupState.Step.BUTTONS -> false
+    SetupState.Step.MEDIA -> s.ssLogin.signedInAs == null
+    SetupState.Step.COVERS -> !s.keySaved
+}
+
+private fun nextLabel(s: SetupState) = when {
+    skipping(s) -> tr("SKIP")
+    s.step == s.steps.last() -> tr("DONE")
+    else -> tr("NEXT|continue")
 }
 
 @Composable
@@ -368,6 +395,170 @@ private fun CoversStep(
     if (s.covers.running || s.covers.log.isNotEmpty()) {
         Spacer(Modifier.height(m.u * 6))
         CoverSyncStatus(s.covers, m)
+    }
+}
+
+// ---- setup in one of Ropeaway's looks (the desktop's GET STARTED pages) ----------------------------------------
+
+/** What each look is, under its name: the desktop's PICK A LOOK rows. */
+private fun lookLine(l: RopeLook) = when (l) {
+    RopeLook.STICKER -> tr("CREAM, SAGE AND INK")
+    RopeLook.HANDHELD -> tr("PURPLE SHELL, GREEN SCREEN")
+    RopeLook.NIGHT -> tr("DIM AND WARM, FOR THE DARK")
+}
+
+@Composable
+private fun LookSetup(
+    s: SetupState,
+    look: RopeLook,
+    dark: Boolean,
+    logo: ImageBitmap?,
+    onChooseRoms: () -> Unit,
+    onRemoveRoms: (String) -> Unit,
+    onChooseSaves: () -> Unit,
+    onUseSaves: (Boolean, String?) -> Unit,
+    onOpenPage: (String) -> Unit,
+    onSaveKey: () -> Unit,
+    onBack: () -> Unit,
+    onNext: () -> Unit,
+    buttonRequest: (GbaControls.Btn) -> KeyCapture.Request,
+    onPickLook: (Int) -> Unit,
+) {
+    val step = tr("Step {0} of {1}.", s.index + 1, s.steps.size)
+    val (title, hint) = when (s.step) {
+        SetupState.Step.LOOK -> tr("PICK A LOOK") to tr("Step {0} of {1}. How the app looks outside a game. SETTINGS > THEME changes it later.", s.index + 1, s.steps.size)
+        SetupState.Step.ROMS -> tr("YOUR ROMS FOLDERS") to step + " " + tr("Pick the folders you keep your games in. Ropeaway adds every game from them that the second screen supports, plays them right where they are (nothing is copied), and looks for new ones each time you open the app.")
+        SetupState.Step.SAVES -> tr("GAME SAVES") to step + " " + tr("You can change this later in SETTINGS > FOLDERS.")
+        SetupState.Step.BUTTONS -> tr("GAME BUTTONS") to step + " " + tr("To change one, tap it and press the button you want for it. The D-pad and analog stick are fixed.")
+        SetupState.Step.MEDIA, SetupState.Step.COVERS -> tr("COVER ART (OPTIONAL)") to step + " " + tr("Skip this if you like - you can add a key any time in SETTINGS > COVER ART.")
+    }
+    val skip = skipping(s)
+    LookSetupFrame(
+        look, dark, logo, title, hint,
+        back = if (s.canGoBack) sentenceCase(tr("BACK")) else null,
+        next = sentenceCase(nextLabel(s)), nextPrimary = !skip, enabled = !s.scanning,
+        onBack = onBack, onNext = onNext,
+    ) { t ->
+        when (s.step) {
+            SetupState.Step.LOOK -> RopeLook.entries.forEach { l ->
+                LookRow(t, SettingRow(tr(l.label.uppercase()), lookLine(l)) { onPickLook(l.id) }, selected = s.look == l.id)
+            }
+            SetupState.Step.ROMS -> LookRomsStep(t, s, onChooseRoms, onRemoveRoms)
+            SetupState.Step.SAVES -> LookSavesStep(t, s, onChooseSaves, onUseSaves)
+            SetupState.Step.BUTTONS -> LookButtonsStep(t, s, buttonRequest)
+            SetupState.Step.MEDIA, SetupState.Step.COVERS -> LookCoversStep(t, s, onOpenPage, onSaveKey)
+        }
+    }
+}
+
+@Composable
+private fun LookRomsStep(t: LookTheme, s: SetupState, onChoose: () -> Unit, onRemove: (String) -> Unit) {
+    LookPara(t, tr("You can add several. Picking just the folders with your games (gba, gbc, nds) is quicker to look through than one big folder of everything."), muted = true)
+    if (!s.hasAccess) {
+        LookPara(t, tr("Android asks you to allow All files access first, so Ropeaway can open games and saves outside its own folder. Turn it on and come back here."), muted = true)
+    }
+    s.romsFolders.forEach { folder ->
+        LookRow(t, SettingRow(shortPath(folder), tr("REMOVE"), enabled = !s.scanning) { onRemove(folder) })
+    }
+    LookRow(
+        t, SettingRow(if (s.romsFolders.isEmpty()) tr("CHOOSE FOLDER") else tr("ADD FOLDER"), null, enabled = !s.scanning, opensPage = true, onClick = onChoose),
+        selected = s.romsFolders.isEmpty(),
+    )
+    val found = s.found
+    when {
+        s.romsFolders.isEmpty() -> {}
+        s.scanning -> {
+            LookSubhead(t, tr("LOOKING FOR GAMES… {0} / {1}", s.checked, s.toCheck))
+            LookProgress(t, if (s.toCheck > 0) s.checked.toFloat() / s.toCheck else 0f)
+        }
+        found == null -> {}
+        found.isEmpty() -> LookPara(t, tr("No supported games in there. Add another folder, or skip and add games with + later."))
+        else -> {
+            LookSubhead(t, if (found.size == 1) tr("FOUND 1 GAME") else tr("FOUND {0} GAMES", found.size))
+            found.chunked(2).forEach { pair ->
+                Row(Modifier.fillMaxWidth().padding(horizontal = t.em * 0.8f, vertical = t.em * 0.1f), horizontalArrangement = Arrangement.spacedBy(t.em)) {
+                    pair.forEach { LookText(t, it, 0.85f, Modifier.weight(1f)) }
+                    if (pair.size == 1) Spacer(Modifier.weight(1f))
+                }
+            }
+        }
+    }
+    Spacer(Modifier.height(t.em * 0.5f))
+    LookPara(t, tr("This is optional: skip it and add games one at a time with + in the library. You can add folders later with + or in SETTINGS > FOLDERS."), muted = true)
+}
+
+@Composable
+private fun LookSavesStep(t: LookTheme, s: SetupState, onChoose: () -> Unit, onUse: (Boolean, String?) -> Unit) {
+    LookPara(t, tr("Where should your saves go? Beside each game, a game's save sits next to its ROM with the same name (Game.gba, Game.sav), the way most emulators keep it, so every device that plays the same synced ROMs folder shares one save. If you'd rather keep saves in a folder of their own (RetroArch's, for one), pick it: a game finds its save by the ROM's file name (.sav or .srm)."))
+    val listed = s.suggestions.map { it.dir.absolutePath }
+    LookRow(t, SettingRow(tr("BESIDE THE GAME"), tr("DEFAULT")) { onUse(true, null) }, selected = s.savesBeside)
+    LookRow(t, SettingRow(tr("KEEP THEM IN ROPEAWAY"), null) { onUse(false, null) }, selected = !s.savesBeside && s.savesDir == null)
+    s.suggestions.forEach { sug ->
+        LookRow(
+            t, SettingRow(shortPath(sug.dir.absolutePath), if (sug.saves == 1) tr("1 SAVE") else tr("{0} SAVES", sug.saves)) { onUse(false, sug.dir.absolutePath) },
+            selected = !s.savesBeside && s.savesDir == sug.dir.absolutePath,
+        )
+    }
+    s.savesDir?.takeIf { it !in listed && !s.savesBeside }?.let { dir ->
+        LookRow(t, SettingRow(shortPath(dir), null) {}, selected = true)
+    }
+    LookRow(t, SettingRow(tr("CHOOSE ANOTHER FOLDER…"), null, opensPage = true, onClick = onChoose))
+    if (!s.hasAccess) {
+        Spacer(Modifier.height(t.em * 0.4f))
+        LookPara(t, tr("Choosing a folder asks for All files access first, as games and saves are opened by path."), muted = true)
+    }
+}
+
+@Composable
+private fun LookButtonsStep(t: LookTheme, s: SetupState, request: (GbaControls.Btn) -> KeyCapture.Request) {
+    LookPara(t, tr("Which button on your device presses each GBA button - key bindings, or remapping, in other emulators. Check A and B first: some devices print them the other way round."))
+    GbaControls.Group.entries.forEach { group ->
+        LookSubhead(t, tr(group.title))
+        GbaControls.Btn.entries.filter { it.group == group }.forEach { btn ->
+            val r = s.capture.request?.takeIf { s.capture.isFor(btn.title) }
+            LookRow(
+                t,
+                SettingRow(
+                    tr(btn.title), if (r != null) keyCaptureValue(s.capture, r) else KeyCapture.labels(s.buttons[btn]), subtitle = btn.subtitle,
+                ) { if (r != null) s.capture.cancel() else s.capture.start(request(btn)) },
+                selected = r != null, rawValue = r == null || s.capture.keys.isNotEmpty(),
+            )
+            if (r != null) {
+                LookPara(t, keyCaptureHint(r))
+                Row(Modifier.padding(start = t.em * 0.8f, bottom = t.em * 0.5f), horizontalArrangement = Arrangement.spacedBy(t.em * 0.6f)) {
+                    if (r.onClear != null) LookButton(t, sentenceCase(tr("CLEAR {0}", tr(r.title))), primary = false, onClick = s.capture::clear)
+                    LookButton(t, sentenceCase(com.pokedaisy.app.companion.i18n.tk("CANCEL")), primary = r.onClear == null, onClick = s.capture::cancel)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun LookCoversStep(t: LookTheme, s: SetupState, onOpenPage: (String) -> Unit, onSaveKey: () -> Unit) {
+    LookPara(t, tr("Library covers are box art from RetroAchievements, or icons from SteamGridDB for games it doesn't have. Each needs your own free key: open the site, copy the key and paste it below - one is enough."))
+    for ((site, page, key) in listOf(
+        Triple("RetroAchievements", CoverArtSync.RA_KEY_PAGE, true),
+        Triple("SteamGridDB", CoverArtSync.STEAMGRIDDB_KEY_PAGE, false),
+    )) {
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = t.em * 0.8f, vertical = t.em * 0.3f),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(t.em * 0.6f),
+        ) {
+            LookButton(t, sentenceCase(tr("OPEN {0}", "\u0000")).replace("\u0000", site), primary = false, Modifier.width(t.em * 13f), fill = true) { onOpenPage(page) }
+            if (key) LookField(t, s.raKey, { s.raKey = it }, tr("paste key here"), Modifier.weight(1f))
+            else LookField(t, s.apiKey, { s.apiKey = it }, tr("paste key here"), Modifier.weight(1f))
+        }
+    }
+    Row(Modifier.fillMaxWidth().padding(horizontal = t.em * 0.8f, vertical = t.em * 0.3f)) {
+        Spacer(Modifier.weight(1f))
+        LookButton(t, sentenceCase(if (s.covers.running) tr("FETCHING…") else tr("SAVE")), primary = true) {
+            if (!s.covers.running && (s.apiKey.isNotBlank() || s.raKey.isNotBlank())) onSaveKey()
+        }
+    }
+    if (s.covers.running || s.covers.log.isNotEmpty()) {
+        LookSubhead(t, coverSyncText(s.covers))
+        LookProgress(t, if (s.covers.total > 0) s.covers.index.toFloat() / s.covers.total else 0f)
     }
 }
 

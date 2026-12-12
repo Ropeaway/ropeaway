@@ -106,21 +106,23 @@ fun CoverSyncPanel(sync: CoverSync, m: GbaTextMetrics, small: GbaTextMetrics, mo
 /** [sync]'s count line and bar alone, without the per-ROM log. */
 @Composable
 fun CoverSyncStatus(sync: CoverSync, m: GbaTextMetrics) {
-    val fetched = sync.log.count { it.second == CoverArtSync.Status.REPLACED || it.second == CoverArtSync.Status.FETCHED }
-    GbaText(
-        when {
-            sync.running && sync.replace -> tr("REPLACING COVERS… {0} / {1}", sync.index, sync.total)
-            sync.running -> tr("FETCHING COVERS… {0} / {1}", sync.index, sync.total)
-            sync.replace -> tr("DONE — {0} NEW, {1} UNCHANGED", fetched, sync.total - fetched)
-            else -> tr("DONE — {0} ROM(S) CHECKED, {1} NEW COVER(S)", sync.total, fetched)
-        },
-        OptionColors.label, OptionColors.labelShadow, m,
-    )
+    GbaText(coverSyncText(sync), OptionColors.label, OptionColors.labelShadow, m)
     Spacer(Modifier.height(m.u * 3))
     SyncProgressBar(fraction = if (sync.total > 0) sync.index.toFloat() / sync.total else 0f, m = m)
     sync.screenScraperError?.let {
         Spacer(Modifier.height(m.u * 3))
         GbaText(tr("ScreenScraper stopped: {0}", it).uppercase(), OptionColors.value, OptionColors.valueShadow, m, maxLines = 2)
+    }
+}
+
+/** Where a cover fetch has got, in a line: N / M while it runs, what it found once done. */
+fun coverSyncText(sync: CoverSync): String {
+    val fetched = sync.log.count { it.second == CoverArtSync.Status.REPLACED || it.second == CoverArtSync.Status.FETCHED }
+    return when {
+        sync.running && sync.replace -> tr("REPLACING COVERS… {0} / {1}", sync.index, sync.total)
+        sync.running -> tr("FETCHING COVERS… {0} / {1}", sync.index, sync.total)
+        sync.replace -> tr("DONE — {0} NEW, {1} UNCHANGED", fetched, sync.total - fetched)
+        else -> tr("DONE — {0} ROM(S) CHECKED, {1} NEW COVER(S)", sync.total, fetched)
     }
 }
 

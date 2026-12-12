@@ -1050,6 +1050,8 @@ Every change, one line each (a pull request that changes what the fork adds upda
   `Party`, `Save state`, `Load state`, `Fast-forward` and `Back to games`, which asks first.
   `SETTINGS` is drawn in the look as on the desktop: the groups down the left, the picked group's settings on the right,
   `L` / `R` to jump a group (a row of group pills on a phone), and its pick-lists in the look too.
+  First time setup is drawn in the look too, as the desktop's `GET STARTED`: the step's title, a line saying which
+  step it is, the choices in a card (the three looks as rows, not small pictures), `Back` and `Next` at the foot.
   `STICKER` is the default and only the three looks are offered: PokeDaisy's own white and grey theme, its colour
   themes (`CHERRY`, `RAINBOW`, ...) and its holiday themes are gone, and whoever wore one wears `STICKER` now.
 - **APP THEME** on the desktop host (`SETTINGS` > `SCREEN`): how the app looks outside a game. `STICKER` is the
