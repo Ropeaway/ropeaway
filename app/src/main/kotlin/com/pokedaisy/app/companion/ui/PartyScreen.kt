@@ -873,7 +873,14 @@ private fun PartySlot(palette: PartyPalette, mon: MonView?, selected: Boolean, o
         if (status.isNotEmpty()) {
             StatusChip(status, u, chipText, Modifier.offset { IntOffset((g.textX + 6 * u).toInt(), (g.levelMid - 5 * u).toInt()) })
         } else {
-            GbaText(tr("Lv{0}", mon.level), text, textShadow, nameM, density.at(g.textX + 6 * u, g.levelMid, nameM))
+            // LEVEL CAP: a level past the next boss's top one in orange, as on the desktop.
+            val over = com.pokedaisy.app.companion.LevelCap.over(mon.level, mon.isEgg)
+            GbaText(
+                tr("Lv{0}", mon.level),
+                if (over) Color(com.pokedaisy.app.companion.LevelCap.ORANGE) else text,
+                if (over) Color(com.pokedaisy.app.companion.LevelCap.ORANGE_SHADOW) else textShadow,
+                nameM, density.at(g.textX + 6 * u, g.levelMid, nameM),
+            )
         }
         val gender = when (mon.genderSymbol) {
             GENDER_SYMBOL_MALE -> Triple(PixelIcons.male, palette.male, palette.maleShadow)

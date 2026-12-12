@@ -65,6 +65,8 @@ object NewFeatures {
     const val SPOILER_FREE = "spoiler_free"
     /** SETTINGS > SHINY ODDS: a wild foe shiny at the odds picked (companion.data.ShinyOdds). */
     const val SHINY_ODDS = "shiny_odds"
+    /** SETTINGS > LEVEL CAP: party levels past the next boss's top level show orange (companion.LevelCap). */
+    const val LEVEL_CAP = "level_cap"
 
     /** SETTINGS > SHADERS > UNLIT SCREEN: the GBA's screen with no light of its own (ScreenShaders.UNLIT). */
     const val UNLIT_SCREEN = "unlit_screen"
@@ -185,6 +187,7 @@ object NewFeatures {
         GAME_VOLUME, ROM_PATCH, TRADE_EVOLUTIONS, DS_LAYOUT, DS_CPU_BOOST, LINK_PLAY, BATTLE_FOCUS, THEMES, SAVE_TRADE, FOLD_LAYOUT, TOUCH_STYLES, TOUCH_SKINS,
         AUDIO_EFFECTS, BATTLE_INFO, BATTLE_VIEW, GAME_NAMES, SUPPORTED_ONLY, LOOK_AROUND, INSTANT_TEXT, BATTLE_STYLE,
         QUICK_FLASH, ZOOM_SETTING, TOUCH_VIBRATION, TOUCH_MORE_BUTTONS, DS_TOUCH_IN_WING, FAN_GAMES, SAVES_BESIDE_GAME,
+        LEVEL_CAP,
         QUICK_HATCH,
         SPOILER_FREE,
     )

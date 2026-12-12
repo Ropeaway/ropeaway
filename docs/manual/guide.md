@@ -55,6 +55,10 @@ Each of their Pokémon is its own entry, with its level showing:
 
 When every boss is beaten, the page says `ALL DONE`.
 
+### LEVEL CAP
+
+`LEVEL CAP` (in the companion's SETTINGS, under GAMEPLAY, off at first) is for runs with a level rule. It takes the top level of the next boss you haven't beaten as your cap: the boss's section in NEXT BOSS ends with `LEVEL CAP` and that level, and in your party a Pokémon whose level is past it shows that level in orange. It only marks: your game is never changed. It follows NEXT BOSS, so games without that page, and the Game Boy games, have no cap. The Windows and Linux version has the same setting.
+
 Some hacks give a boss more than one team, for example one per difficulty in Unbound. Those get a section for each team, so look at the one you're playing on. In Crystal Legacy three gym leaders you can reach in any order bring a stronger team the more badges you hold, and NEXT BOSS shows the one your save will meet. In Red, Blue and Yellow your rival's team as champion depends on what happened at the start of the game. Once your save has settled it, NEXT BOSS shows that team; before then it shows each team the game could pick. In Polished Crystal the Elite Four and the champion bring stronger teams once you hold all 16 badges, and NEXT BOSS lists that rematch after the Kanto gyms. In Black 2 and White 2 every leader, the Elite Four and the champion show two teams: the normal game's and Challenge Mode's. Once you've entered the Hall of Fame, the Elite Four and the champion switch to their stronger second-round teams.
 
 ## EVOLUTIONS
