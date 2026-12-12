@@ -85,7 +85,7 @@ When SELECT or START is part of a chord, the game gets it when you let go rather
 | `SPEED CYCLE` | Steps the game speed through 1x, 1.5x, 2x, 3x and 4x | L2 | = |
 | `SLOWMO HOLD` | Half speed while held | | minus |
 | `REWIND HOLD` | Plays the last moments backwards (needs `REWIND` on) | | R |
-| `ZOOM` | Steps the zoom (needs `ASPECT` set to `EXPAND`) | R3 (shown as `THUMBR`) | C |
+| `ZOOM` | Steps the zoom (needs `ASPECT` set to `EXPAND`) | | C |
 | `ZOOM TOGGLE` | Zooms in to the level you used last, or back out to 1x (needs `ASPECT` set to `EXPAND`) | SELECT + R3 | |
 | `ZOOM IN` | One zoom step closer | SELECT + Up | . |
 | `ZOOM OUT` | One zoom step further out | SELECT + Down | , |
@@ -133,7 +133,7 @@ With a Ropeaway look (`STICKER`, `HANDHELD` or `NIGHT TRAIL`), Settings > `HOTKE
 
 A card asks you to press the buttons or keys. Hold several together for a combo, then let go. If nothing comes in 6 seconds, nothing changes. When the buttons you pick belong to another hotkey, they move to this one, and a line under the page says where from.
 
-A single button that is also the start of a combo (R3 alone and SELECT + R3, say) fires when you let go of it, so the combo can win.
+A single button that is also the start of a combo (L3 alone and SELECT + L3, say) fires when you let go of it, so the combo can win.
 
 ![HOTKEYS in the Sticker look: the hotkeys by group with their buttons](shots/rope-hotkeys-sticker.png "HOTKEYS in a Ropeaway look")
 
