@@ -1586,6 +1586,21 @@ bool pc_prepare(const struct pc_game_info *info, const struct pc_launch_opts *o,
   return true;
 }
 
+bool pc_save_dir(const struct pc_game_info *info, const char *off, char *out, size_t size) {
+  out[0] = 0;
+  if (!info->companion || (off && !strcmp(off, "0")))
+    return false;
+  char probe[1400];
+  join(probe, sizeof probe, info->dir, ".ropeaway-write-test");
+  FILE *f = fopen(probe, "wb");
+  if (!f)
+    return false; // a game in a folder that can't be written keeps saving where it always did
+  fclose(f);
+  remove(probe);
+  snprintf(out, size, "%s", info->dir);
+  return true;
+}
+
 bool pc_restart_asked(const char *dir) {
   char p[1400];
   join(p, sizeof p, dir, "restart.txt");
@@ -1658,6 +1673,12 @@ bool pc_start(const struct pc_game_info *info, const char *dir, const char *json
   // INPUT PATH and LEAN (pc_input_path, pc_lean_game) for the companion.
   SetEnvironmentVariableA("POKEDAISY_PC_INPUT", pc_input_path(info));
   SetEnvironmentVariableA("POKEDAISY_PC_LEAN", pc_lean_game(info) ? "1" : "0");
+  // SAVES IN THE GAME'S FOLDER (pc_save_dir): the companion answers the game's save folder with its own folder, so a
+  // folder synced with a phone plays the same save there. POCKET_PC_GAME_SAVES=0 leaves every game's saves where
+  // they always were.
+  char saveDir[1400];
+  SetEnvironmentVariableA("POKEDAISY_PC_SAVE_DIR",
+                          pc_save_dir(info, getenv("POCKET_PC_GAME_SAVES"), saveDir, sizeof saveDir) ? saveDir : NULL);
   wchar_t *wexe = wide(exe), *wdir = wide(from);
   if (!wexe || !wdir) {
     free(wexe);

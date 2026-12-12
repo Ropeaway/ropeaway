@@ -4,7 +4,7 @@
  *
  * - mkxp-z games (most of them): PokeDaisy makes a small folder of its own in DATA/pc/<game> with a copy of the
  *   game's player and its DLLs and a mkxp.json of its own: the game's own settings, gameFolder pointing at the
- *   game's folder (so nothing in it changes and its saves stay where they always were) and PokeDaisy's companion
+ *   game's folder (nothing in it changes but its saves, which go there: pc_save_dir) and PokeDaisy's companion
  *   script (pc_companion.rb) added to its preloadScript. The companion writes the party, the place and the battle
  *   to DATA/pc/<game>/companion.json, which the wings show.
  * - games on the original RGSS player (Insurgence, Phoenix Rising): their own player runs as it is, PLAY ONLY.
@@ -241,6 +241,12 @@ bool pc_undouble(const uint32_t *px, int pitch, int w, int h, uint32_t *out, boo
 /* The zoomed part of a W x H picture: SCALE (1 = all of it, 2 = half its width) around the middle, moved by PAN
  * (-1..1 each way: as far as the zoom lets it go toward that edge). X, Y, VW, VH in the picture's pixels. */
 void pc_zoom_view(float scale, float panX, float panY, int w, int h, float *x, float *y, float *vw, float *vh);
+
+/* SAVES IN THE GAME'S FOLDER: the folder a companion game (one the companion runs in) saves in, its own folder
+ * (info->dir) when that can be written, in OUT; false (OUT empty) for a game on its own RGSS player, a folder that
+ * can't be written, or OFF "0" (POCKET_PC_GAME_SAVES). The companion copies the saves of the place the game used
+ * before into that folder once (pc_companion.rb, PokeDaisySaves). */
+bool pc_save_dir(const struct pc_game_info *info, const char *off, char *out, size_t size);
 
 /* ---- playing (Windows) ---- */
 /* DATA/pc/<stem>: the game's own folder of PokeDaisy's, made or brought up to date for the game in INFO: the

@@ -487,6 +487,10 @@ Every change, one line each (a pull request that changes what the fork adds upda
 <details>
 <summary>The full list</summary>
 
+- **PC fan games save in their own folder** on the desktop host: the companion answers `System.data_directory` (v19+)
+  and `RTP.getSaveFolder` (older Essentials) with the game's folder, so a folder synced with a phone plays one save on
+  both; the first play copies the saves from `AppData` / `Saved Games` over (kept there as they were) while the folder
+  has none. Off with `POCKET_PC_GAME_SAVES=0`, and for a folder that can't be written.
 - **Fan games from your own folder on Android** (FAN GAMES > `Play from a folder`): a folder of the player's own (a
   game, or a folder of games two levels deep, synced with a PC if they like) is played in place instead of copied into
   the app, and every mkxp-z game saves in its own folder (`System.data_directory` answered with the game's folder): SDL
