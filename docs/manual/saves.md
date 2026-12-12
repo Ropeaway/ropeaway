@@ -96,6 +96,14 @@ Backups you already have stay where they are when you change the folder, and `RE
 > [!TIP]
 > Cheats can break a save. Since a backup is taken every time a game starts, you can always go back to how the save was before you turned one on.
 
+## SAVE SLOTS: three saves of one game
+
+Want to start a new adventure without losing the one you have? Long-press the game in the library and tap `SAVE SLOTS`. Each game has three slots. The list shows each one: the slot you play now says `IN PLAY`, a used slot shows its trainer and play time (in the GBA games Ropeaway can read) and when it was last saved, and an unused one says `EMPTY`.
+
+Tap another slot and confirm with `PLAY SLOT`. Before anything moves, your current save is backed up. It's then kept in its own slot together with its save states, the save of the slot you picked takes its place, and that slot's save states come back with it. An `EMPTY` slot starts a new game. The game starts from the slot's save the next time you open it, not from where you left off.
+
+The save you play stays where it always is, beside your game or in your saves folder, so other emulators and your synced folders see the slot in play. The other slots wait inside the app. The Windows and Linux version has three slots too, with a `WHICH SAVE?` question when a game starts and a way to erase a slot; on Android you switch from the library for now.
+
 ## Load a save file
 
 To use a save from somewhere else (an old save from another emulator, a friend's file), long-press the game in the library and tap `LOAD SAVE`. Pick the file, and Ropeaway tells you what it's about to do before you confirm with `LOAD`:
