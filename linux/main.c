@@ -7,6 +7,7 @@
 #include "app_theme.h"
 #include "launch_splash.h"
 #include "home_screen.h"
+#include "game_sheet.h"
 #include "game_support.h"
 #include "game_name.h"
 #include "pd_menu.h"
@@ -1955,6 +1956,7 @@ static void grid_art_draw(void) {
 static struct home_model *homeShown;
 static struct ukit *homeKit;
 static struct uk_look homeLook;
+static void home_case(char *s, bool words);
 static void home_present(void) {
   SDL_RenderSetLogicalSize(renderer, 0, 0);
   SDL_RenderSetIntegerScale(renderer, SDL_FALSE);
@@ -2629,6 +2631,26 @@ static void present_menu(struct pd_menu *m, unsigned gw, unsigned gh) {
   SDL_Rect at = {(ow - w * scale) / 2, (oh - h * scale) / 2, w * scale, h * scale};
   SDL_RenderCopy(renderer, menuTexture, &(SDL_Rect){0, 0, w, h}, &at);
   canvas_at(at, w, h);
+  timed_present();
+}
+/* The GAME menu as a side sheet (game_sheet.h) over the game, at the window's own resolution: the three new looks. */
+static void present_sheet(struct game_sheet *sheet, const struct uk_look *look, unsigned gw, unsigned gh) {
+  if (!render_game(gw, gh))
+    return;
+  int ow, oh;
+  SDL_GetRendererOutputSize(renderer, &ow, &oh);
+  if (!homeKit)
+    homeKit = uk_open(renderer);
+  if (homeKit)
+    game_sheet_draw(homeKit, look, ow, oh, sheet);
+  SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_NONE);
+  SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
+  canvas_at((SDL_Rect){0, 0, ow, oh}, ow, oh); // taps in the window's own pixels
+  if (presentShot) {
+    if (!capture_frame(presentShot, NULL))
+      notice("Capture failed");
+    presentShot = NULL;
+  }
   timed_present();
 }
 /* COMPANION VIEW (SETTINGS, settings.ini's view=): where the game, the companion and the side panels sit, from
@@ -6797,6 +6819,14 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
   static char raTitle[64];
   bool wingClose = false; // the CLOSE GAME question came from the right wing's button
   pd_menu_init(&gameMenu, "GAME", opts, 10);
+  // The three new looks show the GAME menu (and its questions) as a side sheet.
+  struct uk_look sheetLook;
+  uk_look_for(settings.appTheme, settings.darkMode, &sheetLook);
+  const bool sheetOn = uk_look_is_new(settings.appTheme);
+  bool sheetShotTaken = false;
+  static struct game_sheet sheet;
+  memset(&sheet, 0, sizeof sheet);
+  Uint32 sheetAt = 0; // when the sheet's words were last made (again each second it's open)
   pd_menu_init(&switchMenu, "SWITCH GAME", switchItems, 0);
   pd_menu_init(&raMenu, "ACHIEVEMENTS", raItems, 0);
   pd_menu_init(&confirmMenu, "CONFIRM", confirmOpts, 2);
@@ -7360,15 +7390,35 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
                                : menuOpen == 7 ? &raMenu
                                : menuOpen == 8 ? &switchMenu
                                                : &confirmMenu;
-          int tapped = menu_taps(pm);
-          if (tapped >= 0 && tapped < pm->count) {
-            pm->selected = tapped;
-            pressed |= 1u << A;
+          bool asSheet = sheetOn && (menuOpen == 1 || menuOpen == 2 || menuOpen == 3 || menuOpen == 5);
+          if (asSheet) {
+            // The side sheet: the tiles two a row, then the list; a question's two answers side by side.
+            for (int i = 0; i < tapCount; i++) {
+              if (taps[i].down)
+                continue;
+              int kind, at = game_sheet_hit(&sheet, (float)taps[i].x, (float)taps[i].y, &kind);
+              if (at >= 0 && (kind == 1) == (menuOpen != 1)) {
+                pm->selected = at;
+                pressed |= 1u << A;
+              }
+            }
+            tapCount = 0;
+            int dx = (down(RIGHT) ? 1 : 0) - (down(LEFT) ? 1 : 0), dy = (down(DOWN) ? 1 : 0) - (down(UP) ? 1 : 0);
+            if (menuOpen == 1 && (dx || dy))
+              gameMenu.selected = game_sheet_move(gameMenu.selected, dx, dy);
+            else if (menuOpen != 1 && (dx || dy))
+              confirmMenu.selected = dx ? (dx > 0 ? 1 : 0) : !confirmMenu.selected;
+          } else {
+            int tapped = menu_taps(pm);
+            if (tapped >= 0 && tapped < pm->count) {
+              pm->selected = tapped;
+              pressed |= 1u << A;
+            }
+            if (down(UP))
+              pd_menu_move(pm, -1);
+            if (down(DOWN))
+              pd_menu_move(pm, 1);
           }
-          if (down(UP))
-            pd_menu_move(pm, -1);
-          if (down(DOWN))
-            pd_menu_move(pm, 1);
           if (menuOpen == 8 && (down(A) || down(B))) {
             // SWITCH GAME: A goes to the game picked (this one keeps its place: the leave writes its resume state);
             // B back to the GAME menu, or to the game when the hotkey opened the list.
@@ -8282,6 +8332,41 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
       present_quick(&game, quick, quickN, quickSel, flyList ? "FLY" : "REPEL", rows,
                     flyList ? flyT.count : repelKindCount,
                     flyList ? flySel : repelSel, gw, gh);
+    } else if (companion && sheetOn && (menuOpen == 1 || menuOpen == 2 || menuOpen == 3 || menuOpen == 5)) {
+      if (!sheetAt || SDL_GetTicks() - sheetAt > 1000) { // where you are, the state's age
+        sheetAt = SDL_GetTicks() | 1;
+        snprintf(sheet.title, sizeof sheet.title, "%.120s", game.title && *game.title && strcmp(game.title, "Unknown game") ? game.title : shotName);
+        sheet.where[0] = 0;
+        struct recap here;
+        if (snap.valid && recap_build(&here, &game, &snap, "", 0, time(NULL)) && here.place[0]) {
+          snprintf(sheet.where, sizeof sheet.where, "%s", here.place);
+          home_case(sheet.where, true);
+        }
+        struct stat st;
+        if (!stat(ss, &st)) {
+          char ago[48];
+          library_ago((long long)st.st_mtime, (long long)time(NULL), ago, sizeof ago);
+          home_case(ago, false);
+          snprintf(sheet.saveSub, sizeof sheet.saveSub, "Saved %s", ago);
+          snprintf(sheet.loadSub, sizeof sheet.loadSub, "From %s", ago);
+        } else {
+          snprintf(sheet.saveSub, sizeof sheet.saveSub, "None yet");
+          snprintf(sheet.loadSub, sizeof sheet.loadSub, "None yet");
+        }
+      }
+      sheet.fast = ff;
+      sheet.fullscreen = fullscreenOn;
+      sheet.selected = gameMenu.selected;
+      sheet.ask = menuOpen == 1 ? NULL
+                  : menuOpen == 5 ? "Save a state over the last one?"
+                  : menuOpen == 2 ? "Load the state? Play since then is undone."
+                                  : "Back to your games? Save in the game first.";
+      sheet.askSelected = confirmMenu.selected;
+      if (maxFrames && shot && frames + 1 >= maxFrames) {
+        presentShot = shot; // the sheet is drawn at window size: read before the present, not after
+        sheetShotTaken = true;
+      }
+      present_sheet(&sheet, &sheetLook, gw, gh);
     } else if (companion && menuOpen && menuOpen != 4) {
       present_menu(menuOpen == 1   ? &gameMenu
                    : menuOpen == 6 ? &resumeMenu
@@ -8419,7 +8504,7 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
 #endif
     frames++;
     if (maxFrames && frames >= maxFrames) {
-      if (shot) {
+      if (shot && !sheetShotTaken) {
         unsigned lit = 0;
         if (!capture_frame(shot, &lit))
           notice("Capture failed");

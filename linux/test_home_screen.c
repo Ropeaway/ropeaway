@@ -79,9 +79,9 @@ int main(void) {
   uk_look_for(APP_THEME_NIGHT, true, &l);
   assert(l.face == UK_FACE_OUTFIT && l.page == 0x13110E && l.dimArt);
   const char *shots = getenv("PD_HOME_SHOTS");
-  static const int SIZES[][2] = {{1280, 800}, {1920, 1080}};
+  static const int SIZES[][2] = {{1280, 800}, {1920, 1080}, {1280, 720}, {1920, 1200}, {2560, 1600}};
   static const int THEMES[] = {APP_THEME_STICKER, APP_THEME_HANDHELD, APP_THEME_NIGHT};
-  for (int z = 0; z < 2; z++) {
+  for (int z = 0; z < 5; z++) {
     int W = SIZES[z][0], H = SIZES[z][1];
     SDL_Surface *s = SDL_CreateRGBSurfaceWithFormat(0, W, H, 32, SDL_PIXELFORMAT_ARGB8888);
     SDL_Renderer *r = SDL_CreateSoftwareRenderer(s);
