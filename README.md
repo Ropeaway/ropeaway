@@ -476,7 +476,7 @@ Azahar submodule. The Android app builds with Gradle (`make test-quick` for the 
 | Companion on one screen | `COMPANION VIEW`: `BATTLE WINGS`, `WINDOW`, `SIDE PANEL`, `WINGS`, `GLASS DRAWER`, `STEP BACK`, with redesigned wing cards |
 | Screen | `DOCKED` for a TV or monitor (its own DS layout and UI SIZE, `TV SAFE AREA`, a right stick stylus), `SHARP` / `xBRZ`, RetroArch `.slangp` shader presets (`SHADER` > `PRESET`), `HANDHELD` / `OLED` / `BACKLIT` / `VBA` colours, a per-game `LOOK`, `BRIGHTNESS`, black backgrounds and bezel bars, full screen, `ORIENTATION`, 4K and high DPI screens (crisp `SHARP` / `xBRZ` at 4K, `xBRZ` smoothing the wings' creatures at full resolution and the default on a 4K screen's first start, a window and UI that follow Windows' display scale) |
 | Controls | Hot plugged controllers (several at once), `NINTENDO` / `XBOX` layouts, hotkeys for paddles and extra buttons, touch and mouse, rumble |
-| Games and saves | `APP THEME` (`CLASSIC`, `SHOWCASE`, `CAROUSEL`, `RETRO`, and Ropeaway's own `STICKER`, `HANDHELD` and `NIGHT TRAIL`, offered by `GET STARTED`'s `PICK A LOOK`), a box art game grid, your own game folders with saves beside the games, ten state slots, instant resume, `SWITCH GAME` and a `WHERE WAS I` recap, per-game settings, `EDIT SAVE` |
+| Games and saves | `APP THEME` (Ropeaway's own `STICKER`, the default, `HANDHELD` and `NIGHT TRAIL`, offered by `GET STARTED`'s `PICK A LOOK`, plus `SHOWCASE`, `CAROUSEL` and `RETRO`; PokeDaisy's `CLASSIC` grid is gone), a box art game grid, your own game folders with saves beside the games, ten state slots, instant resume, `SWITCH GAME` and a `WHERE WAS I` recap, per-game settings, `EDIT SAVE` |
 | PC fan games | RPG Maker fan games (Reborn, Tectonic, Fire Ash, Insurgence, ...) played full screen on Windows with the wings beside them, `LT` / `RT` camera zoom, `WIDE VIEW` on the map, `L3` fast forward and instant text, `BUTTON LAYOUT` deciding the confirm button, the controller pressing the game's own keys in games that only read the keyboard, the controls shown under the picture (`CONTROL HINTS`), and the game put back (and given the controller again) after switching windows or a resolution change; Phoenix Rising (its own player) gets xBRZ from its real pixels, gliding zoom with right stick pan, the left stick as the D-pad, and the clock and play time beside it |
 | Nintendo 3DS | X, Y, Omega Ruby, Alpha Sapphire, Sun, Moon, Ultra Sun and Ultra Moon (and the Mystery Dungeon games Gates to Infinity and Super Mystery Dungeon, with no companion) from your own decrypted carts on Azahar (X, Y, Omega Ruby, Alpha Sapphire, X / Y Legacy, Rising Ruby, Sinking Sapphire, Sun, Moon, Ultra Sun, Ultra Moon and Prismatic Moon with the companion's PARTY and BAG, named from the cart), both screens in eight 3DS layouts (TOUCH IN WING and WINGS keep the top screen centred with the party and trainer beside it; a `3DS LAYOUT` picker in Settings) with SWAP SCREENS, the touch screen under the mouse or the right stick's stylus, a DOCKED layout, save states, fast forward and SHADER / COLORS (a build with `POCKET_AZAHAR`; the rest of Android's companion and ZOOM still to come) |
 | Play | Level cap, low PP warning, battery saver, `CHEATS` on the desktop |
@@ -1040,8 +1040,8 @@ Every change, one line each (a pull request that changes what the fork adds upda
 - **PC fan games' names** read like the rest of the list: "Pokémon" first and spelled the games' way, whatever the game's
   own title had ("Fire Ash", "Pokemon Africanvs" and "POKEMON DESOLATION" become "Pokémon Fire Ash", "Pokémon Africanvs"
   and "Pokémon Desolation"); a RENAME still wins.
-- **APP THEME** on the desktop host (`SETTINGS` > `SCREEN`): how the app looks outside a game. `CLASSIC` is the
-  grid; `SHOWCASE` is a big screen console home (the game you're on large over a glow, one row of covers, a clock);
+- **APP THEME** on the desktop host (`SETTINGS` > `SCREEN`): how the app looks outside a game. `STICKER` is the
+  default (PokeDaisy's `CLASSIC` grid is no longer offered; a saved one loads as `STICKER`); `SHOWCASE` is a big screen console home (the game you're on large over a glow, one row of covers, a clock);
   `CAROUSEL` a handheld's row of large tiles (in `ART STYLE`'s shape) with icon keys along the foot; `RETRO` a 16-bit list beside the
   game's art, with scanlines. Each has a light and a dark side, and the menus wear its windows.
   A launch splash (the logo inside a rope ring that draws itself, red top and white bottom, in the APP THEME's
@@ -1053,7 +1053,7 @@ Every change, one line each (a pull request that changes what the fork adds upda
 - **VIEW** on the desktop host (`SETTINGS` > `SCREEN`, in the game list and the companion): `RETRO` keeps the pixel
   windows, `MODERN` is upstream's VIEW MODERN for the companion: white cards with a hairline rim, larger corners and a
   soft shadow on a pale gradient page with two glows and a faint weave, no text shadows, light and dark. Game Boy games
-  keep their windows; outside a game a non-CLASSIC `APP THEME` wins.
+  keep their windows; outside a game the `APP THEME` wins.
 - **MY LOOK** on the desktop host (`SETTINGS` > `SCREEN`): your own pictures (PNG, JPEG, GIF's first frame, BMP)
   behind the game list (`APP BACKGROUND`), behind the companion (`COMPANION BACKGROUND`, or `SAME AS APP`) and in the
   room beside the game (`SIDE BARS`: `DEFAULT`, `BLACK` or `MY PICTURES` with a `LEFT BAR` and `RIGHT BAR`). Picked

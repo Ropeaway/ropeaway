@@ -113,7 +113,7 @@ each one does, are the same as in the older looks.
 The first time you open Ropeaway with no games yet, `GET STARTED` walks you
 through the choices that matter most, one page each, like the app's first
 time setup: `PICK A LOOK` (one of Ropeaway's own looks, `STICKER`,
-`HANDHELD` or `NIGHT TRAIL`, or `CLASSIC`; the rest of setup wears it at once),
+`HANDHELD` or `NIGHT TRAIL`; the rest of setup wears it at once),
 `GAME FOLDERS` (add the folders that hold your games),
 `BUTTON LAYOUT`, `FULLSCREEN`, `COMPANION VIEW`, `DS LAYOUT`, `COLORS`
 (`OLED` keeps everything around the game black) and `MAKE IT YOURS`, which
@@ -136,8 +136,8 @@ question a page, as on Android:
 6. **`APP BACKGROUND`**: `DEFAULT`, your picture, or `ADD A PICTURE` to pick
    one.
 7. **`COMPANION BACKGROUND`**: the same, or `SAME AS APP`.
-8. **`APP THEME`**: `CLASSIC`, `SHOWCASE`, `CAROUSEL`, `RETRO`, `STICKER`,
-   `HANDHELD` or `NIGHT TRAIL`.
+8. **`APP THEME`**: `STICKER`, `HANDHELD`, `NIGHT TRAIL`, `SHOWCASE`,
+   `CAROUSEL` or `RETRO`.
 
 The choice you're on shows at once on the page itself, so move UP and DOWN to
 try each one. `COMPANION BACKGROUND`'s page shows that picture behind it, the
@@ -160,7 +160,9 @@ the game list's layout and the windows of its menus. `DARK MODE` (the moon or
 sun in the bar) still picks the light or dark side of each theme, and the
 companion inside a game keeps its own `THEME`.
 
-- **`CLASSIC`** (the default): the grid of tiles described below.
+`STICKER` is the default. The old `CLASSIC` grid is gone: if you had it, you
+get `STICKER`, and `LIBRARY VIEW` still lays your games out as a grid.
+
 - **`SHOWCASE`**: a big screen console home. The game you're on shows large at
   the top over a glow in its system's colour, with its tags, and your games sit
   in one row of covers along the bottom. LEFT and RIGHT move along the row, UP
@@ -221,9 +223,8 @@ wears the `APP THEME`'s colours.
 
 `VIEW` is in the game list's `SETTINGS` and in the companion's, and the two are
 the same setting. It dresses the companion in every game but the Game Boy ones,
-which keep their own black and white windows. Outside a game it dresses the
-menus while `APP THEME` is `CLASSIC`; any other `APP THEME` keeps its own
-windows there. The party and the bag still show the game's own art, and
+which keep their own black and white windows. Outside a game the `APP THEME`'s
+own windows dress the menus. The party and the bag still show the game's own art, and
 `THEME`'s colours don't change `MODERN` yet.
 
 ## My look

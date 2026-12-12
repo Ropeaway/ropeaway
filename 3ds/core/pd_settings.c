@@ -31,6 +31,7 @@ void pd_settings_defaults(struct pd_settings* s) {
     // AND NIGHT off...): a host's settings live on its stack, so nothing may be left as it was.
     memset(s, 0, sizeof(*s));
     s->screenMode = PD_SCREEN_SHARP;
+    s->appTheme = 4; // APP THEME: STICKER (linux/app_theme.h's APP_THEME_STICKER), Ropeaway's own look
     s->ffSpeed = PD_FF_DEFAULT;
     s->guideNotice = 0;
     s->aspect = pd_settings_expand_default ? PD_ASPECT_EXPAND : PD_ASPECT_ORIGINAL;
@@ -323,7 +324,11 @@ bool pd_settings_load(struct pd_settings* s, const char* path) {
         else if (!strcmp(key, "docked")) int_in(value, 0, 2, &s->docked);
         else if (!strcmp(key, "uisizetv")) int_in(value, 0, 2, &s->uiSizeDocked);
         else if (!strcmp(key, "tvsafe")) int_in(value, 0, 2, &s->tvSafe);
-        else if (!strcmp(key, "apptheme")) int_in(value, 0, 6, &s->appTheme); // APP_THEMES - 1 (linux/app_theme.h)
+        else if (!strcmp(key, "apptheme")) { // APP_THEMES - 1 (linux/app_theme.h)
+            int_in(value, 0, 6, &s->appTheme);
+            if (s->appTheme == 0) // CLASSIC, PokeDaisy's grid, is gone (2026-12-12): STICKER instead
+                s->appTheme = 4;
+        }
         else if (!strcmp(key, "libraryview")) int_in(value, 0, 3, &s->libraryView);
         else if (!strcmp(key, "discord")) int_in(value, 0, 2, &s->discord);
         else if (!strcmp(key, "challenges")) s->challenges = atoi(value) != 0;
