@@ -67,6 +67,54 @@ static void ring(SDL_Renderer *r, const struct uk_look *l, float em, float x, fl
   uk_rrect(r, x - g, y - g, w + 2 * g, h + 2 * g, rad + g, bg, 255);
 }
 
+/* The question card, centred on CY: the question (and a line under it), then the two answers side by side, the
+ * second one (the accent) on the right. Answers default to Cancel and Yes. */
+static void question_card(struct ukit *u, const struct uk_look *l, float em, struct game_sheet *s, float qx, float cy,
+                          float qw) {
+  SDL_Renderer *r = uk_renderer(u);
+  float qpx = 1.0f * em, dpx = 0.85f * em;
+  int qLines = uk_text_wrap(u, l->face, true, qpx, -10000, -10000, qw - 2 * em, 1.25f * qpx, 3, l->ink, s->ask);
+  if (qLines < 1)
+    qLines = 1;
+  bool detail = s->detail && *s->detail;
+  float bh = 1.9f * em, qh = 0.9f * em + qLines * 1.25f * qpx + (detail ? dpx * 1.3f * 2 + 0.2f * em : 0) + 0.8f * em +
+                             bh + 0.9f * em;
+  float qy = cy - qh / 2;
+  uk_card(r, l, em, qx, qy, qw, qh, l->radius * em, l->card, true);
+  float ty = qy + 0.9f * em;
+  uk_text_wrap(u, l->face, true, qpx, qx + em, ty, qw - 2 * em, 1.25f * qpx, 3, l->ink, s->ask);
+  ty += qLines * 1.25f * qpx;
+  if (detail)
+    uk_text_wrap(u, l->face, false, dpx, qx + em, ty + 0.2f * em, qw - 2 * em, 1.3f * dpx, 2, l->muted, s->detail);
+  float by = qy + qh - bh - 0.9f * em, bx = qx + em;
+  const char *ans[2] = {s->answer[0] ? s->answer[0] : "Cancel", s->answer[1] ? s->answer[1] : "Yes"};
+  for (int i = 0; i < 2; i++) {
+    float bw = uk_button(u, l, em, 0, 0, bh, ans[i], 0, 0, false, false);
+    if (i == 1)
+      bx = qx + qw - em - bw;
+    if (s->askSelected == i)
+      ring(r, l, em, bx, by, bw, bh, l->theme == APP_THEME_HANDHELD ? 0.3f * em : bh / 2, l->card);
+    uint32_t fill = i == 1 ? l->accent : l->card, text = i == 1 ? l->onAccent : l->ink;
+    uk_button(u, l, em, bx, by, bh, ans[i], fill, text, true, true);
+    hit(s, bx, by, bw, bh, 1, i);
+  }
+}
+
+void game_sheet_question(struct ukit *u, const struct uk_look *l, int ow, int oh, struct game_sheet *s,
+                         const char *hint) {
+  SDL_Renderer *r = uk_renderer(u);
+  float em = uk_em(ow, oh);
+  s->hitCount = 0;
+  SDL_SetRenderDrawBlendMode(r, SDL_BLENDMODE_BLEND);
+  uk_rrect(r, 0, 0, (float)ow, (float)oh, 0, 0x000000, l->theme == APP_THEME_NIGHT ? 150 : 110);
+  float qw = 26 * em;
+  if (qw > ow - 2 * em)
+    qw = ow - 2 * em;
+  question_card(u, l, em, s, (ow - qw) / 2, oh / 2.0f, qw);
+  if (hint)
+    uk_text_alpha(u, l->face, false, 0.75f * em, (ow - qw) / 2 + em, oh - 1.6f * em, 0xFFFFFF, 200, hint, 0);
+}
+
 void game_sheet_draw(struct ukit *u, const struct uk_look *l, int ow, int oh, struct game_sheet *s) {
   SDL_Renderer *r = uk_renderer(u);
   float em = uk_em(ow, oh);
@@ -149,23 +197,40 @@ void game_sheet_draw(struct ukit *u, const struct uk_look *l, int ow, int oh, st
   // A question: a card in the middle of the sheet, Cancel and the answer side by side.
   if (s->ask) {
     uk_rrect(r, x, y, w, h, l->radius * em, 0x000000, 90);
-    float qw = w - 2 * em, qh = 6.4f * em, qx = x + em, qy = y + (h - qh) / 2;
-    uk_card(r, l, em, qx, qy, qw, qh, l->radius * em, l->card, true);
-    uk_text_wrap(u, l->face, true, 1.0f * em, qx + em, qy + 0.9f * em, qw - 2 * em, 1.25f * em, 2, l->ink, s->ask);
-    float bh = 1.9f * em, by = qy + qh - bh - 0.9f * em, bx = qx + em;
-    static const char *const ANS[2] = {"Cancel", "Yes"};
-    for (int i = 0; i < 2; i++) {
-      float bw = uk_button(u, l, em, 0, 0, bh, ANS[i], 0, 0, false, false);
-      if (i == 1)
-        bx = qx + qw - em - bw;
-      if (s->askSelected == i)
-        ring(r, l, em, bx, by, bw, bh, l->theme == APP_THEME_HANDHELD ? 0.3f * em : bh / 2, l->card);
-      uint32_t fill = i == 1 ? l->accent : l->card, text = i == 1 ? l->onAccent : l->ink;
-      uk_button(u, l, em, bx, by, bh, ANS[i], fill, text, true, true);
-      hit(s, bx, by, bw, bh, 1, i);
-    }
+    question_card(u, l, em, s, x + em, y + h / 2, w - 2 * em);
   }
   // The buttons' hint along the sheet's foot.
   const char *hint = s->ask ? "A Choose · B Cancel" : "A Choose · B Back to the game";
   uk_text_alpha(u, l->face, false, 0.75f * em, cx, y + h - pad - 0.75f * em * 0.4f, l->muted, 220, hint, cw);
+}
+
+void game_sheet_about(struct ukit *u, const struct uk_look *l, int ow, int oh, SDL_Texture *logo, const char *name,
+                      const char *credit, const char *url, const char *foot) {
+  SDL_Renderer *r = uk_renderer(u);
+  float em = uk_em(ow, oh);
+  SDL_SetRenderDrawBlendMode(r, SDL_BLENDMODE_BLEND);
+  uk_rrect(r, 0, 0, (float)ow, (float)oh, 0, 0x000000, l->theme == APP_THEME_NIGHT ? 150 : 110);
+  float cw = 24 * em, lg = 6.5f * em;
+  if (cw > ow - 2 * em)
+    cw = ow - 2 * em;
+  float namePx = 1.8f * em, px = 0.8f * em, ch = 1.2f * em + lg + 0.6f * em + namePx * 1.3f + px * 1.35f * 3 + 1.8f * em;
+  float cx = (ow - cw) / 2, cy = (oh - ch) / 2, y = cy + 1.2f * em;
+  uk_card(r, l, em, cx, cy, cw, ch, l->radius * em, l->card, true);
+  if (logo)
+    uk_image(r, logo, cx + (cw - lg) / 2, y, lg, lg, 0, 255, 0);
+  y += lg + 0.6f * em;
+  float tw = uk_text_width(u, l->face, true, namePx, name);
+  uk_text(u, l->face, true, namePx, cx + (cw - tw) / 2, y, l->ink, name, 0);
+  y += namePx * 1.3f;
+  // The 7(b) credit, word for word in capitals, then where it's from, the licences and the way back.
+  const char *line[3] = {credit, url, foot};
+  for (int i = 0; i < 3; i++) {
+    if (!line[i] || !*line[i])
+      continue;
+    int n = uk_text_wrap(u, l->face, i == 0, px, -10000, -10000, cw - 2 * em, px * 1.35f, 2, l->ink, line[i]);
+    float lw = n > 1 ? cw - 2 * em : uk_text_width(u, l->face, i == 0, px, line[i]);
+    uk_text_wrap(u, l->face, i == 0, px, cx + (cw - lw) / 2, y, cw - 2 * em, px * 1.35f, 2, i == 0 ? l->ink : l->muted,
+                 line[i]);
+    y += (n > 0 ? n : 1) * px * 1.35f + (i == 0 ? 0.2f * em : 0);
+  }
 }

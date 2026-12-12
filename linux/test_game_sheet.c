@@ -74,6 +74,46 @@ int main(void) {
         assert(pd_png_write(path, W, H, rgb));
         free(rgb);
       }
+      // The resume question on its own: two answers, both on screen, both found by a tap.
+      SDL_SetRenderDrawColor(r, 88, 168, 72, 255);
+      SDL_RenderClear(r);
+      memset(&s, 0, sizeof s);
+      s.ask = "Continue where you left off?";
+      s.detail = "Continue picks up where you closed the game. Start from save plays on from your last save.";
+      s.answer[0] = "Start from save", s.answer[1] = "Continue", s.askSelected = 1;
+      game_sheet_question(u, &l, W, H, &s, "A Choose · B Start from save");
+      SDL_RenderPresent(r);
+      assert(s.hitCount == 2);
+      for (int i = 0; i < 2; i++) {
+        const SDL_FRect *b = &s.hits[i].r;
+        assert(b->x >= 0 && b->y >= 0 && b->x + b->w <= W && b->y + b->h <= H && s.hits[i].kind == 1);
+        assert(game_sheet_hit(&s, b->x + 3, b->y + 3, &kind) == i && kind == 1);
+      }
+      assert(s.hits[0].r.x + s.hits[0].r.w < s.hits[1].r.x);
+      if (shots) {
+        char path[512];
+        snprintf(path, sizeof path, "%s/resume-%s-%dx%d.png", shots, app_theme_name(THEMES[t]), W, H);
+        uint32_t *rgb = malloc((size_t)W * H * 4);
+        for (int i = 0; i < W * H; i++)
+          rgb[i] = ((uint32_t *)sf->pixels)[i] & 0xFFFFFF;
+        assert(pd_png_write(path, W, H, rgb));
+        free(rgb);
+      }
+      // ABOUT: the card and its credit line (no logo here).
+      SDL_SetRenderDrawColor(r, 88, 168, 72, 255);
+      SDL_RenderClear(r);
+      game_sheet_about(u, &l, W, H, NULL, "Ropeaway", "BASED ON POKEDAISY BY LIDOR ITZHARI", "https://pokedaisy.com",
+                       "GPL-3.0 · mGBA MPL-2.0 · B Back");
+      SDL_RenderPresent(r);
+      if (shots) {
+        char path[512];
+        snprintf(path, sizeof path, "%s/about-%s-%dx%d.png", shots, app_theme_name(THEMES[t]), W, H);
+        uint32_t *rgb = malloc((size_t)W * H * 4);
+        for (int i = 0; i < W * H; i++)
+          rgb[i] = ((uint32_t *)sf->pixels)[i] & 0xFFFFFF;
+        assert(pd_png_write(path, W, H, rgb));
+        free(rgb);
+      }
     }
     uk_close(u);
     SDL_DestroyRenderer(r);
