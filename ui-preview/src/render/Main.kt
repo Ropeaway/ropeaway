@@ -2104,6 +2104,20 @@ fun main(args: Array<String>) {
                 }
             }
         }),
+        // Ropeaway HOME in each look: 16:9 and 16:10 like the desktop, the tablet upright, a phone.
+        *com.pokedaisy.app.companion.ui.look.RopeLook.values().flatMap { l ->
+            val n = l.name.lowercase()
+            listOf(
+                Shot("rope-home-$n-1920x1080", 1920, 1080, 2f, ropeHome(l)),
+                Shot("rope-home-$n-1920x1200", 1920, 1200, 2f, ropeHome(l)),
+                Shot("rope-home-$n-1280x800", 1280, 800, 1.5f, ropeHome(l)),
+                Shot("rope-home-$n-tablet-portrait", 1200, 1920, 2f, ropeHome(l)),
+                Shot("rope-home-$n-phone", 1080, 2400, 2.625f, ropeHome(l)),
+            )
+        }.toTypedArray(),
+        // The real library wearing the Sticker look: Ropeaway's HOME (Prefs.appTheme 30).
+        Shot("rope-home-app", tw, th, td, activity { Prefs(android.content.Context()).appTheme = 30; LibraryActivity() }),
+        Shot("rope-home-app-night", 1920, 1200, 2f, activity { Prefs(android.content.Context()).appTheme = 32; LibraryActivity() }),
         Shot("library-list", tw, th, td, activity { LibraryActivity() }),
         // The quick views (pills over the games): ALL, FAVORITES, RECENT, one per console the library holds and HACKS,
         // each in its colour; the open one striped like the console's cover art.
@@ -2597,6 +2611,9 @@ fun main(args: Array<String>) {
                 }
             }
         }),
+        // PICK A LOOK, setup's first step: Ropeaway's three looks and the classic one.
+        Shot("setup-look", tw, th, td, activity { LibraryActivity().apply { setup = SetupState() } }),
+        Shot("setup-look-phone", 1080, 2400, 2.625f, activity { LibraryActivity().apply { setup = SetupState() } }),
         Shot("setup-saves-none", tw, th, td, activity { LibraryActivity().apply { setup = SetupState().apply { step = SetupState.Step.SAVES } } }),
         Shot("setup-buttons", tw, th, td, activity {
             LibraryActivity().apply {

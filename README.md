@@ -1040,6 +1040,10 @@ Every change, one line each (a pull request that changes what the fork adds upda
 - **PC fan games' names** read like the rest of the list: "Pokémon" first and spelled the games' way, whatever the game's
   own title had ("Fire Ash", "Pokemon Africanvs" and "POKEMON DESOLATION" become "Pokémon Fire Ash", "Pokémon Africanvs"
   and "Pokémon Desolation"); a RENAME still wins.
+- **Ropeaway's looks on Android**: `THEME` offers `STICKER`, `HANDHELD` and `NIGHT TRAIL` (the desktop's looks, with the
+  same colours and bundled fonts), first time setup opens with `PICK A LOOK`, and with one of them the library opens on
+  the same `HOME` as the desktop: the card with tags, game info, three save slots and `Play` / `Edit save` / `Box art` /
+  `Back up`, over `Keep playing`, `Hard runs` and `All games` shelves. The game info is the same file on both apps.
 - **APP THEME** on the desktop host (`SETTINGS` > `SCREEN`): how the app looks outside a game. `CLASSIC` is the
   grid; `SHOWCASE` is a big screen console home (the game you're on large over a glow, one row of covers, a clock);
   `CAROUSEL` a handheld's row of large tiles (in `ART STYLE`'s shape) with icon keys along the foot; `RETRO` a 16-bit list beside the

@@ -221,6 +221,9 @@ internal val trSettings: Map<String, Tr> = mapOf(
     "NOT YET" to Tr(ja = "まだ", fr = "PAS ENCORE", de = "NOCH NICHT", it = "NON ANCORA", es = "AÚN NO", br = "AINDA NÃO", pt = "AINDA NÃO", ko = "아직"),
     "THEME" to Tr(ja = "テーマ", fr = "THÈME", de = "THEMA", it = "TEMA", es = "TEMA", br = "TEMA", pt = "TEMA", ko = "테마"),
     // THEME (theme/Theme.kt): the themes' names, the limited-time ones' popup (SeasonalThemeWindow.kt)
+    "STICKER" to Tr(ja = "ステッカー", fr = "AUTOCOLLANT", de = "STICKER", it = "ADESIVO", es = "PEGATINA", br = "ADESIVO", pt = "AUTOCOLANTE", ko = "스티커"),
+    "HANDHELD" to Tr(ja = "けいたいき", fr = "PORTABLE", de = "HANDHELD", it = "PORTATILE", es = "PORTÁTIL", br = "PORTÁTIL", pt = "PORTÁTIL", ko = "휴대용"),
+    "NIGHT TRAIL" to Tr(ja = "よるのこみち", fr = "SENTIER DE NUIT", de = "NACHTPFAD", it = "SENTIERO NOTTURNO", es = "SENDERO NOCTURNO", br = "TRILHA NOTURNA", pt = "TRILHO NOTURNO", ko = "밤길"),
     "CHERRY" to Tr(ja = "チェリー", fr = "CERISE", de = "KIRSCHE", it = "CILIEGIA", es = "CEREZA", br = "CEREJA", pt = "CEREJA", ko = "체리"),
     "RAINBOW" to Tr(ja = "にじ", fr = "ARC-EN-CIEL", de = "REGENBOGEN", it = "ARCOBALENO", es = "ARCOÍRIS", br = "ARCO-ÍRIS", pt = "ARCO-ÍRIS", ko = "무지개"),
     "OCEAN" to Tr(ja = "うみ", fr = "OCÉAN", de = "OZEAN", it = "OCEANO", es = "OCÉANO", br = "OCEANO", pt = "OCEANO", ko = "바다"),

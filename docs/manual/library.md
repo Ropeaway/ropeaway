@@ -3,7 +3,7 @@ title: Your game library
 summary: Add games, sort and favorite them, set covers, and use each game's menu for saves, info, cheats and more.
 section: start
 order: 4
-keywords: [shortcut, home screen, launcher icon, search, find a game, filter, support, donate, donation, tip, patreon, ko-fi, kofi, buy me a coffee, games list, add rom, import, folder, folders, multiple folders, several folders, add folder, zip, 7z, archive, cover, box art, artwork, icon, steamgriddb, rename, delete, hide, favourite, star, sort, grid, list view, frontend, es-de, esde, iisu, cocoon, launcher, filter, tabs, recently played, history, hacks, game boy, gbc, gba, console, platform, patch, patching, bps, apply patch, base rom, checksum, crc32, rom hack patch, tools, toolbox, rail, bottom bar, where is settings]
+keywords: [home, shelves, sticker, handheld, night trail, look, save slots, shortcut, home screen, launcher icon, search, find a game, filter, support, donate, donation, tip, patreon, ko-fi, kofi, buy me a coffee, games list, add rom, import, folder, folders, multiple folders, several folders, add folder, zip, 7z, archive, cover, box art, artwork, icon, steamgriddb, rename, delete, hide, favourite, star, sort, grid, list view, frontend, es-de, esde, iisu, cocoon, launcher, filter, tabs, recently played, history, hacks, game boy, gbc, gba, console, platform, patch, patching, bps, apply patch, base rom, checksum, crc32, rom hack patch, tools, toolbox, rail, bottom bar, where is settings]
 ---
 
 The library is the first thing you see when you open Ropeaway: every game you've added, in the order you pick. Tap a game to play it.
@@ -24,6 +24,21 @@ The buttons in the header, from left to right:
 | `?` | Opens this manual. |
 
 The game you have open says `PLAYING`, and a small save icon next to a name means it has a save file.
+
+## Home
+
+With one of Ropeaway's own looks (`STICKER`, `HANDHELD` or `NIGHT TRAIL`, in [Theme](screen.md#theme)) the library opens on `HOME`, the same screen as on Windows. The game you're on fills a large card: its cover, when you last played it, its tags (such as `Romhack`, `Hard` and `Realmon`) and, for the games the built-in game info covers, its region and a few lines about it. Under that are its three save slots and one row of buttons:
+
+| Button | What it does |
+| --- | --- |
+| `Play slot 1` | Starts the game on the slot that's picked. Tap another slot card to put that one in play. |
+| `Edit save` | Opens the save editor. |
+| `Box art` | Finds another cover for the game. |
+| `Back up` | Copies the save into its backups now. |
+
+Below the card are shelves of covers: `Keep playing` (played this week), `Hard runs` and `All games`. Tap a cover to show it in the card, tap it again to play, and hold it for the game's menu. `Grid` and `List` at the top open the library below in that view; press back to return to `HOME`. On a phone held upright the card shows the picked slot only, with `Next slot` to move to the next one, and the buttons sit under `Play`.
+
+![HOME in the STICKER look: the card with the game's tags, three save slots and the Play, Edit save, Box art and Back up buttons, over the Keep playing shelf](shots/rope-home.png "HOME in the STICKER look")
 
 ## Games, tools and settings
 

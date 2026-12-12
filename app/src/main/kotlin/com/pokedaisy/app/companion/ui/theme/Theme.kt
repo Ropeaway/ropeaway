@@ -94,6 +94,25 @@ fun themeById(id: Int): ThemeSpec = (APP_THEMES + SEASONAL_THEMES).firstOrNull {
  * Emerald, Ruby, Sapphire, Platinum, HeartGold, SoulSilver): Prefs reads them as the default now, so never reuse them. */
 val APP_THEMES = listOf(
     ThemeSpec(DAISY_THEME_ID, "ROPEAWAY"),
+    // Ropeaway's three looks (RopeLook, ids 30 to 32, as on the desktop): HOME is drawn in them; the screens not yet
+    // redrawn wear these page colours.
+    ThemeSpec(
+        30, tk("STICKER"), hue = 100f, wash = 0.25f,
+        value = Color(0xFFD8392F), valueNight = Color(0xFFFF6A5C),
+        page = Color(0xFFD6E7CF), blobs = listOf(Color(0xFFC9DDC0), Color(0xFFE3EFDC), Color(0xFFCFC9EA)),
+    ),
+    ThemeSpec(
+        31, tk("HANDHELD"), hue = 250f, wash = 0.35f,
+        value = Color(0xFF1F3A1C), valueNight = Color(0xFFCFE8B0),
+        page = Color(0xFF6A6399), blobs = listOf(Color(0xFF5C5589), Color(0xFF7A73A9), Color(0xFF8A83B8)),
+        darkPage = true,
+    ),
+    ThemeSpec(
+        32, tk("NIGHT TRAIL"), hue = 35f, wash = 0.3f,
+        value = Color(0xFF8A6A3E), valueNight = Color(0xFFB89462),
+        page = Color(0xFF13110E), blobs = listOf(Color(0xFF1E1A15), Color(0xFF241F18), Color(0xFF1A1712)),
+        darkPage = true,
+    ),
     ThemeSpec(
         20, tk("CHERRY"), hue = 345f, wash = 0.5f,
         value = Color(0xFFC8143C), valueNight = Color(0xFFFF6A88),

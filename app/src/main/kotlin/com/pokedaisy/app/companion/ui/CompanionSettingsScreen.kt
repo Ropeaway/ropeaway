@@ -748,7 +748,7 @@ private fun homeRows(
         com.pokedaisy.app.companion.ui.theme.availableThemes().let { themes ->
             val now = com.pokedaisy.app.companion.ui.theme.AppColors.theme
             SettingRow(
-                tk("THEME"), now.label, labelBadge = NewFeatures.badge(NewFeatures.THEMES),
+                tk("THEME"), now.label, labelBadge = NewFeatures.badge(NewFeatures.THEMES) ?: NewFeatures.badge(NewFeatures.ROPE_LOOKS),
             ) {
                 select(Selector(
                     tk("THEME"), themes.map { it.label }, now.label,

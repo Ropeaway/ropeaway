@@ -358,7 +358,11 @@ class LibraryActivity : ComponentActivity() {
                     when {
                         s != null -> SetupHost(s)
                         launcherOn -> LauncherMainWindow()
-                        else -> LibraryScreen()
+                        else -> {
+                            // A Ropeaway look: HOME's shelves (Grid / List show the library, BACK returns).
+                            val look = remember(revision) { ropeLook() }
+                            if (look != null && ropeView == 0) RopeHome(look) else LibraryScreen()
+                        }
                     }
                 }
             } }
@@ -525,6 +529,189 @@ class LibraryActivity : ComponentActivity() {
     private var renaming by mutableStateOf<File?>(null)
     private var deleting by mutableStateOf<File?>(null)
 
+    /** Ropeaway's HOME (Shelves): which game the card shows (its path), and Grid / List picked from its bar, which show
+     * the library below until BACK. */
+    private var ropeFocus by mutableStateOf<String?>(null)
+    private var ropeView by mutableStateOf(0)
+    private var ropeMenuFor by mutableStateOf<File?>(null)
+    /** The card's three save slots, read off the UI thread for [ropeSlotsFor]. */
+    private var ropeSlots by mutableStateOf<List<com.pokedaisy.app.companion.ui.look.HomeSlot>?>(null)
+    private var ropeSlotsFor by mutableStateOf<String?>(null)
+    private val ropeArt = androidx.compose.runtime.mutableStateMapOf<String, androidx.compose.ui.graphics.ImageBitmap>()
+    private val ropeLogo by lazy {
+        runCatching { assets.open("ropeaway-logo.png").use { BitmapFactory.decodeStream(it)?.asImageBitmap() } }.getOrNull()
+    }
+
+    /** The look HOME is drawn in, or null for the older themes (the classic library). */
+    private fun ropeLook(): com.pokedaisy.app.companion.ui.look.RopeLook? =
+        com.pokedaisy.app.companion.ui.look.RopeLook.of(prefs.appTheme)
+
+    /** "2 h ago", "3 days ago", or "" for a game never played. */
+    private fun agoText(ms: Long): String {
+        if (ms <= 0) return ""
+        val min = (System.currentTimeMillis() - ms).coerceAtLeast(0) / 60_000
+        return when {
+            min < 1 -> "just now"
+            min < 60 -> "$min min ago"
+            min < 48 * 60 -> "${min / 60} h ago"
+            else -> "${min / (60 * 24)} days ago"
+        }
+    }
+
+    /** Each of [rom]'s save slots as the card shows it, read off the UI thread. */
+    private fun loadRopeSlots(rom: File) {
+        val key = rom.absolutePath
+        Thread({
+            val slots = saveSlots(rom)
+            val live = SavesLocation.saveFor(this, prefs, rom)
+            val active = slots.active
+            val list = (1..SaveSlots.COUNT).map { n ->
+                val save = slots.saveOf(n, live)
+                if (save == null) {
+                    com.pokedaisy.app.companion.ui.look.HomeSlot("Slot $n", "Empty", "Start a new run here", empty = true, active = n == active)
+                } else {
+                    var who = ""
+                    var time = ""
+                    runCatching {
+                        val format = com.pokedaisy.app.companion.data.save.Gen3SaveFormat.forGameCode(RomIdentity.gameCode(rom)) ?: return@runCatching
+                        val parsed = com.pokedaisy.app.companion.data.save.Gen3SaveFile.parse(save.readBytes(), format)
+                        if (parsed is com.pokedaisy.app.companion.data.save.Gen3SaveFile.Parsed.Ok) {
+                            val data = com.pokedaisy.app.companion.data.save.Gen3SaveData(parsed.save)
+                            who = data.trainerName.trim()
+                            time = data.playTime
+                        }
+                    }
+                    val line1 = listOf(time, who).filter { it.isNotEmpty() }.joinToString(" · ").ifEmpty { "Saved" }
+                    com.pokedaisy.app.companion.ui.look.HomeSlot("Slot $n", line1, "saved ${agoText(save.lastModified())}", empty = false, active = n == active)
+                }
+            }
+            runOnUiThread { if (ropeSlotsFor == key) ropeSlots = list }
+        }, "ropeaway-home-slots").apply { isDaemon = true; start() }
+    }
+
+    /** HOME in a Ropeaway look (the redesign, the same card, slots, Play bar and shelves as the desktop's). */
+    @Composable
+    private fun RopeHome(look: com.pokedaisy.app.companion.ui.look.RopeLook) {
+        @Suppress("UNUSED_EXPRESSION") revision
+        val m = rememberGbaTextMetrics()
+        val small = rememberGbaTextMetrics(textScale = 1f)
+        val library = remember(revision, sort, unsupportedRoms, searchQuery) { sortLibrary(this@LibraryActivity, prefs, shownRoms(), sort) }
+        val played = remember(revision, library) { library.associateWith { prefs.romLastPlayed(it.absolutePath) } }
+        // The card's game: the one picked, else the last played, else the first.
+        val heroRom = library.firstOrNull { it.absolutePath == ropeFocus }
+            ?: library.maxByOrNull { played[it] ?: 0L }?.takeIf { (played[it] ?: 0L) > 0 }
+            ?: library.firstOrNull()
+        // Covers decoded off the UI thread, once per revision.
+        LaunchedEffect(revision, library) {
+            for (rom in library) {
+                val key = "${rom.absolutePath}#$revision"
+                if (key in ropeArt || !factsFor(rom).hasCover) continue
+                val bmp = coverBitmaps.get(key) ?: kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                    runCatching { BitmapFactory.decodeFile(coverFile(rom).absolutePath)?.asImageBitmap() }.getOrNull()
+                }?.also { coverBitmaps.put(key, it) }
+                if (bmp != null) ropeArt[key] = bmp
+            }
+        }
+        LaunchedEffect(heroRom?.absolutePath, revision) {
+            ropeSlots = null
+            ropeSlotsFor = heroRom?.absolutePath
+            heroRom?.let { loadRopeSlots(it) }
+        }
+        val model = run {
+            val games = library.map { rom ->
+                val facts = factsFor(rom)
+                val platform = GameTitles.platform(this, rom)
+                val info = com.pokedaisy.app.companion.ui.look.RopeGameInfo.find(facts.label)
+                com.pokedaisy.app.companion.ui.look.HomeGame(
+                    key = rom.absolutePath,
+                    title = facts.label,
+                    console = (platform ?: RomCategory.GBA).label,
+                    art = ropeArt["${rom.absolutePath}#$revision"],
+                    tags = ropeTags(facts.category, info),
+                    c1 = ropeCardColors(platform).first, c2 = ropeCardColors(platform).second,
+                )
+            }
+            val hero = heroRom?.let { rom ->
+                val i = library.indexOf(rom)
+                val facts = factsFor(rom)
+                val info = com.pokedaisy.app.companion.ui.look.RopeGameInfo.find(facts.label)
+                val kind = if (facts.category == RomCategory.HACK) "romhack" else "game"
+                val meta = listOf(
+                    agoText(played[rom] ?: 0L).let { if (it.isEmpty()) "" else "Played $it" },
+                    "${games[i].console} $kind",
+                    info?.region.orEmpty(),
+                ).filter { it.isNotEmpty() }.joinToString(" · ")
+                com.pokedaisy.app.companion.ui.look.HomeHero(
+                    game = i, meta = meta, about = info?.synopsis.orEmpty(), where = "", progress = null,
+                    slots = ropeSlots.takeIf { ropeSlotsFor == rom.absolutePath },
+                )
+            }
+            val week = System.currentTimeMillis() - 7L * 24 * 3600 * 1000
+            val recent = library.indices.filter { (played[library[it]] ?: 0L) > week }.sortedByDescending { played[library[it]] }
+            val hard = library.indices.filter { i ->
+                com.pokedaisy.app.companion.ui.look.RopeGameInfo.find(games[i].title)?.difficulty?.let { it == "Harder" || it == "Hardcore" } == true
+            }
+            com.pokedaisy.app.companion.ui.look.HomeModel(
+                games = games,
+                shelves = listOf(
+                    com.pokedaisy.app.companion.ui.look.HomeShelf("Keep playing", "Played this week", recent),
+                    com.pokedaisy.app.companion.ui.look.HomeShelf("Hard runs", "Tagged Hard", hard),
+                    com.pokedaisy.app.companion.ui.look.HomeShelf("All games", "${games.size} games", games.indices.toList()),
+                ),
+                hero = hero, view = 0, logo = ropeLogo,
+                empty = if (library.isEmpty()) "No games yet. Open Settings and add the folder your games are in." else null,
+            )
+        }
+        val actions = com.pokedaisy.app.companion.ui.look.HomeActions(
+            onFocus = { i -> library.getOrNull(i)?.let { ropeFocus = it.absolutePath } },
+            onPlay = { i -> library.getOrNull(i)?.let { play(it) } },
+            onOptions = { i -> library.getOrNull(i)?.let { ropeMenuFor = it } },
+            onSlot = { n -> heroRom?.let { rom -> if (ropeSlots?.getOrNull(n)?.active == false) switchSlot(rom, n + 1) } },
+            onEditSave = {
+                heroRom?.let { startActivity(Intent(this, SaveEditorActivity::class.java).putExtra(SaveEditorActivity.EXTRA_ROM, it.absolutePath)) }
+            },
+            onBoxArt = { heroRom?.let { coverError = null; coverPickerFor = it } },
+            onBackUp = {
+                heroRom?.let { rom ->
+                    val save = SavesLocation.saveFor(this, prefs, rom)
+                    val ok = save.isFile && runCatching { SaveBackups.snapshot(save, force = true) }.isSuccess
+                    Toast.makeText(this, if (ok) "Backed up" else "No save to back up yet", Toast.LENGTH_SHORT).show()
+                }
+            },
+            onView = { v -> ropeView = v; if (v != 0) gridView = v == 1 },
+            onSearch = { searching = true },
+            onSettings = { openSettings() },
+        )
+        Box(Modifier.fillMaxSize()) {
+            com.pokedaisy.app.companion.ui.look.HomeScreen(look, com.pokedaisy.app.companion.ui.theme.DarkMode.on, model, actions)
+            ropeMenuFor?.let { rom ->
+                Box(Modifier.align(Alignment.Center)) {
+                    RomMenuDropdown(true, { ropeMenuFor = null }, romMenuItems(rom, { renaming = rom }, { deleting = rom }), m)
+                }
+            }
+            LibraryDialogs(m, small)
+        }
+    }
+
+    /** The card's tags, as on the desktop: Hard (red), the creatures, the first of its own; else ROMHACK / the console. */
+    private fun ropeTags(category: RomCategory?, info: com.pokedaisy.app.companion.ui.look.RopeGameInfo?): List<com.pokedaisy.app.companion.ui.look.HomeTag> {
+        return buildList {
+            if (category == RomCategory.HACK) add(com.pokedaisy.app.companion.ui.look.HomeTag("Romhack", com.pokedaisy.app.companion.ui.look.HomeTagKind.PURPLE))
+            if (info == null) return@buildList
+            if (info.difficulty == "Harder" || info.difficulty == "Hardcore") add(com.pokedaisy.app.companion.ui.look.HomeTag(if (info.difficulty == "Hardcore") "Hardcore" else "Hard", com.pokedaisy.app.companion.ui.look.HomeTagKind.RED))
+            if (info.creatures.isNotEmpty()) add(com.pokedaisy.app.companion.ui.look.HomeTag(info.creatures, com.pokedaisy.app.companion.ui.look.HomeTagKind.GREEN))
+            info.tags.firstOrNull()?.let { add(com.pokedaisy.app.companion.ui.look.HomeTag(it, com.pokedaisy.app.companion.ui.look.HomeTagKind.TAN)) }
+        }
+    }
+
+    /** A no-art card's two colours, by console. */
+    private fun ropeCardColors(p: RomCategory?): Pair<androidx.compose.ui.graphics.Color, androidx.compose.ui.graphics.Color> = when (p) {
+        RomCategory.GB -> androidx.compose.ui.graphics.Color(0xFF4F5B3A) to androidx.compose.ui.graphics.Color(0xFFA8B87A)
+        RomCategory.GBC -> androidx.compose.ui.graphics.Color(0xFF7A3B8A) to androidx.compose.ui.graphics.Color(0xFFE08AD0)
+        RomCategory.NDS -> androidx.compose.ui.graphics.Color(0xFF4A4A5A) to androidx.compose.ui.graphics.Color(0xFFB8B8C8)
+        else -> androidx.compose.ui.graphics.Color(0xFF3B2F8F) to androidx.compose.ui.graphics.Color(0xFF8A7FE0)
+    }
+
     @Composable
     private fun LibraryScreen() {
         @Suppress("UNUSED_EXPRESSION") revision
@@ -549,6 +736,8 @@ class LibraryActivity : ComponentActivity() {
         val section = if (toolsOpen) com.pokedaisy.app.companion.ui.LibrarySection.TOOLS else com.pokedaisy.app.companion.ui.LibrarySection.GAMES
         // BACK on TOOLS goes back to the games, not out of the app.
         BackHandler(enabled = toolsOpen) { toolsOpen = false }
+        // Grid / List opened from Ropeaway's HOME: BACK is HOME again.
+        BackHandler(enabled = !toolsOpen && ropeView != 0 && searchQuery.isEmpty()) { ropeView = 0 }
         // BACK with a search on shows the whole library again.
         BackHandler(enabled = !toolsOpen && searchQuery.isNotEmpty()) { search("") }
         androidx.compose.foundation.layout.BoxWithConstraints(modifier = Modifier.fillMaxSize().onSizeChanged { screenSize = with(density) { DpSize(it.width.toDp(), it.height.toDp()) } }) {
@@ -2550,6 +2739,13 @@ class LibraryActivity : ComponentActivity() {
         launcherOn = false
     }
 
+    /** PICK A LOOK: [id] worn on both screens and saved (SETTINGS > THEME's own path). */
+    private fun pickLook(s: SetupState, id: Int) {
+        s.look = id
+        com.pokedaisy.app.companion.ui.theme.pickTheme(this, com.pokedaisy.app.companion.ui.theme.themeById(id))
+        revision++
+    }
+
     @Composable
     private fun SetupHost(s: SetupState) {
         val m = rememberGbaTextMetrics()
@@ -2581,8 +2777,11 @@ class LibraryActivity : ComponentActivity() {
             },
             onNext = {
                 val steps = s.steps
+                // PICK A LOOK: the look shown picked is put on as setup moves on (the rest of setup wears it).
+                if (s.step == SetupState.Step.LOOK) pickLook(s, s.look)
                 if (s.step == steps.last()) finishSetup() else enterStep(s, steps[s.index + 1])
             },
+            onPickLook = { id -> pickLook(s, id) },
         )
     }
 

@@ -2,6 +2,10 @@ package com.pokedaisy.app
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -41,11 +45,13 @@ import com.pokedaisy.app.companion.ui.OptionTitleWindow
  * [LibraryActivity] owns the folder pickers and background work and feeds this.
  */
 internal class SetupState {
-    enum class Step { ROMS, SAVES, BUTTONS, MEDIA, COVERS }
+    enum class Step { LOOK, ROMS, SAVES, BUTTONS, MEDIA, COVERS }
 
     /** The steps shown: GAME MEDIA only while ScreenScraper is on. */
     val steps: List<Step> = Step.entries.filter { it != Step.MEDIA || ScreenScraperClient.enabled }
-    var step by mutableStateOf(Step.ROMS)
+    var step by mutableStateOf(Step.LOOK)
+    /** PICK A LOOK: the theme id picked (Prefs.appTheme), the classic one or one of Ropeaway's three looks. */
+    var look by mutableIntStateOf(30)
     val index get() = steps.indexOf(step)
     /** Opened by Settings' RUN SETUP: BACK on the first step returns there. */
     var fromSettings by mutableStateOf(false)
@@ -103,6 +109,8 @@ internal fun SetupScreen(
     buttonRequest: (GbaControls.Btn) -> KeyCapture.Request = { KeyCapture.Request(it.title, chord = false, onDone = {}) },
     onScreenScraperSignIn: () -> Unit = {},
     onScreenScraperSignOut: () -> Unit = {},
+    /** PICK A LOOK: a theme id (Ropeaway's three looks, or the classic one). */
+    onPickLook: (Int) -> Unit = {},
 ) {
     val steps = s.steps
     Box(Modifier.fillMaxSize()) {
@@ -117,6 +125,7 @@ internal fun SetupScreen(
             OptionListWindow(m, Modifier.fillMaxWidth().weight(1f)) {
                 Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = m.u * 4)) {
                     when (s.step) {
+                        SetupState.Step.LOOK -> LookStep(s, m, small, s.index + 1, steps.size, onPickLook)
                         SetupState.Step.ROMS -> RomsStep(s, m, small, onChooseRoms, onRemoveRoms)
                         SetupState.Step.SAVES -> SavesStep(s, m, small, onChooseSaves, onUseSaves)
                         SetupState.Step.BUTTONS -> ButtonsStep(s, m, small, buttonRequest)
@@ -137,6 +146,7 @@ internal fun SetupScreen(
                 Spacer(Modifier.weight(1f))
                 val last = s.step == steps.last()
                 val skipping = when (s.step) {
+                    SetupState.Step.LOOK -> false
                     SetupState.Step.ROMS -> s.romsFolders.isEmpty()
                     SetupState.Step.SAVES -> false
                     SetupState.Step.BUTTONS -> false
@@ -171,6 +181,43 @@ private fun Para(text: String, small: GbaTextMetrics, muted: Boolean = false) {
         if (muted) OptionColors.mutedShadow else OptionColors.labelShadow,
         small, maxLines = Int.MAX_VALUE, modifier = Modifier.padding(bottom = small.u * 4),
     )
+}
+
+/** PICK A LOOK, as on the desktop's GET STARTED: each look shown as a small card drawn in it, the classic one last. */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@Composable
+private fun LookStep(s: SetupState, m: GbaTextMetrics, small: GbaTextMetrics, number: Int, count: Int, onPick: (Int) -> Unit) {
+    Heading(tr("PICK A LOOK"), m)
+    Para(tr("Step {0} of {1}. How the app looks outside a game. SETTINGS > THEME changes it later.", number, count), small)
+    val looks = com.pokedaisy.app.companion.ui.look.RopeLook.entries
+    androidx.compose.foundation.layout.FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(m.u * 4),
+        verticalArrangement = Arrangement.spacedBy(m.u * 4),
+        modifier = Modifier.padding(bottom = m.u * 4),
+    ) {
+        for (look in looks) {
+            LookChoice(look.id, s.look == look.id, onPick) {
+                com.pokedaisy.app.companion.ui.look.LookSample(look)
+            }
+        }
+        LookChoice(com.pokedaisy.app.companion.ui.theme.DAISY_THEME_ID, s.look == com.pokedaisy.app.companion.ui.theme.DAISY_THEME_ID, onPick) {
+            Box(Modifier.fillMaxSize().background(OptionColors.titleFill), contentAlignment = Alignment.Center) {
+                GbaText(tr("CLASSIC"), OptionColors.label, OptionColors.labelShadow, m)
+            }
+        }
+    }
+}
+
+@Composable
+private fun LookChoice(id: Int, on: Boolean, onPick: (Int) -> Unit, content: @Composable () -> Unit) {
+    val shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp)
+    Box(
+        Modifier.width(160.dp).height(112.dp)
+            .border(if (on) 4.dp else 1.dp, if (on) OptionColors.value else OptionColors.muted, shape)
+            .padding(if (on) 4.dp else 1.dp)
+            .clip(shape)
+            .clickable { onPick(id) },
+    ) { content() }
 }
 
 @Composable
