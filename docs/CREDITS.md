@@ -89,6 +89,12 @@ and the download carries the license texts in its `licenses` folder.
   Sp00kyFox, the gba-color, nds-color, sp101-color and vba-color looks by hunterk, Pokefan531 and crashGG, LCD PAPER
   after jdgleaver's simpletex_lcd and Greg Hogan's zfast_lcd).
 - **[SDL2](https://www.libsdl.org)** by Sam Lantinga (zlib): windows, sound and controllers.
+- **[mkxp-z-android-reworked](https://github.com/BookerRues9/mkxp-z-android-reworked)** by BookerRues9 (GPL 3.0), after
+  thehatkid's [mkxp-z-android](https://github.com/thehatkid/mkxp-z-android): the Android app's FAN GAMES player
+  (`fangame/`: SDL's activity, the player, touch buttons, controller map, fan-game library, file manager), with
+  [mkxp-z](https://github.com/mkxp-z/mkxp-z) (GPL 2.0 or later) and the libraries it's built with: Ruby, SDL2 and
+  SDL_image, SDL_ttf, SDL_sound, OpenAL Soft, OpenSSL, PhysicsFS, pixman, Ogg, Vorbis, Theora, uchardet and libiconv
+  (each under its own license, listed in the app's LICENSES).
 - **zlib**, **minizip** and the **LZMA SDK**'s 7z reader: games kept in a .zip or .7z.
 - **stb_image** and **stb_truetype** by Sean Barrett (MIT or public domain): box art, MY LOOK pictures and fonts.
 - **Fonts**: Pixel Operator (Jayvee Enaguas), Atkinson Hyperlegible (Braille Institute), PixelMplus10 (itouhiro),

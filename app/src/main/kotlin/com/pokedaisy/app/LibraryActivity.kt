@@ -469,6 +469,9 @@ class LibraryActivity : ComponentActivity() {
             com.pokedaisy.app.companion.ui.LibraryTool("TRADE", "TRADE SAVES", "Move Pokémon between your games' saves", nf.badge(nf.SAVE_TRADE)) {
                 startActivity(Intent(this, SaveEditorActivity::class.java).putExtra(SaveEditorActivity.EXTRA_TRADE, true))
             },
+            com.pokedaisy.app.companion.ui.LibraryTool("FANGAME", "FAN GAMES", "Play RPG Maker fan games (beta)", nf.badge(nf.FAN_GAMES)) {
+                FanGames.open(this)
+            },
         )
     }
 
