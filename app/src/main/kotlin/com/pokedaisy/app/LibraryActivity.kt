@@ -364,7 +364,7 @@ class LibraryActivity : ComponentActivity() {
 
         // Every app open looks for a newer GitHub release. Not in debug builds: a
         // release APK can't install over a debug-signed one (Settings > VERSION still checks).
-        if (savedInstanceState == null && !BuildConfig.DEBUG) updates.check()
+        if (savedInstanceState == null) updates.checkIfDue()
     }
 
     override fun onStart() {
@@ -428,6 +428,7 @@ class LibraryActivity : ComponentActivity() {
         rescanRomsFolder()
         identifyGames()
         updates.onResume()
+        updates.checkIfDue()   // a release that came out while the app was open or in the background
         // The manual (Settings > HELP), fetched in the background so it's there offline later.
         if (com.pokedaisy.app.companion.ui.DocsSources.override == null) DocsStore.prefetch(this)
         bump()   // refresh list / PLAYING marker after returning

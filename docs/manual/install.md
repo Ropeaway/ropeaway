@@ -94,11 +94,11 @@ Then pick a game and play. [Your game library](library.md) is the next page.
 
 ## Updates
 
-PokeDaisy checks for a new version each time you open the library. When there is one, it shows `UPDATE AVAILABLE` with what's new:
+Ropeaway checks for a new version when you open the library, and again every three hours or so while it stays open or when you come back to it. When there is one, it shows `UPDATE AVAILABLE` with what's new:
 
-- `UPDATE` downloads the new APK and opens Android's installer. Tap **Update** there. If Android asks to allow installs from PokeDaisy, allow it and go back.
+- `UPDATE` downloads the new APK and opens Android's installer. Tap **Update** there. If Android asks to allow installs from Ropeaway, allow it once and go back. Android always asks you to tap **Update** itself: no app can install without that tap.
 - `RELEASE PAGE` opens the release on GitHub.
-- `LATER` puts it off until the next time you open the library.
+- `LATER` puts it off for a few hours.
 
 Updating keeps everything: your library, saves, states and settings.
 
@@ -109,4 +109,4 @@ The first time you open the library after an update, `WHAT'S NEW` shows the main
 To check right now, open Settings and tap `VERSION` (in the `APP` group). It shows the version you have, and tapping it looks for a newer one.
 
 > [!TIP]
-> If an update keeps downloading but never installs, check that PokeDaisy is allowed to install apps (Android's settings, **Apps**, PokeDaisy, **Install unknown apps**). [Troubleshooting](troubleshooting.md) has more.
+> If an update keeps downloading but never installs, check that Ropeaway is allowed to install apps (Android's settings, **Apps**, Ropeaway, **Install unknown apps**). [Troubleshooting](troubleshooting.md) has more.
