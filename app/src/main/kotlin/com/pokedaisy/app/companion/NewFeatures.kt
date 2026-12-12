@@ -61,6 +61,8 @@ object NewFeatures {
     const val TRADE_EVOLUTIONS = "trade_evolutions"
     /** SETTINGS > QUICK HATCH: an Egg hatches on the next step, from its summary (companion.data.QuickHatch). */
     const val QUICK_HATCH = "quick_hatch"
+    /** SETTINGS > SPOILERS: HIDE keeps the DEX and GUIDE to what the game has shown (companion.Spoilers). */
+    const val SPOILER_FREE = "spoiler_free"
     /** SETTINGS > SHINY ODDS: a wild foe shiny at the odds picked (companion.data.ShinyOdds). */
     const val SHINY_ODDS = "shiny_odds"
 
@@ -181,6 +183,7 @@ object NewFeatures {
         AUDIO_EFFECTS, BATTLE_INFO, BATTLE_VIEW, GAME_NAMES, SUPPORTED_ONLY, LOOK_AROUND, INSTANT_TEXT, BATTLE_STYLE,
         QUICK_FLASH, ZOOM_SETTING, TOUCH_VIBRATION, TOUCH_MORE_BUTTONS, DS_TOUCH_IN_WING, FAN_GAMES,
         QUICK_HATCH,
+        SPOILER_FREE,
     )
 
     private const val DAYS = 7
