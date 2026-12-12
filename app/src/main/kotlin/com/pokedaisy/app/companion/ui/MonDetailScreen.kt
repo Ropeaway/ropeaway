@@ -688,7 +688,7 @@ private fun MoveRow(mv: MoveView?, m: GbaTextMetrics, small: GbaTextMetrics, mod
                     Spacer(Modifier.weight(1f))
                     Stat(tr("PWR"), powerLabel(mv.power), small)
                     Spacer(Modifier.width(u * 6))
-                    Stat(tr("PP"), "${mv.pp}", small)
+                    PpStat(mv, small)
                 }
             }
         } else Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.SpaceEvenly) {
@@ -702,7 +702,7 @@ private fun MoveRow(mv: MoveView?, m: GbaTextMetrics, small: GbaTextMetrics, mod
                 Spacer(Modifier.weight(1f))
                 Stat(tr("PWR"), powerLabel(mv.power), small)
                 Spacer(Modifier.width(u * 6))
-                Stat(tr("PP"), "${mv.pp}", small)
+                PpStat(mv, small)
             }
             // In battle: how the move fares against each foe.
             if (mv.vs.isNotEmpty()) {
@@ -715,12 +715,24 @@ private fun MoveRow(mv: MoveView?, m: GbaTextMetrics, small: GbaTextMetrics, mod
 }
 
 @Composable
-internal fun Stat(label: String, value: String, small: GbaTextMetrics) {
+internal fun Stat(label: String, value: String, small: GbaTextMetrics, valueColors: Pair<Color, Color>? = null) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         GbaText(label, optionLook.label, optionLook.labelShadow, small)
         Spacer(Modifier.width(small.u * 3))
-        GbaText(value, optionLook.value, optionLook.valueShadow, small)
+        GbaText(value, valueColors?.first ?: optionLook.value, valueColors?.second ?: optionLook.valueShadow, small)
     }
+}
+
+/** A move's PP: orange when it's low, red when it's out ([com.pokedaisy.app.companion.data.MovePp]), as on the desktop. */
+@Composable
+private fun PpStat(mv: MoveView, small: GbaTextMetrics) {
+    val pp = com.pokedaisy.app.companion.data.MovePp
+    val colors = when (pp.low(mv.id, mv.pp)) {
+        pp.EMPTY -> Color(pp.EMPTY_COLOR) to Color(pp.EMPTY_SHADOW)
+        pp.LOW -> Color(pp.LOW_COLOR) to Color(pp.LOW_SHADOW)
+        else -> null
+    }
+    Stat(tr("PP"), "${mv.pp}", small, colors)
 }
 
 /** A labelled button for the summary screens' bottom row, as tall as [NavButton] (or [size]; the label scales with it). */

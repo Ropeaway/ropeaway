@@ -1465,6 +1465,7 @@ class PokeDaisyActivity : Activity() {
             Prefs(this@PokeDaisyActivity).dsLayout = layout
             runOnUiThread { syncGameScreen() }
         }
+        override val levelCapSupported get() = telemetry.snapshot.value.let { !it.unsupported && it.guideTables != null }
         override val nuzlockeSupported get() = telemetry.snapshot.value.let { !it.unsupported && com.pokedaisy.app.companion.Nuzlocke.supports(it.game) }
         override val nuzlocke get() = com.pokedaisy.app.companion.Nuzlocke.on
         override fun setNuzlocke(on: Boolean) = com.pokedaisy.app.companion.Nuzlocke.setOn(on)
@@ -2145,6 +2146,8 @@ class PokeDaisyActivity : Activity() {
         com.pokedaisy.app.companion.ui.CompanionTweaks.load { Prefs(this).tweak(it) }
         Prefs(this).let { prefs ->
             com.pokedaisy.app.companion.FavoriteItems.load(prefs.favoriteItemsFor(crc)) { prefs.setFavoriteItemsFor(crc, it) }
+            com.pokedaisy.app.companion.LevelCap.load(prefs.levelCap) { prefs.levelCap = it }
+            com.pokedaisy.app.companion.LevelCap.setCap(0)
             com.pokedaisy.app.companion.Nuzlocke.load(
                 prefs.nuzlockeFor(crc), prefs.nuzlockeRunFor(crc),
                 saveOn = { prefs.setNuzlockeFor(crc, it) }, saveRun = { prefs.setNuzlockeRunFor(crc, it) },

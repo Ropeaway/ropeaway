@@ -188,6 +188,7 @@ val SETTING_KEYWORDS: Map<String, String> = mapOf(
     "TRADE EVOS" to "trade evolutions trading evolve evolves evolution evolutions traded link cable friend second game without trading held item",
     "INSTANT TEXT" to "instant text speed fast dialogue dialog words letters message box skip immediately faster",
     "REUSABLE TMS" to "reusable tm tms technical machine machines reuse infinite unlimited keep tm single use consumed used up teach moves",
+    "LEVEL CAP" to "level cap limit max maximum rule nuzlocke hardcore next boss gym leader over levelled overleveled orange",
     "SHINY ODDS" to "shiny shinies shiny odds shiny rate shiny hunting hunt shiny charm sparkle rare color colour chance",
     "TIPS" to "tips hints help popup pop up feature discovery introduce new features suggestions what can it do",
     "WILD ENCOUNTERS" to "wild encounters encounter rate random battles grass caves repel no encounters fewer battles",

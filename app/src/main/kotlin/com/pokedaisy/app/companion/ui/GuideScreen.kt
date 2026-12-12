@@ -103,6 +103,26 @@ fun rememberGuide(game: GameKind?, dex: PokedexState?, live: GuideTables?): Guid
 }
 
 /**
+ * LEVEL CAP ([com.pokedaisy.app.companion.LevelCap]): the top level on the next boss's first team the save hasn't beaten,
+ * read from the ROM, kept up to date while the companion is up. Game Boy games (no ROM tables) have no cap.
+ */
+@Composable
+fun LevelCapWatch(source: GuideSource?, snapshot: SnapshotView) {
+    val live = source?.live
+    val p = snapshot.progress
+    val trainer = if (!com.pokedaisy.app.companion.LevelCap.on || live == null || p == null) null
+    else source?.text?.let { it.bossesFor?.invoke(snapshot.mapGroup) ?: it.bosses }.orEmpty()
+        .firstOrNull { !it.isDone(p) }?.teams(p)?.firstOrNull()?.second
+    val cap by produceState(
+        if (live != null && trainer != null) GuideRomSource.cachedParty(live, trainer)?.maxOfOrNull { it.level } ?: 0 else 0,
+        live, trainer,
+    ) {
+        value = if (live != null && trainer != null) withContext(Dispatchers.IO) { GuideRomSource.party(live, trainer)?.maxOfOrNull { it.level } ?: 0 } else 0
+    }
+    LaunchedEffect(cap) { com.pokedaisy.app.companion.LevelCap.setCap(cap) }
+}
+
+/**
  * The GUIDE tab's view state, held by CompanionScreen so the page, the open
  * entry and the scroll position survive switching tabs. Only one entry is
  * open at a time: opening another closes it.
@@ -534,6 +554,8 @@ private fun bossPage(
             append(trGuide(boss.where))
             if (ace != null) append(" · " + tr("{0} POKéMON", team.size) + " · " + tr("UP TO LV {0}", ace))
             if (k == 0 && best != null) append(" · " + tr("YOUR BEST LV {0}", best))
+            // LEVEL CAP: the first team's top level is the cap ([LevelCapWatch]).
+            if (k == 0 && ace != null && com.pokedaisy.app.companion.LevelCap.on) append(" · " + tk("LEVEL CAP") + " " + tr("LV {0}", ace))
         }
         GuideSection(
             if (i == 0) tr("NEXT: {0}", title) else title,

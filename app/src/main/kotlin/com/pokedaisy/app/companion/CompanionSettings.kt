@@ -95,6 +95,12 @@ interface CompanionSettings {
     val dsLayout: DsLayout? get() = null
     fun setDsLayout(layout: DsLayout) {}
 
+    /** LEVEL CAP ([LevelCap]): marks party levels past the next boss's top level; [levelCapSupported] = a game with a
+     * NEXT BOSS page read from the ROM. */
+    val levelCapSupported: Boolean get() = false
+    val levelCap: Boolean get() = LevelCap.on
+    fun setLevelCap(on: Boolean) = LevelCap.setOn(on)
+
     /** NUZLOCKE ([Nuzlocke]): [nuzlockeSupported] = a GBA game whose party and battles are read; the switch is per game. */
     val nuzlockeSupported: Boolean get() = false
     val nuzlocke: Boolean get() = false

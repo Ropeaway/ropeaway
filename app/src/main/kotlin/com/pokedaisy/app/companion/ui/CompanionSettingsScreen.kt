@@ -591,6 +591,13 @@ private fun homeRows(
         ) {
             if (s.tradeEvolutionsSupported) { s.setTradeEvolutions(!s.tradeEvolutions); changed() }
         },
+        // For runs with a level rule: party levels past the next boss's top level show orange, NEXT BOSS names the cap (LevelCap.kt).
+        SettingRow(
+            tk("LEVEL CAP"), if (s.levelCapSupported) onOff(s.levelCap) else tk("N/A"), enabled = s.levelCapSupported,
+            labelBadge = NewFeatures.badge(NewFeatures.LEVEL_CAP),
+        ) {
+            if (s.levelCapSupported) { s.setLevelCap(!s.levelCap); changed() }
+        },
         // A new wild foe made shiny at these odds before its battle draws it (ShinyOdds.kt; the versions it knows by hash).
         SettingRow(
             tk("SHINY ODDS"), if (s.shinyOddsSupported) shinyOddsLabel(s.shinyOdds) else tk("N/A"),
