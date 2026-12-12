@@ -66,7 +66,7 @@ fun ExpandIntro(
                         }
                         Spacer(Modifier.height(m.u * 6))
                         GbaText(
-                            tr("Press R3 to zoom out and see further, and look around with the right stick. Battles, menus and conversations zoom back in by themselves."),
+                            tr("Press SELECT + Down to zoom out and see further, and look around with the right stick. Battles, menus and conversations zoom back in by themselves."),
                             OptionColors.label, OptionColors.labelShadow, body, maxLines = Int.MAX_VALUE, modifier = Modifier.padding(horizontal = m.u * 4),
                         )
                         Spacer(Modifier.height(m.u * 6))

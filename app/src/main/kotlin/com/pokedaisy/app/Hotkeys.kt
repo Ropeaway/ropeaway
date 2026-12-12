@@ -186,7 +186,7 @@ class Hotkeys private constructor(
             "load_state" to "BUTTON_SELECT+BUTTON_L1, F2",
             "undo_save" to "F3",
             "undo_load" to "F4",
-            // R3 is ZOOM's (the right stick looks around), L3 the QUICK MENU's (it was SLOT PREV's).
+            // L3 is the QUICK MENU's (it was SLOT PREV's); R3 is free (SELECT + R3 is ZOOM TOGGLE).
             "slot_next" to "RIGHT_BRACKET",
             "slot_prev" to "LEFT_BRACKET",
             "ff_hold" to "BUTTON_R2, SPACE",
@@ -195,8 +195,8 @@ class Hotkeys private constructor(
             "slowmo_hold" to "MINUS",
             // RetroArch's keyboard default; a pad button is the player's pick (HOTKEYS).
             "rewind_hold" to "R",
-            // WIDE's zoom steps ([WideCamera]), on the stick that looks around.
-            "zoom" to "BUTTON_THUMBR, C",
+            // WIDE's zoom steps ([WideCamera]); on a pad SELECT + the D-pad / R3 zoom, the desktop's buttons too.
+            "zoom" to "C",
             // RetroArch's keyboard reset key; on a pad A + B + SELECT + START already is the game's own.
             "soft_reset" to "H",
             "exit_game" to "BUTTON_SELECT+BUTTON_START, ESCAPE",
@@ -226,6 +226,8 @@ class Hotkeys private constructor(
             "slot_next" to "BUTTON_THUMBR, RIGHT_BRACKET",
             // L3 went to the QUICK MENU.
             "slot_prev" to "BUTTON_THUMBL, LEFT_BRACKET",
+            // R3 left ZOOM so both apps start with the same buttons (ZOOM IN / OUT / TOGGLE on SELECT + ...).
+            "zoom" to "BUTTON_THUMBR, C",
         )
 
         /** Bindings an action keeps at most when one is added (the desktop's HK_SLOTS). */

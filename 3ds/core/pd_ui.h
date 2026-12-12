@@ -103,7 +103,8 @@ enum pd_game_touch { PD_GAME_TOUCH_DS_SCREEN, PD_GAME_TOUCH_OFF, PD_GAME_TOUCHES
 #define PD_HOTKEY_BUTTONS 10
 #define PD_HOTKEY_ACTIONS 32
 enum { PD_HOTKEY_L3 = 6, PD_HOTKEY_R3 = 7, PD_HOTKEY_L2 = 8, PD_HOTKEY_R2 = 9 };
-enum { PD_HOTKEY_DO_FF = 3, PD_HOTKEY_DO_ZOOM_IN = 11, PD_HOTKEY_DO_ZOOM_OUT = 12 };
+enum { PD_HOTKEY_DO_FF = 3, PD_HOTKEY_DO_ZOOM_IN = 11, PD_HOTKEY_DO_ZOOM_OUT = 12, PD_HOTKEY_DO_FF_HOLD = 18,
+       PD_HOTKEY_DO_SPEED_CYCLE = 19, PD_HOTKEY_DO_QUICK_MENU = 31 };
 #define PD_BAR_LIST_MAX 32
 #define PD_WING_LIST_MAX 24
 // MY LOOK's values (pd_settings.appBackground / companionBackground / sideBars) and the host's picture slots.

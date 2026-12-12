@@ -99,10 +99,11 @@ void pd_settings_defaults(struct pd_settings* s) {
     s->fullscreen = -1;
     s->buttonLayout = PD_LAYOUT_NINTENDO;
     for (int i = 0; i < PD_HOTKEY_BUTTONS; i++) s->hotkeys[i] = 0;
-    // The desktop host's defaults: L3 fast-forward on and off, the triggers zoom (a DS game keeps its own L2 / R2).
-    s->hotkeys[PD_HOTKEY_L3] = PD_HOTKEY_DO_FF;
-    s->hotkeys[PD_HOTKEY_L2] = PD_HOTKEY_DO_ZOOM_OUT;
-    s->hotkeys[PD_HOTKEY_R2] = PD_HOTKEY_DO_ZOOM_IN;
+    // The desktop host's defaults, the Android app's too: L3 the quick menu, R2 fast-forward while held, L2 the next
+    // game speed (a DS game keeps its own L2 / R2: TOUCH SCREEN / DS LAYOUT). Zoom is SELECT + the D-pad (hotkeys.ini).
+    s->hotkeys[PD_HOTKEY_L3] = PD_HOTKEY_DO_QUICK_MENU;
+    s->hotkeys[PD_HOTKEY_L2] = PD_HOTKEY_DO_SPEED_CYCLE;
+    s->hotkeys[PD_HOTKEY_R2] = PD_HOTKEY_DO_FF_HOLD;
     s->orientation = PD_ORIENT_LANDSCAPE;
     s->gameTouch = PD_GAME_TOUCH_DS_SCREEN;
     s->background = -1;
@@ -384,7 +385,18 @@ bool pd_settings_load(struct pd_settings* s, const char* path) {
                 p = *end == ',' ? end + 1 : end;
             }
             // A file from before the triggers were on the list: L3 left on its usual use takes its new default.
-            if (count == 8 && !s->hotkeys[PD_HOTKEY_L3]) s->hotkeys[PD_HOTKEY_L3] = PD_HOTKEY_DO_FF;
+            if (count == 8 && !s->hotkeys[PD_HOTKEY_L3]) s->hotkeys[PD_HOTKEY_L3] = PD_HOTKEY_DO_QUICK_MENU;
+            // The old defaults left as they came (L3 FF, the triggers zoom) move to today's, the Android app's;
+            // any button the player changed keeps the whole list as it is.
+            bool old = true;
+            for (int i = 0; i < PD_HOTKEY_BUTTONS && old; i++)
+                old = s->hotkeys[i] == (i == PD_HOTKEY_L3 ? PD_HOTKEY_DO_FF : i == PD_HOTKEY_L2 ? PD_HOTKEY_DO_ZOOM_OUT
+                                        : i == PD_HOTKEY_R2 ? PD_HOTKEY_DO_ZOOM_IN : 0);
+            if (old) {
+                s->hotkeys[PD_HOTKEY_L3] = PD_HOTKEY_DO_QUICK_MENU;
+                s->hotkeys[PD_HOTKEY_L2] = PD_HOTKEY_DO_SPEED_CYCLE;
+                s->hotkeys[PD_HOTKEY_R2] = PD_HOTKEY_DO_FF_HOLD;
+            }
         }
         else {
             int on;
