@@ -1,0 +1,141 @@
+/* HOME (home_screen.h) and the UI kit (ui_kit.h): the focus moves, taps find what was drawn, and a sample screen is
+ * drawn by SDL's software renderer in each new look. PD_HOME_SHOTS=<dir> writes them as PNGs to look at. */
+#include <assert.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#include "app_theme.h"
+#include "home_screen.h"
+#include "launch_splash.h"
+#include "../3ds/desktop/pd_png.h"
+
+static struct home_game GAMES[] = {
+    {"Emerald Extended Cut", "GBA", NULL, 0x2F7A55, 0x7FE0A8, {"Hard", "QoL", "New story", "Big dex"}, {1, 2, 3, 4}},
+    {"Heartfelt Gold", "NDS", NULL, 0xA07A1F, 0xF2D06B, {"QoL", "Vanilla+"}, {2, 2}},
+    {"Tourmaline", "GBA", NULL, 0x7A2F6A, 0xE08AD0, {"Fakemon", "New story"}, {4, 3}},
+    {"Mythic Silver", "NDS", NULL, 0x4B5A73, 0xC8D6EA, {"Hard"}, {1}},
+    {"Saiph", "GBA", NULL, 0x2F4F7A, 0x8AB8E8, {"Mixed", "Open world"}, {4, 3}},
+    {"Crestfall", "GBA", NULL, 0x6A3A2A, 0xE09A6B, {"Hard"}, {1}},
+    {"Starlit Isles", "GB", NULL, 0x2A5A6A, 0x8AD8E0, {"Short"}, {0}},
+    {"Lantern Road", "PC", NULL, 0x5A4A2A, 0xE0C88A, {"Fakemon"}, {4}},
+};
+#define NGAMES (int)(sizeof GAMES / sizeof GAMES[0])
+
+static void sample(struct home_model *m) {
+  memset(m, 0, sizeof *m);
+  m->games = GAMES, m->gameCount = NGAMES, m->hero = 0;
+  snprintf(m->meta, sizeof m->meta, "Keep playing · GBA romhack · v1.2");
+  snprintf(m->about, sizeof m->about, "A longer, harder run through a familiar region, with new story scenes, more "
+                                      "trainers and modern fixes such as running indoors.");
+  snprintf(m->where, sizeof m->where, "Route 119 · 21 h 40 m · 5 of 8 badges");
+  m->progress = 0.62f;
+  m->slotsShown = true;
+  const char *a[3][3] = {{"Slot 1", "Route 119 · 5 badges", "21 h 40 m · today"},
+                         {"Slot 2", "Nuzlocke · 2 badges", "6 h 05 m · last week"},
+                         {"Slot 3", "Empty", "Start a new game here"}};
+  for (int i = 0; i < 3; i++) {
+    snprintf(m->slots[i].name, sizeof m->slots[i].name, "%s", a[i][0]);
+    snprintf(m->slots[i].line1, sizeof m->slots[i].line1, "%s", a[i][1]);
+    snprintf(m->slots[i].line2, sizeof m->slots[i].line2, "%s", a[i][2]);
+  }
+  m->slots[2].empty = true;
+  struct home_shelf *s = &m->shelves[0];
+  snprintf(s->title, sizeof s->title, "Keep playing");
+  snprintf(s->why, sizeof s->why, "4 in progress");
+  for (int i = 0; i < NGAMES; i++)
+    s->games[s->count++] = (i + 1) % NGAMES;
+  s = &m->shelves[1];
+  snprintf(s->title, sizeof s->title, "Game Boy Advance");
+  snprintf(s->why, sizeof s->why, "4 games");
+  for (int i = 0; i < NGAMES; i++)
+    if (!strcmp(GAMES[i].console, "GBA"))
+      s->games[s->count++] = i;
+  m->shelfCount = 2;
+  m->hint = "A Play · X Options · Y Settings · SELECT View";
+}
+
+int main(void) {
+  struct home_model m;
+  sample(&m);
+  // Focus: shelves, up into the Play bar, up into the slots, and back.
+  assert(m.focus == HOME_FOCUS_SHELF && home_focused_game(&m) == 1);
+  assert(home_move(&m, 1, 0) && home_focused_game(&m) == 2);
+  assert(!home_move(&m, -1, 0) || m.index == 0);
+  assert(home_move(&m, 0, 1) && m.shelf == 1);
+  assert(!home_move(&m, 0, 1)); // the last shelf
+  assert(home_move(&m, 0, -1) && m.shelf == 0);
+  assert(home_move(&m, 0, -1) && m.focus == HOME_FOCUS_BAR && m.bar == HOME_BAR_PLAY);
+  assert(home_move(&m, 1, 0) && m.bar == HOME_BAR_EDIT);
+  assert(home_move(&m, 0, -1) && m.focus == HOME_FOCUS_SLOTS && m.slot == 0);
+  assert(home_move(&m, 1, 0) && m.slot == 1 && !home_move(&m, 0, -1));
+  assert(home_move(&m, 0, 1) && m.focus == HOME_FOCUS_BAR);
+  assert(home_move(&m, 0, 1) && m.focus == HOME_FOCUS_SHELF);
+  // Looks: the three new ones are new; each has its own face.
+  struct uk_look l;
+  assert(uk_look_is_new(APP_THEME_STICKER) && !uk_look_is_new(APP_THEME_CLASSIC));
+  uk_look_for(APP_THEME_HANDHELD, false, &l);
+  assert(l.face == UK_FACE_PIXELIFY && l.panel);
+  uk_look_for(APP_THEME_NIGHT, true, &l);
+  assert(l.face == UK_FACE_OUTFIT && l.page == 0x13110E && l.dimArt);
+  const char *shots = getenv("PD_HOME_SHOTS");
+  static const int SIZES[][2] = {{1280, 800}, {1920, 1080}};
+  static const int THEMES[] = {APP_THEME_STICKER, APP_THEME_HANDHELD, APP_THEME_NIGHT};
+  for (int z = 0; z < 2; z++) {
+    int W = SIZES[z][0], H = SIZES[z][1];
+    SDL_Surface *s = SDL_CreateRGBSurfaceWithFormat(0, W, H, 32, SDL_PIXELFORMAT_ARGB8888);
+    SDL_Renderer *r = SDL_CreateSoftwareRenderer(s);
+    assert(s && r);
+    struct ukit *u = uk_open(r);
+    assert(u);
+    // Text: the fonts load and measure; a long line is cut to fit.
+    assert(uk_text_width(u, UK_FACE_FREDOKA, true, 20, "Ropeaway") > 40);
+    assert(uk_text_width(u, UK_FACE_PIXELIFY, false, 20, "Pokémon") > uk_text_width(u, UK_FACE_PIXELIFY, false, 20, "Pok"));
+    SDL_Texture *logo = splash_logo(r);
+    // Box art for two of the games: a striped picture, 3:4.
+    SDL_Surface *pic = SDL_CreateRGBSurfaceWithFormat(0, 90, 120, 32, SDL_PIXELFORMAT_ARGB8888);
+    for (int y = 0; y < 120; y++)
+      for (int x = 0; x < 90; x++)
+        ((uint32_t *)pic->pixels)[y * 90 + x] = (x + y) / 10 % 2 ? 0xFF3050A0 : 0xFFF0E0C0;
+    SDL_Texture *art = SDL_CreateTextureFromSurface(r, pic);
+    SDL_FreeSurface(pic);
+    GAMES[1].art = GAMES[4].art = art;
+    for (int t = 0; t < 3; t++) {
+      sample(&m);
+      m.logo = logo;
+      if (t == 1)
+        m.focus = HOME_FOCUS_BAR;
+      uk_look_for(THEMES[t], false, &l);
+      for (int f = 0; f < 6; f++) // a few frames: the scroll settles
+        home_draw(u, &l, W, H, &m);
+      SDL_RenderPresent(r);
+      const uint32_t *px = s->pixels;
+      // The page shows in the gap under the bar, and something was drawn to tap.
+      assert(m.hitCount > 10);
+      const struct home_hit *h = home_hit_at(&m, m.hits[m.hitCount - 1].r.x + 2, m.hits[m.hitCount - 1].r.y + 2);
+      assert(h && h->kind == HOME_HIT_GAME);
+      if (l.theme == APP_THEME_STICKER) { // between the page's top and bottom colours
+        uint32_t c = px[(int)(uk_em(W, H) * 3.2f) * W + 4];
+        assert((c >> 8 & 255) >= 0xDD && (c >> 8 & 255) <= 0xE7);
+      }
+      if (shots) {
+        char path[512];
+        snprintf(path, sizeof path, "%s/home-%s-%dx%d.png", shots, app_theme_name(THEMES[t]), W, H);
+        uint32_t *rgb = malloc((size_t)W * H * 4);
+        for (int i = 0; i < W * H; i++)
+          rgb[i] = px[i] & 0xFFFFFF;
+        assert(pd_png_write(path, W, H, rgb));
+        free(rgb);
+      }
+    }
+    if (logo)
+      SDL_DestroyTexture(logo);
+    SDL_DestroyTexture(art);
+    GAMES[1].art = GAMES[4].art = NULL;
+    uk_close(u);
+    SDL_DestroyRenderer(r);
+    SDL_FreeSurface(s);
+  }
+  puts("home screen ok");
+  return 0;
+}

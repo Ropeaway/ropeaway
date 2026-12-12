@@ -92,7 +92,8 @@ and the download carries the license texts in its `licenses` folder.
 - **zlib**, **minizip** and the **LZMA SDK**'s 7z reader: games kept in a .zip or .7z.
 - **stb_image** and **stb_truetype** by Sean Barrett (MIT or public domain): box art, MY LOOK pictures and fonts.
 - **Fonts**: Pixel Operator (Jayvee Enaguas), Atkinson Hyperlegible (Braille Institute), PixelMplus10 (itouhiro),
-  Galmuri9 (Lee Minseo) and Silkscreen (Jason Kottke).
+  Galmuri9 (Lee Minseo) and Silkscreen (Jason Kottke); Fredoka, Outfit and Pixelify Sans (their project authors, SIL
+  OFL 1.1) for the new looks' HOME screen.
 - **[PokeAPI](https://pokeapi.co)** (BSD 3-Clause): the National Dex species list.
 - **The game decompilations** by [pret](https://github.com/pret) (pokered, pokeyellow, pokegold, pokecrystal,
   pokeruby, pokeemerald, pokefirered, pokeplatinum, pokeheartgold, pmd-red), pokeemerald-expansion, Rangi42's
