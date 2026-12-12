@@ -1621,8 +1621,13 @@ the same way as the companion views (`TOUCH IN WING`, `WINGS` and
   SoulSilver or Platinum, while you choose a command or a move, the battle
   stays in view and the game's own buttons (the four commands, or the four
   moves and `CANCEL`) stand in a row along its foot, over the message box.
-  Click or tap one to press it, or use the D-pad and A as usual. In Platinum
-  (USA), when the game wants the touch screen for something else, the two
+  Click or tap one to press it, or use the D-pad and A as usual. When the
+  battle wants the touch screen for something the row can't hold (the bag or
+  your party), the two screens sit side by side until you're back. In
+  HeartGold and SoulSilver the X menu's panel sits at the right edge over the
+  world, and the save question shows its message along the foot with `YES`
+  and `NO` at the right, so you can answer without the touch screen. In
+  Platinum (USA), when the game wants the touch screen for something else, the two
   screens sit side by side, with nothing dimmed. The controller stylus still
   brings the touch screen in over the game, and `SWAP SCREENS` still shows it
   alone. Other DS games can't say when they want the touch screen, so outside
