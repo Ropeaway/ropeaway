@@ -487,6 +487,10 @@ Every change, one line each (a pull request that changes what the fork adds upda
 <details>
 <summary>The full list</summary>
 
+- **Saves beside the game on Android** (`FOLDERS` > `GAME SAVES` > `SAVES GO`, and setup's `GAME SAVES` step): a new GBA,
+  Game Boy or DS save goes next to its ROM with the same name by default, like the desktop host and most emulators, so
+  every device on the same synced ROMs folder shares one save; `SAVES FOLDER` keeps them in one folder instead. Saves the
+  app kept in its own folder move beside their game when it next starts (copied and read back, the old copy kept).
 - **PC fan games save in their own folder** on the desktop host: the companion answers `System.data_directory` (v19+)
   and `RTP.getSaveFolder` (older Essentials) with the game's folder, so a folder synced with a phone plays one save on
   both; the first play copies the saves from `AppData` / `Saved Games` over (kept there as they were) while the folder

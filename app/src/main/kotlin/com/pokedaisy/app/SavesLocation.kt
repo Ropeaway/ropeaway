@@ -15,29 +15,31 @@ object SavesLocation {
      * one (see Settings > Folders), else this app's own private files/saves/. */
     fun dir(context: Context, prefs: Prefs = Prefs(context)): File {
         val override = prefs.savesDirOverride
-        val dir = if (!override.isNullOrBlank()) File(override) else File(context.getExternalFilesDir(null), "saves")
+        val dir = if (!override.isNullOrBlank()) File(override) else appDir(context)
         dir.mkdirs()
         return dir
     }
 
+    /** This app's own saves folder, where saves went before SAVES GO had BESIDE THE GAME. */
+    fun appDir(context: Context): File = File(context.getExternalFilesDir(null), "saves")
+
     /**
      * [rom]'s save file. Its own folder if the player set one (the library menu's SAVE FOLDER,
-     * [Prefs.romSaveDir]); else the first of the saves folder and the ALSO LOOK IN folders
-     * ([Prefs.extraSaveDirs], Settings > FOLDERS) that holds a save for it - so a save another
-     * emulator keeps (RetroArch's per-core folders) is played and written where it is; else a
-     * new save in the saves folder. Only the folders themselves are looked in, never below. A DS game looks beside its
-     * ROM first, and starts a new save there ([dirsFor]).
+     * [Prefs.romSaveDir]); else the first of the game's own folder, the saves folder and the ALSO LOOK IN folders
+     * ([Prefs.extraSaveDirs], Settings > FOLDERS) that holds a save for it - so a save another emulator keeps
+     * (beside the ROM, or RetroArch's per-core folders) is played and written where it is; else a new save where
+     * SAVES GO says ([Prefs.savesBesideGame]: beside the ROM, the way mGBA, melonDS and most emulators keep it, or
+     * the saves folder). Only the folders themselves are looked in, never below.
      */
     fun saveFor(context: Context, prefs: Prefs, rom: File): File =
-        saveIn(prefs.romSaveDir(rom)?.let { File(it).apply { mkdirs() } }, dirsFor(rom, RomIdentity.isNds(rom), searchDirs(context, prefs)), rom)
+        saveIn(prefs.romSaveDir(rom)?.let { File(it).apply { mkdirs() } }, dirsFor(rom, prefs.savesBesideGame, searchDirs(context, prefs)), rom)
 
-    /** [dirs] for [rom]: a DS game's own folder first - melonDS keeps a game's save beside it (`<rom name>.sav`), so
-     * that's the save the player has, and where a new one goes - while it can be written there (or already holds the
-     * save); then the rest, so a save made elsewhere before still loads. */
-    fun dirsFor(rom: File, nds: Boolean, dirs: List<File>): List<File> {
-        val beside = rom.absoluteFile.parentFile ?: return dirs
-        if (!nds || !(beside.canWrite() || resolve(beside, rom).exists())) return dirs
-        return (listOf(beside) + dirs).distinctBy { it.absolutePath }
+    /** [dirs] with [rom]'s own folder added, while it can be written there (or already holds the save): first when
+     * new saves go [beside] the game, else last, so a save another emulator left beside the ROM still loads. */
+    fun dirsFor(rom: File, beside: Boolean, dirs: List<File>): List<File> {
+        val folder = rom.absoluteFile.parentFile ?: return dirs
+        if (!(folder.canWrite() || resolve(folder, rom).exists())) return dirs
+        return (if (beside) listOf(folder) + dirs else dirs + folder).distinctBy { it.absolutePath }
     }
 
     /** [saveFor]'s rule: [own] if set, else the first of [dirs] with a save for [rom], else a new one in [dirs]' first. */
@@ -45,6 +47,48 @@ object SavesLocation {
         own?.let { return resolve(it, rom) }
         return dirs.asSequence().map { resolve(it, rom) }.firstOrNull { it.exists() } ?: resolve(dirs.first(), rom)
     }
+
+    /**
+     * With SAVES GO on BESIDE THE GAME, a save this app kept in its own folder ([appDir]) moves beside the ROM, the
+     * first time the game starts: copied there under the same name and read back, then the old file goes to
+     * [MOVED_DIR] in the app's folder (kept, never deleted), so it can't be picked up again if SAVES GO changes back.
+     * The game's backups are copied along. A save in a folder the player picked (GAME SAVES, ALSO LOOK IN, the game's
+     * own SAVE FOLDER) stays where it is, and nothing moves while a save is already beside the ROM. Returns the save
+     * beside the ROM, or null when nothing moved. Never throws: a failed move leaves the old save in place.
+     */
+    fun moveBeside(context: Context, prefs: Prefs, rom: File): File? = runCatching {
+        if (!prefs.savesBesideGame || prefs.romSaveDir(rom) != null) return null
+        moveIn(saveFor(context, prefs, rom), appDir(context), rom, SaveBackups.settings.folder == null)
+    }.onFailure { android.util.Log.w("pokedaisy", "moving the save beside the game failed: $it") }.getOrNull()
+
+    /** [moveBeside]'s file work: [current] moves beside [rom] when it's in [appDir]. */
+    fun moveIn(current: File, appDir: File, rom: File, backupsBeside: Boolean): File? {
+        val folder = rom.absoluteFile.parentFile ?: return null
+        if (!current.isFile || current.parentFile?.absolutePath != appDir.absolutePath) return null
+        if (!folder.canWrite() || folder.absolutePath == appDir.absolutePath) return null
+        val target = File(folder, current.name)
+        if (target.exists()) return null
+        val bytes = current.readBytes()
+        val tmp = File(folder, "${current.name}.tmp")
+        tmp.writeBytes(bytes)
+        if (!tmp.readBytes().contentEquals(bytes) || !tmp.renameTo(target)) { tmp.delete(); return null }
+        val moved = File(appDir, MOVED_DIR).apply { mkdirs() }
+        if (!current.renameTo(File(moved, current.name))) {
+            target.delete()   // both can't stay: the old one would load again if SAVES GO changes back
+            return null
+        }
+        if (backupsBeside) {
+            val from = File(appDir, SaveBackups.DIR_NAME)
+            val to = File(folder, SaveBackups.DIR_NAME)
+            from.listFiles { f -> f.isFile && f.name.startsWith("${current.nameWithoutExtension}.backup-") }?.forEach { b ->
+                runCatching { if (!File(to, b.name).exists()) { to.mkdirs(); b.copyTo(File(to, b.name)) } }
+            }
+        }
+        return target
+    }
+
+    /** Where [moveBeside] keeps the app's old copy of a save it moved beside its game. */
+    const val MOVED_DIR = "moved-beside-the-game"
 
     /** The saves folder, then the ALSO LOOK IN folders, in [saveFor]'s order. */
     fun searchDirs(context: Context, prefs: Prefs): List<File> =
