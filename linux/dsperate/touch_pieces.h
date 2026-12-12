@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
+#include <cstdlib>
 #include <cstring>
 #include <vector>
 
@@ -22,10 +23,19 @@ struct DsPiece {
   unsigned char corners;// rounded corners to clear (1 top left, 2 top right, 4 bottom left, 8 bottom right)
 };
 struct DsPieceCheck { short x,y,w,h; };   // a button outline that must be there
+struct DsPieceDot { short x,y; uint32_t rgb; };   // a touch-screen pixel that must be this colour (give or take)
+// Where ONE SCREEN's overlay puts a piece, in the top screen's DS pixels (the window extends them left and right of
+// 0..255 on a wide window): x from the window's right edge when right, else from the top screen's left; scale is the
+// piece's size in those pixels per touch-screen pixel.
+struct DsPiecePlace { float x,y,scale; bool right; };
 struct DsPieceScreen {
   const char* name;
   const DsPiece* pieces;int count;
   const DsPieceCheck* checks;int checkCount;
+  // ONE SCREEN's overlays (ds_pieces_overlay): recognised by colour dots instead of outlines, each piece placed over the
+  // top screen where place says.
+  const DsPieceDot* dots=nullptr;int dotCount=0;
+  const DsPiecePlace* place=nullptr;
 };
 struct DsPieceGame {
   const DsPieceScreen* screens;int count;
@@ -141,8 +151,14 @@ inline const DsPieceGame* ds_pieces_game(const char* code){
 // of its top, left and right sides.
 inline int ds_pieces_detect(const DsPieceGame& game,const uint32_t* px){
   auto at=[&](int x,int y){return game.edge(px[std::clamp(y,0,191)*256+std::clamp(x,0,255)]);};
+  auto near=[&](const DsPieceDot& d){
+    const uint32_t p=px[std::clamp<int>(d.y,0,191)*256+std::clamp<int>(d.x,0,255)];
+    for(int sh=0;sh<24;sh+=8)if(std::abs(int(p>>sh&255)-int(d.rgb>>sh&255))>20)return false;
+    return true;
+  };
   for(int s=0;s<game.count;s++){
     const DsPieceScreen& sc=game.screens[s];bool all=true;
+    for(int i=0;i<sc.dotCount && all;i++)all=near(sc.dots[i]);
     for(int i=0;i<sc.checkCount && all;i++){
       const DsPieceCheck& c=sc.checks[i];
       all=at(c.x+c.w/2,c.y) && at(c.x,c.y+c.h/2) && at(c.x+c.w-1,c.y+c.h/2);
@@ -320,6 +336,55 @@ inline DsPieceLayout ds_pieces_strip(const DsPieceGame& game,int screen,const Ds
     DsPiecePlaced& pl=out.placed[i];
     pl.card={x,y,w+2*pad,h+2*pad};pl.art={x+pad,y+pad,w,h};
     x+=w+2*pad+gap;
+  }
+  return out;
+}
+
+// ONE SCREEN's overlays (after FullDex's one-screen view): a touch screen whose controls sit on the top screen's
+// picture in one-screen play, each piece where its screen's place says, as the game would draw them there. HeartGold
+// and SoulSilver put the X menu and the save question on the touch screen (Platinum keeps both on the top screen).
+namespace ds_pieces_hgss_overlay {
+constexpr unsigned char NONE=0;
+// The X menu's panel, whole (its seven buttons and the header), at the right edge over the world.
+inline constexpr DsPiece XMENU[]={{3,0,162,188,1,0,nullptr,false,0,0,NONE}};
+inline constexpr DsPieceDot XMENU_DOTS[]={{3,96,0x494949},{164,96,0x494949},{130,8,0x188241},{220,100,0xc3cbd3},{220,170,0x718a9a}};
+inline constexpr DsPiecePlace XMENU_AT[]={{4,4,0.66f,true}};
+// "Would you like to save the game?": the message across the foot, the save's summary at the top right, YES and NO
+// under it at the right edge.
+inline constexpr DsPiece YESNO[]={
+  {3,145,250,46,0,0,nullptr,false,0,0,NONE},
+  {44,13,168,86,1,0,nullptr,false,0,0,NONE},
+  {208,81,47,30,1,1,nullptr,false,0,0,NONE},
+  {208,113,47,30,1,2,nullptr,false,0,0,NONE},
+};
+inline constexpr DsPieceDot YESNO_DOTS[]={{100,7,0x494949},{44,56,0x494949},{211,56,0x494949},{208,96,0xfbfbfb},{208,128,0xfbfbfb}};
+inline constexpr DsPiecePlace YESNO_AT[]={{3,145,1,false},{4,6,0.62f,true},{4,66,1.1f,true},{4,104,1.1f,true}};
+inline constexpr DsPieceScreen SCREENS[]={
+  {"XMENU",XMENU,1,nullptr,0,XMENU_DOTS,5,XMENU_AT},
+  {"YESNO",YESNO,4,nullptr,0,YESNO_DOTS,5,YESNO_AT},
+};
+inline constexpr DsPieceGame GAME={SCREENS,2,ds_pieces_hgss_edge};
+}
+// The overlay screens of a game by its header's code, else none.
+inline const DsPieceGame* ds_pieces_overlays(const char* code){
+  if(code && (!std::strncmp(code,"IPK",3) || !std::strncmp(code,"IPG",3)))return &ds_pieces_hgss_overlay::GAME;
+  return nullptr;
+}
+// An overlay screen's pieces over a top screen in an ow wide window. Empty when the screen has no places.
+inline DsPieceLayout ds_pieces_overlay(const DsPieceGame& game,int screen,const DsBox& top,int ow){
+  DsPieceLayout out;
+  if(screen<0 || screen>=game.count || !top.shown() || ow<=0)return out;
+  const DsPieceScreen& sc=game.screens[screen];if(!sc.place)return out;
+  const double u=double(top.h)/192;
+  out.screen=screen;out.scale=u;out.placed.resize(sc.count);
+  const int pad=std::max(1,int(std::lround(u)));
+  for(int i=0;i<sc.count;i++){
+    const DsPiece& p=sc.pieces[i];const DsPiecePlace& at=sc.place[i];
+    const int w=int(std::lround(p.w*at.scale*u)),h=int(std::lround(p.h*at.scale*u));
+    const int x=at.right?ow-int(std::lround(at.x*u))-w:top.x+int(std::lround(at.x*u));
+    const int y=top.y+int(std::lround(at.y*u));
+    DsPiecePlaced& pl=out.placed[i];
+    pl.art={x,y,w,h};pl.card={x-pad,y-pad,w+2*pad,h+2*pad};
   }
   return out;
 }
