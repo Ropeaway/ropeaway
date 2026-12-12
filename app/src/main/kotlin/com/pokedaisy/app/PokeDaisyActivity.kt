@@ -176,6 +176,7 @@ class PokeDaisyActivity : Activity() {
     /** The game's last-played time, for the next WHERE WAS I? (its pause, or a close). */
     private fun noteLastPlayed() {
         recapRom?.let { Prefs(this).setLastPlayedFor(it, System.currentTimeMillis()) }
+    }
     /** WILD PIN: [species] by [method] on the map the player is on - that method's slots read off the UI thread, the pin
      * handed to the engine (which puts it into the ROM at the next frame boundary). Only on a free field: never in a
      * battle, never with the NUZLOCKE tracker on (the PIN is greyed then). */
