@@ -48,6 +48,8 @@ Below the card are shelves of covers: `Keep playing` (played this week), `Hard r
 
 `List` puts one game a row, with a small cover, its tags and its console. On a wider screen the game you picked fills a card beside the list, with its save slots and the same `Play slot 1`, `Edit save`, `Box art` and `Back up` buttons as `HOME`. On a phone held upright, tap a game to pick it and tap it again to play.
 
+Game names are shown whole, on a second line where they need one, and without a leading "Pokemon" (`Pokemon - Emerald` shows as `Emerald`). Your files keep their names.
+
 ## Games, tools and settings
 
 Down the left edge of the library are three buttons: `GAMES`, `TOOLS` and `SETTINGS`. On a phone held upright they sit in a bar along the bottom edge instead. They stay on screen whichever one is open, and the page beside them changes.

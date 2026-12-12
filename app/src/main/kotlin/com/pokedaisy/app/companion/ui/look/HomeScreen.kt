@@ -310,7 +310,7 @@ private fun Cover(t: LookTheme, g: HomeGame, modifier: Modifier, small: Boolean 
         } else {
             LookText(
                 t, g.title, 0.62f, Modifier.align(Alignment.BottomStart).padding(t.em * 0.35f),
-                color = Color.White, bold = true, maxLines = 3,
+                color = Color.White, bold = true, maxLines = 4,
             )
         }
         if (g.console.isNotEmpty()) Box(
@@ -318,6 +318,14 @@ private fun Cover(t: LookTheme, g: HomeGame, modifier: Modifier, small: Boolean 
                 .padding(horizontal = t.em * 0.3f),
         ) { LookText(t, g.console, 0.55f, color = Color.White, bold = true) }
     }
+}
+
+/** A game's name as the looks show it, the same rule as the desktop's home_short_name: less a leading "Pokemon"
+ * ("Pokemon - Emerald", "Pokémon Gaia" -> "Emerald", "Gaia"). A name that is only that word is kept whole. */
+fun shortGameName(title: String): String {
+    val m = Regex("(?iu)^pok[eé]mon[ \\-_:]+").find(title) ?: return title
+    val rest = title.substring(m.range.last + 1)
+    return rest.ifBlank { title }
 }
 
 /** Two letters for a cover too small for the name: skips a leading series word ("Pokemon Gaia" -> "GA"). */
@@ -364,7 +372,7 @@ private fun HeroCard(t: LookTheme, g: HomeGame, hero: HomeHero, actions: HomeAct
                     Row {
                         Column(Modifier.weight(1f)) {
                             LookText(t, hero.meta, 0.8f, color = c.muted, maxLines = 2)
-                            LookText(t, g.title, 1.9f, bold = true, maxLines = 2)
+                            LookText(t, g.title, 1.9f, bold = true, maxLines = 3)
                             Spacer(Modifier.height(t.em * 0.2f))
                             androidx.compose.foundation.layout.FlowRow(
                                 horizontalArrangement = Arrangement.spacedBy(t.em * 0.25f),
@@ -609,7 +617,7 @@ private fun GridBody(t: LookTheme, model: HomeModel, actions: HomeActions, phone
                                 if (on) Modifier.border(t.em * 0.22f, c.accent, shape).padding(t.em * 0.3f)
                                 else Modifier.padding(t.em * 0.3f),
                             ) { Cover(t, g, Modifier.fillMaxWidth()) }
-                            LookText(t, g.title, 0.85f, Modifier.padding(horizontal = t.em * 0.3f), color = onPage(c), bold = true)
+                            LookText(t, g.title, 0.85f, Modifier.padding(horizontal = t.em * 0.3f), color = onPage(c), bold = true, maxLines = 2)
                             LookText(
                                 t, listOf(g.console, g.tags.firstOrNull()?.label.orEmpty()).filter { it.isNotEmpty() }.joinToString(" · "),
                                 0.72f, Modifier.padding(horizontal = t.em * 0.3f), color = onPage(c), alpha = 0.66f,
@@ -675,7 +683,7 @@ private fun ListRow(t: LookTheme, model: HomeModel, g: HomeGame, gi: Int, action
         Cover(t, g.copy(console = ""), Modifier.width(t.em * 1.65f), small = true)
         Spacer(Modifier.width(t.em * 0.6f))
         Column(Modifier.weight(1f)) {
-            LookText(t, g.title, 0.9f, color = ink, bold = true)
+            LookText(t, g.title, 0.9f, color = ink, bold = true, maxLines = 2)
             Row(horizontalArrangement = Arrangement.spacedBy(t.em * 0.2f)) { for (tag in g.tags.take(3)) Tag(t, tag) }
         }
         Spacer(Modifier.width(t.em * 0.5f))
@@ -694,7 +702,7 @@ private fun ListDetail(t: LookTheme, g: HomeGame, hero: HomeHero, actions: HomeA
                 Spacer(Modifier.width(t.em * 1f))
                 Column(Modifier.weight(1f)) {
                     LookText(t, hero.meta, 0.78f, color = c.muted, maxLines = 2)
-                    LookText(t, g.title, 1.6f, bold = true, maxLines = 2)
+                    LookText(t, g.title, 1.6f, bold = true, maxLines = 3)
                     Spacer(Modifier.height(t.em * 0.15f))
                     androidx.compose.foundation.layout.FlowRow(
                         horizontalArrangement = Arrangement.spacedBy(t.em * 0.25f),

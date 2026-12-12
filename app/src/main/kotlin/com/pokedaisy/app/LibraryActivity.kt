@@ -658,7 +658,7 @@ class LibraryActivity : ComponentActivity() {
                 val info = com.pokedaisy.app.companion.ui.look.RopeGameInfo.find(facts.label)
                 com.pokedaisy.app.companion.ui.look.HomeGame(
                     key = rom.absolutePath,
-                    title = facts.label,
+                    title = com.pokedaisy.app.companion.ui.look.shortGameName(facts.label),
                     console = (platform ?: RomCategory.GBA).label,
                     art = ropeArt["${rom.absolutePath}#$revision"],
                     tags = ropeTags(facts.category, info),

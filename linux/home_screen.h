@@ -96,4 +96,8 @@ bool home_move(struct home_model *m, int dx, int dy);
 int home_focused_game(const struct home_model *m);
 /* What a tap at (X, Y) hit (one of hits), or NULL. */
 const struct home_hit *home_hit_at(const struct home_model *m, float x, float y);
+/* A game's name as the looks show it: less a leading "Pokemon" ("Pokemon - Emerald", "Pokémon Gaia" -> "Emerald",
+ * "Gaia"). Points into the same string; a name that is only that word is kept whole. */
+const char *home_short_name(const char *s);
+
 #endif

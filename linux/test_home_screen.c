@@ -56,6 +56,13 @@ static void sample(struct home_model *m) {
 }
 
 int main(void) {
+  // Shown names drop a leading "Pokemon" and nothing else.
+  assert(!strcmp(home_short_name("Pokemon - Emerald"), "Emerald"));
+  assert(!strcmp(home_short_name("Pok\xc3\xa9mon Gaia"), "Gaia"));
+  assert(!strcmp(home_short_name("POKEMON_Radical Red"), "Radical Red"));
+  assert(!strcmp(home_short_name("Pokemon"), "Pokemon"));
+  assert(!strcmp(home_short_name("Pokemonia Quest"), "Pokemonia Quest"));
+  assert(!strcmp(home_short_name("firered-hack"), "firered-hack"));
   struct home_model m;
   sample(&m);
   // Focus: shelves, up into the Play bar, up into the slots, and back.

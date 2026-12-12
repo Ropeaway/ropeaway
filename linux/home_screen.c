@@ -176,6 +176,14 @@ static uint32_t tag_fill(const struct uk_look *l, int kind, uint32_t *text) {
   }
 }
 
+/* The ink for text straight on the page: a dark page with dark ink (STICKER's dark side) takes the card's colour. */
+static uint32_t page_ink(const struct uk_look *l) {
+  uint32_t on = l->panel ? l->panel : l->page;
+  float lp = 0.299f * (on >> 16 & 255) + 0.587f * (on >> 8 & 255) + 0.114f * (on & 255);
+  float li = 0.299f * (l->ink >> 16 & 255) + 0.587f * (l->ink >> 8 & 255) + 0.114f * (l->ink & 255);
+  return lp < 100 && li < 100 ? l->card : l->ink;
+}
+
 /* A box art cover, W wide (3:4), with its console badge; a coloured card with the name when there's no art. */
 static void cover(struct ukit *u, const struct uk_look *l, float em, float x, float y, float w, const struct home_game *g,
                   bool focused, uint32_t bg) {
@@ -202,8 +210,12 @@ static void cover(struct ukit *u, const struct uk_look *l, float em, float x, fl
     float px = w * 0.13f;
     if (px > 1.0f * em)
       px = 1.0f * em;
-    uk_text_wrap(u, l->face, true, px, ix + w * 0.07f, iy + ih - px * 2.5f, iw - w * 0.12f, px * 1.1f, 2, 0xFFFFFF,
-                 g->title);
+    // The whole name, from the foot up: as many lines as it takes, up to four.
+    float tx = ix + w * 0.07f, tw = iw - w * 0.12f, lh = px * 1.1f;
+    int lines = uk_text_wrap(u, l->face, true, px, -10000, -10000, tw, lh, 4, 0xFFFFFF, g->title); // off screen: counts
+    if (lines < 1)
+      lines = 1;
+    uk_text_wrap(u, l->face, true, px, tx, iy + ih - px * 0.4f - lines * lh, tw, lh, 4, 0xFFFFFF, g->title);
   }
   if (g->console && *g->console) { // the console, a small dark badge in the corner
     float px = w * 0.085f < 0.5f * em ? w * 0.085f : 0.5f * em;
@@ -396,7 +408,12 @@ static float hero(struct ukit *u, const struct uk_look *l, float em, float x, fl
   float cy = y + pad;
   uk_text(u, l->face, false, metaPx, colX, cy, l->muted, m->meta, textW);
   cy += metaPx * 1.35f;
-  uk_text(u, l->face, true, titlePx, colX, cy, l->ink, g->title, colW);
+  { // a long name is drawn smaller rather than cut (down to 60%)
+    float tw0 = uk_text_width(u, l->face, true, titlePx, g->title), tp = titlePx;
+    if (tw0 > colW)
+      tp = titlePx * colW / tw0 < titlePx * 0.6f ? titlePx * 0.6f : titlePx * colW / tw0;
+    uk_text(u, l->face, true, tp, colX, cy + (titlePx - tp) * 0.6f, l->ink, g->title, colW);
+  }
   cy += titlePx * 1.15f;
   tags_row(u, l, em, colX, cy + 0.1f * em, textW, g);
   cy += 1.15f * em;
@@ -467,7 +484,7 @@ static void shelves(struct ukit *u, const struct uk_look *l, float em, float x, 
     float sy = y + s * rowH - m->scroll;
     if (sy + headPx * 1.5f > bottom || sy < y - 0.5f * em)
       continue;
-    float tw = uk_text(u, l->face, true, headPx, x, sy, l->ink, sh->title, 0);
+    float tw = uk_text(u, l->face, true, headPx, x, sy, page_ink(l), sh->title, 0);
     uk_text(u, l->face, false, 0.75f * em, x + tw + 0.6f * em, sy + headPx * 0.3f, l->muted, sh->why, 0);
     // The focused cover kept in view sideways.
     int first = (int)m->shelfScroll[s];
@@ -495,13 +512,6 @@ static void shelves(struct ukit *u, const struct uk_look *l, float em, float x, 
 
 /* ---------- GRID and LIST ---------- */
 
-/* The ink for text straight on the page: a dark page with dark ink (STICKER's dark side) takes the card's colour. */
-static uint32_t page_ink(const struct uk_look *l) {
-  uint32_t on = l->panel ? l->panel : l->page;
-  float lp = 0.299f * (on >> 16 & 255) + 0.587f * (on >> 8 & 255) + 0.114f * (on & 255);
-  float li = 0.299f * (l->ink >> 16 & 255) + 0.587f * (l->ink >> 8 & 255) + 0.114f * (l->ink & 255);
-  return lp < 100 && li < 100 ? l->card : l->ink;
-}
 
 /* COLLECTIONS as pills: down a rail (TALL) or along a row. Returns the space it took (width or height). */
 static float tab_pills(struct ukit *u, const struct uk_look *l, float em, float x, float y, float w, bool tall,
@@ -556,7 +566,7 @@ static void grid_view(struct ukit *u, const struct uk_look *l, float em, float x
   int cols = w > 60 * em ? 7 : w > 44 * em ? 6 : w > 30 * em ? 5 : 4;
   float cw = (w - gap * (cols - 1)) / cols;
   // Covers small enough for two whole rows.
-  float under = namePx * 1.3f + 0.75f * em * 1.3f + 0.4f * em, fit = ((bottom - y) / 2 - under - gap) * 3 / 4;
+  float under = namePx * 1.15f * 2 + 0.75f * em * 1.3f + 0.4f * em, fit = ((bottom - y) / 2 - under - gap) * 3 / 4;
   if (cw > fit && fit > 4 * em) {
     cw = fit;
     cols = (int)((w + gap) / (cw + gap));
@@ -592,10 +602,12 @@ static void grid_view(struct ukit *u, const struct uk_look *l, float em, float x
       bool f = i == m->pick && m->focus == HOME_FOCUS_SHELF;
       cover(u, l, em, cx, cy, cw, &g, f, bg);
       float ty = cy + cw * 4 / 3 + 0.35f * em;
-      uk_text(u, l->face, true, namePx, cx, ty, ink, g.title, cw);
+      // The whole name, on two lines when it needs them (never cut short while it fits in two).
+      int nl = uk_text_wrap(u, l->face, true, namePx, cx, ty, cw, namePx * 1.15f, 2, ink, g.title);
       char line[64];
       snprintf(line, sizeof line, "%s · %s", g.console ? g.console : "", kind_of(&g));
-      uk_text_alpha(u, l->face, false, 0.75f * em, cx, ty + namePx * 1.3f, ink, 170, line, cw);
+      uk_text_alpha(u, l->face, false, 0.75f * em, cx, ty + namePx * 1.15f * (nl > 1 ? 2 : 1) + 0.1f * em, ink, 170,
+                    line, cw);
       hit(m, cx, cy, cw, cw * 4 / 3 + under, HOME_HIT_PICK, i, 0);
     }
   if (m->first + rows < total) { // more below: a short rope down the right edge says how far
@@ -623,7 +635,7 @@ static void list_detail(struct ukit *u, const struct uk_look *l, float em, float
   uk_text(u, l->face, false, metaPx, tx, cy, l->muted, m->meta, tw);
   cy += metaPx * 1.35f;
   float titlePx = 1.6f * em;
-  int lines = uk_text_wrap(u, l->face, true, titlePx, tx, cy, tw, titlePx * 1.1f, 2, l->ink, g->title);
+  int lines = uk_text_wrap(u, l->face, true, titlePx, tx, cy, tw, titlePx * 1.1f, 3, l->ink, g->title);
   cy += lines * titlePx * 1.1f + 0.1f * em;
   tags_row(u, l, em, tx, cy, tw, g);
   cy += 1.25f * em;
@@ -701,9 +713,21 @@ static void list_view(struct ukit *u, const struct uk_look *l, float em, float x
     else
       uk_rrect(r, ax, ay, aw, ah, 0.2f * em, g.c1 ? g.c1 : 0x2F7A55, 255);
     float tx = ax + aw + 0.6f * em, side = 4.2f * em, tw = x + lw - 0.6f * em - side - tx;
-    uk_text(u, l->face, true, px, tx, ry + 0.3f * em, rowInk, g.title, tw);
+    // The whole name: a long one is drawn smaller to fit, and only past that wraps onto a second line (the tags
+    // then make room for it).
+    float npx = px, nw = uk_text_width(u, l->face, true, px, g.title);
+    if (nw > tw)
+      npx = px * tw / nw < px * 0.72f ? px * 0.72f : px * tw / nw;
+    bool two = uk_text_width(u, l->face, true, npx, g.title) > tw;
+    if (two) {
+      uk_text_wrap(u, l->face, true, npx, tx, ry + 0.25f * em, tw, npx * 1.1f, 2, rowInk, g.title);
+    } else {
+      uk_text(u, l->face, true, npx, tx, ry + 0.3f * em + (px - npx) * 0.5f, rowInk, g.title, 0);
+    }
     // The tags under the name, small (as many as fit).
     float cx = tx, ty = ry + 0.3f * em + px * 1.25f, tpx = 0.62f * em;
+    if (two)
+      cx = tx + tw; // no room for tags under two lines of name
     for (int t = 0; t < HOME_TAGS && g.tags[t]; t++) {
       uint32_t text, fill = tag_fill(l, g.tagKinds[t], &text);
       float tgw = uk_text_width(u, l->face, true, tpx, g.tags[t]) + tpx;
@@ -772,4 +796,29 @@ void home_draw(struct ukit *u, const struct uk_look *l, int ow, int oh, struct h
     uk_text_alpha(u, l->face, false, px, pad, oh - foot + (foot - px * 1.2f) / 2, l->theme == APP_THEME_HANDHELD ? 0xCFE8B0 : l->muted, 230,
                   m->hint, ow - 2 * pad);
   }
+}
+
+const char *home_short_name(const char *s) {
+  if (!s)
+    return s;
+  // "Pokemon", "Pokémon" (UTF-8 é) or "POKEMON", any case, then a separator.
+  const char *p = s;
+  static const char *const lead[] = {"pokemon", "pok\xc3\xa9mon", "pok\xc3\x89mon"};
+  size_t n = 0;
+  for (int i = 0; i < 3 && !n; i++) {
+    size_t k = strlen(lead[i]);
+    size_t j = 0;
+    while (j < k && s[j] && (s[j] >= 'A' && s[j] <= 'Z' ? s[j] + 32 : s[j]) == lead[i][j])
+      j++;
+    if (j == k)
+      n = k;
+  }
+  if (!n)
+    return s;
+  p += n;
+  if (*p != ' ' && *p != '-' && *p != '_' && *p != ':')
+    return s; // "Pokemonia": a word of its own
+  while (*p == ' ' || *p == '-' || *p == '_' || *p == ':')
+    p++;
+  return *p ? p : s;
 }
