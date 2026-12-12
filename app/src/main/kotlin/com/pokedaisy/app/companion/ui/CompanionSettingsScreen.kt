@@ -603,6 +603,7 @@ private fun homeRows(
             labelBadge = NewFeatures.badge(NewFeatures.LEVEL_CAP),
         ) {
             if (s.levelCapSupported) { s.setLevelCap(!s.levelCap); changed() }
+        },
         // An Egg's summary gets HATCH: it hatches on the next step, the game's own hatch (QuickHatch.kt).
         SettingRow(
             tk("QUICK HATCH"), if (s.quickHatchSupported) onOff(s.quickHatch) else tk("N/A"),
