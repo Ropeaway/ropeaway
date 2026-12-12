@@ -219,9 +219,11 @@ val licensesAsset by tasks.registering {
     ).map { (name, path) -> name to rootProject.file(path) }
     // FAN GAMES: the player's libraries' license texts, from the downloaded player zip (fangame/build.gradle.kts).
     val player = rootProject.file("fangame/build/player-libs")
-    dependsOn(":fangame:fetchPlayerLibs")
+    val susanoo = rootProject.file("fangame/build/susanoo")
+    dependsOn(":fangame:fetchPlayerLibs", ":fangame:fetchSusanoo")
     inputs.files(parts.map { it.second })
     inputs.dir(player).optional()
+    inputs.dir(susanoo).optional()
     val out = layout.buildDirectory.file("generated/licenses/licenses.txt")
     outputs.file(out)
     doLast {
@@ -230,7 +232,9 @@ val licensesAsset by tasks.registering {
                 "\n\n=== Pixel Operator - CC0 1.0\n\nJayvee Enaguas dedicated the font to the public domain (CC0 1.0).\n" +
                 player.resolve("licenses").listFiles().orEmpty().filter { it.name.endsWith(".txt") }.sortedBy { it.name }
                     .joinToString("") { "\n=== Fan-game player: ${it.name.removeSuffix(".txt")}\n\n" + it.readText().trim() + "\n" } +
-                (player.resolve("SOURCE.txt").takeIf { it.isFile }?.let { "\n=== Fan-game player: source\n\n" + it.readText().trim() + "\n" } ?: ""),
+                (player.resolve("SOURCE.txt").takeIf { it.isFile }?.let { "\n=== Fan-game player: source\n\n" + it.readText().trim() + "\n" } ?: "") +
+                susanoo.resolve("licenses").listFiles().orEmpty().filter { it.name.endsWith(".txt") }.sortedBy { it.name }
+                    .joinToString("") { "\n=== Fan-game player (Susanoo): ${it.name.removeSuffix(".txt")}\n\n" + it.readText().trim() + "\n" },
         )
     }
 }
