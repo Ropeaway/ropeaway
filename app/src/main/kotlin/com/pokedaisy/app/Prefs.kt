@@ -147,6 +147,20 @@ class Prefs(context: Context) {
         get() = if (p.getInt("wild_encounters", 100) == 0) 0 else 100
         set(v) = p.edit().putInt("wild_encounters", v).apply()
 
+    /** QUICK HATCH: an Egg in the party gets a HATCH button on its summary, which hatches it on the next step (QuickHatch.kt). */
+    var quickHatch: Boolean
+        get() = p.getBoolean("quick_hatch", false)
+        set(v) = p.edit().putBoolean("quick_hatch", v).apply()
+    /** SPOILERS for a ROM (CRC32 key, [com.pokedaisy.app.companion.Spoilers]): 0 SHOW (also never set), 1 HIDE. */
+    fun spoilersFor(romKey: String): Int = p.getInt("spoilers_$romKey", -1)
+    fun setSpoilersFor(romKey: String, value: Int) = p.edit().putInt("spoilers_$romKey", value).apply()
+    /** What the player tapped open while hiding spoilers in that ROM: [com.pokedaisy.app.companion.Spoilers]' keys, one a line. */
+    fun spoilerShownFor(romKey: String): String = p.getString("spoiler_shown_$romKey", null) ?: ""
+    fun setSpoilerShownFor(romKey: String, keys: String) = p.edit().putString("spoiler_shown_$romKey", keys).apply()
+    /** The species the companion has read in that ROM (party, boxes, battles), comma separated: they count as seen. */
+    fun spoilerSeenFor(romKey: String): String = p.getString("spoiler_seen_$romKey", null) ?: ""
+    fun setSpoilerSeenFor(romKey: String, ids: String) = p.edit().putString("spoiler_seen_$romKey", ids).apply()
+
     /** TRADE EVOLUTIONS: a Pokémon that evolves by trading can evolve from its summary (TradeEvolution.kt). */
     var tradeEvolutions: Boolean
         get() = p.getBoolean("trade_evolutions", false)
