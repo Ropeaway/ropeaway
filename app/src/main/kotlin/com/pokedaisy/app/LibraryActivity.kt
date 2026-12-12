@@ -378,7 +378,7 @@ class LibraryActivity : ComponentActivity() {
                         else -> {
                             // A Ropeaway look: HOME's shelves (Grid / List show the library, BACK returns).
                             val look = remember(revision) { ropeLook() }
-                            if (look != null && ropeView == 0) RopeHome(look) else LibraryScreen()
+                            if (look != null) RopeHome(look) else LibraryScreen()
                         }
                     }
                 }
@@ -552,7 +552,16 @@ class LibraryActivity : ComponentActivity() {
     /** Ropeaway's HOME (Shelves): which game the card shows (its path), and Grid / List picked from its bar, which show
      * the library below until BACK. */
     private var ropeFocus by mutableStateOf<String?>(null)
-    private var ropeView by mutableStateOf(0)
+    private var ropeViewState: androidx.compose.runtime.MutableState<Int>? = null
+    /** HOME's Shelves / Grid / List (0 / 1 / 2), kept in [Prefs.homeView]. */
+    private var ropeView: Int
+        get() = (ropeViewState ?: mutableStateOf(prefs.homeView.coerceIn(0, 2)).also { ropeViewState = it }).value
+        set(v) {
+            prefs.homeView = v
+            (ropeViewState ?: mutableStateOf(v).also { ropeViewState = it }).value = v
+        }
+    /** HOME's Tools pill: the library's tools in a pick-list. */
+    private var ropeToolsOpen by mutableStateOf(false)
     private var ropeMenuFor by mutableStateOf<File?>(null)
     /** The card's three save slots, read off the UI thread for [ropeSlotsFor]. */
     private var ropeSlots by mutableStateOf<List<com.pokedaisy.app.companion.ui.look.HomeSlot>?>(null)
@@ -617,6 +626,11 @@ class LibraryActivity : ComponentActivity() {
         val small = rememberGbaTextMetrics(textScale = 1f)
         val library = remember(revision, sort, unsupportedRoms, searchQuery) { sortLibrary(this@LibraryActivity, prefs, shownRoms(), sort) }
         val played = remember(revision, library) { library.associateWith { prefs.romLastPlayed(it.absolutePath) } }
+        // Grid / List: the collection open (All, a console, Hacks...), as the pixel library's quick views.
+        val views = remember(revision, library) { quickViewsOf(library) }
+        val openView = views.open(quickView)
+        val shownGames = views.games(openView)
+        val index = remember(library) { library.withIndex().associate { it.value.absolutePath to it.index } }.let { m -> shownGames.associateWith { m[it.absolutePath] } }
         // The card's game: the one picked, else the last played, else the first.
         val heroRom = library.firstOrNull { it.absolutePath == ropeFocus }
             ?: library.maxByOrNull { played[it] ?: 0L }?.takeIf { (played[it] ?: 0L) > 0 }
@@ -678,8 +692,11 @@ class LibraryActivity : ComponentActivity() {
                     com.pokedaisy.app.companion.ui.look.HomeShelf("Hard runs", "Tagged Hard", hard),
                     com.pokedaisy.app.companion.ui.look.HomeShelf("All games", "${games.size} games", games.indices.toList()),
                 ),
-                hero = hero, view = 0, logo = ropeLogo,
+                hero = hero, view = ropeView, logo = ropeLogo,
                 empty = if (library.isEmpty()) "No games yet. Open Settings and add the folder your games are in." else null,
+                order = shownGames.map { index[it] ?: 0 },
+                tabs = views.shown.map { v -> "${com.pokedaisy.app.companion.ui.look.sentenceCase(tr(v.label))} ${views.counts[v] ?: 0}" },
+                tab = views.shown.indexOf(openView).coerceAtLeast(0),
             )
         }
         val actions = com.pokedaisy.app.companion.ui.look.HomeActions(
@@ -698,7 +715,9 @@ class LibraryActivity : ComponentActivity() {
                     Toast.makeText(this, if (ok) "Backed up" else "No save to back up yet", Toast.LENGTH_SHORT).show()
                 }
             },
-            onView = { v -> ropeView = v; if (v != 0) gridView = v == 1 },
+            onView = { v -> ropeView = v },
+            onTab = { i -> views.shown.getOrNull(i)?.let { pickQuickView(it) } },
+            onTools = { ropeToolsOpen = true },
             onSearch = { searching = true },
             onSettings = { openSettings() },
         )
@@ -710,6 +729,15 @@ class LibraryActivity : ComponentActivity() {
                 }
             }
             LibraryDialogs(m, small)
+            if (ropeToolsOpen) {
+                val tools = remember(revision) { libraryTools() }
+                com.pokedaisy.app.companion.ui.look.LookPicker(
+                    look, com.pokedaisy.app.companion.ui.theme.DarkMode.on, "TOOLS", tools.map { it.label }, "",
+                    onPick = { label -> ropeToolsOpen = false; tools.firstOrNull { it.label == label }?.open?.invoke() },
+                    onDismiss = { ropeToolsOpen = false },
+                    badge = { label -> tools.firstOrNull { it.label == label }?.newBadge },
+                )
+            }
         }
     }
 

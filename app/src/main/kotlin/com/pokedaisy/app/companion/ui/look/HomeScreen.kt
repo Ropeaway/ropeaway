@@ -97,6 +97,11 @@ class HomeModel(
     val logo: ImageBitmap? = null,
     /** No games yet: the words in place of the card. */
     val empty: String? = null,
+    /** Grid / List: the games shown, in order (indexes into [games]); null = every game. */
+    val order: List<Int>? = null,
+    /** The collections ("All 28", "GBA 12"...): a rail beside Grid, a row above List. */
+    val tabs: List<String> = emptyList(),
+    val tab: Int = 0,
 )
 
 class HomeActions(
@@ -110,6 +115,9 @@ class HomeActions(
     val onView: (Int) -> Unit = {},
     val onSearch: () -> Unit = {},
     val onSettings: () -> Unit = {},
+    val onTab: (Int) -> Unit = {},
+    /** The library's tools (Patch a ROM, Link play...): a "Tools" pill in the bar when set. */
+    val onTools: (() -> Unit)? = null,
 )
 
 /** The look worn on HOME's screen: the look's colours, its font, and the em for a screen that size. */
@@ -137,7 +145,12 @@ fun HomeScreen(look: RopeLook, dark: Boolean, model: HomeModel, actions: HomeAct
             Column(Modifier.fillMaxSize()) {
                 TopBar(t, model, actions, phone)
                 val pad = t.em * 1.2f
-                val inner: @Composable () -> Unit = {
+                val inner: @Composable () -> Unit = LookInner@{
+                    if (model.view != 0 && model.games.isNotEmpty()) {
+                        if (model.view == 1) GridBody(t, model, actions, phone, screenW)
+                        else ListBody(t, model, actions, phone || upright, screenW)
+                        return@LookInner
+                    }
                     LazyColumn(
                         Modifier.fillMaxSize(),
                         contentPadding = PaddingValues(start = pad, end = pad, top = t.em * 0.9f, bottom = t.em * 1.4f),
@@ -234,12 +247,20 @@ private fun TopBar(t: LookTheme, model: HomeModel, actions: HomeActions, phone: 
                 Image(it, null, Modifier.size(t.em * 1.9f), alpha = if (c.dimArt) 0.82f else 1f)
                 Spacer(Modifier.width(t.em * 0.45f))
             }
-            LookText(t, "Ropeaway", 1.2f, color = c.onBar, bold = true)
+            if (!phone) LookText(t, "Ropeaway", 1.2f, color = c.onBar, bold = true)
             Spacer(Modifier.weight(1f))
+            val views = listOf("Shelves", "Grid", "List")
             if (!phone) {
-                for ((i, v) in listOf("Shelves", "Grid", "List").withIndex())
+                for ((i, v) in views.withIndex())
                     Pill(t, v, model.view == i, { actions.onView(i) })
                 Spacer(Modifier.width(t.em * 0.8f))
+            } else { // a phone: one pill naming the view, a tap the next
+                Pill(t, views[model.view.coerceIn(0, 2)], true, { actions.onView((model.view + 1) % 3) })
+                Spacer(Modifier.width(t.em * 0.45f))
+            }
+            actions.onTools?.let {
+                Pill(t, "Tools", false, it, filled = true)
+                Spacer(Modifier.width(t.em * 0.45f))
             }
             Pill(t, "Search", false, actions.onSearch, filled = true)
             Spacer(Modifier.width(t.em * 0.45f))
@@ -270,7 +291,7 @@ private fun Tag(t: LookTheme, tag: HomeTag) {
 
 /** A cover: the art cropped to fill, or a coloured card with the name; the console's badge in the corner. */
 @Composable
-private fun Cover(t: LookTheme, g: HomeGame, modifier: Modifier) {
+private fun Cover(t: LookTheme, g: HomeGame, modifier: Modifier, small: Boolean = false) {
     val c = t.c
     val shape = RoundedCornerShape(t.em * c.radius * 0.55f)
     Box(
@@ -284,16 +305,29 @@ private fun Cover(t: LookTheme, g: HomeGame, modifier: Modifier) {
                 alpha = if (c.dimArt) 0.82f else 1f,
                 colorFilter = if (c.lcdArt) ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0.55f) }) else null,
             )
+        } else if (small) {
+            LookText(t, initialsOf(g.title), 0.6f, Modifier.align(Alignment.Center), color = Color.White, bold = true, maxLines = 1)
         } else {
             LookText(
                 t, g.title, 0.62f, Modifier.align(Alignment.BottomStart).padding(t.em * 0.35f),
                 color = Color.White, bold = true, maxLines = 3,
             )
         }
-        Box(
+        if (g.console.isNotEmpty()) Box(
             Modifier.padding(t.em * 0.35f).clip(RoundedCornerShape(t.em * 0.25f)).background(Color(0xB3000000))
                 .padding(horizontal = t.em * 0.3f),
         ) { LookText(t, g.console, 0.55f, color = Color.White, bold = true) }
+    }
+}
+
+/** Two letters for a cover too small for the name: skips a leading series word ("Pokemon Gaia" -> "GA"). */
+internal fun initialsOf(title: String): String {
+    val words = title.split(' ', '-', '_').filter { it.any(Char::isLetterOrDigit) }
+    val useful = words.filterNot { it.lowercase().replace("é", "e") == "pokemon" }.ifEmpty { words }
+    return when {
+        useful.isEmpty() -> "?"
+        useful.size == 1 -> useful[0].filter(Char::isLetterOrDigit).take(2).uppercase()
+        else -> (useful[0].first { it.isLetterOrDigit() }.toString() + useful[1].first { it.isLetterOrDigit() }).uppercase()
     }
 }
 
@@ -486,6 +520,202 @@ private fun ShelfRow(t: LookTheme, model: HomeModel, shelf: HomeShelf, actions: 
                         ) { if (model.hero?.game == gi) actions.onPlay(gi) else actions.onFocus(gi) },
                 ) { Cover(t, g, Modifier.fillMaxWidth()) }
             }
+        }
+    }
+}
+
+// ---------- Grid and List (the desktop's home_screen.c GRID / LIST) ----------
+
+/** Text straight on the page: the ink, or the card's colour on a dark page with dark ink. */
+private fun onPage(c: LookColors) = pageInk(c)
+
+@Composable
+private fun TabPill(t: LookTheme, label: String, on: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    val c = t.c
+    val h = t.em * 1.9f
+    val src = androidx.compose.runtime.remember { MutableInteractionSource() }
+    val focused by src.collectIsFocusedAsState()
+    val shape = RoundedCornerShape(if (c.look == RopeLook.HANDHELD) t.em * 0.3f else h / 2)
+    val night = c.look == RopeLook.NIGHT
+    Box(
+        modifier.height(h)
+            .then(if (focused) Modifier.border(t.em * 0.2f, c.accent, shape) else Modifier)
+            .clip(shape).background(if (on) (if (night) c.accent else c.sel) else Color.Transparent)
+            .then(if (on && c.look == RopeLook.STICKER) Modifier.border(maxOf(1f, t.em.value * c.edgeW).dp, c.edge, shape) else Modifier)
+            .clickable(interactionSource = src, indication = null, onClick = onClick)
+            .padding(horizontal = t.em * 0.8f),
+        contentAlignment = Alignment.CenterStart,
+    ) {
+        LookText(t, label, 0.85f, color = if (on) (if (night) c.onAccent else c.onSel) else onPage(c), bold = true, alpha = if (on) 1f else 0.82f)
+    }
+}
+
+@Composable
+private fun TabRow(t: LookTheme, model: HomeModel, actions: HomeActions) {
+    if (model.tabs.size < 2) return
+    LazyRow(horizontalArrangement = Arrangement.spacedBy(t.em * 0.3f), modifier = Modifier.padding(bottom = t.em * 0.6f)) {
+        items(model.tabs.size) { i -> TabPill(t, model.tabs[i], i == model.tab, Modifier) { actions.onTab(i) } }
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun GridBody(t: LookTheme, model: HomeModel, actions: HomeActions, phone: Boolean, screenW: Dp) {
+    val c = t.c
+    val order = model.order ?: model.games.indices.toList()
+    val pad = t.em * 1.2f
+    Row(Modifier.fillMaxSize().padding(start = pad, end = pad, top = t.em * 0.9f)) {
+        val rail = !phone && model.tabs.size > 1
+        if (rail) {
+            val rw = (screenW * 0.17f).coerceIn(t.em * 9f, t.em * 13f)
+            LazyColumn(Modifier.width(rw).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(t.em * 0.25f)) {
+                items(model.tabs.size) { i -> TabPill(t, model.tabs[i], i == model.tab, Modifier.fillMaxWidth()) { actions.onTab(i) } }
+            }
+            Spacer(Modifier.width(t.em * 1f))
+        }
+        Column(Modifier.weight(1f)) {
+            if (!rail) TabRow(t, model, actions)
+            BoxWithConstraints(Modifier.fillMaxSize()) {
+                val w = maxWidth
+                val cols = when {
+                    phone -> 3
+                    w > t.em * 60f -> 7
+                    w > t.em * 44f -> 6
+                    w > t.em * 30f -> 5
+                    else -> 4
+                }
+                androidx.compose.foundation.lazy.grid.LazyVerticalGrid(
+                    androidx.compose.foundation.lazy.grid.GridCells.Fixed(cols),
+                    Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(bottom = t.em * 1.4f),
+                    horizontalArrangement = Arrangement.spacedBy(t.em * 0.9f),
+                    verticalArrangement = Arrangement.spacedBy(t.em * 0.9f),
+                ) {
+                    items(order.size, key = { model.games[order[it]].key }) { k ->
+                        val gi = order[k]
+                        val g = model.games[gi]
+                        val src = androidx.compose.runtime.remember { MutableInteractionSource() }
+                        val focused by src.collectIsFocusedAsState()
+                        LaunchedEffect(focused) { if (focused) actions.onFocus(gi) }
+                        val on = focused || model.hero?.game == gi
+                        val shape = RoundedCornerShape(t.em * c.radius * 0.7f)
+                        Column(
+                            Modifier.combinedClickable(
+                                interactionSource = src, indication = null,
+                                onLongClick = { actions.onOptions(gi) },
+                            ) { if (model.hero?.game == gi) actions.onPlay(gi) else actions.onFocus(gi) },
+                        ) {
+                            Box(
+                                if (on) Modifier.border(t.em * 0.22f, c.accent, shape).padding(t.em * 0.3f)
+                                else Modifier.padding(t.em * 0.3f),
+                            ) { Cover(t, g, Modifier.fillMaxWidth()) }
+                            LookText(t, g.title, 0.85f, Modifier.padding(horizontal = t.em * 0.3f), color = onPage(c), bold = true)
+                            LookText(
+                                t, listOf(g.console, g.tags.firstOrNull()?.label.orEmpty()).filter { it.isNotEmpty() }.joinToString(" · "),
+                                0.72f, Modifier.padding(horizontal = t.em * 0.3f), color = onPage(c), alpha = 0.66f,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@Composable
+private fun ListBody(t: LookTheme, model: HomeModel, actions: HomeActions, narrow: Boolean, screenW: Dp) {
+    val c = t.c
+    val order = model.order ?: model.games.indices.toList()
+    val pad = t.em * 1.2f
+    Column(Modifier.fillMaxSize().padding(start = pad, end = pad, top = t.em * 0.9f)) {
+        TabRow(t, model, actions)
+        Row(Modifier.fillMaxSize()) {
+            LazyColumn(
+                if (narrow) Modifier.fillMaxSize() else Modifier.width(screenW * 0.36f).fillMaxHeight(),
+                contentPadding = PaddingValues(bottom = t.em * 1.2f),
+            ) {
+                items(order.size, key = { model.games[order[it]].key }) { k ->
+                    val gi = order[k]
+                    ListRow(t, model, model.games[gi], gi, actions)
+                }
+            }
+            if (!narrow) {
+                Spacer(Modifier.width(t.em * 1.2f))
+                val hero = model.hero
+                if (hero != null && hero.game in model.games.indices)
+                    ListDetail(t, model.games[hero.game], hero, actions, Modifier.weight(1f).fillMaxHeight().padding(bottom = t.em * 0.9f))
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun ListRow(t: LookTheme, model: HomeModel, g: HomeGame, gi: Int, actions: HomeActions) {
+    val c = t.c
+    val src = androidx.compose.runtime.remember { MutableInteractionSource() }
+    val focused by src.collectIsFocusedAsState()
+    LaunchedEffect(focused) { if (focused) actions.onFocus(gi) }
+    val on = model.hero?.game == gi
+    val night = c.look == RopeLook.NIGHT
+    val rad = if (c.look == RopeLook.HANDHELD) t.em * 0.25f else t.em * 0.6f
+    val shape = RoundedCornerShape(rad)
+    val ink = if (on) (if (night) c.ink else c.onSel) else onPage(c)
+    Row(
+        Modifier.fillMaxWidth().padding(vertical = t.em * 0.1f)
+            .then(if (focused) Modifier.border(t.em * 0.2f, c.accent, RoundedCornerShape(rad + t.em * 0.2f)).padding(t.em * 0.2f) else Modifier)
+            .clip(shape).background(if (on) (if (night) lerpColor(c.card, c.accent, 0.3f) else c.sel) else Color.Transparent)
+            .combinedClickable(interactionSource = src, indication = null, onLongClick = { actions.onOptions(gi) }) {
+                if (on) actions.onPlay(gi) else actions.onFocus(gi)
+            }
+            .padding(horizontal = t.em * 0.5f, vertical = t.em * 0.3f),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Cover(t, g.copy(console = ""), Modifier.width(t.em * 1.65f), small = true)
+        Spacer(Modifier.width(t.em * 0.6f))
+        Column(Modifier.weight(1f)) {
+            LookText(t, g.title, 0.9f, color = ink, bold = true)
+            Row(horizontalArrangement = Arrangement.spacedBy(t.em * 0.2f)) { for (tag in g.tags.take(3)) Tag(t, tag) }
+        }
+        Spacer(Modifier.width(t.em * 0.5f))
+        LookText(t, g.console, 0.75f, color = ink, bold = true, alpha = 0.7f)
+    }
+}
+
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@Composable
+private fun ListDetail(t: LookTheme, g: HomeGame, hero: HomeHero, actions: HomeActions, modifier: Modifier) {
+    val c = t.c
+    LookCard(t, modifier) {
+        Column(Modifier.fillMaxSize().padding(t.em * 1.1f)) {
+            Row {
+                Cover(t, g, Modifier.width(t.em * 8f))
+                Spacer(Modifier.width(t.em * 1f))
+                Column(Modifier.weight(1f)) {
+                    LookText(t, hero.meta, 0.78f, color = c.muted, maxLines = 2)
+                    LookText(t, g.title, 1.6f, bold = true, maxLines = 2)
+                    Spacer(Modifier.height(t.em * 0.15f))
+                    androidx.compose.foundation.layout.FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(t.em * 0.25f),
+                        verticalArrangement = Arrangement.spacedBy(t.em * 0.25f),
+                    ) { for (tag in g.tags) Tag(t, tag) }
+                    if (hero.about.isNotEmpty()) {
+                        Spacer(Modifier.height(t.em * 0.35f))
+                        LookText(t, hero.about, 0.85f, maxLines = 5)
+                    }
+                    if (hero.where.isNotEmpty()) LookText(t, hero.where, 0.78f, color = c.muted)
+                    hero.progress?.let { Spacer(Modifier.height(t.em * 0.2f)); Rope(t, it, Modifier.width(t.em * 14f)) }
+                }
+            }
+            Spacer(Modifier.weight(1f))
+            hero.slots?.let {
+                LookText(t, "Saves", 1f, bold = true)
+                Spacer(Modifier.height(t.em * 0.3f))
+                SlotCards(t, it, actions)
+                Spacer(Modifier.height(t.em * 0.8f))
+            }
+            PlayBar(t, hero, actions)
         }
     }
 }
