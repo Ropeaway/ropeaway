@@ -65,6 +65,8 @@ object NewFeatures {
     const val SPOILER_FREE = "spoiler_free"
     /** SETTINGS > SHINY ODDS: a wild foe shiny at the odds picked (companion.data.ShinyOdds). */
     const val SHINY_ODDS = "shiny_odds"
+    /** Library game menu > SAVE SLOTS: three saves of one game (SaveSlots). */
+    const val SAVE_SLOTS = "save_slots"
     /** SETTINGS > RECAP ON START: WHERE WAS I? over the game after a break (companion.Recap). */
     const val RECAP = "recap"
     /** SETTINGS > WILD PIN: a PIN on GUIDE > HERE's and the HUD's wild rows picks the next wild one (companion.data.WildPin). */
@@ -191,6 +193,7 @@ object NewFeatures {
         GAME_VOLUME, ROM_PATCH, TRADE_EVOLUTIONS, DS_LAYOUT, DS_CPU_BOOST, LINK_PLAY, BATTLE_FOCUS, THEMES, SAVE_TRADE, FOLD_LAYOUT, TOUCH_STYLES, TOUCH_SKINS,
         AUDIO_EFFECTS, BATTLE_INFO, BATTLE_VIEW, GAME_NAMES, SUPPORTED_ONLY, LOOK_AROUND, INSTANT_TEXT, BATTLE_STYLE,
         QUICK_FLASH, ZOOM_SETTING, TOUCH_VIBRATION, TOUCH_MORE_BUTTONS, DS_TOUCH_IN_WING, FAN_GAMES, SAVES_BESIDE_GAME,
+        SAVE_SLOTS,
         RECAP,
         WILD_PIN,
         LEVEL_CAP,

@@ -1179,7 +1179,7 @@ class LibraryActivity : ComponentActivity() {
     /** [pixel]: a [com.pokedaisy.app.companion.ui.PixelIcons] bitmap drawn instead of [icon] (the favorite stars). */
     private class RomMenuItem(
         val label: String, val icon: ImageVector, val danger: Boolean = false, val opens: Boolean = false,
-        val pixel: List<String>? = null, val onClick: () -> Unit,
+        val pixel: List<String>? = null, val isNew: Boolean = false, val onClick: () -> Unit,
     )
 
     @Composable
@@ -1219,7 +1219,7 @@ class LibraryActivity : ComponentActivity() {
             add(RomMenuItem(tr("LOAD SAVE"), Icons.Filled.FileOpen, opens = true) { saveTarget = rom; pickSaveFile.launch(arrayOf("*/*")) })
             add(RomMenuItem(tr("RESTORE BACKUP"), Icons.Filled.History, opens = true) { showBackups(rom) })
             // Three saves of one game, as on the desktop (SaveSlots): the save in play stays where the game reads it.
-            add(RomMenuItem(tr("SAVE SLOTS"), Icons.Filled.Inventory2, opens = true) { showSlots(rom) })
+            add(RomMenuItem(tr("SAVE SLOTS"), Icons.Filled.Inventory2, opens = true, isNew = com.pokedaisy.app.companion.NewFeatures.isNew(com.pokedaisy.app.companion.NewFeatures.SAVE_SLOTS)) { showSlots(rom) })
             // The save's party and PC boxes, read (and edited) from the file; Game Boy and DS saves aren't Gen 3's.
             if (rom.extension.lowercase() !in setOf("gb", "gbc", "nds")) {
                 add(RomMenuItem(tr("SAVE EDITOR"), Icons.Filled.Inventory2, opens = true) {
@@ -1263,7 +1263,12 @@ class LibraryActivity : ComponentActivity() {
         fun MenuItem(item: RomMenuItem) {
             val fg = if (item.danger) OptionColors.value else OptionColors.label
             DropdownMenuItem(
-                text = { GbaText(item.label, fg, if (item.danger) OptionColors.valueShadow else OptionColors.labelShadow, m) },
+                text = {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        GbaText(item.label, fg, if (item.danger) OptionColors.valueShadow else OptionColors.labelShadow, m)
+                        if (item.isNew) OptionBadge(tk("NEW"), m, fill = OptionColors.newBadge, shadow = OptionColors.newBadgeShadow)
+                    }
+                },
                 leadingIcon = {
                     val px = item.pixel
                     if (px != null) com.pokedaisy.app.companion.ui.PixelIcon(px, fg, Modifier.size(24.dp)) else Icon(item.icon, null, tint = fg)
