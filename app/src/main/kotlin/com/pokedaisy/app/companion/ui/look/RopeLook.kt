@@ -14,9 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
@@ -99,23 +97,15 @@ data class LookTheme(val c: LookColors, val font: FontFamily, val em: Dp)
 
 val LocalLook = staticCompositionLocalOf<LookTheme?> { null }
 
-private val families = HashMap<RopeLook, FontFamily>()
-
 /** The look's font (Fredoka, Pixelify Sans or Outfit: bundled, SIL Open Font License), regular and SemiBold. */
-fun lookFont(context: Context, look: RopeLook): FontFamily = synchronized(families) {
-    families.getOrPut(look) {
-        val name = when (look) {
-            RopeLook.STICKER -> "fredoka"
-            RopeLook.HANDHELD -> "pixelify"
-            RopeLook.NIGHT -> "outfit"
-        }
-        val assets = context.applicationContext.assets
-        FontFamily(
-            Font("fonts/$name-Regular.ttf", assets),
-            Font("fonts/$name-SemiBold.ttf", assets, FontWeight.SemiBold),
-        )
-    }
-}
+fun lookFont(context: Context, look: RopeLook): FontFamily = com.pokedaisy.app.lookFontFamily(
+    context,
+    when (look) {
+        RopeLook.STICKER -> "fredoka"
+        RopeLook.HANDHELD -> "pixelify"
+        RopeLook.NIGHT -> "outfit"
+    },
+)
 
 /** A card of the look: hard shadow (STICKER), outline, fill; [content] inside it. */
 @Composable

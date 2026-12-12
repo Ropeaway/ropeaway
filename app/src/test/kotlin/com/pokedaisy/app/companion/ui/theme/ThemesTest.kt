@@ -20,7 +20,7 @@ class ThemesTest {
         // 0-7 were FireRed, LeafGreen... (Prefs reads them as the default now).
         assertTrue(ids.none { it in 0..7 })
         assertEquals(DAISY_THEME_ID, APP_THEMES.first().id)
-        assertEquals(9, APP_THEMES.size)
+        assertEquals(12, APP_THEMES.size)
         assertTrue(SEASONAL_THEMES.all { it.season != null } && APP_THEMES.all { it.season == null })
     }
 
