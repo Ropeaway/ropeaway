@@ -103,7 +103,7 @@ object GbaControls {
         if (p.containsKey("start2")) for ((k, from) in SPLIT_FROM) if (!p.containsKey(k)) { p.setProperty(k, p.getProperty(from) ?: DEFAULTS.getValue(from)); changed = true }
         for ((k, v) in DEFAULTS) if (!p.containsKey(k)) { p.setProperty(k, v); changed = true }
         if (changed) runCatching {
-            f.outputStream().use { p.store(it, "PokeDaisy GBA button map — Android key names, comma-separated") }
+            f.outputStream().use { p.store(it, "Ropeaway GBA button map — Android key names, comma-separated") }
         }
         return p
     }
@@ -146,7 +146,7 @@ object GbaControls {
             if (name in keys) props.setProperty(other.prop, (keys - name).joinToString(", "))
         }
         props.setProperty(btn.prop, name)
-        runCatching { file(dir).outputStream().use { props.store(it, "PokeDaisy GBA button map") } }
+        runCatching { file(dir).outputStream().use { props.store(it, "Ropeaway GBA button map") } }
     }
 
     /** Leaves [btn] unbound - TURBO A / B and the GBA / Game Boy rows only ([Btn.canClear]). */
@@ -154,7 +154,7 @@ object GbaControls {
         if (!btn.canClear) return
         val props = readProps(dir)
         props.setProperty(btn.prop, "")
-        runCatching { file(dir).outputStream().use { props.store(it, "PokeDaisy GBA button map") } }
+        runCatching { file(dir).outputStream().use { props.store(it, "Ropeaway GBA button map") } }
     }
 
     private fun resolveKey(name: String): Int? {
