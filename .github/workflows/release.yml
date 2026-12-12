@@ -187,13 +187,19 @@ jobs:
             echo "::notice::COOP_RELAY_URL isn't set: this release's co-op works on the same Wi-Fi and BY IP only"
           fi
           # arm64 only (the owner's call, 2026-12-11: 32-bit ARM doubled the native build).
-          # Release lint (lintVitalAnalyzeRelease) runs in the Gradle daemon and ran out of the 4 GB that
-          # gradle.properties gives it (0.4.0's first run). The runner has 16 GB: 8 for Gradle, 4 for the Kotlin
-          # daemon, 1 for the client that forwards the build's output.
+          # Memory, in two stages so the Kotlin compiler and release lint never hold memory at once (16 GB runner):
+          # 1. compile with gradle.properties' heaps (Kotlin daemon 6 GB: 4 ran out in MonArt.kt, 0.4.0's 2nd run);
+          # 2. stop both daemons, then assemble (lint, native, sign) with an 8 GB Gradle daemon (4 GB ran out in
+          #    lintVitalAnalyzeRelease, 0.4.0's 1st run). The Kotlin output is up to date by then. Extra swap is a net.
+          sudo fallocate -l 6G /extra-swap && sudo chmod 600 /extra-swap && sudo mkswap /extra-swap >/dev/null && sudo swapon /extra-swap || true
+          free -h
           export GRADLE_OPTS="-Xmx1g"
+          ./gradlew :app:compileReleaseKotlin --stacktrace
+          ./gradlew --stop
+          pkill -f KotlinCompileDaemon || true
+          free -h
           ./gradlew :app:assembleRelease --stacktrace \
-            -Dorg.gradle.jvmargs="-Xmx8g -XX:MaxMetaspaceSize=1g -XX:+HeapDumpOnOutOfMemoryError" \
-            -Pkotlin.daemon.jvmargs=-Xmx4g
+            -Dorg.gradle.jvmargs="-Xmx8g -XX:MaxMetaspaceSize=1g"
           ccache --show-stats || true
 
       - name: Signed with the release key, arm64 inside
