@@ -75,6 +75,12 @@ interface CompanionSettings {
     fun setInstantText(on: Boolean) {}
     val instantTextSupported: Boolean get() = false
 
+    /** QUICK HATCH - see [com.pokedaisy.app.Prefs.quickHatch]; [quickHatchSupported]: this game's daycare step counter is
+     * known ([com.pokedaisy.app.companion.data.quickHatchCounterOff]) and its party calls are there. */
+    val quickHatch: Boolean get() = false
+    fun setQuickHatch(on: Boolean) {}
+    val quickHatchSupported: Boolean get() = false
+
     /** TRADE EVOLUTIONS - see [com.pokedaisy.app.Prefs.tradeEvolutions]; [tradeEvolutionsSupported]: this game's
      * evolution code is known ([com.pokedaisy.app.companion.data.tradeEvoFor]). */
     val tradeEvolutions: Boolean get() = false
@@ -100,6 +106,11 @@ interface CompanionSettings {
     val wildPinSupported: Boolean get() = false
     val wildPin: Boolean get() = WildPins.on
     fun setWildPin(on: Boolean) = WildPins.setOn(on)
+    /** LEVEL CAP ([LevelCap]): marks party levels past the next boss's top level; [levelCapSupported] = a game with a
+     * NEXT BOSS page read from the ROM. */
+    val levelCapSupported: Boolean get() = false
+    val levelCap: Boolean get() = LevelCap.on
+    fun setLevelCap(on: Boolean) = LevelCap.setOn(on)
 
     /** NUZLOCKE ([Nuzlocke]): [nuzlockeSupported] = a GBA game whose party and battles are read; the switch is per game. */
     val nuzlockeSupported: Boolean get() = false

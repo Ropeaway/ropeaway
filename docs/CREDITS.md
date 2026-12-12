@@ -35,6 +35,8 @@ Ropeaway's Android app began from PokeDaisy before 1.7. These come from PokeDais
 (`shared/`, `shared-ui/`), with their translations:
 
 - WILD PIN (`WildPin.kt`, `WildPins.kt`, `WildPinUi.kt`, the slots `GuideRom.kt` reads, its GUIDE and HUD buttons).
+- QUICK HATCH (`QuickHatch.kt`, its summary button and setting).
+- SPOILERS (`Spoilers.kt`: what counts as seen, the hidden Pokédex page and the GUIDE's hidden entries).
 
 ### Written for Ropeaway, after PokeDaisy's Android features
 

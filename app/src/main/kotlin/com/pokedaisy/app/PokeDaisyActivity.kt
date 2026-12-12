@@ -472,6 +472,18 @@ class PokeDaisyActivity : Activity() {
         return support
     }
 
+    /** QUICK HATCH's daycare step counter for the loaded ROM ([com.pokedaisy.app.companion.data.quickHatchCounterOff]), or
+     * null where HATCH isn't offered: retail Emerald only, with its party calls found ([fieldItemSupport]). */
+    private fun quickHatchOff(): Int? {
+        if (romIsGameBoy || romIsNds) return null
+        if (com.pokedaisy.app.companion.data.activeNativeConfig == null) return null
+        if (fieldItemSupport()?.fns?.party == null) return null
+        val hack = com.pokedaisy.app.companion.data.romGameCode == com.pokedaisy.app.companion.data.KAIZO_TEXT
+        return com.pokedaisy.app.companion.data.quickHatchCounterOff(telemetry.snapshot.value.game, romCode,
+            hack || com.pokedaisy.app.companion.data.runningFireRedHack != null || com.pokedaisy.app.companion.data.runningEmeraldHack != null ||
+                com.pokedaisy.app.companion.data.emeraldLegacy)
+    }
+
     /** TRADE EVOLUTIONS' calls for the loaded ROM ([com.pokedaisy.app.companion.data.tradeEvoFor]), its code checked once
      * per ROM; null where the game has none (a hack, another language, a Game Boy or DS game). */
     @Volatile private var tradeEvoCache: Pair<String, com.pokedaisy.app.companion.data.TradeEvoFns?>? = null
@@ -764,6 +776,24 @@ class PokeDaisyActivity : Activity() {
         }
 
         override fun canTradeEvolve() = Prefs(this@PokeDaisyActivity).tradeEvolutions && tradeEvoFns() != null
+
+        override fun canHatch() = Prefs(this@PokeDaisyActivity).quickHatch && quickHatchOff() != null
+
+        override fun hatch(slot: Int, personality: Long, done: (com.pokedaisy.app.companion.data.HatchResult) -> Unit) {
+            val off = quickHatchOff()
+            val cfg = com.pokedaisy.app.companion.data.activeNativeConfig
+            if (off == null || cfg == null || !Prefs(this@PokeDaisyActivity).quickHatch) return done(com.pokedaisy.app.companion.data.HatchResult.FAILED)
+            // Only from the field the player walks on: the hatch scene starts with the next step.
+            if (!::engine.isInitialized || !engine.onField.value) return done(com.pokedaisy.app.companion.data.HatchResult.NOT_NOW)
+            onGame(com.pokedaisy.app.companion.data.HatchResult.FAILED, { r ->
+                // The player walks next: the window over the game goes.
+                if (r == com.pokedaisy.app.companion.data.HatchResult.HATCHING) closeCompanionWindow()
+                done(r)
+            }) { s, calls, busy ->
+                com.pokedaisy.app.companion.data.hatchSoon(s.fns, cfg.saveBlock1Ptr, cfg.staticSaveBlocks, off, slot, personality,
+                    busy || !engine.onField.value, calls)
+            }
+        }
 
         override fun tradeEvolveTargets(done: (Map<Long, Int>) -> Unit) {
             val evo = tradeEvoFns()
@@ -1469,6 +1499,9 @@ class PokeDaisyActivity : Activity() {
         override val tradeEvolutions get() = Prefs(this@PokeDaisyActivity).tradeEvolutions
         override fun setTradeEvolutions(on: Boolean) { Prefs(this@PokeDaisyActivity).tradeEvolutions = on }
         override val tradeEvolutionsSupported get() = tradeEvoFns() != null
+        override val quickHatch get() = Prefs(this@PokeDaisyActivity).quickHatch
+        override fun setQuickHatch(on: Boolean) { Prefs(this@PokeDaisyActivity).quickHatch = on }
+        override val quickHatchSupported get() = quickHatchOff() != null
         override val reusableTms get() = Prefs(this@PokeDaisyActivity).reusableTms
         override fun setReusableTms(on: Boolean) {
             if (coopRefuses()) return
@@ -1500,6 +1533,7 @@ class PokeDaisyActivity : Activity() {
             runOnUiThread { syncGameScreen() }
         }
         override val wildPinSupported get() = telemetry.snapshot.value.let { !it.unsupported && com.pokedaisy.app.companion.data.WildPin.offered(it.guideTables) }
+        override val levelCapSupported get() = telemetry.snapshot.value.let { !it.unsupported && it.guideTables != null }
         override val nuzlockeSupported get() = telemetry.snapshot.value.let { !it.unsupported && com.pokedaisy.app.companion.Nuzlocke.supports(it.game) }
         override val nuzlocke get() = com.pokedaisy.app.companion.Nuzlocke.on
         override fun setNuzlocke(on: Boolean) = com.pokedaisy.app.companion.Nuzlocke.setOn(on)
@@ -2183,6 +2217,9 @@ class PokeDaisyActivity : Activity() {
             com.pokedaisy.app.companion.WildPins.load(prefs.wildPin) { prefs.wildPin = it }
             com.pokedaisy.app.companion.WildPins.setPinned(null)
             com.pokedaisy.app.companion.WildPins.host = com.pokedaisy.app.companion.WildPins.Host(::pinWild, ::unpinWild)
+            com.pokedaisy.app.companion.LevelCap.load(prefs.levelCap) { prefs.levelCap = it }
+            com.pokedaisy.app.companion.LevelCap.setCap(0)
+            com.pokedaisy.app.companion.Spoilers.start(prefs, crc.toString())
             com.pokedaisy.app.companion.Nuzlocke.load(
                 prefs.nuzlockeFor(crc), prefs.nuzlockeRunFor(crc),
                 saveOn = { prefs.setNuzlockeFor(crc, it) }, saveRun = { prefs.setNuzlockeRunFor(crc, it) },
@@ -2433,6 +2470,8 @@ class PokeDaisyActivity : Activity() {
                 com.pokedaisy.app.companion.WildPins.pinned?.let { p ->
                     if (snap.connected && !p.onMap(snap.mapGroup, snap.mapNum)) runOnUiThread { unpinWild() }
                 }
+                // SPOILERS: what the companion read counts as seen in this game.
+                com.pokedaisy.app.companion.Spoilers.onSample(snap)
                 // NUZLOCKE: the run follows every sample; its notices go on the game screen.
                 com.pokedaisy.app.companion.Nuzlocke.onSample(snap).takeIf { it.isNotEmpty() }?.let { notes ->
                     runOnUiThread { showHud(notes.joinToString("\n"), NUZLOCKE_NOTICE_MS) }
