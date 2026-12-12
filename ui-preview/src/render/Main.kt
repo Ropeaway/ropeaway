@@ -2604,24 +2604,25 @@ fun main(args: Array<String>) {
             LibraryActivity().apply { coverPickerFor = File("firered-hack.gba") }
         }),
         // First-time setup: each step, before and after its folder is picked.
-        Shot("setup-roms", tw, th, td, activity { LibraryActivity().apply { setup = SetupState() } }),
+        Shot("setup-roms", tw, th, td, activity { LibraryActivity().apply { setup = SetupState().apply { step = SetupState.Step.ROMS } } }),
         Shot("setup-roms-from-settings", tw, th, td, activity { LibraryActivity().apply { setup = SetupState().apply { fromSettings = true } } }),
-        Shot("setup-roms-noaccess", tw, th, td, activity { LibraryActivity().apply { setup = SetupState().apply { hasAccess = false } } }),
+        Shot("setup-roms-noaccess", tw, th, td, activity { LibraryActivity().apply { setup = SetupState().apply { step = SetupState.Step.ROMS; hasAccess = false } } }),
         Shot("setup-roms-scanning", tw, th, td, activity {
             LibraryActivity().apply {
-                setup = SetupState().apply { romsFolders = listOf("/storage/XXXX-XXXX/ROMs/GBA", "/storage/XXXX-XXXX/ROMs/NDS"); scanning = true; checked = 14; toCheck = 41 }
+                setup = SetupState().apply { step = SetupState.Step.ROMS; romsFolders = listOf("/storage/XXXX-XXXX/ROMs/GBA", "/storage/XXXX-XXXX/ROMs/NDS"); scanning = true; checked = 14; toCheck = 41 }
             }
         }),
         Shot("setup-roms-found", tw, th, td, activity {
             LibraryActivity().apply {
                 setup = SetupState().apply {
+                    step = SetupState.Step.ROMS
                     romsFolders = listOf("/storage/XXXX-XXXX/ROMs/GBA", "/storage/emulated/0/ROMs/GBC")
                     found = listOf("Pokémon FireRed", "Pokémon Emerald", "Pokémon Unbound", "Pokémon Radical Red", "Pokemon Emerald Imperium")
                 }
             }
         }),
         Shot("setup-roms-none", tw, th, td, activity {
-            LibraryActivity().apply { setup = SetupState().apply { romsFolders = listOf("/storage/emulated/0/Download"); found = emptyList() } }
+            LibraryActivity().apply { setup = SetupState().apply { step = SetupState.Step.ROMS; romsFolders = listOf("/storage/emulated/0/Download"); found = emptyList() } }
         }),
         Shot("setup-saves", tw, th, td, activity {
             LibraryActivity().apply {
@@ -2635,7 +2636,7 @@ fun main(args: Array<String>) {
                 }
             }
         }),
-        // PICK A LOOK, setup's first step: Ropeaway's three looks and the classic one.
+        // PICK A LOOK, setup's first step: Ropeaway's three looks.
         Shot("setup-look", tw, th, td, activity { LibraryActivity().apply { setup = SetupState() } }),
         Shot("setup-look-phone", 1080, 2400, 2.625f, activity { LibraryActivity().apply { setup = SetupState() } }),
         Shot("setup-saves-none", tw, th, td, activity { LibraryActivity().apply { setup = SetupState().apply { step = SetupState.Step.SAVES } } }),
@@ -2660,11 +2661,11 @@ fun main(args: Array<String>) {
         // TURBO A can go back to unbound: CLEAR beside CANCEL.
         Shot("setup-buttons-capture-turbo", tw, th, td, activity {
             LibraryActivity().apply { setup = SetupState().apply { step = SetupState.Step.BUTTONS; buttons = PREVIEW_BUTTONS } }
-        }) { onNodeWithText("GBA TURBO A").performScrollTo().performSemanticsAction(SemanticsActions.OnClick) },
+        }) { onNodeWithText("GBA turbo A").performScrollTo().performSemanticsAction(SemanticsActions.OnClick) },
         // A row at the window's bottom edge, tapped: its CANCEL line scrolls up into view.
         Shot("setup-buttons-capture-low", tw, th, td, activity {
             LibraryActivity().apply { setup = SetupState().apply { step = SetupState.Step.BUTTONS; buttons = PREVIEW_BUTTONS } }
-        }) { onNodeWithText("GBA R").performSemanticsAction(SemanticsActions.OnClick) },
+        }) { onNodeWithText("GBA R").performScrollTo().performSemanticsAction(SemanticsActions.OnClick) },
         // Over the game while the companion waits for keys: GBA A first, then a hotkey with SELECT held.
         Shot("game-capture-button", th * 3 / 2, th, td, {
             previewCapture = com.pokedaisy.app.companion.KeyCapture().apply {
@@ -2712,7 +2713,22 @@ fun main(args: Array<String>) {
         // SAVE runs the real sync over the fake library (matches nothing - no network).
         Shot("setup-covers-saved", tw, th, td, activity {
             LibraryActivity().apply { setup = SetupState().apply { step = SetupState.Step.COVERS; apiKey = "preview-key" } }
-        }) { onNodeWithText("SAVE").performClick() },
+        }) { onNodeWithText("Save").performClick() },
+        // Setup in each look and at 16:10 (Steam Deck's 1280x800, a 2560x1600 tablet) and on a phone, as the desktop's.
+        Shot("setup-look-handheld", tw, th, td, activity { LibraryActivity().apply { setup = SetupState().apply { look = 31 } } }),
+        Shot("setup-look-night", tw, th, td, activity { LibraryActivity().apply { setup = SetupState().apply { look = 32 } } }),
+        Shot("setup-roms-found-1280x800", 1280, 800, 1.5f, activity {
+            LibraryActivity().apply {
+                setup = SetupState().apply {
+                    step = SetupState.Step.ROMS
+                    romsFolders = listOf("/storage/XXXX-XXXX/ROMs/GBA"); found = listOf("Pokémon FireRed", "Pokémon Emerald", "Pokémon Unbound", "Pokémon Radical Red", "Pokemon Emerald Imperium")
+                }
+            }
+        }),
+        Shot("setup-saves-2560x1600", 2560, 1600, 3.2f, activity { LibraryActivity().apply { setup = SetupState().apply { step = SetupState.Step.SAVES } } }),
+        Shot("setup-buttons-phone", 1080, 2400, 2.625f, activity {
+            LibraryActivity().apply { setup = SetupState().apply { step = SetupState.Step.BUTTONS; buttons = PREVIEW_BUTTONS } }
+        }),
         // The first DS game on one screen: its triggers' tip (TipId.DS_TRIGGERS), at the one-screen card's width (54%) over a
         // stand-in picture.
         Shot("tip-ds-buttons", 1920, 1080, 2.30625f, {
