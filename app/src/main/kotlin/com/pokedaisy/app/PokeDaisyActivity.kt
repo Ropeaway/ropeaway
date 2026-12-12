@@ -2145,6 +2145,7 @@ class PokeDaisyActivity : Activity() {
         com.pokedaisy.app.companion.ui.CompanionTweaks.load { Prefs(this).tweak(it) }
         Prefs(this).let { prefs ->
             com.pokedaisy.app.companion.FavoriteItems.load(prefs.favoriteItemsFor(crc)) { prefs.setFavoriteItemsFor(crc, it) }
+            com.pokedaisy.app.companion.Spoilers.start(prefs, crc.toString())
             com.pokedaisy.app.companion.Nuzlocke.load(
                 prefs.nuzlockeFor(crc), prefs.nuzlockeRunFor(crc),
                 saveOn = { prefs.setNuzlockeFor(crc, it) }, saveRun = { prefs.setNuzlockeRunFor(crc, it) },
@@ -2389,6 +2390,8 @@ class PokeDaisyActivity : Activity() {
                 // right then faithfully captures a real but useless "partyCount=0"
                 // moment. Bit the first fixture capture this existed for.
                 if (snap.connected && (snap.party.isNotEmpty() || forceFixtureDump)) dumpFixtureIfPending()
+                // SPOILERS: what the companion read counts as seen in this game.
+                com.pokedaisy.app.companion.Spoilers.onSample(snap)
                 // NUZLOCKE: the run follows every sample; its notices go on the game screen.
                 com.pokedaisy.app.companion.Nuzlocke.onSample(snap).takeIf { it.isNotEmpty() }?.let { notes ->
                     runOnUiThread { showHud(notes.joinToString("\n"), NUZLOCKE_NOTICE_MS) }

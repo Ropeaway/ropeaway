@@ -28,6 +28,13 @@ You can change it any time in the companion's `SETTINGS`, `COMPANION`, `SPOILERS
 
 What counts as seen is your game's own Pokédex, plus every Pokémon the companion has read in your party and your battles. Whatever you click open stays open in that game.
 
+## On Android
+
+The Android app has `SPOILERS` too, in the companion's `SETTINGS`, `COMPANION`, kept per game. It doesn't ask: it
+starts on `SHOW`, and you turn it to `HIDE`. On `HIDE` it hides the Pokédex (with `SHOW IT`), the `GUIDE`'s
+`EVOLUTIONS`, `NEXT BOSS` (the next one only) and `HERE`'s wild Pokémon, gifts and trades. Moves still to come,
+battles and shiny hunts aren't hidden on Android yet.
+
 ## What it doesn't hide
 
 Your own things stay: your party's numbers, your bag, your boxes, the map (the game's own map names every place). Matchups stay too, so the battle's hints still work. Helpers like the PC from anywhere keep their own switches.
