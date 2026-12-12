@@ -486,6 +486,9 @@ Every change, one line each (a pull request that changes what the fork adds upda
 <details>
 <summary>The full list</summary>
 
+- **`WILD PIN` on Android** (`SETTINGS` > `GAMEPLAY`, English FireRed rev 1, LeafGreen, Emerald, Monomyth v1.0 /
+  v1.1): `PIN` on `GUIDE` > `HERE`'s and the HUD's wild rows makes your next encounter that way on the map the pinned
+  one, as on the desktop (upstream PokeDaisy 1.7's `WildPin.kt`). Achievements pause until that battle is over.
 - **`TOUCH IN WING` on Android** (`DS LAYOUT`, a DS game on one screen held sideways): the game centred with a wing
   each side and the touch screen in the right wing; a tap grows it over the game, or beside it with `TOUCH GROWS`
   `BESIDE THE GAME` (the game shrinks a little; a tap outside puts it back), as on the desktop host.

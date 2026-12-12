@@ -349,6 +349,40 @@ object GuideRomSource {
             .getOrNull()?.also { encounters[key or (set shl 16)] = it }
     }
 
+    /** WILD PIN ([WildPin]): map [group].[num]'s primary slot array for [method] as the file has it - where it is and
+     * its slots' bytes - from the header [encounters] reads; null when the map has none. */
+    fun pinSlots(t: GuideTables, method: WildPin.Method, group: Int, num: Int, set: Int = 0): WildPin.Slots? =
+        pinSlotSets(t, method, group, num, set).firstOrNull()
+
+    /** WILD PIN ([WildPin]): every distinct slot array for [method] on map [group].[num] across its time-of-day sets
+     * ([GuideTables.wildSets]), starting from [GuideTables.wildSet]; empty when the map has none. */
+    fun pinSlotSets(t: GuideTables, method: WildPin.Method, group: Int, num: Int, set: Int = 0): List<WildPin.Slots> {
+        sync(t)
+        return runCatching {
+            val hdr = headerIndex(t)[group shl 8 or num]?.let { alternateHeader(t, it, set) } ?: return@runCatching emptyList()
+            val h = rd(hdr, wildHeaderStride(t))
+            val m = method.index
+            val infos = t.wildLayout?.let { l -> listOf(u32le(h, 4 + 4 * listOf(l.land, l.water, l.rockSmash, l.fishing)[m])) }
+                ?: (listOf(t.wildSet) + (0 until t.wildSets).filter { it != t.wildSet })
+                    .map { s -> u32le(h, 4 + s * wildSetStride(t) + 4 * m) }
+            val maxSlots = method.slots
+            val out = ArrayList<WildPin.Slots>(infos.size)
+            val seen = HashSet<Long>(infos.size)
+            for (info in infos) {
+                if (!Gfx.inRom(info)) continue
+                val mons = u32le(rd(info + 4, 4), 0)
+                if (!Gfx.inRom(mons) || !seen.add(mons)) continue
+                val raw = rd(mons, maxSlots * WildPin.SLOT_BYTES)
+                var count = maxSlots
+                while (count > 0 && !WildPin.isValidSlot(raw, count - 1)) count--
+                if (count == 0) continue
+                val trimmed = if (count == maxSlots) raw else raw.copyOf(count * WildPin.SLOT_BYTES)
+                out += WildPin.Slots(mons, trimmed, method, count)
+            }
+            out
+        }.onFailure { android.util.Log.w("pokedaisy", "$method slots $group.$num failed", it) }.getOrDefault(emptyList())
+    }
+
     /** The header [set] places after the map's first ([first]), as the game counts them - only while it's still
      * this map's (a var out of range keeps the first rather than read another map's). */
     private fun alternateHeader(t: GuideTables, first: Long, set: Int): Long {
