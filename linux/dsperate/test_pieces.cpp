@@ -171,7 +171,8 @@ int main(){
       {std::vector<uint32_t> dt(top),du(touch),bt(256*192,0xFF000000u);
        auto dim=[](uint32_t c){uint32_t o=0xFF000000u;for(int sh=0;sh<24;sh+=8)o|=((c>>sh&255)/2)<<sh;return o;};
        for(int i=0;i<g.pages[p].dotCount;i++){const DsPageDot& d=g.pages[p].dots[i];auto& v=d.screen?du:dt;v[d.y*256+d.x]=dim(v[d.y*256+d.x]);}
-       assert(ds_page_detect(g,dt.data(),du.data())==p);
+       {bool full=true;assert(ds_page_detect(g,dt.data(),du.data(),false,&full)==p && !full);
+        assert(ds_page_detect(g,top.data(),touch.data(),false,&full)==p && full);}
        bool both=false;for(int i=0;i<g.pages[p].dotCount;i++)both|=g.pages[p].dots[i].screen!=g.pages[p].dots[0].screen;
        if(both){assert(ds_page_detect(g,bt.data(),touch.data(),true)==p);assert(ds_page_detect(g,bt.data(),touch.data(),false)!=p);}
        assert(ds_page_detect(g,bt.data(),bt.data(),true)==-1);}
@@ -183,6 +184,10 @@ int main(){
       }
     }
   }
+  // Platinum's boot journal, fading in: its pixels where DEX LIST's top dots sit, touch screen black, menu bit set.
+  {const DsPages& g=*ds_pages_for("CPUE");std::vector<uint32_t> top(256*192,0xFF000000u),touch(256*192,0xFF000000u);
+   top[63*256+193]=0xFF18242Cu;top[17*256+249]=0xFF24282Cu;top[185*256+239]=0xFF24282Cu;
+   assert(ds_page_detect(g,top.data(),touch.data(),true)!=0);}
   assert(ds_pages_for("ADAE")==nullptr && ds_pages_for(nullptr)==nullptr);
   // Neither game's screens pass for the other's.
   for(int s=0;s<platinum.count;s++){auto px=outlines(platinum.screens[s]);int h=ds_pieces_detect(hgss,px.data());assert(h<0 || h==s);}

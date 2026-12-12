@@ -882,7 +882,7 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
   const DsPieceGame* pieceLayGame=nullptr; // the game pieceLay was laid out from
   // ONE SCREEN's menu pages (touch_pieces.h): the page shown, and its debounce.
   const DsPages* menuPages=ds_pages_for(code);
-  int menuPage=-1,pageSeenAt=-1,pageHit=0,pageMiss=0;
+  int menuPage=-1,pageSeenAt=-1,pageHit=0,pageMiss=0;bool pageSolid=false;
   DsPieceLayout pieceLay;int pointerPiece=-1;  // TOUCH PIECES as last drawn; the piece a press began on
   // Platinum rev 0 runs on rev 1's field addresses (its party, field and battle structs sit at the same places).
   // HeartGold and SoulSilver (USA) run on the app's HeartGold field read too: BATTLE, auto battles, touch moments;
@@ -1245,16 +1245,21 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
     // ONE SCREEN's menu pages: a field menu as one picture of what matters on each screen (two frames to come in,
     // three to go). SWAP SCREENS still shows either screen alone.
     {
-      int seen=-1;
+      int seen=-1;bool full=false;
       if((*lay)==DSL_ONE && menuPages && field && !inBattle && !pop.win && !stripShown && !bottom && overrideScreen<0)
-        seen=ds_page_detect(*menuPages,nds->framebuffer(0),nds->framebuffer(1),(fieldBits&PK_NDS_FIELD_MENU)!=0);
-      if(seen>=0){pageMiss=0;pageHit=seen==pageSeenAt?pageHit+1:1;pageSeenAt=seen;if(pageHit>=2)menuPage=seen;}
+        seen=ds_page_detect(*menuPages,nds->framebuffer(0),nds->framebuffer(1),(fieldBits&PK_NDS_FIELD_MENU)!=0,&full);
+      if(seen>=0){
+        pageMiss=0;pageHit=seen==pageSeenAt?pageHit+1:1;pageSeenAt=seen;
+        // From one page straight to the next (the party's pick): no frames of the plain layout between.
+        if(pageHit>=2 || (menuPage>=0 && menuPage!=seen)){if(menuPage!=seen)pageSolid=false;menuPage=seen;}
+        if(menuPage==seen && full)pageSolid=true;
+      }
       else{
         pageHit=0;pageSeenAt=-1;
         // A side-by-side page holds while the menu stays open (Platinum's dex fades from list to entry for about a
         // second, its dots gone); a page with one screen hidden goes, so the next screen is never hidden.
-        const bool hold=menuPage>=0 && menuPages->pages[menuPage].kind==DS_PAGE_SPREAD && (fieldBits&PK_NDS_FIELD_MENU) && !inBattle;
-        if(++pageMiss>=3 && !hold)menuPage=-1;
+        const bool hold=menuPage>=0 && pageSolid && menuPages->pages[menuPage].kind==DS_PAGE_SPREAD && (fieldBits&PK_NDS_FIELD_MENU) && !inBattle;
+        if(++pageMiss>=5 && !hold){menuPage=-1;pageSolid=false;}   // five frames: a page's next page can take over first
       }
     }
     const int pageKind=menuPage>=0 && (*lay)==DSL_ONE && layout==DSL_ONE && !stripShown && !view.bottom && !pop.win &&

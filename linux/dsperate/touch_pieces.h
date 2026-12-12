@@ -481,11 +481,12 @@ inline const DsPages* ds_pages_for(const char* code){
 }
 // The page both screens show, else -1. Every dot within 20 a channel, after the screen's brightness: the menus fade in
 // from black (master brightness, or each screen on its own), so a screen's dots may all be dimmed by one factor k
-// (from 0.3 up). With dark (the field says a menu is open), a screen still black passes as long as the other matches.
-inline int ds_page_detect(const DsPages& game,const uint32_t* top,const uint32_t* touch,bool dark=false){
+// (from 0.3 up; the tolerance shrinks with it). full: every screen matched at full brightness. With dark (the field says a menu is open), a screen still black passes as long as the other matches.
+inline int ds_page_detect(const DsPages& game,const uint32_t* top,const uint32_t* touch,bool dark=false,bool* full=nullptr){
+  if(full)*full=false;
   for(int p=0;p<game.count;p++){
     const DsPage& pg=game.pages[p];if(pg.dotCount<=0)continue;
-    bool ok=true;int lit=0;
+    bool ok=true;int lit=0,used=0;double kMin=1;
     for(int sc=0;sc<2 && ok;sc++){
       const uint32_t* px=sc?touch:top;double got=0,want=0;int n=0;bool black=true;
       auto at=[&](const DsPageDot& d){return px[std::clamp<int>(d.y,0,191)*256+std::clamp<int>(d.x,0,255)];};
@@ -493,15 +494,18 @@ inline int ds_page_detect(const DsPages& game,const uint32_t* top,const uint32_t
         const uint32_t c=at(d);
         for(int sh=0;sh<24;sh+=8){got+=c>>sh&255;want+=d.rgb>>sh&255;if(int(c>>sh&255)>12)black=false;}}
       if(!n)continue;
+      used++;
       if(dark && black)continue;
       const double k=want>0?std::min(1.0,got/want):1.0;
       if(k<0.3){ok=false;break;}
+      kMin=std::min(kMin,k);
+      const int tol=std::max(6,int(std::lround(20*k)));   // a dim screen has dim errors too
       for(int i=0;i<pg.dotCount && ok;i++){const DsPageDot& d=pg.dots[i];if(d.screen!=sc)continue;
         const uint32_t c=at(d);
-        for(int sh=0;sh<24 && ok;sh+=8)ok=std::abs(int(c>>sh&255)-int(std::lround((d.rgb>>sh&255)*k)))<=20;}
+        for(int sh=0;sh<24 && ok;sh+=8)ok=std::abs(int(c>>sh&255)-int(std::lround((d.rgb>>sh&255)*k)))<=tol;}
       if(ok)lit++;
     }
-    if(ok && lit>0)return p;
+    if(ok && lit>0){if(full)*full=kMin>=0.9 && lit==used;return p;}
   }
   return -1;
 }
