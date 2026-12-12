@@ -1,0 +1,144 @@
+# FAN GAMES on Android: builds the fan-game player's native libraries (mkxp-z, Ruby 3.1, SDL2, OpenAL, OpenSSL...)
+# for arm64-v8a from the pinned mkxp-z-android-reworked commit in fangame/player.properties, and publishes them as a
+# release asset (fangame-player-<commit>). The app's build downloads that zip (fangame/build.gradle.kts), so the
+# everyday CI never compiles Ruby. Run it by hand after changing port.commit, then put the printed url and sha256
+# into fangame/player.properties.
+name: Fan-game player libraries
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  libs:
+    name: Player libraries (arm64-v8a)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+
+      - name: Which port commit
+        id: port
+        run: |
+          repo=$(sed -n 's/^port.repo=//p' fangame/player.properties)
+          commit=$(sed -n 's/^port.commit=//p' fangame/player.properties)
+          case "$repo" in https://github.com/*) ;; *) echo "::error::port.repo must be a github.com URL"; exit 1;; esac
+          echo "$commit" | grep -Eq '^[0-9a-f]{7,40}$' || { echo "::error::port.commit must be a commit hash"; exit 1; }
+          echo "repo=$repo" >> "$GITHUB_OUTPUT"
+          echo "commit=$commit" >> "$GITHUB_OUTPUT"
+
+      - name: Fetch the port
+        run: |
+          git init -q port
+          git -C port fetch -q --depth 1 "${{ steps.port.outputs.repo }}" "${{ steps.port.outputs.commit }}" \
+            || { git -C port fetch -q "${{ steps.port.outputs.repo }}"; }
+          git -C port checkout -q "${{ steps.port.outputs.commit }}"
+          echo "PORT_SHA=$(git -C port rev-parse HEAD)" >> "$GITHUB_ENV"
+
+      - name: Versions from the port's deps.json
+        working-directory: port
+        run: python3 tools/deps.py ci-env >> "$GITHUB_ENV"
+
+      - name: System packages
+        run: |
+          sudo apt-get update -y
+          sudo apt-get install -y build-essential cmake autoconf automake libtool pkg-config bison xxd wget git unzip python3
+
+      - uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
+        with:
+          ruby-version: ${{ env.RUBY_VERSION }}
+
+      - name: NDK
+        run: |
+          SDKBIN=$(ls -d "$ANDROID_HOME"/cmdline-tools/*/bin | sort -V | tail -1)
+          yes | "$SDKBIN/sdkmanager" --licenses > /dev/null || true
+          "$SDKBIN/sdkmanager" --install "ndk;${ANDROID_NDK_VERSION}" > /dev/null
+          NDK="$ANDROID_HOME/ndk/${ANDROID_NDK_VERSION}"
+          echo "ANDROID_NDK_HOME=$NDK" >> "$GITHUB_ENV"
+          echo "ARCH=linux-x86_64" >> "$GITHUB_ENV"
+          echo "$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin" >> "$GITHUB_PATH"
+
+      - name: Sources
+        working-directory: port/app/jni
+        run: |
+          bash get_deps.sh
+          cd mkxp-z && sh make_xxd.sh
+
+      - name: Native dependencies (Ruby, OpenSSL, OpenAL, pixman, iconv...)
+        working-directory: port/app/jni
+        run: make ABI=arm64-v8a
+
+      - name: mkxp-z and SDL (ndk-build)
+        working-directory: port/app
+        run: |
+          # Absolute paths, as Gradle passes them: the port's .mk files give prebuilt libraries as paths from
+          # $(call my-dir), which ndk-build reads relative to LOCAL_PATH unless they're absolute.
+          "$ANDROID_NDK_HOME/ndk-build" NDK_PROJECT_PATH="$PWD" APP_BUILD_SCRIPT="$PWD/jni/Android.mk" \
+            NDK_APPLICATION_MK="$PWD/jni/Application.mk" APP_ABI=arm64-v8a -j"$(nproc)"
+          ls -la libs/arm64-v8a
+
+      - name: Check the libraries
+        working-directory: port/app/libs/arm64-v8a
+        run: |
+          # Every library the player loads (MainActivity.getLibraries) is here, 16 KB aligned, and needs nothing
+          # the system or this folder doesn't have.
+          for lib in $(sed -n '/getLibraries()/,/};/p' ../../src/main/java/com/hatkid/mkxpz/MainActivity.java | grep -o '"[A-Za-z0-9_-]*"' | tr -d '"'); do
+            [ -f "lib$lib.so" ] || { echo "::error::lib$lib.so is missing"; exit 1; }
+          done
+          SYSTEM="libc.so libm.so libdl.so liblog.so libz.so libandroid.so libEGL.so libGLESv1_CM.so libGLESv2.so libGLESv3.so libOpenSLES.so libjnigraphics.so libaaudio.so"
+          for so in *.so; do
+            align=$(llvm-readelf -lW "$so" | awk '/LOAD/ {print $NF; exit}')
+            [ "$align" = "0x4000" ] || [ "$align" = "0x10000" ] || { echo "::error::$so is not 16 KB aligned ($align)"; exit 1; }
+            for dep in $(llvm-readelf -d "$so" | sed -n 's/.*Shared library: \[\(.*\)\]/\1/p'); do
+              echo " $SYSTEM " | grep -q " $dep " || [ -f "$dep" ] || { echo "::error::$so needs $dep"; exit 1; }
+            done
+            echo "$so OK"
+          done
+
+      - name: Package
+        id: pkg
+        run: |
+          short=${PORT_SHA:0:7}
+          mkdir -p out/arm64-v8a
+          cp port/app/libs/arm64-v8a/*.so out/arm64-v8a/
+          # Each library's license text, for Settings > LICENSES (app/build.gradle.kts adds them).
+          mkdir -p out/licenses
+          cp port/LICENSE out/licenses/mkxp-z-android-reworked.txt
+          for d in port/app/jni/*/; do
+            name=$(basename "$d")
+            case "$name" in build-*|preconfigured) continue;; esac
+            files=$(find "$d" -maxdepth 1 -type f \( -iname 'COPYING*' -o -iname 'LICENSE*' -o -iname 'LICENCE*' -o -iname 'BSDL' -o -iname 'LEGAL' \) | sort)
+            [ -n "$files" ] || continue
+            for f in $files; do printf '%s\n\n' "--- $(basename "$f")"; cat "$f"; printf '\n\n'; done > "out/licenses/$name.txt"
+          done
+          ls out/licenses
+          printf 'Built from %s at %s\nby %s/%s/actions/runs/%s\n' "${{ steps.port.outputs.repo }}" "$PORT_SHA" \
+            "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID" > out/SOURCE.txt
+          (cd out && zip -q -r -X ../fangame-player-arm64-v8a.zip arm64-v8a licenses SOURCE.txt)
+          sha=$(sha256sum fangame-player-arm64-v8a.zip | cut -d' ' -f1)
+          echo "tag=fangame-player-$short" >> "$GITHUB_OUTPUT"
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          ls -la fangame-player-arm64-v8a.zip
+
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag=${{ steps.pkg.outputs.tag }}
+          notes="Native libraries of the fan-game player (mkxp-z for Android), built from ${{ steps.port.outputs.repo }} at $PORT_SHA. Not an app release: the Android app's build downloads this file. sha256 ${{ steps.pkg.outputs.sha }}"
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            gh release upload "$tag" fangame-player-arm64-v8a.zip --clobber --repo "$GITHUB_REPOSITORY"
+            gh release edit "$tag" --notes "$notes" --repo "$GITHUB_REPOSITORY"
+          else
+            gh release create "$tag" fangame-player-arm64-v8a.zip --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+              --prerelease --title "Fan-game player libraries ($tag)" --notes "$notes"
+          fi
+          {
+            echo "### fangame/player.properties"
+            echo '```'
+            echo "libs.url=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/$tag/fangame-player-arm64-v8a.zip"
+            echo "libs.sha256=${{ steps.pkg.outputs.sha }}"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
