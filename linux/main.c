@@ -11014,20 +11014,19 @@ static int settings_page_in(bool *foldersChanged) {
       *foldersChanged = true; // the list looks again (or stops)
       break;
     case ROW_APP_THEME: {
-      // CLASSIC (PokeDaisy's grid) is no longer offered: it mimicked PokeDaisy (the owner, 2026-12-12).
+      // Only Ropeaway's own looks: CLASSIC, SHOWCASE, CAROUSEL and RETRO (the old ones) are no longer offered
+      // (the owner, 2026-12-12: "none of old stuff should stay").
       static const char *const rows[] = {"STICKER\tCREAM, SAGE AND INK", "HANDHELD\tPURPLE SHELL, GREEN SCREEN",
-                                         "NIGHT TRAIL\tDIM AND WARM, FOR THE DARK", "SHOWCASE\tA CONSOLE'S BIG SCREEN HOME",
-                                         "CAROUSEL\tA HANDHELD'S ROW OF TILES", "RETRO\tA 16-BIT MENU"};
-      static const int ids[] = {APP_THEME_STICKER,  APP_THEME_HANDHELD, APP_THEME_NIGHT,
-                                APP_THEME_SHOWCASE, APP_THEME_CAROUSEL, APP_THEME_RETRO};
+                                         "NIGHT TRAIL\tDIM AND WARM, FOR THE DARK"};
+      static const int ids[] = {APP_THEME_STICKER, APP_THEME_HANDHELD, APP_THEME_NIGHT};
       int now = 0;
-      for (int i = 0; i < 6; i++)
+      for (int i = 0; i < 3; i++)
         if (st.appTheme == ids[i])
           now = i;
       int k = menu_pick_hint("APP THEME",
                              "How the app looks outside a game: the game list's layout and the menus' windows. "
                              "DARK MODE still picks light or dark.",
-                             rows, 6, now);
+                             rows, 3, now);
       if (k >= 0)
         k = ids[k];
       if (k >= 0 && k != st.appTheme) {

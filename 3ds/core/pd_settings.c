@@ -326,7 +326,7 @@ bool pd_settings_load(struct pd_settings* s, const char* path) {
         else if (!strcmp(key, "tvsafe")) int_in(value, 0, 2, &s->tvSafe);
         else if (!strcmp(key, "apptheme")) { // APP_THEMES - 1 (linux/app_theme.h)
             int_in(value, 0, 6, &s->appTheme);
-            if (s->appTheme == 0) // CLASSIC, PokeDaisy's grid, is gone (2026-12-12): STICKER instead
+            if (s->appTheme < 4) // CLASSIC, SHOWCASE, CAROUSEL and RETRO are gone (2026-12-12): STICKER instead
                 s->appTheme = 4;
         }
         else if (!strcmp(key, "libraryview")) int_in(value, 0, 3, &s->libraryView);

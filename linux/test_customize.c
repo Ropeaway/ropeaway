@@ -108,15 +108,14 @@ static void test_choices(void) {
   assert(c[1].value == PD_LOOK_BG_SAME_AS_APP && c[2].value == CUSTOMIZE_ADD);
   customize_choose(CUSTOMIZE_COMPANION_BG, &st, false, CUSTOMIZE_ADD); // the file row changes nothing by itself
   assert(st.companionBackground == PD_LOOK_BG_PICTURE);
-  // APP THEME: every look but CLASSIC (PokeDaisy's grid, no longer offered), the one worn picked.
-  assert(customize_choices(CUSTOMIZE_APP_THEME, &st, false, 0, c, &now) == APP_THEMES - 1);
-  for (int i = 0; i < APP_THEMES - 1; i++)
-    assert(c[i].value != APP_THEME_CLASSIC);
-  assert(c[now].value == st.appTheme);
-  customize_choose(CUSTOMIZE_APP_THEME, &st, false, APP_THEME_CAROUSEL);
-  assert(st.appTheme == APP_THEME_CAROUSEL);
-  assert(customize_choices(CUSTOMIZE_APP_THEME, &st, false, 0, c, &now) == APP_THEMES - 1 && c[now].value == APP_THEME_CAROUSEL);
-  { // STICKER is the default, and a saved CLASSIC loads as STICKER.
+  // APP THEME: Ropeaway's three looks only (the old four are no longer offered), the one worn picked.
+  st.appTheme = APP_THEME_STICKER;
+  assert(customize_choices(CUSTOMIZE_APP_THEME, &st, false, 0, c, &now) == 3);
+  assert(c[0].value == APP_THEME_STICKER && c[1].value == APP_THEME_HANDHELD && c[2].value == APP_THEME_NIGHT && now == 0);
+  customize_choose(CUSTOMIZE_APP_THEME, &st, false, APP_THEME_NIGHT);
+  assert(st.appTheme == APP_THEME_NIGHT);
+  assert(customize_choices(CUSTOMIZE_APP_THEME, &st, false, 0, c, &now) == 3 && now == 2);
+  { // STICKER is the default, and a saved old look (CLASSIC here) loads as STICKER.
     struct pd_settings d;
     pd_settings_defaults(&d);
     assert(d.appTheme == APP_THEME_STICKER);
@@ -125,6 +124,12 @@ static void test_choices(void) {
     fputs("apptheme=0\n", f);
     fclose(f);
     d.appTheme = APP_THEME_RETRO;
+    assert(pd_settings_load(&d, "linux-customize-classic.cfg") && d.appTheme == APP_THEME_STICKER);
+    f = fopen("linux-customize-classic.cfg", "w");
+    assert(f);
+    fputs("apptheme=3\n", f); // RETRO
+    fclose(f);
+    d.appTheme = APP_THEME_NIGHT;
     assert(pd_settings_load(&d, "linux-customize-classic.cfg") && d.appTheme == APP_THEME_STICKER);
     remove("linux-customize-classic.cfg");
   }
