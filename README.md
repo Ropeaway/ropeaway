@@ -328,8 +328,9 @@ PC fan games made with RPG Maker XP, VX or VX Ace (most on Pokemon Essentials) p
   and `GUIDE` in the game menu. They have no `MAP` (their maps are the game's own pictures), so the best tag is
   `PARTLY`. See [PC fan games](docs/manual/pc-fan-games.md).
 - **On Android (beta)** they play inside the app on mkxp-z, or on Susanoo (picked per game with a long press), which
-  adds a side panel with party, bag, dex and money for Essentials games. Saves stay in the app's storage for now, and
-  older games made for the original RPG Maker XP player may not start. None of the games below has been checked on
+  adds a side panel with party, bag, dex and money for Essentials games. They play from your own folder, and on mkxp-z a
+  game saves in its own folder beside `Game.ini`, so a folder synced with your PC shares the save (Susanoo keeps its
+  saves inside the app for now). Older games made for the original RPG Maker XP player may not start. None of the games below has been checked on
   Android yet.
 
 | Game | Built on | Windows | Android | Checked on Windows |
