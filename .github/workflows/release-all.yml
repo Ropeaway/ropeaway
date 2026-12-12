@@ -64,6 +64,10 @@ jobs:
   desktop:
     needs: plan
     uses: ./.github/workflows/desktop-release.yml
+    # Its own publish job (skipped here: a joint release is published below) asks for contents: write, and GitHub
+    # refuses to start a run whose called workflow asks for more than the caller grants (startup_failure).
+    permissions:
+      contents: write
     with:
       version: ${{ needs.plan.outputs.version }}
 
