@@ -451,24 +451,24 @@ struct DsPage {
 struct DsPages { const DsPage* pages;int count; };
 
 namespace ds_pages_hgss {
-inline constexpr DsPageDot PARTY[]={{0,4,142,0x49c3cb},{0,228,142,0x69cbcb},{0,250,176,0x49c3cb}};
-inline constexpr DsPageDot BAG[]={{0,14,6,0xfbfbfb},{0,162,6,0xfbfbfb},{1,16,18,0x0071fb},{1,234,132,0xfbfbfb}};
-inline constexpr DsPageDot DEX[]={{0,18,138,0xeb3030},{0,54,112,0x282828},{1,146,86,0xeb3030},{1,18,82,0xeb3030}};
-inline constexpr DsPageDot OPTIONS[]={{0,206,114,0xe3ebeb},{0,16,58,0x718a9a},{1,202,60,0x3892d3},{1,24,76,0x3892d3}};
+inline constexpr DsPageDot PARTY[]={{0,225,141,0x69cbcb},{0,251,177,0x49c3cb},{0,155,141,0x69cbcb},{1,3,152,0x49c3cb},{1,203,160,0x8adbdb},{1,121,174,0xfbfbfb}};
+inline constexpr DsPageDot BAG[]={{0,3,7,0xfbfbfb},{0,53,7,0xfbfbfb},{0,101,7,0xfbfbfb},{1,15,17,0x0071fb},{1,63,21,0xbababa},{1,163,61,0xbababa}};
+inline constexpr DsPageDot DEX[]={{0,55,113,0x282828},{0,237,119,0xeb3030},{0,17,137,0xeb3030},{1,179,23,0x282828},{1,209,11,0xeb3030},{1,247,83,0xeb3030}};
+inline constexpr DsPageDot OPTIONS[]={{0,17,39,0x718a9a},{0,187,121,0xe3ebeb},{0,9,3,0x718a9a},{1,211,63,0x3892d3},{1,155,35,0x49a2eb},{1,73,29,0x3892d3}};
 inline constexpr DsPage PAGES[]={
-  {"PARTY",PARTY,3,DS_PAGE_TOUCH,{}},
-  {"BAG",BAG,4,DS_PAGE_BAND,{0,144,256,48}},
-  {"DEX",DEX,4,DS_PAGE_TOUCH,{}},
-  {"OPTIONS",OPTIONS,4,DS_PAGE_BAND,{0,142,256,50}},
+  {"PARTY",PARTY,6,DS_PAGE_TOUCH,{}},
+  {"BAG",BAG,6,DS_PAGE_BAND,{0,144,256,48}},
+  {"DEX",DEX,6,DS_PAGE_TOUCH,{}},
+  {"OPTIONS",OPTIONS,6,DS_PAGE_BAND,{0,142,256,50}},
 };
 inline constexpr DsPages GAME={PAGES,4};
 }
 namespace ds_pages_platinum {
-inline constexpr DsPageDot DEX_LIST[]={{0,244,66,0x717151},{0,208,170,0x696969}};
-inline constexpr DsPageDot DEX_ENTRY[]={{0,246,30,0xfbfbc3},{0,34,158,0xfbfbfb},{1,56,130,0x20dbf3},{1,186,130,0x20dbf3}};
+inline constexpr DsPageDot DEX_LIST[]={{0,193,63,0x717151},{0,249,17,0x8a8a8a},{0,239,185,0x8a8a8a},{1,73,128,0x82db61},{1,15,170,0x82db61},{1,53,28,0x82db61}};
+inline constexpr DsPageDot DEX_ENTRY[]={{0,79,3,0x828271},{0,213,141,0xfbfbfb},{0,33,159,0xfbfbfb},{1,57,131,0x20dbf3},{1,185,131,0x20dbf3},{1,39,89,0xaac38a}};
 inline constexpr DsPage PAGES[]={
-  {"DEX LIST",DEX_LIST,2,DS_PAGE_SPREAD,{}},
-  {"DEX ENTRY",DEX_ENTRY,4,DS_PAGE_SPREAD,{}},
+  {"DEX LIST",DEX_LIST,6,DS_PAGE_SPREAD,{}},
+  {"DEX ENTRY",DEX_ENTRY,6,DS_PAGE_SPREAD,{}},
 };
 inline constexpr DsPages GAME={PAGES,2};
 }
