@@ -12,7 +12,10 @@ commit `88d16d3`, itself built on thehatkid's [mkxp-z-android](https://github.co
 mkxp-z by Ancurio, Splendide Imaginarius and contributors (GPL-2.0 or later). That covers SDL's Android activity, the
 player activity, its touch buttons and their editor, the controller map, the game library with SAF and ZIP import,
 and the file manager. Ropeaway's own changes are in `AndroidManifest.xml` (the player in its own `:fangame`
-process, the library opened from the app instead of the launcher) and `build.gradle.kts`.
+process, the library opened from the app instead of the launcher) and `build.gradle.kts`, the player's own game
+folders played in place (`Prefs.gameFolders`, `GameLibrary.scanFolder`, `GameInfo.Source.FOLDER`, the launcher's
+`Play from a folder`) and each game's saves in its own folder (`MainActivity.saveDirFor`, a preload script that answers
+`System.data_directory`: SDL's `SDL_GetPrefPath` on Android is the app's one files/ folder for every game).
 
 The native libraries (mkxp-z, Ruby 3.1, SDL2 with SDL_image, SDL_ttf and SDL_sound, OpenAL Soft, OpenSSL, PhysicsFS,
 pixman, libogg, libvorbis, libtheora, uchardet, libiconv) are built from the same commit by

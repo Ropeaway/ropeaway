@@ -223,7 +223,7 @@ class Hotkeys private constructor(
         private fun writeProps(filesDir: File, props: Properties) {
             runCatching {
                 file(filesDir).outputStream().use {
-                    props.store(it, "PokeDaisy hotkeys — comma-separated chords, '+' joins keys of one chord")
+                    props.store(it, "Ropeaway hotkeys — comma-separated chords, '+' joins keys of one chord")
                 }
             }
         }

@@ -123,7 +123,7 @@ void pd_layout_picker_draw(struct pd_canvas* c, const char* title, const struct 
     pd_unclip(c);
     int ny = c->h - MARGIN - NOTE_H + 2;
     pd_fill(c, MARGIN + 4, ny + 4, 6, 6, PD_VALUE);
-    int x = MARGIN + 14 + pd_text(c, MARGIN + 14, ny, "PokeDaisy's own", PD_ON_BACKDROP, PD_ON_BACKDROP_SHADOW) + 12;
+    int x = MARGIN + 14 + pd_text(c, MARGIN + 14, ny, "Ropeaway's own", PD_ON_BACKDROP, PD_ON_BACKDROP_SHADOW) + 12;
     pd_fill(c, x, ny + 4, 6, 1, PD_ON_BACKDROP);
     pd_fill(c, x, ny + 9, 6, 1, PD_ON_BACKDROP);
     pd_fill(c, x, ny + 4, 1, 6, PD_ON_BACKDROP);
