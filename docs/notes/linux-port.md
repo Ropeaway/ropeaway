@@ -552,6 +552,13 @@ Theme names and art are the app's own: no console maker's look, marks or sounds.
   headless `--shot` on the sheet is read before its present (a read-back after it can be the frame before). A
   resume-state question (`menuOpen` 6) can be up at start in a scratch DATA: press SELECT + START twice, e.g.
   `POCKET_KEYS="20:2:6,20:3:6,40:2:6,40:3:6"`. `PD_SHEET_SHOTS=<dir> linux-game-sheet-test` draws every look and size.
+- SETTINGS in the new looks (`linux/settings_view.c`): any pd_menu drawn on the kit, two panes when it has 2+
+  groups. `settings_page()` and `menu_pick_hint` / `menu_pick_keys` (only while `settingsDepth > 0`) set `kitMenu`
+  for their own frame; `present()` then draws it. `menu_taps()` uses the kit's hits while `kitHitsFor == m`.
+  Labels go through `settings_view_case` (keeps DS, GBA, TV, button names and words with digits in capitals; add a
+  name with its own capitals to its NAMES). Screens SETTINGS opens that aren't a pd_menu (GAME FOLDERS, CUSTOMIZE,
+  the folder browser) are still pixel. `PD_SETTINGS_SHOTS=<dir> linux-settings-view-test`; headless:
+  `POCKET_MENU_KEYS="Y ] D D"` from HOME.
 - **GCC 16** (2026-12-12): MSYS2 and the TrimUI image moved to GCC 16, whose `-Wformat-truncation` flags bounded
   `snprintf`s of paths and labels (main.c settings_page strays, the HOME save line) and broke every build under
   `-Werror`. `PD_WARNINGS` in CMakeLists.txt keeps it a warning (`-Wno-error=format-truncation`) for the host and tests.
