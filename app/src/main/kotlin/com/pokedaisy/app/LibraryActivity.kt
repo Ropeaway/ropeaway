@@ -453,19 +453,6 @@ class LibraryActivity : ComponentActivity() {
     /** TOOLS is open in the games' place (the rail's / bar's TOOLS). Internal for ui-preview. */
     internal var toolsOpen by mutableStateOf(false)
 
-    /**
-     * TOOLS > FAN GAMES: the fan-game player's own library (fangame/, mkxp-z). Started by name so the ui-preview build,
-     * which compiles this file without the fangame module, needs nothing of it. A build made without the player's
-     * libraries (fangame/player.properties has no url) says so instead.
-     */
-    private fun openFanGames() {
-        if (!java.io.File(applicationInfo.nativeLibraryDir, "libmkxp-z.so").isFile) {
-            Toast.makeText(this, tr("This build has no fan-game player yet"), Toast.LENGTH_LONG).show()
-            return
-        }
-        startActivity(Intent().setClassName(this, "com.hatkid.mkxpz.launcher.LauncherActivity"))
-    }
-
     /** The library's TOOLS, in the order they're shown. */
     private fun libraryTools(): List<com.pokedaisy.app.companion.ui.LibraryTool> {
         val nf = com.pokedaisy.app.companion.NewFeatures
@@ -483,7 +470,7 @@ class LibraryActivity : ComponentActivity() {
                 startActivity(Intent(this, SaveEditorActivity::class.java).putExtra(SaveEditorActivity.EXTRA_TRADE, true))
             },
             com.pokedaisy.app.companion.ui.LibraryTool("FANGAME", "FAN GAMES", "Play RPG Maker fan games (beta)", nf.badge(nf.FAN_GAMES)) {
-                openFanGames()
+                FanGames.open(this)
             },
         )
     }
