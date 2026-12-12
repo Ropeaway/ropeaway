@@ -487,6 +487,9 @@ Every change, one line each (a pull request that changes what the fork adds upda
 <details>
 <summary>The full list</summary>
 
+- **`SPOILERS` on Android** (`SETTINGS` > `COMPANION`, per game): on `HIDE` the Pokédex, `EVOLUTIONS`, `NEXT BOSS` and
+  `HERE` keep to what the game has shown you, with `SHOW IT` to open an entry, as on the desktop (upstream PokeDaisy
+  1.7's `Spoilers.kt`, without its first-start question).
 - **Saves beside the game on Android** (`FOLDERS` > `GAME SAVES` > `SAVES GO`, and setup's `GAME SAVES` step): a new GBA,
   Game Boy or DS save goes next to its ROM with the same name by default, like the desktop host and most emulators, so
   every device on the same synced ROMs folder shares one save; `SAVES FOLDER` keeps them in one folder instead. Saves the

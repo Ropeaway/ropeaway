@@ -365,4 +365,11 @@ internal val trCompanion: Map<String, Tr> = mapOf(
     "FLY NOW" to Tr(ja = "そらをとぶ", fr = "VOLER", de = "FLIEGEN", it = "VOLA", es = "VOLAR", br = "VOAR", pt = "VOAR", ko = "지금 날기"),
     "RIGHT STICK" to Tr(ja = "みぎスティック", fr = "STICK DROIT", de = "RECHTER STICK", it = "STICK DESTRO", es = "STICK DERECHO", br = "ANALÓGICO DIREITO", pt = "ANALÓGICO DIREITO", ko = "오른쪽 스틱"),
     "LOOK AROUND" to Tr(ja = "みまわす", fr = "REGARDER", de = "UMSEHEN", it = "GUARDA INTORNO", es = "MIRAR", br = "OLHAR", pt = "OLHAR", ko = "둘러보기"),
+    "A GIFT POKéMON" to Tr(ja = "もらえる ポケモン", fr = "UN POKéMON OFFERT", de = "EIN GESCHENK-POKéMON", it = "UN POKéMON IN DONO", es = "UN POKéMON DE REGALO", br = "UM POKéMON DE PRESENTE", pt = "UM POKéMON DE PRESENTE", ko = "선물 포켓몬"),
+    "A TRADE" to Tr(ja = "こうかん", fr = "UN ÉCHANGE", de = "EIN TAUSCH", it = "UNO SCAMBIO", es = "UN INTERCAMBIO", br = "UMA TROCA", pt = "UMA TROCA", ko = "교환"),
+    "SHOW IT" to Tr(ja = "みせる", fr = "AFFICHER", de = "ZEIGEN", it = "MOSTRA", es = "MOSTRAR", br = "MOSTRAR", pt = "MOSTRAR", ko = "보기"),
+    "SPOILERS" to Tr(ja = "ネタバレ", fr = "SPOILERS", de = "SPOILER", it = "SPOILER", es = "SPOILERS", br = "SPOILERS", pt = "SPOILERS", ko = "스포일러"),
+    "Someone {0} gives you {1}." to Tr(ja = "{0}で だれかが {1}を くれる。", fr = "Quelqu'un {0} vous donne {1}.", de = "Jemand {0} gibt dir {1}.", it = "Qualcuno {0} ti dà {1}.", es = "Alguien {0} te da {1}.", br = "Alguém {0} te dá {1}.", pt = "Alguém {0} oferece {1}.", ko = "{0}에서 누군가가 이 포켓몬을 줘요: {1}."),
+    "Someone {0} trades {1} for your {2}." to Tr(ja = "{0}で だれかが {1}を {2}と こうかん してくれる。", fr = "Quelqu'un {0} échange {1} contre votre {2}.", de = "Jemand {0} tauscht {1} gegen dein {2}.", it = "Qualcuno {0} scambia {1} con il tuo {2}.", es = "Alguien {0} te cambia {1} por tu {2}.", br = "Alguém {0} troca {1} pelo seu {2}.", pt = "Alguém {0} troca {1} pelo seu {2}.", ko = "{0}에서 누군가와 교환할 수 있어요. 받을 포켓몬: {1}, 내줄 포켓몬: {2}."),
+    "You haven't seen this POKéMON yet." to Tr(ja = "この ポケモンは まだ みていません。", fr = "Vous n'avez pas encore vu ce POKéMON.", de = "Dieses POKéMON hast du noch nicht gesehen.", it = "Non hai ancora visto questo POKéMON.", es = "Aún no has visto este POKéMON.", br = "Você ainda não viu este POKéMON.", pt = "Ainda não viu este POKéMON.", ko = "아직 본 적 없는 포켓몬이에요."),
 )
