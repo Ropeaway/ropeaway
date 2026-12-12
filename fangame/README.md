@@ -20,6 +20,16 @@ pixman, libogg, libvorbis, libtheora, uchardet, libiconv) are built from the sam
 and the asset's url and sha256; the build downloads and checks it. The zip carries every library's license text,
 which Settings > LICENSES shows, and `SOURCE.txt` with the commit and the run that built it.
 
+## The second player: Susanoo
+
+[Susanoo](https://github.com/urioTV/susanoo) (GPL-3.0-or-later) is a Rust port of mkxp-z whose releases ship the engine
+for other apps. `.github/workflows/fangame-susanoo.yml` copies a release's package into a `fangame-susanoo-<version>`
+release of ours: `libsusanoo.so`, its Ruby renamed `libsusruby.so` (the mkxp-z player has its own `libruby.so`), the
+GeneralUser GS SoundFont (an asset) and the license texts. `susanoo.*` in `player.properties` pin it.
+`app/src/main/kotlin/dev/susanoo/app/engine/EngineBridge.kt` is Susanoo's, unchanged (the JNI names need its
+package); `app/.../fangame/SusanooActivity.kt` is our host, in its own `:susanoo` process. The library's long press
+picks the player per game (`LauncherActivity`, Ropeaway's part marked there).
+
 ## Updating the port
 
 1. Copy the new commit's `app/src/main/{java,res,assets}` over `src/main/`, keeping this module's manifest.
