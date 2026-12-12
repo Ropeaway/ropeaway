@@ -1044,6 +1044,8 @@ Every change, one line each (a pull request that changes what the fork adds upda
   same colours and bundled fonts), first time setup opens with `PICK A LOOK`, and with one of them the library opens on
   the same `HOME` as the desktop: the card with tags, game info, three save slots and `Play` / `Edit save` / `Box art` /
   `Back up`, over `Keep playing`, `Hard runs` and `All games` shelves. The game info is the same file on both apps.
+  The app opens with the desktop's launch splash (the logo inside a rope ring that draws itself; a tap or key skips it,
+  and with Android's animations off it shows the finished picture for a moment).
 - **APP THEME** on the desktop host (`SETTINGS` > `SCREEN`): how the app looks outside a game. `CLASSIC` is the
   grid; `SHOWCASE` is a big screen console home (the game you're on large over a glow, one row of covers, a clock);
   `CAROUSEL` a handheld's row of large tiles (in `ART STYLE`'s shape) with icon keys along the foot; `RETRO` a 16-bit list beside the

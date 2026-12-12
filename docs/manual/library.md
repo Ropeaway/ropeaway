@@ -8,6 +8,8 @@ keywords: [home, shelves, sticker, handheld, night trail, look, save slots, shor
 
 The library is the first thing you see when you open Ropeaway: every game you've added, in the order you pick. Tap a game to play it.
 
+Each time you open Ropeaway, its logo pops in inside a rope ring that draws itself (red over the top, white round the bottom) for about a second and a half. Tap the screen or press any button to skip it. With Android's animations turned off it shows the finished picture for a moment instead.
+
 The first time you play a big game, like a DS game or one in a `.zip`, Ropeaway reads it through before it starts, which can take a few seconds. The library dims and a little red and white ball rocks in the middle until the game opens; nothing else can be tapped meanwhile.
 
 ![The library in list view: GAMES, TOOLS and SETTINGS down the left, the header's sort, search, view, add, refresh and help buttons, a row of coloured quick views (ALL, FAVORITES, RECENT, GB, GBC, GBA, DS, HACKS) and the games under them](shots/library-list.png "The library in list view")

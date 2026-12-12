@@ -989,6 +989,7 @@ fun seasonalLibrary(label: String) = run {
 var lastActivity: androidx.activity.ComponentActivity? = null
 
 fun activity(expandIntro: Boolean = false, start: Boolean = false, battleStyleIntro: Boolean = false, make: () -> androidx.activity.ComponentActivity): () -> (@Composable () -> Unit) = {
+    com.pokedaisy.app.LibraryActivity.splashEnabled = false
     val ctx = android.content.Context()
     val roms = File(ctx.filesDir, "roms").apply { mkdirs() }
     // Dump-style file names, as players have them; firered-hack stays unrecognised (a hack it doesn't know).
@@ -2104,6 +2105,12 @@ fun main(args: Array<String>) {
                 }
             }
         }),
+        // The launch splash mid-way (ring drawing), done, and NIGHT TRAIL's dim one; 16:9, 16:10 and a phone.
+        Shot("rope-splash-sticker-500", 1920, 1080, 2f, ropeSplash(com.pokedaisy.app.companion.ui.look.RopeLook.STICKER, 500)),
+        Shot("rope-splash-sticker-1600", 1920, 1080, 2f, ropeSplash(com.pokedaisy.app.companion.ui.look.RopeLook.STICKER, 1600)),
+        Shot("rope-splash-handheld-1600", 1920, 1200, 2f, ropeSplash(com.pokedaisy.app.companion.ui.look.RopeLook.HANDHELD, 1600)),
+        Shot("rope-splash-night-1600", 1920, 1200, 2f, ropeSplash(com.pokedaisy.app.companion.ui.look.RopeLook.NIGHT, 1600)),
+        Shot("rope-splash-phone", 1080, 2400, 2.625f, ropeSplash(com.pokedaisy.app.companion.ui.look.RopeLook.STICKER, 1600)),
         // Ropeaway HOME in each look: 16:9 and 16:10 like the desktop, the tablet upright, a phone.
         *com.pokedaisy.app.companion.ui.look.RopeLook.values().flatMap { l ->
             val n = l.name.lowercase()

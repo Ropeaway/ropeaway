@@ -350,12 +350,29 @@ class LibraryActivity : ComponentActivity() {
         com.pokedaisy.app.companion.WhatsNew.due(BuildConfig.VERSION_NAME, prefs.whatsNewSeen, updated)?.let { whatsNew = it }
         if (!updated) prefs.whatsNewSeen = BuildConfig.VERSION_NAME
 
+        splashOn = splashEnabled && savedInstanceState == null && intent?.getStringExtra(EXTRA_ROM) == null
         setContent {
             AppTheme { com.pokedaisy.app.companion.ui.CompactTextOnSmallWindows {
                 // The library's windows (INFO, RENAME, the pick-lists...) register their BACK here, as on the companion.
                 androidx.compose.runtime.CompositionLocalProvider(com.pokedaisy.app.companion.ui.LocalCompanionBack provides libraryBack) {
                     val s = setup
                     when {
+                        // The launch splash (the desktop's): once per launch, over everything; a tap or key skips it.
+                        splashOn -> {
+                            val look = remember { ropeLook() }
+                            val page = com.pokedaisy.app.companion.ui.theme.AppColors.theme.page
+                            com.pokedaisy.app.companion.ui.look.RopeSplash(
+                                com.pokedaisy.app.companion.ui.look.splashColors(
+                                    look, com.pokedaisy.app.companion.ui.theme.DarkMode.on, page,
+                                    androidx.compose.ui.graphics.lerp(page, androidx.compose.ui.graphics.Color.Black, 0.06f),
+                                ),
+                                ropeLogo,
+                                still = runCatching {
+                                    android.provider.Settings.Global.getFloat(contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
+                                }.getOrDefault(false),
+                                onDone = { splashOn = false },
+                            )
+                        }
                         s != null -> SetupHost(s)
                         launcherOn -> LauncherMainWindow()
                         else -> {
@@ -528,6 +545,9 @@ class LibraryActivity : ComponentActivity() {
 
     private var renaming by mutableStateOf<File?>(null)
     private var deleting by mutableStateOf<File?>(null)
+
+    /** The launch splash is up (the first frames of a fresh launch). */
+    internal var splashOn by mutableStateOf(false)
 
     /** Ropeaway's HOME (Shelves): which game the card shows (its path), and Grid / List picked from its bar, which show
      * the library below until BACK. */
@@ -2998,6 +3018,9 @@ class LibraryActivity : ComponentActivity() {
     }
 
     companion object {
+        /** False in ui-preview, whose library shots start past the splash. */
+        @JvmStatic var splashEnabled = true
+
         /** The options popup's subtle 1u frame. */
         private val MenuBorder get() = if (OptionColors.dark) Color(0xFF4A5262) else Color(0xFFA8A8B0)
         const val EXTRA_ROM = "rom"

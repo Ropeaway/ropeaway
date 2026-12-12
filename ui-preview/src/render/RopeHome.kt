@@ -47,3 +47,11 @@ fun ropeHome(look: RopeLook): () -> (@Composable () -> Unit) = {
     val content: @Composable () -> Unit = { HomeScreen(look, dark = false, model = m, actions = HomeActions()) }
     content
 }
+
+fun ropeSplash(look: RopeLook, at: Long): () -> (@Composable () -> Unit) = {
+    val m = ropeHomeModel()
+    val content: @Composable () -> Unit = {
+        RopeSplash(splashColors(look, false, Color.White, Color.White), m.logo, still = false, onDone = {}, atMs = at)
+    }
+    content
+}
