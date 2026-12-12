@@ -89,6 +89,20 @@ small card in the sheet, with `Cancel` picked so a stray press changes
 nothing. With a mouse or a touch screen, click a tile or a row. The older looks
 keep their pixel menu.
 
+## Settings in the new looks
+
+With one of Ropeaway's own looks, `SETTINGS` is drawn sharp in the look's own
+font in two panes: the groups (`Screen`, `Library`, `Controls` and so on) down
+the left and the picked group's settings on the right, each with its value at
+the right and an arrow where it opens a page of its own.
+
+Move with up and down, press `A` to change a setting or open its page and `B`
+to go back. `L` and `R` jump a group up or down. Left reaches the `Games` and
+`Settings` tabs at the top. With a mouse or a touch screen, click a group to
+jump to it or click a setting to change it. A page without groups, and the
+lists you pick a value from, show one pane. The settings themselves, and what
+each one does, are the same as in the older looks.
+
 ## Get started
 
 The first time you open Ropeaway with no games yet, `GET STARTED` walks you
