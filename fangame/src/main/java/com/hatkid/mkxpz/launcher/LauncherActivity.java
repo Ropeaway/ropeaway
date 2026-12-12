@@ -257,7 +257,8 @@ public class LauncherActivity extends Activity
             texts.addView(t);
             String src = g.source == GameInfo.Source.TRADITIONAL
                 ? getString(R.string.source_traditional) : getString(R.string.source_internal);
-            String sub = g.incomplete ? getString(R.string.import_incomplete) : g.description() + " · " + src;
+            String sub = g.incomplete ? getString(R.string.import_incomplete) : g.description() + " · " + src
+                + (SUSANOO.equals(playerOf(g)) && susanooAvailable() ? " · Susanoo" : "");
             TextView st = Ui.text(LauncherActivity.this, sub, 13,
                 g.incomplete ? 0xFFFF8A65 : Ui.COLOR_TEXT_DIM);
             texts.addView(st);
@@ -627,6 +628,14 @@ public class LauncherActivity extends Activity
         final List<Runnable> actions = new ArrayList<>();
         labels.add(getString(R.string.play));
         actions.add(() -> launch(g));
+        // Ropeaway: the second player, Susanoo, per game (remembered; a tap plays with the last one picked).
+        if (susanooAvailable()) {
+            boolean onSusanoo = SUSANOO.equals(playerOf(g));
+            labels.add((onSusanoo ? "\u2713 " : "") + "Play with Susanoo");
+            actions.add(() -> { setPlayer(g, SUSANOO); launch(g); });
+            labels.add((onSusanoo ? "" : "\u2713 ") + "Play with mkxp-z");
+            actions.add(() -> { setPlayer(g, MKXPZ); launch(g); });
+        }
         labels.add(getString(R.string.open_in_file_manager));
         actions.add(() -> openFileManager(g.dir));
         labels.add(getString(R.string.game_analysis));
@@ -720,6 +729,31 @@ public class LauncherActivity extends Activity
         startActivity(i);
     }
 
+    // ------------------------------------------------------------ Ropeaway: which player plays a game
+
+    private static final String MKXPZ = "mkxp-z";
+    private static final String SUSANOO = "susanoo";
+    /** Ropeaway's host for the Susanoo engine (app module, its own process). */
+    private static final String SUSANOO_ACTIVITY = "com.pokedaisy.app.fangame.SusanooActivity";
+
+    private boolean susanooAvailable()
+    {
+        // Susanoo needs Android 9 (API 28).
+        return Build.VERSION.SDK_INT >= 28 && new File(getApplicationInfo().nativeLibraryDir, "libsusanoo.so").isFile();
+    }
+
+    private String playerOf(GameInfo g)
+    {
+        return getSharedPreferences("ropeaway_fangame_players", MODE_PRIVATE).getString(g.id(), MKXPZ);
+    }
+
+    private void setPlayer(GameInfo g, String player)
+    {
+        getSharedPreferences("ropeaway_fangame_players", MODE_PRIVATE).edit().putString(g.id(), player).apply();
+        if (mAdapter != null)
+            mAdapter.notifyDataSetChanged();
+    }
+
     private void launch(GameInfo g)
     {
         if (g.incomplete) {
@@ -734,6 +768,14 @@ public class LauncherActivity extends Activity
         if (g.source == GameInfo.Source.TRADITIONAL && !Storage.hasAccess(this)) {
             mPendingLaunch = g;
             Storage.request(this);
+            return;
+        }
+        if (SUSANOO.equals(playerOf(g)) && susanooAvailable()) {
+            Intent s = new Intent();
+            s.setClassName(this, SUSANOO_ACTIVITY);
+            s.putExtra("ropeaway.fangame.path", g.dir.getAbsolutePath());
+            s.putExtra("ropeaway.fangame.title", g.title);
+            startActivity(s);
             return;
         }
         Intent i = new Intent(this, MainActivity.class);

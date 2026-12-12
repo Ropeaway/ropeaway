@@ -157,6 +157,19 @@
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode"
             android:theme="@style/Theme.PokeDaisy" />
 
+        <!-- FAN GAMES' second player: a game on the Susanoo engine, in a process of its own (the engine's Ruby starts
+             once per process; leaving the game ends the process). Started by the fan-game library only. -->
+        <activity
+            android:name=".fangame.SusanooActivity"
+            android:exported="false"
+            android:process=":susanoo"
+            android:launchMode="singleTask"
+            android:screenOrientation="sensorLandscape"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode|density"
+            android:resizeableActivity="true"
+            android:preferMinimalPostProcessing="true"
+            android:theme="@style/Theme.PokeDaisy" />
+
         <!-- No screenOrientation: PokeDaisyActivity locks landscape itself with a second
              screen and follows the device's rotation without one (a phone upright puts the
              companion under the game, PortraitPanel). configChanges keeps the game running
