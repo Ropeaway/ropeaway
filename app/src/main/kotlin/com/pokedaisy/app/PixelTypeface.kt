@@ -97,3 +97,16 @@ fun readingFontFamily(context: Context): FontFamily {
 }
 
 @Volatile private var readingFamily: FontFamily? = null
+
+/** A Ropeaway look's font ([name]: fredoka, pixelify or outfit in assets/fonts), regular and SemiBold, built once. */
+fun lookFontFamily(context: Context, name: String): FontFamily {
+    synchronized(fontLock) { lookFamilies[name]?.let { return it } }
+    val assets = context.applicationContext.assets
+    val family = FontFamily(
+        ComposeFont("fonts/$name-Regular.ttf", assets),
+        ComposeFont("fonts/$name-SemiBold.ttf", assets, androidx.compose.ui.text.font.FontWeight.SemiBold),
+    )
+    return synchronized(fontLock) { lookFamilies.getOrPut(name) { family } }
+}
+
+private val lookFamilies = HashMap<String, FontFamily>()

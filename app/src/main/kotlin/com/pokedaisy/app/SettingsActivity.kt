@@ -873,7 +873,7 @@ class SettingsActivity : ComponentActivity() {
             // Changes the colors immediately, everywhere - the companion screen too.
             SettingRow(
                 tk("THEME"), AppColors.theme.label,
-                labelBadge = com.pokedaisy.app.companion.NewFeatures.badge(com.pokedaisy.app.companion.NewFeatures.THEMES),
+                labelBadge = com.pokedaisy.app.companion.NewFeatures.badge(com.pokedaisy.app.companion.NewFeatures.THEMES) ?: com.pokedaisy.app.companion.NewFeatures.badge(com.pokedaisy.app.companion.NewFeatures.ROPE_LOOKS),
             ) {
                 selector = Selector(
                     tk("THEME"), themes.map { it.label }, AppColors.theme.label,

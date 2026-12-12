@@ -15,4 +15,9 @@ object Settings {
     const val ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION = "a"
     const val ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION = "b"
     const val ACTION_MANAGE_UNKNOWN_APP_SOURCES = "c"
+
+    object Global {
+        const val ANIMATOR_DURATION_SCALE = "animator_duration_scale"
+        fun getFloat(cr: Any?, name: String, def: Float): Float = def
+    }
 }

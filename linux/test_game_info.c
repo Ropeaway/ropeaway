@@ -24,7 +24,7 @@ int main(void) {
   for (int i = 0; i < game_info_count(); i++) {
     const struct game_info *e = game_info_at(i);
     assert(e->synopsis[0] && e->names[0] && e->region[0]);
-    assert(strlen(e->synopsis) < 240); // Home's card holds that much
+    assert(strlen(e->synopsis) < 420); // Home's card shows its first 4 lines
     assert(game_info_find(e->names[0]) == e);
   }
   puts("game info ok");

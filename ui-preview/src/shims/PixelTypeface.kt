@@ -31,3 +31,15 @@ fun readingFontFamily(context: android.content.Context): FontFamily = reading ?:
 ).also { reading = it }
 
 @Volatile private var reading: FontFamily? = null
+
+/** Desktop stand-in for the app's lookFontFamily: a Ropeaway look's font, regular and SemiBold, one per name. */
+fun lookFontFamily(context: android.content.Context, name: String): FontFamily = synchronized(looks) {
+    looks.getOrPut(name) {
+        FontFamily(
+            Font("fonts/$name-Regular.ttf", context.assets),
+            Font("fonts/$name-SemiBold.ttf", context.assets, androidx.compose.ui.text.font.FontWeight.SemiBold),
+        )
+    }
+}
+
+private val looks = HashMap<String, FontFamily>()

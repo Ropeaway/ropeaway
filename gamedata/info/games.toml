@@ -18,9 +18,11 @@
 #   status      "Complete" | "Beta" | "Demo"
 #   difficulty  "Vanilla" | "Harder" | "Hardcore"
 #   creatures   "Realmon" (only official ones) | "Fakemon" (all new) | "Mixed"
-#   tags        from the tag list: QoL, New story, New region, Big dex, Open world, Vanilla+, Gen-up mechanics,
-#               Nuzlocke-friendly, Roguelite, Short, Long, Anime story
-#   synopsis    2 or 3 sentences in our own words. No creature, move or item names.
+#   tags        from the tag list: Original, QoL, New story, New region, Big dex, Open world, Vanilla+,
+#               Gen-up mechanics, Nuzlocke-friendly, Roguelite, Short, Long, Anime story. An official game is
+#               tagged Original, first.
+#   synopsis    2 to 4 sentences in our own words. No creature, move or item names. Say whether the story is new
+#               or the original kept, then what it changes (difficulty, QoL, mechanics, side content).
 #   sources     where the facts came from
 #   checked     when they were last checked (YYYY-MM-DD)
 #
@@ -40,7 +42,7 @@ version = ""
 status = "Complete"
 difficulty = "Vanilla"
 creatures = "Realmon"
-tags = ["Long"]
+tags = ["Original", "Long"]
 synopsis = "The third generation's definitive release. You cross a warm southern region of islands, deserts and sea routes, stop two rival teams from reshaping land and ocean, then take on the Battle Frontier."
 sources = ["https://bulbapedia.bulbagarden.net/wiki/Pok%C3%A9mon_Emerald_Version"]
 checked = "2026-12-12"
@@ -58,7 +60,7 @@ version = ""
 status = "Complete"
 difficulty = "Vanilla"
 creatures = "Realmon"
-tags = []
+tags = ["Original"]
 synopsis = "A remake of the very first adventure. You set out from a quiet town with your first partner, collect eight badges, break up a criminal gang, and after the league sail to a chain of islands with a story of their own."
 sources = ["https://bulbapedia.bulbagarden.net/wiki/Pok%C3%A9mon_FireRed_and_LeafGreen_Versions"]
 checked = "2026-12-12"
@@ -77,8 +79,8 @@ status = "Complete"
 difficulty = "Hardcore"
 creatures = "Realmon"
 tags = ["QoL", "Big dex", "Gen-up mechanics", "Nuzlocke-friendly"]
-synopsis = "A familiar journey rebuilt as a hard test of team building. Every leader and rival fights with competitive teams, while the game removes the grind with quick training tools, modern mechanics and creatures from every generation."
-sources = ["https://www.pokecommunity.com/threads/pok%C3%A9mon-radical-red-v4-1.437688/"]
+synopsis = "The classic Kanto story, kept as it was, rebuilt as a hard test of team building. You pick Easy, Normal or Hardcore at the start, and leaders and rivals bring full competitive teams. The grind is gone: no field moves to teach, reusable TMs, shops that check and reset training, swap natures and abilities, plus creatures up to the eighth generation, mega forms and raids."
+sources = ["https://www.pokecommunity.com/threads/pok%C3%A9mon-radical-red-v4-1.437688/", "https://www.gamebrew.org/wiki/Pokemon_Radical_Red_GBA"]
 checked = "2026-12-12"
 
 [[game]]
@@ -167,8 +169,8 @@ status = "Beta"
 difficulty = "Vanilla"
 creatures = "Realmon"
 tags = ["New region", "New story", "Big dex", "Long"]
-synopsis = "A journey through Tunod, a new region, followed by trips to several older ones. It mixes creatures from many generations into one long adventure with a large world to roam."
-sources = ["https://gamebrew.org/wiki/Pokemon_Glazed_GBA"]
+synopsis = "You set out across Tunod, a new region, where a strange power is pulling the creature world and our own real world together and a secret team digs around ancient ruins. Three travellers from Johto join you, the journey goes on through a remade Johto and ends on a small island chain. Five starters, creatures from many generations, mega forms, rematches, a training dojo, contests and breeding."
+sources = ["https://gamebrew.org/wiki/Pokemon_Glazed_GBA", "https://tvtropes.org/pmwiki/pmwiki.php/VideoGame/PokemonGlazed"]
 checked = "2026-12-12"
 
 [[game]]

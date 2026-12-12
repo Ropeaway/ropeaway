@@ -57,9 +57,15 @@ If you'd rather stay where you are when a battle starts, turn off `JUMP TO BATTL
 The device's BACK button works for the companion, from either screen:
 
 - **Tap BACK** to go back one step in the companion: close a summary, a pick-list, a pop-up window or a sub-page of SETTINGS, or return from a tab you opened from `MORE`.
-- **Hold BACK** to leave the game.
+- **Hold BACK** to leave the game. With one of Ropeaway's own looks (`STICKER`, `HANDHELD` or `NIGHT TRAIL`), holding BACK opens the game menu instead (below), and its `Back to games` leaves.
 
 On a controller, the HOME or guide button does the same as a BACK tap unless you've bound it to something else.
+
+## The game menu
+
+With one of Ropeaway's own looks, hold BACK during a game to pause it and open the game menu, a sheet down the right side in the same look as on Windows. Its big tiles are `Resume`, `Party` (opens the companion), `Save state` and `Load state` (each says how old the state in the current slot is), and under them `Fast-forward` and `Back to games`. Saving over a state, loading one and leaving each ask first, with `Cancel` picked. Tap beside the sheet or tap BACK to go back to the game. On a controller the D-pad moves, A picks and B goes back.
+
+![The game menu in the STICKER look: Paused, the game's name, the Resume, Party, Save state and Load state tiles, Fast-forward and Back to games](shots/rope-sheet.png "The game menu")
 
 ## Button sounds
 

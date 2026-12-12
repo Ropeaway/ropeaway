@@ -866,16 +866,16 @@ class Prefs(context: Context) {
         get() = p.getBoolean("setup_requested", false)
         set(v) = p.edit().putBoolean("setup_requested", v).apply()
 
-    /** A ThemeSpec.id (Theme.kt's APP_THEMES / SEASONAL_THEMES): 8 = PokéDaisy, the default (DAISY_THEME_ID - spelled
-     * out: ui-preview's data module has no UI). 0-7 were the old game-named themes (FireRed, LeafGreen, ...), which only
-     * changed the top screen's backdrop: whoever picked one is on the default now (the user's call, 2026-11-01). */
+    /** A ThemeSpec.id (Theme.kt's APP_THEMES / SEASONAL_THEMES): 30 = STICKER, the default (DEFAULT_THEME_ID, spelled
+     * out: ui-preview's data module has no UI). 0-7 were the old game-named themes (FireRed, LeafGreen, ...) and 8 the
+     * classic PokéDaisy look (removed 2026-12-12): whoever wore one is on the default now. */
     var appTheme: Int
-        get() = p.getInt("app_theme", 8).let { if (it in 0..7) 8 else it }
+        get() = p.getInt("app_theme", 30).let { if (it in 0..8) 30 else it }
         set(v) = p.edit().putInt("app_theme", v).apply()
 
     /** The theme worn before a limited-time one was picked: back to it once that one's dates are over. */
     var themeBeforeSeasonal: Int
-        get() = p.getInt("theme_before_seasonal", 8).let { if (it in 0..7) 8 else it }
+        get() = p.getInt("theme_before_seasonal", 30).let { if (it in 0..8) 30 else it }
         set(v) = p.edit().putInt("theme_before_seasonal", v).apply()
 
     /** Limited-time themes whose "it's here" popup has shown, as "<theme id>:<first day of its window>" (once a year each). */

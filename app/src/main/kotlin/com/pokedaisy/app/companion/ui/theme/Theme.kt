@@ -81,8 +81,9 @@ data class ThemeSpec(
     val season: Season? = null,
 )
 
-/** [ThemeSpec.id] of the PokéDaisy theme, the default: FireRed's OPTION windows over the website's backdrop. */
-const val DAISY_THEME_ID = 8
+/** [ThemeSpec.id] of the default theme: Ropeaway's STICKER look. Id 8 was PokéDaisy's own theme (the classic look,
+ * removed 2026-12-12: it mimicked PokéDaisy); Prefs reads it, and 0-7, as this. Never reuse 0-8. */
+const val DEFAULT_THEME_ID = 30
 
 /** The default theme is on (its look is the OPTION screen's own, untinted). */
 val isDaisyTheme: Boolean get() = AppColors.theme.hue == null && !AppColors.theme.darkPage && !AppColors.theme.rainbow
@@ -93,7 +94,25 @@ fun themeById(id: Int): ThemeSpec = (APP_THEMES + SEASONAL_THEMES).firstOrNull {
 /** The default and the themes that are always there. Ids 0-7 were the old game-named themes (FireRed, LeafGreen,
  * Emerald, Ruby, Sapphire, Platinum, HeartGold, SoulSilver): Prefs reads them as the default now, so never reuse them. */
 val APP_THEMES = listOf(
-    ThemeSpec(DAISY_THEME_ID, "ROPEAWAY"),
+    // Ropeaway's three looks (RopeLook, ids 30 to 32, as on the desktop): HOME is drawn in them; the screens not yet
+    // redrawn wear these page colours.
+    ThemeSpec(
+        30, tk("STICKER"), hue = 100f, wash = 0.25f,
+        value = Color(0xFFD8392F), valueNight = Color(0xFFFF6A5C),
+        page = Color(0xFFD6E7CF), blobs = listOf(Color(0xFFC9DDC0), Color(0xFFE3EFDC), Color(0xFFCFC9EA)),
+    ),
+    ThemeSpec(
+        31, tk("HANDHELD"), hue = 250f, wash = 0.35f,
+        value = Color(0xFF1F3A1C), valueNight = Color(0xFFCFE8B0),
+        page = Color(0xFF6A6399), blobs = listOf(Color(0xFF5C5589), Color(0xFF7A73A9), Color(0xFF8A83B8)),
+        darkPage = true,
+    ),
+    ThemeSpec(
+        32, tk("NIGHT TRAIL"), hue = 35f, wash = 0.3f,
+        value = Color(0xFF8A6A3E), valueNight = Color(0xFFB89462),
+        page = Color(0xFF13110E), blobs = listOf(Color(0xFF1E1A15), Color(0xFF241F18), Color(0xFF1A1712)),
+        darkPage = true,
+    ),
     ThemeSpec(
         20, tk("CHERRY"), hue = 345f, wash = 0.5f,
         value = Color(0xFFC8143C), valueNight = Color(0xFFFF6A88),
@@ -217,7 +236,7 @@ fun announceKey(theme: ThemeSpec, window: ClosedRange<java.time.LocalDate>): Str
 fun themeToWear(id: Int, before: Int, date: java.time.LocalDate = ThemeClock.today()): ThemeSpec {
     val t = themeById(id)
     if (t.season == null || t.windowOn(date) != null) return t
-    return themeById(before).takeIf { it.season == null } ?: themeById(DAISY_THEME_ID)
+    return themeById(before).takeIf { it.season == null } ?: themeById(DEFAULT_THEME_ID)
 }
 
 /** Puts on [spec] on both screens and saves it; a limited-time one remembers the theme it replaced, to go back to. */
@@ -234,7 +253,7 @@ fun pickTheme(context: android.content.Context, spec: ThemeSpec) {
 /** The saved theme ([themeToWear]: a limited one that has ended gives way), put on and saved again if it changed. */
 fun loadTheme(context: android.content.Context) {
     val prefs = runCatching { com.pokedaisy.app.Prefs(context) }.getOrNull()
-    val spec = prefs?.let { themeToWear(it.appTheme, it.themeBeforeSeasonal) } ?: themeById(DAISY_THEME_ID)
+    val spec = prefs?.let { themeToWear(it.appTheme, it.themeBeforeSeasonal) } ?: themeById(DEFAULT_THEME_ID)
     if (prefs != null && prefs.appTheme != spec.id) runCatching { prefs.appTheme = spec.id }
     AppColors.applyTheme(spec)
 }
