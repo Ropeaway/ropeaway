@@ -38,6 +38,17 @@ with tempfile.TemporaryDirectory(prefix='pd-portmaster-') as d:
         time.sleep(0.1)
     os.killpg(p.pid, signal.SIGTERM)
     p.wait(timeout=10)
+    # The program outlives the script by a moment while it shuts down and writes its files: wait for the whole
+    # group, or the temporary folder's cleanup races it ("Directory not empty").
+    for _ in range(100):
+        try:
+            os.killpg(p.pid, 0)
+        except ProcessLookupError:
+            break
+        time.sleep(0.1)
+    else:
+        os.killpg(p.pid, signal.SIGKILL)
+        time.sleep(0.5)
     text = log.read_text()
     assert 'Video backend' in text, text
     assert all((ports / 'pokedaisy' / n).is_dir() for n in ('roms', 'saves', 'states'))
