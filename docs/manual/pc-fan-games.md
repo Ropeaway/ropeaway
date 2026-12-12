@@ -3,7 +3,7 @@ title: PC fan games
 summary: Play PC fan games made with RPG Maker inside Ropeaway on Windows, full screen, with your party and the battle in the wings, and on Android (beta).
 section: start
 order: 92
-keywords: [android, phone, tablet, joiplay, touch buttons, pc, fan game, bag, dex, guide, wild, items, pokedex, left stick, analog stick, thumbstick, button layout, alt tab, control hints, keyboard, language, english, spanish, idioma, fan games, rpg maker, rpg maker xp, essentials, mkxp, mkxp-z, game.exe, game.ini, restart, vsync, skips rows, cursor jumps, lag, input lag, latency, reborn, tectonic, fire ash, insurgence, phoenix rising, rejuvenation, desolation, awakening, bushido, empire, eon guardians, wing room, wide view, wide, zoom, camera, pan, xbrz, play time, fast forward, instant text, controller, full screen, pc game, windows]
+keywords: [android, phone, tablet, joiplay, susanoo, two players, touch buttons, pc, fan game, bag, dex, guide, wild, items, pokedex, left stick, analog stick, thumbstick, button layout, alt tab, control hints, keyboard, language, english, spanish, idioma, fan games, rpg maker, rpg maker xp, essentials, mkxp, mkxp-z, game.exe, game.ini, restart, vsync, skips rows, cursor jumps, lag, input lag, latency, reborn, tectonic, fire ash, insurgence, phoenix rising, rejuvenation, desolation, awakening, bushido, empire, eon guardians, wing room, wide view, wide, zoom, camera, pan, xbrz, play time, fast forward, instant text, controller, full screen, pc game, windows]
 ---
 
 On Windows, Ropeaway plays PC fan games made with RPG Maker (most of them are
@@ -303,6 +303,23 @@ companion (party, battle, `BAG`, `DEX`, `GUIDE`) isn't there yet.
 The game runs full screen in landscape, in a part of the app of its own, so a
 game that stops never closes Ropeaway. Touch buttons sit over the game, and you
 can move and resize them. A controller works as soon as it's connected.
+
+### Two players
+
+Each game can play on one of two players. Long press a game and pick
+`Play with mkxp-z` (the default) or `Play with Susanoo`; a tap plays it with
+the one you picked last, and the game's line says `Susanoo` when that's its
+player.
+
+On Susanoo, the buttons at the top right are:
+
+- `Party`: a panel at the side with your party, bag, money, badges and dex
+  count, for games made with Pokemon Essentials. In a battle it also shows the
+  battle's choices and your moves; tap one to pick it. The Back button opens
+  and closes it too.
+- `>>`: fast forward (3x), and back.
+- `Pad`: shows or hides the touch buttons.
+- `Quit`: leaves the game. Save in the game first.
 
 For now on Android:
 

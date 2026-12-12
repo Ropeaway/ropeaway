@@ -120,6 +120,12 @@ The app shows every license below in full under Settings > LICENSES.
   or later), OpenSSL (Apache 2.0), pixman (MIT), Ogg, Vorbis and Theora (BSD),
   uchardet (MPL 1.1 / GPL 2.0 / LGPL 2.1) and libiconv (GNU LGPL 2.1 or later).
   Each library's license text is in the app's Settings > LICENSES.
+- Android app's FAN GAMES, second player: the Susanoo engine (libsusanoo.so, its
+  Ruby renamed libsusruby.so, the GeneralUser GS SoundFont) and EngineBridge.kt
+  (app/src/main/kotlin/dev/susanoo/app/engine, unchanged), by urioTV, GNU GPL 3.0
+  or later - https://github.com/urioTV/susanoo, copied from its release by
+  .github/workflows/fangame-susanoo.yml. GeneralUser GS by S. Christian Collins,
+  GeneralUser GS License v2.0. Their texts are in the app's Settings > LICENSES.
 - Windows package only: SDL2 (SDL2.dll, the official release or MSYS2's build of
   it), Copyright (C) 1997-2024 Sam Lantinga, zlib License - https://www.libsdl.org
   (linux/windows/SDL2-zlib.txt, copied into the package's licenses folder).
