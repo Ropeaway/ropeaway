@@ -57,6 +57,13 @@ fun featureFlag(name: String): Boolean =
 
 // The ABIs every native library is built for: arm64 always, x86_64 too for the emulator
 // (`-Ppokedaisy.x86_64=true`), 32-bit ARM for a device running a 32-bit Android (`-Ppokedaisy.armv7=true`).
+/** VERSION at the repo root: x.y.z, a hotfix's fourth part, or a -suffix for a pre-release (dropped from versionCode). */
+val appVersion: String = rootProject.file("VERSION").readText().trim()
+val appVersionCode: Int = appVersion.substringBefore('-').split('.').map { it.toInt() }.let { p ->
+    require(p.size in 3..4 && p.all { it in 0..99 } && p[0] <= 2000) { "VERSION '$appVersion' isn't x.y.z[.h]" }
+    p[0] * 1000000 + p[1] * 10000 + p[2] * 100 + p.getOrElse(3) { 0 }
+}
+
 val nativeAbis = listOf("arm64-v8a") +
     (if (featureFlag("x86_64")) listOf("x86_64") else emptyList()) +
     (if (featureFlag("armv7")) listOf("armeabi-v7a") else emptyList())
@@ -70,11 +77,12 @@ android {
         applicationId = "com.ropeaway.app"
         minSdk = 26
         targetSdk = 34
-        // Bump both for every GitHub release: the updater compares versionName
-        // against the release tag (android-v<versionName>), Android needs versionCode to grow.
-        // Ropeaway restarted the numbering at 0.1.0 (the app id changed with it, so nothing installs over 1.x).
-        versionCode = 21
-        versionName = "0.1.0"
+        // ONE VERSION: the repo's VERSION file is the number of both the Android app and the Windows / Linux
+        // program, released together (release-all.yml). The updater compares versionName against the release tag
+        // (android-v<versionName>); versionCode is made from it so it always grows: x.y.z[.h] -> x*1000000 +
+        // y*10000 + z*100 + h. Ropeaway restarted the numbering at 0.1.0 (21 was its first versionCode).
+        versionName = appVersion
+        versionCode = appVersionCode
         // Whether this build can send crash reports at all (CrashReports.available).
         buildConfigField("boolean", "CRASHLYTICS", crashlytics.toString())
         buildConfigField("String", "SCREENSCRAPER_DEV_ID", "\"${buildSecret("screenscraper.devId", "SCREENSCRAPER_DEV_ID")}\"")

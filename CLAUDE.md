@@ -109,21 +109,29 @@ SDL_VIDEODRIVER=dummy POCKET_WINDOW=1920x1080 pokedaisy.exe --data <dir> --frame
 Script input with `POCKET_KEYS`, `POCKET_MENU_KEYS`, `POCKET_DS_HOST_TAPS` or `POCKET_DS_KEYS`. Point `--data` at a
 scratch copy, never at the user's folders. Read the PNG.
 
-## Releases (desktop)
+## Releases (one version for Windows, Linux and Android)
 
-- **Automatic**: `desktop-release.yml` is started by hand (Actions > Run workflow) and cuts a `ropeaway-vX.Y.Z`
-  pre-release from `main` when there are feat / fix / perf commits since the last one. Versions started again at
-  0.1.0 with the name; the updater treats any `ropeaway-v` as newer than every `desktop-v`. `bridge: true` cuts the
-  one last `desktop-v` release (built with `-DPOCKET_LEGACY_LINE=ON`, packaged `--legacy --updater-copy`) that
-  moves PokeDaisy-named installs over.
-- **By hand**:
-  1. Build the Windows zip with `python linux/windows/package.py --melonds --version X --dll-dir <SDL2 bin> <exe>
-     <out>`.
-  2. Build the Linux zip under WSL with `linux/package.py --melonds ...`.
-  3. Write a `SHA256SUMS` and the notes.
-  4. Run `gh release create ropeaway-vX.Y.Z --repo Ropeaway/ropeaway --target <full commit SHA> --prerelease`.
-- Always pass the **full** SHA and `--prerelease`.
-- Android releases (`android-v<versionName>` tags, app id `com.ropeaway.app`; the Kotlin package stays `com.pokedaisy.app`, the owner's signing key) follow `docs/RELEASING.md`.
+- **One number, one release** (the owner's rule, 2026-12-12): the Android app and the Windows / Linux program always
+  carry the same version and go out together. The number is the root `VERSION` file; `app/build.gradle.kts` reads it
+  (versionCode is made from it) and so does the release workflow.
+- **To release**: `make bump V=next` (or `V=x.y.z`) writes `VERSION` and a WHAT'S NEW draft for Android
+  (`scripts/bump_version.py`); trim the draft, merge it as `chore: version x.y.z`, then run **Release (Windows, Linux,
+  Android)** (`release-all.yml`, Actions > Run workflow on main, or `make release`). It builds the zips
+  (`desktop-release.yml`) and the signed APK (`release.yml`, environment `release`) and publishes
+  `ropeaway-vX.Y.Z` (zips, a pre-release) and `android-vX.Y.Z` (APK, a full release) only when every platform built.
+  A cloud session can dispatch it: `gh api -X POST repos/Ropeaway/ropeaway/actions/workflows/release-all.yml/dispatches
+  -f ref=main`.
+- A new version must be higher than every `ropeaway-v` and `android-v` tag. Versions started again at 0.1.0 with the
+  name; the desktop updater treats any `ropeaway-v` as newer than every `desktop-v`. `desktop-release.yml` run by hand
+  with `bridge: true` cuts the one last `desktop-v` release (built with `-DPOCKET_LEGACY_LINE=ON`, packaged `--legacy
+  --updater-copy`) that moves PokeDaisy-named installs over; run by hand without it, it refuses.
+- **By hand** (Actions down): build the Windows zip (`python linux/windows/package.py --melonds --version X --dll-dir
+  <SDL2 bin> <exe> <out>`), the Linux zip under WSL (`linux/package.py --melonds ...`) and the APK (`make release-apk`)
+  from the same commit and the same `VERSION`, write a `SHA256SUMS` and the notes, then `gh release create
+  ropeaway-vX.Y.Z --repo Ropeaway/ropeaway --target <full commit SHA> --prerelease` and `android-vX.Y.Z` the same way
+  (not a pre-release: the app's updater skips those). Always pass the **full** SHA.
+- Android details (app id `com.ropeaway.app`; the Kotlin package stays `com.pokedaisy.app`, the owner's signing key):
+  `docs/RELEASING.md`.
 
 ## The manual (`docs/manual/`)
 

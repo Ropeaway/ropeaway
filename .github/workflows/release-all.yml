@@ -1,0 +1,115 @@
+# ONE VERSION: Ropeaway's Windows / Linux program and its Android app share one version number and go out
+# together, from the same commit of main (the owner's rule, 2026-12-12). The number lives in the repo's VERSION
+# file, which app/build.gradle.kts and this workflow both read; `make bump V=x.y.z` (or scripts/bump_version.py)
+# sets it with the Android WHAT'S NEW notes, in a "chore: version x.y.z" PR. Then run this on main.
+#
+#   plan     VERSION is new: higher than every ropeaway-v / android-v / desktop-v-era Ropeaway tag, neither tag
+#            exists yet, and WHAT'S NEW has its notes
+#   desktop  desktop-release.yml: Windows + Linux zips, tested (ctest) on both
+#   android  release.yml: CI (or the same files' CI already passed), ROM tests if a ROM runner is on, signed APK
+#   publish  only when all of them built: ropeaway-v<version> (zips, SHA256SUMS) and android-v<version> (APK), one
+#            right after the other, with the same notes. Nothing goes out unless every platform built.
+#
+# The desktop release stays a pre-release (its updater reads those); the Android one is a full release, which is
+# what the app's updater offers (it skips pre-releases). A version with a suffix (0.5.0-rc.1) makes both
+# pre-releases: the Android updater then skips it, so use that for test builds.
+name: Release (Windows, Linux, Android)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-all
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+      prerelease: ${{ steps.v.outputs.prerelease }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          fetch-depth: 0
+      - id: v
+        run: |
+          if [ "${GITHUB_REF}" != refs/heads/main ]; then
+            echo "::error::release from main only (this run is on ${GITHUB_REF})"; exit 1
+          fi
+          version="$(tr -d '[:space:]' < VERSION)"
+          if ! [[ "${version}" =~ ^[0-9]+\.[0-9]+\.[0-9]+(\.[0-9]+)?(-[0-9A-Za-z.]+)?$ ]]; then
+            echo "::error::VERSION holds '${version}', not x.y.z"; exit 1
+          fi
+          for t in "ropeaway-v${version}" "android-v${version}"; do
+            if git rev-parse -q --verify "refs/tags/${t}" >/dev/null; then
+              echo "::error::${t} is already released: set the next version first (make bump V=..., in a PR)"; exit 1
+            fi
+          done
+          # Higher than anything either app already shipped, so both updaters see it as new.
+          newest="$(git tag --list 'ropeaway-v*' 'android-v*' | sed -E 's/^(ropeaway|android)-v//' | sort -V | tail -1)"
+          if [ -n "${newest}" ] && [ "$(printf '%s\n%s\n' "${newest}" "${version}" | sort -V | tail -1)" != "${version}" ]; then
+            echo "::error::VERSION ${version} isn't higher than ${newest}, the newest release of either app"; exit 1
+          fi
+          if ! grep -q "\"${version%%-*}\"" app/src/main/kotlin/com/pokedaisy/app/companion/WhatsNew.kt; then
+            echo "::error::WhatsNew.kt has no notes for ${version} (make bump writes them)"; exit 1
+          fi
+          echo "version=${version}" >> "$GITHUB_OUTPUT"
+          if [[ "${version}" == *-* ]]; then echo "prerelease=true" >> "$GITHUB_OUTPUT"; else echo "prerelease=false" >> "$GITHUB_OUTPUT"; fi
+          echo "Releasing ${version} for Windows, Linux and Android"
+
+  desktop:
+    needs: plan
+    uses: ./.github/workflows/desktop-release.yml
+    with:
+      version: ${{ needs.plan.outputs.version }}
+
+  android:
+    needs: plan
+    uses: ./.github/workflows/release.yml
+    permissions:
+      contents: read
+      actions: read
+    secrets: inherit
+    with:
+      version: ${{ needs.plan.outputs.version }}
+
+  publish:
+    needs: [plan, desktop, android]
+    if: ${{ !cancelled() && needs.desktop.result == 'success' && needs.android.result == 'success' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          path: dist
+      - name: Publish both releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.plan.outputs.version }}
+          PRERELEASE: ${{ needs.plan.outputs.prerelease }}
+        run: |
+          shopt -s nullglob
+          ls -R dist
+          zips=(dist/windows/*.zip dist/linux/*.zip)
+          apk="dist/android/Ropeaway-${VERSION}.apk"
+          test ${#zips[@]} -gt 0 || { echo "::error::no desktop zips"; exit 1; }
+          test -f "${apk}" || { echo "::error::no APK"; exit 1; }
+          (cd dist && sha256sum "${zips[@]#dist/}" "${apk#dist/}" | sed 's#  [a-z]*/#  #' > SHA256SUMS.txt)
+          cat dist/SHA256SUMS.txt
+          # The desktop's notes (feat / fix / perf since the last ropeaway-v) say which release holds the other app.
+          sed -e "s#The Android app of the same version is .*#The Windows and Linux zips of the same version are on the \`ropeaway-v${VERSION}\` release.#" \
+              -e '/^Download `Ropeaway-.*windows/d' -e '/linux-x86_64.zip` is the Linux build/d' \
+              dist/notes/notes.md > android-notes.md
+          printf '\nDownload `Ropeaway-%s.apk` on your Android device and open it to install or update. Installed Ropeaway apps also offer it themselves.\n' "${VERSION}" >> android-notes.md
+          gh release create "ropeaway-v${VERSION}" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "Ropeaway ${VERSION} (Windows, Linux)" --notes-file dist/notes/notes.md --prerelease \
+            "${zips[@]}" dist/SHA256SUMS.txt
+          flag=(); [ "${PRERELEASE}" = true ] && flag=(--prerelease)
+          gh release create "android-v${VERSION}" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "Ropeaway ${VERSION} (Android)" --notes-file android-notes.md "${flag[@]}" \
+            "${apk}" dist/SHA256SUMS.txt
