@@ -737,8 +737,15 @@ class Prefs(context: Context) {
         get() = p.getString("saves_dir_override", null)
         set(v) = p.edit().putString("saves_dir_override", v).apply()
 
+    /** Settings > FOLDERS > GAME SAVES > SAVES GO: a new save goes beside its game's ROM (`Game.gba` -> `Game.sav`,
+     * the way mGBA, melonDS and most emulators keep it), or in the saves folder ([savesDirOverride]). Beside by
+     * default, unless the player had already picked a saves folder. See [SavesLocation.saveFor]. */
+    var savesBesideGame: Boolean
+        get() = p.getBoolean("saves_beside_game", savesDirOverride.isNullOrBlank())
+        set(v) = p.edit().putBoolean("saves_beside_game", v).apply()
+
     /** More folders to look for a game's save in, after [savesDirOverride] (Settings > FOLDERS >
-     * ALSO LOOK IN; see [SavesLocation.saveFor]). New saves still go to the saves folder. */
+     * ALSO LOOK IN; see [SavesLocation.saveFor]). New saves still go where SAVES GO says. */
     var extraSaveDirs: List<String>
         get() = p.getString("extra_save_dirs", null)?.split('\n')?.filter { it.isNotBlank() }.orEmpty()
         set(v) = p.edit().putString("extra_save_dirs", v.distinct().joinToString("\n")).apply()

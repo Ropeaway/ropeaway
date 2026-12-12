@@ -340,6 +340,23 @@ static void test_restart(void) {
   assert(!pc_restart_asked(dir)); // taken away
 }
 
+/* SAVES IN THE GAME'S FOLDER: a companion game's own folder while it can be written, never with the setting off or
+ * for a game on its own RGSS player. */
+static void test_save_dir(void) {
+  struct pc_game_info info;
+  memset(&info, 0, sizeof info);
+  snprintf(info.dir, sizeof info.dir, ".");
+  info.companion = true;
+  char out[1400];
+  assert(pc_save_dir(&info, NULL, out, sizeof out) && !strcmp(out, "."));
+  assert(!pc_save_dir(&info, "0", out, sizeof out) && !out[0]);
+  info.companion = false;
+  assert(!pc_save_dir(&info, NULL, out, sizeof out));
+  info.companion = true;
+  snprintf(info.dir, sizeof info.dir, "./no-such-folder-here");
+  assert(!pc_save_dir(&info, NULL, out, sizeof out));
+}
+
 /* THE LEFT STICK as the arrow keys (Phoenix Rising): a deadzone, hysteresis at the rim and at the diagonal. */
 static void test_stick(void) {
   const unsigned U = 1u << PC_IN_UP, D = 1u << PC_IN_DOWN, L = 1u << PC_IN_LEFT, R = 1u << PC_IN_RIGHT;
@@ -438,6 +455,7 @@ int main(void) {
   test_lean();
   test_companion_log();
   test_restart();
+  test_save_dir();
   test_large_address();
   test_pad();
   test_swap_face();

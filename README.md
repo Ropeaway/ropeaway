@@ -328,8 +328,9 @@ PC fan games made with RPG Maker XP, VX or VX Ace (most on Pokemon Essentials) p
   and `GUIDE` in the game menu. They have no `MAP` (their maps are the game's own pictures), so the best tag is
   `PARTLY`. See [PC fan games](docs/manual/pc-fan-games.md).
 - **On Android (beta)** they play inside the app on mkxp-z, or on Susanoo (picked per game with a long press), which
-  adds a side panel with party, bag, dex and money for Essentials games. Saves stay in the app's storage for now, and
-  older games made for the original RPG Maker XP player may not start. None of the games below has been checked on
+  adds a side panel with party, bag, dex and money for Essentials games. They play from your own folder, and on mkxp-z a
+  game saves in its own folder beside `Game.ini`, so a folder synced with your PC shares the save (Susanoo keeps its
+  saves inside the app for now). Older games made for the original RPG Maker XP player may not start. None of the games below has been checked on
   Android yet.
 
 | Game | Built on | Windows | Android | Checked on Windows |
@@ -491,6 +492,14 @@ Every change, one line each (a pull request that changes what the fork adds upda
 - **`SPOILERS` on Android** (`SETTINGS` > `COMPANION`, per game): on `HIDE` the Pokédex, `EVOLUTIONS`, `NEXT BOSS` and
   `HERE` keep to what the game has shown you, with `SHOW IT` to open an entry, as on the desktop (upstream PokeDaisy
   1.7's `Spoilers.kt`, without its first-start question).
+- **Saves beside the game on Android** (`FOLDERS` > `GAME SAVES` > `SAVES GO`, and setup's `GAME SAVES` step): a new GBA,
+  Game Boy or DS save goes next to its ROM with the same name by default, like the desktop host and most emulators, so
+  every device on the same synced ROMs folder shares one save; `SAVES FOLDER` keeps them in one folder instead. Saves the
+  app kept in its own folder move beside their game when it next starts (copied and read back, the old copy kept).
+- **PC fan games save in their own folder** on the desktop host: the companion answers `System.data_directory` (v19+)
+  and `RTP.getSaveFolder` (older Essentials) with the game's folder, so a folder synced with a phone plays one save on
+  both; the first play copies the saves from `AppData` / `Saved Games` over (kept there as they were) while the folder
+  has none. Off with `POCKET_PC_GAME_SAVES=0`, and for a folder that can't be written.
 - **Fan games from your own folder on Android** (FAN GAMES > `Play from a folder`): a folder of the player's own (a
   game, or a folder of games two levels deep, synced with a PC if they like) is played in place instead of copied into
   the app, and every mkxp-z game saves in its own folder (`System.data_directory` answered with the game's folder): SDL
@@ -1027,7 +1036,7 @@ Every change, one line each (a pull request that changes what the fork adds upda
   A launch splash (the logo inside a rope ring that draws itself, red top and white bottom, in the APP THEME's
   colours; any input skips it, REDUCE MOTION holds it still) opens the game list. Ropeaway adds its own three looks from its logo: `STICKER` (cream and ink on sage, red focus, laid out like
   SHOWCASE), `HANDHELD` (purple shell round green screen windows, laid out like RETRO) and `NIGHT TRAIL` (dim warm
-  near black for a dark room, the same in light and dark). `GET STARTED` opens with `PICK A LOOK` to choose one. With one of them the game list opens on `HOME`, drawn at the screen's own resolution in the look's own font (Fredoka, Pixelify Sans or Outfit): the game you're on in a large card with its tags, save, rope meter, three save slots and one row of buttons (`Play`, `Edit save`, `Box art`, `Back up`), over shelves of box art (`Keep playing`, `Favorites`, one a console). The game menu becomes a side sheet in the same look: `Resume`, `Party`, `Save state` and `Load state` tiles (with the state's age), then `Switch game`, `Fast-forward`, `Full screen`, `Achievements`, `About Ropeaway` and `Back to games`, and its questions ask on a small card with `Cancel` picked.
+  near black for a dark room, the same in light and dark). `GET STARTED` opens with `PICK A LOOK` to choose one. With one of them the game list opens on `HOME`, drawn at the screen's own resolution in the look's own font (Fredoka, Pixelify Sans or Outfit): the game you're on in a large card with its tags, save, rope meter, three save slots and one row of buttons (`Play`, `Edit save`, `Box art`, `Back up`), over shelves of box art (`Keep playing`, `Favorites`, one a console). The game menu becomes a side sheet in the same look: `Resume`, `Party`, `Save state` and `Load state` tiles (with the state's age), then `Switch game`, `Fast-forward`, `Full screen`, `Achievements`, `About Ropeaway` and `Back to games`, and its questions ask on a small card with `Cancel` picked. `SETTINGS` becomes two panes in the same look: the groups down the left, the picked group's settings with their values on the right, `L` / `R` to jump a group, and its pick-lists in the look too.
   `LIBRARY VIEW` (`SETTINGS` > `SCREEN`, or `SELECT` on the game list) lays the games out as `SHELF`, `GRID` or `LIST`
   whatever the APP THEME, in the theme's colours.
 - **VIEW** on the desktop host (`SETTINGS` > `SCREEN`, in the game list and the companion): `RETRO` keeps the pixel
