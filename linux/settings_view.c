@@ -14,7 +14,7 @@ static const char *const KEEP[] = {"DS",  "GBA", "GB",  "GBC", "TV",  "UI",  "FF
                                    "HP",  "EXP", "ID",  "B",   "X",   "Y",   "L",   "R",   "LB",  "RB",  "LT",
                                    "RT",  "USB", "CRT", "LCD", "HDR", "SELECT", "START", "IPS", "OK",  "SGB", "GBP",
                                    "MGBA", "SDL", "VRR", "FPS", "BIOS", "RTC", "IV",  "IVS", "EV",  "EVS", "NPC",
-                                   "MP3", "OGG", "API", "URL", "AI",  "XL",  "XP",  "RPG", "EU",  "US",  "JP",  "D-PAD",
+                                   "MP3", "OGG", "API", "URL", "AI",  "XL",  "XP",  "RPG", "EU",  "US",  "JP",  "D-PAD", "OLED", "VBA", "SP",
                                    "PS",  "XBOX", NULL};
 
 static bool kept(const char *w, size_t n) {
@@ -57,6 +57,8 @@ void settings_view_case(char *s, bool words) {
                          at[-1] == 'd' || at[-1] == 'P' || at[-1] == 'p'))
       memcpy(at, NAMES[k][1], strlen(NAMES[k][1]));
   }
+  for (char *at = strstr(s, "ropeaway"); at; at = strstr(at + 1, "ropeaway")) // the app's own name
+    *at = 'R';
 }
 
 /* ---------- a row of the pd_menu, taken apart ---------- */
@@ -143,6 +145,15 @@ static uint32_t mix(uint32_t a, uint32_t b, float t) {
   int r = (int)((a >> 16 & 255) * (1 - t) + (b >> 16 & 255) * t), g = (int)((a >> 8 & 255) * (1 - t) + (b >> 8 & 255) * t),
       bl = (int)((a & 255) * (1 - t) + (b & 255) * t);
   return (uint32_t)(r << 16 | g << 8 | bl);
+}
+
+/* Text straight on the page (the title, the groups, the foot): the cards' ink, unless the page is dark and so is the
+ * ink (STICKER in DARK MODE), where the cards' cream reads instead. */
+static float luma(uint32_t c) { return (0.299f * (c >> 16 & 255) + 0.587f * (c >> 8 & 255) + 0.114f * (c & 255)) / 255; }
+static uint32_t page_ink(const struct uk_look *l) {
+  if (l->panel)
+    return l->ink; // HANDHELD: on the LCD panel
+  return luma(l->page) < 0.35f && luma(l->ink) < 0.35f ? l->card : l->ink;
 }
 
 static void page_fill(SDL_Renderer *r, const struct uk_look *l, int ow, int oh) {
@@ -292,7 +303,7 @@ void settings_view_draw(struct ukit *u, const struct uk_look *l, int ow, int oh,
   if (v->cased)
     v->cased(title, false);
   float tpx = 1.55f * em;
-  uk_text(u, l->face, true, tpx, x, y, l->ink, title, w);
+  uk_text(u, l->face, true, tpx, x, y, page_ink(l), title, w);
   y += tpx * 1.25f + 0.5f * em;
 
   int groups[64], groupN = 0;
@@ -301,6 +312,15 @@ void settings_view_draw(struct ukit *u, const struct uk_look *l, int ow, int oh,
     if (is_group(m, i))
       groups[groupN++] = i;
   bool two = groupN >= 2;
+  if (!two && m->hint && *m->hint) { // one pane (GET STARTED's pages): the page's line under its title, readable
+    char hint[256];
+    snprintf(hint, sizeof hint, "%s", m->hint);
+    if (v->cased)
+      v->cased(hint, false);
+    float hpx = 0.95f * em;
+    int lines = uk_text_wrap(u, l->face, false, hpx, x, y, w, hpx * 1.3f, 2, page_ink(l), hint);
+    y += (lines > 0 ? lines : 1) * hpx * 1.3f + 0.5f * em;
+  }
   int selGroup = m->count ? group_of(m, m->selected) : -1;
   bool listFocus = m->focus == PD_MENU_FOCUS_LIST;
   float rowH = 2.35f * em, gap = 0.9f * em;
@@ -337,7 +357,7 @@ void settings_view_draw(struct ukit *u, const struct uk_look *l, int ow, int oh,
         picked_fill(r, l, em, x, gy, gw, gh, rad, &text);
         uk_text(u, l->face, true, gpx, x + 0.9f * em, gy + (gh - gpx * 1.15f) / 2, text, name, gw - 1.8f * em);
       } else
-        uk_text_alpha(u, l->face, true, gpx, x + 0.9f * em, gy + (gh - gpx * 1.15f) / 2, l->ink, 200, name,
+        uk_text_alpha(u, l->face, true, gpx, x + 0.9f * em, gy + (gh - gpx * 1.15f) / 2, page_ink(l), 200, name,
                       gw - 1.8f * em);
       int to = first_pickable_after(m, g);
       if (to >= 0)
@@ -352,6 +372,8 @@ void settings_view_draw(struct ukit *u, const struct uk_look *l, int ow, int oh,
   }
   // The right pane: a card of rows.
   float cardY = y, cardH = bottom - y - 0.2f * em;
+  if (!two && m->count * rowH + 1.4f * em < cardH) // a short page (GET STARTED's): the card hugs its rows
+    cardH = m->count * rowH + 1.4f * em;
   uint32_t cardFill = l->panel ? l->panel : l->card;
   uk_card(r, l, em, paneX, cardY, paneW, cardH, l->radius * em, cardFill, !l->panel);
   float ix = paneX + 0.7f * em, iw = paneW - 1.4f * em, iy = cardY + 0.7f * em;
@@ -410,13 +432,13 @@ void settings_view_draw(struct ukit *u, const struct uk_look *l, int ow, int oh,
   snprintf(keys, sizeof keys, "%s", two ? "A Choose · B Back · L / R Group" : "A Choose · B Back");
   float fpx = 0.75f * em, fy = oh - footH + (footH - fpx * 1.15f) / 2;
   float kw = uk_text_width(u, l->face, false, fpx, keys);
-  uk_text_alpha(u, l->face, false, fpx, ow - pad - kw, fy, l->panel ? l->onBar : l->ink, 170, keys, 0);
-  if (m->hint && *m->hint) {
+  uk_text_alpha(u, l->face, false, fpx, ow - pad - kw, fy, l->panel ? l->onBar : page_ink(l), 170, keys, 0);
+  if (two && m->hint && *m->hint) {
     char hint[256];
     snprintf(hint, sizeof hint, "%s", m->hint);
     if (v->cased)
       v->cased(hint, false);
-    uk_text_alpha(u, l->face, false, fpx, pad, fy, l->panel ? l->onBar : l->ink, 170, hint, ow - 3 * pad - kw);
+    uk_text_alpha(u, l->face, false, fpx, pad, fy, l->panel ? l->onBar : page_ink(l), 170, hint, ow - 3 * pad - kw);
   }
 }
 
