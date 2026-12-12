@@ -27,6 +27,8 @@ struct game_sheet {
   // A question over the sheet: its words, its two answers, which is picked (0 / 1). NULL: none.
   const char *ask;
   int askSelected;
+  const char *detail;    // a line under the question ("" / NULL: none)
+  const char *answer[2]; // the two answers (NULL: Cancel, Yes); the second is the accent, on the right
   // Out (filled by game_sheet_draw): where things were drawn, for taps. kind 0 an item (a = SHEET_*), 1 an answer.
   struct {
     SDL_FRect r;
@@ -37,6 +39,13 @@ struct game_sheet {
 
 /* Draws the sheet over what's on the renderer (the game), into an OW x OH output. */
 void game_sheet_draw(struct ukit *u, const struct uk_look *l, int ow, int oh, struct game_sheet *s);
+/* Only the question (ASK, DETAIL, ANSWER), a card in the middle of the screen over the dimmed game: the questions
+ * asked before the GAME menu was ever opened (continue where you left off?), HINT along the foot. */
+void game_sheet_question(struct ukit *u, const struct uk_look *l, int ow, int oh, struct game_sheet *s,
+                         const char *hint);
+/* ABOUT in the look: LOGO, NAME, the CREDIT (pass it in capitals), URL and FOOT, on a card over the dimmed game. */
+void game_sheet_about(struct ukit *u, const struct uk_look *l, int ow, int oh, SDL_Texture *logo, const char *name,
+                      const char *credit, const char *url, const char *foot);
 /* The item after SEL going DX across / DY down (tiles two a row, then the list). */
 int game_sheet_move(int sel, int dx, int dy);
 /* What a tap at (X, Y) hit: an item (*KIND 0) or an answer (*KIND 1), or -1. */

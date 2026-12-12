@@ -109,8 +109,11 @@ as a sheet over the paused game, drawn sharp in the look's own font.
 Move with the D-pad, press `A` to choose and `B` to go back to the game.
 Saving over a state, loading one and going back to your games ask first on a
 small card in the sheet, with `Cancel` picked so a stray press changes
-nothing. With a mouse or a touch screen, click a tile or a row. The older looks
-keep their pixel menu.
+nothing. With a mouse or a touch screen, click a tile or a row. `About Ropeaway`
+opens a card with the logo and the credits, `Achievements` and `Switch game`
+open a page drawn like `SETTINGS`, and the `Continue where you left off?`
+question when a game opens is a card too, with `Continue` picked. The older
+looks keep their pixel menu.
 
 ## Settings in the new looks
 
