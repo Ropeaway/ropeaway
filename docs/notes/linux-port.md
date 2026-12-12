@@ -57,7 +57,9 @@ piece screen such as BAG / PARTY: `pageSeen`) gets the DSL_SIDE spread (`battleS
 (HGSS) finds the X menu and save YES / NO by colour dots (`DsPieceScreen::dots`, ±20 a channel; the MENU panel on the
 overworld without a cursor must not match) outside battles, and `ds_pieces_overlay` puts each piece at its
 `DsPiecePlace` (base pixels, `right` measured from the window's right edge) with no band; `stripGame` / `pieceLayGame`
-say which game's screens the strip and the laid pieces are.
+say which game's screens the strip and the laid pieces are. The choosing spread waits 60 frames (`choiceOn`; HGSS draws its buttons ~35 frames after the
+battle starts asking) and a page 2 (`pageOn`); EXPAND's wide view is off in the spread (it cropped HGSS at 1280x800 and
+left the pair off-centre at 1920x1080).
 **DS EXPAND on the desktop (2026-11-12)**: melonDS's `DsCore` runs the app's `pk_nds_wide.cpp` (built through
 `linux/melonds/pk_nds_wide_host.cpp`: on Windows melonDS's headers pull in `<windows.h>`, whose `near` / `far` macros and
 wingdi's `Polygon()` break that file, so the wrapper reads the headers first, drops the macros, and the file gets `NOGDI`).

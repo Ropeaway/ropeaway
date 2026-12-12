@@ -954,7 +954,7 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
   int touchOn=0,touchOff=0;bool touchWanted=false;
   // ONE SCREEN's battle strip (touch_pieces.h): the command or move screen showing on the touch screen, once seen two
   // frames running, and gone after three without it.
-  int stripScreen=-1,stripSeen=-1,stripOn=0,stripOff=0;bool pageSeen=false;
+  int stripScreen=-1,stripSeen=-1,stripOn=0,stripOff=0;bool pageSeen=false;int pageOn=0,choiceOn=0;
   // TOUCH IN WING's pop out: a tap on the wing's TOUCH SCREEN card grows the touch screen over the dimmed game (the
   // game keeps running), where taps press it; a tap outside it, or B, puts it back. Neither of those taps reaches the
   // game or the wing. popAnim runs 0 (in the wing) to 1 (popped out).
@@ -1233,13 +1233,19 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
         if(stripOn==1)stripGame=seenGame;
         if(stripOn>=2)stripScreen=seen;
       }else{stripOn=0;stripSeen=-1;if(++stripOff>=3)stripScreen=-1;}
+      // A battle's strip ends with the battle, not three frames later.
+      if(field && !inBattle && stripGame==pieceGame)stripScreen=-1;
+      pageOn=pageSeen?pageOn+1:0;
       if(stripScreen>=0 && !bottom && overrideScreen<0){layout=DSL_ONE;view.bottom=false;}
     }
     const bool stripShown=stripScreen>=0 && layout==DSL_ONE && !view.bottom;
     // ONE SCREEN in a battle with no strip to show (the battle's bag or party, or a choice whose buttons the strip
     // doesn't know): both screens side by side, so the touch screen is never hidden while the game waits on it.
+    // A choice waits about a second for its strip first: the touch screen draws its buttons a little after the battle
+    // starts asking, and the switch from commands to moves takes a few frames.
+    choiceOn=inBattle && choosing && !stripShown?choiceOn+1:0;
     const bool battleSpread=(*lay)==DSL_ONE && !pop.win && !stripShown && !view.bottom && !bottom && overrideScreen<0 &&
-                            ((inBattle && choosing) || pageSeen);
+                            (choiceOn>=60 || pageOn>=2);
     if(battleSpread)layout=DSL_ONE;
     // TOUCH WINDOW: the touch screen is in its own window, so this one shows the top screen (in WINGS' wings or alone).
     if(pop.win){layout=(*lay)==DSL_WINGS?DSL_WINGS:DSL_ONE;view.bottom=false;}
@@ -1513,7 +1519,8 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
       }
       // EXPAND's room: the window, less the side the touch screen sits on when it's beside the game.
       bool wideShown=false;
-      if(expand && !view.bottom && !paused){
+      // Not in the spread: both screens stay whole, level and centred.
+      if(expand && !view.bottom && !paused && !spread){
         SDL_Rect area{0,0,ow,oh};
         const DsBox &g=place.top,&t=place.touch;
         if(t.shown() && !place.touchFloats && !place.inset){
