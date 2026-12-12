@@ -1,9 +1,9 @@
 ---
 title: PC fan games
-summary: Play PC fan games made with RPG Maker inside Ropeaway on Windows, full screen, with your party and the battle in the wings.
+summary: Play PC fan games made with RPG Maker inside Ropeaway on Windows, full screen, with your party and the battle in the wings, and on Android (beta).
 section: start
 order: 92
-keywords: [pc, fan game, bag, dex, guide, wild, items, pokedex, left stick, analog stick, thumbstick, button layout, alt tab, control hints, keyboard, language, english, spanish, idioma, fan games, rpg maker, rpg maker xp, essentials, mkxp, mkxp-z, game.exe, game.ini, restart, vsync, skips rows, cursor jumps, lag, input lag, latency, reborn, tectonic, fire ash, insurgence, phoenix rising, rejuvenation, desolation, awakening, bushido, empire, eon guardians, wing room, wide view, wide, zoom, camera, pan, xbrz, play time, fast forward, instant text, controller, full screen, pc game, windows]
+keywords: [android, phone, tablet, joiplay, touch buttons, pc, fan game, bag, dex, guide, wild, items, pokedex, left stick, analog stick, thumbstick, button layout, alt tab, control hints, keyboard, language, english, spanish, idioma, fan games, rpg maker, rpg maker xp, essentials, mkxp, mkxp-z, game.exe, game.ini, restart, vsync, skips rows, cursor jumps, lag, input lag, latency, reborn, tectonic, fire ash, insurgence, phoenix rising, rejuvenation, desolation, awakening, bushido, empire, eon guardians, wing room, wide view, wide, zoom, camera, pan, xbrz, play time, fast forward, instant text, controller, full screen, pc game, windows]
 ---
 
 On Windows, Ropeaway plays PC fan games made with RPG Maker (most of them are
@@ -287,6 +287,31 @@ after it starts is followed too).
 
 A game in a folder whose name has an accented letter in it plays too: Ropeaway gives the game a plain path to its folder (a Windows junction
 in `DATA\pc\links`) without moving anything.
+
+## On Android (beta)
+
+The Android app plays RPG Maker fan games too, with the same player program
+(mkxp-z) built into the app. It's a first version: the game plays, but the
+companion (party, battle, `BAG`, `DEX`, `GUIDE`) isn't there yet.
+
+1. Copy the game's folder to your phone, the way it unzipped (or keep the
+   folder Syncthing copies from your PC).
+2. In the library, open `TOOLS`, then `FAN GAMES`.
+3. Add the folder that holds your games, or import a game from a folder or a
+   `.zip`. Each game gets a tile; tap it to play.
+
+The game runs full screen in landscape, in a part of the app of its own, so a
+game that stops never closes Ropeaway. Touch buttons sit over the game, and you
+can move and resize them. A controller works as soon as it's connected.
+
+For now on Android:
+
+- The game keeps its saves in the app's own storage, not beside the game as on
+  Windows, so a save doesn't move between your PC and your phone yet.
+- Games made for the original RPG Maker XP player (older Essentials) may not
+  start.
+- If a game's `Game.ini` is broken, the app writes a fixed one into the game's
+  folder and keeps the old one as `Game.ini.orig`.
 
 ## When something goes wrong
 

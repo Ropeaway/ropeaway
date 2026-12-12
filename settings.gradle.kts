@@ -15,3 +15,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "PokeDaisy"
 include(":app")
+include(":fangame")
