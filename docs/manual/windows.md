@@ -76,6 +76,22 @@ goes back down to the shelves, then leaves. With a mouse or a touch screen,
 click a cover to pick it and click it again to play, or click a button or a
 slot card. `SELECT`, or `Grid` at the top, switches to `GRID`.
 
+### Grid and List
+
+`Grid` and `List` at the top (or `SELECT`, round from `Shelves`) show the same
+games another way, drawn in the same look:
+
+- **`Grid`**: every game as a cover with its name, console and kind under it,
+  your collections (`All`, each console, `ROM hacks`...) down the left. Move
+  with the D-pad, `LB` / `RB` change the collection.
+- **`List`**: your games in a tight list, each with a small cover, its name and
+  tags; the game you're on is in a card on the right, with what it is, its
+  save, its three save slots and the same `Play slot N`, `Edit save`, `Box art`
+  and `Back up` buttons. Right from the list reaches the buttons, left from
+  `Play` goes back.
+
+The view you pick is kept (it's `LIBRARY VIEW` in `SETTINGS` > `SCREEN`).
+
 ## The game menu
 
 With one of Ropeaway's own looks, the game menu (`SELECT` and `START` held

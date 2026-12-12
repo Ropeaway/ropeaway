@@ -16500,6 +16500,12 @@ static void home_build(struct home_state *h, struct library *l) {
         sh = m->shelfCount;
         break;
       }
+  // GRID / LIST: the same game in focus, wherever the list put it.
+  for (int i = 0; i < l->count && *keepPath; i++)
+    if (!strcmp(l->games.paths[i], keepPath)) {
+      m->pick = i;
+      break;
+    }
   m->hero = home_focused_game(m);
   m->empty = l->count ? NULL
              : l->search[0] ? "No game has those words in its name. B clears the search."
@@ -16590,7 +16596,7 @@ static void home_hero(struct home_state *h, struct library *l) {
     }
   }
 }
-/* HOME shows when the look is one of the three new ones and LIBRARY VIEW is the look's own or SHELF. */
+/* HOME shows when the look is one of the three new ones, in LIBRARY VIEW's layout (home_view). */
 static bool home_on(const struct game_grid *g) {
   char ini[1100];
   static Uint32 readAt;
@@ -16603,8 +16609,9 @@ static bool home_on(const struct game_grid *g) {
     theme = st.appTheme, dark = st.darkMode;
     readAt = SDL_GetTicks() | 1;
   }
-  // LIBRARY VIEW: the look's own (HOME) or SHELF; GRID and LIST keep the game grid's.
-  if (!uk_look_is_new(theme) || (g->layout >= 0 && g->layout != APP_LAYOUT_SHELF))
+  // Every LIBRARY VIEW in a new look: SHELF as HOME's shelves, GRID and LIST as its grid and list.
+  (void)g;
+  if (!uk_look_is_new(theme))
     return false;
   uk_look_for(theme, dark, &homeLook);
   return true;
@@ -16615,6 +16622,33 @@ static bool home_frame(struct home_state *h) {
   bool quit = menu_frame();
   homeShown = NULL;
   return quit;
+}
+/* COLLECTIONS for HOME's grid and list, in sentence case ("ALL 28" "All 28", "GBA 12" kept). */
+static void home_tabs(struct home_model *m, const struct game_grid *grid) {
+  static char words[GAME_GRID_TABS_MAX][48];
+  static const char *ptrs[GAME_GRID_TABS_MAX];
+  int n = grid->tabCount < GAME_GRID_TABS_MAX ? grid->tabCount : GAME_GRID_TABS_MAX;
+  for (int i = 0; i < n; i++) {
+    snprintf(words[i], sizeof words[i], "%s", grid->tabs[i]);
+    settings_view_case(words[i], false);
+    ptrs[i] = words[i];
+  }
+  m->tabs = n > 1 ? ptrs : NULL;
+  m->tabCount = n, m->tab = grid->tabSelected;
+}
+/* LIBRARY VIEW set to VIEW (1 SHELF, 2 GRID, 3 LIST), saved at once, with a notice. */
+static void library_view_set(struct game_grid *grid, int view) {
+  char ini[1100];
+  snprintf(ini, sizeof ini, "%s/settings.ini", root);
+  struct pd_settings vs;
+  pd_settings_load(&vs, ini);
+  vs.libraryView = view;
+  pd_settings_save(&vs, ini);
+  grid->layout = library_view_layout(view);
+  grid->follow = true;
+  char line[48];
+  snprintf(line, sizeof line, "View: %s", LIBRARY_VIEW_NAMES[view]);
+  notice(line);
 }
 /* HOME's input: the pad, keys, taps, the wheel and a right click. Sets PLAY / BAR / OPTIONS as the game grid would;
  * EDIT SAVE, BOX ART, BACK UP and a slot card's SAVE SLOTS are done here. The buttons it used are taken out of
@@ -16642,7 +16676,14 @@ static void home_input(struct home_state *h, struct library *l, int *play, int *
       m->focus = HOME_FOCUS_SHELF, m->shelf = t->a, m->index = t->b;
       if (again) // a second tap on the focused cover plays it
         act = 0, actOn = HOME_FOCUS_SHELF;
-    } else if (t->kind == HOME_HIT_BAR)
+    } else if (t->kind == HOME_HIT_PICK) {
+      bool again = m->focus == HOME_FOCUS_SHELF && m->pick == t->a;
+      m->focus = HOME_FOCUS_SHELF, m->pick = t->a;
+      if (again) // a second tap on the game in focus plays it
+        act = 0, actOn = HOME_FOCUS_SHELF;
+    } else if (t->kind == HOME_HIT_TAB)
+      l->grid.tappedTab = t->a;
+    else if (t->kind == HOME_HIT_BAR)
       act = t->a, actOn = HOME_FOCUS_BAR, m->focus = HOME_FOCUS_BAR, m->bar = t->a;
     else if (t->kind == HOME_HIT_SLOT)
       act = t->a, actOn = HOME_FOCUS_SLOTS, m->focus = HOME_FOCUS_SLOTS, m->slot = t->a;
@@ -16650,8 +16691,8 @@ static void home_input(struct home_state *h, struct library *l, int *play, int *
       *bar = GRID_BAR_SEARCH;
     else if (t->kind == HOME_HIT_SETTINGS)
       *bar = GRID_BAR_SETTINGS;
-    else if (t->kind == HOME_HIT_VIEW && t->a != 0) // GRID or LIST: LIBRARY VIEW, as SELECT sets it
-      pressed |= 1u << SELECT;
+    else if (t->kind == HOME_HIT_VIEW && t->a != m->view) // LIBRARY VIEW: SHELF, GRID or LIST, saved at once
+      library_view_set(&l->grid, t->a + 1);
   }
   tapCount = 0;
   if (rightClicked) {
@@ -16659,6 +16700,10 @@ static void home_input(struct home_state *h, struct library *l, int *play, int *
     const struct home_hit *t = home_hit_at(m, (float)rightClickX, (float)rightClickY);
     if (t && t->kind == HOME_HIT_GAME) {
       m->focus = HOME_FOCUS_SHELF, m->shelf = t->a, m->index = t->b;
+      *options = home_focused_game(m);
+    }
+    if (t && t->kind == HOME_HIT_PICK) {
+      m->focus = HOME_FOCUS_SHELF, m->pick = t->a;
       *options = home_focused_game(m);
     }
   }
@@ -16743,6 +16788,17 @@ static void library_screen(void) {
       pd_fill(&canvas, 0, 0, canvasW, canvasH, homeLook.page);
       if (home.builtFrom != lib.items || home.builtCount != lib.count)
         home_build(&home, &lib);
+      // LIBRARY VIEW: SHELF (or the look's own) as the shelves, GRID and LIST as HOME's grid and list.
+      int view = grid->layout == APP_LAYOUT_GRID ? HOME_VIEW_GRID : grid->layout == APP_LAYOUT_LIST ? HOME_VIEW_LIST
+                                                                                                    : HOME_VIEW_SHELVES;
+      if (view != home.m.view) {
+        if (view != HOME_VIEW_SHELVES && home.m.hero >= 0)
+          home.m.pick = home.m.hero; // the game in focus stays in focus
+        home.m.view = view;
+        home.m.focus = HOME_FOCUS_SHELF;
+        home.m.first = 0;
+      }
+      home_tabs(&home.m, grid);
     } else
       game_grid_draw(grid, &canvas);
     if (update_prompt()) {
@@ -16844,19 +16900,12 @@ static void library_screen(void) {
       bar = GRID_BAR_SEARCH;
     if (down(SELECT)) {
       // LIBRARY VIEW: SHELF, GRID, LIST round (from the theme's own: the one after the layout it shows), saved at once.
-      int shown = homeOn ? APP_LAYOUT_SHELF : game_grid_layout(grid); // SHELF then GRID, GRID then LIST, LIST then SHELF
-      int view = shown == APP_LAYOUT_SHELF ? 2 : shown == APP_LAYOUT_GRID ? 3 : 1;
-      char ini[1100];
-      snprintf(ini, sizeof ini, "%s/settings.ini", root);
-      struct pd_settings vs;
-      pd_settings_load(&vs, ini);
-      vs.libraryView = view;
-      pd_settings_save(&vs, ini);
-      grid->layout = library_view_layout(view);
-      grid->follow = true;
-      char line[48];
-      snprintf(line, sizeof line, "View: %s", LIBRARY_VIEW_NAMES[view]);
-      notice(line);
+      // SHELF then GRID, GRID then LIST, LIST then SHELF
+      int shown = homeOn ? (home.m.view == HOME_VIEW_GRID   ? APP_LAYOUT_GRID
+                            : home.m.view == HOME_VIEW_LIST ? APP_LAYOUT_LIST
+                                                            : APP_LAYOUT_SHELF)
+                         : game_grid_layout(grid);
+      library_view_set(grid, shown == APP_LAYOUT_SHELF ? 2 : shown == APP_LAYOUT_GRID ? 3 : 1);
     }
     // COLLECTIONS: LB / RB step through the tabs (round), a tap picks one.
     int tab = -1;
@@ -17046,6 +17095,17 @@ static void library_screen(void) {
       pd_fill(&canvas, 0, 0, canvasW, canvasH, homeLook.page);
       if (home.builtFrom != lib.items || home.builtCount != lib.count)
         home_build(&home, &lib);
+      // LIBRARY VIEW: SHELF (or the look's own) as the shelves, GRID and LIST as HOME's grid and list.
+      int view = grid->layout == APP_LAYOUT_GRID ? HOME_VIEW_GRID : grid->layout == APP_LAYOUT_LIST ? HOME_VIEW_LIST
+                                                                                                    : HOME_VIEW_SHELVES;
+      if (view != home.m.view) {
+        if (view != HOME_VIEW_SHELVES && home.m.hero >= 0)
+          home.m.pick = home.m.hero; // the game in focus stays in focus
+        home.m.view = view;
+        home.m.focus = HOME_FOCUS_SHELF;
+        home.m.first = 0;
+      }
+      home_tabs(&home.m, grid);
       home_hero(&home, &lib);
       if (home_frame(&home))
         break;
