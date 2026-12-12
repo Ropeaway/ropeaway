@@ -307,13 +307,37 @@ static float play_bar(struct ukit *u, const struct uk_look *l, float em, float x
   return h;
 }
 
+/* Where the words about the game go beside the name and tags at LEVEL: their box (*SX, *SW), or false when
+ * there's no room for them there (they go under the tags instead, at level 0 only). */
+static bool about_beside(struct ukit *u, const struct uk_look *l, float em, float x, float w,
+                         const struct home_model *m, int level, float *sx, float *sw) {
+  if (!*m->about || m->hero < 0 || m->hero >= m->gameCount)
+    return false;
+  const struct home_game *g = &m->games[m->hero];
+  float pad = 1.1f * em, cw = (level ? 6.6f : 8.2f) * em, colX = x + pad + cw + 1.3f * em;
+  float colW = x + w - pad - colX, textW = colW < 36 * em ? colW : 36 * em;
+  float titleW = uk_text_width(u, l->face, true, 1.9f * em, g->title), tagsW = 0;
+  for (int i = 0; i < HOME_TAGS && g->tags[i]; i++) {
+    float tw = uk_text_width(u, l->face, true, 0.66f * em, g->tags[i]) + 0.66f * em * 1.1f;
+    if (tagsW + tw > textW)
+      break;
+    tagsW += tw + 0.25f * em;
+  }
+  float x0 = colX + (titleW > tagsW ? titleW : tagsW) + 2.2f * em, room = x + w - pad - x0;
+  if (room < 15 * em)
+    return false;
+  *sw = room > 22 * em ? 22 * em : room;
+  *sx = x + w - pad - *sw;
+  return true;
+}
+
 /* The hero's height at LEVEL: 0 all of it, 1 without the words about the game, 2 without the save's line and rope
  * too (a short window keeps a whole shelf in view). */
-static float hero_height(const struct home_model *m, float em, int level) {
+static float hero_height(const struct home_model *m, float em, int level, bool beside) {
   float pad = 1.1f * em, cw = (level ? 6.6f : 8.2f) * em, ch = cw * 4 / 3;
   float metaPx = 0.8f * em, titlePx = 1.9f * em, aboutPx = 0.88f * em;
   float hh = metaPx * 1.35f + titlePx * 1.15f + 1.15f * em;
-  if (*m->about && level < 1)
+  if (*m->about && !beside && level < 1)
     hh += 0.4f * em + 2 * aboutPx * 1.3f;
   if (level < 2) {
     if (*m->where)
@@ -335,7 +359,8 @@ static float hero(struct ukit *u, const struct uk_look *l, float em, float x, fl
   const struct home_game *g = &m->games[m->hero];
   float colX = x + pad + cw + 1.3f * em, colW = x + w - pad - colX, textW = colW < 36 * em ? colW : 36 * em;
   float metaPx = 0.8f * em, titlePx = 1.9f * em, aboutPx = 0.88f * em;
-  float h = hero_height(m, em, level);
+  float sx0, sw0;
+  float h = hero_height(m, em, level, about_beside(u, l, em, x, w, m, level, &sx0, &sw0));
   uk_card(r, l, em, x, y, w, h, l->radius * em, l->card, true);
   struct home_game shown = *g;
   if (!shown.art && m->art)
@@ -348,7 +373,11 @@ static float hero(struct ukit *u, const struct uk_look *l, float em, float x, fl
   cy += titlePx * 1.15f;
   tags_row(u, l, em, colX, cy + 0.1f * em, textW, g);
   cy += 1.15f * em;
-  if (*m->about && level < 1) {
+  float sideX = 0, sideW = 0;
+  bool beside = about_beside(u, l, em, x, w, m, level, &sideX, &sideW);
+  if (beside) // beside the name and tags, where the card is empty anyway
+    uk_text_wrap(u, l->face, false, aboutPx, sideX, y + pad, sideW, aboutPx * 1.3f, 4, l->muted, m->about);
+  if (*m->about && !beside && level < 1) {
     cy += 0.4f * em;
     uk_text_wrap(u, l->face, false, aboutPx, colX, cy, textW, aboutPx * 1.3f, 2, l->ink, m->about);
     cy += 2 * aboutPx * 1.3f;
@@ -456,7 +485,8 @@ void home_draw(struct ukit *u, const struct uk_look *l, int ow, int oh, struct h
     // As much of the hero as leaves room for a whole shelf of covers under it.
     float bottom = oh - foot - (l->panel ? 0.8f * em : 0), row = 1.05f * em * 1.5f + 4.5f * em * 4 / 3 + 1.2f * em;
     int level = 0;
-    while (level < 2 && y + hero_height(m, em, level) + 0.9f * em + row > bottom)
+    float sx0, sw0;
+    while (level < 2 && y + hero_height(m, em, level, about_beside(u, l, em, x, w, m, level, &sx0, &sw0)) + 0.9f * em + row > bottom)
       level++;
     y += hero(u, l, em, x, y, w, m, level) + 0.9f * em;
   }

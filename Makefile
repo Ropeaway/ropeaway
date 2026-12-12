@@ -66,6 +66,7 @@ check: ## Everything a PR must pass: unit tests, translations, game data, ui-pre
 	python3 scripts/check_translations.py
 	python3 scripts/gen_gamedata.py --check
 	python3 scripts/gen_nds_ports.py --check
+	python3 scripts/gen_game_info.py --check
 	python3 scripts/check_melonds_patch.py
 	python3 scripts/check_azahar_patch.py
 	$(MAKE) -C 3ds test-configs-gen
