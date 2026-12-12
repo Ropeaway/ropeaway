@@ -193,6 +193,7 @@ val SETTING_KEYWORDS: Map<String, String> = mapOf(
     "WILD PIN" to "wild pin pinned unpin pick choose target hunt hunting rare slot next encounter guaranteed grass cave surf surfing water rock smash fishing fish rod here wild list chain",
     "LEVEL CAP" to "level cap limit max maximum rule nuzlocke hardcore next boss gym leader over levelled overleveled orange",
     "SHINY ODDS" to "shiny shinies shiny odds shiny rate shiny hunting hunt shiny charm sparkle rare color colour chance",
+    "RECAP ON START" to "recap where was i summary reminder remind break come back return resume last played party badges next boss",
     "TIPS" to "tips hints help popup pop up feature discovery introduce new features suggestions what can it do",
     "WILD ENCOUNTERS" to "wild encounters encounter rate random battles grass caves repel no encounters fewer battles",
 )

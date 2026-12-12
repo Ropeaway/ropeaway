@@ -81,7 +81,7 @@ The options come in groups, the ones you change while playing first:
 - **SCREEN**: `ASPECT`, `HUD`, `DISPLAY OPTIONS` (a page with `STATUS BAR`, `SHADERS`, `OVERLAY` and `LIGHT COMPANION`), `THEME`, `DARK MODE`, `FPS / CPU` and, depending on your device, `BATTLE BUTTONS`, `COMPANION VIEW`, `COMPANION BUTTON`, `SWAP SCREENS` or `SINGLE SCREEN`. See [Screen and display](screen.md).
 - **COMPANION**: `BATTLE INFO`, `BATTLE HINTS`, `BATTLE VIEW`, `ONE-TAP MOVES`, `BATTLE STYLE`, `FOE IVS`, `BATTLE FOCUS`, `TAB BAR`, `CLICK SOUND` and `TWEAKS`.
 - **CONTROLS**: `GAME BUTTONS`, `HOTKEYS`, `QUICK MENU` and `TOUCH CONTROLS`. See [Controls](controls.md).
-- **APP**: `TIPS`, `LANGUAGE` and `HELP` (this manual).
+- **APP**: `TIPS`, `RECAP ON START`, `LANGUAGE` and `HELP` (this manual).
 
 Every option is explained in the [Settings reference](settings-reference.md). The top screen has its own Settings too, with more options and a search box.
 
@@ -157,6 +157,10 @@ One card doesn't wait the half hour: the first time you play a DS game on a one-
 - Leave it, and it goes by itself when its bar runs out. It may come back once, much later.
 
 A card only shows while you're walking around the field, never in a battle, a menu or a conversation. There are always at least 5 minutes of play between two cards, and a feature you already use never gets one. Turn them off with `TIPS` in the `APP` group, on either screen.
+
+### WHERE WAS I?
+
+`RECAP ON START` (in the `APP` group, on at first) reminds you where you were when you come back to a game after a break of an hour or more. The first time you're out walking, a `WHERE WAS I?` card over the game shows where you are, your play time, your badges, your party with their levels, and the next boss with its top level next to your best. Tap it or press any button to carry on, or wait eight seconds. A new game with no party yet gets no card. The Windows and Linux version has the same card, which also lists what's left to do in the area.
 
 ### LANGUAGE
 
