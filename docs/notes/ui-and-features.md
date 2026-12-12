@@ -1865,9 +1865,13 @@ wake (players saw every wake as the game restarting). HOME, another app or a clo
 always means a stopped engine: check `engine.running` (onNewIntent, onDestroy do).
 **Where a save is** (`SavesLocation.saveFor`, every save path goes through it): the game's own folder (library
 menu > SAVE FOLDER, `Prefs.romSaveDir`, by file name; setting it copies the current save over if the folder has
-none - never moves it), else the first of the saves folder and Settings > FOLDERS > ALSO LOOK IN (`Prefs.extraSaveDirs`)
-holding one - played and written where it is, so RetroArch's per-core folders keep their saves - else a new one in the
-saves folder. Only the folders themselves, never below (a user's synced RetroArch/saves pulled in Syncthing's
+none - never moves it), else the first of the ROM's own folder, the saves folder and Settings > FOLDERS > ALSO LOOK IN
+(`Prefs.extraSaveDirs`) holding one - played and written where it is, so RetroArch's per-core folders keep their saves - else a
+new one where SAVES GO says (`Prefs.savesBesideGame`, Ropeaway: beside the ROM by default, unless a saves folder was already
+picked; the ROM's folder goes first in `dirsFor` when beside, last otherwise, and only while writable or already holding the
+save). `moveBeside` (startGame, not on wake) moves a save from the app's own `saves/` beside its ROM once: copy + read-back, then
+the old file into `saves/moved-beside-the-game/` (never deleted; if that rename fails the new copy is removed), backups copied along.
+Saves in player-picked folders never move. Only the folders themselves, never below (a user's synced RetroArch/saves pulled in Syncthing's
 `.stversions` when FOLDERS listed recursively; that list now skips hidden folders). `SavesLocationTest` pins the order.
 **SAVE EDITOR / save editing** (was PC BOXES, renamed 2026-11-03; a game's library menu, `SaveEditorActivity`, `companion/data/save/`,
 docs/DEVELOPMENT.md's "PC BOXES"; on for everyone since 2026-11-01, its flag gone; the library's TOOLS has SAVE EDITOR (`EXTRA_PICK`: the game

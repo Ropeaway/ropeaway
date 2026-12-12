@@ -12,7 +12,12 @@ import java.util.Locale;
  */
 public class GameInfo
 {
-    public enum Source { INTERNAL, TRADITIONAL }
+    /** INTERNAL: copied into the app; TRADITIONAL: the mkxp-z folder; FOLDER: in a folder of the player's own, played in
+     *  place (Ropeaway). TRADITIONAL and FOLDER need All files access. */
+    public enum Source { INTERNAL, TRADITIONAL, FOLDER }
+
+    /** Played where it is on shared storage (needs All files access). */
+    public boolean onSharedStorage() { return source != Source.INTERNAL; }
 
     public final File dir;
     public final Source source;

@@ -326,7 +326,7 @@ class SettingsActivity : ComponentActivity() {
                     // The library's header in place of HOME's SETTINGS title, as on GAMES and TOOLS.
                     OptionTitleWindow(
                         // One button beside it: the name always fits (the games' header drops it on a phone held upright).
-                        "POKéDAISY",
+                        "ROPEAWAY",
                         nm,
                         leading = { com.pokedaisy.app.companion.ui.PixelArt(com.pokedaisy.app.companion.ui.LOGO_ROWS, com.pokedaisy.app.companion.ui.LOGO_PALETTE, Modifier.size(nm.lineHeight)) },
                     ) {
@@ -1212,7 +1212,7 @@ class SettingsActivity : ComponentActivity() {
                     skin.skin.system?.let { prefs.touchControlsStyle = prefs.touchControlsStyle.withSkin(it, skin.id) }
                 }
                 touchSkinUi.notice = when {
-                    added.isEmpty() -> tk("NOT A SKIN WE CAN USE") to tr("PokeDaisy reads Delta skins for GBA and Game Boy games: {0}", result.refused.joinToString("; "))
+                    added.isEmpty() -> tk("NOT A SKIN WE CAN USE") to tr("Ropeaway reads Delta skins for GBA and Game Boy games: {0}", result.refused.joinToString("; "))
                     added.size == 1 -> tk("SKIN ADDED") to tr("{0} is on for {1} games.", added.first().skin.name, tr(added.first().skin.system?.label ?: ""))
                     else -> tk("SKINS ADDED") to tr("{0} skins added. Pick one under SKINS.", added.size)
                 }
@@ -1258,7 +1258,7 @@ class SettingsActivity : ComponentActivity() {
         Column(Modifier.fillMaxSize()) {
             Hint(
                 tr(
-                    "A frame around the game. {0} and {1} are PokéDaisy's own. {2} adds yours: a RetroArch overlay (.cfg with its PNG), a .zip of them, or a PNG with a see-through screen.",
+                    "A frame around the game. {0} and {1} are Ropeaway's own. {2} adds yours: a RetroArch overlay (.cfg with its PNG), a .zip of them, or a PNG with a see-through screen.",
                     tr("DAISY"), tr("BEZEL"), tr("IMPORT FILE"),
                 ),
                 m, small,
@@ -1718,7 +1718,7 @@ class SettingsActivity : ComponentActivity() {
             }
         }
         Column(modifier = Modifier.fillMaxWidth()) {
-            Hint(tr("PokéDaisy and the software it carries, each under its own license."), m, small)
+            Hint(tr("Ropeaway and the software it carries, each under its own license."), m, small)
             OptionListWindow(m, Modifier.fillMaxWidth().weight(1f, fill = false)) {
                 androidx.compose.foundation.lazy.LazyColumn(
                     contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = m.u * 8, vertical = m.u * 4),
@@ -1800,7 +1800,7 @@ class SettingsActivity : ComponentActivity() {
         @Suppress("UNUSED_EXPRESSION") revision
         Column(modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
             Hint(
-                tr("ScreenScraper.fr has box art, screenshots, title screens, logos, videos and each game's story. With your free account, PokéDaisy fetches them once per game and keeps them on the device. Its box art comes first for library covers, and with two screens the launcher shows the game you're on, in full, on the other one."),
+                tr("ScreenScraper.fr has box art, screenshots, title screens, logos, videos and each game's story. With your free account, Ropeaway fetches them once per game and keeps them on the device. Its box art comes first for library covers, and with two screens the launcher shows the game you're on, in full, on the other one."),
                 m, small,
             )
             OptionListWindow(m, Modifier.fillMaxWidth()) {
@@ -1952,7 +1952,12 @@ class SettingsActivity : ComponentActivity() {
                 tk("ROMS FOLDERS"), if (roms.isEmpty()) tk("NONE") else roms.size.toString(), opensPage = true,
                 subtitle = "Where the library finds your games", labelBadge = com.pokedaisy.app.companion.NewFeatures.badge(com.pokedaisy.app.companion.NewFeatures.ROMS_FOLDERS),
             ) { screen = Screen.ROMS_FOLDERS },
-            SettingRow(tk("GAME SAVES"), if (prefs.savesDirOverride == null) tk("DEFAULT") else tk("CUSTOM"), opensPage = true, subtitle = "Where new saves go") {
+            SettingRow(
+                tk("GAME SAVES"),
+                when { prefs.savesBesideGame -> tk("BESIDE THE GAME"); prefs.savesDirOverride == null -> tk("DEFAULT"); else -> tk("CUSTOM") },
+                opensPage = true, subtitle = "Where new saves go",
+                labelBadge = com.pokedaisy.app.companion.NewFeatures.badge(com.pokedaisy.app.companion.NewFeatures.SAVES_BESIDE_GAME),
+            ) {
                 screen = Screen.SAVES_FOLDER
             },
             SettingRow(tk("ALSO LOOK IN"), if (extra.isEmpty()) tk("NONE") else extra.size.toString(), opensPage = true, subtitle = "More folders to find a game's save in") {
@@ -2033,22 +2038,60 @@ class SettingsActivity : ComponentActivity() {
         }
     }
 
-    /** GAME SAVES: where new saves go (the app's own folder unless the player picked one). */
+    /** GAME SAVES: where new saves go. SAVES GO: beside each game's ROM (the default, like most emulators, so every
+     * device pointed at the same synced ROMs folder shares one save), or the saves folder below (the app's own unless
+     * the player picked one). A save found elsewhere is still played where it is ([SavesLocation.saveFor]). */
     @Composable
     private fun SavesFolderScreen(m: GbaTextMetrics, small: GbaTextMetrics) {
+        @Suppress("UNUSED_EXPRESSION") revision
         val tick = folderTick
         val savesDir = remember(tick) { SavesLocation.dir(this@SettingsActivity, prefs) }
         val pick = rememberLauncherForActivityResult(StorageAccess.PickFolder()) { uri ->
             val path = pickedFolder(uri) ?: return@rememberLauncherForActivityResult
             prefs.savesDirOverride = path
+            prefs.savesBesideGame = false   // picking a folder means "my saves go here"
             folderTick++
         }
-        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
-            FolderSection(null, savesDir, tick, m, small) {
-                OptionButton(tk("CHANGE FOLDER"), small, onClick = { pickFolder(pick) })
-                if (prefs.savesDirOverride != null) {
-                    OptionButton(tk("USE DEFAULT"), small, onClick = { prefs.savesDirOverride = null; folderTick++ })
+        val beside = prefs.savesBesideGame
+        val rows = listOf(
+            SettingRow(
+                tk("SAVES GO"), if (beside) tk("BESIDE THE GAME") else tk("SAVES FOLDER"),
+                labelBadge = com.pokedaisy.app.companion.NewFeatures.badge(com.pokedaisy.app.companion.NewFeatures.SAVES_BESIDE_GAME),
+                subtitle = if (beside) "Game.gba saves as Game.sav in the same folder" else "Every new save goes to the folder below",
+            ) {
+                selector = Selector(tk("SAVES GO"), listOf(tk("BESIDE THE GAME"), tk("SAVES FOLDER")), if (beside) tk("BESIDE THE GAME") else tk("SAVES FOLDER")) {
+                    prefs.savesBesideGame = it == tk("BESIDE THE GAME")
+                    revision++
+                    folderTick++
                 }
+            },
+        )
+        // GroupedRows scrolls by itself: it can't sit in a vertically scrolling Column (an infinite height crashes it),
+        // so the saves folder goes in its footer, the way SAVE BACKUPS shows its folder.
+        val ctx = LocalContext.current
+        Column(Modifier.fillMaxWidth()) {
+            OptionListWindow(m, Modifier.fillMaxWidth().weight(1f, fill = false)) {
+                GroupedRows(rows, m, cursor = -1, onClick = { rows[it].onClick() }, footer = {
+                    Column(Modifier.padding(horizontal = m.u * 8).padding(top = m.u * 4)) {
+                        GbaText(tr("SAVES FOLDER"), OptionColors.label, OptionColors.labelShadow, m)
+                        GbaText(savesDir.absolutePath, OptionColors.muted, OptionColors.mutedShadow, small, maxLines = 3)
+                        Row(
+                            modifier = Modifier.padding(vertical = m.u * 4),
+                            horizontalArrangement = Arrangement.spacedBy(m.u * 4),
+                        ) {
+                            OptionButton(tk("CHANGE FOLDER"), small, onClick = { pickFolder(pick) })
+                            if (prefs.savesDirOverride != null) {
+                                OptionButton(tk("USE DEFAULT"), small, onClick = { prefs.savesDirOverride = null; folderTick++ })
+                            }
+                            OptionButton(tk("COPY PATH"), small, onClick = { copyPath(ctx, savesDir.absolutePath) })
+                        }
+                        GbaText(
+                            tr("A save that is already somewhere else (beside the ROM, in this folder or in ALSO LOOK IN) keeps being played right there. Saves the app kept in its own folder move beside their game the next time it starts, and the old copy is kept."),
+                            OptionColors.muted, OptionColors.mutedShadow, small, maxLines = Int.MAX_VALUE,
+                            modifier = Modifier.padding(bottom = m.u * 4),
+                        )
+                    }
+                })
             }
         }
     }
@@ -2320,7 +2363,7 @@ class SettingsActivity : ComponentActivity() {
         fun cheatImportNotice(r: CheatStore.Import?): Pair<String, String> = when {
             r == null -> tk("CAN'T READ THAT FILE") to tr("Pick a RetroArch .cht or an mGBA .cheats file.")
             r.added == 0 && r.badCheats == 0 && r.duplicates == 0 ->
-                tk("NO CHEATS FOUND") to tr("That file has no cheats in a format PokeDaisy reads (RetroArch .cht, mGBA .cheats).")
+                tk("NO CHEATS FOUND") to tr("That file has no cheats in a format Ropeaway reads (RetroArch .cht, mGBA .cheats).")
             else -> (if (r.added == 0) tk("NO CHEATS ADDED") else tr("{0} CHEATS ADDED", r.added)) to listOfNotNull(
                 tr("They start OFF: tap one to turn it on.").takeIf { r.added > 0 },
                 tr("{0} left out: mGBA can't read {1} of their code lines.", r.badCheats, r.badLines).takeIf { r.badCheats > 0 },

@@ -215,7 +215,7 @@ class LibraryActivity : ComponentActivity() {
         pickedFolder(uri)?.let(::linkRomsFolder)
     }
     private val pickSavesFolder = registerForActivityResult(StorageAccess.PickFolder()) { uri ->
-        pickedFolder(uri)?.let(::useSavesFolder)
+        pickedFolder(uri)?.let { useSavesFolder(false, it) }
     }
 
     /** SAVE FOLDER's game, while its folder picker is up. */
@@ -364,7 +364,7 @@ class LibraryActivity : ComponentActivity() {
 
         // Every app open looks for a newer GitHub release. Not in debug builds: a
         // release APK can't install over a debug-signed one (Settings > VERSION still checks).
-        if (savedInstanceState == null && !BuildConfig.DEBUG) updates.check()
+        if (savedInstanceState == null) updates.checkIfDue()
     }
 
     override fun onStart() {
@@ -428,6 +428,7 @@ class LibraryActivity : ComponentActivity() {
         rescanRomsFolder()
         identifyGames()
         updates.onResume()
+        updates.checkIfDue()   // a release that came out while the app was open or in the background
         // The manual (Settings > HELP), fetched in the background so it's there offline later.
         if (com.pokedaisy.app.companion.ui.DocsSources.override == null) DocsStore.prefetch(this)
         bump()   // refresh list / PLAYING marker after returning
@@ -558,7 +559,7 @@ class LibraryActivity : ComponentActivity() {
             // The lists scroll to the screen's edges (their margin is padding inside them), so a card
             // slides off the screen rather than being cut at an inner box's edge.
             Column(modifier = Modifier.weight(1f).fillMaxHeight()) {
-                OptionTitleWindow(if (narrowHeader && !toolsOpen) "" else "POKéDAISY", m, Modifier.padding(start = SCREEN_MARGIN, end = SCREEN_MARGIN, top = SCREEN_MARGIN), leading = {
+                OptionTitleWindow(if (narrowHeader && !toolsOpen) "" else "ROPEAWAY", m, Modifier.padding(start = SCREEN_MARGIN, end = SCREEN_MARGIN, top = SCREEN_MARGIN), leading = {
                     PixelArt(LOGO_ROWS, LOGO_PALETTE, Modifier.size(m.lineHeight))
                 }) {
                     // TOOLS has no games to sort, show, add or refresh: HELP alone.
@@ -831,7 +832,7 @@ class LibraryActivity : ComponentActivity() {
                 OptionConfirm(
                     title = tr("CRASH REPORTS?"),
                     message = tr(
-                        "When PokéDaisy crashes, it can send a report so the bug gets fixed sooner: the device model, Android version and where the app crashed. Never your ROMs, saves or anything personal. You can change this any time in Settings.",
+                        "When Ropeaway crashes, it can send a report so the bug gets fixed sooner: the device model, Android version and where the app crashed. Never your ROMs, saves or anything personal. You can change this any time in Settings.",
                     ),
                     confirmLabel = tr("SEND REPORTS"),
                     cancelLabel = tk("NO THANKS"),
@@ -2251,7 +2252,7 @@ class LibraryActivity : ComponentActivity() {
                 onPick = ::launcherPick,
             )
             Column(Modifier.weight(1f).fillMaxHeight()) {
-                OptionTitleWindow("POKéDAISY", m, Modifier.padding(start = SCREEN_MARGIN, end = SCREEN_MARGIN, top = SCREEN_MARGIN), leading = {
+                OptionTitleWindow("ROPEAWAY", m, Modifier.padding(start = SCREEN_MARGIN, end = SCREEN_MARGIN, top = SCREEN_MARGIN), leading = {
                     PixelArt(LOGO_ROWS, LOGO_PALETTE, Modifier.size(m.lineHeight))
                 }) {
                     val buttons = launcherHeader()
@@ -2455,6 +2456,7 @@ class LibraryActivity : ComponentActivity() {
             romsFolders = prefs.romsFolders
             if (romsFolders.isNotEmpty()) found = RomFolder.found(this@LibraryActivity, prefs).map(::romLabel)
             savesDir = prefs.savesDirOverride
+            savesBeside = prefs.savesBesideGame
             apiKey = prefs.steamGridDbApiKey.orEmpty()
             raKey = prefs.raWebApiKey.orEmpty()
             keySaved = prefs.steamGridDbApiKey != null || prefs.raWebApiKey != null
@@ -2474,7 +2476,7 @@ class LibraryActivity : ComponentActivity() {
             onChooseRoms = { chooseFolder(s, SetupState.Step.ROMS) },
             onRemoveRoms = { path -> unlinkRomsFolder(path) },
             onChooseSaves = { chooseFolder(s, SetupState.Step.SAVES) },
-            onUseSaves = { path -> useSavesFolder(path) },
+            onUseSaves = { beside, path -> useSavesFolder(beside, path) },
             onOpenPage = { url -> runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) } },
             onSaveKey = {
                 prefs.steamGridDbApiKey = s.apiKey
@@ -2614,9 +2616,11 @@ class LibraryActivity : ComponentActivity() {
         bump()
     }
 
-    private fun useSavesFolder(path: String?) {
-        prefs.savesDirOverride = path
-        setup?.savesDir = path
+    private fun useSavesFolder(beside: Boolean, path: String?) {
+        prefs.savesBesideGame = beside
+        if (!beside) prefs.savesDirOverride = path
+        setup?.savesBeside = beside
+        setup?.savesDir = prefs.savesDirOverride
         bump()
     }
 

@@ -65,7 +65,7 @@ bool game_look_save(const char *path, const struct game_look *look) {
   FILE *f = fopen(tmp, "w");
   if (!f)
     return false;
-  int ok = fprintf(f, "# PokeDaisy: this game's look\nshader=%d\ncolors=%d\nfilter=%d\ngrid=%d\nbrightness=%d\npreset=%s\n",
+  int ok = fprintf(f, "# Ropeaway: this game's look\nshader=%d\ncolors=%d\nfilter=%d\ngrid=%d\nbrightness=%d\npreset=%s\n",
                    look->shader, look->colors, look->filter, look->grid, look->brightness, look->preset) > 0;
   if (fclose(f) != 0 || !ok) {
     pocket_remove(tmp);
