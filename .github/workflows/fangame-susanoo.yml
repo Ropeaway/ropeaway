@@ -1,0 +1,84 @@
+# FAN GAMES on Android, second player: copies the Susanoo engine (github.com/urioTV/susanoo, GPL-3.0-or-later, a Rust
+# port of mkxp-z) that a Susanoo release ships for embedding, checks it, and republishes it as a Ropeaway release
+# asset (fangame-susanoo-<version>) with Susanoo's LICENSE and NOTICE. The app's build downloads that zip
+# (fangame/build.gradle.kts, susanoo.* in fangame/player.properties). Run it by hand with the Susanoo version, then put
+# the printed url and sha256 into fangame/player.properties.
+name: Fan-game Susanoo engine
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Susanoo release tag (e.g. v0.1.1)
+        type: string
+        default: v0.1.1
+
+permissions:
+  contents: write
+
+jobs:
+  engine:
+    name: Susanoo engine (arm64-v8a)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Download the release's engine package
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          echo "$VERSION" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+$' || { echo "::error::version must look like v0.1.1"; exit 1; }
+          gh release view "$VERSION" --repo urioTV/susanoo --json assets --jq '.assets[].name'
+          mkdir dl
+          gh release download "$VERSION" --repo urioTV/susanoo --dir dl --pattern 'susanoo-engine-*.zip'
+          ls -la dl
+          pkg=$(ls dl/susanoo-engine-*.zip | grep -v symbols | head -1)
+          [ -n "$pkg" ] || { echo "::error::no engine package in $VERSION"; exit 1; }
+          echo "Upstream package: $(basename "$pkg") sha256 $(sha256sum "$pkg" | cut -d' ' -f1)"
+          mkdir pkg && unzip -q "$pkg" -d pkg
+          find pkg -maxdepth 4 | sort
+
+      - name: Check and repackage
+        id: pkg
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          so=$(find pkg -path '*arm64-v8a/libsusanoo.so' | head -1)
+          [ -n "$so" ] || { echo "::error::no arm64-v8a/libsusanoo.so in the package"; exit 1; }
+          root=$(dirname "$(dirname "$(dirname "$so")")")
+          mkdir -p out/arm64-v8a out/licenses
+          cp "$so" out/arm64-v8a/
+          for f in LICENSE NOTICE LICENSE-GeneralUser-GS.txt; do
+            src=$(find pkg -maxdepth 3 -name "$f" | head -1)
+            [ -n "$src" ] || { echo "::error::$f is missing"; exit 1; }
+            cp "$src" "out/licenses/susanoo-$(basename "$f" .txt).txt"
+          done
+          bridge=$(find pkg -name EngineBridge.kt | head -1)
+          [ -n "$bridge" ] && cp "$bridge" out/EngineBridge.kt
+          readelf -lW out/arm64-v8a/libsusanoo.so | awk '/LOAD/ {print "LOAD align", $NF; exit}'
+          printf 'Susanoo %s engine package from https://github.com/urioTV/susanoo/releases/tag/%s\nsource: https://github.com/urioTV/susanoo/tree/%s\ncopied by %s/%s/actions/runs/%s\n' \
+            "$VERSION" "$VERSION" "$VERSION" "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID" > out/SOURCE.txt
+          (cd out && zip -q -r -X ../fangame-susanoo-arm64-v8a.zip .)
+          echo "sha=$(sha256sum fangame-susanoo-arm64-v8a.zip | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+          echo "tag=fangame-susanoo-$VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag=${{ steps.pkg.outputs.tag }}
+          notes="The Susanoo engine (https://github.com/urioTV/susanoo, GPL-3.0-or-later) from its ${{ inputs.version }} release, for the Android app's FAN GAMES. Not an app release: the app's build downloads this file. sha256 ${{ steps.pkg.outputs.sha }}"
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            gh release upload "$tag" fangame-susanoo-arm64-v8a.zip --clobber --repo "$GITHUB_REPOSITORY"
+            gh release edit "$tag" --notes "$notes" --repo "$GITHUB_REPOSITORY"
+          else
+            gh release create "$tag" fangame-susanoo-arm64-v8a.zip --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+              --prerelease --title "Fan-game Susanoo engine ($tag)" --notes "$notes"
+          fi
+          {
+            echo "### fangame/player.properties"
+            echo '```'
+            echo "susanoo.url=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/$tag/fangame-susanoo-arm64-v8a.zip"
+            echo "susanoo.sha256=${{ steps.pkg.outputs.sha }}"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
