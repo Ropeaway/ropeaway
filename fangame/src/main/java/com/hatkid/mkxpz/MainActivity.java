@@ -275,6 +275,13 @@ public class MainActivity extends SDLActivity
                 if (script != null)
                     preload.put(script.getAbsolutePath());
             }
+            // Ropeaway: the game's saves in its own folder. On Android SDL gives every game the same data folder
+            // (the app's files/), so Essentials games that save in System.data_directory all wrote one Game.rxdata.
+            File saves = saveDirFor(new File(path), id);
+            File saveScript = writeSaveDirScript(saves);
+            if (saveScript != null)
+                preload.put(saveScript.getAbsolutePath());
+            Log.i(TAG, "Saves go in " + saves);
             if (preload.length() > 0)
                 conf.put("preloadScript", preload);
 
@@ -301,6 +308,41 @@ public class MainActivity extends SDLActivity
         } catch (Exception e) {
             Log.e(TAG, "Cannot write launcher config", e);
             CONFIG_PATH = null;
+        }
+    }
+
+    /** Where [game] saves: its own folder when it can be written there (a game copied into the app, or a folder of
+     *  the player's own with All files access), the way most fan games save beside Game.exe on a PC; else a folder of
+     *  its own in the app ([AppPaths#saves]). */
+    private File saveDirFor(File game, String id)
+    {
+        File probe = new File(game, ".ropeaway-write-test");
+        try {
+            if (game.isDirectory() && (probe.exists() || probe.createNewFile())) {
+                //noinspection ResultOfMethodCallIgnored
+                probe.delete();
+                return game;
+            }
+        } catch (Exception ignored) {}
+        return AppPaths.saves(this, AppPaths.sanitizeName(id));
+    }
+
+    /** A preload script that answers System.data_directory (and MKXP's) with [dir]. */
+    private File writeSaveDirScript(File dir)
+    {
+        String quoted = dir.getAbsolutePath().replace("\\", "\\\\").replace("'", "\\'");
+        String rb = "# Ropeaway: this game's saves go in its own folder (see MainActivity.saveDirFor)\n"
+            + "module RopeawaySaves; DIR = '" + quoted + "/'.freeze; end\n"
+            + "[(System rescue nil), (MKXP rescue nil)].compact.uniq.each do |m|\n"
+            + "  m.define_singleton_method(:data_directory) { RopeawaySaves::DIR.dup }\n"
+            + "end\n";
+        File out = new File(AppPaths.runtime(this), "ropeaway_saves.rb");
+        try (OutputStream os = new FileOutputStream(out)) {
+            os.write(rb.getBytes("UTF-8"));
+            return out;
+        } catch (Exception e) {
+            Log.e(TAG, "Cannot write the saves script", e);
+            return null;
         }
     }
 
