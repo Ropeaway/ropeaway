@@ -9298,7 +9298,7 @@ static int layout_pick(const char *title, const struct pd_layout_option *options
 /* ADD A FOLDER's browser: the drives, then folders; A opens one, USE THIS FOLDER picks the one you're in, B goes up
  * (at the drives, back out). True with the folder in OUT. With EXT (".bps") it picks a file instead: the folders and
  * the files ending in it, A on a file picks it. */
-static bool browse_path(char *out, size_t size, const char *ext, const char *title) {
+static bool browse_path_run(char *out, size_t size, const char *ext, const char *title) {
   static char dir[POCKET_FOLDER_MAX]; // a second look starts where the last one was
   char from[POCKET_FOLDER_MAX] = "";
   if (!ext || (*dir && !pocket_is_dir(dir)))
@@ -9353,6 +9353,12 @@ static bool browse_path(char *out, size_t size, const char *ext, const char *tit
       return ok;
   }
   return false;
+}
+static bool browse_path(char *out, size_t size, const char *ext, const char *title) {
+  settingsDepth++; // the browser's lists draw on the kit in the new looks
+  bool picked = browse_path_run(out, size, ext, title);
+  settingsDepth--;
+  return picked;
 }
 static bool browse_folder(char *out, size_t size) { return browse_path(out, size, NULL, "PICK A GAME FOLDER"); }
 /* SHADER > PRESET's pick: DATA/shaders' folders and .slangp presets (libretro's slang-shaders unzipped there, or any
@@ -9661,7 +9667,7 @@ static bool patch_rom_pick(char *made, size_t madeSize) {
   return browse_path(patch, sizeof patch, ".bps", "PICK A .BPS PATCH") && patch_rom(patch, made, madeSize);
 }
 /* GAME FOLDERS: the folders the game list reads besides DATA/roms (DATA/roms-folders.txt). True when it changed. */
-static bool folders_screen(void) {
+static bool folders_screen_run(void) {
   static char folders[POCKET_FOLDERS_MAX][POCKET_FOLDER_MAX];
   bool changed = false;
   int selected = 0;
@@ -9693,6 +9699,12 @@ static bool folders_screen(void) {
       }
     }
   }
+  return changed;
+}
+static bool folders_screen(void) {
+  settingsDepth++; // its lists (and the folder browser) draw on the kit in the new looks, wherever it's opened from
+  bool changed = folders_screen_run();
+  settingsDepth--;
   return changed;
 }
 /* The library's rail (the app's LibraryNav: GAMES / SETTINGS down the left; the app's TOOLS has nothing this host
