@@ -104,9 +104,20 @@ jobs:
           short=${PORT_SHA:0:7}
           mkdir -p out/arm64-v8a
           cp port/app/libs/arm64-v8a/*.so out/arm64-v8a/
+          # Each library's license text, for Settings > LICENSES (app/build.gradle.kts adds them).
+          mkdir -p out/licenses
+          cp port/LICENSE out/licenses/mkxp-z-android-reworked.txt
+          for d in port/app/jni/*/; do
+            name=$(basename "$d")
+            case "$name" in build-*|preconfigured) continue;; esac
+            files=$(find "$d" -maxdepth 1 -type f \( -iname 'COPYING*' -o -iname 'LICENSE*' -o -iname 'LICENCE*' -o -iname 'BSDL' -o -iname 'LEGAL' \) | sort)
+            [ -n "$files" ] || continue
+            for f in $files; do printf '%s\n\n' "--- $(basename "$f")"; cat "$f"; printf '\n\n'; done > "out/licenses/$name.txt"
+          done
+          ls out/licenses
           printf 'Built from %s at %s\nby %s/%s/actions/runs/%s\n' "${{ steps.port.outputs.repo }}" "$PORT_SHA" \
             "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID" > out/SOURCE.txt
-          (cd out && zip -q -r -X ../fangame-player-arm64-v8a.zip arm64-v8a SOURCE.txt)
+          (cd out && zip -q -r -X ../fangame-player-arm64-v8a.zip arm64-v8a licenses SOURCE.txt)
           sha=$(sha256sum fangame-player-arm64-v8a.zip | cut -d' ' -f1)
           echo "tag=fangame-player-$short" >> "$GITHUB_OUTPUT"
           echo "sha=$sha" >> "$GITHUB_OUTPUT"
