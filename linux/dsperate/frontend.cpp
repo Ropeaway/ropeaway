@@ -876,6 +876,10 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
   Texture cardLabel{SDL_CreateTexture(renderer,SDL_PIXELFORMAT_RGB888,SDL_TEXTUREACCESS_STREAMING,192,24)};
   if(pieceTex.p)SDL_SetTextureBlendMode(pieceTex.p,SDL_BLENDMODE_BLEND);
   const DsPieceGame* pieceGame=ds_pieces_game(code);
+  // ONE SCREEN's overlays (HGSS: the X menu and the save prompt's YES / NO, lifted off the touch screen onto the top).
+  const DsPieceGame* overlayGame=ds_pieces_overlays(code);
+  const DsPieceGame* stripGame=nullptr;    // the game whose screen stripScreen is: TOUCH PIECES' or the overlays'
+  const DsPieceGame* pieceLayGame=nullptr; // the game pieceLay was laid out from
   DsPieceLayout pieceLay;int pointerPiece=-1;  // TOUCH PIECES as last drawn; the piece a press began on
   // Platinum rev 0 runs on rev 1's field addresses (its party, field and battle structs sit at the same places).
   // HeartGold and SoulSilver (USA) run on the app's HeartGold field read too: BATTLE, auto battles, touch moments;
@@ -950,7 +954,7 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
   int touchOn=0,touchOff=0;bool touchWanted=false;
   // ONE SCREEN's battle strip (touch_pieces.h): the command or move screen showing on the touch screen, once seen two
   // frames running, and gone after three without it.
-  int stripScreen=-1,stripSeen=-1,stripOn=0,stripOff=0;
+  int stripScreen=-1,stripSeen=-1,stripOn=0,stripOff=0;bool pageSeen=false;
   // TOUCH IN WING's pop out: a tap on the wing's TOUCH SCREEN card grows the touch screen over the dimmed game (the
   // game keeps running), where taps press it; a tap outside it, or B, puts it back. Neither of those taps reaches the
   // game or the wing. popAnim runs 0 (in the wing) to 1 (popped out).
@@ -966,8 +970,8 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
     if(pd_ds_game_touch_off || !ds_touch_shown(touchPlace) || showCompanion || showQuick || paused){pointerDown=false;return false;}
     int x,y;
     if(touchPlace.pieces && pieceLay.shown()){
-      if(start)pointerPiece=ds_pieces_hit(*pieceGame,pieceLay,int(px),int(py),x,y);
-      else if(pointerPiece>=0 && pointerPiece<int(pieceLay.placed.size()))ds_pieces_drag(*pieceGame,pieceLay,pointerPiece,int(px),int(py),x,y);
+      if(start)pointerPiece=ds_pieces_hit(*pieceLayGame,pieceLay,int(px),int(py),x,y);
+      else if(pointerPiece>=0 && pointerPiece<int(pieceLay.placed.size()))ds_pieces_drag(*pieceLayGame,pieceLay,pointerPiece,int(px),int(py),x,y);
       else {pointerDown=false;return false;}
       if(pointerPiece<0){if(start)pointerDown=false;return pointerDown;}
     }else if(!ds_touch_at(touchPlace,int(px),int(py),!start,x,y)){if(start)pointerDown=false;return pointerDown;}
@@ -1212,16 +1216,31 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
     // buttons TOUCH PIECES knows (by their outlines, so the games without touch rules too). SWAP SCREENS still shows
     // the touch screen.
     {
-      int seen=-1;
-      if((*lay)==DSL_ONE && pieceGame && !pop.win){
+      int seen=-1;const DsPieceGame* seenGame=nullptr;
+      pageSeen=false;
+      // Where the field is read, battle buttons only count in a battle (a title or walking frame can look like them).
+      if((*lay)==DSL_ONE && pieceGame && !pop.win && (!field || inBattle)){
         const int sc=ds_pieces_detect(*pieceGame,nds->framebuffer(1));
-        if(ds_pieces_strip_screen(*pieceGame,sc))seen=sc;
+        if(ds_pieces_strip_screen(*pieceGame,sc)){seen=sc;seenGame=pieceGame;}
+        else if(sc>=0)pageSeen=true;   // the battle's bag or party: a page of its own
       }
-      if(seen>=0){stripOff=0;stripOn=seen==stripSeen?stripOn+1:1;stripSeen=seen;if(stripOn>=2)stripScreen=seen;}
-      else{stripOn=0;stripSeen=-1;if(++stripOff>=3)stripScreen=-1;}
+      if(seen<0 && (*lay)==DSL_ONE && overlayGame && !pop.win && !inBattle){
+        const int sc=ds_pieces_detect(*overlayGame,nds->framebuffer(1));
+        if(sc>=0){seen=sc;seenGame=overlayGame;}
+      }
+      if(seen>=0){
+        stripOff=0;stripOn=seen==stripSeen && seenGame==stripGame?stripOn+1:1;stripSeen=seen;
+        if(stripOn==1)stripGame=seenGame;
+        if(stripOn>=2)stripScreen=seen;
+      }else{stripOn=0;stripSeen=-1;if(++stripOff>=3)stripScreen=-1;}
       if(stripScreen>=0 && !bottom && overrideScreen<0){layout=DSL_ONE;view.bottom=false;}
     }
     const bool stripShown=stripScreen>=0 && layout==DSL_ONE && !view.bottom;
+    // ONE SCREEN in a battle with no strip to show (the battle's bag or party, or a choice whose buttons the strip
+    // doesn't know): both screens side by side, so the touch screen is never hidden while the game waits on it.
+    const bool battleSpread=(*lay)==DSL_ONE && !pop.win && !stripShown && !view.bottom && !bottom && overrideScreen<0 &&
+                            ((inBattle && choosing) || pageSeen);
+    if(battleSpread)layout=DSL_ONE;
     // TOUCH WINDOW: the touch screen is in its own window, so this one shows the top screen (in WINGS' wings or alone).
     if(pop.win){layout=(*lay)==DSL_WINGS?DSL_WINGS:DSL_ONE;view.bottom=false;}
     if(choosing && std::getenv("POCKET_DS_STOP_ON_BATTLE_INPUT"))limit=frame+1;
@@ -1468,7 +1487,7 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
     else{
       // ONE SCREEN when the game wants the touch screen and no strip knows it: both screens side by side, nothing
       // dimmed (FullDex's spread). The controller stylus still floats it in over the game.
-      const bool spread=layout==DSL_ONE && (*lay)==DSL_ONE && touchWanted && !stylusShown && !stripShown && !view.bottom && !pop.win;
+      const bool spread=layout==DSL_ONE && (*lay)==DSL_ONE && (touchWanted || battleSpread) && !stylusShown && !stripShown && !view.bottom && !pop.win;
       auto placeIn=[&](int room){return ds_place_with_pieces(pieceGame,spread?int(DSL_SIDE):layout,ow,oh,view.bottom,
                                                              (touchWanted || stylusShown) && !view.bottom && !pop.win && !stripShown && !spread,
                                                              prefs.wingLeft,room);};
@@ -1565,12 +1584,16 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
         }
       }
       DsPieceLayout lay;
+      const DsPieceGame* layGame=pieceGame;
       if(place.pieces){int sc=ds_pieces_detect(*pieceGame,nds->framebuffer(1));if(sc>=0)lay=ds_pieces_arrange(*pieceGame,sc,place.wing);}
-      else if(stripShown && place.used==DSL_ONE && place.top.shown() && ds_pieces_detect(*pieceGame,nds->framebuffer(1))==stripScreen){
-        DsBox band;lay=ds_pieces_strip(*pieceGame,stripScreen,place.top,ow,band);
+      else if(stripShown && stripGame && place.used==DSL_ONE && place.top.shown() && ds_pieces_detect(*stripGame,nds->framebuffer(1))==stripScreen){
+        layGame=stripGame;
+        DsBox band;
+        if(stripGame->screens[stripScreen].place)lay=ds_pieces_overlay(*stripGame,stripScreen,place.top,ow);  // over the top screen
+        else lay=ds_pieces_strip(*stripGame,stripScreen,place.top,ow,band);                                  // along its foot
         if(lay.shown()){place.pieces=true;place.strip=true;place.band=band;}
       }
-      if(lay.shown()!=pieceLay.shown() || lay.screen!=pieceLay.screen)pointerDown=false;  // the screen changed under a press
+      if(lay.shown()!=pieceLay.shown() || lay.screen!=pieceLay.screen || (lay.shown() && layGame!=pieceLayGame))pointerDown=false;  // the screen changed under a press
       bool topInset=place.inset && view.bottom;  // PICTURE IN PICTURE swapped: the top screen is the small one
       if(topInset)drawDs(1,touchTex.p,place.touch);
       if(!wideShown)drawDs(0,top.p,place.top);
@@ -1603,19 +1626,19 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
       }
       if(topInset)drawDs(0,top.p,place.top);
       else drawDs(1,touchTex.p,place.touch);
-      if(place.strip && lay.shown()){
+      if(place.strip && lay.shown() && place.band.shown()){
         // The strip's band: the app's dark card colour, a lighter rule along its top, over the battle's message box.
         const pocket_backdrop bk=pocket_backdrop_for(look);
         SDL_SetRenderDrawBlendMode(renderer,SDL_BLENDMODE_BLEND);
-        set_color(renderer,bk.cards?bk.card:0x20242c,235);
+        set_color(renderer,bk.cards?bk.card:0x20242c,255);
         SDL_Rect b{place.band.x,place.band.y,place.band.w,place.band.h};SDL_RenderFillRect(renderer,&b);
         set_color(renderer,bk.cards?bk.border:0x5a6270,255);
         SDL_Rect rule{place.band.x,place.band.y,place.band.w,std::max(1,place.band.h/52)};SDL_RenderFillRect(renderer,&rule);
         SDL_SetRenderDrawBlendMode(renderer,SDL_BLENDMODE_NONE);
       }
-      if(lay.shown() && pieceTex.p && pieceLabel.p)draw_pieces(renderer,pieceTex.p,pieceLabel.p,*pieceGame,lay,nds->framebuffer(1),look);
+      if(lay.shown() && pieceTex.p && pieceLabel.p)draw_pieces(renderer,pieceTex.p,pieceLabel.p,*layGame,lay,nds->framebuffer(1),look);
       else if(place.split()){for(int i=0;i<2;i++)gutter_screen(renderer,place.half[i],look);draw_halves(renderer,touchTex.p,nds->framebuffer(1),place);}
-      pieceLay=paused?DsPieceLayout{}:lay;
+      pieceLay=paused?DsPieceLayout{}:lay;pieceLayGame=layGame;
       touchPlace=paused?DsPlacement{}:place;
     }
     if(showCompanion){touchPlace={};pieceLay={};}
@@ -1638,7 +1661,7 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
     }
     if(ds_touch_shown(touchPlace) && !showCompanion && !paused && !showQuick && ((keys&(1u<<2)) || stylusShown)){
       int x,y;bool on=true;
-      if(touchPlace.pieces && pieceLay.shown())on=ds_pieces_to_window(*pieceGame,pieceLay,touchX,touchY,x,y);else ds_touch_to_window(touchPlace,touchX,touchY,x,y);
+      if(touchPlace.pieces && pieceLay.shown())on=ds_pieces_to_window(*pieceLayGame,pieceLay,touchX,touchY,x,y);else ds_touch_to_window(touchPlace,touchX,touchY,x,y);
       if(on){
         if(stylusShown){
           const DsBox& tb=touchPlace.split()?touchPlace.half[0]:touchPlace.touch;

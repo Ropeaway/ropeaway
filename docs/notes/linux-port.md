@@ -51,7 +51,13 @@ one-screen view) ONE SCREEN puts the side-by-side placement (DSL_SIDE) in that f
 and when TOUCH PIECES' outlines find a COMMAND / MOVES screen (`ds_pieces_strip_screen`) two frames running, for any
 game with pieces (HGSS too, with no field rules), it forces DSL_ONE with the battle on top and `ds_pieces_strip` lays
 the buttons in one row on `DsPlacement::band` (`strip=true` makes `ds_touch_shown` true so taps reach the pieces);
-three frames without the outlines end it. SWAP SCREENS / BATTLE override still win.
+three frames without the outlines end it. SWAP SCREENS / BATTLE override still win. Where the field is read the strip
+needs `inBattle` (title and walking frames matched the outlines). A battle with no strip (choosing, or a non-strip
+piece screen such as BAG / PARTY: `pageSeen`) gets the DSL_SIDE spread (`battleSpread`). Overlays: `ds_pieces_overlays`
+(HGSS) finds the X menu and save YES / NO by colour dots (`DsPieceScreen::dots`, ±20 a channel; the MENU panel on the
+overworld without a cursor must not match) outside battles, and `ds_pieces_overlay` puts each piece at its
+`DsPiecePlace` (base pixels, `right` measured from the window's right edge) with no band; `stripGame` / `pieceLayGame`
+say which game's screens the strip and the laid pieces are.
 **DS EXPAND on the desktop (2026-11-12)**: melonDS's `DsCore` runs the app's `pk_nds_wide.cpp` (built through
 `linux/melonds/pk_nds_wide_host.cpp`: on Windows melonDS's headers pull in `<windows.h>`, whose `near` / `far` macros and
 wingdi's `Polygon()` break that file, so the wrapper reads the headers first, drops the macros, and the file gets `NOGDI`).

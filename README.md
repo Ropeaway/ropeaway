@@ -465,7 +465,9 @@ Every change, one line each (a pull request that changes what the fork adds upda
 - **One picture in `ONE SCREEN`** (DS, desktop host): in HeartGold / SoulSilver's and Platinum's battles the command
   and move buttons are lifted off the touch screen into a strip along the battle's foot (taps press them), and when
   Platinum wants the touch screen for anything else the two screens sit side by side instead of the touch screen
-  floating over a dimmed game. After FullDex's one-screen view.
+  floating over a dimmed game. A battle's bag or party shows both screens side by side too, the strip only appears in a
+  battle, and HeartGold / SoulSilver's X menu panel and save YES / NO sit over the top screen. After FullDex's
+  one-screen view.
 - **Low PP warning** on the desktop host: a move's PP turns orange at a quarter left (2 where the full PP isn't known)
   and red at 0, in the summary, the party's move list and the battle's moves.
 - **Level cap** on the desktop host: SETTINGS > GAMEPLAY > LEVEL CAP takes the next unbeaten leader's top level as the

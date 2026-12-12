@@ -5,6 +5,8 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <initializer_list>
+#include <utility>
 
 static bool overlap(const DsBox& a,const DsBox& b){
   return a.shown() && b.shown() && a.x<b.x+b.w && b.x<a.x+a.w && a.y<b.y+b.h && b.y<a.y+a.h;
@@ -124,6 +126,37 @@ int main(){
   assert(ds_pieces_game("IPKE")==&hgss && &platinum!=&hgss && ds_pieces_game("ADAE")==nullptr && ds_pieces_game(nullptr)==nullptr);
   check(hgss,"HeartGold / SoulSilver");
   check(platinum,"Platinum");
+  // ONE SCREEN's overlays (HeartGold / SoulSilver's X menu and save prompt): found by their dots alone, each other's
+  // dots never pass, and the pieces sit inside the window, clear of each other, with taps landing on their buttons.
+  {
+    const DsPieceGame& ov=*ds_pieces_overlays("IPKE");
+    assert(ds_pieces_overlays("IPGD")==&ov && ds_pieces_overlays("CPUE")==nullptr && ds_pieces_overlays(nullptr)==nullptr);
+    for(int s=0;s<ov.count;s++){
+      const DsPieceScreen& sc=ov.screens[s];
+      std::vector<uint32_t> px(256*192,0xFFF7FFEBu);
+      for(int i=0;i<sc.dotCount;i++)px[sc.dots[i].y*256+sc.dots[i].x]=0xFF000000u|sc.dots[i].rgb;
+      assert(ds_pieces_detect(ov,px.data())==s);
+      for(int t=0;t<ov.count;t++)if(t!=s){   // a dot a little off colour still counts; the other screen's don't
+        std::vector<uint32_t> other(256*192,0xFFF7FFEBu);
+        for(int i=0;i<ov.screens[t].dotCount;i++){const DsPieceDot& d=ov.screens[t].dots[i];other[d.y*256+d.x]=0xFF000000u|d.rgb;}
+        assert(ds_pieces_detect(ov,other.data())!=s);
+      }
+      {std::vector<uint32_t> blank(256*192,0xFFF7FFEBu);assert(ds_pieces_detect(ov,blank.data())==-1);}
+      for(auto& sz:std::initializer_list<std::pair<int,int>>{{1920,1080},{1280,800},{1280,720},{1024,768}}){
+        DsPlacement one=ds_place(DSL_ONE,sz.first,sz.second,false,false);
+        DsPieceLayout l=ds_pieces_overlay(ov,s,one.top,sz.first);
+        assert(l.shown() && int(l.placed.size())==sc.count);
+        for(int i=0;i<sc.count;i++){
+          const DsPiecePlaced& pl=l.placed[i];
+          assert(inside(pl.card,{0,0,sz.first,sz.second}) && inside(pl.art,pl.card));
+          for(int j=0;j<i;j++)assert(!overlap(pl.card,l.placed[j].card));
+          int x,y;assert(ds_pieces_hit(ov,l,pl.art.x+pl.art.w/2,pl.art.y+pl.art.h/2,x,y)==i);
+          const DsPiece& p=sc.pieces[i];assert(std::abs(x-(p.x+p.w/2))<=1 && std::abs(y-(p.y+p.h/2))<=1);
+        }
+      }
+      assert(!ds_pieces_strip_screen(ov,s));   // never laid out as the battle strip
+    }
+  }
   // Neither game's screens pass for the other's.
   for(int s=0;s<platinum.count;s++){auto px=outlines(platinum.screens[s]);int h=ds_pieces_detect(hgss,px.data());assert(h<0 || h==s);}
   std::printf("touch pieces: ok\n");
