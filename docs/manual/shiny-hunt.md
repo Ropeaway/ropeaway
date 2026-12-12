@@ -6,7 +6,7 @@ order: 6.5
 keywords: [shiny, shiny hunt, shiny hunting, counter, encounter counter, encounters, soft reset, resets, reset counter, eggs, masuda, odds, phase, phases, target, hunt log, tracker]
 ---
 
-A shiny is a Pokémon in rare colours: about 1 in 8,192 in these games. Hunting one can take thousands of encounters, and keeping count by hand is half the work. PokeDaisy counts for you. It reads the game as you play, so the count moves by itself.
+A shiny is a Pokémon in rare colours: about 1 in 8,192 in these games. Hunting one can take thousands of encounters, and keeping count by hand is half the work. Ropeaway counts for you. It reads the game as you play, so the count moves by itself.
 
 It only counts. It never changes your game or your save.
 

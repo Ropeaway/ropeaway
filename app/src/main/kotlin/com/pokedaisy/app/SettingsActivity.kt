@@ -326,7 +326,7 @@ class SettingsActivity : ComponentActivity() {
                     // The library's header in place of HOME's SETTINGS title, as on GAMES and TOOLS.
                     OptionTitleWindow(
                         // One button beside it: the name always fits (the games' header drops it on a phone held upright).
-                        "POKéDAISY",
+                        "ROPEAWAY",
                         nm,
                         leading = { com.pokedaisy.app.companion.ui.PixelArt(com.pokedaisy.app.companion.ui.LOGO_ROWS, com.pokedaisy.app.companion.ui.LOGO_PALETTE, Modifier.size(nm.lineHeight)) },
                     ) {
@@ -1212,7 +1212,7 @@ class SettingsActivity : ComponentActivity() {
                     skin.skin.system?.let { prefs.touchControlsStyle = prefs.touchControlsStyle.withSkin(it, skin.id) }
                 }
                 touchSkinUi.notice = when {
-                    added.isEmpty() -> tk("NOT A SKIN WE CAN USE") to tr("PokeDaisy reads Delta skins for GBA and Game Boy games: {0}", result.refused.joinToString("; "))
+                    added.isEmpty() -> tk("NOT A SKIN WE CAN USE") to tr("Ropeaway reads Delta skins for GBA and Game Boy games: {0}", result.refused.joinToString("; "))
                     added.size == 1 -> tk("SKIN ADDED") to tr("{0} is on for {1} games.", added.first().skin.name, tr(added.first().skin.system?.label ?: ""))
                     else -> tk("SKINS ADDED") to tr("{0} skins added. Pick one under SKINS.", added.size)
                 }
@@ -1258,7 +1258,7 @@ class SettingsActivity : ComponentActivity() {
         Column(Modifier.fillMaxSize()) {
             Hint(
                 tr(
-                    "A frame around the game. {0} and {1} are PokéDaisy's own. {2} adds yours: a RetroArch overlay (.cfg with its PNG), a .zip of them, or a PNG with a see-through screen.",
+                    "A frame around the game. {0} and {1} are Ropeaway's own. {2} adds yours: a RetroArch overlay (.cfg with its PNG), a .zip of them, or a PNG with a see-through screen.",
                     tr("DAISY"), tr("BEZEL"), tr("IMPORT FILE"),
                 ),
                 m, small,
@@ -1718,7 +1718,7 @@ class SettingsActivity : ComponentActivity() {
             }
         }
         Column(modifier = Modifier.fillMaxWidth()) {
-            Hint(tr("PokéDaisy and the software it carries, each under its own license."), m, small)
+            Hint(tr("Ropeaway and the software it carries, each under its own license."), m, small)
             OptionListWindow(m, Modifier.fillMaxWidth().weight(1f, fill = false)) {
                 androidx.compose.foundation.lazy.LazyColumn(
                     contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = m.u * 8, vertical = m.u * 4),
@@ -1800,7 +1800,7 @@ class SettingsActivity : ComponentActivity() {
         @Suppress("UNUSED_EXPRESSION") revision
         Column(modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
             Hint(
-                tr("ScreenScraper.fr has box art, screenshots, title screens, logos, videos and each game's story. With your free account, PokéDaisy fetches them once per game and keeps them on the device. Its box art comes first for library covers, and with two screens the launcher shows the game you're on, in full, on the other one."),
+                tr("ScreenScraper.fr has box art, screenshots, title screens, logos, videos and each game's story. With your free account, Ropeaway fetches them once per game and keeps them on the device. Its box art comes first for library covers, and with two screens the launcher shows the game you're on, in full, on the other one."),
                 m, small,
             )
             OptionListWindow(m, Modifier.fillMaxWidth()) {
@@ -2320,7 +2320,7 @@ class SettingsActivity : ComponentActivity() {
         fun cheatImportNotice(r: CheatStore.Import?): Pair<String, String> = when {
             r == null -> tk("CAN'T READ THAT FILE") to tr("Pick a RetroArch .cht or an mGBA .cheats file.")
             r.added == 0 && r.badCheats == 0 && r.duplicates == 0 ->
-                tk("NO CHEATS FOUND") to tr("That file has no cheats in a format PokeDaisy reads (RetroArch .cht, mGBA .cheats).")
+                tk("NO CHEATS FOUND") to tr("That file has no cheats in a format Ropeaway reads (RetroArch .cht, mGBA .cheats).")
             else -> (if (r.added == 0) tk("NO CHEATS ADDED") else tr("{0} CHEATS ADDED", r.added)) to listOfNotNull(
                 tr("They start OFF: tap one to turn it on.").takeIf { r.added > 0 },
                 tr("{0} left out: mGBA can't read {1} of their code lines.", r.badCheats, r.badLines).takeIf { r.badCheats > 0 },

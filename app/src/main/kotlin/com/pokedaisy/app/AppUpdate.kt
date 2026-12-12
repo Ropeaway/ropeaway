@@ -41,6 +41,13 @@ import java.io.File
  * and carrying on in [onResume] once the player comes back from that page.
  */
 class AppUpdateFlow(private val activity: ComponentActivity) {
+    companion object {
+        /** How often the library looks again while the app stays open. */
+        const val CHECK_EVERY_MS = 3 * 60 * 60 * 1000L
+        /** Process-wide, so the library and SETTINGS share one clock. */
+        @Volatile private var lastCheck = 0L
+    }
+
     /** The release on offer; the dialog shows while non-null. */
     var release by mutableStateOf<AppUpdater.Release?>(null)
     /** 0..1 while downloading. */
@@ -52,10 +59,21 @@ class AppUpdateFlow(private val activity: ComponentActivity) {
 
     private val updatesDir get() = File(activity.cacheDir, "updates")
 
+    /**
+     * The library's check: at most once every [CHECK_EVERY_MS], so an app left open (or brought back from the
+     * background) still finds a release that came out meanwhile. Never in a debug build, nor while one is on offer.
+     */
+    fun checkIfDue() {
+        if (BuildConfig.DEBUG || release != null || progress != null) return
+        if (System.currentTimeMillis() - lastCheck < CHECK_EVERY_MS) return
+        check()
+    }
+
     /** Looks for a newer release off the UI thread; [manual] reports "up to date" / offline too. */
     fun check(manual: Boolean = false) {
         if (checking) return
         checking = true
+        lastCheck = System.currentTimeMillis()
         Thread({
             val found = AppUpdater.check(BuildConfig.VERSION_NAME)
             // An APK we already offered is spent once it's installed (or abandoned) - but the one for the
@@ -67,7 +85,7 @@ class AppUpdateFlow(private val activity: ComponentActivity) {
                     error = null
                     release = found
                 } else if (manual) {
-                    Toast.makeText(activity, tr("PokéDaisy {0} is the newest version", BuildConfig.VERSION_NAME), Toast.LENGTH_SHORT).show()
+                    Toast.makeText(activity, tr("Ropeaway {0} is the newest version", BuildConfig.VERSION_NAME), Toast.LENGTH_SHORT).show()
                 }
             }
         }, "pokedaisy-update-check").apply { isDaemon = true; start() }
@@ -100,7 +118,7 @@ class AppUpdateFlow(private val activity: ComponentActivity) {
                     !ok -> error = tr("THE DOWNLOAD FAILED - CHECK THE CONNECTION AND TRY AGAIN")
                     !isOurUpdate(apk) -> {
                         apk.delete()
-                        error = tr("THE DOWNLOAD ISN'T A POKéDAISY UPDATE - NOT INSTALLED")
+                        error = tr("THE DOWNLOAD ISN'T A ROPEAWAY UPDATE - NOT INSTALLED")
                     }
                     else -> install(apk)
                 }
@@ -164,7 +182,7 @@ class AppUpdateFlow(private val activity: ComponentActivity) {
             }.isSuccess
             if (opened) {
                 pendingApk = apk
-                Toast.makeText(activity, tr("Allow PokéDaisy to install apps, then come back"), Toast.LENGTH_LONG).show()
+                Toast.makeText(activity, tr("Allow Ropeaway to install apps, then come back"), Toast.LENGTH_LONG).show()
                 return
             }
             // A device without that page (it failed silently once, leaving UPDATE to download again and again):
@@ -173,7 +191,7 @@ class AppUpdateFlow(private val activity: ComponentActivity) {
         launchInstaller(apk)
     }
 
-    private fun apkName(r: AppUpdater.Release) = "PokeDaisy-${r.version}.apk"
+    private fun apkName(r: AppUpdater.Release) = "Ropeaway-${r.version}.apk"
 
     private fun launchInstaller(apk: File) {
         val uri = FileProvider.getUriForFile(activity, "${activity.packageName}.updates", apk)
@@ -217,7 +235,7 @@ fun UpdateDialog(flow: AppUpdateFlow, m: GbaTextMetrics, small: GbaTextMetrics) 
                     // On a small screen everything above the buttons scrolls, so the buttons stay on screen.
                     Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
                         GbaText(
-                            tr("PokéDaisy {0} is out - you have {1}.", r.version, BuildConfig.VERSION_NAME),
+                            tr("Ropeaway {0} is out - you have {1}.", r.version, BuildConfig.VERSION_NAME),
                             OptionColors.label, OptionColors.labelShadow, m, maxLines = Int.MAX_VALUE,
                         )
                         if (r.notes.isNotEmpty()) {

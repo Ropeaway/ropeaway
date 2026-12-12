@@ -174,7 +174,7 @@ bool prepare_save(const fs::path& user, const fs::path& backupsDir, uint64_t id,
   std::error_code ec;
   if (!fs::is_regular_file(save_metadata(user, id), ec)) {
     if (!main_size(id)) {  // only the main series' format is known
-      err = "This game's save has no format file, and PokeDaisy doesn't know the game's own.";
+      err = "This game's save has no format file, and Ropeaway doesn't know the game's own.";
       return false;
     }
     if (!write_format(save_metadata(user, id))) {
@@ -189,7 +189,7 @@ bool load_save(const fs::path& user, const fs::path& backupsDir, uint64_t id, co
                std::string& err, const std::string& stamp) {
   const uint32_t size = main_size(id);
   if (!size) {
-    err = "PokeDaisy can't load a save into this game yet";
+    err = "Ropeaway can't load a save into this game yet";
     return false;
   }
   if (main.size() != size) {

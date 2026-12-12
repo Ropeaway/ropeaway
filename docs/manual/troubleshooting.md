@@ -12,11 +12,11 @@ Something not working the way you expect? Start here. If your question isn't ans
 
 Work through these in order:
 
-- **Is the folder linked?** Tap `+` > `MANAGE ROMS FOLDERS` in the library (or open Settings > `FOLDERS` > `ROMS FOLDERS`) and check the game's folder is in the list, or one it sits in. If not, tap `ADD FOLDER`. Picking a folder needs Android's "All files access" for PokeDaisy; if Android asks, allow it and tap the button again. Only folders on the device's own storage or SD card work, not cloud folders.
+- **Is the folder linked?** Tap `+` > `MANAGE ROMS FOLDERS` in the library (or open Settings > `FOLDERS` > `ROMS FOLDERS`) and check the game's folder is in the list, or one it sits in. If not, tap `ADD FOLDER`. Picking a folder needs Android's "All files access" for Ropeaway; if Android asks, allow it and tap the button again. Only folders on the device's own storage or SD card work, not cloud folders.
 - **Did it rescan?** The library looks for new games every time you open it. Tap the Refresh button (the circular arrow at the top of the library) to scan now; it tells you what it found.
 - **Is it deep in subfolders?** The scan looks a few folders down, not forever. Move very deeply nested games up a level or two.
-- **Is it a file PokeDaisy reads?** `.gba`, `.gb`, `.gbc` and `.nds` files, or one of those inside a `.zip` or `.7z`. Other archives and disc images aren't games it can play.
-- **Is it a game the companion supports?** The linked folders only list Pokémon games: supported ones, plus unknown ones built on FireRed, LeafGreen, Emerald, Ruby or Sapphire (tagged `NOT SUPPORTED`, so you can still try them). Any other GBA or Game Boy game can be added with the **+** button in the library; PokeDaisy asks before adding a game the companion can't read.
+- **Is it a file Ropeaway reads?** `.gba`, `.gb`, `.gbc` and `.nds` files, or one of those inside a `.zip` or `.7z`. Other archives and disc images aren't games it can play.
+- **Is it a game the companion supports?** The linked folders only list Pokémon games: supported ones, plus unknown ones built on FireRed, LeafGreen, Emerald, Ruby or Sapphire (tagged `NOT SUPPORTED`, so you can still try them). Any other GBA or Game Boy game can be added with the **+** button in the library; Ropeaway asks before adding a game the companion can't read.
 - **Did you hide it?** Games you hid with `HIDE` stay out of the library. Open Settings > `HIDDEN GAMES` and tap `SHOW` next to it.
 
 See [Library](library.md) for more on folders and importing.
@@ -25,7 +25,7 @@ See [Library](library.md) for more on folders and importing.
 
 The game plays fine, but the companion doesn't recognise the file. Usually that means it's a version of a game or hack that isn't on the list, or a ROM that's been modified. Run the file through the [ROM check](https://pokedaisy.com/compatibility/) to see why (the ROM stays on your device).
 
-If it's built on one of the original GBA games, PokeDaisy may still read it by best effort, or ask you **WHICH GAME IS THIS?** If you'd like it supported properly, tap `ASK FOR SUPPORT`. All of this is explained in [Supported games](supported-games.md).
+If it's built on one of the original GBA games, Ropeaway may still read it by best effort, or ask you **WHICH GAME IS THIS?** If you'd like it supported properly, tap `ASK FOR SUPPORT`. All of this is explained in [Supported games](supported-games.md).
 
 ## The companion keeps showing LOADING
 
@@ -54,7 +54,7 @@ Once everything's there, you can uninstall the old app.
 
 ## My game didn't resume where I left it
 
-When a game opens, PokeDaisy normally puts you back exactly where you were. Before it does, it checks that your save file hasn't changed since that point. If it has (you played the same save in RetroArch, moved your saves folder, or copied a save in), resuming would put the old save back over the newer one. So PokeDaisy sets the old resume point aside and starts the game from your save file instead. Your newest save wins.
+When a game opens, Ropeaway normally puts you back exactly where you were. Before it does, it checks that your save file hasn't changed since that point. If it has (you played the same save in RetroArch, moved your saves folder, or copied a save in), resuming would put the old save back over the newer one. So Ropeaway sets the old resume point aside and starts the game from your save file instead. Your newest save wins.
 
 Two more reasons a game might start from its save:
 
@@ -62,7 +62,7 @@ Two more reasons a game might start from its save:
 - You used `LOAD SAVE` in the game's library menu, which always starts from the save you picked.
 
 > [!TIP]
-> Every time a game starts, PokeDaisy copies its save first and keeps the last ten copies. If a save ever goes wrong, long-press the game and use `RESTORE BACKUP`. See [Saves](saves.md).
+> Every time a game starts, Ropeaway copies its save first and keeps the last ten copies. If a save ever goes wrong, long-press the game and use `RESTORE BACKUP`. See [Saves](saves.md).
 
 ## The music goes silent when I fast-forward
 
@@ -77,7 +77,7 @@ Turn on `FPS / CPU` (Settings, `SCREEN` group) to see what's going on. At normal
 If it's below 60 or stutters:
 
 - Set `SMOOTHING` to `OFF` and `FILTER` to `NONE` under `SHADERS`, then add them back one at a time.
-- The first time you play a game with `FF MUSIC` on `STEADY`, PokeDaisy records its music in the background, which keeps a second processor core busy for a while. It's capped, but on a small device you may notice the heat. `SPED-UP` or `OFF` skips it.
+- The first time you play a game with `FF MUSIC` on `STEADY`, Ropeaway records its music in the background, which keeps a second processor core busy for a while. It's capped, but on a small device you may notice the heat. `SPED-UP` or `OFF` skips it.
 - Close other apps running in the background, and check the device isn't in a battery saver mode.
 
 If the picture runs fine but your buttons react late, for example nothing happens for a moment after `FIGHT`, set `LIGHT COMPANION` to `ON` (Settings, `SCREEN` group, `DISPLAY OPTIONS`). See [Light companion](screen.md#light-companion-for-slow-devices).
@@ -89,17 +89,17 @@ Check these:
 - **Are you signed in?** Sign in on the top screen: Settings > `RetroAchievements`. The companion can't sign you in (the bottom screen has no keyboard).
 - **Does your ROM have a set?** Achievements only work for the exact ROM the RetroAchievements site knows. Long-press the game in the library and open `INFO`: its RetroAchievements section says whether there's a set for that file. Most ROM hacks don't have one.
 - **Is a cheat on?** While any cheat is loaded, achievements pause. Turn cheats off and they carry on. See [Cheats](cheats.md).
-- **Softcore only.** PokeDaisy earns achievements in softcore mode. Hardcore isn't available in PokeDaisy.
-- **Offline?** Without a connection, PokeDaisy keeps trying in the background.
+- **Softcore only.** Ropeaway earns achievements in softcore mode. Hardcore isn't available in Ropeaway.
+- **Offline?** Without a connection, Ropeaway keeps trying in the background.
 
 More in [Achievements](achievements.md).
 
 ## The app won't update
 
-When PokeDaisy finds a new version, it downloads it and opens Android's installer. If that doesn't work:
+When Ropeaway finds a new version, it downloads it and opens Android's installer. If that doesn't work:
 
-- **Allow installing apps.** The first time, Android asks you to let PokeDaisy install apps ("Install unknown apps"). Allow it, then go back and tap the update again. A download that already finished is reused, so it won't download again.
-- **Same signer, newer version.** Android only installs an update over the app you have if both come from the same place. If you built PokeDaisy yourself or installed a copy from somewhere else, the official update won't go over it. You'd have to uninstall first, and uninstalling deletes everything in PokeDaisy's own folder, so copy your `saves` (and `roms`, if you imported games) out of `Android/data/com.pokedaisy.app/files/` before you do.
+- **Allow installing apps.** The first time, Android asks you to let Ropeaway install apps ("Install unknown apps"). Allow it, then go back and tap the update again. A download that already finished is reused, so it won't download again.
+- **Same signer, newer version.** Android only installs an update over the app you have if both come from the same place. If you built Ropeaway yourself or installed a copy from somewhere else, the official update won't go over it. You'd have to uninstall first, and uninstalling deletes everything in Ropeaway's own folder, so copy your `saves` (and `roms`, if you imported games) out of `Android/data/com.pokedaisy.app/files/` before you do.
 
 You can always get the newest version by hand from the [releases page](https://github.com/lidor30/pokedaisy/releases/latest), and check for one any time with Settings > `VERSION`.
 
@@ -109,18 +109,18 @@ On a device whose main display is the bottom one, the game ends up on the bottom
 
 If the companion has disappeared from its screen entirely, you may have tapped `CLOSE COMPANION`. Tap the game, then press BACK to bring it back.
 
-## What does PokeDaisy send over the internet?
+## What does Ropeaway send over the internet?
 
-PokeDaisy has no accounts of its own, no ads and no tracking. Your games and saves never leave your device. It only goes online for these:
+Ropeaway has no accounts of its own, no ads and no tracking. Your games and saves never leave your device. It only goes online for these:
 
 - **Update check.** It asks GitHub for the newest release when you open the library (and when you tap `VERSION`), and downloads it only if you say so.
-- **The manual.** `HELP` loads this manual from the PokeDaisy website and keeps a copy for reading offline.
+- **The manual.** `HELP` loads this manual from the Ropeaway website and keeps a copy for reading offline.
 - **Cover art**, only if you add your own key under Settings > `COVER ART`: from SteamGridDB and RetroAchievements. To find a game's art, RetroAchievements is asked by the ROM's fingerprint (its MD5, or for a DS game the fingerprint RetroAchievements uses for DS carts), never the file.
 - **RetroAchievements**, only if you sign in. Opening a game's `INFO` in the library also asks RetroAchievements whether there's an achievement set for that ROM, by its fingerprint.
 - **Crash reports**, only if you turn `CRASH REPORTS` on (it's off until you do; the app asks once, after a few days). A report holds the device model, Android version and where the app crashed.
 - **Sharing a best effort match**, only if you tap `SHARE` when asked. The window lists every value sent: the ROM's SHA-1, size, game code and revision, the game it was read as and how well, and the app version. No file name, account or device details.
 
-The play time the library uses to ask for support once ([Supporting PokeDaisy](library.md#supporting-pokedaisy)) never leaves your device either.
+The play time the library uses to ask for support once ([Supporting Ropeaway](library.md#supporting-ropeaway)) never leaves your device either.
 
 `ASK FOR SUPPORT` doesn't send anything by itself: it opens the game request form in your browser, which you can read before you send it.
 

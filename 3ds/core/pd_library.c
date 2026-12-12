@@ -161,7 +161,7 @@ void pd_library_draw(struct pd_library* l, struct pd_canvas* c) {
     }
     int f = pd_title_box(c, x0, 2, w, HEADER_H, PD_TITLE_FILL);
     ui_art_at(c, &PD_LOGO, x0 + f + 2, 2 + (HEADER_H - 32 / 2) / 2, 0);
-    pd_text(c, x0 + f + 22, pd_text_y(2, HEADER_H), "POKéDAISY", PD_TITLE_TEXT, PD_TITLE_SHADOW);
+    pd_text(c, x0 + f + 22, pd_text_y(2, HEADER_H), "ROPEAWAY", PD_TITLE_TEXT, PD_TITLE_SHADOW);
     int px = x0;
     for (int i = 0; i < PD_VIEW_COUNT; i++) {
         char text[20];
@@ -179,7 +179,7 @@ void pd_library_draw_top(struct pd_library* l, struct pd_canvas* c, const char* 
     int w = 340, h = 140, x = (c->w - w) / 2, y = (c->h - h) / 2;
     int f = pd_title_box(c, x, y, w, h, PD_TITLE_FILL);
     ui_art_at(c, &PD_LOGO, x + f + 8, y + f + 6, 1);
-    pd_text_scaled(c, x + f + 50, y + f + 6, "POKéDAISY", PD_VALUE, PD_VALUE_SHADOW, 2);
+    pd_text_scaled(c, x + f + 50, y + f + 6, "ROPEAWAY", PD_VALUE, PD_VALUE_SHADOW, 2);
     if (l->shownCount) {
         const struct pd_library_game* g = &l->games[l->shown[l->selected]];
         pd_text_fit(c, x + f + 10, y + f + 50, w - 2 * f - 20, g->title, PD_LABEL, PD_LABEL_SHADOW);

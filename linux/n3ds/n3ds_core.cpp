@@ -420,11 +420,11 @@ class AzaharCore final : public Core {
   static std::string loadError(::Core::System::ResultStatus s, const std::string& details) {
     using R = ::Core::System::ResultStatus;
     switch (s) {
-      case R::ErrorGetLoader: return "Not a 3DS game PokeDaisy can read";
+      case R::ErrorGetLoader: return "Not a 3DS game Ropeaway can read";
       case R::ErrorLoader_ErrorEncrypted:
-        return "This 3DS game is encrypted. PokeDaisy plays decrypted dumps only and never uses console keys.";
+        return "This 3DS game is encrypted. Ropeaway plays decrypted dumps only and never uses console keys.";
       case R::ErrorLoader_ErrorInvalidFormat: return "The 3DS game file is damaged or not a game";
-      case R::ErrorSystemFiles: return "This 3DS game needs system files PokeDaisy doesn't have";
+      case R::ErrorSystemFiles: return "This 3DS game needs system files Ropeaway doesn't have";
       default: return "The 3DS game couldn't start (" + std::to_string(int(s)) + ") " + details;
     }
   }

@@ -57,7 +57,7 @@ On the DS it works in Platinum, HeartGold, SoulSilver, Black, White, Black 2 and
 
 ## Which games get a picture
 
-No game art comes with PokeDaisy. The map picture is rebuilt from your own ROM, once, the first time you play a game, and kept after that. So the very first time, the map can take a moment to appear.
+No game art comes with Ropeaway. The map picture is rebuilt from your own ROM, once, the first time you play a game, and kept after that. So the very first time, the map can take a moment to appear.
 
 - **FireRed, LeafGreen, Emerald, Ruby and Sapphire** use their region's own map.
 - **Many hacks** have their own region drawn into the ROM, and get it: Unbound, Radical Red, Gaia, Odyssey and other FireRed-based hacks, plus hacks like Lazarus, SoulGold, Heart and Soul, Glazed, Quetzal and Wishes of Tomorrow. Monomyth shows the map its PokeNav has. Quetzal Alpha 0.8.4 (and Moemon Quetzal) is Hoenn only and shows the Hoenn map.
@@ -68,4 +68,4 @@ Quetzal shows the map of the region you're in: Hoenn, Johto, Kanto or the Sevii 
 When there's no picture for a game (or for the area you're in), the tab shows the place's name and your position as text instead.
 
 > [!NOTE]
-> A few hacks reuse the original games' map art without storing it themselves. If one of those shows text instead of a map, play the original FireRed or Emerald in PokeDaisy once: the picture it builds is shared by every game that needs it.
+> A few hacks reuse the original games' map art without storing it themselves. If one of those shows text instead of a map, play the original FireRed or Emerald in Ropeaway once: the picture it builds is shared by every game that needs it.

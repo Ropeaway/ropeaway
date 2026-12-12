@@ -280,7 +280,7 @@ int pd_menu_touch(struct pd_menu* m, int x, int y, bool down) {
 }
 
 void pd_splash_draw(struct pd_canvas* c, const char* line1, const char* line2, const char* line3) {
-    pd_splash_draw_named(c, "POKéDAISY", line1, line2, line3);
+    pd_splash_draw_named(c, "ROPEAWAY", line1, line2, line3);
 }
 
 void pd_splash_draw_named(struct pd_canvas* c, const char* name, const char* line1, const char* line2,
