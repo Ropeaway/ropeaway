@@ -75,6 +75,12 @@ interface CompanionSettings {
     fun setInstantText(on: Boolean) {}
     val instantTextSupported: Boolean get() = false
 
+    /** QUICK HATCH - see [com.pokedaisy.app.Prefs.quickHatch]; [quickHatchSupported]: this game's daycare step counter is
+     * known ([com.pokedaisy.app.companion.data.quickHatchCounterOff]) and its party calls are there. */
+    val quickHatch: Boolean get() = false
+    fun setQuickHatch(on: Boolean) {}
+    val quickHatchSupported: Boolean get() = false
+
     /** TRADE EVOLUTIONS - see [com.pokedaisy.app.Prefs.tradeEvolutions]; [tradeEvolutionsSupported]: this game's
      * evolution code is known ([com.pokedaisy.app.companion.data.tradeEvoFor]). */
     val tradeEvolutions: Boolean get() = false

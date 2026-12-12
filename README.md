@@ -487,6 +487,8 @@ Every change, one line each (a pull request that changes what the fork adds upda
 <details>
 <summary>The full list</summary>
 
+- **`QUICK HATCH` on Android** (`SETTINGS` > `GAMEPLAY`, Emerald): an Egg's summary gets `HATCH`, and it hatches on your
+  next step, the game's own way, as on the desktop (upstream PokeDaisy 1.7's `QuickHatch.kt`).
 - **`SPOILERS` on Android** (`SETTINGS` > `COMPANION`, per game): on `HIDE` the Pokédex, `EVOLUTIONS`, `NEXT BOSS` and
   `HERE` keep to what the game has shown you, with `SHOW IT` to open an entry, as on the desktop (upstream PokeDaisy
   1.7's `Spoilers.kt`, without its first-start question).

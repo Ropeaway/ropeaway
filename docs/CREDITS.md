@@ -34,6 +34,7 @@ PokeDaisy's commits also come from Keegan Whitacre, Thwonp, KewaiiGamer and Sleq
 Ropeaway's Android app began from PokeDaisy before 1.7. These come from PokeDaisy 1.7.0's own Kotlin
 (`shared/`, `shared-ui/`), with their translations:
 
+- QUICK HATCH (`QuickHatch.kt`, its summary button and setting).
 - SPOILERS (`Spoilers.kt`: what counts as seen, the hidden Pokédex page and the GUIDE's hidden entries).
 
 ### Written for Ropeaway, after PokeDaisy's Android features

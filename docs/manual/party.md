@@ -51,6 +51,15 @@ The game decides, by its own rules: a Pokémon holding the item that stops evolu
 > [!NOTE]
 > `TRADE EVOS` works in the English FireRed (the later release), LeafGreen and Emerald. In other games it shows `N/A`. On Windows and Linux it's in the same place and works in the same games; there, `EVOLVE` starts the evolution straight away, without asking first. To trade for real between two of your games, see [Link play](link-play.md).
 
+## Quick hatch
+
+An Egg needs a long walk before it hatches. To skip it, turn on `QUICK HATCH` in the companion's `SETTINGS`, `GAMEPLAY` group (it's `OFF` until you turn it on). An Egg in your party then gets a `HATCH` button on its summary. Tap it and confirm: the companion closes, and the next step you take on the field plays the game's own hatching, with its nickname question, and adds the new Pokémon to your Pokédex.
+
+It works on the field with no menu, text or battle open. An Egg higher in your party that's already about to hatch goes first, so `HATCH` tells you to hatch that one before this one. **Save in the game** to keep it.
+
+> [!NOTE]
+> `QUICK HATCH` works in Emerald and shows `N/A` in other games. Windows and Linux have it in the same place, for the same games.
+
 ## STATS: IVs, EVs and nature
 
 Tap `STATS` to swap the moves for the numbers behind them, including the ones the game never shows you:
