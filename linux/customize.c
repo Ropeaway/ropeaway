@@ -159,13 +159,10 @@ int customize_choices(int step, const struct pd_settings *st, bool docked, unsig
     break;
   }
   case CUSTOMIZE_APP_THEME:
-    // CLASSIC (PokeDaisy's grid) is no longer offered (2026-12-12).
+    // Only Ropeaway's own looks (the old CLASSIC, SHOWCASE, CAROUSEL and RETRO are no longer offered, 2026-12-12).
     n = add(out, n, APP_THEME_STICKER, "STICKER\tCREAM, SAGE AND INK");
     n = add(out, n, APP_THEME_HANDHELD, "HANDHELD\tPURPLE SHELL, GREEN SCREEN");
     n = add(out, n, APP_THEME_NIGHT, "NIGHT TRAIL\tDIM AND WARM, FOR THE DARK");
-    n = add(out, n, APP_THEME_SHOWCASE, "SHOWCASE\tA CONSOLE'S BIG SCREEN HOME");
-    n = add(out, n, APP_THEME_CAROUSEL, "CAROUSEL\tA HANDHELD'S ROW OF TILES");
-    n = add(out, n, APP_THEME_RETRO, "RETRO\tA 16-BIT MENU");
     at = 0;
     for (int i = 0; i < n; i++)
       if (out[i].value == st->appTheme)
