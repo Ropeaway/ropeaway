@@ -37,7 +37,7 @@ object WhatsNew {
 
     /** Newest first. */
     val RELEASES: List<Notes> by lazy {
-        listOf(NOTES_ROPEAWAY_0_4_3, NOTES_ROPEAWAY_0_4_2, NOTES_ROPEAWAY_0_4_1, NOTES_ROPEAWAY_0_4_0, NOTES_ROPEAWAY_0_1_0, hotfix("1.5.0.1", NOTES_1_5_0, "1.5.0.1 HOTFIX: turning a Samsung Galaxy sideways no longer closes the game.")) +
+        listOf(NOTES_ROPEAWAY_0_4_4, NOTES_ROPEAWAY_0_4_3, NOTES_ROPEAWAY_0_4_2, NOTES_ROPEAWAY_0_4_1, NOTES_ROPEAWAY_0_4_0, NOTES_ROPEAWAY_0_1_0, hotfix("1.5.0.1", NOTES_1_5_0, "1.5.0.1 HOTFIX: turning a Samsung Galaxy sideways no longer closes the game.")) +
             OLDER
     }
 
@@ -99,6 +99,20 @@ object WhatsNew {
                 listOf(
                     "HOTKEYS page: two columns, Controller and Keyboard, so each action shows its button and its key side by side, the same as on Windows.",
                     "Default hotkeys: both apps now start with the same controller buttons. R2 fast-forwards while held, L2 changes game speed, L3 opens the quick menu, and Select + D-pad sets FF speed and zoom. Hotkeys you changed yourself stay as they are.",
+                ),
+            ),
+        ),
+    )
+
+    /** 0.4.4: the same version as the Windows and Linux program (one release, release-all.yml). */
+    private val NOTES_ROPEAWAY_0_4_4 = Notes(
+        "0.4.4",
+        listOf(
+            Section(
+                NEW,
+                listOf(
+                    "Grid and List: both library views now wear your look (Sticker, Handheld or Night trail), the same as on Windows, plus a Tools button.",
+                    "Game names: names show whole instead of cut short, and a leading \"Pokemon\" is dropped so the name itself comes first.",
                 ),
             ),
         ),
