@@ -37,7 +37,7 @@ object WhatsNew {
 
     /** Newest first. */
     val RELEASES: List<Notes> by lazy {
-        listOf(NOTES_ROPEAWAY_0_4_2, NOTES_ROPEAWAY_0_4_1, NOTES_ROPEAWAY_0_4_0, NOTES_ROPEAWAY_0_1_0, hotfix("1.5.0.1", NOTES_1_5_0, "1.5.0.1 HOTFIX: turning a Samsung Galaxy sideways no longer closes the game.")) +
+        listOf(NOTES_ROPEAWAY_0_4_3, NOTES_ROPEAWAY_0_4_2, NOTES_ROPEAWAY_0_4_1, NOTES_ROPEAWAY_0_4_0, NOTES_ROPEAWAY_0_1_0, hotfix("1.5.0.1", NOTES_1_5_0, "1.5.0.1 HOTFIX: turning a Samsung Galaxy sideways no longer closes the game.")) +
             OLDER
     }
 
@@ -85,6 +85,20 @@ object WhatsNew {
                 listOf(
                     "HOTKEYS: set any action to a button, a key or a combo, up to three each, the same as on Windows.",
                     "Speed and zoom: Select + Right or Left changes FF speed, Select + Up or Down zooms, Select + R3 toggles zoom.",
+                ),
+            ),
+        ),
+    )
+
+    /** 0.4.3: the same version as the Windows and Linux program (one release, release-all.yml). */
+    private val NOTES_ROPEAWAY_0_4_3 = Notes(
+        "0.4.3",
+        listOf(
+            Section(
+                NEW,
+                listOf(
+                    "HOTKEYS page: two columns, Controller and Keyboard, so each action shows its button and its key side by side, the same as on Windows.",
+                    "Default hotkeys: both apps now start with the same controller buttons. R2 fast-forwards while held, L2 changes game speed, L3 opens the quick menu, and Select + D-pad sets FF speed and zoom. Hotkeys you changed yourself stay as they are.",
                 ),
             ),
         ),
