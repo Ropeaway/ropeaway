@@ -28,7 +28,7 @@ Tap any slot to open that Pokémon's summary. It fills the tab:
 
 - **Top left**: name, gender (a nicknamed Pokémon's kind comes after its name), icon, level, status, types, the HP bar, and an EXP bar. `NEXT` is how much experience it still needs for the next level (`MAX` at level 100).
 - **Bottom left**: `WEAK TO`, `RESISTS` and `IMMUNE TO`, with the multiplier on each type (2x, ½x, 0x and so on). It's the quickest way to see what to keep this Pokémon away from.
-- **Right**: its four moves, each with its type, power (`PWR`) and remaining `PP`. An icon beside the type tells a physical move (a burst) from a special one (rings) and a status move (a grey dot), in the games where Ropeaway knows the split.
+- **Right**: its four moves, each with its type, power (`PWR`) and remaining `PP`. `PP` turns orange when it's low (a quarter of the move's PP or less, or 2 or less in games where Ropeaway doesn't know the move's full PP) and red when it's out, as on Windows and Linux. An icon beside the type tells a physical move (a burst) from a special one (rings) and a status move (a grey dot), in the games where Ropeaway knows the split.
 
 ![EMBERPUP's summary: level, HP and EXP on the left above its weaknesses and resistances, its four moves on the right](shots/companion-summary.png "A Pokémon's summary")
 
@@ -50,6 +50,15 @@ The game decides, by its own rules: a Pokémon holding the item that stops evolu
 
 > [!NOTE]
 > `TRADE EVOS` works in the English FireRed (the later release), LeafGreen and Emerald. In other games it shows `N/A`. On Windows and Linux it's in the same place and works in the same games; there, `EVOLVE` starts the evolution straight away, without asking first. To trade for real between two of your games, see [Link play](link-play.md).
+
+## Quick hatch
+
+An Egg needs a long walk before it hatches. To skip it, turn on `QUICK HATCH` in the companion's `SETTINGS`, `GAMEPLAY` group (it's `OFF` until you turn it on). An Egg in your party then gets a `HATCH` button on its summary. Tap it and confirm: the companion closes, and the next step you take on the field plays the game's own hatching, with its nickname question, and adds the new Pokémon to your Pokédex.
+
+It works on the field with no menu, text or battle open. An Egg higher in your party that's already about to hatch goes first, so `HATCH` tells you to hatch that one before this one. **Save in the game** to keep it.
+
+> [!NOTE]
+> `QUICK HATCH` works in Emerald and shows `N/A` in other games. Windows and Linux have it in the same place, for the same games.
 
 ## STATS: IVs, EVs and nature
 

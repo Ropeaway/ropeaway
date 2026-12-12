@@ -247,7 +247,10 @@ fun PokedexScreen(
                 LazyColumn(Modifier.fillMaxSize(), state = ui.list) {
                     items(entries, key = { it }) { n ->
                         DexRow(
-                            order.number(n), species?.getOrNull(n) ?: 0, n in dex.caught, n in dex.seen, m, small,
+                            order.number(n),
+                            // SPOILERS on HIDE: an entry the game hasn't shown is "-----" with no picture, as in the game's own dex.
+                            (species?.getOrNull(n) ?: 0).let { id -> if (com.pokedaisy.app.companion.Spoilers.hiding && !com.pokedaisy.app.companion.Spoilers.seenNational(n, id, dex)) 0 else id },
+                            n in dex.caught, n in dex.seen, m, small,
                             start = n == (back ?: top),
                             holding = holdingLabel(species?.getOrNull(n) ?: 0, n in dex.caught, holdings),
                         ) { ui.lastOpened = n; ui.open = n }
@@ -413,8 +416,29 @@ fun PokedexEntryScreen(dex: PokedexState, ui: DexUiState, current: Int, modifier
             val entry by produceKeyedState(PokedexSource.cachedEntry(dex.tables, n), dex.tables, n) {
                 if (value == null) value = withContext(Dispatchers.IO) { PokedexSource.entry(dex.tables, n) }
             }
-            EntryPage(n, order.number(n), entry, dex.tables, guide, n in dex.caught, n in dex.seen, m, small, ui)
+            val id = entry?.species ?: 0
+            // SPOILERS on HIDE: an entry the game hasn't shown keeps its page shut until SHOW IT.
+            if (com.pokedaisy.app.companion.Spoilers.hiding && !com.pokedaisy.app.companion.Spoilers.seenNational(n, id, dex)) HiddenEntryPage(order.number(n), id, m, small)
+            else EntryPage(n, order.number(n), entry, dex.tables, guide, n in dex.caught, n in dex.seen, m, small, ui)
         }
+    }
+}
+
+/** SPOILERS on HIDE: the page of an entry the game hasn't shown - its number, "-----" and SHOW IT, which opens this one. */
+@Composable
+private fun HiddenEntryPage(shownNo: Int, species: Int, m: GbaTextMetrics, small: GbaTextMetrics) {
+    val u = m.u
+    Column(
+        Modifier.fillMaxSize().padding(u * 6), verticalArrangement = Arrangement.spacedBy(u * 6, Alignment.CenterVertically),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            GbaText(dexNo(shownNo), OptionColors.value, OptionColors.valueShadow, small)
+            Spacer(Modifier.width(u * 6))
+            GbaText("-----", OptionColors.label, OptionColors.labelShadow, m)
+        }
+        GbaText(tr("You haven't seen this POKéMON yet."), OptionColors.muted, OptionColors.mutedShadow, small, maxLines = 2)
+        if (species > 0) OptionButton(tk("SHOW IT"), small, onClick = { com.pokedaisy.app.companion.Spoilers.reveal(com.pokedaisy.app.companion.Spoilers.monKey(species)) })
     }
 }
 

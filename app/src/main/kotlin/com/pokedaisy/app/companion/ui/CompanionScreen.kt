@@ -263,6 +263,7 @@ fun CompanionScreen(
         // GUIDE tab: page, reveals and scroll position, kept across tab switches.
         val guideUi = remember { GuideUiState() }
         val guide = rememberGuide(game, dex, snapshot.guideTables)
+        LevelCapWatch(guide, snapshot)
         // The GUIDE's AI notice, once per game; GO BACK returns to [backTab].
         var noticeAccepted by remember { mutableStateOf(game == null || settings?.guideNoticeAccepted(game.name) != false) }
 
