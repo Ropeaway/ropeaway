@@ -95,6 +95,10 @@ and the download carries the license texts in its `licenses` folder.
   [mkxp-z](https://github.com/mkxp-z/mkxp-z) (GPL 2.0 or later) and the libraries it's built with: Ruby, SDL2 and
   SDL_image, SDL_ttf, SDL_sound, OpenAL Soft, OpenSSL, PhysicsFS, pixman, Ogg, Vorbis, Theora, uchardet and libiconv
   (each under its own license, listed in the app's LICENSES).
+- **[Susanoo](https://github.com/urioTV/susanoo)** by urioTV (GPL 3.0 or later), a Rust port of mkxp-z: FAN GAMES'
+  second player on Android, its engine as its releases ship it for other apps (with mkxp-z's Ruby and the GeneralUser
+  GS SoundFont by S. Christian Collins), its `EngineBridge.kt` unchanged, and our host screen after its reference one,
+  reading its companion snapshot of Essentials games.
 - **zlib**, **minizip** and the **LZMA SDK**'s 7z reader: games kept in a .zip or .7z.
 - **stb_image** and **stb_truetype** by Sean Barrett (MIT or public domain): box art, MY LOOK pictures and fonts.
 - **Fonts**: Pixel Operator (Jayvee Enaguas), Atkinson Hyperlegible (Braille Institute), PixelMplus10 (itouhiro),
