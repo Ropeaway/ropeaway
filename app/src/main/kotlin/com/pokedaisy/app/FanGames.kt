@@ -1,0 +1,27 @@
+package com.pokedaisy.app
+
+import android.app.Activity
+import android.content.Intent
+import android.widget.Toast
+import com.pokedaisy.app.companion.i18n.tr
+import java.io.File
+
+/**
+ * The library's TOOLS > FAN GAMES: RPG Maker fan games on the fan-game player (the fangame module, mkxp-z). Its own
+ * library starts by name, so nothing here needs the module's classes. A build made without the player's libraries
+ * (fangame/player.properties has no url) says so instead. ui-preview has a stand-in (shims/FanGames.kt).
+ */
+object FanGames {
+    private const val LIBRARY = "com.hatkid.mkxpz.launcher.LauncherActivity"
+
+    /** The player's libraries are in this install (SDL loads libmkxp-z.so by its path). */
+    fun available(activity: Activity) = File(activity.applicationInfo.nativeLibraryDir, "libmkxp-z.so").isFile
+
+    fun open(activity: Activity) {
+        if (!available(activity)) {
+            Toast.makeText(activity, tr("This build has no fan-game player yet"), Toast.LENGTH_LONG).show()
+            return
+        }
+        activity.startActivity(Intent().setClassName(activity, LIBRARY))
+    }
+}

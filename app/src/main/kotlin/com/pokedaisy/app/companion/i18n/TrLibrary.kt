@@ -377,6 +377,9 @@ internal val trLibrary: Map<String, Tr> = mapOf(
     "EVOLVING!" to Tr(ja = "しんか!", fr = "ÉVOLUTION !", de = "ENTWICKLUNG!", it = "EVOLUZIONE!", es = "¡EVOLUCIÓN!", br = "EVOLUINDO!", pt = "A EVOLUIR!", ko = "진화한다!"),
     "{0} evolves into {1} when it arrives." to Tr(ja = "{0}は とどくと {1}に しんかします。", fr = "{0} évolue en {1} à son arrivée.", de = "{0} entwickelt sich bei Ankunft zu {1}.", it = "{0} si evolve in {1} all'arrivo.", es = "{0} evoluciona a {1} al llegar.", br = "{0} evolui para {1} ao chegar.", pt = "{0} evolui para {1} ao chegar.", ko = "도착하면 {0}에서 {1}(으)로 진화해요."),
     "DON'T EVOLVE" to Tr(ja = "しんか させない", fr = "PAS D'ÉVOLUTION", de = "NICHT ENTWICKELN", it = "NON EVOLVERE", es = "NO EVOLUCIONAR", br = "NÃO EVOLUIR", pt = "NÃO EVOLUIR", ko = "진화시키지 않기"),
+    // FAN GAMES (the library's TOOLS: RPG Maker fan games on the mkxp-z player, fangame/)
+    "FAN GAMES" to Tr(ja = "ファンゲーム", fr = "JEUX DE FANS", de = "FANSPIELE", it = "GIOCHI DEI FAN", es = "JUEGOS DE FANS", br = "JOGOS DE FÃS", pt = "JOGOS DE FÃS", ko = "팬 게임"),
+    "This build has no fan-game player yet" to Tr(ja = "この ビルドには ファンゲームの プレイヤーが まだ ありません", fr = "Cette version n'a pas encore le lecteur de jeux de fans", de = "Diese Version hat noch keinen Fanspiel-Player", it = "Questa versione non ha ancora il lettore di giochi dei fan", es = "Esta versión aún no tiene el reproductor de juegos de fans", br = "Esta versão ainda não tem o player de jogos de fãs", pt = "Esta versão ainda não tem o leitor de jogos de fãs", ko = "이 빌드에는 아직 팬 게임 플레이어가 없습니다"),
     // PATCH A ROM (RomPatchFlow)
     "PATCH A ROM" to Tr(ja = "ROMに パッチを あてる", fr = "PATCHER UNE ROM", de = "ROM PATCHEN", it = "PATCHA UNA ROM", es = "PARCHEAR UNA ROM", br = "APLICAR PATCH EM ROM", pt = "APLICAR PATCH A ROM", ko = "ROM 패치"),
     "APPLY PATCH" to Tr(ja = "パッチを あてる", fr = "APPLIQUER", de = "PATCH ANWENDEN", it = "APPLICA PATCH", es = "APLICAR PARCHE", br = "APLICAR PATCH", pt = "APLICAR PATCH", ko = "패치 적용"),

@@ -110,6 +110,16 @@ The app shows every license below in full under Settings > LICENSES.
   MIT, Apache-2.0, BSD, Zlib, Unicode-3.0, CC0 and MPL-2.0), each listed with its
   license text in linux/slang/THIRD_PARTY.txt (licenses/librashader-crates.txt in
   the desktop packages; made by linux/slang/licenses.py).
+- Android app's FAN GAMES (fangame/): vendored from mkxp-z-android-reworked by
+  BookerRues9, GNU GPL 3.0 - https://github.com/BookerRues9/mkxp-z-android-reworked
+  (fangame/LICENSE), after thehatkid's mkxp-z-android. Its native libraries are
+  built from the same source (fangame/player.properties names the commit): mkxp-z
+  (Ancurio, Splendide Imaginarius and contributors, GNU GPL 2.0 or later,
+  https://github.com/mkxp-z/mkxp-z), Ruby (Ruby License / BSD-2-Clause), SDL2,
+  SDL_image, SDL_ttf, SDL_sound and PhysicsFS (zlib), OpenAL Soft (GNU LGPL 2.0
+  or later), OpenSSL (Apache 2.0), pixman (MIT), Ogg, Vorbis and Theora (BSD),
+  uchardet (MPL 1.1 / GPL 2.0 / LGPL 2.1) and libiconv (GNU LGPL 2.1 or later).
+  Each library's license text is in the app's Settings > LICENSES.
 - Windows package only: SDL2 (SDL2.dll, the official release or MSYS2's build of
   it), Copyright (C) 1997-2024 Sam Lantinga, zlib License - https://www.libsdl.org
   (linux/windows/SDL2-zlib.txt, copied into the package's licenses folder).
