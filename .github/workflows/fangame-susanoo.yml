@@ -43,20 +43,30 @@ jobs:
         env:
           VERSION: ${{ inputs.version }}
         run: |
-          so=$(find pkg -path '*arm64-v8a/libsusanoo.so' | head -1)
-          [ -n "$so" ] || { echo "::error::no arm64-v8a/libsusanoo.so in the package"; exit 1; }
-          root=$(dirname "$(dirname "$(dirname "$so")")")
-          mkdir -p out/arm64-v8a out/licenses
-          cp "$so" out/arm64-v8a/
-          for f in LICENSE NOTICE LICENSE-GeneralUser-GS.txt; do
-            src=$(find pkg -maxdepth 3 -name "$f" | head -1)
-            [ -n "$src" ] || { echo "::error::$f is missing"; exit 1; }
-            cp "$src" "out/licenses/susanoo-$(basename "$f" .txt).txt"
+          sudo apt-get install -y patchelf > /dev/null
+          root=$(dirname "$(find pkg -name NOTICE | head -1)")
+          libs="$root/jniLibs/arm64-v8a"
+          [ -f "$libs/libsusanoo.so" ] && [ -f "$libs/libruby.so" ] || { echo "::error::arm64-v8a/libsusanoo.so or libruby.so is missing"; exit 1; }
+          mkdir -p out/arm64-v8a out/licenses out/assets/soundfonts
+          # The mkxp-z player ships a libruby.so of its own (another build), and one APK holds one file of a name:
+          # Susanoo's Ruby becomes libsusruby.so, and libsusanoo.so asks for that name.
+          cp "$libs/libsusanoo.so" out/arm64-v8a/
+          cp "$libs/libruby.so" out/arm64-v8a/libsusruby.so
+          patchelf --page-size 16384 --set-soname libsusruby.so out/arm64-v8a/libsusruby.so
+          patchelf --page-size 16384 --replace-needed libruby.so libsusruby.so out/arm64-v8a/libsusanoo.so
+          for so in out/arm64-v8a/*.so; do
+            echo "$so: $(readelf -d "$so" | grep -E 'NEEDED|SONAME' | tr -s ' ' | tr '\n' ' ')"
+            readelf -d "$so" | grep -q 'Shared library: \[libruby.so\]' && { echo "::error::$so still needs libruby.so"; exit 1; }
+            align=$(readelf -lW "$so" | awk '/LOAD/ {print $NF; exit}')
+            [ "$align" = "0x4000" ] || [ "$align" = "0x10000" ] || { echo "::error::$so is not 16 KB aligned ($align)"; exit 1; }
           done
-          bridge=$(find pkg -name EngineBridge.kt | head -1)
+          cp "$root/assets/soundfonts/GeneralUser-GS.sf2" out/assets/soundfonts/
+          cp "$root/LICENSE" out/licenses/susanoo.txt
+          cp "$root/NOTICE" out/licenses/susanoo-NOTICE.txt
+          cp "$root/assets/soundfonts/LICENSE-GeneralUser-GS.txt" out/licenses/susanoo-GeneralUser-GS.txt
+          bridge=$(find "$root" -name EngineBridge.kt | head -1)
           [ -n "$bridge" ] && cp "$bridge" out/EngineBridge.kt
-          readelf -lW out/arm64-v8a/libsusanoo.so | awk '/LOAD/ {print "LOAD align", $NF; exit}'
-          printf 'Susanoo %s engine package from https://github.com/urioTV/susanoo/releases/tag/%s\nsource: https://github.com/urioTV/susanoo/tree/%s\ncopied by %s/%s/actions/runs/%s\n' \
+          printf 'Susanoo %s engine package from https://github.com/urioTV/susanoo/releases/tag/%s\nsource: https://github.com/urioTV/susanoo/tree/%s\nlibruby.so renamed libsusruby.so (patchelf), nothing else changed\ncopied by %s/%s/actions/runs/%s\n' \
             "$VERSION" "$VERSION" "$VERSION" "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID" > out/SOURCE.txt
           (cd out && zip -q -r -X ../fangame-susanoo-arm64-v8a.zip .)
           echo "sha=$(sha256sum fangame-susanoo-arm64-v8a.zip | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
