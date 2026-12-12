@@ -8,6 +8,7 @@
 #include "launch_splash.h"
 #include "home_screen.h"
 #include "game_sheet.h"
+#include "settings_view.h"
 #include "game_support.h"
 #include "game_name.h"
 #include "pd_menu.h"
@@ -1108,8 +1109,39 @@ static const struct pd_layout_option *companion_layouts(void) {
   }
   return options;
 }
+/* SETTINGS in the new looks: kit_menu_present() below. */
+static struct pd_menu *kitMenu;
+static const struct pd_menu *kitHitsFor; // the menu kitView's hits are from
+static struct settings_view kitView;
+static struct uk_look kitLook;
+static SDL_Texture *kitLogo;
+static int settingsDepth; // inside SETTINGS (its pick-lists draw on the kit too)
 static int menu_taps(struct pd_menu *m) {
   int row = -1;
+  if (kitHitsFor == m) { // drawn on the kit: its own hits (a press and a release on the same thing)
+    static int downKind = -1, downA = -1;
+    for (int i = 0; i < tapCount; i++) {
+      int a = -1, kind = settings_view_hit(&kitView, (float)taps[i].x, (float)taps[i].y, &a);
+      if (taps[i].down) {
+        downKind = kind, downA = a;
+        continue;
+      }
+      if (kind >= 0 && kind == downKind && a == downA) {
+        if (kind == SV_HIT_ROW) {
+          m->selected = a;
+          m->focus = PD_MENU_FOCUS_LIST;
+          row = a;
+        } else if (kind == SV_HIT_GROUP) {
+          m->selected = a;
+          m->focus = PD_MENU_FOCUS_LIST;
+        } else if (kind == SV_HIT_NAV)
+          m->navPicked = a;
+      }
+      downKind = downA = -1;
+    }
+    tapCount = 0;
+    return row;
+  }
   for (int i = 0; i < tapCount; i++) {
     int r = pd_menu_touch(m, taps[i].x, taps[i].y, taps[i].down);
     if (r >= 0)
@@ -1988,9 +2020,69 @@ static void home_present(void) {
   }
   timed_present();
 }
+/* SETTINGS in the new looks (settings_view.h): while KITMENU is set (a SETTINGS page's or a pick-list's own frame
+ * inside SETTINGS) present() draws that pd_menu on the UI kit at the window's resolution instead of the canvas. */
+static bool kit_menu_on(void) {
+  static Uint32 readAt;
+  static int theme = -1;
+  static bool dark;
+  if (!readAt || SDL_GetTicks() - readAt > 500) { // settings.ini at most twice a second
+    char ini[1100];
+    snprintf(ini, sizeof ini, "%s/settings.ini", root);
+    struct pd_settings st;
+    pd_settings_load(&st, ini);
+    theme = st.appTheme, dark = st.darkMode;
+    readAt = SDL_GetTicks() | 1;
+  }
+  if (!uk_look_is_new(theme))
+    return false;
+  uk_look_for(theme, dark, &kitLook);
+  return true;
+}
+static void kit_menu_present(void) {
+  SDL_RenderSetLogicalSize(renderer, 0, 0);
+  SDL_RenderSetIntegerScale(renderer, SDL_FALSE);
+  int ow, oh;
+  SDL_GetRendererOutputSize(renderer, &ow, &oh);
+  canvas_at((SDL_Rect){0, 0, ow, oh}, ow, oh); // taps come in the window's own pixels
+  if (!homeKit)
+    homeKit = uk_open(renderer);
+  if (!kitLogo)
+    kitLogo = splash_logo(renderer);
+  SDL_SetRenderDrawColor(renderer, kitLook.page >> 16 & 255, kitLook.page >> 8 & 255, kitLook.page & 255, 255);
+  SDL_RenderClear(renderer);
+  if (homeKit) {
+    kitView.menu = kitMenu;
+    kitView.logo = kitLogo;
+    kitView.cased = settings_view_case;
+    settings_view_draw(homeKit, &kitLook, ow, oh, &kitView);
+    kitHitsFor = kitMenu;
+    if (SDL_GetTicks() < messageUntil) { // a notice: a card along the bottom
+      float em = uk_em(ow, oh), px = 0.9f * em;
+      float tw = uk_text_width(homeKit, kitLook.face, true, px, message), w = tw + 2.4f * em, h = 2.2f * em;
+      if (w > ow - 2 * em)
+        w = ow - 2 * em;
+      float x = (ow - w) / 2, y = oh - h - 2.4f * em;
+      uk_card(renderer, &kitLook, em, x, y, w, h, kitLook.radius * em, kitLook.card, true);
+      uk_text(homeKit, kitLook.face, true, px, x + 1.2f * em, y + (h - px * 1.15f) / 2, kitLook.ink, message,
+              w - 2.4f * em);
+    }
+  }
+  SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
+  if (presentShot) {
+    if (!capture_frame(presentShot, NULL))
+      notice("Capture failed");
+    presentShot = NULL;
+  }
+  timed_present();
+}
 static void present(void) {
   if (homeShown) {
     home_present();
+    return;
+  }
+  if (kitMenu) {
+    kit_menu_present();
     return;
   }
   SDL_RenderSetLogicalSize(renderer, canvasW, canvasH);
@@ -8611,12 +8703,12 @@ static bool menu_frame(void) {
   if (!running)
     return true; // a screen inside already ended the run (and took its shot)
   bool last = menuFrames && menuTicks + 1 >= menuFrames;
-  if (last && menuShot && (gridOverlay || homeShown))
+  if (last && menuShot && (gridOverlay || homeShown || kitMenu))
     presentShot = menuShot; // the box art is drawn over the canvas: the window, read before it's shown
   present();
   if (menuFrames && ++menuTicks >= menuFrames) {
     // The canvas itself: a read-back after the present can be the frame before.
-    if (menuShot && !gridOverlay && !homeShown && !pd_png_write(menuShot, canvasW, canvasH, pixels))
+    if (menuShot && !gridOverlay && !homeShown && !kitMenu && !pd_png_write(menuShot, canvasW, canvasH, pixels))
       notice("Capture failed");
     running = 0;
     return true;
@@ -8714,6 +8806,7 @@ static int menu_pick_hint(const char *title, const char *hint, const char *const
   pd_menu_init(&m, menu_title(title, shortTitle, sizeof shortTitle), items, count);
   m.emptyPath = ROMS_PATH;
   m.hint = hint;
+  kitHitsFor = NULL;
   m.selected = selected >= 0 && selected < count ? selected : 0;
   bool jump = pickLetters && count > 1;
   pickLetters = false;
@@ -8746,7 +8839,10 @@ static int menu_pick_hint(const char *title, const char *hint, const char *const
     }
     companion_canvas();
     pd_menu_draw(&m, &canvas);
-    if (menu_frame())
+    kitMenu = settingsDepth > 0 && kit_menu_on() ? &m : NULL; // inside SETTINGS: the new looks' kit
+    bool quit = menu_frame();
+    kitMenu = NULL;
+    if (quit)
       return -1;
   }
   return -1;
@@ -8762,6 +8858,7 @@ static int menu_pick_keys(const char *title, const char *hint, const char *const
   struct pd_menu m;
   pd_menu_init(&m, menu_title(title, shortTitle, sizeof shortTitle), items, count);
   m.hint = hint;
+  kitHitsFor = NULL;
   m.keys = editorDepth > 0 ? pickBar : NULL;
   pickBar = NULL;
   m.selected = selected >= 0 && selected < count ? selected : 0;
@@ -8796,7 +8893,10 @@ static int menu_pick_keys(const char *title, const char *hint, const char *const
       return tapped;
     companion_canvas();
     pd_menu_draw(&m, &canvas);
-    if (menu_frame())
+    kitMenu = settingsDepth > 0 && kit_menu_on() ? &m : NULL; // inside SETTINGS: the new looks' kit
+    bool quit = menu_frame();
+    kitMenu = NULL;
+    if (quit)
       return -1;
   }
   return -1;
@@ -10432,7 +10532,16 @@ static void customize_screen(void) {
 static bool steamAllWanted; // ADD ALL TO STEAM was picked in SETTINGS
 /* The page SETTINGS opens on (a game's OPTIONS opens GAME BUTTONS alone: B there leaves). */
 static int settingsStart = PAGE_SET_HOME;
+static int settings_page_in(bool *foldersChanged);
 static int settings_page(bool *foldersChanged) {
+  settingsDepth++;
+  kitHitsFor = NULL;
+  int r = settings_page_in(foldersChanged);
+  settingsDepth--;
+  kitHitsFor = NULL;
+  return r;
+}
+static int settings_page_in(bool *foldersChanged) {
   static const char *const ORIENTATIONS[PD_ORIENTATIONS] = {"LANDSCAPE", "PORTRAIT", "LANDSCAPE FLIPPED",
                                                             "PORTRAIT FLIPPED"};
   static const char *const UI_SIZES[3] = {"SMALL", "MEDIUM", "LARGE"};
@@ -10691,6 +10800,7 @@ static int settings_page(bool *foldersChanged) {
       int tapOpen = rail_taps(&m, &act);
       if (tapOpen >= 0)
         open = tapOpen;
+      bool kit = kit_menu_on();
       if (down(B) || down(MENU))
         back = true;
       else if (listKeys) {
@@ -10698,6 +10808,8 @@ static int settings_page(bool *foldersChanged) {
           pd_menu_move(&m, -1);
         if (down(DOWN))
           pd_menu_move(&m, 1);
+        if (kit && (down(L) || down(R))) // the new looks' two panes: the shoulders go a group up / down
+          m.selected = settings_view_group_step(&m, m.selected, down(L) ? -1 : 1);
         if (down(A) && pd_menu_pickable(&m, m.selected))
           pick = m.selected;
       }
@@ -10707,7 +10819,10 @@ static int settings_page(bool *foldersChanged) {
         open = -1; // already here
       companion_canvas();
       pd_menu_draw(&m, &canvas);
-      if (menu_frame())
+      kitMenu = kit ? &m : NULL;
+      bool quit = menu_frame();
+      kitMenu = NULL;
+      if (quit)
         return -1;
     }
     if (!running)

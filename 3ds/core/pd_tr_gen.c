@@ -2,7 +2,7 @@
 // hand: change those and run `make -C 3ds tables`. The keys the 3DS / Linux code uses, in strcmp order (pd_tr.h).
 #include "pd_tr.h"
 
-const struct pd_tr_entry pd_tr_table[840] = {
+const struct pd_tr_entry pd_tr_table[843] = {
     { "  NONE", { "  NONE", "  AUCUN", "  KEINS", "  NESSUNO", "  NINGUNO", "  NENHUM", "  NENHUM" } },
     { "  UNAVAILABLE", { "  UNAVAILABLE", "  INDISPONIBLE", "  NICHT VERFÜGBAR", "  NON DISPONIBILE", "  NO DISPONIBLE", "  INDISPONÍVEL", "  INDISPONÍVEL" } },
     { " (WITH %s)", { " (WITH %s)", " (AVEC %s)", " (MIT %s)", " (CON %s)", " (CON %s)", " (COM %s)", " (COM %s)" } },
@@ -140,6 +140,7 @@ const struct pd_tr_entry pd_tr_table[840] = {
     { "CREATE A THEME", { "CREATE A THEME", "CRÉER UN THÈME", "THEMA ERSTELLEN", "CREA UN TEMA", "CREAR UN TEMA", "CRIAR UM TEMA", "CRIAR UM TEMA" } },
     { "CRT", { "CRT", NULL, NULL, NULL, NULL, NULL, NULL } },
     { "CURRENT MOVES", { "CURRENT MOVES", "CAPACITÉS ACTUELLES", "AKTUELLE ATTACKEN", "MOSSE ATTUALI", "MOVIMIENTOS ACTUALES", "GOLPES ATUAIS", "GOLPES ATUAIS" } },
+    { "CUSTOMIZE", { "CUSTOMIZE", "PERSONNALISER", "ANPASSEN", "PERSONALIZZA", "PERSONALIZAR", "PERSONALIZAR", "PERSONALIZAR" } },
     { "Cannot read ROM", { "Cannot read ROM", "Impossible de lire la ROM", "ROM nicht lesbar", "Impossibile leggere la ROM", "No se puede leer la ROM", "Não foi possível ler a ROM", "Não foi possível ler a ROM" } },
     { "Caught", { "Caught", "Pris", "Gefangen", "Preso", "Capturado", "Capturado", "Capturado" } },
     { "Challenge letter", { "Challenge letter", "Lettre de défi", "Herausforderung", "Lettera di sfida", "Carta de desafío", "Carta de desafio", "Carta de desafio" } },
@@ -147,6 +148,7 @@ const struct pd_tr_entry pd_tr_table[840] = {
     { "Confirming target...", { "Confirming target...", "Confirmation de la cible...", "Ziel wird bestätigt...", "Conferma del bersaglio...", "Confirmando objetivo...", "Confirmando alvo...", "A confirmar o alvo..." } },
     { "Couldn't download that cover", { "Couldn't download that cover", "Impossible de télécharger cette jaquette", "Das Cover konnte nicht geladen werden", "Impossibile scaricare la copertina", "No se pudo descargar la portada", "Não foi possível baixar essa capa", "Não foi possível transferir essa capa" } },
     { "Couldn't open the game:", { "Couldn't open the game:", "Impossible d'ouvrir le jeu :", "Das Spiel ließ sich nicht öffnen:", "Impossibile aprire il gioco:", "No se pudo abrir el juego:", "Não deu para abrir o jogo:", "Não foi possível abrir o jogo:" } },
+    { "D-PAD", { "D-PAD", "CROIX", "STEUERKREUZ", "CROCE", "CRUCETA", "DIRECIONAL", "DIRECIONAL" } },
     { "D-PAD DOWN", { "D-PAD DOWN", "CROIX BAS", "STEUERKREUZ UNTEN", "CROCE GIÙ", "CRUCETA ABAJO", "DIRECIONAL BAIXO", "DIRECIONAL BAIXO" } },
     { "D-PAD LEFT", { "D-PAD LEFT", "CROIX GAUCHE", "STEUERKREUZ LINKS", "CROCE SINISTRA", "CRUCETA IZQUIERDA", "DIRECIONAL ESQUERDA", "DIRECIONAL ESQUERDA" } },
     { "D-PAD RIGHT", { "D-PAD RIGHT", "CROIX DROITE", "STEUERKREUZ RECHTS", "CROCE DESTRA", "CRUCETA DERECHA", "DIRECIONAL DIREITA", "DIRECIONAL DIREITA" } },
@@ -172,6 +174,7 @@ const struct pd_tr_entry pd_tr_table[840] = {
     { "DONE", { "DONE", "TERMINÉ", "FERTIG", "FINE", "LISTO", "PRONTO", "CONCLUÍDO" } },
     { "DONE ONLY", { "DONE ONLY", "FINIES SEULEMENT", "NUR ERLEDIGTE", "SOLO FATTE", "SOLO HECHAS", "SÓ FEITAS", "SÓ FEITAS" } },
     { "DONE?", { "DONE?", "TERMINÉ ?", "FERTIG?", "FINITO?", "¿TERMINADO?", "TERMINOU?", "TERMINADO?" } },
+    { "DS", { "DS", NULL, NULL, NULL, NULL, NULL, NULL } },
     { "DS LAYOUT", { "DS LAYOUT", "DISPOSITION DS", "DS-LAYOUT", "LAYOUT DS", "DISEÑO DS", "LAYOUT DS", "DISPOSIÇÃO DS" } },
     { "DUNGEON", { "DUNGEON", "DONJON", NULL, NULL, "MAZMORRA", "MASMORRA", "MASMORRA" } },
     { "DUPES CLAUSE", { "DUPES CLAUSE", "CLAUSE DOUBLON", "DUPLIKATREGEL", "CLAUSOLA DOPPIONI", "CLÁUSULA REPETIDOS", "CLÁUSULA REPETIDOS", "CLÁUSULA REPETIDOS" } },
@@ -844,4 +847,4 @@ const struct pd_tr_entry pd_tr_table[840] = {
     { "♀ ONLY", { "♀ ONLY", "♀ SEULEMENT", "NUR ♀", "SOLO ♀", "SOLO ♀", "SÓ ♀", "SÓ ♀" } },
     { "♂ ONLY", { "♂ ONLY", "♂ SEULEMENT", "NUR ♂", "SOLO ♂", "SOLO ♂", "SÓ ♂", "SÓ ♂" } },
 };
-const int pd_tr_table_count = 840;
+const int pd_tr_table_count = 843;
