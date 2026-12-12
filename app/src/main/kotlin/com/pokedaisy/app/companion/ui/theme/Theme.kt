@@ -91,8 +91,9 @@ val isDaisyTheme: Boolean get() = AppColors.theme.hue == null && !AppColors.them
 /** The theme stored as [id], or the default for an unknown one. */
 fun themeById(id: Int): ThemeSpec = (APP_THEMES + SEASONAL_THEMES).firstOrNull { it.id == id } ?: APP_THEMES.first()
 
-/** The default and the themes that are always there. Ids 0-7 were the old game-named themes (FireRed, LeafGreen,
- * Emerald, Ruby, Sapphire, Platinum, HeartGold, SoulSilver): Prefs reads them as the default now, so never reuse them. */
+/** The themes that are always there: Ropeaway's three looks, the first the default. Every other id is an old theme
+ * (0-7 the game-named ones, 8 PokéDaisy's, 20-29 its colour themes, 40-49 its holiday ones, all removed): Prefs reads
+ * them as the default, so never reuse them. */
 val APP_THEMES = listOf(
     // Ropeaway's three looks (RopeLook, ids 30 to 32, as on the desktop): HOME is drawn in them; the screens not yet
     // redrawn wear these page colours.
@@ -113,102 +114,11 @@ val APP_THEMES = listOf(
         page = Color(0xFF13110E), blobs = listOf(Color(0xFF1E1A15), Color(0xFF241F18), Color(0xFF1A1712)),
         darkPage = true,
     ),
-    ThemeSpec(
-        20, tk("CHERRY"), hue = 345f, wash = 0.5f,
-        value = Color(0xFFC8143C), valueNight = Color(0xFFFF6A88),
-        page = Color(0xFFFFF3F6), blobs = listOf(Color(0xFFFFC2D4), Color(0xFFFFE3EC), Color(0xFFF7B0C8)),
-        gameWash = Color(0xFFFFD6E0), motif = ThemeMotifs.BLOSSOM,
-    ),
-    ThemeSpec(
-        21, tk("RAINBOW"),
-        page = Color(0xFFFBF9FF),
-        blobs = listOf(Color(0xFFFFC4C4), Color(0xFFFFEFA8), Color(0xFFC8F0C8), Color(0xFFC4DAFF), Color(0xFFE2CCFF)),
-        motif = ThemeMotifs.RAINBOW, rainbow = true,
-    ),
-    ThemeSpec(
-        22, tk("OCEAN"), hue = 200f, wash = 0.5f,
-        value = Color(0xFF0062B0), valueNight = Color(0xFF6CC0FF),
-        page = Color(0xFFEFF7FC), blobs = listOf(Color(0xFFB4E2F8), Color(0xFFC4F0E8), Color(0xFFCCD8FF)),
-        gameWash = Color(0xFFCCE6FF),
-    ),
-    ThemeSpec(
-        23, tk("MINT"), hue = 155f, wash = 0.42f,
-        value = Color(0xFF0F8A64), valueNight = Color(0xFF5EE0B0),
-        page = Color(0xFFF1FBF6), blobs = listOf(Color(0xFFC0F0DA), Color(0xFFE6F8C4), Color(0xFFC4EAF0)),
-        gameWash = Color(0xFFD2F4E4),
-    ),
-    ThemeSpec(
-        24, tk("LAVENDER"), hue = 265f, wash = 0.45f,
-        value = Color(0xFF7434C4), valueNight = Color(0xFFC4A0FF),
-        page = Color(0xFFF7F4FD), blobs = listOf(Color(0xFFDDCCFF), Color(0xFFFFD6EC), Color(0xFFD0DAFF)),
-        gameWash = Color(0xFFE2D8FF),
-    ),
-    ThemeSpec(
-        25, tk("SUNSET"), hue = 22f, wash = 0.55f,
-        value = Color(0xFFD0440C), valueNight = Color(0xFFFF9858),
-        page = Color(0xFFFFF5EC), blobs = listOf(Color(0xFFFFC4A0), Color(0xFFFFE49A), Color(0xFFFFB4C2)),
-        gameWash = Color(0xFFFFDCC4),
-    ),
-    ThemeSpec(
-        26, tk("FOREST"), hue = 110f, wash = 0.4f,
-        value = Color(0xFF2E7A28), valueNight = Color(0xFF8AD878),
-        page = Color(0xFFF3F8EE), blobs = listOf(Color(0xFFCCE6B4), Color(0xFFE8E2B8), Color(0xFFB4DAC0)),
-        gameWash = Color(0xFFD8ECCC),
-    ),
-    ThemeSpec(
-        27, tk("LEMON"), hue = 50f, wash = 0.6f,
-        value = Color(0xFFB86E00), valueNight = Color(0xFFFFCC4A),
-        page = Color(0xFFFFFCEA), blobs = listOf(Color(0xFFFFEE98), Color(0xFFFFF6C4), Color(0xFFE6F2A4)),
-        gameWash = Color(0xFFFFF2B8),
-    ),
 )
 
-/** The limited-time themes, each picked only in its [Season]'s window (see [availableThemes]). */
-val SEASONAL_THEMES = listOf(
-    ThemeSpec(
-        40, tk("LUNAR NEW YEAR"), hue = 4f, wash = 0.5f,
-        value = Color(0xFFC20E2A), valueNight = Color(0xFFFF6E6E),
-        page = Color(0xFFFFF4EA), blobs = listOf(Color(0xFFFFBCAC), Color(0xFFFFDE86), Color(0xFFFFAC9C)),
-        gameWash = Color(0xFFFFD4C4), motif = ThemeMotifs.LANTERN, season = Season.LUNAR_NEW_YEAR,
-    ),
-    ThemeSpec(
-        41, tk("VALENTINE'S DAY"), hue = 340f, wash = 0.6f,
-        value = Color(0xFFDA1E58), valueNight = Color(0xFFFF7099),
-        page = Color(0xFFFFF0F4), blobs = listOf(Color(0xFFFFB4CA), Color(0xFFFFD4E0), Color(0xFFF0BCE6)),
-        gameWash = Color(0xFFFFD0DE), motif = ThemeMotifs.HEART, season = Season.VALENTINES,
-    ),
-    ThemeSpec(
-        42, tk("ST. PATRICK'S DAY"), hue = 135f, wash = 0.55f,
-        value = Color(0xFF108436), valueNight = Color(0xFF66DC86),
-        page = Color(0xFFF0FAF2), blobs = listOf(Color(0xFFB4E6BC), Color(0xFFE0F4AC), Color(0xFFC4F0D6)),
-        gameWash = Color(0xFFCCF0D4), motif = ThemeMotifs.CLOVER, season = Season.ST_PATRICKS,
-    ),
-    ThemeSpec(
-        43, tk("EASTER"), hue = 290f, wash = 0.3f,
-        value = Color(0xFFA43CB8), valueNight = Color(0xFFE6A0FF),
-        page = Color(0xFFFCF8FF),
-        blobs = listOf(Color(0xFFFFE6A4), Color(0xFFD4F4CC), Color(0xFFD4E2FF), Color(0xFFFFD4EA)),
-        gameWash = Color(0xFFF0E0FF), motif = ThemeMotifs.EGG, season = Season.EASTER,
-    ),
-    ThemeSpec(
-        44, tk("HALLOWEEN"), hue = 28f, wash = 0.6f,
-        value = Color(0xFFD45A00), valueNight = Color(0xFFFF9A3C),
-        page = Color(0xFF22162E), blobs = listOf(Color(0xFF6E3A0E), Color(0xFF4A2268), Color(0xFF2C561C)),
-        darkPage = true, gameWash = Color(0xFFFFC890), motif = ThemeMotifs.PUMPKIN, season = Season.HALLOWEEN,
-    ),
-    ThemeSpec(
-        46, tk("CHRISTMAS"), hue = 140f, wash = 0.4f,
-        value = Color(0xFFC41C26), valueNight = Color(0xFFFF6A6A),
-        page = Color(0xFFF4FAF5), blobs = listOf(Color(0xFFFFC4C4), Color(0xFFC4EACA), Color(0xFFFFEEBC)),
-        gameWash = Color(0xFFE0F0E0), motif = ThemeMotifs.SNOWFLAKE, season = Season.CHRISTMAS,
-    ),
-    ThemeSpec(
-        47, tk("NEW YEAR"), hue = 45f, wash = 0.38f,
-        value = Color(0xFFA86400), valueNight = Color(0xFFFFCC50),
-        page = Color(0xFF131A32), blobs = listOf(Color(0xFF6A5016), Color(0xFF5A1E50), Color(0xFF1C3A7A)),
-        darkPage = true, gameWash = Color(0xFFFFF0C8), motif = ThemeMotifs.SPARKLE, season = Season.NEW_YEAR,
-    ),
-)
+/** The limited-time themes: none now. The old holiday themes (PokéDaisy's) were removed with its colour themes on
+ * 2026-12-12 ("none of old stuff should stay"); Ropeaway will make its own. The season machinery stays for them. */
+val SEASONAL_THEMES: List<ThemeSpec> = emptyList()
 
 /** The themes the THEME row offers on [date]: every one that's always there, then the limited ones in their window. */
 fun availableThemes(date: java.time.LocalDate = ThemeClock.today()): List<ThemeSpec> =
