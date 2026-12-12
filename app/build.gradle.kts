@@ -215,6 +215,7 @@ val licensesAsset by tasks.registering {
         "Apache Commons - NOTICE" to "third_party/licenses/Apache-Commons-NOTICE.txt",
         "XZ for Java - BSD Zero Clause" to "third_party/licenses/XZ-Java-0BSD.txt",
         "Bouncy Castle (co-op) - MIT" to "third_party/licenses/BouncyCastle-MIT.txt",
+        "SDL2, SDL_image, SDL_ttf, SDL_sound (fan-game player) - zlib" to "linux/windows/SDL2-zlib.txt",
     ).map { (name, path) -> name to rootProject.file(path) }
     // FAN GAMES: the player's libraries' license texts, from the downloaded player zip (fangame/build.gradle.kts).
     val player = rootProject.file("fangame/build/player-libs")
