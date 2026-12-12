@@ -71,6 +71,17 @@ int main(void) {
   assert(home_move(&m, 1, 0) && m.slot == 1 && !home_move(&m, 0, -1));
   assert(home_move(&m, 0, 1) && m.focus == HOME_FOCUS_BAR);
   assert(home_move(&m, 0, 1) && m.focus == HOME_FOCUS_SHELF);
+  // GRID: steps by columns once drawn; LIST: up / down, right to the Play bar and left back.
+  sample(&m);
+  m.view = HOME_VIEW_GRID, m.columns = 3, m.pick = 0;
+  assert(home_focused_game(&m) == 0);
+  assert(home_move(&m, 1, 0) && m.pick == 1 && home_move(&m, 0, 1) && m.pick == 4);
+  assert(home_move(&m, 0, 1) && m.pick == 7 && !home_move(&m, 0, 1));
+  assert(!home_move(&m, 1, 0) && home_move(&m, 0, -1) && m.pick == 4);
+  m.view = HOME_VIEW_LIST, m.pick = 0;
+  assert(!home_move(&m, 0, -1) && home_move(&m, 0, 1) && home_focused_game(&m) == 1);
+  assert(home_move(&m, 1, 0) && m.focus == HOME_FOCUS_BAR && m.bar == HOME_BAR_PLAY);
+  assert(home_move(&m, -1, 0) && m.focus == HOME_FOCUS_SHELF && m.pick == 1);
   // Looks: the three new ones are new; each has its own face.
   struct uk_look l;
   assert(uk_look_is_new(APP_THEME_STICKER) && !uk_look_is_new(APP_THEME_CLASSIC));
@@ -100,11 +111,17 @@ int main(void) {
     SDL_Texture *art = SDL_CreateTextureFromSurface(r, pic);
     SDL_FreeSurface(pic);
     GAMES[1].art = GAMES[4].art = art;
+    static const char *const TABS[] = {"All 8", "GBA 4", "NDS 2", "GB 1", "PC 1"};
+    static const char *const VIEW_NAME[] = {"", "-grid", "-list"};
+    for (int v = 0; v < 3; v++)
     for (int t = 0; t < 3; t++) {
       sample(&m);
       m.logo = logo;
-      if (t == 1)
+      if (t == 1 && !v)
         m.focus = HOME_FOCUS_BAR;
+      m.view = v, m.pick = 2, m.tabs = v ? TABS : NULL, m.tabCount = v ? 5 : 0;
+      if (v)
+        m.hero = 2;
       uk_look_for(THEMES[t], false, &l);
       for (int f = 0; f < 6; f++) // a few frames: the scroll settles
         home_draw(u, &l, W, H, &m);
@@ -113,14 +130,20 @@ int main(void) {
       // The page shows in the gap under the bar, and something was drawn to tap.
       assert(m.hitCount > 10);
       const struct home_hit *h = home_hit_at(&m, m.hits[m.hitCount - 1].r.x + 2, m.hits[m.hitCount - 1].r.y + 2);
-      assert(h && h->kind == HOME_HIT_GAME);
+      assert(h && h->kind == (v == HOME_VIEW_LIST ? HOME_HIT_BAR : v ? HOME_HIT_PICK : HOME_HIT_GAME));
+      if (v) { // every game drawn (8 fit), and a tab to tap
+        int picks = 0, tabs = 0;
+        for (int i = 0; i < m.hitCount; i++)
+          picks += m.hits[i].kind == HOME_HIT_PICK, tabs += m.hits[i].kind == HOME_HIT_TAB;
+        assert(picks == NGAMES && tabs >= 3);
+      }
       if (l.theme == APP_THEME_STICKER) { // between the page's top and bottom colours
         uint32_t c = px[(int)(uk_em(W, H) * 3.2f) * W + 4];
         assert((c >> 8 & 255) >= 0xDD && (c >> 8 & 255) <= 0xE7);
       }
       if (shots) {
         char path[512];
-        snprintf(path, sizeof path, "%s/home-%s-%dx%d.png", shots, app_theme_name(THEMES[t]), W, H);
+        snprintf(path, sizeof path, "%s/home%s-%s-%dx%d.png", shots, VIEW_NAME[v], app_theme_name(THEMES[t]), W, H);
         uint32_t *rgb = malloc((size_t)W * H * 4);
         for (int i = 0; i < W * H; i++)
           rgb[i] = px[i] & 0xFFFFFF;
