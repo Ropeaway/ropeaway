@@ -1761,6 +1761,91 @@ module Graphics
   end
 end
 
+# SAVES IN THE GAME'S FOLDER (POKEDAISY_PC_SAVE_DIR, the game's own folder; PokeDaisy leaves it unset when the
+# player turned it off or the folder can't be written). A fan game on Windows saves in AppData\Roaming\<game>
+# (Essentials v19 and later: System.data_directory, read into SaveData::FILE_PATH as the scripts load) or Saved
+# Games\<game> (older: RTP.getSaveFolder). Both answer the game's folder here instead, so the same Game.rxdata plays
+# on the PC and on a phone that syncs the folder (the Android app saves there too). The first time, the saves already
+# in the old place are copied over (never moved: the old files stay as they were, a backup), and only while the
+# game's folder has no save of its own.
+module PokeDaisySaves
+  DIR = ENV['POKEDAISY_PC_SAVE_DIR'].to_s.gsub('\\', '/').sub(/\/+\z/, '')
+  @carried = {}
+
+  class << self
+    def on?
+      !DIR.empty? && File.directory?(DIR)
+    end
+
+    # Where the game saves now, with the slash the engines' own answers end in.
+    def dir
+      DIR + '/'
+    end
+
+    def saves_in(d)
+      Dir.entries(d).select { |n| n =~ /\.rxdata\z/i && File.file?(File.join(d, n)) }
+    rescue Exception
+      []
+    end
+
+    # Copies the saves in OLD (the place the game would have used) into the game's folder, once per place.
+    def carry(old)
+      return if old.nil?
+      from = old.to_s.gsub('\\', '/').sub(/\/+\z/, '')
+      return if from.empty? || @carried[from]
+      @carried[from] = true
+      return unless File.directory?(from)
+      return if File.expand_path(from).downcase == File.expand_path(DIR).downcase
+      return unless saves_in(DIR).empty?
+      saves_in(from).each do |n|
+        data = File.open(File.join(from, n), 'rb') { |f| f.read }
+        tmp = File.join(DIR, n + '.pokedaisy-tmp')
+        File.open(tmp, 'wb') { |f| f.write(data) }
+        back = File.open(tmp, 'rb') { |f| f.read }
+        if back == data
+          File.rename(tmp, File.join(DIR, n))
+          PokeDaisyCompanion.log_line("saves: copied #{n} from #{from} into the game's folder") if defined?(PokeDaisyCompanion)
+        else
+          File.delete(tmp) rescue nil
+        end
+      end
+    rescue Exception => e
+      PokeDaisyCompanion.note(:saves, e) if defined?(PokeDaisyCompanion)
+    end
+  end
+end
+
+if PokeDaisySaves.on?
+  # Essentials v19 and later: mkxp-z's System.data_directory (MKXP's in some builds).
+  [(System rescue nil), (MKXP rescue nil)].compact.uniq.each do |m|
+    next unless m.respond_to?(:data_directory)
+    (class << m; self; end).class_eval do
+      alias_method :pokedaisy_data_directory, :data_directory unless method_defined?(:pokedaisy_data_directory)
+      def data_directory(*a)
+        PokeDaisySaves.carry(pokedaisy_data_directory(*a))
+        PokeDaisySaves.dir
+      end
+    end
+  end
+
+  # Older Essentials: RTP.getSaveFolder, defined by the game's scripts after this file runs, is wrapped as it's
+  # defined (the module opened here first; the game's own `module RTP` reopens it).
+  module RTP
+    def self.singleton_method_added(name)
+      return unless name == :getSaveFolder && !@pokedaisyWrapping
+      @pokedaisyWrapping = true
+      (class << self; self; end).class_eval do
+        alias_method :pokedaisy_getSaveFolder, :getSaveFolder
+        def getSaveFolder(*a)
+          PokeDaisySaves.carry((pokedaisy_getSaveFolder(*a) rescue nil))
+          PokeDaisySaves.dir
+        end
+      end
+      @pokedaisyWrapping = false
+    end
+  end
+end
+
 # RESTART. A game's own option that needs a restart (Indigo's VSync: "Restart now?") starts its exe again itself
 # (system, spawn, exec or mkxp-z's System.launch with "Game.exe") and closes. Under PokeDaisy that failed ("Windows
 # cannot find 'Game.exe'") and the game was gone; started, it would have run outside PokeDaisy anyway (no controller,

@@ -224,6 +224,13 @@ DS and PC fan game wings don't do this yet.
   `test_companion_feed.rb` checks `PC_ZOOM_PCT` against the companion's `ZOOM_STEPS` and that a flickering
   interpreter resizes once. `notice()` isn't drawn during `pc_play` (the game's window covers PokeDaisy's), so after
   LT / RT the bottom bar shows its strip instead of the hints for `BEZEL_ZOOM_MS` (`zoomSaid`).
+- **SAVES IN THE GAME'S FOLDER** (2026-12-12, Ayon's call: one save shared with the Android app over a synced
+  folder): `pc_save_dir` sets `POKEDAISY_PC_SAVE_DIR` to the game's folder (companion games only, folder writable,
+  not `POCKET_PC_GAME_SAVES=0`). `PokeDaisySaves` in `pc_companion.rb` wraps `System.data_directory` / `MKXP` at
+  preload (v19+ reads it into `SaveData::FILE_PATH` as the scripts load) and pre-opens `module RTP` with a
+  `singleton_method_added` hook that wraps `getSaveFolder` when the game defines it (older Essentials). The first
+  call copies every `*.rxdata` of the old folder in (read back, tmp + rename) while the game folder has none; the
+  old files are never touched. A game declaring `class RTP` would now fail (none seen). Test: `companion-saves`.
 - **RESTART** (2026-11-17): Indigo's VSync option asks "Restart now?" and launches `Game.exe` itself, which failed
   under PokeDaisy ("Windows cannot find 'Game.exe'") and would have run outside it anyway. The companion wraps
   `system` / `spawn` / `exec`, `Process.spawn` and mkxp-z's `System.launch`: a command naming `game(.exe)` or the

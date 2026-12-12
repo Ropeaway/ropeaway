@@ -665,7 +665,8 @@ wrong the save you had is put back.
   `DATA\saves`) and the game's states.
 - **3DS games**: the game's whole save folder under `DATA\n3ds`.
 - **PC fan games**: the game's `Game.rxdata` and its other save files
-  (`Game_2.rxdata`, autosaves) wherever the game keeps them. Play the game once
+  (`Game_2.rxdata`, autosaves), in the game's folder (where Ropeaway has the
+  game save) or wherever a game on its own player keeps them. Play the game once
   with Ropeaway first so its companion can say where that is. Games on their
   own player (Insurgence, Phoenix Rising) can't have slots.
 

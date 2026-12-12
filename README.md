@@ -486,6 +486,10 @@ Every change, one line each (a pull request that changes what the fork adds upda
 <details>
 <summary>The full list</summary>
 
+- **PC fan games save in their own folder** on the desktop host: the companion answers `System.data_directory` (v19+)
+  and `RTP.getSaveFolder` (older Essentials) with the game's folder, so a folder synced with a phone plays one save on
+  both; the first play copies the saves from `AppData` / `Saved Games` over (kept there as they were) while the folder
+  has none. Off with `POCKET_PC_GAME_SAVES=0`, and for a folder that can't be written.
 - **`TOUCH IN WING` on Android** (`DS LAYOUT`, a DS game on one screen held sideways): the game centred with a wing
   each side and the touch screen in the right wing; a tap grows it over the game, or beside it with `TOUCH GROWS`
   `BESIDE THE GAME` (the game shrinks a little; a tap outside puts it back), as on the desktop host.
