@@ -185,6 +185,37 @@ class EmulatorEngine(
         lookDirty = true
     }
 
+    /** WILD PIN ([com.pokedaisy.app.companion.data.WildPin]): its blocks go into the ROM with PLAYER LOOK's (one [MgbaCore.pkRomBlocks] call replaces
+     * every block), on the next frame boundary; they come out on the frame its wild battle starts. */
+    private val wildPin = java.util.concurrent.atomic.AtomicReference<com.pokedaisy.app.companion.data.WildPin.Pin?>(null)
+    @Volatile private var pinDirty = false
+    /** The pin's blocks are in the ROM (emu thread). */
+    private var pinInstalled = false
+    /** The pinned Pokémon's battle is on (emu thread): its blocks came out as the battle started, but catching it is
+     * still the pick's doing, so achievements stay paused until that battle ends (or the core stops). */
+    private var pinBattleHold = false
+    /** Whether a battle was up last frame (a pin ends on the frame one starts). */
+    private var pinWasBattling = false
+    /** Fired (emu thread) when the pin goes out by itself: its wild battle started, or its bytes didn't match the ROM. */
+    var onWildPinEnded: ((com.pokedaisy.app.companion.data.WildPin.Pin) -> Unit)? = null
+
+    fun setWildPin(pin: com.pokedaisy.app.companion.data.WildPin.Pin?) {
+        wildPin.set(pin)
+        pinDirty = true
+    }
+
+    /** The pin out by itself (emu thread): the blocks go back without it on the next frame boundary. */
+    private fun endPin(pin: com.pokedaisy.app.companion.data.WildPin.Pin) {
+        if (!wildPin.compareAndSet(pin, null)) return
+        pinDirty = true
+        runCatching { onWildPinEnded?.invoke(pin) }.onFailure { Log.e("pokedaisy", "wild pin end hook failed", it) }
+    }
+
+    /** RetroAchievements idle while a pin is in or its battle is on. */
+    private fun syncWildPinAchievements() {
+        runCatching { RetroAchievements.setWildPinActive(pinInstalled || pinBattleHold) }
+    }
+
     /** A Game Boy game's PC / FLY / WILD ENCOUNTERS ([com.pokedaisy.app.companion.data.GbField], its code checked), or
      * null. WILD ENCOUNTERS OFF holds the game's own encounter state every frame ([gbWildHeld]). */
     @Volatile var gbField: com.pokedaisy.app.companion.data.GbField? = null
@@ -961,6 +992,10 @@ class EmulatorEngine(
         // The save was backed up above, before any cheat could touch it.
         applyCheats()
         applyTmPatch()
+        // A pin never outlives the core it was put into (a restart, another ROM, a resume): the player pins again.
+        wildPin.get()?.let(::endPin)
+        pinWasBattling = false
+        pinBattleHold = false
         applyLook()
 
         val sampleRate = MgbaCore.pkSampleRate()
@@ -1363,6 +1398,27 @@ class EmulatorEngine(
                         val n = r.tick(shinyOdds, InProcessReader::readCoreMemory, MgbaCore::pkWriteBytes)
                         if (n > 0) Log.i("pokedaisy", "shiny odds: foe made shiny (1 in $shinyOdds)")
                     }.onFailure { Log.w("pokedaisy", "shiny odds failed", it) }
+                }
+                // WILD PIN: out on the frame its wild battle starts (the foe is made by then); a trainer's battle keeps it.
+                if (gba) {
+                    val battling = FfMenuWatch.battling || fieldState and MgbaCore.FIELD_BATTLE != 0 ||
+                        battleInput.gameState != com.pokedaisy.app.companion.data.BATTLE_INPUT_NONE
+                    val pin = wildPin.get()
+                    if (pin != null && com.pokedaisy.app.companion.data.WildPin.endsNow(pinWasBattling, battling) {
+                            com.pokedaisy.app.companion.data.activeNativeConfig?.battleTypeFlags?.takeIf { it != 0L }
+                                ?.let { InProcessReader.readCoreMemory(it, 4) }?.takeIf { it.size >= 4 }
+                                ?.let { b -> (b[0].toInt() and 0xFF) or (b[1].toInt() and 0xFF shl 8) or (b[2].toInt() and 0xFF shl 16) or (b[3].toInt() shl 24) }
+                        }) {
+                        Log.i("pokedaisy", "wild pin: its battle started, the map's slots go back")
+                        // Set first: the next service reports the pin out, and achievements must stay paused through the catch.
+                        pinBattleHold = true
+                        endPin(pin)
+                    }
+                    if (pinBattleHold && pinWasBattling && !battling) {
+                        pinBattleHold = false
+                        syncWildPinAchievements()
+                    }
+                    pinWasBattling = battling
                 }
                 if (fieldState and MgbaCore.FIELD_AVATAR != 0) fieldMovesKnown = true
                 val bike = MgbaCore.FIELD_AVATAR or MgbaCore.FIELD_BIKE
@@ -1806,6 +1862,10 @@ class EmulatorEngine(
             runCatching { finishSave() }
             MgbaCore.pkDeinit()
             runCatching { RetroAchievements.onCoreStopped() }
+            // A pin and its pause end with the core: the next game (a GB / DS one never services the pin) starts unpaused.
+            wildPin.get()?.let(::endPin)
+            pinInstalled = false
+            pinBattleHold = false
         }
     }
 
@@ -1856,28 +1916,61 @@ class EmulatorEngine(
         } else if (text != null) Log.i("pokedaisy", "instant text: ${text.writes.size} piece(s) patched")
     }
 
-    /** PLAYER LOOK onto the ROM (emu thread): the last look's blocks out, this one's in (all or none), then the palettes. */
+    /** PLAYER LOOK onto the ROM (emu thread): the last look's blocks out, this one's in (all or none) with WILD PIN's,
+     * then the palettes. */
     private fun applyLook() {
         lookDirty = false
-        MgbaCore.pkRomUnblock()
         val patch = lookPatch
         // The player's sprite still holds the last look's record (a Pokémon's 32x32 shape, a frame table in the tail):
         // set up from the ROM as it is now, whatever comes next.
         if (gba && patch == null) { lookRefreshPending = true; lookRefreshTries = 0 }
-        if (!gba || patch == null) return
-        if (patch.blocks.isNotEmpty()) {
-            val data = java.io.ByteArrayOutputStream()
-            patch.blocks.forEach { data.write(it.data) }
-            val n = MgbaCore.pkRomBlocks(
-                IntArray(patch.blocks.size) { 0x08000000 + patch.blocks[it].off },
-                IntArray(patch.blocks.size) { patch.blocks[it].data.size },
-                IntArray(patch.blocks.size) { patch.blocks[it].crc },
-                data.toByteArray(),
-            )
-            Log.i("pokedaisy", "player look: ${if (n < 0) "the ROM didn't match, left as it is" else "$n block(s) in"}")
-            if (n < 0) return
-        }
+        val lookIn = installBlocks(patch)
+        if (!gba || patch == null || !lookIn) return
         settleLook()
+    }
+
+    /** WILD PIN in or out (emu thread): the look's blocks again with the pin's or without; palettes left alone, so a pin
+     * coming or going never re-settles them mid-battle. */
+    private fun applyPin() {
+        installBlocks(lookPatch)
+    }
+
+    /** Every block back in (emu thread): PLAYER LOOK's and the pin's in one call; when that's refused, the look alone,
+     * and when the look is the one refused, the pin alone. Says whether the look's blocks are in. */
+    private fun installBlocks(patch: com.pokedaisy.app.companion.data.PlayerLook.Patch?): Boolean {
+        pinDirty = false
+        MgbaCore.pkRomUnblock()
+        val pin = if (gba) wildPin.get() else null
+        val look = if (gba) patch?.blocks.orEmpty().map { com.pokedaisy.app.companion.data.WildPin.RomBlock(0x08000000 + it.off, it.crc, it.data) } else emptyList()
+        var lookIn = look.isEmpty()
+        var pinIn = false
+        val all = com.pokedaisy.app.companion.data.WildPin.withPin(look, pin)
+        if (all.isNotEmpty() && romBlocks(all) >= 0) {
+            lookIn = true
+            pinIn = pin != null
+        } else if (pin != null && look.isNotEmpty()) {
+            lookIn = romBlocks(look) >= 0
+            if (!lookIn) pinIn = romBlocks(pin.blocks) >= 0
+        }
+        if (look.isNotEmpty()) Log.i("pokedaisy", "player look: ${if (lookIn) "${look.size} block(s) in" else "the ROM didn't match, left as it is"}")
+        if (pin != null) {
+            Log.i("pokedaisy", "wild pin: ${if (pinIn) "species ${pin.species} on ${pin.group}.${pin.num}" else "the map's slots didn't match, no pin"}")
+            if (!pinIn) endPin(pin)
+        }
+        pinInstalled = pinIn
+        syncWildPinAchievements()
+        return lookIn
+    }
+
+    private fun romBlocks(blocks: List<com.pokedaisy.app.companion.data.WildPin.RomBlock>): Int {
+        val data = java.io.ByteArrayOutputStream()
+        blocks.forEach { data.write(it.data) }
+        return MgbaCore.pkRomBlocks(
+            IntArray(blocks.size) { blocks[it].addr },
+            IntArray(blocks.size) { blocks[it].size },
+            IntArray(blocks.size) { blocks[it].crc },
+            data.toByteArray(),
+        )
     }
 
     /** The worn look's palettes over any other hero's the game has loaded (emu thread). */
@@ -1899,6 +1992,7 @@ class EmulatorEngine(
         // Never during a co-op battle: both reach pkRomUnpatch / pkRomUnblock, which uninstall co-op (they stay dirty until it ends).
         if (tmPatchDirty && !CoopGuards.battleActive()) { applyTmPatch(); coopLock?.requestReinstall() }
         if (lookDirty && !CoopGuards.battleActive()) { applyLook(); coopLock?.requestReinstall() }
+        else if (pinDirty && !CoopGuards.battleActive()) { applyPin(); coopLock?.requestReinstall() }
         // The jobs queued by now (one a job queues runs on a later frame); a delayed one waits its frames.
         // Not while co-op holds the game: they call game code (PC, USE, FLY) with no frames advancing; they stay queued.
         if (runFieldJobs) repeat(fieldItemJobs.size) {
