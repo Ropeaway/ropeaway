@@ -264,7 +264,7 @@ private fun exportLooks(out: File) {
         themes.put(e)
     }
     root.put("themes", themes)
-    AppColors.applyTheme(APP_THEMES.first { it.id == com.pokedaisy.app.companion.ui.theme.DAISY_THEME_ID })
+    AppColors.applyTheme(APP_THEMES.first { it.id == com.pokedaisy.app.companion.ui.theme.DEFAULT_THEME_ID })
     val gb = JSONObject()
     for (k in listOf(GameKind.YELLOW, GameKind.RED, GameKind.PURE_RED, GameKind.CRYSTAL)) {
         activeGame = k

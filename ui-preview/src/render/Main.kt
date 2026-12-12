@@ -951,7 +951,7 @@ val previewTheme: com.pokedaisy.app.companion.ui.theme.ThemeSpec =
     System.getProperty("theme").orEmpty().takeIf { it.isNotBlank() }?.let { name ->
         (com.pokedaisy.app.companion.ui.theme.APP_THEMES + com.pokedaisy.app.companion.ui.theme.SEASONAL_THEMES)
             .firstOrNull { it.label.equals(name.replace('_', ' '), ignoreCase = true) } ?: error("No theme $name")
-    } ?: com.pokedaisy.app.companion.ui.theme.themeById(com.pokedaisy.app.companion.ui.theme.DAISY_THEME_ID)
+    } ?: com.pokedaisy.app.companion.ui.theme.themeById(com.pokedaisy.app.companion.ui.theme.DEFAULT_THEME_ID)
 
 /** A day inside [t]'s next window (today's, if it's on now); null for a theme that's always there. */
 fun previewThemeDay(t: com.pokedaisy.app.companion.ui.theme.ThemeSpec): java.time.LocalDate? {

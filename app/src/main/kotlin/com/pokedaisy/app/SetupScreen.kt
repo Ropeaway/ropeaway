@@ -183,7 +183,7 @@ private fun Para(text: String, small: GbaTextMetrics, muted: Boolean = false) {
     )
 }
 
-/** PICK A LOOK, as on the desktop's GET STARTED: each look shown as a small card drawn in it, the classic one last. */
+/** PICK A LOOK, as on the desktop's GET STARTED: each look shown as a small card drawn in it. */
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 private fun LookStep(s: SetupState, m: GbaTextMetrics, small: GbaTextMetrics, number: Int, count: Int, onPick: (Int) -> Unit) {
@@ -198,11 +198,6 @@ private fun LookStep(s: SetupState, m: GbaTextMetrics, small: GbaTextMetrics, nu
         for (look in looks) {
             LookChoice(look.id, s.look == look.id, onPick) {
                 com.pokedaisy.app.companion.ui.look.LookSample(look)
-            }
-        }
-        LookChoice(com.pokedaisy.app.companion.ui.theme.DAISY_THEME_ID, s.look == com.pokedaisy.app.companion.ui.theme.DAISY_THEME_ID, onPick) {
-            Box(Modifier.fillMaxSize().background(OptionColors.titleFill), contentAlignment = Alignment.Center) {
-                GbaText(tr("CLASSIC"), OptionColors.label, OptionColors.labelShadow, m)
             }
         }
     }

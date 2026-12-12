@@ -27,9 +27,9 @@ Everything you pick here can be changed later in Settings, so don't overthink it
 
 ### Step 1: pick a look
 
-How Ropeaway looks outside a game, the same choice as on Windows: `STICKER`, `HANDHELD`, `NIGHT TRAIL` or `CLASSIC`. Each is shown as a small card drawn in it; tap one and the rest of setup wears it. With one of the first three the library opens on `HOME` ([Your game library](library.md#home)). `THEME` in Settings changes it later.
+How Ropeaway looks outside a game, the same choice as on Windows: `STICKER`, `HANDHELD` or `NIGHT TRAIL`. Each is shown as a small card drawn in it; tap one and the rest of setup wears it. The library then opens on `HOME` ([Your game library](library.md#home)). `THEME` in Settings changes it later.
 
-![Setup's first step: PICK A LOOK, with small cards for STICKER, HANDHELD, NIGHT TRAIL and CLASSIC](shots/setup-look.png "Step 1: pick a look")
+![Setup's first step: PICK A LOOK, with small cards for STICKER, HANDHELD and NIGHT TRAIL](shots/setup-look.png "Step 1: pick a look")
 
 ### Step 2: your ROMs folders
 
