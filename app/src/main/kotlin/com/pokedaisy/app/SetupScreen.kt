@@ -66,6 +66,8 @@ internal class SetupState {
 
     /** Null = the app's own saves folder. */
     var savesDir by mutableStateOf<String?>(null)
+    /** Saves go beside each ROM ([Prefs.savesBesideGame]); [savesDir] is then only where older saves are looked for. */
+    var savesBeside by mutableStateOf(true)
     var suggestions by mutableStateOf<List<SavesLocation.Suggestion>>(emptyList())
 
     /** GAME BUTTONS: each GBA button's keys as bound now, read again after every change. */
@@ -91,7 +93,8 @@ internal fun SetupScreen(
     /** REMOVE on one of the ROMS step's folders. */
     onRemoveRoms: (String) -> Unit = {},
     onChooseSaves: () -> Unit,
-    onUseSaves: (String?) -> Unit,
+    /** (beside each ROM, else the saves folder: the app's own when null). */
+    onUseSaves: (Boolean, String?) -> Unit,
     onOpenPage: (String) -> Unit,
     onSaveKey: () -> Unit,
     onBack: () -> Unit,
@@ -240,22 +243,23 @@ private fun SavesStep(
     m: GbaTextMetrics,
     small: GbaTextMetrics,
     onChoose: () -> Unit,
-    onUse: (String?) -> Unit,
+    onUse: (Boolean, String?) -> Unit,
 ) {
     Heading(tr("GAME SAVES"), m)
     Para(
-        tr("Where should your saves go? If you already play these games in another emulator, pick its save folder (RetroArch's, for one) and carry on with the same saves: a game finds its save by the ROM's file name (.sav or .srm)."),
+        tr("Where should your saves go? Beside each game, a game's save sits next to its ROM with the same name (Game.gba, Game.sav), the way most emulators keep it, so every device that plays the same synced ROMs folder shares one save. If you'd rather keep saves in a folder of their own (RetroArch's, for one), pick it: a game finds its save by the ROM's file name (.sav or .srm)."),
         small,
     )
     val listed = s.suggestions.map { it.dir.absolutePath }
-    OptionLine(tr("KEEP THEM IN POKéDAISY"), tr("DEFAULT"), selected = s.savesDir == null, m, labelWeight = 0.75f, divider = true) { onUse(null) }
+    OptionLine(tr("BESIDE THE GAME"), tr("DEFAULT"), selected = s.savesBeside, m, labelWeight = 0.75f, divider = true) { onUse(true, null) }
+    OptionLine(tr("KEEP THEM IN POKéDAISY"), null, selected = !s.savesBeside && s.savesDir == null, m, labelWeight = 0.75f, divider = true) { onUse(false, null) }
     s.suggestions.forEach { sug ->
         OptionLine(
             shortPath(sug.dir.absolutePath), if (sug.saves == 1) tr("1 SAVE") else tr("{0} SAVES", sug.saves),
-            selected = s.savesDir == sug.dir.absolutePath, m, labelWeight = 0.75f, divider = true,
-        ) { onUse(sug.dir.absolutePath) }
+            selected = !s.savesBeside && s.savesDir == sug.dir.absolutePath, m, labelWeight = 0.75f, divider = true,
+        ) { onUse(false, sug.dir.absolutePath) }
     }
-    s.savesDir?.takeIf { it !in listed }?.let { dir ->
+    s.savesDir?.takeIf { it !in listed && !s.savesBeside }?.let { dir ->
         OptionLine(shortPath(dir), null, selected = true, m, labelWeight = 0.75f, divider = true) { }
     }
     OptionLine(tr("CHOOSE ANOTHER FOLDER…"), null, selected = false, m, onClick = onChoose)

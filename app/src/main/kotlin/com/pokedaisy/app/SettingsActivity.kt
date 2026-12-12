@@ -1952,7 +1952,12 @@ class SettingsActivity : ComponentActivity() {
                 tk("ROMS FOLDERS"), if (roms.isEmpty()) tk("NONE") else roms.size.toString(), opensPage = true,
                 subtitle = "Where the library finds your games", labelBadge = com.pokedaisy.app.companion.NewFeatures.badge(com.pokedaisy.app.companion.NewFeatures.ROMS_FOLDERS),
             ) { screen = Screen.ROMS_FOLDERS },
-            SettingRow(tk("GAME SAVES"), if (prefs.savesDirOverride == null) tk("DEFAULT") else tk("CUSTOM"), opensPage = true, subtitle = "Where new saves go") {
+            SettingRow(
+                tk("GAME SAVES"),
+                when { prefs.savesBesideGame -> tk("BESIDE THE GAME"); prefs.savesDirOverride == null -> tk("DEFAULT"); else -> tk("CUSTOM") },
+                opensPage = true, subtitle = "Where new saves go",
+                labelBadge = com.pokedaisy.app.companion.NewFeatures.badge(com.pokedaisy.app.companion.NewFeatures.SAVES_BESIDE_GAME),
+            ) {
                 screen = Screen.SAVES_FOLDER
             },
             SettingRow(tk("ALSO LOOK IN"), if (extra.isEmpty()) tk("NONE") else extra.size.toString(), opensPage = true, subtitle = "More folders to find a game's save in") {
@@ -2033,18 +2038,45 @@ class SettingsActivity : ComponentActivity() {
         }
     }
 
-    /** GAME SAVES: where new saves go (the app's own folder unless the player picked one). */
+    /** GAME SAVES: where new saves go. SAVES GO: beside each game's ROM (the default, like most emulators, so every
+     * device pointed at the same synced ROMs folder shares one save), or the saves folder below (the app's own unless
+     * the player picked one). A save found elsewhere is still played where it is ([SavesLocation.saveFor]). */
     @Composable
     private fun SavesFolderScreen(m: GbaTextMetrics, small: GbaTextMetrics) {
+        @Suppress("UNUSED_EXPRESSION") revision
         val tick = folderTick
         val savesDir = remember(tick) { SavesLocation.dir(this@SettingsActivity, prefs) }
         val pick = rememberLauncherForActivityResult(StorageAccess.PickFolder()) { uri ->
             val path = pickedFolder(uri) ?: return@rememberLauncherForActivityResult
             prefs.savesDirOverride = path
+            prefs.savesBesideGame = false   // picking a folder means "my saves go here"
             folderTick++
         }
+        val beside = prefs.savesBesideGame
+        val rows = listOf(
+            SettingRow(
+                tk("SAVES GO"), if (beside) tk("BESIDE THE GAME") else tk("SAVES FOLDER"),
+                labelBadge = com.pokedaisy.app.companion.NewFeatures.badge(com.pokedaisy.app.companion.NewFeatures.SAVES_BESIDE_GAME),
+                subtitle = if (beside) "Game.gba saves as Game.sav in the same folder" else "Every new save goes to the folder below",
+            ) {
+                selector = Selector(tk("SAVES GO"), listOf(tk("BESIDE THE GAME"), tk("SAVES FOLDER")), if (beside) tk("BESIDE THE GAME") else tk("SAVES FOLDER")) {
+                    prefs.savesBesideGame = it == tk("BESIDE THE GAME")
+                    revision++
+                    folderTick++
+                }
+            },
+        )
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
-            FolderSection(null, savesDir, tick, m, small) {
+            OptionListWindow(m, Modifier.fillMaxWidth()) {
+                GroupedRows(rows, m, cursor = -1, onClick = { rows[it].onClick() }, footer = {
+                    GbaText(
+                        tr("A save that is already somewhere else (beside the ROM, in this folder or in ALSO LOOK IN) keeps being played right there. Saves the app kept in its own folder move beside their game the next time it starts, and the old copy is kept."),
+                        OptionColors.muted, OptionColors.mutedShadow, small, maxLines = Int.MAX_VALUE,
+                        modifier = Modifier.padding(horizontal = m.u * 8).padding(vertical = m.u * 4),
+                    )
+                })
+            }
+            FolderSection(tr("SAVES FOLDER"), savesDir, tick, m, small) {
                 OptionButton(tk("CHANGE FOLDER"), small, onClick = { pickFolder(pick) })
                 if (prefs.savesDirOverride != null) {
                     OptionButton(tk("USE DEFAULT"), small, onClick = { prefs.savesDirOverride = null; folderTick++ })
