@@ -12,8 +12,12 @@ The tools (`PATCH A ROM`, `LINK PLAY`, `SAVE EDITOR`, `TRADE SAVES`) aren't sett
 
 Many rows are on both. They're the same setting, so changing it on one screen changes it on the other. The tables below list each screen's rows in the order the app shows them, with the default in **bold**. A row with an arrow at its right end opens a page of its own; the others flip, or open a short list to pick from. On a wide enough screen both lists have their groups as tabs down the left side: tap one to jump to that group, and the tab of the group you're in stays lit, following the cursor as you move through the list.
 
+In Ropeaway's looks (`STICKER`, `HANDHELD`, `NIGHT TRAIL`) the top screen's Settings has two panes, as on Windows: the groups down the left and the picked group's settings on the right, with their values. `L` and `R` jump a group. On a phone the groups sit in a row above the settings. Its pick-lists open in the same look. Pages such as `HOTKEYS` or `TOUCH CONTROLS` keep the older windows for now.
+
+![Settings in the STICKER look: the groups on the left, FF / speed's settings on the right](shots/rope-settings.png)
+
 > [!TIP]
-> The top screen's Settings has a search box. Type what you're after, even in other emulators' words ("rebind", "box art", "turbo"), and the matching rows show.
+> The top screen's Settings has a search box (`Search` in the bar, in the looks). Type what you're after, even in other emulators' words ("rebind", "box art", "turbo"), and the matching rows show.
 
 ## Top screen Settings
 
