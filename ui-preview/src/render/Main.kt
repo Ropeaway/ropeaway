@@ -2859,19 +2859,8 @@ fun main(args: Array<String>) {
         Shot("overlay-imported", tw, th, 1f, overlayView(OverlayChoice.Imported("wood-frame"), tw, th)),
         Shot("overlay-imported-stretch", tw, th, 1f, overlayView(OverlayChoice.Imported("wood-frame"), tw, th, stretch = true)),
         Shot("settings-theme", tw, th, td, activity { SettingsActivity() }) { onNodeWithText("THEME").performScrollTo().performSemanticsAction(SemanticsActions.OnClick) },
-        // THEME: a few themes on the Library and Settings (the rest with -Ptheme), and a limited-time one's popup.
-        Shot("library-theme-cherry", tw, th, td, activity { themedLibrary("CHERRY") }),
-        Shot("library-theme-rainbow", tw, th, td, activity { themedLibrary("RAINBOW") }),
-        Shot("library-theme-halloween", tw, th, td, activity { themedLibrary("HALLOWEEN") }),
-        Shot("library-theme-christmas", tw, th, td, activity { themedLibrary("CHRISTMAS") }),
-        Shot("settings-theme-ocean", tw, th, td, activity { wearPreviewTheme(themeNamed("OCEAN")); SettingsActivity() }),
-        // The THEME pick-list on a day with a limited-time theme (HALLOWEEN's LIMITED tag).
-        Shot("settings-theme-limited", tw, th, td, activity { wearPreviewTheme(themeNamed("HALLOWEEN")); SettingsActivity() }) {
-            onNodeWithText("THEME").performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
-        },
-        Shot("library-seasonal-popup", tw, th, td, activity { seasonalLibrary("HALLOWEEN") }),
-        Shot("library-seasonal-popup-phone", 1080, 2400, 2.625f, activity { seasonalLibrary("LUNAR NEW YEAR") }),
-        Shot("library-seasonal-popup-rgds", 640, 480, 1.5f, activity { seasonalLibrary("ST. PATRICK'S DAY") }),
+        // THEME: Settings in another of the three looks (the rest with -Ptheme).
+        Shot("settings-theme-night", tw, th, td, activity { wearPreviewTheme(themeNamed("NIGHT TRAIL")); SettingsActivity() }),
         Shot("settings-hotkeys", tw, th, td, activity { SettingsActivity() }) { onNodeWithText("HOTKEYS").performScrollTo().performClick() },
         // A hotkey waiting for keys: CLEAR (unbind) / CANCEL over the list.
         Shot("settings-hotkeys-capture", tw, th, td, activity { SettingsActivity() }) {

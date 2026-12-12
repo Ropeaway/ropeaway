@@ -1048,8 +1048,8 @@ Every change, one line each (a pull request that changes what the fork adds upda
   and with Android's animations off it shows the finished picture for a moment).
   In a game, holding BACK (it left the game at once) opens the desktop's side sheet game menu in the look: `Resume`,
   `Party`, `Save state`, `Load state`, `Fast-forward` and `Back to games`, which asks first.
-  `STICKER` is the default; PokeDaisy's own white and grey theme (`ROPEAWAY` in the list) is gone, and whoever wore it
-  wears `STICKER` now.
+  `STICKER` is the default and only the three looks are offered: PokeDaisy's own white and grey theme, its colour
+  themes (`CHERRY`, `RAINBOW`, ...) and its holiday themes are gone, and whoever wore one wears `STICKER` now.
 - **APP THEME** on the desktop host (`SETTINGS` > `SCREEN`): how the app looks outside a game. `STICKER` is the
   default, and only Ropeaway's three looks are offered: the older `CLASSIC`, `SHOWCASE`, `CAROUSEL` and `RETRO` are
   gone (a saved one loads as `STICKER`). Each has a light and a dark side, and the menus wear its windows.

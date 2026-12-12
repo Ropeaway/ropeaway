@@ -75,8 +75,9 @@ Lunar New Year's dates are a table to 2035 (extend it then), Easter is computed.
 window (`seasonalThemeToAnnounce`, `Prefs.seasonalThemesShown` keyed `id:windowStart`; `SeasonalThemeWindow`: TRY IT / NO THANKS,
 after any update offer / WHAT'S NEW / support window). TRY IT or a pick remembers the theme before (`pickTheme`,
 `Prefs.themeBeforeSeasonal`); `loadTheme` (AppTheme, Library resume) puts it back once the dates are over (`themeToWear`).
-`ThemesTest`; ui-preview `-Ptheme=CHERRY` (any theme by English name) and `library-theme-*`, `library-seasonal-popup*`,
-`settings-theme*` shots. A new theme: a `ThemeSpec` with a new id, its name's eight translations (TrSettings), the manual's
+`ThemesTest`; ui-preview `-Ptheme=NIGHT_TRAIL` (any theme by English name) and `settings-theme*` shots. Since
+2026-12-12 only Ropeaway's three looks (30-32) exist and SEASONAL_THEMES is empty (the owner: no old themes stay);
+Prefs reads any other id as STICKER. The season code waits for Ropeaway's own holiday themes. A new theme: a `ThemeSpec` with a new id, its name's eight translations (TrSettings), the manual's
 THEME section and SETTING_KEYWORDS' "THEME" words.
 New screens should reuse these rather than
 `GbaWindow`/`GbaButton` (the older cream-window look). Full-tab detail views (the Pokémon
