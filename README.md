@@ -1046,6 +1046,8 @@ Every change, one line each (a pull request that changes what the fork adds upda
   `Back up`, over `Keep playing`, `Hard runs` and `All games` shelves. The game info is the same file on both apps.
   The app opens with the desktop's launch splash (the logo inside a rope ring that draws itself; a tap or key skips it,
   and with Android's animations off it shows the finished picture for a moment).
+  In a game, holding BACK (it left the game at once) opens the desktop's side sheet game menu in the look: `Resume`,
+  `Party`, `Save state`, `Load state`, `Fast-forward` and `Back to games`, which asks first.
 - **APP THEME** on the desktop host (`SETTINGS` > `SCREEN`): how the app looks outside a game. `CLASSIC` is the
   grid; `SHOWCASE` is a big screen console home (the game you're on large over a glow, one row of covers, a clock);
   `CAROUSEL` a handheld's row of large tiles (in `ART STYLE`'s shape) with icon keys along the foot; `RETRO` a 16-bit list beside the

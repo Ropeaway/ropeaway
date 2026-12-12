@@ -2111,6 +2111,12 @@ fun main(args: Array<String>) {
         Shot("rope-splash-handheld-1600", 1920, 1200, 2f, ropeSplash(com.pokedaisy.app.companion.ui.look.RopeLook.HANDHELD, 1600)),
         Shot("rope-splash-night-1600", 1920, 1200, 2f, ropeSplash(com.pokedaisy.app.companion.ui.look.RopeLook.NIGHT, 1600)),
         Shot("rope-splash-phone", 1080, 2400, 2.625f, ropeSplash(com.pokedaisy.app.companion.ui.look.RopeLook.STICKER, 1600)),
+        // The in-game side sheet: each look at 16:9 / 16:10, a question, a phone held sideways.
+        Shot("rope-sheet-sticker-1920x1080", 1920, 1080, 2f, ropeSheet(com.pokedaisy.app.companion.ui.look.RopeLook.STICKER)),
+        Shot("rope-sheet-handheld-1920x1200", 1920, 1200, 2f, ropeSheet(com.pokedaisy.app.companion.ui.look.RopeLook.HANDHELD)),
+        Shot("rope-sheet-night-1280x800", 1280, 800, 1.5f, ropeSheet(com.pokedaisy.app.companion.ui.look.RopeLook.NIGHT)),
+        Shot("rope-sheet-ask", 1920, 1080, 2f, ropeSheet(com.pokedaisy.app.companion.ui.look.RopeLook.STICKER, "Back to your games? Save in the game first.")),
+        Shot("rope-sheet-phone", 2400, 1080, 2.625f, ropeSheet(com.pokedaisy.app.companion.ui.look.RopeLook.STICKER)),
         // Ropeaway HOME in each look: 16:9 and 16:10 like the desktop, the tablet upright, a phone.
         *com.pokedaisy.app.companion.ui.look.RopeLook.values().flatMap { l ->
             val n = l.name.lowercase()

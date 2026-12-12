@@ -412,7 +412,7 @@ private fun lerpColor(a: Color, b: Color, f: Float) = Color(
 )
 
 @Composable
-private fun LookButton(t: LookTheme, label: String, primary: Boolean, modifier: Modifier = Modifier, fill: Boolean = false, onClick: () -> Unit) {
+internal fun LookButton(t: LookTheme, label: String, primary: Boolean, modifier: Modifier = Modifier, fill: Boolean = false, onClick: () -> Unit) {
     val c = t.c
     val h = t.em * 1.9f
     val src = androidx.compose.runtime.remember { MutableInteractionSource() }

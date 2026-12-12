@@ -5,6 +5,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toComposeImageBitmap
 import com.pokedaisy.app.companion.ui.look.*
 import java.io.File
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.fillMaxSize
 
 /** HOME in the Ropeaway looks with a made-up library (no ROM art), for the side-by-side with the desktop. */
 fun ropeHomeModel(): HomeModel {
@@ -52,6 +54,23 @@ fun ropeSplash(look: RopeLook, at: Long): () -> (@Composable () -> Unit) = {
     val m = ropeHomeModel()
     val content: @Composable () -> Unit = {
         RopeSplash(splashColors(look, false, Color.White, Color.White), m.logo, still = false, onDone = {}, atMs = at)
+    }
+    content
+}
+
+/** The in-game side sheet over a stand-in game picture. */
+fun ropeSheet(look: RopeLook, ask: String? = null, selected: SheetItem? = SheetItem.RESUME): () -> (@Composable () -> Unit) = {
+    val content: @Composable () -> Unit = {
+        androidx.compose.foundation.layout.Box(
+            androidx.compose.ui.Modifier.fillMaxSize()
+                .background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(Color(0xFF3A6B3A), Color(0xFF7FB27F)))),
+        ) {
+            GameSheet(
+                look, false,
+                GameSheetModel("Radical Red", "Celadon City", "Saved 12 min ago", "From 12 min ago", fast = false, selected = selected, ask = ask),
+                onItem = {}, onAnswer = {}, onDismiss = {},
+            )
+        }
     }
     content
 }
