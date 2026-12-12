@@ -37,7 +37,7 @@ object WhatsNew {
 
     /** Newest first. */
     val RELEASES: List<Notes> by lazy {
-        listOf(NOTES_ROPEAWAY_0_4_0, NOTES_ROPEAWAY_0_1_0, hotfix("1.5.0.1", NOTES_1_5_0, "1.5.0.1 HOTFIX: turning a Samsung Galaxy sideways no longer closes the game.")) +
+        listOf(NOTES_ROPEAWAY_0_4_1, NOTES_ROPEAWAY_0_4_0, NOTES_ROPEAWAY_0_1_0, hotfix("1.5.0.1", NOTES_1_5_0, "1.5.0.1 HOTFIX: turning a Samsung Galaxy sideways no longer closes the game.")) +
             OLDER
     }
 
@@ -56,6 +56,21 @@ object WhatsNew {
                     "QUICK HATCH: an Egg's summary gets HATCH, and it hatches on your next step.",
                     "SPOILERS: on HIDE, the Pokedex and GUIDE keep to what the game has shown you.",
                     "Saves beside the game: a new save goes next to its game file, so a synced folder shares one save across devices.",
+                ),
+            ),
+        ),
+    )
+
+    /** 0.4.1: the same version as the Windows and Linux program (one release, release-all.yml). */
+    private val NOTES_ROPEAWAY_0_4_1 = Notes(
+        "0.4.1",
+        listOf(
+            Section(
+                NEW,
+                listOf(
+                    "New look: pick STICKER, HANDHELD or NIGHT TRAIL in THEME. They are the only themes now, the same three as on Windows.",
+                    "HOME: the library opens on your game's card with its tags, region and story, your three save slots and Play.",
+                    "SETTINGS: groups down the left and their settings on the right, with search. L and R jump a group.",
                 ),
             ),
         ),
