@@ -3,7 +3,7 @@ title: PC fan games
 summary: Play PC fan games made with RPG Maker inside Ropeaway on Windows, full screen, with your party and the battle in the wings, and on Android (beta).
 section: start
 order: 92
-keywords: [android, phone, tablet, save, saves, rxdata, game.rxdata, appdata, saved games, sync, play from a folder, joiplay, susanoo, two players, touch buttons, pc, fan game, bag, dex, guide, wild, items, pokedex, left stick, analog stick, thumbstick, button layout, alt tab, control hints, keyboard, language, english, spanish, idioma, fan games, rpg maker, rpg maker xp, essentials, mkxp, mkxp-z, game.exe, game.ini, restart, vsync, skips rows, cursor jumps, lag, input lag, latency, reborn, tectonic, fire ash, insurgence, phoenix rising, rejuvenation, desolation, awakening, bushido, empire, eon guardians, wing room, wide view, wide, zoom, camera, pan, xbrz, play time, fast forward, instant text, controller, full screen, pc game, windows]
+keywords: [android, phone, tablet, save, saves, rxdata, game.rxdata, appdata, saved games, sync, play from a folder, joiplay, susanoo, two players, touch buttons, pc, fan game, bag, dex, guide, wild, items, pokedex, left stick, analog stick, thumbstick, button layout, alt tab, control hints, keyboard, language, english, spanish, idioma, fan games, rpg maker, rpg maker xp, essentials, mkxp, mkxp-z, game.exe, game.ini, restart, vsync, skips rows, cursor jumps, lag, input lag, latency, reborn, tectonic, fire ash, insurgence, phoenix rising, rejuvenation, desolation, awakening, bushido, empire, eon guardians, wing room, wide view, wide, zoom, camera, pan, xbrz, play time, fast forward, instant text, controller, full screen, pc game, windows, save location, sync saves]
 ---
 
 On Windows, Ropeaway plays PC fan games made with RPG Maker (most of them are
@@ -12,8 +12,9 @@ screen at a sharp, even scale, and on most of them the wings beside it show
 your party, where you are and the battle you're in, the way they do for a Game
 Boy Advance game.
 
-You play the game you already have: Ropeaway doesn't change its folder or
-your saves, and the game saves exactly where it always does.
+You play the game you already have: Ropeaway doesn't change its files, and
+the game saves in its own folder, so a folder you sync with your phone plays
+the same save there (see [Where the game saves](#where-the-game-saves)).
 
 ## Add your games
 
@@ -39,9 +40,28 @@ with `SYNC BOX ART` or the game menu.
 Ropeaway makes a folder for the game in `DATA\pc` and starts the game from
 there with its own player program, the one that came with the game, set up to
 draw at the size Ropeaway picked and to tell the wings what's happening. The
-game still reads its maps and pictures from its own folder, and saves where it
-always does (its folder, `Saved Games` or `AppData`, whatever the game uses).
-Nothing in the game's folder is written by Ropeaway.
+game still reads its maps and pictures from its own folder, and saves there
+too. The only files that change in the game's folder are its saves.
+
+### Where the game saves
+
+Played on its own, a fan game saves somewhere of its own choosing: newer
+Pokemon Essentials games (version 19 and later) in `AppData\Roaming\<game name>`,
+older ones in your `Saved Games` folder, a few in the game's folder. Through
+Ropeaway, every game that gets the wings saves in its own folder instead, next
+to `Game.ini`, the same place the Android app keeps it. Sync that folder with
+your phone and both play one save.
+
+The first time you play a game this way, Ropeaway copies the saves it finds in
+the game's old place (`Game.rxdata`, `Game_2.rxdata` and the rest) into the
+game's folder, as long as the folder has no save yet. The old files stay where
+they were, untouched, as a backup. After that, the game plays the save in its
+folder; if you play the game outside Ropeaway, it still opens the old copy.
+
+If the game's folder can't be written to, the game saves where it always did.
+To keep every game's saves in their old places, start Ropeaway with
+`POCKET_PC_GAME_SAVES=0` set. Games on their own player (`PLAY ONLY`) always
+save where they always did.
 
 Press the controller's Guide button (or hold `SELECT` and `START` for a second)
 for the game menu: `BACK TO THE GAME`, `CLOSE GAME`, and on games with wings,
@@ -229,8 +249,9 @@ in the same folder has a newer player built for those older games, Ropeaway
 starts the older game with that player instead, and the older game gets the
 wings too. The game's extras that only the original player can do are left out:
 its special tilted maps are drawn flat, and its own animated picture and
-screenshot extras are off. Its saves are the same files the original player
-writes, so you can go back and forth.
+screenshot extras are off. It saves in its own folder like the other games
+(see [Where the game saves](#where-the-game-saves)), and the first play copies
+the save the original player wrote there, so you carry on where you were.
 
 ## Games on their own player
 
@@ -306,19 +327,21 @@ A game in your own folder is played right where it is, nothing is copied, and
 list; its files stay). You can still copy a game into the app instead with
 `Pick game folder` or a `.zip`, or use the `mkxp-z` folder.
 
-### Where the game saves
+### Where the game saves on Android
 
 On Android a game saves in its own folder, next to `Game.ini`: the same
 `Game.rxdata` (or `Game_1.rxdata` and so on) it writes on a PC when it saves
 beside the game. So a game folder synced between your PC and your phone plays
-the same save on both, as long as the PC game also saves in its folder (see
-below). If the app can't write to the game's folder, the save goes to a folder
-of the game's own in the app's storage instead.
+the same save on both: through Ropeaway on Windows the game saves in its folder
+too (see [Where the game saves](#where-the-game-saves) above). If the app can't
+write to the game's folder, the save goes to a folder of the game's own in the
+app's storage instead.
 
-On Windows most fan games save somewhere else: newer Pokemon Essentials games
-(version 19 and later) in `AppData\Roaming\<game name>`, older ones in your
-`Saved Games` folder. To carry such a save to your phone, copy its `Game.rxdata`
-into the game's folder once.
+Played outside Ropeaway on a PC, most fan games save somewhere else: newer
+Pokemon Essentials games (version 19 and later) in `AppData\Roaming\<game name>`,
+older ones in your `Saved Games` folder. Playing the game once through Ropeaway
+on Windows copies that save into the game's folder; or copy its `Game.rxdata`
+there yourself.
 
 A save made on Android before this version sits in the top folder of the app's
 storage (the fan-game library's file manager shows it): copy it into the game's
