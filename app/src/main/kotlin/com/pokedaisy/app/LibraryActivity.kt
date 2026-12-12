@@ -220,7 +220,7 @@ class LibraryActivity : ComponentActivity() {
         pickedFolder(uri)?.let(::linkRomsFolder)
     }
     private val pickSavesFolder = registerForActivityResult(StorageAccess.PickFolder()) { uri ->
-        pickedFolder(uri)?.let(::useSavesFolder)
+        pickedFolder(uri)?.let { useSavesFolder(false, it) }
     }
 
     /** SAVE FOLDER's game, while its folder picker is up. */
@@ -2535,6 +2535,7 @@ class LibraryActivity : ComponentActivity() {
             romsFolders = prefs.romsFolders
             if (romsFolders.isNotEmpty()) found = RomFolder.found(this@LibraryActivity, prefs).map(::romLabel)
             savesDir = prefs.savesDirOverride
+            savesBeside = prefs.savesBesideGame
             apiKey = prefs.steamGridDbApiKey.orEmpty()
             raKey = prefs.raWebApiKey.orEmpty()
             keySaved = prefs.steamGridDbApiKey != null || prefs.raWebApiKey != null
@@ -2554,7 +2555,7 @@ class LibraryActivity : ComponentActivity() {
             onChooseRoms = { chooseFolder(s, SetupState.Step.ROMS) },
             onRemoveRoms = { path -> unlinkRomsFolder(path) },
             onChooseSaves = { chooseFolder(s, SetupState.Step.SAVES) },
-            onUseSaves = { path -> useSavesFolder(path) },
+            onUseSaves = { beside, path -> useSavesFolder(beside, path) },
             onOpenPage = { url -> runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) } },
             onSaveKey = {
                 prefs.steamGridDbApiKey = s.apiKey
@@ -2694,9 +2695,11 @@ class LibraryActivity : ComponentActivity() {
         bump()
     }
 
-    private fun useSavesFolder(path: String?) {
-        prefs.savesDirOverride = path
-        setup?.savesDir = path
+    private fun useSavesFolder(beside: Boolean, path: String?) {
+        prefs.savesBesideGame = beside
+        if (!beside) prefs.savesDirOverride = path
+        setup?.savesBeside = beside
+        setup?.savesDir = prefs.savesDirOverride
         bump()
     }
 

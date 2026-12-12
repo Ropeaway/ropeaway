@@ -44,7 +44,7 @@ class SavesLocationTest {
         assertEquals(File(saves, "FireRed.sav"), SavesLocation.saveIn(null, listOf(saves), rom))
     }
 
-    @Test fun aDsGamesSaveIsBesideItsRomLikeMelonDs() {
+    @Test fun besideTheGameANewSaveGoesBesideTheRom() {
         val roms = dir("nds")
         val ds = File(roms, "Platinum.nds")
         val saves = dir("ds-saves")
@@ -56,7 +56,46 @@ class SavesLocationTest {
         // A save the app made elsewhere before still loads while there's none beside the ROM.
         File(roms, "Platinum.sav").delete()
         assertEquals(File(saves, "Platinum.sav"), SavesLocation.saveIn(null, SavesLocation.dirsFor(ds, true, listOf(saves)), ds))
-        // A GBA game is unchanged.
-        assertEquals(listOf(saves), SavesLocation.dirsFor(rom, false, listOf(saves)))
+    }
+
+    @Test fun inTheSavesFolderANewSaveGoesThereButOneBesideTheRomStillLoads() {
+        val roms = dir("gba")
+        val gba = File(roms, "Emerald.gba")
+        val saves = dir("saves")
+        assertEquals(File(saves, "Emerald.sav"), SavesLocation.saveIn(null, SavesLocation.dirsFor(gba, false, listOf(saves)), gba))
+        File(roms, "Emerald.sav").writeText("another emulator")
+        assertEquals(File(roms, "Emerald.sav"), SavesLocation.saveIn(null, SavesLocation.dirsFor(gba, false, listOf(saves)), gba))
+        File(saves, "Emerald.sav").writeText("app")
+        assertEquals(File(saves, "Emerald.sav"), SavesLocation.saveIn(null, SavesLocation.dirsFor(gba, false, listOf(saves)), gba))
+    }
+
+    @Test fun theAppsSaveMovesBesideTheGameAndTheOldCopyIsKept() {
+        val roms = dir("gba")
+        val gba = File(roms, "Emerald.gba")
+        val app = dir("app-saves")
+        val old = File(app, "Emerald.sav").apply { writeBytes(ByteArray(131072) { it.toByte() }) }
+        File(app, "pokedaisy-backups").mkdirs()
+        File(app, "pokedaisy-backups/Emerald.backup-20261201-101010.sav").writeText("b")
+        val moved = SavesLocation.moveIn(old, app, gba, backupsBeside = true)
+        assertEquals(File(roms, "Emerald.sav"), moved)
+        assertEquals(true, File(roms, "Emerald.sav").readBytes().contentEquals(ByteArray(131072) { it.toByte() }))
+        assertEquals(false, old.exists())
+        assertEquals(true, File(app, "${SavesLocation.MOVED_DIR}/Emerald.sav").isFile)
+        assertEquals(true, File(roms, "pokedaisy-backups/Emerald.backup-20261201-101010.sav").isFile)
+        assertEquals(false, File(roms, "Emerald.sav.tmp").exists())
+    }
+
+    @Test fun nothingMovesOverASaveBesideTheGameOrFromAPickedFolder() {
+        val roms = dir("gba")
+        val gba = File(roms, "Emerald.gba")
+        val app = dir("app-saves")
+        val old = File(app, "Emerald.sav").apply { writeText("app") }
+        File(roms, "Emerald.sav").writeText("beside")
+        assertEquals(null, SavesLocation.moveIn(old, app, gba, backupsBeside = true))
+        assertEquals("beside", File(roms, "Emerald.sav").readText())
+        assertEquals(true, old.isFile)
+        val picked = dir("synced").let { File(it, "Ruby.sav").apply { writeText("mine") } }
+        assertEquals(null, SavesLocation.moveIn(picked, app, File(roms, "Ruby.gba"), backupsBeside = true))
+        assertEquals(true, picked.isFile)
     }
 }

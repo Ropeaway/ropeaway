@@ -3048,6 +3048,8 @@ class PokeDaisyActivity : Activity() {
         val st = states ?: return false
         AudioEffects.load(Prefs(this))
         AudioEffectsTrack.open(this)
+        // SAVES GO on BESIDE THE GAME: a save the app kept in its own folder moves beside the ROM, once.
+        if (!engine.sleeping) SavesLocation.moveBeside(this, Prefs(this), r)
         val save = SavesLocation.saveFor(this, Prefs(this), r)
         // Cheats may have changed in the library's Settings since the game was last up.
         syncCheats()

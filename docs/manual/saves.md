@@ -3,7 +3,7 @@ title: Saves, backups and save states
 summary: Where your saves live, how they're protected, how to share them with RetroArch, and how save states, resume and rewind work.
 section: start
 order: 5
-keywords: [save file, sav, srm, savestate, saveram compression, compressed save, quicksave, quick save, load state, slot, backup, restore, retroarch, sync, syncthing, resume, continue, rewind, undo, lost save, progress]
+keywords: [save file, sav, srm, beside the rom, same folder, saves go, saves folder, sync between devices, savestate, saveram compression, compressed save, quicksave, quick save, load state, slot, backup, restore, retroarch, sync, syncthing, resume, continue, rewind, undo, lost save, progress]
 ---
 
 Your progress lives in two kinds of files. The **save file** is what the game writes when you save in the game's own menu: a standard `.sav` or `.srm`, the same as mGBA and RetroArch use, so you can carry it between emulators. **Save states** are snapshots of the whole moment, taken by Ropeaway at any time, even mid-battle.
@@ -15,7 +15,7 @@ This page covers both, and how Ropeaway keeps your save file safe.
 Losing a 40-hour save is the worst thing an emulator can do, so Ropeaway is careful with it:
 
 - **A backup every time you start a game.** Before the game opens its save, Ropeaway copies it into a `pokedaisy-backups` folder next to the save. It keeps the newest 10 different copies for each game, and only makes a new one when the save has changed. You can change all of this in Settings > `FOLDERS` > `SAVE BACKUPS` (see [Change how backups are kept](#change-how-backups-are-kept)).
-- **Resuming never overwrites a newer save.** When a game picks up where you left off, Ropeaway first checks the save file hasn't changed since. If it has (you played it in RetroArch, copied in another save, or moved your saves folder), the old snapshot is set aside and the game starts from the save file instead.
+- **Resuming never overwrites a newer save.** When a game picks up where you left off, Ropeaway first checks the save file hasn't changed since. If it has (you played it in RetroArch or on another device, copied in another save, or moved your saves folder), the old snapshot is set aside and the game starts from the save file instead.
 - **A save in progress always finishes.** If you leave the game while it says it's saving (HOME, the recent apps screen, `CLOSE GAME`), Ropeaway lets the save finish before it stops the game, so swiping Ropeaway away right after can't leave a half written save behind.
 - **Loading another save keeps the old one.** `LOAD SAVE` renames your current save to a dated copy before putting the new one in place.
 
@@ -23,23 +23,33 @@ Losing a 40-hour save is the worst thing an emulator can do, so Ropeaway is care
 
 A game finds its save by the ROM's file name: `Pokemon Emerald.gba` uses `Pokemon Emerald.sav` (or `.srm`). For a zipped game, it's the name of the ROM inside the archive, the same as RetroArch.
 
-Ropeaway looks for a game's save in this order, and uses the first place that has one:
+Ropeaway looks for a game's save in these places, and uses the first one that has a save:
 
 1. **The game's own save folder**, if you gave it one (`SAVE FOLDER` in its library menu).
-2. **The saves folder**: Ropeaway's own, or the one you picked in setup or Settings.
-3. **The `ALSO LOOK IN` folders**, in the order you added them.
+2. **Beside the ROM**, in the same folder as the game (`Pokemon Emerald.gba` and `Pokemon Emerald.sav` side by side), the way mGBA, melonDS and most emulators keep saves.
+3. **The saves folder**: Ropeaway's own, or the one you picked in setup or Settings.
+4. **The `ALSO LOOK IN` folders**, in the order you added them.
 
-If none of them has a save yet, the game's first save goes into the saves folder (or its own folder, if it has one). Only the folders themselves are looked in, never the folders inside them.
+If none of them has a save yet, the game's first save goes where `SAVES GO` says (or into its own folder, if it has one). Only the folders themselves are looked in, never the folders inside them.
 
-### Change the saves folder
+### Keep saves beside your games
 
-Open Settings > `FOLDERS` > `GAME SAVES`. You'll see the current folder and the saves in it:
+By default a new save goes beside its game: a Game Boy Advance save sits in your GBA folder next to its ROM, a DS save in your DS folder, and so on. Point every device you play on (a phone, a tablet, a Windows handheld) at the same synced ROMs folder, and they all play the same save. Another emulator that keeps saves beside the ROM sees the same file too.
 
-- `CHANGE FOLDER` picks another folder.
+Saves Ropeaway kept in its own folder before move beside their game the next time you start that game. The save is copied, checked, and only then is the old copy set aside in a `moved-beside-the-game` folder inside Ropeaway's own saves folder, so it's never lost. Saves in a folder you picked yourself stay where they are.
+
+If Ropeaway can't write to a game's folder (it needs All files access for that), the save goes to the saves folder instead.
+
+### Change where saves go
+
+Open Settings > `FOLDERS` > `GAME SAVES`:
+
+- `SAVES GO` picks where a new save goes: `BESIDE THE GAME` (the default) or `SAVES FOLDER`.
+- Under it is the saves folder. `CHANGE FOLDER` picks another folder (and sets `SAVES GO` to `SAVES FOLDER`).
 - `USE DEFAULT` goes back to Ropeaway's own folder, `Android/data/com.ropeaway.app/files/saves/`.
 - `COPY PATH` copies the folder's path, handy for a file manager.
 
-Changing the folder doesn't move any saves. Copy them over yourself if you want them in the new place.
+Changing either doesn't move any saves you already have: a game keeps playing its save wherever it is. Copy a save over yourself if you want it in the new place.
 
 ![The FOLDERS page: a row each for ROMS FOLDERS, GAME SAVES, ALSO LOOK IN, SAVE BACKUPS and SAVE STATES](shots/settings-folders.png "FOLDERS: a page for each kind of folder")
 
