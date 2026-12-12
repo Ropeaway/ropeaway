@@ -23,9 +23,13 @@ jobs:
   verify:
     name: Tag is on main and matches versionName
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
     outputs:
       version: ${{ steps.v.outputs.version }}
       prerelease: ${{ steps.v.outputs.prerelease }}
+      ci_passed: ${{ steps.ci.outputs.passed }}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
@@ -44,10 +48,27 @@ jobs:
           echo "version=${version}" >> "$GITHUB_OUTPUT"
           # 1.2.0-rc.1 and the like go out as pre-releases, which the in-app updater skips.
           if [[ "${version}" == *-* ]]; then echo "prerelease=true" >> "$GITHUB_OUTPUT"; else echo "prerelease=false" >> "$GITHUB_OUTPUT"; fi
+      # CI already passed on these exact files (the PR's head, before its squash merge, has the same tree as
+      # the merge commit when the branch was up to date): the release doesn't run the 20 minutes of it again.
+      # Any difference in any file, and CI runs here as before.
+      - id: ci
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tree="$(git rev-parse "${GITHUB_SHA}^{tree}")"
+          passed=false
+          for sha in $(gh api "repos/${GITHUB_REPOSITORY}/actions/workflows/ci.yml/runs?status=success&per_page=50" --jq '.workflow_runs[].head_sha' | sort -u); do
+            if [ "$(gh api "repos/${GITHUB_REPOSITORY}/git/commits/${sha}" --jq .tree.sha 2>/dev/null)" = "${tree}" ]; then
+              echo "::notice::CI passed on ${sha}, which has exactly these files: not running it again"
+              passed=true; break
+            fi
+          done
+          echo "passed=${passed}" >> "$GITHUB_OUTPUT"
 
   checks:
     name: CI
     needs: verify
+    if: needs.verify.outputs.ci_passed != 'true'
     uses: ./.github/workflows/ci.yml
 
   rom-tests:
@@ -81,14 +102,15 @@ jobs:
     name: Build, sign and draft
     needs: [verify, checks, rom-tests]
     if: >-
-      always() && needs.verify.result == 'success' && needs.checks.result == 'success' &&
+      always() && needs.verify.result == 'success' &&
+      (needs.checks.result == 'success' || (needs.checks.result == 'skipped' && needs.verify.outputs.ci_passed == 'true')) &&
       (needs.rom-tests.result == 'success' || needs.rom-tests.result == 'skipped')
     runs-on: ubuntu-latest
     # Holds the signing / Firebase secrets; can also require a manual approval.
     environment: release
     permissions:
       contents: write
-    timeout-minutes: 150  # a release APK (arm64 + armeabi-v7a, no build cache) ran past 45 minutes
+    timeout-minutes: 150  # a release APK (arm64 + armeabi-v7a then, no build cache) ran past 45 minutes
     env:
       VERSION: ${{ needs.verify.outputs.version }}
     steps:
@@ -112,6 +134,16 @@ jobs:
         run: sdkmanager --install "ndk;28.2.13676358" "cmake;3.22.1" "platforms;android-34" "build-tools;34.0.0"
 
       - uses: gradle/actions/setup-gradle@748248ddd2a24f49513d8f472f81c3a07d4d50e1 # v4.4.4
+
+      # The emulator cores' C/C++ objects from the last release build on main (android-cache.yml warms it):
+      # a tag can only read main's caches, so this one never saves.
+      - name: ccache
+        run: sudo apt-get install -y -qq ccache && echo "ANDROID_CCACHE=1" >> "$GITHUB_ENV"
+      - uses: actions/cache/restore@5a3ec84eff668545956fd18022155c47e93e2684 # v4.2.3
+        with:
+          path: ~/.cache/ccache
+          key: ccache-android-release-${{ github.sha }}
+          restore-keys: ccache-android-release-
 
       - name: Signing key + Firebase config (from secrets, never committed)
         env:
@@ -151,10 +183,11 @@ jobs:
           if [ -z "${COOP_RELAY_URL}" ]; then
             echo "::notice::COOP_RELAY_URL isn't set: this release's co-op works on the same Wi-Fi and BY IP only"
           fi
-          # One APK for every device: arm64 and 32-bit ARM (a 32-bit Android, such as the Galaxy Tab A).
-          ./gradlew :app:assembleRelease -Ppokedaisy.armv7=true --stacktrace
+          # arm64 only (the owner's call, 2026-12-11: 32-bit ARM doubled the native build).
+          ./gradlew :app:assembleRelease --stacktrace
+          ccache --show-stats || true
 
-      - name: Signed with the release key, both ABIs inside
+      - name: Signed with the release key, arm64 inside
         env:
           RELEASE_CERT_SHA256: ${{ vars.RELEASE_CERT_SHA256 }}
         run: |
@@ -170,10 +203,10 @@ jobs:
           else
             echo "::warning::RELEASE_CERT_SHA256 isn't set: the signing key wasn't checked"
           fi
-          # A 32-bit device can't install an APK without armeabi-v7a, nor any device one missing the app's own library.
+          # No device can run an APK missing the app's own library.
           files="$(unzip -Z1 "${apk}")"
           echo "ABIs: $(echo "${files}" | sed -n 's|^lib/\([^/]*\)/.*|\1|p' | sort -u | tr '\n' ' ')"
-          for abi in arm64-v8a armeabi-v7a; do
+          for abi in arm64-v8a; do
             grep -qx "lib/${abi}/libpokedaisy.so" <<< "${files}" || { echo "::error::APK has no lib/${abi}/libpokedaisy.so"; exit 1; }
           done
           mkdir -p dist

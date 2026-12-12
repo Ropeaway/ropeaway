@@ -5,7 +5,7 @@ Two GitHub Actions workflows guard `main` and the releases:
 | Workflow | Runs on | What it does |
 | --- | --- | --- |
 | **CI** (`.github/workflows/ci.yml`) | every PR, every push to `main` | translations check, all JVM unit tests, the debug APK (Kotlin + native mGBA/rcheevos build), `ui-preview`'s tab-switch `stress` budgets (which compile it) and docs search check; no screen render (`make preview` locally) |
-| **Release** (`.github/workflows/release.yml`) | a pushed `android-v<versionName>` tag | checks the tag, runs CI again on that commit, runs the ROM-backed tests on your ROM runner, builds and signs the APK (arm64 and 32-bit ARM in one), checks the signing key and that both ABIs' libraries are in it, uploads native symbols to Crashlytics and puts the GitHub release up as a **draft**. Publishing that draft (you) starts the **Website** workflow for the tag (not for a pre-release) |
+| **Release** (`.github/workflows/release.yml`) | a pushed `android-v<versionName>` tag | checks the tag, runs CI again on that commit (unless CI already passed on the very same files, such as the PR's head), runs the ROM-backed tests on your ROM runner, builds and signs the APK (arm64), checks the signing key and that the arm64 library is in it, uploads native symbols to Crashlytics and puts the GitHub release up as a **draft**. Publishing that draft (you) starts the **Website** workflow for the tag (not for a pre-release) |
 
 `make check` runs the same thing as CI locally. For the everyday loop, `make test-quick` (about a minute) runs the
 unit tests without the Paparazzi renders and `BestEffortTest`, its forks side by side; `make test-quick
@@ -42,16 +42,13 @@ release only), and the in-app updater offers the version on the next library ope
   the same way. Its tag push starts the Release workflow too: cancel that run (`gh run cancel`)
   rather than approve it.
 
-## One APK for arm64 and 32-bit ARM
+## arm64 only
 
-The release APK carries the native code for both arm64 (the Thor, the Retroid Pocket, phones) and 32-bit ARM
-(`-Ppokedaisy.armv7=true`), so a device running a 32-bit Android (a Galaxy Tab A SM-T510, older tablets) installs
-the same `Ropeaway-<version>.apk` as everyone else, from the website, the release page or the in-app updater
-(every updater, old ones too). The cost is the 32-bit libraries: about 5 MB more in every APK (they're stored
-uncompressed, so Android maps them straight from the APK). One APK per ABI was tried and dropped (the owner's call,
-2026-11-08): players would have had to find the right file, and updaters before it take the first `.apk` of a
-release. The 32-bit build has no melonDS JIT (melonDS has none for 32-bit ARM), so DS games run on its interpreter
-there. Debug builds stay arm64 only unless they pass the flag.
+The release APK carries arm64 native code only (the Thor, the Retroid Pocket, phones and tablets from about 2017 on).
+It used to add 32-bit ARM (`-Ppokedaisy.armv7=true`, for a device running a 32-bit Android such as a Galaxy Tab A
+SM-T510), which roughly doubled the native build and pushed a release run past 45 minutes; the owner dropped it on
+2026-12-11. The flag still builds it by hand. The release job's emulator cores go through ccache, warmed on main by
+`android-cache.yml` (weekly, or run it by hand after a big change to the cores).
 
 ## One-time setup
 
