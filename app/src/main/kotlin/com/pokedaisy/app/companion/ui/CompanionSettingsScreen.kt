@@ -597,6 +597,7 @@ private fun homeRows(
             labelBadge = NewFeatures.badge(NewFeatures.WILD_PIN), subtitle = "Pick the next wild POKéMON from HERE",
         ) {
             if (s.wildPinSupported) { s.setWildPin(!s.wildPin); changed() }
+        },
         // For runs with a level rule: party levels past the next boss's top level show orange, NEXT BOSS names the cap (LevelCap.kt).
         SettingRow(
             tk("LEVEL CAP"), if (s.levelCapSupported) onOff(s.levelCap) else tk("N/A"), enabled = s.levelCapSupported,
