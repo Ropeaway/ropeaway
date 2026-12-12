@@ -541,6 +541,12 @@ class Prefs(context: Context) {
         get() = com.pokedaisy.app.companion.DsLayout.of(p.getInt("ds_layout", 0))
         set(v) = p.edit().putInt("ds_layout", v.id).apply()
 
+    /** SCREEN > TOUCH GROWS: how a tap grows DS LAYOUT TOUCH IN WING's touch screen: false OVER THE GAME (the floating
+     * touch window, the default), true BESIDE THE GAME (the game a little smaller, the touch screen larger beside it). */
+    var dsTouchGrowsBeside: Boolean
+        get() = p.getBoolean("ds_touch_grows_beside", false)
+        set(v) = p.edit().putBoolean("ds_touch_grows_beside", v).apply()
+
     /** EXPAND > AUTO ZOOM IN: whether a conversation, a sign, a menu or a picture over the field pulls the zoomed-out
      * view in to 1x (battles always do). On by default. */
     var expandZoomOnText: Boolean

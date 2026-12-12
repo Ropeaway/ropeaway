@@ -806,6 +806,18 @@ class SettingsActivity : ComponentActivity() {
                 tk("DS LAYOUT"), prefs.dsLayout.label, subtitle = "Where a DS game's two screens go",
                 labelBadge = com.pokedaisy.app.companion.NewFeatures.badge(com.pokedaisy.app.companion.NewFeatures.DS_LAYOUT),
             ) { dsLayoutPicker = true }.takeIf { com.pokedaisy.app.companion.data.TelemetrySampler.NDS_SUPPORT && !usesSecondScreen },
+            // TOUCH IN WING: a tap on its touch screen grows it over the game (the floating window) or beside it.
+            SettingRow(
+                tk("TOUCH GROWS"), if (prefs.dsTouchGrowsBeside) tk("BESIDE THE GAME") else tk("OVER THE GAME"),
+                subtitle = "How a tap grows TOUCH IN WING's touch screen",
+                labelBadge = com.pokedaisy.app.companion.NewFeatures.badge(com.pokedaisy.app.companion.NewFeatures.DS_TOUCH_IN_WING),
+            ) {
+                prefs.dsTouchGrowsBeside = !prefs.dsTouchGrowsBeside
+                revision++
+            }.takeIf {
+                com.pokedaisy.app.companion.data.TelemetrySampler.NDS_SUPPORT && !usesSecondScreen &&
+                    prefs.dsLayout == com.pokedaisy.app.companion.DsLayout.TOUCH_IN_WING
+            },
             // The party, a minimap, the balls and BAG / WILD over the game on the field: its own page (layout, look, size, parts).
             SettingRow(tk("HUD"), onOff(prefs.fieldHud), labelBadge = com.pokedaisy.app.companion.NewFeatures.badge(com.pokedaisy.app.companion.NewFeatures.HUD), opensPage = true, subtitle = "Party, minimap and bag over the game") { screen = Screen.FIELD_HUD },
             // One screen: FIGHT, POKéMON and RUN in the room beside a battle (BattleButtons).
