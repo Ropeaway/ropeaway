@@ -147,6 +147,11 @@ class Prefs(context: Context) {
         get() = if (p.getInt("wild_encounters", 100) == 0) 0 else 100
         set(v) = p.edit().putInt("wild_encounters", v).apply()
 
+    /** QUICK HATCH: an Egg in the party gets a HATCH button on its summary, which hatches it on the next step (QuickHatch.kt). */
+    var quickHatch: Boolean
+        get() = p.getBoolean("quick_hatch", false)
+        set(v) = p.edit().putBoolean("quick_hatch", v).apply()
+
     /** TRADE EVOLUTIONS: a Pokémon that evolves by trading can evolve from its summary (TradeEvolution.kt). */
     var tradeEvolutions: Boolean
         get() = p.getBoolean("trade_evolutions", false)
