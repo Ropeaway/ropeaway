@@ -430,6 +430,15 @@ class Prefs(context: Context) {
         get() = p.getBoolean("tips", true)
         set(v) = p.edit().putBoolean("tips", v).apply()
 
+    /** APP > RECAP ON START (ON by default): WHERE WAS I? after a break ([com.pokedaisy.app.companion.Recap]). */
+    var recapOnStart: Boolean
+        get() = p.getBoolean("recap_on_start", true)
+        set(v) = p.edit().putBoolean("recap_on_start", v).apply()
+
+    /** When the game [romKey] was last played (epoch ms, its last pause), 0 = never. */
+    fun lastPlayedFor(romKey: String): Long = p.getLong("last_played_$romKey", 0L)
+    fun setLastPlayedFor(romKey: String, at: Long) = p.edit().putLong("last_played_$romKey", at).apply()
+
     /** What companion.TipScheduler remembers: field play time, when the last card went, each tip's history. */
     val tipStore: com.pokedaisy.app.companion.TipStore = object : com.pokedaisy.app.companion.TipStore {
         override var fieldMillis: Long

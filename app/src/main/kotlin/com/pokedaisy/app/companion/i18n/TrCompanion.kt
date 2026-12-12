@@ -365,4 +365,10 @@ internal val trCompanion: Map<String, Tr> = mapOf(
     "FLY NOW" to Tr(ja = "そらをとぶ", fr = "VOLER", de = "FLIEGEN", it = "VOLA", es = "VOLAR", br = "VOAR", pt = "VOAR", ko = "지금 날기"),
     "RIGHT STICK" to Tr(ja = "みぎスティック", fr = "STICK DROIT", de = "RECHTER STICK", it = "STICK DESTRO", es = "STICK DERECHO", br = "ANALÓGICO DIREITO", pt = "ANALÓGICO DIREITO", ko = "오른쪽 스틱"),
     "LOOK AROUND" to Tr(ja = "みまわす", fr = "REGARDER", de = "UMSEHEN", it = "GUARDA INTORNO", es = "MIRAR", br = "OLHAR", pt = "OLHAR", ko = "둘러보기"),
+    "WHERE WAS I?" to Tr(ja = "どこまで すすんだ?", fr = "OÙ EN ÉTAIS-JE ?", de = "WO WAR ICH?", it = "DOVE ERO RIMASTO?", es = "¿DÓNDE ME QUEDÉ?", br = "ONDE EU PAREI?", pt = "ONDE É QUE EU IA?", ko = "어디까지 했더라?"),
+    "LAST PLAYED {0} HOURS AGO" to Tr(ja = "{0}じかん まえに プレイ", fr = "JOUÉ IL Y A {0} H", de = "ZULETZT VOR {0} STD. GESPIELT", it = "GIOCATO {0} ORE FA", es = "JUGADO HACE {0} H", br = "JOGADO HÁ {0} H", pt = "JOGADO HÁ {0} H", ko = "{0}시간 전에 플레이"),
+    "LAST PLAYED {0} DAYS AGO" to Tr(ja = "{0}にち まえに プレイ", fr = "JOUÉ IL Y A {0} JOURS", de = "ZULETZT VOR {0} TAGEN GESPIELT", it = "GIOCATO {0} GIORNI FA", es = "JUGADO HACE {0} DÍAS", br = "JOGADO HÁ {0} DIAS", pt = "JOGADO HÁ {0} DIAS", ko = "{0}일 전에 플레이"),
+    "PLAY TIME {0}" to Tr(ja = "プレイじかん {0}", fr = "TEMPS DE JEU {0}", de = "SPIELZEIT {0}", it = "TEMPO DI GIOCO {0}", es = "TIEMPO DE JUEGO {0}", br = "TEMPO DE JOGO {0}", pt = "TEMPO DE JOGO {0}", ko = "플레이 시간 {0}"),
+    "BADGES {0}" to Tr(ja = "バッジ {0}", fr = "BADGES {0}", de = "ORDEN {0}", it = "MEDAGLIE {0}", es = "MEDALLAS {0}", br = "INSÍGNIAS {0}", pt = "INSÍGNIAS {0}", ko = "배지 {0}"),
+    "Tap or press any button to carry on." to Tr(ja = "タップか ボタンで つづける", fr = "Touchez l'écran ou appuyez sur un bouton pour continuer.", de = "Tippen oder eine Taste drücken, um weiterzuspielen.", it = "Tocca o premi un tasto per continuare.", es = "Toca o pulsa un botón para seguir.", br = "Toque ou aperte um botão para continuar.", pt = "Toca ou carrega num botão para continuar.", ko = "탭하거나 버튼을 눌러 계속하기"),
 )

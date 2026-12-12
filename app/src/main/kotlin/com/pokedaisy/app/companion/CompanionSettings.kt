@@ -365,6 +365,9 @@ interface CompanionSettings {
     /** APP > TIPS ([com.pokedaisy.app.Prefs.tips], ON): a card now and then about a feature the player hasn't found. */
     val tips: Boolean get() = true
     fun setTips(on: Boolean) {}
+    /** APP > RECAP ON START ([Recap]): WHERE WAS I? when a game comes back after a break. */
+    val recapOnStart: Boolean get() = true
+    fun setRecapOnStart(on: Boolean) {}
 
     /** The tip card shows on this companion (it's on a screen of its own, not over the game: Compose state). */
     val showsTips: Boolean get() = false
