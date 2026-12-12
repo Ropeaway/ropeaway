@@ -701,7 +701,7 @@ Every change, one line each (a pull request that changes what the fork adds upda
   layouts with wings and the DS companion follow `WING ROOM` and `UI SIZE` too
 - **Tap the HUD and zoom in WINGS** on the desktop host: the HUD's party slots, minimap, balls, `PC`, `BAG`, `WILD`
   and `COMPANION` answer a tap or click, the first click on the window counts, a tap on the party wing in a battle
-  opens `PARTY`, and LT / RT zoom the game's area in `WINGS`
+  opens `PARTY`, and `SELECT` + Up / Down zoom the game's area in `WINGS`
 - **Wing look and clicks** on the desktop host: `WING LOOK` (`COMPACT`, `COMFY`, `BIG`) sizes the wings, `BACKGROUND` `BLUR` puts a blurred copy of the game behind the cards, a click on a wing opens the companion on its page, the map wing shows this area's wild kinds as icons (the ones not caught yet faded), and a small card at the bottom of the left wing shows the buttons when no bar does
 - **Narrow wings that read** on the desktop host: on a 1920 x 1080 handheld the party cards' HP numbers sit under
   the HP and EXP bars instead of over them, the level stays clear of the creature's icon, and the battle wing gives a
@@ -717,7 +717,7 @@ Every change, one line each (a pull request that changes what the fork adds upda
 - **Full screen** on the desktop host: `FULLSCREEN` (borderless) switched any time by F11, Alt+Enter, L3 + R3, the
   game menu or `SETTINGS`, remembered, and on by default the first time on a handheld's screen.
 - **Button layout and hotkeys** on the desktop host: `BUTTON LAYOUT` `XBOX` (the default on a first start; an existing setup keeps its own) / `NINTENDO` picks which face button is
-  A; LT / RT zoom out / in and L3 toggles fast forward by default (L2 / R2 stay the DS controls in a DS game);
+  A; R2 fast forwards while held, L2 steps the game speed and L3 opens the quick menu by default, as on Android (L2 / R2 stay the DS controls in a DS game);
   a tap on R3 switches WINGS / BATTLE WINGS (in a DS game it steps the DS layouts, skipping any that look the same
   on your screen), a hold picks a view; the triggers, sticks and extra
   buttons (GUIDE, SHARE, back paddles) can each be given a job in `HOTKEYS`: game menu, companion, fast forward,

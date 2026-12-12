@@ -1124,14 +1124,16 @@ Out of the box:
 
 | Job | Keyboard | Controller |
 | --- | --- | --- |
-| `FF TOGGLE` | Space | L3 |
+| `FF TOGGLE` | Space | |
+| `FF HOLD` | | R2 |
 | `FF FASTER` / `FF SLOWER` | Page Up / Page Down | `SELECT` + Right / `SELECT` + Left |
 | `ZOOM TOGGLE` | C | `SELECT` + R3 |
-| `ZOOM IN` / `ZOOM OUT` | Period / Comma | RT or `SELECT` + Up / LT or `SELECT` + Down |
+| `ZOOM IN` / `ZOOM OUT` | Period / Comma | `SELECT` + Up / `SELECT` + Down |
+| `QUICK MENU` | | L3 |
 | `SAVE STATE` / `LOAD STATE` | F1 / F2 | `SELECT` + R / `SELECT` + L |
 | `UNDO SAVE` / `UNDO LOAD` | F3 / F4 | |
 | `SLOT NEXT` / `SLOT PREV` | Right bracket / Left bracket | |
-| `SPEED CYCLE`, `SLOW HOLD` | Equals, Minus | |
+| `SPEED CYCLE`, `SLOW HOLD` | Equals, Minus | L2, none |
 | `SCREENSHOT`, `SOFT RESET`, `MUTE` | F12, H, M | |
 
 `FF FASTER` and `FF SLOWER` step `FF SPEED` up and down (1.5x up to `MAX`) and
@@ -1147,13 +1149,13 @@ the game). L3 alone and L3 + R3: L3's job happens as you let it go.
 
 The pad's triggers, sticks and extra buttons (`GUIDE / HOME`, `SHARE` and the
 four back `PADDLE` buttons) given a job on their own work in DS games too, and
-a PC fan game takes `GAME MENU`, `FF TOGGLE` and the zooms from them. A DS game
-uses them the same way: LT and RT
-make the game smaller or larger against the wings (`WINGS FIRST`, `BALANCED`,
-`GAME FIRST`, for as long as you play; in a layout without wings the game says
-so), L3 turns fast forward on and off, R3 is the DS layout and `GUIDE / HOME`
-opens the quick menu. Clear LT or RT to have them back as the DS's own: L2 the
-quick menu, R2 swapping the screens. Keyboard keys and combos work in Game Boy
+a PC fan game takes `GAME MENU`, `FF TOGGLE` and the zooms from them. The
+controller buttons start the same as on the Android app. In a DS game, LT and
+RT left on `FF HOLD`, `SPEED CYCLE` or nothing are the DS's own: L2 the quick
+menu, R2 swapping the screens. Give them `ZOOM IN` and `ZOOM OUT` and in a DS
+game they make the game smaller or larger against the wings (`WINGS FIRST`,
+`BALANCED`, `GAME FIRST`, for as long as you play; in a layout without wings the
+game says so). R3 is the DS layout and `GUIDE / HOME` opens the quick menu. Keyboard keys and combos work in Game Boy
 Advance, Game Boy and DS games.
 
 The `STATES` and `GAME` jobs, and `FF HOLD`, `FF FASTER`, `FF SLOWER`, `SPEED CYCLE` and the slow motion ones, work in Game Boy Advance and Game Boy games. `UNDO SAVE` and
@@ -1265,7 +1267,8 @@ stays in the middle of the screen in every view but a locked side panel.
   (K on a keyboard) while it's open to lock it: the game moves into the left
   half and the panel keeps the right half.
 - **`WINGS`**: the battle layout all the time, with the map on the right when
-  you're not in a battle. LT and RT zoom the game's own area beside the wings.
+  you're not in a battle. `SELECT` + Up and Down zoom the game's own area
+  beside the wings.
 
 On a narrow wing, such as a 1920 x 1080 handheld's, the wings make room rather
 than cut words short: a long move name gets its own line with its PP moved
@@ -1365,7 +1368,7 @@ with B. A DS game's companion keeps its own `SETTINGS` (the gear tab), which has
 
 `ZOOM`, under `ASPECT` when it isn't `ORIGINAL`, shows how far you're zoomed
 in as a share of the closest step. Tap it to pick a step from a list instead of
-pressing LT or RT until you reach it.
+pressing `SELECT` + Up or Down until you reach it.
 
 `WILD ENCOUNTERS`, `AUTO-RUN` and `RUN INDOORS` work in every Game Boy Advance
 game whose quick menu has them, and read `N/A` in the others. Give `RUN TOGGLE`

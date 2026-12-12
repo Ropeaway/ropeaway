@@ -427,6 +427,10 @@ enum {
   HA_FULLSCREEN_OFF,          // out of full screen (anywhere, as FULLSCREEN)
   HA_QUICK_MENU,              // the QUICK MENU open or closed, as Y does (GB / GBA games)
 };
+// settings.ini's defaults name these by number (pd_ui.h PD_HOTKEY_DO_*).
+_Static_assert((int)HA_FF == PD_HOTKEY_DO_FF && (int)HA_FF_HOLD == PD_HOTKEY_DO_FF_HOLD && (int)HA_SPEED_CYCLE == PD_HOTKEY_DO_SPEED_CYCLE &&
+                   (int)HA_QUICK_MENU == PD_HOTKEY_DO_QUICK_MENU && (int)HA_ZOOM_IN == PD_HOTKEY_DO_ZOOM_IN,
+               "HA_* and PD_HOTKEY_DO_* differ");
 // The app's HOTKEYS words (Hotkeys.kt's Action titles) where it has the same action.
 static const char *const HOTKEY_ACTIONS[PD_HOTKEY_ACTIONS] = {
     "USUAL USE",  "GAME MENU",  "COMPANION", "FF TOGGLE",      "SAVE STATE",   "LOAD STATE", "SCREENSHOT",
@@ -4602,7 +4606,9 @@ static bool ds_host_event(const SDL_Event *e) {
       (e->caxis.axis == SDL_CONTROLLER_AXIS_TRIGGERLEFT || e->caxis.axis == SDL_CONTROLLER_AXIS_TRIGGERRIGHT)) {
     int i = e->caxis.axis == SDL_CONTROLLER_AXIS_TRIGGERRIGHT, action = hotkeyMap[i ? PD_HOTKEY_R2 : PD_HOTKEY_L2];
     bool down = e->caxis.value > 16000;
-    if (!action)
+    // In a DS game the triggers are its own (TOUCH SCREEN / DS LAYOUT) unless given another job: the speed ones the
+    // defaults put there (FF HOLD, SPEED CYCLE) are a GB / GBA game's, as the Android app has them.
+    if (!action || action == HA_FF_HOLD || action == HA_SPEED_CYCLE)
       return false;
     if (action == HA_REWIND)
       rewindHeld = down;
@@ -11274,7 +11280,7 @@ static int settings_page_in(bool *foldersChanged) {
       ROW(0, PD_MENU_GROUP "ALL");
       ROW(ROW_HK_RESET, "RESET HOTKEYS");
       ROW(0, PD_MENU_MUTED "F11, ALT + ENTER AND L3 + R3 ALWAYS SWITCH FULL SCREEN");
-      ROW(0, PD_MENU_MUTED "IN A DS GAME L2 / R2 LEFT ON NONE STAY TOUCH SCREEN / DS LAYOUT");
+      ROW(0, PD_MENU_MUTED "IN A DS GAME L2 / R2 ON NONE OR SPEED STAY TOUCH SCREEN / DS LAYOUT");
     }
 #undef ROW
     for (int i = 0; i < n; i++) {

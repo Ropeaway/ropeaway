@@ -34,7 +34,9 @@ class HotkeyCombosTest {
     }
 
     @Test fun r3AloneWaitsForItsLetGoBesideSelectPlusR3() {
-        val h = Hotkeys.load(tmp.newFolder())
+        val dir = tmp.newFolder()
+        Hotkeys.setBindingNamed(dir, Action.ZOOM, listOf("BUTTON_THUMBR")) // the player's own: R3 isn't ZOOM's by default
+        val h = Hotkeys.load(dir)
         assertEquals(emptyList<Hotkeys.Event>(), h.onKey(r3, true))
         assertTrue(h.consumes(r3))
         assertEquals(listOf(Hotkeys.Event(Action.ZOOM, true), Hotkeys.Event(Action.ZOOM, false)), h.onKey(r3, false))
@@ -51,6 +53,16 @@ class HotkeyCombosTest {
         assertEquals(listOf("F10", "F9", "BUTTON_SELECT+BUTTON_Y"), Hotkeys.load(dir).rawBindings[Action.MUTE])
         Hotkeys.setBindingNamed(dir, Action.MUTE, listOf("M"))
         assertEquals(listOf("M"), Hotkeys.load(dir).rawBindings[Action.MUTE])
+    }
+
+    @Test fun theOldR3ZoomMovesToTheSharedDefaults() {
+        val dir = tmp.newFolder()
+        java.io.File(dir, "hotkeys.properties").writeText("zoom=BUTTON_THUMBR, C\nff_toggle=BUTTON_A\n")
+        val raw = Hotkeys.load(dir).rawBindings
+        assertEquals(listOf("C"), raw[Action.ZOOM])
+        assertEquals(listOf("BUTTON_A"), raw[Action.FF_TOGGLE]) // the player's own binding stays
+        assertEquals(listOf("BUTTON_R2", "SPACE"), raw[Action.FF_HOLD])
+        assertEquals(listOf("BUTTON_THUMBL"), raw[Action.QUICK_MENU])
     }
 
     @Test fun aColumnIsSetAndClearedOnItsOwn() {
