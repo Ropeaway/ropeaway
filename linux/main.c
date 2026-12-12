@@ -2948,14 +2948,17 @@ static void present_menu(struct pd_menu *m, unsigned gw, unsigned gh) {
   timed_present();
 }
 /* The GAME menu as a side sheet (game_sheet.h) over the game, at the window's own resolution: the three new looks. */
-static void present_sheet(struct game_sheet *sheet, const struct uk_look *look, unsigned gw, unsigned gh) {
+static void present_sheet(struct game_sheet *sheet, const struct uk_look *look, unsigned gw, unsigned gh,
+                          const char *loneHint) {
   if (!render_game(gw, gh))
     return;
   int ow, oh;
   SDL_GetRendererOutputSize(renderer, &ow, &oh);
   if (!homeKit)
     homeKit = uk_open(renderer);
-  if (homeKit)
+  if (homeKit && loneHint) // a question on its own (no sheet behind it)
+    game_sheet_question(homeKit, look, ow, oh, sheet, loneHint);
+  else if (homeKit)
     game_sheet_draw(homeKit, look, ow, oh, sheet);
   SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_NONE);
   SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
@@ -7164,6 +7167,8 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
   if (resumeOffer) {
     menuOpen = 6;
     companion = true;
+    if (sheetOn)
+      resumeMenu.selected = 1; // the card's Continue
   }
   int frames = 0;
   bool companionWas = false;
@@ -7743,7 +7748,7 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
                                : menuOpen == 7 ? &raMenu
                                : menuOpen == 8 ? &switchMenu
                                                : &confirmMenu;
-          bool asSheet = sheetOn && (menuOpen == 1 || menuOpen == 2 || menuOpen == 3 || menuOpen == 5);
+          bool asSheet = sheetOn && (menuOpen == 1 || menuOpen == 2 || menuOpen == 3 || menuOpen == 5 || menuOpen == 6);
           if (asSheet) {
             // The side sheet: the tiles two a row, then the list; a question's two answers side by side.
             for (int i = 0; i < tapCount; i++) {
@@ -7760,7 +7765,7 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
             if (menuOpen == 1 && (dx || dy))
               gameMenu.selected = game_sheet_move(gameMenu.selected, dx, dy);
             else if (menuOpen != 1 && (dx || dy))
-              confirmMenu.selected = dx ? (dx > 0 ? 1 : 0) : !confirmMenu.selected;
+              pm->selected = dx ? (dx > 0 ? 1 : 0) : !pm->selected;
           } else {
             int tapped = menu_taps(pm);
             if (tapped >= 0 && tapped < pm->count) {
@@ -7791,8 +7796,9 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
             else if (down(B))
               menuOpen = 1;
           } else if (menuOpen == 6 && (down(A) || down(B))) {
-            // CONTINUE loads the state left last time; B or START FROM SAVE plays on from the save's boot.
-            if (down(A) && resumeMenu.selected == 0)
+            // CONTINUE loads the state left last time; B or START FROM SAVE plays on from the save's boot. (In the
+            // looks the card puts Continue second, on the right.)
+            if (down(A) && resumeMenu.selected == (sheetOn ? 1 : 0))
               notice(state(c, resumePath, false) ? "Continued where you left off" : "Couldn't continue; started from the save");
             menuOpen = 0;
             companion = false;
@@ -8685,6 +8691,18 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
       present_quick(&game, quick, quickN, quickSel, flyList ? "FLY" : "REPEL", rows,
                     flyList ? flyT.count : repelKindCount,
                     flyList ? flySel : repelSel, gw, gh);
+    } else if (companion && sheetOn && menuOpen == 6) {
+      // RESUME GAMES' question, a card in the look over the game.
+      memset(&sheet, 0, sizeof sheet);
+      sheet.ask = "Continue where you left off?";
+      sheet.detail = "Continue picks up where you closed the game. Start from save plays on from your last save.";
+      sheet.answer[0] = "Start from save", sheet.answer[1] = "Continue";
+      sheet.askSelected = resumeMenu.selected;
+      if (maxFrames && shot && frames + 1 >= maxFrames) {
+        presentShot = shot;
+        sheetShotTaken = true;
+      }
+      present_sheet(&sheet, &sheetLook, gw, gh, "A Choose · B Start from save");
     } else if (companion && sheetOn && (menuOpen == 1 || menuOpen == 2 || menuOpen == 3 || menuOpen == 5)) {
       if (!sheetAt || SDL_GetTicks() - sheetAt > 1000) { // where you are, the state's age
         sheetAt = SDL_GetTicks() | 1;
@@ -8719,7 +8737,38 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
         presentShot = shot; // the sheet is drawn at window size: read before the present, not after
         sheetShotTaken = true;
       }
-      present_sheet(&sheet, &sheetLook, gw, gh);
+      present_sheet(&sheet, &sheetLook, gw, gh, NULL);
+    } else if (companion && sheetOn && menuOpen == 4 && render_game(gw, gh)) {
+      // ABOUT in the look: the logo, the name and the 7(b) credit (word for word, in capitals) on a card.
+      int ow, oh;
+      SDL_GetRendererOutputSize(renderer, &ow, &oh);
+      if (!homeKit)
+        homeKit = uk_open(renderer);
+      if (!kitLogo)
+        kitLogo = splash_logo(renderer);
+      static char credit[sizeof PRODUCT_CREDIT];
+      for (size_t i = 0; i < sizeof credit; i++)
+        credit[i] = (char)toupper((unsigned char)PRODUCT_CREDIT[i]);
+      if (homeKit)
+        game_sheet_about(homeKit, &sheetLook, ow, oh, kitLogo, PRODUCT_NAME, credit, PRODUCT_CREDIT_URL,
+                         "GPL-3.0 · mGBA MPL-2.0 · B Back");
+      SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_NONE);
+      canvas_at((SDL_Rect){0, 0, ow, oh}, ow, oh);
+      if (maxFrames && shot && frames + 1 >= maxFrames) {
+        sheetShotTaken = true;
+        if (!capture_frame(shot, NULL))
+          notice("Capture failed");
+      }
+      timed_present();
+    } else if (companion && sheetOn && (menuOpen == 7 || menuOpen == 8) && kit_menu_on()) {
+      // ACHIEVEMENTS and SWITCH GAME in the look: a page drawn like SETTINGS' (its taps through kitHitsFor).
+      kitMenu = menuOpen == 7 ? &raMenu : &switchMenu;
+      if (maxFrames && shot && frames + 1 >= maxFrames) {
+        presentShot = shot;
+        sheetShotTaken = true;
+      }
+      kit_menu_present();
+      kitMenu = NULL;
     } else if (companion && menuOpen && menuOpen != 4) {
       present_menu(menuOpen == 1   ? &gameMenu
                    : menuOpen == 6 ? &resumeMenu
