@@ -167,6 +167,16 @@ class PokeDaisyActivity : Activity() {
         .takeIf { it in com.pokedaisy.app.companion.data.ShinyOdds.choices(BuildConfig.DEBUG) }
         ?: com.pokedaisy.app.companion.data.ShinyOdds.NORMAL
 
+    /** WHERE WAS I? ([com.pokedaisy.app.companion.Recap]): the running game's key, how long since it was last played,
+     * and whether its card is still to come (the first sample out on the field). */
+    @Volatile private var recapRom: String? = null
+    @Volatile private var recapAgo = 0L
+    @Volatile private var recapPending = false
+
+    /** The game's last-played time, for the next WHERE WAS I? (its pause, or a close). */
+    private fun noteLastPlayed() {
+        recapRom?.let { Prefs(this).setLastPlayedFor(it, System.currentTimeMillis()) }
+    }
     /** WILD PIN: [species] by [method] on the map the player is on - that method's slots read off the UI thread, the pin
      * handed to the engine (which puts it into the ROM at the next frame boundary). Only on a free field: never in a
      * battle, never with the NUZLOCKE tracker on (the PIN is greyed then). */
@@ -1755,6 +1765,11 @@ class PokeDaisyActivity : Activity() {
             if (turnOn) setGameAspect(com.pokedaisy.app.companion.GameAspect.WIDE)
         }
         override val tips get() = Prefs(this@PokeDaisyActivity).tips
+        override val recapOnStart get() = Prefs(this@PokeDaisyActivity).recapOnStart
+        override fun setRecapOnStart(on: Boolean) {
+            Prefs(this@PokeDaisyActivity).recapOnStart = on
+            if (!on) { recapPending = false; com.pokedaisy.app.companion.Recap.dismiss() }
+        }
         override fun setTips(on: Boolean) {
             Prefs(this@PokeDaisyActivity).tips = on
             com.pokedaisy.app.companion.FeatureTips.scheduler?.enabled = on
@@ -2214,6 +2229,12 @@ class PokeDaisyActivity : Activity() {
         com.pokedaisy.app.companion.ui.CompanionTweaks.load { Prefs(this).tweak(it) }
         Prefs(this).let { prefs ->
             com.pokedaisy.app.companion.FavoriteItems.load(prefs.favoriteItemsFor(crc)) { prefs.setFavoriteItemsFor(crc, it) }
+            // WHERE WAS I?: due when this game was last played an hour or more ago; shown once the player is out walking.
+            recapRom = crc
+            val last = prefs.lastPlayedFor(crc)
+            recapAgo = System.currentTimeMillis() - last
+            recapPending = prefs.recapOnStart && com.pokedaisy.app.companion.Recap.due(last, System.currentTimeMillis())
+            com.pokedaisy.app.companion.Recap.dismiss()
             com.pokedaisy.app.companion.WildPins.load(prefs.wildPin) { prefs.wildPin = it }
             com.pokedaisy.app.companion.WildPins.setPinned(null)
             com.pokedaisy.app.companion.WildPins.host = com.pokedaisy.app.companion.WildPins.Host(::pinWild, ::unpinWild)
@@ -2466,6 +2487,12 @@ class PokeDaisyActivity : Activity() {
                 // right then faithfully captures a real but useless "partyCount=0"
                 // moment. Bit the first fixture capture this existed for.
                 if (snap.connected && (snap.party.isNotEmpty() || forceFixtureDump)) dumpFixtureIfPending()
+                // WHERE WAS I?: once, the first time the player is out walking (a new game with no party gets none).
+                if (recapPending && snap.connected && snap.party.isNotEmpty() && !snap.inBattle && engine.onField.value) {
+                    recapPending = false
+                    val ago = recapAgo
+                    runOnUiThread { com.pokedaisy.app.companion.Recap.show(ago) }
+                }
                 // WILD PIN: it belongs to its map; on another one it goes.
                 com.pokedaisy.app.companion.WildPins.pinned?.let { p ->
                     if (snap.connected && !p.onMap(snap.mapGroup, snap.mapNum)) runOnUiThread { unpinWild() }
@@ -3173,6 +3200,7 @@ class PokeDaisyActivity : Activity() {
         super.onPause()
         tipsResumed = false
         com.pokedaisy.app.companion.FeatureTips.scheduler?.save()
+        noteLastPlayed()
         // Android's pause around moving this activity to the other screen (moveToDisplay): the game runs on.
         val moving = movingSince != 0L && android.os.SystemClock.uptimeMillis() - movingSince < MOVE_PAUSE_MS
         movingSince = 0L
@@ -4175,6 +4203,11 @@ class PokeDaisyActivity : Activity() {
                 androidx.compose.foundation.layout.BoxWithConstraints(androidx.compose.ui.Modifier.fillMaxSize()) {
                     val narrow = maxWidth < 600.dp
                     val clearTop = with(androidx.compose.ui.platform.LocalDensity.current) { hudClear.value.first.toDp() }
+                    com.pokedaisy.app.companion.ui.RecapHost(
+                        snap, modifier = androidx.compose.ui.Modifier.padding(top = clearTop + 8.dp),
+                        cardModifier = androidx.compose.ui.Modifier.width(maxWidth * if (narrow) 0.94f else 0.54f),
+                        maxWidth = maxWidth,
+                    )
                     com.pokedaisy.app.companion.ui.FeatureTipHost(
                         active = !tipsOnCompanion.value, roomy = false,
                         modifier = androidx.compose.ui.Modifier.padding(top = clearTop + 8.dp),
@@ -4527,6 +4560,8 @@ class PokeDaisyActivity : Activity() {
             return super.dispatchKeyEvent(event)
         }
         val down = event.action == KeyEvent.ACTION_DOWN
+        // WHERE WAS I?: any button puts the card away (and goes no further).
+        if (down && event.repeatCount == 0 && com.pokedaisy.app.companion.Recap.dismiss()) return true
         bottomFocusTakes(event)?.let { return it }
         // The co-op prompt / waits / battle menu first: with the single-screen companion window open it would otherwise own every key
         // and the join prompt would time out unanswered.

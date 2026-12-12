@@ -817,6 +817,11 @@ private fun homeRows(
         groupTitle(tk("APP")),
         // A card now and then about a feature the player hasn't found (FeatureTips).
         tipsRow(s.tips) { s.setTips(it); changed() },
+        // WHERE WAS I? over the game after a break of an hour or more (Recap.kt), as on the desktop.
+        SettingRow(
+            tk("RECAP ON START"), onOff(s.recapOnStart),
+            labelBadge = NewFeatures.badge(NewFeatures.RECAP),
+        ) { s.setRecapOnStart(!s.recapOnStart); changed() },
         // AUTO: the ROM's own language. Applies at once, both screens.
         SettingRow("LANGUAGE", L10n.settingLabel(s.appLanguage)) {
             val opts = L10n.options
