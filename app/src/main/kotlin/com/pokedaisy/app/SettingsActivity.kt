@@ -132,6 +132,9 @@ import com.pokedaisy.app.companion.ui.drawPixelRoundRect
  */
 class SettingsActivity : ComponentActivity() {
 
+    /** The pages drawn in a Ropeaway look ([LookSettingsPage]); the rest keep the pixel OPTION windows for now. */
+    private val LOOK_SCREENS get() = setOf(Screen.HOME, Screen.SPEED, Screen.DISPLAY, Screen.FOLDERS)
+
     private enum class Screen { HOME, SPEED, DISPLAY, HOTKEYS, CONTROLS, SHADERS, FIELD_HUD, QUICK_MENU, TOUCH, OVERLAYS, FOLDERS, ROMS_FOLDERS, SAVES_FOLDER, SAVE_SEARCH, STATES_FOLDER, BACKUPS, COVER_ART, SCREENSCRAPER, HIDDEN, ACHIEVEMENTS, CHEATS, CHEAT_ADD, LICENSES, HELP, COOP_PAIR, COOP_JOIN, COOP_PARTNERS, COOP_RELAY }
 
     private lateinit var prefs: Prefs
@@ -309,6 +312,10 @@ class SettingsActivity : ComponentActivity() {
             if (it.width > 0 && it.height > 0) screenAspect = it.width.toFloat() / it.height
             rootSize = it
         }) {
+            // Ropeaway's looks: SETTINGS and its plain row pages drawn as the desktop draws them (two panes).
+            val look = ropeLook()
+            val lookPage = look != null && screen in LOOK_SCREENS
+            if (lookPage) LookSettingsPage(look!!) else {
             AppBackdrop(logos = tab)
             // The window's own shape from the first frame (rootSize starts as a guess: an upright phone showed the rail
             // for a frame before its bar).
@@ -413,13 +420,22 @@ class SettingsActivity : ComponentActivity() {
             }
             }
             }
+            }
 
             selector?.slider?.let { read ->
                 // Read after every change (revision), so the pop-up shows the value it just moved to.
                 val (value, slider) = revision.let { read() }
                 com.pokedaisy.app.companion.ui.OptionSliderPopup(selector!!.title, value, slider, m, onDismiss = { selector = null })
             }
-            selector?.takeIf { it.slider == null }?.let { sel ->
+            selector?.takeIf { it.slider == null && look != null }?.let { sel ->
+                com.pokedaisy.app.companion.ui.look.LookPicker(
+                    look!!, com.pokedaisy.app.companion.ui.theme.DarkMode.on, sel.title, sel.options, sel.current,
+                    onPick = { sel.onPick(it); selector = null; revision++ },
+                    onDismiss = { selector = null },
+                    badge = sel.badge,
+                )
+            }
+            selector?.takeIf { it.slider == null && look == null }?.let { sel ->
                 OptionSelector(
                     sel.title, sel.options, sel.current, { it }, m,
                     onPick = { sel.onPick(it); selector = null; revision++ },
@@ -649,6 +665,42 @@ class SettingsActivity : ComponentActivity() {
 
     private var selector by mutableStateOf<Selector?>(null)
 
+    private val ropeLogo by lazy {
+        runCatching { assets.open("ropeaway-logo.png").use { BitmapFactory.decodeStream(it)?.asImageBitmap() } }.getOrNull()
+    }
+
+    /** The look SETTINGS is drawn in, or null for the pixel OPTION pages. */
+    private fun ropeLook(): com.pokedaisy.app.companion.ui.look.RopeLook? =
+        com.pokedaisy.app.companion.ui.look.RopeLook.of(prefs.appTheme)
+
+    /** SETTINGS (HOME) and its pages of plain rows, in the look: the groups down the left, a group's rows on the right. */
+    @Composable
+    private fun LookSettingsPage(look: com.pokedaisy.app.companion.ui.look.RopeLook) {
+        @Suppress("UNUSED_EXPRESSION") revision
+        if (screen == Screen.HOME) LaunchedEffect(revision) { if (FeatureFlags.coop(this@SettingsActivity)) coop.loadPairs() }
+        val rows = when (screen) {
+            Screen.SPEED -> speedRows()
+            Screen.DISPLAY -> displayRows()
+            Screen.FOLDERS -> folderRows()
+            else -> homeRows()
+        }
+        val title = when (screen) {
+            Screen.SPEED -> tk("SPEED OPTIONS")
+            Screen.DISPLAY -> tk("DISPLAY OPTIONS")
+            Screen.FOLDERS -> tk("FOLDERS")
+            else -> tk("SETTINGS")
+        }
+        val home = screen == Screen.HOME
+        com.pokedaisy.app.companion.ui.look.LookSettings(
+            look, com.pokedaisy.app.companion.ui.theme.DarkMode.on, title, rows, ropeLogo,
+            tab = tab && home,
+            onBack = {
+                if (tab && home) finishTab(com.pokedaisy.app.companion.ui.LibrarySection.GAMES) else { capture.cancel(); goBack() }
+            },
+            search = home,
+        )
+    }
+
     /** SOUND > GAME VOLUME's slider (the row's and its pop-up's): kept and heard at once. */
     private fun setGameVolume(percent: Int) {
         prefs.gameVolume = percent
@@ -716,17 +768,14 @@ class SettingsActivity : ComponentActivity() {
     /** Like the companion's SETTINGS tab: `LABEL  VALUE` rows; on/off rows
      * flip on tap, multi-choice rows open a pick-one list, the rest open
      * their own page. */
-    @Composable
-    @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class) // Key.ButtonB / the keyboard controller, on older Compose
-    private fun HomeScreen(m: GbaTextMetrics) {
-        @Suppress("UNUSED_EXPRESSION") revision
-        LaunchedEffect(revision) { if (FeatureFlags.coop(this@SettingsActivity)) coop.loadPairs() }
+    /** SETTINGS' own rows (HOME): group titles, then their settings; the pixel page and the looks' two panes draw them. */
+    private fun homeRows(): List<SettingRow> {
         val rateLabels = RATES.map(::rateLabel)
         // The themes on offer today: the limited-time ones only in their dates.
         val themes = com.pokedaisy.app.companion.ui.theme.availableThemes()
         fun onOff(on: Boolean) = if (on) tk("ON") else tk("OFF")
         // The same groups and order as the bottom screen's SETTINGS where they overlap.
-        val rows = listOfNotNull(
+        return listOfNotNull(
             groupTitle(tk("FF / SPEED")),
             SettingRow(tk("FF SPEED"), rateLabel(prefs.ffMaxSpeed)) {
                 selector = Selector(tk("FF SPEED"), rateLabels, rateLabel(prefs.ffMaxSpeed)) {
@@ -976,6 +1025,14 @@ class SettingsActivity : ComponentActivity() {
             // The manual (docs/manual, served by the website), readable offline once fetched.
             SettingRow(tk("HELP"), null, opensPage = true) { screen = Screen.HELP },
         )
+    }
+
+    @Composable
+    @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class) // Key.ButtonB / the keyboard controller, on older Compose
+    private fun HomeScreen(m: GbaTextMetrics) {
+        @Suppress("UNUSED_EXPRESSION") revision
+        LaunchedEffect(revision) { if (FeatureFlags.coop(this@SettingsActivity)) coop.loadPairs() }
+        val rows = homeRows()
         // Search: every row whose name, value or keywords (SETTING_KEYWORDS: "rebind", "keybinds"...) match.
         val shown = filterRows(rows, searchQuery)
         // D-pad focus starts on the first setting (it used to land on the search box first), once per visit to Settings;

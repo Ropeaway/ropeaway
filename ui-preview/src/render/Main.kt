@@ -2131,6 +2131,17 @@ fun main(args: Array<String>) {
         // The real library wearing the Sticker look: Ropeaway's HOME (Prefs.appTheme 30).
         Shot("rope-home-app", tw, th, td, activity { Prefs(android.content.Context()).appTheme = 30; LibraryActivity() }),
         Shot("rope-home-app-night", 1920, 1200, 2f, activity { Prefs(android.content.Context()).appTheme = 32; LibraryActivity() }),
+        // SETTINGS in the looks: two panes (groups left, the group's rows right), as on the desktop.
+        Shot("rope-settings-sticker", 1920, 1080, 2f, activity { Prefs(android.content.Context()).appTheme = 30; SettingsActivity() }),
+        Shot("rope-settings-handheld", 1920, 1080, 2f, activity { Prefs(android.content.Context()).appTheme = 31; SettingsActivity() }),
+        Shot("rope-settings-night", 1920, 1200, 2f, activity { Prefs(android.content.Context()).appTheme = 32; SettingsActivity() }),
+        Shot("rope-settings-sticker-1280x800", 1280, 800, 1f, activity { Prefs(android.content.Context()).appTheme = 30; SettingsActivity() }),
+        Shot("rope-settings-sticker-2560x1600", 2560, 1600, 2f, activity { Prefs(android.content.Context()).appTheme = 30; SettingsActivity() }),
+        Shot("rope-settings-phone", 1080, 2400, 2.625f, activity { Prefs(android.content.Context()).appTheme = 30; SettingsActivity() }),
+        Shot("rope-settings-picker", 1920, 1080, 2f, activity { Prefs(android.content.Context()).appTheme = 30; SettingsActivity() }) {
+            onNodeWithText("Screen").performSemanticsAction(SemanticsActions.OnClick)
+            onNodeWithText("Theme").performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
+        },
         Shot("library-list", tw, th, td, activity { LibraryActivity() }),
         // The quick views (pills over the games): ALL, FAVORITES, RECENT, one per console the library holds and HACKS,
         // each in its colour; the open one striped like the console's cover art.
