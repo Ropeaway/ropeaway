@@ -487,6 +487,9 @@ Every change, one line each (a pull request that changes what the fork adds upda
 <details>
 <summary>The full list</summary>
 
+- **`LEVEL CAP` and low `PP` colours on Android**, as on the desktop: `SETTINGS` > `GAMEPLAY` > `LEVEL CAP` (off at
+  first) takes the next boss's top level as the cap, names it in `NEXT BOSS` and shows party levels past it in orange;
+  a summary's `PP` is orange when low and red at 0.
 - **`QUICK HATCH` on Android** (`SETTINGS` > `GAMEPLAY`, Emerald): an Egg's summary gets `HATCH`, and it hatches on your
   next step, the game's own way, as on the desktop (upstream PokeDaisy 1.7's `QuickHatch.kt`).
 - **`SPOILERS` on Android** (`SETTINGS` > `COMPANION`, per game): on `HIDE` the Pokédex, `EVOLUTIONS`, `NEXT BOSS` and
