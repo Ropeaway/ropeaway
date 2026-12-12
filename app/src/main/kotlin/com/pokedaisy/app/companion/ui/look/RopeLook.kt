@@ -29,10 +29,16 @@ import androidx.compose.ui.unit.dp
  * A look is worn through the THEME setting: its [id] is a ThemeSpec id (Theme.kt's APP_THEMES), so Prefs.appTheme
  * holds it like any theme.
  */
-enum class RopeLook(val id: Int, val label: String) {
-    STICKER(30, "Sticker"),
-    HANDHELD(31, "Handheld"),
-    NIGHT(32, "Night trail");
+enum class RopeLook(
+    val id: Int,
+    val label: String,
+    /** Font size per em of text size: the desktop kit sizes text by its line (stb_truetype's pixel height, ascent to
+     * descent), Compose by the em box, so this is the font's units per em over ascent minus descent. */
+    val fontScale: Float,
+) {
+    STICKER(30, "Sticker", 0.826f),
+    HANDHELD(31, "Handheld", 0.833f),
+    NIGHT(32, "Night trail", 0.794f);
 
     companion object {
         /** The look a THEME id is, or null for the older themes (they keep the pixel OPTION look). */

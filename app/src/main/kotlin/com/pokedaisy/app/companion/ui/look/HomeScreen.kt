@@ -128,7 +128,7 @@ fun HomeScreen(look: RopeLook, dark: Boolean, model: HomeModel, actions: HomeAct
         // An upright tablet: em from its width too, a little larger than the width alone gives.
         val upright = !phone && maxHeight > maxWidth
         val t = when {
-            phone -> rememberLookTheme(look, dark, maxWidth * 1.8f, maxWidth * 1.8f)
+            phone -> rememberLookTheme(look, dark, maxWidth * 2.1f, maxWidth * 2.1f)
             upright -> rememberLookTheme(look, dark, maxWidth * 1.35f, maxWidth * 1.35f)
             else -> rememberLookTheme(look, dark, maxWidth, maxHeight)
         }
@@ -178,7 +178,7 @@ internal fun LookText(
             color = color.copy(alpha = color.alpha * alpha),
             fontFamily = t.font,
             fontWeight = if (bold) FontWeight.SemiBold else FontWeight.Normal,
-            fontSize = emSp(t, sizeEm),
+            fontSize = emSp(t, sizeEm * t.c.look.fontScale),
             lineHeight = emSp(t, sizeEm * 1.3f),
         ),
         maxLines = maxLines,
