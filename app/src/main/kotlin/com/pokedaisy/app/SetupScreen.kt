@@ -109,7 +109,7 @@ internal fun SetupScreen(
         AppBackdrop()
         Column(Modifier.fillMaxSize().padding(16.dp)) {
             OptionTitleWindow(
-                tr("WELCOME TO POKéDAISY"), m,
+                tr("WELCOME TO ROPEAWAY"), m,
                 trailing = "${s.index + 1} / ${steps.size}",
                 onBack = if (s.canGoBack) onBack else null,
             )
@@ -177,7 +177,7 @@ private fun Para(text: String, small: GbaTextMetrics, muted: Boolean = false) {
 private fun RomsStep(s: SetupState, m: GbaTextMetrics, small: GbaTextMetrics, onChoose: () -> Unit, onRemove: (String) -> Unit) {
     Heading(tr("YOUR ROMS FOLDERS"), m)
     Para(
-        tr("Pick the folders you keep your games in. PokéDaisy adds every game from them that the second screen supports, plays them right where they are (nothing is copied), and looks for new ones each time you open the app."),
+        tr("Pick the folders you keep your games in. Ropeaway adds every game from them that the second screen supports, plays them right where they are (nothing is copied), and looks for new ones each time you open the app."),
         small,
     )
     Para(
@@ -186,7 +186,7 @@ private fun RomsStep(s: SetupState, m: GbaTextMetrics, small: GbaTextMetrics, on
     )
     if (!s.hasAccess) {
         Para(
-            tr("Android asks you to allow All files access first, so PokéDaisy can open games and saves outside its own folder. Turn it on and come back here."),
+            tr("Android asks you to allow All files access first, so Ropeaway can open games and saves outside its own folder. Turn it on and come back here."),
             small, muted = true,
         )
     }
@@ -252,7 +252,7 @@ private fun SavesStep(
     )
     val listed = s.suggestions.map { it.dir.absolutePath }
     OptionLine(tr("BESIDE THE GAME"), tr("DEFAULT"), selected = s.savesBeside, m, labelWeight = 0.75f, divider = true) { onUse(true, null) }
-    OptionLine(tr("KEEP THEM IN POKéDAISY"), null, selected = !s.savesBeside && s.savesDir == null, m, labelWeight = 0.75f, divider = true) { onUse(false, null) }
+    OptionLine(tr("KEEP THEM IN ROPEAWAY"), null, selected = !s.savesBeside && s.savesDir == null, m, labelWeight = 0.75f, divider = true) { onUse(false, null) }
     s.suggestions.forEach { sug ->
         OptionLine(
             shortPath(sug.dir.absolutePath), if (sug.saves == 1) tr("1 SAVE") else tr("{0} SAVES", sug.saves),

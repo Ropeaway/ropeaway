@@ -88,7 +88,7 @@ object OverlayCfg {
 
     /** Our own copy's .cfg: [layers] with their images flat beside it, plus the name the library shows. */
     fun write(name: String, layers: List<OverlayLayer>): String = buildString {
-        appendLine("# Imported by PokeDaisy (RetroArch overlay format).")
+        appendLine("# Imported by Ropeaway (RetroArch overlay format).")
         appendLine("pokedaisy_name = \"${name.replace("\"", "")}\"")
         appendLine("overlays = ${layers.size}")
         layers.forEachIndexed { i, l ->

@@ -1192,7 +1192,7 @@ private fun UnsupportedView(
                 Spacer(Modifier.height(m.u * 6))
                 GbaText(
                     if (pickGame == null) tr("SETTINGS (the gear below) still works.")
-                    else tr("You said it's none of the games PokéDaisy knows. If it's a version of one, pick it."),
+                    else tr("You said it's none of the games Ropeaway knows. If it's a version of one, pick it."),
                     OptionColors.label, OptionColors.labelShadow, if (pickGame == null) m else small, maxLines = 3,
                 )
                 Spacer(Modifier.height(m.u * 6))
