@@ -166,6 +166,15 @@ int main(){
       std::vector<uint32_t> top(256*192,0xFFF7FFEBu),touch(256*192,0xFFF7FFEBu);
       for(int i=0;i<g.pages[p].dotCount;i++){const DsPageDot& d=g.pages[p].dots[i];(d.screen?touch:top)[d.y*256+d.x]=0xFF000000u|d.rgb;}
       assert(ds_page_detect(g,top.data(),touch.data())==p);
+      // Mid fade: every dot dimmed to half still finds it, a screen still black finds it only while a menu is open,
+      // and both screens black never do.
+      {std::vector<uint32_t> dt(top),du(touch),bt(256*192,0xFF000000u);
+       auto dim=[](uint32_t c){uint32_t o=0xFF000000u;for(int sh=0;sh<24;sh+=8)o|=((c>>sh&255)/2)<<sh;return o;};
+       for(int i=0;i<g.pages[p].dotCount;i++){const DsPageDot& d=g.pages[p].dots[i];auto& v=d.screen?du:dt;v[d.y*256+d.x]=dim(v[d.y*256+d.x]);}
+       assert(ds_page_detect(g,dt.data(),du.data())==p);
+       bool both=false;for(int i=0;i<g.pages[p].dotCount;i++)both|=g.pages[p].dots[i].screen!=g.pages[p].dots[0].screen;
+       if(both){assert(ds_page_detect(g,bt.data(),touch.data(),true)==p);assert(ds_page_detect(g,bt.data(),touch.data(),false)!=p);}
+       assert(ds_page_detect(g,bt.data(),bt.data(),true)==-1);}
       if(g.pages[p].kind!=DS_PAGE_BAND)continue;
       for(auto& sz:std::initializer_list<std::pair<int,int>>{{1920,1080},{1920,1200},{1280,800},{1280,720}}){
         DsBox band,tb;ds_page_band(g.pages[p],sz.first,sz.second,band,tb);

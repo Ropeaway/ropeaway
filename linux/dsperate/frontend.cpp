@@ -1247,9 +1247,15 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
     {
       int seen=-1;
       if((*lay)==DSL_ONE && menuPages && field && !inBattle && !pop.win && !stripShown && !bottom && overrideScreen<0)
-        seen=ds_page_detect(*menuPages,nds->framebuffer(0),nds->framebuffer(1));
+        seen=ds_page_detect(*menuPages,nds->framebuffer(0),nds->framebuffer(1),(fieldBits&PK_NDS_FIELD_MENU)!=0);
       if(seen>=0){pageMiss=0;pageHit=seen==pageSeenAt?pageHit+1:1;pageSeenAt=seen;if(pageHit>=2)menuPage=seen;}
-      else{pageHit=0;pageSeenAt=-1;if(++pageMiss>=3)menuPage=-1;}
+      else{
+        pageHit=0;pageSeenAt=-1;
+        // A side-by-side page holds while the menu stays open (Platinum's dex fades from list to entry for about a
+        // second, its dots gone); a page with one screen hidden goes, so the next screen is never hidden.
+        const bool hold=menuPage>=0 && menuPages->pages[menuPage].kind==DS_PAGE_SPREAD && (fieldBits&PK_NDS_FIELD_MENU) && !inBattle;
+        if(++pageMiss>=3 && !hold)menuPage=-1;
+      }
     }
     const int pageKind=menuPage>=0 && (*lay)==DSL_ONE && layout==DSL_ONE && !stripShown && !view.bottom && !pop.win &&
                        !bottom && overrideScreen<0 && !inBattle?menuPages->pages[menuPage].kind:0;
