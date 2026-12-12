@@ -1626,7 +1626,14 @@ the same way as the companion views (`TOUCH IN WING`, `WINGS` and
   your party), the two screens sit side by side until you're back. In
   HeartGold and SoulSilver the X menu's panel sits at the right edge over the
   world, and the save question shows its message along the foot with `YES`
-  and `NO` at the right, so you can answer without the touch screen. In
+  and `NO` at the right, so you can answer without the touch screen. Their
+  menus show what matters as one picture: the party and the dex's front page
+  show the touch screen alone (the top screen only has art there), and the bag
+  and the options show the touch screen with the top screen's strip over it
+  (the item's description, or the frame you're trying). Pick a creature in
+  the party and its strip (name and held item) sits over the choices. Each
+  page comes in while the menu fades in. Platinum's dex shows
+  both screens side by side, so you can reach its touch buttons. In
   Platinum (USA), when the game wants the touch screen for something else, the two
   screens sit side by side, with nothing dimmed. The controller stylus still
   brings the touch screen in over the game, and `SWAP SCREENS` still shows it
