@@ -764,7 +764,7 @@ Every change, one line each (a pull request that changes what the fork adds upda
   A launch splash (the logo inside a rope ring that draws itself, red top and white bottom, in the APP THEME's
   colours; any input skips it, REDUCE MOTION holds it still) opens the game list. Ropeaway adds its own three looks from its logo: `STICKER` (cream and ink on sage, red focus, laid out like
   SHOWCASE), `HANDHELD` (purple shell round green screen windows, laid out like RETRO) and `NIGHT TRAIL` (dim warm
-  near black for a dark room, the same in light and dark). `GET STARTED` opens with `PICK A LOOK` to choose one.
+  near black for a dark room, the same in light and dark). `GET STARTED` opens with `PICK A LOOK` to choose one. With one of them the game list opens on `HOME`, drawn at the screen's own resolution in the look's own font (Fredoka, Pixelify Sans or Outfit): the game you're on in a large card with its tags, save, rope meter, three save slots and one row of buttons (`Play`, `Edit save`, `Box art`, `Back up`), over shelves of box art (`Keep playing`, `Favorites`, one a console).
   `LIBRARY VIEW` (`SETTINGS` > `SCREEN`, or `SELECT` on the game list) lays the games out as `SHELF`, `GRID` or `LIST`
   whatever the APP THEME, in the theme's colours.
 - **VIEW** on the desktop host (`SETTINGS` > `SCREEN`, in the game list and the companion): `RETRO` keeps the pixel

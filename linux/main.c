@@ -6,6 +6,7 @@
 #include "game_grid.h"
 #include "app_theme.h"
 #include "launch_splash.h"
+#include "home_screen.h"
 #include "game_support.h"
 #include "game_name.h"
 #include "pd_menu.h"
@@ -1949,7 +1950,47 @@ static void grid_art_draw(void) {
     SDL_RenderCopy(renderer, texture, &gridModalRect, &to);
   }
 }
+/* HOME (home_screen.h): while the game list shows it, present() draws it at the window's own resolution in place of
+ * the canvas (a menu opened from it draws on the canvas as before). */
+static struct home_model *homeShown;
+static struct ukit *homeKit;
+static struct uk_look homeLook;
+static void home_present(void) {
+  SDL_RenderSetLogicalSize(renderer, 0, 0);
+  SDL_RenderSetIntegerScale(renderer, SDL_FALSE);
+  int ow, oh;
+  SDL_GetRendererOutputSize(renderer, &ow, &oh);
+  canvas_at((SDL_Rect){0, 0, ow, oh}, ow, oh); // taps come in the window's own pixels
+  if (!homeKit)
+    homeKit = uk_open(renderer);
+  SDL_SetRenderDrawColor(renderer, homeLook.page >> 16 & 255, homeLook.page >> 8 & 255, homeLook.page & 255, 255);
+  SDL_RenderClear(renderer);
+  SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
+  if (homeKit) {
+    home_draw(homeKit, &homeLook, ow, oh, homeShown);
+    if (SDL_GetTicks() < messageUntil) { // a notice: a card along the bottom
+      float em = uk_em(ow, oh), px = 0.9f * em;
+      float tw = uk_text_width(homeKit, homeLook.face, true, px, message), w = tw + 2.4f * em, h = 2.2f * em;
+      if (w > ow - 2 * em)
+        w = ow - 2 * em;
+      float x = (ow - w) / 2, y = oh - h - 2.4f * em;
+      uk_card(renderer, &homeLook, em, x, y, w, h, homeLook.radius * em, homeLook.card, true);
+      uk_text(homeKit, homeLook.face, true, px, x + 1.2f * em, y + (h - px * 1.15f) / 2, homeLook.ink, message,
+              w - 2.4f * em);
+    }
+  }
+  if (presentShot) {
+    if (!capture_frame(presentShot, NULL))
+      notice("Capture failed");
+    presentShot = NULL;
+  }
+  timed_present();
+}
 static void present(void) {
+  if (homeShown) {
+    home_present();
+    return;
+  }
   SDL_RenderSetLogicalSize(renderer, canvasW, canvasH);
   SDL_RenderSetIntegerScale(renderer, SDL_TRUE);
   {
@@ -8485,12 +8526,12 @@ static bool menu_frame(void) {
   if (!running)
     return true; // a screen inside already ended the run (and took its shot)
   bool last = menuFrames && menuTicks + 1 >= menuFrames;
-  if (last && menuShot && gridOverlay)
+  if (last && menuShot && (gridOverlay || homeShown))
     presentShot = menuShot; // the box art is drawn over the canvas: the window, read before it's shown
   present();
   if (menuFrames && ++menuTicks >= menuFrames) {
     // The canvas itself: a read-back after the present can be the frame before.
-    if (menuShot && !gridOverlay && !pd_png_write(menuShot, canvasW, canvasH, pixels))
+    if (menuShot && !gridOverlay && !homeShown && !pd_png_write(menuShot, canvasW, canvasH, pixels))
       notice("Capture failed");
     running = 0;
     return true;
@@ -15575,6 +15616,340 @@ static void launch_splash_play(void) {
     SDL_DestroyTexture(logo);
 }
 
+/* ---------- HOME: the game list's front page in STICKER, HANDHELD and NIGHT TRAIL (home_screen.h) ---------- */
+struct home_state {
+  struct home_model m;
+  struct home_game *games;
+  const struct game_grid_item *builtFrom; // the library's items it was built from (a new list: built again)
+  int builtCount;
+  int heroRead; // the game whose saves the hero shows (-1: read again)
+};
+static struct library *homeLib;
+static SDL_Texture *home_art(int g) {
+  int w, h;
+  return homeLib && g >= 0 && g < homeLib->count ? boxart_texture(renderer, homeLib->stems[g], &w, &h) : NULL;
+}
+/* Words the pixel font wrote in capitals, in sentence case ("ROUTE 119" "Route 119"); WORDS: each word capitalised
+ * (a place, a name). Text with a small letter already is left as it is. */
+static void home_case(char *s, bool words) {
+  for (char *p = s; *p; p++)
+    if (*p >= 'a' && *p <= 'z')
+      return;
+  bool start = true;
+  for (char *p = s; *p; p++) {
+    if (*p >= 'A' && *p <= 'Z' && !start)
+      *p = (char)(*p - 'A' + 'a');
+    start = *p == ' ' || *p == '-' || *p == '.' ? words || p == s : false;
+    if (p == s)
+      start = false;
+    if (*p == ' ' && words)
+      start = true;
+  }
+}
+/* LIB's games as HOME's shelves: KEEP PLAYING (the last played first), FAVORITES, then one per console. */
+static void home_build(struct home_state *h, struct library *l) {
+  static const char *const CONSOLE[] = {"GBA", "GBC", "GB", "NDS", "PC", "3DS"};
+  static const char *const CONSOLE_NAME[] = {"Game Boy Advance", "Game Boy Color", "Game Boy", "Nintendo DS",
+                                             "PC fan games", "Nintendo 3DS"};
+  static const int ORDER[] = {BOXART_GBA, BOXART_NDS, BOXART_N3DS, BOXART_GBC, BOXART_GB, BOXART_PC};
+  static const uint32_t COLORS[][2] = {{0x2F7A55, 0x7FE0A8}, {0xA07A1F, 0xF2D06B}, {0x7A2F6A, 0xE08AD0},
+                                       {0x4B5A73, 0xC8D6EA}, {0x2F4F7A, 0x8AB8E8}, {0x6A3A2A, 0xE09A6B}};
+  int keepGame = home_focused_game(&h->m);
+  char keepPath[1400] = "";
+  if (keepGame >= 0 && keepGame < h->builtCount && h->builtFrom == l->items && keepGame < l->count)
+    snprintf(keepPath, sizeof keepPath, "%s", l->games.paths[keepGame]);
+  else if (h->m.hero >= 0 && h->m.hero < l->count && h->builtFrom)
+    keepPath[0] = 0;
+  free(h->games);
+  h->games = calloc((size_t)l->count + 1, sizeof *h->games);
+  struct home_model *m = &h->m;
+  int view = m->view;
+  SDL_Texture *logo = m->logo;
+  memset(m, 0, sizeof *m);
+  m->view = view, m->logo = logo, m->art = home_art, m->hero = -1;
+  m->hint = "A Play · X Options · Y Settings · Start Search · Select View · B Back";
+  h->builtFrom = l->items, h->builtCount = l->count, h->heroRead = -1;
+  if (!h->games)
+    return;
+  m->games = h->games, m->gameCount = l->count;
+  for (int i = 0; i < l->count; i++) {
+    struct home_game *g = &h->games[i];
+    int sys = l->art[i].system >= 0 && l->art[i].system < BOXART_SYSTEMS ? l->art[i].system : 0;
+    g->title = l->games.names[i];
+    g->console = CONSOLE[sys];
+    unsigned hash = 5381;
+    for (const char *c = g->title; *c; c++)
+      hash = hash * 33 + (unsigned char)*c;
+    g->c1 = COLORS[hash % 6][0], g->c2 = COLORS[hash % 6][1];
+    int t = 0;
+    g->tags[t] = l->items[i].hack ? "Romhack" : sys == BOXART_PC ? "Fan game" : "Original";
+    g->tagKinds[t++] = l->items[i].hack || sys == BOXART_PC ? HOME_TAG_PURPLE : HOME_TAG_TAN;
+    int sup = l->items[i].support;
+    if (sup == GAME_SUPPORT_FULL)
+      g->tags[t] = "Full companion", g->tagKinds[t++] = HOME_TAG_GREEN;
+    else if (sup == GAME_SUPPORT_PARTLY)
+      g->tags[t] = "Some companion", g->tagKinds[t++] = HOME_TAG_GREEN;
+    else if (sup == GAME_SUPPORT_PLAY)
+      g->tags[t] = "Play only", g->tagKinds[t++] = HOME_TAG_PLAIN;
+    if (l->favorite && l->favorite[i])
+      g->tags[t] = "Favorite", g->tagKinds[t++] = HOME_TAG_RED;
+  }
+  // KEEP PLAYING: every game played, the last first.
+  struct library_stamps played;
+  library_stamps_load(&played, root, "played.txt");
+  struct home_shelf *s = &m->shelves[0];
+  long long *when = calloc((size_t)l->count + 1, sizeof *when);
+  for (int i = 0; when && i < l->count; i++)
+    when[i] = library_stamps_get(&played, l->games.labels[i]);
+  library_stamps_free(&played);
+  for (int n = 0; when && n < HOME_SHELF_MAX; n++) {
+    int best = -1;
+    for (int i = 0; i < l->count; i++)
+      if (when[i] > 0 && (best < 0 || when[i] > when[best]))
+        best = i;
+    if (best < 0)
+      break;
+    s->games[s->count++] = best;
+    when[best] = 0;
+  }
+  free(when);
+  if (s->count) {
+    snprintf(s->title, sizeof s->title, "Keep playing");
+    snprintf(s->why, sizeof s->why, s->count == 1 ? "1 game" : "%d games", s->count);
+    m->shelfCount++;
+  }
+  if (l->favorite) {
+    s = &m->shelves[m->shelfCount];
+    for (int i = 0; i < l->count && s->count < HOME_SHELF_MAX; i++)
+      if (l->favorite[i])
+        s->games[s->count++] = i;
+    if (s->count) {
+      snprintf(s->title, sizeof s->title, "Favorites");
+      snprintf(s->why, sizeof s->why, s->count == 1 ? "1 game" : "%d games", s->count);
+      m->shelfCount++;
+    }
+  }
+  for (int o = 0; o < 6 && m->shelfCount < HOME_SHELVES; o++) {
+    s = &m->shelves[m->shelfCount];
+    memset(s, 0, sizeof *s);
+    for (int i = 0; i < l->count && s->count < HOME_SHELF_MAX; i++)
+      if (l->art[i].system == ORDER[o])
+        s->games[s->count++] = i;
+    if (s->count) {
+      snprintf(s->title, sizeof s->title, "%s", CONSOLE_NAME[ORDER[o]]);
+      snprintf(s->why, sizeof s->why, s->count == 1 ? "1 game" : "%d games", s->count);
+      m->shelfCount++;
+    }
+  }
+  // The game in focus stays in focus (its first place on the shelves).
+  for (int sh = 0; sh < m->shelfCount && *keepPath; sh++)
+    for (int i = 0; i < m->shelves[sh].count; i++)
+      if (!strcmp(l->games.paths[m->shelves[sh].games[i]], keepPath)) {
+        m->shelf = sh, m->index = i;
+        sh = m->shelfCount;
+        break;
+      }
+  m->hero = home_focused_game(m);
+  m->empty = l->count ? NULL
+             : l->search[0] ? "No game has those words in its name. B clears the search."
+                            : "Your shelf is empty. Pick the folder your games live in: Settings, Game folders.";
+}
+/* The hero's words: what the game is, when it was played, where its save is, its three slots. */
+static void home_hero(struct home_state *h, struct library *l) {
+  struct home_model *m = &h->m;
+  int g = m->hero;
+  if (g == h->heroRead)
+    return;
+  h->heroRead = g;
+  m->meta[0] = m->about[0] = m->where[0] = 0;
+  m->progress = -1;
+  m->slotsShown = false;
+  if (g < 0 || g >= l->count)
+    return;
+  const char *path = l->games.paths[g];
+  struct library_stamps played;
+  library_stamps_load(&played, root, "played.txt");
+  long long last = library_stamps_get(&played, l->games.labels[g]);
+  library_stamps_free(&played);
+  char ago[48] = "";
+  if (last > 0) {
+    library_ago(last, (long long)time(NULL), ago, sizeof ago);
+    home_case(ago, false);
+  }
+  const struct home_game *hg = &m->games[g];
+  snprintf(m->meta, sizeof m->meta, "%s%s · %s %s%s%s", last > 0 ? "Played " : "New to you", last > 0 ? ago : "",
+           hg->console, l->items[g].hack ? "romhack" : pc_game_path(path) ? "fan game" : "game",
+           l->versions[g][0] ? " · " : "", l->versions[g]);
+  // The save slots, as SAVE SLOTS reads them.
+  struct save_slots sl;
+  struct slot_live live;
+  const char *why;
+  slots_load(&sl, root, slots_file_of(path));
+  if (!slots_live_for(path, &sl, &live, &why))
+    return;
+  m->slotsShown = true;
+  m->activeSlot = sl.active;
+  bool liveAny = slots_live_any(&live);
+  for (int i = 0; i < SLOTS_COUNT && i < 3; i++) {
+    struct home_slot *hs = &m->slots[i];
+    struct slot_summary sum = slots_summary(path, &sl, &live, i);
+    bool has = i == sl.active ? liveAny : sl.stored[i];
+    if (sl.name[i][0])
+      snprintf(hs->name, sizeof hs->name, "%.30s", sl.name[i]);
+    else
+      snprintf(hs->name, sizeof hs->name, "Slot %d", i + 1);
+    hs->empty = !has;
+    if (!has) {
+      snprintf(hs->line1, sizeof hs->line1, "Empty");
+      snprintf(hs->line2, sizeof hs->line2, "Start a new game here");
+      continue;
+    }
+    char place[48];
+    snprintf(place, sizeof place, "%s", sum.place);
+    home_case(place, true);
+    if (sum.badges >= 0)
+      snprintf(hs->line1, sizeof hs->line1, "%.40s%s%d badge%s", place[0] ? place : "", place[0] ? " · " : "",
+               sum.badges, sum.badges == 1 ? "" : "s");
+    else
+      snprintf(hs->line1, sizeof hs->line1, "%.60s", place[0] ? place : "Saved");
+    char when[48] = "";
+    if (sum.when > 0) {
+      library_ago(sum.when, (long long)time(NULL), when, sizeof when);
+      home_case(when, false);
+    }
+    if (sum.hours >= 0)
+      snprintf(hs->line2, sizeof hs->line2, "%d h %02d m%s%s", sum.hours, sum.minutes, when[0] ? " · " : "", when);
+    else
+      snprintf(hs->line2, sizeof hs->line2, "%s", when);
+    if (i == sl.active) {
+      char *w = m->where;
+      size_t n = sizeof m->where, at = 0;
+      if (place[0])
+        at += (size_t)snprintf(w + at, n - at, "%s", place);
+      if (sum.hours >= 0 && at < n)
+        at += (size_t)snprintf(w + at, n - at, "%s%d h %02d m", at ? " · " : "", sum.hours, sum.minutes);
+      if (sum.badges >= 0 && at < n)
+        at += (size_t)snprintf(w + at, n - at, "%s%d of 8 badges", at ? " · " : "", sum.badges);
+      if (sum.champion == 1 && at < n)
+        snprintf(w + at, n - at, "%sHall of Fame", at ? " · " : "");
+      m->progress = sum.champion == 1 ? 1 : sum.badges >= 0 ? sum.badges / 8.0f : -1;
+    }
+  }
+}
+/* HOME shows when the look is one of the three new ones and LIBRARY VIEW is the look's own or SHELF. */
+static bool home_on(const struct game_grid *g) {
+  char ini[1100];
+  static Uint32 readAt;
+  static int theme = -1;
+  static bool dark;
+  if (!readAt || SDL_GetTicks() - readAt > 500) { // settings.ini at most twice a second
+    snprintf(ini, sizeof ini, "%s/settings.ini", root);
+    struct pd_settings st;
+    pd_settings_load(&st, ini);
+    theme = st.appTheme, dark = st.darkMode;
+    readAt = SDL_GetTicks() | 1;
+  }
+  // LIBRARY VIEW: the look's own (HOME) or SHELF; GRID and LIST keep the game grid's.
+  if (!uk_look_is_new(theme) || (g->layout >= 0 && g->layout != APP_LAYOUT_SHELF))
+    return false;
+  uk_look_for(theme, dark, &homeLook);
+  return true;
+}
+/* One HOME frame shown (and the headless run's frame count kept). True when the run ended. */
+static bool home_frame(struct home_state *h) {
+  homeShown = &h->m;
+  bool quit = menu_frame();
+  homeShown = NULL;
+  return quit;
+}
+/* HOME's input: the pad, keys, taps, the wheel and a right click. Sets PLAY / BAR / OPTIONS as the game grid would;
+ * EDIT SAVE, BOX ART, BACK UP and a slot card's SAVE SLOTS are done here. The buttons it used are taken out of
+ * PRESSED so the grid's own input sees nothing. */
+static void home_input(struct home_state *h, struct library *l, int *play, int *bar, int *options) {
+  struct home_model *m = &h->m;
+  int dx = (down(RIGHT) ? 1 : 0) - (down(LEFT) ? 1 : 0), dy = (down(DOWN) ? 1 : 0) - (down(UP) ? 1 : 0);
+  if (wheelSteps)
+    dy = wheelSteps > 0 ? -1 : 1, wheelSteps = 0;
+  if (dx)
+    home_move(m, dx, 0);
+  if (dy)
+    home_move(m, 0, dy);
+  int act = -1, actOn = m->focus; // A on the focus
+  if (down(A))
+    act = m->focus == HOME_FOCUS_BAR ? m->bar : m->focus == HOME_FOCUS_SLOTS ? m->slot : 0;
+  for (int i = 0; i < tapCount; i++) {
+    if (taps[i].down)
+      continue;
+    const struct home_hit *t = home_hit_at(m, (float)taps[i].x, (float)taps[i].y);
+    if (!t)
+      continue;
+    if (t->kind == HOME_HIT_GAME) {
+      bool again = m->focus == HOME_FOCUS_SHELF && m->shelf == t->a && m->index == t->b;
+      m->focus = HOME_FOCUS_SHELF, m->shelf = t->a, m->index = t->b;
+      if (again) // a second tap on the focused cover plays it
+        act = 0, actOn = HOME_FOCUS_SHELF;
+    } else if (t->kind == HOME_HIT_BAR)
+      act = t->a, actOn = HOME_FOCUS_BAR, m->focus = HOME_FOCUS_BAR, m->bar = t->a;
+    else if (t->kind == HOME_HIT_SLOT)
+      act = t->a, actOn = HOME_FOCUS_SLOTS, m->focus = HOME_FOCUS_SLOTS, m->slot = t->a;
+    else if (t->kind == HOME_HIT_SEARCH)
+      *bar = GRID_BAR_SEARCH;
+    else if (t->kind == HOME_HIT_SETTINGS)
+      *bar = GRID_BAR_SETTINGS;
+    else if (t->kind == HOME_HIT_VIEW && t->a != 0) // GRID or LIST: LIBRARY VIEW, as SELECT sets it
+      pressed |= 1u << SELECT;
+  }
+  tapCount = 0;
+  if (rightClicked) {
+    rightClicked = false;
+    const struct home_hit *t = home_hit_at(m, (float)rightClickX, (float)rightClickY);
+    if (t && t->kind == HOME_HIT_GAME) {
+      m->focus = HOME_FOCUS_SHELF, m->shelf = t->a, m->index = t->b;
+      *options = home_focused_game(m);
+    }
+  }
+  if (m->focus == HOME_FOCUS_SHELF)
+    m->hero = home_focused_game(m);
+  int g = m->hero;
+  if (down(X) && g >= 0)
+    *options = g;
+  pressed &= ~(1u << LEFT | 1u << RIGHT | 1u << UP | 1u << DOWN | 1u << A | 1u << X);
+  if (act < 0 || g < 0 || g >= l->count)
+    return;
+  const char *path = l->games.paths[g], *name = l->games.names[g];
+  if (actOn == HOME_FOCUS_SHELF || (actOn == HOME_FOCUS_BAR && act == HOME_BAR_PLAY)) {
+    *play = g;
+    return;
+  }
+  h->heroRead = -1; // whatever happens, its saves are read again
+  if (actOn == HOME_FOCUS_SLOTS) {
+    if (save_slots_screen(path, name, false) > 0)
+      *play = g;
+  } else if (act == HOME_BAR_EDIT) {
+    if (pc_game_path(path))
+      notice("A PC game keeps its own saves");
+    else
+      save_editor(path, name);
+  } else if (act == HOME_BAR_ART)
+    boxart_picker(l, g);
+  else if (act == HOME_BAR_BACKUP) {
+    if (pc_game_path(path)) {
+      notice("A PC game keeps its own saves");
+      return;
+    }
+    char save[1024];
+    editor_save_path(path, save, sizeof save);
+    static struct pocket_backup was[64];
+    int before = pocket_backup_list(save, was, 64);
+    if (!pocket_exists(save))
+      notice("No save to back up yet");
+    else if (!pocket_save_backup(save, time(NULL)))
+      notice("Couldn't back up the save");
+    else
+      notice(pocket_backup_list(save, was, 64) > before ? "Backed up" : "Already backed up: nothing changed");
+  }
+}
+
 static void library_screen(void) {
   static struct library lib; // static: its grid is big (the art's places)
   memset(&lib, 0, sizeof lib);
@@ -15591,6 +15966,14 @@ static void library_screen(void) {
     droppedFile = strdup(getenv("POCKET_DROP"));
   struct game_grid *grid = &lib.grid;
   grid_status(grid);
+  static struct home_state home; // HOME (the new looks' SHELF view)
+  free(home.games);
+  memset(&home, 0, sizeof home);
+  homeLib = &lib;
+  static SDL_Texture *homeLogo;
+  if (!homeLogo)
+    homeLogo = splash_logo(renderer);
+  home.m.logo = homeLogo;
   uint32_t touchAt = 0;
   bool wasTouching = false, finding = false, syncing = false;
   static char syncHint[96];
@@ -15600,7 +15983,14 @@ static void library_screen(void) {
     menu_script();
     companion_canvas();
     grid_status(grid);
-    game_grid_draw(grid, &canvas);
+    bool homeOn = home_on(grid);
+    if (homeOn) {
+      // A menu opened from HOME draws over the look's plain page, not over the old grid.
+      pd_fill(&canvas, 0, 0, canvasW, canvasH, homeLook.page);
+      if (home.builtFrom != lib.items || home.builtCount != lib.count)
+        home_build(&home, &lib);
+    } else
+      game_grid_draw(grid, &canvas);
     if (update_prompt()) {
       gridModal = true; // the dialog over a dimmed grid, not the box art over the dialog
       bool quit = library_frame(&lib);
@@ -15669,9 +16059,15 @@ static void library_screen(void) {
       grid->follow = true;
       pressed = 0;
     }
+    if (homeOn && down(B) && home.m.focus != HOME_FOCUS_SHELF) { // B steps back down to the shelves first
+      home.m.focus = HOME_FOCUS_SHELF;
+      pressed &= ~(1u << B);
+    }
     if (down(B) || down(MENU))
       break;
     int play = -1, bar = -1, options = -1;
+    if (homeOn)
+      home_input(&home, &lib, &play, &bar, &options);
     if (down(LEFT))
       game_grid_move(grid, -1, 0);
     if (down(RIGHT))
@@ -15694,7 +16090,7 @@ static void library_screen(void) {
       bar = GRID_BAR_SEARCH;
     if (down(SELECT)) {
       // LIBRARY VIEW: SHELF, GRID, LIST round (from the theme's own: the one after the layout it shows), saved at once.
-      int shown = game_grid_layout(grid); // SHELF then GRID, GRID then LIST, LIST then SHELF
+      int shown = homeOn ? APP_LAYOUT_SHELF : game_grid_layout(grid); // SHELF then GRID, GRID then LIST, LIST then SHELF
       int view = shown == APP_LAYOUT_SHELF ? 2 : shown == APP_LAYOUT_GRID ? 3 : 1;
       char ini[1100];
       snprintf(ini, sizeof ini, "%s/settings.ini", root);
@@ -15777,6 +16173,7 @@ static void library_screen(void) {
       supportSeen = game_support_generation();
       for (int i = 0; i < lib.count; i++)
         lib.items[i].support = game_support_get(i, NULL, 0);
+      home.builtFrom = NULL; // HOME's tags show it
     }
     static int artSeen = -1;
     if (artSeen != boxart_generation()) { // new art: a hack may now show its base game's box, with a banner
@@ -15890,10 +16287,23 @@ static void library_screen(void) {
     if (!running)
       break;
     companion_canvas();
+    homeOn = home_on(grid);
+    if (homeOn) {
+      pd_fill(&canvas, 0, 0, canvasW, canvasH, homeLook.page);
+      if (home.builtFrom != lib.items || home.builtCount != lib.count)
+        home_build(&home, &lib);
+      home_hero(&home, &lib);
+      if (home_frame(&home))
+        break;
+      continue;
+    }
     game_grid_draw(grid, &canvas);
     if (library_frame(&lib))
       break;
   }
+  homeLib = NULL;
+  free(home.games);
+  home.games = NULL;
   gridStems = NULL;
   boxart_quit();
   boxart_textures_free();

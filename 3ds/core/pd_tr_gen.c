@@ -2,7 +2,7 @@
 // hand: change those and run `make -C 3ds tables`. The keys the 3DS / Linux code uses, in strcmp order (pd_tr.h).
 #include "pd_tr.h"
 
-const struct pd_tr_entry pd_tr_table[834] = {
+const struct pd_tr_entry pd_tr_table[838] = {
     { "  NONE", { "  NONE", "  AUCUN", "  KEINS", "  NESSUNO", "  NINGUNO", "  NENHUM", "  NENHUM" } },
     { "  UNAVAILABLE", { "  UNAVAILABLE", "  INDISPONIBLE", "  NICHT VERFÜGBAR", "  NON DISPONIBILE", "  NO DISPONIBLE", "  INDISPONÍVEL", "  INDISPONÍVEL" } },
     { " (WITH %s)", { " (WITH %s)", " (AVEC %s)", " (MIT %s)", " (CON %s)", " (CON %s)", " (COM %s)", " (COM %s)" } },
@@ -14,6 +14,7 @@ const struct pd_tr_entry pd_tr_table[834] = {
     { "%s Pokémon", { "%s Pokémon", "Pokémon %s", "%s-Pokémon", "Pokémon %s", "Pokémon %s", "Pokémon %s", "Pokémon %s" } },
     { "(EMPTY)", { "(EMPTY)", "(VIDE)", "(LEER)", "(VUOTA)", "(VACÍA)", "(VAZIA)", "(VAZIA)" } },
     { ". HOLDS %s", { ". HOLDS %s", ". TIENT %s", ". TRÄGT %s", ". TIENE %s", ". LLEVA %s", ". SEGURA %s", ". SEGURA %s" } },
+    { "1 game", { "1 game", "1 jeu", "1 Spiel", "1 gioco", "1 juego", "1 jogo", "1 jogo" } },
     { "1ST", { "1ST", "1ER", "1.", "1°", "1.º", "1.", "1." } },
     { "2ND", { "2ND", "2E", "2.", "2°", "2.º", "2.", "2." } },
     { "3DS", { "3DS", NULL, NULL, NULL, NULL, NULL, NULL } },
@@ -239,6 +240,8 @@ const struct pd_tr_entry pd_tr_table[834] = {
     { "FULL", { "FULL", "PLEINE", "VOLL", "PIENO", "LLENA", "CHEIA", "CHEIA" } },
     { "FULLSCREEN", { "FULLSCREEN", "PLEIN ÉCRAN", "VOLLBILD", "SCHERMO INTERO", "PANTALLA COMPLETA", "TELA CHEIA", "ECRÃ INTEIRO" } },
     { "Fainted in %s", { "Fainted in %s", "K.O. dans %s", "Besiegt in %s", "Esausto in %s", "Debilitado en %s", "Desmaiou em %s", "Desmaiou em %s" } },
+    { "Favorite", { "Favorite", "Favori", "Favorit", "Preferito", "Favorito", "Favorito", "Favorito" } },
+    { "Favorites", { "Favorites", "Favoris", "Favoriten", "Preferiti", "Favoritos", "Favoritos", "Favoritos" } },
     { "Find {0}", { "Find {0}", "Trouver {0}", "{0} finden", "Trovare {0}", "Encontrar {0}", "Encontrar {0}", "Encontrar {0}" } },
     { "Finish what's on the screen and try again from the field.", { "Finish what's on the screen and try again from the field.", "Terminez l'action en cours et réessayez sur le terrain.", "Beende das Aktuelle und versuch es draußen erneut.", "Finisci ciò che è a schermo e riprova sul campo.", "Termina lo que hay en pantalla y reinténtalo en el mapa.", "Termine o que está na tela e tente de novo no mapa.", "Termina o que está no ecrã e tenta de novo no mapa." } },
     { "Forgets every encounter and fainted POKéMON of this run. Your party right now starts the new one.", { "Forgets every encounter and fainted POKéMON of this run. Your party right now starts the new one.", "Oublie toutes les rencontres et les POKéMON K.O. de ce défi. Votre équipe actuelle commence le nouveau.", "Vergisst alle Begegnungen und besiegten POKéMON dieses Laufs. Dein jetziges Team beginnt den neuen.", "Dimentica tutti gli incontri e i POKéMON esausti di questa sfida. La tua squadra attuale inizia la nuova.", "Olvida todos los encuentros y POKéMON debilitados de este reto. Tu equipo actual empieza el nuevo.", "Esquece todos os encontros e POKéMON desmaiados deste desafio. Sua equipe atual começa o novo.", "Esquece todos os encontros e POKéMON desmaiados deste desafio. A tua equipa atual começa o novo." } },
@@ -680,6 +683,7 @@ const struct pd_tr_entry pd_tr_table[834] = {
     { "SWITCH OFF", { "SWITCH OFF", "COUPER", "ABSCHALTEN", "SPEGNI", "APAGAR", "DESLIGAR", "DESLIGAR" } },
     { "Save a state of the game as it is now? It replaces the last one. The save file isn't touched.", { "Save a state of the game as it is now? It replaces the last one. The save file isn't touched.", "Sauvegarder l'état du jeu maintenant ? Il remplace le dernier. La sauvegarde ne change pas.", "Einen State des Spiels jetzt sichern? Er ersetzt den letzten. Der Spielstand bleibt unberührt.", "Salvare uno stato del gioco così com'è? Sostituisce l'ultimo. Il salvataggio resta intatto.", "¿Guardar un estado del juego tal cual? Reemplaza al último. La partida no se toca.", "Salvar um estado do jogo agora? Substitui o último. O save não muda.", "Guardar um estado do jogo agora? Substitui o último. O jogo guardado não muda." } },
     { "Save backup failed; game not opened", { "Save backup failed; game not opened", "Copie de la sauvegarde impossible, jeu non ouvert", "Sicherung des Spielstands fehlgeschlagen, Spiel nicht geöffnet", "Copia del salvataggio non riuscita, gioco non aperto", "No se ha podido copiar la partida, juego no abierto", "Falha ao copiar o save, jogo não aberto", "Falha ao copiar o jogo guardado, jogo não aberto" } },
+    { "Settings", { "Settings", "Options", "Einstellungen", "Opzioni", "Ajustes", "Configurações", "Definições" } },
     { "Shown over the overworld, off in menus and battles.", { "Shown over the overworld, off in menus and battles.", "Sur le monde, caché en menu et en combat.", "Über der Spielwelt, aus in Menüs und Kämpfen.", "Sul mondo, nascosto in menu e lotte.", "Sobre el mundo, oculto en menús y combates.", "Sobre o mundo, oculto em menus e batalhas.", "Sobre o mundo, oculto em menus e combates." } },
     { "Soft reset", { "Soft reset", "Réinitialisation douce", "Soft-Reset", "Reset soft", "Reinicio suave", "Reinício suave", "Reinício suave" } },
     { "Some want something done first.", { "Some want something done first.", "Certains demandent un service d'abord.", "Manche wollen erst etwas erledigt haben.", "Alcuni chiedono prima un favore.", "Algunos piden algo antes.", "Alguns pedem algo antes.", "Alguns pedem algo antes." } },
@@ -838,4 +842,4 @@ const struct pd_tr_entry pd_tr_table[834] = {
     { "♀ ONLY", { "♀ ONLY", "♀ SEULEMENT", "NUR ♀", "SOLO ♀", "SOLO ♀", "SÓ ♀", "SÓ ♀" } },
     { "♂ ONLY", { "♂ ONLY", "♂ SEULEMENT", "NUR ♂", "SOLO ♂", "SOLO ♂", "SÓ ♂", "SÓ ♂" } },
 };
-const int pd_tr_table_count = 834;
+const int pd_tr_table_count = 838;

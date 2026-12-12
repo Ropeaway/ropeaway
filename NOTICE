@@ -130,6 +130,11 @@ The app shows every license below in full under Settings > LICENSES.
   3ds/tools/gen_font_faces.py: the desktop wings' headings), Copyright 2001 The Silkscreen Project Authors
   (Jason Kottke), SIL Open Font License 1.1 (third_party/fonts/silkscreen/OFL.txt). The wings' numbers are
   Atkinson Hyperlegible Bold, drawn the same way.
+- Fredoka (Copyright 2016 The Fredoka Project Authors, https://github.com/hafontia/Fredoka-One), Outfit (Copyright
+  2021 The Outfit Project Authors, https://github.com/Outfitio/Outfit-Fonts) and Pixelify Sans (Copyright 2021 The
+  Pixelify Sans Project Authors, https://github.com/eifetx/Pixelify-Sans), each at weights 400 and 600
+  (linux/fonts; built into the desktop host for the HOME screen of the STICKER, NIGHT TRAIL and HANDHELD looks), SIL
+  Open Font License 1.1 (linux/fonts/OFL-Fredoka.txt, OFL-Outfit.txt, OFL-PixelifySans.txt).
 - stb_image 2.30 (third_party/stb/stb_image.h; the desktop host's box art and MY LOOK pictures), Sean Barrett, MIT License or public
   domain (its own choice of either, at the end of the file).
 - stb_truetype 1.28 (third_party/stb/stb_truetype.h; the desktop host's MY LOOK fonts), Sean Barrett, MIT License or public
