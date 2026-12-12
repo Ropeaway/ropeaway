@@ -2,7 +2,7 @@
 // hand: change those and run `make -C 3ds tables`. The keys the 3DS / Linux code uses, in strcmp order (pd_tr.h).
 #include "pd_tr.h"
 
-const struct pd_tr_entry pd_tr_table[838] = {
+const struct pd_tr_entry pd_tr_table[840] = {
     { "  NONE", { "  NONE", "  AUCUN", "  KEINS", "  NESSUNO", "  NINGUNO", "  NENHUM", "  NENHUM" } },
     { "  UNAVAILABLE", { "  UNAVAILABLE", "  INDISPONIBLE", "  NICHT VERFÜGBAR", "  NON DISPONIBILE", "  NO DISPONIBLE", "  INDISPONÍVEL", "  INDISPONÍVEL" } },
     { " (WITH %s)", { " (WITH %s)", " (AVEC %s)", " (MIT %s)", " (CON %s)", " (CON %s)", " (COM %s)", " (COM %s)" } },
@@ -104,6 +104,7 @@ const struct pd_tr_entry pd_tr_table[838] = {
     { "BY LEVEL", { "BY LEVEL", "PAR NIVEAU", "NACH LEVEL", "PER LIVELLO", "POR NIVEL", "POR NÍVEL", "POR NÍVEL" } },
     { "BY NOW", { "BY NOW", "À CE STADE", "BISHER", "FINORA", "HASTA AHORA", "ATÉ AGORA", "ATÉ AGORA" } },
     { "BY NUMBER", { "BY NUMBER", "PAR NUMÉRO", "NACH NUMMER", "PER NUMERO", "POR NÚMERO", "POR NÚMERO", "POR NÚMERO" } },
+    { "Back to the game", { "Back to the game", "Retour au jeu", "Zurück zum Spiel", "Torna al gioco", "Volver al juego", "Voltar ao jogo", "Voltar ao jogo" } },
     { "Buried %s.", { "Buried %s.", "Enterré %s.", "Vergraben %s.", "Sepolto %s.", "Enterrado %s.", "Enterrado %s.", "Enterrado %s." } },
     { "CAN'T MOVE IT", { "CAN'T MOVE IT", "DÉPLACEMENT IMPOSSIBLE", "LÄSST SICH NICHT BEWEGEN", "IMPOSSIBILE SPOSTARLO", "NO SE PUEDE MOVER", "NÃO DÁ PARA MOVER", "NÃO É POSSÍVEL MOVER" } },
     { "CAN'T REACH RetroAchievements", { "CAN'T REACH RetroAchievements", "RetroAchievements INJOIGNABLE", "RetroAchievements NICHT ERREICHBAR", "RetroAchievements NON RAGGIUNGIBILE", "SIN CONEXIÓN CON RetroAchievements", "SEM CONEXÃO COM RetroAchievements", "SEM LIGAÇÃO AO RetroAchievements" } },
@@ -240,6 +241,7 @@ const struct pd_tr_entry pd_tr_table[838] = {
     { "FULL", { "FULL", "PLEINE", "VOLL", "PIENO", "LLENA", "CHEIA", "CHEIA" } },
     { "FULLSCREEN", { "FULLSCREEN", "PLEIN ÉCRAN", "VOLLBILD", "SCHERMO INTERO", "PANTALLA COMPLETA", "TELA CHEIA", "ECRÃ INTEIRO" } },
     { "Fainted in %s", { "Fainted in %s", "K.O. dans %s", "Besiegt in %s", "Esausto in %s", "Debilitado en %s", "Desmaiou em %s", "Desmaiou em %s" } },
+    { "Fast-forward", { "Fast-forward", "Avance rapide", "Vorspulen", "Avanti veloce", "Avance rápido", "Avanço rápido", "Avanço rápido" } },
     { "Favorite", { "Favorite", "Favori", "Favorit", "Preferito", "Favorito", "Favorito", "Favorito" } },
     { "Favorites", { "Favorites", "Favoris", "Favoriten", "Preferiti", "Favoritos", "Favoritos", "Favoritos" } },
     { "Find {0}", { "Find {0}", "Trouver {0}", "{0} finden", "Trovare {0}", "Encontrar {0}", "Encontrar {0}", "Encontrar {0}" } },
@@ -842,4 +844,4 @@ const struct pd_tr_entry pd_tr_table[838] = {
     { "♀ ONLY", { "♀ ONLY", "♀ SEULEMENT", "NUR ♀", "SOLO ♀", "SOLO ♀", "SÓ ♀", "SÓ ♀" } },
     { "♂ ONLY", { "♂ ONLY", "♂ SEULEMENT", "NUR ♂", "SOLO ♂", "SOLO ♂", "SÓ ♂", "SÓ ♂" } },
 };
-const int pd_tr_table_count = 838;
+const int pd_tr_table_count = 840;
