@@ -136,8 +136,7 @@ question a page, as on Android:
 6. **`APP BACKGROUND`**: `DEFAULT`, your picture, or `ADD A PICTURE` to pick
    one.
 7. **`COMPANION BACKGROUND`**: the same, or `SAME AS APP`.
-8. **`APP THEME`**: `STICKER`, `HANDHELD`, `NIGHT TRAIL`, `SHOWCASE`,
-   `CAROUSEL` or `RETRO`.
+8. **`APP THEME`**: `STICKER`, `HANDHELD` or `NIGHT TRAIL`.
 
 The choice you're on shows at once on the page itself, so move UP and DOWN to
 try each one. `COMPANION BACKGROUND`'s page shows that picture behind it, the
@@ -160,40 +159,24 @@ the game list's layout and the windows of its menus. `DARK MODE` (the moon or
 sun in the bar) still picks the light or dark side of each theme, and the
 companion inside a game keeps its own `THEME`.
 
-`STICKER` is the default. The old `CLASSIC` grid is gone: if you had it, you
-get `STICKER`, and `LIBRARY VIEW` still lays your games out as a grid.
+There are three, all Ropeaway's own, and `STICKER` is the default. The older
+themes (`CLASSIC`, `SHOWCASE`, `CAROUSEL` and `RETRO`) are gone: if you had
+one, you get `STICKER`, and `LIBRARY VIEW` still lays your games out as a
+shelf, a grid or a list.
 
-- **`SHOWCASE`**: a big screen console home. The game you're on shows large at
-  the top over a glow in its system's colour, with its tags, and your games sit
-  in one row of covers along the bottom. LEFT and RIGHT move along the row, UP
-  goes to the buttons across the top. The clock (and the battery, on a
-  handheld) shows at the top right.
-- **`CAROUSEL`**: a handheld's home. One row of large tiles (`ART STYLE`'s shape) with a ring
-  round the one you're on, its name and tags under the row, and the buttons
-  along the foot as icon keys: `SEARCH`, `SORT`, `SYNC BOX ART`,
-  `GAME FOLDERS`, `SETTINGS` and light or dark. DOWN reaches them and the name
-  of the one you're on shows above them; UP goes back to the row.
-- **`RETRO`**: a 16-bit menu. Blue windows with a white rim (cream paper when
-  it's light), your games as a list with an arrow at the one you're on, its
-  art and tags in a window beside it, and faint scanlines. UP and DOWN move a
-  game, LEFT and RIGHT a window's worth.
 - **`STICKER`**: Ropeaway's own look, in the colours of its logo. Cream tiles
   with dark ink rims on a sage green page (a deep moss when it's dark), with the
-  cap's red on the button you're on. It lays your games out like `SHOWCASE`.
+  cap's red on the button you're on. It opens on `HOME`.
 - **`HANDHELD`**: Ropeaway's own look, a purple shell round green screen
-  windows with dark ink, like the handheld in the logo. It lays your games out
-  like `RETRO`, without the scanlines.
+  windows with dark ink, like the handheld in the logo. It opens on `HOME`.
 - **`NIGHT TRAIL`**: Ropeaway's own look for playing in a dark room. A dim,
   warm near black with soft tan words and an amber focus, and nothing bright or
-  white anywhere. It stays dark even with `DARK MODE` off, and lays your games
-  out like `SHOWCASE`.
+  white anywhere. It stays dark even with `DARK MODE` off, and opens on `HOME`.
 
 In every theme `A` plays, `X` opens the game's options, `LB` and `RB` change
 the collection, the mouse wheel or a drag scrolls, and a tap on a game plays
-it. `SHOWCASE` and `CAROUSEL` are made for a TV: with `UI SIZE` on `LARGE`
-everything grows, and the row keeps the game you're on in view. When the
-window is too narrow for the buttons' words, `SHOWCASE` and `RETRO` show
-their icons instead.
+it. With `UI SIZE` on `LARGE` everything grows, and the row keeps the game
+you're on in view.
 
 ## Library view
 
