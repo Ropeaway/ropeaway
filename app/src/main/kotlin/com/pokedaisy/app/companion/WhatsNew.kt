@@ -37,9 +37,29 @@ object WhatsNew {
 
     /** Newest first. */
     val RELEASES: List<Notes> by lazy {
-        listOf(NOTES_ROPEAWAY_0_1_0, hotfix("1.5.0.1", NOTES_1_5_0, "1.5.0.1 HOTFIX: turning a Samsung Galaxy sideways no longer closes the game.")) +
+        listOf(NOTES_ROPEAWAY_0_4_0, NOTES_ROPEAWAY_0_1_0, hotfix("1.5.0.1", NOTES_1_5_0, "1.5.0.1 HOTFIX: turning a Samsung Galaxy sideways no longer closes the game.")) +
             OLDER
     }
+
+    /** 0.4.0: the first version shared with the Windows and Linux program (one release, release-all.yml). */
+    private val NOTES_ROPEAWAY_0_4_0 = Notes(
+        "0.4.0",
+        listOf(
+            Section(
+                NEW,
+                listOf(
+                    "One version: the app and the Windows / Linux program now share one version number and come out together.",
+                    "SAVE SLOTS: keep three saves of one game and switch between them from its menu in the library. The save you leave is backed up first.",
+                    "WHERE WAS I?: after a break of an hour or more, a card shows where you are, your badges, your team and the next big fight.",
+                    "WILD PIN: pin a wild one in GUIDE > HERE and the next wild encounter that way is that one.",
+                    "LEVEL CAP: levels over the next boss's top level turn orange. Moves low on PP turn orange, and red when empty.",
+                    "QUICK HATCH: an Egg's summary gets HATCH, and it hatches on your next step.",
+                    "SPOILERS: on HIDE, the Pokedex and GUIDE keep to what the game has shown you.",
+                    "Saves beside the game: a new save goes next to its game file, so a synced folder shares one save across devices.",
+                ),
+            ),
+        ),
+    )
 
     /** The first Ropeaway release: versions start again at 0.1.0 with the new name. */
     private val NOTES_ROPEAWAY_0_1_0 = Notes(
