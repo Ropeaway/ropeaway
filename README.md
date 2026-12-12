@@ -488,6 +488,21 @@ Every change, one line each (a pull request that changes what the fork adds upda
 
 - **`WHERE WAS I?` on Android**, as on the desktop: `SETTINGS` > `APP` > `RECAP ON START` (on at first) shows a card
   over the game after a break of an hour or more: place, play time, badges, party and the next boss.
+- **`WILD PIN` on Android** (`SETTINGS` > `GAMEPLAY`, English FireRed rev 1, LeafGreen, Emerald, Monomyth v1.0 /
+  v1.1): `PIN` on `GUIDE` > `HERE`'s and the HUD's wild rows makes your next encounter that way on the map the pinned
+  one, as on the desktop (upstream PokeDaisy 1.7's `WildPin.kt`). Achievements pause until that battle is over.
+- **`LEVEL CAP` and low `PP` colours on Android**, as on the desktop: `SETTINGS` > `GAMEPLAY` > `LEVEL CAP` (off at
+  first) takes the next boss's top level as the cap, names it in `NEXT BOSS` and shows party levels past it in orange;
+  a summary's `PP` is orange when low and red at 0.
+- **`QUICK HATCH` on Android** (`SETTINGS` > `GAMEPLAY`, Emerald): an Egg's summary gets `HATCH`, and it hatches on your
+  next step, the game's own way, as on the desktop (upstream PokeDaisy 1.7's `QuickHatch.kt`).
+- **`SPOILERS` on Android** (`SETTINGS` > `COMPANION`, per game): on `HIDE` the Pokédex, `EVOLUTIONS`, `NEXT BOSS` and
+  `HERE` keep to what the game has shown you, with `SHOW IT` to open an entry, as on the desktop (upstream PokeDaisy
+  1.7's `Spoilers.kt`, without its first-start question).
+- **Fan games from your own folder on Android** (FAN GAMES > `Play from a folder`): a folder of the player's own (a
+  game, or a folder of games two levels deep, synced with a PC if they like) is played in place instead of copied into
+  the app, and every mkxp-z game saves in its own folder (`System.data_directory` answered with the game's folder): SDL
+  gave every game the app's one files/ folder, so two Essentials games wrote the same `Game.rxdata`.
 - **`TOUCH IN WING` on Android** (`DS LAYOUT`, a DS game on one screen held sideways): the game centred with a wing
   each side and the touch screen in the right wing; a tap grows it over the game, or beside it with `TOUCH GROWS`
   `BESIDE THE GAME` (the game shrinks a little; a tap outside puts it back), as on the desktop host.

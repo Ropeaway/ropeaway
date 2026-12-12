@@ -591,6 +591,26 @@ private fun homeRows(
         ) {
             if (s.tradeEvolutionsSupported) { s.setTradeEvolutions(!s.tradeEvolutions); changed() }
         },
+        // A PIN on GUIDE > HERE's and the HUD's wild rows (grass, surf, rock smash, rods): the next wild one that way is the pick (WildPin.kt). OFF hides them.
+        SettingRow(
+            tk("WILD PIN"), if (s.wildPinSupported) onOff(s.wildPin) else tk("N/A"), enabled = s.wildPinSupported,
+            labelBadge = NewFeatures.badge(NewFeatures.WILD_PIN), subtitle = "Pick the next wild POKéMON from HERE",
+        ) {
+            if (s.wildPinSupported) { s.setWildPin(!s.wildPin); changed() }
+        // For runs with a level rule: party levels past the next boss's top level show orange, NEXT BOSS names the cap (LevelCap.kt).
+        SettingRow(
+            tk("LEVEL CAP"), if (s.levelCapSupported) onOff(s.levelCap) else tk("N/A"), enabled = s.levelCapSupported,
+            labelBadge = NewFeatures.badge(NewFeatures.LEVEL_CAP),
+        ) {
+            if (s.levelCapSupported) { s.setLevelCap(!s.levelCap); changed() }
+        // An Egg's summary gets HATCH: it hatches on the next step, the game's own hatch (QuickHatch.kt).
+        SettingRow(
+            tk("QUICK HATCH"), if (s.quickHatchSupported) onOff(s.quickHatch) else tk("N/A"),
+            enabled = s.quickHatchSupported, labelBadge = NewFeatures.badge(NewFeatures.QUICK_HATCH),
+            subtitle = "Hatch an Egg on your next step",
+        ) {
+            if (s.quickHatchSupported) { s.setQuickHatch(!s.quickHatch); changed() }
+        },
         // A new wild foe made shiny at these odds before its battle draws it (ShinyOdds.kt; the versions it knows by hash).
         SettingRow(
             tk("SHINY ODDS"), if (s.shinyOddsSupported) shinyOddsLabel(s.shinyOdds) else tk("N/A"),
@@ -770,6 +790,11 @@ private fun homeRows(
         // A STATS page in battle INFO with the foe's IVs / EVs / nature.
         SettingRow(tk("FOE IVS"), onOff(s.showFoeIvs), subtitle = "The foe's hidden stats in battle") { s.setShowFoeIvs(!s.showFoeIvs); changed() }
             .takeIf { s.battleInfo },
+        // SPOILERS: this game's, HIDE = the DEX and GUIDE keep to what the game has shown so far (Spoilers.kt).
+        SettingRow(
+            tk("SPOILERS"), if (com.pokedaisy.app.companion.Spoilers.hiding) tk("HIDE") else tk("SHOW"),
+            subtitle = "Hide what the game hasn't shown you yet", labelBadge = NewFeatures.badge(NewFeatures.SPOILER_FREE),
+        ) { com.pokedaisy.app.companion.Spoilers.set(!com.pokedaisy.app.companion.Spoilers.hiding); changed() },
         SettingRow(
             tk("BATTLE FOCUS"), onOff(s.battleFocus), subtitle = "Battle info on one page, no scrolling",
             labelBadge = NewFeatures.badge(NewFeatures.BATTLE_FOCUS),

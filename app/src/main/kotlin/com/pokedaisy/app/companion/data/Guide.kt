@@ -25,6 +25,10 @@ data class GuideEntry(
     val icon: Int = 0,
     /** Resolved [have] (pages built from the save set it directly). */
     val owned: Boolean = false,
+    /** HERE's wild rows: the species WILD PIN can pin from it ([WildPin]); 0 = no PIN. */
+    val pinSpecies: Int = 0,
+    /** [pinSpecies]'s encounter method (its slot array). */
+    val pinMethod: WildPin.Method? = null,
     /** Area names (as the game's map shows them) this is about - HERE lists it there under TO DO. */
     val areas: List<String> = emptyList(),
     /** Whether it holds on a randomized game ([gameRandomized]). */

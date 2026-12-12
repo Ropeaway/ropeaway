@@ -44,6 +44,25 @@ Anything your save already has (an item you picked up, a gift you got, a Pokémo
 > [!TIP]
 > Before leaving a town for good, open HERE and look for rows without a ball in ITEMS and PEOPLE.
 
+## Pin your next wild encounter
+
+Hunting for the rare one on a route? Pin it, and the next Pokémon you meet that way there is that one.
+
+- Every row under `GRASS / CAVE`, `SURFING`, `ROCK SMASH` and the three rods has a `PIN` button. Tap it on the Pokémon you want.
+- Meet it the way its list says: walk into the grass (or the cave), surf, smash a rock or fish. Your next encounter that way is the pinned Pokémon, at a level between the lowest and the highest it has that way on this map.
+- A fishing pin works with any rod. If the Pokémon only bites on one rod, a different rod still catches it. Its level is between the lowest and the highest it has on any rod here. Everything else about it is up to the game: its nature, its stats, whether it's shiny.
+- A pin is good for one battle, and you can have one pin at a time. It comes off as your next wild battle starts, whichever way you met it, and the next encounter is the area's usual mix again. Pin again for another one.
+- Leaving the map takes the pin off too. So does its button, which reads `UNPIN` in red on the pinned row.
+- A trainer battle doesn't use the pin up: it waits for your next wild one.
+
+While a pin is on, the HUD's `WILD` button shows the pinned Pokémon with a small red pin on it, and the HUD's wild list has the same `PIN` buttons. See [HUD](hud.md).
+
+A pin never changes your game file or your save. While you play, it changes which Pokémon the game picks from this map's list, and it puts the list back when it's done.
+
+`PIN` is greyed out during a battle, and while the [Nuzlocke](nuzlocke.md) tracker is on (a picked first encounter isn't a fair one), and turning the tracker on takes a pin off; a line under the first list with `PIN` buttons says why. Achievements pause while a pin is on and until the battle with the pinned Pokémon is over, the same way they do for cheats. To hide every `PIN`, turn `WILD PIN` off in the companion's SETTINGS, under GAMEPLAY.
+
+It works in the English FireRed (Rev 1), LeafGreen and Emerald, randomized ones too, and in Monomyth 1.0 and 1.1. The Windows and Linux version has it too.
+
 ## NEXT BOSS: the next gym leader
 
 NEXT BOSS shows the first boss you haven't beaten yet, in the game's order, then the ones after it. Each section says where the fight is, how many Pokémon they use, the highest level among them and the level of your strongest Pokémon, so you can tell at a glance if you're ready.
@@ -54,6 +73,10 @@ Each of their Pokémon is its own entry, with its level showing:
 2. The second tap names it, with its moves and its held item if it has one.
 
 When every boss is beaten, the page says `ALL DONE`.
+
+### LEVEL CAP
+
+`LEVEL CAP` (in the companion's SETTINGS, under GAMEPLAY, off at first) is for runs with a level rule. It takes the top level of the next boss you haven't beaten as your cap: the boss's section in NEXT BOSS ends with `LEVEL CAP` and that level, and in your party a Pokémon whose level is past it shows that level in orange. It only marks: your game is never changed. It follows NEXT BOSS, so games without that page, and the Game Boy games, have no cap. The Windows and Linux version has the same setting.
 
 Some hacks give a boss more than one team, for example one per difficulty in Unbound. Those get a section for each team, so look at the one you're playing on. In Crystal Legacy three gym leaders you can reach in any order bring a stronger team the more badges you hold, and NEXT BOSS shows the one your save will meet. In Red, Blue and Yellow your rival's team as champion depends on what happened at the start of the game. Once your save has settled it, NEXT BOSS shows that team; before then it shows each team the game could pick. In Polished Crystal the Elite Four and the champion bring stronger teams once you hold all 16 badges, and NEXT BOSS lists that rematch after the Kanto gyms. In Black 2 and White 2 every leader, the Elite Four and the champion show two teams: the normal game's and Challenge Mode's. Once you've entered the Hall of Fame, the Elite Four and the champion switch to their stronger second-round teams.
 

@@ -59,10 +59,18 @@ object NewFeatures {
     const val REUSABLE_TMS = "reusable_tms"
     /** SETTINGS > TRADE EVOLUTIONS: a trade evolution from the Pokémon's summary (companion.data.TradeEvolution). */
     const val TRADE_EVOLUTIONS = "trade_evolutions"
+    /** SETTINGS > QUICK HATCH: an Egg hatches on the next step, from its summary (companion.data.QuickHatch). */
+    const val QUICK_HATCH = "quick_hatch"
+    /** SETTINGS > SPOILERS: HIDE keeps the DEX and GUIDE to what the game has shown (companion.Spoilers). */
+    const val SPOILER_FREE = "spoiler_free"
     /** SETTINGS > SHINY ODDS: a wild foe shiny at the odds picked (companion.data.ShinyOdds). */
     const val SHINY_ODDS = "shiny_odds"
     /** SETTINGS > RECAP ON START: WHERE WAS I? over the game after a break (companion.Recap). */
     const val RECAP = "recap"
+    /** SETTINGS > WILD PIN: a PIN on GUIDE > HERE's and the HUD's wild rows picks the next wild one (companion.data.WildPin). */
+    const val WILD_PIN = "wild_pin"
+    /** SETTINGS > LEVEL CAP: party levels past the next boss's top level show orange (companion.LevelCap). */
+    const val LEVEL_CAP = "level_cap"
 
     /** SETTINGS > SHADERS > UNLIT SCREEN: the GBA's screen with no light of its own (ScreenShaders.UNLIT). */
     const val UNLIT_SCREEN = "unlit_screen"
@@ -181,6 +189,10 @@ object NewFeatures {
         AUDIO_EFFECTS, BATTLE_INFO, BATTLE_VIEW, GAME_NAMES, SUPPORTED_ONLY, LOOK_AROUND, INSTANT_TEXT, BATTLE_STYLE,
         QUICK_FLASH, ZOOM_SETTING, TOUCH_VIBRATION, TOUCH_MORE_BUTTONS, DS_TOUCH_IN_WING, FAN_GAMES,
         RECAP,
+        WILD_PIN,
+        LEVEL_CAP,
+        QUICK_HATCH,
+        SPOILER_FREE,
     )
 
     private const val DAYS = 7

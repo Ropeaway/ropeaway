@@ -144,6 +144,10 @@ fun MonDetailScreen(
     LaunchedEffect(party, evolves != null) { evolves?.tradeEvolveTargets { tradeTargets = it } }
     val evoTarget = party.getOrNull(index)?.takeIf { !it.isEgg }?.let { tradeTargets[it.personality] }
     var evolveAsk by remember { mutableStateOf(initialEvolveAsk) }
+    // QUICK HATCH: an Egg's summary gets HATCH; the question, then what it did.
+    val hatches = itemUse?.takeIf { it.canHatch() }
+    var hatchAsk by remember { mutableStateOf(false) }
+    var hatchResult by remember { mutableStateOf<String?>(null) }
     var evolveResult by remember { mutableStateOf<String?>(null) }
     if (switching && reorders != null) {
         CompanionBackHandler { switching = false }
@@ -222,12 +226,14 @@ fun MonDetailScreen(
         val stats = party.getOrNull(index)?.stats != null && !showLearn
         val learns = canLearn && party.getOrNull(index)?.isEgg == false
         val evolve = evolves != null && evoTarget != null && !showLearn
-        if (stats || learns || evolve || reorders != null || onDeposit != null || onWithdraw != null) {
+        val hatch = hatches != null && party.getOrNull(index)?.isEgg == true && !showLearn
+        if (stats || learns || evolve || hatch || reorders != null || onDeposit != null || onWithdraw != null) {
             Row(Modifier.height(SummaryButtonSize), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 val size = SummaryButtonSize
                 if (stats) TextNavButton(if (showStats) tr("MOVES") else tr("STATS"), StatsPurple, StatsPurpleDark, size) { showStats = !showStats }
                 if (learns) TextNavButton(if (showLearn) tr("MOVES") else tr("LEARN"), SuggestGold, SuggestGoldDark, size) { showLearn = !showLearn; learnPick = 0 }
                 if (evolve) TextNavButton(tr("EVOLVE"), EvolveBlue, EvolveBlueDark, size) { evolveResult = null; evolveAsk = true }
+                if (hatch) TextNavButton(tr("HATCH"), HatchOrange, HatchOrangeDark, size) { hatchResult = null; hatchAsk = true }
                 if (reorders != null) TextNavButton(tr("SWITCH"), RunBlue, RunBlueDark, size) { switching = true }
                 if (onDeposit != null) TextNavButton(tr("DEPOSIT"), PcGreen, PcGreenDark, size, onClick = onDeposit)
                 if (onWithdraw != null) TextNavButton(tr("WITHDRAW"), PcGreen, PcGreenDark, size, onClick = onWithdraw)
@@ -277,6 +283,22 @@ fun MonDetailScreen(
         } else {
             OptionConfirm(tk("TRADE EVOLUTION"), evolveResult ?: tradeEvoMessage(com.pokedaisy.app.companion.data.TradeEvoResult.NO_EVOLUTION, evolving.name),
                 tk("OK"), m, onConfirm = { evolveAsk = false }, onDismiss = { evolveAsk = false }, cancelLabel = null)
+        }
+    }
+    val egg = party.getOrNull(index)
+    if (hatchAsk && hatches != null && egg != null) {
+        val said = hatchResult
+        if (said == null) {
+            OptionConfirm(
+                tk("QUICK HATCH"), tr("This Egg hatches the next time you take a step on the field."), tk("HATCH"), m,
+                onConfirm = {
+                    val slot = index
+                    hatches.hatch(slot, egg.personality) { r -> hatchResult = hatchMessage(r) }
+                },
+                onDismiss = { hatchAsk = false },
+            )
+        } else {
+            OptionConfirm(tk("QUICK HATCH"), said, tk("OK"), m, onConfirm = { hatchAsk = false }, onDismiss = { hatchAsk = false }, cancelLabel = null)
         }
     }
     androidx.compose.foundation.layout.Box(Modifier.fillMaxSize()) {
@@ -434,6 +456,20 @@ internal fun Separator(m: GbaTextMetrics, modifier: Modifier = Modifier, vertica
             },
     )
 }
+
+/** What QUICK HATCH did, in the companion's words. */
+internal fun hatchMessage(r: com.pokedaisy.app.companion.data.HatchResult): String = when (r) {
+    com.pokedaisy.app.companion.data.HatchResult.HATCHING -> tr("Take one step and it hatches.")
+    com.pokedaisy.app.companion.data.HatchResult.NOT_NOW -> tr("Not now: close the game's menus and battles first.")
+    com.pokedaisy.app.companion.data.HatchResult.NOT_EGG -> tr("This one won't hatch.")
+    com.pokedaisy.app.companion.data.HatchResult.MOVED -> tr("The party has changed. Try again.")
+    com.pokedaisy.app.companion.data.HatchResult.EGG_AHEAD -> tr("An Egg higher in your party hatches first. Hatch that one, then this one.")
+    else -> tr("It can't be used here.")
+}
+
+/** QUICK HATCH's HATCH button: a warm shell orange. */
+private val HatchOrange = Color(0xFFE88A48)
+private val HatchOrangeDark = Color(0xFFC0602A)
 
 /** TRADE EVOLUTIONS' EVOLVE button: the party menu's field-move blue. */
 private val EvolveBlue = Color(0xFF5878E8)
@@ -688,7 +724,7 @@ private fun MoveRow(mv: MoveView?, m: GbaTextMetrics, small: GbaTextMetrics, mod
                     Spacer(Modifier.weight(1f))
                     Stat(tr("PWR"), powerLabel(mv.power), small)
                     Spacer(Modifier.width(u * 6))
-                    Stat(tr("PP"), "${mv.pp}", small)
+                    PpStat(mv, small)
                 }
             }
         } else Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.SpaceEvenly) {
@@ -702,7 +738,7 @@ private fun MoveRow(mv: MoveView?, m: GbaTextMetrics, small: GbaTextMetrics, mod
                 Spacer(Modifier.weight(1f))
                 Stat(tr("PWR"), powerLabel(mv.power), small)
                 Spacer(Modifier.width(u * 6))
-                Stat(tr("PP"), "${mv.pp}", small)
+                PpStat(mv, small)
             }
             // In battle: how the move fares against each foe.
             if (mv.vs.isNotEmpty()) {
@@ -715,12 +751,24 @@ private fun MoveRow(mv: MoveView?, m: GbaTextMetrics, small: GbaTextMetrics, mod
 }
 
 @Composable
-internal fun Stat(label: String, value: String, small: GbaTextMetrics) {
+internal fun Stat(label: String, value: String, small: GbaTextMetrics, valueColors: Pair<Color, Color>? = null) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         GbaText(label, optionLook.label, optionLook.labelShadow, small)
         Spacer(Modifier.width(small.u * 3))
-        GbaText(value, optionLook.value, optionLook.valueShadow, small)
+        GbaText(value, valueColors?.first ?: optionLook.value, valueColors?.second ?: optionLook.valueShadow, small)
     }
+}
+
+/** A move's PP: orange when it's low, red when it's out ([com.pokedaisy.app.companion.data.MovePp]), as on the desktop. */
+@Composable
+private fun PpStat(mv: MoveView, small: GbaTextMetrics) {
+    val pp = com.pokedaisy.app.companion.data.MovePp
+    val colors = when (pp.low(mv.id, mv.pp)) {
+        pp.EMPTY -> Color(pp.EMPTY_COLOR) to Color(pp.EMPTY_SHADOW)
+        pp.LOW -> Color(pp.LOW_COLOR) to Color(pp.LOW_SHADOW)
+        else -> null
+    }
+    Stat(tr("PP"), "${mv.pp}", small, colors)
 }
 
 /** A labelled button for the summary screens' bottom row, as tall as [NavButton] (or [size]; the label scales with it). */
