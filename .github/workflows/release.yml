@@ -1,27 +1,29 @@
-# Publishes a GitHub release with the signed APK when an android-v<versionName> tag is pushed
-# (`make release` does that from an up-to-date main). Nothing is published unless:
-#   - the tag is on main and matches versionName in app/build.gradle.kts,
-#   - the whole CI suite passes on the tagged commit,
+# Builds and signs the Android APK of a joint release. ONE VERSION (2026-12-12): the Android app and the Windows /
+# Linux program share one number, kept in the repo's VERSION file, and go out together: release-all.yml calls this
+# with that version and publishes the APK (android-v<version>) beside the zips (ropeaway-v<version>). Nothing is
+# built unless:
+#   - the version matches VERSION (app/build.gradle.kts reads the same file) and the run is on main,
+#   - the whole CI suite passes on the commit,
 #   - the ROM-backed tests pass on the self-hosted ROM runner (once ROM_RUNNER is on),
 #   - the APK is signed with the release key (its certificate matches RELEASE_CERT_SHA256),
-#   - the APK holds the native code for both arm64 and 32-bit ARM (one APK for every device).
-# Setup (secrets, variables, the runner, branch protection): docs/RELEASING.md.
-name: Release
+#   - the APK holds the arm64 native code.
+# Setup (secrets, variables, the runner): docs/RELEASING.md.
+name: Android build
 
-# PAUSED 2026-12-04: Actions billing failed, so this runs only by hand. The removed triggers are in
-# .github/CI-PAUSED.md; local equivalent: scripts/ci-local.sh.
 on:
-  workflow_dispatch:
-concurrency:
-  group: release-${{ github.ref }}
-  cancel-in-progress: false
+  workflow_call:
+    inputs:
+      version:
+        description: "The joint version, as in VERSION"
+        type: string
+        required: true
 
 permissions:
   contents: read
 
 jobs:
   verify:
-    name: Tag is on main and matches versionName
+    name: On main and the version matches VERSION
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -35,15 +37,16 @@ jobs:
         with:
           fetch-depth: 0
       - id: v
+        env:
+          WANT: ${{ inputs.version }}
         run: |
-          tag="${GITHUB_REF_NAME}"
-          version="$(sed -n 's/^ *versionName = "\(.*\)"/\1/p' app/build.gradle.kts)"
-          if [ "android-v${version}" != "${tag}" ]; then
-            echo "::error::tag ${tag} doesn't match versionName ${version}"; exit 1
+          version="$(tr -d '[:space:]' < VERSION)"
+          if [ "${version}" != "${WANT}" ]; then
+            echo "::error::asked for ${WANT}, but VERSION says ${version}"; exit 1
           fi
           git fetch origin main
           if ! git merge-base --is-ancestor "${GITHUB_SHA}" origin/main; then
-            echo "::error::${tag} isn't on main - release from main only"; exit 1
+            echo "::error::${GITHUB_SHA} isn't on main - release from main only"; exit 1
           fi
           echo "version=${version}" >> "$GITHUB_OUTPUT"
           # 1.2.0-rc.1 and the like go out as pre-releases, which the in-app updater skips.
@@ -99,7 +102,7 @@ jobs:
           retention-days: 7
 
   publish:
-    name: Build, sign and draft
+    name: Build and sign
     needs: [verify, checks, rom-tests]
     if: >-
       always() && needs.verify.result == 'success' &&
@@ -109,7 +112,7 @@ jobs:
     # Holds the signing / Firebase secrets; can also require a manual approval.
     environment: release
     permissions:
-      contents: write
+      contents: read
     timeout-minutes: 150  # a release APK (arm64 + armeabi-v7a then, no build cache) ran past 45 minutes
     env:
       VERSION: ${{ needs.verify.outputs.version }}
@@ -216,20 +219,12 @@ jobs:
         if: hashFiles('app/google-services.json') != ''
         run: ./gradlew :app:uploadCrashlyticsSymbolFileRelease --stacktrace
 
-      # Every release goes up as a draft and stays one: the owner reads it, adds the notes and any other
-      # platform's files (Linux, 3DS), and publishes it (docs/RELEASING.md). Releases are immutable once
-      # published, so nothing can be added after. Publishing the draft with the owner's own token fires
-      # website.yml's `released` trigger (a full release only), which puts the site live with it.
-      - name: Put up the draft release
-        uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2.6.2
+      # release-all.yml publishes it as android-v<version>, together with the desktop zips, once both have built.
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: Ropeaway ${{ env.VERSION }}
-          files: dist/Ropeaway-${{ env.VERSION }}.apk
-          generate_release_notes: true
-          prerelease: ${{ needs.verify.outputs.prerelease == 'true' }}
-          draft: true
-          body: |
-            ${{ needs.rom-tests.result == 'skipped' && '> Released without the ROM-backed tests (no ROM runner configured).' || '' }}
+          name: android
+          path: dist/Ropeaway-${{ env.VERSION }}.apk
+          if-no-files-found: error
 
       - name: Clean up the key
         if: always()

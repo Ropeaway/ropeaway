@@ -5,7 +5,7 @@ Two GitHub Actions workflows guard `main` and the releases:
 | Workflow | Runs on | What it does |
 | --- | --- | --- |
 | **CI** (`.github/workflows/ci.yml`) | every PR, every push to `main` | translations check, all JVM unit tests, the debug APK (Kotlin + native mGBA/rcheevos build), `ui-preview`'s tab-switch `stress` budgets (which compile it) and docs search check; no screen render (`make preview` locally) |
-| **Release** (`.github/workflows/release.yml`) | a pushed `android-v<versionName>` tag | checks the tag, runs CI again on that commit (unless CI already passed on the very same files, such as the PR's head), runs the ROM-backed tests on your ROM runner, builds and signs the APK (arm64), checks the signing key and that the arm64 library is in it, uploads native symbols to Crashlytics and puts the GitHub release up as a **draft**. Publishing that draft (you) starts the **Website** workflow for the tag (not for a pre-release) |
+| **Release (Windows, Linux, Android)** (`.github/workflows/release-all.yml`) | by hand on `main` (`make release`) | checks `VERSION` is new and has WHAT'S NEW notes, then builds the Windows and Linux zips (`desktop-release.yml`) and the APK (`release.yml`: CI again on that commit unless CI already passed on the very same files, the ROM-backed tests on your ROM runner, the signed arm64 APK, the signing key check, native symbols to Crashlytics), and only when every platform built publishes `ropeaway-v<version>` (zips) and `android-v<version>` (APK) together. Publishing starts nothing else: run the **Website** workflow for the tag by hand |
 
 `make check` runs the same thing as CI locally. For the everyday loop, `make test-quick` (about a minute) runs the
 unit tests without the Paparazzi renders and `BestEffortTest`, its forks side by side; `make test-quick
@@ -13,34 +13,35 @@ T='*MoneyTest'` runs one class.
 
 ## Day to day: releasing a version
 
+The Android app and the Windows / Linux program share **one version number** and are released together. The number
+is the `VERSION` file at the root of the repo: the app's `versionName` is read from it (and `versionCode` is made from
+it: `x.y.z` gives `x*1000000 + y*10000 + z*100`), and the release workflow tags both apps with it.
+
 ```bash
 git checkout main && git pull
-make bump V=1.2.0          # versionName 1.2.0, versionCode + 1
-# + the version's WHAT'S NEW in app/.../companion/WhatsNew.kt (a few lines; WhatsNewTest fails without them)
-git commit -am "Version 1.2.0" && git push   # or through a PR, like any change
-make release               # tags v1.2.0 on main and pushes the tag
+make bump V=next          # VERSION = the next version (feat: minor, fix / perf: patch, since the last release)
+                          # + a WHAT'S NEW draft in app/.../companion/WhatsNew.kt: trim it to the highlights
+git switch -c tanjid/chore/version-0.4.0 && git commit -am "chore: version 0.4.0"   # a PR, like any change
+make release              # after the PR merged: runs "Release (Windows, Linux, Android)" on main
 ```
 
-Then follow the **Release** run in the repo's Actions tab. Its last job waits for you:
-**Review deployments → release → Approve**. When it's green the release is on GitHub as a
-**draft**, with `Ropeaway-0.2.0.apk` attached. Only you see it. Edit its notes, add any other
-platform's files (`gh release upload v1.2.0 <files>`: the Linux packages, the 3DS `.3dsx`; the
-APK stays the release's first `.apk`), then publish it: **Publish release** on its page, or
-`gh release edit v1.2.0 --draft=false`. Publishing starts the **Website** workflow (a full
-release only), and the in-app updater offers the version on the next library open.
+Then follow the run in the repo's Actions tab. If the `release` environment asks for an approval, its Android job
+waits for you: **Review deployments → release → Approve**. When every job is green, two releases are up, made from the
+same commit:
+
+- `ropeaway-v0.4.0`: `Ropeaway-0.4.0-windows-x86_64.zip`, `Ropeaway-0.4.0-linux-x86_64.zip` and `SHA256SUMS.txt`, a
+  pre-release (the desktop updater reads those).
+- `android-v0.4.0`: `Ropeaway-0.4.0.apk`, a full release, which the in-app updater offers.
+
+If any platform fails to build, neither is published: fix it on `main` and run the workflow again (the version stays
+the same, since nothing was tagged).
 
 - Releases are immutable once published: a broken APK can't be swapped, nor a file added,
-  only followed by a new version. Everything goes onto the draft.
-
-- A version with a suffix (`1.2.0-rc.1`) goes out as a **pre-release**, which the
-  in-app updater skips. Use that for test builds.
-- If a run fails, nothing is published. Fix it on `main`, delete the tag
-  (`git push --delete origin v1.2.0 && git tag -d v1.2.0`), and run `make release`
-  again.
-- Without CI (e.g. GitHub Actions down): `make release-local` builds, signs, uploads
-  the symbols and puts the release up as a draft with the `gh` CLI from your Mac; publish it
-  the same way. Its tag push starts the Release workflow too: cancel that run (`gh run cancel`)
-  rather than approve it.
+  only followed by a new version.
+- A version with a suffix (`0.4.0-rc.1`) goes out as a **pre-release** on both, which the
+  Android updater skips. Use that for test builds.
+- Without Actions: build the zips and the APK from the same commit and `VERSION` by hand and create both releases
+  (see the repo's CLAUDE.md, "Releases"). `make release-local` does the APK's part as a draft.
 
 ## arm64 only
 
