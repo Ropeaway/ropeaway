@@ -41,13 +41,14 @@ Skip this step if you'd rather add games one at a time with the `+` button in th
 
 This decides where your save files go. Your choices:
 
-- `KEEP THEM IN ROPEAWAY` (the default): saves go in the app's own folder.
+- `BESIDE THE GAME` (the default): each save goes next to its ROM with the same name (`Pokemon Emerald.gba`, `Pokemon Emerald.sav`), so GBA saves end up in your GBA folder and DS saves in your DS folder. Every device that plays the same synced ROMs folder shares the same saves.
+- `KEEP THEM IN ROPEAWAY`: saves go in the app's own folder.
 - **A folder that already has saves in it.** Ropeaway lists any folder it finds with `.sav` or `.srm` files, with how many saves are in each: your ROMs folders (and a `saves` folder inside each), and RetroArch's save folders (such as `RetroArch/saves/mGBA` or `RetroArch/saves/gpSP`) on the device and an SD card.
 - `CHOOSE ANOTHER FOLDER…` to pick any other folder.
 
 If you already play these games in another emulator, pick its save folder and carry on with the same saves. A game finds its save by the ROM's file name, so `Pokemon Emerald.gba` uses `Pokemon Emerald.sav` (or `.srm`). [Saves, backups and save states](saves.md) has more on sharing saves.
 
-![Setup's second step: GAME SAVES, with KEEP THEM IN ROPEAWAY and a RetroArch save folder offered with its number of saves](shots/setup-saves.png "Step 2: pick where saves go")
+![Setup's second step: GAME SAVES, with BESIDE THE GAME, KEEP THEM IN ROPEAWAY and a RetroArch save folder offered with its number of saves](shots/setup-saves.png "Step 2: pick where saves go")
 
 ### Step 3: game buttons
 
