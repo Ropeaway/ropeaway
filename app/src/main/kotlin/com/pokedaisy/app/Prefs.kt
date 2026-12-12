@@ -176,6 +176,10 @@ class Prefs(context: Context) {
         get() = p.getBoolean("instant_text", false)
         set(v) = p.edit().putBoolean("instant_text", v).apply()
 
+    /** GAMEPLAY > WILD PIN (ON by default): the PIN on HERE's and the HUD's WILD rows ([com.pokedaisy.app.companion.data.WildPin]). */
+    var wildPin: Boolean
+        get() = p.getBoolean("wild_pin", true)
+        set(v) = p.edit().putBoolean("wild_pin", v).apply()
     /** GAMEPLAY > LEVEL CAP (OFF by default): party levels past the next boss's top level show orange ([com.pokedaisy.app.companion.LevelCap]). */
     var levelCap: Boolean
         get() = p.getBoolean("level_cap", false)

@@ -101,6 +101,11 @@ interface CompanionSettings {
     val dsLayout: DsLayout? get() = null
     fun setDsLayout(layout: DsLayout) {}
 
+    /** WILD PIN ([WildPins]): the PIN on GUIDE > HERE's and the HUD's wild rows; [wildPinSupported] = a game of its
+     * slice ([com.pokedaisy.app.companion.data.WildPin.offered]). OFF hides every PIN. */
+    val wildPinSupported: Boolean get() = false
+    val wildPin: Boolean get() = WildPins.on
+    fun setWildPin(on: Boolean) = WildPins.setOn(on)
     /** LEVEL CAP ([LevelCap]): marks party levels past the next boss's top level; [levelCapSupported] = a game with a
      * NEXT BOSS page read from the ROM. */
     val levelCapSupported: Boolean get() = false

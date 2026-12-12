@@ -487,6 +487,9 @@ Every change, one line each (a pull request that changes what the fork adds upda
 <details>
 <summary>The full list</summary>
 
+- **`WILD PIN` on Android** (`SETTINGS` > `GAMEPLAY`, English FireRed rev 1, LeafGreen, Emerald, Monomyth v1.0 /
+  v1.1): `PIN` on `GUIDE` > `HERE`'s and the HUD's wild rows makes your next encounter that way on the map the pinned
+  one, as on the desktop (upstream PokeDaisy 1.7's `WildPin.kt`). Achievements pause until that battle is over.
 - **`LEVEL CAP` and low `PP` colours on Android**, as on the desktop: `SETTINGS` > `GAMEPLAY` > `LEVEL CAP` (off at
   first) takes the next boss's top level as the cap, names it in `NEXT BOSS` and shows party levels past it in orange;
   a summary's `PP` is orange when low and red at 0.
