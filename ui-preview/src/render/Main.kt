@@ -2131,6 +2131,16 @@ fun main(args: Array<String>) {
         // The real library wearing the Sticker look: Ropeaway's HOME (Prefs.appTheme 30).
         Shot("rope-home-app", tw, th, td, activity { Prefs(android.content.Context()).appTheme = 30; LibraryActivity() }),
         Shot("rope-home-app-night", 1920, 1200, 2f, activity { Prefs(android.content.Context()).appTheme = 32; LibraryActivity() }),
+        // Grid and List in the looks (the desktop's), at 16:9, 16:10 and on a phone, and the Tools pick-list.
+        Shot("rope-grid-app", tw, th, td, activity { Prefs(android.content.Context()).apply { appTheme = 30; homeView = 1 }; LibraryActivity() }),
+        Shot("rope-grid-app-1280x800", 1280, 800, 1.5f, activity { Prefs(android.content.Context()).apply { appTheme = 31; homeView = 1 }; LibraryActivity() }),
+        Shot("rope-grid-app-phone", 1080, 2400, 2.625f, activity { Prefs(android.content.Context()).apply { appTheme = 30; homeView = 1 }; LibraryActivity() }),
+        Shot("rope-list-app", tw, th, td, activity { Prefs(android.content.Context()).apply { appTheme = 30; homeView = 2 }; LibraryActivity() }),
+        Shot("rope-list-app-night-2560x1600", 2560, 1600, 3.2f, activity { Prefs(android.content.Context()).apply { appTheme = 32; homeView = 2 }; LibraryActivity() }),
+        Shot("rope-list-app-phone", 1080, 2400, 2.625f, activity { Prefs(android.content.Context()).apply { appTheme = 30; homeView = 2 }; LibraryActivity() }),
+        Shot("rope-tools-app", tw, th, td, activity { Prefs(android.content.Context()).appTheme = 30; LibraryActivity() }) {
+            onNodeWithText("Tools").performClick()
+        },
         // SETTINGS in the looks: two panes (groups left, the group's rows right), as on the desktop.
         Shot("rope-settings-sticker", 1920, 1080, 2f, activity { Prefs(android.content.Context()).appTheme = 30; SettingsActivity() }),
         Shot("rope-settings-handheld", 1920, 1080, 2f, activity { Prefs(android.content.Context()).appTheme = 31; SettingsActivity() }),

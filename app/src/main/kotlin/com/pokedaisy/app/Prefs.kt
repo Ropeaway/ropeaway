@@ -49,6 +49,11 @@ class Prefs(context: Context) {
         get() = p.getInt("library_view_mode", 0)
         set(v) = p.edit().putInt("library_view_mode", v).apply()
 
+    /** Ropeaway's HOME: Shelves (0), Grid (1) or List (2), as the desktop's LIBRARY VIEW. */
+    var homeView: Int
+        get() = p.getInt("home_view", 0)
+        set(v) = p.edit().putInt("home_view", v).apply()
+
     /** Whether a ROM's cover (keyed by file name, like [romDisplayName]) was
      * explicitly picked by the user rather than auto-captured — a manual
      * cover is never overwritten by a later auto-capture backfill. */
