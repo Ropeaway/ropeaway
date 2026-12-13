@@ -20,3 +20,12 @@ layouts: still Kotlin vals the TOML names), the games' identity and the name tab
 `LegacyRetailPorts.kt`, `LegacyRecords.kt`, test sources; `scripts/convert_native_configs.py` made the first, a
 one-off), and `make -C 3ds test-configs-gen` the generated C against the old hand-written tables
 (`3ds/test/configs_gen_test.c`).
+
+## Data packs (`datapacks/`)
+
+A ROM that only needs data can ship in the signed data pack instead of a release: `datapacks/README.md` has the
+format, the signing workflow and the key. Gotchas: the pack's `config` must be in `gamedata/targets/3ds.toml` too
+(`datapack.py check` refuses one the desktop lacks); `set` reaches only plain number fields (the generator's
+`PD_PACK_FIELDS` / `withPackField`), so a hack needing a new record, text table or layout still needs a release; and
+built-in data always wins, so moving a game into `gamedata/` needs no pack change. A pack swaps only at app start
+(`pd_game_pack_config` keeps one config copy per entry for the pack's life).

@@ -201,6 +201,9 @@ object NewFeatures {
     /** A DS game's menu > PLAY IN FULLDEX: the game in the player's own FullDex app (FullDexPlayer), as the desktop's. */
     const val FULLDEX_PLAYER = "fulldex_player"
 
+    /** SETTINGS > APP > DATA PACKS: signed game data downloaded for hacks the app doesn't know yet (data/DataPacks.kt). */
+    const val DATA_PACKS = "data_packs"
+
     val ALL = listOf(
         HUD, BATTLE_BUTTONS, GAME_HOTKEYS, COMPANION_WINDOW, HUD_PC, QUICK_MENU, HUD_REPEL, SINGLE_SCREEN, MORE_TAB, TOUCH_CONTROLS,
         COMPANION_TAB, REUSABLE_TMS, SHINY_ODDS, UNLIT_SCREEN, LIGHT_COMPANION, X_COMPANION, PLAYER_LOOK, RIVAL_LOOK, TEXT_LOOK, DAY_NIGHT,
@@ -219,6 +222,7 @@ object NewFeatures {
         HOTKEY_COMBOS,
         SETUP_DOCTOR,
         FULLDEX_PLAYER,
+        DATA_PACKS,
     )
 
     private const val DAYS = 7

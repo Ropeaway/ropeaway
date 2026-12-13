@@ -18,6 +18,10 @@ class PokeDaisyApp : Application() {
         com.pokedaisy.app.companion.ui.SkinImages.decode = SkinBitmaps::decode
         com.pokedaisy.app.companion.data.onGameIdentified = { kind, how -> CrashReports.gameIdentified(kind, how) }
         SaveBackups.settings = SaveBackups.Settings.from(prefs)
+        // DATA PACKS: the kept pack is the companion's from now on; a newer one downloads in the background, used from
+        // the next start.
+        com.pokedaisy.app.companion.data.DataPacks.load(filesDir, prefs.dataPacks, BuildConfig.VERSION_NAME)
+        com.pokedaisy.app.companion.data.DataPacks.fetchIfDue(filesDir, prefs.dataPacks)
         ScreenScraperClient.enabled = FeatureFlags.screenScraper(this)
         // LIGHT COMPANION: the player's pick, and AUTO's verdict (a device that looks weak, or whose buttons came late before).
         com.pokedaisy.app.companion.LightCompanion.mode = com.pokedaisy.app.companion.LightCompanionMode.of(prefs.lightCompanion)

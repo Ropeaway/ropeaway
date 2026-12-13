@@ -458,6 +458,11 @@ class Prefs(context: Context) {
         get() = p.getBoolean("tips", true)
         set(v) = p.edit().putBoolean("tips", v).apply()
 
+    /** SETTINGS > APP > DATA PACKS: download signed game data for hacks the app doesn't know yet (DataPacks). */
+    var dataPacks: Boolean
+        get() = p.getBoolean("data_packs", true)
+        set(v) = p.edit().putBoolean("data_packs", v).apply()
+
     /** APP > RECAP ON START (ON by default): WHERE WAS I? after a break ([com.pokedaisy.app.companion.Recap]). */
     var recapOnStart: Boolean
         get() = p.getBoolean("recap_on_start", true)

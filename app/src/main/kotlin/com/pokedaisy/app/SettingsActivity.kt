@@ -1625,6 +1625,19 @@ class SettingsActivity : ComponentActivity() {
                 com.pokedaisy.app.companion.FeatureTips.scheduler?.enabled = on
                 revision++
             },
+            // DATA PACKS: signed game data for hacks this version doesn't know (DataPacks), used from the next start.
+            SettingRow(
+                tk("DATA PACKS"),
+                if (!prefs.dataPacks) tk("OFF")
+                else com.pokedaisy.app.companion.data.DataPacks.active?.let { tr("ON, {0} GAMES", it.roms.size) } ?: tk("ON"),
+                labelBadge = com.pokedaisy.app.companion.NewFeatures.badge(com.pokedaisy.app.companion.NewFeatures.DATA_PACKS),
+                subtitle = "Game data for new hacks, without an app update",
+            ) {
+                prefs.dataPacks = !prefs.dataPacks
+                com.pokedaisy.app.companion.data.DataPacks.fetchIfDue(filesDir, prefs.dataPacks, force = true)
+                Toast.makeText(this, tk(if (prefs.dataPacks) "DATA PACKS ON: USED FROM THE NEXT START" else "DATA PACKS OFF FROM THE NEXT START"), Toast.LENGTH_SHORT).show()
+                revision++
+            },
             // The GPL's notices and every bundled component's license.
             SettingRow(tk("LICENSES"), null, opensPage = true) { screen = Screen.LICENSES },
             // AUTO: the ROM's language in game, the device's here. Applies at once, both screens.
