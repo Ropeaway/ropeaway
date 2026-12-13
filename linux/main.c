@@ -53,6 +53,7 @@
 #include "fly.h"
 #include "display_filter.h"
 #include "updater.h"
+#include "setup_doctor.h"
 #include "ra.h"
 #include "game_look.h"
 #include "screen_filter.h"
@@ -9301,6 +9302,8 @@ static int menu_pick_hint(const char *title, const char *hint, const char *const
       pd_menu_move(&m, 1);
     if (jump && (down(L) || down(R)) && count)
       m.selected = letter_jump(&m, down(R));
+    else if ((down(L) || down(R)) && count) // the shoulders jump a group (SETUP DOCTOR's, and any list with groups)
+      m.selected = settings_view_group_step(&m, m.selected, down(R) ? 1 : -1);
     if (down(A) && count)
       return m.selected;
     int tapped = menu_taps(&m);
@@ -10008,6 +10011,8 @@ static void setup_mark_done(void) {
 static void customize_screen(void);
 enum { SETUP_WELCOME, SETUP_THEME, SETUP_FOLDERS, SETUP_BUTTONS, SETUP_FULL, SETUP_VIEW, SETUP_DS, SETUP_COLORS, SETUP_LOOK, SETUP_DONE };
 static bool get_started_in(void);
+static void setup_doctor_page(void);
+static struct library *homeLib; // the game list on show (HOME, SETUP DOCTOR)
 /* GET STARTED, its pages on the kit in Ropeaway's looks (as SETTINGS draws them). */
 static bool get_started(void) {
   setupDepth++;
@@ -10334,6 +10339,7 @@ enum {
   ROW_CUSTOMIZE,
   ROW_N3DS,
   ROW_TOUCH_GROW,
+  ROW_DOCTOR,
   ROW_BEZEL_SLOT0 = 80,
   ROW_PAD_RESET,
   ROW_KEY_RESET,
@@ -11460,6 +11466,7 @@ static int settings_page_in(bool *foldersChanged) {
         ROW(0, "DISCORD STATUS\t" PD_MENU_MUTED "NOT IN THIS BUILD");
       ROW(ROW_CHALLENGES, "%sWEEKLY CHALLENGES\t%s", challenges_new() ? PD_MENU_NEW : "", st.challenges ? "ON" : "OFF");
       ROW(ROW_SETUP, "RUN SETUP" PD_MENU_PAGE);
+      ROW(ROW_DOCTOR, "%sSETUP DOCTOR" PD_MENU_PAGE, menu_new(PD_NEW_SETUP_DOCTOR) ? PD_MENU_NEW : "");
       ROW(0, "VERSION\t" PD_MENU_MUTED "%s", POCKET_VERSION);
       ROW(0, PD_MENU_GROUP "RETROACHIEVEMENTS");
 #ifdef POCKET_DS
@@ -11999,6 +12006,10 @@ static int settings_page_in(bool *foldersChanged) {
     case ROW_SETUP:
       if (get_started())
         *foldersChanged = true;
+      save = false;
+      break;
+    case ROW_DOCTOR:
+      setup_doctor_page();
       save = false;
       break;
     case ROW_SHADER:
@@ -13041,6 +13052,447 @@ static void library_show(struct library *l) {
   // Never from a headless check unless asked (POCKET_BOXART): those don't go online.
   if (st.boxartAuto && (!menuFrames || getenv("POCKET_BOXART")))
     boxart_queue(l->art, count);
+}
+/* ---- SETUP DOCTOR (setup_doctor.h): SETTINGS > APP's check of everything a new setup trips on ---- */
+enum {
+  DOCTOR_FIX_FOLDERS = 1, // GAME FOLDERS
+  DOCTOR_FIX_PLAY_ONLY,   // the games with no companion, listed
+  DOCTOR_FIX_ENCRYPTED,   // the encrypted 3DS carts, listed
+  DOCTOR_FIX_UNREADABLE,  // the files that aren't games, listed
+  DOCTOR_FIX_BOXART,      // SYNC BOX ART's MISSING ONLY
+  DOCTOR_FIX_UPDATE,      // the update's own question
+  DOCTOR_FIX_COPY,        // COPY REPORT
+  DOCTOR_FIX_AGAIN,       // CHECK AGAIN
+};
+static struct doctor doctor;
+static int doctorRowCheck[DOCTOR_MAX + DOCTOR_GROUPS + 8]; // a row's check (-1: a group title or a button)
+static char doctorSummary[200], doctorHint[420];
+static const char *doctor_hint_for(int row) {
+  int i = row >= 0 && row < (int)(sizeof doctorRowCheck / sizeof doctorRowCheck[0]) ? doctorRowCheck[row] : -1;
+  if (i < 0 || !doctor.c[i].detail[0])
+    return NULL; // the page's own hint: the summary
+  snprintf(doctorHint, sizeof doctorHint, "%s", doctor.c[i].detail);
+  return doctorHint;
+}
+static const char *doctor_home(void) {
+#ifdef _WIN32
+  return getenv("USERPROFILE");
+#else
+  return getenv("HOME");
+#endif
+}
+/* A game for one of the report's lists: its file, its folder (home as ~), its SHA-1 when SHA is set. */
+static void doctor_game_note(struct doctor_game *g, const char *path, bool sha) {
+  const char *leaf = file_leaf(path);
+  snprintf(g->file, sizeof g->file, "%s", leaf);
+  char dir[1024];
+  snprintf(dir, sizeof dir, "%.*s", (int)(leaf > path ? leaf - path - 1 : 0), path);
+  doctor_tilde(dir, doctor_home(), g->folder, sizeof g->folder);
+  g->sha1[0] = 0;
+  long long size = pocket_file_size(path);
+  if (sha && size > 0 && size <= 600ll * 1024 * 1024 && !doctor_sha1_file(path, g->sha1))
+    g->sha1[0] = 0;
+}
+static struct doctor_check *doctor_fixable(struct doctor_check *c, int fix, const char *word, const char *detail) {
+  if (c) {
+    c->fix = fix;
+    snprintf(c->fixWord, sizeof c->fixWord, "%s", word ? word : "");
+    snprintf(c->detail, sizeof c->detail, "%s", detail ? detail : "");
+  }
+  return c;
+}
+/* Every check, now. SHA: also the SHA-1s of the listed games (for COPY REPORT; reading them takes a moment). */
+static void doctor_gather(bool sha) {
+  struct doctor *d = &doctor;
+  doctor_clear(d);
+  char ini[1100];
+  snprintf(ini, sizeof ini, "%s/settings.ini", root);
+  struct pd_settings st;
+  pd_settings_load(&st, ini);
+  const struct library *lib = homeLib;
+  int games = lib ? lib->games.count : 0;
+  // ---- Games ----
+  static char folders[POCKET_FOLDERS_MAX][POCKET_FOLDER_MAX];
+  int nf = rom_folders_read(root, folders, POCKET_FOLDERS_MAX), missing = 0, firstMissing = -1;
+  for (int i = 0; i < nf; i++)
+    if (doctor_dir_state(folders[i]) == DOCTOR_DIR_MISSING) {
+      missing++;
+      if (firstMissing < 0)
+        firstMissing = i;
+    }
+  if (!nf)
+    doctor_fixable(doctor_add(d, DOCTOR_GAMES, games ? DOCTOR_OK : DOCTOR_BAD, "Game folders", "None added"),
+                   games ? 0 : DOCTOR_FIX_FOLDERS, games ? "" : "Add",
+                   games ? "Your games are in the data folder's roms folder. Add a folder in GAME FOLDERS to play "
+                           "games from anywhere else."
+                         : "Add the folder your games are in: Ropeaway looks through it and the folders inside it.");
+  else if (missing) {
+    char where[600], detail[400];
+    doctor_tilde(folders[firstMissing], doctor_home(), where, sizeof where);
+    snprintf(detail, sizeof detail, "Not found: %.120s. A drive that isn't plugged in, or a folder that moved: add it "
+                                    "again or remove it in GAME FOLDERS.", where);
+    doctor_fixable(doctor_add(d, DOCTOR_GAMES, DOCTOR_BAD, "Game folders", "%d of %d missing", missing, nf),
+                   DOCTOR_FIX_FOLDERS, "Fix", detail);
+  } else
+    doctor_add(d, DOCTOR_GAMES, DOCTOR_OK, "Game folders", "%d folder%s, all found", nf, nf == 1 ? "" : "s");
+  int gba = 0, gb = 0, ds = 0, n3ds = 0, pc = 0, full = 0, partly = 0, play = 0, checking = 0, encrypted = 0,
+      unreadable = 0;
+  d->playOnlyCount = d->encryptedCount = 0;
+  for (int i = 0; i < games; i++) {
+    const char *p = lib->games.paths[i], *ext = strrchr(file_leaf(p), '.');
+    if (pc_game_path(p))
+      pc++;
+    else if (ext && !strcasecmp(ext, ".gba"))
+      gba++;
+    else if (ext && (!strcasecmp(ext, ".gb") || !strcasecmp(ext, ".gbc")))
+      gb++;
+    else if (ext && !strcasecmp(ext, ".nds"))
+      ds++;
+    else if (ext && rom_list_n3ds_file(p))
+      n3ds++;
+    char detail[160] = "";
+    int level = game_support_get(i, detail, sizeof detail);
+    if (level == GAME_SUPPORT_FULL)
+      full++;
+    else if (level == GAME_SUPPORT_PARTLY)
+      partly++;
+    else if (level == GAME_SUPPORT_PLAY) {
+      if (play < DOCTOR_LIST_MAX)
+        doctor_game_note(&d->playOnly[play], p, sha);
+      play++;
+    } else if (!strncmp(detail, "Encrypted", 9)) {
+      if (encrypted < DOCTOR_LIST_MAX)
+        doctor_game_note(&d->encrypted[encrypted], p, false);
+      encrypted++;
+    } else if (detail[0])
+      unreadable++;
+    else
+      checking++;
+  }
+  d->playOnlyCount = play;
+  d->encryptedCount = encrypted;
+  if (!games)
+    doctor_fixable(doctor_add(d, DOCTOR_GAMES, DOCTOR_BAD, "Games found", "None yet"), DOCTOR_FIX_FOLDERS, "Add",
+                   "Ropeaway plays .gba, .gb, .gbc and .nds files (and 3DS carts and PC fan games where it can). Add "
+                   "the folder they are in.");
+  else {
+    char kinds[96] = "";
+    size_t at = 0;
+    const struct {
+      int n;
+      const char *name;
+    } K[] = {{gba, "GBA"}, {gb, "GB"}, {ds, "DS"}, {n3ds, "3DS"}, {pc, "PC"}};
+    for (size_t k = 0; k < sizeof K / sizeof K[0]; k++)
+      if (K[k].n && at < sizeof kinds)
+        at += (size_t)snprintf(kinds + at, sizeof kinds - at, "%s%d %s", at ? ", " : "", K[k].n, K[k].name);
+    doctor_add(d, DOCTOR_GAMES, DOCTOR_OK, "Games found", "%d: %s", games, kinds);
+  }
+  if (games) {
+    if (checking)
+      doctor_add(d, DOCTOR_GAMES, DOCTOR_INFO, "Companion", "Still reading %d game%s", checking, checking == 1 ? "" : "s");
+    else
+      doctor_add(d, DOCTOR_GAMES, DOCTOR_OK, "Companion", "%d full, %d partly", full, partly);
+  }
+  if (play)
+    doctor_fixable(doctor_add(d, DOCTOR_GAMES, DOCTOR_WARN, "Play only", "%d game%s", play, play == 1 ? "" : "s"),
+                   DOCTOR_FIX_PLAY_ONLY, "List",
+                   "These play, but the companion doesn't know them yet: no PARTY, BAG or GUIDE. A hack's new version "
+                   "or an unknown hack. COPY REPORT lists their SHA-1s to ask for support.");
+  if (encrypted)
+    doctor_fixable(doctor_add(d, DOCTOR_GAMES, DOCTOR_BAD, "3DS carts", "%d encrypted", encrypted),
+                   DOCTOR_FIX_ENCRYPTED, "List",
+                   "Only decrypted 3DS dumps play. Dump the cart again as decrypted (a .3ds or .cci file).");
+  if (unreadable)
+    doctor_fixable(doctor_add(d, DOCTOR_GAMES, DOCTOR_WARN, "Can't be read", "%d file%s", unreadable,
+                              unreadable == 1 ? "" : "s"),
+                   DOCTOR_FIX_UNREADABLE, "List", "Files with a game's name that aren't a game Ropeaway can open: a "
+                                                  "broken download, or a patch not applied yet.");
+  if (games) {
+    int noArt = 0;
+    for (int i = 0; i < games; i++) {
+      char art[1100];
+      if (!boxart_art_file(lib->stems[i], boxart_style(), art, sizeof art) &&
+          !boxart_art_file(lib->stems[i], BOXART_STYLE_BOX, art, sizeof art))
+        noArt++;
+    }
+    char key[80];
+    boxart_key(key, sizeof key);
+    if (noArt)
+      doctor_fixable(doctor_add(d, DOCTOR_GAMES, DOCTOR_WARN, "Box art", "%d without", noArt), DOCTOR_FIX_BOXART,
+                     "Fetch",
+                     *key ? "Looks for the missing art now: the libretro thumbnails, then SteamGridDB with your key."
+                          : "Looks for the missing art now on the libretro thumbnails. A free SteamGridDB key (SETTINGS "
+                            "> LIBRARY) finds art for hacks too.");
+    else
+      doctor_add(d, DOCTOR_GAMES, DOCTOR_OK, "Box art", "Every game has some");
+  }
+  // ---- Saves and folders ----
+  int dataState = doctor_dir_state(root);
+  char dataShown[1100];
+  doctor_tilde(root, doctor_home(), dataShown, sizeof dataShown);
+  if (dataState == DOCTOR_DIR_OK)
+    doctor_add(d, DOCTOR_SAVES, DOCTOR_OK, "Data folder", "Writable");
+  else
+    snprintf(doctor_add(d, DOCTOR_SAVES, DOCTOR_BAD, "Data folder", "Can't write")->detail, sizeof d->c[0].detail,
+             "%.120s can't be written: settings, saves and states can't be kept. Move Ropeaway out of Program Files "
+             "or a read-only drive.", dataShown);
+  if (st.savesBeside && nf) {
+    int readOnly = 0, firstRo = -1;
+    for (int i = 0; i < nf; i++)
+      if (doctor_dir_state(folders[i]) == DOCTOR_DIR_READ_ONLY && readOnly++ == 0)
+        firstRo = i;
+    if (readOnly) {
+      char where[600];
+      doctor_tilde(folders[firstRo], doctor_home(), where, sizeof where);
+      snprintf(doctor_add(d, DOCTOR_SAVES, DOCTOR_BAD, "Saves beside games", "%d folder%s read only", readOnly,
+                          readOnly == 1 ? "" : "s")->detail,
+               sizeof d->c[0].detail,
+               "Saves go beside their game, but %.120s can't be written. Make it writable, or turn SAVES BESIDE "
+               "GAMES off so saves stay in the data folder.", where);
+    } else
+      doctor_add(d, DOCTOR_SAVES, DOCTOR_OK, "Saves beside games", "Every folder writable");
+  } else
+    doctor_add(d, DOCTOR_SAVES, DOCTOR_OK, "Saves", "In the data folder");
+  long long freeMb = doctor_free_mb(root);
+  char freeWords[32];
+  doctor_size_words(freeMb, freeWords, sizeof freeWords);
+  if (freeMb < 0)
+    doctor_add(d, DOCTOR_SAVES, DOCTOR_INFO, "Free space", "Unknown");
+  else if (freeMb < 1024)
+    snprintf(doctor_add(d, DOCTOR_SAVES, freeMb < 200 ? DOCTOR_BAD : DOCTOR_WARN, "Free space", "%s", freeWords)
+                 ->detail,
+             sizeof d->c[0].detail, "Little room left where the data folder is: states and backups need space, and a "
+                                    "full drive can cut a save short.");
+  else
+    doctor_add(d, DOCTOR_SAVES, DOCTOR_OK, "Free space", "%s", freeWords);
+  // ---- Controls ----
+  int unmapped = 0;
+  for (int i = 0; i < SDL_NumJoysticks(); i++)
+    unmapped += !SDL_IsGameController(i);
+  if (padCount) {
+    const char *name = SDL_GameControllerName(pads[0]);
+    if (padCount == 1)
+      doctor_add(d, DOCTOR_CONTROLS, DOCTOR_OK, "Controller", "%.80s", name ? name : "Connected");
+    else
+      doctor_add(d, DOCTOR_CONTROLS, DOCTOR_OK, "Controllers", "%d: %.70s and more", padCount, name ? name : "");
+  } else
+    snprintf(doctor_add(d, DOCTOR_CONTROLS, unmapped ? DOCTOR_WARN : DOCTOR_INFO, "Controller", "Keyboard only")
+                 ->detail,
+             sizeof d->c[0].detail, "No controller found. The keyboard plays (SETTINGS > GAME BUTTONS has its keys); "
+                                    "plug in or pair a pad and it is picked up as it connects.");
+  if (unmapped)
+    snprintf(doctor_add(d, DOCTOR_CONTROLS, DOCTOR_WARN, "Unknown pads", "%d without a mapping", unmapped)->detail,
+             sizeof d->c[0].detail, "A device SDL has no button map for. Add a line for it to gamecontrollerdb.txt in "
+                                    "the data folder (the SDL controller database has most pads).");
+  // ---- Screen ----
+  SDL_RendererInfo ri;
+  if (renderer && !SDL_GetRendererInfo(renderer, &ri)) {
+    bool soft = !(ri.flags & SDL_RENDERER_ACCELERATED);
+    struct doctor_check *c = doctor_add(d, DOCTOR_SCREEN, soft ? DOCTOR_WARN : DOCTOR_OK, "Graphics", "%s%s",
+                                        ri.name, soft ? ", no GPU" : "");
+    if (c && soft)
+      snprintf(c->detail, sizeof c->detail, "Drawing without the graphics card: games can stutter and shaders are "
+                                            "off. Update the graphics driver.");
+  }
+  int ww = 0, wh = 0, disp = window ? SDL_GetWindowDisplayIndex(window) : 0;
+  if (window)
+    SDL_GetRendererOutputSize(renderer, &ww, &wh);
+  SDL_DisplayMode mode;
+  if (!SDL_GetCurrentDisplayMode(disp < 0 ? 0 : disp, &mode))
+    doctor_add(d, DOCTOR_SCREEN, DOCTOR_INFO, "Display", "%dx%d at %d Hz", mode.w, mode.h, mode.refresh_rate);
+  if (ww && wh)
+    doctor_add(d, DOCTOR_SCREEN, DOCTOR_INFO, "Window", "%dx%d", ww, wh);
+  // ---- Consoles: what each needs, built in ----
+  doctor_add(d, DOCTOR_SYSTEMS, DOCTOR_OK, "GBA and Game Boy", "Built in, no BIOS file needed");
+#ifdef POCKET_DS
+  doctor_add(d, DOCTOR_SYSTEMS, DOCTOR_OK, "DS", "Built in, no BIOS or firmware needed");
+#else
+  doctor_add(d, DOCTOR_SYSTEMS, DOCTOR_INFO, "DS", "Not in this build");
+#endif
+  if (rom_list_n3ds)
+    doctor_add(d, DOCTOR_SYSTEMS, DOCTOR_OK, "3DS", "Built in, no keys: decrypted carts");
+  else
+    doctor_add(d, DOCTOR_SYSTEMS, DOCTOR_INFO, "3DS", "Not in this build");
+#ifdef _WIN32
+  doctor_add(d, DOCTOR_SYSTEMS, DOCTOR_OK, "PC fan games", "Built in");
+#else
+  doctor_add(d, DOCTOR_SYSTEMS, pc ? DOCTOR_WARN : DOCTOR_INFO, "PC fan games", "Windows only");
+#endif
+  // ---- App ----
+  doctor_add(d, DOCTOR_APP, DOCTOR_INFO, "Version", "%s on %s", POCKET_VERSION, SDL_GetPlatform());
+  enum updater_state us = updater_state();
+  if (us == UPDATER_AVAILABLE)
+    doctor_fixable(doctor_add(d, DOCTOR_APP, DOCTOR_WARN, "Updates", "%s is out", updater_latest()), DOCTOR_FIX_UPDATE,
+                   "Update", "A newer Ropeaway is out: problems may be fixed in it already.");
+  else if (!st.updateCheck)
+    doctor_add(d, DOCTOR_APP, DOCTOR_INFO, "Updates", "Not checked (off)");
+  else
+    doctor_add(d, DOCTOR_APP, DOCTOR_OK, "Updates", us == UPDATER_CHECKING ? "Checking" : "Up to date");
+  doctor_add(d, DOCTOR_APP, DOCTOR_INFO, "RetroAchievements", "%s",
+             ra_login_state() == RA_LOGGED_IN ? "Signed in" : "Not signed in");
+  doctor_summary(d, doctorSummary, sizeof doctorSummary);
+}
+/* COPY REPORT: the report on the clipboard and in DATA/setup-report.txt; what happened, for the page's hint. */
+static void doctor_copy(char *said, size_t size) {
+  doctor_gather(true);
+  char head[300];
+  int ww = 0, wh = 0;
+  if (renderer)
+    SDL_GetRendererOutputSize(renderer, &ww, &wh);
+  SDL_version v;
+  SDL_GetVersion(&v);
+  snprintf(head, sizeof head, "%s %s on %s, SDL %d.%d.%d, window %dx%d", PRODUCT_NAME, POCKET_VERSION,
+           SDL_GetPlatform(), v.major, v.minor, v.patch, ww, wh);
+  static char text[24576];
+  doctor_report(&doctor, head, text, sizeof text);
+  char path[1100];
+  snprintf(path, sizeof path, "%s/setup-report.txt", root);
+  FILE *f = fopen(path, "wb");
+  bool saved = f && fputs(text, f) >= 0;
+  if (f)
+    saved = fclose(f) == 0 && saved;
+  bool copied = getenv("POCKET_PASTE") || SDL_SetClipboardText(text) == 0;
+  snprintf(said, size, "%s%s", copied ? "Copied: paste it in the help channel." : "The clipboard couldn't take it.",
+           saved ? " Also in the data folder: setup-report.txt." : "");
+}
+static void doctor_list(const char *title, const struct doctor_game *g, int shown, int count, const char *hint) {
+  static char rows[DOCTOR_LIST_MAX + 1][220];
+  const char *items[DOCTOR_LIST_MAX + 1];
+  int n = 0;
+  for (int i = 0; i < shown && i < DOCTOR_LIST_MAX; i++, n++) {
+    snprintf(rows[n], sizeof rows[n], "%.150s\t" PD_MENU_MUTED "%.60s", g[i].file, g[i].folder);
+    items[n] = rows[n];
+  }
+  if (count > shown) {
+    snprintf(rows[n], sizeof rows[n], PD_MENU_MUTED "... and %d more", count - shown);
+    items[n] = rows[n];
+    n++;
+  }
+  menu_pick_hint(title, hint, items, n, 0);
+}
+static void setup_doctor_page(void) {
+  int selected = -1, keep = -3; // keep: the check picked last, -3 COPY REPORT, -4 CHECK AGAIN
+  bool fresh = true;
+  char said[200] = "";
+  while (running) {
+    if (fresh)
+      doctor_gather(false);
+    fresh = true;
+    static char rows[DOCTOR_MAX + DOCTOR_GROUPS + 8][420];
+    const char *items[DOCTOR_MAX + DOCTOR_GROUPS + 8];
+    int n = 0;
+#define DOCTOR_ROW(check, ...)                                                                                         \
+  do {                                                                                                                 \
+    snprintf(rows[n], sizeof rows[n], __VA_ARGS__);                                                                    \
+    doctorRowCheck[n] = (check);                                                                                       \
+    items[n] = rows[n];                                                                                                \
+    n++;                                                                                                               \
+  } while (0)
+    // OVERVIEW: what the check found, in a line, and the report.
+    DOCTOR_ROW(-1, PD_MENU_GROUP "Overview");
+    DOCTOR_ROW(-1, PD_MENU_MUTED "%s", doctorSummary);
+    if (said[0]) // what the last pick did
+      DOCTOR_ROW(-1, PD_MENU_MUTED "%s", said);
+    int copyRow = n;
+    DOCTOR_ROW(-1, "Copy report for Discord\tText, no game data");
+    int againRow = n;
+    DOCTOR_ROW(-1, "Check again");
+    for (int g = 0; g < DOCTOR_GROUPS; g++) {
+      int worst = -1;
+      for (int i = 0; i < doctor.n; i++)
+        if (doctor.c[i].group == g && doctor.c[i].status != DOCTOR_INFO &&
+            (worst < 0 || doctor.c[i].status > worst))
+          worst = doctor.c[i].status;
+      bool any = false;
+      for (int i = 0; i < doctor.n; i++) {
+        const struct doctor_check *c = &doctor.c[i];
+        if (c->group != g)
+          continue;
+        if (!any) // the group's title carries its worst row's dot (the rail shows where to look)
+          DOCTOR_ROW(-1, PD_MENU_GROUP "%s%s",
+                     worst == DOCTOR_BAD ? PD_MENU_DOT_BAD : worst == DOCTOR_WARN ? PD_MENU_DOT_WARN : "",
+                     doctor_group_name(g));
+        any = true;
+        const char *dot = c->status == DOCTOR_OK     ? PD_MENU_DOT_OK
+                          : c->status == DOCTOR_WARN ? PD_MENU_DOT_WARN
+                          : c->status == DOCTOR_BAD  ? PD_MENU_DOT_BAD
+                                                     : PD_MENU_DOT_INFO;
+        bool fix = c->fix && c->fixWord[0];
+        DOCTOR_ROW(i, "%s%s\t%s%s%s", dot, c->label, c->value, fix ? " \xC2\xB7 " : "", fix ? c->fixWord : "");
+      }
+    }
+#undef DOCTOR_ROW
+    // The row picked last, found again by what it is (a line above it may have come or gone).
+    selected = copyRow;
+    for (int r = 0; r < n; r++)
+      if ((keep >= 0 && doctorRowCheck[r] == keep) || (keep == -4 && r == againRow))
+        selected = r;
+    pickHintFor = doctor_hint_for;
+    int pick = menu_pick_hint("SETUP DOCTOR", "Pick a row with a fix to make it, or copy the report to ask for help.",
+                              items, n, selected);
+    said[0] = 0;
+    if (pick < 0)
+      return;
+    keep = pick == againRow ? -4 : doctorRowCheck[pick] >= 0 ? doctorRowCheck[pick] : -3;
+    if (pick == copyRow) {
+      doctor_copy(said, sizeof said);
+      continue;
+    }
+    if (pick == againRow)
+      continue;
+    int i = doctorRowCheck[pick];
+    if (i < 0)
+      continue;
+    const struct library *lib = homeLib;
+    switch (doctor.c[i].fix) {
+    case DOCTOR_FIX_FOLDERS:
+      if (folders_screen() && homeLib)
+        library_load(homeLib);
+      break;
+    case DOCTOR_FIX_PLAY_ONLY:
+      doctor_list("PLAY ONLY", doctor.playOnly, doctor.playOnlyCount < DOCTOR_LIST_MAX ? doctor.playOnlyCount : DOCTOR_LIST_MAX,
+                  doctor.playOnlyCount, "The companion doesn't know these yet. COPY REPORT lists their SHA-1s.");
+      break;
+    case DOCTOR_FIX_ENCRYPTED:
+      doctor_list("ENCRYPTED 3DS CARTS", doctor.encrypted,
+                  doctor.encryptedCount < DOCTOR_LIST_MAX ? doctor.encryptedCount : DOCTOR_LIST_MAX,
+                  doctor.encryptedCount, "Only decrypted dumps play.");
+      break;
+    case DOCTOR_FIX_UNREADABLE: {
+      static struct doctor_game bad[DOCTOR_LIST_MAX];
+      int count = 0;
+      for (int g = 0; lib && g < lib->games.count; g++) {
+        char detail[160] = "";
+        if (game_support_get(g, detail, sizeof detail) == GAME_SUPPORT_UNKNOWN && detail[0] &&
+            strncmp(detail, "Encrypted", 9)) {
+          if (count < DOCTOR_LIST_MAX)
+            doctor_game_note(&bad[count], lib->games.paths[g], false);
+          count++;
+        }
+      }
+      doctor_list("CAN'T BE READ", bad, count < DOCTOR_LIST_MAX ? count : DOCTOR_LIST_MAX, count,
+                  "Not a game Ropeaway can open: a broken download, or a patch not applied yet.");
+      break;
+    }
+    case DOCTOR_FIX_BOXART:
+      if (lib && lib->count) {
+        boxart_sync(lib->art, lib->count, false);
+        snprintf(said, sizeof said, "Looking for box art: the game list fills in as it comes.");
+      }
+      break;
+    case DOCTOR_FIX_UPDATE:
+      if (updater_can_install()) {
+        updater_download();
+        snprintf(said, sizeof said, "Downloading the update: it goes in when you close Ropeaway.");
+      } else {
+        updater_open_page();
+        snprintf(said, sizeof said, "The download page is open in your browser.");
+      }
+      break;
+    default:
+      break;
+    }
+  }
 }
 /* ---- SAVE EDITOR (save_edit.h): the library's EDIT SAVE, every page a pick-list, nothing written until SAVE ---- */
 static void editor_say(const char *title, const char *text) {
@@ -17058,6 +17510,13 @@ static void library_screen(void) {
   if ((!lib.count && !setup_done()) || (getenv("POCKET_SETUP") && !strcmp(getenv("POCKET_SETUP"), "1"))) {
     if (get_started())
       library_load(&lib);
+  }
+  // POCKET_DOCTOR=1 opens SETUP DOCTOR first, as SETTINGS draws it (a headless look at it).
+  homeLib = &lib;
+  if (getenv("POCKET_DOCTOR") && !strcmp(getenv("POCKET_DOCTOR"), "1")) {
+    settingsDepth++;
+    setup_doctor_page();
+    settingsDepth--;
   }
   // POCKET_DROP=<file>: as if the file were dropped on the window (a headless look at PATCH A ROM, a box art).
   if (getenv("POCKET_DROP") && !droppedFile)
