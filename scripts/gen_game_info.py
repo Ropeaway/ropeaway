@@ -16,7 +16,7 @@ OUT = os.path.join(ROOT, "linux", "game_info_gen.h")
 KT = os.path.join(ROOT, "app", "src", "main", "kotlin", "com", "pokedaisy", "app", "companion", "ui", "look", "GameInfoGen.kt")
 
 KINDS = {"original", "romhack", "fan game"}
-SYSTEMS = {"GBA", "GB", "GBC", "NDS", "3DS", "Switch", "PC"}
+SYSTEMS = {"GBA", "GB", "GBC", "NDS", "3DS", "Switch", "PC", "N64", "GC", "Wii"}
 STATUS = {"Complete", "Beta", "Demo"}
 DIFFICULTY = {"Vanilla", "Harder", "Hardcore"}
 CREATURES = {"Realmon", "Fakemon", "Mixed"}
