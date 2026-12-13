@@ -144,7 +144,9 @@ void pd_menu_draw(struct pd_menu* m, struct pd_canvas* c) {
         int ry = y + r * ROW_H, ty = pd_text_y(ry, ROW_H);
         if (is_group(item)) {
             // A group title: the app's red caps over its rows (Gen 1's black band where the look has one).
-            const char* t = pd_tr(item + 1);
+            const char* t = item + 1;
+            if (*t == PD_MENU_DOT_OK[0] || *t == PD_MENU_DOT_WARN[0] || *t == PD_MENU_DOT_BAD[0]) t++; // the kit's dot
+            t = pd_tr(t);
             if (pd_cur->groupTitleFill != PD_NO_SHADOW) pd_fill(c, x + 2, ry + 1, pd_text_width(t) + 8, ROW_H - 2, pd_cur->groupTitleFill);
             pd_text(c, x + 6, ty, t, pd_cur->groupTitleText, pd_cur->groupTitleShadow);
             continue;
@@ -159,6 +161,10 @@ void pd_menu_draw(struct pd_menu* m, struct pd_canvas* c) {
         if (ln >= (int) sizeof(label)) ln = (int) sizeof(label) - 1;
         memcpy(label, item, (size_t) ln);
         label[ln] = 0;
+        // SETUP DOCTOR's status dot: drawn by the kit only.
+        if (label[0] == PD_MENU_DOT_OK[0] || label[0] == PD_MENU_DOT_WARN[0] || label[0] == PD_MENU_DOT_BAD[0] ||
+            label[0] == PD_MENU_DOT_INFO[0])
+            memmove(label, label + 1, strlen(label));
         // NEW: the tag right after the label's text (as ui_new_badge), the value kept clear of it.
         const bool fresh = label[0] == PD_MENU_NEW[0];
         if (fresh) memmove(label, label + 1, strlen(label));

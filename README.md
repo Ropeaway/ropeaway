@@ -487,6 +487,10 @@ Every change, one line each (a pull request that changes what the fork adds upda
 <details>
 <summary>The full list</summary>
 
+- **`SETUP DOCTOR` on both apps** (`SETTINGS` > `APP`): one page that checks game folders and file access, where saves
+  go, free space, controllers, graphics, games the companion doesn't know yet, box art and updates, with a status dot
+  on each row and group, a fix where the app can make one, and `Copy report for Discord` (file names, folders and
+  SHA-1s only, home as `~`).
 - **`WHERE WAS I?` on Android**, as on the desktop: `SETTINGS` > `APP` > `RECAP ON START` (on at first) shows a card
   over the game after a break of an hour or more: place, play time, badges, party and the next boss.
 - **`WILD PIN` on Android** (`SETTINGS` > `GAMEPLAY`, English FireRed rev 1, LeafGreen, Emerald, Monomyth v1.0 /

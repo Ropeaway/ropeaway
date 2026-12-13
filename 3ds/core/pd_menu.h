@@ -19,6 +19,12 @@
 // A value with PD_MENU_COLUMN in it is two columns (the desktop kit's HOTKEYS: controller, keyboard); the pixel menu
 // draws only the kit's pages, so it never meets one.
 #define PD_MENU_COLUMN "\x05"
+// A label starting with one of these carries a status dot before it (the desktop kit's SETUP DOCTOR): all right,
+// worth a look, a problem, just so. The pixel menu draws the label without it.
+#define PD_MENU_DOT_OK "\x06"
+#define PD_MENU_DOT_WARN "\x07"
+#define PD_MENU_DOT_BAD "\x0e"
+#define PD_MENU_DOT_INFO "\x0f"
 
 enum pd_menu_focus { PD_MENU_FOCUS_LIST, PD_MENU_FOCUS_NAV, PD_MENU_FOCUS_ACTIONS };
 
