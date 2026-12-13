@@ -209,6 +209,7 @@ object WhatsNew {
                 NEW,
                 listOf(
                     "PLAY IN FULLDEX: a DS game's menu can open it in your own FullDex app. With FULLDEX SAVES FOLDER set, your save goes along and comes back, backed up first.",
+                    "DATA PACKS (SETTINGS > APP): signed game data comes over the air, so a new hack can work without a new app. The first pack adds Altered Emerald and Delta Emerald.",
                 ),
             ),
         ),
