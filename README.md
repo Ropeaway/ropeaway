@@ -487,6 +487,8 @@ Every change, one line each (a pull request that changes what the fork adds upda
 <details>
 <summary>The full list</summary>
 
+- **`PLAY IN FULLDEX`** (Android): a DS game's menu opens it in your own FullDex app instead; with
+  `FULLDEX SAVES FOLDER` set, the save goes over and comes back, backed up both ways.
 - **`PLAYER: FULLDEX`** (desktop): a game's `OPTIONS` > `PLAYER` starts it in your own copy of
   [FullDex](https://github.com/mamesj/fulldex) (native 3DS at 60 fps, its own one screen) instead of in Ropeaway. The
   save is handed over before and taken back after, backed up both ways; FullDex is never bundled.
