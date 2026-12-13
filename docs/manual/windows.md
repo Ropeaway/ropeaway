@@ -153,7 +153,8 @@ open from `SETTINGS`.
 ## Customize
 
 `SETTINGS` > `SCREEN` > `CUSTOMIZE` walks you through how Ropeaway looks, one
-question a page, as on Android:
+question a page, as on Android. With one of Ropeaway's own looks its pages are
+drawn in that look, like `SETTINGS`, with `Y` (see before) named at the foot:
 
 1. **`VIEW`**: `RETRO` or `MODERN`.
 2. **`THEME`**: `THE LOOK'S` (the companion wears the `APP THEME`'s colours) or a theme of your own.
