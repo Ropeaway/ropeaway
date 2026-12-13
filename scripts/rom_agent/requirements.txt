@@ -1,2 +1,0 @@
-# `make rom-support` installs this into ~/.cache/pokedaisy-rom-agent/venv (--engine api). Never part of the app.
-anthropic==2.6.0

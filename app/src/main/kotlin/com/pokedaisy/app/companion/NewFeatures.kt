@@ -7,7 +7,7 @@ import com.pokedaisy.app.companion.i18n.tk
  * The NEW tag on a just-shipped feature's settings row (both screens: `SettingRow(labelBadge = NewFeatures.badge(id))`,
  * drawn green like the Library's NEW), for [DAYS] days from the first launch of a build that has the feature - every
  * id in [ALL] is dated at app start ([init]), so a feature that comes with an update is new to that player for a week
- * from the update. Every new feature gets one (CLAUDE.md): add its id to [ALL] and the badge to its row.
+ * from the update. Every new feature gets one (the project notes): add its id to [ALL] and the badge to its row.
  */
 object NewFeatures {
     /** SETTINGS > HUD (companion.ui.FieldHud). */

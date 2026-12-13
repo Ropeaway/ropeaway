@@ -2032,7 +2032,7 @@ class PokeDaisyActivity : Activity() {
         com.pokedaisy.app.companion.FeatureTips.available = ::tipAvailable
 
         // Debug-only mirror of the companion UI onto the main display, for
-        // Claude's own testing use (screenshotting/tapping over adb): the
+        // automated testing (screenshotting/tapping over adb): the
         // Thor's second screen (where this normally lives, via
         // DualScreenPresentation) can't be screencap'd - FLAG_SECURE is set at
         // the hardware/display-device level for that panel specifically,

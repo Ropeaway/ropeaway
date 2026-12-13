@@ -2,7 +2,7 @@
 
 How PokeDaisy is built, how each game is read, and how to work on it. For what
 the app does and how to install it, see the [README](../README.md). The project notes
-that used to fill CLAUDE.md (Lidor Itzhari's guidance, with this fork's additions) are in
+that used to fill the project notes (Lidor Itzhari's guidance, with this fork's additions) are in
 [notes/](notes/), split by area.
 
 Dual-screen Android app for the AYN Thor and the Retroid Pocket Duo Lite (its
@@ -1163,13 +1163,6 @@ guessing:
    in `build.gradle.kts` restarts the test JVM per class, needed because the
    bag-read throttle in `NativeReader.kt` is file-level mutable state shared
    process-wide.
-
-**With an agent**: `make rom-support ROM=<rom> [SAVE=<save>]`, or `LIST=<file>` for several games
-(`scripts/rom_agent/`, its README), runs all of the above unattended with Claude Code in a worktree off `dev` - the
-brief is `scripts/rom_agent/prompt.md` - one game at a time, checks each change itself (game data, translations,
-`make test-quick`, the manual, no ROM / save / home path in it) and commits the ones that pass, a commit each, then
-opens one PR to `dev` (a game that still fails is left out as a patch; a draft PR when none passed). Review it like any other: the agent is told to leave out anything it
-couldn't prove, and its PR lists what it checked and how.
 
 **pokeemerald-expansion hacks** (a "PRET x RHH" boot splash) can be done with
 no device at all: `scripts/capture_fixture_headless.sh <key> --script

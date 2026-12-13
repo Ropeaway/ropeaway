@@ -8,7 +8,7 @@
 # Each screen gets a FRESH boot (boot script -> START -> menu keys -> wait -> shot):
 # the START menu remembers its cursor between openings and some screens return to the
 # field on B, so a fixed key script over one session would land on the wrong row
-# (CLAUDE.md "Testing"). A fresh boot starts the cursor where the save left it - the
+# (the project notes "Testing"). A fresh boot starts the cursor where the save left it - the
 # top row for every game here except ROWE, which saves it (see menu_for).
 #
 # Usage: scripts/screenshot_menus.sh [-f] [-o OUT_DIR] [-s SCALE] [key ...]

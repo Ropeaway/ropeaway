@@ -11,7 +11,7 @@ Emits (into app/src/main/kotlin/.../companion/data/):
   - ItemTextGame.kt  (itemNames x FireRed/Emerald "Game" maps)
 
 Source of truth: pokefirered + pokeemerald checkouts at the pinned commits (see
-this repo's root CLAUDE.md). Dev-time generator, not wired into build.sh -
+the project notes). Dev-time generator, not wired into build.sh -
 re-run only if a pinned decomp commit changes.
 
 Usage:

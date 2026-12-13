@@ -302,7 +302,7 @@ static bool is_backup_of(const char* name, const char* base) {
     return true;
 }
 
-// Save files are sacred (CLAUDE.md): every start - and every state load -
+// Save files are sacred (the project notes): every start - and every state load -
 // copies the save into BACKUP_DIR first, keeping the newest MAX_BACKUPS per game.
 static void backup_save(const char* base, const char* savePath) {
     struct stat st;

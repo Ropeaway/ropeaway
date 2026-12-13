@@ -9,7 +9,7 @@
  * back WITHOUT the save data. mCoreRewindAppend / Restore pass
  * SAVESTATE_SAVEDATA, and loading a state with it writes the state's copy of the
  * save over the save file - every rewound frame would rewrite it. Here the save
- * file only ever changes when the game itself saves (CLAUDE.md: save files are
+ * file only ever changes when the game itself saves (the project notes: save files are
  * sacred). Single-threaded (the emu thread), so no diffing thread.
  */
 #include "pk_rewind.h"

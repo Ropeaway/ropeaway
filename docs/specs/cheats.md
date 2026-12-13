@@ -3,7 +3,7 @@
 Status: implemented 2026-10-08 (see docs/DEVELOPMENT.md's "Cheats" for what was built and where it
 differs from this plan: file formats parsed in Kotlin, Kotlin owns the list, only enabled cheats reach
 the core). Open: the manual Thor pass below, README line on release.
-Written for a fresh session; read CLAUDE.md first.
+Written for a fresh session; read the project notes first.
 Origin: a Reddit user asked "Is there .cht / action replay code support?" PokeDaisy has none today
 (grep for cheat/GameShark finds nothing in `app/`).
 
@@ -76,7 +76,7 @@ New JNI functions, same style as the existing `pk*` ones (`Java_com_pokedaisy_ap
   reason RetroAchievements sign-in lives there). Fields: NAME, CODE, TYPE (AUTO / GAMESHARK /
   ACTION REPLAY / CODEBREAKER via `OptionSelector`; never cycle more than two values).
 
-## UI (follow CLAUDE.md "UI work" strictly)
+## UI (follow the project notes "UI work" strictly)
 
 - Top-screen Settings: new sub-page CHEATS (built from `GroupedRows` / `SettingRow`,
   `SettingRows.kt`): master toggle, ADD CODE, IMPORT FILE, then a list with a row per cheat
@@ -100,7 +100,7 @@ New JNI functions, same style as the existing `pk*` ones (`Java_com_pokedaisy_ap
 - **Companion data**: cheats that write party/bag memory just make the companion show the cheated
   values; fine. Cheats that corrupt the game can crash the Poller's reads; reads must stay
   bounds-checked (they already return null on bad data; add a test fixture if something breaks).
-- **Save files are sacred** (CLAUDE.md): a cheat can write junk into SRAM-backed memory and the
+- **Save files are sacred** (the project notes): a cheat can write junk into SRAM-backed memory and the
   game then saves it. Mitigations: `SaveBackups` already copies the save at every start (keep it
   before cheats load), and the CHEATS page should say so in one line. Do not add any save-writing
   path.
@@ -125,7 +125,7 @@ New JNI functions, same style as the existing `pk*` ones (`Java_com_pokedaisy_ap
 
 - README feature list: one line, only after it ships.
 - `docs/DEVELOPMENT.md`: short "Cheats" section (file location, format, RA behaviour).
-- CLAUDE.md: add a **CHEATS** paragraph in the same style as the others (storage key, RA rule,
+- the project notes: add a **CHEATS** paragraph in the same style as the others (storage key, RA rule,
   the debugger-build finding from risk 1).
 
 ## Suggested order

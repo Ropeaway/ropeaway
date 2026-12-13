@@ -41,7 +41,7 @@ the same, since nothing was tagged).
 - A version with a suffix (`0.4.0-rc.1`) goes out as a **pre-release** on both, which the
   Android updater skips. Use that for test builds.
 - Without Actions: build the zips and the APK from the same commit and `VERSION` by hand and create both releases
-  (see the repo's CLAUDE.md, "Releases"). `make release-local` does the APK's part as a draft.
+  (see the project notes, "Releases"). `make release-local` does the APK's part as a draft.
 
 ## arm64 only
 

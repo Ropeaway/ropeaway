@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Generates the in-game party-slot look for the companion's Party tab,
 straight from each pinned decomp ($DECOMPS/pokefirered, $DECOMPS/pokeemerald and
-Heart and Soul's source - see CLAUDE.md) - no hand-drawn approximations:
+Heart and Soul's source - see the project notes) - no hand-drawn approximations:
 
   app/.../companion/ui/PartySlotStylesGen.kt  one PartySlotStyle per game:
       glyph widths, colours, layout numbers, stretch lines.

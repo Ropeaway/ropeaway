@@ -2,7 +2,7 @@
 # FLABEBE appears, A through its message: the action menu.
 # Generic boot sequence for mgba_dump: clears the intro/title screen, selects
 # CONTINUE, and mashes through the "quest log" recap pages a real save shows
-# on load (see CLAUDE.md's testing notes - this needs a LOT of A presses,
+# on load (see the project notes testing notes - this needs a LOT of A presses,
 # one per recap page, before the player actually regains field control).
 # Deliberately generous (more presses than most saves need) - extra A presses
 # once already on the field are usually harmless (swallowed by the field/

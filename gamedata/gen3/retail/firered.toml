@@ -61,7 +61,7 @@ monToSwitchIntoOff = 0x5C
 
 # A prior version of this config guessed rev 1 shifted gMain/saveBlock1Ptr/
 # saveBlock2Ptr to 0x03003100/0x03005018/0x0300501C — WRONG, never live-
-# verified (see CLAUDE.md). Confirmed 2026-09-15 by building the pinned
+# verified (see the project notes). Confirmed 2026-09-15 by building the pinned
 # pokefirered commit's `firered_rev1` target unpatched and checking it's
 # byte-identical to retail (sha1 dd5945db… matches) before reading its own
 # pokefirered_rev1.map: gMain/gSaveBlock1Ptr/gSaveBlock2Ptr — and every other
@@ -80,7 +80,7 @@ monIconPaletteIndices = 0x083D3EF0
 monIconPaletteTable = 0x083D40A8
 itemIconTable = 0x083D4304  # sItemIconTable (static, but readable)
 # From the same verified-byte-identical-to-retail `firered_rev1` build
-# (sha1 dd5945db… - see CLAUDE.md) as the icon addresses above.
+# (sha1 dd5945db… - see the project notes) as the icon addresses above.
 # gBattlerControllerFuncs is identical to rev 0's; the two function
 # addresses differ slightly (revision-conditional code shifts things).
 handleInputChooseAction = 0x0802e44c

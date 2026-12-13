@@ -15,7 +15,7 @@ ROM is bundled: per blob this stores only
           cheap per-byte filter, before it computes the full head.
 
 Retail and hacks that kept the art all match, wherever the linker
-put it. Source: the pinned decomp builds (see CLAUDE.md) and their ELFs.
+put it. Source: the pinned decomp builds (see the project notes) and their ELFs.
 
 Usage: scripts/gen_rom_art_sigs.py   (needs $DECOMPS/pokefirered and
 $DECOMPS/pokeemerald built once, and the hack ROMs at the *_ROM paths below - Unbound /

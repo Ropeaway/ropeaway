@@ -7,7 +7,7 @@ Emits (into app/src/main/kotlin/.../companion/data/):
   - MapMusicFireRed.kt / MapMusicEmerald.kt
 
 Source of truth: a pokefirered/pokeemerald checkout (pinned commit, see this
-repo's root CLAUDE.md). Dev-time generator, not wired into build.sh - re-run
+the project notes). Dev-time generator, not wired into build.sh - re-run
 only if the pinned decomp commit changes.
 
 This is only the prefetcher's work list: which songs to pre-record for retail

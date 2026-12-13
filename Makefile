@@ -7,6 +7,7 @@
 
 SHELL := /bin/bash
 -include local.mk
+-include dev.mk
 
 PKG           := com.pokedaisy.app
 CAPTURE_IMAGE := pokedaisy-capture
@@ -19,14 +20,13 @@ export MON_ICONS
 
 .PHONY: help docs-shots docs-check submodules apk install run test clean shots preview menu-shots capture-image \
         check gamedata stress test-roms test-quick version bump release-apk symbols release release-local \
-        rom-support rom-identify rom-checklist hooks
+        hooks
 
 # ONE VERSION: VERSION is the number of the Android app and the Windows / Linux program alike (app/build.gradle.kts
 # reads it, versionCode is made from it), released together by release-all.yml.
 VERSION      := $(shell tr -d '[:space:]' < VERSION)
 VERSION_CODE := $(shell echo "$(VERSION)" | sed 's/-.*//' | awk -F. '{print $$1*1000000 + $$2*10000 + $$3*100 + $$4}')
 RELEASE_APK  := dist/Ropeaway-$(VERSION).apk
-ROM_AGENT_VENV := $(HOME)/.cache/pokedaisy-rom-agent/venv
 
 hooks: ## Commit as Tanjid Islam in this clone and turn on .githooks/ (repo rules: scripts/repo-rules.sh)
 	@scripts/repo-rules.sh fix-identity
@@ -58,7 +58,7 @@ gamedata: ## Regenerate the per-game code from gamedata/ (NativeConfigsGen.kt, t
 test-quick: ## Everyday unit tests: no Paparazzi renders or BestEffortTest, forks in parallel (T='*FooTest' to pick)
 	./gradlew :app:testDebugUnitTest -Pquick $(if $(T),--tests '$(T)')
 
-test: ## All JVM unit tests, Paparazzi renders included (CLAUDE.md: agents ask first)
+test: ## All JVM unit tests, Paparazzi renders included (the project notes: agents ask first)
 	./gradlew :app:testDebugUnitTest
 
 clean: ## gradle clean
@@ -147,18 +147,3 @@ capture-image: ## Build the Docker image the capture scripts use
 
 menu-shots: ## In-game party/pokedex/items screenshots of every ROM in host_roms.conf (KEYS="a b" to pick) -> native-capture/menu-shots/
 	scripts/screenshot_menus.sh $(KEYS)
-
-rom-identify: ## What ROM=<file> is: its engine, closest supported game, saves and which add-rom playbook to follow
-	@test -n "$(ROM)" || { echo "usage: make rom-identify ROM=<rom> [ARGS=...]"; exit 2; }
-	python3 scripts/rom_identify.py "$(ROM)" $(ARGS)
-
-rom-checklist: ## Every place a newly supported ROM=<file> has to reach (detection, title, site, books, fixtures, guard)
-	@test -n "$(ROM)" || { echo "usage: make rom-checklist ROM=<rom> [ARGS=...]"; exit 2; }
-	python3 scripts/rom_checklist.py "$(ROM)" $(ARGS)
-
-rom-support: ## A Claude agent adds support for ROM=<file> [SAVE=<file>] and / or LIST=<file of games> [ARGS=...], one PR to dev (scripts/rom_agent/)
-	@test -n "$(ROM)$(LIST)" || { echo "usage: make rom-support ROM=<rom> [SAVE=<save>] | LIST=<file> [ARGS=...]"; exit 2; }
-	@test -x "$(ROM_AGENT_VENV)/bin/python" || python3 -m venv "$(ROM_AGENT_VENV)"
-	@"$(ROM_AGENT_VENV)/bin/pip" install -q --disable-pip-version-check -r scripts/rom_agent/requirements.txt
-	"$(ROM_AGENT_VENV)/bin/python" scripts/rom_agent/add_rom_support.py $(if $(ROM),"$(ROM)") $(if $(SAVE),--save "$(SAVE)") \
-	    $(if $(LIST),--list "$(LIST)") $(ARGS)

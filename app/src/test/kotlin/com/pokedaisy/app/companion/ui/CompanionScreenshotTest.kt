@@ -113,7 +113,7 @@ import org.junit.Test
  *     ./gradlew :app:recordPaparazziDebug --tests '*ScreenshotTest'
  *
  * then open app/src/test/snapshots/images/. Sized like the AYN Thor's bottom
- * screen (1240x1080, landscape). See CLAUDE.md's "UI work" section.
+ * screen (1240x1080, landscape). See the project notes "UI work" section.
  */
 open class CompanionScreenshotTest {
     @get:Rule

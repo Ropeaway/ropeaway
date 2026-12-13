@@ -916,7 +916,7 @@ class TelemetrySampler {
         // would need re-verifying the same way, same as any other hack.
         //
         // Equals a plain `shasum` on the file (b4776b82a4c7915d0fadeaa27e01
-        // 3523f99dfd94, also what CLAUDE.md's project notes pin) now that
+        // 3523f99dfd94, also what the project notes pin) now that
         // sha1HexChunked masks the RTC/GPIO hole (see its own comment) -
         // wasn't always true, see git history if this needs re-deriving on an
         // older checkout.

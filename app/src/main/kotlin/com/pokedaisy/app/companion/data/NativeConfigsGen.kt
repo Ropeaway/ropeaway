@@ -68,7 +68,7 @@ val NATIVE_FIRERED_REV0_RETAIL = NATIVE_FIRERED_REV0.copy(
 
 // A prior version of this config guessed rev 1 shifted gMain/saveBlock1Ptr/
 // saveBlock2Ptr to 0x03003100/0x03005018/0x0300501C — WRONG, never live-
-// verified (see CLAUDE.md). Confirmed 2026-09-15 by building the pinned
+// verified (see the project notes). Confirmed 2026-09-15 by building the pinned
 // pokefirered commit's `firered_rev1` target unpatched and checking it's
 // byte-identical to retail (sha1 dd5945db… matches) before reading its own
 // pokefirered_rev1.map: gMain/gSaveBlock1Ptr/gSaveBlock2Ptr — and every other
@@ -86,7 +86,7 @@ val NATIVE_FIRERED_REV1 = NATIVE_FIRERED_REV0.copy(
     monIconPaletteTable = 0x083D40A8L,
     itemIconTable = 0x083D4304L, // sItemIconTable (static, but readable)
     // From the same verified-byte-identical-to-retail `firered_rev1` build
-    // (sha1 dd5945db… - see CLAUDE.md) as the icon addresses above.
+    // (sha1 dd5945db… - see the project notes) as the icon addresses above.
     // gBattlerControllerFuncs is identical to rev 0's; the two function
     // addresses differ slightly (revision-conditional code shifts things).
     handleInputChooseAction = 0x0802e44cL,
@@ -6896,7 +6896,7 @@ val NATIVE_ROCKET_EDITION = NATIVE_ULTRA_VIOLET.copy(
 // - battle input control - inherits ALL FIVE battle-input fields from rev 0
 // unchanged (no override), verified 2026-09-18 by directly comparing raw ROM
 // bytes between a genuinely vanilla `make firered` build (sha1 41cb23d8… -
-// see CLAUDE.md) and the user's own Unbound v2.1.1.1 ROM (sha1 b4776b82…),
+// see the project notes) and the user's own Unbound v2.1.1.1 ROM (sha1 b4776b82…),
 // NOT by guessing:
 // - WaitForMonSelection (0x08030684) and CompleteWhenChoseItem (0x0803073c):
 // the full function bodies are byte-for-byte IDENTICAL at the same
