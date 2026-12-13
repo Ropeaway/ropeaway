@@ -85,19 +85,91 @@ static void finish(struct pd_pack* p, struct pd_pack_rom* r, bool* open, bool* b
     p->roms[p->romCount++] = *r;
 }
 
+// The info entry being read: kept only if it ends with its id, title, a name, region and synopsis and nothing bad.
+static void finish_info(struct pd_pack* p, struct pd_pack_info* in, bool* open, bool* bad) {
+    if (!*open) return;
+    *open = false;
+    if (*bad || !in->title[0] || !in->nameCount || !in->region[0] || !in->synopsis[0]) {
+        p->skipped++;
+        return;
+    }
+    for (int i = 0; i < p->infoCount; i++)
+        if (!strcmp(p->infos[i].id, in->id)) { // the first entry for an id wins
+            p->skipped++;
+            return;
+        }
+    if (p->infoCount >= PD_PACK_INFOS_MAX) {
+        p->skipped++;
+        return;
+    }
+    p->infos[p->infoCount++] = *in;
+}
+
+static bool is_plain(const char* s, size_t max) {
+    if (!*s || strlen(s) >= max) return false;
+    for (; *s; s++)
+        if (!((*s >= 'a' && *s <= 'z') || (*s >= '0' && *s <= '9'))) return false;
+    return true;
+}
+
+// One info key: false when the line is bad (the whole entry is then left out).
+static bool info_key(struct pd_pack_info* in, const char* key, char* val) {
+    struct {
+        const char* key;
+        char* dst;
+        size_t size;
+    } text[] = {
+        {"title", in->title, sizeof in->title},          {"kind", in->kind, sizeof in->kind},
+        {"system", in->system, sizeof in->system},       {"base", in->base, sizeof in->base},
+        {"region", in->region, sizeof in->region},       {"author", in->author, sizeof in->author},
+        {"version", in->version, sizeof in->version},    {"status", in->status, sizeof in->status},
+        {"difficulty", in->difficulty, sizeof in->difficulty}, {"creatures", in->creatures, sizeof in->creatures},
+        {"starters", in->starters, sizeof in->starters}, {"synopsis", in->synopsis, sizeof in->synopsis},
+    };
+    for (size_t i = 0; i < sizeof text / sizeof text[0]; i++)
+        if (!strcmp(key, text[i].key)) {
+            if (strlen(val) >= text[i].size) return false;
+            put(text[i].dst, text[i].size, val);
+            return true;
+        }
+    if (!strcmp(key, "names")) { // "names radicalred rr": plain names, space separated
+        for (char* t = strtok(val, " \t"); t; t = strtok(NULL, " \t")) {
+            if (in->nameCount >= PD_PACK_INFO_NAMES || !is_plain(t, sizeof in->names[0])) return false;
+            put(in->names[in->nameCount++], sizeof in->names[0], t);
+        }
+        return true;
+    }
+    if (!strcmp(key, "tags")) { // "tags New region, QoL": comma separated
+        for (char* t = strtok(val, ","); t; t = strtok(NULL, ",")) {
+            while (*t == ' ') t++;
+            size_t n = strlen(t);
+            while (n && t[n - 1] == ' ') t[--n] = 0;
+            if (!n) continue;
+            if (in->tagCount >= PD_PACK_INFO_TAGS || n >= sizeof in->tags[0]) return false;
+            put(in->tags[in->tagCount++], sizeof in->tags[0], t);
+        }
+        return true;
+    }
+    // No "needs" here: an older app reads info lines as the pack's own, and a "needs" there would hide the whole pack.
+    return true; // a later format's key: skipped
+}
+
 bool pd_pack_parse(const char* text, size_t len, struct pd_pack* out) {
     static unsigned lastId;
     memset(out, 0, sizeof *out);
     out->id = ++lastId;
     if (!text || len > PD_PACK_FILE_MAX) return false;
     out->roms = calloc(PD_PACK_ROMS_MAX, sizeof *out->roms);
+    out->infos = calloc(PD_PACK_INFOS_MAX, sizeof *out->infos);
     struct pd_pack_rom* cur = malloc(sizeof *cur);
-    if (!out->roms || !cur) {
+    struct pd_pack_info* info = malloc(sizeof *info);
+    if (!out->roms || !out->infos || !cur || !info) {
         free(cur);
+        free(info);
         pd_pack_free(out);
         return false;
     }
-    bool open = false, bad = false, header = false;
+    bool open = false, bad = false, header = false, infoOpen = false, infoBad = false;
     size_t pos = 0;
     while (pos < len) {
         size_t end = pos;
@@ -126,9 +198,25 @@ bool pd_pack_parse(const char* text, size_t len, struct pd_pack* out) {
         }
         if (tooLong) {
             bad = open;
+            infoBad = infoOpen;
+            continue;
+        }
+        // An info entry (format 1 apps before 0.4.12 skip its lines, as long as it comes before the first rom).
+        if (!strcmp(s, "info")) {
+            finish(out, cur, &open, &bad);
+            finish_info(out, info, &infoOpen, &infoBad);
+            memset(info, 0, sizeof *info);
+            infoOpen = true;
+            infoBad = !is_name(val, sizeof info->id);
+            put(info->id, sizeof info->id, val);
+            continue;
+        }
+        if (infoOpen && strcmp(s, "rom")) {
+            if (!info_key(info, s, val)) infoBad = true;
             continue;
         }
         if (!strcmp(s, "rom")) {
+            finish_info(out, info, &infoOpen, &infoBad);
             finish(out, cur, &open, &bad);
             memset(cur, 0, sizeof *cur);
             open = true;
@@ -178,7 +266,9 @@ bool pd_pack_parse(const char* text, size_t len, struct pd_pack* out) {
         } // other keys (android-kind, later ones): skipped
     }
     finish(out, cur, &open, &bad);
+    finish_info(out, info, &infoOpen, &infoBad);
     free(cur);
+    free(info);
     if (!header || out->format != PD_PACK_FORMAT || out->serial <= 0) {
         pd_pack_free(out);
         return false;
@@ -191,6 +281,9 @@ void pd_pack_free(struct pd_pack* p) {
     free(p->roms);
     p->roms = NULL;
     p->romCount = 0;
+    free(p->infos);
+    p->infos = NULL;
+    p->infoCount = 0;
 }
 
 static int hexval(char c) {
@@ -222,6 +315,17 @@ const struct pd_pack_rom* pd_pack_find(const struct pd_pack* p, const char* sha1
         if (strcmp(r->sha1, sha1)) continue;
         if (r->needs[0] && pd_pack_version_cmp(appVersion, r->needs) < 0) return NULL;
         return r;
+    }
+    return NULL;
+}
+
+const struct pd_pack_info* pd_pack_find_info(const struct pd_pack* p, const char* plainName, const char* appVersion) {
+    if (!p || !plainName || !*plainName) return NULL;
+    if (p->needs[0] && pd_pack_version_cmp(appVersion, p->needs) < 0) return NULL;
+    for (int i = 0; i < p->infoCount; i++) {
+        const struct pd_pack_info* in = &p->infos[i];
+        for (int k = 0; k < in->nameCount; k++)
+            if (!strcmp(in->names[k], plainName)) return in;
     }
     return NULL;
 }

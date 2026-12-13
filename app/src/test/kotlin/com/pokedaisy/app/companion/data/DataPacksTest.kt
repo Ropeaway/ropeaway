@@ -49,6 +49,23 @@ class DataPacksTest {
     }
 
     @Test
+    fun infoEntries() {
+        val text = "ropeaway-datapack 1\nserial 5\n" +
+            "info brand_new\ntitle Brand New\nnames brandnew bn\nregion Somewhere\nauthor Someone\n" +
+            "tags New region, QoL\nsynopsis A game the app has no entry for yet.\n" +
+            "info broken\ntitle Broken\nnames Not-Plain\nregion X\nsynopsis Y\n" +
+            "rom b1d5feccdf9f1b2b025c5ff6062ce97134b1d0e7\ntitle T\nengine emerald\nconfig emerald_retail\n"
+        val p = DataPacks.parse(text)!!
+        assertEquals(1, p.infos.size)
+        assertEquals(1, p.roms.size)
+        assertEquals(1, p.skipped)
+        val g = com.pokedaisy.app.companion.ui.look.RopeGameInfo.fromPack(p.infos[0])
+        assertEquals("Someone", g.author)
+        assertEquals(listOf("New region", "QoL"), g.tags)
+        assertEquals(listOf("brandnew", "bn"), g.names)
+    }
+
+    @Test
     fun signatures() {
         assertTrue(DataPacks.signed(packA.toByteArray(), sigA, testKey))
         assertTrue(DataPacks.signed(packA.toByteArray(), "$sigA\n", testKey))

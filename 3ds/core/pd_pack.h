@@ -12,6 +12,9 @@
 #define PD_PACK_FORMAT 1
 #define PD_PACK_ROMS_MAX 512
 #define PD_PACK_SETS_MAX 48
+#define PD_PACK_INFOS_MAX 256
+#define PD_PACK_INFO_NAMES 12
+#define PD_PACK_INFO_TAGS 6
 
 struct pd_pack_set {
     char field[40];
@@ -29,12 +32,25 @@ struct pd_pack_rom {
     bool verified;  // its battle cursors were checked, so the one-press picks may use them
 };
 
+// GAME INFO for one game (gamedata/info/games.toml's fields): a new game's entry, or a fix to a built-in one with
+// the same id. linux/game_info.c and the app's RopeGameInfo ask the pack before their built-in list.
+struct pd_pack_info {
+    char id[48], title[96], kind[16], system[16], base[64], region[96], author[64], version[32], status[16],
+        difficulty[16], creatures[16], starters[96], synopsis[448];
+    char names[PD_PACK_INFO_NAMES][48]; // plain names (lower-case letters and digits)
+    int nameCount;
+    char tags[PD_PACK_INFO_TAGS][24];
+    int tagCount;
+};
+
 struct pd_pack {
     int format;
     long long serial; // bigger is newer: an older pack never replaces a newer one
     char needs[16];
     struct pd_pack_rom* roms;
     int romCount;
+    struct pd_pack_info* infos;
+    int infoCount;
     int skipped; // entries this app can't read (an unknown engine, a bad line): left out, never half applied
     unsigned id; // new for every parse, so caches keyed on it never mistake one pack for another at the same address
 };
@@ -49,6 +65,9 @@ bool pd_pack_signed(const char* text, size_t len, const char* sigHex, size_t sig
 
 // The entry for a ROM's SHA-1 (lower-case hex) that this app version reads, or NULL.
 const struct pd_pack_rom* pd_pack_find(const struct pd_pack* p, const char* sha1, const char* appVersion);
+
+// The info entry for a plain name (game_info_plain's) that this app version reads, or NULL.
+const struct pd_pack_info* pd_pack_find_info(const struct pd_pack* p, const char* plainName, const char* appVersion);
 
 // a < b: -1, equal 0, a > b: 1, comparing "x.y.z" numerically. An empty or non-numeric version ("dev") is the newest.
 int pd_pack_version_cmp(const char* a, const char* b);
