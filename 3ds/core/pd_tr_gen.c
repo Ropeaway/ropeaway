@@ -2,7 +2,7 @@
 // hand: change those and run `make -C 3ds tables`. The keys the 3DS / Linux code uses, in strcmp order (pd_tr.h).
 #include "pd_tr.h"
 
-const struct pd_tr_entry pd_tr_table[846] = {
+const struct pd_tr_entry pd_tr_table[847] = {
     { "  NONE", { "  NONE", "  AUCUN", "  KEINS", "  NESSUNO", "  NINGUNO", "  NENHUM", "  NENHUM" } },
     { "  UNAVAILABLE", { "  UNAVAILABLE", "  INDISPONIBLE", "  NICHT VERFÜGBAR", "  NON DISPONIBILE", "  NO DISPONIBLE", "  INDISPONÍVEL", "  INDISPONÍVEL" } },
     { " (WITH %s)", { " (WITH %s)", " (AVEC %s)", " (MIT %s)", " (CON %s)", " (CON %s)", " (COM %s)", " (COM %s)" } },
@@ -458,6 +458,7 @@ const struct pd_tr_entry pd_tr_table[846] = {
     { "NOT IN A BATTLE", { "NOT IN A BATTLE", "PAS EN COMBAT", "NICHT IM KAMPF", "NON IN LOTTA", "NO EN COMBATE", "NÃO EM BATALHA", "NÃO EM BATALHA" } },
     { "NOT SAVED", { "NOT SAVED", "PAS ENREGISTRÉ", "NICHT GESPEICHERT", "NON SALVATO", "NO GUARDADO", "NÃO SALVO", "NÃO GUARDADO" } },
     { "NOT SEEN", { "NOT SEEN", "NON VUS", "FEHLEND", "NON VISTI", "NO VISTOS", "NÃO VISTOS", "NÃO VISTOS" } },
+    { "NOT SET", { "NOT SET", "AUCUN", "KEINS", "NESSUNO", "NINGUNO", "NENHUM", "NENHUM" } },
     { "NOT SIGNED IN", { "NOT SIGNED IN", "NON CONNECTÉ", "NICHT ANGEMELDET", "NON CONNESSO", "SIN SESIÓN", "NÃO CONECTADO", "SEM SESSÃO" } },
     { "NOT SUPPORTED", { "NOT SUPPORTED", "NON PRIS EN CHARGE", "NICHT UNTERSTÜTZT", "NON SUPPORTATO", "NO COMPATIBLE", "NÃO SUPORTADO", "NÃO SUPORTADO" } },
     { "NOT USED", { "NOT USED", "NON UTILISÉ", "UNBENUTZT", "NON USATO", "SIN USAR", "NÃO USADO", "NÃO USADO" } },
@@ -850,4 +851,4 @@ const struct pd_tr_entry pd_tr_table[846] = {
     { "♀ ONLY", { "♀ ONLY", "♀ SEULEMENT", "NUR ♀", "SOLO ♀", "SOLO ♀", "SÓ ♀", "SÓ ♀" } },
     { "♂ ONLY", { "♂ ONLY", "♂ SEULEMENT", "NUR ♂", "SOLO ♂", "SOLO ♂", "SÓ ♂", "SÓ ♂" } },
 };
-const int pd_tr_table_count = 846;
+const int pd_tr_table_count = 847;

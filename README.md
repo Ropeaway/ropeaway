@@ -487,6 +487,9 @@ Every change, one line each (a pull request that changes what the fork adds upda
 <details>
 <summary>The full list</summary>
 
+- **`PLAYER: FULLDEX`** (desktop): a game's `OPTIONS` > `PLAYER` starts it in your own copy of
+  [FullDex](https://github.com/mamesj/fulldex) (native 3DS at 60 fps, its own one screen) instead of in Ropeaway. The
+  save is handed over before and taken back after, backed up both ways; FullDex is never bundled.
 - **`SETUP DOCTOR` on both apps** (`SETTINGS` > `APP`): one page that checks game folders and file access, where saves
   go, free space, controllers, graphics, games the companion doesn't know yet, box art and updates, with a status dot
   on each row and group, a fix where the app can make one, and `Copy report for Discord` (file names, folders and
