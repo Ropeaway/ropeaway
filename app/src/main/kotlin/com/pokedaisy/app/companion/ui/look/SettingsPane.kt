@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
+import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.ui.input.pointer.pointerInput
@@ -58,6 +59,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.pokedaisy.app.companion.i18n.tr
+import kotlinx.coroutines.launch
 import com.pokedaisy.app.companion.ui.SettingRow
 import com.pokedaisy.app.companion.ui.filterRows
 
@@ -82,6 +84,9 @@ fun LookSettings(
     footer: String? = null,
     /** Titles over rows that have [SettingRow.columns] (HOTKEYS: "Controller", "Keyboard"), as written. */
     columnTitles: List<String>? = null,
+    /** In place of the rows, what the card shows for the picked group (LICENSES: its text); the rows' group titles
+     *  still make the left pane. */
+    body: (@Composable (t: LookTheme, group: Int) -> Unit)? = null,
 ) {
     BoxWithConstraints(modifier.fillMaxSize()) {
         val phone = maxWidth < 600.dp
@@ -151,7 +156,8 @@ fun LookSettings(
                                         .padding(bottom = t.em * 0.2f),
                                     fill = c.panel ?: c.card, shadow = c.panel == null,
                                 ) {
-                                    RowsCard(t, if (two) label(rows[groups[group]]) else null, shown, query, columnTitles)
+                                    if (body != null) body(t, group)
+                                    else RowsCard(t, if (two) label(rows[groups[group]]) else null, shown, query, columnTitles)
                                 }
                             }
                         }
@@ -484,6 +490,31 @@ fun LookConfirm(
                     }
                 }
             }
+        }
+    }
+}
+
+/** A long text in the look's card (LICENSES): a heading, then paragraphs, scrolling; the D-pad scrolls it. */
+@Composable
+fun LookDocument(t: LookTheme, heading: String, paragraphs: List<String>) {
+    val state = rememberLazyListState()
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val step = with(androidx.compose.ui.platform.LocalDensity.current) { (t.em * 6f).toPx() }
+    LazyColumn(
+        Modifier.fillMaxSize().onPreviewKeyEvent { e ->
+            if (e.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+            when (e.key) {
+                Key.DirectionDown -> { scope.launch { state.animateScrollBy(step) }; true }
+                Key.DirectionUp -> { scope.launch { state.animateScrollBy(-step) }; true }
+                else -> false
+            }
+        }.focusable(),
+        state = state,
+        contentPadding = PaddingValues(horizontal = t.em * 1.4f, vertical = t.em * 1.0f),
+    ) {
+        item { LookText(t, heading, 1.15f, bold = true, maxLines = 3, modifier = Modifier.padding(bottom = t.em * 0.5f)) }
+        paragraphs.forEach { p ->
+            item { LookText(t, p, 0.8f, maxLines = Int.MAX_VALUE, modifier = Modifier.padding(bottom = t.em * 0.45f)) }
         }
     }
 }

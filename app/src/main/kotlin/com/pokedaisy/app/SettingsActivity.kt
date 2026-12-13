@@ -136,7 +136,7 @@ class SettingsActivity : ComponentActivity() {
     private val LOOK_SCREENS get() = setOf(
         Screen.HOME, Screen.SPEED, Screen.DISPLAY, Screen.FOLDERS, Screen.HOTKEYS, Screen.SHADERS, Screen.FIELD_HUD,
         Screen.QUICK_MENU, Screen.OVERLAYS, Screen.ROMS_FOLDERS, Screen.SAVES_FOLDER, Screen.BACKUPS, Screen.HIDDEN,
-        Screen.COVER_ART, Screen.SCREENSCRAPER, Screen.ACHIEVEMENTS, Screen.CHEATS, Screen.CHEAT_ADD,
+        Screen.COVER_ART, Screen.SCREENSCRAPER, Screen.ACHIEVEMENTS, Screen.CHEATS, Screen.CHEAT_ADD, Screen.LICENSES,
     )
 
     /** ui-preview only: opens a page by its [Screen] name before the first frame. */
@@ -834,6 +834,7 @@ class SettingsActivity : ComponentActivity() {
             Screen.COVER_ART -> lookCoverArtRows()
             Screen.SCREENSCRAPER -> lookScreenScraperRows()
             Screen.ACHIEVEMENTS -> lookAchievementsRows(raUser, raState.offline)
+            Screen.LICENSES -> licenseParts.map { (title, _) -> groupTitle(title) }
             Screen.CHEATS, Screen.CHEAT_ADD -> cheatsPage().let { p ->
                 p.rows + listOfNotNull(
                     SettingRow(tk("ADD CODE"), null, enabled = p.ready) { cheatRemoveMode = false; screen = Screen.CHEAT_ADD },
@@ -860,6 +861,7 @@ class SettingsActivity : ComponentActivity() {
             Screen.SCREENSCRAPER -> "ScreenScraper"
             Screen.ACHIEVEMENTS -> "RetroAchievements"
             Screen.CHEATS, Screen.CHEAT_ADD -> tk("CHEATS")
+            Screen.LICENSES -> tk("LICENSES")
             else -> tk("SETTINGS")
         }
         val note = when (screen) {
@@ -874,6 +876,7 @@ class SettingsActivity : ComponentActivity() {
             Screen.HIDDEN -> tr("Games hidden from the library with HIDE in their menu. Tap one to show it in the library again.")
             Screen.COVER_ART -> tr("Library covers are fetched once per ROM and kept on-device — nothing is bundled in the app. RetroAchievements has box art for every game with a set, SteamGridDB icons for FireRed, Emerald and the supported hacks; box art wins where there are both. Each needs your own free key: tap GET KEY, copy it from that page, paste it below and tap SAVE. Long-press a game for REPLACE COVER to pick another.")
             Screen.SCREENSCRAPER -> tr("ScreenScraper.fr has box art, screenshots, title screens, logos, videos and each game's story. With your free account, Ropeaway fetches them once per game and keeps them on the device. Its box art comes first for library covers, and with two screens the launcher shows the game you're on, in full, on the other one.")
+            Screen.LICENSES -> tr("Ropeaway and the software it carries, each under its own license.")
             Screen.CHEATS, Screen.CHEAT_ADD -> tr("A cheat can break a save, so the save is backed up every time a game starts (RESTORE BACKUP in its library menu). Achievements pause while a cheat is on.")
             Screen.ACHIEVEMENTS -> tr("Earn RetroAchievements (retroachievements.org) as you play. Unlocks pop up on the second screen, and its CHEEVOS tab (under MORE there) lists the game's set. Only ROMs RetroAchievements knows by their exact hash have achievements. Softcore only for now. Your password isn't stored: the app keeps the login token RetroAchievements sends back.")
             else -> null
@@ -888,6 +891,9 @@ class SettingsActivity : ComponentActivity() {
             search = home,
             footer = note,
             columnTitles = if (screen == Screen.HOTKEYS) listOf(tr("Controller"), tr("Keyboard")) else null,
+            body = if (screen == Screen.LICENSES) { t, g ->
+                licenseParts.getOrNull(g)?.let { (title, paragraphs) -> com.pokedaisy.app.companion.ui.look.LookDocument(t, title, paragraphs) }
+            } else null,
         )
         lookForm?.let { LookFormCard(look, it, raSigningIn) }
         if (screen == Screen.CHEAT_ADD) LookCheatAdd(look)
@@ -2285,19 +2291,22 @@ class SettingsActivity : ComponentActivity() {
         return out
     }
 
+    /** The build's licenses.txt as (title, paragraphs) parts: NOTICE, then each component's text ("=== " starts one). */
+    private val licenseParts: List<Pair<String, List<String>>> by lazy {
+        val text = runCatching { assets.open("licenses.txt").use { it.readBytes().decodeToString() } }.getOrNull()
+            ?: "=== PokeDaisy\n\nGNU GPL v3 - https://github.com/lidor30/pokedaisy"
+        text.split(Regex("(?m)^=== ")).filter { it.isNotBlank() }.map { part ->
+            val title = part.substringBefore('\n').trim()
+            // Paragraphs reflowed: the license files are hard-wrapped at ~70 columns.
+            title to part.substringAfter('\n').trim().split(Regex("\n\\s*\n"))
+                .flatMap { p -> reflow(p) }.filter { it.isNotBlank() }
+        }
+    }
+
     /** LICENSES: the build's licenses.txt (NOTICE, then each component's text; "=== " starts a part). */
     @Composable
     private fun LicensesScreen(m: GbaTextMetrics, small: GbaTextMetrics) {
-        val parts = remember {
-            val text = runCatching { assets.open("licenses.txt").use { it.readBytes().decodeToString() } }.getOrNull()
-                ?: "=== PokeDaisy\n\nGNU GPL v3 - https://github.com/lidor30/pokedaisy"
-            text.split(Regex("(?m)^=== ")).filter { it.isNotBlank() }.map { part ->
-                val title = part.substringBefore('\n').trim()
-                // Paragraphs reflowed: the license files are hard-wrapped at ~70 columns.
-                title to part.substringAfter('\n').trim().split(Regex("\n\\s*\n"))
-                    .flatMap { p -> reflow(p) }.filter { it.isNotBlank() }
-            }
-        }
+        val parts = licenseParts
         Column(modifier = Modifier.fillMaxWidth()) {
             Hint(tr("Ropeaway and the software it carries, each under its own license."), m, small)
             OptionListWindow(m, Modifier.fillMaxWidth().weight(1f, fill = false)) {
