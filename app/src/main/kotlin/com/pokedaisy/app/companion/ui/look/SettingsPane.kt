@@ -494,6 +494,8 @@ class LookField(
     val value: String,
     val placeholder: String = "",
     val password: Boolean = false,
+    /** Lines the box shows (a cheat code: 3); 1 = one line that scrolls. */
+    val lines: Int = 1,
     val onChange: (String) -> Unit,
 )
 
@@ -583,7 +585,8 @@ private fun FormBox(t: LookTheme, f: LookField, modifier: Modifier) {
         if (f.value.isEmpty() && f.placeholder.isNotEmpty()) LookText(t, f.placeholder, 0.9f, color = c.muted, maxLines = 1)
         BasicTextField(
             f.value, f.onChange, modifier.fillMaxWidth(),
-            singleLine = true,
+            singleLine = f.lines <= 1,
+            minLines = f.lines.coerceAtLeast(1),
             interactionSource = source,
             textStyle = TextStyle(color = c.ink, fontFamily = t.font, fontSize = emSp(t, 0.9f * c.look.fontScale)),
             cursorBrush = SolidColor(c.accent),

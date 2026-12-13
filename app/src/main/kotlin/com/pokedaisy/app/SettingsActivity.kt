@@ -136,7 +136,7 @@ class SettingsActivity : ComponentActivity() {
     private val LOOK_SCREENS get() = setOf(
         Screen.HOME, Screen.SPEED, Screen.DISPLAY, Screen.FOLDERS, Screen.HOTKEYS, Screen.SHADERS, Screen.FIELD_HUD,
         Screen.QUICK_MENU, Screen.OVERLAYS, Screen.ROMS_FOLDERS, Screen.SAVES_FOLDER, Screen.BACKUPS, Screen.HIDDEN,
-        Screen.COVER_ART, Screen.SCREENSCRAPER, Screen.ACHIEVEMENTS,
+        Screen.COVER_ART, Screen.SCREENSCRAPER, Screen.ACHIEVEMENTS, Screen.CHEATS, Screen.CHEAT_ADD,
     )
 
     /** ui-preview only: opens a page by its [Screen] name before the first frame. */
@@ -834,6 +834,13 @@ class SettingsActivity : ComponentActivity() {
             Screen.COVER_ART -> lookCoverArtRows()
             Screen.SCREENSCRAPER -> lookScreenScraperRows()
             Screen.ACHIEVEMENTS -> lookAchievementsRows(raUser, raState.offline)
+            Screen.CHEATS, Screen.CHEAT_ADD -> cheatsPage().let { p ->
+                p.rows + listOfNotNull(
+                    SettingRow(tk("ADD CODE"), null, enabled = p.ready) { cheatRemoveMode = false; screen = Screen.CHEAT_ADD },
+                    SettingRow(tk("IMPORT FILE"), null, enabled = p.ready) { p.import() },
+                    if (cheatList.isNotEmpty()) SettingRow(if (cheatRemoveMode) tk("DONE") else tk("REMOVE"), null) { cheatRemoveMode = !cheatRemoveMode } else null,
+                )
+            }
             else -> homeRows()
         }
         val title = when (screen) {
@@ -852,6 +859,7 @@ class SettingsActivity : ComponentActivity() {
             Screen.COVER_ART -> tk("COVER ART")
             Screen.SCREENSCRAPER -> "ScreenScraper"
             Screen.ACHIEVEMENTS -> "RetroAchievements"
+            Screen.CHEATS, Screen.CHEAT_ADD -> tk("CHEATS")
             else -> tk("SETTINGS")
         }
         val note = when (screen) {
@@ -866,6 +874,7 @@ class SettingsActivity : ComponentActivity() {
             Screen.HIDDEN -> tr("Games hidden from the library with HIDE in their menu. Tap one to show it in the library again.")
             Screen.COVER_ART -> tr("Library covers are fetched once per ROM and kept on-device — nothing is bundled in the app. RetroAchievements has box art for every game with a set, SteamGridDB icons for FireRed, Emerald and the supported hacks; box art wins where there are both. Each needs your own free key: tap GET KEY, copy it from that page, paste it below and tap SAVE. Long-press a game for REPLACE COVER to pick another.")
             Screen.SCREENSCRAPER -> tr("ScreenScraper.fr has box art, screenshots, title screens, logos, videos and each game's story. With your free account, Ropeaway fetches them once per game and keeps them on the device. Its box art comes first for library covers, and with two screens the launcher shows the game you're on, in full, on the other one.")
+            Screen.CHEATS, Screen.CHEAT_ADD -> tr("A cheat can break a save, so the save is backed up every time a game starts (RESTORE BACKUP in its library menu). Achievements pause while a cheat is on.")
             Screen.ACHIEVEMENTS -> tr("Earn RetroAchievements (retroachievements.org) as you play. Unlocks pop up on the second screen, and its CHEEVOS tab (under MORE there) lists the game's set. Only ROMs RetroAchievements knows by their exact hash have achievements. Softcore only for now. Your password isn't stored: the app keeps the login token RetroAchievements sends back.")
             else -> null
         }
@@ -881,6 +890,7 @@ class SettingsActivity : ComponentActivity() {
             columnTitles = if (screen == Screen.HOTKEYS) listOf(tr("Controller"), tr("Keyboard")) else null,
         )
         lookForm?.let { LookFormCard(look, it, raSigningIn) }
+        if (screen == Screen.CHEAT_ADD) LookCheatAdd(look)
         // HOTKEYS' card: the keys pressed so far, CLEAR and CANCEL (KeyCapture takes every key meanwhile).
         capture.request?.takeIf { screen == Screen.HOTKEYS }?.let { r ->
             com.pokedaisy.app.companion.ui.look.LookKeyCapture(
@@ -929,6 +939,8 @@ class SettingsActivity : ComponentActivity() {
 
     /** ui-preview: a form open. */
     internal fun previewForm(name: String) { lookForm = LookFormKind.valueOf(name) }
+    /** ui-preview: CHEATS, or its ADD CODE card. */
+    internal fun previewCheats(add: Boolean) { screen = if (add) Screen.CHEAT_ADD else Screen.CHEATS }
 
     /** The status of a cover / media fetch as a row (its count line), only while one runs or after one ran. */
     private fun coverSyncRow(): SettingRow? =
@@ -2036,8 +2048,11 @@ class SettingsActivity : ComponentActivity() {
      * or off; REMOVE turns the taps into removes. The game loads them when it starts
      * (and live from the companion's SETTINGS > CHEATS).
      */
+    /** CHEATS' rows (switch, game, codes) and what its buttons need, shared by the pixel page and the look. */
+    private class CheatsPage(val rows: List<SettingRow>, val ready: Boolean, val import: () -> Unit)
+
     @Composable
-    private fun CheatsScreen(m: GbaTextMetrics, small: GbaTextMetrics) {
+    private fun cheatsPage(): CheatsPage {
         @Suppress("UNUSED_EXPRESSION") revision
         val games = remember { RomFolder.libraryRoms(this@SettingsActivity, prefs) }
         val rom = cheatRom ?: remember(games) { prefs.lastRomPath?.let(::File)?.takeIf { it.isFile } ?: games.firstOrNull() }
@@ -2077,6 +2092,14 @@ class SettingsActivity : ComponentActivity() {
                 }
             }
         }
+        return CheatsPage(rows, ready) { importFile.launch(arrayOf("*/*")) }
+    }
+
+    @Composable
+    private fun CheatsScreen(m: GbaTextMetrics, small: GbaTextMetrics) {
+        val page = cheatsPage()
+        val rows = page.rows
+        val ready = page.ready
         Column(Modifier.fillMaxSize()) {
             Hint(
                 tr("A cheat can break a save, so the save is backed up every time a game starts (RESTORE BACKUP in its library menu). Achievements pause while a cheat is on."),
@@ -2089,13 +2112,57 @@ class SettingsActivity : ComponentActivity() {
             // Under the list, like HIDDEN GAMES' SHOW ALL, so the cheats get its rows.
             Row(horizontalArrangement = Arrangement.spacedBy(m.u * 4)) {
                 OptionButton(tk("ADD CODE"), m, emphasis = true, enabled = ready, onClick = { cheatRemoveMode = false; screen = Screen.CHEAT_ADD })
-                OptionButton(tk("IMPORT FILE"), m, enabled = ready, onClick = { importFile.launch(arrayOf("*/*")) })
+                OptionButton(tk("IMPORT FILE"), m, enabled = ready, onClick = { page.import() })
                 Spacer(Modifier.weight(1f))
                 if (cheatList.isNotEmpty()) {
                     OptionButton(if (cheatRemoveMode) tk("DONE") else tk("REMOVE"), m, onClick = { cheatRemoveMode = !cheatRemoveMode })
                 }
             }
         }
+    }
+
+    /** ADD CODE in the look: a card with the name, the code (three lines), the type (not for DS) and ADD. */
+    @Composable
+    private fun LookCheatAdd(look: com.pokedaisy.app.companion.ui.look.RopeLook) {
+        var name by remember { mutableStateOf("") }
+        var code by remember { mutableStateOf("") }
+        var type by remember { mutableStateOf(CheatType.AUTO) }
+        var error by remember { mutableStateOf<String?>(null) }
+        com.pokedaisy.app.companion.ui.look.LookForm(
+            look, com.pokedaisy.app.companion.ui.theme.DarkMode.on, tk("ADD CODE"),
+            if (cheatDs) tr("Type or paste an Action Replay DS code, one line or many.")
+            else tr("Type or paste a GameShark, Action Replay or CodeBreaker code, one line or many. AUTO works out which it is; pick the type when a code doesn't take."),
+            listOf(
+                com.pokedaisy.app.companion.ui.look.LookField(tr("NAME"), name, tr("e.g. INFINITE MONEY")) { name = it; error = null },
+                com.pokedaisy.app.companion.ui.look.LookField(tr("CODE"), code, "XXXXXXXX YYYYYYYY", lines = 3) { code = it.uppercase(); error = null },
+            ),
+            confirm = tk("ADD"), confirmEnabled = code.isNotBlank(),
+            onConfirm = {
+                val lines = CheatCodes.normalize(code)
+                val label = name.trim().ifEmpty { tr("CHEAT {0}", cheatList.size + 1) }
+                val r = CheatCheck.check(Cheat(label, lines), type, ds = cheatDs)
+                val ok = r.cheat
+                if (ok == null) {
+                    error = when {
+                        r.bad.isEmpty() -> tr("That isn't a code.")
+                        cheatDs -> tr("{0} isn't an Action Replay DS line.", r.bad.joinToString(", "))
+                        type == CheatType.AUTO -> tr("mGBA can't read {0}.", r.bad.joinToString(", "))
+                        else -> tr("mGBA can't read {0} as a {1} code.", r.bad.joinToString(", "), tr(type.label))
+                    }
+                } else {
+                    saveCheats(cheatList + ok.copy(enabled = true))
+                    screen = Screen.CHEATS
+                }
+            },
+            onDismiss = { screen = Screen.CHEATS },
+            error = error,
+            extra = if (cheatDs) emptyList() else listOf(
+                "${com.pokedaisy.app.companion.ui.look.sentenceCase(tk("TYPE"))}: ${tr(type.label)}" to {
+                    val types = CheatType.entries
+                    selector = Selector(tk("TYPE"), types.map { it.label }, type.label) { l -> type = types.first { it.label == l }; error = null }
+                },
+            ),
+        )
     }
 
     /** IMPORT FILE: reads the picked file and adds its cheats (all OFF), saying what came in and what didn't. */

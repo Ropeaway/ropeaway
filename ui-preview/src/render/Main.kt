@@ -2181,6 +2181,9 @@ fun main(args: Array<String>) {
         Shot("rope-form-key", 1920, 1080, 2f, activity { Prefs(android.content.Context()).appTheme = 30; SettingsActivity().apply { previewScreen("COVER_ART"); previewForm("RA_KEY") } }),
         Shot("rope-form-signin-phone", 1080, 2400, 2.625f, activity { Prefs(android.content.Context()).appTheme = 32; SettingsActivity().apply { previewScreen("ACHIEVEMENTS"); previewForm("RA_SIGN_IN") } }),
         Shot("rope-form-ss-1280x800", 1280, 800, 2f, activity { Prefs(android.content.Context()).appTheme = 31; SettingsActivity().apply { previewScreen("SCREENSCRAPER"); previewForm("SS_SIGN_IN") } }),
+        Shot("rope-page-cheats", 1920, 1080, 2f, activity { Prefs(android.content.Context()).appTheme = 30; SettingsActivity().apply { previewCheats(false) } }),
+        Shot("rope-form-cheat-1280x800", 1280, 800, 2f, activity { Prefs(android.content.Context()).appTheme = 32; SettingsActivity().apply { previewCheats(true) } }),
+        Shot("rope-form-cheat-phone", 1080, 2400, 2.625f, activity { Prefs(android.content.Context()).appTheme = 31; SettingsActivity().apply { previewCheats(true) } }),
         Shot("rope-settings-picker", 1920, 1080, 2f, activity { Prefs(android.content.Context()).appTheme = 30; SettingsActivity() }) {
             onNodeWithText("Screen").performSemanticsAction(SemanticsActions.OnClick)
             onNodeWithText("Theme").performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
