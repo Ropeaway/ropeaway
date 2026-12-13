@@ -781,6 +781,8 @@ static bool state_key(struct jr *r, const char *k, void *user) {
     return s->zoomPct = (int)jr_number(r), true;
   if (!strcmp(k, "zoom_off"))
     return s->zoomOff = jr_number(r) > 0, true;
+  if (!strcmp(k, "wide_shown"))
+    return s->wideShown = jr_number(r) > 0, true;
   if (!strcmp(k, "screen_w"))
     return s->screenW = (int)jr_number(r), true;
   if (!strcmp(k, "screen_h"))
@@ -1250,6 +1252,16 @@ void pc_wide_layout(int ow, int oh, int room, struct pc_layout *out) {
     out->x = (ow - w) / 2;
     out->wing = out->x;
   }
+}
+
+void pc_full_layout(int ow, int oh, int bw, int bh, int room, bool wide, struct pc_layout *out) {
+  if (!wide) {
+    pc_layout_for(ow, oh, bw, bh, room, out);
+    return;
+  }
+  out->x = out->y = out->wing = out->bar = 0;
+  out->w = ow & ~1;
+  out->h = oh;
 }
 
 bool pc_undouble(const uint32_t *px, int pitch, int w, int h, uint32_t *out, bool always) {
