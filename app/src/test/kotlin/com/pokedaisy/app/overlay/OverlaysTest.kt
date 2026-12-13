@@ -127,7 +127,7 @@ class OverlaysTest {
 
     @Test
     fun builtInFrameKeepsAWholeScaleOnTheThor() {
-        val f = BuiltInFrames.render(BuiltInFrames.Style.DAISY, 1920, 1080, 240, 160)
+        val f = BuiltInFrames.render(BuiltInFrames.Style.STICKER, 1920, 1080, 240, 160)
         assertEquals(6, f.scale)
         assertEquals(320, f.w)
         assertEquals(180, f.h)
@@ -142,7 +142,7 @@ class OverlaysTest {
     fun builtInFrameFitsAGameBoyAndSmallScreens() {
         val gb = BuiltInFrames.render(BuiltInFrames.Style.BEZEL, 1920, 1080, 160, 144)
         assertEquals(7, gb.scale)
-        val small = BuiltInFrames.render(BuiltInFrames.Style.DAISY, 300, 200, 240, 160)
+        val small = BuiltInFrames.render(BuiltInFrames.Style.STICKER, 300, 200, 240, 160)
         assertEquals(1, small.scale)
         assertTrue(small.w >= 242 && small.h >= 162)
         for (style in BuiltInFrames.Style.entries) {
@@ -207,7 +207,7 @@ class OverlaysTest {
         assertEquals("GBA-4K", o.name)
         assertEquals(Viewport(0.25f, 0.203f, 0.5f, 0.5935f), o.layers.single().viewport)
         assertEquals(3840, o.layers.single().w)
-        assertEquals(listOf(OverlayChoice.None, OverlayChoice.BuiltIn(BuiltInFrames.Style.DAISY), OverlayChoice.BuiltIn(BuiltInFrames.Style.BEZEL), OverlayChoice.Imported("gba-4k")), OverlayChoice.all(store))
+        assertEquals(listOf(OverlayChoice.None, OverlayChoice.BuiltIn(BuiltInFrames.Style.STICKER), OverlayChoice.BuiltIn(BuiltInFrames.Style.BEZEL), OverlayChoice.Imported("gba-4k")), OverlayChoice.all(store))
     }
 
     @Test
@@ -275,6 +275,8 @@ class OverlaysTest {
             assertEquals(c, OverlayChoice.of(c.key))
         }
         assertEquals(OverlayChoice.None, OverlayChoice.of("builtin:GONE"))
+        // PokeDaisy's blue DAISY frame is gone: a saved pick wears STICKER.
+        assertEquals(OverlayChoice.BuiltIn(BuiltInFrames.Style.STICKER), OverlayChoice.of("builtin:DAISY"))
         assertEquals(OverlayChoice.None, OverlayChoice.of(null))
     }
 }
