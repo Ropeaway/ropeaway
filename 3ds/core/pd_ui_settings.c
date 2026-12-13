@@ -33,7 +33,7 @@ const char* pd_aspect_name(int aspect) {
 }
 
 static const char* const VIEW_NAMES[PD_COMPANION_VIEWS] = {
-    "BATTLE WINGS", "WINDOW", "SIDE PANEL", "WINGS", "GLASS DRAWER", "STEP BACK",
+    "BATTLE WINGS", "WINDOW", "SIDE PANEL", "WINGS", "GLASS DRAWER", "STEP BACK", "FULL SCREEN",
 };
 const char* pd_companion_view_name(int view) {
     return view >= 0 && view < PD_COMPANION_VIEWS ? VIEW_NAMES[view] : VIEW_NAMES[0];
