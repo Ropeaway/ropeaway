@@ -8,6 +8,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
 
 static char root[1100];
 static void put(const char *path, const void *data, size_t n) {
@@ -115,8 +116,9 @@ int main(int argc, char **argv) {
     struct native3ds_proc *proc = native3ds_start(child, NULL, true);
     assert(proc);
     char line[200], lines[4][200];
-    int n = 0, code = -2, st;
-    for (int spins = 0; spins < 2000000; spins++) {
+    int n = 0, code = -2, st = -1;
+    // Until it ends or 30 s pass: a count of spins ran out first on a slow (sanitizer) CI runner.
+    for (time_t until = time(NULL) + 30; time(NULL) < until;) {
       st = native3ds_poll(proc, line, sizeof line, &code);
       if (st == NATIVE3DS_LINE && n < 4)
         snprintf(lines[n++], sizeof lines[0], "%s", line);
