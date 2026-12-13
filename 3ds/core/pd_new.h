@@ -48,6 +48,8 @@ enum pd_new_feature {
     PD_NEW_LIBRARY_VIEW, // the desktop's SETTINGS > SCREEN > LIBRARY VIEW and SELECT on the game list       // the desktop's APP THEME rows STICKER, HANDHELD and NIGHT TRAIL (linux/app_theme.h)
     PD_NEW_HOTKEYS,     // SETTINGS > HOTKEYS by action: keys, combos, FF FASTER / SLOWER, ZOOM TOGGLE (linux/hotkeys.h)
     PD_NEW_FULL_SCREEN, // COMPANION VIEW > FULL SCREEN and its battle cards (linux/battle_cards.h)
+    PD_NEW_SETUP_DOCTOR, // the desktop's SETTINGS > APP > SETUP DOCTOR (linux/setup_doctor.h)
+    PD_NEW_FULLDEX,     // a game's OPTIONS > PLAYER: ROPEAWAY or FULLDEX (linux/fulldex.h)
     PD_NEW_DATA_PACKS,  // the desktop host's SETTINGS > APP > DATA PACKS (linux/datapack.h)
     PD_NEW_COUNT
 };

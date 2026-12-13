@@ -488,6 +488,13 @@ Every change, one line each (a pull request that changes what the fork adds upda
 <details>
 <summary>The full list</summary>
 
+- **`PLAYER: FULLDEX`** (desktop): a game's `OPTIONS` > `PLAYER` starts it in your own copy of
+  [FullDex](https://github.com/mamesj/fulldex) (native 3DS at 60 fps, its own one screen) instead of in Ropeaway. The
+  save is handed over before and taken back after, backed up both ways; FullDex is never bundled.
+- **`SETUP DOCTOR` on both apps** (`SETTINGS` > `APP`): one page that checks game folders and file access, where saves
+  go, free space, controllers, graphics, games the companion doesn't know yet, box art and updates, with a status dot
+  on each row and group, a fix where the app can make one, and `Copy report for Discord` (file names, folders and
+  SHA-1s only, home as `~`).
 - **`WHERE WAS I?` on Android**, as on the desktop: `SETTINGS` > `APP` > `RECAP ON START` (on at first) shows a card
   over the game after a break of an hour or more: place, play time, badges, party and the next boss.
 - **`WILD PIN` on Android** (`SETTINGS` > `GAMEPLAY`, English FireRed rev 1, LeafGreen, Emerald, Monomyth v1.0 /
@@ -777,10 +784,13 @@ Every change, one line each (a pull request that changes what the fork adds upda
   HeartGold / SoulSilver's party and dex front page show the touch screen alone, the bag and options the touch screen
   with the top screen's description or frame strip over it, and Platinum's dex both screens. After FullDex's
   one-screen view.
-- **3DS battle strip in `ONE SCREEN`** (desktop host): in Omega Ruby / Alpha Sapphire, while a battle menu waits, its
-  buttons (command menu, then the moves, Mega and back) are cut from the touch screen and laid along the bottom right of
-  the top screen, clear of the player's HP box; a click presses them. Found by colour dots on the touch screen, not game
-  memory. X / Y and the Gen 7 games come once their screens are measured.
+- **3DS battle strip in `ONE SCREEN`** (desktop host): in X / Y and Omega Ruby / Alpha Sapphire, while a battle menu
+  waits, its buttons (command menu, then the moves, Mega in ORAS, and back) are cut from the touch screen and laid along
+  the bottom right of the top screen, clear of the player's HP box; a click presses them. Found by colour dots on the
+  touch screen, not game memory. X / Y's Mega button comes once its screen is measured. Ultra Sun and Ultra Moon
+  take FullDex's one-screen battle buttons instead (ported from its Ultra Sun / Ultra Moon add-on): FIGHT beside
+  POKEMON over BAG with RUN under them, the moves stacked at the bottom right with Z-Power or Mega beside them, the
+  four targets in a 2 x 2 grid, the yes/no bars and a move's details, each cut out along its own outline.
 - **Low PP warning** on the desktop host: a move's PP turns orange at a quarter left (2 where the full PP isn't known)
   and red at 0, in the summary, the party's move list and the battle's moves.
 - **Level cap** on the desktop host: SETTINGS > GAMEPLAY > LEVEL CAP takes the next unbeaten leader's top level as the

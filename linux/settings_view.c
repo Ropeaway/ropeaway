@@ -66,6 +66,7 @@ void settings_view_case(char *s, bool words) {
 struct sv_row {
   bool group, muted, isNew, page, note; // note: a greyed line of its own (no label / value split)
   bool cols;                            // value and value2 are two columns (PD_MENU_COLUMN between them)
+  int dot; // SETUP DOCTOR's status dot: 0 none, 1 all right, 2 worth a look, 3 a problem, 4 just so (grey)
   char label[128], value[96], value2[96];
 };
 
@@ -73,13 +74,21 @@ static void row_parse(const char *s, struct sv_row *r, void (*cased)(char *, boo
   memset(r, 0, sizeof *r);
   if (*s == PD_MENU_GROUP[0]) {
     r->group = true;
-    snprintf(r->label, sizeof r->label, "%s", s + 1);
+    s++;
+    if (*s == PD_MENU_DOT_OK[0] || *s == PD_MENU_DOT_WARN[0] || *s == PD_MENU_DOT_BAD[0]) // the group's worst row
+      r->dot = *s == PD_MENU_DOT_OK[0] ? 1 : *s++ == PD_MENU_DOT_WARN[0] ? 2 : 3;
+    if (r->dot == 1)
+      s++;
+    snprintf(r->label, sizeof r->label, "%s", s);
   } else {
-    while (*s == PD_MENU_MUTED[0] || *s == PD_MENU_NEW[0]) {
+    while (*s == PD_MENU_MUTED[0] || *s == PD_MENU_NEW[0] || *s == PD_MENU_DOT_OK[0] || *s == PD_MENU_DOT_WARN[0] ||
+           *s == PD_MENU_DOT_BAD[0] || *s == PD_MENU_DOT_INFO[0]) {
       if (*s == PD_MENU_MUTED[0])
         r->muted = r->note = true;
-      else
+      else if (*s == PD_MENU_NEW[0])
         r->isNew = true;
+      else
+        r->dot = *s == PD_MENU_DOT_OK[0] ? 1 : *s == PD_MENU_DOT_WARN[0] ? 2 : *s == PD_MENU_DOT_BAD[0] ? 3 : 4;
       s++;
     }
     size_t n = 0;
@@ -254,6 +263,15 @@ static void columns_at(float em, float x, float w, float *c0, float *c1, float *
   *c0 = *c1 - 0.6f * em - *cw;
 }
 
+/* SETUP DOCTOR's status dot (1 all right, 2 worth a look, 3 a problem, 4 just so), D across, its top left at X, Y: the same
+ * three colours as the Android app's (SetupDoctor.kt). */
+static void status_dot(SDL_Renderer *r, const struct uk_look *l, float em, float x, float y, float d, int dot) {
+  static const uint32_t DOT[5] = {0, 0x3E9B5A, 0xD99A2B, 0xD2483F, 0x9A9A9A};
+  (void)l; // a thin dark ring whatever the look, as the Android app's StatusDot
+  uk_rrect(r, x - 0.09f * em, y - 0.09f * em, d + 0.18f * em, d + 0.18f * em, d / 2 + 0.09f * em, 0x000000, 140);
+  uk_rrect(r, x, y, d, d, d / 2, DOT[dot >= 0 && dot < 5 ? dot : 0], 255);
+}
+
 /* One settings row: label (with NEW), value and chevron at the right; or, with two columns, each value left-aligned
  * in its own. ON: the picked row. */
 static void draw_row(struct ukit *u, const struct uk_look *l, float em, float x, float y, float w, float h,
@@ -300,6 +318,11 @@ static void draw_row(struct ukit *u, const struct uk_look *l, float em, float x,
       vw = maxv;
     uk_text_alpha(u, l->face, false, vpx, rx - vw, y + (h - vpx * 1.15f) / 2, row->muted ? sub : ink,
                   row->muted ? 150 : 225, row->value, maxv);
+  }
+  if (row->dot) { // SETUP DOCTOR: the status dot before the label
+    float d = 0.78f * em;
+    status_dot(r, l, em, tx, y + (h - d) / 2, d, row->dot);
+    tx += d + 0.55f * em;
   }
   float lmax = rx - vw - 0.8f * em - tx;
   if (row->isNew)
@@ -373,12 +396,14 @@ void settings_view_draw(struct ukit *u, const struct uk_look *l, int ow, int oh,
     for (int k = start; k < total && k < start + shown; k++) {
       int g = leading ? (k == 0 ? -1 : groups[k - 1]) : groups[k];
       char name[128];
+      int gdot = 0; // SETUP DOCTOR: a group with something to look at says so at its right end
       if (g < 0)
         snprintf(name, sizeof name, "%s", title);
       else {
         struct sv_row gr;
         row_parse(m->items[g], &gr, v->cased);
         snprintf(name, sizeof name, "%s", gr.label);
+        gdot = gr.dot;
       }
       float rad = l->theme == APP_THEME_HANDHELD ? 0.3f * em : gh / 2;
       if (g == selGroup) {
@@ -388,6 +413,10 @@ void settings_view_draw(struct ukit *u, const struct uk_look *l, int ow, int oh,
       } else
         uk_text_alpha(u, l->face, true, gpx, x + 0.9f * em, gy + (gh - gpx * 1.15f) / 2, page_ink(l), 200, name,
                       gw - 1.8f * em);
+      if (gdot >= 2) {
+        float d = 0.62f * em;
+        status_dot(r, l, em, x + gw - 0.9f * em - d, gy + (gh - d) / 2, d, gdot);
+      }
       int to = first_pickable_after(m, g);
       if (to >= 0)
         hit(v, x, gy, gw, gh, SV_HIT_GROUP, to);

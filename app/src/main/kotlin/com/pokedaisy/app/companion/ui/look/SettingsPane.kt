@@ -89,6 +89,8 @@ fun LookSettings(
     body: (@Composable (t: LookTheme, group: Int) -> Unit)? = null,
     /** A card beside the rows (TOUCH CONTROLS: the live preview): on the right on a wide screen, above on a phone. */
     aside: (@Composable (t: LookTheme) -> Unit)? = null,
+    /** The group picked when the page opens (ui-preview's shots of a later group). */
+    initialGroup: Int = 0,
 ) {
     // Rows before the first group title (TOUCH CONTROLS' layout rows) make a group named after the page, so two panes
     // don't leave them out.
@@ -106,7 +108,7 @@ fun LookSettings(
         var query by rememberSaveable { mutableStateOf("") }
         var searching by rememberSaveable { mutableStateOf(false) }
         val groups = rows.indices.filter { rows[it].header }
-        var group by rememberSaveable(title) { mutableIntStateOf(0) }
+        var group by rememberSaveable(title) { mutableIntStateOf(initialGroup) }
         if (group >= groups.size) group = 0
         val two = groups.size >= 2 && query.isBlank()
         val shown: List<SettingRow> = when {
@@ -143,7 +145,7 @@ fun LookSettings(
                         if (two && phone) {
                             // A phone: the groups as a row of pills above the card.
                             LazyRow(horizontalArrangement = Arrangement.spacedBy(t.em * 0.3f)) {
-                                itemsIndexed(groups) { i, g -> GroupPill(t, label(rows[g]), i == group, Modifier) { group = i } }
+                                itemsIndexed(groups) { i, g -> GroupPill(t, label(rows[g]), i == group, Modifier, rows[g].labelIcon) { group = i } }
                             }
                             Spacer(Modifier.height(t.em * 0.6f))
                         }
@@ -155,7 +157,7 @@ fun LookSettings(
                             if (two && !phone) {
                                 val gw = (screenW * 0.3f).coerceIn(t.em * 11f, t.em * 17f)
                                 LazyColumn(Modifier.width(gw).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(t.em * 0.25f)) {
-                                    itemsIndexed(groups) { i, g -> GroupPill(t, label(rows[g]), i == group, Modifier.fillMaxWidth()) { group = i } }
+                                    itemsIndexed(groups) { i, g -> GroupPill(t, label(rows[g]), i == group, Modifier.fillMaxWidth(), rows[g].labelIcon) { group = i } }
                                 }
                                 Spacer(Modifier.width(t.em * 0.9f))
                             }
@@ -244,7 +246,7 @@ private fun BarPill(t: LookTheme, text: String, on: Boolean, onClick: () -> Unit
 }
 
 @Composable
-private fun GroupPill(t: LookTheme, text: String, on: Boolean, modifier: Modifier, onClick: () -> Unit) {
+private fun GroupPill(t: LookTheme, text: String, on: Boolean, modifier: Modifier, icon: (@Composable () -> Unit)? = null, onClick: () -> Unit) {
     val c = t.c
     val h = t.em * 2.05f
     val src = remember { MutableInteractionSource() }
@@ -263,7 +265,23 @@ private fun GroupPill(t: LookTheme, text: String, on: Boolean, modifier: Modifie
             .clickable(interactionSource = src, indication = null, onClick = onClick)
             .padding(horizontal = t.em * 0.9f),
         contentAlignment = Alignment.CenterStart,
-    ) { LookText(t, text, 0.92f, color = ink, bold = true, alpha = if (on) 1f else 0.8f) }
+    ) {
+        LookText(t, text, 0.92f, color = ink, bold = true, alpha = if (on) 1f else 0.8f)
+        // SETUP DOCTOR: a group with something to look at says so at its right end.
+        icon?.let { Box(Modifier.align(Alignment.CenterEnd).size(t.em * 0.8f)) { it() } }
+    }
+}
+
+/** SETUP DOCTOR's status dot (the colours SetupDoctor.dotColor gives, as the desktop draws them): a filled circle in
+ *  a thin dark ring, filling most of the box it is put in. */
+@Composable
+fun StatusDot(color: Color) {
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        Box(
+            Modifier.fillMaxSize(0.82f).clip(androidx.compose.foundation.shape.CircleShape).background(Color.Black.copy(alpha = 0.55f))
+                .padding(1.5.dp).clip(androidx.compose.foundation.shape.CircleShape).background(color),
+        )
+    }
 }
 
 @Composable

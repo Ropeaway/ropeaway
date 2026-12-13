@@ -195,6 +195,9 @@ object NewFeatures {
     /** SETTINGS > COMPANION VIEW > FULL SCREEN: the look's battle cards over a full-screen game (look/BattleCards.kt). */
     const val COMPANION_FULL_SCREEN = "companion_full_screen"
 
+    /** SETTINGS > APP > SETUP DOCTOR: checks, fixes and a report to paste for help (SetupDoctor), as the desktop's. */
+    const val SETUP_DOCTOR = "setup_doctor"
+
     /** SETTINGS > APP > DATA PACKS: signed game data downloaded for hacks the app doesn't know yet (data/DataPacks.kt). */
     const val DATA_PACKS = "data_packs"
 
@@ -214,6 +217,7 @@ object NewFeatures {
         QUICK_HATCH,
         SPOILER_FREE,
         HOTKEY_COMBOS,
+        SETUP_DOCTOR,
         DATA_PACKS,
     )
 
