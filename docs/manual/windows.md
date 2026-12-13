@@ -532,6 +532,8 @@ Press `X`, right click or hold a finger on a game for its options:
   "Save slots" below.
 - **`SAVE BACKUPS`** lists the game's save backups and puts one back: see
   "Save backups" below.
+- **`IMPORT SAVE`** brings in this game's save from another emulator: see
+  "Importing saves from other emulators" below.
 - **`TRADE SAVES`** (GBA games) moves Pokemon between this game's save and
   another's: see "Trading between saves" below.
 - **`LINK PLAY`** (GBA games) runs this game with up to three others, joined
@@ -935,6 +937,47 @@ take you back to the old save), so the next start is from the edited save. That
 point isn't deleted: it's kept in `DATA\states` with `.before-edit-` and the date
 added to its name.
 
+### Importing saves from other emulators
+
+Played a game in RetroArch, mGBA, DeSmuME, melonDS, NO$GBA, Azahar or Citra
+before? `SETTINGS` > `LIBRARY` > `IMPORT SAVES` looks for their saves and lists
+each one next to the game in your list it belongs to:
+
+- It looks in the usual places: RetroArch's `saves` folder (installed, Steam,
+  Flatpak or Snap), `Emulation\saves` (EmuDeck and the like), Azahar, Azahar
+  Plus, Lime3DS and Citra's folders, `saves` folders next to your game folders,
+  and the game folders themselves. `LOOK IN A FOLDER` adds any other folder.
+- A save matches a game by its file name: `Emerald.srm`, `Emerald.sav` and
+  `Emerald.gba.sav` all belong to `Emerald.gba`. 3DS saves match by the game's
+  title.
+- Each row says where the save came from and how it compares with the game's
+  own save: `NEW` (the game has none yet), `NEWER`, `OLDER`, `SAME` or
+  `CAN'T USE`, with the reason underneath. A GBA save that reads like Ruby,
+  Sapphire, FireRed, LeafGreen or Emerald's own also shows its play time and
+  party.
+- `IMPORT ALL NEW` brings in every save for a game that has none yet, in one go.
+  Games that already have a save are never changed by it: pick those one by one.
+
+A game's options (press `X`, right click or hold) have `IMPORT SAVE` too: it
+lists only that game's saves, and `PICK A FILE` takes any save file you choose.
+
+Saves are fixed on the way in, and the line under the list says what was done:
+
+- RetroArch's compressed saves are unpacked. (Saves compressed with its newer
+  method can't be read: turn off `Save File Compression` in RetroArch first.)
+- NO$GBA's header, the Action Replay header and DeSmuME's footer come off.
+- Odd sizes are evened out to the size the game uses: extra bytes after the save
+  go, a short one is filled out. A DS save is made the size of the game's own.
+  The clock data some emulators add after a GBA or Game Boy save is kept.
+- An empty save (never written by a game) and a file too small or too big for
+  the game are refused.
+
+Before anything is written, the game's own save is backed up (see "Save backups"
+above), and the new one is read back to check it. The game then starts from the
+imported save, not from where you left it. The other emulator's file is never
+changed. A 3DS game's whole save folder is copied in, and the old one is kept in
+`DATA\backups\3ds-import`.
+
 ### Trading between saves
 
 `TRADE SAVES` in a GBA game's options, or `SETTINGS` > `LIBRARY` > `TRADE
@@ -1227,7 +1270,7 @@ SWAP SCREENS jobs work only in DS games. Everything is kept in `DATA\settings.in
 The game list's `SETTINGS` (in the bar at its top, or `Y`) is in the app's groups: `SCREEN`
 (`APP THEME`, `VIEW`, `MY LOOK`, `COMPANION VIEW`, `DS LAYOUT`, `DS WING SIDE`, `TOUCH WINDOW`, `LAYOUT` and `DISPLAY OPTIONS`, which has
 `SHADER`, `COLORS`, `DIM COMPANION`, `FULLSCREEN`, `ORIENTATION` and
-`GAME TOUCH`), `LIBRARY` (`GAME FOLDERS`, `PATCH A ROM`, `TRADE SAVES`, `COLLECTION`, `SAVE BACKUPS`, `LINK PLAY`, `BOX ART DOWNLOAD`,
+`GAME TOUCH`), `LIBRARY` (`GAME FOLDERS`, `PATCH A ROM`, `IMPORT SAVES`, `TRADE SAVES`, `COLLECTION`, `SAVE BACKUPS`, `LINK PLAY`, `BOX ART DOWNLOAD`,
 `ART STYLE`, `STEAMGRIDDB KEY`, `BOX ART LOCATION`, `ADD ALL TO STEAM`), `CONTROLS` (`GAME BUTTONS`,
 `HOTKEYS`) and `APP` (`LANGUAGE`, `CHECK FOR UPDATES`, `RUN SETUP`, `VERSION`). The companion's
 `SETTINGS` has the same rows (see "Where the settings are" below).
