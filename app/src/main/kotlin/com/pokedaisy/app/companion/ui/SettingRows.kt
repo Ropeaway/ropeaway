@@ -163,6 +163,7 @@ val SETTING_KEYWORDS: Map<String, String> = mapOf(
     "CRASH REPORTS" to "crash report bug crashlytics privacy diagnostics send",
     "LICENSES" to "license legal open source credits notices about",
     "RUN SETUP" to "setup onboarding wizard first time welcome",
+    "SETUP DOCTOR" to "doctor check problem help report diagnose troubleshoot broken missing",
     "TAB BAR" to "tabs layout bar order",
     "BATTLE HINTS" to "suggestions recommendations best move tips",
     "BATTLE STYLE" to "battle screen look theme gen 4 gen 5 platinum black white buttons design",

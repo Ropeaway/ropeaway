@@ -84,6 +84,10 @@ The app shows every license below in full under Settings > LICENSES.
   zstd, xxHash, lodepng, inih, nihstro and others, each under its own license,
   which the Windows zip carries in licenses/azahar/). Its built-in console key
   blob is never built: only decrypted carts play.
+- FullDex (https://github.com/mamesj/fulldex), Copyright (C) mamesj, GNU GPL 3.0:
+  linux/n3ds/n3ds_usum.h ports the battle-screen reader, button outlines and
+  one-screen layout of its Ultra Sun / Ultra Moon add-on
+  (tools/pc/usum-addon/usumfix.c).
 - Shaders (app/src/main/kotlin/com/pokedaisy/app/ScreenShaders.kt): LCD and
   scanlines adapted from mGBA's, Copyright (C) 2017 Dominus Iniquitatis, MIT
   License (the full notice is in third_party/mgba/res/shaders/lcd.shader/lcd.fs);

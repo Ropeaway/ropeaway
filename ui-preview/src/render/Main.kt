@@ -2179,6 +2179,14 @@ fun main(args: Array<String>) {
             onNodeWithText("Controls").performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
             onNodeWithText("Hotkeys").performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
         },
+        // SETTINGS > APP > SETUP DOCTOR (SetupDoctor.kt): a setup with a problem, things to look at and fixes.
+        Shot("rope-doctor-sticker-1920x1080", 1920, 1080, 2f, activity { Prefs(android.content.Context()).appTheme = 30; SettingsActivity().apply { previewDoctor(DOCTOR_DEMO) } }),
+        Shot("rope-doctor-games-sticker-1920x1080", 1920, 1080, 2f, activity { Prefs(android.content.Context()).appTheme = 30; SettingsActivity().apply { previewDoctor(DOCTOR_DEMO, 1) } }),
+        Shot("rope-doctor-games-handheld-1920x1200", 1920, 1200, 2f, activity { Prefs(android.content.Context()).appTheme = 31; SettingsActivity().apply { previewDoctor(DOCTOR_DEMO, 1) } }),
+        Shot("rope-doctor-saves-night-1920x1200", 1920, 1200, 2f, activity { Prefs(android.content.Context()).appTheme = 32; SettingsActivity().apply { previewDoctor(DOCTOR_DEMO, 2) } }),
+        Shot("rope-doctor-games-sticker-1280x800", 1280, 800, 1.5f, activity { Prefs(android.content.Context()).appTheme = 30; SettingsActivity().apply { previewDoctor(DOCTOR_DEMO, 1) } }),
+        Shot("rope-doctor-phone", 1080, 2400, 2.625f, activity { Prefs(android.content.Context()).appTheme = 30; SettingsActivity().apply { previewDoctor(DOCTOR_DEMO, 1) } }),
+        Shot("rope-doctor-clear", 1920, 1080, 2f, activity { Prefs(android.content.Context()).appTheme = 30; SettingsActivity().apply { previewDoctor(DOCTOR_CLEAR) } }),
         Shot("rope-page-shaders", 1920, 1080, 2f, activity { Prefs(android.content.Context()).appTheme = 30; SettingsActivity().apply { previewScreen("SHADERS") } }),
         Shot("rope-page-overlay-1280x800", 1280, 800, 1f, activity { Prefs(android.content.Context()).appTheme = 31; SettingsActivity().apply { previewScreen("OVERLAYS") } }),
         Shot("rope-page-roms-folders", 1920, 1200, 2f, activity { Prefs(android.content.Context()).appTheme = 30; SettingsActivity().apply { previewScreen("ROMS_FOLDERS") } }),
@@ -3292,3 +3300,21 @@ fun DsBattlePreview(dsGame: GameKind, state: Int, card: com.pokedaisy.app.compan
         )
     }
 }
+
+/** SETUP DOCTOR's shots: a setup with a missing folder, a play-only hack and games without covers. */
+val DOCTOR_DEMO = com.pokedaisy.app.SetupDoctor.Facts(
+    folders = listOf(
+        com.pokedaisy.app.SetupDoctor.Folder("~/ROMs/GBA", true, true),
+        com.pokedaisy.app.SetupDoctor.Folder("/storage/SD card/ROMs", false, false),
+    ),
+    games = 42, gba = 30, gb = 5, ds = 7, fullySupported = 37, partly = 2,
+    playOnly = listOf(com.pokedaisy.app.SetupDoctor.Game("Sproutle Quest v2.gba", "~/ROMs/GBA")),
+    withoutCover = 6, coverKeySaved = true, savesWritable = true,
+    freeMb = 48_300, controllers = listOf("Xbox Wireless Controller"), glEs = "OpenGL ES 3.2",
+    screens = 2, fanGamesBuiltIn = true, version = "0.4.9", android = "Android 14 (AYN Thor)",
+    updateAvailable = null, raSignedIn = true,
+)
+val DOCTOR_CLEAR = DOCTOR_DEMO.copy(
+    folders = listOf(com.pokedaisy.app.SetupDoctor.Folder("~/ROMs/GBA", true, true)), playOnly = emptyList(),
+    withoutCover = 0, fullySupported = 40,
+)

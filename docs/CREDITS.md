@@ -72,7 +72,9 @@ code, so each counts as Lidor's design and work too:
 - PC fan games: RPG Maker XP and VX games through mkxp-z, with the companion beside them and controller support.
 - Screens and looks: shaders and xBRZ, bezels, backdrops, wing looks, screen fitting and layouts, DS layouts, touch
   pieces, the layout picker, DOCKED mode. `ONE SCREEN`'s battle strip and side-by-side spread follow the one-screen
-  view of [FullDex](https://github.com/mamesj/fulldex) by mamesj (GPL-3.0); the idea only, none of its code.
+  view of [FullDex](https://github.com/mamesj/fulldex) by mamesj (GPL-3.0); the idea only, none of its code. Ultra
+  Sun and Ultra Moon's `ONE SCREEN` battle buttons (`linux/n3ds/n3ds_usum.h`) are ported from FullDex's Ultra Sun /
+  Ultra Moon add-on (`tools/pc/usum-addon/usumfix.c`): its screen reader, button outlines and layout.
 - `PLAYER: FULLDEX` (`linux/fulldex.c`) starts the player's own [FullDex](https://github.com/mamesj/fulldex) by mamesj
   (GPL-3.0-or-later) as an outside player. Its lists of the games it plays and their save names, and its 3DS dump check,
   are rewritten from FullDex's `frontend/launcher.h`, `regional_profiles.h` and `n3ds.h`. Nothing of FullDex is bundled.
