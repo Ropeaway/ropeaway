@@ -752,6 +752,9 @@ fun TouchLayoutEditor(
     shot: ImageBitmap? = null,
     /** Draw the game's screen behind (SETTINGS); false = see-through, over the running game. */
     drawBackdrop: Boolean = false,
+    /** One of Ropeaway's looks: the bar, its questions and pick-list drawn in it (else the pixel windows). */
+    look: com.pokedaisy.app.companion.ui.look.RopeLook? = null,
+    dark: Boolean = false,
 ) {
     val portrait = stage.portrait
     val area = stage.area
@@ -871,6 +874,16 @@ fun TouchLayoutEditor(
             Modifier.align(Alignment.TopCenter).offset { IntOffset(0, barY) }.widthIn(max = 560.dp).padding(horizontal = 12.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
+            if (look != null) {
+                val sel = selected?.takeIf { s -> placed.item(s) != null }
+                com.pokedaisy.app.companion.ui.look.LookTouchEditBar(
+                    look, dark, portrait, snap, hidden.size,
+                    picked = sel?.let { it.label to ((layout.places[it]?.scale ?: 1f) * 100).roundToInt() },
+                    onDone = done, onSnap = { snap = !snap }, onHidden = { hiddenPicker = true }, onReset = { confirmReset = true },
+                    onSmaller = { sel?.let { resize(it, 1 / 1.1f) } }, onBigger = { sel?.let { resize(it, 1.1f) } },
+                    onHide = { sel?.let { b -> edit(b) { it.copy(hidden = true) } }; selected = null },
+                )
+            } else {
             OptionTitleWindow(
                 if (portrait) tr("EDIT LAYOUT: UPRIGHT") else tr("EDIT LAYOUT: SIDEWAYS"), m,
                 actions = { OptionButton(tk("DONE"), m, onClick = done, emphasis = true, sidePadding = 6) },
@@ -911,15 +924,31 @@ fun TouchLayoutEditor(
                     GbaText(tr("Drag to move. Tap to resize or hide."), OptionColors.titleText, OptionColors.titleShadow, small)
                 }
             }
+            }
         }
-        if (hiddenPicker) {
+        if (hiddenPicker && look != null) {
+            com.pokedaisy.app.companion.ui.look.LookPicker(
+                look, dark, tk("SHOW AGAIN"), hidden.map { tr(it.label) }, tr(hidden.first().label),
+                onPick = { name -> hidden.firstOrNull { tr(it.label) == name }?.let { b -> layout = TouchLayout(layout.places - b) }; hiddenPicker = false },
+                onDismiss = { hiddenPicker = false },
+            )
+        } else if (hiddenPicker) {
             OptionSelector(
                 tk("SHOW AGAIN"), hidden, hidden.first(), { tr(it.label) }, m,
                 onPick = { b -> layout = TouchLayout(layout.places - b); hiddenPicker = false },
                 onDismiss = { hiddenPicker = false },
             )
         }
-        if (confirmReset) {
+        if (confirmReset && look != null) {
+            com.pokedaisy.app.companion.ui.look.LookConfirm(
+                look, dark, tk("RESET LAYOUT?"),
+                if (portrait) tr("Every button goes back to where {0} puts it, upright.", tr(style.preset.label))
+                else tr("Every button goes back to where {0} puts it, sideways.", tr(style.preset.label)),
+                tk("RESET"),
+                onConfirm = { layout = TouchLayout(); selected = null; confirmReset = false },
+                onDismiss = { confirmReset = false },
+            )
+        } else if (confirmReset) {
             OptionConfirm(
                 tk("RESET LAYOUT?"),
                 if (portrait) tr("Every button goes back to where {0} puts it, upright.", tr(style.preset.label))

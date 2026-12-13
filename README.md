@@ -1059,6 +1059,8 @@ Every change, one line each (a pull request that changes what the fork adds upda
   `Party`, `Save state`, `Load state`, `Fast-forward` and `Back to games`, which asks first.
   `SETTINGS` is drawn in the look as on the desktop: the groups down the left, the picked group's settings on the right,
   `L` / `R` to jump a group (a row of group pills on a phone), and its pick-lists in the look too.
+  `GAME BUTTONS`, `ALSO LOOK IN` and `SAVE STATES` are look pages too: a tap on a game button waits for the button in the look's card, a state file is tapped to delete it.
+  Touch controls' `Edit layout` (drag a button to move it, `-` / `+` to size it, `Hide`, `Snap`, `Reset`) has its bar, questions and pick-list in the look too, in Settings and in a game.
   First time setup is drawn in the look too, as the desktop's `GET STARTED`: the step's title, a line saying which
   step it is, the choices in a card (the three looks as rows, not small pictures), `Back` and `Next` at the foot.
   Every step is, `GAME MEDIA` too (the ScreenScraper sign-in: username and password side by side, `Sign in`).
