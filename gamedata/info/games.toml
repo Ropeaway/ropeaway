@@ -1,7 +1,7 @@
 # Game info: what Home's card says about a game (its synopsis, region, tags), shipped inside both apps so it works
 # offline. scripts/gen_game_info.py turns this file into linux/game_info_gen.h and the Android app's GameInfoGen.kt.
-# Entries whose source reads "Ropeaway library research" come from the 2026-12 survey of community threads and
-# creator pages; swap in the creator page's link when you check one.
+# Every entry lists the pages its facts came from. A detail nobody could confirm is left blank, with a comment
+# above the entry saying which.
 #
 # One [[game]] per game. A game in the library is matched by its name as the list shows it, made plain: lower case,
 # letters and digits only, anything in brackets dropped, a leading "pokemon" dropped ("Pokémon Radical Red" ->
@@ -16,7 +16,7 @@
 #   system      "GB" | "GBC" | "GBA" | "NDS" | "3DS" | "Switch" | "PC", or a console the app doesn't play yet
 #               ("N64" | "GC" | "Wii"): entries for games a player may add later
 #   base        the game it's built on (romhacks), "" for an original
-#   region      where it's set
+#   region      where it's set ("" when it has no setting or nobody could confirm one)
 #   author      who made it ("" for an original)
 #   version     the newest version this entry describes ("" when it doesn't matter)
 #   status      "Complete" | "Beta" | "Demo"
