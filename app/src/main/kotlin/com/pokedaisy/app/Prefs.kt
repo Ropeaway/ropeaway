@@ -591,7 +591,7 @@ class Prefs(context: Context) {
         set(v) = p.edit().putBoolean("expand_zoom_on_text", v).apply()
 
     /** SCREEN > OVERLAY: the frame around the game, an [com.pokedaisy.app.overlay.OverlayChoice.key] - "" (none, the
-     * default), a built-in frame ("builtin:DAISY") or an imported overlay ("user:<its folder>"). */
+     * default), a built-in frame ("builtin:STICKER") or an imported overlay ("user:<its folder>"). */
     var overlay: String
         get() = p.getString("overlay", null) ?: ""
         set(v) = p.edit().putString("overlay", v).apply()

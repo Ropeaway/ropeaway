@@ -256,10 +256,10 @@ class Sprite(val rows: List<String>, val palette: Map<Char, Int>) {
 /**
  * The built-in overlays: frames of our own, in the app's pixel-art look, drawn at the game's own pixel size and
  * shown at a whole-number scale - one frame pixel is one game pixel, so they're as crisp as the game. Nothing of any
- * console's: no shell, no buttons, no logos but PokeDaisy's own mark.
+ * console's: no shell, no buttons, no logos.
  */
 object BuiltInFrames {
-    enum class Style { DAISY, BEZEL }
+    enum class Style { STICKER, BEZEL }
 
     /** Frame pixels kept around the game at the least, either side / above and below. */
     private const val MIN_SIDE = 8
@@ -281,16 +281,16 @@ object BuiltInFrames {
         // The screen's surround: as thick as the margins allow, at most 5.
         val b = (margin - 1).coerceIn(1, 5)
         when (style) {
-            Style.DAISY -> {
-                c.fill(0, 0, w, h, DAISY_BLUE)
-                // The website's dot grid, lined up on the screen's corner.
-                for (y in (gy % 6) - 3 until h step 6) for (x in (gx % 6) - 3 until w step 6) c.set(x, y, DAISY_DOT)
-                c.roundRect(gx - b + 1, gy - b + 1, gameW + 2 * b, gameH + 2 * b, b + 2, DAISY_SHADOW)
-                c.roundRect(gx - b, gy - b, gameW + 2 * b, gameH + 2 * b, b + 2, DAISY_OUTLINE)
-                c.roundRect(gx - b + 1, gy - b + 1, gameW + 2 * b - 2, gameH + 2 * b - 2, b + 1, DAISY_SURROUND)
-                c.fill(gx - b + 3, gy - b + 1, gameW + 2 * b - 6, 1, DAISY_SHINE)
-                if (b > 1) c.fill(gx - 1, gy - 1, gameW + 2, gameH + 2, DAISY_INNER)
-                logo?.let { c.stampInMargin(it, gx - b, h, DAISY_SHADOW) }
+            Style.STICKER -> {
+                // STICKER's sage ground with a soft dot grid, a cream card round the screen, a thick ink outline and a
+                // hard shadow down and right, as the look's own cards are.
+                c.fill(0, 0, w, h, STICKER_SAGE)
+                for (y in (gy % 6) - 3 until h step 6) for (x in (gx % 6) - 3 until w step 6) c.set(x, y, STICKER_DOT)
+                c.roundRect(gx - b + 2, gy - b + 2, gameW + 2 * b, gameH + 2 * b, b + 2, STICKER_INK)
+                c.roundRect(gx - b, gy - b, gameW + 2 * b, gameH + 2 * b, b + 2, STICKER_INK)
+                c.roundRect(gx - b + 1, gy - b + 1, gameW + 2 * b - 2, gameH + 2 * b - 2, b + 1, STICKER_CREAM)
+                if (b > 1) c.fill(gx - 1, gy - 1, gameW + 2, gameH + 2, STICKER_INK)
+                logo?.let { c.stampInMargin(it, gx - b, h, STICKER_INK) }
             }
             Style.BEZEL -> {
                 c.fill(0, 0, w, h, BEZEL_BG)
@@ -304,13 +304,10 @@ object BuiltInFrames {
         return Frame(c.px, w, h, s, Viewport(gx.toFloat() / w, gy.toFloat() / h, gameW.toFloat() / w, gameH.toFloat() / h))
     }
 
-    private const val DAISY_BLUE = 0xFF3396FF.toInt()
-    private const val DAISY_DOT = 0xFF5CADFF.toInt()
-    private const val DAISY_SHADOW = 0xFF2275D6.toInt()
-    private const val DAISY_OUTLINE = 0xFF141C26.toInt()
-    private const val DAISY_SURROUND = 0xFF2A3646.toInt()
-    private const val DAISY_SHINE = 0xFF46566B.toInt()
-    private const val DAISY_INNER = 0xFF0C1118.toInt()
+    private const val STICKER_SAGE = 0xFFD6E7CF.toInt()
+    private const val STICKER_DOT = 0xFFC4DABB.toInt()
+    private const val STICKER_INK = 0xFF2B3228.toInt()
+    private const val STICKER_CREAM = 0xFFF7F3E8.toInt()
     private const val BEZEL_BG = 0xFF16181C.toInt()
     private const val BEZEL_SURROUND = 0xFF24272D.toInt()
     private const val BEZEL_SHINE = 0xFF33373F.toInt()
@@ -571,6 +568,8 @@ sealed class OverlayChoice {
     companion object {
         fun of(key: String?): OverlayChoice = when {
             key.isNullOrEmpty() -> None
+            // "builtin:DAISY", PokeDaisy's blue frame (gone 2026-12-13), is STICKER now.
+            key == "builtin:DAISY" -> BuiltIn(BuiltInFrames.Style.STICKER)
             key.startsWith("builtin:") -> BuiltInFrames.Style.entries.firstOrNull { it.name == key.removePrefix("builtin:") }?.let(::BuiltIn) ?: None
             key.startsWith("user:") -> Imported(key.removePrefix("user:"))
             else -> None
