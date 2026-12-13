@@ -1062,7 +1062,7 @@ class LibraryActivity : ComponentActivity() {
                 LaunchedEffect(notes) { prefs.whatsNewSeen = notes.version }
                 com.pokedaisy.app.companion.ui.WhatsNewWindow(
                     notes, m, small,
-                    onReleasePage = { openUrl("${AppUpdater.RELEASES_PAGE}/tag/v${notes.version}") },
+                    onReleasePage = { openUrl("${AppUpdater.RELEASES_PAGE}/tag/${AppUpdater.TAG_PREFIX}${notes.version}") },
                     onClose = { whatsNew = null },
                 )
             }
@@ -2799,7 +2799,10 @@ class LibraryActivity : ComponentActivity() {
     private fun SetupHost(s: SetupState) {
         val m = rememberGbaTextMetrics()
         val small = rememberGbaTextMetrics(textScale = 1f)
-        BackHandler { setupBack(s) }
+        // While an update is on offer, BACK belongs to its window (LATER), not to setup.
+        BackHandler(enabled = updates.release == null) { setupBack(s) }
+        // The update offer shows during setup too: a fresh install of an old APK hears about the new one at once.
+        Box(Modifier.fillMaxSize()) {
         SetupScreen(
             s, m, small,
             onChooseRoms = { chooseFolder(s, SetupState.Step.ROMS) },
@@ -2811,7 +2814,7 @@ class LibraryActivity : ComponentActivity() {
                 prefs.steamGridDbApiKey = s.apiKey
                 prefs.raWebApiKey = s.raKey
                 s.keySaved = prefs.steamGridDbApiKey != null || prefs.raWebApiKey != null
-                if (s.keySaved) s.covers.start(this, prefs, replace = false)
+                if (s.keySaved) s.covers.start(this@LibraryActivity, prefs, replace = false)
             },
             onBack = { setupBack(s) },
             onScreenScraperSignIn = { s.ssLogin.signIn(prefs, { r -> runOnUiThread { r() } }) { startMediaSync(s.covers) } },
@@ -2835,6 +2838,8 @@ class LibraryActivity : ComponentActivity() {
             dark = com.pokedaisy.app.companion.ui.theme.DarkMode.on,
             logo = ropeLogo,
         )
+        UpdateDialog(updates, m, small)
+        }
     }
 
     /** BACK: the previous step; on the first, leaves setup as if skipped - back to
