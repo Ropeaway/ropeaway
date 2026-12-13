@@ -89,7 +89,12 @@ The app shows every license below in full under Settings > LICENSES.
   (third_party/zakuro/LICENSE; 3dsrecomp declares the same in its Cargo.toml).
   Built from their submodules with POCKET_ZAKURO into zakuro and 3dsrecomp beside
   the desktop host, which runs them as programs of their own (PLAYER: NATIVE 3DS,
-  linux/native3ds.c). Their Rust dependencies are under their own licenses.
+  linux/native3ds.c). Their Rust dependencies are under their own licenses, listed
+  with their texts in linux/native3ds/THIRD_PARTY.txt (the Windows zip's
+  licenses/native3ds-crates.txt; Symphonia's crates are MPL-2.0, source on
+  crates.io). Zig (https://ziglang.org, MIT) is not bundled: when a computer has no
+  C compiler, the host downloads it once, with the player's OK, checked against a
+  pinned SHA-256, for the build.
 - FullDex (https://github.com/mamesj/fulldex), Copyright (C) mamesj, GNU GPL 3.0:
   linux/n3ds/n3ds_usum.h ports the battle-screen reader, button outlines and
   one-screen layout of its Ultra Sun / Ultra Moon add-on

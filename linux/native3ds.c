@@ -59,6 +59,65 @@ void native3ds_library(const char *root, unsigned long long id, char *out, size_
 void native3ds_work(const char *root, unsigned long long id, char *out, size_t size) {
   snprintf(out, size, "%s/native3ds/build/%016llX", root, id);
 }
+static bool on_path(const char *name) {
+  const char *path = getenv("PATH");
+  if (!path)
+    return false;
+#ifdef _WIN32
+  const char sep = ';';
+#else
+  const char sep = ':';
+#endif
+  for (const char *s = path; *s;) {
+    const char *e = strchr(s, sep);
+    size_t n = e ? (size_t)(e - s) : strlen(s);
+    if (n && n < 1000) {
+      char f[1200];
+      snprintf(f, sizeof f, "%.*s/%s" EXE, (int)n, s, name);
+      if (pocket_exists(f) && !pocket_is_dir(f))
+        return true;
+    }
+    if (!e)
+      break;
+    s = e + 1;
+  }
+  return false;
+}
+bool native3ds_compiler_found(void) {
+  const char *cc = getenv("CC");
+  if (cc && *cc)
+    return true;
+  return on_path("gcc") || on_path("clang") || on_path("cc");
+}
+void native3ds_zig_dir(const char *root, char *out, size_t size) {
+  snprintf(out, size, "%s/native3ds/zig/zig-x86_64-windows-" NATIVE3DS_ZIG_VERSION, root);
+}
+bool native3ds_zig_found(const char *root, char *dir, size_t size) {
+  native3ds_zig_dir(root, dir, size);
+  char exe[1300];
+  snprintf(exe, sizeof exe, "%s/zig" EXE, dir);
+  return pocket_exists(exe);
+}
+bool native3ds_use_zig(const char *dir) {
+  const char *old = getenv("PATH");
+  size_t n = strlen(dir) + (old ? strlen(old) : 0) + 8;
+  char *path = malloc(n);
+  if (!path)
+    return false;
+#ifdef _WIN32
+  snprintf(path, n, "%s;%s", dir, old ? old : "");
+  for (char *c = path; *c && c < path + strlen(dir); c++)
+    if (*c == '/')
+      *c = '\\';
+  bool ok = _putenv_s("PATH", path) == 0 && _putenv_s("CC", "zig cc") == 0;
+#else
+  snprintf(path, n, "%s:%s", dir, old ? old : "");
+  bool ok = setenv("PATH", path, 1) == 0 && setenv("CC", "zig cc", 1) == 0;
+#endif
+  free(path);
+  return ok;
+}
+
 void native3ds_data(const char *root, char *out, size_t size) { snprintf(out, size, "%s/native3ds/zakuro", root); }
 void native3ds_save_path(const char *data, unsigned long long id, char *out, size_t size) {
   snprintf(out, size, "%s/user/savedata/%016llX/main", data, id);

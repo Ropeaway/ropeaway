@@ -31,15 +31,15 @@ jobs:
             mingw-w64-ucrt-x86_64-python
             mingw-w64-ucrt-x86_64-pkgconf
             mingw-w64-ucrt-x86_64-rust
-      - run: git config --global --add safe.directory "$(pwd)" && git submodule update --init third_party/rcheevos third_party/mgba third_party/melonds
+      - run: git config --global --add safe.directory "$(pwd)" && git submodule update --init third_party/rcheevos third_party/mgba third_party/melonds && git submodule update --init --checkout --depth 1 third_party/zakuro third_party/3dsrecomp
       - name: Build the host and its tests
         run: |
-          cmake -S linux -B linux/build-win -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_LTO=OFF -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -DPOCKET_MELONDS=ON
+          cmake -S linux -B linux/build-win -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_LTO=OFF -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -DPOCKET_MELONDS=ON -DPOCKET_ZAKURO=ON
           cmake --build linux/build-win
       - name: Test
         run: ctest --test-dir linux/build-win --output-on-failure
       - name: Package the portable zip
-        run: python linux/windows/package.py --melonds linux/build-win/pokedaisy.exe "$RUNNER_TEMP/windows-artifacts"
+        run: python linux/windows/package.py --melonds --native3ds linux/build-win/pokedaisy.exe "$RUNNER_TEMP/windows-artifacts"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: pokedaisy-windows-x86_64

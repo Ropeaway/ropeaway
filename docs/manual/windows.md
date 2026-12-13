@@ -2101,8 +2101,9 @@ To set it up for a game:
 
 The first time you press `PLAY`, Ropeaway asks before it builds the game. The build takes 10 to 20 minutes and needs
 about 1.5 GB of free space while it runs, which is freed again at the end. A screen shows how far it has got, and
-`B` stops it. The build needs a C compiler on your computer: `gcc` from MinGW-w64 (MSYS2 or WinLibs) or `clang`. If
-it fails, its last line is shown, and the whole output is in `DATA\native3ds\build.log`. The built game is kept in
+`B` stops it. The build needs a C compiler. If your computer already has `gcc` or `clang`, that one is used. If not,
+Ropeaway offers to download Zig (a free compiler, about 90 MB) once from ziglang.org, checks it, and keeps it in
+`DATA\native3ds\zig`. If the build fails, its last line is shown, and the whole output is in `DATA\native3ds\build.log`. The built game is kept in
 `DATA\native3ds\recompiled`, so it's only built once.
 
 What happens when you press `PLAY` after that:

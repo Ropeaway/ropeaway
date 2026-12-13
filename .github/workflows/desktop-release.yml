@@ -155,13 +155,15 @@ jobs:
           git config --global --add safe.directory "$(pwd)"
           git submodule update --init third_party/rcheevos third_party/mgba third_party/melonds
           git submodule update --init --recursive --checkout --depth 1 third_party/azahar
+          # PLAYER: NATIVE 3DS (POCKET_ZAKURO): Zakuro and 3dsrecomp, built by cargo.
+          git submodule update --init --checkout --depth 1 third_party/zakuro third_party/3dsrecomp
       - name: Build and test
         run: |
-          cmake -S linux -B linux/build-win -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_LTO=OFF -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -DPOCKET_MELONDS=ON -DPOCKET_AZAHAR=ON -DPOCKET_VERSION=${{ needs.plan.outputs.version }} -DPOCKET_DISCORD_APP_ID=${{ vars.POCKET_DISCORD_APP_ID }} -DPOCKET_LEGACY_LINE=${{ inputs.bridge && 'ON' || 'OFF' }}
+          cmake -S linux -B linux/build-win -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_LTO=OFF -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -DPOCKET_MELONDS=ON -DPOCKET_AZAHAR=ON -DPOCKET_ZAKURO=${{ inputs.bridge && 'OFF' || 'ON' }} -DPOCKET_VERSION=${{ needs.plan.outputs.version }} -DPOCKET_DISCORD_APP_ID=${{ vars.POCKET_DISCORD_APP_ID }} -DPOCKET_LEGACY_LINE=${{ inputs.bridge && 'ON' || 'OFF' }}
           cmake --build linux/build-win
           ctest --test-dir linux/build-win --output-on-failure
       - name: Package
-        run: python linux/windows/package.py --melonds --version ${{ needs.plan.outputs.version }} ${{ inputs.bridge && '--legacy --updater-copy' || '' }} linux/build-win/pokedaisy.exe "$RUNNER_TEMP/out"
+        run: python linux/windows/package.py --melonds --version ${{ needs.plan.outputs.version }} ${{ inputs.bridge && '--legacy --updater-copy' || '--native3ds' }} linux/build-win/pokedaisy.exe "$RUNNER_TEMP/out"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: windows
