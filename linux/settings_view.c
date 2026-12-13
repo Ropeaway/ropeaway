@@ -395,18 +395,19 @@ void settings_view_draw(struct ukit *u, const struct uk_look *l, int ow, int oh,
     }
     paneX = x + gw + gap;
     paneW = w - gw - gap;
-  } else if (w > 46 * em) { // one pane: not wider than reads well
+  } else if (!v->bare && w > 46 * em) { // one pane: not wider than reads well
     paneW = 46 * em;
     paneX = x + (w - paneW) / 2;
   }
   // The right pane: a card of rows.
   float cardY = y, cardH = bottom - y - 0.2f * em;
-  if (!two && m->count * rowH + 1.4f * em < cardH) // a short page (GET STARTED's): the card hugs its rows
+  if (!two && !v->bare && m->count * rowH + 1.4f * em < cardH) // a short page (GET STARTED's): the card hugs its rows
     cardH = m->count * rowH + 1.4f * em;
   uint32_t cardFill = l->panel ? l->panel : l->card;
   uk_card(r, l, em, paneX, cardY, paneW, cardH, l->radius * em, cardFill, !l->panel);
   float ix = paneX + 0.7f * em, iw = paneW - 1.4f * em, iy = cardY + 0.7f * em;
-  int from = 0, to = m->count;
+  v->body = (SDL_FRect){ix, iy, iw, cardH - 1.4f * em};
+  int from = 0, to = v->bare ? 0 : m->count;
   if (two) {
     from = selGroup + 1;
     to = from;
