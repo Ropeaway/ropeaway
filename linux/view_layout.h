@@ -17,6 +17,7 @@ enum pocket_view {
   POCKET_VIEW_WINGS,        // party left, map or battle right, all the time
   POCKET_VIEW_GLASS_DRAWER, // the companion slides up over the bottom 46%, see-through
   POCKET_VIEW_STEP_BACK,    // open: the game two whole scales smaller, the companion around it
+  POCKET_VIEW_FULL_SCREEN,  // the game always full screen; a battle gets the look's cards (battle_cards.c) over it
   POCKET_VIEWS,
 };
 
@@ -33,6 +34,7 @@ struct view_state {
   bool panelLocked;     // SIDE PANEL: the panel stays beside the game
   int wingRoom;         // WING ROOM: VIEW_WING_ROOM_* (0, GAME FIRST, is the old layout)
   bool stretch;         // STRETCH: the game may lose its shape by up to VIEW_STRETCH_PERCENT to fill its room
+  bool cardsHidden;     // FULL SCREEN: R3 put the battle cards away
 };
 
 struct view_layout {
@@ -46,6 +48,7 @@ struct view_layout {
   struct view_rect companion;       // the full companion (w = 0: closed)
   bool companionGlass;              // drawn see-through (GLASS DRAWER)
   bool companionSlides;             // enters from the right (SIDE PANEL) or the bottom (GLASS DRAWER)
+  bool cards;                       // FULL SCREEN: the battle cards show
 };
 
 /* The share of the screen's width each wing keeps at least (BATTLE WINGS, WINGS). */

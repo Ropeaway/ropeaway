@@ -254,6 +254,7 @@ enum pd_companion_view {
     PD_VIEW_WINGS,        // the party left, the map or battle right, all the time
     PD_VIEW_GLASS_DRAWER, // a see-through sheet over the bottom of the screen
     PD_VIEW_STEP_BACK,    // the game two sizes smaller with the companion round it
+    PD_VIEW_FULL_SCREEN,  // the game full screen, a battle's cards in the look over its edges
     PD_COMPANION_VIEWS,
 };
 const char* pd_companion_view_name(int view);

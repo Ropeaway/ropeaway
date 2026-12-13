@@ -159,6 +159,13 @@ void view_layout(int view, const struct view_state *s, struct view_layout *out) 
       wings_around(out, sw, sh);
     }
     break;
+  case POCKET_VIEW_FULL_SCREEN:
+    // The game never moves; a battle's cards come up over its edges (or in the side bars), the companion as a window.
+    full(out, s);
+    out->cards = s->battle && !s->companionOpen && !s->cardsHidden;
+    if (s->companionOpen)
+      window_over(out, s);
+    break;
   }
 }
 

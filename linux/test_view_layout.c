@@ -1,7 +1,9 @@
 /* COMPANION VIEW layouts on the handhelds' screens. GPL-3.0, see ../NOTICE. */
+#include "battle_cards.h"
 #include "view_layout.h"
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 
 static int failures;
 #define CHECK(c)                                                                                                       \
@@ -13,9 +15,11 @@ static int failures;
   } while (0)
 
 static struct view_state gba(int w, int h) {
-  struct view_state s = {w, h, 240, 160, false, false, false, VIEW_WING_ROOM_GAME_FIRST, false};
+  struct view_state s = {w, h, 240, 160, false, false, false, VIEW_WING_ROOM_GAME_FIRST, false, false};
   return s;
 }
+
+static bool view_has_side(const struct view_layout *l) { return l->left.w || l->right.w || l->top.w || l->bottom.w; }
 
 static bool inside(struct view_rect r, int w, int h) {
   return r.x >= 0 && r.y >= 0 && r.x + r.w <= w && r.y + r.h <= h;
@@ -137,6 +141,44 @@ static void animation(void) {
 }
 
 int main(void) {
+  // FULL SCREEN: the game never moves for a battle; the cards come up with it, go with the companion or R3, and
+  // stay on the screen and clear of the game's middle at 16:9, 16:10 and the Deck, GBA and Game Boy alike.
+  {
+    static const int sizes[][2] = {{1920, 1080}, {1280, 720}, {1920, 1200}, {1280, 800}, {2560, 1600}};
+    static const int frames[][2] = {{240, 160}, {160, 144}};
+    for (int i = 0; i < 5; i++)
+      for (int f = 0; f < 2; f++) {
+        struct view_state s = gba(sizes[i][0], sizes[i][1]);
+        s.frameW = frames[f][0];
+        s.frameH = frames[f][1];
+        struct view_layout walk, fight;
+        view_layout(POCKET_VIEW_FULL_SCREEN, &s, &walk);
+        s.battle = true;
+        view_layout(POCKET_VIEW_FULL_SCREEN, &s, &fight);
+        CHECK(!walk.cards && fight.cards);
+        CHECK(!memcmp(&walk.game, &fight.game, sizeof walk.game));
+        CHECK(!view_has_side(&fight));
+        struct battle_cards_place p;
+        battle_cards_place(s.screenW, s.screenH, fight.game, &p);
+        CHECK(p.w >= 8 * p.em);
+        CHECK(p.x[0] >= 0 && p.x[1] + p.w <= s.screenW && p.x[0] + p.w <= p.x[1]);
+        CHECK(p.y >= 0 && p.y + 7 * p.em <= s.screenH);
+        // Never over the game's middle third.
+        CHECK(p.x[0] + p.w <= fight.game.x + fight.game.w / 3.f);
+        CHECK(p.x[1] >= fight.game.x + fight.game.w * 2 / 3.f);
+        if (p.side)
+          CHECK(p.x[0] + p.w <= fight.game.x && p.x[1] >= fight.game.x + fight.game.w);
+        s.cardsHidden = true;
+        view_layout(POCKET_VIEW_FULL_SCREEN, &s, &fight);
+        CHECK(!fight.cards);
+        s.cardsHidden = false;
+        s.companionOpen = true;
+        view_layout(POCKET_VIEW_FULL_SCREEN, &s, &fight);
+        CHECK(!fight.cards && fight.companion.w > 0 && fight.dim);
+      }
+    CHECK(!strcmp(battle_cards_word(200), "Strong") && !strcmp(battle_cards_word(50), "Weak"));
+    CHECK(!strcmp(battle_cards_word(0), "No effect") && !*battle_cards_word(100) && !*battle_cards_word(-1));
+  }
   // WING ROOM: BALANCED keeps GBA 6x with 240 px wings on 1080p and 1200p, WINGS FIRST gives the wings 320+.
   {
     static const int sizes[][3] = {{1920, 1080, 6}, {1920, 1200, 6}, {2560, 1600, 8}};
