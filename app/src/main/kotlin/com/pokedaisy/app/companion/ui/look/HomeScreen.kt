@@ -156,6 +156,8 @@ fun HomeScreen(look: RopeLook, dark: Boolean, model: HomeModel, actions: HomeAct
                         contentPadding = PaddingValues(start = pad, end = pad, top = t.em * 0.9f, bottom = t.em * 1.4f),
                         verticalArrangement = Arrangement.spacedBy(t.em * 0.9f),
                     ) {
+                        // The categories ("All 28", "GBA 12"...) over the hero: the shelves show the one picked.
+                        if (model.tabs.size > 1) item(key = "tabs") { TabRow(t, model, actions) }
                         val hero = model.hero
                         if (hero != null && hero.game in model.games.indices)
                             item(key = "hero") { HeroCard(t, model.games[hero.game], hero, actions, phone || upright, compact = phone) }

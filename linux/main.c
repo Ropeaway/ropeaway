@@ -17814,9 +17814,9 @@ static void home_case(char *s, bool words) {
 }
 /* LIB's games as HOME's shelves: KEEP PLAYING (the last played first), FAVORITES, then one per console. */
 static void home_build(struct home_state *h, struct library *l) {
-  static const char *const CONSOLE[] = {"GBA", "GBC", "GB", "NDS", "PC", "3DS"};
+  static const char *const CONSOLE[] = {"GBA", "GBC", "GB", "NDS", "RPG", "3DS"};
   static const char *const CONSOLE_NAME[] = {"Game Boy Advance", "Game Boy Color", "Game Boy", "Nintendo DS",
-                                             "PC fan games", "Nintendo 3DS"};
+                                             "RPG fan games", "Nintendo 3DS"};
   static const int ORDER[] = {BOXART_GBA, BOXART_NDS, BOXART_N3DS, BOXART_GBC, BOXART_GB, BOXART_PC};
   static const uint32_t COLORS[][2] = {{0x2F7A55, 0x7FE0A8}, {0xA07A1F, 0xF2D06B}, {0x7A2F6A, 0xE08AD0},
                                        {0x4B5A73, 0xC8D6EA}, {0x2F4F7A, 0x8AB8E8}, {0x6A3A2A, 0xE09A6B}};
@@ -17833,7 +17833,7 @@ static void home_build(struct home_state *h, struct library *l) {
   SDL_Texture *logo = m->logo;
   memset(m, 0, sizeof *m);
   m->view = view, m->logo = logo, m->art = home_art, m->hero = -1;
-  m->hint = "A Play · X Options · Y Settings · Start Search · Select View · B Back";
+  m->hint = "A Play · X Options · LB / RB Category · Y Settings · Start Search · Select View · B Back";
   h->builtFrom = l->items, h->builtCount = l->count, h->heroRead = -1;
   if (!h->games)
     return;
