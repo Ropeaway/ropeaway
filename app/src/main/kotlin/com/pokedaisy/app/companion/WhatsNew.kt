@@ -37,7 +37,7 @@ object WhatsNew {
 
     /** Newest first. */
     val RELEASES: List<Notes> by lazy {
-        listOf(NOTES_ROPEAWAY_0_4_7, NOTES_ROPEAWAY_0_4_6, NOTES_ROPEAWAY_0_4_5, NOTES_ROPEAWAY_0_4_4, NOTES_ROPEAWAY_0_4_3, NOTES_ROPEAWAY_0_4_2, NOTES_ROPEAWAY_0_4_1, NOTES_ROPEAWAY_0_4_0, NOTES_ROPEAWAY_0_1_0, hotfix("1.5.0.1", NOTES_1_5_0, "1.5.0.1 HOTFIX: turning a Samsung Galaxy sideways no longer closes the game.")) +
+        listOf(NOTES_ROPEAWAY_0_4_8, NOTES_ROPEAWAY_0_4_7, NOTES_ROPEAWAY_0_4_6, NOTES_ROPEAWAY_0_4_5, NOTES_ROPEAWAY_0_4_4, NOTES_ROPEAWAY_0_4_3, NOTES_ROPEAWAY_0_4_2, NOTES_ROPEAWAY_0_4_1, NOTES_ROPEAWAY_0_4_0, NOTES_ROPEAWAY_0_1_0, hotfix("1.5.0.1", NOTES_1_5_0, "1.5.0.1 HOTFIX: turning a Samsung Galaxy sideways no longer closes the game.")) +
             OLDER
     }
 
@@ -157,6 +157,19 @@ object WhatsNew {
                     "Full screen for DS: the foe's card sits at the end of the battle strip, and the move buttons show Strong, Weak or No effect.",
                     "Touch screen peek: R3 shows the DS touch screen with a pointer you move with the D-pad. A taps, B closes.",
                     "Hide cards: a new HIDE CARDS hotkey (Select + L3) puts the battle cards away. In DS games L3 opens the quick menu.",
+                ),
+            ),
+        ),
+    )
+
+    /** 0.4.8: the same version as the Windows and Linux program (one release, release-all.yml). */
+    private val NOTES_ROPEAWAY_0_4_8 = Notes(
+        "0.4.8",
+        listOf(
+            Section(
+                NEW,
+                listOf(
+                    "Same number: this version brings PC fan game fixes and Full screen to the Windows program. The app keeps step with its version.",
                 ),
             ),
         ),
