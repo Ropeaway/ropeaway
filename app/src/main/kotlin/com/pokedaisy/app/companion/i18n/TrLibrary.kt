@@ -449,4 +449,8 @@ internal val trLibrary: Map<String, Tr> = mapOf(
     "IN PLAY" to Tr(ja = "プレイちゅう", fr = "EN JEU", de = "IM SPIEL", it = "IN GIOCO", es = "EN JUEGO", br = "EM JOGO", pt = "EM JOGO", ko = "플레이 중"),
     "TRAINER {0}" to Tr(ja = "トレーナー {0}", fr = "DRESSEUR {0}", de = "TRAINER {0}", it = "ALLENATORE {0}", es = "ENTRENADOR {0}", br = "TREINADOR {0}", pt = "TREINADOR {0}", ko = "트레이너 {0}"),
     "Slot {0} is in play" to Tr(ja = "スロット{0}で プレイちゅう", fr = "L'emplacement {0} est en jeu", de = "Spielstand {0} ist aktiv", it = "Lo slot {0} è in gioco", es = "La ranura {0} está en juego", br = "O espaço {0} está em jogo", pt = "A ranhura {0} está em jogo", ko = "슬롯 {0}로 플레이 중"),
+    "Battle cards hidden" to Tr(ja = "バトルカードを かくしました", fr = "Cartes de combat masquées", de = "Kampfkarten ausgeblendet", it = "Schede di lotta nascoste", es = "Tarjetas de combate ocultas", br = "Cartões de batalha ocultos", pt = "Cartões de batalha ocultos", ko = "배틀 카드 숨김"),
+    "Battle cards shown" to Tr(ja = "バトルカードを だしました", fr = "Cartes de combat affichées", de = "Kampfkarten eingeblendet", it = "Schede di lotta mostrate", es = "Tarjetas de combate visibles", br = "Cartões de batalha visíveis", pt = "Cartões de batalha visíveis", ko = "배틀 카드 표시"),
+    "Cards hidden" to Tr(ja = "カードを かくしました", fr = "Cartes masquées", de = "Karten ausgeblendet", it = "Schede nascoste", es = "Tarjetas ocultas", br = "Cartões ocultos", pt = "Cartões ocultos", ko = "카드 숨김"),
+    "Cards shown" to Tr(ja = "カードを だしました", fr = "Cartes affichées", de = "Karten eingeblendet", it = "Schede mostrate", es = "Tarjetas visibles", br = "Cartões visíveis", pt = "Cartões visíveis", ko = "카드 표시"),
 )

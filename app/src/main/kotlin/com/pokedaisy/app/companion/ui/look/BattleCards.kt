@@ -145,6 +145,19 @@ fun LookBattleCards(
     }
 }
 
+/**
+ * A DS battle in FULL SCREEN: the foe's card in the battle strip's message room (the strip's left end, as the desktop's
+ * battle_cards_draw_ds puts it), as large as that room lets it be; the strip's move cards carry the tags themselves.
+ */
+@Composable
+fun LookFoeCardFit(look: RopeLook, dark: Boolean, info: BattleCardInfo, modifier: Modifier = Modifier) {
+    BoxWithConstraints(modifier, contentAlignment = Alignment.CenterStart) {
+        val em = minOf(maxHeight.value / 6.2f, maxWidth.value / 8.5f).coerceAtLeast(6f)
+        val t = LookTheme(lookColors(look, dark), rememberLookFont(look), em.dp)
+        FoeCard(t, info, false, Modifier.width(minOf(maxWidth.value, em * 9.5f).dp))
+    }
+}
+
 @Composable
 private fun rememberLookFont(look: RopeLook) = androidx.compose.ui.platform.LocalContext.current.let { ctx ->
     remember(look) { lookFont(ctx, look) }
