@@ -2172,6 +2172,15 @@ fun main(args: Array<String>) {
         Shot("rope-page-quick-menu", 1920, 1080, 2f, activity { Prefs(android.content.Context()).appTheme = 30; SettingsActivity().apply { previewScreen("QUICK_MENU") } }),
         Shot("rope-page-hud-2560x1600", 2560, 1600, 2f, activity { Prefs(android.content.Context()).appTheme = 30; SettingsActivity().apply { previewScreen("FIELD_HUD") } }),
         Shot("rope-page-confirm", 1920, 1080, 2f, activity { Prefs(android.content.Context()).appTheme = 30; SettingsActivity().apply { previewScreen("OVERLAYS"); previewRemoveAllOverlays() } }),
+        Shot("rope-page-slider", 1920, 1080, 2f, activity { Prefs(android.content.Context()).appTheme = 31; SettingsActivity().apply { previewGameVolume() } }),
+        Shot("rope-page-slider-phone", 1080, 2400, 2.625f, activity { Prefs(android.content.Context()).appTheme = 32; SettingsActivity().apply { previewGameVolume() } }),
+        Shot("rope-page-hidden", 1920, 1080, 2f, activity { Prefs(android.content.Context()).appTheme = 30; SettingsActivity().apply { previewScreen("HIDDEN") } }),
+        Shot("rope-page-cover-art-1280x800", 1280, 800, 2f, activity { Prefs(android.content.Context()).appTheme = 31; SettingsActivity().apply { previewScreen("COVER_ART") } }),
+        Shot("rope-page-screenscraper", 1920, 1200, 2f, activity { Prefs(android.content.Context()).appTheme = 32; SettingsActivity().apply { previewScreen("SCREENSCRAPER") } }),
+        Shot("rope-page-achievements-phone", 1080, 2400, 2.625f, activity { Prefs(android.content.Context()).appTheme = 30; SettingsActivity().apply { previewScreen("ACHIEVEMENTS") } }),
+        Shot("rope-form-key", 1920, 1080, 2f, activity { Prefs(android.content.Context()).appTheme = 30; SettingsActivity().apply { previewScreen("COVER_ART"); previewForm("RA_KEY") } }),
+        Shot("rope-form-signin-phone", 1080, 2400, 2.625f, activity { Prefs(android.content.Context()).appTheme = 32; SettingsActivity().apply { previewScreen("ACHIEVEMENTS"); previewForm("RA_SIGN_IN") } }),
+        Shot("rope-form-ss-1280x800", 1280, 800, 2f, activity { Prefs(android.content.Context()).appTheme = 31; SettingsActivity().apply { previewScreen("SCREENSCRAPER"); previewForm("SS_SIGN_IN") } }),
         Shot("rope-settings-picker", 1920, 1080, 2f, activity { Prefs(android.content.Context()).appTheme = 30; SettingsActivity() }) {
             onNodeWithText("Screen").performSemanticsAction(SemanticsActions.OnClick)
             onNodeWithText("Theme").performScrollTo().performSemanticsAction(SemanticsActions.OnClick)

@@ -4,6 +4,10 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -38,6 +42,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
@@ -366,11 +371,21 @@ private fun NewTag(t: LookTheme) {
 @Composable
 private fun Foot(t: LookTheme, hint: String?, two: Boolean) {
     val c = t.c
-    // The page's line in full (up to three lines), never cut short; the keys stay on the right.
+    val ink = pageInk(c)
+    val text = hint?.let { sentenceCase(tr(it)) } ?: ""
+    val keys = if (two) "A Choose · B Back · L / R Group" else "A Choose · B Back"
+    // The page's line in full, never cut short. A long one (COVER ART, RETROACHIEVEMENTS) takes the whole width, up to
+    // six lines, with the keys under it; a short one keeps the keys on its right.
+    if (text.length > 140) {
+        Column(Modifier.fillMaxWidth().padding(vertical = t.em * 0.2f)) {
+            LookText(t, text, 0.72f, Modifier.fillMaxWidth(), color = ink, alpha = 0.67f, maxLines = 6)
+            LookText(t, keys, 0.72f, Modifier.align(Alignment.End), color = ink, alpha = 0.67f)
+        }
+        return
+    }
     Row(Modifier.fillMaxWidth().heightIn(min = t.em * 1.9f).padding(vertical = t.em * 0.2f), verticalAlignment = Alignment.CenterVertically) {
-        val ink = pageInk(c)
-        LookText(t, hint?.let { sentenceCase(tr(it)) } ?: "", 0.75f, Modifier.weight(1f).padding(end = t.em * 0.8f), color = ink, alpha = 0.67f, maxLines = 3)
-        LookText(t, if (two) "A Choose · B Back · L / R Group" else "A Choose · B Back", 0.75f, color = ink, alpha = 0.67f)
+        LookText(t, text, 0.75f, Modifier.weight(1f).padding(end = t.em * 0.8f), color = ink, alpha = 0.67f, maxLines = 3)
+        LookText(t, keys, 0.75f, color = ink, alpha = 0.67f)
     }
 }
 
@@ -470,6 +485,203 @@ fun LookConfirm(
                 }
             }
         }
+    }
+}
+
+/** One typed field on a [LookForm]: its label, text, hint while empty, and whether it hides what's typed. */
+class LookField(
+    val label: String,
+    val value: String,
+    val placeholder: String = "",
+    val password: Boolean = false,
+    val onChange: (String) -> Unit,
+)
+
+/**
+ * A card that asks for typed text in the look (sign in, an API key): the title, a line under it, the fields, an error
+ * line, then [extra] buttons on the left (Get key, Sign up) and [confirm] on the right. Tapping outside or [cancel]
+ * closes it. The pixel pages' text boxes, drawn the look's way.
+ */
+@Composable
+fun LookForm(
+    look: RopeLook,
+    dark: Boolean,
+    title: String,
+    message: String,
+    fields: List<LookField>,
+    confirm: String,
+    confirmEnabled: Boolean,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+    error: String? = null,
+    extra: List<Pair<String, () -> Unit>> = emptyList(),
+) {
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val phone = maxWidth < 600.dp
+        val t = if (phone) rememberLookTheme(look, dark, maxWidth * 2.1f, maxWidth * 2.1f) else rememberLookTheme(look, dark, maxWidth, maxHeight)
+        val c = t.c
+        Box(
+            Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.45f))
+                .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onDismiss),
+            contentAlignment = Alignment.Center,
+        ) {
+            LookCard(
+                t,
+                Modifier.widthIn(max = t.em * 36f).fillMaxWidth(if (phone) 0.92f else 0.72f)
+                    .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = {}),
+                fill = c.panel ?: c.card,
+            ) {
+                Column(Modifier.padding(t.em * 1.1f)) {
+                    LookText(t, sentenceCase(tr(title)), 1.15f, bold = true, maxLines = 2)
+                    if (message.isNotEmpty()) {
+                        Spacer(Modifier.height(t.em * 0.45f))
+                        LookText(t, message, 0.8f, color = c.muted, maxLines = 6)
+                    }
+                    val first = remember { androidx.compose.ui.focus.FocusRequester() }
+                    LaunchedEffect(Unit) { runCatching { first.requestFocus() } }
+                    fields.forEachIndexed { i, f ->
+                        Spacer(Modifier.height(t.em * 0.8f))
+                        if (f.label.isNotEmpty()) {
+                            LookText(t, sentenceCase(tr(f.label)), 0.8f, bold = true, maxLines = 1)
+                            Spacer(Modifier.height(t.em * 0.3f))
+                        }
+                        FormBox(t, f, if (i == 0) Modifier.focusRequester(first) else Modifier)
+                    }
+                    if (!error.isNullOrBlank()) {
+                        Spacer(Modifier.height(t.em * 0.5f))
+                        LookText(t, error, 0.8f, color = c.accent, maxLines = 3)
+                    }
+                    Spacer(Modifier.height(t.em * 1.0f))
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(t.em * 0.6f), verticalAlignment = Alignment.CenterVertically) {
+                        extra.forEach { (label, act) -> LookButton(t, sentenceCase(tr(label)), primary = false, onClick = act) }
+                        Spacer(Modifier.weight(1f))
+                        LookButton(
+                            t, sentenceCase(tr(confirm)), primary = confirmEnabled,
+                            Modifier.alpha(if (confirmEnabled) 1f else 0.5f),
+                            onClick = { if (confirmEnabled) onConfirm() },
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** A [LookForm] field's box: the look's card colour, its outline (the accent while focused), the look's font. */
+@Composable
+private fun FormBox(t: LookTheme, f: LookField, modifier: Modifier) {
+    val c = t.c
+    val source = remember { MutableInteractionSource() }
+    val focused by source.collectIsFocusedAsState()
+    val edge = maxOf(1f, t.em.value * c.edgeW).dp
+    val shape = RoundedCornerShape(t.em * minOf(c.radius, 0.6f))
+    Box(
+        Modifier.fillMaxWidth().clip(shape).background(c.card)
+            .border(if (focused) edge * 2 else edge, if (focused) c.accent else c.edge, shape)
+            .padding(horizontal = t.em * 0.7f, vertical = t.em * 0.55f),
+    ) {
+        if (f.value.isEmpty() && f.placeholder.isNotEmpty()) LookText(t, f.placeholder, 0.9f, color = c.muted, maxLines = 1)
+        BasicTextField(
+            f.value, f.onChange, modifier.fillMaxWidth(),
+            singleLine = true,
+            interactionSource = source,
+            textStyle = TextStyle(color = c.ink, fontFamily = t.font, fontSize = emSp(t, 0.9f * c.look.fontScale)),
+            cursorBrush = SolidColor(c.accent),
+            visualTransformation = if (f.password) androidx.compose.ui.text.input.PasswordVisualTransformation()
+            else androidx.compose.ui.text.input.VisualTransformation.None,
+            keyboardOptions = if (f.password) androidx.compose.foundation.text.KeyboardOptions(
+                keyboardType = androidx.compose.ui.text.input.KeyboardType.Password,
+            ) else androidx.compose.foundation.text.KeyboardOptions.Default,
+        )
+    }
+}
+
+/**
+ * A slider setting's pop-up in the look (the pixel [com.pokedaisy.app.companion.ui.OptionSliderPopup]): the title with
+ * the value, the value as a rope meter between - and + buttons, and Done. The meter takes the D-pad first (LEFT / RIGHT
+ * step it) and a tap or drag on it sets the value; BACK or a tap outside closes it.
+ */
+@Composable
+fun LookSlider(
+    look: RopeLook,
+    dark: Boolean,
+    title: String,
+    value: String,
+    slider: com.pokedaisy.app.companion.ui.SettingSlider,
+    onDismiss: () -> Unit,
+) {
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val phone = maxWidth < 600.dp
+        val t = if (phone) rememberLookTheme(look, dark, maxWidth * 2.1f, maxWidth * 2.1f) else rememberLookTheme(look, dark, maxWidth, maxHeight)
+        val c = t.c
+        Box(
+            Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.45f))
+                .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onDismiss),
+            contentAlignment = Alignment.Center,
+        ) {
+            LookCard(
+                t,
+                Modifier.widthIn(max = t.em * 26f).fillMaxWidth(if (phone) 0.92f else 0.6f)
+                    .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = {}),
+                fill = c.panel ?: c.card,
+            ) {
+                Column(Modifier.padding(t.em * 1.1f)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        LookText(t, sentenceCase(tr(title)), 1.15f, bold = true, maxLines = 2, modifier = Modifier.weight(1f))
+                        Spacer(Modifier.width(t.em * 0.6f))
+                        LookText(t, value, 1.15f, bold = true, color = c.accent, maxLines = 1)
+                    }
+                    Spacer(Modifier.height(t.em * 1.0f))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        LookButton(t, "\u2212", primary = false) { slider.set(slider.value - slider.step) }
+                        Spacer(Modifier.width(t.em * 0.7f))
+                        SliderRope(t, slider, Modifier.weight(1f))
+                        Spacer(Modifier.width(t.em * 0.7f))
+                        LookButton(t, "+", primary = false) { slider.set(slider.value + slider.step) }
+                    }
+                    Spacer(Modifier.height(t.em * 1.0f))
+                    LookButton(t, sentenceCase(tr("DONE")), primary = true, Modifier.fillMaxWidth(), fill = true, onClick = onDismiss)
+                }
+            }
+        }
+    }
+}
+
+/** The slider pop-up's meter: focused first, LEFT / RIGHT step it, tap or drag sets it. */
+@Composable
+private fun SliderRope(t: LookTheme, slider: com.pokedaisy.app.companion.ui.SettingSlider, modifier: Modifier) {
+    val first = remember { androidx.compose.ui.focus.FocusRequester() }
+    LaunchedEffect(Unit) { runCatching { first.requestFocus() } }
+    val source = remember { MutableInteractionSource() }
+    val focused by source.collectIsFocusedAsState()
+    val latest = androidx.compose.runtime.rememberUpdatedState(slider)
+    val span = (slider.range.last - slider.range.first).coerceAtLeast(1)
+    val frac = (slider.value - slider.range.first) / span.toFloat()
+    val edge = maxOf(1f, t.em.value * t.c.edgeW).dp
+    Box(
+        modifier
+            .focusRequester(first)
+            .onPreviewKeyEvent { latest.value.onKey(it) }
+            .focusable(interactionSource = source)
+            .border(if (focused) edge * 2 else 0.dp, if (focused) t.c.accent else Color.Transparent, RoundedCornerShape(t.em * 0.6f))
+            .padding(t.em * 0.4f)
+            .pointerInput(Unit) {
+                fun at(x: Float) {
+                    val s = latest.value
+                    val f = (x / size.width.coerceAtLeast(1)).coerceIn(0f, 1f)
+                    s.set(s.range.first + Math.round(f * (s.range.last - s.range.first)))
+                }
+                awaitEachGesture {
+                    val down = awaitFirstDown()
+                    at(down.position.x)
+                    do {
+                        val e = awaitPointerEvent()
+                        e.changes.forEach { if (it.pressed) { at(it.position.x); it.consume() } }
+                    } while (e.changes.any { it.pressed })
+                }
+            },
+    ) {
+        Rope(t, frac, Modifier.fillMaxWidth())
     }
 }
 
