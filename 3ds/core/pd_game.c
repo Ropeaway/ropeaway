@@ -3,10 +3,12 @@
 #include "pd_style.h"
 
 #include <stddef.h>
+#include <stdlib.h>
 #include <stdio.h>
 #include <string.h>
 
 #include "pd_gb.h"
+#include "pd_pack.h"
 #include "pd_games.h"
 #include "pd_randomized.h"
 #include "pd_rom_text.h"
@@ -148,6 +150,50 @@ const struct pd_party_layout pd_party_layout_rowe = {
     .shinyBelow = 1, .shinyBits = 0x29, .shinyBitsMask = 0x80,
 };
 #include "pd_configs_gen.h"
+
+// DATA PACKS (pd_pack.h): a pack entry's config, its gamedata base with the entry's `set`s laid over it. NULL when this
+// app lacks the base or a field (the entry is then left out whole, never half applied). One copy per entry, kept while
+// the pack is: the host only swaps packs before a game starts (linux/datapack.c).
+static struct pd_config* packCfgs;
+static unsigned char* packState; // 0 not tried, 1 built, 2 not readable here
+static unsigned packCfgsOf; // the id of the pack packCfgs was made for (0: none)
+
+const struct pd_config* pd_game_pack_config(const struct pd_pack* pack, const struct pd_pack_rom* r) {
+    if (!pack || !r || r < pack->roms || r >= pack->roms + pack->romCount) return NULL;
+    if (!pack->id || packCfgsOf != pack->id) {
+        free(packCfgs);
+        free(packState);
+        packCfgs = calloc((size_t)pack->romCount + 1, sizeof *packCfgs);
+        packState = calloc((size_t)pack->romCount + 1, 1);
+        packCfgsOf = packCfgs && packState ? pack->id : 0;
+        if (!packCfgsOf) return NULL;
+    }
+    size_t i = (size_t)(r - pack->roms);
+    if (packState[i]) return packState[i] == 1 ? &packCfgs[i] : NULL;
+    packState[i] = 2;
+    const struct pd_config* base = NULL;
+    for (int k = 0; PD_PACK_CONFIGS[k].name; k++)
+        if (!strcmp(PD_PACK_CONFIGS[k].name, r->config)) base = PD_PACK_CONFIGS[k].cfg;
+    if (!base || base->gb) return NULL;
+    struct pd_config c = *base;
+    for (int s = 0; s < r->setCount; s++) {
+        int f = 0;
+        while (PD_PACK_FIELDS[f].name && strcmp(PD_PACK_FIELDS[f].name, r->sets[s].field)) f++;
+        if (!PD_PACK_FIELDS[f].name) return NULL;
+        unsigned char* at = (unsigned char*)&c + PD_PACK_FIELDS[f].off;
+        uint64_t v = (uint64_t)r->sets[s].value;
+        switch (PD_PACK_FIELDS[f].size) {
+        case 1: { uint8_t x = (uint8_t)v; memcpy(at, &x, 1); break; }
+        case 2: { uint16_t x = (uint16_t)v; memcpy(at, &x, 2); break; }
+        case 4: { uint32_t x = (uint32_t)v; memcpy(at, &x, 4); break; }
+        case 8: memcpy(at, &v, 8); break;
+        default: return NULL;
+        }
+    }
+    packCfgs[i] = c;
+    packState[i] = 1;
+    return &packCfgs[i];
+}
 
 const uint8_t* pd_rom_at(const struct pd_game* g, uint32_t addr, size_t len) {
     if (!g->rom || addr < 0x08000000) return NULL;
@@ -902,6 +948,7 @@ static void identify(struct pd_game* g) {
     pd_gb_font_use(NULL, 0, PD_GB_CHARS_GEN1);
     pd_gb_icons_use(NULL);
     pd_gb_dex_use(NULL);
+    g->fromPack = false;
     if (!g->rom) return;
     // A Game Boy cart (the Nintendo logo at 0x104, and no GBA header's 0x96 at 0xB2): which one waits for its hash.
     // The logo is past the 0xC0 header pd_game_detect gets, so it is tested here, with the whole ROM.
@@ -988,6 +1035,19 @@ static void identify(struct pd_game* g) {
         g->guide = k->guide;
         g->hackMaps = false; // its names: pd_text.mapsecs / mapsecsRom, else its engine's retail ones (the app's activeMapSecData)
         g->unsupported = NULL;
+        return;
+    }
+    // DATA PACKS: a ROM nothing above knows, read with the pack's config (pd_pack.h). What's built in always wins.
+    const struct pd_pack_rom* pr = pd_pack_find(pd_pack_active, g->sha1, pd_pack_app_version);
+    const struct pd_config* pc = pr ? pd_game_pack_config(pd_pack_active, pr) : NULL;
+    if (pc) {
+        g->cfg = pc;
+        g->kind = (enum pd_game_kind)pr->engine;
+        g->title = pr->title;
+        g->guide = PD_GUIDE_NONE;
+        g->hackMaps = false;
+        g->unsupported = NULL;
+        g->fromPack = true;
         return;
     }
     if (!g->kind || !g->cfg) return; // detect's verdict (a revision past 1, a big hack) stands

@@ -4,14 +4,22 @@
 #include <string.h>
 
 #include "game_info_gen.h"
+#include "pd_pack.h"
 
 void game_info_plain(const char *name, char *out, size_t size) {
   size_t n = 0;
+  int depth = 0; // inside (...) or [...]: a version or a title id, never part of the name
   if (!size)
     return;
   for (const unsigned char *p = (const unsigned char *)name; *p && n + 1 < size; p++) {
     char ch = 0;
-    if (*p >= 'a' && *p <= 'z')
+    if (*p == '(' || *p == '[')
+      depth++;
+    else if ((*p == ')' || *p == ']') && depth > 0)
+      depth--;
+    else if (depth > 0)
+      continue;
+    else if (*p >= 'a' && *p <= 'z')
       ch = (char)*p;
     else if (*p >= 'A' && *p <= 'Z')
       ch = (char)(*p - 'A' + 'a');
@@ -29,11 +37,41 @@ void game_info_plain(const char *name, char *out, size_t size) {
     memmove(out, out + 7, n - 7 + 1);
 }
 
+/* A DATA PACK's info entry as a game_info (its strings stay the pack's). One slot a pack entry, rebuilt when the
+ * active pack changes. */
+static const struct game_info *from_pack(const struct pd_pack_info *in) {
+  static struct game_info slots[PD_PACK_INFOS_MAX];
+  static unsigned builtFor;
+  if (!pd_pack_active || in < pd_pack_active->infos || in >= pd_pack_active->infos + pd_pack_active->infoCount)
+    return NULL;
+  if (builtFor != pd_pack_active->id) {
+    memset(slots, 0, sizeof slots);
+    builtFor = pd_pack_active->id;
+  }
+  struct game_info *g = &slots[in - pd_pack_active->infos];
+  if (g->id)
+    return g;
+  memset(g, 0, sizeof *g);
+  g->id = in->id, g->title = in->title, g->kind = in->kind, g->system = in->system, g->base = in->base;
+  g->region = in->region, g->author = in->author, g->version = in->version, g->status = in->status;
+  g->difficulty = in->difficulty, g->creatures = in->creatures, g->starters = in->starters;
+  g->synopsis = in->synopsis, g->checked = "";
+  for (int k = 0; k < in->nameCount && k < GAME_INFO_NAMES; k++)
+    g->names[k] = in->names[k];
+  for (int k = 0; k < in->tagCount && k < GAME_INFO_TAGS; k++)
+    g->tags[k] = in->tags[k];
+  return g;
+}
+
 const struct game_info *game_info_find(const char *name) {
   char plain[256];
   game_info_plain(name ? name : "", plain, sizeof plain);
   if (!plain[0])
     return NULL;
+  // A DATA PACK's entry first: it is a newer write-up (or a game the built-in list doesn't have yet).
+  const struct pd_pack_info *in = pd_pack_find_info(pd_pack_active, plain, pd_pack_app_version);
+  if (in)
+    return from_pack(in);
   for (int i = 0; i < GAME_INFO_COUNT; i++)
     for (int k = 0; k < GAME_INFO_NAMES && GAME_INFO[i].names[k]; k++)
       if (!strcmp(GAME_INFO[i].names[k], plain))

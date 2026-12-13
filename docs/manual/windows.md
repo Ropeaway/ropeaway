@@ -3,7 +3,7 @@ title: Windows handhelds and PCs
 summary: Run the Linux host's Ropeaway on a Windows handheld or PC from a portable zip, with your own games and saves.
 section: start
 order: 91
-keywords: [windows, combo, combos, key combo, button combo, shortcut, shortcuts, keyboard shortcuts, ff faster, ff slower, zoom toggle, leave fullscreen, hotkeys.ini, pc, ropeaway, name, rename, about, 3ds, nintendo 3ds, 3ds companion, gates to infinity, super mystery dungeon, azahar, citra, .3ds, .cci, decrypted, encrypted, x and y, omega ruby, alpha sapphire, sun and moon, x legacy, y legacy, circle pad, zl, zr, app theme, themes, look, showcase, carousel, retro, classic, console home, 16-bit, scanlines, clock, docked, dock, tv, television, couch, tv safe area, overscan, cut off edges, ui size on tv, big screen, big picture, playnite, launchbox, --docked, --handheld, stylus, right stick, pointer, 4k, uhd, 2160p, 1440p, high dpi, hidpi, display scale, ui size, too big, smaller, wing room, stretch, update, updates, check for updates, new version, rog ally, legion go, onexplayer, steam deck, portable, zip, exe, sdl, controller, fullscreen, full screen, f11, alt+enter, borderless, windowed, button layout, xbox, nintendo, a and b swapped, hotkeys, paddles, back buttons, guide, home button, share, screenshot, controls, touch, touch screen, mouse, tap, game touch, orientation, portrait, landscape, rotate, rotation, flipped, upside down, vertical screen, companion view, battle wings, side panel, glass drawer, step back, nds, ds, nintendo ds, melonds, touch screen, mouse, ds layout, touch window, second monitor, second screen, pop out, one screen, picture in picture, touch in wing, stacked, side by side, large + small, shader, shaders, xbrz, sharp, colors, colours, handheld, oled, dim companion, black panels, brightness, bezel, bezel bars, bezel style, glow, zoom in, zoom out, remap, r3, view, game folders, roms folders, roms-folders.txt, other folders, emulation folder, retroarch, saves beside games, save next to game, sav, time of day, night, berries, plant pots, heartgold, soulsilver, black, white, black 2, white 2, patch a rom, bps, patch, rom hack patch, makeover, day and night, trade saves, trade, trading, here, quick bag, save state button, close game, zoom percent, light mode, dark mode, sun, moon, theme button, layout, top bar, bottom bar, right wing, party types, next leader, level cap, area encounter, caught and seen, tip or weaknesses, retroachievements, achievements, cheevos, sign in, sign out, account, battle top bar, battle bottom bar, battle right wing, foe ivs, switch to, foe team, best matchup, catch chance, physical, special, accuracy, filter, lcd, lcd paper, scanlines, crt, subpixel, grid, gba colors, audio effects, equalizer, link play, link cable, cable club, start link, add a game, add any item, add an item, search by name, bag editor, items, balls, tms, friendship, pp boosts, pp, exp, experience, legal, legality, learnable moves, learnset, search all moves, egg moves, presets, sets, import sets, paste set, showdown, smogon, competitive, battle ready, button prompts, shapes, cross, circle, square, triangle, per game buttons, game buttons per game, language, translation, translated, french, german, italian, spanish, portuguese, brazilian, francais, deutsch, italiano, espanol, portugues, menus in my language, tips, feature tips, tip card, no thanks, try it, collection, all my pokemon, every save, find a pokemon, shiny only, my look, app background, companion background, side bars, my pictures, left bar, right bar, wallpaper, background picture, own picture, custom background, my themes, create a theme, add a theme, edit theme, theme file, json, export theme, delete theme, window tint, text color, second color, own theme, custom theme, my fonts, add a font, font type, font, fonts, ttf, otf, truetype, opentype, typeface, own font, custom font, remove font, letters, customize, customise, personalize, personalise, make it yours, wizard, walkthrough, look setup, see before, see after, undo all, all set, keep your changes, mystery dungeon, pmd, rescue team, red rescue team, dungeon floor, belly, iq, job list, bulletin board, toolbox, rank points, ds resolution, upscaling, upscale, internal resolution, sharper 3d, jagged, hd, opengl]
+keywords: [native 3ds, zakuro, 3dsrecomp, recompiled, native code, windows, combo, combos, key combo, button combo, shortcut, shortcuts, keyboard shortcuts, ff faster, ff slower, zoom toggle, leave fullscreen, hotkeys.ini, pc, ropeaway, name, rename, about, 3ds, nintendo 3ds, 3ds companion, gates to infinity, super mystery dungeon, azahar, citra, .3ds, .cci, decrypted, encrypted, x and y, omega ruby, alpha sapphire, sun and moon, x legacy, y legacy, circle pad, zl, zr, app theme, themes, look, showcase, carousel, retro, classic, console home, 16-bit, scanlines, clock, docked, dock, tv, television, couch, tv safe area, overscan, cut off edges, ui size on tv, big screen, big picture, playnite, launchbox, --docked, --handheld, stylus, right stick, pointer, 4k, uhd, 2160p, 1440p, high dpi, hidpi, display scale, ui size, too big, smaller, wing room, stretch, update, updates, check for updates, new version, rog ally, legion go, onexplayer, steam deck, portable, zip, exe, sdl, controller, fullscreen, full screen, f11, alt+enter, borderless, windowed, button layout, xbox, nintendo, a and b swapped, hotkeys, paddles, back buttons, guide, home button, share, screenshot, controls, touch, touch screen, mouse, tap, game touch, orientation, portrait, landscape, rotate, rotation, flipped, upside down, vertical screen, companion view, battle wings, side panel, glass drawer, step back, nds, ds, nintendo ds, melonds, touch screen, mouse, ds layout, touch window, second monitor, second screen, pop out, one screen, picture in picture, touch in wing, stacked, side by side, large + small, shader, shaders, xbrz, sharp, colors, colours, handheld, oled, dim companion, black panels, brightness, bezel, bezel bars, bezel style, glow, zoom in, zoom out, remap, r3, view, game folders, roms folders, roms-folders.txt, other folders, emulation folder, retroarch, saves beside games, save next to game, sav, time of day, night, berries, plant pots, heartgold, soulsilver, black, white, black 2, white 2, patch a rom, bps, patch, rom hack patch, makeover, day and night, trade saves, trade, trading, here, quick bag, save state button, close game, zoom percent, light mode, dark mode, sun, moon, theme button, layout, top bar, bottom bar, right wing, party types, next leader, level cap, area encounter, caught and seen, tip or weaknesses, retroachievements, achievements, cheevos, sign in, sign out, account, battle top bar, battle bottom bar, battle right wing, foe ivs, switch to, foe team, best matchup, catch chance, physical, special, accuracy, filter, lcd, lcd paper, scanlines, crt, subpixel, grid, gba colors, audio effects, equalizer, link play, link cable, cable club, start link, add a game, add any item, add an item, search by name, bag editor, items, balls, tms, friendship, pp boosts, pp, exp, experience, legal, legality, learnable moves, learnset, search all moves, egg moves, presets, sets, import sets, paste set, showdown, smogon, competitive, battle ready, button prompts, shapes, cross, circle, square, triangle, per game buttons, game buttons per game, language, translation, translated, french, german, italian, spanish, portuguese, brazilian, francais, deutsch, italiano, espanol, portugues, menus in my language, tips, feature tips, tip card, no thanks, try it, collection, all my pokemon, every save, find a pokemon, shiny only, my look, app background, companion background, side bars, my pictures, left bar, right bar, wallpaper, background picture, own picture, custom background, my themes, create a theme, add a theme, edit theme, theme file, json, export theme, delete theme, window tint, text color, second color, own theme, custom theme, my fonts, add a font, font type, font, fonts, ttf, otf, truetype, opentype, typeface, own font, custom font, remove font, letters, customize, customise, personalize, personalise, make it yours, wizard, walkthrough, look setup, see before, see after, undo all, all set, keep your changes, mystery dungeon, pmd, rescue team, red rescue team, dungeon floor, belly, iq, job list, bulletin board, toolbox, rank points, ds resolution, upscaling, upscale, internal resolution, sharper 3d, jagged, hd, opengl]
 ---
 
 The Windows version is the [Linux host](linux.md) built for Windows: the same
@@ -58,11 +58,13 @@ drawn sharp at your screen's own resolution in the look's own font.
   when you last played it, its tags, where its save is with a rope that fills
   as you earn badges, its three save slots and one row of buttons:
   `Play slot N`, `Edit save`, `Box art` and `Back up`.
-- **Game info**: for games Ropeaway has written up, the top card also shows
-  the game's region, a few sentences about it, and tags for how hard it is
-  (`Hard`, `Hardcore`), which creatures it has (`Realmon` for only official
-  ones, `Fakemon` for all new ones, `Mixed`) and what stands out (`New
-  region`, `QoL` and so on). More games get entries with each release.
+- **Game info**: every game Ropeaway supports has an entry, so the top card
+  also shows the game's region, who made it (for a romhack or fan game), a
+  few sentences about it, and tags for how hard it is (`Hard`, `Hardcore`),
+  which creatures it has (`Realmon` for only official ones, `Fakemon` for all
+  new ones, `Mixed`) and what stands out (`New region`, `QoL`, `Villain side`
+  and so on). A file name with a version in brackets, such as
+  `Generation 3 Evolved (v1.1.3)`, still finds its entry.
 - **The shelves** under it: `Keep playing` (the games you played, the last
   one first), `Favorites`, then one shelf a console.
 
@@ -1470,7 +1472,7 @@ sense on a phone (touch controls, the second screen, sign ins) are left out.
 | `SCREEN` > `DISPLAY OPTIONS` | `SHADER`, `PRESET`, `COLORS`, `FILTER`, `GRID`, `DIM COMPANION`, `BACKGROUND`, `UI SIZE`, `WING ROOM`, `WING LOOK`, `STRETCH`, `REDUCE MOTION` | `LOOK`, `FULLSCREEN`, `ORIENTATION`, `GAME TOUCH` |
 | `COMPANION` | `BATTLE INFO`, `BATTLE HINTS`, `BATTLE VIEW`, `ONE-TAP MOVES`, `FOE IVS`, `BATTLE FOCUS`, `TAB BAR`, `HOME TAB` | |
 | `CONTROLS` | `GAME BUTTONS`, `HOTKEYS`, `QUICK MENU` | `RUMBLE`; `CONTROL HINTS` (the controls under a PC fan game's picture, on at first); `GAME BUTTONS` > `BUTTON LAYOUT` and `BUTTON PROMPTS`; `HOTKEYS` sets which button opens the quick menu, the companion and the HUD cursor |
-| `APP` | `LANGUAGE`, `TIPS` | `BATTERY SAVER`, `THIS GAME ONLY`, `RESUME GAMES`, `RECAP ON START`, `CHECK FOR UPDATES`, `DISCORD STATUS`, `WEEKLY CHALLENGES` |
+| `APP` | `LANGUAGE`, `TIPS`, `DATA PACKS` | `BATTERY SAVER`, `THIS GAME ONLY`, `RESUME GAMES`, `RECAP ON START`, `CHECK FOR UPDATES`, `DISCORD STATUS`, `WEEKLY CHALLENGES` |
 
 Under the list are `CLOSE GAME` and `RESTART GAME`. Pages open with A and close
 with B. A DS game's companion keeps its own `SETTINGS` (the gear tab), which has
@@ -2008,7 +2010,7 @@ game (below):
 | Layout | What you see |
 | --- | --- |
 | `BOTH SCREENS` | Both screens as large as they fit, the touch screen under the top one, or beside it in a wide window. The first pick. |
-| `ONE SCREEN` | The top screen alone. The touch screen comes in over it when you want it. In Omega Ruby and Alpha Sapphire, while a battle waits on you, its buttons (`FIGHT`, `BAG`, `RUN`, `POKEMON`, then your moves, the Mega button and back) line up along the bottom right of the picture, clear of your HP box, so nothing covers the foe. Click one to press it, or use the buttons as usual. `BAG` and `POKEMON` bring the touch screen in for their pages, and it goes again when the battle menu is back. |
+| `ONE SCREEN` | The top screen alone. The touch screen comes in over it when you want it. In X, Y, Omega Ruby and Alpha Sapphire, while a battle waits on you, its buttons (`FIGHT`, `BAG`, `RUN`, `POKEMON`, then your moves, the Mega button (Omega Ruby and Alpha Sapphire) and back) line up along the bottom right of the picture, clear of your HP box, so nothing covers the foe. Click one to press it, or use the buttons as usual. `BAG` and `POKEMON` bring the touch screen in for their pages, and it goes again when the battle menu is back. In Ultra Sun and Ultra Moon the battle's buttons stand at the bottom right of the picture instead, each cut out along its own outline: `FIGHT` beside `POKEMON` over `BAG`, `RUN` under them, then your moves stacked with the Z-Power or Mega button beside them, the four targets in a double battle, and yes or no. Click one to press it. |
 | `PICTURE IN PICTURE` | The top screen, with the touch screen small in its corner. |
 | `LARGE + SMALL` | The top screen large, the touch screen small beside it. |
 | `STACKED` | The touch screen under the top one, as on the 3DS. |
@@ -2127,8 +2129,109 @@ The first start of a game takes a little longer, and the first minutes can
 stutter now and then while its pictures are prepared for your graphics card.
 That goes away as you play.
 
+## Playing a 3DS game as native code
+
+Ropeaway can play the 3DS Pokemon games X, Y, Omega Ruby, Alpha Sapphire, Sun, Moon, Ultra Sun and Ultra Moon as
+native code instead of on its 3DS emulator. Each game is built once from your own decrypted dump into a program
+library, and then runs as fast as a PC game, even on a slow computer. This is the same idea FullDex uses for its 3DS
+games, but it's built into Ropeaway, so you don't need FullDex. It uses
+[Zakuro](https://github.com/fearkov/zakuro) and [3dsrecomp](https://github.com/fearkov/3dsrecomp) by fearkov, which
+come with Ropeaway when it's built with them.
+
+To set it up for a game:
+
+1. Select the game and press `X` for its `OPTIONS`, then `PLAYER`.
+2. Pick `NATIVE 3DS`. From now on `PLAY` starts this game as native code. Pick `ROPEAWAY` to play it on the emulator
+   again.
+
+The first time you press `PLAY`, Ropeaway asks before it builds the game. The build takes 10 to 20 minutes and needs
+about 1.5 GB of free space while it runs, which is freed again at the end. A screen shows how far it has got, and
+`B` stops it. The build needs a C compiler. If your computer already has `gcc` or `clang`, that one is used. If not,
+Ropeaway offers to download Zig (a free compiler, about 90 MB) once from ziglang.org, checks it, and keeps it in
+`DATA\native3ds\zig`. If the build fails, its last line is shown, and the whole output is in `DATA\native3ds\build.log`. The built game is kept in
+`DATA\native3ds\recompiled`, so it's only built once.
+
+What happens when you press `PLAY` after that:
+
+- Ropeaway backs up your save, then copies it into the native player's save folder (`DATA\native3ds\zakuro`).
+- The game opens in its own window, and Ropeaway waits in the background. The game's own menu is on `Esc`.
+- When you close the game, Ropeaway comes back. If the game saved, your old save is backed up and the new one becomes
+  this game's save, so you can switch between `NATIVE 3DS` and `ROPEAWAY` whenever you like. Backups go in
+  `DATA\native3ds\backups`, the newest 10 of each.
+- If your save changed in Ropeaway meanwhile, or the game's save came back blank, neither is replaced, and the native
+  one is kept in the backups.
+
+While a game plays as native code, you get the game's own window and controls, not Ropeaway's wings, cards or
+hotkeys. Hacks of these games that keep the game's code as it is play too. If something goes wrong, the game's log is
+in `DATA\native3ds\zakuro.log`.
+
+## Playing a game in FullDex
+
+[FullDex](https://github.com/mamesj/fulldex) by mamesj is a separate free program that plays DS, GBA and six 3DS
+games on one wide screen. Its 3DS games (X, Y, Omega Ruby, Alpha Sapphire, Ultra Sun and Ultra Moon) are built into
+native code from your dump, so they run at 60 fps. You can start a game in FullDex straight from your Ropeaway game
+list. Ropeaway doesn't come with FullDex: download it from FullDex's own releases page and unzip it anywhere.
+
+To set it up for a game:
+
+1. Select the game and press `X` for its `OPTIONS`, then `PLAYER`.
+2. Pick `FULLDEX FOLDER` and choose the folder you unzipped FullDex into (it has `Pokemon Fulldex.exe` in it).
+3. Pick `FULLDEX`. From now on `PLAY` starts this game in FullDex. Pick `ROPEAWAY` to play it here again.
+
+`PLAYER` only shows for games FullDex plays: its DS games and their hacks, every GBA game, and the six 3DS games
+above from a decrypted `.3ds` or `.cci` dump. For the 3DS games, use the full FullDex download, which has a `3ds`
+folder beside the program.
+
+What happens when you press `PLAY`:
+
+- Ropeaway backs up your save, then copies it into FullDex's `saves` folder under FullDex's own name for that game.
+  If FullDex already has a newer save of its own (you played it in FullDex by itself), that one is left in place.
+- FullDex starts with the game, and Ropeaway waits in the background. The first time you play a 3DS game, FullDex
+  builds it from your dump, which takes 5 to 15 minutes.
+- When you quit FullDex, Ropeaway comes back. If FullDex saved, your old save is backed up and FullDex's save becomes
+  this game's save. Backups go in `DATA\fulldex\backups`, the newest 10 of each.
+- If your save changed in Ropeaway while FullDex was running, neither save is replaced. FullDex's is kept in the
+  backups folder so you can choose.
+
+- If FullDex starts a new save of its own under another name, it never replaces yours. It goes in the backups
+  folder, and Ropeaway remembers the name so your save goes over under it next time.
+- A save that came back blank (nothing written in it) is never copied over yours.
+
+For a hack or a GBA game, Ropeaway works out the name FullDex uses from the file's name. A `.cci` dump is handed to
+FullDex as a `.3ds` link in `DATA\fulldex\links`, which takes no extra space when `DATA` is on the same drive as the
+dump. On another drive, rename the dump to `.3ds`.
+
+While a game plays in FullDex, you get FullDex's own companion and menus, not Ropeaway's wings, cards or hotkeys.
+Some decrypted dumps are missing a flag that FullDex needs, and FullDex sets it by changing one byte in the file.
+Ropeaway asks you first when a dump is like that.
+
 ## When something goes wrong
 
 Started from a command prompt, the program prints what it's doing there.
 Opened with a double click, it writes the same to `DATA\pokedaisy.log`. Look
 there first, and include it if you report a problem.
+
+### Setup doctor
+
+`SETTINGS` > `APP` > `SETUP DOCTOR` checks your setup on one page, in the look
+you picked. `Overview` says in a line what it found; down the left, a group
+with something to look at has a dot beside its name. Each row has one too:
+green is all right, amber is worth a look, red is a problem.
+
+- `Games`: your game folders (a drive that isn't plugged in shows up here),
+  the games found by console, how many the companion knows, `Play only` games
+  it plays without a companion, encrypted 3DS carts, files it can't read and
+  games without box art.
+- `Saves and folders`: whether the data folder and, with saves beside the
+  games, each game folder can be written, and the free space.
+- `Controls`, `Screen`, `Consoles` and `App`: your controller (and pads SDL has
+  no map for), the graphics and display, what each console needs (no BIOS,
+  firmware or keys: they're built in) and whether an update is out.
+
+Pick a row ending in `Fix`, `Add`, `List`, `Fetch` or `Update` to do that: open
+`GAME FOLDERS`, list the games, look for the missing box art, get the update.
+The line at the bottom says what a row means while it's picked. `L` and `R`
+jump a group. `Copy report for Discord` puts the whole check on the clipboard
+and saves it as `DATA\setup-report.txt`: file names, folders and SHA-1s only,
+your home folder written as `~`, never a game or a save. Paste it when you ask
+for help.

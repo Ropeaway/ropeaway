@@ -21,6 +21,8 @@ p.add_argument('--dsperate', action='store_true', help='label the opt-in DS expe
 p.add_argument('--melonds', action='store_true', help='a POCKET_MELONDS build: DS games on melonDS, with its notices')
 p.add_argument('--dll-dir', type=Path, action='append', default=[],
                help='where to look for DLLs (default: beside objdump / gcc on PATH)')
+p.add_argument('--native3ds', action='store_true',
+               help='a POCKET_ZAKURO build: zakuro.exe and 3dsrecomp.exe from beside the exe, with their notices')
 p.add_argument('--version', default='', help="the release's version, written to VERSION.txt in the zip")
 p.add_argument('--legacy', action='store_true', help='the desktop-v bridge release, under the PokeDaisy names')
 p.add_argument('--updater-copy', action='store_true',
@@ -77,7 +79,14 @@ def local_dll(dll):
     p.error(f'{dll} not found in {", ".join(map(str, dirs))}')
 
 
-ship, todo = {}, [a.exe]
+extras = []
+if a.native3ds:
+    # PLAYER: NATIVE 3DS (native3ds.c) runs these two from beside the program.
+    extras = [a.exe.parent / 'zakuro.exe', a.exe.parent / '3dsrecomp.exe']
+    for x in extras:
+        if not x.exists():
+            p.error(f'{x} not found: build with -DPOCKET_ZAKURO=ON')
+ship, todo = {}, [a.exe, *extras]
 while todo:
     for dll in imports(todo.pop()):
         path = local_dll(dll)
@@ -89,6 +98,8 @@ a.output.mkdir(parents=True, exist_ok=True)
 top = a.output / name
 top.mkdir()  # Refuse to overwrite an earlier package.
 shutil.copy2(a.exe, top / f'{brand}.exe')
+for x in extras:
+    shutil.copy2(x, top / x.name)
 for path in ship.values():
     shutil.copy2(path, top / path.name)
 for source, target in [(repo / 'linux/windows/README.md', 'README.md'),
@@ -127,6 +138,13 @@ if a.melonds:
         shutil.copy2(source, licenses / target)
     (licenses / 'melonDS-public-domain.txt').write_text('tiny-AES-c: The Unlicense (public domain).\n'
                                                         'SHA-1 by Steve Reid: public domain.\n')
+if a.native3ds:
+    shutil.copy2(repo / 'third_party/zakuro/LICENSE', licenses / 'Zakuro-MIT.txt')
+    # 3dsrecomp declares MIT (its Cargo.toml) and ships no license file: the same author's MIT text applies.
+    (licenses / '3dsrecomp-MIT.txt').write_text('3dsrecomp by fearkov (https://github.com/fearkov/3dsrecomp): MIT, as its '
+                                                'Cargo.toml declares. The MIT terms are those in Zakuro-MIT.txt, by '
+                                                'the same author.\n')
+    shutil.copy2(repo / 'linux/native3ds/THIRD_PARTY.txt', licenses / 'native3ds-crates.txt')
 n3ds = b'3DS: running' in data  # a POCKET_AZAHAR build: 3DS games on Azahar
 if n3ds:
     # Azahar (GPL 2.0 or later) and the libraries it builds in: each one's own license file, as its tree has it.
@@ -153,6 +171,11 @@ if n3ds:
     with (top / 'SOURCE.txt').open('a') as f:
         f.write(f'Azahar: https://github.com/azahar-emu/azahar {azahar}\n'
                 'with third_party/patches/azahar-pokedaisy.patch at this commit\n')
+if a.native3ds:
+    with (top / 'SOURCE.txt').open('a') as f:
+        for sub, url in [('zakuro', 'https://github.com/fearkov/zakuro'), ('3dsrecomp', 'https://github.com/fearkov/3dsrecomp')]:
+            rev = subprocess.check_output(['git', 'rev-parse', f'HEAD:third_party/{sub}'], cwd=repo, text=True).strip()
+            f.write(f'{sub}: {url} {rev}\n')
 if a.version:
     (top / 'VERSION.txt').write_text(a.version + '\n')
 archive = a.output / (f'{brand}-{a.version}-windows-x86_64{experiment}.zip' if a.version else name + '.zip')

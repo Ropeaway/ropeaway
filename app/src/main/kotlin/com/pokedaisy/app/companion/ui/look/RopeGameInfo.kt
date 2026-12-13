@@ -13,6 +13,7 @@ data class RopeGameInfo(
     val status: String,
     val difficulty: String,
     val creatures: String,
+    val starters: String,
     val synopsis: String,
     val checked: String,
     val names: List<String>,
@@ -39,7 +40,19 @@ data class RopeGameInfo(
         fun find(name: String): RopeGameInfo? {
             val p = plain(name)
             if (p.isEmpty()) return null
+            // A DATA PACK's entry first: a newer write-up, or a game the built-in list doesn't have yet.
+            com.pokedaisy.app.companion.data.DataPacks.findInfo(p)?.let { return fromPack(it) }
             return GAME_INFO.firstOrNull { p in it.names }
+        }
+
+        internal fun fromPack(i: com.pokedaisy.app.companion.data.DataPacks.Info): RopeGameInfo {
+            fun f(k: String) = i.fields[k].orEmpty()
+            return RopeGameInfo(
+                id = i.id, title = f("title"), kind = f("kind"), system = f("system"), base = f("base"),
+                region = f("region"), author = f("author"), version = f("version"), status = f("status"),
+                difficulty = f("difficulty"), creatures = f("creatures"), starters = f("starters"),
+                synopsis = f("synopsis"), checked = "", names = i.names, tags = i.tags,
+            )
         }
     }
 }

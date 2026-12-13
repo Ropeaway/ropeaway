@@ -2,7 +2,7 @@
 // hand: change those and run `make -C 3ds tables`. The keys the 3DS / Linux code uses, in strcmp order (pd_tr.h).
 #include "pd_tr.h"
 
-const struct pd_tr_entry pd_tr_table[850] = {
+const struct pd_tr_entry pd_tr_table[853] = {
     { "  NONE", { "  NONE", "  AUCUN", "  KEINS", "  NESSUNO", "  NINGUNO", "  NENHUM", "  NENHUM" } },
     { "  UNAVAILABLE", { "  UNAVAILABLE", "  INDISPONIBLE", "  NICHT VERFÜGBAR", "  NON DISPONIBILE", "  NO DISPONIBLE", "  INDISPONÍVEL", "  INDISPONÍVEL" } },
     { " (WITH %s)", { " (WITH %s)", " (AVEC %s)", " (MIT %s)", " (CON %s)", " (CON %s)", " (COM %s)", " (COM %s)" } },
@@ -459,8 +459,10 @@ const struct pd_tr_entry pd_tr_table[850] = {
     { "NONE UNLOCKED YET", { "NONE UNLOCKED YET", "RIEN DE DÉBLOQUÉ", "NOCH NICHTS FREIGESCHALTET", "ANCORA NESSUNO SBLOCCATO", "AÚN NADA DESBLOQUEADO", "NENHUMA DESBLOQUEADA AINDA", "AINDA NENHUMA DESBLOQUEADA" } },
     { "NORMAL", { "NORMAL", NULL, NULL, "NORMALE", NULL, NULL, NULL } },
     { "NOT IN A BATTLE", { "NOT IN A BATTLE", "PAS EN COMBAT", "NICHT IM KAMPF", "NON IN LOTTA", "NO EN COMBATE", "NÃO EM BATALHA", "NÃO EM BATALHA" } },
+    { "NOT NOW", { "NOT NOW", "PLUS TARD", "SPÄTER", "NON ORA", "AHORA NO", "AGORA NÃO", "AGORA NÃO" } },
     { "NOT SAVED", { "NOT SAVED", "PAS ENREGISTRÉ", "NICHT GESPEICHERT", "NON SALVATO", "NO GUARDADO", "NÃO SALVO", "NÃO GUARDADO" } },
     { "NOT SEEN", { "NOT SEEN", "NON VUS", "FEHLEND", "NON VISTI", "NO VISTOS", "NÃO VISTOS", "NÃO VISTOS" } },
+    { "NOT SET", { "NOT SET", "AUCUN", "KEINS", "NESSUNO", "NINGUNO", "NENHUM", "NENHUM" } },
     { "NOT SIGNED IN", { "NOT SIGNED IN", "NON CONNECTÉ", "NICHT ANGEMELDET", "NON CONNESSO", "SIN SESIÓN", "NÃO CONECTADO", "SEM SESSÃO" } },
     { "NOT SUPPORTED", { "NOT SUPPORTED", "NON PRIS EN CHARGE", "NICHT UNTERSTÜTZT", "NON SUPPORTATO", "NO COMPATIBLE", "NÃO SUPORTADO", "NÃO SUPORTADO" } },
     { "NOT USED", { "NOT USED", "NON UTILISÉ", "UNBENUTZT", "NON USATO", "SIN USAR", "NÃO USADO", "NÃO USADO" } },
@@ -795,6 +797,7 @@ const struct pd_tr_entry pd_tr_table[850] = {
     { "UPDATE AVAILABLE", { "UPDATE AVAILABLE", "MISE À JOUR DISPO", "UPDATE VERFÜGBAR", "AGGIORNAMENTO", "ACTUALIZACIÓN", "ATUALIZAÇÃO", "ATUALIZAÇÃO" } },
     { "USE", { "USE", "UTILISER", "EINSETZEN", "USA", "USAR", "USAR", "USAR" } },
     { "USE THIS FOLDER", { "USE THIS FOLDER", "UTILISER CE DOSSIER", "DIESEN ORDNER NEHMEN", "USA QUESTA CARTELLA", "USAR ESTA CARPETA", "USAR ESTA PASTA", "USAR ESTA PASTA" } },
+    { "Unknown", { "Unknown", "Inconnu", "Unbekannt", "Sconosciuto", "Desconocido", "Desconhecido", "Desconhecido" } },
     { "Use ", { "Use ", "Utiliser ", "Nutze ", "Usa ", "Usar ", "Usar ", "Usar " } },
     { "Use %s on which POKéMON?", { "Use %s on which POKéMON?", "Utiliser %s sur quel POKéMON ?", "%s bei welchem POKéMON einsetzen?", "Usare %s su quale POKéMON?", "¿Usar %s en qué POKéMON?", "Usar %s em qual POKéMON?", "Usar %s em qual POKéMON?" } },
     { "Use the game's own menu.", { "Use the game's own menu.", "Utilisez le menu du jeu.", "Nutze das Menü des Spiels.", "Usa il menu del gioco.", "Usa el menú del juego.", "Use o menu do jogo.", "Usa o menu do jogo." } },
@@ -854,4 +857,4 @@ const struct pd_tr_entry pd_tr_table[850] = {
     { "♀ ONLY", { "♀ ONLY", "♀ SEULEMENT", "NUR ♀", "SOLO ♀", "SOLO ♀", "SÓ ♀", "SÓ ♀" } },
     { "♂ ONLY", { "♂ ONLY", "♂ SEULEMENT", "NUR ♂", "SOLO ♂", "SOLO ♂", "SÓ ♂", "SÓ ♂" } },
 };
-const int pd_tr_table_count = 850;
+const int pd_tr_table_count = 853;

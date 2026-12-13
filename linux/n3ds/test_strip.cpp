@@ -16,9 +16,7 @@ static std::vector<uint32_t> painted(const StripScreen& sc, int scale) {
   return px;
 }
 
-int main() {
-  const StripGame* g = strip_game(0x000400000011C500ull);
-  assert(g && strip_game(0x000400000011C400ull) == g && !strip_game(0x0004000000055D00ull));
+static void check(const StripGame* g) {
   for (int scale = 1; scale <= 3; scale++)
     for (int s = 0; s < g->count; s++) {
       const auto px = painted(g->screens[s], scale);
@@ -62,6 +60,27 @@ int main() {
   assert(!strip_place(g, 0, DsBox{}, 1920).shown());
   // BAG and POKEMON open touch-screen pages; FIGHT, RUN and the moves don't.
   assert(g->screens[0].pieces[1].opensTouch && g->screens[0].pieces[3].opensTouch && !g->screens[0].pieces[0].opensTouch);
+  for (int s = 1; s < g->count; s++)
+    for (int i = 0; i < g->screens[s].count; i++) assert(!g->screens[s].pieces[i].opensTouch);
+}
+
+int main() {
+  const StripGame* oras = strip_game(0x000400000011C500ull);
+  assert(oras && strip_game(0x000400000011C400ull) == oras);
+  const StripGame* xy = strip_game(0x0004000000055D00ull);
+  assert(xy && strip_game(0x0004000000055E00ull) == xy && xy != oras);
+  assert(!strip_game(0x00040000001B5100ull));  // Ultra Moon: not mapped yet
+  check(oras);
+  check(xy);
+  // Each game's screens are its own: X's dots aren't taken for an ORAS screen, nor the other way round.
+  for (int s = 0; s < xy->count; s++) {
+    const auto px = painted(xy->screens[s], 1);
+    assert(strip_detect(oras, px.data(), LAYOUT_TOUCH_W, LAYOUT_TOUCH_H) == -1);
+  }
+  for (int s = 0; s < oras->count; s++) {
+    const auto px = painted(oras->screens[s], 1);
+    assert(strip_detect(xy, px.data(), LAYOUT_TOUCH_W, LAYOUT_TOUCH_H) == -1);
+  }
   std::puts("n3ds strip ok");
   return 0;
 }
