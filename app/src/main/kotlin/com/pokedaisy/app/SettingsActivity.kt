@@ -136,7 +136,7 @@ class SettingsActivity : ComponentActivity() {
     private val LOOK_SCREENS get() = setOf(
         Screen.HOME, Screen.SPEED, Screen.DISPLAY, Screen.FOLDERS, Screen.HOTKEYS, Screen.SHADERS, Screen.FIELD_HUD,
         Screen.QUICK_MENU, Screen.OVERLAYS, Screen.ROMS_FOLDERS, Screen.SAVES_FOLDER, Screen.BACKUPS, Screen.HIDDEN,
-        Screen.COVER_ART, Screen.SCREENSCRAPER, Screen.ACHIEVEMENTS, Screen.CHEATS, Screen.CHEAT_ADD, Screen.LICENSES,
+        Screen.COVER_ART, Screen.SCREENSCRAPER, Screen.ACHIEVEMENTS, Screen.CHEATS, Screen.CHEAT_ADD, Screen.LICENSES, Screen.TOUCH,
     )
 
     /** ui-preview only: opens a page by its [Screen] name before the first frame. */
@@ -835,6 +835,7 @@ class SettingsActivity : ComponentActivity() {
             Screen.SCREENSCRAPER -> lookScreenScraperRows()
             Screen.ACHIEVEMENTS -> lookAchievementsRows(raUser, raState.offline)
             Screen.LICENSES -> licenseParts.map { (title, _) -> groupTitle(title) }
+            Screen.TOUCH -> touchRows()
             Screen.CHEATS, Screen.CHEAT_ADD -> cheatsPage().let { p ->
                 p.rows + listOfNotNull(
                     SettingRow(tk("ADD CODE"), null, enabled = p.ready) { cheatRemoveMode = false; screen = Screen.CHEAT_ADD },
@@ -862,6 +863,7 @@ class SettingsActivity : ComponentActivity() {
             Screen.ACHIEVEMENTS -> "RetroAchievements"
             Screen.CHEATS, Screen.CHEAT_ADD -> tk("CHEATS")
             Screen.LICENSES -> tk("LICENSES")
+            Screen.TOUCH -> tk("TOUCH CONTROLS")
             else -> tk("SETTINGS")
         }
         val note = when (screen) {
@@ -894,7 +896,9 @@ class SettingsActivity : ComponentActivity() {
             body = if (screen == Screen.LICENSES) { t, g ->
                 licenseParts.getOrNull(g)?.let { (title, paragraphs) -> com.pokedaisy.app.companion.ui.look.LookDocument(t, title, paragraphs) }
             } else null,
+            aside = if (screen == Screen.TOUCH) { t -> LookTouchPreview(t) } else null,
         )
+        if (screen == Screen.TOUCH) LookTouchSkinDialogs(look)
         lookForm?.let { LookFormCard(look, it, raSigningIn) }
         if (screen == Screen.CHEAT_ADD) LookCheatAdd(look)
         // HOTKEYS' card: the keys pressed so far, CLEAR and CANCEL (KeyCapture takes every key meanwhile).
@@ -1634,6 +1638,104 @@ class SettingsActivity : ComponentActivity() {
      * TOUCH CONTROLS: the companion's page (the preview, the rows); EDIT LAYOUT here moves the buttons over a stand-in of
      * the game's screen laid out for the way the phone is held now. The game picks it all up on resume.
      */
+    private fun touchRows(): List<SettingRow> {
+        val style = prefs.touchControlsStyle
+        val skins = skinStore.list()
+        return com.pokedaisy.app.companion.ui.touchControlsRows(
+            style, set = { prefs.touchControlsStyle = it; revision++ },
+            onEdit = { touchEditing = true },
+            underGame = prefs.portraitCompanionUnderGame.takeIf { !usesSecondScreen },
+            setUnderGame = { prefs.portraitCompanionUnderGame = it; revision++ },
+            expand = prefs.gameAspect == com.pokedaisy.app.companion.GameAspect.WIDE, touchShown = touchWouldShow(style),
+            skins = skins, skinUi = touchSkinUi, onImportSkin = { pickSkin.launch(arrayOf("*/*")) },
+            feel = { TouchHaptics.buzz(this, it) },
+        )
+    }
+
+    /** TOUCH CONTROLS' live preview in the look's side card: this screen's layout with the controls, UPRIGHT /
+     * SIDEWAYS under it, as the pixel page's. */
+    @Composable
+    private fun LookTouchPreview(t: com.pokedaisy.app.companion.ui.look.LookTheme) {
+        val style = prefs.touchControlsStyle
+        val skins = remember(revision) { skinStore.list() }
+        val stage = touchStage(androidx.compose.ui.platform.LocalDensity.current.density)
+        var other by remember { mutableStateOf(false) }
+        val expand = prefs.gameAspect == com.pokedaisy.app.companion.GameAspect.WIDE
+        val shown = remember(stage, other, style, revision) {
+            if (!other) stage else {
+                val w = stage.h
+                val upright = stage.w > stage.h
+                val strip = if (expand && prefs.portraitCompanionUnderGame && touchWouldShow(style) && upright)
+                    com.pokedaisy.app.companion.ui.TouchGeometry.naturalHeight(style, w, stage.dp, stage.gameBoy, stage.ds) else 0
+                com.pokedaisy.app.companion.ui.simulateTouchStage(
+                    w, stage.w, stage.dp, stage.gameAspect, portraitRatio = prefs.portraitCompanionRatio,
+                    underGame = prefs.portraitCompanionUnderGame, gameBoy = stage.gameBoy, expand = expand, padStrip = strip,
+                )
+            }
+        }
+        val system = if (stage.ds) com.pokedaisy.app.companion.SkinSystem.DS else if (stage.gameBoy) com.pokedaisy.app.companion.SkinSystem.GB else com.pokedaisy.app.companion.SkinSystem.GBA
+        val skin = style.skinFor(system)?.let { id -> skins.firstOrNull { it.id == id } }
+        val shot by produceState<ImageBitmap?>(null) {
+            value = withContext(Dispatchers.IO) {
+                runCatching { newestStateThumb()?.let { BitmapFactory.decodeFile(it.path)?.asImageBitmap() } }.getOrNull()
+            }
+        }
+        Column(Modifier.fillMaxSize().padding(t.em * 0.8f), horizontalAlignment = Alignment.CenterHorizontally) {
+            Box(Modifier.weight(1f).fillMaxWidth()) {
+                com.pokedaisy.app.companion.ui.TouchControlsPreview(shown, style, shot, Modifier.fillMaxSize(), skin = skin)
+            }
+            Spacer(Modifier.height(t.em * 0.6f))
+            com.pokedaisy.app.companion.ui.look.LookButton(
+                t, com.pokedaisy.app.companion.ui.look.sentenceCase(if (shown.portrait) tk("UPRIGHT") else tk("SIDEWAYS")) + "  \u203A", primary = false,
+            ) { other = !other }
+        }
+    }
+
+    /** TOUCH CONTROLS' skin pick-lists and questions in the look (the pixel page's [com.pokedaisy.app.companion.ui.TouchSkinDialogs]). */
+    @Composable
+    private fun LookTouchSkinDialogs(look: com.pokedaisy.app.companion.ui.look.RopeLook) {
+        val ui = touchSkinUi
+        val dark = com.pokedaisy.app.companion.ui.theme.DarkMode.on
+        val style = prefs.touchControlsStyle
+        val skins = remember(revision) { skinStore.list() }
+        ui.picking?.let { system ->
+            val options = listOf<com.pokedaisy.app.companion.InstalledSkin?>(null) + skins.filter { it.skin.system == system }
+            val names = options.map { it?.skin?.name ?: tr("NONE") }
+            val current = options.indexOfFirst { it?.id == style.skinFor(system) }.coerceAtLeast(0)
+            com.pokedaisy.app.companion.ui.look.LookPicker(
+                look, dark, if (system == com.pokedaisy.app.companion.SkinSystem.GBA) tk("GBA SKIN") else tk("GAME BOY SKIN"),
+                names, names[current],
+                onPick = { n -> prefs.touchControlsStyle = style.withSkin(system, options[names.indexOf(n)]?.id); ui.picking = null; revision++ },
+                onDismiss = { ui.picking = null },
+            )
+        }
+        if (ui.deleting && skins.isNotEmpty()) {
+            val names = skins.map { "${it.skin.name} (${tr(it.skin.system?.label ?: "")})" }
+            com.pokedaisy.app.companion.ui.look.LookPicker(
+                look, dark, tk("DELETE SKIN"), names, names.first(),
+                onPick = { n -> ui.confirmDelete = skins[names.indexOf(n)]; ui.deleting = false },
+                onDismiss = { ui.deleting = false },
+            )
+        }
+        ui.confirmDelete?.let { skin ->
+            com.pokedaisy.app.companion.ui.look.LookConfirm(
+                look, dark, tk("DELETE SKIN?"), tr("{0} goes from this device. Its file stays where you got it.", skin.skin.name), tk("DELETE"),
+                onConfirm = {
+                    skinStore.delete(skin.id)
+                    val st = prefs.touchControlsStyle
+                    prefs.touchControlsStyle = st.copy(skinGba = st.skinGba.takeIf { it != skin.id }, skinGb = st.skinGb.takeIf { it != skin.id })
+                    ui.confirmDelete = null; revision++
+                },
+                onDismiss = { ui.confirmDelete = null },
+            )
+        }
+        ui.notice?.let { (title, message) ->
+            com.pokedaisy.app.companion.ui.look.LookConfirm(
+                look, dark, title, message, tk("OK"), onConfirm = { ui.notice = null }, onDismiss = { ui.notice = null }, cancel = null,
+            )
+        }
+    }
+
     @Composable
     private fun TouchScreen(m: GbaTextMetrics) {
         @Suppress("UNUSED_EXPRESSION") revision

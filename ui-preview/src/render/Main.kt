@@ -2186,6 +2186,9 @@ fun main(args: Array<String>) {
         Shot("rope-form-cheat-phone", 1080, 2400, 2.625f, activity { Prefs(android.content.Context()).appTheme = 31; SettingsActivity().apply { previewCheats(true) } }),
         Shot("rope-page-licenses", 1920, 1080, 2f, activity { Prefs(android.content.Context()).appTheme = 30; SettingsActivity().apply { previewScreen("LICENSES") } }),
         Shot("rope-page-licenses-phone", 1080, 2400, 2.625f, activity { Prefs(android.content.Context()).appTheme = 32; SettingsActivity().apply { previewScreen("LICENSES") } }),
+        Shot("rope-page-touch", 1920, 1080, 2f, activity { Prefs(android.content.Context()).appTheme = 30; SettingsActivity().apply { previewScreen("TOUCH") } }),
+        Shot("rope-page-touch-1280x800", 1280, 800, 2f, activity { Prefs(android.content.Context()).appTheme = 31; SettingsActivity().apply { previewScreen("TOUCH") } }),
+        Shot("rope-page-touch-phone", 1080, 2400, 2.625f, activity { Prefs(android.content.Context()).appTheme = 32; SettingsActivity().apply { previewScreen("TOUCH") } }),
         Shot("rope-settings-picker", 1920, 1080, 2f, activity { Prefs(android.content.Context()).appTheme = 30; SettingsActivity() }) {
             onNodeWithText("Screen").performSemanticsAction(SemanticsActions.OnClick)
             onNodeWithText("Theme").performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
