@@ -198,7 +198,8 @@ void battle_cards_move_tag(struct ukit *u, const struct uk_look *l, float em, fl
     return;
   float tw = uk_text_width(u, l->face, true, 0.66f * em, word) + 0.66f * em * 1.1f;
   bool strong = pct >= 200;
-  uk_tag(u, l, em, x + w - tw - 0.25f * em, y + 0.25f * em, word, strong ? l->accent : l->card,
+  // Riding the button's top edge, so it never touches a two-word name in the middle.
+  uk_tag(u, l, em, x + w - tw - 0.25f * em, y - 0.45f * em, word, strong ? l->accent : l->card,
          strong ? l->onAccent : l->muted);
 }
 

@@ -1671,6 +1671,9 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
           place.touchFloats=true;touchCard={};
         }
       }
+      // The game the cards keep clear of: EXPAND's wide battle picture fills the window's width, so no side bars are
+      // free then and the foe's card goes to the strip's left end.
+      auto cardGame=[&]{return wideShown?view_rect{0,place.top.y,ow,place.top.h}:view_rect{place.top.x,place.top.y,place.top.w,place.top.h};};
       DsPieceLayout lay;
       const DsPieceGame* layGame=pieceGame;
       if(place.pieces){int sc=ds_pieces_detect(*pieceGame,nds->framebuffer(1));if(sc>=0)lay=ds_pieces_arrange(*pieceGame,sc,place.wing);}
@@ -1678,7 +1681,7 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
         layGame=stripGame;
         DsBox band;
         // FULL SCREEN: the row leaves the band's left end to the foe's card (none when the side bars have room for it).
-        const int keep=cardsWanted && cardInfo.foe[0]?battle_cards_band_room(ow,oh,view_rect{place.top.x,place.top.y,place.top.w,place.top.h}):0;
+        const int keep=cardsWanted && cardInfo.foe[0]?battle_cards_band_room(ow,oh,cardGame()):0;
         if(stripGame->screens[stripScreen].place)lay=ds_pieces_overlay(*stripGame,stripScreen,place.top,ow);  // over the top screen
         else lay=ds_pieces_strip(*stripGame,stripScreen,place.top,ow,band,keep);                              // along its foot
         if(lay.shown()){place.pieces=true;place.strip=true;place.band=band;}
@@ -1739,18 +1742,18 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
       // FULL SCREEN's battle cards over ONE SCREEN's battle: the foe's card at the strip's left end (or in the side bars,
       // with the moves' card), and how each move does on the strip's own move buttons.
       if(cardsWanted && cardInfo.foe[0] && place.used==DSL_ONE && place.top.shown() && !place.touchFloats && !spread &&
-         !view.bottom && !wideShown){
+         !view.bottom){
         if(!cardKit)cardKit=uk_open(renderer);
         if(cardKit){
           uk_look cardLook;uk_look_for(pd_ds_app_theme,pd_ds_dark,&cardLook);
-          const view_rect g{place.top.x,place.top.y,place.top.w,place.top.h};
+          const view_rect g=cardGame();
           const bool inStrip=place.strip && lay.shown() && place.band.shown() && layGame==stripGame;
           const view_rect band=inStrip?view_rect{place.band.x,place.band.y,place.band.w,place.band.h}:view_rect{0,0,0,0};
           battle_cards_draw_ds(cardKit,&cardLook,ow,oh,g,band,&cardInfo);
           if(inStrip && !std::strcmp(layGame->screens[lay.screen].name,"MOVES"))
             for(int i=0;i<cardInfo.moves && i<4 && i<int(lay.placed.size());i++){
               const DsPiecePlaced& pl=lay.placed[i];
-              battle_cards_move_tag(cardKit,&cardLook,pl.card.h*0.3f,float(pl.card.x),float(pl.card.y),float(pl.card.w),cardInfo.pct[i]);
+              battle_cards_move_tag(cardKit,&cardLook,pl.card.h*0.26f,float(pl.card.x),float(pl.card.y),float(pl.card.w),cardInfo.pct[i]);
             }
         }
       }
