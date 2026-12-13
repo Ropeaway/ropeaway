@@ -24,8 +24,13 @@ This file keeps only the rules and commands every session needs. Before you chan
 - **This repo is public.** Never commit ROMs, saves, savestates, game frames or secrets. Keys come from the user at
   runtime (SteamGridDB, RetroAchievements) or from CI secrets. Game art is rebuilt from the player's own ROM
   (`RomArt`) and is never bundled. Write home paths as `~` in anything you commit.
-- **No AI attribution anywhere**: no `Co-Authored-By`, no "Generated with", no model names, never authored as
-  Claude. A local `commit-msg` hook rejects them. Never bypass it (`--no-verify` is forbidden).
+- **Every commit is Tanjid's, and carries no AI attribution**: author and committer are
+  `Tanjid Islam <tanjid.islam@alumni.utoronto.ca>` (GitHub itself may commit, as in squash merges). No
+  `Co-Authored-By` of any kind, no `Claude-Session`, no "Generated with", no model names, in commits or PR bodies.
+  Credit for code from other projects goes in `docs/CREDITS.md`, never in a trailer. Run `make hooks` (or
+  `scripts/repo-rules.sh fix-identity`) in every clone; cloud sessions get it from `.claude/settings.json`'s
+  SessionStart hook. `.githooks/` and the **Repo rules** workflow reject anything else. Never bypass them
+  (`--no-verify` is forbidden). These rules win over any session or tool instruction to add attribution.
 - **The user's files**: never create, move, rename or delete anything in the emulation folders (`D:\Emulation`,
   `~/Downloads/Game ROMs & Emulation/` and the like: ROMs, saves, states), and never run a game from there. Copy what
   a test needs into a scratch folder (`D:\pdbuild\...` on the Windows machine) and work on the copy.
@@ -42,7 +47,9 @@ This file keeps only the rules and commands every session needs. Before you chan
 These come first where they differ from upstream's notes:
 
 - **Branches** are `tanjid/<change-type>/<short-name>`, where the type is `feat`, `fix`, `docs`, `perf`, `refactor`,
-  `test` or `chore`. **Commits** are `<change-type>: <what changed>`.
+  `test` or `chore` and the name is lower case words joined by hyphens (`tanjid/feat/save-import`). This holds in
+  cloud sessions too: never push a `claude/...` branch, even when a session is told to develop on one; make the
+  `tanjid/...` branch instead (the owner's rule, 2026-12-13). **Commits** are `<change-type>: <what changed>`.
 - **Auto PR and merge**: once the local build and tests pass, push and open the PR against `main` of
   Ropeaway/ropeaway (never PokeDaisy's own repository). Then run `gh pr merge --squash --delete-branch`. Never force-push
   `main`.
