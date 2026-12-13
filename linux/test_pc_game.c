@@ -137,6 +137,15 @@ static void test_undouble(void) {
   assert(b.h == a.h && b.y == a.y && b.bar == a.bar && b.w == 1920 - 240 && b.x == 120);
   pc_wide_layout(1920, 1080, 3, &b);
   assert(b.w == 1920 - 240 && b.h == 960);
+  // FULL SCREEN: the whole screen on the map (16:10, 16:9, Steam Deck), WING ROOM's place for menus and battles.
+  int sizes[][2] = {{1920, 1200}, {1920, 1080}, {1280, 800}, {1280, 720}, {2560, 1600}};
+  for (int i = 0; i < 5; i++) {
+    pc_full_layout(sizes[i][0], sizes[i][1], 512, 384, 3, true, &b);
+    assert(b.x == 0 && b.y == 0 && b.w == sizes[i][0] && b.h == sizes[i][1] && b.wing == 0 && b.bar == 0);
+    pc_full_layout(sizes[i][0], sizes[i][1], 512, 384, 3, false, &b);
+    pc_layout_for(sizes[i][0], sizes[i][1], 512, 384, 3, &a);
+    assert(b.x == a.x && b.y == a.y && b.w == a.w && b.h == a.h && b.wing > 0);
+  }
   pc_zoom_view(1, 1, 1, 640, 480, &x, &y, &vw, &vh);
   assert(x == 0 && y == 0 && vw == 640 && vh == 480);
   pc_zoom_view(2, 0, 0, 640, 480, &x, &y, &vw, &vh);
@@ -401,6 +410,8 @@ static void test_zoom_label(void) {
   pc_zoom_label(NULL, 2, true, b, sizeof b);
   assert(!strcmp(b, "ZOOM 150%"));
   struct pc_state s;
+  assert(pc_state_parse("{\"v\":1,\"wide_shown\":1}", &s) && s.wideShown);
+  assert(pc_state_parse("{\"v\":1}", &s) && !s.wideShown);
   assert(pc_state_parse("{\"v\":1,\"screen_w\":512,\"screen_h\":384,\"zoom_pct\":100}", &s));
   assert(s.screenW == 512 && s.screenH == 384 && s.zoomPct == 100 && !s.zoomOff);
   pc_zoom_label(&s, -2, false, b, sizeof b); // picked 67%, but a menu is open: the game's own size shows
