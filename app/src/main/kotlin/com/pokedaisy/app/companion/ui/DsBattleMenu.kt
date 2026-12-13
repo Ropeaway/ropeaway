@@ -165,6 +165,10 @@ fun DsBattleMenu(
     gameFills: Boolean = false,
     /** BATTLE HINTS / BATTLE INFO: the moves' multipliers. */
     hints: Boolean = true,
+    /** COMPANION VIEW > FULL SCREEN: the look's foe card in the message's room, in [cardLook] (null: the message). */
+    foeCard: com.pokedaisy.app.companion.ui.look.BattleCardInfo? = null,
+    cardLook: com.pokedaisy.app.companion.ui.look.RopeLook? = null,
+    cardDark: Boolean = false,
 ) {
     val input = snapshot.battleInputState
     val busy = rememberBattleInputBusy(battleInput)
@@ -257,7 +261,9 @@ fun DsBattleMenu(
         }
         if (shownMode == 1) {
             // The buttons at the strip's right end, the message window filling the rest from the far left.
-            if (!glass) Area(2 * ds, buttonsL - gap) {
+            if (foeCard != null && cardLook != null) Area(2 * ds, buttonsL - gap) {
+                com.pokedaisy.app.companion.ui.look.LookFoeCardFit(cardLook, cardDark, foeCard, Modifier.fillMaxSize())
+            } else if (!glass) Area(2 * ds, buttonsL - gap) {
                 when (look) {
                     DsLook.PLATINUM -> PtMessageWindow(tr("What will {0} do?", battler), ds)
                     DsLook.UNOVA -> UnovaMessage(tr("What will {0} do?", battler), ds)

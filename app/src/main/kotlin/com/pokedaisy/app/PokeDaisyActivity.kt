@@ -327,6 +327,11 @@ class PokeDaisyActivity : Activity() {
     private val battleButtonsOn = androidx.compose.runtime.mutableStateOf(true)
     /** COMPANION VIEW > FULL SCREEN: the look's battle cards over the game ([Prefs.companionFullScreen]). */
     private val battleCardsOn = androidx.compose.runtime.mutableStateOf(false)
+    /** FULL SCREEN's cards put away: for this battle (a tap on one, or R3), or every card until HIDE CARDS again. */
+    private val battleCardsHidden = androidx.compose.runtime.mutableStateOf(false)
+    private val cardsOff = androidx.compose.runtime.mutableStateOf(false)
+    /** A DS battle's foe card for the battle strip ([com.pokedaisy.app.companion.ui.DsBattleMenu]), null: none. */
+    private val dsFoeCard = androidx.compose.runtime.mutableStateOf<com.pokedaisy.app.companion.ui.look.BattleCardInfo?>(null)
     private val battleHints = androidx.compose.runtime.mutableStateOf(true)
     private val hudSingleScreen = androidx.compose.runtime.mutableStateOf(false)
     private val coreFrame = androidx.compose.runtime.mutableStateOf<androidx.compose.ui.geometry.Rect?>(null)
@@ -3968,6 +3973,8 @@ class PokeDaisyActivity : Activity() {
                         com.pokedaisy.app.companion.ui.DsBattleMenu(
                             snap, dsBattleMenu, battleInput, coreFrame.value, shown = dsStripShown.value, active = dsStripActive.value,
                             gameFills = dsFill.value, hints = battleHints.value,
+                            foeCard = dsFoeCard.value, cardLook = if (battleCardsOn.value) ropeLook() else null,
+                            cardDark = com.pokedaisy.app.companion.ui.theme.DarkMode.on,
                         )
                     }
                     // The menu's D-pad: with no plain view focused, Android takes the first press after a touch to leave
@@ -4199,15 +4206,18 @@ class PokeDaisyActivity : Activity() {
                 // COMPANION VIEW > FULL SCREEN: the look's foe and moves cards over the game's edges in a battle (the
                 // desktop's FULL SCREEN). BATTLE BUTTONS up already list the moves on the right: the foe's card alone then.
                 // A tap on a card puts them away until the next battle.
-                var cardsHidden by remember { androidx.compose.runtime.mutableStateOf(false) }
-                androidx.compose.runtime.LaunchedEffect(snap.inBattle) { if (!snap.inBattle) cardsHidden = false }
+                // A DS game (DS LAYOUT floating its touch screen): the foe's card at the battle strip's left end, in the
+                // message's room; the strip's move cards already say how each move does. R3 or HIDE CARDS put them away.
+                androidx.compose.runtime.LaunchedEffect(snap.inBattle) { if (!snap.inBattle) battleCardsHidden.value = false }
                 val cardLook = if (battleCardsOn.value) ropeLook() else null
                 val windowShut = !::sidePanel.isInitialized || sidePanel.closed.value
-                val cardInfo = if (cardLook != null && hudSingleScreen.value && !hudUpright.value && windowShut && !cardsHidden &&
-                    !romIsNds && !snap.unsupported && !snap.isDoubleBattle) com.pokedaisy.app.companion.ui.look.battleCardInfo(snap) else null
-                if (cardLook != null && cardInfo != null) com.pokedaisy.app.companion.ui.look.LookBattleCards(
+                val cardInfo = if (cardLook != null && hudSingleScreen.value && !hudUpright.value && windowShut && !battleCardsHidden.value &&
+                    !cardsOff.value && !snap.unsupported && !snap.isDoubleBattle && (!romIsNds || dsFloats.value && !dsPip.value))
+                    com.pokedaisy.app.companion.ui.look.battleCardInfo(snap) else null
+                androidx.compose.runtime.SideEffect { dsFoeCard.value = if (romIsNds) cardInfo else null }
+                if (cardLook != null && cardInfo != null && !romIsNds) com.pokedaisy.app.companion.ui.look.LookBattleCards(
                     cardLook, com.pokedaisy.app.companion.ui.theme.DarkMode.on, cardInfo, coreFrame.value ?: hudFrame.value,
-                    showMoves = !buttons, onHide = { cardsHidden = true },
+                    showMoves = !buttons, onHide = { battleCardsHidden.value = true },
                 )
                 com.pokedaisy.app.companion.ui.QuickMenu(quickMenu, snap, quickActions, quickShown.value, hudStyle.value.look)
                 // The GAME menu's side sheet (Ropeaway's looks), over the game and its HUD.
@@ -4599,6 +4609,14 @@ class PokeDaisyActivity : Activity() {
         quickMenuTakes(event)?.let { return it }
         dsBattleTakes(event)?.let { return it }
         if (hotkeyTakes(event.keyCode, down)) return true
+        // COMPANION VIEW > FULL SCREEN: R3 (no hotkey of its own) puts the battle cards away for this battle, or back.
+        if (event.keyCode == KeyEvent.KEYCODE_BUTTON_THUMBR && battleCardsOn.value && telemetry.snapshot.value.inBattle) {
+            if (down && event.repeatCount == 0) {
+                battleCardsHidden.value = !battleCardsHidden.value
+                showHud(com.pokedaisy.app.companion.i18n.tr(if (battleCardsHidden.value) "Battle cards hidden" else "Battle cards shown"))
+            }
+            return true
+        }
         if (input.onKey(event.keyCode, down)) {
             if (down && !physicalPadUsed && event.device?.isVirtual == false) {
                 physicalPadUsed = true
@@ -5095,6 +5113,10 @@ class PokeDaisyActivity : Activity() {
                 }
             }
             Hotkeys.Action.QUICK_MENU -> triggerQuickMenu(e.pressed)
+            Hotkeys.Action.HIDE_CARDS -> if (e.pressed && battleCardsOn.value) {
+                cardsOff.value = !cardsOff.value
+                showHud(com.pokedaisy.app.companion.i18n.tr(if (cardsOff.value) "Cards hidden" else "Cards shown"))
+            }
             Hotkeys.Action.MUTE -> if (e.pressed) {
                 val muted = !GameVolume.muted
                 setGameVolume(GameVolume.percent, muted)

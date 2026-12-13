@@ -2086,6 +2086,15 @@ fun main(args: Array<String>) {
                 Shot("ds-battle-${dsGame.name.lowercase()}-$what", tw, th, td, { { DsBattlePreview(dsGame, state) } })
             }
         }.toTypedArray(),
+        // COMPANION VIEW > FULL SCREEN in a DS battle: the look's foe card in the strip's message room, at 16:9 and 16:10.
+        *listOf(GameKind.HEARTGOLD, GameKind.PLATINUM, GameKind.BLACK).flatMap { dsGame ->
+            com.pokedaisy.app.companion.ui.look.RopeLook.values().flatMap { l ->
+                listOf(1920 to 1080, 1920 to 1200).map { (w, h) ->
+                    Shot("ds-fullscreen-${dsGame.name.lowercase()}-${l.name.lowercase()}-${w}x$h", w, h, 2f,
+                        { { DsBattlePreview(dsGame, BATTLE_INPUT_ACTION_SELECT, l) } })
+                }
+            }
+        }.toTypedArray(),
         Shot("status-bar", tw, th, td, {
             {
                 androidx.compose.foundation.layout.Box(
@@ -3243,7 +3252,7 @@ private fun fakePatch(state: String): com.pokedaisy.app.RomPatchFlow.Step {
 /** DsBattleMenu over a DS battle at the Thor's top screen (EXPAND's 4:3 top screen in the middle, the strip across): the
  * frame from -PdsBattleShots/<game>.png when given, else a plain stand-in. */
 @Composable
-fun DsBattlePreview(dsGame: GameKind, state: Int) {
+fun DsBattlePreview(dsGame: GameKind, state: Int, card: com.pokedaisy.app.companion.ui.look.RopeLook? = null) {
     val snap = battle(state).copy(game = dsGame)
     val menu = androidx.compose.runtime.remember { com.pokedaisy.app.companion.ui.DsBattleMenuState() }
     val frame = androidx.compose.runtime.remember(dsGame) {
@@ -3274,6 +3283,12 @@ fun DsBattlePreview(dsGame: GameKind, state: Int) {
                 dstSize = androidx.compose.ui.unit.IntSize(pw.toInt(), h.toInt()), filterQuality = androidx.compose.ui.graphics.FilterQuality.None,
             ) else drawRect(androidx.compose.ui.graphics.Color(0xFF7FB0A0), picture.topLeft, picture.size)
         }
-        com.pokedaisy.app.companion.ui.DsBattleMenu(snap, menu, FakeBattleInput(false), picture, shown = true, gameFills = wide != null)
+        val foe = if (card != null) com.pokedaisy.app.companion.ui.look.BattleCardInfo(
+            "Emberpup", 23, 17, 52, listOf("Fire"), com.pokedaisy.app.companion.ui.look.catchHint(17, 52, ""), emptyList(),
+        ) else null
+        com.pokedaisy.app.companion.ui.DsBattleMenu(
+            snap, menu, FakeBattleInput(false), picture, shown = true, gameFills = wide != null,
+            foeCard = foe, cardLook = card, cardDark = card == com.pokedaisy.app.companion.ui.look.RopeLook.NIGHT,
+        )
     }
 }
