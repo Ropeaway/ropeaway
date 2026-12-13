@@ -70,12 +70,42 @@ inline constexpr StripScreen SCREENS[] = {
 inline constexpr StripGame GAME = {SCREENS, 3};
 }  // namespace strip_oras
 
+// ---- X / Y (measured on X, 2026-12-13) ----
+namespace strip_xy {
+// The command menu: FIGHT's red oval, BAG, RUN and POKEMON, in one row.
+inline constexpr StripPiece COMMAND[] = {
+    {48, 30, 224, 140, 0, 160, 100},
+    {0, 178, 88, 62, 0, 42, 212, true},
+    {112, 190, 96, 50, 0, 160, 218},
+    {232, 178, 88, 62, 0, 278, 212, true},
+};
+inline constexpr StripDot COMMAND_DOTS[] = {{46, 28, 0xE9E9E9},  {234, 232, 0x2DAC28}, {212, 58, 0xF54645},
+                                           {112, 150, 0xFA3F2E}, {264, 118, 0xC33025}, {84, 234, 0xF2A605},
+                                           {160, 204, 0x1FCCEF}, {118, 54, 0xF84A49}};
+// Picking a move: two moves above, two moves and the back arrow below. (No MEGA EVOLUTION yet: not measured.)
+inline constexpr StripPiece MOVES[] = {
+    {0, 42, 157, 56, 0},  {162, 42, 158, 56, 0},
+    {0, 102, 157, 56, 1}, {162, 102, 158, 56, 1}, {258, 196, 62, 44, 1, 290, 218},
+};
+inline constexpr StripDot MOVES_DOTS[] = {{160, 78, 0xBF7070},  {4, 234, 0xC09960},  {314, 188, 0x769676},
+                                         {182, 232, 0x698EB2}, {92, 160, 0x877777}, {216, 164, 0x847575},
+                                         {256, 218, 0x79AB7D}, {100, 234, 0x67716E}};
+inline constexpr StripScreen SCREENS[] = {
+    {"COMMAND", COMMAND, 4, COMMAND_DOTS, 8},
+    {"MOVES", MOVES, 5, MOVES_DOTS, 8},
+};
+inline constexpr StripGame GAME = {SCREENS, 2};
+}  // namespace strip_xy
+
 // The strip's game by the cart's title id (low 32 bits); nullptr where none is mapped yet.
 inline const StripGame* strip_game(uint64_t titleId) {
   switch (uint32_t(titleId)) {
     case 0x0011C400:  // Omega Ruby
     case 0x0011C500:  // Alpha Sapphire
       return &strip_oras::GAME;
+    case 0x00055D00:  // X
+    case 0x00055E00:  // Y
+      return &strip_xy::GAME;
     default: return nullptr;
   }
 }
