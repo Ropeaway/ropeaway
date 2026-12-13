@@ -5648,6 +5648,19 @@ static void pc_wing_draw(int which, SDL_Rect box, const struct pc_state *s, cons
 }
 /* WIDE VIEW (GAME MENU, kept per game): the room for the picture as pc_wide_layout makes it. */
 static bool pcWide;
+/* FULL SCREEN (COMPANION VIEW) in a fan game with the companion: WIDE VIEW the whole screen's shape (pcFullW x
+ * pcFullH; 0 when off), the game's window the whole screen while the wide picture shows (the map), back between
+ * the wings for its menus and battles (pc_full_layout). */
+static int pcFullW, pcFullH;
+/* Where the game's window goes now: FULL SCREEN, WIDE VIEW or its own shape. */
+static void pc_pick_layout(int ow, int oh, int baseW, int baseH, int room, bool wideShown, struct pc_layout *lay) {
+  if (pcWide && pcFullW)
+    pc_full_layout(ow, oh, baseW, baseH, room, wideShown, lay);
+  else if (pcWide)
+    pc_wide_layout(ow, oh, room, lay);
+  else
+    pc_layout_for(ow, oh, baseW, baseH, room, lay);
+}
 /* The bars above and below the picture (WING ROOM leaves them room): the place, the clock and the battery, the
  * badges, play time and money on top; the dex, ZOOM and SPEED, and what's wild here below. */
 static SDL_Texture *pcBarTexture[2];
@@ -5841,8 +5854,8 @@ static void pc_commands(const char *path, int ff, bool instant, int zoom) {
   char tmp[1310], text[200];
   snprintf(tmp, sizeof tmp, "%s.tmp", path);
   int n = snprintf(text, sizeof text, "ff=%d\ninstant_text=%d\nzoom=%d\nwindow=%dx%d\nwide=%d\nshape=%dx%d\n", ff,
-                   instant ? 1 : 0, zoom, pcWindowW, pcWindowH, pcWide ? 1 : 0, pcWide ? pcWindowW : 0,
-                   pcWide ? pcWindowH : 0);
+                   instant ? 1 : 0, zoom, pcWindowW, pcWindowH, pcWide ? 1 : 0,
+                   pcWide ? (pcFullW ? pcFullW : pcWindowW) : 0, pcWide ? (pcFullW ? pcFullH : pcWindowH) : 0);
   FILE *f = fopen(tmp, "wb");
   if (!f)
     return;
@@ -6085,11 +6098,14 @@ static void pc_play(const char *path) {
   }
   if (getenv("POCKET_PC_WIDE"))
     pcWide = info.companion && atoi(getenv("POCKET_PC_WIDE")) != 0;
+  // FULL SCREEN: WIDE VIEW on, in the whole screen's shape; the game starts at its own shape (a title, no map yet).
+  pcFullW = pcFullH = 0;
+  if (info.companion && st.companionView == POCKET_VIEW_FULL_SCREEN) {
+    pcWide = true;
+    pcFullW = ow & ~1, pcFullH = oh;
+  }
   struct pc_layout lay;
-  if (pcWide)
-    pc_wide_layout(ow, oh, room, &lay);
-  else
-    pc_layout_for(ow, oh, baseW, baseH, room, &lay);
+  pc_pick_layout(ow, oh, baseW, baseH, room, false, &lay);
   int gw = lay.w, gh = lay.h, gx = lay.x, gy = lay.y;
   pcWindowW = gw, pcWindowH = gh;
   char dir[1200], err[200] = "", jsonPath[1300], cmdPath[1300];
@@ -6323,10 +6339,7 @@ static void pc_play(const char *path) {
         pc_commands(cmdPath, ff, instant, zoom);
       } else if (pick == 4) {
         pcWide = !pcWide;
-        if (pcWide)
-          pc_wide_layout(ow, oh, room, &lay);
-        else
-          pc_layout_for(ow, oh, baseW, baseH, room, &lay);
+        pc_pick_layout(ow, oh, baseW, baseH, room, state.wideShown, &lay);
         gw = lay.w, gh = lay.h, gx = lay.x, gy = lay.y;
         pcWindowW = gw, pcWindowH = gh;
         lastPlace = 0;
@@ -6396,10 +6409,9 @@ static void pc_play(const char *path) {
           wingsDirty = true;
           if (SDL_GetRendererOutputSize(renderer, &rw, &rh) < 0)
             rw = ow, rh = oh;
-          if (pcWide)
-            pc_wide_layout(ow, oh, room, &lay);
-          else
-            pc_layout_for(ow, oh, baseW, baseH, room, &lay);
+          if (pcFullW)
+            pcFullW = ow & ~1, pcFullH = oh;
+          pc_pick_layout(ow, oh, baseW, baseH, room, state.wideShown, &lay);
           gw = lay.w, gh = lay.h, gx = lay.x, gy = lay.y;
           pcWindowW = gw, pcWindowH = gh;
           pc_commands(cmdPath, ff, instant, zoom);
@@ -6507,8 +6519,20 @@ static void pc_play(const char *path) {
           fprintf(stderr, "PC game: the companion turned ZOOM off (the game's events kept undoing it)\n");
           zoomSaid = now ? now : 1;
         }
+        bool wideFlip = pcFullW && pcWide && next.wideShown != state.wideShown;
         state = next;
         wingsDirty = true; // the companion's news: the wings show it at once
+        if (wideFlip) {
+          // FULL SCREEN: the map's wide picture takes the whole screen; a menu or a battle goes back between the wings.
+          pc_pick_layout(ow, oh, baseW, baseH, room, state.wideShown, &lay);
+          gw = lay.w, gh = lay.h, gx = lay.x, gy = lay.y;
+          lastPlace = 0;
+          pcWindowW = gw, pcWindowH = gh;
+          pc_commands(cmdPath, ff, instant, zoom);
+          if (getenv("POCKET_PC_DEBUG"))
+            fprintf(stderr, "PC game: full screen %s at %u ms\n", state.wideShown ? "on (map)" : "off (menu or battle)",
+                    (unsigned)(now - start));
+        }
         if (saidPad != state.pad * 2 + state.padFeed) { // which Input the game has, and whether the feed reached it
           saidPad = state.pad * 2 + state.padFeed;
           fprintf(stderr, "PC game: the companion says input %s%s at %u ms\n",
@@ -6518,10 +6542,11 @@ static void pc_play(const char *path) {
         if (mkxpzPad)
           pc_pad_mkxpz(&state);
         // A game drawing at another shape than 4:3: the picture follows it.
-        if (!pcWide && state.screenW > 0 && state.screenH > 0 && state.screenW * baseH != state.screenH * baseW) {
+        if ((!pcWide || pcFullW) && state.screenW > 0 && state.screenH > 0 &&
+            state.screenW * baseH != state.screenH * baseW) {
           baseW = state.screenW;
           baseH = state.screenH;
-          pc_layout_for(ow, oh, baseW, baseH, room, &lay);
+          pc_pick_layout(ow, oh, baseW, baseH, room, state.wideShown, &lay);
           gw = lay.w, gh = lay.h, gx = lay.x, gy = lay.y;
           lastPlace = 0;
           pcWindowW = gw, pcWindowH = gh;

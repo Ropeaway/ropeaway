@@ -150,6 +150,11 @@ On games with wings:
   beside it: the wings get narrower and you see more of the map left and right.
   Menus and battles keep the game's own shape, in the middle of that room. The
   bar below the game says `WIDE` while it's on.
+- `FULL SCREEN` (`COMPANION VIEW` in `SETTINGS`, the same pick as for GBA and DS games) turns `WIDE VIEW` on in
+  your whole screen's shape: on the map the game fills the screen edge to edge, showing more of the map rather than a
+  stretched picture, with no wings. A menu, a text scene or a battle is drawn at the game's own shape, so for those it
+  goes back between the wings, with your party and the foe's card beside it, and fills the screen again when you're
+  back on the map. Turning `WIDE VIEW` off in the game menu keeps the game between the wings.
 
 Your zoom, `INSTANT TEXT` and `WIDE VIEW` are kept for each game for next time. Fast forward
 starts off. Most fan games have their own running shoes or auto run option in

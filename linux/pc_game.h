@@ -107,6 +107,7 @@ struct pc_state {
   bool padFeed;                         // the companion reads the buttons from PokeDaisy's pad file (pc_pad_feed)
   int zoomPct;                          // ZOOM as the game shows it now, a share of its own size (0: not said)
   bool zoomOff;                         // the companion gave ZOOM up for this play (the game's events kept undoing it)
+  bool wideShown;                       // the game draws WIDE VIEW's shape now (the plain map), not its own
   char save[1024];                      // the game's save file (Game.rxdata wherever the game keeps it), "" not said
 };
 bool pc_state_parse(const char *json, struct pc_state *out);
@@ -231,6 +232,10 @@ void pc_layout_for(int ow, int oh, int bw, int bh, int room, struct pc_layout *o
  * wing a tenth of the screen's height (120 pixels at least): on the map the game draws that shape, so more of it
  * fills the room beside; its menus and battles keep their own shape inside it. */
 void pc_wide_layout(int ow, int oh, int room, struct pc_layout *out);
+/* FULL SCREEN (COMPANION VIEW): on the plain map the game takes the whole OW x OH screen in WIDE VIEW's way (more
+ * map, not a stretched picture), no wings and no bars; WIDE false (its menus and battles, drawn at its own BW x BH)
+ * puts it back where pc_layout_for does, with the wings beside. */
+void pc_full_layout(int ow, int oh, int bw, int bh, int room, bool wide, struct pc_layout *out);
 
 /* A game on its own player that draws its art at half size and doubles it (Phoenix Rising: 320 x 240 drawn as
  * 640 x 480): true when nearly every 2 x 2 block of the W x H picture PX (pitch in pixels) is one colour, and then
