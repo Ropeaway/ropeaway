@@ -119,7 +119,15 @@ private const val WINDOW_MAX_WIDTH = 0.94f
 private val WINDOW_SCRIM = Color(0x8C000000.toInt())
 
 /** SETTINGS > COMPANION VIEW's value: a window in the middle over the game, or the side panel. */
-fun companionViewLabel(window: Boolean) = if (window) tk("WINDOW") else tk("SIDE PANEL")
+fun companionViewLabel(window: Boolean, full: Boolean = false) =
+    if (full) tk("FULL SCREEN") else if (window) tk("WINDOW") else tk("SIDE PANEL")
+
+/** COMPANION VIEW's next choice as (window, full screen): WINDOW, SIDE PANEL, FULL SCREEN, then WINDOW again. */
+fun nextCompanionView(window: Boolean, full: Boolean): Pair<Boolean, Boolean> = when {
+    full -> true to false
+    window -> false to false
+    else -> true to true
+}
 
 /**
  * What the single-screen companion's view draws: the side panel, the companion filling it; or the window

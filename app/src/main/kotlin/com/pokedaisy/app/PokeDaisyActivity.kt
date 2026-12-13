@@ -325,6 +325,8 @@ class PokeDaisyActivity : Activity() {
     /** BATTLE BUTTONS (same view as the HUD): SETTINGS' switch, BATTLE HINTS, one screen (no second one), and where the
      * GBA's own picture is (EXPAND: the battle's middle, which [hudFrame] leaves out). */
     private val battleButtonsOn = androidx.compose.runtime.mutableStateOf(true)
+    /** COMPANION VIEW > FULL SCREEN: the look's battle cards over the game ([Prefs.companionFullScreen]). */
+    private val battleCardsOn = androidx.compose.runtime.mutableStateOf(false)
     private val battleHints = androidx.compose.runtime.mutableStateOf(true)
     private val hudSingleScreen = androidx.compose.runtime.mutableStateOf(false)
     private val coreFrame = androidx.compose.runtime.mutableStateOf<androidx.compose.ui.geometry.Rect?>(null)
@@ -1853,6 +1855,11 @@ class PokeDaisyActivity : Activity() {
         override fun setCompanionWindow(on: Boolean) {
             Prefs(this@PokeDaisyActivity).companionWindow = on
             runOnUiThread { sidePanel.setWindow(on) }
+        }
+        override val companionFullScreen get() = Prefs(this@PokeDaisyActivity).companionFullScreen
+        override fun setCompanionFullScreen(on: Boolean) {
+            Prefs(this@PokeDaisyActivity).companionFullScreen = on
+            battleCardsOn.value = on
         }
         override val companionTab get() =
             if (::sidePanel.isInitialized && sidePanel.enabled) Prefs(this@PokeDaisyActivity).companionTab else null
@@ -3645,6 +3652,7 @@ class PokeDaisyActivity : Activity() {
         hudStyle.value = prefs.fieldHudStyle
         quickShown.value = prefs.quickMenuActions
         battleButtonsOn.value = prefs.battleButtons
+        battleCardsOn.value = prefs.companionFullScreen
         battleHints.value = prefs.showHints && prefs.battleInfo
         hudUpright.value = resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_PORTRAIT
         com.pokedaisy.app.companion.ui.CompanionStatusBar.shown = prefs.statusBar && prefs.statusBarOnCompanion
@@ -4187,6 +4195,19 @@ class PokeDaisyActivity : Activity() {
                     core = coreFrame.value,
                     clearTop = hudClear.value.first, clearBottom = hudClear.value.second,
                     onWindow = { battlePicking.value = it },
+                )
+                // COMPANION VIEW > FULL SCREEN: the look's foe and moves cards over the game's edges in a battle (the
+                // desktop's FULL SCREEN). BATTLE BUTTONS up already list the moves on the right: the foe's card alone then.
+                // A tap on a card puts them away until the next battle.
+                var cardsHidden by remember { androidx.compose.runtime.mutableStateOf(false) }
+                androidx.compose.runtime.LaunchedEffect(snap.inBattle) { if (!snap.inBattle) cardsHidden = false }
+                val cardLook = if (battleCardsOn.value) ropeLook() else null
+                val windowShut = !::sidePanel.isInitialized || sidePanel.closed.value
+                val cardInfo = if (cardLook != null && hudSingleScreen.value && !hudUpright.value && windowShut && !cardsHidden &&
+                    !romIsNds && !snap.unsupported && !snap.isDoubleBattle) com.pokedaisy.app.companion.ui.look.battleCardInfo(snap) else null
+                if (cardLook != null && cardInfo != null) com.pokedaisy.app.companion.ui.look.LookBattleCards(
+                    cardLook, com.pokedaisy.app.companion.ui.theme.DarkMode.on, cardInfo, coreFrame.value ?: hudFrame.value,
+                    showMoves = !buttons, onHide = { cardsHidden = true },
                 )
                 com.pokedaisy.app.companion.ui.QuickMenu(quickMenu, snap, quickActions, quickShown.value, hudStyle.value.look)
                 // The GAME menu's side sheet (Ropeaway's looks), over the game and its HUD.

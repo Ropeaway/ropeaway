@@ -192,6 +192,9 @@ object NewFeatures {
     /** SETTINGS > HOTKEYS by group, and FF FASTER / FF SLOWER, ZOOM TOGGLE / IN / OUT (Hotkeys), as the desktop's. */
     const val HOTKEY_COMBOS = "hotkey_combos"
 
+    /** SETTINGS > COMPANION VIEW > FULL SCREEN: the look's battle cards over a full-screen game (look/BattleCards.kt). */
+    const val COMPANION_FULL_SCREEN = "companion_full_screen"
+
     val ALL = listOf(
         HUD, BATTLE_BUTTONS, GAME_HOTKEYS, COMPANION_WINDOW, HUD_PC, QUICK_MENU, HUD_REPEL, SINGLE_SCREEN, MORE_TAB, TOUCH_CONTROLS,
         COMPANION_TAB, REUSABLE_TMS, SHINY_ODDS, UNLIT_SCREEN, LIGHT_COMPANION, X_COMPANION, PLAYER_LOOK, RIVAL_LOOK, TEXT_LOOK, DAY_NIGHT,
@@ -201,6 +204,7 @@ object NewFeatures {
         QUICK_FLASH, ZOOM_SETTING, TOUCH_VIBRATION, TOUCH_MORE_BUTTONS, DS_TOUCH_IN_WING, FAN_GAMES, SAVES_BESIDE_GAME,
         SAVE_SLOTS,
         ROPE_LOOKS,
+        COMPANION_FULL_SCREEN,
         RECAP,
         WILD_PIN,
         LEVEL_CAP,

@@ -718,9 +718,14 @@ private fun homeRows(
         // One screen sideways: a window in the middle over the game, or the side panel (this companion switches at once).
         s.companionWindow?.let { window ->
             SettingRow(
-                tk("COMPANION VIEW"), companionViewLabel(window),
-                labelBadge = NewFeatures.badge(NewFeatures.COMPANION_WINDOW), subtitle = "A window over the game, or a side panel",
-            ) { s.setCompanionWindow(!window); changed() }
+                tk("COMPANION VIEW"), companionViewLabel(window, s.companionFullScreen),
+                labelBadge = NewFeatures.badge(NewFeatures.COMPANION_FULL_SCREEN), subtitle = "A window, a side panel, or full screen with battle cards",
+            ) {
+                val (w, f) = nextCompanionView(window, s.companionFullScreen)
+                s.setCompanionFullScreen(f)
+                s.setCompanionWindow(w)
+                changed()
+            }
         },
         // A foldable half open: the game on one side of the hinge, the companion on the other.
         s.foldLayout?.let { fold ->

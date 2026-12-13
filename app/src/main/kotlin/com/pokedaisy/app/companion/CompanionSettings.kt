@@ -461,6 +461,9 @@ interface CompanionSettings {
      */
     val companionWindow: Boolean? get() = null
     fun setCompanionWindow(on: Boolean) {}
+    /** COMPANION VIEW's FULL SCREEN ([com.pokedaisy.app.Prefs.companionFullScreen]). */
+    val companionFullScreen: Boolean get() = false
+    fun setCompanionFullScreen(on: Boolean) {}
 
     /** SETTINGS > FOLD LAYOUT ([com.pokedaisy.app.Prefs.foldLayout]); null = not a foldable (no row). */
     val foldLayout: Boolean? get() = null

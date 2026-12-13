@@ -676,6 +676,8 @@ Every change, one line each (a pull request that changes what the fork adds upda
   `STEP BACK` and `FULL SCREEN`: the game stays full screen in a battle and two cards in the look come up over its
   edges (or in the side bars when they're wide enough), the foe's (name, level, HP rope, kinds, a wild one's catch
   chance) and your moves' (`Strong`, `Weak` or `No effect` against it). `R3` puts them away for that battle.
+- **FULL SCREEN** in Android's `COMPANION VIEW` (one screen, sideways): the companion as a window, and in a battle
+  the look's foe card and moves card over the game's edges, as on the desktop host; a tap puts them away.
 - **Controllers**: hot plugging, several at once (a handheld's own controls and an Xbox pad together).
 - **Shaders and colours** on the desktop host: `SHARP` and `xBRZ` scaling, `HANDHELD` and `OLED` colours,
   `BRIGHTNESS` (80% to 150%, 110% by default), `DIM COMPANION`, and `BACKGROUND` (`BLACK` by default with

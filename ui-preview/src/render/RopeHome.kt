@@ -74,3 +74,35 @@ fun ropeSheet(look: RopeLook, ask: String? = null, selected: SheetItem? = SheetI
     }
     content
 }
+
+/** COMPANION VIEW > FULL SCREEN's battle cards over a stand-in battle (blocks where a GBA battle keeps its boxes, no
+ * game frames), the game's picture scaled up in the middle as the desktop's FULL SCREEN puts it. */
+fun ropeBattleCards(look: RopeLook, buttons: Boolean = false): () -> (@Composable () -> Unit) = {
+    {
+        androidx.compose.foundation.layout.BoxWithConstraints(androidx.compose.ui.Modifier.fillMaxSize().background(Color(0xFF304830))) {
+            val d = androidx.compose.ui.platform.LocalDensity.current.density
+            val sw = constraints.maxWidth.toFloat()
+            val sh = constraints.maxHeight.toFloat()
+            val scale = minOf(sw / 240f, sh / 160f).toInt().coerceAtLeast(1)
+            val gw = 240f * scale
+            val gh = 160f * scale
+            val game = androidx.compose.ui.geometry.Rect((sw - gw) / 2, (sh - gh) / 2, (sw + gw) / 2, (sh + gh) / 2)
+            androidx.compose.foundation.Canvas(androidx.compose.ui.Modifier.fillMaxSize()) {
+                fun block(x: Float, y: Float, w: Float, h: Float, c: Long) = drawRect(
+                    Color(c), androidx.compose.ui.geometry.Offset(game.left + x * gw, game.top + y * gh),
+                    androidx.compose.ui.geometry.Size(w * gw, h * gh),
+                )
+                block(0f, 0f, 1f, 0.7f, 0xFFC8E0F0); block(0f, 0.45f, 1f, 0.25f, 0xFF90C878)
+                block(0.04f, 0.06f, 0.42f, 0.2f, 0xFFF8F8E8); block(0.6f, 0.08f, 0.26f, 0.32f, 0xFFC07040)
+                block(0.1f, 0.4f, 0.3f, 0.3f, 0xFF5070B0); block(0.52f, 0.44f, 0.44f, 0.22f, 0xFFF8F8E8)
+                block(0f, 0.7f, 1f, 0.3f, 0xFF283850)
+            }
+            val info = BattleCardInfo(
+                "Emberpup", 23, 17, 52, listOf("Fire"), catchHint(17, 52, ""),
+                listOf("Water Jet" to 200, "Quick Tackle" to 100, "Leaf Blade" to 50, "Mud Splash" to 200),
+            )
+            @Suppress("UNUSED_VARIABLE") val unused = d
+            LookBattleCards(look, look == RopeLook.NIGHT, info, game, showMoves = !buttons, onHide = {})
+        }
+    }
+}
