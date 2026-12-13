@@ -83,6 +83,13 @@ int main() {
       for (const Pt& p : PT_ICIRC) m.put(p.x, p.y + 50 * (b - 1), p.r, p.g, p.b);
     s = m.read();
     assert(s.state == S_MOVES && s.bars[0] && s.bars[2] && !s.bars[3]);
+    // The Z-move: its gold bar wins over plate edges that look like targets.
+    Canvas z(sc);
+    z.pts(PT_ARENA_DIM, 8);
+    z.pts(PT_BACK, 8);
+    for (int i = 0; i < 4; i++) z.pts(PT_HEX[i], 5);
+    z.rect(100, 182, 300, 214, 240, 200, 60);
+    assert(z.read().state == S_ZMOVE);
     // A yes/no question.
     Canvas y(sc);
     y.pts(PT_ARENA_DIM, 8);
@@ -124,5 +131,9 @@ int main() {
   int opens = 0, fights = 0;
   for (const Piece& c : l.pieces) opens += c.opensTouch, fights += !c.opensTouch;
   assert(opens == 2 && fights == 2);
+  s.ball = true;
+  int ballOpens = 0;
+  for (const Piece& c : place(s, {0, 0, 1920, 1152}).pieces) ballOpens += c.opensTouch;
+  assert(ballOpens == 3);
   std::puts("n3ds usum ok");
 }

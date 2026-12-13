@@ -243,7 +243,11 @@ inline Scene read_scene(const Frame& f) {
     int nb = 0, hexes = 0;
     for (int b = 0; b < 4; b++) nb += s.bars[b] = pts_frac(f, PT_ICIRC, 4, 0, 50 * (b - 1), 36) >= 0.75f;
     for (int i = 0; i < 4; i++) hexes += pts_frac(f, PT_HEX[i], 5, 0, 0, 36) >= 0.6f;
-    if (hexes && !nb) {
+    // The Z-move's gold bar first: behind it the plates' edges can read as targets (seen on Ultra Moon).
+    if (!nb && region_frac(f, 100, 182, 300, 214, C_GOLD) > 0.5f) {
+      s.state = S_ZMOVE;
+      for (bool& b : s.bars) b = true;  // darkened behind the Z-move
+    } else if (hexes && !nb) {
       s.state = S_TARGETS;
       // The arrow left of a target's tip: its red outside the plates (inside, the foes' own red would count).
       int best = 0;
@@ -414,7 +418,7 @@ struct Placer {
       const float kb = 1.2f * k;
       float wl, hl;
       size(POLY_BALL, kb, wl, hl);
-      add(POLY_BALL, mid - wr / 2 - gap * 2 - wl, bottom - hl, kb, F_DARK | F_LIGHT, true);
+      add(POLY_BALL, mid - wr / 2 - gap * 2 - wl, bottom - hl, kb, F_DARK | F_LIGHT, true)->opensTouch = true;  // its picker
       left = std::min(left, mid - wr / 2 - gap * 2 - wl);
     }
     weather(s, k, mid, top - gap);
