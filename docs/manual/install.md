@@ -101,11 +101,13 @@ Then pick a game and play. [Your game library](library.md) is the next page.
 
 ## Updates
 
-Ropeaway checks for a new version when you open the library, and again every three hours or so while it stays open or when you come back to it. When there is one, it shows `UPDATE AVAILABLE` with what's new:
+Ropeaway checks for a new version every time you open it, even before you finish setup, and again every half hour or so while it stays open or when you come back to it. When there is one, it shows `UPDATE AVAILABLE` with what's new:
 
 - `UPDATE` downloads the new APK and opens Android's installer. Tap **Update** there. If Android asks to allow installs from Ropeaway, allow it once and go back. Android always asks you to tap **Update** itself: no app can install without that tap.
 - `RELEASE PAGE` opens the release on GitHub.
-- `LATER` puts it off for a few hours.
+- `LATER` puts it off until the next check.
+
+To check right away, open Settings and tap `VERSION`.
 
 Updating keeps everything: your library, saves, states and settings.
 

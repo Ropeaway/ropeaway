@@ -42,8 +42,8 @@ import java.io.File
  */
 class AppUpdateFlow(private val activity: ComponentActivity) {
     companion object {
-        /** How often the library looks again while the app stays open. */
-        const val CHECK_EVERY_MS = 3 * 60 * 60 * 1000L
+        /** How often the library looks again while the app stays open (GitHub allows 60 unsigned calls an hour). */
+        const val CHECK_EVERY_MS = 30 * 60 * 1000L
         /** Process-wide, so the library and SETTINGS share one clock. */
         @Volatile private var lastCheck = 0L
     }
