@@ -77,7 +77,7 @@ code, so each counts as Lidor's design and work too:
   Ultra Moon add-on (`tools/pc/usum-addon/usumfix.c`): its screen reader, button outlines and layout.
 - `PLAYER: FULLDEX` (`linux/fulldex.c`) starts the player's own [FullDex](https://github.com/mamesj/fulldex) by mamesj
   (GPL-3.0-or-later) as an outside player. Its lists of the games it plays and their save names, and its 3DS dump check,
-  are rewritten from FullDex's `frontend/launcher.h`, `regional_profiles.h` and `n3ds.h`. Nothing of FullDex is bundled.
+  are rewritten from FullDex's `frontend/launcher.h`, `regional_profiles.h` and `n3ds.h`. Android's `PLAY IN FULLDEX` (`FullDexPlayer.kt`) uses the same lists. Nothing of FullDex is bundled.
 - The save editor's presets, legality check and stat tools.
 - The updater, the release pipeline and the Windows packaging.
 - 3DS games on the desktop (through Azahar, below).

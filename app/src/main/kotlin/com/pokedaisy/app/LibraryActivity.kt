@@ -96,6 +96,7 @@ import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.VideogameAsset
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.VisibilityOff
+import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -229,6 +230,28 @@ class LibraryActivity : ComponentActivity() {
         val rom = saveFolderTarget ?: return@registerForActivityResult
         saveFolderTarget = null
         pickedFolder(uri)?.let { setGameSaveFolder(rom, it) }
+    }
+
+    /** PLAYER: FULLDEX: the game handed to the player's own FullDex app and its save hand-off, till FullDex hands back. */
+    private var fullDexGame: Pair<File, FullDexPlayer.HandOff>? = null
+    private val playInFullDex = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+        val (rom, h) = fullDexGame ?: return@registerForActivityResult
+        fullDexGame = null
+        val msg = when (FullDexPlayer.handBack(h)) {
+            FullDexPlayer.Out.COPIED -> tr("Your save from FullDex is back in {0}. The old one is in its backups", romLabel(rom))
+            FullDexPlayer.Out.BOTH_CHANGED -> tr("Both saves changed, so neither was written. FullDex's is in the backups")
+            FullDexPlayer.Out.TOO_SMALL, FullDexPlayer.Out.FAILED -> tr("FullDex's save couldn't be brought back. Yours is unchanged")
+            FullDexPlayer.Out.NONE -> null
+        }
+        msg?.let { Toast.makeText(this, it, Toast.LENGTH_LONG).show() }
+    }
+
+    /** FULLDEX SAVES FOLDER: where the player's FullDex keeps its saves (its Settings > Saves Folder). */
+    private val pickFullDexSaves = registerForActivityResult(StorageAccess.PickFolder()) { uri ->
+        pickedFolder(uri)?.let {
+            prefs.fullDexSavesDir = it
+            Toast.makeText(this, tr("Saves now go over to FullDex and back"), Toast.LENGTH_LONG).show()
+        }
     }
 
     /** A copied ROM the second screen can't read, waiting on the "add anyway?"
@@ -1476,6 +1499,25 @@ class LibraryActivity : ComponentActivity() {
             if (prefs.romSaveDir(rom) != null) {
                 add(RomMenuItem(tr("DEFAULT SAVE FOLDER"), Icons.Filled.FolderOff) { setGameSaveFolder(rom, null) })
             }
+            // PLAYER: FULLDEX: this DS game in the player's own FullDex app instead (FullDexPlayer), or back here.
+            if (FullDexPlayer.plays(rom)) {
+                val isNew = com.pokedaisy.app.companion.NewFeatures.isNew(com.pokedaisy.app.companion.NewFeatures.FULLDEX_PLAYER)
+                if (rom.absolutePath in prefs.fullDexRoms) {
+                    add(RomMenuItem(tr("PLAY IN {0}", "ROPEAWAY"), Icons.Filled.SwapHoriz) { setFullDex(rom, false) })
+                } else {
+                    add(RomMenuItem(tr("PLAY IN {0}", "FULLDEX"), Icons.Filled.SwapHoriz, isNew = isNew) { setFullDex(rom, true) })
+                }
+                if (rom.absolutePath in prefs.fullDexRoms) {
+                    add(RomMenuItem(tr("FULLDEX SAVES FOLDER"), Icons.Filled.Folder, opens = true) {
+                        if (!StorageAccess.hasAllFilesAccess(this@LibraryActivity)) {
+                            StorageAccess.requestAllFilesAccess(this@LibraryActivity)
+                            Toast.makeText(this@LibraryActivity, tr("Grant \"All files access\", then tap the button again"), Toast.LENGTH_LONG).show()
+                        } else {
+                            pickFullDexSaves.launch(null)
+                        }
+                    })
+                }
+            }
             // The game's cheats, on Settings' CHEATS page.
             add(RomMenuItem(tr("CHEATS"), Icons.Filled.Code, opens = true) {
                 startActivity(Intent(this@LibraryActivity, SettingsActivity::class.java).putExtra(SettingsActivity.EXTRA_CHEATS_ROM, rom.absolutePath))
@@ -1861,7 +1903,66 @@ class LibraryActivity : ComponentActivity() {
         launch(rom)
     }
 
+    private fun fullDexInstalled(): Boolean =
+        runCatching { packageManager.getPackageInfo(FullDexPlayer.PACKAGE, 0) }.isSuccess
+
+    /** PLAYER: FULLDEX on or off for [rom]; on without FullDex installed points at its releases. */
+    private fun setFullDex(rom: File, on: Boolean) {
+        prefs.fullDexRoms = if (on) prefs.fullDexRoms + rom.absolutePath else prefs.fullDexRoms - rom.absolutePath
+        if (on && !fullDexInstalled()) {
+            Toast.makeText(this, tr("Install FullDex first: its page is opening"), Toast.LENGTH_LONG).show()
+            runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(FullDexPlayer.RELEASES))) }
+        } else if (on) {
+            val msg = if (prefs.fullDexSavesDir == null) {
+                tr("PLAY now opens FullDex. Set FULLDEX SAVES FOLDER to bring your save along")
+            } else {
+                tr("PLAY now opens FullDex")
+            }
+            Toast.makeText(this, msg, Toast.LENGTH_LONG).show()
+        }
+        bump()
+    }
+
+    /** [rom] in the player's own FullDex app: the save goes over first (backed up), and comes back when FullDex hands
+     * back (playInFullDex). */
+    private fun launchInFullDex(rom: File) {
+        if (!fullDexInstalled()) {
+            Toast.makeText(this, tr("FullDex isn't installed. Playing here instead"), Toast.LENGTH_LONG).show()
+            launchHere(rom)
+            return
+        }
+        val theirs = prefs.fullDexSavesDir?.let { dir -> FullDexPlayer.saveName(rom)?.let { File(dir, it) } }
+        val h = FullDexPlayer.HandOff(SavesLocation.saveFor(this, prefs, rom), theirs, File(filesDir, "fulldex-backups"))
+        when (FullDexPlayer.handIn(h)) {
+            FullDexPlayer.In.FAILED -> {
+                Toast.makeText(this, tr("Your save couldn't be copied to FullDex, so it didn't start"), Toast.LENGTH_LONG).show()
+                return
+            }
+            FullDexPlayer.In.THEIRS_NEWER ->
+                Toast.makeText(this, tr("FullDex's save is newer than yours, so it was kept. Both are in the backups"), Toast.LENGTH_LONG).show()
+            else -> Unit
+        }
+        prefs.lastRomPath = rom.absolutePath
+        prefs.pushRecentRom(rom.absolutePath)
+        fullDexGame = rom to h
+        try {
+            playInFullDex.launch(FullDexPlayer.intent(this, rom))
+        } catch (e: Exception) {
+            fullDexGame = null
+            Toast.makeText(this, tr("FullDex couldn't open this game. Playing here instead"), Toast.LENGTH_LONG).show()
+            launchHere(rom)
+        }
+    }
+
     private fun launch(rom: File) {
+        if (rom.absolutePath in prefs.fullDexRoms && FullDexPlayer.plays(rom)) {
+            launchInFullDex(rom)
+            return
+        }
+        launchHere(rom)
+    }
+
+    private fun launchHere(rom: File) {
         // The game puts its own window on the second screen.
         secondScreen.dismiss()
         launcher.menu = null

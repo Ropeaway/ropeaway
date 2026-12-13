@@ -198,6 +198,9 @@ object NewFeatures {
     /** SETTINGS > APP > SETUP DOCTOR: checks, fixes and a report to paste for help (SetupDoctor), as the desktop's. */
     const val SETUP_DOCTOR = "setup_doctor"
 
+    /** A DS game's menu > PLAY IN FULLDEX: the game in the player's own FullDex app (FullDexPlayer), as the desktop's. */
+    const val FULLDEX_PLAYER = "fulldex_player"
+
     /** SETTINGS > APP > DATA PACKS: signed game data downloaded for hacks the app doesn't know yet (data/DataPacks.kt). */
     const val DATA_PACKS = "data_packs"
 
@@ -218,6 +221,7 @@ object NewFeatures {
         SPOILER_FREE,
         HOTKEY_COMBOS,
         SETUP_DOCTOR,
+        FULLDEX_PLAYER,
         DATA_PACKS,
     )
 

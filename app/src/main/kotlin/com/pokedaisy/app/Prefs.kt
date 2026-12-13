@@ -827,6 +827,16 @@ class Prefs(context: Context) {
         get() = p.getString("favorite_roms", null)?.split("\n")?.filter { it.isNotBlank() }?.toSet() ?: emptySet()
         set(v) = p.edit().putString("favorite_roms", v.joinToString("\n")).apply()
 
+    /** PLAYER: FULLDEX (FullDexPlayer): the games (by path) the player plays in their own FullDex app. */
+    var fullDexRoms: Set<String>
+        get() = p.getString("fulldex_roms", null)?.split("\n")?.filter { it.isNotBlank() }?.toSet() ?: emptySet()
+        set(v) = p.edit().putString("fulldex_roms", v.joinToString("\n")).apply()
+
+    /** FullDex's SAVES FOLDER (its own setting, on shared storage), so a save goes over and back; null = not told. */
+    var fullDexSavesDir: String?
+        get() = p.getString("fulldex_saves_dir", null)
+        set(v) = p.edit().putString("fulldex_saves_dir", v).apply()
+
     /** Crash reports (CrashReports.kt): off until the player opts in. */
     var crashReportsEnabled: Boolean
         get() = p.getBoolean("crash_reports_enabled", false)

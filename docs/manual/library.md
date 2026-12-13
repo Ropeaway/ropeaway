@@ -3,7 +3,7 @@ title: Your game library
 summary: Add games, sort and favorite them, set covers, and use each game's menu for saves, info, cheats and more.
 section: start
 order: 4
-keywords: [home, shelves, sticker, handheld, night trail, look, save slots, shortcut, home screen, launcher icon, search, find a game, filter, support, donate, donation, tip, patreon, ko-fi, kofi, buy me a coffee, games list, add rom, import, folder, folders, multiple folders, several folders, add folder, zip, 7z, archive, cover, box art, artwork, icon, steamgriddb, rename, delete, hide, favourite, star, sort, grid, list view, frontend, es-de, esde, iisu, cocoon, launcher, filter, tabs, recently played, history, hacks, game boy, gbc, gba, console, platform, patch, patching, bps, apply patch, base rom, checksum, crc32, rom hack patch, tools, toolbox, rail, bottom bar, where is settings]
+keywords: [fulldex, play in fulldex, home, shelves, sticker, handheld, night trail, look, save slots, shortcut, home screen, launcher icon, search, find a game, filter, support, donate, donation, tip, patreon, ko-fi, kofi, buy me a coffee, games list, add rom, import, folder, folders, multiple folders, several folders, add folder, zip, 7z, archive, cover, box art, artwork, icon, steamgriddb, rename, delete, hide, favourite, star, sort, grid, list view, frontend, es-de, esde, iisu, cocoon, launcher, filter, tabs, recently played, history, hacks, game boy, gbc, gba, console, platform, patch, patching, bps, apply patch, base rom, checksum, crc32, rom hack patch, tools, toolbox, rail, bottom bar, where is settings]
 ---
 
 The library is the first thing you see when you open Ropeaway: every game you've added, in the order you pick. Tap a game to play it.
@@ -185,6 +185,8 @@ Long-press a game, in the list or the grid, to open its menu. In list view, the 
 | `RESTORE BACKUP` | Brings back one of the automatic save backups. |
 | `SAVE FOLDER` | Gives this game its own save folder, such as another emulator's. |
 | `DEFAULT SAVE FOLDER` | Goes back to the usual save folders. Only shows after you set a `SAVE FOLDER`. |
+| `PLAY IN FULLDEX` / `PLAY IN ROPEAWAY` | DS games FullDex knows: a tap on the game opens it in your own FullDex app instead of here, or back here. See [Playing in FullDex](#playing-in-fulldex). |
+| `FULLDEX SAVES FOLDER` | Tells Ropeaway where FullDex keeps its saves, so your save goes over and comes back. Only shows after `PLAY IN FULLDEX`. |
 | `CHEATS` | Opens the game's cheat codes in Settings. See [Cheats](cheats.md). |
 | `ADD TO HOME` | Puts a shortcut to the game on your device's home screen. A tap on it starts the game straight away. |
 | `HIDE` | Takes the game off the library without touching any files. |
@@ -193,6 +195,23 @@ Long-press a game, in the list or the grid, to open its menu. In list view, the 
 `LOAD SAVE`, `RESTORE BACKUP` and `SAVE FOLDER` are explained in [Saves, backups and save states](saves.md#load-a-save-file).
 
 With the device held upright, or if the menu doesn't fit the screen's height, it spreads over two columns.
+
+## Playing in FullDex
+
+[FullDex](https://github.com/mamesj/fulldex) is a separate free app that plays some DS games its own way. If you have it installed, a DS game's menu offers `PLAY IN FULLDEX`. After that, a tap on the game opens it in FullDex. `PLAY IN ROPEAWAY` in the same menu puts it back. Ropeaway never includes FullDex: if it isn't installed, its download page opens.
+
+To take your save along:
+
+1. In FullDex, open Settings, then Saves Folder, and pick a folder in your device's storage.
+2. In Ropeaway, open the game's menu, tap `FULLDEX SAVES FOLDER` and pick the same folder.
+
+Before FullDex starts, your save is copied into that folder under FullDex's name for the game. When you come back from FullDex, the save it wrote comes back into the game. Both saves are backed up first, every time. Nothing is copied when:
+
+- FullDex's save is newer than yours. It's kept, and you're told.
+- Both saves changed while FullDex was open. Neither is written, and FullDex's is kept in the backups.
+- The file FullDex left is empty.
+
+FullDex's 3DS games only start from FullDex's own list, so this is for DS games.
 
 ## Hidden games
 

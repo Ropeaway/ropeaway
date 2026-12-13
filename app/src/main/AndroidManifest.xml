@@ -47,6 +47,8 @@
             <action android:name="android.intent.action.VIEW" />
             <data android:mimeType="application/vnd.android.package-archive" />
         </intent>
+        <!-- PLAYER: FULLDEX: whether the player's own FullDex app is installed, to hand it a DS game (FullDexPlayer). -->
+        <package android:name="io.github.mamesj.pokemonds" />
     </queries>
 
     <application
@@ -136,6 +138,17 @@
             <meta-data
                 android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/update_paths" />
+        </provider>
+
+        <!-- PLAYER: FULLDEX: one ROM, read-only, to the player's own FullDex app (FullDexPlayer). -->
+        <provider
+            android:name=".RomFileProvider"
+            android:authorities="${applicationId}.roms"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/rom_paths" />
         </provider>
 
         <activity
