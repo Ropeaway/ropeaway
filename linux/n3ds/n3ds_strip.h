@@ -21,6 +21,7 @@ struct StripPiece {
   short x, y, w, h;  // on the touch screen (art and tap target)
   signed char row;   // rows in the strip, top down
   short tapX = -1, tapY = -1;  // where a tap goes when not the middle (FIGHT's burst)
+  bool opensTouch = false;     // the game's answer is a touch-screen page (BAG, POKEMON): it floats in
 };
 struct StripDot {
   short x, y;
@@ -43,9 +44,9 @@ namespace strip_oras {
 // The command menu: FIGHT's red burst, BAG, RUN and POKEMON, in one row.
 inline constexpr StripPiece COMMAND[] = {
     {56, 28, 208, 150, 0, 160, 100},
-    {0, 182, 92, 58, 0},
-    {112, 200, 94, 40, 0},
-    {232, 178, 88, 62, 0},
+    {0, 184, 90, 56, 0, -1, -1, true},
+    {116, 202, 88, 38, 0},
+    {234, 180, 86, 60, 0, -1, -1, true},
 };
 inline constexpr StripDot COMMAND_DOTS[] = {{146, 30, 0xFFFFFF}, {314, 210, 0x81D483}, {24, 212, 0xEEC460},
                                            {306, 44, 0xFFFFFF},  {206, 144, 0xF03500}, {4, 60, 0xFDFDFD},
@@ -112,7 +113,8 @@ struct StripLayout {
 };
 
 // The strip for screen s of game over a top screen at top in an ow wide window: every piece the same height (its
-// shape kept), each row centred in the room right of the player's HP box, rows stacked up from the top screen's foot.
+// shape kept), each row centred in the room between the player's HP box and the top screen's right edge, rows
+// stacked up from the top screen's foot.
 inline StripLayout strip_place(const StripGame* game, int s, const DsBox& top, int ow) {
   StripLayout out;
   if (!game || s < 0 || s >= game->count || !top.shown() || ow <= 0) return out;
@@ -120,7 +122,7 @@ inline StripLayout strip_place(const StripGame* game, int s, const DsBox& top, i
   const double u = double(top.h) / LAYOUT_TOP_H;
   auto px = [&](int n) { return std::max(1, int(std::lround(n * u))); };
   const int margin = px(STRIP_MARGIN), gap = px(STRIP_GAP), maxH = px(STRIP_MAX_H);
-  const int left = top.x + int(top.w * STRIP_CLEAR_LEFT), right = ow;
+  const int left = top.x + int(top.w * STRIP_CLEAR_LEFT), right = std::min(ow, top.x + top.w);
   const int room = right - left - 2 * margin;
   int rows = 0;
   for (int i = 0; i < sc.count; i++) rows = std::max(rows, sc.pieces[i].row + 1);
@@ -159,7 +161,9 @@ inline StripLayout strip_place(const StripGame* game, int s, const DsBox& top, i
 }
 
 // A window point on the strip: the touch-screen point to press (the piece's middle, or its own tap point).
-inline bool strip_tap(const StripGame* game, const StripLayout& l, int px, int py, int& tx, int& ty) {
+// opens: the piece's answer is a touch-screen page (strip_tap's caller floats the touch screen in).
+inline bool strip_tap(const StripGame* game, const StripLayout& l, int px, int py, int& tx, int& ty,
+                      bool* opens = nullptr) {
   if (!game || !l.shown()) return false;
   const StripScreen& sc = game->screens[l.screen];
   for (int i = 0; i < sc.count && size_t(i) < l.placed.size(); i++) {
@@ -167,6 +171,7 @@ inline bool strip_tap(const StripGame* game, const StripLayout& l, int px, int p
     const StripPiece& p = sc.pieces[i];
     tx = p.tapX >= 0 ? p.tapX : p.x + p.w / 2;
     ty = p.tapY >= 0 ? p.tapY : p.y + p.h / 2;
+    if (opens) *opens = p.opensTouch;
     return true;
   }
   return false;

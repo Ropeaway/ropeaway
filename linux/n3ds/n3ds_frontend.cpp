@@ -349,6 +349,11 @@ extern "C" int pd_n3ds_run(const char* rom, const char* root, int limit, const c
   // battle menu waits. Shown after two frames that match, gone after four that don't (a message plays).
   const n3ds::StripGame* stripGame = header.cart ? n3ds::strip_game(header.titleId) : nullptr;
   int stripScreen = -1, stripHits = 0, stripMisses = 0, stripTapX = 0, stripTapY = 0;
+  // stripOpened: a strip button opened a touch-screen page (BAG, POKEMON), so the touch screen floats in until the
+  // battle menu is back. stripPx: the touch screen as it last matched, drawn while the strip lingers (no flicker).
+  bool stripOpened = false;
+  std::vector<uint32_t> stripPx;
+  int stripW = 0, stripH = 0;
   long long stripTapUntil = -1;
   n3ds::StripLayout stripLay;
   const auto keys = script("POCKET_N3DS_KEYS", false), taps = script("POCKET_N3DS_TAPS", true);
@@ -484,8 +489,10 @@ extern "C" int pd_n3ds_run(const char* rom, const char* root, int limit, const c
           }
           int tx = 0, ty = 0;
           // A press on the battle strip taps that button on the touch screen for a few frames.
-          if (e.type == SDL_MOUSEBUTTONDOWN && n3ds::strip_tap(stripGame, stripLay, int(px), int(py), tx, ty)) {
+          bool opens = false;
+          if (e.type == SDL_MOUSEBUTTONDOWN && n3ds::strip_tap(stripGame, stripLay, int(px), int(py), tx, ty, &opens)) {
             stripTapX = tx, stripTapY = ty, stripTapUntil = frame + 6, mouseDown = false;
+            if (opens) stripOpened = touchByHand = true;
             break;
           }
           // A press starts on the touch screen; a drag keeps to its edge when it leaves.
@@ -716,20 +723,29 @@ extern "C" int pd_n3ds_run(const char* rom, const char* root, int limit, const c
       SDL_UpdateTexture(tex[i].p, nullptr, px, w * 4);
       SDL_RenderCopy(renderer, tex[i].p, nullptr, &dst);
     }
-    // The battle strip: only over a top screen shown alone (ONE SCREEN, WINGS) while the touch screen is hidden.
+    // The battle strip: only over a top screen shown alone (ONE SCREEN, WINGS) while the touch screen is hidden, or
+    // floating in for a page a strip button opened (back to the strip once the battle menu returns).
     stripLay = {};
-    if (stripGame && lastPlace.top.shown() && !lastPlace.touch.shown() &&
-        (lastPlace.used == n3ds::L_ONE || lastPlace.used == n3ds::L_WINGS)) {
+    const bool oneUp = lastPlace.used == n3ds::L_ONE || lastPlace.used == n3ds::L_WINGS;
+    if (stripGame && oneUp && lastPlace.top.shown() && (!lastPlace.touch.shown() || stripOpened)) {
       int w = 0, h = 0;
       const uint32_t* px = core->frame(1, w, h);
       const int s = n3ds::strip_detect(stripGame, px, w, h);
-      if (s >= 0) stripMisses = 0, stripScreen = ++stripHits >= 2 ? s : stripScreen;
-      else if (++stripMisses >= 4) stripScreen = -1, stripHits = 0;
-      if (stripScreen >= 0) stripLay = n3ds::strip_place(stripGame, stripScreen, lastPlace.top, outW);
-      if (stripLay.shown() && px && stripTex.fit(renderer, w, h)) {
-        SDL_UpdateTexture(stripTex.p, nullptr, px, w * 4);
+      if (s >= 0) {
+        stripMisses = 0, stripScreen = ++stripHits >= 2 ? s : stripScreen;
+        if (stripScreen == s) {
+          stripPx.assign(px, px + size_t(w) * h), stripW = w, stripH = h;
+          if (stripOpened) stripOpened = touchByHand = false;
+        }
+      } else if (++stripMisses >= 4) {
+        stripScreen = -1, stripHits = 0;
+      }
+      if (stripScreen >= 0 && !lastPlace.touch.shown())
+        stripLay = n3ds::strip_place(stripGame, stripScreen, lastPlace.top, outW);
+      if (stripLay.shown() && !stripPx.empty() && stripTex.fit(renderer, stripW, stripH)) {
+        SDL_UpdateTexture(stripTex.p, nullptr, stripPx.data(), stripW * 4);
         const n3ds::StripScreen& sc = stripGame->screens[stripScreen];
-        const int sx = w / n3ds::LAYOUT_TOUCH_W, sy = h / n3ds::LAYOUT_TOUCH_H;
+        const int sx = stripW / n3ds::LAYOUT_TOUCH_W, sy = stripH / n3ds::LAYOUT_TOUCH_H;
         SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_BLEND);
         for (int i = 0; i < sc.count; i++) {
           const DsBox& b = stripLay.placed[size_t(i)];
@@ -745,6 +761,7 @@ extern "C" int pd_n3ds_run(const char* rom, const char* root, int limit, const c
       }
     } else {
       stripScreen = -1, stripHits = stripMisses = 0;
+      stripOpened = false;
     }
     if (stylusShown && lastPlace.touch.shown()) {
       int cx = 0, cy = 0;

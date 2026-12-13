@@ -35,7 +35,7 @@ int main() {
       const StripLayout l = strip_place(g, s, p.top, sz[0]);
       assert(l.shown());
       const StripScreen& sc = g->screens[s];
-      assert(l.band.x >= p.top.x + int(p.top.w * STRIP_CLEAR_LEFT) && l.band.x + l.band.w <= sz[0]);
+      assert(l.band.x >= p.top.x + int(p.top.w * STRIP_CLEAR_LEFT) && l.band.x + l.band.w <= p.top.x + p.top.w);
       assert(l.band.y + l.band.h == p.top.y + p.top.h && l.band.h <= p.top.h * STRIP_MAX_H / LAYOUT_TOP_H + 2);
       for (int i = 0; i < sc.count; i++) {
         const DsBox& b = l.placed[size_t(i)];
@@ -47,7 +47,9 @@ int main() {
           assert(!(b.x < o.x + o.w && o.x < b.x + b.w && b.y < o.y + o.h && o.y < b.y + b.h));
         }
         int tx = -1, ty = -1;
-        assert(strip_tap(g, l, b.x + b.w / 2, b.y + b.h / 2, tx, ty));
+        bool opens = false;
+        assert(strip_tap(g, l, b.x + b.w / 2, b.y + b.h / 2, tx, ty, &opens));
+        assert(opens == sc.pieces[i].opensTouch);
         const StripPiece& sp = sc.pieces[i];
         assert(tx >= sp.x && tx < sp.x + sp.w && ty >= sp.y && ty < sp.y + sp.h);
       }
@@ -58,6 +60,8 @@ int main() {
                     l.band.h, l.placed[0].h);
     }
   assert(!strip_place(g, 0, DsBox{}, 1920).shown());
+  // BAG and POKEMON open touch-screen pages; FIGHT, RUN and the moves don't.
+  assert(g->screens[0].pieces[1].opensTouch && g->screens[0].pieces[3].opensTouch && !g->screens[0].pieces[0].opensTouch);
   std::puts("n3ds strip ok");
   return 0;
 }
