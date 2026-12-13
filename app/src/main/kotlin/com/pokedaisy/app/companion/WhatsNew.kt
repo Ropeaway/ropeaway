@@ -37,7 +37,7 @@ object WhatsNew {
 
     /** Newest first. */
     val RELEASES: List<Notes> by lazy {
-        listOf(NOTES_ROPEAWAY_0_4_5, NOTES_ROPEAWAY_0_4_4, NOTES_ROPEAWAY_0_4_3, NOTES_ROPEAWAY_0_4_2, NOTES_ROPEAWAY_0_4_1, NOTES_ROPEAWAY_0_4_0, NOTES_ROPEAWAY_0_1_0, hotfix("1.5.0.1", NOTES_1_5_0, "1.5.0.1 HOTFIX: turning a Samsung Galaxy sideways no longer closes the game.")) +
+        listOf(NOTES_ROPEAWAY_0_4_6, NOTES_ROPEAWAY_0_4_5, NOTES_ROPEAWAY_0_4_4, NOTES_ROPEAWAY_0_4_3, NOTES_ROPEAWAY_0_4_2, NOTES_ROPEAWAY_0_4_1, NOTES_ROPEAWAY_0_4_0, NOTES_ROPEAWAY_0_1_0, hotfix("1.5.0.1", NOTES_1_5_0, "1.5.0.1 HOTFIX: turning a Samsung Galaxy sideways no longer closes the game.")) +
             OLDER
     }
 
@@ -127,6 +127,21 @@ object WhatsNew {
                 listOf(
                     "Settings: the settings pages (shaders, HUD, quick menu, overlay, folders, saves and backups) and every settings question now wear your look.",
                     "Overlay frame: a new Sticker frame replaces the old built-in frame.",
+                ),
+            ),
+        ),
+    )
+
+    /** 0.4.6: the same version as the Windows and Linux program (one release, release-all.yml). */
+    private val NOTES_ROPEAWAY_0_4_6 = Notes(
+        "0.4.6",
+        listOf(
+            Section(
+                NEW,
+                listOf(
+                    "Full screen: a new companion view. The game fills the screen and the companion shows as small battle cards only when it helps, all from the controller. Pick it under Companion view.",
+                    "Your look everywhere: game buttons, Also look in, save states and the touch layout editor now wear your look.",
+                    "Updates: the update offer now shows during setup too, and the app checks every half hour while it stays open.",
                 ),
             ),
         ),
