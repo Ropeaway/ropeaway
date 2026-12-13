@@ -22,17 +22,25 @@ struct battle_card_info {
   int pct[BATTLE_CARD_MOVES]; // what the move does to the foe, percent (-1: unknown, 0: nothing, 200: double)
 };
 
-/* Where the two cards go on an SW x SH screen with the game at GAME: the foe's on the left, the moves' on the right,
- * both W wide, their tops at Y. SIDE: both fit in the side bars beside the game (else they sit over its edges). */
+/* Where the two cards go on an SW x SH screen with the game at GAME, both W wide.
+ * SIDE: the side bars are wide enough: the foe's card in the left bar, the moves' in the right one, or under the foe's
+ * in the left bar when BUTTONS (BATTLE BUTTONS, which reach into the right bar) show (MOVES_UNDER).
+ * Else COMPACT: over the game's edges, clear of its own boxes (a GBA battle's: the foe's top left, yours right of the
+ * middle, the text box along the bottom third): the foe's card (its kinds and catch hint only, the game shows its
+ * name, level and HP) at the left edge between the foe's box and the text box, the moves' card in the top right
+ * corner. Y[k] is card k's top; draw stacks the moves' card under the foe's when MOVES_UNDER. */
 struct battle_cards_place {
   float em;
-  float x[2], y, w;
-  bool side;
+  float x[2], y[2], w;
+  bool side, compact, movesUnder;
 };
-void battle_cards_place(int sw, int sh, struct view_rect game, struct battle_cards_place *out);
+void battle_cards_place(int sw, int sh, struct view_rect game, bool buttons, struct battle_cards_place *out);
+/* The cards' heights for INFO in PLACE's mode, em: the foe's and the moves'. */
+float battle_cards_foe_em(const struct battle_card_info *info, bool compact);
+float battle_cards_moves_em(const struct battle_card_info *info);
 /* The word for a move's percent ("Strong", "Weak", "No effect", "" for an ordinary hit or unknown). */
 const char *battle_cards_word(int pct);
 /* Draws both cards. */
-void battle_cards_draw(struct ukit *u, const struct uk_look *l, int sw, int sh, struct view_rect game,
+void battle_cards_draw(struct ukit *u, const struct uk_look *l, int sw, int sh, struct view_rect game, bool buttons,
                        const struct battle_card_info *info);
 #endif
