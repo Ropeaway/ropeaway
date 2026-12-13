@@ -9,6 +9,7 @@
 #include "home_screen.h"
 #include "game_sheet.h"
 #include "settings_view.h"
+#include "layout_view.h"
 #include "game_info.h"
 #include "game_support.h"
 #include "game_name.h"
@@ -1186,6 +1187,7 @@ static const struct pd_layout_option *companion_layouts(void) {
 static struct pd_menu *kitMenu;
 static const struct pd_menu *kitHitsFor; // the menu kitView's hits are from
 static struct settings_view kitView;
+static struct layout_view *kitLayout; // LAYOUT's picker on the kit: its tiles inside kitView's bare card
 static const char *kitFoot; // the kit page's foot in place of its usual buttons (HOTKEYS' card)
 static struct uk_look kitLook;
 static SDL_Texture *kitLogo;
@@ -2277,8 +2279,11 @@ static void kit_menu_present(void) {
     kitView.foot = kitFoot;
     kitView.cols[0] = "Controller";
     kitView.cols[1] = "Keyboard";
+    kitView.bare = kitLayout != NULL;
     settings_view_draw(homeKit, &kitLook, ow, oh, &kitView);
-    kitHitsFor = kitMenu;
+    if (kitLayout)
+      layout_view_draw(homeKit, &kitLook, ow, oh, kitView.body, kitLayout);
+    kitHitsFor = kitLayout ? NULL : kitMenu;
     if (SDL_GetTicks() < messageUntil) { // a notice: a card along the bottom
       float em = uk_em(ow, oh), px = 0.9f * em;
       float tw = uk_text_width(homeKit, kitLook.face, true, px, message), w = tw + 2.4f * em, h = 2.2f * em;
@@ -9258,7 +9263,62 @@ extern bool pd_ds_popout_save(const char *root, bool on);
 #endif
 /* LAYOUT's picker from the game list's Settings: the layouts as drawn tiles (pd_layout_pick.h). The D-pad walks
  * them, A or a tap picks one, B leaves. The picked index, or -1. */
+static int layout_pick_run(const char *title, const struct pd_layout_option *options, int count, int current);
+/* In the new looks (inside SETTINGS or GET STARTED) the tiles draw on the kit (layout_view.c), else on the canvas. */
 static int layout_pick(const char *title, const struct pd_layout_option *options, int count, int current) {
+  if (!((settingsDepth > 0 || setupDepth > 0) && kit_menu_on()))
+    return layout_pick_run(title, options, count, current);
+  struct pd_menu page;
+  pd_menu_init(&page, title, NULL, 0);
+  page.hint = "Where the game, the companion and the panels go on the screen. The game is the bright box.";
+  struct layout_view lv = {.options = options, .count = count, .current = current, .pressed = -1,
+                           .cased = settings_view_case, .cols = 3};
+  lv.selected = current >= 0 && current < count ? current : 0;
+  struct pd_menu *wasMenu = kitMenu;
+  struct layout_view *wasLayout = kitLayout;
+  kitMenu = &page, kitLayout = &lv;
+  int picked = -1, pressedTile = -1;
+  while (running) {
+    events();
+    repeat_directions();
+    menu_script();
+    if (down(B) || down(MENU))
+      break;
+    int cols = lv.cols > 0 ? lv.cols : 3;
+    if (down(LEFT) && lv.selected > 0)
+      lv.selected--;
+    if (down(RIGHT) && lv.selected < count - 1)
+      lv.selected++;
+    if (down(UP) && lv.selected >= cols)
+      lv.selected -= cols;
+    if (down(DOWN) && lv.selected + cols < count)
+      lv.selected += cols;
+    if (down(A)) {
+      picked = lv.selected;
+      break;
+    }
+    bool tapped = false;
+    for (int i = 0; i < tapCount; i++) {
+      int hit = pd_layout_picker_hit((const int (*)[4])lv.tiles, count, taps[i].x, taps[i].y);
+      if (taps[i].down)
+        pressedTile = hit;
+      else if (hit >= 0 && hit == pressedTile) {
+        picked = hit, tapped = true;
+        break;
+      } else
+        pressedTile = -1;
+    }
+    tapCount = 0;
+    if (tapped)
+      break;
+    lv.pressed = pressedTile;
+    if (menu_frame())
+      break;
+  }
+  kitMenu = wasMenu, kitLayout = wasLayout;
+  return picked;
+}
+static int layout_pick_run(const char *title, const struct pd_layout_option *options, int count, int current) {
   int selected = current >= 0 && current < count ? current : 0, scroll = 0, pressedTile = -1;
   int tiles[PD_LAYOUT_OPTIONS][4] = {{0}};
   int cols = pd_layout_picker_columns(canvas.w);
