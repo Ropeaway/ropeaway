@@ -1965,7 +1965,7 @@ game (below):
 | Layout | What you see |
 | --- | --- |
 | `BOTH SCREENS` | Both screens as large as they fit, the touch screen under the top one, or beside it in a wide window. The first pick. |
-| `ONE SCREEN` | The top screen alone. The touch screen comes in over it when you want it. In Omega Ruby and Alpha Sapphire, while a battle waits on you, its buttons (`FIGHT`, `BAG`, `RUN`, `POKEMON`, then your moves, the Mega button and back) line up along the bottom right of the picture, clear of your HP box, so nothing covers the foe. Click one to press it, or use the buttons as usual. `BAG` and `POKEMON` bring the touch screen in for their pages, and it goes again when the battle menu is back. |
+| `ONE SCREEN` | The top screen alone. The touch screen comes in over it when you want it. In X, Y, Omega Ruby and Alpha Sapphire, while a battle waits on you, its buttons (`FIGHT`, `BAG`, `RUN`, `POKEMON`, then your moves, the Mega button (Omega Ruby and Alpha Sapphire) and back) line up along the bottom right of the picture, clear of your HP box, so nothing covers the foe. Click one to press it, or use the buttons as usual. `BAG` and `POKEMON` bring the touch screen in for their pages, and it goes again when the battle menu is back. |
 | `PICTURE IN PICTURE` | The top screen, with the touch screen small in its corner. |
 | `LARGE + SMALL` | The top screen large, the touch screen small beside it. |
 | `STACKED` | The touch screen under the top one, as on the 3DS. |
