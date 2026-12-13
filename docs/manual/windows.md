@@ -58,11 +58,13 @@ drawn sharp at your screen's own resolution in the look's own font.
   when you last played it, its tags, where its save is with a rope that fills
   as you earn badges, its three save slots and one row of buttons:
   `Play slot N`, `Edit save`, `Box art` and `Back up`.
-- **Game info**: for games Ropeaway has written up, the top card also shows
-  the game's region, a few sentences about it, and tags for how hard it is
-  (`Hard`, `Hardcore`), which creatures it has (`Realmon` for only official
-  ones, `Fakemon` for all new ones, `Mixed`) and what stands out (`New
-  region`, `QoL` and so on). More games get entries with each release.
+- **Game info**: every game Ropeaway supports has an entry, so the top card
+  also shows the game's region, who made it (for a romhack or fan game), a
+  few sentences about it, and tags for how hard it is (`Hard`, `Hardcore`),
+  which creatures it has (`Realmon` for only official ones, `Fakemon` for all
+  new ones, `Mixed`) and what stands out (`New region`, `QoL`, `Villain side`
+  and so on). A file name with a version in brackets, such as
+  `Generation 3 Evolved (v1.1.3)`, still finds its entry.
 - **The shelves** under it: `Keep playing` (the games you played, the last
   one first), `Favorites`, then one shelf a console.
 

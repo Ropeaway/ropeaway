@@ -13,6 +13,7 @@ data class RopeGameInfo(
     val status: String,
     val difficulty: String,
     val creatures: String,
+    val starters: String,
     val synopsis: String,
     val checked: String,
     val names: List<String>,
