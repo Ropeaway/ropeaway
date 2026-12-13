@@ -219,13 +219,25 @@ class AzaharCore final : public Core {
     if (gl) {
       SDL_GL_MakeCurrent(glState.window, glState.present);
       targets[0].make(TOP_W * res, TOP_H * res);
-      targets[1].make(BOTTOM_W * res, BOTTOM_H * res);
+      // Azahar keeps every SeparateWindows window at least 400x240 (GetMinimumSizeFromLayout): the touch screen's
+      // window is laid out 400 wide with the screen centred. Read the whole frame back and cut the screen out of it.
+      const auto& bl = bottom->GetFramebufferLayout();
+      targets[1].make(int(bl.width), int(bl.height));
+      bottomCut[0] = int(bl.bottom_screen.left), bottomCut[1] = int(bl.bottom_screen.top);
       top->MakeCurrent();
     }
     for (int i = 0; i < 2; i++) {
       const int w = (i ? BOTTOM_W : TOP_W) * res, h = (i ? BOTTOM_H : TOP_H) * res;
       pixels[i].assign(size_t(w) * h, 0xFF000000u);
       sizes[i][0] = w, sizes[i][1] = h;
+    }
+    if (std::getenv("POCKET_N3DS_LAYOUTDBG")) {
+      for (auto* w : {top.get(), bottom.get()}) {
+        const auto& l = w->GetFramebufferLayout();
+        std::fprintf(stderr, "3DS layoutdbg: %ux%u top %u,%u-%u,%u bot %u,%u-%u,%u\n", l.width, l.height, l.top_screen.left,
+                     l.top_screen.top, l.top_screen.right, l.top_screen.bottom, l.bottom_screen.left, l.bottom_screen.top,
+                     l.bottom_screen.right, l.bottom_screen.bottom);
+      }
     }
     resolution = res;
     usesGl = gl;
@@ -264,8 +276,9 @@ class AzaharCore final : public Core {
   void setStick(float x, float y) override { stickX = std::clamp(x, -1.f, 1.f), stickY = std::clamp(y, -1.f, 1.f); }
   void setTouch(int x, int y, bool down) override {
     if (!bottom) return;
-    const unsigned ux = unsigned(std::clamp(x, 0, BOTTOM_W - 1) * resolution);
-    const unsigned uy = unsigned(std::clamp(y, 0, BOTTOM_H - 1) * resolution);
+    const auto& bl = bottom->GetFramebufferLayout();  // the touch screen's place in its (400-wide) window
+    const unsigned ux = unsigned(std::clamp(x, 0, BOTTOM_W - 1) * resolution) + bl.bottom_screen.left;
+    const unsigned uy = unsigned(std::clamp(y, 0, BOTTOM_H - 1) * resolution) + bl.bottom_screen.top;
     if (down && !touching) bottom->TouchPressed(ux, uy);
     else if (down) bottom->TouchMoved(ux, uy);
     else if (touching) bottom->TouchReleased();
@@ -375,10 +388,11 @@ class AzaharCore final : public Core {
         glReadPixels(0, 0, t.w, t.h, GL_BGRA, GL_UNSIGNED_INT_8_8_8_8_REV, scratch.data());
         glBindFramebuffer(GL_READ_FRAMEBUFFER, 0);
         glBindFramebuffer(GL_DRAW_FRAMEBUFFER, 0);
-        // OpenGL's rows start at the bottom.
-        for (int y = 0; y < t.h; y++)
-          for (int x = 0; x < t.w; x++)
-            pixels[i][size_t(y) * t.w + x] = scratch[size_t(t.h - 1 - y) * t.w + x] | 0xFF000000u;
+        // OpenGL's rows start at the bottom; the screen's own rectangle out of its window's frame.
+        const int w = sizes[i][0], h = sizes[i][1], ox = i ? bottomCut[0] : 0, oy = i ? bottomCut[1] : 0;
+        for (int y = 0; y < h && y + oy < t.h; y++)
+          for (int x = 0; x < w && x + ox < t.w; x++)
+            pixels[i][size_t(y) * w + x] = scratch[size_t(t.h - 1 - (y + oy)) * t.w + x + ox] | 0xFF000000u;
       }
       top->MakeCurrent();
       return;
@@ -432,6 +446,7 @@ class AzaharCore final : public Core {
   Options options;
   Gl glState;
   std::unique_ptr<PkWindow> top, bottom;
+  int bottomCut[2] = {0, 0};
   Target targets[2];
   std::vector<uint32_t> pixels[2], scratch;
   int sizes[2][2] = {};
