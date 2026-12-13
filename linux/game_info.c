@@ -7,11 +7,18 @@
 
 void game_info_plain(const char *name, char *out, size_t size) {
   size_t n = 0;
+  int depth = 0; // inside (...) or [...]: a version or a title id, never part of the name
   if (!size)
     return;
   for (const unsigned char *p = (const unsigned char *)name; *p && n + 1 < size; p++) {
     char ch = 0;
-    if (*p >= 'a' && *p <= 'z')
+    if (*p == '(' || *p == '[')
+      depth++;
+    else if ((*p == ')' || *p == ']') && depth > 0)
+      depth--;
+    else if (depth > 0)
+      continue;
+    else if (*p >= 'a' && *p <= 'z')
       ch = (char)*p;
     else if (*p >= 'A' && *p <= 'Z')
       ch = (char)(*p - 'A' + 'a');

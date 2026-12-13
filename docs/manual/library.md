@@ -29,7 +29,7 @@ The game you have open says `PLAYING`, and a small save icon next to a name mean
 
 ## Home
 
-With one of Ropeaway's own looks (`STICKER`, `HANDHELD` or `NIGHT TRAIL`, in [Theme](screen.md#theme)) the library opens on `HOME`, the same screen as on Windows. The game you're on fills a large card: its cover, when you last played it, its tags (such as `Romhack`, `Hard` and `Realmon`) and, for the games the built-in game info covers, its region and a few lines about it. Under that are its three save slots and one row of buttons:
+With one of Ropeaway's own looks (`STICKER`, `HANDHELD` or `NIGHT TRAIL`, in [Theme](screen.md#theme)) the library opens on `HOME`, the same screen as on Windows. The game you're on fills a large card: its cover, when you last played it, its tags (such as `Romhack`, `Hard` and `Realmon`) and, from the built-in game info that covers every supported game, its region, who made it and a few lines about it. Under that are its three save slots and one row of buttons:
 
 | Button | What it does |
 | --- | --- |

@@ -4,18 +4,18 @@
 #define POCKET_GAME_INFO_H
 #include <stddef.h>
 
-#define GAME_INFO_NAMES 6
+#define GAME_INFO_NAMES 12
 #define GAME_INFO_TAGS 6
 
 struct game_info {
   const char *id, *title, *kind, *system, *base, *region, *author, *version, *status, *difficulty, *creatures,
-      *synopsis, *checked;
+      *starters, *synopsis, *checked;
   const char *names[GAME_INFO_NAMES]; // plain names that match it (game_info_plain's)
   const char *tags[GAME_INFO_TAGS];
 };
 
-/* NAME (as the game list shows it, UTF-8) made plain: lower case letters and digits only, "é" as "e", a leading
- * "pokemon" dropped ("Pokémon Radical Red" -> "radicalred"). */
+/* NAME (as the game list shows it, UTF-8) made plain: lower case letters and digits only, "é" as "e", anything in
+ * brackets dropped ("(v1.1.3)", "[0100...]"), a leading "pokemon" dropped ("Pokémon Radical Red" -> "radicalred"). */
 void game_info_plain(const char *name, char *out, size_t size);
 /* The entry for a game the list calls NAME, or NULL when there's none yet. */
 const struct game_info *game_info_find(const char *name);

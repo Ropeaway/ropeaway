@@ -57,7 +57,7 @@ struct home_model {
   // The hero: the game in focus.
   int hero;            // index into games, -1: none (an empty list)
   char meta[160];       // "Keep playing · GBA romhack · v1.2"
-  char about[240];     // a line or two about it ("" when the game info has none)
+  char about[480];     // a line or two about it ("" when the game info has none)
   char where[96];      // "Route 119 · 21 h 40 m · 5 of 8 badges"
   float progress;      // the rope meter, 0..1; < 0 = hidden
   struct home_slot slots[3];
