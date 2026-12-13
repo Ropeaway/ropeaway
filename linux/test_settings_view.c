@@ -1,5 +1,6 @@
 /* SETTINGS on the UI kit (settings_view.h): sentence case, the shoulders' group steps, and a page drawn by SDL's
- * software renderer in each new look at 16:9 and 16:10 sizes. PD_SETTINGS_SHOTS=<dir> writes them as PNGs. */
+ * software renderer in each new look at 16:9 and 16:10 sizes; LAYOUT's tiles (layout_view.h) in a bare page's card.
+ * PD_SETTINGS_SHOTS=<dir> writes them as PNGs. */
 #include <assert.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -7,6 +8,7 @@
 
 #include "app_theme.h"
 #include "settings_view.h"
+#include "layout_view.h"
 #include "../3ds/desktop/pd_png.h"
 
 static void cased(const char *in, const char *want) {
@@ -115,6 +117,49 @@ int main(void) {
       if (shots) {
         char path[512];
         snprintf(path, sizeof path, "%s/settings-%s-%dx%d.png", shots, app_theme_name(THEMES[t]), W, H);
+        uint32_t *rgb = malloc((size_t)W * H * 4);
+        for (int i = 0; i < W * H; i++)
+          rgb[i] = ((uint32_t *)sf->pixels)[i] & 0xFFFFFF;
+        assert(pd_png_write(path, W, H, rgb));
+        free(rgb);
+      }
+      // LAYOUT's picker: a bare page, its card's inside reported, six tiles in it, two rows at least, each tappable.
+      static struct pd_layout_option opts[6];
+      static const char *const NAMES[] = {"BATTLE WINGS", "WINDOW", "SIDE PANEL", "WINGS", "GLASS DRAWER", "STEP BACK"};
+      for (int i = 0; i < 6; i++) {
+        opts[i].name = NAMES[i];
+        opts[i].boxCount = 2;
+        opts[i].box[0] = (struct pd_layout_box){0, 0, 1000, 1000, PD_PART_COMPANION};
+        opts[i].box[1] = (struct pd_layout_box){(short)(100 * i), 200, 500, 600, PD_PART_GAME};
+      }
+      struct pd_menu page;
+      pd_menu_init(&page, "COMPANION VIEW", NULL, 0);
+      page.hint = "Where the game, the companion and the panels go on the screen.";
+      struct settings_view bv;
+      memset(&bv, 0, sizeof bv);
+      bv.menu = &page;
+      bv.cased = settings_view_case;
+      bv.bare = true;
+      settings_view_draw(u, &l, W, H, &bv);
+      assert(bv.body.w > 0 && bv.body.h > 0 && bv.body.x >= 0 && bv.body.y >= 0);
+      assert(bv.body.x + bv.body.w <= W && bv.body.y + bv.body.h <= H);
+      struct layout_view lv = {.options = opts, .count = 6, .current = 0, .selected = 5, .pressed = -1, .cased = settings_view_case};
+      layout_view_draw(u, &l, W, H, bv.body, &lv);
+      SDL_RenderPresent(r);
+      int drawn = 0;
+      for (int i = 0; i < 6; i++)
+        if (lv.tiles[i][2] > 0) {
+          drawn++;
+          assert(lv.tiles[i][0] >= bv.body.x - 1 && lv.tiles[i][1] + lv.tiles[i][3] <= bv.body.y + bv.body.h + 1);
+          assert(pd_layout_picker_hit((const int (*)[4])lv.tiles, 6, lv.tiles[i][0] + lv.tiles[i][2] / 2,
+                                      lv.tiles[i][1] + lv.tiles[i][3] / 2) == i);
+        }
+      if (drawn != 6)
+        fprintf(stderr, "%dx%d %s: %d of 6 layout tiles shown (%d a row)\n", W, H, app_theme_name(THEMES[t]), drawn, lv.cols);
+      assert(drawn == 6 && lv.tiles[5][2] > 0);
+      if (shots) {
+        char path[512];
+        snprintf(path, sizeof path, "%s/layout-%s-%dx%d.png", shots, app_theme_name(THEMES[t]), W, H);
         uint32_t *rgb = malloc((size_t)W * H * 4);
         for (int i = 0; i < W * H; i++)
           rgb[i] = ((uint32_t *)sf->pixels)[i] & 0xFFFFFF;

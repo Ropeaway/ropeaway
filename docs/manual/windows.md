@@ -145,7 +145,10 @@ it. `SKIP SETUP` on the welcome page leaves it for later. To see it again, open
 
 Its pages are drawn in the look you picked, like `SETTINGS`: the page's name
 and what it's for at the top, then its choices in a card. `COMPANION VIEW`
-still shows its picture tiles in the older windows.
+and `DS LAYOUT` show a tile for each layout: a small drawing of the screen
+with the game as the bright box, its name under it, and `In use` on the one
+you have. Move with the D-pad and press `A`, or tap a tile. The same tiles
+open from `SETTINGS`.
 
 ## Customize
 
