@@ -304,7 +304,31 @@ internal object ToolIcons {
         ),
     )
 
+    /** IMPORT SAVES: a green arrow going down into a grey floppy disk. */
+    private val importSaves = TabIcons.TabIcon(
+        listOf(
+            "......kkkk......",
+            "......kggk......",
+            "......kggk......",
+            "......kggk......",
+            "...kkkkggkkkk...",
+            "....kggggggk....",
+            ".....kggggk.....",
+            "kkkkkkkggkkkkkkk",
+            "kssssskkkksssssk",
+            "kssssssssssssssk",
+            "kswwwwwwwwwwwwsk",
+            "kswwllllllllwwsk",
+            "kswwwwwwwwwwwwsk",
+            "kswwllllllllwwsk",
+            "kswwwwwwwwwwwwsk",
+            "kkkkkkkkkkkkkkkk",
+        ),
+        mapOf('k' to OUTLINE, 'g' to Color(0xFF3FA34D), 's' to Color(0xFFA8A8B8), 'w' to WHITE, 'l' to Color(0xFFC0C0D0)),
+    )
+
     fun of(id: String): TabIcons.TabIcon? = when (id) {
+        "IMPORT" -> importSaves
         "PATCH" -> patch
         "LINK" -> link
         "EDIT" -> edit

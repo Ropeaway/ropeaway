@@ -1938,7 +1938,7 @@ ComposeView before it had a window ("Cannot locate windowRecomposer") - `gameHei
 now. The relayout that follows resized the GLSurfaceView twice before its first frame, and GLSurfaceView keeps only the
 latest `surfaceRedrawNeededAsync` callback, so the window never reported drawn and Android 12's splash stayed over the
 game: `EmulatorView` runs every pending one with the next frame.
-**Library menu: LOAD SAVE / INFO / HIDE**: LOAD SAVE (`GameSaves.load`) renames the current save to
+**Library menu: IMPORT SAVE / INFO / HIDE**: IMPORT SAVE (`SaveImport` finds and fixes, `GameSaves.load` writes; PICK A FILE was LOAD SAVE) renames the current save to
 `<rom>.backup-<yyyyMMdd-HHmmss>.<ext>` beside it and writes the picked file under the name the game reads,
 then drops `SaveStates.freshBootFile` so the next start boots from the save instead of resuming (a resume
 or manual state holds the old progress and would write it back). INFO is `GameInfo` (quick pass, then a

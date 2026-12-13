@@ -2637,6 +2637,16 @@ fun main(args: Array<String>) {
                 saveLoad = LibraryActivity.PendingSaveLoad(File(ctx.filesDir, "roms/firered-hack.gba"), ByteArray(131072), "FireRed - Hall of Fame.sav")
             }
         }),
+        // IMPORT SAVES (TOOLS): other emulators' saves, each beside its game, and one's confirm.
+        Shot("library-import-saves", tw, th, td, activity {
+            LibraryActivity().apply { importPick = LibraryActivity.ImportPick(null, fakeImports()) }
+        }),
+        Shot("library-import-saves-phone", 1080, 2400, 2.625f, activity {
+            LibraryActivity().apply { importPick = LibraryActivity.ImportPick(null, fakeImports()) }
+        }),
+        Shot("library-import-confirm", tw, th, td, activity {
+            LibraryActivity().apply { importConfirm = listOf(fakeImports()[0]) }
+        }),
         // The update offer on opening the app, and while its APK downloads.
         Shot("library-update", tw, th, td, activity {
             LibraryActivity().apply { updates.release = fakeRelease() }
@@ -3291,4 +3301,23 @@ fun DsBattlePreview(dsGame: GameKind, state: Int, card: com.pokedaisy.app.compan
             foeCard = foe, cardLook = card, cardDark = card == com.pokedaisy.app.companion.ui.look.RopeLook.NIGHT,
         )
     }
+}
+
+
+/** IMPORT SAVES' rows for the shots: a RetroArch save newer than the game's, a DeSmuME one for a game with none... */
+private fun fakeImports(): List<com.pokedaisy.app.SaveImport.Judged> {
+    val ctx = android.content.Context()
+    val dir = File(ctx.filesDir, "other-emulators").apply { mkdirs() }
+    val rom = File(ctx.filesDir, "roms/firered-hack.gba")
+    fun found(name: String, label: String, nds: Boolean = false) =
+        com.pokedaisy.app.SaveImport.Found(File(dir, name).apply { writeBytes(ByteArray(16)); setLastModified(1797187500000L) }, label, nds)
+    val ok = com.pokedaisy.app.SaveImport.Result.Ok(ByteArray(131072), listOf("unpacked RetroArch's compressed save"))
+    return listOf(
+        com.pokedaisy.app.SaveImport.Judged(found("firered-hack.srm", "RETROARCH"), rom, com.pokedaisy.app.SaveImport.State.NEWER, ok),
+        com.pokedaisy.app.SaveImport.Judged(found("firered-hack.sav", "MGBA"), rom, com.pokedaisy.app.SaveImport.State.SAME, ok),
+        com.pokedaisy.app.SaveImport.Judged(found("Emerald.sav", "EMUDECK"), File(ctx.filesDir, "roms/Emerald.gba"), com.pokedaisy.app.SaveImport.State.NEW, ok),
+        com.pokedaisy.app.SaveImport.Judged(found("Platinum.dsv", "DESMUME", true), File(ctx.filesDir, "roms/Platinum.nds"), com.pokedaisy.app.SaveImport.State.NEW, ok),
+        com.pokedaisy.app.SaveImport.Judged(found("Ruby.srm", "RETROARCH"), File(ctx.filesDir, "roms/Ruby.gba"), com.pokedaisy.app.SaveImport.State.BAD,
+            com.pokedaisy.app.SaveImport.Result.Failed("This save is empty: the game was never saved in it.")),
+    )
 }
