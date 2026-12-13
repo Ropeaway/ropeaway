@@ -27,6 +27,8 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 
@@ -129,7 +131,7 @@ internal fun LookSubhead(t: LookTheme, text: String) {
 
 /** A one-line text box in the look (a key pasted in). */
 @Composable
-internal fun LookField(t: LookTheme, value: String, onChange: (String) -> Unit, placeholder: String, modifier: Modifier = Modifier) {
+internal fun LookField(t: LookTheme, value: String, onChange: (String) -> Unit, placeholder: String, modifier: Modifier = Modifier, password: Boolean = false) {
     val c = t.c
     val shape = RoundedCornerShape(if (c.look == RopeLook.HANDHELD) t.em * 0.3f else t.em)
     Box(
@@ -142,6 +144,7 @@ internal fun LookField(t: LookTheme, value: String, onChange: (String) -> Unit, 
             value, onChange, singleLine = true,
             textStyle = TextStyle(color = c.ink, fontFamily = t.font, fontSize = with(LocalDensity.current) { (t.em * 0.85f * c.look.fontScale).toSp() }),
             cursorBrush = SolidColor(c.accent),
+            visualTransformation = if (password) PasswordVisualTransformation() else VisualTransformation.None,
             modifier = Modifier.fillMaxWidth(),
         )
     }

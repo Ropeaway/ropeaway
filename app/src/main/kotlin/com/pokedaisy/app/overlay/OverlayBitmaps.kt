@@ -2,9 +2,6 @@ package com.pokedaisy.app.overlay
 
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
-import androidx.compose.ui.graphics.toArgb
-import com.pokedaisy.app.companion.ui.LOGO_PALETTE
-import com.pokedaisy.app.companion.ui.LOGO_ROWS
 
 /** An overlay ready for [com.pokedaisy.app.EmulatorView]: its pixels, the window the game shows through (null = it goes
  * behind the game), the whole-number [scale] it's drawn at (0 = fitted to the view) and whether it's scaled smoothly. */
@@ -12,11 +9,9 @@ class OverlayImage(val bitmap: Bitmap, val window: Viewport?, val scale: Int, va
 
 /** Decoding and drawing overlays into bitmaps (Overlays.kt holds the rest, Android-free). */
 internal object OverlayBitmaps {
-    private val logo by lazy { Sprite(LOGO_ROWS, LOGO_PALETTE.mapValues { it.value.toArgb() }) }
-
     /** [style]'s frame for a [viewW] x [viewH] view around a [gameW] x [gameH] game: tiny, so drawn on the spot. */
     fun builtIn(style: BuiltInFrames.Style, viewW: Int, viewH: Int, gameW: Int, gameH: Int): OverlayImage {
-        val f = BuiltInFrames.render(style, viewW, viewH, gameW, gameH, logo)
+        val f = BuiltInFrames.render(style, viewW, viewH, gameW, gameH)
         return OverlayImage(Bitmap.createBitmap(f.argb, f.w, f.h, Bitmap.Config.ARGB_8888), f.window, f.scale, smooth = false)
     }
 
