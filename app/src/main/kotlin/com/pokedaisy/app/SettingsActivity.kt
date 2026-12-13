@@ -135,7 +135,8 @@ class SettingsActivity : ComponentActivity() {
     /** The pages drawn in a Ropeaway look ([LookSettingsPage]); the rest keep the pixel OPTION windows for now. */
     private val LOOK_SCREENS get() = setOf(
         Screen.HOME, Screen.SPEED, Screen.DISPLAY, Screen.FOLDERS, Screen.HOTKEYS, Screen.SHADERS, Screen.FIELD_HUD,
-        Screen.QUICK_MENU, Screen.OVERLAYS, Screen.ROMS_FOLDERS, Screen.SAVES_FOLDER, Screen.BACKUPS,
+        Screen.QUICK_MENU, Screen.OVERLAYS, Screen.ROMS_FOLDERS, Screen.SAVES_FOLDER, Screen.BACKUPS, Screen.HIDDEN,
+        Screen.COVER_ART, Screen.SCREENSCRAPER, Screen.ACHIEVEMENTS,
     )
 
     /** ui-preview only: opens a page by its [Screen] name before the first frame. */
@@ -143,6 +144,13 @@ class SettingsActivity : ComponentActivity() {
 
     /** ui-preview only: REMOVE ALL OVERLAYS' question up. */
     internal fun previewRemoveAllOverlays() { removingAllOverlays = true }
+    /** ui-preview: GAME VOLUME's pop-up open. */
+    internal fun previewGameVolume() {
+        selector = Selector(tk("GAME VOLUME"), emptyList(), "", slider = {
+            com.pokedaisy.app.companion.ui.gameVolumeLabel(prefs.gameVolume) to
+                com.pokedaisy.app.companion.ui.gameVolumeSlider(prefs.gameVolume, ::setGameVolume)
+        }) {}
+    }
 
     private enum class Screen { HOME, SPEED, DISPLAY, HOTKEYS, CONTROLS, SHADERS, FIELD_HUD, QUICK_MENU, TOUCH, OVERLAYS, FOLDERS, ROMS_FOLDERS, SAVES_FOLDER, SAVE_SEARCH, STATES_FOLDER, BACKUPS, COVER_ART, SCREENSCRAPER, HIDDEN, ACHIEVEMENTS, CHEATS, CHEAT_ADD, LICENSES, HELP, COOP_PAIR, COOP_JOIN, COOP_PARTNERS, COOP_RELAY }
 
@@ -434,7 +442,14 @@ class SettingsActivity : ComponentActivity() {
             selector?.slider?.let { read ->
                 // Read after every change (revision), so the pop-up shows the value it just moved to.
                 val (value, slider) = revision.let { read() }
-                com.pokedaisy.app.companion.ui.OptionSliderPopup(selector!!.title, value, slider, m, onDismiss = { selector = null })
+                if (look != null) {
+                    com.pokedaisy.app.companion.ui.look.LookSlider(
+                        look!!, com.pokedaisy.app.companion.ui.theme.DarkMode.on, selector!!.title, value, slider,
+                        onDismiss = { selector = null },
+                    )
+                } else {
+                    com.pokedaisy.app.companion.ui.OptionSliderPopup(selector!!.title, value, slider, m, onDismiss = { selector = null })
+                }
             }
             selector?.takeIf { it.slider == null && look != null }?.let { sel ->
                 com.pokedaisy.app.companion.ui.look.LookPicker(
@@ -799,6 +814,10 @@ class SettingsActivity : ComponentActivity() {
     private fun LookSettingsPage(look: com.pokedaisy.app.companion.ui.look.RopeLook) {
         @Suppress("UNUSED_EXPRESSION") revision
         if (screen == Screen.HOME) LaunchedEffect(revision) { if (FeatureFlags.coop(this@SettingsActivity)) coop.loadPairs() }
+        val raUser by RetroAchievements.user.collectAsState()
+        val raState by RetroAchievements.state.collectAsState()
+        val raSigningIn by RetroAchievements.signingIn.collectAsState()
+        @Suppress("UNUSED_EXPRESSION") coverSync.running
         val rows = when (screen) {
             Screen.SPEED -> speedRows()
             Screen.DISPLAY -> displayRows()
@@ -811,6 +830,10 @@ class SettingsActivity : ComponentActivity() {
             Screen.ROMS_FOLDERS -> lookRomsFolderRows()
             Screen.SAVES_FOLDER -> lookSavesFolderRows()
             Screen.BACKUPS -> lookBackupRows()
+            Screen.HIDDEN -> lookHiddenRows()
+            Screen.COVER_ART -> lookCoverArtRows()
+            Screen.SCREENSCRAPER -> lookScreenScraperRows()
+            Screen.ACHIEVEMENTS -> lookAchievementsRows(raUser, raState.offline)
             else -> homeRows()
         }
         val title = when (screen) {
@@ -825,6 +848,10 @@ class SettingsActivity : ComponentActivity() {
             Screen.ROMS_FOLDERS -> tk("ROMS FOLDERS")
             Screen.SAVES_FOLDER -> tk("GAME SAVES")
             Screen.BACKUPS -> tk("SAVE BACKUPS")
+            Screen.HIDDEN -> tk("HIDDEN GAMES")
+            Screen.COVER_ART -> tk("COVER ART")
+            Screen.SCREENSCRAPER -> "ScreenScraper"
+            Screen.ACHIEVEMENTS -> "RetroAchievements"
             else -> tk("SETTINGS")
         }
         val note = when (screen) {
@@ -836,6 +863,10 @@ class SettingsActivity : ComponentActivity() {
             Screen.ROMS_FOLDERS -> tr("You can add several. Picking just the folders with your games (gba, gbc, nds) is quicker to look through than one big folder of everything.")
             Screen.SAVES_FOLDER -> tr("A save that is already somewhere else (beside the ROM, in this folder or in ALSO LOOK IN) keeps being played right there. Saves the app kept in its own folder move beside their game the next time it starts, and the old copy is kept.")
             Screen.BACKUPS -> tr("Backups made before a change stay where they are, and RESTORE BACKUP still finds them.")
+            Screen.HIDDEN -> tr("Games hidden from the library with HIDE in their menu. Tap one to show it in the library again.")
+            Screen.COVER_ART -> tr("Library covers are fetched once per ROM and kept on-device — nothing is bundled in the app. RetroAchievements has box art for every game with a set, SteamGridDB icons for FireRed, Emerald and the supported hacks; box art wins where there are both. Each needs your own free key: tap GET KEY, copy it from that page, paste it below and tap SAVE. Long-press a game for REPLACE COVER to pick another.")
+            Screen.SCREENSCRAPER -> tr("ScreenScraper.fr has box art, screenshots, title screens, logos, videos and each game's story. With your free account, Ropeaway fetches them once per game and keeps them on the device. Its box art comes first for library covers, and with two screens the launcher shows the game you're on, in full, on the other one.")
+            Screen.ACHIEVEMENTS -> tr("Earn RetroAchievements (retroachievements.org) as you play. Unlocks pop up on the second screen, and its CHEEVOS tab (under MORE there) lists the game's set. Only ROMs RetroAchievements knows by their exact hash have achievements. Softcore only for now. Your password isn't stored: the app keeps the login token RetroAchievements sends back.")
             else -> null
         }
         val home = screen == Screen.HOME
@@ -849,12 +880,188 @@ class SettingsActivity : ComponentActivity() {
             footer = note,
             columnTitles = if (screen == Screen.HOTKEYS) listOf(tr("Controller"), tr("Keyboard")) else null,
         )
+        lookForm?.let { LookFormCard(look, it, raSigningIn) }
         // HOTKEYS' card: the keys pressed so far, CLEAR and CANCEL (KeyCapture takes every key meanwhile).
         capture.request?.takeIf { screen == Screen.HOTKEYS }?.let { r ->
             com.pokedaisy.app.companion.ui.look.LookKeyCapture(
                 look, com.pokedaisy.app.companion.ui.theme.DarkMode.on, r.title,
                 Hotkeys.prettyChord(capture.keys.joinToString("+") { Hotkeys.keyName(it) }),
                 onClear = r.onClear?.let { { capture.clear() } }, onCancel = { capture.cancel() }, pad = hotkeyPad,
+            )
+        }
+    }
+
+    /** HIDDEN GAMES in the look: each hidden game with SHOW, and SHOW ALL for two or more. */
+    private fun lookHiddenRows(): List<SettingRow> {
+        val hidden = RomFolder.hiddenRoms(this, prefs)
+        return buildList {
+            add(groupTitle(tk("HIDDEN GAMES")))
+            if (hidden.isEmpty()) add(SettingRow(tk("NO HIDDEN GAMES"), null, enabled = false) {})
+            hidden.forEach { rom ->
+                add(SettingRow(GameTitles.label(this@SettingsActivity, prefs, rom), tk("SHOW"), labelWeight = 0.8f) {
+                    prefs.hiddenRoms = prefs.hiddenRoms - rom.absolutePath
+                    revision++
+                })
+            }
+            if (hidden.size > 1) add(SettingRow(tk("SHOW ALL"), null) { prefs.hiddenRoms = emptySet(); revision++ })
+        }
+    }
+
+    /** The look's typed-text cards (API keys, sign in): which is open, and what's typed so far. */
+    private enum class LookFormKind { RA_KEY, SGDB_KEY, SS_SIGN_IN, RA_SIGN_IN }
+    private var lookForm by mutableStateOf<LookFormKind?>(null)
+    private var formText by mutableStateOf("")
+    private var formName by mutableStateOf("")
+    private var formPassword by mutableStateOf("")
+    private var formError by mutableStateOf<String?>(null)
+
+    private fun openForm(kind: LookFormKind) {
+        formError = null
+        formPassword = ""
+        when (kind) {
+            LookFormKind.RA_KEY -> formText = prefs.raWebApiKey ?: ""
+            LookFormKind.SGDB_KEY -> formText = prefs.steamGridDbApiKey ?: ""
+            LookFormKind.RA_SIGN_IN -> formName = prefs.raUsername ?: ""
+            LookFormKind.SS_SIGN_IN -> { ssLogin.error = null; ssLogin.errorDetail = null }
+        }
+        lookForm = kind
+    }
+
+    /** ui-preview: a form open. */
+    internal fun previewForm(name: String) { lookForm = LookFormKind.valueOf(name) }
+
+    /** The status of a cover / media fetch as a row (its count line), only while one runs or after one ran. */
+    private fun coverSyncRow(): SettingRow? =
+        if (!coverSync.running && coverSync.log.isEmpty()) null
+        else SettingRow(coverSyncText(coverSync), null, enabled = false, subtitle = coverSync.screenScraperError?.let { tr("ScreenScraper stopped: {0}", it) }) {}
+
+    /** A key's name in the look's sentence case with the site's own spelling kept ("RetroAchievements web API key"). */
+    private fun keyLabel(format: String, site: String) =
+        com.pokedaisy.app.companion.ui.look.sentenceCase(tr(format, "X")).replaceFirst("X", site)
+
+    /** COVER ART in the look: the two keys (each opens a card to paste it), then fetch, replace and clear. */
+    private fun lookCoverArtRows(): List<SettingRow> {
+        val saved = prefs.steamGridDbApiKey != null || prefs.raWebApiKey != null
+        fun keyValue(k: String?) = if (k.isNullOrBlank()) tk("NOT SET") else tk("SAVED")
+        return buildList {
+            add(groupTitle(tk("API KEYS")))
+            add(SettingRow(keyLabel("{0} WEB API KEY", "RetroAchievements"), keyValue(prefs.raWebApiKey), subtitle = "Box art for every game with a set") { openForm(LookFormKind.RA_KEY) })
+            add(SettingRow(keyLabel("{0} API KEY", "SteamGridDB"), keyValue(prefs.steamGridDbApiKey), subtitle = "Icons for FireRed, Emerald and the supported hacks") { openForm(LookFormKind.SGDB_KEY) })
+            add(groupTitle(tk("COVER ART")))
+            add(SettingRow(if (coverSync.running) tk("FETCHING…") else tk("FETCH COVERS NOW"), null, enabled = saved && !coverSync.running) { startCoverSync(replace = false) })
+            coverSyncRow()?.let(::add)
+            if (saved) {
+                add(SettingRow(tk("REPLACE ALL"), null, enabled = !coverSync.running) { confirmReplaceAll = true })
+                add(SettingRow(tk("CLEAR"), null, enabled = !coverSync.running) { prefs.steamGridDbApiKey = null; prefs.raWebApiKey = null; revision++ })
+            }
+        }
+    }
+
+    /** SCREENSCRAPER in the look: the account (sign in opens a card), then videos, fetch and replace. */
+    private fun lookScreenScraperRows(): List<SettingRow> {
+        val name = ssLogin.signedInAs
+        return buildList {
+            add(groupTitle(tk("ACCOUNT")))
+            if (name != null) {
+                add(SettingRow(tr("SIGNED IN AS"), name, enabled = false,
+                    subtitle = ssLogin.info?.let { tr("{0} OF {1} REQUESTS USED TODAY", it.requestsToday, it.maxRequestsPerDay) }) {})
+                add(SettingRow(tk("SIGN OUT"), null) { ssLogin.signOut(prefs); revision++ })
+            } else {
+                add(SettingRow(tk("SIGN IN"), null, subtitle = "Your free screenscraper.fr account") { openForm(LookFormKind.SS_SIGN_IN) })
+                add(SettingRow(tr("NO ACCOUNT? SIGN UP"), null) { openUrl(ScreenScraperClient.SIGN_UP_PAGE) })
+            }
+            add(groupTitle(tk("MEDIA")))
+            add(SettingRow(tk("DOWNLOAD VIDEOS"), if (prefs.screenScraperVideos) tk("ON") else tk("OFF")) {
+                prefs.screenScraperVideos = !prefs.screenScraperVideos
+                revision++
+            })
+            add(SettingRow(if (coverSync.running) tk("FETCHING…") else tr("FETCH MEDIA NOW"), null, enabled = !coverSync.running && name != null) { startCoverSync(replace = false) })
+            coverSyncRow()?.let(::add)
+            add(SettingRow(tk("REPLACE ALL"), null, enabled = !coverSync.running && name != null) { confirmReplaceAll = true })
+        }
+    }
+
+    /** RETROACHIEVEMENTS in the look: who's signed in with their points and SIGN OUT, or SIGN IN (a card). */
+    private fun lookAchievementsRows(user: com.pokedaisy.app.achievements.RaUser?, offline: Boolean): List<SettingRow> {
+        val savedName = prefs.raUsername.takeIf { prefs.raToken != null }
+        return buildList {
+            add(groupTitle(tk("ACCOUNT")))
+            if (user != null || savedName != null) {
+                add(SettingRow(
+                    tr("SIGNED IN AS"), user?.displayName ?: savedName!!, enabled = false,
+                    subtitle = when {
+                        user != null -> tr("{0} SOFTCORE POINTS · {1} HARDCORE POINTS", user.softcoreScore, user.score)
+                        offline -> tr("CAN'T REACH RetroAchievements RIGHT NOW · TRIED AGAIN BY ITSELF")
+                        else -> tr("CONNECTING…")
+                    },
+                ) {})
+                if (user == null && offline) add(SettingRow(tk("TRY AGAIN"), null) { RetroAchievements.retry() })
+                add(SettingRow(tk("SIGN OUT"), null) { RetroAchievements.logout(); revision++ })
+            } else {
+                add(SettingRow(tk("SIGN IN"), null, subtitle = "Your retroachievements.org account") { openForm(LookFormKind.RA_SIGN_IN) })
+            }
+        }
+    }
+
+    /** The open [LookFormKind]'s card. */
+    @Composable
+    private fun LookFormCard(look: com.pokedaisy.app.companion.ui.look.RopeLook, kind: LookFormKind, raSigningIn: Boolean) {
+        val dark = com.pokedaisy.app.companion.ui.theme.DarkMode.on
+        val close = { lookForm = null }
+        when (kind) {
+            LookFormKind.RA_KEY, LookFormKind.SGDB_KEY -> {
+                val ra = kind == LookFormKind.RA_KEY
+                com.pokedaisy.app.companion.ui.look.LookForm(
+                    look, dark,
+                    if (ra) keyLabel("{0} WEB API KEY", "RetroAchievements") else keyLabel("{0} API KEY", "SteamGridDB"),
+                    tr("Each needs your own free key: tap GET KEY, copy it from that page, paste it below and tap SAVE."),
+                    listOf(com.pokedaisy.app.companion.ui.look.LookField("", formText, tr("paste key here")) { formText = it.trim() }),
+                    confirm = tk("SAVE"), confirmEnabled = !coverSync.running,
+                    onConfirm = {
+                        if (ra) prefs.raWebApiKey = formText.ifBlank { null } else prefs.steamGridDbApiKey = formText.ifBlank { null }
+                        close(); revision++
+                        if (formText.isNotBlank()) startCoverSync(replace = false)
+                    },
+                    onDismiss = close,
+                    extra = listOf(tr("GET KEY") to { openUrl(if (ra) CoverArtSync.RA_KEY_PAGE else CoverArtSync.STEAMGRIDDB_KEY_PAGE) }),
+                )
+            }
+            LookFormKind.SS_SIGN_IN -> com.pokedaisy.app.companion.ui.look.LookForm(
+                look, dark, "ScreenScraper", tr("Your free screenscraper.fr account"),
+                listOf(
+                    com.pokedaisy.app.companion.ui.look.LookField(tr("USERNAME"), ssLogin.user, tr("screenscraper.fr username")) {
+                        ssLogin.user = it; ssLogin.error = null; ssLogin.errorDetail = null
+                    },
+                    com.pokedaisy.app.companion.ui.look.LookField(tr("PASSWORD"), ssLogin.password, tr("password"), password = true) {
+                        ssLogin.password = it; ssLogin.error = null; ssLogin.errorDetail = null
+                    },
+                ),
+                confirm = if (ssLogin.signingIn) tk("SIGNING IN…") else tk("SIGN IN"), confirmEnabled = ssLogin.canSignIn,
+                onConfirm = {
+                    ssLogin.signIn(prefs, { r -> runOnUiThread { r() } }) { close(); revision++; startCoverSync(replace = false) }
+                },
+                onDismiss = close,
+                error = listOfNotNull(ssLogin.error, ssLogin.errorDetail).joinToString("\n").ifBlank { null },
+                extra = listOf(tr("NO ACCOUNT? SIGN UP") to { openUrl(ScreenScraperClient.SIGN_UP_PAGE) }),
+            )
+            LookFormKind.RA_SIGN_IN -> com.pokedaisy.app.companion.ui.look.LookForm(
+                look, dark, "RetroAchievements", tr("Your password isn't stored: the app keeps the login token RetroAchievements sends back."),
+                listOf(
+                    com.pokedaisy.app.companion.ui.look.LookField(tr("USERNAME"), formName, tr("retroachievements.org username")) { formName = it; formError = null },
+                    com.pokedaisy.app.companion.ui.look.LookField(tr("PASSWORD"), formPassword, tr("password"), password = true) { formPassword = it; formError = null },
+                ),
+                confirm = if (raSigningIn) tk("SIGNING IN…") else tk("SIGN IN"),
+                confirmEnabled = !raSigningIn && formName.isNotBlank() && formPassword.isNotEmpty(),
+                onConfirm = {
+                    formError = null
+                    RetroAchievements.login(formName, formPassword) { ok, message ->
+                        runOnUiThread {
+                            if (ok) { formPassword = ""; close(); revision++ } else formError = message ?: tr("Couldn't sign in")
+                        }
+                    }
+                },
+                onDismiss = close,
+                error = formError,
             )
         }
     }
