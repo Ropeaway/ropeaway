@@ -37,7 +37,7 @@ object WhatsNew {
 
     /** Newest first. */
     val RELEASES: List<Notes> by lazy {
-        listOf(NOTES_ROPEAWAY_0_4_5, NOTES_ROPEAWAY_0_4_4, NOTES_ROPEAWAY_0_4_3, NOTES_ROPEAWAY_0_4_2, NOTES_ROPEAWAY_0_4_1, NOTES_ROPEAWAY_0_4_0, NOTES_ROPEAWAY_0_1_0, hotfix("1.5.0.1", NOTES_1_5_0, "1.5.0.1 HOTFIX: turning a Samsung Galaxy sideways no longer closes the game.")) +
+        listOf(NOTES_ROPEAWAY_0_4_6, NOTES_ROPEAWAY_0_4_5, NOTES_ROPEAWAY_0_4_4, NOTES_ROPEAWAY_0_4_3, NOTES_ROPEAWAY_0_4_2, NOTES_ROPEAWAY_0_4_1, NOTES_ROPEAWAY_0_4_0, NOTES_ROPEAWAY_0_1_0, hotfix("1.5.0.1", NOTES_1_5_0, "1.5.0.1 HOTFIX: turning a Samsung Galaxy sideways no longer closes the game.")) +
             OLDER
     }
 
@@ -127,6 +127,33 @@ object WhatsNew {
                 listOf(
                     "Settings: the settings pages (shaders, HUD, quick menu, overlay, folders, saves and backups) and every settings question now wear your look.",
                     "Overlay frame: a new Sticker frame replaces the old built-in frame.",
+                ),
+            ),
+        ),
+    )
+
+    /** 0.4.6: the same version as the Windows and Linux program (one release, release-all.yml). */
+    private val NOTES_ROPEAWAY_0_4_6 = Notes(
+        "0.4.6",
+        listOf(
+            Section(
+                NEW,
+                listOf(
+                    "New: FULL SCREEN companion view with battle cards in the look (Android)",
+                    "New: Desktop customize pages in the looks",
+                    "New: Game buttons, also look in, save states, touch edit layout in the looks (Android)",
+                    "New: FULL SCREEN companion view with battle cards in the look (desktop)",
+                    "New: Companion follows the look, PokeDaisy colour themes removed on desktop",
+                    "New: Android accounts, cheats, licenses, touch controls and sliders in the looks",
+                    "New: GAME MEDIA setup step in the looks on Android",
+                    "New: STICKER overlay frame replaces PokeDaisy's DAISY frame on Android",
+                    "New: Desktop companion view and DS layout picker in the looks",
+                    "New: Android settings pages and questions in the looks",
+                    "New: Continue question, About, Achievements and Switch game in the looks",
+                    "New: Android Grid and List in the looks; whole names without Pokemon on both apps",
+                    "New: GRID and LIST drawn in Ropeaway's looks on the desktop",
+                    "New: The same default controller hotkeys on Windows and Android",
+                    "New: HOTKEYS in two columns, Controller and Keyboard",
                 ),
             ),
         ),
