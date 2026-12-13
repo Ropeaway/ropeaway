@@ -887,20 +887,45 @@ module PokeDaisyCompanion
       h
     end
 
-    # SAVE SLOTS: where the game keeps its save (v19+ SaveData::FILE_PATH, older RTP.getSaveFileName, which may
-    # pick a Saved Games folder or the game's own), once a play; PokeDaisy keeps its other slots beside it.
+    # SAVE SLOTS: the file the game saves to now (PokeDaisy keeps its other slots beside it). Asked again every few
+    # seconds: a game with save slots of its own picks one on its load screen. The ways the fan games name it:
+    # - a "Multi Save" plugin (Indigo's "Partida N", Floral Tempus's "File A"): SaveData.get_full_path($player.save_slot)
+    # - Reborn's family (Rejuvenation, Desolation): RTP.getSaveSlotPath($Unidata[:saveslot]), Game_N.rxdata
+    # - a slot in the game's own state (GS Vitro): $PokemonGlobal.saveSlot, Game_N.rxdata past slot 1
+    # - plugins that rewrite SaveData::FILE_PATH (Fire Ash's "Save Files/GameN", Tectonic's "Save Game/GameN"),
+    #   relative to the game's folder, and plain v19+ games: SaveData::FILE_PATH as it stands now
+    # - older Essentials: RTP.getSaveFileName('Game.rxdata')
     def save_file
-      return @saveFile if @saveFileAsked
-      @saveFileAsked = true
-      @saveFile = safe(:savefile, nil) do
-        f = nil
-        if defined?(SaveData) && SaveData.const_defined?(:FILE_PATH)
+      t = now
+      return @saveFile if @saveFileAt && t - @saveFileAt < 5.0
+      @saveFileAt = t
+      @saveFile = safe(:savefile, @saveFile) do
+        f = slot_save_file
+        if f.nil? && defined?(SaveData) && SaveData.const_defined?(:FILE_PATH)
           f = SaveData::FILE_PATH
-        elsif defined?(RTP) && RTP.respond_to?(:getSaveFileName)
+        elsif f.nil? && defined?(RTP) && RTP.respond_to?(:getSaveFileName)
           f = RTP.getSaveFileName('Game.rxdata')
         end
         f ? File.expand_path(f.to_s) : nil
       end
+    end
+
+    def slot_save_file
+      if defined?(SaveData) && SaveData.respond_to?(:get_full_path)
+        p = player
+        slot = p && p.respond_to?(:save_slot) ? p.save_slot : nil
+        slot = SaveData.get_newest_save_slot if slot.nil? && SaveData.respond_to?(:get_newest_save_slot)
+        return SaveData.get_full_path(slot) if slot
+      end
+      if defined?(RTP) && RTP.respond_to?(:getSaveSlotPath) && defined?($Unidata) && $Unidata.is_a?(Hash)
+        return RTP.getSaveSlotPath(($Unidata[:saveslot] || 1).to_i)
+      end
+      if defined?($PokemonGlobal) && $PokemonGlobal && $PokemonGlobal.respond_to?(:saveSlot) &&
+         defined?(RTP) && RTP.respond_to?(:getSaveFileName)
+        n = $PokemonGlobal.saveSlot.to_i
+        return RTP.getSaveFileName(n > 1 ? "Game_#{n}.rxdata" : 'Game.rxdata')
+      end
+      nil
     end
 
     # ---- the player ----
@@ -1766,8 +1791,8 @@ end
 # (Essentials v19 and later: System.data_directory, read into SaveData::FILE_PATH as the scripts load) or Saved
 # Games\<game> (older: RTP.getSaveFolder). Both answer the game's folder here instead, so the same Game.rxdata plays
 # on the PC and on a phone that syncs the folder (the Android app saves there too). The first time, the saves already
-# in the old place are copied over (never moved: the old files stay as they were, a backup), and only while the
-# game's folder has no save of its own.
+# in the old place are copied over (never moved: the old files stay as they were, a backup), each only when the
+# game's folder has no file of that name.
 module PokeDaisySaves
   DIR = ENV['POKEDAISY_PC_SAVE_DIR'].to_s.gsub('\\', '/').sub(/\/+\z/, '')
   @carried = {}
@@ -1796,8 +1821,11 @@ module PokeDaisySaves
       @carried[from] = true
       return unless File.directory?(from)
       return if File.expand_path(from).downcase == File.expand_path(DIR).downcase
-      return unless saves_in(DIR).empty?
+      # File by file: one the game's folder has already (by name) is never written over, and a game folder that
+      # ships data files of its own (Awakening's "PWT Lobby.rxdata") still gets the saves it lacks.
+      have = saves_in(DIR).map { |n| n.downcase }
       saves_in(from).each do |n|
+        next if have.include?(n.downcase)
         data = File.open(File.join(from, n), 'rb') { |f| f.read }
         tmp = File.join(DIR, n + '.pokedaisy-tmp')
         File.open(tmp, 'wb') { |f| f.write(data) }
