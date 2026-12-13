@@ -86,7 +86,9 @@ static void finish(struct pd_pack* p, struct pd_pack_rom* r, bool* open, bool* b
 }
 
 bool pd_pack_parse(const char* text, size_t len, struct pd_pack* out) {
+    static unsigned lastId;
     memset(out, 0, sizeof *out);
+    out->id = ++lastId;
     if (!text || len > PD_PACK_FILE_MAX) return false;
     out->roms = calloc(PD_PACK_ROMS_MAX, sizeof *out->roms);
     struct pd_pack_rom* cur = malloc(sizeof *cur);

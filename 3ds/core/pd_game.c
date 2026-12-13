@@ -156,16 +156,16 @@ const struct pd_party_layout pd_party_layout_rowe = {
 // the pack is: the host only swaps packs before a game starts (linux/datapack.c).
 static struct pd_config* packCfgs;
 static unsigned char* packState; // 0 not tried, 1 built, 2 not readable here
-static const struct pd_pack* packCfgsOf;
+static unsigned packCfgsOf; // the id of the pack packCfgs was made for (0: none)
 
 const struct pd_config* pd_game_pack_config(const struct pd_pack* pack, const struct pd_pack_rom* r) {
     if (!pack || !r || r < pack->roms || r >= pack->roms + pack->romCount) return NULL;
-    if (packCfgsOf != pack) {
+    if (!pack->id || packCfgsOf != pack->id) {
         free(packCfgs);
         free(packState);
         packCfgs = calloc((size_t)pack->romCount + 1, sizeof *packCfgs);
         packState = calloc((size_t)pack->romCount + 1, 1);
-        packCfgsOf = packCfgs && packState ? pack : NULL;
+        packCfgsOf = packCfgs && packState ? pack->id : 0;
         if (!packCfgsOf) return NULL;
     }
     size_t i = (size_t)(r - pack->roms);

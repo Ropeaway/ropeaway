@@ -36,6 +36,7 @@ struct pd_pack {
     struct pd_pack_rom* roms;
     int romCount;
     int skipped; // entries this app can't read (an unknown engine, a bad line): left out, never half applied
+    unsigned id; // new for every parse, so caches keyed on it never mistake one pack for another at the same address
 };
 
 // Parses text (len bytes, need not end in NUL) into *out; false when it isn't a pack of a format this app reads.
