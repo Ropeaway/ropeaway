@@ -74,7 +74,7 @@ fun LookSettings(
     look: RopeLook,
     dark: Boolean,
     title: String,
-    rows: List<SettingRow>,
+    pageRows: List<SettingRow>,
     logo: ImageBitmap?,
     /** The library's tab: "Games" beside "Settings" in the bar; else a "Back" pill. */
     tab: Boolean,
@@ -87,7 +87,13 @@ fun LookSettings(
     /** In place of the rows, what the card shows for the picked group (LICENSES: its text); the rows' group titles
      *  still make the left pane. */
     body: (@Composable (t: LookTheme, group: Int) -> Unit)? = null,
+    /** A card beside the rows (TOUCH CONTROLS: the live preview): on the right on a wide screen, above on a phone. */
+    aside: (@Composable (t: LookTheme) -> Unit)? = null,
 ) {
+    // Rows before the first group title (TOUCH CONTROLS' layout rows) make a group named after the page, so two panes
+    // don't leave them out.
+    val rows = if (pageRows.isNotEmpty() && !pageRows[0].header && pageRows.any { it.header })
+        listOf(SettingRow(title, null, header = true) {}) + pageRows else pageRows
     BoxWithConstraints(modifier.fillMaxSize()) {
         val phone = maxWidth < 600.dp
         val screenW = maxWidth
@@ -141,6 +147,10 @@ fun LookSettings(
                             }
                             Spacer(Modifier.height(t.em * 0.6f))
                         }
+                        if (aside != null && phone) {
+                            LookCard(t, Modifier.fillMaxWidth().height(t.em * 15f), fill = c.panel ?: c.card, shadow = c.panel == null) { aside(t) }
+                            Spacer(Modifier.height(t.em * 0.6f))
+                        }
                         Row(Modifier.weight(1f).fillMaxWidth()) {
                             if (two && !phone) {
                                 val gw = (screenW * 0.3f).coerceIn(t.em * 11f, t.em * 17f)
@@ -149,7 +159,7 @@ fun LookSettings(
                                 }
                                 Spacer(Modifier.width(t.em * 0.9f))
                             }
-                            val oneWide = !two && !phone && screenW > t.em * 48f
+                            val oneWide = !two && !phone && aside == null && screenW > t.em * 48f
                             Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.TopCenter) {
                                 LookCard(
                                     t, Modifier.fillMaxHeight().then(if (oneWide) Modifier.widthIn(max = t.em * 46f) else Modifier.fillMaxWidth())
@@ -159,6 +169,13 @@ fun LookSettings(
                                     if (body != null) body(t, group)
                                     else RowsCard(t, if (two) label(rows[groups[group]]) else null, shown, query, columnTitles)
                                 }
+                            }
+                            if (aside != null && !phone) {
+                                Spacer(Modifier.width(t.em * 0.9f))
+                                LookCard(
+                                    t, Modifier.width((screenW * 0.3f).coerceAtLeast(t.em * 12f)).fillMaxHeight().padding(bottom = t.em * 0.2f),
+                                    fill = c.panel ?: c.card, shadow = c.panel == null,
+                                ) { aside(t) }
                             }
                         }
                         Foot(t, footer, two)
