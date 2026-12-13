@@ -479,6 +479,7 @@ class SettingsActivity : ComponentActivity() {
                 androidx.compose.runtime.CompositionLocalProvider(com.pokedaisy.app.companion.ui.LocalCompanionBack provides touchBack) {
                     com.pokedaisy.app.companion.ui.TouchLayoutEditor(
                         stage, prefs.touchControlsStyle, m, shot = shot, drawBackdrop = true,
+                        look = ropeLook(), dark = com.pokedaisy.app.companion.ui.theme.DarkMode.on,
                         onDone = { layout ->
                             prefs.touchControlsStyle = prefs.touchControlsStyle.withLayout(stage.portrait, layout)
                             touchEditing = false
