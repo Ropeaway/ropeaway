@@ -28,6 +28,22 @@ void native3ds_data(const char *root, char *out, size_t size);
 /* The save Zakuro plays for ID under its data folder DATA: <data>/user/savedata/<id>/main. */
 void native3ds_save_path(const char *data, unsigned long long id, char *out, size_t size);
 
+/* The C compiler the build uses. 3dsrecomp takes $CC, else gcc, clang or cc on PATH: true when one of those is
+ * there. */
+bool native3ds_compiler_found(void);
+/* Zig (ziglang.org, MIT), fetched once into ROOT/native3ds/zig when there's no compiler (Windows): its pinned
+ * download, the SHA-256 it must have, and where zig.exe lands once unzipped. */
+#define NATIVE3DS_ZIG_VERSION "0.17.1"
+#define NATIVE3DS_ZIG_URL "https://ziglang.org/download/" NATIVE3DS_ZIG_VERSION "/zig-x86_64-windows-" NATIVE3DS_ZIG_VERSION ".zip"
+#define NATIVE3DS_ZIG_SHA256 "b03f477a1943673e02aca0f570e8030dffd536ce1f45cbc4d3326ec31159562e"
+#define NATIVE3DS_ZIG_MB 90
+void native3ds_zig_dir(const char *root, char *out, size_t size);
+/* ROOT's Zig: true with its folder in DIR when zig(.exe) is there. */
+bool native3ds_zig_found(const char *root, char *dir, size_t size);
+/* The build's programs (3dsrecomp, and the compiler it starts) use the Zig in DIR: it goes first on PATH and CC is
+ * "zig cc" (3dsrecomp splits CC at spaces, so the path itself can't go in it). */
+bool native3ds_use_zig(const char *dir);
+
 /* A line of 3dsrecomp's output, "compiled 287 of 574": true with the counts. */
 bool native3ds_progress(const char *line, int *done, int *total);
 

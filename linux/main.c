@@ -53,6 +53,7 @@
 #include "shiny_odds.h"
 #include "fly.h"
 #include "display_filter.h"
+#include "http.h"
 #include "updater.h"
 #include "setup_doctor.h"
 #include "ra.h"
@@ -7131,6 +7132,107 @@ static bool native3ds_build(const char *recomp, const char *path, const char *na
   }
   return false;
 }
+#ifdef _WIN32
+/* Zig's download, on a thread of its own while the screen says so. */
+struct native3ds_fetch {
+  SDL_atomic_t done;
+  char *data;
+  size_t size;
+};
+static int native3ds_fetch_run(void *user) {
+  struct native3ds_fetch *f = user;
+  f->data = http_get(NATIVE3DS_ZIG_URL, NULL, (size_t)(NATIVE3DS_ZIG_MB + 40) << 20, &f->size);
+  SDL_AtomicSet(&f->done, 1);
+  return 0;
+}
+/* One frame of the "please wait" screen while Zig comes in. */
+static void native3ds_wait_frame(const char *what) {
+  const char *rows[1] = {"PLEASE WAIT\tONCE ONLY"};
+  struct pd_menu m;
+  pd_menu_init(&m, "GETTING THE C COMPILER", rows, 1);
+  m.hint = what;
+  events();
+  companion_canvas();
+  pd_menu_draw(&m, &canvas);
+  menu_frame();
+}
+#endif
+/* A C compiler for the build: one on PATH, else DATA's Zig, else Zig fetched once (Windows), with the player's OK:
+ * its pinned zip, checked against its SHA-256, unzipped by Windows' own tar into DATA/native3ds/zig. */
+static bool native3ds_compiler(void) {
+  if (native3ds_compiler_found())
+    return true;
+  char dir[1100];
+  if (native3ds_zig_found(root, dir, sizeof dir))
+    return native3ds_use_zig(dir);
+#ifndef _WIN32
+  notice("The build needs a C compiler: install gcc or clang (your package manager), then try again");
+  return false;
+#else
+  char row[160];
+  snprintf(row, sizeof row, "DOWNLOAD ZIG\tABOUT %d MB FROM ZIGLANG.ORG, ONCE, CHECKED", NATIVE3DS_ZIG_MB);
+  const char *rows[2] = {row, "NOT NOW"};
+  if (!getenv("POCKET_NATIVE3DS_BUILD") && menu_pick("THE BUILD NEEDS A C COMPILER", rows, 2, 0) != 0)
+    return false;
+  struct native3ds_fetch *f = calloc(1, sizeof *f);
+  if (!f)
+    return false;
+  SDL_Thread *t = SDL_CreateThread(native3ds_fetch_run, "zig-fetch", f);
+  if (!t) {
+    free(f);
+    return false;
+  }
+  Uint32 started = SDL_GetTicks();
+  while (!SDL_AtomicGet(&f->done)) {
+    char hint[200];
+    snprintf(hint, sizeof hint, "Downloading Zig %s (about %d MB), %u s so far.", NATIVE3DS_ZIG_VERSION,
+             NATIVE3DS_ZIG_MB, (SDL_GetTicks() - started) / 1000);
+    native3ds_wait_frame(hint);
+  }
+  SDL_WaitThread(t, NULL);
+  char hex[65] = "";
+  if (f->data)
+    updater_sha256((const uint8_t *)f->data, f->size, hex);
+  if (!f->data || strcmp(hex, NATIVE3DS_ZIG_SHA256)) {
+    free(f->data);
+    free(f);
+    notice(hex[0] ? "Zig's download didn't match its checksum, so it wasn't used" : "Couldn't download Zig. Check the connection and try again");
+    return false;
+  }
+  char zigs[1100], zip[1200];
+  snprintf(zigs, sizeof zigs, "%s/native3ds/zig", root);
+  pocket_mkdir(zigs);
+  snprintf(zip, sizeof zip, "%s/zig.zip", zigs);
+  FILE *out = fopen(zip, "wb");
+  bool wrote = out && fwrite(f->data, 1, f->size, out) == f->size;
+  if (out && fclose(out) != 0)
+    wrote = false;
+  free(f->data);
+  free(f);
+  if (!wrote) {
+    pocket_remove(zip);
+    notice("Couldn't save Zig in DATA/native3ds/zig (is the drive full?)");
+    return false;
+  }
+  char tar[300];
+  const char *sys = getenv("SystemRoot");
+  snprintf(tar, sizeof tar, "%s\\System32\\tar.exe", sys && *sys ? sys : "C:\\Windows");
+  const char *argv[] = {tar, "-xf", zip, "-C", zigs, NULL};
+  struct native3ds_proc *p = native3ds_start(argv, NULL, true);
+  int code = -1;
+  char line[400];
+  while (p && native3ds_poll(p, line, sizeof line, &code) != NATIVE3DS_EXITED)
+    native3ds_wait_frame("Unpacking Zig...");
+  native3ds_free(p);
+  pocket_remove(zip);
+  held = pressed = 0;
+  if (code != 0 || !native3ds_zig_found(root, dir, sizeof dir)) {
+    notice("Couldn't unpack Zig into DATA/native3ds/zig");
+    return false;
+  }
+  return native3ds_use_zig(dir);
+#endif
+}
 /* Plays PATH natively: false (with a notice) when it couldn't start. */
 static bool native3ds_play(const char *path) {
   char zakuro[1200], recomp[1200], lib[1100], libDir[1100], data[1100], name[200];
@@ -7160,7 +7262,8 @@ static bool native3ds_play(const char *path) {
     snprintf(ask, sizeof ask, "BUILD %.150s FOR NATIVE 3DS?", name);
     const char *rows[2] = {"BUILD NOW\tONCE, 10 TO 20 MINUTES, ABOUT 1.5 GB FREE", "NOT NOW"};
     // POCKET_NATIVE3DS_BUILD=1 builds without asking (a check of the build screen with no one at the keys)
-    if ((!getenv("POCKET_NATIVE3DS_BUILD") && menu_pick(ask, rows, 2, 0) != 0) || !native3ds_build(recomp, path, name, id))
+    if ((!getenv("POCKET_NATIVE3DS_BUILD") && menu_pick(ask, rows, 2, 0) != 0) || !native3ds_compiler() ||
+        !native3ds_build(recomp, path, name, id))
       return false;
   }
   snprintf(libDir, sizeof libDir, "%s/native3ds/recompiled", root);
