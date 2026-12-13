@@ -1340,10 +1340,12 @@ class SettingsActivity : ComponentActivity() {
             SettingRow(tk("DISPLAY OPTIONS"), null, subtitle = "Status bar, shaders, overlay", opensPage = true) { screen = Screen.DISPLAY },
             // One screen sideways: the companion as a window in the middle over the game, or the side panel.
             SettingRow(
-                tk("COMPANION VIEW"), com.pokedaisy.app.companion.ui.companionViewLabel(prefs.companionWindow),
-                labelBadge = com.pokedaisy.app.companion.NewFeatures.badge(com.pokedaisy.app.companion.NewFeatures.COMPANION_WINDOW), subtitle = "A window over the game, or a side panel",
+                tk("COMPANION VIEW"), com.pokedaisy.app.companion.ui.companionViewLabel(prefs.companionWindow, prefs.companionFullScreen),
+                labelBadge = com.pokedaisy.app.companion.NewFeatures.badge(com.pokedaisy.app.companion.NewFeatures.COMPANION_FULL_SCREEN), subtitle = "A window, a side panel, or full screen with battle cards",
             ) {
-                prefs.companionWindow = !prefs.companionWindow
+                val (w, f) = com.pokedaisy.app.companion.ui.nextCompanionView(prefs.companionWindow, prefs.companionFullScreen)
+                prefs.companionFullScreen = f
+                prefs.companionWindow = w
                 revision++
             }.takeIf { !usesSecondScreen },
             // A foldable half open: the game on one side of the hinge, the companion on the other (once the device has

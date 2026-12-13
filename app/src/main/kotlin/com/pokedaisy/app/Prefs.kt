@@ -680,6 +680,13 @@ class Prefs(context: Context) {
         get() = p.getBoolean("companion_window", true)
         set(v) = p.edit().putBoolean("companion_window", v).apply()
 
+    /** One screen held sideways: COMPANION VIEW's FULL SCREEN, the companion as the window ([companionWindow] stays
+     * true) and, in a battle with a look worn, the foe's and your moves' cards over the game's edges (the desktop's
+     * FULL SCREEN; see look/BattleCards.kt). */
+    var companionFullScreen: Boolean
+        get() = p.getBoolean("companion_full_screen", false)
+        set(v) = p.edit().putBoolean("companion_full_screen", v).apply()
+
     /** One screen held sideways: the white tab at the bottom of the screen's right edge that opens the companion (SETTINGS >
      * COMPANION BUTTON). Off, BACK and the HUD's COMPANION button still open it. */
     var companionTab: Boolean

@@ -674,6 +674,8 @@ Every change, one line each (a pull request that changes what the fork adds upda
   bars' buttons as your controller prints them, shapes included, following `BUTTON LAYOUT` and `GAME BUTTONS`.
 - **COMPANION VIEW** on the desktop host: `BATTLE WINGS`, `WINDOW`, `SIDE PANEL`, `WINGS`, `GLASS DRAWER` and
   `STEP BACK`.
+- **FULL SCREEN** in Android's `COMPANION VIEW` (one screen, sideways): the companion as a window, and in a battle
+  the look's foe card and moves card over the game's edges, as on the desktop host; a tap puts them away.
 - **Controllers**: hot plugging, several at once (a handheld's own controls and an Xbox pad together).
 - **Shaders and colours** on the desktop host: `SHARP` and `xBRZ` scaling, `HANDHELD` and `OLED` colours,
   `BRIGHTNESS` (80% to 150%, 110% by default), `DIM COMPANION`, and `BACKGROUND` (`BLACK` by default with
