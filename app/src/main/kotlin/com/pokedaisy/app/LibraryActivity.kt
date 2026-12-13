@@ -238,7 +238,7 @@ class LibraryActivity : ComponentActivity() {
         val (rom, h) = fullDexGame ?: return@registerForActivityResult
         fullDexGame = null
         val msg = when (FullDexPlayer.handBack(h)) {
-            FullDexPlayer.Out.COPIED -> tr("Your save from FullDex is back in %s. The old one is in its backups", romLabel(rom))
+            FullDexPlayer.Out.COPIED -> tr("Your save from FullDex is back in {0}. The old one is in its backups", romLabel(rom))
             FullDexPlayer.Out.BOTH_CHANGED -> tr("Both saves changed, so neither was written. FullDex's is in the backups")
             FullDexPlayer.Out.TOO_SMALL, FullDexPlayer.Out.FAILED -> tr("FullDex's save couldn't be brought back. Yours is unchanged")
             FullDexPlayer.Out.NONE -> null
@@ -1503,9 +1503,9 @@ class LibraryActivity : ComponentActivity() {
             if (FullDexPlayer.plays(rom)) {
                 val isNew = com.pokedaisy.app.companion.NewFeatures.isNew(com.pokedaisy.app.companion.NewFeatures.FULLDEX_PLAYER)
                 if (rom.absolutePath in prefs.fullDexRoms) {
-                    add(RomMenuItem(tr("PLAY IN %s", "ROPEAWAY"), Icons.Filled.SwapHoriz) { setFullDex(rom, false) })
+                    add(RomMenuItem(tr("PLAY IN {0}", "ROPEAWAY"), Icons.Filled.SwapHoriz) { setFullDex(rom, false) })
                 } else {
-                    add(RomMenuItem(tr("PLAY IN %s", "FULLDEX"), Icons.Filled.SwapHoriz, isNew = isNew) { setFullDex(rom, true) })
+                    add(RomMenuItem(tr("PLAY IN {0}", "FULLDEX"), Icons.Filled.SwapHoriz, isNew = isNew) { setFullDex(rom, true) })
                 }
                 if (rom.absolutePath in prefs.fullDexRoms) {
                     add(RomMenuItem(tr("FULLDEX SAVES FOLDER"), Icons.Filled.Folder, opens = true) {
@@ -1903,10 +1903,13 @@ class LibraryActivity : ComponentActivity() {
         launch(rom)
     }
 
+    private fun fullDexInstalled(): Boolean =
+        runCatching { packageManager.getPackageInfo(FullDexPlayer.PACKAGE, 0) }.isSuccess
+
     /** PLAYER: FULLDEX on or off for [rom]; on without FullDex installed points at its releases. */
     private fun setFullDex(rom: File, on: Boolean) {
         prefs.fullDexRoms = if (on) prefs.fullDexRoms + rom.absolutePath else prefs.fullDexRoms - rom.absolutePath
-        if (on && !FullDexPlayer.installed(this)) {
+        if (on && !fullDexInstalled()) {
             Toast.makeText(this, tr("Install FullDex first: its page is opening"), Toast.LENGTH_LONG).show()
             runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(FullDexPlayer.RELEASES))) }
         } else if (on) {
@@ -1923,7 +1926,7 @@ class LibraryActivity : ComponentActivity() {
     /** [rom] in the player's own FullDex app: the save goes over first (backed up), and comes back when FullDex hands
      * back (playInFullDex). */
     private fun launchInFullDex(rom: File) {
-        if (!FullDexPlayer.installed(this)) {
+        if (!fullDexInstalled()) {
             Toast.makeText(this, tr("FullDex isn't installed. Playing here instead"), Toast.LENGTH_LONG).show()
             launchHere(rom)
             return

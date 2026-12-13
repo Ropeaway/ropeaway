@@ -65,9 +65,6 @@ object FullDexPlayer {
     /** FullDex's save name for [rom], or null. */
     fun saveName(rom: File): String? = code(rom)?.let { SAVES[it] }
 
-    fun installed(context: Context): Boolean =
-        runCatching { context.packageManager.getPackageInfo(PACKAGE, 0) }.isSuccess
-
     /** The VIEW intent that opens [rom] in FullDex: a content URI from our ROM provider, read access granted. */
     fun intent(context: Context, rom: File): Intent {
         val uri = FileProvider.getUriForFile(context, "${context.packageName}.roms", rom)
