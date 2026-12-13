@@ -47,6 +47,7 @@ enum pd_new_feature {
     PD_NEW_LOOKS,
     PD_NEW_LIBRARY_VIEW, // the desktop's SETTINGS > SCREEN > LIBRARY VIEW and SELECT on the game list       // the desktop's APP THEME rows STICKER, HANDHELD and NIGHT TRAIL (linux/app_theme.h)
     PD_NEW_HOTKEYS,     // SETTINGS > HOTKEYS by action: keys, combos, FF FASTER / SLOWER, ZOOM TOGGLE (linux/hotkeys.h)
+    PD_NEW_FULL_SCREEN, // COMPANION VIEW > FULL SCREEN and its battle cards (linux/battle_cards.h)
     PD_NEW_COUNT
 };
 
