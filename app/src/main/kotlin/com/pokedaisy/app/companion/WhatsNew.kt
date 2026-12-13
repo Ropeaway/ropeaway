@@ -139,7 +139,7 @@ object WhatsNew {
             Section(
                 NEW,
                 listOf(
-                    "Full screen: a new companion view puts the game across the whole screen, with battle cards in your look, the same as on Windows.",
+                    "Full screen: a new companion view. The game fills the screen and the companion shows as small battle cards only when it helps, all from the controller. Pick it under Companion view.",
                     "Your look everywhere: game buttons, Also look in, save states and the touch layout editor now wear your look.",
                     "Updates: the update offer now shows during setup too, and the app checks every half hour while it stays open.",
                 ),
