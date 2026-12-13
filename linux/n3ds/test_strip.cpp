@@ -1,0 +1,67 @@
+// GPL-3.0. ONE SCREEN's 3DS battle strip (n3ds_strip.h): each screen recognised from its own dots and no other's,
+// the strip inside the window and the top screen's foot, clear of the player's HP box, every piece its own shape,
+// and a tap on each piece lands on that button.
+#include "n3ds_strip.h"
+
+#include <cassert>
+#include <cstdio>
+#include <vector>
+
+using namespace n3ds;
+
+static std::vector<uint32_t> painted(const StripScreen& sc, int scale) {
+  std::vector<uint32_t> px(size_t(LAYOUT_TOUCH_W * scale) * LAYOUT_TOUCH_H * scale, 0xFF404040u);
+  for (int i = 0; i < sc.dotCount; i++)
+    px[size_t(sc.dots[i].y * scale) * LAYOUT_TOUCH_W * scale + size_t(sc.dots[i].x * scale)] = 0xFF000000u | sc.dots[i].rgb;
+  return px;
+}
+
+int main() {
+  const StripGame* g = strip_game(0x000400000011C500ull);
+  assert(g && strip_game(0x000400000011C400ull) == g && !strip_game(0x0004000000055D00ull));
+  for (int scale = 1; scale <= 3; scale++)
+    for (int s = 0; s < g->count; s++) {
+      const auto px = painted(g->screens[s], scale);
+      assert(strip_detect(g, px.data(), LAYOUT_TOUCH_W * scale, LAYOUT_TOUCH_H * scale) == s);
+    }
+  std::vector<uint32_t> grey(size_t(LAYOUT_TOUCH_W) * LAYOUT_TOUCH_H, 0xFF404040u);
+  assert(strip_detect(g, grey.data(), LAYOUT_TOUCH_W, LAYOUT_TOUCH_H) == -1);
+  assert(strip_detect(nullptr, grey.data(), LAYOUT_TOUCH_W, LAYOUT_TOUCH_H) == -1);
+
+  const int sizes[][2] = {{1920, 1080}, {1280, 720}, {1920, 1200}, {1280, 800}, {2560, 1600}, {1024, 768}, {800, 480}};
+  for (auto& sz : sizes)
+    for (int s = 0; s < g->count; s++) {
+      const Placement p = place(L_ONE, sz[0], sz[1], false, false);
+      const StripLayout l = strip_place(g, s, p.top, sz[0]);
+      assert(l.shown());
+      const StripScreen& sc = g->screens[s];
+      assert(l.band.x >= p.top.x + int(p.top.w * STRIP_CLEAR_LEFT) && l.band.x + l.band.w <= p.top.x + p.top.w);
+      assert(l.band.y + l.band.h == p.top.y + p.top.h && l.band.h <= p.top.h * STRIP_MAX_H / LAYOUT_TOP_H + 2);
+      for (int i = 0; i < sc.count; i++) {
+        const DsBox& b = l.placed[size_t(i)];
+        assert(b.shown() && b.x >= l.band.x && b.x + b.w <= l.band.x + l.band.w && b.y >= l.band.y &&
+               b.y + b.h <= l.band.y + l.band.h);
+        assert(std::abs(b.w * sc.pieces[i].h - b.h * sc.pieces[i].w) <= sc.pieces[i].w + sc.pieces[i].h);
+        for (int j = 0; j < i; j++) {
+          const DsBox& o = l.placed[size_t(j)];
+          assert(!(b.x < o.x + o.w && o.x < b.x + b.w && b.y < o.y + o.h && o.y < b.y + b.h));
+        }
+        int tx = -1, ty = -1;
+        bool opens = false;
+        assert(strip_tap(g, l, b.x + b.w / 2, b.y + b.h / 2, tx, ty, &opens));
+        assert(opens == sc.pieces[i].opensTouch);
+        const StripPiece& sp = sc.pieces[i];
+        assert(tx >= sp.x && tx < sp.x + sp.w && ty >= sp.y && ty < sp.y + sp.h);
+      }
+      int tx, ty;
+      assert(!strip_tap(g, l, 1, 1, tx, ty));
+      if (sz[0] == 1920 && sz[1] == 1200)
+        std::printf("%s at 1920x1200: band %d,%d %dx%d, piece height %d\n", sc.name, l.band.x, l.band.y, l.band.w,
+                    l.band.h, l.placed[0].h);
+    }
+  assert(!strip_place(g, 0, DsBox{}, 1920).shown());
+  // BAG and POKEMON open touch-screen pages; FIGHT, RUN and the moves don't.
+  assert(g->screens[0].pieces[1].opensTouch && g->screens[0].pieces[3].opensTouch && !g->screens[0].pieces[0].opensTouch);
+  std::puts("n3ds strip ok");
+  return 0;
+}

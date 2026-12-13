@@ -1961,13 +1961,13 @@ game (below):
 | Layout | What you see |
 | --- | --- |
 | `BOTH SCREENS` | Both screens as large as they fit, the touch screen under the top one, or beside it in a wide window. The first pick. |
-| `ONE SCREEN` | The top screen alone. The touch screen comes in over it when you want it. |
+| `ONE SCREEN` | The top screen alone. The touch screen comes in over it when you want it. In Omega Ruby and Alpha Sapphire, while a battle waits on you, its buttons (`FIGHT`, `BAG`, `RUN`, `POKEMON`, then your moves, the Mega button and back) line up along the bottom right of the picture, clear of your HP box, so nothing covers the foe. Click one to press it, or use the buttons as usual. `BAG` and `POKEMON` bring the touch screen in for their pages, and it goes again when the battle menu is back. |
 | `PICTURE IN PICTURE` | The top screen, with the touch screen small in its corner. |
 | `LARGE + SMALL` | The top screen large, the touch screen small beside it. |
 | `STACKED` | The touch screen under the top one, as on the 3DS. |
 | `SIDE BY SIDE` | The two screens next to each other, the same height. |
 | `TOUCH IN WING` | The top screen in the middle, with a wing on each side. The touch screen sits in the right wing, level with the top screen's bottom; the left wing shows your party, and the right wing your trainer's facts above the touch screen. Tap or click the touch screen there and it grows over the game, as large as fits; tap anywhere outside it, or press B, and it goes back into its wing. Neither of those two taps reaches the game. With `TOUCH GROWS` set to `BESIDE THE GAME` the top screen gets a little smaller and the touch screen grows beside it instead. A window too narrow for the wings gets `PICTURE IN PICTURE`. |
-| `WINGS` | `ONE SCREEN` in the middle, your party in the left wing and your trainer's facts in the right. The touch screen comes in over everything when you want it. A window with no room for wings gets `ONE SCREEN`. |
+| `WINGS` | `ONE SCREEN` in the middle, your party in the left wing and your trainer's facts in the right. The touch screen comes in over everything when you want it. A window with no room for wings gets `ONE SCREEN`. It shows the same battle strip. |
 
 In `TOUCH IN WING` and `WINGS` the top screen stays centred: on a 1920 x 1080 or
 1920 x 1200 screen both show it four times the 3DS's size (1600 x 960), and the
