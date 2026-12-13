@@ -13,7 +13,8 @@
 #   title       the game's name without "Pokémon"
 #   names       plain names that match it (see above)
 #   kind        "original" | "romhack" | "fan game"
-#   system      "GBA" | "GB" | "GBC" | "NDS" | "3DS" | "Switch" | "PC"
+#   system      "GB" | "GBC" | "GBA" | "NDS" | "3DS" | "Switch" | "PC", or a console the app doesn't play yet
+#               ("N64" | "GC" | "Wii"): entries for games a player may add later
 #   base        the game it's built on (romhacks), "" for an original
 #   region      where it's set
 #   author      who made it ("" for an original)
@@ -2749,4 +2750,498 @@ starters = "Grass, Fire or Water"
 tags = ["Original"]
 synopsis = "An island region where trials replace gyms. You travel four islands, meet creatures from another world and help a quiet girl with a secret, in the series' first region modelled on Hawaii."
 sources = ["https://bulbapedia.bulbagarden.net/wiki/Pok%C3%A9mon_Sun_and_Moon"]
+checked = "2026-12-13"
+
+[[game]]
+id = "colosseum"
+title = "Colosseum"
+names = ["colosseum"]
+kind = "original"
+system = "GC"
+base = ""
+region = "Orre"
+author = ""
+version = ""
+status = "Complete"
+difficulty = "Harder"
+creatures = "Realmon"
+starters = "Two partners from the start"
+tags = ["Original", "Spin-off", "New story"]
+synopsis = "A darker console spin-off set in a dusty desert region. You play a reformed gang member who steals back creatures that a crime syndicate has turned into cold fighting machines, then purifies them. Every battle is a double battle and there are no wild areas."
+sources = ["https://bulbapedia.bulbagarden.net/wiki/Pok%C3%A9mon_Colosseum"]
+checked = "2026-12-13"
+
+[[game]]
+id = "xd"
+title = "XD: Gale of Darkness"
+names = ["xdgaleofdarkness", "galeofdarkness", "xd"]
+kind = "original"
+system = "GC"
+base = ""
+region = "Orre"
+author = ""
+version = ""
+status = "Complete"
+difficulty = "Vanilla"
+creatures = "Realmon"
+starters = "A partner from the lab"
+tags = ["Original", "Spin-off", "New story"]
+synopsis = "The sequel to Colosseum, five years on in the same desert region. A young hero snags and purifies corrupted creatures to stop a syndicate's new project, with a friendlier start and more side content."
+sources = ["https://bulbapedia.bulbagarden.net/wiki/Pok%C3%A9mon_XD:_Gale_of_Darkness"]
+checked = "2026-12-13"
+
+[[game]]
+id = "stadium"
+title = "Stadium"
+names = ["stadium"]
+kind = "original"
+system = "N64"
+base = ""
+region = "Kanto"
+author = ""
+version = ""
+status = "Complete"
+difficulty = "Vanilla"
+creatures = "Realmon"
+starters = "Rentals or your own team"
+tags = ["Original", "Spin-off"]
+synopsis = "A 3D battle arena for the first generation's creatures. You bring your own team from the handheld games or use rentals, climb cups and a gym leader castle, and play mini games."
+sources = ["https://bulbapedia.bulbagarden.net/wiki/Pok%C3%A9mon_Stadium"]
+checked = "2026-12-13"
+
+[[game]]
+id = "stadium_2"
+title = "Stadium 2"
+names = ["stadium2"]
+kind = "original"
+system = "N64"
+base = ""
+region = "Johto and Kanto"
+author = ""
+version = ""
+status = "Complete"
+difficulty = "Vanilla"
+creatures = "Realmon"
+starters = "Rentals or your own team"
+tags = ["Original", "Spin-off"]
+synopsis = "The arena sequel for the second generation, with every cup, both regions' leaders, a training school and mini games."
+sources = ["https://bulbapedia.bulbagarden.net/wiki/Pok%C3%A9mon_Stadium_2"]
+checked = "2026-12-13"
+
+[[game]]
+id = "snap"
+title = "Snap"
+names = ["snap"]
+kind = "original"
+system = "N64"
+base = ""
+region = "Pokémon Island"
+author = ""
+version = ""
+status = "Complete"
+difficulty = "Vanilla"
+creatures = "Realmon"
+starters = "None"
+tags = ["Original", "Spin-off", "Genre twist", "Short"]
+synopsis = "A rail photo safari. You ride through island habitats taking pictures of wild creatures for a professor, using food and tricks to coax out rare shots."
+sources = ["https://bulbapedia.bulbagarden.net/wiki/Pok%C3%A9mon_Snap"]
+checked = "2026-12-13"
+
+[[game]]
+id = "new_snap"
+title = "New Pokémon Snap"
+names = ["newpokemonsnap", "newsnap"]
+kind = "original"
+system = "Switch"
+base = ""
+region = "The Lental region"
+author = ""
+version = ""
+status = "Complete"
+difficulty = "Vanilla"
+creatures = "Realmon"
+starters = "None"
+tags = ["Original", "Spin-off", "Genre twist"]
+synopsis = "The photo safari returns with a new island region, night courses, research levels and a mystery about glowing plants to uncover."
+sources = ["https://bulbapedia.bulbagarden.net/wiki/New_Pok%C3%A9mon_Snap"]
+checked = "2026-12-13"
+
+[[game]]
+id = "pinball"
+title = "Pinball"
+names = ["pinball"]
+kind = "original"
+system = "GBC"
+base = ""
+region = "Kanto"
+author = ""
+version = ""
+status = "Complete"
+difficulty = "Vanilla"
+creatures = "Realmon"
+starters = "None"
+tags = ["Original", "Spin-off", "Genre twist"]
+synopsis = "Pinball where you catch and evolve the first generation's creatures on two tables, with a rumble cartridge."
+sources = ["https://bulbapedia.bulbagarden.net/wiki/Pok%C3%A9mon_Pinball"]
+checked = "2026-12-13"
+
+[[game]]
+id = "pinball_rs"
+title = "Pinball: Ruby & Sapphire"
+names = ["pinballrubysapphire", "pinballrubyandsapphire"]
+kind = "original"
+system = "GBA"
+base = ""
+region = "Hoenn"
+author = ""
+version = ""
+status = "Complete"
+difficulty = "Vanilla"
+creatures = "Realmon"
+starters = "None"
+tags = ["Original", "Spin-off", "Genre twist"]
+synopsis = "Two pinball tables themed on the third generation. Catch and hatch creatures to fill the dex, with bonus tables for the bosses."
+sources = ["https://bulbapedia.bulbagarden.net/wiki/Pok%C3%A9mon_Pinball:_Ruby_%26_Sapphire"]
+checked = "2026-12-13"
+
+[[game]]
+id = "tcg"
+title = "Trading Card Game"
+names = ["tradingcardgame", "tcg"]
+kind = "original"
+system = "GBC"
+base = ""
+region = "TCG Island"
+author = ""
+version = ""
+status = "Complete"
+difficulty = "Vanilla"
+creatures = "Realmon"
+starters = "One of three starter decks"
+tags = ["Original", "Spin-off", "Genre twist"]
+synopsis = "The card game turned into a role playing game. You beat eight club masters for their medals and collect cards to build better decks."
+sources = ["https://bulbapedia.bulbagarden.net/wiki/Pok%C3%A9mon_Trading_Card_Game_(video_game)"]
+checked = "2026-12-13"
+
+[[game]]
+id = "ranger"
+title = "Ranger"
+names = ["ranger"]
+kind = "original"
+system = "NDS"
+base = ""
+region = "Fiore"
+author = ""
+version = ""
+status = "Complete"
+difficulty = "Vanilla"
+creatures = "Realmon"
+starters = "A partner that follows you"
+tags = ["Original", "Spin-off", "Genre twist"]
+synopsis = "You are a park ranger, not a trainer. You befriend wild creatures by drawing loops around them with the stylus and borrow their help for a moment to clear the way, while a gang causes trouble."
+sources = ["https://bulbapedia.bulbagarden.net/wiki/Pok%C3%A9mon_Ranger"]
+checked = "2026-12-13"
+
+[[game]]
+id = "ranger_almia"
+title = "Ranger: Shadows of Almia"
+names = ["rangershadowsofalmia", "shadowsofalmia"]
+kind = "original"
+system = "NDS"
+base = ""
+region = "Almia"
+author = ""
+version = ""
+status = "Complete"
+difficulty = "Vanilla"
+creatures = "Realmon"
+starters = "A partner that follows you"
+tags = ["Original", "Spin-off", "Genre twist"]
+synopsis = "The ranger sequel. You train at a ranger school, then take missions across a new region against a team that controls creatures with machines."
+sources = ["https://bulbapedia.bulbagarden.net/wiki/Pok%C3%A9mon_Ranger:_Shadows_of_Almia"]
+checked = "2026-12-13"
+
+[[game]]
+id = "ranger_signs"
+title = "Ranger: Guardian Signs"
+names = ["rangerguardiansigns", "guardiansigns"]
+kind = "original"
+system = "NDS"
+base = ""
+region = "Oblivia"
+author = ""
+version = ""
+status = "Complete"
+difficulty = "Vanilla"
+creatures = "Realmon"
+starters = "A partner that follows you"
+tags = ["Original", "Spin-off", "Genre twist"]
+synopsis = "The third ranger game, on a chain of tropical islands. You ride creatures across land, sea and sky and draw signs to call legends for help against a band of creature pirates."
+sources = ["https://bulbapedia.bulbagarden.net/wiki/Pok%C3%A9mon_Ranger:_Guardian_Signs"]
+checked = "2026-12-13"
+
+[[game]]
+id = "conquest"
+title = "Conquest"
+names = ["conquest"]
+kind = "original"
+system = "NDS"
+base = ""
+region = "Ransei"
+author = ""
+version = ""
+status = "Complete"
+difficulty = "Vanilla"
+creatures = "Realmon"
+starters = "One partner, linked to you"
+tags = ["Original", "Spin-off", "Genre twist"]
+synopsis = "A crossover with a feudal strategy series. You unite seventeen kingdoms of a land shaped like a legend in grid battles, linking warlords with creatures."
+sources = ["https://bulbapedia.bulbagarden.net/wiki/Pok%C3%A9mon_Conquest"]
+checked = "2026-12-13"
+
+[[game]]
+id = "battle_revolution"
+title = "Battle Revolution"
+names = ["battlerevolution"]
+kind = "original"
+system = "Wii"
+base = ""
+region = "Pokétopia"
+author = ""
+version = ""
+status = "Complete"
+difficulty = "Vanilla"
+creatures = "Realmon"
+starters = "Rentals or your own team"
+tags = ["Original", "Spin-off"]
+synopsis = "A 3D battle arena for the fourth generation. Bring a team from the DS games or use rentals across themed colosseums."
+sources = ["https://bulbapedia.bulbagarden.net/wiki/Pok%C3%A9mon_Battle_Revolution"]
+checked = "2026-12-13"
+
+[[game]]
+id = "detective_pikachu"
+title = "Detective Pikachu"
+names = ["detectivepikachu"]
+kind = "original"
+system = "3DS"
+base = ""
+region = "Ryme City"
+author = ""
+version = ""
+status = "Complete"
+difficulty = "Vanilla"
+creatures = "Realmon"
+starters = "None"
+tags = ["Original", "Spin-off", "Genre twist", "Short"]
+synopsis = "A detective adventure in a big city. A boy and a talking, coffee loving partner question people and creatures to solve cases and find his missing father."
+sources = ["https://bulbapedia.bulbagarden.net/wiki/Detective_Pikachu_(game)"]
+checked = "2026-12-13"
+
+[[game]]
+id = "infinite_fusion"
+title = "Infinite Fusion"
+names = ["infinitefusion"]
+kind = "fan game"
+system = "PC"
+base = ""
+region = "Kanto and Johto"
+author = ""
+version = ""
+status = "Complete"
+difficulty = "Vanilla"
+creatures = "Mixed"
+starters = "Any of the first two generations, fused"
+tags = ["Genre twist", "Multi-region", "Big dex", "Long"]
+synopsis = "Kanto with one huge twist: any two creatures can be fused into one, with hundreds of thousands of drawn combinations. The first games' story, a long post game in Johto and many side quests."
+sources = ["Ropeaway library research, 2026-12-05 to 12-08 (community threads, HackDex, creator pages)"]
+checked = "2026-12-13"
+
+[[game]]
+id = "uranium"
+title = "Uranium"
+names = ["uranium"]
+kind = "fan game"
+system = "PC"
+base = ""
+region = "Tandor"
+author = "JV and Involuntary Twitch"
+version = ""
+status = "Complete"
+difficulty = "Harder"
+creatures = "Fakemon"
+starters = "Three new partners"
+tags = ["New region", "New story", "Long"]
+synopsis = "A new region with all new creatures and a nuclear theme. You become a trainer while a power plant disaster and a new radiation type shake the region."
+sources = ["Ropeaway library research, 2026-12-05 to 12-08 (community threads, HackDex, creator pages)"]
+checked = "2026-12-13"
+
+[[game]]
+id = "xenoverse"
+title = "Xenoverse"
+names = ["xenoverse"]
+kind = "fan game"
+system = "PC"
+base = ""
+region = "Eldiw"
+author = ""
+version = ""
+status = "Complete"
+difficulty = "Vanilla"
+creatures = "Mixed"
+starters = ""
+tags = ["New region", "New story", "Long"]
+synopsis = "An Italian made fan game with a science fiction story about space travel and other dimensions. New variant forms, many new creatures and a big cast."
+sources = ["Ropeaway library research, 2026-12-05 to 12-08 (community threads, HackDex, creator pages)"]
+checked = "2026-12-13"
+
+[[game]]
+id = "sage"
+title = "Sage"
+names = ["sage"]
+kind = "fan game"
+system = "PC"
+base = ""
+region = "Cauldra"
+author = "an anonymous forum team"
+version = ""
+status = "Demo"
+difficulty = "Vanilla"
+creatures = "Fakemon"
+starters = "Three new partners"
+tags = ["New region", "New story"]
+synopsis = "A community made fan game with only new creatures, in a region modelled on southern Italy. Still a demo after many years in the making."
+sources = ["Ropeaway library research, 2026-12-05 to 12-08 (community threads, HackDex, creator pages)"]
+checked = "2026-12-13"
+
+[[game]]
+id = "run_and_bun"
+title = "Run & Bun"
+names = ["runandbun", "runbun"]
+kind = "romhack"
+system = "GBA"
+base = "Emerald"
+region = "Hoenn"
+author = "dekzeh"
+version = ""
+status = "Complete"
+difficulty = "Hardcore"
+creatures = "Realmon"
+starters = ""
+tags = ["Nuzlocke-friendly", "Gen-up mechanics", "QoL"]
+synopsis = "Emerald's story kept and turned into one of the toughest Nuzlocke challenges around. Creatures and moves up to the eighth generation, level caps and bosses with full competitive teams."
+sources = ["Ropeaway library research, 2026-12-05 to 12-08 (community threads, HackDex, creator pages)"]
+checked = "2026-12-13"
+
+[[game]]
+id = "inclement_emerald"
+title = "Inclement Emerald"
+names = ["inclementemerald"]
+kind = "romhack"
+system = "GBA"
+base = "Emerald"
+region = "Hoenn"
+author = "BLAx501!"
+version = ""
+status = "Complete"
+difficulty = "Hardcore"
+creatures = "Realmon"
+starters = "Grass, Fire or Water"
+tags = ["Nuzlocke-friendly", "Gen-up mechanics", "Big dex", "QoL"]
+synopsis = "Emerald's story kept, rebuilt as a hard challenge. Creatures and mechanics from later generations, trainers with real strategies and many conveniences such as a speed up and reusable TMs."
+sources = ["Ropeaway library research, 2026-12-05 to 12-08 (community threads, HackDex, creator pages)"]
+checked = "2026-12-13"
+
+[[game]]
+id = "firered_omega"
+title = "FireRed Omega"
+names = ["fireredomega"]
+kind = "romhack"
+system = "GBA"
+base = "FireRed"
+region = "Kanto and the Sevii Islands"
+author = "Drayano"
+version = ""
+status = "Complete"
+difficulty = "Harder"
+creatures = "Realmon"
+starters = "Grass, Fire or Water"
+tags = ["Big dex", "Nuzlocke-friendly"]
+synopsis = "FireRed's story kept with harder trainers and every one of the first three generations' creatures catchable in one game. Drayano's earliest well known challenge hack."
+sources = ["Ropeaway library research, 2026-12-05 to 12-08 (community threads, HackDex, creator pages)"]
+checked = "2026-12-13"
+
+[[game]]
+id = "dark_rising"
+title = "Dark Rising"
+names = ["darkrising"]
+kind = "romhack"
+system = "GBA"
+base = "FireRed"
+region = "Kanto"
+author = "DarkRisingGirl"
+version = ""
+status = "Complete"
+difficulty = "Harder"
+creatures = "Realmon"
+starters = ""
+tags = ["New story"]
+synopsis = "A darker story laid over Kanto, about an evil force and a chosen hero, with stronger trainers and a pair of sequels."
+sources = ["Ropeaway library research, 2026-12-05 to 12-08 (community threads, HackDex, creator pages)"]
+checked = "2026-12-13"
+
+[[game]]
+id = "snakewood"
+title = "Snakewood"
+names = ["snakewood"]
+kind = "romhack"
+system = "GBA"
+base = "FireRed"
+region = "A zombie overrun region"
+author = "Jos_Louis"
+version = ""
+status = "Complete"
+difficulty = "Vanilla"
+creatures = "Mixed"
+starters = ""
+tags = ["New story", "Genre twist", "Mature"]
+synopsis = "A horror comedy where a zombie outbreak has taken over the region and you fight back with odd new creatures. Strange, crude and a cult favourite."
+sources = ["Ropeaway library research, 2026-12-05 to 12-08 (community threads, HackDex, creator pages)"]
+checked = "2026-12-13"
+
+[[game]]
+id = "vega"
+title = "Vega"
+names = ["vega"]
+kind = "romhack"
+system = "GBA"
+base = "FireRed"
+region = "Tohoak"
+author = ""
+version = ""
+status = "Complete"
+difficulty = "Harder"
+creatures = "Realmon"
+starters = ""
+tags = ["New region", "New story"]
+synopsis = "X"
+sources = ["Ropeaway library research, 2026-12-05 to 12-08 (community threads, HackDex, creator pages)"]
+checked = "2026-12-13"
+
+[[game]]
+id = "platinum_kaizo"
+title = "Platinum Kaizo"
+names = ["platinumkaizo"]
+kind = "romhack"
+system = "NDS"
+base = "Platinum"
+region = "Sinnoh"
+author = ""
+version = ""
+status = "Complete"
+difficulty = "Hardcore"
+creatures = "Realmon"
+starters = "Grass, Fire or Water"
+tags = ["Nuzlocke-friendly"]
+synopsis = "Platinum's story kept, made extremely hard. Every boss is built to punish a single mistake, for players who want the hardest possible Sinnoh run."
+sources = ["Ropeaway library research, 2026-12-05 to 12-08 (community threads, HackDex, creator pages)"]
 checked = "2026-12-13"
