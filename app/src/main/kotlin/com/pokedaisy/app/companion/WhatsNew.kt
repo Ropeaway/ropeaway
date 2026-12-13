@@ -195,7 +195,7 @@ object WhatsNew {
             Section(
                 NEW,
                 listOf(
-                    "Same number: this version brings 3DS battle buttons for Ultra Sun and Ultra Moon to the Windows program. The app keeps step with its version.",
+                    "SETUP DOCTOR: in Settings > App, it checks your folders, saves, controllers and screen, fixes what it can and copies a report to paste in Discord.",
                 ),
             ),
         ),
