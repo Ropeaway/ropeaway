@@ -1,16 +1,19 @@
-# Game info: what Home's card says about a game (its synopsis, region, tags), shipped inside the app so it works
-# offline. scripts/gen_game_info.py turns this file into linux/game_info_gen.h (and later the Android app's data).
+# Game info: what Home's card says about a game (its synopsis, region, tags), shipped inside both apps so it works
+# offline. scripts/gen_game_info.py turns this file into linux/game_info_gen.h and the Android app's GameInfoGen.kt.
+# Entries whose source reads "Ropeaway library research" come from the 2026-12 survey of community threads and
+# creator pages; swap in the creator page's link when you check one.
 #
-# One [[game]] per game. A game in the library is matched by its name as the list shows it, made plain: lower
-# case, letters and digits only, a leading "pokemon" dropped ("Pokémon Radical Red" -> "radicalred"). `names` lists
-# every plain name that means this game; `sha1` (optional) lists whole-ROM SHA-1s for later exact matching.
+# One [[game]] per game. A game in the library is matched by its name as the list shows it, made plain: lower case,
+# letters and digits only, anything in brackets dropped, a leading "pokemon" dropped ("Pokémon Radical Red" ->
+# "radicalred"). `names` lists every plain name that means this game; `sha1` (optional) lists whole-ROM SHA-1s for
+# later exact matching.
 #
 # Fields:
 #   id          lower snake case, unique
 #   title       the game's name without "Pokémon"
 #   names       plain names that match it (see above)
 #   kind        "original" | "romhack" | "fan game"
-#   system      "GBA" | "GB" | "GBC" | "NDS" | "3DS" | "PC"
+#   system      "GBA" | "GB" | "GBC" | "NDS" | "3DS" | "Switch" | "PC"
 #   base        the game it's built on (romhacks), "" for an original
 #   region      where it's set
 #   author      who made it ("" for an original)
@@ -18,9 +21,11 @@
 #   status      "Complete" | "Beta" | "Demo"
 #   difficulty  "Vanilla" | "Harder" | "Hardcore"
 #   creatures   "Realmon" (only official ones) | "Fakemon" (all new) | "Mixed"
+#   starters    what you start with, by type or count ("Grass, Fire or Water", "Any of 27"); never a creature's
+#               name; "" when unknown
 #   tags        from the tag list: Original, QoL, New story, New region, Big dex, Open world, Vanilla+,
-#               Gen-up mechanics, Nuzlocke-friendly, Roguelite, Short, Long, Anime story. An official game is
-#               tagged Original, first.
+#               Gen-up mechanics, Nuzlocke-friendly, Roguelite, Short, Long, Anime story, Remake, Multi-region,
+#               Villain side, Mature, Field effects, Genre twist, Spin-off. An official game is tagged Original, first.
 #   synopsis    2 to 4 sentences in our own words. No creature, move or item names. Say whether the story is new
 #               or the original kept, then what it changes (difficulty, QoL, mechanics, side content).
 #   sources     where the facts came from
@@ -32,7 +37,7 @@
 [[game]]
 id = "emerald"
 title = "Emerald"
-names = ["emerald", "emeraldversion"]
+names = ["emerald", "emeraldversion", "edicinesmeralda", "versionemeraude", "versionesmeraldo", "smaragdedition"]
 kind = "original"
 system = "GBA"
 base = ""
@@ -42,6 +47,7 @@ version = ""
 status = "Complete"
 difficulty = "Vanilla"
 creatures = "Realmon"
+starters = "Grass, Fire or Water"
 tags = ["Original", "Long"]
 synopsis = "The third generation's definitive release. You cross a warm southern region of islands, deserts and sea routes, stop two rival teams from reshaping land and ocean, then take on the Battle Frontier."
 sources = ["https://bulbapedia.bulbagarden.net/wiki/Pok%C3%A9mon_Emerald_Version"]
@@ -50,7 +56,7 @@ checked = "2026-12-12"
 [[game]]
 id = "firered"
 title = "FireRed"
-names = ["firered", "fireredversion", "leafgreen", "leafgreenversion"]
+names = ["firered", "fireredversion", "leafgreen", "leafgreenversion", "edicinrojofuego", "versionrougefeu", "versionerossofuoco", "feuerroteedition", "edicinverdehoja", "versionvertfeuille", "versioneverdefoglia", "blattgrneedition"]
 kind = "original"
 system = "GBA"
 base = ""
@@ -60,6 +66,7 @@ version = ""
 status = "Complete"
 difficulty = "Vanilla"
 creatures = "Realmon"
+starters = "Grass, Fire or Water"
 tags = ["Original"]
 synopsis = "A remake of the very first adventure. You set out from a quiet town with your first partner, collect eight badges, break up a criminal gang, and after the league sail to a chain of islands with a story of their own."
 sources = ["https://bulbapedia.bulbagarden.net/wiki/Pok%C3%A9mon_FireRed_and_LeafGreen_Versions"]
@@ -78,6 +85,7 @@ version = "4.1"
 status = "Complete"
 difficulty = "Hardcore"
 creatures = "Realmon"
+starters = "Grass, Fire or Water"
 tags = ["QoL", "Big dex", "Gen-up mechanics", "Nuzlocke-friendly"]
 synopsis = "The classic Kanto story, kept as it was, rebuilt as a hard test of team building. You pick Easy, Normal or Hardcore at the start, and leaders and rivals bring full competitive teams. The grind is gone: no field moves to teach, reusable TMs, shops that check and reset training, swap natures and abilities, plus creatures up to the eighth generation, mega forms and raids."
 sources = ["https://www.pokecommunity.com/threads/pok%C3%A9mon-radical-red-v4-1.437688/", "https://www.gamebrew.org/wiki/Pokemon_Radical_Red_GBA"]
@@ -96,6 +104,7 @@ version = "2.1"
 status = "Complete"
 difficulty = "Harder"
 creatures = "Realmon"
+starters = "Three young dragon and steel lines"
 tags = ["New region", "New story", "Big dex", "QoL", "Gen-up mechanics", "Long"]
 synopsis = "A long adventure across Borrius, a whole new region with its own legends and a dark organisation to unravel. You choose how hard it plays, and it brings in raid battles, missions and a huge pool of creatures from later generations."
 sources = ["https://www.pokecommunity.com/threads/pokemon-unbound-completed.382178/"]
@@ -104,7 +113,7 @@ checked = "2026-12-12"
 [[game]]
 id = "emerald_rogue"
 title = "Emerald Rogue"
-names = ["emeraldrogue", "rogue"]
+names = ["emeraldrogue", "rogue", "emeraldrogueex"]
 kind = "romhack"
 system = "GBA"
 base = "Emerald"
@@ -114,6 +123,7 @@ version = "2.0"
 status = "Complete"
 difficulty = "Harder"
 creatures = "Realmon"
+starters = "A new random pick each run"
 tags = ["Roguelite", "Short", "Gen-up mechanics"]
 synopsis = "Hoenn turned into a run based challenge. Each run sends you through random routes and gyms with a fresh team, and a hub town between runs grows as you unlock new options."
 sources = ["https://www.pokecommunity.com/threads/pokemon-emerald-rogue.479406/"]
@@ -132,6 +142,7 @@ version = "2.1"
 status = "Complete"
 difficulty = "Hardcore"
 creatures = "Realmon"
+starters = "Grass, Fire or Water"
 tags = ["Big dex", "Gen-up mechanics", "QoL", "Nuzlocke-friendly"]
 synopsis = "A difficulty remix of Hoenn in which every creature carries several abilities at once. Trainers plan around that, so battles play more like puzzles, and the game adds modern conveniences to keep the focus on fighting."
 sources = ["https://www.pokecommunity.com/threads/499227/"]
@@ -150,6 +161,7 @@ version = "3.2"
 status = "Complete"
 difficulty = "Harder"
 creatures = "Realmon"
+starters = ""
 tags = ["New region", "New story", "Gen-up mechanics"]
 synopsis = "A complete story set in Orbtus, a new region drawn from scratch. You follow a mystery tied to the planet's own spirit, meet creatures from later generations and use battle mechanics the original carts never had."
 sources = ["https://www.pokecommunity.com/threads/pok%C3%A9mon-gaia-version.326118/"]
@@ -168,6 +180,7 @@ version = ""
 status = "Beta"
 difficulty = "Vanilla"
 creatures = "Realmon"
+starters = "Five to pick from"
 tags = ["New region", "New story", "Big dex", "Long"]
 synopsis = "You set out across Tunod, a new region, where a strange power is pulling the creature world and our own real world together and a secret team digs around ancient ruins. Three travellers from Johto join you, the journey goes on through a remade Johto and ends on a small island chain. Five starters, creatures from many generations, mega forms, rematches, a training dojo, contests and breeding."
 sources = ["https://gamebrew.org/wiki/Pokemon_Glazed_GBA", "https://tvtropes.org/pmwiki/pmwiki.php/VideoGame/PokemonGlazed"]
@@ -176,7 +189,7 @@ checked = "2026-12-12"
 [[game]]
 id = "ash_gray"
 title = "Ash Gray"
-names = ["ashgray", "ashgrey"]
+names = ["ashgray", "ashgrey", "ashgrayforkbugfix"]
 kind = "romhack"
 system = "GBA"
 base = "FireRed"
@@ -186,6 +199,7 @@ version = "4.5.3"
 status = "Beta"
 difficulty = "Vanilla"
 creatures = "Realmon"
+starters = "The hero's partner from the cartoon"
 tags = ["Anime story", "New story"]
 synopsis = "Kanto told the way the first season of the cartoon told it. You replay its episodes one by one, with the show's scenes, friends and rivals, and a partner who won't stay in its ball."
 sources = ["https://www.pokecommunity.com/threads/pokemon-ashgray-walkthrough.287848/"]
@@ -204,7 +218,2535 @@ version = ""
 status = "Beta"
 difficulty = "Vanilla"
 creatures = "Realmon"
+starters = "Grass, Fire or Water"
 tags = ["Vanilla+"]
 synopsis = "The second generation's story remade in the third generation's look. You travel Johto with the time of day and the original's events, then head east to see what changed in Kanto."
 sources = ["https://bulbapedia.bulbagarden.net/wiki/Pok%C3%A9mon_Liquid_Crystal"]
 checked = "2026-12-12"
+
+[[game]]
+id = "ruby"
+title = "Ruby"
+names = ["ruby", "rubyversion", "sapphire", "sapphireversion", "edicinrub", "versionrubis", "versionerubino", "rubinedition", "edicinzafiro", "versionsaphir", "versionezaffiro", "saphiredition"]
+kind = "original"
+system = "GBA"
+base = ""
+region = "Hoenn"
+author = ""
+version = ""
+status = "Complete"
+difficulty = "Vanilla"
+creatures = "Realmon"
+starters = "Grass, Fire or Water"
+tags = ["Original", "Long"]
+synopsis = "The first trip to the warm, sea-heavy southern region. You earn eight badges while one rival team tries to raise the land itself, and the sea twin of this game has the other team flood it instead."
+sources = ["https://bulbapedia.bulbagarden.net/wiki/Pok%C3%A9mon_Ruby_and_Sapphire_Versions"]
+checked = "2026-12-13"
+
+[[game]]
+id = "diamond"
+title = "Diamond"
+names = ["diamond", "diamondversion", "pearl", "pearlversion"]
+kind = "original"
+system = "NDS"
+base = ""
+region = "Sinnoh"
+author = ""
+version = ""
+status = "Complete"
+difficulty = "Vanilla"
+creatures = "Realmon"
+starters = "Grass, Fire or Water"
+tags = ["Original", "Long"]
+synopsis = "The original journey through the cold northern region on the DS. A cult like gang wants to rewrite time and space with the region's legends, and you stop them on the way to eight badges and the league. Its later release adds more to the same story."
+sources = ["https://bulbapedia.bulbagarden.net/wiki/Pok%C3%A9mon_Diamond_and_Pearl_Versions"]
+checked = "2026-12-13"
+
+[[game]]
+id = "platinum"
+title = "Platinum"
+names = ["platinum", "platinumversion"]
+kind = "original"
+system = "NDS"
+base = ""
+region = "Sinnoh"
+author = ""
+version = ""
+status = "Complete"
+difficulty = "Vanilla"
+creatures = "Realmon"
+starters = "Grass, Fire or Water"
+tags = ["Original", "Long"]
+synopsis = "The definitive version of the fourth generation's region. It keeps the story of the gang that wants to remake the universe, adds a strange world beyond our own for the finale, a wider mix of creatures and a faster pace than the first release."
+sources = ["https://bulbapedia.bulbagarden.net/wiki/Pok%C3%A9mon_Platinum_Version"]
+checked = "2026-12-13"
+
+[[game]]
+id = "soulsilver"
+title = "SoulSilver"
+names = ["soulsilver", "soulsilverversion", "heartgold", "heartgoldversion"]
+kind = "original"
+system = "NDS"
+base = ""
+region = "Johto and Kanto"
+author = ""
+version = ""
+status = "Complete"
+difficulty = "Vanilla"
+creatures = "Realmon"
+starters = "Grass, Fire or Water"
+tags = ["Original", "Remake", "Multi-region", "Long"]
+synopsis = "A remake of the second generation's journey. You cross Johto, take apart the return of the old criminal gang, then travel on to Kanto for eight more badges. Your lead partner walks behind you, and there are sports style mini games on the side."
+sources = ["https://bulbapedia.bulbagarden.net/wiki/Pok%C3%A9mon_HeartGold_and_SoulSilver_Versions"]
+checked = "2026-12-13"
+
+[[game]]
+id = "black"
+title = "Black"
+names = ["black", "blackversion", "white", "whiteversion"]
+kind = "original"
+system = "NDS"
+base = ""
+region = "Unova"
+author = ""
+version = ""
+status = "Complete"
+difficulty = "Vanilla"
+creatures = "Realmon"
+starters = "Grass, Fire or Water"
+tags = ["Original", "Long"]
+synopsis = "A fresh start in a region modelled on a big modern city. Only new creatures appear until the end, and a group that wants creatures set free from trainers gives the series one of its strongest stories."
+sources = ["https://bulbapedia.bulbagarden.net/wiki/Pok%C3%A9mon_Black_and_White_Versions"]
+checked = "2026-12-13"
+
+[[game]]
+id = "white2"
+title = "White 2"
+names = ["white2", "white2version", "black2", "black2version"]
+kind = "original"
+system = "NDS"
+base = ""
+region = "Unova, two years later"
+author = ""
+version = ""
+status = "Complete"
+difficulty = "Vanilla"
+creatures = "Realmon"
+starters = "Grass, Fire or Water"
+tags = ["Original", "Long"]
+synopsis = "A direct sequel set two years on, with a new hero and a changed map. The old group returns as something colder, and the post game is the biggest of the DS era: a world tournament, a film studio and a hard Challenge Mode."
+sources = ["https://bulbapedia.bulbagarden.net/wiki/Pok%C3%A9mon_Black_2_and_White_2_Versions"]
+checked = "2026-12-13"
+
+[[game]]
+id = "x"
+title = "X"
+names = ["x", "xversion", "y", "yversion"]
+kind = "original"
+system = "3DS"
+base = ""
+region = "Kalos"
+author = ""
+version = ""
+status = "Complete"
+difficulty = "Vanilla"
+creatures = "Realmon"
+starters = "Grass, Fire or Water"
+tags = ["Original"]
+synopsis = "The first mainline game in full 3D, in a region modelled on France. A wealthy man's plan for a weapon drives the story, and the game brings in mega forms and a new fairy type."
+sources = ["https://bulbapedia.bulbagarden.net/wiki/Pok%C3%A9mon_X_and_Y"]
+checked = "2026-12-13"
+
+[[game]]
+id = "alpha_sapphire"
+title = "Alpha Sapphire"
+names = ["alphasapphire", "omegaruby"]
+kind = "original"
+system = "3DS"
+base = ""
+region = "Hoenn"
+author = ""
+version = ""
+status = "Complete"
+difficulty = "Vanilla"
+creatures = "Realmon"
+starters = "Grass, Fire or Water"
+tags = ["Original", "Remake"]
+synopsis = "A 3D remake of the third generation's sea region. The original story is kept and a new episode after the league has you stop a falling meteor. You can fly freely over the map and track hidden creatures on the lower screen."
+sources = ["https://bulbapedia.bulbagarden.net/wiki/Pok%C3%A9mon_Omega_Ruby_and_Alpha_Sapphire"]
+checked = "2026-12-13"
+
+[[game]]
+id = "ultra_moon"
+title = "Ultra Moon"
+names = ["ultramoon", "ultrasun"]
+kind = "original"
+system = "3DS"
+base = ""
+region = "Alola"
+author = ""
+version = ""
+status = "Complete"
+difficulty = "Vanilla"
+creatures = "Realmon"
+starters = "Grass, Fire or Water"
+tags = ["Original"]
+synopsis = "An island region where trials replace gyms. This version reworks the first Alola story around a light eating legend and a team from another world, and adds a post game where villains from every older game return."
+sources = ["https://bulbapedia.bulbagarden.net/wiki/Pok%C3%A9mon_Ultra_Sun_and_Ultra_Moon"]
+checked = "2026-12-13"
+
+[[game]]
+id = "md_gates"
+title = "Mystery Dungeon: Gates to Infinity"
+names = ["mysterydungeongatestoinfinity", "gatestoinfinity"]
+kind = "original"
+system = "3DS"
+base = ""
+region = "The creature world"
+author = ""
+version = ""
+status = "Complete"
+difficulty = "Vanilla"
+creatures = "Realmon"
+starters = "Five partners to pick from"
+tags = ["Original", "Spin-off"]
+synopsis = "A dungeon crawler spin-off where you are a human turned into a creature. You build a paradise town with your partner while a strange force freezes the world, exploring random dungeons as a small team."
+sources = ["https://bulbapedia.bulbagarden.net/wiki/Pok%C3%A9mon_Mystery_Dungeon:_Gates_to_Infinity"]
+checked = "2026-12-13"
+
+[[game]]
+id = "super_md"
+title = "Super Mystery Dungeon"
+names = ["supermysterydungeon"]
+kind = "original"
+system = "3DS"
+base = ""
+region = "The creature world"
+author = ""
+version = ""
+status = "Complete"
+difficulty = "Vanilla"
+creatures = "Realmon"
+starters = "Twenty to pick from"
+tags = ["Original", "Spin-off", "Long"]
+synopsis = "The largest of the dungeon crawlers. A human who wakes up as a creature starts school in a quiet village and slowly finds out why the world is turning to stone. Every creature known at the time can join you."
+sources = ["https://bulbapedia.bulbagarden.net/wiki/Pok%C3%A9mon_Super_Mystery_Dungeon"]
+checked = "2026-12-13"
+
+[[game]]
+id = "lets_go"
+title = "Let's Go, Pikachu!"
+names = ["letsgopikachu", "letsgoeevee"]
+kind = "original"
+system = "Switch"
+base = ""
+region = "Kanto"
+author = ""
+version = ""
+status = "Complete"
+difficulty = "Vanilla"
+creatures = "Realmon"
+starters = "A partner that rides on your shoulder"
+tags = ["Original", "Remake", "Short"]
+synopsis = "A gentle remake of the first region on Switch. The first generation's story is kept, catching works like the phone game with a throw instead of a battle, and a partner rides along with you the whole way."
+sources = ["https://bulbapedia.bulbagarden.net/wiki/Pok%C3%A9mon:_Let%27s_Go,_Pikachu!_and_Let%27s_Go,_Eevee!"]
+checked = "2026-12-13"
+
+[[game]]
+id = "shield"
+title = "Shield"
+names = ["shield", "sword"]
+kind = "original"
+system = "Switch"
+base = ""
+region = "Galar"
+author = ""
+version = ""
+status = "Complete"
+difficulty = "Vanilla"
+creatures = "Realmon"
+starters = "Grass, Fire or Water"
+tags = ["Original", "Open world"]
+synopsis = "A region modelled on Britain where the gym challenge is a televised sport. Giant forms in stadium battles, an open wild area between towns, and two expansion areas add more to the journey."
+sources = ["https://bulbapedia.bulbagarden.net/wiki/Pok%C3%A9mon_Sword_and_Shield"]
+checked = "2026-12-13"
+
+[[game]]
+id = "brilliant_diamond"
+title = "Brilliant Diamond"
+names = ["brilliantdiamond", "shiningpearl"]
+kind = "original"
+system = "Switch"
+base = ""
+region = "Sinnoh"
+author = ""
+version = ""
+status = "Complete"
+difficulty = "Vanilla"
+creatures = "Realmon"
+starters = "Grass, Fire or Water"
+tags = ["Original", "Remake"]
+synopsis = "A faithful remake of the first Sinnoh release in a small toy like style. The original story is kept, with a much larger underground to explore."
+sources = ["https://bulbapedia.bulbagarden.net/wiki/Pok%C3%A9mon_Brilliant_Diamond_and_Shining_Pearl"]
+checked = "2026-12-13"
+
+[[game]]
+id = "legends_arceus"
+title = "Legends: Arceus"
+names = ["legendsarceus", "arceus"]
+kind = "original"
+system = "Switch"
+base = ""
+region = "Hisui, long ago"
+author = ""
+version = ""
+status = "Complete"
+difficulty = "Vanilla"
+creatures = "Realmon"
+starters = "Grass, Fire or Water"
+tags = ["Original", "Open world"]
+synopsis = "A trip back in time to the region's distant past. You catch creatures by sneaking and throwing in open fields, fill the very first dex through research tasks, and calm raging lords of the land."
+sources = ["https://bulbapedia.bulbagarden.net/wiki/Pok%C3%A9mon_Legends:_Arceus"]
+checked = "2026-12-13"
+
+[[game]]
+id = "scarlet"
+title = "Scarlet"
+names = ["scarlet", "violet"]
+kind = "original"
+system = "Switch"
+base = ""
+region = "Paldea"
+author = ""
+version = ""
+status = "Complete"
+difficulty = "Vanilla"
+creatures = "Realmon"
+starters = "Grass, Fire or Water"
+tags = ["Original", "Open world", "Long"]
+synopsis = "The first fully open world mainline game, in a region modelled on Spain. Three story paths run side by side and meet at the crater in the middle of the map, and crystal like transformations change a creature's type in battle."
+sources = ["https://bulbapedia.bulbagarden.net/wiki/Pok%C3%A9mon_Scarlet_and_Violet"]
+checked = "2026-12-13"
+
+[[game]]
+id = "legends_za"
+title = "Legends: Z-A"
+names = ["legendsza"]
+kind = "original"
+system = "Switch"
+base = ""
+region = "Lumiose City"
+author = ""
+version = ""
+status = "Complete"
+difficulty = "Vanilla"
+creatures = "Realmon"
+starters = "Grass, Fire or Water"
+tags = ["Original"]
+synopsis = "One great city being rebuilt. Battles play in real time on its streets and rooftops, and mega forms return as the heart of the story."
+sources = ["https://bulbapedia.bulbagarden.net/wiki/Pok%C3%A9mon_Legends:_Z-A"]
+checked = "2026-12-13"
+
+[[game]]
+id = "rescue_team_dx"
+title = "Mystery Dungeon: Rescue Team DX"
+names = ["mysterydungeonrescueteamdx", "rescueteamdx"]
+kind = "original"
+system = "Switch"
+base = ""
+region = "The creature world"
+author = ""
+version = ""
+status = "Complete"
+difficulty = "Vanilla"
+creatures = "Realmon"
+starters = "Sixteen to pick from"
+tags = ["Original", "Spin-off", "Remake"]
+synopsis = "A storybook style remake of the first dungeon crawler. You wake up as a creature, start a rescue team with a partner and work out why disasters keep striking the world."
+sources = ["https://bulbapedia.bulbagarden.net/wiki/Pok%C3%A9mon_Mystery_Dungeon:_Rescue_Team_DX"]
+checked = "2026-12-13"
+
+[[game]]
+id = "pokken"
+title = "Pokkén Tournament DX"
+names = ["pokkentournamentdx", "pokkentournament"]
+kind = "original"
+system = "Switch"
+base = ""
+region = "Ferrum"
+author = ""
+version = ""
+status = "Complete"
+difficulty = "Vanilla"
+creatures = "Realmon"
+starters = "Pick a fighter"
+tags = ["Original", "Spin-off", "Genre twist"]
+synopsis = "An arena fighting game, not a role playing game. You climb a league of fighters in the Ferrum region with a light story on the side."
+sources = ["https://bulbapedia.bulbagarden.net/wiki/Pokk%C3%A9n_Tournament_DX"]
+checked = "2026-12-13"
+
+[[game]]
+id = "super_emerald"
+title = "Super Emerald"
+names = ["superemerald"]
+kind = "romhack"
+system = "GBA"
+base = "Emerald"
+region = "Hoenn, Johto, Kanto and Sinnoh"
+author = ""
+version = ""
+status = "Complete"
+difficulty = "Vanilla"
+creatures = "Realmon"
+starters = ""
+tags = ["Multi-region", "Big dex", "Gen-up mechanics", "QoL", "Long"]
+synopsis = "Emerald's story kept, then the trip keeps going. After Hoenn you sail on to three more regions and their gyms. It runs on a modern battle engine with creatures from every generation and mega forms."
+sources = ["Ropeaway library research, 2026-12-05 to 12-08 (community threads, HackDex, creator pages)"]
+checked = "2026-12-13"
+
+[[game]]
+id = "emerald_imperium"
+title = "Emerald Imperium"
+names = ["emeraldimperium", "imperium"]
+kind = "romhack"
+system = "GBA"
+base = "Emerald"
+region = "Hoenn"
+author = ""
+version = "1.3"
+status = "Complete"
+difficulty = "Harder"
+creatures = "Realmon"
+starters = "Any of 27, from every generation"
+tags = ["Big dex", "Gen-up mechanics", "QoL", "Nuzlocke-friendly"]
+synopsis = "Emerald's story kept, with leaders from another region and a new rival joining in. Almost every creature up to the ninth generation can be found, plus new mega forms, a tracker for hidden creatures, an optional randomizer and a partner that follows you."
+sources = ["Ropeaway library research, 2026-12-05 to 12-08 (community threads, HackDex, creator pages)"]
+checked = "2026-12-13"
+
+[[game]]
+id = "modern_emerald"
+title = "Modern Emerald"
+names = ["modernemerald"]
+kind = "romhack"
+system = "GBA"
+base = "Emerald"
+region = "Hoenn"
+author = ""
+version = "3.6"
+status = "Complete"
+difficulty = "Vanilla"
+creatures = "Realmon"
+starters = "Grass, Fire or Water"
+tags = ["Vanilla+", "QoL", "Gen-up mechanics"]
+synopsis = "Made to replace plain Emerald rather than to make it harder. The story is kept, about four hundred creatures can be caught, and a setup menu lets you choose difficulty, a Nuzlocke mode or a randomizer. The battle facility grows and later music comes in."
+sources = ["Ropeaway library research, 2026-12-05 to 12-08 (community threads, HackDex, creator pages)"]
+checked = "2026-12-13"
+
+[[game]]
+id = "emerald_seaglass"
+title = "Emerald Seaglass"
+names = ["emeraldseaglass", "seaglass"]
+kind = "romhack"
+system = "GBA"
+base = "Emerald"
+region = "Hoenn"
+author = ""
+version = "3.0"
+status = "Complete"
+difficulty = "Vanilla"
+creatures = "Realmon"
+starters = "Grass, Fire or Water"
+tags = ["Vanilla+", "QoL"]
+synopsis = "Emerald's story in a relaxed, sandbox mood with a Game Boy Color style look. It adds diving, a pinball table, a wishing well prize machine and lots of toys and cheats, and lets you meet legends early."
+sources = ["Ropeaway library research, 2026-12-05 to 12-08 (community threads, HackDex, creator pages)"]
+checked = "2026-12-13"
+
+[[game]]
+id = "rowe"
+title = "R.O.W.E."
+names = ["rowe"]
+kind = "romhack"
+system = "GBA"
+base = "Emerald"
+region = "Hoenn and the Sevii Islands"
+author = ""
+version = ""
+status = "Complete"
+difficulty = "Harder"
+creatures = "Realmon"
+starters = ""
+tags = ["Open world", "QoL", "Big dex"]
+synopsis = "An open world take on Emerald. You take the gyms in any order while trainers scale to your badges, earn sixteen badges across Hoenn and a nearby island chain, and get a partner that follows you plus outfits to wear."
+sources = ["Ropeaway library research, 2026-12-05 to 12-08 (community threads, HackDex, creator pages)"]
+checked = "2026-12-13"
+
+[[game]]
+id = "soulgold_gba"
+title = "SoulGold"
+names = ["soulgold"]
+kind = "romhack"
+system = "GBA"
+base = "Emerald"
+region = "Johto"
+author = ""
+version = "1.2"
+status = "Complete"
+difficulty = "Harder"
+creatures = "Realmon"
+starters = "Nine to pick from, with new mega forms"
+tags = ["Remake", "QoL", "Gen-up mechanics"]
+synopsis = "Johto rebuilt on the GBA in the style of the DS remakes, with new tiles and larger areas. After the league you defend your title, bosses come with several health bars, and hidden groves, trophies and an early battle factory fill the side content."
+sources = ["Ropeaway library research, 2026-12-05 to 12-08 (community threads, HackDex, creator pages)"]
+checked = "2026-12-13"
+
+[[game]]
+id = "heart_and_soul"
+title = "Heart & Soul"
+names = ["heartandsoul", "heartsoul", "heartandsoullegends"]
+kind = "romhack"
+system = "GBA"
+base = "Emerald"
+region = "Johto and Kanto"
+author = ""
+version = "2.0"
+status = "Complete"
+difficulty = "Vanilla"
+creatures = "Realmon"
+starters = "Grass, Fire or Water"
+tags = ["Remake", "Multi-region", "Vanilla+", "Long"]
+synopsis = "The DS remakes of the second generation brought back to the GBA. The story and both regions are kept, with their events recreated and modern battle mechanics underneath."
+sources = ["Ropeaway library research, 2026-12-05 to 12-08 (community threads, HackDex, creator pages)"]
+checked = "2026-12-13"
+
+[[game]]
+id = "aesthetic_red"
+title = "Aesthetic Red"
+names = ["aestheticred"]
+kind = "romhack"
+system = "GBA"
+base = "FireRed"
+region = "Kanto and the Sevii Islands"
+author = "1636 Squirrels"
+version = "1.1"
+status = "Complete"
+difficulty = "Vanilla"
+creatures = "Realmon"
+starters = "Grass, Fire or Water"
+tags = ["Open world", "QoL", "Vanilla+"]
+synopsis = "FireRed's story kept, with a new look and sound. Tiles, menus and battle scenes take a DS style, the world opens up so gyms come in any order and you can fly from the start, and TMs are reusable."
+sources = ["Ropeaway library research, 2026-12-05 to 12-08 (community threads, HackDex, creator pages)"]
+checked = "2026-12-13"
+
+[[game]]
+id = "lets_go_gba"
+title = "Let's Go Pikachu & Eevee (GBA)"
+names = ["letsgopikachueevee"]
+kind = "romhack"
+system = "GBA"
+base = "FireRed"
+region = "Kanto"
+author = ""
+version = "English patch"
+status = "Complete"
+difficulty = "Vanilla"
+creatures = "Realmon"
+starters = "A partner of your choice"
+tags = ["Remake", "Short"]
+synopsis = "The Switch remake of the first region squeezed back onto the GBA. The story is kept with a partner at your side, and a fan translation brings it into English."
+sources = ["Ropeaway library research, 2026-12-05 to 12-08 (community threads, HackDex, creator pages)"]
+checked = "2026-12-13"
+
+[[game]]
+id = "emerald_extended_cut"
+title = "Emerald Extended Cut"
+names = ["emeraldextendedcut", "extendedcut"]
+kind = "romhack"
+system = "GBA"
+base = "Emerald"
+region = "Hoenn and the Continent"
+author = ""
+version = "Classic+ 1.6"
+status = "Complete"
+difficulty = "Vanilla"
+creatures = "Realmon"
+starters = "Grass, Fire or Water"
+tags = ["Open world", "New story", "Long"]
+synopsis = "Emerald's story kept, then much more. Hoenn opens onto a vast open world continent with new areas, new music and extra story. Only the first three generations of creatures appear, and a partner follows you."
+sources = ["Ropeaway library research, 2026-12-05 to 12-08 (community threads, HackDex, creator pages)"]
+checked = "2026-12-13"
+
+[[game]]
+id = "generation_3_evolved"
+title = "Generation 3 Evolved"
+names = ["generation3evolved"]
+kind = "romhack"
+system = "GBA"
+base = "FireRed"
+region = "Kanto, the Sevii Islands and Hoenn"
+author = ""
+version = "1.1.3"
+status = "Complete"
+difficulty = "Vanilla"
+creatures = "Realmon"
+starters = ""
+tags = ["Multi-region", "Big dex", "QoL", "Long"]
+synopsis = "One long journey through FireRed's Kanto and its islands, then on into Hoenn, with new story stitched between the regions. Creatures from every generation, a tracker for hidden ones, a follower and reusable TMs."
+sources = ["Ropeaway library research, 2026-12-05 to 12-08 (community threads, HackDex, creator pages)"]
+checked = "2026-12-13"
+
+[[game]]
+id = "crystal_advance_redux"
+title = "Crystal Advance Redux"
+names = ["crystaladvanceredux", "crystaladvance"]
+kind = "romhack"
+system = "GBA"
+base = "FireRed"
+region = "Johto and Kanto"
+author = ""
+version = ""
+status = "Complete"
+difficulty = "Vanilla"
+creatures = "Realmon"
+starters = "Grass, Fire or Water"
+tags = ["Remake", "Multi-region", "QoL"]
+synopsis = "The second generation's third version remade in the GBA style. The story is kept, with the old gang's return and the legendary beasts, then Kanto after the league. Day and night, extra scenes and modern conveniences come on top."
+sources = ["Ropeaway library research, 2026-12-05 to 12-08 (community threads, HackDex, creator pages)"]
+checked = "2026-12-13"
+
+[[game]]
+id = "gs_chronicles"
+title = "GS Chronicles"
+names = ["gschronicles"]
+kind = "romhack"
+system = "GBA"
+base = "FireRed"
+region = "Johto and Kanto"
+author = ""
+version = "2.7.6"
+status = "Complete"
+difficulty = "Vanilla"
+creatures = "Realmon"
+starters = "Grass, Fire or Water"
+tags = ["Multi-region", "New story", "Big dex", "Gen-up mechanics", "QoL"]
+synopsis = "Johto and Kanto rebuilt in the GBA style with a new story laid over the classic journey. Mega forms, crystal moves, a tracker for hidden creatures and modern conveniences."
+sources = ["Ropeaway library research, 2026-12-05 to 12-08 (community threads, HackDex, creator pages)"]
+checked = "2026-12-13"
+
+[[game]]
+id = "too_many_types_2"
+title = "Too Many Types 2"
+names = ["toomanytypes2"]
+kind = "romhack"
+system = "GBA"
+base = "Emerald"
+region = "Hoenn, two years later"
+author = ""
+version = "1.5.2"
+status = "Complete"
+difficulty = "Harder"
+creatures = "Realmon"
+starters = ""
+tags = ["New story", "Genre twist", "Gen-up mechanics"]
+synopsis = "A new story two years after Emerald, starting in a seaside city with a new villain team. The type chart grows to eighty types and creatures can carry up to three, so every matchup needs fresh thought."
+sources = ["Ropeaway library research, 2026-12-05 to 12-08 (community threads, HackDex, creator pages)"]
+checked = "2026-12-13"
+
+[[game]]
+id = "emerald_wally"
+title = "Emerald: Wally Version"
+names = ["emeraldwallyversion", "wallyversion"]
+kind = "romhack"
+system = "GBA"
+base = "Emerald"
+region = "Hoenn"
+author = ""
+version = ""
+status = "Complete"
+difficulty = "Vanilla"
+creatures = "Realmon"
+starters = "Your first partner from the story"
+tags = ["New story"]
+synopsis = "Hoenn from the other side of the rivalry. You play the shy, sickly boy who moves in with his uncle and grows into a real trainer, while the usual hero's story goes on around you."
+sources = ["Ropeaway library research, 2026-12-05 to 12-08 (community threads, HackDex, creator pages)"]
+checked = "2026-12-13"
+
+[[game]]
+id = "mu_magma"
+title = "Mu Magma"
+names = ["mumagma"]
+kind = "romhack"
+system = "GBA"
+base = "Emerald"
+region = "Hoenn"
+author = ""
+version = ""
+status = "Complete"
+difficulty = "Vanilla"
+creatures = "Realmon"
+starters = ""
+tags = ["Villain side", "New story"]
+synopsis = "Emerald seen from the villain's side. You start as a low ranking grunt of the land team and climb the ranks while the hero's story unfolds, with new sprites and only the first three generations."
+sources = ["Ropeaway library research, 2026-12-05 to 12-08 (community threads, HackDex, creator pages)"]
+checked = "2026-12-13"
+
+[[game]]
+id = "firered_rocket"
+title = "FireRed Rocket Edition"
+names = ["fireredrocketedition", "rocketedition"]
+kind = "romhack"
+system = "GBA"
+base = "FireRed"
+region = "Kanto"
+author = ""
+version = ""
+status = "Complete"
+difficulty = "Vanilla"
+creatures = "Realmon"
+starters = ""
+tags = ["Villain side", "New story"]
+synopsis = "Kanto from inside the criminal gang. You join as a recruit and rise through the ranks by stealing creatures and doing the boss's dirty work, meeting the usual story from the wrong side."
+sources = ["Ropeaway library research, 2026-12-05 to 12-08 (community threads, HackDex, creator pages)"]
+checked = "2026-12-13"
+
+[[game]]
+id = "rocket_jessie_james"
+title = "Team Rocket: Jessie & James"
+names = ["teamrocketjessiejames", "jessiejames"]
+kind = "romhack"
+system = "GBA"
+base = "FireRed"
+region = "Kanto and Johto"
+author = ""
+version = "English 1.1"
+status = "Complete"
+difficulty = "Vanilla"
+creatures = "Realmon"
+starters = ""
+tags = ["Villain side", "Anime story", "Multi-region"]
+synopsis = "You play the cartoon's bumbling villain duo, working through forty missions for the boss across two regions while the hero's journey happens nearby. New graphics and music, and creatures from the first three generations."
+sources = ["Ropeaway library research, 2026-12-05 to 12-08 (community threads, HackDex, creator pages)"]
+checked = "2026-12-13"
+
+[[game]]
+id = "adventure_red"
+title = "Adventure Red Chapter"
+names = ["adventureredchapter"]
+kind = "romhack"
+system = "GBA"
+base = "FireRed"
+region = "Kanto"
+author = ""
+version = ""
+status = "Beta"
+difficulty = "Vanilla"
+creatures = "Realmon"
+starters = ""
+tags = ["New story"]
+synopsis = "Kanto retold through the long running comic series. You play the comic's first hero against its rivals and the criminal boss, scene by scene. It was never finished, so the story stops partway."
+sources = ["Ropeaway library research, 2026-12-05 to 12-08 (community threads, HackDex, creator pages)"]
+checked = "2026-12-13"
+
+[[game]]
+id = "ruby_destiny"
+title = "Ruby Destiny"
+names = ["rubydestiny"]
+kind = "romhack"
+system = "GBA"
+base = "Ruby"
+region = "Hoenn"
+author = ""
+version = ""
+status = "Complete"
+difficulty = "Vanilla"
+creatures = "Realmon"
+starters = ""
+tags = ["New story"]
+synopsis = "Hoenn with its story rewritten from the start, as a saga in which you become a guardian of the region's legends. It runs on an old engine with few conveniences."
+sources = ["Ropeaway library research, 2026-12-05 to 12-08 (community threads, HackDex, creator pages)"]
+checked = "2026-12-13"
+
+[[game]]
+id = "orange_islands"
+title = "Orange Islands"
+names = ["orangeislands"]
+kind = "romhack"
+system = "GBA"
+base = "FireRed"
+region = "The Orange Archipelago"
+author = "metapod23"
+version = ""
+status = "Complete"
+difficulty = "Vanilla"
+creatures = "Realmon"
+starters = "The hero's partner from the cartoon"
+tags = ["Anime story", "New region", "New story"]
+synopsis = "Picks up where the cartoon's first season ends. You sail the warm Orange island chain episode by episode with the show's friends, and take on its own league of island challenges."
+sources = ["Ropeaway library research, 2026-12-05 to 12-08 (community threads, HackDex, creator pages)"]
+checked = "2026-12-13"
+
+[[game]]
+id = "spirits_storm"
+title = "Spirits of the Storm"
+names = ["spiritsofthestorm"]
+kind = "romhack"
+system = "GBA"
+base = "Emerald"
+region = "A small new region"
+author = ""
+version = ""
+status = "Complete"
+difficulty = "Harder"
+creatures = "Realmon"
+starters = "None at first"
+tags = ["New story", "Genre twist", "Short"]
+synopsis = "You play a veteran detective, not a young trainer. You start under equipped and without capture balls, learn a power that shows what the other side will do next, and fight mostly double battles over six to eight hours."
+sources = ["Ropeaway library research, 2026-12-05 to 12-08 (community threads, HackDex, creator pages)"]
+checked = "2026-12-13"
+
+[[game]]
+id = "amethyst"
+title = "Amethyst"
+names = ["amethyst"]
+kind = "romhack"
+system = "GBA"
+base = "FireRed"
+region = "Kulure"
+author = ""
+version = "1.4.3"
+status = "Complete"
+difficulty = "Harder"
+creatures = "Realmon"
+starters = ""
+tags = ["New region", "New story", "QoL"]
+synopsis = "A new region with the goal of becoming its next unbeatable champion. Boss battles, challenge modifiers that earn achievements and daily events, with a casual or hard mode and a curated mix of creatures up to the eighth generation."
+sources = ["Ropeaway library research, 2026-12-05 to 12-08 (community threads, HackDex, creator pages)"]
+checked = "2026-12-13"
+
+[[game]]
+id = "dreamstone"
+title = "Dreamstone Mysteries"
+names = ["dreamstonemysteries", "dreamstone"]
+kind = "romhack"
+system = "GBA"
+base = "Emerald"
+region = "Cormoria"
+author = ""
+version = ""
+status = "Complete"
+difficulty = "Vanilla"
+creatures = "Realmon"
+starters = ""
+tags = ["New region", "New story", "QoL"]
+synopsis = "A mystery in a new region. A professor has gone missing with the dream stones she found, and you race a shady team to find her. A quest tracker, no field moves to teach, an early shared experience item and a follower."
+sources = ["Ropeaway library research, 2026-12-05 to 12-08 (community threads, HackDex, creator pages)"]
+checked = "2026-12-13"
+
+[[game]]
+id = "petalburg_dynasty"
+title = "Petalburg Dynasty"
+names = ["petalburgdynasty"]
+kind = "romhack"
+system = "GBA"
+base = "Emerald"
+region = "Hoenn"
+author = ""
+version = "1.13.0"
+status = "Complete"
+difficulty = "Vanilla"
+creatures = "Realmon"
+starters = "Your gym's chosen type"
+tags = ["Genre twist", "New story"]
+synopsis = "A gym leader simulator. The old leader steps down and you run the gym: pick a type, face twenty four challengers a season, hire staff, manage the money and avoid relegation, with a choice of battle gimmick."
+sources = ["Ropeaway library research, 2026-12-05 to 12-08 (community threads, HackDex, creator pages)"]
+checked = "2026-12-13"
+
+[[game]]
+id = "wishes_tomorrow"
+title = "Wishes of Tomorrow"
+names = ["wishesoftomorrow"]
+kind = "romhack"
+system = "GBA"
+base = "Emerald"
+region = "Shin-Tokyo"
+author = ""
+version = "1.3.0"
+status = "Complete"
+difficulty = "Harder"
+creatures = "Mixed"
+starters = "Three new fan made lines"
+tags = ["New region", "New story", "Gen-up mechanics", "Nuzlocke-friendly"]
+synopsis = "A wish granting legend wakes after a thousand years and a masked faction wants its wish. A three act story with dark creatures you can steal, a capture machine, many new mega forms, and a tracker, level caps and a Nuzlocke mode."
+sources = ["Ropeaway library research, 2026-12-05 to 12-08 (community threads, HackDex, creator pages)"]
+checked = "2026-12-13"
+
+[[game]]
+id = "odyssey"
+title = "Odyssey"
+names = ["odyssey"]
+kind = "romhack"
+system = "GBA"
+base = "FireRed"
+region = "Talrega and its great labyrinth"
+author = ""
+version = "4.1"
+status = "Complete"
+difficulty = "Harder"
+creatures = "Mixed"
+starters = ""
+tags = ["Genre twist", "New story"]
+synopsis = "A dungeon crawl inspired by labyrinth exploring games. No gyms and no league: you go down floor after floor, mine and gather, dodge roaming elite foes and reach one of three endings."
+sources = ["Ropeaway library research, 2026-12-05 to 12-08 (community threads, HackDex, creator pages)"]
+checked = "2026-12-13"
+
+[[game]]
+id = "lazarus"
+title = "Lazarus"
+names = ["lazarus"]
+kind = "romhack"
+system = "GBA"
+base = "Emerald"
+region = "A region inspired by ancient Greece"
+author = ""
+version = "2.0"
+status = "Complete"
+difficulty = "Harder"
+creatures = "Mixed"
+starters = "Nine to pick from"
+tags = ["New region", "New story", "Big dex", "Gen-up mechanics", "QoL", "Long"]
+synopsis = "A journey through a land of Greek myth. Over four hundred creatures from every generation, nine starters, original mega forms, mini games and many side quests, with a reworked tracker for hidden creatures."
+sources = ["Ropeaway library research, 2026-12-05 to 12-08 (community threads, HackDex, creator pages)"]
+checked = "2026-12-13"
+
+[[game]]
+id = "monomyth"
+title = "Monomyth"
+names = ["monomyth"]
+kind = "romhack"
+system = "GBA"
+base = "Emerald"
+region = "Athanto"
+author = ""
+version = "1.2"
+status = "Complete"
+difficulty = "Harder"
+creatures = "Mixed"
+starters = ""
+tags = ["New region", "New story", "Gen-up mechanics", "Long"]
+synopsis = "A journey with a survival edge: reaching the next town before sunset is not a given. Over three hundred and sixty creatures including some new ones, coat colours, contests and a battle frontier."
+sources = ["Ropeaway library research, 2026-12-05 to 12-08 (community threads, HackDex, creator pages)"]
+checked = "2026-12-13"
+
+[[game]]
+id = "ceruleum"
+title = "Ceruleum"
+names = ["ceruleum"]
+kind = "romhack"
+system = "GBA"
+base = "Emerald"
+region = "A new region"
+author = ""
+version = "1.1.1"
+status = "Complete"
+difficulty = "Vanilla"
+creatures = "Realmon"
+starters = ""
+tags = ["New region", "New story", "QoL"]
+synopsis = "A young prodigy loses a beloved partner and sets out across a brand new region to find it, learning what happened along the way. Quests and a custom regional dex."
+sources = ["Ropeaway library research, 2026-12-05 to 12-08 (community threads, HackDex, creator pages)"]
+checked = "2026-12-13"
+
+[[game]]
+id = "rhythm"
+title = "Rhythm"
+names = ["rhythm"]
+kind = "romhack"
+system = "GBA"
+base = "FireRed"
+region = "A new region"
+author = ""
+version = "1.7.1"
+status = "Complete"
+difficulty = "Vanilla"
+creatures = "Realmon"
+starters = ""
+tags = ["New region", "New story", "Open world", "Big dex", "Mature"]
+synopsis = "A new region whose story centres on music and a singing legend. An open world with quests and side stories, new graphics and creatures from every generation. Its creator marks it as mature."
+sources = ["Ropeaway library research, 2026-12-05 to 12-08 (community threads, HackDex, creator pages)"]
+checked = "2026-12-13"
+
+[[game]]
+id = "riverteal"
+title = "RiverTeal"
+names = ["riverteal"]
+kind = "romhack"
+system = "GBA"
+base = "Emerald"
+region = "A new region"
+author = ""
+version = ""
+status = "Beta"
+difficulty = "Vanilla"
+creatures = "Realmon"
+starters = ""
+tags = ["New region", "Genre twist"]
+synopsis = "A new region where badges come from catching and studying creatures rather than from beating gyms. Plain GBA graphics and only the first three generations."
+sources = ["Ropeaway library research, 2026-12-05 to 12-08 (community threads, HackDex, creator pages)"]
+checked = "2026-12-13"
+
+[[game]]
+id = "saiph"
+title = "Saiph"
+names = ["saiph"]
+kind = "romhack"
+system = "GBA"
+base = "FireRed"
+region = "A new region"
+author = "Vytron"
+version = ""
+status = "Complete"
+difficulty = "Vanilla"
+creatures = "Mixed"
+starters = ""
+tags = ["New region", "New story"]
+synopsis = "Part one of a trilogy: an original story written as a follow on to the ranger games, with custom types. It runs on an older engine than its sequels."
+sources = ["Ropeaway library research, 2026-12-05 to 12-08 (community threads, HackDex, creator pages)"]
+checked = "2026-12-13"
+
+[[game]]
+id = "sors"
+title = "Sors"
+names = ["sors"]
+kind = "romhack"
+system = "GBA"
+base = "FireRed"
+region = "A new region"
+author = "Vytron"
+version = "English 1.3"
+status = "Complete"
+difficulty = "Vanilla"
+creatures = "Mixed"
+starters = ""
+tags = ["New region", "New story", "QoL"]
+synopsis = "Part two of the trilogy that began with Saiph. A new region with quests and custom types, day and night and reusable TMs."
+sources = ["Ropeaway library research, 2026-12-05 to 12-08 (community threads, HackDex, creator pages)"]
+checked = "2026-12-13"
+
+[[game]]
+id = "saiph_2"
+title = "Saiph 2"
+names = ["saiph2"]
+kind = "romhack"
+system = "GBA"
+base = "FireRed"
+region = "A new region"
+author = "Vytron"
+version = "English 1.5.0"
+status = "Complete"
+difficulty = "Vanilla"
+creatures = "Mixed"
+starters = ""
+tags = ["New region", "New story", "Gen-up mechanics", "QoL", "Long"]
+synopsis = "The trilogy's finale. A full new region with mega forms, quests, a tracker for hidden creatures and difficulty options, and a long post game that ties the three stories together."
+sources = ["Ropeaway library research, 2026-12-05 to 12-08 (community threads, HackDex, creator pages)"]
+checked = "2026-12-13"
+
+[[game]]
+id = "crestfall"
+title = "Crestfall"
+names = ["crestfall"]
+kind = "romhack"
+system = "GBA"
+base = "Emerald"
+region = "A new region"
+author = ""
+version = "2.1.0"
+status = "Complete"
+difficulty = "Vanilla"
+creatures = "Realmon"
+starters = ""
+tags = ["New region", "New story", "QoL"]
+synopsis = "A brand new region and story in the plain GBA look. A traditional gym journey with quests, mega forms and a curated dex of a few hundred creatures, plus lots of conveniences."
+sources = ["Ropeaway library research, 2026-12-05 to 12-08 (community threads, HackDex, creator pages)"]
+checked = "2026-12-13"
+
+[[game]]
+id = "tourmaline"
+title = "Tourmaline"
+names = ["tourmaline"]
+kind = "romhack"
+system = "GBA"
+base = "Emerald"
+region = "Issho, next to Hoenn"
+author = ""
+version = "1.1.1"
+status = "Complete"
+difficulty = "Vanilla"
+creatures = "Mixed"
+starters = ""
+tags = ["New region", "New story", "QoL"]
+synopsis = "An unofficial sequel to Emerald. After Hoenn a new journey begins in a neighbouring region with its own league and threat, and a few creatures use their unused early designs."
+sources = ["Ropeaway library research, 2026-12-05 to 12-08 (community threads, HackDex, creator pages)"]
+checked = "2026-12-13"
+
+[[game]]
+id = "elysium"
+title = "Elysium"
+names = ["elysium"]
+kind = "romhack"
+system = "GBA"
+base = "FireRed"
+region = "Crysta"
+author = ""
+version = "2.5.0"
+status = "Complete"
+difficulty = "Vanilla"
+creatures = "Realmon"
+starters = ""
+tags = ["New region", "New story", "Mature"]
+synopsis = "A sixteen year old girl from a quiet island sets out to become champion. A comedy heavy story with quests and reusable TMs; it has swearing and is meant for older players."
+sources = ["Ropeaway library research, 2026-12-05 to 12-08 (community threads, HackDex, creator pages)"]
+checked = "2026-12-13"
+
+[[game]]
+id = "dreams"
+title = "Dreams"
+names = ["dreams"]
+kind = "romhack"
+system = "GBA"
+base = "FireRed"
+region = "Solda"
+author = ""
+version = "1.5.3"
+status = "Complete"
+difficulty = "Vanilla"
+creatures = "Mixed"
+starters = ""
+tags = ["New region", "New story", "Big dex"]
+synopsis = "A finished adventure across a new region with its own story. Over eight hundred creatures, about thirty five of them new."
+sources = ["Ropeaway library research, 2026-12-05 to 12-08 (community threads, HackDex, creator pages)"]
+checked = "2026-12-13"
+
+[[game]]
+id = "crown"
+title = "Crown"
+names = ["crown"]
+kind = "romhack"
+system = "GBA"
+base = "FireRed"
+region = "Gueldar"
+author = ""
+version = "Beta 1"
+status = "Beta"
+difficulty = "Vanilla"
+creatures = "Realmon"
+starters = ""
+tags = ["New region", "Genre twist"]
+synopsis = "A medieval kingdom where battles play out as an auto chess board you set up before the fight. Its own story and online player battles; still a beta."
+sources = ["Ropeaway library research, 2026-12-05 to 12-08 (community threads, HackDex, creator pages)"]
+checked = "2026-12-13"
+
+[[game]]
+id = "light_platinum"
+title = "Light Platinum"
+names = ["lightplatinum"]
+kind = "romhack"
+system = "GBA"
+base = "Ruby"
+region = "Zhery and Lauren"
+author = "WesleyFG"
+version = ""
+status = "Complete"
+difficulty = "Vanilla"
+creatures = "Realmon"
+starters = ""
+tags = ["New region", "Multi-region", "New story", "Long"]
+synopsis = "A dream about the legends of time and space starts a journey across two new regions that ends in a world championship. Creatures up to the fifth generation on an old engine."
+sources = ["Ropeaway library research, 2026-12-05 to 12-08 (community threads, HackDex, creator pages)"]
+checked = "2026-12-13"
+
+[[game]]
+id = "turnabout_sea"
+title = "Turnabout at Sea"
+names = ["investigationsturnaboutatsea", "turnaboutatsea"]
+kind = "romhack"
+system = "GBA"
+base = "Emerald"
+region = "A cruise ship"
+author = ""
+version = "1.0.2"
+status = "Complete"
+difficulty = "Vanilla"
+creatures = "Realmon"
+starters = ""
+tags = ["Genre twist", "Short"]
+synopsis = "A crossover with a lawyer detective series. You play a prosecutor solving a mystery aboard a cruise ship by finding clues and questioning people. Under an hour long."
+sources = ["Ropeaway library research, 2026-12-05 to 12-08 (community threads, HackDex, creator pages)"]
+checked = "2026-12-13"
+
+[[game]]
+id = "renegade_platinum"
+title = "Renegade Platinum"
+names = ["renegadeplatinum"]
+kind = "romhack"
+system = "NDS"
+base = "Platinum"
+region = "Sinnoh"
+author = "Drayano"
+version = ""
+status = "Complete"
+difficulty = "Harder"
+creatures = "Realmon"
+starters = "Grass, Fire or Water"
+tags = ["Big dex", "QoL", "Nuzlocke-friendly"]
+synopsis = "Platinum's story kept, rebuilt for a harder and fuller run. Every creature of the first four generations can be caught, every important trainer has a new team, some creatures get new types or stats, and the new fairy type is added."
+sources = ["Ropeaway library research, 2026-12-05 to 12-08 (community threads, HackDex, creator pages)"]
+checked = "2026-12-13"
+
+[[game]]
+id = "storm_silver"
+title = "Storm Silver"
+names = ["stormsilver"]
+kind = "romhack"
+system = "NDS"
+base = "SoulSilver"
+region = "Johto and Kanto"
+author = "Drayano"
+version = ""
+status = "Complete"
+difficulty = "Harder"
+creatures = "Realmon"
+starters = "Grass, Fire or Water"
+tags = ["Big dex", "QoL", "Nuzlocke-friendly", "Multi-region"]
+synopsis = "SoulSilver's story kept with a fixed level curve. All four hundred and ninety three creatures of the time can be caught, and the Kanto half after the league becomes a real challenge."
+sources = ["Ropeaway library research, 2026-12-05 to 12-08 (community threads, HackDex, creator pages)"]
+checked = "2026-12-13"
+
+[[game]]
+id = "blaze_black"
+title = "Blaze Black"
+names = ["blazeblack", "blazeblackredux"]
+kind = "romhack"
+system = "NDS"
+base = "Black"
+region = "Unova"
+author = "Drayano"
+version = "Redux"
+status = "Complete"
+difficulty = "Harder"
+creatures = "Realmon"
+starters = "Grass, Fire or Water"
+tags = ["Big dex", "Nuzlocke-friendly"]
+synopsis = "Black's story kept, with older creatures from the first four generations living in the region's wild areas. Gym teams are themed and harder, and weak creatures are made stronger."
+sources = ["Ropeaway library research, 2026-12-05 to 12-08 (community threads, HackDex, creator pages)"]
+checked = "2026-12-13"
+
+[[game]]
+id = "volt_white_2"
+title = "Volt White 2 Redux"
+names = ["voltwhite2redux", "voltwhite2"]
+kind = "romhack"
+system = "NDS"
+base = "White 2"
+region = "Unova"
+author = "Drayano"
+version = "Redux 2.0"
+status = "Complete"
+difficulty = "Harder"
+creatures = "Realmon"
+starters = "Grass, Fire or Water"
+tags = ["Big dex", "QoL", "Nuzlocke-friendly"]
+synopsis = "White 2's story kept. All six hundred and forty nine creatures of the time can be found, the fairy type is added, trainers are rebuilt and the hard Challenge Mode is on from the start."
+sources = ["Ropeaway library research, 2026-12-05 to 12-08 (community threads, HackDex, creator pages)"]
+checked = "2026-12-13"
+
+[[game]]
+id = "timeless_diamond"
+title = "Timeless Diamond"
+names = ["timelessdiamond"]
+kind = "romhack"
+system = "NDS"
+base = "Diamond"
+region = "Sinnoh"
+author = ""
+version = "1.4.7"
+status = "Complete"
+difficulty = "Vanilla"
+creatures = "Realmon"
+starters = "Grass, Fire or Water"
+tags = ["Vanilla+", "QoL", "New story"]
+synopsis = "Diamond's story kept and gently expanded, with added scenes, conveniences and a bigger post game. Only fourth generation creatures appear, so it still feels like Sinnoh."
+sources = ["Ropeaway library research, 2026-12-05 to 12-08 (community threads, HackDex, creator pages)"]
+checked = "2026-12-13"
+
+[[game]]
+id = "heartfelt_gold"
+title = "Heartfelt Gold"
+names = ["heartfeltgold"]
+kind = "romhack"
+system = "NDS"
+base = "HeartGold"
+region = "Johto and Kanto"
+author = ""
+version = "1.0.15"
+status = "Complete"
+difficulty = "Vanilla"
+creatures = "Realmon"
+starters = "Grass, Fire or Water"
+tags = ["Multi-region", "Big dex", "QoL"]
+synopsis = "HeartGold's story kept with maps redrawn for a 3DS like look. Bonus battles, creatures from every generation and every legend can be caught."
+sources = ["Ropeaway library research, 2026-12-05 to 12-08 (community threads, HackDex, creator pages)"]
+checked = "2026-12-13"
+
+[[game]]
+id = "origin_heartgold"
+title = "Origin HeartGold"
+names = ["originheartgold"]
+kind = "romhack"
+system = "NDS"
+base = "HeartGold"
+region = "Kanto and Johto"
+author = ""
+version = "English translation"
+status = "Complete"
+difficulty = "Vanilla"
+creatures = "Realmon"
+starters = "Depends on the hero you pick"
+tags = ["New story", "Anime story", "Multi-region", "Big dex"]
+synopsis = "A brand new story that mixes the cartoon, the long running comic and a short animated retelling. You pick which hero to play and their style shapes the run, with creatures from every generation."
+sources = ["Ropeaway library research, 2026-12-05 to 12-08 (community threads, HackDex, creator pages)"]
+checked = "2026-12-13"
+
+[[game]]
+id = "mythic_silver"
+title = "Mythic Silver"
+names = ["mythicsilver"]
+kind = "romhack"
+system = "NDS"
+base = "HeartGold"
+region = "An expanded Johto"
+author = ""
+version = "Beta"
+status = "Beta"
+difficulty = "Vanilla"
+creatures = "Realmon"
+starters = ""
+tags = ["New story"]
+synopsis = "Set after one of the dungeon crawler spin-offs: a dark legend twists time and space and you are chosen to stop it. An expanded Johto with new areas, travelling beside two leaders from another region. Still a beta."
+sources = ["Ropeaway library research, 2026-12-05 to 12-08 (community threads, HackDex, creator pages)"]
+checked = "2026-12-13"
+
+[[game]]
+id = "moon_black_2"
+title = "Moon Black 2"
+names = ["moonblack2"]
+kind = "romhack"
+system = "NDS"
+base = "Black 2"
+region = "Unova"
+author = ""
+version = "Beta 4"
+status = "Beta"
+difficulty = "Vanilla"
+creatures = "Mixed"
+starters = ""
+tags = ["New story"]
+synopsis = "You are a champion from the island region sent to Unova by your professor, with a rival and a gang of punks from home along for the ride. A rewritten story; still a beta."
+sources = ["Ropeaway library research, 2026-12-05 to 12-08 (community threads, HackDex, creator pages)"]
+checked = "2026-12-13"
+
+[[game]]
+id = "rising_ruby"
+title = "Rising Ruby"
+names = ["risingruby"]
+kind = "romhack"
+system = "3DS"
+base = "Omega Ruby"
+region = "Hoenn"
+author = "Drayano"
+version = "2.1"
+status = "Complete"
+difficulty = "Harder"
+creatures = "Realmon"
+starters = "Grass, Fire or Water"
+tags = ["Big dex", "Nuzlocke-friendly"]
+synopsis = "Omega Ruby's story kept, after-league episode included. Every creature up to the sixth generation lives in the wild, and leaders and rivals are far tougher."
+sources = ["Ropeaway library research, 2026-12-05 to 12-08 (community threads, HackDex, creator pages)"]
+checked = "2026-12-13"
+
+[[game]]
+id = "sinking_sapphire"
+title = "Sinking Sapphire"
+names = ["sinkingsapphire"]
+kind = "romhack"
+system = "3DS"
+base = "Alpha Sapphire"
+region = "Hoenn"
+author = "Drayano"
+version = "2.1"
+status = "Complete"
+difficulty = "Harder"
+creatures = "Realmon"
+starters = "Grass, Fire or Water"
+tags = ["Big dex", "Nuzlocke-friendly"]
+synopsis = "Alpha Sapphire's story kept, after-league episode included. Every creature up to the sixth generation lives in the wild, and leaders and rivals are far tougher."
+sources = ["Ropeaway library research, 2026-12-05 to 12-08 (community threads, HackDex, creator pages)"]
+checked = "2026-12-13"
+
+[[game]]
+id = "prismatic_moon"
+title = "Prismatic Moon"
+names = ["prismaticmoon"]
+kind = "romhack"
+system = "3DS"
+base = "Ultra Moon"
+region = "Alola"
+author = ""
+version = "2.38"
+status = "Complete"
+difficulty = "Harder"
+creatures = "Realmon"
+starters = "Grass, Fire or Water"
+tags = ["Big dex", "Nuzlocke-friendly"]
+synopsis = "Ultra Moon's story kept. A far wider mix of creatures lives across the islands, and trials, island leaders and rivals hit much harder."
+sources = ["Ropeaway library research, 2026-12-05 to 12-08 (community threads, HackDex, creator pages)"]
+checked = "2026-12-13"
+
+[[game]]
+id = "luminescent_platinum"
+title = "Luminescent Platinum"
+names = ["luminescentplatinum"]
+kind = "romhack"
+system = "Switch"
+base = "Brilliant Diamond"
+region = "Sinnoh"
+author = "the Luminescent team"
+version = "2.x"
+status = "Complete"
+difficulty = "Harder"
+creatures = "Realmon"
+starters = "Grass, Fire or Water"
+tags = ["Big dex", "QoL", "Nuzlocke-friendly"]
+synopsis = "Brilliant Diamond rebuilt with Platinum's story and content: the other world finale and the battle frontier come back. Difficulty options, creatures up to the eighth generation and many conveniences."
+sources = ["Ropeaway library research, 2026-12-05 to 12-08 (community threads, HackDex, creator pages)"]
+checked = "2026-12-13"
+
+[[game]]
+id = "gs_vitro"
+title = "GS Vitro"
+names = ["gsvitro"]
+kind = "fan game"
+system = "PC"
+base = ""
+region = "Johto and Kanto"
+author = ""
+version = "1.2.1"
+status = "Complete"
+difficulty = "Vanilla"
+creatures = "Realmon"
+starters = "Grass, Fire or Water"
+tags = ["Remake", "Open world", "Multi-region"]
+synopsis = "The second generation's journey remade as a PC game. Johto opens up so you take the gyms in any order, with modern battle mechanics."
+sources = ["Ropeaway library research, 2026-12-05 to 12-08 (community threads, HackDex, creator pages)"]
+checked = "2026-12-13"
+
+[[game]]
+id = "awakening"
+title = "Awakening"
+names = ["awakening"]
+kind = "fan game"
+system = "PC"
+base = ""
+region = "A new region"
+author = ""
+version = ""
+status = "Complete"
+difficulty = "Vanilla"
+creatures = "Realmon"
+starters = ""
+tags = ["New region"]
+synopsis = "A fan game from the Spanish speaking community with a new region and story. Little about it is written up in English yet."
+sources = ["Ropeaway library research, 2026-12-05 to 12-08 (community threads, HackDex, creator pages)"]
+checked = "2026-12-13"
+
+[[game]]
+id = "phoenix_rising"
+title = "Phoenix Rising"
+names = ["phoenixrising"]
+kind = "fan game"
+system = "PC"
+base = ""
+region = "Hawthorne"
+author = ""
+version = "0.1.5.1"
+status = "Demo"
+difficulty = "Vanilla"
+creatures = "Mixed"
+starters = ""
+tags = ["New region", "New story"]
+synopsis = "A high oracle must bring a broken council back together against a man who has crowned himself king. A political story with relic forms of known creatures; released in episodes and not finished."
+sources = ["Ropeaway library research, 2026-12-05 to 12-08 (community threads, HackDex, creator pages)"]
+checked = "2026-12-13"
+
+[[game]]
+id = "eon_guardians"
+title = "Eon Guardians"
+names = ["eonguardians"]
+kind = "fan game"
+system = "PC"
+base = ""
+region = "Terre"
+author = ""
+version = ""
+status = "Complete"
+difficulty = "Vanilla"
+creatures = "Realmon"
+starters = ""
+tags = ["New region", "New story"]
+synopsis = "Two guardian legends watch over a new region while a group with harsh ideas about evolution and survival of the fittest moves in. Creatures from the first four generations."
+sources = ["Ropeaway library research, 2026-12-05 to 12-08 (community threads, HackDex, creator pages)"]
+checked = "2026-12-13"
+
+[[game]]
+id = "bushido"
+title = "Bushido"
+names = ["bushido"]
+kind = "fan game"
+system = "PC"
+base = ""
+region = "Aisho, a feudal Japan"
+author = ""
+version = "1.1.12"
+status = "Complete"
+difficulty = "Harder"
+creatures = "Realmon"
+starters = ""
+tags = ["New region", "New story", "Long"]
+synopsis = "The child of a royal samurai enters a sword tournament and uncovers a clan's experiments on dark, corrupted creatures. Swords replace field moves, with creatures up to the eighth generation."
+sources = ["Ropeaway library research, 2026-12-05 to 12-08 (community threads, HackDex, creator pages)"]
+checked = "2026-12-13"
+
+[[game]]
+id = "floral_tempus"
+title = "Floral Tempus"
+names = ["floraltempus"]
+kind = "fan game"
+system = "PC"
+base = ""
+region = "A flower themed region"
+author = ""
+version = "1.9.4"
+status = "Demo"
+difficulty = "Vanilla"
+creatures = "Realmon"
+starters = ""
+tags = ["New region", "New story"]
+synopsis = "A young woman, her sister and three orphans become a found family and stand against a destructive team. Twelve badges, released in episodes."
+sources = ["Ropeaway library research, 2026-12-05 to 12-08 (community threads, HackDex, creator pages)"]
+checked = "2026-12-13"
+
+[[game]]
+id = "realidea"
+title = "Realidea"
+names = ["realidea"]
+kind = "fan game"
+system = "PC"
+base = ""
+region = "Esoteria"
+author = ""
+version = "4.1"
+status = "Complete"
+difficulty = "Vanilla"
+creatures = "Mixed"
+starters = "New fan made starters"
+tags = ["New region", "New story", "QoL"]
+synopsis = "A story that starts after you win the league. A group forging artificial bonds between creatures and trainers leads you to a big company's secrets. Speed up and dialogue skip are built in."
+sources = ["Ropeaway library research, 2026-12-05 to 12-08 (community threads, HackDex, creator pages)"]
+checked = "2026-12-13"
+
+[[game]]
+id = "reminiscencia"
+title = "Reminiscencia"
+names = ["reminiscencia"]
+kind = "fan game"
+system = "PC"
+base = ""
+region = "A new region"
+author = "Phion Games"
+version = ""
+status = "Complete"
+difficulty = "Vanilla"
+creatures = "Mixed"
+starters = ""
+tags = ["New region", "New story"]
+synopsis = "A story first adventure about memory and loss, from the team behind Realidea. Play it after Realidea."
+sources = ["Ropeaway library research, 2026-12-05 to 12-08 (community threads, HackDex, creator pages)"]
+checked = "2026-12-13"
+
+[[game]]
+id = "giovanni_origins"
+title = "Giovanni Origins"
+names = ["giovanniorigins"]
+kind = "fan game"
+system = "PC"
+base = ""
+region = "Kanto and Johto, twenty years earlier"
+author = ""
+version = ""
+status = "Complete"
+difficulty = "Vanilla"
+creatures = "Realmon"
+starters = ""
+tags = ["Villain side", "New story", "Multi-region"]
+synopsis = "A prequel set twenty years before the first games. You grow up as the childhood friend of the future gang boss and travel two regions together before the gang exists."
+sources = ["Ropeaway library research, 2026-12-05 to 12-08 (community threads, HackDex, creator pages)"]
+checked = "2026-12-13"
+
+[[game]]
+id = "indigo"
+title = "Indigo"
+names = ["indigo", "anil"]
+kind = "fan game"
+system = "PC"
+base = ""
+region = "Kanto, rewritten"
+author = ""
+version = ""
+status = "Complete"
+difficulty = "Vanilla"
+creatures = "Realmon"
+starters = ""
+tags = ["New story"]
+synopsis = "A Spanish fan game that reimagines Kanto with a new plot and mega forms. This is its English build; play it before Opalo."
+sources = ["Ropeaway library research, 2026-12-05 to 12-08 (community threads, HackDex, creator pages)"]
+checked = "2026-12-13"
+
+[[game]]
+id = "opalo"
+title = "Opalo"
+names = ["opalo"]
+kind = "fan game"
+system = "PC"
+base = ""
+region = "Orbe"
+author = ""
+version = ""
+status = "Complete"
+difficulty = "Vanilla"
+creatures = "Realmon"
+starters = ""
+tags = ["New region", "New story"]
+synopsis = "The follow up to Indigo, in a new region with a darker plot and mega forms. A battle guide comes in the game folder."
+sources = ["Ropeaway library research, 2026-12-05 to 12-08 (community threads, HackDex, creator pages)"]
+checked = "2026-12-13"
+
+[[game]]
+id = "itinerant"
+title = "Itinerant"
+names = ["itinerant"]
+kind = "fan game"
+system = "PC"
+base = ""
+region = "Asteria"
+author = ""
+version = "7.9.5"
+status = "Demo"
+difficulty = "Vanilla"
+creatures = "Realmon"
+starters = ""
+tags = ["New region", "New story", "Gen-up mechanics"]
+synopsis = "Stranded far from home after a cruise goes wrong, you and a childhood friend cross a new region and run into a group with plans of its own. Ninth generation mechanics; the story ends at the hall of fame for now."
+sources = ["Ropeaway library research, 2026-12-05 to 12-08 (community threads, HackDex, creator pages)"]
+checked = "2026-12-13"
+
+[[game]]
+id = "africanvs"
+title = "Africanvs"
+names = ["africanvs"]
+kind = "fan game"
+system = "PC"
+base = ""
+region = "Occidentis, a Roman era Mediterranean"
+author = ""
+version = "Definitive Edition"
+status = "Complete"
+difficulty = "Vanilla"
+creatures = "Mixed"
+starters = "New fan made starters"
+tags = ["New region", "New story", "Genre twist"]
+synopsis = "History meets creatures in 219 BC, during the second war between Rome and Carthage. A young cadet battles leaders on the road to the great general himself, with regional forms of known creatures."
+sources = ["Ropeaway library research, 2026-12-05 to 12-08 (community threads, HackDex, creator pages)"]
+checked = "2026-12-13"
+
+[[game]]
+id = "fire_ash"
+title = "Fire Ash"
+names = ["fireash"]
+kind = "fan game"
+system = "PC"
+base = ""
+region = "Kanto, the Orange Islands, Johto, Hoenn and Sinnoh"
+author = ""
+version = "3.7"
+status = "Complete"
+difficulty = "Vanilla"
+creatures = "Realmon"
+starters = "The hero's partner from the cartoon"
+tags = ["Anime story", "Multi-region", "Long"]
+synopsis = "The cartoon hero's journey replayed across five regions, picking up after the earlier GBA retellings. A world tournament post game comes after."
+sources = ["Ropeaway library research, 2026-12-05 to 12-08 (community threads, HackDex, creator pages)"]
+checked = "2026-12-13"
+
+[[game]]
+id = "insurgence"
+title = "Insurgence"
+names = ["insurgence"]
+kind = "fan game"
+system = "PC"
+base = ""
+region = "Torren"
+author = "thesuzerain"
+version = "1.2.7"
+status = "Complete"
+difficulty = "Harder"
+creatures = "Mixed"
+starters = "Any starter up to the sixth generation"
+tags = ["New region", "New story", "Nuzlocke-friendly", "Mature"]
+synopsis = "A darker story about cults fighting over a new region's legends. Variant forms of known creatures, new mega forms, egg based challenge modes and online play."
+sources = ["Ropeaway library research, 2026-12-05 to 12-08 (community threads, HackDex, creator pages)"]
+checked = "2026-12-13"
+
+[[game]]
+id = "empire"
+title = "Empire"
+names = ["empire"]
+kind = "fan game"
+system = "PC"
+base = ""
+region = "Telius"
+author = ""
+version = ""
+status = "Demo"
+difficulty = "Harder"
+creatures = "Mixed"
+starters = ""
+tags = ["New region", "Field effects"]
+synopsis = "A campaign in the style of Reborn: every battle happens on a field that changes how moves work. A new region and a few new evolutions."
+sources = ["Ropeaway library research, 2026-12-05 to 12-08 (community threads, HackDex, creator pages)"]
+checked = "2026-12-13"
+
+[[game]]
+id = "desolation"
+title = "Desolation"
+names = ["desolation"]
+kind = "fan game"
+system = "PC"
+base = ""
+region = "A ruined region"
+author = ""
+version = "6.0.0"
+status = "Complete"
+difficulty = "Harder"
+creatures = "Mixed"
+starters = ""
+tags = ["New region", "New story", "Field effects", "Mature"]
+synopsis = "A dark story about a ruined land, from the same family of games as Reborn. Field effects shape every battle."
+sources = ["Ropeaway library research, 2026-12-05 to 12-08 (community threads, HackDex, creator pages)"]
+checked = "2026-12-13"
+
+[[game]]
+id = "tectonic"
+title = "Tectonic"
+names = ["tectonic"]
+kind = "fan game"
+system = "PC"
+base = ""
+region = "Makya"
+author = "Zeu"
+version = "3.x"
+status = "Complete"
+difficulty = "Hardcore"
+creatures = "Mixed"
+starters = ""
+tags = ["New region", "New story", "Nuzlocke-friendly"]
+synopsis = "A strategy first adventure in a new region. Every move and ability is rebalanced so that planning beats grinding, and the game teaches you how along the way."
+sources = ["Ropeaway library research, 2026-12-05 to 12-08 (community threads, HackDex, creator pages)"]
+checked = "2026-12-13"
+
+[[game]]
+id = "reborn"
+title = "Reborn"
+names = ["reborn"]
+kind = "fan game"
+system = "PC"
+base = ""
+region = "Reborn City"
+author = "Amethyst"
+version = "19.5"
+status = "Complete"
+difficulty = "Hardcore"
+creatures = "Realmon"
+starters = "Any starter up to the seventh generation"
+tags = ["New region", "New story", "Field effects", "Mature", "Long"]
+synopsis = "A crumbling city full of crime and broken people, with eighteen gym leaders and field effects that change every fight. Mature themes and a famously steep climb."
+sources = ["Ropeaway library research, 2026-12-05 to 12-08 (community threads, HackDex, creator pages)"]
+checked = "2026-12-13"
+
+[[game]]
+id = "rejuvenation"
+title = "Rejuvenation"
+names = ["rejuvenation"]
+kind = "fan game"
+system = "PC"
+base = ""
+region = "Aevium"
+author = "Jan"
+version = "14"
+status = "Complete"
+difficulty = "Hardcore"
+creatures = "Mixed"
+starters = "Several, from many generations"
+tags = ["New region", "New story", "Field effects", "Long"]
+synopsis = "Reborn's sister game. Time travel, rival factions and a cast that keeps growing over more than a hundred hours, with field effects and regional forms. Play it after Reborn."
+sources = ["Ropeaway library research, 2026-12-05 to 12-08 (community threads, HackDex, creator pages)"]
+checked = "2026-12-13"
+
+[[game]]
+id = "keishou"
+title = "Keishou"
+names = ["keishou"]
+kind = "fan game"
+system = "PC"
+base = ""
+region = "Keishou, a feudal Japan"
+author = ""
+version = ""
+status = "Complete"
+difficulty = "Vanilla"
+creatures = "Realmon"
+starters = ""
+tags = ["New region", "New story"]
+synopsis = "The young people of a village compete to become the successor to the throne in a land shaped like feudal Japan. Its creator names Bushido as the biggest inspiration."
+sources = ["Ropeaway library research, 2026-12-05 to 12-08 (community threads, HackDex, creator pages)"]
+checked = "2026-12-13"
+
+[[game]]
+id = "red_blue"
+title = "Red and Blue"
+names = ["red", "blue", "redversion", "blueversion", "versionrouge", "versionbleue"]
+kind = "original"
+system = "GB"
+base = ""
+region = "Kanto"
+author = ""
+version = ""
+status = "Complete"
+difficulty = "Vanilla"
+creatures = "Realmon"
+starters = "Grass, Fire or Water"
+tags = ["Original", "Short"]
+synopsis = "Where it all began. You leave a small town with your first partner, beat eight gym leaders, break up a criminal gang hiding in a game corner and race your rival to the league. Simple and quick by today's standards."
+sources = ["https://bulbapedia.bulbagarden.net/wiki/Pok%C3%A9mon_Red_and_Blue_Versions"]
+checked = "2026-12-13"
+
+[[game]]
+id = "green_jp"
+title = "Green"
+names = ["green", "greenversion", "greentranslated"]
+kind = "original"
+system = "GB"
+base = ""
+region = "Kanto"
+author = ""
+version = ""
+status = "Complete"
+difficulty = "Vanilla"
+creatures = "Realmon"
+starters = "Grass, Fire or Water"
+tags = ["Original", "Short"]
+synopsis = "The very first release, from Japan, here in a fan translation. The same journey that Red and Blue later brought abroad, with its own rougher sprites."
+sources = ["https://bulbapedia.bulbagarden.net/wiki/Pok%C3%A9mon_Red_and_Green_Versions"]
+checked = "2026-12-13"
+
+[[game]]
+id = "yellow"
+title = "Yellow"
+names = ["yellow", "yellowversion", "gelbeedition", "versionjaune", "versionegialla", "edicinamarilla"]
+kind = "original"
+system = "GB"
+base = ""
+region = "Kanto"
+author = ""
+version = ""
+status = "Complete"
+difficulty = "Vanilla"
+creatures = "Realmon"
+starters = "A partner that follows you and won't evolve"
+tags = ["Original", "Anime story", "Short"]
+synopsis = "The first region's story retold to match the cartoon. Your partner walks behind you and reacts to you, the cartoon's trio of villains turns up, and gym leaders use teams closer to the show."
+sources = ["https://bulbapedia.bulbagarden.net/wiki/Pok%C3%A9mon_Yellow_Version"]
+checked = "2026-12-13"
+
+[[game]]
+id = "gold_silver"
+title = "Gold and Silver"
+names = ["gold", "silver", "goldversion", "silverversion", "goldeneedition", "silberneedition"]
+kind = "original"
+system = "GBC"
+base = ""
+region = "Johto and Kanto"
+author = ""
+version = ""
+status = "Complete"
+difficulty = "Vanilla"
+creatures = "Realmon"
+starters = "Grass, Fire or Water"
+tags = ["Original", "Multi-region", "Long"]
+synopsis = "The second generation, three years after the first. You cross a new region with a real clock, day and night and breeding, deal with the return of the old gang, then travel back to Kanto for eight more badges."
+sources = ["https://bulbapedia.bulbagarden.net/wiki/Pok%C3%A9mon_Gold_and_Silver_Versions"]
+checked = "2026-12-13"
+
+[[game]]
+id = "crystal"
+title = "Crystal"
+names = ["crystal", "crystalversion", "kristall"]
+kind = "original"
+system = "GBC"
+base = ""
+region = "Johto and Kanto"
+author = ""
+version = ""
+status = "Complete"
+difficulty = "Vanilla"
+creatures = "Realmon"
+starters = "Grass, Fire or Water"
+tags = ["Original", "Multi-region", "Long"]
+synopsis = "The definitive version of the second generation. The same two region journey with a girl hero to pick, animated battle sprites, a battle tower and a side story about a legendary beast."
+sources = ["https://bulbapedia.bulbagarden.net/wiki/Pok%C3%A9mon_Crystal_Version"]
+checked = "2026-12-13"
+
+[[game]]
+id = "brown"
+title = "Brown"
+names = ["brown"]
+kind = "romhack"
+system = "GB"
+base = "Red"
+region = "Rijon"
+author = "Koolboyman"
+version = ""
+status = "Complete"
+difficulty = "Vanilla"
+creatures = "Realmon"
+starters = "Grass, Fire or Water"
+tags = ["New region", "New story"]
+synopsis = "A whole new region built on the first generation's engine. Rijon has its own towns, gyms and story, plus a few creatures from the second generation."
+sources = ["Ropeaway library research, 2026-12-05 to 12-08 (community threads, HackDex, creator pages)"]
+checked = "2026-12-13"
+
+[[game]]
+id = "pure_red_blue"
+title = "PureRed and PureBlue"
+names = ["purered", "pureblue"]
+kind = "romhack"
+system = "GB"
+base = "Red and Blue"
+region = "Kanto"
+author = ""
+version = ""
+status = "Complete"
+difficulty = "Vanilla"
+creatures = "Realmon"
+starters = "Grass, Fire or Water"
+tags = ["Vanilla+", "QoL"]
+synopsis = "Red and Blue kept as they were, with their bugs fixed and small conveniences added, for a clean first run."
+sources = ["Ropeaway library research, 2026-12-05 to 12-08 (community threads, HackDex, creator pages)"]
+checked = "2026-12-13"
+
+[[game]]
+id = "red_gen2_graphics"
+title = "Red and Yellow, Gen II graphics"
+names = ["redgeniigraphics", "yellowgeniigraphics", "redyellowgeniigraphics"]
+kind = "romhack"
+system = "GB"
+base = "Red and Yellow"
+region = "Kanto"
+author = ""
+version = ""
+status = "Complete"
+difficulty = "Vanilla"
+creatures = "Realmon"
+starters = "Grass, Fire or Water"
+tags = ["Vanilla+"]
+synopsis = "The first region's games with the creature sprites and colours of the second generation. The story and the game are otherwise unchanged."
+sources = ["Ropeaway library research, 2026-12-05 to 12-08 (community threads, HackDex, creator pages)"]
+checked = "2026-12-13"
+
+[[game]]
+id = "yellow_legacy"
+title = "Yellow Legacy"
+names = ["yellowlegacy"]
+kind = "romhack"
+system = "GB"
+base = "Yellow"
+region = "Kanto"
+author = "cRz-Shadows"
+version = "1.0.10"
+status = "Complete"
+difficulty = "Harder"
+creatures = "Realmon"
+starters = "A partner that follows you"
+tags = ["Vanilla+", "QoL", "Nuzlocke-friendly"]
+synopsis = "Yellow's story kept, made a fairer and harder challenge. Every creature of the first region can be caught in one game, trainers get better teams and many old annoyances are fixed."
+sources = ["Ropeaway library research, 2026-12-05 to 12-08 (community threads, HackDex, creator pages)"]
+checked = "2026-12-13"
+
+[[game]]
+id = "crystal_legacy"
+title = "Crystal Legacy"
+names = ["crystallegacy"]
+kind = "romhack"
+system = "GBC"
+base = "Crystal"
+region = "Johto and Kanto"
+author = "cRz-Shadows"
+version = "1.3.1"
+status = "Complete"
+difficulty = "Harder"
+creatures = "Realmon"
+starters = "Grass, Fire or Water"
+tags = ["Vanilla+", "QoL", "Nuzlocke-friendly", "Multi-region"]
+synopsis = "Crystal's story kept with a smoother level curve and stronger trainers. All two hundred and fifty one creatures can be caught in one game, and many old annoyances are fixed."
+sources = ["https://github.com/cRz-Shadows/Pokemon_Crystal_Legacy"]
+checked = "2026-12-13"
+
+[[game]]
+id = "recharged_yellow"
+title = "Recharged Yellow"
+names = ["rechargedyellow"]
+kind = "romhack"
+system = "GBA"
+base = "FireRed"
+region = "Kanto"
+author = "Jaizu"
+version = "1.9.7"
+status = "Complete"
+difficulty = "Vanilla"
+creatures = "Realmon"
+starters = "A partner that follows you"
+tags = ["Remake", "QoL", "Gen-up mechanics"]
+synopsis = "Yellow's cartoon flavoured story remade on the GBA. Your partner follows you, the creature mix and battles are brought up to date, and plenty of conveniences come with it."
+sources = ["Ropeaway library research, 2026-12-05 to 12-08 (community threads, HackDex, creator pages)"]
+checked = "2026-12-13"
+
+[[game]]
+id = "crystal_clear"
+title = "Crystal Clear"
+names = ["crystalclear"]
+kind = "romhack"
+system = "GBC"
+base = "Crystal"
+region = "Johto and Kanto"
+author = "ShockSlayer"
+version = ""
+status = "Complete"
+difficulty = "Vanilla"
+creatures = "Realmon"
+starters = "Pick any you like"
+tags = ["Open world", "Multi-region", "QoL"]
+synopsis = "An open world take on Crystal. You pick your starting town and your first partner, then take the sixteen gyms of both regions in any order while trainers scale with you."
+sources = ["https://tvtropes.org/pmwiki/pmwiki.php/VideoGame/PokemonCrystalClear"]
+checked = "2026-12-13"
+
+[[game]]
+id = "polished_crystal"
+title = "Polished Crystal"
+names = ["polishedcrystal"]
+kind = "romhack"
+system = "GBC"
+base = "Crystal"
+region = "Johto, Kanto and the Orange Islands"
+author = "Rangi"
+version = ""
+status = "Complete"
+difficulty = "Harder"
+creatures = "Realmon"
+starters = "Grass, Fire or Water"
+tags = ["Vanilla+", "Big dex", "QoL", "Gen-up mechanics", "Long"]
+synopsis = "Crystal's story kept and greatly expanded. New areas including the Orange Islands, creatures and moves from later generations, a modern battle engine, harder trainers and a much bigger post game."
+sources = ["Ropeaway library research, 2026-12-05 to 12-08 (community threads, HackDex, creator pages)"]
+checked = "2026-12-13"
+
+[[game]]
+id = "prism"
+title = "Prism"
+names = ["prism"]
+kind = "romhack"
+system = "GBC"
+base = "Crystal"
+region = "Naljo and Rijon"
+author = "Koolboyman"
+version = ""
+status = "Complete"
+difficulty = "Harder"
+creatures = "Mixed"
+starters = ""
+tags = ["New region", "New story", "Long"]
+synopsis = "A big story driven adventure across a new region with a dark plot, new types and crafting. It went on to become one of the best known hacks of the Game Boy Color era."
+sources = ["Ropeaway library research, 2026-12-05 to 12-08 (community threads, HackDex, creator pages)"]
+checked = "2026-12-13"
+
+[[game]]
+id = "altered_emerald"
+title = "Altered Emerald"
+names = ["alteredemerald"]
+kind = "romhack"
+system = "GBA"
+base = "Emerald"
+region = "Hoenn"
+author = "luuma"
+version = "4.1E"
+status = "Complete"
+difficulty = "Harder"
+creatures = "Realmon"
+starters = ""
+tags = ["Gen-up mechanics", "QoL"]
+synopsis = "Emerald's story kept in a redesigned Hoenn with five new routes. Nearly every move and ability up to the seventh generation, rebalanced creatures and trainers, and a dex you can finish."
+sources = ["Ropeaway library research, 2026-12-05 to 12-08 (community threads, HackDex, creator pages)"]
+checked = "2026-12-13"
+
+[[game]]
+id = "delta_emerald"
+title = "Delta Emerald"
+names = ["deltaemerald"]
+kind = "romhack"
+system = "GBA"
+base = "Emerald"
+region = "Hoenn"
+author = "STikER"
+version = ""
+status = "Complete"
+difficulty = "Vanilla"
+creatures = "Realmon"
+starters = "Grass, Fire or Water"
+tags = ["Vanilla+", "Gen-up mechanics"]
+synopsis = "Emerald's story with dialogue and touches from the 3DS remakes. Mega and primal forms, the fairy type, later moves and abilities, day and night and reusable TMs."
+sources = ["Ropeaway library research, 2026-12-05 to 12-08 (community threads, HackDex, creator pages)"]
+checked = "2026-12-13"
+
+[[game]]
+id = "epsilon_emerald"
+title = "Epsilon Emerald"
+names = ["epsilonemerald"]
+kind = "romhack"
+system = "GBA"
+base = "Emerald"
+region = "Hoenn"
+author = ""
+version = "1.0.5"
+status = "Complete"
+difficulty = "Vanilla"
+creatures = "Realmon"
+starters = "Grass, Fire or Water"
+tags = ["Remake", "QoL", "Nuzlocke-friendly"]
+synopsis = "A remake of the 3DS Hoenn remakes on the GBA, after-league episode included. Creatures of the first three generations, mega forms, a tracker for hidden creatures, day and night, three difficulty settings and a Nuzlocke mode."
+sources = ["Ropeaway library research, 2026-12-05 to 12-08 (community threads, HackDex, creator pages)"]
+checked = "2026-12-13"
+
+[[game]]
+id = "royal_sapphire"
+title = "Royal Sapphire"
+names = ["royalsapphire"]
+kind = "romhack"
+system = "GBA"
+base = "Sapphire"
+region = "Hoenn"
+author = "ShockinglyGongas"
+version = ""
+status = "Complete"
+difficulty = "Harder"
+creatures = "Realmon"
+starters = "Three regional forms"
+tags = ["New story", "Nuzlocke-friendly"]
+synopsis = "A heavy reimagining of Sapphire with reworked maps, an expanded sea team plot and a full post game. Trainers aim for the difficulty of the best known DS challenge hacks."
+sources = ["Ropeaway library research, 2026-12-05 to 12-08 (community threads, HackDex, creator pages)"]
+checked = "2026-12-13"
+
+[[game]]
+id = "emerald_kaizo"
+title = "Emerald Kaizo"
+names = ["emeraldkaizo", "kaizo"]
+kind = "romhack"
+system = "GBA"
+base = "Emerald"
+region = "Hoenn"
+author = ""
+version = "2.0"
+status = "Complete"
+difficulty = "Hardcore"
+creatures = "Realmon"
+starters = ""
+tags = ["Nuzlocke-friendly"]
+synopsis = "Emerald's story kept, turned into one of the hardest challenges in the hobby. Every boss is built to punish mistakes, and the game is meant for careful, often Nuzlocke style runs."
+sources = ["Ropeaway library research, 2026-12-05 to 12-08 (community threads, HackDex, creator pages)"]
+checked = "2026-12-13"
+
+[[game]]
+id = "emerald_legacy"
+title = "Emerald Legacy"
+names = ["emeraldlegacy"]
+kind = "romhack"
+system = "GBA"
+base = "Emerald"
+region = "Hoenn"
+author = "cRz-Shadows"
+version = "1.1.4"
+status = "Complete"
+difficulty = "Harder"
+creatures = "Realmon"
+starters = "Grass, Fire or Water"
+tags = ["Vanilla+", "QoL", "Nuzlocke-friendly"]
+synopsis = "Emerald's story kept with a fairer, harder challenge. All three hundred and eighty six creatures can be caught in one game, trainers get better teams and many old annoyances are fixed."
+sources = ["Ropeaway library research, 2026-12-05 to 12-08 (community threads, HackDex, creator pages)"]
+checked = "2026-12-13"
+
+[[game]]
+id = "recharged_emerald"
+title = "Recharged Emerald"
+names = ["rechargedemerald", "rechargedemeraldrebalanced"]
+kind = "romhack"
+system = "GBA"
+base = "Emerald"
+region = "Hoenn"
+author = "Jaizu"
+version = "2.2.8"
+status = "Beta"
+difficulty = "Vanilla"
+creatures = "Realmon"
+starters = "Grass, Fire or Water"
+tags = ["Vanilla+", "QoL", "Nuzlocke-friendly"]
+synopsis = "Emerald's story kept, improved under the hood. Easy and challenge modes, optional level caps, a Nuzlocke mode that ends after the champion, a tracker for each route and many small conveniences. A rebalanced build plays harder."
+sources = ["Ropeaway library research, 2026-12-05 to 12-08 (community threads, HackDex, creator pages)"]
+checked = "2026-12-13"
+
+[[game]]
+id = "ghost_grey"
+title = "Ghost Grey"
+names = ["ghostgrey", "ghostgreyversion"]
+kind = "romhack"
+system = "GBA"
+base = "FireRed"
+region = "Kanto, fifty years later"
+author = "JoeyZeed"
+version = "1.0.4"
+status = "Complete"
+difficulty = "Harder"
+creatures = "Mixed"
+starters = ""
+tags = ["New story", "Genre twist"]
+synopsis = "A horror take on Kanto, decades after the second generation, with the region overrun by spirits. Over two hundred ghostly creatures, many of them new regional forms, and a new soundtrack of about a hundred and thirty songs."
+sources = ["https://www.pokecommunity.com/threads/pok%C3%A9mon-ghost-grey-version.543491/"]
+checked = "2026-12-13"
+
+[[game]]
+id = "ultra_violet"
+title = "Ultra Violet"
+names = ["ultraviolet"]
+kind = "romhack"
+system = "GBA"
+base = "FireRed"
+region = "Kanto"
+author = "LocksmithArmy"
+version = "1.22"
+status = "Complete"
+difficulty = "Vanilla"
+creatures = "Realmon"
+starters = "Catch your own"
+tags = ["QoL"]
+synopsis = "FireRed's story with a twist at the start: you skip the professor's three and catch your own first partner in a secret patch. The first two generations can be caught, trades aren't needed to evolve and some legends are added."
+sources = ["https://www.pokemoncoders.com/pokemon-ultra-violet/"]
+checked = "2026-12-13"
+
+[[game]]
+id = "celias_romhack"
+title = "Celia's Stupid Romhack"
+names = ["celiasstupidromhack"]
+kind = "romhack"
+system = "GBA"
+base = "FireRed"
+region = "Kanto"
+author = "CeliaDawn"
+version = "1.1.4"
+status = "Complete"
+difficulty = "Vanilla"
+creatures = "Realmon"
+starters = ""
+tags = ["Genre twist", "New story"]
+synopsis = "A puzzle adventure that pokes fun at the series and its fans. Every person has new lines, trainers drop clues, secrets are everywhere and it rewards thinking around corners. Made to be played with friends, not for challenge runs."
+sources = ["https://www.pokecommunity.com/threads/celias-stupid-romhack-a-pokemon-puzzle-adventure.534489/"]
+checked = "2026-12-13"
+
+[[game]]
+id = "clover"
+title = "Clover"
+names = ["clover"]
+kind = "romhack"
+system = "GBA"
+base = "FireRed"
+region = "Fochun"
+author = "an anonymous forum team"
+version = ""
+status = "Complete"
+difficulty = "Harder"
+creatures = "Fakemon"
+starters = ""
+tags = ["New region", "New story", "Mature"]
+synopsis = "A region laid out like Kanto but filled with all new creatures, made by an anonymous forum community. Crude, offensive black comedy with a few truly unsettling places; meant for adults."
+sources = ["https://tvtropes.org/pmwiki/pmwiki.php/VideoGame/PokemonClover"]
+checked = "2026-12-13"
+
+[[game]]
+id = "mercury"
+title = "Mercury"
+names = ["mercury", "mercuryazoth"]
+kind = "romhack"
+system = "GBA"
+base = "FireRed"
+region = "Johto"
+author = ""
+version = ""
+status = "Complete"
+difficulty = "Vanilla"
+creatures = "Realmon"
+starters = "Grass, Fire or Water"
+tags = ["Remake"]
+synopsis = "A Chinese fan remake of the second generation's Johto on the GBA engine, now playable in English."
+sources = ["Ropeaway library research, 2026-12-05 to 12-08 (community threads, HackDex, creator pages)"]
+checked = "2026-12-13"
+
+[[game]]
+id = "oops_all_eevees"
+title = "Oops All Eevees!"
+names = ["oopsalleevees"]
+kind = "romhack"
+system = "GBA"
+base = "FireRed"
+region = "Kanto"
+author = "999999999"
+version = ""
+status = "Complete"
+difficulty = "Vanilla"
+creatures = "Realmon"
+starters = ""
+tags = ["Genre twist", "QoL"]
+synopsis = "Kanto where every creature is the same small fox and its evolutions, in every type mix you can think of. New trainer teams, bigger move pools, the fairy type and a post game."
+sources = ["https://www.pokecommunity.com/threads/oops-all-eevees.543603/"]
+checked = "2026-12-13"
+
+[[game]]
+id = "recordkeepers"
+title = "RecordKeepers"
+names = ["recordkeepers"]
+kind = "romhack"
+system = "GBA"
+base = "Emerald"
+region = "A hub of legends"
+author = "Eventide Devs"
+version = ""
+status = "Complete"
+difficulty = "Harder"
+creatures = "Realmon"
+starters = ""
+tags = ["Roguelite", "Genre twist"]
+synopsis = "A roguelike run game. At a hub you pick a legend, then fight through generated dungeons to its fixed boss, with multi bar enemies, moves learned from beaten foes and a hint of what the foe will do next."
+sources = ["https://retroachievements.org/game/37158"]
+checked = "2026-12-13"
+
+[[game]]
+id = "quetzal"
+title = "Quetzal"
+names = ["quetzal", "moemonquetzal", "quetzaldeutsch"]
+kind = "romhack"
+system = "GBA"
+base = "Emerald"
+region = "Hoenn"
+author = "TenmaRH"
+version = "Alpha 0.8.4"
+status = "Beta"
+difficulty = "Vanilla"
+creatures = "Realmon"
+starters = "Any of 44"
+tags = ["Genre twist", "Big dex"]
+synopsis = "Emerald played together. One to four players can battle, trade and team up in double battles, locally or online, each as their own character. A variant build swaps the creature art for a fan style."
+sources = ["Ropeaway library research, 2026-12-05 to 12-08 (community threads, HackDex, creator pages)"]
+checked = "2026-12-13"
+
+[[game]]
+id = "super_mariomon"
+title = "Super Mariomon"
+names = ["supermariomon"]
+kind = "romhack"
+system = "GBA"
+base = "Emerald"
+region = "The Mushroom Kingdom"
+author = "Too Many Productions"
+version = "1.5.2"
+status = "Complete"
+difficulty = "Vanilla"
+creatures = "Fakemon"
+starters = ""
+tags = ["New region", "New story", "Genre twist", "Nuzlocke-friendly"]
+synopsis = "A crossover with a famous plumber's world. A princess hosts a contest to collect eight stars for a wish while a big spiked villain chases them too. A hundred and fifty one catchable characters, a custom soundtrack, level caps and a Nuzlocke mode."
+sources = ["https://www.pokecommunity.com/threads/super-mariomon.535764"]
+checked = "2026-12-13"
+
+[[game]]
+id = "swsh_ultimate_plus"
+title = "Sword and Shield Ultimate Plus"
+names = ["swordandshieldultimateplus", "swordshieldultimateplus"]
+kind = "romhack"
+system = "GBA"
+base = "FireRed"
+region = "Galar"
+author = ""
+version = "1.2.1.2"
+status = "Complete"
+difficulty = "Vanilla"
+creatures = "Realmon"
+starters = "Grass, Fire or Water"
+tags = ["Remake", "Gen-up mechanics"]
+synopsis = "The eighth generation's British style region squeezed onto the GBA. The gym challenge and its leaders are recreated with creatures and mechanics of that generation."
+sources = ["Ropeaway library research, 2026-12-05 to 12-08 (community threads, HackDex, creator pages)"]
+checked = "2026-12-13"
+
+[[game]]
+id = "team_rocket_dragonsden"
+title = "Team Rocket Edition: Dragonsden Version"
+names = ["teamrocketeditiondragonsdenversion", "teamrocketdragonsden", "teamrocketdragonsdenversion", "teamrocketedition", "teamrocketedition2026"]
+kind = "romhack"
+system = "GBA"
+base = "Emerald"
+region = "Kanto, the Sevii Islands and Johto"
+author = "Dragonsden"
+version = "1.5"
+status = "Complete"
+difficulty = "Vanilla"
+creatures = "Realmon"
+starters = ""
+tags = ["Villain side", "Multi-region", "Gen-up mechanics", "Long"]
+synopsis = "You start as a grunt of the criminal gang at an island warehouse and climb the ranks, living the first games' events from the villains' side. Three regions so far, creatures up to the eighth generation and about seventy hours of play."
+sources = ["https://www.pokecommunity.com/threads/pok%C3%A9mon-team-rocket-edition-dragonsden-version-kanto-sevii-johto-next-release-dlc-season-4.527368"]
+checked = "2026-12-13"
+
+[[game]]
+id = "sacred_gold"
+title = "Sacred Gold"
+names = ["sacredgold"]
+kind = "romhack"
+system = "NDS"
+base = "HeartGold"
+region = "Johto and Kanto"
+author = "Drayano"
+version = ""
+status = "Complete"
+difficulty = "Harder"
+creatures = "Realmon"
+starters = "Grass, Fire or Water"
+tags = ["Big dex", "QoL", "Nuzlocke-friendly", "Multi-region"]
+synopsis = "HeartGold's story kept with a fixed level curve, the twin of Storm Silver. Every creature of the time can be caught and Kanto after the league becomes a real challenge."
+sources = ["Ropeaway library research, 2026-12-05 to 12-08 (community threads, HackDex, creator pages)"]
+checked = "2026-12-13"
+
+[[game]]
+id = "blaze_black_2"
+title = "Blaze Black 2 Redux"
+names = ["blazeblack2redux", "blazeblack2"]
+kind = "romhack"
+system = "NDS"
+base = "Black 2"
+region = "Unova"
+author = "Drayano"
+version = "Redux 2.0"
+status = "Complete"
+difficulty = "Harder"
+creatures = "Realmon"
+starters = "Grass, Fire or Water"
+tags = ["Big dex", "QoL", "Nuzlocke-friendly"]
+synopsis = "Black 2's story kept, the twin of Volt White 2 Redux. Every creature of the time can be found, the fairy type is added and trainers are rebuilt."
+sources = ["Ropeaway library research, 2026-12-05 to 12-08 (community threads, HackDex, creator pages)"]
+checked = "2026-12-13"
+
+[[game]]
+id = "boundless_black_2"
+title = "Boundless Black 2"
+names = ["boundlessblack2"]
+kind = "romhack"
+system = "NDS"
+base = "Black 2"
+region = "Unova and Johto"
+author = "magickappy"
+version = "1.0.9"
+status = "Complete"
+difficulty = "Harder"
+creatures = "Realmon"
+starters = "Grass, Fire or Water"
+tags = ["Multi-region", "Big dex", "New story", "Nuzlocke-friendly"]
+synopsis = "Black 2's story kept, then Johto opens as a second region with eight more badges and its league. New story threads bring in characters from four other regions, every trainer is rebuilt with level caps, and the dex covers every generation."
+sources = ["https://www.pokeharbor.com/2026/12/pokemon-boundless-black-2/"]
+checked = "2026-12-13"
+
+[[game]]
+id = "md_explorers"
+title = "Mystery Dungeon: Explorers of Sky"
+names = ["mysterydungeonexplorersofsky", "explorersofsky", "mysterydungeonexplorersoftime", "mysterydungeonexplorersofdarkness", "explorersoftime", "explorersofdarkness"]
+kind = "original"
+system = "NDS"
+base = ""
+region = "The creature world"
+author = ""
+version = ""
+status = "Complete"
+difficulty = "Vanilla"
+creatures = "Realmon"
+starters = "Pick by a personality quiz"
+tags = ["Original", "Spin-off", "Long"]
+synopsis = "The best loved dungeon crawler. You wake up as a creature with no memory, join an exploration guild with a timid partner and uncover why time itself is breaking down. Its story is a fan favourite."
+sources = ["https://bulbapedia.bulbagarden.net/wiki/Pok%C3%A9mon_Mystery_Dungeon:_Explorers_of_Sky"]
+checked = "2026-12-13"
+
+[[game]]
+id = "md_red_rescue"
+title = "Mystery Dungeon: Red Rescue Team"
+names = ["mysterydungeonredrescueteam", "redrescueteam", "mysterydungeonbluerescueteam"]
+kind = "original"
+system = "GBA"
+base = ""
+region = "The creature world"
+author = ""
+version = ""
+status = "Complete"
+difficulty = "Vanilla"
+creatures = "Realmon"
+starters = "Pick by a personality quiz"
+tags = ["Original", "Spin-off"]
+synopsis = "The first dungeon crawler. A human wakes up as a creature, starts a rescue team with a new friend and works out why disasters keep striking the world."
+sources = ["https://bulbapedia.bulbagarden.net/wiki/Pok%C3%A9mon_Mystery_Dungeon:_Red_Rescue_Team_and_Blue_Rescue_Team"]
+checked = "2026-12-13"
+
+[[game]]
+id = "sun_moon"
+title = "Sun and Moon"
+names = ["sun", "moon", "sunversion", "moonversion"]
+kind = "original"
+system = "3DS"
+base = ""
+region = "Alola"
+author = ""
+version = ""
+status = "Complete"
+difficulty = "Vanilla"
+creatures = "Realmon"
+starters = "Grass, Fire or Water"
+tags = ["Original"]
+synopsis = "An island region where trials replace gyms. You travel four islands, meet creatures from another world and help a quiet girl with a secret, in the series' first region modelled on Hawaii."
+sources = ["https://bulbapedia.bulbagarden.net/wiki/Pok%C3%A9mon_Sun_and_Moon"]
+checked = "2026-12-13"

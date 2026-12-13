@@ -697,6 +697,7 @@ class LibraryActivity : ComponentActivity() {
                     agoText(played[rom] ?: 0L).let { if (it.isEmpty()) "" else "Played $it" },
                     "${games[i].console} $kind",
                     info?.region.orEmpty(),
+                    info?.author?.takeIf { it.isNotEmpty() }?.let { "by $it" }.orEmpty(),
                 ).filter { it.isNotEmpty() }.joinToString(" · ")
                 com.pokedaisy.app.companion.ui.look.HomeHero(
                     game = i, meta = meta, about = info?.synopsis.orEmpty(), where = "", progress = null,
