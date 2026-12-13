@@ -2084,6 +2084,41 @@ The first start of a game takes a little longer, and the first minutes can
 stutter now and then while its pictures are prepared for your graphics card.
 That goes away as you play.
 
+## Playing a game in FullDex
+
+[FullDex](https://github.com/mamesj/fulldex) by mamesj is a separate free program that plays DS, GBA and six 3DS
+games on one wide screen. Its 3DS games (X, Y, Omega Ruby, Alpha Sapphire, Ultra Sun and Ultra Moon) are built into
+native code from your dump, so they run at 60 fps. You can start a game in FullDex straight from your Ropeaway game
+list. Ropeaway doesn't come with FullDex: download it from FullDex's own releases page and unzip it anywhere.
+
+To set it up for a game:
+
+1. Select the game and press `X` for its `OPTIONS`, then `PLAYER`.
+2. Pick `FULLDEX FOLDER` and choose the folder you unzipped FullDex into (it has `Pokemon Fulldex.exe` in it).
+3. Pick `FULLDEX`. From now on `PLAY` starts this game in FullDex. Pick `ROPEAWAY` to play it here again.
+
+`PLAYER` only shows for games FullDex plays: its DS games and their hacks, every GBA game, and the six 3DS games
+above from a decrypted `.3ds` or `.cci` dump. For the 3DS games, use the full FullDex download, which has a `3ds`
+folder beside the program.
+
+What happens when you press `PLAY`:
+
+- Ropeaway backs up your save, then copies it into FullDex's `saves` folder under FullDex's own name for that game.
+  If FullDex already has a newer save of its own (you played it in FullDex by itself), that one is left in place.
+- FullDex starts with the game, and Ropeaway waits in the background. The first time you play a 3DS game, FullDex
+  builds it from your dump, which takes 5 to 15 minutes.
+- When you quit FullDex, Ropeaway comes back. If FullDex saved, your old save is backed up and FullDex's save becomes
+  this game's save. Backups go in `DATA\fulldex\backups`, the newest 10 of each.
+- If your save changed in Ropeaway while FullDex was running, neither save is replaced. FullDex's is kept in the
+  backups folder so you can choose.
+
+For a hack or a GBA game, FullDex picks its own save name, so the first time Ropeaway only takes the save back and
+remembers the name for next time.
+
+While a game plays in FullDex, you get FullDex's own companion and menus, not Ropeaway's wings, cards or hotkeys.
+Some decrypted dumps are missing a flag that FullDex needs, and FullDex sets it by changing one byte in the file.
+Ropeaway asks you first when a dump is like that.
+
 ## When something goes wrong
 
 Started from a command prompt, the program prints what it's doing there.

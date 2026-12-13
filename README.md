@@ -487,6 +487,9 @@ Every change, one line each (a pull request that changes what the fork adds upda
 <details>
 <summary>The full list</summary>
 
+- **`PLAYER: FULLDEX`** (desktop): a game's `OPTIONS` > `PLAYER` starts it in your own copy of
+  [FullDex](https://github.com/mamesj/fulldex) (native 3DS at 60 fps, its own one screen) instead of in Ropeaway. The
+  save is handed over before and taken back after, backed up both ways; FullDex is never bundled.
 - **`WHERE WAS I?` on Android**, as on the desktop: `SETTINGS` > `APP` > `RECAP ON START` (on at first) shows a card
   over the game after a break of an hour or more: place, play time, badges, party and the next boss.
 - **`WILD PIN` on Android** (`SETTINGS` > `GAMEPLAY`, English FireRed rev 1, LeafGreen, Emerald, Monomyth v1.0 /
