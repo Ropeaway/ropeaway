@@ -27,6 +27,8 @@ enum class Renderer { OpenGL, Software };
 
 struct Options {
   std::filesystem::path userDir;  // Azahar's user folder: its emulated SD card and NAND, config, shader caches
+  // The emulated SD card when it isn't userDir/sdmc (SAVES BESIDE GAMES: the 3DS games' folder's sdmc, Azahar's tree).
+  std::filesystem::path sdmcDir;
   Renderer renderer = Renderer::OpenGL;
   int resolution = 1;  // 1 = the 3DS's own; OpenGL only
 };

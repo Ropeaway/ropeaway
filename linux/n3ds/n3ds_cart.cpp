@@ -185,6 +185,29 @@ bool prepare_save(const fs::path& user, const fs::path& backupsDir, uint64_t id,
   return backup(backupsDir, id, files, stamp, err);
 }
 
+bool move_save_beside(const fs::path& from, const fs::path& to, uint64_t id, std::string& err) {
+  const auto have = files_in(save_folder(to, id)), old = files_in(save_folder(from, id));
+  if (!have.empty() || old.empty()) return true;
+  std::vector<std::pair<fs::path, fs::path>> copies;  // source, destination
+  for (const auto& f : old) copies.push_back({f, save_folder(to, id) / f.filename()});
+  std::error_code ec;
+  if (fs::is_regular_file(save_metadata(from, id), ec) && !fs::exists(save_metadata(to, id), ec))
+    copies.push_back({save_metadata(from, id), save_metadata(to, id)});
+  fs::create_directories(save_folder(to, id), ec);
+  std::vector<fs::path> made;
+  for (const auto& [src, dst] : copies) {
+    const auto bytes = read_all(src);
+    if (!write_all(dst, bytes.data(), bytes.size()) || read_all(dst) != bytes) {
+      for (const auto& m : made) fs::remove(m, ec);
+      fs::remove(dst, ec);
+      err = "Can't copy the 3DS save beside the game";
+      return false;
+    }
+    made.push_back(dst);
+  }
+  return true;
+}
+
 bool load_save(const fs::path& user, const fs::path& backupsDir, uint64_t id, const std::vector<uint8_t>& main,
                std::string& err, const std::string& stamp) {
   const uint32_t size = main_size(id);

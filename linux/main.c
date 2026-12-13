@@ -4694,6 +4694,7 @@ extern int pd_n3ds_xbox_layout, pd_n3ds_wing_room;
 extern unsigned (*pd_n3ds_host_actions)(void);
 extern bool (*pd_n3ds_docked)(void);
 extern int pd_n3ds_ff_speed, pd_n3ds_shader, pd_n3ds_colors;
+extern bool pd_n3ds_saves_beside; // SAVES BESIDE GAMES: the 3DS game's SD card in its own folder
 extern char pd_n3ds_preset[200];
 static bool n3ds_running(void) { return running != 0; }
 #endif
@@ -6869,6 +6870,8 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
       pd_n3ds_ff_speed = st.ffSpeed; // FF SPEED
       pd_n3ds_shader = st.shader;    // SHADER, COLORS and PRESET (a game's own LOOK wins)
       pd_n3ds_colors = st.colors;
+      // SAVES BESIDE GAMES: a 3DS game in one of the player's folders keeps <folder>/sdmc, the tree Azahar uses there.
+      pd_n3ds_saves_beside = st.savesBeside && rom_in_added_folder(root, path);
       snprintf(pd_n3ds_preset, sizeof pd_n3ds_preset, "%s", st.shaderPreset);
     }
     pd_look_picture = NULL;
@@ -14359,6 +14362,13 @@ static bool slots_live_for(const char *rom, const struct save_slots *s, struct s
   if (ext && rom_list_n3ds_file(file)) {
 #ifdef POCKET_N3DS
     char folder[1100], format[1100];
+    {
+      char ini[1100];
+      snprintf(ini, sizeof ini, "%s/settings.ini", root);
+      struct pd_settings st;
+      pd_settings_load(&st, ini);
+      pd_n3ds_saves_beside = st.savesBeside && rom_in_added_folder(root, rom);
+    }
     if (!pd_n3ds_save_paths(rom, root, folder, sizeof folder, format, sizeof format))
       return *why = "That doesn't read as a 3DS game", false;
     slots_live_file(l, folder);

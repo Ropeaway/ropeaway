@@ -202,6 +202,12 @@ class AzaharCore final : public Core {
     top = std::make_unique<PkWindow>(gl ? &glState : nullptr, false, TOP_W * res, TOP_H * res);
     bottom = std::make_unique<PkWindow>(gl ? &glState : nullptr, true, BOTTOM_W * res, BOTTOM_H * res);
     if (gl) top->MakeCurrent();
+    // The SD card for this game: set before every boot, as the card's archive reads it when the game loads.
+    {
+      std::string sd = utf8(options.sdmcDir.empty() ? options.userDir / "sdmc" : options.sdmcDir);
+      if (sd.empty() || (sd.back() != '/' && sd.back() != '\\')) sd += '/';
+      FileUtil::UpdateUserPath(FileUtil::UserPath::SDMCDir, sd);
+    }
     FileUtil::SetCurrentRomPath(path);
     Frontend::RegisterDefaultApplets(system);
     system.ApplySettings();

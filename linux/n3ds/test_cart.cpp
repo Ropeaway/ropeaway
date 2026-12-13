@@ -103,6 +103,18 @@ int main() {
   // Into a game never played: its folder and format file are made.
   assert(load_save(user, backups, POKEMON_SUN_USA, std::vector<uint8_t>(0x6BE00, 5), err, "20261204-030000"));
   assert(fs::exists(save_metadata(user, POKEMON_SUN_USA)) && fs::file_size(save_folder(user, POKEMON_SUN_USA) / "main") == 0x6BE00);
+  // SAVES BESIDE GAMES: DATA/n3ds's save copied to the games' folder once, format file too; the old one stays.
+  const fs::path games = dir / "games";
+  assert(move_save_beside(user, games, POKEMON_X_USA, err));
+  assert(read(save_folder(games, POKEMON_X_USA) / "main") == read(folder / "main"));
+  assert(read(save_metadata(games, POKEMON_X_USA)) == read(save_metadata(user, POKEMON_X_USA)));
+  assert(fs::exists(folder / "main"));
+  // A save already beside the game wins: nothing copied over it.
+  write(folder / "main", std::vector<uint8_t>(0x65600, 42));
+  assert(move_save_beside(user, games, POKEMON_X_USA, err));
+  assert(read(save_folder(games, POKEMON_X_USA) / "main") == std::vector<uint8_t>(0x65600, 99));
+  // No save in DATA: nothing made beside the game.
+  assert(move_save_beside(user, games, POKEMON_Y_USA, err) && !fs::exists(save_folder(games, POKEMON_Y_USA)));
   fs::remove_all(dir);
   std::puts("n3ds cart: ok");
   return 0;

@@ -642,7 +642,8 @@ instead, the way RetroArch and the Android app keep them: `My Game.gba` saves as
 a save in `DATA\saves`, a copy of it is put beside the game first; the one in
 `DATA\saves` is left as it was. To keep those saves in `DATA\saves` too, turn
 off `SAVES BESIDE GAMES` in the companion's `SETTINGS`. DS games always keep
-their save beside the game.
+their save beside the game. 3DS games follow the setting too, in their own way:
+see the 3DS section below.
 
 Each time a game starts, its save is first copied to a `pokedaisy-backups`
 folder next to it (`DATA\saves\pokedaisy-backups` unless the save sits beside
@@ -697,7 +698,7 @@ wrong the save you had is put back.
 
 - **GBA, Game Boy and DS games**: the battery save (beside the game and in
   `DATA\saves`) and the game's states.
-- **3DS games**: the game's whole save folder under `DATA\n3ds`.
+- **3DS games**: the game's whole save folder, in its SD card (beside the game or under `DATA\n3ds`).
 - **PC fan games**: the game's `Game.rxdata` and its other save files
   (`Game_2.rxdata`, autosaves), in the game's folder (where Ropeaway has the
   game save) or wherever a game on its own player keeps them. Play the game once
@@ -2023,8 +2024,25 @@ your `FF SPEED`. `MUTE` silences the game.
 own look (`LOOK: THIS GAME`, set from a DS or GBA game with the same file name)
 wears it.
 
-A 3DS game keeps its save where the 3DS itself keeps it on its SD card, inside
-`DATA\n3ds\sdmc\Nintendo 3DS\...\title\00040000\<game>\data\00000001\main`:
+A 3DS game keeps its save where the 3DS itself keeps it on its SD card. For a
+game in one of your own game folders, with `SAVES BESIDE GAMES` on (the
+default), that SD card is a `sdmc` folder in the game's folder, the same one
+Azahar makes when you pick that folder as its user folder (Azahar on Android
+asks for one when it first starts). So if you sync your 3DS games folder
+between devices, Ropeaway on Windows and Azahar on your phone or tablet share
+every save. The save is in
+`<your 3DS folder>\sdmc\Nintendo 3DS\...\title\00040000\<game>\data\00000001\main`,
+with a small `00000001.metadata` file beside the `00000001` folder that the
+game needs. The first time a game starts this way, a save it has only in
+`DATA\n3ds` is copied over; the old one is left as it was.
+
+With `SAVES BESIDE GAMES` off, or for a game in `DATA\roms`, the SD card is
+`DATA\n3ds\sdmc`. Either way, the save is copied to `DATA\n3ds\backups`
+before each start (the newest ten kept), and that folder never leaves your
+computer. Play a game on one device at a time, and let your sync tool finish
+before you pick up the other one.
+
+The `<game>` folder for each game:
 
 | Game | `<game>` |
 | --- | --- |

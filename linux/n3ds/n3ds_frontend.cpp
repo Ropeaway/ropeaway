@@ -55,6 +55,9 @@ int pd_n3ds_xbox_layout = 0;
 int pd_n3ds_wing_room = DS_WING_ROOM_AUTO;  // WING ROOM (the host's SCREEN setting): TOUCH IN WING's top screen size
 int pd_n3ds_ff_speed = 300;
 int pd_n3ds_shader = 0, pd_n3ds_colors = 0;
+// SAVES BESIDE GAMES for a 3DS game in one of the player's own folders (set by the host before each call): its SD card
+// is that folder's sdmc, the tree Azahar keeps in its user folder, so one synced games folder carries every save.
+bool pd_n3ds_saves_beside = false;
 char pd_n3ds_preset[200] = "";
 }
 
@@ -277,17 +280,25 @@ extern "C" int pd_n3ds_run(const char* rom, const char* root, int limit, const c
     return 1;
   }
   const fs::path user = data / "n3ds", backups = user / "backups";
+  // Where the save lives: DATA/n3ds/sdmc, or with SAVES BESIDE GAMES <the game's folder>/sdmc (save_folder adds sdmc).
+  const fs::path saveRoot = pd_n3ds_saves_beside ? romPath.parent_path() : user;
   std::error_code ec;
   fs::create_directories(user, ec);
+  fs::create_directories(saveRoot / "sdmc", ec);
   std::string err;
-  if (header.cart && !n3ds::prepare_save(user, backups, header.titleId, err, stamp_now())) {
+  if (header.cart && saveRoot != user && !n3ds::move_save_beside(user, saveRoot, header.titleId, err)) {
     std::fprintf(stderr, "3DS: %s\n", err.c_str());
     return 1;
   }
-  std::fprintf(stderr, "3DS save: %s\n", n3ds::utf8(n3ds::save_folder(user, header.titleId)).c_str());
+  if (header.cart && !n3ds::prepare_save(saveRoot, backups, header.titleId, err, stamp_now())) {
+    std::fprintf(stderr, "3DS: %s\n", err.c_str());
+    return 1;
+  }
+  std::fprintf(stderr, "3DS save: %s\n", n3ds::utf8(n3ds::save_folder(saveRoot, header.titleId)).c_str());
 
   n3ds::Options options;
   options.userDir = user;
+  options.sdmcDir = saveRoot / "sdmc";
   const char* wanted = std::getenv("POCKET_N3DS_RENDERER");
   options.renderer = wanted && !std::strcmp(wanted, "software") ? n3ds::Renderer::Software : n3ds::Renderer::OpenGL;
   if (const char* res = std::getenv("POCKET_N3DS_RESOLUTION")) options.resolution = std::atoi(res);
@@ -827,12 +838,12 @@ extern "C" int pd_n3ds_run(const char* rom, const char* root, int limit, const c
   return 0;
 }
 
-// SAVE SLOTS (save_slots.h): the cart's save folder under DATA/n3ds and its format file, which a slot keeps whole.
+// SAVE SLOTS (save_slots.h): the cart's save folder (DATA/n3ds, or beside the game) and its format file, which a slot keeps whole.
 extern "C" bool pd_n3ds_save_paths(const char* rom, const char* root, char* folder, size_t folderSize, char* format,
                                    size_t formatSize) {
   const n3ds::Header header = n3ds::header_of(fs::u8path(rom));
   if (!header.cart) return false;
-  const fs::path user = fs::u8path(root) / "n3ds";
+  const fs::path user = pd_n3ds_saves_beside ? fs::u8path(rom).parent_path() : fs::u8path(root) / "n3ds";
   std::snprintf(folder, folderSize, "%s", n3ds::utf8(n3ds::save_folder(user, header.titleId)).c_str());
   std::snprintf(format, formatSize, "%s", n3ds::utf8(n3ds::save_metadata(user, header.titleId)).c_str());
   return true;

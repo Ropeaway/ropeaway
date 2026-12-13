@@ -67,6 +67,11 @@ uint32_t main_size(uint64_t titleId);
 // that differ are kept). False with the reason in err when the game mustn't boot.
 bool prepare_save(const std::filesystem::path& userDir, const std::filesystem::path& backupsDir, uint64_t titleId,
                   std::string& err, const std::string& stamp);
+// SAVES BESIDE GAMES: a save the game has only at FROM (DATA/n3ds) is copied to TO (the games' folder) the first time,
+// byte-checked, its format file with it; FROM is left as it was. Nothing happens when TO has a save already or FROM has
+// none. False with the reason in err (and nothing left half-copied at TO) when the copy failed.
+bool move_save_beside(const std::filesystem::path& from, const std::filesystem::path& to, uint64_t titleId,
+                      std::string& err);
 // LOAD SAVE: another emulator's or a console's "main" becomes the game's save (checked by size, the current one
 // backed up, the format written, replaced in one rename).
 bool load_save(const std::filesystem::path& userDir, const std::filesystem::path& backupsDir, uint64_t titleId,
