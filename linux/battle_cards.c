@@ -137,13 +137,17 @@ void battle_cards_draw(struct ukit *u, const struct uk_look *l, int sw, int sh, 
 
 static float card_em(int sw, int sh) { return sw / 50.f < sh / 31.f ? sw / 50.f : sh / 31.f; }
 
-int battle_cards_band_room(int sw, int sh, struct view_rect game) {
+int battle_cards_band_room(int sw, int sh, struct view_rect game, const struct battle_card_info *in) {
   struct battle_cards_place p;
   battle_cards_place(sw, sh, game, false, &p);
   if (p.side)
     return 0;
-  float em = card_em(sw, sh);
-  return (int)(BAND_CARD_EM * em + 1.6f * em);
+  // The em the card will have: as battle_cards_place_ds scales it to the band (ONE SCREEN's 52 DS px under GAME), so
+  // the strip's buttons only give up the room the card really takes.
+  float em = card_em(sw, sh), h = battle_cards_foe_em(in, false), room = 52.f * (float)game.h / 192.f * 0.86f;
+  if (h * em > room)
+    em = room / h;
+  return (int)(BAND_CARD_EM * em + 1.3f * em);
 }
 
 void battle_cards_place_ds(int sw, int sh, struct view_rect game, struct view_rect band,
@@ -199,8 +203,9 @@ void battle_cards_move_tag(struct ukit *u, const struct uk_look *l, float em, fl
   float tw = uk_text_width(u, l->face, true, 0.66f * em, word) + 0.66f * em * 1.1f;
   bool strong = pct >= 200;
   // Riding the button's top edge, so it never touches a two-word name in the middle.
-  uk_tag(u, l, em, x + w - tw - 0.25f * em, y - 0.45f * em, word, strong ? l->accent : l->card,
-         strong ? l->onAccent : l->muted);
+  // Strong in the accent; Weak and No effect dark on light, so they read as plainly as Strong does.
+  uk_tag(u, l, em, x + w - tw - 0.25f * em, y - 0.45f * em, word, strong ? l->accent : l->ink,
+         strong ? l->onAccent : l->card);
 }
 
 void battle_cards_fill_source(const struct pd_snapshot *s, const struct pd_battle_source *src,

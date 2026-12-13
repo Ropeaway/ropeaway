@@ -59,7 +59,7 @@ struct battle_cards_ds {
   bool inBand; // the foe's card sits in the band
 };
 /* The room to keep clear at the band's left end for the foe's card on an SW x SH screen (0: none, SIDE has the bars). */
-int battle_cards_band_room(int sw, int sh, struct view_rect game);
+int battle_cards_band_room(int sw, int sh, struct view_rect game, const struct battle_card_info *in);
 void battle_cards_place_ds(int sw, int sh, struct view_rect game, struct view_rect band,
                            const struct battle_card_info *info, struct battle_cards_ds *out);
 void battle_cards_draw_ds(struct ukit *u, const struct uk_look *l, int sw, int sh, struct view_rect game,

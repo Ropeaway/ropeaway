@@ -1681,7 +1681,7 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
         layGame=stripGame;
         DsBox band;
         // FULL SCREEN: the row leaves the band's left end to the foe's card (none when the side bars have room for it).
-        const int keep=cardsWanted && cardInfo.foe[0]?battle_cards_band_room(ow,oh,cardGame()):0;
+        const int keep=cardsWanted && cardInfo.foe[0]?battle_cards_band_room(ow,oh,cardGame(),&cardInfo):0;
         if(stripGame->screens[stripScreen].place)lay=ds_pieces_overlay(*stripGame,stripScreen,place.top,ow);  // over the top screen
         else lay=ds_pieces_strip(*stripGame,stripScreen,place.top,ow,band,keep);                              // along its foot
         if(lay.shown()){place.pieces=true;place.strip=true;place.band=band;}

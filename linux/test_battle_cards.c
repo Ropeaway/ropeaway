@@ -98,7 +98,7 @@ int main(void) {
     struct view_rect band = {0, g.y + g.h - bh, W, bh};
     struct battle_cards_ds d;
     battle_cards_place_ds(W, H, g, band, &in, &d);
-    int keep = battle_cards_band_room(W, H, g);
+    int keep = battle_cards_band_room(W, H, g, &in);
     assert(d.show[0]);
     if (d.p.side) {
       assert(keep == 0 && d.show[1] && !d.inBand);
