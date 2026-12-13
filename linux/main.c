@@ -4774,6 +4774,10 @@ static unsigned long long ds_host_actions(void) {
   hostActions = 0;
   return bits;
 }
+#ifdef POCKET_N3DS
+// The 3DS frontend reads a 32-bit mask (its actions are bits 0..30); the DS-only actions above that don't apply there.
+static unsigned n3ds_host_actions(void) { return (unsigned)ds_host_actions(); }
+#endif
 #endif
 /* RUMBLE (settings.rumble): every open pad buzzes as a battle starts, harder for a shiny foe, and along with a rumble
  * cartridge (mGBA's mPERIPH_RUMBLE). POCKET_RUMBLE_LOG prints each one (headless checks: no pad there). */
@@ -6876,7 +6880,7 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
     if (audio) { SDL_CloseAudioDevice(audio); audio = 0; }
     pd_n3ds_device_event = controller_device_event;
     pd_n3ds_host_event = ds_host_event; // HOTKEYS as a DS game has them (L2 / R2 / L3 / R3 and the extra buttons)
-    pd_n3ds_host_actions = ds_host_actions;
+    pd_n3ds_host_actions = n3ds_host_actions;
     pd_n3ds_xbox_layout = buttonLayout == PD_LAYOUT_XBOX;
     pd_n3ds_present = timed_present;
     pd_n3ds_point = pd_host_point;

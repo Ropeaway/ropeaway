@@ -311,8 +311,10 @@ after it starts is followed too).
 | Itinerant | `PARTLY` | Party, place |
 | Phoenix Rising | `PLAY ONLY` | Its own player, drawn whole full screen; xBRZ from its real pixels, the left stick moves you, zoom with the right stick, clock and play time beside it |
 
-A game in a folder whose name has an accented letter in it plays too: Ropeaway gives the game a plain path to its folder (a Windows junction
-in `DATA\pc\links`) without moving anything.
+A game in a folder whose name has an accented letter in it plays too, and so does a game when Ropeaway's own data
+folder has one (a Windows user name like José): Ropeaway gives the game plain paths to its folder and to its own
+scripts (the folder's short name, or a Windows junction in `DATA\pc\links`, or in `C:\ProgramData\Ropeaway\links`
+when the data folder isn't plain) without moving anything.
 
 ## On Android (beta)
 
