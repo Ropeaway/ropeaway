@@ -2117,6 +2117,12 @@ fun main(args: Array<String>) {
         Shot("rope-sheet-night-1280x800", 1280, 800, 1.5f, ropeSheet(com.pokedaisy.app.companion.ui.look.RopeLook.NIGHT)),
         Shot("rope-sheet-ask", 1920, 1080, 2f, ropeSheet(com.pokedaisy.app.companion.ui.look.RopeLook.STICKER, "Back to your games? Save in the game first.")),
         Shot("rope-sheet-phone", 2400, 1080, 2.625f, ropeSheet(com.pokedaisy.app.companion.ui.look.RopeLook.STICKER)),
+        // COMPANION VIEW > FULL SCREEN's battle cards: 16:9, 16:10, a phone sideways, BATTLE BUTTONS up (foe card alone).
+        Shot("rope-battle-cards-sticker-1920x1080", 1920, 1080, 2f, ropeBattleCards(com.pokedaisy.app.companion.ui.look.RopeLook.STICKER)),
+        Shot("rope-battle-cards-handheld-1920x1200", 1920, 1200, 2f, ropeBattleCards(com.pokedaisy.app.companion.ui.look.RopeLook.HANDHELD)),
+        Shot("rope-battle-cards-night-1280x800", 1280, 800, 1.5f, ropeBattleCards(com.pokedaisy.app.companion.ui.look.RopeLook.NIGHT)),
+        Shot("rope-battle-cards-phone", 2400, 1080, 2.625f, ropeBattleCards(com.pokedaisy.app.companion.ui.look.RopeLook.STICKER)),
+        Shot("rope-battle-cards-buttons", 1920, 1080, 2f, ropeBattleCards(com.pokedaisy.app.companion.ui.look.RopeLook.STICKER, buttons = true)),
         // Ropeaway HOME in each look: 16:9 and 16:10 like the desktop, the tablet upright, a phone.
         *com.pokedaisy.app.companion.ui.look.RopeLook.values().flatMap { l ->
             val n = l.name.lowercase()
