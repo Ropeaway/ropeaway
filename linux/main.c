@@ -11157,6 +11157,9 @@ static void customize_screen(void) {
     selected = -1;
     int shown = -1, pick = -1;
     bool back = false, seeBefore = false;
+    // In the new looks (inside SETTINGS or GET STARTED) the page draws on the kit, Y's job on its foot.
+    struct pd_menu *wasMenu = kitMenu;
+    const char *wasFoot = kitFoot;
     while (running && pick < 0 && !back) {
       events();
       repeat_directions();
@@ -11186,11 +11189,20 @@ static void customize_screen(void) {
         shown = want;
       }
       m.keys = seeBefore ? "A NEXT   B BACK   Y SEE AFTER" : "A NEXT   B BACK   Y SEE BEFORE";
-      companion_canvas();
-      pd_menu_draw(&m, &canvas);
-      if (menu_frame())
+      if ((settingsDepth > 0 || setupDepth > 0) && kit_menu_on()) {
+        kitMenu = &m;
+        kitFoot = seeBefore ? "A Next · B Back · Y See after" : "A Next · B Back · Y See before";
+      } else {
+        kitMenu = NULL;
+        companion_canvas();
+        pd_menu_draw(&m, &canvas);
+      }
+      if (menu_frame()) {
+        kitMenu = wasMenu, kitFoot = wasFoot;
         return;
+      }
     }
+    kitMenu = wasMenu, kitFoot = wasFoot;
     if (!running)
       return;
     if (back) {
