@@ -1,0 +1,30 @@
+# The owner's repository rules (scripts/repo-rules.sh): every commit authored by Tanjid Islam, no co-author or tool
+# trailers, branches named tanjid/<type>/<short-name>. Runs on every PR in a few seconds; make "rules" a required check.
+name: Repo rules
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited]
+permissions:
+  contents: read
+concurrency:
+  group: repo-rules-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  rules:
+    if: github.event.pull_request.user.type != 'Bot'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+      - name: Branch name
+        env:
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+        run: scripts/repo-rules.sh branch "$HEAD_REF"
+      - name: Commit authors and trailers
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: scripts/repo-rules.sh commits "$BASE_SHA..$HEAD_SHA"

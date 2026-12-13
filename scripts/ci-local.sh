@@ -35,7 +35,9 @@ need() { command -v "$1" >/dev/null || { echo "ci-local: '$1' is missing, so the
 tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT
 jobs="$(nproc 2>/dev/null || echo 2)"
 
-run_quick() {   # ci.yml app: translations + generated game data
+run_quick() {   # ci.yml app: translations + generated game data; repo-rules.yml
+  scripts/repo-rules.sh branch "$(git rev-parse --abbrev-ref HEAD)"
+  scripts/repo-rules.sh commits "$(git merge-base origin/main HEAD)..HEAD"
   python3 scripts/check_translations.py
   python3 scripts/gen_gamedata.py --check
   python3 scripts/datapack.py check

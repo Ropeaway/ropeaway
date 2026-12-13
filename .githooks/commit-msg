@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+# Rejects AI or co-author trailers and commits not authored by the owner. See scripts/repo-rules.sh.
+root=$(git rev-parse --show-toplevel)
+"$root/scripts/repo-rules.sh" message "$1" && "$root/scripts/repo-rules.sh" ident
