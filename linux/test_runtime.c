@@ -584,7 +584,8 @@ static void test_hotkey_names(void) {
   }
   turboRate=15;held=0;
   assert(!strcmp(HOTKEY_ACTIONS[HA_RUN_TOGGLE],"RUN TOGGLE"));
-  assert(HA_QUICK_MENU==PD_HOTKEY_ACTIONS-1 && HA_QUICK_MENU<32); // hostActions is a bit each
+  assert(HA_HIDE_CARDS==PD_HOTKEY_ACTIONS-1 && HA_HIDE_CARDS<64); // hostActions is a bit each
+  assert(!strcmp(HOTKEY_ACTIONS[HA_HIDE_CARDS],"HIDE CARDS"));
   puts("PASS HOTKEYS: every action named");
 }
 // HOTKEYS' keys and combos over a GB / GBA game: SELECT + R saves a state and the game never sees either; SELECT
@@ -604,6 +605,15 @@ static void test_hotkey_combos(void) {
   e.cbutton.button=SDL_CONTROLLER_BUTTON_BACK;assert(SDL_PushEvent(&e)==1);events();
   assert(!(held&(1u<<SELECT)) && !hkTapBits); // the combo's: no tap
   hostActions=0;
+  // SELECT + L3: HIDE CARDS, and L3's own action (the QUICK MENU) doesn't go off as it's let go.
+  {unsigned char l3=hotkeyMap[PD_HOTKEY_L3];hotkeyMap[PD_HOTKEY_L3]=HA_QUICK_MENU;
+   e.type=SDL_CONTROLLERBUTTONDOWN;e.cbutton.button=SDL_CONTROLLER_BUTTON_BACK;assert(SDL_PushEvent(&e)==1);events();
+   e.cbutton.button=SDL_CONTROLLER_BUTTON_LEFTSTICK;assert(SDL_PushEvent(&e)==1);events();stick_hotkeys();
+   assert(hostActions&(1ull<<HA_HIDE_CARDS));
+   e.type=SDL_CONTROLLERBUTTONUP;assert(SDL_PushEvent(&e)==1);events();stick_hotkeys();
+   e.cbutton.button=SDL_CONTROLLER_BUTTON_BACK;assert(SDL_PushEvent(&e)==1);events();stick_hotkeys();
+   assert(!(hostActions&(1ull<<HA_QUICK_MENU)) && !(held&(1u<<SELECT)) && !hkTapBits);
+   hotkeyMap[PD_HOTKEY_L3]=l3;hostActions=0;}
   // SELECT alone: a tap.
   e.type=SDL_CONTROLLERBUTTONDOWN;assert(SDL_PushEvent(&e)==1);events();
   e.type=SDL_CONTROLLERBUTTONUP;assert(SDL_PushEvent(&e)==1);events();

@@ -676,6 +676,9 @@ Every change, one line each (a pull request that changes what the fork adds upda
   `STEP BACK` and `FULL SCREEN`: the game stays full screen in a battle and two cards in the look come up over its
   edges (or in the side bars when they're wide enough), the foe's (name, level, HP rope, kinds, a wild one's catch
   chance) and your moves' (`Strong`, `Weak` or `No effect` against it). `R3` puts them away for that battle.
+  DS games in `FULL SCREEN` play in `ONE SCREEN` with the foe's card at the battle strip's left end and `Strong` /
+  `Weak` tags on the strip's move buttons; `R3` peeks at the touch screen with a pointer the D-pad moves and A taps.
+  `HIDE CARDS` (`SELECT` + L3) puts every card away for a clean screen; L3's `QUICK MENU` opens in DS games too.
 - **FULL SCREEN** in Android's `COMPANION VIEW` (one screen, sideways): the companion as a window, and in a battle
   the look's foe card and moves card over the game's edges, as on the desktop host; a tap or `R3` puts them away,
   `HIDE CARDS` (`SELECT` + L3) every card. In a DS game the foe's card sits at the battle strip's left end.
