@@ -78,6 +78,9 @@ code, so each counts as Lidor's design and work too:
 - `PLAYER: FULLDEX` (`linux/fulldex.c`) starts the player's own [FullDex](https://github.com/mamesj/fulldex) by mamesj
   (GPL-3.0-or-later) as an outside player. Its lists of the games it plays and their save names, and its 3DS dump check,
   are rewritten from FullDex's `frontend/launcher.h`, `regional_profiles.h` and `n3ds.h`. Android's `PLAY IN FULLDEX` (`FullDexPlayer.kt`) uses the same lists. Nothing of FullDex is bundled.
+- `PLAYER: NATIVE 3DS` (`linux/native3ds.c`) builds and runs [Zakuro](https://github.com/fearkov/zakuro) and
+  [3dsrecomp](https://github.com/fearkov/3dsrecomp) by fearkov (MIT), from their pinned submodules, as outside
+  programs beside the host. FullDex's 3DS player is a build of the same approach (Pocket Native, a Zakuro fork).
 - The save editor's presets, legality check and stat tools.
 - The updater, the release pipeline and the Windows packaging.
 - 3DS games on the desktop (through Azahar, below).
