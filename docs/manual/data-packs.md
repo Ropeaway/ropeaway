@@ -3,7 +3,7 @@ title: Data packs
 summary: New ROM hacks start working without an app update, from a small signed file of game data the app downloads.
 section: help
 order: 9.5
-keywords: [data packs, data pack, game data, new hack, unknown rom, not supported, update, signed, signature, offline, download]
+keywords: [data packs, game info, data pack, game data, new hack, unknown rom, not supported, update, signed, signature, offline, download]
 ---
 
 Most new hacks don't need new code to work with the companion. They only need the app to know which ROM they are and where the game keeps your party in memory. `DATA PACKS` sends that game data to the app as a small file, so a hack can start working the day its data is added, without waiting for the next version of Ropeaway.
@@ -15,6 +15,8 @@ It works the same on Android, Windows and Linux.
 When you open a game the app doesn't know, it looks it up in the data pack by the ROM's fingerprint (its SHA-1). If the pack has it, the companion reads the game with the pack's data instead of saying `NOT SUPPORTED`. The game's name comes from the pack too.
 
 Anything the app already knows always wins. A data pack only fills gaps; it never changes how a supported game is read.
+
+A pack can also bring game info: the region, who made it and the few sentences Home's card shows about a game. That way a new hack gets its card filled in, and a wrong fact gets fixed, without waiting for an update. These words are the one thing a pack may change for a game the app already knows.
 
 When a game moves into the app itself, its entry in the pack stops being used. Some entries say which version of Ropeaway they need, and an older version skips them.
 

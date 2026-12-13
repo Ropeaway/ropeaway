@@ -30,7 +30,11 @@ object DataPacks {
         val androidKind: String,
     )
 
-    data class Pack(val serial: Long, val needs: String, val roms: List<Rom>, val skipped: Int)
+    /** GAME INFO for one game (gamedata/info/games.toml's fields): a new game, or a fix to a built-in entry's words.
+     * RopeGameInfo.find asks these before its built-in list. */
+    data class Info(val id: String, val fields: Map<String, String>, val names: List<String>, val tags: List<String>)
+
+    data class Pack(val serial: Long, val needs: String, val roms: List<Rom>, val skipped: Int, val infos: List<Info> = emptyList())
 
     /** The pack in use (null: none) and the app's version, set once at start ([load]). */
     @Volatile var active: Pack? = null
@@ -45,6 +49,18 @@ object DataPacks {
     private val SHA1 = Regex("[0-9a-f]{40}")
     private val NAME = Regex("[A-Za-z0-9_]{1,47}")
     private val VERSION = Regex("[0-9.]{1,15}")
+    private val PLAIN = Regex("[a-z0-9]{1,47}")
+    /** An info entry's text keys and their byte limits (3ds/core/pd_pack.h's struct pd_pack_info). */
+    private val INFO_SIZES = mapOf("title" to 96, "kind" to 16, "system" to 16, "base" to 64, "region" to 96,
+        "author" to 64, "version" to 32, "status" to 16, "difficulty" to 16, "creatures" to 16, "starters" to 96,
+        "synopsis" to 448)
+
+    /** The info entry for a plain name, when the pack this app runs suits its version. */
+    fun findInfo(plainName: String): Info? {
+        val p = active ?: return null
+        if (p.needs.isNotEmpty() && versionCmp(appVersion, p.needs) < 0) return null
+        return p.infos.firstOrNull { plainName in it.names }
+    }
 
     private fun number(s: String): Long? {
         val neg = s.startsWith("-")
@@ -67,6 +83,18 @@ object DataPacks {
         var skipped = 0
         var cur: MutableMap<String, Any>? = null
         var bad = false
+        val infos = ArrayList<Info>()
+        var info: MutableMap<String, String>? = null
+        var infoNames = ArrayList<String>()
+        var infoTags = ArrayList<String>()
+        var infoBad = false
+        fun finishInfo() {
+            val c = info ?: return
+            info = null
+            val ok = !infoBad && listOf("title", "region", "synopsis").all { !c[it].isNullOrEmpty() } && infoNames.isNotEmpty()
+            if (!ok || infos.any { it.id == c["id"] } || infos.size >= 256) skipped++
+            else infos += Info(c.getValue("id"), c.toMap(), infoNames.toList(), infoTags.toList())
+        }
         fun finish() {
             val c = cur ?: return
             cur = null
@@ -89,9 +117,30 @@ object DataPacks {
                 header = true
                 continue
             }
-            if (raw.length >= 512) { if (cur != null) bad = true; continue }
+            if (raw.toByteArray().size >= 512) { if (cur != null) bad = true; if (info != null) infoBad = true; continue }
+            if (key == "info") { // before the first rom, so apps that don't read info skip its lines
+                finish(); finishInfo()
+                info = mutableMapOf("id" to value)
+                infoNames = ArrayList(); infoTags = ArrayList()
+                infoBad = !NAME.matches(value)
+                continue
+            }
+            val inf = info
+            if (inf != null && key != "rom") {
+                when (key) {
+                    "names" -> for (n in value.split(Regex("[ \t]+")).filter { it.isNotEmpty() }) {
+                        if (infoNames.size >= 12 || !PLAIN.matches(n)) infoBad = true else infoNames += n
+                    }
+                    "tags" -> for (t in value.split(',').map { it.trim() }.filter { it.isNotEmpty() }) {
+                        if (infoTags.size >= 6 || t.toByteArray().size >= 24) infoBad = true else infoTags += t
+                    }
+                    in INFO_SIZES -> if (value.toByteArray().size >= INFO_SIZES.getValue(key)) infoBad = true else inf[key] = value
+                }
+                continue
+            }
             val c = cur
             if (key == "rom") {
+                finishInfo()
                 finish()
                 cur = mutableMapOf("sha1" to value, "sets" to ArrayList<Pair<String, Long>>())
                 bad = !SHA1.matches(value)
@@ -122,8 +171,9 @@ object DataPacks {
             }
         }
         finish()
+        finishInfo()
         if (!header || serial <= 0) return null
-        return Pack(serial, needs, roms, skipped)
+        return Pack(serial, needs, roms, skipped, infos)
     }
 
     /** a < b: negative, equal 0, a > b: positive, comparing "x.y.z" numerically; "" or "dev" (not a number) is newest. */

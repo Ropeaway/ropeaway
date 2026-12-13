@@ -22,6 +22,19 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "scripts"))
 
 FORMAT = 1
+
+
+def _info_tags():
+    """gen_game_info.py's TAGS (read, not imported: that script runs when imported)."""
+    import ast
+    src = open(os.path.join(ROOT, "scripts", "gen_game_info.py"), encoding="utf-8").read()
+    for node in ast.parse(src).body:
+        if isinstance(node, ast.Assign) and getattr(node.targets[0], "id", "") == "TAGS":
+            return ast.literal_eval(node.value)
+    return set()
+
+
+INFO_TAGS = _info_tags()
 FILE_MAX = 256 * 1024
 SHA1 = re.compile(r"[0-9a-f]{40}")
 NAME = re.compile(r"[A-Za-z0-9_]{1,47}")
@@ -62,6 +75,19 @@ def check(path):
     if header is None or lines[header].split() != ["ropeaway-datapack", str(FORMAT)]:
         fail(f"{path}: the first line must be 'ropeaway-datapack {FORMAT}'")
     roms, cur, problems = [], None, []
+    infos, info = [], None
+    INFO_SIZES = {"title": 96, "kind": 16, "system": 16, "base": 64, "region": 96, "author": 64, "version": 32,
+                  "status": 16, "difficulty": 16, "creatures": 16, "starters": 96, "synopsis": 448}
+
+    def done_info():
+        if info is None:
+            return
+        for k in ("title", "region", "synopsis", "names"):
+            if not info.get(k):
+                problems.append(f"{path}:{info['line']}: info {info['id']} has no {k}")
+        if info["id"] in (i["id"] for i in infos):
+            problems.append(f"{path}:{info['line']}: info {info['id']} twice")
+        infos.append(info)
 
     def done():
         if cur is None:
@@ -84,7 +110,34 @@ def check(path):
         where = f"{path}:{n}"
         if key == "serial":
             problems.append(f"{where}: no serial in the source: the signer adds it")
+        elif key == "info":
+            if roms or cur is not None:
+                problems.append(f"{where}: info entries go before the first rom (older apps read them as the rom's)")
+            done_info()
+            info = {"id": value, "line": n}
+            if not re.fullmatch(r"[a-z0-9_]{1,47}", value):
+                problems.append(f"{where}: info id '{value}' must be lower snake case")
+        elif info is not None and key != "rom":
+            if key == "names":
+                names = value.split()
+                if not names or len(names) > 12 or any(not re.fullmatch(r"[a-z0-9]{1,47}", x) for x in names):
+                    problems.append(f"{where}: 1 to 12 plain names (lower-case letters and digits)")
+                info["names"] = names
+            elif key == "tags":
+                tags = [t.strip() for t in value.split(",") if t.strip()]
+                if len(tags) > 6 or any(t not in INFO_TAGS for t in tags):
+                    problems.append(f"{where}: at most 6 tags, from scripts/gen_game_info.py's list")
+            elif key in INFO_SIZES:
+                if len(value.encode()) >= INFO_SIZES[key]:
+                    problems.append(f"{where}: {key} under {INFO_SIZES[key]} bytes")
+                if "\u2014" in value or "\u2013" in value:
+                    problems.append(f"{where}: no em or en dashes")
+                info[key] = value
+            else:
+                problems.append(f"{where}: '{key}' isn't an info key" + (" (needs would hide the whole pack from older apps)" if key == "needs" else ""))
         elif key == "rom":
+            done_info()
+            info = None
             done()
             cur = {"sha1": value, "line": n, "sets": []}
             if not SHA1.fullmatch(value):
@@ -117,12 +170,15 @@ def check(path):
             pass
         else:
             problems.append(f"{where}: unknown key '{key}'")
+    done_info()
     done()
+    if len(infos) > 256:
+        problems.append(f"{path}: more than 256 info entries")
     if len(roms) > 512:
         problems.append(f"{path}: more than 512 roms")
     if problems:
         fail("\n".join(problems))
-    print(f"datapack: {path} reads: {len(roms)} game(s)")
+    print(f"datapack: {path} reads: {len(roms)} game(s), {len(infos)} info entr{'y' if len(infos) == 1 else 'ies'}")
 
 
 def load_key(spec):
