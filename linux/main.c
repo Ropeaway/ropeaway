@@ -97,6 +97,7 @@
 #include "pocket_os.h"
 #include "save_edit.h"
 #include "save_slots.h"
+#include "save_import.h"
 #include "pd_card.h"
 #include "collection.h"
 #include "pc_game.h"
@@ -10212,6 +10213,7 @@ static bool get_started_in(void) {
  * DATA/ds-settings.ini) at once. Returns the rail item to open next (RAIL_GAMES), or -1 when the app closes;
  * *foldersChanged says the game list needs reading again. */
 static void trade_saves(const char *firstRom, const char *firstName);
+static void import_saves_screen(const char *rom, const char *gameName);
 static void collection(void);
 enum { PAGE_SET_HOME, PAGE_SET_DISPLAY, PAGE_SET_BUTTONS, PAGE_SET_HOTKEYS, PAGE_SET_BEZEL, PAGE_SET_LIST };
 /* LAYOUT's lists (SETTINGS > SCREEN > LAYOUT): the top bar, the bottom bar and the right wing. */
@@ -10277,6 +10279,7 @@ enum {
   ROW_DISPLAY,
   ROW_FOLDERS,
   ROW_PATCH,
+  ROW_IMPORT,
   ROW_TRADE,
   ROW_COLLECTION,
   ROW_LINK,
@@ -11417,6 +11420,7 @@ static int settings_page_in(bool *foldersChanged) {
       ROW(0, PD_MENU_GROUP "LIBRARY");
       ROW(ROW_FOLDERS, "GAME FOLDERS" PD_MENU_PAGE);
       ROW(ROW_PATCH, "PATCH A ROM" PD_MENU_PAGE);
+      ROW(ROW_IMPORT, "%sIMPORT SAVES" PD_MENU_PAGE, menu_new(PD_NEW_SAVE_IMPORT) ? PD_MENU_NEW : "");
       ROW(ROW_TRADE, "TRADE SAVES" PD_MENU_PAGE);
       ROW(ROW_COLLECTION, "%sCOLLECTION" PD_MENU_PAGE, collection_new() ? PD_MENU_NEW : "");
       ROW(ROW_BACKUP_KEEP, "SAVE BACKUPS\tKEEP %d", st.backupKeep);
@@ -11727,6 +11731,10 @@ static int settings_page_in(bool *foldersChanged) {
       save = false;
       break;
     }
+    case ROW_IMPORT:
+      import_saves_screen(NULL, NULL);
+      save = false;
+      break;
     case ROW_TRADE:
       trade_saves(NULL, NULL);
       save = false;
@@ -14654,6 +14662,517 @@ static bool slots_start_pick(const char *path, const char *gameName) {
   slotsChosen = false;
   return r > 0;
 }
+/* IMPORT SAVES (save_import.h): saves other emulators made, found where they keep them (RetroArch, EmuDeck, Azahar,
+ * Citra), in the game folders (Game.srm beside Game.gba) and in a folder the player picks, each matched to a game of
+ * the list by its file name (a 3DS save by its title); A brings one in, the game's own save backed up first. From
+ * SETTINGS > LIBRARY > IMPORT SAVES (every game) and a game's OPTIONS > IMPORT SAVE (that game, and PICK A FILE). */
+#define IMPORT_FOUND_MAX 600
+#define IMPORT_ROWS_MAX 200
+enum { IMPORT_NEW, IMPORT_NEWER, IMPORT_OLDER, IMPORT_SAME, IMPORT_BAD };
+struct import_row {
+  int found, game, state, result;
+  char fixed[160], info[48];
+};
+static const char *import_state_word(int s) {
+  static const char *const w[] = {"NEW", "NEWER", "OLDER", "SAME", "CAN'T USE"};
+  return w[s >= 0 && s <= IMPORT_BAD ? s : IMPORT_BAD];
+}
+/* Where an imported save goes: the save the game reads (editor_save_path); a DS game with none yet gets one beside
+ * it, where melonDS (the DS games' emulator in the releases) looks. */
+static void import_dest(const char *rom, char *out, size_t size) {
+  editor_save_path(rom, out, size);
+  if (si_system_of(rom) == SI_NDS && !pocket_exists(out)) {
+    const char *dot = strrchr(rom, '.');
+    snprintf(out, size, "%.*s.sav", (int)(dot - rom), rom);
+  }
+}
+/* PATH is one of the game's own saves (the one in play, or DATA/saves' old one): not another emulator's. */
+static bool import_is_own(const char *rom, const char *path) {
+  char own[1100];
+  import_dest(rom, own, sizeof own);
+  if (!strcmp(own, path))
+    return true;
+  snprintf(own, sizeof own, "%s/saves/%s", root, slots_file_of(rom));
+  size_t l = strlen(own);
+  return !strncmp(path, own, l) && (!strcmp(path + l, ".sav") || !path[l]);
+}
+static void import_find_add(struct si_found *found, int *n, const char *dir, const char *label, int depth) {
+  int before = *n;
+  *n = si_scan(dir, label, depth, found, IMPORT_FOUND_MAX, *n);
+  *n = si_scan_n3ds(dir, label, depth, found, IMPORT_FOUND_MAX, *n);
+  for (int i = before; i < *n; i++) // a folder looked in twice (a game folder inside another): once is enough
+    for (int j = 0; j < before; j++)
+      if (!strcmp(found[i].path, found[j].path)) {
+        found[i--] = found[--*n];
+        break;
+      }
+}
+/* Every save another emulator may have made: their folders, the game folders and the folders beside those named
+ * "saves" (EmuDeck's Emulation/roms + Emulation/saves), and EXTRA (a picked folder) when set. */
+static int import_find(struct si_found *found, const char *extra) {
+  int n = 0;
+  if (extra) {
+    import_find_add(found, &n, extra, "PICKED FOLDER", 4);
+    return n;
+  }
+  const char *home = getenv("HOME");
+#ifdef _WIN32
+  if (!home)
+    home = getenv("USERPROFILE");
+#endif
+  static struct si_place places[24];
+  int pn = si_places(places, 24, home, getenv("APPDATA"), getenv("LOCALAPPDATA"));
+  for (int i = 0; i < pn; i++)
+    import_find_add(found, &n, places[i].dir, places[i].label, places[i].depth);
+  static char folders[POCKET_FOLDERS_MAX + 1][POCKET_FOLDER_MAX];
+  int fn = rom_folders_read(root, folders + 1, POCKET_FOLDERS_MAX);
+  snprintf(folders[0], sizeof folders[0], "%s/roms", root);
+  for (int i = 0; i <= fn; i++) {
+    import_find_add(found, &n, folders[i], "GAME FOLDER", 3);
+    char up[POCKET_FOLDER_MAX], saves[POCKET_FOLDER_MAX + 16];
+    snprintf(up, sizeof up, "%s", folders[i]);
+    for (int k = 0; k < 2 && i > 0; k++) { // roms/gba -> roms -> Emulation: a saves folder there
+      rom_dir_up(up);
+      if (!*up)
+        break;
+      snprintf(saves, sizeof saves, "%s/saves", up);
+      if (pocket_is_dir(saves))
+        import_find_add(found, &n, saves, "SAVES FOLDER", 3);
+    }
+  }
+  return n;
+}
+/* The game of L a found save belongs to (-1: none); ONLY >= 0 looks at that game alone. */
+static int import_match(const struct si_found *f, const struct rom_list *l, int only, unsigned long long *n3dsIds) {
+  int best = -1, bestScore = 0;
+  for (int g = only >= 0 ? only : 0; g < (only >= 0 ? only + 1 : l->count); g++) {
+    int sys = si_system_of(l->paths[g]);
+    if (f->system == SI_N3DS) {
+      if (sys == SI_N3DS && n3dsIds[g] && n3dsIds[g] == f->titleId)
+        return g;
+      continue;
+    }
+    if (sys == SI_NONE || sys == SI_N3DS || (f->system == SI_NDS && sys != SI_NDS))
+      continue;
+    int score = si_name_score(f->path, l->paths[g]);
+    if (score > bestScore && !import_is_own(l->paths[g], f->path))
+      best = g, bestScore = score;
+  }
+  return bestScore >= 2 ? best : -1;
+}
+static unsigned char *import_read(const char *path, size_t *n) {
+  long long size = pocket_file_size(path);
+  if (size <= 0 || size > 40ll << 20)
+    return NULL;
+  FILE *f = fopen(path, "rb");
+  if (!f)
+    return NULL;
+  unsigned char *b = malloc((size_t)size);
+  *n = b ? fread(b, 1, (size_t)size, f) : 0;
+  fclose(f);
+  if (b && *n != (size_t)size) {
+    free(b);
+    return NULL;
+  }
+  return b;
+}
+/* A save's few words: "OK 12:34, 6 IN PARTY" for a Gen 3 save that reads, else its size. */
+static void import_info(const unsigned char *b, size_t n, char *out, size_t size) {
+  struct se_check k;
+  if (n >= 0x20000 && se_check_gen3(b, n, &k) == SE_CHECK_OK && k.hours >= 0) {
+    if (k.party >= 0)
+      snprintf(out, size, "OK %d:%02d, %d IN PARTY", k.hours, k.minutes, k.party);
+    else
+      snprintf(out, size, "OK %d:%02d", k.hours, k.minutes);
+  } else if (n >= 1024)
+    snprintf(out, size, "%zu KB", n / 1024);
+  else
+    snprintf(out, size, "%zu BYTES", n);
+}
+#ifdef POCKET_N3DS
+static bool import_n3ds_paths(const char *rom, char *folder, size_t fs, char *format, size_t ms) {
+  return pd_n3ds_save_paths(rom, root, folder, fs, format, ms);
+}
+#endif
+/* What R's save would be and how it compares with the game's own. */
+static void import_judge(struct import_row *r, const struct si_found *f, const char *rom) {
+  r->fixed[0] = r->info[0] = 0;
+  r->result = SI_OK;
+  if (f->system == SI_N3DS) {
+#ifdef POCKET_N3DS
+    char folder[1100], format[1100];
+    long long mine = 0;
+    if (import_n3ds_paths(rom, folder, sizeof folder, format, sizeof format) && pocket_is_dir(folder)) {
+      struct slot_live live;
+      slots_live_init(&live);
+      slots_live_file(&live, folder);
+      mine = slots_live_any(&live) ? slots_live_time(&live) : 0;
+    }
+    snprintf(r->info, sizeof r->info, "%lld KB", (f->size + 1023) / 1024);
+    r->state = !mine ? IMPORT_NEW : f->when > mine + 2 ? IMPORT_NEWER : IMPORT_OLDER;
+#else
+    (void)rom;
+    r->state = IMPORT_BAD;
+#endif
+    return;
+  }
+  char dest[1100];
+  import_dest(rom, dest, sizeof dest);
+  long long mine = pocket_exists(dest) ? pocket_file_size(dest) : -1;
+  size_t n = 0, outN = 0;
+  unsigned char *in = import_read(f->path, &n), *out = NULL;
+  if (!in) {
+    r->result = SI_UNREADABLE, r->state = IMPORT_BAD;
+    return;
+  }
+  int sys = si_system_of(rom);
+  r->result = si_convert(sys, in, n, sys == SI_NDS && mine > 0 ? (size_t)mine : 0, &out, &outN, r->fixed,
+                         sizeof r->fixed);
+  free(in);
+  if (r->result != SI_OK) {
+    r->state = IMPORT_BAD;
+    return;
+  }
+  import_info(out, outN, r->info, sizeof r->info);
+  if (mine <= 0)
+    r->state = IMPORT_NEW;
+  else {
+    size_t cn = 0;
+    unsigned char *cur = import_read(dest, &cn);
+    if (cur && cn == outN && !memcmp(cur, out, outN))
+      r->state = IMPORT_SAME;
+    else
+      r->state = f->when > pocket_file_time(dest) + 2 ? IMPORT_NEWER : IMPORT_OLDER;
+    free(cur);
+  }
+  free(out);
+}
+/* Writes F's save as ROM's: the save there backed up first (SAVE BACKUPS has it), written through a temporary file,
+ * read back and compared, then renamed into place; CONTINUE's resume state set aside so the game starts from it. */
+static bool import_one(const struct si_found *f, const char *rom, char *err, size_t errSize) {
+  time_t now = time(NULL);
+  if (f->system == SI_N3DS) {
+#ifdef POCKET_N3DS
+    char folder[1100], format[1100], kept[1300];
+    if (!import_n3ds_paths(rom, folder, sizeof folder, format, sizeof format))
+      return snprintf(err, errSize, "That doesn't read as a 3DS game."), false;
+    struct slot_live live;
+    slots_live_init(&live);
+    slots_live_file(&live, folder);
+    if (slots_live_any(&live)) { // the save there now, kept whole in DATA/backups/3ds-import/<title>-<time>
+      snprintf(kept, sizeof kept, "%s/backups/3ds-import", root);
+      pocket_mkdir(kept);
+      snprintf(kept + strlen(kept), sizeof kept - strlen(kept), "/%016llx-%lld", f->titleId, (long long)now);
+      if (!slots_copy_tree(folder, kept))
+        return snprintf(err, errSize, "Couldn't back up the save this game has. Nothing changed."), false;
+      if (!slots_remove_tree(folder))
+        return snprintf(err, errSize, "Couldn't clear the save this game has (a copy is in DATA/backups)."), false;
+    }
+    if (!slots_copy_tree(f->path, folder))
+      return snprintf(err, errSize, "Couldn't copy that save in. The one you had is in DATA/backups/3ds-import."),
+             false;
+    char theirs[1200];
+    snprintf(theirs, sizeof theirs, "%s.metadata", f->path);
+    if (pocket_exists(theirs) && !pocket_is_dir(theirs))
+      slots_copy_tree(theirs, format); // its format file, so the game reads it as it is (else the game's own is used)
+    editor_set_aside(rom);
+    return true;
+#else
+    (void)rom, (void)now;
+    return snprintf(err, errSize, "This build has no 3DS games."), false;
+#endif
+  }
+  char dest[1100], tmp[1200];
+  import_dest(rom, dest, sizeof dest);
+  long long mine = pocket_exists(dest) ? pocket_file_size(dest) : -1;
+  size_t n = 0, outN = 0;
+  unsigned char *in = import_read(f->path, &n), *out = NULL;
+  if (!in)
+    return snprintf(err, errSize, "Couldn't read that file."), false;
+  int sys = si_system_of(rom);
+  char fixed[160];
+  int r = si_convert(sys, in, n, sys == SI_NDS && mine > 0 ? (size_t)mine : 0, &out, &outN, fixed, sizeof fixed);
+  free(in);
+  if (r != SI_OK)
+    return snprintf(err, errSize, "%s", si_result_text(r)), false;
+  bool ok = false;
+  if (mine >= 0 && !pocket_save_backup(dest, now)) {
+    snprintf(err, errSize, "Couldn't back up the save this game has, so nothing changed.");
+    goto done;
+  }
+  { // its folder (DATA/saves the first time)
+    char dir[1100];
+    snprintf(dir, sizeof dir, "%s", dest);
+    rom_dir_up(dir);
+    if (*dir)
+      pocket_mkdir(dir);
+  }
+  snprintf(tmp, sizeof tmp, "%s.import.tmp", dest);
+  FILE *w = fopen(tmp, "wb");
+  bool written = w && fwrite(out, 1, outN, w) == outN;
+  if (w && fclose(w))
+    written = false;
+  size_t back = 0;
+  unsigned char *check = written ? import_read(tmp, &back) : NULL;
+  if (!check || back != outN || memcmp(check, out, outN)) {
+    pocket_remove(tmp);
+    snprintf(err, errSize, "Couldn't write the save there. Nothing changed.");
+  } else if (!pocket_replace(tmp, dest)) {
+    pocket_remove(tmp);
+    snprintf(err, errSize, "Couldn't put the save in place. Nothing changed.");
+  } else {
+    editor_set_aside(rom);
+    fprintf(stderr, "pokedaisy: imported %s as %s (%s)\n", f->path, dest, *fixed ? fixed : "as it was");
+    ok = true;
+  }
+  free(check);
+done:
+  free(out);
+  return ok;
+}
+static char importHint[IMPORT_ROWS_MAX + 4][480];
+static const char *import_hint_for(int row) {
+  return row >= 0 && row < IMPORT_ROWS_MAX + 4 && importHint[row][0] ? importHint[row] : NULL;
+}
+static void import_draw_wait(const char *title) {
+  static const char *const wait[] = {"LOOKING FOR SAVES..."};
+  for (int i = 0; i < 2 && running; i++) { // two frames, so it's on screen while the folders are read
+    events();
+    companion_canvas();
+    struct pd_menu m;
+    pd_menu_init(&m, title, wait, 1);
+    pd_menu_draw(&m, &canvas);
+    if (menu_frame())
+      break;
+  }
+}
+/* IMPORT SAVES' screen. ROM: one game's (IMPORT SAVE in its OPTIONS), NULL for every game in the list. */
+static void import_saves_screen(const char *rom, const char *gameName) {
+  static struct si_found found[IMPORT_FOUND_MAX];
+  static struct import_row rows[IMPORT_ROWS_MAX];
+  static char text[IMPORT_ROWS_MAX + 4][200];
+  struct rom_list list = {0};
+  rom_list_load(&list, root, true);
+  int only = -1;
+  if (rom) {
+    for (int g = 0; g < list.count && only < 0; g++)
+      if (!strcmp(list.paths[g], rom))
+        only = g;
+    if (only < 0) { // a game the list doesn't hold (a folder no longer added): just it
+      rom_list_free(&list);
+      list = (struct rom_list){0};
+      char *p = strdup(rom), *lab = strdup(slots_file_of(rom)), *nm = strdup(gameName ? gameName : rom);
+      list.paths = calloc(1, sizeof *list.paths), list.labels = calloc(1, sizeof *list.labels),
+      list.names = calloc(1, sizeof *list.names), list.autoNames = calloc(1, sizeof *list.autoNames);
+      if (!p || !lab || !nm || !list.paths || !list.labels || !list.names || !list.autoNames) {
+        free(p), free(lab), free(nm);
+        rom_list_free(&list);
+        return;
+      }
+      list.paths[0] = p, list.labels[0] = lab, list.names[0] = nm, list.count = list.cap = 1;
+      only = 0;
+    }
+  }
+  unsigned long long *ids = calloc(list.count ? (size_t)list.count : 1, sizeof *ids);
+#ifdef POCKET_N3DS
+  for (int g = 0; ids && g < list.count; g++) {
+    char folder[1100], format[1100];
+    if ((only < 0 || g == only) && si_system_of(list.paths[g]) == SI_N3DS &&
+        import_n3ds_paths(list.paths[g], folder, sizeof folder, format, sizeof format))
+      si_n3ds_title(folder, &ids[g]);
+  }
+#endif
+  char title[160], extra[POCKET_FOLDER_MAX] = "";
+  if (rom)
+    snprintf(title, sizeof title, "IMPORT SAVE: %.100s", gameName ? gameName : slots_file_of(rom));
+  else
+    snprintf(title, sizeof title, "IMPORT SAVES");
+  int selected = 0;
+  bool rescan = true;
+  int fn = 0, rn = 0;
+  while (running && ids) {
+    if (rescan) {
+      import_draw_wait(title);
+      fn = import_find(found, *extra ? extra : NULL);
+      rn = 0;
+      for (int i = 0; i < fn && rn < IMPORT_ROWS_MAX; i++) {
+        int g = import_match(&found[i], &list, only, ids);
+        if (g < 0)
+          continue;
+        rows[rn].found = i, rows[rn].game = g;
+        import_judge(&rows[rn], &found[i], list.paths[g]);
+        rn++;
+      }
+      // Newest first; a game's best save on top of its others.
+      for (int i = 1; i < rn; i++)
+        for (int j = i; j > 0 && found[rows[j].found].when > found[rows[j - 1].found].when; j--) {
+          struct import_row t = rows[j];
+          rows[j] = rows[j - 1], rows[j - 1] = t;
+        }
+      rescan = false;
+    }
+    int newCount = 0;
+    for (int i = 0; i < rn; i++)
+      newCount += rows[i].state == IMPORT_NEW;
+    const char *items[IMPORT_ROWS_MAX + 4];
+    int kind[IMPORT_ROWS_MAX + 4], count = 0; // >= 0 a row; -1 IMPORT ALL NEW, -2 LOOK IN A FOLDER, -3 PICK A FILE
+    if (newCount > 1 && only < 0) {
+      snprintf(text[count], sizeof text[count], "IMPORT ALL NEW\t%d GAME%s WITH NO SAVE", newCount,
+               newCount == 1 ? "" : "S");
+      snprintf(importHint[count], sizeof importHint[count],
+               "Brings in a save for every game that has none yet. No save of yours is changed.");
+      kind[count] = -1, items[count] = text[count], count++;
+    }
+    for (int i = 0; i < rn; i++) {
+      const struct import_row *r = &rows[i];
+      const struct si_found *f = &found[r->found];
+      const char *name = list.names && list.names[r->game] ? list.names[r->game] : list.labels[r->game];
+      if (only >= 0)
+        snprintf(text[count], sizeof text[count], "%.28s\t%s, %s", f->label, import_state_word(r->state),
+                 r->info[0] ? r->info : "SAVED");
+      else
+        snprintf(text[count], sizeof text[count], "%.60s\t%.20s, %s", name, f->label, import_state_word(r->state));
+      char ago[48] = "";
+      if (f->when > 0)
+        backup_when((time_t)f->when, ago, sizeof ago);
+      if (r->state == IMPORT_BAD)
+        snprintf(importHint[count], sizeof importHint[count], "%.200s %.100s", si_result_text(r->result), f->path);
+      else
+        snprintf(importHint[count], sizeof importHint[count], "%s, saved %s.%s%.120s%s %.200s",
+                 r->state == IMPORT_NEW     ? "This game has no save yet"
+                 : r->state == IMPORT_SAME  ? "The same as this game's save"
+                 : r->state == IMPORT_NEWER ? "Newer than this game's save"
+                                            : "Older than this game's save",
+                 ago[0] ? ago : "some time ago", r->fixed[0] ? " Fixed: " : "", r->fixed, r->fixed[0] ? "." : "",
+                 f->path);
+      kind[count] = i, items[count] = text[count], count++;
+    }
+    snprintf(text[count], sizeof text[count], "LOOK IN A FOLDER\t%s", *extra ? "PICK ANOTHER" : "ANY FOLDER");
+    snprintf(importHint[count], sizeof importHint[count],
+             "Pick a folder with saves in it (a memory card, a backup, another emulator's folder). Its folders are "
+             "looked in too.");
+    kind[count] = -2, items[count] = text[count], count++;
+    if (only >= 0) {
+      snprintf(text[count], sizeof text[count], "PICK A FILE\t.SAV .SRM .DSV .DUC");
+      snprintf(importHint[count], sizeof importHint[count],
+               "Pick one save file, whatever its name, and bring it into this game.");
+      kind[count] = -3, items[count] = text[count], count++;
+    }
+    char hint[220];
+    if (!rn)
+      snprintf(hint, sizeof hint, "%s",
+               *extra ? "No saves for your games in that folder. Pick another, or a file."
+                      : "No saves from other emulators found for your games. LOOK IN A FOLDER finds them anywhere.");
+    else
+      snprintf(hint, sizeof hint, "Pick a save to bring it in. The save a game has now is backed up first.");
+    pickHintFor = import_hint_for;
+    int pick = menu_pick_hint(title, hint, items, count, selected);
+    if (pick < 0)
+      break;
+    selected = pick;
+    if (kind[pick] == -2) {
+      char dir[POCKET_FOLDER_MAX];
+      if (browse_path(dir, sizeof dir, NULL, "PICK A FOLDER WITH SAVES")) {
+        snprintf(extra, sizeof extra, "%s", dir);
+        rescan = true, selected = 0;
+      }
+      continue;
+    }
+    if (kind[pick] == -3) {
+      char file[POCKET_FOLDER_MAX];
+      if (!browse_path(file, sizeof file, ".sav|.srm|.dsv|.duc|.sa1|.fla|.eep|.sra", "PICK A SAVE FILE"))
+        continue;
+      struct si_found one;
+      memset(&one, 0, sizeof one);
+      snprintf(one.path, sizeof one.path, "%s", file);
+      snprintf(one.label, sizeof one.label, "PICKED FILE");
+      one.when = pocket_file_time(file);
+      one.size = pocket_file_size(file);
+      struct import_row r = {.found = 0, .game = only};
+      import_judge(&r, &one, list.paths[only]);
+      if (r.state == IMPORT_BAD) {
+        editor_say("IMPORT SAVE", si_result_text(r.result));
+        continue;
+      }
+      if (r.state == IMPORT_SAME) {
+        editor_say("IMPORT SAVE", "That's the save this game has already.");
+        continue;
+      }
+      static const char *const ask[] = {"CANCEL", "IMPORT"};
+      char q[300];
+      snprintf(q, sizeof q, "%s%s%.150s The save this game has now is backed up first (SAVE BACKUPS).", r.info,
+               r.info[0] ? ". " : "", r.fixed[0] ? r.fixed : "");
+      if (menu_pick_hint("IMPORT THIS SAVE?", q, ask, 2, 0) != 1)
+        continue;
+      char err[200];
+      if (import_one(&one, list.paths[only], err, sizeof err))
+        editor_say("IMPORT SAVE", "Imported. The game starts from it next time.");
+      else
+        editor_say("IMPORT SAVE", err);
+      rescan = true;
+      continue;
+    }
+    if (kind[pick] == -1) {
+      static const char *const ask[] = {"CANCEL", "IMPORT"};
+      char q[64];
+      snprintf(q, sizeof q, "IMPORT %d SAVES?", newCount);
+      if (menu_pick_hint(q, "Only games with no save yet get one. If a game has two saves found, the newest goes in.",
+                         ask, 2, 0) != 1)
+        continue;
+      int done = 0, failed = 0;
+      char err[200];
+      for (int i = 0; i < rn; i++) { // newest first: a game's first NEW row is its newest
+        if (rows[i].state != IMPORT_NEW)
+          continue;
+        bool first = true;
+        for (int j = 0; j < i; j++)
+          if (rows[j].game == rows[i].game && rows[j].state == IMPORT_NEW)
+            first = false;
+        if (!first)
+          continue;
+        if (import_one(&found[rows[i].found], list.paths[rows[i].game], err, sizeof err))
+          done++;
+        else
+          failed++;
+      }
+      char said[160];
+      snprintf(said, sizeof said, "%d save%s imported.%s", done, done == 1 ? "" : "s",
+               failed ? " Some couldn't be: pick them one by one to see why." : "");
+      editor_say("IMPORT SAVES", said);
+      rescan = true, selected = 0;
+      continue;
+    }
+    struct import_row *r = &rows[kind[pick]];
+    const struct si_found *f = &found[r->found];
+    if (r->state == IMPORT_BAD) {
+      editor_say("CAN'T USE THIS SAVE", si_result_text(r->result));
+      continue;
+    }
+    if (r->state == IMPORT_SAME) {
+      editor_say("IMPORT SAVE", "That's the save this game has already.");
+      continue;
+    }
+    const char *name = list.names && list.names[r->game] ? list.names[r->game] : list.labels[r->game];
+    char q[160], why[480];
+    snprintf(q, sizeof q, "IMPORT INTO %.100s?", name);
+    snprintf(why, sizeof why, "%s save from %s%s%s. %s",
+             r->state == IMPORT_OLDER ? "An OLDER" : r->state == IMPORT_NEWER ? "A NEWER" : "A", f->label,
+             r->info[0] ? ", " : "", r->info,
+             r->state == IMPORT_NEW ? "This game has no save yet."
+                                    : "The save this game has now is backed up first (SAVE BACKUPS puts it back).");
+    static const char *const ask[] = {"CANCEL", "IMPORT"};
+    if (menu_pick_hint(q, why, ask, 2, 0) != 1)
+      continue;
+    char err[200];
+    if (import_one(f, list.paths[r->game], err, sizeof err))
+      editor_say("IMPORT SAVE", "Imported. The game starts from it next time.");
+    else
+      editor_say("IMPORT SAVE", err);
+    rescan = true;
+  }
+  free(ids);
+  rom_list_free(&list);
+}
 /* CHANGES: what differs from the save on disk (ORIG, opened again), a row each; A on one puts it back as it was. */
 enum { CH_MONEY, CH_COINS, CH_ITEM, CH_MON, CH_TIME, CH_BADGES, CH_DEX };
 struct editor_change {
@@ -16368,13 +16887,13 @@ static void game_buttons(const char *file, const char *name) {
 }
 static int library_options(struct library *l, int g, bool *reload, bool *finding) {
   enum { OPT_PLAY, OPT_INFO, OPT_FAVORITE, OPT_ART, OPT_RENAME, OPT_RESET, OPT_EDIT, OPT_TRADE, OPT_LINK, OPT_SUPPORT,
-         OPT_HIDE, OPT_HIDE_FOLDER, OPT_SHORTCUT, OPT_STEAM, OPT_BACKUPS, OPT_BUTTONS, OPT_SLOTS };
+         OPT_HIDE, OPT_HIDE_FOLDER, OPT_SHORTCUT, OPT_STEAM, OPT_BACKUPS, OPT_BUTTONS, OPT_SLOTS, OPT_IMPORT };
   (void)finding; // CHOOSE BOX ART no longer starts a search of its own
   const char *label = l->games.labels[g];
   char custom[256];
   bool hasName = game_custom_name(root, label, custom, sizeof custom);
-  const char *rows[20];
-  int ids[20], n = 0;
+  const char *rows[24];
+  int ids[24], n = 0;
   bool starred = l->favorite && l->favorite[g];
   // Hidden by itself (HIDE) and / or by its folder (HIDE FOLDER): each has its own INCLUDE.
   char folder[1400], folderKey[1500], folderRow[200], hiddenKey[1500] = "";
@@ -16440,6 +16959,9 @@ static int library_options(struct library *l, int g, bool *reload, bool *finding
     OPT(OPT_EDIT, hackSaves ? PD_MENU_NEW "EDIT SAVE" : "EDIT SAVE");
     bool fresh = (pd_new_tags(newIni, (long long)time(NULL)) >> PD_NEW_SAVE_BACKUPS) & 1;
     OPT(OPT_BACKUPS, fresh ? PD_MENU_NEW "SAVE BACKUPS\tCHECK AND RESTORE" : "SAVE BACKUPS\tCHECK AND RESTORE");
+    // IMPORT SAVE: this game's saves from other emulators (save_import.h), or a file picked.
+    OPT(OPT_IMPORT, menu_new(PD_NEW_SAVE_IMPORT) ? PD_MENU_NEW "IMPORT SAVE\tFROM ANOTHER EMULATOR"
+                                                 : "IMPORT SAVE\tFROM ANOTHER EMULATOR");
     // GAME BUTTONS of its own (DATA/game-controls/<file>.ini), over ALL GAMES'.
     char own[1200];
     remap_game_path(leaf, own, sizeof own);
@@ -16549,6 +17071,9 @@ static int library_options(struct library *l, int g, bool *reload, bool *finding
     break;
   case OPT_BACKUPS:
     save_backups_screen(l->games.paths[g], l->games.names[g]);
+    break;
+  case OPT_IMPORT:
+    import_saves_screen(l->games.paths[g], l->games.names[g]);
     break;
   case OPT_SLOTS:
     if (save_slots_screen(l->games.paths[g], l->games.names[g], false) > 0)

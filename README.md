@@ -946,6 +946,12 @@ Every change, one line each (a pull request that changes what the fork adds upda
   a PC box Pokemon between two games' saves with the games' own rules (the islands link gate, the regional dex,
   trade evolutions), as the Android app does. `SAVE BOTH` backs up and checks both saves, and puts the first back
   if the second can't be written.
+- **IMPORT SAVES on the desktop**: `SETTINGS` > `LIBRARY` > `IMPORT SAVES` (or a game's `IMPORT SAVE`) finds saves
+  from RetroArch, mGBA, DeSmuME, melonDS, NO$GBA, Azahar and Citra in their usual folders, matches each to a game by
+  name (3DS by title), says whether it is new, newer, older or the same as the game's own, and brings it in fixed:
+  RetroArch's compressed saves unpacked, NO$GBA / Action Replay headers and DeSmuME's footer taken off, sizes evened
+  out. The game's own save is backed up first and the new one read back; `IMPORT ALL NEW` fills every game with no
+  save.
 - **PATCH A ROM on the desktop**: `SETTINGS` > `LIBRARY` > `PATCH A ROM` (or a `.bps` dropped on the game list)
   finds the game the patch is for in the game folders by its size and CRC32, shows what it will do, and writes the
   patched game beside the player's games of its kind, named after the patch, as the Android app does. The base game
