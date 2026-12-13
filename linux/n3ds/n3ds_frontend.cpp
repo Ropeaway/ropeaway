@@ -738,8 +738,11 @@ extern "C" int pd_n3ds_run(const char* rom, const char* root, int limit, const c
           if (stripOpened && stripLeft) stripOpened = touchByHand = false;
         }
       } else if (stripOpened) {
-        stripLeft = true;  // the page is up: the next battle menu puts the touch screen away
-        if (++stripMisses >= 4) stripScreen = -1, stripHits = 0;
+        // The page is up once the menu has been gone half a second (the game flashes the pressed button for a few
+        // frames, then shows the menu again for about twenty before the page draws): the next battle menu after
+        // that puts the touch screen away.
+        if (++stripMisses >= 30) stripLeft = true;
+        if (stripMisses >= 4) stripScreen = -1, stripHits = 0;
       } else if (++stripMisses >= 4) {
         stripScreen = -1, stripHits = 0;
       }
