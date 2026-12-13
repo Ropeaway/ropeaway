@@ -156,6 +156,10 @@ module PokeDaisyCompanion
       timed(:feed_check) { feed_check }
       timed(:commands) { read_commands } if CMD && t - (@cmdAt || 0) >= 0.25 && (@cmdAt = t)
       timed(:zoom) { apply_zoom }
+      if @bookWanted
+        @bookWanted = false
+        book_tick(t, true)
+      end
       interval = @slow > 3 ? 2.0 : 0.5
       return if t - @last < interval
       @last = t
@@ -1106,6 +1110,9 @@ module PokeDaisyCompanion
         when 'window'
           w, h = v.split('x').map { |n| n.to_i }
           @window = w && h && w > 0 && h > 0 ? [w, h] : nil
+        when 'book'
+          @bookWanted = true if @bookAsk && v.to_i != @bookAsk
+          @bookAsk = v.to_i
         end
       end
     rescue StandardError
@@ -1353,7 +1360,9 @@ end
 # v18 ($PokemonBag, PBItems / PBSpecies, $Trainer.seen / owned, Data/encounters.dat) and Reborn's own ($cache).
 module PokeDaisyCompanion
   BOOK = ENV['POKEDAISY_PC_BOOK']
-  BOOK_EVERY = LEAN ? 8.0 : 3.0
+  # Every 15 s (30 LEAN), and at once when PokeDaisy asks (book=N, as its GAME MENU opens): a big game's bag and dex
+  # took ~100 ms to read (Fire Ash), a stutter every 3 s while walking.
+  BOOK_EVERY = LEAN ? 30.0 : 15.0
   BAG_MAX = 400
   DEX_MAX = 2500
   AREA_MAX = 300
@@ -1366,9 +1375,9 @@ module PokeDaisyCompanion
                LandNight BugContest].freeze
 
   class << self
-    def book_tick(t)
+    def book_tick(t, asked = false)
       return unless BOOK && player
-      return if @bookAt && t - @bookAt < BOOK_EVERY
+      return if !asked && @bookAt && t - @bookAt < BOOK_EVERY
       @bookAt = t
       timed(:book) { write_book }
     end

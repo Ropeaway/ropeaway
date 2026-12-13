@@ -523,6 +523,8 @@ Every change, one line each (a pull request that changes what the fork adds upda
   Tempest's "File A", Rejuvenation's `Game_2`, GS Vitro's slot, Fire Ash's and Tectonic's `Save Files` folders) is
   asked which file it saves to now, where only `Game.rxdata` was assumed; and a game folder holding data files of its
   own (Awakening's `PWT Lobby.rxdata`) still gets the saves it lacks copied over on the first play.
+- **Smoother walking in big PC fan games**: the companion reads the bag and the dex for `BAG`, `DEX` and `GUIDE` when
+  the game menu opens and every 15 seconds, not every 3 (Fire Ash stuttered about 100 ms each time).
 - **`FULL SCREEN` for PC fan games** on the desktop host: with `COMPANION VIEW` on `FULL SCREEN`, a fan game with the
   companion fills the whole screen on the map (`WIDE VIEW` in the screen's shape, so more map, not a stretched
   picture) and goes back between the wings for its menus and battles, which it draws at its own 4:3 shape.
