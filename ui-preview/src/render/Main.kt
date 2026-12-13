@@ -312,7 +312,7 @@ class FakeSettings(showHintsInitially: Boolean = true, initialTabs: List<String>
     override val smoothing get() = smooth
     override fun setSmoothing(mode: com.pokedaisy.app.companion.Smoothing) { smooth = mode }
     private var overlayKey = ""
-    override val overlayChoices get() = listOf("" to "NONE", "builtin:DAISY" to "DAISY", "builtin:BEZEL" to "BEZEL", "user:wood-frame" to "WOOD FRAME")
+    override val overlayChoices get() = listOf("" to "NONE", "builtin:STICKER" to "STICKER", "builtin:BEZEL" to "BEZEL", "user:wood-frame" to "WOOD FRAME")
     override val overlay get() = overlayKey
     override fun setOverlay(key: String) { overlayKey = key }
     private var onCompanion = true
@@ -2172,6 +2172,23 @@ fun main(args: Array<String>) {
         Shot("rope-page-quick-menu", 1920, 1080, 2f, activity { Prefs(android.content.Context()).appTheme = 30; SettingsActivity().apply { previewScreen("QUICK_MENU") } }),
         Shot("rope-page-hud-2560x1600", 2560, 1600, 2f, activity { Prefs(android.content.Context()).appTheme = 30; SettingsActivity().apply { previewScreen("FIELD_HUD") } }),
         Shot("rope-page-confirm", 1920, 1080, 2f, activity { Prefs(android.content.Context()).appTheme = 30; SettingsActivity().apply { previewScreen("OVERLAYS"); previewRemoveAllOverlays() } }),
+        Shot("rope-page-slider", 1920, 1080, 2f, activity { Prefs(android.content.Context()).appTheme = 31; SettingsActivity().apply { previewGameVolume() } }),
+        Shot("rope-page-slider-phone", 1080, 2400, 2.625f, activity { Prefs(android.content.Context()).appTheme = 32; SettingsActivity().apply { previewGameVolume() } }),
+        Shot("rope-page-hidden", 1920, 1080, 2f, activity { Prefs(android.content.Context()).appTheme = 30; SettingsActivity().apply { previewScreen("HIDDEN") } }),
+        Shot("rope-page-cover-art-1280x800", 1280, 800, 2f, activity { Prefs(android.content.Context()).appTheme = 31; SettingsActivity().apply { previewScreen("COVER_ART") } }),
+        Shot("rope-page-screenscraper", 1920, 1200, 2f, activity { Prefs(android.content.Context()).appTheme = 32; SettingsActivity().apply { previewScreen("SCREENSCRAPER") } }),
+        Shot("rope-page-achievements-phone", 1080, 2400, 2.625f, activity { Prefs(android.content.Context()).appTheme = 30; SettingsActivity().apply { previewScreen("ACHIEVEMENTS") } }),
+        Shot("rope-form-key", 1920, 1080, 2f, activity { Prefs(android.content.Context()).appTheme = 30; SettingsActivity().apply { previewScreen("COVER_ART"); previewForm("RA_KEY") } }),
+        Shot("rope-form-signin-phone", 1080, 2400, 2.625f, activity { Prefs(android.content.Context()).appTheme = 32; SettingsActivity().apply { previewScreen("ACHIEVEMENTS"); previewForm("RA_SIGN_IN") } }),
+        Shot("rope-form-ss-1280x800", 1280, 800, 2f, activity { Prefs(android.content.Context()).appTheme = 31; SettingsActivity().apply { previewScreen("SCREENSCRAPER"); previewForm("SS_SIGN_IN") } }),
+        Shot("rope-page-cheats", 1920, 1080, 2f, activity { Prefs(android.content.Context()).appTheme = 30; SettingsActivity().apply { previewCheats(false) } }),
+        Shot("rope-form-cheat-1280x800", 1280, 800, 2f, activity { Prefs(android.content.Context()).appTheme = 32; SettingsActivity().apply { previewCheats(true) } }),
+        Shot("rope-form-cheat-phone", 1080, 2400, 2.625f, activity { Prefs(android.content.Context()).appTheme = 31; SettingsActivity().apply { previewCheats(true) } }),
+        Shot("rope-page-licenses", 1920, 1080, 2f, activity { Prefs(android.content.Context()).appTheme = 30; SettingsActivity().apply { previewScreen("LICENSES") } }),
+        Shot("rope-page-licenses-phone", 1080, 2400, 2.625f, activity { Prefs(android.content.Context()).appTheme = 32; SettingsActivity().apply { previewScreen("LICENSES") } }),
+        Shot("rope-page-touch", 1920, 1080, 2f, activity { Prefs(android.content.Context()).appTheme = 30; SettingsActivity().apply { previewScreen("TOUCH") } }),
+        Shot("rope-page-touch-1280x800", 1280, 800, 2f, activity { Prefs(android.content.Context()).appTheme = 31; SettingsActivity().apply { previewScreen("TOUCH") } }),
+        Shot("rope-page-touch-phone", 1080, 2400, 2.625f, activity { Prefs(android.content.Context()).appTheme = 32; SettingsActivity().apply { previewScreen("TOUCH") } }),
         Shot("rope-settings-picker", 1920, 1080, 2f, activity { Prefs(android.content.Context()).appTheme = 30; SettingsActivity() }) {
             onNodeWithText("Screen").performSemanticsAction(SemanticsActions.OnClick)
             onNodeWithText("Theme").performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
@@ -2717,6 +2734,8 @@ fun main(args: Array<String>) {
             ({ PreviewGame { com.pokedaisy.app.companion.ui.KeyCapturePopup(capture) } })
         }),
         Shot("setup-media", tw, th, td, activity { withScreenScraper { LibraryActivity().apply { setup = SetupState().apply { step = SetupState.Step.MEDIA } } } }),
+        Shot("setup-media-1280x800", 1280, 800, 1f, activity { withScreenScraper { LibraryActivity().apply { setup = SetupState().apply { step = SetupState.Step.MEDIA } } } }),
+        Shot("setup-media-phone", 1080, 2400, 2.625f, activity { withScreenScraper { LibraryActivity().apply { setup = SetupState().apply { step = SetupState.Step.MEDIA } } } }),
         Shot("setup-media-signed-in", tw, th, td, activity {
             withScreenScraper { LibraryActivity().apply { setup = SetupState().apply { step = SetupState.Step.MEDIA; ssLogin = com.pokedaisy.app.ScreenScraperLogin("preview") } } }
         }),
@@ -2895,7 +2914,7 @@ fun main(args: Array<String>) {
             onNodeWithText("FILTER").performClick()
         },
         Shot("settings-swap", tw, th, td, activity { SettingsActivity() }) { onNodeWithText("SWAP SCREENS").performScrollTo() },
-        // OVERLAY: its page with one import (DAISY picked), then REMOVE's mode.
+        // OVERLAY: its page with one import (STICKER picked), then REMOVE's mode.
         Shot("settings-overlay", tw, th, td, activity { withOverlays { SettingsActivity() } }) {
             onNodeWithText("DISPLAY OPTIONS").performScrollTo().performSemanticsAction(SemanticsActions.OnClick); onNodeWithText("OVERLAY").performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
         },
@@ -2910,12 +2929,12 @@ fun main(args: Array<String>) {
             onNodeWithText("REMOVE ALL").performClick()
         },
         // The top screen with each overlay around a stand-in game, placed as EmulatorView places them.
-        Shot("overlay-daisy", tw, th, 1f, overlayView(OverlayChoice.BuiltIn(BuiltInFrames.Style.DAISY), tw, th)),
+        Shot("overlay-sticker", tw, th, 1f, overlayView(OverlayChoice.BuiltIn(BuiltInFrames.Style.STICKER), tw, th)),
         Shot("overlay-bezel", tw, th, 1f, overlayView(OverlayChoice.BuiltIn(BuiltInFrames.Style.BEZEL), tw, th)),
-        Shot("overlay-daisy-gb", tw, th, 1f, overlayView(OverlayChoice.BuiltIn(BuiltInFrames.Style.DAISY), tw, th, gameW = 160, gameH = 144)),
+        Shot("overlay-sticker-gb", tw, th, 1f, overlayView(OverlayChoice.BuiltIn(BuiltInFrames.Style.STICKER), tw, th, gameW = 160, gameH = 144)),
         // A single screen with the companion's panel locked beside the game (half the screen).
-        Shot("overlay-daisy-docked", 960, th, 1f, overlayView(OverlayChoice.BuiltIn(BuiltInFrames.Style.DAISY), 960, th)),
-        Shot("overlay-daisy-4x3", 1024, 768, 1f, overlayView(OverlayChoice.BuiltIn(BuiltInFrames.Style.DAISY), 1024, 768)),
+        Shot("overlay-sticker-docked", 960, th, 1f, overlayView(OverlayChoice.BuiltIn(BuiltInFrames.Style.STICKER), 960, th)),
+        Shot("overlay-sticker-4x3", 1024, 768, 1f, overlayView(OverlayChoice.BuiltIn(BuiltInFrames.Style.STICKER), 1024, 768)),
         // An import with no viewport in its .cfg: the window found from its alpha.
         Shot("overlay-imported", tw, th, 1f, overlayView(OverlayChoice.Imported("wood-frame"), tw, th)),
         Shot("overlay-imported-stretch", tw, th, 1f, overlayView(OverlayChoice.Imported("wood-frame"), tw, th, stretch = true)),
@@ -3106,10 +3125,10 @@ fun sampleOverlay(): OverlayStore {
     return store
 }
 
-/** Settings with [sampleOverlay] imported and DAISY picked. */
+/** Settings with [sampleOverlay] imported and STICKER picked. */
 fun withOverlays(make: () -> androidx.activity.ComponentActivity): androidx.activity.ComponentActivity {
     sampleOverlay()
-    Prefs(android.content.Context()).overlay = OverlayChoice.BuiltIn(BuiltInFrames.Style.DAISY).key
+    Prefs(android.content.Context()).overlay = OverlayChoice.BuiltIn(BuiltInFrames.Style.STICKER).key
     return make()
 }
 
