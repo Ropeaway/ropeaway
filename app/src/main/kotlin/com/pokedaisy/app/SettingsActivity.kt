@@ -133,7 +133,16 @@ import com.pokedaisy.app.companion.ui.drawPixelRoundRect
 class SettingsActivity : ComponentActivity() {
 
     /** The pages drawn in a Ropeaway look ([LookSettingsPage]); the rest keep the pixel OPTION windows for now. */
-    private val LOOK_SCREENS get() = setOf(Screen.HOME, Screen.SPEED, Screen.DISPLAY, Screen.FOLDERS, Screen.HOTKEYS)
+    private val LOOK_SCREENS get() = setOf(
+        Screen.HOME, Screen.SPEED, Screen.DISPLAY, Screen.FOLDERS, Screen.HOTKEYS, Screen.SHADERS, Screen.FIELD_HUD,
+        Screen.QUICK_MENU, Screen.OVERLAYS, Screen.ROMS_FOLDERS, Screen.SAVES_FOLDER, Screen.BACKUPS,
+    )
+
+    /** ui-preview only: opens a page by its [Screen] name before the first frame. */
+    internal fun previewScreen(name: String) { screen = Screen.valueOf(name) }
+
+    /** ui-preview only: REMOVE ALL OVERLAYS' question up. */
+    internal fun previewRemoveAllOverlays() { removingAllOverlays = true }
 
     private enum class Screen { HOME, SPEED, DISPLAY, HOTKEYS, CONTROLS, SHADERS, FIELD_HUD, QUICK_MENU, TOUCH, OVERLAYS, FOLDERS, ROMS_FOLDERS, SAVES_FOLDER, SAVE_SEARCH, STATES_FOLDER, BACKUPS, COVER_ART, SCREENSCRAPER, HIDDEN, ACHIEVEMENTS, CHEATS, CHEAT_ADD, LICENSES, HELP, COOP_PAIR, COOP_JOIN, COOP_PARTNERS, COOP_RELAY }
 
@@ -485,7 +494,7 @@ class SettingsActivity : ComponentActivity() {
             }
 
             if (confirmReplaceAll) {
-                OptionConfirm(
+                Confirm(
                     title = tk("REPLACE ALL COVERS?"),
                     message = tr("Fetches new art from SteamGridDB for every ROM, replacing current covers (manually set ones too). A ROM with no art found keeps its cover."),
                     confirmLabel = tk("REPLACE"),
@@ -496,7 +505,7 @@ class SettingsActivity : ComponentActivity() {
             }
 
             hotkeyClash?.let { c ->
-                OptionConfirm(
+                Confirm(
                     title = tk("KEY IN USE"),
                     message = tr(
                         "{0} is already {1}. Move it to {2}?",
@@ -518,7 +527,7 @@ class SettingsActivity : ComponentActivity() {
 
             removingCheat?.let { i ->
                 val c = cheatList.getOrNull(i)
-                if (c == null) removingCheat = null else OptionConfirm(
+                if (c == null) removingCheat = null else Confirm(
                     title = tk("REMOVE CHEAT?"),
                     message = c.name,
                     confirmLabel = tk("REMOVE"),
@@ -535,15 +544,15 @@ class SettingsActivity : ComponentActivity() {
             coop.UnpairConfirm(m)
 
             cheatNotice?.let { (title, message) ->
-                OptionConfirm(title, message, tk("OK"), m, onConfirm = { cheatNotice = null }, onDismiss = { cheatNotice = null }, cancelLabel = null)
+                Confirm(title, message, tk("OK"), m, onConfirm = { cheatNotice = null }, onDismiss = { cheatNotice = null }, cancelLabel = null)
             }
 
             overlayNotice?.let { (title, message) ->
-                OptionConfirm(title, message, tk("OK"), m, onConfirm = { overlayNotice = null }, onDismiss = { overlayNotice = null }, cancelLabel = null)
+                Confirm(title, message, tk("OK"), m, onConfirm = { overlayNotice = null }, onDismiss = { overlayNotice = null }, cancelLabel = null)
             }
 
             overlayNeeds?.let { need ->
-                OptionConfirm(
+                Confirm(
                     title = tk("PICK THE IMAGE"),
                     message = tr("{0} draws {1}, which wasn't picked with it. Pick {1} next: it's usually beside the .cfg or in a folder next to it.", need.cfg, need.image),
                     confirmLabel = tk("PICK"),
@@ -554,7 +563,7 @@ class SettingsActivity : ComponentActivity() {
             }
 
             if (removingAllOverlays) {
-                OptionConfirm(
+                Confirm(
                     title = tk("REMOVE ALL OVERLAYS?"),
                     message = tr("Every imported overlay ({0}) is deleted from this device. The built-in ones stay.", overlayStore.list().size),
                     confirmLabel = tk("REMOVE ALL"),
@@ -571,7 +580,7 @@ class SettingsActivity : ComponentActivity() {
             }
 
             removingOverlay?.let { (id, label) ->
-                OptionConfirm(
+                Confirm(
                     title = tk("REMOVE OVERLAY?"),
                     message = label,
                     confirmLabel = tk("REMOVE"),
@@ -588,7 +597,7 @@ class SettingsActivity : ComponentActivity() {
             }
 
             deletingFile?.let { f ->
-                OptionConfirm(
+                Confirm(
                     title = tk("DELETE FILE?"),
                     message = f.name,
                     confirmLabel = tk("DELETE"),
@@ -673,6 +682,118 @@ class SettingsActivity : ComponentActivity() {
     private fun ropeLook(): com.pokedaisy.app.companion.ui.look.RopeLook? =
         com.pokedaisy.app.companion.ui.look.RopeLook.of(prefs.appTheme)
 
+    /** A question or notice: in the look's card while one of Ropeaway's looks is worn, else the pixel window. */
+    @Composable
+    private fun Confirm(
+        title: String, message: String, confirmLabel: String, m: GbaTextMetrics,
+        onConfirm: () -> Unit, onDismiss: () -> Unit,
+        cancelLabel: String? = tk("CANCEL"), onCancel: () -> Unit = onDismiss,
+    ) {
+        val look = ropeLook()
+        if (look != null) com.pokedaisy.app.companion.ui.look.LookConfirm(
+            look, com.pokedaisy.app.companion.ui.theme.DarkMode.on, title, message, confirmLabel, onConfirm, onDismiss,
+            cancel = cancelLabel, onCancel = onCancel,
+        ) else OptionConfirm(title, message, confirmLabel, m, onConfirm, onDismiss, cancelLabel, onCancel)
+    }
+
+    // ---- the looks' pages that were windows of their own (folders, overlays): rows, with their buttons as rows ----
+
+    /** The looks' folder pages pick through these (the pixel pages keep their own launchers). */
+    private val lookPickRomsFolder = registerForActivityResult(StorageAccess.PickFolder()) { uri ->
+        val path = pickedFolder(uri) ?: return@registerForActivityResult
+        val folders = prefs.romsFolders
+        val already = RomFolder.coveredBy(folders, path)
+        if (already != null) {
+            Toast.makeText(this, if (already == File(path).absolutePath) tr("That folder is already linked") else tr("Already linked through {0}", already), Toast.LENGTH_LONG).show()
+            return@registerForActivityResult
+        }
+        prefs.romsFolders = RomFolder.withFolder(folders, path)
+        rescanRomsFolder()
+    }
+    private val lookPickSavesFolder = registerForActivityResult(StorageAccess.PickFolder()) { uri ->
+        val path = pickedFolder(uri) ?: return@registerForActivityResult
+        prefs.savesDirOverride = path
+        prefs.savesBesideGame = false
+        folderTick++
+        revision++
+    }
+    private val lookPickBackupsFolder = registerForActivityResult(StorageAccess.PickFolder()) { uri ->
+        val path = pickedFolder(uri) ?: return@registerForActivityResult
+        prefs.saveBackupsDir = path
+        backupsChanged()
+    }
+
+    /** OVERLAY in the look: its choices, then IMPORT FILE and REMOVE (REMOVE ALL while removing) as rows. */
+    private fun lookOverlayRows(): List<SettingRow> {
+        val imported = overlayChoices(overlayStore).any { it.first is OverlayChoice.Imported }
+        return overlayRows() + buildList {
+            add(groupTitle(tk("YOUR OVERLAYS")))
+            add(SettingRow(tk("IMPORT FILE"), null) { overlayRemoveMode = false; importOverlayFiles.launch(arrayOf("*/*")) })
+            if (imported) {
+                add(SettingRow(if (overlayRemoveMode) tk("DONE") else tk("REMOVE"), null) { overlayRemoveMode = !overlayRemoveMode; revision++ })
+                if (overlayRemoveMode) add(SettingRow(tk("REMOVE ALL"), null) { removingAllOverlays = true })
+            }
+        }
+    }
+
+    /** ROMS FOLDERS in the look: each linked folder with its games (a tap asks to remove it), then ADD FOLDER and
+     * RESCAN. */
+    private fun lookRomsFolderRows(): List<SettingRow> {
+        @Suppress("UNUSED_EXPRESSION") folderTick
+        val folders = prefs.romsFolders
+        return buildList {
+            add(groupTitle(tk("LINKED FOLDERS")))
+            if (folders.isEmpty()) add(SettingRow(tk("NONE YET"), null, enabled = false, subtitle = "Link the folders you keep your games in: their supported ROMs join the library and play from there.") {})
+            folders.forEach { d ->
+                val n = RomFolder.found(this@SettingsActivity, prefs, d).size
+                add(SettingRow(shortPath(d), tr("{0} GAME(S)", n), enabled = !romsScanning) {
+                    selector = Selector(shortPath(d), listOf(tk("REMOVE FROM THE LIST"), tk("KEEP IT")), tk("KEEP IT")) {
+                        if (it == tk("REMOVE FROM THE LIST")) {
+                            prefs.romsFolders = prefs.romsFolders - d
+                            RomFolder.forgetLater(this@SettingsActivity, d)
+                            folderTick++
+                        }
+                    }
+                })
+            }
+            add(SettingRow(
+                if (folders.isEmpty()) tk("CHOOSE FOLDER") else tk("ADD FOLDER"),
+                if (romsScanning) tr("LOOKING FOR GAMES…") else null, enabled = !romsScanning,
+            ) { pickFolder(lookPickRomsFolder) })
+            if (folders.isNotEmpty()) add(SettingRow(tk("RESCAN"), null, enabled = !romsScanning, subtitle = "Checked for new games each time the app opens") { rescanRomsFolder() })
+        }
+    }
+
+    /** GAME SAVES in the look: SAVES GO, then the saves folder with CHANGE FOLDER, USE DEFAULT and COPY PATH. */
+    private fun lookSavesFolderRows(): List<SettingRow> {
+        @Suppress("UNUSED_EXPRESSION") folderTick
+        val dir = SavesLocation.dir(this, prefs).absolutePath
+        return savesGoRows() + buildList {
+            add(groupTitle(tk("SAVES FOLDER")))
+            add(SettingRow(tk("CHANGE FOLDER"), null, subtitle = shortPath(dir)) { pickFolder(lookPickSavesFolder) })
+            if (prefs.savesDirOverride != null) add(SettingRow(tk("USE DEFAULT"), null) { prefs.savesDirOverride = null; folderTick++; revision++ })
+            add(SettingRow(tk("COPY PATH"), null) { copyPath(this@SettingsActivity, dir) })
+        }
+    }
+
+    /** SAVE BACKUPS in the look: BACKUPS and KEEP PER GAME, then the folder with its buttons. */
+    private fun lookBackupRows(): List<SettingRow> {
+        @Suppress("UNUSED_EXPRESSION") folderTick
+        val on = prefs.saveBackups
+        val folder = prefs.saveBackupsDir
+        return backupRows() + buildList {
+            add(groupTitle(tk("BACKUP FOLDER")))
+            add(SettingRow(
+                tk("CHANGE FOLDER"), null, enabled = on,
+                subtitle = folder?.let { shortPath(it) } ?: tr("Beside each save, in a {0} folder.", SaveBackups.DIR_NAME),
+            ) { pickFolder(lookPickBackupsFolder) })
+            if (folder != null) {
+                add(SettingRow(tk("USE DEFAULT"), null, enabled = on) { prefs.saveBackupsDir = null; backupsChanged() })
+                add(SettingRow(tk("COPY PATH"), null) { copyPath(this@SettingsActivity, folder) })
+            }
+        }
+    }
+
     /** SETTINGS (HOME) and its pages of plain rows, in the look: the groups down the left, a group's rows on the right. */
     @Composable
     private fun LookSettingsPage(look: com.pokedaisy.app.companion.ui.look.RopeLook) {
@@ -683,6 +804,13 @@ class SettingsActivity : ComponentActivity() {
             Screen.DISPLAY -> displayRows()
             Screen.FOLDERS -> folderRows()
             Screen.HOTKEYS -> hotkeyRows()
+            Screen.SHADERS -> shaderRows()
+            Screen.FIELD_HUD -> hudRows()
+            Screen.QUICK_MENU -> quickRows()
+            Screen.OVERLAYS -> lookOverlayRows()
+            Screen.ROMS_FOLDERS -> lookRomsFolderRows()
+            Screen.SAVES_FOLDER -> lookSavesFolderRows()
+            Screen.BACKUPS -> lookBackupRows()
             else -> homeRows()
         }
         val title = when (screen) {
@@ -690,7 +818,25 @@ class SettingsActivity : ComponentActivity() {
             Screen.DISPLAY -> tk("DISPLAY OPTIONS")
             Screen.FOLDERS -> tk("FOLDERS")
             Screen.HOTKEYS -> tk("HOTKEYS")
+            Screen.SHADERS -> tk("SHADERS")
+            Screen.FIELD_HUD -> tk("HUD")
+            Screen.QUICK_MENU -> tk("QUICK MENU")
+            Screen.OVERLAYS -> tk("OVERLAY")
+            Screen.ROMS_FOLDERS -> tk("ROMS FOLDERS")
+            Screen.SAVES_FOLDER -> tk("GAME SAVES")
+            Screen.BACKUPS -> tk("SAVE BACKUPS")
             else -> tk("SETTINGS")
+        }
+        val note = when (screen) {
+            Screen.HOTKEYS -> hotkeyNote
+            Screen.OVERLAYS -> tr(
+                "A frame around the game. {0} and {1} are Ropeaway's own. {2} adds yours: a RetroArch overlay (.cfg with its PNG), a .zip of them, or a PNG with a see-through screen.",
+                tr("DAISY"), tr("BEZEL"), tr("IMPORT FILE"),
+            )
+            Screen.ROMS_FOLDERS -> tr("You can add several. Picking just the folders with your games (gba, gbc, nds) is quicker to look through than one big folder of everything.")
+            Screen.SAVES_FOLDER -> tr("A save that is already somewhere else (beside the ROM, in this folder or in ALSO LOOK IN) keeps being played right there. Saves the app kept in its own folder move beside their game the next time it starts, and the old copy is kept.")
+            Screen.BACKUPS -> tr("Backups made before a change stay where they are, and RESTORE BACKUP still finds them.")
+            else -> null
         }
         val home = screen == Screen.HOME
         com.pokedaisy.app.companion.ui.look.LookSettings(
@@ -700,7 +846,7 @@ class SettingsActivity : ComponentActivity() {
                 if (tab && home) finishTab(com.pokedaisy.app.companion.ui.LibrarySection.GAMES) else { capture.cancel(); goBack() }
             },
             search = home,
-            footer = if (screen == Screen.HOTKEYS) hotkeyNote else null,
+            footer = note,
             columnTitles = if (screen == Screen.HOTKEYS) listOf(tr("Controller"), tr("Keyboard")) else null,
         )
         // HOTKEYS' card: the keys pressed so far, CLEAR and CANCEL (KeyCapture takes every key meanwhile).
@@ -1170,12 +1316,11 @@ class SettingsActivity : ComponentActivity() {
         }
     }
 
-    /** SHADERS: what the game is drawn through, like the companion's page; the game picks it up on resume. */
-    @Composable
-    private fun ShadersScreen(m: GbaTextMetrics) {
-        @Suppress("UNUSED_EXPRESSION") revision
-        val smoothingAvailable = remember { GlCaps.gles3(this) }
-        val rows = listOf(
+    /** SHADERS' rows (the pixel page and the looks' page). */
+    private val smoothingAvailable by lazy { GlCaps.gles3(this) }
+
+    private fun shaderRows(): List<SettingRow> {
+        return listOf(
             // NONE / LCD grid / LCD PAPER / SCANLINES / CRT.
             // Each tap steps to the next filter, like the companion's.
             SettingRow(tk("FILTER"), prefs.screenFilter.label) {
@@ -1215,6 +1360,13 @@ class SettingsActivity : ComponentActivity() {
                 revision++
             },
         )
+    }
+
+    /** SHADERS: what the game is drawn through, like the companion's page; the game picks it up on resume. */
+    @Composable
+    private fun ShadersScreen(m: GbaTextMetrics) {
+        @Suppress("UNUSED_EXPRESSION") revision
+        val rows = shaderRows()
         Column(Modifier.fillMaxWidth()) {
             OptionListWindow(m, Modifier.fillMaxWidth().weight(1f, fill = false)) {
                 GroupedRows(rows, m, cursor = -1, onClick = { rows[it].onClick() })
@@ -1222,15 +1374,30 @@ class SettingsActivity : ComponentActivity() {
         }
     }
 
+    /** FIELD HUD's rows (the pixel page and the looks'). */
+    private fun hudRows(): List<SettingRow> = com.pokedaisy.app.companion.ui.fieldHudRows(
+        prefs.fieldHud, prefs.fieldHudStyle,
+        setOn = { prefs.fieldHud = it; revision++ },
+        setStyle = { prefs.fieldHudStyle = it; revision++ },
+    )
+
+    /** QUICK MENU's rows (the pixel page and the looks'). */
+    private fun quickRows(): List<SettingRow> {
+        val binding = Hotkeys.load(filesRoot).rawBindings[Hotkeys.Action.QUICK_MENU].orEmpty()
+        return com.pokedaisy.app.companion.ui.quickMenuRows(
+            prefs.quickMenuActions, binding.joinToString(", ") { it.replace("BUTTON_", "").replace('_', ' ') }, prefs.quickMenuStyle, prefs.quickMenuLabels,
+            setShown = { prefs.quickMenuActions = it; revision++ },
+            setStyle = { prefs.quickMenuStyle = it; revision++ },
+            setLabels = { prefs.quickMenuLabels = it; revision++ },
+            onHotkey = { screen = Screen.HOTKEYS },
+        )
+    }
+
     /** FIELD HUD: the HUD over the overworld, like the companion's page; the game picks it up on resume. */
     @Composable
     private fun FieldHudScreen(m: GbaTextMetrics) {
         @Suppress("UNUSED_EXPRESSION") revision
-        val rows = com.pokedaisy.app.companion.ui.fieldHudRows(
-            prefs.fieldHud, prefs.fieldHudStyle,
-            setOn = { prefs.fieldHud = it; revision++ },
-            setStyle = { prefs.fieldHudStyle = it; revision++ },
-        )
+        val rows = hudRows()
         Column(Modifier.fillMaxWidth()) {
             OptionListWindow(m, Modifier.fillMaxWidth().weight(1f, fill = false)) {
                 GroupedRows(rows, m, cursor = -1, onClick = { rows[it].onClick() })
@@ -1306,14 +1473,7 @@ class SettingsActivity : ComponentActivity() {
     @Composable
     private fun QuickMenuScreen(m: GbaTextMetrics) {
         @Suppress("UNUSED_EXPRESSION") revision
-        val binding = remember(revision) { Hotkeys.load(filesRoot).rawBindings[Hotkeys.Action.QUICK_MENU].orEmpty() }
-        val rows = com.pokedaisy.app.companion.ui.quickMenuRows(
-            prefs.quickMenuActions, binding.joinToString(", ") { it.replace("BUTTON_", "").replace('_', ' ') }, prefs.quickMenuStyle, prefs.quickMenuLabels,
-            setShown = { prefs.quickMenuActions = it; revision++ },
-            setStyle = { prefs.quickMenuStyle = it; revision++ },
-            setLabels = { prefs.quickMenuLabels = it; revision++ },
-            onHotkey = { screen = Screen.HOTKEYS },
-        )
+        val rows = quickRows()
         Column(Modifier.fillMaxWidth()) {
             OptionListWindow(m, Modifier.fillMaxWidth().weight(1f, fill = false)) {
                 GroupedRows(rows, m, cursor = -1, onClick = { rows[it].onClick() })
@@ -1371,19 +1531,13 @@ class SettingsActivity : ComponentActivity() {
         if (uri != null && pending != null) importOverlays(listOf(uri), pending)
     }
 
-    /**
-     * OVERLAY: NONE and the built-in frames, then the player's imports - tap one to use it (the game shows it at
-     * once from the companion's SETTINGS, or when it next opens from here). IMPORT FILE takes RetroArch overlays
-     * (.cfg + its PNG, a .zip of them) and PNGs; REMOVE turns the imports' taps into removes.
-     */
-    @Composable
-    private fun OverlaysScreen(m: GbaTextMetrics, small: GbaTextMetrics) {
-        @Suppress("UNUSED_EXPRESSION") revision
+    /** OVERLAY's choices as rows (the pixel page and the looks'). */
+    private fun overlayRows(): List<SettingRow> {
         val choices = overlayChoices(overlayStore)
         val current = choices.firstOrNull { it.first.key == prefs.overlay }?.first?.key ?: OverlayChoice.None.key
         val imported = choices.filter { it.first is OverlayChoice.Imported }
         fun pick(c: OverlayChoice): () -> Unit = { prefs.overlay = c.key; revision++ }
-        val rows = buildList {
+        return buildList {
             add(groupTitle(tk("BUILT-IN")))
             choices.filter { it.first !is OverlayChoice.Imported }.forEach { (c, label) ->
                 add(SettingRow(label, tk("ON").takeIf { c.key == current }, onClick = pick(c)))
@@ -1396,6 +1550,18 @@ class SettingsActivity : ComponentActivity() {
                 else add(SettingRow(label, tk("ON").takeIf { c.key == current }, onClick = pick(c)))
             }
         }
+    }
+
+    /**
+     * OVERLAY: NONE and the built-in frames, then the player's imports - tap one to use it (the game shows it at
+     * once from the companion's SETTINGS, or when it next opens from here). IMPORT FILE takes RetroArch overlays
+     * (.cfg + its PNG, a .zip of them) and PNGs; REMOVE turns the imports' taps into removes.
+     */
+    @Composable
+    private fun OverlaysScreen(m: GbaTextMetrics, small: GbaTextMetrics) {
+        @Suppress("UNUSED_EXPRESSION") revision
+        val imported = overlayChoices(overlayStore).filter { it.first is OverlayChoice.Imported }
+        val rows = overlayRows()
         Column(Modifier.fillMaxSize()) {
             Hint(
                 tr(
@@ -2179,6 +2345,24 @@ class SettingsActivity : ComponentActivity() {
         }
     }
 
+    /** GAME SAVES' SAVES GO row (the pixel page and the looks'). */
+    private fun savesGoRows(): List<SettingRow> {
+        val beside = prefs.savesBesideGame
+        return listOf(
+            SettingRow(
+                tk("SAVES GO"), if (beside) tk("BESIDE THE GAME") else tk("SAVES FOLDER"),
+                labelBadge = com.pokedaisy.app.companion.NewFeatures.badge(com.pokedaisy.app.companion.NewFeatures.SAVES_BESIDE_GAME),
+                subtitle = if (beside) "Game.gba saves as Game.sav in the same folder" else "Every new save goes to the folder below",
+            ) {
+                selector = Selector(tk("SAVES GO"), listOf(tk("BESIDE THE GAME"), tk("SAVES FOLDER")), if (beside) tk("BESIDE THE GAME") else tk("SAVES FOLDER")) {
+                    prefs.savesBesideGame = it == tk("BESIDE THE GAME")
+                    revision++
+                    folderTick++
+                }
+            },
+        )
+    }
+
     /** GAME SAVES: where new saves go. SAVES GO: beside each game's ROM (the default, like most emulators, so every
      * device pointed at the same synced ROMs folder shares one save), or the saves folder below (the app's own unless
      * the player picked one). A save found elsewhere is still played where it is ([SavesLocation.saveFor]). */
@@ -2193,20 +2377,7 @@ class SettingsActivity : ComponentActivity() {
             prefs.savesBesideGame = false   // picking a folder means "my saves go here"
             folderTick++
         }
-        val beside = prefs.savesBesideGame
-        val rows = listOf(
-            SettingRow(
-                tk("SAVES GO"), if (beside) tk("BESIDE THE GAME") else tk("SAVES FOLDER"),
-                labelBadge = com.pokedaisy.app.companion.NewFeatures.badge(com.pokedaisy.app.companion.NewFeatures.SAVES_BESIDE_GAME),
-                subtitle = if (beside) "Game.gba saves as Game.sav in the same folder" else "Every new save goes to the folder below",
-            ) {
-                selector = Selector(tk("SAVES GO"), listOf(tk("BESIDE THE GAME"), tk("SAVES FOLDER")), if (beside) tk("BESIDE THE GAME") else tk("SAVES FOLDER")) {
-                    prefs.savesBesideGame = it == tk("BESIDE THE GAME")
-                    revision++
-                    folderTick++
-                }
-            },
-        )
+        val rows = savesGoRows()
         // GroupedRows scrolls by itself: it can't sit in a vertically scrolling Column (an infinite height crashes it),
         // so the saves folder goes in its footer, the way SAVE BACKUPS shows its folder.
         val ctx = LocalContext.current
@@ -2258,6 +2429,24 @@ class SettingsActivity : ComponentActivity() {
         }
     }
 
+    /** SAVE BACKUPS' rows (the pixel page and the looks'). */
+    private fun backupRows(): List<SettingRow> {
+        val on = prefs.saveBackups
+        val keep = prefs.saveBackupsKeep
+        return listOf(
+            SettingRow(tk("BACKUPS"), if (on) tk("ON") else tk("OFF"), subtitle = "A copy of the save each time a game starts") {
+                prefs.saveBackups = !on
+                backupsChanged()
+            },
+            SettingRow(tk("KEEP PER GAME"), keep.toString(), enabled = on, subtitle = "The oldest go when a new one is made") {
+                selector = Selector(tk("KEEP PER GAME"), SaveBackups.KEEP_CHOICES.map { it.toString() }, keep.toString()) {
+                    prefs.saveBackupsKeep = it.toInt()
+                    backupsChanged()
+                }
+            },
+        )
+    }
+
     /** SAVE BACKUPS: the copy of the save each game's start takes ([SaveBackups]) - on or off, how many a game
      * keeps and where they go. The save editor backs up whatever this says. */
     @Composable
@@ -2270,20 +2459,8 @@ class SettingsActivity : ComponentActivity() {
             backupsChanged()
         }
         val on = prefs.saveBackups
-        val keep = prefs.saveBackupsKeep
         val folder = remember(tick) { prefs.saveBackupsDir }
-        val rows = listOf(
-            SettingRow(tk("BACKUPS"), if (on) tk("ON") else tk("OFF"), subtitle = "A copy of the save each time a game starts") {
-                prefs.saveBackups = !on
-                backupsChanged()
-            },
-            SettingRow(tk("KEEP PER GAME"), keep.toString(), enabled = on, subtitle = "The oldest go when a new one is made") {
-                selector = Selector(tk("KEEP PER GAME"), SaveBackups.KEEP_CHOICES.map { it.toString() }, keep.toString()) {
-                    prefs.saveBackupsKeep = it.toInt()
-                    backupsChanged()
-                }
-            },
-        )
+        val rows = backupRows()
         val ctx = LocalContext.current
         Column(Modifier.fillMaxWidth()) {
             OptionListWindow(m, Modifier.fillMaxWidth().weight(1f, fill = false)) {
