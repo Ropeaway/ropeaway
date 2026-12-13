@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# Rejects a push of a badly named branch, or of commits that break the authorship rules. See scripts/repo-rules.sh.
+root=$(git rev-parse --show-toplevel)
+rules="$root/scripts/repo-rules.sh"
+zero=0000000000000000000000000000000000000000
+status=0
+while read -r lref lsha rref rsha; do
+  [ "$lsha" = "$zero" ] && continue            # a delete
+  b="${rref#refs/heads/}"
+  [ "$b" = "$rref" ] && continue               # tags and other refs
+  "$rules" branch "$b" || status=1
+  if [ "$rsha" != "$zero" ]; then set -- "$rsha..$lsha"
+  elif git rev-parse -q --verify origin/main >/dev/null; then set -- "origin/main..$lsha"
+  else set -- "$lsha" --max-count=1; fi
+  "$rules" commits "$@" || status=1
+done
+exit $status

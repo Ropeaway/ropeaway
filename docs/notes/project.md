@@ -17,7 +17,12 @@ entered by the user at runtime and must stay that way. Game art (FireRed / Emera
 hacks') is rebuilt from the player's own ROM (`RomArt`), not bundled. Keep it that way. Write home paths as `~` in
 anything committed (fixture READMEs: `capture_fixture_headless.sh` does). **Commits carry no Claude /
 Anthropic attribution** (no `Co-Authored-By`, no "Generated with" lines, never authored as Claude) - the
-user's firm rule; a local `commit-msg` hook rejects them, never bypass it.
+user's firm rule. Every commit is authored by Tanjid Islam <tanjid.islam@alumni.utoronto.ca> and every branch is
+`tanjid/<type>/<short-name>` (2026-12-13). `scripts/repo-rules.sh` holds the rules; `.githooks/` (turned on by
+`make hooks`, and by `.claude/settings.json`'s SessionStart hook in cloud sessions) and `.github/workflows/repo-rules.yml`
+run it. Why it went wrong before: cloud containers commit as "Claude" by default, and a squash merge
+(`squash_merge_commit_message: COMMIT_MESSAGES`) turns every other commit author on the branch into a `Co-authored-by`
+line on main; cloud sessions were also told to push `claude/project-thread-*` branches. Never bypass the hooks.
 **Exposed surfaces**: `LaunchActivity` is exported - it refuses the app's own files / provider, copies at
 most 40 MB (512 MB with DS games on: `RomIntake.maxCopyBytes`) and plays only what has a cart header (`RomIdentity.looksLikeRom`); the updater installs only
 this package, same signer, newer version (`AppUpdateFlow.isOurUpdate`); the website's release notes are

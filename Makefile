@@ -19,7 +19,7 @@ export MON_ICONS
 
 .PHONY: help docs-shots docs-check submodules apk install run test clean shots preview menu-shots capture-image \
         check gamedata stress test-roms test-quick version bump release-apk symbols release release-local \
-        rom-support rom-identify rom-checklist
+        rom-support rom-identify rom-checklist hooks
 
 # ONE VERSION: VERSION is the number of the Android app and the Windows / Linux program alike (app/build.gradle.kts
 # reads it, versionCode is made from it), released together by release-all.yml.
@@ -27,6 +27,9 @@ VERSION      := $(shell tr -d '[:space:]' < VERSION)
 VERSION_CODE := $(shell echo "$(VERSION)" | sed 's/-.*//' | awk -F. '{print $$1*1000000 + $$2*10000 + $$3*100 + $$4}')
 RELEASE_APK  := dist/Ropeaway-$(VERSION).apk
 ROM_AGENT_VENV := $(HOME)/.cache/pokedaisy-rom-agent/venv
+
+hooks: ## Commit as Tanjid Islam in this clone and turn on .githooks/ (repo rules: scripts/repo-rules.sh)
+	@scripts/repo-rules.sh fix-identity
 
 help: ## Show this help
 	@awk 'BEGIN{FS=":.*## "} \
