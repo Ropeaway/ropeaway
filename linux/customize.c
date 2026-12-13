@@ -71,7 +71,7 @@ const char *customize_line(int step, const struct pd_settings *st) {
     // MODERN's cards keep their own colours (pd_look_apply): the theme shows in RETRO, and on APP THEME's windows.
     if (st->viewModern)
       return "MODERN keeps its own colors: a theme shows in the RETRO view.";
-    return "A theme colors the app and the companion. DARK MODE dims them for the night.";
+    return "The companion wears the APP THEME's colors, or a theme of your own (MY LOOK, CREATE A THEME).";
   case CUSTOMIZE_DARK: return "A theme colors the app and the companion. DARK MODE dims them for the night.";
   case CUSTOMIZE_FONT: return "The letters everywhere in the app. Your own: ADD A FONT (TTF or OTF).";
   case CUSTOMIZE_SIZE: return "How big the menus, the companion and their letters are.";
@@ -100,11 +100,10 @@ int customize_choices(int step, const struct pd_settings *st, bool docked, unsig
     at = st->viewModern ? 1 : 0;
     break;
   case CUSTOMIZE_THEME:
-    // THEME's list as the companion's SETTINGS offers it: the app's (less the limited-time ones) and the player's.
-    for (int i = 0; i < pd_theme_total(); i++) {
+    // THEME: the look's own colours (STICKER, HANDHELD or NIGHT TRAIL, as APP THEME is) or one of the player's.
+    n = add(out, n, PD_THEME_FOLLOWS_LOOK, "THE LOOK'S\tCOLOURS OF THE APP THEME");
+    for (int i = pd_theme_count; i < pd_theme_total(); i++) {
       const struct pd_theme *t = pd_theme_at(i);
-      if (t->seasonal)
-        continue;
       if (t->id == st->theme)
         at = n;
       n = add(out, n, t->id, t->label);
@@ -226,8 +225,8 @@ void customize_put_step(int step, const struct customize_look *look, struct pd_s
 }
 
 static const char *theme_name(int id) {
-  const struct pd_theme *t = pd_theme_find(id);
-  return t ? t->label : "?";
+  const struct pd_theme *t = id >= PD_FIRST_MY_THEME ? pd_theme_find(id) : NULL;
+  return t ? t->label : "THE LOOK'S";
 }
 static const char *font_name(const char *file) {
   if (!*file)

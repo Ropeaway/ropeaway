@@ -81,7 +81,7 @@ void pd_settings_defaults(struct pd_settings* s) {
     s->darkMode = pd_settings_dark_default;
     s->ffNormal = false;
     s->cheats = false;
-    s->theme = 8; // POKéDAISY
+    s->theme = 0; // PD_THEME_FOLLOWS_LOOK: the APP THEME's own colours (pd_theme_worn)
     s->viewModern = false;
     s->appBackground = s->companionBackground = s->sideBars = 0;
     s->companionView = PD_VIEW_BATTLE_WINGS;
