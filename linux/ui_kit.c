@@ -512,8 +512,11 @@ void uk_rope(SDL_Renderer *r, const struct uk_look *l, float x, float y, float w
     return;
   float ih = h - 2 * b;
   uint8_t dim = l->dimArt ? 205 : 255;
-  if (lcd) { // HANDHELD: a solid dark bar, like an LCD's
-    uk_rrect(r, x + b, y + b, fw, ih, 0, 0x1F3A1C, 255);
+  if (lcd) { // HANDHELD: an LCD's dark segments with light gaps between them, so a full bar never reads as an empty one
+    float seg = ih * 1.6f, gap = b < 2 ? 1 : b * 0.7f;
+    for (float sx = 0; sx < fw - 0.5f; sx += seg)
+      uk_rrect(r, x + b + sx + gap, y + b + gap, (sx + seg > fw ? fw - sx : seg) - 2 * gap, ih - 2 * gap, 0, 0x1F3A1C,
+               255);
     return;
   }
   // The rope: light tan with darker twists slanting across it.

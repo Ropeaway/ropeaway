@@ -59,14 +59,14 @@ int main(void) {
       struct uk_look look;
       uk_look_for(THEMES[t], THEMES[t] == APP_THEME_NIGHT, &look);
       stand_in(r, W, H, l.game);
-      battle_cards_draw(u, &look, W, H, l.game, &in);
+      battle_cards_draw(u, &look, W, H, l.game, false, &in);
       SDL_RenderPresent(r);
       const uint32_t *px = s->pixels;
       // The cards were drawn: the look's card colour inside each.
       struct battle_cards_place p;
-      battle_cards_place(W, H, l.game, &p);
+      battle_cards_place(W, H, l.game, false, &p);
       for (int k = 0; k < 2; k++) {
-        uint32_t c = px[(int)(p.y + 3 * p.em) * W + (int)(p.x[k] + p.w - 0.4f * p.em)] & 0xFFFFFF;
+        uint32_t c = px[(int)(p.y[k] + 2 * p.em) * W + (int)(p.x[k] + p.w - 0.4f * p.em)] & 0xFFFFFF;
         if (c != look.card)
           fprintf(stderr, "card %d at %dx%d: %06X, not %06X\n", k, W, H, c, look.card);
         assert(c == look.card);

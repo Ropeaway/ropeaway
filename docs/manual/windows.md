@@ -1320,7 +1320,15 @@ battle).
   the foe's card (its name, level, an HP rope, its kinds and, for a wild one,
   your chance to catch it) on the left, and your moves on the right, each
   tagged `Strong`, `Weak` or `No effect` against the foe (no tag for an
-  ordinary hit). Press `R3` to put the cards away for the rest of that battle,
+  ordinary hit, and none for a move that does no damage). Where the cards sit
+  over the game, they keep clear of its own boxes: the foe's card moves below
+  the foe's box and shows only its kinds and catch chance (the game already
+  shows its name, level and HP), and your moves sit in the top right corner.
+  In the side bars with `BATTLE BUTTONS` up (they reach into the right bar),
+  your moves go under the foe's card in the left bar; over the game, the
+  buttons take the moves card's corner and list your moves themselves, so
+  only the foe's card shows. A double battle shows no
+  cards (the companion's `BATTLE` tab has both sides). Press `R3` to put the cards away for the rest of that battle,
   and again to bring them back; in this view `R3` doesn't switch views (hold it
   to pick another). The companion opens as a window over the game, as in
   `WINDOW`.
