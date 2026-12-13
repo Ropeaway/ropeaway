@@ -13,7 +13,6 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <unistd.h>
 
 // A key for tests only: Ed25519 from the seed 32 x 0x42. The fixtures below were signed with it.
 static const char* const TEST_KEY = "2152f8d19b791d24453242e15f2eab6cb7cffa7b6a5ed30097960e069881db12";
@@ -127,8 +126,9 @@ static void signatures(void) {
 }
 
 static void keep(void) {
-  char dir[] = "/tmp/pd-datapack-XXXXXX";
-  assert(mkdtemp(dir));
+  char dir[1024];
+  snprintf(dir, sizeof dir, "%s/pd-datapack-XXXXXX", pocket_temp_root());
+  assert(pocket_mkdtemp(dir));
   uint8_t key[32];
   unhex(TEST_KEY, key, 32);
   assert(datapack_keep(dir, PACK_A, strlen(PACK_A), SIG_A, strlen(SIG_A), key) == DATAPACK_KEPT);
@@ -136,7 +136,7 @@ static void keep(void) {
   assert(datapack_keep(dir, PACK_C, strlen(PACK_C), SIG_C, strlen(SIG_C), key) == DATAPACK_SAME); // older: refused
   assert(datapack_keep(dir, PACK_B, strlen(PACK_B), SIG_A, strlen(SIG_A), key) == DATAPACK_UNSIGNED);
   // Loaded with the test key (the env var stands in for the built-in key).
-  setenv("POCKET_DATAPACK_KEY", TEST_KEY, 1);
+  pocket_setenv("POCKET_DATAPACK_KEY", TEST_KEY);
   datapack_load(dir, true, "0.4.9");
   assert(datapack_serial() == 100 && datapack_games() == 1 && pd_pack_active);
   datapack_load(dir, false, "0.4.9"); // DATA PACKS OFF: none
@@ -145,7 +145,7 @@ static void keep(void) {
   datapack_load(dir, true, "0.4.9");
   assert(datapack_serial() == 200 && datapack_games() == 0);
   // A pack edited on disk afterwards no longer reads.
-  char path[256];
+  char path[1100];
   snprintf(path, sizeof path, "%s/datapacks/pack.txt", dir);
   FILE* f = fopen(path, "ab");
   fputs("rom 1234\n", f);
@@ -153,8 +153,13 @@ static void keep(void) {
   datapack_load(dir, true, "0.4.9");
   assert(!pd_pack_active);
   datapack_load(dir, false, NULL);
-  snprintf(path, sizeof path, "rm -rf '%s'", dir);
-  assert(system(path) == 0);
+  const char* files[] = {"datapacks/pack.txt", "datapacks/pack.sig", "datapacks"};
+  for (int i = 0; i < 3; i++) {
+    snprintf(path, sizeof path, "%s/%s", dir, files[i]);
+    if (i < 2) remove(path);
+    else pocket_rmdir(path);
+  }
+  pocket_rmdir(dir);
 }
 
 static uint8_t rom[0x100000];
