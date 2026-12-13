@@ -38,6 +38,7 @@ jobs="$(nproc 2>/dev/null || echo 2)"
 run_quick() {   # ci.yml app: translations + generated game data
   python3 scripts/check_translations.py
   python3 scripts/gen_gamedata.py --check
+  python3 scripts/datapack.py check
   python3 scripts/gen_nds_ports.py --check
   python3 scripts/gen_game_info.py --check
 }

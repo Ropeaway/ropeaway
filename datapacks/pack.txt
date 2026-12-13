@@ -1,0 +1,16 @@
+ropeaway-datapack 1
+# Ropeaway's DATA PACK: game data the apps download, so a hack that only needs data works without a new app release.
+# The format is datapacks/README.md. Edit this file on main; the datapack workflow adds the serial, signs it and
+# publishes it to the datapacks branch, where the apps fetch it. What an app has built in always wins over this file.
+
+# Emerald edited in place: retail Emerald's RAM, read the way the desktop host has read them since 0.3 (pd_game.c's
+# KNOWN_ROMS, "guessed from the retail layout"). This brings them to the Android app, which didn't know them.
+rom b1d5feccdf9f1b2b025c5ff6062ce97134b1d0e7
+title Pokémon Altered Emerald (unverified)
+engine emerald
+config emerald_retail
+
+rom 6650b2f7f2b7aa0c880061e0e362bbdb9ab999c6
+title Pokémon Delta Emerald (unverified)
+engine emerald
+config emerald_retail

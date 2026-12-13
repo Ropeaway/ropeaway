@@ -118,6 +118,9 @@ and the download carries the license texts in its `licenses` folder.
 - **Fonts**: Pixel Operator (Jayvee Enaguas), Atkinson Hyperlegible (Braille Institute), PixelMplus10 (itouhiro),
   Galmuri9 (Lee Minseo) and Silkscreen (Jason Kottke); Fredoka, Outfit and Pixelify Sans (their project authors, SIL
   OFL 1.1) for the new looks' HOME screen.
+- **[TweetNaCl](https://tweetnacl.cr.yp.to)** (public domain; Bernstein, van Gastel, Janssen, Lange, Schwabe,
+  Smetsers): the layout of the desktop's Ed25519 check (`3ds/core/pd_ed25519.c`), and **RFC 8032**'s reference code
+  for the Android app's (`Ed25519.kt`), which DATA PACKS' signatures go through.
 - **[PokeAPI](https://pokeapi.co)** (BSD 3-Clause): the National Dex species list.
 - **The game decompilations** by [pret](https://github.com/pret) (pokered, pokeyellow, pokegold, pokecrystal,
   pokeruby, pokeemerald, pokefirered, pokeplatinum, pokeheartgold, pmd-red), pokeemerald-expansion, Rangi42's

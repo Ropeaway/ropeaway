@@ -132,6 +132,7 @@ If the companion has disappeared from its screen entirely, you may have tapped `
 Ropeaway has no accounts of its own, no ads and no tracking. Your games and saves never leave your device. It only goes online for these:
 
 - **Update check.** It asks GitHub for the newest release when you open the library (and when you tap `VERSION`), and downloads it only if you say so.
+- **Data packs.** It downloads a small signed file of game data from GitHub when it starts, at most every six hours, so new hacks can work without an app update. Nothing is sent but the download itself. Turn it off with `DATA PACKS` ([Data packs](data-packs.md)).
 - **The manual.** `HELP` loads this manual from the Ropeaway website and keeps a copy for reading offline.
 - **Cover art**, only if you add your own key under Settings > `COVER ART`: from SteamGridDB and RetroAchievements. To find a game's art, RetroAchievements is asked by the ROM's fingerprint (its MD5, or for a DS game the fingerprint RetroAchievements uses for DS carts), never the file.
 - **RetroAchievements**, only if you sign in. Opening a game's `INFO` in the library also asks RetroAchievements whether there's an achievement set for that ROM, by its fingerprint.

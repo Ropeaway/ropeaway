@@ -48,7 +48,7 @@ jobs:
           if [ "$EVENT" = push ] && [ "$REF" = refs/heads/main ]; then base="$BEFORE"; fi
           android=true
           if [ -n "$base" ] && [ "$base" != 0000000000000000000000000000000000000000 ] && git cat-file -e "$base^{commit}" 2>/dev/null; then
-            if ! git diff --name-only "$base" HEAD | grep -Eq '^(app/|gamedata/|scripts/|ui-preview/|gradle/|third_party/|build\.gradle|settings\.gradle|gradle\.properties|gradlew|Makefile|\.gitmodules|\.github/workflows/ci\.yml)'; then
+            if ! git diff --name-only "$base" HEAD | grep -Eq '^(app/|gamedata/|datapacks/|scripts/|ui-preview/|gradle/|third_party/|build\.gradle|settings\.gradle|gradle\.properties|gradlew|Makefile|\.gitmodules|\.github/workflows/ci\.yml)'; then
               android=false
             fi
           fi
@@ -89,6 +89,9 @@ jobs:
       # The per-game code generated from gamedata/ must match it (gamedata/README.md).
       - name: Game data
         run: python3 scripts/gen_gamedata.py --check && python3 scripts/gen_nds_ports.py --check && python3 scripts/gen_game_info.py --check
+      # DATA PACKS: the pack source reads, with configs and fields both apps have (datapacks/README.md).
+      - name: Data pack
+        run: python3 scripts/datapack.py check
 
       # ROM-backed tests skip here (no ROMs in CI - they run on the release runner);
       # fixtures, guards, Paparazzi renders and everything else run.
