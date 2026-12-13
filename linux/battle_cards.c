@@ -118,7 +118,9 @@ void battle_cards_draw(struct ukit *u, const struct uk_look *l, int sw, int sh, 
   bool foe = in->foe[0] && (!p.compact || in->kind[0][0] || in->kind[1][0] || in->hint[0]);
   if (foe)
     foe_card(u, l, p.em, p.x[0], p.y[0], p.w, p.compact, in);
-  if (in->moves > 0) {
+  // Battle buttons draw over the game's right side and already list the moves, so with no side bar to stack in the
+  // moves card stays away (as on Android).
+  if (in->moves > 0 && !(p.compact && buttons)) {
     float y = p.movesUnder && foe ? p.y[0] + (battle_cards_foe_em(in, p.compact) + 0.6f) * p.em : p.y[1];
     moves_card(u, l, p.em, p.x[1], y, p.w, in);
   }
