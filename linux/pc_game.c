@@ -1413,33 +1413,95 @@ static void dll_each(const char *name, void *user) {
   d->ok &= copy_if_changed(a, b);
 }
 
-/* Some games' players stop at once when their folder's path has a letter outside ASCII in it ("Pokémon Itinerant"):
- * started from its own folder, the game never reads that path, but PokeDaisy has to give it one. Such a folder is
- * given as a junction with a plain name, DATA/pc/links/<name>, that leads to it (made with Windows' own mklink, which
- * needs no administrator). The game's files stay where they are; nothing is copied or moved. OUT is the path to
- * give the player: DIR itself when it's plain already or no junction could be made. Never delete a links folder
- * with its contents: they are the game's own files. */
+static bool ascii_only(const char *s) {
+  for (const unsigned char *p = (const unsigned char *)s; *p; p++)
+    if (*p >= 0x80)
+      return false;
+  return true;
+}
+
+#ifdef _WIN32
+/* PATH's 8.3 short form in OUT when Windows keeps one and it is plain ASCII (8.3 names are often off on drives other
+ * than C:). */
+static bool short_ascii(const char *path, char *out, size_t size) {
+  int wn = MultiByteToWideChar(CP_UTF8, 0, path, -1, NULL, 0);
+  wchar_t *w = wn > 0 ? malloc((size_t)wn * sizeof *w) : NULL, sw[1100];
+  if (!w)
+    return false;
+  MultiByteToWideChar(CP_UTF8, 0, path, -1, w, wn);
+  for (wchar_t *c = w; *c; c++)
+    if (*c == L'/')
+      *c = L'\\';
+  DWORD n = GetShortPathNameW(w, sw, (DWORD)(sizeof sw / sizeof sw[0]));
+  free(w);
+  if (!n || n >= sizeof sw / sizeof sw[0])
+    return false;
+  char u[1300];
+  if (!WideCharToMultiByte(CP_UTF8, 0, sw, -1, u, (int)sizeof u, NULL, NULL) || !ascii_only(u) || strlen(u) >= size)
+    return false;
+  for (char *c = u; *c; c++)
+    if (*c == '\\')
+      *c = '/';
+  snprintf(out, size, "%s", u);
+  return true;
+}
+
+/* Where the plain-named junctions go: DATA/pc/links when that path is plain itself (or has a plain short form), else
+ * %ProgramData%/Ropeaway/links, so a junction never sits under a path with a letter outside ASCII in it (a player
+ * given "C:/Users/José/.../links/x" stops as surely as with the folder itself). */
+static bool links_dir(const char *pcRoot, char *out, size_t size) {
+  char links[1200];
+  join(links, sizeof links, pcRoot, "links");
+  if (pocket_mkdir(links)) {
+    if (ascii_only(links)) {
+      snprintf(out, size, "%s", links);
+      return true;
+    }
+    if (short_ascii(links, out, size))
+      return true;
+  }
+  const char *pd = getenv("ProgramData");
+  if (!pd || !*pd || !ascii_only(pd))
+    return false;
+  char base[1200];
+  join(base, sizeof base, pd, "Ropeaway");
+  join(links, sizeof links, base, "links");
+  if (!pocket_mkdir(base) || !pocket_mkdir(links) || strlen(links) >= size)
+    return false;
+  snprintf(out, size, "%s", links);
+  return true;
+}
+#endif
+
+/* Some games' players stop at once when a path they're given has a letter outside ASCII in it ("Pokémon Itinerant",
+ * a DATA folder under C:/Users/José, a test's "data/Pokémon Floral Tempus": mkxp-z with Ruby 3.1 starts to a black
+ * screen and quits). Such a folder is given by its 8.3 short form when that is plain, else as a junction with a plain
+ * name, <links>/<name> (links_dir), that leads to it (made with Windows' own mklink, which needs no administrator).
+ * The files stay where they are; nothing is copied or moved. OUT is the path to give the player: DIR itself when it's
+ * plain already or nothing plain could be made. Never delete a links folder with its contents: they are the game's
+ * own files. Used for the game's folder and for PokeDaisy's own folder that holds the preload scripts. */
 static void plain_path(const char *pcRoot, const char *dir, char *out, size_t size) {
   snprintf(out, size, "%s", dir);
-  bool plain = true;
-  for (const unsigned char *p = (const unsigned char *)dir; *p; p++)
-    plain &= *p < 0x80;
-  if (plain)
+  if (ascii_only(dir))
     return;
 #ifdef _WIN32
+  if (short_ascii(dir, out, size))
+    return;
   char links[1200], name[96], link[1400];
-  join(links, sizeof links, pcRoot, "links");
-  if (!pocket_mkdir(links))
+  if (!links_dir(pcRoot, links, sizeof links))
     return;
   // A plain name from the folder's own: its letters and digits, and a check number of the whole path.
   const char *leafName = dir + strlen(dir);
+  while (leafName > dir && (leafName[-1] == '/' || leafName[-1] == '\\'))
+    leafName--;
+  const char *leafEnd = leafName;
   while (leafName > dir && leafName[-1] != '/' && leafName[-1] != '\\')
     leafName--;
   size_t n = 0;
   unsigned long h = 5381;
   for (const unsigned char *p = (const unsigned char *)dir; *p; p++)
     h = h * 33 + *p;
-  for (const unsigned char *p = (const unsigned char *)leafName; *p && n < 60; p++)
+  for (const unsigned char *p = (const unsigned char *)leafName; p < (const unsigned char *)leafEnd && n < 60; p++)
     if (isalnum(*p) && *p < 0x80)
       name[n++] = (char)*p;
   snprintf(name + n, sizeof name - n, "-%08lx", h & 0xffffffffUL);
@@ -1474,6 +1536,8 @@ static void plain_path(const char *pcRoot, const char *dir, char *out, size_t si
     fprintf(stderr, "PC game: %s: %s\n", cmd, pocket_is_dir(link) ? "made" : "not made");
   if (pocket_is_dir(link))
     snprintf(out, size, "%s", link);
+#else
+  (void)pcRoot;
 #endif
 }
 
@@ -1571,10 +1635,16 @@ bool pc_prepare(const struct pc_game_info *info, const struct pc_launch_opts *o,
   }
   join(from, sizeof from, info->dir, "mkxp.json");
   char *theirs = info->playerDir[0] ? NULL : read_text(from);
-  char gameFolder[1300];
+  char gameFolder[1300], plainRoot[1300], rbPlain[1400], standInsPlain[1400] = "";
   plain_path(pcRoot, info->dir, gameFolder, sizeof gameFolder);
-  struct pc_mkxp_overrides ov = {gameFolder, rb, getenv("POCKET_PC_PRELOAD"), o->windowW, o->windowH, true,
-                                 standIns[0] ? standIns : NULL, info->playerDir[0] ? 1 : 0};
+  // The preload scripts by a plain path too (Floral Tempus on mkxp-z with Ruby 3.1 stayed black when DATA's path
+  // had an "é" in it, and ran once it hadn't).
+  plain_path(pcRoot, pcRoot, plainRoot, sizeof plainRoot);
+  join(rbPlain, sizeof rbPlain, plainRoot, "pokedaisy_companion.rb");
+  if (standIns[0])
+    join(standInsPlain, sizeof standInsPlain, plainRoot, "pokedaisy_rgss_standins.rb");
+  struct pc_mkxp_overrides ov = {gameFolder, rbPlain, getenv("POCKET_PC_PRELOAD"), o->windowW, o->windowH, true,
+                                 standInsPlain[0] ? standInsPlain : NULL, info->playerDir[0] ? 1 : 0};
   static char json[1 << 16];
   int n = pc_mkxp_json(theirs, &ov, json, sizeof json);
   free(theirs);
@@ -1762,7 +1832,10 @@ bool pc_place(void *owner, int x, int y, int w, int h, bool focus) {
     SetWindowLongPtrW(gameWindow, GWLP_HWNDPARENT, (LONG_PTR)owner);
   RECT r;
   GetWindowRect(gameWindow, &r);
-  if (restyle || r.left != x || r.top != y || r.right - r.left != w || r.bottom - r.top != h) {
+  // One pixel off is left be: at 125% scaling a game's own window (Floral Tempus) rounds itself a pixel away each
+  // time, and putting it back every pass was a fight of 1,600 moves a minute.
+  if (restyle || labs(r.left - x) > 1 || labs(r.top - y) > 1 || labs(r.right - r.left - w) > 1 ||
+      labs(r.bottom - r.top - h) > 1) {
     if (getenv("POCKET_PC_DEBUG"))
       fprintf(stderr, "PC game: window was %ld,%ld %ldx%ld, put back to %d,%d %dx%d\n", r.left, r.top,
               r.right - r.left, r.bottom - r.top, x, y, w, h);
