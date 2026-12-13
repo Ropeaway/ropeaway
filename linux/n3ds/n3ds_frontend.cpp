@@ -7,6 +7,7 @@
 #include "n3ds_core.h"
 #include "n3ds_layout.h"
 #include "n3ds_strip.h"
+#include "n3ds_usum.h"
 
 #include <SDL.h>
 
@@ -165,6 +166,40 @@ bool save_prefs(const fs::path& path, const Prefs& p) {
                            "\ndockedlayout=" + std::to_string(p.dockedLayout) +
                            "\ntouchgrow=" + std::to_string(p.touchGrow) + "\n";
   return atomic_file(path, reinterpret_cast<const uint8_t*>(text.data()), text.size());
+}
+
+// One of FullDex's Ultra Sun / Ultra Moon pieces (n3ds_usum.h): its outline cut out of the touch screen's texture,
+// over a soft shadow and a dark rim (and a light one inside it), gold round the game's choice, purple when on.
+static void draw_usum_piece(SDL_Renderer* r, SDL_Texture* t, const n3ds::usum::Piece& c) {
+  float b[4];
+  n3ds::usum::poly_box(c.poly, b);
+  const int n = c.poly.n;
+  if (n < 3) return;
+  float cx = 0, cy = 0;
+  for (int i = 0; i < n; i++) cx += c.poly.p[i][0] / n, cy += c.poly.p[i][1] / n;
+  auto fill = [&](float grow, float dx, float dy, SDL_Color col, bool art) {
+    SDL_Vertex v[8];
+    for (int i = 0; i < n; i++) {
+      float x = std::clamp(c.poly.p[i][0], 0.f, float(n3ds::LAYOUT_TOUCH_W));
+      float y = std::clamp(c.poly.p[i][1], 0.f, float(n3ds::LAYOUT_TOUCH_H));
+      const float ox = x - cx, oy = y - cy, l = std::sqrt(ox * ox + oy * oy);
+      const float gx = l > 0 ? ox / l * grow : 0, gy = l > 0 ? oy / l * grow : 0;
+      v[i].position = {c.x + (x - b[0]) * c.k + gx + dx, c.y + (y - b[1]) * c.k + gy + dy};
+      v[i].color = col;
+      v[i].tex_coord = {x / n3ds::LAYOUT_TOUCH_W, y / n3ds::LAYOUT_TOUCH_H};
+    }
+    int idx[18], m = 0;
+    for (int i = 1; i + 1 < n; i++) idx[m++] = 0, idx[m++] = i, idx[m++] = i + 1;
+    SDL_RenderGeometry(r, art ? t : nullptr, v, n, idx, m);
+  };
+  const Uint8 a = Uint8(255 * c.alpha);
+  const float k = c.k;
+  fill(2 * k, 2 * k, 3 * k, {0, 0, 0, Uint8(110 * c.alpha)}, false);
+  if (c.on) fill(6 * k, 0, 0, {220, 64, 255, a}, false);
+  else if (c.lit) fill(5 * k, 0, 0, {255, 214, 82, a}, false);
+  if (c.frame & n3ds::usum::F_DARK) fill(((c.frame & n3ds::usum::F_LIGHT) ? 3.0f : 2.0f) * k, 0, 0, {13, 18, 38, a}, false);
+  if (c.frame & n3ds::usum::F_LIGHT) fill(1.3f * k, 0, 0, {242, 250, 255, a}, false);
+  fill(0, 0, 0, {255, 255, 255, a}, true);
 }
 
 struct Texture {
@@ -356,6 +391,12 @@ extern "C" int pd_n3ds_run(const char* rom, const char* root, int limit, const c
   int stripW = 0, stripH = 0;
   long long stripTapUntil = -1;
   n3ds::StripLayout stripLay;
+  // Ultra Sun / Ultra Moon take FullDex's battle buttons instead of the strip (n3ds_usum.h): the scene is read from
+  // the touch screen each frame and kept a moment when it drops out (the game flashes between screens).
+  const bool usumGame = header.cart && n3ds::usum::is_usum(header.titleId);
+  n3ds::usum::Scene usumScene;
+  n3ds::usum::Layout usumLay;
+  long long usumKnown = -1000;
   const auto keys = script("POCKET_N3DS_KEYS", false), taps = script("POCKET_N3DS_TAPS", true);
   const auto actions = action_script();
   const auto sticks = stick_script();
@@ -490,7 +531,8 @@ extern "C" int pd_n3ds_run(const char* rom, const char* root, int limit, const c
           int tx = 0, ty = 0;
           // A press on the battle strip taps that button on the touch screen for a few frames.
           bool opens = false;
-          if (e.type == SDL_MOUSEBUTTONDOWN && n3ds::strip_tap(stripGame, stripLay, int(px), int(py), tx, ty, &opens)) {
+          if (e.type == SDL_MOUSEBUTTONDOWN && (n3ds::usum::tap(usumLay, int(px), int(py), tx, ty, &opens) ||
+                                                 n3ds::strip_tap(stripGame, stripLay, int(px), int(py), tx, ty, &opens))) {
             stripTapX = tx, stripTapY = ty, stripTapUntil = frame + 6, mouseDown = false;
             if (opens) stripOpened = touchByHand = true, stripLeft = false;
             break;
@@ -726,8 +768,33 @@ extern "C" int pd_n3ds_run(const char* rom, const char* root, int limit, const c
     // The battle strip: only over a top screen shown alone (ONE SCREEN, WINGS) while the touch screen is hidden, or
     // floating in for a page a strip button opened (back to the strip once the battle menu returns).
     stripLay = {};
+    usumLay = {};
     const bool oneUp = lastPlace.used == n3ds::L_ONE || lastPlace.used == n3ds::L_WINGS;
-    if (stripGame && oneUp && lastPlace.top.shown() && (!lastPlace.touch.shown() || stripOpened)) {
+    if (usumGame && oneUp && lastPlace.top.shown() && (!lastPlace.touch.shown() || stripOpened)) {
+      int w = 0, h = 0;
+      const uint32_t* px = core->frame(1, w, h);
+      n3ds::usum::Scene s = n3ds::usum::read_scene(n3ds::usum::frame_of(px, w, h));
+      if (s.sel < 0 && s.state == usumScene.state) s.sel = usumScene.sel;  // the arrow bobs: keep its last place
+      if (s.battle()) {
+        usumScene = s, usumKnown = frame, stripMisses = 0;
+        stripPx.assign(px, px + size_t(w) * h), stripW = w, stripH = h;
+        if (stripOpened && stripLeft) stripOpened = touchByHand = false;
+      } else if (stripOpened) {
+        if (++stripMisses >= 30) stripLeft = true;  // the page is up (see the strip's note below)
+        if (frame - usumKnown >= 4) usumScene = {};
+      } else if (frame - usumKnown >= 10) {
+        usumScene = {};
+      }
+      if (usumScene.battle() && !lastPlace.touch.shown()) usumLay = n3ds::usum::place(usumScene, lastPlace.top);
+      if (!usumLay.pieces.empty() && !stripPx.empty() && stripTex.fit(renderer, stripW, stripH)) {
+        SDL_UpdateTexture(stripTex.p, nullptr, stripPx.data(), stripW * 4);
+        SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_BLEND);
+        for (const n3ds::usum::Piece& c : usumLay.pieces) draw_usum_piece(renderer, stripTex.p, c);
+        SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_NONE);
+      }
+    } else if (usumGame) {
+      usumScene = {}, stripOpened = false;
+    } else if (stripGame && oneUp && lastPlace.top.shown() && (!lastPlace.touch.shown() || stripOpened)) {
       int w = 0, h = 0;
       const uint32_t* px = core->frame(1, w, h);
       const int s = n3ds::strip_detect(stripGame, px, w, h);

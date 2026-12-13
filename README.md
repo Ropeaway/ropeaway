@@ -779,7 +779,10 @@ Every change, one line each (a pull request that changes what the fork adds upda
 - **3DS battle strip in `ONE SCREEN`** (desktop host): in X / Y and Omega Ruby / Alpha Sapphire, while a battle menu
   waits, its buttons (command menu, then the moves, Mega in ORAS, and back) are cut from the touch screen and laid along
   the bottom right of the top screen, clear of the player's HP box; a click presses them. Found by colour dots on the
-  touch screen, not game memory. X / Y's Mega button and the Gen 7 games come once their screens are measured.
+  touch screen, not game memory. X / Y's Mega button comes once its screen is measured. Ultra Sun and Ultra Moon
+  take FullDex's one-screen battle buttons instead (ported from its Ultra Sun / Ultra Moon add-on): FIGHT beside
+  POKEMON over BAG with RUN under them, the moves stacked at the bottom right with Z-Power or Mega beside them, the
+  four targets in a 2 x 2 grid, the yes/no bars and a move's details, each cut out along its own outline.
 - **Low PP warning** on the desktop host: a move's PP turns orange at a quarter left (2 where the full PP isn't known)
   and red at 0, in the summary, the party's move list and the battle's moves.
 - **Level cap** on the desktop host: SETTINGS > GAMEPLAY > LEVEL CAP takes the next unbeaten leader's top level as the
