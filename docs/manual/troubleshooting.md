@@ -59,7 +59,7 @@ When a game opens, Ropeaway normally puts you back exactly where you were. Befor
 Two more reasons a game might start from its save:
 
 - `RESUME GAMES` is off in Settings (in the `LIBRARY` group).
-- You used `LOAD SAVE` in the game's library menu, which always starts from the save you picked.
+- You used `IMPORT SAVE` in the game's library menu, which always starts from the save you picked.
 
 > [!TIP]
 > Every time a game starts, Ropeaway copies its save first and keeps the last ten copies. If a save ever goes wrong, long-press the game and use `RESTORE BACKUP`. See [Saves](saves.md).

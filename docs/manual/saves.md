@@ -17,7 +17,7 @@ Losing a 40-hour save is the worst thing an emulator can do, so Ropeaway is care
 - **A backup every time you start a game.** Before the game opens its save, Ropeaway copies it into a `pokedaisy-backups` folder next to the save. It keeps the newest 10 different copies for each game, and only makes a new one when the save has changed. You can change all of this in Settings > `FOLDERS` > `SAVE BACKUPS` (see [Change how backups are kept](#change-how-backups-are-kept)).
 - **Resuming never overwrites a newer save.** When a game picks up where you left off, Ropeaway first checks the save file hasn't changed since. If it has (you played it in RetroArch or on another device, copied in another save, or moved your saves folder), the old snapshot is set aside and the game starts from the save file instead.
 - **A save in progress always finishes.** If you leave the game while it says it's saving (HOME, the recent apps screen, `CLOSE GAME`), Ropeaway lets the save finish before it stops the game, so swiping Ropeaway away right after can't leave a half written save behind.
-- **Loading another save keeps the old one.** `LOAD SAVE` renames your current save to a dated copy before putting the new one in place.
+- **Loading another save keeps the old one.** `IMPORT SAVE` renames your current save to a dated copy before putting the new one in place.
 
 ## Where your saves live
 
@@ -59,7 +59,7 @@ To keep playing the same saves in RetroArch and Ropeaway, add RetroArch's save f
 
 A save found in one of those folders is played and written right there, so RetroArch keeps seeing your latest progress. `REMOVE` takes a folder off the list.
 
-If RetroArch's SaveRAM Compression is on (Settings > Saving), its `.srm` files are packed much smaller than the game's save. Ropeaway unpacks such a save the first time it opens it, after keeping a copy of the packed file with your backups, and RetroArch reads the unpacked one just as well. `LOAD SAVE` takes packed saves too. A few newer RetroArch builds pack saves in a way Ropeaway can't read yet: then the game doesn't start and the save is left as it is, and turning SaveRAM Compression off in RetroArch (then saving there once) fixes it.
+If RetroArch's SaveRAM Compression is on (Settings > Saving), its `.srm` files are packed much smaller than the game's save. Ropeaway unpacks such a save the first time it opens it, after keeping a copy of the packed file with your backups, and RetroArch reads the unpacked one just as well. `IMPORT SAVE` takes packed saves too. A few newer RetroArch builds pack saves in a way Ropeaway can't read yet: then the game doesn't start and the save is left as it is, and turning SaveRAM Compression off in RetroArch (then saving there once) fixes it.
 
 > [!WARNING]
 > If a game has a save in the saves folder *and* in an `ALSO LOOK IN` folder, the saves folder's copy wins. Keep one copy of each save to avoid surprises.
@@ -104,15 +104,30 @@ Tap another slot and confirm with `PLAY SLOT`. Before anything moves, your curre
 
 The save you play stays where it always is, beside your game or in your saves folder, so other emulators and your synced folders see the slot in play. The other slots wait inside the app. The Windows and Linux version has three slots too, with a `WHICH SAVE?` question when a game starts and a way to erase a slot; on Android you switch from the library for now.
 
-## Load a save file
+## Import saves from other emulators
 
-To use a save from somewhere else (an old save from another emulator, a friend's file), long-press the game in the library and tap `LOAD SAVE`. Pick the file, and Ropeaway tells you what it's about to do before you confirm with `LOAD`:
+Played a game in RetroArch, DraStic, Pizza Boy, My Boy, mGBA, DeSmuME or melonDS before? Ropeaway can bring that save in.
 
-- Your current save is renamed to `<game>.backup-<date and time>` next to it, so nothing is lost.
-- The new file is written under the name the game reads.
+- **For every game at once**: open `TOOLS` and tap `IMPORT SAVES`. Ropeaway looks in RetroArch's `saves` folder, DraStic's `backup` folder, Pizza Boy's and My Boy's folders, `Emulation/saves` (EmuDeck and the like), your game folders and the `saves` folders next to them. It needs "All files access" for that, and asks for it the first time.
+- **For one game**: long-press the game in the library and tap `IMPORT SAVE`. It lists only that game's saves, and `PICK A FILE` takes any save file you choose.
+
+A save goes with a game by its file name: `Emerald.srm`, `Emerald.sav` and `Emerald.gba.sav` all belong to `Emerald.gba`. Each row says where the save came from and how it compares with the game's own: `NEW` (the game has none yet), `NEWER`, `OLDER`, `SAME` or `CAN'T USE` (tap it to see why). `IMPORT ALL NEW` brings in every save for a game that has none yet, in one go, and never touches a game that already has one.
+
+Saves are fixed on the way in, and the confirmation says what was done:
+
+- RetroArch's compressed saves are unpacked.
+- NO$GBA's header, the Action Replay header and DeSmuME's footer come off.
+- Odd sizes are evened out to the size the game uses, and a DS save is made the size of the game's own. The clock data some emulators keep after a save stays.
+- An empty save, or a file too small or too big for the game, is refused.
+
+Before you confirm with `IMPORT`:
+
+- Your current save is renamed to `<game>.backup-<date and time>` next to it, so nothing is lost (`RESTORE BACKUP` puts it back).
+- The new save is written, read back to check it, and only then takes the name the game reads.
 - The next time you start the game, it starts from this save rather than picking up where you left off.
+- The other emulator's file is never changed.
 
-If the file doesn't look like a GBA save, the confirmation says so.
+The Windows and Linux version has the same tool under `SETTINGS` > `LIBRARY` > `IMPORT SAVES`, and finds Azahar and Citra's 3DS saves too.
 
 ## Resuming where you left off
 
