@@ -37,7 +37,7 @@ object WhatsNew {
 
     /** Newest first. */
     val RELEASES: List<Notes> by lazy {
-        listOf(NOTES_ROPEAWAY_0_4_4, NOTES_ROPEAWAY_0_4_3, NOTES_ROPEAWAY_0_4_2, NOTES_ROPEAWAY_0_4_1, NOTES_ROPEAWAY_0_4_0, NOTES_ROPEAWAY_0_1_0, hotfix("1.5.0.1", NOTES_1_5_0, "1.5.0.1 HOTFIX: turning a Samsung Galaxy sideways no longer closes the game.")) +
+        listOf(NOTES_ROPEAWAY_0_4_5, NOTES_ROPEAWAY_0_4_4, NOTES_ROPEAWAY_0_4_3, NOTES_ROPEAWAY_0_4_2, NOTES_ROPEAWAY_0_4_1, NOTES_ROPEAWAY_0_4_0, NOTES_ROPEAWAY_0_1_0, hotfix("1.5.0.1", NOTES_1_5_0, "1.5.0.1 HOTFIX: turning a Samsung Galaxy sideways no longer closes the game.")) +
             OLDER
     }
 
@@ -113,6 +113,20 @@ object WhatsNew {
                 listOf(
                     "Grid and List: both library views now wear your look (Sticker, Handheld or Night trail), the same as on Windows, plus a Tools button.",
                     "Game names: names show whole instead of cut short, and a leading \"Pokemon\" is dropped so the name itself comes first.",
+                ),
+            ),
+        ),
+    )
+
+    /** 0.4.5: the same version as the Windows and Linux program (one release, release-all.yml). */
+    private val NOTES_ROPEAWAY_0_4_5 = Notes(
+        "0.4.5",
+        listOf(
+            Section(
+                NEW,
+                listOf(
+                    "Settings: the settings pages (shaders, HUD, quick menu, overlay, folders, saves and backups) and every settings question now wear your look.",
+                    "Overlay frame: a new Sticker frame replaces the old built-in frame.",
                 ),
             ),
         ),
