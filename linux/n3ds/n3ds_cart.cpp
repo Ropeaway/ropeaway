@@ -185,6 +185,20 @@ bool prepare_save(const fs::path& user, const fs::path& backupsDir, uint64_t id,
   return backup(backupsDir, id, files, stamp, err);
 }
 
+fs::path sd_home(const fs::path& games) {
+  std::error_code ec;
+  if (fs::is_directory(games / "sdmc" / "Nintendo 3DS", ec)) return games;
+  std::vector<fs::path> subs;
+  for (const auto& e : fs::directory_iterator(games, ec))
+    if (e.is_directory(ec) && e.path().filename() != "sdmc") subs.push_back(e.path());
+  std::sort(subs.begin(), subs.end());
+  for (const auto& d : subs)
+    if (fs::is_directory(d / "sdmc" / "Nintendo 3DS", ec)) return d;
+  for (const auto& d : subs)
+    if (fs::is_regular_file(d / "config" / "config.ini", ec)) return d;
+  return games;
+}
+
 bool move_save_beside(const fs::path& from, const fs::path& to, uint64_t id, std::string& err) {
   const auto have = files_in(save_folder(to, id)), old = files_in(save_folder(from, id));
   if (!have.empty() || old.empty()) return true;

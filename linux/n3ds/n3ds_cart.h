@@ -67,6 +67,10 @@ uint32_t main_size(uint64_t titleId);
 // that differ are kept). False with the reason in err when the game mustn't boot.
 bool prepare_save(const std::filesystem::path& userDir, const std::filesystem::path& backupsDir, uint64_t titleId,
                   std::string& err, const std::string& stamp);
+// SAVES BESIDE GAMES: the folder whose sdmc is the SD card of the games in GAMES. An Azahar user folder kept in the
+// games' folder (a direct subfolder holding sdmc/Nintendo 3DS, or else config/config.ini, as Azahar on Android makes
+// when the player picks one there) wins, so both share every save; else GAMES itself (GAMES/sdmc).
+std::filesystem::path sd_home(const std::filesystem::path& games);
 // SAVES BESIDE GAMES: a save the game has only at FROM (DATA/n3ds) is copied to TO (the games' folder) the first time,
 // byte-checked, its format file with it; FROM is left as it was. Nothing happens when TO has a save already or FROM has
 // none. False with the reason in err (and nothing left half-copied at TO) when the copy failed.

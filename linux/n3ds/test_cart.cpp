@@ -115,6 +115,16 @@ int main() {
   assert(read(save_folder(games, POKEMON_X_USA) / "main") == std::vector<uint8_t>(0x65600, 99));
   // No save in DATA: nothing made beside the game.
   assert(move_save_beside(user, games, POKEMON_Y_USA, err) && !fs::exists(save_folder(games, POKEMON_Y_USA)));
+  // Azahar's user folder kept in the games' folder: its sdmc is the SD card; with none, the games' folder's own.
+  const fs::path lib = dir / "lib";
+  fs::create_directories(lib / "boxart");
+  assert(sd_home(lib) == lib);
+  write(lib / "Emulation" / "config" / "config.ini", {});
+  assert(sd_home(lib) == lib / "Emulation");
+  fs::create_directories(lib / "Azahar" / "sdmc" / "Nintendo 3DS");
+  assert(sd_home(lib) == lib / "Azahar");  // a folder already holding a 3DS SD card comes first
+  fs::create_directories(lib / "sdmc" / "Nintendo 3DS");
+  assert(sd_home(lib) == lib);
   fs::remove_all(dir);
   std::puts("n3ds cart: ok");
   return 0;

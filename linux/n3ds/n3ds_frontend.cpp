@@ -280,8 +280,9 @@ extern "C" int pd_n3ds_run(const char* rom, const char* root, int limit, const c
     return 1;
   }
   const fs::path user = data / "n3ds", backups = user / "backups";
-  // Where the save lives: DATA/n3ds/sdmc, or with SAVES BESIDE GAMES <the game's folder>/sdmc (save_folder adds sdmc).
-  const fs::path saveRoot = pd_n3ds_saves_beside ? romPath.parent_path() : user;
+  // Where the save lives: DATA/n3ds/sdmc, or with SAVES BESIDE GAMES the games' folder's (or its Azahar user folder's)
+  // sdmc (save_folder adds sdmc).
+  const fs::path saveRoot = pd_n3ds_saves_beside ? n3ds::sd_home(romPath.parent_path()) : user;
   std::error_code ec;
   fs::create_directories(user, ec);
   fs::create_directories(saveRoot / "sdmc", ec);
@@ -843,7 +844,7 @@ extern "C" bool pd_n3ds_save_paths(const char* rom, const char* root, char* fold
                                    size_t formatSize) {
   const n3ds::Header header = n3ds::header_of(fs::u8path(rom));
   if (!header.cart) return false;
-  const fs::path user = pd_n3ds_saves_beside ? fs::u8path(rom).parent_path() : fs::u8path(root) / "n3ds";
+  const fs::path user = pd_n3ds_saves_beside ? n3ds::sd_home(fs::u8path(rom).parent_path()) : fs::u8path(root) / "n3ds";
   std::snprintf(folder, folderSize, "%s", n3ds::utf8(n3ds::save_folder(user, header.titleId)).c_str());
   std::snprintf(format, formatSize, "%s", n3ds::utf8(n3ds::save_metadata(user, header.titleId)).c_str());
   return true;

@@ -2028,7 +2028,9 @@ A 3DS game keeps its save where the 3DS itself keeps it on its SD card. For a
 game in one of your own game folders, with `SAVES BESIDE GAMES` on (the
 default), that SD card is a `sdmc` folder in the game's folder, the same one
 Azahar makes when you pick that folder as its user folder (Azahar on Android
-asks for one when it first starts). So if you sync your 3DS games folder
+asks for one when it first starts). If you keep Azahar's user folder in a
+folder of its own inside your 3DS folder (say `3ds\Emulation`), Ropeaway finds
+it and uses its `sdmc` instead. So if you sync your 3DS games folder
 between devices, Ropeaway on Windows and Azahar on your phone or tablet share
 every save. The save is in
 `<your 3DS folder>\sdmc\Nintendo 3DS\...\title\00040000\<game>\data\00000001\main`,
