@@ -6843,14 +6843,37 @@ static bool fulldex_folder_set(const char *dir) {
   fprintf(f, "folder=%s\n", dir);
   return fclose(f) == 0 && pocket_replace(tmp, ini);
 }
+/* fulldex-games.txt is keyed by the game's file name: a game started from a shortcut or a launcher came by another
+ * spelling of its path (backslashes, another root) and was missed. Older full-path lines still count. */
+static const char *fulldex_key(const char *path) {
+  const char *file = path;
+  for (const char *s = path; *s; s++)
+    if ((*s == '/' || *s == '\\') && s[1])
+      file = s + 1;
+  return file;
+}
 static bool fulldex_chosen(const char *path) {
   if (fulldex_kind(path) == FULLDEX_NONE)
     return false;
   struct library_stamps s;
   library_stamps_load(&s, root, "fulldex-games.txt");
-  bool on = library_stamps_get(&s, path) != 0;
+  bool on = false;
+  for (int i = 0; i < s.count && !on; i++)
+    on = s.values[i] && !strcasecmp(fulldex_key(s.files[i]), fulldex_key(path));
   library_stamps_free(&s);
   return on;
+}
+static bool fulldex_choose(const char *path, bool on) {
+  struct library_stamps s;
+  library_stamps_load(&s, root, "fulldex-games.txt");
+  for (int i = s.count - 1; i >= 0; i--)
+    if (!strcasecmp(fulldex_key(s.files[i]), fulldex_key(path)))
+      library_stamps_remove(&s, s.files[i]);
+  if (on)
+    library_stamps_put(&s, fulldex_key(path), (long long)time(NULL));
+  bool ok = library_stamps_save(&s, root, "fulldex-games.txt");
+  library_stamps_free(&s);
+  return ok;
 }
 static void fulldex_pump(void *user) {
   (void)user;
@@ -6914,7 +6937,7 @@ static bool fulldex_play(const char *path) {
   } else
     editor_save_path(path, h->ours, sizeof h->ours);
   char name[160];
-  bool known = fulldex_save_name(path, name, sizeof name) || fulldex_map_get(root, path, name, sizeof name);
+  bool known = fulldex_map_get(root, path, name, sizeof name) || fulldex_save_name(path, name, sizeof name);
   if (known)
     snprintf(h->theirs, sizeof h->theirs, "%s/%s", h->savesDir, name);
   int in = *h->ours ? fulldex_save_in(h) : FULLDEX_IN_NONE;
@@ -6928,8 +6951,23 @@ static bool fulldex_play(const char *path) {
   if (audio)
     SDL_PauseAudioDevice(audio, 1);
   SDL_HideWindow(window);
-  fprintf(stderr, "[fulldex] %s --rom %s (save %s -> %s, in %d)\n", exe, path, h->ours, h->theirs, in);
-  int code = fulldex_run(exe, path, fulldex_pump, NULL);
+  // FullDex 1.9.1 refuses a .cci given with --rom ("rename it to .3ds") and shows its own list: it gets a .3ds hard
+  // link in DATA/fulldex/links (no space used, nothing made beside the player's dump).
+  const char *romArg = path;
+  char link[1300];
+  if (kind == FULLDEX_3DS && fulldex_ends_with(path, ".cci")) {
+    if (!fulldex_link_3ds(path, root, link, sizeof link)) {
+      notice("FullDex only opens a .3ds file. Rename this .cci to .3ds, or keep it on the same drive as DATA");
+      SDL_ShowWindow(window);
+      if (audio)
+        SDL_PauseAudioDevice(audio, 0);
+      free(h);
+      return false;
+    }
+    romArg = link;
+  }
+  fprintf(stderr, "[fulldex] %s --rom %s (save %s -> %s, in %d)\n", exe, romArg, h->ours, h->theirs, in);
+  int code = fulldex_run(exe, romArg, fulldex_pump, NULL);
   SDL_ShowWindow(window);
   SDL_RaiseWindow(window);
   SDL_FlushEvents(SDL_FIRSTEVENT, SDL_LASTEVENT);
@@ -6939,7 +6977,8 @@ static bool fulldex_play(const char *path) {
   char took[160] = "";
   int out = *h->ours ? fulldex_save_out(h, took, sizeof took) : FULLDEX_OUT_NONE;
   fprintf(stderr, "[fulldex] ended %d, save out %d (%s)\n", code, out, took);
-  if (out == FULLDEX_OUT_COPIED && !known && *took && kind != FULLDEX_3DS)
+  if ((out == FULLDEX_OUT_COPIED || out == FULLDEX_OUT_NEW_SAVE) && *took && kind != FULLDEX_3DS &&
+      (!known || strcasecmp(took, name)))
     fulldex_map_set(root, path, took); // its name, for next time
   if (code < 0)
     notice("Couldn't start FullDex");
@@ -6949,6 +6988,9 @@ static bool fulldex_play(const char *path) {
     notice("Both saves changed while FullDex ran, so neither was replaced. FullDex's is in DATA/fulldex/backups");
   else if (out == FULLDEX_OUT_TOO_SMALL)
     notice("FullDex's save looked blank or damaged, so your save was kept");
+  else if (out == FULLDEX_OUT_NEW_SAVE)
+    notice("FullDex started a save of its own, so yours was kept. Next time yours goes over (FullDex's is in "
+           "DATA/fulldex/backups)");
   else if (out == FULLDEX_OUT_SEVERAL)
     notice("FullDex changed several saves, so none was copied back. They're in FullDex's saves folder");
   else if (out == FULLDEX_OUT_FAILED)
@@ -17000,7 +17042,7 @@ static void fulldex_player_menu(const char *path, const char *name) {
     if (pick < 0)
       return;
     if (pick == 0) {
-      library_stamp(root, "fulldex-games.txt", path, 0);
+      fulldex_choose(path, false);
       notice("It plays here, in " PRODUCT_NAME);
       return;
     }
@@ -17023,7 +17065,7 @@ static void fulldex_player_menu(const char *path, const char *name) {
       notice("This FullDex has no 3DS folder. Use the full download from FullDex's releases");
       continue;
     }
-    if (library_stamp(root, "fulldex-games.txt", path, (long long)time(NULL)))
+    if (fulldex_choose(path, true))
       notice(fulldex_kind(path) == FULLDEX_3DS
                  ? "It plays in FullDex now. The first time, FullDex builds it (5 to 15 minutes)"
                  : "It plays in FullDex now. Your save goes over and comes back each time");

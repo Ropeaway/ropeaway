@@ -5,6 +5,7 @@
 
 #include "pocket_os.h"
 
+#include <ctype.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -177,6 +178,41 @@ bool fulldex_save_name(const char *rom, char *out, size_t size) {
         snprintf(out, size, "%s", DS[i].save);
         return true;
       }
+  } else if (kind == FULLDEX_GBA) {
+    // FullDex names a GBA save after the game: the retail ones by name (Emerald's is emerald.sav), anything else by
+    // its file name, lower case, every other character a dash ("Pokemon - Radical Red" is pokemon---radical-red.sav;
+    // both seen in FullDex 1.9.1's saves folder). A wrong guess costs nothing: a save FullDex makes under another
+    // name never comes back over ours (fulldex_save_out).
+    const char *file = leaf(rom);
+    char slug[160], bare[160];
+    size_t n = 0, b = 0;
+    for (const char *c = file; *c && n + 1 < sizeof slug; c++) {
+      if (!strcasecmp(c, ".gba"))
+        break;
+      unsigned char u = (unsigned char)*c;
+      slug[n++] = isalnum(u) ? (char)tolower(u) : '-';
+      if (isalnum(u) && b + 1 < sizeof bare)
+        bare[b++] = (char)tolower(u);
+    }
+    slug[n] = 0;
+    bare[b] = 0;
+    static const char *RETAIL[] = {"emerald", "firered", "leafgreen", "ruby", "sapphire"};
+    const char *rest = !strncmp(bare, "pokemon", 7) ? bare + 7 : bare;
+    static const char *TAIL[] = {"", "version", "usa", "usaeurope", "versionusa", "versionusaeurope"};
+    for (size_t i = 0; i < sizeof RETAIL / sizeof RETAIL[0]; i++) {
+      size_t k = strlen(RETAIL[i]);
+      if (strncmp(rest, RETAIL[i], k))
+        continue;
+      for (size_t t = 0; t < sizeof TAIL / sizeof TAIL[0]; t++)
+        if (!strcmp(rest + k, TAIL[t])) {
+          snprintf(out, size, "%s.sav", RETAIL[i]);
+          return true;
+        }
+    }
+    if (!*slug)
+      return false;
+    snprintf(out, size, "%s.sav", slug);
+    return true;
   } else if (kind == FULLDEX_3DS) {
     unsigned long long id = fulldex_title_id(rom);
     for (size_t i = 0; i < sizeof N3DS / sizeof N3DS[0]; i++)
@@ -186,6 +222,39 @@ bool fulldex_save_name(const char *rom, char *out, size_t size) {
       }
   }
   return false;
+}
+
+bool fulldex_ends_with(const char *rom, const char *ext) { return ends(rom, ext); }
+
+static bool mkdirs(const char *dir);
+#ifdef _WIN32
+static wchar_t *wide(const char *s);
+#endif
+
+bool fulldex_link_3ds(const char *dump, const char *root, char *out, size_t size) {
+  char dir[1200];
+  snprintf(dir, sizeof dir, "%s/fulldex/links", root);
+  mkdirs(dir);
+  char name[200];
+  snprintf(name, sizeof name, "%.190s", leaf(dump));
+  char *dot = strrchr(name, '.');
+  if (dot)
+    *dot = 0;
+  snprintf(out, size, "%s/%s.3ds", dir, name);
+  if (pocket_exists(out)) {
+    if (pocket_file_size(out) == pocket_file_size(dump))
+      return true;
+    pocket_remove(out);
+  }
+#ifdef _WIN32
+  wchar_t *w = wide(out), *t = wide(dump);
+  bool ok = w && t && CreateHardLinkW(w, t, NULL);
+  free(w);
+  free(t);
+  return ok;
+#else
+  return link(dump, out) == 0;
+#endif
 }
 
 /* ---- DATA/fulldex/saves.ini ---- */
@@ -440,6 +509,27 @@ int fulldex_save_in(struct fulldex_handoff *h) {
   return FULLDEX_IN_COPIED;
 }
 
+/* Every byte the same (all 0xFF or all 0): a save nothing was written to. */
+static bool blank(const char *path) {
+  FILE *f = fopen(path, "rb");
+  if (!f)
+    return false;
+  unsigned char buf[4096];
+  int first = -1;
+  bool same = true;
+  size_t n;
+  while (same && (n = fread(buf, 1, sizeof buf, f)) > 0)
+    for (size_t i = 0; i < n; i++) {
+      if (first < 0)
+        first = buf[i];
+      if (buf[i] != first) {
+        same = false;
+        break;
+      }
+    }
+  fclose(f);
+  return same && first >= 0;
+}
 int fulldex_save_out(struct fulldex_handoff *h, char *took, size_t tookSize) {
   struct fulldex_snap after;
   fulldex_snap(h->savesDir, &after);
@@ -460,11 +550,19 @@ int fulldex_save_out(struct fulldex_handoff *h, char *took, size_t tookSize) {
     return FULLDEX_OUT_NONE;
   if (took)
     snprintf(took, tookSize, "%s", *name ? name : leaf(h->alt));
-  if (pocket_file_size(from) < (h->minSize > 0 ? h->minSize : 1))
+  if (pocket_file_size(from) < (h->minSize > 0 ? h->minSize : 1) || blank(from))
     return FULLDEX_OUT_TOO_SMALL;
   bool ok;
   unsigned long long now = fulldex_hash(h->ours, &ok);
   char tag[200];
+  // A save FullDex made this run under a name we didn't hand ours in as: it started a game of its own, so it never
+  // replaces ours (on a GBA game's first play this took a blank save over a 135-hour one). Kept in the backups; its
+  // name is learned so next time ours goes in under it.
+  if (*name && h->oursHad && !snap_find(&h->before, name) && (!*h->theirs || strcasecmp(name, leaf(h->theirs)))) {
+    snprintf(tag, sizeof tag, "%s-fulldex", h->tag);
+    fulldex_backup(from, h->backups, tag);
+    return FULLDEX_OUT_NEW_SAVE;
+  }
   if (ok != h->oursHad || (ok && now != h->oursHash)) { // ours changed while FullDex ran: keep both, write nothing
     snprintf(tag, sizeof tag, "%s-fulldex", h->tag);
     fulldex_backup(from, h->backups, tag);

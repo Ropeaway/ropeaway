@@ -35,6 +35,11 @@ int fulldex_dump_check(const char *rom);
 /* FullDex's own save name for ROM (DS games by code, the 3DS games), false when it isn't fixed (hacks, GBA): then
  * fulldex_map_get may know it from an earlier play. */
 bool fulldex_save_name(const char *rom, char *out, size_t size);
+/* ROM ends with EXT, any case. */
+bool fulldex_ends_with(const char *rom, const char *ext);
+/* A .3ds hard link to DUMP in ROOT/fulldex/links (FullDex won't open a .cci with --rom): its path in OUT. False when
+ * it can't be made (another drive). Nothing is made beside the dump. */
+bool fulldex_link_3ds(const char *dump, const char *root, char *out, size_t size);
 /* DATA/fulldex/saves.ini: ROM's file name -> the save FullDex was seen writing for it. */
 bool fulldex_map_get(const char *root, const char *rom, char *out, size_t size);
 bool fulldex_map_set(const char *root, const char *rom, const char *save);
@@ -76,7 +81,7 @@ enum { FULLDEX_IN_NONE, FULLDEX_IN_COPIED, FULLDEX_IN_SAME, FULLDEX_IN_THEIRS_NE
 /* Before FullDex starts: both backed up, ours copied over theirs when ours is newer (or theirs missing). */
 int fulldex_save_in(struct fulldex_handoff *h);
 enum { FULLDEX_OUT_NONE, FULLDEX_OUT_COPIED, FULLDEX_OUT_BOTH_CHANGED, FULLDEX_OUT_TOO_SMALL, FULLDEX_OUT_FAILED,
-       FULLDEX_OUT_SEVERAL };
+       FULLDEX_OUT_SEVERAL, FULLDEX_OUT_NEW_SAVE };
 /* After FullDex ends: the save it wrote (TOOK gets its name) copied back over ours, ours backed up first; nothing
  * written when ours changed meanwhile too (BOTH_CHANGED: FullDex's is kept in the backups). */
 int fulldex_save_out(struct fulldex_handoff *h, char *took, size_t tookSize);
