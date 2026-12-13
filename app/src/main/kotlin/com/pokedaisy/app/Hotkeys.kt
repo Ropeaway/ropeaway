@@ -46,7 +46,9 @@ class Hotkeys private constructor(
         // FF SPEED a step up / down (INFINITE the last), as the desktop's; SELECT + RIGHT / LEFT, PAGE UP / DOWN.
         FF_FASTER(tk("FF FASTER")), FF_SLOWER(tk("FF SLOWER")),
         // EXPAND's 1x and back to the zoom it was at; one step closer / farther (ZOOM goes round).
-        ZOOM_TOGGLE(tk("ZOOM TOGGLE")), ZOOM_IN(tk("ZOOM IN")), ZOOM_OUT(tk("ZOOM OUT"));
+        ZOOM_TOGGLE(tk("ZOOM TOGGLE")), ZOOM_IN(tk("ZOOM IN")), ZOOM_OUT(tk("ZOOM OUT")),
+        // COMPANION VIEW > FULL SCREEN: every card away for a clean screen, or back; SELECT + L3, as on the desktop.
+        HIDE_CARDS(tk("HIDE CARDS"));
 
         /** A DS game's own ([TOUCH_SCREEN], [DS_LAYOUT]): it fires only where it does something ([dsActive]), and there
          * it takes its keys from the other hotkeys on them - L2 / R2, SPEED CYCLE's and FF HOLD's in every other game. */
@@ -62,6 +64,7 @@ class Hotkeys private constructor(
             MUTE -> NewFeatures.badge(NewFeatures.GAME_VOLUME)
             TOUCH_SCREEN, DS_LAYOUT -> NewFeatures.badge(NewFeatures.DS_LAYOUT)
             FF_FASTER, FF_SLOWER, ZOOM_TOGGLE, ZOOM_IN, ZOOM_OUT -> NewFeatures.badge(NewFeatures.HOTKEY_COMBOS)
+            HIDE_CARDS -> NewFeatures.badge(NewFeatures.COMPANION_FULL_SCREEN)
             else -> null
         }
         val label get() = name.lowercase().replace('_', ' ').replaceFirstChar { it.uppercase() }
@@ -212,6 +215,7 @@ class Hotkeys private constructor(
             "zoom_toggle" to "BUTTON_SELECT+BUTTON_THUMBR",
             "zoom_in" to "BUTTON_SELECT+DPAD_UP, PERIOD",
             "zoom_out" to "BUTTON_SELECT+DPAD_DOWN, COMMA",
+            "hide_cards" to "BUTTON_SELECT+BUTTON_THUMBL",
         )
 
         /** Whether a DS hotkey ([Action.dsOnly]) does something now (PokeDaisyActivity: a DS game on one screen); off,
@@ -238,7 +242,7 @@ class Hotkeys private constructor(
         val GROUPS: List<Pair<String, List<Action>>> = listOf(
             "SPEED" to listOf(Action.FF_TOGGLE, Action.FF_HOLD, Action.FF_FASTER, Action.FF_SLOWER, Action.SPEED_CYCLE, Action.SLOWMO_HOLD, Action.REWIND_HOLD),
             "ZOOM" to listOf(Action.ZOOM_TOGGLE, Action.ZOOM_IN, Action.ZOOM_OUT, Action.ZOOM),
-            "SCREEN" to listOf(Action.TOUCH_SCREEN, Action.DS_LAYOUT),
+            "SCREEN" to listOf(Action.HIDE_CARDS, Action.TOUCH_SCREEN, Action.DS_LAYOUT),
             "MENUS" to listOf(Action.QUICK_MENU, Action.COMPANION),
             "STATES" to listOf(Action.SAVE_STATE, Action.LOAD_STATE, Action.UNDO_SAVE, Action.UNDO_LOAD, Action.SLOT_NEXT, Action.SLOT_PREV),
             "GAME" to listOf(Action.SOFT_RESET, Action.RESTART_GAME, Action.EXIT_GAME, Action.CLOSE_APP, Action.MUTE),
