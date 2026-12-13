@@ -48,7 +48,7 @@ object SetupDoctorFacts {
             val s = StatFs((context.getExternalFilesDir(null) ?: context.filesDir).path)
             s.availableBytes / (1024L * 1024L)
         }.getOrDefault(-1L)
-        val pads = InputDevice.getDeviceIds().mapNotNull { InputDevice.getDevice(it) }
+        val pads = InputDevice.getDeviceIds().toList().mapNotNull { InputDevice.getDevice(it) }
             .filter(Controllers::isGamepad).map { it.name }.distinct()
         val gl = (context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager).deviceConfigurationInfo.glEsVersion
         val screens = runCatching {
