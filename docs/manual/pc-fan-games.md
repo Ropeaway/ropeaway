@@ -150,6 +150,11 @@ On games with wings:
   beside it: the wings get narrower and you see more of the map left and right.
   Menus and battles keep the game's own shape, in the middle of that room. The
   bar below the game says `WIDE` while it's on.
+- `FULL SCREEN` (`COMPANION VIEW` in `SETTINGS`, the same pick as for GBA and DS games) turns `WIDE VIEW` on in
+  your whole screen's shape: on the map the game fills the screen edge to edge, showing more of the map rather than a
+  stretched picture, with no wings. A menu, a text scene or a battle is drawn at the game's own shape, so for those it
+  goes back between the wings, with your party and the foe's card beside it, and fills the screen again when you're
+  back on the map. Turning `WIDE VIEW` off in the game menu keeps the game between the wings.
 
 Your zoom, `INSTANT TEXT` and `WIDE VIEW` are kept for each game for next time. Fast forward
 starts off. Most fan games have their own running shoes or auto run option in
@@ -306,8 +311,10 @@ after it starts is followed too).
 | Itinerant | `PARTLY` | Party, place |
 | Phoenix Rising | `PLAY ONLY` | Its own player, drawn whole full screen; xBRZ from its real pixels, the left stick moves you, zoom with the right stick, clock and play time beside it |
 
-A game in a folder whose name has an accented letter in it plays too: Ropeaway gives the game a plain path to its folder (a Windows junction
-in `DATA\pc\links`) without moving anything.
+A game in a folder whose name has an accented letter in it plays too, and so does a game when Ropeaway's own data
+folder has one (a Windows user name like José): Ropeaway gives the game plain paths to its folder and to its own
+scripts (the folder's short name, or a Windows junction in `DATA\pc\links`, or in `C:\ProgramData\Ropeaway\links`
+when the data folder isn't plain) without moving anything.
 
 ## On Android (beta)
 

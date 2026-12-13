@@ -1336,6 +1336,10 @@ battle).
   to pick another). The companion opens as a window over the game, as in
   `WINDOW`.
 
+  PC fan games with the companion fill the whole screen on the map in
+  `FULL SCREEN` (`WIDE VIEW` in the screen's shape) and go back between the
+  wings for their menus and battles. See [PC fan games](pc-fan-games.md).
+
   DS games in `FULL SCREEN` always play in `ONE SCREEN`, whatever `DS LAYOUT`
   says (it comes back when you pick another view). The battle's buttons stay in
   their strip along the bottom, and the foe's card sits at the strip's left

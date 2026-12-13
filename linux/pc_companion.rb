@@ -1306,6 +1306,8 @@ module PokeDaisyCompanion
       h['screen_h'] = safe(:gh, 0) { own ? own[1] : Graphics.height }
       h['zoom_pct'] = safe(:zoompct, 100) { zoom_percent }
       h['zoom_off'] = 1 if @zoomOff
+      # FULL SCREEN: PokeDaisy gives the window the whole screen only while the wide picture shows (the map).
+      h['wide_shown'] = 1 if @wideShown
       if @padMode
         h['pad'] = @padMode
         h['pad_keys'] = @padKeys if @padKeys
