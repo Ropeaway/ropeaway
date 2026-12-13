@@ -2112,8 +2112,13 @@ What happens when you press `PLAY`:
 - If your save changed in Ropeaway while FullDex was running, neither save is replaced. FullDex's is kept in the
   backups folder so you can choose.
 
-For a hack or a GBA game, FullDex picks its own save name, so the first time Ropeaway only takes the save back and
-remembers the name for next time.
+- If FullDex starts a new save of its own under another name, it never replaces yours. It goes in the backups
+  folder, and Ropeaway remembers the name so your save goes over under it next time.
+- A save that came back blank (nothing written in it) is never copied over yours.
+
+For a hack or a GBA game, Ropeaway works out the name FullDex uses from the file's name. A `.cci` dump is handed to
+FullDex as a `.3ds` link in `DATA\fulldex\links`, which takes no extra space when `DATA` is on the same drive as the
+dump. On another drive, rename the dump to `.3ds`.
 
 While a game plays in FullDex, you get FullDex's own companion and menus, not Ropeaway's wings, cards or hotkeys.
 Some decrypted dumps are missing a flag that FullDex needs, and FullDex sets it by changing one byte in the file.

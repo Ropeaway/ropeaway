@@ -93,7 +93,13 @@ int main(void) {
   char name[160];
   assert(fulldex_save_name(at("roms/hg.nds"), name, sizeof name) && !strcmp(name, "heartgold.sav"));
   assert(fulldex_save_name(at("roms/um.3ds"), name, sizeof name) && !strcmp(name, "ultramoon.sav"));
-  assert(!fulldex_save_name(at("roms/em.gba"), name, sizeof name));
+  // GBA: the retail games by name, anything else by its file name (both as seen in FullDex 1.9.1's saves folder).
+  assert(fulldex_save_name(at("roms/em.gba"), name, sizeof name) && !strcmp(name, "em.sav"));
+  assert(fulldex_save_name("D:/x/Pokemon - Emerald.gba", name, sizeof name) && !strcmp(name, "emerald.sav"));
+  assert(fulldex_save_name("D:/x/Pokemon - FireRed Version (USA).gba", name, sizeof name) &&
+         !strcmp(name, "firered.sav"));
+  assert(fulldex_save_name("D:/x/Pokemon - Radical Red.gba", name, sizeof name) &&
+         !strcmp(name, "pokemon---radical-red.sav"));
 
   // The dump check: marked, plaintext but unmarked (FullDex would write a byte), encrypted, no dump.
   assert(fulldex_dump_check(at("roms/um.3ds")) == FULLDEX_DUMP_OK);
@@ -139,13 +145,31 @@ int main(void) {
   puts_(at("fd/saves/heartgold.sav"), "x");
   assert(fulldex_save_out(&h, took, sizeof took) == FULLDEX_OUT_TOO_SMALL);
   assert(!strcmp(get(at("roms/hg.sav")), "OURS-MEANWHILE"));
-  // 5. A name not known yet: none copied in; the one FullDex writes is found, comes back, and can be learned.
+  // 5. FullDex starts a save of its own under a name ours wasn't handed in as: it never comes back over ours (the
+  // 135-hour Emerald save wiped on Ayon's PC), it's kept in the backups and its name can be learned.
   puts_(at("roms/em.sav"), "EMERALD-OURS");
   handoff(&h, at("roms/em.sav"), "");
   assert(fulldex_save_in(&h) == FULLDEX_IN_NONE);
   puts_(at("fd/saves/emerald.sav"), "EMERALD-FULLDEX");
-  assert(fulldex_save_out(&h, took, sizeof took) == FULLDEX_OUT_COPIED && !strcmp(took, "emerald.sav"));
-  assert(!strcmp(get(at("roms/em.sav")), "EMERALD-FULLDEX"));
+  assert(fulldex_save_out(&h, took, sizeof took) == FULLDEX_OUT_NEW_SAVE && !strcmp(took, "emerald.sav"));
+  assert(!strcmp(get(at("roms/em.sav")), "EMERALD-OURS"));
+  handoff(&h, at("roms/em.sav"), at("fd/saves/em.sav"));
+  assert(fulldex_save_in(&h) == FULLDEX_IN_COPIED);
+  puts_(at("fd/saves/other.sav"), "WRONG-GUESS");
+  assert(fulldex_save_out(&h, took, sizeof took) == FULLDEX_OUT_NEW_SAVE);
+  assert(!strcmp(get(at("roms/em.sav")), "EMERALD-OURS"));
+  // 5b. With no save of ours yet, the one FullDex starts comes back.
+  handoff(&h, at("roms/new.sav"), "");
+  assert(fulldex_save_in(&h) == FULLDEX_IN_NONE);
+  puts_(at("fd/saves/newgame.sav"), "NEW-GAME");
+  assert(fulldex_save_out(&h, took, sizeof took) == FULLDEX_OUT_COPIED && !strcmp(get(at("roms/new.sav")), "NEW-GAME"));
+  // 5c. A save of all 0xFF never comes back.
+  handoff(&h, at("roms/em.sav"), at("fd/saves/em.sav"));
+  fulldex_save_in(&h);
+  puts_(at("fd/saves/em.sav"), "\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff");
+  assert(fulldex_save_out(&h, took, sizeof took) == FULLDEX_OUT_TOO_SMALL);
+  assert(!strcmp(get(at("roms/em.sav")), "EMERALD-OURS"));
+  puts_(at("fd/saves/emerald.sav"), "EMERALD-FULLDEX");
   // 6. FullDex's copy newer than ours (played in FullDex on its own): left as it is, and it comes back after.
   puts_(at("roms/em.sav"), "EMERALD-OLD");
   handoff(&h, at("roms/em.sav"), at("fd/saves/emerald.sav"));
