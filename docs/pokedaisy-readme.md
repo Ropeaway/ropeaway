@@ -245,13 +245,6 @@ See [docs/DEVELOPMENT.md](../docs/DEVELOPMENT.md).
 A Linux build for handhelds (SDL2, the same mGBA core and the 3DS port's companion) is in early
 testing: [linux/README.md](../linux/README.md).
 
-<details>
-<summary><strong>AI tooling note</strong></summary>
-
-This project may use AI-assisted development tools, such as a coding assistant, to help with code generation, refactoring, and documentation. All changes are still reviewed by the maintainer and validated with the project's existing checks before release.
-
-</details>
-
 ## Credits
 
 <details>

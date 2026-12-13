@@ -55,8 +55,6 @@ build/
 
 __pycache__/
 .DS_Store
-.dev/settings.local.json
-.dev/worktrees/
 
 # make release-apk output
 /dist/
@@ -65,6 +63,6 @@ __pycache__/
 *.3dsx
 *.smdh
 
-# ROM lists for make rom-support LIST=... (scripts/rom_agent/): local paths, never committed
+# ROM lists for the ROM tools (LIST=...): local paths, never committed
 roms-to-add*.txt
 linux/slang/target/
