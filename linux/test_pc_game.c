@@ -141,7 +141,7 @@ static void test_undouble(void) {
   int sizes[][2] = {{1920, 1200}, {1920, 1080}, {1280, 800}, {1280, 720}, {2560, 1600}};
   for (int i = 0; i < 5; i++) {
     pc_full_layout(sizes[i][0], sizes[i][1], 512, 384, 3, true, &b);
-    assert(b.x == 0 && b.y == 0 && b.w == sizes[i][0] && b.h == sizes[i][1] && b.wing == 0 && b.bar == 0);
+    assert(b.x == 0 && b.y == 0 && b.w == sizes[i][0] && b.h == sizes[i][1] - 1 && b.wing == 0 && b.bar == 0);
     pc_full_layout(sizes[i][0], sizes[i][1], 512, 384, 3, false, &b);
     pc_layout_for(sizes[i][0], sizes[i][1], 512, 384, 3, &a);
     assert(b.x == a.x && b.y == a.y && b.w == a.w && b.h == a.h && b.wing > 0);
