@@ -153,7 +153,7 @@ still shows its picture tiles in the older windows.
 question a page, as on Android:
 
 1. **`VIEW`**: `RETRO` or `MODERN`.
-2. **`THEME`**: the app's themes and your own.
+2. **`THEME`**: `THE LOOK'S` (the companion wears the `APP THEME`'s colours) or a theme of your own.
 3. **`DARK MODE`**: `OFF`, `ON`, or `AUTO` to follow your computer.
 4. **`FONT TYPE`**: `PIXEL` or a font you added, and `ADD A FONT`.
 5. **`UI SIZE`**: `SMALL`, `MEDIUM` or `LARGE` (`UI SIZE ON TV` while
@@ -181,8 +181,10 @@ places, since they depend on the game.
 
 `SETTINGS` > `SCREEN` > `APP THEME` changes how Ropeaway looks outside a game:
 the game list's layout and the windows of its menus. `DARK MODE` (the moon or
-sun in the bar) still picks the light or dark side of each theme, and the
-companion inside a game keeps its own `THEME`.
+sun in the bar) still picks the light or dark side of each theme. The companion
+inside a game wears the same look's colours while `THEME` is on `THE LOOK'S`
+(the default), or a theme of your own when you pick one. PokeDaisy's colour and
+holiday themes are gone: if you wore one, the companion follows the look now.
 
 There are three, all Ropeaway's own, and `STICKER` is the default. The older
 themes (`CLASSIC`, `SHOWCASE`, `CAROUSEL` and `RETRO`) are gone: if you had
@@ -264,7 +266,7 @@ games keep their own look for now.
 ### My themes
 
 The `MY THEMES` group on the same page makes themes of your own, which then
-sit in `SETTINGS` > `SCREEN` > `THEME` after the app's own:
+sit in `SETTINGS` > `SCREEN` > `THEME` after `THE LOOK'S`:
 
 - **`CREATE A THEME`** starts one named `MY THEME` in the colour of the theme
   you're wearing, wears it, and opens it to edit.

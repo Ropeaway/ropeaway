@@ -6691,7 +6691,7 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
       pd_settings_load(&st, cfg);
       pd_ds_rewind_on = st.rewind || rewind_hotkey();
       pd_ds_ui_size = st.uiSize;     // UI SIZE and WING ROOM: the DS layouts follow the screen's settings
-      pd_ds_theme = st.theme;        // THEME and DARK MODE: the DS companion wears the app's look
+      pd_ds_theme = pd_theme_worn(st.theme, st.appTheme)->id;        // THEME and DARK MODE: the DS companion wears the app's look
       pd_ds_dark = st.darkMode;
       pd_ds_wing_room = st.wingRoom;
       dockedSetting = st.docked;     // DOCKED: the DS layouts and the controller stylus, the TV's UI SIZE and margin
@@ -10640,7 +10640,7 @@ static void my_theme_page(int id) {
       if (menu_pick("DELETE THEME?", ask, 2, 0) == 1) {
         my_themes_delete(root, id);
         if (st.theme == id) { // the theme on goes: back to the default
-          st.theme = pd_themes[0].id;
+          st.theme = PD_THEME_FOLLOWS_LOOK;
           pd_settings_save(&st, ini);
         }
         return;

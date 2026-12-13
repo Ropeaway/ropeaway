@@ -63,15 +63,16 @@ static void test_choices(void) {
   assert(customize_choices(CUSTOMIZE_VIEW, &st, false, 0, c, &now) == 2 && now == 1);
   customize_choose(CUSTOMIZE_VIEW, &st, false, c[0].value);
   assert(!st.viewModern);
-  // THEME: every theme but the limited-time ones, as the companion's THEME offers them.
-  int themes = 0;
-  for (int i = 0; i < pd_theme_total(); i++)
-    themes += !pd_theme_at(i)->seasonal;
+  // THEME: the look's own colours, then the player's themes (none here). PokeDaisy's colour themes are gone.
   int n = customize_choices(CUSTOMIZE_THEME, &st, false, 0, c, &now);
-  assert(n == themes && n > 1);
-  customize_choose(CUSTOMIZE_THEME, &st, false, c[n - 1].value);
-  assert(st.theme == c[n - 1].value);
-  assert(customize_choices(CUSTOMIZE_THEME, &st, false, 0, c, &now) == n && now == n - 1);
+  assert(n == 1 + pd_my_theme_count() && c[0].value == PD_THEME_FOLLOWS_LOOK && now == 0);
+  st.theme = 8; // an old POKeDAISY theme id: the companion wears the look's
+  assert(customize_choices(CUSTOMIZE_THEME, &st, false, 0, c, &now) == n && now == 0);
+  // The companion follows APP THEME: STICKER, HANDHELD, NIGHT TRAIL.
+  assert(pd_theme_worn(8, APP_THEME_STICKER)->id == 30 && pd_theme_worn(0, APP_THEME_HANDHELD)->id == 31);
+  assert(pd_theme_worn(0, APP_THEME_NIGHT)->id == 32 && pd_theme_worn(32, APP_THEME_STICKER)->id == 32);
+  pd_settings_defaults(&st);
+  assert(st.theme == PD_THEME_FOLLOWS_LOOK);
   // The line says when MODERN hides the theme.
   st.viewModern = true;
   assert(strstr(customize_line(CUSTOMIZE_THEME, &st), "MODERN"));

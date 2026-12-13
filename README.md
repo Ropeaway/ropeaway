@@ -787,6 +787,7 @@ Every change, one line each (a pull request that changes what the fork adds upda
   zoom (the game against the wings), L3 fast forwards (new on DS: three frames a turn, muted), R3 steps / picks the
   DS layout, `GUIDE / HOME` opens the quick menu and SELECT + R3 swaps the screens; `USUAL USE` on LT / RT gives
   back the DS's own L2 quick menu and R2 swap.
+- **The companion follows the look** on the desktop host: `THEME` now starts on `THE LOOK'S`, so the companion inside a game wears `STICKER`, `HANDHELD` or `NIGHT TRAIL`'s colours as `APP THEME` is; PokeDaisy's colour and holiday themes are gone (a saved one follows the look). Your own themes from `MY LOOK` still work.
 - **DS companion in the app's look** on the desktop host: the DS companion, pause screen and toasts use the theme's
   backdrop, windows and tab colours (and `DARK MODE`) like the GBA companion, and fill the window at `UI SIZE`'s
   scale instead of a small fixed box.
