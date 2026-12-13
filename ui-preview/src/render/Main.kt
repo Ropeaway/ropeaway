@@ -2164,6 +2164,14 @@ fun main(args: Array<String>) {
             onNodeWithText("Controls").performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
             onNodeWithText("Hotkeys").performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
         },
+        Shot("rope-page-shaders", 1920, 1080, 2f, activity { Prefs(android.content.Context()).appTheme = 30; SettingsActivity().apply { previewScreen("SHADERS") } }),
+        Shot("rope-page-overlay-1280x800", 1280, 800, 1f, activity { Prefs(android.content.Context()).appTheme = 31; SettingsActivity().apply { previewScreen("OVERLAYS") } }),
+        Shot("rope-page-roms-folders", 1920, 1200, 2f, activity { Prefs(android.content.Context()).appTheme = 30; SettingsActivity().apply { previewScreen("ROMS_FOLDERS") } }),
+        Shot("rope-page-saves-night", 1920, 1080, 2f, activity { Prefs(android.content.Context()).appTheme = 32; SettingsActivity().apply { previewScreen("SAVES_FOLDER") } }),
+        Shot("rope-page-backups-phone", 1080, 2400, 2.625f, activity { Prefs(android.content.Context()).appTheme = 30; SettingsActivity().apply { previewScreen("BACKUPS") } }),
+        Shot("rope-page-quick-menu", 1920, 1080, 2f, activity { Prefs(android.content.Context()).appTheme = 30; SettingsActivity().apply { previewScreen("QUICK_MENU") } }),
+        Shot("rope-page-hud-2560x1600", 2560, 1600, 2f, activity { Prefs(android.content.Context()).appTheme = 30; SettingsActivity().apply { previewScreen("FIELD_HUD") } }),
+        Shot("rope-page-confirm", 1920, 1080, 2f, activity { Prefs(android.content.Context()).appTheme = 30; SettingsActivity().apply { previewScreen("OVERLAYS"); previewRemoveAllOverlays() } }),
         Shot("rope-settings-picker", 1920, 1080, 2f, activity { Prefs(android.content.Context()).appTheme = 30; SettingsActivity() }) {
             onNodeWithText("Screen").performSemanticsAction(SemanticsActions.OnClick)
             onNodeWithText("Theme").performScrollTo().performSemanticsAction(SemanticsActions.OnClick)

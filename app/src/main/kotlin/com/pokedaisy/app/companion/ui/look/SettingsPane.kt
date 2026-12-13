@@ -320,13 +320,13 @@ internal fun LookRow(t: LookTheme, r: SettingRow, modifier: Modifier = Modifier,
             Column(Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     r.labelIcon?.let { Box(Modifier.size(t.em * 1.1f)) { it() }; Spacer(Modifier.width(t.em * 0.35f)) }
-                    LookText(t, label(r), 0.95f, Modifier.weight(1f, fill = false), color = ink, bold = true, alpha = if (r.enabled) 1f else 0.6f)
+                    LookText(t, label(r), 0.95f, Modifier.weight(1f, fill = false), color = ink, bold = true, alpha = if (r.enabled) 1f else 0.6f, maxLines = 2)
                     if (r.labelBadge != null) {
                         Spacer(Modifier.width(t.em * 0.45f))
                         NewTag(t)
                     }
                 }
-                r.subtitle?.let { LookText(t, tr(it), 0.72f, color = sub, alpha = 0.85f) }
+                r.subtitle?.let { LookText(t, tr(it), 0.72f, color = sub, alpha = 0.85f, maxLines = 3) }
             }
             if (r.columns != null) r.columns.forEachIndexed { i, v ->
                 Spacer(Modifier.width(t.em * if (i == 0) 0.8f else COLUMN_GAP))
@@ -366,9 +366,10 @@ private fun NewTag(t: LookTheme) {
 @Composable
 private fun Foot(t: LookTheme, hint: String?, two: Boolean) {
     val c = t.c
-    Row(Modifier.fillMaxWidth().height(t.em * 1.9f), verticalAlignment = Alignment.CenterVertically) {
+    // The page's line in full (up to three lines), never cut short; the keys stay on the right.
+    Row(Modifier.fillMaxWidth().heightIn(min = t.em * 1.9f).padding(vertical = t.em * 0.2f), verticalAlignment = Alignment.CenterVertically) {
         val ink = pageInk(c)
-        LookText(t, hint?.let { sentenceCase(tr(it)) } ?: "", 0.75f, Modifier.weight(1f), color = ink, alpha = 0.67f)
+        LookText(t, hint?.let { sentenceCase(tr(it)) } ?: "", 0.75f, Modifier.weight(1f).padding(end = t.em * 0.8f), color = ink, alpha = 0.67f, maxLines = 3)
         LookText(t, if (two) "A Choose · B Back · L / R Group" else "A Choose · B Back", 0.75f, color = ink, alpha = 0.67f)
     }
 }
@@ -414,6 +415,58 @@ fun LookPicker(
                     }
                     Spacer(Modifier.height(t.em * 0.4f))
                     LookButton(t, "Cancel", primary = false, Modifier.padding(start = t.em * 0.6f), onClick = onDismiss)
+                }
+            }
+        }
+    }
+}
+
+/**
+ * A question or a notice in the look (the desktop's confirm card, linux/game_sheet.c): the title, the message, then
+ * [cancel] on the left (focused first, so a stray press changes nothing) and [confirm] on the right. [cancel] null: a
+ * notice with [confirm] alone.
+ */
+@Composable
+fun LookConfirm(
+    look: RopeLook,
+    dark: Boolean,
+    title: String,
+    message: String,
+    confirm: String,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+    cancel: String? = "Cancel",
+    onCancel: () -> Unit = onDismiss,
+) {
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val phone = maxWidth < 600.dp
+        val t = if (phone) rememberLookTheme(look, dark, maxWidth * 2.1f, maxWidth * 2.1f) else rememberLookTheme(look, dark, maxWidth, maxHeight)
+        val c = t.c
+        Box(
+            Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.45f))
+                .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onDismiss),
+            contentAlignment = Alignment.Center,
+        ) {
+            LookCard(t, Modifier.widthIn(max = t.em * 26f).fillMaxWidth(if (phone) 0.92f else 0.6f), fill = c.panel ?: c.card) {
+                Column(Modifier.padding(t.em * 1.1f)) {
+                    LookText(t, sentenceCase(tr(title)), 1.15f, bold = true, maxLines = 3)
+                    if (message.isNotEmpty()) {
+                        Spacer(Modifier.height(t.em * 0.45f))
+                        LookText(t, message, 0.85f, color = c.muted, maxLines = 12)
+                    }
+                    Spacer(Modifier.height(t.em * 1.0f))
+                    val first = remember { androidx.compose.ui.focus.FocusRequester() }
+                    LaunchedEffect(Unit) { runCatching { first.requestFocus() } }
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        if (cancel != null) {
+                            LookButton(t, sentenceCase(tr(cancel)), primary = false, Modifier.focusRequester(first), onClick = onCancel)
+                        }
+                        Spacer(Modifier.weight(1f))
+                        LookButton(
+                            t, sentenceCase(tr(confirm)), primary = true,
+                            if (cancel == null) Modifier.focusRequester(first) else Modifier, onClick = onConfirm,
+                        )
+                    }
                 }
             }
         }
