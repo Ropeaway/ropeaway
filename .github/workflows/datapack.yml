@@ -26,8 +26,9 @@ jobs:
       - name: Check and sign
         env:
           DATAPACK_SIGNING_KEY: ${{ secrets.DATAPACK_SIGNING_KEY }}
+          DATAPACK_KEY_PASSPHRASE: ${{ secrets.DATAPACK_KEY_PASSPHRASE }}
         run: |
-          python3 -m pip install --quiet 'cryptography>=42'
+          python3 -m pip install --quiet 'cryptography>=42' 'bcrypt>=4'
           python3 scripts/datapack.py check
           python3 scripts/datapack.py sign --key - datapacks/pack.txt "$RUNNER_TEMP/pack"
           python3 scripts/datapack.py verify "$RUNNER_TEMP/pack"

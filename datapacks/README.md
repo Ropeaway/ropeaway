@@ -51,7 +51,8 @@ The SHA-1 is the plain file hash (`sha1sum`), which is also what the Android app
 `pack.sig` is 128 hex digits: the Ed25519 signature of `pack.txt`'s exact bytes. The public key is built into both
 apps: `POCKET_DATAPACK_KEY` in `linux/datapack.c` and `DataPacks.PUBLIC_KEY` in the app (they must be equal;
 `datapack.py check` checks). The private key is the owner's OpenSSH key (`ssh-keygen -t ed25519`), stored only as the
-`DATAPACK_SIGNING_KEY` Actions secret and on the owner's machine. A new key needs an app release with the new public
+`DATAPACK_SIGNING_KEY` Actions secret and on the owner's machine. A key made with a passphrase also needs the
+`DATAPACK_KEY_PASSPHRASE` secret. A new key needs an app release with the new public
 key; packs signed by the old key stop being taken by the new apps.
 
 To sign by hand: `python3 scripts/datapack.py sign --key <keyfile> datapacks/pack.txt out/` then
