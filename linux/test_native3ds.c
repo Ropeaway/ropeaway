@@ -9,6 +9,9 @@
 #include <stdlib.h>
 #include <string.h>
 #include <time.h>
+#ifndef _WIN32
+#include <sys/stat.h>
+#endif
 
 static char root[1100];
 static void put(const char *path, const void *data, size_t n) {
@@ -112,7 +115,19 @@ int main(int argc, char **argv) {
 
   // A program's output and its exit code (this test run again as the stand-in).
   {
+#ifdef _WIN32
     const char *child[] = {argv[0], "--child", NULL};
+#else
+    // A shell script, not this test run again: the TrimUI build's test runs under an emulator that can't exec it.
+    char script[1100];
+    snprintf(script, sizeof script, "%s", at("child.sh"));
+    FILE *f = fopen(script, "w");
+    assert(f);
+    fputs("#!/bin/sh\necho 'compiled 29 of 574'\nprintf 'last words' >&2\nexit 3\n", f);
+    fclose(f);
+    chmod(script, 0755);
+    const char *child[] = {script, NULL};
+#endif
     struct native3ds_proc *proc = native3ds_start(child, NULL, true);
     assert(proc);
     char line[200], lines[4][200];
@@ -137,7 +152,7 @@ int main(int argc, char **argv) {
 #else
     int code = 0;
     char line[64];
-    for (int spins = 0; proc && spins < 2000000; spins++)
+    for (time_t until = time(NULL) + 30; proc && time(NULL) < until;)
       if (native3ds_poll(proc, line, sizeof line, &code) == NATIVE3DS_EXITED)
         break;
     assert(code == -1); // exec failed in the child
