@@ -646,7 +646,8 @@ static void act(struct pd_ui* ui, int id) {
         if (id >= HIT_OPTION && id < HIT_OPTION + 16) {
             int i = id - HIT_OPTION;
             if (ui->overlay == PD_OVERLAY_PICK_THEME) {
-                int n = 0;
+                int n = 1; // row 0: THE LOOK'S (PD_THEME_FOLLOWS_LOOK)
+                if (i == 0) ui->settings->theme = PD_THEME_FOLLOWS_LOOK;
                 for (int k = 0; k < pd_theme_total(); k++) {
                     if (pd_theme_at(k)->seasonal) continue;
                     if (n++ == i) ui->settings->theme = pd_theme_at(k)->id;

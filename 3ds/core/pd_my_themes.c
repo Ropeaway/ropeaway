@@ -154,6 +154,14 @@ const struct pd_theme* pd_theme_at(int i) {
     return i < customCount ? &customs[i] : NULL;
 }
 
+const struct pd_theme* pd_theme_worn(int theme, int appTheme) {
+    const struct pd_theme* t = theme != PD_THEME_FOLLOWS_LOOK ? pd_theme_find(theme) : NULL;
+    if (t) return t;
+    // APP THEME 4, 5, 6 (linux/app_theme.h: STICKER, HANDHELD, NIGHT) wear themes 30, 31, 32.
+    int k = appTheme >= 4 && appTheme <= 6 ? appTheme - 4 : 0;
+    return k < pd_theme_count ? &pd_themes[k] : &pd_themes[0];
+}
+
 const struct pd_theme* pd_theme_find(int id) {
     for (int i = 0; i < pd_theme_total(); i++)
         if (pd_theme_at(i)->id == id) return pd_theme_at(i);
