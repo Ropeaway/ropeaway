@@ -15,6 +15,7 @@
 #include "game_name.h"
 #include "pd_menu.h"
 #include "pd_layout_pick.h"
+#include "battle_cards.h"
 #include "view_layout.h"
 #include "challenges.h"
 #include "discord_rpc.h"
@@ -1159,8 +1160,10 @@ static const struct pd_layout_option *companion_layouts(void) {
   const int sw = 1280, sh = 720;
   for (int v = 0; v < POCKET_VIEWS; v++) {
     struct view_state st = {.screenW = sw, .screenH = sh, .frameW = 240, .frameH = 160,
-                            .companionOpen = v != POCKET_VIEW_BATTLE_WINGS && v != POCKET_VIEW_WINGS,
-                            .battle = v == POCKET_VIEW_BATTLE_WINGS || v == POCKET_VIEW_WINGS,
+                            .companionOpen = v != POCKET_VIEW_BATTLE_WINGS && v != POCKET_VIEW_WINGS &&
+                                             v != POCKET_VIEW_FULL_SCREEN,
+                            .battle = v == POCKET_VIEW_BATTLE_WINGS || v == POCKET_VIEW_WINGS ||
+                                      v == POCKET_VIEW_FULL_SCREEN,
                             .panelLocked = v == POCKET_VIEW_SIDE_PANEL};
     struct view_layout l;
     view_layout(v, &st, &l);
@@ -1179,6 +1182,15 @@ static const struct pd_layout_option *companion_layouts(void) {
     BOX(l.top, PD_PART_PANEL);
     BOX(l.bottom, PD_PART_PANEL);
     BOX(l.companion, l.companionGlass ? PD_PART_GLASS : PD_PART_COMPANION);
+    if (l.cards) {
+      // FULL SCREEN's battle cards over the game's edges.
+      struct battle_cards_place p;
+      battle_cards_place(sw, sh, l.game, &p);
+      for (int k = 0; k < 2; k++) {
+        struct view_rect r = {(int)p.x[k], (int)p.y, (int)p.w, (int)(p.em * (k ? 6.8f : 4.8f))};
+        BOX(r, PD_PART_PANEL);
+      }
+    }
 #undef BOX
   }
   return options;
@@ -2979,13 +2991,17 @@ static void present_sheet(struct game_sheet *sheet, const struct uk_look *look, 
  * view_layout.c, eased over VIEW_ANIMATION_MS whenever the layout changes (a battle starting, the companion
  * opening, the window resizing). render_game draws the game where viewShown puts it. */
 static struct view_layout viewShown, viewFrom, viewTo;
+static bool battleCardsHidden; // FULL SCREEN: R3 put the battle cards away (until the next battle)
 static uint32_t viewSince;
 static bool viewReady;
 static void view_update(const struct pd_settings *st, bool companionOpen, bool battle, unsigned fw, unsigned fh) {
   int ow = W, oh = H;
   if (SDL_GetRendererOutputSize(renderer, &ow, &oh) < 0 || ow <= 0 || oh <= 0)
     ow = W, oh = H;
-  struct view_state vs = {ow, oh, (int)fw, (int)fh, companionOpen, battle, st->panelLocked, st->wingRoom, st->stretch};
+  if (!battle)
+    battleCardsHidden = false; // R3's put-away lasts one battle
+  struct view_state vs = {ow, oh, (int)fw, (int)fh, companionOpen, battle, st->panelLocked, st->wingRoom, st->stretch,
+                          battleCardsHidden};
   struct view_layout to;
   view_layout(st->companionView, &vs, &to);
   uint32_t now = SDL_GetTicks();
@@ -3812,6 +3828,70 @@ static void present_view_game(const struct pd_game *g, const struct pd_snapshot 
   if (!render_game(gw, gh))
     return;
   draw_panels(&viewShown, g, s, battle, false);
+  timed_present();
+}
+/* FULL SCREEN in a battle: the game, then the foe's and your moves' cards in the look (battle_cards.c). */
+static void battle_cards_fill(const struct pd_game *g, const struct pd_snapshot *s, struct battle_card_info *in) {
+  memset(in, 0, sizeof *in);
+  const struct pd_battle_mon *foe = &s->battlers[PD_POS_OPPONENT_LEFT], *mine = &s->battlers[PD_POS_PLAYER_LEFT];
+  if (!s->valid || foe->species <= 0)
+    return;
+  pd_species_name(g, foe->species, in->foe, sizeof in->foe);
+  settings_view_case(in->foe, true);
+  in->level = foe->level;
+  in->hp = foe->hp;
+  in->maxHp = foe->maxHp;
+  int kinds[2] = {foe->type1, foe->type2 != foe->type1 ? foe->type2 : -1};
+  for (int k = 0; k < 2; k++) {
+    const char *n = kinds[k] >= 0 ? pd_type_name(g, kinds[k]) : NULL;
+    if (n && *n) {
+      snprintf(in->kind[k], sizeof in->kind[k], "%s", n);
+      settings_view_case(in->kind[k], true);
+    }
+  }
+  if (s->foeCount <= 0) { // a wild one
+    const char *st = pd_status_label(foe->status);
+    bool deep = !strcmp(st, "SLP") || !strcmp(st, "FRZ");
+    const char *hint = bezel_catch_hint(foe->hp, foe->maxHp, deep, *st && !deep);
+    if (!strncmp(hint, "CATCH: ", 7))
+      hint += 7;
+    if (*hint) {
+      snprintf(in->hint, sizeof in->hint, "Catch: %s", hint);
+      settings_view_case(in->hint + 7, false);
+      for (char *c = in->hint + 7; *c; c++)
+        *c = (char)(*c >= 'A' && *c <= 'Z' ? *c - 'A' + 'a' : *c);
+    }
+  }
+  for (int i = 0; i < PD_NUM_MOVES && mine->species > 0 && in->moves < BATTLE_CARD_MOVES; i++) {
+    if (!mine->moves[i])
+      continue;
+    int n = in->moves++;
+    pd_move_name(g, mine->moves[i], in->move[n], sizeof in->move[n]);
+    settings_view_case(in->move[n], true);
+    int t = pd_move_type(g, mine->moves[i]);
+    in->pct[n] = t < 0 ? -1 : pd_type_multiplier_pct(g, t, foe->type1, foe->type2 != foe->type1 ? foe->type2 : -1);
+  }
+}
+static void present_cards_game(const struct pd_game *g, const struct pd_snapshot *s, int appTheme, bool dark,
+                               unsigned gw, unsigned gh) {
+  update_announce();
+  if (!render_game(gw, gh))
+    return;
+  int ow, oh;
+  SDL_GetRendererOutputSize(renderer, &ow, &oh);
+  if (!homeKit)
+    homeKit = uk_open(renderer);
+  if (homeKit) {
+    static struct battle_card_info info;
+    static uint32_t filledAt;
+    if (SDL_GetTicks() - filledAt > 100 || !info.foe[0]) { // a few times a second is plenty
+      battle_cards_fill(g, s, &info);
+      filledAt = SDL_GetTicks();
+    }
+    struct uk_look look;
+    uk_look_for(appTheme, dark, &look);
+    battle_cards_draw(homeKit, &look, ow, oh, viewShown.game, &info);
+  }
   timed_present();
 }
 /* The game alone (test_runtime.c draws with it). */
@@ -6696,7 +6776,7 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
       pd_settings_load(&st, cfg);
       pd_ds_rewind_on = st.rewind || rewind_hotkey();
       pd_ds_ui_size = st.uiSize;     // UI SIZE and WING ROOM: the DS layouts follow the screen's settings
-      pd_ds_theme = st.theme;        // THEME and DARK MODE: the DS companion wears the app's look
+      pd_ds_theme = pd_theme_worn(st.theme, st.appTheme)->id;        // THEME and DARK MODE: the DS companion wears the app's look
       pd_ds_dark = st.darkMode;
       pd_ds_wing_room = st.wingRoom;
       dockedSetting = st.docked;     // DOCKED: the DS layouts and the controller stylus, the TV's UI SIZE and margin
@@ -7444,7 +7524,11 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
         if (audio)
           SDL_ClearQueuedAudio(audio);
       } else if (!r3 && r3Since) {
-        if (!r3Picked && !stickChord) {
+        if (!r3Picked && !stickChord && settings.companionView == POCKET_VIEW_FULL_SCREEN) {
+          // FULL SCREEN keeps its view: a tap puts the battle cards away or brings them back.
+          battleCardsHidden = !battleCardsHidden;
+          notice(battleCardsHidden ? "BATTLE CARDS HIDDEN" : "BATTLE CARDS SHOWN");
+        } else if (!r3Picked && !stickChord) {
           settings.companionView =
               settings.companionView == POCKET_VIEW_WINGS ? POCKET_VIEW_BATTLE_WINGS : POCKET_VIEW_WINGS;
           settings_put(&settings, config);
@@ -8879,7 +8963,9 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
         int steps = repel_steps(c, game.cfg);
         hudRepelSteps = steps > 0 ? steps : 0;
       }
-      if (view_has_panels(&viewShown)) {
+      if (viewShown.cards && uk_look_is_new(settings.appTheme) && snap.valid) {
+        present_cards_game(&game, &snap, settings.appTheme, settings.darkMode, gw, gh);
+      } else if (view_has_panels(&viewShown)) {
         companion_canvas();
         present_view_game(&game, &snap, viewBattle, gw, gh);
       } else if (settings.hud && viewShown.hud && game.cfg && c->platform(c) == mPLATFORM_GBA && hudFieldFrames >= 20) {
@@ -10700,7 +10786,7 @@ static void my_theme_page(int id) {
       if (menu_pick("DELETE THEME?", ask, 2, 0) == 1) {
         my_themes_delete(root, id);
         if (st.theme == id) { // the theme on goes: back to the default
-          st.theme = pd_themes[0].id;
+          st.theme = PD_THEME_FOLLOWS_LOOK;
           pd_settings_save(&st, ini);
         }
         return;
@@ -11219,7 +11305,8 @@ static int settings_page_in(bool *foldersChanged) {
       }
       ROW(ROW_APP_VIEW, "%sVIEW\t%s", view_new() ? PD_MENU_NEW : "", st.viewModern ? "MODERN" : "RETRO");
       ROW(ROW_MY_LOOK, "%sMY LOOK" PD_MENU_PAGE, menu_new(PD_NEW_MY_LOOK) ? PD_MENU_NEW : "");
-      ROW(ROW_VIEW, "COMPANION VIEW\t%s", views[st.companionView].name);
+      ROW(ROW_VIEW, "%sCOMPANION VIEW\t%s", menu_new(PD_NEW_FULL_SCREEN) ? PD_MENU_NEW : "",
+          views[st.companionView].name);
       if (dsLayouts) {
         // While DOCKED the row is the TV's own pick (docked.h).
         ROW(ROW_DS, "%s\t%s", docked_now() ? "DS LAYOUT ON TV" : "DS LAYOUT", dsLayouts[dsLayout].name);

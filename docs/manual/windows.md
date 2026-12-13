@@ -156,7 +156,7 @@ open from `SETTINGS`.
 question a page, as on Android:
 
 1. **`VIEW`**: `RETRO` or `MODERN`.
-2. **`THEME`**: the app's themes and your own.
+2. **`THEME`**: `THE LOOK'S` (the companion wears the `APP THEME`'s colours) or a theme of your own.
 3. **`DARK MODE`**: `OFF`, `ON`, or `AUTO` to follow your computer.
 4. **`FONT TYPE`**: `PIXEL` or a font you added, and `ADD A FONT`.
 5. **`UI SIZE`**: `SMALL`, `MEDIUM` or `LARGE` (`UI SIZE ON TV` while
@@ -184,8 +184,10 @@ places, since they depend on the game.
 
 `SETTINGS` > `SCREEN` > `APP THEME` changes how Ropeaway looks outside a game:
 the game list's layout and the windows of its menus. `DARK MODE` (the moon or
-sun in the bar) still picks the light or dark side of each theme, and the
-companion inside a game keeps its own `THEME`.
+sun in the bar) still picks the light or dark side of each theme. The companion
+inside a game wears the same look's colours while `THEME` is on `THE LOOK'S`
+(the default), or a theme of your own when you pick one. PokeDaisy's colour and
+holiday themes are gone: if you wore one, the companion follows the look now.
 
 There are three, all Ropeaway's own, and `STICKER` is the default. The older
 themes (`CLASSIC`, `SHOWCASE`, `CAROUSEL` and `RETRO`) are gone: if you had
@@ -267,7 +269,7 @@ games keep their own look for now.
 ### My themes
 
 The `MY THEMES` group on the same page makes themes of your own, which then
-sit in `SETTINGS` > `SCREEN` > `THEME` after the app's own:
+sit in `SETTINGS` > `SCREEN` > `THEME` after `THE LOOK'S`:
 
 - **`CREATE A THEME`** starts one named `MY THEME` in the colour of the theme
   you're wearing, wears it, and opens it to edit.
@@ -1205,7 +1207,8 @@ Advance or Game Boy game it steps back frame by frame; in a DS game it goes back
 a second at a time. Rewinding never takes back a save the game wrote.
 
 R3's usual use is the view. In a Game Boy Advance or Game Boy game a tap
-switches between `WINGS` and `BATTLE WINGS`; in a DS game it steps through the
+switches between `WINGS` and `BATTLE WINGS` (in `FULL SCREEN` it puts the
+battle cards away or brings them back); in a DS game it steps through the
 `DS LAYOUT`s in the picker's order, leaving out any that would look the same as
 one before it on your screen. Holding R3 opens every view as a small picture to
 pick from (A takes one, B leaves it as it was). The view's name shows for a
@@ -1310,6 +1313,16 @@ battle).
 - **`GLASS DRAWER`**: a see-through sheet over the bottom of the screen.
 - **`STEP BACK`**: the game steps back two sizes and the companion sits around
   it.
+- **`FULL SCREEN`**: the game always fills the screen, battles too. With one of
+  the new looks (`STICKER`, `HANDHELD`, `NIGHT TRAIL`), a battle brings up two
+  cards over the game's edges, or in the side bars when they're wide enough:
+  the foe's card (its name, level, an HP rope, its kinds and, for a wild one,
+  your chance to catch it) on the left, and your moves on the right, each
+  tagged `Strong`, `Weak` or `No effect` against the foe (no tag for an
+  ordinary hit). Press `R3` to put the cards away for the rest of that battle,
+  and again to bring them back; in this view `R3` doesn't switch views (hold it
+  to pick another). The companion opens as a window over the game, as in
+  `WINDOW`.
 
 Click a wing (or touch it) to open the companion on that wing's page: the
 party's wing opens `PARTY`, the other `MAP`, or `BATTLE` during a battle. Under
@@ -1380,7 +1393,7 @@ sense on a phone (touch controls, the second screen, sign ins) are left out.
 | `FF / SPEED` | `FF`, `FF SPEED`, `GAME SPEED`, `REWIND`, `SPEED OPTIONS` (`SCENE SPEEDS`, `FF MODE`, `FF MUSIC`, `SLOW SPEED`, `TURBO RATE`) | |
 | `SOUND` | `GAME VOLUME`, `MUTE GAME` | |
 | `GAMEPLAY` | `WILD ENCOUNTERS`, `AUTO-RUN`, `RUN INDOORS`, `INSTANT TEXT`, `REUSABLE TMS`, `SKIP ANIMATIONS`, `TRADE EVOS`, `QUICK HATCH`, `LEVEL UP ALL`, `WILD PIN`, `SHINY ODDS`, `NUZLOCKE`, `CHEATS` (GBA games) | `LEVEL CAP` |
-| `SCREEN` | `ASPECT`, `ZOOM`, `AUTO ZOOM IN`, `LOOK AROUND`, `HUD`, `BATTLE BUTTONS`, `DISPLAY OPTIONS`, `COMPANION VIEW`, `VIEW`, `SIDE BARS`, `COMPANION BACKGROUND`, `THEME`, `DARK MODE`, `FPS / CPU` | `COMPANION VIEW` adds `BATTLE WINGS`, `WINGS`, `GLASS DRAWER` and `STEP BACK` |
+| `SCREEN` | `ASPECT`, `ZOOM`, `AUTO ZOOM IN`, `LOOK AROUND`, `HUD`, `BATTLE BUTTONS`, `DISPLAY OPTIONS`, `COMPANION VIEW`, `VIEW`, `SIDE BARS`, `COMPANION BACKGROUND`, `THEME`, `DARK MODE`, `FPS / CPU` | `COMPANION VIEW` adds `BATTLE WINGS`, `WINGS`, `GLASS DRAWER`, `STEP BACK` and `FULL SCREEN` |
 | `SCREEN` > `DISPLAY OPTIONS` | `SHADER`, `PRESET`, `COLORS`, `FILTER`, `GRID`, `DIM COMPANION`, `BACKGROUND`, `UI SIZE`, `WING ROOM`, `WING LOOK`, `STRETCH`, `REDUCE MOTION` | `LOOK`, `FULLSCREEN`, `ORIENTATION`, `GAME TOUCH` |
 | `COMPANION` | `BATTLE INFO`, `BATTLE HINTS`, `BATTLE VIEW`, `ONE-TAP MOVES`, `FOE IVS`, `BATTLE FOCUS`, `TAB BAR`, `HOME TAB` | |
 | `CONTROLS` | `GAME BUTTONS`, `HOTKEYS`, `QUICK MENU` | `RUMBLE`; `CONTROL HINTS` (the controls under a PC fan game's picture, on at first); `GAME BUTTONS` > `BUTTON LAYOUT` and `BUTTON PROMPTS`; `HOTKEYS` sets which button opens the quick menu, the companion and the HUD cursor |

@@ -4554,6 +4554,7 @@ class PokeDaisyActivity : Activity() {
                 androidx.compose.runtime.CompositionLocalProvider(com.pokedaisy.app.companion.ui.LocalCompanionBack provides touchEditBack) {
                     com.pokedaisy.app.companion.ui.TouchLayoutEditor(
                         st, Prefs(this@PokeDaisyActivity).touchControlsStyle, com.pokedaisy.app.companion.ui.rememberGbaTextMetrics(),
+                        look = ropeLook(), dark = com.pokedaisy.app.companion.ui.theme.DarkMode.on,
                         onDone = { layout ->
                             val prefs = Prefs(this@PokeDaisyActivity)
                             prefs.touchControlsStyle = prefs.touchControlsStyle.withLayout(st.portrait, layout)

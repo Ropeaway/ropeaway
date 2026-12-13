@@ -33,7 +33,7 @@ extern const int pd_theme_count;
 
 // MY LOOK's own themes (pd_my_themes.c): made in the app or added from a file, worked out from a colour at run time.
 // Their ids start at PD_FIRST_MY_THEME; the host hands them over with pd_my_themes_set.
-#define PD_MY_THEMES 7 // the THEME pick-list's 16 rows: the 9 always there and these
+#define PD_MY_THEMES 7 // the THEME pick-list's 16 rows: THE LOOK'S, the 3 looks and these
 #define PD_FIRST_MY_THEME 1000
 #define PD_MY_THEME_NAME 20
 struct pd_theme_spec {
@@ -54,6 +54,10 @@ void pd_my_theme_build(const struct pd_theme_spec* t, struct pd_theme* out, cons
 int pd_theme_total(void);
 const struct pd_theme* pd_theme_at(int i);
 const struct pd_theme* pd_theme_find(int id);
+// The theme the companion wears. THEME 0 (the default) and any id no theme has (PokeDaisy's old colour themes, gone
+// 2026-12-13) follow the APP THEME: STICKER, HANDHELD or NIGHT TRAIL's own colours. A player's own theme stays.
+#define PD_THEME_FOLLOWS_LOOK 0
+const struct pd_theme* pd_theme_worn(int theme, int appTheme);
 // HSL (hue 0-360, saturation and lightness 0-1) to 0xRRGGBB, and a colour's hue.
 uint32_t pd_hsl(float h, float s, float l);
 float pd_hue_of(uint32_t c);
