@@ -122,6 +122,7 @@ The `SHADERS` page:
 | --- | --- | --- | --- |
 | `VERSION` | the version number | Tap to look for a newer version now. | [Install](install.md) |
 | `RUN SETUP` | | Back to the library with the first-time setup open again (ROMs folder, saves folder, game buttons, cover art). | [Install](install.md) |
+| `SETUP DOCTOR` | a page | Checks your setup in one go: game folders and file access, where saves go, free space, controllers, graphics, games the companion doesn't know yet, cover art and updates. Each row has a dot (green all right, amber worth a look, red a problem), and a row with a fix makes it when you pick it. `Copy report for Discord` puts it all on the clipboard to paste when you ask for help. | [Troubleshooting](troubleshooting.md#check-your-setup) |
 | `CRASH REPORTS` | `ON`, **`OFF`** | Sends a short report when the app crashes, only if you turn it on. Only in official builds. | [Troubleshooting](troubleshooting.md#what-does-ropeaway-send-over-the-internet) |
 | `TIPS` | **`ON`**, `OFF` | Now and then, a card about a feature you haven't tried yet, shown in a game while you walk around. On Windows and Linux it's in the companion's `SETTINGS` too. | [The companion](companion.md#tips), [Windows and Linux](windows.md#tips) |
 | `LICENSES` | a page | The licenses of Ropeaway and everything it includes. | |

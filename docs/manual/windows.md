@@ -2089,3 +2089,28 @@ That goes away as you play.
 Started from a command prompt, the program prints what it's doing there.
 Opened with a double click, it writes the same to `DATA\pokedaisy.log`. Look
 there first, and include it if you report a problem.
+
+### Setup doctor
+
+`SETTINGS` > `APP` > `SETUP DOCTOR` checks your setup on one page, in the look
+you picked. `Overview` says in a line what it found; down the left, a group
+with something to look at has a dot beside its name. Each row has one too:
+green is all right, amber is worth a look, red is a problem.
+
+- `Games`: your game folders (a drive that isn't plugged in shows up here),
+  the games found by console, how many the companion knows, `Play only` games
+  it plays without a companion, encrypted 3DS carts, files it can't read and
+  games without box art.
+- `Saves and folders`: whether the data folder and, with saves beside the
+  games, each game folder can be written, and the free space.
+- `Controls`, `Screen`, `Consoles` and `App`: your controller (and pads SDL has
+  no map for), the graphics and display, what each console needs (no BIOS,
+  firmware or keys: they're built in) and whether an update is out.
+
+Pick a row ending in `Fix`, `Add`, `List`, `Fetch` or `Update` to do that: open
+`GAME FOLDERS`, list the games, look for the missing box art, get the update.
+The line at the bottom says what a row means while it's picked. `L` and `R`
+jump a group. `Copy report for Discord` puts the whole check on the clipboard
+and saves it as `DATA\setup-report.txt`: file names, folders and SHA-1s only,
+your home folder written as `~`, never a game or a save. Paste it when you ask
+for help.
