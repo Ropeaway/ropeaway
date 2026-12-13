@@ -57,7 +57,8 @@ fun battleCardInfo(snap: SnapshotView): BattleCardInfo? {
         kinds = foe.types.filter { it.isNotBlank() }.distinct().map(::nameCase),
         hint = if (wild) catchHint(foe.hp, foe.maxHp, foe.status) else "",
         moves = mine?.moves.orEmpty().filter { it.name.isNotBlank() }.take(4).map { m ->
-            nameCase(m.name) to (m.vs.firstOrNull()?.pct ?: -1)
+            // A move that does no damage gets no tag: its kind's matchup says nothing about it.
+            nameCase(m.name) to (if (m.power <= 0) -1 else m.vs.firstOrNull()?.pct ?: -1)
         },
     )
 }
@@ -95,7 +96,12 @@ private fun nameCase(s: String): String =
     else s.lowercase().split(' ').joinToString(" ") { w -> w.replaceFirstChar { it.titlecase() } }
 
 /** Where the cards go: battle_cards_place's rule, in dp. */
-data class BattleCardsPlace(val em: Float, val x0: Float, val x1: Float, val y: Float, val w: Float, val side: Boolean)
+data class BattleCardsPlace(
+    val em: Float, val x0: Float, val x1: Float, val y0: Float, val y1: Float, val w: Float, val side: Boolean,
+) {
+    /** Over the game: the foe's card shows only its kinds and catch hint (the game shows its name, level and HP). */
+    val compact get() = !side
+}
 
 fun battleCardsPlace(sw: Float, sh: Float, game: Rect): BattleCardsPlace {
     val em = minOf(sw / 50f, sh / 31f).coerceAtLeast(11f)
@@ -103,13 +109,15 @@ fun battleCardsPlace(sw: Float, sh: Float, game: Rect): BattleCardsPlace {
     val left = game.left
     val right = sw - game.right
     val bar = minOf(left, right)
-    val y = maxOf(pad, game.top + game.height * 0.22f)
     return if (bar - 2 * pad >= 8 * em) {
         val w = minOf(bar - 2 * pad, 12 * em)
-        BattleCardsPlace(em, (left - w) / 2, game.right + (right - w) / 2, y, w, true)
+        val y = maxOf(pad, game.top + game.height * 0.22f)
+        BattleCardsPlace(em, (left - w) / 2, game.right + (right - w) / 2, y, y, w, true)
     } else {
+        // Over the game, clear of its own boxes: the foe's card under the foe's box (two in a double) and above the
+        // text box, the moves' card in the top right corner above your box.
         val w = 9.5f * em
-        BattleCardsPlace(em, pad, sw - pad - w, y, w, false)
+        BattleCardsPlace(em, pad, sw - pad - w, maxOf(pad, game.top + game.height * 0.40f), maxOf(pad, game.top + game.height * 0.02f), w, false)
     }
 }
 
@@ -131,8 +139,9 @@ fun LookBattleCards(
         val t = LookTheme(lookColors(look, dark), rememberLookFont(look), p.em.dp)
         val tap = remember { MutableInteractionSource() }
         val hide = Modifier.clickable(tap, null, onClick = onHide)
-        FoeCard(t, info, Modifier.offset(p.x0.dp, p.y.dp).width(p.w.dp).then(hide))
-        if (showMoves && info.moves.isNotEmpty()) MovesCard(t, info, Modifier.offset(p.x1.dp, p.y.dp).width(p.w.dp).then(hide))
+        if (!p.compact || info.kinds.isNotEmpty() || info.hint.isNotEmpty())
+            FoeCard(t, info, p.compact, Modifier.offset(p.x0.dp, p.y0.dp).width(p.w.dp).then(hide))
+        if (showMoves && info.moves.isNotEmpty()) MovesCard(t, info, Modifier.offset(p.x1.dp, p.y1.dp).width(p.w.dp).then(hide))
     }
 }
 
@@ -142,14 +151,14 @@ private fun rememberLookFont(look: RopeLook) = androidx.compose.ui.platform.Loca
 }
 
 @Composable
-private fun FoeCard(t: LookTheme, info: BattleCardInfo, modifier: Modifier) {
+private fun FoeCard(t: LookTheme, info: BattleCardInfo, compact: Boolean, modifier: Modifier) {
     LookCard(t, modifier) {
         Column(Modifier.fillMaxWidth().padding(t.em * 0.7f), verticalArrangement = Arrangement.spacedBy(t.em * 0.35f)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            if (!compact) Row(verticalAlignment = Alignment.CenterVertically) {
                 LookText(t, info.foe, 0.82f, Modifier.weight(1f), bold = true)
                 if (info.level > 0) LookText(t, "Lv ${info.level}", 0.62f, color = t.c.muted)
             }
-            if (info.maxHp > 0) Rope(t, info.hp.toFloat() / info.maxHp, Modifier.fillMaxWidth())
+            if (!compact && info.maxHp > 0) Rope(t, info.hp.toFloat() / info.maxHp, Modifier.fillMaxWidth())
             if (info.kinds.isNotEmpty()) Row(horizontalArrangement = Arrangement.spacedBy(t.em * 0.35f)) {
                 info.kinds.forEach { CardTag(t, it, t.c.card, t.c.ink) }
             }

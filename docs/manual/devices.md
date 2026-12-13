@@ -97,7 +97,7 @@ On a handheld with one screen, like the Retroid Pocket 6, the companion shares t
 
 - `WINDOW` (the default): the companion opens as a window in the middle of the screen, over the game.
 - `SIDE PANEL`: the companion is a panel on the right side of the screen, which you can lock beside the game.
-- `FULL SCREEN`: the companion opens as a window, as in `WINDOW`, and with one of the new looks (`STICKER`, `HANDHELD`, `NIGHT TRAIL`) a battle brings up two cards over the game's edges: the foe's card (its name, level, an HP rope, its kinds and, for a wild one, your chance to catch it) on the left, and your moves on the right, each tagged `Strong`, `Weak` or `No effect` against the foe. With `BATTLE BUTTONS` up, they already list your moves, so only the foe's card shows. Tap a card to put them away until the next battle. The Windows program has the same view.
+- `FULL SCREEN`: the companion opens as a window, as in `WINDOW`, and with one of the new looks (`STICKER`, `HANDHELD`, `NIGHT TRAIL`) a battle brings up two cards over the game's edges: the foe's card (its name, level, an HP rope, its kinds and, for a wild one, your chance to catch it) on the left, and your moves on the right, each tagged `Strong`, `Weak` or `No effect` against the foe (none for a move that does no damage). Over the game, the cards keep clear of its own boxes: the foe's card sits below the foe's box and shows only its kinds and catch chance, your moves sit in the top right corner. A double battle shows no cards. With `BATTLE BUTTONS` up, they already list your moves, so only the foe's card shows. Tap a card to put them away until the next battle. The Windows program has the same view.
 
 Flipped from the companion, it switches right away.
 
