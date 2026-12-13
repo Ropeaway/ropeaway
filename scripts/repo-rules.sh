@@ -3,7 +3,7 @@
 #
 #   1. Every commit is authored by Tanjid Islam <tanjid.islam@alumni.utoronto.ca>. The committer is the same person,
 #      or GitHub itself (web edits, "Update branch", squash merges).
-#   2. No co-author or tool trailers: no "Co-authored-by:", "the agent-Session:", "Generated with ..." lines.
+#   2. No co-author or tool trailers: no "Co-authored-by:", "*-Session:", "Generated with/by ..." lines.
 #      Credit for code from other projects goes in docs/CREDITS.md, never in a trailer.
 #   3. Branches are tanjid/<type>/<short-name>: type is feat, fix, docs, perf, refactor, test or chore; the name is
 #      lower case words joined by hyphens.
@@ -19,7 +19,7 @@ set -u
 NAME="Tanjid Islam"
 EMAIL="tanjid.islam@alumni.utoronto.ca"
 BRANCH_RE='^tanjid/(feat|fix|docs|perf|refactor|test|chore)/[a-z0-9]+(-[a-z0-9]+)*$'
-TRAILER_RE='^[[:space:]]*(co-authored-by|agent-session|generated-by)[[:space:]]*:|generated with \[?agent|noreply@agent-sdk\.com'
+TRAILER_RE='^[[:space:]]*(co-authored-by|[a-z]+-session|generated-by)[[:space:]]*:|^[[:space:]_*]*generated (with|by) '
 
 fail=0
 err() { echo "repo-rules: $*" >&2; fail=1; }
