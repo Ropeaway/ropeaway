@@ -2189,6 +2189,13 @@ fun main(args: Array<String>) {
         Shot("rope-page-touch", 1920, 1080, 2f, activity { Prefs(android.content.Context()).appTheme = 30; SettingsActivity().apply { previewScreen("TOUCH") } }),
         Shot("rope-page-touch-1280x800", 1280, 800, 2f, activity { Prefs(android.content.Context()).appTheme = 31; SettingsActivity().apply { previewScreen("TOUCH") } }),
         Shot("rope-page-touch-phone", 1080, 2400, 2.625f, activity { Prefs(android.content.Context()).appTheme = 32; SettingsActivity().apply { previewScreen("TOUCH") } }),
+        Shot("rope-touch-edit", 2400, 1080, 2.625f, activity { Prefs(android.content.Context()).appTheme = 30; SettingsActivity().apply { previewScreen("TOUCH") } }) {
+            onNodeWithText("Edit layout").performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
+        },
+        Shot("rope-page-controls", 1920, 1080, 2f, activity { Prefs(android.content.Context()).appTheme = 30; SettingsActivity().apply { previewScreen("CONTROLS") } }),
+        Shot("rope-page-controls-phone", 1080, 2400, 2.625f, activity { Prefs(android.content.Context()).appTheme = 31; SettingsActivity().apply { previewScreen("CONTROLS") } }),
+        Shot("rope-page-also-look-in-1280x800", 1280, 800, 2f, activity { Prefs(android.content.Context()).appTheme = 32; SettingsActivity().apply { previewScreen("SAVE_SEARCH") } }),
+        Shot("rope-page-states", 1920, 1200, 2f, activity { Prefs(android.content.Context()).appTheme = 30; SettingsActivity().apply { previewScreen("STATES_FOLDER") } }),
         Shot("rope-settings-picker", 1920, 1080, 2f, activity { Prefs(android.content.Context()).appTheme = 30; SettingsActivity() }) {
             onNodeWithText("Screen").performSemanticsAction(SemanticsActions.OnClick)
             onNodeWithText("Theme").performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
