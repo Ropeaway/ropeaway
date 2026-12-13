@@ -63,6 +63,9 @@ class TelemetrySampler {
     // Set instead of nativeCfg for a large BPRE ROM that isn't recognized as
     // Unbound (see detect()) - a different hack we have no addresses for.
     private var unsupportedHackLabel: String? = null
+    /** The DATA PACK entry's title when a pack named this ROM ([DataPacks]), else null. */
+    var packTitle: String? = null
+        private set
     // The ROM hashed as retail FireRed / Emerald.
     private var retailHash = false
     // Retail FireRed / Emerald with a randomizer's data (RandomizedRetail): read as retail, with its own tables.
@@ -120,6 +123,19 @@ class TelemetrySampler {
     fun bestEffortSeen() { answers += PickAnswer.Seen }
 
     /** [label]: the ROM isn't one detect() knows. A match kept for it ([BestEffortStore]) reads it anyway. */
+    /** DATA PACKS: a ROM nothing built in knows, read with the pack's entry for its hash ([DataPacks.match]); the tables
+     * its config names are checked against the ROM as retail's are ([withCheckedTables]). True when a pack claimed it. */
+    private fun packClaims(reader: MemoryReader, hash: String?): Boolean {
+        val (rom, packKind, cfg) = DataPacks.match(hash) ?: return false
+        kind = packKind
+        nativeCfg = withCheckedTables(reader, cfg)
+        ramVerified = rom.verified
+        unsupportedHackLabel = null
+        packTitle = rom.title
+        android.util.Log.i("pokedaisy", "data pack: ${rom.title} (${rom.config}) for sha1=$hash")
+        return true
+    }
+
     private fun unsupportedRom(reader: MemoryReader, code: String, size: Long, hash: String?, label: String) {
         unsupportedHackLabel = label
         if (!BestEffort.canTry(code)) return
@@ -528,6 +544,7 @@ class TelemetrySampler {
                 -> { kind = GameKind.SWORD_SHIELD; nativeCfg = NATIVE_SWORD_SHIELD }
                 GS_CHRONICLES_V2_7_6_SHA1 -> { kind = GameKind.GS_CHRONICLES; nativeCfg = NATIVE_GS_CHRONICLES }
                 else -> {
+                    if (packClaims(reader, hash)) return
                     kind = GameKind.FIRERED
                     unsupportedRom(reader, code, size, hash, "unrecognized FireRed-based ROM hack " +
                         "(BPRE, ${size / (1024 * 1024)} MB, sha1 ${hash?.take(12) ?: "unknown"}…) " +
@@ -592,6 +609,7 @@ class TelemetrySampler {
                 // (ModernEmerald: its types follow the save's settings).
                 ModernEmerald.V3_6_SHA1 -> { kind = GameKind.EMERALD; nativeCfg = NATIVE_MODERN_EMERALD }
                 else -> {
+                    if (packClaims(reader, hash)) return
                     kind = GameKind.EMERALD
                     unsupportedRom(reader, code, size, hash, "unrecognized Emerald-based ROM hack " +
                         "(BPEE, ${size / (1024 * 1024)} MB, sha1 ${hash?.take(12) ?: "unknown"}…) " +
@@ -645,6 +663,7 @@ class TelemetrySampler {
         val emerald = code == "BPEE"
         kind = if (emerald) GameKind.EMERALD else GameKind.FIRERED
         if (!retailHash) {
+            if (packClaims(reader, smallHash)) return
             unsupportedRom(reader, code, size, smallHash, "unrecognized ${if (emerald) "Emerald" else "FireRed"}-based ROM hack " +
                 "($code, ${size / (1024 * 1024)} MB, sha1 ${smallHash?.take(12) ?: "unknown"}…) - no known RAM addresses for this build")
             android.util.Log.i("pokedaisy", "unrecognized $code ROM: full sha1=$smallHash size=$size")

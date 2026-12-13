@@ -123,6 +123,7 @@ The `SHADERS` page:
 | `VERSION` | the version number | Tap to look for a newer version now. | [Install](install.md) |
 | `RUN SETUP` | | Back to the library with the first-time setup open again (ROMs folder, saves folder, game buttons, cover art). | [Install](install.md) |
 | `CRASH REPORTS` | `ON`, **`OFF`** | Sends a short report when the app crashes, only if you turn it on. Only in official builds. | [Troubleshooting](troubleshooting.md#what-does-ropeaway-send-over-the-internet) |
+| `DATA PACKS` | **`ON`**, `OFF` | Downloads a small signed file of game data, so a new hack can work without an app update. It shows how many games the pack in use adds. Used from the next start. | [Data packs](data-packs.md) |
 | `TIPS` | **`ON`**, `OFF` | Now and then, a card about a feature you haven't tried yet, shown in a game while you walk around. On Windows and Linux it's in the companion's `SETTINGS` too. | [The companion](companion.md#tips), [Windows and Linux](windows.md#tips) |
 | `LICENSES` | a page | The licenses of Ropeaway and everything it includes. | |
 | `LANGUAGE` | **`AUTO`**, `ENGLISH`, `日本語`, `FRANÇAIS`, `DEUTSCH`, `ITALIANO`, `ESPAÑOL`, `PORTUGUÊS (BR)`, `PORTUGUÊS (PT)`, `한국어` | The app's own text. `AUTO` follows the game's language in game and the device's in the library. Game names (Pokémon, moves, items) stay as the game has them. On Windows and Linux, without Japanese and Korean, and `AUTO` follows the computer's language in the library. | [Windows and Linux](windows.md#language) |

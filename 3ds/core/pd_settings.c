@@ -118,6 +118,7 @@ void pd_settings_defaults(struct pd_settings* s) {
     s->tvSafe = 0;
     s->discord = 1; // GAME: the game's name and time, nothing about the save
     s->challenges = true;
+    s->dataPacks = true;
     // linux/bezel.h's BEZEL_DEFAULT_SLOTS: LOCATION, CLOCK AND BATTERY, NEXT BOSS AND CAP, BADGES, PLAY TIME,
     // REPEL OR MONEY.
     static const int BEZEL_SLOTS[6] = {1, 2, 12, 6, 7, 10};
@@ -333,6 +334,7 @@ bool pd_settings_load(struct pd_settings* s, const char* path) {
         else if (!strcmp(key, "libraryview")) int_in(value, 0, 3, &s->libraryView);
         else if (!strcmp(key, "discord")) int_in(value, 0, 2, &s->discord);
         else if (!strcmp(key, "challenges")) s->challenges = atoi(value) != 0;
+        else if (!strcmp(key, "datapacks")) s->dataPacks = atoi(value) != 0;
         else if (!strcmp(key, "buttonprompts")) int_in(value, 0, 2, &s->buttonPrompts);
         else if (!strcmp(key, "slowspeed")) {
             int n;
@@ -486,6 +488,7 @@ bool pd_settings_save(const struct pd_settings* s, const char* path) {
             s->stretch ? 1 : 0);
     fprintf(f, "docked=%d\nuisizetv=%d\ntvsafe=%d\n", s->docked, s->uiSizeDocked, s->tvSafe);
     fprintf(f, "discord=%d\nchallenges=%d\n", s->discord, s->challenges ? 1 : 0);
+    fprintf(f, "datapacks=%d\n", s->dataPacks ? 1 : 0);
     fprintf(f, "bezel=%d\nbezelslots=%d,%d,%d,%d,%d,%d\n", s->bezelStyle, s->bezelSlots[0], s->bezelSlots[1],
             s->bezelSlots[2], s->bezelSlots[3], s->bezelSlots[4], s->bezelSlots[5]);
     static const char* const LISTS[4] = {"bartop", "barbottom", "battlebartop", "battlebarbottom"};

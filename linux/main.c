@@ -18,6 +18,7 @@
 #include "battle_cards.h"
 #include "view_layout.h"
 #include "challenges.h"
+#include "datapack.h"
 #include "discord_rpc.h"
 #include "docked.h"
 #include "battle_scene.h"
@@ -241,6 +242,8 @@ static void notice(const char *s) {
 /* A newer release (updater.h) found while a game runs: said once; the prompt waits for the game list. */
 static bool updateAnnounced;
 static void update_announce(void) {
+  if (datapack_fetch_landed()) // DATA PACKS: said once, wherever the player is
+    notice("NEW GAME DATA DOWNLOADED: USED FROM THE NEXT START");
   if (updateAnnounced || updater_state() != UPDATER_AVAILABLE)
     return;
   updateAnnounced = true;
@@ -1772,6 +1775,8 @@ static bool docked_new(void) { return menu_new(PD_NEW_DOCKED); }
 static bool view_new(void) { return menu_new(PD_NEW_VIEW); }
 /* WEEKLY CHALLENGES' row, the same. */
 static bool challenges_new(void) { return menu_new(PD_NEW_CHALLENGES); }
+/* DATA PACKS' row, the same. */
+static bool datapacks_new(void) { return menu_new(PD_NEW_DATA_PACKS); }
 /* DISCORD STATUS's row, the same. */
 static bool discord_new(void) { return menu_new(PD_NEW_DISCORD); }
 /* COLLECTION's row, the same. */
@@ -4848,6 +4853,7 @@ static void settings_host_wide(struct pd_settings *dst, const struct pd_settings
   dst->tvSafe = src->tvSafe;
   dst->discord = src->discord; // DISCORD STATUS
   dst->challenges = src->challenges; // and WEEKLY CHALLENGES
+  dst->dataPacks = src->dataPacks; // and DATA PACKS
 }
 static char gameConfig[1100]; // the running game's own settings file, "" while it uses settings.ini
 /* LOOK: THIS GAME (game_look.h): the running game's own SHADER, COLORS, FILTER, GRID and BRIGHTNESS, "" while it has
@@ -10330,6 +10336,7 @@ enum {
   ROW_TV_SAFE,
   ROW_DISCORD,
   ROW_CHALLENGES,
+  ROW_DATA_PACKS,
   ROW_MY_LOOK,
   ROW_CUSTOMIZE,
   ROW_N3DS,
@@ -11459,6 +11466,16 @@ static int settings_page_in(bool *foldersChanged) {
       else
         ROW(0, "DISCORD STATUS\t" PD_MENU_MUTED "NOT IN THIS BUILD");
       ROW(ROW_CHALLENGES, "%sWEEKLY CHALLENGES\t%s", challenges_new() ? PD_MENU_NEW : "", st.challenges ? "ON" : "OFF");
+      {
+        static char packState[48];
+        if (!st.dataPacks)
+          snprintf(packState, sizeof packState, "OFF");
+        else if (datapack_serial())
+          snprintf(packState, sizeof packState, "ON, %d GAME%s", datapack_games(), datapack_games() == 1 ? "" : "S");
+        else
+          snprintf(packState, sizeof packState, "ON");
+        ROW(ROW_DATA_PACKS, "%sDATA PACKS\t%s", datapacks_new() ? PD_MENU_NEW : "", packState);
+      }
       ROW(ROW_SETUP, "RUN SETUP" PD_MENU_PAGE);
       ROW(0, "VERSION\t" PD_MENU_MUTED "%s", POCKET_VERSION);
       ROW(0, PD_MENU_GROUP "RETROACHIEVEMENTS");
@@ -11748,6 +11765,11 @@ static int settings_page_in(bool *foldersChanged) {
     case ROW_CHALLENGES:
       st.challenges = !st.challenges;
       challenges_fetch_start(root, st.challenges);
+      break;
+    case ROW_DATA_PACKS:
+      st.dataPacks = !st.dataPacks;
+      datapack_fetch_start(root, st.dataPacks, true);
+      notice(st.dataPacks ? "DATA PACKS ON: USED FROM THE NEXT START" : "DATA PACKS OFF FROM THE NEXT START");
       break;
     case ROW_DISCORD: {
       static const char *const rows[POCKET_DISCORD_SETTINGS] = {
@@ -17738,6 +17760,10 @@ int main(int argc, char **argv) {
     updater_start(root, as ? as : POCKET_VERSION, st.updateCheck && (!frames || as) && !getenv("POCKET_NO_UPDATE_CHECK"));
     // WEEKLY CHALLENGES: this week's file, in the background (never in a headless run).
     challenges_fetch_start(root, st.challenges && !frames);
+    // DATA PACKS: the kept pack is the companion's from now on; a newer one downloads in the background and is used
+    // from the next start (never fetched in a headless run).
+    datapack_load(root, st.dataPacks, POCKET_VERSION);
+    datapack_fetch_start(root, st.dataPacks && !frames, false);
     // RetroAchievements: a saved sign-in signs in again (never in a headless run).
     if (!frames)
       ra_init(root, POCKET_VERSION, notice);

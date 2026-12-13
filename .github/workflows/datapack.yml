@@ -1,0 +1,51 @@
+name: Data pack
+# DATA PACKS (datapacks/README.md): when datapacks/pack.txt changes on main, check it, give it a serial (the time now, so a
+# revert is newer too and rolls a bad pack back), sign it with the DATAPACK_SIGNING_KEY secret, check the signature
+# against the key the apps are built with, and publish pack.txt + pack.sig on the datapacks branch, where the apps
+# fetch them (raw.githubusercontent.com/Ropeaway/ropeaway/datapacks/). Run it by hand to publish again.
+on:
+  push:
+    branches: [main]
+    paths: ['datapacks/pack.txt']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: datapack
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write # the datapacks branch
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          ref: main
+      - name: Check and sign
+        env:
+          DATAPACK_SIGNING_KEY: ${{ secrets.DATAPACK_SIGNING_KEY }}
+        run: |
+          python3 -m pip install --quiet 'cryptography>=42'
+          python3 scripts/datapack.py check
+          python3 scripts/datapack.py sign --key - datapacks/pack.txt "$RUNNER_TEMP/pack"
+          python3 scripts/datapack.py verify "$RUNNER_TEMP/pack"
+      - name: Publish on the datapacks branch
+        env:
+          SOURCE: ${{ github.sha }}
+          TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          out="$RUNNER_TEMP/branch"
+          mkdir -p "$out"
+          cp "$RUNNER_TEMP/pack/pack.txt" "$RUNNER_TEMP/pack/pack.sig" "$out/"
+          printf '%s\n' "Ropeaway's signed DATA PACK, published by .github/workflows/datapack.yml from main's" \
+            "datapacks/pack.txt ($SOURCE). Don't edit this branch: edit datapacks/pack.txt on main." > "$out/README.md"
+          cd "$out"
+          git init -q -b datapacks
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add pack.txt pack.sig README.md
+          git commit -q -m "data pack from $SOURCE"
+          git push -f "https://x-access-token:$TOKEN@github.com/$REPO.git" datapacks
