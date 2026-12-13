@@ -201,7 +201,7 @@ internal fun LookText(
 
 /** SIZE em as text units (dp-sized, so the look keeps its proportions at any font scale). */
 @Composable
-private fun emSp(t: LookTheme, size: Float): TextUnit {
+internal fun emSp(t: LookTheme, size: Float): TextUnit {
     return with(androidx.compose.ui.platform.LocalDensity.current) { (t.em * size).toSp() }
 }
 
@@ -340,7 +340,7 @@ internal fun initialsOf(title: String): String {
 }
 
 @Composable
-private fun Rope(t: LookTheme, frac: Float, modifier: Modifier) {
+internal fun Rope(t: LookTheme, frac: Float, modifier: Modifier) {
     val c = t.c
     val h = t.em * 0.7f
     Box(modifier.height(h).clip(RoundedCornerShape(h / 2)).background(Color(0x33000000))) {
