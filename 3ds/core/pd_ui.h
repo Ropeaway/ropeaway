@@ -241,6 +241,7 @@ struct pd_settings {
     int tvSafe;        // ... TV SAFE AREA while DOCKED: 0 OFF, 1 SMALL (3% in from each edge), 2 LARGE (5%)
     int discord;       // ... DISCORD STATUS (linux/discord_rpc.h): 0 OFF, 1 GAME, 2 DETAILS
     bool challenges;   // ... and WEEKLY CHALLENGES (pd_challenge.h): this week's file downloaded, the WEEKLY tab
+    bool dataPacks;    // ... and DATA PACKS (linux/datapack.h): signed game data downloaded for hacks the app lacks
 };
 
 // BATTERY SAVER (the desktop host): AUTO saves only while the machine runs on its battery.

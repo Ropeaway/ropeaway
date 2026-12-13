@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- PLAYER: FULLDEX (FullDexPlayer): the ROM a game hands to the player's own FullDex app, read-only, one at a time. -->
+<paths>
+    <external-path name="storage" path="." />
+    <root-path name="root" path="." />
+</paths>

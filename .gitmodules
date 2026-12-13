@@ -26,3 +26,15 @@
 	# the Android CI's wrapper check doesn't know: a recursive checkout skips it. Fetch it with
 	# git submodule update --init --recursive --checkout --depth 1 third_party/azahar
 	update = none
+[submodule "third_party/zakuro"]
+	path = third_party/zakuro
+	url = https://github.com/fearkov/zakuro.git
+	# Only PLAYER: NATIVE 3DS (POCKET_ZAKURO) needs it: a recursive checkout skips it. Fetch it with
+	# git submodule update --init --checkout --depth 1 third_party/zakuro third_party/3dsrecomp
+	update = none
+[submodule "third_party/3dsrecomp"]
+	path = third_party/3dsrecomp
+	url = https://github.com/fearkov/3dsrecomp.git
+	# Only PLAYER: NATIVE 3DS (POCKET_ZAKURO) needs it: a recursive checkout skips it. Fetch it with
+	# git submodule update --init --checkout --depth 1 third_party/zakuro third_party/3dsrecomp
+	update = none

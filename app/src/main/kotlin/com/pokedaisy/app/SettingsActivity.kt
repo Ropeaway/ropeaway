@@ -137,7 +137,7 @@ class SettingsActivity : ComponentActivity() {
         Screen.HOME, Screen.SPEED, Screen.DISPLAY, Screen.FOLDERS, Screen.HOTKEYS, Screen.SHADERS, Screen.FIELD_HUD,
         Screen.QUICK_MENU, Screen.OVERLAYS, Screen.ROMS_FOLDERS, Screen.SAVES_FOLDER, Screen.BACKUPS, Screen.HIDDEN,
         Screen.COVER_ART, Screen.SCREENSCRAPER, Screen.ACHIEVEMENTS, Screen.CHEATS, Screen.CHEAT_ADD, Screen.LICENSES, Screen.TOUCH,
-        Screen.CONTROLS, Screen.SAVE_SEARCH, Screen.STATES_FOLDER,
+        Screen.CONTROLS, Screen.SAVE_SEARCH, Screen.STATES_FOLDER, Screen.DOCTOR,
     )
 
     /** ui-preview only: opens a page by its [Screen] name before the first frame. */
@@ -153,10 +153,23 @@ class SettingsActivity : ComponentActivity() {
         }) {}
     }
 
-    private enum class Screen { HOME, SPEED, DISPLAY, HOTKEYS, CONTROLS, SHADERS, FIELD_HUD, QUICK_MENU, TOUCH, OVERLAYS, FOLDERS, ROMS_FOLDERS, SAVES_FOLDER, SAVE_SEARCH, STATES_FOLDER, BACKUPS, COVER_ART, SCREENSCRAPER, HIDDEN, ACHIEVEMENTS, CHEATS, CHEAT_ADD, LICENSES, HELP, COOP_PAIR, COOP_JOIN, COOP_PARTNERS, COOP_RELAY }
+    private enum class Screen { HOME, SPEED, DISPLAY, HOTKEYS, CONTROLS, SHADERS, FIELD_HUD, QUICK_MENU, TOUCH, OVERLAYS, FOLDERS, ROMS_FOLDERS, SAVES_FOLDER, SAVE_SEARCH, STATES_FOLDER, BACKUPS, COVER_ART, SCREENSCRAPER, HIDDEN, ACHIEVEMENTS, CHEATS, CHEAT_ADD, LICENSES, HELP, COOP_PAIR, COOP_JOIN, COOP_PARTNERS, COOP_RELAY, DOCTOR }
 
     private lateinit var prefs: Prefs
     private var screen by mutableStateOf(Screen.HOME)
+
+    /** SETUP DOCTOR: what the last check found (null while it looks), a bump to check again, COPY REPORT asked for,
+     *  and what the last pick did (a line on the page). */
+    private var doctorFacts by mutableStateOf<SetupDoctor.Facts?>(null)
+    private var doctorTick by mutableIntStateOf(0)
+    private var doctorCopy by mutableIntStateOf(0)
+    private var doctorSaid by mutableStateOf<String?>(null)
+    /** ui-preview: SETUP DOCTOR open with these facts (no check runs). */
+    internal fun previewDoctor(facts: SetupDoctor.Facts, group: Int = 0) {
+        doctorFacts = facts; doctorPreview = true; doctorPreviewGroup = group; screen = Screen.DOCTOR
+    }
+    private var doctorPreview = false
+    private var doctorPreviewGroup = 0
     private var deletingFile by mutableStateOf<File?>(null)
     private var folderTick by mutableIntStateOf(0)
 
@@ -333,6 +346,24 @@ class SettingsActivity : ComponentActivity() {
             // Ropeaway's looks: SETTINGS and its plain row pages drawn as the desktop draws them (two panes).
             val look = ropeLook()
             val lookPage = look != null && screen in LOOK_SCREENS
+            // SETUP DOCTOR: the checks, off the UI thread, each time the page opens or CHECK AGAIN is picked.
+            LaunchedEffect(screen == Screen.DOCTOR, doctorTick) {
+                if (screen != Screen.DOCTOR || doctorPreview) return@LaunchedEffect
+                doctorFacts = withContext(Dispatchers.IO) {
+                    SetupDoctorFacts.gather(this@SettingsActivity, prefs, sha = false, updates.release?.version, updates.checking)
+                }
+            }
+            // COPY REPORT: the SHA-1s of the games it lists take a moment, then the clipboard.
+            LaunchedEffect(doctorCopy) {
+                if (doctorCopy == 0) return@LaunchedEffect
+                val facts = withContext(Dispatchers.IO) {
+                    SetupDoctorFacts.gather(this@SettingsActivity, prefs, sha = true, updates.release?.version, updates.checking)
+                }
+                doctorFacts = facts
+                val text = SetupDoctor.report(SetupDoctor.checks(facts), "Ropeaway ${facts.version} on ${facts.android}", facts.playOnly)
+                doctorSaid = if (SetupDoctorFacts.copy(this@SettingsActivity, text)) tr("Copied: paste it in the help channel.")
+                    else tr("The clipboard couldn't take it.")
+            }
             if (lookPage) LookSettingsPage(look!!) else {
             AppBackdrop(logos = tab)
             // The window's own shape from the first frame (rootSize starts as a guess: an upright phone showed the rail
@@ -388,6 +419,7 @@ class SettingsActivity : ComponentActivity() {
                         Screen.CHEATS -> tk("CHEATS")
                         Screen.CHEAT_ADD -> tk("ADD CODE")
                         Screen.LICENSES -> tk("LICENSES")
+                        Screen.DOCTOR -> tk("SETUP DOCTOR")
                         Screen.HELP -> tk("HELP")
                         Screen.COOP_PAIR, Screen.COOP_JOIN -> tk("PAIR")
                         Screen.COOP_PARTNERS -> tk("PARTNERS")
@@ -426,6 +458,7 @@ class SettingsActivity : ComponentActivity() {
                     Screen.CHEAT_ADD -> CheatAddScreen(m, small)
                     Screen.LICENSES -> LicensesScreen(m, small)
                     Screen.HELP -> com.pokedaisy.app.companion.ui.DocsReader(docsUi, m, docsSource, onOpenUrl = ::openUrl)
+                    Screen.DOCTOR -> SubRowsScreen(m) { doctorRows() }
                     Screen.COOP_PAIR, Screen.COOP_JOIN -> coop.PairPage(m, small) { screen = Screen.HOME }
                     Screen.COOP_PARTNERS -> coop.PartnersPage(m, revision)
                     Screen.COOP_RELAY -> coop.RelayPage(m, small)
@@ -654,6 +687,9 @@ class SettingsActivity : ComponentActivity() {
     /** Back one page: ADD CODE to CHEATS, a page to the hub, the hub (or cheats opened from a game's menu) out. */
     private fun goBack() {
         when {
+            fromDoctor && screen in setOf(Screen.ROMS_FOLDERS, Screen.SAVES_FOLDER, Screen.COVER_ART) -> {
+                fromDoctor = false; screen = Screen.DOCTOR; doctorTick++
+            }
             screen == Screen.CHEAT_ADD -> screen = Screen.CHEATS
             screen == Screen.HELP && docsUi.back() -> {}
             screen == Screen.HELP && helpOnly -> finish()
@@ -854,6 +890,7 @@ class SettingsActivity : ComponentActivity() {
             Screen.CONTROLS -> lookControlRows()
             Screen.SAVE_SEARCH -> lookAlsoLookInRows()
             Screen.STATES_FOLDER -> lookStatesRows(statesListing)
+            Screen.DOCTOR -> doctorRows()
             Screen.CHEATS, Screen.CHEAT_ADD -> cheatsPage().let { p ->
                 p.rows + listOfNotNull(
                     SettingRow(tk("ADD CODE"), null, enabled = p.ready) { cheatRemoveMode = false; screen = Screen.CHEAT_ADD },
@@ -885,6 +922,7 @@ class SettingsActivity : ComponentActivity() {
             Screen.CONTROLS -> tk("GAME BUTTONS")
             Screen.SAVE_SEARCH -> tk("ALSO LOOK IN")
             Screen.STATES_FOLDER -> tk("SAVE STATES")
+            Screen.DOCTOR -> tk("SETUP DOCTOR")
             else -> tk("SETTINGS")
         }
         val note = when (screen) {
@@ -903,6 +941,7 @@ class SettingsActivity : ComponentActivity() {
             Screen.SCREENSCRAPER -> tr("ScreenScraper.fr has box art, screenshots, title screens, logos, videos and each game's story. With your free account, Ropeaway fetches them once per game and keeps them on the device. Its box art comes first for library covers, and with two screens the launcher shows the game you're on, in full, on the other one.")
             Screen.LICENSES -> tr("Ropeaway and the software it carries, each under its own license.")
             Screen.CHEATS, Screen.CHEAT_ADD -> tr("A cheat can break a save, so the save is backed up every time a game starts (RESTORE BACKUP in its library menu). Achievements pause while a cheat is on.")
+            Screen.DOCTOR -> tr("Pick a row with a fix to make it, or copy the report to ask for help.")
             Screen.ACHIEVEMENTS -> tr("Earn RetroAchievements (retroachievements.org) as you play. Unlocks pop up on the second screen, and its CHEEVOS tab (under MORE there) lists the game's set. Only ROMs RetroAchievements knows by their exact hash have achievements. Softcore only for now. Your password isn't stored: the app keeps the login token RetroAchievements sends back.")
             else -> null
         }
@@ -920,6 +959,7 @@ class SettingsActivity : ComponentActivity() {
                 licenseParts.getOrNull(g)?.let { (title, paragraphs) -> com.pokedaisy.app.companion.ui.look.LookDocument(t, title, paragraphs) }
             } else null,
             aside = if (screen == Screen.TOUCH) { t -> LookTouchPreview(t) } else null,
+            initialGroup = if (screen == Screen.DOCTOR) doctorPreviewGroup else 0,
         )
         if (screen == Screen.TOUCH) LookTouchSkinDialogs(look)
         lookForm?.let { LookFormCard(look, it, raSigningIn) }
@@ -931,6 +971,52 @@ class SettingsActivity : ComponentActivity() {
                 Hotkeys.prettyChord(capture.keys.joinToString("+") { Hotkeys.keyName(it) }),
                 onClear = r.onClear?.let { { capture.clear() } }, onCancel = { capture.cancel() }, pad = hotkeyPad,
             )
+        }
+    }
+
+    /** SETUP DOCTOR's rows: OVERVIEW (the report), then each group's checks with their status dots; a row with a fix
+     *  makes it. The desktop's SETTINGS > APP > SETUP DOCTOR has the same rows (linux/setup_doctor.c). */
+    private fun doctorRows(): List<SettingRow> {
+        val facts = doctorFacts ?: return listOf(SettingRow(tk("CHECKING…"), null, enabled = false) {})
+        val checks = SetupDoctor.checks(facts)
+        return buildList {
+            add(groupTitle("Overview"))
+            add(SettingRow("Copy report for Discord", "Text, no game data", subtitle = doctorSaid ?: SetupDoctor.summary(checks)) { doctorCopy++ })
+            add(SettingRow("Check again", null) { doctorSaid = null; doctorTick++ })
+            for (group in SetupDoctor.Group.entries) {
+                val rows = checks.filter { it.group == group }
+                if (rows.isEmpty()) continue
+                val worst = SetupDoctor.worst(checks, group)?.takeIf { it != SetupDoctor.Status.OK }
+                add(SettingRow(group.title, null, header = true, labelIcon = worst?.let(::doctorDot)) {})
+                rows.forEach { c ->
+                    add(SettingRow(
+                        c.label, if (c.fixable) "${c.value} · ${c.fixWord}" else c.value,
+                        subtitle = c.detail.takeIf { it.isNotEmpty() && c.status != SetupDoctor.Status.OK },
+                        labelIcon = doctorDot(c.status),
+                    ) { doctorFix(c, facts) })
+                }
+            }
+        }
+    }
+
+    private fun doctorDot(s: SetupDoctor.Status): @Composable () -> Unit = {
+        com.pokedaisy.app.companion.ui.look.StatusDot(androidx.compose.ui.graphics.Color(SetupDoctor.dotColor(s)))
+    }
+
+    /** A page a SETUP DOCTOR fix opened: BACK goes back to the doctor, which checks again. */
+    private var fromDoctor = false
+
+    private fun doctorFix(c: SetupDoctor.Check, facts: SetupDoctor.Facts) {
+        when (c.fix) {
+            SetupDoctor.Fix.FOLDERS -> { fromDoctor = true; screen = Screen.ROMS_FOLDERS }
+            SetupDoctor.Fix.ALL_FILES -> StorageAccess.requestAllFilesAccess(this)
+            SetupDoctor.Fix.SAVES_FOLDER -> { fromDoctor = true; screen = Screen.SAVES_FOLDER }
+            SetupDoctor.Fix.COVER_KEYS -> { fromDoctor = true; screen = Screen.COVER_ART }
+            SetupDoctor.Fix.COVERS -> { startCoverSync(replace = false); doctorSaid = tr("Looking for covers: the library fills in as they come.") }
+            SetupDoctor.Fix.UPDATE -> updates.check(manual = true)
+            SetupDoctor.Fix.PLAY_ONLY -> doctorSaid = facts.playOnly.take(6).joinToString(", ") { it.file } +
+                if (facts.playOnly.size > 6) tr(" and {0} more", (facts.playOnly.size - 6).toString()) else ""
+            SetupDoctor.Fix.NONE -> {}
         }
     }
 
@@ -1523,6 +1609,11 @@ class SettingsActivity : ComponentActivity() {
             SettingRow(tk("VERSION"), if (updates.checking) tk("CHECKING…") else BuildConfig.VERSION_NAME) { updates.check(manual = true) },
             // Back to the library, which opens the first-time setup again.
             SettingRow(tk("RUN SETUP"), null, subtitle = "First-time setup again: folders, buttons, art") { prefs.setupRequested = true; finish() },
+            // A check of everything a new setup trips on, with fixes and a report to paste for help (SetupDoctor).
+            SettingRow(
+                tk("SETUP DOCTOR"), null, subtitle = "Checks folders, saves, controllers and games", opensPage = true,
+                labelBadge = com.pokedaisy.app.companion.NewFeatures.badge(com.pokedaisy.app.companion.NewFeatures.SETUP_DOCTOR),
+            ) { doctorSaid = null; screen = Screen.DOCTOR },
             // Opt-in crash reports (CrashReports.kt); only in builds that can send them.
             SettingRow(tk("CRASH REPORTS"), onOff(prefs.crashReportsEnabled)) {
                 CrashReports.setEnabled(prefs, !prefs.crashReportsEnabled)
@@ -1532,6 +1623,19 @@ class SettingsActivity : ComponentActivity() {
             com.pokedaisy.app.companion.ui.tipsRow(prefs.tips) { on ->
                 prefs.tips = on
                 com.pokedaisy.app.companion.FeatureTips.scheduler?.enabled = on
+                revision++
+            },
+            // DATA PACKS: signed game data for hacks this version doesn't know (DataPacks), used from the next start.
+            SettingRow(
+                tk("DATA PACKS"),
+                if (!prefs.dataPacks) tk("OFF")
+                else com.pokedaisy.app.companion.data.DataPacks.active?.let { tr("ON, {0} GAMES", it.roms.size) } ?: tk("ON"),
+                labelBadge = com.pokedaisy.app.companion.NewFeatures.badge(com.pokedaisy.app.companion.NewFeatures.DATA_PACKS),
+                subtitle = "Game data for new hacks, without an app update",
+            ) {
+                prefs.dataPacks = !prefs.dataPacks
+                com.pokedaisy.app.companion.data.DataPacks.fetchIfDue(filesDir, prefs.dataPacks, force = true)
+                Toast.makeText(this, tk(if (prefs.dataPacks) "DATA PACKS ON: USED FROM THE NEXT START" else "DATA PACKS OFF FROM THE NEXT START"), Toast.LENGTH_SHORT).show()
                 revision++
             },
             // The GPL's notices and every bundled component's license.

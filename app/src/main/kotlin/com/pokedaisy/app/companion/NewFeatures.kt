@@ -195,6 +195,15 @@ object NewFeatures {
     /** SETTINGS > COMPANION VIEW > FULL SCREEN: the look's battle cards over a full-screen game (look/BattleCards.kt). */
     const val COMPANION_FULL_SCREEN = "companion_full_screen"
 
+    /** SETTINGS > APP > SETUP DOCTOR: checks, fixes and a report to paste for help (SetupDoctor), as the desktop's. */
+    const val SETUP_DOCTOR = "setup_doctor"
+
+    /** A DS game's menu > PLAY IN FULLDEX: the game in the player's own FullDex app (FullDexPlayer), as the desktop's. */
+    const val FULLDEX_PLAYER = "fulldex_player"
+
+    /** SETTINGS > APP > DATA PACKS: signed game data downloaded for hacks the app doesn't know yet (data/DataPacks.kt). */
+    const val DATA_PACKS = "data_packs"
+
     /** Library game menu > IMPORT SAVE and TOOLS > IMPORT SAVES: other emulators' saves brought in (SaveImport). */
     const val SAVE_IMPORT = "save_import"
 
@@ -214,6 +223,9 @@ object NewFeatures {
         QUICK_HATCH,
         SPOILER_FREE,
         HOTKEY_COMBOS,
+        SETUP_DOCTOR,
+        FULLDEX_PLAYER,
+        DATA_PACKS,
         SAVE_IMPORT,
     )
 

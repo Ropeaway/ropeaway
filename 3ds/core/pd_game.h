@@ -500,6 +500,7 @@ struct pd_game {
     int shinyFlags; // PD_SHINY_* from the same table
     // A Game Boy game: no map-section names yet (the GBA hacks' come from pd_text.mapsecs / the ROM).
     bool hackMaps;
+    bool fromPack; // identified by a DATA PACK's entry (pd_pack.h), not by data built into the app
     // What the app shows of this ROM beyond its config (pd_games_gen.c, by SHA-1): its look, its PC's moves; NULL = none.
     const struct pd_game_entry* entry;
     const struct pd_randomized* randomized; // retail as a randomizer left it (pd_randomized.c), NULL = not
@@ -535,6 +536,10 @@ void pd_game_identify(struct pd_game* g);
 // pd_game_identify without its side effect on the shared look (pd_look_apply): for a ROM looked at but not played (the
 // desktop's game list support tags, the save editor), so the screen's DARK MODE and theme stay as they are.
 void pd_game_identify_quiet(struct pd_game* g);
+// DATA PACKS: the config a pack entry reads with (its base config and `set`s), or NULL when this app can't (pd_pack.h).
+struct pd_pack;
+struct pd_pack_rom;
+const struct pd_config* pd_game_pack_config(const struct pd_pack* pack, const struct pd_pack_rom* r);
 // WILD PIN's retail slice (pd_wild_pin.c): retail English FireRed rev 1, LeafGreen rev 0 / 1, Emerald, Monomyth v1.0 / v1.1.
 bool pd_game_wild_pin_base(const struct pd_game* g);
 

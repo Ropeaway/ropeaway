@@ -16,6 +16,7 @@ open class Intent() {
     fun setClassName(pkg: String, cls: String) = this
     fun setFlags(f: Int) = this
     fun addFlags(f: Int) = this
+    fun setPackage(p: String?) = this
     fun setDataAndType(u: android.net.Uri, type: String) = apply { data = u }
 
     var action: String? = null

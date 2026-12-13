@@ -597,6 +597,18 @@ def kotlin(configs, schema):
             out.append("}")
         else:
             out.append(f"{decl} = " + kt_call(head, c["entries"], c["end"], schema, ""))
+    # DATA PACKS (DataPacks.kt): every config by its gamedata name, and a pack's `set` on the plain number fields.
+    out += ["", "/** DATA PACKS: every config by its gamedata name (a pack entry's `config`). */",
+            "val PACK_CONFIGS: Map<String, () -> NativeConfig> = mapOf("]
+    out += [f"    \"{key}\" to {{ {kt_name(key)} }}," for key in sorted(configs)]
+    out.append(")")
+    out += ["", "/** DATA PACKS: this config with one number field set (a pack entry's `set`), or null when no such field. */",
+            "fun NativeConfig.withPackField(field: String, value: Long): NativeConfig? = when (field) {"]
+    for name, f in sorted(schema["fields"].items()):
+        conv = {"Long": "value", "Int": "value.toInt()", "Boolean": "value != 0L"}.get(f["kotlin"])
+        if conv:
+            out.append(f"    \"{name}\" -> copy({name} = {conv})")
+    out += ["    else -> null", "}"]
     ports = sorted((c["port"], c["key"]) for c in configs.values() if c["port"])
     if ports:
         out += ["", "/** The ported configs, by game code + revision (\"BPRD0\"): gamedata/gen3/ports/. */",
@@ -1290,11 +1302,53 @@ def c_target(path, configs, records, schema):
         if key in texts:
             out.append(f"    .text = &pd_text_{key},")
         out.append("};")
+    out += pack_tables(wanted, parts, schema, top)
     out += ["", "#endif"]
     outputs = [(os.path.join(ROOT, top["output"]), "\n".join(out) + "\n")]
     if texts:
         outputs.append((os.path.join(ROOT, top["text_output"]), c_text(texts, rel)))
     return outputs
+
+C_INT_TYPES = {"uint8_t", "uint16_t", "uint32_t", "uint64_t", "int8_t", "int16_t", "int32_t", "int64_t", "int", "bool"}
+
+
+def c_struct_int_fields(header, struct):
+    """The plain integer (and bool) members of `struct <struct>` in header: {name: type}."""
+    src = open(os.path.join(ROOT, header), encoding="utf-8").read()
+    m = re.search(r"^struct " + struct + r" \{(.*?)^\};", src, re.S | re.M)
+    if not m:
+        raise GameDataError(f"{header}: no struct {struct}")
+    body = re.sub(r"//[^\n]*", "", m.group(1))
+    fields = {}
+    for decl in body.split(";"):
+        mm = re.fullmatch(r"\s*(?:const\s+)?(\w+)\s+([\w\s,]+)", decl)
+        if mm and mm.group(1) in C_INT_TYPES:
+            for name in mm.group(2).split(","):
+                fields[name.strip()] = mm.group(1)
+    return fields
+
+
+def pack_tables(wanted, parts, schema, top):
+    """DATA PACKS (3ds/core/pd_pack.h): every config by its gamedata name, and the plain number fields a pack may set
+    (a C field read straight from one config field of type long / int / bool), by that config field's name."""
+    out = ["", "// DATA PACKS (pd_pack.h): the configs by their gamedata name, and the fields a pack's `set` may change.",
+           f"static const struct {{ const char* name; const struct {top['struct']}* cfg; }} PD_PACK_CONFIGS[] = {{"]
+    out += [f'    {{"{key}", &{top["prefix"]}{cname}}},' for key, cname, *_ in wanted]
+    out += ["    {0, 0},", "};"]
+    ints = c_struct_int_fields("3ds/core/pd_game.h", top["struct"])
+    fields = {}
+    for _, _, want, *_ in wanted:
+        for part in want:
+            for cfield, spec, _ in parts[part]:
+                path = spec["path"] if isinstance(spec, dict) else spec
+                f = schema["fields"].get(path)
+                if f and f["type"] in ("long", "int", "bool") and cfield in ints:
+                    fields.setdefault(path, cfield)
+    out.append(f"static const struct {{ const char* name; unsigned short off, size; }} PD_PACK_FIELDS[] = {{")
+    out += [f'    {{"{name}", offsetof(struct {top["struct"]}, {c}), sizeof(((struct {top["struct"]}*)0)->{c})}},'
+            for name, c in sorted(fields.items())]
+    out += ["    {0, 0, 0},", "};"]
+    return out
 
 
 # --- Game Boy games (3ds/core/pd_gb_gen.c): their names, type tables and the small int tables the readers use ---
