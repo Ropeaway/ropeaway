@@ -493,6 +493,10 @@ Every change, one line each (a pull request that changes what the fork adds upda
 - **`PLAYER: FULLDEX`** (desktop): a game's `OPTIONS` > `PLAYER` starts it in your own copy of
   [FullDex](https://github.com/mamesj/fulldex) (native 3DS at 60 fps, its own one screen) instead of in Ropeaway. The
   save is handed over before and taken back after, backed up both ways; FullDex is never bundled.
+- **`PLAYER: NATIVE 3DS`** (desktop): X, Y, Omega Ruby, Alpha Sapphire, Sun, Moon, Ultra Sun and Ultra Moon play as
+  native code instead of on Azahar: built once from your dump by [3dsrecomp](https://github.com/fearkov/3dsrecomp)
+  and run by [Zakuro](https://github.com/fearkov/zakuro) (both MIT, built with `POCKET_ZAKURO`), with the save handed
+  over and back like FullDex's.
 - **`SETUP DOCTOR` on both apps** (`SETTINGS` > `APP`): one page that checks game folders and file access, where saves
   go, free space, controllers, graphics, games the companion doesn't know yet, box art and updates, with a status dot
   on each row and group, a fix where the app can make one, and `Copy report for Discord` (file names, folders and
