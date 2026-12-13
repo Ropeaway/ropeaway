@@ -137,6 +137,7 @@ class SettingsActivity : ComponentActivity() {
         Screen.HOME, Screen.SPEED, Screen.DISPLAY, Screen.FOLDERS, Screen.HOTKEYS, Screen.SHADERS, Screen.FIELD_HUD,
         Screen.QUICK_MENU, Screen.OVERLAYS, Screen.ROMS_FOLDERS, Screen.SAVES_FOLDER, Screen.BACKUPS, Screen.HIDDEN,
         Screen.COVER_ART, Screen.SCREENSCRAPER, Screen.ACHIEVEMENTS, Screen.CHEATS, Screen.CHEAT_ADD, Screen.LICENSES, Screen.TOUCH,
+        Screen.CONTROLS, Screen.SAVE_SEARCH, Screen.STATES_FOLDER,
     )
 
     /** ui-preview only: opens a page by its [Screen] name before the first frame. */
@@ -732,6 +733,11 @@ class SettingsActivity : ComponentActivity() {
         folderTick++
         revision++
     }
+    private val lookPickExtraSaves = registerForActivityResult(StorageAccess.PickFolder()) { uri ->
+        val path = pickedFolder(uri) ?: return@registerForActivityResult
+        prefs.extraSaveDirs = prefs.extraSaveDirs + path
+        folderTick++
+    }
     private val lookPickBackupsFolder = registerForActivityResult(StorageAccess.PickFolder()) { uri ->
         val path = pickedFolder(uri) ?: return@registerForActivityResult
         prefs.saveBackupsDir = path
@@ -818,6 +824,14 @@ class SettingsActivity : ComponentActivity() {
         val raState by RetroAchievements.state.collectAsState()
         val raSigningIn by RetroAchievements.signingIn.collectAsState()
         @Suppress("UNUSED_EXPRESSION") coverSync.running
+        // SAVE STATES: listed off the UI thread (a big folder walked in composition froze Settings, 1.3.3).
+        val statesListing by produceState<List<Pair<File, Long>>?>(null, folderTick, screen) {
+            value = if (screen != Screen.STATES_FOLDER) null else kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                statesDir.walkTopDown().onEnter { it == statesDir || !it.name.startsWith(".") }
+                    .filter { it.isFile && !it.name.startsWith(".") }.sortedBy { it.relativeToOrSelf(statesDir).path }
+                    .map { it to it.length() }.toList()
+            }
+        }
         val rows = when (screen) {
             Screen.SPEED -> speedRows()
             Screen.DISPLAY -> displayRows()
@@ -836,6 +850,9 @@ class SettingsActivity : ComponentActivity() {
             Screen.ACHIEVEMENTS -> lookAchievementsRows(raUser, raState.offline)
             Screen.LICENSES -> licenseParts.map { (title, _) -> groupTitle(title) }
             Screen.TOUCH -> touchRows()
+            Screen.CONTROLS -> lookControlRows()
+            Screen.SAVE_SEARCH -> lookAlsoLookInRows()
+            Screen.STATES_FOLDER -> lookStatesRows(statesListing)
             Screen.CHEATS, Screen.CHEAT_ADD -> cheatsPage().let { p ->
                 p.rows + listOfNotNull(
                     SettingRow(tk("ADD CODE"), null, enabled = p.ready) { cheatRemoveMode = false; screen = Screen.CHEAT_ADD },
@@ -864,9 +881,14 @@ class SettingsActivity : ComponentActivity() {
             Screen.CHEATS, Screen.CHEAT_ADD -> tk("CHEATS")
             Screen.LICENSES -> tk("LICENSES")
             Screen.TOUCH -> tk("TOUCH CONTROLS")
+            Screen.CONTROLS -> tk("GAME BUTTONS")
+            Screen.SAVE_SEARCH -> tk("ALSO LOOK IN")
+            Screen.STATES_FOLDER -> tk("SAVE STATES")
             else -> tk("SETTINGS")
         }
         val note = when (screen) {
+            Screen.CONTROLS -> tr("Which physical button is each GBA button. The D-pad and analog stick are fixed.")
+            Screen.SAVE_SEARCH -> tr("A game's save found in one of these folders is played and saved right there, so another emulator keeps seeing it. New saves go to the GAME SAVES folder. A game can have its own folder too: SAVE FOLDER in its library menu.")
             Screen.HOTKEYS -> hotkeyNote
             Screen.OVERLAYS -> tr(
                 "A frame around the game. {0} and {1} are Ropeaway's own. {2} adds yours: a RetroArch overlay (.cfg with its PNG), a .zip of them, or a PNG with a see-through screen.",
@@ -902,12 +924,55 @@ class SettingsActivity : ComponentActivity() {
         lookForm?.let { LookFormCard(look, it, raSigningIn) }
         if (screen == Screen.CHEAT_ADD) LookCheatAdd(look)
         // HOTKEYS' card: the keys pressed so far, CLEAR and CANCEL (KeyCapture takes every key meanwhile).
-        capture.request?.takeIf { screen == Screen.HOTKEYS }?.let { r ->
+        capture.request?.takeIf { screen == Screen.HOTKEYS || screen == Screen.CONTROLS }?.let { r ->
             com.pokedaisy.app.companion.ui.look.LookKeyCapture(
                 look, com.pokedaisy.app.companion.ui.theme.DarkMode.on, r.title,
                 Hotkeys.prettyChord(capture.keys.joinToString("+") { Hotkeys.keyName(it) }),
                 onClear = r.onClear?.let { { capture.clear() } }, onCancel = { capture.cancel() }, pad = hotkeyPad,
             )
+        }
+    }
+
+    /** GAME BUTTONS in the look: each group's buttons with what presses them; a tap waits for the button. */
+    private fun lookControlRows(): List<SettingRow> {
+        val ctrls = GbaControls.rawBindings(filesRoot)
+        return buildList {
+            GbaControls.Group.entries.forEach { group ->
+                add(groupTitle(tk(group.title)))
+                GbaControls.Btn.entries.filter { it.group == group }.forEach { btn ->
+                    add(SettingRow(tk(btn.title), com.pokedaisy.app.companion.KeyCapture.labels(ctrls[btn]), subtitle = btn.subtitle, labelBadge = btn.badge) {
+                        capture.start(controlRequest(btn))
+                    })
+                }
+            }
+        }
+    }
+
+    /** ALSO LOOK IN in the look: each folder (tap to take it off the list), then ADD FOLDER. */
+    private fun lookAlsoLookInRows(): List<SettingRow> {
+        @Suppress("UNUSED_EXPRESSION") folderTick
+        val dirs = prefs.extraSaveDirs
+        return buildList {
+            add(groupTitle(tk("ALSO LOOK IN")))
+            if (dirs.isEmpty()) add(SettingRow(tk("NONE YET"), null, enabled = false) {})
+            dirs.forEach { d ->
+                add(SettingRow(shortPath(d), tk("REMOVE"), labelWeight = 0.8f) { prefs.extraSaveDirs = prefs.extraSaveDirs - d; folderTick++ })
+            }
+            add(SettingRow(tk("ADD FOLDER"), null) { pickFolder(lookPickExtraSaves) })
+        }
+    }
+
+    /** SAVE STATES in the look: the folder with COPY PATH, then every file (tap one to delete it). */
+    private fun lookStatesRows(listing: List<Pair<File, Long>>?): List<SettingRow> = buildList {
+        val files = listing.orEmpty()
+        add(groupTitle(tk("SAVE STATES")))
+        add(SettingRow(
+            tk("COPY PATH"), listing?.let { tr("{0} FILE(S) · {1}", files.size, humanSize(files.sumOf { f -> f.second })) },
+            subtitle = shortPath(statesDir.absolutePath),
+        ) { copyPath(this@SettingsActivity, statesDir.absolutePath) })
+        if (listing != null && files.isEmpty()) add(SettingRow(tr("(EMPTY)"), null, enabled = false) {})
+        files.forEach { (f, size) ->
+            add(SettingRow(f.relativeToOrSelf(statesDir).path, humanSize(size), labelWeight = 0.75f) { deletingFile = f })
         }
     }
 
