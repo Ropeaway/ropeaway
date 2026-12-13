@@ -41,6 +41,14 @@ PokeDaisySaves.instance_variable_set(:@carried, {})
 System.data_directory
 check.call('the newer save stays', File.open(File.join(game, 'Game.rxdata'), 'rb') { |f| f.read }, 'newer')
 
+# A game folder that ships data files of its own (Awakening's "PWT Lobby.rxdata") still gets the saves it lacks.
+FileUtils.rm_f(Dir[File.join(game, '*.rxdata')])
+File.open(File.join(game, 'PWT Lobby.rxdata'), 'wb') { |f| f.write('data') }
+PokeDaisySaves.instance_variable_set(:@carried, {})
+System.data_directory
+check.call('a save comes over beside data files', File.file?(File.join(game, 'Game.rxdata')), true)
+check.call('the data file stays', File.open(File.join(game, 'PWT Lobby.rxdata'), 'rb') { |f| f.read }, 'data')
+
 # Older Essentials: RTP defined by the game's scripts after the companion.
 saved = File.join(root, 'Saved Games', 'Old Game')
 FileUtils.mkdir_p(saved)
@@ -54,6 +62,23 @@ module RTP
 end
 check.call('getSaveFileName is in the game folder', norm.call(RTP.getSaveFileName('Game.rxdata')), game + '/Game.rxdata')
 check.call('the XP save came over', File.open(File.join(game, 'Game.rxdata'), 'rb') { |f| f.read }, 'xp save')
+
+# SAVE SLOTS' file: the one the game saves to now, slot plugins included.
+C = PokeDaisyCompanion
+fresh = lambda { C.instance_variable_set(:@saveFileAt, nil); norm.call(C.save_file) }
+check.call('older Essentials: Game.rxdata', fresh.call, game + '/Game.rxdata')
+module RTP
+  def self.getSaveSlotPath(slot = 1); getSaveFileName(slot == 1 ? 'Game.rxdata' : "Game_#{slot}.rxdata"); end
+end
+$Unidata = {:saveslot => 3}
+check.call('Reborn style: the slot in $Unidata', fresh.call, game + '/Game_3.rxdata')
+module SaveData
+  def self.get_full_path(file); File.join($sd, "#{file}.rxdata"); end
+end
+$sd = game
+class FakePlayer; def save_slot; 'Partida 2'; end; end
+$player = FakePlayer.new
+check.call('Multi Save plugin: the player\'s slot', fresh.call, game + '/Partida 2.rxdata')
 
 FileUtils.rm_rf(root)
 puts ok ? 'ok' : 'FAILED'

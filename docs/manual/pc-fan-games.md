@@ -54,7 +54,7 @@ your phone and both play one save.
 
 The first time you play a game this way, Ropeaway copies the saves it finds in
 the game's old place (`Game.rxdata`, `Game_2.rxdata` and the rest) into the
-game's folder, as long as the folder has no save yet. The old files stay where
+game's folder, each one only if the folder has no file of that name yet. The old files stay where
 they were, untouched, as a backup. After that, the game plays the save in its
 folder; if you play the game outside Ropeaway, it still opens the old copy.
 

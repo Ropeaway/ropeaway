@@ -504,6 +504,10 @@ Every change, one line each (a pull request that changes what the fork adds upda
   Game Boy or DS save goes next to its ROM with the same name by default, like the desktop host and most emulators, so
   every device on the same synced ROMs folder shares one save; `SAVES FOLDER` keeps them in one folder instead. Saves the
   app kept in its own folder move beside their game when it next starts (copied and read back, the old copy kept).
+- **SAVE SLOTS follow a fan game's own save names**: a game with save slots of its own (Indigo's "Partida 1", Floral
+  Tempest's "File A", Rejuvenation's `Game_2`, GS Vitro's slot, Fire Ash's and Tectonic's `Save Files` folders) is
+  asked which file it saves to now, where only `Game.rxdata` was assumed; and a game folder holding data files of its
+  own (Awakening's `PWT Lobby.rxdata`) still gets the saves it lacks copied over on the first play.
 - **`FULL SCREEN` for PC fan games** on the desktop host: with `COMPANION VIEW` on `FULL SCREEN`, a fan game with the
   companion fills the whole screen on the map (`WIDE VIEW` in the screen's shape, so more map, not a stretched
   picture) and goes back between the wings for its menus and battles, which it draws at its own 4:3 shape.
@@ -513,8 +517,8 @@ Every change, one line each (a pull request that changes what the fork adds upda
   moved back hundreds of times a minute.
 - **PC fan games save in their own folder** on the desktop host: the companion answers `System.data_directory` (v19+)
   and `RTP.getSaveFolder` (older Essentials) with the game's folder, so a folder synced with a phone plays one save on
-  both; the first play copies the saves from `AppData` / `Saved Games` over (kept there as they were) while the folder
-  has none. Off with `POCKET_PC_GAME_SAVES=0`, and for a folder that can't be written.
+  both; the first play copies the saves from `AppData` / `Saved Games` over (kept there as they were) each only when the
+  folder has no file of that name. Off with `POCKET_PC_GAME_SAVES=0`, and for a folder that can't be written.
 - **Fan games from your own folder on Android** (FAN GAMES > `Play from a folder`): a folder of the player's own (a
   game, or a folder of games two levels deep, synced with a PC if they like) is played in place instead of copied into
   the app, and every mkxp-z game saves in its own folder (`System.data_directory` answered with the game's folder): SDL
