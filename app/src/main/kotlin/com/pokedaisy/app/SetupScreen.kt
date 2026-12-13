@@ -26,6 +26,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.pokedaisy.app.companion.KeyCapture
+import com.pokedaisy.app.companion.i18n.tk
 import com.pokedaisy.app.companion.i18n.tr
 import com.pokedaisy.app.companion.ui.AppBackdrop
 import com.pokedaisy.app.companion.ui.GbaText
@@ -132,8 +133,11 @@ internal fun SetupScreen(
     logo: ImageBitmap? = null,
 ) {
     val steps = s.steps
-    if (look != null && s.step != SetupState.Step.MEDIA) {
-        LookSetup(s, look, dark, logo, onChooseRoms, onRemoveRoms, onChooseSaves, onUseSaves, onOpenPage, onSaveKey, onBack, onNext, buttonRequest, onPickLook)
+    if (look != null) {
+        LookSetup(
+            s, look, dark, logo, onChooseRoms, onRemoveRoms, onChooseSaves, onUseSaves, onOpenPage, onSaveKey, onBack, onNext, buttonRequest, onPickLook,
+            onScreenScraperSignIn, onScreenScraperSignOut,
+        )
         return
     }
     Box(Modifier.fillMaxSize()) {
@@ -423,6 +427,8 @@ private fun LookSetup(
     onNext: () -> Unit,
     buttonRequest: (GbaControls.Btn) -> KeyCapture.Request,
     onPickLook: (Int) -> Unit,
+    onSsSignIn: () -> Unit,
+    onSsSignOut: () -> Unit,
 ) {
     val step = tr("Step {0} of {1}.", s.index + 1, s.steps.size)
     val (title, hint) = when (s.step) {
@@ -430,7 +436,8 @@ private fun LookSetup(
         SetupState.Step.ROMS -> tr("YOUR ROMS FOLDERS") to step + " " + tr("Pick the folders you keep your games in. Ropeaway adds every game from them that the second screen supports, plays them right where they are (nothing is copied), and looks for new ones each time you open the app.")
         SetupState.Step.SAVES -> tr("GAME SAVES") to step + " " + tr("You can change this later in SETTINGS > FOLDERS.")
         SetupState.Step.BUTTONS -> tr("GAME BUTTONS") to step + " " + tr("To change one, tap it and press the button you want for it. The D-pad and analog stick are fixed.")
-        SetupState.Step.MEDIA, SetupState.Step.COVERS -> tr("COVER ART (OPTIONAL)") to step + " " + tr("Skip this if you like - you can add a key any time in SETTINGS > COVER ART.")
+        SetupState.Step.MEDIA -> tr("GAME MEDIA (OPTIONAL)") to step + " " + tr("Skip this if you like - sign in any time in SETTINGS > SCREENSCRAPER.")
+        SetupState.Step.COVERS -> tr("COVER ART (OPTIONAL)") to step + " " + tr("Skip this if you like - you can add a key any time in SETTINGS > COVER ART.")
     }
     val skip = skipping(s)
     LookSetupFrame(
@@ -446,8 +453,48 @@ private fun LookSetup(
             SetupState.Step.ROMS -> LookRomsStep(t, s, onChooseRoms, onRemoveRoms)
             SetupState.Step.SAVES -> LookSavesStep(t, s, onChooseSaves, onUseSaves)
             SetupState.Step.BUTTONS -> LookButtonsStep(t, s, buttonRequest)
-            SetupState.Step.MEDIA, SetupState.Step.COVERS -> LookCoversStep(t, s, onOpenPage, onSaveKey)
+            SetupState.Step.MEDIA -> LookMediaStep(t, s, onSsSignIn, onSsSignOut) { onOpenPage(ScreenScraperClient.SIGN_UP_PAGE) }
+            SetupState.Step.COVERS -> LookCoversStep(t, s, onOpenPage, onSaveKey)
         }
+    }
+}
+
+/** GAME MEDIA in a look: what ScreenScraper brings, the sign-in (or who is signed in), then the media pass. */
+@Composable
+private fun LookMediaStep(t: LookTheme, s: SetupState, onSignIn: () -> Unit, onSignOut: () -> Unit, onSignUp: () -> Unit) {
+    val login = s.ssLogin
+    LookPara(t, tr("ScreenScraper.fr has box art, screenshots, title screens, logos, videos and each game's story. Sign in with your free account and Ropeaway fetches them for every game: covers in the library, and with two screens, everything about the game you're on on the other screen."))
+    val name = login.signedInAs
+    if (name != null) {
+        LookRow(t, SettingRow(sentenceCase(tr("SIGNED IN AS")) + " " + name, tk("SIGN OUT"), onClick = onSignOut))
+        login.info?.let { i -> LookPara(t, sentenceCase(tr("{0} OF {1} REQUESTS USED TODAY", i.requestsToday, i.maxRequestsPerDay)), muted = true) }
+    } else {
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = t.em * 0.8f, vertical = t.em * 0.3f),
+            horizontalArrangement = Arrangement.spacedBy(t.em * 0.6f),
+        ) {
+            LookField(t, login.user, { login.user = it; login.error = null; login.errorDetail = null }, sentenceCase(tr("USERNAME")), Modifier.weight(1f))
+            LookField(t, login.password, { login.password = it; login.error = null; login.errorDetail = null }, sentenceCase(tr("PASSWORD")), Modifier.weight(1f), password = true)
+        }
+        login.error?.let { LookPara(t, sentenceCase(it)) }
+        login.errorDetail?.let { LookPara(t, it, muted = true) }
+        if (!ScreenScraperClient.hasDeveloperLogin && login.error == null) {
+            LookPara(t, tr("This build has no ScreenScraper developer login, so ScreenScraper may refuse to sign in. Release builds have one."), muted = true)
+        }
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = t.em * 0.8f, vertical = t.em * 0.3f),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(t.em * 0.6f),
+        ) {
+            LookButton(t, sentenceCase(tr("NO ACCOUNT? SIGN UP")), primary = false, onClick = onSignUp)
+            Spacer(Modifier.weight(1f))
+            LookButton(t, sentenceCase(if (login.signingIn) tk("SIGNING IN…") else tk("SIGN IN")), primary = true) {
+                if (login.canSignIn) onSignIn()
+            }
+        }
+    }
+    if (s.covers.running || s.covers.log.isNotEmpty()) {
+        LookSubhead(t, coverSyncText(s.covers))
+        LookProgress(t, if (s.covers.total > 0) s.covers.index.toFloat() / s.covers.total else 0f)
     }
 }
 

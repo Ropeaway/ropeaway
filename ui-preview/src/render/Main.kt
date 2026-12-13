@@ -2717,6 +2717,8 @@ fun main(args: Array<String>) {
             ({ PreviewGame { com.pokedaisy.app.companion.ui.KeyCapturePopup(capture) } })
         }),
         Shot("setup-media", tw, th, td, activity { withScreenScraper { LibraryActivity().apply { setup = SetupState().apply { step = SetupState.Step.MEDIA } } } }),
+        Shot("setup-media-1280x800", 1280, 800, 1f, activity { withScreenScraper { LibraryActivity().apply { setup = SetupState().apply { step = SetupState.Step.MEDIA } } } }),
+        Shot("setup-media-phone", 1080, 2400, 2.625f, activity { withScreenScraper { LibraryActivity().apply { setup = SetupState().apply { step = SetupState.Step.MEDIA } } } }),
         Shot("setup-media-signed-in", tw, th, td, activity {
             withScreenScraper { LibraryActivity().apply { setup = SetupState().apply { step = SetupState.Step.MEDIA; ssLogin = com.pokedaisy.app.ScreenScraperLogin("preview") } } }
         }),
