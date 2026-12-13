@@ -1567,8 +1567,9 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
     else{
       // ONE SCREEN when the game wants the touch screen and no strip knows it: both screens side by side, nothing
       // dimmed (FullDex's spread). The controller stylus still floats it in over the game.
-      // FULL SCREEN: a field moment that wants the touch screen floats it in over the game instead (as R3's peek does).
-      const bool spread=layout==DSL_ONE && (*lay)==DSL_ONE && ((touchWanted && !fullScreen) || battleSpread || pageKind==DS_PAGE_SPREAD) && !stylusShown && !stripShown && !view.bottom && !pop.win && !peekShown;
+      // FULL SCREEN too: floating it over the game hid what the top screen shows then (Platinum's bag list and its
+      // item text sit on the top screen while the touch screen picks the pocket).
+      const bool spread=layout==DSL_ONE && (*lay)==DSL_ONE && (touchWanted || battleSpread || pageKind==DS_PAGE_SPREAD) && !stylusShown && !stripShown && !view.bottom && !pop.win && !peekShown;
       auto placeIn=[&](int room){return ds_place_with_pieces(pieceGame,spread?int(DSL_SIDE):layout,ow,oh,view.bottom,
                                                              peekShown || ((touchWanted || stylusShown) && !view.bottom && !pop.win && !stripShown && !spread),
                                                              prefs.wingLeft,room);};
