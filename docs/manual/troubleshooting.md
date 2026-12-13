@@ -8,6 +8,24 @@ keywords: [help, faq, problem, issue, bug, broken, fix, not working, missing, pr
 
 Something not working the way you expect? Start here. If your question isn't answered, see [the last section](#how-do-i-report-a-bug-or-ask-for-a-game) for how to reach us.
 
+## Check your setup
+
+`SETUP DOCTOR` looks at everything a new setup trips on, on one page. Open Settings and pick `SETUP DOCTOR` in the
+`APP` group (on Windows and Linux: `SETTINGS` > `APP` > `SETUP DOCTOR`).
+
+- **The dots.** Each row has one: green is all right, amber is worth a look, red is a problem. A group with something
+  to look at has a dot beside its name too, so you can see at a glance where to go.
+- **The checks.** Your game folders (still there, and readable), how many games it found and how many the companion
+  knows, games it plays with no companion (`Play only`), cover art, where saves go and whether they can be written
+  there, free space, your controller, the graphics, what each console needs (no BIOS or firmware files: they're built
+  in) and whether an update is out.
+- **Fixes.** A row ending in a word like `Fix`, `Add`, `Allow`, `Fetch` or `List` does that when you pick it: opens the
+  folder page, asks Android for file access, looks for missing covers, lists the games the companion doesn't know.
+  `Check again` looks once more after you change something.
+- **Asking for help.** `Copy report for Discord` puts the whole check on the clipboard as text, ready to paste. It
+  holds file names, folders and SHA-1s only, never a game or a save, and your home folder is written as `~`. On
+  Windows and Linux it's also saved as `setup-report.txt` in the data folder.
+
 ## A game doesn't show up in my library
 
 Work through these in order:
@@ -130,5 +148,7 @@ The play time the library uses to ask for support once ([Supporting Ropeaway](li
 - **No GitHub account?** Use the [feedback page](https://pokedaisy.com/feedback/) for bug reports, game requests and ideas.
 - **On GitHub:** report a bug in [Issues](https://github.com/lidor30/pokedaisy/issues). Ask for a game in [Game requests](https://github.com/lidor30/pokedaisy/discussions/categories/game-requests) and share an idea in [Ideas](https://github.com/lidor30/pokedaisy/discussions/categories/ideas), where you can also upvote other people's.
 - **For a game the companion doesn't read,** `ASK FOR SUPPORT` on the companion's NOT SUPPORTED page (or in the game's library `INFO`) fills in the details we need.
+
+Paste the report from [`SETUP DOCTOR`](#check-your-setup) too: it answers most of the first questions.
 
 For a bug, it helps a lot to say which device you have, which game and version, what you did and what happened instead. Never attach a ROM: a file name and the SHA-1 from the game's `INFO` are enough.
