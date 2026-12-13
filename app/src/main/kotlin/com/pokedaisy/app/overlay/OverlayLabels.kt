@@ -27,6 +27,6 @@ fun overlayLabel(choices: List<Pair<OverlayChoice, String>>, key: String): Strin
     choices.firstOrNull { it.first.key == key }?.second ?: choices.first().second
 
 private fun builtInLabel(style: BuiltInFrames.Style) = when (style) {
-    BuiltInFrames.Style.DAISY -> tk("DAISY")
+    BuiltInFrames.Style.STICKER -> tk("STICKER")
     BuiltInFrames.Style.BEZEL -> tk("BEZEL")
 }

@@ -146,12 +146,12 @@ The first GBA had no light behind its screen. Light from the room went in throug
 
 `OVERLAY` draws a frame around the game, filling the space a 3:2 picture leaves. Ropeaway has two of its own:
 
-- `DAISY`: Ropeaway's blue with a dot grid and the flower mark in the margin.
+- `STICKER`: the look's sage with a soft dot grid, and a cream card with a thick ink outline round the screen. If you had PokeDaisy's old blue `DAISY` frame on, you get this one.
 - `BEZEL`: a plain dark surround.
 
 They're drawn at the game's own pixel size and the game is shown at a whole-number scale inside them, so everything stays crisp (the game is a little smaller than without a frame).
 
-![The game inside the DAISY frame: a blue border with a dot pattern and the Ropeaway flower beside the screen](shots/overlay-daisy.png)
+![The game inside the STICKER frame: a sage border with a soft dot pattern and a cream card with an ink outline round the screen](shots/overlay-sticker.png)
 
 ### Your own RetroArch overlays
 

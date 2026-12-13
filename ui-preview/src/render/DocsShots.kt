@@ -263,7 +263,7 @@ fun docsShots(all: List<Shot>, bw: Int, bh: Int, bd: Float, tw: Int, th: Int, td
         "settings-shaders" to "settings-shaders", "settings-hotkeys" to "settings-hotkeys", "settings-buttons" to "settings-buttons",
         "settings-cheats" to "settings-cheats", "settings-cheats-add" to "settings-cheats-add",
         "settings-retroachievements" to "settings-retroachievements", "settings-coverart" to "settings-coverart",
-        "settings-overlay" to "settings-overlay", "settings-theme" to "settings-theme", "overlay-daisy" to "overlay-daisy",
+        "settings-overlay" to "settings-overlay", "settings-theme" to "settings-theme", "overlay-sticker" to "overlay-sticker",
         "overlay-bezel" to "overlay-bezel",
         "settings-touch-phone" to "settings-touch-phone", "settings-touch-edit" to "settings-touch-edit",
         "settings-folders-backups" to "settings-folders-backups",

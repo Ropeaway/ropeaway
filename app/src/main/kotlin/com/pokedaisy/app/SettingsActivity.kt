@@ -831,7 +831,7 @@ class SettingsActivity : ComponentActivity() {
             Screen.HOTKEYS -> hotkeyNote
             Screen.OVERLAYS -> tr(
                 "A frame around the game. {0} and {1} are Ropeaway's own. {2} adds yours: a RetroArch overlay (.cfg with its PNG), a .zip of them, or a PNG with a see-through screen.",
-                tr("DAISY"), tr("BEZEL"), tr("IMPORT FILE"),
+                tr("STICKER"), tr("BEZEL"), tr("IMPORT FILE"),
             )
             Screen.ROMS_FOLDERS -> tr("You can add several. Picking just the folders with your games (gba, gbc, nds) is quicker to look through than one big folder of everything.")
             Screen.SAVES_FOLDER -> tr("A save that is already somewhere else (beside the ROM, in this folder or in ALSO LOOK IN) keeps being played right there. Saves the app kept in its own folder move beside their game the next time it starts, and the old copy is kept.")
@@ -1566,7 +1566,7 @@ class SettingsActivity : ComponentActivity() {
             Hint(
                 tr(
                     "A frame around the game. {0} and {1} are Ropeaway's own. {2} adds yours: a RetroArch overlay (.cfg with its PNG), a .zip of them, or a PNG with a see-through screen.",
-                    tr("DAISY"), tr("BEZEL"), tr("IMPORT FILE"),
+                    tr("STICKER"), tr("BEZEL"), tr("IMPORT FILE"),
                 ),
                 m, small,
             )
