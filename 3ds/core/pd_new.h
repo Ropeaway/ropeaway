@@ -49,6 +49,7 @@ enum pd_new_feature {
     PD_NEW_HOTKEYS,     // SETTINGS > HOTKEYS by action: keys, combos, FF FASTER / SLOWER, ZOOM TOGGLE (linux/hotkeys.h)
     PD_NEW_FULL_SCREEN, // COMPANION VIEW > FULL SCREEN and its battle cards (linux/battle_cards.h)
     PD_NEW_SETUP_DOCTOR, // the desktop's SETTINGS > APP > SETUP DOCTOR (linux/setup_doctor.h)
+    PD_NEW_FULLDEX,     // a game's OPTIONS > PLAYER: ROPEAWAY or FULLDEX (linux/fulldex.h)
     PD_NEW_COUNT
 };
 

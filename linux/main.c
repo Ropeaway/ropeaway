@@ -98,6 +98,7 @@
 #include "pocket_os.h"
 #include "save_edit.h"
 #include "save_slots.h"
+#include "fulldex.h"
 #include "pd_card.h"
 #include "collection.h"
 #include "pc_game.h"
@@ -6803,6 +6804,160 @@ static int switch_rows(const char *path, char rows[][160], char paths[][1400]) {
   library_stamps_free(&played);
   return n;
 }
+/* PLAYER: FULLDEX (fulldex.h): a game the player chose to play in their own FullDex, started from here and waited for,
+ * its save handed over before and taken back after (both backed up). DATA/fulldex/fulldex.ini keeps the folder it is
+ * in, DATA/fulldex-games.txt the games that go to it. */
+static void editor_save_path(const char *rom, char *out, size_t size);
+#ifdef POCKET_N3DS
+extern bool pd_n3ds_save_paths(const char *rom, const char *root, char *folder, size_t folderSize, char *format,
+                               size_t formatSize);
+#endif
+static bool fulldex_folder(char *out, size_t size) {
+  char ini[1100], line[1400];
+  *out = 0;
+  if (getenv("POCKET_FULLDEX_DIR")) { // tests
+    snprintf(out, size, "%s", getenv("POCKET_FULLDEX_DIR"));
+    return *out != 0;
+  }
+  snprintf(ini, sizeof ini, "%s/fulldex/fulldex.ini", root);
+  FILE *f = fopen(ini, "rb");
+  if (!f)
+    return false;
+  while (fgets(line, sizeof line, f)) {
+    line[strcspn(line, "\r\n")] = 0;
+    if (!strncmp(line, "folder=", 7))
+      snprintf(out, size, "%s", line + 7);
+  }
+  fclose(f);
+  return *out != 0;
+}
+static bool fulldex_folder_set(const char *dir) {
+  char d[1100], ini[1100], tmp[1110];
+  snprintf(d, sizeof d, "%s/fulldex", root);
+  pocket_mkdir(d);
+  snprintf(ini, sizeof ini, "%s/fulldex.ini", d);
+  snprintf(tmp, sizeof tmp, "%s.tmp", ini);
+  FILE *f = fopen(tmp, "wb");
+  if (!f)
+    return false;
+  fprintf(f, "folder=%s\n", dir);
+  return fclose(f) == 0 && pocket_replace(tmp, ini);
+}
+static bool fulldex_chosen(const char *path) {
+  if (fulldex_kind(path) == FULLDEX_NONE)
+    return false;
+  struct library_stamps s;
+  library_stamps_load(&s, root, "fulldex-games.txt");
+  bool on = library_stamps_get(&s, path) != 0;
+  library_stamps_free(&s);
+  return on;
+}
+static void fulldex_pump(void *user) {
+  (void)user;
+  SDL_PumpEvents(); // the hidden window keeps answering the system while FullDex plays
+}
+static bool fulldex_ask(const char *title, const char *yes, const char *no) {
+  const char *rows[2] = {yes, no};
+  return menu_pick(title, rows, 2, 1) == 0;
+}
+/* Plays PATH in FullDex: false (with a notice) when it couldn't start. */
+static bool fulldex_play(const char *path) {
+  char dir[1100], exe[1200];
+  if (!fulldex_folder(dir, sizeof dir) || !fulldex_exe(dir, exe, sizeof exe)) {
+    notice("FullDex isn't in the folder " PRODUCT_NAME " was given. Pick it again: the game's OPTIONS > PLAYER");
+    return false;
+  }
+  int kind = fulldex_kind(path);
+  unsigned long long id = fulldex_title_id(path);
+  if (kind == FULLDEX_3DS) {
+    if (!fulldex_has_3ds(dir)) {
+      notice("This FullDex has no 3DS folder. Use the full download from FullDex's releases");
+      return false;
+    }
+    int dump = fulldex_dump_check(path);
+    if (dump == FULLDEX_DUMP_ENCRYPTED) {
+      notice("This dump is encrypted. FullDex needs a decrypted one (GodMode9 on your 3DS)");
+      return false;
+    }
+    if (dump == FULLDEX_DUMP_BAD) {
+      notice("That doesn't read as a 3DS cart dump");
+      return false;
+    }
+    if (dump == FULLDEX_DUMP_UNMARKED &&
+        !fulldex_ask("FULLDEX WILL CHANGE ONE BYTE OF THIS FILE", "GO ON\tIT MARKS THE DUMP AS DECRYPTED",
+                     "CANCEL\tLEAVE THE FILE AS IT IS"))
+      return false;
+  }
+  struct fulldex_handoff *h = calloc(1, sizeof *h);
+  if (!h)
+    return false;
+  fulldex_saves_dir(dir, exe, h->savesDir, sizeof h->savesDir);
+  snprintf(h->backups, sizeof h->backups, "%s/fulldex/backups", root);
+  {
+    const char *file = path;
+    for (const char *s = path; *s; s++)
+      if ((*s == '/' || *s == '\\') && s[1])
+        file = s + 1;
+    snprintf(h->tag, sizeof h->tag, "%.100s", file);
+    char *dot = strrchr(h->tag, '.');
+    if (dot && dot != h->tag)
+      *dot = 0;
+  }
+  if (kind == FULLDEX_3DS) {
+    h->minSize = 0x10000;
+#ifdef POCKET_N3DS
+    char folder[1100], format[1100];
+    if (pd_n3ds_save_paths(path, root, folder, sizeof folder, format, sizeof format))
+      snprintf(h->ours, sizeof h->ours, "%s/main", folder);
+#endif
+    snprintf(h->alt, sizeof h->alt, "%s/3ds/%016llX/data/user/savedata/%016llX/main", dir, id, id);
+  } else
+    editor_save_path(path, h->ours, sizeof h->ours);
+  char name[160];
+  bool known = fulldex_save_name(path, name, sizeof name) || fulldex_map_get(root, path, name, sizeof name);
+  if (known)
+    snprintf(h->theirs, sizeof h->theirs, "%s/%s", h->savesDir, name);
+  int in = *h->ours ? fulldex_save_in(h) : FULLDEX_IN_NONE;
+  if (!*h->ours)
+    fulldex_snap(h->savesDir, &h->before);
+  if (in == FULLDEX_IN_FAILED) {
+    notice("Couldn't hand your save to FullDex, so it didn't start. Your save wasn't changed");
+    free(h);
+    return false;
+  }
+  if (audio)
+    SDL_PauseAudioDevice(audio, 1);
+  SDL_HideWindow(window);
+  fprintf(stderr, "[fulldex] %s --rom %s (save %s -> %s, in %d)\n", exe, path, h->ours, h->theirs, in);
+  int code = fulldex_run(exe, path, fulldex_pump, NULL);
+  SDL_ShowWindow(window);
+  SDL_RaiseWindow(window);
+  SDL_FlushEvents(SDL_FIRSTEVENT, SDL_LASTEVENT);
+  if (audio)
+    SDL_PauseAudioDevice(audio, 0);
+  held = pressed = 0;
+  char took[160] = "";
+  int out = *h->ours ? fulldex_save_out(h, took, sizeof took) : FULLDEX_OUT_NONE;
+  fprintf(stderr, "[fulldex] ended %d, save out %d (%s)\n", code, out, took);
+  if (out == FULLDEX_OUT_COPIED && !known && *took && kind != FULLDEX_3DS)
+    fulldex_map_set(root, path, took); // its name, for next time
+  if (code < 0)
+    notice("Couldn't start FullDex");
+  else if (out == FULLDEX_OUT_COPIED)
+    notice("Back from FullDex: its save is now this game's save (the old one is in DATA/fulldex/backups)");
+  else if (out == FULLDEX_OUT_BOTH_CHANGED)
+    notice("Both saves changed while FullDex ran, so neither was replaced. FullDex's is in DATA/fulldex/backups");
+  else if (out == FULLDEX_OUT_TOO_SMALL)
+    notice("FullDex's save looked blank or damaged, so your save was kept");
+  else if (out == FULLDEX_OUT_SEVERAL)
+    notice("FullDex changed several saves, so none was copied back. They're in FullDex's saves folder");
+  else if (out == FULLDEX_OUT_FAILED)
+    notice("Couldn't copy FullDex's save back. Your save wasn't changed");
+  else if (in == FULLDEX_IN_THEIRS_NEWER)
+    notice("FullDex's own save was newer than this one, so FullDex played its own");
+  free(h);
+  return code >= 0;
+}
 static void run_game(const char *path, int maxFrames, const char *shot) {
   bool cameBySwitch = switchedIn;
   switchedIn = false;
@@ -6821,6 +6976,10 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
     return;
   if (pc_game_path(path)) {
     pc_play(path);
+    return;
+  }
+  if (!maxFrames && fulldex_chosen(path)) { // PLAYER: FULLDEX
+    fulldex_play(path);
     return;
   }
 #ifdef POCKET_DS
@@ -16818,9 +16977,64 @@ static void game_buttons(const char *file, const char *name) {
   settingsStart = PAGE_SET_HOME;
   remap_for_game(NULL);
 }
+/* OPTIONS > PLAYER: ROPEAWAY (here) or FULLDEX (the player's own copy, fulldex.h), and where FullDex is. */
+static void fulldex_player_menu(const char *path, const char *name) {
+  while (running) {
+    char dir[1100] = "", exe[1200], folderRow[200], fdRow[160];
+    bool have = fulldex_folder(dir, sizeof dir) && fulldex_exe(dir, exe, sizeof exe);
+    bool on = fulldex_chosen(path);
+    const char *last = dir;
+    for (const char *s = dir; *s; s++)
+      if ((*s == '/' || *s == '\\') && s[1])
+        last = s + 1;
+    snprintf(fdRow, sizeof fdRow, "%sFULLDEX\t%s", on ? "> " : "",
+             !have ? "PICK ITS FOLDER FIRST" : fulldex_kind(path) == FULLDEX_3DS ? "NATIVE 3DS, ITS OWN ONE SCREEN"
+                                                                                 : "ITS OWN ONE SCREEN AND COMPANION");
+    snprintf(folderRow, sizeof folderRow, "FULLDEX FOLDER\t%.60s", have ? last : "NOT SET");
+    char ropeRow[96];
+    snprintf(ropeRow, sizeof ropeRow, "%s" PRODUCT_NAME_CAPS "\tPLAYS HERE, WITH THE COMPANION", on ? "" : "> ");
+    const char *rows[3] = {ropeRow, fdRow, folderRow};
+    char title[200];
+    snprintf(title, sizeof title, "PLAYER: %.150s", name);
+    int pick = menu_pick(title, rows, 3, on ? 1 : 0);
+    if (pick < 0)
+      return;
+    if (pick == 0) {
+      library_stamp(root, "fulldex-games.txt", path, 0);
+      notice("It plays here, in " PRODUCT_NAME);
+      return;
+    }
+    if (pick == 2 || !have) {
+      char picked[POCKET_FOLDER_MAX];
+      if (!browse_path(picked, sizeof picked, NULL, "PICK YOUR FULLDEX FOLDER"))
+        continue;
+      if (!fulldex_exe(picked, exe, sizeof exe)) {
+        notice("No FullDex in that folder. Pick the one you unzipped it into (it has Pokemon Fulldex.exe)");
+        continue;
+      }
+      if (!fulldex_folder_set(picked)) {
+        notice("Couldn't save the folder");
+        continue;
+      }
+      if (pick == 2)
+        continue;
+    }
+    if (fulldex_kind(path) == FULLDEX_3DS && fulldex_folder(dir, sizeof dir) && !fulldex_has_3ds(dir)) {
+      notice("This FullDex has no 3DS folder. Use the full download from FullDex's releases");
+      continue;
+    }
+    if (library_stamp(root, "fulldex-games.txt", path, (long long)time(NULL)))
+      notice(fulldex_kind(path) == FULLDEX_3DS
+                 ? "It plays in FullDex now. The first time, FullDex builds it (5 to 15 minutes)"
+                 : "It plays in FullDex now. Your save goes over and comes back each time");
+    else
+      notice("Couldn't save the choice");
+    return;
+  }
+}
 static int library_options(struct library *l, int g, bool *reload, bool *finding) {
   enum { OPT_PLAY, OPT_INFO, OPT_FAVORITE, OPT_ART, OPT_RENAME, OPT_RESET, OPT_EDIT, OPT_TRADE, OPT_LINK, OPT_SUPPORT,
-         OPT_HIDE, OPT_HIDE_FOLDER, OPT_SHORTCUT, OPT_STEAM, OPT_BACKUPS, OPT_BUTTONS, OPT_SLOTS };
+         OPT_HIDE, OPT_HIDE_FOLDER, OPT_SHORTCUT, OPT_STEAM, OPT_BACKUPS, OPT_BUTTONS, OPT_SLOTS, OPT_PLAYER };
   (void)finding; // CHOOSE BOX ART no longer starts a search of its own
   const char *label = l->games.labels[g];
   char custom[256];
@@ -16879,6 +17093,12 @@ static int library_options(struct library *l, int g, bool *reload, bool *finding
     snprintf(slotsRow, sizeof slotsRow, "%sSAVE SLOTS\tSLOT %d IN PLAY", menu_new(PD_NEW_SAVE_SLOTS) ? PD_MENU_NEW : "",
              sl.active + 1);
     OPT(OPT_SLOTS, slotsRow);
+  }
+  char playerRow[96];
+  if (fulldex_kind(l->games.paths[g]) != FULLDEX_NONE) { // PLAYER: here or in FullDex
+    snprintf(playerRow, sizeof playerRow, "%sPLAYER\t%s", menu_new(PD_NEW_FULLDEX) ? PD_MENU_NEW : "",
+             fulldex_chosen(l->games.paths[g]) ? "FULLDEX" : PRODUCT_NAME_CAPS);
+    OPT(OPT_PLAYER, playerRow);
   }
   if (!pc_game_path(l->games.paths[g])) { // a PC game's save is the game's own business
     char newIni[1100];
@@ -17001,6 +17221,9 @@ static int library_options(struct library *l, int g, bool *reload, bool *finding
     break;
   case OPT_BACKUPS:
     save_backups_screen(l->games.paths[g], l->games.names[g]);
+    break;
+  case OPT_PLAYER:
+    fulldex_player_menu(l->games.paths[g], l->games.names[g]);
     break;
   case OPT_SLOTS:
     if (save_slots_screen(l->games.paths[g], l->games.names[g], false) > 0)
