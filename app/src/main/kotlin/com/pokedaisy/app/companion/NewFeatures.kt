@@ -198,6 +198,9 @@ object NewFeatures {
     /** SETTINGS > APP > SETUP DOCTOR: checks, fixes and a report to paste for help (SetupDoctor), as the desktop's. */
     const val SETUP_DOCTOR = "setup_doctor"
 
+    /** A DS game's menu > PLAY IN FULLDEX: the game in the player's own FullDex app (FullDexPlayer), as the desktop's. */
+    const val FULLDEX_PLAYER = "fulldex_player"
+
     val ALL = listOf(
         HUD, BATTLE_BUTTONS, GAME_HOTKEYS, COMPANION_WINDOW, HUD_PC, QUICK_MENU, HUD_REPEL, SINGLE_SCREEN, MORE_TAB, TOUCH_CONTROLS,
         COMPANION_TAB, REUSABLE_TMS, SHINY_ODDS, UNLIT_SCREEN, LIGHT_COMPANION, X_COMPANION, PLAYER_LOOK, RIVAL_LOOK, TEXT_LOOK, DAY_NIGHT,
@@ -215,6 +218,7 @@ object NewFeatures {
         SPOILER_FREE,
         HOTKEY_COMBOS,
         SETUP_DOCTOR,
+        FULLDEX_PLAYER,
     )
 
     private const val DAYS = 7
