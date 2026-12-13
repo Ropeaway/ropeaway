@@ -351,7 +351,7 @@ extern "C" int pd_n3ds_run(const char* rom, const char* root, int limit, const c
   int stripScreen = -1, stripHits = 0, stripMisses = 0, stripTapX = 0, stripTapY = 0;
   // stripOpened: a strip button opened a touch-screen page (BAG, POKEMON), so the touch screen floats in until the
   // battle menu is back. stripPx: the touch screen as it last matched, drawn while the strip lingers (no flicker).
-  bool stripOpened = false;
+  bool stripOpened = false, stripLeft = false;  // stripLeft: the menu went away since the press
   std::vector<uint32_t> stripPx;
   int stripW = 0, stripH = 0;
   long long stripTapUntil = -1;
@@ -492,7 +492,7 @@ extern "C" int pd_n3ds_run(const char* rom, const char* root, int limit, const c
           bool opens = false;
           if (e.type == SDL_MOUSEBUTTONDOWN && n3ds::strip_tap(stripGame, stripLay, int(px), int(py), tx, ty, &opens)) {
             stripTapX = tx, stripTapY = ty, stripTapUntil = frame + 6, mouseDown = false;
-            if (opens) stripOpened = touchByHand = true;
+            if (opens) stripOpened = touchByHand = true, stripLeft = false;
             break;
           }
           // A press starts on the touch screen; a drag keeps to its edge when it leaves.
@@ -735,8 +735,11 @@ extern "C" int pd_n3ds_run(const char* rom, const char* root, int limit, const c
         stripMisses = 0, stripScreen = ++stripHits >= 2 ? s : stripScreen;
         if (stripScreen == s) {
           stripPx.assign(px, px + size_t(w) * h), stripW = w, stripH = h;
-          if (stripOpened) stripOpened = touchByHand = false;
+          if (stripOpened && stripLeft) stripOpened = touchByHand = false;
         }
+      } else if (stripOpened) {
+        stripLeft = true;  // the page is up: the next battle menu puts the touch screen away
+        if (++stripMisses >= 4) stripScreen = -1, stripHits = 0;
       } else if (++stripMisses >= 4) {
         stripScreen = -1, stripHits = 0;
       }

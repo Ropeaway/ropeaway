@@ -102,7 +102,7 @@ inline int strip_detect(const StripGame* game, const uint32_t* px, int w, int h)
 
 // The band's share of the top screen's height at most, its margins and the gap between pieces (top-screen pixels),
 // and the share of the top screen's width on its left that the strip keeps clear: the player's HP box.
-constexpr int STRIP_MAX_H = 84, STRIP_MARGIN = 4, STRIP_GAP = 4;
+constexpr int STRIP_MAX_H = 64, STRIP_MARGIN = 4, STRIP_GAP = 4;
 constexpr float STRIP_CLEAR_LEFT = 0.34f;
 
 struct StripLayout {
