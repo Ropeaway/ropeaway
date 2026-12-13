@@ -1185,9 +1185,9 @@ static const struct pd_layout_option *companion_layouts(void) {
     if (l.cards) {
       // FULL SCREEN's battle cards over the game's edges.
       struct battle_cards_place p;
-      battle_cards_place(sw, sh, l.game, &p);
+      battle_cards_place(sw, sh, l.game, false, &p);
       for (int k = 0; k < 2; k++) {
-        struct view_rect r = {(int)p.x[k], (int)p.y, (int)p.w, (int)(p.em * (k ? 6.8f : 4.8f))};
+        struct view_rect r = {(int)p.x[k], (int)p.y[k], (int)p.w, (int)(p.em * (k ? 6.8f : p.compact ? 3.2f : 4.8f))};
         BOX(r, PD_PART_PANEL);
       }
     }
@@ -3831,13 +3831,27 @@ static void present_view_game(const struct pd_game *g, const struct pd_snapshot 
   timed_present();
 }
 /* FULL SCREEN in a battle: the game, then the foe's and your moves' cards in the look (battle_cards.c). */
+/* A name in ALL CAPS as a name: "DRAGON BREATH" -> "Dragon Breath" (mixed case is kept). */
+static void name_case(char *s) {
+  for (char *p = s; *p; p++)
+    if (*p >= 'a' && *p <= 'z')
+      return;
+  bool start = true;
+  for (char *p = s; *p; p++) {
+    bool letter = (*p >= 'A' && *p <= 'Z') || (unsigned char)*p >= 0x80;
+    if (letter && !start && *p >= 'A' && *p <= 'Z')
+      *p = (char)(*p - 'A' + 'a');
+    start = !(letter || (*p >= '0' && *p <= '9') || *p == '\'');
+  }
+}
 static void battle_cards_fill(const struct pd_game *g, const struct pd_snapshot *s, struct battle_card_info *in) {
   memset(in, 0, sizeof *in);
   const struct pd_battle_mon *foe = &s->battlers[PD_POS_OPPONENT_LEFT], *mine = &s->battlers[PD_POS_PLAYER_LEFT];
-  if (!s->valid || foe->species <= 0)
+  // A double battle has two of each: one pair of cards can't say which, so none (the companion's BATTLE tab can).
+  if (!s->valid || foe->species <= 0 || s->isDouble)
     return;
   pd_species_name(g, foe->species, in->foe, sizeof in->foe);
-  settings_view_case(in->foe, true);
+  name_case(in->foe);
   in->level = foe->level;
   in->hp = foe->hp;
   in->maxHp = foe->maxHp;
@@ -3846,7 +3860,7 @@ static void battle_cards_fill(const struct pd_game *g, const struct pd_snapshot 
     const char *n = kinds[k] >= 0 ? pd_type_name(g, kinds[k]) : NULL;
     if (n && *n) {
       snprintf(in->kind[k], sizeof in->kind[k], "%s", n);
-      settings_view_case(in->kind[k], true);
+      name_case(in->kind[k]);
     }
   }
   if (s->foeCount <= 0) { // a wild one
@@ -3867,8 +3881,9 @@ static void battle_cards_fill(const struct pd_game *g, const struct pd_snapshot 
       continue;
     int n = in->moves++;
     pd_move_name(g, mine->moves[i], in->move[n], sizeof in->move[n]);
-    settings_view_case(in->move[n], true);
-    int t = pd_move_type(g, mine->moves[i]);
+    name_case(in->move[n]);
+    // A move that does no damage (a growl, a stat raise) gets no tag: its kind's matchup says nothing about it.
+    int t = pd_move_power(g, mine->moves[i]) > 0 ? pd_move_type(g, mine->moves[i]) : -1;
     in->pct[n] = t < 0 ? -1 : pd_type_multiplier_pct(g, t, foe->type1, foe->type2 != foe->type1 ? foe->type2 : -1);
   }
 }
@@ -3890,7 +3905,11 @@ static void present_cards_game(const struct pd_game *g, const struct pd_snapshot
     }
     struct uk_look look;
     uk_look_for(appTheme, dark, &look);
-    battle_cards_draw(homeKit, &look, ow, oh, viewShown.game, &info);
+    // The picture as drawn (EXPAND's wide battle included), cut to the window: the game's own boxes move with it.
+    SDL_Rect on;
+    if (!SDL_IntersectRect(&lastGameRect, &(SDL_Rect){0, 0, ow, oh}, &on))
+      on = (SDL_Rect){0, 0, ow, oh};
+    battle_cards_draw(homeKit, &look, ow, oh, (struct view_rect){on.x, on.y, on.w, on.h}, bbOn, &info);
   }
   timed_present();
 }
