@@ -100,6 +100,7 @@
 #include "save_edit.h"
 #include "save_slots.h"
 #include "fulldex.h"
+#include "native3ds.h"
 #include "pd_card.h"
 #include "collection.h"
 #include "pc_game.h"
@@ -5519,6 +5520,7 @@ static void fame_shot_now(void) {
 
 /* ---- PC FAN GAMES (pc_game.h): the game's own player in a borderless window between the wings ---- */
 static int menu_pick(const char *title, const char *const *items, int count, int selected);
+static bool menu_frame(void);
 static int menu_pick_hint(const char *title, const char *hint, const char *const *items, int count, int selected);
 static const char *(*pickHintFor)(int row);
 static void *native_window(void) {
@@ -7006,6 +7008,241 @@ static bool fulldex_play(const char *path) {
   free(h);
   return code >= 0;
 }
+/* PLAYER: NATIVE 3DS (native3ds.h): the 3DS games as native code, built once by 3dsrecomp and run by Zakuro, both
+ * beside the program (POCKET_ZAKURO). DATA/native3ds-games.txt the games that go to it, keyed like FullDex's. */
+static bool native3ds_chosen(const char *path) {
+  if (!native3ds_game(path, NULL))
+    return false;
+  struct library_stamps s;
+  library_stamps_load(&s, root, "native3ds-games.txt");
+  bool on = false;
+  for (int i = 0; i < s.count && !on; i++)
+    on = s.values[i] && !strcasecmp(fulldex_key(s.files[i]), fulldex_key(path));
+  library_stamps_free(&s);
+  return on;
+}
+static bool native3ds_choose(const char *path, bool on) {
+  struct library_stamps s;
+  library_stamps_load(&s, root, "native3ds-games.txt");
+  for (int i = s.count - 1; i >= 0; i--)
+    if (!strcasecmp(fulldex_key(s.files[i]), fulldex_key(path)))
+      library_stamps_remove(&s, s.files[i]);
+  if (on)
+    library_stamps_put(&s, fulldex_key(path), (long long)time(NULL));
+  bool ok = library_stamps_save(&s, root, "native3ds-games.txt");
+  library_stamps_free(&s);
+  return ok && (!on || !fulldex_chosen(path) || fulldex_choose(path, false)); // one player at a time
+}
+/* Zakuro and 3dsrecomp beside the program: false when this build has none. */
+static bool native3ds_find(char *zakuro, size_t zakuroSize, char *recomp, size_t recompSize) {
+  char dir[1100] = ".";
+  const char *env = getenv("POCKET_NATIVE3DS_DIR"); // tests
+  if (env && *env)
+    snprintf(dir, sizeof dir, "%s", env);
+  else {
+    char *base = SDL_GetBasePath();
+    if (base) {
+      snprintf(dir, sizeof dir, "%s", base);
+      SDL_free(base);
+      size_t n = strlen(dir);
+      if (n && (dir[n - 1] == '/' || dir[n - 1] == '\\'))
+        dir[n - 1] = 0;
+    }
+  }
+  return native3ds_programs(dir, zakuro, zakuroSize, recomp, recompSize);
+}
+/* The one-time build: 3dsrecomp's progress on screen, B to cancel. True with the library in place. */
+static bool native3ds_build(const char *recomp, const char *path, const char *name, unsigned long long id) {
+  char work[1100], lib[1100], built[1200], dir[1100], logPath[1100];
+  native3ds_work(root, id, work, sizeof work);
+  native3ds_library(root, id, lib, sizeof lib);
+  snprintf(dir, sizeof dir, "%s/native3ds/recompiled", root);
+  pocket_mkdir(dir);
+  native3ds_remove_tree(work); // a build that was stopped half way
+  snprintf(logPath, sizeof logPath, "%s/native3ds/build.log", root);
+  FILE *log = fopen(logPath, "wb");
+  const char *argv[] = {recomp, "build", path, work, NULL};
+  struct native3ds_proc *p = native3ds_start(argv, NULL, true);
+  if (!p) {
+    if (log)
+      fclose(log);
+    notice("Couldn't start 3dsrecomp");
+    return false;
+  }
+  char title[200], status[200] = "Finding the game's code (a minute or two)", line[600] = "", last[600] = "";
+  snprintf(title, sizeof title, "BUILDING %.150s", name);
+  const char *rows[1] = {"CANCEL\tSTOPS THE BUILD, NOTHING IS KEPT"};
+  struct pd_menu m;
+  int code = -1, done = 0, total = 0;
+  bool cancelled = false;
+  Uint32 started = SDL_GetTicks();
+  for (;;) {
+    int st;
+    while ((st = native3ds_poll(p, line, sizeof line, &code)) == NATIVE3DS_LINE) {
+      if (log)
+        fprintf(log, "%s\n", line);
+      if (*line)
+        snprintf(last, sizeof last, "%s", line);
+      if (native3ds_progress(line, &done, &total))
+        snprintf(status, sizeof status, "Compiling: %d of %d parts (%d%%)", done, total, done * 100 / total);
+      else if (!strncmp(line, "wrote ", 6))
+        snprintf(status, sizeof status, "Compiling: the C is written, now the parts");
+    }
+    if (st == NATIVE3DS_EXITED)
+      break;
+    if (!running || cancelled) {
+      native3ds_kill(p);
+      cancelled = true;
+      SDL_Delay(20);
+      continue;
+    }
+    events();
+    if (down(B) || down(MENU) || down(A)) {
+      cancelled = true;
+      continue;
+    }
+    char hint[300];
+    unsigned mins = (SDL_GetTicks() - started) / 60000;
+    snprintf(hint, sizeof hint, "%s. %u min so far; it takes 10 to 20 minutes, once.", status, mins);
+    pd_menu_init(&m, title, rows, 1);
+    m.hint = hint;
+    companion_canvas();
+    pd_menu_draw(&m, &canvas);
+    if (menu_frame())
+      cancelled = true;
+  }
+  native3ds_free(p);
+  if (log)
+    fclose(log);
+  // 3dsrecomp names the library after the title: <work>/<id>.dll (.so on Linux)
+  snprintf(built, sizeof built, "%s/%016llX%s", work, id, strrchr(lib, '.'));
+  bool ok = !cancelled && code == 0 && pocket_exists(built) && fulldex_copy(built, lib);
+  native3ds_remove_tree(work);
+  held = pressed = 0;
+  if (ok)
+    return true;
+  if (cancelled)
+    notice("Build stopped. It starts over next time");
+  else {
+    char s[700];
+    snprintf(s, sizeof s, "The build didn't work (DATA/native3ds/build.log): %.300s", last);
+    notice(s);
+    messageUntil = SDL_GetTicks() + 8000;
+  }
+  return false;
+}
+/* Plays PATH natively: false (with a notice) when it couldn't start. */
+static bool native3ds_play(const char *path) {
+  char zakuro[1200], recomp[1200], lib[1100], libDir[1100], data[1100], name[200];
+  unsigned long long id;
+  if (!native3ds_game(path, &id))
+    return false;
+  if (!native3ds_find(zakuro, sizeof zakuro, recomp, sizeof recomp)) {
+    notice("This " PRODUCT_NAME " has no NATIVE 3DS (zakuro and 3dsrecomp beside it)");
+    return false;
+  }
+  int dump = fulldex_dump_check(path);
+  if (dump == FULLDEX_DUMP_ENCRYPTED) {
+    notice("This dump is encrypted. NATIVE 3DS needs a decrypted one (GodMode9 on your 3DS)");
+    return false;
+  }
+  if (dump == FULLDEX_DUMP_BAD) {
+    notice("That doesn't read as a 3DS cart dump");
+    return false;
+  }
+  snprintf(name, sizeof name, "%s", fulldex_key(path));
+  char *dot = strrchr(name, '.');
+  if (dot && dot != name)
+    *dot = 0;
+  native3ds_library(root, id, lib, sizeof lib);
+  if (!pocket_exists(lib)) {
+    char ask[260];
+    snprintf(ask, sizeof ask, "BUILD %.150s FOR NATIVE 3DS?", name);
+    const char *rows[2] = {"BUILD NOW\tONCE, 10 TO 20 MINUTES, ABOUT 1.5 GB FREE", "NOT NOW"};
+    // POCKET_NATIVE3DS_BUILD=1 builds without asking (a check of the build screen with no one at the keys)
+    if ((!getenv("POCKET_NATIVE3DS_BUILD") && menu_pick(ask, rows, 2, 0) != 0) || !native3ds_build(recomp, path, name, id))
+      return false;
+  }
+  snprintf(libDir, sizeof libDir, "%s/native3ds/recompiled", root);
+  native3ds_data(root, data, sizeof data);
+  pocket_mkdir(data);
+  struct native3ds_handoff h;
+  memset(&h, 0, sizeof h);
+  native3ds_save_path(data, id, h.theirs, sizeof h.theirs);
+  snprintf(h.backups, sizeof h.backups, "%s/native3ds/backups", root);
+  snprintf(h.tag, sizeof h.tag, "%.100s", name);
+#ifdef POCKET_N3DS
+  {
+    char folder[1100], format[1100];
+    if (pd_n3ds_save_paths(path, root, folder, sizeof folder, format, sizeof format))
+      snprintf(h.ours, sizeof h.ours, "%s/main", folder);
+  }
+#endif
+  int in = native3ds_save_in(&h);
+  if (in == NATIVE3DS_IN_FAILED) {
+    notice("Couldn't hand your save over, so the game didn't start. Your save wasn't changed");
+    return false;
+  }
+  char logPath[1100];
+  snprintf(logPath, sizeof logPath, "%s/native3ds/zakuro.log", root);
+  FILE *log = fopen(logPath, "wb");
+  const char *argv[10];
+  int n = 0;
+  argv[n++] = zakuro;
+  argv[n++] = path;
+  argv[n++] = "--recompiled";
+  argv[n++] = libDir;
+  argv[n++] = "--data";
+  argv[n++] = data;
+  if (fullscreenOn)
+    argv[n++] = "--fullscreen";
+  argv[n] = NULL;
+  if (audio)
+    SDL_PauseAudioDevice(audio, 1);
+  SDL_HideWindow(window);
+  fprintf(stderr, "[native3ds] %s %s (save %s <- %s, in %d)\n", zakuro, path, h.theirs, h.ours, in);
+  struct native3ds_proc *p = native3ds_start(argv, NULL, true);
+  int code = -1;
+  if (p) {
+    char line[600];
+    for (;;) {
+      int st = native3ds_poll(p, line, sizeof line, &code);
+      if (st == NATIVE3DS_EXITED)
+        break;
+      if (st == NATIVE3DS_LINE) {
+        if (log)
+          fprintf(log, "%s\n", line);
+        continue;
+      }
+      SDL_PumpEvents(); // the hidden window keeps answering the system while the game plays
+      SDL_Delay(50);
+    }
+    native3ds_free(p);
+  }
+  if (log)
+    fclose(log);
+  SDL_ShowWindow(window);
+  SDL_RaiseWindow(window);
+  SDL_FlushEvents(SDL_FIRSTEVENT, SDL_LASTEVENT);
+  if (audio)
+    SDL_PauseAudioDevice(audio, 0);
+  held = pressed = 0;
+  int out = native3ds_save_out(&h);
+  fprintf(stderr, "[native3ds] ended %d, save out %d\n", code, out);
+  if (!p)
+    notice("Couldn't start Zakuro");
+  else if (out == NATIVE3DS_OUT_COPIED)
+    notice("Back from NATIVE 3DS: its save is now this game's save (the old one is in DATA/native3ds/backups)");
+  else if (out == NATIVE3DS_OUT_BOTH_CHANGED)
+    notice("Both saves changed while the game ran, so neither was replaced. The native one is in DATA/native3ds/backups");
+  else if (out == NATIVE3DS_OUT_TOO_SMALL)
+    notice("The native save looked blank or damaged, so your save was kept");
+  else if (out == NATIVE3DS_OUT_FAILED)
+    notice("Couldn't copy the save back. Your save wasn't changed");
+  else if (code != 0)
+    notice("The game stopped with an error. Zakuro's log: DATA/native3ds/zakuro.log");
+  return p != NULL;
+}
 static void run_game(const char *path, int maxFrames, const char *shot) {
   bool cameBySwitch = switchedIn;
   switchedIn = false;
@@ -7024,6 +7261,10 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
     return;
   if (pc_game_path(path)) {
     pc_play(path);
+    return;
+  }
+  if (!maxFrames && native3ds_chosen(path)) { // PLAYER: NATIVE 3DS
+    native3ds_play(path);
     return;
   }
   if (!maxFrames && fulldex_chosen(path)) { // PLAYER: FULLDEX
@@ -17041,34 +17282,73 @@ static void game_buttons(const char *file, const char *name) {
   settingsStart = PAGE_SET_HOME;
   remap_for_game(NULL);
 }
-/* OPTIONS > PLAYER: ROPEAWAY (here) or FULLDEX (the player's own copy, fulldex.h), and where FullDex is. */
+/* OPTIONS > PLAYER: ROPEAWAY (here), NATIVE 3DS (native3ds.h, the 3DS games it plays) or FULLDEX (the player's own
+ * copy, fulldex.h, the games FullDex plays), and where FullDex is. */
 static void fulldex_player_menu(const char *path, const char *name) {
+  enum { P_HERE, P_NATIVE, P_FULLDEX, P_FOLDER };
+  bool hasNative = native3ds_game(path, NULL), hasFulldex = fulldex_kind(path) != FULLDEX_NONE;
   while (running) {
-    char dir[1100] = "", exe[1200], folderRow[200], fdRow[160];
+    char dir[1100] = "", exe[1200], folderRow[200], fdRow[160], nativeRow[160], ropeRow[96];
+    char zakuro[1200], recomp[1200];
     bool have = fulldex_folder(dir, sizeof dir) && fulldex_exe(dir, exe, sizeof exe);
-    bool on = fulldex_chosen(path);
+    bool onFd = fulldex_chosen(path), onNative = native3ds_chosen(path);
+    bool nativeHere = native3ds_find(zakuro, sizeof zakuro, recomp, sizeof recomp);
     const char *last = dir;
     for (const char *s = dir; *s; s++)
       if ((*s == '/' || *s == '\\') && s[1])
         last = s + 1;
-    snprintf(fdRow, sizeof fdRow, "%sFULLDEX\t%s", on ? "> " : "",
-             !have ? "PICK ITS FOLDER FIRST" : fulldex_kind(path) == FULLDEX_3DS ? "NATIVE 3DS, ITS OWN ONE SCREEN"
-                                                                                 : "ITS OWN ONE SCREEN AND COMPANION");
-    snprintf(folderRow, sizeof folderRow, "FULLDEX FOLDER\t%.60s", have ? last : "NOT SET");
-    char ropeRow[96];
-    snprintf(ropeRow, sizeof ropeRow, "%s" PRODUCT_NAME_CAPS "\tPLAYS HERE, WITH THE COMPANION", on ? "" : "> ");
-    const char *rows[3] = {ropeRow, fdRow, folderRow};
+    const char *rows[4];
+    int ids[4], n = 0, selected = 0;
+    snprintf(ropeRow, sizeof ropeRow, "%s" PRODUCT_NAME_CAPS "\tPLAYS HERE, WITH THE COMPANION",
+             onFd || onNative ? "" : "> ");
+    rows[n] = ropeRow, ids[n++] = P_HERE;
+    if (hasNative) {
+      unsigned long long id = 0;
+      char lib[1100];
+      native3ds_game(path, &id);
+      native3ds_library(root, id, lib, sizeof lib);
+      snprintf(nativeRow, sizeof nativeRow, "%sNATIVE 3DS\t%s", onNative ? "> " : "",
+               !nativeHere            ? "NOT IN THIS BUILD"
+               : pocket_exists(lib) ? "BUILT: NATIVE CODE, ITS OWN WINDOW"
+                                    : "BUILT ONCE (10 TO 20 MIN), ITS OWN WINDOW");
+      if (onNative)
+        selected = n;
+      rows[n] = nativeRow, ids[n++] = P_NATIVE;
+    }
+    if (hasFulldex) {
+      snprintf(fdRow, sizeof fdRow, "%sFULLDEX\t%s", onFd ? "> " : "",
+               !have ? "PICK ITS FOLDER FIRST" : fulldex_kind(path) == FULLDEX_3DS ? "NATIVE 3DS, ITS OWN ONE SCREEN"
+                                                                                   : "ITS OWN ONE SCREEN AND COMPANION");
+      snprintf(folderRow, sizeof folderRow, "FULLDEX FOLDER\t%.60s", have ? last : "NOT SET");
+      if (onFd)
+        selected = n;
+      rows[n] = fdRow, ids[n++] = P_FULLDEX;
+      rows[n] = folderRow, ids[n++] = P_FOLDER;
+    }
     char title[200];
     snprintf(title, sizeof title, "PLAYER: %.150s", name);
-    int pick = menu_pick(title, rows, 3, on ? 1 : 0);
+    int pick = menu_pick(title, rows, n, selected);
     if (pick < 0)
       return;
-    if (pick == 0) {
+    pick = ids[pick];
+    if (pick == P_HERE) {
       fulldex_choose(path, false);
+      native3ds_choose(path, false);
       notice("It plays here, in " PRODUCT_NAME);
       return;
     }
-    if (pick == 2 || !have) {
+    if (pick == P_NATIVE) {
+      if (!nativeHere) {
+        notice("This build has no NATIVE 3DS: zakuro and 3dsrecomp aren't beside " PRODUCT_NAME);
+        continue;
+      }
+      if (native3ds_choose(path, true))
+        notice("It plays as native code now. The first time, it's built (10 to 20 minutes)");
+      else
+        notice("Couldn't save the choice");
+      return;
+    }
+    if (pick == P_FOLDER || !have) {
       char picked[POCKET_FOLDER_MAX];
       if (!browse_path(picked, sizeof picked, NULL, "PICK YOUR FULLDEX FOLDER"))
         continue;
@@ -17080,14 +17360,14 @@ static void fulldex_player_menu(const char *path, const char *name) {
         notice("Couldn't save the folder");
         continue;
       }
-      if (pick == 2)
+      if (pick == P_FOLDER)
         continue;
     }
     if (fulldex_kind(path) == FULLDEX_3DS && fulldex_folder(dir, sizeof dir) && !fulldex_has_3ds(dir)) {
       notice("This FullDex has no 3DS folder. Use the full download from FullDex's releases");
       continue;
     }
-    if (fulldex_choose(path, true))
+    if (fulldex_choose(path, true) && native3ds_choose(path, false))
       notice(fulldex_kind(path) == FULLDEX_3DS
                  ? "It plays in FullDex now. The first time, FullDex builds it (5 to 15 minutes)"
                  : "It plays in FullDex now. Your save goes over and comes back each time");
@@ -17159,9 +17439,11 @@ static int library_options(struct library *l, int g, bool *reload, bool *finding
     OPT(OPT_SLOTS, slotsRow);
   }
   char playerRow[96];
-  if (fulldex_kind(l->games.paths[g]) != FULLDEX_NONE) { // PLAYER: here or in FullDex
+  if (fulldex_kind(l->games.paths[g]) != FULLDEX_NONE || native3ds_game(l->games.paths[g], NULL)) { // PLAYER
     snprintf(playerRow, sizeof playerRow, "%sPLAYER\t%s", menu_new(PD_NEW_FULLDEX) ? PD_MENU_NEW : "",
-             fulldex_chosen(l->games.paths[g]) ? "FULLDEX" : PRODUCT_NAME_CAPS);
+             native3ds_chosen(l->games.paths[g])  ? "NATIVE 3DS"
+             : fulldex_chosen(l->games.paths[g]) ? "FULLDEX"
+                                                 : PRODUCT_NAME_CAPS);
     OPT(OPT_PLAYER, playerRow);
   }
   if (!pc_game_path(l->games.paths[g])) { // a PC game's save is the game's own business
