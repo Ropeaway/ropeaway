@@ -306,7 +306,8 @@ constexpr int DS_STRIP_H=52,DS_STRIP_MARGIN=6,DS_STRIP_GAP=6,DS_STRIP_PAD=2;
 // The strip over a top screen in an ow wide window: each piece the same height (its shape kept), the row in the
 // game's reading order (top row first, left wing before right), centred across the band. band: the band, the
 // window's width at the top screen's foot. Empty when the screen isn't a strip screen or there's no room.
-inline DsPieceLayout ds_pieces_strip(const DsPieceGame& game,int screen,const DsBox& top,int ow,DsBox& band){
+// keepLeft: room at the band's left end the row stays out of (FULL SCREEN's foe card, linux/battle_cards.h).
+inline DsPieceLayout ds_pieces_strip(const DsPieceGame& game,int screen,const DsBox& top,int ow,DsBox& band,int keepLeft=0){
   DsPieceLayout out;band={};
   if(!ds_pieces_strip_screen(game,screen) || !top.shown() || ow<=0)return out;
   const DsPieceScreen& sc=game.screens[screen];
@@ -322,13 +323,14 @@ inline DsPieceLayout ds_pieces_strip(const DsPieceGame& game,int screen,const Ds
   auto shapeW=[&](const DsPiece& p){return double(ds_piece_lw(p))/double(p.own?p.lh:p.h);};  // width per unit height
   double perH=0;for(int i:order)perH+=shapeW(sc.pieces[i]);
   int h=bh-2*margin-2*pad;
-  const int room=bw-2*margin-int(order.size())*2*pad-int(order.size()-1)*gap;
+  keepLeft=std::clamp(keepLeft,0,bw/2);
+  const int room=bw-keepLeft-2*margin-int(order.size())*2*pad-int(order.size()-1)*gap;
   if(room<=0 || h<=0)return out;
   if(perH*h>room)h=int(room/perH);
   if(h<8)return out;
   int total=0;for(int i:order)total+=int(std::lround(shapeW(sc.pieces[i])*h))+2*pad;
   total+=int(order.size()-1)*gap;
-  int x=bx+(bw-total)/2;
+  int x=bx+keepLeft+(bw-keepLeft-total)/2;
   const int y=band.y+(bh-h-2*pad)/2;
   out.screen=screen;out.scale=u;out.placed.resize(sc.count);
   for(int i:order){

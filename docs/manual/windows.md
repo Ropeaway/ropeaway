@@ -1157,6 +1157,7 @@ Out of the box:
 | `ZOOM TOGGLE` | C | `SELECT` + R3 |
 | `ZOOM IN` / `ZOOM OUT` | Period / Comma | `SELECT` + Up / `SELECT` + Down |
 | `QUICK MENU` | | L3 |
+| `HIDE CARDS` | | `SELECT` + L3 |
 | `SAVE STATE` / `LOAD STATE` | F1 / F2 | `SELECT` + R / `SELECT` + L |
 | `UNDO SAVE` / `UNDO LOAD` | F3 / F4 | |
 | `SLOT NEXT` / `SLOT PREV` | Right bracket / Left bracket | |
@@ -1167,7 +1168,9 @@ Out of the box:
 say where it is. `ZOOM TOGGLE` jumps to the closest view and, pressed again,
 back to the zoom you were at. `LEAVE FULLSCREEN` only ever leaves full screen;
 F11, Alt+Enter and L3 + R3 always switch it either way. `QUICK MENU` opens and
-closes the quick menu, as Y does.
+closes the quick menu, as Y does (in a DS game too). `HIDE CARDS` puts every card
+of `FULL SCREEN` away for a clean screen (for screenshots or streaming) until you
+press it again.
 
 `SELECT` or `START` held as the start of a combo waits until you let go: let go
 with no combo and the game gets its press then, press another of the game's
@@ -1210,7 +1213,7 @@ a second at a time. Rewinding never takes back a save the game wrote.
 R3's usual use is the view. In a Game Boy Advance or Game Boy game a tap
 switches between `WINGS` and `BATTLE WINGS` (in `FULL SCREEN` it puts the
 battle cards away or brings them back); in a DS game it steps through the
-`DS LAYOUT`s in the picker's order, leaving out any that would look the same as
+`DS LAYOUT`s (in `FULL SCREEN` it peeks at the touch screen instead) in the picker's order, leaving out any that would look the same as
 one before it on your screen. Holding R3 opens every view as a small picture to
 pick from (A takes one, B leaves it as it was). The view's name shows for a
 moment when it changes. A button with
@@ -1332,6 +1335,20 @@ battle).
   and again to bring them back; in this view `R3` doesn't switch views (hold it
   to pick another). The companion opens as a window over the game, as in
   `WINDOW`.
+
+  DS games in `FULL SCREEN` always play in `ONE SCREEN`, whatever `DS LAYOUT`
+  says (it comes back when you pick another view). The battle's buttons stay in
+  their strip along the bottom, and the foe's card sits at the strip's left
+  end, so nothing covers the foe. When you pick a move, each move button carries
+  its `Strong`, `Weak` or `No effect` tag. When the side bars are wide enough
+  (a 16:9 screen at 1280 x 720, for example) both cards sit in the bars instead.
+  `R3` peeks at the touch screen: tap it to bring the touch screen in over the
+  dimmed game and keep it there, or hold it to look for as long as you hold.
+  While the touch screen shows, a pointer appears: the D-pad moves it, A taps
+  (hold A to drag) and B, or `R3` again, puts the touch screen away. When the
+  game asks for the touch screen on its own, it floats in over the game the
+  same way, and `R3` gives you the pointer. A battle's bag and party, and the
+  menus `ONE SCREEN` shows side by side, still show both screens.
 
 Click a wing (or touch it) to open the companion on that wing's page: the
 party's wing opens `PARTY`, the other `MAP`, or `BATTLE` during a battle. Under

@@ -22,6 +22,7 @@
 #include "../backdrop.h"
 #include "../wing_look.h"
 #include "../wide_camera.h"
+#include "../battle_cards.h"
 #include <SDL.h>
 #include <algorithm>
 #include <filesystem>
@@ -53,6 +54,7 @@ extern "C" {
 #include "../hud.h"
 #include "../docked.h"
 #include "../ra.h"
+#include "../ui_kit.h"
 bool pocket_save_backup(const char*,time_t);
 extern const char* pocket_backup_dir;
 extern int pd_ds_xbox_layout;  // BUTTON LAYOUT XBOX, set by the host (outside the unnamed namespace, so it links)
@@ -581,7 +583,11 @@ extern "C" { int pd_ds_ui_size=1; int pd_ds_ui_size_docked=2; int pd_ds_wing_roo
   bool pd_ds_expand=false; bool pd_ds_auto_zoom=true; }
 // The host's HOTKEYS (main.c's HA_* bits: 1 GAME MENU, 2 COMPANION, 4 SAVE STATE, 5 LOAD STATE, 8 / 9 DS LAYOUT
 // NEXT / BACK, 10 SWAP SCREENS), read and cleared once a frame; and its screenshot, taken before a present.
-extern "C" { unsigned (*pd_ds_host_actions)(void)=nullptr; }
+extern "C" { unsigned long long (*pd_ds_host_actions)(void)=nullptr; }
+// COMPANION VIEW on FULL SCREEN (linux/view_layout.h), set by the host: the game plays in ONE SCREEN whatever DS LAYOUT
+// says, a battle gets the look's cards (linux/battle_cards.h) and R3 peeks at the touch screen with a pointer the
+// D-pad moves. APP THEME: the look the cards are drawn in.
+extern "C" { bool pd_ds_full_screen=false; int pd_ds_app_theme=0; }
 // DOCKED (the host's SCREEN setting, docked.h): asked once a frame; NULL = a handheld.
 extern "C" { bool (*pd_ds_docked)(void)=nullptr; }
 // The host's present (its screenshot, then the picture turned for DISPLAY ORIENTATION), and a window point (0..1)
@@ -928,6 +934,11 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
   // R3: a tap steps DS LAYOUT (skipping layouts drawn the same on this window), a hold opens the picker; the
   // layout's name shows a moment either way (toast). r3Chord: L3 + R3 went to FULLSCREEN, no step.
   uint32_t r3Since=0;bool r3Held=false,r3Chord=false;std::string toast;uint32_t toastUntil=0;
+  // FULL SCREEN (pd_ds_full_screen): ONE SCREEN always (fsLayout stands in for DS LAYOUT's pick, which stays as it was
+  // for the other views); R3 peeks at the touch screen: a tap pins it (peekPin), a hold shows it while held (peekHold).
+  // While it shows, the D-pad moves a pointer, A taps (held, a drag) and B or R3 puts it away. HIDE CARDS: cardsOff.
+  const bool fullScreen=pd_ds_full_screen;int fsLayout=DSL_ONE;bool peekPin=false,peekHold=false,cardsOff=false;
+  ukit* cardKit=nullptr;pd_snapshot cardBattle{};battle_card_info cardInfo{};int cardReadAt=-100;
   // FF TOGGLE (L3 by default): three frames a turn, muted. ZOOM: WING ROOM for this run (-1 the setting's).
   bool fastForward=false;int zoomStep=0,zoomRoom=-1;
   double ffOwed=0,ffFrameMs=0;std::vector<int16_t> ffSound,ffOut;  // FF SPEED's fraction carried; a frame's cost
@@ -999,7 +1010,7 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
   // the game's window goes to the TV and back. The controller stylus: the right stick moves a pointer over the touch
   // screen (floating it in where the layout hides it), R3 presses while it shows. It and SELECT + the D-pad share one
   // point (touchX / touchY), so either picks up where the other left it.
-  bool docked=pd_ds_docked && pd_ds_docked();int* lay=docked?&prefs.dockedLayout:&prefs.layout;dsDocked=docked;
+  bool docked=pd_ds_docked && pd_ds_docked();int* lay=fullScreen?&fsLayout:docked?&prefs.dockedLayout:&prefs.layout;dsDocked=docked;
   std::fprintf(stderr,"DS DOCKED %s, layout %s\n",docked?"on":"off",ds_layout_name(*lay));
   pocket_stylus stylus{};bool stylusR3=false;float rightX=0,rightY=0;uint32_t stylusTick=SDL_GetTicks();
   // Tests: the right stick held, frame:x:y:frames (x and y -1..1), comma separated.
@@ -1010,7 +1021,7 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
   while(!done && keepRunning() && (!limit || frame<limit)) {
     DsPrefs previous=prefs;
     if(bool now=pd_ds_docked && pd_ds_docked();now!=docked){
-      docked=now;dsDocked=docked;lay=docked?&prefs.dockedLayout:&prefs.layout;
+      docked=now;dsDocked=docked;lay=fullScreen?&fsLayout:docked?&prefs.dockedLayout:&prefs.layout;
       showToast((std::string(docked?"DOCKED: ":"HANDHELD: ")+ds_layout_name(*lay)).c_str());
     }
     ra_pump();  // RetroAchievements: the server's answers, on this thread
@@ -1128,9 +1139,10 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
     }
     unsigned now=SDL_GetTicks();for(int k=4;k<8;k++){if(pressed&(1u<<k))repeat[k]=now+400;else if((keys&(1u<<k)) && int(now-repeat[k])>=0){pressed|=1u<<k;repeat[k]=now+90;}}
     if(companionAt>=0 && frame==companionAt)showCompanion=true;
-    unsigned scripted=0;for(auto& sa:actionScript)if(sa.first==frame)scripted|=1u<<sa.second;
-    if(unsigned act=(pd_ds_host_actions?pd_ds_host_actions():0u)|scripted){
-      if(act&(1u<<1)){showQuick=!showQuick;showCompanion=false;paused=false;}  // GAME MENU: the quick menu, as GUIDE
+    unsigned long long scripted=0;for(auto& sa:actionScript)if(sa.first==frame)scripted|=1ull<<sa.second;
+    if(unsigned long long act=(pd_ds_host_actions?pd_ds_host_actions():0ull)|scripted){
+      if(act&((1ull<<1)|(1ull<<31))){showQuick=!showQuick;showCompanion=false;paused=false;}  // GAME MENU / QUICK MENU (L3): the quick menu, as GUIDE
+      if((act&(1ull<<32)) && fullScreen){cardsOff=!cardsOff;showToast(cardsOff?"CARDS HIDDEN":"CARDS SHOWN");}  // HIDE CARDS
       if(act&(1u<<2)){showCompanion=!showCompanion;showQuick=false;}  // COMPANION
       if(act&(1u<<3)){fastForward=!fastForward;showToast(fastForward?"FAST FORWARD ON":"FAST FORWARD OFF");}  // FF TOGGLE
       // ZOOM IN / OUT (LT / RT by default, as in a GBA game): the game's size against the wings (WING ROOM, for this
@@ -1171,13 +1183,22 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
     if(pressed&(1u<<14)){r3Since=SDL_GetTicks();r3Held=false;r3Chord=false;}
     if(r3Since && !showCompanion && !showQuick && !paused){
       bool r3=(keys&(1u<<14))!=0;
-      if(r3 && !r3Held && !r3Chord && SDL_GetTicks()-r3Since>=450){
+      if(r3 && !r3Held && !r3Chord && SDL_GetTicks()-r3Since>=450 && fullScreen){
+        r3Held=true;peekHold=true;  // FULL SCREEN: held, the touch screen shows while it's held
+      }else if(r3 && !r3Held && !r3Chord && SDL_GetTicks()-r3Since>=450){
         // Held: the picker with every layout drawn (in the companion, where its SET row opens it too).
         r3Held=true;showCompanion=true;layoutPick=true;layoutSel=(*lay);layoutScroll=0;
         blocked|=keys&4095u;nds->setButtons(0);nds->setTouch(0,0,false);
       }else if(!r3){
         if(!r3Held && !r3Chord && (keys&(1u<<2))){  // SELECT + R3: SWAP SCREENS (R2's own when R2 is USUAL USE)
           pressed|=1u<<13;blocked|=keys&4095u;nds->setButtons(0);
+        }else if(fullScreen){
+          // FULL SCREEN: a tap pins the peek (or puts it away); a hold's peek ends as R3 is let go.
+          if(!r3Held && !r3Chord){
+            peekPin=!peekPin;
+            if(peekPin){showToast("TOUCH SCREEN: D-PAD MOVES, A TAPS, B CLOSES");stylus.everShown=true;}
+          }
+          peekHold=false;pointerDown=false;
         }else if(!r3Held && !r3Chord){
           int ow=1024,oh=768;SDL_GetRendererOutputSize(renderer,&ow,&oh);
           (*lay)=ds_layout_cycle((*lay),ow,oh,prefs.wingLeft,field!=nullptr);
@@ -1186,6 +1207,11 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
         r3Since=0;
       }
     }else if(!(keys&(1u<<14)))r3Since=0;
+    // FULL SCREEN's peek: B puts it away and stays out of the game until it's let go.
+    if((peekPin || peekHold) && (pressed&(1u<<1)) && !showCompanion && !showQuick && !paused){
+      peekPin=peekHold=false;pointerDown=false;blocked|=keys&4095u;pressed&=~(1u<<1);nds->setTouch(0,0,false);
+    }
+    const bool peekShown=fullScreen && (peekPin || peekHold) && !showCompanion && !showQuick && !paused && !pd_ds_game_touch_off;
     if(pressed&(1u<<12)){
       if(showCompanion)showCompanion=false;else showQuick=!showQuick;
       paused=false;blocked|=keys&4095u;nds->setButtons(0);nds->setTouch(0,0,false);
@@ -1214,7 +1240,7 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
     view=ds_battle_view(prefs.battle,inBattle,choosing,bottom,overrideScreen);
     bool wants=field && !inBattle && (fieldBits&PK_NDS_FIELD_TOUCH);
     if(wants){touchOff=0;if(++touchOn>=2)touchWanted=true;}else{touchOn=0;if(++touchOff>=6)touchWanted=false;}
-    int layout=(*lay)==DSL_ONE && !field?DSL_PIP:(*lay);
+    int layout=(*lay)==DSL_ONE && !field && !fullScreen?DSL_PIP:(*lay);
     // ONE SCREEN's battle strip: the battle stays on the top screen with its buttons along the foot, in every game whose
     // buttons TOUCH PIECES knows (by their outlines, so the games without touch rules too). SWAP SCREENS still shows
     // the touch screen.
@@ -1280,6 +1306,28 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
     DsCompanion snap=shellGame!=DsGame::Unsupported?ds_read_companion(nds->mainRam(),nds->mainRamSize(),shellGame):DsCompanion{};
     // Gen 5 decrypts a record in place now and then, so a read can fail for a frame: keep the last good one.
     if(ds_unova(shellGame)){if(snap.valid)lastGood=snap;else if(lastGood.valid)snap=lastGood;}
+    // FULL SCREEN's battle cards: the battle read a few times a second (the BATTLE tab's reader), in the new looks.
+    const bool cardsWanted=fullScreen && inBattle && !cardsOff && battleField && snap.valid && !peekShown &&
+                           uk_look_is_new(pd_ds_app_theme);
+    if(!cardsWanted){cardInfo=battle_card_info{};cardReadAt=-100;}
+    else if(frame-cardReadAt>=6){
+      cardReadAt=frame;
+      ds_read_battle_companion(battleField,read32,nds->mainRam(),nds->mainRamSize(),snap,cardBattle);
+      static const DsGame* names=nullptr;names=&shellGame;
+      static const pd_battle_source source={
+        nullptr,
+        [](void*,int id){return ds_species(id,*names);},
+        [](void*,int id){return ds_move(id,*names);},
+        [](void*,int id){return ds_move_type(id,*names);},
+        [](void*,int id){return ds_move_power(id,*names);},
+        [](void*,int id,int* a,int* b){
+          *a=ds_species_type(id,0,*names);if(*a<0)*a=PD_TYPE_NONE;
+          *b=ds_species_type(id,1,*names);if(*b<0)*b=PD_TYPE_NONE;
+        },
+        nullptr,
+      };
+      battle_cards_fill_source(&cardBattle,&source,&cardInfo);
+    }
     quick_item quickItems[4]{};
     quickItems[0].action=QUICK_COMPANION;
     quickItems[1].action=QUICK_SAVE_STATE;
@@ -1348,7 +1396,7 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
       if(retro && shell->control(retro) && (!shell->frame.moreOpened || !pd_ui_back(&shell->frame)))showCompanion=false;
     }else if(!done){
       uint32_t gameKeys=keys&~blocked;
-      bool touchMode=(ds_touch_shown(touchPlace) || pop.win) && (gameKeys&(1u<<2));
+      bool touchMode=(ds_touch_shown(touchPlace) || pop.win) && ((gameKeys&(1u<<2)) || peekShown);
       if(touchMode){if(gameKeys&(1u<<4))touchX=std::min(255,touchX+3);if(gameKeys&(1u<<5))touchX=std::max(0,touchX-3);if(gameKeys&(1u<<6))touchY=std::max(0,touchY-3);if(gameKeys&(1u<<7))touchY=std::min(191,touchY+3);
         stylus.x=float(touchX);stylus.y=float(touchY);stylus.everShown=true;}
       if(!ds_touch_shown(touchPlace) && !pop.win)pointerDown=false;
@@ -1519,9 +1567,10 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
     else{
       // ONE SCREEN when the game wants the touch screen and no strip knows it: both screens side by side, nothing
       // dimmed (FullDex's spread). The controller stylus still floats it in over the game.
-      const bool spread=layout==DSL_ONE && (*lay)==DSL_ONE && (touchWanted || battleSpread || pageKind==DS_PAGE_SPREAD) && !stylusShown && !stripShown && !view.bottom && !pop.win;
+      // FULL SCREEN: a field moment that wants the touch screen floats it in over the game instead (as R3's peek does).
+      const bool spread=layout==DSL_ONE && (*lay)==DSL_ONE && ((touchWanted && !fullScreen) || battleSpread || pageKind==DS_PAGE_SPREAD) && !stylusShown && !stripShown && !view.bottom && !pop.win && !peekShown;
       auto placeIn=[&](int room){return ds_place_with_pieces(pieceGame,spread?int(DSL_SIDE):layout,ow,oh,view.bottom,
-                                                             (touchWanted || stylusShown) && !view.bottom && !pop.win && !stripShown && !spread,
+                                                             peekShown || ((touchWanted || stylusShown) && !view.bottom && !pop.win && !stripShown && !spread),
                                                              prefs.wingLeft,room);};
       if(zoomStep && !(expand && !view.bottom && !paused)){  // EXPAND: the camera takes ZOOM (below)
         // Larger game = less wing room: WINGS FIRST, BALANCED, GAME FIRST (AUTO starts from BALANCED).
@@ -1536,7 +1585,7 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
       DsPlacement place=placeIn(zoomRoom>=0?zoomRoom:pd_ds_wing_room);
       // A BAND page: the top screen's strip over the touch screen, one picture.
       DsBox pageBand{};
-      if(pageKind==DS_PAGE_BAND && !stylusShown){
+      if(pageKind==DS_PAGE_BAND && !stylusShown && !peekShown){
         DsBox touchBox;ds_page_band(menuPages->pages[menuPage],ow,oh,pageBand,touchBox);
         if(touchBox.shown()){place=DsPlacement{};place.used=DSL_ONE;place.touch=touchBox;}else pageBand={};
       }
@@ -1625,11 +1674,13 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
       DsPieceLayout lay;
       const DsPieceGame* layGame=pieceGame;
       if(place.pieces){int sc=ds_pieces_detect(*pieceGame,nds->framebuffer(1));if(sc>=0)lay=ds_pieces_arrange(*pieceGame,sc,place.wing);}
-      else if(stripShown && stripGame && place.used==DSL_ONE && place.top.shown() && ds_pieces_detect(*stripGame,nds->framebuffer(1))==stripScreen){
+      else if(stripShown && !peekShown && stripGame && place.used==DSL_ONE && place.top.shown() && ds_pieces_detect(*stripGame,nds->framebuffer(1))==stripScreen){
         layGame=stripGame;
         DsBox band;
+        // FULL SCREEN: the row leaves the band's left end to the foe's card (none when the side bars have room for it).
+        const int keep=cardsWanted && cardInfo.foe[0]?battle_cards_band_room(ow,oh,view_rect{place.top.x,place.top.y,place.top.w,place.top.h}):0;
         if(stripGame->screens[stripScreen].place)lay=ds_pieces_overlay(*stripGame,stripScreen,place.top,ow);  // over the top screen
-        else lay=ds_pieces_strip(*stripGame,stripScreen,place.top,ow,band);                                  // along its foot
+        else lay=ds_pieces_strip(*stripGame,stripScreen,place.top,ow,band,keep);                              // along its foot
         if(lay.shown()){place.pieces=true;place.strip=true;place.band=band;}
       }
       if(lay.shown()!=pieceLay.shown() || lay.screen!=pieceLay.screen || (lay.shown() && layGame!=pieceLayGame))pointerDown=false;  // the screen changed under a press
@@ -1685,6 +1736,24 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
       }
       if(lay.shown() && pieceTex.p && pieceLabel.p)draw_pieces(renderer,pieceTex.p,pieceLabel.p,*layGame,lay,nds->framebuffer(1),look);
       else if(place.split()){for(int i=0;i<2;i++)gutter_screen(renderer,place.half[i],look);draw_halves(renderer,touchTex.p,nds->framebuffer(1),place);}
+      // FULL SCREEN's battle cards over ONE SCREEN's battle: the foe's card at the strip's left end (or in the side bars,
+      // with the moves' card), and how each move does on the strip's own move buttons.
+      if(cardsWanted && cardInfo.foe[0] && place.used==DSL_ONE && place.top.shown() && !place.touchFloats && !spread &&
+         !view.bottom && !wideShown){
+        if(!cardKit)cardKit=uk_open(renderer);
+        if(cardKit){
+          uk_look cardLook;uk_look_for(pd_ds_app_theme,pd_ds_dark,&cardLook);
+          const view_rect g{place.top.x,place.top.y,place.top.w,place.top.h};
+          const bool inStrip=place.strip && lay.shown() && place.band.shown() && layGame==stripGame;
+          const view_rect band=inStrip?view_rect{place.band.x,place.band.y,place.band.w,place.band.h}:view_rect{0,0,0,0};
+          battle_cards_draw_ds(cardKit,&cardLook,ow,oh,g,band,&cardInfo);
+          if(inStrip && !std::strcmp(layGame->screens[lay.screen].name,"MOVES"))
+            for(int i=0;i<cardInfo.moves && i<4 && i<int(lay.placed.size());i++){
+              const DsPiecePlaced& pl=lay.placed[i];
+              battle_cards_move_tag(cardKit,&cardLook,pl.card.h*0.3f,float(pl.card.x),float(pl.card.y),float(pl.card.w),cardInfo.pct[i]);
+            }
+        }
+      }
       pieceLay=paused?DsPieceLayout{}:lay;pieceLayGame=layGame;
       touchPlace=paused?DsPlacement{}:place;
     }
@@ -1706,13 +1775,13 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
       }
       quick_finish(&canvas);blit(renderer,overlay.p,uiPixels.data(),canvas.w,canvas.h,ow,oh);
     }
-    if(ds_touch_shown(touchPlace) && !showCompanion && !paused && !showQuick && ((keys&(1u<<2)) || stylusShown)){
+    if(ds_touch_shown(touchPlace) && !showCompanion && !paused && !showQuick && ((keys&(1u<<2)) || stylusShown || peekShown)){
       int x,y;bool on=true;
       if(touchPlace.pieces && pieceLay.shown())on=ds_pieces_to_window(*pieceLayGame,pieceLay,touchX,touchY,x,y);else ds_touch_to_window(touchPlace,touchX,touchY,x,y);
       if(on){
-        if(stylusShown){
+        if(stylusShown || peekShown){
           const DsBox& tb=touchPlace.split()?touchPlace.half[0]:touchPlace.touch;
-          draw_stylus(renderer,x,y,std::max(6,(touchPlace.split()?tb.w*2:tb.w)/48),stylus.down);
+          draw_stylus(renderer,x,y,std::max(6,(touchPlace.split()?tb.w*2:tb.w)/48),stylus.down || (peekShown && (keys&1)));
         }else{
       SDL_SetRenderDrawColor(renderer,0,0,0,255);SDL_Rect outline{x-5,y-5,11,11};SDL_RenderDrawRect(renderer,&outline);
       SDL_SetRenderDrawColor(renderer,255,255,255,255);SDL_RenderDrawLine(renderer,x-4,y,x+4,y);SDL_RenderDrawLine(renderer,x,y-4,x,y+4);
@@ -1770,6 +1839,7 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
   }
   double seconds=double(SDL_GetPerformanceCounter()-started)/SDL_GetPerformanceFrequency();
   std::fprintf(stderr,"DS: %d host iterations in %.2fs, core frames %llu\n",frame,seconds,(unsigned long long)nds->frameCount());
+  if(cardKit)uk_close(cardKit);
   pocket_shader_free();
   active=nullptr;return failed?1:0;
 }
