@@ -2814,7 +2814,7 @@ class LibraryActivity : ComponentActivity() {
                 prefs.steamGridDbApiKey = s.apiKey
                 prefs.raWebApiKey = s.raKey
                 s.keySaved = prefs.steamGridDbApiKey != null || prefs.raWebApiKey != null
-                if (s.keySaved) s.covers.start(this, prefs, replace = false)
+                if (s.keySaved) s.covers.start(this@LibraryActivity, prefs, replace = false)
             },
             onBack = { setupBack(s) },
             onScreenScraperSignIn = { s.ssLogin.signIn(prefs, { r -> runOnUiThread { r() } }) { startMediaSync(s.covers) } },
