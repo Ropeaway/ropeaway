@@ -428,6 +428,7 @@ enum {
   HA_ZOOM_TOGGLE,             // EXPAND's closest view and back to the zoom it was at
   HA_FULLSCREEN_OFF,          // out of full screen (anywhere, as FULLSCREEN)
   HA_QUICK_MENU,              // the QUICK MENU open or closed, as Y does (GB / GBA games)
+  HA_HIDE_CARDS,              // FULL SCREEN: every card off for a clean screen, or back (GBA and DS games)
 };
 // settings.ini's defaults name these by number (pd_ui.h PD_HOTKEY_DO_*).
 _Static_assert((int)HA_FF == PD_HOTKEY_DO_FF && (int)HA_FF_HOLD == PD_HOTKEY_DO_FF_HOLD && (int)HA_SPEED_CYCLE == PD_HOTKEY_DO_SPEED_CYCLE &&
@@ -439,7 +440,7 @@ static const char *const HOTKEY_ACTIONS[PD_HOTKEY_ACTIONS] = {
     "FULLSCREEN", "DS LAYOUT", "DS LAYOUT BACK", "SWAP SCREENS", "ZOOM IN",    "ZOOM OUT",   "REWIND HOLD",
     "UNDO SAVE",  "UNDO LOAD", "SLOT NEXT",      "SLOT PREV",    "FF HOLD",    "SPEED CYCLE", "SOFT RESET",
     "RESTART",    "MUTE",       "SWITCH GAME", "SLOW HOLD",  "SLOW TOGGLE", "RUN TOGGLE", "FF FASTER",
-    "FF SLOWER",  "ZOOM TOGGLE", "LEAVE FULLSCREEN", "QUICK MENU"};
+    "FF SLOWER",  "ZOOM TOGGLE", "LEAVE FULLSCREEN", "QUICK MENU", "HIDE CARDS"};
 /* HOTKEYS' keys and combos (hotkeys.h), DATA/hotkeys.ini: an action's word there, HOTKEY_ACTIONS' order (USUAL USE has
  * none). The pad's extra buttons alone stay in hotkeyMap (settings.ini). */
 static const char *const HOTKEY_FILE_NAMES[PD_HOTKEY_ACTIONS] = {
@@ -447,7 +448,7 @@ static const char *const HOTKEY_FILE_NAMES[PD_HOTKEY_ACTIONS] = {
     "fullscreen",  "ds_layout",   "ds_layout_back", "swap_screens", "zoom_in", "zoom_out", "rewind_hold",
     "undo_save",   "undo_load",   "slot_next",   "slot_prev",  "ff_hold",    "speed_cycle", "soft_reset",
     "restart",     "mute",        "switch_game", "slow_hold",  "slow_toggle", "run_toggle", "ff_faster",
-    "ff_slower",   "zoom_toggle", "fullscreen_off", "quick_menu"};
+    "ff_slower",   "zoom_toggle", "fullscreen_off", "quick_menu", "hide_cards"};
 static struct hk_binds hkBinds;
 static struct hk_state hkState;
 static bool hkGame; // a GB / GBA game has the buttons (its loop's events()): HOTKEYS' keys and combos go off
@@ -470,7 +471,7 @@ static void hk_defaults(struct hk_binds *b) {
   } PAD[] = {{HA_SAVE_STATE, SDL_CONTROLLER_BUTTON_RIGHTSHOULDER}, {HA_LOAD_STATE, SDL_CONTROLLER_BUTTON_LEFTSHOULDER},
              {HA_FF_FASTER, SDL_CONTROLLER_BUTTON_DPAD_RIGHT},     {HA_FF_SLOWER, SDL_CONTROLLER_BUTTON_DPAD_LEFT},
              {HA_ZOOM_IN, SDL_CONTROLLER_BUTTON_DPAD_UP},          {HA_ZOOM_OUT, SDL_CONTROLLER_BUTTON_DPAD_DOWN},
-             {HA_ZOOM_TOGGLE, SDL_CONTROLLER_BUTTON_RIGHTSTICK}};
+             {HA_ZOOM_TOGGLE, SDL_CONTROLLER_BUTTON_RIGHTSTICK}, {HA_HIDE_CARDS, SDL_CONTROLLER_BUTTON_LEFTSTICK}};
   memset(b, 0, sizeof *b);
   for (size_t i = 0; i < sizeof PAD / sizeof *PAD; i++) {
     struct hk_chord c = {2, {HK_PAD(SDL_CONTROLLER_BUTTON_BACK), HK_PAD(PAD[i].button), 0}};
@@ -488,7 +489,7 @@ static void hk_reload(void) {
   hk_load(&hkBinds, path, HOTKEY_FILE_NAMES, PD_HOTKEY_ACTIONS);
   hk_reset(&hkState);
 }
-static unsigned hostActions;  // HA_* bits pressed since the game loop last looked
+static unsigned long long hostActions; // HA_* bits pressed since the game loop last looked (more than 32 of them)
 static bool screenshotWanted; // the next present writes DATA/screenshots/...
 static int gameTouch; // GAME TOUCH, enum pd_game_touch
 static void orientation_set(int o);
@@ -520,8 +521,8 @@ static bool rewind_hotkey(void) {
   return false;
 }
 static bool host_action(int action) {
-  bool on = hostActions & (1u << action);
-  hostActions &= ~(1u << action);
+  bool on = hostActions & (1ull << action);
+  hostActions &= ~(1ull << action);
   return on;
 }
 static int controller_button(int button) {
@@ -936,7 +937,7 @@ static void hotkey_fire(int action) {
   else if (action == HA_SCREENSHOT)
     screenshotWanted = true;
   else if (action)
-    hostActions |= 1u << action;
+    hostActions |= 1ull << action;
 }
 static bool hotkey_event(const SDL_Event *e) {
   if (e->type != SDL_CONTROLLERBUTTONDOWN && e->type != SDL_CONTROLLERBUTTONUP)
@@ -2992,6 +2993,7 @@ static void present_sheet(struct game_sheet *sheet, const struct uk_look *look, 
  * opening, the window resizing). render_game draws the game where viewShown puts it. */
 static struct view_layout viewShown, viewFrom, viewTo;
 static bool battleCardsHidden; // FULL SCREEN: R3 put the battle cards away (until the next battle)
+static bool cardsOff;          // FULL SCREEN: HIDE CARDS (SELECT + L3) put every card away, until it's pressed again
 static uint32_t viewSince;
 static bool viewReady;
 static void view_update(const struct pd_settings *st, bool companionOpen, bool battle, unsigned fw, unsigned fh) {
@@ -3001,7 +3003,7 @@ static void view_update(const struct pd_settings *st, bool companionOpen, bool b
   if (!battle)
     battleCardsHidden = false; // R3's put-away lasts one battle
   struct view_state vs = {ow, oh, (int)fw, (int)fh, companionOpen, battle, st->panelLocked, st->wingRoom, st->stretch,
-                          battleCardsHidden};
+                          battleCardsHidden || cardsOff};
   struct view_layout to;
   view_layout(st->companionView, &vs, &to);
   uint32_t now = SDL_GetTicks();
@@ -4650,7 +4652,9 @@ extern int pd_ds_run(const char*, const char*, int, const char*, SDL_Renderer*, 
 extern void (*pd_ds_device_event)(const SDL_Event*);
 extern bool (*pd_ds_host_event)(const SDL_Event*);
 extern int pd_ds_xbox_layout;
-extern unsigned (*pd_ds_host_actions)(void);
+extern unsigned long long (*pd_ds_host_actions)(void);
+extern bool pd_ds_full_screen;
+extern int pd_ds_app_theme;
 extern void (*pd_ds_present)(void);
 extern void (*pd_ds_point)(float, float, float *, float *);
 extern int pd_ds_game_touch_off;
@@ -4705,9 +4709,23 @@ static bool ds_host_event(const SDL_Event *e) {
   if ((e->type == SDL_KEYDOWN || e->type == SDL_KEYUP) && !e->key.repeat &&
       hk_input((int)e->key.keysym.sym, e->type == SDL_KEYDOWN, true, false))
     return true;
-  if ((e->type == SDL_CONTROLLERBUTTONDOWN || e->type == SDL_CONTROLLERBUTTONUP) &&
-      hk_input(HK_PAD(e->cbutton.button), e->type == SDL_CONTROLLERBUTTONDOWN, true, false))
-    return true;
+  if (e->type == SDL_CONTROLLERBUTTONDOWN || e->type == SDL_CONTROLLERBUTTONUP) {
+    // A stick a combo took (SELECT + L3: HIDE CARDS) keeps its let-go too: not its own action, not the game's.
+    static bool stickTaken[2];
+    int st = e->cbutton.button == SDL_CONTROLLER_BUTTON_LEFTSTICK    ? 0
+             : e->cbutton.button == SDL_CONTROLLER_BUTTON_RIGHTSTICK ? 1
+                                                                     : -1;
+    bool down = e->type == SDL_CONTROLLERBUTTONDOWN;
+    if (hk_input(HK_PAD(e->cbutton.button), down, true, false)) {
+      if (st >= 0)
+        stickTaken[st] = true;
+      return true;
+    }
+    if (st >= 0 && !down && stickTaken[st]) {
+      stickTaken[st] = false;
+      return true;
+    }
+  }
   static bool trigger[2];
   if (e->type == SDL_CONTROLLERAXISMOTION &&
       (e->caxis.axis == SDL_CONTROLLER_AXIS_TRIGGERLEFT || e->caxis.axis == SDL_CONTROLLER_AXIS_TRIGGERRIGHT)) {
@@ -4751,8 +4769,8 @@ static bool ds_host_event(const SDL_Event *e) {
   }
   return false;
 }
-static unsigned ds_host_actions(void) {
-  unsigned bits = hostActions;
+static unsigned long long ds_host_actions(void) {
+  unsigned long long bits = hostActions;
   hostActions = 0;
   return bits;
 }
@@ -6798,6 +6816,8 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
       pd_ds_theme = pd_theme_worn(st.theme, st.appTheme)->id;        // THEME and DARK MODE: the DS companion wears the app's look
       pd_ds_dark = st.darkMode;
       pd_ds_wing_room = st.wingRoom;
+      pd_ds_full_screen = st.companionView == POCKET_VIEW_FULL_SCREEN; // FULL SCREEN: ONE SCREEN, battle cards, peek
+      pd_ds_app_theme = st.appTheme;
       dockedSetting = st.docked;     // DOCKED: the DS layouts and the controller stylus, the TV's UI SIZE and margin
       pd_ds_ui_size_docked = st.uiSizeDocked;
       uiSizeDocked = st.uiSizeDocked;
@@ -7515,7 +7535,7 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
         notice("Game restarted");
       }
     }
-    hostActions &= ~((1u << HA_DS_LAYOUT_NEXT) | (1u << HA_DS_LAYOUT_BACK) | (1u << HA_SWAP_SCREENS)); // DS only
+    hostActions &= ~((1ull << HA_DS_LAYOUT_NEXT) | (1ull << HA_DS_LAYOUT_BACK) | (1ull << HA_SWAP_SCREENS)); // DS only
     if (hkFired & (1u << HK_SAVE))
       notice(user_state(c, ss, true) ? "State saved" : "State save failed");
     if (hkFired & (1u << HK_LOAD))
@@ -7555,6 +7575,10 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
         }
         r3Since = 0;
       }
+    }
+    if (host_action(HA_HIDE_CARDS) && settings.companionView == POCKET_VIEW_FULL_SCREEN) {
+      cardsOff = !cardsOff;
+      notice(cardsOff ? "CARDS HIDDEN" : "CARDS SHOWN");
     }
     if (down(X) || host_action(HA_COMPANION)) {
       menuOpen = 0;
@@ -8585,7 +8609,7 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
       }
       // TRY IT: the feature, the way its own button or row does it.
       switch (tipTry) {
-      case PD_TIP_ZOOM: hostActions |= 1u << HA_ZOOM_OUT; break;
+      case PD_TIP_ZOOM: hostActions |= 1ull << HA_ZOOM_OUT; break;
       case PD_TIP_EXPAND:
         settings.aspect = PD_ASPECT_EXPAND;
         settings.aspectPicked = true;
@@ -10329,7 +10353,8 @@ static const struct {
      {HA_FF, HA_FF_HOLD, HA_FF_FASTER, HA_FF_SLOWER, HA_SPEED_CYCLE, HA_SLOW_HOLD, HA_SLOW_TOGGLE, HA_REWIND, -1}},
     {"ZOOM", {HA_ZOOM_TOGGLE, HA_ZOOM_IN, HA_ZOOM_OUT, -1}},
     {"SCREEN",
-     {HA_FULLSCREEN, HA_FULLSCREEN_OFF, HA_SCREENSHOT, HA_SWAP_SCREENS, HA_DS_LAYOUT_NEXT, HA_DS_LAYOUT_BACK, -1}},
+     {HA_FULLSCREEN, HA_FULLSCREEN_OFF, HA_SCREENSHOT, HA_HIDE_CARDS, HA_SWAP_SCREENS, HA_DS_LAYOUT_NEXT, HA_DS_LAYOUT_BACK,
+      -1}},
     {"MENUS", {HA_MENU, HA_QUICK_MENU, HA_COMPANION, HA_SWITCH_GAME, -1}},
     {"STATES", {HA_SAVE_STATE, HA_LOAD_STATE, HA_UNDO_SAVE, HA_UNDO_LOAD, HA_SLOT_NEXT, HA_SLOT_PREV, -1}},
     {"GAME", {HA_SOFT_RESET, HA_RESTART, HA_MUTE, HA_RUN_TOGGLE, -1}},

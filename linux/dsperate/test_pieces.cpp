@@ -113,6 +113,19 @@ static void check(const DsPieceGame& game,const char* name){
       int x,ty;assert(ds_pieces_hit(game,l,one.top.x+one.top.w/2,one.top.y+one.top.h/4,x,ty)==-1);  // the battle presses nothing
     }
   }
+  // FULL SCREEN's foe card: keepLeft keeps the row out of the band's left end, the row centred in what's left.
+  for(auto& sz:sizes)for(int s=0;s<2;s++){
+    const int ow=sz[0],oh=sz[1],keep=ow/5;
+    DsPlacement one=ds_place(DSL_ONE,ow,oh,false,false);DsBox band;
+    DsPieceLayout l=ds_pieces_strip(game,s,one.top,ow,band,keep);
+    if(!l.shown())continue;
+    int lo=1<<30,hi=0;
+    for(int i=0;i<game.screens[s].count;i++){
+      const DsPiecePlaced& pl=l.placed[i];assert(inside(pl.card,band));
+      lo=std::min(lo,pl.card.x);hi=std::max(hi,pl.card.x+pl.card.w);
+    }
+    assert(lo>=keep && std::abs((lo-keep)-(ow-hi))<=2);
+  }
   // The strip reads in the game's order: FIGHT first.
   {DsPlacement one=ds_place(DSL_ONE,1920,1080,false,false);DsBox band;DsPieceLayout l=ds_pieces_strip(game,0,one.top,1920,band);
    for(int i=1;i<game.screens[0].count;i++)assert(l.placed[0].card.x<l.placed[i].card.x);}
