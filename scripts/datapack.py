@@ -134,7 +134,14 @@ def load_key(spec):
         fail("no signing key (DATAPACK_SIGNING_KEY is empty)")
     if re.fullmatch(r"[0-9a-fA-F]{64}", raw):
         return Ed25519PrivateKey.from_private_bytes(bytes.fromhex(raw))
-    key = serialization.load_ssh_private_key(raw.encode() + b"\n", password=None)
+    # A key made with a passphrase needs it too: DATAPACK_KEY_PASSPHRASE (an Actions secret beside the key).
+    passphrase = os.environ.get("DATAPACK_KEY_PASSPHRASE", "")
+    try:
+        key = serialization.load_ssh_private_key(raw.encode() + b"\n", password=passphrase.encode() or None)
+    except TypeError:
+        fail("the signing key has a passphrase: set it as DATAPACK_KEY_PASSPHRASE (gh secret set DATAPACK_KEY_PASSPHRASE)")
+    except ValueError as e:
+        fail(f"the signing key doesn't load ({e}); a wrong DATAPACK_KEY_PASSPHRASE reads like this too")
     if not isinstance(key, Ed25519PrivateKey):
         fail("the signing key isn't an Ed25519 key (ssh-keygen -t ed25519)")
     return key
