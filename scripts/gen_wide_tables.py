@@ -136,6 +136,33 @@ HACKS = [
          save="team_rocket_jj", a=dict(MAP_GROUPS=0x0871A554, OBJ_GFX_INFO=0x0874D000)),
     dict(name="Rhythm 1.7.0", sha1="34d5478fd6d91e3081b7d46bfbbb7b68f47a10a0", family="FR", mapped=True,
          save="rhythm", a=dict(MAP_GROUPS=0x083526A8, **cfru(0x08EB1000, 0x094BDCB0), **CFRU_FLAGS)),
+    # The 2026-12-14 round (every GBA game in the player's folder zooms). Checked headless by hand (verify_wide.py's map
+    # walk and battle): Crown and Crystal Advance Redux on the Aesthetic Red save, Light Platinum, Tourmaline, Extended
+    # Cut and Anime Version from a new game (no save of their own), Epsilon v1.0.6 on retail Emerald's save.
+    # Crown (a beta, FireRed rev 0 in place): its own gMapGroups, and its DrawMetatile leaves BG3 at 0 under a normal
+    # metatile (Unbound's way), not 0x3014. Its scripted test battle hangs on a black screen (map checked only).
+    dict(name="Crown Beta 1 v9", sha1="fe815c5f41912f7c311dd5252d39d14f1e2a1d7e", family="FR", mapped=True,
+         save="crown", a=dict(MAP_GROUPS=0x08711468, NORMAL_BG3=0)),
+    # Crystal Advance Redux "Version 6-12-26": rev 0's gMapGroups, its graphics table at rev 0's pool word (one vote).
+    # Its player's own frames differ from the rebuild's on some walk frames (61 px, the player only: the middle shows
+    # the game's own picture there); the map and every other object match.
+    dict(name="Crystal Advance Redux 6-12-26", sha1="9665a41d8f2e0e58bca4c17af6b1b92be9062e8b", family="FR",
+         mapped=True, save="crystal_advance_redux",
+         a=dict(MAP_GROUPS=0x083526A8, OBJ_GFX_INFO=0x0853F200, OBJ_PALETTES=0x095AC16C)),
+    # Ruby hacks in place: Light Platinum on Ruby rev 0 (every address rev 0's: the pools map onto the AXVE rev 0 row),
+    # Ruby Destiny on rev 1 (rev 1's, gMapGroups moved to 0x0880B5E8 with no pool word: its GuideTables'). Ruby
+    # Destiny's new game doesn't get past its title headless, so its row is mapped but not frame-checked.
+    dict(name="Light Platinum", sha1="3b0d97f93913244c95623fa4c9b4e27b23d73875", family="RS", mapped=True,
+         save="light_platinum", a=dict(MAP_GROUPS=0x08308588)),
+    dict(name="Ruby Destiny", sha1="d4fccf1f6299fd10fb3923ee6b0c00656cccaf49", family="RS", mapped=True,
+         save="ruby_destiny", a=dict(MAP_GROUPS=0x0880B5E8)),
+    # Emerald agbcc rebuilds: Emerald's code moved, mapped through the pools (RAM by many votes each); the tables with one
+    # vote given here (the graphics table: the run of records starting 0xFFFF that GetObjectEventGraphicsInfo reads).
+    # Extended Cut's map run differs only where a door's opening frames are written straight into VRAM.
+    dict(name="Tourmaline", sha1="8879916a227b4ddc5bdc415ef3217cbf67d9e055", family="EM", mapped=True,
+         save="tourmaline", a=dict(MAP_GROUPS=0x086B1BB8, OBJ_GFX_INFO=0x0877A6F8, ELEVATION_PRIO=0x08784EAC)),
+    dict(name="Emerald Extended Cut", sha1="1cba867852e3ce5d8b04e1534cabe49344296ad5", family="EM", mapped=True,
+         save="emerald_extended_cut", a=dict(MAP_GROUPS=0x08664638, OBJ_GFX_INFO=0x08861BEC, ELEVATION_PRIO=0x08865DCC)),
     # Binary FireRed hacks: FireRed rev 0's RAM and code, mapped through the literal pools; gMapGroups is the app's
     # GuideTables value (one pool vote), the graphics lookup as each hack's GetObjectEventGraphicsInfo has it.
     dict(name="Odyssey v4.1.1", sha1="8745ddbdbfadf6abaf66de4e9055923b62eb4668", family="FR", mapped=True,
@@ -321,6 +348,16 @@ HACKS = [
           ("1.9.7", "ed60654d7525ba005bfc8f799bf0ecba2ef08a2e", "recharged_yellow", 0x081A5898, 0x030049AC,
            0x0200B6D4, 0x08B3F134, 0x03005AD0, 0x02005CD4, 0x0203BC04, 0x0203D110, 0x0203CD48,
            dict(OBJ_GFX_INFO=0x0887EE9C, CONTROLS_LOCKED=0x03005EC4, OBJ_PALETTES=0x08890458, ELEVATION_PRIO=0x088935F4, OBJ_FACING=0x0887E9C4))]],
+    # Anime Version v3.0.1: Recharged Yellow v1.9.7 grown in place (v1.9.7's RAM and code); gMapGroups, the graphics
+    # table and the object palettes copied out to the end of the ROM (the only runs of their shape the pools name).
+    dict(name="Anime Version v3.0.1", sha1="1c8aafdaed6d2e0b8346b44f5e6d4df69d3fa329", family="FR_EX",
+         save="anime_version", script=0x081A5898, a=dict(
+             VMAP=0x030049AC, MAP_HEADER=0x0200B6D4, MAP_GROUPS=0x09E7B5F0, SAVE_BLOCK1_PTR=0x03005AD0,
+             CAMERA_OFFSET=0x03000928, OBJECT_EVENTS=0x02005CD4, SPRITES=0x0203BC04, COORD_OFFSET=0x0203D110,
+             COORD_OFFSET_Y=0x0203D112, SPRITE_ORDER=0x0203CD48, GMAIN=0x03003B64, METATILE_SIZE=24,
+             SPRITE_PAL_TAGS=0x03001194, OBJ_GFX_VAR_FROM=0x15A, OBJ_GFX_COUNT=0x159, SB1_OFFSETS=0x1398 | 0x1028 << 16,
+             SB1_FLAGS_AT=0xEFB, OBJ_GFX_INFO=0x095715B0, CONTROLS_LOCKED=0x03005EC4, OBJ_PALETTES=0x096DDB9C,
+             ELEVATION_PRIO=0x088935F4, OBJ_FACING=0x0887E9C4)),
     # Monomyth v1.0: its own closed pokeemerald build (game code MONE), its own family (MM: Emerald's map and objects, its
     # struct Main and camera). find_wide_addrs.py's walk (--pos 4: SaveBlock1's pos is 4 bytes in) gave the map, sprites
     # and objects; sFieldCameraOffset 0x0203824C is four s16 (pixel x / y, tile x / y), its pans 0xC on (0 and 32 on the
@@ -357,6 +394,12 @@ HACKS = [
          a=dict(VMAP=0x03004580, MAP_HEADER=0x02037F68, MAP_GROUPS=0x08E299DC, SAVE_BLOCK1_PTR=0x0300454C,
                 CAMERA_OFFSET=0x03000E20, OBJECT_EVENTS=0x02038020, SPRITES=0x020206B0, COORD_OFFSET=0x02021BBC,
                 COORD_OFFSET_Y=0x02021BBE, SPRITE_ORDER=0x020217F4, GMAIN=0x03002BE0, CONTROLS_LOCKED=0x03000F2C)),
+    # v1.0.6: v1.0.0's RAM (its NativeConfig's), gMapGroups moved (its GuideTables').
+    dict(name="Epsilon Emerald v1.0.6", sha1="5efff35296f6510b56400861514a03d5887e8fa7", family="EX32",
+         save="epsilon_emerald", a=dict(VMAP=0x03004580, MAP_HEADER=0x02037F68, MAP_GROUPS=0x08E2D618,
+                SAVE_BLOCK1_PTR=0x0300454C, CAMERA_OFFSET=0x03000E20, OBJECT_EVENTS=0x02038020, SPRITES=0x020206B0,
+                COORD_OFFSET=0x02021BBC, COORD_OFFSET_Y=0x02021BBE, SPRITE_ORDER=0x020217F4, GMAIN=0x03002BE0,
+                CONTROLS_LOCKED=0x03000F2C)),
     # pokeemerald-expansion builds: scripts/find_wide_addrs.py's dumps (gMapHeader, gSaveBlock1Ptr and gMapGroups from
     # the app's NativeConfig / GuideTables), ScriptContext_SetupScript from their battle fixtures' READMEs.
     dict(name="Lazarus v2.0", sha1="7dcdc7e280bc4631487e13dd37e6e0cea04adea6", family="EX", save="lazarus_srm",
