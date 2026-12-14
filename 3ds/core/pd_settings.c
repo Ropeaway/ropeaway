@@ -52,6 +52,7 @@ void pd_settings_defaults(struct pd_settings* s) {
     s->runIndoors = false;
     s->levelCap = false;
     s->resumeGames = true;
+    s->safetyNet = -1; // SAFETY NET: not chosen, so ON (OFF in a game with NUZLOCKE on)
     s->tips = true;
     s->resumeInstant = false;
     s->slowSpeed = 50;
@@ -335,6 +336,7 @@ bool pd_settings_load(struct pd_settings* s, const char* path) {
         else if (!strcmp(key, "discord")) int_in(value, 0, 2, &s->discord);
         else if (!strcmp(key, "challenges")) s->challenges = atoi(value) != 0;
         else if (!strcmp(key, "datapacks")) s->dataPacks = atoi(value) != 0;
+        else if (!strcmp(key, "safetynet")) int_in(value, -1, 1, &s->safetyNet);
         else if (!strcmp(key, "buttonprompts")) int_in(value, 0, 2, &s->buttonPrompts);
         else if (!strcmp(key, "slowspeed")) {
             int n;
@@ -510,6 +512,7 @@ bool pd_settings_save(const struct pd_settings* s, const char* path) {
         fprintf(f, "\n");
     }
     fprintf(f, "partytypes=%d\n", s->partyTypes ? 1 : 0);
+    fprintf(f, "safetynet=%d\n", s->safetyNet);
     if (fclose(f) != 0) return false;
 #ifdef _WIN32
     // rename() won't replace a file on Windows; MoveFileEx does, in one step (paths are UTF-8: the host's manifest).
@@ -518,6 +521,8 @@ bool pd_settings_save(const struct pd_settings* s, const char* path) {
     return rename(tmp, path) == 0;
 #endif
 }
+
+bool pd_settings_safety_net(int safetyNet, bool nuzlocke) { return safetyNet < 0 ? !nuzlocke : safetyNet != 0; }
 
 const char* pd_look_bg_name(int bg) {
     return bg == PD_LOOK_BG_PICTURE ? "MY PICTURE" : bg == PD_LOOK_BG_SAME_AS_APP ? "SAME AS APP" : "DEFAULT";

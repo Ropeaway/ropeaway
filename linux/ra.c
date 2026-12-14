@@ -532,6 +532,8 @@ void ra_unload_game(void) {
 
 bool ra_game_active(void) { return client && gameActive && rc_client_is_game_loaded(client); }
 
+bool ra_hardcore(void) { return client && rc_client_get_hardcore_enabled(client); }
+
 /* The tab's short word for why ("CHEATS ON"), from the host's sentence. */
 static void badge_for(const char *why) {
   const char *b = !why                         ? "ON HOLD"

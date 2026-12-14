@@ -10,6 +10,7 @@
 #include "pd_ui_internal.h"
 #include "pd_cheats.h"
 #include "pd_new.h"
+#include "pd_settings.h"
 
 #define TITLE_H 24
 #define LIST_Y (CONTENT_Y + TITLE_H + 4)
@@ -467,6 +468,12 @@ static void full_rows(struct pd_ui* ui, struct pd_canvas* c, const struct pd_gam
     if (ui->nuzlocke) {
         if (ui_nuzlocke_supported(ui)) setting(ui, c, ix, &y, iw, SETTING_NUZLOCKE, "NUZLOCKE", on_off(ui_nuzlocke_on(ui)));
         else muted_row(c, ix, &y, iw, "NUZLOCKE", "N/A");
+    }
+    if (host->hasSafetyNet) { // a state kept by itself before a boss, a legendary or a shiny (STATES lists them)
+        int ry = y;
+        setting(ui, c, ix, &y, iw, SETTING_SAFETY_NET, "SAFETY NET",
+                on_off(pd_settings_safety_net(st->safetyNet, host->safetyNetNuzlocke)));
+        if (host->newTags & (1ull << PD_NEW_SAFETY_NET)) ui_new_badge(c, ix, ry, "SAFETY NET");
     }
     setting(ui, c, ix, &y, iw, SETTING_LEVEL_CAP, "LEVEL CAP", on_off(st->levelCap));
     if (host->hasCheats && ui->cheats) {
@@ -1197,6 +1204,7 @@ void ui_overlay(struct pd_ui* ui, struct pd_canvas* c) {
                 "SAVE");
         break;
     case PD_OVERLAY_CONFIRM_LOAD:
+    case PD_OVERLAY_CONFIRM_SAFETY:
         confirm(ui, c, "LOAD STATE",
                 "Go back to the saved state? Play since then is lost; the save file isn't touched.", "LOAD");
         break;

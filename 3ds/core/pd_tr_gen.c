@@ -2,7 +2,7 @@
 // hand: change those and run `make -C 3ds tables`. The keys the 3DS / Linux code uses, in strcmp order (pd_tr.h).
 #include "pd_tr.h"
 
-const struct pd_tr_entry pd_tr_table[865] = {
+const struct pd_tr_entry pd_tr_table[870] = {
     { "  NONE", { "  NONE", "  AUCUN", "  KEINS", "  NESSUNO", "  NINGUNO", "  NENHUM", "  NENHUM" } },
     { "  UNAVAILABLE", { "  UNAVAILABLE", "  INDISPONIBLE", "  NICHT VERFÜGBAR", "  NON DISPONIBILE", "  NO DISPONIBLE", "  INDISPONÍVEL", "  INDISPONÍVEL" } },
     { " (WITH %s)", { " (WITH %s)", " (AVEC %s)", " (MIT %s)", " (CON %s)", " (CON %s)", " (COM %s)", " (COM %s)" } },
@@ -85,6 +85,7 @@ const struct pd_tr_entry pd_tr_table[865] = {
     { "BATTLE SPEED", { "BATTLE SPEED", "VITESSE COMBAT", "KAMPFTEMPO", "VELOCITÀ LOTTA", "VEL. COMBATE", "VEL. BATALHA", "VEL. BATALHA" } },
     { "BATTLE VIEW", { "BATTLE VIEW", "VUE COMBAT", "KAMPFANSICHT", "VISTA LOTTA", "VISTA COMBATE", "VISTA BATALHA", "VISTA BATALHA" } },
     { "BEFORE YOU READ", { "BEFORE YOU READ", "AVANT DE LIRE", "VOR DEM LESEN", "PRIMA DI LEGGERE", "ANTES DE LEER", "ANTES DE LER", "ANTES DE LER" } },
+    { "BEFORE {0}", { "BEFORE {0}", "AVANT {0}", "VOR {0}", "PRIMA DI {0}", "ANTES DE {0}", "ANTES DE {0}", "ANTES DE {0}" } },
     { "BELLY", { "BELLY", "VENTRE", "BAUCH", "PANCIA", "BARRIGA", "BARRIGA", "BARRIGA" } },
     { "BERRIES", { "BERRIES", "BAIES", "BEEREN", "BACCHE", "BAYAS", "FRUTAS", "FRUTAS" } },
     { "BEST", { "BEST", "TOP", "TOP", "TOP", "MEJOR", "MELHOR", "MELHOR" } },
@@ -363,6 +364,7 @@ const struct pd_tr_entry pd_tr_table[865] = {
     { "LEAVE GAME", { "LEAVE GAME", "QUITTER LE JEU", "SPIEL VERLASSEN", "ESCI DAL GIOCO", "SALIR DEL JUEGO", "SAIR DO JOGO", "SAIR DO JOGO" } },
     { "LEFT", { "LEFT", "GAUCHE", "LINKS", "SINISTRA", "IZQUIERDA", "ESQUERDA", "ESQUERDA" } },
     { "LEFT BAR", { "LEFT BAR", "BANDE GAUCHE", "LINKER BALKEN", "BANDA SINISTRA", "BANDA IZQUIERDA", "BARRA ESQUERDA", "BARRA ESQUERDA" } },
+    { "LEGENDARY", { "LEGENDARY", "LÉGENDAIRE", "LEGENDÄR", "LEGGENDARIO", "LEGENDARIO", "LENDÁRIO", "LENDÁRIO" } },
     { "LEVEL", { "LEVEL", "NIVEAU", NULL, "LIVELLO", "NIVEL", "NÍVEL", "NÍVEL" } },
     { "LEVEL CAP", { "LEVEL CAP", "NIVEAU MAX", "LEVELGRENZE", "LIVELLO MAX", "NIVEL MÁXIMO", "NÍVEL MÁXIMO", "NÍVEL MÁXIMO" } },
     { "LEVEL UP", { "LEVEL UP", "PAR NIVEAU", "LEVEL-UP", "PER LIVELLO", "POR NIVEL", "POR NÍVEL", "POR NÍVEL" } },
@@ -608,6 +610,8 @@ const struct pd_tr_entry pd_tr_table[865] = {
     { "RUN SETUP", { "RUN SETUP", "CONFIGURATION", "EINRICHTUNG", "CONFIGURAZIONE", "CONFIGURAR", "CONFIGURAR", "CONFIGURAR" } },
     { "Refresh", { "Refresh", "Actualiser", "Aktualisieren", "Aggiorna", "Actualizar", "Atualizar", "Atualizar" } },
     { "Rescue {0}", { "Rescue {0}", "Secourir {0}", "{0} retten", "Salvare {0}", "Rescatar a {0}", "Resgatar {0}", "Resgatar {0}" } },
+    { "SAFETY NET", { "SAFETY NET", "FILET DE SÉCURITÉ", "SICHERHEITSNETZ", "RETE DI SICUREZZA", "RED DE SEGURIDAD", "REDE DE SEGURANÇA", "REDE DE SEGURANÇA" } },
+    { "SAFETY NET KEPT", { "SAFETY NET KEPT", "FILET DE SÉCURITÉ GARDÉ", "SICHERHEITSNETZ GESICHERT", "RETE DI SICUREZZA SALVATA", "RED DE SEGURIDAD GUARDADA", "REDE DE SEGURANÇA SALVA", "REDE DE SEGURANÇA GUARDADA" } },
     { "SAME", { "SAME", "IDEM", "GLEICH", "UGUALE", "IGUAL", "IGUAL", "IGUAL" } },
     { "SAME AS APP", { "SAME AS APP", "COMME L'APPLI", "WIE DIE APP", "COME L'APP", "IGUAL QUE LA APP", "IGUAL AO APP", "IGUAL À APP" } },
     { "SAME AS COLOR", { "SAME AS COLOR", "COMME LA COULEUR", "WIE DIE FARBE", "COME IL COLORE", "COMO EL COLOR", "IGUAL À COR", "IGUAL À COR" } },
@@ -643,6 +647,7 @@ const struct pd_tr_entry pd_tr_table[865] = {
     { "SHINY", { "SHINY", "CHROMA", "SCHILLERND", "CROMATICO", "VARIOCOLOR", NULL, NULL } },
     { "SHINY HUNT", { "SHINY HUNT", "CHASSE AUX CHROMATIQUES", "SHINY-JAGD", "CACCIA AI CROMATICI", "CAZA DE VARIOCOLOR", "CAÇA A BRILHANTES", "CAÇA A BRILHANTES" } },
     { "SHINY ODDS", { "SHINY ODDS", "CHANCE CHROMA", "SHINY-CHANCE", "PROB. CROMATICI", "PROB. VARIOCOLOR", "CHANCE DE SHINY", "CHANCE DE SHINY" } },
+    { "SHINY {0}", { "SHINY {0}", "{0} CHROMA", "{0} SCHILLERND", "{0} CROMATICO", "{0} VARIOCOLOR", "{0} SHINY", "{0} SHINY" } },
     { "SHORTCUTS", { "SHORTCUTS", "RACCOURCIS", "VERKNÜPFUNGEN", "SCORCIATOIE", "ATAJOS", "ATALHOS", "ATALHOS" } },
     { "SHOW", { "SHOW", "AFFICHER", "ZEIGEN", "MOSTRA", "MOSTRAR", "MOSTRAR", "MOSTRAR" } },
     { "SHOW ALL", { "SHOW ALL", "TOUT AFFICHER", "ALLE ZEIGEN", "MOSTRA TUTTI", "MOSTRAR TODOS", "MOSTRAR TUDO", "MOSTRAR TUDO" } },
@@ -869,4 +874,4 @@ const struct pd_tr_entry pd_tr_table[865] = {
     { "♀ ONLY", { "♀ ONLY", "♀ SEULEMENT", "NUR ♀", "SOLO ♀", "SOLO ♀", "SÓ ♀", "SÓ ♀" } },
     { "♂ ONLY", { "♂ ONLY", "♂ SEULEMENT", "NUR ♂", "SOLO ♂", "SOLO ♂", "SÓ ♂", "SÓ ♂" } },
 };
-const int pd_tr_table_count = 865;
+const int pd_tr_table_count = 870;
