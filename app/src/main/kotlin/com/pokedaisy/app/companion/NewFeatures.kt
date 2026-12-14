@@ -204,6 +204,9 @@ object NewFeatures {
     /** SETTINGS > APP > DATA PACKS: signed game data downloaded for hacks the app doesn't know yet (data/DataPacks.kt). */
     const val DATA_PACKS = "data_packs"
 
+    /** Library game menu > IMPORT SAVE and TOOLS > IMPORT SAVES: other emulators' saves brought in (SaveImport). */
+    const val SAVE_IMPORT = "save_import"
+
     val ALL = listOf(
         HUD, BATTLE_BUTTONS, GAME_HOTKEYS, COMPANION_WINDOW, HUD_PC, QUICK_MENU, HUD_REPEL, SINGLE_SCREEN, MORE_TAB, TOUCH_CONTROLS,
         COMPANION_TAB, REUSABLE_TMS, SHINY_ODDS, UNLIT_SCREEN, LIGHT_COMPANION, X_COMPANION, PLAYER_LOOK, RIVAL_LOOK, TEXT_LOOK, DAY_NIGHT,
@@ -223,6 +226,7 @@ object NewFeatures {
         SETUP_DOCTOR,
         FULLDEX_PLAYER,
         DATA_PACKS,
+        SAVE_IMPORT,
     )
 
     private const val DAYS = 7

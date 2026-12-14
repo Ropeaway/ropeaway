@@ -131,6 +131,9 @@ and the download carries the license texts in its `licenses` folder.
   data, which the readers follow.
 - **The ROM hacks' own authors**, whose games the companion follows: each hack's support follows its own
   documentation and builds (the game list and [the manual](manual/supported-games.md) name each one).
+- **Other emulators' save formats**: IMPORT SAVES reads RetroArch's RZIP saves (GPLv3, format only), NO$GBA's
+  backup header, the Action Replay `.duc` header and DeSmuME's save footer (GPLv2, format only) by their published
+  layouts; no code is taken from them.
 - **Works with, not bundled**: [mkxp-z](https://github.com/mkxp-z/mkxp-z) runs the RPG Maker fan games you own,
   [SteamGridDB](https://www.steamgriddb.com) gives box art with your own key, and Steam, Playnite, LaunchBox and the
   Xbox app start games through their own launchers.

@@ -2,7 +2,7 @@
 // hand: change those and run `make -C 3ds tables`. The keys the 3DS / Linux code uses, in strcmp order (pd_tr.h).
 #include "pd_tr.h"
 
-const struct pd_tr_entry pd_tr_table[848] = {
+const struct pd_tr_entry pd_tr_table[853] = {
     { "  NONE", { "  NONE", "  AUCUN", "  KEINS", "  NESSUNO", "  NINGUNO", "  NENHUM", "  NENHUM" } },
     { "  UNAVAILABLE", { "  UNAVAILABLE", "  INDISPONIBLE", "  NICHT VERFÜGBAR", "  NON DISPONIBILE", "  NO DISPONIBLE", "  INDISPONÍVEL", "  INDISPONÍVEL" } },
     { " (WITH %s)", { " (WITH %s)", " (AVEC %s)", " (MIT %s)", " (CON %s)", " (CON %s)", " (COM %s)", " (COM %s)" } },
@@ -33,6 +33,7 @@ const struct pd_tr_entry pd_tr_table[848] = {
     { "ABILITY", { "ABILITY", "TALENT", "FÄHIGKEIT", "ABILITÀ", "HABILIDAD", "HABILIDADE", "HABILIDADE" } },
     { "ACC", { "ACC", "PRÉC.", "GENAU.", "PREC.", "PREC.", "PREC.", "PREC." } },
     { "ACHIEVEMENTS", { "ACHIEVEMENTS", "SUCCÈS", "ERFOLGE", "OBIETTIVI", "LOGROS", "CONQUISTAS", "CONQUISTAS" } },
+    { "ACTION REPLAY", { "ACTION REPLAY", NULL, NULL, NULL, NULL, NULL, NULL } },
     { "ACTIVE", { "ACTIVE", "EN COURS", "AKTIV", "ATTIVE", "ACTIVAS", "ATIVOS", "ATIVAS" } },
     { "ACTIVE ONLY", { "ACTIVE ONLY", "EN COURS SEULEMENT", "NUR LAUFENDE", "SOLO IN CORSO", "SOLO EN CURSO", "SÓ EM ANDAMENTO", "SÓ EM CURSO" } },
     { "ADD A FONT", { "ADD A FONT", "AJOUTER UNE POLICE", "SCHRIFT HINZUFÜGEN", "AGGIUNGI UN CARATTERE", "AÑADIR FUENTE", "ADICIONAR FONTE", "ADICIONAR LETRA" } },
@@ -149,6 +150,7 @@ const struct pd_tr_entry pd_tr_table[848] = {
     { "Confirming target...", { "Confirming target...", "Confirmation de la cible...", "Ziel wird bestätigt...", "Conferma del bersaglio...", "Confirmando objetivo...", "Confirmando alvo...", "A confirmar o alvo..." } },
     { "Couldn't download that cover", { "Couldn't download that cover", "Impossible de télécharger cette jaquette", "Das Cover konnte nicht geladen werden", "Impossibile scaricare la copertina", "No se pudo descargar la portada", "Não foi possível baixar essa capa", "Não foi possível transferir essa capa" } },
     { "Couldn't open the game:", { "Couldn't open the game:", "Impossible d'ouvrir le jeu :", "Das Spiel ließ sich nicht öffnen:", "Impossibile aprire il gioco:", "No se pudo abrir el juego:", "Não deu para abrir o jogo:", "Não foi possível abrir o jogo:" } },
+    { "Couldn't read that file.", { "Couldn't read that file.", "Impossible de lire ce fichier.", "Die Datei konnte nicht gelesen werden.", "Impossibile leggere il file.", "No se pudo leer el archivo.", "Não deu para ler o arquivo.", "Não foi possível ler o ficheiro." } },
     { "D-PAD", { "D-PAD", "CROIX", "STEUERKREUZ", "CROCE", "CRUCETA", "DIRECIONAL", "DIRECIONAL" } },
     { "D-PAD DOWN", { "D-PAD DOWN", "CROIX BAS", "STEUERKREUZ UNTEN", "CROCE GIÙ", "CRUCETA ABAJO", "DIRECIONAL BAIXO", "DIRECIONAL BAIXO" } },
     { "D-PAD LEFT", { "D-PAD LEFT", "CROIX GAUCHE", "STEUERKREUZ LINKS", "CROCE SINISTRA", "CRUCETA IZQUIERDA", "DIRECIONAL ESQUERDA", "DIRECIONAL ESQUERDA" } },
@@ -314,6 +316,7 @@ const struct pd_tr_entry pd_tr_table[848] = {
     { "I UNDERSTAND", { "I UNDERSTAND", "COMPRIS", "VERSTANDEN", "HO CAPITO", "ENTENDIDO", "ENTENDI", "ENTENDI" } },
     { "IMMUNE", { "IMMUNE", "IMMUNISÉ", "IMMUN", NULL, "INMUNE", "IMUNE", "IMUNE" } },
     { "IMMUNE TO", { "IMMUNE TO", "IMMUNISÉ CONTRE", "IMMUN GEGEN", "IMMUNE A", "INMUNE A", "IMUNE A", "IMUNE A" } },
+    { "IMPORT", { "IMPORT", "IMPORTER", "IMPORTIEREN", "IMPORTA", "IMPORTAR", "IMPORTAR", "IMPORTAR" } },
     { "IMPORT FILE", { "IMPORT FILE", "IMPORTER FICHIER", "DATEI IMPORTIEREN", "IMPORTA FILE", "IMPORTAR ARCHIVO", "IMPORTAR ARQUIVO", "IMPORTAR FICHEIRO" } },
     { "INACTIVE", { "INACTIVE", "INACTIFS", "INAKTIV", "INATTIVE", "INACTIVAS", "INATIVOS", "INATIVAS" } },
     { "INFINITE HP", { "INFINITE HP", "PV INFINIS", "UNENDLICH KP", "PS INFINITI", "PS INFINITOS", "PS INFINITO", "PS INFINITOS" } },
@@ -605,6 +608,7 @@ const struct pd_tr_entry pd_tr_table[848] = {
     { "SAVE STATE", { "SAVE STATE", "SAUVER ÉTAT", "SAVESTATE SICHERN", "SALVA STATO", "GUARDAR ESTADO", "SALVAR ESTADO", "GUARDAR ESTADO" } },
     { "SAVE STATES", { "SAVE STATES", "ÉTATS SAUVEGARDÉS", "SAVESTATES", "STATI SALVATI", "ESTADOS GUARDADOS", "ESTADOS SALVOS", "ESTADOS GUARDADOS" } },
     { "SAVED", { "SAVED", "SAUVÉ", "GESICHERT", "SALVATO", "GUARDADO", "SALVO", "GUARDADO" } },
+    { "SAVES FOLDER", { "SAVES FOLDER", "DOSSIER DES SAUVEGARDES", "SPIELSTAND-ORDNER", "CARTELLA SALVATAGGI", "CARPETA DE PARTIDAS", "PASTA DE SAVES", "PASTA DE GUARDADOS" } },
     { "SAVINGS", { "SAVINGS", "ÉPARGNE", "ERSPARTES", "RISPARMI", "AHORROS", "POUPANÇA", "POUPANÇA" } },
     { "SCANLINES", { "SCANLINES", NULL, NULL, "SCANLINE", NULL, NULL, NULL } },
     { "SCENE SPEEDS", { "SCENE SPEEDS", "VITESSE PAR SCÈNE", "SZENENTEMPO", "VELOCITÀ PER SCENA", "VEL. POR ESCENA", "VEL. POR CENA", "VEL. POR CENA" } },
@@ -775,6 +779,7 @@ const struct pd_tr_entry pd_tr_table[848] = {
     { "The whole app's look: pixel art, or smooth and round like the newer games.", { "The whole app's look: pixel art, or smooth and round like the newer games.", "Le style de toute l'appli : pixel art, ou lisse et arrondi comme les jeux récents.", "Der Look der ganzen App: Pixelkunst oder glatt und rund wie die neueren Spiele.", "Lo stile di tutta l'app: pixel art, o liscio e arrotondato come i giochi più recenti.", "El estilo de toda la app: pixel art, o suave y redondeado como los juegos recientes.", "O visual do app todo: pixel art, ou suave e arredondado como os jogos mais novos.", "O aspeto da app toda: pixel art, ou suave e arredondado como os jogos mais recentes." } },
     { "There's no guide for this game yet.", { "There's no guide for this game yet.", "Pas encore de guide pour ce jeu.", "Für dieses Spiel gibt es noch keinen Guide.", "Non c'è ancora una guida per questo gioco.", "Aún no hay guía para este juego.", "Ainda não há guia para este jogo.", "Ainda não há guia para este jogo." } },
     { "This Egg hatches the next time you take a step on the field.", { "This Egg hatches the next time you take a step on the field.", "Cet Œuf éclot la prochaine fois que vous faites un pas.", "Dieses Ei schlüpft beim nächsten Schritt, den du machst.", "Questo Uovo si schiude al prossimo passo che fai.", "Este Huevo eclosiona la próxima vez que des un paso.", "Este Ovo choca na próxima vez que você der um passo.", "Este Ovo choca na próxima vez que deres um passo." } },
+    { "This game has no save yet.", { "This game has no save yet.", "Ce jeu n'a pas encore de sauvegarde.", "Dieses Spiel hat noch keinen Spielstand.", "Questo gioco non ha ancora un salvataggio.", "Este juego aún no tiene partida.", "Este jogo ainda não tem save.", "Este jogo ainda não tem jogo guardado." } },
     { "This one won't hatch.", { "This one won't hatch.", "Celui-ci n'éclora pas.", "Daraus schlüpft nichts.", "Questo non si schiude.", "Este no va a eclosionar.", "Este não vai chocar.", "Este não vai chocar." } },
     { "This version's POKéDEX tables", { "This version's POKéDEX tables", "Les tables du POKéDEX de cette version", "Die POKéDEX-Tabellen dieser Version", "Le tabelle del POKéDEX di questa versione", "Las tablas de la POKéDEX de esta versión", "As tabelas da POKéDEX desta versão", "As tabelas da POKéDEX desta versão" } },
     { "Trade", { "Trade", "Échange", "Tausch", "Scambio", "Intercambio", "Troca", "Troca" } },
@@ -852,4 +857,4 @@ const struct pd_tr_entry pd_tr_table[848] = {
     { "♀ ONLY", { "♀ ONLY", "♀ SEULEMENT", "NUR ♀", "SOLO ♀", "SOLO ♀", "SÓ ♀", "SÓ ♀" } },
     { "♂ ONLY", { "♂ ONLY", "♂ SEULEMENT", "NUR ♂", "SOLO ♂", "SOLO ♂", "SÓ ♂", "SÓ ♂" } },
 };
-const int pd_tr_table_count = 848;
+const int pd_tr_table_count = 853;

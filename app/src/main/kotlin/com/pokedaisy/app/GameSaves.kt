@@ -67,9 +67,10 @@ object GameSaves {
             backup = b
         }
         val tmp = File(dir, "${current.name}.tmp")
+        // Read back before it takes the save's place: a short write never becomes the game's save.
         val ok = runCatching {
             tmp.writeBytes(bytes)
-            tmp.renameTo(current)
+            tmp.readBytes().contentEquals(bytes) && tmp.renameTo(current)
         }.getOrDefault(false)
         if (!ok) {
             tmp.delete()

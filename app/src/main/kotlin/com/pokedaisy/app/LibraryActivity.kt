@@ -189,7 +189,13 @@ class LibraryActivity : ComponentActivity() {
     }
 
     /** LOAD SAVE: the save file picked for a game, waiting on its confirm (internal for ui-preview). */
-    internal class PendingSaveLoad(val rom: File, val bytes: ByteArray, val fileName: String)
+    internal class PendingSaveLoad(val rom: File, val bytes: ByteArray, val fileName: String, val fixed: List<String> = emptyList())
+    /** IMPORT SAVES: the saves other emulators made, each matched to a game and judged ([SaveImport]); [rom] null for
+     * every game (TOOLS), else the one game's (its menu). Internal for ui-preview. */
+    internal class ImportPick(val rom: File?, val rows: List<SaveImport.Judged>, val noAccess: Boolean = false)
+    internal var importPick by mutableStateOf<ImportPick?>(null)
+    /** The saves picked in IMPORT SAVES, waiting on their confirm (more than one: IMPORT ALL NEW). */
+    internal var importConfirm by mutableStateOf<List<SaveImport.Judged>?>(null)
     internal var saveLoad by mutableStateOf<PendingSaveLoad?>(null)
     private var saveTarget: File? = null
     /** SAVE SLOTS: [rom]'s three slots, each a line ([slotLabel]), and the one picked waiting on its confirm. */
@@ -509,6 +515,9 @@ class LibraryActivity : ComponentActivity() {
         return listOf(
             com.pokedaisy.app.companion.ui.LibraryTool("PATCH", "PATCH A ROM", "Turn a .bps patch into a game", nf.badge(nf.ROM_PATCH)) {
                 pickPatch.launch(arrayOf("*/*"))
+            },
+            com.pokedaisy.app.companion.ui.LibraryTool("IMPORT", "IMPORT SAVES", "Bring in saves from other emulators", nf.badge(nf.SAVE_IMPORT)) {
+                showImport(null)
             },
             com.pokedaisy.app.companion.ui.LibraryTool("LINK", "LINK PLAY", "Trade and battle between your games", nf.badge(nf.LINK_PLAY)) {
                 startActivity(Intent(this, LinkActivity::class.java))
@@ -1184,6 +1193,64 @@ class LibraryActivity : ComponentActivity() {
                 )
             }
 
+            importPick?.let { ip ->
+                val allNew = ip.rows.filter { it.state == SaveImport.State.NEW }
+                val options = buildList {
+                    if (ip.rom == null && allNew.size > 1) add(-1)
+                    addAll(ip.rows.indices)
+                    if (ip.rom != null) add(-2)
+                }
+                OptionSelector(
+                    if (ip.rom == null) tr("IMPORT SAVES") else tr("IMPORT SAVE"), options, -3,
+                    { i ->
+                        when (i) {
+                            -1 -> tr("IMPORT ALL NEW ({0} GAMES WITH NO SAVE)", allNew.size)
+                            -2 -> tr("PICK A FILE")
+                            else -> importRowLabel(ip.rows[i], ip.rom == null)
+                        }
+                    }, m,
+                    onPick = { i ->
+                        when (i) {
+                            -1 -> { importPick = null; importConfirm = allNew }
+                            -2 -> { importPick = null; saveTarget = ip.rom; pickSaveFile.launch(arrayOf("*/*")) }
+                            else -> {
+                                val j = ip.rows[i]
+                                val r = j.result
+                                if (r is SaveImport.Result.Failed) Toast.makeText(this@LibraryActivity, r.reason, Toast.LENGTH_LONG).show()
+                                else { importPick = null; importConfirm = listOf(j) }
+                            }
+                        }
+                    },
+                    onDismiss = { importPick = null },
+                    note = when {
+                        ip.noAccess -> tr("Grant \"All files access\" so other emulators' folders can be searched.")
+                        ip.rows.isEmpty() -> tr("No saves from other emulators found for your games.")
+                        else -> tr("Looked in RetroArch, DraStic, Emulation/saves and your game folders.")
+                    },
+                )
+            }
+
+            importConfirm?.let { list ->
+                val one = list.singleOrNull()
+                OptionConfirm(
+                    title = if (one != null) tr("IMPORT INTO {0}?", romLabel(one.rom)) else tr("IMPORT {0} SAVES?", list.size),
+                    message = if (one != null) {
+                        val fixed = (one.result as? SaveImport.Result.Ok)?.fixed.orEmpty()
+                        tr("{0}'s save from {1} becomes this game's save.", one.found.file.name, one.found.label) +
+                            (if (fixed.isNotEmpty()) " " + tr("Fixed on the way in: {0}.", fixed.joinToString(", ")) else "") +
+                            (if (one.state != SaveImport.State.NEW) " " + tr("The current save is kept as a backup (RESTORE BACKUP).") else "") +
+                            " " + tr("The game starts from this save next time, not from where you left off.")
+                    } else {
+                        tr("Each of these games has no save yet and gets the one found for it: {0}.", list.joinToString(", ") { romLabel(it.rom) }) +
+                            " " + tr("The other emulators' files are never changed.")
+                    },
+                    confirmLabel = tr("IMPORT"),
+                    m = m,
+                    onDismiss = { importConfirm = null },
+                    onConfirm = { importConfirm = null; importSaves(list) },
+                )
+            }
+
             saveLoad?.let { p ->
                 val name = romLabel(p.rom)
                 val current = remember(p) { SavesLocation.saveFor(this@LibraryActivity, prefs, p.rom) }
@@ -1198,8 +1265,9 @@ class LibraryActivity : ComponentActivity() {
                         )
                     } else {
                         tr("{0} has no save yet: use {1} as its save?", name, what)
-                    }) + " " + tr("The game starts from this save next time, not from where you left off.") +
-                        (if (GameSaves.kind(size) == null) " " + tr("This doesn't look like a GBA save file.") else ""),
+                    }) + (if (p.fixed.isNotEmpty()) " " + tr("Fixed on the way in: {0}.", p.fixed.joinToString(", ")) else "") +
+                        " " + tr("The game starts from this save next time, not from where you left off.") +
+                        (if (SaveImport.systemOf(p.rom) == SaveImport.System.GBA && GameSaves.kind(size) == null) " " + tr("This doesn't look like a GBA save file.") else ""),
                     confirmLabel = tr("LOAD"),
                     m = m,
                     onDismiss = { saveLoad = null },
@@ -1477,7 +1545,7 @@ class LibraryActivity : ComponentActivity() {
                     startActivity(Intent(this@LibraryActivity, LinkActivity::class.java).putExtra(LinkActivity.EXTRA_ROM, rom.absolutePath))
                 })
             }
-            add(RomMenuItem(tr("LOAD SAVE"), Icons.Filled.FileOpen, opens = true) { saveTarget = rom; pickSaveFile.launch(arrayOf("*/*")) })
+            add(RomMenuItem(tr("IMPORT SAVE"), Icons.Filled.FileOpen, opens = true, isNew = com.pokedaisy.app.companion.NewFeatures.isNew(com.pokedaisy.app.companion.NewFeatures.SAVE_IMPORT)) { showImport(rom) })
             add(RomMenuItem(tr("RESTORE BACKUP"), Icons.Filled.History, opens = true) { showBackups(rom) })
             // Three saves of one game, as on the desktop (SaveSlots): the save in play stays where the game reads it.
             add(RomMenuItem(tr("SAVE SLOTS"), Icons.Filled.Inventory2, opens = true, isNew = com.pokedaisy.app.companion.NewFeatures.isNew(com.pokedaisy.app.companion.NewFeatures.SAVE_SLOTS)) { showSlots(rom) })
@@ -2081,10 +2149,74 @@ class LibraryActivity : ComponentActivity() {
                 when {
                     bytes == null || bytes.isEmpty() -> Toast.makeText(this, tr("Couldn't read {0}", name), Toast.LENGTH_LONG).show()
                     bytes.size > GameSaves.MAX_BYTES -> Toast.makeText(this, tr("{0} is too big to be a GBA save", name), Toast.LENGTH_LONG).show()
-                    else -> saveLoad = PendingSaveLoad(rom, bytes, name)
+                    else -> {
+                        // Another emulator's save, unwrapped and sized as the game's own (SaveImport), as IMPORT SAVES does.
+                        val current = SavesLocation.saveFor(this, prefs, rom)
+                        val sys = SaveImport.systemOf(rom)
+                        val want = if (sys == SaveImport.System.NDS && current.isFile) current.length().toInt() else 0
+                        when (val r = SaveImport.convert(sys, bytes, want)) {
+                            is SaveImport.Result.Ok -> saveLoad = PendingSaveLoad(rom, r.bytes, name, r.fixed)
+                            is SaveImport.Result.Failed -> Toast.makeText(this, r.reason, Toast.LENGTH_LONG).show()
+                        }
+                    }
                 }
             }
         }, "pokedaisy-read-save").apply { isDaemon = true; start() }
+    }
+
+    /** IMPORT SAVES (TOOLS, [rom] null) or a game's IMPORT SAVE: finds other emulators' saves off the UI thread. Without
+     * All files access only the ROM folders can be read, so it asks for it first (TOOLS) or offers PICK A FILE (a game). */
+    private fun showImport(rom: File?) {
+        val access = StorageAccess.hasAllFilesAccess(this)
+        if (!access && rom == null) {
+            StorageAccess.requestAllFilesAccess(this)
+            Toast.makeText(this, tr("Grant \"All files access\", then tap the button again"), Toast.LENGTH_LONG).show()
+            return
+        }
+        if (!access) { importPick = ImportPick(rom, emptyList(), noAccess = true); return }
+        Toast.makeText(this, tr("Looking for saves..."), Toast.LENGTH_SHORT).show()
+        Thread({
+            val games = if (rom != null) listOf(rom) else listRoms()
+            val places = SaveImport.places(StorageAccess.volumeRoots(), prefs.romsFolders.map(::File))
+            val saveOf = { g: File -> SavesLocation.saveFor(this, prefs, g) }
+            val rows = SaveImport.findAll(places).mapNotNull { f ->
+                val g = SaveImport.match(f, games, saveOf) ?: return@mapNotNull null
+                SaveImport.judge(f, g, saveOf(g))
+            }.sortedWith(compareBy({ romLabel(it.rom).lowercase() }, { it.state.ordinal }, { -it.found.whenMs }))
+            runOnUiThread { importPick = ImportPick(rom, rows) }
+        }, "pokedaisy-find-saves").apply { isDaemon = true; start() }
+    }
+
+    /** `EMERALD · RETROARCH · NEWER · 2026-12-10` (every game) or `RETROARCH · NEWER · 2026-12-10` (one). */
+    private fun importRowLabel(j: SaveImport.Judged, withGame: Boolean): String {
+        val parts = mutableListOf<String>()
+        if (withGame) parts += romLabel(j.rom)
+        parts += j.found.label
+        parts += SaveImport.stateWord(j.state)
+        parts += java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date(j.found.whenMs))
+        return parts.joinToString(" · ")
+    }
+
+    /** Writes each picked save as its game's ([GameSaves.load]: the old save renamed to a backup, the new one read back). */
+    private fun importSaves(list: List<SaveImport.Judged>) {
+        Thread({
+            var done = 0
+            var failed: String? = null
+            for (j in list) {
+                val r = j.result as? SaveImport.Result.Ok ?: continue
+                // Not if the game's save changed since the list was made (it was NEW: still none).
+                if (j.state == SaveImport.State.NEW && SavesLocation.saveFor(this, prefs, j.rom).isFile) continue
+                when (val w = GameSaves.load(this, prefs, j.rom, r.bytes)) {
+                    is GameSaves.Result.Loaded -> done++
+                    is GameSaves.Result.Failed -> failed = w.reason
+                }
+            }
+            runOnUiThread {
+                val msg = failed ?: if (done == 1) tr("Imported. The game starts from it next time.") else tr("Imported {0} saves.", done)
+                Toast.makeText(this, msg, Toast.LENGTH_LONG).show()
+                bump()
+            }
+        }, "pokedaisy-import-saves").apply { isDaemon = true; start() }
     }
 
     private fun saveSlots(rom: File) = SaveSlots(File(filesDir, SaveSlots.DIR), SaveStates.crc32(rom))

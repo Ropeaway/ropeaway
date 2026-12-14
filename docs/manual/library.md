@@ -61,6 +61,7 @@ Down the left edge of the library are three buttons: `GAMES`, `TOOLS` and `SETTI
 | Tool | What it does |
 | --- | --- |
 | `PATCH A ROM` | Turns a `.bps` patch into a game (see [Patch a ROM hack](#patch-a-rom-hack)). |
+| `IMPORT SAVES` | Brings in saves other emulators made (RetroArch, DraStic, Pizza Boy, My Boy and more) for the games in your library (see [Import saves from other emulators](saves.md#import-saves-from-other-emulators)). |
 | `LINK PLAY` | Runs two to four GBA games joined as if by a link cable, to trade and battle between them (see [Link play](link-play.md)). |
 | `SAVE EDITOR` | Opens a game's save: rearrange the PC, change the bag, money and moves (see [Save editor and save trades](save-trade.md)). |
 | `TRADE SAVES` | Trades Pokémon between two of your games' save files (see [Save editor and save trades](save-trade.md)). |
@@ -169,7 +170,7 @@ A game that appeared in the last 24 hours wears a green `NEW` tag. Games that we
 
 Long-press a game, in the list or the grid, to open its menu. In list view, the three dots at the end of a row open it too.
 
-![A game's menu open over the library: UNFAVORITE, INFO, RENAME, REPLACE COVER, SET COVER, LOAD SAVE, RESTORE BACKUP, SAVE FOLDER, CHEATS, HIDE and DELETE](shots/library-menu.png "A game's menu")
+![A game's menu open over the library: UNFAVORITE, INFO, RENAME, REPLACE COVER, SET COVER, IMPORT SAVE, RESTORE BACKUP, SAVE FOLDER, CHEATS, HIDE and DELETE](shots/library-menu.png "A game's menu")
 
 | Entry | What it does |
 | --- | --- |
@@ -181,7 +182,7 @@ Long-press a game, in the list or the grid, to open its menu. In list view, the 
 | `RESET COVER` | Goes back to the automatic cover. Only shows after you picked one yourself. |
 | `LINK PLAY` | Runs this GBA game with up to three others, joined as if by a link cable. See [Link play](link-play.md). |
 | `SAVE EDITOR` | Opens the game's save: rearrange the PC, change the bag and moves, or trade with another game's save. See [Save editor and save trades](save-trade.md). |
-| `LOAD SAVE` | Puts another save file into the game. Your current save is kept as a dated copy. |
+| `IMPORT SAVE` | Brings in this game's save from another emulator, or any save file you pick. Your current save is kept as a dated copy. |
 | `RESTORE BACKUP` | Brings back one of the automatic save backups. |
 | `SAVE FOLDER` | Gives this game its own save folder, such as another emulator's. |
 | `DEFAULT SAVE FOLDER` | Goes back to the usual save folders. Only shows after you set a `SAVE FOLDER`. |
@@ -192,7 +193,7 @@ Long-press a game, in the list or the grid, to open its menu. In list view, the 
 | `HIDE` | Takes the game off the library without touching any files. |
 | `DELETE` | Deletes the game file. Saves and save states are kept. Only for imported games, never your linked folder's. |
 
-`LOAD SAVE`, `RESTORE BACKUP` and `SAVE FOLDER` are explained in [Saves, backups and save states](saves.md#load-a-save-file).
+`IMPORT SAVE`, `RESTORE BACKUP` and `SAVE FOLDER` are explained in [Saves, backups and save states](saves.md#import-saves-from-other-emulators).
 
 With the device held upright, or if the menu doesn't fit the screen's height, it spreads over two columns.
 
