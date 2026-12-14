@@ -595,7 +595,8 @@ change to any of the places listed under "Where it's decided" updates its rows h
     cart (`map_art.cpp`'s ds_read_redux); Black 2's reader and RAM otherwise. Their GUIDE is read from the cart too
     (`redux_guide`: zones, seasonal wild sets, trainers, item balls); no in-game features mapped. The Android app tells
     them apart too (`Gen5Hack.kt`) and reads their types, moves, move kinds, chart and seasonal wild rates from the cart
-    (`NdsArt.readGen5Hack`); no GUIDE there yet.
+    (`NdsArt.readGen5Hack`), and their GUIDE the same way as the desktop (`CartGuide.kt`'s `Gen5CartGuide`, with the
+    cart's evolutions from `/a/0/1/9` and each zone's place from the cart's own zone table).
 43. Boundless Black 2 1.0 / 1.0.8: both apps read it (`companion.cpp`'s ds_boundless_build checks its ARM9's
     CRC32; `map_art.cpp`'s ds_read_boundless: names, types, moves, places and the chart from the unpacked ARM9). Black 2's
     reader and RAM with species to 1085; PARTY and BAG only, no field reads (its own code runs past retail's). Android:

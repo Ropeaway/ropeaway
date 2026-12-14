@@ -114,7 +114,7 @@ private fun rawAreas(guide: GuideId): List<String> = when (guide) {
     GuideId.BLACK2 -> BLACK2_AREAS_RAW
     GuideId.WHITE2 -> WHITE2_AREAS_RAW
     // A hack read from its cart: its items are its CartGuide's ([allAreaThings]), not lines.
-    GuideId.SACRED_GOLD -> emptyList()
+    GuideId.SACRED_GOLD, GuideId.BLACK2_HACK -> emptyList()
     // The Game Boy games (scripts/gen_gen1_guide.py, gen_crystal_guide.py): Gen 1's keyed by wCurMap, regrouped by
     // [gen1Area]; Crystal's by landmark, like Polished Crystal's.
     GuideId.YELLOW -> G1Y_AREAS_RAW
@@ -135,7 +135,7 @@ internal val hgHeaderPlaces: Map<Int, Int> by lazy {
  * area data goes by the place of the map header the player is on ([mapNum]: Platinum's map label, HG / SS's mapsec) -
  * the map's own, where the Town Map / Pokégear block can be another place's (a cave under a route).
  */
-fun areaSection(game: GameKind?, mapNum: Int, regionSec: Int): Int = when (game) {
+fun areaSection(game: GameKind?, mapNum: Int, regionSec: Int): Int = runningCartGuide()?.placeOf?.invoke(mapNum) ?: when (game) {
     GameKind.PLATINUM -> mapPlaceIdsPlatinum[mapNum] ?: regionSec
     GameKind.HEARTGOLD, GameKind.SOULSILVER -> hgHeaderPlaces[mapNum] ?: regionSec
     GameKind.BLACK, GameKind.WHITE -> mapPlaceIdsBlack[mapNum] ?: regionSec
@@ -157,7 +157,7 @@ fun areaThings(guide: GuideId?, mapsec: Int): List<AreaThing> =
  * randomizer's items, trades and gift Pokémon ([randomizedAreas]). */
 fun allAreaThings(guide: GuideId): Map<Int, List<AreaThing>> {
     // A hack read from its cart: the item balls and hidden items its CartGuide found, by place.
-    if (guide == GuideId.SACRED_GOLD) return runningCartGuide()?.areas.orEmpty()
+    if (guide == GuideId.SACRED_GOLD || guide == GuideId.BLACK2_HACK) return runningCartGuide()?.areas.orEmpty()
     val r = runningRandomized?.randomizedGuide ?: return retailAreaThings(guide)
     randomizedCache?.let { (g, id, m) -> if (g === r && id == guide) return m }
     return randomizedAreas(retailAreaThings(guide), r).also { randomizedCache = Triple(r, guide, it) }

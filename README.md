@@ -306,7 +306,7 @@ not checked on Android yet. The rows whose names come from your cart are read fr
 | --- | --- | --- | :-: | --- |
 | Sacred Gold / Storm Silver | 1.05 (+ Sacred Gold Classic) | ✅ FULL: names, types, moves and GUIDE from the cart | ✅ names, types, moves and GUIDE from the cart | Not yet |
 | Blaze Black / Volt White | Drayano's releases (IRBO / IRAO rev 0) | ◐ PARTLY: types and moves from the cart; no GUIDE | ◐ types and moves from the cart; no GUIDE | Run on copy |
-| Blaze Black 2 / Volt White 2 Redux | 1.4.1 (+ Classic, EVless) | ✅ FULL: names, types, moves, Fairy's chart and GUIDE from the cart | ◐ names, types, moves and Fairy's chart from the cart; no GUIDE | Not yet |
+| Blaze Black 2 / Volt White 2 Redux | 1.4.1 (+ Classic, EVless) | ✅ FULL: names, types, moves, Fairy's chart and GUIDE from the cart | ✅ names, types, moves, Fairy's chart and GUIDE from the cart | Not yet |
 | Moon Black 2 | the build in circulation | ✅ FULL: names, types, moves, evolutions and GUIDE from the cart | ◐ names, types and moves from the cart; no GUIDE | Not yet |
 | Boundless Black 2 | 1.0, 1.0.8 | ◐ PARTLY: party and bag with its own names, types and places; no DEX, MAP or GUIDE | ◐ party and bag with its own names, types, moves and places; no DEX, MAP or GUIDE | Not yet |
 | Origin HeartGold | 4.0.3 English 1.0.0 | ✅ FULL: GUIDE from the cart | ◐ | Run on copy |
@@ -564,6 +564,10 @@ Every change, one line each (a pull request that changes what the fork adds upda
   their own wild creatures and the items on each map, `NEXT BOSS` with the hacks' own teams, `EVOLUTIONS` (the cart's
   evolutions) and `WHERE IS` (where each TM, HM and evolution item lies), with a NEW tag for a week. Storm Silver's
   wild creatures come from SoulSilver's own encounter file, the one the game uses.
+- **GUIDE for Blaze Black 2 and Volt White 2 Redux on Android**, read from the cart as on the desktop: `HERE` with
+  their own wild creatures by season (dark grass, rustling grass and rippling water too) and the items on each map,
+  `NEXT BOSS` with their own teams in normal and challenge mode, `EVOLUTIONS` and `WHERE IS`. Each map's place is the
+  cart's own.
 
 - **More of PokeDaisy's games on the desktop**: Emerald with MWisBest's RTC + RNG fix, Amethyst 1.4.3 as its download
   serves it now, the German Heart and Soul, Quetzal and SoulGold, Team Rocket Dragonsden 3.1, Petalburg Dynasty 1.11.1,

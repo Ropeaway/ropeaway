@@ -227,8 +227,9 @@ enum class GuideId {
     YELLOW, RED, BLUE, CRYSTAL, YELLOW_LEGACY, CRYSTAL_LEGACY, GOLD, SILVER,
     // Gen 5 (Gen5World, from the cart).
     BLACK, WHITE, BLACK2, WHITE2,
-    // DS hacks whose guide is read from the player's cart (CartGuide): Sacred Gold and Storm Silver.
-    SACRED_GOLD,
+    // DS hacks whose guide is read from the player's cart (CartGuide): Sacred Gold and Storm Silver; the Black 2 /
+    // White 2 hacks that have one read (Blaze Black 2 / Volt White 2 Redux).
+    SACRED_GOLD, BLACK2_HACK,
 }
 
 /** Gold or Silver's USA / Europe cart: the builds GuideGoldSilverGen.kt was checked against (not the German ones). */
@@ -262,11 +263,12 @@ fun guideId(game: GameKind?, live: GuideTables?): GuideId? = if (guideOff) null 
         else -> GuideId.HEARTGOLD
     }
     GameKind.SOULSILVER -> if (sacredGold) GuideId.SACRED_GOLD.takeIf { SacredGold.data?.guide != null } else GuideId.SOULSILVER
-    // The Black / White hacks (Gen5Hack) run as the retail game, but their wild Pokémon and trainers are their own: no guide.
+    // The Black / White hacks (Gen5Hack) run as the retail game, but their wild Pokémon and trainers are their own: no
+    // guide, unless their cart's has been read (the Redux builds).
     GameKind.BLACK -> if (gen5Hack) null else GuideId.BLACK
     GameKind.WHITE -> if (gen5Hack) null else GuideId.WHITE
-    GameKind.BLACK2 -> if (gen5Hack) null else GuideId.BLACK2
-    GameKind.WHITE2 -> if (gen5Hack) null else GuideId.WHITE2
+    GameKind.BLACK2 -> if (gen5Hack) GuideId.BLACK2_HACK.takeIf { Gen5Hack.data?.guide != null } else GuideId.BLACK2
+    GameKind.WHITE2 -> if (gen5Hack) GuideId.BLACK2_HACK.takeIf { Gen5Hack.data?.guide != null } else GuideId.WHITE2
     else -> null
 }
 
@@ -355,6 +357,7 @@ private fun wholeGuide(id: GuideId?): GameGuide? = when (id) {
     GuideId.BLACK2 -> GUIDE_BLACK2
     GuideId.WHITE2 -> GUIDE_WHITE2
     GuideId.SACRED_GOLD -> SacredGold.data?.guide?.let { cartGameGuide(it) { c -> sacredGoldGuide(c) } }
+    GuideId.BLACK2_HACK -> Gen5Hack.data?.guide?.let { cartGameGuide(it) { c -> black2HackGuide(c) } }
     GuideId.YELLOW -> GUIDE_YELLOW
     GuideId.RED -> GUIDE_RED
     GuideId.BLUE -> GUIDE_BLUE
