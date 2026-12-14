@@ -118,7 +118,7 @@ int main(void) {
     SDL_Texture *art = SDL_CreateTextureFromSurface(r, pic);
     SDL_FreeSurface(pic);
     GAMES[1].art = GAMES[4].art = art;
-    static const char *const TABS[] = {"All 8", "GBA 4", "NDS 2", "GB 1", "PC 1"};
+    static const char *const TABS[] = {"All 8", "GBA 4", "NDS 2", "GB 1", "RPG 1"};
     static const char *const VIEW_NAME[] = {"", "-grid", "-list"};
     for (int v = 0; v < 3; v++)
     for (int t = 0; t < 3; t++) {
@@ -126,7 +126,7 @@ int main(void) {
       m.logo = logo;
       if (t == 1 && !v)
         m.focus = HOME_FOCUS_BAR;
-      m.view = v, m.pick = 2, m.tabs = v ? TABS : NULL, m.tabCount = v ? 5 : 0;
+      m.view = v, m.pick = 2, m.tabs = TABS, m.tabCount = 5; // COLLECTIONS in every view (a row over the shelves)
       if (v)
         m.hero = 2;
       uk_look_for(THEMES[t], false, &l);
@@ -143,6 +143,11 @@ int main(void) {
         for (int i = 0; i < m.hitCount; i++)
           picks += m.hits[i].kind == HOME_HIT_PICK, tabs += m.hits[i].kind == HOME_HIT_TAB;
         assert(picks == NGAMES && tabs >= 3);
+      } else { // SHELVES: the collections too, and covers still drawn under the hero
+        int covers = 0, tabs = 0;
+        for (int i = 0; i < m.hitCount; i++)
+          covers += m.hits[i].kind == HOME_HIT_GAME, tabs += m.hits[i].kind == HOME_HIT_TAB;
+        assert(tabs >= 3 && covers >= 3);
       }
       if (l.theme == APP_THEME_STICKER) { // between the page's top and bottom colours
         uint32_t c = px[(int)(uk_em(W, H) * 3.2f) * W + 4];

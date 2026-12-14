@@ -663,10 +663,11 @@ class LibraryActivity : ComponentActivity() {
         val openView = views.open(quickView)
         val shownGames = views.games(openView)
         val index = remember(library) { library.withIndex().associate { it.value.absolutePath to it.index } }.let { m -> shownGames.associateWith { m[it.absolutePath] } }
-        // The card's game: the one picked, else the last played, else the first.
-        val heroRom = library.firstOrNull { it.absolutePath == ropeFocus }
-            ?: library.maxByOrNull { played[it] ?: 0L }?.takeIf { (played[it] ?: 0L) > 0 }
-            ?: library.firstOrNull()
+        // The card's game: the one picked, else the last played, else the first, from the category open.
+        val pool = shownGames.ifEmpty { library }
+        val heroRom = pool.firstOrNull { it.absolutePath == ropeFocus }
+            ?: pool.maxByOrNull { played[it] ?: 0L }?.takeIf { (played[it] ?: 0L) > 0 }
+            ?: pool.firstOrNull()
         // Covers decoded off the UI thread, once per revision.
         LaunchedEffect(revision, library) {
             for (rom in library) {
@@ -714,8 +715,10 @@ class LibraryActivity : ComponentActivity() {
                 )
             }
             val week = System.currentTimeMillis() - 7L * 24 * 3600 * 1000
-            val recent = library.indices.filter { (played[library[it]] ?: 0L) > week }.sortedByDescending { played[library[it]] }
-            val hard = library.indices.filter { i ->
+            // The category picked over the shelves: the shelves hold its games only (ALL: every game).
+            val inView = shownGames.mapNotNull { index[it] }
+            val recent = inView.filter { (played[library[it]] ?: 0L) > week }.sortedByDescending { played[library[it]] }
+            val hard = inView.filter { i ->
                 com.pokedaisy.app.companion.ui.look.RopeGameInfo.find(games[i].title)?.difficulty?.let { it == "Harder" || it == "Hardcore" } == true
             }
             com.pokedaisy.app.companion.ui.look.HomeModel(
@@ -723,7 +726,10 @@ class LibraryActivity : ComponentActivity() {
                 shelves = listOf(
                     com.pokedaisy.app.companion.ui.look.HomeShelf("Keep playing", "Played this week", recent),
                     com.pokedaisy.app.companion.ui.look.HomeShelf("Hard runs", "Tagged Hard", hard),
-                    com.pokedaisy.app.companion.ui.look.HomeShelf("All games", "${games.size} games", games.indices.toList()),
+                    com.pokedaisy.app.companion.ui.look.HomeShelf(
+                        if (openView == LibraryView.ALL) "All games" else com.pokedaisy.app.companion.ui.look.sentenceCase(tr(openView.label)),
+                        "${inView.size} games", inView,
+                    ),
                 ),
                 hero = hero, view = ropeView, logo = ropeLogo,
                 empty = if (library.isEmpty()) "No games yet. Open Settings and add the folder your games are in." else null,

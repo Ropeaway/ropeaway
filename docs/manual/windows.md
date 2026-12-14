@@ -78,6 +78,13 @@ goes back down to the shelves, then leaves. With a mouse or a touch screen,
 click a cover to pick it and click it again to play, or click a button or a
 slot card. `SELECT`, or `Grid` at the top, switches to `GRID`.
 
+A row of category pills sits over the hero: `All`, then each console you have
+games for, `RPG` (the PC fan games), `ROM hacks`, `Originals` and
+`Favorites`, each with how many games it holds. Press `LB` or `RB` to step
+through them, or tap or click one: the shelves and the hero then show only
+that category. The same pills are in `Grid` and `List`, and the one you pick
+stays picked when you switch views.
+
 ### Grid and List
 
 `Grid` and `List` at the top (or `SELECT`, round from `Shelves`) show the same
@@ -376,7 +383,7 @@ Your choice stays through restarts and updates, and the game you had selected
 stays selected.
 
 A row of tabs under the bar splits the list into collections: `ALL`, then
-`GBA`, `GBC`, `GB`, `NDS`, `3DS`, `PC` (the PC fan games), `ROM HACKS`, `ORIGINALS`,
+`GBA`, `GBC`, `GB`, `NDS`, `3DS`, `RPG` (the PC fan games), `ROM HACKS`, `ORIGINALS`,
 `FAVORITES` and `HIDDEN`. Each tab shows how many games it holds, and a tab with none
 is left out. Press `LB` or `RB` (`L` or `R` with the `NINTENDO` button layout)
 to go to the tab before or after, or tap or click one. To add a game to
