@@ -97,7 +97,7 @@ change to any of the places listed under "Where it's decided" updates its rows h
 | Modern Emerald | 3.6 | ✅ ⁵² | ✅ | ✅ | ✅ | — | — | — | — | — | — | — | — | — | — | — | — |
 | Monomyth | 1.0, 1.1, 1.2 | ✅ ²³ | ✅ | ✅ | ✅ | — | — | — | ✅ ²³ | — | — ²³ | ✅ ²³ | — | — | — | — | — |
 | Odyssey | 4.1.1 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | — | ✅ | ✅ | ✅ | ✅ | — | — | ✅ ¹⁹ | ✅ | ✅ ³³ |
-| Orange Islands | Beta 5.7, an older beta | ◐ ³ | ✅ | ✅ | ✅ | ✅ | ✅ | — | ✅ | ✅ | ✅ | ✅ | ✅ ¹⁵ | — | ✅ ¹⁹ ²⁰ | ✅ | ✅ ³³ |
+| Orange Islands | Beta 5.7, an older beta | ✅ ⁵⁴ | ✅ | ✅ | ✅ | ✅ | ✅ | — | ✅ | ✅ | ✅ | ✅ | ✅ ¹⁵ | — | ✅ ¹⁹ ²⁰ | ✅ | ✅ ³³ |
 | Petalburg Dynasty | 1.12.2 | ✅ ⁵² | ✅ ³⁵ | ✅ ³⁵ | ✅ ³⁵ | — | — | — | — | — | — ³⁵ | — | — | — | — | — | — |
 | Quetzal | English / Spanish Alpha 9 v0 | ◐ ³ | ✅ | ✅ | ✅ | — | — | — | ◐ ⁶ | — | — | — | — | — | — | — | — |
 | Quetzal | English / Spanish Alpha 9 v1 | — | ✅ | ✅ | ✅ | — | — | — | — | — | — | — | — | — | — | — | — |
@@ -126,7 +126,7 @@ change to any of the places listed under "Where it's decided" updates its rows h
 | Saiph, Sors, Team Rocket: Jessie & James | FireRed rev 0 in place | ✅ | — | — | — | — | — | — | ✅ | — | — | — | — | — | — | — | — |
 | Saiph 2 | FireRed rev 0 with CFRU and DPE | ✅ | — | — | — | — | — | — | ✅ | — | — | — | — | — | — | — | — |
 | Rhythm | 1.7.0 (FireRed rev 0 with CFRU) | ✅ | — | — | — | — | — | — | ✅ | — | — | — | — | — | — | — | — |
-| Adventure Red Chapter | FireRed rev 0 in place ⁵⁰ | — | — | — | — | — | — | — | ✅ | — | — | — | — | — | — | — | — |
+| Adventure Red Chapter | FireRed rev 0 in place ⁵⁰ | ✅ ⁵⁴ | — | — | — | — | — | — | ✅ | — | — | — | — | — | — | — | — |
 | RiverTeal, Emerald Extended Cut, Ruby Destiny, Light Platinum, Dreams, Crown | FireRed rev 0 in place (Dreams: CFRU with DPE); RiverTeal: Emerald in place; Emerald Extended Cut: Emerald rebuilt with agbcc (retail's RAM, its tables moved); Ruby Destiny / Light Platinum: Ruby rev 1 / rev 0 in place | ✅ ⁵¹ | — | — | — | — | — | — | ✅ | — | — | — | — | — | — | — | — |
 | Tourmaline | the build in circulation (Emerald rebuilt with agbcc) | ✅ ⁵¹ | ✅ | ✅ | — | — | — | — | ✅ | — | — | — | — | — | — | — | — |
 | Mu Magma | the build in circulation (pokeemerald-expansion 1.9.1) | ✅ ⁵² | ✅ | ✅ | — | — | — | — | — | — | — | — | — | — | — | — | — |
@@ -166,7 +166,7 @@ change to any of the places listed under "Where it's decided" updates its rows h
    byte (gBattleStruct 0x02023FE8, gEnemyParty 0x0202402C, the cursors sit between them), but it was never checked
    headless.
 3. Mapped and checked, but `pending` in `gen_wide_tables.py` (the middle isn't exact yet), so the app doesn't offer
-   EXPAND (the field reads use their rows anyway, `PK_FIELD_ONLY_ROMS`): Orange Islands (the top tile row once the walk turns north), Quetzal (its own engine), R.O.W.E. (an NPC's
+   EXPAND (the field reads use their rows anyway, `PK_FIELD_ONLY_ROMS`): Quetzal (its own engine), R.O.W.E. (an NPC's
    sprite and one building's metatiles).
 4. Kaizo has Emerald's FLY code, but the shortcut crashed its map reload headless (on retail Emerald's save: the
    first flight, or the fourth with the overworld's windows freed first), while its own Fly map flies fine: off
@@ -704,8 +704,7 @@ change to any of the places listed under "Where it's decided" updates its rows h
     code: their EXPAND rows are rev 0's, mapped through the literal pools, with each hack's object graphics tables
     (CFRU's table of tables where it has one). Checked headless on an Aesthetic Red save, which every one of them
     boots: a walk with every map frame rebuilt exactly, and a wild battle. Adventure Red Chapter's first bedroom drew
-    its TV a metatile short in half the frames, so it has the field reads (AUTO-RUN, RUN INDOORS, TEXT SPEED) but no
-    EXPAND yet.
+    its TV a metatile short in half the frames; it has EXPAND since note 54.
 51. Zoom in every GBA game in the player's folder (2026-12-14). Crown, Crystal Advance Redux 6-12-26, Light Platinum,
     Ruby Destiny, Tourmaline, Emerald Extended Cut, Epsilon Emerald 1.0.6 and Anime Version 3.0.1 got EXPAND rows
     (`gen_wide_tables.py`'s 2026-12-14 round: the in-place ones mapped through the literal pools from FireRed rev 0,
@@ -728,6 +727,11 @@ change to any of the places listed under "Where it's decided" updates its rows h
     sprites, so it got its own engine variant. Dragonsden keeps retail Emerald's code with three-layer metatiles and
     640-metatile primary tilesets; Heart and Soul Legends is built like Heart and Soul. Each was checked on a new
     game's field (every map frame rebuilt exactly; Generation 3 Evolved's battle too).
+
+54. Orange Islands (both builds) and Adventure Red Chapter have EXPAND (2026-12-14), after waiting under note 3 / 50 for
+    an exact middle. What still differs never shows in the middle (the game's own picture is there): a cliff's top tile
+    row that the rebuild draws as the water beneath it in Orange Islands (986 of 1000 tiles match), and the top of
+    Adventure Red Chapter's bedroom TV. In the margins such a cliff edge can show water for a moment.
 
 ## What each column is
 

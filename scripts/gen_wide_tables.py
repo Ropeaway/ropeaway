@@ -131,7 +131,8 @@ HACKS = [
     dict(name="Sors", sha1="3c64d4ac7a4f37c4da4117baa67671549b0d205a", family="FR", mapped=True,
          save="sors", a=dict(MAP_GROUPS=0x083526A8, OBJ_GFX_INFO=0x08750000)),
     dict(name="Adventure Red Chapter", sha1="b787edeb95f8b606ff33caaab3b257f24db6825c", family="FR", mapped=True,
-         pending="half the map frames differ in the first bedroom (its TV's metatile, 394 px)", save="adventure_red", a=dict(MAP_GROUPS=0x083526A8, **cfru(0x0839FDB0, 0x081A2000), **CFRU_FLAGS)),
+         # Its bedroom TV's top differs (394 px) on half the walk's frames: only ever in the middle, the game's own picture.
+         save="adventure_red", a=dict(MAP_GROUPS=0x083526A8, **cfru(0x0839FDB0, 0x081A2000), **CFRU_FLAGS)),
     dict(name="Team Rocket Jessie & James", sha1="4ce89980f030d1923be73a24a690368dd241cf51", family="FR", mapped=True,
          save="team_rocket_jj", a=dict(MAP_GROUPS=0x0871A554, OBJ_GFX_INFO=0x0874D000)),
     dict(name="Rhythm 1.7.0", sha1="34d5478fd6d91e3081b7d46bfbbb7b68f47a10a0", family="FR", mapped=True,
@@ -173,12 +174,12 @@ HACKS = [
          save="amethyst", a=dict(MAP_GROUPS=0x083526A8, **cfru(0x0839FDB0, 0x089B03D8), **CFRU_FLAGS)),
     dict(name="Amethyst v1.4.1", sha1="91291aade04b4b111cd03ae7b6e2ff460e1edd8a", family="FR", mapped=True,
          save="amethyst_v141", a=dict(MAP_GROUPS=0x083526A8, **cfru(0x0839FDB0, 0x089F2598), **CFRU_FLAGS)),
+    # Orange Islands: a cliff's top tile row comes out as the water under it (its metatile's top layer is empty in the
+    # tileset the layout names), so a cliff edge in the margins can show water; score 986 of 1000, zoom stays on.
     dict(name="Orange Islands", sha1="8bac897de515f88e6ce92d0712ce2c018a394b37", family="FR", mapped=True,
-         pending="the top tile row differs once the walk turns north (half the walk frames)",
          save="orange_islands", a=dict(MAP_GROUPS=0x083526A8, **cfru(0x08801C80, 0x081A2000, 0x4080))),
     # Beta 5.7: the same RAM and tables as the build above (every address shared, checked headless on the same save).
     dict(name="Orange Islands Beta 5.7", sha1="d2e3800e69e44c9649c3d9a15dc1cd12c1d90501", family="FR", mapped=True,
-         pending="as Orange Islands",
          save="orange_islands", a=dict(MAP_GROUPS=0x083526A8, **cfru(0x08801C80, 0x081A2000, 0x4080))),
     dict(name="Celia's Stupid Romhack v1.1.4", sha1="3cbd5a2e72ce60cfae1e0c28d83e01f855c51537", family="FR",
          mapped=True, save="celia", a=dict(MAP_GROUPS=0x089DCD7C,
