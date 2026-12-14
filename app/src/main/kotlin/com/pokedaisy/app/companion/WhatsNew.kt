@@ -543,6 +543,13 @@ object WhatsNew {
                 NEW,
                 listOf(
                     "Quick menu wheel on Android: hold to pick, drag on the touch screen, and the new Rewind, Slow, Screenshot, Party, Bag, Map and Guide actions.",
+                    "HeartFelt Gold DEX on Android: all 1025, seen and caught from your save, pages and pictures from your cart.",
+                ),
+            ),
+            Section(
+                FIXES,
+                listOf(
+                    "HeartFelt Gold moves fix: on Windows and Linux its DEX and party show the right level-up moves again.",
                 ),
             ),
         ),
