@@ -125,7 +125,7 @@ change to any of the places listed under "Where it's decided" updates its rows h
 | Tourmaline | the build in circulation (Emerald rebuilt with agbcc) | — | ✅ | ✅ | — | — | — | — | — | — | — | — | — | — | — | — | — |
 | Mu Magma | the build in circulation (pokeemerald-expansion 1.9.1) | — | ✅ | ✅ | — | — | — | — | — | — | — | — | — | — | — | — | — |
 | Investigations: Turnabout at Sea | the build in circulation (pokeemerald-expansion 1.18.0) | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
-| PokeDaisy 1.7.0 builds | Emerald (MWisBest's RTC + RNG fix), Amethyst 1.4.3 (current download), Quetzal DE v0.17, SoulGold 1.2 DE Alpha 1, Team Rocket Dragonsden 3.1, Heart and Soul DE, Petalburg Dynasty 1.11.1, Crestfall 2.0.0 / 2.1.0, Mercury DE Beta 28, Clover 1.3.3, Elysium 2.5.0 A / B, Crystal Advance Redux (22-11-25 / 6-12-26), Rhythm 1.4.0 / 1.6.0 / 1.7.0, Epsilon Emerald 1.0.0 / 1.0.3 ³⁷ | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
+| PokeDaisy 1.7.0 builds | Emerald (MWisBest's RTC + RNG fix), Amethyst 1.4.3 (current download), Quetzal DE v0.17, SoulGold 1.2 DE Alpha 1, Team Rocket Dragonsden 3.1, Heart and Soul DE, Petalburg Dynasty 1.11.1, Crestfall 2.0.0 / 2.1.0, Mercury DE Beta 28, Clover 1.3.3, Elysium 2.5.0 A / B, Crystal Advance Redux (22-11-25 / 6-12-26), Rhythm 1.4.0 / 1.6.0 / 1.7.0, Epsilon Emerald 1.0.0 / 1.0.3 / 1.0.6 ³⁷ | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
 | Wishes of Tomorrow | 1.2.6 | — | ✅ ²¹ | ✅ ²¹ | ✅ ²¹ | — | — | — | — | — | — ²¹ | — | — | — | — | — | — |
 | Unknown FireRed / Emerald hacks edited in place | any (proven by code) | ◐ ³⁰ | ◐ ³⁰ | ◐ ³⁰ | ◐ ³⁰ | — | — | — | ◐ ³⁰ | ◐ ³⁰ | — | — | — | — | — | — | — |
 
@@ -567,7 +567,11 @@ change to any of the places listed under "Where it's decided" updates its rows h
 37. PokeDaisy 1.7.0's builds the desktop host reads too (their configs from `gamedata/gen3/hacks/`): the first five follow
     the build they come from; Heart and Soul DE, Petalburg Dynasty 1.11.1, Crestfall and Mercury read their names from
     the cart (`3ds/core/pd_rom_text.c`); Clover, Elysium, Crystal Advance Redux, Rhythm and Epsilon Emerald use 1.7.0's
-    name tables (Epsilon's packed bag: `pd_snapshot.c`'s read_packed_bag). The Android app reads them too, the names
+    name tables (Epsilon's packed bag: `pd_snapshot.c`'s read_packed_bag; its place names Emerald's with its own five).
+    Epsilon Emerald 1.0.6 also gets party icons (gMonPaletteTable's 8-byte entries: `monIconPalStride`,
+    `monIconShinyOff`), a DEX and a GUIDE with HERE and WHERE IS (`gen3/records/epsilon_emerald.toml`,
+    `gen_guide_areas_emerald_rom.py epsilon_emerald`); no NEXT BOSS, its trainers' parties being a packed format of their
+    own, and no TM list (more than 58 TMs). The Android app reads them too, the names
     from the cart included (`DesktopHacksGen.kt`, `RomText.kt`), and none of the in-game features above is mapped for them on the desktop. Super Emerald and Spirits of the
     Storm (their row above) are read the same way as Crestfall: `gamedata/gen3/hacks/super_emerald.toml` and
     `spirits_of_the_storm.toml`, names from the cart, Super Emerald's party icons in expansion 1.18's `rlfast` form
@@ -832,6 +836,7 @@ against the app's recorded cards (`make -C 3ds test-card`), the GUIDE's boss tea
 | Amethyst, Heart and Soul, Seaglass, Too Many Types 2, Super Mariomon, Dreamstone Mysteries, Ultra Violet | ✅ | — | ✅ ²⁹ |
 | Tourmaline | ✅ | — | ✅ |
 | Generation 3 Evolved 1.1.3 | ✅ | — | ◐ HERE and WHERE IS, no NEXT BOSS |
+| Epsilon Emerald 1.0.6 | ✅ (no TM list) | — | ◐ HERE and WHERE IS, no NEXT BOSS |
 | Mu Magma | ✅ | — | ✅ |
 | Rhythm 1.7.0 | ✅ | — | ✅ (gyms and Elite Four, no champion) |
 | Dreams | ✅ | — | ✅ |

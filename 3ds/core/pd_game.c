@@ -635,11 +635,13 @@ extern const uint16_t pd_epsilon_tm_items[];
 static const char* const PACKED_BAG_SHA1S[] = {
     "8decf0571ba3f17d31c76168346e240a14e248ce", // Epsilon Emerald 1.0.0
     "fec5d3190cf396fa21d4bed815f088289501a78d", // Epsilon Emerald 1.0.3
+    "5efff35296f6510b56400861514a03d5887e8fa7", // Epsilon Emerald 1.0.6
 };
+#define PACKED_BAG_COUNT ((int) (sizeof PACKED_BAG_SHA1S / sizeof PACKED_BAG_SHA1S[0]))
 static const struct pd_config* packed_bag_config(const struct pd_config* base) {
-    static struct pd_config copies[2];
-    static const struct pd_config* bases[2];
-    for (int i = 0; i < 2; i++) {
+    static struct pd_config copies[PACKED_BAG_COUNT];
+    static const struct pd_config* bases[PACKED_BAG_COUNT];
+    for (int i = 0; i < PACKED_BAG_COUNT; i++) {
         if (bases[i] == base) return &copies[i];
         if (bases[i]) continue;
         bases[i] = base;
@@ -697,6 +699,8 @@ static const struct known_rom KNOWN_ROMS[] = {
      PD_GUIDE_NONE},
     {"fec5d3190cf396fa21d4bed815f088289501a78d", &PD_CONFIG_EPSILON_EMERALD_V1_0_3, PD_GAME_EMERALD, "Pokémon Epsilon Emerald 1.0.3",
      PD_GUIDE_NONE},
+    {"5efff35296f6510b56400861514a03d5887e8fa7", &PD_CONFIG_EPSILON_EMERALD_V1_0_6, PD_GAME_EMERALD, "Pokémon Epsilon Emerald 1.0.6",
+     PD_GUIDE_EPSILON_EMERALD},
     {"7eca3ef1580e21b96027b721ecd3ba1aa36a6ea2", &PD_CONFIG_CLOVER, PD_GAME_FIRERED, "Pokémon Clover", PD_GUIDE_CLOVER},
     {"d2440fd6bae5a12dfc3cecc129b9bbff22d74b2e", &PD_CONFIG_ELYSIUM_A, PD_GAME_FIRERED, "Pokémon Elysium (Part A)",
      PD_GUIDE_ELYSIUM},

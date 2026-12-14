@@ -210,6 +210,7 @@ enum class GuideId {
     DREAMS,
     RHYTHM_V1_7_0,
     SPIRITS_OF_THE_STORM,
+    EPSILON_EMERALD,
     LIQUID_CRYSTAL,
     ELYSIUM,
     CLOVER,
@@ -339,6 +340,7 @@ private fun wholeGuide(id: GuideId?): GameGuide? = when (id) {
     GuideId.DREAMS -> GUIDE_DREAMS
     GuideId.RHYTHM_V1_7_0 -> GUIDE_RHYTHM_V1_7_0
     GuideId.SPIRITS_OF_THE_STORM -> GUIDE_SPIRITS_OF_THE_STORM
+    GuideId.EPSILON_EMERALD -> GUIDE_EPSILON_EMERALD
     GuideId.LIQUID_CRYSTAL -> GUIDE_LIQUID_CRYSTAL
     GuideId.ELYSIUM -> GUIDE_ELYSIUM
     GuideId.CLOVER -> GUIDE_CLOVER

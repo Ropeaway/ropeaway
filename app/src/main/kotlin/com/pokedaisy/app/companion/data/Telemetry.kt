@@ -209,7 +209,17 @@ data class IconTables(
     val battlePalettes: Long = 0,
     // gMonIconTable's entries are Monomyth's packed blobs ([MonomythIcons]), not raw tiles.
     val monIconPacked: Boolean = false,
+    // Bytes from one species' [monIconPalettes] pointer to the next (0 = [monIconStride]), and from a species' pointer to
+    // its shiny one. Epsilon Emerald's icons take gMonPaletteTable's palettes, 8-byte {palette, tag} entries with
+    // gMonShinyPaletteTable's right after the table (8 x its species count on).
+    val monIconPalStride: Int = 0,
+    val monIconShinyOff: Int = 4,
 ) {
+    /** The address of [species]' own icon palette's pointer (its shiny one's with [shiny]), with [monIconPalettes] set. */
+    fun monIconPalettePtr(species: Int, shiny: Boolean = false): Long =
+        monIconPalettes + species.toLong() * (if (monIconPalStride != 0) monIconPalStride else monIconStride) +
+            (if (shiny) monIconShinyOff else 0)
+
     // Split per-kind: some hacks relocate one table but not the other (Gaia
     // keeps sItemIconTable at its vanilla address but moved gMonIconTable
     // elsewhere for its ~500 extra species - see NATIVE_GAIA_V3_2), so gating

@@ -297,7 +297,7 @@ not checked on Android yet. The rows whose names come from your cart are read fr
 | Elysium | 2.5.0 Part A, Part B | ◐ PARTLY: party, bag, battle, place names; DEX and GUIDE (HERE, WHERE IS, NEXT BOSS) on Part A only | ◐ | Not yet |
 | Crystal Advance Redux | 22-11-25, 6-12-26 | ✅ FULL on 6-12-26: party, bag, DEX, GUIDE, battle, place names (22-11-25: no DEX or GUIDE) | ✅ | Not yet |
 | Rhythm | 1.4.0, 1.6.0, 1.7.0 | ◐ PARTLY: party, bag, battle, place names; 1.7.0 also DEX and GUIDE (✅ FULL) | ◐ | Not yet |
-| Epsilon Emerald | 1.0.0, 1.0.3 | ◐ PARTLY: party, bag, battle, place names, no DEX, GUIDE or party icons | ◐ | Not yet |
+| Epsilon Emerald | 1.0.0, 1.0.3, 1.0.6 | ◐ PARTLY: party, bag, battle, place names; 1.0.6 also party icons, DEX and GUIDE (HERE, WHERE IS) | ◐ | Not yet |
 
 </details>
 
@@ -655,6 +655,10 @@ Every change, one line each (a pull request that changes what the fork adds upda
   and gifts and WHERE IS, read from their maps (`gen_guide_areas_emerald_rom.py super_emerald` /
   `spirits_of_the_storm`). Super Emerald's has NEXT BOSS too (its gyms' and League's teams from the cart, its packed
   team size read by `trainerSizeShift`); Spirits of the Storm's doesn't yet (its trainer list is reordered).
+- **Epsilon Emerald 1.0.6** is read on Windows, Linux and Android: party icons in each creature's own colours, a DEX
+  (every entry's page, picture, stats, abilities, evolutions and level-up moves from the cart) and a GUIDE with HERE
+  and WHERE IS, read from its own wild tables and maps' scripts. Every Epsilon Emerald build now names Hoenn's places
+  (they read Kanto's list before, so most places had no name).
 - **NEXT BOSS's level-up moves** (for a trainer the game gives no moves) and EDIT SAVE's move list read the right
   learnset on hacks that keep it in their species records (Super Emerald, Spirits of the Storm, Petalburg Dynasty,
   Wishes of Tomorrow, Team Rocket Dragonsden 3): the desktop used to step 4 bytes per species instead of the record's size.

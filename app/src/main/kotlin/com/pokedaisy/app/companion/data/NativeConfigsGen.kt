@@ -3643,6 +3643,31 @@ val NATIVE_EPSILON_EMERALD_V1_0_3 = NATIVE_EPSILON_EMERALD.copy(
     handleInputChooseTarget = 0x08875B95L,
 )
 
+// Pokémon Epsilon Emerald v1.0.6 (sha1 5efff352…, "v1.0.6" at 0x214 after its git ref): v1.0.0's RAM, names, types, items,
+// chart and TM list (gen_epsilon_emerald_tables.py's reader compares them); five moves changed (movesEpsilonEmeraldV106).
+// ROM tables found by their bytes and the GF ROM header as for v1.0.3; the battle handlers are v1.0.0's + 0x4A8 (the
+// move, action and target ones) and + 0x498 (the bag and party ones), each a function start its literal pools name.
+// - Icons (both apps): gMonPaletteTable 0x08BE8084, 8-byte {palette, tag} entries, gMonShinyPaletteTable 565 entries on.
+// - DEX (POKEDEX_EPSILON_EMERALD_V1_0_6) and GUIDE (GUIDE_TABLES_EPSILON_EMERALD_V1_0_6, GuideEpsilonEmerald.kt):
+//   gen3/records/epsilon_emerald.toml.
+val NATIVE_EPSILON_EMERALD_V1_0_6 = NATIVE_EPSILON_EMERALD.copy(
+    pokedex = POKEDEX_EPSILON_EMERALD_V1_0_6,
+    guideTables = GUIDE_TABLES_EPSILON_EMERALD_V1_0_6,
+    itemDescs = ItemDescTable(0x08FF57B4L, 36, 0x14, count = 629),
+    monIconTable = 0x08FE77E4L,
+    monIconPaletteIndices = 0x08FE80B8L,
+    monIconPaletteTable = 0x08FE8300L,
+    monIconPalettes = 0x08BE8084L,
+    monIconPalStride = 8,
+    monIconShinyOff = 0x11A8,
+    itemIconTable = 0x090AA3ECL,
+    handleInputChooseAction = 0x08875D01L,
+    handleInputChooseMove = 0x08876791L,
+    completeWhenChoseItem = 0x08878869L,
+    waitForMonSelection = 0x088787ADL,
+    handleInputChooseTarget = 0x0887602DL,
+)
+
 // ---- gamedata/gen3/hacks/gaia.toml ----
 
 // Pokémon Gaia v3.2 - another large (32 MB) BPRE hack, verified 2026-09-20 the
@@ -7149,6 +7174,7 @@ val PACK_CONFIGS: Map<String, () -> NativeConfig> = mapOf(
     "emerald_seaglass" to { NATIVE_EMERALD_SEAGLASS },
     "epsilon_emerald" to { NATIVE_EPSILON_EMERALD },
     "epsilon_emerald_v1_0_3" to { NATIVE_EPSILON_EMERALD_V1_0_3 },
+    "epsilon_emerald_v1_0_6" to { NATIVE_EPSILON_EMERALD_V1_0_6 },
     "firered_rev0" to { NATIVE_FIRERED_REV0 },
     "firered_rev0_retail" to { NATIVE_FIRERED_REV0_RETAIL },
     "firered_rev1" to { NATIVE_FIRERED_REV1 },
@@ -7321,9 +7347,11 @@ fun NativeConfig.withPackField(field: String, value: Long): NativeConfig? = when
     "mapTypeOff" -> copy(mapTypeOff = value.toInt())
     "maxMoney" -> copy(maxMoney = value)
     "monIconPacked" -> copy(monIconPacked = value != 0L)
+    "monIconPalStride" -> copy(monIconPalStride = value.toInt())
     "monIconPaletteIndices" -> copy(monIconPaletteIndices = value)
     "monIconPaletteTable" -> copy(monIconPaletteTable = value)
     "monIconPalettes" -> copy(monIconPalettes = value)
+    "monIconShinyOff" -> copy(monIconShinyOff = value.toInt())
     "monIconStride" -> copy(monIconStride = value.toInt())
     "monIconTable" -> copy(monIconTable = value)
     "monPalIdxMask" -> copy(monPalIdxMask = value.toInt())
