@@ -665,7 +665,7 @@ internal val GAME_INFO: List<RopeGameInfo> = listOf(
         starters = "Grass, Fire or Water",
         synopsis = "The original Johto and Kanto story returns on the GBA. New battle rules, training shortcuts and optional randomizer modes sit alongside the two regions and their gyms.",
         checked = "2026-12-13",
-        names = listOf("heartandsoul", "heartsoul", "heartandsoullegends"),
+        names = listOf("heartandsoul", "heartsoul", "heartandsoullegends", "heartsoullegends"),
         tags = listOf("Remake", "Multi-region", "Vanilla+", "Long"),
     ),
     RopeGameInfo(
@@ -2483,7 +2483,7 @@ internal val GAME_INFO: List<RopeGameInfo> = listOf(
         starters = "",
         synopsis = "A new story follows a criminal recruit through events tied to the original games. Missions take the gang across several regions, with the Spanish release reaching Hoenn and the English release covering Johto.",
         checked = "2026-12-13",
-        names = listOf("teamrocketeditiondragonsdenversion", "teamrocketdragonsden", "teamrocketdragonsdenversion", "teamrocketedition", "teamrocketedition2026"),
+        names = listOf("teamrocketeditiondragonsdenversion", "teamrocketdragonsden", "teamrocketdragonsdenversion", "teamrocketedition", "teamrocketedition2026", "teamrocketeditiondragonsden"),
         tags = listOf("New story", "Villain side", "Multi-region", "Long"),
     ),
     RopeGameInfo(
