@@ -185,7 +185,7 @@ their row says so; the Game Boy carts say which tabs they get.
 | Emerald Wally Version | the build in circulation | `PARTY`, `DEX`, `MAP`, `BAG`, `BATTLE` as Emerald has them, no `GUIDE` |
 | Spirits of the Storm | expansion 1.13.1 build | `PARTY`, `BAG`, `DEX`, `GUIDE` (`HERE` and `WHERE IS`), `BATTLE` with the foe's team, place names, its names read from the game |
 | Mercury | DE Beta 28 | `PARTY`, `BAG`, `BATTLE` with the foe's team, place names, its names read from the game |
-| Clover | 1.3.3 | `PARTY`, `BAG`, `BATTLE` with the foe's team, `DEX`, place names |
+| Clover | 1.3.3 | `PARTY`, `BAG`, `BATTLE` with the foe's team, `DEX`, `GUIDE`, place names |
 | Elysium | 2.5.0 Part A and Part B | `PARTY`, `BAG`, `BATTLE` with the foe's team, place names, `DEX` and `GUIDE` (`HERE`, `WHERE IS`, `NEXT BOSS`) on Part A |
 | Crystal Advance Redux | 22-11-25, 6-12-26 | `PARTY`, `BAG`, `BATTLE` with the foe's team, place names; the 6-12-26 build adds `DEX` and `GUIDE` |
 | Rhythm | 1.4.0, 1.6.0, 1.7.0 | `PARTY`, `BAG`, `BATTLE` with the foe's team, place names; on 1.7.0 also `DEX` and `GUIDE` |
