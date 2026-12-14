@@ -13129,7 +13129,7 @@ const struct pd_area_thing pd_areas_petalburg[] = {
 const int pd_areas_petalburg_count = 373;
 
 static const struct pd_guide_entry pd_guide_rowe_p0_s0[] = {
-    { "Where does this guide come from?", "HERE lists the wild POKéMON, items and gifts of the place you're in, read from the game itself.", NULL, PD_HAVE_NONE, { 0, 0, 0 }, NULL, 0 },
+    { "Where does this guide come from?", "HERE lists the wild POKéMON, items and gifts of the place you're in, and WHERE IS where to get the HMs, key items and gift POKéMON, all read from the game itself.", NULL, PD_HAVE_NONE, { 0, 0, 0 }, NULL, 0 },
     { "Why are the levels so low?", "HERE shows the levels the game's tables hold. The game raises wild levels as you earn badges.", NULL, PD_HAVE_NONE, { 0, 0, 0 }, NULL, 0 },
     { "Why is there no NEXT BOSS page?", "You can take the gyms in any order, so there's no one boss to show next.", NULL, PD_HAVE_NONE, { 0, 0, 0 }, NULL, 0 },
 };

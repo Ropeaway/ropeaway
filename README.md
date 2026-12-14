@@ -260,7 +260,7 @@ not checked on Android yet. The rows whose names come from your cart are read fr
 | Monomyth | 1.0, 1.1, 1.2 | ◐ PARTLY: GUIDE has NEXT BOSS and wild creatures only | ✅ | Run on copy (1.2: not yet) |
 | Emerald Rogue | 2.2.1-EX | ◐ PARTLY: no GUIDE (none on Android either) | ◐ | Run on copy |
 | SoulGold | 1.1.4, 1.2 (3), 1.2.1 (2) | ◐ PARTLY: GUIDE has NEXT BOSS and wild creatures only | ✅ | Run on copy (1.2.1) |
-| R.O.W.E. | 2.1.9.1 Experimental | ◐ PARTLY: GUIDE has wild creatures only | ◐ | Run on copy |
+| R.O.W.E. | 2.1.9.1 Experimental | ◐ PARTLY: GUIDE has HERE and WHERE IS, no NEXT BOSS | ◐ | Run on copy |
 | Generation 3 Evolved | 1.0.17, 1.0.22, 1.0.26, 1.1.3 | ◐ PARTLY: party, bag, battle; 1.1.3 also DEX, GUIDE (no NEXT BOSS) and one-press picks | ◐ | Not yet |
 | Heart and Soul Legends | M9.16 | ◐ PARTLY: party, bag, map, no DEX or GUIDE | ◐ | Not yet |
 | Ceruleum | 1.1.1 (2 builds) | ◐ PARTLY: party, bag, battle, DEX and GUIDE (HERE, WHERE IS, NEXT BOSS) on the more common build | ◐ | Not yet |

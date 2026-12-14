@@ -861,7 +861,7 @@ game's clock. Kaizo uses retail Emerald's guide over its own wild table, Ultra V
 ³¹ Retail Emerald's card, which the app gives Kaizo too (its config is retail's); drawn from Kaizo's ROM, not checked
 against a recorded render.
 
-³⁰ HERE and TIPS only, as in the app (no NEXT BOSS: their stories don't follow the badge order).
+³⁰ HERE and TIPS only, as in the app (no NEXT BOSS: their stories don't follow the badge order). R.O.W.E.'s HERE has its people and items too, and it has a WHERE IS (both from its maps' scripts, `GuideAreasRoweGen.kt`); no NEXT BOSS, since its gyms come in any order and each leader's team is picked as you go (`GuideRowe.kt`).
 
 ²⁷ Ghost Grey's last boss, SUMMER, has a team that answers the starter; the guide shows all three (LITWICK, SPIRITLE, ROWLET) and counts her beaten when any of them is.
 
