@@ -1253,8 +1253,10 @@ module PokeDaisyCompanion
       # Some players size their window to the new picture: it gets PokeDaisy's size back at once (no flash).
       Graphics.resize_window(@window[0], @window[1]) if @window && Graphics.respond_to?(:resize_window)
       screen_constants(w, h)
+      map_viewports(w, h)
       if $scene.respond_to?(:disposeSpritesets) && $scene.respond_to?(:createSpritesets)
         $scene.disposeSpritesets
+        renew_map_renderer
         $scene.createSpritesets
       end
       $game_player.center($game_player.x, $game_player.y) if $game_player && $game_player.respond_to?(:center)
@@ -1317,6 +1319,42 @@ module PokeDaisyCompanion
       ::Game_Player.const_set(:SCREEN_CENTER_Y, cy + ((h - bh) / 2) * sy)
     rescue Exception => e
       note(:center, e)
+    end
+
+    # Essentials v20 and later make the map's viewports once, when the scripts load, at the screen's size
+    # (Spriteset_Map's @@viewport0, 1 and 3, Spriteset_Global's @@viewport2), and every new spriteset reuses them. So
+    # on WIDE the map was drawn only as wide as the game's own screen and the rest stayed black (Eon Guardians, once
+    # the camera was centered). A viewport that covers the whole screen follows its size; smaller ones are left alone.
+    def map_viewports(w, h)
+      @screenSizes ||= [@baseSize.dup]
+      %w[Spriteset_Map Spriteset_Global].each do |name|
+        next unless Object.const_defined?(name)
+        k = Object.const_get(name)
+        k.class_variables.each do |cv|
+          next unless cv.to_s.start_with?('@@viewport')
+          vp = k.send(:class_variable_get, cv)
+          next unless vp.is_a?(Viewport) && !vp.disposed?
+          r = vp.rect
+          next unless r.x == 0 && r.y == 0 && @screenSizes.include?([r.width, r.height])
+          vp.rect = Rect.new(0, 0, w, h)
+        end
+      end
+      @screenSizes << [w, h] unless @screenSizes.include?([w, h])
+    rescue Exception => e
+      note(:viewports, e)
+    end
+
+    # Essentials v21 draws the map's tiles with one TilemapRenderer, sized from the screen when it's made, and
+    # disposeSpritesets keeps it: createSpritesets makes a new one only when there's none. Dropped here, between the
+    # two, it's made again at the new size (the old one stopped the tiles at the game's own width on WIDE).
+    def renew_map_renderer
+      return unless $scene.instance_variable_defined?(:@map_renderer)
+      r = $scene.instance_variable_get(:@map_renderer)
+      return unless r && r.respond_to?(:dispose) && r.respond_to?(:disposed?)
+      r.dispose unless r.disposed?
+      $scene.instance_variable_set(:@map_renderer, nil)
+    rescue Exception => e
+      note(:renderer, e)
     end
 
     # How many of the map's position units make one pixel (4 in every Essentials so far).
