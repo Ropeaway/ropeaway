@@ -445,21 +445,13 @@ object WhatsNew {
             Section(
                 NEW,
                 listOf(
-                    "New: Quick menu wheel with hold to pick and new actions on the desktop",
-                    "New: PATCH A ROM reads xdelta patches xdelta3 compressed with LZMA or DJW",
-                    "New: Ruby / Sapphire: the TRAINER CARD on both apps",
-                    "New: Sort, group and filter the game list on both apps",
-                    "New: MENU SCALE on both apps, a bigger phone home screen",
-                    "New: SAFETY NET on Android",
-                    "New: Power profiles replace the battery saver on the desktop host",
-                    "New: Origin HeartGold gets the GUIDE on Android",
-                    "New: Renegade Platinum gets the GUIDE on Android",
-                    "New: Pokémon Anime Version 3.0.1",
-                    "New: HeartFelt Gold gets the GUIDE on Android",
-                    "New: Moon Black 2 gets the GUIDE on Android",
-                    "New: Blaze Black 2 / Volt White 2 Redux gets the GUIDE on Android",
-                    "New: Diamond and Pearl get GUIDE on both apps",
-                    "New: Ruby / Sapphire: the battle POKéMON switch on both apps",
+                    "Quick menu wheel (Windows, Linux): point with the left stick to pick, or set OPEN to HOLD and let go on an action. New actions: REWIND, SLOW, SCREENSHOT, PARTY, BAG, MAP and GUIDE, each on or off under ACTIONS.",
+                ),
+            ),
+            Section(
+                FIXES,
+                listOf(
+                    "Games on their own player: on Windows and Linux they start again instead of closing Ropeaway (broken since 0.4.21).",
                 ),
             ),
         ),
