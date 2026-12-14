@@ -69,6 +69,9 @@ object HeartfeltGold {
         val typeChart: Map<Int, Int>,
         /** (map header, walking rate, surfing rate) triples ([MAP_HEADERS_OFFSET]): WILD ENCOUNTERS puts these back. */
         val wildRates: IntArray = IntArray(0),
+        /** Its GUIDE from the cart ([GuideId.HEARTFELT_GOLD]): HERE's wild Pokémon, NEXT BOSS and EVOLUTIONS, as the
+         *  desktop reads them (no items: the desktop reads none for it); null = not read. */
+        val guide: CartGuide? = null,
     )
 
     @Volatile var data: Data? = null

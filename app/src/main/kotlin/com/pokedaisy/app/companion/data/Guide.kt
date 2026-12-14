@@ -229,7 +229,7 @@ enum class GuideId {
     BLACK, WHITE, BLACK2, WHITE2,
     // DS hacks whose guide is read from the player's cart (CartGuide): Sacred Gold and Storm Silver; the Black 2 /
     // White 2 hacks that have one read (Blaze Black 2 / Volt White 2 Redux, Moon Black 2).
-    SACRED_GOLD, BLACK2_HACK,
+    SACRED_GOLD, BLACK2_HACK, HEARTFELT_GOLD,
 }
 
 /** Gold or Silver's USA / Europe cart: the builds GuideGoldSilverGen.kt was checked against (not the German ones). */
@@ -259,7 +259,9 @@ fun guideId(game: GameKind?, live: GuideTables?): GuideId? = if (guideOff) null 
     // Sacred Gold / Storm Silver: Drayano's wild Pokémon and trainers, read from the cart once NdsArt has (none before).
     GameKind.HEARTGOLD -> when {
         sacredGold -> GuideId.SACRED_GOLD.takeIf { SacredGold.data?.guide != null }
-        originHeartGold || heartfeltGold -> null
+        // HeartFelt Gold: its own wild Pokémon and trainers too, read from the cart once NdsArt has.
+        heartfeltGold -> GuideId.HEARTFELT_GOLD.takeIf { HeartfeltGold.data?.guide != null }
+        originHeartGold -> null
         else -> GuideId.HEARTGOLD
     }
     GameKind.SOULSILVER -> if (sacredGold) GuideId.SACRED_GOLD.takeIf { SacredGold.data?.guide != null } else GuideId.SOULSILVER
@@ -358,6 +360,7 @@ private fun wholeGuide(id: GuideId?): GameGuide? = when (id) {
     GuideId.WHITE2 -> GUIDE_WHITE2
     GuideId.SACRED_GOLD -> SacredGold.data?.guide?.let { cartGameGuide(it) { c -> sacredGoldGuide(c) } }
     GuideId.BLACK2_HACK -> Gen5Hack.data?.guide?.let { cartGameGuide(it) { c -> black2HackGuide(c) } }
+    GuideId.HEARTFELT_GOLD -> HeartfeltGold.data?.guide?.let { cartGameGuide(it) { c -> sacredGoldGuide(c) } }
     GuideId.YELLOW -> GUIDE_YELLOW
     GuideId.RED -> GUIDE_RED
     GuideId.BLUE -> GUIDE_BLUE

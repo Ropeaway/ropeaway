@@ -604,7 +604,30 @@ object NdsArt {
                 if (e != null && e.size >= 2) rates += listOf(map, u8(e, 0), u8(e, 1))
             }
         }
-        HeartfeltGold.Data(types, moves, categories, chart, rates.toIntArray())
+        val guide = runCatching { heartfeltGuide(f, header) }.getOrNull()
+        HeartfeltGold.Data(types, moves, categories, chart, rates.toIntArray(), guide)
+    }
+
+    /** HeartFelt Gold's GUIDE ([HgCartGuide]), as the desktop's ds_read_heartfelt reads it: its map headers at
+     * [HeartfeltGold.MAP_HEADERS_OFFSET], `/a/0/3/7`'s sets, its trainers in hg-engine's format ([HgCartGuide.engineTeam])
+     * at retail's boss ids, and `/a/0/3/4`'s evolutions (9 a species, to [HeartfeltGold.LAST_SPECIES]). No items: the
+     * desktop reads none for it. Each part that fails only costs itself. */
+    private fun heartfeltGuide(f: RandomAccessFile, header: ByteArray): CartGuide? {
+        val size = HgCartGuide.MAP_HEADERS * 24
+        if (HeartfeltGold.MAP_HEADERS_OFFSET + size > f.length()) return null
+        val headers = f.read(HeartfeltGold.MAP_HEADERS_OFFSET, size)
+        val sets = Narc(file(f, header, "/a/0/3/7") ?: return null)
+        val wild = HgCartGuide.wildRows(headers, 0, List(sets.size) { sets.member(it) ?: ByteArray(0) })
+        val bosses = runCatching {
+            val trdata = Narc(file(f, header, "/a/0/5/5")!!)
+            val trpoke = Narc(file(f, header, "/a/0/5/6")!!)
+            HgCartGuide.bossRows(hgBossKeys, trdata::member, trpoke::member, HgCartGuide::engineTeam)
+        }.getOrDefault(emptyList())
+        val evolutions = runCatching {
+            val evo = Narc(file(f, header, "/a/0/3/4")!!)
+            HgCartGuide.evolutions(HeartfeltGold.LAST_SPECIES, 9, evolution = evo::member)
+        }.getOrDefault(emptyList())
+        return CartGuide(wild, bosses, emptyList(), evolutions) { hgHeaderPlaces[it] }
     }
 
     /**

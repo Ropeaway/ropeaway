@@ -84,7 +84,7 @@ class HeartfeltGoldTest {
     }
 
     /** Two species (one past 493), two moves, a chart with Fairy's rows, map 5's encounter bank 1 (walking 30, surfing 10). */
-    private fun cart(): File {
+    private fun cart(extra: Map<String, ByteArray> = emptyMap()): File {
         val personal = List(800) { id -> ByteArray(44).also { if (id == 1) { it[6] = 12; it[7] = 3 }; if (id == 700) { it[6] = 9; it[7] = 9 } } }
         val moves = List(40) { id ->
             ByteArray(16).also {
@@ -104,7 +104,53 @@ class HeartfeltGoldTest {
             "/a/0/0/2" to NdsTestCart.narc(personal),
             "/a/0/1/1" to NdsTestCart.narc(moves),
             "/a/0/3/7" to NdsTestCart.narc(sets),
-        ), overlays = overlays).write(dir, "heartfelt.nds")
+        ) + extra, overlays = overlays).write(dir, "heartfelt.nds")
+    }
+
+    private fun ByteArray.u16(at: Int, v: Int) { this[at] = v.toByte(); this[at + 1] = (v shr 8).toByte() }
+
+    @Test
+    fun `a team in hg-engine's format - the mon's size the party's over the count, species past 1023`() {
+        // Type 3 (moves and items) with a further bit: 0x13; 2 mons of 22 bytes (the count's top bit set, a flag).
+        val p = ByteArray(44).also { d ->
+            d.u16(2, 15); d.u16(4, 1100); d.u16(6, 80); d.u16(8, 33); d.u16(10, 34)
+            d.u16(22 + 2, 17); d.u16(22 + 4, 700 or (1 shl 11)); d.u16(22 + 6, 0)
+        }
+        assertEquals(listOf("15 1100 80 33,34", "17 700 0 "), HgCartGuide.engineTeam(byteArrayOf(0x13, 0, 0, 0x82.toByte()), p))
+        assertEquals(emptyList<String>(), HgCartGuide.engineTeam(byteArrayOf(0, 0, 0, 3), ByteArray(20)))   // 20 isn't 3 mons
+        assertEquals(emptyList<String>(), HgCartGuide.engineTeam(byteArrayOf(0, 0, 0, 0), ByteArray(0)))
+    }
+
+    @Test
+    fun `the GUIDE - map 5's set, the bosses' own teams, evolutions past 493, HEARTFELT_GOLD once read`() {
+        val trainers = 1000
+        val rom = cart(mapOf(
+            "/a/0/5/5" to NdsTestCart.narc(List(trainers) { byteArrayOf(0, 0, 0, 1) }),
+            "/a/0/5/6" to NdsTestCart.narc(List(trainers) { id -> ByteArray(8).also { it.u16(2, 10 + id % 50); it.u16(4, 700) } }),
+            "/a/0/3/4" to NdsTestCart.narc(List(800) { id -> ByteArray(54).also { if (id == 1) { it.u16(0, 4); it.u16(2, 16); it.u16(4, 700) } } }),
+        ))
+        val data = NdsArt.readHeartfelt(rom)!!
+        val guide = data.guide!!
+        assertEquals("M|5|1", guide.wild.first())
+        assertEquals(hgBossKeys.size, guide.bosses.size)
+        assertEquals(emptyList<CartItem>(), guide.items)
+        assertEquals(listOf(EvoLink(1, 700, listOf(EvoReq.Level(16)))), guide.evolutions)
+        try {
+            activeGame = GameKind.HEARTGOLD
+            heartfeltGold = true
+            assertNull(guideId(GameKind.HEARTGOLD, null))                            // not read yet
+            HeartfeltGold.data = data
+            assertEquals(GuideId.HEARTFELT_GOLD, guideId(GameKind.HEARTGOLD, null))
+            val g = gameGuide(GuideId.HEARTFELT_GOLD)!!
+            assertEquals(listOf(TrainerMon(700, 30, 0, emptyList())), g.world!!.party(20, null))
+            assertTrue(g.pages.isEmpty())                                             // no items, so no WHERE IS
+            heartfeltGold = false
+            assertEquals(GuideId.HEARTGOLD, guideId(GameKind.HEARTGOLD, null))
+        } finally {
+            heartfeltGold = false
+            HeartfeltGold.data = null
+            activeGame = GameKind.FIRERED
+        }
     }
 
     @Test

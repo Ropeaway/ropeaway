@@ -43,6 +43,7 @@ data class CartItem(val map: Int, val item: Int, val flag: Int, val qty: Int, va
 /** The running hack's [CartGuide], if it has one read: the GUIDE tab is rebuilt when it lands. */
 fun runningCartGuide(): CartGuide? = when {
     sacredGold -> SacredGold.data?.guide
+    heartfeltGold && activeGame == GameKind.HEARTGOLD -> HeartfeltGold.data?.guide
     gen5Hack && activeGame.isGen5 -> Gen5Hack.data?.guide
     else -> null
 }
@@ -92,8 +93,8 @@ internal fun cartWhereIs(c: CartGuide, isMachine: (Int) -> Boolean, placeName: (
     return if (sections.isEmpty()) null else GuidePage(tk("WHERE IS"), sections)
 }
 
-/** Reading a HeartGold / SoulSilver-format cart's guide data (Sacred Gold, Storm Silver). Each part works on bytes
- * NdsArt has already taken out of the cart. */
+/** Reading a HeartGold / SoulSilver-format cart's guide data (Sacred Gold, Storm Silver, HeartFelt Gold). Each part works
+ * on bytes NdsArt has already taken out of the cart. */
 internal object HgCartGuide {
     const val MAP_HEADERS = 540
     private const val HEADER_SIZE = 24
@@ -171,12 +172,31 @@ internal object HgCartGuide {
      * Gen 4's format (trdata's type byte: bit 0 four moves, bit 1 a held item; its count at 3; a mon { u8, u8, u16 level,
      * u16 species (10 bits), [u16 item], [u16 moves x4], u16 }). A trainer the cart doesn't have, or with no team, is left
      * out. */
-    fun bossRows(bosses: List<Pair<String, Int>>, trdata: (Int) -> ByteArray?, trpoke: (Int) -> ByteArray?): List<String> =
+    fun bossRows(bosses: List<Pair<String, Int>>, trdata: (Int) -> ByteArray?, trpoke: (Int) -> ByteArray?,
+                 team: (ByteArray, ByteArray) -> List<String> = ::team): List<String> =
         bosses.mapNotNull { (key, id) ->
             val t = trdata(id) ?: return@mapNotNull null
             val p = trpoke(id) ?: return@mapNotNull null
             team(t, p).takeIf { it.isNotEmpty() }?.let { "$key|$id|${it.joinToString(";")}" }
         }
+
+    /** A team in hg-engine's format (HeartFelt Gold, as the desktop's cart_team reads it): the count's top bit is a flag
+     * and the type's further bits add fields after the moves, so a mon's size is the party's over the count; the level a
+     * u16 at 2, the species at 4 (11 bits: species run past 1023), then the item and moves as Gen 4's. */
+    internal fun engineTeam(t: ByteArray, p: ByteArray): List<String> {
+        if (t.size < 4) return emptyList()
+        val count = minOf(u8(t, 3) and 0x7F, 6)
+        if (count == 0 || p.size % count != 0) return emptyList()
+        val size = p.size / count
+        val type = u8(t, 0)
+        return (0 until count).map { i ->
+            val b = i * size
+            var at = b + 6
+            val item = if (type and 2 != 0) u16(p, at).also { at += 2 } else 0
+            val moves = if (type and 1 != 0) (0 until 4).map { u16(p, at + 2 * it) }.filter { it != 0 } else emptyList()
+            "${u16(p, b + 2)} ${u16(p, b + 4) and 0x7FF} $item ${moves.joinToString(",")}"
+        }
+    }
 
     internal fun team(t: ByteArray, p: ByteArray): List<String> {
         if (t.size < 4) return emptyList()
