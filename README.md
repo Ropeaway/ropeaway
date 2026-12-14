@@ -123,7 +123,7 @@ Support is for the exact version listed (a ROM hack's build is told apart by its
 | Main series, 3DS (X to Ultra Moon) | ◐ party and bag (Linux untested) | ❌ |
 | Mystery Dungeon | ✅ Red Rescue Team, Explorers; ▶ the two 3DS games | ✅ Red Rescue Team; ▶ Explorers |
 | GBA ROM hacks (80 builds) | 31 ✅, 49 ◐ | 43 ✅ / ◐ (PokeDaisy's list); ▶ the 37 Ropeaway added |
-| DS ROM hacks (8) | 5 ✅, 3 ◐ | ◐ Renegade Platinum, Origin HeartGold; ▶ the rest |
+| DS ROM hacks (8) | 5 ✅, 3 ◐ | ◐ Renegade Platinum, Origin HeartGold, Sacred Gold / Storm Silver; ▶ the rest |
 | RPG Maker fan games | ◐ 17 tested games; ▶ Phoenix Rising | Beta: they play, not checked game by game |
 | Switch | ❌ | ❌ |
 
@@ -303,7 +303,7 @@ The 37 rows marked ▶ on Android were added in Ropeaway and aren't in the Andro
 
 | Game | Version | Windows / Linux | Android | Checked on desktop |
 | --- | --- | --- | :-: | --- |
-| Sacred Gold / Storm Silver | 1.05 (+ Sacred Gold Classic) | ✅ FULL: names, types, moves and GUIDE from the cart | ▶ play only | Not yet |
+| Sacred Gold / Storm Silver | 1.05 (+ Sacred Gold Classic) | ✅ FULL: names, types, moves and GUIDE from the cart | ◐ names, types, moves from the cart; no GUIDE | Not yet |
 | Blaze Black / Volt White | Drayano's releases (IRBO / IRAO rev 0) | ◐ PARTLY: types and moves from the cart; no GUIDE | ▶ play only | Run on copy |
 | Blaze Black 2 / Volt White 2 Redux | 1.4.1 (+ Classic, EVless) | ✅ FULL: names, types, moves, Fairy's chart and GUIDE from the cart | ▶ play only | Not yet |
 | Moon Black 2 | the build in circulation | ✅ FULL: names, types, moves, evolutions and GUIDE from the cart | ▶ play only | Not yet |
@@ -1042,7 +1042,8 @@ Every change, one line each (a pull request that changes what the fork adds upda
   its own, a European multi-language cart (Mystery Dungeon: Explorers) in `LANGUAGE`'s (`linux/dsperate/ds_language.h`).
 - **Sacred Gold and Storm Silver on the desktop**: Drayano's 1.05 builds are told apart from HeartGold and SoulSilver by
   their cart's layout and read their names, types and moves from the cart, as PokeDaisy 1.7.0 does. No `GUIDE`: their
-  wild creatures and trainers are their own.
+  wild creatures and trainers are their own. The Android app does the same (PokeDaisy 1.7.1's SacredGold.kt): their types,
+  moves, move kinds and wild encounter rates from the cart, their titles on the game list, and no retail `GUIDE`.
 - **Blaze Black 2 and Volt White 2 Redux on the desktop**: told apart from Black 2 and White 2 by their cart, they read
   their names, types, moves and type chart (Fairy included) from the cart, as PokeDaisy 1.7.0 does. No `GUIDE`.
 - **Moon Black 2 on the desktop**: told apart from Black 2 by its cart's layout, it reads its own names (the newer
