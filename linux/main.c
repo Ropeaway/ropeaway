@@ -5866,12 +5866,17 @@ static void pc_played_write(const char *path, long seconds) {
 /* The companion's asks of the game (pc_companion.rb reads them): fast forward, instant text, zoom, and the size its
  * window has in PokeDaisy (put back at once when the game's zoom resizes it). */
 static int pcWindowW, pcWindowH;
+/* THE BOOK on ask: counted up each time the GAME MENU opens, so the companion writes book.json then (and otherwise
+ * only every BOOK_EVERY seconds: reading a big game's bag and dex every 3 s stalled Fire Ash ~100 ms each time). */
+static int pcBookAsk;
 static void pc_commands(const char *path, int ff, bool instant, int zoom) {
   char tmp[1310], text[200];
   snprintf(tmp, sizeof tmp, "%s.tmp", path);
-  int n = snprintf(text, sizeof text, "ff=%d\ninstant_text=%d\nzoom=%d\nwindow=%dx%d\nwide=%d\nshape=%dx%d\n", ff,
+  int n = snprintf(text, sizeof text,
+                   "ff=%d\ninstant_text=%d\nzoom=%d\nwindow=%dx%d\nwide=%d\nshape=%dx%d\nbook=%d\n", ff,
                    instant ? 1 : 0, zoom, pcWindowW, pcWindowH, pcWide ? 1 : 0,
-                   pcWide ? (pcFullW ? pcFullW : pcWindowW) : 0, pcWide ? (pcFullW ? pcFullH : pcWindowH) : 0);
+                   pcWide ? (pcFullW ? pcFullW : pcWindowW) : 0, pcWide ? (pcFullW ? pcFullH : pcWindowH) : 0,
+                   pcBookAsk);
   FILE *f = fopen(tmp, "wb");
   if (!f)
     return;
@@ -6330,6 +6335,10 @@ static void pc_play(const char *path) {
       pc_keys_send(NULL);
       if (fedMask && pc_pad_feed(padPath, 0))
         fedMask = 0;
+      // THE BOOK fresh for BAG, DEX and GUIDE: asked before the game loses the screen (a game that stops while it's
+      // behind still answers, as the companion reads its asks every quarter second).
+      pcBookAsk++;
+      pc_commands(cmdPath, ff, instant, zoom);
       pc_show(false);
       pc_focus_self();
       // BAG, DEX and GUIDE (the companion's book) open a page each and come back to this menu.
