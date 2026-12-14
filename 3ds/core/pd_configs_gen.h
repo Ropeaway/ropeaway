@@ -8615,6 +8615,7 @@ static const struct pd_config PD_CONFIG_ANIME_VERSION = {
     .extraStarFlag = 0,
     .museumWinnersOff = 0,
     .frontierBpOff = 0,
+    .battleTowerOff = 0,
     .inBattleOff = 0x439,
     .battlerControllerFuncs = 0x030048F8,
     .handleInputChooseAction = 0x08E78011,
