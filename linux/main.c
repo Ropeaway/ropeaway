@@ -5866,12 +5866,17 @@ static void pc_played_write(const char *path, long seconds) {
 /* The companion's asks of the game (pc_companion.rb reads them): fast forward, instant text, zoom, and the size its
  * window has in PokeDaisy (put back at once when the game's zoom resizes it). */
 static int pcWindowW, pcWindowH;
+/* THE BOOK on ask: counted up each time the GAME MENU opens, so the companion writes book.json then (and otherwise
+ * only every BOOK_EVERY seconds: reading a big game's bag and dex every 3 s stalled Fire Ash ~100 ms each time). */
+static int pcBookAsk;
 static void pc_commands(const char *path, int ff, bool instant, int zoom) {
   char tmp[1310], text[200];
   snprintf(tmp, sizeof tmp, "%s.tmp", path);
-  int n = snprintf(text, sizeof text, "ff=%d\ninstant_text=%d\nzoom=%d\nwindow=%dx%d\nwide=%d\nshape=%dx%d\n", ff,
+  int n = snprintf(text, sizeof text,
+                   "ff=%d\ninstant_text=%d\nzoom=%d\nwindow=%dx%d\nwide=%d\nshape=%dx%d\nbook=%d\n", ff,
                    instant ? 1 : 0, zoom, pcWindowW, pcWindowH, pcWide ? 1 : 0,
-                   pcWide ? (pcFullW ? pcFullW : pcWindowW) : 0, pcWide ? (pcFullW ? pcFullH : pcWindowH) : 0);
+                   pcWide ? (pcFullW ? pcFullW : pcWindowW) : 0, pcWide ? (pcFullW ? pcFullH : pcWindowH) : 0,
+                   pcBookAsk);
   FILE *f = fopen(tmp, "wb");
   if (!f)
     return;
@@ -6118,7 +6123,7 @@ static void pc_play(const char *path) {
   pcFullW = pcFullH = 0;
   if (info.companion && st.companionView == POCKET_VIEW_FULL_SCREEN) {
     pcWide = true;
-    pcFullW = ow & ~1, pcFullH = oh;
+    pcFullW = ow & ~1, pcFullH = oh > 1 ? oh - 1 : oh;
   }
   struct pc_layout lay;
   pc_pick_layout(ow, oh, baseW, baseH, room, false, &lay);
@@ -6330,6 +6335,10 @@ static void pc_play(const char *path) {
       pc_keys_send(NULL);
       if (fedMask && pc_pad_feed(padPath, 0))
         fedMask = 0;
+      // THE BOOK fresh for BAG, DEX and GUIDE: asked before the game loses the screen (a game that stops while it's
+      // behind still answers, as the companion reads its asks every quarter second).
+      pcBookAsk++;
+      pc_commands(cmdPath, ff, instant, zoom);
       pc_show(false);
       pc_focus_self();
       // BAG, DEX and GUIDE (the companion's book) open a page each and come back to this menu.
@@ -6426,7 +6435,7 @@ static void pc_play(const char *path) {
           if (SDL_GetRendererOutputSize(renderer, &rw, &rh) < 0)
             rw = ow, rh = oh;
           if (pcFullW)
-            pcFullW = ow & ~1, pcFullH = oh;
+            pcFullW = ow & ~1, pcFullH = oh > 1 ? oh - 1 : oh;
           pc_pick_layout(ow, oh, baseW, baseH, room, state.wideShown, &lay);
           gw = lay.w, gh = lay.h, gx = lay.x, gy = lay.y;
           pcWindowW = gw, pcWindowH = gh;
@@ -6579,7 +6588,17 @@ static void pc_play(const char *path) {
       wingsDirty = true; // a hotkey, the GAME MENU or a button (the bar's hints, the menu just closed)
       lastZoom = zoom, lastFf = ff, lastInstant = instant, lastWide = pcWide;
     }
-    bool paint = capture || wingsDirty || now - wingsDrawn >= PC_WINGS_MS;
+    // FULL SCREEN on the map: the game's window covers PokeDaisy's, so nothing here is seen. Painting on behind it
+    // (every PC_WINGS_MS, and at each companion news) stalled the game for 1 to 2.5 s about once a second on the
+    // OneXPlayer (Indigo fell from 50 to 6 frames a second, the map flashing black between): only the frame that
+    // clears the room is drawn.
+    bool covered = !capture && pcFullW && gx <= 0 && gy <= 0 && gw >= ow - 1 && gh >= oh - 2;
+    static bool coverCleared;
+    if (!covered)
+      coverCleared = false;
+    bool paint = covered ? !coverCleared : capture || wingsDirty || now - wingsDrawn >= PC_WINGS_MS;
+    if (covered && paint)
+      coverCleared = true;
     if (paint) {
       wingsDirty = false;
       wingsDrawn = now;
