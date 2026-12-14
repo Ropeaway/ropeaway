@@ -1215,9 +1215,14 @@ Every change, one line each (a pull request that changes what the fork adds upda
 - **Ropeaway's looks on Android**: `THEME` offers `STICKER`, `HANDHELD` and `NIGHT TRAIL` (the desktop's looks, with the
   same colours and bundled fonts), first time setup opens with `PICK A LOOK`, and with one of them the library opens on
   the same `HOME` as the desktop: the card with tags, game info, three save slots and `Play` / `Edit save` / `Box art` /
-  `Back up`, over `Keep playing`, `Hard runs` and `All games` shelves. The game info is the same file on both apps.
+  `Back up`, over `Keep playing`, `Favorites` and one shelf a group, each ending in `Show all`. The game info is the same file on both apps.
   A row of category pills (`All`, each console, `Hacks`, `Favorites`...) sits over the shelves on both apps, as in
   `Grid` and `List`: pick one and the shelves show only that category (the desktop calls the PC fan games `RPG`).
+- **Sort and group** on both apps: a `View` switch (`Shelves`, `Grid`, `List`) at the top of `HOME`, with `Sort`
+  (`Name`, `Recently played`, `Platform`, `Play order`, `Difficulty`, `Date added`, either way round), `Group`
+  (`Platform`, `Type`, `Region`, `Status`, with headers that stay on top and fold away) and `Filter` (only games with
+  the picked tags), kept per view. Each shelf's `Show all` opens its games in `Grid` or `List`. Android lists real
+  Pokemon carts the companion can't read yet, tagged `Play only` (PokeDaisy left them out).
   The app opens with the desktop's launch splash (the logo inside a rope ring that draws itself; a tap or key skips it,
   and with Android's animations off it shows the finished picture for a moment).
   In a game, holding BACK (it left the game at once) opens the desktop's side sheet game menu in the look: `Resume`,

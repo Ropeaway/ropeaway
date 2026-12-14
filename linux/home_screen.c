@@ -22,36 +22,148 @@ const struct home_hit *home_hit_at(const struct home_model *m, float x, float y)
   return NULL;
 }
 
+int home_items(const struct home_model *m, int *out, int max) {
+  int n = 0, total = m->order ? m->orderCount : m->gameCount;
+  if (!m->sectionCount) {
+    for (int i = 0; i < total && n < max; i++)
+      out[n++] = i;
+    return n;
+  }
+  for (int s = 0; s < m->sectionCount; s++) {
+    const struct home_section *sec = &m->sections[s];
+    if (n < max)
+      out[n++] = -1 - s;
+    if (sec->collapsed)
+      continue;
+    for (int i = sec->first; i < sec->first + sec->count && i < total && n < max; i++)
+      out[n++] = i;
+  }
+  return n;
+}
+
+static int place_game(const struct home_model *m, int place) {
+  int total = m->order ? m->orderCount : m->gameCount;
+  if (place < 0 || place >= total)
+    return -1;
+  return m->order ? m->order[place] : place;
+}
+
+int home_item_game(const struct home_model *m, int item) {
+  static int items[HOME_ITEMS];
+  int n = home_items(m, items, HOME_ITEMS);
+  return item >= 0 && item < n ? place_game(m, items[item]) : -1;
+}
+
+int home_item_of_game(const struct home_model *m, int game) {
+  static int items[HOME_ITEMS];
+  int n = home_items(m, items, HOME_ITEMS), total = m->order ? m->orderCount : m->gameCount;
+  for (int i = 0; i < n; i++)
+    if (items[i] >= 0 && place_game(m, items[i]) == game)
+      return i;
+  for (int p = 0; p < total; p++) // in a folded group: its header
+    if (place_game(m, p) == game)
+      for (int s = 0; s < m->sectionCount; s++)
+        if (p >= m->sections[s].first && p < m->sections[s].first + m->sections[s].count)
+          for (int i = 0; i < n; i++)
+            if (items[i] == -1 - s)
+              return i;
+  return -1;
+}
+
+int home_focused_section(const struct home_model *m) {
+  static int items[HOME_ITEMS];
+  if (m->view == HOME_VIEW_SHELVES || !m->sectionCount)
+    return -1;
+  int n = home_items(m, items, HOME_ITEMS);
+  return m->pick >= 0 && m->pick < n && items[m->pick] < 0 ? -1 - items[m->pick] : -1;
+}
+
 int home_focused_game(const struct home_model *m) {
   if (m->view != HOME_VIEW_SHELVES)
-    return m->pick >= 0 && m->pick < m->gameCount ? m->pick : -1;
+    return home_item_game(m, m->pick);
   if (m->shelf < 0 || m->shelf >= m->shelfCount)
     return -1;
   const struct home_shelf *s = &m->shelves[m->shelf];
   return m->index >= 0 && m->index < s->count ? s->games[m->index] : -1;
 }
 
+/* GRID / LIST's rows for COLS covers a row: a header alone, then its games COLS at a time. ROW0[r] is a row's first
+ * item, ROWN[r] how many; returns the rows. */
+static int item_rows(const struct home_model *m, int cols, int *row0, int *rown, int max) {
+  static int items[HOME_ITEMS];
+  int n = home_items(m, items, HOME_ITEMS), rows = 0;
+  if (cols < 1)
+    cols = 1;
+  for (int i = 0; i < n && rows < max;) {
+    row0[rows] = i;
+    int k = 1;
+    if (items[i] >= 0)
+      while (k < cols && i + k < n && items[i + k] >= 0)
+        k++;
+    rown[rows++] = k;
+    i += k;
+  }
+  return rows;
+}
+
 bool home_move(struct home_model *m, int dx, int dy) {
+  if (m->focus == HOME_FOCUS_CONTROLS) { // the view switch, Sort, Group and Filter
+    if (dx) {
+      int c = m->control + dx;
+      if (c < 0 || c >= HOME_CONTROLS)
+        return false;
+      m->control = c;
+      return true;
+    }
+    if (dy > 0) {
+      if (m->view == HOME_VIEW_SHELVES && m->hero >= 0)
+        m->focus = m->slotsShown ? HOME_FOCUS_SLOTS : HOME_FOCUS_BAR, m->slot = m->activeSlot, m->bar = HOME_BAR_PLAY;
+      else if (m->view == HOME_VIEW_SHELVES && !m->shelfCount)
+        return false;
+      else
+        m->focus = HOME_FOCUS_SHELF;
+      return true;
+    }
+    return false;
+  }
   if (m->view != HOME_VIEW_SHELVES && m->focus == HOME_FOCUS_SHELF) {
-    if (!m->gameCount)
-      return false;
+    static int row0[HOME_ITEMS], rown[HOME_ITEMS];
+    int cols = m->view == HOME_VIEW_GRID && m->columns > 0 ? m->columns : 1;
+    int rows = item_rows(m, cols, row0, rown, HOME_ITEMS);
+    if (!rows) {
+      if (dy < 0)
+        m->focus = HOME_FOCUS_CONTROLS, m->control = m->view;
+      return dy < 0;
+    }
+    int r = 0;
+    while (r + 1 < rows && row0[r + 1] <= m->pick)
+      r++;
     if (m->view == HOME_VIEW_LIST && dx > 0) { // right of the list: the Play bar beside it
       if (m->hero < 0)
         return false;
       m->focus = HOME_FOCUS_BAR, m->bar = HOME_BAR_PLAY;
       return true;
     }
-    int step = m->view == HOME_VIEW_GRID ? dx + dy * (m->columns > 0 ? m->columns : 1) : dy;
-    int p = m->pick + step;
-    if (!step || p < 0 || p >= m->gameCount) {
-      if (m->view == HOME_VIEW_GRID && dy > 0 && step && m->pick / m->columns < (m->gameCount - 1) / m->columns) {
-        m->pick = m->gameCount - 1; // down onto a short last row
+    if (dx) {
+      int p = m->pick + dx;
+      if (m->view != HOME_VIEW_GRID || p < 0 || p >= row0[rows - 1] + rown[rows - 1])
+        return false;
+      m->pick = p;
+      return true;
+    }
+    if (dy) {
+      int nr = r + dy;
+      if (nr < 0) { // up from the top: the controls
+        m->focus = HOME_FOCUS_CONTROLS, m->control = m->view;
         return true;
       }
-      return false;
+      if (nr >= rows)
+        return false;
+      int col = m->pick - row0[r];
+      m->pick = row0[nr] + (col < rown[nr] ? col : rown[nr] - 1);
+      return true;
     }
-    m->pick = p;
-    return true;
+    return false;
   }
   if (m->view == HOME_VIEW_LIST && m->focus == HOME_FOCUS_BAR && dx < 0 && m->bar == 0) {
     m->focus = HOME_FOCUS_SHELF; // left of Play: the list again
@@ -61,7 +173,8 @@ bool home_move(struct home_model *m, int dx, int dy) {
     if (!m->shelfCount)
       return false;
     if (dx) {
-      int n = m->shelves[m->shelf].count, i = m->index + dx;
+      const struct home_shelf *sh = &m->shelves[m->shelf];
+      int n = sh->count + (sh->showAll > 0 ? 1 : 0), i = m->index + dx; // the last: Show all
       if (i < 0 || i >= n)
         return false;
       m->index = i;
@@ -72,9 +185,11 @@ bool home_move(struct home_model *m, int dx, int dy) {
         return false;
       m->shelf++;
     } else if (dy < 0) {
-      if (m->shelf == 0) { // up from the first shelf: the hero's Play bar
-        if (m->hero < 0)
-          return false;
+      if (m->shelf == 0) { // up from the first shelf: the hero's Play bar (the controls when there's no hero)
+        if (m->hero < 0) {
+          m->focus = HOME_FOCUS_CONTROLS, m->control = m->view;
+          return true;
+        }
         m->focus = HOME_FOCUS_BAR;
         m->bar = HOME_BAR_PLAY;
         return true;
@@ -105,6 +220,10 @@ bool home_move(struct home_model *m, int dx, int dy) {
       m->slot = m->activeSlot;
       return true;
     }
+    if (dy < 0) {
+      m->focus = HOME_FOCUS_CONTROLS, m->control = m->view;
+      return true;
+    }
     return false;
   }
   // HOME_FOCUS_SLOTS
@@ -119,16 +238,28 @@ bool home_move(struct home_model *m, int dx, int dy) {
     m->focus = HOME_FOCUS_BAR;
     return true;
   }
+  if (dy < 0) {
+    m->focus = HOME_FOCUS_CONTROLS, m->control = m->view;
+    return true;
+  }
   return false;
 }
 
 /* ---------- pieces ---------- */
+
+static float pill(struct ukit *u, const struct uk_look *l, float em, float x, float y, float h, const char *label,
+                  bool on, bool focused, uint32_t bg, bool draw);
+
+static float maxf1(float em) { return em * 0.06f < 1 ? 1 : em * 0.06f; }
 
 static uint32_t mix(uint32_t a, uint32_t b, float t) {
   int r = (int)((a >> 16 & 255) * (1 - t) + (b >> 16 & 255) * t), g = (int)((a >> 8 & 255) * (1 - t) + (b >> 8 & 255) * t),
       bl = (int)((a & 255) * (1 - t) + (b & 255) * t);
   return (uint32_t)(r << 16 | g << 8 | bl);
 }
+
+/* An unlit pill's fill: the card, or on HANDHELD's panel (the card's own colour) a shade off it. */
+static uint32_t off_fill(const struct uk_look *l) { return l->panel ? mix(l->panel, l->ink, 0.14f) : l->card; }
 
 static void page(SDL_Renderer *r, const struct uk_look *l, int ow, int oh) {
   SDL_Color a = {(Uint8)(l->page >> 16), (Uint8)(l->page >> 8), (Uint8)l->page, 255},
@@ -241,6 +372,9 @@ static float tags_row(struct ukit *u, const struct uk_look *l, float em, float x
 
 /* ---------- the screen ---------- */
 
+/* The top bar's free stretch between the name and Search (the controls go there when they fit). */
+static float barFree0, barFree1;
+
 static float top_bar(struct ukit *u, const struct uk_look *l, float em, int ow, struct home_model *m) {
   SDL_Renderer *r = uk_renderer(u);
   { // MENU SCALE can make the bar wider than the window: then the bar alone is drawn smaller, to fit
@@ -265,10 +399,10 @@ static float top_bar(struct ukit *u, const struct uk_look *l, float em, int ow, 
   }
   float px = 1.2f * em;
   x += uk_text(u, l->face, true, px, x, (h - px * 1.15f) / 2, l->onBar, "Ropeaway", 0);
-  // The view switch: Shelves / Grid / List, then search and settings.
-  static const char *const VIEWS[] = {"Shelves", "Grid", "List"};
+  barFree0 = x + 1.2f * em;
+  // Search and settings on the right (the view switch is in the controls under the bar).
   float bh = 1.75f * em, by = (h - bh) / 2;
-  float gx = ow - pad, gw = bh;
+  float gx = ow - pad;
   static const char *const GLYPH[] = {"Settings", "Search"};
   for (int i = 0; i < 2; i++) {
     float w = uk_button(u, l, em, 0, 0, bh, GLYPH[i], 0, 0, false, false);
@@ -277,29 +411,7 @@ static float top_bar(struct ukit *u, const struct uk_look *l, float em, int ow, 
     hit(m, gx, by, w, bh, i ? HOME_HIT_SEARCH : HOME_HIT_SETTINGS, 0, 0);
     gx -= 0.45f * em;
   }
-  (void)gw;
-  gx -= 0.8f * em;
-  float sw = 0;
-  for (int i = 0; i < 3; i++)
-    sw += uk_text_width(u, l->face, true, 0.85f * em, VIEWS[i]) + 1.8f * em;
-  float sx = gx - sw;
-  for (int i = 0; i < 3; i++) {
-    float w = uk_text_width(u, l->face, true, 0.85f * em, VIEWS[i]) + 1.8f * em;
-    bool on = m->view == i;
-    if (on) {
-      uint32_t fill = l->theme == APP_THEME_NIGHT ? l->accent : l->sel, text = l->theme == APP_THEME_NIGHT ? l->onAccent : l->onSel;
-      float rad = l->theme == APP_THEME_HANDHELD ? 0.3f * em : bh / 2;
-      if (l->theme == APP_THEME_STICKER)
-        uk_card(r, l, em, sx, by, w, bh, rad, fill, false);
-      else
-        uk_rrect(r, sx, by, w, bh, rad, fill, 255);
-      uk_text(u, l->face, true, 0.85f * em, sx + 0.9f * em, by + (bh - 0.85f * em * 1.15f) / 2, text, VIEWS[i], 0);
-    } else
-      uk_text_alpha(u, l->face, true, 0.85f * em, sx + 0.9f * em, by + (bh - 0.85f * em * 1.15f) / 2, l->onBar, 215,
-                    VIEWS[i], 0);
-    hit(m, sx, by, w, bh, HOME_HIT_VIEW, i, 0);
-    sx += w;
-  }
+  barFree1 = gx - 0.6f * em;
   return h;
 }
 
@@ -506,6 +618,11 @@ static void shelves(struct ukit *u, const struct uk_look *l, float em, float x, 
       continue;
     float tw = uk_text(u, l->face, true, headPx, x, sy, page_ink(l), sh->title, 0);
     uk_text(u, l->face, false, 0.75f * em, x + tw + 0.6f * em, sy + headPx * 0.3f, l->muted, sh->why, 0);
+    if (sh->showAll > 0) { // "Show all": the shelf's games in GRID or LIST
+      float bh = 1.45f * em, pw = pill(u, l, em, 0, 0, bh, "Show all", false, false, 0, false), bx = x + w - pw;
+      pill(u, l, em, bx, sy - 0.15f * em, bh, "Show all", false, false, l->panel ? l->panel : l->page, true);
+      hit(m, bx, sy - 0.15f * em, pw, bh, HOME_HIT_SHOWALL, s, 0);
+    }
     // The focused cover kept in view sideways.
     int first = (int)m->shelfScroll[s];
     if (m->focus == HOME_FOCUS_SHELF && m->shelf == s) {
@@ -518,9 +635,24 @@ static void shelves(struct ukit *u, const struct uk_look *l, float em, float x, 
     float ry = sy + headPx * 1.5f;
     if (ry + cw * 4 / 3 + 0.3f * em > bottom)
       continue;
-    for (int i = first; i < sh->count && i < first + perRow; i++) {
+    int tiles = sh->count + (sh->showAll > 0 ? 1 : 0);
+    for (int i = first; i < tiles && i < first + perRow; i++) {
       float cx = x + (i - first) * (cw + gap);
       bool f = m->focus == HOME_FOCUS_SHELF && m->shelf == s && m->index == i;
+      if (i == sh->count) { // the shelf's end: a Show all card
+        SDL_Renderer *r = uk_renderer(u);
+        float h = cw * 4 / 3, rad = l->radius * em * 0.6f;
+        if (f)
+          ring(r, l, em, cx, ry, cw, h, rad, l->panel ? l->panel : l->page);
+        uk_card(r, l, em, cx, ry, cw, h, rad, l->card, false);
+        float px = 1.0f * em;
+        uk_text_wrap(u, l->face, true, px, cx + 0.8f * em, ry + h / 2 - px * 1.2f, cw - 1.6f * em, px * 1.15f, 2, l->ink,
+                     "Show all");
+        uk_text_alpha(u, l->face, false, 0.75f * em, cx + 0.8f * em, ry + h / 2 + px * 0.3f, l->ink, 170, sh->why,
+                      cw - 1.6f * em);
+        hit(m, cx, ry, cw, h, HOME_HIT_SHOWALL, s, 0);
+        continue;
+      }
       struct home_game g = m->games[sh->games[i]];
       if (!g.art && m->art)
         g.art = m->art(sh->games[i]);
@@ -530,13 +662,226 @@ static void shelves(struct ukit *u, const struct uk_look *l, float em, float x, 
   }
 }
 
+/* ---------- the controls, group headers and the SORT AND GROUP sheet ---------- */
+
+static uint32_t on_fill(const struct uk_look *l) { return l->theme == APP_THEME_NIGHT ? l->accent : l->sel; }
+static uint32_t on_ink(const struct uk_look *l) { return l->theme == APP_THEME_NIGHT ? l->onAccent : l->onSel; }
+
+/* A pill: lit (ON), else a card; its focus ring when FOCUSED. Returns its width (only measured when DRAW is false). */
+static float pill(struct ukit *u, const struct uk_look *l, float em, float x, float y, float h, const char *label,
+                  bool on, bool focused, uint32_t bg, bool draw) {
+  float px = 0.82f * em, w = uk_text_width(u, l->face, true, px, label) + 1.6f * em;
+  if (!draw)
+    return w;
+  SDL_Renderer *r = uk_renderer(u);
+  float rad = l->theme == APP_THEME_HANDHELD ? 0.3f * em : h / 2;
+  if (focused)
+    ring(r, l, em, x, y, w, h, rad, bg);
+  uint32_t fill = on ? on_fill(l) : off_fill(l);
+  if (l->theme == APP_THEME_STICKER)
+    uk_card(r, l, em, x, y, w, h, rad, fill, false);
+  else
+    uk_rrect(r, x, y, w, h, rad, fill, 255);
+  uk_text(u, l->face, true, px, x + 0.8f * em, y + (h - px * 1.15f) / 2, on ? on_ink(l) : l->ink, label, 0);
+  return w;
+}
+
+/* A small triangle: pointing down (open) or right (folded). */
+static void chevron(SDL_Renderer *r, float x, float y, float s, bool open, uint32_t c) {
+  SDL_Color k = {(Uint8)(c >> 16), (Uint8)(c >> 8), (Uint8)c, 255};
+  SDL_Vertex v[3];
+  if (open) {
+    v[0] = (SDL_Vertex){{x, y + s * 0.2f}, k, {0, 0}};
+    v[1] = (SDL_Vertex){{x + s, y + s * 0.2f}, k, {0, 0}};
+    v[2] = (SDL_Vertex){{x + s / 2, y + s * 0.8f}, k, {0, 0}};
+  } else {
+    v[0] = (SDL_Vertex){{x + s * 0.2f, y}, k, {0, 0}};
+    v[1] = (SDL_Vertex){{x + s * 0.8f, y + s / 2}, k, {0, 0}};
+    v[2] = (SDL_Vertex){{x + s * 0.2f, y + s}, k, {0, 0}};
+  }
+  SDL_RenderGeometry(r, NULL, v, 3, NULL, 0);
+}
+
+/* The controls under the bar: "View" and the Shelves / Grid / List switch, then Sort, Group and Filter. Returns its
+ * height. */
+/* The Sort, Group and Filter pills' words; COMPACT: the short ones (Sort without its order, Group alone when none). */
+static void control_labels(const struct home_model *m, bool compact, const char **out) {
+  out[0] = compact && m->sortShort[0] ? m->sortShort : m->sortLabel[0] ? m->sortLabel : "Sort";
+  out[1] = m->groupLabel[0] ? m->groupLabel : "Group";
+  if (compact && !strcmp(out[1], "Group: None"))
+    out[1] = "Group";
+  out[2] = m->filterLabel[0] ? m->filterLabel : "Filter";
+}
+
+
+/* How wide the controls are (control_row's layout). */
+static float control_width(struct ukit *u, const struct uk_look *l, float em, const struct home_model *m, bool inBar,
+                           bool compact) {
+  static const char *const VIEWS[] = {"Shelves", "Grid", "List"};
+  float px = 0.82f * em, w = (inBar ? 0 : uk_text_width(u, l->face, false, 0.78f * em, "View") + 0.5f * em) + 0.3f * em +
+                                1.0f * em;
+  for (int i = 0; i < 3; i++)
+    w += uk_text_width(u, l->face, true, px, VIEWS[i]) + 1.6f * em;
+  const char *labels[3];
+  control_labels(m, compact, labels);
+  for (int i = 0; i < 3; i++)
+    w += uk_text_width(u, l->face, true, px, labels[i]) + 1.6f * em + 0.45f * em;
+  return w;
+}
+
+static float control_row(struct ukit *u, const struct uk_look *l, float em, float x, float y, float w,
+                         struct home_model *m, float *endX, bool inBar, bool compact) {
+  static const char *const VIEWS[] = {"Shelves", "Grid", "List"};
+  SDL_Renderer *r = uk_renderer(u);
+  float h = 1.75f * em, px = 0.82f * em, cx = x;
+  uint32_t ink = inBar ? l->onBar : page_ink(l), bg = inBar ? l->bar : l->panel ? l->panel : l->page;
+  bool focusRow = m->focus == HOME_FOCUS_CONTROLS;
+  if (!inBar) // in the bar the switch stands on its own
+    cx += uk_text_alpha(u, l->face, false, 0.78f * em, cx, y + (h - 0.78f * em * 1.15f) / 2, ink, 190, "View", 0) + 0.5f * em;
+  // The switch: one card, the view open lit inside it.
+  float segw[3], all = 0;
+  for (int i = 0; i < 3; i++)
+    all += segw[i] = uk_text_width(u, l->face, true, px, VIEWS[i]) + 1.6f * em;
+  float rad = l->theme == APP_THEME_HANDHELD ? 0.3f * em : h / 2;
+  if (l->theme == APP_THEME_STICKER)
+    uk_card(r, l, em, cx, y, all + 0.3f * em, h, rad, l->card, false);
+  else
+    uk_rrect(r, cx, y, all + 0.3f * em, h, rad, inBar ? l->card : off_fill(l), 255);
+  float sx = cx + 0.15f * em;
+  for (int i = 0; i < 3; i++) {
+    bool on = m->view == i, f = focusRow && m->control == i;
+    float sh = h - 0.3f * em, sy = y + 0.15f * em, srad = l->theme == APP_THEME_HANDHELD ? 0.25f * em : sh / 2;
+    if (f)
+      ring(r, l, em, sx, sy, segw[i], sh, srad, on ? l->card : l->card);
+    if (on || f)
+      uk_rrect(r, sx, sy, segw[i], sh, srad, on ? on_fill(l) : l->card, 255);
+    uk_text(u, l->face, true, px, sx + 0.8f * em, y + (h - px * 1.15f) / 2, on ? on_ink(l) : l->ink, VIEWS[i], 0);
+    hit(m, sx, y, segw[i], h, HOME_HIT_VIEW, i, 0);
+    sx += segw[i];
+  }
+  cx += all + 0.3f * em + 1.0f * em;
+  const char *labels[3];
+  control_labels(m, compact, labels);
+  for (int i = 0; i < 3; i++) {
+    float pw = pill(u, l, em, 0, 0, h, labels[i], false, false, bg, false);
+    if (cx + pw > x + w)
+      break;
+    bool lit = i == 2 ? m->filtered : i == 1 ? strcmp(labels[1], "Group: None") && strcmp(labels[1], "Group") : false;
+    pill(u, l, em, cx, y, h, labels[i], lit, focusRow && m->control == HOME_CONTROL_SORT + i, bg, true);
+    hit(m, cx, y, pw, h, HOME_HIT_CONTROL, HOME_CONTROL_SORT + i, 0);
+    cx += pw + 0.45f * em;
+  }
+  *endX = cx;
+  return h;
+}
+
+/* A group's header: the fold triangle, its title and how many games. Opaque, so it can stay pinned over the rows. */
+static void section_header(struct ukit *u, const struct uk_look *l, float em, float x, float y, float w, float hh,
+                           const struct home_model *m, int s, bool focused) {
+  SDL_Renderer *r = uk_renderer(u);
+  const struct home_section *sec = &m->sections[s];
+  uint32_t bg = l->panel ? l->panel : l->page, ink = page_ink(l);
+  uk_rrect(r, x - 0.3f * em, y, w + 0.6f * em, hh, 0, bg, 255);
+  float rad = l->theme == APP_THEME_HANDHELD ? 0.25f * em : 0.5f * em, by = y + 0.15f * em, bh = hh - 0.3f * em;
+  if (focused) {
+    ring(r, l, em, x, by, w, bh, rad, bg);
+    uk_rrect(r, x, by, w, bh, rad, mix(bg, l->accent, 0.18f), 255);
+  }
+  float px = 1.0f * em, ty = y + (hh - px * 1.15f) / 2;
+  chevron(r, x + 0.4f * em, y + (hh - 0.7f * em) / 2, 0.7f * em, !sec->collapsed, ink);
+  float tw = uk_text(u, l->face, true, px, x + 1.5f * em, ty, ink, sec->title, 0);
+  char n[32];
+  snprintf(n, sizeof n, sec->count == 1 ? "1 game" : "%d games", sec->count);
+  float nw = uk_text_alpha(u, l->face, false, 0.75f * em, x + 1.5f * em + tw + 0.6f * em, ty + px * 0.22f, ink, 170, n, 0);
+  float lx = x + 1.5f * em + tw + 0.6f * em + nw + 0.8f * em;
+  if (lx < x + w - 0.5f * em) // a hairline to the right edge
+    uk_rrect(r, lx, y + hh / 2, x + w - 0.5f * em - lx, maxf1(em), 0, ink, 45);
+  hit((struct home_model *)m, x, y, w, hh, HOME_HIT_SECTION, s, 0);
+}
+
+/* The SORT AND GROUP sheet: a card over the page, a row a choice (Sort by, Order, Group by, Only games tagged, Done). */
+static void sheet(struct ukit *u, const struct uk_look *l, float em, int ow, int oh, struct home_model *m) {
+  SDL_Renderer *r = uk_renderer(u);
+  uk_rrect(r, 0, 0, (float)ow, (float)oh, 0, 0x000000, 120);
+  hit(m, 0, 0, (float)ow, (float)oh, HOME_HIT_SCRIM, 0, 0);
+  float w = ow * 0.72f > 48 * em ? 48 * em : ow * 0.72f, pad = 1.3f * em, ch = 1.75f * em, gap = 0.45f * em;
+  if (w < ow - 2 * em && w < 26 * em)
+    w = ow - 2 * em;
+  float iw = w - 2 * pad;
+  // Measure: each row's title then its chips, wrapping.
+  float hgt = pad + 1.4f * em * 1.3f + 0.4f * em;
+  for (int i = 0; i < m->sheetRowCount; i++) {
+    const struct home_sheet_row *row = &m->sheet[i];
+    if (row->title)
+      hgt += 0.8f * em * 1.4f;
+    float cx = 0;
+    int lines = 1;
+    for (int c = 0; c < row->count; c++) {
+      float pw = pill(u, l, em, 0, 0, ch, row->chips[c], false, false, l->card, false);
+      if (cx > 0 && cx + pw > iw)
+        lines++, cx = 0;
+      cx += pw + gap;
+    }
+    hgt += lines * (ch + gap) + 0.5f * em;
+  }
+  hgt += pad - 0.5f * em;
+  if (hgt > oh - 2 * em)
+    hgt = oh - 2 * em;
+  float x = (ow - w) / 2, y = (oh - hgt) / 2;
+  uk_card(r, l, em, x, y, w, hgt, l->radius * em, l->card, true);
+  hit(m, x, y, w, hgt, HOME_HIT_SHEET, 0, 0);
+  float cy = y + pad;
+  uk_text(u, l->face, true, 1.4f * em, x + pad, cy, l->ink, "Sort and group", 0);
+  cy += 1.4f * em * 1.3f + 0.4f * em;
+  for (int i = 0; i < m->sheetRowCount; i++) {
+    const struct home_sheet_row *row = &m->sheet[i];
+    if (row->title) {
+      uk_text(u, l->face, true, 0.8f * em, x + pad, cy, l->muted, row->title, 0);
+      cy += 0.8f * em * 1.4f;
+    }
+    float cx = x + pad;
+    for (int c = 0; c < row->count; c++) {
+      float pw = pill(u, l, em, 0, 0, ch, row->chips[c], false, false, l->card, false);
+      if (cx > x + pad && cx + pw > x + pad + iw)
+        cx = x + pad, cy += ch + gap;
+      if (cy + ch <= y + hgt) {
+        bool f = m->sheetRow == i && m->sheetChip == c;
+        // Off chips on the card: the page's colour, so they show against it.
+        SDL_Renderer *rr = r;
+        float rad = l->theme == APP_THEME_HANDHELD ? 0.3f * em : ch / 2;
+        if (f)
+          ring(rr, l, em, cx, cy, pw, ch, rad, l->card);
+        if (row->on[c])
+          pill(u, l, em, cx, cy, ch, row->chips[c], true, false, l->card, true);
+        else {
+          uk_rrect(rr, cx, cy, pw, ch, rad, mix(l->card, l->ink, 0.08f), 255);
+          uk_text(u, l->face, true, 0.82f * em, cx + 0.8f * em, cy + (ch - 0.82f * em * 1.15f) / 2, l->ink, row->chips[c], 0);
+        }
+        hit(m, cx, cy, pw, ch, HOME_HIT_CHIP, i, c);
+      }
+      cx += pw + gap;
+    }
+    cy += ch + gap + 0.5f * em;
+  }
+}
+
 /* ---------- GRID and LIST ---------- */
 
 
 /* COLLECTIONS as pills: down a rail (TALL) or along a row. Returns the space it took (width or height). */
+/* The collections drawn already this frame, in the controls' row (when they fit there). */
+static bool tabsInline;
+
+static float tabs_width(struct ukit *u, const struct uk_look *l, float em, const struct home_model *m) {
+  float w = 0;
+  for (int i = 0; i < m->tabCount && m->tabs; i++)
+    w += uk_text_width(u, l->face, true, 0.78f * em, m->tabs[i]) + 1.6f * em + 0.3f * em;
+  return w;
+}
+
 static float tab_pills(struct ukit *u, const struct uk_look *l, float em, float x, float y, float w, bool tall,
                        struct home_model *m, bool small) {
-  if (m->tabCount < 2 || !m->tabs)
+  if (m->tabCount < 2 || !m->tabs || tabsInline)
     return 0;
   SDL_Renderer *r = uk_renderer(u);
   float h = (small ? 1.55f : 1.9f) * em, px = (small ? 0.78f : 0.85f) * em, cx = x, cy = y;
@@ -569,10 +914,66 @@ static float tab_pills(struct ukit *u, const struct uk_look *l, float em, float 
 
 static const char *kind_of(const struct home_game *g) { return g->tags[0] ? g->tags[0] : ""; }
 
+/* Which group an item is in (-1: none). */
+static int section_of(const struct home_model *m, int code) {
+  if (code < 0)
+    return -1 - code;
+  for (int s = 0; s < m->sectionCount; s++)
+    if (code >= m->sections[s].first && code < m->sections[s].first + m->sections[s].count)
+      return s;
+  return -1;
+}
+
+/* GRID and LIST's rows from FIRST down to BOTTOM: ROWH a row of games, HH a group's header. Under groups the
+ * header of the group at the top stays pinned there (drawn by the caller): the rows start under it. Keeps the
+ * focused row in view; returns the first row drawn and how many through *SHOWN. */
+static int rows_in_view(struct home_model *m, const int *row0, const int *items, int rows, float top,
+                        float bottom, float rowH, float hh, int *shown) {
+  int fr = 0;
+  while (fr + 1 < rows && row0[fr + 1] <= m->pick)
+    fr++;
+  if (m->first > rows - 1)
+    m->first = rows - 1;
+  if (m->first < 0)
+    m->first = 0;
+  if (fr < m->first)
+    m->first = fr;
+  float room = bottom - top - (m->sectionCount ? hh : 0);
+  for (;;) { // the focused row must fit under the pinned header
+    int start = m->first + (m->sectionCount && items[row0[m->first]] < 0 ? 1 : 0);
+    float used = 0;
+    for (int r = start; r <= fr; r++)
+      used += items[row0[r]] < 0 ? hh : rowH;
+    if (used <= room || m->first >= fr)
+      break;
+    m->first++;
+  }
+  // As far down as fits; pulled back up when the end leaves room.
+  for (;;) {
+    int start = m->first + (m->sectionCount && items[row0[m->first]] < 0 ? 1 : 0);
+    float used = 0;
+    for (int r = start; r < rows; r++)
+      used += items[row0[r]] < 0 ? hh : rowH;
+    if (m->first == 0 || used + (items[row0[m->first - 1]] < 0 ? hh : rowH) > room)
+      break;
+    m->first--;
+  }
+  int start = m->first + (m->sectionCount && items[row0[m->first]] < 0 ? 1 : 0), n = 0;
+  float used = 0;
+  for (int r = start; r < rows; r++) {
+    float rh = items[row0[r]] < 0 ? hh : rowH;
+    if (used + rh > room + 0.5f)
+      break;
+    used += rh, n++;
+  }
+  *shown = n;
+  return start;
+}
+
 static void grid_view(struct ukit *u, const struct uk_look *l, float em, float x, float y, float w, float bottom,
                       struct home_model *m) {
   // COLLECTIONS down a rail on the left (a row on top when the window is narrow).
-  if (m->tabCount > 1) {
+  if (m->tabCount > 1 && !tabsInline) {
     if (w > 44 * em) {
       float rw = w * 0.17f < 9 * em ? 9 * em : w * 0.17f > 13 * em ? 13 * em : w * 0.17f;
       float used = tab_pills(u, l, em, x, y, rw, true, m, false);
@@ -582,11 +983,12 @@ static void grid_view(struct ukit *u, const struct uk_look *l, float em, float x
       y += used + 0.7f * em;
     }
   }
-  float gap = 0.9f * em, namePx = 0.85f * em;
+  float gap = 0.9f * em, namePx = 0.85f * em, hh = 2.2f * em;
   int cols = w > 60 * em ? 7 : w > 44 * em ? 6 : w > 30 * em ? 5 : 4;
   float cw = (w - gap * (cols - 1)) / cols;
   // Covers small enough for two whole rows.
-  float under = namePx * 1.15f * 2 + 0.75f * em * 1.3f + 0.4f * em, fit = ((bottom - y) / 2 - under - gap) * 3 / 4;
+  float under = namePx * 1.15f * 2 + 0.75f * em * 1.3f + 0.4f * em,
+        fit = ((bottom - y - (m->sectionCount ? hh : 0)) / 2 - under - gap) * 3 / 4;
   if (cw > fit && fit > 4 * em) {
     cw = fit;
     cols = (int)((w + gap) / (cw + gap));
@@ -597,29 +999,32 @@ static void grid_view(struct ukit *u, const struct uk_look *l, float em, float x
       gap = 2 * em;
   }
   float vgap = 0.9f * em, rowH = cw * 4 / 3 + under + vgap;
-  int rows = (int)((bottom - y + vgap + 1) / rowH);
-  if (rows < 1)
-    rows = 1;
-  m->columns = cols, m->rows = rows;
-  int row = m->pick / cols;
-  if (row < m->first)
-    m->first = row;
-  if (row >= m->first + rows)
-    m->first = row - rows + 1;
-  int total = (m->gameCount + cols - 1) / cols;
-  if (m->first > total - rows)
-    m->first = total - rows > 0 ? total - rows : 0;
+  m->columns = cols;
+  static int items[HOME_ITEMS], row0[HOME_ITEMS], rown[HOME_ITEMS];
+  home_items(m, items, HOME_ITEMS);
+  int rows = item_rows(m, cols, row0, rown, HOME_ITEMS);
+  if (!rows)
+    return;
+  int shown, start = rows_in_view(m, row0, items, rows, y, bottom, rowH, hh, &shown);
+  m->rows = shown;
   uint32_t bg = l->panel ? l->panel : l->page, ink = page_ink(l);
-  for (int rr = 0; rr < rows; rr++)
-    for (int c = 0; c < cols; c++) {
-      int i = (m->first + rr) * cols + c;
-      if (i >= m->gameCount)
-        break;
-      float cx = x + c * (cw + gap), cy = y + rr * rowH;
-      struct home_game g = m->games[i];
+  float cy = y + (m->sectionCount ? hh : 0);
+  for (int rr = start; rr < start + shown; rr++) {
+    if (items[row0[rr]] < 0) {
+      int s = -1 - items[row0[rr]];
+      section_header(u, l, em, x, cy, w, hh, m, s, m->focus == HOME_FOCUS_SHELF && m->pick == row0[rr]);
+      cy += hh;
+      continue;
+    }
+    for (int c = 0; c < rown[rr]; c++) {
+      int it = row0[rr] + c, gi = place_game(m, items[it]);
+      if (gi < 0)
+        continue;
+      float cx = x + c * (cw + gap);
+      struct home_game g = m->games[gi];
       if (!g.art && m->art)
-        g.art = m->art(i);
-      bool f = i == m->pick && m->focus == HOME_FOCUS_SHELF;
+        g.art = m->art(gi);
+      bool f = it == m->pick && m->focus == HOME_FOCUS_SHELF;
       cover(u, l, em, cx, cy, cw, &g, f, bg);
       float ty = cy + cw * 4 / 3 + 0.35f * em;
       // The whole name, on two lines when it needs them (never cut short while it fits in two).
@@ -628,12 +1033,24 @@ static void grid_view(struct ukit *u, const struct uk_look *l, float em, float x
       snprintf(line, sizeof line, "%s · %s", g.console ? g.console : "", kind_of(&g));
       uk_text_alpha(u, l->face, false, 0.75f * em, cx, ty + namePx * 1.15f * (nl > 1 ? 2 : 1) + 0.1f * em, ink, 170,
                     line, cw);
-      hit(m, cx, cy, cw, cw * 4 / 3 + under, HOME_HIT_PICK, i, 0);
+      hit(m, cx, cy, cw, cw * 4 / 3 + under, HOME_HIT_PICK, it, 0);
     }
-  if (m->first + rows < total) { // more below: a short rope down the right edge says how far
-    float th = bottom - y, fy = y + th * m->first / total, fh = th * rows / total;
+    cy += rowH;
+  }
+  if (m->sectionCount) { // the group at the top, pinned
+    int s = section_of(m, items[row0[m->first]]);
+    if (s >= 0) {
+      int hi = -1;
+      for (int i = 0; i < HOME_ITEMS && hi < 0 && i <= row0[rows - 1]; i++)
+        if (items[i] == -1 - s)
+          hi = i;
+      section_header(u, l, em, x, y, w, hh, m, s, m->focus == HOME_FOCUS_SHELF && m->pick == hi);
+    }
+  }
+  if (start > 0 || start + shown < rows) { // more: a short rope down the right edge says how far
+    float th = bottom - y, fy = y + th * start / rows, fh = th * shown / rows;
     uk_rrect(uk_renderer(u), x + w + 0.35f * em, y, 0.3f * em, th, 0.15f * em, ink, 40);
-    uk_rrect(uk_renderer(u), x + w + 0.35f * em, fy, 0.3f * em, fh, 0.15f * em, l->accent, 255);
+    uk_rrect(uk_renderer(u), x + w + 0.35f * em, fy, 0.3f * em, fh < em ? em : fh, 0.15f * em, l->accent, 255);
   }
 }
 
@@ -695,25 +1112,29 @@ static void list_detail(struct ukit *u, const struct uk_look *l, float em, float
 static void list_view(struct ukit *u, const struct uk_look *l, float em, float x, float y, float w, float bottom,
                       struct home_model *m) {
   SDL_Renderer *r = uk_renderer(u);
-  if (m->tabCount > 1)
+  if (m->tabCount > 1 && !tabsInline)
     y += tab_pills(u, l, em, x, y, w, false, m, false) + 0.6f * em;
   bool split = w > 40 * em;
-  float lw = split ? w * 0.38f : w, rowH = 2.7f * em, px = 0.9f * em;
-  int rows = (int)((bottom - y) / rowH);
-  if (rows < 1)
-    rows = 1;
-  m->columns = 1, m->rows = rows;
-  if (m->pick < m->first)
-    m->first = m->pick;
-  if (m->pick >= m->first + rows)
-    m->first = m->pick - rows + 1;
-  if (m->first > m->gameCount - rows)
-    m->first = m->gameCount - rows > 0 ? m->gameCount - rows : 0;
+  float lw = split ? w * 0.38f : w, rowH = 2.7f * em, px = 0.9f * em, hh = 2.2f * em;
+  static int items[HOME_ITEMS], row0[HOME_ITEMS], rown[HOME_ITEMS];
+  home_items(m, items, HOME_ITEMS);
+  m->columns = 1;
+  int rows = item_rows(m, 1, row0, rown, HOME_ITEMS);
+  int shown = 0, start = rows ? rows_in_view(m, row0, items, rows, y, bottom, rowH, hh, &shown) : 0;
+  m->rows = shown;
   uint32_t ink = page_ink(l);
   bool night = l->theme == APP_THEME_NIGHT;
-  for (int k = 0; k < rows && m->first + k < m->gameCount; k++) {
-    int i = m->first + k;
-    float ry = y + k * rowH;
+  float ry = y + (m->sectionCount ? hh : 0);
+  for (int k = start; k < start + shown; k++) {
+    int i = row0[k];
+    if (items[i] < 0) {
+      section_header(u, l, em, x, ry, lw, hh, m, -1 - items[i], m->focus == HOME_FOCUS_SHELF && m->pick == i);
+      ry += hh;
+      continue;
+    }
+    int gi = place_game(m, items[i]);
+    if (gi < 0)
+      continue;
     bool on = i == m->pick, focused = on && m->focus == HOME_FOCUS_SHELF;
     float rad = l->theme == APP_THEME_HANDHELD ? 0.25f * em : 0.6f * em;
     uint32_t rowInk = ink;
@@ -724,9 +1145,9 @@ static void list_view(struct ukit *u, const struct uk_look *l, float em, float x
       uk_rrect(r, x, ry + 0.1f * em, lw, rowH - 0.2f * em, rad, fill, 255);
       rowInk = night ? l->ink : l->onSel;
     }
-    struct home_game g = m->games[i];
+    struct home_game g = m->games[gi];
     if (!g.art && m->art)
-      g.art = m->art(i);
+      g.art = m->art(gi);
     float aw = 1.65f * em, ah = aw * 4 / 3, ax = x + 0.5f * em, ay = ry + (rowH - ah) / 2;
     if (g.art)
       uk_image(r, g.art, ax, ay, aw, ah, 0.2f * em, l->dimArt ? 200 : 255, l->lcdArt ? 0xCFE8B0 : 0);
@@ -761,9 +1182,20 @@ static void list_view(struct ukit *u, const struct uk_look *l, float em, float x
     uk_text_alpha(u, l->face, true, 0.75f * em, x + lw - 0.7f * em - cwid, ry + (rowH - 0.75f * em * 1.15f) / 2, rowInk,
                   180, g.console ? g.console : "", 0);
     hit(m, x, ry, lw, rowH, HOME_HIT_PICK, i, 0);
+    ry += rowH;
   }
-  if (m->first + rows < m->gameCount || m->first > 0) { // a scroll mark down the list's right edge
-    float th = rows * rowH, fy = y + th * m->first / m->gameCount, fh = th * rows / m->gameCount;
+  if (m->sectionCount && rows) { // the group at the top, pinned
+    int s = section_of(m, items[row0[m->first]]);
+    if (s >= 0) {
+      int hi = -1;
+      for (int i = 0; i <= row0[rows - 1] && hi < 0; i++)
+        if (items[i] == -1 - s)
+          hi = i;
+      section_header(u, l, em, x, y, lw, hh, m, s, m->focus == HOME_FOCUS_SHELF && m->pick == hi);
+    }
+  }
+  if (rows && (start > 0 || start + shown < rows)) { // a scroll mark down the list's right edge
+    float th = bottom - y, fy = y + th * start / rows, fh = th * shown / rows;
     uk_rrect(r, x + lw + 0.3f * em, y, 0.25f * em, th, 0.12f * em, ink, 40);
     uk_rrect(r, x + lw + 0.3f * em, fy, 0.25f * em, fh < em ? em : fh, 0.12f * em, l->accent, 255);
   }
@@ -785,14 +1217,31 @@ void home_draw(struct ukit *u, const struct uk_look *l, int ow, int oh, struct h
     uk_card(r, l, em, px, top + px, ow - 2 * px, oh - top - foot - 2 * px, 0.4f * em, l->panel, false);
     x += 0.2f * em, w -= 0.4f * em;
   }
-  y += 0.9f * em;
+  y += 0.7f * em;
+  float endX, ch;
+  tabsInline = false;
+  bool compact = barFree0 + control_width(u, l, em, m, true, false) > barFree1;
+  float cw = control_width(u, l, em, m, true, compact);
+  if (barFree0 + cw <= barFree1) { // in the bar, beside the name (short words when the long ones don't fit)
+    control_row(u, l, em, barFree0, (top - 1.75f * em) / 2, cw, m, &endX, true, compact);
+    y += 0.2f * em;
+  } else {
+    ch = control_row(u, l, em, x + 0.2f * em, y, w - 0.4f * em, m, &endX, false, false);
+    // The collections on the same row when they fit (not beside GRID's rail).
+    bool rail = m->view == HOME_VIEW_GRID && w - 1.2f * em > 44 * em;
+    if (m->tabCount > 1 && m->tabs && !rail && endX + 1.0f * em + tabs_width(u, l, em, m) <= x + w) {
+      tab_pills(u, l, em, endX + 1.0f * em, y + (ch - 1.55f * em) / 2, x + w - endX - 1.0f * em, false, m, true);
+      tabsInline = true;
+    }
+    y += ch + 0.8f * em;
+  }
   if (m->view != HOME_VIEW_SHELVES && m->gameCount) {
     float bottom = oh - foot - (l->panel ? 0.8f * em : 0);
     if (m->view == HOME_VIEW_GRID)
       grid_view(u, l, em, x + 0.2f * em, y, w - 1.2f * em, bottom, m);
     else
       list_view(u, l, em, x, y, w, bottom, m);
-  } else if (m->view == HOME_VIEW_SHELVES && m->tabCount > 1 && m->tabs) {
+  } else if (m->view == HOME_VIEW_SHELVES && m->tabCount > 1 && m->tabs && !tabsInline) {
     // COLLECTIONS ("All 28", "GBA 12", "RPG 21"...) in a row over the hero: the shelves show that one only.
     y += tab_pills(u, l, em, x, y, w, false, m, true) + 0.5f * em;
   }
@@ -819,6 +1268,8 @@ void home_draw(struct ukit *u, const struct uk_look *l, int ow, int oh, struct h
     uk_text_alpha(u, l->face, false, px, pad, oh - foot + (foot - px * 1.2f) / 2, l->theme == APP_THEME_HANDHELD ? 0xCFE8B0 : l->muted, 230,
                   m->hint, ow - 2 * pad);
   }
+  if (m->sheetOpen)
+    sheet(u, l, em, ow, oh, m);
 }
 
 const char *home_short_name(const char *s) {

@@ -31,10 +31,12 @@ object RomFolder {
     private class Entry(
         val size: Long, val modified: Long, val supported: Boolean,
         val partial: Boolean = false, val matched: Boolean = false, val tryable: Boolean = false,
-        /** Written before TRYABLE existed ("0"): checked again once. */
+        /** Written before TRYABLE existed ("0"), or before PLAY ONLY ("U"): checked again once. */
         val legacy: Boolean = false,
+        /** [playOnly]: the companion can't read it, but it's a real Pokémon cart the emulator runs: listed, tagged Play only. */
+        val playOnly: Boolean = false,
     ) {
-        val listed get() = supported || partial || tryable
+        val listed get() = supported || partial || tryable || playOnly
     }
 
     private fun entryOf(size: Long, modified: Long, f: File): Entry =
@@ -43,8 +45,21 @@ object RomFolder {
             CompanionSupport.Verdict.MATCHED -> Entry(size, modified, true, matched = true)
             CompanionSupport.Verdict.PARTIAL -> Entry(size, modified, false, partial = true)
             CompanionSupport.Verdict.TRYABLE -> Entry(size, modified, false, tryable = true)
-            CompanionSupport.Verdict.UNSUPPORTED -> Entry(size, modified, false)
+            CompanionSupport.Verdict.UNSUPPORTED -> Entry(size, modified, false, playOnly = runCatching { isPlayOnly(f) }.getOrDefault(false))
         }
+
+    /** A cart the emulator runs (GBA, GB / Color, DS) whose header or file name says Pokémon: a game the companion
+     * can't read yet is still a game to play (the desktop lists them too). */
+    internal fun isPlayOnly(f: File): Boolean {
+        if (!RomIdentity.looksLikeRom(f)) return false
+        val title = when {
+            RomIdentity.isNds(f) -> RomArchive.readAt(f, 0L, 12)
+            RomIdentity.isGameBoy(f) -> RomArchive.readAt(f, 0x134L, 11)
+            else -> RomArchive.readAt(f, 0xA0L, 12)
+        }?.let { String(it, Charsets.ISO_8859_1) }.orEmpty().uppercase()
+        val name = java.text.Normalizer.normalize(f.name, java.text.Normalizer.Form.NFD).replace(Regex("\\p{M}"), "").lowercase()
+        return "POKEMON" in title || "pokemon" in name
+    }
 
     /** The library: imported ROMs (`files/roms/`), then the linked folders' supported
      * ones from the last scan - minus hidden ones ([Prefs.hiddenRoms]) and any whose
@@ -248,7 +263,11 @@ object RomFolder {
                 val size = p[1].toLongOrNull() ?: return@mapNotNull null
                 val modified = p[2].toLongOrNull() ?: return@mapNotNull null
                 if (stale && p[3] != "1") return@mapNotNull null
-                p[0] to Entry(size, modified, p[3] == "1" || p[3] == "M", partial = p[3] == "P", matched = p[3] == "M", tryable = p[3] == "T", legacy = p[3] == "0")
+                p[0] to Entry(
+                    size, modified, p[3] == "1" || p[3] == "M", partial = p[3] == "P", matched = p[3] == "M", tryable = p[3] == "T",
+                    // "U" came before PLAY ONLY ("G"): read again once.
+                    legacy = p[3] == "0" || p[3] == "U", playOnly = p[3] == "G",
+                )
             }.toMap()
         }.getOrDefault(emptyMap())
     }
@@ -258,7 +277,7 @@ object RomFolder {
         val tmp = File(f.parentFile, "${f.name}.tmp")
         runCatching {
             tmp.writeText(SUPPORTED + "\n" + entries.entries.joinToString("") { (path, e) ->
-                "$path\t${e.size}\t${e.modified}\t${if (e.matched) "M" else if (e.supported) "1" else if (e.partial) "P" else if (e.tryable) "T" else "U"}\n"
+                "$path\t${e.size}\t${e.modified}\t${if (e.matched) "M" else if (e.supported) "1" else if (e.partial) "P" else if (e.tryable) "T" else if (e.playOnly) "G" else "N"}\n"
             })
             tmp.renameTo(f)
         }

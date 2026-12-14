@@ -686,6 +686,9 @@ class LibraryActivity : ComponentActivity() {
         }
         // PATCH A ROM's record: a patched game whose hack GAME INFO knows a newer release of says NEW VERSION.
         val patched = androidx.compose.runtime.remember(revision) { PatchNaming.load(RomPatchFlow.patchedIni(this)) }
+        // SORT AND GROUP: what each game is (name, console, type, region...), and the open view's choice.
+        val arrangeItems = remember(revision, library, unsupportedRoms) { library.map { arrangeItem(it, played[it] ?: 0L) } }
+        val arr = ropeArrange[ropeView] ?: LibraryArrange.decode(prefs.homeArrange(ropeView), ropeView).also { ropeArrange[ropeView] = it }
         val model = run {
             val games = library.map { rom ->
                 val facts = factsFor(rom)
@@ -700,7 +703,8 @@ class LibraryActivity : ComponentActivity() {
                         RomPatchFlow.newerVersion(patched, rom, facts.label)?.let {
                             com.pokedaisy.app.companion.ui.look.HomeTag(tr("NEW VERSION {0}", it), com.pokedaisy.app.companion.ui.look.HomeTagKind.RED)
                         },
-                    ) + ropeTags(facts.category, info),
+                    ) + ropeTags(facts.category, info) +
+                        listOfNotNull(com.pokedaisy.app.companion.ui.look.HomeTag("Play only", com.pokedaisy.app.companion.ui.look.HomeTagKind.PLAIN).takeIf { rom.absolutePath in unsupportedRoms }),
                     c1 = ropeCardColors(platform).first, c2 = ropeCardColors(platform).second,
                 )
             }
@@ -724,24 +728,60 @@ class LibraryActivity : ComponentActivity() {
             // The category picked over the shelves: the shelves hold its games only (ALL: every game).
             val inView = shownGames.mapNotNull { index[it] }
             val recent = inView.filter { (played[library[it]] ?: 0L) > week }.sortedByDescending { played[library[it]] }
-            val hard = inView.filter { i ->
-                com.pokedaisy.app.companion.ui.look.RopeGameInfo.find(games[i].title)?.difficulty?.let { it == "Harder" || it == "Hardcore" } == true
+            val favs = prefs.favoriteRoms
+            val favorites = inView.filter { library[it].absolutePath in favs }
+            // SORT AND GROUP: the open view's order, groups and filter over the category's games.
+            val result = LibraryArrange.arrange(inView.map { arrangeItems[it] }, arr)
+            val ordered = result.order.map { inView[it] }
+            val shelves = ArrayList<com.pokedaisy.app.companion.ui.look.HomeShelf>()
+            ropeShowAll.clear()
+            fun shelf(title: String, games: List<Int>, code: String) {
+                if (games.isEmpty()) return
+                shelves += com.pokedaisy.app.companion.ui.look.HomeShelf(title, if (games.size == 1) "1 game" else "${games.size} games", games, showAll = true)
+                ropeShowAll += code
             }
+            shelf("Keep playing", recent, "recent")
+            shelf("Favorites", favorites, "favorites")
+            if (ropeView == 0) {
+                if (result.sections.isEmpty())
+                    shelf(if (arr.tags.isNotEmpty()) "Your picks" else if (openView == LibraryView.ALL) "All games" else com.pokedaisy.app.companion.ui.look.sentenceCase(tr(openView.label)), ordered, "all")
+                else for (sec in result.sections)
+                    shelf(sec.title, ordered.subList(sec.first, sec.first + sec.count), "group:${sec.title}")
+            }
+            val sections = result.sections.map { sec ->
+                com.pokedaisy.app.companion.ui.look.HomeSection(
+                    sec.title, sec.count, sec.collapsed, if (sec.collapsed) emptyList() else ordered.subList(sec.first, sec.first + sec.count),
+                )
+            }
+            val tagList = LibraryArrange.tagList(inView.map { arrangeItems[it] })
+            ropeTagNames = tagList.map { it.first }
+            val group = arr.group.label
             com.pokedaisy.app.companion.ui.look.HomeModel(
                 games = games,
-                shelves = listOf(
-                    com.pokedaisy.app.companion.ui.look.HomeShelf("Keep playing", "Played this week", recent),
-                    com.pokedaisy.app.companion.ui.look.HomeShelf("Hard runs", "Tagged Hard", hard),
-                    com.pokedaisy.app.companion.ui.look.HomeShelf(
-                        if (openView == LibraryView.ALL) "All games" else com.pokedaisy.app.companion.ui.look.sentenceCase(tr(openView.label)),
-                        "${inView.size} games", inView,
-                    ),
-                ),
+                shelves = shelves,
                 hero = hero, view = ropeView, logo = ropeLogo,
                 empty = if (library.isEmpty()) "No games yet. Open Settings and add the folder your games are in." else null,
-                order = shownGames.map { index[it] ?: 0 },
+                order = ordered,
                 tabs = views.shown.map { v -> "${com.pokedaisy.app.companion.ui.look.sentenceCase(tr(v.label))} ${views.counts[v] ?: 0}" },
                 tab = views.shown.indexOf(openView).coerceAtLeast(0),
+                sections = if (ropeView == 0) emptyList() else sections,
+                sortLabel = "Sort: ${arr.sort.label}, ${arr.orderLabel}",
+                sortShort = "Sort: ${arr.sort.label}",
+                groupLabel = "Group: $group",
+                filterLabel = when (arr.tags.size) { 0 -> "Filter"; 1 -> "Filter: ${arr.tags[0]}"; else -> "Filter: ${arr.tags.size} tags" },
+                filtered = arr.tags.isNotEmpty(),
+                jumpSection = sections.indexOfFirst { it.title == ropeJumpGroup },
+                jumpToken = ropeJumpToken,
+                sheet = if (!ropeSheetOpen) null else listOf(
+                    com.pokedaisy.app.companion.ui.look.HomeSheetRow("Sort by", LibraryArrange.Sort.entries.map { it.label }, LibraryArrange.Sort.entries.map { it == arr.sort }),
+                    com.pokedaisy.app.companion.ui.look.HomeSheetRow("Order", listOf(arr.sort.orders.first, arr.sort.orders.second), listOf(!arr.desc, arr.desc)),
+                    com.pokedaisy.app.companion.ui.look.HomeSheetRow("Group by", LibraryArrange.Group.entries.map { it.label }, LibraryArrange.Group.entries.map { it == arr.group }),
+                    com.pokedaisy.app.companion.ui.look.HomeSheetRow(
+                        "Only show games tagged", listOf("Any") + tagList.map { "${it.first} ${it.second}" },
+                        listOf(arr.tags.isEmpty()) + tagList.map { it.first in arr.tags },
+                    ),
+                    com.pokedaisy.app.companion.ui.look.HomeSheetRow(null, listOf("Done"), listOf(true)),
+                ),
             )
         }
         val actions = com.pokedaisy.app.companion.ui.look.HomeActions(
@@ -760,8 +800,26 @@ class LibraryActivity : ComponentActivity() {
                     Toast.makeText(this, if (ok) "Backed up" else "No save to back up yet", Toast.LENGTH_SHORT).show()
                 }
             },
-            onView = { v -> ropeView = v },
+            onView = { v -> if (v != 0) prefs.homeListView = v; ropeView = v },
             onTab = { i -> views.shown.getOrNull(i)?.let { pickQuickView(it) } },
+            onControl = { ropeSheetOpen = true },
+            onSheetClose = { ropeSheetOpen = false },
+            onSheetPick = { row, chip ->
+                val a = arr
+                val next = when (row) {
+                    0 -> LibraryArrange.Sort.entries.getOrNull(chip)?.let { if (it == a.sort) a else a.copy(sort = it, desc = false) } ?: a
+                    1 -> a.copy(desc = chip == 1)
+                    2 -> LibraryArrange.Group.entries.getOrNull(chip)?.let { a.copy(group = it, collapsed = emptyList()) } ?: a
+                    3 -> if (chip == 0) a.copy(tags = emptyList()) else ropeTagNames.getOrNull(chip - 1)?.let { a.toggleTag(it) } ?: a
+                    else -> { ropeSheetOpen = false; a }
+                }
+                setArrange(ropeView, next)
+            },
+            onSection = { i ->
+                (if (ropeView == 0) null else LibraryArrange.arrange(shownGames.mapNotNull { index[it] }.map { arrangeItems[it] }, arr).sections.getOrNull(i))
+                    ?.let { setArrange(ropeView, arr.toggleCollapsed(it.title)) }
+            },
+            onShowAll = { si -> ropeShowAll.getOrNull(si)?.let { showAll(it, arr) } },
             onTools = { ropeToolsOpen = true },
             onSearch = { searching = true },
             onSettings = { openSettings() },
@@ -784,6 +842,65 @@ class LibraryActivity : ComponentActivity() {
                 )
             }
         }
+    }
+
+    /** SORT AND GROUP's choice a view (Shelves, Grid, List), read from [Prefs.homeArrange] once. */
+    private val ropeArrange = androidx.compose.runtime.mutableStateMapOf<Int, LibraryArrange.Arrange>()
+    private var ropeSheetOpen by mutableStateOf(false)
+    /** What each shelf's Show all opens ("recent", "favorites", "all", "group:<title>"), shelf by shelf. */
+    private val ropeShowAll = ArrayList<String>()
+    private var ropeTagNames: List<String> = emptyList()
+    /** Show all on a group's shelf: the group Grid / List scrolls to (the token makes each jump new). */
+    private var ropeJumpGroup by mutableStateOf("")
+    private var ropeJumpToken by mutableStateOf(0)
+
+    private fun setArrange(view: Int, a: LibraryArrange.Arrange) {
+        ropeArrange[view] = a
+        prefs.setHomeArrange(view, a.encode())
+    }
+
+    /** A shelf's Show all: its games in Grid or List (whichever was last open), in the order the shelf meant. */
+    private fun showAll(code: String, cur: LibraryArrange.Arrange) {
+        val target = if (prefs.homeListView == 2) 2 else 1
+        val want = ropeArrange[target] ?: LibraryArrange.decode(prefs.homeArrange(target), target)
+        ropeJumpGroup = ""
+        val next = when {
+            code == "recent" -> {
+                ropeJumpGroup = "Playing now"
+                want.copy(sort = LibraryArrange.Sort.PLAYED, desc = false, group = LibraryArrange.Group.STATUS, tags = emptyList(), collapsed = emptyList())
+            }
+            code == "favorites" -> { pickQuickView(LibraryView.FAVORITES); want }
+            code.startsWith("group:") -> {
+                ropeJumpGroup = code.removePrefix("group:")
+                want.copy(sort = cur.sort, desc = cur.desc, group = cur.group, tags = cur.tags, collapsed = emptyList())
+            }
+            else -> want.copy(sort = cur.sort, desc = cur.desc, tags = cur.tags)
+        }
+        setArrange(target, next)
+        ropeJumpToken++
+        ropeView = target
+    }
+
+    /** [rom] as SORT AND GROUP sees it. */
+    private fun arrangeItem(rom: File, played: Long): LibraryArrange.Item {
+        val facts = factsFor(rom)
+        val info = com.pokedaisy.app.companion.ui.look.RopeGameInfo.find(facts.label)
+        val platform = when (GameTitles.platform(this, rom)) {
+            RomCategory.GB -> LibraryArrange.Platform.GB
+            RomCategory.GBC -> LibraryArrange.Platform.GBC
+            RomCategory.NDS -> LibraryArrange.Platform.NDS
+            else -> LibraryArrange.Platform.GBA
+        }
+        val type = if (facts.category == RomCategory.HACK || info?.kind == "romhack") LibraryArrange.Type.ROMHACK else LibraryArrange.Type.ORIGINAL
+        val difficulty = when (info?.difficulty) { null -> -1; "Hardcore" -> 2; "Harder" -> 1; else -> 0 }
+        return LibraryArrange.Item(
+            name = com.pokedaisy.app.companion.ui.look.shortGameName(facts.label),
+            platform = platform, played = played, added = RomAdded.addedAt(this, rom) ?: 0L,
+            difficulty = difficulty,
+            playRank = info?.id?.let { com.pokedaisy.app.companion.ui.look.GAME_PLAY_ORDER.indexOf(it) } ?: -1,
+            type = type, region = info?.region.orEmpty(),
+            tags = LibraryArrange.tagsOf(type, difficulty, info?.creatures, info?.tags.orEmpty(), rom.absolutePath in unsupportedRoms),
+        )
     }
 
     /** The card's tags, as on the desktop: Hard (red), the creatures, the first of its own; else ROMHACK / the console. */

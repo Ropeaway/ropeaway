@@ -66,7 +66,10 @@ drawn sharp at your screen's own resolution in the look's own font.
   and so on). A file name with a version in brackets, such as
   `Generation 3 Evolved (v1.1.3)`, still finds its entry.
 - **The shelves** under it: `Keep playing` (the games you played, the last
-  one first), `Favorites`, then one shelf a console.
+  one first), `Favorites`, then one shelf a group (a console by default, see
+  [Sort and group](#sort-and-group)). Each shelf ends in `Show all`, also
+  on the right of its title: it opens that shelf's games in `Grid` or `List`
+  (whichever you used last), in the same order, scrolled to its group.
 
 Move along a shelf with left and right, between shelves with up and down. Up
 from the first shelf reaches the buttons, up again the save slot cards. `A`
@@ -76,7 +79,8 @@ into its backups (nothing is copied when it hasn't changed since the last
 one). `X` opens the game's options, `Y` `SETTINGS`, `START` `SEARCH`, and `B`
 goes back down to the shelves, then leaves. With a mouse or a touch screen,
 click a cover to pick it and click it again to play, or click a button or a
-slot card. `SELECT`, or `Grid` at the top, switches to `GRID`.
+slot card. `SELECT`, or `Grid` in the `View` switch at the top, switches to
+`GRID`.
 
 A row of category pills sits over the hero: `All`, then each console you have
 games for, `RPG` (the PC fan games), `ROM hacks`, `Originals` and
@@ -87,8 +91,8 @@ stays picked when you switch views.
 
 ### Grid and List
 
-`Grid` and `List` at the top (or `SELECT`, round from `Shelves`) show the same
-games another way, drawn in the same look:
+The `View` switch at the top (`Shelves`, `Grid`, `List`, or `SELECT` to go
+round them) shows the same games another way, drawn in the same look:
 
 - **`Grid`**: every game as a cover with its name, console and kind under it,
   your collections (`All`, each console, `ROM hacks`...) down the left. Move
@@ -100,6 +104,31 @@ games another way, drawn in the same look:
   `Play` goes back.
 
 The view you pick is kept (it's `LIBRARY VIEW` in `SETTINGS` > `SCREEN`).
+
+### Sort and group
+
+Beside the `View` switch are three buttons: `Sort`, `Group` and `Filter`.
+Each opens the `Sort and group` card (up from the top row reaches them with
+the D-pad):
+
+- **Sort by**: `Name`, `Recently played`, `Platform` (oldest console first),
+  `Play order` (the order the project suggests playing the games in),
+  `Difficulty` or `Date added`.
+- **Order**: either way round, such as `A to Z` or `Z to A`, `Newest first` or
+  `Oldest first`. Games with nothing to sort by (never played, no difficulty
+  known) always come last.
+- **Group by**: `None`, `Platform`, `Type` (`Original`, `Romhack`,
+  `Fan game`), `Region` (the first known region of the game, or `New
+  regions`) or `Status` (`Playing now` for the last two weeks, `Played
+  before`, `Not started yet`).
+- **Only show games tagged**: pick one or more tags (`Hard`, `Fakemon`,
+  `Play only` and so on, each with how many games have it) to see only the
+  games with all of them. `Any` shows every game again.
+
+In `Grid` and `List` each group gets a header with its name and how many
+games it holds. The header stays at the top while you scroll through its
+group; click it, or press `A` on it, to fold the group away and again to
+open it. `Shelves`, `Grid` and `List` each keep their own choice.
 
 Game names are shown whole, on a second line where they need one, and without a leading "Pokemon" (`Pokemon - Emerald` shows as `Emerald`). Your files keep their names.
 

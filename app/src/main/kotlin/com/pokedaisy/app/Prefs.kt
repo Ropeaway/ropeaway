@@ -54,6 +54,15 @@ class Prefs(context: Context) {
         get() = p.getInt("home_view", 0)
         set(v) = p.edit().putInt("home_view", v).apply()
 
+    /** HOME's SORT AND GROUP for a view (Shelves 0, Grid 1, List 2): [LibraryArrange.Arrange.encode]'s words. */
+    fun homeArrange(view: Int): String? = p.getString("home_arrange_$view", null)
+    fun setHomeArrange(view: Int, words: String) = p.edit().putString("home_arrange_$view", words).apply()
+
+    /** Where a shelf's Show all opens: Grid (1) or List (2), the last of them used. */
+    var homeListView: Int
+        get() = p.getInt("home_list_view", 1)
+        set(v) = p.edit().putInt("home_list_view", v).apply()
+
     /** Whether a ROM's cover (keyed by file name, like [romDisplayName]) was
      * explicitly picked by the user rather than auto-captured — a manual
      * cover is never overwritten by a later auto-capture backfill. */

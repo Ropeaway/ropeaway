@@ -2142,6 +2142,11 @@ fun main(args: Array<String>) {
                 Shot("rope-home-$n-1280x800", 1280, 800, 1.5f, ropeHome(l)),
                 Shot("rope-home-$n-tablet-portrait", 1200, 1920, 2f, ropeHome(l)),
                 Shot("rope-home-$n-phone", 1080, 2400, 2.625f, ropeHome(l)),
+                Shot("rope-arranged-grid-$n-1920x1080", 1920, 1080, 2f, ropeHomeArranged(l, 1)),
+                Shot("rope-arranged-grid-$n-1920x1200", 1920, 1200, 2f, ropeHomeArranged(l, 1)),
+                Shot("rope-arranged-list-$n-1280x800", 1280, 800, 1.5f, ropeHomeArranged(l, 2)),
+                Shot("rope-arranged-sheet-$n-1920x1200", 1920, 1200, 2f, ropeHomeArranged(l, 2, sheet = true)),
+                Shot("rope-arranged-grid-$n-phone", 1080, 2400, 2.625f, ropeHomeArranged(l, 1)),
             )
         }.toTypedArray(),
         // The real library wearing the Sticker look: Ropeaway's HOME (Prefs.appTheme 30).

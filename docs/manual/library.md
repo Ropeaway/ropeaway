@@ -38,7 +38,7 @@ With one of Ropeaway's own looks (`STICKER`, `HANDHELD` or `NIGHT TRAIL`, in [Th
 | `Box art` | Finds another cover for the game. |
 | `Back up` | Copies the save into its backups now. |
 
-Below the card are shelves of covers: `Keep playing` (played this week), `Hard runs` and `All games`. Tap a cover to show it in the card, tap it again to play, and hold it for the game's menu. `Shelves`, `Grid` and `List` at the top switch the view, and Ropeaway remembers the one you pick. On a phone one button names the view; tap it for the next one. `Tools` opens the tools (patch a ROM, link play, the save editor, trading saves and fan games). On a phone held upright the card shows the picked slot only, with `Next slot` to move to the next one, and the buttons sit under `Play`.
+Below the card are shelves of covers: `Keep playing` (played this week), `Favorites`, then one shelf a group (a console by default). Tap a cover to show it in the card, tap it again to play, and hold it for the game's menu. Each shelf ends in `Show all`, also on the right of its title: it opens that shelf's games in `Grid` or `List` (whichever you used last), scrolled to its group. The `View` switch under the top bar (`Shelves`, `Grid`, `List`) changes the view, and Ropeaway remembers the one you pick. `Tools` opens the tools (patch a ROM, link play, the save editor, trading saves and fan games). On a phone held upright the card shows the picked slot only, with `Next slot` to move to the next one, and the buttons sit under `Play`.
 
 ![HOME in the STICKER look: the card with the game's tags, three save slots and the Play, Edit save, Box art and Back up buttons, over the Keep playing shelf](shots/rope-home.png "HOME in the STICKER look")
 
@@ -47,6 +47,21 @@ Below the card are shelves of covers: `Keep playing` (played this week), `Hard r
 `Grid` shows every game as a cover with its name, its console and its first tag. The quick views (`All`, `Favorites`, `Recent`, each console, `Hacks`) run down the left, or along the top on a phone. Tap a cover to pick it, tap it again to play, and hold it for the game's menu.
 
 `List` puts one game a row, with a small cover, its tags and its console. On a wider screen the game you picked fills a card beside the list, with its save slots and the same `Play slot 1`, `Edit save`, `Box art` and `Back up` buttons as `HOME`. On a phone held upright, tap a game to pick it and tap it again to play.
+
+### Sort and group
+
+Beside the `View` switch are `Sort`, `Group` and `Filter`. Each opens the `Sort and group` card:
+
+| Row | What it does |
+| --- | --- |
+| `Sort by` | `Name`, `Recently played`, `Platform` (oldest console first), `Play order` (the order the project suggests playing the games in), `Difficulty` or `Date added`. |
+| `Order` | Either way round, such as `A to Z` or `Z to A`. Games with nothing to sort by always come last. |
+| `Group by` | `None`, `Platform`, `Type` (`Original`, `Romhack`, `Fan game`), `Region` or `Status` (`Playing now`, `Played before`, `Not started yet`). |
+| `Only show games tagged` | Pick one or more tags to see only the games with all of them. `Any` shows every game again. |
+
+In `Grid` and `List` each group has a header with its name and how many games it holds. The header stays at the top while you scroll through its group; tap it to fold the group away, and again to open it. `Shelves`, `Grid` and `List` each keep their own choice.
+
+Games the companion can't read yet still show in the library, tagged `Play only`: you can play them, but the second screen has nothing to show for them. `SUPPORTED ONLY` in `SETTINGS` hides them.
 
 Game names are shown whole, on a second line where they need one, and without a leading "Pokemon" (`Pokemon - Emerald` shows as `Emerald`). Your files keep their names.
 

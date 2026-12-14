@@ -50,6 +50,7 @@
 #include "launch_args.h"
 #include "steam.h"
 #include "library_view.h"
+#include "library_arrange.h"
 #include "field_items.h"
 #include "ff_music.h"
 #include "shiny_odds.h"
@@ -19096,6 +19097,15 @@ static void launch_splash_play(void) {
 struct home_state {
   struct home_model m;
   struct home_game *games;
+  // SORT AND GROUP (library_arrange.h): the open view's choice, each game as it sorts, and the order it gives.
+  struct arrange arr;
+  struct arrange_item *items;
+  int *order;
+  int baseShelves; // Keep playing and Favorites: the shelves before the arranged ones
+  int listView;    // where Show all opens: HOME_VIEW_GRID or HOME_VIEW_LIST (the last of them open)
+  char focusGroup[ARRANGE_WORD]; // after Show all: the group to put the focus on
+  const char *tagNames[HOME_SHEET_CHIPS];
+  int tagCounts[HOME_SHEET_CHIPS], tagCount;
   const struct game_grid_item *builtFrom; // the library's items it was built from (a new list: built again)
   int builtCount;
   int heroRead; // the game whose saves the hero shows (-1: read again)
@@ -19122,12 +19132,13 @@ static void home_case(char *s, bool words) {
       start = true;
   }
 }
+
+enum { HOME_SHOW_RECENT = 1, HOME_SHOW_FAVORITES, HOME_SHOW_ALL, HOME_SHOW_GROUP = 100 };
+static void home_arrange(struct home_state *h, struct library *l);
+static void library_view_set(struct game_grid *grid, int view);
 /* LIB's games as HOME's shelves: KEEP PLAYING (the last played first), FAVORITES, then one per console. */
 static void home_build(struct home_state *h, struct library *l) {
   static const char *const CONSOLE[] = {"GBA", "GBC", "GB", "NDS", "RPG", "3DS"};
-  static const char *const CONSOLE_NAME[] = {"Game Boy Advance", "Game Boy Color", "Game Boy", "Nintendo DS",
-                                             "RPG fan games", "Nintendo 3DS"};
-  static const int ORDER[] = {BOXART_GBA, BOXART_NDS, BOXART_N3DS, BOXART_GBC, BOXART_GB, BOXART_PC};
   static const uint32_t COLORS[][2] = {{0x2F7A55, 0x7FE0A8}, {0xA07A1F, 0xF2D06B}, {0x7A2F6A, 0xE08AD0},
                                        {0x4B5A73, 0xC8D6EA}, {0x2F4F7A, 0x8AB8E8}, {0x6A3A2A, 0xE09A6B}};
   int keepGame = home_focused_game(&h->m);
@@ -19143,7 +19154,9 @@ static void home_build(struct home_state *h, struct library *l) {
   SDL_Texture *logo = m->logo;
   memset(m, 0, sizeof *m);
   m->view = view, m->logo = logo, m->art = home_art, m->hero = -1;
-  m->hint = "A Play · X Options · LB / RB Category · Y Settings · Start Search · Select View · B Back";
+  for (int i = 0; i < HOME_SHELVES; i++)
+    m->shelves[i].showAll = -1;
+  m->hint = "A Play · X Options · Up to the top: View, Sort, Group, Filter · LB / RB Category · Y Settings · Start Search · Select View · B Back";
   h->builtFrom = l->items, h->builtCount = l->count, h->heroRead = -1;
   if (!h->games)
     return;
@@ -19220,6 +19233,7 @@ static void home_build(struct home_state *h, struct library *l) {
   free(when);
   if (s->count) {
     snprintf(s->title, sizeof s->title, "Keep playing");
+    s->showAll = HOME_SHOW_RECENT;
     snprintf(s->why, sizeof s->why, s->count == 1 ? "1 game" : "%d games", s->count);
     m->shelfCount++;
   }
@@ -19230,22 +19244,15 @@ static void home_build(struct home_state *h, struct library *l) {
         s->games[s->count++] = i;
     if (s->count) {
       snprintf(s->title, sizeof s->title, "Favorites");
+      s->showAll = HOME_SHOW_FAVORITES;
       snprintf(s->why, sizeof s->why, s->count == 1 ? "1 game" : "%d games", s->count);
       m->shelfCount++;
     }
   }
-  for (int o = 0; o < 6 && m->shelfCount < HOME_SHELVES; o++) {
-    s = &m->shelves[m->shelfCount];
-    memset(s, 0, sizeof *s);
-    for (int i = 0; i < l->count && s->count < HOME_SHELF_MAX; i++)
-      if (l->art[i].system == ORDER[o])
-        s->games[s->count++] = i;
-    if (s->count) {
-      snprintf(s->title, sizeof s->title, "%s", CONSOLE_NAME[ORDER[o]]);
-      snprintf(s->why, sizeof s->why, s->count == 1 ? "1 game" : "%d games", s->count);
-      m->shelfCount++;
-    }
-  }
+  h->baseShelves = m->shelfCount;
+  // The rest: SORT AND GROUP's shelves (one a group), and GRID / LIST's order.
+  arrange_load(root, view, &h->arr);
+  home_arrange(h, l);
   // The game in focus stays in focus (its first place on the shelves).
   for (int sh = 0; sh < m->shelfCount && *keepPath; sh++)
     for (int i = 0; i < m->shelves[sh].count; i++)
@@ -19257,7 +19264,8 @@ static void home_build(struct home_state *h, struct library *l) {
   // GRID / LIST: the same game in focus, wherever the list put it.
   for (int i = 0; i < l->count && *keepPath; i++)
     if (!strcmp(l->games.paths[i], keepPath)) {
-      m->pick = i;
+      int it = home_item_of_game(m, i);
+      m->pick = it >= 0 ? it : 0;
       break;
     }
   m->hero = home_focused_game(m);
@@ -19265,6 +19273,285 @@ static void home_build(struct home_state *h, struct library *l) {
              : l->search[0] ? "No game has those words in its name. B clears the search."
                             : "Your shelf is empty. Pick the folder your games live in: Settings, Game folders.";
 }
+/* SORT AND GROUP: LIB's games in the open view's order (h->arr). GRID / LIST get the order and its groups; the
+ * shelves get one shelf a group after Keep playing and Favorites ("All games" when not grouped). Also the controls'
+ * words and the sheet's chips. */
+static void home_arrange(struct home_state *h, struct library *l) {
+  static const int PLATFORM[BOXART_SYSTEMS] = {[BOXART_GBA] = ARRANGE_GBA, [BOXART_GBC] = ARRANGE_GBC,
+                                               [BOXART_GB] = ARRANGE_GB,   [BOXART_NDS] = ARRANGE_NDS,
+                                               [BOXART_PC] = ARRANGE_PC,   [BOXART_N3DS] = ARRANGE_3DS};
+  struct home_model *m = &h->m;
+  free(h->items);
+  free(h->order);
+  h->items = calloc((size_t)l->count + 1, sizeof *h->items);
+  h->order = calloc((size_t)l->count + 1, sizeof *h->order);
+  m->order = NULL, m->orderCount = 0, m->sectionCount = 0;
+  m->shelfCount = h->baseShelves;
+  if (!h->items || !h->order || !h->games)
+    return;
+  struct library_stamps played, added;
+  library_stamps_load(&played, root, "played.txt");
+  library_stamps_load(&added, root, "added.txt");
+  for (int i = 0; i < l->count; i++) {
+    struct arrange_item *it = &h->items[i];
+    int sys = l->art[i].system >= 0 && l->art[i].system < BOXART_SYSTEMS ? l->art[i].system : 0;
+    const struct game_info *gi = game_info_find(l->games.names[i]);
+    it->name = h->games[i].title;
+    it->platform = PLATFORM[sys];
+    it->played = library_stamps_get(&played, l->games.labels[i]);
+    it->added = library_stamps_get(&added, l->games.labels[i]);
+    it->difficulty = !gi ? -1 : !strcmp(gi->difficulty, "Hardcore") ? 2 : !strcmp(gi->difficulty, "Harder") ? 1 : 0;
+    it->playRank = game_info_play_rank(gi);
+    it->type = l->items[i].hack || (gi && !strcmp(gi->kind, "romhack")) ? ARRANGE_ROMHACK
+               : sys == BOXART_PC                                       ? ARRANGE_FAN_GAME
+                                                                        : ARRANGE_ORIGINAL;
+    it->region = gi ? gi->region : NULL;
+    int tags = 0;
+    while (gi && tags < GAME_INFO_TAGS && gi->tags[tags])
+      tags++;
+    arrange_item_tags(it, gi ? gi->creatures : NULL, gi ? gi->tags : NULL, tags,
+                      l->items[i].support == GAME_SUPPORT_PLAY);
+  }
+  library_stamps_free(&played);
+  library_stamps_free(&added);
+  struct arrange_section secs[ARRANGE_SECTIONS];
+  int sc = 0, n = arrange_items(h->items, l->count, &h->arr, (long long)time(NULL), h->order, secs, &sc);
+  m->order = h->order, m->orderCount = n;
+  if (m->view == HOME_VIEW_SHELVES) {
+    int groups = sc ? sc : 1;
+    for (int g = 0; g < groups && m->shelfCount < HOME_SHELVES; g++) {
+      struct home_shelf *sh = &m->shelves[m->shelfCount];
+      int first = sc ? secs[g].first : 0, count = sc ? secs[g].count : n;
+      sh->count = 0;
+      for (int k = first; k < first + count && sh->count < HOME_SHELF_MAX; k++)
+        sh->games[sh->count++] = h->order[k];
+      if (!sh->count)
+        continue;
+      snprintf(sh->title, sizeof sh->title, "%s", sc ? secs[g].title : h->arr.tagCount ? "Your picks" : "All games");
+      snprintf(sh->why, sizeof sh->why, count == 1 ? "1 game" : "%d games", count);
+      sh->showAll = sc ? HOME_SHOW_GROUP + g : HOME_SHOW_ALL;
+      m->shelfCount++;
+    }
+  } else {
+    for (int g = 0; g < sc && g < HOME_SECTIONS; g++) {
+      struct home_section *hs = &m->sections[g];
+      snprintf(hs->title, sizeof hs->title, "%s", secs[g].title);
+      hs->first = secs[g].first, hs->count = secs[g].count, hs->collapsed = secs[g].collapsed;
+    }
+    m->sectionCount = sc < HOME_SECTIONS ? sc : HOME_SECTIONS;
+  }
+  // The controls' words.
+  const struct arrange *a = &h->arr;
+  snprintf(m->sortLabel, sizeof m->sortLabel, "Sort: %s, %s", ARRANGE_SORT_NAMES[a->sort],
+           arrange_order_name(a->sort, a->desc));
+  snprintf(m->sortShort, sizeof m->sortShort, "Sort: %s", ARRANGE_SORT_NAMES[a->sort]);
+  snprintf(m->groupLabel, sizeof m->groupLabel, "Group: %s", ARRANGE_GROUP_NAMES[a->group]);
+  if (a->tagCount == 1)
+    snprintf(m->filterLabel, sizeof m->filterLabel, "Filter: %.20s", a->tags[0]);
+  else if (a->tagCount)
+    snprintf(m->filterLabel, sizeof m->filterLabel, "Filter: %d tags", a->tagCount);
+  else
+    snprintf(m->filterLabel, sizeof m->filterLabel, "Filter");
+  m->filtered = a->tagCount > 0;
+  // The sheet: Sort by, Order, Group by, Only games tagged, Done.
+  static char chips[HOME_SHEET_CHIPS][48];
+  h->tagCount = arrange_tag_list(h->items, l->count, h->tagNames, h->tagCounts, HOME_SHEET_CHIPS - 1);
+  struct home_sheet_row *row = m->sheet;
+  memset(m->sheet, 0, sizeof m->sheet);
+  row[0].title = "Sort by", row[0].count = ARRANGE_SORTS;
+  for (int i = 0; i < ARRANGE_SORTS; i++)
+    row[0].chips[i] = ARRANGE_SORT_NAMES[i], row[0].on[i] = a->sort == i;
+  row[1].title = "Order", row[1].count = 2;
+  for (int i = 0; i < 2; i++)
+    row[1].chips[i] = arrange_order_name(a->sort, i == 1), row[1].on[i] = a->desc == (i == 1);
+  row[2].title = "Group by", row[2].count = ARRANGE_GROUPS;
+  for (int i = 0; i < ARRANGE_GROUPS; i++)
+    row[2].chips[i] = ARRANGE_GROUP_NAMES[i], row[2].on[i] = a->group == i;
+  row[3].title = "Only show games tagged", row[3].count = 1 + h->tagCount;
+  row[3].chips[0] = "Any", row[3].on[0] = !a->tagCount;
+  for (int i = 0; i < h->tagCount; i++) {
+    snprintf(chips[i], sizeof chips[i], "%s %d", h->tagNames[i], h->tagCounts[i]);
+    row[3].chips[i + 1] = chips[i], row[3].on[i + 1] = arrange_has_tag(a, h->tagNames[i]);
+  }
+  row[4].title = NULL, row[4].count = 1, row[4].chips[0] = "Done", row[4].on[0] = true;
+  m->sheetRowCount = 5;
+}
+
+/* After the order changed: arranged again and saved, the game in focus kept (or the group header GROUP). */
+static void home_rearrange(struct home_state *h, struct library *l, const char *group) {
+  struct home_model *m = &h->m;
+  int keep = home_focused_game(m), keepSection = home_focused_section(m);
+  char keepTitle[ARRANGE_WORD] = "";
+  if (group)
+    snprintf(keepTitle, sizeof keepTitle, "%s", group);
+  else if (keepSection >= 0)
+    snprintf(keepTitle, sizeof keepTitle, "%s", m->sections[keepSection].title);
+  arrange_save(root, m->view, &h->arr);
+  home_arrange(h, l);
+  int it = -1;
+  if (*keepTitle && m->view != HOME_VIEW_SHELVES) {
+    static int items[HOME_ITEMS];
+    int n = home_items(m, items, HOME_ITEMS);
+    for (int i = 0; i < n && it < 0; i++)
+      if (items[i] < 0 && !strcmp(m->sections[-1 - items[i]].title, keepTitle))
+        it = i;
+  }
+  if (it < 0 && keep >= 0)
+    it = home_item_of_game(m, keep);
+  if (m->view != HOME_VIEW_SHELVES)
+    m->pick = it >= 0 ? it : 0;
+  else {
+    m->shelf = m->shelf < m->shelfCount ? m->shelf : 0;
+    m->index = 0;
+    for (int sh = 0; sh < m->shelfCount && keep >= 0; sh++)
+      for (int i = 0; i < m->shelves[sh].count; i++)
+        if (m->shelves[sh].games[i] == keep) {
+          m->shelf = sh, m->index = i;
+          sh = m->shelfCount;
+          break;
+        }
+  }
+}
+
+/* A view picked (the switch, Select, Show all): its own SORT AND GROUP, the game in focus kept. */
+static void home_view_to(struct home_state *h, struct library *l, int view) {
+  struct home_model *m = &h->m;
+  if (view == m->view)
+    return;
+  int keep = m->hero;
+  bool controls = m->focus == HOME_FOCUS_CONTROLS;
+  m->view = view;
+  if (view != HOME_VIEW_SHELVES)
+    h->listView = view;
+  m->focus = controls ? HOME_FOCUS_CONTROLS : HOME_FOCUS_SHELF;
+  m->control = view;
+  m->first = 0, m->scroll = 0;
+  arrange_load(root, view, &h->arr);
+  home_arrange(h, l);
+  int it = keep >= 0 ? home_item_of_game(m, keep) : -1;
+  if (*h->focusGroup && view != HOME_VIEW_SHELVES) { // Show all of a group: its header
+    static int items[HOME_ITEMS];
+    int n = home_items(m, items, HOME_ITEMS);
+    for (int i = 0; i < n; i++)
+      if (items[i] < 0 && !strcmp(m->sections[-1 - items[i]].title, h->focusGroup)) {
+        it = i;
+        break;
+      }
+    m->focus = HOME_FOCUS_SHELF;
+  }
+  h->focusGroup[0] = 0;
+  m->pick = it >= 0 ? it : 0;
+  m->shelf = 0, m->index = 0;
+  for (int sh = 0; sh < m->shelfCount && keep >= 0 && view == HOME_VIEW_SHELVES; sh++)
+    for (int i = 0; i < m->shelves[sh].count; i++)
+      if (m->shelves[sh].games[i] == keep) {
+        m->shelf = sh, m->index = i;
+        sh = m->shelfCount;
+        break;
+      }
+}
+
+/* SHOW ALL on shelf SHELF: its games in GRID or LIST (the last of them used), arranged to match. */
+static void home_show_all(struct home_state *h, struct library *l, int shelf) {
+  struct home_model *m = &h->m;
+  if (shelf < 0 || shelf >= m->shelfCount)
+    return;
+  int code = m->shelves[shelf].showAll, target = h->listView == HOME_VIEW_LIST ? HOME_VIEW_LIST : HOME_VIEW_GRID;
+  if (code < 0)
+    return;
+  struct arrange want;
+  arrange_load(root, target, &want);
+  h->focusGroup[0] = 0;
+  if (code == HOME_SHOW_RECENT) { // Keep playing: the played games first, the last played first
+    want.sort = ARRANGE_SORT_PLAYED, want.desc = false, want.group = ARRANGE_GROUP_STATUS, want.tagCount = 0;
+    want.collapsedCount = 0;
+    snprintf(h->focusGroup, sizeof h->focusGroup, "Playing now");
+  } else if (code == HOME_SHOW_FAVORITES) { // the Favorites collection
+    for (int t = 0; t < l->tabCount; t++)
+      if (l->tabIds[t] == LIBRARY_FAVORITES)
+        l->grid.tappedTab = t;
+  } else if (code >= HOME_SHOW_GROUP) { // a group: the same grouping, the focus on its header
+    want.sort = h->arr.sort, want.desc = h->arr.desc, want.group = h->arr.group, want.tagCount = h->arr.tagCount;
+    memcpy(want.tags, h->arr.tags, sizeof want.tags);
+    want.collapsedCount = 0;
+    snprintf(h->focusGroup, sizeof h->focusGroup, "%s", m->shelves[shelf].title);
+  } else { // All games: the same order and filter
+    want.sort = h->arr.sort, want.desc = h->arr.desc, want.tagCount = h->arr.tagCount;
+    memcpy(want.tags, h->arr.tags, sizeof want.tags);
+  }
+  arrange_save(root, target, &want);
+  library_view_set(&l->grid, target == HOME_VIEW_LIST ? 3 : 2);
+}
+
+/* The SORT AND GROUP sheet's chip (ROW, CHIP) picked. */
+static void home_sheet_pick(struct home_state *h, struct library *l, int row, int chip) {
+  struct home_model *m = &h->m;
+  struct arrange *a = &h->arr;
+  if (row == 0 && chip >= 0 && chip < ARRANGE_SORTS) {
+    if (a->sort != chip)
+      a->desc = false;
+    a->sort = chip;
+  } else if (row == 1)
+    a->desc = chip == 1;
+  else if (row == 2 && chip >= 0 && chip < ARRANGE_GROUPS) {
+    a->group = chip;
+    a->collapsedCount = 0;
+  } else if (row == 3 && chip == 0)
+    a->tagCount = 0;
+  else if (row == 3 && chip - 1 < h->tagCount)
+    arrange_toggle_tag(a, h->tagNames[chip - 1]);
+  else if (row == 4) {
+    m->sheetOpen = false;
+    return;
+  }
+  home_rearrange(h, l, NULL);
+}
+
+/* The sheet's input while it's up: the pad and taps; nothing under it sees them. */
+static void home_sheet_input(struct home_state *h, struct library *l) {
+  struct home_model *m = &h->m;
+  int dx = (down(RIGHT) ? 1 : 0) - (down(LEFT) ? 1 : 0), dy = (down(DOWN) ? 1 : 0) - (down(UP) ? 1 : 0);
+  if (dy) {
+    int r = m->sheetRow + dy;
+    if (r >= 0 && r < m->sheetRowCount)
+      m->sheetRow = r;
+  }
+  if (dx)
+    m->sheetChip += dx;
+  int cap = m->sheet[m->sheetRow].count - 1;
+  m->sheetChip = m->sheetChip < 0 ? 0 : m->sheetChip > cap ? cap : m->sheetChip;
+  if (down(A))
+    home_sheet_pick(h, l, m->sheetRow, m->sheetChip);
+  if (down(B) || down(START) || down(SELECT) || down(MENU))
+    m->sheetOpen = false;
+  for (int i = 0; i < tapCount; i++) {
+    if (taps[i].down)
+      continue;
+    const struct home_hit *t = home_hit_at(m, (float)taps[i].x, (float)taps[i].y);
+    if (t && t->kind == HOME_HIT_CHIP) {
+      m->sheetRow = t->a, m->sheetChip = t->b;
+      home_sheet_pick(h, l, t->a, t->b);
+    } else if (t && t->kind == HOME_HIT_SCRIM)
+      m->sheetOpen = false;
+  }
+  tapCount = 0;
+  wheelSteps = 0;
+  rightClicked = false;
+  pressed = 0;
+}
+
+/* Sort, Group or Filter: the sheet, at its row. */
+static void home_open_sheet(struct home_model *m, int control) {
+  m->sheetOpen = true;
+  m->sheetRow = control == HOME_CONTROL_SORT ? 0 : control == HOME_CONTROL_GROUP ? 2 : 3;
+  m->sheetChip = 0;
+  for (int c = 0; c < m->sheet[m->sheetRow].count; c++)
+    if (m->sheet[m->sheetRow].on[c]) {
+      m->sheetChip = c;
+      break;
+    }
+}
+
 /* The hero's words: what the game is, when it was played, where its save is, its three slots. */
 static void home_hero(struct home_state *h, struct library *l) {
   struct home_model *m = &h->m;
@@ -19410,6 +19697,18 @@ static void library_view_set(struct game_grid *grid, int view) {
  * PRESSED so the grid's own input sees nothing. */
 static void home_input(struct home_state *h, struct library *l, int *play, int *bar, int *options) {
   struct home_model *m = &h->m;
+  if (m->sheetOpen) {
+    home_sheet_input(h, l);
+    return;
+  }
+  if (m->focus == HOME_FOCUS_CONTROLS && down(A)) { // the view switch, or Sort / Group / Filter's sheet
+    if (m->control < 3) {
+      if (m->control != m->view)
+        library_view_set(&l->grid, m->control + 1);
+    } else
+      home_open_sheet(m, m->control);
+    pressed &= ~(1u << A);
+  }
   int dx = (down(RIGHT) ? 1 : 0) - (down(LEFT) ? 1 : 0), dy = (down(DOWN) ? 1 : 0) - (down(UP) ? 1 : 0);
   if (wheelSteps)
     dy = wheelSteps > 0 ? -1 : 1, wheelSteps = 0;
@@ -19448,6 +19747,18 @@ static void home_input(struct home_state *h, struct library *l, int *play, int *
       *bar = GRID_BAR_SETTINGS;
     else if (t->kind == HOME_HIT_VIEW && t->a != m->view) // LIBRARY VIEW: SHELF, GRID or LIST, saved at once
       library_view_set(&l->grid, t->a + 1);
+    else if (t->kind == HOME_HIT_CONTROL) {
+      m->focus = HOME_FOCUS_CONTROLS, m->control = t->a;
+      home_open_sheet(m, t->a);
+      break;
+    } else if (t->kind == HOME_HIT_SECTION && t->a < m->sectionCount) { // a group's header: fold or open it
+      arrange_toggle_collapsed(&h->arr, m->sections[t->a].title);
+      home_rearrange(h, l, m->sections[t->a].title);
+      m->focus = HOME_FOCUS_SHELF;
+    } else if (t->kind == HOME_HIT_SHOWALL) {
+      home_show_all(h, l, t->a);
+      break;
+    }
   }
   tapCount = 0;
   if (rightClicked) {
@@ -19462,12 +19773,25 @@ static void home_input(struct home_state *h, struct library *l, int *play, int *
       *options = home_focused_game(m);
     }
   }
-  if (m->focus == HOME_FOCUS_SHELF)
+  if (m->focus == HOME_FOCUS_SHELF && home_focused_game(m) >= 0) // a header or Show all keeps the card's game
     m->hero = home_focused_game(m);
   int g = m->hero;
   if (down(X) && g >= 0)
     *options = g;
   pressed &= ~(1u << LEFT | 1u << RIGHT | 1u << UP | 1u << DOWN | 1u << A | 1u << X);
+  if (act >= 0 && actOn == HOME_FOCUS_SHELF) {
+    int sec = home_focused_section(m);
+    if (sec >= 0) { // A on a group's header: fold or open it
+      arrange_toggle_collapsed(&h->arr, m->sections[sec].title);
+      home_rearrange(h, l, m->sections[sec].title);
+      return;
+    }
+    if (m->view == HOME_VIEW_SHELVES && m->shelf >= 0 && m->shelf < m->shelfCount &&
+        m->index == m->shelves[m->shelf].count) { // the shelf's Show all card
+      home_show_all(h, l, m->shelf);
+      return;
+    }
+  }
   if (act < 0 || g < 0 || g >= l->count)
     return;
   const char *path = l->games.paths[g], *name = l->games.names[g];
@@ -19553,13 +19877,7 @@ static void library_screen(void) {
       // LIBRARY VIEW: SHELF (or the look's own) as the shelves, GRID and LIST as HOME's grid and list.
       int view = grid->layout == APP_LAYOUT_GRID ? HOME_VIEW_GRID : grid->layout == APP_LAYOUT_LIST ? HOME_VIEW_LIST
                                                                                                     : HOME_VIEW_SHELVES;
-      if (view != home.m.view) {
-        if (view != HOME_VIEW_SHELVES && home.m.hero >= 0)
-          home.m.pick = home.m.hero; // the game in focus stays in focus
-        home.m.view = view;
-        home.m.focus = HOME_FOCUS_SHELF;
-        home.m.first = 0;
-      }
+      home_view_to(&home, &lib, view); // its own SORT AND GROUP, the game in focus kept
       home_tabs(&home.m, grid);
     } else
       game_grid_draw(grid, &canvas);
@@ -19630,6 +19948,10 @@ static void library_screen(void) {
       library_show(&lib);
       grid->follow = true;
       pressed = 0;
+    }
+    if (homeOn && home.m.sheetOpen && down(B)) { // B closes SORT AND GROUP's sheet first
+      home.m.sheetOpen = false;
+      pressed &= ~(1u << B);
     }
     if (homeOn && down(B) && home.m.focus != HOME_FOCUS_SHELF) { // B steps back down to the shelves first
       home.m.focus = HOME_FOCUS_SHELF;
@@ -19862,13 +20184,7 @@ static void library_screen(void) {
       // LIBRARY VIEW: SHELF (or the look's own) as the shelves, GRID and LIST as HOME's grid and list.
       int view = grid->layout == APP_LAYOUT_GRID ? HOME_VIEW_GRID : grid->layout == APP_LAYOUT_LIST ? HOME_VIEW_LIST
                                                                                                     : HOME_VIEW_SHELVES;
-      if (view != home.m.view) {
-        if (view != HOME_VIEW_SHELVES && home.m.hero >= 0)
-          home.m.pick = home.m.hero; // the game in focus stays in focus
-        home.m.view = view;
-        home.m.focus = HOME_FOCUS_SHELF;
-        home.m.first = 0;
-      }
+      home_view_to(&home, &lib, view); // its own SORT AND GROUP, the game in focus kept
       home_tabs(&home.m, grid);
       home_hero(&home, &lib);
       if (home_frame(&home))
