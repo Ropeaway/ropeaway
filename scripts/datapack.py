@@ -195,7 +195,10 @@ def load_key(spec):
     try:
         key = serialization.load_ssh_private_key(raw.encode() + b"\n", password=passphrase.encode() or None)
     except TypeError:
-        fail("the signing key has a passphrase: set it as DATAPACK_KEY_PASSPHRASE (gh secret set DATAPACK_KEY_PASSPHRASE)")
+        if passphrase:  # a passphrase left set for a key that has none
+            key = serialization.load_ssh_private_key(raw.encode() + b"\n", password=None)
+        else:
+            fail("the signing key has a passphrase: set it as DATAPACK_KEY_PASSPHRASE (gh secret set DATAPACK_KEY_PASSPHRASE)")
     except ValueError as e:
         fail(f"the signing key doesn't load ({e}); a wrong DATAPACK_KEY_PASSPHRASE reads like this too")
     if not isinstance(key, Ed25519PrivateKey):
