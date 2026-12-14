@@ -691,7 +691,8 @@ def toml_config(p):
            f"port = '{p['key']}'", f"language = '{lang}'"]
     if lang != "E":  # English rev 0 has no names of its own
         out.append(f"gameCode = '{p['code']}'")
-    out.append("trainerCard = 'none'")
+    if lang != "E" or p["family"] != "RS":  # English Ruby / Sapphire rev 0 keep their English config's card
+        out.append("trainerCard = 'none'")
     for k, (v, _) in sorted(p["fields"].items()):
         out.append(f"{k} = 0x{v:X}" if k == "inBattleOff" else f"{k} = 0x{v:08X}")
     items_base, item_stride, _ = p["layout"]["items"]

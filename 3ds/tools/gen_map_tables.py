@@ -56,6 +56,10 @@ BLOBS = [
     "SG_PIC_MALE", "SG_PIC_MALE_PAL", "SG_PIC_FEMALE", "SG_PIC_FEMALE_PAL", "SG_FONT_NORMAL", "SG_FONT_NORMAL_WIDTHS",
     # Emerald's region map, smol-compressed by an expansion build that kept it (Petalburg Dynasty).
     "EM_REGION_GFX_SMOL", "EM_REGION_MAP_SMOL",
+    # Ruby / Sapphire's card (TrainerCardArt.kt RUBY): its own tiles, tilemaps, pics and font 3 (rev 0's apart).
+    "RS_CARD_GFX", "RS_CARD_FRONT", "RS_CARD_BACK", "RS_CARD_BG", "RS_CARD_BADGES_GFX", "RS_CARD_STAR_PAL",
+    "RS_CARD_VALUE_PAL", "RS_FONT_PAL", "RS_FONT3", "RS_FONT3_WIDTHS", "RS_FONT3_REV0", "RS_FONT3_WIDTHS_REV0",
+    "RS_PIC_BRENDAN", "RS_PIC_BRENDAN_PAL", "RS_PIC_MAY", "RS_PIC_MAY_PAL",
 ]
 
 # Regional dexes the card counts (TrainerCard.kt), by name: written as pd_card_dex_<lower>[].
@@ -84,7 +88,7 @@ def family(name):
         return "0"
     if name.startswith("FR_"):
         return "PD_BLOB_FIRERED"
-    if name.startswith("EM_"):
+    if name.startswith("EM_") or name.startswith("RS_"):  # Ruby / Sapphire run as Emerald's kind
         return "PD_BLOB_EMERALD"
     return "PD_BLOB_FIRERED | PD_BLOB_EMERALD"
 

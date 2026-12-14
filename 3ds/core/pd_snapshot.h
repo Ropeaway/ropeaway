@@ -180,6 +180,7 @@ struct pd_snapshot {
     uint32_t gameStats[PD_GAME_STATS];
     uint16_t museumWinners[5];
     uint16_t battlePoints;
+    uint16_t battleTowerWins, battleTowerStreak; // Ruby / Sapphire: SaveBlock2.battleTower's two counts
 
     // Polished Crystal guide: read-only progress banks from Gen2Reader.
     bool pcProgressOk;

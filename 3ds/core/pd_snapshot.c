@@ -730,6 +730,12 @@ static void read_card_fields(struct pd_snapshot* s, const struct pd_config* cfg,
         if (!read(ctx, sb2 + cfg->frontierBpOff, bp, 2)) return;
         s->battlePoints = u16(bp);
     }
+    if (cfg->battleTowerOff) {
+        uint8_t tower[4];
+        if (!read(ctx, sb2 + cfg->battleTowerOff, tower, 4)) return;
+        s->battleTowerWins = u16(tower);
+        s->battleTowerStreak = u16(tower + 2);
+    }
     if (cfg->cardFlagBytes && cfg->cardFlagBytes <= PD_FLAG_BYTES) {
         uint8_t vars[PD_VAR_COUNT * 2];
         if (!read(ctx, sb1 + cfg->cardFlagsOff, s->cardFlags, cfg->cardFlagBytes) ||

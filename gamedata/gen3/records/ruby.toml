@@ -1,0 +1,24 @@
+# Gen 3 records (retail Ruby / Sapphire): the TRAINER CARD the English configs in gen3/retail/ruby_sapphire.toml and
+# their rev 0 ports name. The format and the commands: gamedata/README.md.
+
+# TRAINER CARD: pret/pokeruby's src/trainer_card.c (TrainerCard_GenerateCardForPlayer, TrainerCard_GetStarCount) and
+# include/global.h, the same in Ruby and Sapphire and in revs 0, 1 and 2 (one card, one SaveBlock layout). Its game
+# stats aren't encrypted (the configs' encryptionKeyOff = -1). The stars: the HALL OF FAME, the first 200 of the Hoenn
+# dex caught (CompletedHoennPokedex), a Battle Tower streak past 49 and all five museum paintings.
+[record.TRAINER_CARD_RUBY]
+schema = 'gen3_card'
+style = 'CardStyle.RUBY'
+gameStatsOff = 0x1540  # SaveBlock1.gameStats
+flagsOff = 0x1220  # SaveBlock1.flags
+varsOff = 0x1340  # SaveBlock1.vars
+badgeFlag = 0x807  # FLAG_BADGE01_GET (SYSTEM_FLAGS 0x800 + 0x07)
+pokedexFlag = 0x801  # FLAG_SYS_POKEDEX_GET
+nationalMagicOff = 0x1A  # SaveBlock2.pokedex (0x18) .nationalMagic (+2)
+nationalMagic = 0xDA
+nationalVar = 0x4046  # VAR_NATIONAL_DEX
+nationalVarValue = 0x302
+nationalFlag = 0x836  # FLAG_SYS_NATIONAL_DEX (SYSTEM_FLAGS + 0x36)
+dexFlags = 'POKEDEX_RUBY_FLAGS'
+regionalDex = 'HOENN_TO_NATIONAL'
+museumWinnersOff = 0x2EFC  # SaveBlock1.museumPortraits (struct ContestWinner, 32 bytes, species at +8)
+battleTowerOff = 0x570  # SaveBlock2.battleTower (0xA8) .totalBattleTowerWins (+0x4C8); bestBattleTowerWinStreak at +2

@@ -424,6 +424,7 @@ struct pd_config {
     int frontierSymbolFlag;
     int extraStarFlag; // a flag worth one more star (Legacy's FLAG_CAUGHT_MEW); 0 = none
     uint32_t museumWinnersOff, frontierBpOff; // in SaveBlock1 / SaveBlock2
+    uint32_t battleTowerOff; // Ruby / Sapphire: SaveBlock2.battleTower.totalBattleTowerWins, the best streak after it
 
     // FLY (the app's FlyFns / HealWarp, Fly.kt): the game's own functions, called between frames (the Linux host's
     // quick menu). FlagGet, SetUpFieldMove_Fly, GetMapsecType, FadeScreen, Lock- / UnlockPlayerFieldControls and
@@ -469,8 +470,10 @@ struct pd_config {
 // LAZARUS: Emerald's card code with its own art, dex (430 regional) and star rules.
 // UNBOUND: FireRed's card in Unbound's purple, with its own player pics.
 // LEGACY: Emerald Legacy's - HOENN's card, a fifth star (extraStarFlag) on a black one, Hoenn's dex and eight more.
+// RUBY: Ruby / Sapphire's own card (its art, text engine and BATTLE TOWER line), the English builds.
 enum pd_card_style { PD_CARD_NONE, PD_CARD_KANTO, PD_CARD_HOENN, PD_CARD_LEGACY, PD_CARD_UNBOUND, PD_CARD_LAZARUS,
-                      PD_CARD_RECHARGED_YELLOW, PD_CARD_RECHARGED_YELLOW_V1_9, PD_CARD_SOULGOLD, PD_CARD_GLAZED };
+                      PD_CARD_RECHARGED_YELLOW, PD_CARD_RECHARGED_YELLOW_V1_9, PD_CARD_SOULGOLD, PD_CARD_GLAZED,
+                      PD_CARD_RUBY };
 
 
 // The bag's pockets, in a fixed order of our own (the app's POCKET_* ids).

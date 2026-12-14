@@ -38,6 +38,7 @@ struct pd_card_info {
     int hofDebut;        // h << 16 | m << 8 | s of the first Hall of Fame; 0 = none
     int linkWins, linkLosses, trades, unionRoom, berryCrush, linkContests, linkPokeblocks, battlePoints;
     int stickers[3];     // FireRed's Sticker Man: a level 1-4 each, 0 = none
+    int battleTowerWins, battleTowerStreak; // Ruby / Sapphire's BATTLE TOWER line (each capped at 9999)
 };
 
 // The card for this save, or false (no card for this game, or no save loaded).

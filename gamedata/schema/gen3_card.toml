@@ -94,6 +94,13 @@ kotlin = 'Long'
 type = 'long'
 default = -1
 
+# SaveBlock2.battleTower.totalBattleTowerWins, bestBattleTowerWinStreak right after (Ruby / Sapphire's BATTLE TOWER
+# line; a streak past 49 is a star).
+[field.battleTowerOff]
+kotlin = 'Long'
+type = 'long'
+default = -1
+
 # VAR_HOF_BRAG_STATE, the egg and link-win ones right after (FireRed's stickers).
 [field.stickerVar]
 kotlin = 'Int'
