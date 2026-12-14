@@ -595,6 +595,10 @@ Every change, one line each (a pull request that changes what the fork adds upda
 - **`WIDE VIEW` widens fan games whose own resize does nothing**: where a game's scripts only note the new size, the
   player's own resize is called, so the map fills the picture where the game stayed 4:3 between black bars
   (Reminiscencia).
+- **PC fan games show the map's name in the language you play in, from the first scene**: the map name comes from
+  the game's own name for the map you're on, so a game played in English shows its English map names, where some
+  showed the names the maps were made with (Africanvs, Opalo, Realidea, Reminiscencia). A new game's intro no longer
+  turns the map name off for the rest of the session, and Bushido's maps have their names.
 - **`FULL SCREEN` for PC fan games** on the desktop host: with `COMPANION VIEW` on `FULL SCREEN`, a fan game with the
   companion fills the whole screen on the map (`WIDE VIEW` in the screen's shape, so more map, not a stretched
   picture) and goes back between the wings for its menus and battles, which it draws at its own 4:3 shape.
