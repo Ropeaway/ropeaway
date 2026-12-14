@@ -493,6 +493,12 @@ Every change, one line each (a pull request that changes what the fork adds upda
 <details>
 <summary>The full list</summary>
 
+- **`POWER PROFILE`** (Android; `SETTINGS` > `APP` on both screens): the desktop's `PLUGGED`, `BATTERY` and `DOCKED`
+  profiles come to the app with the same defaults and `EDIT PROFILES` page. `AUTO` reads Android's own signals as they
+  change (the battery broadcast, Android's battery saver, a TV plugged in or cast to), names a switch over the game and
+  shows a leaf by the battery while `BATTERY` is in use. `FF LIMIT` caps `FF SPEED`, `DS RESOLUTION LIMIT` caps `DS
+  RESOLUTION` (its row says so), `SIMPLE` shaders turn `SMOOTHING` off, and `HALF` redraw has the companion read the
+  game half as often (every 2 seconds, half a second in a battle).
 - **`SAFETY NET`** (Android, GBA and Game Boy games): the desktop's automatic states before a `NEXT BOSS` battle, a
   legendary encounter or a shiny foe come to the app, with the same setting in `SETTINGS` > `GAMEPLAY`, the same
   triggers and limits, a `SAFETY NET` section under the slots in `STATES` (picture, label, time and `LOAD`, with
@@ -503,7 +509,7 @@ Every change, one line each (a pull request that changes what the fork adds upda
   else `PLUGGED`, says which (`AUTO, ON BATTERY`) and names the new one in a notice when it switches; a leaf shows by
   the battery on `HOME` and the game list while `BATTERY` is on. `BATTERY` is the old saver plus DS 3D at most 2x;
   `DOCKED` keeps full looks with fast forward at most 4x. The old setting moves over once (`ON` to `BATTERY`, `OFF` to
-  `PLUGGED`). Android comes next.
+  `PLUGGED`). Android has them too.
 - **The TRAINER CARD in Ruby and Sapphire** (both apps, the English carts, revisions 0, 1 and 2): the `CARD` tab
   draws the game's own card from your cart, front and back, the BATTLE TOWER line and the girl's card included, pixel for
   pixel as the game shows it (pokeruby's trainer_card.c). Other languages, the hacks built on them and a ROM only

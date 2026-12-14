@@ -865,6 +865,10 @@ use. The
 profiles are the same for every game. If you had `BATTERY SAVER` set before,
 its `AUTO` stays `AUTO`, `ON` becomes `BATTERY` and `OFF` becomes `PLUGGED`.
 
+The Android app has the same profiles, with the same defaults, in its
+`SETTINGS` > `APP` (see [Power profiles](companion.md#power-profiles)). Each app
+keeps its own choices.
+
 ### Rumble
 
 `RUMBLE` (in `SETTINGS`, `CONTROLS`, off at first) makes your controller buzz

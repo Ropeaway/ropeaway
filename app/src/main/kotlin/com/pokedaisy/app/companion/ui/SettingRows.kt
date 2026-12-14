@@ -140,6 +140,8 @@ val SETTING_KEYWORDS: Map<String, String> = mapOf(
     "LIGHT COMPANION" to "lag laggy slow slowdown stutter performance weak device low end battery buttons late input delay unresponsive animations smooth",
     "UNLIT SCREEN" to "pixel transparency transparent backlight backlit no backlight unlit reflective backing shadow drop shadow original gba screen white",
     "SMOOTHING" to "xbr xbrz scalefx upscale upscaler hd edges smooth anti alias filter",
+    "POWER PROFILE" to "battery saver power saving save battery life performance plugged charging docked tv auto",
+    "EDIT PROFILES" to "power profiles ff limit fast forward cap ds resolution limit shaders simple redraw half battery",
     "OVERLAY" to "overlay overlays border borders bezel bezels frame skin retroarch background wallpaper decoration",
     "COMPANION" to "portrait phone bottom position layout",
     "COMPANION VIEW" to "single screen one screen window modal popup middle center side panel docked layout",

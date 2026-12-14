@@ -68,7 +68,7 @@ class EmulatorEngine(
     @Volatile private var rewindHeld = false
     @Volatile private var speedIdx = 0          // index into SPEED_STEPS
 
-    /** Cap for hold/toggle fast-forward. 0 = unlimited. (Phase 4: make configurable.) */
+    /** Cap for hold/toggle fast-forward: FF SPEED under POWER PROFILE's FF LIMIT. 0 = unlimited. */
     @Volatile var ffMaxSpeed = 2f
 
     /** Debug builds: an `audio_tap` file put in here records the next [AudioTap.SECONDS] s of what the track is given
@@ -133,8 +133,13 @@ class EmulatorEngine(
     @Volatile var wildFlag = 0L
     @Volatile var wildEncounters = 100
 
-    /** DS RESOLUTION ([Prefs.dsResolution]): a DS game's 3D scale, handed to the core before the next frame. */
+    /** DS RESOLUTION ([Prefs.dsResolution]) under POWER PROFILE's DS RESOLUTION LIMIT: a DS game's 3D scale, handed to
+     * the core before the next frame. */
     @Volatile var ndsScale = 1
+
+    /** POWER PROFILE's REDRAW ([com.pokedaisy.app.companion.PowerProfiles.sampleSlowdown]): the companion's readings of
+     * the game this many times further apart (HALF: 2), so it redraws half as often. The game itself runs as before. */
+    @Volatile var sampleSlowdown = 1
     private var ndsScaleSet = -1
 
     /** REUSABLE TMS: the ROM's spots that use a TM up ([com.pokedaisy.app.companion.data.ReusableTms]; empty = none
@@ -1307,7 +1312,8 @@ class EmulatorEngine(
                 val nowMs = System.currentTimeMillis()
                 // The companion's full sample: once a second, four times in a battle (HP and PP follow the
                 // game within ~1/4 s; a battle state change gets one at once anyway, see onBattleInputSample).
-                val sampleEvery = if (battleInput.gameState != com.pokedaisy.app.companion.data.BATTLE_INPUT_NONE) 250L else 1000L
+                // POWER PROFILE's REDRAW HALF: twice as far apart.
+                val sampleEvery = (if (battleInput.gameState != com.pokedaisy.app.companion.data.BATTLE_INPUT_NONE) 250L else 1000L) * sampleSlowdown
                 if (nowMs - lastSample >= sampleEvery) {
                     lastSample = nowMs
                     val sampleStart = System.nanoTime()

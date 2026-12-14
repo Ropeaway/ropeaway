@@ -65,6 +65,13 @@ the fork's README.
 - **Tips**: `TIPS`, the cards about features you haven't tried yet, with the
   same timing (see [Windows](windows.md#tips)). The FLY card and the DS
   triggers card aren't in the desktop version yet.
+- **Power profiles**: `POWER PROFILE` (`AUTO`, `PLUGGED`, `BATTERY`, `DOCKED`)
+  and `EDIT PROFILES` in `SETTINGS` > `APP`, with the same profiles, the same
+  notice when `AUTO` switches and the leaf by the battery (see
+  [Windows](windows.md#power-profiles) and
+  [the companion](companion.md#power-profiles)). On Android, `DOCKED` means a
+  TV or monitor plugged in or cast to, `SHADERS`' `SIMPLE` turns `SMOOTHING`
+  off, and `REDRAW`'s `HALF` has the companion read the game half as often.
 
 ## Done the desktop's way
 
@@ -96,8 +103,7 @@ the fork's README.
 
 ## Only on the desktop
 
-`RUMBLE`, `THIS GAME ONLY` (settings per game), `POWER PROFILE` and `EDIT PROFILES`
-(the Android app is next),
+`RUMBLE`, `THIS GAME ONLY` (settings per game),
 `EDIT SAVE`'s `PRESETS` and `PASTE SET` (battle sets filled into a Pokemon),
 ten state slots with pictures, `ORIENTATION` for a screen mounted another way,
 the DS wings (`TOUCH IN WING`, `WINGS`, `TOUCH PIECES`) with the DS time of day

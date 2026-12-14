@@ -127,6 +127,8 @@ The `SHADERS` page:
 | `CRASH REPORTS` | `ON`, **`OFF`** | Sends a short report when the app crashes, only if you turn it on. Only in official builds. | [Troubleshooting](troubleshooting.md#what-does-ropeaway-send-over-the-internet) |
 | `DATA PACKS` | **`ON`**, `OFF` | Downloads a small signed file of game data, so a new hack can work without an app update. It shows how many games the pack in use adds. Used from the next start. | [Data packs](data-packs.md) |
 | `TIPS` | **`ON`**, `OFF` | Now and then, a card about a feature you haven't tried yet, shown in a game while you walk around. On Windows and Linux it's in the companion's `SETTINGS` too. | [The companion](companion.md#tips), [Windows and Linux](windows.md#tips) |
+| `POWER PROFILE` | **`AUTO`**, `PLUGGED`, `BATTERY`, `DOCKED` | How much the app holds back to save power. `AUTO` picks `DOCKED` with a TV plugged in or cast to, `BATTERY` on battery (or with Android's battery saver on), else `PLUGGED`, and says which. In the companion's `SETTINGS` too. | [The companion](companion.md#power-profiles), [Windows and Linux](windows.md#power-profiles) |
+| `EDIT PROFILES` | a page | Each profile's `FF LIMIT`, `DS RESOLUTION LIMIT`, `SHADERS` (`FULL` or `SIMPLE`: `SMOOTHING` off) and `REDRAW` (`FULL` or `HALF`), with `RESET TO DEFAULT`. | [The companion](companion.md#power-profiles) |
 | `LICENSES` | a page | The licenses of Ropeaway and everything it includes. | |
 | `LANGUAGE` | **`AUTO`**, `ENGLISH`, `日本語`, `FRANÇAIS`, `DEUTSCH`, `ITALIANO`, `ESPAÑOL`, `PORTUGUÊS (BR)`, `PORTUGUÊS (PT)`, `한국어` | The app's own text. `AUTO` follows the game's language in game and the device's in the library. Game names (Pokémon, moves, items) stay as the game has them. On Windows and Linux, without Japanese and Korean, and `AUTO` follows the computer's language in the library. | [Windows and Linux](windows.md#language) |
 | `DISCORD` | | Opens PokeDaisy's Discord server, where you can get help, report a bug, share an idea or just chat. The `Discord` link under the list opens it too. | [Troubleshooting](troubleshooting.md#how-do-i-report-a-bug-or-ask-for-a-game) |
@@ -261,8 +263,8 @@ The `DISPLAY OPTIONS` page:
 | Setting | Choices | What it does | More |
 | --- | --- | --- | --- |
 | `TIPS` | as on the top screen | The same switch: a card now and then about a feature you haven't tried yet. | [The companion](companion.md#tips) |
-| `POWER PROFILE` | **`AUTO`**, `PLUGGED`, `BATTERY`, `DOCKED` | Windows and Linux: how much the app holds back to save power. `AUTO` picks `DOCKED` on a TV, `BATTERY` on battery, else `PLUGGED`, and says which. | [Windows and Linux](windows.md#power-profiles) |
-| `EDIT PROFILES` | a page | Windows and Linux: each profile's `FF LIMIT`, `DS RESOLUTION LIMIT`, `SHADERS` (`FULL` or `SIMPLE`) and `REDRAW` (`FULL` or `HALF`). | [Windows and Linux](windows.md#power-profiles) |
+| `POWER PROFILE` | as on the top screen | The same setting: how much the app holds back to save power. `AUTO` picks `DOCKED` on a TV, `BATTERY` on battery, else `PLUGGED`, and says which. | [The companion](companion.md#power-profiles), [Windows and Linux](windows.md#power-profiles) |
+| `EDIT PROFILES` | a page | The same page: each profile's `FF LIMIT`, `DS RESOLUTION LIMIT`, `SHADERS` (`FULL` or `SIMPLE`) and `REDRAW` (`FULL` or `HALF`). | [The companion](companion.md#power-profiles), [Windows and Linux](windows.md#power-profiles) |
 | `RECAP ON START` | **`ON`**, `OFF` | Back in a game after an hour or more, a `WHERE WAS I?` card shows where you are, your party and the next boss. | [The companion](companion.md#where-was-i) |
 | `LANGUAGE` | as on the top screen | The app's own text, on both screens at once. | [The companion](companion.md) |
 | `DISCORD` | | Opens PokeDaisy's Discord server on the main screen, as on the top screen. | [Troubleshooting](troubleshooting.md#how-do-i-report-a-bug-or-ask-for-a-game) |

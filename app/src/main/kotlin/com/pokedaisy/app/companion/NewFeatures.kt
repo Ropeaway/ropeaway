@@ -219,6 +219,8 @@ object NewFeatures {
 
     /** SETTINGS > MENU SCALE: the home screen and menus bigger or smaller (RopeScale). */
     const val MENU_SCALE = "menu_scale"
+    /** SETTINGS > APP > POWER PROFILE and EDIT PROFILES: PLUGGED, BATTERY and DOCKED, AUTO picking one (PowerProfile). */
+    const val POWER_PROFILES = "power_profiles"
 
     val ALL = listOf(
         HUD, BATTLE_BUTTONS, GAME_HOTKEYS, COMPANION_WINDOW, HUD_PC, QUICK_MENU, HUD_REPEL, SINGLE_SCREEN, MORE_TAB, TOUCH_CONTROLS,
@@ -245,6 +247,7 @@ object NewFeatures {
         SAFETY_NET,
         MENU_SCALE,
         XDELTA_PACKED,
+        POWER_PROFILES,
     )
 
     private const val DAYS = 7
