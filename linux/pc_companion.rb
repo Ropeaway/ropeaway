@@ -1294,8 +1294,36 @@ module PokeDaisyCompanion
         Object.send(:remove_const, :DEFAULTSCREENHEIGHT)
         Object.const_set(:DEFAULTSCREENHEIGHT, h)
       end
+      camera_center(w, h)
     ensure
       $VERBOSE = v
+    end
+
+    # Essentials v20 and later work the camera's center out once, at load, from the screen's size
+    # (Game_Player::SCREEN_CENTER_X / _Y). Left as it was, the wider picture kept the player where the narrow one had
+    # it: on WIDE the player sat left of center and the map ran off the left edge (Eon Guardians). The center moves by half of
+    # what the size changed, from the game's own value, so a game that shifted its camera keeps its shift.
+    def camera_center(w, h)
+      return unless defined?(::Game_Player) && ::Game_Player.const_defined?(:SCREEN_CENTER_X, false) &&
+                    ::Game_Player.const_defined?(:SCREEN_CENTER_Y, false) && @baseSize
+      @centerBase ||= [::Game_Player::SCREEN_CENTER_X, ::Game_Player::SCREEN_CENTER_Y, @baseSize[0], @baseSize[1]]
+      cx, cy, bw, bh = @centerBase
+      gm = defined?(::Game_Map) ? ::Game_Map : nil
+      sx = subpixels(gm, :X_SUBPIXELS, :REAL_RES_X, :TILE_WIDTH)
+      sy = subpixels(gm, :Y_SUBPIXELS, :REAL_RES_Y, :TILE_HEIGHT)
+      ::Game_Player.send(:remove_const, :SCREEN_CENTER_X)
+      ::Game_Player.const_set(:SCREEN_CENTER_X, cx + ((w - bw) / 2) * sx)
+      ::Game_Player.send(:remove_const, :SCREEN_CENTER_Y)
+      ::Game_Player.const_set(:SCREEN_CENTER_Y, cy + ((h - bh) / 2) * sy)
+    rescue Exception => e
+      note(:center, e)
+    end
+
+    # How many of the map's position units make one pixel (4 in every Essentials so far).
+    def subpixels(gm, sub, res, tile)
+      return gm.const_get(sub) if gm && gm.const_defined?(sub)
+      return gm.const_get(res) / gm.const_get(tile) if gm && gm.const_defined?(res) && gm.const_defined?(tile)
+      4
     end
 
     def hook_zoom
