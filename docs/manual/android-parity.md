@@ -101,10 +101,9 @@ the fork's README.
 `EDIT SAVE`'s `PRESETS` and `PASTE SET` (battle sets filled into a Pokemon),
 ten state slots with pictures, `ORIENTATION` for a screen mounted another way,
 the DS wings (`TOUCH IN WING`, `WINGS`, `TOUCH PIECES`) with the DS time of day
-and Berry Pots, the `DEX` tab in Modern Emerald, and `PARTY`'s `COPY AS
-SHOWDOWN` and `COPY TEAM` (a Pokemon or your party as Showdown text; the app
-gets them next), and the quick menu's `OPEN` (`PRESS` or `HOLD`) with its
-`REWIND`, `SLOW`, `SCREENSHOT`, `PARTY`, `BAG`, `MAP` and `GUIDE` actions (see
+and Berry Pots, the `DEX` tab in Modern Emerald, and the quick menu's `OPEN`
+(`PRESS` or `HOLD`) with its `REWIND`, `SLOW`, `SCREENSHOT`, `PARTY`, `BAG`,
+`MAP` and `GUIDE` actions (see
 [the quick menu on Windows and Linux](controls.md#the-quick-menu-on-windows-and-linux);
 the Android app is next).
 

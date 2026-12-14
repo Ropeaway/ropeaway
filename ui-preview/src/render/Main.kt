@@ -1532,6 +1532,8 @@ fun main(args: Array<String>) {
         Shot("$g-party-detail-bagfull", bw, bh, bd, companion("PARTY", mon = 1, items = true, bagFull = true)),
         Shot("$g-expand-offer", bw, bh, bd, companion("PARTY", expandOffer = true)),
         Shot("$g-party-detail", bw, bh, bd, companion("PARTY", mon = 0)),
+        // On an upright phone: COPY AS SHOWDOWN and COPY TEAM squeezed in beside STATS and LEARN.
+        Shot("$g-party-detail-tall", 1080, 1500, bd, companion("PARTY", mon = 0)),
         Shot("$g-party-detail-next", bw, bh, bd, companion("PARTY", mon = 0)) {
             onNodeWithContentDescription("Next Pokémon").performClick()
         },

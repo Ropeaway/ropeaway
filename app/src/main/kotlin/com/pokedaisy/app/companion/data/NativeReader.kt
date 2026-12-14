@@ -447,7 +447,7 @@ fun readNativeTelemetry(client: MemoryReader, cfg: NativeConfig): Telemetry {
     if (count > 0) {
         val raw = client.readCoreMemory(cfg.playerParty, count * cfg.monStride)
         for (i in 0 until count) decodePartyMon(raw, i * cfg.monStride, cfg.monLayout)?.let {
-            party.add(it.masked(cfg).withNativeGender(raw, i * cfg.monStride, cfg.partyMonLayout, cfg.eggSpecies))
+            party.add(it.masked(cfg).withNativeGender(raw, i * cfg.monStride, cfg.partyMonLayout, cfg.eggSpecies).withAbilityNum(cfg))
         }
     }
 
@@ -1000,6 +1000,13 @@ private fun Mon.withNativeGender(raw: ByteArray, off: Int, layout: PartyMonLayou
     }
     return copy(genderSymbol = g)
 }
+
+/** [Mon.abilityNum] kept only where the IV word's top bit is the ability's slot: retail's own struct, nothing packed into
+ * it (an expansion game, or one with [NativeConfig.speciesMask] and the like, keeps other bits there). */
+private fun Mon.withAbilityNum(cfg: NativeConfig): Mon =
+    if (abilityNum < 0 || (cfg.partyMonLayout == VANILLA_PARTY_MON && cfg.pokedex?.expansion == null && cfg.speciesMask == 0xFFFF &&
+            cfg.moveMask == 0xFFFF && cfg.ppMask == 0xFF)) this
+    else copy(abilityNum = -1)
 
 private fun Mon.masked(cfg: NativeConfig): Mon =
     if (cfg.speciesMask == 0xFFFF && cfg.moveMask == 0xFFFF && cfg.ppMask == 0xFF && cfg.heldItemMask == 0xFFFF) this

@@ -38,7 +38,7 @@ Down the right side is a column with every Pokémon in your party, the one on sh
 
 ## COPY AS SHOWDOWN: your team as text
 
-On Windows and Linux, the summary has two teal buttons beside `STATS` and `INFO`. `COPY AS SHOWDOWN` puts the Pokémon on show on your clipboard as a Showdown set, the plain text that team builders and battle simulators read. `COPY TEAM` copies your whole party the same way, one set after another with a blank line between them. A short `COPIED AS SHOWDOWN` message at the bottom tells you it worked, so you can paste it wherever you like. An Egg's summary has `COPY TEAM` only, and the team leaves Eggs out.
+In the GBA and Game Boy games, the summary has two teal buttons along its bottom, after `STATS` and the other buttons there. `COPY AS SHOWDOWN` puts the Pokémon on show on your clipboard as a Showdown set, the plain text that team builders and battle simulators read. `COPY TEAM` copies your whole party the same way, one set after another with a blank line between them. A short `COPIED AS SHOWDOWN` message tells you it worked (at the bottom on Windows and Linux, at the top in the app), so you can paste it wherever you like. An Egg's summary has `COPY TEAM` only, and the team leaves Eggs out. On a narrow screen the two buttons shrink their words to fit beside the others.
 
 A set holds what the companion can read for sure, nothing it would have to guess:
 
@@ -53,7 +53,7 @@ A set starts with a line such as `Sparky (Emberpup) @ Lucky Charm` and ends with
 The Game Boy games leave out what they don't have: no ability, no nature unless a hack adds them, and no held item in the very first games. Their stats work differently from Showdown's, so their sets skip the EVs and IVs too.
 
 > [!NOTE]
-> `COPY AS SHOWDOWN` and `COPY TEAM` are on Windows and Linux for now. [EDIT SAVE's](windows.md#saves) `QUICK SET` has a `COPY AS SHOWDOWN` too, for a Pokémon in your save file.
+> `COPY AS SHOWDOWN` and `COPY TEAM` aren't in the DS games' summaries yet. On Windows and Linux, [EDIT SAVE's](windows.md#saves) `QUICK SET` has a `COPY AS SHOWDOWN` too, for a Pokémon in your save file.
 
 ## DEPOSIT: into a PC box
 

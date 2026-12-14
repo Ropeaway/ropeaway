@@ -65,6 +65,12 @@ data class Mon(
     val nickname: String? = null,
     // Shiny, where the game's party menu shows it ([PartyMonLayout.shinyBelow]: SoulGold's own icon palettes).
     val shiny: Boolean = false,
+    // The species' first (0) or second (1) ability: the IV word's top bit, kept only where the reader knows it is one
+    // (retail's encrypted struct: readNativeTelemetry). -1 = not read. COPY AS SHOWDOWN's Ability line (ShowdownExport).
+    val abilityNum: Int = -1,
+    // A Gen 2 game's DVs as the struct packs them (Attack << 12 | Defense << 8 | Speed << 4 | Special); -1 = not read.
+    // COPY AS SHOWDOWN works out Gen 2's shiny and Hidden Power's type from them (ShowdownExport).
+    val gbDvs: Int = -1,
 )
 
 // What FireRed's party menu shows next to the level. UNKNOWN = a source that can't tell.
