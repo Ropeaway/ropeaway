@@ -105,6 +105,7 @@ change to any of the places listed under "Where it's decided" updates its rows h
 | Radical Red | 4.1 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | — | ✅ | ✅ | ✅ | ✅ | ✅ ¹⁶ | — | ✅ ¹⁹ | ✅ | ✅ ³³ |
 | Recharged Emerald | 2.2.5, 2.2.8, Rebalanced 2.2.8 | — | ✅ | ✅ | ✅ | ✅ | — | — | — | — | — | — | — | — | ✅ ¹⁹ | ✅ ³³ | ✅ ³³ |
 | Recharged Yellow | 1.8.0, 1.9.0, 1.9.4, 1.9.7 | ✅ | ✅ | ✅ | ✅ | — | — | ✅ | ✅ | ✅ | ✅ | — | — | — | ✅ ¹⁹ | — | — |
+| Anime Version | 3.0.1 ⁴⁷ | — | ✅ | ✅ | ◐ ⁴⁷ | — | — | ◐ ⁴⁷ | ◐ ⁴⁷ | ◐ ⁴⁷ | ◐ ⁴⁷ | — | — | — | — | — | — |
 | SoulGold | 1.1.4, 1.2 (3 builds), 1.2.1 (2 builds) | ✅ | ✅ | ✅ | ✅ | ◐ ¹⁷ | ✅ | ✅ | ◐ ⁶ | — | ✅ | ✅ | ✅ ¹⁶ | — | ✅ ¹⁹ | — | ✅ ³³ |
 | Super Mariomon | 1.2.1-1.3, 1.5.1, 1.5.2 | ✅ | ✅ | ✅ | ✅ | — | — | — | ✅ | ✅ | ✅ | — | — | — | ✅ ¹⁹ | — | — |
 | Sword and Shield Ultimate Plus | 1.2.1.2 + its 3 patches | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | — | ✅ | ✅ | ✅ | ✅ | — | — | ✅ ¹⁹ | ✅ | ✅ ³³ |
@@ -626,6 +627,12 @@ change to any of the places listed under "Where it's decided" updates its rows h
     (`ds_read_redux` without their chart: it keeps Gen 5's 17 types; its bosses sit at Black 2's trainer ids). Black 2's
     reader and RAM otherwise; no in-game features mapped. The Android app tells it apart by the same layout
     (`Gen5Hack.kt`) and reads its types, moves and seasonal wild rates from the cart; no GUIDE there yet.
+47. Anime Version 3.0.1 is Recharged Yellow 1.9.7 grown in place: the same RAM, so the columns marked ◐ run on
+    Recharged Yellow 1.9.7's addresses and haven't been run on this hack yet. Its new battle menu has its own action
+    handler (0x08E78011); a written action cursor opened the party menu and a written move cursor spent its PP,
+    headless. No EXPAND, shiny odds or other features keyed on the ROM's checksum yet. Its CARD is Recharged Yellow's
+    (badges from flag 0x880). No GUIDE: its areas, trainers and items are its own; no MAP: its Orange Islands and
+    Johto have no region map the app knows.
 
 ## What each column is
 
@@ -777,6 +784,7 @@ against the app's recorded cards (`make -C 3ds test-card`), the GUIDE's boss tea
 | Lazarus | ✅ | ✅ | ✅ ²⁹ |
 | Recharged Yellow 1.8.0 | ✅ | ✅ | ✅ ²⁸ |
 | Recharged Yellow 1.9.x | ✅ | ✅ | ✅ ²⁸ |
+| Anime Version 3.0.1 | ✅ | ✅ ⁴⁷ | — ⁴⁷ |
 | SoulGold | ✅ | ✅ | ✅ ²⁹ |
 | Glazed | ✅ | ✅ ²³ | ✅ |
 | Imperium | ✅ | — ²⁴ | ✅ |
