@@ -44,7 +44,7 @@ Any GBA, Game Boy or DS game plays in Ropeaway. "Supported" is about the compani
 - Pokémon White: the USA / Europe, French, German, Spanish, Italian, Japanese and Korean releases.
 - Pokémon Black 2: the USA / Europe, French, German, Spanish, Italian and Korean releases, and the Japanese one (revision 1).
 - Pokémon White 2: the USA / Europe, French, German, Spanish, Italian and Korean releases, and the Japanese one (revision 1).
-- Pokémon Diamond and Pearl: the USA releases (revision 5). Only `PARTY`, `BAG`, `DEX`, your trainer's facts and where you are show for now.
+- Pokémon Diamond and Pearl: the USA releases (revision 5). `PARTY`, `BAG`, `DEX`, `BATTLE`, your trainer's facts and where you are show, and BATTLE BUTTONS work in their battles. Their `MAP` and `GUIDE` don't show yet.
 
 The companion shows each game's Pokémon, moves, items and places in your cart's own language, read from the cart.
 - Pokémon Origin HeartGold, the hack: version 4.0.3 with its English patch 1.0.0.

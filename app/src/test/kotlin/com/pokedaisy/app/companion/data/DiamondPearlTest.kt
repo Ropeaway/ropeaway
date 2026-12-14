@@ -2,6 +2,7 @@ package com.pokedaisy.app.companion.data
 
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
@@ -60,9 +61,77 @@ class DiamondPearlTest {
         assertSame(POKEDEX_DIAMOND, GEN4_DIAMOND_US.pokedexTables)
         assertEquals(151, POKEDEX_DIAMOND.regionalCount)
         assertEquals(NdsArt.DIAMOND_DEX, POKEDEX_DIAMOND.gen4!!.pages)
-        assertNull(GEN4_DIAMOND_US.battle)
+        assertEquals(0x021C5A08L, GEN4_DIAMOND_US.battle!!.fieldSystemPtr)
+        assertEquals(0x020F2D94L, GEN4_DIAMOND_US.battle!!.battleTemplate)
+        assertEquals(0x4CC, GEN4_DIAMOND_US.battle!!.offPanelShown)
+        assertEquals(0x4D0, GEN4_PLATINUM_US.battle!!.offPanelShown)
         assertNull(GEN4_DIAMOND_US.townMap)
         assertTrue(GEN4_DIAMOND_US.flySpots.isEmpty())
+    }
+
+    /** The diamond_battle fixture (a wild battle at the command panel) with battler 0's selection step set to [step]. */
+    private fun battleRam(step: Int? = null): MemoryReader {
+        val r = FixtureMemoryReader.load("diamond_battle")
+        if (step == null) return r
+        val b = GEN4_DIAMOND_US.battle!!
+        val fs = u32le(r.readCoreMemory(b.fieldSystemPtr, 4), 0)
+        val child = u32le(r.readCoreMemory(u32le(r.readCoreMemory(fs, 4), 0) + b.offChild, 4), 0)
+        val bs = u32le(r.readCoreMemory(child + b.offAppData, 4), 0)
+        val ctx = u32le(r.readCoreMemory(bs + b.offBattleCtx, 4), 0)
+        return object : MemoryReader {
+            override fun readCoreMemory(addr: Long, size: Int): ByteArray {
+                val out = r.readCoreMemory(addr, size)
+                if (ctx in addr until addr + size) out[(ctx - addr).toInt()] = step.toByte()
+                return out
+            }
+        }
+    }
+
+    private fun readBattle(code: String, step: Int? = null): Telemetry {
+        activeGame = GameKind.PLATINUM
+        diamondPearl = true
+        romLanguage = 'E'
+        romGameCode = code
+        return readGen4Telemetry(battleRam(step), gen4ConfigFor(GameKind.PLATINUM, code)!!)
+    }
+
+    @Test
+    fun `a wild battle - both battlers, the foe's side and the panel the battle buttons press`() {
+        for (code in listOf("ADAE", "APAE")) {
+            val t = readBattle(code)
+            assertTrue(code, t.inBattle)
+            assertFalse(code, t.isDoubleBattle)
+            assertEquals(code, listOf(387 to 5), t.party.map { it.species to it.level })
+            val me = t.battleMons[BATTLE_POS_PLAYER_LEFT]
+            val foe = t.battleMons[BATTLE_POS_OPPONENT_LEFT]
+            assertEquals(code, 387 to 5, me.species to me.level)
+            assertEquals(code, 21 to 21, me.hp to me.maxHp)
+            assertEquals(code, 12 to 12, me.type1 to me.type2)                         // Grass
+            assertEquals(code, listOf(33, 110, 0, 0), me.moves.toList())
+            assertEquals(code, listOf(35, 40, 0, 0), me.pp.toList())
+            assertEquals(code, listOf(12, 12, 8, 9, 11), me.stats!!.toList())
+            assertEquals(code, List(7) { 6 }, me.statStages!!.toList())
+            assertEquals(code, 396 to 2, foe.species to foe.level)
+            assertEquals(code, 14 to 14, foe.hp to foe.maxHp)
+            assertEquals(code, 0 to 2, foe.type1 to foe.type2)                         // Normal / Flying
+            assertEquals(code, listOf(33, 45, 0, 0), foe.moves.toList())
+            // The foe's side (BattleSystem.parties[1]): the wild one alone, decoded as a party record.
+            assertEquals(code, listOf(396 to 2), t.battleFoes.map { it.species to it.level })
+            assertEquals(code, emptyList<Mon>(), t.enemyParty)                         // a wild one: no FOE TEAM
+            assertEquals(code, BATTLE_INPUT_ACTION_SELECT, t.battleInputState)
+        }
+    }
+
+    @Test
+    fun `the battle's panels by battler 0's step, as Platinum's`() {
+        val b = GEN4_DIAMOND_US.battle!!
+        assertEquals(BATTLE_INPUT_ACTION_SELECT, readGen4BattleInput(battleRam(), b))
+        assertEquals(BATTLE_INPUT_MOVE_SELECT, readGen4BattleInput(battleRam(3), b))
+        assertEquals(BATTLE_INPUT_BAG_OPEN, readGen4BattleInput(battleRam(7), b))
+        assertEquals(BATTLE_INPUT_PARTY_OPEN, readGen4BattleInput(battleRam(9), b))
+        assertEquals(BATTLE_INPUT_BUSY, readGen4BattleInput(battleRam(13), b))
+        // Platinum's panel word (4 bytes on) isn't Diamond's: read there, the commands never count as drawn.
+        assertEquals(BATTLE_INPUT_BUSY, readGen4BattleInput(battleRam(), b.copy(offPanelShown = 0x4D0)))
     }
 
     @Test

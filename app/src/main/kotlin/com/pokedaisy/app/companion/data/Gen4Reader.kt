@@ -285,8 +285,14 @@ fun gen4OpenFlySpots(r: (Long, Int) -> ByteArray, cfg: Gen4Config): List<Int> {
  * party 0x90, bag 0x624), its Location at 0x1238. Its 559 map headers are its own ([mapPlaceIdsDiamond], from
  * pokediamond's map_header.c); species, moves and items are Platinum's first ids. Its DEX from pokediamond's save chunk 7
  * (save_arrays.c, each chunk's size rounded up as SaveArray_sizeof does: 0x12DC) with Pokedex.unlockedNationalDex at
- * 0x139 and Platinum's flag layout. No GUIDE, FLY, Town Map or battle reads yet. From PokeDaisy 1.7.1's GEN4_DIAMOND_US (GPL-3.0, docs/CREDITS.md); the desktop's ds_set_diamond reads the
- * same.
+ * 0x139 and Platinum's flag layout. From PokeDaisy 1.7.1's GEN4_DIAMOND_US (GPL-3.0, docs/CREDITS.md); the desktop's
+ * ds_set_diamond reads the same.
+ *
+ * Its battles are Platinum's structs at Diamond's addresses (headless on a new game: the first wild battles on Route 201,
+ * the diamond_battle fixture): sFieldSystem 0x021C5A08 (0x40 past sSaveDataPtr), gBattleApplicationTemplate 0x020F2D94
+ * (the only static word equal to the battle child's first), the BattleSystem, BattleContext and BattleMons at Platinum's
+ * offsets, the touch panels at BattleSystem + 0x19C with their first text object at + 0x4CC (Platinum's 0x4D0 is 4 bytes
+ * on: set at the commands and the moves, NULL while the turn plays). No GUIDE, FLY or Town Map reads yet.
  */
 val GEN4_DIAMOND_US = Gen4Config(
     saveDataPtr = 0x021C59C8,
@@ -302,6 +308,7 @@ val GEN4_DIAMOND_US = Gen4Config(
     mapPlaces = mapPlacesDiamond,
     mapPlaceIds = mapPlaceIdsDiamond,
     itemPockets = itemPocketsPlatinum,
+    battle = Gen4Battle(fieldSystemPtr = 0x021C5A08, battleTemplate = 0x020F2D94, offBattleInput = 0x19C, offPanelShown = 0x4CC),
 )
 
 /** Pokémon Pearl (USA, rev 5): Diamond's code at the same addresses. */

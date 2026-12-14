@@ -46,7 +46,7 @@ change to any of the places listed under "Where it's decided" updates its rows h
 | Blaze Black 2 / Volt White 2 Redux (DS) ⁴² | 1.4.1 (+ Classic, EVless) | — | — | — | — | — | — | — | — | — | — | — | — | n/a | — | — | — |
 | Moon Black 2 (DS) ⁴⁶ | the build in circulation | — | — | — | — | — | — | — | — | — | — | — | — | n/a | — | — | — |
 | Boundless Black 2 (DS) ⁴³ | 1.0, 1.0.8 | — | — | — | — | — | — | — | — | — | — | — | — | n/a | — | — | — |
-| Diamond / Pearl (DS) ⁴⁰ | USA rev 5 | — | — | — | — | — | — | — | — | — | — | — | — | n/a | — | — | — |
+| Diamond / Pearl (DS) ⁴⁰ | USA rev 5 | — | ✅ ⁴⁰ | — | — | — | — | — | — | — | — | — | — | n/a | — | — | — |
 | Mystery Dungeon: Red Rescue Team (both apps) | USA, Europe | — | n/a | n/a | n/a | n/a | n/a | — | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a |
 | Mystery Dungeon: Explorers of Sky / Time / Darkness (DS, both apps) ⁴⁴ | Sky USA; Time / Darkness USA, Europe | — | n/a | n/a | n/a | n/a | n/a | — | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a |
 | Platinum (DS) | USA rev 1 | ✅ ¹⁴ | ✅ ²⁶ | — | — | — | ✅ ¹⁴ | — | ✅ ¹⁴ | ✅ ¹⁴ | ✅ ¹⁴ | ✅ ¹⁴ | — | n/a | — | — | — |
@@ -580,8 +580,17 @@ change to any of the places listed under "Where it's decided" updates its rows h
     trainer's facts; none of the in-game features above. Android: `GEN4_DIAMOND_US` / `GEN4_PEARL_US` in
     `Gen4Reader.kt`, places from `Gen4TablesDiamond.kt` (both PokeDaisy 1.7.1's), icons from the cart (`NdsArt`).
     DEX on both: the save's Pokédex at 0x12DC (pokediamond's chunk 7), its pages from the cart's msg / personal /
-    pokezukan / pokegra archives (`map_art.cpp`'s ds_dex_art, `NdsArt`'s DEX_DIAMOND / DEX_PEARL). No battle reads:
-    their battle engine isn't in pret/pokediamond, so its addresses need a real battle to find.
+    pokezukan / pokegra archives (`map_art.cpp`'s ds_dex_art, `NdsArt`'s DEX_DIAMOND / DEX_PEARL).
+    Battles: found headless in Diamond's own wild battles on Route 201 (their battle engine isn't in pret/pokediamond),
+    Platinum's structs at Diamond's addresses: sFieldSystem 0x021C5A08, the battle's template 0x020F2D94, the
+    BattleSystem's panels at 0x19C with their first text object at 0x4CC (Platinum's 0x4D0). Android:
+    `GEN4_DIAMOND_US.battle`, so the BATTLE tab and note 26's BATTLE BUTTONS (`NdsBattleTaps`' Gen 4 taps land on their
+    buttons); `pk_nds.cpp`'s `battleField` gives the native side the same battle-only table, so a battle's bag and
+    party float in (outside a battle it reads nothing, as before). Desktop: `pk_nds_battle_game`'s battle-only table (`pk_nds_field.cpp`: no field rules, so no EXPAND or
+    WILD ENCOUNTERS), the BATTLE tab and the Full screen cards on it, and the strip from their own touch pieces
+    (`touch_pieces.h`'s `ds_pieces_diamond`: Platinum's bag and party, the commands and the moves a pixel lower at the
+    top). Pearl is Diamond's code at the same addresses; only Diamond's battles were checked. Fixture:
+    `diamond_battle`.
 41. Sacred Gold / Storm Silver 1.05: the desktop host tells them apart (`companion.cpp`'s ds_sacred_cart) and
     reads their names, types and moves from the cart (`map_art.cpp`'s ds_read_sacred); HeartGold's reader and RAM
     otherwise. The Android app tells them apart too (`SacredGold.kt`, the same layout check) and reads their types,
