@@ -255,6 +255,8 @@ Covers come from two free services, and you need your own free key for each one 
 
 Tap `GET KEY` next to either one to open the page where your key is, copy it, paste it in the box and tap `SAVE`. Ropeaway fetches a cover for each game once and keeps it on the device. `REPLACE ALL` fetches fresh covers for every game, replacing the ones you have (including ones you picked yourself). `CLEAR` removes the keys.
 
+Your own box art counts too: put a picture in a `boxart` folder beside your games, named the same as the game file (`Pokemon - Emerald.gba` gets `boxart/Pokemon - Emerald.png`; `.jpg` and `.webp` work too), the same folder the Windows app uses. It's used when RetroAchievements has no box art, and it takes the place of a SteamGridDB icon the game got before.
+
 A game with no cover shows what kind of game it is instead, in pixel letters on its own colour: `GB` (grey) for a Game Boy game, `GBC` (yellow) for a Game Boy Color only one, `GBA` (purple) for a Game Boy Advance game, `NDS` (teal) for a DS game, or `HACK` (red) for a ROM hack.
 
 ### Pick another cover
