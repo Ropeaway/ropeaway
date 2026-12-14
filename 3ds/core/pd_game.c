@@ -806,7 +806,7 @@ static const struct known_rom KNOWN_ROMS[] = {
     {"81bd0f4bfa1c04ab2c6faab1bddd10e8a390ea77", &PD_CONFIG_ROWE, PD_GAME_EMERALD, "Pokémon R.O.W.E.",
      PD_GUIDE_ROWE},
     {"40780347d0b4df6bf491eaf12603e5422caee677", &PD_CONFIG_TEAM_ROCKET, PD_GAME_EMERALD, "Pokémon Team Rocket Edition",
-     PD_GUIDE_TEAM_ROCKET},
+     PD_GUIDE_TEAM_ROCKET_V1_5},
     {"0d8bdaeeca0856175037a75679c1a2b73ad2b68a", &PD_CONFIG_TEAM_ROCKET_V3, PD_GAME_EMERALD,
      "Pokémon Team Rocket Edition 2026 (ES)", PD_GUIDE_TEAM_ROCKET},
     {"ab3bc012598d73dce965450df79893aeff97c834", &PD_CONFIG_MODERN_EMERALD, PD_GAME_EMERALD, "Pokémon Modern Emerald",

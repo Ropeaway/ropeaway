@@ -214,6 +214,8 @@ enum class GuideId {
     LIQUID_CRYSTAL,
     ELYSIUM,
     CLOVER,
+    // Team Rocket Dragonsden 1.5 (the 2026 rebuild keeps TEAM_ROCKET: HERE only).
+    TEAM_ROCKET_V1_5,
     // Modern Emerald: Emerald's bosses, its own maps.
     MODERN_EMERALD,
     // Let's Go Pikachu and Eevee share their text and maps, not their wild Pokémon.
@@ -344,6 +346,7 @@ private fun wholeGuide(id: GuideId?): GameGuide? = when (id) {
     GuideId.LIQUID_CRYSTAL -> GUIDE_LIQUID_CRYSTAL
     GuideId.ELYSIUM -> GUIDE_ELYSIUM
     GuideId.CLOVER -> GUIDE_CLOVER
+    GuideId.TEAM_ROCKET_V1_5 -> GUIDE_TEAM_ROCKET_V1_5
     GuideId.MODERN_EMERALD -> GUIDE_MODERN_EMERALD
     GuideId.ROCKET_EDITION -> GUIDE_ROCKET_EDITION
     GuideId.ASH_GRAY -> GUIDE_ASH_GRAY
