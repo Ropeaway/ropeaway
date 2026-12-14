@@ -52,6 +52,33 @@ static const PkNdsFieldGame PLATINUM_FR = {
     0x08,
 };
 
+// Diamond / Pearl (USA, ADAE / APAE rev 5; pret/pokediamond builds them): only their battles are mapped, so this table
+// is pk_nds_battle_game's alone (pk_nds_field_game has none for them: no field rules, WILD ENCOUNTERS, EXPAND or music
+// hooks). Headless on a new game's first wild battles: sFieldSystem 0x40 past sSaveDataPtr (0x021C59C8), the battle's
+// template the only static word equal to the battle child's first, and Platinum's BattleSystem / BattleContext under it.
+// FieldSystem's task, location and playerAvatar are pokediamond's field_system.h (0x10, 0x1C, 0x38); the field map's
+// running flag, the map's encounter data and the avatar's state aren't mapped (0: none read or written).
+static PkNdsFieldGame diamondPearl()
+{
+    PkNdsFieldGame g = {
+        "Diamond / Pearl (USA, rev 5)",
+        0x021C5A08,   // sFieldSystem
+        0x020F2D94,   // gBattleApplicationTemplate { init 0x020377F1, main, exit, overlay 11 }
+        0x00, 0x10, 0x38, 0x00,
+        0x00,
+        0x00, 0x00, 0x00,
+        0x1C,
+        0, 0, 0,
+        0,
+        0,
+        0x30,         // BattleSystem.battleCtx
+        0x08,         // BattleContext.command (5 at the commands, the moves, the bag and the party)
+    };
+    g.battleOnly = 1;
+    return g;
+}
+static const PkNdsFieldGame DIAMOND_PEARL_US = diamondPearl();
+
 // HeartGold / SoulSilver (USA): pret/pokeheartgold's .xMAP (the same in both games' builds, compared) and field_system.h, checked on
 // the player's saves headless. FieldSystem: processManager 0, taskman 0x10, mapEvents 0x14 (MapEvents' wildEncounters at
 // 0x920: u8 walking rate, then u8 surfing), location 0x20, playerAvatar 0x40 (PlayerAvatar.state at 0x18), runningFieldMap
@@ -371,6 +398,12 @@ const PkNdsFieldGame* pk_nds_field_game_rom(const uint8_t* rom, uint32_t romLen)
 
 static const PkNdsFieldGame* portGame(const char code[4], int revision);
 
+const PkNdsFieldGame* pk_nds_battle_game(const char code[4], int revision)
+{
+    if ((memcmp(code, "ADAE", 4) == 0 || memcmp(code, "APAE", 4) == 0) && revision == 5) return &DIAMOND_PEARL_US;
+    return pk_nds_field_game(code, revision);
+}
+
 const PkNdsFieldGame* pk_nds_field_game(const char code[4], int revision)
 {
     if (memcmp(code, "CPUE", 4) == 0 && revision == 1) return &PLATINUM_US_REV1;
@@ -452,6 +485,9 @@ static const PkNdsTouchRules TOUCH_RULES[] = {
         { 0x0207E0B9, 0 },   // the party
         { 0x021D0D81, 0 },   // the options
     } },
+    // Diamond / Pearl: Platinum's panels, the first text object 4 bytes earlier (BattleInput + 0x4CC: set at the commands
+    // and the moves, NULL while the turn plays; the bag and the party take the block as Platinum's do). Headless.
+    { &DIAMOND_PEARL_US, 0, 0x19C, 0x4CC, {}, 0, {} },
     { &PLATINUM_FR, 0, 0x19C, 0x4D0, {}, 0, {
         { 0x0207E159, 0 },   // the party
         { 0x021D0F61, 0 },   // the options
@@ -977,6 +1013,7 @@ int pk_nds_field_state(const PkNdsFieldGame* g, uint32_t (*read32)(uint32_t), vo
     if (inMainRam(child)) {
         // The battle's child process starts from gBattleApplicationTemplate (its template is copied in whole).
         int battle = read32(child) == read32(g->battleTemplate);
+        if (g->battleOnly && !battle) return bits;   // Diamond / Pearl: their battles alone are mapped
         bits |= battle ? PK_NDS_FIELD_BATTLE : PK_NDS_FIELD_MENU;
         // (A top-screen page wants no touch screen: the game alone, not side by side.)
         if (touch) bits |= battle ? battleTouch(g, touch, read32, child)
@@ -984,6 +1021,7 @@ int pk_nds_field_state(const PkNdsFieldGame* g, uint32_t (*read32)(uint32_t), vo
                          : PK_NDS_FIELD_TOUCH | (touchOnlyPage(touch, read32, child) ? PK_NDS_FIELD_TOUCH_ONLY : 0);
         return bits | PK_NDS_FIELD_LOCKED;
     }
+    if (g->battleOnly) return bits;
     if (inMainRam(parent) && running) bits |= PK_NDS_FIELD_SCREEN;
     // The field's own input runs only with no task and no pause (field_system.c's HandleFieldInput): a script, a text
     // box, a warp, the X menu all hold a task.

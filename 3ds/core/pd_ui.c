@@ -806,6 +806,10 @@ static void act(struct pd_ui* ui, int id) {
         ui->action = PD_ACTION_TRADE_EVOLVE;
     } else if (id == HIT_SUMMARY_HATCH) {
         ui->overlay = PD_OVERLAY_CONFIRM_HATCH;
+    } else if (id == HIT_SUMMARY_COPY) {
+        ui->action = PD_ACTION_COPY_SHOWDOWN;
+    } else if (id == HIT_SUMMARY_COPY_TEAM) {
+        ui->action = PD_ACTION_COPY_TEAM;
     } else if (id == HIT_BACK) {
         pd_ui_back(ui);
     } else if (id >= HIT_BAG_TAB && id < HIT_BAG_LIST) {

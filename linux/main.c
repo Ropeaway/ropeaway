@@ -91,6 +91,7 @@
 #include "hotkeys.h"
 #include "pd_tips.h"
 #include "pd_share.h"
+#include "pd_showdown.h"
 #include "pd_fame.h"
 #include "pd_challenge.h"
 #include "pd_journey.h"
@@ -249,6 +250,27 @@ static void notice(const char *s) {
   snprintf(message, sizeof message, "%.*s", (int)sizeof message - 1, s);
   messageUntil = SDL_GetTicks() + 2500;
   fprintf(stderr, "%s\n", s);
+}
+/* PARTY's COPY AS SHOWDOWN (the Pokemon in SLOT) and COPY TEAM (SLOT -1, eggs left out): the text to the clipboard
+ * (pd_showdown.h) and a short COPIED toast. POCKET_PASTE stands in for the clipboard in headless looks: the text goes
+ * to stderr. */
+static void party_showdown_copy(const struct pd_game *g, const struct pd_snapshot *s, int slot) {
+  char text[6 * 1024];
+  int len = slot < 0                                ? pd_showdown_team(g, s->party, s->partyCount, text, sizeof text)
+            : slot < s->partyCount && slot < PD_PARTY_SIZE ? pd_showdown_mon(g, &s->party[slot], text, sizeof text)
+                                                    : 0;
+  if (len <= 0) {
+    notice(pd_tr("NOTHING TO COPY"));
+    return;
+  }
+  bool fake = getenv("POCKET_PASTE") != NULL;
+  if (!fake && SDL_SetClipboardText(text) != 0) {
+    notice(pd_tr("The clipboard couldn't take it."));
+    return;
+  }
+  if (fake)
+    fputs(text, stderr);
+  notice(pd_tr(slot < 0 ? "TEAM COPIED AS SHOWDOWN" : "COPIED AS SHOWDOWN"));
 }
 /* A newer release (updater.h) found while a game runs: said once; the prompt waits for the game list. */
 static bool updateAnnounced;
@@ -7967,6 +7989,8 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
   host.tradeEvoFits = tradeOk;
   // QUICK HATCH: retail Emerald (any language, Kaizo, randomized), where the field and party functions check out.
   host.hasQuickHatch = c->platform(c) == mPLATFORM_GBA;
+  // COPY AS SHOWDOWN / COPY TEAM on PARTY's summary (pd_showdown.h): every game the companion reads a party of.
+  host.hasShowdown = game.cfg != NULL;
   host.quickHatchFits = host.hasQuickHatch && quick_hatch_supported(&game, romdata, (size_t)len);
   // LEVEL UP ALL: Monomyth v1.0 / v1.1, where its tables and the field lock's code check out.
   const struct pd_lvl_tables *lvlTables = c->platform(c) == mPLATFORM_GBA ? pd_lvl_tables_for(&game) : NULL;
@@ -8966,6 +8990,10 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
           break;
         case PD_ACTION_SHARE_CARD:
           share_card_save(&game, &snap, ui.shareFrame);
+          break;
+        case PD_ACTION_COPY_SHOWDOWN:
+        case PD_ACTION_COPY_TEAM:
+          party_showdown_copy(&game, &snap, a == PD_ACTION_COPY_TEAM ? -1 : ui.summarySlot);
           break;
         case PD_ACTION_CHEATS_CHANGED:
           cheatNote[0] = 0;

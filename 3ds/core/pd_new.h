@@ -54,6 +54,7 @@ enum pd_new_feature {
     PD_NEW_SAVE_IMPORT, // SETTINGS > LIBRARY > IMPORT SAVES and a game's OPTIONS > IMPORT SAVE (linux/save_import.h)
     PD_NEW_TEAM_CHECK,  // GUIDE > NEXT BOSS's TEAM CHECK under the next boss's team (pd_team_check.h)
     PD_NEW_SAFETY_NET,  // the desktop's SETTINGS > GAMEPLAY > SAFETY NET and STATES' SAFETY NET (linux/safety_net.h)
+    PD_NEW_SHOWDOWN_PARTY, // PARTY's summary: COPY AS SHOWDOWN and COPY TEAM (pd_showdown.h)
     PD_NEW_COUNT
 };
 

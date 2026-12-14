@@ -163,6 +163,9 @@ class Gen4World(
 val PLATINUM_WORLD = Gen4World(PT_WILD_RAW, PT_BOSSES_RAW, heartGold = false)
 val HEARTGOLD_WORLD = Gen4World(HG_WILD_RAW, HG_BOSSES_RAW, heartGold = true)
 val SOULSILVER_WORLD = Gen4World(SS_WILD_RAW, HG_BOSSES_RAW, heartGold = true)
+/** Diamond and Pearl (scripts/gen_gen4_guide.py from pret/pokediamond): Platinum's line formats and clock. */
+val DIAMOND_WORLD = Gen4World(DI_WILD_RAW, DP_BOSSES_RAW, heartGold = false)
+val PEARL_WORLD = Gen4World(PE_WILD_RAW, DP_BOSSES_RAW, heartGold = false)
 
 /** A boss NEXT BOSS shows: done once [done] is set, or by [doneIf]; its team is [world]'s for boss [key]. */
 internal fun gen4Boss(world: Gen4World, title: String, where: String, key: String, done: Int, doneIf: ((SaveProgress) -> Boolean)? = null): Boss =

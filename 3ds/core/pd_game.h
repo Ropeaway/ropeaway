@@ -253,6 +253,11 @@ struct pd_config {
     uint32_t actionCursor, moveCursor;
     uint32_t partyMenu;
     bool partyMenuGrid;
+    // Ruby / Sapphire have no gPartyMenu (the app's BattleInputController.SpriteCursor): the cursor is data[0] of the
+    // sprite whose id is the high byte of the menu task's data[3]; that task's id is at partyMenuTaskId
+    // (ePartyMenu2.menuHandlerTaskId), its function partyMenuFunc (HandleBattlePartyMenu) while the battle party menu
+    // takes input. gTasks / gSprites: tasks / sprites. 0 = not this way.
+    uint32_t partyMenuTaskId, tasks, sprites, partyMenuFunc;
     // The party menu's icons in the ROM: gMonIconTable (a tiles pointer per
     // species), gMonIconPaletteIndices (u8) and gMonIconPaletteTable
     // ({data, tag}, 8 bytes). 0 = none.

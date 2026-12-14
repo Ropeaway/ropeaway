@@ -313,6 +313,46 @@ int main(int argc,char** argv){
   std::memcpy(battleRam.data()+context-0x02000000+game->offCommand,&command,4);
   assert(pk_nds_battle_command(game,battle_read32)==pk_nds_battle_selecting(game));
   std::puts("PASS captured battle pointer chain and Platinum controller metadata");
+  {
+    // Diamond / Pearl's battles (the diamond_battle fixture: a wild one at the commands, TURTWIG against STARLY): a
+    // battle-only table found by the cart's code and revision, the battle's touch bits, and the BATTLE tab's read on
+    // Diamond's save. Pearl's cart is Diamond's code at the same addresses.
+    const auto platinumBattle=battleRam;
+    battleRam=read_file_bytes((std::filesystem::path(argv[1]).parent_path().parent_path()/"diamond_battle"/"mainram.bin").string());
+    assert(battleRam.size()==4*1024*1024);
+    assert(!pk_nds_field_game("ADAE",5) && !pk_nds_field_game("APAE",5));   // no field rules for them
+    const auto* dp=pk_nds_battle_game("ADAE",5);
+    assert(dp && dp==pk_nds_battle_game("APAE",5) && dp->battleOnly && !pk_nds_battle_game("ADAE",0));
+    assert(pk_nds_battle_game("CPUE",1)==pk_nds_field_game("CPUE",1) && !pk_nds_field_game("CPUE",1)->battleOnly);
+    assert(pk_nds_field_state(dp,battle_read32,nullptr,0)==(PK_NDS_FIELD_KNOWN|PK_NDS_FIELD_BATTLE|PK_NDS_FIELD_LOCKED|
+                                                              PK_NDS_FIELD_TOUCH_BATTLE_MENU));
+    assert(pk_nds_battle_command(dp,battle_read32)==pk_nds_battle_selecting(dp));
+    const auto dfs=battle_read32(dp->fieldSystemPtr),dchild=battle_read32(battle_read32(dfs)+4);
+    const auto dctx=battle_read32(battle_read32(dchild+0x1c)+dp->offBattleContext);
+    battleRam[dctx-0x02000000]=7;   // the bag: a screen of its own, faded in
+    assert(pk_nds_field_state(dp,battle_read32,nullptr,0)&PK_NDS_FIELD_TOUCH_FADES);
+    battleRam[dctx-0x02000000]=1;
+    ds_set_diamond(1);
+    const auto dsave=ds_read_companion(battleRam.data(),battleRam.size());
+    assert(dsave.valid && dsave.party.size()==1 && dsave.party[0].species==387 && dsave.party[0].level==5);
+    pd_snapshot fight{};
+    ds_read_battle_companion(dp,battle_read32,battleRam.data(),battleRam.size(),dsave,fight);
+    assert(fight.valid && fight.inBattle && !fight.isTrainer && !fight.isDouble);
+    assert(fight.battlers[0].species==387 && fight.battlers[0].level==5 && fight.battlers[0].hp==21 &&
+           fight.battlers[0].maxHp==21 && fight.battlers[0].pp[0]==35 && fight.battlers[0].pp[1]==40);
+    assert(fight.battlers[1].species==396 && fight.battlers[1].level==2 && fight.battlers[1].hp==14 &&
+           fight.battlers[1].type1==0 && fight.battlers[1].type2==2);
+    assert(!std::strcmp(ds_move(fight.battlers[0].moves[0],DsGame::Platinum),"Tackle"));
+    assert(fight.partyCount==1 && fight.party[0].species==387);
+    // Outside a battle the table reads nothing more: no field bits at all.
+    std::memset(battleRam.data()+dchild-0x02000000,0,4);
+    assert(pk_nds_field_state(dp,battle_read32,nullptr,0)==PK_NDS_FIELD_KNOWN);
+    ds_read_battle_companion(dp,battle_read32,battleRam.data(),battleRam.size(),dsave,fight);
+    assert(!fight.inBattle);
+    ds_set_diamond(0);
+    battleRam=platinumBattle;
+    std::puts("PASS Diamond / Pearl battle");
+  }
   auto s=ds_read_companion(ram.data(),ram.size());
   assert(s.valid && s.party.size()==1);
   assert(s.party[0].species==387 && s.party[0].level==6);
@@ -403,13 +443,43 @@ int main(int argc,char** argv){
     ds_set_diamond(1);
     auto d=ds_read_companion(dp.data(),dp.size());
     assert(std::strcmp(ds_place(d.map,DsGame::Platinum),"Jubilife City")==0);
-    assert(ds_guide_rows(d,GuidePage::Here,false).empty());
+    {
+      // Their own GUIDE (gen_guide.py's di / pe / dp tables, from GuideGen4DiamondGen.kt): ROUTE 201's grass by day,
+      // ETERNA FOREST's in each game, NEXT BOSS in their gym order with the League done once the game is cleared.
+      const auto route=ds_guide_here(DsGame::Platinum,342,12,6);
+      assert(route.count==2 && (route.entries[0].species==396 || route.entries[0].species==399));
+      assert(route.entries[0].low==2 && route.entries[0].high==3 && route.entries[0].chance==50);
+      const auto has=[](DsGuideHere h,int species){
+        for(int i=0;i<h.count;++i)if(h.entries[i].species==species)return true;
+        return false;
+      };
+      assert(has(ds_guide_here(DsGame::Platinum,203,12,6),266) && !has(ds_guide_here(DsGame::Platinum,203,12,6),268));
+      ds_set_diamond(2);
+      assert(has(ds_guide_here(DsGame::Platinum,203,12,6),268) && !has(ds_guide_here(DsGame::Platinum,203,12,6),266));
+      ds_set_diamond(1);
+      assert(!d.eventFlags.empty() && ds_guide_page_count(DsGame::Platinum)==int(GuidePage::Count));
+      auto bosses=ds_guide_rows(d,GuidePage::NextBoss,false);
+      assert(!bosses.empty() && bosses[0].title=="NEXT: LEADER ROARK");
+      auto beaten=d;beaten.badges=1;
+      assert(ds_guide_rows(beaten,GuidePage::NextBoss,false)[0].title=="NEXT: LEADER GARDENIA");
+      beaten.badges=0xFF;
+      assert(ds_guide_rows(beaten,GuidePage::NextBoss,false)[0].title=="NEXT: ELITE FOUR AARON");
+      beaten.gameCleared=true;
+      assert(ds_guide_rows(beaten,GuidePage::NextBoss,false).empty());
+      const auto where=ds_guide_rows(d,GuidePage::WhereIs,false);
+      assert(std::any_of(where.begin(),where.end(),[](const GuideRow& r){return r.title=="HM04 STRENGTH";}));
+      d.map=385;  // ROUTE 217: its HM08 ball among HERE's items
+      const auto here=ds_guide_rows(d,GuidePage::Here,false);
+      assert(std::any_of(here.begin(),here.end(),[](const GuideRow& r){return r.title.rfind("HM08",0)==0;}));
+      d.map=int(jubilife);
+    }
     ds_set_diamond(0);
     assert(d.valid && d.party.size()==1 && d.party[0].species==387 && d.party[0].level==6);
     assert(d.trainer==s.trainer && d.money==s.money && d.bag.size()==s.bag.size());
     assert(d.dexValid && s.dexValid && d.seenCount==s.seenCount && d.caughtCount==s.caughtCount && d.seenCount>0 && d.nationalDex);
     assert(d.mapX>=0 && std::strcmp(ds_map_name(ds_map_section(d.mapX,d.mapY)),"Jubilife City")==0);
-    std::puts("PASS Diamond / Pearl: party, trainer, bag and Pokedex at their own offsets; the place from their own map headers");
+    std::puts("PASS Diamond / Pearl: party, trainer, bag and Pokedex at their own offsets; the place from their own map headers;"
+              " their own GUIDE");
   }
   // Truncated/corrupt input must not become a valid companion snapshot.
   assert(!ds_read_companion(ram.data(),16).valid);
