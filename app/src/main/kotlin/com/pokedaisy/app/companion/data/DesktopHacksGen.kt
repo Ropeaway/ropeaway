@@ -34,6 +34,7 @@ internal val DESKTOP_HACK_ROMS: Map<String, DesktopHackRom> by lazy {
         "fe815c5f41912f7c311dd5252d39d14f1e2a1d7e" to DesktopHackRom("crown", GameKind.FIRERED, "Pokémon Crown", guide = true, config = { PACK_CONFIGS.getValue("crown")().copy(partyMenu = 0x0203B0A0L) }, text = { desktopHackText_crown }),
         "34d5478fd6d91e3081b7d46bfbbb7b68f47a10a0" to DesktopHackRom("rhythm_v1_7_0", GameKind.FIRERED, "Pokémon Rhythm 1.7.0", guide = true, config = { PACK_CONFIGS.getValue("rhythm_v1_7_0")().copy(partyMenu = 0x0203B0A0L) }, text = { desktopHackText_rhythm_v1_7_0 }),
         "8a6940ae3fb9a27577ab24833d7c928eb4d8db87" to DesktopHackRom("tmt2", GameKind.TMT2, "Pokémon Too Many Types 2 (unverified)", guide = true, config = { PACK_CONFIGS.getValue("tmt2")().copy(partyMenu = 0x0203242CL) }, text = null),
+        "1c8aafdaed6d2e0b8346b44f5e6d4df69d3fa329" to DesktopHackRom("anime_version", GameKind.FIRERED, "Pokémon Anime Version", guide = false, config = { PACK_CONFIGS.getValue("anime_version")() }, text = { desktopHackText_anime_version }),
         "c2ee8cc6b0a80bde0f4fb0d4a2e1fb984bccec77" to DesktopHackRom("mariomon_v1_5_1", GameKind.MARIOMON, "Super Mariomon (unverified)", guide = true, config = { PACK_CONFIGS.getValue("mariomon_v1_5_1")() }, text = null),
         "07f9c0735b2e26778f4844daad29743fdd64dc45" to DesktopHackRom("gen3_evolved_v1_0_0", GameKind.EMERALD, "Pokémon Generation 3 Evolved", guide = false, config = { PACK_CONFIGS.getValue("gen3_evolved_v1_0_0")() }, text = { desktopHackText_gen3_evolved_v1_0_0 }),
         "35dd71e1831e39ca6ac5ec1f76a49eaab9812095" to DesktopHackRom("gen3_evolved_v1_0_17", GameKind.EMERALD, "Pokémon Generation 3 Evolved", guide = false, config = { PACK_CONFIGS.getValue("gen3_evolved_v1_0_17")() }, text = { desktopHackText_gen3_evolved_v1_0_17 }),
@@ -480,6 +481,17 @@ private val desktopHackText_rhythm_v1_7_0: HackText by lazy {
         genderRatios = genderRatiosRhythmV160,
         ownRegionMap = true,
         sections = sectionTable(mapSecDataRhythm),
+    )
+}
+
+private val desktopHackText_anime_version: HackText by lazy {
+    HackText(
+        species = speciesNamesAnimeVersion,
+        types = emptyMap(),
+        moves = moveDataRechargedYellow,
+        items = itemNamesAnimeVersion,
+        mapSecs = emptyMap(),
+        sections = sectionTable(mapSecData, mapSecNamesAnimeVersion),
     )
 }
 

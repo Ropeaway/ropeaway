@@ -207,6 +207,25 @@ sources = ["https://www.pokecommunity.com/threads/pok%C3%A9mon-ashgray-version-b
 checked = "2026-12-13"
 
 [[game]]
+id = "anime_version"
+title = "Anime Version"
+names = ["animeversion"]
+kind = "romhack"
+system = "GBA"
+base = "FireRed"
+region = "Kanto, the Orange Archipelago and Johto"
+author = "HeavenAngle and TekCafe.vn"
+version = "3.0.1"
+status = "Beta"
+difficulty = "Vanilla"
+creatures = "Realmon"
+starters = "One Electric partner"
+tags = ["Anime story", "New story", "QoL", "Multi-region", "Long"]
+synopsis = "The animated series is retold episode by episode across its first five seasons, from the first day in Pallet to the Johto league. Title cards and speaker portraits frame each episode, and modern comforts such as faster battles and a team-wide share of experience come built in. The next region is still being made."
+sources = ["https://tekcafe.vn/noi-bat/pokemon-anime-version/"]
+checked = "2026-12-14"
+
+[[game]]
 id = "liquid_crystal"
 title = "Liquid Crystal"
 names = ["liquidcrystal"]

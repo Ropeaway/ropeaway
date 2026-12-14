@@ -122,7 +122,7 @@ Support is for the exact version listed (a ROM hack's build is told apart by its
 | Diamond and Pearl (DS) | ◐ party, bag, dex, battle, guide, trainer, place | ◐ party, bag, dex, battle, guide, trainer, place |
 | Main series, 3DS (X to Ultra Moon) | ◐ party and bag (Linux untested) | ❌ |
 | Mystery Dungeon | ✅ Red Rescue Team, Explorers; ▶ the two 3DS games | ✅ Red Rescue Team; ◐ Explorers |
-| GBA ROM hacks (80 builds) | 31 ✅, 49 ◐ | 80 ✅ / ◐ |
+| GBA ROM hacks (81 builds) | 31 ✅, 50 ◐ | 81 ✅ / ◐ |
 | DS ROM hacks (8) | 5 ✅, 3 ◐ | ◐ Renegade Platinum, Origin HeartGold, HeartFelt Gold, Sacred Gold / Storm Silver, the Redux builds, Moon Black 2, Blaze Black / Volt White, Boundless Black 2; ▶ the rest |
 | RPG Maker fan games | ◐ 17 tested games; ▶ Phoenix Rising | Beta: they play, not checked game by game |
 | Switch | ❌ | ❌ |
@@ -236,6 +236,7 @@ not checked on Android yet. The rows whose names come from your cart are read fr
 | Sword and Shield Ultimate Plus | 1.2.1.2 + its 3 patches | ✅ FULL | ✅ | Not yet |
 | GS Chronicles | 2.7.6 | ✅ FULL | ✅ | Not yet |
 | Recharged Yellow | 1.8.0, 1.9.0, 1.9.4, 1.9.7 | ✅ FULL | ✅ | Not yet |
+| Anime Version | 3.0.1 | ◐ PARTLY: no GUIDE, no MAP | ✅ | Run on copy |
 | Emerald Legacy | 1.1.4 | ✅ FULL | ✅ | Not yet |
 | Lazarus | 2.0 | ◐ PARTLY: GUIDE has NEXT BOSS and wild creatures only | ✅ | Run on copy |
 | Emerald Seaglass | 3.0 | ◐ PARTLY: GUIDE has NEXT BOSS and wild creatures only | ✅ | Run on copy |

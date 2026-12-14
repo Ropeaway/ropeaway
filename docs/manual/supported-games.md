@@ -78,6 +78,7 @@ The companion reads their party, bag, map, Pokédex and guide, with pictures, Po
 | Sword and Shield Ultimate Plus | 1.2.1.2, plus its three patches |
 | Pokémon GS Chronicles | 2.7.6 |
 | Pokémon Recharged Yellow | 1.8.0, 1.9.0, 1.9.4 and 1.9.7 |
+| Pokémon Anime Version | 3.0.1 |
 | Pokémon Lazarus | 2.0 |
 | Emerald Seaglass | 3.0 |
 | Too Many Types 2 | 1.5.2 |
