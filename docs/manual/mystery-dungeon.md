@@ -1,6 +1,6 @@
 ---
 title: Mystery Dungeon games
-summary: "What the Windows and Linux companion shows while you play Pokémon Mystery Dungeon: Red Rescue Team or Explorers of Sky, Time and Darkness: your team, the floor you're on, your jobs and your items."
+summary: "What the companion on Windows, Linux and Android shows while you play Pokémon Mystery Dungeon: Red Rescue Team or Explorers of Sky, Time and Darkness: your team, the floor you're on, your jobs and your items."
 section: player
 order: 13
 keywords: [mystery dungeon, pmd, rescue team, red rescue team, explorers, explorers of sky, explorers of time, explorers of darkness, outlaw, bag, dungeon, floor, belly, iq, jobs, job list, bulletin board, toolbox, rank points, faces, portraits]
@@ -15,11 +15,11 @@ colours.
 ## Which games
 
 - Pokémon Mystery Dungeon: Red Rescue Team (Game Boy Advance, the US and
-  European carts), on Windows and Linux.
+  European carts), on Windows, Linux and Android.
 - Pokémon Mystery Dungeon: Explorers of Sky (Nintendo DS, the US cart), on
-  Windows and Linux.
+  Windows, Linux and Android.
 - Pokémon Mystery Dungeon: Explorers of Time and Explorers of Darkness
-  (Nintendo DS, the US and European carts), on Windows and Linux.
+  (Nintendo DS, the US and European carts), on Windows, Linux and Android.
 
 The European carts show the game in the language you pick when it starts. The
 companion's names stay in English.
@@ -27,6 +27,9 @@ companion's names stay in English.
 On the DS, the tabs take the place of the usual DS companion's. Open the
 companion the way you always do; the game stands still while it shows, and
 each tab reads the game as it was when you opened it.
+
+On Android the tabs sit on the companion screen as usual, and the faces come
+from your own game file the first time you start it.
 
 ## The tabs
 

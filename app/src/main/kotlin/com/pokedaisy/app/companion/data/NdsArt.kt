@@ -1311,7 +1311,7 @@ object NdsArt {
     }
 
     /** A file in the cart's file system by its path: the FNT walked a directory at a time, the FAT for its bytes. */
-    private fun file(f: RandomAccessFile, header: ByteArray, path: String): ByteArray? {
+    internal fun file(f: RandomAccessFile, header: ByteArray, path: String): ByteArray? {
         val fnt = f.read(u32(header, 0x40), u32(header, 0x44).toInt())
         val fatOff = u32(header, 0x48)
         var id = 0xF000

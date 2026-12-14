@@ -121,7 +121,7 @@ Support is for the exact version listed (a ROM hack's build is told apart by its
 | Main series, DS (Platinum, HeartGold, SoulSilver, Black, White, Black 2, White 2) | ✅ every language (Japanese and Korean names blank) | ✅ / ◐ |
 | Diamond and Pearl (DS) | ◐ party, bag, trainer, place | ◐ party, bag, trainer, place |
 | Main series, 3DS (X to Ultra Moon) | ◐ party and bag (Linux untested) | ❌ |
-| Mystery Dungeon | ✅ Red Rescue Team, Explorers; ▶ the two 3DS games | ✅ Red Rescue Team; ▶ Explorers |
+| Mystery Dungeon | ✅ Red Rescue Team, Explorers; ▶ the two 3DS games | ✅ Red Rescue Team; ◐ Explorers |
 | GBA ROM hacks (80 builds) | 31 ✅, 49 ◐ | 43 ✅ / ◐ (PokeDaisy's list); ▶ the 37 Ropeaway added |
 | DS ROM hacks (8) | 5 ✅, 3 ◐ | ◐ Renegade Platinum, Origin HeartGold, HeartFelt Gold, Sacred Gold / Storm Silver, the Redux builds, Moon Black 2, Blaze Black / Volt White, Boundless Black 2; ▶ the rest |
 | RPG Maker fan games | ◐ 17 tested games; ▶ Phoenix Rising | Beta: they play, not checked game by game |
@@ -174,7 +174,7 @@ Support is for the exact version listed (a ROM hack's build is told apart by its
 | Black 2 | USA/Europe, every language | ✅ FULL (every language; JP / KR names blank) | ✅ | Not yet |
 | White 2 | USA/Europe, every language | ✅ FULL (every language; JP / KR names blank) | ✅ | Real save |
 | Diamond / Pearl | USA rev 5 | ◐ PARTLY: party, bag, trainer, place; no DEX, MAP or GUIDE | ◐ PARTLY: party, bag, trainer, place; no DEX, MAP or GUIDE | Not yet |
-| Mystery Dungeon: Explorers of Sky / Time / Darkness | Sky USA; Time / Darkness USA and Europe | ◐ PARTLY: team, dungeon map, items and jobs (Sky); no faces | ▶ play only | Not yet |
+| Mystery Dungeon: Explorers of Sky / Time / Darkness | Sky USA; Time / Darkness USA and Europe | ◐ PARTLY: team, dungeon map, items and jobs (Sky); no faces | ◐ PARTLY: team with faces, dungeon map, items and jobs (Sky) | Not yet |
 
 #### Nintendo 3DS (Windows and Linux)
 
@@ -1072,6 +1072,9 @@ Every change, one line each (a pull request that changes what the fork adds upda
   Rescue Team's companion tabs on the DS companion, `TEAM`, `DUNGEON` (the floor map as the team has seen it), `ITEMS`
   (the 50-slot bag) and `JOBS` (Sky's Job List, Bulletin Board and Outlaw Notice Board), read from upstream 1.7.0's
   addresses with each game's own names. No faces yet, and Time / Darkness's jobs aren't read yet.
+- **Mystery Dungeon on Android**: Red Rescue Team (USA and Europe, by hash) and Explorers of Sky / Time / Darkness
+  (rev 0) get the companion's `TEAM`, `DUNGEON`, `ITEMS` and `JOBS` (Red and Sky) tabs on Android too, with the faces
+  and item descriptions rebuilt from the player's own cart. Earlier Android builds played these games with no companion.
 - **Diamond and Pearl on the desktop**: the USA carts (rev 5) get the DS companion's `PARTY` and `BAG`, the trainer's
   facts and the place, from PokeDaisy 1.7.0's addresses (Platinum's reader on their own save). No `DEX`, `MAP` or `GUIDE`
   yet, as on PokeDaisy's Android app.

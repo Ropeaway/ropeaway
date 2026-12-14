@@ -120,6 +120,8 @@ data class Telemetry(
     val pokedex: PokedexState? = null,
     /** Event flags / vars, for games with [NativeConfig.guideTables]. */
     val progress: SaveProgress? = null,
+    /** A Mystery Dungeon game's own state (team name, dungeon floor, bellies: [readPmdRedTelemetry]); null elsewhere. */
+    val pmd: PmdState? = null,
     val guideTables: GuideTables? = null,
     /** A trainer battle's whole opposing party ([NativeConfig.enemyParty]). */
     val enemyParty: List<Mon> = emptyList(),

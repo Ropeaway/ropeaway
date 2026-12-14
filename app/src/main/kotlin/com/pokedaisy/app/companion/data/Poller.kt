@@ -392,6 +392,12 @@ class TelemetrySampler {
                     readGen2Telemetry(reader, gen2Cfg ?: GEN2_CRYSTAL)
                 GameKind.PLATINUM, GameKind.HEARTGOLD, GameKind.SOULSILVER -> readGen4Telemetry(reader, gen4Cfg ?: GEN4_PLATINUM_US)
                 GameKind.BLACK, GameKind.WHITE, GameKind.BLACK2, GameKind.WHITE2 -> readGen5Telemetry(reader, gen5Cfg ?: GEN5_BLACK)
+                GameKind.PMD_SKY -> readPmdSkyTelemetry(reader)
+                GameKind.PMD_TIME, GameKind.PMD_DARKNESS -> readPmdTdTelemetry(reader)
+                GameKind.PMD_RED -> {
+                    unsupportedHackLabel?.let { return SnapshotView(connected = false, error = it, unsupported = true) }
+                    readPmdRedTelemetry(reader)
+                }
                 else -> {
                     unsupportedHackLabel?.let { return SnapshotView(connected = false, error = it, unsupported = true) }
                     val cfg = nativeCfg ?: return SnapshotView(connected = false, error = "no telemetry source")
@@ -413,7 +419,7 @@ class TelemetrySampler {
     /** Where the detected game's item descriptions are ([RomItemText]): its config's
      * table when the ROM has it there, else the vanilla table found by its shape. */
     private fun itemTable(reader: MemoryReader): ItemDescTable? {
-        if (kind.isGen1 || kind.isGen2 || kind.isDsGame || unsupportedHackLabel != null) return null
+        if (kind.isGen1 || kind.isGen2 || kind.isDsGame || kind.isPmd || unsupportedHackLabel != null) return null
         val cfg = if (kind == GameKind.UNBOUND) nativeCfg ?: NATIVE_UNBOUND_WITH_DEX else nativeCfg
         val t = cfg?.itemDescs
         if (t != null && RomItemText.matchesRom(reader, t)) return t
@@ -474,6 +480,17 @@ class TelemetrySampler {
                 nativeCfg = NATIVE_MONOMYTH
                 ramVerified = true   // its battle cursors: a written cell + A checked headless
             } else unsupportedRom(reader, code, size, hash, "unrecognized Monomyth build (sha1 ${hash?.take(12) ?: "unknown"}…)")
+            return
+        }
+
+        // Pokémon Mystery Dungeon: Red Rescue Team (US, Europe): its own engine and reader ([readPmdRedTelemetry]), by its hash.
+        if (code == PmdRed.GAME_CODE || code == PmdRed.EU_CODE) {
+            val hash = runCatching { romHash(reader, size) }.getOrNull()
+            kind = GameKind.PMD_RED
+            PmdRed.europe = code == PmdRed.EU_CODE
+            if (!PmdRed.enabled) unsupportedRom(reader, code, size, hash, "game code $code isn't a supported Pokémon game")
+            else if (!PmdRed.known(hash, PmdRed.europe))
+                unsupportedRom(reader, code, size, hash, "unrecognized Red Rescue Team build (sha1 ${hash?.take(12) ?: "unknown"}…)")
             return
         }
 
@@ -776,6 +793,13 @@ class TelemetrySampler {
         dsGen5Hack = Gen5Hack.kindOf { off, len -> MgbaCore.pkReadBytes(0x08000000L + off, len) } != null
         when {
             dsOrigin && NDS_SUPPORT -> { kind = GameKind.HEARTGOLD; gen4Cfg = GEN4_ORIGIN_HEARTGOLD }
+            // Pokémon Mystery Dungeon: Explorers of Sky (US): its own reader ([readPmdSkyTelemetry]).
+            code == PmdSky.GAME_CODE && rev == 0 && PmdRed.enabled -> kind = GameKind.PMD_SKY
+            // Explorers of Time / Darkness (US and Europe), the same way; the region picks the addresses (PmdTd.europe).
+            code in PmdTd.CODES && rev == 0 && PmdRed.enabled -> {
+                kind = if (code == PmdTd.TIME_CODE || code == PmdTd.TIME_EU_CODE) GameKind.PMD_TIME else GameKind.PMD_DARKNESS
+                PmdTd.europe = code == PmdTd.TIME_EU_CODE || code == PmdTd.DARKNESS_EU_CODE
+            }
             // Boundless Black 2: its own game code over Black 2's RAM and save (Gen5Hack's build check passed).
             dsGen5Hack && code == Gen5Hack.BOUNDLESS_CODE && NDS_SUPPORT -> { kind = GameKind.BLACK2; gen5Cfg = GEN5_BLACK2_BOUNDLESS }
             ndsSupported(code, rev) && DsPorts.of(code, rev) != null -> {
