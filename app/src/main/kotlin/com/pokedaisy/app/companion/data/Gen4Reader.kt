@@ -412,6 +412,25 @@ val GEN4_ORIGIN_HEARTGOLD = gen4HeartGoldFamily(saveDataPtr = 0x021D11B4, fieldS
     formSpecies = { species, form -> OriginHeartGold.data?.formSpecies(species, form) ?: species },
 )
 
+/**
+ * HeartFelt Gold ([HeartfeltGold]): the US HeartGold's pointers and the blocks before the bag; hg-engine's bag grown (Items
+ * 245, Key Items 92), so every block after it moved 0x1F0 (checked on a new game, the heartfelt_gold fixture: the Location
+ * 0x1424, the event flags 0xFD4, the Pokédex's magic 0x14A8). Its Pokédex grew (1534 species ids, seen bits at +0x400):
+ * not read yet, so no DEX. The repel counter and the Pokégear word sit past blocks nobody has checked: not read. Species to
+ * 1534. The desktop's JohtoLayout for it (`companion.cpp`) has the same numbers.
+ */
+val GEN4_HEARTFELT_GOLD = gen4HeartGoldFamily(saveDataPtr = HEARTGOLD_SAVE_DATA_PTR).copy(
+    pocketSizes = intArrayOf(245, 92, 101, 12, 40, 64, 24, 30),
+    locationOff = 0x1234 + 0x1F0,
+    repelStepsOff = null,
+    pokedexOff = null,
+    flagsOff = 0xFD4 + 0x170 * 2,
+    varsFlagsOff = 0xFD4,
+    pokegearWordOff = -1,
+    pokegear = null,
+    maxSpecies = HeartfeltGold.LAST_SPECIES,
+)
+
 /** German SoulSilver rev 0 shares HeartGold's globals and save layout (IPGD, SHA-1 576cdb7e…). */
 val GEN4_SOULSILVER_DE = gen4HeartGoldFamily(saveDataPtr = 0x021D2208, fieldSystemPtr = 0x021D4138, battleTemplate = 0x020FA438)
 
@@ -441,6 +460,7 @@ fun gen4ConfigFor(kind: GameKind?, code: String = romGameCode): Gen4Config? = wh
     }
     GameKind.HEARTGOLD -> when {
         originHeartGold -> GEN4_ORIGIN_HEARTGOLD
+        heartfeltGold -> GEN4_HEARTFELT_GOLD
         code == "IPKD" -> GEN4_HEARTGOLD_DE
         code == "IPKF" -> GEN4_HEARTGOLD_FR
         else -> DsPorts.byCode(code)?.let(DsPorts::gen4Config) ?: GEN4_HEARTGOLD_US

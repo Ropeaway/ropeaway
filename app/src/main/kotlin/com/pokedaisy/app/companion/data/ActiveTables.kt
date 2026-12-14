@@ -127,6 +127,12 @@ private inline val origin get() = originHeartGold && activeGame == GameKind.HEAR
 var renegadePlatinum = false
 private inline val renegade get() = renegadePlatinum && activeGame == GameKind.PLATINUM
 
+/** HeartFelt Gold is running (it runs as HEARTGOLD, its tables from its cart: [HeartfeltGold.data]). Set with
+ * [activeGame] by the Poller. */
+@Volatile
+var heartfeltGold = false
+private inline val heartfelt get() = heartfeltGold && activeGame == GameKind.HEARTGOLD
+
 /** Sacred Gold / Storm Silver is running (they run as HEARTGOLD / SOULSILVER, their tables from their cart:
  * [SacredGold.data]). Set with [activeGame] by the Poller. */
 @Volatile
@@ -370,6 +376,7 @@ val activeMoveData: Map<Int, MoveInfo> get() = localText?.moveData ?: when {
     origin -> OriginHeartGold.data?.moveData ?: NdsArt.names?.movesMerged ?: moveDataPlatinum
     renegade -> RenegadePlatinum.data?.moveData ?: NdsArt.names?.movesMerged ?: moveDataPlatinum
     drayanoHgss -> SacredGold.data?.moveData ?: NdsArt.names?.movesMerged ?: moveDataPlatinum
+    heartfelt -> HeartfeltGold.data?.moveData ?: NdsArt.names?.movesMerged ?: moveDataPlatinum
     gen4 -> NdsArt.names?.movesMerged ?: moveDataPlatinum
     pureRgb -> moveDataPureRgb
     yellowLegacy -> moveDataYellowLegacy
@@ -454,6 +461,7 @@ val activeSpeciesTypeData: Map<Int, SpeciesTypes> get() = when {
     origin -> OriginHeartGold.data?.speciesTypes ?: speciesTypesPlatinum
     renegade -> RenegadePlatinum.data?.speciesTypes ?: speciesTypesPlatinum
     drayanoHgss -> SacredGold.data?.speciesTypes ?: speciesTypesPlatinum
+    heartfelt -> HeartfeltGold.data?.speciesTypes ?: speciesTypesPlatinum
     gen4 -> speciesTypesPlatinum
     pureRgb -> speciesTypeDataPureRgb
     yellow -> speciesTypeDataYellow
@@ -495,6 +503,8 @@ private const val SPECIES_DEOXYS = 410
 val activeTypeEffectiveness: Map<Int, Int> get() = when {
     // The Redux builds: Gen 6's chart, Fairy as 9, read from their cart.
     reduxChart != null -> reduxChart!!
+    // HeartFelt Gold: Gen 6's chart, Fairy as 9, read from its cart.
+    heartfelt -> HeartfeltGold.data?.typeChart ?: typeEffectivenessGlazed
     // Origin HeartGold: Gen 6's chart, Fairy as 9, read from its cart.
     origin -> OriginHeartGold.data?.typeChart ?: typeEffectivenessGlazed
     // Renegade Platinum: Gen 6's chart too, Fairy as 9, read from its cart.
@@ -531,6 +541,7 @@ val activeTypeEffectiveness: Map<Int, Int> get() = when {
 }
 val activeTypeNames: Map<Int, String> get() = when {
     reduxChart != null -> Gen5Hack.reduxTypeNames
+    heartfelt -> HeartfeltGold.typeNames
     origin -> OriginHeartGold.typeNames
     renegade -> RenegadePlatinum.typeNames
     pureRgb -> typeNamesPureRgb
@@ -746,6 +757,7 @@ val activeMonSpriteDir: String get() = when {
     renegade -> NdsArt.RENEGADE_ICONS
     platinum -> NdsArt.PLATINUM_ICONS   // the cart's icon archive, rebuilt from it (NdsArt)
     origin -> NdsArt.ORIGIN_ICONS
+    heartfelt -> NdsArt.HEARTFELT_ICONS
     heartGold -> NdsArt.HEARTGOLD_ICONS
     prism -> Gen2Art.PRISM_ICONS
     crystalClear -> Gen2Art.CRYSTAL_CLEAR_ICONS

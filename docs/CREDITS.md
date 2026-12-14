@@ -38,6 +38,7 @@ Ropeaway's Android app began from PokeDaisy before 1.7. These come from PokeDais
 - QUICK HATCH (`QuickHatch.kt`, its summary button and setting).
 - SPOILERS (`Spoilers.kt`: what counts as seen, the hidden Pokédex page and the GUIDE's hidden entries).
 - Sacred Gold / Storm Silver on Android (`SacredGold.kt`, `NdsArt.readSacredGold`), from PokeDaisy 1.7.1's.
+- HeartFelt Gold on Android (`HeartfeltGold.kt`, `GEN4_HEARTFELT_GOLD`, `NdsArt.readHeartfelt`), from PokeDaisy 1.7.1's.
 - The Redux builds on Android (`Gen5Hack.kt`'s Redux check, `NdsArt.readGen5Hack`), from PokeDaisy 1.7.1's Black2Redux.kt
   and readRedux / hackTables.
 
