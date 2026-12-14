@@ -144,6 +144,17 @@ kotlin = 'Long'
 type = 'long'
 default = 0
 
+# See IconTables.monIconPalStride / monIconShinyOff (Epsilon Emerald's gMonPaletteTable).
+[field.monIconPalStride]
+kotlin = 'Int'
+type = 'int'
+default = 0
+
+[field.monIconShinyOff]
+kotlin = 'Int'
+type = 'int'
+default = 4
+
 [field.extraItemFirst]
 kotlin = 'Int'
 type = 'int'

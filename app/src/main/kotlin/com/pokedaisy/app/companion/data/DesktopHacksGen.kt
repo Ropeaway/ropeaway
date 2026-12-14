@@ -18,6 +18,7 @@ internal val DESKTOP_HACK_ROMS: Map<String, DesktopHackRom> by lazy {
         "cc3032ac4fa45bb475c29ad5d2d6dbbaeee71ebd" to DesktopHackRom("liquid_crystal", GameKind.FIRERED, "Pokémon Liquid Crystal", guide = true, config = { PACK_CONFIGS.getValue("liquid_crystal")() }, text = { desktopHackText_liquid_crystal }),
         "8decf0571ba3f17d31c76168346e240a14e248ce" to DesktopHackRom("epsilon_emerald", GameKind.EMERALD, "Pokémon Epsilon Emerald", guide = false, config = { PACK_CONFIGS.getValue("epsilon_emerald")() }, text = { desktopHackText_epsilon_emerald }),
         "fec5d3190cf396fa21d4bed815f088289501a78d" to DesktopHackRom("epsilon_emerald_v1_0_3", GameKind.EMERALD, "Pokémon Epsilon Emerald 1.0.3", guide = false, config = { PACK_CONFIGS.getValue("epsilon_emerald_v1_0_3")() }, text = { desktopHackText_epsilon_emerald_v1_0_3 }),
+        "5efff35296f6510b56400861514a03d5887e8fa7" to DesktopHackRom("epsilon_emerald_v1_0_6", GameKind.EMERALD, "Pokémon Epsilon Emerald 1.0.6", guide = true, config = { PACK_CONFIGS.getValue("epsilon_emerald_v1_0_6")() }, text = { desktopHackText_epsilon_emerald_v1_0_6 }),
         "7eca3ef1580e21b96027b721ecd3ba1aa36a6ea2" to DesktopHackRom("clover", GameKind.FIRERED, "Pokémon Clover", guide = true, config = { PACK_CONFIGS.getValue("clover")().copy(partyMenu = 0x0203B0A0L) }, text = { desktopHackText_clover }),
         "d2440fd6bae5a12dfc3cecc129b9bbff22d74b2e" to DesktopHackRom("elysium_a", GameKind.FIRERED, "Pokémon Elysium (Part A)", guide = true, config = { PACK_CONFIGS.getValue("elysium_a")().copy(partyMenu = 0x0203B0A0L) }, text = { desktopHackText_elysium_a }),
         "71bf40178a1f5c69dc1c22099623434ba1e74318" to DesktopHackRom("elysium_b", GameKind.FIRERED, "Pokémon Elysium (Part B)", guide = false, config = { PACK_CONFIGS.getValue("elysium_b")().copy(partyMenu = 0x0203B0A0L) }, text = { desktopHackText_elysium_b }),
@@ -276,7 +277,7 @@ private val desktopHackText_epsilon_emerald: HackText by lazy {
         typeNames = typeNames + hackTextEpsilonEmerald.typeNames,
         typeChart = typeChartEpsilonEmerald,
         genderRatios = hackTextEpsilonEmerald.genderRatios,
-        sections = sectionTable(mapSecData, hackTextEpsilonEmerald.mapSecs),
+        sections = sectionTable(mapSecDataEmerald, hackTextEpsilonEmerald.mapSecs),
     )
 }
 
@@ -290,7 +291,21 @@ private val desktopHackText_epsilon_emerald_v1_0_3: HackText by lazy {
         typeNames = typeNames + hackTextEpsilonEmerald.typeNames,
         typeChart = typeChartEpsilonEmerald,
         genderRatios = hackTextEpsilonEmerald.genderRatios,
-        sections = sectionTable(mapSecData, hackTextEpsilonEmerald.mapSecs),
+        sections = sectionTable(mapSecDataEmerald, hackTextEpsilonEmerald.mapSecs),
+    )
+}
+
+private val desktopHackText_epsilon_emerald_v1_0_6: HackText by lazy {
+    HackText(
+        species = speciesNamesEpsilonEmerald,
+        types = speciesTypeData + speciesTypesEpsilonEmerald,
+        moves = movesEpsilonEmerald + movesEpsilonEmeraldV106,
+        items = itemNamesEpsilonEmerald,
+        mapSecs = emptyMap(),
+        typeNames = typeNames + hackTextEpsilonEmerald.typeNames,
+        typeChart = typeChartEpsilonEmerald,
+        genderRatios = hackTextEpsilonEmerald.genderRatios,
+        sections = sectionTable(mapSecDataEmerald, hackTextEpsilonEmerald.mapSecs),
     )
 }
 

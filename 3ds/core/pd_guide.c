@@ -93,6 +93,7 @@ const struct pd_guide* pd_guide_for(const struct pd_game* g) {
     case PD_GUIDE_DREAMS: return &pd_guide_dreams;
     case PD_GUIDE_RHYTHM_V1_7_0: return &pd_guide_rhythm_v1_7_0;
     case PD_GUIDE_SPIRITS_OF_THE_STORM: return &pd_guide_spirits_of_the_storm;
+    case PD_GUIDE_EPSILON_EMERALD: return &pd_guide_epsilon_emerald;
     case PD_GUIDE_LIQUID_CRYSTAL: return &pd_guide_liquid_crystal;
     case PD_GUIDE_ELYSIUM: return &pd_guide_elysium;
     case PD_GUIDE_CLOVER: return &pd_guide_clover;
@@ -163,6 +164,7 @@ const struct pd_area_thing* pd_areas_for(const struct pd_game* g, int* count) {
     case PD_GUIDE_DREAMS: *count = pd_areas_dreams_count; return pd_areas_dreams;
     case PD_GUIDE_RHYTHM_V1_7_0: *count = pd_areas_rhythm_v1_7_0_count; return pd_areas_rhythm_v1_7_0;
     case PD_GUIDE_SPIRITS_OF_THE_STORM: *count = pd_areas_spirits_of_the_storm_count; return pd_areas_spirits_of_the_storm;
+    case PD_GUIDE_EPSILON_EMERALD: *count = pd_areas_epsilon_emerald_count; return pd_areas_epsilon_emerald;
     case PD_GUIDE_LIQUID_CRYSTAL: *count = pd_areas_liquid_crystal_count; return pd_areas_liquid_crystal;
     case PD_GUIDE_ELYSIUM: *count = pd_areas_elysium_count; return pd_areas_elysium;
     case PD_GUIDE_CLOVER: *count = pd_areas_clover_count; return pd_areas_clover;

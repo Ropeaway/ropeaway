@@ -530,6 +530,77 @@ val GUIDE_TABLES_EMERALD_EXTENDED_CUT: GuideTables by lazy {
     )
 }
 
+// ---- gamedata/gen3/records/epsilon_emerald.toml ----
+
+// Its dex flags: SaveBlock2's pokedex grown to 56-byte arrays (owned + 0x28, seen + 0x60) and one copy of seen at
+// SaveBlock1 + 0x988 (the GF ROM header's two seen offsets are both 0x988); a wild battle set SaveBlock2 + 0x60 and
+// SaveBlock1 + 0x988 headless.
+val POKEDEX_EPSILON_EMERALD_V1_0_6_FLAGS: DexFlags by lazy {
+    DexFlags(
+        block = DexFlagBlock.SAVE_BLOCK_2,
+        seen = 0x60L,
+        caught = 0x28L,
+        bytes = 56,
+        seenCopies = listOf(0x988L),
+    )
+}
+
+// Vanilla-shaped tables (the GF ROM header's and their callers'): gPokedexEntries 0x08FD7024 by dex number, 28 bytes each
+// (category[12] "Seed", height + 0xC 7, weight + 0xE 69, text + 0x10); gBaseStats 0x08C1B680, 36 bytes each (gender + 0x12,
+// egg groups + 0x16, three u16 abilities + 0x18, the third hidden); gAbilityNames 17 bytes each. Species 1..445 (its
+// Gen 4 to 8 species after Emerald's) have dex numbers 1..440; the placeholders 252..275 have 474..495, which no species
+// reaches. The HOENN list is sHoennToNationalOrder's 241 numbers (TREECKO 252 first, DEOXYS 386 last). Evolutions:
+// 7 six-byte {method, param, target} rows per species, expansion's old numbering (BULBASAUR: LEVEL 16 -> IVYSAUR; EEVEE's
+// stones). gLevelUpLearnsets 0x08C316D4 (13 literal-pool references; entry 1 is BULBASAUR's), {u16 move, u16 level} ending 0xFFFF. More than 58 TMs: no TM page.
+val POKEDEX_EPSILON_EMERALD_V1_0_6: PokedexTables by lazy {
+    PokedexTables(
+        entries = 0x08FD7024L,
+        frontPics = 0x08BF0118L,
+        palettes = 0x08BE8084L,
+        speciesInfo = 0x08C1B680L,
+        speciesToNational = 0x08C17460L,
+        abilityNames = 0x08C0D4C0L,
+        footprints = 0x08FDA4E8L,
+        abilityNameLength = 17,
+        hiddenAbilityOff = 0x1C,
+        entryStride = 0x1C,
+        baseStats = BaseStatsLayout(stride = 0x24, genderOff = 0x12, eggGroupsOff = 0x16, abilitiesOff = 0x18, abilityU16 = true),
+        probeCategory = "Seed",
+        evoLayout = EvoLayout(EvoScheme.EXPANSION, table = 0x08C2BA22L, perMon = 7, record = 6),
+        levelUpLearnsets = 0x08C316D4L,
+        speciesCount = 565,
+        nationalCount = 440,
+        regionalCount = 241,
+        regionName = "HOENN",
+        regionalOrder = 0x08C178C8L,
+        flags = POKEDEX_EPSILON_EMERALD_V1_0_6_FLAGS,
+        nationalMagicOff = 2,
+        nationalMagic = 0xDA,
+    )
+}
+
+// Its GUIDE (GuideEpsilonEmerald.kt), HERE and WHERE IS: gTrainers 0x08BFD040 (36-byte records, a 12-byte name at + 0xC; 265
+// is "Roxanne"), whose parties are a packed format of its own, so there are no bosses. gWildMonHeaders 0x08FBAD78 (24-byte
+// headers: land, water, rock smash, a fourth set, fishing), level-up learnsets {u16 move, u16 level}, gMapGroups
+// 0x08E2D618 (34 groups). GetFlagPointer is retail's (SaveBlock1 + 0x1270, 300 bytes), vars at + 0x139C.
+val GUIDE_TABLES_EPSILON_EMERALD_V1_0_6: GuideTables by lazy {
+    GUIDE_TABLES_EMERALD.copy(
+        trainers = 0x08BFD040L,
+        learnsets = 0x08C316D4L,
+        learnsetPairs = true,
+        wildHeaders = 0x08FBAD78L,
+        wildLayout = WildLayout(stride = 24, fishing = 4),
+        probeTrainer = 265,
+        probeName = "Roxanne",
+        guide = GuideId.EPSILON_EMERALD,
+        trainerStride = 0x24,
+        trainerNameOff = 0x0C,
+        trainerNameLen = 12,
+        trainerPartyOff = 4,
+        mapGroups = 0x08E2D618L,
+    )
+}
+
 // ---- gamedata/gen3/records/expansion_flash.toml ----
 
 // Pokemon Lazarus (v2.0).gba: found by scripts/find_flash_expansion.py.

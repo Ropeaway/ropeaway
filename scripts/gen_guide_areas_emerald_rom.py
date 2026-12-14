@@ -86,6 +86,9 @@ HACKS = {
     "ceruleum_alt": ("1e27af00", "CERULEUM_ALT", "CeruleumAlt", "rom:831", 0x086FBC8C, 0x2C, "Ceruleum v1.1.1"),
     "spirits_of_the_storm": ("a0ebb902", "SPIRITS_OF_THE_STORM", "SpiritsOfTheStorm", "rom:829", 0x08650868, 0x2C,
                              "Spirits of the Storm"),
+    # Epsilon Emerald v1.0.6: its gItems keeps the names inline (36-byte records, the description at + 0x14).
+    "epsilon_emerald": ("5efff352", "EPSILON_EMERALD", "EpsilonEmerald", "rominline:629", 0x08FF57B4, 0x24,
+                        "Epsilon Emerald v1.0.6"),
 }
 
 # Argument codes: B 1 byte, H 2, W 4, digits that many opaque bytes, D dynmultichoice (HHBBBHBB, a count byte, that

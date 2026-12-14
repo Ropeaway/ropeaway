@@ -146,7 +146,7 @@ until each one has been tried on a real cart.
 | Pokémon Elysium | 2.5.0, Part A and Part B (party, bag, battle, place names; the Pokédex and the guide on Part A) |
 | Pokémon Crystal Advance Redux | the 22-11-25 and 6-12-26 builds (party, bag, battle, place names; dex and guide on 6-12-26) |
 | Pokémon Rhythm | 1.4.0, 1.6.0 and 1.7.0 (party, bag, battle, place names; 1.7.0 also dex and guide) |
-| Pokémon Epsilon Emerald | 1.0.0 and 1.0.3 (party, bag, battle, place names) |
+| Pokémon Epsilon Emerald | 1.0.0, 1.0.3 and 1.0.6 (party, bag, battle, place names; 1.0.6 also party icons, Pokédex and guide) |
 
 **Pokémon Mystery Dungeon: Red Rescue Team**, the US and European carts, on Windows, Linux and Android: a companion of its own
 (team, dungeon floor, items and jobs, see [Mystery Dungeon games](mystery-dungeon.md)).

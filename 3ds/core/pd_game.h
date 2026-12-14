@@ -96,6 +96,7 @@ enum pd_guide_id {
     PD_GUIDE_DREAMS,
     PD_GUIDE_RHYTHM_V1_7_0,
     PD_GUIDE_SPIRITS_OF_THE_STORM,
+    PD_GUIDE_EPSILON_EMERALD,
     PD_GUIDE_LIQUID_CRYSTAL,
     PD_GUIDE_ELYSIUM,
     PD_GUIDE_CLOVER,
@@ -275,6 +276,8 @@ struct pd_config {
     // shiny Pokemon (its party layout's shinyBelow) recolours the shared ones from its battle palettes: the dex's
     // gMonPaletteTable (dexPalettes), else monPalettes (the app's IconTables.battlePalettes).
     uint32_t monIconPalettes, dexPalettes, monPalettes;
+    // monIconPalettes' entries monIconPalStride bytes apart (0 = monIconStride), a species' shiny one monIconShinyOff on.
+    int monIconPalStride, monIconShinyOff;
     // Where the ROM keeps the item descriptions (the app's ItemDescTable, RomItemText.kt); NULL = none in this game.
     const struct pd_item_descs* itemDescs;
     // The game's own egg species (0 = retail's 412) and how many species its tables hold (with the egg).

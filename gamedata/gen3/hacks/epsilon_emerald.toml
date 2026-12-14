@@ -91,3 +91,28 @@ handleInputChooseMove = 0x088762F9
 completeWhenChoseItem = 0x088783E1
 waitForMonSelection = 0x08878325
 handleInputChooseTarget = 0x08875B95
+
+# Pokémon Epsilon Emerald v1.0.6 (sha1 5efff352…, "v1.0.6" at 0x214 after its git ref): v1.0.0's RAM, names, types, items,
+# chart and TM list (gen_epsilon_emerald_tables.py's reader compares them); five moves changed (movesEpsilonEmeraldV106).
+# ROM tables found by their bytes and the GF ROM header as for v1.0.3; the battle handlers are v1.0.0's + 0x4A8 (the
+# move, action and target ones) and + 0x498 (the bag and party ones), each a function start its literal pools name.
+# - Icons (both apps): gMonPaletteTable 0x08BE8084, 8-byte {palette, tag} entries, gMonShinyPaletteTable 565 entries on.
+# - DEX (POKEDEX_EPSILON_EMERALD_V1_0_6) and GUIDE (GUIDE_TABLES_EPSILON_EMERALD_V1_0_6, GuideEpsilonEmerald.kt):
+#   gen3/records/epsilon_emerald.toml.
+[config.epsilon_emerald_v1_0_6]
+base = 'epsilon_emerald'
+pokedex = 'POKEDEX_EPSILON_EMERALD_V1_0_6'
+guideTables = 'GUIDE_TABLES_EPSILON_EMERALD_V1_0_6'
+itemDescs = { base = 0x08FF57B4, stride = 36, descOff = 0x14, count = 629 }
+monIconTable = 0x08FE77E4
+monIconPaletteIndices = 0x08FE80B8
+monIconPaletteTable = 0x08FE8300
+monIconPalettes = 0x08BE8084
+monIconPalStride = 8
+monIconShinyOff = 0x11A8
+itemIconTable = 0x090AA3EC
+handleInputChooseAction = 0x08875D01
+handleInputChooseMove = 0x08876791
+completeWhenChoseItem = 0x08878869
+waitForMonSelection = 0x088787AD
+handleInputChooseTarget = 0x0887602D

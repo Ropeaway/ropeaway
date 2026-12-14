@@ -60,6 +60,9 @@ data class NativeConfig(
     val extraItemIconTable: Long = 0,
     // See IconTables.monIconPalettes (SoulGold's per-species icon palettes).
     val monIconPalettes: Long = 0,
+    // See IconTables.monIconPalStride / monIconShinyOff (Epsilon Emerald's gMonPaletteTable).
+    val monIconPalStride: Int = 0,
+    val monIconShinyOff: Int = 4,
     val extraItemFirst: Int = 0,
     val extraItemCount: Int = 0,
     val extraItemStride: Int = 8,
@@ -212,6 +215,8 @@ data class NativeConfig(
         // Shiny icons where the game's shiny check is known: recoloured through the battle palettes (decodeMonIcon).
         battlePalettes = if (shinyBelow > 0) pokedex?.palettes ?: monPalettes else 0L,
         monIconPacked = monIconPacked,
+        monIconPalStride = monIconPalStride,
+        monIconShinyOff = monIconShinyOff,
     )
     val hasBattleInputAddrs get() = battlerControllerFuncs != 0L && handleInputChooseAction != 0L && handleInputChooseMove != 0L
 }
