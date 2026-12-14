@@ -387,6 +387,9 @@ val NATIVE_RUBY = NativeConfig(
     moveCursor = 0x02024E64L,
     pokedex = POKEDEX_RUBY,
     guideTables = GUIDE_TABLES_RUBY,
+    // TRAINER CARD: gen3/records/ruby.toml (Sapphire's is the same card; the English rev 0 ports keep it, other languages
+    // don't).
+    trainerCard = TRAINER_CARD_RUBY,
     // FOE TEAM, from the same maps: gEnemyParty is in IWRAM like the party;
     // monToSwitchIntoId is at gSharedMem+0x16068 (include/battle.h, ewram.h).
     // Not battle-tested yet.
@@ -1370,7 +1373,6 @@ private val NATIVE_PORT_AXVD1 by lazy {
 private val NATIVE_PORT_AXVE0 by lazy {
     NATIVE_RUBY.copy(
         language = 'E',
-        trainerCard = null,
         actionCursor = 0x02024E60L,
         bagPockets = 0x083C1618L,
         battleMons = 0x02024A80L,
@@ -2160,7 +2162,6 @@ private val NATIVE_PORT_AXPD1 by lazy {
 private val NATIVE_PORT_AXPE0 by lazy {
     NATIVE_SAPPHIRE.copy(
         language = 'E',
-        trainerCard = null,
         actionCursor = 0x02024E60L,
         bagPockets = 0x083C1670L,
         battleMons = 0x02024A80L,
@@ -5887,6 +5888,7 @@ val NATIVE_ROWE = NATIVE_EMERALD.copy(
 // species names are mixed case where retail's sit (the app shows its shared names).
 val NATIVE_RUBY_DESTINY = NATIVE_RUBY.copy(
     guideTables = GUIDE_TABLES_RUBY_DESTINY,
+    trainerCard = null,
 )
 
 // Pokémon Light Platinum (16 MB, AXVE rev 0, sha1 3b0d97f9…): Ruby rev 0 edited in place, a region of its own (Zhery) with
@@ -5895,6 +5897,7 @@ val NATIVE_RUBY_DESTINY = NATIVE_RUBY.copy(
 // Its GUIDE: gen3/records/light_platinum.toml (its wild headers moved); no FLY or field items (Hoenn's).
 val NATIVE_LIGHT_PLATINUM = NATIVE_PORT_AXVE0.copy(
     guideTables = GUIDE_TABLES_LIGHT_PLATINUM,
+    trainerCard = null,
 )
 
 // ---- gamedata/gen3/hacks/saiph.toml ----

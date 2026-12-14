@@ -2839,6 +2839,32 @@ val GUIDE_TABLES_RIVERTEAL: GuideTables by lazy {
     )
 }
 
+// ---- gamedata/gen3/records/ruby.toml ----
+
+// TRAINER CARD: pret/pokeruby's src/trainer_card.c (TrainerCard_GenerateCardForPlayer, TrainerCard_GetStarCount) and
+// include/global.h, the same in Ruby and Sapphire and in revs 0, 1 and 2 (one card, one SaveBlock layout). Its game
+// stats aren't encrypted (the configs' encryptionKeyOff = -1). The stars: the HALL OF FAME, the first 200 of the Hoenn
+// dex caught (CompletedHoennPokedex), a Battle Tower streak past 49 and all five museum paintings.
+val TRAINER_CARD_RUBY: TrainerCardSave by lazy {
+    TrainerCardSave(
+        style = CardStyle.RUBY,
+        gameStatsOff = 0x1540L, // SaveBlock1.gameStats
+        flagsOff = 0x1220L, // SaveBlock1.flags
+        varsOff = 0x1340L, // SaveBlock1.vars
+        badgeFlag = 0x807, // FLAG_BADGE01_GET (SYSTEM_FLAGS 0x800 + 0x07)
+        pokedexFlag = 0x801, // FLAG_SYS_POKEDEX_GET
+        nationalMagicOff = 0x1AL, // SaveBlock2.pokedex (0x18) .nationalMagic (+2)
+        nationalMagic = 0xDA,
+        nationalVar = 0x4046, // VAR_NATIONAL_DEX
+        nationalVarValue = 0x302,
+        nationalFlag = 0x836, // FLAG_SYS_NATIONAL_DEX (SYSTEM_FLAGS + 0x36)
+        dexFlags = POKEDEX_RUBY_FLAGS,
+        regionalDex = HOENN_TO_NATIONAL,
+        museumWinnersOff = 0x2EFCL, // SaveBlock1.museumPortraits (struct ContestWinner, 32 bytes, species at +8)
+        battleTowerOff = 0x570L, // SaveBlock2.battleTower (0xA8) .totalBattleTowerWins (+0x4C8); bestBattleTowerWinStreak at +2
+    )
+}
+
 // ---- gamedata/gen3/records/ruby_destiny.toml ----
 
 // Ruby Destiny's GUIDE (GuideRubyDestiny.kt), HERE and WHERE IS: Ruby rev 1's gTrainers (the probe, 265 ROXANNE) and

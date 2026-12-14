@@ -130,7 +130,7 @@ bool pd_card_info(const struct pd_game* g, const struct pd_snapshot* s, struct p
         for (int i = 0; i < pd_card_lazarus_regional_to_national_count; i++)
             caught += pd_dex_caught(s, pd_card_lazarus_regional_to_national[i]);
         caught += s->dexStray;
-    } else if (cfg->cardStyle == PD_CARD_HOENN || cfg->cardStyle == PD_CARD_LEGACY) {
+    } else if (cfg->cardStyle == PD_CARD_HOENN || cfg->cardStyle == PD_CARD_LEGACY || cfg->cardStyle == PD_CARD_RUBY) {
         for (int i = 0; i < 202; i++) caught += pd_dex_caught(s, HOENN_TO_NATIONAL[i]);
         if (cfg->cardStyle == PD_CARD_LEGACY)
             for (int i = 0; i < 8; i++) caught += pd_dex_caught(s, LEGACY_EXTRA[i]);
@@ -185,6 +185,11 @@ bool pd_card_info(const struct pd_game* g, const struct pd_snapshot* s, struct p
             symbols &= card_flag(s, cfg->frontierSymbolFlag + 2 * i) && card_flag(s, cfg->frontierSymbolFlag + 2 * i + 1);
         }
         c->stars += symbols;
+    }
+    if (cfg->battleTowerOff) { // Ruby / Sapphire: a Battle Tower streak past 49
+        c->battleTowerWins = s->battleTowerWins < 9999 ? s->battleTowerWins : 9999;
+        c->battleTowerStreak = s->battleTowerStreak < 9999 ? s->battleTowerStreak : 9999;
+        c->stars += c->battleTowerStreak > 49;
     }
     if (ry_style(cfg->cardStyle)) {
         // Recharged Yellow: every one of its 37 achievements, and 1-248 + 252-384 caught.
@@ -818,8 +823,356 @@ static void hoenn_text(const struct art* a, const struct blobs* b, const struct 
     }
 }
 
+// --- Ruby / Sapphire (TrainerCardArt.kt RUBY; pret/pokeruby's trainer_card.c) ---
+//
+// Its own card, built the way the game builds it: BG3 the backdrop, BG2 the card (front or back tilemap), BG1 the pic,
+// stars and badges, BG0 the text. BG0-2 sit 4 pixels lower than their tilemaps (VOFS -4). The text is font 3 (8x16,
+// 4bpp) put into the text window's tiles by the game's text engine and shown a tile at a time, as the engine maps each.
+
+static const struct blobs RUBY = {
+    PD_RS_CARD_GFX, PD_RS_CARD_FRONT, PD_RS_CARD_BACK, PD_RS_CARD_BG,
+    { PD_EM_CARD_PAL0, PD_EM_CARD_PAL1, PD_EM_CARD_PAL2, PD_EM_CARD_PAL3, PD_EM_CARD_PAL4, -1 },
+    PD_EM_CARD_FEMALE_PAL, PD_EM_CARD_BADGES_PAL, PD_RS_CARD_BADGES_GFX,
+    PD_RS_PIC_BRENDAN, PD_RS_PIC_BRENDAN_PAL, PD_RS_PIC_MAY, PD_RS_PIC_MAY_PAL,
+    PD_RS_FONT3, PD_RS_FONT3_WIDTHS,
+    { -1, -1, -1, -1, -1 },
+};
+
+// The text window: its tiles' pixels (tile 1 + row * 30 + col, so one 240x160 canvas) and the palette each tile is
+// mapped with (-1 = not mapped yet: see-through).
+struct rs_text {
+    const uint8_t *font, *widths;
+    uint8_t px[PD_CARD_H][PD_CARD_W];
+    int8_t cellPal[20][30];
+    int left, top, x, pal;
+};
+
+static void rs_map(struct rs_text* t, int col, int row) {
+    for (int r = row; r <= row + 1; r++) {
+        if (col >= 0 && col < 30 && r >= 0 && r < 20) t->cellPal[r][col] = (int8_t) t->pal;
+    }
+}
+
+// Columns [x, x + w) of the 16 rows at top, from glyph g (font 3's nibbles: F the text, E the shadow, 0 clear).
+static void rs_columns(struct rs_text* t, int x, int w, int g) {
+    for (int c = 0; c < w; c++) {
+        int X = x + c;
+        if (X < 0 || X >= PD_CARD_W) continue;
+        for (int r = 0; r < 16; r++) {
+            int Y = t->top + r;
+            if (Y < 0 || Y >= PD_CARD_H) continue;
+            int v = 0;
+            if (c < 8) {
+                int byte = t->font[g * 64 + (r >> 3) * 32 + (r & 7) * 4 + c / 2];
+                v = c & 1 ? byte >> 4 : byte & 15;
+            }
+            t->px[Y][X] = (uint8_t) (v == 15 ? 1 : v == 14 ? 8 : v);
+        }
+    }
+}
+
+// A glyph (or a blank of width w): drawn at the cursor; the tile it fills up is mapped.
+static void rs_glyph(struct rs_text* t, int g, int w) {
+    int x = t->left + t->x;
+    rs_columns(t, x, w, g);
+    if (((x & 7) + w) >> 3) rs_map(t, x >> 3, t->top >> 3);
+    t->x = (t->x + w) & 0xFF;
+}
+
+// Skip / SkipTo: blanks up to newX, a tile at a time once aligned.
+static void rs_skip_to(struct rs_text* t, int newX) {
+    int spacing = newX - t->x <= 8 ? newX - t->x : 8 - ((t->left + t->x) & 7);
+    while (t->x < newX) {
+        int x = t->left + t->x;
+        if ((x & 7) || spacing <= 7) {
+            rs_glyph(t, 0, spacing);
+        } else {
+            rs_columns(t, x, 8, 0);
+            rs_map(t, x >> 3, t->top >> 3);
+            t->x = (t->x + 8) & 0xFF;
+        }
+        spacing = newX - t->x < 8 ? newX - t->x : 8;
+    }
+}
+
+static void rs_run(struct rs_text* t, const struct str* s) {
+    for (int i = 0; i < s->n; i++) {
+        int ch = s->c[i];
+        if (ch == 0xFC && i + 2 < s->n) {
+            int op = s->c[i + 1], n = s->c[i + 2];
+            if (op == 0x11) rs_skip_to(t, t->x + n);
+            else if (op == 0x13) rs_skip_to(t, n);
+            i += 2;
+            continue;
+        }
+        rs_glyph(t, ch, t->widths[ch]);
+    }
+    // The end: the rest of a part-filled tile cleared, and mapped.
+    int x = t->left + t->x;
+    if (x & 7) {
+        rs_columns(t, x, 8 - (x & 7), 0);
+        rs_map(t, x >> 3, t->top >> 3);
+    }
+}
+
+static int rs_width(const struct rs_text* t, const struct str* s) {
+    int w = 0;
+    for (int i = 0; i < s->n; i++) {
+        if (s->c[i] == 0xFC && i + 2 < s->n) {
+            int op = s->c[i + 1], n = s->c[i + 2];
+            if (op == 0x11) w += n;
+            else if ((op == 0x12 || op == 0x13) && n > w) w = n;
+            i += 2;
+            continue;
+        }
+        w += t->widths[s->c[i]];
+    }
+    return w & 0xFF;
+}
+
+// Menu_PrintText (tiles) / Menu_PrintTextPixelCoords (pixels).
+static void rs_print(struct rs_text* t, const struct str* s, int left, int top) {
+    t->left = left;
+    t->top = top;
+    t->x = 0;
+    rs_run(t, s);
+}
+
+// MenuPrint_RightAligned: ends at tile right; the first tile cleared, then the text pushed right within it.
+static void rs_print_right(struct rs_text* t, const struct str* s, int right, int top) {
+    int w = rs_width(t, s);
+    t->left = (right - ((w + 7) >> 3)) * 8;
+    t->top = top * 8;
+    rs_columns(t, t->left, 8, 0);
+    t->x = w & 7 ? 8 - (w & 7) : 0;
+    rs_run(t, s);
+}
+
+static void rs_fc(struct str* s, int op, int n) {
+    add(s, 0xFC);
+    add(s, op);
+    add(s, n);
+}
+
+static void rs_front_text(struct rs_text* t, const struct pd_card_info* c, bool colon) {
+    t->pal = 15;
+    struct str name = name_of(c);
+    rs_print(t, &name, 7 * 8, 5 * 8);
+    struct str id = digits(c->trainerId, 5, LEADING_ZEROS, 0);
+    rs_print(t, &id, 20 * 8, 2 * 8);
+    struct str money = { 0 }, m = digits((int) c->money, 10, LEFT, 0);
+    add(&money, 0xB7);
+    cat(&money, &m);
+    rs_print_right(t, &money, 16, 8);
+    if (c->dexCaught >= 0) {
+        struct str dex = digits(c->dexCaught, 3, LEFT, 0);
+        rs_print_right(t, &dex, 16, 10);
+    }
+    // FormatPlayTime, then AlignString(48, right): hours, " : " (the colon blinking), two-digit minutes.
+    struct str time = digits(c->hours, 10, LEFT, 0), mm = digits(c->minutes, 2, LEADING_ZEROS, 0);
+    add(&time, 0x00);
+    add(&time, colon ? 0xF0 : 0x00);
+    add(&time, 0x00);
+    cat(&time, &mm);
+    int w = rs_width(t, &time);
+    struct str line = { 0 };
+    if (48 > w) rs_fc(&line, 0x13, 48 - w);
+    cat(&line, &time);
+    rs_print(t, &line, 10 * 8, 12 * 8);
+}
+
+static void rs_back_text(struct rs_text* t, const struct pd_card_info* c) {
+    bool hof = c->hofDebut != 0, link = c->linkWins || c->linkLosses, tower = c->battleTowerWins || c->battleTowerStreak;
+    t->pal = 15;
+    struct str title = name_of(c), tail = enc("'s TRAINER CARD");
+    cat(&title, &tail);
+    rs_print_right(t, &title, 28, 2);
+    if (hof) {
+        struct str s = enc("FIRST HALL OF FAME");
+        rs_print(t, &s, 3 * 8, 5 * 8);
+    }
+    if (link) {
+        struct str s = enc("LINK CABLE BATTLES  W/            L/");
+        rs_print(t, &s, 3 * 8, 7 * 8);
+    }
+    if (tower) {
+        struct str s = enc("BATTLE TOWER W/"), amp = enc("&"), straight = enc("STRAIGHT");
+        rs_fc(&s, 0x13, 0x72);
+        cat(&s, &amp);
+        rs_fc(&s, 0x13, 0x98);
+        cat(&s, &straight);
+        rs_print(t, &s, 3 * 8, 15 * 8);
+    }
+    if (c->linkContests) {
+        struct str s = enc("CONTESTS W/FRIENDS W/");
+        rs_print(t, &s, 3 * 8, 13 * 8);
+    }
+    if (c->linkPokeblocks) {
+        struct str s = { 0 }, rest = enc("S W/FRIENDS");
+        for (int i = 0x55; i <= 0x59; i++) add(&s, i); // POKeBLOCK
+        cat(&s, &rest);
+        rs_print(t, &s, 3 * 8, 11 * 8);
+    }
+    if (c->trades) {
+        struct str s = enc("POKéMON TRADES");
+        rs_print(t, &s, 3 * 8, 9 * 8);
+    }
+
+    t->pal = 14;
+    if (hof) {
+        struct str s = digits((unsigned) c->hofDebut >> 16, 3, RIGHT, 0x00), sep = { 0 };
+        struct str mm = digits(c->hofDebut >> 8 & 0xFF, 2, LEADING_ZEROS, 0), ss = digits(c->hofDebut & 0xFF, 2, LEADING_ZEROS, 0);
+        add(&sep, 0x00);
+        add(&sep, 0xF0);
+        add(&sep, 0x00);
+        cat(&s, &sep);
+        cat(&s, &mm);
+        cat(&s, &sep);
+        cat(&s, &ss);
+        rs_print_right(t, &s, 28, 5);
+    }
+    if (link) {
+        struct str wins = digits(c->linkWins, 10, LEFT, 0), losses = digits(c->linkLosses, 10, LEFT, 0);
+        rs_print_right(t, &wins, 22, 7);
+        rs_print_right(t, &losses, 28, 7);
+    }
+    if (tower) {
+        // AlignInt2(24, right): the number pushed right in 24 pixels.
+        const int value[2] = { c->battleTowerWins, c->battleTowerStreak }, x[2] = { 112, 149 };
+        for (int i = 0; i < 2; i++) {
+            struct str n = digits(value[i], 10, LEFT, 0), s = { 0 };
+            int w = rs_width(t, &n);
+            if (24 > w) rs_fc(&s, 0x11, 24 - w);
+            cat(&s, &n);
+            rs_print(t, &s, x[i], 120);
+        }
+    }
+    if (c->linkContests) {
+        struct str s = digits(c->linkContests, 3, RIGHT, 0x00);
+        rs_print_right(t, &s, 28, 13);
+    }
+    if (c->linkPokeblocks) {
+        struct str s = digits(c->linkPokeblocks, 5, RIGHT, 0x00);
+        rs_print_right(t, &s, 28, 11);
+    }
+    if (c->trades) {
+        struct str s = digits(c->trades, 5, RIGHT, 0x00);
+        rs_print_right(t, &s, 28, 9);
+    }
+}
+
+// One BG pixel: tilemap (32 wide) entry e's tile from tiles, colour index (0 = see-through) at (x, y) in the tile.
+static int rs_texel(const uint8_t* tiles, size_t tilesLen, int e, int x, int y) {
+    int t = e & 0x3FF;
+    int sx = e & 0x400 ? 7 - x : x, sy = e & 0x800 ? 7 - y : y;
+    size_t at = (size_t) t * 32 + (size_t) (sy * 4 + sx / 2);
+    int byte = at < tilesLen ? tiles[at] : 0;
+    return sx & 1 ? byte >> 4 & 15 : byte & 15;
+}
+
+static bool ruby_render(const struct pd_game* g, const struct pd_card_info* c, bool back, bool colon, bool backdrop,
+                        uint32_t* img) {
+    const struct blobs* b = &RUBY;
+    const uint8_t* d[PD_BLOB_COUNT] = { 0 };
+    const int need[] = {
+        b->gfx, b->front, b->back, b->bg, b->pals[0], b->pals[1], b->pals[2], b->pals[3], b->pals[4], b->femalePal,
+        b->badgesPal, b->badgesGfx, b->picMale, b->picMalePal, b->picFemale, b->picFemalePal, PD_RS_CARD_STAR_PAL,
+        PD_RS_CARD_VALUE_PAL, PD_RS_FONT_PAL,
+    };
+    for (size_t i = 0; i < sizeof(need) / sizeof(need[0]); i++) {
+        d[need[i]] = pd_romart_blob(g, (enum pd_blob) need[i]);
+        if (!d[need[i]]) return false;
+    }
+    // Font 3: rev 1 and 2's, or rev 0's (six glyphs drawn differently, none of them on the card).
+    static struct rs_text t;
+    t.font = pd_romart_blob(g, PD_RS_FONT3);
+    t.widths = pd_romart_blob(g, PD_RS_FONT3_WIDTHS);
+    if (!t.font || !t.widths) {
+        t.font = pd_romart_blob(g, PD_RS_FONT3_REV0);
+        t.widths = pd_romart_blob(g, PD_RS_FONT3_WIDTHS_REV0);
+    }
+    if (!t.font || !t.widths) return false;
+
+    // The palettes as the card loads them: the card's (by stars), the girl's, badges, star, pic, values and text.
+    uint32_t pal[256] = { 0 };
+    int stars = c->stars < 0 ? 0 : c->stars > 4 ? 4 : c->stars;
+    palette(d[b->pals[stars]], 48, pal);
+    if (c->female) palette(d[b->femalePal], 16, pal + 16);
+    palette(d[b->badgesPal], 16, pal + 48);
+    palette(d[PD_RS_CARD_STAR_PAL], 16, pal + 64);
+    palette(d[c->female ? b->picFemalePal : b->picMalePal], 16, pal + 80);
+    palette(d[PD_RS_CARD_VALUE_PAL], 16, pal + 224);
+    palette(d[PD_RS_FONT_PAL], 16, pal + 240);
+
+    // Character base 0: the card's tiles, the badges' at 0xA4, the pic's at 0xC4.
+    static uint8_t chars[0xC4 * 32 + 0x800];
+    memset(chars, 0, sizeof chars);
+    memcpy(chars, d[b->gfx], pd_blob_sigs[b->gfx].size);
+    memcpy(chars + 0xA4 * 32, d[b->badgesGfx], 0x400);
+    memcpy(chars + 0xC4 * 32, d[c->female ? b->picFemale : b->picMale], 0x800);
+
+    // BG1: the pic, the stars and (on the front) the badges.
+    static uint16_t bg1[32 * 32];
+    memset(bg1, 0, sizeof bg1);
+    if (!back) {
+        for (int i = 5, e = 0xC4; i < 13; i++) {
+            for (int j = 19; j < 27; j++, e++) bg1[i * 32 + j] = (uint16_t) (e | 0x5000);
+        }
+        int drawn = c->drawnStars < 0 ? 0 : c->drawnStars > 4 ? 4 : c->drawnStars;
+        for (int i = 0; i < drawn; i++) bg1[6 * 32 + 15 + i] = 0x408F;
+        for (int i = 0; i < 8; i++) {
+            if (!(c->badges >> i & 1)) continue;
+            int x = 4 + 3 * i;
+            bg1[15 * 32 + x] = (uint16_t) ((0xA4 + 2 * i) | 0x3000);
+            bg1[15 * 32 + x + 1] = (uint16_t) ((0xA5 + 2 * i) | 0x3000);
+            bg1[16 * 32 + x] = (uint16_t) ((0xB4 + 2 * i) | 0x3000);
+            bg1[16 * 32 + x + 1] = (uint16_t) ((0xB5 + 2 * i) | 0x3000);
+        }
+    }
+    // BG2: the card; without a POKéDEX its line is covered (TrainerCard_ClearPokedexLabel).
+    static uint16_t bg2[32 * 32];
+    memset(bg2, 0, sizeof bg2);
+    for (int i = 0; i < 32 * 20; i++) bg2[i] = (uint16_t) u16at(d[back ? b->back : b->front], i);
+    if (!back && c->dexCaught < 0) {
+        for (int i = 3; i < 17; i++) bg2[10 * 32 + i] = bg2[11 * 32 + i] = 1;
+    }
+
+    // BG0: the front's text is printed first even for the back (the back is printed over its tiles once the screen
+    // is erased), as when the player flips the card.
+    memset(t.px, 0, sizeof t.px);
+    memset(t.cellPal, -1, sizeof t.cellPal);
+    rs_front_text(&t, c, colon);
+    if (back) {
+        memset(t.cellPal, -1, sizeof t.cellPal);
+        rs_back_text(&t, c);
+    }
+
+    size_t charsLen = sizeof chars;
+    for (int y = 0; y < PD_CARD_H; y++) {
+        int my = (y - 4) & 255; // BG0-2: VOFS -4
+        for (int x = 0; x < PD_CARD_W; x++) {
+            uint32_t out = backdrop ? pal[0] : 0;
+            int v;
+            // BG0 text, then BG1, BG2, BG3.
+            int row = my >> 3, col = x >> 3;
+            if (row < 20 && t.cellPal[row][col] >= 0 && (v = t.px[my][x]) != 0) out = pal[t.cellPal[row][col] * 16 + v];
+            else if (row < 32 && (v = rs_texel(chars, charsLen, bg1[row * 32 + col], x & 7, my & 7)) != 0)
+                out = pal[(bg1[row * 32 + col] >> 12) * 16 + v];
+            else if (row < 32 && (v = rs_texel(chars, charsLen, bg2[row * 32 + col], x & 7, my & 7)) != 0)
+                out = pal[(bg2[row * 32 + col] >> 12) * 16 + v];
+            else if (backdrop && y < 160) {
+                int e = u16at(d[b->bg], (y >> 3) * 32 + col);
+                if ((v = rs_texel(chars, charsLen, e, x & 7, y & 7)) != 0) out = pal[(e >> 12) * 16 + v];
+            }
+            img[y * PD_CARD_W + x] = out;
+        }
+    }
+    return true;
+}
+
 bool pd_card_render(const struct pd_game* g, const struct pd_card_info* c, bool back, bool colon, bool backdrop,
                     uint32_t* img) {
+    if (c->style == PD_CARD_RUBY) return ruby_render(g, c, back, colon, backdrop, img);
     bool kanto = is_kanto(c->style);
     bool ry = ry_style(c->style);
     const struct blobs* b = c->style == PD_CARD_UNBOUND ? &UNBOUND : ry ? &RECHARGED_YELLOW : kanto ? &KANTO :

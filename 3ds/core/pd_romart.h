@@ -50,6 +50,10 @@ enum pd_blob {
     PD_SG_FONT_NORMAL, PD_SG_FONT_NORMAL_WIDTHS,
     // Emerald's region map, smol-compressed by an expansion build that kept it (Petalburg Dynasty).
     PD_EM_REGION_GFX_SMOL, PD_EM_REGION_MAP_SMOL,
+    // Ruby / Sapphire's card: tiles, tilemaps, badges, the star and text palettes, font 3 (and rev 0's), the pics.
+    PD_RS_CARD_GFX, PD_RS_CARD_FRONT, PD_RS_CARD_BACK, PD_RS_CARD_BG, PD_RS_CARD_BADGES_GFX, PD_RS_CARD_STAR_PAL,
+    PD_RS_CARD_VALUE_PAL, PD_RS_FONT_PAL, PD_RS_FONT3, PD_RS_FONT3_WIDTHS, PD_RS_FONT3_REV0, PD_RS_FONT3_WIDTHS_REV0,
+    PD_RS_PIC_BRENDAN, PD_RS_PIC_BRENDAN_PAL, PD_RS_PIC_MAY, PD_RS_PIC_MAY_PAL,
     // The party menus (RomArt's PARTIES and cfru): backdrop, slot tilemaps, Poke Ball, status icons, FONT_SMALL.
     PD_FR_PARTY_BG_GFX, PD_FR_PARTY_BG_PAL, PD_FR_PARTY_BG_MAP, PD_FR_SLOT_MAIN, PD_FR_SLOT_NO_HP, PD_FR_BALL_GFX, PD_FR_BALL_PAL,
     PD_FR_STATUS_GFX, PD_FR_STATUS_PAL, PD_FR_FONT_SMALL, PD_FR_HOLD_GFX, PD_FR_HOLD_PAL,

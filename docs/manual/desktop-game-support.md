@@ -78,9 +78,9 @@ By tab:
 | Emerald | USA/Europe: BPEE (SHA-1 f3ae0881, and the common collection dump) | works | works | works | works | works | works | None |
 | Emerald | Spanish, German, French, Italian, Japanese (BPES, BPED, BPEF, BPEI, BPEJ) | works | works | works | works | works | partly | No guide for the Japanese cart |
 | FireRed / Emerald, randomized | Universal Pokemon Randomizer ZX 4.6.1 on USA/Europe FireRed or Emerald, any seed | works | works | works | works | works | partly | None (the guide is partly on Android too) |
-| Ruby | USA: AXVE rev 0, 1 and 2 | works | works | partly | works | works | works | None. The battle's POKéMON switch works here too |
+| Ruby | USA: AXVE rev 0, 1 and 2 | works | works | partly | works | works | works | None. The battle's POKéMON switch and the trainer card work here too |
 | Ruby | Spanish, German, French, Italian, Japanese rev 0 and 1 (AXVS, AXVD, AXVF, AXVI, AXVJ) | works | works | partly | works | works | partly | No guide for the Japanese cart |
-| Sapphire | USA: AXPE rev 0, 1 and 2 | works | works | partly | works | works | works | None. The battle's POKéMON switch works here too |
+| Sapphire | USA: AXPE rev 0, 1 and 2 | works | works | partly | works | works | works | None. The battle's POKéMON switch and the trainer card work here too |
 | Sapphire | Spanish, German, French, Italian, Japanese rev 0 and 1 (AXPS, AXPD, AXPF, AXPI, AXPJ) | works | works | partly | works | works | partly | No guide for the Japanese cart |
 | Platinum (DS) | USA rev 0 and 1 and Europe rev 10 (CPUE; rev 1 SHA-1 0862ec35); French, German and Spanish rev 0 (CPUF, CPUD, CPUS) | works | works | works | works | works | works | None: the full companion, as on Android |
 | HeartGold (DS) | USA (IPKE rev 0, SHA-1 4fcded0e); Europe and every other language | works | works | partly | works | works | works | Japanese and Korean carts: names don't show |

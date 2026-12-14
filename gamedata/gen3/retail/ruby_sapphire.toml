@@ -52,6 +52,9 @@ actionCursor = 0x02024E60
 moveCursor = 0x02024E64
 pokedex = 'POKEDEX_RUBY'
 guideTables = 'GUIDE_TABLES_RUBY'
+# TRAINER CARD: gen3/records/ruby.toml (Sapphire's is the same card; the English rev 0 ports keep it, other languages
+# don't).
+trainerCard = 'TRAINER_CARD_RUBY'
 # FOE TEAM, from the same maps: gEnemyParty is in IWRAM like the party;
 # monToSwitchIntoId is at gSharedMem+0x16068 (include/battle.h, ewram.h).
 # Not battle-tested yet.

@@ -54,6 +54,14 @@ static const struct want WANT[] = {
       { false, true, -1, "4daa6af1", false }, { true, true, -1, "4c5a1651", false }, { false, true, -1, "cfef77a8", true }),
     W("lazarus_card_max", LAZARUS, PD_GAME_EMERALD, "Pokemon Lazarus (v2.0).gba",
       { false, true, -1, "f6224f73", false }, { true, true, -1, "f2eda466", false }),
+    // Ruby / Sapphire: each matched a headless capture of the game's own card for the save (Ruby 1.1: the front with
+    // and without the colon, the back; the girl's card matched one with more poked in). Sapphire's save is drawn
+    // from Ruby's ROM too: the card's art is the same bytes.
+    W("ruby_rev1", RUBY, PD_GAME_EMERALD, "Pokemon - Ruby Version (USA, Europe) (Rev 1).gba",
+      { false, true, -1, "bbdbd19c", false }, { false, false, -1, "6b69a991", false }, { true, true, -1, "a7bcdae3", false },
+      { false, true, -1, "1b299e23", true }),
+    W("sapphire_rev1", SAPPHIRE, PD_GAME_EMERALD, "Pokemon - Ruby Version (USA, Europe) (Rev 1).gba",
+      { false, true, -1, "8d8f6e5e", false }, { true, true, -1, "2753dbda", false }),
 };
 
 static uint8_t* slurp(const char* path, long* n) {
