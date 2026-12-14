@@ -165,6 +165,12 @@ class CartGuideRomTest {
         println("$name: ${maps.size} maps, ${g.bosses.size} bosses, ${g.items.size} items, ${g.evolutions.size} evolutions")
     }
 
+    /** POCKET_TEST_ORIGIN_ROM / _DESKTOP: against ds_read_origin (its teams 28 bytes a mon, RED at his own id, its item
+     * balls from the maps' own scripts too). */
+    @Test
+    fun `Origin HeartGold - the desktop's reader and this one agree`() =
+        hgAgreesWithDesktop("ORIGIN", { NdsArt.readOrigin(it)?.guide }, HgCartGuide::originTeam)
+
     @Test
     fun `HeartFelt Gold - the desktop's reader and this one agree`() =
         hgAgreesWithDesktop("HEARTFELT", { NdsArt.readHeartfelt(it)?.guide }, HgCartGuide::engineTeam)

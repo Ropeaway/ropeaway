@@ -445,6 +445,10 @@ change to any of the places listed under "Where it's decided" updates its rows h
     battle buttons (its panels aren't HeartGold's): DS LAYOUT floats the game's
     touch screen in while its battle UI's input handler is set (+0x238 -> +0x10: the commands, the moves, the party), and
     SMART FF slows down then. EXPAND and STEADY music work as HeartGold's (widecheck's overlap as US HeartGold's).
+    Both apps' GUIDE is read from the cart (Android: `NdsArt.readOrigin`'s originGuide, checked against the desktop's
+    ds_read_origin on the real cart): the map headers' sets in `/a/0/3/7`, the teams in `/a/0/5/5` / `/a/0/5/6` (28 bytes a
+    mon, RED moved to trainer 956 with his defeat flag), the items (retail's item scripts and the maps' own, the hidden
+    table at ARM9 0xF7194) and `/a/0/3/4`'s evolutions; NEXT BOSS goes by its aces' levels.
 30. A FireRed (rev 0 / 1) or Emerald hack nothing knows by its hash, made by editing retail in place: `RetailEngine.kt`
     proves from its code that it kept retail's engine (every RAM global these features use is loaded by retail's code,
     unchanged, from a pool word still holding retail's address; docs/DEVELOPMENT.md's "Retail engine"). Proven, it gets
