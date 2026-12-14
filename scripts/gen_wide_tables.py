@@ -419,6 +419,17 @@ HACKS = [
          a=dict(VMAP=0x03002A20, MAP_HEADER=0x02001D24, MAP_GROUPS=0x08F120B4, SAVE_BLOCK1_PTR=0x03003B8C, CAMERA_OFFSET=0x030014B0, PAN_OFF=12, OBJECT_EVENTS=0x02001810, SPRITES=0x02036364, COORD_OFFSET=0x02035EE0, COORD_OFFSET_Y=0x02035EE2, SPRITE_ORDER=0x02035EA0, GMAIN=0x03005088, METATILE_SIZE=24)),
     dict(name="Crestfall 2.1.0", sha1="75f4ba9cc8c1a8afd3dceaaa0b20c2984fec7e18", family="EX", save="crestfall",
          a=dict(VMAP=0x03003A98, MAP_HEADER=0x020207B4, MAP_GROUPS=0x090204AC, SAVE_BLOCK1_PTR=0x03002444, CAMERA_OFFSET=0x03000D38, OBJECT_EVENTS=0x02000DD0, SPRITES=0x0201E5C4, COORD_OFFSET=0x02020788, COORD_OFFSET_Y=0x0202078A, SPRITE_ORDER=0x02038320, GMAIN=0x030024CC)),
+    # Heart and Soul Legends: Heart and Soul's engine (SaveBlock1's pos 4 bytes in, 640 primary metatiles on versioned
+    # layouts), its own RAM (scripts/find_wide_addrs.py on a new game's bedroom).
+    dict(name="Heart and Soul Legends", sha1="60eeefa2f55c689b5004b95ee8959279ee78f183", family="EX", save="hns_legends",
+         a=dict(VMAP=0x03003F70, MAP_HEADER=0x0201FBD0, MAP_GROUPS=0x093BBE44, SAVE_BLOCK1_PTR=0x03003610, SB1_POS=4, CAMERA_OFFSET=0x03000EC8, OBJECT_EVENTS=0x020009A8, SPRITES=0x0201D9F4, COORD_OFFSET=0x0201FB76, COORD_OFFSET_Y=0x0201FB78, SPRITE_ORDER=0x0203C1AC, GMAIN=0x03003698, PRIMARY_OVERRIDE=640, LAYOUT_VERSIONED=1)),
+    # Team Rocket Dragonsden 1.5: retail Emerald's code with triple-layer metatiles (24 bytes: BG3 drawn, no 0x3014 fill)
+    # and 640-metatile primary tilesets; RAM and tables by literal votes against retail Emerald.
+    dict(name="Team Rocket Dragonsden 1.5", sha1="40780347d0b4df6bf491eaf12603e5422caee677", family="EM", save="dragonsden",
+         a=dict(VMAP=0x03005280, MAP_HEADER=0x020382D8, MAP_GROUPS=0x08A335D8, SAVE_BLOCK1_PTR=0x0300524C, CAMERA_OFFSET=0x03000E20, OBJECT_EVENTS=0x02038314, SPRITES=0x02020630, COORD_OFFSET=0x02021BBC, COORD_OFFSET_Y=0x02021BBE, SPRITE_ORDER=0x020217F4, GMAIN=0x030032E0, CONTROLS_LOCKED=0x03000F2C, OBJ_GFX_INFO=0x08505620, OBJ_PALETTES=0x08BA3FF4, OBJ_FACING=0x08B955F1, SPRITE_PAL_TAGS=0x03000CF0, ELEVATION_PRIO=0x08BA7418, METATILE_SIZE=24, PRIMARY_OVERRIDE=640)),
+    # Gen 3 Evolved v1.1.3: FireRed-sized tilesets (640 primary metatiles, u32 attributes) and 80 sprites: family EX640.
+    dict(name="Gen 3 Evolved v1.1.3", sha1="a023a48a52035131064aa0d60b61970976b9dada", family="EX640", save="gen3_evolved_v1_1_3",
+         a=dict(VMAP=0x03002658, MAP_HEADER=0x02001BC4, MAP_GROUPS=0x09070F24, SAVE_BLOCK1_PTR=0x0300531C, CAMERA_OFFSET=0x03001300, PAN_OFF=12, OBJECT_EVENTS=0x02001660, SPRITES=0x020385B4, COORD_OFFSET=0x0203806E, COORD_OFFSET_Y=0x02038070, SPRITE_ORDER=0x0203801C, GMAIN=0x03006818)),
     # pokeemerald-expansion builds: scripts/find_wide_addrs.py's dumps (gMapHeader, gSaveBlock1Ptr and gMapGroups from
     # the app's NativeConfig / GuideTables), ScriptContext_SetupScript from their battle fixtures' READMEs.
     dict(name="Lazarus v2.0", sha1="7dcdc7e280bc4631487e13dd37e6e0cea04adea6", family="EX", save="lazarus_srm",
