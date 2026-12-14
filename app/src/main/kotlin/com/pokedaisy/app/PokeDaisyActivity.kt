@@ -411,6 +411,108 @@ class PokeDaisyActivity : Activity() {
         override fun requestLoad(index: Int) { if (::engine.isInitialized && !coopRefuses()) engine.requestLoadState(index) }
         override fun requestUndoSave() { if (::engine.isInitialized && !coopRefuses()) engine.requestUndoSave() }
         override fun requestUndoLoad() { if (::engine.isInitialized && !coopRefuses()) engine.requestUndoLoad() }
+        override val safetyNetShown get() = safetyNetSupported()
+        override val safetyNetOn get() = safetyNetSettingOn()
+        override fun safety() = states?.safetySlots()?.map {
+            com.pokedaisy.app.companion.StateSlots.Safety(
+                it.file, it.kept, it.savedAt, it.thumb?.absolutePath, it.thumb?.lastModified() ?: 0L,
+            )
+        } ?: emptyList()
+        override fun requestSafetyLoad(file: Int) { if (::engine.isInitialized && !coopRefuses()) engine.requestSafetyLoad(file) }
+    }
+
+    /** SETTINGS > GAMEPLAY > SAFETY NET as saved ([Prefs.safetyNet]: -1 not chosen, 0 OFF, 1 ON), read once. */
+    @Volatile private var safetyNetPref: Int? = null
+    private fun safetyNetPref(): Int = safetyNetPref ?: Prefs(this).safetyNet.also { safetyNetPref = it }
+
+    /** SAFETY NET works here: a GBA or Game Boy game the companion reads (the desktop's: DS and 3DS come later). */
+    private fun safetyNetSupported(snap: com.pokedaisy.app.companion.data.SnapshotView = telemetry.snapshot.value): Boolean =
+        !romIsNds && snap.connected && !snap.unsupported
+
+    /** NUZLOCKE is on in this game: SAFETY NET not chosen yet is OFF here. */
+    private fun safetyNetNuzlocke(snap: com.pokedaisy.app.companion.data.SnapshotView = telemetry.snapshot.value): Boolean =
+        com.pokedaisy.app.companion.Nuzlocke.on && com.pokedaisy.app.companion.Nuzlocke.supports(snap.game)
+
+    /** The setting's ON / OFF for this game ([SafetyNet.settingOn]). */
+    private fun safetyNetSettingOn(): Boolean = SafetyNet.settingOn(safetyNetPref(), safetyNetNuzlocke())
+
+    /** The battle the samples are in, for [SafetyNet.check]: one state per battle. Emu thread. */
+    private val safetyBattle = SafetyNet.Battle()
+
+    /**
+     * SAFETY NET, after each sample (emu thread): whether the engine keeps the game in memory ([SafetyNet.on]: never
+     * with co-op linked or in a co-op battle; Android's achievements are softcore only, so never hardcore), and, in a
+     * battle's first seconds, whether this battle is one it guards - then the engine writes what it kept.
+     */
+    private fun safetyNetSample(e: EmulatorEngine, snap: com.pokedaisy.app.companion.data.SnapshotView) {
+        val gate = SafetyNet.Gate(
+            safetyNetPref(), nuzlocke = safetyNetNuzlocke(snap), hardcore = false,
+            linked = CoopGuards.held || CoopGuards.battleActive(),
+        )
+        val on = safetyNetSupported(snap) && SafetyNet.on(gate)
+        e.safetyNetOn = on
+        if (!on) {
+            safetyBattle.reset()
+            return
+        }
+        val now = android.os.SystemClock.elapsedRealtime()
+        val battle = snap.inBattle
+        // A battle's foes are read only while a trigger can still fire (its first SafetyNet.WINDOW_MS, none kept yet).
+        val open = battle && !safetyBattle.done && (!safetyBattle.inBattle || now - safetyBattle.battleAt <= SafetyNet.WINDOW_MS)
+        val seen = if (!open) SafetyNet.Seen(now = now, battle = battle) else runCatching { safetyNetSeen(snap, now) }
+            .onFailure { Log.w("pokedaisy", "safety net read failed", it) }.getOrDefault(SafetyNet.Seen(now = now, battle = true))
+        val kept = SafetyNet.check(safetyBattle, seen)
+        if (kept.kind != SafetyNet.Kind.NONE) e.requestSafetyKeep(kept)
+    }
+
+    /** What [SafetyNet.check] needs from a battle's sample: its type (battleTypeFlags, a GBA game's config has its
+     * address), the foes' lead, a shiny foe, and the NEXT BOSS team's lead (GUIDE > NEXT BOSS's first boss not beaten). */
+    private fun safetyNetSeen(snap: com.pokedaisy.app.companion.data.SnapshotView, now: Long): SafetyNet.Seen {
+        val flags = if (romIsGameBoy) null else com.pokedaisy.app.companion.data.activeNativeConfig?.battleTypeFlags?.takeIf { it != 0L }
+            ?.let { com.pokedaisy.app.companion.data.InProcessReader.readCoreMemory(it, 4) }?.takeIf { it.size >= 4 }
+            ?.let { b -> (b[0].toInt() and 0xFF) or (b[1].toInt() and 0xFF shl 8) or (b[2].toInt() and 0xFF shl 16) or (b[3].toInt() shl 24) }
+        val trainerRead = snap.isTrainerBattle ?: false
+        val trainer = if (flags != null) flags and SafetyNet.TYPE_TRAINER != 0 else trainerRead
+        val foesRead = snap.battleOpponent.isNotEmpty() || snap.enemyParty.isNotEmpty()
+        val lead = (if (trainer) snap.enemyParty.firstOrNull() else null) ?: snap.battleOpponent.firstOrNull()
+        val shiny = snap.battleOpponent.firstOrNull { it.shiny }
+        val boss = if (trainer && foesRead) safetyNetBoss(snap, lead) else null
+        return SafetyNet.Seen(
+            now = now, battle = true, foesRead = foesRead, trainer = trainerRead,
+            flagsKnown = flags != null, battleTypeFlags = flags ?: 0,
+            foeSpecies = lead?.species ?: 0, foeLevel = lead?.level ?: 0,
+            foeShiny = shiny != null, shinyName = shiny?.name?.uppercase().orEmpty(),
+            bossSpecies = boss?.first?.species ?: 0, bossLevel = boss?.first?.level ?: 0, bossTitle = boss?.second.orEmpty(),
+        )
+    }
+
+    /** The next boss not beaten and its team's lead (of its teams, the one whose lead is [lead], else the first);
+     * null = no NEXT BOSS for this game or save. */
+    private fun safetyNetBoss(
+        snap: com.pokedaisy.app.companion.data.SnapshotView, lead: com.pokedaisy.app.companion.data.MonView?,
+    ): Pair<com.pokedaisy.app.companion.data.TrainerMon, String>? {
+        val p = snap.progress ?: return null
+        val guide = com.pokedaisy.app.companion.data.gameGuide(com.pokedaisy.app.companion.data.guideId(snap.game, snap.guideTables))
+            ?: return null
+        val live = snap.guideTables
+        for (boss in guide.bossesFor?.invoke(snap.mapGroup) ?: guide.bosses) {
+            if (boss.isDone(p)) continue
+            val leads = boss.teams(p).mapNotNull { (_, id) ->
+                (guide.world?.party(id, p) ?: live?.let { com.pokedaisy.app.companion.data.GuideRomSource.party(it, id) })?.firstOrNull()
+            }
+            if (leads.isEmpty()) continue
+            val pick = leads.firstOrNull { lead != null && it.species == lead.species && it.level == lead.level } ?: leads.first()
+            return pick to boss.title
+        }
+        return null
+    }
+
+    /** SAFETY NET's label in the player's language: BEFORE <boss>, LEGENDARY, SHINY <species>. */
+    private fun safetyNetLabel(kept: SafetyNet.Kept): String = when (kept.kind) {
+        SafetyNet.Kind.BOSS -> tr("BEFORE {0}", com.pokedaisy.app.companion.i18n.trGuide(kept.arg))
+        SafetyNet.Kind.LEGENDARY -> tr("LEGENDARY")
+        SafetyNet.Kind.SHINY -> tr("SHINY {0}", kept.arg)
+        SafetyNet.Kind.NONE -> ""
     }
 
     /** Backs the bottom-screen touch battle control (see PLAN.md Phase 5). A pick that hands the turn to the game
@@ -1570,6 +1672,13 @@ class PokeDaisyActivity : Activity() {
         override val nuzlockeSupported get() = telemetry.snapshot.value.let { !it.unsupported && com.pokedaisy.app.companion.Nuzlocke.supports(it.game) }
         override val nuzlocke get() = com.pokedaisy.app.companion.Nuzlocke.on
         override fun setNuzlocke(on: Boolean) = com.pokedaisy.app.companion.Nuzlocke.setOn(on)
+        override val safetyNetSupported get() = safetyNetSupported()
+        override val safetyNet get() = safetyNetSettingOn()
+        override fun setSafetyNet(on: Boolean) {
+            val v = if (on) 1 else 0
+            Prefs(this@PokeDaisyActivity).safetyNet = v
+            safetyNetPref = v
+        }
         override val shinyOdds get() = shinyOddsPref()
         override fun setShinyOdds(odds: Int) {
             Prefs(this@PokeDaisyActivity).shinyOdds = odds
@@ -2476,6 +2585,18 @@ class PokeDaisyActivity : Activity() {
                 }
                 if (msg.isNotEmpty()) runOnUiThread { showHud(msg) }
             }
+            // SAFETY NET kept one: SAFETY NET KEPT over the game, with what it was kept before.
+            onSafetyKept = { kept ->
+                runOnUiThread { showHud(tr("SAFETY NET KEPT") + "\n" + safetyNetLabel(kept), SAFETY_NET_NOTICE_MS) }
+            }
+            onSafetyLoaded = { ok ->
+                val msg = when {
+                    ok -> tr("Loaded SAFETY NET state")
+                    CoopGuards.statesBlockedBy(CoopGuards.StateBlock.LOCK) -> tr("Not while you play together only")
+                    else -> tr("SAFETY NET: nothing to load")
+                }
+                runOnUiThread { showHud(msg) }
+            }
             onSlotChanged = { slot ->
                 val text = if (states?.exists(slot) == true) tr("Slot {0} (used)", slot) else tr("Slot {0} (empty)", slot)
                 runOnUiThread { showHud(text) }
@@ -2544,6 +2665,8 @@ class PokeDaisyActivity : Activity() {
                 com.pokedaisy.app.companion.WildPins.pinned?.let { p ->
                     if (snap.connected && !p.onMap(snap.mapGroup, snap.mapNum)) runOnUiThread { unpinWild() }
                 }
+                // SAFETY NET: the engine keeps the game in memory while it's on; a battle it guards keeps a state.
+                safetyNetSample(this, snap)
                 // SPOILERS: what the companion read counts as seen in this game.
                 com.pokedaisy.app.companion.Spoilers.onSample(snap)
                 // NUZLOCKE: the run follows every sample; its notices go on the game screen.
@@ -5699,6 +5822,8 @@ class PokeDaisyActivity : Activity() {
         private const val PLAY_POSITIONS = 5
         /** How long a NUZLOCKE notice stays on the game screen: long enough to read in a battle's opening. */
         private const val NUZLOCKE_NOTICE_MS = 3500L
+        /** SAFETY NET KEPT and its label: long enough to read both lines. */
+        private const val SAFETY_NET_NOTICE_MS = 3000L
         private const val EXTRA_DUMP_FIXTURE = "dumpFixture"
         private const val EXTRA_DUMP_FIXTURE_FORCE = "dumpFixtureForce"
         private const val EWRAM_BASE = 0x02000000L

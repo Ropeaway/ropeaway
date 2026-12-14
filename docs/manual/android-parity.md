@@ -98,8 +98,7 @@ the fork's README.
 
 `RUMBLE`, `THIS GAME ONLY` (settings per game), `BATTERY SAVER`,
 `EDIT SAVE`'s `PRESETS` and `PASTE SET` (battle sets filled into a Pokemon),
-ten state slots with pictures, `SAFETY NET` (states kept on their own before a
-boss, a legendary or a shiny foe), `ORIENTATION` for a screen mounted another way,
+ten state slots with pictures, `ORIENTATION` for a screen mounted another way,
 the DS wings (`TOUCH IN WING`, `WINGS`, `TOUCH PIECES`) with the DS time of day
 and Berry Pots, the `DEX` tab in Modern Emerald, and `PARTY`'s `COPY AS
 SHOWDOWN` and `COPY TEAM` (a Pokemon or your party as Showdown text; the app

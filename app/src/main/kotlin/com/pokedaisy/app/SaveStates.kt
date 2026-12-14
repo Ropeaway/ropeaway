@@ -40,6 +40,46 @@ class SaveStates(filesDir: File, romCrc: String) {
 
     fun allSlots(): List<SlotInfo> = (SLOT_MIN..SLOT_MAX).map { slotInfo(it) }
 
+    /** SAFETY NET's states ([SafetyNet]): `safety<i>` beside the slots, its picture and its label (what it was kept
+     * before). Never a slot, never a resume source. */
+    fun safetyFile(i: Int): File = File(dir, SafetyNet.fileName(i))
+    fun safetyThumbFile(i: Int): File = File(dir, SafetyNet.fileName(i) + ".png")
+    fun safetyLabelFile(i: Int): File = File(dir, SafetyNet.fileName(i) + ".label")
+
+    /** When each of the three was kept, 0 = none (a write that never finished, empty, is none). */
+    private fun safetyTimes(): LongArray = LongArray(SafetyNet.STATES) { i ->
+        safetyFile(i).let { if (it.isFile && it.length() > 0) it.lastModified().coerceAtLeast(1L) else 0L }
+    }
+
+    private fun safetyLabel(i: Int): SafetyNet.Kept =
+        SafetyNet.parseLabel(runCatching { safetyLabelFile(i).takeIf { it.isFile }?.readLines()?.firstOrNull() }.getOrNull())
+
+    /** STATES' SAFETY NET rows: the kept ones, newest first. */
+    fun safetySlots(): List<SafetyInfo> {
+        val times = safetyTimes()
+        return SafetyNet.order(times).map { i ->
+            SafetyInfo(file = i, kept = safetyLabel(i), savedAt = times[i], thumb = safetyThumbFile(i).takeIf { it.isFile })
+        }
+    }
+
+    /** Which file a state kept for [kept] goes to: the same battle's own (a boss tried again), else the ring's next. */
+    fun safetyNext(kept: SafetyNet.Kept): Int {
+        val times = safetyTimes()
+        val line = SafetyNet.labelLine(kept)
+        val same = (0 until SafetyNet.STATES).firstOrNull { i ->
+            times[i] != 0L && safetyLabel(i).let { it.kind != SafetyNet.Kind.NONE && SafetyNet.labelLine(it) == line }
+        } ?: -1
+        return SafetyNet.next(times, same)
+    }
+
+    data class SafetyInfo(
+        /** Its [safetyFile] number. */
+        val file: Int,
+        val kept: SafetyNet.Kept,
+        val savedAt: Long,
+        val thumb: File?,
+    )
+
     /**
      * The file to auto-load on a fresh boot: whichever of [resumeFile] (written
      * on the last clean close/background) or a manual save slot was written

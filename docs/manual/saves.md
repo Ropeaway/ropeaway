@@ -179,7 +179,7 @@ Save states are kept per game in `Android/data/com.ropeaway.app/files/states/`, 
 
 ### SAFETY NET
 
-On Windows and Linux, `SAFETY NET` keeps a state for you from just before the battles a long run can't afford to lose, so a wipe there never costs you more than a few seconds. It doesn't use your ten slots.
+`SAFETY NET` keeps a state for you from just before the battles a long run can't afford to lose, so a wipe there never costs you more than a few seconds. It doesn't use your ten slots.
 
 A state is kept when one of these battles starts:
 
@@ -187,13 +187,13 @@ A state is kept when one of these battles starts:
 - **A legendary encounter**: the label is `LEGENDARY`.
 - **A shiny foe**: the label is `SHINY` and its name, for example `SHINY EMBERPUP`.
 
-While you walk around, Ropeaway holds a copy of the last few seconds in memory, without writing anything. When one of these battles starts, that copy is written to disk with a picture, and `SAFETY NET KEPT` shows over the game. You get one per battle, and up to three per game: a fourth replaces the oldest. A new one for the same boss replaces the earlier one for that boss.
+While you walk around, Ropeaway holds a copy of the last few seconds in memory, without writing anything. When one of these battles starts, that copy is written to disk with a picture, and `SAFETY NET KEPT` shows over the game with the label. You get one per battle, and up to three per game: a fourth replaces the oldest. A new one for the same boss replaces the earlier one for that boss. Keeping one never writes your save file.
 
-The states are listed under the ten slots in the `STATES` tab, newest first, each with its picture, its label and when it was kept. Tap one and confirm to load it. `UNDO LOAD` takes you back if you change your mind. Like every state, a `SAFETY NET` state never writes your save file.
+The states are listed under the ten slots in the `STATES` tab, newest first, each with its picture, its label and when it was kept. On a short screen the list comes after the first row of slots instead and scrolls with them. On Android, tap `LOAD` (or the picture) to load one. On Windows and Linux, tap one and confirm. `UNDO LOAD` takes you back if you change your mind. Loading one works like loading a slot: on Android it brings back the in-game save it holds, as the note above says, and on Windows and Linux it never touches your save file.
 
-`SAFETY NET` is in Settings > `GAMEPLAY`. It's on at first, and off at first in a game where `NUZLOCKE` is on, since going back on a lost battle is against the rules. You can still turn it on there. It doesn't run while RetroAchievements hardcore is on, in link play or in a co-op battle.
+`SAFETY NET` is in Settings > `GAMEPLAY`. It's on at first, and off at first in a game where `NUZLOCKE` is on, since going back on a lost battle is against the rules. You can still turn it on there. It doesn't run while RetroAchievements hardcore is on, in link play or in a co-op battle. While it's off, `STATES` says `OFF` beside its title and keeps what it already holds.
 
-`SAFETY NET` works in Game Boy Advance and Game Boy games. DS and 3DS games, and the Android app, get it later.
+`SAFETY NET` works in Game Boy Advance and Game Boy games, on Android, Windows and Linux. DS and 3DS games get it later.
 
 ## Rewind
 
