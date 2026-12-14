@@ -663,6 +663,13 @@ object WhatsNew {
         "0.4.38",
         listOf(
             Section(
+                NEW,
+                listOf(
+                    "Diamond and Pearl MAP: the Town Map on both apps.",
+                    "Boundless Black 2 on Android: DEX (all 1,025), Town Map and GUIDE, like on Windows and Linux.",
+                ),
+            ),
+            Section(
                 FIXES,
                 listOf(
                     "Zoom in the last five hacks: Orange Islands, Adventure Red Chapter, Ceruleum, Spirits of the Storm and Super Emerald, on both apps.",
