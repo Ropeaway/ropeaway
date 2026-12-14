@@ -60,3 +60,15 @@ class InputDevice {
         const val SOURCE_JOYSTICK = 0x01000010
     }
 }
+
+/** A screen, as PowerWatcher reads it: the desktop's one, built in. */
+class Display(val displayId: Int = DEFAULT_DISPLAY) {
+    val isValid: Boolean get() = true
+    val flags: Int get() = 0
+
+    companion object {
+        const val DEFAULT_DISPLAY = 0
+        const val FLAG_PRIVATE = 4
+        const val FLAG_PRESENTATION = 8
+    }
+}

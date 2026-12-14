@@ -3,7 +3,7 @@ title: The companion at a glance
 summary: What the bottom screen shows, how the tab bar works, and what the companion's SETTINGS tab holds.
 section: companion
 order: 1
-keywords: [bottom screen, second screen, tabs, tab bar, overview, back button, click, sound, language, translation, close, restart, reset, gear, more, apps, hidden tabs, extra tabs, grid, player look, hero, heroine, protagonist, character, outfit, costume, skin, sprite, play as, tips, hints, feature tips, popup]
+keywords: [bottom screen, second screen, tabs, tab bar, overview, back button, click, sound, language, translation, close, restart, reset, gear, more, apps, hidden tabs, extra tabs, grid, player look, hero, heroine, protagonist, character, outfit, costume, skin, sprite, play as, tips, hints, feature tips, popup, power profile, battery saver, battery life, docked, tv]
 ---
 
 The companion is everything on the bottom screen while a game runs. It reads your game as you play, so your party, bag, location and battles are always up to date without opening a single menu on the top screen. It's drawn in the game's own menu style: FireRed's party screen in FireRed, Emerald's in Emerald, and each supported hack's own look where it has one.
@@ -85,7 +85,7 @@ The options come in groups, the ones you change while playing first:
 - **SCREEN**: `ASPECT`, `HUD`, `DISPLAY OPTIONS` (a page with `STATUS BAR`, `SHADERS`, `OVERLAY` and `LIGHT COMPANION`), `THEME`, `DARK MODE`, `FPS / CPU` and, depending on your device, `BATTLE BUTTONS`, `COMPANION VIEW`, `COMPANION BUTTON`, `SWAP SCREENS` or `SINGLE SCREEN`. See [Screen and display](screen.md).
 - **COMPANION**: `BATTLE INFO`, `BATTLE HINTS`, `BATTLE VIEW`, `ONE-TAP MOVES`, `BATTLE STYLE`, `FOE IVS`, `BATTLE FOCUS`, `TAB BAR`, `CLICK SOUND` and `TWEAKS`.
 - **CONTROLS**: `GAME BUTTONS`, `HOTKEYS`, `QUICK MENU` and `TOUCH CONTROLS`. See [Controls](controls.md).
-- **APP**: `TIPS`, `RECAP ON START`, `LANGUAGE` and `HELP` (this manual).
+- **APP**: `TIPS`, `POWER PROFILE`, `EDIT PROFILES`, `RECAP ON START`, `LANGUAGE` and `HELP` (this manual). See [Power profiles](#power-profiles).
 
 Every option is explained in the [Settings reference](settings-reference.md). The top screen has its own Settings too, with more options and a search box.
 
@@ -161,6 +161,25 @@ One card doesn't wait the half hour: the first time you play a DS game on a one-
 - Leave it, and it goes by itself when its bar runs out. It may come back once, much later.
 
 A card only shows while you're walking around the field, never in a battle, a menu or a conversation. There are always at least 5 minutes of play between two cards, and a feature you already use never gets one. Turn them off with `TIPS` in the `APP` group, on either screen.
+
+### Power profiles
+
+`POWER PROFILE` (in the `APP` group, on either screen) helps your phone or handheld last longer on its battery and keeps the full looks when you play on a TV. There are three profiles:
+
+- `PLUGGED` holds nothing back.
+- `BATTERY` saves power: fast forward goes no faster than 3x, `SMOOTHING` is off, the companion reads your game half as often (so it redraws half as often), and a DS game's `DS RESOLUTION` goes no higher than 2x. The game itself still runs at its full speed.
+- `DOCKED` keeps the full looks and only holds fast forward to 4x.
+
+`AUTO`, the first choice, picks one by itself: `DOCKED` while a TV or monitor is plugged in or cast to, else `BATTERY` while your device runs on its battery (or Android's own battery saver is on), else `PLUGGED`. The row says which it picked, like `AUTO, ON BATTERY`, and a short notice over the game names the new profile when it changes (you plug in, unplug, or connect a TV). Pick `PLUGGED`, `BATTERY` or `DOCKED` to keep that one whatever happens. While `BATTERY` is in use, a small leaf shows beside the battery in the `STATUS BAR` and in the title of the companion's `SETTINGS`.
+
+`EDIT PROFILES`, under it, sets what each profile does:
+
+- `FF LIMIT`: fast forward's top speed, `NO LIMIT`, `2x`, `3x`, `4x` or `6x`. With `FF SPEED` faster than this, or on `INFINITE`, fast forward runs at the limit.
+- `DS RESOLUTION LIMIT`: the highest `DS RESOLUTION` a DS game draws at, `NO LIMIT`, `ORIGINAL`, `2x` or `4x`. A DS game's `DS RESOLUTION` row says when the profile holds it lower.
+- `SHADERS`: `FULL`, or `SIMPLE` to turn `SMOOTHING` (xBRZ, xBR, ScaleFX) off. `FILTER` and `GBA COLORS` stay.
+- `REDRAW`: `FULL`, or `HALF` to have the companion read your game half as often.
+
+Tap a row to step to its next choice. Under `ALL PROFILES`, `RESET TO DEFAULT` puts all three profiles back as they came, and `IN USE NOW` shows the profile in use. The profiles are the same for every game, and the Windows and Linux version has the same ones (see [Windows](windows.md#power-profiles)).
 
 ### WHERE WAS I?
 

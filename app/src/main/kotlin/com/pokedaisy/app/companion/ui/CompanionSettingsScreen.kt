@@ -56,7 +56,7 @@ internal val STATUS_BAR_PLACES = listOf(tk("OFF"), tk("GAME"), tk("COMPANION"))
 
 internal fun statusBarLabel(on: Boolean, onCompanion: Boolean) = STATUS_BAR_PLACES[if (!on) 0 else if (onCompanion) 2 else 1]
 
-internal enum class Page(val title: String) { HOME(tk("SETTINGS")), TABS(tk("TAB BAR")), BUTTONS(tk("GAME BUTTONS")), HOTKEYS(tk("HOTKEYS")), SHADERS(tk("SHADERS")), FIELD_HUD(tk("HUD")), QUICK_MENU(tk("QUICK MENU")), TOUCH(tk("TOUCH CONTROLS")), SPEED(tk("SPEED OPTIONS")), DISPLAY(tk("DISPLAY OPTIONS")), CHEATS(tk("CHEATS")), TWEAKS(tk("TWEAKS")), COOP_PARTNERS(tk("PARTNERS")), HELP(tk("HELP")) }
+internal enum class Page(val title: String) { HOME(tk("SETTINGS")), TABS(tk("TAB BAR")), BUTTONS(tk("GAME BUTTONS")), HOTKEYS(tk("HOTKEYS")), SHADERS(tk("SHADERS")), FIELD_HUD(tk("HUD")), QUICK_MENU(tk("QUICK MENU")), TOUCH(tk("TOUCH CONTROLS")), SPEED(tk("SPEED OPTIONS")), DISPLAY(tk("DISPLAY OPTIONS")), CHEATS(tk("CHEATS")), TWEAKS(tk("TWEAKS")), COOP_PARTNERS(tk("PARTNERS")), HELP(tk("HELP")), POWER(tk("EDIT PROFILES")) }
 
 /** Where BACK from a page goes: SHADERS opens from DISPLAY OPTIONS, the rest from HOME. */
 internal val Page.parent: Page get() = if (this == Page.SHADERS) Page.DISPLAY else Page.HOME
@@ -265,6 +265,8 @@ fun CompanionSettingsScreen(
                             settings.coopUnpair(p.ownSave); tick++
                         }
                     } + SettingRow(tk("CANCEL"), null) { page = Page.HOME }
+                    Page.POWER -> editProfilesRows(settings::powerValues, { p, v -> settings.setPowerValues(p, v); tick++ },
+                        com.pokedaisy.app.companion.PowerNow.active) + SettingRow(tk("CANCEL"), null) { page = Page.HOME }
                     Page.HELP -> emptyList()
                 }
             }
@@ -390,7 +392,7 @@ fun CompanionSettingsScreen(
                 sel.title, sel.options, sel.current, { it }, m,
                 onPick = { sel.onPick(it); selector = null; tick++ },
                 onDismiss = { selector = null },
-                badge = sel.badge, note = sel.note,
+                badge = sel.badge, note = sel.note, detail = sel.detail,
             )
         }
         confirm?.let { c ->
@@ -450,6 +452,8 @@ private class Selector(
     val dsLayouts: Boolean = false,
     /** A slider setting's pop-up ([OptionSliderPopup]) instead of a list: its value and slider, read fresh on each change. */
     val slider: (() -> Pair<String, SettingSlider>)? = null,
+    /** A line under an option ([OptionSelector]'s detail), or null. */
+    val detail: (String) -> String? = { null },
     val onPick: (String) -> Unit,
 )
 
@@ -688,7 +692,7 @@ private fun homeRows(
         // A DS game: its 3D at 2x to 8x the DS's own on the GPU, or ORIGINAL (the CPU's, pixel for pixel).
         s.dsResolution?.let { scale ->
             SettingRow(
-                tk("DS RESOLUTION"), if (s.dsGpuAvailable) dsResolutionLabel(scale) else tk("N/A"), enabled = s.dsGpuAvailable,
+                tk("DS RESOLUTION"), if (s.dsGpuAvailable) dsResolutionHeldLabel(scale, s.dsResolutionHeld) else tk("N/A"), enabled = s.dsGpuAvailable,
                 labelBadge = NewFeatures.badge(NewFeatures.DS_RESOLUTION),
             ) {
                 if (!s.dsGpuAvailable) return@SettingRow
@@ -829,6 +833,16 @@ private fun homeRows(
         groupTitle(tk("APP")),
         // A card now and then about a feature the player hasn't found (FeatureTips).
         tipsRow(s.tips) { s.setTips(it); changed() },
+    ) + powerProfileRows(
+        s.powerSetting, com.pokedaisy.app.companion.PowerNow.active,
+        // POWER PROFILE: AUTO, then the three profiles, each with a line on what it does (the desktop's words).
+        pick = {
+            select(Selector(tk("POWER PROFILE"), powerSettingLabels(), s.powerSetting.label, detail = ::powerSettingDetail) { l ->
+                powerSettingOf(l)?.let { s.setPowerSetting(it); changed() }
+            })
+        },
+        edit = { navigate(Page.POWER) },
+    ) + listOfNotNull(
         // WHERE WAS I? over the game after a break of an hour or more (Recap.kt), as on the desktop.
         SettingRow(
             tk("RECAP ON START"), onOff(s.recapOnStart),

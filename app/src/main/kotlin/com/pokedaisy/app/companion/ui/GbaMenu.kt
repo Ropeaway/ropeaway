@@ -840,6 +840,8 @@ fun <T> OptionSelector(
     badge: (T) -> String? = { null },
     /** A few words above the options in the subtitles' grey (SHINY ODDS' disclaimer), or null. */
     note: String? = null,
+    /** A smaller grey line under an option's label (POWER PROFILE's "LASTS LONGER, ALWAYS"), or null. */
+    detail: (T) -> String? = { null },
 ) {
     OptionOverlay(onDismiss, Modifier.widthIn(max = 480.dp)) {
         BoxWithConstraints {
@@ -849,6 +851,9 @@ fun <T> OptionSelector(
             val noteRoom = if (note != null) subtitleMetrics(m).lineHeight * 2 + u * 8 else 0.dp
             val room = if (maxHeight == Dp.Infinity) m.rowHeight * 20 else maxHeight - u * 40 - m.lineHeight - noteRoom
             val rowHeight = (room / (options.size + 1)).coerceIn(m.rowHeight, m.rowHeight * 1.3f)
+            // An option with a line under it: room for that line too.
+            val detailLine = subtitleMetrics(m).lineHeight + m.u * 6
+            val detailed = options.any { detail(it) != null }
             // The D-pad's row (index, options.size = CANCEL): while it's on another one, the current choice keeps
             // its marker but not the white, so one row is lit.
             var focusedRow by remember { mutableStateOf(-1) }
@@ -867,7 +872,8 @@ fun <T> OptionSelector(
                             val on = opt == selected
                             OptionLine(
                                 label(opt), if (on) "◀" else null, selected = on && (focusedRow < 0 || focusedRow == i), m,
-                                height = rowHeight, labelWeight = 0.85f, divider = true, labelBadge = badge(opt),
+                                height = if (detailed) maxOf(rowHeight, m.rowHeight + detailLine) else rowHeight, labelWeight = 0.85f,
+                                divider = true, labelBadge = badge(opt), subtitle = detail(opt),
                                 onFocus = { focusedRow = i },
                             ) { onPick(opt) }
                         }

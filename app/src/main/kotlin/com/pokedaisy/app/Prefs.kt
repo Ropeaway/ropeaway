@@ -591,6 +591,18 @@ class Prefs(context: Context) {
         get() = p.getInt("ds_resolution", 1).coerceIn(1, DS_RESOLUTION_MAX)
         set(v) = p.edit().putInt("ds_resolution", v.coerceIn(1, DS_RESOLUTION_MAX)).apply()
 
+    /** APP > POWER PROFILE: AUTO (the default) or the profile held ([com.pokedaisy.app.companion.PowerSetting.id]). */
+    var powerSetting: com.pokedaisy.app.companion.PowerSetting
+        get() = com.pokedaisy.app.companion.PowerSetting.of(p.getInt("power_profile", 0))
+        set(v) = p.edit().putInt("power_profile", v.id).apply()
+
+    /** APP > EDIT PROFILES: [profile]'s values, as the desktop's settings.ini line ("300,2,1,1"; its defaults until changed). */
+    fun powerValues(profile: com.pokedaisy.app.companion.PowerProfile): com.pokedaisy.app.companion.PowerValues =
+        com.pokedaisy.app.companion.PowerProfiles.decode(p.getString("power_${profile.key}", null), profile)
+
+    fun setPowerValues(profile: com.pokedaisy.app.companion.PowerProfile, v: com.pokedaisy.app.companion.PowerValues) =
+        p.edit().putString("power_${profile.key}", com.pokedaisy.app.companion.PowerProfiles.encode(v)).apply()
+
     /** SCREEN > DS LAYOUT: where a DS game's two screens go on one screen held sideways
      * ([com.pokedaisy.app.companion.DsLayout] id; ONE SCREEN, the default: the game alone, its touch screen floating in). */
     var dsLayout: com.pokedaisy.app.companion.DsLayout

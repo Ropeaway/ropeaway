@@ -219,6 +219,8 @@ object NewFeatures {
 
     /** SETTINGS > MENU SCALE: the home screen and menus bigger or smaller (RopeScale). */
     const val MENU_SCALE = "menu_scale"
+    /** SETTINGS > APP > POWER PROFILE and EDIT PROFILES: PLUGGED, BATTERY and DOCKED, AUTO picking one (PowerProfile). */
+    const val POWER_PROFILES = "power_profiles"
 
     /** PARTY's summary: COPY AS SHOWDOWN and COPY TEAM (ShowdownExport), as the desktop's. The tag sits on COPY TEAM. */
     const val SHOWDOWN_PARTY = "showdown_party"
@@ -249,6 +251,7 @@ object NewFeatures {
         MENU_SCALE,
         XDELTA_PACKED,
         SHOWDOWN_PARTY,
+        POWER_PROFILES,
     )
 
     private const val DAYS = 7

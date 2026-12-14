@@ -1572,7 +1572,7 @@ class PokeDaisyActivity : Activity() {
         override val ffMaxSpeed get() = Prefs(this@PokeDaisyActivity).ffMaxSpeed
         override fun setFfMaxSpeed(v: Float) {
             Prefs(this@PokeDaisyActivity).ffMaxSpeed = v
-            if (::engine.isInitialized) engine.ffMaxSpeed = v
+            if (::engine.isInitialized) engine.ffMaxSpeed = ffSpeedNow()
         }
         override val gameSpeed get() = if (::engine.isInitialized) engine.gameSpeed else 1f
         override val gameSpeeds get() = if (::engine.isInitialized) engine.gameSpeeds else super.gameSpeeds
@@ -1652,10 +1652,21 @@ class PokeDaisyActivity : Activity() {
         }
         override val instantTextSupported get() = textPatch != null
         override val dsResolution get() = if (romIsNds) Prefs(this@PokeDaisyActivity).dsResolution else null
+        override val dsResolutionHeld get() = if (romIsNds) dsScaleNow() else null
         override val dsGpuAvailable get() = GlCaps.gles32(this@PokeDaisyActivity) && MgbaCore.pkNdsGpuSupported() != 0
         override fun setDsResolution(scale: Int) {
             Prefs(this@PokeDaisyActivity).dsResolution = scale
-            if (::engine.isInitialized) engine.ndsScale = scale
+            if (::engine.isInitialized) engine.ndsScale = dsScaleNow()
+        }
+        override val powerSetting get() = com.pokedaisy.app.companion.PowerNow.setting
+        override fun setPowerSetting(v: com.pokedaisy.app.companion.PowerSetting) {
+            Prefs(this@PokeDaisyActivity).powerSetting = v
+            com.pokedaisy.app.companion.PowerNow.setting = v
+        }
+        override fun powerValues(profile: com.pokedaisy.app.companion.PowerProfile) = Prefs(this@PokeDaisyActivity).powerValues(profile)
+        override fun setPowerValues(profile: com.pokedaisy.app.companion.PowerProfile, v: com.pokedaisy.app.companion.PowerValues) {
+            Prefs(this@PokeDaisyActivity).setPowerValues(profile, v)
+            applyPower()
         }
         override val dsCpuBoost get() = if (romIsNds) Prefs(this@PokeDaisyActivity).dsCpuBoost else null
         override fun setDsCpuBoost(on: Boolean) {
@@ -2115,6 +2126,15 @@ class PokeDaisyActivity : Activity() {
         }
         lookGender.launch {
             telemetry.snapshot.map { it.playerGender }.distinctUntilChanged().collect { lookRunner.onGender(it) }
+        }
+        // POWER PROFILE: a switch of AUTO's (plugged in, unplugged, a TV) named over the game, and the new profile's caps
+        // applied; a profile picked by hand applies without a word.
+        lookGender.launch {
+            androidx.compose.runtime.snapshotFlow { com.pokedaisy.app.companion.PowerNow.setting to com.pokedaisy.app.companion.PowerNow.active }
+                .distinctUntilChanged().collect { (setting, active) ->
+                    powerWatch.step(setting, active)?.let { showHud(com.pokedaisy.app.companion.i18n.tr(it)) }
+                    applyPower()
+                }
         }
         // PLAYER LOOK's Pokémon: the party's species (national numbers) with their names in the game.
         lookGender.launch {
@@ -2699,7 +2719,8 @@ class PokeDaisyActivity : Activity() {
                     }
                 }
             }
-            ffMaxSpeed = Prefs(this@PokeDaisyActivity).ffMaxSpeed
+            ffMaxSpeed = ffSpeedNow()
+            sampleSlowdown = com.pokedaisy.app.companion.PowerProfiles.sampleSlowdown(powerValues())
             ffMusicMode = Prefs(this@PokeDaisyActivity).ffMusicMode
             ffMode = Prefs(this@PokeDaisyActivity).ffMode
             rewindEntries = rewindEntries(Prefs(this@PokeDaisyActivity).rewind)
@@ -2832,7 +2853,7 @@ class PokeDaisyActivity : Activity() {
         e.runIndoors = p.runIndoors && companionSettings.runIndoorsSupported
         e.wildFlag = wildFlag
         e.wildEncounters = p.wildEncounters
-        e.ndsScale = p.dsResolution
+        e.ndsScale = dsScaleNow() // DS RESOLUTION under POWER PROFILE's limit
         e.ndsCpuBoost = p.dsCpuBoost
         e.setReusableTms(tmSites, p.reusableTms)
         e.setInstantText(textPatch, p.instantText)
@@ -2909,7 +2930,8 @@ class PokeDaisyActivity : Activity() {
         hotkeysOn = Prefs(this).hotkeysEnabled
         input.setControls(GbaControls.load(getExternalFilesDir(null) ?: filesDir))
         if (::engine.isInitialized) {
-            engine.ffMaxSpeed = Prefs(this).ffMaxSpeed
+            engine.ffMaxSpeed = ffSpeedNow()
+            engine.sampleSlowdown = com.pokedaisy.app.companion.PowerProfiles.sampleSlowdown(powerValues())
             engine.ffMusicMode = Prefs(this).ffMusicMode
             engine.ffMode = Prefs(this).ffMode
             engine.rewindEntries = rewindEntries(Prefs(this).rewind)
@@ -3855,7 +3877,7 @@ class PokeDaisyActivity : Activity() {
         )
         view.screenEffect = ScreenShaders.effectFor(prefs.screenFilter)
         view.screenGrid = ScreenShaders.gridFor(prefs.screenFilter, prefs.gridStrength)
-        view.smoothing = prefs.smoothing
+        view.smoothing = com.pokedaisy.app.companion.PowerProfiles.smoothing(powerValues(), prefs.smoothing) // POWER PROFILE's SHADERS
         syncDsStage(aspect)
     }
 
@@ -5303,7 +5325,7 @@ class PokeDaisyActivity : Activity() {
         val at = FF_STEPS.indexOfFirst { it == prefs.ffMaxSpeed }.let { if (it < 0) FF_STEPS.indexOfFirst { s -> s > prefs.ffMaxSpeed && s > 0f }.coerceAtLeast(0) else it }
         val v = FF_STEPS[(at + dir).coerceIn(0, FF_STEPS.size - 1)]
         prefs.ffMaxSpeed = v
-        if (::engine.isInitialized) engine.ffMaxSpeed = v
+        if (::engine.isInitialized) engine.ffMaxSpeed = ffSpeedNow()
         val label = if (v <= 0f) com.pokedaisy.app.companion.i18n.tr("INFINITE") else if (v % 1f == 0f) "${v.toInt()}×" else "$v×"
         showHud(com.pokedaisy.app.companion.i18n.tr("Fast-forward speed {0}", label))
     }
@@ -5494,6 +5516,28 @@ class PokeDaisyActivity : Activity() {
 
     /** REWIND's buffer: 600 states, one every 2 frames - the last ~20 s of play. */
     private fun rewindEntries(on: Boolean) = if (on && !romIsNds) 600 else 0   // a DS game has no rewind (MB-sized states)
+
+    /** POWER PROFILE ([com.pokedaisy.app.companion.PowerNow]): the profile in use's values (EDIT PROFILES). */
+    private fun powerValues() = Prefs(this).powerValues(com.pokedaisy.app.companion.PowerNow.active)
+
+    /** FF SPEED under the profile's FF LIMIT, for the engine (MAX becomes the limit). */
+    private fun ffSpeedNow() = com.pokedaisy.app.companion.PowerProfiles.ffSpeed(powerValues(), Prefs(this).ffMaxSpeed)
+
+    /** DS RESOLUTION under the profile's DS RESOLUTION LIMIT, for the engine. */
+    private fun dsScaleNow() = com.pokedaisy.app.companion.PowerProfiles.dsResolution(powerValues(), Prefs(this).dsResolution)
+
+    /** AUTO's switches, for POWER: ON BATTERY and the rest over the game. */
+    private val powerWatch = com.pokedaisy.app.companion.PowerWatch()
+
+    /** The profile in use (or its values) changed: its caps on fast forward, DS RESOLUTION, SMOOTHING and the
+     * companion's readings, at once. */
+    private fun applyPower() {
+        if (!::engine.isInitialized) return
+        engine.ffMaxSpeed = ffSpeedNow()
+        engine.ndsScale = dsScaleNow()
+        engine.sampleSlowdown = com.pokedaisy.app.companion.PowerProfiles.sampleSlowdown(powerValues())
+        syncGameScreen()
+    }
 
     private fun showHud(text: String, millis: Long = 1800) {
         hud.text = text

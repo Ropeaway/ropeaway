@@ -441,6 +441,8 @@ fun LookPicker(
     onPick: (String) -> Unit,
     onDismiss: () -> Unit,
     badge: (String) -> String? = { null },
+    /** A line under an option (POWER PROFILE's "LASTS LONGER, ALWAYS"), or null. */
+    detail: (String) -> String? = { null },
 ) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val phone = maxWidth < 600.dp
@@ -464,7 +466,7 @@ fun LookPicker(
                             val on = o == current
                             LookRow(
                                 t,
-                                SettingRow(o, if (on) "✓" else null, badge = badge(o)) { onPick(o) },
+                                SettingRow(o, if (on) "✓" else null, badge = badge(o), subtitle = detail(o)) { onPick(o) },
                                 if (i == start) Modifier.focusRequester(first) else Modifier,
                             )
                         }

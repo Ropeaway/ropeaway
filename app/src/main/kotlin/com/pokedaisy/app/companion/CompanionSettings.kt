@@ -90,6 +90,9 @@ interface CompanionSettings {
     /** DS RESOLUTION ([com.pokedaisy.app.Prefs.dsResolution]): the scale, null when the game isn't a DS one (no row);
      * [dsGpuAvailable] false = this device can't run the GPU renderer (no OpenGL ES 3.2), so the DS's own it is. */
     val dsResolution: Int? get() = null
+    /** The scale the game draws at under POWER PROFILE's DS RESOLUTION LIMIT ([PowerProfiles.dsResolution]): the row
+     * says so when it's lower than [dsResolution]. Null = as [dsResolution]. */
+    val dsResolutionHeld: Int? get() = null
     val dsGpuAvailable: Boolean get() = true
     fun setDsResolution(scale: Int) {}
 
@@ -388,6 +391,12 @@ interface CompanionSettings {
     /** APP > TIPS ([com.pokedaisy.app.Prefs.tips], ON): a card now and then about a feature the player hasn't found. */
     val tips: Boolean get() = true
     fun setTips(on: Boolean) {}
+    /** APP > POWER PROFILE ([com.pokedaisy.app.Prefs.powerSetting], AUTO; the profile in use is [PowerNow.active]) and
+     * EDIT PROFILES (each profile's values, [com.pokedaisy.app.Prefs.powerValues]), applied to the game at once. */
+    val powerSetting: PowerSetting get() = PowerSetting.AUTO
+    fun setPowerSetting(v: PowerSetting) {}
+    fun powerValues(profile: PowerProfile): PowerValues = PowerProfiles.defaults(profile)
+    fun setPowerValues(profile: PowerProfile, v: PowerValues) {}
     /** APP > RECAP ON START ([Recap]): WHERE WAS I? when a game comes back after a break. */
     val recapOnStart: Boolean get() = true
     fun setRecapOnStart(on: Boolean) {}

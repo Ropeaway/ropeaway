@@ -153,7 +153,7 @@ class SettingsActivity : ComponentActivity() {
         }) {}
     }
 
-    private enum class Screen { HOME, SPEED, DISPLAY, HOTKEYS, CONTROLS, SHADERS, FIELD_HUD, QUICK_MENU, TOUCH, OVERLAYS, FOLDERS, ROMS_FOLDERS, SAVES_FOLDER, SAVE_SEARCH, STATES_FOLDER, BACKUPS, COVER_ART, SCREENSCRAPER, HIDDEN, ACHIEVEMENTS, CHEATS, CHEAT_ADD, LICENSES, HELP, COOP_PAIR, COOP_JOIN, COOP_PARTNERS, COOP_RELAY, DOCTOR }
+    private enum class Screen { HOME, SPEED, DISPLAY, HOTKEYS, CONTROLS, SHADERS, FIELD_HUD, QUICK_MENU, TOUCH, OVERLAYS, FOLDERS, ROMS_FOLDERS, SAVES_FOLDER, SAVE_SEARCH, STATES_FOLDER, BACKUPS, COVER_ART, SCREENSCRAPER, HIDDEN, ACHIEVEMENTS, CHEATS, CHEAT_ADD, LICENSES, HELP, COOP_PAIR, COOP_JOIN, COOP_PARTNERS, COOP_RELAY, DOCTOR, POWER }
 
     private lateinit var prefs: Prefs
     private var screen by mutableStateOf(Screen.HOME)
@@ -424,6 +424,7 @@ class SettingsActivity : ComponentActivity() {
                         Screen.COOP_PAIR, Screen.COOP_JOIN -> tk("PAIR")
                         Screen.COOP_PARTNERS -> tk("PARTNERS")
                         Screen.COOP_RELAY -> tk("RELAY")
+                        Screen.POWER -> tk("EDIT PROFILES")
                     },
                     m = m,
                     onBack = {
@@ -445,6 +446,7 @@ class SettingsActivity : ComponentActivity() {
                     Screen.TOUCH -> TouchScreen(m)
                     Screen.OVERLAYS -> OverlaysScreen(m, small)
                     Screen.FOLDERS -> SubRowsScreen(m) { folderRows() }
+                    Screen.POWER -> SubRowsScreen(m) { powerRows() }
                     Screen.ROMS_FOLDERS -> RomsFoldersScreen(m, small)
                     Screen.SAVES_FOLDER -> SavesFolderScreen(m, small)
                     Screen.SAVE_SEARCH -> AlsoLookInScreen(m, small)
@@ -491,6 +493,7 @@ class SettingsActivity : ComponentActivity() {
                     onPick = { sel.onPick(it); selector = null; revision++ },
                     onDismiss = { selector = null },
                     badge = sel.badge,
+                    detail = sel.detail,
                 )
             }
             selector?.takeIf { it.slider == null && look == null }?.let { sel ->
@@ -499,6 +502,7 @@ class SettingsActivity : ComponentActivity() {
                     onPick = { sel.onPick(it); selector = null; revision++ },
                     onDismiss = { selector = null },
                     badge = sel.badge,
+                    detail = sel.detail,
                 )
             }
 
@@ -722,6 +726,8 @@ class SettingsActivity : ComponentActivity() {
         /** A slider setting's pop-up ([com.pokedaisy.app.companion.ui.OptionSliderPopup]) instead of a list: its value and
          *  slider, read fresh on each change. */
         val slider: (() -> Pair<String, com.pokedaisy.app.companion.ui.SettingSlider>)? = null,
+        /** A line under an option (POWER PROFILE's), or null. */
+        val detail: (String) -> String? = { null },
         val onPick: (String) -> Unit,
     )
 
@@ -891,6 +897,7 @@ class SettingsActivity : ComponentActivity() {
             Screen.SAVE_SEARCH -> lookAlsoLookInRows()
             Screen.STATES_FOLDER -> lookStatesRows(statesListing)
             Screen.DOCTOR -> doctorRows()
+            Screen.POWER -> powerRows()
             Screen.CHEATS, Screen.CHEAT_ADD -> cheatsPage().let { p ->
                 p.rows + listOfNotNull(
                     SettingRow(tk("ADD CODE"), null, enabled = p.ready) { cheatRemoveMode = false; screen = Screen.CHEAT_ADD },
@@ -923,6 +930,7 @@ class SettingsActivity : ComponentActivity() {
             Screen.SAVE_SEARCH -> tk("ALSO LOOK IN")
             Screen.STATES_FOLDER -> tk("SAVE STATES")
             Screen.DOCTOR -> tk("SETUP DOCTOR")
+            Screen.POWER -> tk("EDIT PROFILES")
             else -> tk("SETTINGS")
         }
         val note = when (screen) {
@@ -1333,6 +1341,11 @@ class SettingsActivity : ComponentActivity() {
         }
     }
 
+    /** EDIT PROFILES: each power profile's values, stepped in place (POWER PROFILE's page, [Screen.POWER]). */
+    private fun powerRows(): List<SettingRow> = com.pokedaisy.app.companion.ui.editProfilesRows(
+        prefs::powerValues, { p, v -> prefs.setPowerValues(p, v); revision++ }, com.pokedaisy.app.companion.PowerNow.active,
+    )
+
     /** SPEED OPTIONS: how fast-forward behaves and sounds (SCENE SPEEDS is the companion's: it needs the game). */
     private fun speedRows(): List<SettingRow> = listOf(
             // SMART: menus and the region map at 1x; NORMAL: fast everywhere.
@@ -1442,7 +1455,11 @@ class SettingsActivity : ComponentActivity() {
             // pixel for pixel. N/A without OpenGL ES 3.2.
             dsGpu.let { gpu ->
                 SettingRow(
-                    tk("DS RESOLUTION"), if (gpu) com.pokedaisy.app.companion.ui.dsResolutionLabel(prefs.dsResolution) else tk("N/A"),
+                    tk("DS RESOLUTION"),
+                    if (gpu) com.pokedaisy.app.companion.ui.dsResolutionHeldLabel(
+                        prefs.dsResolution,
+                        com.pokedaisy.app.companion.PowerProfiles.dsResolution(prefs.powerValues(com.pokedaisy.app.companion.PowerNow.active), prefs.dsResolution),
+                    ) else tk("N/A"),
                     enabled = gpu,
                     labelBadge = com.pokedaisy.app.companion.NewFeatures.badge(com.pokedaisy.app.companion.NewFeatures.DS_RESOLUTION),
                 ) {
@@ -1639,6 +1656,22 @@ class SettingsActivity : ComponentActivity() {
                 com.pokedaisy.app.companion.FeatureTips.scheduler?.enabled = on
                 revision++
             },
+            // POWER PROFILE (AUTO, PLUGGED, BATTERY, DOCKED) and EDIT PROFILES, as in the companion's SETTINGS.
+            *com.pokedaisy.app.companion.ui.powerProfileRows(
+                prefs.powerSetting, com.pokedaisy.app.companion.PowerNow.active,
+                pick = {
+                    selector = Selector(
+                        tk("POWER PROFILE"), com.pokedaisy.app.companion.ui.powerSettingLabels(), prefs.powerSetting.label,
+                        detail = { com.pokedaisy.app.companion.ui.powerSettingDetail(it) },
+                    ) { l ->
+                        com.pokedaisy.app.companion.ui.powerSettingOf(l)?.let {
+                            prefs.powerSetting = it
+                            com.pokedaisy.app.companion.PowerNow.setting = it
+                        }
+                    }
+                },
+                edit = { screen = Screen.POWER },
+            ).toTypedArray(),
             // DATA PACKS: signed game data for hacks this version doesn't know (DataPacks), used from the next start.
             SettingRow(
                 tk("DATA PACKS"),

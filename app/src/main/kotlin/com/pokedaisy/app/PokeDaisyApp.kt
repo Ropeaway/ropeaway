@@ -27,5 +27,8 @@ class PokeDaisyApp : Application() {
         // LIGHT COMPANION: the player's pick, and AUTO's verdict (a device that looks weak, or whose buttons came late before).
         com.pokedaisy.app.companion.LightCompanion.mode = com.pokedaisy.app.companion.LightCompanionMode.of(prefs.lightCompanion)
         com.pokedaisy.app.companion.LightCompanion.deviceWeak = prefs.lightCompanionMeasured || DevicePerformance.looksWeak(this)
+        // POWER PROFILE: the player's pick, and AUTO's signals (the battery, Android's battery saver, a TV) as they change.
+        com.pokedaisy.app.companion.PowerNow.setting = prefs.powerSetting
+        PowerWatcher.start(this)
     }
 }

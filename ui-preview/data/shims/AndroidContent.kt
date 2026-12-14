@@ -24,6 +24,10 @@ open class Context {
     fun getExternalFilesDir(t: String?): File? = filesDir
     fun getSharedPreferences(n: String, mode: Int): SharedPreferences = SharedPreferences.shared
     open fun getSystemService(n: String): Any? = null
+    /** PowerWatcher's PowerManager and DisplayManager: none on a desktop. */
+    open fun <T> getSystemService(c: Class<T>): T? = null
+    /** No broadcasts on a desktop, sticky or not. */
+    fun registerReceiver(receiver: BroadcastReceiver?, filter: IntentFilter): Intent? = null
     fun checkSelfPermission(p: String) = 0
 
     companion object {

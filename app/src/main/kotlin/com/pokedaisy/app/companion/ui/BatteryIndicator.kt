@@ -12,6 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import com.pokedaisy.app.companion.BatteryStatus
 import com.pokedaisy.app.companion.DeviceBattery
+import com.pokedaisy.app.companion.PowerNow
 
 private const val BODY_W = 15
 private const val BODY_H = 9
@@ -24,12 +25,14 @@ private val BatteryCharging = Color(0xFF20A040)
  * The device battery as pixel art in the title window's text colours (with
  * its shadow, like [GbaText]), then its percentage. The fill steps in whole
  * pixels; red at 15% or less, green while charging. Nothing until the first
- * reading ([DeviceBattery]).
+ * reading ([DeviceBattery]). A small leaf before it while POWER PROFILE's
+ * BATTERY is in use ([PowerNow.leaf]; [leaf] sets it for previews), as on the desktop.
  */
 @Composable
-fun BatteryIndicator(m: GbaTextMetrics, modifier: Modifier = Modifier, status: BatteryStatus? = null) {
+fun BatteryIndicator(m: GbaTextMetrics, modifier: Modifier = Modifier, status: BatteryStatus? = null, leaf: Boolean? = null) {
     val live by DeviceBattery.status.collectAsState()
     val b = status ?: live ?: return
+    val saving = leaf ?: PowerNow.leaf
     val fill = when {
         b.charging -> BatteryCharging
         b.percent <= 15 -> OptionColors.value
@@ -39,6 +42,14 @@ fun BatteryIndicator(m: GbaTextMetrics, modifier: Modifier = Modifier, status: B
     // One font pixel, so the body is as tall as the capitals (~9 font pixels).
     val cell = m.lineHeight / 16
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
+        if (saving) {
+            PixelArt(
+                LEAF,
+                mapOf('o' to OptionColors.titleText, 'v' to OptionColors.titleFill, 's' to OptionColors.titleShadow),
+                Modifier.size(cell * LEAF[0].length, cell * LEAF.size),
+            )
+            Spacer(Modifier.width(cell * 4))
+        }
         PixelArt(
             art,
             mapOf('o' to OptionColors.titleText, 'f' to fill, 's' to OptionColors.titleShadow),
@@ -48,6 +59,22 @@ fun BatteryIndicator(m: GbaTextMetrics, modifier: Modifier = Modifier, status: B
         GbaText("${b.percent}%", OptionColors.titleText, OptionColors.titleShadow, m)
     }
 }
+
+/**
+ * POWER PROFILE's leaf (the desktop's pd_leaf, 8x8, its vein in the window's fill), with the text's shadow one pixel
+ * right / down: 'o' leaf, 'v' vein, 's' shadow.
+ */
+internal val LEAF: List<String> = listOf(
+    ".....ooos",
+    "...ooooos",
+    "..oooovos",
+    ".ooovooss",
+    ".oovooss.",
+    ".ovooss..",
+    ".oosss...",
+    "osss.....",
+    "ss.......",
+)
 
 /**
  * The battery as rows of 'o' (outline), 'f' (fill), 's' (shadow, one pixel
