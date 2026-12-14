@@ -775,6 +775,9 @@ static const struct known_rom KNOWN_ROMS[] = {
      PD_GUIDE_RECHARGED_YELLOW_V194},
     {"ed60654d7525ba005bfc8f799bf0ecba2ef08a2e", &PD_CONFIG_RECHARGED_YELLOW_V1_9_7, PD_GAME_FIRERED, "Pokémon Recharged Yellow",
      PD_GUIDE_RECHARGED_YELLOW},
+    // Pokémon Anime Version v3.0.1: Recharged Yellow v1.9.7 grown in place (gamedata/gen3/hacks/recharged_yellow.toml).
+    {"1c8aafdaed6d2e0b8346b44f5e6d4df69d3fa329", &PD_CONFIG_ANIME_VERSION, PD_GAME_FIRERED, "Pokémon Anime Version",
+     PD_GUIDE_NONE},
     {"b9f4d332d30fc88c379f9e037f9eae3b2755ead4", &PD_CONFIG_SEAGLASS, PD_GAME_EMERALD, "Pokémon Emerald Seaglass",
      PD_GUIDE_SEAGLASS},
     {"7dcdc7e280bc4631487e13dd37e6e0cea04adea6", &PD_CONFIG_LAZARUS, PD_GAME_EMERALD, "Pokémon Lazarus",

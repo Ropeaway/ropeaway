@@ -77,6 +77,8 @@ object RenegadePlatinum {
         val iconPalettes: ByteArray,
         /** WILD ENCOUNTERS' cart rates: map header, walking rate, surfing rate, ... (MgbaCore.pkNdsWildRates). */
         val wildRates: IntArray,
+        /** Its GUIDE from the cart ([GuideId.RENEGADE_PLATINUM], [PtCartGuide]); null = not read. */
+        val guide: CartGuide? = null,
     )
 
     @Volatile var data: Data? = null

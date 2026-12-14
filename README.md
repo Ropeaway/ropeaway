@@ -122,7 +122,7 @@ Support is for the exact version listed (a ROM hack's build is told apart by its
 | Diamond and Pearl (DS) | ◐ party, bag, dex, battle, guide, trainer, place | ◐ party, bag, dex, battle, guide, trainer, place |
 | Main series, 3DS (X to Ultra Moon) | ◐ party and bag (Linux untested) | ❌ |
 | Mystery Dungeon | ✅ Red Rescue Team, Explorers; ▶ the two 3DS games | ✅ Red Rescue Team; ◐ Explorers |
-| GBA ROM hacks (80 builds) | 31 ✅, 49 ◐ | 80 ✅ / ◐ |
+| GBA ROM hacks (81 builds) | 31 ✅, 50 ◐ | 81 ✅ / ◐ |
 | DS ROM hacks (8) | 5 ✅, 3 ◐ | ◐ Renegade Platinum, Origin HeartGold, HeartFelt Gold, Sacred Gold / Storm Silver, the Redux builds, Moon Black 2, Blaze Black / Volt White, Boundless Black 2; ▶ the rest |
 | RPG Maker fan games | ◐ 17 tested games; ▶ Phoenix Rising | Beta: they play, not checked game by game |
 | Switch | ❌ | ❌ |
@@ -236,6 +236,7 @@ not checked on Android yet. The rows whose names come from your cart are read fr
 | Sword and Shield Ultimate Plus | 1.2.1.2 + its 3 patches | ✅ FULL | ✅ | Not yet |
 | GS Chronicles | 2.7.6 | ✅ FULL | ✅ | Not yet |
 | Recharged Yellow | 1.8.0, 1.9.0, 1.9.4, 1.9.7 | ✅ FULL | ✅ | Not yet |
+| Anime Version | 3.0.1 | ◐ PARTLY: no GUIDE, no MAP | ✅ | Run on copy |
 | Emerald Legacy | 1.1.4 | ✅ FULL | ✅ | Not yet |
 | Lazarus | 2.0 | ◐ PARTLY: GUIDE has NEXT BOSS and wild creatures only | ✅ | Run on copy |
 | Emerald Seaglass | 3.0 | ◐ PARTLY: GUIDE has NEXT BOSS and wild creatures only | ✅ | Run on copy |
@@ -311,7 +312,7 @@ not checked on Android yet. The rows whose names come from your cart are read fr
 | Boundless Black 2 | 1.0, 1.0.8 | ◐ PARTLY: party and bag with its own names, types and places; no DEX, MAP or GUIDE | ◐ party and bag with its own names, types, moves and places; no DEX, MAP or GUIDE | Not yet |
 | Origin HeartGold | 4.0.3 English 1.0.0 | ✅ FULL: GUIDE from the cart | ◐ GUIDE from the cart | Run on copy |
 | HeartFelt Gold | hg-engine release | ◐ PARTLY: GUIDE has HERE, NEXT BOSS and EVOLUTIONS | ◐ party, bag, names, types, moves from the save and cart; GUIDE has HERE, NEXT BOSS and EVOLUTIONS; no DEX | Run on copy |
-| Renegade Platinum | 1.2.0, 1.3.0 (+ Classic) | ✅ FULL: GUIDE from the cart | ◐ | Run on copy |
+| Renegade Platinum | 1.2.0, 1.3.0 (+ Classic) | ✅ FULL: GUIDE from the cart | ◐ GUIDE from the cart | Run on copy |
 
 #### 3DS hacks (Windows and Linux)
 
@@ -543,6 +544,9 @@ Every change, one line each (a pull request that changes what the fork adds upda
   shows its "é" in the game list, the game menu and the log, where it came out as a broken character.
 - **No more twice-a-second hitch in Fire Ash**: the companion counts the dex's seen and caught again only when a new
   species is seen or caught (and every 30 seconds), not every half second (it took 40 to 80 ms each time).
+- **`WIDE VIEW` fills the picture in older PC fan games**: a game whose scripts keep their own screen size (older
+  Essentials, like Empire) is told the wider size too, so the map, the camera and fades cover the whole picture, where
+  the right quarter stayed black and the player sat off center.
 - **`FULL SCREEN` for PC fan games** on the desktop host: with `COMPANION VIEW` on `FULL SCREEN`, a fan game with the
   companion fills the whole screen on the map (`WIDE VIEW` in the screen's shape, so more map, not a stretched
   picture) and goes back between the wings for its menus and battles, which it draws at its own 4:3 shape.
@@ -579,6 +583,8 @@ Every change, one line each (a pull request that changes what the fork adds upda
   cart's own.
 - **GUIDE for Moon Black 2 on Android**, read from the cart the same way: its own wild creatures by season and items
   in `HERE`, its own teams in `NEXT BOSS`, its own `EVOLUTIONS` and `WHERE IS`.
+- **GUIDE for Renegade Platinum on Android**, read from the cart as on the desktop: `HERE` with its own wild creatures
+  by time of day and the items on each map, `NEXT BOSS` with its own teams, `EVOLUTIONS` and `WHERE IS`.
 - **GUIDE for HeartFelt Gold on Android**, read from the cart as on the desktop: `HERE` with its own wild creatures by
   time of day, `NEXT BOSS` with its own teams and `EVOLUTIONS` with its own evolutions. Like the desktop, it lists no
   items yet.
@@ -919,7 +925,7 @@ Every change, one line each (a pull request that changes what the fork adds upda
   page's where-to-find uses them too. `NEXT BOSS` shows the next gym leader or League member with the hack's own team,
   read from the cart's trainer data, in the order of their levels (Kanto's leaders first).
   `HERE` also lists the item balls and hidden items where you stand, from the cart's map events and scripts.
-- **Renegade Platinum's `GUIDE` on the desktop host** (beyond Android, which has none for it): `HERE` lists the wild
+- **Renegade Platinum's `GUIDE` on the desktop host** (and on Android since the DS hacks' guide came over): `HERE` lists the wild
   creatures where you stand by time of day, from the cart's own map headers and encounter tables, and `NEXT BOSS` shows
   the next gym leader or League member with the hack's own team, read from the cart's trainer data.
   `HERE` also lists the item balls and hidden items where you stand, from the cart's map events and scripts.
@@ -1212,7 +1218,7 @@ Every change, one line each (a pull request that changes what the fork adds upda
   A launch splash (the logo inside a rope ring that draws itself, red top and white bottom, in the APP THEME's
   colours; any input skips it, REDUCE MOTION holds it still) opens the game list. Ropeaway adds its own three looks from its logo: `STICKER` (cream and ink on sage, red focus),
   `HANDHELD` (purple shell round green screen windows) and `NIGHT TRAIL` (dim warm
-  near black for a dark room, the same in light and dark). `GET STARTED` opens with `PICK A LOOK` to choose one. With one of them the game list opens on `HOME`, drawn at the screen's own resolution in the look's own font (Fredoka, Pixelify Sans or Outfit): the game you're on in a large card with its tags, save, rope meter, three save slots and one row of buttons (`Play`, `Edit save`, `Box art`, `Back up`), over shelves of box art (`Keep playing`, `Favorites`, one a console). A built-in game info list (`gamedata/info/games.toml`, our own words, works offline) adds a synopsis, the region and tags such as `Hard`, `Realmon` / `Fakemon` / `Mixed` and `New region` to the card for every supported game (169 entries: every supported game from the official carts to the PC fan games, plus the other official games and popular hacks; a build check fails when a supported game has none), and names who made a romhack or fan game. The game menu becomes a side sheet in the same look: `Resume`, `Party`, `Save state` and `Load state` tiles (with the state's age), then `Switch game`, `Fast-forward`, `Full screen`, `Achievements`, `About Ropeaway` and `Back to games`, and its questions ask on a small card with `Cancel` picked. `SETTINGS` becomes two panes in the same look: the groups down the left, the picked group's settings with their values on the right, `L` / `R` to jump a group, and its pick-lists in the look too. On Android the pages `SHADERS`, `FIELD HUD`, `QUICK MENU`, `OVERLAY`, `ROMS FOLDER`, `GAME SAVES`, `SAVE BACKUPS`, `HIDDEN GAMES`, `COVER ART`, `ScreenScraper`, `RetroAchievements`, `CHEATS`, `LICENSES` and `TOUCH CONTROLS`, every Settings question, sign-in and key card, and the slider pop-up are drawn in the look too. `CUSTOMIZE`'s pages are drawn in the look too. `COMPANION VIEW` and `DS LAYOUT` pick from tiles drawn in the look (each layout's screen with the game as the bright box, `In use` on yours). `GET STARTED`'s pages are drawn the same way (the page's line under its title, the choices in a card that fits them).
+  near black for a dark room, the same in light and dark). `GET STARTED` opens with `PICK A LOOK` to choose one. With one of them the game list opens on `HOME`, drawn at the screen's own resolution in the look's own font (Fredoka, Pixelify Sans or Outfit): the game you're on in a large card with its tags, save, rope meter, three save slots and one row of buttons (`Play`, `Edit save`, `Box art`, `Back up`), over shelves of box art (`Keep playing`, `Favorites`, one a console). A built-in game info list (`gamedata/info/games.toml`, our own words, works offline) adds a synopsis, the region and tags such as `Hard`, `Realmon` / `Fakemon` / `Mixed` and `New region` to the card for every supported game (170 entries: every supported game from the official carts to the PC fan games, plus the other official games and popular hacks; a build check fails when a supported game has none), and names who made a romhack or fan game. The game menu becomes a side sheet in the same look: `Resume`, `Party`, `Save state` and `Load state` tiles (with the state's age), then `Switch game`, `Fast-forward`, `Full screen`, `Achievements`, `About Ropeaway` and `Back to games`, and its questions ask on a small card with `Cancel` picked. `SETTINGS` becomes two panes in the same look: the groups down the left, the picked group's settings with their values on the right, `L` / `R` to jump a group, and its pick-lists in the look too. On Android the pages `SHADERS`, `FIELD HUD`, `QUICK MENU`, `OVERLAY`, `ROMS FOLDER`, `GAME SAVES`, `SAVE BACKUPS`, `HIDDEN GAMES`, `COVER ART`, `ScreenScraper`, `RetroAchievements`, `CHEATS`, `LICENSES` and `TOUCH CONTROLS`, every Settings question, sign-in and key card, and the slider pop-up are drawn in the look too. `CUSTOMIZE`'s pages are drawn in the look too. `COMPANION VIEW` and `DS LAYOUT` pick from tiles drawn in the look (each layout's screen with the game as the bright box, `In use` on yours). `GET STARTED`'s pages are drawn the same way (the page's line under its title, the choices in a card that fits them).
   `LIBRARY VIEW` (`SETTINGS` > `SCREEN`, or `SELECT` on the game list) lays the games out as `SHELF`, `GRID` or `LIST`
   whatever the APP THEME, in the theme's colours. With one of Ropeaway's looks `GRID` and `LIST` are drawn in the look
   too: a grid of covers with the collections down the left, or a tight list of games with tags beside a card of the

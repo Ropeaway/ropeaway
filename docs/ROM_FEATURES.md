@@ -105,6 +105,7 @@ change to any of the places listed under "Where it's decided" updates its rows h
 | Radical Red | 4.1 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | — | ✅ | ✅ | ✅ | ✅ | ✅ ¹⁶ | — | ✅ ¹⁹ | ✅ | ✅ ³³ |
 | Recharged Emerald | 2.2.5, 2.2.8, Rebalanced 2.2.8 | — | ✅ | ✅ | ✅ | ✅ | — | — | — | — | — | — | — | — | ✅ ¹⁹ | ✅ ³³ | ✅ ³³ |
 | Recharged Yellow | 1.8.0, 1.9.0, 1.9.4, 1.9.7 | ✅ | ✅ | ✅ | ✅ | — | — | ✅ | ✅ | ✅ | ✅ | — | — | — | ✅ ¹⁹ | — | — |
+| Anime Version | 3.0.1 ⁴⁷ | — | ✅ | ✅ | ◐ ⁴⁷ | — | — | ◐ ⁴⁷ | ◐ ⁴⁷ | ◐ ⁴⁷ | ◐ ⁴⁷ | — | — | — | — | — | — |
 | SoulGold | 1.1.4, 1.2 (3 builds), 1.2.1 (2 builds) | ✅ | ✅ | ✅ | ✅ | ◐ ¹⁷ | ✅ | ✅ | ◐ ⁶ | — | ✅ | ✅ | ✅ ¹⁶ | — | ✅ ¹⁹ | — | ✅ ³³ |
 | Super Mariomon | 1.2.1-1.3, 1.5.1, 1.5.2 | ✅ | ✅ | ✅ | ✅ | — | — | — | ✅ | ✅ | ✅ | — | — | — | ✅ ¹⁹ | — | — |
 | Sword and Shield Ultimate Plus | 1.2.1.2 + its 3 patches | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | — | ✅ | ✅ | ✅ | ✅ | — | — | ✅ ¹⁹ | ✅ | ✅ ³³ |
@@ -489,10 +490,12 @@ change to any of the places listed under "Where it's decided" updates its rows h
     and WILD ENCOUNTERS (not walked) are retail Platinum's code, untried here. Its Classic patch and v1.2.0 (2026-11-09) pass
     the same check: v1.2.0's ARM9 and every place read are v1.3.0's byte for byte (overlay 16 one data byte apart), its own
     species, moves, trainers and encounters in 12 data files the reader takes through the file system (`RenegadePlatinumTest`).
-    The desktop host's GUIDE (not on Android) reads `HERE` from the cart: the map headers at ARM9 0xE601C (the set a u16
+    Both apps' GUIDE (Android since `CartGuide.kt`'s `PtCartGuide`, which gives retail Platinum's generated tables
+    back line for line on the retail cart) reads `HERE` from the cart: the map headers at ARM9 0xE601C (the set a u16
     at +14) and `pl_enc_data.narc` in retail's 424-byte format (the decoder gives all 154 of Android's retail sets back
     on the retail cart), and `NEXT BOSS` from `trdata` / `trpoke` at retail's trainer ids, which the hack keeps (Roark 246
-    is six at Lv15, his ace Lv16).
+    is six at Lv15, his ace Lv16), with the items (`scr_seq` member 404, the hidden table at ARM9 0xEA378) and
+    `evo.narc`'s evolutions.
 33. TMs from the bag and FLASH on the hacks edited into retail's code: FireRed rev 0's tables (`tmFnsFor` /
     `flashFnsFor` by kind, `FIRERED_REV0_HACKS`) and Emerald's (Glazed, Kaizo), each checked by
     `scripts/verify_tm_flash.py` on the hack's own save (the TM screen opened and backed out of, the field back after;
@@ -642,6 +645,12 @@ change to any of the places listed under "Where it's decided" updates its rows h
     reader and RAM otherwise; no in-game features mapped. The Android app tells it apart by the same layout
     (`Gen5Hack.kt`) and reads its types, moves and seasonal wild rates from the cart, and its GUIDE the way it reads
     the Redux builds' (`CartGuide.kt`'s `Gen5CartGuide`).
+47. Anime Version 3.0.1 is Recharged Yellow 1.9.7 grown in place: the same RAM, so the columns marked ◐ run on
+    Recharged Yellow 1.9.7's addresses and haven't been run on this hack yet. Its new battle menu has its own action
+    handler (0x08E78011); a written action cursor opened the party menu and a written move cursor spent its PP,
+    headless. No EXPAND, shiny odds or other features keyed on the ROM's checksum yet. Its CARD is Recharged Yellow's
+    (badges from flag 0x880). No GUIDE: its areas, trainers and items are its own; no MAP: its Orange Islands and
+    Johto have no region map the app knows.
 
 ## What each column is
 
@@ -793,6 +802,7 @@ against the app's recorded cards (`make -C 3ds test-card`), the GUIDE's boss tea
 | Lazarus | ✅ | ✅ | ✅ ²⁹ |
 | Recharged Yellow 1.8.0 | ✅ | ✅ | ✅ ²⁸ |
 | Recharged Yellow 1.9.x | ✅ | ✅ | ✅ ²⁸ |
+| Anime Version 3.0.1 | ✅ | ✅ ⁴⁷ | — ⁴⁷ |
 | SoulGold | ✅ | ✅ | ✅ ²⁹ |
 | Glazed | ✅ | ✅ ²³ | ✅ |
 | Imperium | ✅ | — ²⁴ | ✅ |

@@ -31,31 +31,56 @@ private const val PT_STORAGE_KEY = 463
 private const val PT_GALACTIC_KEY = 440
 
 /** A gym leader: done with the badge (generated/badges.txt's BADGE_ID_* order). */
-private fun ptGym(title: String, where: String, key: String, badge: Int) =
-    gen4Boss(PLATINUM_WORLD, title, where, key, GEN4_BADGE_FLAG + badge)
+private fun ptGym(w: Gen4World, title: String, where: String, key: String, badge: Int) =
+    gen4Boss(w, title, where, key, GEN4_BADGE_FLAG + badge)
 
 /** The League: each room's trainer flag (TRAINER_DEFEATED_FLAGS_START + id), or the game completed - a new run through
  * the League clears the rooms' flags again. */
-private fun ptLeague(title: String, key: String): Boss {
-    val flag = PT_TRAINER_FLAGS + PLATINUM_WORLD.trainer(key)
-    return gen4Boss(PLATINUM_WORLD, title, "POKéMON LEAGUE", key, flag, doneIf = { p -> p.flag(PT_FLAG_GAME_COMPLETED) || p.flag(flag) })
+private fun ptLeague(w: Gen4World, title: String, key: String): Boss {
+    val flag = PT_TRAINER_FLAGS + w.trainer(key)
+    return gen4Boss(w, title, "POKéMON LEAGUE", key, flag, doneIf = { p -> p.flag(PT_FLAG_GAME_COMPLETED) || p.flag(flag) })
 }
 
-private val BOSSES_PLATINUM = listOf(
-    ptGym("LEADER ROARK", "OREBURGH CITY GYM", "ROARK", 0),
-    ptGym("LEADER GARDENIA", "ETERNA CITY GYM", "GARDENIA", 1),
-    ptGym("LEADER FANTINA", "HEARTHOME CITY GYM", "FANTINA", 4),
-    ptGym("LEADER MAYLENE", "VEILSTONE CITY GYM", "MAYLENE", 2),
-    ptGym("LEADER CRASHER WAKE", "PASTORIA CITY GYM", "WAKE", 3),
-    ptGym("LEADER BYRON", "CANALAVE CITY GYM", "BYRON", 5),
-    ptGym("LEADER CANDICE", "SNOWPOINT CITY GYM", "CANDICE", 6),
-    ptGym("LEADER VOLKNER", "SUNYSHORE CITY GYM", "VOLKNER", 7),
-    ptLeague("ELITE FOUR AARON", "AARON"),
-    ptLeague("ELITE FOUR BERTHA", "BERTHA"),
-    ptLeague("ELITE FOUR FLINT", "FLINT"),
-    ptLeague("ELITE FOUR LUCIAN", "LUCIAN"),
-    gen4Boss(PLATINUM_WORLD, "CHAMPION CYNTHIA", "POKéMON LEAGUE", "CYNTHIA", PT_FLAG_GAME_COMPLETED),
+/** Platinum's bosses with [w]'s teams (retail's, or Renegade Platinum's from its cart: the same trainer ids). */
+internal fun ptBosses(w: Gen4World) = listOf(
+    ptGym(w, "LEADER ROARK", "OREBURGH CITY GYM", "ROARK", 0),
+    ptGym(w, "LEADER GARDENIA", "ETERNA CITY GYM", "GARDENIA", 1),
+    ptGym(w, "LEADER FANTINA", "HEARTHOME CITY GYM", "FANTINA", 4),
+    ptGym(w, "LEADER MAYLENE", "VEILSTONE CITY GYM", "MAYLENE", 2),
+    ptGym(w, "LEADER CRASHER WAKE", "PASTORIA CITY GYM", "WAKE", 3),
+    ptGym(w, "LEADER BYRON", "CANALAVE CITY GYM", "BYRON", 5),
+    ptGym(w, "LEADER CANDICE", "SNOWPOINT CITY GYM", "CANDICE", 6),
+    ptGym(w, "LEADER VOLKNER", "SUNYSHORE CITY GYM", "VOLKNER", 7),
+    ptLeague(w, "ELITE FOUR AARON", "AARON"),
+    ptLeague(w, "ELITE FOUR BERTHA", "BERTHA"),
+    ptLeague(w, "ELITE FOUR FLINT", "FLINT"),
+    ptLeague(w, "ELITE FOUR LUCIAN", "LUCIAN"),
+    gen4Boss(w, "CHAMPION CYNTHIA", "POKéMON LEAGUE", "CYNTHIA", PT_FLAG_GAME_COMPLETED),
 )
+
+private val BOSSES_PLATINUM = ptBosses(PLATINUM_WORLD)
+
+/** Platinum's boss keys and trainer ids, for reading a hack's teams from its cart. */
+internal val ptBossKeys: List<Pair<String, Int>> by lazy {
+    PT_BOSSES_RAW.flatMap { it.lines() }.filter { it.isNotBlank() }.map { l -> l.split('|').let { it[0] to it[1].toInt() } }
+}
+
+/**
+ * Renegade Platinum's guide ([GuideId.RENEGADE_PLATINUM]), from its cart ([RenegadePlatinum.Data.guide]): HERE its own
+ * wild Pokémon and items, NEXT BOSS Platinum's bosses with its teams (none if a key is missing), WHERE IS where the TMs,
+ * HMs and evolution items lie ([cartWhereIs]) and EVOLUTIONS the cart's, as the desktop does. Platinum's hand-written
+ * pages aren't its, so they're left out.
+ */
+internal fun renegadeGuide(c: CartGuide): GameGuide {
+    val world = Gen4World(c.wild, c.bosses, heartGold = false)
+    return GameGuide(
+        verified = false,
+        bosses = if (ptBossKeys.all { world.has(it.first) }) ptBosses(world) else emptyList(),
+        world = world,
+        pages = listOfNotNull(cartWhereIs(c, ::isGen4Machine) { GEN4_PLATINUM_US.placeName(it) }),
+        evolutions = c.evolutions,
+    )
+}
 
 private fun hm(n: Int, move: String, answer: String, hint: String, areas: List<String>) =
     entry("HM%02d %s".format(n, move), answer, hint, Have.Item(PT_HM01 + n - 1), areas)

@@ -17,7 +17,10 @@ import java.io.File
  *  - POCKET_TEST_REDUX_ROM with POCKET_TEST_REDUX_DESKTOP (and POCKET_TEST_MOON_BLACK2_ROM / _DESKTOP the same way, the dump
  *    made with ds_read_redux's own chart off): the desktop's ds_read_redux dump (Z zone sets, S set bytes,
  *    TD trainer and team bytes, I items, V evolutions) is what this one reads.
- *  - POCKET_TEST_HEARTFELT_ROM with POCKET_TEST_HEARTFELT_DESKTOP: the same against ds_read_heartfelt.
+ *  - POCKET_TEST_HEARTFELT_ROM with POCKET_TEST_HEARTFELT_DESKTOP: the same against ds_read_heartfelt, and
+ *    POCKET_TEST_RENEGADE_ROM / _DESKTOP against ds_read_renegade.
+ *  - POCKET_TEST_PLATINUM_ROM: retail Platinum read the Renegade way ([NdsArt.readPlatinumGuide]) gives
+ *    scripts/gen_gen4_guide.py's tables.
  */
 class CartGuideRomTest {
     private fun rom(name: String): File? = System.getenv(name)?.let(::File)?.takeIf { it.isFile }
@@ -133,7 +136,9 @@ class CartGuideRomTest {
 
     /** A HeartGold-format hack read here against the desktop's raw dump of the same cart (Z map sets, S set bytes, TD
      * trainer and team bytes, I items, V evolutions): POCKET_TEST_<name>_ROM and POCKET_TEST_<name>_DESKTOP. */
-    private fun hgAgreesWithDesktop(name: String, read: (File) -> CartGuide?, team: (ByteArray, ByteArray) -> List<String>) {
+    private fun hgAgreesWithDesktop(name: String, read: (File) -> CartGuide?, team: (ByteArray, ByteArray) -> List<String>,
+                                    keys: List<Pair<String, Int>> = hgBossKeys, setRow: (Int, ByteArray) -> String = HgCartGuide::setRow,
+                                    compared: (CartItem) -> Boolean = { true }) {
         val rom = rom("POCKET_TEST_${name}_ROM")
         val dump = System.getenv("POCKET_TEST_${name}_DESKTOP")?.let(::File)?.takeIf { it.isFile }
         assumeTrue("$name paths not set", rom != null && dump != null)
@@ -144,16 +149,18 @@ class CartGuideRomTest {
         val sets = kind("S").map { hex(it.getOrElse(2) { "" }) }
         val maps = kind("Z").map { it[1].toInt() to it[2].toInt() }.filter { it.second < sets.size }
         assertEquals(maps.map { "M|${it.first}|${it.second}" }, g.wild.filter { it.startsWith("M|") })
-        assertEquals(maps.map { it.second }.toSortedSet().map { HgCartGuide.setRow(it, sets[it]) }, g.wild.filter { it.startsWith("E|") })
+        assertEquals(maps.map { it.second }.toSortedSet().map { setRow(it, sets[it]) }, g.wild.filter { it.startsWith("E|") })
         val trainers = kind("TD").associate { it[1].toInt() to (hex(it[2]) to hex(it.getOrElse(3) { "" })) }
-        assertEquals(hgBossKeys.size, g.bosses.size)
+        assertEquals(keys.size, g.bosses.size)
         for (row in g.bosses) {
             val f = row.split('|')
             val (t, p) = trainers.getValue(f[1].toInt())
             assertEquals(row, team(t, p).joinToString(";"), f[2])
         }
-        assertEquals(kind("I").map { it.joinToString("|") }.sorted(),
-            g.items.map { "I|${it.map}|${it.item}|${it.flag}|${it.qty and 0xFF}|${if (it.hidden) 1 else 0}" }.sorted())
+        val desktopItems = kind("I").map { CartItem(it[1].toInt(), it[2].toInt(), it[3].toInt(), it[4].toInt(), it[5] == "1") }
+        assertEquals(desktopItems.filter(compared).map { it.toString() }.sorted(),
+            g.items.map { it.copy(qty = it.qty and 0xFF) }.filter(compared).map { it.toString() }.sorted())
+        if (g.items.any { !compared(it) }) println("$name: ${g.items.count { !compared(it) }} items here and ${desktopItems.count { !compared(it) }} on the desktop not compared")
         assertEquals(kind("V").map { it[1].toInt() to it[2].toInt() }.distinct(), g.evolutions.map { it.from to it.to }.distinct())
         println("$name: ${maps.size} maps, ${g.bosses.size} bosses, ${g.items.size} items, ${g.evolutions.size} evolutions")
     }
@@ -167,4 +174,27 @@ class CartGuideRomTest {
     @Test
     fun `HeartFelt Gold - the desktop's reader and this one agree`() =
         hgAgreesWithDesktop("HEARTFELT", { NdsArt.readHeartfelt(it)?.guide }, HgCartGuide::engineTeam)
+
+    @Test
+    fun `Renegade Platinum - the desktop's reader and this one agree`() =
+        // The desktop finds a hidden item by its table position, this one by its index (as the game and retail Platinum's
+        // generated table do): the same for the first 229 entries (flags to 730 + 228), apart past them.
+        hgAgreesWithDesktop("RENEGADE", { NdsArt.readRenegade(it)?.guide }, HgCartGuide::team, ptBossKeys, PtCartGuide::setRow) {
+            !it.hidden || it.flag < 730 + 229
+        }
+
+    @Test
+    fun `retail Platinum read the Renegade way gives the generated guide`() {
+        val rom = rom("POCKET_TEST_PLATINUM_ROM")
+        assumeTrue("POCKET_TEST_PLATINUM_ROM not set", rom != null)
+        val g = requireNotNull(NdsArt.readPlatinumGuide(rom!!))
+        assertEquals(raw(PT_WILD_RAW), g.wild)
+        assertEquals(raw(PT_BOSSES_RAW).sorted(), g.bosses.sorted())
+        val cart = g.areas.flatMap { (place, things) -> things.map { listOf(place, it.kind, it.id, it.flag, it.qty) } }.toSet()
+        val generated = retailAreaThings(GuideId.PLATINUM).flatMap { (place, things) ->
+            things.filter { it.kind == AreaKind.ITEM || it.kind == AreaKind.HIDDEN }.map { listOf(place, it.kind, it.id, it.flag, it.qty) }
+        }.toSet()
+        assertEquals(generated, cart)
+        println("PLATINUM: ${g.wild.size} wild lines, ${g.bosses.size} bosses, ${g.items.size} items, ${g.evolutions.size} evolutions")
+    }
 }

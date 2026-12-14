@@ -46,6 +46,7 @@ fun runningCartGuide(): CartGuide? = when {
     sacredGold -> SacredGold.data?.guide
     heartfeltGold && activeGame == GameKind.HEARTGOLD -> HeartfeltGold.data?.guide
     gen5Hack && activeGame.isGen5 -> Gen5Hack.data?.guide
+    renegadePlatinum && activeGame == GameKind.PLATINUM -> RenegadePlatinum.data?.guide
     else -> null
 }
 
@@ -112,7 +113,7 @@ internal object HgCartGuide {
     /** The item ball's object sprite. */
     private const val ITEM_BALL_SPRITE = 87
     /** setvar, as the item scripts use it. */
-    private const val SETVAR = 0x29
+    internal const val SETVAR = 0x29
 
     /**
      * The map headers in the unpacked ARM9 [arm9]: retail's place ([preferred]), else the first spot where all 540 records'
@@ -246,10 +247,21 @@ internal object HgCartGuide {
      * (its flag [HIDDEN_FLAGS] + the entry's index); an item ball an object (32 bytes; sprite at +2, flag at +8, script
      * at +10) with sprite 87 running 7000 + n, [itemScripts]' script n (setvar 0x8008 the item, 0x8009 the count).
      */
-    fun items(arm9: ByteArray, headers: Int, events: List<ByteArray>, itemScripts: ByteArray, hidden: Int?): List<CartItem> {
+    /** Where a cart keeps its field items ([items]): how many map headers, the item scripts' setvar opcode, the hidden
+     * item table's size and its first flag. Retail HeartGold's by default; Platinum's is [PtCartGuide.ITEMS].
+     * [hiddenByIndex]: script 8000 + n is the entry whose index (+6) is n, its flag the first + n (Platinum: past entry
+     * 229 the indexes run ahead of the entries, to 283); else entry n, its flag the first + its index. */
+    data class ItemLayout(val maps: Int = MAP_HEADERS, val setvar: Int = SETVAR, val hiddenCount: Int = HIDDEN_COUNT,
+                          val hiddenFlags: Int = HIDDEN_FLAGS, val hiddenByIndex: Boolean = false)
+
+    fun items(arm9: ByteArray, headers: Int, events: List<ByteArray>, itemScripts: ByteArray, hidden: Int?,
+              layout: ItemLayout = ItemLayout()): List<CartItem> {
         val starts = scriptStarts(itemScripts)
         val out = ArrayList<CartItem>()
-        for (map in 0 until MAP_HEADERS) {
+        val sv = layout.setvar
+        val byIndex = if (hidden == null || !layout.hiddenByIndex) emptyMap()
+            else (0 until layout.hiddenCount).associateBy { u16(arm9, hidden + it * 8 + 6) }
+        for (map in 0 until layout.maps) {
             val ev = events.getOrNull(u16(arm9, headers + map * HEADER_SIZE + 16)) ?: continue
             if (ev.size < 8) continue
             val bgs = u32i(ev, 0)
@@ -257,10 +269,12 @@ internal object HgCartGuide {
             if (bgs < 0 || objCountAt + 4 > ev.size) continue
             for (i in 0 until bgs) {
                 val script = u16(ev, 4 + i * 20)
-                if (hidden == null || script < 8000 || script >= 8000 + HIDDEN_COUNT) continue
-                val e = hidden + (script - 8000) * 8
+                if (hidden == null || script < 8000) continue
+                val n = if (layout.hiddenByIndex) byIndex[script - 8000] ?: continue
+                    else (script - 8000).takeIf { it < layout.hiddenCount } ?: continue
+                val e = hidden + n * 8
                 val item = u16(arm9, e)
-                if (item != 0) out += CartItem(map, item, HIDDEN_FLAGS + u16(arm9, e + 6), u8(arm9, e + 2), hidden = true)
+                if (item != 0) out += CartItem(map, item, layout.hiddenFlags + u16(arm9, e + 6), u8(arm9, e + 2), hidden = true)
             }
             val objs = objCountAt + 4
             for (i in 0 until u32i(ev, objCountAt)) {
@@ -269,7 +283,7 @@ internal object HgCartGuide {
                 if (u16(ev, ob + 2) != ITEM_BALL_SPRITE) continue
                 val script = u16(ev, ob + 10)
                 val at = starts.getOrNull(script - 7000)?.takeIf { script >= 7000 } ?: continue
-                if (matches(itemScripts, at, SETVAR, 0, 0x08, 0x80) && matches(itemScripts, at + 6, SETVAR, 0, 0x09, 0x80))
+                if (matches(itemScripts, at, sv, 0, 0x08, 0x80) && matches(itemScripts, at + 6, sv, 0, 0x09, 0x80))
                     out += CartItem(map, u16(itemScripts, at + 4), u16(ev, ob + 8), u16(itemScripts, at + 10), hidden = false)
             }
         }
@@ -441,4 +455,54 @@ internal object Gen5CartGuide {
 
     private fun u8(b: ByteArray, o: Int) = if (o in b.indices) b[o].toInt() and 0xFF else 0
     private fun u16(b: ByteArray, o: Int) = u8(b, o) or (u8(b, o + 1) shl 8)
+}
+
+/**
+ * Reading a Platinum-format cart's guide data (Renegade Platinum), as the desktop's ds_read_renegade does, from the
+ * unpacked ARM9 and the cart's files:
+ *  - the map headers ([MAP_HEADERS] of 24 bytes at [HEADERS]): the wild set a u16 at +14 (0xFFFF none), the events at +16;
+ *  - pl_enc_data.narc's sets ([SET_SIZE] bytes, a shorter one padded with zeros): the walking rate (u32) at 0 and 12
+ *    { u32 level, u32 species } at 4, the day's and night's two species (u32) at 108 / 116, then surfing and the old,
+ *    good and super rods at 204 / 292 / 336 / 380: a u32 rate, 5 { u8 max, u8 min, u16, u32 species }. As
+ *    scripts/gen_gen4_guide.py writes Platinum's lines (retail Platinum's cart gives its table line for line);
+ *  - the trainers and their teams in Gen 4's format ([HgCartGuide.team]), the items as [HgCartGuide.items] reads them
+ *    with [ITEMS].
+ */
+internal object PtCartGuide {
+    const val MAP_HEADERS = 593
+    /** In the ARM9: the map headers and the hidden item table. */
+    const val HEADERS = 0xE601C
+    const val HIDDEN = 0xEA378
+    const val SET_SIZE = 424
+    /** The item ball scripts: scr_seq.narc member 404. */
+    const val ITEM_SCRIPTS = 404
+    val ITEMS = HgCartGuide.ItemLayout(maps = MAP_HEADERS, setvar = 0x28, hiddenCount = 257, hiddenFlags = 730, hiddenByIndex = true)
+
+    /** [Gen4World]'s Platinum lines: M|header|set for each header with a set, then E| for each set used. */
+    fun wildRows(arm9: ByteArray, headers: Int, sets: List<ByteArray>): List<String> {
+        val rows = ArrayList<String>()
+        val used = sortedSetOf<Int>()
+        for (map in 0 until MAP_HEADERS) {
+            val set = u16(arm9, headers + map * 24 + 14)
+            if (set < sets.size) { rows += "M|$map|$set"; used += set }
+        }
+        for (set in used) rows += setRow(set, sets[set].copyOf(maxOf(SET_SIZE, sets[set].size)))
+        return rows
+    }
+
+    internal fun setRow(id: Int, d: ByteArray): String {
+        val land = (0 until 12).joinToString(" ") { k -> "${u32(d, 4 + 8 * k) and 0xFF}:${u32(d, 8 + 8 * k) and 0x3FF}" }
+        fun two(at: Int) = (0 until 2).joinToString(",") { k -> "${u32(d, at + 4 * k) and 0x3FF}" }
+        fun water(at: Int) = (0 until 5).joinToString(" ") { k ->
+            "${u8(d, at + 5 + 8 * k)}-${u8(d, at + 4 + 8 * k)}:${u32(d, at + 8 + 8 * k) and 0x3FF}"
+        }
+        return listOf(
+            "E", "$id", "${u32(d, 0)}", land, two(108), two(116),
+            "${u32(d, 204)}", water(204), "${u32(d, 292)}", water(292), "${u32(d, 336)}", water(336), "${u32(d, 380)}", water(380),
+        ).joinToString("|")
+    }
+
+    private fun u8(b: ByteArray, o: Int) = if (o in b.indices) b[o].toInt() and 0xFF else 0
+    private fun u16(b: ByteArray, o: Int) = u8(b, o) or (u8(b, o + 1) shl 8)
+    private fun u32(b: ByteArray, o: Int) = u16(b, o) or (u16(b, o + 2) shl 16)
 }

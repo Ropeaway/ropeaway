@@ -348,6 +348,13 @@ object WhatsNew {
                 listOf(
                     "Diamond and Pearl GUIDE: on Windows, Linux and Android, wild creatures by time of day, items, gym leaders' and the League's teams, WHERE IS and STUCK?.",
                     "Android GUIDE for more hacks: Blaze Black 2 / Volt White 2 Redux, Moon Black 2 and HeartFelt Gold read it from your cart, as on Windows.",
+                    "Pokemon Anime Version: version 3.0.1 gets the companion on Windows, Linux and Android.",
+                ),
+            ),
+            Section(
+                FIXES,
+                listOf(
+                    "Older PC fan games: WIDE VIEW now fills the whole picture on high-DPI screens like the handheld's.",
                 ),
             ),
         ),
