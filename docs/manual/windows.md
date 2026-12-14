@@ -2300,16 +2300,21 @@ Ropeaway offers to download Zig (a free compiler, about 90 MB) once from ziglang
 What happens when you press `PLAY` after that:
 
 - Ropeaway backs up your save, then copies it into the native player's save folder (`DATA\native3ds\zakuro`).
-- The game opens in its own window, and Ropeaway waits in the background. The game's own menu is on `Esc`.
-- When you close the game, Ropeaway comes back. If the game saved, your old save is backed up and the new one becomes
-  this game's save, so you can switch between `NATIVE 3DS` and `ROPEAWAY` whenever you like. Backups go in
+- X plays inside the Ropeaway window, just like a 3DS game on the emulator: every `3DS LAYOUT`, `FULL SCREEN`, the
+  `ONE SCREEN` battle strip, your controller map, the hotkeys, the pause menu, fast forward and states all work. The
+  companion doesn't read the game here yet, so the wings stay empty. Its states are kept apart from the emulator's,
+  since one can't load the other's. Its `NATIVE 3DS` row in `PLAYER` says `IN THIS WINDOW`, and carries a green `NEW`
+  for a week.
+- The other games open in their own window, and Ropeaway waits in the background. The game's own menu is on `Esc`.
+  They will move into the Ropeaway window one at a time, as each is checked.
+- When you stop the game, Ropeaway takes the save back. If the game saved, your old save is backed up and the new one
+  becomes this game's save, so you can switch between `NATIVE 3DS` and `ROPEAWAY` whenever you like. Backups go in
   `DATA\native3ds\backups`, the newest 10 of each.
 - If your save changed in Ropeaway meanwhile, or the game's save came back blank, neither is replaced, and the native
   one is kept in the backups.
 
-While a game plays as native code, you get the game's own window and controls, not Ropeaway's wings, cards or
-hotkeys. Hacks of these games that keep the game's code as it is play too. If something goes wrong, the game's log is
-in `DATA\native3ds\zakuro.log`.
+If something goes wrong, the game's log is in `DATA\native3ds\zakuro.log`. Hacks of these games that keep the game's
+code as it is play too.
 
 ## Playing a game in FullDex
 

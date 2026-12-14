@@ -222,6 +222,10 @@ int main(int argc, char **argv) {
   handoff(&h, "", at("z/main"));
   assert(native3ds_save_in(&h) == NATIVE3DS_IN_NONE && native3ds_save_out(&h) == NATIVE3DS_OUT_NONE);
 
+  // Inside the window so far: X alone (the others keep Zakuro's window until each is checked).
+  assert(native3ds_inside_title(0x0004000000055D00ull) && !native3ds_inside_title(0x0004000000055E00ull) &&
+         !native3ds_inside_title(0x000400000011C400ull) && !native3ds_inside_title(0));
+
   // The bridge: where it is, a missing one or a file that isn't one refused with a reason, its RGBA made ARGB.
   {
     char path[1200], why[300];

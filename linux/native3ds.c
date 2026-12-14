@@ -34,6 +34,9 @@ bool native3ds_title(unsigned long long id) {
       return true;
   return false;
 }
+bool native3ds_inside_title(unsigned long long id) {
+  return id == 0x0004000000055D00ull; // X
+}
 bool native3ds_game(const char *rom, unsigned long long *id) {
   unsigned long long t = fulldex_title_id(rom);
   if (id)

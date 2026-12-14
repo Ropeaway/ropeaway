@@ -57,6 +57,11 @@ int pd_n3ds_wing_room = DS_WING_ROOM_AUTO;  // WING ROOM (the host's SCREEN sett
 int pd_n3ds_ff_speed = 300;
 int pd_n3ds_shader = 0, pd_n3ds_colors = 0;
 char pd_n3ds_preset[200] = "";
+// PLAYER: NATIVE 3DS inside the window (main.c's native3ds_play): with a bridge set, the game runs on Zakuro's
+// console as the native code it was built into (LIBRARY), with Zakuro's folder (DATA, the save handed over by the
+// host) and its log, instead of on Azahar.
+const struct native3ds_bridge* pd_n3ds_native_bridge = nullptr;
+char pd_n3ds_native_library[1100] = "", pd_n3ds_native_data[1100] = "", pd_n3ds_native_log[1100] = "";
 }
 
 namespace {
@@ -313,23 +318,39 @@ extern "C" int pd_n3ds_run(const char* rom, const char* root, int limit, const c
   }
   const fs::path user = data / "n3ds", backups = user / "backups";
   std::error_code ec;
-  fs::create_directories(user, ec);
+  const bool native = pd_n3ds_native_bridge != nullptr;
   std::string err;
-  if (header.cart && !n3ds::prepare_save(user, backups, header.titleId, err, stamp_now())) {
-    std::fprintf(stderr, "3DS: %s\n", err.c_str());
-    return 1;
+  if (native) {
+    // Zakuro's own save, handed over by the host before (native3ds_save_in) and taken back after
+    std::fprintf(stderr, "3DS save: %s (native)\n", pd_n3ds_native_data);
+  } else {
+    fs::create_directories(user, ec);
+    if (header.cart && !n3ds::prepare_save(user, backups, header.titleId, err, stamp_now())) {
+      std::fprintf(stderr, "3DS: %s\n", err.c_str());
+      return 1;
+    }
+    std::fprintf(stderr, "3DS save: %s\n", n3ds::utf8(n3ds::save_folder(user, header.titleId)).c_str());
   }
-  std::fprintf(stderr, "3DS save: %s\n", n3ds::utf8(n3ds::save_folder(user, header.titleId)).c_str());
 
   n3ds::Options options;
   options.userDir = user;
   const char* wanted = std::getenv("POCKET_N3DS_RENDERER");
   options.renderer = wanted && !std::strcmp(wanted, "software") ? n3ds::Renderer::Software : n3ds::Renderer::OpenGL;
   if (const char* res = std::getenv("POCKET_N3DS_RESOLUTION")) options.resolution = std::atoi(res);
-  auto core = n3ds::create_core(options);
+  std::unique_ptr<n3ds::Core> core;
+  if (native) {
+    n3ds::NativeOptions no;
+    no.bridge = pd_n3ds_native_bridge;
+    no.library = pd_n3ds_native_library, no.data = pd_n3ds_native_data, no.log = pd_n3ds_native_log;
+    no.gpu = options.renderer == n3ds::Renderer::OpenGL;  // POCKET_N3DS_RENDERER=software: Zakuro's software one
+    no.resolution = options.resolution;
+    core = n3ds::create_native_core(no);
+  } else {
+    core = n3ds::create_core(options);
+  }
   bool booted = core->boot(n3ds::utf8(romPath), err);
   // No OpenGL 4.3 (a remote desktop, an old driver): the software renderer, slower but anywhere.
-  if (!booted && options.renderer == n3ds::Renderer::OpenGL && err.rfind("3DS games need OpenGL", 0) == 0) {
+  if (!booted && !native && options.renderer == n3ds::Renderer::OpenGL && err.rfind("3DS games need OpenGL", 0) == 0) {
     std::fprintf(stderr, "3DS: %s; trying the software renderer\n", err.c_str());
     options.renderer = n3ds::Renderer::Software;
     core.reset();
@@ -366,7 +387,8 @@ extern "C" int pd_n3ds_run(const char* rom, const char* root, int limit, const c
 
   // States: DATA/states/<cart file>.ss, one slot. A state holds the running game, never the save (that's the
   // emulated SD card's, under DATA/n3ds).
-  const fs::path statePath = data / "states" / fs::u8path(filename + ".ss");
+  // NATIVE 3DS keeps its own (Zakuro's states aren't Azahar's): <cart file>.native.ss.
+  const fs::path statePath = data / "states" / fs::u8path(filename + (native ? ".native.ss" : ".ss"));
 
   // Azahar's frame limiter paces the game to real time; the renderer's vsync on top of it waited out another refresh
   // after each frame and ran games at a third of their speed. Off while a 3DS game runs, back as it was after.
@@ -375,7 +397,8 @@ extern "C" int pd_n3ds_run(const char* rom, const char* root, int limit, const c
   if (hadVsync) SDL_RenderSetVSync(renderer, 0);
 
   // The companion (PARTY, BAG) for the games it reads; the game stands still while it shows.
-  auto companion = header.cart ? n3ds::create_companion(header.titleId, romPath, root) : nullptr;
+  // Not yet on NATIVE 3DS: its reads go through the bridge in the next step.
+  auto companion = header.cart && !native ? n3ds::create_companion(header.titleId, romPath, root) : nullptr;
   bool showCompanion = false;
   uint32_t companionHeld = 0;
 
@@ -424,7 +447,9 @@ extern "C" int pd_n3ds_run(const char* rom, const char* root, int limit, const c
     if (!save_prefs(config, prefs)) std::fprintf(stderr, "3DS: can't write %s\n", n3ds::utf8(config).c_str());
     showToast(n3ds::layout_name(*lay));
   };
-  auto setSpeed = [&]() { core->setSpeed(fastForward ? pd_n3ds_ff_speed : 100); };
+  // native code in a headless run: as fast as it goes (and so silent)
+  auto setSpeed = [&]() { core->setSpeed(native && headless ? 0 : fastForward ? pd_n3ds_ff_speed : 100); };
+  if (native) setSpeed();
   int frame = 0;
   n3ds::Placement lastPlace{};
   int wingReadAt = -1;  // the frame the wings' party was last read
