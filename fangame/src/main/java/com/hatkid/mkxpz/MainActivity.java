@@ -265,6 +265,11 @@ public class MainActivity extends SDLActivity
                 conf.put("windowTitle", title);
             }
             JSONArray preload = new JSONArray();
+            // Ropeaway: text files read the way Windows reads them (CRLF line ends turned into LF), first, so a game
+            // that reads its own script list (Reborn, Rejuvenation, Desolation) finds its scripts.
+            File windowsText = extractAsset("patches/windows_text.rb", "patch_windows_text.rb");
+            if (windowsText != null)
+                preload.put(windowsText.getAbsolutePath());
             // Real fullscreen: hides status and navigation bars (immersive)
             conf.put("fullscreen", true);
             // Mobile GPU drivers often need these to draw tilemaps/text right
