@@ -87,6 +87,8 @@ internal val trCompanionInfo: Map<String, Tr> = mapOf(
     // GUIDE: EVOLUTIONS
     "YOUR PARTY" to Tr(ja = "てもち", fr = "VOTRE ÉQUIPE", de = "DEIN TEAM", it = "LA TUA SQUADRA", es = "TU EQUIPO", br = "SUA EQUIPE", pt = "A SUA EQUIPE", ko = "지닌 포켓몬"),
     "SPECIAL EVOLUTIONS" to Tr(ja = "とくべつな しんか", fr = "ÉVOLUTIONS SPÉCIALES", de = "SPEZIAL-ENTWICKLUNGEN", it = "EVOLUZIONI SPECIALI", es = "EVOLUCIONES ESPECIALES", br = "EVOLUÇÕES ESPECIAIS", pt = "EVOLUÇÕES ESPECIAIS", ko = "특별한 진화"),
+    "TMs AND HMs" to Tr(ja = "わざマシンと ひでんマシン", fr = "CT ET CS", de = "TMs UND VMs", it = "MT E MN", es = "MT Y MO", br = "MTs E MOs", pt = "MTs E MOs", ko = "기술머신과 비전머신"),
+    "EVOLUTION ITEMS" to Tr(ja = "しんかの どうぐ", fr = "OBJETS D'ÉVOLUTION", de = "ENTWICKLUNGS-ITEMS", it = "STRUMENTI EVOLUTIVI", es = "OBJETOS EVOLUTIVOS", br = "ITENS DE EVOLUÇÃO", pt = "ITENS DE EVOLUÇÃO", ko = "진화 도구"),
     "Doesn't evolve." to Tr(ja = "しんか しない。", fr = "N'évolue pas.", de = "Entwickelt sich nicht.", it = "Non si evolve.", es = "No evoluciona.", br = "Não evolui.", pt = "Não evolui.", ko = "진화하지 않아요."),
     // GUIDE: the generated WHERE IS (ROM hacks)
     "HMs" to Tr(ja = "ひでんマシン", fr = "CS", de = "VMs", it = "MN", es = "MO", br = "MOs", pt = "MOs", ko = "비전머신"),

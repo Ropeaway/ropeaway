@@ -585,8 +585,11 @@ change to any of the places listed under "Where it's decided" updates its rows h
 41. Sacred Gold / Storm Silver 1.05: the desktop host tells them apart (`companion.cpp`'s ds_sacred_cart) and
     reads their names, types and moves from the cart (`map_art.cpp`'s ds_read_sacred); HeartGold's reader and RAM
     otherwise. The Android app tells them apart too (`SacredGold.kt`, the same layout check) and reads their types,
-    moves, move kinds and wild rates from the cart (`NdsArt.readSacredGold`); it shows no GUIDE for them yet. Their GUIDE is read from the cart too (`sacred_guide`: the map headers in the unpacked ARM9, the wild sets,
-    trainers, item balls and hidden items); none of the in-game features above is mapped for them.
+    moves, move kinds and wild rates from the cart (`NdsArt.readSacredGold`). Their GUIDE is read from the cart too
+    (`sacred_guide`: the map headers in the unpacked ARM9, the wild sets, trainers, item balls and hidden items), on
+    Android by `CartGuide.kt`'s `HgCartGuide` with the cart's evolutions (`/a/0/3/4`). Storm Silver's wild sets come
+    from `/a/1/3/6` (SoulSilver's, as the game does) on both, Sacred Gold's from `/a/0/3/7`. None of the in-game
+    features above is mapped for them.
 42. Blaze Black 2 / Volt White 2 Redux 1.4.1: only the desktop host tells them apart (`companion.cpp`'s ds_redux_cart:
     overlay 167's table entry) and reads their names, types, moves and 18 x 18 chart (overlay 167, BLZ-unpacked) from the
     cart (`map_art.cpp`'s ds_read_redux); Black 2's reader and RAM otherwise. Their GUIDE is read from the cart too

@@ -47,6 +47,8 @@ import com.pokedaisy.app.companion.data.englishMapSecName
 import com.pokedaisy.app.companion.data.Have
 import com.pokedaisy.app.companion.data.AreaThing
 import com.pokedaisy.app.companion.data.AreaKind
+import com.pokedaisy.app.companion.data.EvoLink
+import com.pokedaisy.app.companion.data.EvoReq
 import com.pokedaisy.app.companion.data.Evolution
 import com.pokedaisy.app.companion.data.EvolutionSource
 import com.pokedaisy.app.companion.data.GameGuide
@@ -99,7 +101,8 @@ class GuideSource(val text: GameGuide?, val evolutions: PokedexTables?, val live
 @Composable
 fun rememberGuide(game: GameKind?, dex: PokedexState?, live: GuideTables?): GuideSource? {
     val tables = dex?.tables?.takeIf { it.evolutions != 0L }
-    return remember(game, tables, live) {
+    // A DS hack's guide from its cart lands after the game starts (NdsArt's background read): built again then.
+    return remember(game, tables, live, com.pokedaisy.app.companion.data.runningCartGuide()) {
         val id = guideId(game, live)
         val text = gameGuide(id)
         if (text == null && tables == null && live == null) null else GuideSource(text, tables, live, id)
@@ -251,7 +254,14 @@ fun GuideScreen(source: GuideSource, ui: GuideUiState, snapshot: SnapshotView, m
         if (source.text?.pages.orEmpty().none { it.title == WHERE_IS }) source.id?.let { id ->
             generatedWhereIs(id, { activeMapSecData[it]?.name?.uppercase() ?: tr("AREA {0}", it) }) { areaDone(it, snapshot, ctx, dex) }?.let(::add)
         }
-        table?.let { add(evolutionsPage(it, snapshot.party, dex)) }
+        table?.let { t -> add(evolutionsPage(t.indices.associateWith { t[it] }, snapshot.party, dex, ::evolutionKind, ::evolutionText) { it.isPlainLevel() }) }
+        // A DS hack's, read from its cart (Gen 4's methods, worded as the DEX words them).
+        if (table == null) source.text?.evolutions?.let { links ->
+            val bySpecies = links.groupBy { it.from }
+            val last = maxOf(links.maxOfOrNull { maxOf(it.from, it.to) } ?: 0, 493)
+            add(evolutionsPage((1..last).associateWith { bySpecies[it].orEmpty() }, snapshot.party, dex, ::cartEvolutionKind,
+                { "${evolutionHow(it.reqs)} → ${speciesName(it.to)}" }) { l -> l.reqs.size == 1 && l.reqs[0] is EvoReq.Level })
+        }
     }
     val page = pages.firstOrNull { it.title == ui.page } ?: pages.firstOrNull()
     LaunchedEffect(page?.title) { ui.list.scrollToItem(0) }
@@ -682,24 +692,38 @@ private fun teamCheckSection(team: List<TrainerMon>, party: List<MonView>): Guid
  * levelling. The hint is only the kind (LEVEL UP, USE AN ITEM, TRADE…); the
  * answer names what it becomes.
  */
-private fun evolutionsPage(table: List<List<Evolution>>, party: List<MonView>, dex: PokedexState?): GuidePage {
-    fun entryFor(species: Int, evos: List<Evolution>): GuideEntry {
-        val how = if (evos.isEmpty()) tr("Doesn't evolve.") else evos.joinToString("\n") { evolutionText(it) }
+/** The spoiler-free half of a cart's evolution ([cartEvolutionKind]): how, in the words [evolutionKind] uses. */
+private fun cartEvolutionKind(l: EvoLink): String = when {
+    l.reqs.any { it == EvoReq.Trade || it is EvoReq.TradeFor } -> tr("TRADE")
+    l.reqs.any { it is EvoReq.UseItem } -> tr("USE AN ITEM")
+    l.reqs.any { it == EvoReq.Friendship } -> tr("FRIENDSHIP")
+    l.reqs.all { it is EvoReq.Level || it == EvoReq.LevelUp } -> tr("LEVEL UP")
+    else -> tr("SPECIAL")
+}
+
+/** EVOLUTIONS: [table] is each species' evolutions; [kind] the hint (how), [text] the answer's line (how and into what),
+ * [plain] those that need no explaining (left out of SPECIAL EVOLUTIONS). */
+private fun <E> evolutionsPage(
+    table: Map<Int, List<E>>, party: List<MonView>, dex: PokedexState?,
+    kind: (E) -> String, text: (E) -> String, plain: (E) -> Boolean,
+): GuidePage {
+    fun entryFor(species: Int, evos: List<E>): GuideEntry {
+        val how = if (evos.isEmpty()) tr("Doesn't evolve.") else evos.joinToString("\n") { text(it) }
         // SPOILERS on HIDE: a Pokémon the game hasn't shown is ???, named with the answer.
         val hidden = com.pokedaisy.app.companion.Spoilers.hiding && !com.pokedaisy.app.companion.Spoilers.seen(species, dex)
         return GuideEntry(
             title = if (hidden) "???" else speciesName(species),
             answer = if (hidden) speciesName(species) + "\n" + how else how,
-            hint = evos.takeIf { it.isNotEmpty() }?.map { evolutionKind(it) }?.distinct()?.joinToString(" / "),
+            hint = evos.takeIf { it.isNotEmpty() }?.map { kind(it) }?.distinct()?.joinToString(" / "),
         )
     }
-    val partySpecies = party.filter { !it.isEgg && it.species in table.indices }.map { it.species }.distinct()
-    val special = table.indices.filter { s -> table[s].any { !it.isPlainLevel() } }
+    val partySpecies = party.filter { !it.isEgg && it.species in table }.map { it.species }.distinct()
+    val special = table.keys.sorted().filter { s -> table.getValue(s).any { !plain(it) } }
     return GuidePage(
         EVOLUTIONS,
         listOfNotNull(
-            partySpecies.takeIf { it.isNotEmpty() }?.let { list -> GuideSection(tk("YOUR PARTY"), list.map { entryFor(it, table[it]) }) },
-            GuideSection(tk("SPECIAL EVOLUTIONS"), special.map { entryFor(it, table[it]) }),
+            partySpecies.takeIf { it.isNotEmpty() }?.let { list -> GuideSection(tk("YOUR PARTY"), list.map { entryFor(it, table.getValue(it)) }) },
+            GuideSection(tk("SPECIAL EVOLUTIONS"), special.map { entryFor(it, table.getValue(it)) }),
         ),
     )
 }

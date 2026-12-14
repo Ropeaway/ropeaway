@@ -90,6 +90,9 @@ class Gen4World(
     /** NEXT BOSS's trainer id for boss [key] (the generator's: ROARK, WILL, ...). */
     fun trainer(key: String): Int = bosses.second[key] ?: error("no boss $key")
 
+    /** Whether boss [key] has a team here (a hack's cart may lack one: [CartGuide]). */
+    fun has(key: String): Boolean = key in bosses.second
+
     override fun encounters(group: Int, num: Int, progress: SaveProgress?): MapEncounters {
         val set = wild.maps[num]?.let { wild.sets[it] } ?: return MapEncounters(emptyList(), emptyList(), emptyList(), emptyList(), emptyList(), emptyList())
         val time = timeOfDay(progress)
