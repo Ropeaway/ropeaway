@@ -400,6 +400,25 @@ HACKS = [
                 SAVE_BLOCK1_PTR=0x0300454C, CAMERA_OFFSET=0x03000E20, OBJECT_EVENTS=0x02038020, SPRITES=0x020206B0,
                 COORD_OFFSET=0x02021BBC, COORD_OFFSET_Y=0x02021BBE, SPRITE_ORDER=0x020217F4, GMAIN=0x03002BE0,
                 CONTROLS_LOCKED=0x03000F2C)),
+    # The 2026-12-14 round's expansion builds: find_wide_addrs.py's dumps (gMapHeader and gSaveBlock1Ptr from each
+    # NativeConfig, gMapGroups the one run of its shape the pools name), on Modern Emerald's and Petalburg's saves and
+    # new games for the rest (none has a save here). Checked headless: every map frame exact but a door's opening frames
+    # (Petalburg, Mu Magma), the player's own face in Wishes (the middle is the game's own picture there) and a corner
+    # tile in Investigations; Modern Emerald's and Mu Magma's wild battles too. No far-off objects or field lock yet.
+    dict(name="Modern Emerald", sha1="ab3bc012598d73dce965450df79893aeff97c834", family="EX", save="modern_emerald",
+         a=dict(VMAP=0x030024F4, MAP_HEADER=0x0200C22C, MAP_GROUPS=0x08CDEC28, SAVE_BLOCK1_PTR=0x030036F0, CAMERA_OFFSET=0x03002484, OBJECT_EVENTS=0x0200682C, SPRITES=0x0203D86C, COORD_OFFSET=0x0203EDF8, COORD_OFFSET_Y=0x0203EDFA, SPRITE_ORDER=0x0203EA30, GMAIN=0x03001574)),
+    dict(name="Petalburg Dynasty", sha1="648c88a4fd099e6bcb4fcca79b06878b7fb28d06", family="EX", save="petalburg",
+         a=dict(VMAP=0x03002844, MAP_HEADER=0x02001BBC, MAP_GROUPS=0x08F184B8, SAVE_BLOCK1_PTR=0x03005508, CAMERA_OFFSET=0x030012DC, PAN_OFF=12, OBJECT_EVENTS=0x020016A8, SPRITES=0x0203A6AC, COORD_OFFSET=0x0203A226, COORD_OFFSET_Y=0x0203A228, SPRITE_ORDER=0x0203A1E4, GMAIN=0x03006A04)),
+    dict(name="Dreamstone Mysteries", sha1="20e91aecb3243eea7cd610659846f37062f5d709", family="EX", save="dreamstone",
+         a=dict(VMAP=0x03003D60, MAP_HEADER=0x02001D4C, MAP_GROUPS=0x09186E6C, SAVE_BLOCK1_PTR=0x030069E8, CAMERA_OFFSET=0x030011D4, OBJECT_EVENTS=0x0200183C, SPRITES=0x02035CAC, COORD_OFFSET=0x02035826, COORD_OFFSET_Y=0x02035828, SPRITE_ORDER=0x020357E4, GMAIN=0x0300373C)),
+    dict(name="Mu Magma", sha1="8d864746d3769b1f16308ada6294903184841de5", family="EX", save="mu_magma",
+         a=dict(VMAP=0x0300244C, MAP_HEADER=0x0200A648, MAP_GROUPS=0x08BD5C6C, SAVE_BLOCK1_PTR=0x030051BC, CAMERA_OFFSET=0x030023F8, OBJECT_EVENTS=0x0200A680, SPRITES=0x02039C7C, COORD_OFFSET=0x0203B188, COORD_OFFSET_Y=0x0203B18A, SPRITE_ORDER=0x0203ADC0, GMAIN=0x030014B4)),
+    dict(name="Wishes of Tomorrow", sha1="60182b934d2e8eb3eef226a9bbc25e5df6becd4f", family="EX", save="wishes",
+         a=dict(VMAP=0x03002568, MAP_HEADER=0x02001AE8, MAP_GROUPS=0x08F90738, SAVE_BLOCK1_PTR=0x0300522C, CAMERA_OFFSET=0x030012DC, PAN_OFF=12, OBJECT_EVENTS=0x020015D4, SPRITES=0x020358C4, COORD_OFFSET=0x020353FA, COORD_OFFSET_Y=0x020353FC, SPRITE_ORDER=0x020353B8, GMAIN=0x03006728, ELEVATION_PRIO=0x08473EFC)),
+    dict(name="Investigations: Turnabout at Sea", sha1="01392ba25e1d1fe1acd24dcdb0b45cd6313697c3", family="EX", save="investigations",
+         a=dict(VMAP=0x03002A20, MAP_HEADER=0x02001D24, MAP_GROUPS=0x08F120B4, SAVE_BLOCK1_PTR=0x03003B8C, CAMERA_OFFSET=0x030014B0, PAN_OFF=12, OBJECT_EVENTS=0x02001810, SPRITES=0x02036364, COORD_OFFSET=0x02035EE0, COORD_OFFSET_Y=0x02035EE2, SPRITE_ORDER=0x02035EA0, GMAIN=0x03005088, METATILE_SIZE=24)),
+    dict(name="Crestfall 2.1.0", sha1="75f4ba9cc8c1a8afd3dceaaa0b20c2984fec7e18", family="EX", save="crestfall",
+         a=dict(VMAP=0x03003A98, MAP_HEADER=0x020207B4, MAP_GROUPS=0x090204AC, SAVE_BLOCK1_PTR=0x03002444, CAMERA_OFFSET=0x03000D38, OBJECT_EVENTS=0x02000DD0, SPRITES=0x0201E5C4, COORD_OFFSET=0x02020788, COORD_OFFSET_Y=0x0202078A, SPRITE_ORDER=0x02038320, GMAIN=0x030024CC)),
     # pokeemerald-expansion builds: scripts/find_wide_addrs.py's dumps (gMapHeader, gSaveBlock1Ptr and gMapGroups from
     # the app's NativeConfig / GuideTables), ScriptContext_SetupScript from their battle fixtures' READMEs.
     dict(name="Lazarus v2.0", sha1="7dcdc7e280bc4631487e13dd37e6e0cea04adea6", family="EX", save="lazarus_srm",
