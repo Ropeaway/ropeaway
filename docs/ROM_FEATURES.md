@@ -914,7 +914,7 @@ The 3DS games the desktop can build into native code (`linux/native3ds.c`) and w
 means the bridge (`linux/native3ds/bridge`) runs it in the 3DS loop, with its layouts, strip, wings, hotkeys and
 states; the others open in Zakuro's own window. `native3ds_inside_title` decides; a game moves over once checked.
 
-| Game | Native code | Inside the window |
-| ---- | :---------: | :---------------: |
-| X | ✅ | ✅ |
-| Y, Omega Ruby, Alpha Sapphire, Sun, Moon, Ultra Sun, Ultra Moon | ✅ | — (Zakuro's window) |
+| Game | Native code | Inside the window | Companion (PARTY, BAG, wings) |
+| ---- | :---------: | :---------------: | :---------------------------: |
+| X | ✅ | ✅ | ✅ (checked against Azahar on the same save) |
+| Y, Omega Ruby, Alpha Sapphire, Sun, Moon, Ultra Sun, Ultra Moon | ✅ | — (Zakuro's window) | — |
