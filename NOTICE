@@ -105,7 +105,9 @@ The app shows every license below in full under Settings > LICENSES.
   licenses/native3ds-crates.txt; Symphonia's crates are MPL-2.0, source on
   crates.io). Zig (https://ziglang.org, MIT) is not bundled: when a computer has no
   C compiler, the host downloads it once, with the player's OK, checked against a
-  pinned SHA-256, for the build.
+  pinned SHA-256, for the build. An Android APK built with -Ppokedaisy.native3ds=true
+  carries the same bridge, built for arm64 (libropeaway_native3ds.so), and these
+  licenses on its LICENSES page.
 - FullDex (https://github.com/mamesj/fulldex), Copyright (C) mamesj, GNU GPL 3.0:
   linux/n3ds/n3ds_usum.h ports the battle-screen reader, button outlines and
   one-screen layout of its Ultra Sun / Ultra Moon add-on

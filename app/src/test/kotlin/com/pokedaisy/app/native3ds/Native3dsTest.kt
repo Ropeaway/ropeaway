@@ -29,10 +29,10 @@ class Native3dsTest {
 
     private fun handOff(ours: ByteArray?, theirs: ByteArray?): Native3ds.HandOff {
         val root = tmp.newFolder()
-        val o = File(root, "saves/Pokemon - X.sav").apply { parentFile.mkdirs() }
+        val o = File(root, "saves/Pokemon - X.sav").apply { parentFile!!.mkdirs() }
         val t = Native3ds.zakuroSave(Native3ds.dataDir(root), Native3ds.TITLE_X)
         ours?.let { o.writeBytes(it) }
-        theirs?.let { t.parentFile.mkdirs(); t.writeBytes(it) }
+        theirs?.let { t.parentFile!!.mkdirs(); t.writeBytes(it) }
         return Native3ds.HandOff(o, t, Native3ds.backupsDir(root), "Pokemon - X")
     }
 
@@ -105,7 +105,7 @@ class Native3dsTest {
         val h = handOff(null, null)
         assertEquals(Native3ds.In.NONE, Native3ds.handIn(h))
         assertFalse(h.ours.exists())
-        h.theirs.parentFile.mkdirs()
+        h.theirs.parentFile!!.mkdirs()
         h.theirs.writeBytes(save(5))
         assertEquals(Native3ds.Out.COPIED, Native3ds.handBack(h))
         assertArrayEquals(save(5), h.ours.readBytes())
