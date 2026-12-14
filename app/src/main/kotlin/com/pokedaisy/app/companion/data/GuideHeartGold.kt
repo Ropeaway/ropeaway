@@ -198,5 +198,31 @@ internal fun sacredGoldGuide(c: CartGuide): GameGuide {   // HeartFelt Gold's to
     )
 }
 
+/** Origin HeartGold's bosses on its cart: HeartGold's keys and ids, but RED at his own ([OriginHeartGold.RED_TRAINER]). */
+internal val originBossKeys: List<Pair<String, Int>> by lazy {
+    hgBossKeys.map { (key, id) -> key to if (key == "RED") OriginHeartGold.RED_TRAINER else id }
+}
+
+/**
+ * Origin HeartGold's guide, from the player's cart ([CartGuide]), as the desktop's: HERE's wild Pokémon and items, NEXT
+ * BOSS's teams (HeartGold's bosses, RED's defeat flag following his id; in the order of their aces' levels, since the hack
+ * sends you to Kanto first), WHERE IS (its TMs run past TM92: [isOriginMachine]) and EVOLUTIONS.
+ */
+internal fun originGuide(c: CartGuide): GameGuide {
+    val world = Gen4World(c.wild, c.bosses, heartGold = true)
+    val ace = c.bosses.associate { row ->
+        val f = row.split('|')
+        f[1].toInt() to (f[2].split(';').mapNotNull { it.substringBefore(' ').toIntOrNull() }.maxOrNull() ?: 0)
+    }
+    val anySave = SaveProgress(ByteArray(0), ByteArray(0))   // a Gen 4 boss's trainer doesn't depend on the save
+    return GameGuide(
+        verified = false,
+        bosses = if (originBossKeys.all { world.has(it.first) }) hgBosses(world).sortedBy { ace[it.trainer(anySave)] ?: 0 } else emptyList(),
+        world = world,
+        pages = listOfNotNull(cartWhereIs(c, ::isOriginMachine) { GEN4_HEARTGOLD_US.placeName(it) }),
+        evolutions = c.evolutions,
+    )
+}
+
 internal val GUIDE_HEARTGOLD = GameGuide(verified = false, bosses = hgBosses(HEARTGOLD_WORLD), world = HEARTGOLD_WORLD, pages = hgPages(soulSilver = false))
 internal val GUIDE_SOULSILVER = GameGuide(verified = false, bosses = hgBosses(SOULSILVER_WORLD), world = SOULSILVER_WORLD, pages = hgPages(soulSilver = true))

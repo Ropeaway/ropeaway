@@ -18,8 +18,8 @@ the fork's README.
   games and the ROM hacks the companion knows.
 - **The DS hacks' guide**: the `GUIDE` of Sacred Gold, Storm Silver, the two
   Redux builds and Moon Black 2 (`HERE`, `NEXT BOSS`, `EVOLUTIONS` and
-  `WHERE IS`), and HeartFelt Gold's (`HERE`, `NEXT BOSS` and `EVOLUTIONS`),
-  read from your cart.
+  `WHERE IS`), HeartFelt Gold's (`HERE`, `NEXT BOSS` and `EVOLUTIONS`) and
+  Origin HeartGold's (all four), read from your cart.
 - **The companion's tabs**: `HOME` (with `HOME TAB`), `PARTY`, `BAG`, `MAP`, `GUIDE`, the Pokedex,
   `BATTLE` (with `INFO`, `SUGGESTIONS`, `ONE-TAP MOVES`, `FOE IVS`' `STATS`, `BATTLE INFO`, `BATTLE VIEW` and `BATTLE FOCUS`), the `TRAINER CARD`,
   `BOXES`, `STATES` and `SETTINGS`, with `TAB BAR` and `MORE`. A GBA game's

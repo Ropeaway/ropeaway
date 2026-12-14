@@ -309,7 +309,7 @@ not checked on Android yet. The rows whose names come from your cart are read fr
 | Blaze Black 2 / Volt White 2 Redux | 1.4.1 (+ Classic, EVless) | ✅ FULL: names, types, moves, Fairy's chart and GUIDE from the cart | ✅ names, types, moves, Fairy's chart and GUIDE from the cart | Not yet |
 | Moon Black 2 | the build in circulation | ✅ FULL: names, types, moves, evolutions and GUIDE from the cart | ✅ names, types, moves and GUIDE from the cart | Not yet |
 | Boundless Black 2 | 1.0, 1.0.8 | ◐ PARTLY: party and bag with its own names, types and places; no DEX, MAP or GUIDE | ◐ party and bag with its own names, types, moves and places; no DEX, MAP or GUIDE | Not yet |
-| Origin HeartGold | 4.0.3 English 1.0.0 | ✅ FULL: GUIDE from the cart | ◐ | Run on copy |
+| Origin HeartGold | 4.0.3 English 1.0.0 | ✅ FULL: GUIDE from the cart | ◐ GUIDE from the cart | Run on copy |
 | HeartFelt Gold | hg-engine release | ◐ PARTLY: GUIDE has HERE, NEXT BOSS and EVOLUTIONS | ◐ party, bag, names, types, moves from the save and cart; GUIDE has HERE, NEXT BOSS and EVOLUTIONS; no DEX | Run on copy |
 | Renegade Platinum | 1.2.0, 1.3.0 (+ Classic) | ✅ FULL: GUIDE from the cart | ◐ | Run on copy |
 
@@ -582,6 +582,9 @@ Every change, one line each (a pull request that changes what the fork adds upda
 - **GUIDE for HeartFelt Gold on Android**, read from the cart as on the desktop: `HERE` with its own wild creatures by
   time of day, `NEXT BOSS` with its own teams and `EVOLUTIONS` with its own evolutions. Like the desktop, it lists no
   items yet.
+- **GUIDE for Origin HeartGold on Android**, read from the cart as on the desktop: `HERE` with its own wild creatures by
+  time of day and the items on each map, `NEXT BOSS` with its own teams in the order of their levels (Kanto's leaders
+  first), `EVOLUTIONS` and `WHERE IS`.
 
 - **More of PokeDaisy's games on the desktop**: Emerald with MWisBest's RTC + RNG fix, Amethyst 1.4.3 as its download
   serves it now, the German Heart and Soul, Quetzal and SoulGold, Team Rocket Dragonsden 3.1, Petalburg Dynasty 1.11.1,
@@ -911,7 +914,7 @@ Every change, one line each (a pull request that changes what the fork adds upda
 - **Renegade Platinum on the desktop host**: its own names, species types, moves, Fairy type, type chart, TMs and icon
   palettes come from the cart, so `PARTY`, `BATTLE` and `DEX` show the hack's data; its `GUIDE` tab is hidden (as on
   Android), and so is Origin HeartGold's.
-- **Origin HeartGold's `GUIDE` on the desktop host** (beyond Android, which has none for it): `HERE` lists the wild
+- **Origin HeartGold's `GUIDE` on the desktop host** (and on Android since the DS hacks' guide came over): `HERE` lists the wild
   creatures where you stand by time of day, read from the cart's own map headers and encounter tables, and the `DEX`
   page's where-to-find uses them too. `NEXT BOSS` shows the next gym leader or League member with the hack's own team,
   read from the cart's trainer data, in the order of their levels (Kanto's leaders first).

@@ -42,6 +42,7 @@ data class CartItem(val map: Int, val item: Int, val flag: Int, val qty: Int, va
 
 /** The running hack's [CartGuide], if it has one read: the GUIDE tab is rebuilt when it lands. */
 fun runningCartGuide(): CartGuide? = when {
+    originHeartGold && activeGame == GameKind.HEARTGOLD -> OriginHeartGold.data?.guide
     sacredGold -> SacredGold.data?.guide
     heartfeltGold && activeGame == GameKind.HEARTGOLD -> HeartfeltGold.data?.guide
     gen5Hack && activeGame.isGen5 -> Gen5Hack.data?.guide
@@ -60,6 +61,9 @@ internal fun isGen4Machine(item: Int): Boolean = item in 328..427
 /** Black 2's TM01 .. TM92 and HM01 .. HM06 (items 328 .. 425), and TM93 .. TM95 (618 .. 620). */
 internal fun isGen5Machine(item: Int): Boolean = item in 328..425 || item in 618..620
 
+/** Origin HeartGold's TM01 .. TM92 and HM01 .. HM08 (328 .. 427), and its TM93 on ([OriginHeartGold.TM93_ITEM], 38). */
+internal fun isOriginMachine(item: Int): Boolean = isGen4Machine(item) || item in OriginHeartGold.TM93_ITEM until OriginHeartGold.TM93_ITEM + 38
+
 /**
  * WHERE IS on a hack read from its cart (the desktop's cart_where_rows): where each TM and HM ([isMachine]), and each item
  * an evolution needs (used or held), lies in the field: its item balls and hidden items, by the place of their map
@@ -68,7 +72,7 @@ internal fun isGen5Machine(item: Int): Boolean = item in 328..425 || item in 618
  */
 internal fun cartWhereIs(c: CartGuide, isMachine: (Int) -> Boolean, placeName: (Int) -> String?): GuidePage? {
     val evolutionItems = c.evolutions.flatMap { l ->
-        l.reqs.mapNotNull { r -> (r as? EvoReq.UseItem)?.item ?: (r as? EvoReq.Hold)?.item }
+        l.reqs.mapNotNull { r -> (r as? EvoReq.UseItem)?.item ?: (r as? EvoReq.Hold)?.item ?: (r as? EvoReq.BagCount)?.item }
     }.toSet()
     fun place(map: Int) = placeName(map)?.uppercase()?.takeIf { it.isNotBlank() } ?: tr("AREA {0}", map)
     fun entry(item: Int, spots: List<CartItem>): GuideEntry {
@@ -282,6 +286,42 @@ internal object HgCartGuide {
 
     private fun matches(code: ByteArray, at: Int, vararg want: Int): Boolean =
         at >= 0 && at + want.size <= code.size && want.indices.all { u8(code, at + it) == want[it] }
+
+    /** Origin HeartGold's other item balls (the desktop's field_items with ownScripts): an object with the item ball's
+     * sprite whose script n (1 on) is the map's own script n (its script file the u16 at +6 of its map header, [scripts])
+     * that plays the item sound, locks everyone and sets 0x8004 to the item (u16 at +10) and 0x8005 to the count (+16). */
+    fun ownScriptItems(headers: ByteArray, events: List<ByteArray>, scripts: (Int) -> ByteArray?): List<CartItem> {
+        val out = ArrayList<CartItem>()
+        for (map in 0 until MAP_HEADERS) {
+            val ev = events.getOrNull(u16(headers, map * HEADER_SIZE + 16)) ?: continue
+            if (ev.size < 8) continue
+            val bgs = u32i(ev, 0)
+            val objCountAt = 4 + bgs * 20
+            if (bgs < 0 || objCountAt + 4 > ev.size) continue
+            val own = scripts(u16(headers, map * HEADER_SIZE + 6)) ?: continue
+            val local = scriptStarts(own)
+            for (i in 0 until u32i(ev, objCountAt)) {
+                val ob = objCountAt + 4 + i * 32
+                if (ob + 12 > ev.size) break
+                if (u16(ev, ob + 2) != ITEM_BALL_SPRITE) continue
+                val at = local.getOrNull(u16(ev, ob + 10) - 1) ?: continue
+                if (matches(own, at, 0x49, 0, 0xDC, 0x05, 0x60, 0, SETVAR, 0, 0x04, 0x80) && matches(own, at + 12, SETVAR, 0, 0x05, 0x80))
+                    out += CartItem(map, u16(own, at + 10), u16(ev, ob + 8), u16(own, at + 16), hidden = false)
+            }
+        }
+        return out
+    }
+
+    /** Origin HeartGold's teams: 28 bytes a mon when the party is that size (level at 6, species at 8, held item at 10,
+     * four moves at 12), else retail's format ([team]). */
+    internal fun originTeam(t: ByteArray, p: ByteArray): List<String> {
+        val count = u8(t, 3)
+        if (count == 0 || p.size != count * 28) return team(t, p)
+        return (0 until minOf(count, 6)).map { i ->
+            val at = i * 28
+            "${u16(p, at + 6)} ${u16(p, at + 8) and 0x7FF} ${u16(p, at + 10)} ${(0 until 4).map { u16(p, at + 12 + it * 2) }.filter { it != 0 }.joinToString(",")}"
+        }
+    }
 
     /** Each species' evolutions from the evolution archive's members ([evolution]: species id to its record, up to [per]
      * 6-byte { u16 method, u16 param, u16 target } entries), to targets up to [lastSpecies], in Gen 4's methods. */

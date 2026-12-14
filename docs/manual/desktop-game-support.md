@@ -97,7 +97,7 @@ By tab:
 | Mystery Dungeon: Explorers of Sky (DS) | USA (C2SE rev 0) | works | works | no | no | works | no | Its own tabs: `TEAM`, `DUNGEON`, `ITEMS` and `JOBS` (see [Mystery Dungeon games](mystery-dungeon.md)); no faces yet |
 | Mystery Dungeon: Explorers of Time / Darkness (DS) | USA and Europe (YFTE, YFYE, YFTP, YFYP rev 0) | works | works | no | no | works | no | `TEAM`, `DUNGEON` and `ITEMS`; `JOBS` stays empty, and no faces yet |
 | HeartFelt Gold (DS) | hg-engine release (IPKE rev 0, its ARM9 0x111EF8 bytes) | works | works | works | works | works | partly | Its guide has `HERE`, `NEXT BOSS` and `EVOLUTIONS`, read from its cart (Android reads its party, bag, tables and guide, without `DEX`); the hack is still being made, so a newer build may read wrongly |
-| Origin HeartGold (DS) | 4.0.3 English 1.0.0 (IPKJ rev 0) | works | works | partly | works | works | works | None. Its guide has `HERE` (with its items), `NEXT BOSS`, `EVOLUTIONS` and `WHERE IS`, read from its cart (no guide on Android) |
+| Origin HeartGold (DS) | 4.0.3 English 1.0.0 (IPKJ rev 0) | works | works | partly | works | works | works | None. Its guide has `HERE` (with its items), `NEXT BOSS`, `EVOLUTIONS` and `WHERE IS`, read from its cart, on Android too |
 | Renegade Platinum (DS) | 1.2.0, 1.3.0 and 1.3.0 Classic (CPUE rev 1) | works | works | works | works | works | works | None. Its guide has `HERE` (with its items), `NEXT BOSS`, `EVOLUTIONS` and `WHERE IS`, read from its cart (no guide on Android) |
 | Unbound | 2.1.1.1; SHA-1 b4776b82 | works | works | partly | works | works | works | None |
 | Unbound | 2.1.1.1 French, Italian (patch v7) and Spanish (v1.25, No ZA); SHA-1 0ce2a880, 8114e0f8, e7573638 | works | works | partly | works | works | works | None |
@@ -222,8 +222,7 @@ Fan games have no `MAP` (their maps are the game's own pictures), so they stay
   Black, White, Black 2 and White 2 (USA / Europe). Renegade Platinum reads
   its own types, moves and type chart from its cart. Origin HeartGold has
   `PARTY`, `BAG`, `MAP`, `DEX` and `BATTLE` from its own cart and its own
-  battle engine, and a `GUIDE` read from its cart, which the app doesn't
-  have.
+  battle engine, and a `GUIDE` read from its cart, as the app has.
   The other languages get the same companion, on each cart's own
   addresses. Sacred Gold, Storm Silver and the two Black 2 / White 2 Redux
   builds read their own names, types, moves and `GUIDE` from the cart. Boundless

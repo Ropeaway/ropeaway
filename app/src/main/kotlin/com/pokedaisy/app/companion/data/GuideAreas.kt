@@ -108,6 +108,8 @@ private fun rawAreas(guide: GuideId): List<String> = when (guide) {
     GuideId.PLATINUM -> PT_AREAS_RAW
     GuideId.HEARTGOLD, GuideId.SOULSILVER -> HG_AREAS_RAW
     GuideId.DIAMOND, GuideId.PEARL -> DP_AREAS_RAW
+    // Origin HeartGold's are its CartGuide's ([allAreaThings]), as below.
+    GuideId.ORIGIN_HEARTGOLD -> emptyList()
     // Black's and White's item balls (scripts/gen_gen5_guide.py), keyed by the zone's place.
     GuideId.BLACK -> BLACK_AREAS_RAW
     GuideId.WHITE -> WHITE_AREAS_RAW
@@ -157,6 +159,7 @@ fun areaThings(guide: GuideId?, mapsec: Int): List<AreaThing> =
 /** Every area of [guide]'s game: region map section -> what's in it. On a randomized game ([runningRandomized]) the
  * randomizer's items, trades and gift Pokémon ([randomizedAreas]). */
 fun allAreaThings(guide: GuideId): Map<Int, List<AreaThing>> {
+    if (guide == GuideId.ORIGIN_HEARTGOLD) return runningCartGuide()?.areas.orEmpty()
     // A hack read from its cart: the item balls and hidden items its CartGuide found, by place.
     if (guide == GuideId.SACRED_GOLD || guide == GuideId.BLACK2_HACK || guide == GuideId.HEARTFELT_GOLD)
         return runningCartGuide()?.areas.orEmpty()
