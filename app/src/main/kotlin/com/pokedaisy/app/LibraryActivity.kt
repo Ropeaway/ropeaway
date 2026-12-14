@@ -2064,8 +2064,8 @@ class LibraryActivity : ComponentActivity() {
      * — never the UI thread (network I/O), never inside a Compose recomposition
      * (the ROM's SHA1 / MD5 are whole-file reads). */
     private fun generateAutoCoverBlocking(rom: File, ss: CoverArtSync.ScreenScraperPass = CoverArtSync.ScreenScraperPass.of(prefs)): Boolean =
-        CoverArtSync.fetchOne(rom, coverFile(rom), prefs, ss = ss, mediaRoot = GameMedia.root(this), label = romLabel(rom)) ==
-            CoverArtSync.Status.FETCHED
+        CoverArtSync.fetchOne(rom, coverFile(rom), prefs, ss = ss, mediaRoot = GameMedia.root(this), label = romLabel(rom)) in
+            setOf(CoverArtSync.Status.FETCHED, CoverArtSync.Status.REPLACED)
 
     /** Fire-and-forget wrapper for a single ROM — used right after import or
      * a manual Reset Cover, both triggered from the UI thread. */
@@ -3028,6 +3028,8 @@ class LibraryActivity : ComponentActivity() {
             apiKey = prefs.steamGridDbApiKey.orEmpty()
             raKey = prefs.raWebApiKey.orEmpty()
             keySaved = prefs.steamGridDbApiKey != null || prefs.raWebApiKey != null
+            savedApiKey = apiKey
+            savedRaKey = raKey
             ssLogin = ScreenScraperLogin.of(prefs)
         }
         secondScreen.dismiss()
@@ -3056,12 +3058,7 @@ class LibraryActivity : ComponentActivity() {
             onChooseSaves = { chooseFolder(s, SetupState.Step.SAVES) },
             onUseSaves = { beside, path -> useSavesFolder(beside, path) },
             onOpenPage = { url -> runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) } },
-            onSaveKey = {
-                prefs.steamGridDbApiKey = s.apiKey
-                prefs.raWebApiKey = s.raKey
-                s.keySaved = prefs.steamGridDbApiKey != null || prefs.raWebApiKey != null
-                if (s.keySaved) s.covers.start(this@LibraryActivity, prefs, replace = false)
-            },
+            onSaveKey = { saveCoverKeys(s) },
             onBack = { setupBack(s) },
             onScreenScraperSignIn = { s.ssLogin.signIn(prefs, { r -> runOnUiThread { r() } }) { startMediaSync(s.covers) } },
             onScreenScraperSignOut = { s.ssLogin.signOut(prefs) },
@@ -3077,6 +3074,8 @@ class LibraryActivity : ComponentActivity() {
                 val steps = s.steps
                 // PICK A LOOK: the look shown picked is put on as setup moves on (the rest of setup wears it).
                 if (s.step == SetupState.Step.LOOK) pickLook(s, s.look)
+                // COVER ART: a key typed but not saved is saved on the way out, never left behind.
+                if (s.step == SetupState.Step.COVERS && s.keysChanged) saveCoverKeys(s)
                 if (s.step == steps.last()) finishSetup() else enterStep(s, steps[s.index + 1])
             },
             onPickLook = { id -> pickLook(s, id) },
@@ -3086,6 +3085,18 @@ class LibraryActivity : ComponentActivity() {
         )
         UpdateDialog(updates, m, small)
         }
+    }
+
+    /** COVER ART's SAVE (and NEXT with a key not saved yet): the keys stored, then a cover pass when one is set. */
+    private fun saveCoverKeys(s: SetupState) {
+        prefs.steamGridDbApiKey = s.apiKey
+        prefs.raWebApiKey = s.raKey
+        s.savedApiKey = prefs.steamGridDbApiKey.orEmpty()
+        s.savedRaKey = prefs.raWebApiKey.orEmpty()
+        s.apiKey = s.savedApiKey
+        s.raKey = s.savedRaKey
+        s.keySaved = prefs.steamGridDbApiKey != null || prefs.raWebApiKey != null
+        if (s.keySaved) s.covers.start(this@LibraryActivity, prefs, replace = false)
     }
 
     /** BACK: the previous step; on the first, leaves setup as if skipped - back to

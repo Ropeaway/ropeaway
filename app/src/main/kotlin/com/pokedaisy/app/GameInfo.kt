@@ -87,6 +87,7 @@ class GameInfo(
                     !coverFile(context, rom).isFile -> tr("None")
                     prefs.romCoverSource(rom) == CoverArtSync.Source.SCREENSCRAPER.name -> tr("From ScreenScraper")
                     prefs.romCoverSource(rom) == CoverArtSync.Source.RETROACHIEVEMENTS.name -> tr("From RetroAchievements")
+                    prefs.romCoverSource(rom) == CoverArtSync.Source.FOLDER.name -> tr("From your boxart folder")
                     else -> tr("From SteamGridDB")
                 })
             }

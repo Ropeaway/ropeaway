@@ -66,14 +66,16 @@ This page shows which of your device's buttons presses each GBA button. Check A 
 
 ### Step 5: cover art
 
-The library looks much better with box art. Covers come from two free services, and each needs a key you get from your own free account:
+The library looks much better with box art. Covers come from two free services, and each needs a key you get from your own free account. Each one has its own card, saying what it's for and whether its key is saved:
 
-- **RetroAchievements** box art: tap `OPEN RetroAchievements`, copy your **Web API key** from the page that opens (it's on your RetroAchievements settings page) and paste it in the box beside the button.
-- **SteamGridDB** icons, for games RetroAchievements has no art for: tap `OPEN SteamGridDB`, copy your API key and paste it in the box beside that button.
+- **RetroAchievements**: real box art for the original games. Tap `Get a free key`, copy your **Web API key** from the page that opens (Settings, then Authentication), come back and tap `Paste` (or paste it into the `RetroAchievements key` box).
+- **SteamGridDB**: art for ROM hacks and games RetroAchievements has none for. Tap `Get a free key`, make an API key (Preferences, then API), copy it and `Paste` it the same way.
 
-One key is enough. Tap `SAVE` and Ropeaway fetches covers for your games (`FETCHING…`). Skip it now and add a key any time in Settings > `COVER ART`.
+Keys show as dots; `Show` lets you check one. A card says `Saved` once its key is stored, `Not saved` while a new one waits, and `Check key` when what you pasted doesn't look like a key. One key is enough. Tap `Save keys` and Ropeaway fetches covers for your games; `Next` saves a key you typed too, so it's never lost. Skip it now and add a key any time in Settings > `COVER ART`.
 
-![Setup's last step: COVER ART (OPTIONAL), with a key box for RetroAchievements and one for SteamGridDB](shots/setup-covers.png "Step 5: add cover art keys")
+Box art you keep yourself in a `boxart` folder beside your games (the picture named the same as the game file, as on Windows) is used too, before any SteamGridDB icon.
+
+![Setup's last step, Cover art: a card for RetroAchievements and one for SteamGridDB, each with its key box, Paste, Show and Get a free key](shots/setup-covers.png "Step 5: add cover art keys")
 
 ### Run setup again
 
