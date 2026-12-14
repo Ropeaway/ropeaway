@@ -30,6 +30,8 @@ object NdsArt {
     /** Renegade Platinum ([RenegadePlatinum]): Platinum's archives with its own icons (in its own palettes), item icons,
      * DEX pages and pictures, kept apart from a retail Platinum's. */
     const val RENEGADE_ICONS = "nds/renegade/pokemon"
+    /** HeartFelt Gold ([HeartfeltGold]): its party icons by species id (1..1534, 494 the egg's), in its own palettes. */
+    const val HEARTFELT_ICONS = "nds/heartfelt/pokemon"
     const val RENEGADE_ITEMS = "nds/renegade/items"
     const val RENEGADE_DEX = "nds/renegade/dex.tsv"
     const val RENEGADE_FRONT = "nds/renegade/front"
@@ -119,6 +121,9 @@ object NdsArt {
         names = null
         OriginHeartGold.data = null
         RenegadePlatinum.data = null
+        SacredGold.data = null
+        Gen5Hack.data = null
+        HeartfeltGold.data = null
         Thread({
             // The names first (a few text banks): the companion's first samples use them.
             runCatching { names = readNames(rom) }.onFailure { android.util.Log.w("pokedaisy", "NdsArt: names failed", it) }
@@ -126,6 +131,12 @@ object NdsArt {
                 .onFailure { android.util.Log.w("pokedaisy", "NdsArt: Origin HeartGold's tables failed", it) }
             runCatching { RenegadePlatinum.data = if (RenegadePlatinum.matches(rom)) readRenegade(rom) else null }
                 .onFailure { android.util.Log.w("pokedaisy", "NdsArt: Renegade Platinum's tables failed", it) }
+            runCatching { SacredGold.data = if (SacredGold.matches(rom)) readSacredGold(rom) else null }
+                .onFailure { android.util.Log.w("pokedaisy", "NdsArt: Sacred Gold's tables failed", it) }
+            runCatching { HeartfeltGold.data = if (HeartfeltGold.matches(rom)) readHeartfelt(rom) else null }
+                .onFailure { android.util.Log.w("pokedaisy", "NdsArt: HeartFelt Gold's tables failed", it) }
+            runCatching { Gen5Hack.data = readGen5Hack(rom) }
+                .onFailure { android.util.Log.w("pokedaisy", "NdsArt: a Black / White hack's tables failed", it) }
             names?.let { n ->
                 if (activeGame.isDsGame) {
                     romLanguage = n.language
@@ -164,10 +175,12 @@ object NdsArt {
         val black2 = code == "IREO" && rev == 0 || portIs(code, rev, GameKind.BLACK2) || white2
         val origin = OriginHeartGold.matches { off, len -> f.read(off, len) }
         val renegade = platinum && RenegadePlatinum.matches { off, len -> f.read(off, len) }
+        val heartfelt = heartGold && HeartfeltGold.matches { off, len -> if (off + len > f.length()) null else f.read(off, len) }
         if (!platinum && !heartGold && !black && !black2 && !origin) return false
         val marker = File(dir, when {
             origin -> "nds/originhg-built"
             renegade -> "nds/renegade-built"
+            heartfelt -> "nds/heartfelt-built"
             white2 -> "nds/white2-built"
             black2 -> "nds/black2-built"
             white -> "nds/white-built"
@@ -194,12 +207,16 @@ object NdsArt {
         }
         val iconPath = if (platinum) "/poketool/icongra/pl_poke_icon.narc" else "/a/0/2/0"
         // Renegade Platinum's icons take palettes of their own (its ARM9's table, [RenegadePlatinum.ICON_PALETTES_OFFSET]).
+        // HeartFelt Gold's: a byte per species id in /a/0/2/8 member 9 (hg-engine's GetMonIconPalette reads it).
         val iconPalettes = if (renegade) f.read(RenegadePlatinum.ICON_PALETTES_OFFSET, RenegadePlatinum.ICON_PALETTES_SIZE)
+            else if (heartfelt) file(f, header, HeartfeltGold.ICON_PALETTE_FILE)?.let { Narc(it).member(HeartfeltGold.ICON_PALETTE_MEMBER) }
+                ?: iconPalettesHeartGold
             else if (platinum) iconPalettesPlatinum else iconPalettesHeartGold
-        val iconDir = if (renegade) RENEGADE_ICONS else if (platinum) PLATINUM_ICONS else HEARTGOLD_ICONS
+        val iconDir = if (renegade) RENEGADE_ICONS else if (heartfelt) HEARTFELT_ICONS else if (platinum) PLATINUM_ICONS else HEARTGOLD_ICONS
         val narc = Narc(file(f, header, iconPath) ?: return false)
         val palettes = palettes(narc.member(0))
-        for (species in 1..EGG) {
+        val lastIcon = if (heartfelt) minOf(HeartfeltGold.LAST_SPECIES, narc.size - 8) else EGG
+        for (species in 1..lastIcon) {
             val pal = palettes.getOrNull(iconPalettes.getOrNull(species)?.toInt() ?: 0) ?: continue
             val icon = icon(narc.member(7 + species), pal) ?: continue
             write(dir, "$iconDir/$species.png", icon.png())
@@ -220,7 +237,8 @@ object NdsArt {
             file(f, header, "/a/1/4/4")?.let { pokegear(Narc(it), dir) }
             file(f, header, "/a/0/1/5")?.let { bagPockets(Narc(it), dir) }
             val soulSilver = code.startsWith("IPG")
-            dex(f, header, dir, when (code[3]) {
+            // HeartFelt Gold's DEX archives grew past retail's format: no DEX pages from them yet.
+            if (!heartfelt) dex(f, header, dir, when (code[3]) {
                 'K' -> if (soulSilver) DEX_SOULSILVER_KO else DEX_HEARTGOLD_KO
                 'J' -> if (soulSilver) DEX_SOULSILVER_JA else DEX_HEARTGOLD_JA
                 else -> if (soulSilver) DEX_SOULSILVER else DEX_HEARTGOLD
@@ -443,6 +461,172 @@ object NdsArt {
             if (e != null && e.size >= 0xD0) rates += listOf(map, u32(e, 0).toInt(), u32(e, 0xCC).toInt())
         }
         RenegadePlatinum.Data(types, moves, categories, chart, machines, iconPalettes, rates.toIntArray())
+    }
+
+    /**
+     * Sacred Gold / Storm Silver's tables from their cart ([SacredGold.Data]): each species' types (HeartGold's 44-byte
+     * personal records, types at 6 and 7), each move's category, power and type (`/a/0/1/1`, 16 bytes a move: 2, 3, 4)
+     * under the cart's move names, and each map's walking and surfing rates (the map headers in the unpacked ARM9, their
+     * encounter bank into the game's encounter archive: the rates its first two bytes). Ported from PokeDaisy 1.7.1.
+     */
+    fun readSacredGold(rom: File): SacredGold.Data? = RandomAccessFile(rom, "r").use { f ->
+        val header = f.read(0, 0x200)
+        val personal = Narc(file(f, header, "/a/0/0/2") ?: return null)
+        val types = HashMap<Int, SpeciesTypes>()
+        for (id in 1 until personal.size) {
+            val p = personal.member(id) ?: continue
+            if (p.size >= 8) types[id] = SpeciesTypes(u8(p, 6), u8(p, 7))
+        }
+        val moveNames = runCatching { readNames(rom) }.getOrNull()?.moves.orEmpty()
+        val moveRecords = Narc(file(f, header, "/a/0/1/1") ?: return null)
+        val moves = HashMap<Int, MoveInfo>()
+        val categories = HashMap<Int, Int>()
+        for (id in 1 until moveRecords.size) {
+            val m = moveRecords.member(id) ?: continue
+            if (m.size < 5) continue
+            val name = moveNames.getOrNull(id)?.takeIf { it.isNotBlank() && !it.startsWith("MOVE_") }
+                ?: moveDataPlatinum[id]?.name ?: continue
+            moves[id] = MoveInfo(name, u8(m, 4), u8(m, 3))
+            categories[id] = u8(m, 2)
+        }
+        val rates = ArrayList<Int>()
+        val soulSilver = String(header, 0x0C, 4, Charsets.US_ASCII) == SacredGold.CODE_STORM_SILVER
+        val encounters = file(f, header, if (soulSilver) SacredGold.ENCOUNTERS_SS else SacredGold.ENCOUNTERS_HG)?.let { Narc(it) }
+        val headers = Gen5Lz.arm9(f, header)?.bytes?.let { b ->
+            val o = SacredGold.MAP_HEADERS_ARM9
+            if (o + SacredGold.MAP_HEADER_COUNT * 24 <= b.size) b.copyOfRange(o, o + SacredGold.MAP_HEADER_COUNT * 24) else null
+        }
+        if (headers != null && encounters != null) for (map in 0 until SacredGold.MAP_HEADER_COUNT) {
+            val bank = u8(headers, map * 24)
+            val e = if (bank == 0xFF) null else encounters.member(bank)
+            if (e != null && e.size >= 2) rates += listOf(map, u8(e, 0), u8(e, 1))
+        }
+        SacredGold.Data(types, moves, categories, rates.toIntArray())
+    }
+
+    /**
+     * HeartFelt Gold's tables from its cart ([HeartfeltGold.Data]): each species' types to [HeartfeltGold.LAST_SPECIES]
+     * (`/a/0/0/2`, types at 6 and 7, Fairy 9), each move's category, power and type (`/a/0/1/1`: 2, 3, 4) under the cart's
+     * names, its chart (overlay 130's { attacker, defender, x10 } triples, found by their start: [HeartfeltGold.CHART_START];
+     * 0xFE before the foresight pair, 0xFF at the end) and each map's walking and surfing rates. The desktop's
+     * ds_read_heartfelt reads the same.
+     */
+    fun readHeartfelt(rom: File): HeartfeltGold.Data? = RandomAccessFile(rom, "r").use { f ->
+        val header = f.read(0, 0x200)
+        val personal = Narc(file(f, header, "/a/0/0/2") ?: return null)
+        val types = HashMap<Int, SpeciesTypes>()
+        for (id in 1..minOf(HeartfeltGold.LAST_SPECIES, personal.size - 1)) {
+            val p = personal.member(id) ?: continue
+            if (p.size >= 8) types[id] = SpeciesTypes(u8(p, 6), u8(p, 7))
+        }
+        val moveNames = runCatching { readNames(rom) }.getOrNull()?.moves.orEmpty()
+        val moveRecords = Narc(file(f, header, "/a/0/1/1") ?: return null)
+        val moves = HashMap<Int, MoveInfo>()
+        val categories = HashMap<Int, Int>()
+        for (id in 1 until moveRecords.size) {
+            val m = moveRecords.member(id) ?: continue
+            if (m.size < 5) continue
+            val name = moveNames.getOrNull(id)?.takeIf { it.isNotBlank() && !it.startsWith("MOVE_") }
+                ?: moveDataPlatinum[id]?.name ?: continue
+            moves[id] = MoveInfo(name, u8(m, 4), u8(m, 3))
+            categories[id] = u8(m, 2)
+        }
+        val chart = HashMap<Int, Int>()
+        val ov = overlay(f, header, HeartfeltGold.CHART_OVERLAY) ?: return null
+        val start = HeartfeltGold.CHART_START
+        var at = (0..ov.size - start.size).firstOrNull { i -> start.indices.all { ov[i + it] == start[it] } } ?: return null
+        while (at + 3 <= ov.size && u8(ov, at) != 0xFF) {
+            val atk = u8(ov, at)
+            val def = u8(ov, at + 1)
+            val pct = u8(ov, at + 2) * 10
+            if (atk != 0xFE && pct != 100) chart[atk * 100 + def] = pct
+            at += 3
+        }
+        val rates = ArrayList<Int>()
+        val encounters = file(f, header, "/a/0/3/7")?.let { Narc(it) }
+        if (HeartfeltGold.MAP_HEADERS_OFFSET + HeartfeltGold.MAP_HEADER_COUNT * 24 <= f.length() && encounters != null) {
+            val headers = f.read(HeartfeltGold.MAP_HEADERS_OFFSET, HeartfeltGold.MAP_HEADER_COUNT * 24)
+            for (map in 0 until HeartfeltGold.MAP_HEADER_COUNT) {
+                val bank = u8(headers, map * 24)
+                val e = if (bank == 0xFF) null else encounters.member(bank)
+                if (e != null && e.size >= 2) rates += listOf(map, u8(e, 0), u8(e, 1))
+            }
+        }
+        HeartfeltGold.Data(types, moves, categories, chart, rates.toIntArray())
+    }
+
+    /**
+     * A Black / White or Black 2 / White 2 hack's tables from its cart ([Gen5Hack.Data]; null for any other cart): the
+     * species' types (`/a/0/1/6`, types at 6 and 7) to 649, the moves' types, powers and categories (`/a/0/2/1`: type 0,
+     * category 2, power 3) under the cart's names, the Redux builds' chart (overlay 167's first 18 x 18 bytes) and each
+     * zone's wild rates by season (`/a/0/1/2` member 0, 48 bytes a zone, the wild set at +0x14; Black 2's sets in
+     * `/a/1/2/7`, masked 0x1FFF, Black's in `/a/1/2/6`, 0xFFFF none: one 0xE8-byte block, or four for the seasons).
+     * Gen 5's type ids become the app's ([gen5Type]). From PokeDaisy 1.7.1's readRedux / hackTables.
+     */
+    fun readGen5Hack(rom: File): Gen5Hack.Data? = RandomAccessFile(rom, "r").use { f ->
+        val kind = Gen5Hack.kindOf { off, len -> if (off + len > f.length()) null else f.read(off, len) } ?: return null
+        val header = f.read(0, 0x200)
+        val sequel = kind != Gen5Hack.Kind.UNOVA
+        val chartBytes = if (kind == Gen5Hack.Kind.REDUX) {
+            val n = Gen5Hack.CHART_TYPES
+            overlay(f, header, 167)?.takeIf { it.size >= n * n } ?: return null
+        } else null
+        val personal = Narc(file(f, header, "/a/0/1/6") ?: return null)
+        val types = HashMap<Int, SpeciesTypes>()
+        for (id in 1..649) {
+            val p = personal.member(id) ?: continue
+            if (p.size >= 8) types[id] = SpeciesTypes(gen5Type(u8(p, 6)), gen5Type(u8(p, 7)))
+        }
+        val moveNames = runCatching { readNames(rom) }.getOrNull()?.moves.orEmpty()
+        val moveRecords = Narc(file(f, header, "/a/0/2/1") ?: return null)
+        val moves = HashMap<Int, MoveInfo>()
+        val categories = HashMap<Int, Int>()
+        for (id in 1 until moveRecords.size) {
+            val m = moveRecords.member(id) ?: continue
+            if (m.size < 4) continue
+            val name = moveNames.getOrNull(id)?.takeIf { it.isNotBlank() } ?: moveDataBlack[id]?.name ?: continue
+            moves[id] = MoveInfo(name, gen5Type(u8(m, 0)), u8(m, 3))
+            // Gen 5 keeps 0 status, 1 physical, 2 special; the app's (Gen 4's) order is physical, special, status.
+            categories[id] = when (u8(m, 2)) { 1 -> 0; 2 -> 1; else -> 2 }
+        }
+        val chart = chartBytes?.let { c ->
+            val n = Gen5Hack.CHART_TYPES
+            val out = HashMap<Int, Int>()
+            for (atk in 0 until n) for (def in 0 until n) {
+                val pct = u8(c, atk * n + def) * 25
+                if (pct != 100) out[gen5Type(atk) * 100 + gen5Type(def)] = pct
+            }
+            out
+        }
+        val zones = file(f, header, "/a/0/1/2")?.let { Narc(it).member(0) } ?: ByteArray(0)
+        val encounters = file(f, header, if (sequel) "/a/1/2/7" else "/a/1/2/6")?.let { Narc(it) }
+        val mask = if (sequel) 0x1FFF else 0xFFFF
+        val seasons = List(4) { ArrayList<Int>() }
+        for (zone in 0 until zones.size / 48) {
+            val set = u16(zones, zone * 48 + 0x14) and mask
+            if (set == mask) continue
+            val e = encounters?.member(set) ?: continue
+            if (e.size < 0xE8) continue
+            for (season in 0 until 4) {
+                val b = if (e.size >= 0xE8 * 4) season * 0xE8 else 0
+                fun r(i: Int) = u8(e, b + i)
+                seasons[season] += listOf(zone, r(0) or (r(1) shl 8) or (r(2) shl 16) or (r(3) shl 24), r(4) or (r(5) shl 8) or (r(6) shl 16))
+            }
+        }
+        Gen5Hack.Data(kind, types, moves, categories, chart, seasons.map { it.toIntArray() })
+    }
+
+    /** ARM9 overlay [id] as the game loads it: the overlay table (header 0x50, 32 bytes an entry) gives its file (+0x18)
+     * and whether it's packed (+0x1F bit 0: [Gen5Lz.blz]). */
+    private fun overlay(f: RandomAccessFile, header: ByteArray, id: Int): ByteArray? {
+        if (u32(header, 0x54) < (id + 1) * 32L) return null
+        val entry = f.read(u32(header, 0x50) + id * 32L, 32)
+        val fat = f.read(u32(header, 0x48) + u32(entry, 0x18) * 8, 8)
+        val start = u32(fat, 0)
+        val end = u32(fat, 4)
+        if (end <= start || end > f.length() || end - start > 4L shl 20) return null
+        val d = f.read(start, (end - start).toInt())
+        return if (u8(entry, 0x1F) and 1 != 0) Gen5Lz.blz(d) else d
     }
 
     /**

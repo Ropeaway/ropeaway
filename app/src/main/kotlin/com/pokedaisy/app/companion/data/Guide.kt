@@ -237,12 +237,14 @@ fun guideId(game: GameKind?, live: GuideTables?): GuideId? = if (guideOff) null 
     // Renegade Platinum runs as PLATINUM, but its wild Pokémon and trainers are its own: no guide.
     GameKind.PLATINUM -> if (renegadePlatinum) null else GuideId.PLATINUM
     // Origin HeartGold runs as HEARTGOLD, but its world isn't HeartGold's (its own wild Pokémon, trainers, story): no guide.
-    GameKind.HEARTGOLD -> if (originHeartGold) null else GuideId.HEARTGOLD
-    GameKind.SOULSILVER -> GuideId.SOULSILVER
-    GameKind.BLACK -> GuideId.BLACK
-    GameKind.WHITE -> GuideId.WHITE
-    GameKind.BLACK2 -> GuideId.BLACK2
-    GameKind.WHITE2 -> GuideId.WHITE2
+    // Sacred Gold / Storm Silver too: Drayano's wild Pokémon and trainers.
+    GameKind.HEARTGOLD -> if (originHeartGold || sacredGold || heartfeltGold) null else GuideId.HEARTGOLD
+    GameKind.SOULSILVER -> if (sacredGold) null else GuideId.SOULSILVER
+    // The Black / White hacks (Gen5Hack) run as the retail game, but their wild Pokémon and trainers are their own: no guide.
+    GameKind.BLACK -> if (gen5Hack) null else GuideId.BLACK
+    GameKind.WHITE -> if (gen5Hack) null else GuideId.WHITE
+    GameKind.BLACK2 -> if (gen5Hack) null else GuideId.BLACK2
+    GameKind.WHITE2 -> if (gen5Hack) null else GuideId.WHITE2
     else -> null
 }
 

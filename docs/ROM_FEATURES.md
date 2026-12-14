@@ -42,9 +42,9 @@ change to any of the places listed under "Where it's decided" updates its rows h
 | Ruby / Sapphire | USA rev 1 and 2 | ✅ | ✅ | ✅ | — | ✅ | ✅ | — | ◐ ⁵ | ✅ | ✅ | ✅ | ✅ ¹⁵ | ✅ ¹⁸ | ✅ ¹⁹ | — | ✅ |
 | Ruby / Sapphire | USA rev 0, ES / DE / FR / IT | ✅ | ✅ | ✅ | — | ✅ | ✅ | — | ◐ ⁵ | ✅ | ✅ | ✅ | ✅ ¹⁵ | ✅ ¹⁸ | ✅ ¹⁹ | — | ✅ |
 | Ruby / Sapphire | JP | ✅ | ✅ | ✅ | — | ✅ | ✅ | — | ◐ ⁵ | ✅ | ✅ | ✅ | ✅ ¹⁵ | ✅ ¹⁸ | ✅ ¹⁹ | — | ✅ |
-| Sacred Gold / Storm Silver (DS, desktop host) ⁴¹ | 1.05, 1.05 Classic | — | — | — | — | — | — | — | — | — | — | — | — | n/a | — | — | — |
-| Blaze Black 2 / Volt White 2 Redux (DS, desktop host) ⁴² | 1.4.1 (+ Classic, EVless) | — | — | — | — | — | — | — | — | — | — | — | — | n/a | — | — | — |
-| Moon Black 2 (DS, desktop host) ⁴⁶ | the build in circulation | — | — | — | — | — | — | — | — | — | — | — | — | n/a | — | — | — |
+| Sacred Gold / Storm Silver (DS) ⁴¹ | 1.05, 1.05 Classic | — | — | — | — | — | — | — | — | — | — | — | — | n/a | — | — | — |
+| Blaze Black 2 / Volt White 2 Redux (DS) ⁴² | 1.4.1 (+ Classic, EVless) | — | — | — | — | — | — | — | — | — | — | — | — | n/a | — | — | — |
+| Moon Black 2 (DS) ⁴⁶ | the build in circulation | — | — | — | — | — | — | — | — | — | — | — | — | n/a | — | — | — |
 | Boundless Black 2 (DS, desktop host) ⁴³ | 1.0, 1.0.8 | — | — | — | — | — | — | — | — | — | — | — | — | n/a | — | — | — |
 | Diamond / Pearl (DS, desktop host) ⁴⁰ | USA rev 5 | — | — | — | — | — | — | — | — | — | — | — | — | n/a | — | — | — |
 | Mystery Dungeon: Red Rescue Team (desktop host) | USA, Europe | — | n/a | n/a | n/a | n/a | n/a | — | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a |
@@ -71,7 +71,7 @@ change to any of the places listed under "Where it's decided" updates its rows h
 | White 2 (DS) | USA/Europe | ✅ ¹⁴ | ✅ ²⁷ | — | — | — | ✅ ¹⁴ | — | ✅ ¹⁴ | ◐ ¹⁴ | ✅ ¹⁴ | ✅ ¹⁴ | ✅ ¹⁶ | n/a | — | — | — |
 | White 2 (DS) | France, Germany, Spain, Italy, Korea; Japan rev 1 ³¹ | ✅ ¹⁴ | ✅ ²⁷ | — | — | — | ✅ ¹⁴ | — | ✅ ¹⁴ | ◐ ¹⁴ | ✅ ¹⁴ | ✅ ¹⁴ | ✅ ¹⁶ | n/a | — | — | — |
 | Origin HeartGold (DS) | 4.0.3 English 1.0.0 | ✅ ¹⁴ | — ²⁹ | — | — | — | ✅ ²⁹ | — | ✅ ²⁹ | ✅ ¹⁴ | ✅ ²⁹ | ✅ ²⁹ | — | n/a | — | — | — |
-| HeartFelt Gold (DS, desktop host) ⁴⁵ | hg-engine release | ✅ ⁴⁵ | — | — | — | — | — | — | ✅ ⁴⁵ | — | — | — | — | n/a | — | — | — |
+| HeartFelt Gold (DS) ⁴⁵ | hg-engine release | ✅ ⁴⁵ | — | — | — | — | — | — | ✅ ⁴⁵ | — | — | — | — | n/a | — | — | — |
 | Renegade Platinum (DS) | 1.3.0, 1.3.0 Classic, 1.2.0 | ✅ ³² | ✅ ³² | — | — | — | ✅ ³² | — | ✅ ³² | ◐ ³² | ◐ ³² | ✅ ³² | — | n/a | — | — | — |
 | Amethyst | 1.3.0, 1.4.1 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | — | ✅ | ✅ | ✅ | ✅ | — | — | ✅ ¹⁹ | — ³³ | ✅ ³³ |
 | Amethyst | 1.4.3 ³⁴ | — | — | — | — | — | — | — | — | — | — | — | — | — | ✅ ¹⁹ | — | — |
@@ -576,29 +576,35 @@ change to any of the places listed under "Where it's decided" updates its rows h
 40. Diamond / Pearl (USA rev 5): only the desktop host reads them (`companion.cpp`'s ds_set_diamond: PokeDaisy 1.7.0's
     GEN4_DIAMOND_US addresses on Platinum's reader; places from `linux/dsperate/diamond_places.h`). PARTY, BAG and the
     trainer's facts; none of the in-game features above.
-41. Sacred Gold / Storm Silver 1.05: only the desktop host tells them apart (`companion.cpp`'s ds_sacred_cart) and
+41. Sacred Gold / Storm Silver 1.05: the desktop host tells them apart (`companion.cpp`'s ds_sacred_cart) and
     reads their names, types and moves from the cart (`map_art.cpp`'s ds_read_sacred); HeartGold's reader and RAM
-    otherwise. Their GUIDE is read from the cart too (`sacred_guide`: the map headers in the unpacked ARM9, the wild sets,
+    otherwise. The Android app tells them apart too (`SacredGold.kt`, the same layout check) and reads their types,
+    moves, move kinds and wild rates from the cart (`NdsArt.readSacredGold`); it shows no GUIDE for them yet. Their GUIDE is read from the cart too (`sacred_guide`: the map headers in the unpacked ARM9, the wild sets,
     trainers, item balls and hidden items); none of the in-game features above is mapped for them.
 42. Blaze Black 2 / Volt White 2 Redux 1.4.1: only the desktop host tells them apart (`companion.cpp`'s ds_redux_cart:
     overlay 167's table entry) and reads their names, types, moves and 18 x 18 chart (overlay 167, BLZ-unpacked) from the
     cart (`map_art.cpp`'s ds_read_redux); Black 2's reader and RAM otherwise. Their GUIDE is read from the cart too
-    (`redux_guide`: zones, seasonal wild sets, trainers, item balls); no in-game features mapped.
+    (`redux_guide`: zones, seasonal wild sets, trainers, item balls); no in-game features mapped. The Android app tells
+    them apart too (`Gen5Hack.kt`) and reads their types, moves, move kinds, chart and seasonal wild rates from the cart
+    (`NdsArt.readGen5Hack`); no GUIDE there yet.
 43. Boundless Black 2 1.0 / 1.0.8: only the desktop host reads it (`companion.cpp`'s ds_boundless_build checks its ARM9's
     CRC32; `map_art.cpp`'s ds_read_boundless: names, types, moves, places and the chart from the unpacked ARM9). Black 2's
     reader and RAM with species to 1085; PARTY and BAG only, no field reads (its own code runs past retail's).
 44. Mystery Dungeon: Explorers of Sky (C2SE) and Time / Darkness (YFTE / YFYE / YFTP / YFYP), rev 0: only the desktop
     host reads them (`pd_pmd.c`'s pd_pmd_read_explorers, upstream's PmdExplorersLayout), with Red Rescue Team's tabs
     (TEAM, DUNGEON, ITEMS, JOBS) on the DS companion. Jobs on Sky only; no faces; none of the in-game features applies.
-45. HeartFelt Gold (IPKE rev 0 with its ARM9 grown to 0x111EF8 bytes, `companion.cpp`'s ds_heartfelt_cart): only the
+45. HeartFelt Gold (IPKE rev 0 with its ARM9 grown to 0x111EF8 bytes, `companion.cpp`'s ds_heartfelt_cart): the
     desktop host reads it, switched off in #139 and back on since. Its code is retail HeartGold's where the field read
     looks, so EXPAND, auto battles and the touch screen floating in run on HeartGold's field read; companion tables from
-    the cart (`ds_read_heartfelt`). No other in-game feature is mapped.
+    the cart (`ds_read_heartfelt`). No other in-game feature is mapped. Android (`HeartfeltGold.kt`, the same check)
+    reads its save on `GEN4_HEARTFELT_GOLD` (the bag's pockets grown, the place 0x1F0 bytes later, 1534 species) and
+    its tables from the cart (`NdsArt.readHeartfelt`); no DEX (its Pokédex grew) or GUIDE there.
 46. Moon Black 2 (IREO rev 0 on a repacked file system: a 0x73540-byte ARM9, the ARM7 at 0x7A200; `companion.cpp`'s
     ds_moon_black2_cart): only the desktop host tells it apart. It swaps 41 species, a few moves and items for its own,
     so its names, types, moves, evolutions and GUIDE are read from the cart the way the Redux builds' are
     (`ds_read_redux` without their chart: it keeps Gen 5's 17 types; its bosses sit at Black 2's trainer ids). Black 2's
-    reader and RAM otherwise; no in-game features mapped.
+    reader and RAM otherwise; no in-game features mapped. The Android app tells it apart by the same layout
+    (`Gen5Hack.kt`) and reads its types, moves and seasonal wild rates from the cart; no GUIDE there yet.
 
 ## What each column is
 

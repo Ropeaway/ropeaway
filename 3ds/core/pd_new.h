@@ -52,6 +52,7 @@ enum pd_new_feature {
     PD_NEW_FULLDEX,     // a game's OPTIONS > PLAYER: ROPEAWAY or FULLDEX (linux/fulldex.h)
     PD_NEW_DATA_PACKS,  // the desktop host's SETTINGS > APP > DATA PACKS (linux/datapack.h)
     PD_NEW_SAVE_IMPORT, // SETTINGS > LIBRARY > IMPORT SAVES and a game's OPTIONS > IMPORT SAVE (linux/save_import.h)
+    PD_NEW_TEAM_CHECK,  // GUIDE > NEXT BOSS's TEAM CHECK under the next boss's team (pd_team_check.h)
     PD_NEW_COUNT
 };
 

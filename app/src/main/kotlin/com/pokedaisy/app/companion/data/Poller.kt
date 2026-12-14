@@ -56,6 +56,12 @@ class TelemetrySampler {
     private var dsOrigin = false
     /** The DS cart is Renegade Platinum's ([RenegadePlatinum]: the retail Platinum header, its own tables). */
     private var dsRenegade = false
+    /** The DS cart is Sacred Gold / Storm Silver ([SacredGold]: the retail HeartGold / SoulSilver header, their own tables). */
+    private var dsSacredGold = false
+    /** The DS cart is a Black / White hack on the retail header ([Gen5Hack]: Redux, Moon Black 2, Blaze Black / Volt White). */
+    private var dsGen5Hack = false
+    /** The DS cart is HeartFelt Gold ([HeartfeltGold]: the US HeartGold's header, hg-engine's data and grown save). */
+    private var dsHeartfelt = false
     /** The DS cart's language letter before its text is read: its header's, but English for Origin HeartGold. */
     private val dsLanguage: Char? get() = if (dsOrigin) 'E' else dsGameCode.getOrNull(3)
     private var gen5Cfg: Gen5Config? = null
@@ -382,6 +388,9 @@ class TelemetrySampler {
             teamRocketV3 = base === NATIVE_TEAM_ROCKET_V3 || desktop?.key == "team_rocket_v3_1"
             originHeartGold = dsOrigin
             renegadePlatinum = dsRenegade
+            sacredGold = dsSacredGold
+            gen5Hack = dsGen5Hack
+            heartfeltGold = dsHeartfelt
             // A desktop hack run as its base game: its own names, or none over the base's (still a hack, not retail: no
             // retail-only code paths).
             val desktopText = desktop?.let { d -> desktopRomText ?: d.text?.invoke() ?: NO_HACK_TEXT }
@@ -798,6 +807,10 @@ class TelemetrySampler {
         val rev = runCatching { reader0x1E() }.getOrDefault(-1)
         dsOrigin = code == OriginHeartGold.CODE && OriginHeartGold.matches { off, len -> MgbaCore.pkReadBytes(0x08000000L + off, len) }
         dsRenegade = code == RenegadePlatinum.CODE && RenegadePlatinum.matches { off, len -> MgbaCore.pkReadBytes(0x08000000L + off, len) }
+        dsSacredGold = (code == SacredGold.CODE_SACRED_GOLD || code == SacredGold.CODE_STORM_SILVER) &&
+            SacredGold.matches { off, len -> MgbaCore.pkReadBytes(0x08000000L + off, len) }
+        dsHeartfelt = code == HeartfeltGold.CODE && HeartfeltGold.matches { off, len -> MgbaCore.pkReadBytes(0x08000000L + off, len) }
+        dsGen5Hack = Gen5Hack.kindOf { off, len -> MgbaCore.pkReadBytes(0x08000000L + off, len) } != null
         when {
             dsOrigin && NDS_SUPPORT -> { kind = GameKind.HEARTGOLD; gen4Cfg = GEN4_ORIGIN_HEARTGOLD }
             ndsSupported(code, rev) && DsPorts.of(code, rev) != null -> {
@@ -807,7 +820,7 @@ class TelemetrySampler {
                 gen5Cfg = DsPorts.gen5Config(port)
             }
             ndsSupported(code, rev) -> when (code) {
-                "IPKE" -> { kind = GameKind.HEARTGOLD; gen4Cfg = GEN4_HEARTGOLD_US }
+                "IPKE" -> { kind = GameKind.HEARTGOLD; gen4Cfg = if (dsHeartfelt) GEN4_HEARTFELT_GOLD else GEN4_HEARTGOLD_US }
                 "IPKD" -> { kind = GameKind.HEARTGOLD; gen4Cfg = GEN4_HEARTGOLD_DE }
                 "IPKF" -> { kind = GameKind.HEARTGOLD; gen4Cfg = GEN4_HEARTGOLD_FR }
                 "IPGD" -> { kind = GameKind.SOULSILVER; gen4Cfg = GEN4_SOULSILVER_DE }

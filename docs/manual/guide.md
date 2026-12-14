@@ -74,6 +74,16 @@ Each of their Pokémon is its own entry, with its level showing:
 
 When every boss is beaten, the page says `ALL DONE`.
 
+### TEAM CHECK
+
+Under the next boss's team, `TEAM CHECK` puts your party up against it. It goes by type and by the moves each side knows, nothing else: no stats, abilities or held items, so treat it as a pointer, not a promise.
+
+- `LEAD WITH` names the Pokémon of yours that does the most damage over the whole team. Tap it to see how many of the boss's Pokémon it hits super effectively.
+- `VS POKéMON 1`, `VS POKéMON 2` and so on follow the boss's team in order. The first tap shows `BEST`: which of yours hits that one hardest, and how hard (`2X`, `4X`). The second tap names the boss's Pokémon, the move to use, and `RISK`: which of yours it hits super effectively, and with what.
+- `NO ANSWER` in orange means nothing in your party hits that Pokémon super effectively. That's the one to plan for, or to train a counter before the fight.
+
+Eggs and fainted Pokémon sit out. A hack's own types and type chart count, so a changed chart changes the answers. With `SPOILERS` on `HIDE`, a boss Pokémon you haven't seen stays `???`. `TEAM CHECK` is on Windows and Linux; the Android app gets it next.
+
 ### LEVEL CAP
 
 `LEVEL CAP` (in the companion's SETTINGS, under GAMEPLAY, off at first) is for runs with a level rule. It takes the top level of the next boss you haven't beaten as your cap: the boss's section in NEXT BOSS ends with `LEVEL CAP` and that level, and in your party a Pokémon whose level is past it shows that level in orange. It only marks: your game is never changed. It follows NEXT BOSS, so games without that page, and the Game Boy games, have no cap. The Windows and Linux version has the same setting.

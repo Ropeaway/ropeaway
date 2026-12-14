@@ -123,7 +123,7 @@ Support is for the exact version listed (a ROM hack's build is told apart by its
 | Main series, 3DS (X to Ultra Moon) | ◐ party and bag (Linux untested) | ❌ |
 | Mystery Dungeon | ✅ Red Rescue Team, Explorers; ▶ the two 3DS games | ✅ Red Rescue Team; ▶ Explorers |
 | GBA ROM hacks (80 builds) | 31 ✅, 49 ◐ | 80 ✅ / ◐ |
-| DS ROM hacks (8) | 5 ✅, 3 ◐ | ◐ Renegade Platinum, Origin HeartGold; ▶ the rest |
+| DS ROM hacks (8) | 5 ✅, 3 ◐ | ◐ Renegade Platinum, Origin HeartGold, HeartFelt Gold, Sacred Gold / Storm Silver, the Redux builds, Moon Black 2, Blaze Black / Volt White; ▶ the rest |
 | RPG Maker fan games | ◐ 17 tested games; ▶ Phoenix Rising | Beta: they play, not checked game by game |
 | Switch | ❌ | ❌ |
 
@@ -304,13 +304,13 @@ not checked on Android yet. The rows whose names come from your cart are read fr
 
 | Game | Version | Windows / Linux | Android | Checked on desktop |
 | --- | --- | --- | :-: | --- |
-| Sacred Gold / Storm Silver | 1.05 (+ Sacred Gold Classic) | ✅ FULL: names, types, moves and GUIDE from the cart | ▶ play only | Not yet |
-| Blaze Black / Volt White | Drayano's releases (IRBO / IRAO rev 0) | ◐ PARTLY: types and moves from the cart; no GUIDE | ▶ play only | Run on copy |
-| Blaze Black 2 / Volt White 2 Redux | 1.4.1 (+ Classic, EVless) | ✅ FULL: names, types, moves, Fairy's chart and GUIDE from the cart | ▶ play only | Not yet |
-| Moon Black 2 | the build in circulation | ✅ FULL: names, types, moves, evolutions and GUIDE from the cart | ▶ play only | Not yet |
+| Sacred Gold / Storm Silver | 1.05 (+ Sacred Gold Classic) | ✅ FULL: names, types, moves and GUIDE from the cart | ◐ names, types, moves from the cart; no GUIDE | Not yet |
+| Blaze Black / Volt White | Drayano's releases (IRBO / IRAO rev 0) | ◐ PARTLY: types and moves from the cart; no GUIDE | ◐ types and moves from the cart; no GUIDE | Run on copy |
+| Blaze Black 2 / Volt White 2 Redux | 1.4.1 (+ Classic, EVless) | ✅ FULL: names, types, moves, Fairy's chart and GUIDE from the cart | ◐ names, types, moves and Fairy's chart from the cart; no GUIDE | Not yet |
+| Moon Black 2 | the build in circulation | ✅ FULL: names, types, moves, evolutions and GUIDE from the cart | ◐ names, types and moves from the cart; no GUIDE | Not yet |
 | Boundless Black 2 | 1.0, 1.0.8 | ◐ PARTLY: party and bag with its own names, types and places; no DEX, MAP or GUIDE | ▶ play only | Not yet |
 | Origin HeartGold | 4.0.3 English 1.0.0 | ✅ FULL: GUIDE from the cart | ◐ | Run on copy |
-| HeartFelt Gold | hg-engine release | ◐ PARTLY: GUIDE has HERE, NEXT BOSS and EVOLUTIONS | ▶ play only | Run on copy |
+| HeartFelt Gold | hg-engine release | ◐ PARTLY: GUIDE has HERE, NEXT BOSS and EVOLUTIONS | ◐ party, bag, names, types, moves from the save and cart; no DEX or GUIDE | Run on copy |
 | Renegade Platinum | 1.2.0, 1.3.0 (+ Classic) | ✅ FULL: GUIDE from the cart | ◐ | Run on copy |
 
 #### 3DS hacks (Windows and Linux)
@@ -803,6 +803,9 @@ Every change, one line each (a pull request that changes what the fork adds upda
   four targets in a 2 x 2 grid, the yes/no bars and a move's details, each cut out along its own outline.
 - **Low PP warning** on the desktop host: a move's PP turns orange at a quarter left (2 where the full PP isn't known)
   and red at 0, in the summary, the party's move list and the battle's moves.
+- **Team check** on the desktop host: GUIDE > NEXT BOSS has a TEAM CHECK section under the next boss's team: LEAD
+  WITH, and for each of the boss's creatures the party member that hits it hardest (BEST), the one it hits hardest
+  (RISK) and NO ANSWER in orange when nothing hits it super effectively, by type chart and moves only.
 - **Level cap** on the desktop host: SETTINGS > GAMEPLAY > LEVEL CAP takes the next unbeaten leader's top level as the
   cap, named under GUIDE > NEXT BOSS, and party levels past it show orange.
 - **Save state slots** on the desktop host (GBA and Game Boy): ten per game in the companion's STATES tab, each with a
@@ -1040,9 +1043,19 @@ Every change, one line each (a pull request that changes what the fork adds upda
   its own, a European multi-language cart (Mystery Dungeon: Explorers) in `LANGUAGE`'s (`linux/dsperate/ds_language.h`).
 - **Sacred Gold and Storm Silver on the desktop**: Drayano's 1.05 builds are told apart from HeartGold and SoulSilver by
   their cart's layout and read their names, types and moves from the cart, as PokeDaisy 1.7.0 does. No `GUIDE`: their
-  wild creatures and trainers are their own.
+  wild creatures and trainers are their own. The Android app does the same (PokeDaisy 1.7.1's SacredGold.kt): their types,
+  moves, move kinds and wild encounter rates from the cart, their titles on the game list, and no retail `GUIDE`.
 - **Blaze Black 2 and Volt White 2 Redux on the desktop**: told apart from Black 2 and White 2 by their cart, they read
   their names, types, moves and type chart (Fairy included) from the cart, as PokeDaisy 1.7.0 does. No `GUIDE`.
+- **The Black / White hacks on Android**: Blaze Black 2 / Volt White 2 Redux, Moon Black 2 and Blaze Black / Volt White
+  are told apart from the retail games by their carts (`Gen5Hack.kt`, the desktop's checks) and read their types, moves,
+  move kinds and each season's wild encounter rates from the cart, the Redux builds their Fairy type chart too
+  (PokeDaisy 1.7.1's Black2Redux.kt). Retail's `GUIDE` is hidden for them.
+- **HeartFelt Gold on Android**: told apart from HeartGold by its grown ARM9 (the desktop's check), it reads its save on
+  its own layout (the bigger bag moves everything after it), so the party shows creatures past 493 and the bag every
+  pocket, and its types, moves, move kinds, Fairy type chart, party icons and wild encounter rates come from the cart
+  (PokeDaisy 1.7.1's HeartfeltGold.kt). Its Pokédex grew, so `DEX` stays off; retail's `GUIDE` is hidden. It used to
+  read as plain HeartGold.
 - **Moon Black 2 on the desktop**: told apart from Black 2 by its cart's layout, it reads its own names (the newer
   creatures it swaps in), types, moves and evolutions from the cart, and its `GUIDE` too: `HERE` by season, `NEXT BOSS`
   with its own teams, `EVOLUTIONS` and `WHERE IS`. It used to read as plain Black 2, with retail's names and guide.
