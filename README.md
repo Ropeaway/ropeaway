@@ -293,7 +293,7 @@ not checked on Android yet. The rows whose names come from your cart are read fr
 | Investigations: Turnabout at Sea | the build in circulation | ◐ PARTLY: party, bag (with its EVIDENCE), battle, names, place names, DEX, GUIDE (HERE, WHERE IS, NEXT BOSS) | ◐ | Not yet |
 | Emerald Wally Version | the build in circulation | ◐ PARTLY: Emerald's tabs, no GUIDE (its trainers are its own) | ◐ | Not yet |
 | Mercury | DE Beta 28 | ◐ PARTLY: party, bag, battle, names from the cart, no DEX or GUIDE | ◐ | Not yet |
-| Clover | 1.3.3 | ◐ PARTLY: party, bag, battle, DEX, place names, no GUIDE | ◐ | Not yet |
+| Clover | 1.3.3 | ✅ FULL: party, bag, battle, DEX, GUIDE, place names | ✅ | Not yet |
 | Elysium | 2.5.0 Part A, Part B | ◐ PARTLY: party, bag, battle, place names; DEX and GUIDE (HERE, WHERE IS, NEXT BOSS) on Part A only | ◐ | Not yet |
 | Crystal Advance Redux | 22-11-25, 6-12-26 | ✅ FULL on 6-12-26: party, bag, DEX, GUIDE, battle, place names (22-11-25: no DEX or GUIDE) | ✅ | Not yet |
 | Rhythm | 1.4.0, 1.6.0, 1.7.0 | ◐ PARTLY: party, bag, battle, place names; 1.7.0 also DEX and GUIDE (✅ FULL) | ◐ | Not yet |
@@ -637,6 +637,8 @@ Every change, one line each (a pull request that changes what the fork adds upda
   desktop does too (`pd_rom_text.c`).
 - **Elysium Part A gets a GUIDE** on the desktop: HERE's wild POKéMON, items and gifts and WHERE IS, read from its own
   wild tables and maps' scripts, and NEXT BOSS with each badge battle's team.
+- **Clover gets a GUIDE** on Windows, Linux and Android: HERE's wild creatures, items and gifts and WHERE IS, read
+  from its own wild tables and maps' scripts, and NEXT BOSS with its eight gym leaders' teams.
 - **Super Emerald and Spirits of the Storm get the companion** on the desktop: party, bag, battle with the foe's team
   and place names, their names read from the cart, and Super Emerald's party icons in pokeemerald-expansion 1.18's
   compressed (`rlfast`) form. Both get a DEX too: every entry's page, picture, stats and abilities from the cart, the

@@ -270,7 +270,7 @@ def new_schema(name, kt_file, cls):
         if f["default"] is not None:
             out.append(f"default = {toml_default(f['default'], schema_type(f['kotlin']))}")
     path = os.path.join(SCHEMAS, name + ".toml")
-    with open(path, "w", encoding="utf-8") as fh:
+    with open(path, "w", encoding="utf-8", newline="\n") as fh:
         fh.write("\n".join(out) + "\n")
     print(f"gen_gamedata: wrote {os.path.relpath(path, ROOT).replace(os.sep, chr(47))}")
 
@@ -688,13 +688,18 @@ def load_records():
     return records
 
 
+def same_path(a, b):
+    """One file however its path is spelled (Windows mixes / and \\)."""
+    return os.path.normcase(os.path.normpath(a)) == os.path.normcase(os.path.normpath(b))
+
+
 def hand_written_vals():
     """Top-level `val` names the app's own (not generated) Kotlin defines."""
     names = set()
     src = os.path.join(ROOT, "app", "src", "main", "kotlin")
     for d, _, files in os.walk(src):
         for f in files:
-            if f.endswith(".kt") and os.path.join(d, f) != RECORDS_OUT:
+            if f.endswith(".kt") and not same_path(os.path.join(d, f), RECORDS_OUT):
                 with open(os.path.join(d, f), encoding="utf-8") as fh:
                     names.update(re.findall(r"^(?:internal |private )?val ([A-Z][A-Z0-9_]+)\b", fh.read(), re.M))
     return names
@@ -1570,7 +1575,7 @@ def app_sha1s():
     """The SHA-1s the app's own Kotlin names (its Poller constants, GameTitles...): builds it detects without this table."""
     found = set()
     for path in glob.glob(os.path.join(ROOT, "app/src/main/kotlin/**/*.kt"), recursive=True):
-        if path == ANDROID_HACKS_OUT:
+        if same_path(path, ANDROID_HACKS_OUT):
             continue
         found.update(re.findall(r'"([0-9a-f]{40})"', open(path, encoding="utf-8").read()))
     return found
@@ -1677,7 +1682,7 @@ def main():
         print(f"gen_gamedata: {len(outputs)} files up to date ({summary})")
         return
     for path, text in outputs:
-        with open(path, "w", encoding="utf-8") as fh:
+        with open(path, "w", encoding="utf-8", newline="\n") as fh:
             fh.write(text)
     print(f"gen_gamedata: {summary} -> {', '.join(os.path.relpath(p, ROOT).replace(os.sep, chr(47)) for p, _ in outputs)}")
 

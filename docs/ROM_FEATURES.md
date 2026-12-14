@@ -575,7 +575,11 @@ change to any of the places listed under "Where it's decided" updates its rows h
     League by hand: `GuideLiquidCrystal.kt`), flags 0x900 and up in EWRAM (a `flagBanks` entry with an
     absolute address). Elysium Part A's GUIDE (HERE, WHERE IS, NEXT BOSS: its badges are FireRed's flags in reverse, 0x827 first, the sixth from the admin Khar's battle; `GuideElysium.kt`): `gen3/records/elysium.toml` (rev 0's
     trainers and map groups, its own wild headers at 0x08AAB86C), its items' flags up to 0x18FF past FireRed's flags
-    array (retail GetFlagPointer, a `flagBanks` entry from SaveBlock1 + 0x1000).
+    array (retail GetFlagPointer, a `flagBanks` entry from SaveBlock1 + 0x1000). Clover's GUIDE (HERE, WHERE IS, NEXT
+    BOSS on its eight gyms; `GuideClover.kt`): `gen3/records/clover.toml` (rev 0's trainers and map groups, its own wild
+    headers at 0x082CD614, which the DEX's AREA reads too, no learnsets: its 3-byte {level, move} runs aren't read, so
+    the DEX lists no level-up moves, and every leader's team has its own moves), its items' flags 0x2100 .. 0x25FF
+    (retail GetFlagPointer, a `flagBanks` entry from SaveBlock1 + 0x1300).
 38. The Game Boy carts from PokeDaisy 1.7.0's list (the European Reds and Blues, the French, Italian and Spanish Gold,
     Silver and Crystal, Red / Yellow Gen II Graphics, Brown, the translated Green): only the desktop host reads them
     (`3ds/core/pd_gb.c`, `pd_game.c`'s GB_ROMS). Its BATTLE tab drives their battle menus as it does the originals'
@@ -833,6 +837,7 @@ against the app's recorded cards (`make -C 3ds test-card`), the GUIDE's boss tea
 | Emerald Extended Cut | ✅ | — | ✅ (eight gyms and the Elite Four) |
 | RiverTeal | ✅ (Emerald's) | — | ◐ HERE and WHERE IS, no NEXT BOSS (badges for creatures caught) |
 | Liquid Crystal | ✅ | — | ✅ (Johto's eight gyms and the Elite Four) |
+| Clover | ✅ (FireRed's) | — | ✅ (its eight gyms) |
 | Crystal Advance Redux 6-12-26 | ✅ (to No. 800) | — | ✅ (its seven Johto gyms) |
 | Wishes of Tomorrow, Petalburg Dynasty, Team Rocket Edition, Elite Redux, R.O.W.E. | ✅ | — | ◐ ³⁰ |
 | Emerald Rogue (EX) | ✅ | — | — |
