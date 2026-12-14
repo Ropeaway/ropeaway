@@ -236,6 +236,7 @@ object WhatsNew {
                 NEW,
                 listOf(
                     "IMPORT SAVES: in TOOLS, bring in saves from RetroArch, DraStic, My Boy and other emulators. Each is fixed on the way in, and your current save is kept as a backup.",
+                    "DATA PACKS work now: the first pack (Altered Emerald and Delta Emerald) downloads on its own, so those hacks run on Android too.",
                 ),
             ),
             Section(
