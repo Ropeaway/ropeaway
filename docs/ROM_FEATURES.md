@@ -79,7 +79,7 @@ change to any of the places listed under "Where it's decided" updates its rows h
 | Amethyst | 1.4.3 ³⁴ | ✅ ⁵¹ | — | — | — | — | — | — | ✅ | — | — | — | — | — | ✅ ¹⁹ | — | — |
 | Ash Gray | 4.5.3, Fork Bug Fix 1.0 | ✅ | ✅ | ✅ | ✅ | ✅ | ◐ ⁹ | — | ◐ ⁹ | ◐ ⁹ | ◐ ⁹ | ◐ ⁹ | — | — | ✅ ¹⁹ | ✅ | — ³³ |
 | Celia's Stupid Romhack | 1.1.4 | ✅ | ✅ | ✅ | ✅ | — | — | — | ✅ | ✅ | ✅ | — | ✅ ¹⁵ | — | — | — | — |
-| Dreamstone Mysteries | the one release | — | ✅ | ✅ | ✅ | — | — | — | — | — | — ²² | — | — | — | — | — | — |
+| Dreamstone Mysteries | the one release | ✅ ⁵² | ✅ | ✅ | ✅ | — | — | — | — | — | — ²² | — | — | — | — | — | — |
 | Elite Redux | 2.65.3b, 2.65.4.1b | ✅ | ✅ ¹⁰ | ✅ ¹⁰ | ✅ | — | — | — | ✅ ¹⁰ | ✅ ¹⁰ | ✅ ¹⁰ | — ¹⁰ | n/a ¹⁵ | — | ✅ ¹⁹ | — | — |
 | Emerald Imperium | 1.3.1 | ✅ | ✅ | ✅ | ✅ | — | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | — | ✅ ¹⁸ | ✅ ¹⁹ | — | ✅ ³³ |
 | Emerald Kaizo | 2.0 | ✅ | ✅ | ✅ | ✅ | ✅ | — ⁴ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ ¹⁵ | ✅ ¹⁸ | ✅ ¹⁹ | ✅ | ✅ |
@@ -94,11 +94,11 @@ change to any of the places listed under "Where it's decided" updates its rows h
 | GS Chronicles | 2.7.6 | ✅ | ✅ | ✅ | ✅ | ✅ | ◐ ⁹ | — | ◐ ⁹ | ◐ ⁹ | ◐ ⁹ | ◐ ⁹ | — | — | ✅ ¹⁹ | ✅ | ✅ ³³ |
 | Heart and Soul | 2.0.6 | ✅ | ✅ | ✅ | ✅ | — | ✅ | — | ◐ ⁶ | — | ✅ | ✅ | — | — | — | — | ✅ ³³ |
 | Lazarus | 2.0 | ✅ | ✅ | ✅ | ✅ | — | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | — | — | ✅ ¹⁹ | — | ✅ ³³ |
-| Modern Emerald | 3.6 | — | ✅ | ✅ | ✅ | — | — | — | — | — | — | — | — | — | — | — | — |
+| Modern Emerald | 3.6 | ✅ ⁵² | ✅ | ✅ | ✅ | — | — | — | — | — | — | — | — | — | — | — | — |
 | Monomyth | 1.0, 1.1, 1.2 | ✅ ²³ | ✅ | ✅ | ✅ | — | — | — | ✅ ²³ | — | — ²³ | ✅ ²³ | — | — | — | — | — |
 | Odyssey | 4.1.1 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | — | ✅ | ✅ | ✅ | ✅ | — | — | ✅ ¹⁹ | ✅ | ✅ ³³ |
 | Orange Islands | Beta 5.7, an older beta | ◐ ³ | ✅ | ✅ | ✅ | ✅ | ✅ | — | ✅ | ✅ | ✅ | ✅ | ✅ ¹⁵ | — | ✅ ¹⁹ ²⁰ | ✅ | ✅ ³³ |
-| Petalburg Dynasty | 1.12.2 | — | ✅ ³⁵ | ✅ ³⁵ | ✅ ³⁵ | — | — | — | — | — | — ³⁵ | — | — | — | — | — | — |
+| Petalburg Dynasty | 1.12.2 | ✅ ⁵² | ✅ ³⁵ | ✅ ³⁵ | ✅ ³⁵ | — | — | — | — | — | — ³⁵ | — | — | — | — | — | — |
 | Quetzal | English / Spanish Alpha 9 v0 | ◐ ³ | ✅ | ✅ | ✅ | — | — | — | ◐ ⁶ | — | — | — | — | — | — | — | — |
 | Quetzal | English / Spanish Alpha 9 v1 | — | ✅ | ✅ | ✅ | — | — | — | — | — | — | — | — | — | — | — | — |
 | Quetzal, Moemon Quetzal | English / Spanish Alpha 0.8.4 (+ Hotfix) | — | ✅ | ✅ | ✅ | — | — | — | — | — | — | — | — | — | — | — | — |
@@ -129,11 +129,12 @@ change to any of the places listed under "Where it's decided" updates its rows h
 | Adventure Red Chapter | FireRed rev 0 in place ⁵⁰ | — | — | — | — | — | — | — | ✅ | — | — | — | — | — | — | — | — |
 | RiverTeal, Emerald Extended Cut, Ruby Destiny, Light Platinum, Dreams, Crown | FireRed rev 0 in place (Dreams: CFRU with DPE); RiverTeal: Emerald in place; Emerald Extended Cut: Emerald rebuilt with agbcc (retail's RAM, its tables moved); Ruby Destiny / Light Platinum: Ruby rev 1 / rev 0 in place | ✅ ⁵¹ | — | — | — | — | — | — | ✅ | — | — | — | — | — | — | — | — |
 | Tourmaline | the build in circulation (Emerald rebuilt with agbcc) | ✅ ⁵¹ | ✅ | ✅ | — | — | — | — | ✅ | — | — | — | — | — | — | — | — |
-| Mu Magma | the build in circulation (pokeemerald-expansion 1.9.1) | — | ✅ | ✅ | — | — | — | — | — | — | — | — | — | — | — | — | — |
-| Investigations: Turnabout at Sea | the build in circulation (pokeemerald-expansion 1.18.0) | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
-| PokeDaisy 1.7.0 builds | Emerald (MWisBest's RTC + RNG fix), Amethyst 1.4.3 (current download), Quetzal DE v0.17, SoulGold 1.2 DE Alpha 1, Team Rocket Dragonsden 3.1, Heart and Soul DE, Petalburg Dynasty 1.11.1, Crestfall 2.0.0 / 2.1.0, Mercury DE Beta 28, Clover 1.3.3, Elysium 2.5.0 A / B, Crystal Advance Redux 22-11-25, Rhythm 1.4.0 / 1.6.0, Epsilon Emerald 1.0.0 / 1.0.3 ³⁷ | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
+| Mu Magma | the build in circulation (pokeemerald-expansion 1.9.1) | ✅ ⁵² | ✅ | ✅ | — | — | — | — | — | — | — | — | — | — | — | — | — |
+| Investigations: Turnabout at Sea | the build in circulation (pokeemerald-expansion 1.18.0) | ✅ ⁵² | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
+| PokeDaisy 1.7.0 builds | Emerald (MWisBest's RTC + RNG fix), Amethyst 1.4.3 (current download), Quetzal DE v0.17, SoulGold 1.2 DE Alpha 1, Team Rocket Dragonsden 3.1, Heart and Soul DE, Petalburg Dynasty 1.11.1, Crestfall 2.0.0, Mercury DE Beta 28, Clover 1.3.3, Elysium 2.5.0 A / B, Crystal Advance Redux 22-11-25, Rhythm 1.4.0 / 1.6.0, Epsilon Emerald 1.0.0 / 1.0.3 ³⁷ | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
+| Crestfall | 2.1.0 | ✅ ⁵² | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
 | Crystal Advance Redux, Epsilon Emerald | 6-12-26 (FireRed rev 0 in place), 1.0.6 | ✅ ⁵¹ | — | — | — | — | — | — | ✅ | — | — | — | — | — | — | — | — |
-| Wishes of Tomorrow | 1.2.6 | — | ✅ ²¹ | ✅ ²¹ | ✅ ²¹ | — | — | — | — | — | — ²¹ | — | — | — | — | — | — |
+| Wishes of Tomorrow | 1.2.6 | ✅ ⁵² | ✅ ²¹ | ✅ ²¹ | ✅ ²¹ | — | — | — | — | — | — ²¹ | — | — | — | — | — | — |
 | Unknown FireRed / Emerald hacks edited in place | any (proven by code) | ◐ ³⁰ | ◐ ³⁰ | ◐ ³⁰ | ◐ ³⁰ | — | — | — | ◐ ³⁰ | ◐ ³⁰ | — | — | — | — | — | — | — |
 
 1. Yellow's and Crystal's battle controls steer from the cursor they read off the screen (`readGen1BattleInput`,
@@ -715,6 +716,12 @@ change to any of the places listed under "Where it's decided" updates its rows h
     Crystal Advance Redux (its player's own frame differs on some walk frames; the middle is the game's own picture),
     Extended Cut (a door's opening frames, written straight into VRAM) and Ruby Destiny (its new game doesn't start
     headless: mapped, not frame-checked). Crown draws a normal metatile's BG3 as 0 rather than 0x3014 (`NORMAL_BG3`).
+52. The pokeemerald-expansion builds' EXPAND rows (Modern Emerald, Petalburg Dynasty, Dreamstone Mysteries, Mu Magma,
+    Wishes of Tomorrow, Investigations, Crestfall 2.1.0) come from `find_wide_addrs.py`'s dumps of the running game:
+    the saves of Modern Emerald and Petalburg, a new game for the rest. Every map frame rebuilt exactly, but for a
+    door's opening frames (Petalburg, Mu Magma: the game writes them straight into VRAM), a corner tile in
+    Investigations and the player's own face in Wishes (the middle of the screen is the game's own picture, so neither
+    shows). Their rows have no field lock or far-off objects yet, so AUTO-RUN and the like stay off there.
 
 ## What each column is
 
