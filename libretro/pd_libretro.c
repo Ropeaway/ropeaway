@@ -844,7 +844,7 @@ RETRO_API bool retro_load_game(const struct retro_game_info *g) {
   itemsOk = game.cfg && gba && field_items_supported(game.cfg, rom, len);
   pcOk = itemsOk && pc_supported(game.cfg, rom, len);
   bikeOk = itemsOk && bike_supported(game.cfg);
-  gbf = !gba && game.cfg ? gb_field_find(rom, len) : NULL;
+  gbf = !gba && game.cfg ? gb_field_find(rom, len, game.sha1) : NULL;
   polishedActions = !gba && game.cfg && polished_field_supported(game.sha1);
   shortcutBlocked = 0;
   shortcutExclusive = false;

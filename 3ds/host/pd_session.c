@@ -345,7 +345,7 @@ void pd_session_start(struct pd_session* s, struct mCore* core, const uint32_t* 
     s->host.hasHud = true;
     s->host.hasPerf = true;
     s->host.fullSettings = true;
-    s->gbField = !gba && s->game.cfg ? gb_field_find(s->rom, s->romSize) : NULL;
+    s->gbField = !gba && s->game.cfg ? gb_field_find(s->rom, s->romSize, s->game.sha1) : NULL;
     s->host.wildSupported = s->wildSwitch != 0 || s->gbField;
     s->host.fieldSupported = s->fieldKnown;
 
