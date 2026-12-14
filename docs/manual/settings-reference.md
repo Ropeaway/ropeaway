@@ -260,6 +260,8 @@ The `DISPLAY OPTIONS` page:
 | Setting | Choices | What it does | More |
 | --- | --- | --- | --- |
 | `TIPS` | as on the top screen | The same switch: a card now and then about a feature you haven't tried yet. | [The companion](companion.md#tips) |
+| `POWER PROFILE` | **`AUTO`**, `PLUGGED`, `BATTERY`, `DOCKED` | Windows and Linux: how much the app holds back to save power. `AUTO` picks `DOCKED` on a TV, `BATTERY` on battery, else `PLUGGED`, and says which. | [Windows and Linux](windows.md#power-profiles) |
+| `EDIT PROFILES` | a page | Windows and Linux: each profile's `FF LIMIT`, `DS RESOLUTION LIMIT`, `SHADERS` (`FULL` or `SIMPLE`) and `REDRAW` (`FULL` or `HALF`). | [Windows and Linux](windows.md#power-profiles) |
 | `RECAP ON START` | **`ON`**, `OFF` | Back in a game after an hour or more, a `WHERE WAS I?` card shows where you are, your party and the next boss. | [The companion](companion.md#where-was-i) |
 | `LANGUAGE` | as on the top screen | The app's own text, on both screens at once. | [The companion](companion.md) |
 | `DISCORD` | | Opens PokeDaisy's Discord server on the main screen, as on the top screen. | [Troubleshooting](troubleshooting.md#how-do-i-report-a-bug-or-ask-for-a-game) |

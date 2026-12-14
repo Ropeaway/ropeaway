@@ -96,7 +96,8 @@ the fork's README.
 
 ## Only on the desktop
 
-`RUMBLE`, `THIS GAME ONLY` (settings per game), `BATTERY SAVER`,
+`RUMBLE`, `THIS GAME ONLY` (settings per game), `POWER PROFILE` and `EDIT PROFILES`
+(the Android app is next),
 `EDIT SAVE`'s `PRESETS` and `PASTE SET` (battle sets filled into a Pokemon),
 ten state slots with pictures, `ORIENTATION` for a screen mounted another way,
 the DS wings (`TOUCH IN WING`, `WINGS`, `TOUCH PIECES`) with the DS time of day

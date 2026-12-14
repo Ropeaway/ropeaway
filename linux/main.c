@@ -81,6 +81,7 @@
 #include "customize.h"
 #include "wing_toast.h"
 #include "safety_net.h"
+#include "power_profile.h"
 #include "shader.h"
 #include "slang.h"
 #include "hud.h"
@@ -529,7 +530,9 @@ static unsigned long long hostActions; // HA_* bits pressed since the game loop 
 static bool screenshotWanted; // the next present writes DATA/screenshots/...
 static int gameTouch; // GAME TOUCH, enum pd_game_touch
 static void orientation_set(int o);
-static int saverMode = PD_SAVER_AUTO; // BATTERY SAVER, kept by controls_load and the game loop
+/* POWER PROFILE and EDIT PROFILES' values (power_profile.h), kept by controls_load and the game loop. */
+static int powerSetting = PD_POWER_AUTO;
+static struct pd_power_values powerValues[PD_PROFILES];
 static void remap_reload(void);
 static void controls_load(void) {
   char path[1100];
@@ -542,7 +545,8 @@ static void controls_load(void) {
   hk_reload();
   gameTouch = st.gameTouch;
   orientation_set(st.orientation);
-  saverMode = st.batterySaver;
+  powerSetting = st.powerProfile;
+  memcpy(powerValues, st.power, sizeof powerValues);
   remap_reload();
 }
 /* REWIND HOLD: held, not pressed - the HOTKEYS button (or trigger, or stick) bound to it, or R on a keyboard while
@@ -4901,6 +4905,7 @@ extern int pd_ds_ff_speed;
 extern bool pd_ds_cheats;
 extern char pd_ds_preset[200];
 extern bool pd_ds_resolution_new;
+extern const char *(*pd_ds_power)(int *, int *, bool *);
 extern void (*pd_ds_cheats_saved)(bool);
 /* CHEATS' master switch flipped on a DS game's page: kept in settings.ini, as the GBA companion keeps it. */
 static void ds_cheats_saved(bool on) {
@@ -5065,7 +5070,8 @@ static void settings_host_wide(struct pd_settings *dst, const struct pd_settings
   dst->recapOnStart = src->recapOnStart;
   dst->rumble = src->rumble;
   dst->hidePcHints = src->hidePcHints;
-  dst->batterySaver = src->batterySaver;
+  dst->powerProfile = src->powerProfile; // POWER PROFILE and EDIT PROFILES
+  memcpy(dst->power, src->power, sizeof dst->power);
   dst->fullscreen = src->fullscreen;
   dst->savesBeside = src->savesBeside;
   dst->boxartAuto = src->boxartAuto;
@@ -5096,13 +5102,13 @@ static void preset_full(char *out, size_t size, const char *rel) {
     out[0] = 0;
 }
 static bool preset_pick(char *rel, size_t size);
-/* SHADER and PRESET as SETTINGS has them, for the next draws (BATTERY SAVER draws xBRZ and PRESET as SHARP). */
-static void shader_use(const struct pd_settings *s, bool saving, bool ds) {
+/* SHADER and PRESET as SETTINGS has them, for the next draws (a POWER PROFILE with SIMPLE SHADERS draws xBRZ and PRESET
+ * as SHARP). */
+static void shader_use(const struct pd_settings *s, const struct pd_power_values *power, bool ds) {
   char full[1100];
   preset_full(full, sizeof full, s->shaderPreset);
   pocket_slang_use(s->shader == POCKET_SHADER_PRESET ? full : "");
-  bool heavy = s->shader == POCKET_SHADER_XBRZ || s->shader == POCKET_SHADER_PRESET;
-  pocket_shader_set(saving && heavy ? POCKET_SHADER_SHARP : s->shader, s->colors, ds);
+  pocket_shader_set(power_shader(power, s->shader), s->colors, ds);
 }
 static struct game_look look_of(const struct pd_settings *s) {
   struct game_look l = {s->shader, s->colors, s->filter, s->grid, s->brightness, ""};
@@ -5146,24 +5152,41 @@ static void settings_put(const struct pd_settings *s, const char *config) {
   settings_host_wide(&g, s);
   pd_settings_save(&g, config);
 }
-/* BATTERY SAVER (settings.batterySaver): AUTO saves while the machine runs on its battery (checked every few
- * seconds), ON always. Saving: fast forward at most 3x, xBRZ drawn as SHARP, the companion and the game list redrawn
- * half as often. */
-static bool saver_active(void) {
+/* POWER PROFILE (power_profile.h): the profile in use. AUTO looks at the battery every few seconds and at DOCKED;
+ * when it moves to another profile (plugged in, unplugged, docked) a short notice names the new one. */
+static int power_pick(const char **toast) {
   static uint32_t checked;
   static bool onBattery;
-  if (saverMode == PD_SAVER_ON)
-    return true;
-  if (saverMode != PD_SAVER_AUTO)
-    return false;
+  static struct power_watch watch = {-1};
   uint32_t t = SDL_GetTicks();
   if (!checked || t - checked > 3000) {
     checked = t ? t : 1;
     int secs, pct;
     onBattery = SDL_GetPowerInfo(&secs, &pct) == SDL_POWERSTATE_ON_BATTERY || getenv("POCKET_ON_BATTERY");
   }
-  return onBattery;
+  int p = power_profile_pick(powerSetting, (struct power_signals){docked_now(), onBattery});
+  *toast = power_watch_step(&watch, powerSetting, p);
+  return p;
 }
+static int power_active(void) {
+  const char *toast;
+  int p = power_pick(&toast);
+  if (toast)
+    notice(pd_tr(toast));
+  return p;
+}
+static const struct pd_power_values *power_now(void) { return &powerValues[power_active()]; }
+#ifdef POCKET_DS
+/* A DS game asks each frame (pd_ds_power): the profile's caps, and AUTO's switch for its own toast. */
+static const char *ds_power(int *ffLimit, int *dsLimit, bool *simple) {
+  const char *toast;
+  const struct pd_power_values *v = &powerValues[power_pick(&toast)];
+  *ffLimit = v->ffLimit;
+  *dsLimit = v->dsLimit;
+  *simple = v->simpleShaders;
+  return toast ? pd_tr(toast) : NULL;
+}
+#endif
 /* CHEATS (pd_cheats.h, the app's GameCheats): a GBA game's codes in DATA/cheats/<CRC32>.cheats (its BUILT IN picks in
  * <CRC32>.cheats.builtin), handed to mGBA's cheat engine as the enabled ones only while CHEATS is on (pk_cheats.c), so
  * with none on the ROM is the file again. BUILT IN runs between frames. Achievements pause while any is on. */
@@ -7651,6 +7674,9 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
       pd_ds_expand = st.aspect == PD_ASPECT_EXPAND; // ASPECT and AUTO ZOOM IN: DS EXPAND and its camera
       pd_ds_auto_zoom = st.autoZoom;
       pd_ds_ff_speed = st.ffSpeed;   // FF SPEED and FF MUSIC: fast-forward's pace, and its sound sped up or none
+      powerSetting = st.powerProfile; // POWER PROFILE: its caps asked each frame
+      memcpy(powerValues, st.power, sizeof powerValues);
+      pd_ds_power = ds_power;
       pd_ds_ff_audio = st.ffAudio;
       pd_ds_cheats = st.cheats;      // CHEATS: the one master switch, for DS games too
       snprintf(pd_ds_preset, sizeof pd_ds_preset, "%s", st.shaderPreset); // SHADER > PRESET's pick
@@ -7691,7 +7717,9 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
       tvSafe = st.tvSafe;
       pd_n3ds_docked = docked_hook;
       pd_n3ds_wing_room = st.wingRoom; // WING ROOM: TOUCH IN WING's top screen size
-      pd_n3ds_ff_speed = st.ffSpeed; // FF SPEED
+      powerSetting = st.powerProfile;
+      memcpy(powerValues, st.power, sizeof powerValues);
+      pd_n3ds_ff_speed = power_ff_percent(power_now(), st.ffSpeed); // FF SPEED, under POWER PROFILE's FF LIMIT
       pd_n3ds_shader = st.shader;    // SHADER, COLORS and PRESET (a game's own LOOK wins)
       pd_n3ds_colors = st.colors;
       snprintf(pd_n3ds_preset, sizeof pd_n3ds_preset, "%s", st.shaderPreset);
@@ -8044,7 +8072,7 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
   host.hasRumble = true;
   host.hasBattleButtons = ui.battleInput != NULL;
   host.hasPerGame = true;
-  host.hasSaver = true;
+  host.hasPower = true;
   host.perGame = *gameConfig != 0;
   host.hasGameLook = true;
   host.gameLook = *gameLook != 0;
@@ -8197,10 +8225,11 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
     gameFilter = settings.filter;
     gameGrid = settings.grid;
     pocket_shader_desaturate(settings.filter == PD_FILTER_LCD_PAPER ? 15 : 0);
-    saverMode = settings.batterySaver;
-    bool saving = saver_active();
-    host.saving = saving;
-    shader_use(&settings, saving, false);
+    powerSetting = settings.powerProfile;
+    memcpy(powerValues, settings.power, sizeof powerValues);
+    host.powerActive = power_active();
+    const struct pd_power_values power = powerValues[host.powerActive];
+    shader_use(&settings, &power, false);
     {
       static char presetName[48];
       pocket_slang_name(settings.shaderPreset, presetName, sizeof presetName);
@@ -9181,11 +9210,11 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
         count = (int)paceAcc;
         paceAcc -= count;
       }
-      if (saving && count > 3)
-        count = 3;
+      count = power_ff_frames(&power, count); // POWER PROFILE's FF LIMIT
       // GAME SPEED's sound is stretched to its pitch; fast-forward's plays sped up, as FF MUSIC says.
       stretchSpeed = fast || rewinding ? 1 : pace;
-      audio_rate(c, hz, fast ? (settings.ffSpeed ? settings.ffSpeed / 100.0 : count) : stretchSpeed != 1 ? 1 : pace);
+      int ffPct = power_ff_percent(&power, settings.ffSpeed);
+      audio_rate(c, hz, fast ? (ffPct ? ffPct / 100.0 : count) : stretchSpeed != 1 ? 1 : pace);
       // SKIP ANIMATIONS: the game's BATTLE SCENE kept OFF while it's on, looked at twice a second; turned off,
       // the scene this run switched off goes back on (one the player set OFF in the game's OPTIONS stays theirs).
       if (host.skipAnimsFits && ++sceneTick >= 30) {
@@ -9929,7 +9958,7 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
         bezelSavedAt = gameSavedAt = SDL_GetTicks();
         gameSavedYet = true;
       }
-      bezelFf = ff ? settings.ffSpeed : 0;
+      bezelFf = ff ? power_ff_percent(&power, settings.ffSpeed) : 0;
       bezelPacePct = (int)(scene_pace(&settings, &host, scene_now(fieldFlags, fieldKnown, &snap)) * 100 + 0.5);
       {
         static uint32_t savedSeen;
@@ -10011,8 +10040,8 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
     uint64_t now = SDL_GetPerformanceCounter();
     pacing_check((double)(now - lastFrame) * 1000.0 / SDL_GetPerformanceFrequency());
     lastFrame = now;
-    if (saving && companion && !maxFrames)
-      SDL_Delay(16); // the game waits under the companion: half the redraws
+    if (power.halfRedraw && companion && !maxFrames)
+      SDL_Delay(16); // the game waits under the companion: half the redraws (POWER PROFILE's REDRAW)
     if (vsyncPaced) {
       due = now; // the present waited for the refresh: that's the pace
       continue;
@@ -10113,7 +10142,7 @@ static bool menu_frame(void) {
     running = 0;
     return true;
   }
-  SDL_Delay(saver_active() ? 33 : 16);
+  SDL_Delay(power_now()->halfRedraw ? 33 : 16); // POWER PROFILE's REDRAW: HALF
   return false;
 }
 static void menu_script(void) {
@@ -11462,7 +11491,8 @@ static bool get_started_in(void) {
 static void trade_saves(const char *firstRom, const char *firstName);
 static void import_saves_screen(const char *rom, const char *gameName);
 static void collection(void);
-enum { PAGE_SET_HOME, PAGE_SET_DISPLAY, PAGE_SET_BUTTONS, PAGE_SET_HOTKEYS, PAGE_SET_BEZEL, PAGE_SET_LIST };
+enum { PAGE_SET_HOME, PAGE_SET_DISPLAY, PAGE_SET_BUTTONS, PAGE_SET_HOTKEYS, PAGE_SET_BEZEL, PAGE_SET_LIST, PAGE_SET_POWER,
+       PAGE_SETS };
 /* LAYOUT's lists (SETTINGS > SCREEN > LAYOUT): the top bar, the bottom bar and the right wing. */
 enum { LIST_TOP, LIST_BOTTOM, LIST_WING, LIST_BATTLE_TOP, LIST_BATTLE_BOTTOM, LIST_BATTLE_WING, LISTS };
 static const char *const LIST_TITLES[LISTS] = {"TOP BAR",           "BOTTOM BAR",        "RIGHT WING",
@@ -11560,7 +11590,7 @@ enum {
   ROW_BEZEL,
   ROW_RUMBLE,
   ROW_PC_HINTS,
-  ROW_SAVER,
+  ROW_POWER,
   ROW_LANGUAGE,
   ROW_BACKUP_KEEP,
   ROW_SCREEN_LAYOUT,
@@ -11586,6 +11616,8 @@ enum {
   ROW_N3DS,
   ROW_TOUCH_GROW,
   ROW_DOCTOR,
+  ROW_POWER_EDIT,
+  ROW_POWER_RESET,
   ROW_BEZEL_SLOT0 = 80,
   ROW_PAD_RESET,
   ROW_KEY_RESET,
@@ -11593,7 +11625,8 @@ enum {
   ROW_HKACT0 = 1000, // HOTKEYS' actions, ROW_HKACT0 + HA_*
   ROW_PADBIND0 = 120,
   ROW_KEYBIND0 = 150,
-  ROW_LIST_ITEM0 = 200
+  ROW_LIST_ITEM0 = 200,
+  ROW_POWER_VALUE0 = 300 // EDIT PROFILES' rows, + profile * PD_POWER_FIELDS + field
 };
 static bool text_entry(const char *title, char *buf, size_t size);
 static void link_setup(const char *firstRom, const char *firstName);
@@ -12592,13 +12625,14 @@ static int settings_page_in(bool *foldersChanged) {
                                                             "PORTRAIT FLIPPED"};
   static const char *const UI_SIZES[3] = {"SMALL", "MEDIUM", "LARGE"};
   static const char *const WING_ROOMS[4] = {"GAME FIRST", "BALANCED", "WINGS FIRST", "AUTO"};
-  static const char *const TITLES[] = {"SETTINGS", "DISPLAY OPTIONS", "GAME BUTTONS", "HOTKEYS", "LAYOUT", "LIST"};
+  static const char *const TITLES[PAGE_SETS] = {"SETTINGS", "DISPLAY OPTIONS", "GAME BUTTONS", "HOTKEYS",
+                                                "LAYOUT",   "LIST",            "EDIT PROFILES"};
   static int listOpen = LIST_TOP, layoutRow = -1;
   int focusId = -1;
   char path[1100];
   snprintf(path, sizeof path, "%s/settings.ini", root);
   int page = settingsStart, homeRow = -1, focus = PD_MENU_FOCUS_LIST;
-  int selectedOn[6] = {-1, -1, -1, -1, -1, -1};
+  int selectedOn[PAGE_SETS] = {-1, -1, -1, -1, -1, -1, -1};
   while (running) {
     struct pd_settings st;
     pd_settings_load(&st, path);
@@ -12700,11 +12734,10 @@ static int settings_page_in(bool *foldersChanged) {
         ROW(ROW_LANGUAGE, "%sLANGUAGE\t%s", language_new() ? PD_MENU_NEW : "",
             pd_lang_label(st.language, langLabel, sizeof langLabel));
       }
-      {
-        static const char *const SAVER[PD_SAVER_COUNT] = {"AUTO", "ON", "OFF"};
-        int v = st.batterySaver >= 0 && st.batterySaver < PD_SAVER_COUNT ? st.batterySaver : 0;
-        ROW(ROW_SAVER, "BATTERY SAVER\t%s", v == PD_SAVER_AUTO && saver_active() ? "AUTO, SAVING" : SAVER[v]);
-      }
+      // POWER PROFILE: AUTO says what it picked now; EDIT PROFILES holds each profile's values.
+      ROW(ROW_POWER, "%sPOWER PROFILE\t%s", menu_new(PD_NEW_POWER_PROFILES) ? PD_MENU_NEW : "",
+          pd_power_setting_label(st.powerProfile, power_active()));
+      ROW(ROW_POWER_EDIT, "EDIT PROFILES" PD_MENU_PAGE);
       ROW(ROW_UPDATES, "CHECK FOR UPDATES\t%s", st.updateCheck ? "ON" : "OFF");
       if (*discord_app_id())
         ROW(ROW_DISCORD, "%sDISCORD STATUS\t%s", discord_new() ? PD_MENU_NEW : "",
@@ -12763,6 +12796,19 @@ static int settings_page_in(bool *foldersChanged) {
       ROW(ROW_FULL, "FULLSCREEN\t%s", fullscreenOn ? "ON" : "OFF");
       ROW(ROW_ORIENT, "ORIENTATION\t%s", ORIENTATIONS[st.orientation]);
       ROW(ROW_TOUCH, "GAME TOUCH\t%s", st.gameTouch == PD_GAME_TOUCH_OFF ? "OFF" : "DS SCREEN ONLY");
+    } else if (page == PAGE_SET_POWER) {
+      // A group a profile, each row stepping to its next choice; the profile in use now under them.
+      for (int p = 0; p < PD_PROFILES; p++) {
+        ROW(0, PD_MENU_GROUP "%s", pd_power_profile_name(p));
+        for (int f = 0; f < PD_POWER_FIELDS; f++) {
+          char value[24];
+          pd_power_value_label(&st.power[p], f, value, sizeof value);
+          ROW(ROW_POWER_VALUE0 + p * PD_POWER_FIELDS + f, "%s\t%s", pd_power_field_name(f), value);
+        }
+      }
+      ROW(0, PD_MENU_GROUP "ALL PROFILES");
+      ROW(ROW_POWER_RESET, "RESET TO DEFAULT");
+      ROW(0, "IN USE NOW\t" PD_MENU_MUTED "%s", pd_power_profile_name(power_active()));
     } else if (page == PAGE_SET_BEZEL) {
       ROW(0, PD_MENU_GROUP "WALKING");
       ROW(ROW_LIST_TOP, "TOP BAR" PD_MENU_PAGE);
@@ -13033,9 +13079,27 @@ static int settings_page_in(bool *foldersChanged) {
         st.discord = l;
       break;
     }
-    case ROW_SAVER:
-      st.batterySaver = (st.batterySaver + 1) % PD_SAVER_COUNT;
-      saverMode = st.batterySaver;
+    case ROW_POWER: {
+      static const char *const rows[PD_POWER_SETTINGS] = {
+          "AUTO\tDOCKED ON A TV, BATTERY WHEN UNPLUGGED", "PLUGGED\tFULL SPEED AND LOOKS, ALWAYS",
+          "BATTERY\tLASTS LONGER, ALWAYS", "DOCKED\tTHE TV'S PROFILE, ALWAYS"};
+      int l = menu_pick("POWER PROFILE", rows, PD_POWER_SETTINGS, st.powerProfile);
+      if (l < 0)
+        save = false;
+      else
+        st.powerProfile = powerSetting = l;
+      break;
+    }
+    case ROW_POWER_EDIT:
+      homeRow = pick;
+      page = PAGE_SET_POWER;
+      save = false;
+      break;
+    case ROW_POWER_RESET:
+      for (int p = 0; p < PD_PROFILES; p++)
+        pd_power_defaults(p, &st.power[p]);
+      notice("Back to the default");
+      focusId = id;
       break;
     case ROW_LANGUAGE: {
       // AUTO, then each language in its own words (never translated, so a player lost in one finds theirs).
@@ -13512,6 +13576,12 @@ static int settings_page_in(bool *foldersChanged) {
           layout_store(&st, listOpen, list, count);
           focusId = id; // the cursor stays on the item it moved
         }
+        break;
+      }
+      if (id >= ROW_POWER_VALUE0 && id < ROW_POWER_VALUE0 + PD_PROFILES * PD_POWER_FIELDS) {
+        int k = id - ROW_POWER_VALUE0;
+        pd_power_step(&st.power[k / PD_POWER_FIELDS], k % PD_POWER_FIELDS);
+        focusId = id;
         break;
       }
       if ((id >= ROW_PADBIND0 && id < ROW_PADBIND0 + REMAP_COUNT) ||
@@ -18945,6 +19015,7 @@ static void grid_status(struct game_grid *grid) {
   }
   grid->clock = clock;
   grid->battery = battery;
+  grid->leaf = power_active() == PD_PROFILE_BATTERY;
 }
 
 /* The launch splash (launch_splash.h) before the game list: on a normal start only (not a headless run, unless
