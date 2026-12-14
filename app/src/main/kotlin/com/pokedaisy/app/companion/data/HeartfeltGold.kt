@@ -14,9 +14,10 @@ import java.io.RandomAccessFile
  * - party icons in `/a/0/2/0` (7 + species) in the palette a byte per species of `/a/0/2/8` member 9 gives.
  *
  * It's told apart by its header's ARM9 size ([matches]): an hg-engine ARM9 is stored unpacked and grown (0x111EF8; retail's
- * 0xBA314 packed), the desktop's check (`companion.cpp`'s ds_heartfelt_cart). Its Pokédex grew too (seen bits at +0x400),
- * so the DEX stays off here for now. From PokeDaisy 1.7.1's HeartfeltGold.kt (GPL-3.0, docs/CREDITS.md) and the desktop's
- * ds_read_heartfelt.
+ * 0xBA314 packed), the desktop's check (`companion.cpp`'s ds_heartfelt_cart). Its Pokédex grew too (a bit per species id,
+ * seen at +0x400): the DEX lists the National Dex's [LAST_NATIONAL] by their species ids ([speciesOf]), its pages and
+ * fronts from the cart ([NdsArt.HEARTFELT_DEX], [GEN4_DEX_HEARTFELT]) as the desktop's ds_dex_art reads them. From
+ * PokeDaisy 1.7.1's HeartfeltGold.kt (GPL-3.0, docs/CREDITS.md) and the desktop's ds_read_heartfelt.
  */
 object HeartfeltGold {
     const val CODE = "IPKE"
@@ -42,6 +43,31 @@ object HeartfeltGold {
     const val ICON_PALETTE_MEMBER = 9
     /** The last personal record (1535 of them: the National Dex's species, its forms after). */
     const val LAST_SPECIES = 1534
+    /** Its DEX lists the National Dex to here ([speciesOf]). */
+    const val LAST_NATIONAL = 1025
+
+    /** National [national]'s species id: 1..493 as they are, Gen 5 on at national + 50 (494..543 are the egg and blanks,
+     * past 1075 the forms), as the desktop's ds_dex_art lists them; 0 for no such number. */
+    fun speciesOf(national: Int): Int = when (national) {
+        in 1..493 -> national
+        in 494..LAST_NATIONAL -> national + 50
+        else -> 0
+    }
+
+    /** [speciesOf] the other way: a species id's national number, 0 for the egg, the blanks and the forms. */
+    fun nationalOf(species: Int): Int = when (species) {
+        in 1..493 -> species
+        in 544..LAST_NATIONAL + 50 -> species - 50
+        else -> 0
+    }
+
+    /** hg-engine's machines (`/a/0/2/8` member 20): TM01..TM92, HM01..HM08, HM07's Dive, TM00, TM93..TM100, then newer
+     * ones. [DEX_MACHINES] of its indices put in the DEX's order: TM01..TM100, then HM01..HM08 (the desktop's
+     * ds_dex_page lists the same). */
+    val DEX_MACHINES = IntArray(108) { i -> if (i < 92) i else if (i < 100) i + 10 else i - 8 }
+
+    /** The cart's machine moves (member 20, u16 each) in [DEX_MACHINES]' order; empty when it's too short. */
+    fun dexMachines(raw: IntArray): IntArray = if (raw.size < 110) IntArray(0) else IntArray(DEX_MACHINES.size) { raw[DEX_MACHINES[it]] }
 
     /** Whether [read] (cart offset, length) is this build's cart. */
     fun matches(read: (Long, Int) -> ByteArray?): Boolean {
@@ -72,6 +98,8 @@ object HeartfeltGold {
         /** Its GUIDE from the cart ([GuideId.HEARTFELT_GOLD]): HERE's wild Pokémon, NEXT BOSS and EVOLUTIONS, as the
          *  desktop reads them (no items: the desktop reads none for it); null = not read. */
         val guide: CartGuide? = null,
+        /** The machines' moves in the DEX's order ([dexMachines]): TM01..TM100, then HM01..HM08; empty = not read. */
+        val machines: IntArray = IntArray(0),
     )
 
     @Volatile var data: Data? = null
