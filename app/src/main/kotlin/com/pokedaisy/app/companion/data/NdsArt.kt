@@ -551,7 +551,7 @@ object NdsArt {
         }.getOrDefault(emptyList())
         val evolutions = runCatching {
             val evo = Narc(file(f, header, "/a/0/3/4")!!)
-            HgCartGuide.evolutions(493, 7, evo::member)
+            HgCartGuide.evolutions(493, 7, evolution = evo::member)
         }.getOrDefault(emptyList())
         return CartGuide(wild, bosses, items, evolutions) { hgHeaderPlaces[it] }
     }
@@ -604,7 +604,30 @@ object NdsArt {
                 if (e != null && e.size >= 2) rates += listOf(map, u8(e, 0), u8(e, 1))
             }
         }
-        HeartfeltGold.Data(types, moves, categories, chart, rates.toIntArray())
+        val guide = runCatching { heartfeltGuide(f, header) }.getOrNull()
+        HeartfeltGold.Data(types, moves, categories, chart, rates.toIntArray(), guide)
+    }
+
+    /** HeartFelt Gold's GUIDE ([HgCartGuide]), as the desktop's ds_read_heartfelt reads it: its map headers at
+     * [HeartfeltGold.MAP_HEADERS_OFFSET], `/a/0/3/7`'s sets, its trainers in hg-engine's format ([HgCartGuide.engineTeam])
+     * at retail's boss ids, and `/a/0/3/4`'s evolutions (9 a species, to [HeartfeltGold.LAST_SPECIES]). No items: the
+     * desktop reads none for it. Each part that fails only costs itself. */
+    private fun heartfeltGuide(f: RandomAccessFile, header: ByteArray): CartGuide? {
+        val size = HgCartGuide.MAP_HEADERS * 24
+        if (HeartfeltGold.MAP_HEADERS_OFFSET + size > f.length()) return null
+        val headers = f.read(HeartfeltGold.MAP_HEADERS_OFFSET, size)
+        val sets = Narc(file(f, header, "/a/0/3/7") ?: return null)
+        val wild = HgCartGuide.wildRows(headers, 0, List(sets.size) { sets.member(it) ?: ByteArray(0) })
+        val bosses = runCatching {
+            val trdata = Narc(file(f, header, "/a/0/5/5")!!)
+            val trpoke = Narc(file(f, header, "/a/0/5/6")!!)
+            HgCartGuide.bossRows(hgBossKeys, trdata::member, trpoke::member, HgCartGuide::engineTeam)
+        }.getOrDefault(emptyList())
+        val evolutions = runCatching {
+            val evo = Narc(file(f, header, "/a/0/3/4")!!)
+            HgCartGuide.evolutions(HeartfeltGold.LAST_SPECIES, 9, evolution = evo::member)
+        }.getOrDefault(emptyList())
+        return CartGuide(wild, bosses, emptyList(), evolutions) { hgHeaderPlaces[it] }
     }
 
     /**
@@ -674,7 +697,40 @@ object NdsArt {
         }
         val zonePlaces = if (kind != Gen5Hack.Kind.BOUNDLESS) emptyMap()
             else (0 until zones.size / 48).associateWith { u16(zones, it * 48 + 0x1A) and 0x1FF }
-        Gen5Hack.Data(kind, types, moves, categories, chart, seasons.map { it.toIntArray() }, zonePlaces)
+        // The Redux builds and Moon Black 2 keep Black 2's formats (and its bosses' trainer ids): their GUIDE from the cart.
+        val guide = if (kind == Gen5Hack.Kind.REDUX || kind == Gen5Hack.Kind.MOON_BLACK2)
+            runCatching { gen5Guide(f, header, zones) }.getOrNull() else null
+        Gen5Hack.Data(kind, types, moves, categories, chart, seasons.map { it.toIntArray() }, zonePlaces, guide)
+    }
+
+    /** [gen5Guide] on any Black 2-format cart, retail's included (the tests' check against the generated tables). */
+    internal fun readGen5Guide(rom: File): CartGuide? = RandomAccessFile(rom, "r").use { f ->
+        val header = f.read(0, 0x200)
+        val zones = file(f, header, "/a/0/1/2")?.let { Narc(it).member(0) } ?: return null
+        gen5Guide(f, header, zones)
+    }
+
+    /** A Black 2-format hack's GUIDE from its cart ([Gen5CartGuide]: the desktop's redux_guide, with the evolutions of
+     * `/a/0/1/9`); its places are its own zones' (+0x1A). Each part that fails only costs itself. */
+    private fun gen5Guide(f: RandomAccessFile, header: ByteArray, zones: ByteArray): CartGuide? {
+        if (zones.size < Gen5CartGuide.ZONE_SIZE) return null
+        val sets = Narc(file(f, header, "/a/1/2/7") ?: return null)
+        val wild = Gen5CartGuide.wildRows(zones, List(sets.size) { sets.member(it) })
+        val bosses = runCatching {
+            val trdata = Narc(file(f, header, "/a/0/9/1")!!)
+            val trpoke = Narc(file(f, header, "/a/0/9/2")!!)
+            Gen5CartGuide.bossRows(b2w2BossKeys, trdata::member, trpoke::member)
+        }.getOrDefault(emptyList())
+        val items = runCatching {
+            val events = Narc(file(f, header, "/a/1/2/6")!!)
+            val scripts = Narc(file(f, header, "/a/0/5/6")!!).member(Gen5CartGuide.ITEM_SCRIPTS)!!
+            Gen5CartGuide.items(zones, List(events.size) { events.member(it) }, scripts)
+        }.getOrDefault(emptyList())
+        val evolutions = runCatching {
+            val evo = Narc(file(f, header, "/a/0/1/9")!!)
+            HgCartGuide.evolutions(649, 7, Gen4Dex::gen5EvoReqs, evo::member)
+        }.getOrDefault(emptyList())
+        return CartGuide(wild, bosses, items, evolutions) { Gen5CartGuide.place(zones, it) }
     }
 
     /** ARM9 overlay [id] as the game loads it: the overlay table (header 0x50, 32 bytes an entry) gives its file (+0x18)

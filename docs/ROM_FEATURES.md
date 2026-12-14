@@ -593,6 +593,14 @@ change to any of the places listed under "Where it's decided" updates its rows h
     (`touch_pieces.h`'s `ds_pieces_diamond`: Platinum's bag and party, the commands and the moves a pixel lower at the
     top). Pearl is Diamond's code at the same addresses; only Diamond's battles were checked. Fixture:
     `diamond_battle`.
+    GUIDE on both: `scripts/gen_gen4_guide.py diamond` reads pret/pokediamond (each game's encounter files, the map
+    headers' ENCDATA pairs, trdata.json, the visible-item scripts and the zone events running them) into
+    `GuideGen4DiamondGen.kt`; `GuideDiamond.kt` has their gym order and their own WHERE IS / STUCK? pages, the League
+    done by each room's trainer flag (0x550 + id, as Platinum's) or the game cleared (TrainerInfo +0x1D bit 0,
+    `GEN4_GAME_CLEARED_FLAG`). The save's vars and flags at 0xD94 (288 vars, then the flags). The desktop gets the
+    same tables through `linux/dsperate/gen_guide.py` (`di` / `pe` / `dp`). Item balls only, no hidden items (not
+    read yet). Not done: the MAP and FLY (pokediamond hasn't decompiled their Town Map, so its fly blocks and
+    first-arrival flags aren't known) and WILD ENCOUNTERS (it needs the field rules above, which aren't mapped).
 41. Sacred Gold / Storm Silver 1.05: the desktop host tells them apart (`companion.cpp`'s ds_sacred_cart) and
     reads their names, types and moves from the cart (`map_art.cpp`'s ds_read_sacred); HeartGold's reader and RAM
     otherwise. The Android app tells them apart too (`SacredGold.kt`, the same layout check) and reads their types,
@@ -606,7 +614,8 @@ change to any of the places listed under "Where it's decided" updates its rows h
     cart (`map_art.cpp`'s ds_read_redux); Black 2's reader and RAM otherwise. Their GUIDE is read from the cart too
     (`redux_guide`: zones, seasonal wild sets, trainers, item balls); no in-game features mapped. The Android app tells
     them apart too (`Gen5Hack.kt`) and reads their types, moves, move kinds, chart and seasonal wild rates from the cart
-    (`NdsArt.readGen5Hack`); no GUIDE there yet.
+    (`NdsArt.readGen5Hack`), and their GUIDE the same way as the desktop (`CartGuide.kt`'s `Gen5CartGuide`, with the
+    cart's evolutions from `/a/0/1/9` and each zone's place from the cart's own zone table).
 43. Boundless Black 2 1.0 / 1.0.8: both apps read it (`companion.cpp`'s ds_boundless_build checks its ARM9's
     CRC32; `map_art.cpp`'s ds_read_boundless: names, types, moves, places and the chart from the unpacked ARM9). Black 2's
     reader and RAM with species to 1085; PARTY and BAG only, no field reads (its own code runs past retail's). Android:
@@ -620,13 +629,16 @@ change to any of the places listed under "Where it's decided" updates its rows h
     looks, so EXPAND, auto battles and the touch screen floating in run on HeartGold's field read; companion tables from
     the cart (`ds_read_heartfelt`). No other in-game feature is mapped. Android (`HeartfeltGold.kt`, the same check)
     reads its save on `GEN4_HEARTFELT_GOLD` (the bag's pockets grown, the place 0x1F0 bytes later, 1534 species) and
-    its tables from the cart (`NdsArt.readHeartfelt`); no DEX (its Pokédex grew) or GUIDE there.
+    its tables from the cart (`NdsArt.readHeartfelt`), and its GUIDE as the desktop does (`CartGuide.kt`: the map
+    headers' sets, its hg-engine trainers at retail's boss ids, its evolutions; no items, as on the desktop); no DEX
+    there (its Pokédex grew).
 46. Moon Black 2 (IREO rev 0 on a repacked file system: a 0x73540-byte ARM9, the ARM7 at 0x7A200; `companion.cpp`'s
     ds_moon_black2_cart): only the desktop host tells it apart. It swaps 41 species, a few moves and items for its own,
     so its names, types, moves, evolutions and GUIDE are read from the cart the way the Redux builds' are
     (`ds_read_redux` without their chart: it keeps Gen 5's 17 types; its bosses sit at Black 2's trainer ids). Black 2's
     reader and RAM otherwise; no in-game features mapped. The Android app tells it apart by the same layout
-    (`Gen5Hack.kt`) and reads its types, moves and seasonal wild rates from the cart; no GUIDE there yet.
+    (`Gen5Hack.kt`) and reads its types, moves and seasonal wild rates from the cart, and its GUIDE the way it reads
+    the Redux builds' (`CartGuide.kt`'s `Gen5CartGuide`).
 47. Anime Version 3.0.1 is Recharged Yellow 1.9.7 grown in place: the same RAM, so the columns marked ◐ run on
     Recharged Yellow 1.9.7's addresses and haven't been run on this hack yet. Its new battle menu has its own action
     handler (0x08E78011); a written action cursor opened the party menu and a written move cursor spent its PP,

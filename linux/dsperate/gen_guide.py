@@ -16,7 +16,7 @@ def rows(path, prefix):
 
 def encounters(fields, game, variant, odds):
     land, water = odds['LAND_ODDS'], odds['WATER_ODDS']
-    if game == 'PT':
+    if game in ('PT', 'DI', 'PE'):
         methods = [(0, 2, land), (3, 6, water), (7, 8, odds['PT_OLD_ROD_ODDS']),
                    (8, 10, odds['PT_ROD_ODDS']), (5, 12, odds['PT_ROD_ODDS'])]
     elif game in ('HG', 'SS'):
@@ -35,7 +35,7 @@ def encounters(fields, game, variant, odds):
             levels = list(map(int, levels.split('-')))
             options = list(map(int, species.split(',')))
             mon = options[variant] if len(options) > 1 else options[0]
-            if game == 'PT' and method == 0 and variant and i in (2, 3):
+            if game in ('PT', 'DI', 'PE') and method == 0 and variant and i in (2, 3):
                 mon = int(fields[3+variant].split(',')[i-2])
             if game in ('HG', 'SS') and variant == 2 and ((method, i) in ((8, 3), (5, 1))):
                 mon = int(fields[14]) or mon
@@ -49,7 +49,7 @@ def encounters(fields, game, variant, odds):
 
 def emit(folder, filename, game):
     maps, sets, rates = {}, {}, {}
-    gen4 = game in ('PT', 'HG', 'SS')
+    gen4 = game in ('PT', 'HG', 'SS', 'DI', 'PE')
     variants = 3 if gen4 else 4
     reader = (folder / ('GuideGen4.kt' if gen4 else 'GuideGen5.kt')).read_text()
     odds = {name: [int(n) for n in numbers.split(',')]
@@ -63,7 +63,7 @@ def emit(folder, filename, game):
             for v in range(variants) if season == -1 else (season,):
                 sets[key, v] = encounters(fields, game, v, odds)
             if gen4:
-                rates[key, 0] = (int(fields[2]), int(fields[6 if game == 'PT' else 4]))
+                rates[key, 0] = (int(fields[2]), int(fields[6 if game in ('PT', 'DI', 'PE') else 4]))
             else:
                 raw = [int(fields[3 + 2*i]) for i in range(7)]
                 words = [sum(n << (8*i) for i, n in enumerate(group))
@@ -108,9 +108,10 @@ def csv_constant(text, name):
 
 
 def place_map(folder, game):
-    if game == 'PT':
-        text = (folder / 'Gen4TownMapPlatinum.kt').read_text()
-        body = text.split('val mapPlaceIdsPlatinum:', 1)[1].split('\n)', 1)[0]
+    if game in ('PT', 'DP'):
+        source, table = ('Gen4TownMapPlatinum', 'Platinum') if game == 'PT' else ('Gen4TablesDiamond', 'Diamond')
+        text = (folder / f'{source}.kt').read_text()
+        body = text.split(f'val mapPlaceIds{table}:', 1)[1].split('\n)', 1)[0]
         return [tuple(map(int, row)) for row in re.findall(r'(\d+) to (\d+)', body)]
     if game == 'HG':
         text = (folder / 'GuideGen4HeartGoldGen.kt').read_text()
@@ -156,7 +157,7 @@ def arguments(call):
 
 
 def guide_page(folder, game, label, soul_silver=False):
-    suffix = {'PT': 'Platinum', 'HG': 'HeartGold', 'BLACK': 'Black', 'BLACK2': 'Black2'}[game]
+    suffix = {'PT': 'Platinum', 'HG': 'HeartGold', 'BLACK': 'Black', 'BLACK2': 'Black2', 'DP': 'Diamond'}[game]
     text = (folder / f'Guide{suffix}.kt').read_text()
     constants = {k: int(v, 0) for k, v in re.findall(r'const val (\w+) = (0x[0-9a-fA-F]+|\d+)', text)}
     strings = {}
@@ -246,14 +247,17 @@ def boss_data(folder, filename, game):
         teams[key] = (int(trainer), start, len(members)-start)
 
     suffix = {'PT':'Platinum','HG':'HeartGold','BLACK':'Black','WHITE':'Black',
-              'BLACK2':'Black2','WHITE2':'Black2'}[game]
+              'BLACK2':'Black2','WHITE2':'Black2','DP':'Diamond'}[game]
     source = (folder / f'Guide{suffix}.kt').read_text()
     readers = ''.join((folder / f'{name}.kt').read_text() for name in ('Gen4Reader','Gen5Reader'))
     constants = {k:int(v,0) for k,v in re.findall(r'const val (\w+) = (0x[0-9a-fA-F]+|\d+)', raw+source+readers)}
+    constants['GEN4_GAME_CLEARED_FLAG'] = game_cleared_flag(folder)
     league = 'POKéMON LEAGUE'
     start = {'PT':'BOSSES_PLATINUM = listOf(', 'HG':'hgBosses(w: Gen4World) = listOf('}
     if game in start:
         body = source.split(start[game],1)[1]
+    elif game == 'DP':
+        body = source.split('private fun dpBosses',1)[1].split('return listOf(',1)[1]
     else:
         function = 'b2w2Bosses' if game.endswith('2') else 'bwBosses'
         body = source.split(f'private fun {function}',1)[1].split('return listOf(',1)[1]
@@ -290,6 +294,10 @@ def boss_data(folder, filename, game):
             add(title,where,key,done,variant='NORMAL' if game.endswith('2') else '')
             if game.endswith('2'):
                 add(title,where,key+'_C',done,variant='CHALLENGE')
+        elif name == 'league':
+            # Diamond / Pearl: a room's trainer flag, or the game cleared.
+            title,key = map(json.loads,args)
+            add(title,league,key,constants['DP_TRAINER_FLAGS']+teams[key][0],constants['GEN4_GAME_CLEARED_FLAG'])
         elif name == 'ptLeague':
             title,key = map(json.loads,args)
             add(title,league,key,constants['PT_TRAINER_FLAGS']+teams[key][0],constants['PT_FLAG_GAME_COMPLETED'])
@@ -324,21 +332,34 @@ def boss_data(folder, filename, game):
     return members,records
 
 
+def game_cleared_flag(folder):
+    text = (folder / 'Gen4Reader.kt').read_text()
+    badge = int(re.search(r'const val GEN4_BADGE_FLAG = (0x[0-9a-fA-F]+|\d+)', text)[1], 0)
+    return badge + int(re.search(r'const val GEN4_GAME_CLEARED_FLAG = GEN4_BADGE_FLAG \+ (\d+)', text)[1])
+
+
 def main():
     folder, out = map(Path, sys.argv[1:])
-    games = [('GuideGen4PlatinumGen', 'PT'), ('GuideGen4HeartGoldGen', 'HG'), ('GuideGen4HeartGoldGen', 'SS')]
+    games = [('GuideGen4PlatinumGen', 'PT'), ('GuideGen4HeartGoldGen', 'HG'), ('GuideGen4HeartGoldGen', 'SS'),
+             ('GuideGen4DiamondGen', 'DI'), ('GuideGen4DiamondGen', 'PE')]
     games += [(f'GuideGen5{game}Gen', game.upper()) for game in ('Black', 'White', 'Black2', 'White2')]
     lines = ['// Generated from Android GUIDE data.', 'namespace ds_guide_data {']
     for file, game in games:
         lines += emit(folder, file, game)
-        if game != 'SS':
+        if game == 'DI':  # Diamond / Pearl: one list of items and bosses, under DP
+            lines += emit_rows('dpItems', 'AreaItem', area_items(folder, file, 'DP'))
+            members,teams = boss_data(folder,file,'DP')
+            lines += emit_rows('dpBossMons', 'BossMon', members)
+            lines += emit_rows('dpBossTeams', 'BossTeam', teams)
+            lines += emit_rows('dpPlaces', 'HeaderPlace', place_map(folder, 'DP'))
+        elif game not in ('SS', 'PE'):
             lines += emit_rows(game.lower()+'Items', 'AreaItem', area_items(folder, file, game))
             members,teams = boss_data(folder,file,game)
             lines += emit_rows(game.lower()+'BossMons', 'BossMon', members)
             lines += emit_rows(game.lower()+'BossTeams', 'BossTeam', teams)
         if game in ('PT', 'HG', 'BLACK', 'BLACK2'):
             lines += emit_rows(game.lower()+'Places', 'HeaderPlace', place_map(folder, game))
-    for game in ('PT','HG','SS','BLACK','BLACK2'):
+    for game in ('PT','HG','SS','BLACK','BLACK2','DP'):
         for label, suffix in [('WHERE IS','Where'),('TIPS','Tips'),('STUCK?','Stuck')]:
             records = guide_page(folder, 'HG' if game=='SS' else game, label, soul_silver=game=='SS')
             if records:
@@ -350,6 +371,7 @@ def main():
     for name,file in [('GEN4_BADGE_FLAG','Gen4Reader'),('GEN5_NATIONAL_DEX_FLAG','Gen5Reader')]:
         value = re.search(rf'const val {name} = (0x[0-9a-fA-F]+|\d+)',(folder/f'{file}.kt').read_text())[1]
         lines.append(f'inline constexpr int {name} = {value};')
+    lines.append(f'inline constexpr int GEN4_GAME_CLEARED_FLAG = {game_cleared_flag(folder)};')
     out.write_text('\n'.join([*lines, '}', '']))
 
 

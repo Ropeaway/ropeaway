@@ -187,7 +187,7 @@ internal val hgBossKeys: List<Pair<String, Int>> by lazy {
  * and gyms are retail's). The hand-written pages are retail's game and aren't shown: WHERE IS lists where the cart's TMs,
  * HMs and evolution items lie ([cartWhereIs]) and EVOLUTIONS the cart's evolutions, as the desktop does.
  */
-internal fun sacredGoldGuide(c: CartGuide): GameGuide {
+internal fun sacredGoldGuide(c: CartGuide): GameGuide {   // HeartFelt Gold's too (GuideId.HEARTFELT_GOLD)
     val world = Gen4World(c.wild, c.bosses, heartGold = true)
     return GameGuide(
         verified = false,

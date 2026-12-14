@@ -12,6 +12,12 @@ import java.io.File
  *    (scripts/gen_gen4_guide.py's) row for row: the wild sets, the bosses' teams, the item balls and hidden items.
  *  - POCKET_TEST_STORM_SILVER_ROM with POCKET_TEST_STORM_SILVER_DESKTOP: what the desktop's reader (ds_read_sacred)
  *    gives the same cart, dumped as M / E / T / I / V lines, is what this one gives.
+ *  - POCKET_TEST_WHITE2_ROM: retail White 2 read the Redux way ([NdsArt.readGen5Guide]) gives scripts/gen_gen5_guide.py's
+ *    tables.
+ *  - POCKET_TEST_REDUX_ROM with POCKET_TEST_REDUX_DESKTOP (and POCKET_TEST_MOON_BLACK2_ROM / _DESKTOP the same way, the dump
+ *    made with ds_read_redux's own chart off): the desktop's ds_read_redux dump (Z zone sets, S set bytes,
+ *    TD trainer and team bytes, I items, V evolutions) is what this one reads.
+ *  - POCKET_TEST_HEARTFELT_ROM with POCKET_TEST_HEARTFELT_DESKTOP: the same against ds_read_heartfelt.
  */
 class CartGuideRomTest {
     private fun rom(name: String): File? = System.getenv(name)?.let(::File)?.takeIf { it.isFile }
@@ -67,4 +73,92 @@ class CartGuideRomTest {
         // The evolutions: the same links (the desktop keeps the raw method, this one what it means).
         assertEquals(kind("V").map { it.split('|').let { f -> f[1].toInt() to f[2].toInt() } }, g.evolutions.map { it.from to it.to })
     }
+
+    @Test
+    fun `retail White 2 read the Redux way gives the generated guide`() {
+        val rom = rom("POCKET_TEST_WHITE2_ROM")
+        assumeTrue("POCKET_TEST_WHITE2_ROM not set", rom != null)
+        val g = requireNotNull(NdsArt.readGen5Guide(rom!!))
+        assertEquals(raw(WHITE2_WILD_RAW).sorted(), g.wild.sorted())
+        assertEquals(raw(WHITE2_BOSSES_RAW).sorted(), g.bosses.sorted())
+        val cart = g.areas.flatMap { (place, things) -> things.map { listOf(place, it.kind, it.id, it.flag, it.qty) } }.toSet()
+        val generated = retailAreaThings(GuideId.WHITE2).flatMap { (place, things) ->
+            things.filter { it.kind == AreaKind.ITEM }.map { listOf(place, it.kind, it.id, it.flag, it.qty) }
+        }.toSet()
+        assertEquals(generated, cart)
+    }
+
+    @Test
+    fun `Volt White 2 Redux - the desktop's reader and this one agree`() = gen5AgreesWithDesktop("REDUX", Gen5Hack.Kind.REDUX)
+
+    @Test
+    fun `Moon Black 2 - the desktop's reader and this one agree`() = gen5AgreesWithDesktop("MOON_BLACK2", Gen5Hack.Kind.MOON_BLACK2)
+
+    /** POCKET_TEST_<name>_ROM read here against POCKET_TEST_<name>_DESKTOP, the desktop's dump of the same cart. */
+    private fun gen5AgreesWithDesktop(name: String, kind: Gen5Hack.Kind) {
+        val rom = rom("POCKET_TEST_${name}_ROM")
+        val dump = System.getenv("POCKET_TEST_${name}_DESKTOP")?.let(::File)?.takeIf { it.isFile }
+        assumeTrue("$name paths not set", rom != null && dump != null)
+        val data = requireNotNull(NdsArt.readGen5Hack(rom!!))
+        assertEquals(kind, data.kind)
+        val g = requireNotNull(data.guide)
+        val desktop = dump!!.readLines().filter { it.isNotBlank() }
+        fun kind(k: String) = desktop.filter { it.startsWith("$k|") }.map { it.split('|') }
+        fun hex(s: String) = ByteArray(s.length / 2) { s.substring(2 * it, 2 * it + 2).toInt(16).toByte() }
+        // The zones' sets and the sets' bytes: the same lines.
+        val zones = kind("Z").map { it[1].toInt() to it[2].toInt() }
+        assertEquals(zones.filter { it.second != 0xFFFF }.map { "M|${it.first}|${it.second}" }, g.wild.filter { it.startsWith("M|") })
+        val sets = kind("S").map { hex(it.getOrElse(2) { "" }) }
+        val used = zones.map { it.second }.filter { it != 0xFFFF }.toSortedSet()
+        val rows = used.flatMap { s ->
+            val d = sets.getOrNull(s) ?: return@flatMap emptyList()
+            if (d.size != Gen5CartGuide.BLOCK && d.size != 4 * Gen5CartGuide.BLOCK) emptyList()
+            else (0 until d.size / Gen5CartGuide.BLOCK).map { Gen5CartGuide.blockRow(s, if (d.size > Gen5CartGuide.BLOCK) it else -1, d, it * Gen5CartGuide.BLOCK) }
+        }
+        assertEquals(rows, g.wild.filter { it.startsWith("E|") })
+        // The bosses: each one's team from the desktop's trainer bytes.
+        val trainers = kind("TD").associate { it[1].toInt() to (hex(it[2]) to hex(it.getOrElse(3) { "" })) }
+        assertEquals(b2w2BossKeys.size, g.bosses.size)
+        for (row in g.bosses) {
+            val f = row.split('|')
+            val (t, p) = trainers.getValue(f[1].toInt())
+            assertEquals(row, Gen5CartGuide.team(t, p).joinToString(";"), f[2])
+        }
+        // The item balls (the desktop keeps a count in a byte) and the evolutions' links.
+        assertEquals(kind("I").map { it.joinToString("|") }.sorted(),
+            g.items.map { "I|${it.map}|${it.item}|${it.flag}|${it.qty and 0xFF}|0" }.sorted())
+        assertEquals(kind("V").map { it[1].toInt() to it[2].toInt() }, g.evolutions.map { it.from to it.to })
+        println("$name: ${zones.size} zones, ${used.size} sets, ${g.bosses.size} bosses, ${g.items.size} items, ${g.evolutions.size} evolutions")
+    }
+
+    /** A HeartGold-format hack read here against the desktop's raw dump of the same cart (Z map sets, S set bytes, TD
+     * trainer and team bytes, I items, V evolutions): POCKET_TEST_<name>_ROM and POCKET_TEST_<name>_DESKTOP. */
+    private fun hgAgreesWithDesktop(name: String, read: (File) -> CartGuide?, team: (ByteArray, ByteArray) -> List<String>) {
+        val rom = rom("POCKET_TEST_${name}_ROM")
+        val dump = System.getenv("POCKET_TEST_${name}_DESKTOP")?.let(::File)?.takeIf { it.isFile }
+        assumeTrue("$name paths not set", rom != null && dump != null)
+        val g = requireNotNull(read(rom!!))
+        val desktop = dump!!.readLines().filter { it.isNotBlank() }
+        fun kind(k: String) = desktop.filter { it.startsWith("$k|") }.map { it.split('|') }
+        fun hex(s: String) = ByteArray(s.length / 2) { s.substring(2 * it, 2 * it + 2).toInt(16).toByte() }
+        val sets = kind("S").map { hex(it.getOrElse(2) { "" }) }
+        val maps = kind("Z").map { it[1].toInt() to it[2].toInt() }.filter { it.second < sets.size }
+        assertEquals(maps.map { "M|${it.first}|${it.second}" }, g.wild.filter { it.startsWith("M|") })
+        assertEquals(maps.map { it.second }.toSortedSet().map { HgCartGuide.setRow(it, sets[it]) }, g.wild.filter { it.startsWith("E|") })
+        val trainers = kind("TD").associate { it[1].toInt() to (hex(it[2]) to hex(it.getOrElse(3) { "" })) }
+        assertEquals(hgBossKeys.size, g.bosses.size)
+        for (row in g.bosses) {
+            val f = row.split('|')
+            val (t, p) = trainers.getValue(f[1].toInt())
+            assertEquals(row, team(t, p).joinToString(";"), f[2])
+        }
+        assertEquals(kind("I").map { it.joinToString("|") }.sorted(),
+            g.items.map { "I|${it.map}|${it.item}|${it.flag}|${it.qty and 0xFF}|${if (it.hidden) 1 else 0}" }.sorted())
+        assertEquals(kind("V").map { it[1].toInt() to it[2].toInt() }.distinct(), g.evolutions.map { it.from to it.to }.distinct())
+        println("$name: ${maps.size} maps, ${g.bosses.size} bosses, ${g.items.size} items, ${g.evolutions.size} evolutions")
+    }
+
+    @Test
+    fun `HeartFelt Gold - the desktop's reader and this one agree`() =
+        hgAgreesWithDesktop("HEARTFELT", { NdsArt.readHeartfelt(it)?.guide }, HgCartGuide::engineTeam)
 }

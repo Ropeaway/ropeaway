@@ -121,6 +121,9 @@ object Gen5Hack {
         val wildRates: List<IntArray>,
         /** Boundless Black 2: each zone's place-name line, from its cart (`/a/0/1/2` member 0, +0x1A); empty elsewhere. */
         val zonePlaces: Map<Int, Int> = emptyMap(),
+        /** The Redux builds' and Moon Black 2's GUIDE from the cart ([GuideId.BLACK2_HACK]); null = not read, or another
+         *  hack. */
+        val guide: CartGuide? = null,
     ) {
         /** The rates for the device's season, as the retail game's world gives its own. */
         fun wildRateWords(): IntArray = wildRates.getOrNull((java.time.LocalDate.now().monthValue - 1) % 4) ?: IntArray(0)

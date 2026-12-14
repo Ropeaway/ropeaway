@@ -119,7 +119,7 @@ Support is for the exact version listed (a ROM hack's build is told apart by its
 | Main series, Game Boy and Color (Red to Crystal) | ✅ Red, Blue, Yellow, Crystal; ◐ Gold, Silver and the French, Italian, Spanish carts | ✅ / ◐ English and German carts; ▶ the rest |
 | Main series, Game Boy Advance (Ruby to Emerald) | ✅ English carts; ◐ other languages (no GUIDE on Japanese carts) | ✅ |
 | Main series, DS (Platinum, HeartGold, SoulSilver, Black, White, Black 2, White 2) | ✅ every language (Japanese and Korean names blank) | ✅ / ◐ |
-| Diamond and Pearl (DS) | ◐ party, bag, dex, battle, trainer, place | ◐ party, bag, dex, battle, trainer, place |
+| Diamond and Pearl (DS) | ◐ party, bag, dex, battle, guide, trainer, place | ◐ party, bag, dex, battle, guide, trainer, place |
 | Main series, 3DS (X to Ultra Moon) | ◐ party and bag (Linux untested) | ❌ |
 | Mystery Dungeon | ✅ Red Rescue Team, Explorers; ▶ the two 3DS games | ✅ Red Rescue Team; ◐ Explorers |
 | GBA ROM hacks (81 builds) | 31 ✅, 50 ◐ | 81 ✅ / ◐ |
@@ -173,7 +173,7 @@ Support is for the exact version listed (a ROM hack's build is told apart by its
 | White | USA/Europe, every language | ✅ FULL (every language; JP / KR names blank) | ✅ | Not yet |
 | Black 2 | USA/Europe, every language | ✅ FULL (every language; JP / KR names blank) | ✅ | Not yet |
 | White 2 | USA/Europe, every language | ✅ FULL (every language; JP / KR names blank) | ✅ | Real save |
-| Diamond / Pearl | USA rev 5 | ◐ PARTLY: party, bag, dex, battle, trainer, place; no MAP or GUIDE | ◐ PARTLY: party, bag, dex, battle, trainer, place; no MAP or GUIDE | Not yet |
+| Diamond / Pearl | USA rev 5 | ◐ PARTLY: party, bag, dex, battle, guide, trainer, place; no MAP | ◐ PARTLY: party, bag, dex, battle, guide, trainer, place; no MAP | Not yet |
 | Mystery Dungeon: Explorers of Sky / Time / Darkness | Sky USA; Time / Darkness USA and Europe | ◐ PARTLY: team, dungeon map, items and jobs (Sky); no faces | ◐ PARTLY: team with faces, dungeon map, items and jobs (Sky) | Not yet |
 
 #### Nintendo 3DS (Windows and Linux)
@@ -307,11 +307,11 @@ not checked on Android yet. The rows whose names come from your cart are read fr
 | --- | --- | --- | :-: | --- |
 | Sacred Gold / Storm Silver | 1.05 (+ Sacred Gold Classic) | ✅ FULL: names, types, moves and GUIDE from the cart | ✅ names, types, moves and GUIDE from the cart | Not yet |
 | Blaze Black / Volt White | Drayano's releases (IRBO / IRAO rev 0) | ◐ PARTLY: types and moves from the cart; no GUIDE | ◐ types and moves from the cart; no GUIDE | Run on copy |
-| Blaze Black 2 / Volt White 2 Redux | 1.4.1 (+ Classic, EVless) | ✅ FULL: names, types, moves, Fairy's chart and GUIDE from the cart | ◐ names, types, moves and Fairy's chart from the cart; no GUIDE | Not yet |
-| Moon Black 2 | the build in circulation | ✅ FULL: names, types, moves, evolutions and GUIDE from the cart | ◐ names, types and moves from the cart; no GUIDE | Not yet |
+| Blaze Black 2 / Volt White 2 Redux | 1.4.1 (+ Classic, EVless) | ✅ FULL: names, types, moves, Fairy's chart and GUIDE from the cart | ✅ names, types, moves, Fairy's chart and GUIDE from the cart | Not yet |
+| Moon Black 2 | the build in circulation | ✅ FULL: names, types, moves, evolutions and GUIDE from the cart | ✅ names, types, moves and GUIDE from the cart | Not yet |
 | Boundless Black 2 | 1.0, 1.0.8 | ◐ PARTLY: party and bag with its own names, types and places; no DEX, MAP or GUIDE | ◐ party and bag with its own names, types, moves and places; no DEX, MAP or GUIDE | Not yet |
 | Origin HeartGold | 4.0.3 English 1.0.0 | ✅ FULL: GUIDE from the cart | ◐ | Run on copy |
-| HeartFelt Gold | hg-engine release | ◐ PARTLY: GUIDE has HERE, NEXT BOSS and EVOLUTIONS | ◐ party, bag, names, types, moves from the save and cart; no DEX or GUIDE | Run on copy |
+| HeartFelt Gold | hg-engine release | ◐ PARTLY: GUIDE has HERE, NEXT BOSS and EVOLUTIONS | ◐ party, bag, names, types, moves from the save and cart; GUIDE has HERE, NEXT BOSS and EVOLUTIONS; no DEX | Run on copy |
 | Renegade Platinum | 1.2.0, 1.3.0 (+ Classic) | ✅ FULL: GUIDE from the cart | ◐ | Run on copy |
 
 #### 3DS hacks (Windows and Linux)
@@ -544,6 +544,9 @@ Every change, one line each (a pull request that changes what the fork adds upda
   shows its "é" in the game list, the game menu and the log, where it came out as a broken character.
 - **No more twice-a-second hitch in Fire Ash**: the companion counts the dex's seen and caught again only when a new
   species is seen or caught (and every 30 seconds), not every half second (it took 40 to 80 ms each time).
+- **`WIDE VIEW` fills the picture in older PC fan games**: a game whose scripts keep their own screen size (older
+  Essentials, like Empire) is told the wider size too, so the map, the camera and fades cover the whole picture, where
+  the right quarter stayed black and the player sat off center.
 - **`FULL SCREEN` for PC fan games** on the desktop host: with `COMPANION VIEW` on `FULL SCREEN`, a fan game with the
   companion fills the whole screen on the map (`WIDE VIEW` in the screen's shape, so more map, not a stretched
   picture) and goes back between the wings for its menus and battles, which it draws at its own 4:3 shape.
@@ -574,6 +577,15 @@ Every change, one line each (a pull request that changes what the fork adds upda
   their own wild creatures and the items on each map, `NEXT BOSS` with the hacks' own teams, `EVOLUTIONS` (the cart's
   evolutions) and `WHERE IS` (where each TM, HM and evolution item lies), with a NEW tag for a week. Storm Silver's
   wild creatures come from SoulSilver's own encounter file, the one the game uses.
+- **GUIDE for Blaze Black 2 and Volt White 2 Redux on Android**, read from the cart as on the desktop: `HERE` with
+  their own wild creatures by season (dark grass, rustling grass and rippling water too) and the items on each map,
+  `NEXT BOSS` with their own teams in normal and challenge mode, `EVOLUTIONS` and `WHERE IS`. Each map's place is the
+  cart's own.
+- **GUIDE for Moon Black 2 on Android**, read from the cart the same way: its own wild creatures by season and items
+  in `HERE`, its own teams in `NEXT BOSS`, its own `EVOLUTIONS` and `WHERE IS`.
+- **GUIDE for HeartFelt Gold on Android**, read from the cart as on the desktop: `HERE` with its own wild creatures by
+  time of day, `NEXT BOSS` with its own teams and `EVOLUTIONS` with its own evolutions. Like the desktop, it lists no
+  items yet.
 
 - **More of PokeDaisy's games on the desktop**: Emerald with MWisBest's RTC + RNG fix, Amethyst 1.4.3 as its download
   serves it now, the German Heart and Soul, Quetzal and SoulGold, Team Rocket Dragonsden 3.1, Petalburg Dynasty 1.11.1,
@@ -1129,6 +1141,10 @@ Every change, one line each (a pull request that changes what the fork adds upda
   `BATTLE` tab (both sides, the foe's side, moves tagged Strong / Weak / No effect), BATTLE BUTTONS pressing the game's own
   touch-screen buttons, the battle strip with the game's bag and party floating in, and the Full screen battle cards.
   Their field (EXPAND, WILD ENCOUNTERS) still isn't read.
+- **Diamond and Pearl's GUIDE**: both apps give them a `GUIDE` of their own, built from pret/pokediamond's data: HERE
+  with each game's own wild Pokémon by the clock and the item balls lying around, NEXT BOSS in their gym order with
+  every leader's, Elite Four member's and the champion's team, and TIPS, WHERE IS and STUCK? written for them (their
+  HMs and key items come from other places than Platinum's). Their `MAP`, FLY and WILD ENCOUNTERS still don't show.
 - **Game compatibility**: the README's [table](#game-compatibility) puts each game's Android and Windows / Linux
   support side by side, with how far it was tested on the desktop, the games only the desktop supports included.
 - **Dark by default, with a LIGHT / DARK button** on the desktop host: the game list starts dark until you pick

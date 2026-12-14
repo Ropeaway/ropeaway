@@ -80,6 +80,10 @@ const val GEN4_VAR_HOUR = 0x10000
  * own trainer flags are no good for that: HG / SS clears them again for rematches. */
 const val GEN4_BADGE_FLAG = 0x20000
 
+/** The game cleared (TrainerInfo's gameCleared, bit 0 of +0x1D) as a flag past the badges: Diamond and Pearl's champion
+ * has no system flag of its own in pokediamond's sources. */
+const val GEN4_GAME_CLEARED_FLAG = GEN4_BADGE_FLAG + 16
+
 private const val GEN4_FLAG_BYTES = 2912 / 8
 
 /** The save's event flags and vars, as the GUIDE reads them ([Gen4Config.varsFlagsOff]), with the hour as
@@ -93,7 +97,10 @@ fun readGen4Progress(r: MemoryReader, cfg: Gen4Config, body: Long, hour: Int = j
     val badges = byteArrayOf(trainer.getOrElse(0x1A) { 0 }, if (cfg.kantoBadgesOff >= 0) trainer.getOrElse(cfg.kantoBadgesOff) { 0 } else 0)
     return SaveProgress(
         flags, vars,
-        flagBanks = listOf(SaveBank(GEN4_BADGE_FLAG, 0, 16) to badges),
+        flagBanks = listOf(
+            SaveBank(GEN4_BADGE_FLAG, 0, 16) to badges,
+            SaveBank(GEN4_GAME_CLEARED_FLAG, 0, 1) to byteArrayOf((trainer.getOrElse(0x1D) { 0 }.toInt() and 1).toByte()),
+        ),
         varBanks = listOf(SaveBank(GEN4_VAR_HOUR, 0, 1) to byteArrayOf(hour.toByte(), 0)),
     )
 }
@@ -308,6 +315,10 @@ val GEN4_DIAMOND_US = Gen4Config(
     mapPlaces = mapPlacesDiamond,
     mapPlaceIds = mapPlaceIdsDiamond,
     itemPockets = itemPocketsPlatinum,
+    // SaveVarsFlags (save chunk 4, after the bag): 288 vars, then 2912 flag bits. VAR 0x4034 holds the starter in the
+    // diamond_battle fixture (DiamondPearlTest).
+    varsFlagsOff = 0xD94,
+    numVars = 288,
     battle = Gen4Battle(fieldSystemPtr = 0x021C5A08, battleTemplate = 0x020F2D94, offBattleInput = 0x19C, offPanelShown = 0x4CC),
 )
 

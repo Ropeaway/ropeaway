@@ -50,7 +50,7 @@ private fun sequelTeams(world: Gen5World, key: String, rematch: Boolean): (SaveP
 private fun sequelBoss(world: Gen5World, title: String, where: String, key: String, done: Int, rematch: Boolean = false) =
     Boss(title, where, done, variantsFor = sequelTeams(world, key, rematch)) { world.trainer(key) }
 
-private fun b2w2Bosses(world: Gen5World): List<Boss> {
+internal fun b2w2Bosses(world: Gen5World): List<Boss> {
     /** A gym leader: done with the badge (the case's order, BASIC 0 .. WAVE 7). */
     fun gym(title: String, where: String, key: String, badge: Int) =
         sequelBoss(world, title, where, key, GEN4_BADGE_FLAG + badge)
@@ -82,6 +82,28 @@ internal val GUIDE_BLACK2 = b2w2Guide(BLACK2_WORLD)
 /** White 2's: Black 2's pages and bosses (its cart's scripts and trainers are Black 2's), its own wild Pokémon
  * ([WHITE2_WORLD]). */
 internal val GUIDE_WHITE2 = b2w2Guide(WHITE2_WORLD)
+
+/** Black 2's boss keys and trainer ids (White 2's are the same), for reading a hack's teams from its cart. */
+internal val b2w2BossKeys: List<Pair<String, Int>> by lazy {
+    BLACK2_BOSSES_RAW.flatMap { it.lines() }.filter { it.isNotBlank() }.map { l -> l.split('|').let { it[0] to it[1].toInt() } }
+}
+
+/**
+ * Blaze Black 2 / Volt White 2 Redux's and Moon Black 2's guide ([GuideId.BLACK2_HACK]), from their cart ([Gen5Hack.Data.guide]): HERE their
+ * own wild Pokémon by season and their item balls, NEXT BOSS Black 2's bosses with the cart's teams (none if a key is
+ * missing), WHERE IS where the TMs, HMs and evolution items lie ([cartWhereIs]) and EVOLUTIONS the cart's evolutions, as
+ * the desktop does. Black 2's hand-written pages aren't theirs, so they're left out.
+ */
+internal fun black2HackGuide(c: CartGuide): GameGuide {
+    val world = Gen5World(c.wild, c.bosses)
+    return GameGuide(
+        verified = false,
+        bosses = if (b2w2BossKeys.all { world.has(it.first) }) b2w2Bosses(world) else emptyList(),
+        world = world,
+        pages = listOfNotNull(cartWhereIs(c, ::isGen5Machine) { zone -> c.placeOf(zone)?.let { placeNamesBlack2[it] } }),
+        evolutions = c.evolutions,
+    )
+}
 
 private fun b2w2Guide(world: Gen5World) = GameGuide(
     verified = false,

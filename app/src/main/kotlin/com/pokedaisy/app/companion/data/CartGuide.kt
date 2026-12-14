@@ -10,19 +10,23 @@ import com.pokedaisy.app.companion.i18n.tr
  * the same code read from a retail cart gives the generated lines back (CartGuideTest's ROM check). Built once per cart
  * in NdsArt's background read, beside the hack's other tables; nothing of the cart's is bundled.
  *
- * The desktop host reads the same (linux/dsperate/map_art.cpp's sacred_guide and field_items, guide_view.cpp).
+ * The Black 2 / White 2 hacks keep Black 2's formats the same way: their lines are the ones scripts/gen_gen5_guide.py
+ * writes ([Gen5World]), read by [Gen5CartGuide].
+ *
+ * The desktop host reads the same (linux/dsperate/map_art.cpp's sacred_guide, redux_guide and field_items, guide_view.cpp).
  */
 class CartGuide(
-    /** [Gen4World]'s wild lines (M| and E|). */
+    /** [Gen4World]'s (or [Gen5World]'s) wild lines (M| and E|). */
     val wild: List<String>,
-    /** [Gen4World]'s boss lines: the retail game's boss keys and trainer ids, with the cart's teams. */
+    /** The world's boss lines: the retail game's boss keys and trainer ids, with the cart's teams. */
     val bosses: List<String>,
     /** The item balls and hidden items, map by map. */
     val items: List<CartItem>,
     /** Every evolution in the cart's own data. */
     val evolutions: List<EvoLink>,
-    /** A map header's place (HERE's area key: [areaSection]); null = none known, its items left off HERE. */
-    private val placeOf: (Int) -> Int?,
+    /** A map header's (Gen 5: a zone's) place, HERE's area key ([areaSection] asks it first while this hack runs);
+     *  null = none known, its items left off HERE. */
+    val placeOf: (Int) -> Int?,
 ) {
     /** HERE's ITEMS by place, as [allAreaThings] gives a retail game's. */
     val areas: Map<Int, List<AreaThing>> by lazy {
@@ -37,7 +41,12 @@ class CartGuide(
 data class CartItem(val map: Int, val item: Int, val flag: Int, val qty: Int, val hidden: Boolean)
 
 /** The running hack's [CartGuide], if it has one read: the GUIDE tab is rebuilt when it lands. */
-fun runningCartGuide(): CartGuide? = if (sacredGold) SacredGold.data?.guide else null
+fun runningCartGuide(): CartGuide? = when {
+    sacredGold -> SacredGold.data?.guide
+    heartfeltGold && activeGame == GameKind.HEARTGOLD -> HeartfeltGold.data?.guide
+    gen5Hack && activeGame.isGen5 -> Gen5Hack.data?.guide
+    else -> null
+}
 
 @Volatile private var cartGameGuideCache: Pair<CartGuide, GameGuide>? = null
 
@@ -47,6 +56,9 @@ internal fun cartGameGuide(c: CartGuide, build: (CartGuide) -> GameGuide): GameG
 
 /** Gen 4's TM01 .. TM92 and HM01 .. HM08 (items 328 .. 427). */
 internal fun isGen4Machine(item: Int): Boolean = item in 328..427
+
+/** Black 2's TM01 .. TM92 and HM01 .. HM06 (items 328 .. 425), and TM93 .. TM95 (618 .. 620). */
+internal fun isGen5Machine(item: Int): Boolean = item in 328..425 || item in 618..620
 
 /**
  * WHERE IS on a hack read from its cart (the desktop's cart_where_rows): where each TM and HM ([isMachine]), and each item
@@ -81,8 +93,8 @@ internal fun cartWhereIs(c: CartGuide, isMachine: (Int) -> Boolean, placeName: (
     return if (sections.isEmpty()) null else GuidePage(tk("WHERE IS"), sections)
 }
 
-/** Reading a HeartGold / SoulSilver-format cart's guide data (Sacred Gold, Storm Silver). Each part works on bytes
- * NdsArt has already taken out of the cart. */
+/** Reading a HeartGold / SoulSilver-format cart's guide data (Sacred Gold, Storm Silver, HeartFelt Gold). Each part works
+ * on bytes NdsArt has already taken out of the cart. */
 internal object HgCartGuide {
     const val MAP_HEADERS = 540
     private const val HEADER_SIZE = 24
@@ -160,12 +172,31 @@ internal object HgCartGuide {
      * Gen 4's format (trdata's type byte: bit 0 four moves, bit 1 a held item; its count at 3; a mon { u8, u8, u16 level,
      * u16 species (10 bits), [u16 item], [u16 moves x4], u16 }). A trainer the cart doesn't have, or with no team, is left
      * out. */
-    fun bossRows(bosses: List<Pair<String, Int>>, trdata: (Int) -> ByteArray?, trpoke: (Int) -> ByteArray?): List<String> =
+    fun bossRows(bosses: List<Pair<String, Int>>, trdata: (Int) -> ByteArray?, trpoke: (Int) -> ByteArray?,
+                 team: (ByteArray, ByteArray) -> List<String> = ::team): List<String> =
         bosses.mapNotNull { (key, id) ->
             val t = trdata(id) ?: return@mapNotNull null
             val p = trpoke(id) ?: return@mapNotNull null
             team(t, p).takeIf { it.isNotEmpty() }?.let { "$key|$id|${it.joinToString(";")}" }
         }
+
+    /** A team in hg-engine's format (HeartFelt Gold, as the desktop's cart_team reads it): the count's top bit is a flag
+     * and the type's further bits add fields after the moves, so a mon's size is the party's over the count; the level a
+     * u16 at 2, the species at 4 (11 bits: species run past 1023), then the item and moves as Gen 4's. */
+    internal fun engineTeam(t: ByteArray, p: ByteArray): List<String> {
+        if (t.size < 4) return emptyList()
+        val count = minOf(u8(t, 3) and 0x7F, 6)
+        if (count == 0 || p.size % count != 0) return emptyList()
+        val size = p.size / count
+        val type = u8(t, 0)
+        return (0 until count).map { i ->
+            val b = i * size
+            var at = b + 6
+            val item = if (type and 2 != 0) u16(p, at).also { at += 2 } else 0
+            val moves = if (type and 1 != 0) (0 until 4).map { u16(p, at + 2 * it) }.filter { it != 0 } else emptyList()
+            "${u16(p, b + 2)} ${u16(p, b + 4) and 0x7FF} $item ${moves.joinToString(",")}"
+        }
+    }
 
     internal fun team(t: ByteArray, p: ByteArray): List<String> {
         if (t.size < 4) return emptyList()
@@ -254,7 +285,8 @@ internal object HgCartGuide {
 
     /** Each species' evolutions from the evolution archive's members ([evolution]: species id to its record, up to [per]
      * 6-byte { u16 method, u16 param, u16 target } entries), to targets up to [lastSpecies], in Gen 4's methods. */
-    fun evolutions(lastSpecies: Int, per: Int, evolution: (Int) -> ByteArray?): List<EvoLink> =
+    fun evolutions(lastSpecies: Int, per: Int, reqs: (Int, Int) -> List<EvoReq> = Gen4Dex::evoReqs,
+                   evolution: (Int) -> ByteArray?): List<EvoLink> =
         (1..lastSpecies).flatMap { species ->
             val r = evolution(species) ?: return@flatMap emptyList()
             (0 until per).mapNotNull { i ->
@@ -262,11 +294,111 @@ internal object HgCartGuide {
                 val method = u16(r, i * 6)
                 val to = u16(r, i * 6 + 4)
                 if (method == 0 || to !in 1..lastSpecies || to == species) null
-                else EvoLink(species, to, Gen4Dex.evoReqs(method, u16(r, i * 6 + 2)))
+                else EvoLink(species, to, reqs(method, u16(r, i * 6 + 2)))
             }.distinct()
         }
 
     private fun u8(b: ByteArray, o: Int) = if (o in b.indices) b[o].toInt() and 0xFF else 0
     private fun u16(b: ByteArray, o: Int) = u8(b, o) or (u8(b, o + 1) shl 8)
     private fun u32i(b: ByteArray, o: Int) = u16(b, o) or (u16(b, o + 2) shl 16)
+}
+
+/**
+ * Reading a Black 2 / White 2-format cart's guide data (Blaze Black 2 / Volt White 2 Redux, Moon Black 2), as scripts/gen_gen5_guide.py
+ * reads retail Black 2 (FILES_B2W2) and the desktop's redux_guide does. Each part works on bytes NdsArt has already
+ * taken out of the cart:
+ *  - the zones (/a/0/1/2 member 0, 48 bytes each): the wild set in +0x14's bits 0-12 ([WILD_NONE] none), the event file
+ *    at +0x16, the place at +0x1A;
+ *  - the wild sets (/a/1/2/7): one [BLOCK]-byte block, or four for spring, summer, autumn and winter. A block: 7 rate
+ *    bytes, then { u16 species (bits 0-10), u8 min, u8 max } slots: 12 grass, 12 dark grass, 12 rustling grass, 5 surfing,
+ *    5 rippling water, 5 fishing, 5 rippling fishing;
+ *  - the trainers (/a/0/9/1, 20 bytes: +0 bit 0 moves, bit 1 items, +3 the count) and their Pokémon (/a/0/9/2: 8 bytes,
+ *    level at +2, species at +4, then a u16 item and four u16 moves as +0 says);
+ *  - the item balls: a zone's event file (/a/1/2/6: u8 counts of furniture and people at 4 / 5, 0x14-byte furniture then
+ *    0x24-byte people) holds a person running script 7000 + n, its hide flag at +8; script n of /a/0/5/6 member
+ *    [ITEM_SCRIPTS] sets 0x800C to the item and 0x800D to the count.
+ */
+internal object Gen5CartGuide {
+    const val ZONE_SIZE = 48
+    const val BLOCK = 0xE8
+    const val WILD_NONE = 0x1FFF
+    const val ITEM_SCRIPTS = 1240
+    /** Each way's slot count and offset in a block, in the block's order (its rate is the way's byte). */
+    private val WAYS = listOf(12 to 0x08, 12 to 0x38, 12 to 0x68, 5 to 0x98, 5 to 0xAC, 5 to 0xC0, 5 to 0xD4)
+
+    /** Zone [zone]'s place in [zones] (+0x1A), or null past the table. */
+    fun place(zones: ByteArray, zone: Int): Int? = if ((zone + 1) * ZONE_SIZE <= zones.size) u8(zones, zone * ZONE_SIZE + 0x1A) else null
+
+    /** [Gen5World]'s wild lines: M|zone|set for each zone with a set, then E| for each season of each set used. */
+    fun wildRows(zones: ByteArray, sets: List<ByteArray?>): List<String> {
+        val rows = ArrayList<String>()
+        val used = sortedSetOf<Int>()
+        for (zone in 0 until zones.size / ZONE_SIZE) {
+            val set = u16(zones, zone * ZONE_SIZE + 0x14) and WILD_NONE
+            if (set != WILD_NONE) { rows += "M|$zone|$set"; used += set }
+        }
+        for (set in used) {
+            val d = sets.getOrNull(set) ?: continue
+            if (d.size != BLOCK && d.size != 4 * BLOCK) continue
+            for (season in 0 until d.size / BLOCK) rows += blockRow(set, if (d.size > BLOCK) season else -1, d, season * BLOCK)
+        }
+        return rows
+    }
+
+    internal fun blockRow(set: Int, season: Int, d: ByteArray, at: Int): String =
+        "E|$set|$season|" + WAYS.withIndex().joinToString("|") { (way, w) ->
+            val (n, off) = w
+            "${u8(d, at + way)}|" + (0 until n).joinToString(" ") { k ->
+                val s = at + off + 4 * k
+                "${u8(d, s + 2)}-${u8(d, s + 3)}:${u16(d, s) and 0x7FF}"
+            }
+        }
+
+    /** [Gen5World]'s boss lines for [bosses] (key to trainer id), each team from its trdata / trpoke members. */
+    fun bossRows(bosses: List<Pair<String, Int>>, trdata: (Int) -> ByteArray?, trpoke: (Int) -> ByteArray?): List<String> =
+        bosses.mapNotNull { (key, id) ->
+            val t = trdata(id) ?: return@mapNotNull null
+            val p = trpoke(id) ?: return@mapNotNull null
+            team(t, p).takeIf { it.isNotEmpty() }?.let { "$key|$id|${it.joinToString(";")}" }
+        }
+
+    internal fun team(t: ByteArray, p: ByteArray): List<String> {
+        if (t.size < 4) return emptyList()
+        val type = u8(t, 0)
+        val size = 8 + (if (type and 2 != 0) 2 else 0) + (if (type and 1 != 0) 8 else 0)
+        return (0 until minOf(u8(t, 3), 6)).takeWhile { (it + 1) * size <= p.size }.map { i ->
+            val b = i * size
+            var at = b + 8
+            val item = if (type and 2 != 0) u16(p, at).also { at += 2 } else 0
+            val moves = if (type and 1 != 0) (0 until 4).map { u16(p, at + 2 * it) }.filter { it != 0 } else emptyList()
+            "${u8(p, b + 2)} ${u16(p, b + 4) and 0x7FF} $item ${moves.joinToString(",")}"
+        }
+    }
+
+    /** The item balls, zone by zone (each zone's event file is its +0x16). */
+    fun items(zones: ByteArray, events: List<ByteArray?>, itemScripts: ByteArray): List<CartItem> {
+        val starts = HgCartGuide.scriptStarts(itemScripts)
+        val out = ArrayList<CartItem>()
+        for (zone in 0 until zones.size / ZONE_SIZE) {
+            val d = events.getOrNull(u16(zones, zone * ZONE_SIZE + 0x16)) ?: continue
+            if (d.size < 8) continue
+            var o = 8 + u8(d, 4) * 0x14
+            for (i in 0 until u8(d, 5)) {
+                if (o + 0x24 > d.size) break
+                val script = u16(d, o + 10)
+                val flag = u16(d, o + 8)
+                val s = starts.getOrNull(script - 7000)?.takeIf { script >= 7000 && flag != 0 }
+                if (s != null && matches(itemScripts, s + 2, 0x28, 0, 0x0C, 0x80) && matches(itemScripts, s + 8, 0x28, 0, 0x0D, 0x80))
+                    out += CartItem(zone, u16(itemScripts, s + 6), flag, u16(itemScripts, s + 12), hidden = false)
+                o += 0x24
+            }
+        }
+        return out
+    }
+
+    private fun matches(code: ByteArray, at: Int, vararg want: Int): Boolean =
+        at >= 0 && at + want.size <= code.size && want.indices.all { u8(code, at + it) == want[it] }
+
+    private fun u8(b: ByteArray, o: Int) = if (o in b.indices) b[o].toInt() and 0xFF else 0
+    private fun u16(b: ByteArray, o: Int) = u8(b, o) or (u8(b, o + 1) shl 8)
 }

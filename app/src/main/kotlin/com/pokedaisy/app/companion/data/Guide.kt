@@ -222,13 +222,14 @@ enum class GuideId {
     EMERALD_LEGACY,
     POLISHED_CRYSTAL,
     // The DS games: HeartGold and SoulSilver share their text, not their wild Pokémon.
-    PLATINUM, HEARTGOLD, SOULSILVER,
+    PLATINUM, HEARTGOLD, SOULSILVER, DIAMOND, PEARL,
     // The Game Boy games: Yellow (all five languages), Red, Blue, retail Crystal, and the Legacy hacks.
     YELLOW, RED, BLUE, CRYSTAL, YELLOW_LEGACY, CRYSTAL_LEGACY, GOLD, SILVER,
     // Gen 5 (Gen5World, from the cart).
     BLACK, WHITE, BLACK2, WHITE2,
-    // DS hacks whose guide is read from the player's cart (CartGuide): Sacred Gold and Storm Silver.
-    SACRED_GOLD,
+    // DS hacks whose guide is read from the player's cart (CartGuide): Sacred Gold and Storm Silver; the Black 2 /
+    // White 2 hacks that have one read (Blaze Black 2 / Volt White 2 Redux, Moon Black 2).
+    SACRED_GOLD, BLACK2_HACK, HEARTFELT_GOLD,
 }
 
 /** Gold or Silver's USA / Europe cart: the builds GuideGoldSilverGen.kt was checked against (not the German ones). */
@@ -252,21 +253,25 @@ fun guideId(game: GameKind?, live: GuideTables?): GuideId? = if (guideOff) null 
     GameKind.SILVER -> GuideId.SILVER.takeIf { gen2GoldSilverEnglish }
     // A DS game: its guide carries its own tables too (Gen4World).
     // Renegade Platinum runs as PLATINUM, but its wild Pokémon and trainers are its own: no guide.
-    // Diamond / Pearl run as PLATINUM too, in a world of their own: no guide yet.
-    GameKind.PLATINUM -> if (renegadePlatinum || diamondPearl) null else GuideId.PLATINUM
+    // Diamond / Pearl run as PLATINUM too, in a world of their own: theirs (GuideDiamond.kt).
+    GameKind.PLATINUM -> if (renegadePlatinum) null else if (diamondPearl) (if (romGameCode == "APAE") GuideId.PEARL else GuideId.DIAMOND)
+        else GuideId.PLATINUM
     // Origin HeartGold runs as HEARTGOLD, but its world isn't HeartGold's (its own wild Pokémon, trainers, story): no guide.
     // Sacred Gold / Storm Silver: Drayano's wild Pokémon and trainers, read from the cart once NdsArt has (none before).
     GameKind.HEARTGOLD -> when {
         sacredGold -> GuideId.SACRED_GOLD.takeIf { SacredGold.data?.guide != null }
-        originHeartGold || heartfeltGold -> null
+        // HeartFelt Gold: its own wild Pokémon and trainers too, read from the cart once NdsArt has.
+        heartfeltGold -> GuideId.HEARTFELT_GOLD.takeIf { HeartfeltGold.data?.guide != null }
+        originHeartGold -> null
         else -> GuideId.HEARTGOLD
     }
     GameKind.SOULSILVER -> if (sacredGold) GuideId.SACRED_GOLD.takeIf { SacredGold.data?.guide != null } else GuideId.SOULSILVER
-    // The Black / White hacks (Gen5Hack) run as the retail game, but their wild Pokémon and trainers are their own: no guide.
+    // The Black / White hacks (Gen5Hack) run as the retail game, but their wild Pokémon and trainers are their own: no
+    // guide, unless their cart's has been read (the Redux builds, Moon Black 2).
     GameKind.BLACK -> if (gen5Hack) null else GuideId.BLACK
     GameKind.WHITE -> if (gen5Hack) null else GuideId.WHITE
-    GameKind.BLACK2 -> if (gen5Hack) null else GuideId.BLACK2
-    GameKind.WHITE2 -> if (gen5Hack) null else GuideId.WHITE2
+    GameKind.BLACK2 -> if (gen5Hack) GuideId.BLACK2_HACK.takeIf { Gen5Hack.data?.guide != null } else GuideId.BLACK2
+    GameKind.WHITE2 -> if (gen5Hack) GuideId.BLACK2_HACK.takeIf { Gen5Hack.data?.guide != null } else GuideId.WHITE2
     else -> null
 }
 
@@ -348,6 +353,8 @@ private fun wholeGuide(id: GuideId?): GameGuide? = when (id) {
     GuideId.EMERALD_LEGACY -> GUIDE_EMERALD_LEGACY
     GuideId.POLISHED_CRYSTAL -> GUIDE_POLISHED_CRYSTAL
     GuideId.PLATINUM -> GUIDE_PLATINUM
+    GuideId.DIAMOND -> GUIDE_DIAMOND
+    GuideId.PEARL -> GUIDE_PEARL
     GuideId.HEARTGOLD -> GUIDE_HEARTGOLD
     GuideId.SOULSILVER -> GUIDE_SOULSILVER
     GuideId.BLACK -> GUIDE_BLACK
@@ -355,6 +362,8 @@ private fun wholeGuide(id: GuideId?): GameGuide? = when (id) {
     GuideId.BLACK2 -> GUIDE_BLACK2
     GuideId.WHITE2 -> GUIDE_WHITE2
     GuideId.SACRED_GOLD -> SacredGold.data?.guide?.let { cartGameGuide(it) { c -> sacredGoldGuide(c) } }
+    GuideId.BLACK2_HACK -> Gen5Hack.data?.guide?.let { cartGameGuide(it) { c -> black2HackGuide(c) } }
+    GuideId.HEARTFELT_GOLD -> HeartfeltGold.data?.guide?.let { cartGameGuide(it) { c -> sacredGoldGuide(c) } }
     GuideId.YELLOW -> GUIDE_YELLOW
     GuideId.RED -> GUIDE_RED
     GuideId.BLUE -> GUIDE_BLUE
