@@ -253,7 +253,7 @@ not checked on Android yet. The rows whose names come from your cart are read fr
 | Recharged Emerald | 2.2.5, 2.2.8, Rebalanced | ◐ PARTLY: GUIDE has NEXT BOSS and wild creatures only | ✅ | Not yet |
 | Modern Emerald | 3.6 | ◐ PARTLY: GUIDE's HERE shows the original wild encounters, not the modern ones | ✅ | Run on copy |
 | Elite Redux | 2.65.3b, 2.65.4.1b | ◐ PARTLY: GUIDE has wild creatures only | ✅ | Not yet |
-| Team Rocket Dragonsden | 1.5 | ◐ PARTLY: party, bag, battle, DEX, GUIDE (HERE only) | ◐ | Not yet |
+| Team Rocket Dragonsden | 1.5 | ◐ PARTLY: party, bag, battle, DEX, GUIDE (HERE, WHERE IS, NEXT BOSS) | ◐ | Not yet |
 | Team Rocket Dragonsden | 2026 3.0.9 (Spanish) | ◐ PARTLY: GUIDE has wild creatures only | ✅ | Not yet |
 | Wishes of Tomorrow | 1.2.6 | ◐ PARTLY: GUIDE has wild creatures only | ✅ | Real save |
 | Petalburg Dynasty | 1.12.2 | ◐ PARTLY: GUIDE has HERE and WHERE IS, no NEXT BOSS | ✅ | Run on copy |
@@ -495,6 +495,10 @@ Every change, one line each (a pull request that changes what the fork adds upda
 <details>
 <summary>The full list</summary>
 
+- **Team Rocket Dragonsden 1.5's GUIDE gets NEXT BOSS and WHERE IS** (both apps): `NEXT BOSS` lists Kanto's eight
+  badge battles, the POKéMON LEAGUE and Johto's eight leaders in the order of their teams' levels (its story isn't a
+  badge run), `HERE` adds each place's items, gifts and people, and `WHERE IS` is built from its maps, all read from
+  the cart. The 2026 Spanish edition keeps `HERE` alone.
 - **AUTO on the desktop**: a FireRed or Emerald hack the companion doesn't know is scanned for the original game's
   code (`3ds/core/pd_autoscan.c`): where GetMonData and the party, bag and name tables are found for certain, it gets
   `PARTY` and `BAG` with its own names, titled `(AUTO)` and `PARTLY` in the game list (a NEW tag); nothing is guessed,

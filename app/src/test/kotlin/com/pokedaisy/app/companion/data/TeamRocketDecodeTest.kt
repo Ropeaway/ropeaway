@@ -120,7 +120,7 @@ class TeamRocketDecodeTest {
         PokedexSource.reader = rom
         val t = cfg.guideTables!!
         assertTrue(guideTablesMatchRom(rom, t))
-        assertEquals(GuideId.TEAM_ROCKET, guideId(GameKind.TEAM_ROCKET, t))
+        assertEquals(GuideId.TEAM_ROCKET_V1_5, guideId(GameKind.TEAM_ROCKET, t))
         // The warp's ROUTE 101 (map 0.16): its land set as the ROM has it.
         val here = decodeNative("team_rocket_route", cfg)
         assertEquals(0 to 16, here.mapGroup to here.mapNum)
@@ -131,6 +131,32 @@ class TeamRocketDecodeTest {
         assertTrue(GuideRomSource.wildMapKeys(t).size > 300)
         // BROCK's four, as the headless trainer battle met them.
         assertEquals(listOf("Onix", "Kabutops", "Omastar", "Golem"), GuideRomSource.party(t, 415)!!.map { speciesName(it.species) })
+        // NEXT BOSS: every boss's team from the ROM, the top level rising flag by flag down the list (its order),
+        // FALKNER's six.
+        val noProgress = SaveProgress(ByteArray(0x2C4), ByteArray(0x200))
+        val tops = GUIDE_TEAM_ROCKET_V1_5.bosses.groupBy { it.done }.values.map { bosses ->
+            bosses.maxOf { boss ->
+                val team = GuideRomSource.party(t, boss.trainer(noProgress))!!
+                assertTrue(boss.title, team.size in 1..6 && team.all { it.species in 1..1394 && it.level in 1..100 && it.moves.isNotEmpty() })
+                team.maxOf { it.level }
+            }
+        }
+        assertEquals(tops.sorted(), tops)
+        assertEquals(listOf(79, 79, 80, 80, 81, 82), GuideRomSource.party(t, 74)!!.map { it.level })
+    }
+
+    @Test
+    fun `GUIDE - NEXT BOSS on the save, and WHERE IS`() {
+        // The save has Kanto's eight badges (0x867..0x86E) and the League's flag (0x856), none of Johto's: FALKNER's next.
+        val t = cfg.guideTables!!
+        val p = readSaveProgress(FixtureMemoryReader.load("team_rocket"), cfg, t)!!
+        assertEquals("FALKNER", GUIDE_TEAM_ROCKET_V1_5.bosses.first { !it.isDone(p) }.title)
+        assertEquals(10, GUIDE_TEAM_ROCKET_V1_5.bosses.count { it.isDone(p) })
+        assertEquals(BOSSES_TEAM_ROCKET_V1_5, gameGuide(GuideId.TEAM_ROCKET_V1_5, randomized = null)!!.bosses)
+        assertNotNull(generatedWhereIs(GuideId.TEAM_ROCKET_V1_5, { "AREA $it" }) { false })
+        assertTrue(allAreaThings(GuideId.TEAM_ROCKET_V1_5).size > 100)
+        // The 2026 rebuild keeps its own (HERE only) guide.
+        assertTrue(GUIDE_TEAM_ROCKET.bosses.isEmpty())
     }
 
     @Test

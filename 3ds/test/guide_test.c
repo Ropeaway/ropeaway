@@ -65,6 +65,7 @@ static const struct next NEXT[] = {
     N("recharged_yellow", RECHARGED_YELLOW_V1_9_7, RECHARGED_YELLOW, "LEADER ERIKA"),
     N("recharged_yellow_v180", RECHARGED_YELLOW_V1_8_0, RECHARGED_YELLOW_V180, "LEADER ERIKA"),
     N("recharged_emerald", RECHARGED_EMERALD_V2_2_8, RECHARGED_EMERALD, "LEADERS TATE AND LIZA"),
+    N("team_rocket", TEAM_ROCKET, TEAM_ROCKET_V1_5, "FALKNER"), // Kanto and the League done, Johto's first leader next
     // the app only asserts these have a boss left (expansion hacks tables and teams): printed, not pinned
     N("lazarus", LAZARUS, LAZARUS, NULL), N("emerald_seaglass", SEAGLASS, SEAGLASS, NULL), N("soulgold", SOULGOLD, SOULGOLD, NULL),
     N("soulgold_v12", SOULGOLD_V1_2, SOULGOLD, NULL), N("heart_and_soul", HEART_AND_SOUL, HEART_AND_SOUL, NULL),
