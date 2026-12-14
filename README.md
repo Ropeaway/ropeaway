@@ -489,6 +489,7 @@ Azahar submodule. The Android app builds with Gradle (`make test-quick` for the 
 | PC fan games | RPG Maker fan games (Reborn, Tectonic, Fire Ash, Insurgence, ...) played full screen on Windows with the wings beside them, `LT` / `RT` camera zoom, `WIDE VIEW` on the map, `L3` fast forward and instant text, `BUTTON LAYOUT` deciding the confirm button, the controller pressing the game's own keys in games that only read the keyboard, the controls shown under the picture (`CONTROL HINTS`), and the game put back (and given the controller again) after switching windows or a resolution change; Phoenix Rising (its own player) gets xBRZ from its real pixels, gliding zoom with right stick pan, the left stick as the D-pad, and the clock and play time beside it |
 | Nintendo 3DS | X, Y, Omega Ruby, Alpha Sapphire, Sun, Moon, Ultra Sun and Ultra Moon (and the Mystery Dungeon games Gates to Infinity and Super Mystery Dungeon, with no companion) from your own decrypted carts on Azahar (X, Y, Omega Ruby, Alpha Sapphire, X / Y Legacy, Rising Ruby, Sinking Sapphire, Sun, Moon, Ultra Sun, Ultra Moon and Prismatic Moon with the companion's PARTY and BAG, named from the cart), both screens in eight 3DS layouts (TOUCH IN WING and WINGS keep the top screen centred with the party and trainer beside it; a `3DS LAYOUT` picker in Settings) with SWAP SCREENS, the touch screen under the mouse or the right stick's stylus, a DOCKED layout, save states, fast forward and SHADER / COLORS (a build with `POCKET_AZAHAR`; the rest of Android's companion and ZOOM still to come) |
 | 3DS games on Android | The Android app plays the 3DS games the desktop does (X to Ultra Moon, the Legacy and Rising Ruby / Sinking Sapphire hacks, Prismatic Moon, the two Mystery Dungeon games) on Azahar, from your own decrypted `.3ds` / `.cci` carts: PokeDaisy 1.7's n3ds module, in an APK built with `-Ppokedaisy.n3ds=true` (not the release yet). Both screens (a second display, or one screen laid out by `DS LAYOUT`), touch, `GAME BUTTONS`' DS map, the circle pad on the left stick, a menu with a state, the save beside the game (handed to Azahar before the boot and taken back, backed up both ways), a `3DS` quick view in the library; no companion yet |
+| Second screen | `SECOND SCREEN` on the desktop: `PARTY`, `BAG`, `GUIDE` and the battle card on a phone or tablet's browser on the same network (a QR code to open it), read only, no account |
 | Play | Level cap, low PP warning, power profiles (`PLUGGED`, `BATTERY`, `DOCKED`), `CHEATS` on the desktop |
 | Games | A [game support](#game-support) table comparing Windows, Linux and Android, with what Android needs for each kind of game |
 
@@ -497,6 +498,10 @@ Every change, one line each (a pull request that changes what the fork adds upda
 <details>
 <summary>The full list</summary>
 
+- **SECOND SCREEN on the desktop**: the companion's `SETTINGS` > `COMPANION` > `SECOND SCREEN` (off at first, NEW)
+  serves a page on the home network (plain HTTP on a free port, bound to the network's own address, at an address with
+  a fresh random code) with `PARTY`, `BAG`, `GUIDE` and the battle card for a phone or tablet's browser; SETTINGS shows
+  the address and a QR code. Read only, no outside service, stopped when the setting goes off or the game closes.
 - **3DS games on Android** (an APK built with `-Ppokedaisy.n3ds=true`, untested on a device): the desktop's 3DS games
   play on Azahar from your own decrypted carts, both screens (a second display or `DS LAYOUT`'s), touch, controllers
   and the touch controls, a menu with `SAVE STATE` / `LOAD STATE`, the save beside the game handed to Azahar and back

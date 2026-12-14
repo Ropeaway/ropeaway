@@ -104,6 +104,9 @@
 #include "../app/src/main/cpp/pk_host.h"
 #include "quick_menu.h"
 #include "recap.h"
+#include "qr.h"
+#include "second_screen.h"
+#include "second_screen_json.h"
 #include "wild.h"
 #include "../app/src/main/cpp/pk_wide.h"
 #include "retail_engine.h"
@@ -4035,6 +4038,58 @@ static void battle_cards_fill(const struct pd_game *g, const struct pd_snapshot 
     in->pct[n] = t < 0 ? -1 : pd_type_multiplier_pct(g, t, foe->type1, foe->type2 != foe->type1 ? foe->type2 : -1);
   }
 }
+/* SECOND SCREEN (second_screen.h): the server on while the setting is (and a game runs), what SETTINGS shows of it
+ * (the address, its QR code, how many phones watch), and the state handed over after each read of the game. */
+static char secondUrl[SECOND_SCREEN_URL], secondNote[48];
+static uint8_t secondQr[QR_MAX_SIZE * QR_MAX_SIZE];
+static int secondQrSize, secondSeq, secondViewers = -1;
+static void second_screen_follow(struct pd_host_info *h, bool on) {
+  const char *why = "";
+  if (on && !second_screen_running()) {
+    if (second_screen_start(secondUrl, sizeof secondUrl, &why)) {
+      static struct qr_code qr;
+      secondQrSize = 0;
+      if (qr_encode(secondUrl, &qr)) {
+        for (int y = 0; y < qr.size; y++)
+          for (int x = 0; x < qr.size; x++)
+            secondQr[y * qr.size + x] = qr.dark[y][x];
+        secondQrSize = qr.size;
+      }
+      secondViewers = -1;
+      snprintf(secondNote, sizeof secondNote, "NO PHONE WATCHING YET");
+      fprintf(stderr, "pokedaisy: SECOND SCREEN at %s\n", secondUrl);
+    } else {
+      secondUrl[0] = 0;
+      secondQrSize = 0;
+      snprintf(secondNote, sizeof secondNote, "%s", why);
+    }
+  } else if (!on) {
+    second_screen_stop();
+    secondUrl[0] = secondNote[0] = 0;
+    secondQrSize = 0;
+  }
+  h->secondScreenUrl = secondUrl;
+  h->secondScreenNote = secondNote;
+  h->secondScreenQr = secondQrSize ? secondQr : NULL;
+  h->secondScreenQrSize = secondQrSize;
+}
+static void second_screen_feed(const struct pd_game *g, const struct pd_snapshot *s) {
+  if (!second_screen_running())
+    return;
+  static struct battle_card_info card;
+  static char json[SECOND_SCREEN_JSON_MAX];
+  battle_cards_fill(g, s, &card);
+  if (second_screen_json(json, sizeof json, g, s, &card, ++secondSeq))
+    second_screen_publish(json);
+  int v = second_screen_viewers();
+  if (v != secondViewers) {
+    secondViewers = v;
+    if (v <= 0)
+      snprintf(secondNote, sizeof secondNote, "NO PHONE WATCHING YET");
+    else
+      snprintf(secondNote, sizeof secondNote, v == 1 ? "1 SCREEN WATCHING" : "%d SCREENS WATCHING", v);
+  }
+}
 static void present_cards_game(const struct pd_game *g, const struct pd_snapshot *s, int appTheme, bool dark,
                                unsigned gw, unsigned gh) {
   update_announce();
@@ -5110,6 +5165,7 @@ static void settings_host_wide(struct pd_settings *dst, const struct pd_settings
   dst->resumeGames = src->resumeGames;
   dst->resumeInstant = src->resumeInstant;
   dst->recapOnStart = src->recapOnStart;
+  dst->secondScreen = src->secondScreen; // SECOND SCREEN is the computer's, not a game's
   dst->rumble = src->rumble;
   dst->hidePcHints = src->hidePcHints;
   dst->powerProfile = src->powerProfile; // POWER PROFILE and EDIT PROFILES
@@ -8199,6 +8255,8 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
   host.hasTips = true;
   host.hasLanguage = true;
   host.hasRecap = true;
+  host.hasSecondScreen = true; // SECOND SCREEN: the companion's panels on a phone's browser
+  second_screen_follow(&host, settings.secondScreen);
   host.hasRumble = true;
   host.hasBattleButtons = ui.battleInput != NULL;
   host.hasPerGame = true;
@@ -9335,6 +9393,7 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
           gameTouch = settings.gameTouch;
           if (wildSwitch) // WILD ENCOUNTERS, as the quick menu's
             pk_field_wild(wildSwitch, settings.wildOff);
+          second_screen_follow(&host, settings.secondScreen);
           settings_put(&settings, config);
           break;
         default:
@@ -9561,6 +9620,7 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
     if (!snap.valid || (companion && !companionWas) || (!companion && frames % 30 == 0) || battleMoved) {
       pd_snapshot_read(&snap, &game, read_memory, c);
       panelGen++;
+      second_screen_feed(&game, &snap);
       if (missionsOk && snap.valid) { // a read that fails keeps the last one
         static struct pd_mis_log fresh;
         if (pd_mis_read(&game, read_memory, c, &fresh)) missionLog = fresh;
@@ -10306,6 +10366,7 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
   if (audio)
     SDL_ClearQueuedAudio(audio);
 cleanup:
+  second_screen_follow(&host, false); // the page's server goes with the game
   discord_close();
   ffm_clip_free(&ffClip);
   nuz_store(crc);

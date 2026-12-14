@@ -205,6 +205,7 @@ struct pd_settings {
     int turboRate;    // TURBO RATE: TURBO A / B's presses a second (one of PD_TURBO_RATES)
     int buttonPrompts;  // BUTTON PROMPTS: 0 AUTO (the pad's own faces) / 1 LETTERS / 2 SHAPES in the hints
     bool recapOnStart;  // RECAP ON START: WHERE WAS I's card when a game reaches the field after a break
+    bool secondScreen;  // hosts with hasSecondScreen: SECOND SCREEN, the companion's panels on a phone's browser
     bool levelCap;   // LEVEL CAP: party levels past the next boss's top level show orange (a Nuzlocke's rule)
     bool lcdFilter;  // hosts with hasDisplayFilter: FILTER is SUBPIXEL (kept in step with filter, for older builds)
     int filter;      // ... FILTER: enum pd_filter (the app's SHADERS > FILTER, and the desktop's SUBPIXEL mask)
@@ -459,6 +460,11 @@ struct pd_host_info {
     bool hasResume;        // Optional: RESUME GAMES' row (settings.resumeGames)
     bool hasTips;          // Optional: TIPS' row in APP (settings.tips; the host runs pd_tips)
     bool hasRecap;         // Optional: RECAP ON START's row (settings.recapOnStart)
+    bool hasSecondScreen;  // Optional: SECOND SCREEN's row in COMPANION (settings.secondScreen) ...
+    const char* secondScreenUrl;  // ... the address to open while it serves (NULL / "": none) ...
+    const char* secondScreenNote; // ... a line under it ("NO HOME NETWORK", "1 PHONE WATCHING"; NULL = none) ...
+    const uint8_t* secondScreenQr; // ... and the address as a QR code: size x size modules, 1 = dark (NULL = none)
+    int secondScreenQrSize;
     bool hasRumble;        // Optional: RUMBLE's row in CONTROLS (settings.rumble)
     bool hasPower;         // Optional: POWER PROFILE's row and EDIT PROFILES' page in APP (settings.powerProfile) ...
     int powerActive;       // ... and the profile in use right now (enum pd_power_profile: what AUTO picked)
@@ -874,7 +880,7 @@ struct pd_ui {
     bool moreOpened; // the open tab came from MORE (BACK doesn't send the CARD to SETTINGS then)
     bool homeOpened; // the open tab came from HOME (a card or a shortcut): BACK goes back to HOME
     int settingsNavId, settingsNavCount, settingsNavHeight;
-    struct { int id, top; } settingsNav[PD_UI_MAX_HITS];
+    struct { int id, top, h; } settingsNav[PD_UI_MAX_HITS]; // h: how much the D-pad shows (a row, or a row and what it opens below)
     int settingsScroll; // SETTINGS' list, in canvas pixels
     int settingsPage;   // fullSettings: the sub-page open in SETTINGS (0 = its home)
     int layoutScroll;   // LAYOUT's picker: its first row shown

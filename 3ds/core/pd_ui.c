@@ -928,6 +928,9 @@ static void act(struct pd_ui* ui, int id) {
     } else if (id == HIT_SETTING + SETTING_RECAP) {
         ui->settings->recapOnStart = !ui->settings->recapOnStart;
         ui->action = PD_ACTION_SETTINGS_CHANGED;
+    } else if (id == HIT_SETTING + SETTING_SECOND_SCREEN) {
+        ui->settings->secondScreen = !ui->settings->secondScreen;
+        ui->action = PD_ACTION_SETTINGS_CHANGED;
     } else if (id == HIT_SETTING + SETTING_SHADER) {
         ui->settings->shader = (ui->settings->shader + 1) % PD_SHADERS;
         ui->action = PD_ACTION_SETTINGS_CHANGED;
@@ -983,7 +986,8 @@ bool pd_ui_settings_control(struct pd_ui* ui, int dy, bool accept) {
     if (index == count) return false;
     index = pd_ui_list_step(index, count, dy);
     ui->settingsNavId = ui->settingsNav[index].id;
-    ui->settingsScroll = ui_settings_follow(ui->settingsScroll, ui->settingsNav[index].top, ui->settingsNavHeight);
+    ui->settingsScroll = ui_settings_follow(ui->settingsScroll, ui->settingsNav[index].top, ui->settingsNav[index].h,
+                                            ui->settingsNavHeight);
     if (accept) act(ui, ui->settingsNavId);
     return true;
 }

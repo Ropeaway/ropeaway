@@ -68,12 +68,13 @@ static void settings_nav_row(struct pd_ui* ui, int id, int y) {
     int i = ui->settingsNavCount++;
     ui->settingsNav[i].id = id;
     ui->settingsNav[i].top = y;
+    ui->settingsNav[i].h = ROW_H;
     if (ui->settingsNavId < 0) ui->settingsNavId = id;
 }
 
-int ui_settings_follow(int scroll, int y, int height) {
+int ui_settings_follow(int scroll, int y, int h, int height) {
     // At the first setting keep the game's context (place, money and host) visible.
-    return y <= 0 ? 0 : ui_scroll_to(scroll, y, ROW_H, height);
+    return y <= 0 ? 0 : ui_scroll_to(scroll, y, h, height);
 }
 
 static void settings_outline(struct pd_canvas* c, int x, int y, int w, int h) {
@@ -294,6 +295,62 @@ bool ui_home_tab_act(struct pd_ui* ui, int id) {
         return true;
     }
     return false;
+}
+
+// SECOND SCREEN (hosts with hasSecondScreen): ON / OFF, and while it serves the address to open on a phone, its QR
+// code (dark modules on white, with the quiet zone round it) and the host's line (how many phones watch).
+static void second_screen_rows(struct pd_ui* ui, struct pd_canvas* c, int ix, int* yp, int iw,
+                               const struct pd_host_info* host, const struct pd_settings* st) {
+    int y = *yp, ry = y, nav = ui->settingsNavCount;
+    {
+        setting(ui, c, ix, &y, iw, SETTING_SECOND_SCREEN, "SECOND SCREEN", on_off(st->secondScreen));
+        if (host->newTags >> PD_NEW_SECOND_SCREEN & 1) ui_new_badge(c, ix, ry, "SECOND SCREEN");
+    }
+    if (!st->secondScreen) {
+        *yp = y;
+        return;
+    }
+    const char* url = host->secondScreenUrl;
+    if (url && *url) {
+        y += pd_text_wrap(c, ix, y + 2, iw, 15, 2, pd_tr("Open this on a phone or tablet on the same network:"),
+                          PD_MUTED, PD_MUTED_SHADOW) * 15 + 4;
+        // The address on one line where it fits, else broken after the port.
+        if (pd_text_width(url) <= iw) {
+            pd_text(c, ix, y, url, PD_VALUE, PD_VALUE_SHADOW);
+            y += 15;
+        } else {
+            const char* cut = url;
+            for (int slashes = 0; *cut && slashes < 3; cut++) slashes += *cut == '/';
+            char head[64];
+            snprintf(head, sizeof head, "%.*s", (int) (cut - url), url);
+            pd_text_fit(c, ix, y, iw, head, PD_VALUE, PD_VALUE_SHADOW);
+            pd_text_fit(c, ix, y + 15, iw, cut, PD_VALUE, PD_VALUE_SHADOW);
+            y += 30;
+        }
+        int n = host->secondScreenQr ? host->secondScreenQrSize : 0;
+        if (n > 0) {
+            int quiet = 4, full = n + 2 * quiet, px = (iw * 3 / 5) / full;
+            if (px > 5) px = 5;
+            // Small enough that the row, the address, the code and the note fit the list together.
+            int room = ui->settingsNavHeight - (y + 6 - ry) - 30 - ROW_H;
+            if (room > 0 && full * px > room) px = room / full;
+            if (px < 2) px = 2;
+            int side = full * px, qx = ix + (iw - side) / 2, qy = y + 6;
+            pd_fill(c, qx, qy, side, side, 0xFFFFFF);
+            for (int my = 0; my < n; my++)
+                for (int mx = 0; mx < n; mx++)
+                    if (host->secondScreenQr[my * n + mx])
+                        pd_fill(c, qx + (quiet + mx) * px, qy + (quiet + my) * px, px, px, 0x000000);
+            y = qy + side + 6;
+        }
+    }
+    if (host->secondScreenNote && *host->secondScreenNote) {
+        pd_text_fit(c, ix, y + 2, iw, pd_tr(host->secondScreenNote), PD_MUTED, PD_MUTED_SHADOW);
+        y += 19;
+    }
+    // The D-pad on SECOND SCREEN scrolls the address and the code into view with it.
+    if (ui->settingsNavCount > nav) ui->settingsNav[nav].h = y - ry;
+    *yp = y + 2;
 }
 
 // fullSettings (the Linux / Windows host): the app's companion SETTINGS, group by group in its order, the rows it has
@@ -595,6 +652,7 @@ static void full_rows(struct pd_ui* ui, struct pd_canvas* c, const struct pd_gam
         setting(ui, c, ix, &y, iw, SETTING_PAGE_HOME_TAB, "HOME TAB", buf);
         if (host->newTags & (1u << PD_NEW_HOME)) ui_new_badge(c, ix, ry, "HOME TAB");
     }
+    if (host->hasSecondScreen) second_screen_rows(ui, c, ix, &y, iw, host, st);
 
     if (host->hasButtonLayout || host->hasButtonRows || host->hasQuickMenu || host->hasRumble) {
         group(c, ix, &y, "CONTROLS");
@@ -728,7 +786,7 @@ void ui_settings_tab(struct pd_ui* ui, struct pd_canvas* c, const struct pd_game
         const int selected = ui->optionSelected;
         if (selected >= infoCount && selected < n)
             ui->settingsScroll = ui_settings_follow(ui->settingsScroll,
-                selected == infoCount ? 0 : selected * ROW_H + separator, view);
+                selected == infoCount ? 0 : selected * ROW_H + separator, ROW_H, view);
         ui->settingsScroll = ui_clamp_scroll(ui->settingsScroll, totalOptions, view);
         pd_clip(c, x + lf, listTop, w - 2 * lf, view);
         if (separator) pd_fill(c, ix, listTop + infoCount * ROW_H - ui->settingsScroll + 1, iw, 1, PD_DIVIDER);
