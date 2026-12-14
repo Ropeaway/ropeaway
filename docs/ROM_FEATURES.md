@@ -923,7 +923,8 @@ states; the others open in Zakuro's own window. `native3ds_inside_title` decides
 | Game | Native code | Inside the window | Companion (PARTY, BAG, wings) |
 | ---- | :---------: | :---------------: | :---------------------------: |
 | X | ✅ | ✅ | ✅ (checked against Azahar on the same save) |
-| Y, Omega Ruby, Alpha Sapphire, Sun, Moon, Ultra Sun, Ultra Moon | ✅ | — (Zakuro's window) | — |
+| Ultra Moon | ✅ | ✅ | ✅ (checked against Azahar on the same save) |
+| Y, Omega Ruby, Alpha Sapphire, Sun, Moon, Ultra Sun | ✅ | — (Zakuro's window: not checked yet, no dump to check on) | — |
 
 ## Android: 3DS games on `PLAYER: NATIVE 3DS`
 
