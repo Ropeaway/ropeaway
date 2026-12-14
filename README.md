@@ -547,6 +547,9 @@ Every change, one line each (a pull request that changes what the fork adds upda
 - **`WIDE VIEW` fills the picture in older PC fan games**: a game whose scripts keep their own screen size (older
   Essentials, like Empire) is told the wider size too, so the map, the camera and fades cover the whole picture, where
   the right quarter stayed black and the player sat off center.
+- **`WIDE VIEW` keeps the player centered in newer PC fan games**: a game that works out its camera's center once, at
+  start (Essentials v20 and later, like Fire Ash and Eon Guardians), gets the center of the wider picture, where the
+  player sat left of center and a black strip showed on the right.
 - **`FULL SCREEN` for PC fan games** on the desktop host: with `COMPANION VIEW` on `FULL SCREEN`, a fan game with the
   companion fills the whole screen on the map (`WIDE VIEW` in the screen's shape, so more map, not a stretched
   picture) and goes back between the wings for its menus and battles, which it draws at its own 4:3 shape.
