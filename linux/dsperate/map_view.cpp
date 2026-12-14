@@ -9,6 +9,11 @@ extern "C" {
 }
 
 namespace {
+// Boundless Black 2's own Town Map places (ds_read_boundless), when it's the game running.
+const DsOrigin* boundless_map(DsGame game){
+  const DsOrigin* b=ds_unova_sequel(game) && !ds_redux()?ds_boundless():nullptr;
+  return b && !b->townPlaces.empty()?b:nullptr;
+}
 bool has_art(const DsMapArt& art){
   return art.width>0&&art.height>0&&art.background.size()==size_t(art.width)*art.height;
 }
@@ -27,6 +32,10 @@ const char* map_label(const DsCompanion& s,int x,int y){
   if(s.game==DsGame::Johto&&x>=0&&x<47&&y>=0&&y<20){
     const unsigned id=pgGrid[y*47+x];
     return id<std::size(pgPlaces)?pgPlaces[id]:"";
+  }
+  if(const auto* b=boundless_map(s.game)){
+    for(const auto& p:b->townPlaces)if(p[2]/8==x&&p[3]/8==y)return ds_place(p[0],s.game);
+    return "";
   }
   if(ds_unova(s.game)){
     const bool sequel=ds_unova_sequel(s.game);
@@ -48,6 +57,7 @@ void map_head(pd_canvas* c,const DsCompanion& s,const DsMapArt& art,int x,int y)
 
 DsMapPosition ds_map_cursor_max(DsGame game){
   if(game==DsGame::Johto)return {46,19};
+  if(boundless_map(game))return {63,20};  // Boundless Black 2's map is 512 wide
   if(ds_unova(game))return {31,20};
   return {29,29};
 }
@@ -71,6 +81,11 @@ DsMapPosition ds_map_position(const DsCompanion& s){
   using namespace pd_ds_data;
   if(s.mapX<0||s.mapY<0)return {};
   if(s.game==DsGame::Platinum)return {int(mapOriginX)+s.mapX*int(mapTile)+3,int(mapOriginY)+s.mapY*int(mapTile)+3};
+  if(const auto* b=boundless_map(s.game)){
+    if(size_t(s.map)>=b->townZones.size()||b->townZones[s.map]<0||size_t(b->townZones[s.map])>=b->townPlaces.size())return {};
+    const auto& p=b->townPlaces[b->townZones[s.map]];
+    return {p[2],p[3]};
+  }
   if(ds_unova(s.game)){
     const bool sequel=ds_unova_sequel(s.game);
     const auto* zones=sequel?sequelMapZones:unovaMapZones;

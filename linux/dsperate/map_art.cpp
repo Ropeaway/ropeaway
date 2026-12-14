@@ -74,10 +74,36 @@ DsMapArt ds_map_art(const std::vector<uint8_t>& rom,DsGame game){
  try{
   if(ds_unova(game)){
     const auto narc=file(rom,ds_unova_sequel(game)?"/a/0/8/4":"/a/0/8/5");
-    const auto pal=palette(member(narc,0));
-    DsMapArt art;art.width=256;art.height=168;art.background.resize(256*168,pal.at(0));
-    draw_screen8(art,tiles(member(narc,7)),member(narc,16),pal,false);
-    draw_screen8(art,tiles(member(narc,5)),member(narc,17),pal,false);
+    DsMapArt art;
+    if(ds_unova_sequel(game) && ds_boundless() && !ds_redux()){
+      // Boundless Black 2's Town Map (NdsArt.townMapWide): one map 512 x 168, Unova on the left and the region it added
+      // on the right. Member 23 the picture (a 256-colour palette, then 512 x 256 pixels a byte each), member 24 the
+      // routes and places drawn on it (a 64-wide screen over member 22's 8bpp tiles in member 21's palettes); its
+      // sprites Black 2's.
+      constexpr int wide=512,cols=wide/8;
+      const auto picture=member(narc,23),screen=member(narc,24);
+      if(picture.size()<size_t(512+wide*168) || screen.size()<size_t(cols*21*2))throw std::runtime_error("short Town Map");
+      const auto pal=palette(member(narc,21));
+      const auto chars=tiles(member(narc,22));
+      art.width=wide;art.height=168;art.background.resize(wide*168);
+      for(int y=0;y<168;++y)for(int x=0;x<wide;++x){
+        const unsigned v=u16(picture,picture[512+y*wide+x]*2);
+        art.background[y*wide+x]=0xff000000u|((v&31)*255/31)<<16|(((v>>5)&31)*255/31)<<8|(((v>>10)&31)*255/31);
+      }
+      for(int ty=0;ty<21;++ty)for(int tx=0;tx<cols;++tx){
+        const unsigned e=u16(screen,(ty*cols+tx)*2);
+        for(int y=0;y<8;++y)for(int x=0;x<8;++x){
+          const size_t i=(e&1023)*64+((e&2048)?7-y:y)*8+((e&1024)?7-x:x);
+          const unsigned v=i<chars.size()?chars[i]:0,color=(e>>12)*256+v;
+          if(v && color<pal.size())art.background[(ty*8+y)*wide+tx*8+x]=pal[color];
+        }
+      }
+    }else{
+      const auto pal=palette(member(narc,0));
+      art.width=256;art.height=168;art.background.resize(256*168,pal.at(0));
+      draw_screen8(art,tiles(member(narc,7)),member(narc,16),pal,false);
+      draw_screen8(art,tiles(member(narc,5)),member(narc,17),pal,false);
+    }
     const auto headTiles=tiles(member(narc,8)),cells=member(narc,12);
     const auto headPal=palette(member(narc,2));
     auto head=cell(cells,headTiles,headPal,8,-1,48,true);
@@ -149,6 +175,16 @@ void ds_map_update(DsMapArt& art,const DsCompanion& s){
     art.arrivals=s.arrivals;
     art.background=art.base;
     const bool sequel=ds_unova_sequel(s.game);
+    if(const DsOrigin* b=sequel && !ds_redux()?ds_boundless():nullptr){
+      // Boundless Black 2: its own places (BoundlessBlack2.markFlags): a town, Victory Road or Unity Tower once its
+      // arrival flag is set, a place the story shows once its flag is (the game's own checks, 0xF000 on, aren't read).
+      for(const auto& p:b->townPlaces){
+        const int kind=p[4],flag=kind==4?(p[6]<0xF000?p[6]:-1):(kind==0 || kind==3 || kind==5)?p[5]:-1;
+        if(flag<0 || size_t(kind)>=art.blocks.size() || art.blocks[kind].empty() || !ds_event_flag(s,unsigned(flag)))continue;
+        sprite(art.blocks[kind],p[2],p[3]);
+      }
+      return;
+    }
     const auto* points=sequel?pd_ds_data::sequelMapPoints:pd_ds_data::unovaMapPoints;
     const size_t count=sequel?std::size(pd_ds_data::sequelMapPoints):std::size(pd_ds_data::unovaMapPoints);
     for(size_t i=0;i<count;++i){
@@ -510,6 +546,7 @@ namespace {
 // Gen 5's type ids to the app's (Gen 4's): Fairy (17) in ???'s slot (9), the rest past it one up (Gen5Reader's gen5Type).
 uint8_t gen5_type(uint8_t t){return t==17?9:t>=9?uint8_t(t+1):t;}
 void redux_guide(DsOrigin& o,const Bytes& rom);  // below, beside Sacred Gold's
+void boundless_town_map(DsOrigin& o,const Bytes& rom);  // below, after it
 }
 
 DsOrigin ds_read_redux(const std::vector<uint8_t>& rom,bool ownChart){
@@ -577,9 +614,17 @@ DsOrigin ds_read_unova_hack(const std::vector<uint8_t>& rom){
 DsOrigin ds_read_boundless(const std::vector<uint8_t>& rom,int build){
   // NdsArt.readBoundless / hackTables: Black 2's banks (species 90, moves 403, items 64, places 109) to its own ids, the
   // personal records' types to 1085, the move records' type and power, the zones' places (/a/0/1/2 member 0, 48 bytes
-  // each, +0x1A) and the 18 x 18 chart its added code keeps in the unpacked ARM9 (v1.0 at 0xADCB2, v1.0.8 0xADD26).
+  // each, +0x1A) and what its added code keeps in the unpacked ARM9 at its build's offsets (ds_boundless_builds): the
+  // 18 x 18 chart and a u16 for each added species (its National Dex number in the low 14 bits, its party icon's
+  // palette in the top 2). Then its DEX's RAM (the dex block and flag banks, PokeDaisy 1.7.1's BoundlessBlack2.Build),
+  // its machines (the ARM9's TM table, found as on Android), its Town Map (boundless_town_map) and its GUIDE (Black 2's
+  // files, read as the Redux builds' are: redux_guide).
   DsOrigin o;
   o.lastSpecies=dsBoundlessLastSpecies;
+  size_t buildCount=0;
+  const auto* builds=ds_boundless_builds(&buildCount);
+  if(build<1 || size_t(build)>buildCount)return o;
+  const DsBoundlessBuild& b=builds[build-1];
   try{
     const auto messages=file(rom,"/a/0/0/2");
     o.species=dex_text(member(messages,90),true,4000);
@@ -603,10 +648,38 @@ DsOrigin ds_read_boundless(const std::vector<uint8_t>& rom,int build){
       for(size_t z=0;z+48<=zones.size();z+=48)o.zonePlaces.push_back(u16(zones,z+0x1A)&0x1FF);
     }catch(const std::exception&){o.zonePlaces.clear();}
     const auto arm9=nds_arm9(rom,u32(rom,0x20),u32(rom,0x2C),u32(rom,0x28));
-    const size_t chart=build==2?0xADD26:0xADCB2;
-    if(arm9.size()<chart+18*18)throw std::runtime_error("no type chart");
+    constexpr int added=dsBoundlessLastSpecies-dsBoundlessFirstNew+1;
+    if(arm9.size()<std::max<size_t>(b.chart+18*18,b.newSpecies+added*2))throw std::runtime_error("no type chart");
     for(int atk=0;atk<18;++atk)for(int def=0;def<18;++def)
-      o.chart[gen5_type(uint8_t(atk))*18+gen5_type(uint8_t(def))]=arm9[chart+atk*18+def];
+      o.chart[gen5_type(uint8_t(atk))*18+gen5_type(uint8_t(def))]=arm9[b.chart+atk*18+def];
+    o.national.assign(dsBoundlessLastSpecies+1,0);
+    o.iconPalettes.assign(dsBoundlessLastSpecies+1,0);
+    for(int id=1;id<=650;++id){
+      if(id<650)o.national[id]=uint16_t(id);
+      if(size_t(id)<std::size(pd_ds_data::sequelIconPalettes))o.iconPalettes[id]=uint8_t(pd_ds_data::sequelIconPalettes[id]);
+    }
+    for(int i=0;i<added;++i){
+      const unsigned word=u16(arm9,b.newSpecies+i*2);
+      o.national[dsBoundlessFirstNew+i]=uint16_t(word&0x3FFF);
+      o.iconPalettes[dsBoundlessFirstNew+i]=uint8_t(word>>14);
+    }
+    // NdsArt.gen5TmMoves: the ARM9's TM / HM table, found by retail's TM01..TM18, stored TM01..TM92, HM01..HM06,
+    // TM93..TM95; kept in tmMovesBlack's order (TM01..TM95, HM01..HM06). Left at 0 when it isn't found.
+    for(size_t at=0;at+101*2<=arm9.size();at+=2){
+      bool match=true;
+      for(int k=0;k<18 && match;++k)match=u16(arm9,at+k*2)==unsigned(pd_ds_data::tmMovesBlack[k]);
+      if(!match)continue;
+      std::array<int,101> cart{};
+      for(int i=0;i<101;++i)cart[i]=u16(arm9,at+i*2);
+      if(std::any_of(cart.begin(),cart.end(),[](int m){return m<1 || m>1023;}))continue;
+      for(int i=0;i<101;++i)o.machines[i]=i<92?cart[i]:i<95?cart[98+i-92]:cart[92+i-95];
+      break;
+    }
+    o.dexHeader=0x02208804u+b.ramShift;o.dexData=0x02208904u+b.ramShift;
+    o.flagBanks={{0x3000,0x33FF,0x0220B680u+b.ramShift},{0x3400,0x3FFF,0x0220B3E8u+b.ramShift}};
+    boundless_town_map(o,rom);
+    redux_guide(o,rom);
+    cart_evolutions(o,rom,"/a/0/1/9",dsBoundlessLastSpecies,7);
   }catch(const std::exception& e){std::fprintf(stderr,"Boundless Black 2 tables: %s\n",e.what());o.species.clear();}
   return o;
 }
@@ -732,6 +805,47 @@ void redux_guide(DsOrigin& o,const Bytes& rom){
       }
     }
   }catch(const std::exception&){o.fieldItems.clear();}
+}
+
+// Boundless Black 2's Town Map places (NdsArt.boundlessTownMap): /a/0/8/5 member 1, a 54-byte record a place as Black
+// 2's (zone, point +4 / +6, kind +0x16, arrival flag +0x1E, what shows it +0x20, 0xFFFF none), White Forest's (zone 424)
+// left out as Black 2 does; a zone's place its own record, else its parent zone's (+0x18: a house, a cave's floors),
+// else the first with the same place name. A failure costs only the Town Map.
+void boundless_town_map(DsOrigin& o,const Bytes& rom){
+  try{
+    const auto zones=member(file(rom,"/a/0/1/2"),0);
+    const auto town=member(file(rom,"/a/0/8/5"),1);
+    const auto placeName=[&](int zone)->std::string{
+      const unsigned place=size_t(zone)<o.zonePlaces.size()?o.zonePlaces[zone]:0xFFFF;
+      return place<o.places.size()?o.places[place]:std::string();
+    };
+    for(size_t at=0;at+54<=town.size();at+=54){
+      const int zone=u16(town,at);
+      if(zone==424)continue;
+      const int flag=u16(town,at+0x1E),shown=u16(town,at+0x20);
+      const int place=size_t(zone)<o.zonePlaces.size()?o.zonePlaces[zone]:0;
+      o.townPlaces.push_back({zone,place,int(u16(town,at+4)),int(u16(town,at+6)),int(u16(town,at+0x16)),
+                              flag==0xFFFF?-1:flag,shown==0xFFFF?-1:shown});
+    }
+    const auto byZone=[&](int zone){
+      for(size_t k=0;k<o.townPlaces.size();++k)if(o.townPlaces[k][0]==zone)return int(k);
+      return -1;
+    };
+    const auto byPlace=[&](const std::string& name){
+      for(size_t k=0;k<o.townPlaces.size() && !name.empty();++k)if(placeName(o.townPlaces[k][0])==name)return int(k);
+      return -1;
+    };
+    const size_t count=zones.size()/48;
+    o.townZones.assign(count,-1);
+    for(size_t z=0;z<count;++z){
+      int k=byZone(int(z));
+      if(k<0)k=byZone(u16(zones,z*48+0x18));
+      if(k<0)k=byPlace(placeName(int(z)));
+      o.townZones[z]=int16_t(k);
+    }
+  }catch(const std::exception& e){
+    std::fprintf(stderr,"Boundless Black 2 Town Map: %s\n",e.what());o.townPlaces.clear();o.townZones.clear();
+  }
 }
 }
 
@@ -1008,6 +1122,64 @@ DsDexArt ds_dex_art(const std::vector<uint8_t>& rom,DsGame game){
     }catch(const std::exception&){}
     return art;
   }
+  if(const DsOrigin* b=ds_unova_sequel(game) && !ds_redux()?ds_boundless():nullptr){
+    // Boundless Black 2 (NdsArt.dexBlack on boundlessFiles): Black 2's archives grown to its 1085 species ids, retail's
+    // 1..649 and the added 710..1085 (650..709 the egg and retail's forms); the added species' categories (bank 464)
+    // from line 650 and descriptions (bank 442) from line 733, their fronts (/a/0/0/4, 20 members each) from member
+    // 15065, each in species id order. The list is the National Dex: index n the species of National Dex number n.
+    constexpr int count=dsBoundlessLastSpecies,first=dsBoundlessFirstNew;
+    const auto listed=[](int species){return species<650 || species>=first;};
+    try{
+      const auto personal=file(rom,"/a/0/1/6");
+      std::vector<DsDexDetails> details(count+1);
+      for(int species=1;species<=count;++species){
+        if(!listed(species))continue;
+        const auto record=member(personal,species);
+        if(record.size()<0x28+13)continue;
+        auto& entry=details[species];
+        std::copy_n(record.begin(),6,entry.stats.begin());
+        if(record[0x15]<6)entry.growth=record[0x15];
+        std::copy_n(record.begin()+0x28,entry.machineBits.size(),entry.machineBits.begin());
+        entry.hasMachines=b->machines[0]>0;
+        entry.heightDm=u16(record,0x24);entry.weightHg=u16(record,0x26);
+      }
+      const auto messages=file(rom,"/a/0/0/2");
+      const auto descriptions=dex_text(member(messages,442),true,4000);
+      const auto categories=dex_text(member(messages,464),true,4000);
+      for(int species=1;species<=count;++species){
+        if(!listed(species))continue;
+        const size_t d=species>=first?size_t(733+species-first):size_t(species),c=species>=first?size_t(650+species-first):size_t(species);
+        if(d<descriptions.size())details[species].description=descriptions[d];
+        if(c<categories.size())details[species].category=categories[c];
+      }
+      art.details=std::move(details);
+      art.regional.assign(dsBoundlessLastNational+1,0);
+      for(int species=1;species<=count && size_t(species)<b->national.size();++species){
+        const int n=b->national[species];
+        if(listed(species) && n>0 && n<=dsBoundlessLastNational && !art.regional[n])art.regional[n]=species;
+      }
+    }catch(const std::exception&){}
+    try{art.pictures=file(rom,"/a/0/0/4");}catch(const std::exception&){}
+    try{art.learnsets=file(rom,"/a/0/1/8");}catch(const std::exception&){}
+    try{
+      const auto evo=file(rom,"/a/0/1/9");
+      for(int species=1;species<=count;++species){
+        if(!listed(species))continue;
+        const auto record=member(evo,species);
+        for(size_t i=0;i+6<=record.size() && i<42;i+=6){
+          const int method=u16(record,i),param=u16(record,i+2),to=u16(record,i+4);
+          if(method && to>0 && to<=count && to!=species)art.evolutions.push_back({species,to,method,param});
+        }
+      }
+      // The trade pair (method 7) keeps 0 as its partner, as retail's does.
+      std::vector<int> pair;
+      for(const auto& link:art.evolutions)
+        if(link.method==7 && std::find(pair.begin(),pair.end(),link.from)==pair.end())pair.push_back(link.from);
+      if(pair.size()==2)for(auto& link:art.evolutions)
+        if(link.method==7 && !link.param)link.param=link.from==pair[0]?pair[1]:pair[0];
+    }catch(const std::exception&){}
+    return art;
+  }
   const bool unova=ds_unova(game),johto=game==DsGame::Johto;
   // Diamond / Pearl (ds_set_diamond): pret/pokediamond's file system (filesystem.mk): Pearl's personal records apart,
   // the dex data in zukan_data, the Sinnoh numbers in pokezukan, msg's 615 / 616 descriptions (Diamond's, Pearl's)
@@ -1137,7 +1309,8 @@ std::vector<DsDexMove> ds_level_moves(const DsDexArt& art,DsGame game,int specie
     }
     return moves;
   }
-  if(species<=0 || species>(unova?649:493))return moves;
+  const bool boundless=ds_unova_sequel(game) && ds_boundless() && !ds_redux();  // species ids to 1085
+  if(species<=0 || species>(boundless?dsBoundlessLastSpecies:unova?649:493))return moves;
   try{
     const auto record=member(art.learnsets,species);
     const size_t stride=unova?4:2;
@@ -1186,7 +1359,8 @@ DsDexPage ds_dex_page(const DsDexArt& art,DsGame game,int species){
     return page;
   }
   const bool heartfelt=game==DsGame::Johto && ds_heartfelt();  // retail's fronts, to its 1534 species ids
-  if(species<=0 || species>(unova?649:heartfelt?dsHeartfeltLastSpecies:493))return page;
+  const DsOrigin* boundless=ds_unova_sequel(game) && !ds_redux()?ds_boundless():nullptr;  // its fronts past retail's
+  if(species<=0 || species>(boundless?dsBoundlessLastSpecies:unova?649:heartfelt?dsHeartfeltLastSpecies:493))return page;
   // HeartFelt Gold: hg-engine's machine order is TM01..TM92, HM01..HM08, then HM07's Dive, TM00, TM93..TM100 and the
   // newer TMs and TRs past them; the DEX lists the TM01..TM100 and HM01..HM08 a species fits.
   if(heartfelt && art.machineMoves.size()>=110){
@@ -1200,7 +1374,7 @@ DsDexPage ds_dex_page(const DsDexArt& art,DsGame game,int species){
   if(size_t(species)<art.details.size() && art.details[species].hasMachines){
     const auto& bits=art.details[species].machineBits;
     const auto* renegade=game==DsGame::Platinum?ds_renegade():nullptr;
-    const int* moves=unova?pd_ds_data::tmMovesBlack:
+    const int* moves=boundless && boundless->machines[0]>0?boundless->machines.data():unova?pd_ds_data::tmMovesBlack:
       game==DsGame::Johto?pd_ds_data::tmMovesHeartGold:renegade?renegade->machines.data():pd_ds_data::tmMovesPlatinum;
     const int total=unova?101:100,tmCount=unova?95:92;
     for(int i=0;i<total;++i){
@@ -1211,7 +1385,8 @@ DsDexPage ds_dex_page(const DsDexArt& art,DsGame game,int species){
   }
   page.moves=ds_level_moves(art,game,species);
   try{
-    const int base=species*(unova?20:6);
+    // Boundless Black 2's added species: 20 members each from member 15065 (BoundlessBlack2.frontMember).
+    const int base=boundless && species>=dsBoundlessFirstNew?15065+(species-dsBoundlessFirstNew)*20:species*(unova?20:6);
     const auto pal=palette(member(art.pictures,base+(unova?18:4)));
     if(pal.size()<16)return page;
     Bytes chars;
@@ -1290,10 +1465,14 @@ std::vector<std::vector<uint32_t>> ds_party_icons(const std::vector<uint8_t>& ro
     const auto* banks=sequel?sequelIconPalettes:unova?unovaIconPalettes:johto?johtoIconPalettes:iconPalettes;
     // HeartFelt Gold: 7 + id each icon to 1534 (494 the egg's, as in retail), with the build's own palette table.
     const auto* heartfelt=johto?ds_heartfelt():nullptr;
-    const int last=heartfelt?dsHeartfeltLastSpecies:egg;
+    // Boundless Black 2: its added species' icons too, member 8 + 2 x (species + 41) (BoundlessBlack2.iconNumber), each
+    // in the palette its code's table names (ds_read_boundless).
+    const auto* boundless=sequel && !ds_redux()?ds_boundless():nullptr;
+    const int last=heartfelt?dsHeartfeltLastSpecies:boundless?dsBoundlessLastSpecies:egg;
     std::vector<std::vector<uint32_t>> icons(last+1);
     for(int species=1;species<=last;species++){
-      const int id=(sequel?8:unova||johto?7:iconBase)+(unova?2:1)*species;
+      if(boundless && species>egg && species<dsBoundlessFirstNew)continue;
+      const int id=(sequel?8:unova||johto?7:iconBase)+(unova?2:1)*(boundless && species>=dsBoundlessFirstNew?species+41:species);
       Bytes tile;
       try {
         const auto graphic=member(narc,id);
@@ -1303,7 +1482,7 @@ std::vector<std::vector<uint32_t>> ds_party_icons(const std::vector<uint8_t>& ro
         continue;
       }
       const auto* renegade=game==DsGame::Platinum?ds_renegade():nullptr;
-      const auto* own=renegade?renegade:heartfelt;
+      const auto* own=renegade?renegade:heartfelt?heartfelt:boundless;
       if(own && size_t(species)>=own->iconPalettes.size() && species>egg)continue;
       const unsigned bank=own && size_t(species)<own->iconPalettes.size()?own->iconPalettes[species]:banks[species];
       if((bank+1)*16>pal.size())continue;

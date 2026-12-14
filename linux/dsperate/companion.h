@@ -45,6 +45,16 @@ struct DsOrigin {
   std::vector<std::array<uint16_t,4>> evolutions;    // GUIDE's TIPS: the cart's evolutions { from, to, method, param }
   std::vector<std::string> places;                   // Boundless Black 2: the cart's place names
   std::vector<uint16_t> zonePlaces;                  // Boundless Black 2: each zone's place (a line of places)
+  // Boundless Black 2's DEX and Town Map (ds_read_boundless): each species id's National Dex number (retail's own to 649,
+  // the added ones' from its code's table, 0 for the egg and retail's forms); its Town Map's places, Black 2's
+  // { zone, place, x, y, kind, arrival flag, shown by } as pd_ds_data::sequelMapPoints, and each zone's place among
+  // them (-1 none); where its code keeps its own Pokédex ("B2DEXEXT" at dexHeader, nine bit sets of dexSetBytes from
+  // dexData, bit n species id n) and its flags past the save's ({ first, last, address }), in RAM.
+  std::vector<uint16_t> national;
+  std::vector<std::array<int,7>> townPlaces;
+  std::vector<int16_t> townZones;
+  uint32_t dexHeader=0,dexData=0;
+  std::vector<std::array<uint32_t,3>> flagBanks;
   int formSpecies(int species,int form) const;       // a form's own id (species when form 0 or unknown)
   int baseSpecies(int id) const;                     // the National Dex species of a form id
 };
@@ -81,13 +91,24 @@ bool ds_moon_black2();
 bool ds_unova_hack_cart(const uint8_t* rom,size_t size);
 void ds_set_unova_hack(const DsOrigin* data);
 const DsOrigin* ds_unova_hack();
-// Boundless Black 2 (IMWE rev 0, v1.0 and v1.0.8, told apart by their ARM9's CRC32: ds_boundless_build): Black 2's
-// reader and RAM with species ids to 1085, its names, types, moves, Gen 6's chart and places from the cart
-// (ds_read_boundless, map_art.h). PARTY and BAG; no DEX, MAP, GUIDE or field reads yet.
-constexpr int dsBoundlessLastSpecies=1085;
+// Boundless Black 2 (IMWE rev 0, its builds told apart by their ARM9's place, size and CRC32: ds_boundless_build):
+// Black 2's reader and RAM with species ids to 1085, its names, types, moves, Gen 6's chart and places from the cart
+// (ds_read_boundless, map_art.h). PARTY, BAG, a National DEX of 1025 (retail's species from the save's Pokédex, the
+// ones it added from its code's own block), its Town Map (one picture 512 wide, Unova and the region it added) and a
+// GUIDE read from the cart as the Redux builds' is. No field reads.
+constexpr int dsBoundlessLastSpecies=1085,dsBoundlessFirstNew=710,dsBoundlessLastNational=1025;
+// One build (PokeDaisy's BoundlessBlack2.Build): the header's ARM9 offset and size, its CRC32 from crcFrom on, where the
+// unpacked ARM9 keeps the 18 x 18 chart and the added species' National Dex words, and how far its code's buffers sit
+// past v1.0's.
+struct DsBoundlessBuild {
+  const char* version;
+  uint32_t arm9Offset,arm9Size,crc,crcFrom,chart,newSpecies,ramShift;
+};
 void ds_set_boundless(const DsOrigin* data);
 const DsOrigin* ds_boundless();
-int ds_boundless_build(const uint8_t* rom,size_t size);  // 0 none, 1 v1.0, 2 v1.0.8
+// 0 none, else 1 + the build's index in ds_boundless_builds().
+int ds_boundless_build(const uint8_t* rom,size_t size);
+const DsBoundlessBuild* ds_boundless_builds(size_t* count);
 // The running 3DS game's tables (DsGame::Kalos) and its name for the companion's title, or nullptr.
 // eggIcon: the icons' slot for an egg (722 in Gen 6, 808 in Gen 7).
 void ds_set_kalos(const DsOrigin* data,const char* title=nullptr,int eggIcon=722);

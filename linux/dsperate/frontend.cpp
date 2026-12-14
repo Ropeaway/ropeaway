@@ -692,8 +692,8 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
   bool unovaHack=(unova==DsGame::Black||unova==DsGame::White) && ds_unova_hack_cart(bytes.data(),bytes.size());
   if(unovaHack){unovaHackTables=ds_read_unova_hack(bytes);unovaHack=!unovaHackTables.species.empty();}
   ds_set_unova_hack(unovaHack?&unovaHackTables:nullptr);
-  // Boundless Black 2: Black 2's reader and RAM, with its own names, types, moves, chart and places (its own code
-  // runs past retail's, so no field reads, and its Town Map and DEX aren't read yet).
+  // Boundless Black 2: Black 2's reader and RAM, with its own names, types, moves, chart, places, DEX, Town Map and GUIDE
+  // from the cart (its own code runs past retail's, so no field reads).
   static DsOrigin boundlessTables;
   const int boundlessBuild=!supported && !johto && unova==DsGame::Unsupported?ds_boundless_build(bytes.data(),bytes.size()):0;
   bool boundless=boundlessBuild!=0;
@@ -707,7 +707,7 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
   // The companion: the handheld DS core's shell (PARTY, BAG, DEX, MAP, GUIDE, BATTLE), with HeartGold, SoulSilver,
   // Black, White and their sequels' own art read from their cart.
   const DsGame shellGame=supported?DsGame::Platinum:johto?DsGame::Johto:unova;
-  DsMapArt otherMap=other&&!boundless?ds_map_art(bytes,shellGame):DsMapArt{};
+  DsMapArt otherMap=other?ds_map_art(bytes,shellGame):DsMapArt{};
   auto otherIcons=other?ds_party_icons(bytes,shellGame):std::vector<std::vector<uint32_t>>{};
   DsMapArt& shellMap=other?otherMap:mapArt;
   const auto& shellIcons=other?otherIcons:partyArt;
@@ -725,7 +725,7 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
     shell->set_pmd(&pmdState,pmdGame==PD_PMD_SKY?"Pokémon Mystery Dungeon: Explorers of Sky":
                              pmdGame==PD_PMD_TIME?"Pokémon Mystery Dungeon: Explorers of Time":"Pokémon Mystery Dungeon: Explorers of Darkness");
   }
-  if(shellGame!=DsGame::Unsupported && !boundless)shell->dexArt=ds_dex_art(bytes,shellGame);
+  if(shellGame!=DsGame::Unsupported)shell->dexArt=ds_dex_art(bytes,shellGame);
   DsCompanion shellSnap,lastGood;bool shellOpen=false;
   // The console's language (ds_language.h): a one-language cart's own, a European cart the menus'.
   const int firmwareLanguage=ds_firmware_language(code,pd_tr_language());
