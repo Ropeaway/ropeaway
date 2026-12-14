@@ -56,6 +56,10 @@ class EmulatorEngine(
     @Volatile private var pendingLoad = -1
     @Volatile private var pendingUndoSave = false
     @Volatile private var pendingUndoLoad = false
+    /** SAFETY NET: a state to write for this trigger (the activity's [SafetyNet.check] said so), and a kept one STATES
+     * asked to load ([SaveStates.safetyFile]'s number, -1 = none). */
+    @Volatile private var pendingSafety: SafetyNet.Kept? = null
+    @Volatile private var pendingSafetyLoad = -1
     @Volatile private var pendingSuspend: File? = null
 
     @Volatile private var ffHeld = false
@@ -831,6 +835,26 @@ class EmulatorEngine(
     fun requestUndoSave() { if (!CoopGuards.battleActive()) pendingUndoSave = true }   // no state of a co-op battle is ever written
     fun requestUndoLoad() { pendingUndoLoad = true }
 
+    /**
+     * SAFETY NET ([SafetyNet], SETTINGS > GAMEPLAY): while [safetyNetOn] (the activity's [SafetyNet.on], a GBA or Game
+     * Boy game), the game is kept as a state in memory every [SafetyNet.REFRESH_MS] on the field, with its picture -
+     * nothing written. [requestSafetyKeep] (a battle it guards started) writes that copy, from just before the battle,
+     * to the states folder's next `safety<i>` ([SaveStates.safetyNext]) through a temporary file and a rename. A state
+     * never carries the save out: the save file is never written. [onSafetyKept] says it was (emu thread).
+     */
+    @Volatile var safetyNetOn = false
+    var onSafetyKept: ((SafetyNet.Kept) -> Unit)? = null
+    /** A kept one STATES asked for: loaded or not (emu thread). */
+    var onSafetyLoaded: ((Boolean) -> Unit)? = null
+    private var safetyKept = false
+    private var safetyKeptAt = 0L
+    private var safetyKeptFrames = -1L
+    private var safetyThumb: Bitmap? = null
+
+    fun requestSafetyKeep(kept: SafetyNet.Kept) { if (kept.kind != SafetyNet.Kind.NONE) pendingSafety = kept }
+    /** STATES' SAFETY NET: load kept state [file] as a slot's LOAD does (UNDO LOAD puts back where you were). */
+    fun requestSafetyLoad(file: Int) { if (file in 0 until SafetyNet.STATES) pendingSafetyLoad = file }
+
     fun cycleSlot(delta: Int) {
         val n = (currentSlot + delta).mod(SaveStates.SLOT_MAX - SaveStates.SLOT_MIN + 1)
         currentSlot = n
@@ -1112,6 +1136,12 @@ class EmulatorEngine(
         var wideFaultReported = false
         var lastWideDraw = 0L
         var frame = 0L
+        // SAFETY NET: a new core keeps nothing yet (pkInit / pkDeinit dropped the last one's copy).
+        safetyKept = false
+        safetyKeptFrames = -1L
+        safetyThumb = null
+        pendingSafety = null
+        pendingSafetyLoad = -1
         try {
             while (running) {
                 val frameStart = System.nanoTime()
@@ -2089,6 +2119,88 @@ class EmulatorEngine(
                 loadState(states.undoLoadFile)
             onStateResult?.invoke(Hotkeys.Action.UNDO_LOAD, currentSlot, ok)
         }
+        serviceSafetyNet()
+    }
+
+    /** SAFETY NET between frames: a kept one STATES asked for loaded, the copy in memory refreshed on the field, and a
+     * trigger's write. */
+    private fun serviceSafetyNet() {
+        val load = pendingSafetyLoad
+        if (load >= 0) {
+            pendingSafetyLoad = -1
+            val file = states.safetyFile(load)
+            val ok = if (refuseLoad(CoopGuards.statesBlocked, isResume = false) || !(file.isFile && file.length() > 0)) false
+            else {
+                // As a slot's LOAD: the live game first, so UNDO LOAD can go back.
+                runCatching { saveState(states.undoLoadFile) }
+                loadState(file)
+            }
+            onSafetyLoaded?.invoke(ok)
+        }
+        if (!safetyNetOn || nds) {
+            safetyForget()
+            pendingSafety = null
+            return
+        }
+        // On the field, the game having run since the last copy, not rewinding: a battle's first frames are never kept.
+        val battling = FfMenuWatch.battling || fieldState and MgbaCore.FIELD_BATTLE != 0 ||
+            battleInput.gameState != com.pokedaisy.app.companion.data.BATTLE_INPUT_NONE
+        val field = !battling && (onField.value ||
+            gba && fieldState and (MgbaCore.FIELD_KNOWN or MgbaCore.FIELD_LOCKED) == MgbaCore.FIELD_KNOWN)
+        val now = android.os.SystemClock.elapsedRealtime()
+        if (field && !rewindHeld && framesRun != safetyKeptFrames && SafetyNet.refreshDue(safetyKept, safetyKeptAt, now)) {
+            val ok = runCatching { MgbaCore.pkSafetyKeep() }.getOrDefault(false)
+            if (ok) {
+                safetyKept = true
+                safetyKeptAt = now
+                safetyKeptFrames = framesRun
+                safetyThumb?.recycle()
+                safetyThumb = makeThumb()
+            }
+        }
+        val kept = pendingSafety ?: return
+        pendingSafety = null
+        if (!safetyKept) {
+            Log.i("pokedaisy", "safety net: ${SafetyNet.label(kept)} not kept (nothing in memory)")
+            return
+        }
+        val ok = runCatching { writeSafety(kept) }.onFailure { Log.w("pokedaisy", "safety net write failed", it) }.getOrDefault(false)
+        Log.i("pokedaisy", "safety net: ${SafetyNet.label(kept)} ${if (ok) "kept" else "not kept (write failed)"}")
+        if (ok) onSafetyKept?.invoke(kept)
+    }
+
+    /** The copy in memory to `safety<i>`: a temporary file renamed over it, then its picture and label. */
+    private fun writeSafety(kept: SafetyNet.Kept): Boolean {
+        val i = states.safetyNext(kept)
+        val target = states.safetyFile(i)
+        val tmp = File(target.path + ".tmp")
+        if (!MgbaCore.pkSafetyWrite(tmp.absolutePath) || tmp.length() <= 0) {
+            tmp.delete()
+            return false
+        }
+        if (!tmp.renameTo(target)) {
+            target.delete()
+            if (!tmp.renameTo(target)) {
+                tmp.delete()
+                return false
+            }
+        }
+        target.setLastModified(System.currentTimeMillis())
+        val thumb = states.safetyThumbFile(i)
+        safetyThumb?.let { bmp -> runCatching { thumb.outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 90, it) } } }
+            ?: thumb.delete()
+        runCatching { states.safetyLabelFile(i).writeText(SafetyNet.labelLine(kept) + "\n") }
+        RetroAchievements.afterSaveState(target)
+        return true
+    }
+
+    private fun safetyForget() {
+        if (!safetyKept) return
+        safetyKept = false
+        safetyKeptFrames = -1L
+        runCatching { MgbaCore.pkSafetyForget() }
+        safetyThumb?.recycle()
+        safetyThumb = null
     }
 
     /** A savestate plus its achievement progress (RetroAchievements.progressFile) and
@@ -2103,6 +2215,8 @@ class EmulatorEngine(
     /** Loads [source] and puts achievement progress back to where that state had it. */
     private fun loadState(source: File): Boolean {
         val ok = MgbaCore.pkLoadState(source.absolutePath)
+        // SAFETY NET: the game in memory is from before the jump.
+        if (ok) safetyForget()
         if (ok) RetroAchievements.afterLoadState(source)
         // A state made in another PLAYER LOOK holds that look's palettes.
         if (ok) settleLook()
@@ -2110,8 +2224,20 @@ class EmulatorEngine(
     }
 
     private fun writeThumb(dest: File) {
-        val buf = videoBuf ?: return
+        val thumb = makeThumb() ?: return
         try {
+            dest.outputStream().use { thumb.compress(Bitmap.CompressFormat.PNG, 90, it) }
+        } catch (t: Throwable) {
+            Log.w("pokedaisy", "thumb write failed", t)
+        } finally {
+            thumb.recycle()
+        }
+    }
+
+    /** The frame on screen as a state's picture, 160 wide; null with no frame. */
+    private fun makeThumb(): Bitmap? {
+        val buf = videoBuf ?: return null
+        return try {
             // Build the pixels by hand from the raw RGBX bytes (the same byte
             // order EmulatorView uploads as GL_RGBA) instead of
             // copyPixelsFromBuffer(): mGBA leaves the 4th byte as junk, not an
@@ -2135,11 +2261,11 @@ class EmulatorEngine(
             val tw = 160
             val th = (tw * vh / vw)
             val thumb = Bitmap.createScaledBitmap(full, tw, th, true)
-            dest.outputStream().use { thumb.compress(Bitmap.CompressFormat.PNG, 90, it) }
-            full.recycle()
-            thumb.recycle()
+            if (thumb !== full) full.recycle()
+            thumb
         } catch (t: Throwable) {
-            Log.w("pokedaisy", "thumb write failed", t)
+            Log.w("pokedaisy", "thumb failed", t)
+            null
         }
     }
 

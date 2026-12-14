@@ -30,4 +30,26 @@ interface StateSlots {
 
     /** Undo the most recent load (return to the state from just before it). */
     fun requestUndoLoad()
+
+    /** A state SAFETY NET kept by itself ([com.pokedaisy.app.SafetyNet]): [file] is which of the three it is, [kept]
+     * what it was kept before (the row's label: BEFORE <boss>, LEGENDARY, SHINY <species>). */
+    data class Safety(
+        val file: Int,
+        val kept: com.pokedaisy.app.SafetyNet.Kept,
+        val savedAtMillis: Long,
+        val thumbPath: String?,
+        val thumbModifiedMillis: Long = 0,
+    )
+
+    /** STATES shows the SAFETY NET section: a game it works in (GBA and Game Boy). */
+    val safetyNetShown: Boolean get() = false
+
+    /** SETTINGS > GAMEPLAY > SAFETY NET is on for this game (the section's title says OFF while it isn't). */
+    val safetyNetOn: Boolean get() = false
+
+    /** The kept ones, newest first. */
+    fun safety(): List<Safety> = emptyList()
+
+    /** Load kept one [file], as a slot's LOAD does (UNDO LOAD goes back). */
+    fun requestSafetyLoad(file: Int) {}
 }

@@ -168,6 +168,14 @@ object MgbaCore {
 
     external fun pkSaveState(path: String): Boolean
     external fun pkLoadState(path: String): Boolean
+
+    /** SAFETY NET ([SafetyNet]): the game kept as a state in memory, replacing the last one kept; no file touched. GBA
+     * and Game Boy games (false on a DS game). Emu thread, between frames. */
+    external fun pkSafetyKeep(): Boolean
+    /** SAFETY NET: [pkSafetyKeep]'s copy written to [path]; false with none kept. Emu thread. */
+    external fun pkSafetyWrite(path: String): Boolean
+    /** SAFETY NET: [pkSafetyKeep]'s copy dropped. Emu thread. */
+    external fun pkSafetyForget()
     /** Whether the save inside the state at [path] is the save file the game has open
      * (1), isn't (0: loading it would overwrite the file with an older save), or the
      * state holds none (-1). Call after [pkInit]. */

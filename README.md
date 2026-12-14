@@ -492,6 +492,10 @@ Every change, one line each (a pull request that changes what the fork adds upda
 <details>
 <summary>The full list</summary>
 
+- **`SAFETY NET`** (Android, GBA and Game Boy games): the desktop's automatic states before a `NEXT BOSS` battle, a
+  legendary encounter or a shiny foe come to the app, with the same setting in `SETTINGS` > `GAMEPLAY`, the same
+  triggers and limits, a `SAFETY NET` section under the slots in `STATES` (picture, label, time and `LOAD`, with
+  `UNDO LOAD` behind it) and `SAFETY NET KEPT` over the game. Never during a co-op link or battle.
 - **`POWER PROFILE`** (desktop; `SETTINGS` > `APP`, in place of `BATTERY SAVER`): three profiles, `PLUGGED`, `BATTERY`
   and `DOCKED`, each with its own `FF LIMIT`, `DS RESOLUTION LIMIT`, `SHADERS` (`FULL` / `SIMPLE`) and `REDRAW`
   (`FULL` / `HALF`) on `EDIT PROFILES`. `AUTO` picks `DOCKED` on a TV (`--docked` too), else `BATTERY` on battery,
@@ -507,8 +511,8 @@ Every change, one line each (a pull request that changes what the fork adds upda
   `NUZLOCKE` game): a state kept from a few seconds before a `NEXT BOSS` battle, a legendary encounter or a shiny foe,
   apart from the ten slots. It waits in memory while you walk and is written only when such a battle starts, with a
   picture and `SAFETY NET KEPT` over the game; one per battle, up to three per game (the oldest replaced), listed under
-  the slots in `STATES` and loaded with `UNDO LOAD` behind it. Never during hardcore, link play or a co-op battle; DS,
-  3DS and Android come later.
+  the slots in `STATES` and loaded with `UNDO LOAD` behind it. Never during hardcore, link play or a co-op battle; DS
+  and 3DS come later.
 - **`COPY AS SHOWDOWN` and `COPY TEAM` on `PARTY`** (desktop): a summary copies the Pokemon, or the whole party (Eggs
   left out), to the clipboard as Showdown text, with only what the game can be read for (`3ds/core/pd_showdown.c`,
   the same writer as `EDIT SAVE`'s `COPY AS SHOWDOWN`). Android gets it next.
