@@ -100,7 +100,9 @@ the fork's README.
 ten state slots with pictures, `SAFETY NET` (states kept on their own before a
 boss, a legendary or a shiny foe), `ORIENTATION` for a screen mounted another way,
 the DS wings (`TOUCH IN WING`, `WINGS`, `TOUCH PIECES`) with the DS time of day
-and Berry Pots, and the `DEX` tab in Modern Emerald.
+and Berry Pots, the `DEX` tab in Modern Emerald, and `PARTY`'s `COPY AS
+SHOWDOWN` and `COPY TEAM` (a Pokemon or your party as Showdown text; the app
+gets them next).
 
 ## Not in the desktop version yet
 

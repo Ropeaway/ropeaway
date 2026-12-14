@@ -596,6 +596,127 @@ class BattleInputControllerTest {
         assertFalse(fast.isBusy)
     }
 
+    // ---- Ruby / Sapphire: the cursor in a sprite (SpriteCursor) ----
+
+    /**
+     * Ruby / Sapphire's RAM as pokeruby lays it out: ePartyMenu2.menuHandlerTaskId holds the menu's task id, that struct
+     * Task (0x28 bytes in gTasks) its function and, in data[3]'s high byte, the cursor sprite's id, whose struct Sprite
+     * (0x44 bytes in gSprites) keeps the slot in data[0] (+0x2E). [slot] -1 = CANCEL's 7 is written as the game does.
+     */
+    private class RubySapphire(val cursor: BattleInputController.SpriteCursor) : MemoryReader {
+        val ram = HashMap<Long, Byte>()
+        var slot = 0
+        val presses = mutableListOf<String>()
+
+        fun put(addr: Long, v: Long, n: Int) { for (k in 0 until n) ram[addr + k] = (v shr (8 * k)).toByte() }
+
+        /** The battle party menu up: task [task] running [func] with sprite [sprite] as its cursor. */
+        fun menu(task: Int = 3, sprite: Int = 9, func: Long = cursor.handler or 1, active: Boolean = true) {
+            put(cursor.taskId, task.toLong(), 1)
+            val t = cursor.tasks + task * 0x28L
+            put(t, func, 4)
+            put(t + 4, if (active) 1 else 0, 1)
+            put(t + 8 + 3 * 2, (sprite.toLong() shl 8) or 0x12, 2) // data[3]: the sprite id high, a slot id low
+            spriteAt = sprite
+        }
+
+        var spriteAt = 0
+
+        override fun readCoreMemory(addr: Long, size: Int): ByteArray {
+            put(cursor.sprites + spriteAt * 0x44L + 0x2E, slot.toLong() and 0xFFFF, 2)
+            return ByteArray(size) { ram[addr + it] ?: 0 }
+        }
+    }
+
+    private fun rubySapphire(rev: Int, onGame: RubySapphire.() -> Unit = {}): Pair<RubySapphire, BattleInputController> {
+        val rs = RubySapphire(BattleInputController.SpriteCursor.rubySapphire(rev)!!).apply {
+            for (i in 0 until 6) put(BattleInputController.SpriteCursor.RS_PLAYER_PARTY + i * 100L, 0x1000L + i, 4)
+            onGame()
+        }
+        val controller = BattleInputController(input, rs, log = {}).apply {
+            switchAddrs = BattleInputController.SwitchAddrs(party = BattleInputController.SpriteCursor.RS_PLAYER_PARTY, spriteCursor = rs.cursor)
+        }
+        return rs to controller
+    }
+
+    private fun runRs(rs: RubySapphire, controller: BattleInputController, frames: Int, onPress: (String) -> Unit) {
+        var last = 0
+        repeat(frames) {
+            controller.tick()
+            val now = input.mask
+            val new = now and last.inv()
+            last = now
+            for ((bit, name) in KEYS) if (new and bit != 0) { rs.presses += name; onPress(name) }
+        }
+    }
+
+    @Test fun rubySapphireAddressesComeFromPokerubysSymbols() {
+        // pokeruby{,_rev1,_rev2}.sym and pokesapphire{,_rev1,_rev2}.sym: gSharedMem 0x02000000 (ePartyMenu2 at +0x1B000,
+        // menuHandlerTaskId at +0x260 after six struct Pokemon, two u8s and a TaskFunc), gTasks 0x03004b20, gSprites
+        // 0x02020004, gPlayerParty 0x03004360; HandleBattlePartyMenu 0x08095118 (rev 0), 0x08095138 (revs 1 and 2).
+        val rev0 = BattleInputController.SpriteCursor.rubySapphire(0)!!
+        val rev1 = BattleInputController.SpriteCursor.rubySapphire(1)!!
+        assertEquals(0x02000000L + 0x1B000 + 6 * 100 + 2 + 2 + 4, rev0.taskId)
+        assertEquals(listOf(0x03004B20L, 0x02020004L, 0x08095118L), listOf(rev0.tasks, rev0.sprites, rev0.handler))
+        assertEquals(listOf(0x03004B20L, 0x02020004L, 0x08095138L), listOf(rev1.tasks, rev1.sprites, rev1.handler))
+        assertEquals(rev1, BattleInputController.SpriteCursor.rubySapphire(2))
+        assertEquals(0x03004360L, BattleInputController.SpriteCursor.RS_PLAYER_PARTY)
+        assertEquals(null, BattleInputController.SpriteCursor.rubySapphire(3))
+    }
+
+    @Test fun rubySapphireSwitchSteersTheSpriteCursorAndShifts() {
+        val (rs, controller) = rubySapphire(1) { menu() }
+        controller.onState(0, BATTLE_INPUT_PARTY_OPEN)
+        controller.switchTo(0x1003L)
+        var a = 0
+        runRs(rs, controller, 400) { key ->
+            rs.slot = partyStep(rs.slot, key)
+            if (key == "A" && ++a == 2) controller.onState(0, BATTLE_INPUT_BUSY) // SHIFT taken
+        }
+        assertEquals(listOf("DOWN", "DOWN", "DOWN", "A", "A"), rs.presses)
+        assertEquals(3, rs.slot)
+        // CANCEL reads as 7, and the shorter way to the last slot goes up through it.
+        rs.presses.clear()
+        rs.slot = 0
+        controller.onState(0, BATTLE_INPUT_PARTY_OPEN)
+        controller.switchTo(0x1005L)
+        a = 0
+        runRs(rs, controller, 400) { key ->
+            rs.slot = partyStep(rs.slot, key)
+            if (key == "A" && ++a == 2) controller.onState(0, BATTLE_INPUT_BUSY)
+        }
+        assertEquals(listOf("UP", "UP", "A", "A"), rs.presses)
+    }
+
+    @Test fun rubySapphireWaitsForTheMenuToBeSetUp() {
+        // The party menu's task is made before its cursor sprite (sprite id still 0): nothing is pressed until it's there.
+        val (rs, controller) = rubySapphire(2) { menu(sprite = 0) }
+        controller.onState(0, BATTLE_INPUT_PARTY_OPEN)
+        controller.switchTo(0x1002L)
+        runRs(rs, controller, 60) { }
+        assertEquals(emptyList<String>(), rs.presses)
+        rs.menu(sprite = 9)
+        var a = 0
+        runRs(rs, controller, 300) { key ->
+            rs.slot = partyStep(rs.slot, key)
+            if (key == "A" && ++a == 2) controller.onState(0, BATTLE_INPUT_BUSY)
+        }
+        assertEquals(listOf("DOWN", "DOWN", "A", "A"), rs.presses)
+    }
+
+    @Test fun rubySapphireNeverPressesOnAnotherTasksSprite() {
+        // Another revision's code (rev 0's HandleBattlePartyMenu address on a rev 1 game), or the task not running:
+        // the read isn't trusted, nothing is pressed and the switch gives up.
+        for (setUp in listOf<RubySapphire.() -> Unit>({ menu(func = 0x08095118L or 1) }, { menu(active = false) })) {
+            val (rs, controller) = rubySapphire(1, setUp)
+            controller.onState(0, BATTLE_INPUT_PARTY_OPEN)
+            controller.switchTo(0x1002L)
+            runRs(rs, controller, 400) { }
+            assertEquals(emptyList<String>(), rs.presses)
+            assertFalse(controller.isBusy)
+        }
+    }
+
     private companion object {
         const val MENU = 0x0203B0A0L
         const val PARTY = 0x02024284L

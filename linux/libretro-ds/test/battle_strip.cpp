@@ -26,7 +26,7 @@ void write32(uint32_t address,uint32_t value){
 
 int main(int argc,char** argv){
   using namespace pd_ds_data;
-  assert(argc==3);
+  assert(argc==3 || argc==4);
   std::ifstream file(argv[1],std::ios::binary);
   ram.assign(std::istreambuf_iterator<char>(file),{});
   assert(ram.size()==0x400000);
@@ -194,4 +194,22 @@ int main(int argc,char** argv){
   const auto bw=stage;
   ds_draw_battle_strip(stage.data(),*bw2Style,blackMoves,"Latios",0,true,0);
   assert(stage!=bw);
+
+  // Diamond / Pearl (their diamond_battle capture, a wild one at the commands): Platinum's reader on their own
+  // battle-only table, the commands then the moves from battler 0's step.
+  if(argc==4){
+    std::ifstream diamondFile(argv[3],std::ios::binary);
+    ram.assign(std::istreambuf_iterator<char>(diamondFile),{});
+    assert(ram.size()==0x400000);
+    const auto* dp=pk_nds_battle_game("ADAE",5);
+    assert(dp && dp->battleOnly);
+    auto dpView=[&]{return ds_read_battle(dp,read32,pk_nds_field_state(dp,read32,nullptr,0));};
+    const auto dpActions=dpView();
+    assert(dpActions.panel==DsBattlePanel::Actions && dpActions.species==387 && !dpActions.trainer && dpActions.enabled(3));
+    const auto dctx=read32(read32(read32(read32(read32(dp->fieldSystemPtr))+4)+0x1c)+dp->offBattleContext);
+    write32(dctx,(read32(dctx)&~0xffu)|3);
+    const auto dpMoves=dpView();
+    assert(dpMoves.panel==DsBattlePanel::Moves && dpMoves.moves[0]==33 && dpMoves.moves[1]==110 && dpMoves.pp[1]==40);
+    assert(dpMoves.enabled(0) && dpMoves.enabled(1) && !dpMoves.enabled(2));
+  }
 }

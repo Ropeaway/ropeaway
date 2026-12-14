@@ -67,6 +67,7 @@ struct Ds {
     int audioFrames = 0;
     int sampleRate = 48000;
     const PkNdsFieldGame* field = nullptr;   // the field read's table entry for this cart, if any
+    const PkNdsFieldGame* battleField = nullptr;   // no field read, battles only (Diamond / Pearl: pk_nds_battle_game)
     bool wide = false;                       // EXPAND on (pk_nds_wide_enable)
     bool draw = true, drawNext = true;       // this frame / the next one is shown (pk_nds_set_draw: fast-forward's skips)
     bool drawn = true;                       // the last frame was drawn (pk_nds_frame_drawn)
@@ -254,6 +255,8 @@ bool pk_nds_init(const char* romPath, const char* savePath, int sampleRate)
     {
         const auto* c = ds->nds->NDSCartSlot.GetCart();
         ds->field = pk_nds_field_game_rom(c->GetROM(), c->GetROMLength());
+        const u8* rom = c->GetROM();
+        ds->battleField = !ds->field && rom && c->GetROMLength() >= 0x20 ? pk_nds_battle_game((const char*) rom + 0xC, rom[0x1E]) : nullptr;
     }
     LOGI("DS up: save %u bytes, %d Hz", ds->nds->GetNDSSaveLength(), sampleRate);
     return true;
@@ -522,6 +525,19 @@ static bool oneColour(const u32* px)
 
 int pk_nds_field_bits(void)
 {
+    if (ds && !ds->field && ds->battleField) {
+        // Diamond / Pearl: only a battle is read (its panels for the battle buttons, the bag and party floating in), the
+        // field never, so outside one nothing changes.
+        int bits = pk_nds_field_state(ds->battleField, mainRead32, nullptr, 0);
+        if (!(bits & PK_NDS_FIELD_BATTLE)) return 0;
+        const bool darkTop = oneColour(ds->top), darkBottom = oneColour(ds->bottom);
+        if (darkTop && !darkBottom) bits |= PK_NDS_FIELD_TOUCH;
+        if (darkTop) bits |= PK_NDS_FIELD_DARK_TOP;
+        if (darkBottom) bits |= PK_NDS_FIELD_DARK_BOTTOM;
+        if (pk_nds_battle_command(ds->battleField, mainRead32) == pk_nds_battle_selecting(ds->battleField))
+            bits |= PK_NDS_FIELD_BATTLE_INPUT;
+        return bits;
+    }
     if (!ds || !ds->field) return 0;
     int bits = pk_nds_field_state(ds->field, mainRead32, mainWrite32, ds->wildOff);
     bits |= pk_nds_field_screen_touch(ds->field, bits, ds->nds->GPU.GPU2D_A.DispCnt);   // the intro's naming screen

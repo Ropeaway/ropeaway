@@ -3,7 +3,7 @@ title: Party and summaries
 summary: Your team at a glance, each Pokémon's full summary, its exact IVs and EVs, and which new moves are worth learning.
 section: companion
 order: 2
-keywords: [team, pokemon, summary, ivs, evs, nature, hidden power, stats, moves, exp, experience, learn, tm, forget, move advice, weakness, resistance, held item, holding, item, shiny, shiny icon, colours, deposit, pc, box, trade, trade evolution, evolve, evolution, no trade]
+keywords: [team, pokemon, summary, ivs, evs, nature, hidden power, stats, moves, exp, experience, learn, tm, forget, move advice, weakness, resistance, held item, holding, item, shiny, shiny icon, colours, deposit, pc, box, trade, trade evolution, evolve, evolution, no trade, showdown, copy as showdown, copy team, export, team builder, clipboard, paste, share team]
 ---
 
 The `PARTY` tab is your team, live. Glance down and you know who's hurt, who's poisoned and who's about to level up, without pausing to open the game's menu.
@@ -35,6 +35,25 @@ Tap any slot to open that Pokémon's summary. It fills the tab:
 If the Pokémon holds an item, its `ITEM` line shows it. In games where the companion can use items, a `TAKE` button puts the item back in your bag, after asking first. When the bag has no room for it, the line says `BAG FULL` instead, just as the game would refuse.
 
 Down the right side is a column with every Pokémon in your party, the one on show framed in red: tap another one to switch to its summary. The page you're on (moves, stats or learn) stays put while you switch, so you can compare the whole team's IVs one after another. The blue button under the column, or BACK, returns to the party.
+
+## COPY AS SHOWDOWN: your team as text
+
+On Windows and Linux, the summary has two teal buttons beside `STATS` and `INFO`. `COPY AS SHOWDOWN` puts the Pokémon on show on your clipboard as a Showdown set, the plain text that team builders and battle simulators read. `COPY TEAM` copies your whole party the same way, one set after another with a blank line between them. A short `COPIED AS SHOWDOWN` message at the bottom tells you it worked, so you can paste it wherever you like. An Egg's summary has `COPY TEAM` only, and the team leaves Eggs out.
+
+A set holds what the companion can read for sure, nothing it would have to guess:
+
+- The nickname, with its kind in brackets after it when the two differ, and `@` and the held item when it holds one.
+- `Ability:` when the game settles which one it has.
+- `Level:` (left out at 100, as Showdown does) and `Shiny: Yes` for a shiny one.
+- `EVs:` and `IVs:` when the companion can read the game's stats, and never a row of zeros when it can't.
+- Its nature, and its four moves with the names your game uses, a ROM hack's own move names included.
+
+A set starts with a line such as `Sparky (Emberpup) @ Lucky Charm` and ends with a line for each move, so a team builder reads it as it is.
+
+The Game Boy games leave out what they don't have: no ability, no nature unless a hack adds them, and no held item in the very first games. Their stats work differently from Showdown's, so their sets skip the EVs and IVs too.
+
+> [!NOTE]
+> `COPY AS SHOWDOWN` and `COPY TEAM` are on Windows and Linux for now. [EDIT SAVE's](windows.md#saves) `QUICK SET` has a `COPY AS SHOWDOWN` too, for a Pokémon in your save file.
 
 ## DEPOSIT: into a PC box
 

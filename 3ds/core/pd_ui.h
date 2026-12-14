@@ -353,6 +353,8 @@ enum pd_action {
     PD_ACTION_CHEAT_IMPORT,   // CHEATS' IMPORT FILE: ui.cheatFiles[ui.cheatImport]
     PD_ACTION_SHARE_CARD,     // CARD's SAVE PICTURE: the host writes the share picture (pd_share.h) in ui.shareFrame
     PD_ACTION_SAFETY_LOAD,    // STATES' SAFETY NET: load host->safety[ui.actionSlot], confirmed
+    PD_ACTION_COPY_SHOWDOWN,  // the summary's COPY AS SHOWDOWN: ui.summarySlot's Pokémon to the clipboard (pd_showdown.h)
+    PD_ACTION_COPY_TEAM,      // ... COPY TEAM: the whole party
 };
 
 // A party slot in USE / GIVE's pick: dimmed, or which of its moves it would help.
@@ -449,6 +451,7 @@ struct pd_host_info {
     int batteryPct;     // -1 = unknown
     bool flyReady;      // MAP's FLY button: someone in the party can
     bool canTake;       // the summary's TAKE
+    bool hasShowdown;   // Optional: the party summary's COPY AS SHOWDOWN and COPY TEAM (PD_ACTION_COPY_*)
     bool (*itemCanUse)(int item);  // Optional: what the bag's USE / GIVE can do with an item
     bool (*itemCanGive)(int item);
     bool hasStates;     // Optional: the STATES tab's slots below (the 3DS)
@@ -768,6 +771,7 @@ struct pd_ui {
     unsigned lookPictures; // the host's MY LOOK pictures as of the last draw (pd_host_info.lookPictures)
     bool summaryEvolve; // the open summary's Pokémon gets EVOLVE (set from host->evolveTarget)
     bool summaryHatch;  // ... an Egg in the party gets HATCH (QUICK HATCH)
+    bool summaryCopy;   // ... the party's summary gets COPY AS SHOWDOWN and COPY TEAM (host->hasShowdown)
     // WILD PIN: GUIDE > HERE's PINs this draw (set from the host), and the row a tap asked for (PD_ACTION_WILD_PIN).
     bool guidePins;
     int guidePinned, guidePinnedMethod;

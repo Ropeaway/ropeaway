@@ -222,7 +222,7 @@ enum class GuideId {
     EMERALD_LEGACY,
     POLISHED_CRYSTAL,
     // The DS games: HeartGold and SoulSilver share their text, not their wild Pokémon.
-    PLATINUM, HEARTGOLD, SOULSILVER,
+    PLATINUM, HEARTGOLD, SOULSILVER, DIAMOND, PEARL,
     // The Game Boy games: Yellow (all five languages), Red, Blue, retail Crystal, and the Legacy hacks.
     YELLOW, RED, BLUE, CRYSTAL, YELLOW_LEGACY, CRYSTAL_LEGACY, GOLD, SILVER,
     // Gen 5 (Gen5World, from the cart).
@@ -253,8 +253,9 @@ fun guideId(game: GameKind?, live: GuideTables?): GuideId? = if (guideOff) null 
     GameKind.SILVER -> GuideId.SILVER.takeIf { gen2GoldSilverEnglish }
     // A DS game: its guide carries its own tables too (Gen4World).
     // Renegade Platinum runs as PLATINUM, but its wild Pokémon and trainers are its own: no guide.
-    // Diamond / Pearl run as PLATINUM too, in a world of their own: no guide yet.
-    GameKind.PLATINUM -> if (renegadePlatinum || diamondPearl) null else GuideId.PLATINUM
+    // Diamond / Pearl run as PLATINUM too, in a world of their own: theirs (GuideDiamond.kt).
+    GameKind.PLATINUM -> if (renegadePlatinum) null else if (diamondPearl) (if (romGameCode == "APAE") GuideId.PEARL else GuideId.DIAMOND)
+        else GuideId.PLATINUM
     // Origin HeartGold runs as HEARTGOLD, but its world isn't HeartGold's (its own wild Pokémon, trainers, story): no guide.
     // Sacred Gold / Storm Silver: Drayano's wild Pokémon and trainers, read from the cart once NdsArt has (none before).
     GameKind.HEARTGOLD -> when {
@@ -350,6 +351,8 @@ private fun wholeGuide(id: GuideId?): GameGuide? = when (id) {
     GuideId.EMERALD_LEGACY -> GUIDE_EMERALD_LEGACY
     GuideId.POLISHED_CRYSTAL -> GUIDE_POLISHED_CRYSTAL
     GuideId.PLATINUM -> GUIDE_PLATINUM
+    GuideId.DIAMOND -> GUIDE_DIAMOND
+    GuideId.PEARL -> GUIDE_PEARL
     GuideId.HEARTGOLD -> GUIDE_HEARTGOLD
     GuideId.SOULSILVER -> GUIDE_SOULSILVER
     GuideId.BLACK -> GUIDE_BLACK

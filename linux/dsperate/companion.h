@@ -133,6 +133,7 @@ struct DsBerryPot {
 struct DsCompanion {
   DsGame game=DsGame::Platinum;
   bool valid=false, dexValid=false, nationalDex=false;
+  bool gameCleared=false;  // Diamond / Pearl: TrainerInfo's gameCleared (their champion's done mark)
   std::vector<uint8_t> dexSeen, dexCaught;
   std::vector<uint8_t> eventFlags;
   int seenCount=0, caughtCount=0;

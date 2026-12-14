@@ -136,7 +136,7 @@ and the download carries the license texts in its `licenses` folder.
   for the Android app's (`Ed25519.kt`), which DATA PACKS' signatures go through.
 - **[PokeAPI](https://pokeapi.co)** (BSD 3-Clause): the National Dex species list.
 - **The game decompilations** by [pret](https://github.com/pret) (pokered, pokeyellow, pokegold, pokecrystal,
-  pokeruby, pokeemerald, pokefirered, pokeplatinum, pokeheartgold, pmd-red), pokeemerald-expansion, Rangi42's
+  pokeruby, pokeemerald, pokefirered, pokediamond, pokeplatinum, pokeheartgold, pmd-red), pokeemerald-expansion, Rangi42's
   polishedcrystal, Vortyne's pureRGB and cRz-Shadows' Legacy hacks: how the games store their text, pictures and
   data, which the readers follow.
 - **The ROM hacks' own authors**, whose games the companion follows: each hack's support follows its own

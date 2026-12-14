@@ -881,7 +881,7 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
   Texture pieceLabel{SDL_CreateTexture(renderer,SDL_PIXELFORMAT_ARGB8888,SDL_TEXTUREACCESS_STREAMING,128,32)};
   Texture cardLabel{SDL_CreateTexture(renderer,SDL_PIXELFORMAT_RGB888,SDL_TEXTUREACCESS_STREAMING,192,24)};
   if(pieceTex.p)SDL_SetTextureBlendMode(pieceTex.p,SDL_BLENDMODE_BLEND);
-  const DsPieceGame* pieceGame=ds_pieces_game(code);
+  const DsPieceGame* pieceGame=diamond?&ds_pieces_diamond::GAME:ds_pieces_game(code);
   // ONE SCREEN's overlays (HGSS: the X menu and the save prompt's YES / NO, lifted off the touch screen onto the top).
   const DsPieceGame* overlayGame=ds_pieces_overlays(code);
   const DsPieceGame* stripGame=nullptr;    // the game whose screen stripScreen is: TOUCH PIECES' or the overlays'
@@ -899,7 +899,9 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
   // trainer fight). So BATTLE, auto battles, touch moments and EXPAND work as HeartGold's.
   const auto* field=diamond?nullptr:supported?pk_nds_field_game(code,!std::strcmp(code,"CPUE")?1:revision):
     origin?originField:heartfelt?pk_nds_field_game("IPKE",0):other?pk_nds_field_game(code,portOn?revision:0):nullptr;
-  const auto* battleField=field;
+  // Diamond / Pearl: no field rules, but their battles are read (pk_nds_battle_game's table: the BATTLE tab, the cards,
+  // the battle's touch bits).
+  const auto* battleField=diamond?pk_nds_battle_game(code,revision):field;
   // EXPAND (ASPECT on EXPAND, melonDS, a game with field rules): the world drawn past the top screen's edges, with the
   // GBA's camera (wide_camera.h): ZOOM IN / OUT step it on the overworld; battles, menus and (AUTO ZOOM IN) text boxes
   // pull in to the closest view.
@@ -1217,7 +1219,7 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
       paused=false;blocked|=keys&4095u;nds->setButtons(0);nds->setTouch(0,0,false);
     }
     if(auto value=std::getenv("POCKET_DS_QUICK_AT"))if(frame==std::atoi(value))showQuick=true;
-    int fieldBits=field?pk_nds_field_state(field,read32,write32,0):0;
+    int fieldBits=field?pk_nds_field_state(field,read32,write32,0):battleField?pk_nds_field_state(battleField,read32,nullptr,0):0;
     bool inBattle=(fieldBits&PK_NDS_FIELD_BATTLE)!=0;
     if(expand){
       // The margins: the overworld with nothing over it (a text box keeps it), or a battle's (its background; Gen 5's
@@ -1228,7 +1230,7 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
       wideMargins=overworld || battleMargins;
       nds->wideState(overworld,battleMargins);
     }
-    bool choosing=inBattle && pk_nds_battle_command(field,read32)==pk_nds_battle_selecting(field);
+    bool choosing=inBattle && pk_nds_battle_command(battleField,read32)==pk_nds_battle_selecting(battleField);
     int phase=inBattle?(choosing?2:1):0;
     if(phase!=lastPhase){overrideScreen=-1;lastPhase=phase;std::fprintf(stderr,"DS battle phase %d at core frame %llu\n",phase,(unsigned long long)nds->frameCount());}
     auto view=ds_battle_view(prefs.battle,inBattle,choosing,bottom,overrideScreen);
@@ -1247,8 +1249,8 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
     {
       int seen=-1;const DsPieceGame* seenGame=nullptr;
       pageSeen=false;
-      // Where the field is read, battle buttons only count in a battle (a title or walking frame can look like them).
-      if((*lay)==DSL_ONE && pieceGame && !pop.win && (!field || inBattle)){
+      // Where battles are read, battle buttons only count in one (a title or walking frame can look like them).
+      if((*lay)==DSL_ONE && pieceGame && !pop.win && (!battleField || inBattle)){
         const int sc=ds_pieces_detect(*pieceGame,nds->framebuffer(1));
         if(ds_pieces_strip_screen(*pieceGame,sc)){seen=sc;seenGame=pieceGame;}
         else if(sc>=0)pageSeen=true;   // the battle's bag or party: a page of its own
@@ -1263,7 +1265,7 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
         if(stripOn>=2)stripScreen=seen;
       }else{stripOn=0;stripSeen=-1;if(++stripOff>=3)stripScreen=-1;}
       // A battle's strip ends with the battle, not three frames later.
-      if(field && !inBattle && stripGame==pieceGame)stripScreen=-1;
+      if(battleField && !inBattle && stripGame==pieceGame)stripScreen=-1;
       pageOn=pageSeen?pageOn+1:0;
       if(stripScreen>=0 && !bottom && overrideScreen<0){layout=DSL_ONE;view.bottom=false;}
     }

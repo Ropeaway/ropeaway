@@ -37,7 +37,7 @@ object WhatsNew {
 
     /** Newest first. */
     val RELEASES: List<Notes> by lazy {
-        listOf(NOTES_ROPEAWAY_0_4_16, NOTES_ROPEAWAY_0_4_15, NOTES_ROPEAWAY_0_4_14, NOTES_ROPEAWAY_0_4_13, NOTES_ROPEAWAY_0_4_12, NOTES_ROPEAWAY_0_4_11, NOTES_ROPEAWAY_0_4_10, NOTES_ROPEAWAY_0_4_9, NOTES_ROPEAWAY_0_4_8, NOTES_ROPEAWAY_0_4_7, NOTES_ROPEAWAY_0_4_6, NOTES_ROPEAWAY_0_4_5, NOTES_ROPEAWAY_0_4_4, NOTES_ROPEAWAY_0_4_3, NOTES_ROPEAWAY_0_4_2, NOTES_ROPEAWAY_0_4_1, NOTES_ROPEAWAY_0_4_0, NOTES_ROPEAWAY_0_1_0, hotfix("1.5.0.1", NOTES_1_5_0, "1.5.0.1 HOTFIX: turning a Samsung Galaxy sideways no longer closes the game.")) +
+        listOf(NOTES_ROPEAWAY_0_4_18, NOTES_ROPEAWAY_0_4_17, NOTES_ROPEAWAY_0_4_16, NOTES_ROPEAWAY_0_4_15, NOTES_ROPEAWAY_0_4_14, NOTES_ROPEAWAY_0_4_13, NOTES_ROPEAWAY_0_4_12, NOTES_ROPEAWAY_0_4_11, NOTES_ROPEAWAY_0_4_10, NOTES_ROPEAWAY_0_4_9, NOTES_ROPEAWAY_0_4_8, NOTES_ROPEAWAY_0_4_7, NOTES_ROPEAWAY_0_4_6, NOTES_ROPEAWAY_0_4_5, NOTES_ROPEAWAY_0_4_4, NOTES_ROPEAWAY_0_4_3, NOTES_ROPEAWAY_0_4_2, NOTES_ROPEAWAY_0_4_1, NOTES_ROPEAWAY_0_4_0, NOTES_ROPEAWAY_0_1_0, hotfix("1.5.0.1", NOTES_1_5_0, "1.5.0.1 HOTFIX: turning a Samsung Galaxy sideways no longer closes the game.")) +
             OLDER
     }
 
@@ -300,6 +300,40 @@ object WhatsNew {
                 FIXES,
                 listOf(
                     "Light Platinum and Ruby Destiny: Android reads them as themselves, not as Ruby.",
+                ),
+            ),
+        ),
+    )
+
+    /** 0.4.17: the same version as the Windows and Linux program (one release, release-all.yml). */
+    private val NOTES_ROPEAWAY_0_4_17 = Notes(
+        "0.4.17",
+        listOf(
+            Section(
+                NEW,
+                listOf(
+                    "Diamond and Pearl BATTLE: the BATTLE tab, battle buttons and Full screen battle cards on Windows, Linux and Android.",
+                    "Sacred Gold and Storm Silver GUIDE on Android: wild creatures, items, bosses and evolutions, read from your cart.",
+                    "Showdown on Windows and Linux: copy your live party as Showdown text.",
+                ),
+            ),
+            Section(
+                FIXES,
+                listOf(
+                    "Fire Ash on Windows: the companion counts the dex only when it changes, so the last small hitch is gone.",
+                ),
+            ),
+        ),
+    )
+
+    /** 0.4.18: the same version as the Windows and Linux program (one release, release-all.yml). */
+    private val NOTES_ROPEAWAY_0_4_18 = Notes(
+        "0.4.18",
+        listOf(
+            Section(
+                NEW,
+                listOf(
+                    "Ruby and Sapphire: the POKEMON switch now works in battles on Windows, Linux and Android.",
                 ),
             ),
         ),
