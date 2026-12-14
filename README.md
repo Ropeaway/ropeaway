@@ -997,11 +997,12 @@ Every change, one line each (a pull request that changes what the fork adds upda
   patch keeps (MADE FROM, MAKES). It streams: the base is read and the result written a window at a time, with a
   progress bar and a cancel that leaves nothing behind, so a big DS game patches on a phone. A wrong version is caught
   by the checksums. Patches with secondary compression are refused with a plain reason.
-- **Patched games arrive ready** on the desktop host: PATCH A ROM's details start with NAME (`Pokemon - <Title>`, the
+- **Patched games arrive ready** on both apps: PATCH A ROM's details start with NAME (`Pokemon - <Title>`, the
   title from GAME INFO when the patch's name, BPS metadata or xdelta target file matches an entry, else the cleaned
   patch name; editable, a clash gets " 2") and VERSION; the new game's box art is looked for at once; and
-  `DATA/patched.ini` remembers each patched game's patch, version and base, so its HOME card shows `NEW VERSION x`
-  when GAME INFO (built in or a data pack) describes a newer one. Offline only. Android follows.
+  `patched.ini` (`DATA/` on the desktop, the app's own files on Android) remembers each patched game's patch,
+  version and base, so its HOME card shows `NEW VERSION x`
+  when GAME INFO (built in or a data pack) describes a newer one. Offline only.
 - **DAY AND NIGHT on the desktop**: `SETTINGS` gets the app's `MAKEOVER` group with `DAY AND NIGHT`: the overworld
   outdoors follows the computer's clock (dawn, dusk and night tints), eased in and out, in every GBA game without a
   day and night of its own. Off at first.

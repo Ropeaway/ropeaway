@@ -158,7 +158,7 @@ object RomPatcher {
     class Result(val file: File, val existed: Boolean)
 
     /**
-     * [patch] applied to [base], written to [dir] as [name] (` (2)` and on if another ROM has that name; the same
+     * [patch] applied to [base], written to [dir] as [name] (` 2` and on if another ROM has that name; the same
      * ROM there already is kept as it is). [onProgress]: 0..1 - reading the base, patching, writing. Throws
      * [BpsPatch.Error] or an IO error; nothing is left behind on a failure.
      */
@@ -188,7 +188,7 @@ object RomPatcher {
                 onProgress(1f)
                 return Result(out, existed = true)
             }
-            out = File(dir, "$stem ($n).$ext")
+            out = File(dir, "$stem $n.$ext")
             n++
         }
         val tmp = File(dir, ".${out.name}.part")
@@ -211,7 +211,7 @@ object RomPatcher {
         return Result(out, existed = false)
     }
 
-    /** [dir]/[name], or ` (2)` and on when another ROM has that name; a ROM there already that [same] says is this one
+    /** [dir]/[name], or ` 2` and on when another ROM has that name; a ROM there already that [same] says is this one
      * is returned with existed = true. */
     private fun freeName(dir: File, name: String, same: (File) -> Boolean): Result {
         val stem = name.substringBeforeLast('.')
@@ -220,7 +220,7 @@ object RomPatcher {
         var n = 2
         while (out.exists()) {
             if (same(out)) return Result(out, existed = true)
-            out = File(dir, "$stem ($n).$ext")
+            out = File(dir, "$stem $n.$ext")
             n++
         }
         return Result(out, existed = false)

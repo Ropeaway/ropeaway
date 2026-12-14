@@ -683,6 +683,8 @@ class LibraryActivity : ComponentActivity() {
             ropeSlotsFor = heroRom?.absolutePath
             heroRom?.let { loadRopeSlots(it) }
         }
+        // PATCH A ROM's record: a patched game whose hack GAME INFO knows a newer release of says NEW VERSION.
+        val patched = androidx.compose.runtime.remember(revision) { PatchNaming.load(RomPatchFlow.patchedIni(this)) }
         val model = run {
             val games = library.map { rom ->
                 val facts = factsFor(rom)
@@ -693,7 +695,11 @@ class LibraryActivity : ComponentActivity() {
                     title = com.pokedaisy.app.companion.ui.look.shortGameName(facts.label),
                     console = (platform ?: RomCategory.GBA).label,
                     art = ropeArt["${rom.absolutePath}#$revision"],
-                    tags = ropeTags(facts.category, info),
+                    tags = listOfNotNull(
+                        RomPatchFlow.newerVersion(patched, rom, facts.label)?.let {
+                            com.pokedaisy.app.companion.ui.look.HomeTag(tr("NEW VERSION {0}", it), com.pokedaisy.app.companion.ui.look.HomeTagKind.RED)
+                        },
+                    ) + ropeTags(facts.category, info),
                     c1 = ropeCardColors(platform).first, c2 = ropeCardColors(platform).second,
                 )
             }

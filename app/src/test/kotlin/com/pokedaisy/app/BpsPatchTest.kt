@@ -113,9 +113,9 @@ class BpsPatchTest {
             assertTrue(base.readBytes().contentEquals(source))   // the base ROM is never touched
             // Again: the same ROM is already there, kept.
             assertTrue(RomPatcher.apply(p, base, out, "My Hack.gba").existed)
-            // Another file under that name stays; the result gets " (2)".
+            // Another file under that name stays; the result gets " 2" (the library's numbering).
             File(out, "Other.gba").writeBytes(ByteArray(3))
-            assertEquals("Other (2).gba", RomPatcher.apply(p, base, out, "Other.gba").file.name)
+            assertEquals("Other 2.gba", RomPatcher.apply(p, base, out, "Other.gba").file.name)
             assertTrue(out.listFiles()!!.none { it.name.endsWith(".part") })
 
             // No linked folder: the app's own roms/.
