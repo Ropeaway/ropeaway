@@ -60,7 +60,7 @@ Down the left edge of the library are three buttons: `GAMES`, `TOOLS` and `SETTI
 
 | Tool | What it does |
 | --- | --- |
-| `PATCH A ROM` | Turns a `.bps`, `.ups` or `.ips` patch into a game (see [Patch a ROM hack](#patch-a-rom-hack)). |
+| `PATCH A ROM` | Turns a `.bps`, `.ups`, `.ips` or `.xdelta` patch into a game (see [Patch a ROM hack](#patch-a-rom-hack)). |
 | `IMPORT SAVES` | Brings in saves other emulators made (RetroArch, DraStic, Pizza Boy, My Boy and more) for the games in your library (see [Import saves from other emulators](saves.md#import-saves-from-other-emulators)). |
 | `LINK PLAY` | Runs two to four GBA games joined as if by a link cable, to trade and battle between them (see [Link play](link-play.md)). |
 | `SAVE EDITOR` | Opens a game's save: rearrange the PC, change the bag, money and moves (see [Save editor and save trades](save-trade.md)). |
@@ -120,10 +120,10 @@ Games copied straight into `Android/data/com.ropeaway.app/files/roms/` on the de
 
 ### Patch a ROM hack
 
-Most ROM hacks come as a patch: a file that turns a game you already have into the hack. Newer hacks use `.bps`, older ones `.ips` and some `.ups`. Ropeaway applies all three for you.
+Most ROM hacks come as a patch: a file that turns a game you already have into the hack. Newer hacks use `.bps`, older ones `.ips` and some `.ups`, and DS hacks mostly `.xdelta`. Ropeaway applies all four for you.
 
 1. Tap `+` and pick `PATCH A ROM` (it's also under `TOOLS`), then pick the patch file. Picking a patch with `ADD A ROM FILE`, or opening one with Ropeaway from a file manager, does the same.
-2. Ropeaway reads the patch and looks through your library for the game it was made for. A `.bps` or `.ups` patch names that game by its checksum (CRC32, a fingerprint of every byte), so it finds the right file whatever it's called, zipped ones too. You don't pick it yourself. An `.ips` patch names no game, so you pick it: see [IPS patches](#ips-patches) below.
+2. Ropeaway reads the patch and looks through your library for the game it was made for. A `.bps` or `.ups` patch names that game by its checksum (CRC32, a fingerprint of every byte), so it finds the right file whatever it's called, zipped ones too. You don't pick it yourself. An `.ips` or `.xdelta` patch names no game, so you pick it: see [IPS patches](#ips-patches) and [xdelta patches](#xdelta-patches) below.
 3. When it's found, you see the patch, the game it goes on and where the patched game will be saved. Tap `APPLY PATCH` and a bar shows how far along it is.
 4. When it's done, you're told where the new game is. If the companion can read it, it's in your library right away and `PLAY` starts it.
 
@@ -131,7 +131,7 @@ Your original game is never changed: the patched game is a new file, named after
 
 If you see `BASE ROM NOT FOUND`, none of your games has the checksum the patch wants. The message says which game it is when Ropeaway knows it (an exact version, such as the first or second release of FireRed). Add that game to your library or a ROMs folder, then try again. Most hacks want a clean, unmodified US FireRed or Emerald: a game that was already patched, or another language or version, has a different checksum.
 
-On Windows and Linux, pick `SETTINGS` > `LIBRARY` > `PATCH A ROM` in the game list and find the `.bps`, `.ups` or `.ips` file, or drop it on the game list's window. It looks through your game folders for the game the patch is for (for an `.ips`, `PICK ITS GAME` lists the games it fits, as below), shows you the patch, the game and where the new game goes, and `APPLY PATCH` makes it. The new game is picked in your list when it's done. Every patched game goes in the list, and its tag says how much the companion can do with it.
+On Windows and Linux, pick `SETTINGS` > `LIBRARY` > `PATCH A ROM` in the game list and find the `.bps`, `.ups`, `.ips` or `.xdelta` file, or drop it on the game list's window. It looks through your game folders for the game the patch is for (for an `.ips` or `.xdelta`, `PICK ITS GAME` lists the games it fits, as below), shows you the patch, the game and where the new game goes, and `APPLY PATCH` makes it. The new game is picked in your list when it's done. Every patched game goes in the list, and its tag says how much the companion can do with it.
 
 If the companion doesn't support the patched game, you're told so and it stays out of the library, but the file is still saved. `ASK FOR SUPPORT` asks for the game to be added. If it was saved in Ropeaway's own games folder, Settings > `HIDDEN GAMES` can still show it in the library.
 
@@ -142,6 +142,16 @@ An `.ips` patch only says which bytes to change, not which game it's for. So ins
 The details step then shows `CHECK`: the known game's name when its checksum matched, or `Can't be checked: IPS names no game` when it didn't. Ropeaway can't tell whether an `.ips` went on the right game, so if the patched game doesn't start or looks wrong, patch a clean copy of the game the hack asks for. `NO GAME FITS` means none of your games is a size the patch can go on.
 
 IPS32 patches (for games past 16 MB) work the same way.
+
+### xdelta patches
+
+DS hacks, and some GBA ones, come as `.xdelta` (also called VCDIFF). Like an `.ips`, it doesn't say which game it's for by checksum, so `PICK ITS GAME` lists your games big enough for it. Most xdelta patches keep the name of the file they were made from: the list says so ("This xdelta patch was made from ..."), and the details step shows it as `MADE FROM`, with the file it makes as `MAKES`. Pick the game with that name, or the one the hack's page asks for.
+
+The patch carries a checksum for each part of the game it makes, so a wrong pick is still caught: `CHECK` says `Each part has a checksum`, and if one doesn't match, patching stops with "The checksums don't match: your game is likely another version of it". That usually means another region or revision: find the exact version the hack names. A patch made without checksums shows `Can't be checked: no checksums`.
+
+A DS game can be hundreds of megabytes, so Ropeaway reads your game and writes the new one a piece at a time, and a bar shows how far along it is. Press `B` on Windows and Linux, or tap `CANCEL` on Android, to stop: nothing is saved, and your game is untouched either way.
+
+Some xdelta patches are compressed a second time (xdelta3's own default when it was built with LZMA). Ropeaway can't read those yet and says "This patch is compressed in a way Ropeaway can't read yet" before it does anything. If the hack offers another download, such as a `.bps`, use that one.
 
 ### File types
 

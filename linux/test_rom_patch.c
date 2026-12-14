@@ -86,7 +86,7 @@ int main(void) {
   static const uint8_t EMPTY[] = {'P', 'A', 'T', 'C', 'H', 'E', 'O', 'F'};
   assert(ips_parse(&p.ips, EMPTY, sizeof EMPTY) == BPS_DAMAGED);
   assert(rom_patch_parse(&p, (const uint8_t *)"HELLO", 5) == BPS_NOT_BPS);
-  assert(!strcmp(rom_patch_reason(BPS_NOT_BPS), "That isn't a .bps, .ups or .ips patch"));
+  assert(!strcmp(rom_patch_reason(BPS_NOT_BPS), "That isn't a .bps, .ups, .ips or .xdelta patch"));
 
   // UPS: source 64 bytes, target 66. Skip 3, XOR 0x11 0x22 (then the 0); skip 50, XOR into the last two source bytes
   // and the two new ones (0x5A x4).

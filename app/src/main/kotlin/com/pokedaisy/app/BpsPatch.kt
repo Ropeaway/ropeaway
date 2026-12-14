@@ -24,7 +24,7 @@ class BpsPatch private constructor(
     /** Why a patch couldn't be read or applied (every [RomPatch] format's; NOT_BPS = not a patch PATCH A ROM reads). */
     class Error(val reason: Reason) : Exception(reason.name)
 
-    enum class Reason { NOT_BPS, DAMAGED, WRONG_SOURCE, TOO_BIG, BAD_RESULT }
+    enum class Reason { NOT_BPS, DAMAGED, WRONG_SOURCE, TOO_BIG, BAD_RESULT, COMPRESSED, CHECK_FAILED, CANCELLED }
 
     /**
      * [source] patched. Checks [source] against the patch's size and CRC first, the result against the target's

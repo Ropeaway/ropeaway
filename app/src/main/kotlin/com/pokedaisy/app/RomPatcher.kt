@@ -162,7 +162,13 @@ object RomPatcher {
      * ROM there already is kept as it is). [onProgress]: 0..1 - reading the base, patching, writing. Throws
      * [BpsPatch.Error] or an IO error; nothing is left behind on a failure.
      */
-    fun apply(patch: RomPatch, base: File, dir: File, name: String, onProgress: (Float) -> Unit = {}): Result {
+    fun apply(
+        patch: RomPatch, base: File, dir: File, name: String,
+        /** xdelta only: checked after each window; true stops it ([BpsPatch.Reason.CANCELLED]). */
+        cancelled: () -> Boolean = { false },
+        onProgress: (Float) -> Unit = {},
+    ): Result {
+        if (patch is VcdiffPatch) return stream(patch, base, dir, name, cancelled, onProgress)
         fun tooBig(sourceLen: Long) = sourceLen + patch.resultSize(sourceLen) > BpsPatch.MAX_BYTES
         patch.sourceSize?.let { if (tooBig(it)) throw BpsPatch.Error(BpsPatch.Reason.TOO_BIG) }
         val baseSize = runCatching { RomArchive.romSize(base) }.getOrDefault(-1L)
@@ -203,6 +209,81 @@ object RomPatcher {
         }
         onProgress(1f)
         return Result(out, existed = false)
+    }
+
+    /** [dir]/[name], or ` (2)` and on when another ROM has that name; a ROM there already that [same] says is this one
+     * is returned with existed = true. */
+    private fun freeName(dir: File, name: String, same: (File) -> Boolean): Result {
+        val stem = name.substringBeforeLast('.')
+        val ext = name.substringAfterLast('.', "")
+        var out = File(dir, name)
+        var n = 2
+        while (out.exists()) {
+            if (same(out)) return Result(out, existed = true)
+            out = File(dir, "$stem ($n).$ext")
+            n++
+        }
+        return Result(out, existed = false)
+    }
+
+    /**
+     * xdelta, a window at a time: the base read where each window says (a zipped base is unpacked to a temporary file
+     * first, as it can't be read from the middle), the result written to `.<name>.part` as it's decoded, then named
+     * once it's whole. A DS game never has to fit in memory. Nothing is left behind on a failure or a cancel.
+     */
+    private fun stream(
+        patch: VcdiffPatch, base: File, dir: File, name: String, cancelled: () -> Boolean, onProgress: (Float) -> Unit,
+    ): Result {
+        dir.mkdirs()
+        onProgress(0f)
+        val unpacked = if (RomArchive.isArchive(base)) File(dir, ".${name}.base").also { f ->
+            RomArchive.open(base).use { input -> f.outputStream().use { input.copyTo(it, 1 shl 16) } }
+        } else null
+        val tmp = File(dir, ".$name.part")
+        try {
+            val crc = CRC32()
+            java.io.RandomAccessFile(unpacked ?: base, "r").use { src ->
+                java.io.RandomAccessFile(tmp, "rw").use { out ->
+                    out.setLength(0)
+                    var written = 0L
+                    patch.stream(object : VcdiffPatch.Io {
+                        override fun readSource(at: Long, buf: ByteArray, len: Int): Boolean {
+                            if (at < 0 || at + len > src.length()) return false
+                            src.seek(at)
+                            src.readFully(buf, 0, len)
+                            return true
+                        }
+
+                        override fun readTarget(at: Long, buf: ByteArray, len: Int): Boolean {
+                            if (at < 0 || at + len > written) return false
+                            out.seek(at)
+                            out.readFully(buf, 0, len)
+                            out.seek(written)
+                            return true
+                        }
+
+                        override fun write(buf: ByteArray, len: Int) {
+                            out.write(buf, 0, len)
+                            crc.update(buf, 0, len)
+                            written += len
+                        }
+
+                        override fun progress(done: Long, total: Long): Boolean {
+                            onProgress(if (total > 0) done.toFloat() / total else 1f)
+                            return !cancelled()
+                        }
+                    })
+                }
+            }
+            val size = tmp.length()
+            val r = freeName(dir, name) { it.length() == size && runCatching { crcOf(it) }.getOrNull() == crc.value }
+            if (!r.existed && !tmp.renameTo(r.file)) throw java.io.IOException("couldn't name ${r.file.name}")
+            onProgress(1f)
+            return r
+        } finally {
+            tmp.delete()
+            unpacked?.delete()
+        }
     }
 
     /** CRC32s already worked out, by path + size + modified time (`filesDir/rom-crcs.tsv`). */

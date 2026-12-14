@@ -29,9 +29,9 @@ import java.io.ByteArrayOutputStream
 import java.io.File
 
 /**
- * PATCH A ROM, for the library: a picked `.bps`, `.ups` or `.ips` read ([RomPatch]), its base ROM looked for among
- * every ROM the app knows ([RomPatcher.findBase]) or, for an IPS patch (which names none), picked from the games it
- * fits ([RomPatcher.candidates]), then the details and APPLY PATCH; the result is written beside the player's other
+ * PATCH A ROM, for the library: a picked `.bps`, `.ups`, `.ips` or `.xdelta` read ([RomPatch]), its base ROM looked
+ * for among every ROM the app knows ([RomPatcher.findBase]) or, for an IPS or xdelta patch (which name none), picked
+ * from the games it fits ([RomPatcher.candidates]), then the details and APPLY PATCH; the result is written beside the player's other
  * games of its kind ([RomPatcher.outputDir]) and joins the library if the companion can read it. The work runs off
  * the UI thread; [step] is what [PatchWindow] shows.
  */
@@ -43,7 +43,11 @@ class RomPatchFlow(
     /** What the patch says about itself, for the window's rows. */
     class PatchInfo(
         val fileName: String, val format: RomPatch.Format, val sourceSize: Long?, val sourceCrc: Long?, val metadata: String,
+        /** xdelta: the files it was made from and makes (its application header), "" when it doesn't say; whether
+         * every part carries a checksum. */
+        val sourceName: String = "", val targetName: String = "", val checksums: Boolean = false,
     ) {
+        val xdelta: Boolean get() = format == RomPatch.Format.XDELTA
         /** The base ROM by name, when it's one of [RomPatcher.KNOWN_BASES]. */
         val knownBase: String? get() = sourceCrc?.let { RomPatcher.KNOWN_BASES[it] }
         /** False for IPS: the player picks its base ROM, and nothing checks it. */
@@ -121,7 +125,11 @@ class RomPatchFlow(
             return
         }
         patch = p
-        val info = PatchInfo(fileName, p.format, p.sourceSize, p.sourceCrc, p.metadata)
+        val x = p as? VcdiffPatch
+        val info = PatchInfo(
+            fileName, p.format, p.sourceSize, p.sourceCrc, p.metadata,
+            x?.sourceName.orEmpty(), x?.targetName.orEmpty(), x?.checksums == true,
+        )
         this.fileName = fileName
         post { step = Step.Looking(info, 0f) }
         var last = 0
@@ -185,12 +193,13 @@ class RomPatchFlow(
         val info = ready.info
         val plan = ready.plan
         step = Step.Patching(info, plan, 0f)
+        cancelRequested = false
         val token = run
         fun post(block: () -> Unit) = postFor(token, block)
         Thread({
             var last = -1
             val result = try {
-                RomPatcher.apply(p, plan.base, plan.dir, plan.name) { f ->
+                RomPatcher.apply(p, plan.base, plan.dir, plan.name, cancelled = { cancelRequested }) { f ->
                     val pct = (f * 100).toInt()
                     if (pct != last) {
                         last = pct
@@ -198,7 +207,8 @@ class RomPatchFlow(
                     }
                 }
             } catch (e: BpsPatch.Error) {
-                post { step = Step.Failed(messageFor(e.reason)) }
+                // A cancel goes back to the details: nothing was written, and APPLY PATCH can start it again.
+                post { step = if (e.reason == BpsPatch.Reason.CANCELLED) Step.Ready(info, plan) else Step.Failed(messageFor(e.reason)) }
                 return@Thread
             } catch (t: Throwable) {
                 post { step = Step.Failed(tr("The patched ROM couldn't be saved. Check there's free space and try again.")) }
@@ -222,6 +232,14 @@ class RomPatchFlow(
         }, "pokedaisy-patch-apply").apply { isDaemon = true; start() }
     }
 
+    /** Set by CANCEL while an xdelta patch is applied; [RomPatcher.apply] stops after the window it's on. */
+    @Volatile private var cancelRequested = false
+
+    /** CANCEL while patching (xdelta: the only one long enough to need it). */
+    fun cancel() {
+        if (step is Step.Patching) cancelRequested = true
+    }
+
     /** CLOSE (never while it's writing). */
     fun dismiss() {
         if (step is Step.Patching) return
@@ -235,9 +253,12 @@ class RomPatchFlow(
 
     companion object {
         fun messageFor(reason: BpsPatch.Reason): String = when (reason) {
-            BpsPatch.Reason.NOT_BPS -> tr("This isn't a patch PATCH A ROM can read. It takes .bps, .ups and .ips files.")
+            BpsPatch.Reason.NOT_BPS -> tr("This isn't a patch PATCH A ROM can read. It takes .bps, .ups, .ips and .xdelta files.")
             BpsPatch.Reason.DAMAGED -> tr("This patch file is damaged or cut short. Download it again and try once more.")
             BpsPatch.Reason.TOO_BIG -> tr("This patch is too big to apply on this device.")
+            BpsPatch.Reason.COMPRESSED -> tr("This patch is compressed in a way Ropeaway can't read yet. If the hack offers another download, such as a .bps, use that one.")
+            BpsPatch.Reason.CHECK_FAILED -> tr("The checksums don't match: your game is likely another version of it (another region or revision). Patch the exact version the hack names.")
+            BpsPatch.Reason.CANCELLED -> tr("Cancelled: nothing was saved.")
             BpsPatch.Reason.WRONG_SOURCE, BpsPatch.Reason.BAD_RESULT ->
                 tr("The patched ROM didn't come out right, so nothing was saved. The patch may be damaged: download it again.")
         }
@@ -281,7 +302,8 @@ fun PatchWindow(
                                 OptionButton(tr("APPLY PATCH"), m, emphasis = true, modifier = Modifier.weight(1f), onClick = { flow.apply() })
                             }
                             is RomPatchFlow.Step.Patching ->
-                                OptionButton(tr("APPLY PATCH"), m, emphasis = true, enabled = false, modifier = Modifier.weight(1f), onClick = {})
+                                if (step.info.xdelta) OptionButton(tr("CANCEL"), m, modifier = Modifier.weight(1f), onClick = { flow.cancel() })
+                                else OptionButton(tr("APPLY PATCH"), m, emphasis = true, enabled = false, modifier = Modifier.weight(1f), onClick = {})
                             is RomPatchFlow.Step.Done -> {
                                 val listed = step.verdict != CompanionSupport.Verdict.UNSUPPORTED
                                 if (!listed) {
@@ -307,7 +329,10 @@ private fun PatchBody(step: RomPatchFlow.Step, m: GbaTextMetrics, small: GbaText
         tr("FILE") to info.fileName,
         tr("FORMAT") to info.format.label,
         tr("MADE FOR") to (info.knownBase ?: info.sourceCrc?.let { tr("A ROM with CRC32 {0}", RomPatchFlow.crcText(it)) }
-            ?: tr("Any game it fits (IPS names none)")),
+            ?: if (info.xdelta) tr("Any game it fits (xdelta names none)") else tr("Any game it fits (IPS names none)")),
+        // xdelta3 keeps the names of the files it was made from.
+        info.sourceName.takeIf { it.isNotEmpty() }?.let { tr("MADE FROM") to it },
+        info.targetName.takeIf { it.isNotEmpty() }?.let { tr("MAKES") to it },
         // The patch's own notes (an author, a version), when it has any.
         info.metadata.takeIf { it.isNotEmpty() }?.let { tr("NOTES") to it.take(200) },
     )
@@ -317,7 +342,9 @@ private fun PatchBody(step: RomPatchFlow.Step, m: GbaTextMetrics, small: GbaText
         tr("FILE") to plan.base.absolutePath,
         info.sourceCrc?.let { "CRC32" to tr("{0} (matches)", RomPatchFlow.crcText(it)) }
             ?: (tr("CHECK") to (plan.knownBase?.let { tr("{0} (its CRC32 matches)", it) }
-                ?: tr("Can't be checked: IPS names no game"))),
+                ?: if (info.xdelta && info.checksums) tr("Each part has a checksum")
+                else if (info.xdelta) tr("Can't be checked: no checksums")
+                else tr("Can't be checked: IPS names no game"))),
     )
 
     fun outRows(plan: RomPatchFlow.Plan, info: RomPatchFlow.PatchInfo, file: File? = null) = listOf(
@@ -358,7 +385,14 @@ private fun PatchBody(step: RomPatchFlow.Step, m: GbaTextMetrics, small: GbaText
             Spacer(Modifier.height(m.u * 6))
             Message(tr("PICK ITS GAME"), m, value = true)
             Spacer(Modifier.height(m.u * 2))
-            Message(tr("IPS patches don't say which game they're for. Pick the one this patch was made for."), small)
+            Message(
+                when {
+                    step.info.xdelta && step.info.sourceName.isNotEmpty() -> tr("This xdelta patch was made from {0}. Pick that game.", step.info.sourceName)
+                    step.info.xdelta -> tr("xdelta patches don't say which game they're for. Pick the one this patch was made for.")
+                    else -> tr("IPS patches don't say which game they're for. Pick the one this patch was made for.")
+                },
+                small,
+            )
             Spacer(Modifier.height(m.u * 4))
             Column(verticalArrangement = Arrangement.spacedBy(m.u * 3)) {
                 step.choices.forEach { c ->
@@ -374,7 +408,11 @@ private fun PatchBody(step: RomPatchFlow.Step, m: GbaTextMetrics, small: GbaText
             Spacer(Modifier.height(m.u * 6))
             Message(tr("NO GAME FITS"), m, value = true)
             Spacer(Modifier.height(m.u * 2))
-            Message(tr("None of your games is the right size for this patch. Add the game it was made for to your library or a ROMs folder, then try again."), small)
+            Message(
+                if (step.info.xdelta) tr("None of your games is big enough for this patch. Add the game it was made for to your library or a ROMs folder, then try again.")
+                else tr("None of your games is the right size for this patch. Add the game it was made for to your library or a ROMs folder, then try again."),
+                small,
+            )
         }
         is RomPatchFlow.Step.Ready -> {
             // Two columns, like INFO: where the patched game goes is in view without scrolling on a landscape screen.
