@@ -628,7 +628,9 @@ change to any of the places listed under "Where it's decided" updates its rows h
     looks, so EXPAND, auto battles and the touch screen floating in run on HeartGold's field read; companion tables from
     the cart (`ds_read_heartfelt`). No other in-game feature is mapped. Android (`HeartfeltGold.kt`, the same check)
     reads its save on `GEN4_HEARTFELT_GOLD` (the bag's pockets grown, the place 0x1F0 bytes later, 1534 species) and
-    its tables from the cart (`NdsArt.readHeartfelt`); no DEX (its Pokédex grew) or GUIDE there.
+    its tables from the cart (`NdsArt.readHeartfelt`), and its GUIDE as the desktop does (`CartGuide.kt`: the map
+    headers' sets, its hg-engine trainers at retail's boss ids, its evolutions; no items, as on the desktop); no DEX
+    there (its Pokédex grew).
 46. Moon Black 2 (IREO rev 0 on a repacked file system: a 0x73540-byte ARM9, the ARM7 at 0x7A200; `companion.cpp`'s
     ds_moon_black2_cart): only the desktop host tells it apart. It swaps 41 species, a few moves and items for its own,
     so its names, types, moves, evolutions and GUIDE are read from the cart the way the Redux builds' are

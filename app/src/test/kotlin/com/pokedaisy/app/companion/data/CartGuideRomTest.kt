@@ -17,6 +17,7 @@ import java.io.File
  *  - POCKET_TEST_REDUX_ROM with POCKET_TEST_REDUX_DESKTOP (and POCKET_TEST_MOON_BLACK2_ROM / _DESKTOP the same way, the dump
  *    made with ds_read_redux's own chart off): the desktop's ds_read_redux dump (Z zone sets, S set bytes,
  *    TD trainer and team bytes, I items, V evolutions) is what this one reads.
+ *  - POCKET_TEST_HEARTFELT_ROM with POCKET_TEST_HEARTFELT_DESKTOP: the same against ds_read_heartfelt.
  */
 class CartGuideRomTest {
     private fun rom(name: String): File? = System.getenv(name)?.let(::File)?.takeIf { it.isFile }
@@ -129,4 +130,35 @@ class CartGuideRomTest {
         assertEquals(kind("V").map { it[1].toInt() to it[2].toInt() }, g.evolutions.map { it.from to it.to })
         println("$name: ${zones.size} zones, ${used.size} sets, ${g.bosses.size} bosses, ${g.items.size} items, ${g.evolutions.size} evolutions")
     }
+
+    /** A HeartGold-format hack read here against the desktop's raw dump of the same cart (Z map sets, S set bytes, TD
+     * trainer and team bytes, I items, V evolutions): POCKET_TEST_<name>_ROM and POCKET_TEST_<name>_DESKTOP. */
+    private fun hgAgreesWithDesktop(name: String, read: (File) -> CartGuide?, team: (ByteArray, ByteArray) -> List<String>) {
+        val rom = rom("POCKET_TEST_${name}_ROM")
+        val dump = System.getenv("POCKET_TEST_${name}_DESKTOP")?.let(::File)?.takeIf { it.isFile }
+        assumeTrue("$name paths not set", rom != null && dump != null)
+        val g = requireNotNull(read(rom!!))
+        val desktop = dump!!.readLines().filter { it.isNotBlank() }
+        fun kind(k: String) = desktop.filter { it.startsWith("$k|") }.map { it.split('|') }
+        fun hex(s: String) = ByteArray(s.length / 2) { s.substring(2 * it, 2 * it + 2).toInt(16).toByte() }
+        val sets = kind("S").map { hex(it.getOrElse(2) { "" }) }
+        val maps = kind("Z").map { it[1].toInt() to it[2].toInt() }.filter { it.second < sets.size }
+        assertEquals(maps.map { "M|${it.first}|${it.second}" }, g.wild.filter { it.startsWith("M|") })
+        assertEquals(maps.map { it.second }.toSortedSet().map { HgCartGuide.setRow(it, sets[it]) }, g.wild.filter { it.startsWith("E|") })
+        val trainers = kind("TD").associate { it[1].toInt() to (hex(it[2]) to hex(it.getOrElse(3) { "" })) }
+        assertEquals(hgBossKeys.size, g.bosses.size)
+        for (row in g.bosses) {
+            val f = row.split('|')
+            val (t, p) = trainers.getValue(f[1].toInt())
+            assertEquals(row, team(t, p).joinToString(";"), f[2])
+        }
+        assertEquals(kind("I").map { it.joinToString("|") }.sorted(),
+            g.items.map { "I|${it.map}|${it.item}|${it.flag}|${it.qty and 0xFF}|${if (it.hidden) 1 else 0}" }.sorted())
+        assertEquals(kind("V").map { it[1].toInt() to it[2].toInt() }.distinct(), g.evolutions.map { it.from to it.to }.distinct())
+        println("$name: ${maps.size} maps, ${g.bosses.size} bosses, ${g.items.size} items, ${g.evolutions.size} evolutions")
+    }
+
+    @Test
+    fun `HeartFelt Gold - the desktop's reader and this one agree`() =
+        hgAgreesWithDesktop("HEARTFELT", { NdsArt.readHeartfelt(it)?.guide }, HgCartGuide::engineTeam)
 }
