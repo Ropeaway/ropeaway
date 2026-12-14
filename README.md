@@ -589,6 +589,9 @@ Every change, one line each (a pull request that changes what the fork adds upda
 - **`WIDE VIEW` widens a fan game's own full-screen layers too**: a layer the game keeps over the map at its own
   size (a camera zoom, the weather) now covers the wider picture, where part of the map stayed a still copy with a
   seam down the room (Rejuvenation).
+- **`WIDE VIEW` widens fan games whose own resize does nothing**: where a game's scripts only note the new size, the
+  player's own resize is called, so the map fills the picture where the game stayed 4:3 between black bars
+  (Reminiscencia).
 - **`FULL SCREEN` for PC fan games** on the desktop host: with `COMPANION VIEW` on `FULL SCREEN`, a fan game with the
   companion fills the whole screen on the map (`WIDE VIEW` in the screen's shape, so more map, not a stretched
   picture) and goes back between the wings for its menus and battles, which it draws at its own 4:3 shape.

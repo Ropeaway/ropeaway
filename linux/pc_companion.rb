@@ -1249,6 +1249,7 @@ module PokeDaisyCompanion
       w = (k == 1.0 ? bw : ((bw * k) / 32).round * 32) if w < bw * k
       cam = camera_before
       Graphics.resize_screen(w, h)
+      real_resize(w, h)
       nominal_size(w, h)
       @fsResizes = (@fsResizes || 0) + 1
       # Some players size their window to the new picture: it gets PokeDaisy's size back at once (no flash).
@@ -1302,6 +1303,25 @@ module PokeDaisyCompanion
     # its own resize_screen sets, and that one isn't defined on mkxp. So after a resize the scripts still saw the old
     # size: on WIDE the map, the camera and the fade drew for 512 and the rest of the picture stayed black (Empire).
     # The nominal size follows, and the fade's viewport (made 640x480) grows to cover the new picture.
+    # Sprite_Resizer on mkxp keeps the player's own resize as Graphics.oldresizescreen and has its resize_screen call it
+    # through pbSetResizeFactor. A game can end up with an empty pbSetResizeFactor (Reminiscencia: its scripts check
+    # Kernel.respond_to?, which a newer Ruby answers false for a method defined at the top level, and put an empty one
+    # in), so the scripts saw the new size while the picture kept the old one, the game's 4:3 between black bars on
+    # WIDE. The player's own resize is called then, at the size Sprite_Resizer would have asked for.
+    def real_resize(w, h)
+      return unless Graphics.respond_to?(:oldresizescreen) && Graphics.respond_to?(:snap_to_bitmap)
+      f = $ResizeFactor.is_a?(Numeric) && $ResizeFactor > 0 ? $ResizeFactor : 1.0
+      rw = ((w + $ResizeOffsetX.to_f * 2) * f).round
+      rh = ((h + $ResizeOffsetY.to_f * 2) * f).round
+      b = Graphics.snap_to_bitmap
+      return unless b
+      same = b.width == rw && b.height == rh
+      b.dispose
+      Graphics.oldresizescreen(rw, rh) unless same
+    rescue Exception => e
+      note(:resize, e)
+    end
+
     def nominal_size(w, h)
       return unless Graphics.class_variable_defined?(:@@width) && Graphics.class_variable_defined?(:@@height)
       Graphics.send(:class_variable_set, :@@width, w)
