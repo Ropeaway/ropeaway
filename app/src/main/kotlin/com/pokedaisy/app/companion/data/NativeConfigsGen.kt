@@ -6829,7 +6829,9 @@ val NATIVE_ASH_GRAY = NATIVE_ULTRA_VIOLET.copy(
 // (0x0893A1C0); HERE reads its own gWildMonHeaders (0x082CD614) over gMapGroups at rev 0's address, reshaped (43 groups).
 // Its region map is its own art on rev 0's region_map.c (RomRegionMap, let through for its CRC though the header says BPEE).
 val NATIVE_CLOVER = NATIVE_ULTRA_VIOLET.copy(
-    // The fork: Ultra Violet's (rev 0's) POKéDEX tables, which Clover keeps in place; no GUIDE of its own yet.
+    // The fork: Ultra Violet's (rev 0's) POKéDEX tables, which Clover keeps in place, and its own GUIDE tables
+    // (gamedata/gen3/records/clover.toml).
+    guideTables = GUIDE_TABLES_CLOVER,
 )
 
 // ---- gamedata/gen3/hacks/crystal_advance_redux.toml ----

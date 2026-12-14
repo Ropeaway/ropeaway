@@ -81,6 +81,25 @@ val POKEDEX_AESTHETIC_RED: PokedexTables by lazy {
     )
 }
 
+// ---- gamedata/gen3/records/clover.toml ----
+
+// Its GUIDE (GuideClover.kt): rev 0's gTrainers and gMapGroups in place (their literal-pool words), its own
+// gWildMonHeaders at 0x082CD614 (every one of rev 0's wild_encounter.c pool words). Mixed-case trainer names (LEADER
+// Brock is trainer 11, his rematch 346). Its learnsets are 3-byte {level, move} runs ending at 0xFE, not read: every
+// gym leader's team has its own moves. Its items and gifts use flags 0x2100 .. 0x25FF; its GetFlagAddr is rev 0's
+// (SaveBlock1 + 0xEE0 + N / 8 for N under 0x4000), so they sit at SaveBlock1 + 0x1300, read as one bank.
+val GUIDE_TABLES_CLOVER: GuideTables by lazy {
+    GUIDE_TABLES_ULTRA_VIOLET.copy(
+        learnsets = 0,
+        wildHeaders = 0x082CD614L,
+        mapGroups = 0x083526A8L,
+        probeTrainer = 11,
+        probeName = "Brock",
+        guide = GuideId.CLOVER,
+        flagBanks = listOf(SaveBank(firstId = 0x2100, sb1Off = 0x1300, count = 0x500)),
+    )
+}
+
 // ---- gamedata/gen3/records/crown.toml ----
 
 // GuideCrown.kt: rev 0's gTrainers, learnsets and gWildMonHeaders, its own gMapGroups at 0x08711468 (the literal in

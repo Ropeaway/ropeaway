@@ -17,7 +17,7 @@ internal val GUIDE_ROWE = GameGuide(
                 "THIS GUIDE",
                 entry(
                     "Where does this guide come from?",
-                    "HERE lists the wild POKéMON, items and gifts of the place you're in, read from the game itself.",
+                    "HERE lists the wild POKéMON, items and gifts of the place you're in, and WHERE IS where to get the HMs, key items and gift POKéMON, all read from the game itself.",
                 ),
                 entry(
                     "Why are the levels so low?",

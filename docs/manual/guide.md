@@ -117,9 +117,9 @@ The pages a game gets depend on how much of it has been mapped. The [supported g
 | Lazarus, Seaglass, Too Many Types 2, SoulGold, Glazed, Emerald Imperium, Quetzal (both releases, and Moemon Quetzal), Super Mariomon, Recharged Emerald, Dreamstone Mysteries, Monomyth | NEXT BOSS and the wild Pokémon in HERE |
 | Elite Redux | The wild Pokémon in HERE. Its gym leaders pick one of several teams when the battle starts, so there's no NEXT BOSS |
 | Team Rocket Edition: Dragonsden Version | The wild Pokémon in HERE. Its story takes you around in its own order, so there's no NEXT BOSS yet |
-| Petalburg Dynasty | The wild Pokémon in HERE. Its story is its own, so there's no NEXT BOSS yet |
+| Petalburg Dynasty | HERE with people and items, and a WHERE IS built from the maps. You run your own gym instead of collecting badges in order, so there's no NEXT BOSS |
 | Wishes of Tomorrow | The wild Pokémon in HERE, swapped the way your save swaps them when you play with its randomizer on. Its story takes you around its own region in its own order, so there's no NEXT BOSS yet |
-| R.O.W.E. | The wild Pokémon in HERE, at the levels the game's tables hold (the game raises them as you earn badges). You can take its gyms in any order, so there's no NEXT BOSS |
+| R.O.W.E. | HERE with people and items, and its wild Pokémon at the levels the game's tables hold (the game raises them as you earn badges), and a WHERE IS built from the maps. You can take its gyms in any order, so there's no NEXT BOSS |
 | Renegade Platinum, Origin HeartGold, Sacred Gold, Storm Silver, Blaze Black 2 Redux, Volt White 2 Redux, Moon Black 2 (Windows and Linux) | HERE with the wild Pokémon and items, NEXT BOSS with the hack's own teams, EVOLUTIONS (every evolution that isn't a plain level-up, sorted by what it takes) and a WHERE IS for each TM, HM and evolution item lying in the field, all read from your cart. On the Black 2 / White 2 Redux builds HERE follows the season |
 | HeartFelt Gold (Windows and Linux) | HERE's wild Pokémon, NEXT BOSS and EVOLUTIONS, read from your cart |
 | Diamond, Pearl | HERE with each game's own wild Pokémon (by the time on your clock) and the items lying around, NEXT BOSS in their gym order, then TIPS, WHERE IS and STUCK? |

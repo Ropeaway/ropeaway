@@ -10,4 +10,6 @@
 # Its region map is its own art on rev 0's region_map.c (RomRegionMap, let through for its CRC though the header says BPEE).
 [config.clover]
 base = 'ultra_violet'
-# The fork: Ultra Violet's (rev 0's) POKéDEX tables, which Clover keeps in place; no GUIDE of its own yet.
+# The fork: Ultra Violet's (rev 0's) POKéDEX tables, which Clover keeps in place, and its own GUIDE tables
+# (gamedata/gen3/records/clover.toml).
+guideTables = 'GUIDE_TABLES_CLOVER'

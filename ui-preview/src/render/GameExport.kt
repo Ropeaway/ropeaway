@@ -344,6 +344,7 @@ private val seenGuideChecks = HashSet<GuideId>()
 
 private fun have(h: Have?): JSONArray = when (h) {
     is Have.Flag -> JSONArray(listOf(1, h.flag))
+    is Have.Flags -> JSONArray(listOf(4) + h.flags)
     is Have.Item -> JSONArray(listOf(2, h.item))
     is Have.Caught -> JSONArray(listOf(3) + h.national.take(3))
     null -> JSONArray(listOf(0))

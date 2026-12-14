@@ -533,6 +533,10 @@ change to any of the places listed under "Where it's decided" updates its rows h
     FORFEIT in place of RUN) reads too, checked on the desktop: the foe strip shows its four slots, the foe's types and
     weaknesses and your moves' matchups are right. The challengers' teams aren't in the game's memory until the desk's
     SCOUTING or the match day builds them, so there's no NEXT CHALLENGER page.
+    Its GUIDE has HERE's people and items and WHERE IS from its maps' scripts (`gen_guide_areas_emerald_rom.py
+    petalburg`), on both apps. No NEXT BOSS: you run PETALBURG's gym, and each other gym's script battles its leader
+    (265 ROXANNE .. 272 JUAN) and sets that leader's own flag (0xA5 .. 0xAC), never a badge flag, so there's no order
+    to follow.
     Careers started headless on copies: DOUBLE (every trainer battle a double: the panes show the left foe and both
     of its slots, and the one-press buttons stay off as in every double battle), TERA and DYNAMAX (the foes use them
     too). A Dynamaxed mon's doubled HP reads right. A Terastallized mon shows its Tera type and that type's weaknesses
@@ -557,7 +561,9 @@ change to any of the places listed under "Where it's decided" updates its rows h
     hidden items aren't found by the generator yet). Ruby Destiny's GUIDE has HERE and WHERE IS only
     (`GUIDE_TABLES_RUBY_DESTINY`: its own wild headers 0x08857140 and map groups 0x0880B5E8; its gStdScripts' first
     entries and its items' pocket bytes are overwritten, so the generator takes them as Ruby's: `STD_FIXED`,
-    `KEY_ITEMS_FIXED`).
+    `KEY_ITEMS_FIXED`). No NEXT BOSS: the game's own CreateNPCTrainerParty run on its leader ids (261 to 272, 335)
+    builds nonsense teams (level 0 and level 98 members) or never returns, so those records aren't what it battles
+    (`GuideRubyDestiny.kt`).
 37. PokeDaisy 1.7.0's builds the desktop host reads too (their configs from `gamedata/gen3/hacks/`): the first five follow
     the build they come from; Heart and Soul DE, Petalburg Dynasty 1.11.1, Crestfall and Mercury read their names from
     the cart (`3ds/core/pd_rom_text.c`); Clover, Elysium, Crystal Advance Redux, Rhythm and Epsilon Emerald use 1.7.0's
@@ -577,7 +583,11 @@ change to any of the places listed under "Where it's decided" updates its rows h
     League by hand: `GuideLiquidCrystal.kt`), flags 0x900 and up in EWRAM (a `flagBanks` entry with an
     absolute address). Elysium Part A's GUIDE (HERE, WHERE IS, NEXT BOSS: its badges are FireRed's flags in reverse, 0x827 first, the sixth from the admin Khar's battle; `GuideElysium.kt`): `gen3/records/elysium.toml` (rev 0's
     trainers and map groups, its own wild headers at 0x08AAB86C), its items' flags up to 0x18FF past FireRed's flags
-    array (retail GetFlagPointer, a `flagBanks` entry from SaveBlock1 + 0x1000).
+    array (retail GetFlagPointer, a `flagBanks` entry from SaveBlock1 + 0x1000). Clover's GUIDE (HERE, WHERE IS, NEXT
+    BOSS on its eight gyms; `GuideClover.kt`): `gen3/records/clover.toml` (rev 0's trainers and map groups, its own wild
+    headers at 0x082CD614, which the DEX's AREA reads too, no learnsets: its 3-byte {level, move} runs aren't read, so
+    the DEX lists no level-up moves, and every leader's team has its own moves), its items' flags 0x2100 .. 0x25FF
+    (retail GetFlagPointer, a `flagBanks` entry from SaveBlock1 + 0x1300).
 38. The Game Boy carts from PokeDaisy 1.7.0's list (the European Reds and Blues, the French, Italian and Spanish Gold,
     Silver and Crystal, Red / Yellow Gen II Graphics, Brown, the translated Green): only the desktop host reads them
     (`3ds/core/pd_gb.c`, `pd_game.c`'s GB_ROMS). Its BATTLE tab drives their battle menus as it does the originals'
@@ -836,8 +846,10 @@ against the app's recorded cards (`make -C 3ds test-card`), the GUIDE's boss tea
 | Emerald Extended Cut | ✅ | — | ✅ (eight gyms and the Elite Four) |
 | RiverTeal | ✅ (Emerald's) | — | ◐ HERE and WHERE IS, no NEXT BOSS (badges for creatures caught) |
 | Liquid Crystal | ✅ | — | ✅ (Johto's eight gyms and the Elite Four) |
+| Clover | ✅ (FireRed's) | — | ✅ (its eight gyms) |
 | Crystal Advance Redux 6-12-26 | ✅ (to No. 800) | — | ✅ (its seven Johto gyms) |
-| Wishes of Tomorrow, Petalburg Dynasty, Team Rocket Edition, Elite Redux, R.O.W.E. | ✅ | — | ◐ ³⁰ |
+| Wishes of Tomorrow, Team Rocket Edition, Elite Redux, R.O.W.E. | ✅ | — | ◐ ³⁰ |
+| Petalburg Dynasty | ✅ | — | ◐ HERE and WHERE IS, no NEXT BOSS (no badge order: see ³⁵ above) |
 | Emerald Rogue (EX) | ✅ | — | — |
 | Celia's Stupid Romhack | ◐ ²⁵ | — | ✅ |
 | Ghost Grey | ✅ | — | ✅ ²⁷ |
@@ -859,7 +871,7 @@ game's clock. Kaizo uses retail Emerald's guide over its own wild table, Ultra V
 ³¹ Retail Emerald's card, which the app gives Kaizo too (its config is retail's); drawn from Kaizo's ROM, not checked
 against a recorded render.
 
-³⁰ HERE and TIPS only, as in the app (no NEXT BOSS: their stories don't follow the badge order).
+³⁰ HERE and TIPS only, as in the app (no NEXT BOSS: their stories don't follow the badge order). R.O.W.E.'s HERE has its people and items too, and it has a WHERE IS (both from its maps' scripts, `GuideAreasRoweGen.kt`); no NEXT BOSS, since its gyms come in any order and each leader's team is picked as you go (`GuideRowe.kt`).
 
 ²⁷ Ghost Grey's last boss, SUMMER, has a team that answers the starter; the guide shows all three (LITWICK, SPIRITLE, ROWLET) and counts her beaten when any of them is.
 
