@@ -97,7 +97,7 @@ change to any of the places listed under "Where it's decided" updates its rows h
 | Modern Emerald | 3.6 | ✅ ⁵² | ✅ | ✅ | ✅ | — | — | — | — | — | — | — | — | — | — | — | — |
 | Monomyth | 1.0, 1.1, 1.2 | ✅ ²³ | ✅ | ✅ | ✅ | — | — | — | ✅ ²³ | — | — ²³ | ✅ ²³ | — | — | — | — | — |
 | Odyssey | 4.1.1 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | — | ✅ | ✅ | ✅ | ✅ | — | — | ✅ ¹⁹ | ✅ | ✅ ³³ |
-| Orange Islands | Beta 5.7, an older beta | ◐ ³ | ✅ | ✅ | ✅ | ✅ | ✅ | — | ✅ | ✅ | ✅ | ✅ | ✅ ¹⁵ | — | ✅ ¹⁹ ²⁰ | ✅ | ✅ ³³ |
+| Orange Islands | Beta 5.7, an older beta | ✅ ⁵⁴ | ✅ | ✅ | ✅ | ✅ | ✅ | — | ✅ | ✅ | ✅ | ✅ | ✅ ¹⁵ | — | ✅ ¹⁹ ²⁰ | ✅ | ✅ ³³ |
 | Petalburg Dynasty | 1.12.2 | ✅ ⁵² | ✅ ³⁵ | ✅ ³⁵ | ✅ ³⁵ | — | — | — | — | — | — ³⁵ | — | — | — | — | — | — |
 | Quetzal | English / Spanish Alpha 9 v0 | ◐ ³ | ✅ | ✅ | ✅ | — | — | — | ◐ ⁶ | — | — | — | — | — | — | — | — |
 | Quetzal | English / Spanish Alpha 9 v1 | — | ✅ | ✅ | ✅ | — | — | — | — | — | — | — | — | — | — | — | — |
@@ -110,23 +110,23 @@ change to any of the places listed under "Where it's decided" updates its rows h
 | SoulGold | 1.1.4, 1.2 (3 builds), 1.2.1 (2 builds) | ✅ | ✅ | ✅ | ✅ | ◐ ¹⁷ | ✅ | ✅ | ◐ ⁶ | — | ✅ | ✅ | ✅ ¹⁶ | — | ✅ ¹⁹ | — | ✅ ³³ |
 | Super Mariomon | 1.2.1-1.3, 1.5.1, 1.5.2 | ✅ | ✅ | ✅ | ✅ | — | — | — | ✅ | ✅ | ✅ | — | — | — | ✅ ¹⁹ | — | — |
 | Sword and Shield Ultimate Plus | 1.2.1.2 + its 3 patches | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | — | ✅ | ✅ | ✅ | ✅ | — | — | ✅ ¹⁹ | ✅ | ✅ ³³ |
-| Team Rocket Dragonsden | 1.5 | — | ✅ | ✅ | ✅ | — | — | — | — | — | — | — | — | — | ✅ ¹⁹ | — | — |
+| Team Rocket Dragonsden | 1.5 | ✅ ⁵³ | ✅ | ✅ | ✅ | — | — | — | — | — | — | — | — | — | ✅ ¹⁹ | — | — |
 | Team Rocket Dragonsden | 2026 3.0.9 (Spanish) | — | ✅ | ✅ | ✅ | — | — | — | — | — | — | — | — | — | — | — | — |
 | Too Many Types 2 | 1.5.2 | ✅ | ✅ | ✅ | ✅ | — | — | — | ◐ ⁶ | — | ✅ | — | — | — | ✅ ¹⁹ | — | — |
 | Ultra Violet | 1.22 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | — | ✅ | ✅ | ✅ | ✅ | ✅ ¹⁵ | ✅ ¹⁸ | ✅ ¹⁹ | ✅ | ✅ |
 | Unbound | 2.1.1.1, 2.1.1.1 French, 2.1.1.1 Italian (patch v7), 2.1.1.1 Spanish (v1.25, No ZA) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ ¹⁶ | — | ✅ ¹⁹ | ✅ | ✅ ³³ |
-| Generation 3 Evolved | 1.0.17, 1.0.22, 1.0.26, 1.1.3 ³⁶ | — | ✅ (1.1.3, desktop) | ✅ (1.1.3, desktop) | — | — | — | — | — | — | — | — | — | — | — | — | — |
-| Heart and Soul Legends | M9.16, M9.17f ³⁶ | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
-| Ceruleum | 1.1.1 (2 builds) ³⁶ | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
+| Generation 3 Evolved | 1.0.17, 1.0.22, 1.0.26, 1.1.3 ³⁶ | ✅ (1.1.3) ⁵³ | ✅ (1.1.3, desktop) | ✅ (1.1.3, desktop) | — | — | — | — | — | — | — | — | — | — | — | — | — |
+| Heart and Soul Legends | M9.16, M9.17f ³⁶ | ✅ (M9.17f) ⁵³ | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
+| Ceruleum | 1.1.1 (2 builds) ³⁶ | ✅ (1e27af00) ⁵⁵ | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
 | RecordKeepers | 1.2.1 ³⁶ | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
 | Oops All Eevees! | 1.3.2 ³⁶ | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
 | Aesthetic Red | 1.1 Final | ✅ | — | — | — | — | — | — | ✅ | — | — | — | — | — | — | — | — |
-| Super Emerald, Spirits of the Storm | expansion 1.18 build, 1.13.1 build | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
+| Super Emerald, Spirits of the Storm | expansion 1.18 build, 1.13.1 build | ✅ ⁵⁵ | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
 | Emerald Wally Version, Liquid Crystal | Wally: Emerald's tables, Liquid Crystal: FireRed rev 0 in place | ✅ ⁵¹ | — | — | — | — | — | — | ✅ | — | — | — | — | — | — | — | — |
 | Saiph, Sors, Team Rocket: Jessie & James | FireRed rev 0 in place | ✅ | — | — | — | — | — | — | ✅ | — | — | — | — | — | — | — | — |
 | Saiph 2 | FireRed rev 0 with CFRU and DPE | ✅ | — | — | — | — | — | — | ✅ | — | — | — | — | — | — | — | — |
 | Rhythm | 1.7.0 (FireRed rev 0 with CFRU) | ✅ | — | — | — | — | — | — | ✅ | — | — | — | — | — | — | — | — |
-| Adventure Red Chapter | FireRed rev 0 in place ⁵⁰ | — | — | — | — | — | — | — | ✅ | — | — | — | — | — | — | — | — |
+| Adventure Red Chapter | FireRed rev 0 in place ⁵⁰ | ✅ ⁵⁴ | — | — | — | — | — | — | ✅ | — | — | — | — | — | — | — | — |
 | RiverTeal, Emerald Extended Cut, Ruby Destiny, Light Platinum, Dreams, Crown | FireRed rev 0 in place (Dreams: CFRU with DPE); RiverTeal: Emerald in place; Emerald Extended Cut: Emerald rebuilt with agbcc (retail's RAM, its tables moved); Ruby Destiny / Light Platinum: Ruby rev 1 / rev 0 in place | ✅ ⁵¹ | — | — | — | — | — | — | ✅ | — | — | — | — | — | — | — | — |
 | Tourmaline | the build in circulation (Emerald rebuilt with agbcc) | ✅ ⁵¹ | ✅ | ✅ | — | — | — | — | ✅ | — | — | — | — | — | — | — | — |
 | Mu Magma | the build in circulation (pokeemerald-expansion 1.9.1) | ✅ ⁵² | ✅ | ✅ | — | — | — | — | — | — | — | — | — | — | — | — | — |
@@ -166,7 +166,7 @@ change to any of the places listed under "Where it's decided" updates its rows h
    byte (gBattleStruct 0x02023FE8, gEnemyParty 0x0202402C, the cursors sit between them), but it was never checked
    headless.
 3. Mapped and checked, but `pending` in `gen_wide_tables.py` (the middle isn't exact yet), so the app doesn't offer
-   EXPAND (the field reads use their rows anyway, `PK_FIELD_ONLY_ROMS`): Orange Islands (the top tile row once the walk turns north), Quetzal (its own engine), R.O.W.E. (an NPC's
+   EXPAND (the field reads use their rows anyway, `PK_FIELD_ONLY_ROMS`): Quetzal (its own engine), R.O.W.E. (an NPC's
    sprite and one building's metatiles).
 4. Kaizo has Emerald's FLY code, but the shortcut crashed its map reload headless (on retail Emerald's save: the
    first flight, or the fourth with the overworld's windows freed first), while its own Fly map flies fine: off
@@ -611,7 +611,7 @@ change to any of the places listed under "Where it's decided" updates its rows h
     French / German configs). On Japanese and Korean carts the names the player gave don't show (no font for them).
 40. Diamond / Pearl (USA rev 5): both apps read them (`companion.cpp`'s ds_set_diamond: PokeDaisy 1.7.0's
     GEN4_DIAMOND_US addresses on Platinum's reader; places from `linux/dsperate/diamond_places.h`). PARTY, BAG and the
-    trainer's facts; none of the in-game features above. Android: `GEN4_DIAMOND_US` / `GEN4_PEARL_US` in
+    trainer's facts; of the in-game features above, the battle buttons only. Android: `GEN4_DIAMOND_US` / `GEN4_PEARL_US` in
     `Gen4Reader.kt`, places from `Gen4TablesDiamond.kt` (both PokeDaisy 1.7.1's), icons from the cart (`NdsArt`).
     DEX on both: the save's Pokédex at 0x12DC (pokediamond's chunk 7), its pages from the cart's msg / personal /
     pokezukan / pokegra archives (`map_art.cpp`'s ds_dex_art, `NdsArt`'s DEX_DIAMOND / DEX_PEARL).
@@ -631,8 +631,14 @@ change to any of the places listed under "Where it's decided" updates its rows h
     done by each room's trainer flag (0x550 + id, as Platinum's) or the game cleared (TrainerInfo +0x1D bit 0,
     `GEN4_GAME_CLEARED_FLAG`). The save's vars and flags at 0xD94 (288 vars, then the flags). The desktop gets the
     same tables through `linux/dsperate/gen_guide.py` (`di` / `pe` / `dp`). Item balls only, no hidden items (not
-    read yet). Not done: the MAP and FLY (pokediamond hasn't decompiled their Town Map, so its fly blocks and
-    first-arrival flags aren't known) and WILD ENCOUNTERS (it needs the field rules above, which aren't mapped).
+    read yet). MAP on both: their Town Map is Platinum's grid, places, main-matrix headers and fly locations
+    (`scripts/gen_gen4_tables.py diamond` checks pret/pokediamond's map matrix 0, map headers, location names and overlay
+    66's fly table against Platinum's generated ones), drawn from their own cart's `/graphic/tmap_gra.narc` (Platinum's
+    members; `NdsArt`'s DIAMOND_MAP, `map_art.cpp`'s ds_map_art). The player's block is live from sFieldSystem with
+    the PlayerAvatar at 0x38 and its MapObject at 0x2C (Platinum's 0x3C / 0x30; pokediamond's TownMap_Init), indoors
+    the special spawn's, and the first-arrival flags from 0x9B0 colour the towns (`GEN4_DIAMOND_US.townMap`,
+    `companion.cpp`'s read_diamond). Fixture: `diamond_field` (Route 201, played headless). Not done: FLY (its job and
+    spots aren't mapped) and WILD ENCOUNTERS (it needs the field rules above, which aren't mapped).
 41. Sacred Gold / Storm Silver 1.05: the desktop host tells them apart (`companion.cpp`'s ds_sacred_cart) and
     reads their names, types and moves from the cart (`map_art.cpp`'s ds_read_sacred); HeartGold's reader and RAM
     otherwise. The Android app tells them apart too (`SacredGold.kt`, the same layout check) and reads their types,
@@ -707,8 +713,7 @@ change to any of the places listed under "Where it's decided" updates its rows h
     code: their EXPAND rows are rev 0's, mapped through the literal pools, with each hack's object graphics tables
     (CFRU's table of tables where it has one). Checked headless on an Aesthetic Red save, which every one of them
     boots: a walk with every map frame rebuilt exactly, and a wild battle. Adventure Red Chapter's first bedroom drew
-    its TV a metatile short in half the frames, so it has the field reads (AUTO-RUN, RUN INDOORS, TEXT SPEED) but no
-    EXPAND yet.
+    its TV a metatile short in half the frames; it has EXPAND since note 54.
 51. Zoom in every GBA game in the player's folder (2026-12-14). Crown, Crystal Advance Redux 6-12-26, Light Platinum,
     Ruby Destiny, Tourmaline, Emerald Extended Cut, Epsilon Emerald 1.0.6 and Anime Version 3.0.1 got EXPAND rows
     (`gen_wide_tables.py`'s 2026-12-14 round: the in-place ones mapped through the literal pools from FireRed rev 0,
@@ -725,6 +730,23 @@ change to any of the places listed under "Where it's decided" updates its rows h
     door's opening frames (Petalburg, Mu Magma: the game writes them straight into VRAM), a corner tile in
     Investigations and the player's own face in Wishes (the middle of the screen is the game's own picture, so neither
     shows). Their rows have no field lock or far-off objects yet, so AUTO-RUN and the like stay off there.
+
+53. Generation 3 Evolved 1.1.3, Team Rocket Dragonsden 1.5 and Heart and Soul Legends M9.17f zoom too. Generation 3 Evolved
+    has FireRed-sized tilesets (640 primary metatiles, 32-bit metatile attributes) in Emerald's layouts and room for 80
+    sprites, so it got its own engine variant. Dragonsden keeps retail Emerald's code with three-layer metatiles and
+    640-metatile primary tilesets; Heart and Soul Legends is built like Heart and Soul. Each was checked on a new
+    game's field (every map frame rebuilt exactly; Generation 3 Evolved's battle too).
+
+54. Orange Islands (both builds) and Adventure Red Chapter have EXPAND (2026-12-14), after waiting under note 3 / 50 for
+    an exact middle. What still differs never shows in the middle (the game's own picture is there): a cliff's top tile
+    row that the rebuild draws as the water beneath it in Orange Islands (986 of 1000 tiles match), and the top of
+    Adventure Red Chapter's bedroom TV. In the margins such a cliff edge can show water for a moment.
+
+55. Ceruleum (the 1e27af00 build), Spirits of the Storm and Super Emerald zoom too (2026-12-14), from
+    `find_wide_addrs.py` on a new game taken past its nickname screen or truck scene: 440 of 440 walk frames rebuilt
+    exactly in each. The last two draw three-layer metatiles, and keep their objects' sprites at the top of gSprites,
+    which put the script's guess for its start two entries late: the right base is the one `sSpriteOrder`'s first
+    entries point at in OAM.
 
 ## What each column is
 

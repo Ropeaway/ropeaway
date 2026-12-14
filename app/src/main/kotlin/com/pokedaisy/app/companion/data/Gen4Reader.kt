@@ -299,7 +299,14 @@ fun gen4OpenFlySpots(r: (Long, Int) -> ByteArray, cfg: Gen4Config): List<Int> {
  * the diamond_battle fixture): sFieldSystem 0x021C5A08 (0x40 past sSaveDataPtr), gBattleApplicationTemplate 0x020F2D94
  * (the only static word equal to the battle child's first), the BattleSystem, BattleContext and BattleMons at Platinum's
  * offsets, the touch panels at BattleSystem + 0x19C with their first text object at + 0x4CC (Platinum's 0x4D0 is 4 bytes
- * on: set at the commands and the moves, NULL while the turn plays). No GUIDE, FLY or Town Map reads yet.
+ * on: set at the commands and the moves, NULL while the turn plays). No FLY reads yet.
+ *
+ * Its Town Map (the MAP) is Platinum's: the main map matrix's headers, its blocks' places and the fly locations
+ * (overlay 66's table) come out the same from pret/pokediamond (`scripts/gen_gen4_tables.py diamond` checks each), the
+ * first-arrival flags from 0x9B0 on as Platinum's (sub_0205F2E4). Only the live reads moved: TownMap_Init (ARM9
+ * 0x0205F7A0) takes the PlayerAvatar at FieldSystem + 0x38 and its MapObject at + 0x2C (Platinum's 0x3C / 0x30), x / z at
+ * Platinum's 0x64 / 0x6C, indoors the special spawn at LocalFieldData + 0x50 (headless on Route 201 and at home: the
+ * diamond_field fixture). Indoor headers name their place by Diamond's own [mapPlaceIdsDiamond].
  */
 val GEN4_DIAMOND_US = Gen4Config(
     saveDataPtr = 0x021C59C8,
@@ -320,6 +327,15 @@ val GEN4_DIAMOND_US = Gen4Config(
     varsFlagsOff = 0xD94,
     numVars = 288,
     battle = Gen4Battle(fieldSystemPtr = 0x021C5A08, battleTemplate = 0x020F2D94, offBattleInput = 0x19C, offPanelShown = 0x4CC),
+    townMap = Gen4TownMap(
+        fieldSystemPtr = 0x021C5A08,
+        offPlayerAvatar = 0x38,
+        offAvatarMapObject = 0x2C,
+        varsOff = 0xD94,
+        mainMatrixHeaders = mainMatrixHeadersPlatinum,
+        headerPlaces = mapPlaceIdsDiamond,
+        grid = hexBytes(TOWN_MAP_GRID_PLATINUM),
+    ),
 )
 
 /** Pokémon Pearl (USA, rev 5): Diamond's code at the same addresses. */

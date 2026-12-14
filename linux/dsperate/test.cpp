@@ -607,6 +607,9 @@ int main(int argc,char** argv){
     copy(body+0x64,plat+pd_ds_data::trainerOff,28);copy(body+0x90,plat+pd_ds_data::partyOff,0x594);
     copy(body+0x624,plat+pd_ds_data::bagOff,0x770);
     const uint32_t jubilife=3;std::memcpy(dp.data()+(body+0x1238-0x02000000),&jubilife,4);  // header 3: Jubilife City
+    // ... at its block (4, 23) on the main matrix (no field up: the save's Location's x / z, 32 tiles a block)
+    const uint32_t jx=4*32+16,jz=23*32+16;
+    std::memcpy(dp.data()+(body+0x1238+8-0x02000000),&jx,4);std::memcpy(dp.data()+(body+0x1238+12-0x02000000),&jz,4);
     // The Pokédex: Platinum's flags (the same layout) in Diamond's chunk at 0x12DC, its national flag at 0x139.
     copy(body+0x12DC,plat+pd_ds_data::pokedexOff,0x104);dp[body+0x12DC+0x139-0x02000000]=1;
     assert(!ds_read_companion(dp.data(),dp.size()).valid);  // Platinum's reader: no save at its pointer
@@ -647,9 +650,39 @@ int main(int argc,char** argv){
     assert(d.valid && d.party.size()==1 && d.party[0].species==387 && d.party[0].level==6);
     assert(d.trainer==s.trainer && d.money==s.money && d.bag.size()==s.bag.size());
     assert(d.dexValid && s.dexValid && d.seenCount==s.seenCount && d.caughtCount==s.caughtCount && d.seenCount>0 && d.nationalDex);
-    assert(d.mapX>=0 && std::strcmp(ds_map_name(ds_map_section(d.mapX,d.mapY)),"Jubilife City")==0);
+    assert(d.mapX==4 && d.mapY==23 && std::strcmp(ds_map_name(ds_map_section(d.mapX,d.mapY)),"Jubilife City")==0);
     std::puts("PASS Diamond / Pearl: party, trainer, bag and Pokedex at their own offsets; the place from their own map headers;"
               " their own GUIDE");
+  }
+  {
+    // Diamond / Pearl's MAP (the diamond_field fixture: Diamond on Route 201, played headless, the field up): the
+    // player's block live from sFieldSystem (Location 0x1C, PlayerAvatar 0x38, its MapObject 0x2C), indoors the door
+    // they went in by, and the first-arrival flags that colour the towns.
+    auto field=read_file_bytes((std::filesystem::path(argv[1]).parent_path().parent_path()/"diamond_field"/"mainram.bin").string());
+    assert(field.size()==4*1024*1024);
+    const auto word=[&](uint32_t at){uint32_t v;std::memcpy(&v,field.data()+(at-0x02000000),4);return v;};
+    const auto put=[&](uint32_t at,uint32_t v){std::memcpy(field.data()+(at-0x02000000),&v,4);};
+    ds_set_diamond(1);
+    auto here=ds_read_companion(field.data(),field.size());
+    assert(here.valid && here.map==342 && here.mapX==4 && here.mapY==26);
+    assert(std::strcmp(ds_map_name(ds_map_section(here.mapX,here.mapY)),"Route 201")==0 && here.arrivals==0);
+    // Live, not the save's: the MapObject moved a block west, the save's Location left where it was.
+    const uint32_t fs=word(0x021C5A08),object=word(word(fs+0x38)+0x2C),x=word(object+0x64);
+    put(object+0x64,x-32);
+    here=ds_read_companion(field.data(),field.size());
+    assert(here.mapX==3 && here.mapY==26);
+    put(object+0x64,x);
+    // Indoors (the player's house, header 414): the special spawn's block, Twinleaf Town.
+    put(word(fs+0x1C),414);
+    here=ds_read_companion(field.data(),field.size());
+    assert(here.map==414 && here.mapX==3 && here.mapY==27 && std::strcmp(ds_map_name(ds_map_section(3,27)),"Twinleaf Town")==0);
+    // First arrivals 0 (Twinleaf), 1 (Sandgem) and 7 (Jubilife): flag 0x9B0 on, after the 288 vars.
+    const uint32_t flags=word(0x021C59C8)+0x214+0xD94+288*2;
+    field[flags+0x9B0/8-0x02000000]=0x83;
+    here=ds_read_companion(field.data(),field.size());
+    assert(here.arrivals==((1u<<0)|(1u<<1)|(1u<<7)));
+    ds_set_diamond(0);
+    std::puts("PASS Diamond / Pearl MAP: the live block, indoors the door's, the first arrivals");
   }
   // Truncated/corrupt input must not become a valid companion snapshot.
   assert(!ds_read_companion(ram.data(),16).valid);

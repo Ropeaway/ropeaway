@@ -119,7 +119,7 @@ Support is for the exact version listed (a ROM hack's build is told apart by its
 | Main series, Game Boy and Color (Red to Crystal) | ✅ Red, Blue, Yellow, Crystal; ◐ Gold, Silver and the French, Italian, Spanish carts | ✅ / ◐ English and German carts; ▶ the rest |
 | Main series, Game Boy Advance (Ruby to Emerald) | ✅ English carts; ◐ other languages (no GUIDE on Japanese carts) | ✅ |
 | Main series, DS (Platinum, HeartGold, SoulSilver, Black, White, Black 2, White 2) | ✅ every language (Japanese and Korean names blank) | ✅ / ◐ |
-| Diamond and Pearl (DS) | ◐ party, bag, dex, battle, guide, trainer, place | ◐ party, bag, dex, battle, guide, trainer, place |
+| Diamond and Pearl (DS) | ◐ party, bag, dex, battle, guide, map, trainer, place | ◐ party, bag, dex, battle, guide, map, trainer, place |
 | Main series, 3DS (X to Ultra Moon) | ◐ party and bag (Linux untested) | ❌ |
 | Mystery Dungeon | ✅ Red Rescue Team, Explorers; ▶ the two 3DS games | ✅ Red Rescue Team; ◐ Explorers |
 | GBA ROM hacks (81 builds) | 31 ✅, 50 ◐ | 81 ✅ / ◐ |
@@ -173,7 +173,7 @@ Support is for the exact version listed (a ROM hack's build is told apart by its
 | White | USA/Europe, every language | ✅ FULL (every language; JP / KR names blank) | ✅ | Not yet |
 | Black 2 | USA/Europe, every language | ✅ FULL (every language; JP / KR names blank) | ✅ | Not yet |
 | White 2 | USA/Europe, every language | ✅ FULL (every language; JP / KR names blank) | ✅ | Real save |
-| Diamond / Pearl | USA rev 5 | ◐ PARTLY: party, bag, dex, battle, guide, trainer, place; no MAP | ◐ PARTLY: party, bag, dex, battle, guide, trainer, place; no MAP | Not yet |
+| Diamond / Pearl | USA rev 5 | ◐ PARTLY: party, bag, dex, battle, guide, map, trainer, place; no FLY | ◐ PARTLY: party, bag, dex, battle, guide, map, trainer, place; no FLY | Not yet |
 | Mystery Dungeon: Explorers of Sky / Time / Darkness | Sky USA; Time / Darkness USA and Europe | ◐ PARTLY: team, dungeon map, items and jobs (Sky); no faces | ◐ PARTLY: team with faces, dungeon map, items and jobs (Sky) | Not yet |
 
 #### Nintendo 3DS
@@ -483,7 +483,7 @@ Azahar submodule. The Android app builds with Gradle (`make test-quick` for the 
 | Platforms | A Windows build of the desktop host (one zip for GBA, Game Boy and DS), Linux zips (DS too), self-updates and `ropeaway-vX.Y.Z` pre-releases |
 | Nintendo DS | melonDS, `DS LAYOUT` (one screen, picture in picture, stacked, side by side, large + small, wings, touch pieces), `TOUCH WINDOW` (the touch screen in a window of its own, for a second monitor), touch by mouse, finger or controller, rewind, time of day and Berry Pots |
 | Companion on one screen | `COMPANION VIEW`: `BATTLE WINGS`, `WINDOW`, `SIDE PANEL`, `WINGS`, `GLASS DRAWER`, `STEP BACK`, `FULL SCREEN` (battle cards in the look over a full-screen game), with redesigned wing cards |
-| Screen | `DOCKED` for a TV or monitor (its own DS layout and UI SIZE, `TV SAFE AREA`, a right stick stylus), `SHARP` / `xBRZ`, RetroArch `.slangp` shader presets (`SHADER` > `PRESET`), `HANDHELD` / `OLED` / `BACKLIT` / `VBA` colours, a per-game `LOOK`, `BRIGHTNESS`, black backgrounds and bezel bars, full screen, `ORIENTATION`, 4K and high DPI screens (crisp `SHARP` / `xBRZ` at 4K, `xBRZ` smoothing the wings' creatures at full resolution and the default on a 4K screen's first start, a window and UI that follow Windows' display scale), and `EXPAND` with zoom in more FireRed, Emerald and Ruby hacks than PokeDaisy has it in (Aesthetic Red, Saiph, Saiph 2, Sors, Rhythm 1.7.0, Team Rocket: Jessie & James, Crown, Crystal Advance Redux, Anime Version, Tourmaline, Emerald Extended Cut, Epsilon Emerald 1.0.6, Light Platinum, Ruby Destiny, Modern Emerald, Petalburg Dynasty, Dreamstone Mysteries, Mu Magma, Wishes of Tomorrow, Investigations, Crestfall) |
+| Screen | `DOCKED` for a TV or monitor (its own DS layout and UI SIZE, `TV SAFE AREA`, a right stick stylus), `SHARP` / `xBRZ`, RetroArch `.slangp` shader presets (`SHADER` > `PRESET`), `HANDHELD` / `OLED` / `BACKLIT` / `VBA` colours, a per-game `LOOK`, `BRIGHTNESS`, black backgrounds and bezel bars, full screen, `ORIENTATION`, 4K and high DPI screens (crisp `SHARP` / `xBRZ` at 4K, `xBRZ` smoothing the wings' creatures at full resolution and the default on a 4K screen's first start, a window and UI that follow Windows' display scale), and `EXPAND` with zoom in more FireRed, Emerald and Ruby hacks than PokeDaisy has it in (Aesthetic Red, Saiph, Saiph 2, Sors, Rhythm 1.7.0, Team Rocket: Jessie & James, Crown, Crystal Advance Redux, Anime Version, Tourmaline, Emerald Extended Cut, Epsilon Emerald 1.0.6, Light Platinum, Ruby Destiny, Modern Emerald, Petalburg Dynasty, Dreamstone Mysteries, Mu Magma, Wishes of Tomorrow, Investigations, Crestfall, Generation 3 Evolved, Team Rocket Dragonsden 1.5, Heart and Soul Legends, Orange Islands, Adventure Red Chapter, Ceruleum, Spirits of the Storm, Super Emerald) |
 | Controls | Hot plugged controllers (several at once), `NINTENDO` / `XBOX` layouts, hotkeys for paddles and extra buttons, touch and mouse, rumble |
 | Games and saves | `APP THEME` (Ropeaway's own `STICKER`, the default, `HANDHELD` and `NIGHT TRAIL`, offered by `GET STARTED`'s `PICK A LOOK`; the older themes are gone), a box art game grid, your own game folders with saves beside the games, ten state slots, instant resume, `SWITCH GAME` and a `WHERE WAS I` recap, per-game settings, `EDIT SAVE` |
 | PC fan games | RPG Maker fan games (Reborn, Tectonic, Fire Ash, Insurgence, ...) played full screen on Windows with the wings beside them, `LT` / `RT` camera zoom, `WIDE VIEW` on the map, `L3` fast forward and instant text, `BUTTON LAYOUT` deciding the confirm button, the controller pressing the game's own keys in games that only read the keyboard, the controls shown under the picture (`CONTROL HINTS`), and the game put back (and given the controller again) after switching windows or a resolution change; Phoenix Rising (its own player) gets xBRZ from its real pixels, gliding zoom with right stick pan, the left stick as the D-pad, and the clock and play time beside it |
@@ -1272,6 +1272,10 @@ Every change, one line each (a pull request that changes what the fork adds upda
   with each game's own wild Pokémon by the clock and the item balls lying around, NEXT BOSS in their gym order with
   every leader's, Elite Four member's and the champion's team, and TIPS, WHERE IS and STUCK? written for them (their
   HMs and key items come from other places than Platinum's). Their `MAP`, FLY and WILD ENCOUNTERS still don't show.
+- **Diamond and Pearl's MAP**: both apps give them the `MAP` tab, their own Town Map drawn from the cart with you on
+  it (live as you walk, the door you went in by when you're indoors), PLACES, and each town coloured once you've
+  arrived there, as the game's own map does. Their map is Platinum's (pret/pokediamond's map, places and fly blocks
+  checked against it). FLY and WILD ENCOUNTERS still don't show.
 - **Game compatibility**: the README's [table](#game-compatibility) puts each game's Android and Windows / Linux
   support side by side, with how far it was tested on the desktop, the games only the desktop supports included.
 - **Dark by default, with a LIGHT / DARK button** on the desktop host: the game list starts dark until you pick

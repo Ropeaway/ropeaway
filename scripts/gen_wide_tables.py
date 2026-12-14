@@ -131,7 +131,8 @@ HACKS = [
     dict(name="Sors", sha1="3c64d4ac7a4f37c4da4117baa67671549b0d205a", family="FR", mapped=True,
          save="sors", a=dict(MAP_GROUPS=0x083526A8, OBJ_GFX_INFO=0x08750000)),
     dict(name="Adventure Red Chapter", sha1="b787edeb95f8b606ff33caaab3b257f24db6825c", family="FR", mapped=True,
-         pending="half the map frames differ in the first bedroom (its TV's metatile, 394 px)", save="adventure_red", a=dict(MAP_GROUPS=0x083526A8, **cfru(0x0839FDB0, 0x081A2000), **CFRU_FLAGS)),
+         # Its bedroom TV's top differs (394 px) on half the walk's frames: only ever in the middle, the game's own picture.
+         save="adventure_red", a=dict(MAP_GROUPS=0x083526A8, **cfru(0x0839FDB0, 0x081A2000), **CFRU_FLAGS)),
     dict(name="Team Rocket Jessie & James", sha1="4ce89980f030d1923be73a24a690368dd241cf51", family="FR", mapped=True,
          save="team_rocket_jj", a=dict(MAP_GROUPS=0x0871A554, OBJ_GFX_INFO=0x0874D000)),
     dict(name="Rhythm 1.7.0", sha1="34d5478fd6d91e3081b7d46bfbbb7b68f47a10a0", family="FR", mapped=True,
@@ -173,12 +174,12 @@ HACKS = [
          save="amethyst", a=dict(MAP_GROUPS=0x083526A8, **cfru(0x0839FDB0, 0x089B03D8), **CFRU_FLAGS)),
     dict(name="Amethyst v1.4.1", sha1="91291aade04b4b111cd03ae7b6e2ff460e1edd8a", family="FR", mapped=True,
          save="amethyst_v141", a=dict(MAP_GROUPS=0x083526A8, **cfru(0x0839FDB0, 0x089F2598), **CFRU_FLAGS)),
+    # Orange Islands: a cliff's top tile row comes out as the water under it (its metatile's top layer is empty in the
+    # tileset the layout names), so a cliff edge in the margins can show water; score 986 of 1000, zoom stays on.
     dict(name="Orange Islands", sha1="8bac897de515f88e6ce92d0712ce2c018a394b37", family="FR", mapped=True,
-         pending="the top tile row differs once the walk turns north (half the walk frames)",
          save="orange_islands", a=dict(MAP_GROUPS=0x083526A8, **cfru(0x08801C80, 0x081A2000, 0x4080))),
     # Beta 5.7: the same RAM and tables as the build above (every address shared, checked headless on the same save).
     dict(name="Orange Islands Beta 5.7", sha1="d2e3800e69e44c9649c3d9a15dc1cd12c1d90501", family="FR", mapped=True,
-         pending="as Orange Islands",
          save="orange_islands", a=dict(MAP_GROUPS=0x083526A8, **cfru(0x08801C80, 0x081A2000, 0x4080))),
     dict(name="Celia's Stupid Romhack v1.1.4", sha1="3cbd5a2e72ce60cfae1e0c28d83e01f855c51537", family="FR",
          mapped=True, save="celia", a=dict(MAP_GROUPS=0x089DCD7C,
@@ -419,6 +420,27 @@ HACKS = [
          a=dict(VMAP=0x03002A20, MAP_HEADER=0x02001D24, MAP_GROUPS=0x08F120B4, SAVE_BLOCK1_PTR=0x03003B8C, CAMERA_OFFSET=0x030014B0, PAN_OFF=12, OBJECT_EVENTS=0x02001810, SPRITES=0x02036364, COORD_OFFSET=0x02035EE0, COORD_OFFSET_Y=0x02035EE2, SPRITE_ORDER=0x02035EA0, GMAIN=0x03005088, METATILE_SIZE=24)),
     dict(name="Crestfall 2.1.0", sha1="75f4ba9cc8c1a8afd3dceaaa0b20c2984fec7e18", family="EX", save="crestfall",
          a=dict(VMAP=0x03003A98, MAP_HEADER=0x020207B4, MAP_GROUPS=0x090204AC, SAVE_BLOCK1_PTR=0x03002444, CAMERA_OFFSET=0x03000D38, OBJECT_EVENTS=0x02000DD0, SPRITES=0x0201E5C4, COORD_OFFSET=0x02020788, COORD_OFFSET_Y=0x0202078A, SPRITE_ORDER=0x02038320, GMAIN=0x030024CC)),
+    # Heart and Soul Legends: Heart and Soul's engine (SaveBlock1's pos 4 bytes in, 640 primary metatiles on versioned
+    # layouts), its own RAM (scripts/find_wide_addrs.py on a new game's bedroom).
+    dict(name="Heart and Soul Legends", sha1="60eeefa2f55c689b5004b95ee8959279ee78f183", family="EX", save="hns_legends",
+         a=dict(VMAP=0x03003F70, MAP_HEADER=0x0201FBD0, MAP_GROUPS=0x093BBE44, SAVE_BLOCK1_PTR=0x03003610, SB1_POS=4, CAMERA_OFFSET=0x03000EC8, OBJECT_EVENTS=0x020009A8, SPRITES=0x0201D9F4, COORD_OFFSET=0x0201FB76, COORD_OFFSET_Y=0x0201FB78, SPRITE_ORDER=0x0203C1AC, GMAIN=0x03003698, PRIMARY_OVERRIDE=640, LAYOUT_VERSIONED=1)),
+    # Ceruleum 1.1.1, Spirits of the Storm and Super Emerald (pokeemerald-expansion; the last two with three-layer metatiles):
+    # find_wide_addrs.py on a new game past its nickname screen / truck scene. Its gSprites guess sat two entries late in
+    # Spirits of the Storm and Super Emerald (their objects' sprites live at the top of the array): the base here is the
+    # one sSpriteOrder's first entries point at in OAM.
+    dict(name="Ceruleum", sha1="1e27af00f8969375428a4393faccc87eebb93dca", family="EX", save="ceruleum",
+         a=dict(VMAP=0x03002544, MAP_HEADER=0x02006808, MAP_GROUPS=0x08FA4F94, SAVE_BLOCK1_PTR=0x03005220, CAMERA_OFFSET=0x030012D4, PAN_OFF=12, OBJECT_EVENTS=0x0200B864, SPRITES=0x0203B0D0, COORD_OFFSET=0x0203AC4A, COORD_OFFSET_Y=0x0203AC4C, SPRITE_ORDER=0x0203AC08, GMAIN=0x0300671C)),
+    dict(name="Spirits of the Storm", sha1="a0ebb90257f03fd15c721306c8530f1f8b9b2b52", family="EX", save="spirits_of_the_storm",
+         a=dict(VMAP=0x03003EDC, MAP_HEADER=0x02001BDC, MAP_GROUPS=0x08E68C90, SAVE_BLOCK1_PTR=0x03005048, CAMERA_OFFSET=0x030019EC, OBJECT_EVENTS=0x0200168C, SPRITES=0x020367F4, COORD_OFFSET=0x0203636E, COORD_OFFSET_Y=0x02036370, SPRITE_ORDER=0x0203632C, GMAIN=0x03006604, METATILE_SIZE=24)),
+    dict(name="Super Emerald", sha1="80f332149fe0ea543ff79f091163a5fdee19a60b", family="EX", save="super_emerald",
+         a=dict(VMAP=0x03003958, MAP_HEADER=0x020207D0, MAP_GROUPS=0x0950A3A0, SAVE_BLOCK1_PTR=0x03002304, CAMERA_OFFSET=0x03000DE0, OBJECT_EVENTS=0x02000DC0, SPRITES=0x0201E5E0, COORD_OFFSET=0x020207A4, COORD_OFFSET_Y=0x020207A6, SPRITE_ORDER=0x020373A4, GMAIN=0x0300238C, METATILE_SIZE=24)),
+    # Team Rocket Dragonsden 1.5: retail Emerald's code with triple-layer metatiles (24 bytes: BG3 drawn, no 0x3014 fill)
+    # and 640-metatile primary tilesets; RAM and tables by literal votes against retail Emerald.
+    dict(name="Team Rocket Dragonsden 1.5", sha1="40780347d0b4df6bf491eaf12603e5422caee677", family="EM", save="dragonsden",
+         a=dict(VMAP=0x03005280, MAP_HEADER=0x020382D8, MAP_GROUPS=0x08A335D8, SAVE_BLOCK1_PTR=0x0300524C, CAMERA_OFFSET=0x03000E20, OBJECT_EVENTS=0x02038314, SPRITES=0x02020630, COORD_OFFSET=0x02021BBC, COORD_OFFSET_Y=0x02021BBE, SPRITE_ORDER=0x020217F4, GMAIN=0x030032E0, CONTROLS_LOCKED=0x03000F2C, OBJ_GFX_INFO=0x08505620, OBJ_PALETTES=0x08BA3FF4, OBJ_FACING=0x08B955F1, SPRITE_PAL_TAGS=0x03000CF0, ELEVATION_PRIO=0x08BA7418, METATILE_SIZE=24, PRIMARY_OVERRIDE=640)),
+    # Gen 3 Evolved v1.1.3: FireRed-sized tilesets (640 primary metatiles, u32 attributes) and 80 sprites: family EX640.
+    dict(name="Gen 3 Evolved v1.1.3", sha1="a023a48a52035131064aa0d60b61970976b9dada", family="EX640", save="gen3_evolved_v1_1_3",
+         a=dict(VMAP=0x03002658, MAP_HEADER=0x02001BC4, MAP_GROUPS=0x09070F24, SAVE_BLOCK1_PTR=0x0300531C, CAMERA_OFFSET=0x03001300, PAN_OFF=12, OBJECT_EVENTS=0x02001660, SPRITES=0x020385B4, COORD_OFFSET=0x0203806E, COORD_OFFSET_Y=0x02038070, SPRITE_ORDER=0x0203801C, GMAIN=0x03006818)),
     # pokeemerald-expansion builds: scripts/find_wide_addrs.py's dumps (gMapHeader, gSaveBlock1Ptr and gMapGroups from
     # the app's NativeConfig / GuideTables), ScriptContext_SetupScript from their battle fixtures' READMEs.
     dict(name="Lazarus v2.0", sha1="7dcdc7e280bc4631487e13dd37e6e0cea04adea6", family="EX", save="lazarus_srm",
