@@ -1247,6 +1247,7 @@ module PokeDaisyCompanion
       h = k == 1.0 ? bh : ((bh * k) / 32).round * 32
       w = wide ? ((h * wide[0] / wide[1].to_f) / 8).round * 8 : (k == 1.0 ? bw : ((bw * k) / 32).round * 32)
       w = (k == 1.0 ? bw : ((bw * k) / 32).round * 32) if w < bw * k
+      cam = camera_before
       Graphics.resize_screen(w, h)
       nominal_size(w, h)
       @fsResizes = (@fsResizes || 0) + 1
@@ -1259,9 +1260,42 @@ module PokeDaisyCompanion
         renew_map_renderer
         $scene.createSpritesets
       end
-      $game_player.center($game_player.x, $game_player.y) if $game_player && $game_player.respond_to?(:center)
+      camera_after(cam, w, h)
       @zoomShown = k
       @wideShown = wide
+    end
+
+    # Where the camera was before a resize, and whether the game had it on the player. A scene can move it off the
+    # player (Scroll Map); the resize then keeps the same middle of the picture rather than going back to the player.
+    # Going back cut the scene short: a game that updates only the events near the picture (Realidea) left the one the
+    # scene waited on out of reach, half a step into its walk, and the scene never ended.
+    def camera_before
+      return nil unless $game_map && $game_player && $game_player.respond_to?(:center) &&
+                        $game_map.respond_to?(:display_x=) && $game_map.respond_to?(:display_y=)
+      dx = $game_map.display_x
+      dy = $game_map.display_y
+      $game_player.center($game_player.x, $game_player.y)
+      # Within a tile (128) of where the game puts it for the player: on the player, mid step included.
+      on = ($game_map.display_x - dx).abs <= 128 && ($game_map.display_y - dy).abs <= 128
+      $game_map.display_x = dx
+      $game_map.display_y = dy
+      [dx, dy, Graphics.width, Graphics.height, on]
+    rescue Exception => e
+      note(:camera, e)
+      nil
+    end
+
+    def camera_after(cam, w, h)
+      if cam.nil? || cam[4]
+        $game_player.center($game_player.x, $game_player.y) if $game_player && $game_player.respond_to?(:center)
+        return
+      end
+      dx, dy, ow, oh = cam
+      gm = defined?(::Game_Map) ? ::Game_Map : nil
+      $game_map.display_x = dx + ((ow - w) / 2) * subpixels(gm, :X_SUBPIXELS, :REAL_RES_X, :TILE_WIDTH)
+      $game_map.display_y = dy + ((oh - h) / 2) * subpixels(gm, :Y_SUBPIXELS, :REAL_RES_Y, :TILE_HEIGHT)
+    rescue Exception => e
+      note(:camera, e)
     end
 
     # Older Essentials (Sprite_Resizer) answers Graphics.width and height from its own @@width / @@height, which only
