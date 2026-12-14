@@ -346,8 +346,8 @@ object WhatsNew {
             Section(
                 NEW,
                 listOf(
-                    "Diamond and Pearl get a GUIDE on Windows, Linux and Android: wild creatures by time of day, items, gym leaders' and the League's teams, WHERE IS and STUCK?.",
-                    "On Android, Blaze Black 2 / Volt White 2 Redux, Moon Black 2 and HeartFelt Gold get the GUIDE read from your cart, as on Windows.",
+                    "Diamond and Pearl GUIDE: on Windows, Linux and Android, wild creatures by time of day, items, gym leaders' and the League's teams, WHERE IS and STUCK?.",
+                    "Android GUIDE for more hacks: Blaze Black 2 / Volt White 2 Redux, Moon Black 2 and HeartFelt Gold read it from your cart, as on Windows.",
                 ),
             ),
         ),
