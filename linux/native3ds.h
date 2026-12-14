@@ -15,6 +15,9 @@
 /* The 3DS games NATIVE 3DS plays (Zakuro's compatibility list has them in game): X, Y, Omega Ruby, Alpha Sapphire,
  * Sun, Moon, Ultra Sun, Ultra Moon. Their hacks keep the title id. */
 bool native3ds_title(unsigned long long id);
+/* The ones that play inside the window (the bridge, native3ds_bridge.h, and the 3DS layouts and companion), added one
+ * at a time as each is checked: X so far. The others keep Zakuro's own window. */
+bool native3ds_inside_title(unsigned long long id);
 /* ROM is a 3DS dump of one of them (its title id in *ID when ID isn't NULL). */
 bool native3ds_game(const char *rom, unsigned long long *id);
 

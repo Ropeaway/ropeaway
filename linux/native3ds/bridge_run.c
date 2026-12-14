@@ -131,11 +131,11 @@ int main(int argc, char **argv) {
     return check(argv[2]);
   if (argc < 7) {
     fprintf(stderr, "usage: %s --check BRIDGE\n       %s BRIDGE ROM LIBRARY DATA FRAMES OUT [--keys SCRIPT] [--every N] "
-                    "[--cpu] [--scale N]\n",
+                    "[--cpu] [--scale N] [--state-in FILE] [--state-out FILE]\n",
             argv[0], argv[0]);
     return 2;
   }
-  const char *script = NULL;
+  const char *script = NULL, *stateIn = NULL, *stateOut = NULL;
   int every = 0, scale = 1;
   uint32_t flags = NATIVE3DS_GPU;
   for (int i = 7; i < argc; i++) {
@@ -145,6 +145,10 @@ int main(int argc, char **argv) {
       every = atoi(argv[++i]);
     else if (!strcmp(argv[i], "--scale") && i + 1 < argc)
       scale = atoi(argv[++i]);
+    else if (!strcmp(argv[i], "--state-in") && i + 1 < argc) // a state to start from (a long walk once, not each run)
+      stateIn = argv[++i];
+    else if (!strcmp(argv[i], "--state-out") && i + 1 < argc) // the state at the end
+      stateOut = argv[++i];
     else if (!strcmp(argv[i], "--cpu"))
       flags &= ~NATIVE3DS_GPU;
   }
@@ -164,6 +168,20 @@ int main(int argc, char **argv) {
   }
   printf("started %016llX in %.0f ms, the 3D on the %s\n", (unsigned long long)b.title(c), now_ms() - t0,
          b.gpu(c) ? "GPU" : "CPU");
+  if (stateIn) {
+    FILE *f = fopen(stateIn, "rb");
+    long n = -1;
+    unsigned char *buf = NULL;
+    if (f && !fseek(f, 0, SEEK_END) && (n = ftell(f)) > 0 && !fseek(f, 0, SEEK_SET) && (buf = malloc((size_t)n)) &&
+        fread(buf, 1, (size_t)n, f) == (size_t)n && b.load_state(c, buf, (size_t)n))
+      printf("state loaded: %s\n", stateIn);
+    else {
+      fprintf(stderr, "state not loaded (%s): %s\n", stateIn, b.error(c));
+      return 1;
+    }
+    free(buf);
+    fclose(f);
+  }
   int frames = atoi(argv[5]), ran = 0, outcome = NATIVE3DS_FRAME;
   double start = now_ms(), slowest = 0;
   unsigned long long sound = 0;
@@ -197,6 +215,15 @@ int main(int argc, char **argv) {
     for (size_t k = 0; k < sizeof probe; k++)
       nonzero += probe[k] != 0;
     printf("memory at %08X: %u bytes read, %u not zero\n", (unsigned)at[i], (unsigned)n, (unsigned)nonzero);
+  }
+  if (stateOut) {
+    size_t n = 0;
+    const uint8_t *bytes = b.save_state(c, &n);
+    FILE *f = bytes ? fopen(stateOut, "wb") : NULL;
+    bool saved = f && fwrite(bytes, 1, n, f) == n;
+    if (f)
+      saved = !fclose(f) && saved;
+    printf("state %s: %s (%zu bytes) %s\n", saved ? "saved" : "NOT saved", stateOut, n, bytes ? "" : b.error(c));
   }
   bool ok = shots(&b, c, argv[6], -1);
   printf("screens %s: %s-top.png, %s-bottom.png\n", ok ? "written" : "NOT written", argv[6], argv[6]);

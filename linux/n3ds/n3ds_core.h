@@ -10,6 +10,8 @@
 #include <string>
 #include <vector>
 
+struct native3ds_bridge;  // ../native3ds_bridge.h (NATIVE 3DS)
+
 namespace n3ds {
 
 // The 3DS buttons as Azahar's Settings::NativeButton bits.
@@ -68,6 +70,17 @@ inline std::string utf8(const std::filesystem::path& p) {
 }
 
 std::unique_ptr<Core> create_core(const Options& options);
+
+// PLAYER: NATIVE 3DS inside the window (n3ds_native.cpp): the game 3dsrecomp built, on Zakuro's console through the
+// bridge (../native3ds_bridge.h), loaded by the caller. LIBRARY is the built game, DATA Zakuro's folder (the game's
+// save is DATA/user/savedata/<title id>/main), LOG Zakuro's log.
+struct NativeOptions {
+  const ::native3ds_bridge* bridge = nullptr;
+  std::string library, data, log;
+  bool gpu = true;     // the 3D on the GPU through Vulkan (software where it can't)
+  int resolution = 1;  // on the GPU only
+};
+std::unique_ptr<Core> create_native_core(const NativeOptions& options);
 
 // "<status>": Azahar's loader's verdict on a file without booting it (0 = it reads, 8 = encrypted, ...), -1 when no
 // loader knows the file at all.

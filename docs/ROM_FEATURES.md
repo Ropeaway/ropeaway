@@ -907,3 +907,14 @@ Violet) or their engine's retail names (Kaizo, Seaglass, Too Many Types 2, Recha
 other-language retail carts use their own language's names. `make -C 3ds test-roms` checks every ROM names at least 20 sections.
 
 Hacks that are not in the table have no DEX, CARD or GUIDE yet. The MAP tab draws the FireRed 1.0 hacks' own region maps from their ROM, as the app's RomRegionMap (Unbound, Odyssey, Gaia, Amethyst, Radical Red, GS Chronicles, Sword and Shield, Orange Islands, Ash Gray, Ghost Grey; `make -C 3ds test-roms` checks them against the app's pins), and elsewhere a region map where the ROM's art is found by fingerprint (Rocket Edition, Recharged Yellow, Ultra Violet, Kaizo, Emerald Legacy, Quetzal, Emerald Rogue, Too Many Types 2); else it says "NO MAP".
+
+## Desktop: 3DS games on `PLAYER: NATIVE 3DS`
+
+The 3DS games the desktop can build into native code (`linux/native3ds.c`) and where each one plays. Inside the window
+means the bridge (`linux/native3ds/bridge`) runs it in the 3DS loop, with its layouts, strip, wings, hotkeys and
+states; the others open in Zakuro's own window. `native3ds_inside_title` decides; a game moves over once checked.
+
+| Game | Native code | Inside the window |
+| ---- | :---------: | :---------------: |
+| X | ✅ | ✅ |
+| Y, Omega Ruby, Alpha Sapphire, Sun, Moon, Ultra Sun, Ultra Moon | ✅ | — (Zakuro's window) |

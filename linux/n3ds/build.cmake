@@ -85,7 +85,7 @@ if(TARGET pd_ds_backend)
 else()
   set(pd_n3ds_companion n3ds/n3ds_companion_none.cpp)
 endif()
-add_library(pd_n3ds_backend STATIC n3ds/n3ds_core.cpp n3ds/n3ds_frontend.cpp n3ds/n3ds_cart.cpp n3ds/gen6.cpp ${pd_n3ds_companion})
+add_library(pd_n3ds_backend STATIC n3ds/n3ds_core.cpp n3ds/n3ds_native.cpp n3ds/n3ds_frontend.cpp n3ds/n3ds_cart.cpp n3ds/gen6.cpp ${pd_n3ds_companion})
 set_target_properties(pd_n3ds_backend PROPERTIES CXX_STANDARD 20 CXX_STANDARD_REQUIRED ON)
 target_include_directories(pd_n3ds_backend PRIVATE "${AZAHAR_DIR}/src" n3ds ../3ds/core ../3ds/desktop dsperate)
 target_link_libraries(pd_n3ds_backend PRIVATE citra_core citra_common audio_core video_core glad

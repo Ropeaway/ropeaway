@@ -566,6 +566,10 @@ Every change, one line each (a pull request that changes what the fork adds upda
   native code instead of on Azahar: built once from your dump by [3dsrecomp](https://github.com/fearkov/3dsrecomp)
   and run by [Zakuro](https://github.com/fearkov/zakuro) (both MIT, built with `POCKET_ZAKURO`), with the save handed
   over and back like FullDex's.
+- **`NATIVE 3DS` inside the window** (Windows): X on `NATIVE 3DS` now plays in Ropeaway's own window, through a small
+  library of Zakuro's console (`ropeaway_native3ds`), with every `3DS LAYOUT`, `FULL SCREEN`, the `ONE SCREEN` battle
+  strip, hotkeys, pause menu, fast forward and states as on Azahar; the other games keep Zakuro's window, which is
+  also the fallback when the library can't load.
 - **`SETUP DOCTOR` on both apps** (`SETTINGS` > `APP`): one page that checks game folders and file access, where saves
   go, free space, controllers, graphics, games the companion doesn't know yet, box art and updates, with a status dot
   on each row and group, a fix where the app can make one, and `Copy report for Discord` (file names, folders and

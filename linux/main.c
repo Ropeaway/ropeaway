@@ -111,6 +111,7 @@
 #include "save_slots.h"
 #include "fulldex.h"
 #include "native3ds.h"
+#include "native3ds_bridge.h"
 #include "save_import.h"
 #include "pd_card.h"
 #include "collection.h"
@@ -7342,24 +7343,54 @@ static bool native3ds_choose(const char *path, bool on) {
   library_stamps_free(&s);
   return ok && (!on || !fulldex_chosen(path) || fulldex_choose(path, false)); // one player at a time
 }
-/* Zakuro and 3dsrecomp beside the program: false when this build has none. */
-static bool native3ds_find(char *zakuro, size_t zakuroSize, char *recomp, size_t recompSize) {
-  char dir[1100] = ".";
+/* The folder NATIVE 3DS's pieces are in: the program's own. */
+static void native3ds_dir(char *dir, size_t size) {
+  snprintf(dir, size, ".");
   const char *env = getenv("POCKET_NATIVE3DS_DIR"); // tests
   if (env && *env)
-    snprintf(dir, sizeof dir, "%s", env);
+    snprintf(dir, size, "%s", env);
   else {
     char *base = SDL_GetBasePath();
     if (base) {
-      snprintf(dir, sizeof dir, "%s", base);
+      snprintf(dir, size, "%s", base);
       SDL_free(base);
       size_t n = strlen(dir);
       if (n && (dir[n - 1] == '/' || dir[n - 1] == '\\'))
         dir[n - 1] = 0;
     }
   }
+}
+/* Zakuro and 3dsrecomp beside the program: false when this build has none. */
+static bool native3ds_find(char *zakuro, size_t zakuroSize, char *recomp, size_t recompSize) {
+  char dir[1100];
+  native3ds_dir(dir, sizeof dir);
   return native3ds_programs(dir, zakuro, zakuroSize, recomp, recompSize);
 }
+#ifdef POCKET_N3DS
+/* NATIVE 3DS inside the window: the bridge beside the program (native3ds_bridge.h), loaded once and kept (its threads
+ * live as long as the program). NULL when there's none, or one of another API: the game then plays in Zakuro's own
+ * window. The 3DS loop (n3ds_frontend.cpp) runs the game on it when pd_n3ds_native_bridge is set. */
+extern const struct native3ds_bridge *pd_n3ds_native_bridge;
+extern char pd_n3ds_native_library[1100], pd_n3ds_native_data[1100], pd_n3ds_native_log[1100];
+static const struct native3ds_bridge *native3ds_bridge_here(void) {
+  static struct native3ds_bridge bridge;
+  static bool tried;
+  if (!tried) {
+    tried = true;
+    char dir[1100], path[1300], why[400];
+    native3ds_dir(dir, sizeof dir);
+    native3ds_bridge_path(dir, path, sizeof path);
+    if (getenv("POCKET_NATIVE3DS_WINDOW")) // its own window, as before the bridge (a check of that path)
+      snprintf(why, sizeof why, "POCKET_NATIVE3DS_WINDOW is set");
+    else if (native3ds_bridge_load(&bridge, path, why, sizeof why))
+      fprintf(stderr, "[native3ds] bridge %s\n", path);
+    if (!bridge.lib)
+      fprintf(stderr, "[native3ds] no bridge (%s): the game plays in Zakuro's window\n", why);
+  }
+  return bridge.lib ? &bridge : NULL;
+}
+static void n3ds_play_here(const char *path, int maxFrames, const char *shot);
+#endif
 /* The one-time build: 3dsrecomp's progress on screen, B to cancel. True with the library in place. */
 static bool native3ds_build(const char *recomp, const char *path, const char *name, unsigned long long id) {
   char work[1100], lib[1100], built[1200], dir[1100], logPath[1100];
@@ -7541,14 +7572,64 @@ static bool native3ds_compiler(void) {
   return native3ds_use_zig(dir);
 #endif
 }
-/* Plays PATH natively: false (with a notice) when it couldn't start. */
-static bool native3ds_play(const char *path) {
+/* Zakuro in its own window (no bridge): this window hidden until it ends, its output in LOGPATH. False when it didn't
+ * start; *CODE its exit code. */
+static bool native3ds_window(const char *zakuro, const char *path, const char *libDir, const char *data,
+                             const char *logPath, int *code) {
+  FILE *log = fopen(logPath, "wb");
+  const char *argv[10];
+  int n = 0;
+  argv[n++] = zakuro;
+  argv[n++] = path;
+  argv[n++] = "--recompiled";
+  argv[n++] = libDir;
+  argv[n++] = "--data";
+  argv[n++] = data;
+  if (fullscreenOn)
+    argv[n++] = "--fullscreen";
+  argv[n] = NULL;
+  if (audio)
+    SDL_PauseAudioDevice(audio, 1);
+  SDL_HideWindow(window);
+  struct native3ds_proc *p = native3ds_start(argv, NULL, true);
+  if (p) {
+    char line[600];
+    for (;;) {
+      int st = native3ds_poll(p, line, sizeof line, code);
+      if (st == NATIVE3DS_EXITED)
+        break;
+      if (st == NATIVE3DS_LINE) {
+        if (log)
+          fprintf(log, "%s\n", line);
+        continue;
+      }
+      SDL_PumpEvents(); // the hidden window keeps answering the system while the game plays
+      SDL_Delay(50);
+    }
+    native3ds_free(p);
+  }
+  if (log)
+    fclose(log);
+  SDL_ShowWindow(window);
+  SDL_RaiseWindow(window);
+  SDL_FlushEvents(SDL_FIRSTEVENT, SDL_LASTEVENT);
+  if (audio)
+    SDL_PauseAudioDevice(audio, 0);
+  held = pressed = 0;
+  return p != NULL;
+}
+/* Plays PATH natively, inside the window through the bridge, else in Zakuro's own: false (with a notice when someone's
+ * playing) when it couldn't start. MAXFRAMES / SHOT: a headless run, which only plays inside the window and never
+ * builds unless POCKET_NATIVE3DS_BUILD is set. */
+static bool native3ds_play(const char *path, int maxFrames, const char *shot) {
+  (void)shot; // inside the window only (POCKET_N3DS)
   char zakuro[1200], recomp[1200], lib[1100], libDir[1100], data[1100], name[200];
   unsigned long long id;
   if (!native3ds_game(path, &id))
     return false;
   if (!native3ds_find(zakuro, sizeof zakuro, recomp, sizeof recomp)) {
-    notice("This " PRODUCT_NAME " has no NATIVE 3DS (zakuro and 3dsrecomp beside it)");
+    if (!maxFrames)
+      notice("This " PRODUCT_NAME " has no NATIVE 3DS (zakuro and 3dsrecomp beside it)");
     return false;
   }
   int dump = fulldex_dump_check(path);
@@ -7566,6 +7647,8 @@ static bool native3ds_play(const char *path) {
     *dot = 0;
   native3ds_library(root, id, lib, sizeof lib);
   if (!pocket_exists(lib)) {
+    if (maxFrames && !getenv("POCKET_NATIVE3DS_BUILD"))
+      return false;
     char ask[260];
     snprintf(ask, sizeof ask, "BUILD %.150s FOR NATIVE 3DS?", name);
     const char *rows[2] = {"BUILD NOW\tONCE, 10 TO 20 MINUTES, ABOUT 1.5 GB FREE", "NOT NOW"};
@@ -7596,52 +7679,35 @@ static bool native3ds_play(const char *path) {
   }
   char logPath[1100];
   snprintf(logPath, sizeof logPath, "%s/native3ds/zakuro.log", root);
-  FILE *log = fopen(logPath, "wb");
-  const char *argv[10];
-  int n = 0;
-  argv[n++] = zakuro;
-  argv[n++] = path;
-  argv[n++] = "--recompiled";
-  argv[n++] = libDir;
-  argv[n++] = "--data";
-  argv[n++] = data;
-  if (fullscreenOn)
-    argv[n++] = "--fullscreen";
-  argv[n] = NULL;
-  if (audio)
-    SDL_PauseAudioDevice(audio, 1);
-  SDL_HideWindow(window);
-  fprintf(stderr, "[native3ds] %s %s (save %s <- %s, in %d)\n", zakuro, path, h.theirs, h.ours, in);
-  struct native3ds_proc *p = native3ds_start(argv, NULL, true);
   int code = -1;
-  if (p) {
-    char line[600];
-    for (;;) {
-      int st = native3ds_poll(p, line, sizeof line, &code);
-      if (st == NATIVE3DS_EXITED)
-        break;
-      if (st == NATIVE3DS_LINE) {
-        if (log)
-          fprintf(log, "%s\n", line);
-        continue;
-      }
-      SDL_PumpEvents(); // the hidden window keeps answering the system while the game plays
-      SDL_Delay(50);
-    }
-    native3ds_free(p);
+  bool started = false, inside = false;
+#ifdef POCKET_N3DS
+  const struct native3ds_bridge *bridge = native3ds_inside_title(id) ? native3ds_bridge_here() : NULL;
+  inside = bridge != NULL;
+  if (inside) { // inside the window: the 3DS loop, its layouts and companion, on the bridge
+    pd_n3ds_native_bridge = bridge;
+    snprintf(pd_n3ds_native_library, sizeof pd_n3ds_native_library, "%s", lib);
+    snprintf(pd_n3ds_native_data, sizeof pd_n3ds_native_data, "%s", data);
+    snprintf(pd_n3ds_native_log, sizeof pd_n3ds_native_log, "%s", logPath);
+    fprintf(stderr, "[native3ds] inside the window: %s (save %s <- %s, in %d)\n", path, h.theirs, h.ours, in);
+    n3ds_play_here(path, maxFrames, shot);
+    pd_n3ds_native_bridge = NULL;
+    started = !appError;
+    code = appError ? -1 : 0;
   }
-  if (log)
-    fclose(log);
-  SDL_ShowWindow(window);
-  SDL_RaiseWindow(window);
-  SDL_FlushEvents(SDL_FIRSTEVENT, SDL_LASTEVENT);
-  if (audio)
-    SDL_PauseAudioDevice(audio, 0);
-  held = pressed = 0;
+#endif
+  if (!inside) {
+    if (maxFrames) { // headless: no window of Zakuro's
+      native3ds_save_out(&h);
+      return false;
+    }
+    fprintf(stderr, "[native3ds] %s %s (save %s <- %s, in %d)\n", zakuro, path, h.theirs, h.ours, in);
+    started = native3ds_window(zakuro, path, libDir, data, logPath, &code);
+  }
   int out = native3ds_save_out(&h);
   fprintf(stderr, "[native3ds] ended %d, save out %d\n", code, out);
-  if (!p)
-    notice("Couldn't start Zakuro");
+  if (!started)
+    notice("The game didn't start. Zakuro's log: DATA/native3ds/zakuro.log");
   else if (out == NATIVE3DS_OUT_COPIED)
     notice("Back from NATIVE 3DS: its save is now this game's save (the old one is in DATA/native3ds/backups)");
   else if (out == NATIVE3DS_OUT_BOTH_CHANGED)
@@ -7652,8 +7718,46 @@ static bool native3ds_play(const char *path) {
     notice("Couldn't copy the save back. Your save wasn't changed");
   else if (code != 0)
     notice("The game stopped with an error. Zakuro's log: DATA/native3ds/zakuro.log");
-  return p != NULL;
+  return started;
 }
+#ifdef POCKET_N3DS
+/* A 3DS game in the 3DS loop (n3ds_frontend.cpp): on Azahar, or on the bridge when native3ds_play set it. */
+static void n3ds_play_here(const char *path, int maxFrames, const char *shot) {
+  // Azahar sends its own sound out (cubeb), as NATIVE 3DS does (n3ds_native.cpp): the host's device is closed
+  // meanwhile and opened again after.
+  if (audio) { SDL_CloseAudioDevice(audio); audio = 0; }
+  pd_n3ds_device_event = controller_device_event;
+  pd_n3ds_host_event = ds_host_event; // HOTKEYS as a DS game has them (L2 / R2 / L3 / R3 and the extra buttons)
+  pd_n3ds_host_actions = n3ds_host_actions;
+  pd_n3ds_xbox_layout = buttonLayout == PD_LAYOUT_XBOX;
+  pd_n3ds_present = timed_present;
+  pd_n3ds_point = pd_host_point;
+  rewindHeld = rewindKey = ffHoldHeld = slowHoldHeld = quickHoldHeld = false;
+  {
+    char cfg[1100];
+    struct pd_settings st;
+    snprintf(cfg, sizeof cfg, "%s/settings.ini", root);
+    pd_settings_load(&st, cfg);
+    dockedSetting = st.docked; // DOCKED: 3DS LAYOUT's own pick on a TV
+    uiSizeDocked = st.uiSizeDocked;
+    tvSafe = st.tvSafe;
+    pd_n3ds_docked = docked_hook;
+    pd_n3ds_wing_room = st.wingRoom; // WING ROOM: TOUCH IN WING's top screen size
+    powerSetting = st.powerProfile;
+    memcpy(powerValues, st.power, sizeof powerValues);
+    pd_n3ds_ff_speed = power_ff_percent(power_now(), st.ffSpeed); // FF SPEED, under POWER PROFILE's FF LIMIT
+    pd_n3ds_shader = st.shader;    // SHADER, COLORS and PRESET (a game's own LOOK wins)
+    pd_n3ds_colors = st.colors;
+    snprintf(pd_n3ds_preset, sizeof pd_n3ds_preset, "%s", st.shaderPreset);
+  }
+  pd_look_picture = NULL;
+  appError = pd_n3ds_run(path, root, maxFrames, shot, renderer, n3ds_running);
+  library_look_again();
+  audio_open();
+  audioLost = !audio;
+  held = pressed = 0;
+}
+#endif
 static void run_game(const char *path, int maxFrames, const char *shot) {
   bool cameBySwitch = switchedIn;
   switchedIn = false;
@@ -7674,10 +7778,9 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
     pc_play(path);
     return;
   }
-  if (!maxFrames && native3ds_chosen(path)) { // PLAYER: NATIVE 3DS
-    native3ds_play(path);
+  // PLAYER: NATIVE 3DS (a headless run that can't play it natively goes on to Azahar)
+  if (native3ds_chosen(path) && (native3ds_play(path, maxFrames, shot) || !maxFrames))
     return;
-  }
   if (!maxFrames && fulldex_chosen(path)) { // PLAYER: FULLDEX
     fulldex_play(path);
     return;
@@ -7739,38 +7842,7 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
 #endif
 #ifdef POCKET_N3DS
   if (rom_list_n3ds_file(path)) {
-    // Azahar sends its own sound out (cubeb): the host's device is closed meanwhile and opened again after.
-    if (audio) { SDL_CloseAudioDevice(audio); audio = 0; }
-    pd_n3ds_device_event = controller_device_event;
-    pd_n3ds_host_event = ds_host_event; // HOTKEYS as a DS game has them (L2 / R2 / L3 / R3 and the extra buttons)
-    pd_n3ds_host_actions = n3ds_host_actions;
-    pd_n3ds_xbox_layout = buttonLayout == PD_LAYOUT_XBOX;
-    pd_n3ds_present = timed_present;
-    pd_n3ds_point = pd_host_point;
-    rewindHeld = rewindKey = ffHoldHeld = slowHoldHeld = quickHoldHeld = false;
-    {
-      char cfg[1100];
-      struct pd_settings st;
-      snprintf(cfg, sizeof cfg, "%s/settings.ini", root);
-      pd_settings_load(&st, cfg);
-      dockedSetting = st.docked; // DOCKED: 3DS LAYOUT's own pick on a TV
-      uiSizeDocked = st.uiSizeDocked;
-      tvSafe = st.tvSafe;
-      pd_n3ds_docked = docked_hook;
-      pd_n3ds_wing_room = st.wingRoom; // WING ROOM: TOUCH IN WING's top screen size
-      powerSetting = st.powerProfile;
-      memcpy(powerValues, st.power, sizeof powerValues);
-      pd_n3ds_ff_speed = power_ff_percent(power_now(), st.ffSpeed); // FF SPEED, under POWER PROFILE's FF LIMIT
-      pd_n3ds_shader = st.shader;    // SHADER, COLORS and PRESET (a game's own LOOK wins)
-      pd_n3ds_colors = st.colors;
-      snprintf(pd_n3ds_preset, sizeof pd_n3ds_preset, "%s", st.shaderPreset);
-    }
-    pd_look_picture = NULL;
-    appError = pd_n3ds_run(path, root, maxFrames, shot, renderer, n3ds_running);
-    library_look_again();
-    audio_open();
-    audioLost = !audio;
-    held = pressed = 0;
+    n3ds_play_here(path, maxFrames, shot);
     return;
   }
 #endif
@@ -18842,9 +18914,13 @@ static void fulldex_player_menu(const char *path, const char *name) {
       char lib[1100];
       native3ds_game(path, &id);
       native3ds_library(root, id, lib, sizeof lib);
-      snprintf(nativeRow, sizeof nativeRow, "%sNATIVE 3DS\t%s", onNative ? "> " : "",
+      // X plays inside this window (the bridge), the others in Zakuro's own
+      bool inside = native3ds_inside_title(id);
+      snprintf(nativeRow, sizeof nativeRow, "%s%sNATIVE 3DS\t%s",
+               inside && menu_new(PD_NEW_NATIVE3DS_WINDOW) ? PD_MENU_NEW : "", onNative ? "> " : "",
                !nativeHere            ? "NOT IN THIS BUILD"
-               : pocket_exists(lib) ? "BUILT: NATIVE CODE, ITS OWN WINDOW"
+               : pocket_exists(lib) ? (inside ? "BUILT: NATIVE CODE, IN THIS WINDOW" : "BUILT: NATIVE CODE, ITS OWN WINDOW")
+               : inside             ? "BUILT ONCE (10 TO 20 MIN), IN THIS WINDOW"
                                     : "BUILT ONCE (10 TO 20 MIN), ITS OWN WINDOW");
       if (onNative)
         selected = n;
@@ -18975,7 +19051,10 @@ static int library_options(struct library *l, int g, bool *reload, bool *finding
   }
   char playerRow[96];
   if (fulldex_kind(l->games.paths[g]) != FULLDEX_NONE || native3ds_game(l->games.paths[g], NULL)) { // PLAYER
-    snprintf(playerRow, sizeof playerRow, "%sPLAYER\t%s", menu_new(PD_NEW_FULLDEX) ? PD_MENU_NEW : "",
+    unsigned long long nativeId = 0; // NATIVE 3DS inside the window is new for the games it plays there
+    bool playerNew = menu_new(PD_NEW_FULLDEX) || (native3ds_game(l->games.paths[g], &nativeId) &&
+                                                  native3ds_inside_title(nativeId) && menu_new(PD_NEW_NATIVE3DS_WINDOW));
+    snprintf(playerRow, sizeof playerRow, "%sPLAYER\t%s", playerNew ? PD_MENU_NEW : "",
              native3ds_chosen(l->games.paths[g])  ? "NATIVE 3DS"
              : fulldex_chosen(l->games.paths[g]) ? "FULLDEX"
                                                  : PRODUCT_NAME_CAPS);
