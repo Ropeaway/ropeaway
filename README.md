@@ -802,6 +802,9 @@ Every change, one line each (a pull request that changes what the fork adds upda
   four targets in a 2 x 2 grid, the yes/no bars and a move's details, each cut out along its own outline.
 - **Low PP warning** on the desktop host: a move's PP turns orange at a quarter left (2 where the full PP isn't known)
   and red at 0, in the summary, the party's move list and the battle's moves.
+- **Team check** on the desktop host: GUIDE > NEXT BOSS has a TEAM CHECK section under the next boss's team: LEAD
+  WITH, and for each of the boss's creatures the party member that hits it hardest (BEST), the one it hits hardest
+  (RISK) and NO ANSWER in orange when nothing hits it super effectively, by type chart and moves only.
 - **Level cap** on the desktop host: SETTINGS > GAMEPLAY > LEVEL CAP takes the next unbeaten leader's top level as the
   cap, named under GUIDE > NEXT BOSS, and party levels past it show orange.
 - **Save state slots** on the desktop host (GBA and Game Boy): ten per game in the companion's STATES tab, each with a

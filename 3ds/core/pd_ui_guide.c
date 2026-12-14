@@ -10,11 +10,13 @@
 #include <strings.h>
 
 #include "pd_dex.h"
+#include "pd_new.h"
 #include "pd_tr.h"
 #include "pd_gb_world.h"
 #include "pd_guide.h"
 #include "pd_randomized.h"
 #include "pd_tables.h"
+#include "pd_team_check.h"
 #include "pd_ui_internal.h"
 #include "pd_wild_pin.h"
 
@@ -39,11 +41,13 @@ struct view_entry {
     // greyed while pinBlocked.
     int pinSpecies, pinMethod;
     bool pinned, pinBlocked;
+    bool warn; // TEAM CHECK's NO ANSWER: the detail in the low PP orange
 };
 
 struct view_section {
     char heading[56], note[160];
     int first, count;
+    bool isNew; // a NEW tag after the heading (TEAM CHECK while PD_NEW_TEAM_CHECK is new)
 };
 
 enum page_kind { PAGE_HERE, PAGE_BOSS, PAGE_STATIC, PAGE_WHERE };
@@ -68,6 +72,7 @@ static struct view_section* add_section(const char* heading, const char* note) {
     snprintf(v->note, sizeof(v->note), "%s", note ? note : "");
     v->first = entryCount;
     v->count = 0;
+    v->isNew = false;
     return v;
 }
 
@@ -435,6 +440,83 @@ static void team_entries(const struct pd_game* g, const struct pd_team_mon* team
     }
 }
 
+// A party member's name for TEAM CHECK: the nickname the player gave, else the species.
+static const char* member_name(const struct pd_game* g, const struct pd_mon* m, char* buf, size_t len) {
+    if (m->nickname[0]) {
+        snprintf(buf, len, "%s", m->nickname);
+        return buf;
+    }
+    return pd_species_name(g, m->species, buf, len);
+}
+
+// "2X", "4X", "1.5X", "0.5X": a multiplier in percent as the chart says it.
+static void times(char* buf, size_t len, int pct) {
+    unsigned whole = (unsigned) (pct < 0 ? 0 : pct) / 100 % 1000, part = (unsigned) (pct < 0 ? 0 : pct) % 100;
+    if (!part) snprintf(buf, len, "%uX", whole);
+    else if (part % 10 == 0) snprintf(buf, len, "%u.%uX", whole, part / 10);
+    else snprintf(buf, len, "%u.%02uX", whole, part);
+}
+
+// TEAM CHECK under the next boss's team: LEAD WITH, then one row per boss POKéMON with the BEST of the party against
+// it (the hint) and the RISK it brings (the answer, with the moves). The boss's species stay behind the tap like the
+// team's own rows; the names shown are the player's.
+static void team_check_section(const struct pd_game* g, const struct pd_snapshot* s, const struct pd_team_mon* team,
+                               int n) {
+    if (!s->partyCount || n <= 0) return;
+    struct pd_tc_lookup l;
+    pd_tc_lookup_game(&l, g);
+    struct pd_tc_result r;
+    if (!pd_team_check(&l, s->party, s->partyCount, team, n, &r)) return;
+    struct view_section* sec =
+        add_section("TEAM CHECK", "Your party against this team, by type and moves only: no stats, abilities or items.");
+    if (sec) sec->isNew = true;
+    char name[40], move[32], x[16], foe[40];
+    struct view_entry* e;
+    if (r.lead >= 0 && (e = add_entry())) {
+        const struct pd_mon* m = &s->party[r.lead];
+        snprintf(e->title, sizeof(e->title), pd_tr("LEAD WITH %s"), member_name(g, m, name, sizeof name));
+        snprintf(e->detail, sizeof(e->detail), "LV%d", m->level);
+        snprintf(e->answerBuf, sizeof(e->answerBuf), pd_tr("Hits %d of %d hard"), r.leadHits, n);
+        e->answer = e->answerBuf;
+    }
+    for (int f = 0; f < r.count; f++) {
+        const struct pd_tc_row* row = &r.row[f];
+        if (!row->known || !(e = add_entry())) continue;
+        snprintf(e->title, sizeof(e->title), pd_tr("VS POKéMON %d"), f + 1);
+        if (row->noAnswer) {
+            snprintf(e->detail, sizeof(e->detail), "%s", pd_tr("NO ANSWER"));
+            e->warn = true;
+        } else {
+            snprintf(e->detail, sizeof(e->detail), "LV%d", team[f].level);
+        }
+        if (row->best >= 0) {
+            times(x, sizeof x, row->bestPct);
+            snprintf(e->hintBuf, sizeof(e->hintBuf), pd_tr("BEST: %s (%s)"),
+                     member_name(g, &s->party[row->best], name, sizeof name), x);
+        } else {
+            snprintf(e->hintBuf, sizeof(e->hintBuf), "%s", pd_tr("BEST: nobody can hurt it"));
+        }
+        e->hint = e->hintBuf;
+        bool hidden = pd_spoil_unseen(g, s, team[f].species);
+        int len = snprintf(e->answerBuf, sizeof(e->answerBuf), "%s.", hidden ? "???" :
+                           pd_species_name(g, team[f].species, foe, sizeof foe));
+        char use[64] = "", risk[112];
+        if (row->best >= 0) snprintf(use, sizeof use, pd_tr("USE %s."), pd_move_name(g, row->bestMove, move, sizeof move));
+        if (row->risk >= 0) {
+            char riskMove[32];
+            times(x, sizeof x, row->riskPct);
+            snprintf(risk, sizeof risk, pd_tr("RISK: %s (%s from %s)."),
+                     member_name(g, &s->party[row->risk], name, sizeof name), x,
+                     pd_move_name(g, row->riskMove, riskMove, sizeof riskMove));
+        } else {
+            snprintf(risk, sizeof risk, "%s", pd_tr("RISK: none past 1X."));
+        }
+        if (len > 0 && len < (int) sizeof(e->answerBuf))
+            snprintf(e->answerBuf + len, sizeof(e->answerBuf) - (size_t) len, "%s%s %s", *use ? " " : "", use, risk);
+        e->answer = e->answerBuf;
+    }
+}
+
 // A whole team under its heading (NEXT: on the first), the note saying where, how many and how strong.
 static void team_section(const struct pd_game* g, const char* title, const char* where, bool first, int best,
                          const struct pd_team_mon* team, int n) {
@@ -484,6 +566,7 @@ static void build_world_bosses(const struct pd_game* g, const struct pd_snapshot
             }
             else snprintf(where, sizeof(where), "%s", boss->where);
             team_section(g, boss->title, where, !shown, best, team, n);
+            if (!shown) team_check_section(g, s, team, n);
             shown++;
         }
     }
@@ -692,6 +775,7 @@ static void build_bosses(const struct pd_game* g, const struct pd_snapshot* s, c
         }
         add_section(heading, note);
         team_entries(g, team, n);
+        if (!shown && !vi) team_check_section(g, s, team, n);
         }
         shown++;
     }
@@ -773,6 +857,7 @@ static void draw_list(struct pd_ui* ui, struct pd_canvas* c, int x, int y, int w
     for (int si = 0; si < sectionCount; si++) {
         const struct view_section* sec = &sections[si];
         pd_text_fit(c, x + 6, pd_text_y(cy, ROW), w - 12, pd_tr(sec->heading), PD_VALUE, PD_VALUE_SHADOW);
+        if (sec->isNew && (ui->newTags >> PD_NEW_TEAM_CHECK & 1)) ui_new_badge(c, x + 6, cy + (ROW - ROW_H) / 2, sec->heading);
         cy += ROW;
         if (*sec->note) {
             cy += LINE * pd_text_wrap(c, x + 6, cy, w - 12, LINE, 3, pd_tr(sec->note), PD_MUTED, PD_MUTED_SHADOW);
@@ -799,7 +884,8 @@ static void draw_list(struct pd_ui* ui, struct pd_canvas* c, int x, int y, int w
                     right = pinX - 6;
                 }
                 if (*e->detail) {
-                    pd_text_right(c, right, ty, e->detail, PD_LABEL, PD_LABEL_SHADOW);
+                    pd_text_right(c, right, ty, e->detail, e->warn ? pd_pp_color(1, PD_LABEL) : PD_LABEL,
+                                  PD_LABEL_SHADOW);
                     right -= pd_text_width(e->detail) + 8;
                 }
                 pd_text_fit(c, x + 20, ty, right - x - 20, e->title, PD_LABEL, PD_LABEL_SHADOW);
