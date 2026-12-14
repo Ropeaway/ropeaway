@@ -39,6 +39,8 @@ Ropeaway's Android app began from PokeDaisy before 1.7. These come from PokeDais
 - SPOILERS (`Spoilers.kt`: what counts as seen, the hidden Pokédex page and the GUIDE's hidden entries).
 - Sacred Gold / Storm Silver on Android (`SacredGold.kt`, `NdsArt.readSacredGold`), from PokeDaisy 1.7.1's.
 - HeartFelt Gold on Android (`HeartfeltGold.kt`, `GEN4_HEARTFELT_GOLD`, `NdsArt.readHeartfelt`), from PokeDaisy 1.7.1's.
+- Diamond / Pearl on Android (`GEN4_DIAMOND_US`, `Gen4TablesDiamond.kt`, their icons in `NdsArt`), from PokeDaisy
+  1.7.1's.
 - Boundless Black 2 on Android (`Gen5Hack.kt`'s build check, `GEN5_BLACK2_BOUNDLESS`), from PokeDaisy 1.7.1's
   BoundlessBlack2.kt.
 - The Redux builds on Android (`Gen5Hack.kt`'s Redux check, `NdsArt.readGen5Hack`), from PokeDaisy 1.7.1's Black2Redux.kt

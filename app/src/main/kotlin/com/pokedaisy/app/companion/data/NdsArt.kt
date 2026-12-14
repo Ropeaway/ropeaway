@@ -19,6 +19,9 @@ object NdsArt {
     /** Item icons (the bag's, 32 x 32), from the cart's item_icon.narc by [itemIconsPlatinum] / [itemIconsHeartGold]. */
     const val PLATINUM_ITEMS = "nds/platinum/items"
     const val HEARTGOLD_ITEMS = "nds/heartgold/items"
+    /** Diamond / Pearl ([isDiamondPearl]): their own icon archive (poke_icon.narc, Platinum's palettes) and item icons. */
+    const val DIAMOND_ICONS = "nds/diamond/pokemon"
+    const val DIAMOND_ITEMS = "nds/diamond/items"
     /** Origin HeartGold ([OriginHeartGold]): its party icons by species / form id (1..1440, [ORIGIN_EGG] the egg's) and
      * item icons by item id, from its own archives ([extractOrigin]). */
     const val ORIGIN_ICONS = "nds/originhg/pokemon"
@@ -159,6 +162,9 @@ object NdsArt {
     private fun isHgss(code: String, rev: Int) =
         code in setOf("IPKE", "IPKD", "IPKF", "IPGE", "IPGD", "IPGF") && rev == 0 || DsPorts.of(code, rev)?.kind.isHgss
 
+    /** English Diamond / Pearl, rev 5 (pret/pokediamond's builds). */
+    private fun isDiamondPearl(code: String, rev: Int) = (code == "ADAE" || code == "APAE") && rev == 5
+
     /** A language port running as [kind] ([NDS_PORTS]). */
     private fun portIs(code: String, rev: Int, vararg kind: GameKind) = DsPorts.of(code, rev)?.kind in kind
 
@@ -176,7 +182,8 @@ object NdsArt {
         val origin = OriginHeartGold.matches { off, len -> f.read(off, len) }
         val renegade = platinum && RenegadePlatinum.matches { off, len -> f.read(off, len) }
         val heartfelt = heartGold && HeartfeltGold.matches { off, len -> if (off + len > f.length()) null else f.read(off, len) }
-        if (!platinum && !heartGold && !black && !black2 && !origin) return false
+        val diamondPearl = isDiamondPearl(code, rev)
+        if (!platinum && !heartGold && !black && !black2 && !origin && !diamondPearl) return false
         val marker = File(dir, when {
             origin -> "nds/originhg-built"
             renegade -> "nds/renegade-built"
@@ -186,6 +193,7 @@ object NdsArt {
             white -> "nds/white-built"
             black -> "nds/black-built"
             platinum -> "nds/platinum-built"
+            diamondPearl -> "nds/diamond-built"
             else -> "nds/heartgold-built"
         })
         val stamp = "v$VERSION $code $rev"
@@ -205,14 +213,16 @@ object NdsArt {
             marker.writeText(stamp)
             return true
         }
-        val iconPath = if (platinum) "/poketool/icongra/pl_poke_icon.narc" else "/a/0/2/0"
+        val iconPath = if (platinum) "/poketool/icongra/pl_poke_icon.narc"
+            else if (diamondPearl) "/poketool/icongra/poke_icon.narc" else "/a/0/2/0"
         // Renegade Platinum's icons take palettes of their own (its ARM9's table, [RenegadePlatinum.ICON_PALETTES_OFFSET]).
         // HeartFelt Gold's: a byte per species id in /a/0/2/8 member 9 (hg-engine's GetMonIconPalette reads it).
         val iconPalettes = if (renegade) f.read(RenegadePlatinum.ICON_PALETTES_OFFSET, RenegadePlatinum.ICON_PALETTES_SIZE)
             else if (heartfelt) file(f, header, HeartfeltGold.ICON_PALETTE_FILE)?.let { Narc(it).member(HeartfeltGold.ICON_PALETTE_MEMBER) }
                 ?: iconPalettesHeartGold
-            else if (platinum) iconPalettesPlatinum else iconPalettesHeartGold
-        val iconDir = if (renegade) RENEGADE_ICONS else if (heartfelt) HEARTFELT_ICONS else if (platinum) PLATINUM_ICONS else HEARTGOLD_ICONS
+            else if (platinum || diamondPearl) iconPalettesPlatinum else iconPalettesHeartGold
+        val iconDir = if (renegade) RENEGADE_ICONS else if (heartfelt) HEARTFELT_ICONS else if (platinum) PLATINUM_ICONS
+            else if (diamondPearl) DIAMOND_ICONS else HEARTGOLD_ICONS
         val narc = Narc(file(f, header, iconPath) ?: return false)
         val palettes = palettes(narc.member(0))
         val lastIcon = if (heartfelt) minOf(HeartfeltGold.LAST_SPECIES, narc.size - 8) else EGG
@@ -222,15 +232,19 @@ object NdsArt {
             write(dir, "$iconDir/$species.png", icon.png())
         }
         // The bag's item icons: each its own NCGR (32 x 32) and NCLR (one 16-colour palette).
-        file(f, header, if (platinum) "/itemtool/itemdata/item_icon.narc" else "/a/0/1/8")?.let { Narc(it) }?.let { items ->
-            val itemDir = if (renegade) RENEGADE_ITEMS else if (platinum) PLATINUM_ITEMS else HEARTGOLD_ITEMS
-            for ((item, packed) in if (platinum) itemIconsPlatinum else itemIconsHeartGold) {
+        file(f, header, if (platinum || diamondPearl) "/itemtool/itemdata/item_icon.narc" else "/a/0/1/8")?.let { Narc(it) }?.let { items ->
+            val itemDir = if (renegade) RENEGADE_ITEMS else if (platinum) PLATINUM_ITEMS else if (diamondPearl) DIAMOND_ITEMS
+                else HEARTGOLD_ITEMS
+            // Diamond / Pearl's item_icon.narc is its own order ([itemIconsDiamond], pokediamond's sItemIndexMappings).
+            for ((item, packed) in if (platinum) itemIconsPlatinum else if (diamondPearl) itemIconsDiamond else itemIconsHeartGold) {
                 val pal = palettes(items.member(packed and 0xFFFF)).firstOrNull() ?: continue
                 val icon = icon(items.member(packed ushr 16), pal, height = 32) ?: continue
                 write(dir, "$itemDir/$item.png", icon.png())
             }
         }
-        if (platinum) {
+        if (diamondPearl) {
+            // No Town Map or DEX pages yet: their icons only.
+        } else if (platinum) {
             file(f, header, "/graphic/tmap_gra.narc")?.let { townMap(Narc(it), dir) }
             dex(f, header, dir, if (renegade) DEX_RENEGADE else DEX_PLATINUM)
         } else {
@@ -1103,6 +1117,8 @@ object NdsArt {
      * places, types. */
     private class NameBanks(val msg: String, val species: Int, val moves: Int, val items: Int, val places: Int, val types: Int)
     private val NAMES_PLATINUM = NameBanks("/msgdata/pl_msg.narc", 412, 647, 392, 433, 624)
+    /** Diamond / Pearl's (their msg.narc; PokeDaisy 1.7.1's, read off rev 5). */
+    private val NAMES_DIAMOND = NameBanks("/msgdata/msg.narc", 362, 588, 344, 382, 565)
     private val NAMES_HEARTGOLD = NameBanks("/a/0/2/7", 237, 750, 222, 279, 735)
     // The Korean HeartGold / SoulSilver's: renumbered (one species bank, not the Western carts' two, and banks fewer before
     // the rest: 233 species, 743 moves, 220 items, 274 places, 728 types; found by their line counts, read off the carts).
@@ -1144,6 +1160,7 @@ object NdsArt {
         val banks = when {
             code == OriginHeartGold.CODE && OriginHeartGold.matches { off, len -> f.read(off, len) } -> NAMES_ORIGIN
             isPlatinum(code, rev) -> NAMES_PLATINUM
+            isDiamondPearl(code, rev) -> NAMES_DIAMOND
             isHgss(code, rev) -> when (code[3]) { 'K' -> NAMES_HEARTGOLD_KO; 'J' -> NAMES_HEARTGOLD_JA; else -> NAMES_HEARTGOLD }
             else -> return null
         }

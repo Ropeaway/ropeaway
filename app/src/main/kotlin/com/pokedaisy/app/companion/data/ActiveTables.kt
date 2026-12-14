@@ -127,6 +127,13 @@ private inline val origin get() = originHeartGold && activeGame == GameKind.HEAR
 var renegadePlatinum = false
 private inline val renegade get() = renegadePlatinum && activeGame == GameKind.PLATINUM
 
+/** Diamond or Pearl is running (they run as PLATINUM on its reader with their own config, [GEN4_DIAMOND_US]: their own save
+ * offsets and map headers; Platinum's species, moves and items, whose ids theirs are the first of). Set with [activeGame] by
+ * the Poller. */
+@Volatile
+var diamondPearl = false
+private inline val dp get() = diamondPearl && activeGame == GameKind.PLATINUM
+
 /** HeartFelt Gold is running (it runs as HEARTGOLD, its tables from its cart: [HeartfeltGold.data]). Set with
  * [activeGame] by the Poller. */
 @Volatile
@@ -755,6 +762,7 @@ val activeMonSpriteDir: String get() = when {
     black2 -> NdsArt.BLACK2_ICONS
     black -> NdsArt.BLACK_ICONS
     renegade -> NdsArt.RENEGADE_ICONS
+    dp -> NdsArt.DIAMOND_ICONS
     platinum -> NdsArt.PLATINUM_ICONS   // the cart's icon archive, rebuilt from it (NdsArt)
     origin -> NdsArt.ORIGIN_ICONS
     heartfelt -> NdsArt.HEARTFELT_ICONS
@@ -774,6 +782,7 @@ val activeItemSpriteDir: String? get() = when {
     origin -> NdsArt.ORIGIN_ITEMS
     heartGold -> NdsArt.HEARTGOLD_ITEMS   // the cart's item_icon.narc, rebuilt from it (NdsArt)
     renegade -> NdsArt.RENEGADE_ITEMS
+    dp -> NdsArt.DIAMOND_ITEMS
     platinum -> NdsArt.PLATINUM_ITEMS
     crystal -> null   // nor has Gen 2
     else -> "items"
