@@ -2,7 +2,7 @@
 // hand: change those and run `make -C 3ds tables`. The keys the 3DS / Linux code uses, in strcmp order (pd_tr.h).
 #include "pd_tr.h"
 
-const struct pd_tr_entry pd_tr_table[910] = {
+const struct pd_tr_entry pd_tr_table[911] = {
     { "  NONE", { "  NONE", "  AUCUN", "  KEINS", "  NESSUNO", "  NINGUNO", "  NENHUM", "  NENHUM" } },
     { "  UNAVAILABLE", { "  UNAVAILABLE", "  INDISPONIBLE", "  NICHT VERFÜGBAR", "  NON DISPONIBILE", "  NO DISPONIBLE", "  INDISPONÍVEL", "  INDISPONÍVEL" } },
     { " (WITH %s)", { " (WITH %s)", " (AVEC %s)", " (MIT %s)", " (CON %s)", " (CON %s)", " (COM %s)", " (COM %s)" } },
@@ -660,6 +660,7 @@ const struct pd_tr_entry pd_tr_table[910] = {
     { "SCREENSHOT", { "SCREENSHOT", "CAPTURE", NULL, NULL, "CAPTURA", "CAPTURA", "CAPTURA" } },
     { "SEARCH", { "SEARCH", "CHERCHER", "SUCHEN", "CERCA", "BUSCAR", "BUSCAR", "PESQUISAR" } },
     { "SECOND COLOR", { "SECOND COLOR", "DEUXIÈME COULEUR", "ZWEITFARBE", "SECONDO COLORE", "SEGUNDO COLOR", "SEGUNDA COR", "SEGUNDA COR" } },
+    { "SECOND SCREEN", { "SECOND SCREEN", "2ND ÉCRAN", "2. BILDSCHIRM", "SECONDO SCHERMO", "2.ª PANTALLA", "SEGUNDA TELA", "SEGUNDO ECRÃ" } },
     { "SEE MORE OF THE WORLD", { "SEE MORE OF THE WORLD", "VOYEZ PLUS DU MONDE", "SIEH MEHR VON DER WELT", "VEDI PIÙ MONDO", "VE MÁS DEL MUNDO", "VEJA MAIS DO MUNDO", "VEJA MAIS DO MUNDO" } },
     { "SEEN", { "SEEN", "VUS", "GESEHEN", "VISTI", "VISTOS", "VISTOS", "VISTOS" } },
     { "SEEN %d  OWN %d", { "SEEN %d  OWN %d", "VUS %d  PRIS %d", "GES. %d  BES. %d", "VISTI %d  PRESI %d", "VISTOS %d  CAPT. %d", "VISTOS %d  CAPT. %d", "VISTOS %d  CAPT. %d" } },
@@ -914,4 +915,4 @@ const struct pd_tr_entry pd_tr_table[910] = {
     { "♀ ONLY", { "♀ ONLY", "♀ SEULEMENT", "NUR ♀", "SOLO ♀", "SOLO ♀", "SÓ ♀", "SÓ ♀" } },
     { "♂ ONLY", { "♂ ONLY", "♂ SEULEMENT", "NUR ♂", "SOLO ♂", "SOLO ♂", "SÓ ♂", "SÓ ♂" } },
 };
-const int pd_tr_table_count = 910;
+const int pd_tr_table_count = 911;

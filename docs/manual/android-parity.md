@@ -113,7 +113,9 @@ the fork's README.
 ten state slots with pictures, `ORIENTATION` for a screen mounted another way,
 the DS wings (`TOUCH IN WING`, `WINGS`, `TOUCH PIECES`) with the DS time of day
 and Berry Pots, the `DEX` tab in Modern Emerald, and the quick menu's `ACTIONS`
-page (on Android the actions are listed on the `QUICK MENU` page itself).
+page (on Android the actions are listed on the `QUICK MENU` page itself),
+and `SECOND SCREEN` (the companion's panels on a phone's browser, see
+[Second screen](windows.md#second-screen-the-companion-on-your-phone)).
 
 ## Not in the desktop version yet
 

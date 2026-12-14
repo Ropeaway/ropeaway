@@ -3,7 +3,7 @@ title: Windows handhelds and PCs
 summary: Run the Linux host's Ropeaway on a Windows handheld or PC from a portable zip, with your own games and saves.
 section: start
 order: 91
-keywords: [auto, auto companion, unknown hack, hack not supported, not a version the companion knows, any hack, rom hack party, copy team, copy as showdown, export team, clipboard, native 3ds, zakuro, 3dsrecomp, recompiled, native code, windows, combo, combos, key combo, button combo, shortcut, shortcuts, keyboard shortcuts, ff faster, ff slower, zoom toggle, leave fullscreen, hotkeys.ini, pc, ropeaway, name, rename, about, 3ds, nintendo 3ds, 3ds companion, gates to infinity, super mystery dungeon, azahar, citra, .3ds, .cci, decrypted, encrypted, x and y, omega ruby, alpha sapphire, sun and moon, x legacy, y legacy, circle pad, zl, zr, app theme, themes, look, showcase, carousel, retro, classic, console home, 16-bit, scanlines, clock, docked, dock, tv, television, couch, tv safe area, overscan, cut off edges, ui size on tv, big screen, big picture, playnite, launchbox, --docked, --handheld, stylus, right stick, pointer, 4k, uhd, 2160p, 1440p, high dpi, hidpi, display scale, ui size, too big, smaller, wing room, stretch, update, updates, check for updates, new version, rog ally, legion go, onexplayer, steam deck, portable, zip, exe, sdl, controller, fullscreen, full screen, f11, alt+enter, borderless, windowed, button layout, xbox, nintendo, a and b swapped, hotkeys, paddles, back buttons, guide, home button, share, screenshot, controls, touch, touch screen, mouse, tap, game touch, orientation, portrait, landscape, rotate, rotation, flipped, upside down, vertical screen, companion view, battle wings, side panel, glass drawer, step back, nds, ds, nintendo ds, melonds, touch screen, mouse, ds layout, touch window, second monitor, second screen, pop out, one screen, picture in picture, touch in wing, stacked, side by side, large + small, shader, shaders, xbrz, sharp, colors, colours, handheld, oled, dim companion, black panels, brightness, bezel, bezel bars, bezel style, glow, zoom in, zoom out, remap, r3, view, game folders, roms folders, roms-folders.txt, other folders, emulation folder, retroarch, saves beside games, save next to game, sav, time of day, night, berries, plant pots, heartgold, soulsilver, black, white, black 2, white 2, patch a rom, bps, patch, rom hack patch, makeover, day and night, trade saves, trade, trading, here, quick bag, save state button, close game, zoom percent, light mode, dark mode, sun, moon, theme button, layout, top bar, bottom bar, right wing, party types, next leader, level cap, area encounter, caught and seen, tip or weaknesses, retroachievements, achievements, cheevos, sign in, sign out, account, battle top bar, battle bottom bar, battle right wing, foe ivs, switch to, foe team, best matchup, catch chance, physical, special, accuracy, filter, lcd, lcd paper, scanlines, crt, subpixel, grid, gba colors, audio effects, equalizer, link play, link cable, cable club, start link, add a game, add any item, add an item, search by name, bag editor, items, balls, tms, friendship, pp boosts, pp, exp, experience, legal, legality, learnable moves, learnset, search all moves, egg moves, presets, sets, import sets, paste set, showdown, smogon, competitive, battle ready, button prompts, shapes, cross, circle, square, triangle, per game buttons, game buttons per game, language, translation, translated, french, german, italian, spanish, portuguese, brazilian, francais, deutsch, italiano, espanol, portugues, menus in my language, tips, feature tips, tip card, no thanks, try it, collection, all my pokemon, every save, find a pokemon, shiny only, my look, app background, companion background, side bars, my pictures, left bar, right bar, wallpaper, background picture, own picture, custom background, my themes, create a theme, add a theme, edit theme, theme file, json, export theme, delete theme, window tint, text color, second color, own theme, custom theme, my fonts, add a font, font type, font, fonts, ttf, otf, truetype, opentype, typeface, own font, custom font, remove font, letters, customize, customise, personalize, personalise, make it yours, wizard, walkthrough, look setup, see before, see after, undo all, all set, keep your changes, mystery dungeon, pmd, rescue team, red rescue team, dungeon floor, belly, iq, job list, bulletin board, toolbox, rank points, ds resolution, upscaling, upscale, internal resolution, sharper 3d, jagged, hd, opengl]
+keywords: [phone as a second screen, tablet, browser, qr code, scan, local network, wifi, wi-fi, same network, lan, firewall, auto, auto companion, unknown hack, hack not supported, not a version the companion knows, any hack, rom hack party, copy team, copy as showdown, export team, clipboard, native 3ds, zakuro, 3dsrecomp, recompiled, native code, windows, combo, combos, key combo, button combo, shortcut, shortcuts, keyboard shortcuts, ff faster, ff slower, zoom toggle, leave fullscreen, hotkeys.ini, pc, ropeaway, name, rename, about, 3ds, nintendo 3ds, 3ds companion, gates to infinity, super mystery dungeon, azahar, citra, .3ds, .cci, decrypted, encrypted, x and y, omega ruby, alpha sapphire, sun and moon, x legacy, y legacy, circle pad, zl, zr, app theme, themes, look, showcase, carousel, retro, classic, console home, 16-bit, scanlines, clock, docked, dock, tv, television, couch, tv safe area, overscan, cut off edges, ui size on tv, big screen, big picture, playnite, launchbox, --docked, --handheld, stylus, right stick, pointer, 4k, uhd, 2160p, 1440p, high dpi, hidpi, display scale, ui size, too big, smaller, wing room, stretch, update, updates, check for updates, new version, rog ally, legion go, onexplayer, steam deck, portable, zip, exe, sdl, controller, fullscreen, full screen, f11, alt+enter, borderless, windowed, button layout, xbox, nintendo, a and b swapped, hotkeys, paddles, back buttons, guide, home button, share, screenshot, controls, touch, touch screen, mouse, tap, game touch, orientation, portrait, landscape, rotate, rotation, flipped, upside down, vertical screen, companion view, battle wings, side panel, glass drawer, step back, nds, ds, nintendo ds, melonds, touch screen, mouse, ds layout, touch window, second monitor, second screen, pop out, one screen, picture in picture, touch in wing, stacked, side by side, large + small, shader, shaders, xbrz, sharp, colors, colours, handheld, oled, dim companion, black panels, brightness, bezel, bezel bars, bezel style, glow, zoom in, zoom out, remap, r3, view, game folders, roms folders, roms-folders.txt, other folders, emulation folder, retroarch, saves beside games, save next to game, sav, time of day, night, berries, plant pots, heartgold, soulsilver, black, white, black 2, white 2, patch a rom, bps, patch, rom hack patch, makeover, day and night, trade saves, trade, trading, here, quick bag, save state button, close game, zoom percent, light mode, dark mode, sun, moon, theme button, layout, top bar, bottom bar, right wing, party types, next leader, level cap, area encounter, caught and seen, tip or weaknesses, retroachievements, achievements, cheevos, sign in, sign out, account, battle top bar, battle bottom bar, battle right wing, foe ivs, switch to, foe team, best matchup, catch chance, physical, special, accuracy, filter, lcd, lcd paper, scanlines, crt, subpixel, grid, gba colors, audio effects, equalizer, link play, link cable, cable club, start link, add a game, add any item, add an item, search by name, bag editor, items, balls, tms, friendship, pp boosts, pp, exp, experience, legal, legality, learnable moves, learnset, search all moves, egg moves, presets, sets, import sets, paste set, showdown, smogon, competitive, battle ready, button prompts, shapes, cross, circle, square, triangle, per game buttons, game buttons per game, language, translation, translated, french, german, italian, spanish, portuguese, brazilian, francais, deutsch, italiano, espanol, portugues, menus in my language, tips, feature tips, tip card, no thanks, try it, collection, all my pokemon, every save, find a pokemon, shiny only, my look, app background, companion background, side bars, my pictures, left bar, right bar, wallpaper, background picture, own picture, custom background, my themes, create a theme, add a theme, edit theme, theme file, json, export theme, delete theme, window tint, text color, second color, own theme, custom theme, my fonts, add a font, font type, font, fonts, ttf, otf, truetype, opentype, typeface, own font, custom font, remove font, letters, customize, customise, personalize, personalise, make it yours, wizard, walkthrough, look setup, see before, see after, undo all, all set, keep your changes, mystery dungeon, pmd, rescue team, red rescue team, dungeon floor, belly, iq, job list, bulletin board, toolbox, rank points, ds resolution, upscaling, upscale, internal resolution, sharper 3d, jagged, hd, opengl]
 ---
 
 The Windows version is the [Linux host](linux.md) built for Windows: the same
@@ -1585,6 +1585,46 @@ the bottom, in the tab bar's order. Your choice is shared by every game. Don't
 want HOME? Hide it in `TAB BAR` like any other tab, and the companion opens on
 `PARTY` instead. A DS game's companion has no HOME.
 
+## Second screen: the companion on your phone
+
+Playing on a handheld and want its whole screen for the game? Turn on
+`SECOND SCREEN` (in the companion's `SETTINGS`, `COMPANION` group; off at
+first) and your phone or tablet shows the companion's `PARTY`, `BAG`, `GUIDE`
+and the battle card in its web browser, while the game keeps the handheld's
+screen.
+
+1. Connect the phone and the computer to the same network (the same Wi-Fi at
+   home, say).
+2. In a game, open the companion, then `SETTINGS`, and turn on
+   `SECOND SCREEN`.
+3. Under it, Ropeaway shows an address and a QR code. Scan the code with the
+   phone's camera, or type the address into its browser.
+
+The page has four tabs: `PARTY` (each one's level, HP, kinds, held item and
+moves), `BAG` (pocket by pocket), `GUIDE` (where you are, your badges, money,
+play time, the next boss and its team, what's wild here and the items left to
+pick up) and `BATTLE` (the foe's card and what each of your moves does to it).
+A battle opens `BATTLE` by itself and its end goes back to `PARTY`. The page
+wears the companion's look and theme, follows `SPOILERS`, and catches up twice
+a second. The dot at its top turns red when it can't reach the game.
+
+The page only shows: nothing you tap on the phone changes the game. It works
+inside your own network, with no account and nothing sent anywhere else. The
+address carries a code of its own that changes each time `SECOND SCREEN` turns
+on, so only someone who sees it can open the page. Ropeaway stops serving the
+page when you turn `SECOND SCREEN` off or close the game, and starts again
+with a new address the next time.
+
+Things to know:
+
+- The first time, Windows may ask whether Ropeaway can use your network. Allow
+  it on private networks, or the phone can't reach the page.
+- `NO HOME NETWORK` under the row means the computer isn't on a home or office
+  network the phone could share (a phone hotspot works too).
+- The line under the QR code says how many screens are watching.
+- It works in Game Boy and GBA games. A DS game's companion doesn't have it
+  yet.
+
 ## Copy your team as Showdown text
 
 A Pokemon's summary on `PARTY` has `COPY AS SHOWDOWN` and `COPY TEAM` along
@@ -1602,7 +1642,7 @@ line means.
 The companion's `SETTINGS` has the same groups in the same order as the app on
 a phone or handheld, so a page you know there is where you expect it here. Rows
 only this version has sit in the group they fit best, and rows that only make
-sense on a phone (touch controls, the second screen, sign ins) are left out.
+sense on a phone (touch controls, a dual-screen device's own rows, sign ins) are left out.
 
 | Group | Rows | Added for Windows and Linux |
 | --- | --- | --- |
@@ -1612,7 +1652,7 @@ sense on a phone (touch controls, the second screen, sign ins) are left out.
 | `GAMEPLAY` | `WILD ENCOUNTERS`, `AUTO-RUN`, `RUN INDOORS`, `INSTANT TEXT`, `REUSABLE TMS`, `SKIP ANIMATIONS`, `TRADE EVOS`, `QUICK HATCH`, `LEVEL UP ALL`, `WILD PIN`, `SHINY ODDS`, `NUZLOCKE`, `CHEATS` (GBA games) | `LEVEL CAP` |
 | `SCREEN` | `ASPECT`, `ZOOM`, `AUTO ZOOM IN`, `LOOK AROUND`, `HUD`, `BATTLE BUTTONS`, `DISPLAY OPTIONS`, `COMPANION VIEW`, `VIEW`, `SIDE BARS`, `COMPANION BACKGROUND`, `THEME`, `DARK MODE`, `FPS / CPU` | `COMPANION VIEW` adds `BATTLE WINGS`, `WINGS`, `GLASS DRAWER`, `STEP BACK` and `FULL SCREEN` |
 | `SCREEN` > `DISPLAY OPTIONS` | `SHADER`, `PRESET`, `COLORS`, `FILTER`, `GRID`, `DIM COMPANION`, `BACKGROUND`, `UI SIZE`, `MENU SCALE`, `WING ROOM`, `WING LOOK`, `STRETCH`, `REDUCE MOTION` | `LOOK`, `FULLSCREEN`, `ORIENTATION`, `GAME TOUCH` |
-| `COMPANION` | `BATTLE INFO`, `BATTLE HINTS`, `BATTLE VIEW`, `ONE-TAP MOVES`, `FOE IVS`, `BATTLE FOCUS`, `TAB BAR`, `HOME TAB` | |
+| `COMPANION` | `BATTLE INFO`, `BATTLE HINTS`, `BATTLE VIEW`, `ONE-TAP MOVES`, `FOE IVS`, `BATTLE FOCUS`, `TAB BAR`, `HOME TAB` | `SECOND SCREEN` (the companion on a phone's browser) |
 | `CONTROLS` | `GAME BUTTONS`, `HOTKEYS`, `QUICK MENU` (`STYLE`, `OPEN`, `ACTIONS`) | `RUMBLE`; `CONTROL HINTS` (the controls under a PC fan game's picture, on at first); `GAME BUTTONS` > `BUTTON LAYOUT` and `BUTTON PROMPTS`; `HOTKEYS` sets which button opens the quick menu, the companion and the HUD cursor |
 | `APP` | `LANGUAGE`, `TIPS`, `DATA PACKS` | `POWER PROFILE`, `EDIT PROFILES`, `THIS GAME ONLY`, `RESUME GAMES`, `RECAP ON START`, `CHECK FOR UPDATES`, `DISCORD STATUS`, `WEEKLY CHALLENGES` |
 

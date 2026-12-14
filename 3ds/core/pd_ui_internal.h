@@ -210,6 +210,7 @@ enum setting_row {
     SETTING_LEVEL_CAP, // flips in place
     SETTING_RESUME,    // hosts with hasResume: flips in place
     SETTING_RECAP,     // hosts with hasRecap: flips in place
+    SETTING_SECOND_SCREEN, // hosts with hasSecondScreen: flips in place
     SETTING_RUMBLE,    // hosts with hasRumble: flips in place
     SETTING_PER_GAME,  // hosts with hasPerGame: PD_ACTION_PER_GAME
     SETTING_GAME_LOOK, // hosts with hasGameLook: PD_ACTION_GAME_LOOK
@@ -260,7 +261,7 @@ bool ui_home_tab_act(struct pd_ui* ui, int id);
 // SETTINGS > CHEATS' rows hit (pd_ui_settings.c): true when [id] was one of them.
 bool ui_cheats_act(struct pd_ui* ui, int id);
 
-int ui_settings_follow(int scroll, int y, int height);
+int ui_settings_follow(int scroll, int y, int h, int height);
 
 // The tabs TAB BAR offers, in the bar's order.
 extern const enum pd_tab UI_BAR_CHOICE[UI_BAR_CHOICES];

@@ -61,6 +61,7 @@ enum pd_new_feature {
     PD_NEW_QUICK_WHEEL, // the desktop's SETTINGS > QUICK MENU > OPEN (HOLD) and ACTIONS, and the new tiles
     PD_NEW_NATIVE3DS_WINDOW, // a game's OPTIONS > PLAYER: NATIVE 3DS playing inside the window (X so far)
     PD_NEW_AUTO_COMPANION, // AUTO: PARTY and BAG for a FireRed / Emerald hack nothing knows (pd_autoscan.h)
+    PD_NEW_SECOND_SCREEN, // the desktop companion's SETTINGS > COMPANION > SECOND SCREEN (linux/second_screen.h)
     PD_NEW_COUNT
 };
 

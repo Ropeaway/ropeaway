@@ -127,6 +127,7 @@ void pd_settings_defaults(struct pd_settings* s) {
     s->turboRate = 15;
     s->buttonPrompts = 0;
     s->recapOnStart = true;
+    s->secondScreen = false;
     s->rumble = false;
     s->powerProfile = PD_POWER_AUTO;
     for (int p = 0; p < PD_PROFILES; p++) pd_power_defaults(p, &s->power[p]);
@@ -517,7 +518,7 @@ bool pd_settings_load(struct pd_settings* s, const char* path) {
                     : !strcmp(key, "mute") ? &s->gameMuted
                     : !strcmp(key, "aspectpicked") ? &s->aspectPicked : !strcmp(key, "autorun") ? &s->autoRun : !strcmp(key, "updatecheck") ? &s->updateCheck
                     : !strcmp(key, "dim") ? &s->dimCompanion : !strcmp(key, "savesbeside") ? &s->savesBeside
-                    : !strcmp(key, "reducemotion") ? &s->reduceMotion : !strcmp(key, "levelcap") ? &s->levelCap : !strcmp(key, "instanttext") ? &s->instantText : !strcmp(key, "skipanims") ? &s->skipBattleAnims : !strcmp(key, "reusabletms") ? &s->reusableTms : !strcmp(key, "tradeevos") ? &s->tradeEvolutions : !strcmp(key, "quickhatch") ? &s->quickHatch : !strcmp(key, "nowildpin") ? &s->wildPinOff : !strcmp(key, "resume") ? &s->resumeGames : !strcmp(key, "resumeinstant") ? &s->resumeInstant : !strcmp(key, "recaponstart") ? &s->recapOnStart : !strcmp(key, "rumble") ? &s->rumble : !strcmp(key, "tips") ? &s->tips : !strcmp(key, "nobattlebuttons") ? &s->battleButtonsOff : !strcmp(key, "nopchints") ? &s->hidePcHints
+                    : !strcmp(key, "reducemotion") ? &s->reduceMotion : !strcmp(key, "levelcap") ? &s->levelCap : !strcmp(key, "instanttext") ? &s->instantText : !strcmp(key, "skipanims") ? &s->skipBattleAnims : !strcmp(key, "reusabletms") ? &s->reusableTms : !strcmp(key, "tradeevos") ? &s->tradeEvolutions : !strcmp(key, "quickhatch") ? &s->quickHatch : !strcmp(key, "nowildpin") ? &s->wildPinOff : !strcmp(key, "resume") ? &s->resumeGames : !strcmp(key, "resumeinstant") ? &s->resumeInstant : !strcmp(key, "recaponstart") ? &s->recapOnStart : !strcmp(key, "secondscreen") ? &s->secondScreen : !strcmp(key, "rumble") ? &s->rumble : !strcmp(key, "tips") ? &s->tips : !strcmp(key, "nobattlebuttons") ? &s->battleButtonsOff : !strcmp(key, "nopchints") ? &s->hidePcHints
                     : !strcmp(key, "boxart") ? &s->boxartAuto : NULL;
             if (b && int_in(value, 0, 1, &on)) *b = on;
         }
@@ -572,6 +573,7 @@ bool pd_settings_save(const struct pd_settings* s, const char* path) {
     fprintf(f, "buttonprompts=%d\n", s->buttonPrompts);
     fprintf(f, "skipanims=%d\n", s->skipBattleAnims ? 1 : 0);
     fprintf(f, "recaponstart=%d\n", s->recapOnStart ? 1 : 0);
+    fprintf(f, "secondscreen=%d\n", s->secondScreen ? 1 : 0);
     fprintf(f, "backupkeep=%d\n", s->backupKeep);
     fprintf(f, "dark=%d\ndarkauto=%d\ntheme=%d\nffnormal=%d\ncheats=%d\n", s->darkMode, s->darkAuto, s->theme, s->ffNormal,
             s->cheats);
