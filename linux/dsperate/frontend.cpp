@@ -603,6 +603,9 @@ extern "C" { bool pd_ds_cheats=false; void (*pd_ds_cheats_saved)(bool)=nullptr; 
 // SHADER > PRESET's .slangp (under DATA/shaders), picked in the host's SETTINGS > DISPLAY OPTIONS.
 extern "C" { char pd_ds_preset[200]=""; }
 extern "C" { bool pd_ds_resolution_new=false; }  // DS RESOLUTION's row carries the NEW tag (pd_new.h)
+// POWER PROFILE (linux/power_profile.h): the host's profile in use, asked each frame: its FF LIMIT (percent, 0 none),
+// DS RESOLUTION LIMIT (0 none) and SIMPLE shaders; it hands back AUTO's switch to show ("POWER: ON BATTERY"), else null.
+extern "C" { const char* (*pd_ds_power)(int* ffLimit,int* dsLimit,bool* simple)=nullptr; }
 extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* shot,SDL_Renderer* renderer,bool (*keepRunning)()) {
   auto bytes=read_file(rom);if(bytes.size()<512 || bytes.size()>512u*1024*1024){std::fprintf(stderr,"DS: invalid ROM size\n");return 1;}
   char hex[41];{pd_sha1 h;pd_sha1_init(&h);pd_sha1_update(&h,bytes.data(),bytes.size());pd_sha1_hex(&h,hex);}
@@ -1026,6 +1029,11 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
       docked=now;dsDocked=docked;lay=fullScreen?&fsLayout:docked?&prefs.dockedLayout:&prefs.layout;
       showToast((std::string(docked?"DOCKED: ":"HANDHELD: ")+ds_layout_name(*lay)).c_str());
     }
+    int powerFf=0,powerDs=0;bool powerSimple=false;
+    if(pd_ds_power)if(const char* t=pd_ds_power(&powerFf,&powerDs,&powerSimple))showToast(t);
+    // FF SPEED under the profile's FF LIMIT (MAX becomes the limit), DS RESOLUTION under its DS RESOLUTION LIMIT.
+    const int ffSpeed=powerFf>0 && (pd_ds_ff_speed<=0 || pd_ds_ff_speed>powerFf)?powerFf:pd_ds_ff_speed;
+    const int resolutionWanted=powerDs>0 && prefs.resolution>powerDs?powerDs:prefs.resolution;
     ra_pump();  // RetroAchievements: the server's answers, on this thread
     if(!raLines.empty() && !showCompanion && !paused && int(toastUntil-SDL_GetTicks())<=0){toast=raLines.front();raLines.pop_front();toastUntil=SDL_GetTicks()+3000;}
     uint64_t tick=SDL_GetPerformanceCounter();uint32_t pressed=0;SDL_Event e;
@@ -1423,8 +1431,8 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
           if(nds->saveState(w,err)){rewindRing.push_back(std::move(w));if(rewindRing.size()>20)rewindRing.pop_front();}
         }
         nds->setButtons(held);
-        if(prefs.resolution!=resolutionAsked){
-          resolutionAsked=prefs.resolution;resolutionNow=nds->setResolution(resolutionAsked);
+        if(resolutionWanted!=resolutionAsked){
+          resolutionAsked=resolutionWanted;resolutionNow=nds->setResolution(resolutionAsked);
           if(resolutionAsked>1 && nds->resolutionSupported()==0){prefs.resolution=1;showToast("DS RESOLUTION NEEDS OPENGL 3.2");}
           std::fprintf(stderr,"DS RESOLUTION %dx (asked %dx)\n",resolutionNow,resolutionAsked);
         }
@@ -1433,7 +1441,7 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
           // FF SPEED's frames this refresh (1.5x: one more, then none, the fraction carried; MAX: as many as about
           // 80% of a refresh fits), and with FF MUSIC on their sound sped up to one refresh's length, as in a GBA game.
           int n=2;
-          if(pd_ds_ff_speed>0){ffOwed+=pd_ds_ff_speed/100.0;n=std::max(1,int(ffOwed));ffOwed-=n;}
+          if(ffSpeed>0){ffOwed+=ffSpeed/100.0;n=std::max(1,int(ffOwed));ffOwed-=n;}
           else if(ffFrameMs>0)n=std::clamp(int(800.0/nds->fps()/ffFrameMs),2,10);
           uint64_t ran=SDL_GetPerformanceCounter();
           for(int i=1;i<n;i++){nds->runFrame();ra_frame();}
@@ -1441,7 +1449,7 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
           int16_t buf[2048];size_t got;ffSound.clear();
           while((got=nds->takeAudio(buf,1024)))if(pd_ds_ff_audio)ffSound.insert(ffSound.end(),buf,buf+got*2);
           if(pd_ds_ff_audio && audio.stream && !ffSound.empty()){
-            const double speed=pd_ds_ff_speed>0?pd_ds_ff_speed/100.0:double(n);
+            const double speed=ffSpeed>0?ffSpeed/100.0:double(n);
             const size_t frames=ffSound.size()/2,kept=std::max<size_t>(1,size_t(frames/std::max(1.0,speed)));
             ffOut.resize(kept*2);
             for(size_t i=0;i<kept;i++){size_t j=std::min(frames-1,size_t(i*speed));ffOut[2*i]=ffSound[2*j];ffOut[2*i+1]=ffSound[2*j+1];}
@@ -1488,7 +1496,8 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
     const int look=prefs.look();
     set_color(renderer,showCompanion?0:pocket_backdrop_for(look).outside);SDL_RenderClear(renderer);SDL_SetRenderDrawColor(renderer,0,0,0,255);
     pocket_slang_use(prefs.shader==POCKET_SHADER_PRESET?presetFull().c_str():"");
-    pocket_shader_set(prefs.shader,prefs.colors,true);
+    const bool heavy=prefs.shader==POCKET_SHADER_XBRZ || prefs.shader==POCKET_SHADER_PRESET;  // SIMPLE: drawn as SHARP
+    pocket_shader_set(powerSimple && heavy?POCKET_SHADER_SHARP:prefs.shader,prefs.colors,true);
     if(const char* why=pocket_slang_error();*why)showToast(why);
     // The still wings' dim: any press, a finger, or the wings' facts changing count as activity.
     {uint32_t sign=uint32_t(snap.map)*2654435761u^uint32_t(snap.money)^uint32_t(snap.badges)<<20^uint32_t(snap.party.size())<<26;
@@ -1523,7 +1532,7 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
         !nds->cheatsSupported()?"N/A":!pd_ds_cheats?"OFF":std::to_string(pd_cheats_enabled_count(&cheats))+" ON",
         // N/A: DSperate, or no OpenGL 3.2 here; EXPAND draws from the software renderer, so it says so while it's on.
         !nds->wideAvailable() || nds->resolutionSupported()==0?"N/A":prefs.resolution<2?"ORIGINAL":
-          std::to_string(prefs.resolution)+(resolutionNow<2 && expand?"x (OFF WITH EXPAND)":"x")};
+          std::to_string(prefs.resolution)+(resolutionNow<2 && expand?std::string("x (OFF WITH EXPAND)"):resolutionWanted<prefs.resolution?"x ("+std::to_string(resolutionWanted)+"x, POWER PROFILE)":std::string("x"))};
       static const char* const labels[DS_SETTINGS]={"SCREEN","DS LAYOUT","AUTO-RESUME","BATTLES","HUD","SHADER","COLORS","LOOK","DIM COMPANION","DS WING SIDE","BACKGROUND","TOUCH WINDOW","CHEATS","DS RESOLUTION"};
       pd_option_row rows[4+DS_SETTINGS];int info=0;
       std::string resolutionLabel=std::string(pd_ds_resolution_new?"\x04":"")+labels[13];

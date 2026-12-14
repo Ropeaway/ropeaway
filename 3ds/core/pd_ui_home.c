@@ -95,6 +95,11 @@ static void status_bar(struct pd_canvas* c, const struct pd_game* g, const struc
         pd_text(c, right, ty, pct, PD_TITLE_TEXT, PD_TITLE_SHADOW);
         right -= 8;
     }
+    if (host && host->hasPower && host->powerActive == PD_PROFILE_BATTERY) { // POWER PROFILE: BATTERY, a leaf
+        right -= 8;
+        pd_leaf(c, right, y + 5, PD_TITLE_TEXT, PD_TITLE_FILL);
+        right -= 8;
+    }
     if (host && host->clock[0]) {
         right -= pd_text_width(host->clock);
         pd_text(c, right, ty, host->clock, PD_TITLE_TEXT, PD_TITLE_SHADOW);
