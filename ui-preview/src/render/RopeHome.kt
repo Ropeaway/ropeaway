@@ -37,11 +37,38 @@ fun ropeHomeModel(): HomeModel {
         ),
     )
     val shelves = listOf(
-        HomeShelf("Keep playing", "Played this week", listOf(0, 2, 4)),
-        HomeShelf("Hard runs", "Tagged Hard", listOf(0, 4)),
-        HomeShelf("All games", "8 games", games.indices.toList()),
+        HomeShelf("Keep playing", "3 games", listOf(0, 2, 4), showAll = true),
+        HomeShelf("Game Boy Advance", "7 games", listOf(4, 1, 5, 3, 7, 0, 2), showAll = true),
+        HomeShelf("Nintendo DS", "1 game", listOf(6), showAll = true),
     )
-    return HomeModel(games, shelves, hero, view = 0, logo = logo, tabs = listOf("All 8", "GBA 4", "DS 2", "GB 1", "Hacks 3"), tab = 0)
+    return HomeModel(
+        games, shelves, hero, view = 0, logo = logo, tabs = listOf("All 8", "GBA 7", "DS 1", "Hacks 6"), tab = 0,
+        sortLabel = "Sort: Name, A to Z", sortShort = "Sort: Name", groupLabel = "Group: Platform",
+    )
+}
+
+/** Grid or List grouped by platform, one group folded; [sheet]: the Sort and group card open over it. */
+fun ropeHomeArranged(look: RopeLook, view: Int, sheet: Boolean = false): () -> (@Composable () -> Unit) = {
+    val base = ropeHomeModel()
+    val m = HomeModel(
+        base.games, base.shelves, base.hero, view = view, logo = base.logo, tabs = base.tabs, tab = 0,
+        sections = listOf(
+            HomeSection("Game Boy Advance", 7, false, listOf(4, 1, 5, 3, 7, 0, 2)),
+            HomeSection("Nintendo DS", 1, true, emptyList()),
+        ),
+        sortLabel = "Sort: Name, A to Z", sortShort = "Sort: Name", groupLabel = "Group: Platform",
+        filterLabel = if (sheet) "Filter: Hard" else "Filter", filtered = sheet,
+        sheet = if (!sheet) null else listOf(
+            HomeSheetRow("Sort by", listOf("Name", "Recently played", "Platform", "Play order", "Difficulty", "Date added"), listOf(true, false, false, false, false, false)),
+            HomeSheetRow("Order", listOf("A to Z", "Z to A"), listOf(true, false)),
+            HomeSheetRow("Group by", listOf("None", "Platform", "Type", "Region", "Status"), listOf(false, true, false, false, false)),
+            HomeSheetRow("Only show games tagged", listOf("Any", "Original 3", "Romhack 5", "Hard 1", "Hardcore 1", "Realmon 2", "Fakemon 1", "Mixed 1", "New story 2", "QoL 1"),
+                listOf(false, false, false, true, false, false, false, false, false, false)),
+            HomeSheetRow(null, listOf("Done"), listOf(true)),
+        ),
+    )
+    val content: @Composable () -> Unit = { HomeScreen(look, dark = false, model = m, actions = HomeActions()) }
+    content
 }
 
 fun ropeHome(look: RopeLook): () -> (@Composable () -> Unit) = {

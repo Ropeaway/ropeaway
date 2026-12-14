@@ -75,7 +75,12 @@ int main(void) {
   assert(home_move(&m, 0, -1) && m.focus == HOME_FOCUS_BAR && m.bar == HOME_BAR_PLAY);
   assert(home_move(&m, 1, 0) && m.bar == HOME_BAR_EDIT);
   assert(home_move(&m, 0, -1) && m.focus == HOME_FOCUS_SLOTS && m.slot == 0);
-  assert(home_move(&m, 1, 0) && m.slot == 1 && !home_move(&m, 0, -1));
+  assert(home_move(&m, 1, 0) && m.slot == 1);
+  // Up from the slots: the controls (View, Sort, Group, Filter), the open view's switch first; down again.
+  assert(home_move(&m, 0, -1) && m.focus == HOME_FOCUS_CONTROLS && m.control == HOME_VIEW_SHELVES);
+  assert(home_move(&m, 1, 0) && m.control == 1 && home_move(&m, 1, 0) && home_move(&m, 1, 0) &&
+         m.control == HOME_CONTROL_SORT && home_move(&m, 1, 0) && home_move(&m, 1, 0) && !home_move(&m, 1, 0));
+  assert(home_move(&m, 0, 1) && m.focus == HOME_FOCUS_SLOTS);
   assert(home_move(&m, 0, 1) && m.focus == HOME_FOCUS_BAR);
   assert(home_move(&m, 0, 1) && m.focus == HOME_FOCUS_SHELF);
   // GRID: steps by columns once drawn; LIST: up / down, right to the Play bar and left back.
@@ -86,9 +91,31 @@ int main(void) {
   assert(home_move(&m, 0, 1) && m.pick == 7 && !home_move(&m, 0, 1));
   assert(!home_move(&m, 1, 0) && home_move(&m, 0, -1) && m.pick == 4);
   m.view = HOME_VIEW_LIST, m.pick = 0;
-  assert(!home_move(&m, 0, -1) && home_move(&m, 0, 1) && home_focused_game(&m) == 1);
+  assert(home_move(&m, 0, -1) && m.focus == HOME_FOCUS_CONTROLS && home_move(&m, 0, 1) && m.focus == HOME_FOCUS_SHELF);
+  assert(home_move(&m, 0, 1) && home_focused_game(&m) == 1);
   assert(home_move(&m, 1, 0) && m.focus == HOME_FOCUS_BAR && m.bar == HOME_BAR_PLAY);
   assert(home_move(&m, -1, 0) && m.focus == HOME_FOCUS_SHELF && m.pick == 1);
+  // Groups: a header over each, folding one leaves its games out; GRID moves by rows of the group.
+  {
+    static const int ORDER[] = {1, 2, 4, 6, 0, 3, 5, 7};
+    sample(&m);
+    m.view = HOME_VIEW_GRID, m.columns = 3, m.order = ORDER, m.orderCount = NGAMES;
+    m.sectionCount = 2;
+    snprintf(m.sections[0].title, sizeof m.sections[0].title, "Game Boy Advance");
+    m.sections[0].first = 0, m.sections[0].count = 4;
+    snprintf(m.sections[1].title, sizeof m.sections[1].title, "Other");
+    m.sections[1].first = 4, m.sections[1].count = 4;
+    int it[HOME_ITEMS];
+    assert(home_items(&m, it, HOME_ITEMS) == NGAMES + 2 && it[0] == -1 && it[5] == -2);
+    m.pick = 0;
+    assert(home_focused_game(&m) == -1 && home_focused_section(&m) == 0);
+    assert(home_move(&m, 0, 1) && home_focused_game(&m) == 1); // the header, then its first row
+    assert(home_move(&m, 0, 1) && home_focused_game(&m) == 6); // the row of one under it
+    assert(home_move(&m, 0, 1) && home_focused_section(&m) == 1 && home_move(&m, 0, 1) && home_focused_game(&m) == 0);
+    assert(home_item_of_game(&m, 3) == 7);
+    m.sections[0].collapsed = true;
+    assert(home_items(&m, it, HOME_ITEMS) == 6 && home_item_of_game(&m, 2) == 0); // folded: its header
+  }
   // Looks: the three new ones are new; each has its own face.
   struct uk_look l;
   assert(uk_look_is_new(APP_THEME_STICKER) && !uk_look_is_new(APP_THEME_CLASSIC));
@@ -119,15 +146,49 @@ int main(void) {
     SDL_FreeSurface(pic);
     GAMES[1].art = GAMES[4].art = art;
     static const char *const TABS[] = {"All 8", "GBA 4", "NDS 2", "GB 1", "RPG 1"};
-    static const char *const VIEW_NAME[] = {"", "-grid", "-list"};
-    for (int v = 0; v < 3; v++)
+    static const char *const VIEW_NAME[] = {"", "-grid", "-list", "-list-grouped", "-sheet"};
+    static const int ORDER[] = {1, 2, 4, 6, 0, 3, 5, 7};
+    for (int v = 0; v < 5; v++) // 3: LIST grouped, 4: SHELVES with the sheet open
     for (int t = 0; t < 3; t++) {
       sample(&m);
+      snprintf(m.sortLabel, sizeof m.sortLabel, "Sort: Name, A to Z");
+      snprintf(m.sortShort, sizeof m.sortShort, "Sort: Name");
+      snprintf(m.groupLabel, sizeof m.groupLabel, "Group: %s", v == 3 ? "Platform" : "None");
+      snprintf(m.filterLabel, sizeof m.filterLabel, "Filter");
+      m.shelves[0].showAll = m.shelves[1].showAll = 1;
+      if (v >= 3) {
+        static const char *const SORTS[] = {"Name", "Recently played", "Platform", "Play order", "Difficulty", "Date added"};
+        static const char *const GROUPS[] = {"None", "Platform", "Type", "Region", "Status"};
+        static const char *const TAGS[] = {"Any", "Original 3", "Romhack 4", "Fan game 1", "Hard 2", "Fakemon 2", "New story 3"};
+        m.sheetRowCount = 5;
+        m.sheet[0] = (struct home_sheet_row){"Sort by", 6, {0}, {0}};
+        m.sheet[1] = (struct home_sheet_row){"Order", 2, {"A to Z", "Z to A"}, {true}};
+        m.sheet[2] = (struct home_sheet_row){"Group by", 5, {0}, {0}};
+        m.sheet[3] = (struct home_sheet_row){"Only show games tagged", 7, {0}, {0}};
+        m.sheet[4] = (struct home_sheet_row){NULL, 1, {"Done"}, {true}};
+        for (int i = 0; i < 6; i++)
+          m.sheet[0].chips[i] = SORTS[i];
+        for (int i = 0; i < 5; i++)
+          m.sheet[2].chips[i] = GROUPS[i];
+        for (int i = 0; i < 7; i++)
+          m.sheet[3].chips[i] = TAGS[i];
+        m.sheet[0].on[0] = m.sheet[2].on[1] = m.sheet[3].on[4] = true;
+      }
+      if (v == 3) {
+        m.order = ORDER, m.orderCount = NGAMES, m.sectionCount = 2;
+        snprintf(m.sections[0].title, sizeof m.sections[0].title, "Game Boy Advance");
+        m.sections[0].first = 0, m.sections[0].count = 4;
+        snprintf(m.sections[1].title, sizeof m.sections[1].title, "Nintendo DS");
+        m.sections[1].first = 4, m.sections[1].count = 4;
+      }
+      if (v == 4)
+        m.sheetOpen = true, m.sheetRow = 2, m.sheetChip = 1;
       m.logo = logo;
       if (t == 1 && !v)
         m.focus = HOME_FOCUS_BAR;
-      m.view = v, m.pick = 2, m.tabs = TABS, m.tabCount = 5; // COLLECTIONS in every view (a row over the shelves)
-      if (v)
+      int view = v == 3 ? HOME_VIEW_LIST : v == 4 ? HOME_VIEW_SHELVES : v;
+      m.view = view, m.pick = 2, m.tabs = TABS, m.tabCount = 5; // COLLECTIONS in every view (a row over the shelves)
+      if (view)
         m.hero = 2;
       uk_look_for(THEMES[t], false, &l);
       for (int f = 0; f < 6; f++) // a few frames: the scroll settles
@@ -137,8 +198,21 @@ int main(void) {
       // The page shows in the gap under the bar, and something was drawn to tap.
       assert(m.hitCount > 10);
       const struct home_hit *h = home_hit_at(&m, m.hits[m.hitCount - 1].r.x + 2, m.hits[m.hitCount - 1].r.y + 2);
-      assert(h && h->kind == (v == HOME_VIEW_LIST ? HOME_HIT_BAR : v ? HOME_HIT_PICK : HOME_HIT_GAME));
-      if (v) { // every game drawn (8 fit), and a tab to tap
+      int controls = 0, views = 0, chips = 0, sections = 0;
+      for (int i = 0; i < m.hitCount; i++)
+        controls += m.hits[i].kind == HOME_HIT_CONTROL, views += m.hits[i].kind == HOME_HIT_VIEW,
+            chips += m.hits[i].kind == HOME_HIT_CHIP, sections += m.hits[i].kind == HOME_HIT_SECTION;
+      assert(views == 3 && controls == 3); // the switch and Sort, Group, Filter, in every view
+      if (v == 4) { // the sheet over it all: its chips last
+        assert(h && h->kind == HOME_HIT_CHIP && chips == 6 + 2 + 5 + 7 + 1);
+      } else if (v == 3) {
+        assert(h && h->kind == HOME_HIT_BAR && sections >= 2);
+      } else
+        assert(h && (h->kind == (view == HOME_VIEW_LIST ? HOME_HIT_BAR : view ? HOME_HIT_PICK : HOME_HIT_GAME) ||
+                     (!view && h->kind == HOME_HIT_SHOWALL)));
+      if (v == 3 || v == 4)
+        ;
+      else if (view) { // every game drawn (8 fit), and a tab to tap
         int picks = 0, tabs = 0;
         for (int i = 0; i < m.hitCount; i++)
           picks += m.hits[i].kind == HOME_HIT_PICK, tabs += m.hits[i].kind == HOME_HIT_TAB;
@@ -149,7 +223,7 @@ int main(void) {
           covers += m.hits[i].kind == HOME_HIT_GAME, tabs += m.hits[i].kind == HOME_HIT_TAB;
         assert(tabs >= 3 && covers >= 3);
       }
-      if (l.theme == APP_THEME_STICKER) { // between the page's top and bottom colours
+      if (l.theme == APP_THEME_STICKER && v != 4) { // between the page's top and bottom colours
         uint32_t c = px[(int)(uk_em(W, H) * 3.2f) * W + 4];
         assert((c >> 8 & 255) >= 0xDD && (c >> 8 & 255) <= 0xE7);
       }

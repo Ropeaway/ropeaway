@@ -81,3 +81,12 @@ const struct game_info *game_info_find(const char *name) {
 
 int game_info_count(void) { return GAME_INFO_COUNT; }
 const struct game_info *game_info_at(int i) { return i >= 0 && i < GAME_INFO_COUNT ? &GAME_INFO[i] : NULL; }
+
+int game_info_play_rank(const struct game_info *gi) {
+  if (!gi || !gi->id)
+    return -1;
+  for (int i = 0; i < GAME_PLAY_ORDER_COUNT; i++)
+    if (!strcmp(GAME_PLAY_ORDER[i], gi->id))
+      return i;
+  return -1;
+}

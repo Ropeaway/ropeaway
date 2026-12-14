@@ -21,6 +21,8 @@ void game_info_plain(const char *name, char *out, size_t size);
 const struct game_info *game_info_find(const char *name);
 /* How many entries there are, and entry I. */
 int game_info_count(void);
+/* GI's place in the play order (gamedata/info/play_order.txt), first 0; -1 when it isn't in it. */
+int game_info_play_rank(const struct game_info *gi);
 const struct game_info *game_info_at(int i);
 
 #endif

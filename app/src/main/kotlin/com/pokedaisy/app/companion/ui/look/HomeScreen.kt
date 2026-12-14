@@ -25,6 +25,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -86,7 +89,14 @@ data class HomeHero(
     val slots: List<HomeSlot>?,
 )
 
-data class HomeShelf(val title: String, val why: String, val games: List<Int>)
+/** [showAll]: the shelf ends in "Show all", which opens its games in Grid or List. */
+data class HomeShelf(val title: String, val why: String, val games: List<Int>, val showAll: Boolean = false)
+
+/** A group in Grid / List (SORT AND GROUP's group by): its header folds it away; [games] is empty while folded. */
+class HomeSection(val title: String, val count: Int, val collapsed: Boolean, val games: List<Int>)
+
+/** A row of the Sort and group sheet: its words over its chips ([title] null = the Done row). */
+class HomeSheetRow(val title: String?, val chips: List<String>, val on: List<Boolean>)
 
 class HomeModel(
     val games: List<HomeGame>,
@@ -102,6 +112,19 @@ class HomeModel(
     /** The collections ("All 28", "GBA 12"...): a rail beside Grid, a row above List. */
     val tabs: List<String> = emptyList(),
     val tab: Int = 0,
+    /** Grid / List grouped: the groups in order (in place of [order]); empty = not grouped. */
+    val sections: List<HomeSection> = emptyList(),
+    /** The controls' words: "Sort: Name, A to Z", "Sort: Name", "Group: Platform", "Filter: Hard". */
+    val sortLabel: String = "Sort",
+    val sortShort: String = "Sort",
+    val groupLabel: String = "Group",
+    val filterLabel: String = "Filter",
+    val filtered: Boolean = false,
+    /** A shelf's Show all: the group to scroll to (-1 none), and a token that changes with each jump. */
+    val jumpSection: Int = -1,
+    val jumpToken: Int = 0,
+    /** The Sort and group sheet, null while it's shut. */
+    val sheet: List<HomeSheetRow>? = null,
 )
 
 class HomeActions(
@@ -118,6 +141,15 @@ class HomeActions(
     val onTab: (Int) -> Unit = {},
     /** The library's tools (Patch a ROM, Link play...): a "Tools" pill in the bar when set. */
     val onTools: (() -> Unit)? = null,
+    /** Sort, Group or Filter (0, 1, 2) tapped: the sheet opens at that row. */
+    val onControl: (Int) -> Unit = {},
+    /** A group's header in Grid / List: folds it away or back. */
+    val onSection: (Int) -> Unit = {},
+    /** A shelf's Show all. */
+    val onShowAll: (Int) -> Unit = {},
+    /** A chip in the sheet (row, chip). */
+    val onSheetPick: (Int, Int) -> Unit = { _, _ -> },
+    val onSheetClose: () -> Unit = {},
 )
 
 /** The look worn on HOME's screen: the look's colours, its font, and the em for a screen that size. */
@@ -145,6 +177,7 @@ fun HomeScreen(look: RopeLook, dark: Boolean, model: HomeModel, actions: HomeAct
             Column(Modifier.fillMaxSize()) {
                 // The bar keeps to the screen's width: at a big MENU SCALE it alone stays the size that fits.
                 TopBar(t.copy(em = minOf(t.em, screenW / if (phone) 24f else 37f)), model, actions, phone)
+                if (model.games.isNotEmpty() || model.filtered) ControlRow(t, model, actions, compact = phone || upright)
                 val pad = t.em * 1.2f
                 val inner: @Composable () -> Unit = LookInner@{
                     if (model.view != 0 && model.games.isNotEmpty()) {
@@ -169,7 +202,7 @@ fun HomeScreen(look: RopeLook, dark: Boolean, model: HomeModel, actions: HomeAct
                                 }
                             }
                         for ((si, shelf) in model.shelves.withIndex()) if (shelf.games.isNotEmpty())
-                            item(key = "shelf$si") { ShelfRow(t, model, shelf, actions, screenW) }
+                            item(key = "shelf$si") { ShelfRow(t, model, si, shelf, actions, screenW) }
                     }
                 }
                 if (c.panel != null) { // HANDHELD: the shell round an LCD panel
@@ -178,6 +211,7 @@ fun HomeScreen(look: RopeLook, dark: Boolean, model: HomeModel, actions: HomeAct
                     }
                 } else inner()
             }
+            model.sheet?.let { SortSheet(t, it, actions, screenW) }
         }
     }
 }
@@ -252,15 +286,6 @@ private fun TopBar(t: LookTheme, model: HomeModel, actions: HomeActions, phone: 
             }
             if (!phone) LookText(t, "Ropeaway", 1.2f, color = c.onBar, bold = true)
             Spacer(Modifier.weight(1f))
-            val views = listOf("Shelves", "Grid", "List")
-            if (!phone) {
-                for ((i, v) in views.withIndex())
-                    Pill(t, v, model.view == i, { actions.onView(i) })
-                Spacer(Modifier.width(t.em * 0.8f))
-            } else { // a phone: one pill naming the view, a tap the next
-                Pill(t, views[model.view.coerceIn(0, 2)], true, { actions.onView((model.view + 1) % 3) })
-                Spacer(Modifier.width(t.em * 0.45f))
-            }
             actions.onTools?.let {
                 Pill(t, "Tools", false, it, filled = true)
                 Spacer(Modifier.width(t.em * 0.45f))
@@ -520,7 +545,7 @@ private fun PlayBar(t: LookTheme, hero: HomeHero, actions: HomeActions, phone: B
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun ShelfRow(t: LookTheme, model: HomeModel, shelf: HomeShelf, actions: HomeActions, width: Dp) {
+private fun ShelfRow(t: LookTheme, model: HomeModel, si: Int, shelf: HomeShelf, actions: HomeActions, width: Dp) {
     val c = t.c
     // As on the desktop: covers a ninth of the width, never under 4.5 em.
     val cw = maxOf(width * 0.11f, t.em * 4.5f)
@@ -529,6 +554,10 @@ private fun ShelfRow(t: LookTheme, model: HomeModel, shelf: HomeShelf, actions: 
             LookText(t, shelf.title, 1.05f, color = if (c.panel != null) c.ink else c.ink, bold = true)
             Spacer(Modifier.width(t.em * 0.6f))
             LookText(t, shelf.why, 0.75f, color = c.muted)
+            if (shelf.showAll) {
+                Spacer(Modifier.weight(1f))
+                Pill(t, "Show all", false, { actions.onShowAll(si) }, filled = true, h = t.em * 1.5f)
+            }
         }
         Spacer(Modifier.height(t.em * 0.4f))
         LazyRow(horizontalArrangement = Arrangement.spacedBy(t.em * 0.8f)) {
@@ -548,6 +577,32 @@ private fun ShelfRow(t: LookTheme, model: HomeModel, shelf: HomeShelf, actions: 
                         ) { if (model.hero?.game == gi) actions.onPlay(gi) else actions.onFocus(gi) },
                 ) { Cover(t, g, Modifier.fillMaxWidth()) }
             }
+            if (shelf.showAll) item(key = "${shelf.title}:all") { ShowAllTile(t, shelf, Modifier.width(cw)) { actions.onShowAll(si) } }
+        }
+    }
+}
+
+/** The tile at a shelf's end: "Show all" and how many, the size of a cover. */
+@Composable
+private fun ShowAllTile(t: LookTheme, shelf: HomeShelf, modifier: Modifier, onClick: () -> Unit) {
+    val c = t.c
+    val src = androidx.compose.runtime.remember { MutableInteractionSource() }
+    val focused by src.collectIsFocusedAsState()
+    val shape = RoundedCornerShape(t.em * c.radius * 0.55f)
+    Box(
+        modifier.then(if (focused) Modifier.border(t.em * 0.22f, c.accent, RoundedCornerShape(t.em * c.radius * 0.7f)) else Modifier)
+            .padding(t.em * 0.3f),
+    ) {
+        Column(
+            Modifier.fillMaxWidth().aspectRatio(3f / 4f).clip(shape).background(c.card)
+                .border(maxOf(1f, t.em.value * c.edgeW).dp, c.edge, shape)
+                .clickable(interactionSource = src, indication = null, onClick = onClick),
+            verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            LookText(t, "Show all", 0.95f, bold = true)
+            LookText(t, shelf.why, 0.72f, color = c.muted)
+            Spacer(Modifier.height(t.em * 0.3f))
+            Chevron(t, false, c.ink, t.em * 0.9f)
         }
     }
 }
@@ -612,41 +667,70 @@ private fun GridBody(t: LookTheme, model: HomeModel, actions: HomeActions, phone
                     w > t.em * 30f -> 5
                     else -> 4
                 }
+                val state = androidx.compose.foundation.lazy.grid.rememberLazyGridState()
+                // Grouped: a header item a group (the whole row), then its games; where each header sits.
+                val heads = ArrayList<Int>()
+                if (model.sections.isNotEmpty()) {
+                    var at = 0
+                    for (sec in model.sections) { heads += at; at += 1 + sec.games.size }
+                }
+                LaunchedEffect(model.jumpToken) { heads.getOrNull(model.jumpSection)?.let { state.scrollToItem(it) } }
                 androidx.compose.foundation.lazy.grid.LazyVerticalGrid(
                     androidx.compose.foundation.lazy.grid.GridCells.Fixed(cols),
                     Modifier.fillMaxSize(),
+                    state = state,
                     contentPadding = PaddingValues(bottom = t.em * 1.4f),
                     horizontalArrangement = Arrangement.spacedBy(t.em * 0.9f),
                     verticalArrangement = Arrangement.spacedBy(t.em * 0.9f),
                 ) {
-                    items(order.size, key = { model.games[order[it]].key }) { k ->
-                        val gi = order[k]
-                        val g = model.games[gi]
-                        val src = androidx.compose.runtime.remember { MutableInteractionSource() }
-                        val focused by src.collectIsFocusedAsState()
-                        LaunchedEffect(focused) { if (focused) actions.onFocus(gi) }
-                        val on = focused || model.hero?.game == gi
-                        val shape = RoundedCornerShape(t.em * c.radius * 0.7f)
-                        Column(
-                            Modifier.combinedClickable(
-                                interactionSource = src, indication = null,
-                                onLongClick = { actions.onOptions(gi) },
-                            ) { if (model.hero?.game == gi) actions.onPlay(gi) else actions.onFocus(gi) },
-                        ) {
-                            Box(
-                                if (on) Modifier.border(t.em * 0.22f, c.accent, shape).padding(t.em * 0.3f)
-                                else Modifier.padding(t.em * 0.3f),
-                            ) { Cover(t, g, Modifier.fillMaxWidth()) }
-                            LookText(t, g.title, 0.85f, Modifier.padding(horizontal = t.em * 0.3f), color = onPage(c), bold = true, maxLines = 2)
-                            LookText(
-                                t, listOf(g.console, g.tags.firstOrNull()?.label.orEmpty()).filter { it.isNotEmpty() }.joinToString(" · "),
-                                0.72f, Modifier.padding(horizontal = t.em * 0.3f), color = onPage(c), alpha = 0.66f,
-                            )
-                        }
+                    val tile: androidx.compose.foundation.lazy.grid.LazyGridScope.(List<Int>) -> Unit = { games ->
+                        items(games.size, key = { model.games[games[it]].key }) { k -> GridTile(t, model, games[k], actions) }
                     }
+                    if (model.sections.isEmpty()) tile(order)
+                    else for ((si, sec) in model.sections.withIndex()) {
+                        item(key = "head:${sec.title}", span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }) {
+                            SectionHeader(t, sec) { actions.onSection(si) }
+                        }
+                        tile(sec.games)
+                    }
+                }
+                // The group scrolled into: its header pinned at the top.
+                if (heads.isNotEmpty()) {
+                    val first = state.firstVisibleItemIndex
+                    val cur = heads.indexOfLast { it <= first }
+                    if (cur >= 0 && (first > heads[cur] || state.firstVisibleItemScrollOffset > 0))
+                        SectionHeader(t, model.sections[cur]) { actions.onSection(cur) }
                 }
             }
         }
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun GridTile(t: LookTheme, model: HomeModel, gi: Int, actions: HomeActions) {
+    val c = t.c
+    val g = model.games[gi]
+    val src = androidx.compose.runtime.remember { MutableInteractionSource() }
+    val focused by src.collectIsFocusedAsState()
+    LaunchedEffect(focused) { if (focused) actions.onFocus(gi) }
+    val on = focused || model.hero?.game == gi
+    val shape = RoundedCornerShape(t.em * c.radius * 0.7f)
+    Column(
+        Modifier.combinedClickable(
+            interactionSource = src, indication = null,
+            onLongClick = { actions.onOptions(gi) },
+        ) { if (model.hero?.game == gi) actions.onPlay(gi) else actions.onFocus(gi) },
+    ) {
+        Box(
+            if (on) Modifier.border(t.em * 0.22f, c.accent, shape).padding(t.em * 0.3f)
+            else Modifier.padding(t.em * 0.3f),
+        ) { Cover(t, g, Modifier.fillMaxWidth()) }
+        LookText(t, g.title, 0.85f, Modifier.padding(horizontal = t.em * 0.3f), color = onPage(c), bold = true, maxLines = 2)
+        LookText(
+            t, listOf(g.console, g.tags.firstOrNull()?.label.orEmpty()).filter { it.isNotEmpty() }.joinToString(" · "),
+            0.72f, Modifier.padding(horizontal = t.em * 0.3f), color = onPage(c), alpha = 0.66f,
+        )
     }
 }
 
@@ -659,13 +743,27 @@ private fun ListBody(t: LookTheme, model: HomeModel, actions: HomeActions, narro
     Column(Modifier.fillMaxSize().padding(start = pad, end = pad, top = t.em * 0.9f)) {
         TabRow(t, model, actions)
         Row(Modifier.fillMaxSize()) {
+            val state = androidx.compose.foundation.lazy.rememberLazyListState()
+            LaunchedEffect(model.jumpToken) {
+                if (model.jumpSection in model.sections.indices)
+                    state.scrollToItem(model.sections.take(model.jumpSection).sumOf { 1 + it.games.size })
+            }
             LazyColumn(
                 if (narrow) Modifier.fillMaxSize() else Modifier.width(screenW * 0.36f).fillMaxHeight(),
+                state = state,
                 contentPadding = PaddingValues(bottom = t.em * 1.2f),
             ) {
-                items(order.size, key = { model.games[order[it]].key }) { k ->
-                    val gi = order[k]
-                    ListRow(t, model, model.games[gi], gi, actions)
+                if (model.sections.isEmpty())
+                    items(order.size, key = { model.games[order[it]].key }) { k ->
+                        val gi = order[k]
+                        ListRow(t, model, model.games[gi], gi, actions)
+                    }
+                else for ((si, sec) in model.sections.withIndex()) {
+                    stickyHeader(key = "head:${sec.title}") { SectionHeader(t, sec) { actions.onSection(si) } }
+                    items(sec.games.size, key = { model.games[sec.games[it]].key }) { k ->
+                        val gi = sec.games[k]
+                        ListRow(t, model, model.games[gi], gi, actions)
+                    }
                 }
             }
             if (!narrow) {
@@ -716,7 +814,10 @@ private fun ListRow(t: LookTheme, model: HomeModel, g: HomeGame, gi: Int, action
 private fun ListDetail(t: LookTheme, g: HomeGame, hero: HomeHero, actions: HomeActions, modifier: Modifier) {
     val c = t.c
     LookCard(t, modifier) {
-        Column(Modifier.fillMaxSize().padding(t.em * 1.1f)) {
+        // Scrolls when the screen is short (the controls row takes a line): the buttons are never squeezed.
+        BoxWithConstraints(Modifier.fillMaxSize()) {
+        val tall = maxHeight
+        Column(Modifier.fillMaxWidth().verticalScroll(androidx.compose.foundation.rememberScrollState()).heightIn(min = tall).padding(t.em * 1.1f)) {
             Row {
                 Cover(t, g, Modifier.width(t.em * 8f))
                 Spacer(Modifier.width(t.em * 1f))
@@ -736,7 +837,7 @@ private fun ListDetail(t: LookTheme, g: HomeGame, hero: HomeHero, actions: HomeA
                     hero.progress?.let { Spacer(Modifier.height(t.em * 0.2f)); Rope(t, it, Modifier.width(t.em * 14f)) }
                 }
             }
-            Spacer(Modifier.weight(1f))
+            Spacer(Modifier.height(t.em * 1f))
             hero.slots?.let {
                 LookText(t, "Saves", 1f, bold = true)
                 Spacer(Modifier.height(t.em * 0.3f))
@@ -745,7 +846,199 @@ private fun ListDetail(t: LookTheme, g: HomeGame, hero: HomeHero, actions: HomeA
             }
             PlayBar(t, hero, actions)
         }
+        }
     }
+}
+
+// ---------- SORT AND GROUP (the desktop's home_screen.c control_row, section_header, sheet) ----------
+
+/** The page's own colour behind the controls and the headers (opaque, so a pinned header hides what's under it). */
+private fun groundOf(c: LookColors) = c.panel ?: c.page
+
+/** A pill's fill when off on a panel (HANDHELD's LCD shows a plain pill otherwise not at all). */
+private fun offFill(c: LookColors) = if (c.panel != null) lerpColor(c.panel, c.ink, 0.12f) else c.card
+
+/** Under the bar: "View" and the Shelves / Grid / List switch, then Sort, Group and Filter. A tap on Sort, Group or
+ * Filter opens the Sort and group sheet. Scrolls sideways on a narrow screen. */
+@Composable
+private fun ControlRow(t: LookTheme, model: HomeModel, actions: HomeActions, compact: Boolean) {
+    val c = t.c
+    val ink = pageInk(c)
+    Row(
+        Modifier.fillMaxWidth().horizontalScroll(androidx.compose.foundation.rememberScrollState())
+            .padding(start = t.em * 1.2f, end = t.em * 1.2f, top = t.em * 0.7f),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        LookText(t, "View", 0.78f, color = ink, alpha = 0.72f)
+        Spacer(Modifier.width(t.em * 0.5f))
+        Segmented(t, listOf("Shelves", "Grid", "List"), model.view.coerceIn(0, 2)) { actions.onView(it) }
+        Spacer(Modifier.width(t.em * 1f))
+        val group = if (compact && model.groupLabel == "Group: None") "Group" else model.groupLabel
+        val labels = listOf(if (compact) model.sortShort else model.sortLabel, group, model.filterLabel)
+        for ((i, label) in labels.withIndex()) {
+            ControlPill(t, label, on = i == 2 && model.filtered) { actions.onControl(i) }
+            Spacer(Modifier.width(t.em * 0.45f))
+        }
+    }
+}
+
+@Composable
+private fun ControlPill(t: LookTheme, label: String, on: Boolean, onClick: () -> Unit) {
+    val c = t.c
+    val h = t.em * 1.75f
+    val src = androidx.compose.runtime.remember { MutableInteractionSource() }
+    val focused by src.collectIsFocusedAsState()
+    val shape = RoundedCornerShape(if (c.look == RopeLook.HANDHELD) t.em * 0.3f else h / 2)
+    val night = c.look == RopeLook.NIGHT
+    val fill = if (on) (if (night) c.accent else c.sel) else offFill(c)
+    val ink = if (on) (if (night) c.onAccent else c.onSel) else c.ink
+    Row(
+        Modifier.height(h)
+            .then(if (focused) Modifier.border(t.em * 0.2f, c.accent, shape) else Modifier)
+            .clip(shape).background(fill)
+            .then(if (!night) Modifier.border(maxOf(1f, t.em.value * c.edgeW).dp, c.edge, shape) else Modifier)
+            .clickable(interactionSource = src, indication = null, onClick = onClick)
+            .padding(horizontal = t.em * 0.8f),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        LookText(t, label, 0.82f, color = ink, bold = true)
+        Spacer(Modifier.width(t.em * 0.35f))
+        Chevron(t, true, ink, t.em * 0.6f)
+    }
+}
+
+/** One pill split in parts, the part picked filled. */
+@Composable
+private fun Segmented(t: LookTheme, labels: List<String>, sel: Int, onPick: (Int) -> Unit) {
+    val c = t.c
+    val h = t.em * 1.75f
+    val night = c.look == RopeLook.NIGHT
+    val shape = RoundedCornerShape(if (c.look == RopeLook.HANDHELD) t.em * 0.3f else h / 2)
+    Row(
+        Modifier.height(h).clip(shape).background(offFill(c))
+            .then(if (!night) Modifier.border(maxOf(1f, t.em.value * c.edgeW).dp, c.edge, shape) else Modifier)
+            .padding(t.em * 0.15f),
+    ) {
+        for ((i, label) in labels.withIndex()) {
+            val on = i == sel
+            val src = androidx.compose.runtime.remember { MutableInteractionSource() }
+            val focused by src.collectIsFocusedAsState()
+            val inner = RoundedCornerShape(if (c.look == RopeLook.HANDHELD) t.em * 0.22f else h / 2)
+            Box(
+                Modifier.fillMaxHeight()
+                    .then(if (focused) Modifier.border(t.em * 0.15f, c.accent, inner) else Modifier)
+                    .clip(inner).background(if (on) (if (night) c.accent else c.sel) else Color.Transparent)
+                    .clickable(interactionSource = src, indication = null) { onPick(i) }
+                    .padding(horizontal = t.em * 0.75f),
+                contentAlignment = Alignment.Center,
+            ) {
+                LookText(t, label, 0.82f, color = if (on) (if (night) c.onAccent else c.onSel) else c.ink, bold = true, alpha = if (on) 1f else 0.8f)
+            }
+        }
+    }
+}
+
+/** A small arrow: down when [down], else right. Drawn, so every look's font shows it. */
+@Composable
+private fun Chevron(t: LookTheme, down: Boolean, color: Color, size: Dp) {
+    androidx.compose.foundation.Canvas(Modifier.size(size)) {
+        val w = this.size.width
+        val sw = maxOf(1.5f, w * 0.16f)
+        val p = androidx.compose.ui.graphics.Path()
+        if (down) { p.moveTo(w * 0.15f, w * 0.35f); p.lineTo(w * 0.5f, w * 0.7f); p.lineTo(w * 0.85f, w * 0.35f) }
+        else { p.moveTo(w * 0.35f, w * 0.15f); p.lineTo(w * 0.7f, w * 0.5f); p.lineTo(w * 0.35f, w * 0.85f) }
+        drawPath(p, color, style = androidx.compose.ui.graphics.drawscope.Stroke(sw, cap = androidx.compose.ui.graphics.StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round))
+    }
+}
+
+/** A group's header in Grid / List: the arrow, the name, how many games, a line under; a tap folds it. */
+@Composable
+private fun SectionHeader(t: LookTheme, sec: HomeSection, onClick: () -> Unit) {
+    val c = t.c
+    val ink = pageInk(c)
+    val src = androidx.compose.runtime.remember { MutableInteractionSource() }
+    val focused by src.collectIsFocusedAsState()
+    Column(
+        Modifier.fillMaxWidth().background(groundOf(c))
+            .then(if (focused) Modifier.border(t.em * 0.2f, c.accent, RoundedCornerShape(t.em * 0.4f)) else Modifier)
+            .clickable(interactionSource = src, indication = null, onClick = onClick),
+    ) {
+        Row(Modifier.padding(vertical = t.em * 0.45f, horizontal = t.em * 0.2f), verticalAlignment = Alignment.CenterVertically) {
+            Chevron(t, !sec.collapsed, ink, t.em * 0.8f)
+            Spacer(Modifier.width(t.em * 0.4f))
+            LookText(t, sec.title, 1f, color = ink, bold = true)
+            Spacer(Modifier.width(t.em * 0.6f))
+            LookText(t, if (sec.count == 1) "1 game" else "${sec.count} games", 0.75f, color = ink, alpha = 0.66f)
+            if (sec.collapsed) {
+                Spacer(Modifier.width(t.em * 0.6f))
+                LookText(t, "folded", 0.7f, color = ink, alpha = 0.5f)
+            }
+        }
+        Box(Modifier.fillMaxWidth().height(maxOf(1f, t.em.value * 0.06f).dp).background(ink.copy(alpha = 0.25f)))
+    }
+}
+
+/** Sort and group: a card over the screen with a row a choice (Sort by, Order, Group by, Only show games tagged) and
+ * Done. A tap outside shuts it. */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@Composable
+private fun SortSheet(t: LookTheme, rows: List<HomeSheetRow>, actions: HomeActions, screenW: Dp) {
+    val c = t.c
+    Box(
+        Modifier.fillMaxSize().background(Color(0x8C000000))
+            .clickable(interactionSource = androidx.compose.runtime.remember { MutableInteractionSource() }, indication = null) { actions.onSheetClose() },
+        contentAlignment = Alignment.Center,
+    ) {
+        LookCard(t, Modifier.widthIn(max = minOf(screenW * 0.92f, t.em * 40f)).padding(t.em * 0.6f)) {
+            Column(
+                Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState())
+                    .clickable(interactionSource = androidx.compose.runtime.remember { MutableInteractionSource() }, indication = null) {}
+                    .padding(t.em * 1.2f),
+                verticalArrangement = Arrangement.spacedBy(t.em * 0.7f),
+            ) {
+                LookText(t, "Sort and group", 1.5f, bold = true)
+                for ((ri, row) in rows.withIndex()) {
+                    if (row.title == null) {
+                        Row(Modifier.fillMaxWidth()) {
+                            Spacer(Modifier.weight(1f))
+                            LookButton(t, row.chips.firstOrNull() ?: "Done", true) { actions.onSheetClose() }
+                        }
+                        continue
+                    }
+                    Column(verticalArrangement = Arrangement.spacedBy(t.em * 0.35f)) {
+                        LookText(t, row.title, 0.85f, color = c.muted, bold = true)
+                        androidx.compose.foundation.layout.FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(t.em * 0.35f),
+                            verticalArrangement = Arrangement.spacedBy(t.em * 0.35f),
+                        ) {
+                            for ((ci, chip) in row.chips.withIndex())
+                                SheetChip(t, chip, row.on.getOrElse(ci) { false }) { actions.onSheetPick(ri, ci) }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SheetChip(t: LookTheme, label: String, on: Boolean, onClick: () -> Unit) {
+    val c = t.c
+    val h = t.em * 1.6f
+    val src = androidx.compose.runtime.remember { MutableInteractionSource() }
+    val focused by src.collectIsFocusedAsState()
+    val shape = RoundedCornerShape(if (c.look == RopeLook.HANDHELD) t.em * 0.3f else h / 2)
+    val night = c.look == RopeLook.NIGHT
+    val fill = if (on) (if (night) c.accent else c.sel) else lerpColor(c.panel ?: c.card, c.ink, 0.08f)
+    Box(
+        Modifier.height(h)
+            .then(if (focused) Modifier.border(t.em * 0.2f, c.accent, shape) else Modifier)
+            .clip(shape).background(fill)
+            .then(if (!night) Modifier.border(maxOf(1f, t.em.value * c.edgeW).dp, c.edge, shape) else Modifier)
+            .clickable(interactionSource = src, indication = null, onClick = onClick)
+            .padding(horizontal = t.em * 0.8f),
+        contentAlignment = Alignment.Center,
+    ) { LookText(t, label, 0.82f, color = if (on) (if (night) c.onAccent else c.onSel) else c.ink, bold = true) }
 }
 
 /** A look in miniature (PICK A LOOK's cards): its page, a card with the name, two tags and a Play button. */

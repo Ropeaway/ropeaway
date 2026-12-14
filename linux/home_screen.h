@@ -10,17 +10,24 @@
 
 #include "ui_kit.h"
 
-#define HOME_SHELVES 8
-#define HOME_SHELF_MAX 64
+#define HOME_SHELVES 20
+#define HOME_SHELF_MAX 400
 #define HOME_TAGS 6
 #define HOME_BAR_BUTTONS 4 // Play slot N, Edit save, Box art, Back up
-#define HOME_HITS 160
+#define HOME_HITS 600
+#define HOME_SECTIONS 16
+#define HOME_ITEMS 1200 // GRID / LIST: games plus group headers
+#define HOME_CONTROLS 6 // Shelves, Grid, List, Sort, Group, Filter
+#define HOME_SHEET_ROWS 5
+#define HOME_SHEET_CHIPS 40
 
 enum { HOME_TAG_PLAIN, HOME_TAG_RED, HOME_TAG_GREEN, HOME_TAG_PURPLE, HOME_TAG_TAN };
-enum { HOME_FOCUS_SHELF, HOME_FOCUS_BAR, HOME_FOCUS_SLOTS };
+enum { HOME_FOCUS_SHELF, HOME_FOCUS_BAR, HOME_FOCUS_SLOTS, HOME_FOCUS_CONTROLS };
+enum { HOME_CONTROL_SORT = 3, HOME_CONTROL_GROUP, HOME_CONTROL_FILTER };
 enum { HOME_BAR_PLAY, HOME_BAR_EDIT, HOME_BAR_ART, HOME_BAR_BACKUP };
 enum { HOME_HIT_GAME, HOME_HIT_BAR, HOME_HIT_SLOT, HOME_HIT_VIEW, HOME_HIT_SEARCH, HOME_HIT_SETTINGS, HOME_HIT_PICK,
-       HOME_HIT_TAB };
+       HOME_HIT_TAB, HOME_HIT_CONTROL, HOME_HIT_SECTION, HOME_HIT_SHOWALL, HOME_HIT_CHIP, HOME_HIT_SHEET,
+       HOME_HIT_SCRIM };
 enum { HOME_VIEW_SHELVES, HOME_VIEW_GRID, HOME_VIEW_LIST };
 
 struct home_game {
@@ -40,8 +47,24 @@ struct home_slot {
 
 struct home_shelf {
   char title[48], why[64];
+  int showAll; // what its "Show all" opens (the list's own code, 1 up; 0 or less: no Show all)
   int count;
   int games[HOME_SHELF_MAX]; // indexes into the model's games
+};
+
+/* A group in GRID / LIST: a header that folds its games away (SORT AND GROUP, library_arrange.h). */
+struct home_section {
+  char title[40];
+  int first, count; // its games' places in the model's order
+  bool collapsed;
+};
+
+/* A row of the SORT AND GROUP sheet: its title and chips (ON: picked). */
+struct home_sheet_row {
+  const char *title;
+  int count;
+  const char *chips[HOME_SHEET_CHIPS];
+  bool on[HOME_SHEET_CHIPS];
 };
 
 struct home_hit {
@@ -79,6 +102,21 @@ struct home_model {
   // COLLECTIONS ("All 28", "GBA 12"...): a rail of them beside GRID and above LIST; HOME_HIT_TAB when one is tapped.
   const char *const *tabs;
   int tabCount, tab;
+  // GRID and LIST in SORT AND GROUP's order: ORDER[0..orderCount) are games (NULL: every game in its own order),
+  // SECTIONS the groups over them (none: not grouped). PICK and FIRST count items: the games and group headers
+  // as shown (home_item_game), folded groups' games left out.
+  const int *order;
+  int orderCount;
+  struct home_section sections[HOME_SECTIONS];
+  int sectionCount;
+  // The controls under the bar: the view switch, then Sort, Group and Filter (their words), focus HOME_FOCUS_CONTROLS.
+  int control;
+  char sortLabel[64], sortShort[40], groupLabel[48], filterLabel[32]; // SORTSHORT: without the order
+  bool filtered; // a filter is on (its pill is lit)
+  // The SORT AND GROUP sheet over it all, while SHEETOPEN: its rows, and the chip in focus.
+  bool sheetOpen;
+  int sheetRow, sheetChip, sheetRowCount;
+  struct home_sheet_row sheet[HOME_SHEET_ROWS];
   const char *hint;    // the line along the bottom ("A Play · X Options · SELECT View")
   const char *empty;   // shown in place of the hero when there are no games
   SDL_Texture *logo;   // the brand mark in the bar
@@ -92,8 +130,16 @@ struct home_model {
 void home_draw(struct ukit *u, const struct uk_look *l, int ow, int oh, struct home_model *m);
 /* Moves the focus by DX, DY (one step); true when it moved. */
 bool home_move(struct home_model *m, int dx, int dy);
-/* The game in focus: on the shelves, or GRID / LIST's pick (-1: none). */
+/* The game in focus: on the shelves, or GRID / LIST's pick (-1: none, a group header). */
 int home_focused_game(const struct home_model *m);
+/* GRID / LIST's items as shown (OUT, up to MAX): a game's place in ORDER, or -1 - section for a group's header.
+ * Returns how many. */
+int home_items(const struct home_model *m, int *out, int max);
+/* The game an item shows (-1: a header); the item showing GAME (its group's header when that's folded; -1: none). */
+int home_item_game(const struct home_model *m, int item);
+int home_item_of_game(const struct home_model *m, int game);
+/* The group header in focus in GRID / LIST, else -1. */
+int home_focused_section(const struct home_model *m);
 /* What a tap at (X, Y) hit (one of hits), or NULL. */
 const struct home_hit *home_hit_at(const struct home_model *m, float x, float y);
 /* A game's name as the looks show it: less a leading "Pokemon" ("Pokemon - Emerald", "Pokémon Gaia" -> "Emerald",
