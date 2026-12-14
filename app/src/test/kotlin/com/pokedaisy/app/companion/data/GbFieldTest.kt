@@ -51,6 +51,85 @@ class GbFieldTest {
         }
     }
 
+    @Test
+    fun goldSilverRequireEachCartsOwnSignatures() {
+        val previous = activeGen2
+        try {
+            activeGen2 = GEN2_GOLD
+            val gold = requireNotNull(GbField.forGame(GameKind.GOLD))
+            activeGen2 = GEN2_SILVER
+            val silver = requireNotNull(GbField.forGame(GameKind.SILVER))
+            for ((field, flyOffset) in listOf(gold to 0xCAC2, silver to 0xCAC0)) {
+                // pokegold.sym and pokesilver.sym: RunMemScript, PCScript, FlyFunction.FlyScript,
+                // CheckWildEncounterCooldown, and Flypoints.
+                val signatures = mapOf(
+                    0x97A61 to "fa83d1a7c82185d12a666ffa84d1cd",
+                    0x100145 to "470f1c00499084",
+                    flyOffset to "7b0e000a310f3400",
+                    0x967F4 to "2179d17ea7c835c837c9",
+                    0x91BCC to "010e030f",
+                )
+                val rom = ByteArray(0x200000)
+                for ((offset, hex) in signatures) {
+                    hex.chunked(2).map { it.toInt(16).toByte() }.toByteArray().copyInto(rom, offset)
+                }
+                assertEquals(field === gold, gold.matches(rom))
+                assertEquals(field === silver, silver.matches(rom))
+                for (offset in signatures.keys) {
+                    val byte = rom[offset]
+                    rom[offset] = 0
+                    assertFalse("signature at " + offset.toString(16), field.matches(rom))
+                    rom[offset] = byte
+                }
+            }
+            activeGen2 = GEN2_GOLD_DE
+            assertEquals(null, GbField.forGame(GameKind.GOLD))
+            activeGen2 = GEN2_SILVER_DE
+            assertEquals(null, GbField.forGame(GameKind.SILVER))
+            activeGen2 = GEN2_GOLD.copy() // an unrecognized layout
+            assertEquals(null, GbField.forGame(GameKind.GOLD))
+            assertEquals(null, GbField.forGame(null))
+        } finally {
+            activeGen2 = previous
+        }
+    }
+
+    @Test
+    fun goldSilverQueueThePcAndHoldWildEncounters() {
+        val previous = activeGen2
+        try {
+            for ((kind, cfg) in listOf(GameKind.GOLD to GEN2_GOLD, GameKind.SILVER to GEN2_SILVER)) {
+                activeGen2 = cfg
+                val field = requireNotNull(GbField.forGame(kind))
+                val m = Memory()
+                val queue = 0x1D183L
+                assertEquals(ItemUseResult.NOT_NOW, field.openPc(m))
+                m[0x1D159] = 2 // wMapStatus, MAPSTATUS_HANDLE
+                for (busy in listOf(0x1D15FL, 0x1D15AL, 0x1D116L, queue)) {
+                    m[busy] = 1 // wScriptRunning, wMapEventStatus, wBattleMode, or the queue itself
+                    assertEquals(ItemUseResult.NOT_NOW, field.openPc(m))
+                    m[busy] = 0
+                }
+                assertEquals(ItemUseResult.USED, field.openPc(m))
+                assertEquals(listOf(1, 0x40, 0x45, 0x41), (queue..queue + 3).map { m[it] })
+                assertFalse(field.taken(m))
+                assertTrue(field.taken(m))
+
+                val cooldown = 0x1D179L // wWildEncounterCooldown
+                m[cooldown] = 2
+                field.holdWild(m)
+                assertEquals(5, m[cooldown])
+                m[cooldown] = 4
+                field.holdWild(m)
+                assertEquals(4, m[cooldown])
+                assertTrue(field.releaseWild(m))
+                assertEquals(4, m[cooldown])
+            }
+        } finally {
+            activeGen2 = previous
+        }
+    }
+
     /** 64 KB of bus, plus Color WRAM bank 1 at (1 << 16) | D000-DFFF, and a cart. */
     private class Memory(val rom: ByteArray = ByteArray(0x200000)) : GameCalls {
         val bus = ByteArray(0x10000)
