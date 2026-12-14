@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """The DS games' GUIDE data: HERE's wild Pokémon by map header and NEXT BOSS's teams, from pret's decomps.
 
-    python3 scripts/gen_gen4_guide.py      # $DECOMPS/pokeplatinum and $DECOMPS/pokeheartgold
+    python3 scripts/gen_gen4_guide.py [platinum] [heartgold] [diamond]   # $DECOMPS/pokeplatinum, pokeheartgold, pokediamond
 
-Writes app/src/main/kotlin/com/pokedaisy/app/companion/data/GuideGen4PlatinumGen.kt and GuideGen4HeartGoldGen.kt:
+Writes app/src/main/kotlin/com/pokedaisy/app/companion/data/GuideGen4PlatinumGen.kt, GuideGen4HeartGoldGen.kt and
+GuideGen4DiamondGen.kt (Diamond and Pearl: item balls, no hidden items):
 numbers only (species, levels, items and moves by id, map header ids, trainer ids) - no text of the games', which the
 companion takes from its own tables. Gen4World (GuideGen4.kt) reads them back.
 
@@ -336,10 +337,127 @@ def heartgold(dec):
     print(f"wrote {out}: {len(out_rows['HEARTGOLD'])} lines a game, {len(bosses)} bosses")
 
 
+
+def diamond_pearl(dec):
+    """Diamond and Pearl (pret/pokediamond): the encounter files are the carts' own 424-byte records (Platinum's
+    layout, which its JSON spells out), one archive a game; map_header.c's ENCDATA(diamond, pearl) picks each map
+    header's; trainers files/poketool/trainer/trdata.json (id = index). Platinum's E line format."""
+    species = defines(os.path.join(dec, "include/constants/species.h"), "SPECIES_")
+    moves = defines(os.path.join(dec, "include/constants/moves.h"), "MOVE_")
+    items = defines(os.path.join(dec, "include/constants/items.h"), "ITEM_")
+    src = open(os.path.join(dec, "arm9/src/map_header.c")).read()
+    body = src.split("sMapHeaders[] = {", 1)[1].split("\n};", 1)[0]
+    headers = [l for l in body.splitlines() if l.strip().startswith("{")]
+    assert headers[0].rstrip().endswith("// MAP_EVERYWHERE"), headers[0]
+    route201 = next(i for i, h in enumerate(headers) if h.rstrip().endswith("// MAP_ROUTE_201"))
+
+    def record(game, n):
+        d = open(os.path.join(dec, "files/fielddata/encountdata", f"{game}_enc_data", "narc_%04d.bin" % n), "rb").read()
+        assert len(d) == 424, (game, n, len(d))
+        u32 = lambda o: int.from_bytes(d[o:o + 4], "little")
+        land = " ".join(f"{u32(4 + 8 * i)}:{u32(8 + 8 * i)}" for i in range(12))
+        def water(base):
+            return " ".join(f"{d[base + 5 + 8 * i]}-{d[base + 4 + 8 * i]}:{u32(base + 8 + 8 * i)}" for i in range(5))
+        # 0x64 swarm, 0x6C day, 0x74 night, 0x7C radar, ... ; water blocks from 0xCC: surf, (unused), old, good, super.
+        return "|".join([
+            "E", str(n), str(u32(0)), land,
+            f"{u32(0x6C)},{u32(0x70)}", f"{u32(0x74)},{u32(0x78)}",
+            str(u32(0xCC)), water(0xCC),
+            str(u32(0x124)), water(0x124), str(u32(0x150)), water(0x150), str(u32(0x17C)), water(0x17C),
+        ])
+
+    out = {}
+    for gi, (game, key) in enumerate((("d", "DI"), ("p", "PE"))):
+        rows, sets = [], set()
+        for i, h in enumerate(headers):
+            m = re.search(r"ENCDATA\(NARC_d_enc_data_narc_(\d+)_bin, NARC_p_enc_data_narc_(\d+)_bin\)", h)
+            if m:
+                n = int(m.group(1 + gi))
+                rows.append(f"M|{i}|{n}")
+                sets.add(n)
+        rows += [record(game, n) for n in sorted(sets)]
+        out[key] = rows
+    # Route 201's grass: STARLY and BIDOOF at 2-3 in both games.
+    r201 = [l for l in out["DI"] if l.startswith(f"M|{route201}|")]
+    assert r201, route201
+    first = next(l for l in out["DI"] if l.startswith("E|" + r201[0].split("|")[2] + "|"))
+    assert first.split("|")[3].startswith(f"2:{species['SPECIES_STARLY']} 2:{species['SPECIES_BIDOOF']}"), first
+
+    trainers = json.load(open(os.path.join(dec, "files/poketool/trainer/trdata.json")))["trdata"]
+    by_class = {t["class"]: t for t in trainers}
+    bosses = []
+    for key, cls in [("ROARK", "LEADER_ROARK"), ("GARDENIA", "LEADER_GARDENIA"), ("MAYLENE", "LEADER_MAYLENE"),
+                     ("WAKE", "LEADER_WAKE"), ("FANTINA", "LEADER_FANTINA"), ("BYRON", "LEADER_BYRON"),
+                     ("CANDICE", "LEADER_CANDICE"), ("VOLKNER", "LEADER_VOLKNER"), ("AARON", "ELITE_FOUR_AARON"),
+                     ("BERTHA", "ELITE_FOUR_BERTHA"), ("FLINT", "ELITE_FOUR_FLINT"), ("LUCIAN", "ELITE_FOUR_LUCIEN"),
+                     ("CYNTHIA", "CHAMPION")]:
+        t = by_class["TRAINER_CLASS_" + cls]
+        team = ";".join(
+            f"{p['level']} {species[p['species']]} {items.get(p.get('item') or 'ITEM_NONE', 0)} "
+            + ",".join(str(moves[m]) for m in (p.get("moves") or []) if m != "MOVE_NONE")
+            for p in t["party"])
+        bosses.append(f"{key}|{t['index']}|{team}")
+    assert bosses[0].startswith("ROARK|246|12 "), bosses[0]
+
+    # HERE's items: item balls only, each map header's objects running visible-item script 7000 + n (the n-th entry of
+    # scr_seq 0370: VAR 0x8008 the item, 0x8009 the count; done = the object's hide flag), by the header's mapsec.
+    # Their hidden items' table isn't in the decomp's sources, so none of those.
+    mapsec = defines(os.path.join(dec, "include/constants/map_sections.h"), "MAPSEC_")
+    vis = open(os.path.join(dec, "files/fielddata/script/scr_seq_release/narc_0370.bin"), "rb").read()
+    starts, p = [], 0
+    while int.from_bytes(vis[p:p + 2], "little") != 0xFD13:
+        starts.append(p + 4 + int.from_bytes(vis[p:p + 4], "little"))
+        p += 4
+    balls = {}
+    for n, at in enumerate(starts):
+        end = min([x for x in starts if x > at] + [len(vis)])
+        chunk = vis[at:end]
+        def setvar(var):
+            k = chunk.find(bytes([0x28, 0, var & 0xFF, var >> 8]))
+            return int.from_bytes(chunk[k + 4:k + 6], "little") if k >= 0 else None
+        if setvar(0x8008):
+            balls[7000 + n] = (setvar(0x8008), setvar(0x8009) or 1)
+    areas = []
+    for h in headers:
+        ev = re.search(r"NARC_zone_event_release_narc_(\d+)_bin", h)
+        sec = re.search(r"\b(MAPSEC_\w+)", h)
+        if not ev or not sec:
+            continue
+        name = h.rsplit("// ", 1)[1].strip()
+        where = "" if "NARC_map_matrix_narc_0000_bin" in h else name[len("MAP_"):].replace("_", " ")
+        e = open(os.path.join(dec, "files/fielddata/eventdata/zone_event_release", "narc_%04d.bin" % int(ev.group(1))), "rb").read()
+        u = lambda o, k=2: int.from_bytes(e[o:o + k], "little")
+        objs = 8 + 20 * u(0, 4)
+        for k in range(u(objs - 4, 4)):
+            o = objs + 32 * k
+            script, flag = u(o + 10), u(o + 8)
+            if script in balls and flag:
+                item, qty = balls[script]
+                areas.append(f"{mapsec[sec.group(1)]}|ITEM|{item}|{flag}|{qty}|0|{where}")
+    areas = sorted(set(areas), key=lambda l: (int(l.split("|")[0]), l))
+    hm08 = [l for l in areas if f"|ITEM|{items['ITEM_HM08']}|" in l]
+    assert hm08 and hm08[0].startswith(f"{mapsec['MAPSEC_ROUTE_217']}|") and hm08[0].endswith("|"), hm08
+
+    path = os.path.join(OUT_DIR, "GuideGen4DiamondGen.kt")
+    with open(path, "w") as f:
+        f.write("// Generated by scripts/gen_gen4_guide.py from pret/pokediamond - do not edit.\n")
+        f.write("package com.pokedaisy.app.companion.data\n\n")
+        f.write(kraw("DI_WILD_RAW", out["DI"], "Diamond's wild Pokémon (Platinum's line formats, the generator's doc)."))
+        f.write("\n" + kraw("PE_WILD_RAW", out["PE"], "Pearl's wild Pokémon (Platinum's line formats, the generator's doc)."))
+        f.write("\n" + kraw("DP_BOSSES_RAW", bosses, "Diamond and Pearl's gym leaders, Elite Four and champion: key|trainer id|team."))
+        f.write("\n" + kraw("DP_AREAS_RAW", areas, "Diamond and Pearl's item balls by place (GuideAreas.kt's lines)."))
+    print(f"wrote {path}: {len(out['DI'])} / {len(out['PE'])} wild lines, {len(bosses)} bosses, {len(areas)} items")
+
+
 def main():
     decomps = os.environ.get("DECOMPS") or sys.exit("set DECOMPS (local.mk)")
-    platinum(os.path.join(decomps, "pokeplatinum"))
-    heartgold(os.path.join(decomps, "pokeheartgold"))
+    games = sys.argv[1:] or ["platinum", "heartgold", "diamond"]
+    if "platinum" in games:
+        platinum(os.path.join(decomps, "pokeplatinum"))
+    if "heartgold" in games:
+        heartgold(os.path.join(decomps, "pokeheartgold"))
+    if "diamond" in games:
+        diamond_pearl(os.path.join(decomps, "pokediamond"))
 
 
 if __name__ == "__main__":

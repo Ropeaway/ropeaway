@@ -592,6 +592,14 @@ change to any of the places listed under "Where it's decided" updates its rows h
     (`touch_pieces.h`'s `ds_pieces_diamond`: Platinum's bag and party, the commands and the moves a pixel lower at the
     top). Pearl is Diamond's code at the same addresses; only Diamond's battles were checked. Fixture:
     `diamond_battle`.
+    GUIDE on both: `scripts/gen_gen4_guide.py diamond` reads pret/pokediamond (each game's encounter files, the map
+    headers' ENCDATA pairs, trdata.json, the visible-item scripts and the zone events running them) into
+    `GuideGen4DiamondGen.kt`; `GuideDiamond.kt` has their gym order and their own WHERE IS / STUCK? pages, the League
+    done by each room's trainer flag (0x550 + id, as Platinum's) or the game cleared (TrainerInfo +0x1D bit 0,
+    `GEN4_GAME_CLEARED_FLAG`). The save's vars and flags at 0xD94 (288 vars, then the flags). The desktop gets the
+    same tables through `linux/dsperate/gen_guide.py` (`di` / `pe` / `dp`). Item balls only, no hidden items (not
+    read yet). Not done: the MAP and FLY (pokediamond hasn't decompiled their Town Map, so its fly blocks and
+    first-arrival flags aren't known) and WILD ENCOUNTERS (it needs the field rules above, which aren't mapped).
 41. Sacred Gold / Storm Silver 1.05: the desktop host tells them apart (`companion.cpp`'s ds_sacred_cart) and
     reads their names, types and moves from the cart (`map_art.cpp`'s ds_read_sacred); HeartGold's reader and RAM
     otherwise. The Android app tells them apart too (`SacredGold.kt`, the same layout check) and reads their types,

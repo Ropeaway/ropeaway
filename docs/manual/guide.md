@@ -122,6 +122,7 @@ The pages a game gets depend on how much of it has been mapped. The [supported g
 | R.O.W.E. | The wild Pokémon in HERE, at the levels the game's tables hold (the game raises them as you earn badges). You can take its gyms in any order, so there's no NEXT BOSS |
 | Renegade Platinum, Origin HeartGold, Sacred Gold, Storm Silver, Blaze Black 2 Redux, Volt White 2 Redux, Moon Black 2 (Windows and Linux) | HERE with the wild Pokémon and items, NEXT BOSS with the hack's own teams, EVOLUTIONS (every evolution that isn't a plain level-up, sorted by what it takes) and a WHERE IS for each TM, HM and evolution item lying in the field, all read from your cart. On the Black 2 / White 2 Redux builds HERE follows the season |
 | HeartFelt Gold (Windows and Linux) | HERE's wild Pokémon, NEXT BOSS and EVOLUTIONS, read from your cart |
+| Diamond, Pearl | HERE with each game's own wild Pokémon (by the time on your clock) and the items lying around, NEXT BOSS in their gym order, then TIPS, WHERE IS and STUCK? |
 | Emerald Rogue, PureRed, PureBlue, Crystal Clear, Prism, and Gold and Silver in German, French, Italian and Spanish | No guide yet |
 
 The original games' hand-written pages follow the app's language when you play a French, German, Italian, Spanish or Japanese copy. Most hacks' pages are in English.

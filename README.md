@@ -119,7 +119,7 @@ Support is for the exact version listed (a ROM hack's build is told apart by its
 | Main series, Game Boy and Color (Red to Crystal) | ✅ Red, Blue, Yellow, Crystal; ◐ Gold, Silver and the French, Italian, Spanish carts | ✅ / ◐ English and German carts; ▶ the rest |
 | Main series, Game Boy Advance (Ruby to Emerald) | ✅ English carts; ◐ other languages (no GUIDE on Japanese carts) | ✅ |
 | Main series, DS (Platinum, HeartGold, SoulSilver, Black, White, Black 2, White 2) | ✅ every language (Japanese and Korean names blank) | ✅ / ◐ |
-| Diamond and Pearl (DS) | ◐ party, bag, dex, battle, trainer, place | ◐ party, bag, dex, battle, trainer, place |
+| Diamond and Pearl (DS) | ◐ party, bag, dex, battle, guide, trainer, place | ◐ party, bag, dex, battle, guide, trainer, place |
 | Main series, 3DS (X to Ultra Moon) | ◐ party and bag (Linux untested) | ❌ |
 | Mystery Dungeon | ✅ Red Rescue Team, Explorers; ▶ the two 3DS games | ✅ Red Rescue Team; ◐ Explorers |
 | GBA ROM hacks (80 builds) | 31 ✅, 49 ◐ | 80 ✅ / ◐ |
@@ -173,7 +173,7 @@ Support is for the exact version listed (a ROM hack's build is told apart by its
 | White | USA/Europe, every language | ✅ FULL (every language; JP / KR names blank) | ✅ | Not yet |
 | Black 2 | USA/Europe, every language | ✅ FULL (every language; JP / KR names blank) | ✅ | Not yet |
 | White 2 | USA/Europe, every language | ✅ FULL (every language; JP / KR names blank) | ✅ | Real save |
-| Diamond / Pearl | USA rev 5 | ◐ PARTLY: party, bag, dex, battle, trainer, place; no MAP or GUIDE | ◐ PARTLY: party, bag, dex, battle, trainer, place; no MAP or GUIDE | Not yet |
+| Diamond / Pearl | USA rev 5 | ◐ PARTLY: party, bag, dex, battle, guide, trainer, place; no MAP | ◐ PARTLY: party, bag, dex, battle, guide, trainer, place; no MAP | Not yet |
 | Mystery Dungeon: Explorers of Sky / Time / Darkness | Sky USA; Time / Darkness USA and Europe | ◐ PARTLY: team, dungeon map, items and jobs (Sky); no faces | ◐ PARTLY: team with faces, dungeon map, items and jobs (Sky) | Not yet |
 
 #### Nintendo 3DS (Windows and Linux)
@@ -1128,6 +1128,10 @@ Every change, one line each (a pull request that changes what the fork adds upda
   `BATTLE` tab (both sides, the foe's side, moves tagged Strong / Weak / No effect), BATTLE BUTTONS pressing the game's own
   touch-screen buttons, the battle strip with the game's bag and party floating in, and the Full screen battle cards.
   Their field (EXPAND, WILD ENCOUNTERS) still isn't read.
+- **Diamond and Pearl's GUIDE**: both apps give them a `GUIDE` of their own, built from pret/pokediamond's data: HERE
+  with each game's own wild Pokémon by the clock and the item balls lying around, NEXT BOSS in their gym order with
+  every leader's, Elite Four member's and the champion's team, and TIPS, WHERE IS and STUCK? written for them (their
+  HMs and key items come from other places than Platinum's). Their `MAP`, FLY and WILD ENCOUNTERS still don't show.
 - **Game compatibility**: the README's [table](#game-compatibility) puts each game's Android and Windows / Linux
   support side by side, with how far it was tested on the desktop, the games only the desktop supports included.
 - **Dark by default, with a LIGHT / DARK button** on the desktop host: the game list starts dark until you pick
