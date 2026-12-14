@@ -576,6 +576,7 @@ object WhatsNew {
                 NEW,
                 listOf(
                     "Native 3DS in the window: with PLAYER set to NATIVE 3DS, Pokémon X plays inside Ropeaway's own window, with 3DS layouts, Full screen, One screen, hotkeys and states.",
+                    "Native 3DS companion: on NATIVE 3DS the companion reads X's party, trainer, place and bag, as it does on Azahar.",
                 ),
             ),
         ),
