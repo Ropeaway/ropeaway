@@ -143,8 +143,9 @@ By tab:
 
 ## Only on the desktop for now
 
-These games have a companion on Windows and Linux before the Android app in this
-fork has one, so they aren't counted above. A build that follows another gets
+These games had a companion on Windows and Linux before the Android app in this
+fork had one, so they aren't counted above. The Android app now recognises every
+GBA hack below too, reading the names from your game where the row says so. A build that follows another gets
 what that one gets. The other hacks have no `GUIDE` yet, and a `DEX` only where
 their row says so; the Game Boy carts say which tabs they get.
 

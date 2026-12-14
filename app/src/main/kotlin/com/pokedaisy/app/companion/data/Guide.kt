@@ -220,8 +220,9 @@ enum class GuideId {
     BLACK, WHITE, BLACK2, WHITE2,
 }
 
-/** [live]'s guide; else by [game] (a config whose tables didn't check out has no live tables). */
-fun guideId(game: GameKind?, live: GuideTables?): GuideId? = live?.guide ?: when (game) {
+/** [live]'s guide; else by [game] (a config whose tables didn't check out has no live tables). None for a hack the
+ * desktop shows no GUIDE for ([guideOff]). */
+fun guideId(game: GameKind?, live: GuideTables?): GuideId? = if (guideOff) null else live?.guide ?: when (game) {
     GameKind.FIRERED -> GuideId.FIRERED
     GameKind.EMERALD -> GuideId.EMERALD
     // A Game Boy game: no GBA tables; its guide carries its own (GameGuide.world).

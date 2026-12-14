@@ -117,12 +117,12 @@ change to any of the places listed under "Where it's decided" updates its rows h
 | Ceruleum | 1.1.1 (2 builds) ³⁶ | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
 | RecordKeepers | 1.2.1 ³⁶ | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
 | Oops All Eevees! | 1.3.2 ³⁶ | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
-| Aesthetic Red (desktop only) | 1.1 Final | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
-| Super Emerald, Spirits of the Storm, Emerald Wally Version, Liquid Crystal (desktop only) | expansion 1.18 build, 1.13.1 build, Wally: Emerald's tables, Liquid Crystal: FireRed rev 0 in place | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
-| Saiph, Saiph 2, Sors, Adventure Red Chapter, Team Rocket: Jessie & James, RiverTeal, Emerald Extended Cut, Ruby Destiny, Light Platinum, Dreams, Crown (desktop only) | FireRed rev 0 in place (Saiph 2, Dreams: CFRU with DPE); RiverTeal: Emerald in place; Emerald Extended Cut: Emerald rebuilt with agbcc (retail's RAM, its tables moved); Ruby Destiny / Light Platinum: Ruby rev 1 / rev 0 in place | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
-| Tourmaline (desktop only) | the build in circulation (Emerald rebuilt with agbcc) | — | ✅ | ✅ | — | — | — | — | — | — | — | — | — | — | — | — | — |
-| Mu Magma (desktop only) | the build in circulation (pokeemerald-expansion 1.9.1) | — | ✅ | ✅ | — | — | — | — | — | — | — | — | — | — | — | — | — |
-| Investigations: Turnabout at Sea (desktop only) | the build in circulation (pokeemerald-expansion 1.18.0) | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
+| Aesthetic Red | 1.1 Final | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
+| Super Emerald, Spirits of the Storm, Emerald Wally Version, Liquid Crystal | expansion 1.18 build, 1.13.1 build, Wally: Emerald's tables, Liquid Crystal: FireRed rev 0 in place | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
+| Saiph, Saiph 2, Sors, Adventure Red Chapter, Team Rocket: Jessie & James, RiverTeal, Emerald Extended Cut, Ruby Destiny, Light Platinum, Dreams, Crown | FireRed rev 0 in place (Saiph 2, Dreams: CFRU with DPE); RiverTeal: Emerald in place; Emerald Extended Cut: Emerald rebuilt with agbcc (retail's RAM, its tables moved); Ruby Destiny / Light Platinum: Ruby rev 1 / rev 0 in place | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
+| Tourmaline | the build in circulation (Emerald rebuilt with agbcc) | — | ✅ | ✅ | — | — | — | — | — | — | — | — | — | — | — | — | — |
+| Mu Magma | the build in circulation (pokeemerald-expansion 1.9.1) | — | ✅ | ✅ | — | — | — | — | — | — | — | — | — | — | — | — | — |
+| Investigations: Turnabout at Sea | the build in circulation (pokeemerald-expansion 1.18.0) | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
 | PokeDaisy 1.7.0 builds | Emerald (MWisBest's RTC + RNG fix), Amethyst 1.4.3 (current download), Quetzal DE v0.17, SoulGold 1.2 DE Alpha 1, Team Rocket Dragonsden 3.1, Heart and Soul DE, Petalburg Dynasty 1.11.1, Crestfall 2.0.0 / 2.1.0, Mercury DE Beta 28, Clover 1.3.3, Elysium 2.5.0 A / B, Crystal Advance Redux (22-11-25 / 6-12-26), Rhythm 1.4.0 / 1.6.0 / 1.7.0, Epsilon Emerald 1.0.0 / 1.0.3 ³⁷ | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
 | Wishes of Tomorrow | 1.2.6 | — | ✅ ²¹ | ✅ ²¹ | ✅ ²¹ | — | — | — | — | — | — ²¹ | — | — | — | — | — | — |
 | Unknown FireRed / Emerald hacks edited in place | any (proven by code) | ◐ ³⁰ | ◐ ³⁰ | ◐ ³⁰ | ◐ ³⁰ | — | — | — | ◐ ³⁰ | ◐ ³⁰ | — | — | — | — | — | — | — |
@@ -534,7 +534,8 @@ change to any of the places listed under "Where it's decided" updates its rows h
 36. Generation 3 Evolved, Heart and Soul Legends, Ceruleum, RecordKeepers and Oops All Eevees! (from PokeDaisy 1.7.0's
     3DS / Linux companion): the desktop host reads their party and bag (and the battle, with the foe's team, in Generation
     3 Evolved, Ceruleum and Oops All Eevees!, and place names) from `gamedata/gen3/hacks/`.
-    The fork's Android app doesn't detect them yet, and none of the in-game features above is mapped for them. Ceruleum's
+    The Android app reads them too (`DesktopHacksGen.kt`, made from `pd_game.c`'s KNOWN_ROMS by `gen_gamedata.py`), and
+    none of the in-game features above is mapped for them. Ceruleum's
     1e27af00 build has a GUIDE on the desktop (`GUIDE_TABLES_CERULEUM_ALT`: gTrainers 0x0843B650 at Emerald's ids, 100-byte
     wild headers, SaveBlock1 flags +0x1370; NEXT BOSS is Emerald's list, `GuideCeruleumAlt.kt`).
     Investigations: Turnabout at Sea has a DEX and GUIDE on the desktop (`POKEDEX_INVESTIGATIONS`,
@@ -548,8 +549,8 @@ change to any of the places listed under "Where it's decided" updates its rows h
 37. PokeDaisy 1.7.0's builds the desktop host reads too (their configs from `gamedata/gen3/hacks/`): the first five follow
     the build they come from; Heart and Soul DE, Petalburg Dynasty 1.11.1, Crestfall and Mercury read their names from
     the cart (`3ds/core/pd_rom_text.c`); Clover, Elysium, Crystal Advance Redux, Rhythm and Epsilon Emerald use 1.7.0's
-    name tables (Epsilon's packed bag: `pd_snapshot.c`'s read_packed_bag). The fork's Android app doesn't detect them
-    yet, and none of the in-game features above is mapped for them on the desktop. Super Emerald and Spirits of the
+    name tables (Epsilon's packed bag: `pd_snapshot.c`'s read_packed_bag). The Android app reads them too, the names
+    from the cart included (`DesktopHacksGen.kt`, `RomText.kt`), and none of the in-game features above is mapped for them on the desktop. Super Emerald and Spirits of the
     Storm (their row above) are read the same way as Crestfall: `gamedata/gen3/hacks/super_emerald.toml` and
     `spirits_of_the_storm.toml`, names from the cart, Super Emerald's party icons in expansion 1.18's `rlfast` form
     (`pd_icon.c`), and a DEX from their gSpeciesInfo (`gen3/records/expansion_hacks.toml`); Their GUIDE (HERE, WHERE
@@ -762,22 +763,22 @@ against the app's recorded cards (`make -C 3ds test-card`), the GUIDE's boss tea
 | Odyssey, Sword and Shield Ultimate Plus, Gaia, Recharged Emerald ²⁸ | ✅ | — | ✅ |
 | Kaizo | ✅ | ✅ ³¹ | ✅ ²⁹ |
 | Amethyst, Heart and Soul, Seaglass, Too Many Types 2, Super Mariomon, Dreamstone Mysteries, Ultra Violet | ✅ | — | ✅ ²⁹ |
-| Tourmaline (desktop only) | ✅ | — | ✅ |
-| Generation 3 Evolved 1.1.3 (desktop only) | ✅ | — | ◐ HERE and WHERE IS, no NEXT BOSS |
-| Mu Magma (desktop only) | ✅ | — | ✅ |
-| Rhythm 1.7.0 (desktop only) | ✅ | — | ✅ (gyms and Elite Four, no champion) |
-| Dreams (desktop only) | ✅ | — | ✅ |
-| Saiph (desktop only) | ✅ | — | ✅ (gyms only) |
-| Saiph 2 (desktop only) | ✅ | — | ◐ HERE and WHERE IS, no NEXT BOSS |
-| Sors (desktop only) | ✅ (to No. 912) | — | ◐ HERE and WHERE IS, no NEXT BOSS |
-| Team Rocket: Jessie & James (desktop only) | ✅ | — | ✅ (seven gyms and the Elite Four) |
-| Adventure Red Chapter (desktop only) | ✅ (no EVOLVE) | — | ✅ (its five badges) |
-| Crown (desktop only) | ✅ (FireRed's) | — | ✅ (its first two gyms) |
-| Crestfall 2.1.0 (desktop only) | ✅ (to No. 1025) | — | ✅ (eight gyms, the Elite Four and the champion) |
-| Emerald Extended Cut (desktop only) | ✅ | — | ✅ (eight gyms and the Elite Four) |
-| RiverTeal (desktop only) | ✅ (Emerald's) | — | ◐ HERE and WHERE IS, no NEXT BOSS (badges for creatures caught) |
-| Liquid Crystal (desktop only) | ✅ | — | ✅ (Johto's eight gyms and the Elite Four) |
-| Crystal Advance Redux 6-12-26 (desktop only) | ✅ (to No. 800) | — | ✅ (its seven Johto gyms) |
+| Tourmaline | ✅ | — | ✅ |
+| Generation 3 Evolved 1.1.3 | ✅ | — | ◐ HERE and WHERE IS, no NEXT BOSS |
+| Mu Magma | ✅ | — | ✅ |
+| Rhythm 1.7.0 | ✅ | — | ✅ (gyms and Elite Four, no champion) |
+| Dreams | ✅ | — | ✅ |
+| Saiph | ✅ | — | ✅ (gyms only) |
+| Saiph 2 | ✅ | — | ◐ HERE and WHERE IS, no NEXT BOSS |
+| Sors | ✅ (to No. 912) | — | ◐ HERE and WHERE IS, no NEXT BOSS |
+| Team Rocket: Jessie & James | ✅ | — | ✅ (seven gyms and the Elite Four) |
+| Adventure Red Chapter | ✅ (no EVOLVE) | — | ✅ (its five badges) |
+| Crown | ✅ (FireRed's) | — | ✅ (its first two gyms) |
+| Crestfall 2.1.0 | ✅ (to No. 1025) | — | ✅ (eight gyms, the Elite Four and the champion) |
+| Emerald Extended Cut | ✅ | — | ✅ (eight gyms and the Elite Four) |
+| RiverTeal | ✅ (Emerald's) | — | ◐ HERE and WHERE IS, no NEXT BOSS (badges for creatures caught) |
+| Liquid Crystal | ✅ | — | ✅ (Johto's eight gyms and the Elite Four) |
+| Crystal Advance Redux 6-12-26 | ✅ (to No. 800) | — | ✅ (its seven Johto gyms) |
 | Wishes of Tomorrow, Petalburg Dynasty, Team Rocket Edition, Elite Redux, R.O.W.E. | ✅ | — | ◐ ³⁰ |
 | Emerald Rogue (EX) | ✅ | — | — |
 | Celia's Stupid Romhack | ◐ ²⁵ | — | ✅ |

@@ -22,7 +22,10 @@ import java.io.File
  */
 object GameTitles {
 
-    val BY_SHA1: Map<String, String> by lazy { RETAIL + HACKS + RETAIL_PORT_TITLES + NDS_PORT_TITLES }
+    val BY_SHA1: Map<String, String> by lazy { RETAIL + DESKTOP_HACKS + HACKS + RETAIL_PORT_TITLES + NDS_PORT_TITLES }
+
+    /** The hacks the desktop reads that the app takes from its list ([com.pokedaisy.app.companion.data.DESKTOP_HACK_ROMS]). */
+    private val DESKTOP_HACKS: Map<String, String> by lazy { com.pokedaisy.app.companion.data.DESKTOP_HACK_TITLES }
 
     /** The DS language ports' own titles ([com.pokedaisy.app.companion.data.NDS_PORTS]). */
     private val NDS_PORT_TITLES: Map<String, String> by lazy {
@@ -56,6 +59,8 @@ object GameTitles {
         "574fa542ffebb14be69902d1d36f1ec0a4afd71e" to "Pokémon LeafGreen",
         "7862c67bdecbe21d1d69ce082ce34327e1c6ed5e" to "Pokémon LeafGreen",
         "f3ae088181bf583e55daf962a92bb46f4f1d07b7" to "Pokémon Emerald",
+        // MWisBest's RTC + RNG fix v1.0: retail Emerald with a clock fix, read as retail.
+        "bfe52fb1b279792bc02aa5ebb7e162cb91435f4f" to "Pokémon Emerald",
         // Nintendo DS (USA): pret's pokeplatinum (rev 1) / pokeheartgold (both games).
         "0862ec35b24de5c7e2dcb88c9eea0873110d755c" to "Pokémon Platinum",
         "4fcded0e2713dc03929845de631d0932ea2b5a37" to "Pokémon HeartGold",
@@ -322,7 +327,7 @@ object GameTitles {
      * neither retail nor a hack is a hack too (an unsupported one); a cart nobody hashes is its platform's. */
     private fun categoryOf(rom: File, sha1: String?, hashed: Boolean, randomized: Boolean = false): RomCategory = when {
         RomIdentity.isNds(rom) -> RomCategory.NDS
-        sha1 != null && sha1 in HACKS -> RomCategory.HACK
+        sha1 != null && (sha1 in HACKS || sha1 in DESKTOP_HACKS) -> RomCategory.HACK
         // A randomized retail cart is still the retail game.
         randomized -> RomCategory.GBA
         hashed && sha1 != null && sha1 !in RETAIL && sha1 !in RETAIL_PORT_TITLES -> RomCategory.HACK

@@ -1471,6 +1471,184 @@ def gb_output():
     return [(os.path.join(ROOT, "3ds/core/pd_gb_gen.c"), "\n".join(out))]
 
 
+# --- The Android app's list of the desktop's GBA hacks (DesktopHacksGen.kt) ---
+
+ANDROID_HACKS_OUT = os.path.join(DATA, "DesktopHacksGen.kt")
+PD_GAME_C = os.path.join(ROOT, "3ds/core/pd_game.c")
+# A build of a hack the app already follows with a GameKind of its own: it runs as that kind (its tables, its flags), not
+# as FireRed / Emerald with the build's own names laid over (ActiveTables' HackText). Every other config runs as its base.
+ANDROID_FAMILY_KINDS = {
+    "amethyst_v1_4_3b": "AMETHYST", "quetzal_v1": "QUETZAL", "quetzal_de_v1": "QUETZAL",
+    "soulgold_v1_2_de_alpha1": "SOULGOLD", "team_rocket_v3_1": "TEAM_ROCKET", "emerald_rogue": "EMERALD_ROGUE",
+    "tmt2": "TMT2", "mariomon_v1_5_1": "MARIOMON",
+}
+KNOWN_ROM_ENTRY = re.compile(r'\{"([0-9a-f]{40})",\s*&(PD_CONFIG_\w+),\s*(PD_GAME_FIRERED|PD_GAME_EMERALD),\s*"((?:[^"\\]|\\.)*)",\s*(PD_GUIDE_\w+)\}')
+
+
+def known_roms():
+    """pd_game.c's KNOWN_ROMS (sha1, config's C name, engine, title, guide) and the ROM_TEXT sha1s (names read from the cart)."""
+    src = open(PD_GAME_C, encoding="utf-8").read()
+    def block(start):
+        i = src.index(start)
+        return src[i:src.index("\n};", i)]
+    roms = KNOWN_ROM_ENTRY.findall(block("static const struct known_rom KNOWN_ROMS[] = {"))
+    if len(roms) < 100:
+        raise GameDataError(f"{os.path.relpath(PD_GAME_C, ROOT)}: read only {len(roms)} KNOWN_ROMS entries")
+    rom_text = dict(re.findall(r'\{"([0-9a-f]{40})", &pd_rom_text_(\w+)\}', block("} ROM_TEXT[] = {")))
+    return roms, rom_text
+
+
+PD_ROM_TEXT_C = os.path.join(ROOT, "3ds", "core", "pd_rom_text.c")
+PD_ROM_TEXT_H = os.path.join(ROOT, "3ds", "core", "pd_rom_text.h")
+# pd_rom_text_desc's C field -> RomTextDesc's Kotlin argument (the same names; kind becomes `expansion`).
+ROM_TEXT_LONGS = {"speciesBase", "movesBase", "itemsBase", "sectionsBase", "statsBase", "battleBase", "typeNamesBase"}
+
+
+def rom_text_descs():
+    """pd_rom_text.c's struct pd_rom_text_desc values by name (without the pd_rom_text_ prefix), as Kotlin arguments."""
+    head = open(PD_ROM_TEXT_H, encoding="utf-8").read()
+    body = head[head.index("struct pd_rom_text_desc {"):]
+    body = body[:body.index("};")]
+    fields = re.findall(r"^\s*(?:enum \w+|uint32_t|int|bool)\s+(\w+);", body, re.M)
+    src = re.sub(r"//[^\n]*", "", open(PD_ROM_TEXT_C, encoding="utf-8").read())
+    descs = {}
+    for name, init in re.findall(r"const struct pd_rom_text_desc pd_rom_text_(\w+) = \{(.*?)\};", src, re.S):
+        items = [v.strip() for v in init.split(",") if v.strip()]
+        vals = {}
+        for i, item in enumerate(items):
+            if item.startswith("."):
+                f, v = [x.strip() for x in item[1:].split("=", 1)]
+            else:
+                f, v = fields[i], item
+            vals[f] = v
+        if set(vals) - set(fields):
+            raise GameDataError(f"pd_rom_text_{name}: unknown fields {sorted(set(vals) - set(fields))}")
+        args = []
+        kind = vals.pop("kind")
+        if kind not in ("PD_ROM_TEXT_EXPANSION", "PD_ROM_TEXT_MERCURY"):
+            raise GameDataError(f"pd_rom_text_{name}: kind {kind}")
+        args.append(f"expansion = {'true' if kind == 'PD_ROM_TEXT_EXPANSION' else 'false'}")
+        for f in fields[1:]:
+            v = vals.get(f)
+            if v is None or v in ("0", "false"):
+                continue
+            if v == "true":
+                args.append(f"{f} = true")
+            else:
+                n = int(v, 0)
+                args.append(f"{f} = 0x{n:08X}L" if f in ROM_TEXT_LONGS else f"{f} = {hex(n) if v.startswith('0x') else n}")
+        descs[name] = args
+    if len(descs) < 5:
+        raise GameDataError(f"{os.path.relpath(PD_ROM_TEXT_C, ROOT)}: read only {len(descs)} descs")
+    return descs
+
+
+def kt_string(v):
+    return '"' + v.replace("\\", "\\\\").replace('"', '\\"').replace("$", "\\$") + '"'
+
+
+def kt_text_expr(val, kind):
+    """A [text.*] value as a Kotlin expression of the app's tables (`A + B`, `UPPER A`, `A RENAMED B`, `hack.field`)."""
+    if val.startswith("UPPER "):
+        return f"upperNames({kt_text_expr(val[6:], kind)})" if kind != "moves" else f"upperMoves({kt_text_expr(val[6:], kind)})"
+    if " RENAMED " in val:
+        base, names = [v.strip() for v in val.split(" RENAMED ")]
+        return f"renamedMoves({kt_text_expr(base, kind)}, {kt_text_expr(names, 'species')})"
+    parts = [p.strip() for p in val.split("+")]
+    terms = []
+    for p in parts:
+        if not re.fullmatch(r"\w+(\.\w+)?", p):
+            raise GameDataError(f"can't write [text.*] value {val!r} as Kotlin")
+        # A HackText's typeChart and genderRatios are nullable; its other tables aren't.
+        terms.append(f"{p}.orEmpty()" if p.endswith((".typeChart",)) else p)
+    if kind == "mapsecs":
+        return "sectionTable(" + ", ".join(terms) + ")"
+    return " + ".join(terms)
+
+
+def app_sha1s():
+    """The SHA-1s the app's own Kotlin names (its Poller constants, GameTitles...): builds it detects without this table."""
+    found = set()
+    for path in glob.glob(os.path.join(ROOT, "app/src/main/kotlin/**/*.kt"), recursive=True):
+        if path == ANDROID_HACKS_OUT:
+            continue
+        found.update(re.findall(r'"([0-9a-f]{40})"', open(path, encoding="utf-8").read()))
+    return found
+
+
+def android_hacks(configs):
+    roms, rom_text = known_roms()
+    known = app_sha1s()
+    target = os.path.join(TARGETS, "3ds.toml")
+    rel = os.path.relpath(target, ROOT).replace(os.sep, "/")
+    tables = read_toml(target)
+    by_cname, texts, values = {}, {}, {}
+    for tab in tables[1:]:
+        entries = {k: v for k, v, *_ in tab["entries"]}
+        if tab["name"].startswith("config."):
+            key = tab["name"][7:]
+            by_cname["PD_CONFIG_" + entries["name"]] = key
+            values[key] = entries.get("values", {})
+        elif tab["name"].startswith("text."):
+            texts[tab["name"][5:]] = entries
+    schema_fields = load_schema(CONFIG_SCHEMA)["fields"]
+    out = [
+        f"// Generated by scripts/gen_gamedata.py from 3ds/core/pd_game.c's KNOWN_ROMS and {rel} - don't edit by hand:",
+        "// change those and run `make gamedata`. The GBA hacks the Windows / Linux companion reads by their SHA-1, for the",
+        "// Poller to take where nothing built in knows a ROM (DesktopHacks.kt). The builds whose names the desktop reads from",
+        "// the cart (pd_game.c's ROM_TEXT) carry where those are (RomText.kt, from 3ds/core/pd_rom_text.c). The builds the",
+        "// app's own Kotlin already names by their SHA-1 (its Poller constants) aren't here.",
+        "package com.pokedaisy.app.companion.data",
+        "",
+        "internal val DESKTOP_HACK_ROMS: Map<String, DesktopHackRom> by lazy {",
+        "    mapOf(",
+    ]
+    seen, text_keys = set(), {}
+    descs, used_descs = rom_text_descs(), set()
+    for sha1, cname, engine, title, guide in roms:
+        key = by_cname.get(cname)
+        if key is None or key not in configs or sha1 in known or sha1 in seen:
+            continue
+        seen.add(sha1)
+        kind = ANDROID_FAMILY_KINDS.get(key, "FIRERED" if engine == "PD_GAME_FIRERED" else "EMERALD")
+        sets = [(f, v) for f, v in values[key].items() if f in schema_fields and not isinstance(v, bool)]
+        rt = rom_text.get(sha1)
+        text = f"{{ desktopHackText_{key} }}" if key in texts and kind in ("FIRERED", "EMERALD") and not rt else "null"
+        if text != "null":
+            text_keys[key] = texts[key]
+        if rt and kind in ("FIRERED", "EMERALD"):
+            if rt not in descs:
+                raise GameDataError(f"pd_game.c's ROM_TEXT names pd_rom_text_{rt}, which pd_rom_text.c doesn't define")
+            text += f", romText = ROM_TEXT_{rt.upper()}"
+            used_descs.add(rt)
+        copy = "".join(f", {f} = {kt_int(v, True)}" for f, v in sets)
+        cfg = f"{{ PACK_CONFIGS.getValue({kt_string(key)})(){'.copy(' + copy[2:] + ')' if copy else ''} }}"
+        out.append(f"        {kt_string(sha1)} to DesktopHackRom({kt_string(key)}, GameKind.{kind}, {kt_string(title)}, "
+                   f"guide = {'false' if guide == 'PD_GUIDE_NONE' else 'true'}, config = {cfg}, text = {text}),")
+    out += ["    )", "}", ""]
+    for name in sorted(used_descs):
+        out += [f"private val ROM_TEXT_{name.upper()} = RomTextDesc("] + [f"    {a}," for a in descs[name]] + [")", ""]
+    for key, spec in text_keys.items():
+        args = []
+        for field, kind in (("species", "species"), ("types", "speciesTypes"), ("moves", "moves"), ("items", "items")):
+            args.append(f"    {field} = {kt_text_expr(spec[kind], kind) if kind in spec else 'emptyMap()'},")
+        args.append("    mapSecs = emptyMap(),")
+        if "typeNames" in spec:
+            args.append(f"    typeNames = {kt_text_expr(spec['typeNames'], 'typeNames')},")
+        if "typeChart" in spec:
+            args.append(f"    typeChart = {kt_text_expr(spec['typeChart'], 'typeChart')},")
+        if "genderRatios" in spec:
+            args.append(f"    genderRatios = {spec['genderRatios']},")
+        if spec.get("mapsecsRom"):
+            args.append("    ownRegionMap = true,")
+        if "mapsecs" in spec:
+            args.append(f"    sections = {kt_text_expr(spec['mapsecs'], 'mapsecs')},")
+        out += [f"private val desktopHackText_{key}: HackText by lazy {{", "    HackText("]
+        out += ["    " + a for a in args]
+        out += ["    )", "}", ""]
+    return [(ANDROID_HACKS_OUT, "\n".join(out).rstrip("\n") + "\n")]
+
+
 def main():
     if "--new-schema" in sys.argv:
         i = sys.argv.index("--new-schema")
@@ -1487,6 +1665,7 @@ def main():
         for target in sorted(glob.glob(os.path.join(TARGETS, "*.toml"))):
             outputs += c_target(target, configs, records, schema)
         outputs += gb_output()
+        outputs += android_hacks(configs)
     except GameDataError as e:
         sys.exit(f"gen_gamedata: {e}")
     summary = f"{len(configs)} configs, {len(records)} records"

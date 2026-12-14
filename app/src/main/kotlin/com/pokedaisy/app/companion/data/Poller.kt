@@ -71,6 +71,10 @@ class TelemetrySampler {
     // Set instead of nativeCfg for a large BPRE ROM that isn't recognized as
     // Unbound (see detect()) - a different hack we have no addresses for.
     private var unsupportedHackLabel: String? = null
+    /** The hack the Windows / Linux companion reads that this ROM is ([DESKTOP_HACK_ROMS]), else null. */
+    private var desktopRom: DesktopHackRom? = null
+    /** [desktopRom]'s names read from the cart (its [DesktopHackRom.romText]), once per detect. */
+    private var desktopRomText: HackText? = null
     /** The DATA PACK entry's title when a pack named this ROM ([DataPacks]), else null. */
     var packTitle: String? = null
         private set
@@ -141,6 +145,29 @@ class TelemetrySampler {
         unsupportedHackLabel = null
         packTitle = rom.title
         android.util.Log.i("pokedaisy", "data pack: ${rom.title} (${rom.config}) for sha1=$hash")
+        return true
+    }
+
+    /** A hack the desktop reads by its hash ([DESKTOP_HACK_ROMS]) that nothing built in above knew: its config, run as
+     * its base game with its own names ([DesktopHackRom.text]) or as the hack family it is a build of. Its tables are
+     * checked against the ROM as retail's are ([withCheckedTables]); one-press picks stay off until checked here. True
+     * when it claimed the ROM. */
+    private fun desktopClaims(reader: MemoryReader, hash: String?): Boolean {
+        val rom = desktopHackRom(hash) ?: return false
+        kind = rom.kind
+        // No GUIDE on the desktop: none here either (guideOff), and no other game's tables standing in.
+        nativeCfg = withCheckedTables(reader, rom.config().let { if (rom.guide) it else it.copy(guideTables = null) })
+        desktopRom = rom
+        // Names the desktop reads from the cart (pd_rom_text.c): read them once here, over the base game's sections.
+        desktopRomText = rom.romText?.let { d ->
+            val size = runCatching { MgbaCore.pkRomSize() }.getOrDefault(0L)
+            val base = if (rom.kind == GameKind.FIRERED) mapSecData else mapSecDataEmerald
+            if (size <= 0L) null
+            else runCatching { RomText.read({ a, n -> runCatching { reader.readCoreMemory(a, n) }.getOrNull() }, size, d, base) }.getOrNull()
+        }
+        ramVerified = false
+        unsupportedHackLabel = null
+        android.util.Log.i("pokedaisy", "desktop hack: ${rom.title} (${rom.key}) for sha1=$hash")
         return true
     }
 
@@ -353,23 +380,28 @@ class TelemetrySampler {
             }
             activeGame = kind ?: GameKind.FIRERED
             val base = baseCfg ?: unmarkedCfg
+            val desktop = desktopRom
+            runningDesktopHack = desktop
             soulGoldV12 = base === NATIVE_SOULGOLD_V1_2 || base === NATIVE_SOULGOLD_V1_2B || base === NATIVE_SOULGOLD_V1_2C ||
-                base === NATIVE_SOULGOLD_V1_2_1
-            amethystV141 = base === NATIVE_AMETHYST_V1_4_1 || base === NATIVE_AMETHYST_V1_4_3
+                base === NATIVE_SOULGOLD_V1_2_1 || desktop?.key == "soulgold_v1_2_de_alpha1"
+            amethystV141 = base === NATIVE_AMETHYST_V1_4_1 || base === NATIVE_AMETHYST_V1_4_3 || desktop?.key == "amethyst_v1_4_3b"
             eliteRedux265_3 = base === NATIVE_ELITE_REDUX_V2_65_3B
             monomythV1_2 = base === NATIVE_MONOMYTH_V1_2
-            teamRocketV3 = base === NATIVE_TEAM_ROCKET_V3
+            teamRocketV3 = base === NATIVE_TEAM_ROCKET_V3 || desktop?.key == "team_rocket_v3_1"
             originHeartGold = dsOrigin
             renegadePlatinum = dsRenegade
             sacredGold = dsSacredGold
             gen5Hack = dsGen5Hack
             heartfeltGold = dsHeartfelt
             diamondPearl = dsDiamondPearl
-            fireRedHack = fireRedHackFor(base)
+            // A desktop hack run as its base game: its own names, or none over the base's (still a hack, not retail: no
+            // retail-only code paths).
+            val desktopText = desktop?.let { d -> desktopRomText ?: d.text?.invoke() ?: NO_HACK_TEXT }
+            fireRedHack = fireRedHackFor(base) ?: desktopText?.takeIf { kind == GameKind.FIRERED }
             // Modern Emerald's tables follow the save's settings (a few bytes a sample).
             emeraldHack = if (base === NATIVE_MODERN_EMERALD) {
                 ModernEmerald.text(runCatching { ModernEmerald.read(reader, base) }.getOrDefault(ModernEmerald.Settings()))
-            } else emeraldHackFor(base)
+            } else emeraldHackFor(base) ?: desktopText?.takeIf { kind == GameKind.EMERALD }
             randomizedRetail = randomizedText
             mariomonV13 = base === NATIVE_MARIOMON_V1_3 || base === NATIVE_MARIOMON_V1_2_2 || base === NATIVE_MARIOMON_V1_2_1
             quetzalV084 = base?.quetzalV084 == true
@@ -437,6 +469,8 @@ class TelemetrySampler {
         val size = runCatching { MgbaCore.pkRomSize() }.getOrDefault(0L)
         romSha1 = null
         retailEngine = null
+        desktopRom = null
+        desktopRomText = null
         fireRedEngine =code.startsWith("BPR") || code.startsWith("BPG")
 
         // LeafGreen / Ruby / Sapphire / the other Emeralds: retail only, read
@@ -446,6 +480,8 @@ class TelemetrySampler {
             val rev = runCatching { reader.readCoreMemory(0x080000BCL, 1)[0].toInt() and 0xFF }.getOrDefault(-1)
             val cfg = otherRetailConfig(code, rev)
             kind = if (code.startsWith("BPR") || code.startsWith("BPG")) GameKind.FIRERED else GameKind.EMERALD
+            // A hack on Ruby's or Sapphire's code the desktop reads (Ruby Destiny): by its hash.
+            if ((size > 0x1000000L || cfg == null) && desktopClaims(reader, runCatching { romHash(reader, size) }.getOrNull())) return
             when {
                 size > 0x1000000L -> unsupportedRom(reader, code, size, null,
                     "unrecognized $code-based ROM hack (${size / (1024 * 1024)} MB) - no known RAM addresses for this build")
@@ -498,6 +534,8 @@ class TelemetrySampler {
         // knows its RAM - say so rather than read it as FireRed.
         // [CompanionSupport] makes the same call from the file at import.
         if (code.length == 4 && code != "BPRE" && code != "BPEE") {
+            // A hack under a game code of its own that the desktop reads by its hash.
+            if (desktopClaims(reader, runCatching { romHash(reader, size) }.getOrNull())) return
             kind = GameKind.FIRERED
             // A Gen 3 base game's code under another letter (a regional build nothing maps) may still read as one.
             unsupportedRom(reader, code, size, null, "game code $code isn't a supported Pokémon game")
@@ -573,6 +611,7 @@ class TelemetrySampler {
                 -> { kind = GameKind.SWORD_SHIELD; nativeCfg = NATIVE_SWORD_SHIELD }
                 GS_CHRONICLES_V2_7_6_SHA1 -> { kind = GameKind.GS_CHRONICLES; nativeCfg = NATIVE_GS_CHRONICLES }
                 else -> {
+                    if (desktopClaims(reader, hash)) return
                     if (packClaims(reader, hash)) return
                     kind = GameKind.FIRERED
                     unsupportedRom(reader, code, size, hash, "unrecognized FireRed-based ROM hack " +
@@ -638,6 +677,7 @@ class TelemetrySampler {
                 // (ModernEmerald: its types follow the save's settings).
                 ModernEmerald.V3_6_SHA1 -> { kind = GameKind.EMERALD; nativeCfg = NATIVE_MODERN_EMERALD }
                 else -> {
+                    if (desktopClaims(reader, hash)) return
                     if (packClaims(reader, hash)) return
                     kind = GameKind.EMERALD
                     unsupportedRom(reader, code, size, hash, "unrecognized Emerald-based ROM hack " +
@@ -692,6 +732,7 @@ class TelemetrySampler {
         val emerald = code == "BPEE"
         kind = if (emerald) GameKind.EMERALD else GameKind.FIRERED
         if (!retailHash) {
+            if (desktopClaims(reader, smallHash)) return
             if (packClaims(reader, smallHash)) return
             unsupportedRom(reader, code, size, smallHash, "unrecognized ${if (emerald) "Emerald" else "FireRed"}-based ROM hack " +
                 "($code, ${size / (1024 * 1024)} MB, sha1 ${smallHash?.take(12) ?: "unknown"}…) - no known RAM addresses for this build")
@@ -1035,6 +1076,9 @@ class TelemetrySampler {
             "41cb23d8dccc8ebd7c649cd8fbb58eeace6e2fdc",
             "dd5945db9b930750cb39d00c84da8571feebf417",
             "f3ae088181bf583e55daf962a92bb46f4f1d07b7",
+            // MWisBest's RTC + RNG fix v1.0: retail Emerald with a routine in its zero space that seeds the RNG from a
+            // timer and the clock; retail's RAM, code and tables (the desktop reads it as retail too).
+            "bfe52fb1b279792bc02aa5ebb7e162cb91435f4f",
         )
         // Emerald Seaglass v3.0 - GPIO-hole-masked hash computed host-side from
         // the file (its 0x080000C4-C9 bytes are zero, so it also equals a plain
