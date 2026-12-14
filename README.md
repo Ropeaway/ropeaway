@@ -137,7 +137,7 @@ Support is for the exact version listed (a ROM hack's build is told apart by its
 | Yellow | USA/Europe | ✅ FULL | ✅ | Not yet |
 | Yellow | DE / FR / IT / ES | ✅ FULL | ✅ | Not yet |
 | Red / Blue | DE / FR / IT / ES | ◐ PARTLY: no DEX pages | ▶ play only | Not yet |
-| Gold / Silver | USA/Europe | ◐ PARTLY: no GUIDE | ◐ | Not yet |
+| Gold / Silver | USA/Europe | ◐ PARTLY: no GUIDE. FLY, WILD ENCOUNTERS and PC anywhere | ◐ Same field extras | Not yet |
 | Gold / Silver | DE (Goldene / Silberne Edition) | ◐ PARTLY: no GUIDE | ◐ | Not yet |
 | Crystal | USA, USA/Europe rev 1, AU | ✅ FULL | ✅ | Not yet |
 | Crystal | DE (Kristall) | ✅ FULL | ✅ | Not yet |
