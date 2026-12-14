@@ -1,5 +1,6 @@
 /* GPL-3.0, see ../NOTICE. HOME's SORT AND GROUP (library_arrange.h). */
 #include "library_arrange.h"
+#include "pocket_os.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -402,6 +403,5 @@ bool arrange_save(const char *root, int view, const struct arrange *a) {
     fprintf(f, "%s %s\n", VIEW_KEYS[v], enc);
   }
   bool ok = fclose(f) == 0;
-  remove(path);
-  return ok && rename(tmp, path) == 0;
+  return ok && pocket_replace(tmp, path);
 }
