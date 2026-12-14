@@ -50,6 +50,8 @@ struct DsDexArt {
 DsDexArt ds_dex_art(const std::vector<uint8_t>&,DsGame);
 DsDexPage ds_dex_page(const DsDexArt&,DsGame,int species);
 std::vector<DsDexMove> ds_level_moves(const DsDexArt&,DsGame,int species);
+// HeartFelt Gold's level-up table: bytes a species id (164 in the 1.0.15 build, 136 in an earlier one).
+int ds_heartfelt_learnset_stride(const std::vector<uint8_t>& table);
 std::vector<DsDexEvolution> ds_dex_evolutions(const DsDexArt&,int species);
 
 // Origin HeartGold's tables from its cart (OriginHeartGold.kt / NdsArt.readOrigin); species empty if it can't be read.

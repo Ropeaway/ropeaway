@@ -1101,6 +1101,14 @@ std::vector<DsDexEvolution> ds_dex_evolutions(const DsDexArt& art,int species){
   return links;
 }
 
+int ds_heartfelt_learnset_stride(const std::vector<uint8_t>& table){
+  // 164 bytes (41 moves) in the 1.0.15 build, its table a whole number of them with species 1's list starting there on a
+  // level 1 move; else 136 (34 moves), an earlier build's. NdsArt.heartfeltLearnsetStride on Android.
+  for(const size_t stride:{size_t(164),size_t(136)})
+    if(table.size()>=2*stride && table.size()%stride==0 && u16(table,stride)!=0xffff && u16(table,stride+2)==1)return int(stride);
+  return 136;
+}
+
 std::vector<DsDexMove> ds_level_moves(const DsDexArt& art,DsGame game,int species){
   std::vector<DsDexMove> moves;
   const bool unova=ds_unova(game);
@@ -1118,9 +1126,11 @@ std::vector<DsDexMove> ds_level_moves(const DsDexArt& art,DsGame game,int specie
     return moves;
   }
   if(game==DsGame::Johto && ds_heartfelt()){
-    // HeartFelt Gold: /a/0/3/3's one member, 136 bytes a species id: 34 { u16 move, u16 level }, a move of 0xFFFF last.
-    if(species<=0 || species>dsHeartfeltLastSpecies || size_t(species+1)*136>art.learnsets.size())return moves;
-    for(size_t i=size_t(species)*136,end=i+136;i<end;i+=4){
+    // HeartFelt Gold: /a/0/3/3's one member, { u16 move, u16 level } to a move of 0xFFFF, a fixed number a species id
+    // (ds_heartfelt_learnset_stride).
+    const size_t stride=size_t(ds_heartfelt_learnset_stride(art.learnsets));
+    if(species<=0 || species>dsHeartfeltLastSpecies || size_t(species+1)*stride>art.learnsets.size())return moves;
+    for(size_t i=size_t(species)*stride,end=i+stride;i<end;i+=4){
       const int move=u16(art.learnsets,i),level=u16(art.learnsets,i+2);
       if(move==0xffff)break;
       if(move && level<=100)moves.push_back({level,move});

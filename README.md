@@ -493,6 +493,9 @@ Every change, one line each (a pull request that changes what the fork adds upda
 <details>
 <summary>The full list</summary>
 
+- **HeartFelt Gold's level-up moves on the desktop** read right: its 1.0.15 build keeps 41 moves a species, not 34,
+  so `MOVES` in its `DEX` and the party summary's level-up list showed nothing, or another creature's list. Both
+  builds now read right.
 - **DEX for HeartFelt Gold on Android**, read from the cart as on the desktop: the National Dex's 1025 under their
   national numbers, seen and caught from the save, and each page (category, description, height, weight, stats,
   types, abilities, evolutions, level-up moves, TMs and HMs) with its front picture. It used to have no `DEX`.
