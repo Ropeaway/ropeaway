@@ -652,6 +652,7 @@ object WhatsNew {
                 listOf(
                     "Zoom fix in 8 more hacks: Crown, Crystal Advance Redux, Light Platinum, Ruby Destiny, Tourmaline, Emerald Extended Cut, Epsilon Emerald 1.0.6 and Anime Version, on both apps.",
                     "Zoom in expansion hacks: Modern Emerald, Petalburg Dynasty, Dreamstone, Mu Magma, Wishes, Investigations and Crestfall 2.1.0, on both apps.",
+                    "Zoom in three more: Generation 3 Evolved 1.1.3, Team Rocket Dragonsden 1.5 and Heart and Soul Legends M9.17f, on both apps.",
                 ),
             ),
         ),
