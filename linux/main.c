@@ -6354,7 +6354,7 @@ static void pc_play(const char *path) {
   bool capture = info.player == PC_PLAYER_RGSS;
   if (capture) {
     pocket_shader_desaturate(st.filter == PD_FILTER_LCD_PAPER ? 15 : 0);
-    shader_use(&st, false, false);
+    shader_use(&st, power_now(), false);
     pocket_shader_brightness(st.brightness);
   }
   // WIDE VIEW from last time (the commands file keeps it with the zoom).
