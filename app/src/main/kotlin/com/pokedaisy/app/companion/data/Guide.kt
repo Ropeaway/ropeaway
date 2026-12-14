@@ -239,10 +239,11 @@ fun guideId(game: GameKind?, live: GuideTables?): GuideId? = live?.guide ?: when
     // Sacred Gold / Storm Silver too: Drayano's wild Pokémon and trainers.
     GameKind.HEARTGOLD -> if (originHeartGold || sacredGold) null else GuideId.HEARTGOLD
     GameKind.SOULSILVER -> if (sacredGold) null else GuideId.SOULSILVER
-    GameKind.BLACK -> GuideId.BLACK
-    GameKind.WHITE -> GuideId.WHITE
-    GameKind.BLACK2 -> GuideId.BLACK2
-    GameKind.WHITE2 -> GuideId.WHITE2
+    // The Black / White hacks (Gen5Hack) run as the retail game, but their wild Pokémon and trainers are their own: no guide.
+    GameKind.BLACK -> if (gen5Hack) null else GuideId.BLACK
+    GameKind.WHITE -> if (gen5Hack) null else GuideId.WHITE
+    GameKind.BLACK2 -> if (gen5Hack) null else GuideId.BLACK2
+    GameKind.WHITE2 -> if (gen5Hack) null else GuideId.WHITE2
     else -> null
 }
 

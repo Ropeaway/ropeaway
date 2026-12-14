@@ -123,7 +123,7 @@ Support is for the exact version listed (a ROM hack's build is told apart by its
 | Main series, 3DS (X to Ultra Moon) | ◐ party and bag (Linux untested) | ❌ |
 | Mystery Dungeon | ✅ Red Rescue Team, Explorers; ▶ the two 3DS games | ✅ Red Rescue Team; ▶ Explorers |
 | GBA ROM hacks (80 builds) | 31 ✅, 49 ◐ | 43 ✅ / ◐ (PokeDaisy's list); ▶ the 37 Ropeaway added |
-| DS ROM hacks (8) | 5 ✅, 3 ◐ | ◐ Renegade Platinum, Origin HeartGold, Sacred Gold / Storm Silver; ▶ the rest |
+| DS ROM hacks (8) | 5 ✅, 3 ◐ | ◐ Renegade Platinum, Origin HeartGold, Sacred Gold / Storm Silver, the Redux builds, Moon Black 2, Blaze Black / Volt White; ▶ the rest |
 | RPG Maker fan games | ◐ 17 tested games; ▶ Phoenix Rising | Beta: they play, not checked game by game |
 | Switch | ❌ | ❌ |
 
@@ -304,9 +304,9 @@ The 37 rows marked ▶ on Android were added in Ropeaway and aren't in the Andro
 | Game | Version | Windows / Linux | Android | Checked on desktop |
 | --- | --- | --- | :-: | --- |
 | Sacred Gold / Storm Silver | 1.05 (+ Sacred Gold Classic) | ✅ FULL: names, types, moves and GUIDE from the cart | ◐ names, types, moves from the cart; no GUIDE | Not yet |
-| Blaze Black / Volt White | Drayano's releases (IRBO / IRAO rev 0) | ◐ PARTLY: types and moves from the cart; no GUIDE | ▶ play only | Run on copy |
-| Blaze Black 2 / Volt White 2 Redux | 1.4.1 (+ Classic, EVless) | ✅ FULL: names, types, moves, Fairy's chart and GUIDE from the cart | ▶ play only | Not yet |
-| Moon Black 2 | the build in circulation | ✅ FULL: names, types, moves, evolutions and GUIDE from the cart | ▶ play only | Not yet |
+| Blaze Black / Volt White | Drayano's releases (IRBO / IRAO rev 0) | ◐ PARTLY: types and moves from the cart; no GUIDE | ◐ types and moves from the cart; no GUIDE | Run on copy |
+| Blaze Black 2 / Volt White 2 Redux | 1.4.1 (+ Classic, EVless) | ✅ FULL: names, types, moves, Fairy's chart and GUIDE from the cart | ◐ names, types, moves and Fairy's chart from the cart; no GUIDE | Not yet |
+| Moon Black 2 | the build in circulation | ✅ FULL: names, types, moves, evolutions and GUIDE from the cart | ◐ names, types and moves from the cart; no GUIDE | Not yet |
 | Boundless Black 2 | 1.0, 1.0.8 | ◐ PARTLY: party and bag with its own names, types and places; no DEX, MAP or GUIDE | ▶ play only | Not yet |
 | Origin HeartGold | 4.0.3 English 1.0.0 | ✅ FULL: GUIDE from the cart | ◐ | Run on copy |
 | HeartFelt Gold | hg-engine release | ◐ PARTLY: GUIDE has HERE, NEXT BOSS and EVOLUTIONS | ▶ play only | Run on copy |
@@ -1046,6 +1046,10 @@ Every change, one line each (a pull request that changes what the fork adds upda
   moves, move kinds and wild encounter rates from the cart, their titles on the game list, and no retail `GUIDE`.
 - **Blaze Black 2 and Volt White 2 Redux on the desktop**: told apart from Black 2 and White 2 by their cart, they read
   their names, types, moves and type chart (Fairy included) from the cart, as PokeDaisy 1.7.0 does. No `GUIDE`.
+- **The Black / White hacks on Android**: Blaze Black 2 / Volt White 2 Redux, Moon Black 2 and Blaze Black / Volt White
+  are told apart from the retail games by their carts (`Gen5Hack.kt`, the desktop's checks) and read their types, moves,
+  move kinds and each season's wild encounter rates from the cart, the Redux builds their Fairy type chart too
+  (PokeDaisy 1.7.1's Black2Redux.kt). Retail's `GUIDE` is hidden for them.
 - **Moon Black 2 on the desktop**: told apart from Black 2 by its cart's layout, it reads its own names (the newer
   creatures it swaps in), types, moves and evolutions from the cart, and its `GUIDE` too: `HERE` by season, `NEXT BOSS`
   with its own teams, `EVOLUTIONS` and `WHERE IS`. It used to read as plain Black 2, with retail's names and guide.

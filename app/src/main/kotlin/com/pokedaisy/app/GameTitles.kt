@@ -45,6 +45,7 @@ object GameTitles {
         com.pokedaisy.app.companion.data.RenegadePlatinum.V1_3_0_CLASSIC_SHA1,
         com.pokedaisy.app.companion.data.RenegadePlatinum.V1_2_0_SHA1,
     ) + com.pokedaisy.app.companion.data.SacredGold.SACRED_GOLD_SHA1S + com.pokedaisy.app.companion.data.SacredGold.STORM_SILVER_SHA1S +
+        com.pokedaisy.app.companion.data.Gen5Hack.BLAZE_BLACK2_SHA1S + com.pokedaisy.app.companion.data.Gen5Hack.VOLT_WHITE2_SHA1S +
         com.pokedaisy.app.companion.data.NDS_PORTS.map { it.sha1 }
 
     private val RETAIL: Map<String, String> = mapOf(
@@ -117,7 +118,10 @@ object GameTitles {
     )
 
     /** Hacks (and the Game Boy ones): the library's HACK tag. */
-    private val HACKS: Map<String, String> = mapOf(
+    private val HACKS: Map<String, String> =
+        // Blaze Black 2 / Volt White 2 Redux v1.4.1 (and their Classic / EVless patches), Black 2 / White 2 edited in place (Gen5Hack).
+        com.pokedaisy.app.companion.data.Gen5Hack.BLAZE_BLACK2_SHA1S.associateWith { "Pokémon Blaze Black 2 Redux" } +
+        com.pokedaisy.app.companion.data.Gen5Hack.VOLT_WHITE2_SHA1S.associateWith { "Pokémon Volt White 2 Redux" } + mapOf(
         // Hacks - the versions Poller.kt's *_SHA1 constants pin.
         // Sacred Gold / Storm Silver v1.05, the US HeartGold / SoulSilver edited in place (SacredGold).
         com.pokedaisy.app.companion.data.SacredGold.SACRED_GOLD_V1_05_SHA1 to "Pokémon Sacred Gold",
