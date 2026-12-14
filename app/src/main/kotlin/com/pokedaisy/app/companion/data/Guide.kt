@@ -88,6 +88,8 @@ data class GameGuide(
     /** HERE's wild Pokémon and NEXT BOSS's teams from tables of the game's own instead of the GBA ROM tables
      * [GuideTables] reads (a Game Boy game); null = those. */
     val world: GuideWorld? = null,
+    /** A DS hack's evolutions read from its cart ([CartGuide]): its EVOLUTIONS page; null = the ROM's table, if any. */
+    val evolutions: List<EvoLink>? = null,
 ) {
     /** These pages as an unrandomized ([plain]) and a randomized ([randomizedView]) game reads them ([Randomized]); this
      * guide itself where it has no lines of either kind (most games). */
@@ -114,6 +116,8 @@ interface GuideWorld {
 sealed interface Have {
     /** An event flag the game sets when it's handed over (key items that aren't bag items, like the RUNNING SHOES). */
     data class Flag(val flag: Int) : Have
+    /** Every one of these event flags set (each spot an item lies in picked up). */
+    data class Flags(val flags: List<Int>) : Have
     /** An item in the bag (HMs and key items can't be tossed). */
     data class Item(val item: Int) : Have
     /** Any of these national dex numbers caught. */
@@ -127,6 +131,7 @@ class GuideContext(val progress: SaveProgress?, val bag: Set<Int>?, val caught: 
     fun has(h: Have?): Boolean = when (h) {
         null -> false
         is Have.Flag -> progress?.flag(h.flag) == true
+        is Have.Flags -> progress != null && h.flags.isNotEmpty() && h.flags.all { progress.flag(it) }
         is Have.Item -> bag?.contains(h.item) == true
         is Have.Caught -> caught != null && h.national.any { it in caught }
     }
@@ -222,6 +227,8 @@ enum class GuideId {
     YELLOW, RED, BLUE, CRYSTAL, YELLOW_LEGACY, CRYSTAL_LEGACY, GOLD, SILVER,
     // Gen 5 (Gen5World, from the cart).
     BLACK, WHITE, BLACK2, WHITE2,
+    // DS hacks whose guide is read from the player's cart (CartGuide): Sacred Gold and Storm Silver.
+    SACRED_GOLD,
 }
 
 /** Gold or Silver's USA / Europe cart: the builds GuideGoldSilverGen.kt was checked against (not the German ones). */
@@ -249,9 +256,13 @@ fun guideId(game: GameKind?, live: GuideTables?): GuideId? = if (guideOff) null 
     GameKind.PLATINUM -> if (renegadePlatinum) null else if (diamondPearl) (if (romGameCode == "APAE") GuideId.PEARL else GuideId.DIAMOND)
         else GuideId.PLATINUM
     // Origin HeartGold runs as HEARTGOLD, but its world isn't HeartGold's (its own wild Pokémon, trainers, story): no guide.
-    // Sacred Gold / Storm Silver too: Drayano's wild Pokémon and trainers.
-    GameKind.HEARTGOLD -> if (originHeartGold || sacredGold || heartfeltGold) null else GuideId.HEARTGOLD
-    GameKind.SOULSILVER -> if (sacredGold) null else GuideId.SOULSILVER
+    // Sacred Gold / Storm Silver: Drayano's wild Pokémon and trainers, read from the cart once NdsArt has (none before).
+    GameKind.HEARTGOLD -> when {
+        sacredGold -> GuideId.SACRED_GOLD.takeIf { SacredGold.data?.guide != null }
+        originHeartGold || heartfeltGold -> null
+        else -> GuideId.HEARTGOLD
+    }
+    GameKind.SOULSILVER -> if (sacredGold) GuideId.SACRED_GOLD.takeIf { SacredGold.data?.guide != null } else GuideId.SOULSILVER
     // The Black / White hacks (Gen5Hack) run as the retail game, but their wild Pokémon and trainers are their own: no guide.
     GameKind.BLACK -> if (gen5Hack) null else GuideId.BLACK
     GameKind.WHITE -> if (gen5Hack) null else GuideId.WHITE
@@ -346,6 +357,7 @@ private fun wholeGuide(id: GuideId?): GameGuide? = when (id) {
     GuideId.WHITE -> GUIDE_WHITE
     GuideId.BLACK2 -> GUIDE_BLACK2
     GuideId.WHITE2 -> GUIDE_WHITE2
+    GuideId.SACRED_GOLD -> SacredGold.data?.guide?.let { cartGameGuide(it) { c -> sacredGoldGuide(c) } }
     GuideId.YELLOW -> GUIDE_YELLOW
     GuideId.RED -> GUIDE_RED
     GuideId.BLUE -> GUIDE_BLUE

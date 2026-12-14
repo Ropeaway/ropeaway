@@ -1313,9 +1313,9 @@ class PokeDaisyActivity : Activity() {
     /**
      * Where the battle POKéMON pane's switch finds the party menu: retail
      * FireRed rev 1 / Emerald (gPartyMenu, gPlayerParty from the decomp ELFs,
-     * checked against each ROM's literal pools), the language ports and the hacks below. Keyed on the detected game too, so LeafGreen,
-     * FireRed rev 0, Ruby/Sapphire and hacks that share a header code (Seaglass)
-     * stay out.
+     * checked against each ROM's literal pools), English Ruby / Sapphire (their cursor sprite), the language ports and the
+     * hacks below. Keyed on the detected game too, so LeafGreen, FireRed rev 0 and hacks that share a header code
+     * (Seaglass) stay out.
      */
     private fun switchAddrsFor(game: com.pokedaisy.app.companion.data.GameKind?): BattleInputController.SwitchAddrs? = when {
         // Yellow and the Gen 2 games: their own party menus, read through GbPartySwitch (no gPartyMenu, no personality).
@@ -1346,6 +1346,13 @@ class PokeDaisyActivity : Activity() {
         game == com.pokedaisy.app.companion.data.GameKind.EMERALD &&
             (romCode == "BPEE" || romCode in com.pokedaisy.app.companion.data.EMERALD_EUROPEAN_CODES) ->
             BattleInputController.SwitchAddrs(partyMenu = 0x0203CEC8L, party = 0x020244ECL)
+        // English Ruby / Sapphire (revs 0-2, read as Emerald): no gPartyMenu, the cursor lives in a sprite, reached
+        // through the menu's task (SpriteCursor.rubySapphire, from pokeruby's .sym files). A hack the desktop reads by its
+        // hash took the line above; on any other build whose HandleBattlePartyMenu isn't there, nothing is pressed.
+        game == com.pokedaisy.app.companion.data.GameKind.EMERALD && (romCode == "AXVE" || romCode == "AXPE") ->
+            BattleInputController.SpriteCursor.rubySapphire(romRev)?.let {
+                BattleInputController.SwitchAddrs(party = BattleInputController.SpriteCursor.RS_PLAYER_PARTY, spriteCursor = it)
+            }
         // Orange Islands is retail FireRed rev 0's RAM and party menu, edited in place.
         game == com.pokedaisy.app.companion.data.GameKind.ORANGE_ISLANDS ->
             BattleInputController.SwitchAddrs(partyMenu = 0x0203B0A0L, party = 0x02024284L)
@@ -1449,7 +1456,7 @@ class PokeDaisyActivity : Activity() {
                 )
             }
         // The other-language FireRed / LeafGreen (RETAIL_PORTS): their mapped gPartyMenu, checked by
-        // scripts/verify_ports.py's party step. (Ruby / Sapphire have no battle input.)
+        // scripts/verify_ports.py's party step. (The other-language Ruby / Sapphire have none yet.)
         game == com.pokedaisy.app.companion.data.GameKind.FIRERED &&
             com.pokedaisy.app.companion.data.RETAIL_PORTS.containsKey("$romCode$romRev") ->
             telemetry.knownPartyMenu()?.let { (menu, party) -> BattleInputController.SwitchAddrs(partyMenu = menu, party = party) }

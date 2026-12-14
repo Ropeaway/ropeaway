@@ -13,8 +13,8 @@ import java.io.RandomAccessFile
  *
  * They run as [GameKind.HEARTGOLD] / [GameKind.SOULSILVER] with, while [sacredGold], their own tables read from the
  * player's cart by [NdsArt.readSacredGold] ([data]): each species' types (Complete changed many), each move's type,
- * power and category, and their maps' wild encounter rates. Gen 4's type chart is kept (v1.05 has no Fairy). Retail's
- * GUIDE is hidden: their wild Pokémon and trainers are their own.
+ * power and category, and their maps' wild encounter rates. Gen 4's type chart is kept (v1.05 has no Fairy). Their GUIDE
+ * comes from the cart too ([Data.guide], [GuideId.SACRED_GOLD]): their wild Pokémon, items and trainers are their own.
  *
  * Ported from PokeDaisy 1.7.1's SacredGold.kt (GPL-3.0, docs/CREDITS.md), on java.io in place of okio.
  */
@@ -67,6 +67,8 @@ object SacredGold {
         val moveCategories: Map<Int, Int>,
         /** (map header, walking rate, surfing rate) triples: WILD ENCOUNTERS puts these back. */
         val wildRates: IntArray = IntArray(0),
+        /** Their GUIDE (HERE, NEXT BOSS, EVOLUTIONS, WHERE IS) from the cart; null = not read. */
+        val guide: CartGuide? = null,
     )
 
     @Volatile var data: Data? = null

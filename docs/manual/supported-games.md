@@ -49,7 +49,7 @@ Any GBA, Game Boy or DS game plays in Ropeaway. "Supported" is about the compani
 The companion shows each game's Pokémon, moves, items and places in your cart's own language, read from the cart.
 - Pokémon Origin HeartGold, the hack: version 4.0.3 with its English patch 1.0.0.
 - Pokémon Renegade Platinum, the hack: versions 1.2.0 and 1.3.0, and 1.3.0 with its Classic patch.
-- Pokémon Sacred Gold and Storm Silver, the hacks: version 1.05, and Sacred Gold's Classic patch.
+- Pokémon Sacred Gold and Storm Silver, the hacks: version 1.05, and Sacred Gold's Classic patch. Their `GUIDE` is read from your cart.
 - Pokémon HeartFelt Gold, the hack: its current build (it's still being made, so a newer build may read wrongly). On Android its `DEX` stays off.
 - Pokémon Blaze Black 2 Redux and Volt White 2 Redux, the hacks: version 1.4.1, with their Classic and EVless patches.
 - Pokémon Moon Black 2, the hack: the build in circulation.

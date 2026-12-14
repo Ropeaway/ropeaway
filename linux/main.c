@@ -80,6 +80,7 @@
 #include "my_fonts.h"
 #include "customize.h"
 #include "wing_toast.h"
+#include "safety_net.h"
 #include "shader.h"
 #include "slang.h"
 #include "hud.h"
@@ -90,6 +91,7 @@
 #include "hotkeys.h"
 #include "pd_tips.h"
 #include "pd_share.h"
+#include "pd_showdown.h"
 #include "pd_fame.h"
 #include "pd_challenge.h"
 #include "pd_journey.h"
@@ -248,6 +250,27 @@ static void notice(const char *s) {
   snprintf(message, sizeof message, "%.*s", (int)sizeof message - 1, s);
   messageUntil = SDL_GetTicks() + 2500;
   fprintf(stderr, "%s\n", s);
+}
+/* PARTY's COPY AS SHOWDOWN (the Pokemon in SLOT) and COPY TEAM (SLOT -1, eggs left out): the text to the clipboard
+ * (pd_showdown.h) and a short COPIED toast. POCKET_PASTE stands in for the clipboard in headless looks: the text goes
+ * to stderr. */
+static void party_showdown_copy(const struct pd_game *g, const struct pd_snapshot *s, int slot) {
+  char text[6 * 1024];
+  int len = slot < 0                                ? pd_showdown_team(g, s->party, s->partyCount, text, sizeof text)
+            : slot < s->partyCount && slot < PD_PARTY_SIZE ? pd_showdown_mon(g, &s->party[slot], text, sizeof text)
+                                                    : 0;
+  if (len <= 0) {
+    notice(pd_tr("NOTHING TO COPY"));
+    return;
+  }
+  bool fake = getenv("POCKET_PASTE") != NULL;
+  if (!fake && SDL_SetClipboardText(text) != 0) {
+    notice(pd_tr("The clipboard couldn't take it."));
+    return;
+  }
+  if (fake)
+    fputs(text, stderr);
+  notice(pd_tr(slot < 0 ? "TEAM COPIED AS SHOWDOWN" : "COPIED AS SHOWDOWN"));
 }
 /* A newer release (updater.h) found while a game runs: said once; the prompt waits for the game list. */
 static bool updateAnnounced;
@@ -2762,6 +2785,7 @@ static int hud_target_at(float x, float y) {
   return -1;
 }
 static int hudScale = 1;
+static void safety_toast_draw(void);
 static void present_hud_game(const struct pd_game *g, const struct pd_snapshot *s, const struct hud_state *h,
                              const struct pd_settings *st, unsigned gw, unsigned gh) {
   if (!render_game(gw, gh))
@@ -2804,6 +2828,7 @@ static void present_hud_game(const struct pd_game *g, const struct pd_snapshot *
     hudAt = at;
     hudAtScale = scale;
   }
+  safety_toast_draw();
   timed_present();
 }
 /* BATTLE BUTTONS (the app's BattleButtons.kt): FIGHT / POKéMON / RUN at the game's top right while a battle waits
@@ -3712,6 +3737,65 @@ static void draw_toast(struct view_rect r) {
   SDL_RenderCopy(renderer, texture, &(SDL_Rect){0, 0, w, h},
                  &(SDL_Rect){r.x + (r.w - w * scale) / 2, r.y + (26 - drop) * scale, w * scale, h * scale});
 }
+/* SAFETY NET KEPT over the game: a small card at the top of the game's picture, in and out as the wings' toasts are,
+ * in every game view (over the companion, its own notice says it). */
+static uint32_t safetyToastAt; // when one was kept, 0 = no card
+static char safetyToastText[48]; // its label: BEFORE <boss>, LEGENDARY, SHINY <species>
+static void safety_toast_draw(void) {
+  if (!safetyToastAt)
+    return;
+  uint32_t now = SDL_GetTicks(), age = now - safetyToastAt;
+  if (age >= WING_TOAST_MS) {
+    safetyToastAt = 0;
+    return;
+  }
+  int alpha = age < WING_TOAST_IN_MS                    ? (int)(255u * age / WING_TOAST_IN_MS)
+              : age > WING_TOAST_MS - WING_TOAST_OUT_MS ? (int)(255u * (WING_TOAST_MS - age) / WING_TOAST_OUT_MS)
+                                                        : 255;
+  int ow, oh;
+  SDL_GetRendererOutputSize(renderer, &ow, &oh);
+  SDL_Rect area = wideReady && !wideBoxW ? (SDL_Rect){0, 0, ow, oh} : lastGameRect;
+  if (area.w < 60 || area.h < 60 || canvasW <= 0 || canvasH <= 0)
+    return;
+  int scale = ow / canvasW < oh / canvasH ? ow / canvasW : oh / canvasH;
+  if (scale < 1)
+    scale = 1;
+  int w = area.w / scale - 16, h = 2 * 16 + 10; // two lines: SAFETY NET KEPT over what it was kept for
+  if (w > 200)
+    w = 200;
+  if (w < 40)
+    return;
+  static SDL_Texture *texture;
+  static uint32_t drawnKey;
+  uint32_t key = safetyToastAt * 2654435761u ^ (uint32_t)w ^ (uint32_t)background << 24;
+  if (!texture) {
+    texture = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_ARGB8888, SDL_TEXTUREACCESS_STREAMING, CANVAS_MAX_W, 48);
+    if (!texture)
+      return;
+    SDL_SetTextureBlendMode(texture, SDL_BLENDMODE_BLEND);
+  }
+  if (key != drawnKey) {
+    const uint32_t clear = 0x00FE01FE;
+    struct pd_canvas pc;
+    pd_canvas_init(&pc, w, h, panelPixels);
+    struct pocket_wing_look wl;
+    pocket_wing_look_begin(background, &wl);
+    pd_fill(&pc, 0, 0, w, h, clear);
+    pd_title_box(&pc, 0, 0, w, h, PD_TITLE_FILL);
+    pd_text_fit(&pc, 7, 4, w - 14, pd_tr("SAFETY NET KEPT"), PD_VALUE, PD_VALUE_SHADOW);
+    pd_text_fit(&pc, 7, 4 + 16 + 1, w - 14, safetyToastText, PD_LABEL, PD_LABEL_SHADOW);
+    pocket_wing_look_end(&wl);
+    for (int i = 0; i < w * h; i++)
+      panelPixels[i] = (panelPixels[i] & 0xFFFFFF) == clear ? 0 : 0xFF000000u | panelPixels[i];
+    SDL_UpdateTexture(texture, &(SDL_Rect){0, 0, w, h}, panelPixels, w * 4);
+    drawnKey = key;
+  }
+  int drop = !reduceMotion && age < WING_TOAST_IN_MS ? (int)(6 * (WING_TOAST_IN_MS - age) / WING_TOAST_IN_MS) : 0;
+  SDL_RenderSetLogicalSize(renderer, 0, 0);
+  SDL_SetTextureAlphaMod(texture, (uint8_t)alpha);
+  SDL_RenderCopy(renderer, texture, &(SDL_Rect){0, 0, w, h},
+                 &(SDL_Rect){area.x + (area.w - w * scale) / 2, area.y + (8 - drop) * scale, w * scale, h * scale});
+}
 /* The wings' button hints, where no bezel bar carries them: a small card at the bottom of the left wing for the first
  * WING_HINT_MS of a game and again once the player has been idle WING_HINT_IDLE_MS. */
 #define WING_HINT_MS 8000u
@@ -3845,6 +3929,7 @@ static void present_view_game(const struct pd_game *g, const struct pd_snapshot 
   if (!render_game(gw, gh))
     return;
   draw_panels(&viewShown, g, s, battle, false);
+  safety_toast_draw();
   timed_present();
 }
 /* FULL SCREEN in a battle: the game, then the foe's and your moves' cards in the look (battle_cards.c). */
@@ -3928,6 +4013,7 @@ static void present_cards_game(const struct pd_game *g, const struct pd_snapshot
       on = (SDL_Rect){0, 0, ow, oh};
     battle_cards_draw(homeKit, &look, ow, oh, (struct view_rect){on.x, on.y, on.w, on.h}, bbOn, &info);
   }
+  safety_toast_draw();
   timed_present();
 }
 /* The game alone (test_runtime.c draws with it). */
@@ -3950,6 +4036,7 @@ static void present_bars_game(const struct pd_game *g, const struct pd_snapshot 
     draw_panel(PANEL_TOP, (struct view_rect){0, 0, ow, above}, g, s, battle);
     draw_panel(PANEL_BOTTOM, (struct view_rect){0, oh - below, ow, below}, g, s, battle);
   }
+  safety_toast_draw();
   timed_present();
 }
 /* The open companion where the view puts it: over the dimmed game (WINDOW), beside it (SIDE PANEL, STEP BACK)
@@ -4083,25 +4170,33 @@ static void slots_read(struct pd_host_info *host, const char *root, const char *
 }
 // The game's picture at the moment of a save, shrunk to the slot's thumbnail (nearest pixel; a Game Boy's 10:9 is
 // stretched to 3:2 like the card's well).
-static void slot_thumb_write(struct mCore *c, const char *path) {
+static bool slot_thumb_take(struct mCore *c, uint32_t px[PD_STATE_THUMB_W * PD_STATE_THUMB_H]) {
   unsigned w, h;
   c->desiredVideoDimensions(c, &w, &h);
   if (!w || !h || w > 256 || h > 256)
-    return;
-  static uint32_t px[PD_STATE_THUMB_W * PD_STATE_THUMB_H];
+    return false;
   for (int y = 0; y < PD_STATE_THUMB_H; y++)
     for (int x = 0; x < PD_STATE_THUMB_W; x++) {
       uint32_t v = (uint32_t)video[(y * h / PD_STATE_THUMB_H) * 256 + x * w / PD_STATE_THUMB_W]; // mGBA's 0xBBGGRR
       px[y * PD_STATE_THUMB_W + x] = (v & 0xFFu) << 16 | (v & 0xFF00u) | (v >> 16 & 0xFFu);
     }
+  return true;
+}
+static void slot_thumb_put(const char *path, const uint32_t px[PD_STATE_THUMB_W * PD_STATE_THUMB_H]) {
   char thumb[1120];
   snprintf(thumb, sizeof thumb, "%s.thumb", path);
   FILE *f = fopen(thumb, "wb");
   if (!f)
     return;
-  fwrite(px, 1, sizeof px, f);
+  fwrite(px, 1, sizeof(uint32_t) * PD_STATE_THUMB_W * PD_STATE_THUMB_H, f);
   fclose(f);
 }
+static void slot_thumb_write(struct mCore *c, const char *path) {
+  static uint32_t px[PD_STATE_THUMB_W * PD_STATE_THUMB_H];
+  if (slot_thumb_take(c, px))
+    slot_thumb_put(path, px);
+}
+static void safety_forget(void);
 static bool state(struct mCore *c, const char *path, bool save) {
   char tmp[1200];
   snprintf(tmp, sizeof tmp, "%s.tmp", path);
@@ -4115,6 +4210,7 @@ static bool state(struct mCore *c, const char *path, bool save) {
   if (ok && save)
     bezelSavedAt = SDL_GetTicks();
   if (ok && !save) {
+    safety_forget(); // SAFETY NET: the game in memory is from before the jump
     ra_progress_load(path); // RetroAchievements: its progress as it was when the state was made
     pk_heal_rtc(c);
     pk_wide_reset(); // EXPAND's RAM history is from before the jump
@@ -4195,6 +4291,129 @@ static bool undo_load(struct mCore *c) {
     pocket_remove(undoLoadState);
   undoLoadState[0] = 0;
   return ok;
+}
+/* SAFETY NET (safety_net.h): on the field, the game is kept in memory every few seconds (a state into a memory file,
+ * no disk write), with its picture; a battle safety_net_check picks writes that copy, the game from just before it,
+ * to states/<rom>.safety.<n>.ss through a temporary file and a rename as state() does. States never carry the save,
+ * so the save file is never written. STATES lists the three, loaded through user_state (UNDO LOAD works). */
+static struct VFile *safetyMem;  // the game a few seconds ago, NULL = none
+static uint32_t safetyMemAt;     // when it was kept (SDL ticks)
+static uint32_t safetyMemThumb[PD_STATE_THUMB_W * PD_STATE_THUMB_H];
+static uint32_t safetyThumbs[PD_SAFETY_SLOTS][PD_STATE_THUMB_W * PD_STATE_THUMB_H];
+static int safetyFile[PD_SAFETY_SLOTS]; // STATES' rows (newest first) as safety_net_path's numbers
+static bool safetyStale = true;          // one was written: read them again before the next draw
+static struct safety_net safetyBattle;
+_Static_assert((int)SAFETY_NET_BOSS == PD_SAFETY_BOSS && (int)SAFETY_NET_LEGENDARY == PD_SAFETY_LEGENDARY &&
+                   (int)SAFETY_NET_SHINY == PD_SAFETY_SHINY && SAFETY_NET_STATES == PD_SAFETY_SLOTS,
+               "safety_net.h's kinds are the companion's");
+static void safety_forget(void) {
+  if (safetyMem)
+    safetyMem->close(safetyMem);
+  safetyMem = NULL;
+}
+static void safety_keep(struct mCore *c, uint32_t now) {
+  struct VFile *vf = VFileMemChunk(NULL, 0);
+  if (!vf)
+    return;
+  if (!mCoreSaveStateNamed(c, vf, SAVESTATE_RTC) || !slot_thumb_take(c, safetyMemThumb)) {
+    vf->close(vf);
+    return;
+  }
+  safety_forget();
+  safetyMem = vf;
+  safetyMemAt = now;
+}
+static enum safety_net_kind safety_label_read(const char *path, char *arg, size_t argSize) {
+  char file[1220], line[128] = "";
+  snprintf(file, sizeof file, "%s.label", path);
+  FILE *f = fopen(file, "rb");
+  if (f) {
+    if (!fgets(line, sizeof line, f))
+      line[0] = 0;
+    fclose(f);
+  }
+  return safety_net_label_parse(line, arg, argSize);
+}
+static bool safety_write(const char *root, const char *name, enum safety_net_kind kind, const char *arg) {
+  if (!safetyMem)
+    return false;
+  char path[1100], tmp[1200], line[128], had[128];
+  time_t when[SAFETY_NET_STATES];
+  int same = -1;
+  safety_net_label_line(kind, arg, line, sizeof line);
+  for (int i = 0; i < SAFETY_NET_STATES; i++) {
+    struct stat st;
+    safety_net_path(path, sizeof path, root, name, i);
+    when[i] = stat(path, &st) ? 0 : (st.st_mtime ? st.st_mtime : 1);
+    char a[64] = "";
+    enum safety_net_kind k = when[i] ? safety_label_read(path, a, sizeof a) : SAFETY_NET_NONE;
+    safety_net_label_line(k, a, had, sizeof had);
+    if (k != SAFETY_NET_NONE && !strcmp(had, line) && same < 0)
+      same = i;
+  }
+  safety_net_path(path, sizeof path, root, name, safety_net_next(when, same));
+  snprintf(tmp, sizeof tmp, "%s.tmp", path);
+  struct VFile *out = VFileOpen(tmp, O_CREAT | O_TRUNC | O_RDWR);
+  bool ok = out != NULL;
+  if (ok) {
+    static char buf[65536];
+    safetyMem->seek(safetyMem, 0, SEEK_SET);
+    ssize_t n;
+    while (ok && (n = safetyMem->read(safetyMem, buf, sizeof buf)) > 0)
+      ok = out->write(out, buf, (size_t)n) == n;
+    if (!out->close(out))
+      ok = false;
+  }
+  if (ok)
+    ok = pocket_replace(tmp, path);
+  else
+    pocket_remove(tmp);
+  if (!ok)
+    return false;
+  slot_thumb_put(path, safetyMemThumb);
+  char file[1220];
+  snprintf(file, sizeof file, "%s.label", path);
+  FILE *f = fopen(file, "wb");
+  if (f) {
+    fprintf(f, "%s\n", line);
+    fclose(f);
+  }
+  ra_progress_save(path);
+  safetyStale = true;
+  return true;
+}
+static void safety_read(struct pd_host_info *host, const char *root, const char *name) {
+  time_t when[SAFETY_NET_STATES];
+  for (int i = 0; i < SAFETY_NET_STATES; i++) {
+    char path[1100];
+    struct stat st;
+    safety_net_path(path, sizeof path, root, name, i);
+    when[i] = stat(path, &st) || st.st_size <= 0 ? 0 : (st.st_mtime ? st.st_mtime : 1);
+  }
+  int order[SAFETY_NET_STATES], n = safety_net_order(when, order);
+  for (int k = 0; k < PD_SAFETY_SLOTS; k++) {
+    struct pd_safety_slot *out = &host->safety[k];
+    memset(out, 0, sizeof *out);
+    safetyFile[k] = -1;
+    if (k >= n)
+      continue;
+    char path[1100], thumb[1120];
+    safety_net_path(path, sizeof path, root, name, order[k]);
+    safetyFile[k] = order[k];
+    out->used = true;
+    out->kind = (int)safety_label_read(path, out->arg, sizeof out->arg);
+    struct tm *t = localtime(&when[order[k]]);
+    if (t)
+      strftime(out->when, sizeof out->when, "%m-%d %H:%M", t);
+    snprintf(thumb, sizeof thumb, "%s.thumb", path);
+    FILE *f = fopen(thumb, "rb");
+    if (f) {
+      if (fread(safetyThumbs[k], 1, sizeof safetyThumbs[k], f) == sizeof safetyThumbs[k])
+        out->thumb = safetyThumbs[k];
+      fclose(f);
+    }
+  }
+  safetyStale = false;
 }
 /* The D-pad's cursor over the companion. Kept by hit id, since every draw makes
  * the hit list anew: a press that leaves the screen as it was keeps it where it
@@ -7770,6 +7989,8 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
   host.tradeEvoFits = tradeOk;
   // QUICK HATCH: retail Emerald (any language, Kaizo, randomized), where the field and party functions check out.
   host.hasQuickHatch = c->platform(c) == mPLATFORM_GBA;
+  // COPY AS SHOWDOWN / COPY TEAM on PARTY's summary (pd_showdown.h): every game the companion reads a party of.
+  host.hasShowdown = game.cfg != NULL;
   host.quickHatchFits = host.hasQuickHatch && quick_hatch_supported(&game, romdata, (size_t)len);
   // LEVEL UP ALL: Monomyth v1.0 / v1.1, where its tables and the field lock's code check out.
   const struct pd_lvl_tables *lvlTables = c->platform(c) == mPLATFORM_GBA ? pd_lvl_tables_for(&game) : NULL;
@@ -7785,6 +8006,7 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
   const bool pmdOk = c->platform(c) == mPLATFORM_GBA && game.kind == PD_GAME_PMD;
   memset(&pmdState, 0, sizeof pmdState);
   ui.pmd = pmdOk ? &pmdState : NULL;
+  host.hasSafetyNet = !pmdOk; // SAFETY NET: the games with a battle to read (GB, GBC, GBA)
   memset(ui.pmdScroll, 0, sizeof ui.pmdScroll);
   pd_pmd_faces_load(pmdOk ? romdata : NULL, pmdOk ? (size_t)len : 0);
   // WILD PIN: retail English FireRed rev 1, LeafGreen, Emerald, Monomyth v1.0 / v1.1 and the expansion's time-of-day
@@ -7897,6 +8119,9 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
   int sceneTick = 0;         // SKIP ANIMATIONS: frames since its last look
   bool sceneSkipped = false; // ... and the BATTLE SCENE it set OFF this run (put back ON when it's turned off)
   undo_forget(); // a new game: the last one's undos aren't this one's
+  safety_forget(); // ... nor its SAFETY NET copy in memory
+  memset(&safetyBattle, 0, sizeof safetyBattle);
+  safetyStale = true;
   if (resumeOffer) {
     menuOpen = 6;
     companion = true;
@@ -8742,6 +8967,15 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
         case PD_ACTION_UNDO_LOAD:
           notice(hunt_holds() ? HUNT_LOAD_HELD : undo_load(c) ? "Load undone" : "Nothing to undo");
           break;
+        case PD_ACTION_SAFETY_LOAD: { // STATES' SAFETY NET: one of the kept states, as a slot's LOAD (UNDO LOAD too)
+          char sp[1100];
+          int k = ui.actionSlot;
+          if (k < 0 || k >= PD_SAFETY_SLOTS || safetyFile[k] < 0)
+            break;
+          safety_net_path(sp, sizeof sp, root, name, safetyFile[k]);
+          notice(hunt_holds() ? HUNT_LOAD_HELD : user_state(c, sp, false) ? "State loaded" : "State load failed");
+          break;
+        }
         case PD_ACTION_STATE_SLOT:
           // The picked slot is where SAVE / LOAD and their hotkeys go from now on.
           host.slotSelected = ui.actionSlot;
@@ -8756,6 +8990,10 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
           break;
         case PD_ACTION_SHARE_CARD:
           share_card_save(&game, &snap, ui.shareFrame);
+          break;
+        case PD_ACTION_COPY_SHOWDOWN:
+        case PD_ACTION_COPY_TEAM:
+          party_showdown_copy(&game, &snap, a == PD_ACTION_COPY_TEAM ? -1 : ui.summarySlot);
           break;
         case PD_ACTION_CHEATS_CHANGED:
           cheatNote[0] = 0;
@@ -9282,6 +9520,90 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
     companionWas = companion;
     rumbleOn = settings.rumble;
     rumble_events(&snap, (fieldFlags & PK_FIELD_BATTLE) != 0);
+    // SAFETY NET: the game kept in memory on the field, written when a battle it guards starts.
+    if (host.hasSafetyNet) {
+      static uint32_t safetyFrames;
+      struct safety_net_gate gate = {.setting = settings.safetyNet, .nuzlocke = nuzlocke.on && nuzlocke.supported,
+                                     .hardcore = ra_hardcore(), .linked = false}; // link play runs its own loop
+      uint32_t now = SDL_GetTicks();
+      bool battling = snap.inBattle || (fieldFlags & PK_FIELD_BATTLE);
+      bool played = (uint32_t)frames != safetyFrames; // the game ran since the last turn
+      safetyFrames = (uint32_t)frames;
+      if (!safety_net_on(&gate)) {
+        safety_forget();
+        memset(&safetyBattle, 0, sizeof safetyBattle);
+      } else {
+        bool field = !battling && snap.valid && !(fieldFlags & PK_FIELD_LOCKED) &&
+                     (!wideSupported || pk_wide_scene() == PK_WIDE_SCENE_FIELD);
+        if (field && played && !rewinding && safety_net_refresh_due(safetyMem != NULL, safetyMemAt, now))
+          safety_keep(c, now);
+        struct safety_net_seen seen = {.now = now, .battle = battling, .foesRead = snap.valid && snap.inBattle,
+                                       .trainer = snap.isTrainer};
+        uint32_t at = c->platform(c) == mPLATFORM_GBA && game.cfg ? game.cfg->battleTypeFlags : 0;
+        char shinyName[40] = "", bossTitle[48] = "", arg[64];
+        if (battling && !safetyBattle.done) {
+          seen.flagsKnown = at != 0;
+          seen.battleTypeFlags = at ? c->busRead32(c, at) : 0;
+          if (seen.foesRead) {
+            const struct pd_mon *lead = snap.isTrainer && snap.foeCount > 0 ? &snap.foes[0]
+                                        : snap.wildFoeCount > 0           ? &snap.wildFoes[0]
+                                                                          : NULL;
+            if (lead)
+              seen.foeSpecies = lead->species, seen.foeLevel = lead->level;
+            for (int i = 1; i < 4; i += 2) // the foes' places, as rumble_events reads a shiny
+              if (snap.battlers[i].species && snap.battlers[i].shiny) {
+                seen.foeShiny = true;
+                pd_species_name(&game, snap.battlers[i].species, shinyName, sizeof shinyName);
+                break;
+              }
+            if (snap.isTrainer) {
+              struct pd_team_mon team[PD_TEAM_MAX];
+              if (pd_ui_next_boss_team(&game, &snap, bossTitle, sizeof bossTitle, team) > 0)
+                seen.bossSpecies = team[0].species, seen.bossLevel = team[0].level;
+            }
+          }
+          seen.shinyName = shinyName;
+          seen.bossTitle = bossTitle;
+        }
+        enum safety_net_kind kind = safety_net_check(&safetyBattle, &seen, arg, sizeof arg);
+        // Headless checks (POCKET_SAFETY_NOW="frame,frame"): at those frames one is kept as a battle would keep it, the
+        // first as LEGENDARY, the next BEFORE the NEXT BOSS (which battles count is test_safety_net.c's).
+        static int safetyNowDone;
+        const char *nowAt = getenv("POCKET_SAFETY_NOW");
+        for (int k = 0; nowAt && *nowAt && kind == SAFETY_NET_NONE; k++) {
+          long f = strtol(nowAt, (char **)&nowAt, 10);
+          if (k == safetyNowDone && frames >= f && safetyMem) {
+            struct pd_team_mon team[PD_TEAM_MAX];
+            kind = k == 0 || pd_ui_next_boss_team(&game, &snap, arg, sizeof arg, team) <= 0 ? SAFETY_NET_LEGENDARY
+                                                                                           : SAFETY_NET_BOSS;
+            if (kind == SAFETY_NET_LEGENDARY)
+              arg[0] = 0;
+            safetyNowDone++;
+          }
+          if (*nowAt == ',')
+            nowAt++;
+          else
+            break;
+        }
+        if (kind != SAFETY_NET_NONE) {
+          char label[96];
+          safety_net_label(kind, arg, label, sizeof label);
+          if (safety_write(root, name, kind, arg)) {
+            fprintf(stderr, "safety net: kept %s\n", label);
+            notice(pd_tr("SAFETY NET KEPT"));
+            // The card over the game says what it was kept for, in the player's language.
+            if (kind == SAFETY_NET_LEGENDARY)
+              snprintf(safetyToastText, sizeof safetyToastText, "%s", pd_tr("LEGENDARY"));
+            else
+              pd_trf(safetyToastText, sizeof safetyToastText, kind == SAFETY_NET_BOSS ? "BEFORE {0}" : "SHINY {0}", arg,
+                     NULL, NULL, NULL);
+            safetyToastAt = SDL_GetTicks() ? SDL_GetTicks() : 1;
+          } else {
+            fprintf(stderr, "safety net: %s not kept (%s)\n", label, safetyMem ? "write failed" : "nothing in memory");
+          }
+        }
+      }
+    }
     // CHEATS' BUILT IN: HP, PP and money held through the game's memory between frames.
     if (cheatsOk && settings.cheats && (cheats.builtIn & cheats.builtInOffered))
       pd_builtin_step(&cheatSession, game.cfg, cheats.builtIn & cheats.builtInOffered,
@@ -9572,6 +9894,9 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
         host.nowMs = epoch_ms();
         if (slotsStale)
           slots_read(&host, root, name);
+        if (safetyStale)
+          safety_read(&host, root, name);
+        host.safetyNetNuzlocke = nuzlocke.on && nuzlocke.supported;
         home_status(&host);
         host.wildPinSpecies = pd_wild_pin_on_map(&wildPin, snap.mapGroup, snap.mapNum) ? wildPin.species : 0;
         host.wildPinMethod = wildPin.method;

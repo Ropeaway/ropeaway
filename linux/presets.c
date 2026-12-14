@@ -8,6 +8,7 @@
 #include <string.h>
 
 #include "http.h"
+#include "pd_showdown.h"
 #include "pocket_os.h"
 
 #ifdef _WIN32
@@ -1203,84 +1204,21 @@ void preset_hp_set(int iv[6], int type) {
     memcpy(iv, best, sizeof best);
 }
 
-/* "SALAMENCE" as "Salamence", "SP. ATK" as "Sp. Atk", "KING'S ROCK" as "King's Rock". */
-static void title_case(char *out, size_t n, const char *s) {
-  size_t k = 0;
-  bool start = true;
-  for (; s && *s && k + 1 < n; s++) {
-    unsigned char c = (unsigned char)*s;
-    out[k++] = (char)(start ? toupper(c) : tolower(c));
-    start = c == ' ' || c == '-' || c == '.' || c == '(';
-  }
-  out[k] = 0;
-}
-
 int preset_export(struct save_edit *e, const struct se_mon *m, char *out, size_t n) {
-  static const char *const EV[6] = {"HP", "Atk", "Def", "Spe", "SpA", "SpD"};
-  static const int ORDER[6] = {0, 1, 2, 4, 5, 3}; // Showdown writes Speed last
-  char species[48], nick[48], item[48], buf[64];
+  // The same writer as PARTY's COPY AS SHOWDOWN (3ds/core/pd_showdown.c), filled from the save's Pokemon.
   const struct se_ops *o = e->ops;
-  title_case(species, sizeof species, o->species_name(e, m->species));
-  size_t k = 0;
-#define PUT(...)                                                                                                       \
-  do {                                                                                                                 \
-    int w_ = snprintf(out + k, k < n ? n - k : 0, __VA_ARGS__);                                                        \
-    if (w_ > 0)                                                                                                        \
-      k += (size_t)w_;                                                                                                 \
-  } while (0)
-  title_case(nick, sizeof nick, m->nick);
-  if (*m->nick && strcasecmp(nick, species))
-    PUT("%s (%s)", m->nick, species);
-  else
-    PUT("%s", species);
-  const char *held = m->held ? o->item_name(e, m->held) : NULL;
-  if (held) {
-    title_case(item, sizeof item, held);
-    PUT(" @ %s", item);
-  }
-  PUT("\n");
+  struct pd_showdown_set s = {.species = o->species_name(e, m->species), .nickname = m->nick,
+                              .level = m->level, .shiny = m->shiny, .hasEvs = true, .hasIvs = true,
+                              .nature = se_nature_name(m->nature), .hiddenPower = HP_TYPES[hp_type(m->ivs)]};
+  s.item = m->held ? o->item_name(e, m->held) : NULL;
   const char *a1 = NULL, *a2 = NULL;
-  if (o->abilities(e, m->species, &a1, &a2)) {
-    const char *a = m->ability && a2 ? a2 : a1;
-    if (a) {
-      title_case(buf, sizeof buf, a);
-      PUT("Ability: %s\n", buf);
-    }
+  if (o->abilities(e, m->species, &a1, &a2))
+    s.ability = m->ability && a2 ? a2 : a1;
+  for (int j = 0; j < 6; j++) {
+    s.evs[j] = m->evs[j];
+    s.ivs[j] = m->ivs[j];
   }
-  if (m->level != 100)
-    PUT("Level: %d\n", m->level);
-  if (m->shiny)
-    PUT("Shiny: Yes\n");
-  int any = 0;
-  for (int j = 0; j < 6; j++)
-    if (m->evs[ORDER[j]]) {
-      PUT("%s%d %s", any++ ? " / " : "EVs: ", m->evs[ORDER[j]], EV[ORDER[j]]);
-    }
-  if (any)
-    PUT("\n");
-  title_case(buf, sizeof buf, se_nature_name(m->nature));
-  PUT("%s Nature\n", buf);
-  any = 0;
-  for (int j = 0; j < 6; j++)
-    if (m->ivs[ORDER[j]] != 31) {
-      PUT("%s%d %s", any++ ? " / " : "IVs: ", m->ivs[ORDER[j]], EV[ORDER[j]]);
-    }
-  if (any)
-    PUT("\n");
-  for (int s = 0; s < 4; s++) {
-    const char *mv = m->moves[s] ? o->move_name(e, m->moves[s]) : NULL;
-    if (!mv)
-      continue;
-    title_case(buf, sizeof buf, mv);
-    if (!strcasecmp(mv, "HIDDEN POWER")) {
-      char type[16];
-      title_case(type, sizeof type, HP_TYPES[hp_type(m->ivs)]);
-      PUT("- %s [%s]\n", buf, type);
-    } else
-      PUT("- %s\n", buf);
-  }
-#undef PUT
-  if (k >= n && n)
-    out[n - 1] = 0;
-  return (int)k;
+  for (int i = 0; i < 4; i++)
+    s.moves[i] = m->moves[i] ? o->move_name(e, m->moves[i]) : NULL;
+  return pd_showdown_write(&s, out, n);
 }

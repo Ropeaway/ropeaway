@@ -47,6 +47,7 @@ class BattleInputController(
      * it's set, else [grid].
      * [gb]: a Game Boy game (Yellow, Crystal and its hacks), whose party menu is read through it instead
      * ([driveGbSwitchLocked]); the addresses above go unused then.
+     * [spriteCursor]: Ruby / Sapphire, which have no gPartyMenu: the cursor is read through it, [partyMenu] goes unused.
      */
     data class SwitchAddrs(
         val partyMenu: Long = 0,
@@ -55,7 +56,55 @@ class BattleInputController(
         val grid: Boolean = false,
         val gridOption: GridOption? = null,
         val gb: GbPartySwitch? = null,
+        val spriteCursor: SpriteCursor? = null,
     )
+
+    /**
+     * Ruby / Sapphire's party menu cursor (pret/pokeruby's party_menu.c): no gPartyMenu, the slot is `data[0]` of an
+     * invisible sprite (0-5, CANCEL 7, DOWN / UP walking one list like FireRed's and Emerald's), whose id is the high
+     * byte of the menu task's `data[3]` (sub_806CA00). That task's id is ePartyMenu2.menuHandlerTaskId ([taskId]), and
+     * while the battle party menu takes input its function is HandleBattlePartyMenu ([handler]). Anything else - another
+     * task there, the sprite not made yet (it's made after the menu's icons, so never sprite 0), a slot out of range -
+     * reads as not ready, and nothing is pressed on it.
+     */
+    data class SpriteCursor(val taskId: Long, val tasks: Long, val sprites: Long, val handler: Long) {
+        /** The cursor's slot, or null while the battle party menu isn't up and taking input. */
+        fun slot(reader: MemoryReader): Int? {
+            val id = reader.readCoreMemory(taskId, 1)[0].toInt() and 0xFF
+            if (id >= TASK_COUNT) return null
+            val task = reader.readCoreMemory(tasks + id * TASK_SIZE, TASK_SIZE)
+            // struct Task: func (a Thumb pointer, bit 0 set), isActive at +4, data[3]'s high byte at +0xF.
+            if ((Gfx.u32(task, 0) and 0xFFFFFFFEL) != handler || task[4].toInt() == 0) return null
+            val sprite = task[0xF].toInt() and 0xFF
+            if (sprite == 0 || sprite >= MAX_SPRITES) return null
+            val data0 = reader.readCoreMemory(sprites + sprite * SPRITE_SIZE + SPRITE_DATA0, 2)
+            val slot = ((data0[0].toInt() and 0xFF) or (data0[1].toInt() shl 8)).toShort().toInt()
+            return slot.takeIf { it in 0 until 6 || it == PARTY_MENU_CANCEL }
+        }
+
+        companion object {
+            const val TASK_COUNT = 16      // gTasks: 16 struct Task of 0x28 bytes
+            const val TASK_SIZE = 0x28
+            const val MAX_SPRITES = 64     // gSprites: 64 struct Sprite of 0x44 bytes, then a dummy
+            const val SPRITE_SIZE = 0x44
+            const val SPRITE_DATA0 = 0x2E  // struct Sprite.data[0]
+            private const val PARTY_MENU_CANCEL = 7
+
+            /** English Ruby and Sapphire, every revision: the RAM is the same in pokeruby's six .sym files
+             * (gSharedMem 0x02000000 + 0x1B000 + 0x260 = ePartyMenu2.menuHandlerTaskId, gTasks 0x03004B20,
+             * gSprites 0x02020004); HandleBattlePartyMenu is 0x08095138 in rev 1 and 2, 0x08095118 in rev 0 (Ruby's and
+             * Sapphire's alike). Null for any other revision. */
+            fun rubySapphire(rev: Int): SpriteCursor? = when (rev) {
+                0 -> SpriteCursor(RS_MENU_TASK_ID, RS_TASKS, RS_SPRITES, 0x08095118L)
+                1, 2 -> SpriteCursor(RS_MENU_TASK_ID, RS_TASKS, RS_SPRITES, 0x08095138L)
+                else -> null
+            }
+            const val RS_MENU_TASK_ID = 0x0201B260L
+            const val RS_TASKS = 0x03004B20L
+            const val RS_SPRITES = 0x02020004L
+            const val RS_PLAYER_PARTY = 0x03004360L  // gPlayerParty
+        }
+    }
 
     /** A save option that makes the party menu a two-column grid: the byte at `*ptr + off` with any of [mask]'s bits set
      * (SoulGold's PARTY MENU: gSaveBlock1Ptr, +0x348C - 0 its own list, 1 BW, 2 HGSS). */
@@ -376,8 +425,11 @@ class BattleInputController(
                     endSwitchLocked("party menu never opened")
                 }
             SwitchPhase.NAVIGATE -> {
-                val slot = runCatching { reader.readCoreMemory(addrs.partyMenu + PARTY_MENU_SLOT_ID, 1)[0].toInt() }.getOrNull()
-                    ?: return endSwitchLocked("cursor unreadable")
+                val slot = cursorSlot(addrs) ?: return when {
+                    // Ruby / Sapphire: the menu still being set up (or fading in) - wait for it, pressing nothing.
+                    addrs.spriteCursor != null && switchFrames <= MENU_TIMEOUT_FRAMES -> Unit
+                    else -> endSwitchLocked("cursor unreadable")
+                }
                 val want = slotOf(addrs, target) ?: return endSwitchLocked("mon not in the party")
                 // Steps the cursor really took (dropped presses don't count).
                 if (slot != switchLastSlot) {
@@ -405,6 +457,13 @@ class BattleInputController(
                 if (lastKnownState != BATTLE_INPUT_PARTY_OPEN || switchFrames > CLOSE_TIMEOUT_FRAMES) endSwitchLocked("done")
         }
     }
+
+    /** The party menu cursor's slot: gPartyMenu.slotId, or Ruby / Sapphire's sprite ([SwitchAddrs.spriteCursor]); null
+     * when it can't be read. */
+    private fun cursorSlot(addrs: SwitchAddrs): Int? = runCatching {
+        val sprite = addrs.spriteCursor
+        if (sprite != null) sprite.slot(reader) else reader.readCoreMemory(addrs.partyMenu + PARTY_MENU_SLOT_ID, 1)[0].toInt()
+    }.getOrNull()
 
     /** Whether the party menu is a two-column grid right now ([SwitchAddrs.grid], or its [SwitchAddrs.gridOption] set). */
     private fun isGrid(addrs: SwitchAddrs): Boolean {

@@ -478,7 +478,9 @@ fun FieldHud(
         }
     }
     // A game whose guide has its own tables (a DS game, Polished Crystal): GUIDE > HERE's world, for the save and clock.
-    val world = if (live == null) remember(snapshot.game) { gameGuide(guideId(snapshot.game, null))?.world } else null
+    val world = if (live == null) remember(snapshot.game, com.pokedaisy.app.companion.data.runningCartGuide()) {
+        gameGuide(guideId(snapshot.game, null))?.world
+    } else null
     val worldHere = remember(world, snapshot.mapGroup, snapshot.mapNum, snapshot.progress) {
         world?.encounters(snapshot.mapGroup, snapshot.mapNum, snapshot.progress)
     }

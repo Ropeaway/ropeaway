@@ -43,6 +43,8 @@ enum {
     HIT_SUMMARY_LEARN = 303,
     HIT_SUMMARY_EVOLVE = 304,
     HIT_SUMMARY_HATCH = 305,
+    HIT_SUMMARY_COPY = 306,      // COPY AS SHOWDOWN
+    HIT_SUMMARY_COPY_TEAM = 307, // COPY TEAM
     HIT_GUIDE_PIN = 6300, // + GUIDE entry: its PIN / UNPIN (up to 160)
     HIT_BAG_TAB = 400,     // + the bag's pocket tab (ALL first)
     HIT_BAG_LIST = 410,
@@ -109,6 +111,7 @@ enum {
     HIT_STATE_LOAD = 3071,
     HIT_STATE_UNDO_SAVE = 3072,
     HIT_STATE_UNDO_LOAD = 3073,
+    HIT_STATE_SAFETY = 3074, // + SAFETY NET's place in the list (PD_SAFETY_SLOTS)
     HIT_NUZ_ROW = 40000,   // + NUZLOCKE row
     HIT_NUZ_ON = 41100,    // NUZLOCKE's TURN ON
     HIT_NUZ_LIST = 41101,  // its list (a drag scrolls it)
@@ -239,8 +242,9 @@ enum setting_row {
     SETTING_APP_VIEW, // hosts with hasView: RETRO / MODERN, flips in place
     SETTING_SIDE_BARS, // hosts with hasMyLook: DEFAULT / BLACK / MY PICTURES (with a bar picture), steps in place
     SETTING_COMPANION_BG, // ... COMPANION BACKGROUND, while there's a picture: DEFAULT / MY PICTURE / SAME AS APP
+    SETTING_SAFETY_NET, // hosts with hasSafetyNet: ON / OFF, flips in place (pd_settings_safety_net)
 };
-_Static_assert(SETTING_COMPANION_BG < 1000, "HIT_SETTING + a row stays inside its 49000..49999 range");
+_Static_assert(SETTING_SAFETY_NET < 1000, "HIT_SETTING + a row stays inside its 49000..49999 range");
 // SETTINGS' pages (ui->settingsPage): HOME, then one per SETTING_PAGE_* row in their order.
 enum settings_page { PAGE_HOME, PAGE_SPEED, PAGE_DISPLAY, PAGE_BUTTONS, PAGE_HOTKEYS, PAGE_QUICK, PAGE_CHEATS, PAGE_HOME_TAB };
 // SETTINGS > HOME TAB's rows hit (pd_ui_settings.c): true when [id] was one of them.

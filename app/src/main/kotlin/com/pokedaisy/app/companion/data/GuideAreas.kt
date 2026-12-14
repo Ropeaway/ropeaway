@@ -114,6 +114,8 @@ private fun rawAreas(guide: GuideId): List<String> = when (guide) {
     // Black 2's and White 2's (the same item balls; their places are mapPlaceIdsBlack2's).
     GuideId.BLACK2 -> BLACK2_AREAS_RAW
     GuideId.WHITE2 -> WHITE2_AREAS_RAW
+    // A hack read from its cart: its items are its CartGuide's ([allAreaThings]), not lines.
+    GuideId.SACRED_GOLD -> emptyList()
     // The Game Boy games (scripts/gen_gen1_guide.py, gen_crystal_guide.py): Gen 1's keyed by wCurMap, regrouped by
     // [gen1Area]; Crystal's by landmark, like Polished Crystal's.
     GuideId.YELLOW -> G1Y_AREAS_RAW
@@ -125,7 +127,7 @@ private fun rawAreas(guide: GuideId): List<String> = when (guide) {
     GuideId.GOLD, GuideId.SILVER -> GUIDE_AREAS_GOLD_SILVER_RAW
 }
 
-private val hgHeaderPlaces: Map<Int, Int> by lazy {
+internal val hgHeaderPlaces: Map<Int, Int> by lazy {
     HG_HEADER_PLACES.split(',').associate { p -> p.split(':').let { it[0].toInt() to it[1].toInt() } }
 }
 
@@ -155,6 +157,8 @@ fun areaThings(guide: GuideId?, mapsec: Int): List<AreaThing> =
 /** Every area of [guide]'s game: region map section -> what's in it. On a randomized game ([runningRandomized]) the
  * randomizer's items, trades and gift Pokémon ([randomizedAreas]). */
 fun allAreaThings(guide: GuideId): Map<Int, List<AreaThing>> {
+    // A hack read from its cart: the item balls and hidden items its CartGuide found, by place.
+    if (guide == GuideId.SACRED_GOLD) return runningCartGuide()?.areas.orEmpty()
     val r = runningRandomized?.randomizedGuide ?: return retailAreaThings(guide)
     randomizedCache?.let { (g, id, m) -> if (g === r && id == guide) return m }
     return randomizedAreas(retailAreaThings(guide), r).also { randomizedCache = Triple(r, guide, it) }
@@ -179,7 +183,7 @@ internal fun randomizedAreas(areas: Map<Int, List<AreaThing>>, r: RandomizedGuid
         }
     }.filterValues { it.isNotEmpty() }
 
-private fun retailAreaThings(guide: GuideId): Map<Int, List<AreaThing>> {
+internal fun retailAreaThings(guide: GuideId): Map<Int, List<AreaThing>> {
     val raw = rawAreas(guide)
     return areaCache.getOrPut(guide) {
         raw.asSequence().flatMap { it.lineSequence() }.filter { it.isNotBlank() }.mapNotNull { line ->

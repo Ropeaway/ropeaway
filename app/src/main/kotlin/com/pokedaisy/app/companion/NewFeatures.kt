@@ -210,6 +210,9 @@ object NewFeatures {
     /** GUIDE > NEXT BOSS's TEAM CHECK under the next boss's team (TeamCheck). */
     const val TEAM_CHECK = "team_check"
 
+    /** GUIDE for a DS hack, read from its cart (CartGuide): the NEW tag on its WHERE IS headings. */
+    const val DS_HACK_GUIDE = "ds_hack_guide"
+
     val ALL = listOf(
         HUD, BATTLE_BUTTONS, GAME_HOTKEYS, COMPANION_WINDOW, HUD_PC, QUICK_MENU, HUD_REPEL, SINGLE_SCREEN, MORE_TAB, TOUCH_CONTROLS,
         COMPANION_TAB, REUSABLE_TMS, SHINY_ODDS, UNLIT_SCREEN, LIGHT_COMPANION, X_COMPANION, PLAYER_LOOK, RIVAL_LOOK, TEXT_LOOK, DAY_NIGHT,
@@ -231,6 +234,7 @@ object NewFeatures {
         DATA_PACKS,
         SAVE_IMPORT,
         TEAM_CHECK,
+        DS_HACK_GUIDE,
     )
 
     private const val DAYS = 7

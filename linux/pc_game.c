@@ -84,6 +84,52 @@ static void scan_each(const char *name, void *user) {
   }
 }
 
+static bool is_utf8(const unsigned char *s) {
+  while (*s) {
+    int n = *s < 0x80                          ? 0
+            : (*s & 0xE0) == 0xC0 && *s >= 0xC2 ? 1
+            : (*s & 0xF0) == 0xE0               ? 2
+            : (*s & 0xF8) == 0xF0 && *s <= 0xF4 ? 3
+                                                : -1;
+    if (n < 0)
+      return false;
+    s++;
+    for (; n; n--, s++)
+      if ((*s & 0xC0) != 0x80)
+        return false;
+  }
+  return true;
+}
+
+void pc_text_utf8(char *text, size_t size) {
+  if (!text || !size || is_utf8((const unsigned char *)text))
+    return;
+  // Windows-1252's 0x80-0x9F (the rest of its top half is Latin-1's, the same as Unicode's).
+  static const unsigned short high[32] = {0x20AC, 0xFFFD, 0x201A, 0x0192, 0x201E, 0x2026, 0x2020, 0x2021,
+                                          0x02C6, 0x2030, 0x0160, 0x2039, 0x0152, 0xFFFD, 0x017D, 0xFFFD,
+                                          0xFFFD, 0x2018, 0x2019, 0x201C, 0x201D, 0x2022, 0x2013, 0x2014,
+                                          0x02DC, 0x2122, 0x0161, 0x203A, 0x0153, 0xFFFD, 0x017E, 0x0178};
+  char in[512];
+  snprintf(in, sizeof in, "%s", text);
+  size_t o = 0;
+  for (const unsigned char *s = (const unsigned char *)in; *s; s++) {
+    unsigned c = *s < 0x80 ? *s : *s < 0xA0 ? high[*s - 0x80] : *s;
+    char b[3];
+    int n = 0;
+    if (c < 0x80)
+      b[n++] = (char)c;
+    else if (c < 0x800)
+      b[n++] = (char)(0xC0 | c >> 6), b[n++] = (char)(0x80 | (c & 0x3F));
+    else
+      b[n++] = (char)(0xE0 | c >> 12), b[n++] = (char)(0x80 | (c >> 6 & 0x3F)), b[n++] = (char)(0x80 | (c & 0x3F));
+    if (o + n >= size)
+      break;
+    memcpy(text + o, b, n);
+    o += n;
+  }
+  text[o] = 0;
+}
+
 /* Game.ini's KEY in [Game] (any case), trimmed. */
 static bool ini_value(const char *dir, const char *key, char *out, size_t size) {
   char p[1400];
@@ -233,6 +279,7 @@ bool pc_game_info(const char *dir, struct pc_game_info *out) {
   snprintf(out->dir, sizeof out->dir, "%s", dir);
   if (!ini_value(dir, "Title", out->title, sizeof out->title))
     leaf(dir, out->title, sizeof out->title);
+  pc_text_utf8(out->title, sizeof out->title); // Game.ini is usually Windows-1252 ("Pok\xE9mon Keishou")
   struct scan s = {.dir = dir};
   pocket_list_dir(dir, scan_each, &s);
   char lib[64] = "";

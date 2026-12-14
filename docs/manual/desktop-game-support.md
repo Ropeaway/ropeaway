@@ -78,9 +78,9 @@ By tab:
 | Emerald | USA/Europe: BPEE (SHA-1 f3ae0881, and the common collection dump) | works | works | works | works | works | works | None |
 | Emerald | Spanish, German, French, Italian, Japanese (BPES, BPED, BPEF, BPEI, BPEJ) | works | works | works | works | works | partly | No guide for the Japanese cart |
 | FireRed / Emerald, randomized | Universal Pokemon Randomizer ZX 4.6.1 on USA/Europe FireRed or Emerald, any seed | works | works | works | works | works | partly | None (the guide is partly on Android too) |
-| Ruby | USA: AXVE rev 0, 1 and 2 | works | works | partly | works | works | works | None |
+| Ruby | USA: AXVE rev 0, 1 and 2 | works | works | partly | works | works | works | None. The battle's POKéMON switch works here too |
 | Ruby | Spanish, German, French, Italian, Japanese rev 0 and 1 (AXVS, AXVD, AXVF, AXVI, AXVJ) | works | works | partly | works | works | partly | No guide for the Japanese cart |
-| Sapphire | USA: AXPE rev 0, 1 and 2 | works | works | partly | works | works | works | None |
+| Sapphire | USA: AXPE rev 0, 1 and 2 | works | works | partly | works | works | works | None. The battle's POKéMON switch works here too |
 | Sapphire | Spanish, German, French, Italian, Japanese rev 0 and 1 (AXPS, AXPD, AXPF, AXPI, AXPJ) | works | works | partly | works | works | partly | No guide for the Japanese cart |
 | Platinum (DS) | USA rev 0 and 1 and Europe rev 10 (CPUE; rev 1 SHA-1 0862ec35); French, German and Spanish rev 0 (CPUF, CPUD, CPUS) | works | works | works | works | works | works | None: the full companion, as on Android |
 | HeartGold (DS) | USA (IPKE rev 0, SHA-1 4fcded0e); Europe and every other language | works | works | partly | works | works | works | Japanese and Korean carts: names don't show |
@@ -89,7 +89,7 @@ By tab:
 | White (DS) | USA/Europe (IRAO, SHA-1 bc696a0d) and every language | works | works | partly | works | works | works | Same as Black |
 | Black 2 (DS) | USA/Europe (IREO, SHA-1 e51e6dfb) and every language | works | works | partly | works | works | works | Same as Black |
 | White 2 (DS) | USA/Europe (IRDO, SHA-1 b5d7490b) and every language | works | works | partly | works | works | works | Same as Black |
-| Sacred Gold / Storm Silver (DS) | 1.05 and Sacred Gold Classic (IPKE / IPGE rev 0) | works | works | partly | works | works | works | None. Names, types and moves come from the cart, and so does the guide: `HERE` (with its items), `NEXT BOSS`, `EVOLUTIONS` and `WHERE IS` (no guide on Android) |
+| Sacred Gold / Storm Silver (DS) | 1.05 and Sacred Gold Classic (IPKE / IPGE rev 0) | works | works | partly | works | works | works | None. Names, types and moves come from the cart, and so does the guide: `HERE` (with its items), `NEXT BOSS`, `EVOLUTIONS` and `WHERE IS`, on Android too |
 | Blaze Black 2 / Volt White 2 Redux (DS) | 1.4.1 and its Classic and EVless builds (IREO / IRDO rev 0) | works | works | partly | works | works | works | None. Names, types, moves and the type chart (with Fairy) come from the cart, and so does the guide: `HERE` by season (with its items), `NEXT BOSS`, `EVOLUTIONS` and `WHERE IS` (no guide on Android) |
 | Moon Black 2 (DS) | the build in circulation (IREO rev 0) | works | works | partly | works | works | works | None. Names, types, moves and evolutions come from the cart, and so does the guide: `HERE` by season (with its items), `NEXT BOSS`, `EVOLUTIONS` and `WHERE IS` |
 | Boundless Black 2 (DS) | 1.0 and 1.0.8 (IMWE rev 0) | works | works | no | no | no | no | `PARTY` and `BAG` only, with its own names, types and places from the cart |

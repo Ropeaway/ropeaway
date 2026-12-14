@@ -16,6 +16,8 @@ the fork's README.
 
 - **The games**: Game Boy, Game Boy Color, GBA and Nintendo DS, the retail
   games and the ROM hacks the companion knows.
+- **The DS hacks' guide**: Sacred Gold's and Storm Silver's `GUIDE` (`HERE`,
+  `NEXT BOSS`, `EVOLUTIONS` and `WHERE IS`), read from your cart.
 - **The companion's tabs**: `HOME` (with `HOME TAB`), `PARTY`, `BAG`, `MAP`, `GUIDE`, the Pokedex,
   `BATTLE` (with `INFO`, `SUGGESTIONS`, `ONE-TAP MOVES`, `FOE IVS`' `STATS`, `BATTLE INFO`, `BATTLE VIEW` and `BATTLE FOCUS`), the `TRAINER CARD`,
   `BOXES`, `STATES` and `SETTINGS`, with `TAB BAR` and `MORE`. A GBA game's
@@ -94,9 +96,12 @@ the fork's README.
 
 `RUMBLE`, `THIS GAME ONLY` (settings per game), `BATTERY SAVER`,
 `EDIT SAVE`'s `PRESETS` and `PASTE SET` (battle sets filled into a Pokemon),
-ten state slots with pictures, `ORIENTATION` for a screen mounted another way,
+ten state slots with pictures, `SAFETY NET` (states kept on their own before a
+boss, a legendary or a shiny foe), `ORIENTATION` for a screen mounted another way,
 the DS wings (`TOUCH IN WING`, `WINGS`, `TOUCH PIECES`) with the DS time of day
-and Berry Pots, and the `DEX` tab in Modern Emerald.
+and Berry Pots, the `DEX` tab in Modern Emerald, and `PARTY`'s `COPY AS
+SHOWDOWN` and `COPY TEAM` (a Pokemon or your party as Showdown text; the app
+gets them next).
 
 ## Not in the desktop version yet
 

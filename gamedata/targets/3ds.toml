@@ -408,20 +408,26 @@ records = { items = 'FIELD_ITEMS_EMERALD_LEGACY' }
 
 # Ruby / Sapphire (USA): rev 1 and 2 share every address (the app's NATIVE_RUBY / _SAPPHIRE), rev 0 is its own
 # (RETAIL_PORTS' AXVE0 / AXPE0). Read like Emerald (the same species / item / map-section ids); no trainer card.
+# The POKéMON switch reads the cursor sprite (the app's BattleInputController.SpriteCursor.rubySapphire), from pokeruby's
+# .sym files: ePartyMenu2.menuHandlerTaskId (gSharedMem + 0x1B260), gTasks, gSprites, the same in every revision, and
+# HandleBattlePartyMenu (0x08095138 in revs 1 and 2, 0x08095118 in rev 0; Ruby's and Sapphire's alike).
 [config.ruby]
 name = 'RUBY'
 parts = ['ram', 'foes', 'icons', 'dex', 'guide', 'fly', 'field', 'battle', 'engine', 'boxes', 'dexsec']
 records = { items = 'FIELD_ITEMS_RUBY' }
+values = { partyMenuTaskId = 0x0201B260, tasks = 0x03004B20, sprites = 0x02020004, partyMenuFunc = 0x08095138 }
 
 [config.sapphire]
 name = 'SAPPHIRE'
 parts = ['ram', 'foes', 'icons', 'dex', 'guide', 'fly', 'field', 'battle', 'engine', 'boxes', 'dexsec']
 records = { items = 'FIELD_ITEMS_SAPPHIRE' }
+values = { partyMenuTaskId = 0x0201B260, tasks = 0x03004B20, sprites = 0x02020004, partyMenuFunc = 0x08095138 }
 
 [config.port_axve0]
 name = 'RUBY_REV0'
 parts = ['ram', 'foes', 'icons', 'dex', 'guide', 'fly', 'field', 'battle', 'engine', 'boxes', 'dexsec']
 records = { items = 'FIELD_ITEMS_PORTS_AXVE0' }
+values = { partyMenuTaskId = 0x0201B260, tasks = 0x03004B20, sprites = 0x02020004, partyMenuFunc = 0x08095118 }
 
 [config.ruby_destiny]
 name = 'RUBY_DESTINY'
@@ -435,6 +441,7 @@ parts = ['ram', 'foes', 'icons', 'guide', 'battle', 'engine', 'boxes']
 name = 'SAPPHIRE_REV0'
 parts = ['ram', 'foes', 'icons', 'dex', 'guide', 'fly', 'field', 'battle', 'engine', 'boxes', 'dexsec']
 records = { items = 'FIELD_ITEMS_PORTS_AXPE0' }
+values = { partyMenuTaskId = 0x0201B260, tasks = 0x03004B20, sprites = 0x02020004, partyMenuFunc = 0x08095118 }
 
 # The retail-struct hacks whose ROMs aren't to hand: RAM-only (PARTY / BATTLE / foes, checked on the app's captured RAM);
 # the tabs that read the ROM (icons, POKéDEX, GUIDE, CARD, FLY) join once a ROM is there to check them against.

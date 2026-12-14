@@ -1042,8 +1042,37 @@ module PokeDaisyCompanion
       end
     end
 
-    # The dex's seen and caught counts: v19+ $player.pokedex, older games' pokedexSeen / pokedexOwned.
+    # The dex's seen and caught counts: v19+ $player.pokedex, older games' pokedexSeen / pokedexOwned. Counting walks
+    # every species (40 to 80 ms in Fire Ash, the whole cost of its dump), so it's counted again only when the dex's
+    # own lists grow (a new species seen or caught shows at the next dump), else once every DEX_EVERY seconds; a game
+    # without those lists recounts every DEX_GUESS seconds.
+    DEX_EVERY = 30.0
+    DEX_GUESS = 3.0
+
     def dex_counts(p)
+      key = dex_key(p)
+      t = now
+      if @dexAt && @dexPlayer.equal?(p) && key == @dexKey && t - @dexAt < (key ? DEX_EVERY : DEX_GUESS)
+        return @dexCounts
+      end
+      @dexAt = t
+      @dexPlayer = p
+      @dexKey = key
+      @dexCounts = dex_counts_now(p)
+    end
+
+    # v19+: the sizes of the dex's seen and owned lists, which grow with each new species (cheap to read).
+    def dex_key(p)
+      return nil unless p.respond_to?(:pokedex)
+      d = p.pokedex
+      s = d.instance_variable_get(:@seen)
+      o = d.instance_variable_get(:@owned)
+      s.respond_to?(:size) && o.respond_to?(:size) ? [d.object_id, s.size, o.size] : nil
+    rescue StandardError
+      nil
+    end
+
+    def dex_counts_now(p)
       safe(:dex, nil) do
         if p.respond_to?(:pokedex) && p.pokedex.respond_to?(:owned_count)
           [p.pokedex.seen_count, p.pokedex.owned_count]

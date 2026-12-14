@@ -242,6 +242,7 @@ struct pd_settings {
     int discord;       // ... DISCORD STATUS (linux/discord_rpc.h): 0 OFF, 1 GAME, 2 DETAILS
     bool challenges;   // ... and WEEKLY CHALLENGES (pd_challenge.h): this week's file downloaded, the WEEKLY tab
     bool dataPacks;    // ... and DATA PACKS (linux/datapack.h): signed game data downloaded for hacks the app lacks
+    int safetyNet;     // ... and SAFETY NET (linux/safety_net.h): -1 not chosen (ON, OFF in a NUZLOCKE game), 0 OFF, 1 ON
 };
 
 // BATTERY SAVER (the desktop host): AUTO saves only while the machine runs on its battery.
@@ -351,6 +352,9 @@ enum pd_action {
     PD_ACTION_CHEAT_PASTE,    // CHEATS' ADD FROM CLIPBOARD
     PD_ACTION_CHEAT_IMPORT,   // CHEATS' IMPORT FILE: ui.cheatFiles[ui.cheatImport]
     PD_ACTION_SHARE_CARD,     // CARD's SAVE PICTURE: the host writes the share picture (pd_share.h) in ui.shareFrame
+    PD_ACTION_SAFETY_LOAD,    // STATES' SAFETY NET: load host->safety[ui.actionSlot], confirmed
+    PD_ACTION_COPY_SHOWDOWN,  // the summary's COPY AS SHOWDOWN: ui.summarySlot's Pokémon to the clipboard (pd_showdown.h)
+    PD_ACTION_COPY_TEAM,      // ... COPY TEAM: the whole party
 };
 
 // A party slot in USE / GIVE's pick: dimmed, or which of its moves it would help.
@@ -367,6 +371,17 @@ struct pd_item_slot {
 #define PD_STATE_THUMB_H 80
 struct pd_state_slot {
     bool used;
+    char when[24];
+    const uint32_t* thumb;
+};
+// STATES' SAFETY NET (the desktop host's linux/safety_net.h): the states kept by themselves, newest first. kind says
+// what it was kept before (the label is drawn from it in the player's language), arg the boss's title or the species.
+#define PD_SAFETY_SLOTS 3
+enum pd_safety_kind { PD_SAFETY_NONE, PD_SAFETY_BOSS, PD_SAFETY_LEGENDARY, PD_SAFETY_SHINY };
+struct pd_safety_slot {
+    bool used;
+    int kind; // enum pd_safety_kind
+    char arg[40];
     char when[24];
     const uint32_t* thumb;
 };
@@ -436,11 +451,15 @@ struct pd_host_info {
     int batteryPct;     // -1 = unknown
     bool flyReady;      // MAP's FLY button: someone in the party can
     bool canTake;       // the summary's TAKE
+    bool hasShowdown;   // Optional: the party summary's COPY AS SHOWDOWN and COPY TEAM (PD_ACTION_COPY_*)
     bool (*itemCanUse)(int item);  // Optional: what the bag's USE / GIVE can do with an item
     bool (*itemCanGive)(int item);
     bool hasStates;     // Optional: the STATES tab's slots below (the 3DS)
     struct pd_state_slot slots[PD_STATE_SLOTS];
     bool undoSave, undoLoad; // STATES' UNDO has something to put back
+    bool hasSafetyNet;       // Optional: SAFETY NET's row in GAMEPLAY and its section under STATES' slots ...
+    bool safetyNetNuzlocke;  // ... NUZLOCKE is on in this game (the row's ON / OFF while it isn't chosen) ...
+    struct pd_safety_slot safety[PD_SAFETY_SLOTS]; // ... and the states it kept, newest first
     bool hasCheats;          // the game has a .cheats file
     char clock[8];           // HOME's status bar: the time now ("14:05"), empty = none
     unsigned long long newTags; // PD_NEW_* bits whose rows carry NEW (pd_new_tags)
@@ -510,6 +529,7 @@ enum pd_overlay {
     PD_OVERLAY_LEVEL_UP,     // LEVEL UP ALL's pop-ups (ui->levelUp->step says which)
     PD_OVERLAY_ACH_FILTER,   // ACHIEVEMENTS' filter: SHOW ALL / LOCKED ONLY / UNLOCKED ONLY
     PD_OVERLAY_MIS_FILTER,   // MISSIONS' filter pick-list
+    PD_OVERLAY_CONFIRM_SAFETY, // STATES' SAFETY NET: load the one picked (ui->actionSlot)?
 };
 
 // Optional presentation data for another emulator; IDs stay native to that backend.
@@ -683,6 +703,7 @@ struct pd_ui {
     const struct pd_snapshot* drawn; // what the last pd_ui_draw showed, for the taps on it
     const struct pd_game* drawnGame;
     bool hostHasStates;              // the host's STATES tab has slots to show
+    bool hostSafetyNuzlocke;         // host->safetyNetNuzlocke, kept from the last draw for SAFETY NET's row
     enum pd_tab tab;
     enum pd_tab tabBeforeBattle; // the tab a battle took over from
     bool battleOnBar;            // BATTLE leads the bar: a battle is on
@@ -750,6 +771,7 @@ struct pd_ui {
     unsigned lookPictures; // the host's MY LOOK pictures as of the last draw (pd_host_info.lookPictures)
     bool summaryEvolve; // the open summary's Pokémon gets EVOLVE (set from host->evolveTarget)
     bool summaryHatch;  // ... an Egg in the party gets HATCH (QUICK HATCH)
+    bool summaryCopy;   // ... the party's summary gets COPY AS SHOWDOWN and COPY TEAM (host->hasShowdown)
     // WILD PIN: GUIDE > HERE's PINs this draw (set from the host), and the row a tap asked for (PD_ACTION_WILD_PIN).
     bool guidePins;
     int guidePinned, guidePinnedMethod;
