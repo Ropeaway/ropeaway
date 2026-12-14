@@ -16,7 +16,7 @@
 /* The Ed25519 public key packs are signed with (datapacks/README.md); its private half is the DATAPACK_SIGNING_KEY
  * secret the datapack workflow signs with. Keep it equal to the Android app's DataPacks.PUBLIC_KEY. */
 #ifndef POCKET_DATAPACK_KEY
-#define POCKET_DATAPACK_KEY "3ea78e075e16e10a55fadd7bf5390fb548b271105298e4bbd1b2c2ce8742e896"
+#define POCKET_DATAPACK_KEY "3970ae6786e6008c31fd0b1aacac86e20f72a0ddfcdc0dac638e478888627b0f"
 #endif
 
 static SDL_atomic_t landed, running;
