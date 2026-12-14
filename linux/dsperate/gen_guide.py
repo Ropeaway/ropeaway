@@ -253,7 +253,7 @@ def boss_data(folder, filename, game):
     constants = {k:int(v,0) for k,v in re.findall(r'const val (\w+) = (0x[0-9a-fA-F]+|\d+)', raw+source+readers)}
     constants['GEN4_GAME_CLEARED_FLAG'] = game_cleared_flag(folder)
     league = 'POKéMON LEAGUE'
-    start = {'PT':'BOSSES_PLATINUM = listOf(', 'HG':'hgBosses(w: Gen4World) = listOf('}
+    start = {'PT':'ptBosses(w: Gen4World) = listOf(', 'HG':'hgBosses(w: Gen4World) = listOf('}
     if game in start:
         body = source.split(start[game],1)[1]
     elif game == 'DP':
@@ -287,7 +287,7 @@ def boss_data(folder, filename, game):
             for variant,key in variants:
                 add(title,where,key,constants['GEN4_BADGE_FLAG']+int(badge),variant=variant)
         elif name in ('ptGym','hgGym','gym'):
-            if name == 'hgGym':
+            if name == 'hgGym' or (name == 'ptGym' and args[0] == 'w'):  # their first argument the world
                 args = args[1:]
             title,where,key = [leader8 if s=='leader8' else json.loads(s).replace('$leader8',leader8) for s in args[:3]]
             done = constants['GEN4_BADGE_FLAG']+int(args[3])
@@ -299,7 +299,7 @@ def boss_data(folder, filename, game):
             title,key = map(json.loads,args)
             add(title,league,key,constants['DP_TRAINER_FLAGS']+teams[key][0],constants['GEN4_GAME_CLEARED_FLAG'])
         elif name == 'ptLeague':
-            title,key = map(json.loads,args)
+            title,key = map(json.loads,args[-2:])
             add(title,league,key,constants['PT_TRAINER_FLAGS']+teams[key][0],constants['PT_FLAG_GAME_COMPLETED'])
         elif name == 'hgLeague':
             title,key = map(json.loads,args[1:3])
