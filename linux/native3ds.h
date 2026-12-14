@@ -72,7 +72,9 @@ struct native3ds_handoff {
   unsigned long long oursHash, theirsHash;
 };
 enum { NATIVE3DS_IN_NONE, NATIVE3DS_IN_COPIED, NATIVE3DS_IN_SAME, NATIVE3DS_IN_FAILED };
-/* Before Zakuro starts: both backed up, ours copied over Zakuro's (Ropeaway's save is the one in play). */
+/* Before Zakuro starts: both backed up, ours copied over Zakuro's (Ropeaway's save is the one in play), with the save
+ * archive's format beside it (<savedata>/<id>.format, from Azahar's <folder>.metadata), without which the game calls
+ * the save corrupted. */
 int native3ds_save_in(struct native3ds_handoff *h);
 enum { NATIVE3DS_OUT_NONE, NATIVE3DS_OUT_COPIED, NATIVE3DS_OUT_BOTH_CHANGED, NATIVE3DS_OUT_TOO_SMALL,
        NATIVE3DS_OUT_FAILED };

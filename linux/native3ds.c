@@ -409,13 +409,54 @@ static void note(const char *path, bool *had, unsigned long long *hash) {
   *hash = *path ? fulldex_hash(path, &ok) : 0;
   *had = ok;
 }
+/* PATH up to its last folder (no slash at the end) in OUT: false when it has none. */
+static bool folder_of(const char *path, char *out, size_t size) {
+  const char *a = strrchr(path, '/'), *b = strrchr(path, '\\'), *cut = a > b ? a : b;
+  if (!cut || cut == path || (size_t)(cut - path) >= size)
+    return false;
+  memcpy(out, path, (size_t)(cut - path));
+  out[cut - path] = 0;
+  return true;
+}
+/* The save archive's format beside Zakuro's (<savedata>/<id>.format): what the game asked for when it made its save,
+ * and what it reads back to check the save. A save handed in without one reads as an archive of no size and no files,
+ * so the game calls it corrupted (Alpha Sapphire did). Azahar keeps the same 16 bytes beside its save folder
+ * (<folder>.metadata); a save from anywhere else gets the one these games make (0x40000 bytes, a folder, a file,
+ * duplicated data, n3ds_cart.cpp's write_format). Kept as it is when Zakuro has a good one. */
+static bool format_in(const struct native3ds_handoff *h) {
+  char dir[1100], fmt[1200], meta[1200];
+  if (!folder_of(h->theirs, dir, sizeof dir))
+    return false;
+  snprintf(fmt, sizeof fmt, "%s.format", dir);
+  unsigned char info[16] = {0x00, 0x00, 0x04, 0x00, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0}, have[16];
+  FILE *f = fopen(fmt, "rb");
+  bool good = f && fread(have, 1, sizeof have, f) == sizeof have && (have[0] | have[1] | have[2] | have[3]);
+  if (f)
+    fclose(f);
+  if (good)
+    return true;
+  if (folder_of(h->ours, dir, sizeof dir)) {
+    snprintf(meta, sizeof meta, "%s.metadata", dir);
+    if ((f = fopen(meta, "rb"))) {
+      unsigned char azahar[16];
+      if (fread(azahar, 1, sizeof azahar, f) == sizeof azahar && (azahar[0] | azahar[1] | azahar[2] | azahar[3]))
+        memcpy(info, azahar, sizeof info);
+      fclose(f);
+    }
+  }
+  f = fopen(fmt, "wb");
+  bool ok = f && fwrite(info, 1, sizeof info, f) == sizeof info;
+  if (f && fclose(f))
+    ok = false;
+  return ok;
+}
 int native3ds_save_in(struct native3ds_handoff *h) {
   note(h->ours, &h->oursHad, &h->oursHash);
   note(h->theirs, &h->theirsHad, &h->theirsHash);
   if (!h->oursHad)
     return NATIVE3DS_IN_NONE; // nothing of ours yet: Zakuro plays its own (a new game), taken back after
   if (h->theirsHad && h->theirsHash == h->oursHash)
-    return NATIVE3DS_IN_SAME;
+    return format_in(h) ? NATIVE3DS_IN_SAME : NATIVE3DS_IN_FAILED; // handed in before, maybe without its format
   char tag[200];
   snprintf(tag, sizeof tag, "%s-ropeaway", h->tag);
   if (!fulldex_backup(h->ours, h->backups, tag))
@@ -425,7 +466,7 @@ int native3ds_save_in(struct native3ds_handoff *h) {
     if (!fulldex_backup(h->theirs, h->backups, tag))
       return NATIVE3DS_IN_FAILED;
   }
-  if (!fulldex_copy(h->ours, h->theirs))
+  if (!fulldex_copy(h->ours, h->theirs) || !format_in(h))
     return NATIVE3DS_IN_FAILED;
   note(h->theirs, &h->theirsHad, &h->theirsHash);
   return NATIVE3DS_IN_COPIED;
