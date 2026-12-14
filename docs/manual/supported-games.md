@@ -93,8 +93,11 @@ The companion reads their party, bag, map, Pokédex and guide, with pictures, Po
 | Pokémon SoulGold | 1.1.4, three builds of 1.2, and two of 1.2.1 |
 | Pokémon R.O.W.E. | 2.1.9.1 Experimental |
 
-**Windows and Linux only, for now**: the desktop companion also reads these hacks. It shows their party, bag and place
-names, and the battle where the hack has one the companion knows. They have no Pokédex or guide yet.
+**Windows and Linux first**: the desktop companion also reads these hacks. It shows their party, bag and place
+names, and the battle where the hack has one the companion knows; the Pokédex and the guide only where the row says so.
+The Android app recognises them too, and reads them with the same data, except the ones marked "names read from the
+game", which stay Windows and Linux only for now. On Android a few of these builds may show fewer tabs than their row
+until each one has been tried on a real cart.
 
 | Hack | Version |
 | --- | --- |

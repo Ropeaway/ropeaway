@@ -166,6 +166,9 @@ class HackText(
     val randomized: RandomizedRetailRom? = null,
     /** And what its GUIDE area data names, as the ROM has it. */
     val randomizedGuide: RandomizedGuide? = null,
+    /** Its whole map section table, places on the map included, when it has one (the desktop's hacks:
+     * DesktopHacksGen.kt); else [mapSecs] renames its base game's. */
+    val sections: Map<Int, MapSecInfo>? = null,
 ) {
     val speciesMerged by lazy { speciesNames + species }
     val movesMerged by lazy { moveData + moves }
@@ -553,7 +556,9 @@ val activeMapSecData: Map<Int, MapSecInfo> get() = localText?.mapSecData ?: when
     crystal -> mapSecDataCrystal
     unbound -> mapSecDataUnbound
     // Seaglass keeps vanilla Hoenn mapsec ids (0x00 = Littleroot, confirmed live).
-    emerald || seaglass || tmt2 -> mapSecDataEmerald
+    // A hack the desktop reads, run as Emerald: its own sections where it has them (DesktopHacksGen.kt).
+    emerald -> runningEmeraldHack?.sections ?: mapSecDataEmerald
+    seaglass || tmt2 -> mapSecDataEmerald
     // Own regions' names, text-only (no region-map image yet).
     hns -> mapSecDataHns
     lazarus -> mapSecDataLazarus
@@ -582,7 +587,7 @@ val activeMapSecData: Map<Int, MapSecInfo> get() = localText?.mapSecData ?: when
     dreamstone -> mapSecDataDreamstone
     // Athanto's sections; its map isn't drawn yet, so none is "on the map" (the MAP tab names the place).
     monomyth -> mapSecDataMonomyth
-    else -> frHack?.mapSecsMerged ?: mapSecData
+    else -> frHack?.let { it.sections ?: it.mapSecsMerged } ?: mapSecData
 }
 /**
  * Quetzal's Kanto and Sevii maps are FireRed's, pixel for pixel, drawn 3 tiles left and 2 up of

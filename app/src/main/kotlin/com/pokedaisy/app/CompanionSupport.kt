@@ -47,6 +47,8 @@ object CompanionSupport {
                 OriginHeartGold.matches { off, len -> RomArchive.readAt(rom, off, len) }
         val code = RomIdentity.gameCode(rom) ?: return false
         val size = RomArchive.romSize(rom)
+        // A hack the desktop reads by its hash, whatever its code (detect() takes it where nothing built in does).
+        if (code.length == 4 && com.pokedaisy.app.companion.data.desktopHackRom(RomIdentity.sha1(rom)) != null) return true
         if (code in TelemetrySampler.OTHER_RETAIL_CODES) {
             // Retail only, and only the revisions detect() has addresses for.
             return size <= 0x1000000L && TelemetrySampler.otherRetailConfig(code, RomIdentity.revision(rom) ?: -1) != null

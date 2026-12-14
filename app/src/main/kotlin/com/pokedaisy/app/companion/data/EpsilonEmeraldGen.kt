@@ -28,7 +28,7 @@ internal val hackTextEpsilonEmerald: HackText by lazy {
 }
 
 // One lazy table each: a single initializer of them all would pass the JVM's 64 KB a method.
-private val speciesNamesEpsilonEmerald: Map<Int, String> by lazy {
+internal val speciesNamesEpsilonEmerald: Map<Int, String> by lazy {
     mapOf(
             1 to "Bulbasaur",
             2 to "Ivysaur",
@@ -574,7 +574,7 @@ private val speciesNamesEpsilonEmerald: Map<Int, String> by lazy {
     )
 }
 
-private val speciesTypesEpsilonEmerald: Map<Int, SpeciesTypes> by lazy {
+internal val speciesTypesEpsilonEmerald: Map<Int, SpeciesTypes> by lazy {
     mapOf(
             1 to SpeciesTypes(12, 3),
             2 to SpeciesTypes(12, 3),
@@ -1120,7 +1120,7 @@ private val speciesTypesEpsilonEmerald: Map<Int, SpeciesTypes> by lazy {
     )
 }
 
-private val movesEpsilonEmerald: Map<Int, MoveInfo> by lazy {
+internal val movesEpsilonEmerald: Map<Int, MoveInfo> by lazy {
     mapOf(
             1 to MoveInfo("Pound", 0, 40),
             2 to MoveInfo("Karate Chop", 1, 50),
@@ -1953,7 +1953,7 @@ private val movesEpsilonEmerald: Map<Int, MoveInfo> by lazy {
     )
 }
 
-private val itemNamesEpsilonEmerald: Map<Int, String> by lazy {
+internal val itemNamesEpsilonEmerald: Map<Int, String> by lazy {
     mapOf(
             1 to "Master Ball",
             2 to "Ultra Ball",

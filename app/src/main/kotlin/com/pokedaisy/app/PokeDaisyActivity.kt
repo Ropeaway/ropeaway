@@ -1325,6 +1325,11 @@ class PokeDaisyActivity : Activity() {
         // list, read through BEST EFFORT as retail FireRed / Emerald.
         telemetry.retailEnginePartyMenu() != null ->
             telemetry.retailEnginePartyMenu()?.let { (menu, party) -> BattleInputController.SwitchAddrs(partyMenu = menu, party = party) }
+        // A hack the desktop reads, run as its base game (DesktopHacks.kt): gPartyMenu from its config where the desktop
+        // has one, else no switch (never retail's address on a build that may have moved it).
+        (game == com.pokedaisy.app.companion.data.GameKind.FIRERED || game == com.pokedaisy.app.companion.data.GameKind.EMERALD) &&
+            com.pokedaisy.app.companion.data.runningDesktopHack != null ->
+            telemetry.knownPartyMenu()?.let { (menu, party) -> BattleInputController.SwitchAddrs(partyMenu = menu, party = party) }
         game == com.pokedaisy.app.companion.data.GameKind.FIRERED && romCode == "BPRE" && romRev == 1 ->
             BattleInputController.SwitchAddrs(partyMenu = 0x0203B0A0L, party = 0x02024284L)
         // Recharged Emerald runs as Emerald (BPEE) but is a rebuild with its own RAM: its config carries gPartyMenu (Emerald's
