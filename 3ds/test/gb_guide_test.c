@@ -38,7 +38,7 @@ static void game(const char* fixtures, const char* fixture, const struct pd_conf
     memset(wram, 0, sizeof wram);
     FILE* f = fopen(p, "rb");
     if (!f) { printf("skip %s: no fixture\n", fixture); return; }
-    fread(wram, 1, sizeof wram, f);
+    if (fread(wram, 1, sizeof wram, f) == 0) printf("  %s: empty fixture\n", fixture);
     fclose(f);
     struct pd_game g;
     memset(&g, 0, sizeof g);
@@ -162,6 +162,43 @@ static int crystal(void) {
     return bad;
 }
 
+// Gold / Silver: one guide, each version's own wild Pokémon. Route 30 (map 26.1) in the morning has CATERPIE in Gold and
+// LEDYBA in Silver, SPINARAK at night in Gold; English Gold and Silver get the guide (pd_game.c), Falkner leads it.
+static bool has(const struct pd_wild_set* w, int species) {
+    for (int k = 0; k < w->count[0]; k++) if (w->mons[0][k].species == species) return true;
+    return false;
+}
+static int gold_silver(void) {
+    int bad = 0;
+    struct pd_game g;
+    memset(&g, 0, sizeof g);
+    g.cfg = &PD_GB_CONFIG_GOLD;
+    static struct pd_snapshot s;
+    memset(&s, 0, sizeof s);
+    s.posOk = true; s.mapGroup = 26; s.mapNum = 1; s.hour = 0;
+    struct pd_wild_set w;
+    g.guide = PD_GUIDE_GB_GOLD;
+    if (!pd_wild_here(&g, &s, &w) || !has(&w, 10) || has(&w, 165)) { printf("FAIL Gold Route 30 morning\n"); bad++; }
+    s.hour = 2;
+    if (!pd_wild_here(&g, &s, &w) || !has(&w, 167)) { printf("FAIL Gold Route 30 night\n"); bad++; }
+    s.hour = 0;
+    g.guide = PD_GUIDE_GB_SILVER;
+    if (!pd_wild_here(&g, &s, &w) || !has(&w, 165) || has(&w, 10)) { printf("FAIL Silver Route 30 morning\n"); bad++; }
+    const struct pd_guide* gd = pd_guide_for(&g);
+    if (gd != &pd_guide_gb_gold_silver || gd->bossCount != 22 || strcmp(gd->bosses[0].title, "LEADER FALKNER")) {
+        printf("FAIL Gold / Silver guide\n"); return bad + 1;
+    }
+    for (int b = 0; b < gd->bossCount; b++) {
+        struct pd_team_mon team[PD_TEAM_MAX];
+        int n = pd_trainer_team(&g, pd_boss_trainer(gd, &gd->bosses[b], &s), team);
+        if (n < 1 || n > 6 || team[0].level < 1) { printf("FAIL Gold / Silver %s's team\n", gd->bosses[b].title); bad++; }
+    }
+    int count = 0;
+    if (!pd_areas_for(&g, &count) || count < 100) { printf("FAIL Gold / Silver areas: %d\n", count); bad++; }
+    if (!bad) printf("  gold / silver ok (%d bosses, %d area things)\n", gd->bossCount, count);
+    return bad;
+}
+
 int main(int argc, char** argv) {
     if (argc < 2) return 2;
     game(argv[1], "yellow", &PD_GB_CONFIG_YELLOW, &pd_guide_gb_yellow, 74, 10, 12, 1, 3, 135, 134, 1, false);
@@ -169,6 +206,7 @@ int main(int argc, char** argv) {
     game(argv[1], "blue", &PD_GB_CONFIG_BLUE, &pd_guide_gb_blue, 74, 12, 14, 177, 176, 9, 6, 0, true);
     bad += here_route1();
     bad += crystal();
+    bad += gold_silver();
     printf("%s\n", bad ? "FAILED" : "PASS gb guide");
     return bad != 0;
 }

@@ -137,7 +137,7 @@ Support is for the exact version listed (a ROM hack's build is told apart by its
 | Yellow | USA/Europe | ✅ FULL | ✅ | Not yet |
 | Yellow | DE / FR / IT / ES | ✅ FULL | ✅ | Not yet |
 | Red / Blue | DE / FR / IT / ES | ◐ PARTLY: no DEX pages | ▶ play only | Not yet |
-| Gold / Silver | USA/Europe | ◐ PARTLY: no GUIDE. FLY, WILD ENCOUNTERS and PC anywhere | ◐ Same field extras | Not yet |
+| Gold / Silver | USA/Europe | ✅ FULL | ✅ | Not yet |
 | Gold / Silver | DE (Goldene / Silberne Edition) | ◐ PARTLY: no GUIDE | ◐ | Not yet |
 | Crystal | USA, USA/Europe rev 1, AU | ✅ FULL | ✅ | Not yet |
 | Crystal | DE (Kristall) | ✅ FULL | ✅ | Not yet |
@@ -806,6 +806,9 @@ Every change, one line each (a pull request that changes what the fork adds upda
 - **Team check** on Android and the desktop host: GUIDE > NEXT BOSS has a TEAM CHECK section under the next boss's team:
   LEAD WITH, and for each of the boss's creatures the party member that hits it hardest (BEST), the one it hits hardest
   (RISK) and NO ANSWER in orange when nothing hits it super effectively, by type chart and moves only.
+- **Gold and Silver guide** on Android and the desktop host (USA / Europe copies): GUIDE has HERE (each version's own
+  wild Pokémon by time of day, items, gifts and trades), NEXT BOSS from the first gym to the champion and beyond, and
+  WHERE IS, read from data checked byte for byte against both carts.
 - **Level cap** on the desktop host: SETTINGS > GAMEPLAY > LEVEL CAP takes the next unbeaten leader's top level as the
   cap, named under GUIDE > NEXT BOSS, and party levels past it show orange.
 - **Save state slots** on the desktop host (GBA and Game Boy): ten per game in the companion's STATES tab, each with a
@@ -989,6 +992,11 @@ Every change, one line each (a pull request that changes what the fork adds upda
   (and IPS32) names no game, so `PICK ITS GAME` lists the player's games it fits, a known clean base first, and the
   details say the base can't be checked. A patch dropped on the desktop window or opened with the Android app can be
   any of the three.
+- **xdelta patches** in PATCH A ROM, on both apps: `.xdelta` / `.vcdiff` (VCDIFF with xdelta3's per-window checksums)
+  for DS hacks. It names no game, so `PICK ITS GAME` lists the games it fits and the details show the file names the
+  patch keeps (MADE FROM, MAKES). It streams: the base is read and the result written a window at a time, with a
+  progress bar and a cancel that leaves nothing behind, so a big DS game patches on a phone. A wrong version is caught
+  by the checksums. Patches with secondary compression are refused with a plain reason.
 - **DAY AND NIGHT on the desktop**: `SETTINGS` gets the app's `MAKEOVER` group with `DAY AND NIGHT`: the overworld
   outdoors follows the computer's clock (dawn, dusk and night tints), eased in and out, in every GBA game without a
   day and night of its own. Off at first.

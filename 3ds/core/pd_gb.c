@@ -21,7 +21,7 @@
 #define G2_EGG 0xFD
 #define G2_TMS 57
 
-extern const struct pd_gb_team pd_gb_teams_crystal[], pd_gb_teams_crystal_legacy[];
+extern const struct pd_gb_team pd_gb_teams_crystal[], pd_gb_teams_crystal_legacy[], pd_gb_teams_gold_silver[];
 extern const uint16_t pd_gb_internal_to_dex_yellow[], pd_gb_internal_to_dex_brown[], pd_gb_internal_to_dex_pure_rgb[], pd_gb_internal_to_dex_yellow_legacy[], pd_gb_gender_crystal[],
     pd_gb_gender_prism[], pd_gb_gender_polished[], pd_gb_tm_crystal[], pd_gb_tm_prism[], pd_gb_tm_polished[];
 extern const int pd_gb_internal_to_dex_yellow_count, pd_gb_internal_to_dex_brown_count, pd_gb_internal_to_dex_pure_rgb_count, pd_gb_internal_to_dex_yellow_legacy_count, pd_gb_gender_crystal_count,
@@ -199,7 +199,14 @@ const struct pd_gb_config pd_gb_ambrosia = {
     .landmarks = pd_gb_landmarks_gold_silver, .landmarkCount = &pd_gb_landmarks_gold_silver_count, \
     .tileMap = 0xC3A0, .moveMenuType = PD_WRAMX(1, 0xD11F), .outSlot = 0xCFC6, .menu2D = 0xCED8, .menuCursor = 0xCEE0, \
     .cursorTile = 0xED, .partyMenuAction = PD_WRAMX(1, 0xD03E),
-const struct pd_gb_config pd_gb_gold = { PD_GB_GOLD_FULL };
+// English Gold / Silver also carry their GUIDE (GuideGoldSilverGen.kt's GS_*: event flags, clock, badges, trades; the
+// place is wMapGroup above).
+const struct pd_gb_config pd_gb_gold = {
+    PD_GB_GOLD_FULL
+    .guide2Ram = &(const struct pd_gb_guide2_ram){ PD_WRAMX(1, 0xD7B7), PD_WRAMX(1, 0xD157), PD_WRAMX(1, 0xD57C),
+                                                   PD_WRAMX(1, 0xD685), PD_WRAMX(1, 0xDA00) },
+    .teams = pd_gb_teams_gold_silver,
+};
 // German Gold / Silver (Goldene / Silberne Edition): their battle menu columns as Kristall's (GEN2_GOLD_DE).
 const struct pd_gb_config pd_gb_gold_de = { PD_GB_GOLD_FULL .language = 'D', .gen2BattleMenuLeft = 0x05, .gen2SwitchMenuLeft = 0x0A };
 // French / Italian / Spanish Gold and Silver (GEN2_GOLD_FR / _IT / _ES): English Gold's RAM, their battle menu's columns.

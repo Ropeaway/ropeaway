@@ -11,7 +11,8 @@
 /* In memory, source and result together: a GBA ROM (32 MB) with room to spare, not a big DS cart. */
 #define BPS_MAX_BYTES (128u << 20)
 
-enum bps_result { BPS_OK, BPS_NOT_BPS, BPS_DAMAGED, BPS_WRONG_SOURCE, BPS_TOO_BIG, BPS_BAD_RESULT, BPS_NO_MEMORY };
+enum bps_result { BPS_OK, BPS_NOT_BPS, BPS_DAMAGED, BPS_WRONG_SOURCE, BPS_TOO_BIG, BPS_BAD_RESULT, BPS_NO_MEMORY,
+                  BPS_COMPRESSED, BPS_CHECK_FAILED, BPS_CANCELLED };
 
 struct bps {
   const uint8_t *bytes; // the patch file (not copied: keep it while the patch is used)

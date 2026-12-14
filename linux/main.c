@@ -10356,11 +10356,136 @@ static const char *file_leaf(const char *path) {
       leaf = p + 1;
   return leaf;
 }
-/* PATCH A ROM, as the app's: the patch at PATCH read (.bps, .ups or .ips, by its first bytes), the game it was made for
- * found in the game list by its size and CRC32 (BPS, UPS: no picking) or picked by the player from the games it fits
- * (IPS names none), a look at what will happen, then the patched game written beside the player's other games of its
- * kind, named after the patch. The base game is never touched; nothing is left behind on a failure. True with the new
- * game's path in MADE. */
+static int pocket_fseek64(FILE *f, uint64_t at) {
+#ifdef _WIN32
+  return _fseeki64(f, (__int64)at, SEEK_SET);
+#else
+  return fseeko(f, (off_t)at, SEEK_SET);
+#endif
+}
+/* xdelta's progress screen, once a window (throttled): how far it is, and B cancels. */
+struct patch_stream {
+  FILE *base, *out;
+  uint64_t written;
+  Uint32 drawn;
+  const char *name;
+};
+static bool patch_stream_source(void *ctx, uint64_t at, uint8_t *buf, size_t len) {
+  struct patch_stream *ps = ctx;
+  return !pocket_fseek64(ps->base, at) && fread(buf, 1, len, ps->base) == len;
+}
+static bool patch_stream_target(void *ctx, uint64_t at, uint8_t *buf, size_t len) {
+  struct patch_stream *ps = ctx;
+  bool ok = at + len <= ps->written && !pocket_fseek64(ps->out, at) && fread(buf, 1, len, ps->out) == len;
+  return !pocket_fseek64(ps->out, ps->written) && ok;
+}
+static bool patch_stream_write(void *ctx, const uint8_t *buf, size_t len) {
+  struct patch_stream *ps = ctx;
+  if (fwrite(buf, 1, len, ps->out) != len)
+    return false;
+  ps->written += len;
+  return true;
+}
+static bool patch_stream_progress(void *ctx, uint64_t done, uint64_t total) {
+  struct patch_stream *ps = ctx;
+  events();
+  menu_script();
+  if (down(B) || down(MENU) || !running)
+    return false;
+  Uint32 now = SDL_GetTicks();
+  if (done < total && ps->drawn && now - ps->drawn < 50)
+    return true;
+  ps->drawn = now ? now : 1;
+  static char hint[400];
+  unsigned pct = total ? (unsigned)(done * 100 / total) : 100;
+  snprintf(hint, sizeof hint, "%u%%   %.0f of %.0f MB. Making %.200s. B cancels: nothing is saved.", pct,
+           (double)done / 1048576.0, (double)total / 1048576.0, ps->name);
+  struct pd_menu m;
+  pd_menu_init(&m, "PATCHING", NULL, 0);
+  m.hint = hint;
+  companion_canvas();
+  pd_menu_draw(&m, &canvas);
+  present();
+  return true;
+}
+/* Whether the files at A and B hold the same bytes (read in pieces: a DS game is too big to hold twice). */
+static bool same_file(const char *a, const char *b) {
+  long n = file_length(a);
+  if (n < 0 || n != file_length(b))
+    return false;
+  FILE *fa = fopen(a, "rb"), *fb = fopen(b, "rb");
+  bool same = fa && fb;
+  static uint8_t x[1 << 16], y[1 << 16];
+  while (same) {
+    size_t ra = fread(x, 1, sizeof x, fa), rb = fread(y, 1, sizeof y, fb);
+    same = ra == rb && !memcmp(x, y, ra);
+    if (!ra)
+      break;
+  }
+  if (fa)
+    fclose(fa);
+  if (fb)
+    fclose(fb);
+  return same;
+}
+static bool patch_rom_stream(const struct rom_patch *p, const char *base, const char *dir, const char *name,
+                             const char *ext, char *made, size_t madeSize) {
+  char tmp[POCKET_FOLDER_MAX + 320], part[360];
+  snprintf(part, sizeof part, ".%.300s.part", name);
+  rom_dir_join(tmp, sizeof tmp, dir, part);
+  struct patch_stream ps = {fopen(base, "rb"), fopen(tmp, "w+b"), 0, 0, name};
+  enum bps_result r = BPS_BAD_RESULT;
+  if (ps.base && ps.out) {
+    struct vcdiff_io io = {&ps, patch_stream_source, patch_stream_target, patch_stream_write, patch_stream_progress};
+    r = vcdiff_apply(&p->vcdiff, &io);
+  } else if (!ps.base)
+    r = BPS_WRONG_SOURCE;
+  if (ps.base)
+    fclose(ps.base);
+  if (ps.out && fclose(ps.out) != 0 && r == BPS_OK)
+    r = BPS_BAD_RESULT;
+  if (r != BPS_OK) {
+    pocket_remove(tmp);
+    notice(r == BPS_BAD_RESULT ? "Couldn't save the patched game there" : rom_patch_reason(r));
+    return false;
+  }
+  // A free name (" (2)" and on); the same game made before is kept as it is.
+  char path[POCKET_FOLDER_MAX + 320], stem[300];
+  snprintf(stem, sizeof stem, "%s", name);
+  char *sd = strrchr(stem, '.');
+  if (sd)
+    *sd = 0;
+  rom_dir_join(path, sizeof path, dir, name);
+  for (int k = 2; pocket_exists(path); k++) {
+    if (same_file(path, tmp)) {
+      pocket_remove(tmp);
+      snprintf(made, madeSize, "%s", path);
+      char msg[128];
+      snprintf(msg, sizeof msg, "%.100s is there already", file_leaf(path));
+      notice(msg);
+      return true;
+    }
+    char numbered[340];
+    snprintf(numbered, sizeof numbered, "%s (%d).%s", stem, k, ext);
+    rom_dir_join(path, sizeof path, dir, numbered);
+  }
+  if (!pocket_replace(tmp, path)) {
+    pocket_remove(tmp);
+    notice("Couldn't save the patched game there");
+    return false;
+  }
+  snprintf(made, madeSize, "%s", path);
+  char msg[128];
+  snprintf(msg, sizeof msg, "Saved %.110s", file_leaf(path));
+  notice(msg);
+  return true;
+}
+/* PATCH A ROM, as the app's: the patch at PATCH read (.bps, .ups, .ips or .xdelta, by its first bytes), the game it was
+ * made for found in the game list by its size and CRC32 (BPS, UPS: no picking) or picked by the player from the games
+ * it fits (IPS and xdelta name none), a look at what will happen, then the patched game written beside the player's
+ * other games of its kind, named after the patch. An xdelta patch is streamed (base read and result written a window
+ * at a time, with progress and B to cancel), so a DS game needn't fit in memory twice. The base game is never touched;
+ * nothing is left behind on a failure. True with the new game's path in MADE. */
 #define PATCH_PICK_MAX 200
 static bool patch_rom(const char *patch, char *made, size_t madeSize) {
   size_t plen = 0;
@@ -10374,6 +10499,7 @@ static bool patch_rom(const char *patch, char *made, size_t madeSize) {
   uint64_t needSize = 0;
   uint32_t needCrc = 0;
   bool named = r == BPS_OK && rom_patch_names_base(&p, &needSize, &needCrc);
+  bool stream = r == BPS_OK && p.format == ROM_PATCH_VCDIFF;
   if (r == BPS_OK && named && needSize + rom_patch_result_size(&p, needSize) > BPS_MAX_BYTES)
     r = BPS_TOO_BIG;
   if (r != BPS_OK) {
@@ -10402,7 +10528,7 @@ static bool patch_rom(const char *patch, char *made, size_t madeSize) {
         free(d);
     }
   } else {
-    // IPS: the games it fits, a known base first (its CRC read only at a known base's size).
+    // IPS, xdelta: the games it fits, a known base first (its CRC read only at a known base's size).
     static int pick[PATCH_PICK_MAX];
     static const char *known[PATCH_PICK_MAX];
     static char rows[PATCH_PICK_MAX][POCKET_FOLDER_MAX + 80];
@@ -10434,13 +10560,20 @@ static bool patch_rom(const char *patch, char *made, size_t madeSize) {
       }
     if (!n) {
       rom_list_free(&l);
-      notice("NO GAME FITS: none of your games is the right size for this patch");
+      notice(stream ? "NO GAME FITS: none of your games is big enough for this patch"
+                    : "NO GAME FITS: none of your games is the right size for this patch");
       free(pb);
       return false;
     }
-    int c = menu_pick_hint("PICK ITS GAME",
-                           "IPS patches don't say which game they're for. Pick the one this patch was made for.", items,
-                           n, 0);
+    char pickHint[300];
+    if (stream && *p.vcdiff.sourceName)
+      snprintf(pickHint, sizeof pickHint,
+               "This xdelta patch was made from %.120s. Pick that game.",
+               p.vcdiff.sourceName);
+    else
+      snprintf(pickHint, sizeof pickHint, "%s patches don't say which game they're for. Pick the one this patch was made for.",
+               stream ? "xdelta" : "IPS");
+    int c = menu_pick_hint("PICK ITS GAME", pickHint, items, n, 0);
     if (c < 0) {
       rom_list_free(&l);
       free(pb);
@@ -10449,9 +10582,20 @@ static bool patch_rom(const char *patch, char *made, size_t madeSize) {
     snprintf(base, sizeof base, "%s", l.paths[pick[c]]);
     knownBase = known[c];
     size_t len = 0;
-    src = read_all(base, BPS_MAX_BYTES / 2, &len);
+    if (stream) { // only its header, for its kind: the rest is read a window at a time
+      FILE *bf = fopen(base, "rb");
+      src = malloc(0x400);
+      len = bf && src ? fread(src, 1, 0x400, bf) : 0;
+      if (bf)
+        fclose(bf);
+      if (!len) {
+        free(src);
+        src = NULL;
+      }
+    } else
+      src = read_all(base, BPS_MAX_BYTES / 2, &len);
     slen = len;
-    if (src && slen + rom_patch_result_size(&p, slen) > BPS_MAX_BYTES) {
+    if (src && !stream && slen + rom_patch_result_size(&p, slen) > BPS_MAX_BYTES) {
       rom_list_free(&l);
       notice(rom_patch_reason(BPS_TOO_BIG));
       free(src);
@@ -10482,19 +10626,27 @@ static bool patch_rom(const char *patch, char *made, size_t madeSize) {
   char dir[POCKET_FOLDER_MAX], name[300];
   patch_output_dir(dir, sizeof dir, plat, base);
   bps_output_name(name, sizeof name, file_leaf(patch), ext);
-  char rows[6][POCKET_FOLDER_MAX + 40];
+  char rows[8][POCKET_FOLDER_MAX + 40];
   int nr = 0;
   snprintf(rows[nr++], sizeof rows[0], "PATCH\t" PD_MENU_MUTED "%s (%s)", file_leaf(patch), rom_patch_format_name(&p));
+  if (stream && *p.vcdiff.sourceName) // xdelta3 keeps the names of the files it was made from
+    snprintf(rows[nr++], sizeof rows[0], "MADE FROM\t" PD_MENU_MUTED "%.200s", p.vcdiff.sourceName);
+  if (stream && *p.vcdiff.targetName)
+    snprintf(rows[nr++], sizeof rows[0], "MAKES\t" PD_MENU_MUTED "%.200s", p.vcdiff.targetName);
   snprintf(rows[nr++], sizeof rows[0], "GAME\t" PD_MENU_MUTED "%s", file_leaf(base));
   if (!named && knownBase)
     snprintf(rows[nr++], sizeof rows[0], "CHECK\t" PD_MENU_MUTED "%s (its CRC32 matches)", knownBase);
+  else if (stream && p.vcdiff.checksums)
+    snprintf(rows[nr++], sizeof rows[0], "CHECK\t" PD_MENU_MUTED "Each part has a checksum");
+  else if (stream)
+    snprintf(rows[nr++], sizeof rows[0], "CHECK\t" PD_MENU_MUTED "Can't be checked: no checksums");
   else if (!named)
     snprintf(rows[nr++], sizeof rows[0], "CHECK\t" PD_MENU_MUTED "Can't be checked: IPS names no game");
   snprintf(rows[nr++], sizeof rows[0], "SAVED IN\t" PD_MENU_MUTED "%s", dir);
   int applyRow = nr;
   snprintf(rows[nr++], sizeof rows[0], "APPLY PATCH");
   snprintf(rows[nr++], sizeof rows[0], "CANCEL");
-  const char *items[6];
+  const char *items[8];
   for (int i = 0; i < nr; i++)
     items[i] = rows[i];
   char hint[400];
@@ -10503,6 +10655,12 @@ static bool patch_rom(const char *patch, char *made, size_t madeSize) {
     free(src);
     free(pb);
     return false;
+  }
+  if (stream) {
+    free(src);
+    bool done = patch_rom_stream(&p, base, dir, name, ext, made, madeSize);
+    free(pb);
+    return done;
   }
   uint8_t *out = NULL;
   size_t olen = 0;
@@ -10560,7 +10718,7 @@ static bool patch_rom(const char *patch, char *made, size_t madeSize) {
   notice(msg);
   return true;
 }
-/* PATCH A ROM's start: a .bps, .ups or .ips picked in the browser. */
+/* PATCH A ROM's start: a .bps, .ups, .ips or .xdelta picked in the browser. */
 static bool patch_rom_pick(char *made, size_t madeSize) {
   char patch[POCKET_FOLDER_MAX];
   return browse_path(patch, sizeof patch, ROM_PATCH_EXTS, "PICK A PATCH") && patch_rom(patch, made, madeSize);
@@ -19038,8 +19196,9 @@ static void library_screen(void) {
     if (droppedFile) {
       size_t dl = strlen(droppedFile);
       char made[POCKET_FOLDER_MAX + 320];
-      if (dl > 4 && (!strcasecmp(droppedFile + dl - 4, ".bps") || !strcasecmp(droppedFile + dl - 4, ".ups") ||
-                     !strcasecmp(droppedFile + dl - 4, ".ips"))) {
+      if ((dl > 4 && (!strcasecmp(droppedFile + dl - 4, ".bps") || !strcasecmp(droppedFile + dl - 4, ".ups") ||
+                      !strcasecmp(droppedFile + dl - 4, ".ips"))) ||
+          (dl > 7 && (!strcasecmp(droppedFile + dl - 7, ".xdelta") || !strcasecmp(droppedFile + dl - 7, ".vcdiff")))) {
         // A patch dropped on the window: PATCH A ROM, and the new game picked in the list.
         if (patch_rom(droppedFile, made, sizeof made)) {
           library_load(&lib);

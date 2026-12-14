@@ -1014,7 +1014,10 @@ static void identify(struct pd_game* g) {
                        r->cfg == &PD_GB_CONFIG_CRYSTAL_IT || r->cfg == &PD_GB_CONFIG_CRYSTAL_ES ? PD_GUIDE_GB_CRYSTAL :
                        r->cfg == &PD_GB_CONFIG_POLISHED || r->cfg == &PD_GB_CONFIG_POLISHED_FAITHFUL ? PD_GUIDE_GB_POLISHED :
                        r->cfg == &PD_GB_CONFIG_YELLOW_LEGACY ? PD_GUIDE_GB_YELLOW_LEGACY :
-                       r->cfg == &PD_GB_CONFIG_CRYSTAL_LEGACY ? PD_GUIDE_GB_CRYSTAL_LEGACY : PD_GUIDE_NONE;
+                       r->cfg == &PD_GB_CONFIG_CRYSTAL_LEGACY ? PD_GUIDE_GB_CRYSTAL_LEGACY :
+                       // English Gold / Silver only, as the app (its other languages' text isn't checked)
+                       r->cfg == &PD_GB_CONFIG_GOLD ? PD_GUIDE_GB_GOLD : r->cfg == &PD_GB_CONFIG_SILVER ? PD_GUIDE_GB_SILVER :
+                       PD_GUIDE_NONE;
             g->language = r->cfg->gb->language ? r->cfg->gb->language : 'E';
             g->hackMaps = true;
             g->unsupported = NULL;
