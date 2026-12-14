@@ -222,6 +222,59 @@ int main(int argc, char **argv) {
   handoff(&h, "", at("z/main"));
   assert(native3ds_save_in(&h) == NATIVE3DS_IN_NONE && native3ds_save_out(&h) == NATIVE3DS_OUT_NONE);
 
+  // The save archive's format goes in beside Zakuro's save (<id>.format): Azahar's own (<folder>.metadata) when there
+  // is one, else the one these games make; a good one of Zakuro's is kept, a missing or empty one made again.
+  {
+    unsigned char got[16], azahar[16] = {0x00, 0x00, 0x08, 0x00, 2, 0, 0, 0, 3, 0, 0, 0, 0, 0, 0, 0};
+    const unsigned char usual[16] = {0x00, 0x00, 0x04, 0x00, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0};
+    pocket_mkdir(at("az"));
+    pocket_mkdir(at("az/00000001"));
+    pocket_mkdir(at("sd"));
+    pocket_mkdir(at("sd/0004000000055D00"));
+    save(at("az/00000001/main"), 30, 0x10000);
+    handoff(&h, at("az/00000001/main"), at("sd/0004000000055D00/main"));
+    assert(native3ds_save_in(&h) == NATIVE3DS_IN_COPIED); // no Azahar format: the usual one
+    FILE *f = fopen(at("sd/0004000000055D00.format"), "rb");
+    assert(f && fread(got, 1, 16, f) == 16 && !memcmp(got, usual, 16));
+    fclose(f);
+    put(at("az/00000001.metadata"), azahar, 16);
+    put(at("sd/0004000000055D00.format"), "", 0); // empty: as good as none
+    handoff(&h, at("az/00000001/main"), at("sd/0004000000055D00/main"));
+    assert(native3ds_save_in(&h) == NATIVE3DS_IN_SAME); // handed in before: only the format made again
+    f = fopen(at("sd/0004000000055D00.format"), "rb");
+    assert(f && fread(got, 1, 16, f) == 16 && !memcmp(got, azahar, 16));
+    fclose(f);
+    put(at("az/00000001.metadata"), usual, 16); // Zakuro's good one stays
+    save(at("az/00000001/main"), 31, 0x10000);
+    handoff(&h, at("az/00000001/main"), at("sd/0004000000055D00/main"));
+    assert(native3ds_save_in(&h) == NATIVE3DS_IN_COPIED);
+    f = fopen(at("sd/0004000000055D00.format"), "rb");
+    assert(f && fread(got, 1, 16, f) == 16 && !memcmp(got, azahar, 16));
+    fclose(f);
+
+    // A player's first NATIVE 3DS run with an Azahar save (its folder and .metadata as Azahar keeps them, nothing of
+    // Zakuro's yet), read back as Zakuro reads it (host_archive.rs: FormatInfo::decode, the save in the archive): the
+    // save byte for byte, and a format of the save's size with its one file, not the empty one the game called
+    // corrupted.
+    const unsigned char oras[16] = {0x00, 0x00, 0x08, 0x00, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0};
+    pocket_mkdir(at("first"));
+    pocket_mkdir(at("first/00000001"));
+    pocket_mkdir(at("first-z"));
+    pocket_mkdir(at("first-z/savedata"));
+    save(at("first/00000001/main"), 40, 0x76000);
+    put(at("first/00000001.metadata"), oras, 16);
+    handoff(&h, at("first/00000001/main"), at("first-z/savedata/000400000011C500/main"));
+    assert(native3ds_save_in(&h) == NATIVE3DS_IN_COPIED);
+    assert(pocket_file_size(at("first-z/savedata/000400000011C500/main")) == 0x76000 &&
+           first(at("first-z/savedata/000400000011C500/main")) == 40 && h.theirsHash == h.oursHash);
+    f = fopen(at("first-z/savedata/000400000011C500.format"), "rb");
+    assert(f && fread(got, 1, 16, f) == 16);
+    fclose(f);
+    const unsigned total = got[0] | got[1] << 8 | got[2] << 16 | (unsigned)got[3] << 24,
+                   dirs = got[4] | got[5] << 8, files = got[8] | got[9] << 8;
+    assert(total == 0x80000 && dirs == 1 && files == 1 && got[12] == 1 && !memcmp(got, oras, 16));
+  }
+
   // Inside the window so far: X alone (the others keep Zakuro's window until each is checked).
   assert(native3ds_inside_title(0x0004000000055D00ull) && !native3ds_inside_title(0x0004000000055E00ull) &&
          !native3ds_inside_title(0x000400000011C400ull) && !native3ds_inside_title(0));
