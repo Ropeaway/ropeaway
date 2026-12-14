@@ -1259,9 +1259,12 @@ void pc_full_layout(int ow, int oh, int bw, int bh, int room, bool wide, struct 
     pc_layout_for(ow, oh, bw, bh, room, out);
     return;
   }
+  // A pixel short of the screen's height: a frameless window that covers the whole monitor is taken by Windows for
+  // a full screen game of its own and presented apart from PokeDaisy's window behind it; each switch between the two
+  // blanked the screen and stalled the game (the map flashing black about once a second on the OneXPlayer).
   out->x = out->y = out->wing = out->bar = 0;
   out->w = ow & ~1;
-  out->h = oh;
+  out->h = oh > 1 ? oh - 1 : oh;
 }
 
 bool pc_undouble(const uint32_t *px, int pitch, int w, int h, uint32_t *out, bool always) {

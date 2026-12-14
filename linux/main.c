@@ -6118,7 +6118,7 @@ static void pc_play(const char *path) {
   pcFullW = pcFullH = 0;
   if (info.companion && st.companionView == POCKET_VIEW_FULL_SCREEN) {
     pcWide = true;
-    pcFullW = ow & ~1, pcFullH = oh;
+    pcFullW = ow & ~1, pcFullH = oh > 1 ? oh - 1 : oh;
   }
   struct pc_layout lay;
   pc_pick_layout(ow, oh, baseW, baseH, room, false, &lay);
@@ -6426,7 +6426,7 @@ static void pc_play(const char *path) {
           if (SDL_GetRendererOutputSize(renderer, &rw, &rh) < 0)
             rw = ow, rh = oh;
           if (pcFullW)
-            pcFullW = ow & ~1, pcFullH = oh;
+            pcFullW = ow & ~1, pcFullH = oh > 1 ? oh - 1 : oh;
           pc_pick_layout(ow, oh, baseW, baseH, room, state.wideShown, &lay);
           gw = lay.w, gh = lay.h, gx = lay.x, gy = lay.y;
           pcWindowW = gw, pcWindowH = gh;
@@ -6579,7 +6579,17 @@ static void pc_play(const char *path) {
       wingsDirty = true; // a hotkey, the GAME MENU or a button (the bar's hints, the menu just closed)
       lastZoom = zoom, lastFf = ff, lastInstant = instant, lastWide = pcWide;
     }
-    bool paint = capture || wingsDirty || now - wingsDrawn >= PC_WINGS_MS;
+    // FULL SCREEN on the map: the game's window covers PokeDaisy's, so nothing here is seen. Painting on behind it
+    // (every PC_WINGS_MS, and at each companion news) stalled the game for 1 to 2.5 s about once a second on the
+    // OneXPlayer (Indigo fell from 50 to 6 frames a second, the map flashing black between): only the frame that
+    // clears the room is drawn.
+    bool covered = !capture && pcFullW && gx <= 0 && gy <= 0 && gw >= ow - 1 && gh >= oh - 2;
+    static bool coverCleared;
+    if (!covered)
+      coverCleared = false;
+    bool paint = covered ? !coverCleared : capture || wingsDirty || now - wingsDrawn >= PC_WINGS_MS;
+    if (covered && paint)
+      coverCleared = true;
     if (paint) {
       wingsDirty = false;
       wingsDrawn = now;

@@ -232,8 +232,8 @@ void pc_layout_for(int ow, int oh, int bw, int bh, int room, struct pc_layout *o
  * wing a tenth of the screen's height (120 pixels at least): on the map the game draws that shape, so more of it
  * fills the room beside; its menus and battles keep their own shape inside it. */
 void pc_wide_layout(int ow, int oh, int room, struct pc_layout *out);
-/* FULL SCREEN (COMPANION VIEW): on the plain map the game takes the whole OW x OH screen in WIDE VIEW's way (more
- * map, not a stretched picture), no wings and no bars; WIDE false (its menus and battles, drawn at its own BW x BH)
+/* FULL SCREEN (COMPANION VIEW): on the plain map the game takes the whole OW x OH screen (a pixel short of its
+ * height) in WIDE VIEW's way (more map, not a stretched picture), no wings and no bars; WIDE false (its menus and battles, drawn at its own BW x BH)
  * puts it back where pc_layout_for does, with the wings beside. */
 void pc_full_layout(int ow, int oh, int bw, int bh, int room, bool wide, struct pc_layout *out);
 
