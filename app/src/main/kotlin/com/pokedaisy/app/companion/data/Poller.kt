@@ -772,6 +772,8 @@ class TelemetrySampler {
         dsGen5Hack = Gen5Hack.kindOf { off, len -> MgbaCore.pkReadBytes(0x08000000L + off, len) } != null
         when {
             dsOrigin && NDS_SUPPORT -> { kind = GameKind.HEARTGOLD; gen4Cfg = GEN4_ORIGIN_HEARTGOLD }
+            // Boundless Black 2: its own game code over Black 2's RAM and save (Gen5Hack's build check passed).
+            dsGen5Hack && code == Gen5Hack.BOUNDLESS_CODE && NDS_SUPPORT -> { kind = GameKind.BLACK2; gen5Cfg = GEN5_BLACK2_BOUNDLESS }
             ndsSupported(code, rev) && DsPorts.of(code, rev) != null -> {
                 val port = DsPorts.of(code, rev)!!
                 kind = port.kind

@@ -20,9 +20,30 @@ import java.io.RandomAccessFile
  * - [Kind.UNOVA]: Drayano's Blaze Black / Volt White, retail Black / White (IRBO / IRAO rev 0) rebuilt on retail's file
  *   system, their header's game title padded with spaces where the retail carts have zeros (0x09, 0x0A). Gen 5's 17
  *   types and chart. The desktop's check (`companion.cpp`'s ds_unova_hack_cart).
+ * - [Kind.BOUNDLESS]: Boundless Black 2 v1.0 and v1.0.8, Black 2 edited in place under a game code of its own (IMWE
+ *   rev 0, the title still `POKEMON B2`), its ARM9 stored again at [BOUNDLESS_ARM9_OFFSET] with code added past its end.
+ *   Retail Black 2's RAM and save layout ([GEN5_BLACK2_BOUNDLESS]) with species to [BOUNDLESS_LAST_SPECIES], 919 moves,
+ *   Fairy, and Gen 6's chart, which its added code keeps in the unpacked ARM9 ([BoundlessBuild.chart]). Each build is
+ *   told apart by its ARM9's CRC32, so a build whose code moved is never read with another's offsets. Its own code
+ *   runs past retail's, so nothing in the field is read or written there: PARTY and BAG only. From PokeDaisy 1.7.1's
+ *   BoundlessBlack2.kt (GPL-3.0, docs/CREDITS.md) and the desktop's ds_boundless_build / ds_read_boundless.
  */
 object Gen5Hack {
-    enum class Kind(val title: String?) { REDUX(null), MOON_BLACK2("Pokémon Moon Black 2"), UNOVA(null) }
+    enum class Kind(val title: String?) { REDUX(null), MOON_BLACK2("Pokémon Moon Black 2"), UNOVA(null), BOUNDLESS("Pokémon Boundless Black 2") }
+
+    /** One Boundless build: its ARM9's CRC32 and where its added code keeps the 18 x 18 chart (4 = 1x) once unpacked. */
+    class BoundlessBuild(val version: String, val arm9Crc: Long, val chart: Int)
+
+    const val BOUNDLESS_CODE = "IMWE"
+    const val BOUNDLESS_ARM9_OFFSET = 0x1D0DA000L
+    const val BOUNDLESS_ARM9_SIZE = 0x900A4L
+    const val BOUNDLESS_LAST_SPECIES = 1085
+    const val BOUNDLESS_V1_0_SHA1 = "1db491164c7d9475bfd19dfcf328a710489a1981"
+    const val BOUNDLESS_V1_0_8_SHA1 = "381dba947f2f8b9429ac31a816cd5e72313e2550"
+    val BOUNDLESS_SHA1S = listOf(BOUNDLESS_V1_0_SHA1, BOUNDLESS_V1_0_8_SHA1)
+    val BOUNDLESS_V1_0 = BoundlessBuild("v1.0", 0xA36811EFL, 0xADCB2)
+    val BOUNDLESS_V1_0_8 = BoundlessBuild("v1.0.8", 0x5790C029L, 0xADD26)
+    private val BOUNDLESS_BUILDS = listOf(BOUNDLESS_V1_0, BOUNDLESS_V1_0_8)
 
     const val REDUX_SIG_OFFSET = 0x9EE00L + 167 * 32 + 4
     const val REDUX_SIG_BLACK2 = 0x02199740L
@@ -58,8 +79,20 @@ object Gen5Hack {
             }
             "IRDO" -> if (reduxSig(read) == REDUX_SIG_WHITE2) Kind.REDUX else null
             "IRBO", "IRAO" -> if (h[0x09] == ' '.code.toByte() && h[0x0A] == ' '.code.toByte()) Kind.UNOVA else null
+            BOUNDLESS_CODE -> if (boundlessBuild(read) != null) Kind.BOUNDLESS else null
             else -> null
         }
+    }
+
+    /** Boundless Black 2's build: its header (`POKEMON B2`, IMWE rev 0, the ARM9's place and size) and that ARM9's
+     * CRC32; null for anything else, another build included. */
+    fun boundlessBuild(read: (Long, Int) -> ByteArray?): BoundlessBuild? {
+        val h = read(0, 0x40)?.takeIf { it.size == 0x40 } ?: return null
+        if (String(h, 0, 10, Charsets.US_ASCII) != "POKEMON B2" || String(h, 0x0C, 4, Charsets.US_ASCII) != BOUNDLESS_CODE ||
+            h[0x1E].toInt() != 0 || u32le(h, 0x20) != BOUNDLESS_ARM9_OFFSET || u32le(h, 0x2C) != BOUNDLESS_ARM9_SIZE) return null
+        val arm9 = read(BOUNDLESS_ARM9_OFFSET, BOUNDLESS_ARM9_SIZE.toInt())?.takeIf { it.size.toLong() == BOUNDLESS_ARM9_SIZE } ?: return null
+        val crc = java.util.zip.CRC32().apply { update(arm9) }.value
+        return BOUNDLESS_BUILDS.firstOrNull { it.arm9Crc == crc }
     }
 
     private fun reduxSig(read: (Long, Int) -> ByteArray?): Long? =
@@ -86,6 +119,8 @@ object Gen5Hack {
         /** WILD ENCOUNTERS' cart rates by season (0 spring .. 3 winter): zone, rates 0-3, rates 4-6, ... as
          * [GuideGen5.wildRateWords]. */
         val wildRates: List<IntArray>,
+        /** Boundless Black 2: each zone's place-name line, from its cart (`/a/0/1/2` member 0, +0x1A); empty elsewhere. */
+        val zonePlaces: Map<Int, Int> = emptyMap(),
     ) {
         /** The rates for the device's season, as the retail game's world gives its own. */
         fun wildRateWords(): IntArray = wildRates.getOrNull((java.time.LocalDate.now().monthValue - 1) % 4) ?: IntArray(0)

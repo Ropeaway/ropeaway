@@ -44,7 +44,10 @@ object CompanionSupport {
         if (RomIdentity.isNds(rom)) return TelemetrySampler.ndsSupported(RomIdentity.ndsGameCode(rom), RomIdentity.ndsRevision(rom)) ||
             // Origin HeartGold: a Japanese HeartGold's header, told apart by its code.
             TelemetrySampler.NDS_SUPPORT && RomIdentity.ndsGameCode(rom) == OriginHeartGold.CODE &&
-                OriginHeartGold.matches { off, len -> RomArchive.readAt(rom, off, len) }
+                OriginHeartGold.matches { off, len -> RomArchive.readAt(rom, off, len) } ||
+            // Boundless Black 2: its own code, told apart by its ARM9's checksum (Gen5Hack's build check).
+            TelemetrySampler.NDS_SUPPORT && RomIdentity.ndsGameCode(rom) == com.pokedaisy.app.companion.data.Gen5Hack.BOUNDLESS_CODE &&
+                com.pokedaisy.app.companion.data.Gen5Hack.boundlessBuild { off, len -> RomArchive.readAt(rom, off, len) } != null
         val code = RomIdentity.gameCode(rom) ?: return false
         val size = RomArchive.romSize(rom)
         if (code in TelemetrySampler.OTHER_RETAIL_CODES) {
