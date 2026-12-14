@@ -284,7 +284,7 @@ internal object HgCartGuide {
 }
 
 /**
- * Reading a Black 2 / White 2-format cart's guide data (Blaze Black 2 / Volt White 2 Redux), as scripts/gen_gen5_guide.py
+ * Reading a Black 2 / White 2-format cart's guide data (Blaze Black 2 / Volt White 2 Redux, Moon Black 2), as scripts/gen_gen5_guide.py
  * reads retail Black 2 (FILES_B2W2) and the desktop's redux_guide does. Each part works on bytes NdsArt has already
  * taken out of the cart:
  *  - the zones (/a/0/1/2 member 0, 48 bytes each): the wild set in +0x14's bits 0-12 ([WILD_NONE] none), the event file

@@ -616,7 +616,8 @@ change to any of the places listed under "Where it's decided" updates its rows h
     so its names, types, moves, evolutions and GUIDE are read from the cart the way the Redux builds' are
     (`ds_read_redux` without their chart: it keeps Gen 5's 17 types; its bosses sit at Black 2's trainer ids). Black 2's
     reader and RAM otherwise; no in-game features mapped. The Android app tells it apart by the same layout
-    (`Gen5Hack.kt`) and reads its types, moves and seasonal wild rates from the cart; no GUIDE there yet.
+    (`Gen5Hack.kt`) and reads its types, moves and seasonal wild rates from the cart, and its GUIDE the way it reads
+    the Redux builds' (`CartGuide.kt`'s `Gen5CartGuide`).
 
 ## What each column is
 

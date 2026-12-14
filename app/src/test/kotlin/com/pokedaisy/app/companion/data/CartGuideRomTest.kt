@@ -14,7 +14,8 @@ import java.io.File
  *    gives the same cart, dumped as M / E / T / I / V lines, is what this one gives.
  *  - POCKET_TEST_WHITE2_ROM: retail White 2 read the Redux way ([NdsArt.readGen5Guide]) gives scripts/gen_gen5_guide.py's
  *    tables.
- *  - POCKET_TEST_REDUX_ROM with POCKET_TEST_REDUX_DESKTOP: the desktop's ds_read_redux dump (Z zone sets, S set bytes,
+ *  - POCKET_TEST_REDUX_ROM with POCKET_TEST_REDUX_DESKTOP (and POCKET_TEST_MOON_BLACK2_ROM / _DESKTOP the same way, the dump
+ *    made with ds_read_redux's own chart off): the desktop's ds_read_redux dump (Z zone sets, S set bytes,
  *    TD trainer and team bytes, I items, V evolutions) is what this one reads.
  */
 class CartGuideRomTest {
@@ -87,11 +88,18 @@ class CartGuideRomTest {
     }
 
     @Test
-    fun `Volt White 2 Redux - the desktop's reader and this one agree`() {
-        val rom = rom("POCKET_TEST_REDUX_ROM")
-        val dump = System.getenv("POCKET_TEST_REDUX_DESKTOP")?.let(::File)?.takeIf { it.isFile }
-        assumeTrue("Redux paths not set", rom != null && dump != null)
+    fun `Volt White 2 Redux - the desktop's reader and this one agree`() = gen5AgreesWithDesktop("REDUX", Gen5Hack.Kind.REDUX)
+
+    @Test
+    fun `Moon Black 2 - the desktop's reader and this one agree`() = gen5AgreesWithDesktop("MOON_BLACK2", Gen5Hack.Kind.MOON_BLACK2)
+
+    /** POCKET_TEST_<name>_ROM read here against POCKET_TEST_<name>_DESKTOP, the desktop's dump of the same cart. */
+    private fun gen5AgreesWithDesktop(name: String, kind: Gen5Hack.Kind) {
+        val rom = rom("POCKET_TEST_${name}_ROM")
+        val dump = System.getenv("POCKET_TEST_${name}_DESKTOP")?.let(::File)?.takeIf { it.isFile }
+        assumeTrue("$name paths not set", rom != null && dump != null)
         val data = requireNotNull(NdsArt.readGen5Hack(rom!!))
+        assertEquals(kind, data.kind)
         val g = requireNotNull(data.guide)
         val desktop = dump!!.readLines().filter { it.isNotBlank() }
         fun kind(k: String) = desktop.filter { it.startsWith("$k|") }.map { it.split('|') }
@@ -119,6 +127,6 @@ class CartGuideRomTest {
         assertEquals(kind("I").map { it.joinToString("|") }.sorted(),
             g.items.map { "I|${it.map}|${it.item}|${it.flag}|${it.qty and 0xFF}|0" }.sorted())
         assertEquals(kind("V").map { it[1].toInt() to it[2].toInt() }, g.evolutions.map { it.from to it.to })
-        println("Redux: ${zones.size} zones, ${used.size} sets, ${g.bosses.size} bosses, ${g.items.size} items, ${g.evolutions.size} evolutions")
+        println("$name: ${zones.size} zones, ${used.size} sets, ${g.bosses.size} bosses, ${g.items.size} items, ${g.evolutions.size} evolutions")
     }
 }

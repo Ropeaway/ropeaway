@@ -94,11 +94,10 @@ class Gen5CartGuideTest {
         assertEquals(listOf(EvoLink(1, 2, listOf(EvoReq.UseItem(82))), EvoLink(1, 3, listOf(EvoReq.Level(30)))), links)
     }
 
-    /** The Redux layout ([Gen5HackTest]'s), with a guide's files: zone 1's set, every Black 2 boss's trainer, one ball. */
-    private fun redux(code: String, ram: Int): File {
-        val chart = ByteArray(18 * 18) { 4 }
+    /** A guide's files: zone 1's set, every Black 2 boss's trainer, one item ball. */
+    private fun guideFiles(): Map<String, ByteArray> {
         val trainers = 800
-        val files = mapOf(
+        return mapOf(
             "/a/0/1/6" to NdsTestCart.narc(List(650) { ByteArray(44) }),
             "/a/0/2/1" to NdsTestCart.narc(List(12) { ByteArray(36) }),
             "/a/0/1/2" to NdsTestCart.narc(listOf(zones())),
@@ -109,8 +108,29 @@ class Gen5CartGuideTest {
             "/a/0/5/6" to NdsTestCart.narc(List(Gen5CartGuide.ITEM_SCRIPTS + 1) { if (it == Gen5CartGuide.ITEM_SCRIPTS) scripts() else ByteArray(4) }),
             "/a/0/1/9" to NdsTestCart.narc(List(650) { ByteArray(42) }),
         )
-        return NdsTestCart(code, files = files, overlays = List(168) { if (it == 167) chart else ByteArray(4) },
+    }
+
+    /** The Redux layout ([Gen5HackTest]'s) with [guideFiles]. */
+    private fun redux(code: String, ram: Int): File {
+        val chart = ByteArray(18 * 18) { 4 }
+        return NdsTestCart(code, files = guideFiles(), overlays = List(168) { if (it == 167) chart else ByteArray(4) },
             overlayTableOffset = 0x9EE00, overlayRam = { if (it == 167) ram else 0x02200000 }).write(dir, "$code.nds")
+    }
+
+    @Test
+    fun `Moon Black 2 - the same guide read from its cart, Black 2's under its own`() {
+        val moon = NdsTestCart("IREO", arm9SizeField = 0x73540, files = guideFiles(),
+            header = { NdsTestCart.le32(0x7A200).copyInto(it, 0x30) }).write(dir, "moon.nds")
+        val data = NdsArt.readGen5Hack(moon)!!
+        assertEquals(Gen5Hack.Kind.MOON_BLACK2, data.kind)
+        val guide = data.guide!!
+        assertEquals(b2w2BossKeys.size, guide.bosses.size)
+        assertEquals(listOf(CartItem(1, 50, 300, 3, hidden = false)), guide.items)
+        activeGame = GameKind.BLACK2
+        gen5Hack = true
+        Gen5Hack.data = data
+        assertEquals(GuideId.BLACK2_HACK, guideId(GameKind.BLACK2, null))
+        assertEquals("LEADER CHEREN", gameGuide(GuideId.BLACK2_HACK)!!.bosses.first().title)
     }
 
     @Test

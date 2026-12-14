@@ -674,7 +674,9 @@ object NdsArt {
         }
         val zonePlaces = if (kind != Gen5Hack.Kind.BOUNDLESS) emptyMap()
             else (0 until zones.size / 48).associateWith { u16(zones, it * 48 + 0x1A) and 0x1FF }
-        val guide = if (kind == Gen5Hack.Kind.REDUX) runCatching { gen5Guide(f, header, zones) }.getOrNull() else null
+        // The Redux builds and Moon Black 2 keep Black 2's formats (and its bosses' trainer ids): their GUIDE from the cart.
+        val guide = if (kind == Gen5Hack.Kind.REDUX || kind == Gen5Hack.Kind.MOON_BLACK2)
+            runCatching { gen5Guide(f, header, zones) }.getOrNull() else null
         Gen5Hack.Data(kind, types, moves, categories, chart, seasons.map { it.toIntArray() }, zonePlaces, guide)
     }
 

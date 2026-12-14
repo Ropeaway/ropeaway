@@ -228,7 +228,7 @@ enum class GuideId {
     // Gen 5 (Gen5World, from the cart).
     BLACK, WHITE, BLACK2, WHITE2,
     // DS hacks whose guide is read from the player's cart (CartGuide): Sacred Gold and Storm Silver; the Black 2 /
-    // White 2 hacks that have one read (Blaze Black 2 / Volt White 2 Redux).
+    // White 2 hacks that have one read (Blaze Black 2 / Volt White 2 Redux, Moon Black 2).
     SACRED_GOLD, BLACK2_HACK,
 }
 
@@ -264,7 +264,7 @@ fun guideId(game: GameKind?, live: GuideTables?): GuideId? = if (guideOff) null 
     }
     GameKind.SOULSILVER -> if (sacredGold) GuideId.SACRED_GOLD.takeIf { SacredGold.data?.guide != null } else GuideId.SOULSILVER
     // The Black / White hacks (Gen5Hack) run as the retail game, but their wild Pokémon and trainers are their own: no
-    // guide, unless their cart's has been read (the Redux builds).
+    // guide, unless their cart's has been read (the Redux builds, Moon Black 2).
     GameKind.BLACK -> if (gen5Hack) null else GuideId.BLACK
     GameKind.WHITE -> if (gen5Hack) null else GuideId.WHITE
     GameKind.BLACK2 -> if (gen5Hack) GuideId.BLACK2_HACK.takeIf { Gen5Hack.data?.guide != null } else GuideId.BLACK2
