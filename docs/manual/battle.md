@@ -157,6 +157,8 @@ Tap a Pokémon to send it in. Ropeaway works the game's party menu for you, and 
 
 The same pane appears when the game asks you to choose, for example after one of your Pokémon faints.
 
+In Ruby and Sapphire, the English carts of every revision, it works the same way. Their party menu keeps its cursor somewhere else, so Ropeaway reads it there; if it can't find the menu in time, it presses nothing and leaves the choice to you.
+
 This works in the Game Boy games too (Red, Blue, Yellow, Yellow Legacy, PureRed, PureBlue, Gold, Silver, Crystal, Crystal Legacy, Crystal Clear, Prism and Polished Crystal). There the game asks what to do with the Pokémon you picked, and Ropeaway answers its switch option for you.
 
 ![The switch pane: the party in the game's slots, one Pokémon tagged BEST, EMBERPUP tagged OUT and GALEFINCH fainted, with Choose a POKéMON. and CANCEL below](shots/companion-battle-switch.png "Choosing who to send in")

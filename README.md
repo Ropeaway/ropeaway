@@ -155,9 +155,9 @@ Support is for the exact version listed (a ROM hack's build is told apart by its
 | Emerald | USA/Europe | ✅ FULL | ✅ | Real save |
 | Emerald | ES / DE / FR / IT / JP | ◐ PARTLY: no GUIDE on the Japanese cart | ✅ | Not yet |
 | FireRed / Emerald, randomized | UPR ZX 4.6.1, USA/Europe | ✅ FULL | ✅ | Not yet |
-| Ruby | USA, rev 0, 1 and 2 | ✅ FULL | ✅ | Not yet |
+| Ruby | USA, rev 0, 1 and 2 | ✅ FULL, with the battle's POKéMON switch | ✅ | Not yet |
 | Ruby | ES/DE/FR/IT/JP, rev 0-1 | ◐ PARTLY: no GUIDE on the Japanese cart | ✅ | Not yet |
-| Sapphire | USA, rev 0, 1 and 2 | ✅ FULL | ✅ | Not yet |
+| Sapphire | USA, rev 0, 1 and 2 | ✅ FULL, with the battle's POKéMON switch | ✅ | Not yet |
 | Sapphire | ES/DE/FR/IT/JP, rev 0-1 | ◐ PARTLY: no GUIDE on the Japanese cart | ✅ | Not yet |
 | Emerald, MWisBest's RTC + RNG fix | 1.0 | ✅ FULL (read as Emerald) | ✅ | Not yet |
 | Mystery Dungeon: Red Rescue Team | USA, Europe | ✅ FULL: its own TEAM, DUNGEON, ITEMS and JOBS tabs | ✅ | Not yet |
@@ -490,6 +490,10 @@ Every change, one line each (a pull request that changes what the fork adds upda
 <details>
 <summary>The full list</summary>
 
+- **The battle's POKéMON switch in Ruby and Sapphire** (both apps, the English carts, revisions 0, 1 and 2): tap a
+  party slot in the battle's `POKéMON` pane and Ropeaway works the game's own party menu to send it in, as in Emerald.
+  Their menu keeps its cursor in a sprite rather than where Emerald's does, so it is read there (pokeruby's symbols);
+  if the menu isn't found, nothing is pressed.
 - **`SAFETY NET`** (desktop, GBA and Game Boy games; `SETTINGS` > `GAMEPLAY`, on at first, off at first in a
   `NUZLOCKE` game): a state kept from a few seconds before a `NEXT BOSS` battle, a legendary encounter or a shiny foe,
   apart from the ten slots. It waits in memory while you walk and is written only when such a battle starts, with a

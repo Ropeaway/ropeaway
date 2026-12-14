@@ -39,8 +39,9 @@ change to any of the places listed under "Where it's decided" updates its rows h
 | FireRed, randomized (UPR ZX 4.6.1) | USA/Europe rev 1 | ✅ ²³ | ✅ | ✅ ²³ | ✅ | ✅ ²³ | ✅ ²³ | ✅ | ✅ ²³ | ✅ | ✅ ²³ | ✅ ²³ | ✅ ¹⁵ | ✅ ¹⁸ | ✅ ¹⁹ | ✅ | ✅ |
 | FireRed, randomized (UPR ZX 4.6.1) | USA/Europe rev 0 | ✅ ²³ | ✅ | — | — | ✅ ²³ | ✅ ²³ | — | ✅ ²³ | ✅ | ✅ ²³ | ✅ ²³ | ✅ ¹⁵ | ✅ ¹⁸ | ✅ ¹⁹ | ✅ | ✅ |
 | Emerald, randomized (UPR ZX 4.6.1) | USA/Europe | ✅ ²³ | ✅ | ✅ ²³ | ✅ | ✅ ²³ | ✅ ²³ | ✅ | ✅ ²³ | ✅ | ✅ ²³ | ✅ ²³ | ✅ ¹⁵ | ✅ ¹⁸ | ✅ ¹⁹ | ✅ | ✅ |
-| Ruby / Sapphire | USA rev 1 and 2 | ✅ | ✅ | ✅ | — | ✅ | ✅ | — | ◐ ⁵ | ✅ | ✅ | ✅ | ✅ ¹⁵ | ✅ ¹⁸ | ✅ ¹⁹ | — | ✅ |
-| Ruby / Sapphire | USA rev 0, ES / DE / FR / IT | ✅ | ✅ | ✅ | — | ✅ | ✅ | — | ◐ ⁵ | ✅ | ✅ | ✅ | ✅ ¹⁵ | ✅ ¹⁸ | ✅ ¹⁹ | — | ✅ |
+| Ruby / Sapphire | USA rev 1 and 2 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | — | ◐ ⁵ | ✅ | ✅ | ✅ | ✅ ¹⁵ | ✅ ¹⁸ | ✅ ¹⁹ | — | ✅ |
+| Ruby / Sapphire | USA rev 0 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | — | ◐ ⁵ | ✅ | ✅ | ✅ | ✅ ¹⁵ | ✅ ¹⁸ | ✅ ¹⁹ | — | ✅ |
+| Ruby / Sapphire | ES / DE / FR / IT | ✅ | ✅ | ✅ | — | ✅ | ✅ | — | ◐ ⁵ | ✅ | ✅ | ✅ | ✅ ¹⁵ | ✅ ¹⁸ | ✅ ¹⁹ | — | ✅ |
 | Ruby / Sapphire | JP | ✅ | ✅ | ✅ | — | ✅ | ✅ | — | ◐ ⁵ | ✅ | ✅ | ✅ | ✅ ¹⁵ | ✅ ¹⁸ | ✅ ¹⁹ | — | ✅ |
 | Sacred Gold / Storm Silver (DS) ⁴¹ | 1.05, 1.05 Classic | — | — | — | — | — | — | — | — | — | — | — | — | n/a | — | — | — |
 | Blaze Black 2 / Volt White 2 Redux (DS) ⁴² | 1.4.1 (+ Classic, EVless) | — | — | — | — | — | — | — | — | — | — | — | — | n/a | — | — | — |
@@ -662,7 +663,7 @@ change to any of the places listed under "Where it's decided" updates its rows h
   its `HEADLESS` table) and checked by `verify_ports.py` (action, FIGHT, BAG and POKéMON handlers on every port). One-press
   picks walked and written headless on English Sapphire rev 1 (`sapphire_rev1_battle`), German Sapphire rev 1 and
   Japanese Sapphire rev 1; the other ports' cursors are mapped through the literal pools (English's RAM in the Western
-  ones). No POKéMON switch there: R / S's party menu keeps its cursor in a sprite's data, not in a gPartyMenu.
+  ones). R / S's party menu keeps its cursor in a sprite's data, not in a gPartyMenu: see the POKéMON switch below.
 - **One-press picks**: `NativeConfig.actionCursor` / `moveCursor`, handed out only for a hash-verified ROM
   (`TelemetrySampler.knownCursorAddrs`; a randomized retail ROM's masked hash counts, `RandomizedRetail`), or for a hack
   whose code proves retail's engine (`RetailEngine`, note 30). Configs made with `.copy()` inherit them: zero them where the RAM moved.
@@ -672,7 +673,13 @@ change to any of the places listed under "Where it's decided" updates its rows h
   language, the Crystal family), with their addresses on `Gen1Config` / `Gen2Config` (`partyMenuType` /
   `playerMonNumber`, `partyMenuAction` / `curBattleMon`). A menu whose shape is the player's option reads it at every step
   (`NativeConfig.partyMenuStyleOff` -> `SwitchAddrs.gridOption`): SoulGold's OPTIONS > PARTY MENU, CUSTOM a list, HGSS / BW a
-  two-column grid (GitHub #316: steered as a list on HGSS, the cursor bounced between two slots).
+  two-column grid (GitHub #316: steered as a list on HGSS, the cursor bounced between two slots). English Ruby /
+  Sapphire (revs 0, 1 and 2) have no gPartyMenu: `SwitchAddrs.spriteCursor` (`SpriteCursor.rubySapphire`; the desktop's
+  `partyMenuTaskId` / `tasks` / `sprites` / `partyMenuFunc` in `gamedata/targets/3ds.toml`) reads the cursor from
+  `data[0]` of the sprite the menu task's `data[3]` names, the task found through ePartyMenu2.menuHandlerTaskId and
+  trusted only while its function is HandleBattlePartyMenu (pokeruby's .sym files: the RAM is the same in every
+  revision, that function 0x08095138 in revs 1 and 2, 0x08095118 in rev 0). Tested on simulated memory, not played
+  headless (no Ruby / Sapphire ROM on the machine it was written on).
 - **Field items**: `fieldItemsForGame` in `FieldItems.kt` (retail tables + `FieldItemsPortsGen.kt`), or the config's
   own `NativeConfig.fieldItems` for a rebuild that shares retail's game code (Recharged Emerald:
   `FieldItemsRechargedEmeraldGen.kt` from `scripts/find_field_items_recharged_emerald.py`), each gated on its
@@ -754,7 +761,8 @@ change to any of the places listed under "Where it's decided" updates its rows h
   and the other-language FireRed / LeafGreen (each needs its gActionSelectionCursor / gMoveSelectionCursor checked
   headless, as `unbound_battle`'s README describes).
 - The POKéMON switch for English LeafGreen and FireRed rev 0.
-- Battle buttons for Emerald Rogue; the POKéMON switch for Ruby / Sapphire (their party cursor lives in a sprite).
+- Battle buttons for Emerald Rogue; the POKéMON switch for the other-language Ruby / Sapphire (their RAM and
+  HandleBattlePartyMenu mapped and checked like English's).
 
 ## Linux / 3DS companion: tabs read per hack
 
