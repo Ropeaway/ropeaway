@@ -22,5 +22,9 @@ int game_support_generation(void);
 void game_support_stop(void);
 // The detail Mystery Dungeon: Red Rescue Team gets (its own tabs): its COMPANION row carries a NEW tag.
 #define GAME_SUPPORT_PMD_DETAIL "TEAM, DUNGEON, JOBS and ITEMS"
+// AUTO's (pd_autoscan.h): a FireRed / Emerald hack nothing knows, read from its own code; its row carries a NEW tag too.
+#define GAME_SUPPORT_AUTO_DETAIL "AUTO: PARTY and BAG, found in the hack itself"
+#define GAME_SUPPORT_AUTO_PARTY_DETAIL "AUTO: PARTY, found in the hack itself"
+#define GAME_SUPPORT_IS_AUTO(detail) (!strncmp((detail), "AUTO:", 5))
 
 #endif

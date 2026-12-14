@@ -194,6 +194,10 @@ Many hacks are made by editing the English FireRed or Emerald directly, with a m
 
 A hack that rebuilt the game from its source code doesn't pass this check, and nothing changes for it.
 
+### AUTO on Windows and Linux
+
+The Windows and Linux companion does its own check for a FireRed or Emerald hack it doesn't know: it looks for the original game's code in the hack and, where it finds what it needs for certain, shows your `PARTY` and `BAG` with the hack's own names, marked `(AUTO)`. Nothing is guessed: anything it can't find stays off. [Windows and Linux](windows.md#auto-hacks-the-companion-doesnt-know) has the details.
+
 ## WHICH GAME IS THIS?
 
 When more than one game could fit, or none fits clearly, the companion shows **WHICH GAME IS THIS?** in place of your party. The likely ones come first, tagged `LIKELY`. Pick the game your ROM is a version of, or the base game the hack was built on.

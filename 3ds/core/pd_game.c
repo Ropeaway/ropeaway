@@ -12,6 +12,7 @@
 #include "pd_games.h"
 #include "pd_randomized.h"
 #include "pd_rom_text.h"
+#include "pd_autoscan.h"
 #include "pd_sha1.h"
 
 // The configs come from gamedata/ (gamedata/targets/3ds.toml picks the fields
@@ -954,7 +955,25 @@ static bool retail_dump(const struct pd_game* g) {
     return false;
 }
 
+// AUTO: a GBA ROM nothing below knows whose code is FireRed's or Emerald's, read from what pd_autoscan finds in it.
+static bool auto_identify(struct pd_game* g) {
+    struct pd_autoscan a;
+    if (!g->rom || g->kind == PD_GAME_GB || g->kind == PD_GAME_PMD || !pd_autoscan_for(g, &a)) return false;
+    const struct pd_config* cfg = pd_autoscan_config(g, &a);
+    if (!cfg) return false;
+    bool emerald = a.engine == PD_AUTO_EMERALD;
+    g->cfg = cfg;
+    g->kind = emerald ? PD_GAME_EMERALD : PD_GAME_FIRERED;
+    g->title = emerald ? "Emerald ROM hack (AUTO)" : "FireRed ROM hack (AUTO)";
+    g->guide = PD_GUIDE_NONE;
+    g->hackMaps = false;
+    g->unsupported = NULL;
+    g->autoScan = true;
+    return true;
+}
+
 static void identify(struct pd_game* g) {
+    g->autoScan = false;
     pd_gb_font_use(NULL, 0, PD_GB_CHARS_GEN1);
     pd_gb_icons_use(NULL);
     pd_gb_dex_use(NULL);
@@ -1063,7 +1082,12 @@ static void identify(struct pd_game* g) {
         g->fromPack = true;
         return;
     }
-    if (!g->kind || !g->cfg) return; // detect's verdict (a revision past 1, a big hack) stands
+    // detect's verdict (a revision past 1, a big hack, a code it doesn't know) stands, unless the code is FireRed's or
+    // Emerald's all the same (AUTO).
+    if (!g->kind || !g->cfg) {
+        auto_identify(g);
+        return;
+    }
     // LeafGreen, Ruby and Sapphire are read by code and revision alone, like the app (OTHER_RETAIL_CODES):
     // only FireRed and Emerald, which most hacks build on, need a retail hash.
     if (strcmp(g->code, "BPRE") && strcmp(g->code, "BPEE")) return;
@@ -1079,6 +1103,7 @@ static void identify(struct pd_game* g) {
         g->title = g->kind == PD_GAME_FIRERED ? "Pokémon FireRed (Randomized)" : "Pokémon Emerald (Randomized)";
         return;
     }
+    if (auto_identify(g)) return;
     g->cfg = NULL;
     g->guide = PD_GUIDE_NONE;
     g->title = g->kind == PD_GAME_FIRERED ? "FireRed ROM hack" : "Emerald ROM hack";

@@ -248,6 +248,10 @@ int game_support_of_rom(const char *path, char *detail, size_t size) {
     const char *why = g.unsupported && !strstr(g.unsupported, "3DS") ? g.unsupported : NULL;
     snprintf(detail, size, "%s", why ? why : "A version the companion doesn't know yet: the game runs");
     level = GAME_SUPPORT_PLAY;
+  } else if (g.autoScan) {
+    // AUTO (pd_autoscan.h): a hack nothing knows, its party and bag found in its own code.
+    snprintf(detail, size, "%s", g.cfg->bagCount ? GAME_SUPPORT_AUTO_DETAIL : GAME_SUPPORT_AUTO_PARTY_DETAIL);
+    level = GAME_SUPPORT_PARTLY;
   } else {
     // The tabs the companion shows for it (pd_ui.c's ui_tab_available) and the battle's foe team.
     const struct pd_config *cfg = g.cfg;

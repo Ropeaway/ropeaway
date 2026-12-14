@@ -516,6 +516,9 @@ struct pd_game {
     // A Game Boy game: no map-section names yet (the GBA hacks' come from pd_text.mapsecs / the ROM).
     bool hackMaps;
     bool fromPack; // identified by a DATA PACK's entry (pd_pack.h), not by data built into the app
+    // AUTO: a FireRed / Emerald hack nothing above knows, its PARTY and BAG found in its own code (pd_autoscan.h); the
+    // companion shows those two tabs only.
+    bool autoScan;
     // What the app shows of this ROM beyond its config (pd_games_gen.c, by SHA-1): its look, its PC's moves; NULL = none.
     const struct pd_game_entry* entry;
     const struct pd_randomized* randomized; // retail as a randomizer left it (pd_randomized.c), NULL = not

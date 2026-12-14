@@ -60,6 +60,7 @@ enum pd_new_feature {
     PD_NEW_XDELTA_PACKED, // the desktop's SETTINGS > LIBRARY > PATCH A ROM: xdelta patches xdelta3 compressed (LZMA, DJW)
     PD_NEW_QUICK_WHEEL, // the desktop's SETTINGS > QUICK MENU > OPEN (HOLD) and ACTIONS, and the new tiles
     PD_NEW_NATIVE3DS_WINDOW, // a game's OPTIONS > PLAYER: NATIVE 3DS playing inside the window (X so far)
+    PD_NEW_AUTO_COMPANION, // AUTO: PARTY and BAG for a FireRed / Emerald hack nothing knows (pd_autoscan.h)
     PD_NEW_COUNT
 };
 
