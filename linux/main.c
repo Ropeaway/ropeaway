@@ -5873,9 +5873,11 @@ static int pcBookAsk;
 static void pc_commands(const char *path, int ff, bool instant, int zoom) {
   char tmp[1310], text[200];
   snprintf(tmp, sizeof tmp, "%s.tmp", path);
+  int ww = pcWindowW, wh = pcWindowH;
+  pc_game_units(&ww, &wh); // the game resizes its window in its own DPI terms
   int n = snprintf(text, sizeof text,
                    "ff=%d\ninstant_text=%d\nzoom=%d\nwindow=%dx%d\nwide=%d\nshape=%dx%d\nbook=%d\n", ff,
-                   instant ? 1 : 0, zoom, pcWindowW, pcWindowH, pcWide ? 1 : 0,
+                   instant ? 1 : 0, zoom, ww, wh, pcWide ? 1 : 0,
                    pcWide ? (pcFullW ? pcFullW : pcWindowW) : 0, pcWide ? (pcFullW ? pcFullH : pcWindowH) : 0,
                    pcBookAsk);
   FILE *f = fopen(tmp, "wb");

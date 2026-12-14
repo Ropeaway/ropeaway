@@ -526,6 +526,9 @@ Every change, one line each (a pull request that changes what the fork adds upda
   own (Awakening's `PWT Lobby.rxdata`) still gets the saves it lacks copied over on the first play.
 - **Smoother walking in big PC fan games**: the companion reads the bag and the dex for `BAG`, `DEX` and `GUIDE` when
   the game menu opens and every 15 seconds, not every 3 (Fire Ash stuttered about 100 ms each time).
+- **PC fan games fill a scaled screen**: on a screen scaled past 100% (a handheld at 125%), `FULL SCREEN`, `WIDE VIEW`
+  and `ZOOM` in an older fan game filled only part of the window, with black on the right and bottom. The game is now
+  told its window size in its own terms, so the picture fills it.
 - **`FULL SCREEN` for PC fan games** on the desktop host: with `COMPANION VIEW` on `FULL SCREEN`, a fan game with the
   companion fills the whole screen on the map (`WIDE VIEW` in the screen's shape, so more map, not a stretched
   picture) and goes back between the wings for its menus and battles, which it draws at its own 4:3 shape.

@@ -1109,7 +1109,13 @@ module PokeDaisyCompanion
           @shape = w && h && w > 0 && h > 0 ? [w, h] : nil
         when 'window'
           w, h = v.split('x').map { |n| n.to_i }
+          was = @window
           @window = w && h && w > 0 && h > 0 ? [w, h] : nil
+          # A new size while the picture is resized (the first one PokeDaisy sends can come before it found the
+          # game's window, in screen pixels): the window takes it now, not at the next resize.
+          if was && @window && was != @window && zoomed? && Graphics.respond_to?(:resize_window)
+            Graphics.resize_window(@window[0], @window[1])
+          end
         when 'book'
           @bookWanted = true if @bookAsk && v.to_i != @bookAsk
           @bookAsk = v.to_i

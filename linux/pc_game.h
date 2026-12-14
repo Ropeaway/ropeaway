@@ -285,6 +285,9 @@ void pc_capture_free(void);
 bool pc_error_box(void);
 /* The game window's drawing area on the screen (for the screen check). */
 bool pc_client_rect(int *x, int *y, int *w, int *h);
+/* A size in PokeDaisy's (screen) pixels into the game window's own DPI terms, for Graphics.resize_window: an old
+ * player at 125% scaling counts 80% of the screen's pixels. Unchanged until the window is found. */
+void pc_game_units(int *w, int *h);
 /* PokeDaisy's window (SELF, OW x OH) as it looks with the game's window over it, into OUT (XRGB), whatever else is in
  * front of them on the desktop (for the screen check). */
 bool pc_compose(void *self, int ow, int oh, uint32_t *out);

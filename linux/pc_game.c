@@ -1964,6 +1964,29 @@ static void dpi_leave(void *was) {
     set(was);
 }
 
+/* A size in PokeDaisy's pixels, in the game window's own terms. An old player isn't DPI aware: at 125% scaling its
+ * window is 1536 x 960 to it while it covers 1920 x 1200 of the screen, and the size the companion gives
+ * Graphics.resize_window must be the first (the second made its window too big, and the picture then filled only
+ * 80% of a FULL SCREEN window, the rest black). Left as it is until the game's window is found. */
+void pc_game_units(int *w, int *h) {
+  if (!pc_running() || !find_window())
+    return;
+  RECT p, l;
+  if (!GetClientRect(gameWindow, &p) || p.right < 16 || p.bottom < 16)
+    return;
+  void *was = dpi_enter(gameWindow);
+  BOOL ok = GetClientRect(gameWindow, &l);
+  dpi_leave(was);
+  if (!ok || l.right < 16 || l.bottom < 16)
+    return;
+  // One scale for both sides (the screen's), from the longer side for the fewest rounding steps.
+  double k = p.right >= p.bottom ? (double)l.right / p.right : (double)l.bottom / p.bottom;
+  if (k > 0.99 && k < 1.01)
+    return;
+  *w = (int)(*w * k + 0.5);
+  *h = (int)(*h * k + 0.5);
+}
+
 static HDC capDc;
 static HBITMAP capBmp;
 static uint32_t *capPx;
@@ -2135,6 +2158,7 @@ bool pc_client_rect(int *x, int *y, int *w, int *h) {
   (void)x, (void)y, (void)w, (void)h;
   return false;
 }
+void pc_game_units(int *w, int *h) { (void)w, (void)h; }
 bool pc_compose(void *self, int ow, int oh, uint32_t *out) {
   (void)self, (void)ow, (void)oh, (void)out;
   return false;
