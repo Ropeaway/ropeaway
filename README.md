@@ -493,6 +493,9 @@ Every change, one line each (a pull request that changes what the fork adds upda
 <details>
 <summary>The full list</summary>
 
+- **HeartFelt Gold's level-up moves on the desktop** read right: its 1.0.15 build keeps 41 moves a species, not 34,
+  so `MOVES` in its `DEX` and the party summary's level-up list showed nothing, or another creature's list. Both
+  builds now read right.
 - **Team Rocket Dragonsden 1.5 gets a DEX** (both apps): its HOENN list and the National one to No. 955, seen and caught
   from the save, with each page's entry, stats, abilities, evolutions, level-up moves and where it lives, all read from
   the cart.

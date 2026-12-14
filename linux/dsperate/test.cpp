@@ -510,6 +510,23 @@ int main(int argc,char** argv){
     // Its Pokédex: 1534 species ids, the six given creatures caught and seen (two past 493), nothing else in the list.
     assert(t.dexSeen.size()==size_t(dsHeartfeltLastSpecies+1));
     for(int id:species)assert(t.dexSeen[id] && t.dexCaught[id]);
+    // Its level-up table, made up: 41 moves a species id in the 1.0.15 build (Bulbasaur's list 164 bytes in), 34 in an
+    // earlier one; each build's species 1 and 2 read whole, not the one before's tail.
+    for(const size_t stride:{size_t(164),size_t(136)}){
+      DsDexArt art;art.learnsets.assign(stride*1600,0);
+      for(size_t id=0;id<1600;++id){art.learnsets[id*stride]=0xff;art.learnsets[id*stride+1]=0xff;}
+      const auto put=[&](size_t id,int at,int move,int level){
+        const size_t o=id*stride+size_t(at)*4;
+        art.learnsets[o]=uint8_t(move);art.learnsets[o+1]=uint8_t(move>>8);art.learnsets[o+2]=uint8_t(level);art.learnsets[o+3]=0;
+        art.learnsets[o+4]=0xff;art.learnsets[o+5]=0xff;
+      };
+      put(1,0,33,1);put(1,1,45,3);put(2,0,74,1);
+      assert(ds_heartfelt_learnset_stride(art.learnsets)==int(stride));
+      const auto one=ds_level_moves(art,DsGame::Johto,1),two=ds_level_moves(art,DsGame::Johto,2);
+      assert(one.size()==2 && one[0].move==33 && one[1].level==3 && one[1].move==45);
+      assert(two.size()==1 && two[0].move==74);
+    }
+    assert(ds_heartfelt_learnset_stride({})==136);
     assert(!t.dexSeen[1] && !t.dexCaught[154] && !t.dexCaught[751]);
     auto count=[&](int id){for(auto& i:t.bag)if(i.id==id)return i.count;return 0;};
     assert(count(17)==5 && count(4)==10 && count(155)==3 && count(79)==2 && count(328)==1 && count(450)==1 && count(420)==1);
