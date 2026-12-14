@@ -481,13 +481,8 @@ object BestEffort {
 
     private fun inRom(ptr: Long, len: Int, size: Long) = ptr >= 0x08000000L && ptr + len <= 0x08000000L + size
 
-    /** [pokedexMatchesRom] for the dex-entry tables; an expansion game's gSpeciesInfo: BULBASAUR's
-     * national number, height and weight where [t] says they are. */
-    private fun dexHolds(reader: MemoryReader, t: PokedexTables): Boolean {
-        val x = t.expansion ?: return pokedexMatchesRom(reader, t)
-        val e = reader.readCoreMemory(t.speciesInfo + x.stride + x.natDexOff, 6)
-        return u16le(e, 0) == 1 && u16le(e, 2) == 7 && u16le(e, 4) == 69
-    }
+    /** [pokedexMatchesRom]: the dex-entry tables, or an expansion game's gSpeciesInfo. */
+    private fun dexHolds(reader: MemoryReader, t: PokedexTables): Boolean = pokedexMatchesRom(reader, t)
 
     /** Above every species id the configs know (Elite Redux's egg is 2901). */
     private const val MAX_SPECIES = 4095

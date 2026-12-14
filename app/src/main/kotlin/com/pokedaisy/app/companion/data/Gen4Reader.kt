@@ -480,8 +480,10 @@ val GEN4_ORIGIN_HEARTGOLD = gen4HeartGoldFamily(saveDataPtr = 0x021D11B4, fieldS
  * 0x1424, the event flags 0xFD4, the Pokédex's magic 0x14A8). Its Pokédex grew: a bit per species id to 1534, 0x3FC bytes
  * an array (caught at +4, seen at +0x400; the fixture's six given creatures in both), listed as the National Dex's 1025
  * from its cart ([POKEDEX_HEARTFELT]), which it always shows: the National Dex's byte is the magic's first, as the
- * desktop reads it. The repel counter and the Pokégear word sit past blocks nobody has checked: not read. Species to
- * 1534. The desktop's JohtoLayout for it (`companion.cpp`) has the same numbers.
+ * desktop reads it. The repel counter and the Pokégear word sit past blocks nobody has checked: not read, so the MAP is
+ * Johto's in the first skin, the player placed by the US cart's field system and HeartGold's map tables, as the
+ * desktop draws it (no word: gear 0). Species to 1534. The desktop's JohtoLayout for it (`companion.cpp`) has the same
+ * numbers.
  */
 val GEN4_HEARTFELT_GOLD = gen4HeartGoldFamily(saveDataPtr = HEARTGOLD_SAVE_DATA_PTR).copy(
     pocketSizes = intArrayOf(245, 92, 101, 12, 40, 64, 24, 30),
@@ -494,7 +496,6 @@ val GEN4_HEARTFELT_GOLD = gen4HeartGoldFamily(saveDataPtr = HEARTGOLD_SAVE_DATA_
     flagsOff = 0xFD4 + 0x170 * 2,
     varsFlagsOff = 0xFD4,
     pokegearWordOff = -1,
-    pokegear = null,
     maxSpecies = HeartfeltGold.LAST_SPECIES,
 )
 
@@ -903,10 +904,11 @@ fun readGen4Telemetry(r: MemoryReader, cfg: Gen4Config): Telemetry {
         }
         v
     } else null
+    // No word to read (HeartFelt Gold): the first skin, Johto only, as the desktop's gear 0.
     val pokegearState = if (cfg.pokegearWordOff >= 0) {
         val w = u32(r.readCoreMemory(body + cfg.pokegearWordOff, 4), 0)
         (((w ushr 18) and 0x7F).toInt() shl 2) or ((w ushr 27) and 3).toInt()
-    } else null
+    } else if (cfg.pokegear != null) 0 else null
     // The foe that's out, by its personality among the foe's party (no slot index to read).
     val foePid = battle?.personalities?.getOrNull(BATTLE_POS_OPPONENT_LEFT)
     val enemyActive = battle?.foes?.indexOfFirst { it.personality == foePid } ?: -1
