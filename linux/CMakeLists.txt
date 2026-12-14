@@ -78,7 +78,7 @@ foreach(pd_font fredoka-Regular fredoka-SemiBold pixelify-Regular pixelify-SemiB
 endforeach()
 file(WRITE ${CMAKE_CURRENT_BINARY_DIR}/ui_fonts.h.new "${pd_ui_fonts_h}")
 configure_file(${CMAKE_CURRENT_BINARY_DIR}/ui_fonts.h.new ${CMAKE_CURRENT_BINARY_DIR}/ui_fonts.h COPYONLY)
-add_library(pd_linux_common STATIC rom_patch.c ips.c ups.c vcdiff.c my_look.c my_themes.c my_fonts.c customize.c collection.c challenges.c datapack.c discord_rpc.c rom_archive.c shortcut.c launch_args.c steam.c remap.c hotkeys.c pc_game.c pc_wings.c bps.c save_import.c ff_music.c shiny_odds.c host_io.c pocket_os.c wild.c fly.c field_items.c gb_field.c hud.c quick_menu.c view_layout.c updater.c http.c boxart.c cover_gen.c cover_xbrz.cpp save_edit.c game_grid.c game_grid_themed.c app_theme.c game_support.c rom_list.c game_name.c library_view.c library_arrange.c ra.c screen_filter.c game_look.c link_play.c presets.c legality.c stat_tools.c docked_screen.c shader.cpp slang.cpp ../third_party/xbrz/xbrz.cpp ${PD_CORE} ../3ds/desktop/pd_png.c ../app/src/main/cpp/pk_savevf.c ../app/src/main/cpp/pk_gb_field.c battle_scene.c recap.c prompts.c save_slots.c launch_splash.c ui_kit.c battle_cards.c home_screen.c game_sheet.c settings_view.c layout_view.c game_info.c fulldex.c native3ds.c setup_doctor.c patch_naming.c safety_net.c power_profile.c
+add_library(pd_linux_common STATIC rom_patch.c ips.c ups.c vcdiff.c vcdiff_secondary.c my_look.c my_themes.c my_fonts.c customize.c collection.c challenges.c datapack.c discord_rpc.c rom_archive.c shortcut.c launch_args.c steam.c remap.c hotkeys.c pc_game.c pc_wings.c bps.c save_import.c ff_music.c shiny_odds.c host_io.c pocket_os.c wild.c fly.c field_items.c gb_field.c hud.c quick_menu.c view_layout.c updater.c http.c boxart.c cover_gen.c cover_xbrz.cpp save_edit.c game_grid.c game_grid_themed.c app_theme.c game_support.c rom_list.c game_name.c library_view.c library_arrange.c ra.c screen_filter.c game_look.c link_play.c presets.c legality.c stat_tools.c docked_screen.c shader.cpp slang.cpp ../third_party/xbrz/xbrz.cpp ${PD_CORE} ../3ds/desktop/pd_png.c ../app/src/main/cpp/pk_savevf.c ../app/src/main/cpp/pk_gb_field.c battle_scene.c recap.c prompts.c save_slots.c launch_splash.c ui_kit.c battle_cards.c home_screen.c game_sheet.c settings_view.c layout_view.c game_info.c fulldex.c native3ds.c setup_doctor.c patch_naming.c safety_net.c power_profile.c
   ../app/src/main/cpp/pk_call.c ../app/src/main/cpp/pk_host.c ../app/src/main/cpp/pk_wide.c ../app/src/main/cpp/pk_wide_gb.c
   ../app/src/main/cpp/pk_rewind.c ../app/src/main/cpp/pk_link.c ../app/src/main/cpp/pk_cheats.c)
 target_include_directories(pd_linux_common PUBLIC ${CMAKE_CURRENT_BINARY_DIR} ../third_party/xbrz ../3ds/core ../third_party/mgba/include ${CMAKE_CURRENT_BINARY_DIR}/mgba/include ${SDL2_INCLUDE_DIR})
@@ -308,7 +308,9 @@ if(BUILD_TESTING)
     endif()
     add_test(NAME ${test} COMMAND ${test})
   endforeach()
-  # The xdelta reader against patches xdelta3 itself makes, where it's installed.
+  # The xdelta reader's fixtures (scripts/gen_vcdiff_fixtures.py), the Android test's own; and against patches xdelta3
+  # itself makes, where it's installed.
+  target_compile_definitions(linux-vcdiff-test PRIVATE VCDIFF_FIXTURES="${CMAKE_CURRENT_SOURCE_DIR}/../app/src/test/resources/vcdiff")
   find_program(XDELTA3 xdelta3)
   if(XDELTA3)
     add_test(NAME linux-vcdiff-xdelta3-test COMMAND linux-vcdiff-test)

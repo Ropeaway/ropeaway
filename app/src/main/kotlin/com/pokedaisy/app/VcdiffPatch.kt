@@ -4,9 +4,10 @@ package com.pokedaisy.app
  * xdelta patches: VCDIFF (RFC 3284) as xdelta3 writes it, with its per-window Adler-32 checksum (VCD_ADLER32) and the
  * file names it keeps in the application header ([sourceName], [targetName]). It names no base ROM, so the player
  * picks one it [fits]; the checksums catch another version of the game. [stream] decodes a window at a time, reading
- * the base and writing the result as it goes, so a 256 MB DS game patches without holding both in memory. Secondary
- * compression (DJW, LZMA, FGK) and custom code tables are refused when the patch is read
- * ([BpsPatch.Reason.COMPRESSED]). The desktop's `linux/vcdiff.c` is the same decoder. Pure, no Android.
+ * the base and writing the result as it goes, so a 256 MB DS game patches without holding both in memory. Sections
+ * packed by xdelta3's secondary compressors, LZMA (its default) and DJW, are unpacked as each window is decoded
+ * ([VcdiffUnpacker]); FGK and custom code tables are refused when the patch is read ([BpsPatch.Reason.COMPRESSED]).
+ * The desktop's `linux/vcdiff.c` is the same decoder. Pure, no Android.
  */
 class VcdiffPatch private constructor(
     private val bytes: ByteArray,
@@ -21,6 +22,10 @@ class VcdiffPatch private constructor(
     val windows: Int,
     /** Every window carries an Adler-32 of its result. */
     val checksums: Boolean,
+    /** The secondary compressor that packs some sections: 0, [VcdiffUnpacker.DJW] or [VcdiffUnpacker.LZMA]. */
+    val secondary: Int,
+    /** What it unpacks in all, for each kind of section (data, instructions, addresses). */
+    internal val unpacked: LongArray,
 ) : RomPatch {
     override val format get() = RomPatch.Format.XDELTA
     override val sourceSize: Long? get() = null
@@ -42,21 +47,33 @@ class VcdiffPatch private constructor(
         fun progress(done: Long, total: Long): Boolean = true
     }
 
-    /** Every window decoded into [io]. Throws [BpsPatch.Error]: CHECK_FAILED (another version of the game, most
-     * likely), WRONG_SOURCE (the base is too short), CANCELLED, DAMAGED. */
+    /** Every window decoded into [io], its packed sections unpacked first. Throws [BpsPatch.Error]: CHECK_FAILED
+     * (another version of the game, most likely), WRONG_SOURCE (the base is too short), CANCELLED, DAMAGED. */
     fun stream(io: Io) {
         var at = firstWindow
         var done = 0L
         var seg = ByteArray(0)
         var target = ByteArray(0)
+        val unpackers = Array(3) { if (unpacked[it] > 0) VcdiffUnpacker(secondary, unpacked[it]) else null }
+        val unpackedBufs = Array(3) { ByteArray(0) }
         while (at < bytes.size) {
-            val w = readWindow(bytes, at)
+            val w = readWindow(bytes, at, secondary)
             at = w.end
+            // Packed sections unpacked, in order: an LZMA stream runs on from the window before.
+            val sections = Array(3) { Cursor(bytes, w.start[it], w.start[it] + w.len[it]) }
+            for (k in 0 until 3) {
+                if (w.packed and (1 shl k) == 0) continue
+                val (from, n) = unpackedSize(bytes, w, k)
+                val u = unpackers[k] ?: throw BpsPatch.Error(BpsPatch.Reason.DAMAGED)
+                if (n > unpackedBufs[k].size) unpackedBufs[k] = ByteArray(n)
+                u.unpack(bytes, from, w.start[k] + w.len[k], unpackedBufs[k], n)
+                sections[k] = Cursor(unpackedBufs[k], 0, n)
+            }
             if (w.segLen > seg.size) seg = ByteArray(w.segLen.toInt())
             if (w.targetLen > target.size) target = ByteArray(w.targetLen.toInt())
             if (w.indicator and VCD_SOURCE != 0 && !io.readSource(w.segPos, seg, w.segLen.toInt())) throw BpsPatch.Error(BpsPatch.Reason.WRONG_SOURCE)
             if (w.indicator and VCD_TARGET != 0 && !io.readTarget(w.segPos, seg, w.segLen.toInt())) throw BpsPatch.Error(BpsPatch.Reason.DAMAGED)
-            runWindow(w, seg, target)
+            runWindow(w, sections[DATA], sections[INST], sections[ADDR], seg, target)
             val len = w.targetLen.toInt()
             if (w.indicator and VCD_ADLER32 != 0 && adler32(target, len) != w.adler) throw BpsPatch.Error(BpsPatch.Reason.CHECK_FAILED)
             if (len > 0) io.write(target, len)
@@ -96,9 +113,11 @@ class VcdiffPatch private constructor(
         return out
     }
 
+    /** One window's header. [packed]: the sections a secondary compressor packed (bit 0 data, 1 instructions,
+     * 2 addresses). [start] and [len]: each section as the patch has it (a packed one starts with its unpacked size). */
     private class Window(
-        val indicator: Int, val segLen: Long, val segPos: Long, val targetLen: Long, val adler: Long,
-        val data: Int, val inst: Int, val addr: Int, val end: Int,
+        val indicator: Int, val packed: Int, val segLen: Long, val segPos: Long, val targetLen: Long, val adler: Long,
+        val start: IntArray, val len: IntArray, val end: Int,
     )
 
     /** RFC 3284 section 5.3's address caches. */
@@ -108,11 +127,9 @@ class VcdiffPatch private constructor(
         var next = 0
     }
 
-    private fun runWindow(w: Window, seg: ByteArray, target: ByteArray) {
+    /** One window's instructions (its sections unpacked) run into [target], copying from [seg] (its source segment). */
+    private fun runWindow(w: Window, data: Cursor, inst: Cursor, addr: Cursor, seg: ByteArray, target: ByteArray) {
         val c = Cache()
-        val data = Cursor(bytes, w.data, w.inst)
-        val inst = Cursor(bytes, w.inst, w.addr)
-        val addr = Cursor(bytes, w.addr, w.end)
         val len = w.targetLen
         val segLen = w.segLen
         var t = 0L
@@ -195,6 +212,9 @@ class VcdiffPatch private constructor(
         private const val VCD_SOURCE = 1
         private const val VCD_TARGET = 2
         private const val VCD_ADLER32 = 4
+        private const val DATA = 0
+        private const val INST = 1
+        private const val ADDR = 2
         private const val NOOP = 0
         private const val ADD = 1
         private const val RUN = 2
@@ -245,7 +265,7 @@ class VcdiffPatch private constructor(
             return (s2 shl 16) or s1
         }
 
-        private fun readWindow(b: ByteArray, start: Int): Window {
+        private fun readWindow(b: ByteArray, start: Int, secondary: Int): Window {
             val c = Cursor(b, start, b.size)
             val ind = c.byte()
             if (ind and (VCD_SOURCE or VCD_TARGET or VCD_ADLER32).inv() != 0 ||
@@ -264,7 +284,8 @@ class VcdiffPatch private constructor(
             val d = Cursor(b, c.at, end)
             val targetLen = d.int()
             if (targetLen > MAX_TARGET) throw BpsPatch.Error(BpsPatch.Reason.TOO_BIG)
-            if (d.byte() != 0) throw BpsPatch.Error(BpsPatch.Reason.COMPRESSED) // a section a secondary compressor packed
+            val packed = d.byte() // the delta indicator
+            if (packed and 7.inv() != 0 || (packed != 0 && secondary == 0)) throw BpsPatch.Error(BpsPatch.Reason.DAMAGED)
             val dataLen = d.int()
             val instLen = d.int()
             val addrLen = d.int()
@@ -279,7 +300,20 @@ class VcdiffPatch private constructor(
             val data = d.at
             val inst = data + dataLen.toInt()
             val addr = inst + instLen.toInt()
-            return Window(ind, segLen, segPos, targetLen, adler, data, inst, addr, end)
+            return Window(
+                ind, packed, segLen, segPos, targetLen, adler, intArrayOf(data, inst, addr),
+                intArrayOf(dataLen.toInt(), instLen.toInt(), addrLen.toInt()), end,
+            )
+        }
+
+        /** A packed section's start after its unpacked size, and that size. In a sound patch each instruction makes
+         * at least one byte and takes at most a code, a size and an address (10 bytes each at most), so no section
+         * unpacks to more than 16 times its window. */
+        private fun unpackedSize(b: ByteArray, w: Window, k: Int): Pair<Int, Int> {
+            val c = Cursor(b, w.start[k], w.start[k] + w.len[k])
+            val n = c.int()
+            if (n == 0L || n > 16 * w.targetLen + 64 || n > MAX_TARGET) throw BpsPatch.Error(BpsPatch.Reason.DAMAGED)
+            return Pair(c.at, n.toInt())
         }
 
         /** [bytes] read as a patch: the header and every window's lengths checked (a cut-off download fails here).
@@ -290,8 +324,15 @@ class VcdiffPatch private constructor(
             if ((bytes[3].toInt() != 0 && bytes[3] != 'S'.code.toByte()) || bytes.size < 5) throw BpsPatch.Error(BpsPatch.Reason.DAMAGED)
             val hdr = bytes[4].toInt() and 0xFF
             if (hdr and (VCD_DECOMPRESS or VCD_CODETABLE or VCD_APPHEADER).inv() != 0) throw BpsPatch.Error(BpsPatch.Reason.DAMAGED)
-            if (hdr and (VCD_DECOMPRESS or VCD_CODETABLE) != 0) throw BpsPatch.Error(BpsPatch.Reason.COMPRESSED)
+            if (hdr and VCD_CODETABLE != 0) throw BpsPatch.Error(BpsPatch.Reason.COMPRESSED)
             var at = 5
+            var secondary = 0
+            if (hdr and VCD_DECOMPRESS != 0) {
+                if (at >= bytes.size) throw BpsPatch.Error(BpsPatch.Reason.DAMAGED)
+                secondary = bytes[at++].toInt() and 0xFF
+                // FGK (16), or one xdelta3 doesn't have.
+                if (secondary != VcdiffUnpacker.LZMA && secondary != VcdiffUnpacker.DJW) throw BpsPatch.Error(BpsPatch.Reason.COMPRESSED)
+            }
             var sourceName = ""
             var targetName = ""
             if (hdr and VCD_APPHEADER != 0) {
@@ -310,9 +351,11 @@ class VcdiffPatch private constructor(
             var reach = 0L
             var windows = 0
             var checksums = true
+            val unpacked = LongArray(3)
             while (at < bytes.size) {
-                val w = readWindow(bytes, at)
+                val w = readWindow(bytes, at, secondary)
                 at = w.end
+                for (k in 0 until 3) if (w.packed and (1 shl k) != 0) unpacked[k] += unpackedSize(bytes, w, k).second
                 if (w.indicator and VCD_SOURCE != 0) reach = maxOf(reach, w.segPos + w.segLen)
                 // A segment of the result that isn't written yet.
                 if (w.indicator and VCD_TARGET != 0 && w.segPos + w.segLen > targetSize) throw BpsPatch.Error(BpsPatch.Reason.DAMAGED)
@@ -322,7 +365,7 @@ class VcdiffPatch private constructor(
                 if (targetSize > MAX_TARGET) throw BpsPatch.Error(BpsPatch.Reason.TOO_BIG)
             }
             if (windows == 0) throw BpsPatch.Error(BpsPatch.Reason.DAMAGED)
-            return VcdiffPatch(bytes, first, sourceName, targetName, targetSize, reach, windows, checksums)
+            return VcdiffPatch(bytes, first, sourceName, targetName, targetSize, reach, windows, checksums, secondary, unpacked)
         }
     }
 }

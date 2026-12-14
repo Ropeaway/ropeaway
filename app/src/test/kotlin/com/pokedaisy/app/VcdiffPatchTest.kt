@@ -11,7 +11,9 @@ import java.io.File
 /** [VcdiffPatch]: a patch built by hand from the default code table, with every instruction kind (ADD, RUN, COPY from
  * the base and from the result, overlapping), every address mode kind (SELF, HERE, NEAR, SAME), three windows (from the
  * base with a checksum, from the result, from nothing without one) and xdelta3's application header. The bytes and the
- * result CRC are the desktop's `linux/test_vcdiff.c`, so both apps patch alike. */
+ * result CRC are the desktop's `linux/test_vcdiff.c`, so both apps patch alike. Then xdelta3's own patches of two
+ * generated files (scripts/gen_vcdiff_fixtures.py), plain and packed by its LZMA and DJW secondary compressors, the
+ * desktop test's too. */
 class VcdiffPatchTest {
     private val source = ByteArray(64) { (it * 7 + 3).toByte() }
 
@@ -21,7 +23,7 @@ class VcdiffPatchTest {
         "d6c3c40004126f75742e6e64732f2f626173652e6e64732f0520081a2d000607047b2f103c48454c4c4f5a061a0006284c7404" +
             "15120406140010170003030166fd08af454e4413140400000a06000203000021000502",
     )
-    /** Secondary compression (LZMA) in the header. */
+    /** A secondary compressor in the header (byte 5: 2 is LZMA), though no section is packed: RUN 5 zeros, ADD "!". */
     private val compressed = hex("d6c3c4000102000a06000203000021000502")
 
     private fun crc(b: ByteArray) = BpsPatch.crc32(b, b.size)
@@ -94,12 +96,102 @@ class VcdiffPatchTest {
                 // refused: good
             }
         }
-        assertEquals(BpsPatch.Reason.COMPRESSED, reason { VcdiffPatch.parse(compressed) })
         try {
             RomPatch.parse(byteArrayOf(1, 2, 3, 4, 5)); fail()
         } catch (e: BpsPatch.Error) {
             assertEquals(BpsPatch.Reason.NOT_BPS, e.reason)
         }
+    }
+
+    @Test fun secondaryCompressorNamed() {
+        // Named, nothing packed: read as usual.
+        val p = VcdiffPatch.parse(compressed)
+        assertEquals(VcdiffUnpacker.LZMA, p.secondary)
+        assertTrue(p.apply(source).contentEquals(byteArrayOf(0, 0, 0, 0, 0, '!'.code.toByte())))
+        // FGK (16): refused.
+        val fgk = compressed.copyOf().also { it[5] = 16 }
+        assertEquals(BpsPatch.Reason.COMPRESSED, reason { VcdiffPatch.parse(fgk) })
+        // A packed section with no compressor named: damaged.
+        val unnamed = hex("d6c3c40000000a06010203000021000502")
+        assertEquals(BpsPatch.Reason.DAMAGED, reason { VcdiffPatch.parse(unnamed) })
+    }
+
+    /** scripts/gen_vcdiff_fixtures.py's base and target, made the same way: a 32-bit LCG's bits 16 to 23. */
+    private fun lcg(seed: Int, n: Int): ByteArray {
+        var x = seed
+        return ByteArray(n) {
+            x = x * 1103515245 + 12345
+            (x ushr 16).toByte()
+        }
+    }
+
+    private fun letters(seed: Int, n: Int) = lcg(seed, n).map { "PATCHDSY"[it.toInt() and 7].code.toByte() }.toByteArray()
+    private val fixBase = lcg(1, 40000)
+    private val fixTarget = run {
+        val edited = fixBase.copyOfRange(5000, 15000)
+        for (i in edited.indices step 97) edited[i] = (edited[i].toInt() xor 0x5A).toByte()
+        fixBase.copyOfRange(0, 5000) + letters(2, 600) + edited + ByteArray(3000) + fixBase.copyOfRange(20000, 40000) +
+            letters(3, 1500) + fixBase.copyOfRange(100, 2000)
+    }
+
+    private fun fixture(name: String) = javaClass.classLoader!!.getResourceAsStream("vcdiff/$name")!!.readBytes()
+
+    /** xdelta3's patches of the fixture files, plain and packed by each secondary compressor (DJW twice: djw9 codes a
+     * section with more than one table): byte for byte the target. */
+    @Test fun secondaryCompressionUnpacks() {
+        for ((name, id) in listOf("none" to 0, "lzma" to VcdiffUnpacker.LZMA, "djw" to VcdiffUnpacker.DJW, "djw9" to VcdiffUnpacker.DJW)) {
+            val bytes = fixture("$name.xdelta")
+            val p = RomPatch.parse(bytes) as VcdiffPatch
+            assertEquals(name, id, p.secondary)
+            assertEquals(3, p.windows)
+            assertTrue(p.checksums)
+            assertEquals("base.bin", p.sourceName)
+            assertEquals("target.bin", p.targetName)
+            assertEquals(fixTarget.size.toLong(), p.targetSize)
+            // Every kind of section packed somewhere (the LZMA streams run on through all three windows).
+            if (id != 0) assertTrue(name, p.unpacked.all { it > 0 })
+            assertTrue(name, p.apply(fixBase).contentEquals(fixTarget))
+
+            // Another version of the game: the checksum stops it. Too short a base: refused.
+            val other = fixBase.copyOf().also { it[7000] = (it[7000].toInt() xor 1).toByte() }
+            assertEquals(BpsPatch.Reason.CHECK_FAILED, reason { p.apply(other) })
+            assertEquals(BpsPatch.Reason.WRONG_SOURCE, reason { p.apply(fixBase.copyOf(1000)) })
+
+            // Damaged: any byte of the last window changed is caught, by its checksum or by the unpacking.
+            for (at in bytes.size - 300 until bytes.size step 7) {
+                val bad = bytes.copyOf().also { it[at] = (it[at].toInt() xor 0x24).toByte() }
+                val r = reason { VcdiffPatch.parse(bad).apply(fixBase) }
+                assertTrue("$name at $at: $r", r != null)
+            }
+            // Cut off: refused, or (cut between two windows) fewer windows.
+            for (cut in 5 until bytes.size step 3) {
+                try {
+                    assertTrue(VcdiffPatch.parse(bytes.copyOf(cut)).windows < 3)
+                } catch (e: BpsPatch.Error) {
+                    // refused: good
+                }
+            }
+        }
+    }
+
+    @Test fun secondaryCompressionStreams() {
+        // The LZMA patch streamed window by window, as RomPatcher does for a big DS game.
+        val p = VcdiffPatch.parse(fixture("lzma.xdelta"))
+        val out = java.io.ByteArrayOutputStream()
+        var windows = 0
+        p.stream(object : VcdiffPatch.Io {
+            override fun readSource(at: Long, buf: ByteArray, len: Int): Boolean {
+                if (at + len > fixBase.size) return false
+                fixBase.copyInto(buf, 0, at.toInt(), at.toInt() + len); return true
+            }
+            override fun readTarget(at: Long, buf: ByteArray, len: Int): Boolean {
+                out.toByteArray().copyInto(buf, 0, at.toInt(), at.toInt() + len); return true
+            }
+            override fun write(buf: ByteArray, len: Int) = out.write(buf, 0, len)
+            override fun progress(done: Long, total: Long) = true.also { windows++ }
+        })
+        assertEquals(3, windows)
+        assertTrue(out.toByteArray().contentEquals(fixTarget))
     }
 
     @Test fun romPatcherStreamsFromTheFiles() {

@@ -28,6 +28,7 @@ with tempfile.TemporaryDirectory(prefix='pd-linux-package-') as d:
         assert name+'/licenses/xBRZ.txt' in names
         assert name+'/licenses/rcheevos-MIT.txt' in names
         assert name+'/licenses/librashader-crates.txt' in names
+        assert name+'/licenses/xdelta3-Apache-2.0.txt' in names
         if '--melonds' in options:
             assert name+'/licenses/melonDS-GPL-3.0.txt' in names
             assert b'melonDS: https://github.com/melonDS-emu/melonDS' in z.read(name+'/SOURCE.txt')

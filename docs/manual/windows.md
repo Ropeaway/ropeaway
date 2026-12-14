@@ -1367,7 +1367,9 @@ The game list's `SETTINGS` (in the bar at its top, or `Y`) is in the app's group
 picked in its browser or dropped on the window. An `.ips` or `.xdelta` names no
 game, so `PICK ITS GAME` lists the games it fits, a known clean copy first. An
 `.xdelta` (most DS hacks) shows the file it was made from as `MADE FROM`, and
-`PATCHING` shows how far along it is: `B` stops it and saves nothing. `NAME`
+`PATCHING` shows how far along it is: `B` stops it and saves nothing. An
+`.xdelta` that xdelta3 compressed a second time (LZMA, its default, or DJW)
+works the same. `NAME`
 fills in `Pokemon - <title>` for the new game (pick it to type your own), its
 box art is looked for at once, and once the game info knows a newer version of
 a hack you patched, its card says `NEW VERSION`.

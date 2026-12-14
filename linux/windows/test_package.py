@@ -22,6 +22,7 @@ with tempfile.TemporaryDirectory(prefix='pd-windows-package-') as d:
         assert name + '/licenses/xBRZ.txt' in names
         assert name + '/licenses/rcheevos-MIT.txt' in names
         assert name + '/licenses/librashader-crates.txt' in names
+        assert name + '/licenses/xdelta3-Apache-2.0.txt' in names
         for folder in ('DATA/', 'DATA/roms/', 'DATA/saves/', 'DATA/states/'):
             assert name + '/' + folder in names, folder
         dlls = [n for n in names if n.lower().endswith('.dll')]

@@ -73,14 +73,22 @@ static void build_table(void) {
     table[i++] = (struct code){{COPY, ADD}, {4, 1}, {(uint8_t)m, 0}};
 }
 
+/* A window's data, instructions or addresses. */
+struct section {
+  const uint8_t *p;
+  size_t len;
+};
+enum { DATA, INST, ADDR };
+
 /* One window's header, read from AT (left after it). */
 struct window {
   uint8_t indicator;
+  uint8_t packed; // the sections a secondary compressor packed (bit 0 data, 1 instructions, 2 addresses)
   uint64_t segLen, segPos, targetLen;
   uint32_t adler;
-  size_t data, inst, addr, end; // where each section starts; END is past the address section
+  struct section sec[3]; // as the patch has them: a packed one starts with its unpacked size
 };
-static enum bps_result read_window(const uint8_t *b, size_t size, size_t *at, struct window *w) {
+static enum bps_result read_window(const uint8_t *b, size_t size, size_t *at, uint8_t secondary, struct window *w) {
   memset(w, 0, sizeof *w);
   if (*at >= size)
     return BPS_DAMAGED;
@@ -102,8 +110,9 @@ static enum bps_result read_window(const uint8_t *b, size_t size, size_t *at, st
     return BPS_DAMAGED;
   if (w->targetLen > VCDIFF_MAX_TARGET)
     return BPS_TOO_BIG;
-  if (b[(*at)++]) // the delta indicator: a section compressed by a secondary compressor
-    return BPS_COMPRESSED;
+  w->packed = b[(*at)++]; // the delta indicator
+  if (w->packed & ~7 || (w->packed && !secondary))
+    return BPS_DAMAGED;
   if (!read_int(b, deltaEnd, at, &dataLen) || !read_int(b, deltaEnd, at, &instLen) ||
       !read_int(b, deltaEnd, at, &addrLen))
     return BPS_DAMAGED;
@@ -116,12 +125,19 @@ static enum bps_result read_window(const uint8_t *b, size_t size, size_t *at, st
   if (dataLen > deltaEnd - *at || instLen > deltaEnd - *at - dataLen ||
       addrLen != deltaEnd - *at - dataLen - instLen)
     return BPS_DAMAGED;
-  w->data = *at;
-  w->inst = w->data + (size_t)dataLen;
-  w->addr = w->inst + (size_t)instLen;
-  w->end = deltaEnd;
+  w->sec[DATA] = (struct section){b + *at, (size_t)dataLen};
+  w->sec[INST] = (struct section){b + *at + dataLen, (size_t)instLen};
+  w->sec[ADDR] = (struct section){b + *at + dataLen + instLen, (size_t)addrLen};
   *at = deltaEnd;
   return BPS_OK;
+}
+
+/* A packed section's unpacked size, and where its packed bytes start. In a sound patch each instruction makes at least
+ * one byte and takes at most a code, a size and an address (10 bytes each at most), so no section unpacks to more
+ * than 16 times its window. */
+static bool unpacked_size(const struct window *w, int k, size_t *from, uint64_t *n) {
+  *from = 0;
+  return read_int(w->sec[k].p, w->sec[k].len, from, n) && *n && *n <= 16 * w->targetLen + 64 && *n <= VCDIFF_MAX_TARGET;
 }
 
 /* xdelta3's application header: "target/target compression/source/source compression". */
@@ -153,8 +169,15 @@ enum bps_result vcdiff_parse(struct vcdiff *v, const uint8_t *bytes, size_t size
   size_t at = 5;
   if (hdr & ~(VCD_DECOMPRESS | VCD_CODETABLE | VCD_APPHEADER))
     return BPS_DAMAGED;
-  if (hdr & (VCD_DECOMPRESS | VCD_CODETABLE))
+  if (hdr & VCD_CODETABLE)
     return BPS_COMPRESSED;
+  if (hdr & VCD_DECOMPRESS) {
+    if (at >= size)
+      return BPS_DAMAGED;
+    v->secondary = bytes[at++];
+    if (v->secondary != VCDIFF_LZMA && v->secondary != VCDIFF_DJW)
+      return BPS_COMPRESSED; // FGK (16), or one xdelta3 doesn't have
+  }
   if (hdr & VCD_APPHEADER) {
     uint64_t len;
     if (!read_int(bytes, size, &at, &len) || len > size - at)
@@ -168,9 +191,18 @@ enum bps_result vcdiff_parse(struct vcdiff *v, const uint8_t *bytes, size_t size
   v->checksums = true;
   while (at < size) {
     struct window w;
-    enum bps_result r = read_window(bytes, size, &at, &w);
+    enum bps_result r = read_window(bytes, size, &at, v->secondary, &w);
     if (r != BPS_OK)
       return r;
+    for (int k = 0; k < 3; k++) {
+      size_t from;
+      uint64_t n;
+      if (!(w.packed & 1 << k))
+        continue;
+      if (!unpacked_size(&w, k, &from, &n))
+        return BPS_DAMAGED;
+      v->unpacked[k] += n;
+    }
     if (w.indicator & VCD_SOURCE && w.segPos + w.segLen > v->sourceReach)
       v->sourceReach = w.segPos + w.segLen;
     if (w.indicator & VCD_TARGET && w.segPos + w.segLen > v->targetSize)
@@ -218,35 +250,37 @@ static bool read_addr(struct cache *c, const uint8_t *b, size_t end, size_t *at,
   return true;
 }
 
-/* One window's instructions run into TARGET (W's target length), copying from SEG (its source segment). */
-static enum bps_result run_window(const uint8_t *b, const struct window *w, const uint8_t *seg, uint8_t *target) {
+/* One window's instructions (its sections unpacked) run into TARGET (W's target length), copying from SEG (its source
+ * segment). */
+static enum bps_result run_window(const struct window *w, const uint8_t *seg, uint8_t *target) {
   struct cache c;
   memset(&c, 0, sizeof c);
-  size_t data = w->data, inst = w->inst, addr = w->addr;
+  const struct section *d = &w->sec[DATA], *in = &w->sec[INST], *a = &w->sec[ADDR];
+  size_t data = 0, inst = 0, addr = 0;
   uint64_t t = 0, segLen = w->segLen, len = w->targetLen;
-  while (inst < w->addr) {
-    const struct code *k = &table[b[inst++]];
+  while (inst < in->len) {
+    const struct code *k = &table[in->p[inst++]];
     for (int h = 0; h < 2; h++) {
       int type = k->type[h];
       if (type == NOOP)
         continue;
       uint64_t size = k->size[h];
-      if (!size && !read_int(b, w->addr, &inst, &size))
+      if (!size && !read_int(in->p, in->len, &inst, &size))
         return BPS_DAMAGED;
       if (size > len - t)
         return BPS_DAMAGED;
       if (type == ADD) {
-        if (size > w->inst - data)
+        if (size > d->len - data)
           return BPS_DAMAGED;
-        memcpy(target + t, b + data, (size_t)size);
+        memcpy(target + t, d->p + data, (size_t)size);
         data += (size_t)size;
       } else if (type == RUN) {
-        if (data >= w->inst)
+        if (data >= d->len)
           return BPS_DAMAGED;
-        memset(target + t, b[data++], (size_t)size);
+        memset(target + t, d->p[data++], (size_t)size);
       } else {
         uint64_t from;
-        if (!read_addr(&c, b, w->end, &addr, segLen + t, k->mode[h], &from) || from >= segLen + t)
+        if (!read_addr(&c, a->p, a->len, &addr, segLen + t, k->mode[h], &from) || from >= segLen + t)
           return BPS_DAMAGED;
         // Byte by byte: a copy from the result may overlap what it writes (a repeating run).
         for (uint64_t i = 0; i < size; i++, from++)
@@ -262,12 +296,41 @@ enum bps_result vcdiff_apply(const struct vcdiff *v, const struct vcdiff_io *io)
   build_table();
   size_t at = v->firstWindow;
   uint64_t done = 0;
-  uint8_t *seg = NULL, *target = NULL;
-  size_t segCap = 0, targetCap = 0;
+  uint8_t *seg = NULL, *target = NULL, *unpacked[3] = {NULL, NULL, NULL};
+  size_t segCap = 0, targetCap = 0, unpackedCap[3] = {0, 0, 0};
+  struct vcdiff_unpacker *unpacker[3] = {NULL, NULL, NULL};
   enum bps_result r = BPS_OK;
+  for (int k = 0; k < 3; k++)
+    if (v->unpacked[k] && !(unpacker[k] = vcdiff_unpacker_new(v->secondary, v->unpacked[k])))
+      r = BPS_NO_MEMORY;
   while (r == BPS_OK && at < v->size) {
     struct window w;
-    if ((r = read_window(v->bytes, v->size, &at, &w)) != BPS_OK)
+    if ((r = read_window(v->bytes, v->size, &at, v->secondary, &w)) != BPS_OK)
+      break;
+    // Packed sections unpacked, in order: an LZMA stream runs on from the window before.
+    for (int k = 0; k < 3; k++) {
+      size_t from;
+      uint64_t n;
+      if (!(w.packed & 1 << k))
+        continue;
+      if (!unpacked_size(&w, k, &from, &n) || !unpacker[k]) {
+        r = BPS_DAMAGED;
+        break;
+      }
+      if (n > unpackedCap[k]) {
+        free(unpacked[k]);
+        unpackedCap[k] = (size_t)n;
+        if (!(unpacked[k] = malloc(unpackedCap[k]))) {
+          unpackedCap[k] = 0;
+          r = BPS_NO_MEMORY;
+          break;
+        }
+      }
+      if ((r = vcdiff_unpack(unpacker[k], w.sec[k].p + from, w.sec[k].len - from, unpacked[k], (size_t)n)) != BPS_OK)
+        break;
+      w.sec[k] = (struct section){unpacked[k], (size_t)n};
+    }
+    if (r != BPS_OK)
       break;
     if (w.segLen > segCap) {
       free(seg);
@@ -293,7 +356,7 @@ enum bps_result vcdiff_apply(const struct vcdiff *v, const struct vcdiff_io *io)
       r = BPS_DAMAGED;
       break;
     }
-    if ((r = run_window(v->bytes, &w, seg, target)) != BPS_OK)
+    if ((r = run_window(&w, seg, target)) != BPS_OK)
       break;
     if (w.indicator & VCD_ADLER32 && vcdiff_adler32(1, target, (size_t)w.targetLen) != w.adler) {
       r = BPS_CHECK_FAILED;
@@ -309,6 +372,10 @@ enum bps_result vcdiff_apply(const struct vcdiff *v, const struct vcdiff_io *io)
   }
   free(seg);
   free(target);
+  for (int k = 0; k < 3; k++) {
+    free(unpacked[k]);
+    vcdiff_unpacker_free(unpacker[k]);
+  }
   return r;
 }
 

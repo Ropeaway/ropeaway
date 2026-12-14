@@ -134,6 +134,8 @@ object NewFeatures {
 
     /** Settings > LIBRARY > PATCH A ROM and the library's + menu: a .bps patch applied to a ROM the library has (RomPatchFlow). */
     const val ROM_PATCH = "rom_patch"
+    /** The same PATCH A ROM rows: xdelta patches that xdelta3 compressed a second time (LZMA, DJW), unpacked (VcdiffUnpacker). */
+    const val XDELTA_PACKED = "xdelta_packed"
     /** Settings > TOOLS > LINK PLAY (and a GBA game's library menu): two to four GBA games on one link cable (LinkActivity). */
     const val LINK_PLAY = "link_play"
     /** TOOLS > SAVE EDITOR / TRADE SAVES and a game's library menu > SAVE EDITOR: the save editor, out from behind its flag. */
@@ -242,6 +244,7 @@ object NewFeatures {
         DS_HACK_GUIDE,
         SAFETY_NET,
         MENU_SCALE,
+        XDELTA_PACKED,
     )
 
     private const val DAYS = 7

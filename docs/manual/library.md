@@ -174,7 +174,7 @@ The patch carries a checksum for each part of the game it makes, so a wrong pick
 
 A DS game can be hundreds of megabytes, so Ropeaway reads your game and writes the new one a piece at a time, and a bar shows how far along it is. Press `B` on Windows and Linux, or tap `CANCEL` on Android, to stop: nothing is saved, and your game is untouched either way.
 
-Some xdelta patches are compressed a second time (xdelta3's own default when it was built with LZMA). Ropeaway can't read those yet and says "This patch is compressed in a way Ropeaway can't read yet" before it does anything. If the hack offers another download, such as a `.bps`, use that one.
+Many xdelta patches are compressed a second time inside: xdelta3 does it by default with LZMA, and some patches use its DJW instead. Ropeaway unpacks both as it patches, so these work like any other xdelta patch and you don't need to do anything first. Only a patch packed a rarer way (xdelta3's FGK, or its own code table) is refused, with "This patch is compressed in a way Ropeaway can't read yet", before anything is written. If the hack offers another download, such as a `.bps`, use that one.
 
 ### File types
 
