@@ -1248,6 +1248,7 @@ module PokeDaisyCompanion
       w = wide ? ((h * wide[0] / wide[1].to_f) / 8).round * 8 : (k == 1.0 ? bw : ((bw * k) / 32).round * 32)
       w = (k == 1.0 ? bw : ((bw * k) / 32).round * 32) if w < bw * k
       Graphics.resize_screen(w, h)
+      nominal_size(w, h)
       @fsResizes = (@fsResizes || 0) + 1
       # Some players size their window to the new picture: it gets PokeDaisy's size back at once (no flash).
       Graphics.resize_window(@window[0], @window[1]) if @window && Graphics.respond_to?(:resize_window)
@@ -1259,6 +1260,22 @@ module PokeDaisyCompanion
       $game_player.center($game_player.x, $game_player.y) if $game_player && $game_player.respond_to?(:center)
       @zoomShown = k
       @wideShown = wide
+    end
+
+    # Older Essentials (Sprite_Resizer) answers Graphics.width and height from its own @@width / @@height, which only
+    # its own resize_screen sets, and that one isn't defined on mkxp. So after a resize the scripts still saw the old
+    # size: on WIDE the map, the camera and the fade drew for 512 and the rest of the picture stayed black (Empire).
+    # The nominal size follows, and the fade's viewport (made 640x480) grows to cover the new picture.
+    def nominal_size(w, h)
+      return unless Graphics.class_variable_defined?(:@@width) && Graphics.class_variable_defined?(:@@height)
+      Graphics.send(:class_variable_set, :@@width, w)
+      Graphics.send(:class_variable_set, :@@height, h)
+      return unless Graphics.class_variable_defined?(:@@fadeoutvp)
+      vp = Graphics.send(:class_variable_get, :@@fadeoutvp)
+      r = vp.rect
+      vp.rect = Rect.new(0, 0, [r.width, w].max, [r.height, h].max) if r.width < w || r.height < h
+    rescue Exception => e
+      note(:nominal, e)
     end
 
     # Where a game keeps the screen's size as a constant (v19+ Settings, older DEFAULTSCREENWIDTH), it follows.
@@ -1277,8 +1294,36 @@ module PokeDaisyCompanion
         Object.send(:remove_const, :DEFAULTSCREENHEIGHT)
         Object.const_set(:DEFAULTSCREENHEIGHT, h)
       end
+      camera_center(w, h)
     ensure
       $VERBOSE = v
+    end
+
+    # Essentials v20 and later work the camera's center out once, at load, from the screen's size
+    # (Game_Player::SCREEN_CENTER_X / _Y). Left as it was, the wider picture kept the player where the narrow one had
+    # it: on WIDE the player sat left of center and the map ran off the left edge (Eon Guardians). The center moves by half of
+    # what the size changed, from the game's own value, so a game that shifted its camera keeps its shift.
+    def camera_center(w, h)
+      return unless defined?(::Game_Player) && ::Game_Player.const_defined?(:SCREEN_CENTER_X, false) &&
+                    ::Game_Player.const_defined?(:SCREEN_CENTER_Y, false) && @baseSize
+      @centerBase ||= [::Game_Player::SCREEN_CENTER_X, ::Game_Player::SCREEN_CENTER_Y, @baseSize[0], @baseSize[1]]
+      cx, cy, bw, bh = @centerBase
+      gm = defined?(::Game_Map) ? ::Game_Map : nil
+      sx = subpixels(gm, :X_SUBPIXELS, :REAL_RES_X, :TILE_WIDTH)
+      sy = subpixels(gm, :Y_SUBPIXELS, :REAL_RES_Y, :TILE_HEIGHT)
+      ::Game_Player.send(:remove_const, :SCREEN_CENTER_X)
+      ::Game_Player.const_set(:SCREEN_CENTER_X, cx + ((w - bw) / 2) * sx)
+      ::Game_Player.send(:remove_const, :SCREEN_CENTER_Y)
+      ::Game_Player.const_set(:SCREEN_CENTER_Y, cy + ((h - bh) / 2) * sy)
+    rescue Exception => e
+      note(:center, e)
+    end
+
+    # How many of the map's position units make one pixel (4 in every Essentials so far).
+    def subpixels(gm, sub, res, tile)
+      return gm.const_get(sub) if gm && gm.const_defined?(sub)
+      return gm.const_get(res) / gm.const_get(tile) if gm && gm.const_defined?(res) && gm.const_defined?(tile)
+      4
     end
 
     def hook_zoom

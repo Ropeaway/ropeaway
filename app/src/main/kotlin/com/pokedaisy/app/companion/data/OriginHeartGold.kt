@@ -41,6 +41,10 @@ object OriginHeartGold {
     /** The ARM9's map headers (sMapHeaders, 0x020F37C4: HeartGold's 540, 24 bytes each, the encounter bank first). */
     const val MAP_HEADERS_OFFSET = 0x4000L + 0xF37C4
     const val MAP_HEADER_COUNT = 540
+    /** GUIDE's hidden item table (retail HeartGold's: 231 entries, flags 800 + index), after the map headers. */
+    const val HIDDEN_ITEMS_OFFSET = 0x4000L + 0xF7194
+    /** RED's own trainer id (retail's is 260): NEXT BOSS reads his team and his defeat flag there. */
+    const val RED_TRAINER = 956
 
     /** Species ids: the National Dex to 1025, its forms to 1440 (personal records 0-1440). */
     const val LAST_NATIONAL = 1025
@@ -80,6 +84,8 @@ object OriginHeartGold {
         val machines: IntArray,
         /** WILD ENCOUNTERS' cart rates: map header, walking rate, surfing rate, ... (MgbaCore.pkNdsWildRates). */
         val wildRates: IntArray,
+        /** GUIDE read from the cart ([NdsArt.readOrigin]); null if it couldn't be. */
+        val guide: CartGuide? = null,
     ) {
         fun formSpecies(species: Int, form: Int): Int =
             if (form == 0) species else forms[(species.toLong() shl 8) or form.toLong()] ?: species

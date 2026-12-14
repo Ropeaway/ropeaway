@@ -610,6 +610,10 @@ parts = ['ram', 'foes', 'icons', 'dex', 'card', 'guide', 'battle', 'engine', 'bo
 name = 'RECHARGED_YELLOW_V1_9_7'
 parts = ['ram', 'foes', 'icons', 'dex', 'card', 'guide', 'battle', 'engine', 'boxes']
 
+[config.anime_version]
+name = 'ANIME_VERSION'
+parts = ['ram', 'foes', 'icons', 'dex', 'card', 'battle', 'engine', 'boxes']
+
 [config.emerald_seaglass]
 name = 'SEAGLASS'
 parts = ['ram', 'foes', 'icons', 'dex', 'guide', 'battle', 'engine', 'boxes', 'dexsec']
@@ -1261,6 +1265,12 @@ species = 'speciesNamesRechargedYellow'
 items = 'itemNamesRechargedYellow'
 moves = 'moveDataRechargedYellow'
 mapsecs = 'mapSecData + mapSecNamesRechargedYellow'
+
+[text.anime_version]
+species = 'speciesNamesAnimeVersion'
+items = 'itemNamesAnimeVersion'
+moves = 'moveDataRechargedYellow'
+mapsecs = 'mapSecData + mapSecNamesAnimeVersion'
 
 [text.emerald_seaglass]
 species = 'speciesNamesNationalDex'
