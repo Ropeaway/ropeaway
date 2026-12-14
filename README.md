@@ -155,9 +155,9 @@ Support is for the exact version listed (a ROM hack's build is told apart by its
 | Emerald | USA/Europe | ✅ FULL | ✅ | Real save |
 | Emerald | ES / DE / FR / IT / JP | ◐ PARTLY: no GUIDE on the Japanese cart | ✅ | Not yet |
 | FireRed / Emerald, randomized | UPR ZX 4.6.1, USA/Europe | ✅ FULL | ✅ | Not yet |
-| Ruby | USA, rev 0, 1 and 2 | ✅ FULL | ✅ | Not yet |
+| Ruby | USA, rev 0, 1 and 2 | ✅ FULL, with the battle's POKéMON switch | ✅ | Not yet |
 | Ruby | ES/DE/FR/IT/JP, rev 0-1 | ◐ PARTLY: no GUIDE on the Japanese cart | ✅ | Not yet |
-| Sapphire | USA, rev 0, 1 and 2 | ✅ FULL | ✅ | Not yet |
+| Sapphire | USA, rev 0, 1 and 2 | ✅ FULL, with the battle's POKéMON switch | ✅ | Not yet |
 | Sapphire | ES/DE/FR/IT/JP, rev 0-1 | ◐ PARTLY: no GUIDE on the Japanese cart | ✅ | Not yet |
 | Emerald, MWisBest's RTC + RNG fix | 1.0 | ✅ FULL (read as Emerald) | ✅ | Not yet |
 | Mystery Dungeon: Red Rescue Team | USA, Europe | ✅ FULL: its own TEAM, DUNGEON, ITEMS and JOBS tabs | ✅ | Not yet |
@@ -490,6 +490,10 @@ Every change, one line each (a pull request that changes what the fork adds upda
 <details>
 <summary>The full list</summary>
 
+- **The battle's POKéMON switch in Ruby and Sapphire** (both apps, the English carts, revisions 0, 1 and 2): tap a
+  party slot in the battle's `POKéMON` pane and Ropeaway works the game's own party menu to send it in, as in Emerald.
+  Their menu keeps its cursor in a sprite rather than where Emerald's does, so it is read there (pokeruby's symbols);
+  if the menu isn't found, nothing is pressed.
 - **`PLAY IN FULLDEX`** (Android): a DS game's menu opens it in your own FullDex app instead; with
   `FULLDEX SAVES FOLDER` set, the save goes over and comes back, backed up both ways.
 - **`PLAYER: FULLDEX`** (desktop): a game's `OPTIONS` > `PLAYER` starts it in your own copy of

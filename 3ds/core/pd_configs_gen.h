@@ -2045,6 +2045,9 @@ static const struct pd_config PD_CONFIG_EMERALD_LEGACY = {
 
 // Ruby / Sapphire (USA): rev 1 and 2 share every address (the app's NATIVE_RUBY / _SAPPHIRE), rev 0 is its own
 // (RETAIL_PORTS' AXVE0 / AXPE0). Read like Emerald (the same species / item / map-section ids); no trainer card.
+// The POKéMON switch reads the cursor sprite (the app's BattleInputController.SpriteCursor.rubySapphire), from pokeruby's
+// .sym files: ePartyMenu2.menuHandlerTaskId (gSharedMem + 0x1B260), gTasks, gSprites, the same in every revision, and
+// HandleBattlePartyMenu (0x08095138 in revs 1 and 2, 0x08095118 in rev 0; Ruby's and Sapphire's alike).
 // gamedata/gen3/retail/ruby_sapphire.toml: ruby (ram, foes, icons, dex, guide, fly, field, battle, engine, boxes, dexsec)
 static const struct pd_config PD_CONFIG_RUBY = {
     .itemDescs = &(const struct pd_item_descs){ .base = 138171776, .stride = 44, .descOff = 20, .idOff = 14, .count = 349 },
@@ -2245,6 +2248,10 @@ static const struct pd_config PD_CONFIG_RUBY = {
     .dexTmhmMoves = 0x0837651C,
     .dexSpeciesCount = 412,
     .dexMapGroups = 0x083085A0,
+    .partyMenuTaskId = 0x0201B260,
+    .tasks = 0x03004B20,
+    .sprites = 0x02020004,
+    .partyMenuFunc = 0x08095138,
 };
 
 // gamedata/gen3/retail/ruby_sapphire.toml: sapphire (ram, foes, icons, dex, guide, fly, field, battle, engine, boxes, dexsec)
@@ -2447,6 +2454,10 @@ static const struct pd_config PD_CONFIG_SAPPHIRE = {
     .dexTmhmMoves = 0x083764AC,
     .dexSpeciesCount = 412,
     .dexMapGroups = 0x08308530,
+    .partyMenuTaskId = 0x0201B260,
+    .tasks = 0x03004B20,
+    .sprites = 0x02020004,
+    .partyMenuFunc = 0x08095138,
 };
 
 // gamedata/gen3/ports/ruby.toml: port_axve0 (ram, foes, icons, dex, guide, fly, field, battle, engine, boxes, dexsec)
@@ -2649,6 +2660,10 @@ static const struct pd_config PD_CONFIG_RUBY_REV0 = {
     .dexTmhmMoves = 0x08376504,
     .dexSpeciesCount = 412,
     .dexMapGroups = 0x08308588,
+    .partyMenuTaskId = 0x0201B260,
+    .tasks = 0x03004B20,
+    .sprites = 0x02020004,
+    .partyMenuFunc = 0x08095118,
 };
 
 // gamedata/gen3/hacks/ruby_hacks.toml: ruby_destiny (ram, foes, icons, dex, guide, battle, engine, boxes, dexsec)
@@ -3135,6 +3150,10 @@ static const struct pd_config PD_CONFIG_SAPPHIRE_REV0 = {
     .dexTmhmMoves = 0x08376494,
     .dexSpeciesCount = 412,
     .dexMapGroups = 0x08308518,
+    .partyMenuTaskId = 0x0201B260,
+    .tasks = 0x03004B20,
+    .sprites = 0x02020004,
+    .partyMenuFunc = 0x08095118,
 };
 
 // The retail-struct hacks whose ROMs aren't to hand: RAM-only (PARTY / BATTLE / foes, checked on the app's captured RAM);

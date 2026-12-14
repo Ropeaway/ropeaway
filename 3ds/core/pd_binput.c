@@ -49,7 +49,7 @@ bool pd_binput_available(const struct pd_binput* b) {
 
 bool pd_binput_can_switch(const struct pd_binput* b) {
     if (b->gb) return true;
-    return pd_binput_available(b) && b->cfg->partyMenu && b->cfg->waitForMonSelection;
+    return pd_binput_available(b) && (b->cfg->partyMenu || b->cfg->partyMenuFunc) && b->cfg->waitForMonSelection;
 }
 
 static void enqueue(struct pd_binput* b, int bits, int frames) {
@@ -201,6 +201,39 @@ static int list_key(int slot, int want, int count) {
 
 static void drive_gb_switch(struct pd_binput* b);
 
+#define TASK_COUNT 16     // gTasks: 16 struct Task of 0x28 bytes
+#define TASK_SIZE 0x28
+#define MAX_SPRITES 64    // gSprites: 64 struct Sprite of 0x44 bytes, then a dummy
+#define SPRITE_SIZE 0x44
+#define SPRITE_DATA0 0x2E // struct Sprite.data[0]
+
+// The party menu cursor's slot: 1 read, 0 not ready (Ruby / Sapphire's menu still being set up: wait), -1 unreadable.
+// Ruby / Sapphire: the menu task's id, the task (its function a Thumb pointer, isActive at +4, data[3]'s high byte at
+// +0xF the cursor sprite's id; that sprite is made after the menu's icons, so never sprite 0), the sprite's data[0].
+static int party_slot(struct pd_binput* b, int* slot) {
+    const struct pd_config* cfg = b->cfg;
+    if (!cfg->partyMenuFunc) {
+        uint8_t s = 0;
+        if (!b->read(b->ctx, cfg->partyMenu + PARTY_MENU_SLOT_ID, &s, 1)) return -1;
+        *slot = s;
+        return 1;
+    }
+    uint8_t id = 0, task[TASK_SIZE];
+    if (!b->read(b->ctx, cfg->partyMenuTaskId, &id, 1)) return -1;
+    if (id >= TASK_COUNT) return 0;
+    if (!b->read(b->ctx, cfg->tasks + id * (uint32_t) TASK_SIZE, task, sizeof task)) return -1;
+    uint32_t func = (uint32_t) task[0] | (uint32_t) task[1] << 8 | (uint32_t) task[2] << 16 | (uint32_t) task[3] << 24;
+    if ((func & ~1u) != cfg->partyMenuFunc || !task[4]) return 0;
+    int sprite = task[0xF];
+    if (sprite == 0 || sprite >= MAX_SPRITES) return 0;
+    uint8_t d[2];
+    if (!b->read(b->ctx, cfg->sprites + (uint32_t) (sprite * SPRITE_SIZE + SPRITE_DATA0), d, 2)) return -1;
+    int s = (int16_t) (d[0] | d[1] << 8);
+    if ((s < 0 || s >= PD_PARTY_SIZE) && s != PARTY_MENU_CANCEL) return 0;
+    *slot = s;
+    return 1;
+}
+
 static void drive_switch(struct pd_binput* b) {
     if (!b->switchTarget) return;
     b->switchFrames++;
@@ -220,8 +253,9 @@ static void drive_switch(struct pd_binput* b) {
         }
         break;
     case SWITCH_NAVIGATE: {
-        uint8_t slot = 0;
-        if (!b->read(b->ctx, b->cfg->partyMenu + PARTY_MENU_SLOT_ID, &slot, 1)) {
+        int slot = 0, got = party_slot(b, &slot);
+        if (got == 0 && b->switchFrames <= MENU_TIMEOUT_FRAMES) break; // nothing pressed until the menu is up
+        if (got <= 0) {
             end_switch(b);
             break;
         }
