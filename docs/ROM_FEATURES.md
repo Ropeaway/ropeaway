@@ -117,11 +117,11 @@ change to any of the places listed under "Where it's decided" updates its rows h
 | Unbound | 2.1.1.1, 2.1.1.1 French, 2.1.1.1 Italian (patch v7), 2.1.1.1 Spanish (v1.25, No ZA) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ ¹⁶ | — | ✅ ¹⁹ | ✅ | ✅ ³³ |
 | Generation 3 Evolved | 1.0.17, 1.0.22, 1.0.26, 1.1.3 ³⁶ | ✅ (1.1.3) ⁵³ | ✅ (1.1.3, desktop) | ✅ (1.1.3, desktop) | — | — | — | — | — | — | — | — | — | — | — | — | — |
 | Heart and Soul Legends | M9.16, M9.17f ³⁶ | ✅ (M9.17f) ⁵³ | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
-| Ceruleum | 1.1.1 (2 builds) ³⁶ | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
+| Ceruleum | 1.1.1 (2 builds) ³⁶ | ✅ (1e27af00) ⁵⁵ | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
 | RecordKeepers | 1.2.1 ³⁶ | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
 | Oops All Eevees! | 1.3.2 ³⁶ | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
 | Aesthetic Red | 1.1 Final | ✅ | — | — | — | — | — | — | ✅ | — | — | — | — | — | — | — | — |
-| Super Emerald, Spirits of the Storm | expansion 1.18 build, 1.13.1 build | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
+| Super Emerald, Spirits of the Storm | expansion 1.18 build, 1.13.1 build | ✅ ⁵⁵ | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
 | Emerald Wally Version, Liquid Crystal | Wally: Emerald's tables, Liquid Crystal: FireRed rev 0 in place | ✅ ⁵¹ | — | — | — | — | — | — | ✅ | — | — | — | — | — | — | — | — |
 | Saiph, Sors, Team Rocket: Jessie & James | FireRed rev 0 in place | ✅ | — | — | — | — | — | — | ✅ | — | — | — | — | — | — | — | — |
 | Saiph 2 | FireRed rev 0 with CFRU and DPE | ✅ | — | — | — | — | — | — | ✅ | — | — | — | — | — | — | — | — |
@@ -732,6 +732,12 @@ change to any of the places listed under "Where it's decided" updates its rows h
     an exact middle. What still differs never shows in the middle (the game's own picture is there): a cliff's top tile
     row that the rebuild draws as the water beneath it in Orange Islands (986 of 1000 tiles match), and the top of
     Adventure Red Chapter's bedroom TV. In the margins such a cliff edge can show water for a moment.
+
+55. Ceruleum (the 1e27af00 build), Spirits of the Storm and Super Emerald zoom too (2026-12-14), from
+    `find_wide_addrs.py` on a new game taken past its nickname screen or truck scene: 440 of 440 walk frames rebuilt
+    exactly in each. The last two draw three-layer metatiles, and keep their objects' sprites at the top of gSprites,
+    which put the script's guess for its start two entries late: the right base is the one `sSpriteOrder`'s first
+    entries point at in OAM.
 
 ## What each column is
 
