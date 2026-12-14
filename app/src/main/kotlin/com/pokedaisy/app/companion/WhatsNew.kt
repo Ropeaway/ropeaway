@@ -37,7 +37,7 @@ object WhatsNew {
 
     /** Newest first. */
     val RELEASES: List<Notes> by lazy {
-        listOf(NOTES_ROPEAWAY_0_4_25, NOTES_ROPEAWAY_0_4_24, NOTES_ROPEAWAY_0_4_23, NOTES_ROPEAWAY_0_4_22, NOTES_ROPEAWAY_0_4_21, NOTES_ROPEAWAY_0_4_20, NOTES_ROPEAWAY_0_4_19, NOTES_ROPEAWAY_0_4_18, NOTES_ROPEAWAY_0_4_17, NOTES_ROPEAWAY_0_4_16, NOTES_ROPEAWAY_0_4_15, NOTES_ROPEAWAY_0_4_14, NOTES_ROPEAWAY_0_4_13, NOTES_ROPEAWAY_0_4_12, NOTES_ROPEAWAY_0_4_11, NOTES_ROPEAWAY_0_4_10, NOTES_ROPEAWAY_0_4_9, NOTES_ROPEAWAY_0_4_8, NOTES_ROPEAWAY_0_4_7, NOTES_ROPEAWAY_0_4_6, NOTES_ROPEAWAY_0_4_5, NOTES_ROPEAWAY_0_4_4, NOTES_ROPEAWAY_0_4_3, NOTES_ROPEAWAY_0_4_2, NOTES_ROPEAWAY_0_4_1, NOTES_ROPEAWAY_0_4_0, NOTES_ROPEAWAY_0_1_0, hotfix("1.5.0.1", NOTES_1_5_0, "1.5.0.1 HOTFIX: turning a Samsung Galaxy sideways no longer closes the game.")) +
+        listOf(NOTES_ROPEAWAY_0_4_26, NOTES_ROPEAWAY_0_4_25, NOTES_ROPEAWAY_0_4_24, NOTES_ROPEAWAY_0_4_23, NOTES_ROPEAWAY_0_4_22, NOTES_ROPEAWAY_0_4_21, NOTES_ROPEAWAY_0_4_20, NOTES_ROPEAWAY_0_4_19, NOTES_ROPEAWAY_0_4_18, NOTES_ROPEAWAY_0_4_17, NOTES_ROPEAWAY_0_4_16, NOTES_ROPEAWAY_0_4_15, NOTES_ROPEAWAY_0_4_14, NOTES_ROPEAWAY_0_4_13, NOTES_ROPEAWAY_0_4_12, NOTES_ROPEAWAY_0_4_11, NOTES_ROPEAWAY_0_4_10, NOTES_ROPEAWAY_0_4_9, NOTES_ROPEAWAY_0_4_8, NOTES_ROPEAWAY_0_4_7, NOTES_ROPEAWAY_0_4_6, NOTES_ROPEAWAY_0_4_5, NOTES_ROPEAWAY_0_4_4, NOTES_ROPEAWAY_0_4_3, NOTES_ROPEAWAY_0_4_2, NOTES_ROPEAWAY_0_4_1, NOTES_ROPEAWAY_0_4_0, NOTES_ROPEAWAY_0_1_0, hotfix("1.5.0.1", NOTES_1_5_0, "1.5.0.1 HOTFIX: turning a Samsung Galaxy sideways no longer closes the game.")) +
             OLDER
     }
 
@@ -467,6 +467,19 @@ object WhatsNew {
                 FIXES,
                 listOf(
                     "PC fan game scenes: with WIDE VIEW, a scene that moves the camera plays through instead of stopping (Realidea's opening).",
+                ),
+            ),
+        ),
+    )
+
+    /** 0.4.26: the same version as the Windows and Linux program (one release, release-all.yml). */
+    private val NOTES_ROPEAWAY_0_4_26 = Notes(
+        "0.4.26",
+        listOf(
+            Section(
+                FIXES,
+                listOf(
+                    "PC fan games with their own camera: WIDE VIEW now widens those layers too, so Rejuvenation draws the whole map with no seam.",
                 ),
             ),
         ),
