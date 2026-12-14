@@ -497,6 +497,8 @@ Every change, one line each (a pull request that changes what the fork adds upda
 <details>
 <summary>The full list</summary>
 
+- **Liquid Crystal's key items** read as the game shows them (GS BALL, RAINBOW WING, SEA PASS and five more): the hack
+  gives item names a table of their own, which `scripts/gen_firered_hack_tables.py` now follows.
 - **3DS games on Android** (an APK built with `-Ppokedaisy.n3ds=true`, untested on a device): the desktop's 3DS games
   play on Azahar from your own decrypted carts, both screens (a second display or `DS LAYOUT`'s), touch, controllers
   and the touch controls, a menu with `SAVE STATE` / `LOAD STATE`, the save beside the game handed to Azahar and back
