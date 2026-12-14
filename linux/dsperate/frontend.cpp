@@ -722,7 +722,7 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
     shell->set_pmd(&pmdState,pmdGame==PD_PMD_SKY?"Pokémon Mystery Dungeon: Explorers of Sky":
                              pmdGame==PD_PMD_TIME?"Pokémon Mystery Dungeon: Explorers of Time":"Pokémon Mystery Dungeon: Explorers of Darkness");
   }
-  if(shellGame!=DsGame::Unsupported && !diamond && !boundless)shell->dexArt=ds_dex_art(bytes,shellGame);
+  if(shellGame!=DsGame::Unsupported && !boundless)shell->dexArt=ds_dex_art(bytes,shellGame);
   DsCompanion shellSnap,lastGood;bool shellOpen=false;
   // The console's language (ds_language.h): a one-language cart's own, a European cart the menus'.
   const int firmwareLanguage=ds_firmware_language(code,pd_tr_language());

@@ -576,6 +576,9 @@ change to any of the places listed under "Where it's decided" updates its rows h
     GEN4_DIAMOND_US addresses on Platinum's reader; places from `linux/dsperate/diamond_places.h`). PARTY, BAG and the
     trainer's facts; none of the in-game features above. Android: `GEN4_DIAMOND_US` / `GEN4_PEARL_US` in
     `Gen4Reader.kt`, places from `Gen4TablesDiamond.kt` (both PokeDaisy 1.7.1's), icons from the cart (`NdsArt`).
+    DEX on both: the save's Pokédex at 0x12DC (pokediamond's chunk 7), its pages from the cart's msg / personal /
+    pokezukan / pokegra archives (`map_art.cpp`'s ds_dex_art, `NdsArt`'s DEX_DIAMOND / DEX_PEARL). No battle reads:
+    their battle engine isn't in pret/pokediamond, so its addresses need a real battle to find.
 41. Sacred Gold / Storm Silver 1.05: the desktop host tells them apart (`companion.cpp`'s ds_sacred_cart) and
     reads their names, types and moves from the cart (`map_art.cpp`'s ds_read_sacred); HeartGold's reader and RAM
     otherwise. The Android app tells them apart too (`SacredGold.kt`, the same layout check) and reads their types,

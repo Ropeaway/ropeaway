@@ -22,6 +22,9 @@ object NdsArt {
     /** Diamond / Pearl ([isDiamondPearl]): their own icon archive (poke_icon.narc, Platinum's palettes) and item icons. */
     const val DIAMOND_ICONS = "nds/diamond/pokemon"
     const val DIAMOND_ITEMS = "nds/diamond/items"
+    /** Diamond / Pearl's DEX pages and front pictures ([DEX_DIAMOND] / [DEX_PEARL], rebuilt from the cart). */
+    const val DIAMOND_DEX = "nds/diamond/dex.tsv"
+    const val DIAMOND_FRONT = "nds/diamond/front"
     /** Origin HeartGold ([OriginHeartGold]): its party icons by species / form id (1..1440, [ORIGIN_EGG] the egg's) and
      * item icons by item id, from its own archives ([extractOrigin]). */
     const val ORIGIN_ICONS = "nds/originhg/pokemon"
@@ -243,7 +246,8 @@ object NdsArt {
             }
         }
         if (diamondPearl) {
-            // No Town Map or DEX pages yet: their icons only.
+            // No Town Map yet: their icons and DEX pages.
+            dex(f, header, dir, if (code == "APAE") DEX_PEARL else DEX_DIAMOND)
         } else if (platinum) {
             file(f, header, "/graphic/tmap_gra.narc")?.let { townMap(Narc(it), dir) }
             dex(f, header, dir, if (renegade) DEX_RENEGADE else DEX_PLATINUM)
@@ -1176,6 +1180,8 @@ object NdsArt {
         val msg: String, val description: Int, val category: Int, val abilities: Int,
         val zukan: String, val personal: String, val regional: String, val learnsets: String, val evolutions: String,
         val pics: String, val pages: String, val fronts: String,
+        /** Diamond / Pearl scramble their pictures from the last u16 back ([unscanPokepic]). */
+        val backwards: Boolean = false,
     )
 
     // pret/pokeheartgold: msgdata a/0/2/7 (803 HeartGold's descriptions, 804 SoulSilver's, 816 categories, 720
@@ -1201,6 +1207,18 @@ object NdsArt {
         "/application/zukanlist/zkn_data/zukan_data_gira.narc", "/poketool/personal/pl_personal.narc",
         "/poketool/pl_pokezukan.narc", "/poketool/personal/wotbl.narc", "/poketool/personal/evo.narc",
         "/poketool/pokegra/pl_pokegra.narc", PLATINUM_DEX, PLATINUM_FRONT)
+
+    // pret/pokediamond (filesystem.mk, files/msgdata/msg): msg's 615 Diamond descriptions and 616 Pearl's, 621
+    // categories, 552 abilities; the dex data in zukan_data, the Sinnoh numbers in pokezukan, Pearl's personal records
+    // in personal_pearl.
+    private val DEX_DIAMOND = DexFiles("/msgdata/msg.narc", 615, 621, 552,
+        "/application/zukanlist/zkn_data/zukan_data.narc", "/poketool/personal/personal.narc",
+        "/poketool/pokezukan.narc", "/poketool/personal/wotbl.narc", "/poketool/personal/evo.narc",
+        "/poketool/pokegra/pokegra.narc", DIAMOND_DEX, DIAMOND_FRONT, backwards = true)
+    private val DEX_PEARL = DexFiles("/msgdata/msg.narc", 616, 621, 552,
+        "/application/zukanlist/zkn_data/zukan_data.narc", "/poketool/personal_pearl/personal.narc",
+        "/poketool/pokezukan.narc", "/poketool/personal/wotbl.narc", "/poketool/personal/evo.narc",
+        "/poketool/pokegra/pokegra.narc", DIAMOND_DEX, DIAMOND_FRONT, backwards = true)
 
     /** Renegade Platinum's: Platinum's files, its own pages and pictures under rom-art. */
     private val DEX_RENEGADE = DexFiles("/msgdata/pl_msg.narc", 706, 711, 610,
@@ -1273,7 +1291,7 @@ object NdsArt {
             val pal = palettes(pics.member(species * 6 + 4)).firstOrNull() ?: continue
             val chars = ncgrData(pics.member(species * 6 + 3))?.takeIf { it.size >= 6400 }
                 ?: ncgrData(pics.member(species * 6 + 2))?.takeIf { it.size >= 6400 } ?: continue
-            val px = unscanPokepic(chars)
+            val px = unscanPokepic(chars, d.backwards)
             val img = RomArt.Image(80, 80)
             for (y in 0 until 80) for (x in 0 until 80) {
                 val v = u8(px, y * 80 + x / 2).let { if (x and 1 == 1) it shr 4 else it and 15 }
@@ -1284,11 +1302,13 @@ object NdsArt {
     }
 
     /** pokepic.c's UnscanPokepic_PtHGSS: the first 3200 u16s XORed in turn with an LCG (x 1103515245 + 24691) seeded by
-     * the first one's own value, its low half each time. */
-    private fun unscanPokepic(data: ByteArray): ByteArray {
+     * the first one's own value, its low half each time. [backwards]: Diamond / Pearl's (pokediamond's sub_02008A74),
+     * seeded by the last u16 and run from it back to the first. */
+    internal fun unscanPokepic(data: ByteArray, backwards: Boolean = false): ByteArray {
         val out = data.copyOf()
-        var seed = u16(data, 0).toLong()
-        for (i in 0 until 3200) {
+        var seed = u16(data, if (backwards) 3199 * 2 else 0).toLong()
+        for (n in 0 until 3200) {
+            val i = if (backwards) 3199 - n else n
             val v = u16(out, i * 2) xor (seed and 0xFFFF).toInt()
             out[i * 2] = v.toByte()
             out[i * 2 + 1] = (v shr 8).toByte()

@@ -1007,14 +1007,21 @@ DsDexArt ds_dex_art(const std::vector<uint8_t>& rom,DsGame game){
     return art;
   }
   const bool unova=ds_unova(game),johto=game==DsGame::Johto;
+  // Diamond / Pearl (ds_set_diamond): pret/pokediamond's file system (filesystem.mk): Pearl's personal records apart,
+  // the dex data in zukan_data, the Sinnoh numbers in pokezukan, msg's 615 / 616 descriptions (Diamond's, Pearl's)
+  // and 621 categories.
+  const bool dp=game==DsGame::Platinum && ds_diamond();
   const int count=unova?649:493;
   try{
     // The same archives and member indices used by Android's NdsArt.kt.
-    const auto personal=file(rom,unova?"/a/0/1/6":johto?"/a/0/0/2":"/poketool/personal/pl_personal.narc");
+    const auto personal=file(rom,unova?"/a/0/1/6":johto?"/a/0/0/2":
+                         dp?(ds_diamond()==2?"/poketool/personal_pearl/personal.narc":"/poketool/personal/personal.narc"):
+                         "/poketool/personal/pl_personal.narc");
     Bytes heights,weights;
     if(!unova){
       try{
-        const auto zukan=file(rom,johto?"/a/0/7/4":"/application/zukanlist/zkn_data/zukan_data_gira.narc");
+        const auto zukan=file(rom,johto?"/a/0/7/4":dp?"/application/zukanlist/zkn_data/zukan_data.narc":
+                              "/application/zukanlist/zkn_data/zukan_data_gira.narc");
         heights=member(zukan,0);weights=member(zukan,1);
       }catch(const std::exception&){}
     }
@@ -1039,16 +1046,17 @@ DsDexArt ds_dex_art(const std::vector<uint8_t>& rom,DsGame game){
     }
     art.details=std::move(details);
     const auto numbers=unova?member(personal,ds_unova_sequel(game)?709:668):
-      member(file(rom,johto?"/a/1/3/8":"/poketool/pl_pokezukan.narc"),0);
+      member(file(rom,johto?"/a/1/3/8":dp?"/poketool/pokezukan.narc":"/poketool/pl_pokezukan.narc"),0);
     read_regional(art,numbers,unova,count);
   }catch(const std::exception&){}
   if(!art.details.empty()){
     try{
-      const auto messages=file(rom,unova?"/a/0/0/2":johto?"/a/0/2/7":"/msgdata/pl_msg.narc");
+      const auto messages=file(rom,unova?"/a/0/0/2":johto?"/a/0/2/7":dp?"/msgdata/msg.narc":"/msgdata/pl_msg.narc");
       const bool soulSilver=johto && rom.size()>0x0e && rom[0x0d]=='P' && rom[0x0e]=='G';
       const bool sequel=ds_unova_sequel(game);
-      const int description=sequel?442:unova?(game==DsGame::White?236:235):johto?(soulSilver?804:803):706;
-      const int category=sequel?464:unova?260:johto?816:711;
+      const int description=sequel?442:unova?(game==DsGame::White?236:235):johto?(soulSilver?804:803):
+                            dp?(ds_diamond()==2?616:615):706;
+      const int category=sequel?464:unova?260:johto?816:dp?621:711;
       auto descriptions=dex_text(member(messages,description),unova,count);
       auto categories=dex_text(member(messages,category),unova,count);
       for(size_t i=1;i<art.details.size();++i){
@@ -1057,7 +1065,7 @@ DsDexArt ds_dex_art(const std::vector<uint8_t>& rom,DsGame game){
       }
     }catch(const std::exception&){}
   }
-  try{art.pictures=file(rom,unova||johto?"/a/0/0/4":"/poketool/pokegra/pl_pokegra.narc");}
+  try{art.pictures=file(rom,unova||johto?"/a/0/0/4":dp?"/poketool/pokegra/pokegra.narc":"/poketool/pokegra/pl_pokegra.narc");}
   catch(const std::exception&){}
   try{art.learnsets=file(rom,unova?"/a/0/1/8":johto?"/a/0/3/3":"/poketool/personal/wotbl.narc");}
   catch(const std::exception&){}
@@ -1217,8 +1225,12 @@ DsDexPage ds_dex_page(const DsDexArt& art,DsGame game,int species){
           if(color)page.sprite[(b[1]+ty+y)*side+b[0]+tx+x]=pal[color];
         }
     }else{
-      uint32_t seed=u16(chars,0);
-      for(int i=0;i<6400;i+=2){
+      // Diamond / Pearl scramble from the other end (pokediamond's sub_02008A74): seeded by the last u16, back to the
+      // first; Platinum and HeartGold from the first on.
+      const bool backwards=game==DsGame::Platinum && ds_diamond();
+      uint32_t seed=u16(chars,backwards?6398:0);
+      for(int n=0;n<3200;++n){
+        const int i=backwards?6398-2*n:2*n;
         const auto v=u16(chars,i)^uint16_t(seed);
         chars[i]=v;chars[i+1]=v>>8;
         seed=seed*1103515245u+24691u;
