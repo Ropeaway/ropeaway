@@ -583,6 +583,9 @@ Every change, one line each (a pull request that changes what the fork adds upda
   player sat left of center and a black strip showed on the right.
 - **`WIDE VIEW` draws the whole map in Essentials v21 fan games**: the map's tiles and viewports are made again at the
   wider size, where the map stopped at the game's own width and the rest of the picture stayed black (Eon Guardians).
+- **`WIDE VIEW` keeps a scene's camera where the scene put it**: when the picture widens or narrows during a scene that
+  has moved the camera away from the player, the same part of the map stays in the middle, where the camera jumped
+  back to the player and a game could stop in its opening scene (Realidea).
 - **`FULL SCREEN` for PC fan games** on the desktop host: with `COMPANION VIEW` on `FULL SCREEN`, a fan game with the
   companion fills the whole screen on the map (`WIDE VIEW` in the screen's shape, so more map, not a stretched
   picture) and goes back between the wings for its menus and battles, which it draws at its own 4:3 shape.
