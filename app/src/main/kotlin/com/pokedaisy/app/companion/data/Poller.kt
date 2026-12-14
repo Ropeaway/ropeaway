@@ -62,6 +62,8 @@ class TelemetrySampler {
     private var dsGen5Hack = false
     /** The DS cart is HeartFelt Gold ([HeartfeltGold]: the US HeartGold's header, hg-engine's data and grown save). */
     private var dsHeartfelt = false
+    /** The DS cart is English Diamond / Pearl's ([GEN4_DIAMOND_US], run as PLATINUM). */
+    private var dsDiamondPearl = false
     /** The DS cart's language letter before its text is read: its header's, but English for Origin HeartGold. */
     private val dsLanguage: Char? get() = if (dsOrigin) 'E' else dsGameCode.getOrNull(3)
     private var gen5Cfg: Gen5Config? = null
@@ -362,6 +364,7 @@ class TelemetrySampler {
             sacredGold = dsSacredGold
             gen5Hack = dsGen5Hack
             heartfeltGold = dsHeartfelt
+            diamondPearl = dsDiamondPearl
             fireRedHack = fireRedHackFor(base)
             // Modern Emerald's tables follow the save's settings (a few bytes a sample).
             emeraldHack = if (base === NATIVE_MODERN_EMERALD) {
@@ -768,6 +771,7 @@ class TelemetrySampler {
         dsRenegade = code == RenegadePlatinum.CODE && RenegadePlatinum.matches { off, len -> MgbaCore.pkReadBytes(0x08000000L + off, len) }
         dsSacredGold = (code == SacredGold.CODE_SACRED_GOLD || code == SacredGold.CODE_STORM_SILVER) &&
             SacredGold.matches { off, len -> MgbaCore.pkReadBytes(0x08000000L + off, len) }
+        dsDiamondPearl = (code == "ADAE" || code == "APAE") && rev == 5
         dsHeartfelt = code == HeartfeltGold.CODE && HeartfeltGold.matches { off, len -> MgbaCore.pkReadBytes(0x08000000L + off, len) }
         dsGen5Hack = Gen5Hack.kindOf { off, len -> MgbaCore.pkReadBytes(0x08000000L + off, len) } != null
         when {
@@ -794,6 +798,8 @@ class TelemetrySampler {
                 "IREO" -> { kind = GameKind.BLACK2; gen5Cfg = GEN5_BLACK2 }
                 "IRDO" -> { kind = GameKind.WHITE2; gen5Cfg = GEN5_WHITE2 }
                 "CPUF" -> { kind = GameKind.PLATINUM; gen4Cfg = GEN4_PLATINUM_FR }
+                "ADAE" -> { kind = GameKind.PLATINUM; gen4Cfg = GEN4_DIAMOND_US }
+                "APAE" -> { kind = GameKind.PLATINUM; gen4Cfg = GEN4_PEARL_US }
                 else -> { kind = GameKind.PLATINUM; gen4Cfg = if (dsRenegade) GEN4_RENEGADE_PLATINUM else GEN4_PLATINUM_US }
             }
             else -> {
@@ -1294,6 +1300,8 @@ class TelemetrySampler {
         val NDS_GAMES: List<Pair<String, Int>> = listOf(
             "CPUE" to 1, "CPUF" to 0, "IPKE" to 0, "IPKD" to 0, "IPKF" to 0, "IPGE" to 0, "IPGD" to 0, "IPGF" to 0,
             "IRBO" to 0, "IRBF" to 0, "IRAO" to 0, "IRAF" to 0, "IREO" to 0, "IRDO" to 0,
+            // English Diamond / Pearl rev 5 (pret/pokediamond's builds; GEN4_DIAMOND_US / GEN4_PEARL_US).
+            "ADAE" to 5, "APAE" to 5,
         ) + NDS_PORTS.map { it.code to it.revision }
 
         private val NDS_GAME_SET by lazy { NDS_GAMES.toSet() }

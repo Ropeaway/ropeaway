@@ -46,7 +46,7 @@ change to any of the places listed under "Where it's decided" updates its rows h
 | Blaze Black 2 / Volt White 2 Redux (DS) ⁴² | 1.4.1 (+ Classic, EVless) | — | — | — | — | — | — | — | — | — | — | — | — | n/a | — | — | — |
 | Moon Black 2 (DS) ⁴⁶ | the build in circulation | — | — | — | — | — | — | — | — | — | — | — | — | n/a | — | — | — |
 | Boundless Black 2 (DS) ⁴³ | 1.0, 1.0.8 | — | — | — | — | — | — | — | — | — | — | — | — | n/a | — | — | — |
-| Diamond / Pearl (DS, desktop host) ⁴⁰ | USA rev 5 | — | — | — | — | — | — | — | — | — | — | — | — | n/a | — | — | — |
+| Diamond / Pearl (DS) ⁴⁰ | USA rev 5 | — | — | — | — | — | — | — | — | — | — | — | — | n/a | — | — | — |
 | Mystery Dungeon: Red Rescue Team (desktop host) | USA, Europe | — | n/a | n/a | n/a | n/a | n/a | — | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a |
 | Mystery Dungeon: Explorers of Sky / Time / Darkness (DS, desktop host) ⁴⁴ | Sky USA; Time / Darkness USA, Europe | — | n/a | n/a | n/a | n/a | n/a | — | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a |
 | Platinum (DS) | USA rev 1 | ✅ ¹⁴ | ✅ ²⁶ | — | — | — | ✅ ¹⁴ | — | ✅ ¹⁴ | ✅ ¹⁴ | ✅ ¹⁴ | ✅ ¹⁴ | — | n/a | — | — | — |
@@ -572,9 +572,10 @@ change to any of the places listed under "Where it's decided" updates its rows h
 39. The desktop host's DS companion reads every language cart above (`linux/ds_ports.h`: the US reader on each cart's
     own SaveData / SaveControl and FieldSystem / GameSystem pointers, from `gamedata/nds/ports.toml` and upstream's
     French / German configs). On Japanese and Korean carts the names the player gave don't show (no font for them).
-40. Diamond / Pearl (USA rev 5): only the desktop host reads them (`companion.cpp`'s ds_set_diamond: PokeDaisy 1.7.0's
+40. Diamond / Pearl (USA rev 5): both apps read them (`companion.cpp`'s ds_set_diamond: PokeDaisy 1.7.0's
     GEN4_DIAMOND_US addresses on Platinum's reader; places from `linux/dsperate/diamond_places.h`). PARTY, BAG and the
-    trainer's facts; none of the in-game features above.
+    trainer's facts; none of the in-game features above. Android: `GEN4_DIAMOND_US` / `GEN4_PEARL_US` in
+    `Gen4Reader.kt`, places from `Gen4TablesDiamond.kt` (both PokeDaisy 1.7.1's), icons from the cart (`NdsArt`).
 41. Sacred Gold / Storm Silver 1.05: the desktop host tells them apart (`companion.cpp`'s ds_sacred_cart) and
     reads their names, types and moves from the cart (`map_art.cpp`'s ds_read_sacred); HeartGold's reader and RAM
     otherwise. The Android app tells them apart too (`SacredGold.kt`, the same layout check) and reads their types,
