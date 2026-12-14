@@ -827,6 +827,7 @@ against the app's recorded cards (`make -C 3ds test-card`), the GUIDE's boss tea
 | Dreams | ✅ | — | ✅ |
 | Saiph | ✅ | — | ✅ (gyms only) |
 | Saiph 2 | ✅ | — | ◐ HERE and WHERE IS, no NEXT BOSS |
+| Heart and Soul Legends M9.17f | ✅ (to No. 1080) | — | ◐ HERE and WHERE IS, no NEXT BOSS |
 | Sors | ✅ (to No. 912) | — | ◐ HERE and WHERE IS, no NEXT BOSS |
 | Team Rocket: Jessie & James | ✅ | — | ✅ (seven gyms and the Elite Four) |
 | Adventure Red Chapter | ✅ (no EVOLVE) | — | ✅ (its five badges) |
