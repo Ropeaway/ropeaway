@@ -617,7 +617,8 @@ namespace {
 //  - the map headers (540 of 24 bytes: the wild set a u8 at 0, 0xFF none; the scripts bank at 6, the events bank at 16)
 //    in the unpacked ARM9, at retail's 0xF6BE0, or else wherever 540 records' scripts and events banks all fit the cart's
 //    archives and over a hundred of their wild sets do;
-//  - /a/0/3/7's sets in HeartGold's 196-byte format; trdata / trpoke (/a/0/5/5, /a/0/5/6) at retail's trainer ids;
+//  - the wild sets in HeartGold's 196-byte format: Sacred Gold's in /a/0/3/7 (gs_enc_data), Storm Silver's in /a/1/3/6
+//    (ss_enc_data), as retail HeartGold and SoulSilver keep them; trdata / trpoke (/a/0/5/5, /a/0/5/6) at retail's trainer ids;
 //  - the item balls (retail's item scripts, scr_seq 141) and the hidden items: retail's table { u16 item, u8 count, u8,
 //    u16, u16 index } (flags 800 + index), where Origin HeartGold's layout puts it or found past the map headers.
 // Each part that fails only costs itself.
@@ -626,7 +627,8 @@ void sacred_guide(DsOrigin& o,const Bytes& rom){
   size_t headers=0;
   try{
     arm9=nds_arm9(rom,u32(rom,0x20),u32(rom,0x2C),u32(rom,0x28));
-    const auto sets=file(rom,"/a/0/3/7"),events=file(rom,"/a/0/3/2"),scripts=file(rom,"/a/0/1/2");
+    const bool stormSilver=rom.size()>0x0F && rom[0x0C]=='I' && rom[0x0D]=='P' && rom[0x0E]=='G';
+    const auto sets=file(rom,stormSilver?"/a/1/3/6":"/a/0/3/7"),events=file(rom,"/a/0/3/2"),scripts=file(rom,"/a/0/1/2");
     const unsigned setCount=u16(sets,24),eventCount=u16(events,24),scriptCount=u16(scripts,24);
     const auto fits=[&](size_t at){
       if(at+540*24>arm9.size())return false;
