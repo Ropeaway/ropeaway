@@ -129,7 +129,12 @@ and the download carries the license texts in its `licenses` folder.
   second player on Android, its engine as its releases ship it for other apps (with mkxp-z's Ruby and the GeneralUser
   GS SoundFont by S. Christian Collins), its `EngineBridge.kt` unchanged, and our host screen after its reference one,
   reading its companion snapshot of Essentials games.
-- **zlib**, **minizip** and the **LZMA SDK**'s 7z reader: games kept in a .zip or .7z.
+- **zlib**, **minizip** and the **LZMA SDK**'s 7z reader: games kept in a .zip or .7z. The LZMA SDK's LZMA2 decoder
+  also unpacks xdelta patches that xdelta3 compressed with LZMA on the desktop, and **XZ for Java** (0BSD) does it on
+  Android.
+- **[xdelta3](https://github.com/jmacd/xdelta)** by Joshua MacDonald (Apache 2.0): PATCH A ROM's DJW decoder
+  (`linux/vcdiff_secondary.c`, `VcdiffSecondary.kt`) is adapted from its `xdelta3-djw.h`, and its LZMA-packed
+  sections are read as `xdelta3-lzma.h` writes them.
 - **stb_image** and **stb_truetype** by Sean Barrett (MIT or public domain): box art, MY LOOK pictures and fonts.
 - **Fonts**: Pixel Operator (Jayvee Enaguas), Atkinson Hyperlegible (Braille Institute), PixelMplus10 (itouhiro),
   Galmuri9 (Lee Minseo) and Silkscreen (Jason Kottke); Fredoka, Outfit and Pixelify Sans (their project authors, SIL

@@ -52,7 +52,16 @@ The app shows every license below in full under Settings > LICENSES.
   from mGBA's own third-party tree: zlib, Copyright (C) 1995-2022 Jean-loup
   Gailly and Mark Adler, zlib License; minizip's unzip (zlib/contrib/minizip),
   Copyright (C) 1998-2010 Gilles Vollant and 2009-2010 Mathias Svensson, zlib
-  License; and the LZMA SDK's 7z reader by Igor Pavlov, public domain.
+  License; and the LZMA SDK's 7z reader by Igor Pavlov, public domain. The
+  LZMA SDK's LZMA2 decoder also unpacks xdelta patches that xdelta3 compressed
+  with LZMA (linux/vcdiff_secondary.c); the Android app does it with XZ for
+  Java (below).
+- xdelta3, Copyright 2016 Joshua MacDonald, Apache License 2.0
+  (third_party/licenses/Apache-2.0.txt) - https://github.com/jmacd/xdelta.
+  PATCH A ROM's DJW decoder (linux/vcdiff_secondary.c and
+  app/src/main/kotlin/com/pokedaisy/app/VcdiffSecondary.kt) is adapted from its
+  xdelta3-djw.h, rewritten in C and Kotlin for Ropeaway; the LZMA unpacking
+  follows its xdelta3-lzma.h and xdelta3-second.h.
 - Optional Linux DS experiment only: DSperate (third_party/dsperate),
   Copyright (C) 2026 DSperate contributors, GNU GPL 3.0 or later. Its built-in
   FreeBIOS is Copyright (c) 2013 Gilead Kutnick, BSD 2-clause

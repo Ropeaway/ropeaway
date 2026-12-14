@@ -2,7 +2,9 @@
  * kind (ADD, RUN, COPY from the base and from the result, overlapping), every address mode kind (SELF, HERE, NEAR,
  * SAME), three windows (from the base with a checksum, from the result, from nothing without one) and xdelta3's
  * application header. The same bytes and result CRC are in the Android app's VcdiffPatchTest, so both apps patch
- * alike. Run with XDELTA3_CHECK=<xdelta3> to also compare against patches xdelta3 itself makes. */
+ * alike. Then xdelta3's own patches of two generated files (scripts/gen_vcdiff_fixtures.py), plain and packed by its
+ * LZMA and DJW secondary compressors, shared with VcdiffPatchTest too. Run with XDELTA3_CHECK=<xdelta3> to also
+ * compare against patches xdelta3 itself makes. */
 #include "rom_patch.h"
 #include <assert.h>
 #include <stdio.h>
@@ -16,7 +18,7 @@ static const uint8_t PATCH[] = {
     0x06, 0x14, 0x00, 0x10, 0x17, 0x00, 0x03, 0x03, 0x01, 0x66, 0xFD, 0x08, 0xAF, 0x45, 0x4E, 0x44, 0x13, 0x14,
     0x04, 0x00, 0x00, 0x0A, 0x06, 0x00, 0x02, 0x03, 0x00, 0x00, 0x21, 0x00, 0x05, 0x02
 };
-/* Secondary compression (LZMA) in the header: refused before anything is read. */
+/* A secondary compressor in the header (byte 5: 2 is LZMA), though no section is packed: RUN 5 zeros, ADD "!". */
 static const uint8_t COMPRESSED[] = {
     0xD6, 0xC3, 0xC4, 0x00, 0x01, 0x02, 0x00, 0x0A, 0x06, 0x00, 0x02, 0x03, 0x00, 0x00, 0x21, 0x00, 0x05, 0x02
 };
@@ -53,7 +55,97 @@ static bool out_write(void *ctx, const uint8_t *buf, size_t len) {
   return true;
 }
 
-/* XDELTA3_CHECK: two random files, xdelta3 -S none in two window sizes, each applied here and compared. */
+/* scripts/gen_vcdiff_fixtures.py's base and target, made the same way: a 32-bit LCG's bits 16 to 23. */
+static void lcg(uint32_t seed, uint8_t *out, size_t n) {
+  for (size_t i = 0; i < n; i++) {
+    seed = seed * 1103515245u + 12345u;
+    out[i] = (uint8_t)(seed >> 16);
+  }
+}
+static void letters(uint32_t seed, uint8_t *out, size_t n) {
+  lcg(seed, out, n);
+  for (size_t i = 0; i < n; i++)
+    out[i] = (uint8_t)"PATCHDSY"[out[i] & 7];
+}
+#define FIX_BASE 40000
+#define FIX_TARGET (5000 + 600 + 10000 + 3000 + 20000 + 1500 + 1900)
+static uint8_t fixBase[FIX_BASE], fixTarget[FIX_TARGET];
+static void fixture_files(void) {
+  lcg(1, fixBase, FIX_BASE);
+  uint8_t *t = fixTarget;
+  memcpy(t, fixBase, 5000), t += 5000;
+  letters(2, t, 600), t += 600;
+  memcpy(t, fixBase + 5000, 10000);
+  for (size_t i = 0; i < 10000; i += 97)
+    t[i] ^= 0x5A;
+  t += 10000;
+  memset(t, 0, 3000), t += 3000;
+  memcpy(t, fixBase + 20000, 20000), t += 20000;
+  letters(3, t, 1500), t += 1500;
+  memcpy(t, fixBase + 100, 1900), t += 1900;
+  assert(t == fixTarget + FIX_TARGET);
+}
+static uint8_t *read_fixture(const char *name, size_t *len) {
+  char path[512];
+  snprintf(path, sizeof path, "%s/%s", VCDIFF_FIXTURES, name);
+  FILE *f = fopen(path, "rb");
+  assert(f);
+  static uint8_t buf[4][16384];
+  static int next;
+  uint8_t *b = buf[next++ % 4];
+  *len = fread(b, 1, sizeof buf[0], f);
+  assert(*len > 0 && *len < sizeof buf[0]);
+  fclose(f);
+  return b;
+}
+
+/* xdelta3's patches of the fixture files, plain and packed by each secondary compressor (DJW twice: djw9 codes a
+ * section with more than one table): byte for byte the target. */
+static void secondary_fixtures(void) {
+  fixture_files();
+  static const char *const names[] = {"none.xdelta", "lzma.xdelta", "djw.xdelta", "djw9.xdelta"};
+  static const uint8_t ids[] = {0, VCDIFF_LZMA, VCDIFF_DJW, VCDIFF_DJW};
+  for (int i = 0; i < 4; i++) {
+    size_t n;
+    uint8_t *bytes = read_fixture(names[i], &n), *out;
+    struct rom_patch p;
+    size_t len;
+    assert(rom_patch_parse(&p, bytes, n) == BPS_OK && p.format == ROM_PATCH_VCDIFF);
+    assert(p.vcdiff.secondary == ids[i] && p.vcdiff.windows == 3 && p.vcdiff.checksums);
+    assert(!strcmp(p.vcdiff.sourceName, "base.bin") && !strcmp(p.vcdiff.targetName, "target.bin"));
+    assert(p.vcdiff.targetSize == FIX_TARGET);
+    // Every kind of section packed somewhere (the LZMA streams run on through all three windows).
+    for (int k = 0; k < 3; k++)
+      assert(!ids[i] || p.vcdiff.unpacked[k] > 0);
+    assert(rom_patch_apply(&p, fixBase, FIX_BASE, &out, &len) == BPS_OK);
+    assert(len == FIX_TARGET && !memcmp(out, fixTarget, len));
+    free(out);
+
+    // Another version of the game: the checksum stops it. Too short a base: refused.
+    fixBase[7000] ^= 1;
+    assert(rom_patch_apply(&p, fixBase, FIX_BASE, &out, &len) == BPS_CHECK_FAILED);
+    fixBase[7000] ^= 1;
+    assert(rom_patch_apply(&p, fixBase, 1000, &out, &len) == BPS_WRONG_SOURCE);
+
+    // Damaged: any byte of the last window changed is caught, by its checksum or by the unpacking.
+    uint8_t *bad = malloc(n);
+    for (size_t at = n - 300; at < n; at += 7) {
+      memcpy(bad, bytes, n);
+      bad[at] ^= 0x24;
+      if (rom_patch_parse(&p, bad, n) != BPS_OK)
+        continue;
+      enum bps_result r = rom_patch_apply(&p, fixBase, FIX_BASE, &out, &len);
+      assert(r == BPS_DAMAGED || r == BPS_CHECK_FAILED || r == BPS_WRONG_SOURCE);
+    }
+    // Cut off: refused, or (cut between two windows) fewer windows.
+    for (size_t cut = 5; cut < n; cut += 3)
+      assert(rom_patch_parse(&p, bytes, cut) != BPS_OK || p.vcdiff.windows < 3);
+    free(bad);
+  }
+}
+
+/* XDELTA3_CHECK: two random files, xdelta3 with each secondary compressor and in two window sizes, each applied here
+ * and compared. */
 static void xdelta3_check(const char *xdelta3) {
   srand(7);
   static uint8_t a[3 << 20], b[(3 << 20) + 70000];
@@ -69,8 +161,9 @@ static void xdelta3_check(const char *xdelta3) {
   f = fopen("vcdiff-b.bin", "wb");
   fwrite(b, 1, sizeof b, f);
   fclose(f);
-  static const char *const opts[] = {"-S none", "-S none -B 524288 -W 65536", "-S none -n"};
-  for (int o = 0; o < 3; o++) {
+  static const char *const opts[] = {"-S none", "-S none -B 524288 -W 65536", "-S none -n", "-S lzma",
+                                     "-S lzma -9 -B 524288 -W 65536", "-S djw", "-S djw -B 524288 -W 65536"};
+  for (size_t o = 0; o < sizeof opts / sizeof *opts; o++) {
     char cmd[512];
     snprintf(cmd, sizeof cmd, "%s -e -f %s -s vcdiff-a.bin vcdiff-b.bin vcdiff-p.xdelta", xdelta3, opts[o]);
     assert(system(cmd) == 0);
@@ -142,7 +235,20 @@ int main(void) {
   for (size_t n = 5; n < sizeof PATCH; n++)
     assert(rom_patch_parse(&p, PATCH, n) != BPS_OK || p.vcdiff.windows < 3);
 
-  assert(rom_patch_parse(&p, COMPRESSED, sizeof COMPRESSED) == BPS_COMPRESSED);
+  // A secondary compressor named, nothing packed: read as usual. FGK (16) is refused. A packed section with no
+  // compressor named is damaged.
+  assert(rom_patch_parse(&p, COMPRESSED, sizeof COMPRESSED) == BPS_OK && p.vcdiff.secondary == VCDIFF_LZMA);
+  assert(rom_patch_apply(&p, source, sizeof source, &out, &len) == BPS_OK);
+  assert(len == 6 && !memcmp(out, "\0\0\0\0\0!", 6));
+  free(out);
+  uint8_t fgk[sizeof COMPRESSED];
+  memcpy(fgk, COMPRESSED, sizeof fgk);
+  fgk[5] = 16;
+  assert(rom_patch_parse(&p, fgk, sizeof fgk) == BPS_COMPRESSED);
+  static const uint8_t unnamed[] = {0xD6, 0xC3, 0xC4, 0x00, 0x00, 0x00, 0x0A, 0x06, 0x01, 0x02,
+                                    0x03, 0x00, 0x00, 0x21, 0x00, 0x05, 0x02};
+  assert(rom_patch_parse(&p, unnamed, sizeof unnamed) == BPS_DAMAGED);
+  secondary_fixtures();
   assert(!strcmp(rom_patch_reason(BPS_COMPRESSED), "This patch is compressed in a way Ropeaway can't read yet"));
 
   const char *x = getenv("XDELTA3_CHECK");

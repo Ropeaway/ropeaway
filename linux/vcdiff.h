@@ -1,11 +1,13 @@
 /* VCDIFF (RFC 3284) patches, as xdelta3 writes them (.xdelta / .vcdiff): its per-window Adler-32 checksum
  * (VCD_ADLER32) and its application header with the file names. Decoded window by window: the base is read one
  * source segment at a time and the result written out as each window is done, so a 256 MB DS game patches without
- * holding both in memory. Secondary compression (DJW, LZMA, FGK) and custom code tables are refused at parse time.
+ * holding both in memory. Sections packed by xdelta3's secondary compressors, LZMA (its default) and DJW, are unpacked
+ * as each window is decoded (vcdiff_secondary.h); FGK and custom code tables are refused at parse time.
  * GPL-3.0, see ../NOTICE. */
 #ifndef POCKET_VCDIFF_H
 #define POCKET_VCDIFF_H
 #include "bps.h"
+#include "vcdiff_secondary.h"
 
 /* The most a patched game can be: a 4 Gbit DS cart, twice over. */
 #define VCDIFF_MAX_TARGET (1024ull << 20)
@@ -19,6 +21,8 @@ struct vcdiff {
   uint64_t sourceReach; // the furthest byte of the base any window reads (a base shorter than this can't be it)
   uint32_t windows;
   bool checksums; // every window carries an Adler-32 of its result
+  uint8_t secondary;    // the secondary compressor that packs some sections: 0, VCDIFF_DJW or VCDIFF_LZMA
+  uint64_t unpacked[3]; // what it unpacks in all, for each kind of section (data, instructions, addresses)
 };
 
 /* Where vcdiff_apply reads and writes. READ_SOURCE reads the base, READ_TARGET what has been written so far (a
@@ -35,10 +39,11 @@ struct vcdiff_io {
 /* 0xD6 0xC3 0xC4 at the start. */
 bool vcdiff_looks_like(const uint8_t *head, size_t len);
 /* BYTES read as a patch: the header and every window's lengths checked (a cut-off download fails here).
- * BPS_COMPRESSED for secondary compression or a custom code table. */
+ * BPS_COMPRESSED for FGK secondary compression or a custom code table. */
 enum bps_result vcdiff_parse(struct vcdiff *v, const uint8_t *bytes, size_t size);
-/* Every window decoded in turn. BPS_CHECK_FAILED when a window's checksum doesn't match (most likely another version
- * of the game), BPS_WRONG_SOURCE when the base is too short, BPS_CANCELLED when PROGRESS said stop. */
+/* Every window decoded in turn, its packed sections unpacked first. BPS_CHECK_FAILED when a window's checksum doesn't
+ * match (most likely another version of the game), BPS_WRONG_SOURCE when the base is too short, BPS_CANCELLED when
+ * PROGRESS said stop. */
 enum bps_result vcdiff_apply(const struct vcdiff *v, const struct vcdiff_io *io);
 /* The same into a new buffer (*OUT, freed by the caller), for a base already in memory. */
 enum bps_result vcdiff_apply_mem(const struct vcdiff *v, const uint8_t *source, size_t sourceLen, uint8_t **out,

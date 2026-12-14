@@ -1058,7 +1058,10 @@ Every change, one line each (a pull request that changes what the fork adds upda
   for DS hacks. It names no game, so `PICK ITS GAME` lists the games it fits and the details show the file names the
   patch keeps (MADE FROM, MAKES). It streams: the base is read and the result written a window at a time, with a
   progress bar and a cancel that leaves nothing behind, so a big DS game patches on a phone. A wrong version is caught
-  by the checksums. Patches with secondary compression are refused with a plain reason.
+  by the checksums.
+- **Compressed xdelta patches** in PATCH A ROM, on both apps: a patch xdelta3 packed a second time, with LZMA (its
+  default, which many `.xdelta` hacks have) or DJW, is unpacked a window at a time as it streams, its LZMA streams running on
+  from window to window. Only FGK and custom code tables are still refused, with a plain reason.
 - **Patched games arrive ready** on both apps: PATCH A ROM's details start with NAME (`Pokemon - <Title>`, the
   title from GAME INFO when the patch's name, BPS metadata or xdelta target file matches an entry, else the cleaned
   patch name; editable, a clash gets " 2") and VERSION; the new game's box art is looked for at once; and
