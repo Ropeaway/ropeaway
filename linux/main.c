@@ -13,6 +13,8 @@
 #include "game_info.h"
 #include "game_support.h"
 #include "game_name.h"
+#include "patch_naming.h"
+#include "pd_sha1.h"
 #include "pd_menu.h"
 #include "pd_layout_pick.h"
 #include "battle_cards.h"
@@ -10428,6 +10430,18 @@ static bool same_file(const char *a, const char *b) {
     fclose(fb);
   return same;
 }
+static bool text_entry(const char *title, char *buf, size_t size);
+/* The game PATCH A ROM made last, for the game list to look for its box art first ("" none). */
+static char patchedArtFor[POCKET_FOLDER_MAX + 320];
+/* A free path for STEM.EXT in DIR: NAME as it is, else "STEM 2.EXT" and on. */
+static void patch_free_path(char *path, size_t size, const char *dir, const char *stem, const char *ext, int k) {
+  char file[340];
+  if (k < 2)
+    snprintf(file, sizeof file, "%.300s.%s", stem, ext);
+  else
+    snprintf(file, sizeof file, "%.300s %d.%s", stem, k, ext);
+  rom_dir_join(path, size, dir, file);
+}
 static bool patch_rom_stream(const struct rom_patch *p, const char *base, const char *dir, const char *name,
                              const char *ext, char *made, size_t madeSize) {
   char tmp[POCKET_FOLDER_MAX + 320], part[360];
@@ -10449,7 +10463,7 @@ static bool patch_rom_stream(const struct rom_patch *p, const char *base, const 
     notice(r == BPS_BAD_RESULT ? "Couldn't save the patched game there" : rom_patch_reason(r));
     return false;
   }
-  // A free name (" (2)" and on); the same game made before is kept as it is.
+  // A free name (" 2" and on); the same game made before is kept as it is.
   char path[POCKET_FOLDER_MAX + 320], stem[300];
   snprintf(stem, sizeof stem, "%s", name);
   char *sd = strrchr(stem, '.');
@@ -10465,9 +10479,7 @@ static bool patch_rom_stream(const struct rom_patch *p, const char *base, const 
       notice(msg);
       return true;
     }
-    char numbered[340];
-    snprintf(numbered, sizeof numbered, "%s (%d).%s", stem, k, ext);
-    rom_dir_join(path, sizeof path, dir, numbered);
+    patch_free_path(path, sizeof path, dir, stem, ext, k);
   }
   if (!pocket_replace(tmp, path)) {
     pocket_remove(tmp);
@@ -10487,6 +10499,15 @@ static bool patch_rom_stream(const struct rom_patch *p, const char *base, const 
  * at a time, with progress and B to cancel), so a DS game needn't fit in memory twice. The base game is never touched;
  * nothing is left behind on a failure. True with the new game's path in MADE. */
 #define PATCH_PICK_MAX 200
+/* The patched game MADE noted in DATA/patched.ini (where it came from, for NEW VERSION), and looked for box art for
+ * first when the list comes back. */
+static void patch_rom_remember(struct patched_entry *rec, const char *made) {
+  char ini[1100];
+  snprintf(rec->file, sizeof rec->file, "%.250s", file_leaf(made));
+  snprintf(ini, sizeof ini, "%s/patched.ini", root);
+  patched_put(ini, rec);
+  snprintf(patchedArtFor, sizeof patchedArtFor, "%s", made);
+}
 static bool patch_rom(const char *patch, char *made, size_t madeSize) {
   size_t plen = 0;
   uint8_t *pb = read_all(patch, BPS_MAX_BYTES, &plen);
@@ -10623,11 +10644,32 @@ static bool patch_rom(const char *patch, char *made, size_t madeSize) {
   const char *ext = EXT[plat], *dot = strrchr(file_leaf(base), '.');
   if ((plat == BPS_GB || plat == BPS_GBC) && dot && (!strcasecmp(dot, ".gb") || !strcasecmp(dot, ".gbc")))
     ext = dot + 1; // Yellow is a .gb that's also a Color cart
-  char dir[POCKET_FOLDER_MAX], name[300];
+  char dir[POCKET_FOLDER_MAX], name[300], title[260];
   patch_output_dir(dir, sizeof dir, plat, base);
-  bps_output_name(name, sizeof name, file_leaf(patch), ext);
-  char rows[8][POCKET_FOLDER_MAX + 40];
+  // NAME: "Pokemon - <Title>", GAME INFO's title when the patch's name, its metadata or the file it makes is a game
+  // it knows; the player can change it. VERSION: what the patch's name (or those) says, kept in DATA/patched.ini.
+  const char *meta = p.format == ROM_PATCH_BPS ? (const char *)p.bps.bytes + p.bps.metaAt : NULL;
+  size_t metaLen = p.format == ROM_PATCH_BPS ? p.bps.metaLen : 0;
+  const char *makes = stream && *p.vcdiff.targetName ? p.vcdiff.targetName : NULL;
+  patch_name_suggest(file_leaf(patch), meta, metaLen, makes, title, sizeof title);
+  char version[32] = "";
+  {
+    struct patch_version pv;
+    char metaText[200] = "";
+    if (meta && metaLen && metaLen < sizeof metaText)
+      memcpy(metaText, meta, metaLen), metaText[metaLen] = 0;
+    if (!patch_version_find(file_leaf(patch), &pv, version, sizeof version) &&
+        !patch_version_find(metaText, &pv, version, sizeof version) && makes)
+      patch_version_find(makes, &pv, version, sizeof version);
+  }
+  for (;;) {
+  snprintf(name, sizeof name, "%.250s.%s", title, ext);
+  char rows[9][POCKET_FOLDER_MAX + 40];
   int nr = 0;
+  int nameRow = nr;
+  snprintf(rows[nr++], sizeof rows[0], "NAME\t" PD_MENU_MUTED "%s", title);
+  if (*version)
+    snprintf(rows[nr++], sizeof rows[0], "VERSION\t" PD_MENU_MUTED "%s", version);
   snprintf(rows[nr++], sizeof rows[0], "PATCH\t" PD_MENU_MUTED "%s (%s)", file_leaf(patch), rom_patch_format_name(&p));
   if (stream && *p.vcdiff.sourceName) // xdelta3 keeps the names of the files it was made from
     snprintf(rows[nr++], sizeof rows[0], "MADE FROM\t" PD_MENU_MUTED "%.200s", p.vcdiff.sourceName);
@@ -10646,20 +10688,60 @@ static bool patch_rom(const char *patch, char *made, size_t madeSize) {
   int applyRow = nr;
   snprintf(rows[nr++], sizeof rows[0], "APPLY PATCH");
   snprintf(rows[nr++], sizeof rows[0], "CANCEL");
-  const char *items[8];
+  const char *items[9];
   for (int i = 0; i < nr; i++)
     items[i] = rows[i];
   char hint[400];
   snprintf(hint, sizeof hint, "Makes %s. Your game stays as it is.", name);
-  if (menu_pick_hint("PATCH A ROM", hint, items, nr, applyRow) != applyRow) {
+  int c = menu_pick_hint("PATCH A ROM", hint, items, nr, applyRow);
+  if (c == nameRow) { // NAME: typed, then made safe as a file name
+    char typed[260];
+    snprintf(typed, sizeof typed, "%s", title);
+    if (text_entry("NAME", typed, sizeof typed)) {
+      char clean[260];
+      if (patch_name_clean(typed, clean, sizeof clean))
+        snprintf(title, sizeof title, "%s", clean);
+      else
+        notice("A name needs a letter or two");
+    }
+    continue;
+  }
+  if (c != applyRow) {
     free(src);
     free(pb);
     return false;
+  }
+  break;
+  }
+  // DATA/patched.ini's line for it, filled in once the game is written.
+  struct patched_entry rec = {0};
+  snprintf(rec.patch, sizeof rec.patch, "%.250s", file_leaf(patch));
+  snprintf(rec.version, sizeof rec.version, "%s", version);
+  {
+    struct pd_sha1 h;
+    pd_sha1_init(&h);
+    pd_sha1_update(&h, pb, plen);
+    pd_sha1_hex(&h, rec.patchSha1);
+    pd_sha1_init(&h);
+    FILE *bf = fopen(base, "rb");
+    uint8_t chunk[1 << 16];
+    size_t got;
+    while (bf && (got = fread(chunk, 1, sizeof chunk, bf)) > 0)
+      pd_sha1_update(&h, chunk, got);
+    if (bf)
+      fclose(bf);
+    pd_sha1_hex(&h, rec.baseSha1);
+    time_t now = time(NULL);
+    struct tm *tm = localtime(&now);
+    if (tm)
+      strftime(rec.date, sizeof rec.date, "%Y-%m-%d", tm);
   }
   if (stream) {
     free(src);
     bool done = patch_rom_stream(&p, base, dir, name, ext, made, madeSize);
     free(pb);
+    if (done)
+      patch_rom_remember(&rec, made);
     return done;
   }
   uint8_t *out = NULL;
@@ -10671,7 +10753,7 @@ static bool patch_rom(const char *patch, char *made, size_t madeSize) {
     notice(rom_patch_reason(r));
     return false;
   }
-  // A free name (" (2)" and on); the same game made before is kept as it is.
+  // A free name (" 2" and on); the same game made before is kept as it is.
   char path[POCKET_FOLDER_MAX + 320], stem[300];
   snprintf(stem, sizeof stem, "%s", name);
   char *sd = strrchr(stem, '.');
@@ -10686,14 +10768,13 @@ static bool patch_rom(const char *patch, char *made, size_t madeSize) {
     if (same) {
       free(out);
       snprintf(made, madeSize, "%s", path);
+      patch_rom_remember(&rec, made);
       char msg[128];
       snprintf(msg, sizeof msg, "%.100s is there already", file_leaf(path));
       notice(msg);
       return true;
     }
-    char numbered[340];
-    snprintf(numbered, sizeof numbered, "%s (%d).%s", stem, k, ext);
-    rom_dir_join(path, sizeof path, dir, numbered);
+    patch_free_path(path, sizeof path, dir, stem, ext, k);
   }
   char tmp[sizeof path + 8];
   {
@@ -10713,6 +10794,7 @@ static bool patch_rom(const char *patch, char *made, size_t madeSize) {
     return false;
   }
   snprintf(made, madeSize, "%s", path);
+  patch_rom_remember(&rec, made);
   char msg[128];
   snprintf(msg, sizeof msg, "Saved %.110s", file_leaf(path));
   notice(msg);
@@ -13909,8 +13991,17 @@ static void library_show(struct library *l) {
   l->grid.layout = library_view_layout(st.libraryView); // LIBRARY VIEW wins over the theme's own layout
   l->grid.barGlyphs = LIBRARY_GLYPHS;
   // Never from a headless check unless asked (POCKET_BOXART): those don't go online.
-  if (st.boxartAuto && (!menuFrames || getenv("POCKET_BOXART")))
+  if (st.boxartAuto && (!menuFrames || getenv("POCKET_BOXART"))) {
+    // A game PATCH A ROM just made, with no picture yet: looked for first (a GBA one gets a cover made from its ROM
+    // when nobody has art, as for any hack).
+    for (int i = 0; patchedArtFor[0] && i < count; i++) {
+      char have[POCKET_FOLDER_MAX];
+      if (same_path(l->games.paths[i], patchedArtFor) && !boxart_art_file(l->art[i].stem, boxart_style(), have, sizeof have))
+        boxart_find(&l->art[i]);
+    }
     boxart_queue(l->art, count);
+  }
+  patchedArtFor[0] = 0;
 }
 /* ---- SETUP DOCTOR (setup_doctor.h): SETTINGS > APP's check of everything a new setup trips on ---- */
 enum {
@@ -18647,6 +18738,17 @@ static void home_build(struct home_state *h, struct library *l) {
   if (!h->games)
     return;
   m->games = h->games, m->gameCount = l->count;
+  struct patched_list patched;
+  static char (*notes)[40]; // NEW VERSION tags' words, one a game (the tags point here)
+  free(notes);
+  notes = calloc((size_t)l->count + 1, sizeof *notes);
+  if (!notes)
+    return;
+  {
+    char ini[1100];
+    snprintf(ini, sizeof ini, "%s/patched.ini", root);
+    patched_load(&patched, ini);
+  }
   for (int i = 0; i < l->count; i++) {
     struct home_game *g = &h->games[i];
     int sys = l->art[i].system >= 0 && l->art[i].system < BOXART_SYSTEMS ? l->art[i].system : 0;
@@ -18659,24 +18761,34 @@ static void home_build(struct home_state *h, struct library *l) {
     int t = 0;
     g->tags[t] = l->items[i].hack ? "Romhack" : sys == BOXART_PC ? "Fan game" : "Original";
     g->tagKinds[t++] = l->items[i].hack || sys == BOXART_PC ? HOME_TAG_PURPLE : HOME_TAG_TAN;
+    // NEW VERSION: a game PATCH A ROM made (DATA/patched.ini) that GAME INFO knows a newer version of.
+    const struct patched_entry *pe = patched_find(&patched, file_leaf(l->games.paths[i]));
+    char newer[32];
+    if (pe && patch_newer_version(l->games.names[i], pe->version, newer, sizeof newer)) {
+      snprintf(notes[i], sizeof notes[i], "NEW VERSION %s", newer);
+      g->tags[t] = notes[i], g->tagKinds[t++] = HOME_TAG_RED;
+    }
     // GAME INFO (gamedata/info): how hard, which creatures, and its first own tag.
     const struct game_info *gi = game_info_find(l->games.names[i]);
-    if (gi && strcmp(gi->difficulty, "Vanilla"))
+    if (gi && strcmp(gi->difficulty, "Vanilla") && t < HOME_TAGS)
       g->tags[t] = strcmp(gi->difficulty, "Hardcore") ? "Hard" : "Hardcore", g->tagKinds[t++] = HOME_TAG_RED;
-    if (gi)
+    if (gi && t < HOME_TAGS)
       g->tags[t] = gi->creatures, g->tagKinds[t++] = HOME_TAG_PLAIN;
     int sup = l->items[i].support;
-    if (sup == GAME_SUPPORT_FULL)
+    if (t >= HOME_TAGS)
+      ;
+    else if (sup == GAME_SUPPORT_FULL)
       g->tags[t] = "Full companion", g->tagKinds[t++] = HOME_TAG_GREEN;
     else if (sup == GAME_SUPPORT_PARTLY)
       g->tags[t] = "Some companion", g->tagKinds[t++] = HOME_TAG_GREEN;
     else if (sup == GAME_SUPPORT_PLAY)
       g->tags[t] = "Play only", g->tagKinds[t++] = HOME_TAG_PLAIN;
-    if (l->favorite && l->favorite[i])
+    if (l->favorite && l->favorite[i] && t < HOME_TAGS)
       g->tags[t] = "Favorite", g->tagKinds[t++] = HOME_TAG_RED;
     if (gi && gi->tags[0] && t < HOME_TAGS)
       g->tags[t] = gi->tags[0], g->tagKinds[t++] = HOME_TAG_PLAIN;
   }
+  patched_free(&patched);
   // KEEP PLAYING: every game played, the last first.
   struct library_stamps played;
   library_stamps_load(&played, root, "played.txt");
