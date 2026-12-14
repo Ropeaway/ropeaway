@@ -1,5 +1,6 @@
 /* HOME's SORT AND GROUP (library_arrange.h). The Android app's LibraryArrangeTest checks the same cases. */
 #include "library_arrange.h"
+#include "pocket_os.h"
 #include <assert.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -121,8 +122,9 @@ int main(void) {
   assert(b.sort == 0 && b.group == ARRANGE_GROUP_PLATFORM);
 
   // Per view, in a file.
-  char dir[] = "/tmp/arrange-testXXXXXX";
-  if (!mkdtemp(dir))
+  char dir[400];
+  snprintf(dir, sizeof dir, "%s/arrange-testXXXXXX", pocket_temp_root());
+  if (!pocket_mkdtemp(dir))
     return 1;
   struct arrange g;
   arrange_default(&g, ARRANGE_VIEW_GRID);
