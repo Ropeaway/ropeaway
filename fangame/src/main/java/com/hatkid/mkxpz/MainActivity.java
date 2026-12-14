@@ -282,6 +282,17 @@ public class MainActivity extends SDLActivity
             if (saveScript != null)
                 preload.put(saveScript.getAbsolutePath());
             Log.i(TAG, "Saves go in " + saves);
+            // Ropeaway: the companion (the desktop's pc_companion.rb), last, as on Windows (CompanionFiles).
+            File companion = CompanionFiles.wanted(rgss, mIsOneShot)
+                ? extractAsset("companion/pc_companion.rb", "pc_companion.rb") : null;
+            if (companion != null) {
+                File dir = CompanionFiles.dir(this, id);
+                CompanionFiles.prepare(dir, CompanionFiles.lean(mGameTitle, new File(path).getName()));
+                preload.put(companion.getAbsolutePath());
+                Log.i(TAG, "Companion writes in " + dir);
+            } else {
+                CompanionFiles.off();
+            }
             if (preload.length() > 0)
                 conf.put("preloadScript", preload);
 
