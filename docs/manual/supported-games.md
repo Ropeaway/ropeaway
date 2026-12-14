@@ -135,7 +135,7 @@ until each one has been tried on a real cart.
 | Pokémon Tourmaline | the build in circulation (party, bag, dex, guide, battle with one-press picks, place names, PC boxes) |
 | Pokémon Mu Magma | the build in circulation (party, bag, dex, guide, battle with one-press picks, place names, PC boxes) |
 | Pokémon Ruby Destiny | the build in circulation (party, bag, dex, battle, place names, guide without the next boss) |
-| Pokémon Light Platinum | the build in circulation (party, bag, battle, its own names, guide) |
+| Pokémon Light Platinum | the build in circulation (party, bag, battle, its own names, dex, guide) |
 | Pokémon Dreams | 1.5.3 (party, bag, dex, guide, battle, place names) |
 | Pokémon Crown | Beta 1 v9 (party, bag, dex, guide, battle, place names) |
 | Pokémon Investigations: Turnabout at Sea | the build in circulation (party, bag, battle, place names, Pokédex, guide) |
