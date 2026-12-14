@@ -11,4 +11,6 @@ object BuildConfig {
     /** On in the preview: the CO-OP group and the invite pages are what the co-op shots show. */
     @JvmField var FEATURE_COOP = true
     const val COOP_RELAY_URL = ""
+    /** Off as in a default build (the preview has no Azahar); the 3DS library shots turn it on (`n3dsLibrary`). */
+    @JvmField var FEATURE_N3DS = false
 }

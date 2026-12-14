@@ -922,6 +922,18 @@ fun platformLibrary(view: com.pokedaisy.app.LibraryView = com.pokedaisy.app.Libr
     prefs.libraryView = view.id
 }
 
+/** [platformLibrary] in a build with 3DS games: an X cart beside the others (newly added, so NEW), [view] open. */
+fun n3dsLibrary(view: com.pokedaisy.app.LibraryView = com.pokedaisy.app.LibraryView.N3DS) {
+    platformLibrary(view)
+    com.pokedaisy.app.BuildConfig.FEATURE_N3DS = true
+    val ctx = android.content.Context()
+    val f = File(File(ctx.filesDir, "roms"), "Pokemon X (USA).3ds").apply { writeText("x"); setLastModified(1_700_000_000_000L) }
+    val titles = File(ctx.filesDir, "rom-titles.tsv")
+    titles.appendText("${f.absolutePath}\t${f.length()}\t${f.lastModified()}\tPokémon X\tN3DS\tN3DS\n")
+    com.pokedaisy.app.GameTitles.reload()
+    com.pokedaisy.app.companion.NewFeatures.init(Prefs(ctx))
+}
+
 fun pcBoxes(icons: Boolean = false): () -> (@Composable () -> Unit) = {
     val state = pcBoxesDemo()
     val content: @Composable () -> Unit = {
@@ -993,6 +1005,8 @@ var lastActivity: androidx.activity.ComponentActivity? = null
 
 fun activity(expandIntro: Boolean = false, start: Boolean = false, battleStyleIntro: Boolean = false, make: () -> androidx.activity.ComponentActivity): () -> (@Composable () -> Unit) = {
     com.pokedaisy.app.LibraryActivity.splashEnabled = false
+    // A default build's library (n3dsLibrary turns 3DS games on for its shots).
+    com.pokedaisy.app.BuildConfig.FEATURE_N3DS = false
     val ctx = android.content.Context()
     val roms = File(ctx.filesDir, "roms").apply { mkdirs() }
     // Dump-style file names, as players have them; firered-hack stays unrecognised (a hack it doesn't know).
@@ -2308,6 +2322,10 @@ fun main(args: Array<String>) {
         Shot("library-views-gba", tw, th, td, activity { platformLibrary(com.pokedaisy.app.LibraryView.GBA); LibraryActivity() }),
         Shot("library-views-ds", tw, th, td, activity { platformLibrary(com.pokedaisy.app.LibraryView.DS); LibraryActivity() }),
         Shot("library-views-hacks", tw, th, td, activity { platformLibrary(com.pokedaisy.app.LibraryView.HACKS); LibraryActivity() }),
+        // 3DS games (a build with -Ppokedaisy.n3ds=true): the 3DS view and the card's colours, at both desktop-class sizes.
+        Shot("library-views-3ds", 1920, 1080, td, activity { n3dsLibrary(); LibraryActivity() }),
+        Shot("library-views-3ds-1200", 1920, 1200, td, activity { n3dsLibrary(); LibraryActivity() }),
+        Shot("library-views-3ds-all", 1920, 1080, td, activity { n3dsLibrary(com.pokedaisy.app.LibraryView.ALL); LibraryActivity() }),
         // GAMES / TOOLS / SETTINGS: a rail down the left of a wide screen, a bar along the bottom of an upright one. Each with
         // the games, then TOOLS open.
         // A big game being got ready to start: the library dimmed under the rocking ball.

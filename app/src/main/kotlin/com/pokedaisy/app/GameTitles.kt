@@ -290,6 +290,7 @@ object GameTitles {
 
     /** [rom]'s console from its header: [categoryOf] without the hack check. */
     internal fun platformOf(rom: File, sha1: () -> String?): RomCategory = when {
+        com.pokedaisy.app.n3ds.N3dsCart.isCartName(rom) -> RomCategory.N3DS
         RomIdentity.isNds(rom) -> RomCategory.NDS
         RomIdentity.isGameBoy(rom) -> gameBoyPlatform(rom, sha1)
         else -> RomCategory.GBA
@@ -351,6 +352,13 @@ object GameTitles {
         for (rom in roms) {
             val known = snapshot[rom.absolutePath]?.takeIf { it.matches(rom) && it.category != null }
             if (!rom.isFile || known?.platform != null) continue
+            // A 3DS cart: named from its header's title id, never hashed (gigabytes).
+            if (com.pokedaisy.app.n3ds.N3dsCart.isCartName(rom)) {
+                val title = com.pokedaisy.app.n3ds.N3dsCart.header(rom)?.let { com.pokedaisy.app.n3ds.N3dsCart.title(it.titleId) }
+                synchronized(this) { cache(context)[rom.absolutePath] = Entry(rom.length(), rom.lastModified(), title, RomCategory.N3DS) }
+                changed = true
+                continue
+            }
             // Named before platforms were kept: only the header to read, no hash.
             val entry = if (known != null) {
                 Entry(known.size, known.modified, known.title, known.category, platformOf(rom) { RomIdentity.sha1(rom) })
@@ -468,4 +476,4 @@ object GameTitles {
 }
 
 /** What kind of game a ROM is, for the library's tag when it has no cover art: its platform, or a hack. */
-enum class RomCategory(val label: String) { GB("GB"), GBC("GBC"), GBA("GBA"), NDS("NDS"), HACK("HACK") }
+enum class RomCategory(val label: String) { GB("GB"), GBC("GBC"), GBA("GBA"), NDS("NDS"), N3DS("3DS"), HACK("HACK") }

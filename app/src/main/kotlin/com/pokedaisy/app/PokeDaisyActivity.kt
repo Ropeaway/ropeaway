@@ -5682,8 +5682,8 @@ class PokeDaisyActivity : Activity() {
         intent?.takeIf { it.action == Intent.ACTION_VIEW }?.data?.let { uri ->
             copyIncoming(uri)?.let { return it }
         }
-        // 3. Last played.
-        Prefs(this).lastRomPath?.let { p -> File(p).takeIf { it.isFile }?.let { return it } }
+        // 3. Last played (not a 3DS game: those play in N3dsActivity).
+        Prefs(this).lastRomPath?.let { p -> File(p).takeIf { it.isFile && !com.pokedaisy.app.n3ds.N3dsCart.isCartName(it) }?.let { return it } }
         // 4. First ROM in the folder.
         val romsDir = File(getExternalFilesDir(null), "roms").apply { mkdirs() }
         return romsDir.listFiles { f ->

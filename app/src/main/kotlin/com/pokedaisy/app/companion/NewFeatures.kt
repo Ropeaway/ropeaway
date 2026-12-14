@@ -234,6 +234,8 @@ object NewFeatures {
 
     /** A 3DS cart's menu > PLAYER: NATIVE 3DS: X built into native code, played on Zakuro's console (native3ds/). */
     const val NATIVE3DS_ANDROID = "native3ds_android"
+    /** 3DS games on Azahar (n3ds/N3dsActivity): the tag sits on a 3DS game's card in the library. */
+    const val N3DS_GAMES = "n3ds_games"
 
     val ALL = listOf(
         HUD, BATTLE_BUTTONS, GAME_HOTKEYS, COMPANION_WINDOW, HUD_PC, QUICK_MENU, HUD_REPEL, SINGLE_SCREEN, MORE_TAB, TOUCH_CONTROLS,
@@ -265,6 +267,7 @@ object NewFeatures {
         QUICK_WHEEL,
         FANGAME_COMPANION,
         NATIVE3DS_ANDROID,
+        N3DS_GAMES,
     )
 
     private const val DAYS = 7

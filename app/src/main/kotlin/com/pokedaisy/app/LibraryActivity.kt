@@ -693,7 +693,7 @@ class LibraryActivity : ComponentActivity() {
         LaunchedEffect(heroRom?.absolutePath, revision) {
             ropeSlots = null
             ropeSlotsFor = heroRom?.absolutePath
-            heroRom?.let { loadRopeSlots(it) }
+            heroRom?.takeIf { !com.pokedaisy.app.n3ds.N3dsCart.isCartName(it) }?.let { loadRopeSlots(it) }
         }
         // PATCH A ROM's record: a patched game whose hack GAME INFO knows a newer release of says NEW VERSION.
         val patched = androidx.compose.runtime.remember(revision) { PatchNaming.load(RomPatchFlow.patchedIni(this)) }
@@ -715,6 +715,8 @@ class LibraryActivity : ComponentActivity() {
                             com.pokedaisy.app.companion.ui.look.HomeTag(tr("NEW VERSION {0}", it), com.pokedaisy.app.companion.ui.look.HomeTagKind.RED)
                         },
                     ) + ropeTags(facts.category, info) +
+                        listOfNotNull(com.pokedaisy.app.companion.ui.look.HomeTag("New", com.pokedaisy.app.companion.ui.look.HomeTagKind.GREEN)
+                            .takeIf { platform == RomCategory.N3DS && com.pokedaisy.app.companion.NewFeatures.isNew(com.pokedaisy.app.companion.NewFeatures.N3DS_GAMES) }) +
                         listOfNotNull(com.pokedaisy.app.companion.ui.look.HomeTag("Play only", com.pokedaisy.app.companion.ui.look.HomeTagKind.PLAIN).takeIf { rom.absolutePath in unsupportedRoms }),
                     c1 = ropeCardColors(platform).first, c2 = ropeCardColors(platform).second,
                 )
@@ -730,9 +732,12 @@ class LibraryActivity : ComponentActivity() {
                     info?.region.orEmpty(),
                     info?.author?.takeIf { it.isNotEmpty() }?.let { "by $it" }.orEmpty(),
                 ).filter { it.isNotEmpty() }.joinToString(" · ")
+                // A 3DS game keeps one save beside it (no slots) that the save editor can't read yet.
+                val n3ds = com.pokedaisy.app.n3ds.N3dsCart.isCartName(rom)
                 com.pokedaisy.app.companion.ui.look.HomeHero(
                     game = i, meta = meta, about = info?.synopsis.orEmpty(), where = "", progress = null,
-                    slots = ropeSlots.takeIf { ropeSlotsFor == rom.absolutePath },
+                    slots = ropeSlots.takeIf { ropeSlotsFor == rom.absolutePath && !n3ds },
+                    editSave = !n3ds,
                 )
             }
             val week = System.currentTimeMillis() - 7L * 24 * 3600 * 1000
@@ -900,6 +905,7 @@ class LibraryActivity : ComponentActivity() {
             RomCategory.GB -> LibraryArrange.Platform.GB
             RomCategory.GBC -> LibraryArrange.Platform.GBC
             RomCategory.NDS -> LibraryArrange.Platform.NDS
+            RomCategory.N3DS -> LibraryArrange.Platform.N3DS
             else -> LibraryArrange.Platform.GBA
         }
         val type = if (facts.category == RomCategory.HACK || info?.kind == "romhack") LibraryArrange.Type.ROMHACK else LibraryArrange.Type.ORIGINAL
@@ -930,6 +936,7 @@ class LibraryActivity : ComponentActivity() {
         RomCategory.GB -> androidx.compose.ui.graphics.Color(0xFF4F5B3A) to androidx.compose.ui.graphics.Color(0xFFA8B87A)
         RomCategory.GBC -> androidx.compose.ui.graphics.Color(0xFF7A3B8A) to androidx.compose.ui.graphics.Color(0xFFE08AD0)
         RomCategory.NDS -> androidx.compose.ui.graphics.Color(0xFF4A4A5A) to androidx.compose.ui.graphics.Color(0xFFB8B8C8)
+        RomCategory.N3DS -> androidx.compose.ui.graphics.Color(0xFF7A1F2B) to androidx.compose.ui.graphics.Color(0xFFE07A86)
         else -> androidx.compose.ui.graphics.Color(0xFF3B2F8F) to androidx.compose.ui.graphics.Color(0xFF8A7FE0)
     }
 
@@ -1746,7 +1753,8 @@ class LibraryActivity : ComponentActivity() {
         }
     }
 
-    /** A 3DS cart's menu (PLAYER: NATIVE 3DS): the GBA and DS games' save, cheat and patch tools don't apply. */
+    /** A 3DS cart's menu (Azahar or PLAYER: NATIVE 3DS): the GBA and DS games' save, cheat and patch tools and the home
+     * shortcut (LaunchActivity) don't apply. */
     private fun native3dsMenuItems(rom: File, onRename: () -> Unit): List<RomMenuItem> = buildList {
         if (rom.absolutePath in prefs.favoriteRoms) {
             add(RomMenuItem(tr("UNFAVORITE"), Icons.Filled.StarBorder, pixel = com.pokedaisy.app.companion.ui.PixelIcons.starOutline) { setFavorite(rom, false) })
@@ -1756,7 +1764,9 @@ class LibraryActivity : ComponentActivity() {
         add(RomMenuItem(tr("RENAME"), Icons.Filled.Edit, opens = true, onClick = onRename))
         add(RomMenuItem(tr("SET COVER"), Icons.Filled.Image, opens = true) { pendingCoverTarget = rom; pickCoverImage.launch("image/*") })
         val isNew = com.pokedaisy.app.companion.NewFeatures.isNew(com.pokedaisy.app.companion.NewFeatures.NATIVE3DS_ANDROID)
-        add(RomMenuItem(tr("PLAYER: NATIVE 3DS"), Icons.Filled.SwapHoriz, opens = true, isNew = isNew) { pickNative3ds(rom) })
+        if (RomFolder.native3ds && com.pokedaisy.app.native3ds.Native3ds.plays(rom)) {
+            add(RomMenuItem(tr("PLAYER: NATIVE 3DS"), Icons.Filled.SwapHoriz, opens = true, isNew = isNew) { pickNative3ds(rom) })
+        }
         add(RomMenuItem(tr("HIDE"), Icons.Filled.VisibilityOff) { hideRom(rom) })
     }
 
@@ -1789,6 +1799,15 @@ class LibraryActivity : ComponentActivity() {
                 ).show()
             }
         }
+    }
+
+    /** [rom] (a 3DS cart) plays on Azahar ([com.pokedaisy.app.n3ds.N3dsCart.ACTIVITY]): it's in this APK, and NATIVE 3DS
+     * isn't, doesn't play [rom] or has no built game for it yet (PLAYER: NATIVE 3DS picks one). */
+    private fun playsAzahar(rom: File): Boolean {
+        if (!FeatureFlags.n3ds()) return false
+        val native = com.pokedaisy.app.native3ds.Native3ds
+        val id = native.titleId(rom) ?: return true
+        return !(RomFolder.native3ds && native.plays(rom) && native.libraryFile(filesDir, id).isFile)
     }
 
     /** [rom] (a 3DS cart) on NATIVE 3DS ([com.pokedaisy.app.native3ds.Native3dsActivity]); with no built game yet, the
@@ -2163,9 +2182,10 @@ class LibraryActivity : ComponentActivity() {
 
     private fun play(rom: File) {
         if (preparing != null) return
-        // A 3DS cart: NATIVE 3DS, never the GBA / DS player (nor its CRC of 2 GB).
-        if (com.pokedaisy.app.native3ds.Native3ds.titleId(rom) != null) {
-            launchNative3ds(rom)
+        // A 3DS cart: never the GBA / DS player (nor its CRC of gigabytes). NATIVE 3DS once its built game is picked (or
+        // when it's the only 3DS player in this APK), else Azahar, which reads the cart itself.
+        if (com.pokedaisy.app.native3ds.Native3ds.titleId(rom) != null || com.pokedaisy.app.n3ds.N3dsCart.isCartName(rom)) {
+            if (playsAzahar(rom)) launchHere(rom) else launchNative3ds(rom)
             return
         }
         // A ROM whose CRC isn't known (or an archive) is read / unpacked first, off the UI thread: the game's window did
@@ -2251,8 +2271,14 @@ class LibraryActivity : ComponentActivity() {
         prefs.pushRecentRom(rom.absolutePath)
         // Opened on the bottom screen, the game still goes to the top one (Screens.mainDisplayLaunch).
         val onMain = Screens.mainDisplayLaunch(this)
-        val intent = Intent(this, PokeDaisyActivity::class.java).putExtra(EXTRA_ROM, rom.absolutePath)
-            .putExtra(EXTRA_LAUNCHED_FROM, CrashReports.LAUNCHED_FROM_LIBRARY)
+        // A 3DS game plays on Azahar, in its own activity (both screens, its own menu). By name: the UI preview builds
+        // this file without the game screens.
+        val intent = if (com.pokedaisy.app.n3ds.N3dsCart.isCartName(rom)) {
+            Intent().setClassName(packageName, com.pokedaisy.app.n3ds.N3dsCart.ACTIVITY).putExtra(EXTRA_ROM, rom.absolutePath)
+        } else {
+            Intent(this, PokeDaisyActivity::class.java).putExtra(EXTRA_ROM, rom.absolutePath)
+                .putExtra(EXTRA_LAUNCHED_FROM, CrashReports.LAUNCHED_FROM_LIBRARY)
+        }
         if (onMain != null) intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         startActivity(intent, onMain)
     }
@@ -2335,6 +2361,7 @@ class LibraryActivity : ComponentActivity() {
     /** INFO: the quick facts at once, then again with the hashes (a whole-ROM read). */
     private fun showInfo(rom: File) {
         gameInfo = GameInfo.read(this, prefs, rom, hashes = false)
+        if (com.pokedaisy.app.n3ds.N3dsCart.isCartName(rom)) return
         Thread({
             val full = GameInfo.read(this, prefs, rom, hashes = true)
             runOnUiThread { if (gameInfo?.title == full.title) gameInfo = full }

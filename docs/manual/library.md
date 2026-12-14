@@ -98,6 +98,7 @@ The row of coloured buttons under the header narrows the library down to one kin
 | `GBC` | Game Boy Color games, like Crystal, and the ones that also play on a Game Boy, like Gold and Silver. |
 | `GBA` | Game Boy Advance games. |
 | `DS` | Nintendo DS games. |
+| `3DS` | Nintendo 3DS games, in an app built with them (see [3DS games on Android](n3ds-android.md)). |
 | `HACKS` | ROM hacks. |
 
 The console views and `HACKS` use the same colours as the covers of games without art (see [Cover art](#cover-art)), and each one only shows while your library has such a game. A hack is in `HACKS` and in its console's view too, so a FireRed hack shows under `GBA` as well.
@@ -179,6 +180,7 @@ Many xdelta patches are compressed a second time inside: xdelta3 does it by defa
 ### File types
 
 - `.gba` files, and Game Boy / Game Boy Color `.gb` and `.gbc`.
+- Nintendo 3DS carts, `.3ds` or `.cci`, decrypted, in an app built with them (see [3DS games on Android](n3ds-android.md)). They are never zipped.
 - Zipped games, `.zip` or `.7z`. In your ROMs folder they stay zipped: Ropeaway reads the game out of the archive when you play it. A zipped game's save is named after the game inside the archive, the way RetroArch does it.
 
 ## Game names
@@ -261,7 +263,9 @@ FullDex's 3DS games only start from FullDex's own list, so this is for DS games.
 The app can play the 3DS game X as native code, the way the Windows program's `PLAYER: NATIVE 3DS` does. Your own
 decrypted dump of X is built once, on a PC, into a library for your phone, and then runs on
 [Zakuro](https://github.com/fearkov/zakuro) by fearkov inside the app. This is new and hasn't been tried on a phone
-yet, and it's only in an app built with NATIVE 3DS. In other builds, 3DS games don't show up at all.
+yet, and it's only in an app built with NATIVE 3DS. In an app that also plays
+[3DS games on Azahar](n3ds-android.md), X plays on Azahar until you pick its built game. In builds with neither, 3DS
+games don't show up at all.
 
 Your phone has no C compiler, so the build happens on a PC with Windows:
 

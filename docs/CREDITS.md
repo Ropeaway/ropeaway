@@ -50,6 +50,11 @@ Ropeaway's Android app began from PokeDaisy before 1.7. These come from PokeDais
   boundlessEvoReqs.
 - The Redux builds on Android (`Gen5Hack.kt`'s Redux check, `NdsArt.readGen5Hack`), from PokeDaisy 1.7.1's Black2Redux.kt
   and readRedux / hackTables.
+- 3DS games on Android through Azahar: the n3ds module's front end (`n3ds/src/main/cpp/pk_n3ds_jni.cpp`, its
+  `CMakeLists.txt`), `N3dsAndroidUtils.kt`, the native calls in `N3dsNative.kt`, the game screen and input of
+  `N3dsSession.kt` and the Azahar patch's Android and Vulkan fixes (`third_party/patches/azahar-pokedaisy.patch`), from
+  PokeDaisy 1.7.1's n3ds module and `app/.../n3ds/`. Ropeaway's own: `N3dsActivity.kt` (the game's screen and menu),
+  the save handed to Azahar from beside the game and taken back (`N3dsSaves.kt`) and the library's 3DS games.
 
 ### Written for Ropeaway, after PokeDaisy's Android features
 

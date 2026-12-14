@@ -12,7 +12,9 @@ if(NOT PK_AZAHAR_PATCHED EQUAL 0)
     execute_process(COMMAND git apply "${PK_AZAHAR_PATCH}"
         WORKING_DIRECTORY "${AZAHAR_DIR}" RESULT_VARIABLE PK_AZAHAR_APPLY ERROR_VARIABLE PK_AZAHAR_ERR)
     if(NOT PK_AZAHAR_APPLY EQUAL 0)
-        message(FATAL_ERROR "Azahar patch didn't apply (${PK_AZAHAR_PATCH}): ${PK_AZAHAR_ERR}")
+        # Most often a tree patched by an older azahar-pokedaisy.patch (the patch grew with the Android module).
+        message(FATAL_ERROR "Azahar patch didn't apply (${PK_AZAHAR_PATCH}): ${PK_AZAHAR_ERR}\n"
+            "A checkout patched by an earlier version of the patch: git -C third_party/azahar checkout . and configure again.")
     endif()
     message(STATUS "Azahar: applied azahar-pokedaisy.patch")
 endif()
