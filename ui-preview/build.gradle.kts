@@ -91,6 +91,9 @@ tasks.register<JavaExec>("render") {
     // repo's save fixture for that game - see Main.kt's liveGuide().
     systemProperty("rom", (project.findProperty("rom") as String?) ?: "")
     systemProperty("hour", (project.findProperty("hour") as String?) ?: "")
+    // -PhackConfig=rowe -Pfixture=<dir>: a hack's live GUIDE, its config by gamedata name and a RAM dump of it.
+    systemProperty("hackConfig", (project.findProperty("hackConfig") as String?) ?: "")
+    systemProperty("fixture", (project.findProperty("fixture") as String?) ?: "")
     // FireRed / Emerald art is rebuilt from ROMs (see Main.kt's romArt()).
     systemProperty("artRoms", (project.findProperty("artRoms") as String?) ?: "")
     // -PndsRom=<.nds> -PndsFixture=heartgold: a DS game's real-data shots ($game-real-*): its art rebuilt from the cart

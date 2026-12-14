@@ -677,10 +677,13 @@ class RamFixture(dir: File) : MemoryReader {
  * The GUIDE's live pages for retail FireRed / Emerald: -Prom=<a ROM
  * byte-identical to retail (rev 1 for FireRed)> plus the repo's
  * <game>_vanilla save fixture. Null when no ROM was given (or it's another game).
+ * A hack's: -PhackConfig=<its gamedata name, e.g. rowe> -Pfixture=<a RAM dump of it: ewram.bin, iwram.bin> -Prom=<it>.
  */
 fun liveGuide(): ((SnapshotView) -> SnapshotView)? {
     val path = System.getProperty("rom").orEmpty()
-    val (cfg, fixture) = when (activeGame) {
+    val hack = System.getProperty("hackConfig").orEmpty()
+    val (cfg, fixture) = if (hack.isNotBlank()) com.pokedaisy.app.companion.data.PACK_CONFIGS.getValue(hack)() to System.getProperty("fixture").orEmpty()
+    else when (activeGame) {
         GameKind.EMERALD -> if (com.pokedaisy.app.companion.data.emeraldLegacy) com.pokedaisy.app.companion.data.NATIVE_EMERALD_LEGACY to "emerald_legacy"
             else NATIVE_EMERALD_RETAIL to "emerald_vanilla"
         GameKind.FIRERED -> NATIVE_FIRERED_REV1 to "firered_vanilla"
@@ -691,7 +694,7 @@ fun liveGuide(): ((SnapshotView) -> SnapshotView)? {
     val tables = cfg.guideTables!!
     PokedexSource.reader = RomFile(File(path).readBytes())
     // The render task runs in app/src/main/assets. -Phour=22: the game's clock at that hour (Lazarus's night lists).
-    val fixtureRam = RamFixture(File("../../test/resources/fixtures/$fixture"))
+    val fixtureRam = RamFixture(if (hack.isNotBlank()) File(fixture) else File("../../test/resources/fixtures/$fixture"))
     val hour = System.getProperty("hour").orEmpty().toIntOrNull()
     val hourAddr = tables.nightWild?.hourAddr
     val ram = if (hour == null || hourAddr == null) fixtureRam else object : MemoryReader {
