@@ -25,6 +25,7 @@
 #include "docked.h"
 #include "battle_scene.h"
 #include "docked_screen.h"
+#include "pd_autoscan.h"
 #include "pd_romart.h"
 #include "pd_settings.h"
 #include "pd_tr.h"
@@ -8055,7 +8056,7 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
   uint32_t raSyncedAt = 0;
   // SPOILERS: kept per game for every supported game; the companion asks a save that never answered.
   spoilers_load(crc);
-  pd_spoil = game.cfg ? &spoilers : NULL;
+  pd_spoil = game.cfg && !game.autoScan ? &spoilers : NULL; // (AUTO has no DEX or GUIDE to hide)
   // HALL OF FAME: every game's record; this one's follows the save (GBA games the companion reads).
   fame_load(crc, &game);
   ui.fame = &fameBook;
@@ -18687,7 +18688,10 @@ static bool library_info(struct library *l, int g) {
     ROW(I_VERSION, "VERSION\t%s", l->versions[g]);
   if (game_support_word(support))
     ROW(I_SUPPORT, "%sCOMPANION\t%s",
-        !strcmp(supportDetail, GAME_SUPPORT_PMD_DETAIL) && menu_new(PD_NEW_MYSTERY_DUNGEON) ? PD_MENU_NEW : "",
+        (!strcmp(supportDetail, GAME_SUPPORT_PMD_DETAIL) && menu_new(PD_NEW_MYSTERY_DUNGEON)) ||
+                (GAME_SUPPORT_IS_AUTO(supportDetail) && menu_new(PD_NEW_AUTO_COMPANION))
+            ? PD_MENU_NEW
+            : "",
         game_support_word(support));
   if (pc) { // the game's own folder, whole, and the program in it that PLAY starts
     ROW(I_FOLDER, "GAME FOLDER\t%s", path);
@@ -19088,7 +19092,10 @@ static int library_options(struct library *l, int g, bool *reload, bool *finding
   }
   if (game_support_word(support)) { // the companion's support, and what it lacks (A shows it whole)
     snprintf(supportRow, sizeof supportRow, "%sCOMPANION\t%s",
-             !strcmp(supportDetail, GAME_SUPPORT_PMD_DETAIL) && menu_new(PD_NEW_MYSTERY_DUNGEON) ? PD_MENU_NEW : "",
+             (!strcmp(supportDetail, GAME_SUPPORT_PMD_DETAIL) && menu_new(PD_NEW_MYSTERY_DUNGEON)) ||
+                (GAME_SUPPORT_IS_AUTO(supportDetail) && menu_new(PD_NEW_AUTO_COMPANION))
+            ? PD_MENU_NEW
+            : "",
              game_support_word(support));
     OPT(OPT_SUPPORT, supportRow);
   }
@@ -20731,6 +20738,11 @@ int main(int argc, char **argv) {
     // from the next start (never fetched in a headless run).
     datapack_load(root, st.dataPacks, POCKET_VERSION);
     datapack_fetch_start(root, st.dataPacks && !frames, false);
+    // AUTO: what the scan finds in a FireRed / Emerald hack nothing knows, kept per ROM's SHA-1 (pd_autoscan.h).
+    static char autoDir[1100];
+    snprintf(autoDir, sizeof autoDir, "%s/auto-companion", root);
+    pocket_mkdir(autoDir);
+    pd_autoscan_dir = autoDir;
     // RetroAchievements: a saved sign-in signs in again (never in a headless run).
     if (!frames)
       ra_init(root, POCKET_VERSION, notice);

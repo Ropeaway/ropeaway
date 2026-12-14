@@ -494,6 +494,10 @@ Every change, one line each (a pull request that changes what the fork adds upda
 <details>
 <summary>The full list</summary>
 
+- **AUTO on the desktop**: a FireRed or Emerald hack the companion doesn't know is scanned for the original game's
+  code (`3ds/core/pd_autoscan.c`): where GetMonData and the party, bag and name tables are found for certain, it gets
+  `PARTY` and `BAG` with its own names, titled `(AUTO)` and `PARTLY` in the game list (a NEW tag); nothing is guessed,
+  and the result is kept per SHA-1 in `DATA/auto-companion`.
 - **HeartFelt Gold's level-up moves on the desktop** read right: its 1.0.15 build keeps 41 moves a species, not 34,
   so `MOVES` in its `DEX` and the party summary's level-up list showed nothing, or another creature's list. Both
   builds now read right.

@@ -12,6 +12,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "../core/pd_autoscan.h"
 #include "../core/pd_tr.h"
 #include "../core/pd_canvas.h"
 #include "../core/pd_card.h"
@@ -477,6 +478,8 @@ int main(int argc, char** argv) {
         pd_game_detect(&game, rom, n);
         game.rom = rom;
         game.romSize = n;
+        // PD_PREVIEW_AUTO_DIR: a folder for AUTO's results, so a hack the companion doesn't know is scanned (AUTO).
+        if (getenv("PD_PREVIEW_AUTO_DIR")) pd_autoscan_dir = getenv("PD_PREVIEW_AUTO_DIR");
         pd_game_identify(&game); // a hack's ROM gets its own config
     }
 

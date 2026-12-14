@@ -42,7 +42,7 @@ void pd_nuz_reset(struct pd_nuzlocke* n) {
 }
 
 bool pd_nuz_supports(const struct pd_game* g) {
-    return g && g->cfg && g->kind != PD_GAME_GB && g->kind != PD_GAME_NONE && g->cfg->partyLayout != &pd_party_layout_rogue;
+    return g && g->cfg && !g->autoScan && g->kind != PD_GAME_GB && g->kind != PD_GAME_NONE && g->cfg->partyLayout != &pd_party_layout_rogue;
 }
 
 static bool dex_bit(const uint8_t* bits, int national) {

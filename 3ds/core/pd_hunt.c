@@ -389,7 +389,7 @@ void pd_hunts_load(struct pd_hunts* h, const char* text) {
 
 bool pd_hunts_supports(const struct pd_game* g) {
     const struct pd_config* c = g ? g->cfg : NULL;
-    if (!c) return false;
+    if (!c || g->autoScan) return false; // AUTO reads no battles
     return !c->gb || c->gb->gen != 1;
 }
 

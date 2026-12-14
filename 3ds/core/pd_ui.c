@@ -76,6 +76,10 @@ bool ui_tab_available(const struct pd_ui* ui, const struct pd_game* g, enum pd_t
     if (ui->content) return true;
     if (ui_pmd_game(ui, g)) return ui_pmd_tab_available(ui, t);
     const struct pd_config* cfg = g ? g->cfg : NULL;
+    // AUTO (pd_autoscan.h): PARTY and BAG, and the host's own tabs; nothing that needs what the scan doesn't find.
+    if (g && g->autoScan && (t == PD_TAB_HOME || t == PD_TAB_MAP || t == PD_TAB_GUIDE || t == PD_TAB_DEX || t == PD_TAB_CARD ||
+                             t == PD_TAB_BOXES || t == PD_TAB_NUZLOCKE || t == PD_TAB_HUNT || t == PD_TAB_MISSIONS))
+        return false;
     switch (t) {
     case PD_TAB_DEX: return pd_dex_tab(g);
     case PD_TAB_GUIDE: return !g || pd_guide_for(g) != NULL;
@@ -348,7 +352,10 @@ static void tab_bar(struct pd_ui* ui, struct pd_canvas* c, const struct pd_game*
     int keys = shoulderHints ? 2 * (SHOULDER_W + CHIP_GAP) : 0;
     // Fast-forward's chip, on the hosts that show one (libretro frontends own fast-forward).
     int ffW = host && host->hasFfChip && !host->frontendOwnsPlayback ? FF_W + CHIP_GAP : 0;
-    int room = c->w - 2 * MARGIN - icons * ICON_CHIP_W - (texts + icons - 1) * CHIP_GAP - keys - ffW;
+    // AUTO (a hack read from its own code, pd_autoscan.c): a word on the bar, not a chip, so the player always sees it.
+    const bool autoMark = g && g->autoScan;
+    int autoW = autoMark ? pd_text_width("AUTO") + 8 + CHIP_GAP : 0;
+    int room = c->w - 2 * MARGIN - icons * ICON_CHIP_W - (texts + icons - 1) * CHIP_GAP - keys - ffW - autoW;
     int k = 0; // the text chips drawn so far
     int x = MARGIN;
     if (shoulderHints) {
@@ -387,6 +394,10 @@ static void tab_bar(struct pd_ui* ui, struct pd_canvas* c, const struct pd_game*
         pd_text_fit(c, x + (w - tw) / 2, pd_text_y(by, CHIP_H), tw, tabLabel, open ? PD_VALUE : PD_TITLE_TEXT,
                     open ? PD_VALUE_SHADOW : PD_TITLE_SHADOW);
         x += w + CHIP_GAP;
+    }
+    if (autoMark) {
+        pd_text(c, x + 4, pd_text_y(by, CHIP_H), "AUTO", PD_MUTED, PD_MUTED_SHADOW);
+        x += autoW;
     }
     // MORE: lit while a tab it opens is up.
     bool onBar = ui->tab == PD_TAB_SETTINGS;
@@ -488,8 +499,10 @@ void pd_ui_draw(struct pd_ui* ui, struct pd_canvas* c, const struct pd_game* g,
     ui->hostSafetyNuzlocke = host && host->safetyNetNuzlocke;
     missionsWord = ui_missions_label(ui);
     pmdWords = ui_pmd_game(ui, g);
-    // Mystery Dungeon has its own four tabs (and STATES, CHEEVOS, SETTINGS): any other one open goes to TEAM.
-    if (ui_pmd_game(ui, g) && ui->tab != PD_TAB_SETTINGS && !ui_tab_available(ui, g, ui->tab)) ui->tab = PD_TAB_PARTY;
+    // Mystery Dungeon has its own four tabs (and STATES, CHEEVOS, SETTINGS): any other one open goes to TEAM. AUTO's
+    // PARTY and BAG the same way.
+    if ((ui_pmd_game(ui, g) || (g && g->autoScan)) && ui->tab != PD_TAB_SETTINGS && !ui_tab_available(ui, g, ui->tab))
+        ui->tab = PD_TAB_PARTY;
     if (ui->tab == PD_TAB_MISSIONS && !ui_missions_available(ui) && ui->missions) ui->misOpen = -1;
     // VIEW MODERN keeps its own page behind every tab (ModernBackdrop), the pixel look the game's party art.
     if (!ui->keepBackdrop && (pd_look_picture || pd_modern || !pd_party_backdrop(c, g))) pd_backdrop(c);
