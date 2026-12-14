@@ -989,6 +989,11 @@ Every change, one line each (a pull request that changes what the fork adds upda
   (and IPS32) names no game, so `PICK ITS GAME` lists the player's games it fits, a known clean base first, and the
   details say the base can't be checked. A patch dropped on the desktop window or opened with the Android app can be
   any of the three.
+- **xdelta patches** in PATCH A ROM, on both apps: `.xdelta` / `.vcdiff` (VCDIFF with xdelta3's per-window checksums)
+  for DS hacks. It names no game, so `PICK ITS GAME` lists the games it fits and the details show the file names the
+  patch keeps (MADE FROM, MAKES). It streams: the base is read and the result written a window at a time, with a
+  progress bar and a cancel that leaves nothing behind, so a big DS game patches on a phone. A wrong version is caught
+  by the checksums. Patches with secondary compression are refused with a plain reason.
 - **DAY AND NIGHT on the desktop**: `SETTINGS` gets the app's `MAKEOVER` group with `DAY AND NIGHT`: the overworld
   outdoors follows the computer's clock (dawn, dusk and night tints), eased in and out, in every GBA game without a
   day and night of its own. Off at first.

@@ -164,6 +164,9 @@ const char *bps_reason(enum bps_result r) {
   case BPS_TOO_BIG: return "The patch is too big to apply here";
   case BPS_BAD_RESULT: return "The patched game came out wrong: nothing was saved";
   case BPS_NO_MEMORY: return "Not enough memory to apply the patch";
+  case BPS_COMPRESSED: return "This patch is compressed in a way Ropeaway can't read yet";
+  case BPS_CHECK_FAILED: return "The checksums don't match: your game is likely another version of it";
+  case BPS_CANCELLED: return "Cancelled: nothing was saved";
   }
   return "Couldn't apply the patch";
 }

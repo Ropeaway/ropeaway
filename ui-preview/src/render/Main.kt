@@ -2681,6 +2681,13 @@ fun main(args: Array<String>) {
         Shot("library-patch-ips-ready", tw, th, td, activity { LibraryActivity().apply { patcher.step = fakePatch("ips-ready") } }),
         Shot("library-patch-ips-ready-unchecked", tw, th, td, activity { LibraryActivity().apply { patcher.step = fakePatch("ips-ready-unchecked") } }),
         Shot("library-patch-ips-no-fit", tw, th, td, activity { LibraryActivity().apply { patcher.step = fakePatch("ips-nofit") } }),
+        // xdelta (a DS hack): the pick names the file it was made from; the details, progress with CANCEL, a refused one.
+        *listOf("xdelta-pick", "xdelta-ready", "xdelta-patching", "xdelta-compressed", "xdelta-check-failed").flatMap { s ->
+            listOf(
+                Shot("library-patch-$s", tw, th, td, activity { LibraryActivity().apply { patcher.step = fakePatch(s) } }),
+                Shot("library-patch-$s-upright", 1080, 2400, 2.625f, activity { LibraryActivity().apply { patcher.step = fakePatch(s) } }),
+            )
+        }.toTypedArray(),
         // REPLACE COVER: a known game's icons, a search's game list, and no API key.
         Shot("library-cover-picker", tw, th, td, activity {
             LibraryActivity().apply { coverPickerFor = File("firered-hack.gba"); coverSourceOverride = FakeCoverSource(known = true) }
@@ -3273,8 +3280,25 @@ private fun fakePatch(state: String): com.pokedaisy.app.RomPatchFlow.Step {
         com.pokedaisy.app.RomPatchFlow.Choice(File("/storage/emulated/0/ROMs/gba/Pokemon - Emerald.gba"), "Pokémon Emerald", null),
         com.pokedaisy.app.RomPatchFlow.Choice(ipsUnknownPlan.base, "My Hack Base", null),
     )
+    val xdelta = com.pokedaisy.app.RomPatchFlow.PatchInfo(
+        "Daisy Quest DS v1.0.xdelta", com.pokedaisy.app.RomPatch.Format.XDELTA, null, null, "",
+        "Daisy Base (USA).nds", "Daisy Quest.nds", checksums = true,
+    )
+    val xdeltaPlan = com.pokedaisy.app.RomPatchFlow.Plan(
+        File("/storage/emulated/0/ROMs/nds/Daisy Base (USA).nds"), "Daisy Base",
+        File("/storage/emulated/0/ROMs/nds"), "Daisy Quest DS v1.0.nds", 256L shl 20,
+    )
+    val dsChoices = listOf(
+        com.pokedaisy.app.RomPatchFlow.Choice(xdeltaPlan.base, "Daisy Base", null),
+        com.pokedaisy.app.RomPatchFlow.Choice(File("/storage/emulated/0/ROMs/nds/Daisy Base (Europe).nds"), "Daisy Base (Europe)", null),
+    )
     val out = File(plan.dir, plan.name)
     return when (state) {
+        "xdelta-pick" -> com.pokedaisy.app.RomPatchFlow.Step.PickBase(xdelta, dsChoices)
+        "xdelta-ready" -> com.pokedaisy.app.RomPatchFlow.Step.Ready(xdelta, xdeltaPlan)
+        "xdelta-patching" -> com.pokedaisy.app.RomPatchFlow.Step.Patching(xdelta, xdeltaPlan, 0.42f)
+        "xdelta-compressed" -> com.pokedaisy.app.RomPatchFlow.Step.Failed(com.pokedaisy.app.RomPatchFlow.messageFor(com.pokedaisy.app.BpsPatch.Reason.COMPRESSED))
+        "xdelta-check-failed" -> com.pokedaisy.app.RomPatchFlow.Step.Failed(com.pokedaisy.app.RomPatchFlow.messageFor(com.pokedaisy.app.BpsPatch.Reason.CHECK_FAILED))
         "ready" -> com.pokedaisy.app.RomPatchFlow.Step.Ready(info, plan)
         "patching" -> com.pokedaisy.app.RomPatchFlow.Step.Patching(info, plan, 0.6f)
         "done" -> com.pokedaisy.app.RomPatchFlow.Step.Done(info, plan, out, false, com.pokedaisy.app.CompanionSupport.Verdict.TRYABLE, "Daisy Quest (v1.2)")
