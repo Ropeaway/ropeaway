@@ -190,7 +190,7 @@ At the top of SETTINGS, in a blue frame, in the games where any of it works.
 | `TRADE EVOS` | `ON`, **`OFF`** | A Pokémon that evolves by trading can evolve from its summary's `EVOLVE` button, through the game's own evolution. `N/A` where it can't work. | [Party](party.md#trade-evolutions) |
 | `WILD PIN` | **`ON`**, `OFF` | A `PIN` on the wild rows of GUIDE > HERE and the HUD's `WILD` (grass and caves, surfing, rock smash and the rods): your next wild Pokémon met that way there is the one you pinned. `OFF` hides every `PIN`. `N/A` where it can't work. | [Guide](guide.md#pin-your-next-wild-encounter) |
 | `LEVEL CAP` | `ON`, **`OFF`** | Takes the top level of the next boss you haven't beaten as your cap: NEXT BOSS names it, and a party level past it shows orange. Nothing in the game changes. `N/A` where it can't work. | [Guide](guide.md#level-cap) |
-| `SAFETY NET` | **`ON`**, `OFF` | Windows and Linux: keeps a state from just before a next boss battle, a legendary encounter or a shiny foe, apart from the ten slots, up to three per game. Off at first in a `NUZLOCKE` game. Never during hardcore or link play. | [Saves](saves.md#safety-net) |
+| `SAFETY NET` | **`ON`**, `OFF` | Keeps a state from just before a next boss battle, a legendary encounter or a shiny foe, apart from the ten slots, up to three per game. Off at first in a `NUZLOCKE` game. Never during hardcore or link play. | [Saves](saves.md#safety-net) |
 | `QUICK HATCH` | `ON`, **`OFF`** | An Egg in your party gets a `HATCH` button on its summary: it hatches on your next step, the game's own way. Emerald only, `N/A` elsewhere. | [Party](party.md#quick-hatch) |
 | `LEVEL UP ALL` | **`PARTY AND PC`**, `PARTY ONLY`, `PC ONLY`, then `HIGHEST`, `NEXT BOSS`, `PICK A LEVEL`, then **`SKIP THEM ALL`**, `ASK FOR EACH` | Brings your party and PC up to one level, in Monomyth v1.0 and v1.1 on Windows and Linux. Achievements pause for the rest of the game once you use it. | [Windows and Linux](windows.md#level-up-all) |
 | `SHINY ODDS` | **`NORMAL`**, `1 IN 4096`, `1 IN 1024`, `1 IN 512`, `1 IN 128` | How often a wild Pokémon is shiny. Pauses achievements while raised. `N/A` where it can't work. | [Controls](controls.md#shiny-odds) |
@@ -261,6 +261,8 @@ The `DISPLAY OPTIONS` page:
 | Setting | Choices | What it does | More |
 | --- | --- | --- | --- |
 | `TIPS` | as on the top screen | The same switch: a card now and then about a feature you haven't tried yet. | [The companion](companion.md#tips) |
+| `POWER PROFILE` | **`AUTO`**, `PLUGGED`, `BATTERY`, `DOCKED` | Windows and Linux: how much the app holds back to save power. `AUTO` picks `DOCKED` on a TV, `BATTERY` on battery, else `PLUGGED`, and says which. | [Windows and Linux](windows.md#power-profiles) |
+| `EDIT PROFILES` | a page | Windows and Linux: each profile's `FF LIMIT`, `DS RESOLUTION LIMIT`, `SHADERS` (`FULL` or `SIMPLE`) and `REDRAW` (`FULL` or `HALF`). | [Windows and Linux](windows.md#power-profiles) |
 | `RECAP ON START` | **`ON`**, `OFF` | Back in a game after an hour or more, a `WHERE WAS I?` card shows where you are, your party and the next boss. | [The companion](companion.md#where-was-i) |
 | `LANGUAGE` | as on the top screen | The app's own text, on both screens at once. | [The companion](companion.md) |
 | `DISCORD` | | Opens PokeDaisy's Discord server on the main screen, as on the top screen. | [Troubleshooting](troubleshooting.md#how-do-i-report-a-bug-or-ask-for-a-game) |

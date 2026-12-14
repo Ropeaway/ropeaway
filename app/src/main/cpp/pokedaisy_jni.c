@@ -138,6 +138,9 @@ static struct {
     volatile int viewX, viewY, viewW, viewH;
     volatile bool wideSkipNext;         // the next frame won't be shown: only note it (pk_wide_skip); false = draw
     bool wideSkipped;                   // the last frame was only noted, not drawn: wide / wideW still hold the one before
+    // SAFETY NET (SafetyNet.kt): the game a few seconds ago as a state in memory, written only when a battle it
+    // guards starts (pkSafetyWrite); NULL = none.
+    struct VFile* safety;
 } g;
 
 #define PK_REWIND_INTERVAL 2
@@ -193,10 +196,16 @@ static void pkRewindOff(void) {
     g.rewindTick = 0;
 }
 
+static void pkSafetyOff(void) {
+    if (g.safety) g.safety->close(g.safety);
+    g.safety = NULL;
+}
+
 static void pkTeardown(void) {
     pthread_rwlock_wrlock(&pk_coreLock);
     pk_nds_deinit();
     pkRewindOff();
+    pkSafetyOff();                      // the closed game's SAFETY NET copy is never the next one's
     if (g.core) {
         pk_coop_uninstall(g.core);      // co-op's patches / block / RAM first (while the core is still up)
         pk_coop_lock_uninstall(g.core);  // coop-lock (plan 5 Task 5)
@@ -1033,6 +1042,57 @@ Java_com_pokedaisy_app_MgbaCore_pkSaveState(JNIEnv* env, jobject thiz, jstring j
     bool ok = mCoreSaveStateNamed(g.core, vf, SAVESTATE_SAVEDATA | SAVESTATE_RTC | SAVESTATE_METADATA);
     vf->close(vf);
     return ok ? JNI_TRUE : JNI_FALSE;
+}
+
+// SAFETY NET: the game kept as a state in memory, with the same parts as a slot's (pkSaveState), replacing the last
+// one kept. No file is touched. GBA and Game Boy games (a DS game keeps none). Emu thread, between frames.
+JNIEXPORT jboolean JNICALL
+Java_com_pokedaisy_app_MgbaCore_pkSafetyKeep(JNIEnv* env, jobject thiz) {
+    if (pk_nds_active() || !g.core) {
+        return JNI_FALSE;
+    }
+    struct VFile* vf = VFileMemChunk(NULL, 0);
+    if (!vf) {
+        return JNI_FALSE;
+    }
+    if (!mCoreSaveStateNamed(g.core, vf, SAVESTATE_SAVEDATA | SAVESTATE_RTC | SAVESTATE_METADATA)) {
+        vf->close(vf);
+        return JNI_FALSE;
+    }
+    pkSafetyOff();
+    g.safety = vf;
+    return JNI_TRUE;
+}
+
+// SAFETY NET: the state kept in memory written to [path] (the caller's temporary file, renamed into place after).
+JNIEXPORT jboolean JNICALL
+Java_com_pokedaisy_app_MgbaCore_pkSafetyWrite(JNIEnv* env, jobject thiz, jstring jPath) {
+    if (!g.safety) {
+        return JNI_FALSE;
+    }
+    const char* path = (*env)->GetStringUTFChars(env, jPath, NULL);
+    struct VFile* out = VFileOpen(path, O_WRONLY | O_CREAT | O_TRUNC);
+    (*env)->ReleaseStringUTFChars(env, jPath, path);
+    if (!out) {
+        return JNI_FALSE;
+    }
+    bool ok = true;
+    uint8_t buf[16384];
+    ssize_t n;
+    g.safety->seek(g.safety, 0, SEEK_SET);
+    while (ok && (n = g.safety->read(g.safety, buf, sizeof(buf))) > 0) {
+        ok = out->write(out, buf, (size_t) n) == n;
+    }
+    if (!out->close(out)) {
+        ok = false;
+    }
+    return ok ? JNI_TRUE : JNI_FALSE;
+}
+
+// SAFETY NET: the copy in memory dropped (a state loaded, the setting off): it's from another moment now.
+JNIEXPORT void JNICALL
+Java_com_pokedaisy_app_MgbaCore_pkSafetyForget(JNIEnv* env, jobject thiz) {
+    pkSafetyOff();
 }
 
 // True if the save file holds exactly [data] (bytes it doesn't have yet count as

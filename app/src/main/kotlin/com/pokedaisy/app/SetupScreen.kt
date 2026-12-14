@@ -2,6 +2,12 @@ package com.pokedaisy.app
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -103,6 +109,11 @@ internal class SetupState {
     var apiKey by mutableStateOf("")
     var raKey by mutableStateOf("")
     var keySaved by mutableStateOf(false)
+    /** COVER ART: the keys as last saved (Prefs), so each row can say SAVED, or that what's typed isn't yet. */
+    var savedApiKey by mutableStateOf("")
+    var savedRaKey by mutableStateOf("")
+    /** A key typed or pasted that SAVE (or NEXT) hasn't stored yet. */
+    val keysChanged get() = apiKey.trim() != savedApiKey || raKey.trim() != savedRaKey
     val covers = CoverSync()
 }
 
@@ -190,7 +201,7 @@ private fun skipping(s: SetupState) = when (s.step) {
     SetupState.Step.SAVES -> false
     SetupState.Step.BUTTONS -> false
     SetupState.Step.MEDIA -> s.ssLogin.signedInAs == null
-    SetupState.Step.COVERS -> !s.keySaved
+    SetupState.Step.COVERS -> !s.keySaved && !(s.keysChanged && (s.apiKey.isNotBlank() || s.raKey.isNotBlank()))
 }
 
 private fun nextLabel(s: SetupState) = when {
@@ -379,14 +390,17 @@ private fun CoversStep(
         small,
     )
     Para(tr("Skip this if you like - you can add a key any time in SETTINGS > COVER ART."), small, muted = true)
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(m.u * 4)) {
-        OptionButton(tr("OPEN {0}", "RetroAchievements"), m, onClick = { onOpenPage(CoverArtSync.RA_KEY_PAGE) })
-        OptionTextField(s.raKey, { s.raKey = it }, m, Modifier.weight(1f), placeholder = tr("paste key here"))
-    }
-    Spacer(Modifier.height(m.u * 4))
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(m.u * 4)) {
-        OptionButton(tr("OPEN {0}", "SteamGridDB"), m, onClick = { onOpenPage(CoverArtSync.STEAMGRIDDB_KEY_PAGE) })
-        OptionTextField(s.apiKey, { s.apiKey = it }, m, Modifier.weight(1f), placeholder = tr("paste key here"))
+    // One service at a time: its key field across the width, the page to get one under it.
+    for ((site, page, ra) in listOf(
+        Triple("RetroAchievements", CoverArtSync.RA_KEY_PAGE, true),
+        Triple("SteamGridDB", CoverArtSync.STEAMGRIDDB_KEY_PAGE, false),
+    )) {
+        Spacer(Modifier.height(m.u * 4))
+        Para(tr("{0} KEY", site.uppercase()), small)
+        if (ra) OptionTextField(s.raKey, { s.raKey = it.trim() }, m, Modifier.fillMaxWidth(), placeholder = tr("paste key here"))
+        else OptionTextField(s.apiKey, { s.apiKey = it.trim() }, m, Modifier.fillMaxWidth(), placeholder = tr("paste key here"))
+        Spacer(Modifier.height(m.u * 2))
+        OptionButton(tr("GET A FREE KEY"), m, onClick = { onOpenPage(page) })
     }
     Spacer(Modifier.height(m.u * 4))
     Row {
@@ -581,32 +595,134 @@ private fun LookButtonsStep(t: LookTheme, s: SetupState, request: (GbaControls.B
     }
 }
 
+/** One cover service on the COVER ART step: what it is, why you'd want it, where its key is. */
+private class KeyService(
+    val site: String, val why: String, val where: String, val page: String,
+    val value: String, val saved: String, val set: (String) -> Unit,
+)
+
+/** What a key's row says about it: nothing typed, saved, typed but not saved, or not shaped like a key. */
+private enum class KeyState { EMPTY, SAVED, UNSAVED, ODD }
+
+private fun keyState(k: KeyService): KeyState {
+    val v = k.value.trim()
+    return when {
+        v.isEmpty() && k.saved.isEmpty() -> KeyState.EMPTY
+        v == k.saved -> KeyState.SAVED
+        !looksLikeKey(v) && v.isNotEmpty() -> KeyState.ODD
+        else -> KeyState.UNSAVED
+    }
+}
+
+/** Both sites hand out 32 letters and digits; anything far off is most likely a pasted page or a username. */
+internal fun looksLikeKey(v: String) = v.length in 20..64 && v.all { it.isLetterOrDigit() }
+
+/**
+ * COVER ART in a look: a short line on what the keys are for, then a card per service (its name and state, why it
+ * helps, a key field across the card, masked with SHOW and PASTE, and GET A FREE KEY), side by side when there's room,
+ * then SAVE. NEXT saves what's typed too, so a key is never left behind.
+ */
 @Composable
 private fun LookCoversStep(t: LookTheme, s: SetupState, onOpenPage: (String) -> Unit, onSaveKey: () -> Unit) {
-    LookPara(t, tr("Library covers are box art from RetroAchievements, or icons from SteamGridDB for games it doesn't have. Each needs your own free key: open the site, copy the key and paste it below - one is enough."))
-    for ((site, page, key) in listOf(
-        Triple("RetroAchievements", CoverArtSync.RA_KEY_PAGE, true),
-        Triple("SteamGridDB", CoverArtSync.STEAMGRIDDB_KEY_PAGE, false),
-    )) {
-        Row(
-            Modifier.fillMaxWidth().padding(horizontal = t.em * 0.8f, vertical = t.em * 0.3f),
-            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(t.em * 0.6f),
-        ) {
-            LookButton(t, sentenceCase(tr("OPEN {0}", "\u0000")).replace("\u0000", site), primary = false, Modifier.width(t.em * 13f), fill = true) { onOpenPage(page) }
-            if (key) LookField(t, s.raKey, { s.raKey = it }, tr("paste key here"), Modifier.weight(1f))
-            else LookField(t, s.apiKey, { s.apiKey = it }, tr("paste key here"), Modifier.weight(1f))
+    LookPara(t, tr("Covers for your library. Add one key or both: they're free, and stay on this device."))
+    val services = listOf(
+        KeyService(
+            "RetroAchievements", tr("Real box art for the original games, matched by the ROM itself."),
+            tr("On the site: Settings, then Authentication, then Web API key."), CoverArtSync.RA_KEY_PAGE,
+            s.raKey, s.savedRaKey,
+        ) { s.raKey = it },
+        KeyService(
+            "SteamGridDB", tr("Art for ROM hacks and the games RetroAchievements doesn't have."),
+            tr("On the site: Preferences, then API, then Generate API key."), CoverArtSync.STEAMGRIDDB_KEY_PAGE,
+            s.apiKey, s.savedApiKey,
+        ) { s.apiKey = it },
+    )
+    BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = t.em * 0.5f)) {
+        if (maxWidth > t.em * 30f) {
+            Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(t.em * 0.6f)) {
+                services.forEach { KeyCard(t, it, onOpenPage, Modifier.weight(1f).fillMaxHeight()) }
+            }
+        } else {
+            Column(verticalArrangement = Arrangement.spacedBy(t.em * 0.6f)) {
+                services.forEach { KeyCard(t, it, onOpenPage, Modifier.fillMaxWidth()) }
+            }
         }
     }
-    Row(Modifier.fillMaxWidth().padding(horizontal = t.em * 0.8f, vertical = t.em * 0.3f)) {
-        Spacer(Modifier.weight(1f))
-        LookButton(t, sentenceCase(if (s.covers.running) tr("FETCHING…") else tr("SAVE")), primary = true) {
-            if (!s.covers.running && (s.apiKey.isNotBlank() || s.raKey.isNotBlank())) onSaveKey()
+    val canSave = !s.covers.running && s.keysChanged && (s.apiKey.isNotBlank() || s.raKey.isNotBlank() || s.keySaved)
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = t.em * 0.8f, vertical = t.em * 0.6f),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(t.em * 0.6f),
+    ) {
+        val note = when {
+            s.covers.running -> coverSyncText(s.covers)
+            s.keysChanged -> tr("Not saved yet. Next saves it too.")
+            s.keySaved -> tr("Saved. Covers come in as the library fills.")
+            else -> tr("No key? Skip: you can add one later.")
         }
+        LookText(t, sentenceCase(note), 0.8f, Modifier.weight(1f), alpha = 0.75f, maxLines = 2)
+        LookButton(
+            t, sentenceCase(if (s.covers.running) tr("FETCHING…") else if (!s.keysChanged && s.keySaved) tr("SAVED") else tr("SAVE KEYS")),
+            primary = canSave,
+        ) { if (canSave) onSaveKey() }
     }
     if (s.covers.running || s.covers.log.isNotEmpty()) {
-        LookSubhead(t, coverSyncText(s.covers))
         LookProgress(t, if (s.covers.total > 0) s.covers.index.toFloat() / s.covers.total else 0f)
     }
+}
+
+@Composable
+private fun KeyCard(t: LookTheme, k: KeyService, onOpenPage: (String) -> Unit, modifier: Modifier) {
+    val c = t.c
+    var show by remember { mutableStateOf(false) }
+    val clip = LocalClipboardManager.current
+    val state = keyState(k)
+    val shape = RoundedCornerShape(t.em * c.radius * 0.8f)
+    Column(
+        modifier.clip(shape).background(c.ink.copy(alpha = 0.05f))
+            .border(maxOf(1f, t.em.value * c.edgeW).dp, if (state == KeyState.SAVED) c.accent else c.edge, shape)
+            .padding(t.em * 0.8f),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            LookText(t, k.site, 1.05f, Modifier.weight(1f), bold = true)
+            KeyBadge(t, state)
+        }
+        Spacer(Modifier.height(t.em * 0.25f))
+        LookText(t, k.why, 0.8f, alpha = 0.75f, maxLines = 3)
+        Spacer(Modifier.height(t.em * 0.7f))
+        LookText(t, tr("{0} key", k.site), 0.75f, bold = true, alpha = 0.67f)
+        Spacer(Modifier.height(t.em * 0.3f))
+        LookField(t, k.value, { k.set(it.trim()) }, tr("Paste your key here"), Modifier.fillMaxWidth(), password = !show)
+        if (state == KeyState.ODD) {
+            Spacer(Modifier.height(t.em * 0.25f))
+            LookText(t, tr("That doesn't look like a key: it's 32 letters and numbers."), 0.75f, maxLines = 2)
+        }
+        Spacer(Modifier.height(t.em * 0.5f))
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(t.em * 0.45f)) {
+            LookButton(t, sentenceCase(tr("PASTE")), primary = false) { clip.getText()?.text?.trim()?.takeIf { it.isNotEmpty() }?.let(k.set) }
+            LookButton(t, sentenceCase(if (show) tr("HIDE") else tr("SHOW")), primary = false) { show = !show }
+            Spacer(Modifier.weight(1f))
+        }
+        Spacer(Modifier.height(t.em * 0.5f))
+        LookButton(t, sentenceCase(tr("GET A FREE KEY")) + " \u2197", primary = state == KeyState.EMPTY, Modifier.fillMaxWidth(), fill = true) { onOpenPage(k.page) }
+        Spacer(Modifier.height(t.em * 0.3f))
+        LookText(t, k.where, 0.72f, alpha = 0.6f, maxLines = 2)
+    }
+}
+
+/** The small tag in a key card's corner. */
+@Composable
+private fun KeyBadge(t: LookTheme, state: KeyState) {
+    val c = t.c
+    val (label, on) = when (state) {
+        KeyState.EMPTY -> tr("NOT SET") to false
+        KeyState.SAVED -> tr("\u2713 SAVED") to true
+        KeyState.UNSAVED -> tr("NOT SAVED") to false
+        KeyState.ODD -> tr("CHECK KEY") to false
+    }
+    val shape = RoundedCornerShape(t.em)
+    Box(
+        Modifier.clip(shape).background(if (on) c.accent else c.ink.copy(alpha = 0.1f)).padding(horizontal = t.em * 0.55f, vertical = t.em * 0.15f),
+    ) { LookText(t, sentenceCase(label), 0.7f, color = if (on) c.onAccent else c.ink, bold = true) }
 }
 
 /** A folder as the player knows it: internal storage's prefix dropped, an SD card named as one. */

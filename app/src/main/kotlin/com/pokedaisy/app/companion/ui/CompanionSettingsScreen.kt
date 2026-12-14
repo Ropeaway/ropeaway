@@ -636,6 +636,13 @@ private fun homeRows(
         ) {
             if (s.nuzlockeSupported) { s.setNuzlocke(!s.nuzlocke); changed() }
         },
+        // A state kept by itself before a NEXT BOSS battle, a legendary or a shiny foe; STATES lists them (SafetyNet.kt).
+        SettingRow(
+            tk("SAFETY NET"), if (s.safetyNetSupported) onOff(s.safetyNet) else tk("N/A"), enabled = s.safetyNetSupported,
+            labelBadge = NewFeatures.badge(NewFeatures.SAFETY_NET),
+        ) {
+            if (s.safetyNetSupported) { s.setSafetyNet(!s.safetyNet); changed() }
+        },
         // B held for the player while walking on the field; holding it walks. Never on a bike or in a menu.
         // A game that runs by itself (GAMES_WITH_OWN_AUTO_RUN) shows ON, greyed, and says so: flipping B there would walk.
         SettingRow(

@@ -313,6 +313,11 @@ static int status(struct pd_canvas *c, const struct game_grid *g, int right, int
     pd_fill(c, bx + 1, by + 1, fillW, 5, g->battery <= 15 ? 0xE5484D : ink);
     right = bx - 8;
   }
+  if (g->leaf) { // POWER PROFILE: BATTERY
+    right -= 8;
+    pd_leaf(c, right, y + 4, muted, pal(g)->page);
+    right -= 8;
+  }
   return right;
 }
 

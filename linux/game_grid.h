@@ -57,6 +57,7 @@ struct game_grid {
   int layout; // LIBRARY VIEW: an APP_LAYOUT_* that wins over the theme's own, or -1 (game_grid_init's) for the theme's
   const char *clock;
   int battery;
+  bool leaf; // POWER PROFILE's BATTERY in use: a small leaf beside the battery
   // The bar's buttons as icons (GAME_GRID_GLYPH_*, one a button; NULL: words), for themes that draw them as keys.
   const int *barGlyphs;
   // COLLECTIONS: a row of tabs under the bar ("ALL 28", "GBA 12"...), drawn with two or more; the shoulders' names

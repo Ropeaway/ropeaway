@@ -862,8 +862,17 @@ static void act(struct pd_ui* ui, int id) {
     } else if (id == HIT_SETTING + SETTING_UPDATES) {
         ui->settings->updateCheck = !ui->settings->updateCheck;
         ui->action = PD_ACTION_SETTINGS_CHANGED;
-    } else if (id == HIT_SETTING + SETTING_SAVER) {
-        ui->settings->batterySaver = (ui->settings->batterySaver + 1) % PD_SAVER_COUNT;
+    } else if (id == HIT_SETTING + SETTING_POWER) {
+        ui->settings->powerProfile = (ui->settings->powerProfile + 1) % PD_POWER_SETTINGS;
+        ui->action = PD_ACTION_SETTINGS_CHANGED;
+    } else if (id == HIT_SETTING + SETTING_PAGE_POWER) {
+        ui->settingsPage = PAGE_POWER;
+        ui->settingsNavId = -1;
+        ui->settingsScroll = 0;
+        ui->focusId = -1;
+    } else if (id >= HIT_SETTING + SETTING_POWER_VALUE && id <= HIT_SETTING + SETTING_POWER_VALUE_END) {
+        int k = id - HIT_SETTING - SETTING_POWER_VALUE;
+        pd_power_step(&ui->settings->power[k / PD_POWER_FIELDS], k % PD_POWER_FIELDS);
         ui->action = PD_ACTION_SETTINGS_CHANGED;
     } else if (id == HIT_SETTING + SETTING_PER_GAME) {
         ui->action = PD_ACTION_PER_GAME;
@@ -1119,6 +1128,7 @@ bool pd_ui_back(struct pd_ui* ui) {
     if (ui->tab == PD_TAB_SETTINGS && ui->settingsPage != PAGE_HOME) {
         ui->settingsNavId = ui->settingsPage == PAGE_CHEATS ? HIT_SETTING + SETTING_PAGE_CHEATS
                           : ui->settingsPage == PAGE_HOME_TAB ? HIT_SETTING + SETTING_PAGE_HOME_TAB
+                          : ui->settingsPage == PAGE_POWER ? HIT_SETTING + SETTING_PAGE_POWER
                                                             : HIT_SETTING + SETTING_PAGE_SPEED + ui->settingsPage - PAGE_SPEED;
         ui->cheatRemoving = false;
         ui->focusId = ui->settingsNavId;

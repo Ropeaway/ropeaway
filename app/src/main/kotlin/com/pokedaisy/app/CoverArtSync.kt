@@ -13,8 +13,9 @@ import java.io.File
  * Three sources, in this order: ScreenScraper ([GameMedia]: the whole media set, box art used as
  * the cover) with the player's own account - always first, and its box art replaces an automatic
  * cover from the others; then the game's RetroAchievements box art (found by the ROM's MD5 -
- * [RetroAchievements.gameBoxArtUrl]) wherever RA has one; then SteamGridDB's icons for the games
- * [SteamGridDbGames] knows.
+ * [RetroAchievements.gameBoxArtUrl]) wherever RA has one; then the player's own box art folder
+ * ([folderBoxArt]: `boxart/` beside the ROM, named as the ROM is, as the desktop keeps it); then SteamGridDB's icons
+ * for the games [SteamGridDbGames] knows. A SteamGridDB icon fetched before makes way for folder art that turns up.
  */
 object CoverArtSync {
     enum class Status { FETCHED, REPLACED, KEPT, ALREADY_CACHED, MANUAL_COVER, UNKNOWN_GAME, FETCH_FAILED, NO_API_KEY }
@@ -24,7 +25,7 @@ object CoverArtSync {
     const val RA_KEY_PAGE = "https://retroachievements.org/settings?tab=applications"
 
     /** Where an automatic cover came from ([Prefs.romCoverSource]). */
-    enum class Source { SCREENSCRAPER, STEAMGRIDDB, RETROACHIEVEMENTS }
+    enum class Source { SCREENSCRAPER, STEAMGRIDDB, RETROACHIEVEMENTS, FOLDER }
 
     /**
      * One library pass's ScreenScraper state: once the account or the day's quota stops a call
@@ -71,6 +72,15 @@ object CoverArtSync {
                 return if (hasCover) Status.REPLACED else Status.FETCHED
             }
         }
+        val folderArt by lazy { folderBoxArt(rom) }
+        // An icon from SteamGridDB (square, not box art) gives way to the player's own box art once it's in the folder.
+        if (!replace && hasCover && prefs.romCoverSource(rom) == Source.STEAMGRIDDB.name) {
+            val art = folderArt
+            if (art != null && copyCover(art, coverFile)) {
+                prefs.setRomCoverSource(rom, Source.FOLDER.name)
+                return Status.REPLACED
+            }
+        }
         if (!replace && hasCover) return Status.ALREADY_CACHED
         val apiKey = prefs.steamGridDbApiKey?.takeIf { it.isNotBlank() }
         val raKey = prefs.raWebApiKey?.takeIf { it.isNotBlank() }
@@ -78,6 +88,7 @@ object CoverArtSync {
         val game by lazy { apiKey?.let { SteamGridDbGames.forRom(rom) } }
         val source = when {
             raKey != null && fetchRaBoxArt(rom, coverFile, raKey) -> Source.RETROACHIEVEMENTS
+            folderArt?.let { copyCover(it, coverFile) } == true -> Source.FOLDER
             game?.let { SteamGridDbClient.fetchCover(apiKey!!, it, coverFile) } == true -> Source.STEAMGRIDDB
             else -> null
         }
@@ -91,6 +102,22 @@ object CoverArtSync {
             apiKey == null && raKey == null && ss.account == null -> Status.NO_API_KEY
             game == null && raKey == null -> Status.UNKNOWN_GAME
             else -> Status.FETCH_FAILED
+        }
+    }
+
+    private val ART_EXT = listOf("png", "jpg", "jpeg", "webp")
+
+    /**
+     * [rom]'s box art in the player's own folder: `boxart/` beside the ROM (any case), the picture named exactly as the
+     * ROM without its extension ("Pokemon - Emerald.gba" -> "boxart/Pokemon - Emerald.png"). Numbered extras
+     * ("Pokemon - Emerald 1.png") are the desktop's alternates and are not picked here. Null = none.
+     */
+    fun folderBoxArt(rom: File): File? {
+        val dir = rom.parentFile?.listFiles()?.firstOrNull { it.isDirectory && it.name.equals("boxart", ignoreCase = true) } ?: return null
+        val base = rom.nameWithoutExtension
+        val files = dir.listFiles() ?: return null
+        return ART_EXT.firstNotNullOfOrNull { ext ->
+            files.firstOrNull { it.isFile && it.length() > 0 && it.name.equals("$base.$ext", ignoreCase = true) }
         }
     }
 

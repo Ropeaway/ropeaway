@@ -67,6 +67,8 @@ void pd_dim(struct pd_canvas* c, int alpha);
 // (PD_LEFT / PD_RIGHT / PD_UP / PD_DOWN) - drawn cursors, since the font has none.
 enum pd_dir { PD_LEFT, PD_RIGHT, PD_UP, PD_DOWN };
 void pd_triangle(struct pd_canvas* c, int x, int y, int size, enum pd_dir dir, uint32_t color);
+// A small leaf, 8 x 8 from (x, y), its stem bottom left and a vein through it in [vein] (POWER PROFILE's BATTERY mark).
+void pd_leaf(struct pd_canvas* c, int x, int y, uint32_t color, uint32_t vein);
 // A 1-bit icon: rows[i] bit j (bit 0 = left) is pixel (j, i).
 void pd_bitmap(struct pd_canvas* c, int x, int y, const uint16_t* rows, int h, uint32_t color);
 

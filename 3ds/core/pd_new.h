@@ -55,6 +55,7 @@ enum pd_new_feature {
     PD_NEW_TEAM_CHECK,  // GUIDE > NEXT BOSS's TEAM CHECK under the next boss's team (pd_team_check.h)
     PD_NEW_SAFETY_NET,  // the desktop's SETTINGS > GAMEPLAY > SAFETY NET and STATES' SAFETY NET (linux/safety_net.h)
     PD_NEW_SHOWDOWN_PARTY, // PARTY's summary: COPY AS SHOWDOWN and COPY TEAM (pd_showdown.h)
+    PD_NEW_POWER_PROFILES, // the desktop's SETTINGS > APP > POWER PROFILE and EDIT PROFILES (linux/power_profile.h)
     PD_NEW_MENU_SCALE,  // the desktop's SETTINGS > SCREEN > MENU SCALE (linux/ui_kit.h uk_set_scale)
     PD_NEW_COUNT
 };

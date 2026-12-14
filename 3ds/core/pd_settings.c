@@ -16,6 +16,74 @@ bool pd_settings_expand_default = false;
 bool pd_settings_has_home = true;
 bool pd_settings_dark_default = false;
 const int PD_BACKUP_KEEPS[PD_BACKUP_KEEP_COUNT] = {1, 3, 5, 10, 20, 50};
+const int PD_FF_LIMITS[PD_FF_LIMIT_CHOICES] = {0, 200, 300, 400, 600};
+const int PD_DS_LIMITS[PD_DS_LIMIT_CHOICES] = {0, 1, 2, 4};
+
+void pd_power_defaults(int profile, struct pd_power_values* v) {
+    memset(v, 0, sizeof(*v)); // PLUGGED: nothing held back
+    if (profile == PD_PROFILE_BATTERY) {
+        // BATTERY SAVER's savings: fast forward at most 3x, xBRZ and PRESET as SHARP, half the redraws, DS 3D at 2x.
+        v->ffLimit = 300;
+        v->dsLimit = 2;
+        v->simpleShaders = true;
+        v->halfRedraw = true;
+    } else if (profile == PD_PROFILE_DOCKED) {
+        v->ffLimit = 400; // the TV keeps its full looks; fast forward at most 4x
+    }
+}
+
+const char* pd_power_profile_name(int profile) {
+    static const char* const NAMES[PD_PROFILES] = {"PLUGGED", "BATTERY", "DOCKED"};
+    return NAMES[profile >= 0 && profile < PD_PROFILES ? profile : 0];
+}
+
+const char* pd_power_field_name(int field) {
+    static const char* const NAMES[PD_POWER_FIELDS] = {"FF LIMIT", "DS RESOLUTION LIMIT", "SHADERS", "REDRAW"};
+    return NAMES[field >= 0 && field < PD_POWER_FIELDS ? field : 0];
+}
+
+void pd_power_value_label(const struct pd_power_values* v, int field, char* out, size_t n) {
+    if (field == PD_POWER_FF_LIMIT || field == PD_POWER_DS_LIMIT) {
+        int x = field == PD_POWER_FF_LIMIT ? v->ffLimit / 100 : v->dsLimit;
+        if (!x) snprintf(out, n, "NO LIMIT");
+        else if (field == PD_POWER_DS_LIMIT && x == 1) snprintf(out, n, "ORIGINAL");
+        else snprintf(out, n, "%dx", x);
+    } else if (field == PD_POWER_SHADERS) {
+        snprintf(out, n, "%s", v->simpleShaders ? "SIMPLE" : "FULL");
+    } else {
+        snprintf(out, n, "%s", v->halfRedraw ? "HALF" : "FULL");
+    }
+}
+
+static int next_of(const int* list, int count, int v) {
+    for (int i = 0; i < count; i++)
+        if (list[i] == v) return list[(i + 1) % count];
+    return list[0];
+}
+
+void pd_power_step(struct pd_power_values* v, int field) {
+    if (field == PD_POWER_FF_LIMIT) v->ffLimit = next_of(PD_FF_LIMITS, PD_FF_LIMIT_CHOICES, v->ffLimit);
+    else if (field == PD_POWER_DS_LIMIT) v->dsLimit = next_of(PD_DS_LIMITS, PD_DS_LIMIT_CHOICES, v->dsLimit);
+    else if (field == PD_POWER_SHADERS) v->simpleShaders = !v->simpleShaders;
+    else if (field == PD_POWER_REDRAW) v->halfRedraw = !v->halfRedraw;
+}
+
+const char* pd_power_setting_label(int setting, int active) {
+    static const char* const AUTO[PD_PROFILES] = {"AUTO, PLUGGED IN", "AUTO, ON BATTERY", "AUTO, DOCKED"};
+    if (setting == PD_POWER_PLUGGED) return pd_power_profile_name(PD_PROFILE_PLUGGED);
+    if (setting == PD_POWER_BATTERY) return pd_power_profile_name(PD_PROFILE_BATTERY);
+    if (setting == PD_POWER_DOCKED) return pd_power_profile_name(PD_PROFILE_DOCKED);
+    return AUTO[active >= 0 && active < PD_PROFILES ? active : 0];
+}
+
+// What an older build reads from batterysaver= (written still, so going back keeps the closest saving).
+int pd_power_to_saver(int power) {
+    return power == PD_POWER_BATTERY ? PD_SAVER_ON : power == PD_POWER_AUTO ? PD_SAVER_AUTO : PD_SAVER_OFF;
+}
+
+int pd_power_from_saver(int saver) {
+    return saver == PD_SAVER_ON ? PD_POWER_BATTERY : saver == PD_SAVER_OFF ? PD_POWER_PLUGGED : PD_POWER_AUTO;
+}
 int (*pd_settings_system_dark)(void) = NULL;
 
 bool pd_settings_follow_system(struct pd_settings* s) {
@@ -60,7 +128,8 @@ void pd_settings_defaults(struct pd_settings* s) {
     s->buttonPrompts = 0;
     s->recapOnStart = true;
     s->rumble = false;
-    s->batterySaver = PD_SAVER_AUTO;
+    s->powerProfile = PD_POWER_AUTO;
+    for (int p = 0; p < PD_PROFILES; p++) pd_power_defaults(p, &s->power[p]);
     s->quickGrid = false;
     s->lcdFilter = false;
     s->filter = PD_FILTER_OFF;
@@ -192,7 +261,8 @@ bool pd_settings_load(struct pd_settings* s, const char* path) {
     FILE* f = fopen(path, "r");
     if (!f) return false;
     char line[320];
-    bool filterSeen = false, tabsSeen = false, homeSeen = false;
+    bool filterSeen = false, tabsSeen = false, homeSeen = false, powerSeen = false;
+    int saver = -1;
     while (fgets(line, sizeof(line), f)) {
         char* eq = strchr(line, '=');
         if (!eq) continue;
@@ -224,7 +294,31 @@ bool pd_settings_load(struct pd_settings* s, const char* path) {
             code[strcspn(code, "\r\n")] = 0;
             s->language = pd_lang_of_code(code);
         }
-        else if (!strcmp(key, "batterysaver")) int_in(value, 0, PD_SAVER_COUNT - 1, &s->batterySaver);
+        else if (!strcmp(key, "batterysaver")) int_in(value, 0, PD_SAVER_COUNT - 1, &saver); // POWER PROFILE's, once
+        else if (!strcmp(key, "powerprofile")) powerSeen = int_in(value, 0, PD_POWER_SETTINGS - 1, &s->powerProfile);
+        else if (!strcmp(key, "powerplugged") || !strcmp(key, "powerbattery") || !strcmp(key, "powerdocked")) {
+            // FF LIMIT, DS RESOLUTION LIMIT, SHADERS (1 SIMPLE), REDRAW (1 HALF); a value off the lists keeps its default.
+            struct pd_power_values* v = &s->power[key[5] == 'p' ? PD_PROFILE_PLUGGED : key[5] == 'b' ? PD_PROFILE_BATTERY
+                                                                                                       : PD_PROFILE_DOCKED];
+            int f[4], n = 0;
+            const char* p = value;
+            while (n < 4) {
+                char* end;
+                long x = strtol(p, &end, 10);
+                if (end == p) break;
+                f[n++] = (int) x;
+                if (*end != ',') break;
+                p = end + 1;
+            }
+            if (n == 4) {
+                for (int i = 0; i < PD_FF_LIMIT_CHOICES; i++)
+                    if (PD_FF_LIMITS[i] == f[0]) v->ffLimit = f[0];
+                for (int i = 0; i < PD_DS_LIMIT_CHOICES; i++)
+                    if (PD_DS_LIMITS[i] == f[1]) v->dsLimit = f[1];
+                if (f[2] == 0 || f[2] == 1) v->simpleShaders = f[2];
+                if (f[3] == 0 || f[3] == 1) v->halfRedraw = f[3];
+            }
+        }
         else if (!strcmp(key, "aspect")) int_in(value, 0, PD_ASPECTS - 1, &s->aspect);
         else if (!strcmp(key, "view")) int_in(value, 0, PD_COMPANION_VIEWS - 1, &s->companionView);
         else if (!strcmp(key, "panellock")) s->panelLocked = atoi(value) != 0;
@@ -424,6 +518,8 @@ bool pd_settings_load(struct pd_settings* s, const char* path) {
     fclose(f);
     // A tab bar picked before HOME existed gets HOME first, once (tabshome: saved since, so a HOME taken off stays off).
     if (tabsSeen && !homeSeen && pd_settings_has_home) s->tabBar = pd_settings_with_home(s->tabBar);
+    // POWER PROFILE: a file from before it has BATTERY SAVER's AUTO / ON / OFF, which become AUTO / BATTERY / PLUGGED.
+    if (!powerSeen && saver >= 0) s->powerProfile = pd_power_from_saver(saver);
     // FILTER: a settings.ini from before it had kinds keeps its LCD mask as SUBPIXEL.
     if (!filterSeen && s->lcdFilter) s->filter = PD_FILTER_SUBPIXEL;
     s->lcdFilter = s->filter == PD_FILTER_SUBPIXEL;
@@ -459,7 +555,7 @@ bool pd_settings_save(const struct pd_settings* s, const char* path) {
     fprintf(f, "quickbtn=%d\ncompanionbtn=%d\nhudbtn=%d\n", s->quickBtn, s->companionBtn, s->hudBtn);
     fprintf(f, "nobattlebuttons=%d\n", s->battleButtonsOff ? 1 : 0);
     fprintf(f, "levelcap=%d\nresume=%d\nrumble=%d\nbatterysaver=%d\n", s->levelCap ? 1 : 0, s->resumeGames ? 1 : 0,
-            s->rumble ? 1 : 0, s->batterySaver);
+            s->rumble ? 1 : 0, pd_power_to_saver(s->powerProfile));
     fprintf(f, "nopchints=%d\n", s->hidePcHints ? 1 : 0);
     fprintf(f, "appview=%d\n", s->viewModern ? 1 : 0);
     fprintf(f, "appbg=%d\ncompanionbg=%d\nsidebars=%d\n", s->appBackground, s->companionBackground, s->sideBars);
@@ -518,6 +614,11 @@ bool pd_settings_save(const struct pd_settings* s, const char* path) {
     }
     fprintf(f, "partytypes=%d\n", s->partyTypes ? 1 : 0);
     fprintf(f, "safetynet=%d\n", s->safetyNet);
+    fprintf(f, "powerprofile=%d\n", s->powerProfile);
+    static const char* const POWER_KEYS[PD_PROFILES] = {"powerplugged", "powerbattery", "powerdocked"};
+    for (int p = 0; p < PD_PROFILES; p++)
+        fprintf(f, "%s=%d,%d,%d,%d\n", POWER_KEYS[p], s->power[p].ffLimit, s->power[p].dsLimit,
+                s->power[p].simpleShaders ? 1 : 0, s->power[p].halfRedraw ? 1 : 0);
     if (fclose(f) != 0) return false;
 #ifdef _WIN32
     // rename() won't replace a file on Windows; MoveFileEx does, in one step (paths are UTF-8: the host's manifest).

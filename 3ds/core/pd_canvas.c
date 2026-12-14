@@ -329,6 +329,13 @@ void pd_triangle(struct pd_canvas* c, int x, int y, int size, enum pd_dir dir, u
     }
 }
 
+void pd_leaf(struct pd_canvas* c, int x, int y, uint32_t color, uint32_t vein) {
+    static const uint16_t LEAF[8] = {0xE0, 0xF8, 0xFC, 0x7E, 0x3E, 0x1E, 0x06, 0x01};
+    static const uint16_t VEIN[8] = {0, 0, 0x20, 0x10, 0x08, 0x04, 0, 0};
+    pd_bitmap(c, x, y, LEAF, 8, color);
+    pd_bitmap(c, x, y, VEIN, 8, vein);
+}
+
 void pd_bitmap(struct pd_canvas* c, int x, int y, const uint16_t* rows, int h, uint32_t color) {
     for (int r = 0; r < h; r++) {
         uint16_t bits = rows[r];

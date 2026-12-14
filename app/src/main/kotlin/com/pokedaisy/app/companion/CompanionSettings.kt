@@ -116,6 +116,12 @@ interface CompanionSettings {
     val nuzlockeSupported: Boolean get() = false
     val nuzlocke: Boolean get() = false
     fun setNuzlocke(on: Boolean) {}
+    /** SAFETY NET ([com.pokedaisy.app.SafetyNet]): states kept by themselves before a boss, a legendary or a shiny;
+     * [safetyNetSupported] = a GBA or Game Boy game the companion reads. [safetyNet] is the setting as it stands for
+     * this game (not chosen yet: ON, OFF with NUZLOCKE on). */
+    val safetyNetSupported: Boolean get() = false
+    val safetyNet: Boolean get() = false
+    fun setSafetyNet(on: Boolean) {}
     /** SHINY ODDS: a wild foe is shiny 1 in [shinyOdds] - see [com.pokedaisy.app.Prefs.shinyOdds]; [shinyOddsChoices] the
      * pick-list's (a debug build's has 1 in 4 and 1 in 1); [shinyOddsSupported]: a version the Poller knows by
      * its hash ([com.pokedaisy.app.companion.data.ShinyOdds.targetFor]). */

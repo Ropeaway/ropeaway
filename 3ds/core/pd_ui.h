@@ -117,6 +117,34 @@ const char* pd_side_bars_name(int bars);  // "DEFAULT", "BLACK", "MY PICTURES"
 int pd_look_bg_next(int bg, unsigned pictures);
 int pd_side_bars_next(int bars, unsigned pictures);
 
+// BATTERY SAVER, the desktop host's old switch (settings.ini batterysaver=, still read once: POWER PROFILE took over).
+enum pd_battery_saver { PD_SAVER_AUTO, PD_SAVER_ON, PD_SAVER_OFF, PD_SAVER_COUNT };
+// POWER PROFILE (the desktop host, linux/power_profile.h): AUTO picks a profile by itself (DOCKED on a TV, BATTERY
+// off the mains, else PLUGGED); the other three hold theirs. settings.ini powerprofile=N, append only.
+enum pd_power_setting { PD_POWER_AUTO, PD_POWER_PLUGGED, PD_POWER_BATTERY, PD_POWER_DOCKED, PD_POWER_SETTINGS };
+enum pd_power_profile { PD_PROFILE_PLUGGED, PD_PROFILE_BATTERY, PD_PROFILE_DOCKED, PD_PROFILES };
+// A profile's values (EDIT PROFILES).
+struct pd_power_values {
+    int ffLimit;        // FF LIMIT: fast forward at most this fast, in percent (one of PD_FF_LIMITS), 0 = NO LIMIT
+    int dsLimit;        // DS RESOLUTION LIMIT: a DS game's 3D at most this many times the DS's pixels, 0 = NO LIMIT
+    bool simpleShaders; // SHADERS: SIMPLE draws xBRZ and PRESET as SHARP; off = FULL
+    bool halfRedraw;    // REDRAW: HALF redraws the companion and the game list half as often; off = FULL
+};
+#define PD_FF_LIMIT_CHOICES 5
+extern const int PD_FF_LIMITS[PD_FF_LIMIT_CHOICES]; // 0 (NO LIMIT), 2x, 3x, 4x, 6x
+#define PD_DS_LIMIT_CHOICES 4
+extern const int PD_DS_LIMITS[PD_DS_LIMIT_CHOICES]; // 0 (NO LIMIT), 1 (ORIGINAL), 2x, 4x
+// EDIT PROFILES' rows, in order, and their words (pd_settings.c).
+enum pd_power_field { PD_POWER_FF_LIMIT, PD_POWER_DS_LIMIT, PD_POWER_SHADERS, PD_POWER_REDRAW, PD_POWER_FIELDS };
+const char* pd_power_profile_name(int profile); // "PLUGGED", "BATTERY", "DOCKED"
+const char* pd_power_field_name(int field);     // "FF LIMIT", "DS RESOLUTION LIMIT", "SHADERS", "REDRAW"
+// A row's value ("NO LIMIT", "3x", "ORIGINAL", "SIMPLE", "HALF" ...).
+void pd_power_value_label(const struct pd_power_values* v, int field, char* out, size_t n);
+// A row's next choice, round again.
+void pd_power_step(struct pd_power_values* v, int field);
+// POWER PROFILE's value: AUTO with what it picked ("AUTO, ON BATTERY"), else the profile held.
+const char* pd_power_setting_label(int setting, int active);
+
 struct pd_settings {
     int screenMode; // enum pd_screen_mode
     int ffSpeed;    // FF SPEED in percent (a PD_FF_SPEEDS step: 150 = 1.5x), 0 = MAX
@@ -150,7 +178,8 @@ struct pd_settings {
     bool quickHatch;      // QUICK HATCH: an Egg in the party gets HATCH on its summary (off at first)
     bool wildPinOff;      // WILD PIN off (on at first): no PIN on GUIDE > HERE's wild rows
     int shinyOdds;        // SHINY ODDS: an index into PD_SHINY_LABELS, 0 = NORMAL
-    int batterySaver; // BATTERY SAVER: enum pd_battery_saver
+    int powerProfile; // POWER PROFILE (the desktop host): enum pd_power_setting, AUTO or the profile held ...
+    struct pd_power_values power[PD_PROFILES]; // ... and EDIT PROFILES: each profile's values (enum pd_power_profile)
     bool hidePcHints; // CONTROL HINTS off: no controls in the bar under a PC game's picture
     bool battleButtonsOff; // BATTLE BUTTONS off (on at first): no FIGHT / POKéMON / RUN over the game in a battle
     bool rumble;      // RUMBLE: the controller buzzes as a battle starts, harder for a shiny foe, and for rumble carts
@@ -246,8 +275,6 @@ struct pd_settings {
     int safetyNet;     // ... and SAFETY NET (linux/safety_net.h): -1 not chosen (ON, OFF in a NUZLOCKE game), 0 OFF, 1 ON
 };
 
-// BATTERY SAVER (the desktop host): AUTO saves only while the machine runs on its battery.
-enum pd_battery_saver { PD_SAVER_AUTO, PD_SAVER_ON, PD_SAVER_OFF, PD_SAVER_COUNT };
 
 // COMPANION VIEW (SETTINGS > SCREEN on the Linux / Windows host): where the companion goes on a 16:9 / 16:10 screen.
 enum pd_companion_view {
@@ -415,8 +442,8 @@ struct pd_host_info {
     bool hasTips;          // Optional: TIPS' row in APP (settings.tips; the host runs pd_tips)
     bool hasRecap;         // Optional: RECAP ON START's row (settings.recapOnStart)
     bool hasRumble;        // Optional: RUMBLE's row in CONTROLS (settings.rumble)
-    bool hasSaver;         // Optional: BATTERY SAVER's row in APP (settings.batterySaver) ...
-    bool saving;           // ... and whether it is saving right now (AUTO on battery, or ON)
+    bool hasPower;         // Optional: POWER PROFILE's row and EDIT PROFILES' page in APP (settings.powerProfile) ...
+    int powerActive;       // ... and the profile in use right now (enum pd_power_profile: what AUTO picked)
     bool hasPerGame;       // Optional: THIS GAME ONLY's row in APP ...
     bool perGame;          // ... on: this game keeps its own settings
     bool hasShaders;       // Optional: SHADER, COLORS and DIM COMPANION's rows

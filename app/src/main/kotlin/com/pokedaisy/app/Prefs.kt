@@ -189,6 +189,11 @@ class Prefs(context: Context) {
     var levelCap: Boolean
         get() = p.getBoolean("level_cap", false)
         set(v) = p.edit().putBoolean("level_cap", v).apply()
+    /** GAMEPLAY > SAFETY NET ([SafetyNet]): -1 not chosen (ON, OFF in a game with NUZLOCKE on), 0 OFF, 1 ON - the
+     * desktop's settings.ini `safetynet`. */
+    var safetyNet: Int
+        get() = p.getInt("safety_net", -1).takeIf { it in -1..1 } ?: -1
+        set(v) = p.edit().putInt("safety_net", v.coerceIn(-1, 1)).apply()
 
     /** SHINY ODDS: a wild foe is shiny 1 in this many ([com.pokedaisy.app.companion.data.ShinyOdds]; NORMAL 8192 = the
      * game's own odds). Read through [com.pokedaisy.app.companion.data.ShinyOdds.choices]: a debug build's 1 in 4 / 1 in 1
