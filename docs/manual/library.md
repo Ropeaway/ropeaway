@@ -229,6 +229,7 @@ Long-press a game, in the list or the grid, to open its menu. In list view, the 
 | `DEFAULT SAVE FOLDER` | Goes back to the usual save folders. Only shows after you set a `SAVE FOLDER`. |
 | `PLAY IN FULLDEX` / `PLAY IN ROPEAWAY` | DS games FullDex knows: a tap on the game opens it in your own FullDex app instead of here, or back here. See [Playing in FullDex](#playing-in-fulldex). |
 | `FULLDEX SAVES FOLDER` | Tells Ropeaway where FullDex keeps its saves, so your save goes over and comes back. Only shows after `PLAY IN FULLDEX`. |
+| `PLAYER: NATIVE 3DS` | 3DS X only, in an app built with NATIVE 3DS: picks the game you built on a PC, so a tap on X plays it as native code. See [Playing X as native code](#playing-x-as-native-code). A 3DS game's menu only has `FAVORITE`, `RENAME`, `SET COVER`, this and `HIDE`. |
 | `CHEATS` | Opens the game's cheat codes in Settings. See [Cheats](cheats.md). |
 | `ADD TO HOME` | Puts a shortcut to the game on your device's home screen. A tap on it starts the game straight away. |
 | `HIDE` | Takes the game off the library without touching any files. |
@@ -254,6 +255,48 @@ Before FullDex starts, your save is copied into that folder under FullDex's name
 - The file FullDex left is empty.
 
 FullDex's 3DS games only start from FullDex's own list, so this is for DS games.
+
+## Playing X as native code
+
+The app can play the 3DS game X as native code, the way the Windows program's `PLAYER: NATIVE 3DS` does. Your own
+decrypted dump of X is built once, on a PC, into a library for your phone, and then runs on
+[Zakuro](https://github.com/fearkov/zakuro) by fearkov inside the app. This is new and hasn't been tried on a phone
+yet, and it's only in an app built with NATIVE 3DS. In other builds, 3DS games don't show up at all.
+
+Your phone has no C compiler, so the build happens on a PC with Windows:
+
+1. Install the Android NDK on the PC (Android Studio's SDK Manager has it, under SDK Tools).
+2. Open a command prompt in the folder of the Ropeaway Windows program of the same version as the app. It comes
+   with `3dsrecomp.exe`, the builder.
+3. Tell it to build for a phone, with the NDK's compiler. First type
+   `set CC=C:\Android\ndk\28.2.13676358\toolchains\llvm\prebuilt\windows-x86_64\bin\clang.exe --target=aarch64-linux-android26 -fPIC -fvisibility=hidden`
+   with your own NDK folder in place of `C:\Android\ndk\28.2.13676358` (a folder with no spaces in its path), then
+   `3dsrecomp.exe build "Pokemon - X.cci" built` with your dump's own name.
+
+   This takes about 10 minutes and about 1.5 GB of free space. It leaves `0004000000055D00.dll` in the `built`
+   folder. The name says `.dll`, but it's the phone's library, about 240 MB.
+4. Copy that file to your phone, anywhere you like.
+
+Then on the phone:
+
+1. Put your X dump (`.3ds` or `.cci`) in one of your linked ROMs folders (see [Adding games](#adding-games)). It shows
+   up in the library as a Play only game.
+2. Open X's menu, tap `PLAYER: NATIVE 3DS` and pick the file you copied. The app keeps its own copy, so you can delete
+   the one you copied. A file built for a PC is turned down.
+3. Tap X to play.
+
+The top screen is on the game's screen. On a handheld with two screens the touch screen is on the bottom one, and on a
+phone with one screen it's under the top screen. Touch it with your finger. The buttons follow `GAME BUTTONS`' DS map
+in Settings, the left stick is the circle pad, `L2` and `R2` are `ZL` and `ZR`, and `BACK` ends the game.
+
+Your save goes over and comes back the same way as on Windows. Before the game starts, your save (in your usual saves
+folder, as `Pokemon - X.sav`, the same bytes as an emulator's `main` save file) is backed up and copied into
+Zakuro's own folder. When you leave the game and it saved, your old save is backed up and the new one becomes X's
+save. If your save changed meanwhile, or the game's save came back blank, neither is replaced and the native one is
+kept in the backups. The backups are kept in the app's own files, the newest 10 of each.
+
+Not here yet: the companion, save states, fast forward, the `3DS LAYOUT` choices and the other 3DS games. If the game
+won't start, its log is in the app's files (`native3ds/zakuro.log`).
 
 ## Hidden games
 

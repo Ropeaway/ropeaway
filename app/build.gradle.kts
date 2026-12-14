@@ -64,6 +64,14 @@ val appVersionCode: Int = appVersion.substringBefore('-').split('.').map { it.to
     p[0] * 1000000 + p[1] * 10000 + p[2] * 100 + p.getOrElse(3) { 0 }
 }
 
+// PLAYER: NATIVE 3DS (native3ds/): the bridge (linux/native3ds/bridge, Zakuro's console as a C library) built for arm64 by
+// cargo with the NDK's clang into libropeaway_native3ds.so, packed with the app's own libraries. Only with
+// `-Ppokedaisy.native3ds=true`: it needs Rust 1.95+ with `rustup target add aarch64-linux-android`, and the zakuro /
+// 3dsrecomp submodules (git submodule update --init --checkout --depth 1 third_party/zakuro third_party/3dsrecomp).
+// Without it the app has no NATIVE 3DS (Native3dsBridge.available) and a 3DS cart stays out of the library.
+val native3ds = featureFlag("native3ds")
+val native3dsLibs = layout.buildDirectory.dir("native3ds/jniLibs")
+
 val nativeAbis = listOf("arm64-v8a") +
     (if (featureFlag("x86_64")) listOf("x86_64") else emptyList()) +
     (if (featureFlag("armv7")) listOf("armeabi-v7a") else emptyList())
@@ -187,6 +195,8 @@ android {
     }
 
     if (featureFlag("devApp")) sourceSets["debug"].res.srcDir("src/dev/res")
+    // PLAYER: NATIVE 3DS's bridge, built by native3dsBridge below.
+    if (native3ds) sourceSets["main"].jniLibs.srcDir(native3dsLibs)
     sourceSets["main"].java.srcDirs("src/main/kotlin")
     sourceSets["main"].assets.srcDir(layout.buildDirectory.dir("generated/licenses"))
     sourceSets["test"].java.srcDirs("src/test/kotlin", "../server/coop-relay/src/main/kotlin")
@@ -224,6 +234,12 @@ val licensesAsset by tasks.registering {
         "XZ for Java - BSD Zero Clause" to "third_party/licenses/XZ-Java-0BSD.txt",
         "Bouncy Castle (co-op) - MIT" to "third_party/licenses/BouncyCastle-MIT.txt",
         "SDL2, SDL_image, SDL_ttf, SDL_sound (fan-game player) - zlib" to "linux/windows/SDL2-zlib.txt",
+    ).plus(
+        // PLAYER: NATIVE 3DS: Zakuro (and 3dsrecomp's interface, by the same author) and the crates of its bridge.
+        if (native3ds) listOf(
+            "Zakuro and 3dsrecomp (PLAYER: NATIVE 3DS) - MIT" to "third_party/zakuro/LICENSE",
+            "Rust crates in PLAYER: NATIVE 3DS's bridge" to "linux/native3ds/THIRD_PARTY.txt",
+        ) else emptyList(),
     ).map { (name, path) -> name to rootProject.file(path) }
     // FAN GAMES: the player's libraries' license texts, from the downloaded player zip (fangame/build.gradle.kts).
     val player = rootProject.file("fangame/build/player-libs")
@@ -247,6 +263,46 @@ val licensesAsset by tasks.registering {
     }
 }
 tasks.named("preBuild") { dependsOn(licensesAsset) }
+
+val native3dsBridge by tasks.registering(Exec::class) {
+    val bridge = rootProject.file("linux/native3ds/bridge")
+    val target = layout.buildDirectory.dir("native3ds/cargo")
+    val windows = System.getProperty("os.name").startsWith("Windows")
+    val exe = if (windows) ".exe" else ""
+    val cargo = System.getenv("CARGO")?.takeIf { it.isNotBlank() }
+        ?: File(System.getProperty("user.home"), ".cargo/bin/cargo$exe").takeIf { it.isFile }?.path ?: "cargo"
+    workingDir = bridge
+    commandLine(cargo, "build", "--release", "--locked", "--target", "aarch64-linux-android", "--manifest-path",
+        bridge.resolve("Cargo.toml").path)
+    // cargo knows what changed (Zakuro's sources too): it runs every build, a no-op in a second or two.
+    outputs.upToDateWhen { false }
+    doFirst {
+        check(rootProject.file("third_party/zakuro/Cargo.toml").isFile && rootProject.file("third_party/3dsrecomp/Cargo.toml").isFile) {
+            "-Ppokedaisy.native3ds=true needs the zakuro and 3dsrecomp submodules: git submodule update --init " +
+                "--checkout --depth 1 third_party/zakuro third_party/3dsrecomp"
+        }
+        val ndk = project.extensions.getByType(com.android.build.gradle.BaseExtension::class.java).ndkDirectory
+        val host = when {
+            windows -> "windows-x86_64"
+            System.getProperty("os.name").startsWith("Mac") -> "darwin-x86_64"
+            else -> "linux-x86_64"
+        }
+        val bin = ndk.resolve("toolchains/llvm/prebuilt/$host/bin")
+        // the app's minSdk; the .cmd wrapper on Windows (cargo can't run the shell script there)
+        val clang = bin.resolve("aarch64-linux-android26-clang" + if (windows) ".cmd" else "")
+        check(clang.isFile) { "No NDK clang at $clang" }
+        environment("CARGO_TARGET_DIR", target.get().asFile.path)
+        environment("CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER", clang.path)
+        environment("CC_aarch64_linux_android", clang.path)
+        environment("AR_aarch64_linux_android", bin.resolve("llvm-ar$exe").path)
+    }
+    doLast {
+        val built = target.get().file("aarch64-linux-android/release/libropeaway_native3ds.so").asFile
+        val to = native3dsLibs.get().dir("arm64-v8a").asFile.apply { mkdirs() }
+        built.copyTo(to.resolve(built.name), overwrite = true)
+    }
+}
+if (native3ds) tasks.named("preBuild") { dependsOn(native3dsBridge) }
 
 tasks.withType<Test> {
     // readNativeTelemetry's bag-read throttle (NativeReader.kt) caches its

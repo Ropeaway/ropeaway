@@ -279,6 +279,15 @@ class LibraryActivity : ComponentActivity() {
         bump()
     }
 
+    /** PLAYER: NATIVE 3DS: the game whose built library ([com.pokedaisy.app.native3ds.Native3ds.libraryFile]) is being
+     * picked, from a PC's build; copied into the app's files, checked to be a phone's (arm64) library. */
+    private var native3dsTarget: File? = null
+    private val pickNative3dsGame = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        val rom = native3dsTarget
+        native3dsTarget = null
+        if (uri != null && rom != null) keepNative3dsGame(rom, uri)
+    }
+
     private var revision by mutableStateOf(0)
 
     /** What a library card shows that costs file IO - its name (a size / date check of the ROM), whether it has a save
@@ -334,6 +343,8 @@ class LibraryActivity : ComponentActivity() {
         RomFolder.useBestEffortStore(this)
         BestEffortShare.flush(this)   // a shared best-effort match that couldn't go out last time
         prefs = Prefs(this)
+        // PLAYER: NATIVE 3DS's carts (X) join the library only in an APK that carries it.
+        RomFolder.native3ds = com.pokedaisy.app.native3ds.Native3dsBridge.available(this)
         // No ROM here: AUTO = the device's language.
         com.pokedaisy.app.companion.i18n.L10n.apply(prefs.appLanguage, null)
         // Signs the saved RetroAchievements account in (INFO shows its progress per game).
@@ -1655,6 +1666,7 @@ class LibraryActivity : ComponentActivity() {
 
     /** What a game's menu offers, in order (DELETE last). */
     private fun romMenuItems(rom: File, onRename: () -> Unit, onDelete: () -> Unit): List<RomMenuItem> {
+        if (com.pokedaisy.app.native3ds.Native3ds.titleId(rom) != null) return native3dsMenuItems(rom, onRename)
         return buildList {
             if (rom.absolutePath in prefs.favoriteRoms) {
                 add(RomMenuItem(tr("UNFAVORITE"), Icons.Filled.StarBorder, pixel = com.pokedaisy.app.companion.ui.PixelIcons.starOutline) { setFavorite(rom, false) })
@@ -1732,6 +1744,72 @@ class LibraryActivity : ComponentActivity() {
                 add(RomMenuItem(tr("DELETE"), Icons.Filled.Delete, danger = true, opens = true, onClick = onDelete))
             }
         }
+    }
+
+    /** A 3DS cart's menu (PLAYER: NATIVE 3DS): the GBA and DS games' save, cheat and patch tools don't apply. */
+    private fun native3dsMenuItems(rom: File, onRename: () -> Unit): List<RomMenuItem> = buildList {
+        if (rom.absolutePath in prefs.favoriteRoms) {
+            add(RomMenuItem(tr("UNFAVORITE"), Icons.Filled.StarBorder, pixel = com.pokedaisy.app.companion.ui.PixelIcons.starOutline) { setFavorite(rom, false) })
+        } else {
+            add(RomMenuItem(tr("FAVORITE"), Icons.Filled.Star, pixel = com.pokedaisy.app.companion.ui.PixelIcons.star) { setFavorite(rom, true) })
+        }
+        add(RomMenuItem(tr("RENAME"), Icons.Filled.Edit, opens = true, onClick = onRename))
+        add(RomMenuItem(tr("SET COVER"), Icons.Filled.Image, opens = true) { pendingCoverTarget = rom; pickCoverImage.launch("image/*") })
+        val isNew = com.pokedaisy.app.companion.NewFeatures.isNew(com.pokedaisy.app.companion.NewFeatures.NATIVE3DS_ANDROID)
+        add(RomMenuItem(tr("PLAYER: NATIVE 3DS"), Icons.Filled.SwapHoriz, opens = true, isNew = isNew) { pickNative3ds(rom) })
+        add(RomMenuItem(tr("HIDE"), Icons.Filled.VisibilityOff) { hideRom(rom) })
+    }
+
+    /** PLAYER: NATIVE 3DS for [rom]: pick the game built on a PC for a phone. */
+    private fun pickNative3ds(rom: File) {
+        native3dsTarget = rom
+        runCatching { pickNative3dsGame.launch(arrayOf("*/*")) }.onFailure { native3dsTarget = null }
+    }
+
+    /** The picked build in the app's files (through a .new copy, checked before it's put in place), off the UI thread:
+     * a built game is about 240 MB. */
+    private fun keepNative3dsGame(rom: File, uri: Uri) {
+        val id = com.pokedaisy.app.native3ds.Native3ds.titleId(rom) ?: return
+        val to = com.pokedaisy.app.native3ds.Native3ds.libraryFile(filesDir, id)
+        Toast.makeText(this, tr("Copying the built game..."), Toast.LENGTH_SHORT).show()
+        kotlin.concurrent.thread(name = "ropeaway-native3ds-copy") {
+            val tmp = File(to.path + ".new")
+            val ok = runCatching {
+                to.parentFile?.mkdirs()
+                contentResolver.openInputStream(uri)!!.use { input -> tmp.outputStream().use { input.copyTo(it, 1 shl 20) } }
+                com.pokedaisy.app.native3ds.Native3ds.isBuiltGame(tmp) && (tmp.renameTo(to) || (to.delete() && tmp.renameTo(to)))
+            }.getOrDefault(false)
+            if (!ok) tmp.delete()
+            runOnUiThread {
+                Toast.makeText(
+                    this,
+                    if (ok) tr("NATIVE 3DS is set: PLAY starts {0}", romLabel(rom))
+                    else tr("That isn't a game built for a phone. The manual says how to build it on a PC"),
+                    Toast.LENGTH_LONG,
+                ).show()
+            }
+        }
+    }
+
+    /** [rom] (a 3DS cart) on NATIVE 3DS ([com.pokedaisy.app.native3ds.Native3dsActivity]); with no built game yet, the
+     * picker for one. Never the last or recent game: the GBA player would try to open it. */
+    private fun launchNative3ds(rom: File) {
+        val n3ds = com.pokedaisy.app.native3ds.Native3ds
+        val id = n3ds.titleId(rom) ?: return
+        if (!n3ds.plays(rom)) return
+        if (!n3ds.libraryFile(filesDir, id).isFile) {
+            Toast.makeText(this, tr("Pick the game you built on a PC for NATIVE 3DS. The manual says how"), Toast.LENGTH_LONG).show()
+            pickNative3ds(rom)
+            return
+        }
+        secondScreen.dismiss()
+        launcher.menu = null
+        val onMain = Screens.mainDisplayLaunch(this)
+        val intent = Intent(this, com.pokedaisy.app.native3ds.Native3dsActivity::class.java)
+            .putExtra(com.pokedaisy.app.native3ds.Native3dsActivity.EXTRA_ROM, rom.absolutePath)
+            .putExtra(com.pokedaisy.app.native3ds.Native3dsActivity.EXTRA_SAVE, SavesLocation.saveFor(this, prefs, rom).absolutePath)
+        if (onMain != null) intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        startActivity(intent, onMain)
     }
 
     @Composable
@@ -2085,6 +2163,11 @@ class LibraryActivity : ComponentActivity() {
 
     private fun play(rom: File) {
         if (preparing != null) return
+        // A 3DS cart: NATIVE 3DS, never the GBA / DS player (nor its CRC of 2 GB).
+        if (com.pokedaisy.app.native3ds.Native3ds.titleId(rom) != null) {
+            launchNative3ds(rom)
+            return
+        }
         // A ROM whose CRC isn't known (or an archive) is read / unpacked first, off the UI thread: the game's window did
         // it on its own and froze on a 512 MB DS cart.
         if (RomCrcs.needsPrepare(this, rom)) {

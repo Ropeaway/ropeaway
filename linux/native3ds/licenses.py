@@ -1,5 +1,6 @@
 """Writes THIRD_PARTY.txt: every crate built into PLAYER: NATIVE 3DS's two programs, zakuro and 3dsrecomp, and its
-bridge library, ropeaway_native3ds (Linux and Windows builds), its license and the license text it ships. Run after moving either submodule: python3
+bridge library, ropeaway_native3ds (Linux and Windows builds, and the Android app's arm64 one), its license and the
+license text it ships. Run after moving either submodule: python3
 linux/native3ds/licenses.py (needs cargo and the crates fetched: cargo fetch --locked in each)."""
 import json, pathlib, re, subprocess
 
@@ -8,6 +9,8 @@ repo = here.parents[1]
 WORKSPACES = [(repo / 'third_party/zakuro', ['-p', 'zakuro']), (repo / 'third_party/3dsrecomp', []),
               (repo / 'linux/native3ds/bridge', [])]
 TARGETS = ['x86_64-unknown-linux-gnu', 'x86_64-pc-windows-gnu']
+# The bridge alone goes into the Android app (app/build.gradle.kts, -Ppokedaisy.native3ds=true): its arm64 crates too.
+ANDROID = 'aarch64-linux-android'
 NAMES = re.compile(r'^(LICEN[CS]E|COPYING|NOTICE|UNLICENSE)(?!.*\.cfg$)', re.I)
 
 
@@ -21,7 +24,7 @@ def run(cwd, *args):
 
 linked, byid = set(), {}
 for ws, pick in WORKSPACES:
-    for target in TARGETS:
+    for target in TARGETS + ([ANDROID] if ws.name == 'bridge' else []):
         for line in run(ws, 'tree', '--locked', '-e', 'normal', '--target', target, *pick, '--prefix', 'none',
                         '--format', '{p}').splitlines():
             if '(proc-macro)' in line or not line.strip():

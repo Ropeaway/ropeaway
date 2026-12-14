@@ -924,3 +924,14 @@ states; the others open in Zakuro's own window. `native3ds_inside_title` decides
 | ---- | :---------: | :---------------: | :---------------------------: |
 | X | ✅ | ✅ | ✅ (checked against Azahar on the same save) |
 | Y, Omega Ruby, Alpha Sapphire, Sun, Moon, Ultra Sun, Ultra Moon | ✅ | — (Zakuro's window) | — |
+
+## Android: 3DS games on `PLAYER: NATIVE 3DS`
+
+An APK built with `-Ppokedaisy.native3ds=true` carries the bridge for arm64 (`app/build.gradle.kts`); the game is built
+on a PC for the phone (`3dsrecomp build` with the NDK's clang as `CC`) and picked in its menu
+(`native3ds/Native3ds.kt` decides which games). Not run on a phone yet.
+
+| Game | Plays in the app | Companion | States, fast forward, layouts |
+| ---- | :--------------: | :-------: | :---------------------------: |
+| X | ✅ (built for arm64 and loaded; not tried on a device) | — | — |
+| Y, Omega Ruby, Alpha Sapphire, Sun, Moon, Ultra Sun, Ultra Moon | — | — | — |
