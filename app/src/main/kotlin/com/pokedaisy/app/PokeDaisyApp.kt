@@ -9,6 +9,7 @@ class PokeDaisyApp : Application() {
         // The NEW tags' week starts with the first launch of a build that has the feature.
         com.pokedaisy.app.companion.NewFeatures.init(Prefs(this))
         val prefs = Prefs(this)
+        com.pokedaisy.app.companion.ui.look.RopeScale.set(prefs.menuScale) // MENU SCALE, before any screen is drawn
         prefs.appOpenCount = (prefs.appOpenCount + 1).coerceAtMost(1000)
         CrashReports.apply(prefs.crashReportsEnabled)
         // SOUND > GAME VOLUME / MUTE GAME: every player of the game's sound reads it from here.

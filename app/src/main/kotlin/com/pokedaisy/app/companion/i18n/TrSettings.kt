@@ -356,6 +356,7 @@ internal val trSettings: Map<String, Tr> = mapOf(
     "HOT" to Tr(ja = "あつい", fr = "CHAUD", de = "HEISS", it = "CALDO", es = "CALIENTE", br = "QUENTE", pt = "QUENTE", ko = "뜨거움"),
     "THROTTLING" to Tr(ja = "せいげんちゅう", fr = "BRIDÉ", de = "GEDROSSELT", it = "LIMITATO", es = "LIMITADO", br = "LIMITADO", pt = "LIMITADO", ko = "성능 제한"),
     "FPS / CPU" to Tr(ja = "FPS / CPU", fr = "FPS / CPU", de = "FPS / CPU", it = "FPS / CPU", es = "FPS / CPU", br = "FPS / CPU", pt = "FPS / CPU", ko = "FPS / CPU"),
+    "MENU SCALE" to Tr(ja = "メニューの大きさ", fr = "TAILLE DES MENUS", de = "MENÜGRÖSSE", it = "SCALA MENU", es = "ESCALA DE MENÚS", br = "ESCALA DOS MENUS", pt = "ESCALA DOS MENUS", ko = "메뉴 크기"),
     "DARK MODE" to Tr(ja = "ダークモード", fr = "MODE SOMBRE", de = "DUNKELMODUS", it = "MODALITÀ SCURA", es = "MODO OSCURO", br = "MODO ESCURO", pt = "MODO ESCURO", ko = "다크 모드"),
     "VERSION" to Tr(ja = "バージョン", fr = "VERSION", de = "VERSION", it = "VERSIONE", es = "VERSIÓN", br = "VERSÃO", pt = "VERSÃO", ko = "버전"),
     "CHECKING…" to Tr(ja = "かくにんちゅう…", fr = "VÉRIFICATION…", de = "PRÜFE…", it = "VERIFICA…", es = "COMPROBANDO…", br = "VERIFICANDO…", pt = "A VERIFICAR…", ko = "확인 중…"),

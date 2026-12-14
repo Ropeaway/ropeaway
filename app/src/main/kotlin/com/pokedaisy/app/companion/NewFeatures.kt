@@ -215,6 +215,9 @@ object NewFeatures {
     /** GUIDE for a DS hack, read from its cart (CartGuide): the NEW tag on its WHERE IS headings. */
     const val DS_HACK_GUIDE = "ds_hack_guide"
 
+    /** SETTINGS > MENU SCALE: the home screen and menus bigger or smaller (RopeScale). */
+    const val MENU_SCALE = "menu_scale"
+
     val ALL = listOf(
         HUD, BATTLE_BUTTONS, GAME_HOTKEYS, COMPANION_WINDOW, HUD_PC, QUICK_MENU, HUD_REPEL, SINGLE_SCREEN, MORE_TAB, TOUCH_CONTROLS,
         COMPANION_TAB, REUSABLE_TMS, SHINY_ODDS, UNLIT_SCREEN, LIGHT_COMPANION, X_COMPANION, PLAYER_LOOK, RIVAL_LOOK, TEXT_LOOK, DAY_NIGHT,
@@ -238,6 +241,7 @@ object NewFeatures {
         TEAM_CHECK,
         DS_HACK_GUIDE,
         SAFETY_NET,
+        MENU_SCALE,
     )
 
     private const val DAYS = 7

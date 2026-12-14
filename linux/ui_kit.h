@@ -41,6 +41,9 @@ bool uk_look_is_new(int appTheme);
 
 /* The base text size in pixels for an output of OW x OH (a 1280 x 800 window: about 25). */
 float uk_em(int ow, int oh);
+/* MENU SCALE: every uk_em this much bigger or smaller, in percent (90 to 150; 100 the mockups' size). */
+void uk_set_scale(int percent);
+int uk_scale(void);
 
 struct ukit;
 /* The kit for a renderer (its fonts' letters are made as they are needed, per size). */

@@ -1557,7 +1557,7 @@ sense on a phone (touch controls, the second screen, sign ins) are left out.
 | `SOUND` | `GAME VOLUME`, `MUTE GAME` | |
 | `GAMEPLAY` | `WILD ENCOUNTERS`, `AUTO-RUN`, `RUN INDOORS`, `INSTANT TEXT`, `REUSABLE TMS`, `SKIP ANIMATIONS`, `TRADE EVOS`, `QUICK HATCH`, `LEVEL UP ALL`, `WILD PIN`, `SHINY ODDS`, `NUZLOCKE`, `CHEATS` (GBA games) | `LEVEL CAP` |
 | `SCREEN` | `ASPECT`, `ZOOM`, `AUTO ZOOM IN`, `LOOK AROUND`, `HUD`, `BATTLE BUTTONS`, `DISPLAY OPTIONS`, `COMPANION VIEW`, `VIEW`, `SIDE BARS`, `COMPANION BACKGROUND`, `THEME`, `DARK MODE`, `FPS / CPU` | `COMPANION VIEW` adds `BATTLE WINGS`, `WINGS`, `GLASS DRAWER`, `STEP BACK` and `FULL SCREEN` |
-| `SCREEN` > `DISPLAY OPTIONS` | `SHADER`, `PRESET`, `COLORS`, `FILTER`, `GRID`, `DIM COMPANION`, `BACKGROUND`, `UI SIZE`, `WING ROOM`, `WING LOOK`, `STRETCH`, `REDUCE MOTION` | `LOOK`, `FULLSCREEN`, `ORIENTATION`, `GAME TOUCH` |
+| `SCREEN` > `DISPLAY OPTIONS` | `SHADER`, `PRESET`, `COLORS`, `FILTER`, `GRID`, `DIM COMPANION`, `BACKGROUND`, `UI SIZE`, `MENU SCALE`, `WING ROOM`, `WING LOOK`, `STRETCH`, `REDUCE MOTION` | `LOOK`, `FULLSCREEN`, `ORIENTATION`, `GAME TOUCH` |
 | `COMPANION` | `BATTLE INFO`, `BATTLE HINTS`, `BATTLE VIEW`, `ONE-TAP MOVES`, `FOE IVS`, `BATTLE FOCUS`, `TAB BAR`, `HOME TAB` | |
 | `CONTROLS` | `GAME BUTTONS`, `HOTKEYS`, `QUICK MENU` | `RUMBLE`; `CONTROL HINTS` (the controls under a PC fan game's picture, on at first); `GAME BUTTONS` > `BUTTON LAYOUT` and `BUTTON PROMPTS`; `HOTKEYS` sets which button opens the quick menu, the companion and the HUD cursor |
 | `APP` | `LANGUAGE`, `TIPS`, `DATA PACKS` | `POWER PROFILE`, `EDIT PROFILES`, `THIS GAME ONLY`, `RESUME GAMES`, `RECAP ON START`, `CHECK FOR UPDATES`, `DISCORD STATUS`, `WEEKLY CHALLENGES` |
@@ -1732,6 +1732,10 @@ These rows in the companion's `SETTINGS` change how the game looks:
   the companion are drawn. `MEDIUM` is the default; `SMALL` fits more on the
   screen, and `LARGE` is the old, bigger size, easier to read from a distance.
   A DS game's companion follows it too.
+- **`MENU SCALE`**: how large the home screen, its menus and Settings are
+  drawn, from `90%` to `150%`. `100%` is the default. At a big scale the top
+  bar stays the size that fits the window. The Android app has the same
+  setting.
 - **`WING ROOM`**: how the width is shared between the game and the panels
   beside it. `AUTO` (the default) gives the panels the most room whenever the
   game still fills most of the screen's height (a Game Boy game, or a taller

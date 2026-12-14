@@ -5086,6 +5086,7 @@ static void settings_host_wide(struct pd_settings *dst, const struct pd_settings
   dst->docked = src->docked; // and DOCKED, with its UI SIZE and TV SAFE AREA
   dst->uiSizeDocked = src->uiSizeDocked;
   dst->tvSafe = src->tvSafe;
+  dst->menuScale = src->menuScale; // MENU SCALE is the screen's too
   dst->discord = src->discord; // DISCORD STATUS
   dst->challenges = src->challenges; // and WEEKLY CHALLENGES
   dst->dataPacks = src->dataPacks; // and DATA PACKS
@@ -8247,6 +8248,7 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
     dockedSetting = settings.docked;
     uiSizeDocked = settings.uiSizeDocked;
     tvSafe = settings.tvSafe;
+    uk_set_scale(settings.menuScale);
     pocket_shader_brightness(settings.brightness);
     // DARK MODE and THEME: the core's look follows them (the wings, the strips, the HUD, the companion).
     static long long lookKey = -1;
@@ -11578,6 +11580,7 @@ enum {
   ROW_BACKGROUND,
   ROW_WING_LOOK,
   ROW_UI_SIZE,
+  ROW_MENU_SCALE,
   ROW_WING_ROOM,
   ROW_STRETCH,
   ROW_FULL,
@@ -12787,6 +12790,7 @@ static int settings_page_in(bool *foldersChanged) {
         ROW(ROW_UI_SIZE, "UI SIZE ON TV\t%s", UI_SIZES[st.uiSizeDocked >= 0 && st.uiSizeDocked < 3 ? st.uiSizeDocked : 2]);
       else
         ROW(ROW_UI_SIZE, "UI SIZE\t%s", UI_SIZES[st.uiSize >= 0 && st.uiSize < 3 ? st.uiSize : 1]);
+      ROW(ROW_MENU_SCALE, "%sMENU SCALE\t%d%%", menu_new(PD_NEW_MENU_SCALE) ? PD_MENU_NEW : "", st.menuScale);
       ROW(ROW_WING_ROOM, "WING ROOM\t%s", WING_ROOMS[st.wingRoom >= 0 && st.wingRoom < 4 ? st.wingRoom : 3]);
       ROW(ROW_WING_LOOK, "WING LOOK\t%s", pocket_wing_look_name(st.wingLook));
       ROW(ROW_STRETCH, "STRETCH\t%s", st.stretch ? "ON" : "OFF");
@@ -13414,6 +13418,16 @@ static int settings_page_in(bool *foldersChanged) {
         st.uiSizeDocked = uiSizeDocked = l;
       else
         st.uiSize = l;
+      break;
+    }
+    case ROW_MENU_SCALE: { // the home screen, menus and settings in the look, bigger or smaller (Android's the same)
+      static const char *const rows[] = {"90%\tMORE ON SCREEN", "100%\tTHE USUAL", "110%", "120%", "130%", "140%",
+                                         "150%\tBIGGEST"};
+      int l = menu_pick("MENU SCALE", rows, 7, (st.menuScale - 90) / 10);
+      if (l < 0)
+        save = false;
+      else
+        uk_set_scale(st.menuScale = 90 + 10 * l);
       break;
     }
     case ROW_TV_SAFE: {
@@ -20091,6 +20105,7 @@ int main(int argc, char **argv) {
     dockedSetting = st.docked;
     uiSizeDocked = st.uiSizeDocked;
     tvSafe = st.tvSafe;
+    uk_set_scale(st.menuScale); // MENU SCALE: the game list's look from the first frame
   }
   SDL_DisplayMode display = {0};
   // --fullscreen / --windowed, POCKET_FULLSCREEN, or Steam Big Picture / a Deck's Game Mode starting it: this start

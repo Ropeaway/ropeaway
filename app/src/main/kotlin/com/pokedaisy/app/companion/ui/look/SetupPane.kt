@@ -57,8 +57,8 @@ fun LookSetupFrame(
         val phone = maxWidth < 600.dp
         val screenW = maxWidth
         val t = when {
-            phone -> rememberLookTheme(look, dark, maxWidth * 2.1f, maxWidth * 2.1f)
-            maxHeight > maxWidth -> rememberLookTheme(look, dark, maxWidth * 1.35f, maxWidth * 1.35f)
+            phone -> rememberLookTheme(look, dark, maxWidth * PHONE_EM, maxWidth * PHONE_EM)
+            maxHeight > maxWidth -> rememberLookTheme(look, dark, maxWidth * UPRIGHT_EM, maxWidth * UPRIGHT_EM)
             else -> rememberLookTheme(look, dark, maxWidth, maxHeight)
         }
         val c = t.c

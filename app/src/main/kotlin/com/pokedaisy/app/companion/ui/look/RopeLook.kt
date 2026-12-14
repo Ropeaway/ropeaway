@@ -9,6 +9,8 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -86,9 +88,25 @@ fun lookColors(look: RopeLook, dark: Boolean): LookColors = when (look) {
     )
 }
 
-/** The look's base text size for a screen of W x H dp: the mockups' proportions (the desktop's uk_em). */
+/** SETTINGS > MENU SCALE: every [ropeEm] this many percent of the mockups' size (90 to 150), as the desktop's
+ * uk_set_scale. Compose state, so the open screens grow or shrink as it changes. */
+object RopeScale {
+    val CHOICES = listOf(90, 100, 110, 120, 130, 140, 150)
+    var percent by androidx.compose.runtime.mutableIntStateOf(100)
+
+    fun set(p: Int) { percent = p.coerceIn(90, 150) }
+}
+
+/** A phone's em comes from its width alone (this many widths as the screen size): 2.3, a tenth larger than the
+ * mockups' 2.1, since a phone is held closer than a handheld's screen but its text read too small. */
+const val PHONE_EM = 2.3f
+/** An upright tablet's, the same way (1.45; it was 1.35). */
+const val UPRIGHT_EM = 1.45f
+
+/** The look's base text size for a screen of W x H dp: the mockups' proportions (the desktop's uk_em), times
+ * MENU SCALE. */
 fun ropeEm(w: Dp, h: Dp): Dp {
-    val e = minOf(w.value / 50f, h.value / 31f)
+    val e = minOf(w.value / 50f, h.value / 31f) * RopeScale.percent / 100f
     return maxOf(e, 11f).dp
 }
 
