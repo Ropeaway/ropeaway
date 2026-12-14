@@ -150,10 +150,10 @@ void DsCompanionUi::set_game(DsGame value,bool soulSilverVersion){
     frame.availableTabs&=~((1<<PD_TAB_GUIDE)|(1<<PD_TAB_DEX)|(1<<PD_TAB_MAP));
     if(!(frame.availableTabs&(1<<frame.tab)))frame.tab=PD_TAB_PARTY;
   }
-  // Diamond / Pearl: PARTY and BAG for now (their Town Map art, DEX and GUIDE aren't read yet; the place shows on the
+  // Diamond / Pearl: PARTY, BAG and DEX for now (their Town Map art and GUIDE aren't read yet; the place shows on the
   // HUD and the wings).
   if(game==DsGame::Platinum && ds_diamond()){
-    frame.availableTabs&=~((1<<PD_TAB_GUIDE)|(1<<PD_TAB_DEX)|(1<<PD_TAB_MAP));
+    frame.availableTabs&=~((1<<PD_TAB_GUIDE)|(1<<PD_TAB_MAP));
     if(!(frame.availableTabs&(1<<frame.tab)))frame.tab=PD_TAB_PARTY;
   }
   // Sacred Gold / Storm Silver and the Redux builds: their wild creatures and trainers are their own, so their GUIDE is

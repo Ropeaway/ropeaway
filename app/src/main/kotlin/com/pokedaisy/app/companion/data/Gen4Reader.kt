@@ -283,8 +283,9 @@ fun gen4OpenFlySpots(r: (Long, Int) -> ByteArray, cfg: Gen4Config): List<Int> {
  * Pokémon Diamond (USA, rev 5; pret/pokediamond builds it), run as PLATINUM on its reader. Its SaveData is Platinum's
  * shape with the body 0x214 in (sSaveDataPtr 0x021C59C8) and the save file's own offsets for the rest (trainer 0x64,
  * party 0x90, bag 0x624), its Location at 0x1238. Its 559 map headers are its own ([mapPlaceIdsDiamond], from
- * pokediamond's map_header.c); species, moves and items are Platinum's first ids. No DEX, GUIDE, FLY, Town Map or battle
- * reads yet. From PokeDaisy 1.7.1's GEN4_DIAMOND_US (GPL-3.0, docs/CREDITS.md); the desktop's ds_set_diamond reads the
+ * pokediamond's map_header.c); species, moves and items are Platinum's first ids. Its DEX from pokediamond's save chunk 7
+ * (save_arrays.c, each chunk's size rounded up as SaveArray_sizeof does: 0x12DC) with Pokedex.unlockedNationalDex at
+ * 0x139 and Platinum's flag layout. No GUIDE, FLY, Town Map or battle reads yet. From PokeDaisy 1.7.1's GEN4_DIAMOND_US (GPL-3.0, docs/CREDITS.md); the desktop's ds_set_diamond reads the
  * same.
  */
 val GEN4_DIAMOND_US = Gen4Config(
@@ -295,6 +296,9 @@ val GEN4_DIAMOND_US = Gen4Config(
     bagOff = 0x624,
     locationOff = 0x1238,
     repelStepsOff = null,
+    pokedexOff = 0x12DC,
+    nationalDexOff = 0x139,
+    pokedexTables = POKEDEX_DIAMOND,
     mapPlaces = mapPlacesDiamond,
     mapPlaceIds = mapPlaceIdsDiamond,
     itemPockets = itemPocketsPlatinum,

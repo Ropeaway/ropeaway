@@ -119,7 +119,7 @@ Support is for the exact version listed (a ROM hack's build is told apart by its
 | Main series, Game Boy and Color (Red to Crystal) | ✅ Red, Blue, Yellow, Crystal; ◐ Gold, Silver and the French, Italian, Spanish carts | ✅ / ◐ English and German carts; ▶ the rest |
 | Main series, Game Boy Advance (Ruby to Emerald) | ✅ English carts; ◐ other languages (no GUIDE on Japanese carts) | ✅ |
 | Main series, DS (Platinum, HeartGold, SoulSilver, Black, White, Black 2, White 2) | ✅ every language (Japanese and Korean names blank) | ✅ / ◐ |
-| Diamond and Pearl (DS) | ◐ party, bag, trainer, place | ◐ party, bag, trainer, place |
+| Diamond and Pearl (DS) | ◐ party, bag, dex, trainer, place | ◐ party, bag, dex, trainer, place |
 | Main series, 3DS (X to Ultra Moon) | ◐ party and bag (Linux untested) | ❌ |
 | Mystery Dungeon | ✅ Red Rescue Team, Explorers; ▶ the two 3DS games | ✅ Red Rescue Team; ◐ Explorers |
 | GBA ROM hacks (80 builds) | 31 ✅, 49 ◐ | 43 ✅ / ◐ (PokeDaisy's list); ▶ the 37 Ropeaway added |
@@ -173,7 +173,7 @@ Support is for the exact version listed (a ROM hack's build is told apart by its
 | White | USA/Europe, every language | ✅ FULL (every language; JP / KR names blank) | ✅ | Not yet |
 | Black 2 | USA/Europe, every language | ✅ FULL (every language; JP / KR names blank) | ✅ | Not yet |
 | White 2 | USA/Europe, every language | ✅ FULL (every language; JP / KR names blank) | ✅ | Real save |
-| Diamond / Pearl | USA rev 5 | ◐ PARTLY: party, bag, trainer, place; no DEX, MAP or GUIDE | ◐ PARTLY: party, bag, trainer, place; no DEX, MAP or GUIDE | Not yet |
+| Diamond / Pearl | USA rev 5 | ◐ PARTLY: party, bag, dex, trainer, place; no MAP, GUIDE or battle | ◐ PARTLY: party, bag, dex, trainer, place; no MAP, GUIDE or battle | Not yet |
 | Mystery Dungeon: Explorers of Sky / Time / Darkness | Sky USA; Time / Darkness USA and Europe | ◐ PARTLY: team, dungeon map, items and jobs (Sky); no faces | ◐ PARTLY: team with faces, dungeon map, items and jobs (Sky) | Not yet |
 
 #### Nintendo 3DS (Windows and Linux)
@@ -1081,6 +1081,9 @@ Every change, one line each (a pull request that changes what the fork adds upda
 - **Diamond and Pearl on Android**: the USA carts (rev 5) get `PARTY` and `BAG` too, with the trainer's facts, the place
   from their own map headers and their own party and item icons from the cart (PokeDaisy 1.7.1's GEN4_DIAMOND_US on
   Platinum's reader). No `DEX`, `MAP` or `GUIDE` yet. They used to play only.
+- **Diamond and Pearl's DEX**: both apps read their Pokédex from the save (pret/pokediamond's save chunk 7) and build its
+  pages from the cart: Sinnoh's 151 in their order, each game's own entries, Pearl's own stats, and the pictures
+  unscrambled the way these two carts store them.
 - **Game compatibility**: the README's [table](#game-compatibility) puts each game's Android and Windows / Linux
   support side by side, with how far it was tested on the desktop, the games only the desktop supports included.
 - **Dark by default, with a LIGHT / DARK button** on the desktop host: the game list starts dark until you pick
