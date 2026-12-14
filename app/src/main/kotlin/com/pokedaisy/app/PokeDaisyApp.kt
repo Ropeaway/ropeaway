@@ -30,5 +30,7 @@ class PokeDaisyApp : Application() {
         // POWER PROFILE: the player's pick, and AUTO's signals (the battery, Android's battery saver, a TV) as they change.
         com.pokedaisy.app.companion.PowerNow.setting = prefs.powerSetting
         PowerWatcher.start(this)
+        // FAN GAMES: the companion's panel over a game on the mkxp-z player (its own process starts here too).
+        com.hatkid.mkxpz.GameCompanion.Hook.factory = java.util.function.Supplier { com.pokedaisy.app.fangame.MkxpCompanion() }
     }
 }

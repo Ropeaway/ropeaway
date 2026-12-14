@@ -40,7 +40,7 @@ phones, tablets and handhelds, and any PC or TV with a controller.
 | **Game Boy Advance** | ✅ | ✅ | ✅ |
 | **Nintendo DS** | ✅ (melonDS) | ✅ (melonDS) | ✅ (melonDS) |
 | **Nintendo 3DS** | ✅ (Azahar, a few games) | Built in, untested | ❌ not yet |
-| **RPG Maker fan games** | ✅ with the companion's wings | ❌ | Beta: they play, companion only on the Susanoo player |
+| **RPG Maker fan games** | ✅ with the companion's wings | ❌ | Beta: they play, with the companion in a panel over the game |
 | **Switch** | ❌ | ❌ | ❌ |
 | **Release** | `ropeaway-v` pre-releases | Same zip set | `android-v` releases (first one coming), dev APKs now |
 
@@ -124,7 +124,7 @@ Support is for the exact version listed (a ROM hack's build is told apart by its
 | Mystery Dungeon | ✅ Red Rescue Team, Explorers; ▶ the two 3DS games | ✅ Red Rescue Team; ◐ Explorers |
 | GBA ROM hacks (81 builds) | 31 ✅, 50 ◐ | 81 ✅ / ◐ |
 | DS ROM hacks (8) | 5 ✅, 3 ◐ | ◐ Renegade Platinum, Origin HeartGold, HeartFelt Gold, Sacred Gold / Storm Silver, the Redux builds, Moon Black 2, Blaze Black / Volt White, Boundless Black 2; ▶ the rest |
-| RPG Maker fan games | ◐ 17 tested games; ▶ Phoenix Rising | Beta: they play, not checked game by game |
+| RPG Maker fan games | ◐ 17 tested games; ▶ Phoenix Rising | Beta: they play, the companion on mkxp-z, not checked game by game |
 | Switch | ❌ | ❌ |
 
 ### Main series games
@@ -329,8 +329,9 @@ PC fan games made with RPG Maker XP, VX or VX Ace (most on Pokemon Essentials) p
 - **On Windows** they play full screen with the wings beside them (party, where you are, the battle), and `BAG`, `DEX`
   and `GUIDE` in the game menu. They have no `MAP` (their maps are the game's own pictures), so the best tag is
   `PARTLY`. See [PC fan games](docs/manual/pc-fan-games.md).
-- **On Android (beta)** they play inside the app on mkxp-z, or on Susanoo (picked per game with a long press), which
-  adds a side panel with party, bag, dex and money for Essentials games. They play from your own folder, and on mkxp-z a
+- **On Android (beta)** they play inside the app on mkxp-z, with the Windows companion in a panel that slides over the
+  game for Essentials games (party, battle, `BAG`, `DEX`, `GUIDE`), or on Susanoo (picked per game with a long press),
+  which adds a side panel with party, bag, dex and money. They play from your own folder, and on mkxp-z a
   game saves in its own folder beside `Game.ini`, so a folder synced with your PC shares the save (Susanoo keeps its
   saves inside the app for now). Older games made for the original RPG Maker XP player may not start. None of the games below has been checked on
   Android yet.
@@ -471,7 +472,7 @@ Azahar submodule. The Android app builds with Gradle (`make test-quick` for the 
 | --- | --- |
 | Name | The desktop program is **Ropeaway** (window title, menus, `--help`, the welcome screen, its user agent, `Ropeaway.exe`, `Ropeaway-<version>-*.zip`, its Steam tag, and the Ropeaway logo as the program's and the Android app's icon), and its About box sets the PokeDaisy credit in capitals. Releases are `ropeaway-vX.Y.Z` on [Ropeaway/ropeaway](https://github.com/Ropeaway/ropeaway/releases), starting at 0.1.0; one last `desktop-v` bridge release moves PokeDaisy-named installs over |
 | Android app | The Android app is **Ropeaway** too: app id `com.ropeaway.app` (it installs beside PokeDaisy, not over it), versions from 0.1.0 on `android-v` tags of Ropeaway/ropeaway (its updater reads only those), the same version number as the Windows / Linux program, released together with it (the root `VERSION` file, `release-all.yml`), `Ropeaway-<version>.apk`, the About line `BASED ON POKEDAISY BY LIDOR ITZHARI`, and no support window (its sites were PokeDaisy's). The APK is arm64 only: a device running a 32-bit Android can't install it. The app looks for a new release when it starts (setup included) and again every half hour while it stays open. Every name you see in the app (setup, settings, dialogs, the manual) says Ropeaway; only the credit line names PokeDaisy |
-| Fan games on Android | The library's TOOLS > `FAN GAMES` (beta) plays RPG Maker fan games (Pokemon Essentials) on the phone with mkxp-z: its own fan-game library, touch buttons and controllers, the game in its own process. The player's libraries are built by our own workflow from mkxp-z-android-reworked (no JoiPlay). A second player, [Susanoo](https://github.com/urioTV/susanoo), can be picked per game (long press): it shows the party, bag, dex and money of an Essentials game in a side panel and answers the battle menu from it |
+| Fan games on Android | The library's TOOLS > `FAN GAMES` (beta) plays RPG Maker fan games (Pokemon Essentials) on the phone with mkxp-z: its own fan-game library, touch buttons and controllers, the game in its own process. The player's libraries are built by our own workflow from mkxp-z-android-reworked (no JoiPlay). A second player, [Susanoo](https://github.com/urioTV/susanoo), can be picked per game (long press): it shows the party, bag, dex and money of an Essentials game in a side panel and answers the battle menu from it. On mkxp-z an Essentials game runs the desktop's own companion script, and the app shows what it writes in a panel over the game in the look: the wings' party, place and battle (the foe's card, your moves tagged by the type chart), and `BAG`, `DEX` and `GUIDE`, opened with a `COMPANION` chip or a controller's `SELECT` |
 | Game info | Every supported game, hacks and PC fan games included, has a built-in entry (`gamedata/info/games.toml`, our own words): region, creator, version, starters, a few sentences, how hard, which creatures and tags. Home's card shows it on both apps, and the build fails when a supported game has none. A data pack can add or fix entries without a release (`info` entries, 0.4.12 on). |
 | Cover art on Android | Setup's cover art step gives each service its own card: what it's for, a full-width key box (hidden, with `Show` and `Paste`), `Get a free key`, and whether the key is saved; `Next` saves a typed key. The library also uses your own `boxart` folder beside your games (the picture named as the game file, as on Windows) when RetroAchievements has no box art, ahead of SteamGridDB icons |
 | Menu scale | `MENU SCALE` (both apps, `90%` to `150%`): the home screen, menus and settings bigger or smaller; the top bar keeps to the screen and the game's card stacks when room runs out. A phone's home screen starts a tenth larger than before. |

@@ -243,7 +243,7 @@ internal fun emSp(t: LookTheme, size: Float): TextUnit {
 }
 
 @Composable
-private fun Pill(
+internal fun Pill(
     t: LookTheme, label: String, on: Boolean, onClick: () -> Unit, filled: Boolean = false, h: Dp = t.em * 1.75f,
 ) {
     val c = t.c

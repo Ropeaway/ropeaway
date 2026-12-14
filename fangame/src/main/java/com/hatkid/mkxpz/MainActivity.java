@@ -84,6 +84,8 @@ public class MainActivity extends SDLActivity
     private boolean mIsOneShot;
     private String mGameTitle = "mkxp-z";
     private OneshotBridge mOneshot;
+    /** Ropeaway: the companion's panel, null when there is none (GameCompanion). */
+    private GameCompanion mCompanion;
 
     public static MainActivity instance()
     {
@@ -185,6 +187,12 @@ public class MainActivity extends SDLActivity
             RelativeLayout.LayoutParams.MATCH_PARENT, RelativeLayout.LayoutParams.MATCH_PARENT));
         if (!mGamepadWanted || mGamepadInvisible)
             mTouch.setVisibility(android.view.View.GONE);
+
+        // Ropeaway: the companion's panel (GameCompanion), under the menu button and the drawer.
+        java.util.function.Supplier<GameCompanion> companion = GameCompanion.Hook.factory;
+        GameCompanion panel = companion == null || mIsOneShot ? null : companion.get();
+        if (panel != null && panel.attach(this, (RelativeLayout) mLayout, new File(GAME_PATH)))
+            mCompanion = panel;
 
         buildOverlay();
 
@@ -574,6 +582,8 @@ public class MainActivity extends SDLActivity
         mLastBack = now;
         if (mOneshot != null && mOneshot.onBack())
             return;
+        if (mCompanion != null && mCompanion.onBack())
+            return;
         if (mDrawer != null)
             mDrawer.toggle();
     }
@@ -653,6 +663,8 @@ public class MainActivity extends SDLActivity
             mBack.unregister();
         if (mOneshot != null)
             mOneshot.onDestroy();
+        if (mCompanion != null)
+            mCompanion.detach();
         super.onDestroy();
 
         // HACK: Exiting the JVM (process) since Ruby does not like being
@@ -690,6 +702,9 @@ public class MainActivity extends SDLActivity
                 mGamepadInvisible = true;
             }
         }
+
+        if (mCompanion != null && mCompanion.onKey(evt))
+            return true;
 
         if (mGamepad.processGamepadEvent(evt))
             return true;

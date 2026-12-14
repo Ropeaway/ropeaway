@@ -3,7 +3,7 @@ title: PC fan games
 summary: Play PC fan games made with RPG Maker inside Ropeaway on Windows, full screen, with your party and the battle in the wings, and on Android (beta).
 section: start
 order: 92
-keywords: [android, phone, tablet, save, saves, rxdata, game.rxdata, appdata, saved games, sync, play from a folder, joiplay, susanoo, two players, touch buttons, pc, fan game, bag, dex, guide, wild, items, pokedex, left stick, analog stick, thumbstick, button layout, alt tab, control hints, keyboard, language, english, spanish, idioma, fan games, rpg maker, rpg maker xp, essentials, mkxp, mkxp-z, game.exe, game.ini, restart, vsync, skips rows, cursor jumps, lag, input lag, latency, reborn, tectonic, fire ash, insurgence, phoenix rising, rejuvenation, desolation, awakening, bushido, empire, eon guardians, wing room, wide view, wide, zoom, camera, pan, xbrz, play time, fast forward, instant text, controller, full screen, pc game, windows, save location, sync saves]
+keywords: [android, phone, tablet, companion, panel, select button, save, saves, rxdata, game.rxdata, appdata, saved games, sync, play from a folder, joiplay, susanoo, two players, touch buttons, pc, fan game, bag, dex, guide, wild, items, pokedex, left stick, analog stick, thumbstick, button layout, alt tab, control hints, keyboard, language, english, spanish, idioma, fan games, rpg maker, rpg maker xp, essentials, mkxp, mkxp-z, game.exe, game.ini, restart, vsync, skips rows, cursor jumps, lag, input lag, latency, reborn, tectonic, fire ash, insurgence, phoenix rising, rejuvenation, desolation, awakening, bushido, empire, eon guardians, wing room, wide view, wide, zoom, camera, pan, xbrz, play time, fast forward, instant text, controller, full screen, pc game, windows, save location, sync saves]
 ---
 
 On Windows, Ropeaway plays PC fan games made with RPG Maker (most of them are
@@ -319,8 +319,9 @@ when the data folder isn't plain) without moving anything.
 ## On Android (beta)
 
 The Android app plays RPG Maker fan games too, with the same player program
-(mkxp-z) built into the app. It's a first version: the game plays, but the
-companion (party, battle, `BAG`, `DEX`, `GUIDE`) isn't there yet.
+(mkxp-z) built into the app. It's a first version, and the companion is there:
+your party, the battle, `BAG`, `DEX` and `GUIDE`, in a panel over the game (see
+[The companion on Android](#the-companion-on-android)).
 
 1. Keep your games in a folder on your phone or tablet, each in a folder of its
    own the way it unzipped (a folder Syncthing copies from your PC works as is).
@@ -378,6 +379,29 @@ On Susanoo, the buttons at the top right are:
 - `>>`: fast forward (3x), and back.
 - `Pad`: shows or hides the touch buttons.
 - `Quit`: leaves the game. Save in the game first.
+
+### The companion on Android
+
+On `mkxp-z` a game made with Pokemon Essentials gets the companion the wings
+show on Windows, in a panel that slides over the right side of the game:
+
+- `PARTY`: your party with its HP, the place you're in with its wild Pokemon,
+  your badges, money and play time, and the types your party is weak to. In a
+  battle it starts with the foe's card, what the foe is weak to, your moves
+  tagged `Strong`, `Weak` or `No effect`, and how many of a trainer's team are
+  still standing.
+- `BAG`, `DEX` and `GUIDE`: the same pages as the `GAME MENU` on Windows, with
+  the area you're in first in `GUIDE`. They fill in a few seconds after you
+  load a save.
+
+Tap `COMPANION` at the top of the screen, next to the menu button, to open it,
+and `X` to close it. With a controller, `SELECT` opens and closes it. While it's
+open, `L` and `R` (or left and right) turn its pages, up and down scroll, `B`
+closes it, and the game doesn't get your buttons. The Back button closes it
+too.
+
+The panel wears your look (`STICKER`, `HANDHELD` or `NIGHT TRAIL`). With one of
+the older themes it wears `STICKER`.
 
 For now on Android:
 

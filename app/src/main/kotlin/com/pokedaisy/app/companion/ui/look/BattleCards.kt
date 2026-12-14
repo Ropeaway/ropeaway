@@ -91,7 +91,7 @@ fun battleCardWord(pct: Int): String = when {
 }
 
 /** "WATER JET" -> "Water Jet"; a name already in mixed case is kept. */
-private fun nameCase(s: String): String =
+internal fun nameCase(s: String): String =
     if (s.any { it.isLowerCase() }) s
     else s.lowercase().split(' ').joinToString(" ") { w -> w.replaceFirstChar { it.titlecase() } }
 
@@ -164,7 +164,7 @@ private fun rememberLookFont(look: RopeLook) = androidx.compose.ui.platform.Loca
 }
 
 @Composable
-private fun FoeCard(t: LookTheme, info: BattleCardInfo, compact: Boolean, modifier: Modifier) {
+internal fun FoeCard(t: LookTheme, info: BattleCardInfo, compact: Boolean, modifier: Modifier) {
     LookCard(t, modifier) {
         Column(Modifier.fillMaxWidth().padding(t.em * 0.7f), verticalArrangement = Arrangement.spacedBy(t.em * 0.35f)) {
             if (!compact) Row(verticalAlignment = Alignment.CenterVertically) {
@@ -181,7 +181,7 @@ private fun FoeCard(t: LookTheme, info: BattleCardInfo, compact: Boolean, modifi
 }
 
 @Composable
-private fun MovesCard(t: LookTheme, info: BattleCardInfo, modifier: Modifier) {
+internal fun MovesCard(t: LookTheme, info: BattleCardInfo, modifier: Modifier) {
     LookCard(t, modifier) {
         Column(Modifier.fillMaxWidth().padding(t.em * 0.7f), verticalArrangement = Arrangement.spacedBy(t.em * 0.3f)) {
             LookText(t, sentenceCase(tk("YOUR MOVES")), 0.62f, color = t.c.muted)
@@ -201,7 +201,7 @@ private fun MovesCard(t: LookTheme, info: BattleCardInfo, modifier: Modifier) {
 }
 
 @Composable
-private fun CardTag(t: LookTheme, label: String, fill: Color, text: Color) {
+internal fun CardTag(t: LookTheme, label: String, fill: Color, text: Color) {
     val shape = RoundedCornerShape(if (t.c.look == RopeLook.HANDHELD) t.em * 0.15f else t.em * 0.5f)
     Box(
         Modifier.clip(shape).background(fill).border(maxOf(1f, t.em.value * 0.1f).dp, t.c.edge, shape)

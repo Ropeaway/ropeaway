@@ -229,6 +229,9 @@ object NewFeatures {
      * desktop's (QuickMenu.kt). */
     const val QUICK_WHEEL = "quick_wheel"
 
+    /** FAN GAMES on mkxp-z: the companion's panel over the game (fangame/MkxpCompanion.kt). The tag sits on its chip. */
+    const val FANGAME_COMPANION = "fangame_companion"
+
     val ALL = listOf(
         HUD, BATTLE_BUTTONS, GAME_HOTKEYS, COMPANION_WINDOW, HUD_PC, QUICK_MENU, HUD_REPEL, SINGLE_SCREEN, MORE_TAB, TOUCH_CONTROLS,
         COMPANION_TAB, REUSABLE_TMS, SHINY_ODDS, UNLIT_SCREEN, LIGHT_COMPANION, X_COMPANION, PLAYER_LOOK, RIVAL_LOOK, TEXT_LOOK, DAY_NIGHT,
@@ -257,6 +260,7 @@ object NewFeatures {
         SHOWDOWN_PARTY,
         POWER_PROFILES,
         QUICK_WHEEL,
+        FANGAME_COMPANION,
     )
 
     private const val DAYS = 7
