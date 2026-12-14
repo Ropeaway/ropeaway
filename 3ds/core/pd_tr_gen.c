@@ -2,7 +2,7 @@
 // hand: change those and run `make -C 3ds tables`. The keys the 3DS / Linux code uses, in strcmp order (pd_tr.h).
 #include "pd_tr.h"
 
-const struct pd_tr_entry pd_tr_table[896] = {
+const struct pd_tr_entry pd_tr_table[899] = {
     { "  NONE", { "  NONE", "  AUCUN", "  KEINS", "  NESSUNO", "  NINGUNO", "  NENHUM", "  NENHUM" } },
     { "  UNAVAILABLE", { "  UNAVAILABLE", "  INDISPONIBLE", "  NICHT VERFÜGBAR", "  NON DISPONIBILE", "  NO DISPONIBLE", "  INDISPONÍVEL", "  INDISPONÍVEL" } },
     { " (WITH %s)", { " (WITH %s)", " (AVEC %s)", " (MIT %s)", " (CON %s)", " (CON %s)", " (COM %s)", " (COM %s)" } },
@@ -493,6 +493,7 @@ const struct pd_tr_entry pd_tr_table[896] = {
     { "NOW", { "NOW", "EN COURS", "JETZT", "ORA", "AHORA", "AGORA", "AGORA" } },
     { "NUZLOCKE", { "NUZLOCKE", NULL, NULL, NULL, NULL, NULL, NULL } },
     { "NUZLOCKE tracking is off for this game. Turn it on and the companion keeps score of your run: only the first wild POKéMON in each area counts, and a POKéMON that faints is out for good.", { "NUZLOCKE tracking is off for this game. Turn it on and the companion keeps score of your run: only the first wild POKéMON in each area counts, and a POKéMON that faints is out for good.", "Le suivi NUZLOCKE est désactivé pour ce jeu. Activez-le et le compagnon tient le compte du défi : seul le premier POKéMON sauvage de chaque zone compte, et un POKéMON K.O. est perdu pour de bon.", "NUZLOCKE ist für dieses Spiel aus. Schalte es ein und der Assistent führt Buch: Nur das erste wilde POKéMON jedes Gebiets zählt, und ein besiegtes POKéMON scheidet für immer aus.", "Il NUZLOCKE è disattivato per questo gioco. Attivalo e il compagno tiene il conto della sfida: conta solo il primo POKéMON selvatico di ogni zona, e un POKéMON esausto è fuori per sempre.", "El NUZLOCKE está desactivado en este juego. Actívalo y el compañero lleva la cuenta del reto: solo cuenta el primer POKéMON salvaje de cada zona, y un POKéMON debilitado queda fuera para siempre.", "O NUZLOCKE está desligado neste jogo. Ligue e o companheiro acompanha o desafio: só vale o primeiro POKéMON selvagem de cada área, e um POKéMON que desmaia sai de vez.", "O NUZLOCKE está desligado neste jogo. Liga-o e o companheiro acompanha o desafio: só conta o primeiro POKéMON selvagem de cada área, e um POKéMON que desmaia sai de vez." } },
+    { "Name", { "Name", "Nom", NULL, "Nome", "Nombre", "Nome", "Nome" } },
     { "No REPEL in your bag", { "No REPEL in your bag", "Pas de REPOUSSE dans le sac", "Kein SCHUTZ im Beutel", "Nessun REPELLENTE nella borsa", "No hay REPELENTE en la mochila", "Nenhum REPELENTE na mochila", "Nenhum REPELENTE na mochila" } },
     { "No bike in your bag", { "No bike in your bag", "Pas de vélo dans le sac", "Kein Rad im Beutel", "Nessuna bici nella borsa", "No hay bici en la mochila", "Nenhuma bicicleta na mochila", "Nenhuma bicicleta na mochila" } },
     { "No evolution links found.", { "No evolution links found.", "Aucune évolution trouvée.", "Keine Entwicklungen gefunden.", "Nessuna evoluzione trovata.", "No se han encontrado evoluciones.", "Nenhuma evolução encontrada.", "Nenhuma evolução encontrada." } },
@@ -745,6 +746,7 @@ const struct pd_tr_entry pd_tr_table[896] = {
     { "Someone has it.", { "Someone has it.", "Quelqu'un l'a.", "Jemand hat es.", "Qualcuno ce l'ha.", "Alguien lo tiene.", "Alguém tem.", "Alguém tem." } },
     { "Someone in the %s (%s).", { "Someone in the %s (%s).", "Quelqu'un dans le %s (%s).", "Jemand im %s (%s).", "Qualcuno nel %s (%s).", "Alguien en el %s (%s).", "Alguém no %s (%s).", "Alguém no %s (%s)." } },
     { "Something went wrong. Nothing was raised.", { "Something went wrong. Nothing was raised.", "Une erreur est survenue. Rien n'a changé.", "Fehlgeschlagen. Nichts wurde angehoben.", "Qualcosa è andato storto. Nessuna modifica.", "Algo falló. No se subió nada.", "Algo deu errado. Nada foi alterado.", "Algo correu mal. Nada foi alterado." } },
+    { "Sort", { "Sort", "Trier", "Sortieren", "Ordina", "Ordenar", "Ordenar", "Ordenar" } },
     { "Special condition", { "Special condition", "Condition spéciale", "Sonderbedingung", "Condizione speciale", "Condición especial", "Condição especial", "Condição especial" } },
     { "Special job", { "Special job", "Mission spéciale", "Sonderauftrag", "Missione speciale", "Misión especial", "Missão especial", "Missão especial" } },
     { "Species details unavailable for this cartridge.", { "Species details unavailable for this cartridge.", "Pas de détails d'espèce pour cette cartouche.", "Keine Artdetails für dieses Modul.", "Dettagli della specie non disponibili per questa cartuccia.", "No hay detalles de especie para este cartucho.", "Sem detalhes da espécie para este cartucho.", "Sem detalhes da espécie para este cartucho." } },
@@ -825,6 +827,7 @@ const struct pd_tr_entry pd_tr_table[896] = {
     { "Trade", { "Trade", "Échange", "Tausch", "Scambio", "Intercambio", "Troca", "Troca" } },
     { "Trade holding ", { "Trade holding ", "Échange en tenant ", "Tausch, trägt ", "Scambio tenendo ", "Intercambio con ", "Troca segurando ", "Troca a segurar " } },
     { "Treasure memo", { "Treasure memo", "Mémo de trésor", "Schatznotiz", "Nota del tesoro", "Nota del tesoro", "Nota do tesouro", "Nota do tesouro" } },
+    { "Type", { "Type", NULL, "Typ", "Tipo", "Tipo", "Tipo", "Tipo" } },
     { "UNDO ALL", { "UNDO ALL", "TOUT ANNULER", "ALLES ZURÜCK", "ANNULLA TUTTO", "DESHACER TODO", "DESFAZER TUDO", "DESFAZER TUDO" } },
     { "UNDO LOAD", { "UNDO LOAD", "ANNULER CHARG.", "LADEN RÜCKG.", "ANNULLA CARIC.", "DESHACER CARGA", "DESFAZER CARGA", "DESFAZER CARGA" } },
     { "UNDO SAVE", { "UNDO SAVE", "ANNULER SAUV.", "SICHERN RÜCKG.", "ANNULLA SALV.", "DESHACER GUARD.", "DESFAZER SALVAR", "DESFAZER GUARDAR" } },
@@ -900,4 +903,4 @@ const struct pd_tr_entry pd_tr_table[896] = {
     { "♀ ONLY", { "♀ ONLY", "♀ SEULEMENT", "NUR ♀", "SOLO ♀", "SOLO ♀", "SÓ ♀", "SÓ ♀" } },
     { "♂ ONLY", { "♂ ONLY", "♂ SEULEMENT", "NUR ♂", "SOLO ♂", "SOLO ♂", "SÓ ♂", "SÓ ♂" } },
 };
-const int pd_tr_table_count = 896;
+const int pd_tr_table_count = 899;
