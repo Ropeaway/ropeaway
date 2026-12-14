@@ -52,13 +52,8 @@ class CartGuideRomTest {
         fun kind(k: String) = desktop.filter { it.startsWith("$k|") }
         // The map headers' sets: the same.
         assertEquals(kind("M"), g.wild.filter { it.startsWith("M|") })
-        // The sets: the desktop reads HeartGold's archive (/a/0/3/7) for Storm Silver too, this one SoulSilver's
-        // (/a/1/3/6), the one the game uses. They differ in a few sets only.
-        val sets = g.wild.filter { it.startsWith("E|") }
-        assertEquals(kind("E").size, sets.size)
-        val differ = (sets - kind("E").toSet()).size
-        println("Storm Silver: ${sets.size} sets, $differ differ from HeartGold's archive")
-        assertTrue("$differ sets differ", differ in 1..30)
+        // The sets: SoulSilver's archive (/a/1/3/6) on both.
+        assertEquals(kind("E"), g.wild.filter { it.startsWith("E|") })
         // The bosses: each one's team is the desktop's for that trainer.
         val teams = kind("T").associate { it.split('|').let { f -> f[1].toInt() to f[2] } }
         assertEquals(hgBossKeys.size, g.bosses.size)
