@@ -355,7 +355,9 @@ class VcdiffPatch private constructor(
             while (at < bytes.size) {
                 val w = readWindow(bytes, at, secondary)
                 at = w.end
-                for (k in 0 until 3) if (w.packed and (1 shl k) != 0) unpacked[k] += unpackedSize(bytes, w, k).second
+                for (k in 0 until 3) {
+                    if (w.packed and (1 shl k) != 0) unpacked[k] = unpacked[k] + unpackedSize(bytes, w, k).second.toLong()
+                }
                 if (w.indicator and VCD_SOURCE != 0) reach = maxOf(reach, w.segPos + w.segLen)
                 // A segment of the result that isn't written yet.
                 if (w.indicator and VCD_TARGET != 0 && w.segPos + w.segLen > targetSize) throw BpsPatch.Error(BpsPatch.Reason.DAMAGED)
