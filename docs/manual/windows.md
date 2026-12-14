@@ -1348,6 +1348,8 @@ battle).
   end, so nothing covers the foe. When you pick a move, each move button carries
   its `Strong`, `Weak` or `No effect` tag. When the side bars are wide enough
   (a 16:9 screen at 1280 x 720, for example) both cards sit in the bars instead.
+  When the game needs the touch screen outside a battle (a bag, say), both
+  screens show side by side, as in `ONE SCREEN`, so nothing hides the top screen.
   `R3` peeks at the touch screen: tap it to bring the touch screen in over the
   dimmed game and keep it there, or hold it to look for as long as you hold.
   While the touch screen shows, a pointer appears: the D-pad moves it, A taps
