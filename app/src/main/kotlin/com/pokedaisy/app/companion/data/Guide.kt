@@ -33,6 +33,8 @@ data class GuideEntry(
     val areas: List<String> = emptyList(),
     /** Whether it holds on a randomized game ([gameRandomized]). */
     val randomized: Randomized = Randomized.ANY,
+    /** [detail] in LEVEL CAP's orange (TEAM CHECK's NO ANSWER). */
+    val warn: Boolean = false,
 ) {
     /** Taps until the answer shows: one straight to it, two via the hint; 0 = nothing hidden. */
     val steps: Int get() = when {
@@ -58,6 +60,8 @@ data class GuideSection(
     val entries: List<GuideEntry>,
     val note: String? = null,
     val randomized: Randomized = Randomized.ANY,
+    /** A tag after the heading (NewFeatures' NEW while the section is new). */
+    val badge: String? = null,
 )
 
 data class GuidePage(val title: String, val sections: List<GuideSection>) {
