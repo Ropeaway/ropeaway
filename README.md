@@ -586,6 +586,9 @@ Every change, one line each (a pull request that changes what the fork adds upda
 - **`WIDE VIEW` keeps a scene's camera where the scene put it**: when the picture widens or narrows during a scene that
   has moved the camera away from the player, the same part of the map stays in the middle, where the camera jumped
   back to the player and a game could stop in its opening scene (Realidea).
+- **`WIDE VIEW` widens a fan game's own full-screen layers too**: a layer the game keeps over the map at its own
+  size (a camera zoom, the weather) now covers the wider picture, where part of the map stayed a still copy with a
+  seam down the room (Rejuvenation).
 - **`FULL SCREEN` for PC fan games** on the desktop host: with `COMPANION VIEW` on `FULL SCREEN`, a fan game with the
   companion fills the whole screen on the map (`WIDE VIEW` in the screen's shape, so more map, not a stretched
   picture) and goes back between the wings for its menus and battles, which it draws at its own 4:3 shape.
