@@ -2817,7 +2817,26 @@ fun main(args: Array<String>) {
         // SAVE runs the real sync over the fake library (matches nothing - no network).
         Shot("setup-covers-saved", tw, th, td, activity {
             LibraryActivity().apply { setup = SetupState().apply { step = SetupState.Step.COVERS; apiKey = "preview-key" } }
-        }) { onNodeWithText("Save").performClick() },
+        }) { onNodeWithText("Save keys").performClick() },
+        // COVER ART on a phone (portrait, landscape) and the 16:10 handheld, in NIGHT TRAIL: one RA key saved, a
+        // SteamGridDB key pasted and not saved yet.
+        *listOf(Triple("phone", 1080 to 2400, 2.625f), Triple("phone-land", 2400 to 1080, 2.625f), Triple("1920x1200", 1920 to 1200, 1.5f))
+            .flatMap { (n, wh, d) -> listOf(31, 32, 30).map { look -> Triple(n, wh, d) to look } }
+            .map { (spec, look) ->
+                val (n, wh, d) = spec
+                Shot("setup-covers-$look-$n", wh.first, wh.second, d, activity {
+                    LibraryActivity().apply {
+                        setup = SetupState().apply {
+                            this.look = look; step = SetupState.Step.COVERS
+                            raKey = "Ck4J1qXa9Pz7Lm2Qr8Tt5Vw3Yb6Nd0Ef"; savedRaKey = raKey; keySaved = true
+                            apiKey = "553fe3889b1c4d2ea07f6b51c8e2d9a4"
+                        }
+                    }
+                })
+            }.toTypedArray(),
+        Shot("setup-covers-empty-32-phone", 1080, 2400, 2.625f, activity {
+            LibraryActivity().apply { setup = SetupState().apply { look = 32; step = SetupState.Step.COVERS } }
+        }),
         // Setup in each look and at 16:10 (Steam Deck's 1280x800, a 2560x1600 tablet) and on a phone, as the desktop's.
         Shot("setup-look-handheld", tw, th, td, activity { LibraryActivity().apply { setup = SetupState().apply { look = 31 } } }),
         Shot("setup-look-night", tw, th, td, activity { LibraryActivity().apply { setup = SetupState().apply { look = 32 } } }),
