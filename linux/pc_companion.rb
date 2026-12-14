@@ -1360,7 +1360,10 @@ module PokeDaisyCompanion
     # Essentials v20 and later make the map's viewports once, when the scripts load, at the screen's size
     # (Spriteset_Map's @@viewport0, 1 and 3, Spriteset_Global's @@viewport2), and every new spriteset reuses them. So
     # on WIDE the map was drawn only as wide as the game's own screen and the rest stayed black (Eon Guardians, once
-    # the camera was centered). A viewport that covers the whole screen follows its size; smaller ones are left alone.
+    # the camera was centered). Other games keep a full-screen viewport of their own over the map: Rejuvenation's
+    # camera zoom draws a picture of the screen in one at z 99999, made at the game's own size, so on WIDE its left
+    # part was a still copy with a seam where the live map went on. A viewport that covers the whole screen follows
+    # its size, whoever made it; smaller ones are left alone.
     def map_viewports(w, h)
       @screenSizes ||= [@baseSize.dup]
       %w[Spriteset_Map Spriteset_Global].each do |name|
@@ -1369,15 +1372,23 @@ module PokeDaisyCompanion
         k.class_variables.each do |cv|
           next unless cv.to_s.start_with?('@@viewport')
           vp = k.send(:class_variable_get, cv)
-          next unless vp.is_a?(Viewport) && !vp.disposed?
-          r = vp.rect
-          next unless r.x == 0 && r.y == 0 && @screenSizes.include?([r.width, r.height])
-          vp.rect = Rect.new(0, 0, w, h)
+          vp.rect = Rect.new(0, 0, w, h) if screen_viewport?(vp)
         end
+      end
+      begin
+        ObjectSpace.each_object(Viewport) { |vp| vp.rect = Rect.new(0, 0, w, h) if screen_viewport?(vp) }
+      rescue Exception => e
+        note(:viewports, e)
       end
       @screenSizes << [w, h] unless @screenSizes.include?([w, h])
     rescue Exception => e
       note(:viewports, e)
+    end
+
+    def screen_viewport?(vp)
+      return false unless vp.is_a?(Viewport) && !vp.disposed?
+      r = vp.rect
+      r && r.x == 0 && r.y == 0 && @screenSizes.include?([r.width, r.height])
     end
 
     # Essentials v21 draws the map's tiles with one TilemapRenderer, sized from the screen when it's made, and
