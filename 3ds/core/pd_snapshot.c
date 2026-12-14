@@ -343,6 +343,11 @@ bool pd_decode_party_mon_c(const uint8_t* raw, const struct pd_party_layout* l, 
         }
     }
     if (masked && m->hasExperience) m->experience &= 0x1FFFFFu; // the same packing: experience in 21 bits
+    // abilityNum, the IV word's bit 31, in retail's own struct only (an expansion game's packs other things there).
+    if (sum == stored && stored != 0 && l == &pd_party_layout_vanilla && !masked && !(cfg && cfg->expansion)) {
+        m->hasAbilityNum = true;
+        m->abilityNum = (int) (ivWord >> 31);
+    }
     m->personality = personality;
     m->level = raw[l->level];
     m->hp = u16(raw + l->hp) & ((1u << l->hpBits) - 1);

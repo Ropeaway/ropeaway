@@ -11,6 +11,7 @@
 #include "pd_party_art.h"
 #include "pd_dex.h"
 #include "pd_gb.h"
+#include "pd_new.h"
 #include "pd_tables.h"
 #include "pd_experience.h"
 #include "pd_ui_internal.h"
@@ -1405,6 +1406,35 @@ static void summary_moves(const struct pd_ui* ui, struct pd_canvas* c, const str
     }
 }
 
+// COPY AS SHOWDOWN (MON: the shown one isn't an Egg) and COPY TEAM in the summary's row of buttons, from X in ROOM
+// pixels: the host copies the text (PD_ACTION_COPY_SHOWDOWN / _TEAM, pd_showdown.h). Squeezed to the room left.
+static void summary_copy(struct pd_ui* ui, struct pd_canvas* c, int x, int y, int room, int h, bool mon) {
+    const char* one = pd_tr("COPY AS SHOWDOWN");
+    const char* team = pd_tr("COPY TEAM");
+    int w1 = mon ? pd_text_width(one) + 16 : 0, w2 = pd_text_width(team) + 16;
+    int need = w1 + (mon ? 3 : 0) + w2;
+    if (need > room && room > 0) {
+        w1 = mon ? w1 * room / need : 0;
+        w2 = room - w1 - (mon ? 3 : 0);
+    }
+    if (w2 < 24) return;
+    int tag = x + w1 + (mon ? 3 : 0) + w2; // the NEW tag on the right one's corner
+    if (mon) {
+        ui_platinum(ui, c, x, y, w1, h, 0x38A8A0, 0x207870, HIT_SUMMARY_COPY);
+        int tw = pd_text_width(one);
+        pd_text_fit(c, x + (tw < w1 - 8 ? (w1 - tw) / 2 : 4), pd_text_y(y, h), w1 - 8, one, 0xFFFFFF, 0x383838);
+        x += w1 + 3;
+    }
+    ui_platinum(ui, c, x, y, w2, h, 0x38A8A0, 0x207870, HIT_SUMMARY_COPY_TEAM);
+    int tw = pd_text_width(team);
+    pd_text_fit(c, x + (tw < w2 - 8 ? (w2 - tw) / 2 : 4), pd_text_y(y, h), w2 - 8, team, 0xFFFFFF, 0x383838);
+    if (ui->newTags >> PD_NEW_SHOWDOWN_PARTY & 1) {
+        int nw = pd_text_width("NEW") + 8;
+        pd_round_rect(c, tag - nw + 2, y - 9, nw, 14, 3, PD_NEW_BADGE);
+        pd_text(c, tag - nw + 6, y - 11, "NEW", PD_BADGE_TEXT, PD_NO_SHADOW);
+    }
+}
+
 // The summary (MonDetailScreen): one white window split by a rule - the Pokémon left, its moves (or STATS) right -
 // beside a column of the party with Back under it.
 // The summary of [m]; [column] is who the column on the right shows, [shown] the framed one. [pcLabel]: the PC's button.
@@ -1531,13 +1561,16 @@ void ui_mon_summary(struct pd_ui* ui, struct pd_canvas* c, const struct pd_game*
         int bw = pd_text_width(pd_tr("EVOLVE")) + 16;
         ui_platinum(ui, c, bx, by, bw, btnH, 0x3070E0, 0x1848A0, HIT_SUMMARY_EVOLVE);
         pd_text(c, bx + (bw - pd_text_width("EVOLVE")) / 2, pd_text_y(by, btnH), "EVOLVE", 0xFFFFFF, 0x383838);
+        bx += bw + 3;
     }
     if (ui->summaryHatch && egg && !pcLabel) {
         // QUICK HATCH: asks first, then the host's PD_ACTION_QUICK_HATCH. A warm shell orange, as in the app.
         int bw = pd_text_width("HATCH") + 16;
         ui_platinum(ui, c, bx, by, bw, btnH, 0xE88A48, 0xC0602A, HIT_SUMMARY_HATCH);
         pd_text(c, bx + (bw - pd_text_width("HATCH")) / 2, pd_text_y(by, btnH), "HATCH", 0xFFFFFF, 0x383838);
+        bx += bw + 3;
     }
+    if (ui->summaryCopy && !pcLabel) summary_copy(ui, c, bx, by, colX - 3 - bx, btnH, !egg);
 }
 
 // A BEST / OUT tag at the slot's top right (VerdictPill).
@@ -1559,6 +1592,7 @@ void ui_party_tab(struct pd_ui* ui, struct pd_canvas* c, const struct pd_game* g
         ui->summaryEvolve = host && ui->settings && ui->settings->tradeEvolutions && host->tradeEvoFits &&
                             ui->summarySlot < 6 && host->evolveTarget[ui->summarySlot] > 0;
         ui->summaryHatch = host && ui->settings && ui->settings->quickHatch && host->quickHatchFits && ui->summarySlot < 6;
+        ui->summaryCopy = host && host->hasShowdown;
         ui_mon_summary(ui, c, g, s, &s->party[ui->summarySlot], column, s->partyCount, ui->summarySlot, host && host->canTake,
                        ui->boxMoves ? "PC" : NULL);
         if (*ui->boxMessage) ui_box_message(ui, c);

@@ -43,6 +43,8 @@ enum {
     HIT_SUMMARY_LEARN = 303,
     HIT_SUMMARY_EVOLVE = 304,
     HIT_SUMMARY_HATCH = 305,
+    HIT_SUMMARY_COPY = 306,      // COPY AS SHOWDOWN
+    HIT_SUMMARY_COPY_TEAM = 307, // COPY TEAM
     HIT_GUIDE_PIN = 6300, // + GUIDE entry: its PIN / UNPIN (up to 160)
     HIT_BAG_TAB = 400,     // + the bag's pocket tab (ALL first)
     HIT_BAG_LIST = 410,
