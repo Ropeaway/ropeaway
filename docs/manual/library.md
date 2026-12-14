@@ -268,12 +268,10 @@ Your phone has no C compiler, so the build happens on a PC with Windows:
 1. Install the Android NDK on the PC (Android Studio's SDK Manager has it, under SDK Tools).
 2. Open a command prompt in the folder of the Ropeaway Windows program of the same version as the app. It comes
    with `3dsrecomp.exe`, the builder.
-3. Tell it to build for a phone, with the NDK's compiler (put your own NDK folder in, a path with no spaces in it):
-
-   ```
-   set CC=C:\Android\ndk\28.2.13676358\toolchains\llvm\prebuilt\windows-x86_64\bin\clang.exe --target=aarch64-linux-android26 -fPIC -fvisibility=hidden
-   3dsrecomp.exe build "Pokemon - X.cci" built
-   ```
+3. Tell it to build for a phone, with the NDK's compiler. First type
+   `set CC=C:\Android\ndk\28.2.13676358\toolchains\llvm\prebuilt\windows-x86_64\bin\clang.exe --target=aarch64-linux-android26 -fPIC -fvisibility=hidden`
+   with your own NDK folder in place of `C:\Android\ndk\28.2.13676358` (a folder with no spaces in its path), then
+   `3dsrecomp.exe build "Pokemon - X.cci" built` with your dump's own name.
 
    This takes about 10 minutes and about 1.5 GB of free space. It leaves `0004000000055D00.dll` in the `built`
    folder. The name says `.dll`, but it's the phone's library, about 240 MB.
