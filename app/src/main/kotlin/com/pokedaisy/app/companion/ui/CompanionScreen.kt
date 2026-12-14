@@ -396,6 +396,17 @@ fun CompanionScreen(
             selectedLabel = title; detailIndex = null; showSuggestions = false; showBattleStats = false; dexUi.open = null
             if (title == "BATTLE") battleShowControls = opensOnButtons
         }
+        // The QUICK MENU's PARTY / BAG / MAP / GUIDE (CompanionTabRequest): this companion turns to that tab if it has it,
+        // once, and only while the ask is fresh (not a companion built later, a new game's).
+        val tabRequest = com.pokedaisy.app.companion.CompanionTabRequest.current.value
+        var tabHandled by remember { mutableStateOf(0) }
+        LaunchedEffect(tabRequest) {
+            val r = tabRequest ?: return@LaunchedEffect
+            if (r.serial == tabHandled) return@LaunchedEffect
+            tabHandled = r.serial
+            val fresh = System.currentTimeMillis() - r.at < com.pokedaisy.app.companion.CompanionTabRequest.FRESH_MS
+            if (fresh && (r.tab in tabs || r.tab in hiddenTabs)) openTab(r.tab)
+        }
         // The window over the game (one screen): L / R step along the bar (round, like the game's own pages), from the gear
         // when a tab opened from MORE is up. Under everything a tab registers, so a page of its own can take them.
         val stepTab: (Int) -> Unit = { step ->

@@ -82,6 +82,9 @@ class TouchInput(
     val onAction: (TouchButton, Boolean) -> Unit = { _, _ -> },
     /** Something newly pressed: VIBRATION's tick. */
     val onPress: () -> Unit = {},
+    /** The finger that pressed the QUICK MENU button, still down, is at ([x], [y]) (the controls' own pixels), wherever it
+     * slid: QUICK MENU > OPEN's HOLD aims with it ([TouchPressTracker]). */
+    val onMenuDrag: (x: Float, y: Float) -> Unit = { _, _ -> },
 )
 
 /**
@@ -197,27 +200,35 @@ class TouchPressed {
     fun has(b: TouchButton) = buttons and (1 shl b.ordinal) != 0
 }
 
-/** What the fingers on the controls hold: [TouchButton] bits ([held]), the D-pad's directions, a skin's items. */
-class TouchHits(val held: Int, val dpad: Int, val skin: Long) {
+/** What the fingers on the controls hold: [TouchButton] bits ([held]), the D-pad's directions, a skin's items; and the
+ * fingers themselves ([ids], at [xs] / [ys]), [menuFinger] the one on the QUICK MENU button (an index into them, -1 none). */
+class TouchHits(
+    val held: Int, val dpad: Int, val skin: Long,
+    val ids: IntArray = IntArray(0), val xs: FloatArray = FloatArray(0), val ys: FloatArray = FloatArray(0), val menuFinger: Int = -1,
+) {
     companion object { val NONE = TouchHits(0, 0, 0L) }
 }
 
 /** Where the buttons are, for a hit test off the UI thread: the drawn ones ([placed]) or a skin's ([fit]). */
 class TouchHitModel(val placed: TouchGeometry.Placed, val fit: SkinFit?, val eightWay: Boolean)
 
-/** The [n] fingers at ([xs], [ys]) (the controls' own pixels) on [model]'s buttons. */
-fun touchHits(model: TouchHitModel, xs: FloatArray, ys: FloatArray, n: Int): TouchHits {
+/** The [n] fingers at ([xs], [ys]) (the controls' own pixels) on [model]'s buttons; [ids] each finger's pointer id (null:
+ * none, so no finger is followed off the QUICK MENU button). */
+fun touchHits(model: TouchHitModel, xs: FloatArray, ys: FloatArray, n: Int, ids: IntArray? = null): TouchHits {
     val p = model.placed
     val slop = 10 * p.dp
     var held = 0
     var dpad = 0
     var skinHeld = 0L
+    var menu = -1
+    val menuBit = 1 shl TouchButton.QUICK_MENU.ordinal
     val sf = model.fit
     for (k in 0 until n) {
         val x = xs[k]
         val y = ys[k]
         if (sf != null) {
             val (b, d) = sf.touch(x, y, model.eightWay)
+            if (b and menuBit != 0 && menu < 0) menu = k
             held = held or b
             dpad = dpad or d
             sf.items.forEachIndexed { i, it ->
@@ -227,12 +238,14 @@ fun touchHits(model: TouchHitModel, xs: FloatArray, ys: FloatArray, n: Int): Tou
         }
         for (item in TouchGeometry.hits(p, x, y, slop)) {
             held = held or (1 shl item.button.ordinal)
+            if (item.button == TouchButton.QUICK_MENU && menu < 0) menu = k
             if (item.button == TouchButton.DPAD) {
                 dpad = dpad or TouchGeometry.dpadBits(x - item.cx, y - item.cy, item.w / 2, model.eightWay)
             }
         }
     }
-    return TouchHits(held, dpad, skinHeld)
+    if (ids == null || n == 0) return TouchHits(held, dpad, skinHeld)
+    return TouchHits(held, dpad, skinHeld, ids.copyOf(n), xs.copyOf(n), ys.copyOf(n), menu)
 }
 
 /**
@@ -251,9 +264,24 @@ class TouchPressTracker(val pressed: TouchPressed) {
     private var heldWas = 0
     private var dpadWas = 0
 
+    /** The finger that pressed the QUICK MENU button ([menuSource]'s pointer [menuId]; -1 none): the button stays held
+     * until it lifts, wherever it slides (QUICK MENU > OPEN's HOLD: press, slide onto a tile, lift). */
+    private var menuSource = -1
+    private var menuId = -1
+
     fun update(source: Int, hits: TouchHits) = synchronized(this) {
         bySource[source] = hits
-        val held = bySource[0].held or bySource[1].held
+        var held = bySource[0].held or bySource[1].held
+        val menuBit = 1 shl TouchButton.QUICK_MENU.ordinal
+        if (menuSource == source) {
+            val k = hits.ids.indexOf(menuId)
+            if (k < 0) menuSource = -1 else input.onMenuDrag(hits.xs[k], hits.ys[k])
+        }
+        if (menuSource < 0 && hits.menuFinger >= 0 && heldWas and menuBit == 0) {
+            menuSource = source
+            menuId = hits.ids[hits.menuFinger]
+        }
+        if (menuSource >= 0) held = held or menuBit
         val dpad = bySource[0].dpad or bySource[1].dpad
         val skin = bySource[0].skin or bySource[1].skin
         val input = input
@@ -357,15 +385,16 @@ fun TouchControls(
                 awaitPointerEventScope {
                     val xs = FloatArray(16)
                     val ys = FloatArray(16)
+                    val ids = IntArray(16)
                     while (true) {
                         val event = awaitPointerEvent()
                         var n = 0
-                        for (c in event.changes) if (c.pressed && n < xs.size) { xs[n] = c.position.x; ys[n] = c.position.y; n++ }
+                        for (c in event.changes) if (c.pressed && n < xs.size) { xs[n] = c.position.x; ys[n] = c.position.y; ids[n] = c.id.value.toInt(); n++ }
                         if (event.changes.any { it.pressed && !it.previousPressed }) touches++
                         event.changes.forEach { it.consume() }
                         presses.update(
                             TouchPressTracker.SOURCE_DRAWN,
-                            touchHits(TouchHitModel(currentPlaced, currentFit, currentStyle.eightWay), xs, ys, n),
+                            touchHits(TouchHitModel(currentPlaced, currentFit, currentStyle.eightWay), xs, ys, n, ids),
                         )
                     }
                 }

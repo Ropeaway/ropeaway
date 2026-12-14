@@ -337,12 +337,15 @@ interface CompanionSettings {
     fun setFieldHudStyle(style: com.pokedaisy.app.companion.FieldHudStyle) {}
 
     /** SETTINGS > QUICK MENU: the actions it shows - see [Prefs.quickMenuActions]. */
-    val quickMenuActions: Set<com.pokedaisy.app.companion.QuickAction> get() = com.pokedaisy.app.companion.QuickAction.entries.toSet()
+    val quickMenuActions: Set<com.pokedaisy.app.companion.QuickAction> get() = com.pokedaisy.app.companion.QuickAction.DEFAULTS
     fun setQuickMenuActions(actions: Set<com.pokedaisy.app.companion.QuickAction>) {}
     val quickMenuStyle: com.pokedaisy.app.companion.QuickMenuStyle get() = com.pokedaisy.app.companion.QuickMenuStyle.RING
     fun setQuickMenuStyle(style: com.pokedaisy.app.companion.QuickMenuStyle) {}
     val quickMenuLabels: Boolean get() = true
     fun setQuickMenuLabels(on: Boolean) {}
+    /** QUICK MENU > OPEN: HOLD, else PRESS - see [Prefs.quickMenuHold]. */
+    val quickMenuHold: Boolean get() = false
+    fun setQuickMenuHold(on: Boolean) {}
 
     /** SOUND > GAME VOLUME, in percent of the device's volume (100 = the device's) - see [Prefs.gameVolume]. */
     val gameVolume: Int get() = 100

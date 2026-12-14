@@ -44,6 +44,21 @@ class HotkeyCombosTest {
         assertEquals(listOf(Action.ZOOM_TOGGLE), press(h, select, r3))
     }
 
+    /** QUICK MENU > OPEN's HOLD: its key, also in a combo, goes off as it's pressed and lets go with the key, so the
+     *  menu shows while it's held; the combo still goes off alone. */
+    @Test fun aHeldHotkeyInACombo_goesOffOnThePress() {
+        val dir = tmp.newFolder()
+        Hotkeys.setBindingNamed(dir, Action.QUICK_MENU, listOf("BUTTON_THUMBR")) // R3 is in SELECT + R3 too
+        val h = Hotkeys.load(dir)
+        assertEquals(emptyList<Hotkeys.Event>(), h.onKey(r3, true))
+        assertEquals(listOf(Hotkeys.Event(Action.QUICK_MENU, true), Hotkeys.Event(Action.QUICK_MENU, false)), h.onKey(r3, false))
+        h.holds = { it == Action.QUICK_MENU }
+        assertEquals(listOf(Hotkeys.Event(Action.QUICK_MENU, true)), h.onKey(r3, true))
+        assertTrue(h.consumes(r3))
+        assertEquals(listOf(Hotkeys.Event(Action.QUICK_MENU, false)), h.onKey(r3, false))
+        assertEquals(listOf(Action.ZOOM_TOGGLE), press(h, select, r3))
+    }
+
     @Test fun addOneMoreKeepsUpToThree() {
         val dir = tmp.newFolder()
         Hotkeys.setBindingNamed(dir, Action.MUTE, listOf("M"))
