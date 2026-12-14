@@ -52,7 +52,8 @@ maps = {'species': string_map('speciesNamesPlatinum'),
         'places': string_map('mapPlacesPlatinum')}
 town = (data / 'Gen4TownMapPlatinum.kt').read_text(encoding='utf-8')
 art = (data / 'NdsArt.kt').read_text(encoding='utf-8')
-model = (data / 'RegionMapModel.kt').read_text(encoding='utf-8').split('private val platinumTownMap:')[1].split('\n}')[0]
+# Platinum's (and Diamond / Pearl's) Town Map model: sinnohTownMap.
+model = (data / 'RegionMapModel.kt').read_text(encoding='utf-8').split('private fun sinnohTownMap(')[1].split('\n}')[0]
 map_cfg = re.search(r'data class Gen4TownMap\((.*?)\n\)', reader, re.S)[1]
 fields['fieldSystemPtr'] = number(config.split('townMap = Gen4TownMap(')[1], 'fieldSystemPtr')
 for key in ['offLocation','offPlayerAvatar','offAvatarMapObject','offObjectX','offObjectZ','offExitLocation','varsOff','numVars','firstArrivalFlag']:

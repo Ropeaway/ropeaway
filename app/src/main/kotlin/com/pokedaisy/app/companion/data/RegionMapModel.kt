@@ -142,7 +142,7 @@ fun activeRegionMap(): RegionMapModel? {
     if (activeGame == GameKind.WHITE) return whiteTownMap
     if (activeGame == GameKind.BLACK2) return black2TownMap
     if (activeGame == GameKind.WHITE2) return white2TownMap
-    if (activeGame == GameKind.PLATINUM) return platinumTownMap
+    if (activeGame == GameKind.PLATINUM) return if (diamondPearl) diamondTownMap else platinumTownMap
     if (activeGame.isHgss) return PokegearMap.model()
     val rom = if (readsRomRegionMap) RomRegionMap.current else null
     if (rom != null) return RegionMapModel(rom.images, rom.sections, rom.layouts)
@@ -178,17 +178,26 @@ fun activeRegionMap(): RegionMapModel? {
  * 20 pixels in from the left ([NdsArt.PLATINUM_MAP_CROP]). Its sections are the places (location names), named by the
  * blocks through the main map matrix; its towns are the fly locations' blocks, grey until first arrived at.
  */
-private val platinumTownMap: RegionMapModel by lazy {
+private val platinumTownMap: RegionMapModel by lazy { sinnohTownMap(NdsArt.PLATINUM_MAP, NdsArt::platinumBlock) }
+
+/**
+ * Diamond / Pearl's: Platinum's grid, places and fly locations (`scripts/gen_gen4_tables.py diamond` checks pret/
+ * pokediamond's against them), drawn from their own cart ([NdsArt.DIAMOND_MAP]). Diamond's places are Platinum's first
+ * 112, so the grid names only places both games have.
+ */
+private val diamondTownMap: RegionMapModel by lazy { sinnohTownMap(NdsArt.DIAMOND_MAP, NdsArt::diamondBlock) }
+
+private fun sinnohTownMap(image: String, block: (Int, Int) -> String): RegionMapModel {
     val crop = NdsArt.PLATINUM_MAP_CROP
-    RegionMapModel(
-        images = arrayOf(NdsArt.PLATINUM_MAP),
+    return RegionMapModel(
+        images = arrayOf(image),
         sections = placeNamesPlatinum.mapValues { (id, name) -> MapSecInfo(NdsArt.names?.place(id) ?: name, 0, 0, 0, 0, 0) },
         layouts = listOf(RegionLayout(0, 0, 30, 30, 0xFFFF, listOf(hexBytes(TOWN_MAP_GRID_PLATINUM)), cellBytes = 2)),
         tile = 7,
         originX = 22 - crop[0],
         originY = -37 - crop[1],
         marks = townMapMarksPlatinum.map {
-            RegionMapMark(it.x - crop[0], it.y - crop[1], NdsArt.platinumBlock(it.shape, 0), NdsArt.platinumBlock(it.shape, 1 + it.palette),
+            RegionMapMark(it.x - crop[0], it.y - crop[1], block(it.shape, 0), block(it.shape, 1 + it.palette),
                 it.firstArrival, it.hiddenUntilVisited)
         },
     )

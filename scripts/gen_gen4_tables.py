@@ -3,6 +3,7 @@
 
     python3 scripts/gen_gen4_tables.py platinum     # $DECOMPS/pokeplatinum
     python3 scripts/gen_gen4_tables.py heartgold    # $DECOMPS/pokeheartgold (HeartGold and SoulSilver: one table set)
+    python3 scripts/gen_gen4_tables.py diamond      # $DECOMPS/pokediamond (checks D / P's Town Map is Platinum's)
 
 Writes app/src/main/kotlin/com/pokedaisy/app/companion/data/Gen4TablesPlatinum.kt (and the Town Map's in
 Gen4TownMapPlatinum.kt): species names and types, moves
@@ -314,12 +315,76 @@ def heartgold(decomps):
     print(f"wrote {out}: {len(codes)} characters")
 
 
+def diamond(decomps):
+    """Diamond / Pearl's Town Map (one map for both), checked against Platinum's generated tables: the main map
+    matrix's headers, its blocks' places, the place names and the fly locations' block sprites all come out the same, so
+    Gen4Reader's GEN4_DIAMOND_US and the desktop share Platinum's (only the indoor headers' places are Diamond's own,
+    mapPlaceIdsDiamond). Writes nothing; fails if they ever differ.
+
+    pret/pokediamond: map matrix 0 (files/fielddata/mapmatrix/map_matrix/narc_0000.bin: width, height, has-headers,
+    has-altitudes, name length, name, then the 30 x 30 map header ids), each map header's MAPSEC (src/map_header.c's
+    sMapHeaders, one row a header), the location names (msg 382, the MAPSEC order) and the Town Map's fly locations,
+    which the decomp keeps as data in overlay 66 (ov66_021D990C: 20 records of map header, first-arrival id, shape,
+    palette, special id, sprite x and y, Platinum's TownMapFlyLocationDescriptor). Diamond's places are Platinum's
+    first 112 (Platinum added its own after them), so a place id names the same place in both."""
+    dec = os.path.join(decomps, "pokediamond")
+    src = open(os.path.join(dec, "arm9/src/map_header.c")).read()
+    table = src[src.index("sMapHeaders[] = {"):]
+    table = table[:table.index("\n};")]
+    secs = {k: int(v) for k, v in re.findall(r"#define (MAPSEC_\w+)\s+(\d+)\b",
+                                            open(os.path.join(dec, "include/constants/map_sections.h")).read())}
+    header_place = [secs[m] for m in re.findall(r"^\s*\{[^\n]*?\b(MAPSEC_\w+)\b", table, re.M)]
+    assert len(header_place) == 559 and header_place[411] == 1 and header_place[3] == 6, len(header_place)
+    gmm = open(os.path.join(dec, "files/msgdata/msg/narc_0382.gmm"), encoding="utf-8").read()
+    names = re.findall(r'<language name="English">([^<]*)</language>', gmm)
+    assert len(names) == 112 and names[1] == "Twinleaf Town" and names[15] == "Pokémon League", len(names)
+    m = open(os.path.join(dec, "files/fielddata/mapmatrix/map_matrix/narc_0000.bin"), "rb").read()
+    w, h, has_headers, name_len = m[0], m[1], m[2], m[4]
+    assert (w, h, has_headers) == (30, 30, 1)
+    at = 5 + name_len
+    headers = [int.from_bytes(m[at + i * 2:at + i * 2 + 2], "little") for i in range(w * h)]
+    main_headers = sorted({x for x in headers if x})
+    place = lambda x: header_place[x] if x and header_place[x] else 0xFFFF
+    grid = [place(x) for x in headers]
+    assert names[grid[26 * 30 + 3]] == "Route 201", grid[26 * 30 + 3]
+    # The fly locations: overlay 66's .byte rows from the label to the next one.
+    ov = open(os.path.join(dec, "arm9/overlays/66/asm/overlay_66.s")).read()
+    body = ov[ov.index("ov66_021D990C: ;"):]
+    body = body[:body.index(".global", 10)]
+    raw = bytes(int(b, 16) for b in re.findall(r"0x([0-9A-Fa-f]{2})", body.split("\n", 1)[1]))
+    assert len(raw) >= 20 * 20, len(raw)
+    marks = []
+    for i in range(20):
+        r = raw[i * 20:i * 20 + 20]
+        u32 = lambda o: int.from_bytes(r[o:o + 4], "little")
+        special = int.from_bytes(r[10:12], "little")
+        # Platinum's generator's transform: the sprite's centre on the top screen, Pal Park and Victory Road hidden.
+        marks.append((u32(12) + 25, u32(16) - 34, r[8], r[9], u32(4), special in (1, 2)))
+    assert marks[0] == (46, 155, 0, 0, 0, False) and header_place[int.from_bytes(raw[:4], "little")] == 1, marks[0]
+    # Each against Platinum's generated Gen4TownMapPlatinum.kt.
+    pt = open(os.path.join(OUT_DIR, "Gen4TownMapPlatinum.kt"), encoding="utf-8").read()
+    pt_hex = "".join(re.findall(r'"([0-9A-F]+)"', pt.split("TOWN_MAP_GRID_PLATINUM =")[1].split("/**")[0]))
+    assert pt_hex == "".join(f"{v & 0xFF:02X}{v >> 8:02X}" for v in grid), "Diamond's Town Map grid isn't Platinum's"
+    pt_names = dict(re.findall(r'    (\d+) to "([^"]*)"', pt.split("val placeNamesPlatinum")[1].split("\n)")[0]))
+    same = lambda a, b: a.replace("é", "e") == b.replace("é", "e")
+    assert all(same(n, pt_names.get(str(i), "")) for i, n in enumerate(names) if n), "Diamond's places aren't Platinum's"
+    pt_marks = re.findall(r"TownMapMark\(([^)]*)\)", pt.split("townMapMarksPlatinum")[1])
+    assert pt_marks == [f"{x}, {y}, {sh}, {pl}, {fa}, {str(hid).lower()}" for x, y, sh, pl, fa, hid in marks], \
+        "Diamond's fly locations aren't Platinum's"
+    pt_main = sorted(int(x) for x in re.findall(r"\d+", pt.split("val mainMatrixHeadersPlatinum")[1].split("\n)")[0]))
+    assert pt_main == main_headers, "Diamond's main-matrix headers aren't Platinum's"
+    print(f"Diamond / Pearl's Town Map is Platinum's: the grid, {len(names)} places, {len(marks)} fly locations and "
+          f"{len(main_headers)} main-matrix headers match (nothing written)")
+
+
 def main():
-    if len(sys.argv) != 2 or sys.argv[1] not in ("platinum", "heartgold"):
+    if len(sys.argv) != 2 or sys.argv[1] not in ("platinum", "heartgold", "diamond"):
         sys.exit(__doc__)
     decomps = os.environ.get("DECOMPS") or sys.exit("set DECOMPS (local.mk)")
     if sys.argv[1] == "heartgold":
         return heartgold(decomps)
+    if sys.argv[1] == "diamond":
+        return diamond(decomps)
     dec = os.path.join(decomps, "pokeplatinum")
 
     types = lines(os.path.join(dec, "generated/pokemon_types.txt"))

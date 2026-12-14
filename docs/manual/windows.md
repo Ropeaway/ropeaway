@@ -2111,6 +2111,9 @@ stand, ticked once you have picked them up. HeartGold and SoulSilver (USA) are r
 too, with the party's icons in the HUD and the wings. So are Black, White,
 Black 2 and White 2 (USA / Europe), with their own Town Map, Pokédex pages and
 guide; they go by the game code too, so another dump of the same cart works.
+Diamond and Pearl (USA) get `MAP` too: their own Town Map from the cart, with
+you on it as you walk (indoors, on the door you went in by) and each town in
+colour once you've arrived there.
 Origin HeartGold gets `PARTY`, `BAG`, `MAP` and `DEX` with its own creatures,
 moves, items, types and pictures, read from its cart, and `BATTLE` from its
 own battle engine: your creature and the foe, their moves and types, and a

@@ -154,13 +154,9 @@ void DsCompanionUi::set_game(DsGame value,bool soulSilverVersion){
     if(b.mapWild.empty())frame.availableTabs&=~(1<<PD_TAB_GUIDE);
     if(!(frame.availableTabs&(1<<frame.tab)))frame.tab=PD_TAB_PARTY;
   }
-  // Diamond / Pearl: PARTY, BAG, DEX and their own GUIDE (gen_guide.py's di / pe / dp tables). No MAP: pokediamond
-  // hasn't decompiled their Town Map, so its fly blocks and first-arrival flags aren't known (the place shows on the HUD
-  // and the wings).
-  if(game==DsGame::Platinum && ds_diamond()){
-    frame.availableTabs&=~(1<<PD_TAB_MAP);
-    if(!(frame.availableTabs&(1<<frame.tab)))frame.tab=PD_TAB_PARTY;
-  }
+  // Diamond / Pearl: PARTY, BAG, DEX, MAP and their own GUIDE (gen_guide.py's di / pe / dp tables). Their Town Map is
+  // Platinum's grid, places and fly locations (gen_gen4_tables.py diamond checks pokediamond's against them), drawn
+  // from their own cart's archive.
   // Sacred Gold / Storm Silver and the Redux builds: their wild creatures and trainers are their own, so their GUIDE is
   // read from the cart (Android has none); none if it couldn't be.
   if((game==DsGame::Johto && ds_sacred() && ds_sacred()->mapWild.empty()) ||

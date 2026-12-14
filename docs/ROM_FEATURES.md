@@ -611,7 +611,7 @@ change to any of the places listed under "Where it's decided" updates its rows h
     French / German configs). On Japanese and Korean carts the names the player gave don't show (no font for them).
 40. Diamond / Pearl (USA rev 5): both apps read them (`companion.cpp`'s ds_set_diamond: PokeDaisy 1.7.0's
     GEN4_DIAMOND_US addresses on Platinum's reader; places from `linux/dsperate/diamond_places.h`). PARTY, BAG and the
-    trainer's facts; none of the in-game features above. Android: `GEN4_DIAMOND_US` / `GEN4_PEARL_US` in
+    trainer's facts; of the in-game features above, the battle buttons only. Android: `GEN4_DIAMOND_US` / `GEN4_PEARL_US` in
     `Gen4Reader.kt`, places from `Gen4TablesDiamond.kt` (both PokeDaisy 1.7.1's), icons from the cart (`NdsArt`).
     DEX on both: the save's Pokédex at 0x12DC (pokediamond's chunk 7), its pages from the cart's msg / personal /
     pokezukan / pokegra archives (`map_art.cpp`'s ds_dex_art, `NdsArt`'s DEX_DIAMOND / DEX_PEARL).
@@ -631,8 +631,14 @@ change to any of the places listed under "Where it's decided" updates its rows h
     done by each room's trainer flag (0x550 + id, as Platinum's) or the game cleared (TrainerInfo +0x1D bit 0,
     `GEN4_GAME_CLEARED_FLAG`). The save's vars and flags at 0xD94 (288 vars, then the flags). The desktop gets the
     same tables through `linux/dsperate/gen_guide.py` (`di` / `pe` / `dp`). Item balls only, no hidden items (not
-    read yet). Not done: the MAP and FLY (pokediamond hasn't decompiled their Town Map, so its fly blocks and
-    first-arrival flags aren't known) and WILD ENCOUNTERS (it needs the field rules above, which aren't mapped).
+    read yet). MAP on both: their Town Map is Platinum's grid, places, main-matrix headers and fly locations
+    (`scripts/gen_gen4_tables.py diamond` checks pret/pokediamond's map matrix 0, map headers, location names and overlay
+    66's fly table against Platinum's generated ones), drawn from their own cart's `/graphic/tmap_gra.narc` (Platinum's
+    members; `NdsArt`'s DIAMOND_MAP, `map_art.cpp`'s ds_map_art). The player's block is live from sFieldSystem with
+    the PlayerAvatar at 0x38 and its MapObject at 0x2C (Platinum's 0x3C / 0x30; pokediamond's TownMap_Init), indoors
+    the special spawn's, and the first-arrival flags from 0x9B0 colour the towns (`GEN4_DIAMOND_US.townMap`,
+    `companion.cpp`'s read_diamond). Fixture: `diamond_field` (Route 201, played headless). Not done: FLY (its job and
+    spots aren't mapped) and WILD ENCOUNTERS (it needs the field rules above, which aren't mapped).
 41. Sacred Gold / Storm Silver 1.05: the desktop host tells them apart (`companion.cpp`'s ds_sacred_cart) and
     reads their names, types and moves from the cart (`map_art.cpp`'s ds_read_sacred); HeartGold's reader and RAM
     otherwise. The Android app tells them apart too (`SacredGold.kt`, the same layout check) and reads their types,

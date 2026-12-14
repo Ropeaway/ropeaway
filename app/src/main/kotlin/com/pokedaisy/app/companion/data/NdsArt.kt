@@ -82,8 +82,8 @@ object NdsArt {
     /** The Town Map's player marker and cursor frames for a Gen 5 [game] (Black's, or the sequels'). */
     fun gen5Player(game: GameKind?) = if (game.isBw2) BLACK2_PLAYER else BLACK_PLAYER
     fun gen5Cursor(game: GameKind?, frame: Int) = if (game.isBw2) black2Cursor(frame) else blackCursor(frame)
-    // 12: HeartFelt Gold's DEX pages and fronts ([dexHeartfelt]).
-    private const val VERSION = 12
+    // 12: HeartFelt Gold's DEX pages and fronts ([dexHeartfelt]). 13: Diamond / Pearl's Town Map ([DIAMOND_MAP]).
+    private const val VERSION = 13
     /** The Town Map's art under rom-art/regionmap: the map, each fly location's block sprite and the player's head. */
     const val PLATINUM_MAP = "platinum_sinnoh"
     fun platinumBlock(shape: Int, variant: Int) = "pt_block_${shape}_$variant"
@@ -91,6 +91,12 @@ object NdsArt {
     const val PLATINUM_HEAD_F = "player_dawn"
     /** The Town Map's map area on the top screen (left, top, right, bottom): its frame and name bar cropped off. */
     val PLATINUM_MAP_CROP = intArrayOf(20, 0, 236, 168)
+    /** Diamond / Pearl's Town Map, drawn the same way from their own cart's tmap_gra.narc (Platinum's members) and
+     * cropped the same: their own picture, block sprites and heads, beside Platinum's. */
+    const val DIAMOND_MAP = "diamond_sinnoh"
+    fun diamondBlock(shape: Int, variant: Int) = "dp_block_${shape}_$variant"
+    const val DIAMOND_HEAD_M = "dp_player_lucas"
+    const val DIAMOND_HEAD_F = "dp_player_dawn"
     private const val EGG = 494
 
     /** rom-art's folder, once [prefetch] has run (the DEX reads its pages and pictures from it: [Gen4Dex]). */
@@ -250,7 +256,8 @@ object NdsArt {
             }
         }
         if (diamondPearl) {
-            // No Town Map yet: their icons and DEX pages.
+            // Their Town Map (Platinum's archive and members) and DEX pages.
+            file(f, header, "/graphic/tmap_gra.narc")?.let { townMap(Narc(it), dir, diamondPearl = true) }
             dex(f, header, dir, if (code == "APAE") DEX_PEARL else DEX_DIAMOND)
         } else if (platinum) {
             file(f, header, "/graphic/tmap_gra.narc")?.let { townMap(Narc(it), dir) }
@@ -950,8 +957,10 @@ object NdsArt {
      * (two tilemaps over one 4bpp tile set and palette) into regionmap/[PLATINUM_MAP] (cropped to [PLATINUM_MAP_CROP]),
      * each fly location's 16x16 block sprite in its three palettes (5 not visited yet, 6 a town's blue, 7 a city's red:
      * fly_locations.c's `5 + palette + isUnlocked`) and the player's two heads (Lucas, Dawn), each in its own palette.
+     * Diamond / Pearl's cart keeps the same archive, member for member (its res lists: tmapn_res_*.txt), into
+     * [DIAMOND_MAP] and its own block and head names.
      */
-    private fun townMap(narc: Narc, dir: File) {
+    private fun townMap(narc: Narc, dir: File, diamondPearl: Boolean = false) {
         val mapPal = palettes(narc.member(0)).flatMap { it.toList() }.toIntArray()
         val sprPal = palettes(narc.member(2))
         val tiles = ncgrData(narc.member(19)) ?: return
@@ -961,19 +970,20 @@ object NdsArt {
         val (l, t, r, b) = PLATINUM_MAP_CROP.toList()
         val crop = RomArt.Image(r - l, b - t)
         for (y in 0 until crop.height) System.arraycopy(img.argb, (t + y) * 256 + l, crop.argb, y * crop.width, crop.width)
-        write(dir, "regionmap/$PLATINUM_MAP.png", crop.png())
+        write(dir, "regionmap/${if (diamondPearl) DIAMOND_MAP else PLATINUM_MAP}.png", crop.png())
         val blockTiles = ncgrData(narc.member(16)) ?: return
         val blocks = ncerCells(narc.member(17) ?: return)
         for ((shape, cell) in blocks.withIndex()) {
             for ((variant, pal) in intArrayOf(5, 6, 7).withIndex()) {
                 val sprite = RomArt.Image(16, 16)
                 drawCell(sprite, 8, 8, cell, blockTiles, sprPal.getOrNull(pal) ?: continue)
-                write(dir, "regionmap/${platinumBlock(shape, variant)}.png", sprite.png())
+                write(dir, "regionmap/${if (diamondPearl) diamondBlock(shape, variant) else platinumBlock(shape, variant)}.png", sprite.png())
             }
         }
         val headTiles = ncgrData(narc.member(10)) ?: return
         val heads = ncerCells(narc.member(11) ?: return)
-        for ((i, name) in listOf(PLATINUM_HEAD_M, PLATINUM_HEAD_F).withIndex()) {
+        val headNames = if (diamondPearl) listOf(DIAMOND_HEAD_M, DIAMOND_HEAD_F) else listOf(PLATINUM_HEAD_M, PLATINUM_HEAD_F)
+        for ((i, name) in headNames.withIndex()) {
             val cell = heads.getOrNull(i) ?: continue
             val sprite = RomArt.Image(16, 16)
             drawCell(sprite, 8, 8, cell, headTiles, sprPal.getOrNull(cell.firstOrNull()?.pal ?: 0) ?: continue)
