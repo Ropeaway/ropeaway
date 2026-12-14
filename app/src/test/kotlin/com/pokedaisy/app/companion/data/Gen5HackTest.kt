@@ -104,7 +104,7 @@ class Gen5HackTest {
     }
 
     @Test
-    fun `while one runs - the companion takes its tables, and hides retail's guide`() {
+    fun `while one runs - the companion takes its tables, and swaps retail's guide for its cart's`() {
         val data = NdsArt.readGen5Hack(redux("IREO", 0x02199740, files(sequel = true)))!!
         activeGame = GameKind.BLACK2
         assertEquals(GuideId.BLACK2, guideId(GameKind.BLACK2, null))
@@ -115,8 +115,11 @@ class Gen5HackTest {
         assertEquals(200, activeTypeEffectiveness[9 * 100 + 16])
         assertEquals("Fairy", activeTypeNames[9])
         assertEquals(MoveKind.SPECIAL, moveKind(MoveView("", "", 10, 90, id = 10)))
-        assertNull(guideId(GameKind.BLACK2, null))
+        assertEquals(GuideId.BLACK2_HACK, guideId(GameKind.BLACK2, null))        // its cart's (Gen5CartGuideTest)
         assertNull(guideId(GameKind.WHITE, null))
+        Gen5Hack.data = Gen5Hack.Data(data.kind, data.speciesTypes, data.moveData, data.moveCategories, data.typeChart, data.wildRates)
+        assertNull(guideId(GameKind.BLACK2, null))                                // none read: no guide, never retail's
+        Gen5Hack.data = data
         gen5Hack = false
         assertEquals(speciesTypesBlack[35], activeSpeciesTypeData[35])
         assertEquals(GuideId.BLACK2, guideId(GameKind.BLACK2, null))

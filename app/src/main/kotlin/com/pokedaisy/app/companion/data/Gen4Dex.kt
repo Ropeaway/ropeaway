@@ -213,7 +213,7 @@ object Gen4Dex {
 
     /** Gen 5's methods (Black / White): Gen 4's with 7 a trade with another Pokémon ([p] the other one's species, as
      * NdsArt writes it) put in, every later one a number up (8 an item used, ..., 27 the ice rock). */
-    private fun gen5EvoReqs(m: Int, p: Int): List<EvoReq> = when {
+    internal fun gen5EvoReqs(m: Int, p: Int): List<EvoReq> = when {
         m == 7 -> if (p > 0) listOf(EvoReq.Trade, EvoReq.TradeFor(p)) else listOf(EvoReq.Trade)
         m > 7 -> evoReqs(m - 1, p)
         else -> evoReqs(m, p)

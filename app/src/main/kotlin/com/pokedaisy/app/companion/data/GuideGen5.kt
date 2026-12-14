@@ -86,6 +86,9 @@ class Gen5World(wildRaw: List<String>, bossesRaw: List<String>) : GuideWorld {
     /** NEXT BOSS's trainer id for boss [key] (the generator's: CHILI, LENORA, SHAUNTAL, N, ...). */
     fun trainer(key: String): Int = bosses.second[key] ?: error("no boss $key")
 
+    /** Whether boss [key] has a team here. */
+    fun has(key: String): Boolean = key in bosses.second
+
     /** Every zone's grass and surf rates for [season] as the cart has them, [zone, grass, surf] triples (as
      *  [Gen4World.wildRates] gives Gen 4's). */
     fun wildRates(season: Int = season(null)): IntArray = wild.zones.flatMap { (zone, set) ->
