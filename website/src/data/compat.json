@@ -167,6 +167,8 @@
     {"sha1": "f4cd194bdee0d04ca4eac29e09b8e4e9d818c133", "title": "Pokémon Crystal"}
   ],
   "ds": [
+    {"code": "ADAE", "rev": 5, "title": "Pokémon Diamond"},
+    {"code": "APAE", "rev": 5, "title": "Pokémon Pearl"},
     {"code": "CPUD", "rev": 0, "title": "Pokémon Platin-Edition"},
     {"code": "CPUE", "rev": 0, "title": "Pokémon Platinum"},
     {"code": "CPUE", "rev": 1, "title": "Pokémon Platinum"},

@@ -2364,6 +2364,13 @@ class PokeDaisyActivity : Activity() {
         if (gba) RomArt.prefetch(filesDir, crc, r) else if (gameBoy) com.pokedaisy.app.companion.data.Gen1Art.prefetch(filesDir, r)
         // A DS cart's party icons, from its own file system (NdsArt).
         if (nds) com.pokedaisy.app.companion.data.NdsArt.prefetch(filesDir, r)
+        // Mystery Dungeon's portraits and item text, from the player's own cart (PmdArt): Explorers by its header,
+        // Red Rescue Team by its game code (read first, so other GBA carts aren't loaded whole).
+        if (nds) com.pokedaisy.app.companion.data.PmdArt.prefetchSky(filesDir, r)
+        if (gba && runCatching { java.io.RandomAccessFile(r, "r").use { f -> ByteArray(4).also { f.seek(0xAC); f.readFully(it) } } }
+                .getOrNull()?.let { String(it, Charsets.US_ASCII) }.let { it == com.pokedaisy.app.companion.data.PmdRed.GAME_CODE || it == com.pokedaisy.app.companion.data.PmdRed.EU_CODE }) {
+            com.pokedaisy.app.companion.data.PmdArt.prefetch(filesDir, r)
+        }
         if (gameBoy) com.pokedaisy.app.companion.data.Gen2Art.prefetch(filesDir, r)   // a Color cart's (Crystal): its own scan
         // A Game Boy cart's POKéDEX pages are read from its bytes (bank-switched: not on the bus whole); a few MB at most.
         val gbRom = if (gameBoy) runCatching { r.readBytes() }.getOrNull() else null

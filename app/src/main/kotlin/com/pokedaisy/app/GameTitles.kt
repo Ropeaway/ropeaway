@@ -49,7 +49,7 @@ object GameTitles {
         com.pokedaisy.app.companion.data.RenegadePlatinum.V1_2_0_SHA1,
     ) + com.pokedaisy.app.companion.data.SacredGold.SACRED_GOLD_SHA1S + com.pokedaisy.app.companion.data.SacredGold.STORM_SILVER_SHA1S +
         com.pokedaisy.app.companion.data.Gen5Hack.BLAZE_BLACK2_SHA1S + com.pokedaisy.app.companion.data.Gen5Hack.VOLT_WHITE2_SHA1S +
-        com.pokedaisy.app.companion.data.HeartfeltGold.SHA1S +
+        com.pokedaisy.app.companion.data.HeartfeltGold.SHA1S + com.pokedaisy.app.companion.data.Gen5Hack.BOUNDLESS_SHA1S +
         com.pokedaisy.app.companion.data.NDS_PORTS.map { it.sha1 }
 
     private val RETAIL: Map<String, String> = mapOf(
@@ -128,6 +128,7 @@ object GameTitles {
         // Blaze Black 2 / Volt White 2 Redux v1.4.1 (and their Classic / EVless patches), Black 2 / White 2 edited in place (Gen5Hack).
         com.pokedaisy.app.companion.data.Gen5Hack.BLAZE_BLACK2_SHA1S.associateWith { "Pokémon Blaze Black 2 Redux" } +
         com.pokedaisy.app.companion.data.Gen5Hack.VOLT_WHITE2_SHA1S.associateWith { "Pokémon Volt White 2 Redux" } +
+        com.pokedaisy.app.companion.data.Gen5Hack.BOUNDLESS_SHA1S.associateWith { "Pokémon Boundless Black 2" } +
         com.pokedaisy.app.companion.data.HeartfeltGold.SHA1S.associateWith { "Pokémon HeartFelt Gold" } + mapOf(
         // Hacks - the versions Poller.kt's *_SHA1 constants pin.
         // Sacred Gold / Storm Silver v1.05, the US HeartGold / SoulSilver edited in place (SacredGold).
@@ -244,6 +245,7 @@ object GameTitles {
     /** DS carts worth hashing (128 MB each, once per file): the DS games above. */
     private val NDS_CODES = setOf(
         "CPUE", "CPUF", "IPKE", "IPKD", "IPKF", "IPGE", "IPGD", "IPGF", "IRBO", "IRBF", "IRAO", "IRAF", "IREO", "IRDO", "IPKJ",
+        com.pokedaisy.app.companion.data.Gen5Hack.BOUNDLESS_CODE,
     ) + com.pokedaisy.app.companion.data.DsPorts.codes
 
     /** Only these games' ROMs (and Game Boy carts) are worth hashing: every entry above is one of them. */

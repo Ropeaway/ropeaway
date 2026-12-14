@@ -119,11 +119,11 @@ Support is for the exact version listed (a ROM hack's build is told apart by its
 | Main series, Game Boy and Color (Red to Crystal) | ✅ Red, Blue, Yellow, Crystal; ◐ Gold, Silver and the French, Italian, Spanish carts | ✅ / ◐ English and German carts; ▶ the rest |
 | Main series, Game Boy Advance (Ruby to Emerald) | ✅ English carts; ◐ other languages (no GUIDE on Japanese carts) | ✅ |
 | Main series, DS (Platinum, HeartGold, SoulSilver, Black, White, Black 2, White 2) | ✅ every language (Japanese and Korean names blank) | ✅ / ◐ |
-| Diamond and Pearl (DS) | ◐ party, bag, trainer, place | ▶ |
+| Diamond and Pearl (DS) | ◐ party, bag, dex, trainer, place | ◐ party, bag, dex, trainer, place |
 | Main series, 3DS (X to Ultra Moon) | ◐ party and bag (Linux untested) | ❌ |
-| Mystery Dungeon | ✅ Red Rescue Team, Explorers; ▶ the two 3DS games | ✅ Red Rescue Team; ▶ Explorers |
+| Mystery Dungeon | ✅ Red Rescue Team, Explorers; ▶ the two 3DS games | ✅ Red Rescue Team; ◐ Explorers |
 | GBA ROM hacks (80 builds) | 31 ✅, 49 ◐ | 80 ✅ / ◐ |
-| DS ROM hacks (8) | 5 ✅, 3 ◐ | ◐ Renegade Platinum, Origin HeartGold, HeartFelt Gold, Sacred Gold / Storm Silver, the Redux builds, Moon Black 2, Blaze Black / Volt White; ▶ the rest |
+| DS ROM hacks (8) | 5 ✅, 3 ◐ | ◐ Renegade Platinum, Origin HeartGold, HeartFelt Gold, Sacred Gold / Storm Silver, the Redux builds, Moon Black 2, Blaze Black / Volt White, Boundless Black 2; ▶ the rest |
 | RPG Maker fan games | ◐ 17 tested games; ▶ Phoenix Rising | Beta: they play, not checked game by game |
 | Switch | ❌ | ❌ |
 
@@ -173,8 +173,8 @@ Support is for the exact version listed (a ROM hack's build is told apart by its
 | White | USA/Europe, every language | ✅ FULL (every language; JP / KR names blank) | ✅ | Not yet |
 | Black 2 | USA/Europe, every language | ✅ FULL (every language; JP / KR names blank) | ✅ | Not yet |
 | White 2 | USA/Europe, every language | ✅ FULL (every language; JP / KR names blank) | ✅ | Real save |
-| Diamond / Pearl | USA rev 5 | ◐ PARTLY: party, bag, trainer, place; no DEX, MAP or GUIDE | ▶ play only | Not yet |
-| Mystery Dungeon: Explorers of Sky / Time / Darkness | Sky USA; Time / Darkness USA and Europe | ◐ PARTLY: team, dungeon map, items and jobs (Sky); no faces | ▶ play only | Not yet |
+| Diamond / Pearl | USA rev 5 | ◐ PARTLY: party, bag, dex, trainer, place; no MAP, GUIDE or battle | ◐ PARTLY: party, bag, dex, trainer, place; no MAP, GUIDE or battle | Not yet |
+| Mystery Dungeon: Explorers of Sky / Time / Darkness | Sky USA; Time / Darkness USA and Europe | ◐ PARTLY: team, dungeon map, items and jobs (Sky); no faces | ◐ PARTLY: team with faces, dungeon map, items and jobs (Sky) | Not yet |
 
 #### Nintendo 3DS (Windows and Linux)
 
@@ -308,7 +308,7 @@ not checked on Android yet. The rows whose names come from your cart are read fr
 | Blaze Black / Volt White | Drayano's releases (IRBO / IRAO rev 0) | ◐ PARTLY: types and moves from the cart; no GUIDE | ◐ types and moves from the cart; no GUIDE | Run on copy |
 | Blaze Black 2 / Volt White 2 Redux | 1.4.1 (+ Classic, EVless) | ✅ FULL: names, types, moves, Fairy's chart and GUIDE from the cart | ◐ names, types, moves and Fairy's chart from the cart; no GUIDE | Not yet |
 | Moon Black 2 | the build in circulation | ✅ FULL: names, types, moves, evolutions and GUIDE from the cart | ◐ names, types and moves from the cart; no GUIDE | Not yet |
-| Boundless Black 2 | 1.0, 1.0.8 | ◐ PARTLY: party and bag with its own names, types and places; no DEX, MAP or GUIDE | ▶ play only | Not yet |
+| Boundless Black 2 | 1.0, 1.0.8 | ◐ PARTLY: party and bag with its own names, types and places; no DEX, MAP or GUIDE | ◐ party and bag with its own names, types, moves and places; no DEX, MAP or GUIDE | Not yet |
 | Origin HeartGold | 4.0.3 English 1.0.0 | ✅ FULL: GUIDE from the cart | ◐ | Run on copy |
 | HeartFelt Gold | hg-engine release | ◐ PARTLY: GUIDE has HERE, NEXT BOSS and EVOLUTIONS | ◐ party, bag, names, types, moves from the save and cart; no DEX or GUIDE | Run on copy |
 | Renegade Platinum | 1.2.0, 1.3.0 (+ Classic) | ✅ FULL: GUIDE from the cart | ◐ | Run on copy |
@@ -1056,6 +1056,10 @@ Every change, one line each (a pull request that changes what the fork adds upda
   pocket, and its types, moves, move kinds, Fairy type chart, party icons and wild encounter rates come from the cart
   (PokeDaisy 1.7.1's HeartfeltGold.kt). Its Pokédex grew, so `DEX` stays off; retail's `GUIDE` is hidden. It used to
   read as plain HeartGold.
+- **Boundless Black 2 on Android**: its v1.0 and v1.0.8 builds (told apart by their code's checksum, as on the desktop)
+  run on Black 2's reader with species to its 1,085: `PARTY` and `BAG` with its own names, types, moves, move kinds,
+  Fairy's chart and places, read from the cart (PokeDaisy 1.7.1's BoundlessBlack2.kt). Its `DEX`, Town Map, `GUIDE`
+  and the battle's touch screen stay off. It used to show "not supported".
 - **Moon Black 2 on the desktop**: told apart from Black 2 by its cart's layout, it reads its own names (the newer
   creatures it swaps in), types, moves and evolutions from the cart, and its `GUIDE` too: `HERE` by season, `NEXT BOSS`
   with its own teams, `EVOLUTIONS` and `WHERE IS`. It used to read as plain Black 2, with retail's names and guide.
@@ -1069,9 +1073,18 @@ Every change, one line each (a pull request that changes what the fork adds upda
   Rescue Team's companion tabs on the DS companion, `TEAM`, `DUNGEON` (the floor map as the team has seen it), `ITEMS`
   (the 50-slot bag) and `JOBS` (Sky's Job List, Bulletin Board and Outlaw Notice Board), read from upstream 1.7.0's
   addresses with each game's own names. No faces yet, and Time / Darkness's jobs aren't read yet.
+- **Mystery Dungeon on Android**: Red Rescue Team (USA and Europe, by hash) and Explorers of Sky / Time / Darkness
+  (rev 0) get the companion's `TEAM`, `DUNGEON`, `ITEMS` and `JOBS` (Red and Sky) tabs on Android too, with the faces
+  and item descriptions rebuilt from the player's own cart. Earlier Android builds played these games with no companion.
 - **Diamond and Pearl on the desktop**: the USA carts (rev 5) get the DS companion's `PARTY` and `BAG`, the trainer's
   facts and the place, from PokeDaisy 1.7.0's addresses (Platinum's reader on their own save). No `DEX`, `MAP` or `GUIDE`
   yet, as on PokeDaisy's Android app.
+- **Diamond and Pearl on Android**: the USA carts (rev 5) get `PARTY` and `BAG` too, with the trainer's facts, the place
+  from their own map headers and their own party and item icons from the cart (PokeDaisy 1.7.1's GEN4_DIAMOND_US on
+  Platinum's reader). No `DEX`, `MAP` or `GUIDE` yet. They used to play only.
+- **Diamond and Pearl's DEX**: both apps read their Pokédex from the save (pret/pokediamond's save chunk 7) and build its
+  pages from the cart: Sinnoh's 151 in their order, each game's own entries, Pearl's own stats, and the pictures
+  unscrambled the way these two carts store them.
 - **Game compatibility**: the README's [table](#game-compatibility) puts each game's Android and Windows / Linux
   support side by side, with how far it was tested on the desktop, the games only the desktop supports included.
 - **Dark by default, with a LIGHT / DARK button** on the desktop host: the game list starts dark until you pick

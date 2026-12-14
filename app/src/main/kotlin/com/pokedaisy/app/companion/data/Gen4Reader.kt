@@ -279,6 +279,34 @@ fun gen4OpenFlySpots(r: (Long, Int) -> ByteArray, cfg: Gen4Config): List<Int> {
 }
 
 /** Pokémon Platinum (USA, rev 1; the decomp's default build, sha1 0862ec35…). */
+/**
+ * Pokémon Diamond (USA, rev 5; pret/pokediamond builds it), run as PLATINUM on its reader. Its SaveData is Platinum's
+ * shape with the body 0x214 in (sSaveDataPtr 0x021C59C8) and the save file's own offsets for the rest (trainer 0x64,
+ * party 0x90, bag 0x624), its Location at 0x1238. Its 559 map headers are its own ([mapPlaceIdsDiamond], from
+ * pokediamond's map_header.c); species, moves and items are Platinum's first ids. Its DEX from pokediamond's save chunk 7
+ * (save_arrays.c, each chunk's size rounded up as SaveArray_sizeof does: 0x12DC) with Pokedex.unlockedNationalDex at
+ * 0x139 and Platinum's flag layout. No GUIDE, FLY, Town Map or battle reads yet. From PokeDaisy 1.7.1's GEN4_DIAMOND_US (GPL-3.0, docs/CREDITS.md); the desktop's ds_set_diamond reads the
+ * same.
+ */
+val GEN4_DIAMOND_US = Gen4Config(
+    saveDataPtr = 0x021C59C8,
+    bodyOff = 0x214,
+    trainerOff = 0x64,
+    partyOff = 0x90,
+    bagOff = 0x624,
+    locationOff = 0x1238,
+    repelStepsOff = null,
+    pokedexOff = 0x12DC,
+    nationalDexOff = 0x139,
+    pokedexTables = POKEDEX_DIAMOND,
+    mapPlaces = mapPlacesDiamond,
+    mapPlaceIds = mapPlaceIdsDiamond,
+    itemPockets = itemPocketsPlatinum,
+)
+
+/** Pokémon Pearl (USA, rev 5): Diamond's code at the same addresses. */
+val GEN4_PEARL_US = GEN4_DIAMOND_US
+
 val GEN4_PLATINUM_US = Gen4Config(
     saveDataPtr = 0x021C0794,
     trainerOff = 0x68,
@@ -456,6 +484,8 @@ fun gen4ConfigFor(kind: GameKind?, code: String = romGameCode): Gen4Config? = wh
         code == "CPUF" -> GEN4_PLATINUM_FR
         // USA rev 0 / Europe rev 10 are ports under the same code with rev 1's globals: rev 1's config for all three.
         code == "CPUE" -> GEN4_PLATINUM_US
+        code == "ADAE" -> GEN4_DIAMOND_US
+        code == "APAE" -> GEN4_PEARL_US
         else -> DsPorts.byCode(code)?.let(DsPorts::gen4Config) ?: GEN4_PLATINUM_US
     }
     GameKind.HEARTGOLD -> when {

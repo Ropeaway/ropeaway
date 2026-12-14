@@ -397,6 +397,8 @@ int main(int argc,char** argv){
     copy(body+0x64,plat+pd_ds_data::trainerOff,28);copy(body+0x90,plat+pd_ds_data::partyOff,0x594);
     copy(body+0x624,plat+pd_ds_data::bagOff,0x770);
     const uint32_t jubilife=3;std::memcpy(dp.data()+(body+0x1238-0x02000000),&jubilife,4);  // header 3: Jubilife City
+    // The Pokédex: Platinum's flags (the same layout) in Diamond's chunk at 0x12DC, its national flag at 0x139.
+    copy(body+0x12DC,plat+pd_ds_data::pokedexOff,0x104);dp[body+0x12DC+0x139-0x02000000]=1;
     assert(!ds_read_companion(dp.data(),dp.size()).valid);  // Platinum's reader: no save at its pointer
     ds_set_diamond(1);
     auto d=ds_read_companion(dp.data(),dp.size());
@@ -404,9 +406,10 @@ int main(int argc,char** argv){
     assert(ds_guide_rows(d,GuidePage::Here,false).empty());
     ds_set_diamond(0);
     assert(d.valid && d.party.size()==1 && d.party[0].species==387 && d.party[0].level==6);
-    assert(d.trainer==s.trainer && d.money==s.money && d.bag.size()==s.bag.size() && !d.dexValid);
+    assert(d.trainer==s.trainer && d.money==s.money && d.bag.size()==s.bag.size());
+    assert(d.dexValid && s.dexValid && d.seenCount==s.seenCount && d.caughtCount==s.caughtCount && d.seenCount>0 && d.nationalDex);
     assert(d.mapX>=0 && std::strcmp(ds_map_name(ds_map_section(d.mapX,d.mapY)),"Jubilife City")==0);
-    std::puts("PASS Diamond / Pearl: party, trainer, bag at their own offsets; the place from their own map headers");
+    std::puts("PASS Diamond / Pearl: party, trainer, bag and Pokedex at their own offsets; the place from their own map headers");
   }
   // Truncated/corrupt input must not become a valid companion snapshot.
   assert(!ds_read_companion(ram.data(),16).valid);

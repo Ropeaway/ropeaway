@@ -40,6 +40,12 @@ val POKEDEX_PLATINUM = PokedexTables(
     gen4 = GEN4_DEX_PLATINUM, categorySuffix = "Pokémon",
 )
 
+/** Diamond / Pearl's dex: Sinnoh's 151 (their order from the cart's pokezukan) and the National Dex's 493, its pages
+ * and pictures from their own cart ([NdsArt.DIAMOND_DEX]); Platinum's TMs and HMs, which they share. */
+val GEN4_DEX_DIAMOND = Gen4DexTables(NdsArt.DIAMOND_DEX, NdsArt.DIAMOND_FRONT, tmMovesPlatinum)
+
+val POKEDEX_DIAMOND = POKEDEX_PLATINUM.copy(regionalCount = 151, gen4 = GEN4_DEX_DIAMOND)
+
 /** Renegade Platinum's dex ([RenegadePlatinum]): Platinum's, its pages and pictures from its own cart, its machines too
  * (five TMs teach other moves). */
 val GEN4_DEX_RENEGADE = Gen4DexTables(

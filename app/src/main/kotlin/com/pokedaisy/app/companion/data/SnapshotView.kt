@@ -229,6 +229,8 @@ data class SnapshotView(
     val mapNum: Int = 0,
     /** Event flags / vars and the ROM tables behind HERE / NEXT BOSS; null = not for this game. */
     val progress: SaveProgress? = null,
+    /** A Mystery Dungeon game's own state ([Telemetry.pmd]): team name, floor, bellies; null elsewhere. */
+    val pmd: PmdState? = null,
     /** A Repel's steps left where the reader has them itself (a DS game, [Telemetry.repelSteps]); null = see [progress]. */
     val repelSteps: Int? = null,
     /** [Telemetry.regionMapTile]: the player's region-map tile where the reader has it (a DS game's Town Map block). */
@@ -562,6 +564,7 @@ fun buildSnapshotView(t: Telemetry): SnapshotView {
         mapGroup = t.mapGroup,
         mapNum = t.mapNum,
         progress = t.progress,
+        pmd = t.pmd,
         repelSteps = t.repelSteps,
         regionMapTile = t.regionMapTile,
         townsVisited = t.townsVisited,

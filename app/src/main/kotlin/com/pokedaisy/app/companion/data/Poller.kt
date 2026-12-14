@@ -62,6 +62,8 @@ class TelemetrySampler {
     private var dsGen5Hack = false
     /** The DS cart is HeartFelt Gold ([HeartfeltGold]: the US HeartGold's header, hg-engine's data and grown save). */
     private var dsHeartfelt = false
+    /** The DS cart is English Diamond / Pearl's ([GEN4_DIAMOND_US], run as PLATINUM). */
+    private var dsDiamondPearl = false
     /** The DS cart's language letter before its text is read: its header's, but English for Origin HeartGold. */
     private val dsLanguage: Char? get() = if (dsOrigin) 'E' else dsGameCode.getOrNull(3)
     private var gen5Cfg: Gen5Config? = null
@@ -391,6 +393,7 @@ class TelemetrySampler {
             sacredGold = dsSacredGold
             gen5Hack = dsGen5Hack
             heartfeltGold = dsHeartfelt
+            diamondPearl = dsDiamondPearl
             // A desktop hack run as its base game: its own names, or none over the base's (still a hack, not retail: no
             // retail-only code paths).
             val desktopText = desktop?.let { d -> desktopRomText ?: d.text?.invoke() ?: NO_HACK_TEXT }
@@ -421,6 +424,12 @@ class TelemetrySampler {
                     readGen2Telemetry(reader, gen2Cfg ?: GEN2_CRYSTAL)
                 GameKind.PLATINUM, GameKind.HEARTGOLD, GameKind.SOULSILVER -> readGen4Telemetry(reader, gen4Cfg ?: GEN4_PLATINUM_US)
                 GameKind.BLACK, GameKind.WHITE, GameKind.BLACK2, GameKind.WHITE2 -> readGen5Telemetry(reader, gen5Cfg ?: GEN5_BLACK)
+                GameKind.PMD_SKY -> readPmdSkyTelemetry(reader)
+                GameKind.PMD_TIME, GameKind.PMD_DARKNESS -> readPmdTdTelemetry(reader)
+                GameKind.PMD_RED -> {
+                    unsupportedHackLabel?.let { return SnapshotView(connected = false, error = it, unsupported = true) }
+                    readPmdRedTelemetry(reader)
+                }
                 else -> {
                     unsupportedHackLabel?.let { return SnapshotView(connected = false, error = it, unsupported = true) }
                     val cfg = nativeCfg ?: return SnapshotView(connected = false, error = "no telemetry source")
@@ -442,7 +451,7 @@ class TelemetrySampler {
     /** Where the detected game's item descriptions are ([RomItemText]): its config's
      * table when the ROM has it there, else the vanilla table found by its shape. */
     private fun itemTable(reader: MemoryReader): ItemDescTable? {
-        if (kind.isGen1 || kind.isGen2 || kind.isDsGame || unsupportedHackLabel != null) return null
+        if (kind.isGen1 || kind.isGen2 || kind.isDsGame || kind.isPmd || unsupportedHackLabel != null) return null
         val cfg = if (kind == GameKind.UNBOUND) nativeCfg ?: NATIVE_UNBOUND_WITH_DEX else nativeCfg
         val t = cfg?.itemDescs
         if (t != null && RomItemText.matchesRom(reader, t)) return t
@@ -507,6 +516,17 @@ class TelemetrySampler {
                 nativeCfg = NATIVE_MONOMYTH
                 ramVerified = true   // its battle cursors: a written cell + A checked headless
             } else unsupportedRom(reader, code, size, hash, "unrecognized Monomyth build (sha1 ${hash?.take(12) ?: "unknown"}…)")
+            return
+        }
+
+        // Pokémon Mystery Dungeon: Red Rescue Team (US, Europe): its own engine and reader ([readPmdRedTelemetry]), by its hash.
+        if (code == PmdRed.GAME_CODE || code == PmdRed.EU_CODE) {
+            val hash = runCatching { romHash(reader, size) }.getOrNull()
+            kind = GameKind.PMD_RED
+            PmdRed.europe = code == PmdRed.EU_CODE
+            if (!PmdRed.enabled) unsupportedRom(reader, code, size, hash, "game code $code isn't a supported Pokémon game")
+            else if (!PmdRed.known(hash, PmdRed.europe))
+                unsupportedRom(reader, code, size, hash, "unrecognized Red Rescue Team build (sha1 ${hash?.take(12) ?: "unknown"}…)")
             return
         }
 
@@ -809,10 +829,20 @@ class TelemetrySampler {
         dsRenegade = code == RenegadePlatinum.CODE && RenegadePlatinum.matches { off, len -> MgbaCore.pkReadBytes(0x08000000L + off, len) }
         dsSacredGold = (code == SacredGold.CODE_SACRED_GOLD || code == SacredGold.CODE_STORM_SILVER) &&
             SacredGold.matches { off, len -> MgbaCore.pkReadBytes(0x08000000L + off, len) }
+        dsDiamondPearl = (code == "ADAE" || code == "APAE") && rev == 5
         dsHeartfelt = code == HeartfeltGold.CODE && HeartfeltGold.matches { off, len -> MgbaCore.pkReadBytes(0x08000000L + off, len) }
         dsGen5Hack = Gen5Hack.kindOf { off, len -> MgbaCore.pkReadBytes(0x08000000L + off, len) } != null
         when {
             dsOrigin && NDS_SUPPORT -> { kind = GameKind.HEARTGOLD; gen4Cfg = GEN4_ORIGIN_HEARTGOLD }
+            // Pokémon Mystery Dungeon: Explorers of Sky (US): its own reader ([readPmdSkyTelemetry]).
+            code == PmdSky.GAME_CODE && rev == 0 && PmdRed.enabled -> kind = GameKind.PMD_SKY
+            // Explorers of Time / Darkness (US and Europe), the same way; the region picks the addresses (PmdTd.europe).
+            code in PmdTd.CODES && rev == 0 && PmdRed.enabled -> {
+                kind = if (code == PmdTd.TIME_CODE || code == PmdTd.TIME_EU_CODE) GameKind.PMD_TIME else GameKind.PMD_DARKNESS
+                PmdTd.europe = code == PmdTd.TIME_EU_CODE || code == PmdTd.DARKNESS_EU_CODE
+            }
+            // Boundless Black 2: its own game code over Black 2's RAM and save (Gen5Hack's build check passed).
+            dsGen5Hack && code == Gen5Hack.BOUNDLESS_CODE && NDS_SUPPORT -> { kind = GameKind.BLACK2; gen5Cfg = GEN5_BLACK2_BOUNDLESS }
             ndsSupported(code, rev) && DsPorts.of(code, rev) != null -> {
                 val port = DsPorts.of(code, rev)!!
                 kind = port.kind
@@ -833,6 +863,8 @@ class TelemetrySampler {
                 "IREO" -> { kind = GameKind.BLACK2; gen5Cfg = GEN5_BLACK2 }
                 "IRDO" -> { kind = GameKind.WHITE2; gen5Cfg = GEN5_WHITE2 }
                 "CPUF" -> { kind = GameKind.PLATINUM; gen4Cfg = GEN4_PLATINUM_FR }
+                "ADAE" -> { kind = GameKind.PLATINUM; gen4Cfg = GEN4_DIAMOND_US }
+                "APAE" -> { kind = GameKind.PLATINUM; gen4Cfg = GEN4_PEARL_US }
                 else -> { kind = GameKind.PLATINUM; gen4Cfg = if (dsRenegade) GEN4_RENEGADE_PLATINUM else GEN4_PLATINUM_US }
             }
             else -> {
@@ -1336,6 +1368,8 @@ class TelemetrySampler {
         val NDS_GAMES: List<Pair<String, Int>> = listOf(
             "CPUE" to 1, "CPUF" to 0, "IPKE" to 0, "IPKD" to 0, "IPKF" to 0, "IPGE" to 0, "IPGD" to 0, "IPGF" to 0,
             "IRBO" to 0, "IRBF" to 0, "IRAO" to 0, "IRAF" to 0, "IREO" to 0, "IRDO" to 0,
+            // English Diamond / Pearl rev 5 (pret/pokediamond's builds; GEN4_DIAMOND_US / GEN4_PEARL_US).
+            "ADAE" to 5, "APAE" to 5,
         ) + NDS_PORTS.map { it.code to it.revision }
 
         private val NDS_GAME_SET by lazy { NDS_GAMES.toSet() }

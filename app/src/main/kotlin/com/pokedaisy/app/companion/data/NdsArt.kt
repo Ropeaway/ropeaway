@@ -19,6 +19,12 @@ object NdsArt {
     /** Item icons (the bag's, 32 x 32), from the cart's item_icon.narc by [itemIconsPlatinum] / [itemIconsHeartGold]. */
     const val PLATINUM_ITEMS = "nds/platinum/items"
     const val HEARTGOLD_ITEMS = "nds/heartgold/items"
+    /** Diamond / Pearl ([isDiamondPearl]): their own icon archive (poke_icon.narc, Platinum's palettes) and item icons. */
+    const val DIAMOND_ICONS = "nds/diamond/pokemon"
+    const val DIAMOND_ITEMS = "nds/diamond/items"
+    /** Diamond / Pearl's DEX pages and front pictures ([DEX_DIAMOND] / [DEX_PEARL], rebuilt from the cart). */
+    const val DIAMOND_DEX = "nds/diamond/dex.tsv"
+    const val DIAMOND_FRONT = "nds/diamond/front"
     /** Origin HeartGold ([OriginHeartGold]): its party icons by species / form id (1..1440, [ORIGIN_EGG] the egg's) and
      * item icons by item id, from its own archives ([extractOrigin]). */
     const val ORIGIN_ICONS = "nds/originhg/pokemon"
@@ -159,6 +165,9 @@ object NdsArt {
     private fun isHgss(code: String, rev: Int) =
         code in setOf("IPKE", "IPKD", "IPKF", "IPGE", "IPGD", "IPGF") && rev == 0 || DsPorts.of(code, rev)?.kind.isHgss
 
+    /** English Diamond / Pearl, rev 5 (pret/pokediamond's builds). */
+    private fun isDiamondPearl(code: String, rev: Int) = (code == "ADAE" || code == "APAE") && rev == 5
+
     /** A language port running as [kind] ([NDS_PORTS]). */
     private fun portIs(code: String, rev: Int, vararg kind: GameKind) = DsPorts.of(code, rev)?.kind in kind
 
@@ -176,7 +185,8 @@ object NdsArt {
         val origin = OriginHeartGold.matches { off, len -> f.read(off, len) }
         val renegade = platinum && RenegadePlatinum.matches { off, len -> f.read(off, len) }
         val heartfelt = heartGold && HeartfeltGold.matches { off, len -> if (off + len > f.length()) null else f.read(off, len) }
-        if (!platinum && !heartGold && !black && !black2 && !origin) return false
+        val diamondPearl = isDiamondPearl(code, rev)
+        if (!platinum && !heartGold && !black && !black2 && !origin && !diamondPearl) return false
         val marker = File(dir, when {
             origin -> "nds/originhg-built"
             renegade -> "nds/renegade-built"
@@ -186,6 +196,7 @@ object NdsArt {
             white -> "nds/white-built"
             black -> "nds/black-built"
             platinum -> "nds/platinum-built"
+            diamondPearl -> "nds/diamond-built"
             else -> "nds/heartgold-built"
         })
         val stamp = "v$VERSION $code $rev"
@@ -205,14 +216,16 @@ object NdsArt {
             marker.writeText(stamp)
             return true
         }
-        val iconPath = if (platinum) "/poketool/icongra/pl_poke_icon.narc" else "/a/0/2/0"
+        val iconPath = if (platinum) "/poketool/icongra/pl_poke_icon.narc"
+            else if (diamondPearl) "/poketool/icongra/poke_icon.narc" else "/a/0/2/0"
         // Renegade Platinum's icons take palettes of their own (its ARM9's table, [RenegadePlatinum.ICON_PALETTES_OFFSET]).
         // HeartFelt Gold's: a byte per species id in /a/0/2/8 member 9 (hg-engine's GetMonIconPalette reads it).
         val iconPalettes = if (renegade) f.read(RenegadePlatinum.ICON_PALETTES_OFFSET, RenegadePlatinum.ICON_PALETTES_SIZE)
             else if (heartfelt) file(f, header, HeartfeltGold.ICON_PALETTE_FILE)?.let { Narc(it).member(HeartfeltGold.ICON_PALETTE_MEMBER) }
                 ?: iconPalettesHeartGold
-            else if (platinum) iconPalettesPlatinum else iconPalettesHeartGold
-        val iconDir = if (renegade) RENEGADE_ICONS else if (heartfelt) HEARTFELT_ICONS else if (platinum) PLATINUM_ICONS else HEARTGOLD_ICONS
+            else if (platinum || diamondPearl) iconPalettesPlatinum else iconPalettesHeartGold
+        val iconDir = if (renegade) RENEGADE_ICONS else if (heartfelt) HEARTFELT_ICONS else if (platinum) PLATINUM_ICONS
+            else if (diamondPearl) DIAMOND_ICONS else HEARTGOLD_ICONS
         val narc = Narc(file(f, header, iconPath) ?: return false)
         val palettes = palettes(narc.member(0))
         val lastIcon = if (heartfelt) minOf(HeartfeltGold.LAST_SPECIES, narc.size - 8) else EGG
@@ -222,15 +235,20 @@ object NdsArt {
             write(dir, "$iconDir/$species.png", icon.png())
         }
         // The bag's item icons: each its own NCGR (32 x 32) and NCLR (one 16-colour palette).
-        file(f, header, if (platinum) "/itemtool/itemdata/item_icon.narc" else "/a/0/1/8")?.let { Narc(it) }?.let { items ->
-            val itemDir = if (renegade) RENEGADE_ITEMS else if (platinum) PLATINUM_ITEMS else HEARTGOLD_ITEMS
-            for ((item, packed) in if (platinum) itemIconsPlatinum else itemIconsHeartGold) {
+        file(f, header, if (platinum || diamondPearl) "/itemtool/itemdata/item_icon.narc" else "/a/0/1/8")?.let { Narc(it) }?.let { items ->
+            val itemDir = if (renegade) RENEGADE_ITEMS else if (platinum) PLATINUM_ITEMS else if (diamondPearl) DIAMOND_ITEMS
+                else HEARTGOLD_ITEMS
+            // Diamond / Pearl's item_icon.narc is its own order ([itemIconsDiamond], pokediamond's sItemIndexMappings).
+            for ((item, packed) in if (platinum) itemIconsPlatinum else if (diamondPearl) itemIconsDiamond else itemIconsHeartGold) {
                 val pal = palettes(items.member(packed and 0xFFFF)).firstOrNull() ?: continue
                 val icon = icon(items.member(packed ushr 16), pal, height = 32) ?: continue
                 write(dir, "$itemDir/$item.png", icon.png())
             }
         }
-        if (platinum) {
+        if (diamondPearl) {
+            // No Town Map yet: their icons and DEX pages.
+            dex(f, header, dir, if (code == "APAE") DEX_PEARL else DEX_DIAMOND)
+        } else if (platinum) {
             file(f, header, "/graphic/tmap_gra.narc")?.let { townMap(Narc(it), dir) }
             dex(f, header, dir, if (renegade) DEX_RENEGADE else DEX_PLATINUM)
         } else {
@@ -567,13 +585,21 @@ object NdsArt {
         val kind = Gen5Hack.kindOf { off, len -> if (off + len > f.length()) null else f.read(off, len) } ?: return null
         val header = f.read(0, 0x200)
         val sequel = kind != Gen5Hack.Kind.UNOVA
-        val chartBytes = if (kind == Gen5Hack.Kind.REDUX) {
-            val n = Gen5Hack.CHART_TYPES
-            overlay(f, header, 167)?.takeIf { it.size >= n * n } ?: return null
-        } else null
+        val n = Gen5Hack.CHART_TYPES
+        val chartBytes = when (kind) {
+            Gen5Hack.Kind.REDUX -> overlay(f, header, 167)?.takeIf { it.size >= n * n } ?: return null
+            // Boundless: the chart its added code keeps in the unpacked ARM9, at its build's offset.
+            Gen5Hack.Kind.BOUNDLESS -> {
+                val build = Gen5Hack.boundlessBuild { off, len -> if (off + len > f.length()) null else f.read(off, len) } ?: return null
+                val arm9 = Gen5Lz.arm9(f, header)?.bytes?.takeIf { it.size >= build.chart + n * n } ?: return null
+                arm9.copyOfRange(build.chart, build.chart + n * n)
+            }
+            else -> null
+        }
+        val lastSpecies = if (kind == Gen5Hack.Kind.BOUNDLESS) Gen5Hack.BOUNDLESS_LAST_SPECIES else 649
         val personal = Narc(file(f, header, "/a/0/1/6") ?: return null)
         val types = HashMap<Int, SpeciesTypes>()
-        for (id in 1..649) {
+        for (id in 1..minOf(lastSpecies, personal.size - 1)) {
             val p = personal.member(id) ?: continue
             if (p.size >= 8) types[id] = SpeciesTypes(gen5Type(u8(p, 6)), gen5Type(u8(p, 7)))
         }
@@ -590,7 +616,6 @@ object NdsArt {
             categories[id] = when (u8(m, 2)) { 1 -> 0; 2 -> 1; else -> 2 }
         }
         val chart = chartBytes?.let { c ->
-            val n = Gen5Hack.CHART_TYPES
             val out = HashMap<Int, Int>()
             for (atk in 0 until n) for (def in 0 until n) {
                 val pct = u8(c, atk * n + def) * 25
@@ -613,7 +638,9 @@ object NdsArt {
                 seasons[season] += listOf(zone, r(0) or (r(1) shl 8) or (r(2) shl 16) or (r(3) shl 24), r(4) or (r(5) shl 8) or (r(6) shl 16))
             }
         }
-        Gen5Hack.Data(kind, types, moves, categories, chart, seasons.map { it.toIntArray() })
+        val zonePlaces = if (kind != Gen5Hack.Kind.BOUNDLESS) emptyMap()
+            else (0 until zones.size / 48).associateWith { u16(zones, it * 48 + 0x1A) and 0x1FF }
+        Gen5Hack.Data(kind, types, moves, categories, chart, seasons.map { it.toIntArray() }, zonePlaces)
     }
 
     /** ARM9 overlay [id] as the game loads it: the overlay table (header 0x50, 32 bytes an entry) gives its file (+0x18)
@@ -1094,6 +1121,8 @@ object NdsArt {
      * places, types. */
     private class NameBanks(val msg: String, val species: Int, val moves: Int, val items: Int, val places: Int, val types: Int)
     private val NAMES_PLATINUM = NameBanks("/msgdata/pl_msg.narc", 412, 647, 392, 433, 624)
+    /** Diamond / Pearl's (their msg.narc; PokeDaisy 1.7.1's, read off rev 5). */
+    private val NAMES_DIAMOND = NameBanks("/msgdata/msg.narc", 362, 588, 344, 382, 565)
     private val NAMES_HEARTGOLD = NameBanks("/a/0/2/7", 237, 750, 222, 279, 735)
     // The Korean HeartGold / SoulSilver's: renumbered (one species bank, not the Western carts' two, and banks fewer before
     // the rest: 233 species, 743 moves, 220 items, 274 places, 728 types; found by their line counts, read off the carts).
@@ -1121,7 +1150,9 @@ object NdsArt {
         val header = f.read(0, 0x200)
         val code = String(header, 0x0C, 4, Charsets.US_ASCII)
         val rev = header[0x1E].toInt() and 0xFF
-        val sequel = (code == "IREO" || code == "IRDO") && rev == 0 || portIs(code, rev, GameKind.BLACK2, GameKind.WHITE2)
+        // Boundless Black 2 (IMWE) keeps Black 2's text banks, grown.
+        val sequel = (code == "IREO" || code == "IRDO" || code == Gen5Hack.BOUNDLESS_CODE) && rev == 0 ||
+            portIs(code, rev, GameKind.BLACK2, GameKind.WHITE2)
         if (code in setOf("IRBO", "IRAO", "IRBF", "IRAF") && rev == 0 || portIs(code, rev, GameKind.BLACK, GameKind.WHITE) || sequel) {
             val banks = if (sequel) NAMES_BLACK2 else if (code[3] == 'J') NAMES_BLACK_JA else NAMES_BLACK
             val msg = Narc(file(f, header, banks.msg) ?: return null)
@@ -1133,6 +1164,7 @@ object NdsArt {
         val banks = when {
             code == OriginHeartGold.CODE && OriginHeartGold.matches { off, len -> f.read(off, len) } -> NAMES_ORIGIN
             isPlatinum(code, rev) -> NAMES_PLATINUM
+            isDiamondPearl(code, rev) -> NAMES_DIAMOND
             isHgss(code, rev) -> when (code[3]) { 'K' -> NAMES_HEARTGOLD_KO; 'J' -> NAMES_HEARTGOLD_JA; else -> NAMES_HEARTGOLD }
             else -> return null
         }
@@ -1148,6 +1180,8 @@ object NdsArt {
         val msg: String, val description: Int, val category: Int, val abilities: Int,
         val zukan: String, val personal: String, val regional: String, val learnsets: String, val evolutions: String,
         val pics: String, val pages: String, val fronts: String,
+        /** Diamond / Pearl scramble their pictures from the last u16 back ([unscanPokepic]). */
+        val backwards: Boolean = false,
     )
 
     // pret/pokeheartgold: msgdata a/0/2/7 (803 HeartGold's descriptions, 804 SoulSilver's, 816 categories, 720
@@ -1173,6 +1207,18 @@ object NdsArt {
         "/application/zukanlist/zkn_data/zukan_data_gira.narc", "/poketool/personal/pl_personal.narc",
         "/poketool/pl_pokezukan.narc", "/poketool/personal/wotbl.narc", "/poketool/personal/evo.narc",
         "/poketool/pokegra/pl_pokegra.narc", PLATINUM_DEX, PLATINUM_FRONT)
+
+    // pret/pokediamond (filesystem.mk, files/msgdata/msg): msg's 615 Diamond descriptions and 616 Pearl's, 621
+    // categories, 552 abilities; the dex data in zukan_data, the Sinnoh numbers in pokezukan, Pearl's personal records
+    // in personal_pearl.
+    private val DEX_DIAMOND = DexFiles("/msgdata/msg.narc", 615, 621, 552,
+        "/application/zukanlist/zkn_data/zukan_data.narc", "/poketool/personal/personal.narc",
+        "/poketool/pokezukan.narc", "/poketool/personal/wotbl.narc", "/poketool/personal/evo.narc",
+        "/poketool/pokegra/pokegra.narc", DIAMOND_DEX, DIAMOND_FRONT, backwards = true)
+    private val DEX_PEARL = DexFiles("/msgdata/msg.narc", 616, 621, 552,
+        "/application/zukanlist/zkn_data/zukan_data.narc", "/poketool/personal_pearl/personal.narc",
+        "/poketool/pokezukan.narc", "/poketool/personal/wotbl.narc", "/poketool/personal/evo.narc",
+        "/poketool/pokegra/pokegra.narc", DIAMOND_DEX, DIAMOND_FRONT, backwards = true)
 
     /** Renegade Platinum's: Platinum's files, its own pages and pictures under rom-art. */
     private val DEX_RENEGADE = DexFiles("/msgdata/pl_msg.narc", 706, 711, 610,
@@ -1245,7 +1291,7 @@ object NdsArt {
             val pal = palettes(pics.member(species * 6 + 4)).firstOrNull() ?: continue
             val chars = ncgrData(pics.member(species * 6 + 3))?.takeIf { it.size >= 6400 }
                 ?: ncgrData(pics.member(species * 6 + 2))?.takeIf { it.size >= 6400 } ?: continue
-            val px = unscanPokepic(chars)
+            val px = unscanPokepic(chars, d.backwards)
             val img = RomArt.Image(80, 80)
             for (y in 0 until 80) for (x in 0 until 80) {
                 val v = u8(px, y * 80 + x / 2).let { if (x and 1 == 1) it shr 4 else it and 15 }
@@ -1256,11 +1302,13 @@ object NdsArt {
     }
 
     /** pokepic.c's UnscanPokepic_PtHGSS: the first 3200 u16s XORed in turn with an LCG (x 1103515245 + 24691) seeded by
-     * the first one's own value, its low half each time. */
-    private fun unscanPokepic(data: ByteArray): ByteArray {
+     * the first one's own value, its low half each time. [backwards]: Diamond / Pearl's (pokediamond's sub_02008A74),
+     * seeded by the last u16 and run from it back to the first. */
+    internal fun unscanPokepic(data: ByteArray, backwards: Boolean = false): ByteArray {
         val out = data.copyOf()
-        var seed = u16(data, 0).toLong()
-        for (i in 0 until 3200) {
+        var seed = u16(data, if (backwards) 3199 * 2 else 0).toLong()
+        for (n in 0 until 3200) {
+            val i = if (backwards) 3199 - n else n
             val v = u16(out, i * 2) xor (seed and 0xFFFF).toInt()
             out[i * 2] = v.toByte()
             out[i * 2 + 1] = (v shr 8).toByte()
@@ -1283,7 +1331,7 @@ object NdsArt {
     }
 
     /** A file in the cart's file system by its path: the FNT walked a directory at a time, the FAT for its bytes. */
-    private fun file(f: RandomAccessFile, header: ByteArray, path: String): ByteArray? {
+    internal fun file(f: RandomAccessFile, header: ByteArray, path: String): ByteArray? {
         val fnt = f.read(u32(header, 0x40), u32(header, 0x44).toInt())
         val fatOff = u32(header, 0x48)
         var id = 0xF000
