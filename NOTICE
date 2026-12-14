@@ -98,7 +98,9 @@ The app shows every license below in full under Settings > LICENSES.
   (third_party/zakuro/LICENSE; 3dsrecomp declares the same in its Cargo.toml).
   Built from their submodules with POCKET_ZAKURO into zakuro and 3dsrecomp beside
   the desktop host, which runs them as programs of their own (PLAYER: NATIVE 3DS,
-  linux/native3ds.c). Their Rust dependencies are under their own licenses, listed
+  linux/native3ds.c), and Zakuro's console crates into the bridge library
+  ropeaway_native3ds (linux/native3ds/bridge), which the host loads to play a
+  built game in its own window. Their Rust dependencies are under their own licenses, listed
   with their texts in linux/native3ds/THIRD_PARTY.txt (the Windows zip's
   licenses/native3ds-crates.txt; Symphonia's crates are MPL-2.0, source on
   crates.io). Zig (https://ziglang.org, MIT) is not bundled: when a computer has no

@@ -1,11 +1,12 @@
-"""Writes THIRD_PARTY.txt: every crate built into PLAYER: NATIVE 3DS's two programs, zakuro and 3dsrecomp (Linux and
-Windows builds), its license and the license text it ships. Run after moving either submodule: python3
+"""Writes THIRD_PARTY.txt: every crate built into PLAYER: NATIVE 3DS's two programs, zakuro and 3dsrecomp, and its
+bridge library, ropeaway_native3ds (Linux and Windows builds), its license and the license text it ships. Run after moving either submodule: python3
 linux/native3ds/licenses.py (needs cargo and the crates fetched: cargo fetch --locked in each)."""
 import json, pathlib, re, subprocess
 
 here = pathlib.Path(__file__).resolve().parent
 repo = here.parents[1]
-WORKSPACES = [(repo / 'third_party/zakuro', ['-p', 'zakuro']), (repo / 'third_party/3dsrecomp', [])]
+WORKSPACES = [(repo / 'third_party/zakuro', ['-p', 'zakuro']), (repo / 'third_party/3dsrecomp', []),
+              (repo / 'linux/native3ds/bridge', [])]
 TARGETS = ['x86_64-unknown-linux-gnu', 'x86_64-pc-windows-gnu']
 NAMES = re.compile(r'^(LICEN[CS]E|COPYING|NOTICE|UNLICENSE)(?!.*\.cfg$)', re.I)
 
@@ -56,7 +57,8 @@ def no_apache(found):
     return other or found
 
 
-out = ['Crates built into zakuro and 3dsrecomp (PLAYER: NATIVE 3DS, linux/native3ds): Zakuro and 3dsrecomp by fearkov',
+out = ['Crates built into zakuro, 3dsrecomp and ropeaway_native3ds (PLAYER: NATIVE 3DS, linux/native3ds): Zakuro and',
+       '3dsrecomp by fearkov',
        '(MIT, licenses/Zakuro-MIT.txt and licenses/3dsrecomp-MIT.txt) and what they need.',
        'Where a crate offers a choice of licenses, it is used under the first one named below that is shown in',
        'full (MIT where offered). Every crate\'s source is on https://crates.io at the version shown.', '']
