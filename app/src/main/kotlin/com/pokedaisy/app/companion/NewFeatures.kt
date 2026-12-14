@@ -220,6 +220,9 @@ object NewFeatures {
     /** SETTINGS > MENU SCALE: the home screen and menus bigger or smaller (RopeScale). */
     const val MENU_SCALE = "menu_scale"
 
+    /** PARTY's summary: COPY AS SHOWDOWN and COPY TEAM (ShowdownExport), as the desktop's. The tag sits on COPY TEAM. */
+    const val SHOWDOWN_PARTY = "showdown_party"
+
     val ALL = listOf(
         HUD, BATTLE_BUTTONS, GAME_HOTKEYS, COMPANION_WINDOW, HUD_PC, QUICK_MENU, HUD_REPEL, SINGLE_SCREEN, MORE_TAB, TOUCH_CONTROLS,
         COMPANION_TAB, REUSABLE_TMS, SHINY_ODDS, UNLIT_SCREEN, LIGHT_COMPANION, X_COMPANION, PLAYER_LOOK, RIVAL_LOOK, TEXT_LOOK, DAY_NIGHT,
@@ -245,6 +248,7 @@ object NewFeatures {
         SAFETY_NET,
         MENU_SCALE,
         XDELTA_PACKED,
+        SHOWDOWN_PARTY,
     )
 
     private const val DAYS = 7

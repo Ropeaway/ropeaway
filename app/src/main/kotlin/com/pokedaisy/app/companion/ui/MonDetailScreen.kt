@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -32,6 +33,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import kotlinx.coroutines.launch
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -106,6 +108,8 @@ fun MonDetailScreen(
     partyOrder: Boolean = true,
     /** Open on SWITCH's party (screenshot tests). */
     initialSwitching: Boolean = false,
+    /** PARTY's COPY AS SHOWDOWN (the Pokémon on show) and COPY TEAM, to the clipboard as Showdown text; null = no buttons. */
+    showdown: ShowdownCopy? = null,
 ) {
     val m = rememberGbaTextMetrics()
     val small = rememberGbaTextMetrics(1f)
@@ -149,6 +153,26 @@ fun MonDetailScreen(
     var hatchAsk by remember { mutableStateOf(false) }
     var hatchResult by remember { mutableStateOf<String?>(null) }
     var evolveResult by remember { mutableStateOf<String?>(null) }
+    // COPY AS SHOWDOWN (slot) / COPY TEAM (null): the text built off the main thread (a GBA game's abilities come from its
+    // ROM), then the clipboard and a COPIED notice, as the desktop's.
+    val clipboard = androidx.compose.ui.platform.LocalClipboardManager.current
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    fun copyShowdown(slot: Int?) {
+        val sd = showdown ?: return
+        val shown = party
+        scope.launch {
+            val text = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                runCatching { if (slot == null) sd.team(shown) else shown.getOrNull(slot)?.let(sd::mon).orEmpty() }.getOrDefault("")
+            }
+            notice = when {
+                text.isEmpty() -> ItemNotice(0, tr("NOTHING TO COPY"), ok = false)
+                runCatching { clipboard.setText(androidx.compose.ui.text.AnnotatedString(text)) }.isFailure ->
+                    ItemNotice(0, tr("The clipboard couldn't take it."), ok = false)
+                slot == null -> ItemNotice(0, tr("TEAM COPIED AS SHOWDOWN"))
+                else -> ItemNotice(0, tr("COPIED AS SHOWDOWN"))
+            }
+        }
+    }
     if (switching && reorders != null) {
         CompanionBackHandler { switching = false }
         Column(modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -227,8 +251,8 @@ fun MonDetailScreen(
         val learns = canLearn && party.getOrNull(index)?.isEgg == false
         val evolve = evolves != null && evoTarget != null && !showLearn
         val hatch = hatches != null && party.getOrNull(index)?.isEgg == true && !showLearn
-        if (stats || learns || evolve || hatch || reorders != null || onDeposit != null || onWithdraw != null) {
-            Row(Modifier.height(SummaryButtonSize), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (stats || learns || evolve || hatch || reorders != null || onDeposit != null || onWithdraw != null || showdown != null) {
+            Row(Modifier.fillMaxWidth().height(SummaryButtonSize), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 val size = SummaryButtonSize
                 if (stats) TextNavButton(if (showStats) tr("MOVES") else tr("STATS"), StatsPurple, StatsPurpleDark, size) { showStats = !showStats }
                 if (learns) TextNavButton(if (showLearn) tr("MOVES") else tr("LEARN"), SuggestGold, SuggestGoldDark, size) { showLearn = !showLearn; learnPick = 0 }
@@ -237,6 +261,24 @@ fun MonDetailScreen(
                 if (reorders != null) TextNavButton(tr("SWITCH"), RunBlue, RunBlueDark, size) { switching = true }
                 if (onDeposit != null) TextNavButton(tr("DEPOSIT"), PcGreen, PcGreenDark, size, onClick = onDeposit)
                 if (onWithdraw != null) TextNavButton(tr("WITHDRAW"), PcGreen, PcGreenDark, size, onClick = onWithdraw)
+                // The desktop's teal pair, squeezed into the room left (shared by the labels' lengths, as the desktop's):
+                // COPY AS SHOWDOWN (not on an Egg) and COPY TEAM.
+                if (showdown != null) {
+                    val one = tr("COPY AS SHOWDOWN")
+                    val team = tr("COPY TEAM")
+                    if (party.getOrNull(index)?.isEgg == false) {
+                        TextNavButton(one, CopyTeal, CopyTealDark, size, Modifier.weight(one.length.toFloat(), fill = false), fit = true) { copyShowdown(index) }
+                    }
+                    Box(Modifier.weight(team.length.toFloat(), fill = false)) {
+                        TextNavButton(team, CopyTeal, CopyTealDark, size, fit = true) { copyShowdown(null) }
+                        com.pokedaisy.app.companion.NewFeatures.badge(com.pokedaisy.app.companion.NewFeatures.SHOWDOWN_PARTY)?.let {
+                            OptionBadge(
+                                it, small, Modifier.align(Alignment.TopEnd).offset(x = small.u * 2, y = -small.u * 7),
+                                fill = OptionColors.newBadge, shadow = OptionColors.newBadgeShadow,
+                            )
+                        }
+                    }
+                }
             }
         }
     }
@@ -466,6 +508,10 @@ internal fun hatchMessage(r: com.pokedaisy.app.companion.data.HatchResult): Stri
     com.pokedaisy.app.companion.data.HatchResult.EGG_AHEAD -> tr("An Egg higher in your party hatches first. Hatch that one, then this one.")
     else -> tr("It can't be used here.")
 }
+
+/** COPY AS SHOWDOWN / COPY TEAM: the desktop's teal. */
+private val CopyTeal = Color(0xFF38A8A0)
+private val CopyTealDark = Color(0xFF207870)
 
 /** QUICK HATCH's HATCH button: a warm shell orange. */
 private val HatchOrange = Color(0xFFE88A48)
@@ -773,14 +819,33 @@ private fun PpStat(mv: MoveView, small: GbaTextMetrics) {
 
 /** A labelled button for the summary screens' bottom row, as tall as [NavButton] (or [size]; the label scales with it). */
 @Composable
-internal fun TextNavButton(label: String, fill: Color, frame: Color, size: Dp = NavButtonSize, onClick: () -> Unit) {
+internal fun TextNavButton(
+    label: String, fill: Color, frame: Color, size: Dp = NavButtonSize, modifier: Modifier = Modifier,
+    /** Shrink the label to the width the button is given (a button squeezed into the room left). */
+    fit: Boolean = false,
+    onClick: () -> Unit,
+) {
     val scale = size / NavButtonSize
     PlatinumButton(
         fill = fill, frame = frame,
-        modifier = Modifier.height(size),
-        contentPadding = PaddingValues(horizontal = 20.dp * scale),
+        modifier = modifier.height(size),
+        contentPadding = PaddingValues(horizontal = (if (fit) 12.dp else 20.dp) * scale),
         onClick = onClick,
-    ) { ButtonLabel(label, 24.sp * scale, bold = true) }
+    ) { if (fit) FitButtonLabel(label, 24.sp * scale) else ButtonLabel(label, 24.sp * scale, bold = true) }
+}
+
+/** [ButtonLabel] at [size], or smaller where the button is given less width than the label needs. */
+@Composable
+private fun FitButtonLabel(label: String, size: androidx.compose.ui.unit.TextUnit) {
+    val measurer = androidx.compose.ui.text.rememberTextMeasurer()
+    val family = com.pokedaisy.app.companion.ui.theme.pixelFontFamily()
+    BoxWithConstraints(contentAlignment = Alignment.Center) {
+        val style = androidx.compose.ui.text.TextStyle(fontFamily = family, fontSize = size, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
+        val need = remember(label, style) { measurer.measure(label, style, maxLines = 1, softWrap = false).size.width }
+        val room = constraints.maxWidth
+        // A little to spare: the label's shadow and Gen 1's condensed letters measure a touch differently.
+        ButtonLabel(label, if (need > 0 && room < need * 1.04f) size * (room / (need * 1.04f)) else size, bold = true)
+    }
 }
 
 /** The summary screens' Back button: bottom-right, blue, a U-turn arrow. */

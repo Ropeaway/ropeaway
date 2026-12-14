@@ -600,6 +600,8 @@ fun CompanionScreen(
                                 onDeposit = if (pcBoxes != null && itemUse?.canSwapBox() == true) {
                                     { boxesUi.depositing = shownSlot }
                                 } else null,
+                                // COPY AS SHOWDOWN / COPY TEAM, as the desktop's PARTY has them.
+                                showdown = remember(snapshot.pokedex?.tables, activeGame) { ShowdownCopy.forActiveGame(snapshot.pokedex?.tables) },
                             )
                             val depositSlot = boxesUi.depositing
                             val depositMon = depositSlot?.let { snapshot.party.getOrNull(it) }
