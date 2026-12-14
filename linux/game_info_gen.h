@@ -667,7 +667,7 @@ static const struct game_info GAME_INFO[] = {
         .starters = "Grass, Fire or Water",
         .synopsis = "The original Johto and Kanto story returns on the GBA. New battle rules, training shortcuts and optional randomizer modes sit alongside the two regions and their gyms.",
         .checked = "2026-12-13",
-        .names = {"heartandsoul", "heartsoul", "heartandsoullegends"},
+        .names = {"heartandsoul", "heartsoul", "heartandsoullegends", "heartsoullegends"},
         .tags = {"Remake", "Multi-region", "Vanilla+", "Long"},
     },
     {
@@ -2485,7 +2485,7 @@ static const struct game_info GAME_INFO[] = {
         .starters = "",
         .synopsis = "A new story follows a criminal recruit through events tied to the original games. Missions take the gang across several regions, with the Spanish release reaching Hoenn and the English release covering Johto.",
         .checked = "2026-12-13",
-        .names = {"teamrocketeditiondragonsdenversion", "teamrocketdragonsden", "teamrocketdragonsdenversion", "teamrocketedition", "teamrocketedition2026"},
+        .names = {"teamrocketeditiondragonsdenversion", "teamrocketdragonsden", "teamrocketdragonsdenversion", "teamrocketedition", "teamrocketedition2026", "teamrocketeditiondragonsden"},
         .tags = {"New story", "Villain side", "Multi-region", "Long"},
     },
     {

@@ -722,7 +722,7 @@ checked = "2026-12-13"
 [[game]]
 id = "heart_and_soul"
 title = "Heart & Soul"
-names = ["heartandsoul", "heartsoul", "heartandsoullegends"]
+names = ["heartandsoul", "heartsoul", "heartandsoullegends", "heartsoullegends"]
 kind = "romhack"
 system = "GBA"
 base = "Emerald"
@@ -2656,7 +2656,7 @@ checked = "2026-12-13"
 [[game]]
 id = "team_rocket_dragonsden"
 title = "Team Rocket Edition: Dragonsden Version"
-names = ["teamrocketeditiondragonsdenversion", "teamrocketdragonsden", "teamrocketdragonsdenversion", "teamrocketedition", "teamrocketedition2026"]
+names = ["teamrocketeditiondragonsdenversion", "teamrocketdragonsden", "teamrocketdragonsdenversion", "teamrocketedition", "teamrocketedition2026", "teamrocketeditiondragonsden"]
 kind = "romhack"
 system = "GBA"
 base = "Emerald"
