@@ -61,6 +61,7 @@ enum bps_result bps_parse(struct bps *p, const uint8_t *bytes, size_t size) {
   if (!number(bytes, &at, end, &p->sourceSize) || !number(bytes, &at, end, &p->targetSize) ||
       !number(bytes, &at, end, &meta) || meta > end - at)
     return BPS_DAMAGED;
+  p->metaAt = at, p->metaLen = (size_t)meta;
   at += (size_t)meta;
   p->bytes = bytes;
   p->size = size;

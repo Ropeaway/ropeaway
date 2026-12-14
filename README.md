@@ -473,7 +473,7 @@ Azahar submodule. The Android app builds with Gradle (`make test-quick` for the 
 | Fan games on Android | The library's TOOLS > `FAN GAMES` (beta) plays RPG Maker fan games (Pokemon Essentials) on the phone with mkxp-z: its own fan-game library, touch buttons and controllers, the game in its own process. The player's libraries are built by our own workflow from mkxp-z-android-reworked (no JoiPlay). A second player, [Susanoo](https://github.com/urioTV/susanoo), can be picked per game (long press): it shows the party, bag, dex and money of an Essentials game in a side panel and answers the battle menu from it |
 | Game info | Every supported game, hacks and PC fan games included, has a built-in entry (`gamedata/info/games.toml`, our own words): region, creator, version, starters, a few sentences, how hard, which creatures and tags. Home's card shows it on both apps, and the build fails when a supported game has none. A data pack can add or fix entries without a release (`info` entries, 0.4.12 on). |
 | Data packs | `DATA PACKS` (both apps, on at first): a signed file of game data downloaded from the repository's `datapacks` branch, so a hack that only needs data works without a new release. Built-in data always wins; a new pack is used from the next start ([datapacks/README.md](datapacks/README.md)) |
-| GBA hacks on Android | The Android app reads the GBA hacks Ropeaway added on the desktop (Saiph, Sors, Dreams, Crown, Liquid Crystal, Elysium, Rhythm, Ceruleum, Tourmaline, Crestfall and more, 54 builds) with the same game data, reading the names of the ones that keep them in the cart from your cart as Windows does (`RomText.kt`, a port of `pd_rom_text.c`): the desktop's list of them (`3ds/core/pd_game.c`) is turned into the app's (`DesktopHacksGen.kt`) by `make gamedata`, so the two can't drift apart. MWisBest's Emerald fix reads as Emerald |
+| GBA hacks on Android | The Android app reads the GBA hacks Ropeaway added on the desktop (Saiph, Sors, Dreams, Crown, Liquid Crystal, Elysium, Rhythm, Ceruleum, Tourmaline, Crestfall and more, 54 builds) with the same game data, reading the names of the ones that keep them in the cart from your cart as Windows does (`RomText.kt`, a port of `pd_rom_text.c`): the desktop's list of them (`3ds/core/pd_game.c`) is turned into the app's (`DesktopHacksGen.kt`) by `make gamedata`, so the two can't drift apart. MWisBest's Emerald fix reads as Emerald. Their one-press picks work where the desktop's do (the battle cursors of their config) |
 | Platforms | A Windows build of the desktop host (one zip for GBA, Game Boy and DS), Linux zips (DS too), self-updates and `ropeaway-vX.Y.Z` pre-releases |
 | Nintendo DS | melonDS, `DS LAYOUT` (one screen, picture in picture, stacked, side by side, large + small, wings, touch pieces), `TOUCH WINDOW` (the touch screen in a window of its own, for a second monitor), touch by mouse, finger or controller, rewind, time of day and Berry Pots |
 | Companion on one screen | `COMPANION VIEW`: `BATTLE WINGS`, `WINDOW`, `SIDE PANEL`, `WINGS`, `GLASS DRAWER`, `STEP BACK`, `FULL SCREEN` (battle cards in the look over a full-screen game), with redesigned wing cards |
@@ -532,6 +532,8 @@ Every change, one line each (a pull request that changes what the fork adds upda
   own (Awakening's `PWT Lobby.rxdata`) still gets the saves it lacks copied over on the first play.
 - **Smoother walking in big PC fan games**: the companion reads the bag and the dex for `BAG`, `DEX` and `GUIDE` when
   the game menu opens and every 15 seconds, not every 3 (Fire Ash stuttered about 100 ms each time).
+- **Accented PC fan game titles read right**: a title saved in the old Windows code page (Floral Tempus, Keishou)
+  shows its "é" in the game list, the game menu and the log, where it came out as a broken character.
 - **`FULL SCREEN` for PC fan games** on the desktop host: with `COMPANION VIEW` on `FULL SCREEN`, a fan game with the
   companion fills the whole screen on the map (`WIDE VIEW` in the screen's shape, so more map, not a stretched
   picture) and goes back between the wings for its menus and battles, which it draws at its own 4:3 shape.
@@ -1003,6 +1005,12 @@ Every change, one line each (a pull request that changes what the fork adds upda
   patch keeps (MADE FROM, MAKES). It streams: the base is read and the result written a window at a time, with a
   progress bar and a cancel that leaves nothing behind, so a big DS game patches on a phone. A wrong version is caught
   by the checksums. Patches with secondary compression are refused with a plain reason.
+- **Patched games arrive ready** on both apps: PATCH A ROM's details start with NAME (`Pokemon - <Title>`, the
+  title from GAME INFO when the patch's name, BPS metadata or xdelta target file matches an entry, else the cleaned
+  patch name; editable, a clash gets " 2") and VERSION; the new game's box art is looked for at once; and
+  `patched.ini` (`DATA/` on the desktop, the app's own files on Android) remembers each patched game's patch,
+  version and base, so its HOME card shows `NEW VERSION x`
+  when GAME INFO (built in or a data pack) describes a newer one. Offline only.
 - **DAY AND NIGHT on the desktop**: `SETTINGS` gets the app's `MAKEOVER` group with `DAY AND NIGHT`: the overworld
   outdoors follows the computer's clock (dawn, dusk and night tints), eased in and out, in every GBA game without a
   day and night of its own. Off at first.
@@ -1150,6 +1158,8 @@ Every change, one line each (a pull request that changes what the fork adds upda
   same colours and bundled fonts), first time setup opens with `PICK A LOOK`, and with one of them the library opens on
   the same `HOME` as the desktop: the card with tags, game info, three save slots and `Play` / `Edit save` / `Box art` /
   `Back up`, over `Keep playing`, `Hard runs` and `All games` shelves. The game info is the same file on both apps.
+  A row of category pills (`All`, each console, `Hacks`, `Favorites`...) sits over the shelves on both apps, as in
+  `Grid` and `List`: pick one and the shelves show only that category (the desktop calls the PC fan games `RPG`).
   The app opens with the desktop's launch splash (the logo inside a rope ring that draws itself; a tap or key skips it,
   and with Android's animations off it shows the finished picture for a moment).
   In a game, holding BACK (it left the game at once) opens the desktop's side sheet game menu in the look: `Resume`,

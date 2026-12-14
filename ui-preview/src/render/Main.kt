@@ -3265,15 +3265,15 @@ private fun fakePatch(state: String): com.pokedaisy.app.RomPatchFlow.Step {
     val ips = com.pokedaisy.app.RomPatchFlow.PatchInfo("Daisy Quest (v1.2).ips", com.pokedaisy.app.RomPatch.Format.IPS, null, null, "")
     val plan = com.pokedaisy.app.RomPatchFlow.Plan(
         File("/storage/emulated/0/ROMs/gba/Pokemon - FireRed Version (USA, Europe) (Rev 1).gba"), "Pokémon FireRed",
-        File("/storage/emulated/0/ROMs/gba"), "Daisy Quest (v1.2).gba", 32L shl 20,
+        File("/storage/emulated/0/ROMs/gba"), "Pokemon - Daisy Quest.gba", 32L shl 20,
     )
     val ipsPlan = com.pokedaisy.app.RomPatchFlow.Plan(
         File("/storage/emulated/0/ROMs/gba/Pokemon - FireRed Version (USA, Europe) (Rev 1).gba"), "Pokémon FireRed",
-        File("/storage/emulated/0/ROMs/gba"), "Daisy Quest (v1.2).gba", 16L shl 20, "Pokemon FireRed (USA, Europe) (Rev 1)",
+        File("/storage/emulated/0/ROMs/gba"), "Pokemon - Daisy Quest.gba", 16L shl 20, "Pokemon FireRed (USA, Europe) (Rev 1)",
     )
     val ipsUnknownPlan = com.pokedaisy.app.RomPatchFlow.Plan(
         File("/storage/emulated/0/ROMs/gba/My Hack Base.gba"), "My Hack Base",
-        File("/storage/emulated/0/ROMs/gba"), "Daisy Quest (v1.2).gba", 16L shl 20,
+        File("/storage/emulated/0/ROMs/gba"), "Pokemon - Daisy Quest.gba", 16L shl 20,
     )
     val choices = listOf(
         com.pokedaisy.app.RomPatchFlow.Choice(ipsPlan.base, "Pokémon FireRed", "Pokemon FireRed (USA, Europe) (Rev 1)"),
@@ -3286,7 +3286,7 @@ private fun fakePatch(state: String): com.pokedaisy.app.RomPatchFlow.Step {
     )
     val xdeltaPlan = com.pokedaisy.app.RomPatchFlow.Plan(
         File("/storage/emulated/0/ROMs/nds/Daisy Base (USA).nds"), "Daisy Base",
-        File("/storage/emulated/0/ROMs/nds"), "Daisy Quest DS v1.0.nds", 256L shl 20,
+        File("/storage/emulated/0/ROMs/nds"), "Pokemon - Daisy Quest DS.nds", 256L shl 20,
     )
     val dsChoices = listOf(
         com.pokedaisy.app.RomPatchFlow.Choice(xdeltaPlan.base, "Daisy Base", null),

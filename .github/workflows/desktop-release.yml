@@ -150,6 +150,7 @@ jobs:
             mingw-w64-ucrt-x86_64-python
             mingw-w64-ucrt-x86_64-pkgconf
             mingw-w64-ucrt-x86_64-rust
+            mingw-w64-ucrt-x86_64-ccache
       # 3DS games on Azahar (POCKET_AZAHAR, linux/n3ds/): its submodule isn't fetched by default (.gitmodules).
       - run: |
           git config --global --add safe.directory "$(pwd)"
@@ -157,10 +158,26 @@ jobs:
           git submodule update --init --recursive --checkout --depth 1 third_party/azahar
           # PLAYER: NATIVE 3DS (POCKET_ZAKURO): Zakuro and 3dsrecomp, built by cargo.
           git submodule update --init --checkout --depth 1 third_party/zakuro third_party/3dsrecomp
+      # The compiled C/C++ objects of the last release (the emulator cores barely change between releases): a
+      # run on main restores the newest cache and saves its own, so only what changed is compiled again.
+      - uses: actions/cache@5a3ec84eff668545956fd18022155c47e93e2684 # v4.2.3
+        with:
+          path: .ccache
+          key: ccache-release-windows-${{ github.sha }}
+          restore-keys: ccache-release-windows-
       - name: Build and test
+        env:
+          CMAKE_C_COMPILER_LAUNCHER: ccache
+          CMAKE_CXX_COMPILER_LAUNCHER: ccache
+          CCACHE_DIR: ${{ github.workspace }}/.ccache
+          # No CCACHE_BASEDIR: it turns __FILE__ relative, and some tests find the repo from __FILE__.
+          CCACHE_COMPILERCHECK: content
+          CCACHE_MAXSIZE: 3G
         run: |
+          ccache --zero-stats || true
           cmake -S linux -B linux/build-win -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_LTO=OFF -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -DPOCKET_MELONDS=ON -DPOCKET_AZAHAR=ON -DPOCKET_ZAKURO=${{ inputs.bridge && 'OFF' || 'ON' }} -DPOCKET_VERSION=${{ needs.plan.outputs.version }} -DPOCKET_DISCORD_APP_ID=${{ vars.POCKET_DISCORD_APP_ID }} -DPOCKET_LEGACY_LINE=${{ inputs.bridge && 'ON' || 'OFF' }}
           cmake --build linux/build-win
+          ccache --show-stats || true
           ctest --test-dir linux/build-win --output-on-failure
       - name: Package
         run: python linux/windows/package.py --melonds --version ${{ needs.plan.outputs.version }} ${{ inputs.bridge && '--legacy --updater-copy' || '--native3ds' }} linux/build-win/pokedaisy.exe "$RUNNER_TEMP/out"
@@ -181,11 +198,27 @@ jobs:
       - run: |
           git submodule update --init third_party/rcheevos third_party/mgba third_party/melonds
           git submodule update --init --recursive --checkout --depth 1 third_party/azahar
-      - run: bash .github/scripts/apt-install.sh cmake libsdl2-dev pkg-config ninja-build libpulse-dev libasound2-dev
+      - run: bash .github/scripts/apt-install.sh cmake libsdl2-dev pkg-config ninja-build libpulse-dev libasound2-dev ccache
+      # The compiled C/C++ objects of the last release (the emulator cores barely change between releases): a
+      # run on main restores the newest cache and saves its own, so only what changed is compiled again.
+      - uses: actions/cache@5a3ec84eff668545956fd18022155c47e93e2684 # v4.2.3
+        with:
+          path: .ccache
+          key: ccache-release-linux-${{ github.sha }}
+          restore-keys: ccache-release-linux-
       - name: Build and test
+        env:
+          CMAKE_C_COMPILER_LAUNCHER: ccache
+          CMAKE_CXX_COMPILER_LAUNCHER: ccache
+          CCACHE_DIR: ${{ github.workspace }}/.ccache
+          # No CCACHE_BASEDIR: it turns __FILE__ relative, and some tests find the repo from __FILE__.
+          CCACHE_COMPILERCHECK: content
+          CCACHE_MAXSIZE: 3G
         run: |
+          ccache --zero-stats || true
           cmake -S linux -B linux/build -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_LTO=OFF -DPOCKET_MELONDS=ON -DPOCKET_AZAHAR=ON -DPOCKET_VERSION=${{ needs.plan.outputs.version }} -DPOCKET_DISCORD_APP_ID=${{ vars.POCKET_DISCORD_APP_ID }}
           cmake --build linux/build
+          ccache --show-stats || true
           ctest --test-dir linux/build --output-on-failure
       - name: Package
         run: python3 linux/package.py --melonds --version ${{ needs.plan.outputs.version }} linux/build/pokedaisy-linux "$RUNNER_TEMP/out"

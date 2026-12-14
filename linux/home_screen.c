@@ -383,8 +383,9 @@ static float hero_height(const struct home_model *m, float em, int level, bool b
       hh += 0.45f * em + metaPx * 1.35f;
     if (m->progress >= 0)
       hh += 0.25f * em + 0.7f * em;
-  } else if (*m->where || m->progress >= 0) // the save's line and the rope side by side
+  } else if (level < 3 && (*m->where || m->progress >= 0)) // the save's line and the rope side by side
     hh += 0.45f * em + metaPx * 1.35f;
+  // Level 3: the save's line joins the top line (meta · where), the rope beside it.
   if (m->slotsShown)
     hh += 0.8f * em + (level < 2 ? 3 : 2) * 0.78f * em * 1.3f + 0.9f * em;
   hh += 0.8f * em + 1.9f * em + 0.2f * em;
@@ -406,7 +407,18 @@ static float hero(struct ukit *u, const struct uk_look *l, float em, float x, fl
     shown.art = m->art(m->hero);
   cover(u, l, em, x + pad, y + pad, cw, &shown, false, l->card);
   float cy = y + pad;
-  uk_text(u, l->face, false, metaPx, colX, cy, l->muted, m->meta, textW);
+  if (level >= 3 && (*m->where || m->progress >= 0)) { // the save's line on the top line, then the rope
+    char line[260];
+    snprintf(line, sizeof line, "%s%s%s", m->where, *m->meta && *m->where ? " · " : "", m->meta);
+    float sX, sW, room = about_beside(u, l, em, x, w, m, level, &sX, &sW) ? sX - colX - 1.0f * em : textW;
+    if (room > textW)
+      room = textW;
+    float mw = uk_text(u, l->face, false, metaPx, colX, cy, l->muted, line, m->progress >= 0 ? room - 7 * em : room) + 0.8f * em;
+    float rw = room - mw < 12 * em ? room - mw : 12 * em;
+    if (m->progress >= 0 && rw > 3 * em)
+      uk_rope(r, l, colX + mw, cy + (metaPx * 1.2f - 0.6f * em) / 2, rw, 0.6f * em, m->progress);
+  } else
+    uk_text(u, l->face, false, metaPx, colX, cy, l->muted, m->meta, textW);
   cy += metaPx * 1.35f;
   { // a long name is drawn smaller rather than cut (down to 60%)
     float tw0 = uk_text_width(u, l->face, true, titlePx, g->title), tp = titlePx;
@@ -437,7 +449,7 @@ static float hero(struct ukit *u, const struct uk_look *l, float em, float x, fl
       uk_rope(r, l, colX, cy, textW < 18 * em ? textW : 18 * em, 0.7f * em, m->progress);
       cy += 0.7f * em;
     }
-  } else if (*m->where || m->progress >= 0) { // side by side: the save's line, then the rope
+  } else if (level < 3 && (*m->where || m->progress >= 0)) { // side by side: the save's line, then the rope
     cy += 0.45f * em;
     float tw = *m->where ? uk_text(u, l->face, false, metaPx, colX, cy, l->muted, m->where, textW * 0.6f) + 0.8f * em : 0;
     float rw = textW - tw < 14 * em ? textW - tw : 14 * em;
@@ -515,11 +527,11 @@ static void shelves(struct ukit *u, const struct uk_look *l, float em, float x, 
 
 /* COLLECTIONS as pills: down a rail (TALL) or along a row. Returns the space it took (width or height). */
 static float tab_pills(struct ukit *u, const struct uk_look *l, float em, float x, float y, float w, bool tall,
-                       struct home_model *m) {
+                       struct home_model *m, bool small) {
   if (m->tabCount < 2 || !m->tabs)
     return 0;
   SDL_Renderer *r = uk_renderer(u);
-  float h = 1.9f * em, px = 0.85f * em, cx = x, cy = y;
+  float h = (small ? 1.55f : 1.9f) * em, px = (small ? 0.78f : 0.85f) * em, cx = x, cy = y;
   bool night = l->theme == APP_THEME_NIGHT;
   for (int i = 0; i < m->tabCount; i++) {
     const char *t = m->tabs[i];
@@ -555,10 +567,10 @@ static void grid_view(struct ukit *u, const struct uk_look *l, float em, float x
   if (m->tabCount > 1) {
     if (w > 44 * em) {
       float rw = w * 0.17f < 9 * em ? 9 * em : w * 0.17f > 13 * em ? 13 * em : w * 0.17f;
-      float used = tab_pills(u, l, em, x, y, rw, true, m);
+      float used = tab_pills(u, l, em, x, y, rw, true, m, false);
       x += used + 1.0f * em, w -= used + 1.0f * em;
     } else {
-      float used = tab_pills(u, l, em, x, y, w, false, m);
+      float used = tab_pills(u, l, em, x, y, w, false, m, false);
       y += used + 0.7f * em;
     }
   }
@@ -676,7 +688,7 @@ static void list_view(struct ukit *u, const struct uk_look *l, float em, float x
                       struct home_model *m) {
   SDL_Renderer *r = uk_renderer(u);
   if (m->tabCount > 1)
-    y += tab_pills(u, l, em, x, y, w, false, m) + 0.6f * em;
+    y += tab_pills(u, l, em, x, y, w, false, m, false) + 0.6f * em;
   bool split = w > 40 * em;
   float lw = split ? w * 0.38f : w, rowH = 2.7f * em, px = 0.9f * em;
   int rows = (int)((bottom - y) / rowH);
@@ -772,16 +784,19 @@ void home_draw(struct ukit *u, const struct uk_look *l, int ow, int oh, struct h
       grid_view(u, l, em, x + 0.2f * em, y, w - 1.2f * em, bottom, m);
     else
       list_view(u, l, em, x, y, w, bottom, m);
-  } else if (m->hero >= 0 && m->hero < m->gameCount && m->view == HOME_VIEW_SHELVES) {
+  } else if (m->view == HOME_VIEW_SHELVES && m->tabCount > 1 && m->tabs) {
+    // COLLECTIONS ("All 28", "GBA 12", "RPG 21"...) in a row over the hero: the shelves show that one only.
+    y += tab_pills(u, l, em, x, y, w, false, m, true) + 0.5f * em;
+  }
+  if (m->view == HOME_VIEW_SHELVES && m->hero >= 0 && m->hero < m->gameCount) {
     // As much of the hero as leaves room for a whole shelf of covers under it.
     float bottom = oh - foot - (l->panel ? 0.8f * em : 0), row = 1.05f * em * 1.5f + 4.5f * em * 4 / 3 + 1.2f * em;
     int level = 0;
     float sx0, sw0;
-    while (level < 2 && y + hero_height(m, em, level, about_beside(u, l, em, x, w, m, level, &sx0, &sw0)) + 0.9f * em + row > bottom)
+    while (level < 3 && y + hero_height(m, em, level, about_beside(u, l, em, x, w, m, level, &sx0, &sw0)) + 0.9f * em + row > bottom)
       level++;
     y += hero(u, l, em, x, y, w, m, level) + 0.9f * em;
-  }
-  else if (m->empty) {
+  } else if ((m->view == HOME_VIEW_SHELVES || !m->gameCount) && m->empty) {
     float h = 5 * em;
     uk_card(r, l, em, x, y, w, h, l->radius * em, l->card, true);
     uk_text_wrap(u, l->face, false, 1.0f * em, x + 1.2f * em, y + 1.2f * em, w - 2.4f * em, 1.35f * em, 3, l->ink,

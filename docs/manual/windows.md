@@ -78,6 +78,13 @@ goes back down to the shelves, then leaves. With a mouse or a touch screen,
 click a cover to pick it and click it again to play, or click a button or a
 slot card. `SELECT`, or `Grid` at the top, switches to `GRID`.
 
+A row of category pills sits over the hero: `All`, then each console you have
+games for, `RPG` (the PC fan games), `ROM hacks`, `Originals` and
+`Favorites`, each with how many games it holds. Press `LB` or `RB` to step
+through them, or tap or click one: the shelves and the hero then show only
+that category. The same pills are in `Grid` and `List`, and the one you pick
+stays picked when you switch views.
+
 ### Grid and List
 
 `Grid` and `List` at the top (or `SELECT`, round from `Shelves`) show the same
@@ -376,7 +383,7 @@ Your choice stays through restarts and updates, and the game you had selected
 stays selected.
 
 A row of tabs under the bar splits the list into collections: `ALL`, then
-`GBA`, `GBC`, `GB`, `NDS`, `3DS`, `PC` (the PC fan games), `ROM HACKS`, `ORIGINALS`,
+`GBA`, `GBC`, `GB`, `NDS`, `3DS`, `RPG` (the PC fan games), `ROM HACKS`, `ORIGINALS`,
 `FAVORITES` and `HIDDEN`. Each tab shows how many games it holds, and a tab with none
 is left out. Press `LB` or `RB` (`L` or `R` with the `NINTENDO` button layout)
 to go to the tab before or after, or tap or click one. To add a game to
@@ -1294,7 +1301,10 @@ The game list's `SETTINGS` (in the bar at its top, or `Y`) is in the app's group
 picked in its browser or dropped on the window. An `.ips` or `.xdelta` names no
 game, so `PICK ITS GAME` lists the games it fits, a known clean copy first. An
 `.xdelta` (most DS hacks) shows the file it was made from as `MADE FROM`, and
-`PATCHING` shows how far along it is: `B` stops it and saves nothing.
+`PATCHING` shows how far along it is: `B` stops it and saves nothing. `NAME`
+fills in `Pokemon - <title>` for the new game (pick it to type your own), its
+box art is looked for at once, and once the game info knows a newer version of
+a hack you patched, its card says `NEW VERSION`.
 [Patch a ROM hack](library.md#patch-a-rom-hack) has the details.
 
 `ORIENTATION` turns the whole picture for a screen that is mounted another way:

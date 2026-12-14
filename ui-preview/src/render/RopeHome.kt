@@ -41,7 +41,7 @@ fun ropeHomeModel(): HomeModel {
         HomeShelf("Hard runs", "Tagged Hard", listOf(0, 4)),
         HomeShelf("All games", "8 games", games.indices.toList()),
     )
-    return HomeModel(games, shelves, hero, view = 0, logo = logo)
+    return HomeModel(games, shelves, hero, view = 0, logo = logo, tabs = listOf("All 8", "GBA 4", "DS 2", "GB 1", "Hacks 3"), tab = 0)
 }
 
 fun ropeHome(look: RopeLook): () -> (@Composable () -> Unit) = {

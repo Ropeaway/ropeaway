@@ -432,6 +432,7 @@ internal val trLibrary: Map<String, Tr> = mapOf(
     "APPLY PATCH" to Tr(ja = "パッチを あてる", fr = "APPLIQUER", de = "PATCH ANWENDEN", it = "APPLICA PATCH", es = "APLICAR PARCHE", br = "APLICAR PATCH", pt = "APLICAR PATCH", ko = "패치 적용"),
     "PATCH" to Tr(ja = "パッチ", fr = "PATCH", de = "PATCH", it = "PATCH", es = "PARCHE", br = "PATCH", pt = "PATCH", ko = "패치"),
     "BASE ROM" to Tr(ja = "もとの ROM", fr = "ROM DE BASE", de = "BASIS-ROM", it = "ROM DI BASE", es = "ROM BASE", br = "ROM BASE", pt = "ROM BASE", ko = "원본 ROM"),
+    "NEW VERSION {0}" to Tr(ja = "しんバージョン {0}", fr = "NOUVELLE VERSION {0}", de = "NEUE VERSION {0}", it = "NUOVA VERSIONE {0}", es = "NUEVA VERSIÓN {0}", br = "NOVA VERSÃO {0}", pt = "NOVA VERSÃO {0}", ko = "새 버전 {0}"),
     "PATCHED ROM" to Tr(ja = "パッチずみ ROM", fr = "ROM PATCHÉE", de = "GEPATCHTES ROM", it = "ROM PATCHATA", es = "ROM PARCHEADA", br = "ROM COM PATCH", pt = "ROM COM PATCH", ko = "패치된 ROM"),
     "MADE FOR" to Tr(ja = "たいしょう", fr = "POUR", de = "FÜR", it = "PER", es = "PARA", br = "PARA", pt = "PARA", ko = "대상"),
     "NOTES" to Tr(ja = "メモ", fr = "NOTES", de = "NOTIZEN", it = "NOTE", es = "NOTAS", br = "NOTAS", pt = "NOTAS", ko = "메모"),

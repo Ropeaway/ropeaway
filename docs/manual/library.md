@@ -135,6 +135,14 @@ On Windows and Linux, pick `SETTINGS` > `LIBRARY` > `PATCH A ROM` in the game li
 
 If the companion doesn't support the patched game, you're told so and it stays out of the library, but the file is still saved. `ASK FOR SUPPORT` asks for the game to be added. If it was saved in Ropeaway's own games folder, Settings > `HIDDEN GAMES` can still show it in the library.
 
+### Its name, box art and newer versions
+
+The details step shows `NAME`: what the new game file will be called. Ropeaway fills it in the way your other games are named, `Pokemon - <title>`, with no version, date or region in it. The title is the one Ropeaway knows for that hack when the patch's name (or its own notes, or the file name an `.xdelta` keeps) matches a game it has info for, and otherwise the patch's file name, tidied the way the game list tidies names. Pick `NAME` (on Android, tap its box) to type your own. If a game of that name is already there, the new one gets " 2" after its name. When the patch's name says which version it is (`v1.2`, `1.2.0`, `Beta 3`), `VERSION` shows it.
+
+Once it's made, the new game's box art is looked for straight away if `BOX ART DOWNLOAD` is on, and a GBA hack with no art anywhere gets a cover made from its own game, as other hacks do. Nothing already in your art folders is replaced.
+
+Ropeaway remembers which patch made each game, its version and which game it went on (in `patched.ini`, in its data folder on Windows and Linux and in the app's own files on Android). When the game info Ropeaway has (built in, or from a data pack) knows a newer version of that hack, its card on the game list (`HOME` on both apps) says `NEW VERSION` and the number. Ropeaway never downloads hacks or points you to them: get the new patch from the hack's own page, and patch a clean copy of the base game again.
+
 ### IPS patches
 
 An `.ips` patch only says which bytes to change, not which game it's for. So instead of looking for the game, Ropeaway lists your games the patch fits under `PICK ITS GAME`: games big enough for where the patch writes, and not so small that it would have to grow them more than twice over. When a game in the list is a clean copy Ropeaway knows (a US FireRed, Emerald and the like), its name shows beside it and it comes first. Pick the one the hack's page says to use.
