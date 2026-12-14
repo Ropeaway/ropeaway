@@ -74,6 +74,8 @@ HACKS = {
     "emerald_extended_cut": ("1cba8678", "EMERALD_EXTENDED_CUT", "EmeraldExtendedCut", "rominline:377", 0x088F9C6C, 0x2C,
                              "Emerald Extended Cut"),
     "crestfall_v2_1_0": ("75f4ba9c", "CRESTFALL_V2_1_0", "CrestfallV210", "rom:884", 0x089ED4F0, 0x30, "Crestfall v2.1.0"),
+    "hns_legends_m9_17f": ("60eeefa2", "HNS_LEGENDS_M9_17F", "HnsLegendsM917f", "ItemNamesHnsLegends.kt", 0x08945A24, 0x2C,
+                           "Heart and Soul Legends M9.17f"),
     "investigations": ("01392ba2", "INVESTIGATIONS", "Investigations", "rom:922", 0x086C3270, 0x30,
                        "Investigations: Turnabout at Sea"),
     # Ruby rev 0's gItems in place (inline names, its own in mixed case), as Light Platinum keeps it.

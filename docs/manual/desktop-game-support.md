@@ -153,7 +153,7 @@ their row says so; the Game Boy carts say which tabs they get.
 | Game | Versions / builds | What the companion reads |
 | --- | --- | --- |
 | Generation 3 Evolved | 1.0.17, 1.0.22, 1.0.26, 1.1.3 | `PARTY`, `BAG`, `BATTLE` with the foe's team, place names; on 1.1.3 also `DEX`, `GUIDE` (no next boss page) and one-press picks |
-| Heart and Soul Legends | M9.16 | `PARTY`, `BAG`, place names |
+| Heart and Soul Legends | M9.16, M9.17f | `PARTY`, `BAG`, place names; M9.17f also `DEX` and `GUIDE` (`HERE`, `WHERE IS`, no next boss page) |
 | Ceruleum | 1.1.1, both builds | `PARTY`, `BAG`, `DEX` and `GUIDE` (`HERE`, `WHERE IS`, `NEXT BOSS`) on the more common build, `BATTLE` with the foe's team, place names, `DEX`, `GUIDE` (`HERE`, `WHERE IS`, `NEXT BOSS`) |
 | RecordKeepers | 1.2.1 | `PARTY`, `BAG`, place names |
 | Oops All Eevees! | 1.3.2 | `PARTY`, `BAG`, `BATTLE` with the foe's team, place names |

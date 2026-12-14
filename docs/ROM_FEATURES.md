@@ -115,7 +115,7 @@ change to any of the places listed under "Where it's decided" updates its rows h
 | Ultra Violet | 1.22 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | — | ✅ | ✅ | ✅ | ✅ | ✅ ¹⁵ | ✅ ¹⁸ | ✅ ¹⁹ | ✅ | ✅ |
 | Unbound | 2.1.1.1, 2.1.1.1 French, 2.1.1.1 Italian (patch v7), 2.1.1.1 Spanish (v1.25, No ZA) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ ¹⁶ | — | ✅ ¹⁹ | ✅ | ✅ ³³ |
 | Generation 3 Evolved | 1.0.17, 1.0.22, 1.0.26, 1.1.3 ³⁶ | — | ✅ (1.1.3, desktop) | ✅ (1.1.3, desktop) | — | — | — | — | — | — | — | — | — | — | — | — | — |
-| Heart and Soul Legends | M9.16 ³⁶ | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
+| Heart and Soul Legends | M9.16, M9.17f ³⁶ | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
 | Ceruleum | 1.1.1 (2 builds) ³⁶ | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
 | RecordKeepers | 1.2.1 ³⁶ | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
 | Oops All Eevees! | 1.3.2 ³⁶ | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
@@ -547,7 +547,9 @@ change to any of the places listed under "Where it's decided" updates its rows h
     The Android app reads them too (`DesktopHacksGen.kt`, made from `pd_game.c`'s KNOWN_ROMS by `gen_gamedata.py`), and
     none of the in-game features above is mapped for them. Ceruleum's
     1e27af00 build has a GUIDE on the desktop (`GUIDE_TABLES_CERULEUM_ALT`: gTrainers 0x0843B650 at Emerald's ids, 100-byte
-    wild headers, SaveBlock1 flags +0x1370; NEXT BOSS is Emerald's list, `GuideCeruleumAlt.kt`).
+    wild headers, SaveBlock1 flags +0x1370; NEXT BOSS is Emerald's list, `GuideCeruleumAlt.kt`). Heart and Soul Legends
+    M9.17f (`hns_legends_m9_17f`) has a DEX and a GUIDE (HERE, WHERE IS) on both apps (`gamedata/gen3/records/hns_legends.toml`);
+    none of the columns above is mapped for it either.
     Investigations: Turnabout at Sea has a DEX and GUIDE on the desktop (`POKEDEX_INVESTIGATIONS`,
     `GUIDE_TABLES_INVESTIGATIONS`: Emerald's trainer ids with its own badge flags 0x86D on and game clear 0x86A,
     `GuideInvestigations.kt`). Light Platinum has a GUIDE on the desktop (`GUIDE_TABLES_LIGHT_PLATINUM`: Ruby rev 0's

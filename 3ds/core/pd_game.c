@@ -849,6 +849,9 @@ static const struct known_rom KNOWN_ROMS[] = {
      PD_GUIDE_NONE},
     {"6dae8b08bc7b50f294a6e5823bf7d01f636e3354", &PD_CONFIG_HNS_LEGENDS_M8_1B, PD_GAME_EMERALD, "Pokémon Heart and Soul Legends",
      PD_GUIDE_NONE},
+    // M9.17f: M9.16's RAM a little later, its tables moved (gamedata/gen3/hacks/hns_legends.toml).
+    {"60eeefa2f55c689b5004b95ee8959279ee78f183", &PD_CONFIG_HNS_LEGENDS_M9_17F, PD_GAME_EMERALD,
+     "Pokémon Heart and Soul Legends", PD_GUIDE_HNS_LEGENDS_M9_17F},
     {"2b0b608666cc2d553ce08d88fa76dce1fa577e51", &PD_CONFIG_CERULEUM, PD_GAME_EMERALD, "Pokémon Ceruleum", PD_GUIDE_NONE},
     {"1e27af00f8969375428a4393faccc87eebb93dca", &PD_CONFIG_CERULEUM_ALT, PD_GAME_EMERALD, "Pokémon Ceruleum", PD_GUIDE_CERULEUM_ALT},
     {"8df1c9720842c668448d5ad880e9c48bb29d7200", &PD_CONFIG_RECORDKEEPERS, PD_GAME_EMERALD, "Pokémon RecordKeepers", PD_GUIDE_NONE},

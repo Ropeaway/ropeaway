@@ -1016,6 +1016,12 @@ parts = ['ram', 'icons', 'engine']
 name = 'HNS_LEGENDS_M8_1B'
 parts = ['ram', 'icons', 'engine']
 
+[config.hns_legends_m9_17f]
+name = 'HNS_LEGENDS_M9_17F'
+parts = ['ram', 'icons', 'dex', 'guide', 'engine']
+# The DEX's EVOLVE: expansion's 12-byte rows (gen3/records/hns_legends.toml).
+values = { dexEvoSize = 12, dexEvoScheme = 3, dexMapGroups = 0x093BBE44, dexSpeciesCount = 1573 }
+
 [config.oops_all_eevees]
 name = 'OOPS_ALL_EEVEES'
 parts = ['ram', 'foes', 'icons', 'battle', 'engine']
@@ -2122,6 +2128,16 @@ genderRatios = 'genderRatiosHnsLegends'
 mapsecs = 'mapSecDataHnsLegends'
 
 [text.hns_legends_m8_1b]
+species = 'speciesNamesHnsLegends'
+items = 'itemNamesHnsLegends'
+moves = 'moveDataHnsLegends'
+typeNames = 'typeNamesHnsLegends'
+typeChart = 'typeEffectivenessHnsLegends'
+speciesTypes = 'speciesTypeDataHnsLegends'
+genderRatios = 'genderRatiosHnsLegends'
+mapsecs = 'mapSecDataHnsLegends'
+
+[text.hns_legends_m9_17f]
 species = 'speciesNamesHnsLegends'
 items = 'itemNamesHnsLegends'
 moves = 'moveDataHnsLegends'

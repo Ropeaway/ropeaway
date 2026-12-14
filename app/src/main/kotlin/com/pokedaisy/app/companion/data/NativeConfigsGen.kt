@@ -4197,6 +4197,31 @@ val NATIVE_HNS_LEGENDS_M8_1B = NATIVE_HNS_LEGENDS.copy(
     itemDescs = ItemDescTable(0x087941F0L, 0x2C, -8, count = 901),
 )
 
+// Legends M9.17f (sha1 60eeefa2…, its main menu's NEW GAME line names the build): M9.16's EWRAM up to the map header,
+// then 8 bytes later; its IWRAM 0x48 later. Each address was found as M9.16's literal-pool word moved (the reference
+// counts in its code: gSaveBlock1Ptr 0x03003610 1298, gMain 0x03003698 1258, gSaveBlock2Ptr 0x0300360C 644, gPlayerParty
+// 0x020002D8 672 as M9.16's), then read live in a new game played headless: gMain's vblank counter counts frames, the
+// key SB2+0xAC and money SB1+0x494 (3000, then 9999999 after the debug menu's Max Money), gMapHeader's mapsec 0x3F (NEW
+// BARK TOWN, the first room), gBagPockets' six {ptr, cap} 236/92/39/160/66/60 as HnS's, and the debug menu's Give >
+// Pokémon wrote BULBASAUR to gPlayerParty and 1 to gPlayerPartyCount (the START menu then lists POKéMON). Its tables
+// moved with the GF ROM header's: gSpeciesInfo 0x0894F92C, gItemsInfo 0x08945A10, gMonIconPaletteTable 0x0891B6E0.
+// Names: scripts/gen_expansion_tables.py hns_legends (this build's, a superset of M9.16's). DEX and GUIDE:
+// gamedata/gen3/records/hns_legends.toml.
+val NATIVE_HNS_LEGENDS_M9_17F = NATIVE_HNS_LEGENDS.copy(
+    playerPartyCount = 0x020210C0L,
+    gMain = 0x03003698L,
+    saveBlock1Ptr = 0x03003610L,
+    saveBlock2Ptr = 0x0300360CL,
+    bagPockets = 0x02020F94L,
+    monIconTable = 0x0894F998L, // gSpeciesInfo[0].iconSprite
+    monIconPaletteIndices = 0x0894F9BAL, // gSpeciesInfo[0].iconPalIndex
+    monIconPaletteTable = 0x0891B6E0L,
+    itemIconTable = 0x08945A34L, // gItemsInfo[0].iconPic
+    itemDescs = ItemDescTable(0x08945A24L, 0x2C, -8),
+    pokedex = POKEDEX_HNS_LEGENDS_M9_17F,
+    guideTables = GUIDE_TABLES_HNS_LEGENDS_M9_17F,
+)
+
 // ---- gamedata/gen3/hacks/imperium.toml ----
 
 // Pokémon Emerald Imperium v1.3.1 - BPEE, 32 MB, pokeemerald-expansion 1.10.0 (its
@@ -7139,6 +7164,7 @@ val PACK_CONFIGS: Map<String, () -> NativeConfig> = mapOf(
     "heart_and_soul_de" to { NATIVE_HEART_AND_SOUL_DE },
     "hns_legends" to { NATIVE_HNS_LEGENDS },
     "hns_legends_m8_1b" to { NATIVE_HNS_LEGENDS_M8_1B },
+    "hns_legends_m9_17f" to { NATIVE_HNS_LEGENDS_M9_17F },
     "imperium" to { NATIVE_IMPERIUM },
     "investigations" to { NATIVE_INVESTIGATIONS },
     "lazarus" to { NATIVE_LAZARUS },

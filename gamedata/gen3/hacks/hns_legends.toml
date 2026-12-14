@@ -78,3 +78,28 @@ monIconPaletteIndices = 0x0879E186
 monIconPaletteTable = 0x0876A0E8
 itemIconTable = 0x08794200
 itemDescs = { base = 0x087941F0, stride = 0x2C, descOff = -8, count = 901 }
+
+# Legends M9.17f (sha1 60eeefa2…, its main menu's NEW GAME line names the build): M9.16's EWRAM up to the map header,
+# then 8 bytes later; its IWRAM 0x48 later. Each address was found as M9.16's literal-pool word moved (the reference
+# counts in its code: gSaveBlock1Ptr 0x03003610 1298, gMain 0x03003698 1258, gSaveBlock2Ptr 0x0300360C 644, gPlayerParty
+# 0x020002D8 672 as M9.16's), then read live in a new game played headless: gMain's vblank counter counts frames, the
+# key SB2+0xAC and money SB1+0x494 (3000, then 9999999 after the debug menu's Max Money), gMapHeader's mapsec 0x3F (NEW
+# BARK TOWN, the first room), gBagPockets' six {ptr, cap} 236/92/39/160/66/60 as HnS's, and the debug menu's Give >
+# Pokémon wrote BULBASAUR to gPlayerParty and 1 to gPlayerPartyCount (the START menu then lists POKéMON). Its tables
+# moved with the GF ROM header's: gSpeciesInfo 0x0894F92C, gItemsInfo 0x08945A10, gMonIconPaletteTable 0x0891B6E0.
+# Names: scripts/gen_expansion_tables.py hns_legends (this build's, a superset of M9.16's). DEX and GUIDE:
+# gamedata/gen3/records/hns_legends.toml.
+[config.hns_legends_m9_17f]
+base = 'hns_legends'
+playerPartyCount = 0x020210C0
+gMain = 0x03003698
+saveBlock1Ptr = 0x03003610
+saveBlock2Ptr = 0x0300360C
+bagPockets = 0x02020F94
+monIconTable = 0x0894F998  # gSpeciesInfo[0].iconSprite
+monIconPaletteIndices = 0x0894F9BA  # gSpeciesInfo[0].iconPalIndex
+monIconPaletteTable = 0x0891B6E0
+itemIconTable = 0x08945A34  # gItemsInfo[0].iconPic
+itemDescs = { base = 0x08945A24, stride = 0x2C, descOff = -8 }
+pokedex = 'POKEDEX_HNS_LEGENDS_M9_17F'
+guideTables = 'GUIDE_TABLES_HNS_LEGENDS_M9_17F'

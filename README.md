@@ -262,7 +262,7 @@ not checked on Android yet. The rows whose names come from your cart are read fr
 | SoulGold | 1.1.4, 1.2 (3), 1.2.1 (2) | ◐ PARTLY: GUIDE has NEXT BOSS and wild creatures only | ✅ | Run on copy (1.2.1) |
 | R.O.W.E. | 2.1.9.1 Experimental | ◐ PARTLY: GUIDE has wild creatures only | ◐ | Run on copy |
 | Generation 3 Evolved | 1.0.17, 1.0.22, 1.0.26, 1.1.3 | ◐ PARTLY: party, bag, battle; 1.1.3 also DEX, GUIDE (no NEXT BOSS) and one-press picks | ◐ | Not yet |
-| Heart and Soul Legends | M9.16 | ◐ PARTLY: party, bag, map, no DEX or GUIDE | ◐ | Not yet |
+| Heart and Soul Legends | M9.16, M9.17f | ◐ PARTLY: party, bag, map; M9.17f also DEX and GUIDE (HERE, WHERE IS) | ◐ | Not yet |
 | Ceruleum | 1.1.1 (2 builds) | ◐ PARTLY: party, bag, battle, DEX and GUIDE (HERE, WHERE IS, NEXT BOSS) on the more common build | ◐ | Not yet |
 | RecordKeepers | 1.2.1 | ◐ PARTLY: party, bag, no DEX or GUIDE | ◐ | Not yet |
 | Oops All Eevees! | 1.3.2 | ◐ PARTLY: party, bag, battle, no DEX or GUIDE | ◐ | Not yet |
@@ -493,6 +493,9 @@ Every change, one line each (a pull request that changes what the fork adds upda
 <details>
 <summary>The full list</summary>
 
+- **Heart and Soul Legends M9.17f** (both apps): the newer build is read (its party, bag and place names, its 176 new
+  species named), with a `DEX` (its JOHTO list and the National one to No. 1080, seen and caught from the save) and a
+  `GUIDE` (`HERE` with wild creatures, items and gifts, and `WHERE IS`), all read from the cart. No `NEXT BOSS` yet.
 - **The quick menu as a wheel** (desktop, GBA and Game Boy games): on the ring the left stick picks the action it
   points at, past a dead zone of half its throw, with a rumble tick, as on Android (it used to step like the D-pad).
   `QUICK MENU` > `OPEN` (`PRESS`, the default, or `HOLD`: the menu shows while the button is held and the aimed action
