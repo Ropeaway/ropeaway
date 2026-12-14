@@ -76,6 +76,8 @@ tasks.register<JavaExec>("render") {
     systemProperty("gameText", (project.findProperty("gameText") as String?) ?: "")
     // -Plang=JA / FR / DE / IT / ES / BR / PT / KO: the app's text in that language.
     systemProperty("lang", (project.findProperty("lang") as String?) ?: "")
+    // -PmenuScale=150: the looks' screens at that MENU SCALE (90 to 150).
+    systemProperty("menuScale", (project.findProperty("menuScale") as String?) ?: "")
     // -Pdark=true: every screen in DARK MODE (pair with -Pout=build/shots-dark).
     systemProperty("dark", (project.findProperty("dark") as String?) ?: "")
     // -Ptheme=CHERRY: every screen in that THEME (its English name; limited-time ones too, whatever the date).

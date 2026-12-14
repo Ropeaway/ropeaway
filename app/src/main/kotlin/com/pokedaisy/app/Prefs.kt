@@ -916,6 +916,12 @@ class Prefs(context: Context) {
         get() = p.getInt("dark_mode", 0)
         set(v) = p.edit().putInt("dark_mode", v).apply()
 
+    /** SETTINGS > MENU SCALE: the home screen, menus and settings in the app's look, in percent (90 to 150 by tens,
+     * 100 the usual; RopeScale). The desktop's settings.ini menuscale= is the same. */
+    var menuScale: Int
+        get() = p.getInt("menu_scale", 100).let { if (it in 90..150 && it % 10 == 0) it else 100 }
+        set(v) = p.edit().putInt("menu_scale", v).apply()
+
     /** User-supplied SteamGridDB API key (Settings > Cover Art) — see
      * [SteamGridDbClient]. Null/blank = cover-art fetching is off; nothing is
      * ever bundled in the APK, only fetched live and cached under

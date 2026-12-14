@@ -1322,6 +1322,7 @@ fun ndsSnapshot(): SnapshotView {
 }
 
 fun main(args: Array<String>) {
+    System.getProperty("menuScale").orEmpty().toIntOrNull()?.let { com.pokedaisy.app.companion.ui.look.RopeScale.set(it) }
     // The docs' shots (gradle docsShots) never show a game's art: no ROM art, only the invented map.
     if (docsMode) installDocsArt() else romArt()
     // A DS game's art from its cart (-PndsRom): icons, item icons, the Pokégear map's pieces.

@@ -116,6 +116,7 @@ void pd_settings_defaults(struct pd_settings* s) {
     s->stretch = false;
     s->docked = 0; // AUTO
     s->uiSizeDocked = 2; // LARGE: read from the couch
+    s->menuScale = 100;
     s->tvSafe = 0;
     s->discord = 1; // GAME: the game's name and time, nothing about the save
     s->challenges = true;
@@ -327,6 +328,10 @@ bool pd_settings_load(struct pd_settings* s, const char* path) {
         else if (!strcmp(key, "docked")) int_in(value, 0, 2, &s->docked);
         else if (!strcmp(key, "uisizetv")) int_in(value, 0, 2, &s->uiSizeDocked);
         else if (!strcmp(key, "tvsafe")) int_in(value, 0, 2, &s->tvSafe);
+        else if (!strcmp(key, "menuscale")) {
+            int n;
+            if (int_in(value, 90, 150, &n) && n % 10 == 0) s->menuScale = n;
+        }
         else if (!strcmp(key, "apptheme")) { // APP_THEMES - 1 (linux/app_theme.h)
             int_in(value, 0, 6, &s->appTheme);
             if (s->appTheme < 4) // CLASSIC, SHOWCASE, CAROUSEL and RETRO are gone (2026-12-12): STICKER instead
@@ -488,7 +493,7 @@ bool pd_settings_save(const struct pd_settings* s, const char* path) {
             s->background, s->brightness);
     fprintf(f, "winglook=%d\nuisize=%d\nwingroom2=%d\nstretch=%d\n", s->wingLook, s->uiSize, s->wingRoom,
             s->stretch ? 1 : 0);
-    fprintf(f, "docked=%d\nuisizetv=%d\ntvsafe=%d\n", s->docked, s->uiSizeDocked, s->tvSafe);
+    fprintf(f, "docked=%d\nuisizetv=%d\ntvsafe=%d\nmenuscale=%d\n", s->docked, s->uiSizeDocked, s->tvSafe, s->menuScale);
     fprintf(f, "discord=%d\nchallenges=%d\n", s->discord, s->challenges ? 1 : 0);
     fprintf(f, "datapacks=%d\n", s->dataPacks ? 1 : 0);
     fprintf(f, "bezel=%d\nbezelslots=%d,%d,%d,%d,%d,%d\n", s->bezelStyle, s->bezelSlots[0], s->bezelSlots[1],

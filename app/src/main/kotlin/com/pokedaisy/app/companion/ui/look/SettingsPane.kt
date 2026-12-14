@@ -100,8 +100,8 @@ fun LookSettings(
         val phone = maxWidth < 600.dp
         val screenW = maxWidth
         val t = when {
-            phone -> rememberLookTheme(look, dark, maxWidth * 2.1f, maxWidth * 2.1f)
-            maxHeight > maxWidth -> rememberLookTheme(look, dark, maxWidth * 1.35f, maxWidth * 1.35f)
+            phone -> rememberLookTheme(look, dark, maxWidth * PHONE_EM, maxWidth * PHONE_EM)
+            maxHeight > maxWidth -> rememberLookTheme(look, dark, maxWidth * UPRIGHT_EM, maxWidth * UPRIGHT_EM)
             else -> rememberLookTheme(look, dark, maxWidth, maxHeight)
         }
         val c = t.c
@@ -445,7 +445,7 @@ fun LookPicker(
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val phone = maxWidth < 600.dp
         val screenH = maxHeight
-        val t = if (phone) rememberLookTheme(look, dark, maxWidth * 2.1f, maxWidth * 2.1f) else rememberLookTheme(look, dark, maxWidth, maxHeight)
+        val t = if (phone) rememberLookTheme(look, dark, maxWidth * PHONE_EM, maxWidth * PHONE_EM) else rememberLookTheme(look, dark, maxWidth, maxHeight)
         val c = t.c
         Box(
             Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.45f))
@@ -496,7 +496,7 @@ fun LookConfirm(
 ) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val phone = maxWidth < 600.dp
-        val t = if (phone) rememberLookTheme(look, dark, maxWidth * 2.1f, maxWidth * 2.1f) else rememberLookTheme(look, dark, maxWidth, maxHeight)
+        val t = if (phone) rememberLookTheme(look, dark, maxWidth * PHONE_EM, maxWidth * PHONE_EM) else rememberLookTheme(look, dark, maxWidth, maxHeight)
         val c = t.c
         Box(
             Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.45f))
@@ -586,7 +586,7 @@ fun LookForm(
 ) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val phone = maxWidth < 600.dp
-        val t = if (phone) rememberLookTheme(look, dark, maxWidth * 2.1f, maxWidth * 2.1f) else rememberLookTheme(look, dark, maxWidth, maxHeight)
+        val t = if (phone) rememberLookTheme(look, dark, maxWidth * PHONE_EM, maxWidth * PHONE_EM) else rememberLookTheme(look, dark, maxWidth, maxHeight)
         val c = t.c
         Box(
             Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.45f))
@@ -681,7 +681,7 @@ fun LookSlider(
 ) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val phone = maxWidth < 600.dp
-        val t = if (phone) rememberLookTheme(look, dark, maxWidth * 2.1f, maxWidth * 2.1f) else rememberLookTheme(look, dark, maxWidth, maxHeight)
+        val t = if (phone) rememberLookTheme(look, dark, maxWidth * PHONE_EM, maxWidth * PHONE_EM) else rememberLookTheme(look, dark, maxWidth, maxHeight)
         val c = t.c
         Box(
             Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.45f))
@@ -777,7 +777,7 @@ fun LookKeyCapture(
     LaunchedEffect(live) { if (live.isEmpty()) { kotlinx.coroutines.delay(6000); onCancel() } }
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val phone = maxWidth < 600.dp
-        val t = if (phone) rememberLookTheme(look, dark, maxWidth * 2.1f, maxWidth * 2.1f) else rememberLookTheme(look, dark, maxWidth, maxHeight)
+        val t = if (phone) rememberLookTheme(look, dark, maxWidth * PHONE_EM, maxWidth * PHONE_EM) else rememberLookTheme(look, dark, maxWidth, maxHeight)
         val c = t.c
         Box(
             Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.45f))

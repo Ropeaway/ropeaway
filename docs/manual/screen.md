@@ -182,6 +182,10 @@ Overlays are switched off on a phone held upright, where the game sits across th
 
 The game's own art stays as it is: party slots, the map, the trainer card and battle buttons keep the game's colours. Backgrounds dim behind them.
 
+## Menu scale
+
+`MENU SCALE` makes the home screen, the menus and Settings bigger or smaller, from `90%` to `150%`. `100%` is the usual size, and on a phone that is already a little larger than it used to be. The change shows at once. When a big scale leaves too little room, the game's card stacks its cover over its name and its buttons in two rows, so nothing is cut off. The Windows and Linux program has the same setting, under `SCREEN` > `DISPLAY OPTIONS`.
+
 ## Theme
 
 `THEME` gives the whole app a colour scheme: the library, Settings, setup and the companion while you play, on both screens at once. It works like `DARK MODE`: the windows take the theme's colour, the values in the lists take its accent, and the backdrop behind them gets its own colours. You can pick it in the top screen's Settings or in the companion's SETTINGS, under SCREEN, and use it with `DARK MODE` on or off.

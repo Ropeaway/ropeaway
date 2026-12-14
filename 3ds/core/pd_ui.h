@@ -238,6 +238,7 @@ struct pd_settings {
     bool stretch;      // ... and STRETCH: the game a little past its shape (at most VIEW_STRETCH_PERCENT) to fill
     int docked;        // ... and DOCKED (linux/docked.h): 0 AUTO, 1 ON, 2 OFF; a TV or monitor with a controller
     int uiSizeDocked;  // ... UI SIZE while DOCKED (the TV's own pick, LARGE to begin with)
+    int menuScale;     // MENU SCALE: the home screen, menus and settings in the app's look, in percent (PD_MENU_SCALES)
     int tvSafe;        // ... TV SAFE AREA while DOCKED: 0 OFF, 1 SMALL (3% in from each edge), 2 LARGE (5%)
     int discord;       // ... DISCORD STATUS (linux/discord_rpc.h): 0 OFF, 1 GAME, 2 DETAILS
     bool challenges;   // ... and WEEKLY CHALLENGES (pd_challenge.h): this week's file downloaded, the WEEKLY tab

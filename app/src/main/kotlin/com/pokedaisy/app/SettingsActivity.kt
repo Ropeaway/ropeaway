@@ -1547,6 +1547,20 @@ class SettingsActivity : ComponentActivity() {
                 DarkMode.set(this@SettingsActivity, DarkMode.setting.next())
                 revision++
             },
+            // The home screen, menus and settings bigger or smaller (the desktop's MENU SCALE), worn at once.
+            SettingRow(
+                tk("MENU SCALE"), "${prefs.menuScale}%", subtitle = "Make the home screen and menus bigger or smaller",
+                labelBadge = com.pokedaisy.app.companion.NewFeatures.badge(com.pokedaisy.app.companion.NewFeatures.MENU_SCALE),
+            ) {
+                val choices = com.pokedaisy.app.companion.ui.look.RopeScale.CHOICES
+                selector = Selector(tk("MENU SCALE"), choices.map { "$it%" }, "${prefs.menuScale}%") { l ->
+                    l.removeSuffix("%").toIntOrNull()?.let {
+                        prefs.menuScale = it
+                        com.pokedaisy.app.companion.ui.look.RopeScale.set(it)
+                    }
+                    revision++
+                }
+            },
             // The game's frames per second and the app's CPU share, in the game's corner.
             SettingRow(tk("FPS / CPU"), onOff(prefs.showPerformance), subtitle = "Speed and CPU use in the game's corner") {
                 prefs.showPerformance = !prefs.showPerformance

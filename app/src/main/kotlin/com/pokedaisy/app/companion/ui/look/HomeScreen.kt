@@ -136,14 +136,15 @@ fun HomeScreen(look: RopeLook, dark: Boolean, model: HomeModel, actions: HomeAct
         // An upright tablet: em from its width too, a little larger than the width alone gives.
         val upright = !phone && maxHeight > maxWidth
         val t = when {
-            phone -> rememberLookTheme(look, dark, maxWidth * 2.1f, maxWidth * 2.1f)
-            upright -> rememberLookTheme(look, dark, maxWidth * 1.35f, maxWidth * 1.35f)
+            phone -> rememberLookTheme(look, dark, maxWidth * PHONE_EM, maxWidth * PHONE_EM)
+            upright -> rememberLookTheme(look, dark, maxWidth * UPRIGHT_EM, maxWidth * UPRIGHT_EM)
             else -> rememberLookTheme(look, dark, maxWidth, maxHeight)
         }
         val c = t.c
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(c.page, c.pageLow)))) {
             Column(Modifier.fillMaxSize()) {
-                TopBar(t, model, actions, phone)
+                // The bar keeps to the screen's width: at a big MENU SCALE it alone stays the size that fits.
+                TopBar(t.copy(em = minOf(t.em, screenW / if (phone) 24f else 37f)), model, actions, phone)
                 val pad = t.em * 1.2f
                 val inner: @Composable () -> Unit = LookInner@{
                     if (model.view != 0 && model.games.isNotEmpty()) {
@@ -366,53 +367,70 @@ private fun HeroCard(t: LookTheme, g: HomeGame, hero: HomeHero, actions: HomeAct
     val c = t.c
     val pad = t.em * 1.1f
     LookCard(t, Modifier.fillMaxWidth()) {
+        androidx.compose.foundation.layout.BoxWithConstraints {
+        // A big MENU SCALE: the card's room in em, so its parts stack rather than squeeze. Under 15 the cover goes
+        // over the words, under 26 the play bar takes the phone's two rows, and the words about the game go beside
+        // the name only from 40.
+        val room = (maxWidth - pad * 2) / t.em
+        val aboutBeside = !phone && room >= 40f
+        val compactBar = compact || room < 26f
         Column(Modifier.padding(pad)) {
-            Row {
-                Cover(t, g, Modifier.width(t.em * (if (phone) 5.5f else 8.2f)))
-                Spacer(Modifier.width(t.em * 1.3f))
-                Column(Modifier.weight(1f)) {
-                    Row {
-                        Column(Modifier.weight(1f)) {
-                            LookText(t, hero.meta, 0.8f, color = c.muted, maxLines = 2)
-                            LookText(t, g.title, 1.9f, bold = true, maxLines = 3)
-                            Spacer(Modifier.height(t.em * 0.2f))
-                            androidx.compose.foundation.layout.FlowRow(
-                                horizontalArrangement = Arrangement.spacedBy(t.em * 0.25f),
-                                verticalArrangement = Arrangement.spacedBy(t.em * 0.25f),
-                            ) { for (tag in g.tags) Tag(t, tag) }
-                        }
-                        // The words about the game: beside the name where the card has room.
-                        if (!phone && hero.about.isNotEmpty()) {
-                            Spacer(Modifier.width(t.em * 2.2f))
-                            LookText(t, hero.about, 0.88f, Modifier.widthIn(max = t.em * 22f), color = c.muted, maxLines = 4)
-                        }
-                    }
-                    if (phone && hero.about.isNotEmpty()) {
-                        Spacer(Modifier.height(t.em * 0.4f))
-                        LookText(t, hero.about, 0.88f, color = c.muted, maxLines = 4)
-                    }
-                    if (hero.where.isNotEmpty() || hero.progress != null) {
-                        Spacer(Modifier.height(t.em * 0.45f))
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            if (hero.where.isNotEmpty()) LookText(t, hero.where, 0.8f, color = c.muted)
-                            if (hero.progress != null) {
-                                Spacer(Modifier.width(t.em * 0.8f))
-                                Rope(t, hero.progress, Modifier.width(t.em * 10f))
+            Box {
+                val texts: @Composable (Modifier) -> Unit = { m ->
+                    Column(m) {
+                        Row {
+                            Column(Modifier.weight(1f)) {
+                                LookText(t, hero.meta, 0.8f, color = c.muted, maxLines = 2)
+                                LookText(t, g.title, 1.9f, bold = true, maxLines = 3)
+                                Spacer(Modifier.height(t.em * 0.2f))
+                                androidx.compose.foundation.layout.FlowRow(
+                                    horizontalArrangement = Arrangement.spacedBy(t.em * 0.25f),
+                                    verticalArrangement = Arrangement.spacedBy(t.em * 0.25f),
+                                ) { for (tag in g.tags) Tag(t, tag) }
+                            }
+                            // The words about the game: beside the name where the card has room.
+                            if (aboutBeside && hero.about.isNotEmpty()) {
+                                Spacer(Modifier.width(t.em * 2.2f))
+                                LookText(t, hero.about, 0.88f, Modifier.widthIn(max = t.em * 22f), color = c.muted, maxLines = 4)
                             }
                         }
-                    }
-                    if (!phone) {
-                        hero.slots?.let { Spacer(Modifier.height(t.em * 0.8f)); SlotCards(t, it, actions) }
-                        Spacer(Modifier.height(t.em * 0.8f))
-                        PlayBar(t, hero, actions)
+                        if (!aboutBeside && hero.about.isNotEmpty()) {
+                            Spacer(Modifier.height(t.em * 0.4f))
+                            LookText(t, hero.about, 0.88f, color = c.muted, maxLines = 4)
+                        }
+                        if (hero.where.isNotEmpty() || hero.progress != null) {
+                            Spacer(Modifier.height(t.em * 0.45f))
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                if (hero.where.isNotEmpty()) LookText(t, hero.where, 0.8f, color = c.muted)
+                                if (hero.progress != null) {
+                                    Spacer(Modifier.width(t.em * 0.8f))
+                                    Rope(t, hero.progress, Modifier.width(t.em * 10f))
+                                }
+                            }
+                        }
+                        if (!phone && !compactBar) {
+                            hero.slots?.let { Spacer(Modifier.height(t.em * 0.8f)); SlotCards(t, it, actions) }
+                            Spacer(Modifier.height(t.em * 0.8f))
+                            PlayBar(t, hero, actions)
+                        }
                     }
                 }
+                if (room < 15f) Column {
+                    Cover(t, g, Modifier.width(t.em * 5.5f))
+                    Spacer(Modifier.height(t.em * 0.8f))
+                    texts(Modifier.fillMaxWidth())
+                } else Row {
+                    Cover(t, g, Modifier.width(t.em * (if (phone) 5.5f else 8.2f)))
+                    Spacer(Modifier.width(t.em * 1.3f))
+                    texts(Modifier.weight(1f))
+                }
             }
-            if (phone) {
-                hero.slots?.let { Spacer(Modifier.height(t.em * 0.8f)); SlotCards(t, it, actions, phone = compact) }
+            if (phone || compactBar) {
+                hero.slots?.let { Spacer(Modifier.height(t.em * 0.8f)); SlotCards(t, it, actions, phone = compactBar) }
                 Spacer(Modifier.height(t.em * 0.8f))
-                PlayBar(t, hero, actions, phone = compact)
+                PlayBar(t, hero, actions, phone = compactBar)
             }
+        }
         }
     }
 }

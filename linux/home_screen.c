@@ -243,6 +243,14 @@ static float tags_row(struct ukit *u, const struct uk_look *l, float em, float x
 
 static float top_bar(struct ukit *u, const struct uk_look *l, float em, int ow, struct home_model *m) {
   SDL_Renderer *r = uk_renderer(u);
+  { // MENU SCALE can make the bar wider than the window: then the bar alone is drawn smaller, to fit
+    float need = 2.4f * em + (m->logo ? 2.35f * em : 0) + uk_text_width(u, l->face, true, 1.2f * em, "Ropeaway") + 1.7f * em;
+    static const char *const ALL[] = {"Shelves", "Grid", "List", "Search", "Settings"};
+    for (int i = 0; i < 5; i++)
+      need += uk_text_width(u, l->face, true, 0.85f * em, ALL[i]) + 1.8f * em;
+    if (need > ow)
+      em = em * ow / need;
+  }
   float h = 2.7f * em, pad = 1.2f * em;
   if (l->bar != l->page)
     uk_rrect(r, 0, 0, (float)ow, h, 0, l->bar, 255);

@@ -63,8 +63,14 @@ void uk_look_for(int theme, bool dark, struct uk_look *o) {
   }
 }
 
+static int scalePct = 100; // MENU SCALE
+
+void uk_set_scale(int percent) { scalePct = percent < 90 ? 90 : percent > 150 ? 150 : percent; }
+int uk_scale(void) { return scalePct; }
+
 float uk_em(int ow, int oh) {
   float a = ow / 50.0f, b = oh / 31.0f, e = a < b ? a : b; // the mockups' proportions
+  e = e * scalePct / 100;
   return e < 10 ? 10 : e;
 }
 
