@@ -2,7 +2,7 @@
 // hand: change those and run `make -C 3ds tables`. The keys the 3DS / Linux code uses, in strcmp order (pd_tr.h).
 #include "pd_tr.h"
 
-const struct pd_tr_entry pd_tr_table[864] = {
+const struct pd_tr_entry pd_tr_table[865] = {
     { "  NONE", { "  NONE", "  AUCUN", "  KEINS", "  NESSUNO", "  NINGUNO", "  NENHUM", "  NENHUM" } },
     { "  UNAVAILABLE", { "  UNAVAILABLE", "  INDISPONIBLE", "  NICHT VERFÜGBAR", "  NON DISPONIBILE", "  NO DISPONIBLE", "  INDISPONÍVEL", "  INDISPONÍVEL" } },
     { " (WITH %s)", { " (WITH %s)", " (AVEC %s)", " (MIT %s)", " (CON %s)", " (CON %s)", " (COM %s)", " (COM %s)" } },
@@ -526,6 +526,7 @@ const struct pd_tr_entry pd_tr_table[864] = {
     { "PARTY", { "PARTY", "ÉQUIPE", "TEAM", "SQUADRA", "EQUIPO", "EQUIPE", "EQUIPE" } },
     { "PARTY AND PC", { "PARTY AND PC", "ÉQUIPE ET PC", "TEAM UND PC", "SQUADRA E PC", "EQUIPO Y PC", "EQUIPE E PC", "EQUIPA E PC" } },
     { "PARTY ONLY", { "PARTY ONLY", "ÉQUIPE SEULE", "NUR TEAM", "SOLO SQUADRA", "SOLO EQUIPO", "SÓ A EQUIPE", "SÓ A EQUIPA" } },
+    { "PATCH", { "PATCH", NULL, NULL, NULL, "PARCHE", NULL, NULL } },
     { "PATCH A ROM", { "PATCH A ROM", "PATCHER UNE ROM", "ROM PATCHEN", "PATCHA UNA ROM", "PARCHEAR UNA ROM", "APLICAR PATCH EM ROM", "APLICAR PATCH A ROM" } },
     { "PC", { "PC", NULL, NULL, NULL, NULL, NULL, NULL } },
     { "PC GAMES", { "PC GAMES", "JEUX PC", "PC-SPIELE", "GIOCHI PC", "JUEGOS DE PC", "JOGOS DE PC", "JOGOS DE PC" } },
@@ -868,4 +869,4 @@ const struct pd_tr_entry pd_tr_table[864] = {
     { "♀ ONLY", { "♀ ONLY", "♀ SEULEMENT", "NUR ♀", "SOLO ♀", "SOLO ♀", "SÓ ♀", "SÓ ♀" } },
     { "♂ ONLY", { "♂ ONLY", "♂ SEULEMENT", "NUR ♂", "SOLO ♂", "SOLO ♂", "SÓ ♂", "SÓ ♂" } },
 };
-const int pd_tr_table_count = 864;
+const int pd_tr_table_count = 865;

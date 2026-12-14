@@ -9,15 +9,19 @@ import java.util.zip.CRC32
  */
 class BpsPatch private constructor(
     private val bytes: ByteArray,
-    val sourceSize: Long,
+    override val sourceSize: Long,
     val targetSize: Long,
     /** The patch's own notes (often empty, sometimes XML), trimmed. */
-    val metadata: String,
+    override val metadata: String,
     private val actionsStart: Int,
-    val sourceCrc: Long,
-    val targetCrc: Long,
-) {
-    /** Why a patch couldn't be read or applied. */
+    override val sourceCrc: Long,
+    override val targetCrc: Long,
+) : RomPatch {
+    override val format get() = RomPatch.Format.BPS
+    override fun resultSize(sourceLen: Long) = targetSize
+    override fun fits(romSize: Long) = romSize == sourceSize
+
+    /** Why a patch couldn't be read or applied (every [RomPatch] format's; NOT_BPS = not a patch PATCH A ROM reads). */
     class Error(val reason: Reason) : Exception(reason.name)
 
     enum class Reason { NOT_BPS, DAMAGED, WRONG_SOURCE, TOO_BIG, BAD_RESULT }
@@ -26,7 +30,7 @@ class BpsPatch private constructor(
      * [source] patched. Checks [source] against the patch's size and CRC first, the result against the target's
      * after. [onProgress] gets 0..1 as the result is written (at most ~100 times).
      */
-    fun apply(source: ByteArray, onProgress: (Float) -> Unit = {}): ByteArray {
+    override fun apply(source: ByteArray, onProgress: (Float) -> Unit): ByteArray {
         if (source.size.toLong() != sourceSize || crc32(source, source.size) != sourceCrc) throw Error(Reason.WRONG_SOURCE)
         if (targetSize > MAX_BYTES) throw Error(Reason.TOO_BIG)
         val target = ByteArray(targetSize.toInt())

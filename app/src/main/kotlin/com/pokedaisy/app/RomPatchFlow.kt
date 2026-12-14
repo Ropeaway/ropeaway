@@ -29,8 +29,9 @@ import java.io.ByteArrayOutputStream
 import java.io.File
 
 /**
- * PATCH A ROM, for the library: a picked `.bps` read ([BpsPatch]), its base ROM looked for among every ROM the app
- * knows ([RomPatcher.findBase]), then the details and APPLY PATCH; the result is written beside the player's other
+ * PATCH A ROM, for the library: a picked `.bps`, `.ups` or `.ips` read ([RomPatch]), its base ROM looked for among
+ * every ROM the app knows ([RomPatcher.findBase]) or, for an IPS patch (which names none), picked from the games it
+ * fits ([RomPatcher.candidates]), then the details and APPLY PATCH; the result is written beside the player's other
  * games of its kind ([RomPatcher.outputDir]) and joins the library if the companion can read it. The work runs off
  * the UI thread; [step] is what [PatchWindow] shows.
  */
@@ -41,20 +42,32 @@ class RomPatchFlow(
 ) {
     /** What the patch says about itself, for the window's rows. */
     class PatchInfo(
-        val fileName: String, val sourceSize: Long, val sourceCrc: Long, val targetSize: Long, val metadata: String,
+        val fileName: String, val format: RomPatch.Format, val sourceSize: Long?, val sourceCrc: Long?, val metadata: String,
     ) {
         /** The base ROM by name, when it's one of [RomPatcher.KNOWN_BASES]. */
-        val knownBase: String? get() = RomPatcher.KNOWN_BASES[sourceCrc]
+        val knownBase: String? get() = sourceCrc?.let { RomPatcher.KNOWN_BASES[it] }
+        /** False for IPS: the player picks its base ROM, and nothing checks it. */
+        val namesBase: Boolean get() = sourceCrc != null
     }
 
-    /** Where the patched ROM will go, worked out once the base ROM is found. */
-    class Plan(val base: File, val baseLabel: String, val dir: File, val name: String)
+    /** Where the patched ROM will go, worked out once the base ROM is found ([knownBase]: a picked one's name, when
+     * its CRC32 is one of [RomPatcher.KNOWN_BASES]; [size]: the patched ROM's). */
+    class Plan(
+        val base: File, val baseLabel: String, val dir: File, val name: String, val size: Long, val knownBase: String? = null,
+    )
+
+    /** A game an IPS patch fits, as the pick shows it. */
+    class Choice(val file: File, val label: String, val knownBase: String?)
 
     sealed class Step {
         /** Reading the patch, then looking for its base ROM ([progress] 0..1 over the ROMs read). */
         class Looking(val info: PatchInfo?, val progress: Float) : Step()
         /** None of the player's ROMs is the one the patch is for. */
         class NotFound(val info: PatchInfo) : Step()
+        /** IPS: the games it fits, for the player to pick its base ROM. */
+        class PickBase(val info: PatchInfo, val choices: List<Choice>) : Step()
+        /** IPS: none of the player's games is a size it fits. */
+        class NoFit(val info: PatchInfo) : Step()
         /** Found: the details and APPLY PATCH. */
         class Ready(val info: PatchInfo, val plan: Plan) : Step()
         class Patching(val info: PatchInfo, val plan: Plan, val progress: Float) : Step()
@@ -69,7 +82,7 @@ class RomPatchFlow(
     /** The window shows while non-null. */
     var step by mutableStateOf<Step?>(null)
 
-    private var patch: BpsPatch? = null
+    private var patch: RomPatch? = null
     /** Bumped by every start and CLOSE: a search still running for a closed window never opens it again. */
     private var run = 0
     private val prefs by lazy { Prefs(activity) }
@@ -77,7 +90,7 @@ class RomPatchFlow(
     private val importedDir by lazy { File(activity.getExternalFilesDir(null), "roms") }
     private val crcs by lazy { RomCrcs.cache(activity) }
 
-    /** A patch file picked (the + menu's PATCH A ROM, a `.bps` opened with the app or added as a ROM file). */
+    /** A patch file picked (the + menu's PATCH A ROM, a patch opened with the app or added as a ROM file). */
     fun start(uri: Uri, name: String? = null) {
         if (RomIntake.isOwn(activity, uri)) return
         val fileName = name ?: RomUris.displayName(activity, uri) ?: "patch.bps"
@@ -102,34 +115,67 @@ class RomPatchFlow(
     private fun look(bytes: ByteArray, fileName: String, token: Int) {
         fun post(block: () -> Unit) = postFor(token, block)
         val p = try {
-            BpsPatch.parse(bytes)
+            RomPatch.parse(bytes)
         } catch (e: BpsPatch.Error) {
             post { step = Step.Failed(messageFor(e.reason)) }
             return
         }
         patch = p
-        val info = PatchInfo(fileName, p.sourceSize, p.sourceCrc, p.targetSize, p.metadata)
+        val info = PatchInfo(fileName, p.format, p.sourceSize, p.sourceCrc, p.metadata)
+        this.fileName = fileName
         post { step = Step.Looking(info, 0f) }
         var last = 0
-        val base = RomPatcher.findBase(RomFolder.allRomFiles(activity, prefs), p.sourceSize, p.sourceCrc, crcs) { f ->
+        val progress: (Float) -> Unit = { f ->
             val pct = (f * 100).toInt()
             if (pct != last) {
                 last = pct
                 post { step = Step.Looking(info, f) }
             }
         }
+        val size = p.sourceSize
+        val crc = p.sourceCrc
+        if (size == null || crc == null) {
+            // IPS: the games it fits, for the player to pick.
+            val found = RomPatcher.candidates(p, RomFolder.allRomFiles(activity, prefs), crcs, progress)
+            val choices = found.map { Choice(it.file, GameTitles.label(activity, prefs, it.file), it.knownBase) }
+            post { step = if (choices.isEmpty()) Step.NoFit(info) else Step.PickBase(info, choices) }
+            return
+        }
+        val base = RomPatcher.findBase(RomFolder.allRomFiles(activity, prefs), size, crc, crcs, progress)
         if (base == null) {
             post { step = Step.NotFound(info) }
             return
         }
+        val plan = planFor(p, base, GameTitles.label(activity, prefs, base), fileName, info.knownBase)
+        post { step = Step.Ready(info, plan) }
+    }
+
+    /** The patch's file name, for the plan once an IPS patch's base is picked. */
+    private var fileName = ""
+
+    private fun planFor(p: RomPatch, base: File, label: String, fileName: String, knownBase: String?): Plan {
         val platform = RomPatcher.platformOf(base)
-        val plan = Plan(
+        val baseSize = runCatching { RomArchive.romSize(base) }.getOrDefault(0L)
+        return Plan(
             base = base,
-            baseLabel = GameTitles.label(activity, prefs, base),
+            baseLabel = label,
             dir = RomPatcher.outputDir(platform, base, prefs.romsFolders, importedDir),
             name = RomPatcher.outputName(fileName, RomPatcher.extensionFor(base, platform)),
+            size = p.resultSize(baseSize),
+            knownBase = knownBase,
         )
-        post { step = Step.Ready(info, plan) }
+    }
+
+    /** An IPS patch's base ROM picked: on to the details and APPLY PATCH. */
+    fun pick(choice: Choice) {
+        val picking = step as? Step.PickBase ?: return
+        val p = patch ?: return
+        val token = run
+        val name = fileName
+        Thread({
+            val plan = planFor(p, choice.file, choice.label, name, choice.knownBase)
+            postFor(token) { if (step === picking) step = Step.Ready(picking.info, plan) }
+        }, "pokedaisy-patch-plan").apply { isDaemon = true; start() }
     }
 
     /** APPLY PATCH. */
@@ -189,7 +235,7 @@ class RomPatchFlow(
 
     companion object {
         fun messageFor(reason: BpsPatch.Reason): String = when (reason) {
-            BpsPatch.Reason.NOT_BPS -> tr("This isn't a BPS patch. PATCH A ROM takes .bps files.")
+            BpsPatch.Reason.NOT_BPS -> tr("This isn't a patch PATCH A ROM can read. It takes .bps, .ups and .ips files.")
             BpsPatch.Reason.DAMAGED -> tr("This patch file is damaged or cut short. Download it again and try once more.")
             BpsPatch.Reason.TOO_BIG -> tr("This patch is too big to apply on this device.")
             BpsPatch.Reason.WRONG_SOURCE, BpsPatch.Reason.BAD_RESULT ->
@@ -223,7 +269,7 @@ fun PatchWindow(
                 Column(Modifier.padding(horizontal = m.u * 6, vertical = m.u * 2)) {
                     // On a small screen everything above the buttons scrolls, so the buttons stay on screen.
                     Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
-                        PatchBody(step, m, small)
+                        PatchBody(step, m, small, onPick = { flow.pick(it) })
                     }
                     Row(
                         Modifier.fillMaxWidth().padding(top = m.u * 6, bottom = m.u * 2),
@@ -256,10 +302,12 @@ fun PatchWindow(
 }
 
 @Composable
-private fun PatchBody(step: RomPatchFlow.Step, m: GbaTextMetrics, small: GbaTextMetrics) {
+private fun PatchBody(step: RomPatchFlow.Step, m: GbaTextMetrics, small: GbaTextMetrics, onPick: (RomPatchFlow.Choice) -> Unit) {
     fun patchRows(info: RomPatchFlow.PatchInfo) = listOfNotNull(
         tr("FILE") to info.fileName,
-        tr("MADE FOR") to (info.knownBase ?: tr("A ROM with CRC32 {0}", RomPatchFlow.crcText(info.sourceCrc))),
+        tr("FORMAT") to info.format.label,
+        tr("MADE FOR") to (info.knownBase ?: info.sourceCrc?.let { tr("A ROM with CRC32 {0}", RomPatchFlow.crcText(it)) }
+            ?: tr("Any game it fits (IPS names none)")),
         // The patch's own notes (an author, a version), when it has any.
         info.metadata.takeIf { it.isNotEmpty() }?.let { tr("NOTES") to it.take(200) },
     )
@@ -267,20 +315,29 @@ private fun PatchBody(step: RomPatchFlow.Step, m: GbaTextMetrics, small: GbaText
     fun baseRows(plan: RomPatchFlow.Plan, info: RomPatchFlow.PatchInfo) = listOf(
         tr("GAME") to plan.baseLabel,
         tr("FILE") to plan.base.absolutePath,
-        "CRC32" to tr("{0} (matches)", RomPatchFlow.crcText(info.sourceCrc)),
+        info.sourceCrc?.let { "CRC32" to tr("{0} (matches)", RomPatchFlow.crcText(it)) }
+            ?: (tr("CHECK") to (plan.knownBase?.let { tr("{0} (its CRC32 matches)", it) }
+                ?: tr("Can't be checked: IPS names no game"))),
     )
 
     fun outRows(plan: RomPatchFlow.Plan, info: RomPatchFlow.PatchInfo, file: File? = null) = listOf(
         tr("NAME") to (file?.name ?: plan.name),
         tr("SAVED TO") to (file?.parent ?: plan.dir.absolutePath),
-        tr("SIZE") to RomPatchFlow.sizeText(info.targetSize),
+        tr("SIZE") to RomPatchFlow.sizeText(plan.size),
     )
 
     when (step) {
         is RomPatchFlow.Step.Looking -> {
             step.info?.let { InfoSection(GameInfo.Section(tr("PATCH"), patchRows(it)), first = true, m, small) }
             Spacer(Modifier.height(m.u * 6))
-            Message(if (step.info == null) tr("Reading the patch…") else tr("Looking for its base ROM… {0}%", (step.progress * 100).toInt()), m)
+            Message(
+                when {
+                    step.info == null -> tr("Reading the patch…")
+                    step.info.namesBase -> tr("Looking for its base ROM… {0}%", (step.progress * 100).toInt())
+                    else -> tr("Looking for games it fits… {0}%", (step.progress * 100).toInt())
+                },
+                m,
+            )
             Spacer(Modifier.height(m.u * 3))
             SyncProgressBar(step.progress, m)
         }
@@ -291,10 +348,33 @@ private fun PatchBody(step: RomPatchFlow.Step, m: GbaTextMetrics, small: GbaText
             Spacer(Modifier.height(m.u * 2))
             Message(
                 step.info.knownBase?.let {
-                    tr("This patch is for {0} (CRC32 {1}), and no ROM in your library has that checksum. Add that ROM to your library or a ROMs folder, then try again.", it, RomPatchFlow.crcText(step.info.sourceCrc))
-                } ?: tr("This patch is for a {0} ROM with CRC32 {1}, and no ROM in your library has that checksum. Add that ROM to your library or a ROMs folder, then try again.", RomPatchFlow.sizeText(step.info.sourceSize), RomPatchFlow.crcText(step.info.sourceCrc)),
+                    tr("This patch is for {0} (CRC32 {1}), and no ROM in your library has that checksum. Add that ROM to your library or a ROMs folder, then try again.", it, RomPatchFlow.crcText(step.info.sourceCrc ?: 0L))
+                } ?: tr("This patch is for a {0} ROM with CRC32 {1}, and no ROM in your library has that checksum. Add that ROM to your library or a ROMs folder, then try again.", RomPatchFlow.sizeText(step.info.sourceSize ?: 0L), RomPatchFlow.crcText(step.info.sourceCrc ?: 0L)),
                 small,
             )
+        }
+        is RomPatchFlow.Step.PickBase -> {
+            InfoSection(GameInfo.Section(tr("PATCH"), patchRows(step.info)), first = true, m, small)
+            Spacer(Modifier.height(m.u * 6))
+            Message(tr("PICK ITS GAME"), m, value = true)
+            Spacer(Modifier.height(m.u * 2))
+            Message(tr("IPS patches don't say which game they're for. Pick the one this patch was made for."), small)
+            Spacer(Modifier.height(m.u * 4))
+            Column(verticalArrangement = Arrangement.spacedBy(m.u * 3)) {
+                step.choices.forEach { c ->
+                    OptionButton(
+                        c.knownBase?.let { "${c.label} · $it" } ?: c.label, m,
+                        modifier = Modifier.fillMaxWidth(), onClick = { onPick(c) },
+                    )
+                }
+            }
+        }
+        is RomPatchFlow.Step.NoFit -> {
+            InfoSection(GameInfo.Section(tr("PATCH"), patchRows(step.info)), first = true, m, small)
+            Spacer(Modifier.height(m.u * 6))
+            Message(tr("NO GAME FITS"), m, value = true)
+            Spacer(Modifier.height(m.u * 2))
+            Message(tr("None of your games is the right size for this patch. Add the game it was made for to your library or a ROMs folder, then try again."), small)
         }
         is RomPatchFlow.Step.Ready -> {
             // Two columns, like INFO: where the patched game goes is in view without scrolling on a landscape screen.

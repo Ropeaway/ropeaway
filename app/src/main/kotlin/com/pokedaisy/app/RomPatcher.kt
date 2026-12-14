@@ -4,8 +4,9 @@ import java.io.File
 import java.util.zip.CRC32
 
 /**
- * PATCH A ROM (the library's +, Settings > LIBRARY): a BPS patch applied to a ROM the player already has. The patch
- * names its base ROM by size and CRC32, so [findBase] looks through every ROM the library knows for it (no picking);
+ * PATCH A ROM (the library's +, Settings > LIBRARY): a BPS, UPS or IPS patch ([RomPatch]) applied to a ROM the
+ * player already has. BPS and UPS name their base ROM by size and CRC32, so [findBase] looks through every ROM the
+ * library knows for it (no picking); IPS names none, so [candidates] lists the games it fits for the player to pick.
  * [apply] writes the result beside the player's other games of its kind ([outputDir]), named after the patch.
  * Never touches the base ROM. File work only (no Android): [RomPatcherTest].
  */
@@ -66,6 +67,34 @@ object RomPatcher {
             if (c == crc) return f
         }
         return null
+    }
+
+    /** A game an IPS patch fits: [knownBase] names it when its CRC32 is one of [KNOWN_BASES]. */
+    class Candidate(val file: File, val knownBase: String?)
+
+    /** Sizes [KNOWN_BASES] come in (GB, GBC, GBA): only ROMs of these sizes have their CRC read for [candidates]. */
+    private val KNOWN_SIZES = setOf(1L shl 20, 2L shl 20, 16L shl 20)
+
+    /**
+     * The games of [files] [patch] fits ([RomPatch.fits]), a known base ROM first; [onProgress] gets 0..1. For a patch
+     * that names its base, use [findBase] instead.
+     */
+    fun candidates(
+        patch: RomPatch, files: List<File>, cache: CrcCache? = null, onProgress: (Float) -> Unit = {},
+    ): List<Candidate> {
+        val fit = files.distinctBy { it.absolutePath }.filter { f ->
+            f.isFile && runCatching { RomArchive.romSize(f) }.getOrDefault(-1L).let { it > 0 && patch.fits(it) }
+        }
+        val out = fit.mapIndexed { i, f ->
+            val size = runCatching { RomArchive.romSize(f) }.getOrDefault(-1L)
+            val known = if (size in KNOWN_SIZES) {
+                val c = cache?.get(f) ?: runCatching { crcOf(f) }.getOrNull()?.also { cache?.put(f, it) }
+                c?.let { KNOWN_BASES[it] }
+            } else null
+            onProgress((i + 1f) / fit.size)
+            Candidate(f, known)
+        }
+        return out.sortedBy { it.knownBase == null }
     }
 
     /** [rom]'s CRC32 (the ROM inside, for an archive). */
@@ -133,19 +162,23 @@ object RomPatcher {
      * ROM there already is kept as it is). [onProgress]: 0..1 - reading the base, patching, writing. Throws
      * [BpsPatch.Error] or an IO error; nothing is left behind on a failure.
      */
-    fun apply(patch: BpsPatch, base: File, dir: File, name: String, onProgress: (Float) -> Unit = {}): Result {
-        if (patch.sourceSize + patch.targetSize > BpsPatch.MAX_BYTES) throw BpsPatch.Error(BpsPatch.Reason.TOO_BIG)
+    fun apply(patch: RomPatch, base: File, dir: File, name: String, onProgress: (Float) -> Unit = {}): Result {
+        fun tooBig(sourceLen: Long) = sourceLen + patch.resultSize(sourceLen) > BpsPatch.MAX_BYTES
+        patch.sourceSize?.let { if (tooBig(it)) throw BpsPatch.Error(BpsPatch.Reason.TOO_BIG) }
+        val baseSize = runCatching { RomArchive.romSize(base) }.getOrDefault(-1L)
+        if (baseSize > 0 && tooBig(baseSize)) throw BpsPatch.Error(BpsPatch.Reason.TOO_BIG)
         onProgress(0f)
         val source = RomArchive.open(base).use { it.readBytes() }
         onProgress(0.1f)
         val target = patch.apply(source) { onProgress(0.1f + it * 0.8f) }
+        val targetCrc = patch.targetCrc ?: BpsPatch.crc32(target, target.size)
         dir.mkdirs()
         val stem = name.substringBeforeLast('.')
         val ext = name.substringAfterLast('.', "")
         var out = File(dir, name)
         var n = 2
         while (out.exists()) {
-            if (out.length() == target.size.toLong() && runCatching { crcOf(out) }.getOrNull() == patch.targetCrc) {
+            if (out.length() == target.size.toLong() && runCatching { crcOf(out) }.getOrNull() == targetCrc) {
                 onProgress(1f)
                 return Result(out, existed = true)
             }

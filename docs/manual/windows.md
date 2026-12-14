@@ -1277,6 +1277,11 @@ The game list's `SETTINGS` (in the bar at its top, or `Y`) is in the app's group
 `HOTKEYS`) and `APP` (`LANGUAGE`, `CHECK FOR UPDATES`, `RUN SETUP`, `VERSION`). The companion's
 `SETTINGS` has the same rows (see "Where the settings are" below).
 
+`PATCH A ROM` takes `.bps`, `.ups` and `.ips` patches (and IPS32), picked in its
+browser or dropped on the window. An `.ips` names no game, so `PICK ITS GAME`
+lists the games it fits, a known clean copy first.
+[Patch a ROM hack](library.md#patch-a-rom-hack) has the details.
+
 `ORIENTATION` turns the whole picture for a screen that is mounted another way:
 `LANDSCAPE` (the usual), `PORTRAIT` (a quarter turn clockwise),
 `LANDSCAPE FLIPPED` (upside down) or `PORTRAIT FLIPPED` (a quarter turn the

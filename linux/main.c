@@ -69,6 +69,7 @@
 #include "wide_camera.h"
 #include "day_night.h"
 #include "bps.h"
+#include "rom_patch.h"
 #include "bezel.h"
 #include "my_look.h"
 #include "my_themes.h"
@@ -10328,10 +10329,12 @@ static const char *file_leaf(const char *path) {
       leaf = p + 1;
   return leaf;
 }
-/* PATCH A ROM, as the app's: the .bps at PATCH read, the game it was made for found in the game list by its size and
- * CRC32 (no picking), a look at what will happen, then the patched game written beside the player's other games of its
+/* PATCH A ROM, as the app's: the patch at PATCH read (.bps, .ups or .ips, by its first bytes), the game it was made for
+ * found in the game list by its size and CRC32 (BPS, UPS: no picking) or picked by the player from the games it fits
+ * (IPS names none), a look at what will happen, then the patched game written beside the player's other games of its
  * kind, named after the patch. The base game is never touched; nothing is left behind on a failure. True with the new
  * game's path in MADE. */
+#define PATCH_PICK_MAX 200
 static bool patch_rom(const char *patch, char *made, size_t madeSize) {
   size_t plen = 0;
   uint8_t *pb = read_all(patch, BPS_MAX_BYTES, &plen);
@@ -10339,36 +10342,105 @@ static bool patch_rom(const char *patch, char *made, size_t madeSize) {
     notice("Couldn't read the patch");
     return false;
   }
-  struct bps p;
-  enum bps_result r = bps_parse(&p, pb, plen);
-  if (r == BPS_OK && p.sourceSize + p.targetSize > BPS_MAX_BYTES)
+  struct rom_patch p;
+  enum bps_result r = rom_patch_parse(&p, pb, plen);
+  uint64_t needSize = 0;
+  uint32_t needCrc = 0;
+  bool named = r == BPS_OK && rom_patch_names_base(&p, &needSize, &needCrc);
+  if (r == BPS_OK && named && needSize + rom_patch_result_size(&p, needSize) > BPS_MAX_BYTES)
     r = BPS_TOO_BIG;
   if (r != BPS_OK) {
-    notice(bps_reason(r));
+    notice(rom_patch_reason(r));
     free(pb);
     return false;
   }
-  // The game it's for: only same-sized files are read.
   struct rom_list l = {0};
   rom_list_load(&l, root, true);
   char base[POCKET_FOLDER_MAX] = "";
   uint8_t *src = NULL;
   size_t slen = 0;
-  for (int i = 0; i < l.count && !src; i++) {
-    if (file_length(l.paths[i]) != (long)p.sourceSize)
-      continue;
+  const char *knownBase = NULL;
+  if (named) {
+    // The game it's for: only same-sized files are read.
+    for (int i = 0; i < l.count && !src; i++) {
+      if (file_length(l.paths[i]) != (long)needSize)
+        continue;
+      size_t len = 0;
+      uint8_t *d = read_all(l.paths[i], (size_t)needSize, &len);
+      if (d && len == needSize && bps_crc32(0, d, len) == needCrc) {
+        src = d;
+        slen = len;
+        snprintf(base, sizeof base, "%s", l.paths[i]);
+      } else
+        free(d);
+    }
+  } else {
+    // IPS: the games it fits, a known base first (its CRC read only at a known base's size).
+    static int pick[PATCH_PICK_MAX];
+    static const char *known[PATCH_PICK_MAX];
+    static char rows[PATCH_PICK_MAX][POCKET_FOLDER_MAX + 80];
+    const char *items[PATCH_PICK_MAX];
+    int n = 0;
+    for (int pass = 0; pass < 2; pass++)
+      for (int i = 0; i < l.count && n < PATCH_PICK_MAX; i++) {
+        long size = file_length(l.paths[i]);
+        if (size <= 0 || !rom_patch_fits(&p, (uint64_t)size))
+          continue;
+        const char *k = NULL;
+        if (size == 1 << 20 || size == 2 << 20 || size == 16 << 20) {
+          size_t len = 0;
+          uint8_t *d = read_all(l.paths[i], (size_t)size, &len);
+          if (d && len == (size_t)size)
+            k = bps_known_base(bps_crc32(0, d, len));
+          free(d);
+        }
+        if ((pass == 0) != (k != NULL))
+          continue;
+        pick[n] = i;
+        known[n] = k;
+        if (k)
+          snprintf(rows[n], sizeof rows[n], "%s\t" PD_MENU_MUTED "%s", file_leaf(l.paths[i]), k);
+        else
+          snprintf(rows[n], sizeof rows[n], "%s", file_leaf(l.paths[i]));
+        items[n] = rows[n];
+        n++;
+      }
+    if (!n) {
+      rom_list_free(&l);
+      notice("NO GAME FITS: none of your games is the right size for this patch");
+      free(pb);
+      return false;
+    }
+    int c = menu_pick_hint("PICK ITS GAME",
+                           "IPS patches don't say which game they're for. Pick the one this patch was made for.", items,
+                           n, 0);
+    if (c < 0) {
+      rom_list_free(&l);
+      free(pb);
+      return false;
+    }
+    snprintf(base, sizeof base, "%s", l.paths[pick[c]]);
+    knownBase = known[c];
     size_t len = 0;
-    uint8_t *d = read_all(l.paths[i], (size_t)p.sourceSize, &len);
-    if (d && len == p.sourceSize && bps_crc32(0, d, len) == p.sourceCrc) {
-      src = d;
-      slen = len;
-      snprintf(base, sizeof base, "%s", l.paths[i]);
-    } else
-      free(d);
+    src = read_all(base, BPS_MAX_BYTES / 2, &len);
+    slen = len;
+    if (src && slen + rom_patch_result_size(&p, slen) > BPS_MAX_BYTES) {
+      rom_list_free(&l);
+      notice(rom_patch_reason(BPS_TOO_BIG));
+      free(src);
+      free(pb);
+      return false;
+    }
+    if (!src) {
+      rom_list_free(&l);
+      notice("Couldn't read that game");
+      free(pb);
+      return false;
+    }
   }
   rom_list_free(&l);
   if (!src) {
-    const char *known = bps_known_base(p.sourceCrc);
+    const char *known = bps_known_base(needCrc);
     char msg[128];
     snprintf(msg, sizeof msg, "BASE ROM NOT FOUND: the patch needs %.80s", known ? known : "a game your list doesn't have");
     notice(msg);
@@ -10383,27 +10455,35 @@ static bool patch_rom(const char *patch, char *made, size_t madeSize) {
   char dir[POCKET_FOLDER_MAX], name[300];
   patch_output_dir(dir, sizeof dir, plat, base);
   bps_output_name(name, sizeof name, file_leaf(patch), ext);
-  char rows[5][POCKET_FOLDER_MAX + 40];
-  snprintf(rows[0], sizeof rows[0], "PATCH\t" PD_MENU_MUTED "%s", file_leaf(patch));
-  snprintf(rows[1], sizeof rows[1], "GAME\t" PD_MENU_MUTED "%s", file_leaf(base));
-  snprintf(rows[2], sizeof rows[2], "SAVED IN\t" PD_MENU_MUTED "%s", dir);
-  snprintf(rows[3], sizeof rows[3], "APPLY PATCH");
-  snprintf(rows[4], sizeof rows[4], "CANCEL");
-  const char *items[5] = {rows[0], rows[1], rows[2], rows[3], rows[4]};
+  char rows[6][POCKET_FOLDER_MAX + 40];
+  int nr = 0;
+  snprintf(rows[nr++], sizeof rows[0], "PATCH\t" PD_MENU_MUTED "%s (%s)", file_leaf(patch), rom_patch_format_name(&p));
+  snprintf(rows[nr++], sizeof rows[0], "GAME\t" PD_MENU_MUTED "%s", file_leaf(base));
+  if (!named && knownBase)
+    snprintf(rows[nr++], sizeof rows[0], "CHECK\t" PD_MENU_MUTED "%s (its CRC32 matches)", knownBase);
+  else if (!named)
+    snprintf(rows[nr++], sizeof rows[0], "CHECK\t" PD_MENU_MUTED "Can't be checked: IPS names no game");
+  snprintf(rows[nr++], sizeof rows[0], "SAVED IN\t" PD_MENU_MUTED "%s", dir);
+  int applyRow = nr;
+  snprintf(rows[nr++], sizeof rows[0], "APPLY PATCH");
+  snprintf(rows[nr++], sizeof rows[0], "CANCEL");
+  const char *items[6];
+  for (int i = 0; i < nr; i++)
+    items[i] = rows[i];
   char hint[400];
   snprintf(hint, sizeof hint, "Makes %s. Your game stays as it is.", name);
-  if (menu_pick_hint("PATCH A ROM", hint, items, 5, 3) != 3) {
+  if (menu_pick_hint("PATCH A ROM", hint, items, nr, applyRow) != applyRow) {
     free(src);
     free(pb);
     return false;
   }
   uint8_t *out = NULL;
   size_t olen = 0;
-  r = bps_apply(&p, src, slen, &out, &olen);
+  r = rom_patch_apply(&p, src, slen, &out, &olen);
   free(src);
   free(pb);
   if (r != BPS_OK) {
-    notice(bps_reason(r));
+    notice(rom_patch_reason(r));
     return false;
   }
   // A free name (" (2)" and on); the same game made before is kept as it is.
@@ -10453,10 +10533,10 @@ static bool patch_rom(const char *patch, char *made, size_t madeSize) {
   notice(msg);
   return true;
 }
-/* PATCH A ROM's start: a .bps picked in the browser. */
+/* PATCH A ROM's start: a .bps, .ups or .ips picked in the browser. */
 static bool patch_rom_pick(char *made, size_t madeSize) {
   char patch[POCKET_FOLDER_MAX];
-  return browse_path(patch, sizeof patch, ".bps", "PICK A .BPS PATCH") && patch_rom(patch, made, madeSize);
+  return browse_path(patch, sizeof patch, ROM_PATCH_EXTS, "PICK A PATCH") && patch_rom(patch, made, madeSize);
 }
 /* GAME FOLDERS: the folders the game list reads besides DATA/roms (DATA/roms-folders.txt). True when it changed. */
 static bool folders_screen_run(void) {
@@ -18931,8 +19011,9 @@ static void library_screen(void) {
     if (droppedFile) {
       size_t dl = strlen(droppedFile);
       char made[POCKET_FOLDER_MAX + 320];
-      if (dl > 4 && !strcasecmp(droppedFile + dl - 4, ".bps")) {
-        // A .bps dropped on the window: PATCH A ROM, and the new game picked in the list.
+      if (dl > 4 && (!strcasecmp(droppedFile + dl - 4, ".bps") || !strcasecmp(droppedFile + dl - 4, ".ups") ||
+                     !strcasecmp(droppedFile + dl - 4, ".ips"))) {
+        // A patch dropped on the window: PATCH A ROM, and the new game picked in the list.
         if (patch_rom(droppedFile, made, sizeof made)) {
           library_load(&lib);
           for (int i = 0; i < lib.games.count; i++)
