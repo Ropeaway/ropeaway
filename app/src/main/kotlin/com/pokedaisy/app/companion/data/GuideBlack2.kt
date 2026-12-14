@@ -89,7 +89,7 @@ internal val b2w2BossKeys: List<Pair<String, Int>> by lazy {
 }
 
 /**
- * Blaze Black 2 / Volt White 2 Redux's guide ([GuideId.BLACK2_HACK]), from their cart ([Gen5Hack.Data.guide]): HERE their
+ * Blaze Black 2 / Volt White 2 Redux's and Moon Black 2's guide ([GuideId.BLACK2_HACK]), from their cart ([Gen5Hack.Data.guide]): HERE their
  * own wild Pokémon by season and their item balls, NEXT BOSS Black 2's bosses with the cart's teams (none if a key is
  * missing), WHERE IS where the TMs, HMs and evolution items lie ([cartWhereIs]) and EVOLUTIONS the cart's evolutions, as
  * the desktop does. Black 2's hand-written pages aren't theirs, so they're left out.
