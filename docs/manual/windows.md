@@ -769,7 +769,7 @@ gets no card.
 playing its own settings. Turn it on and every change you make while that game
 runs (fast forward, `ASPECT`, the view, the `HUD`, `LEVEL CAP`, the shader and so
 on) stays with that game; your other games keep your usual settings. Your
-buttons, `HOTKEYS`, `FULLSCREEN`, `RUMBLE`, `BATTERY SAVER`, `RESUME GAMES`,
+buttons, `HOTKEYS`, `FULLSCREEN`, `RUMBLE`, `POWER PROFILE`, `RESUME GAMES`,
 `RECAP ON START` and `CHECK FOR UPDATES` are the same for every game, so changing one of them here
 still changes it everywhere. Turn `THIS GAME ONLY` off to put the game back on
 your usual settings; what it had of its own is forgotten.
@@ -797,12 +797,46 @@ and `REUSABLE TMS` right after a TM gets used up.
 A feature you already use never gets a card. What the cards have shown is kept
 in `tips.ini` in your data folder. Turn `TIPS` off to stop them.
 
-`BATTERY SAVER` (in `SETTINGS`, `APP`) helps a handheld PC last longer.
-`AUTO`, the first choice, saves only while you're on battery and reads
-`AUTO, SAVING` then; `ON` always saves, `OFF` never does. While it saves, fast
-forward goes no faster than 3x, the `xBRZ` and `PRESET` shaders draw as `SHARP`, and the
-companion and the game list are redrawn half as often (the game itself still
-runs at its full speed).
+### Power profiles
+
+`POWER PROFILE` (in `SETTINGS`, `APP`) helps a handheld PC last longer on its
+battery and keeps the full looks when you play on a TV. There are three
+profiles:
+
+- `PLUGGED` holds nothing back.
+- `BATTERY` saves power: fast forward goes no faster than 3x, the `xBRZ` and
+  `PRESET` shaders draw as `SHARP`, the companion and the game list are redrawn
+  half as often, and a DS game's `DS RESOLUTION` goes no higher than 2x. The
+  game itself still runs at its full speed.
+- `DOCKED` keeps the full looks and only holds fast forward to 4x.
+
+`AUTO`, the first choice, picks one by itself: `DOCKED` while you're
+[docked](#docked-playing-on-a-tv-or-monitor) (`--docked` counts too), else `BATTERY` while your
+computer runs on its battery, else `PLUGGED`. The row says which it picked,
+like `AUTO, ON BATTERY`, and a short notice names the new profile when it
+changes (you plug in, unplug, or dock). Pick `PLUGGED`, `BATTERY` or `DOCKED`
+to keep that one whatever happens. While `BATTERY` is in use, a small leaf shows
+beside the clock and the battery at the top of the companion's `HOME` tab and of
+the game list.
+
+`EDIT PROFILES`, under it, sets what each profile does:
+
+- `FF LIMIT`: fast forward's top speed, `NO LIMIT`, `2x`, `3x`, `4x` or `6x`.
+  With `FF SPEED` faster than this, or on `MAX`, fast forward runs at the limit.
+- `DS RESOLUTION LIMIT`: the highest `DS RESOLUTION` a DS game draws at,
+  `NO LIMIT`, `ORIGINAL`, `2x` or `4x`. A DS game's `DS RESOLUTION` row says
+  when the profile holds it lower.
+- `SHADERS`: `FULL`, or `SIMPLE` to draw `xBRZ` and `PRESET` as `SHARP`.
+- `REDRAW`: `FULL`, or `HALF` to redraw the companion and the game list half as
+  often.
+
+Pick a row to step to its next choice. Under `ALL PROFILES`, `RESET TO DEFAULT`
+puts all three profiles back as they came, and `IN USE NOW` shows the profile in
+use. The
+profiles are the same for every game. If you had `BATTERY SAVER` set before,
+its `AUTO` stays `AUTO`, `ON` becomes `BATTERY` and `OFF` becomes `PLUGGED`.
+
+### Rumble
 
 `RUMBLE` (in `SETTINGS`, `CONTROLS`, off at first) makes your controller buzz
 briefly when a battle starts in a GBA or Game Boy game, and harder when the foe
@@ -1118,6 +1152,9 @@ If your TV cuts off the edges of the picture (overscan), set `TV SAFE AREA`
 (under `DOCKED`) to `SMALL` or `LARGE`. Everything is then drawn a little in
 from each edge, still at whole pixels, with black around it. It only applies
 while you're docked.
+
+With `POWER PROFILE` on `AUTO`, being docked switches to the `DOCKED` profile:
+full looks, fast forward up to 4x (see [Power profiles](#power-profiles)).
 
 **The controller stylus.** In a DS game, push the right stick and a pointer
 appears on the touch screen, which floats in over the game if your layout
@@ -1523,7 +1560,7 @@ sense on a phone (touch controls, the second screen, sign ins) are left out.
 | `SCREEN` > `DISPLAY OPTIONS` | `SHADER`, `PRESET`, `COLORS`, `FILTER`, `GRID`, `DIM COMPANION`, `BACKGROUND`, `UI SIZE`, `WING ROOM`, `WING LOOK`, `STRETCH`, `REDUCE MOTION` | `LOOK`, `FULLSCREEN`, `ORIENTATION`, `GAME TOUCH` |
 | `COMPANION` | `BATTLE INFO`, `BATTLE HINTS`, `BATTLE VIEW`, `ONE-TAP MOVES`, `FOE IVS`, `BATTLE FOCUS`, `TAB BAR`, `HOME TAB` | |
 | `CONTROLS` | `GAME BUTTONS`, `HOTKEYS`, `QUICK MENU` | `RUMBLE`; `CONTROL HINTS` (the controls under a PC fan game's picture, on at first); `GAME BUTTONS` > `BUTTON LAYOUT` and `BUTTON PROMPTS`; `HOTKEYS` sets which button opens the quick menu, the companion and the HUD cursor |
-| `APP` | `LANGUAGE`, `TIPS`, `DATA PACKS` | `BATTERY SAVER`, `THIS GAME ONLY`, `RESUME GAMES`, `RECAP ON START`, `CHECK FOR UPDATES`, `DISCORD STATUS`, `WEEKLY CHALLENGES` |
+| `APP` | `LANGUAGE`, `TIPS`, `DATA PACKS` | `POWER PROFILE`, `EDIT PROFILES`, `THIS GAME ONLY`, `RESUME GAMES`, `RECAP ON START`, `CHECK FOR UPDATES`, `DISCORD STATUS`, `WEEKLY CHALLENGES` |
 
 Under the list are `CLOSE GAME` and `RESTART GAME`. Pages open with A and close
 with B. A DS game's companion keeps its own `SETTINGS` (the gear tab), which has

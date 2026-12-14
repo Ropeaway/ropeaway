@@ -375,6 +375,16 @@ static void full_rows(struct pd_ui* ui, struct pd_canvas* c, const struct pd_gam
         home_tab_page(ui, c, g, ix, &y, iw);
         *yp = y;
         return;
+    case PAGE_POWER: // a group a profile, its four rows stepping in place
+        for (int p = 0; p < PD_PROFILES; p++) {
+            group(c, ix, &y, pd_power_profile_name(p));
+            for (int f = 0; f < PD_POWER_FIELDS; f++) {
+                pd_power_value_label(&st->power[p], f, buf, sizeof(buf));
+                setting(ui, c, ix, &y, iw, SETTING_POWER_VALUE + p * PD_POWER_FIELDS + f, pd_power_field_name(f), buf);
+            }
+        }
+        *yp = y;
+        return;
     default:
         break;
     }
@@ -559,18 +569,19 @@ static void full_rows(struct pd_ui* ui, struct pd_canvas* c, const struct pd_gam
         if (host->hasQuickMenu) page_row(ui, c, ix, &y, iw, SETTING_PAGE_QUICK, "QUICK MENU");
         if (host->hasRumble) setting(ui, c, ix, &y, iw, SETTING_RUMBLE, "RUMBLE", on_off(st->rumble));
     }
-    if (host->hasUpdateCheck || host->hasResume || host->hasPerGame || host->hasSaver || host->hasLanguage || host->hasTips) {
+    if (host->hasUpdateCheck || host->hasResume || host->hasPerGame || host->hasPower || host->hasLanguage || host->hasTips) {
         group(c, ix, &y, "APP");
         if (host->hasTips) {
             int ry = y;
             setting(ui, c, ix, &y, iw, SETTING_TIPS, "TIPS", on_off(st->tips));
             if (host->newTags & (1u << PD_NEW_TIPS)) ui_new_badge(c, ix, ry, "TIPS");
         }
-        if (host->hasSaver) {
-            static const char* const SAVER[PD_SAVER_COUNT] = {"AUTO", "ON", "OFF"};
-            int v = st->batterySaver >= 0 && st->batterySaver < PD_SAVER_COUNT ? st->batterySaver : 0;
-            setting(ui, c, ix, &y, iw, SETTING_SAVER, "BATTERY SAVER",
-                    v == PD_SAVER_AUTO && host->saving ? "AUTO, SAVING" : SAVER[v]);
+        if (host->hasPower) { // POWER PROFILE, and its profiles' values on EDIT PROFILES
+            int ry = y;
+            setting(ui, c, ix, &y, iw, SETTING_POWER, "POWER PROFILE",
+                    pd_power_setting_label(st->powerProfile, host->powerActive));
+            if (host->newTags & (1ull << PD_NEW_POWER_PROFILES)) ui_new_badge(c, ix, ry, "POWER PROFILE");
+            page_row(ui, c, ix, &y, iw, SETTING_PAGE_POWER, "EDIT PROFILES");
         }
         if (host->hasPerGame)
             setting(ui, c, ix, &y, iw, SETTING_PER_GAME, "THIS GAME ONLY", on_off(host->perGame));
@@ -620,9 +631,9 @@ void ui_settings_tab(struct pd_ui* ui, struct pd_canvas* c, const struct pd_game
     int f = pd_title_box(c, x, CONTENT_Y, w, TITLE_H, PD_TITLE_FILL);
     int ty = pd_text_y(CONTENT_Y, TITLE_H);
     static const char* const PAGE_TITLES[] = {"SETTINGS", "SPEED OPTIONS", "DISPLAY OPTIONS", "GAME BUTTONS", "HOTKEYS",
-                                              "QUICK MENU", "CHEATS", "HOME TAB"};
+                                              "QUICK MENU", "CHEATS", "HOME TAB", "EDIT PROFILES"};
     const bool full = host && host->fullSettings;
-    if (!full || !host->androidMenus || ui->settingsPage < 0 || ui->settingsPage > PAGE_HOME_TAB ||
+    if (!full || !host->androidMenus || ui->settingsPage < 0 || ui->settingsPage > PAGE_POWER ||
         (ui->settingsPage == PAGE_CHEATS && !ui->cheats)) ui->settingsPage = PAGE_HOME;
     const char* pageTitle = ui->optionSource ? ui->optionSource->title : PAGE_TITLES[ui->settingsPage];
     pd_text(c, x + f + 6, ty, pd_tr(pageTitle), PD_TITLE_TEXT, PD_TITLE_SHADOW);

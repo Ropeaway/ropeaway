@@ -214,7 +214,7 @@ enum setting_row {
     SETTING_PER_GAME,  // hosts with hasPerGame: PD_ACTION_PER_GAME
     SETTING_GAME_LOOK, // hosts with hasGameLook: PD_ACTION_GAME_LOOK
     SETTING_PRESET,    // hosts with presetName, SHADER on PRESET: PD_ACTION_SHADER_PRESET
-    SETTING_SAVER,     // hosts with hasSaver: AUTO / ON / OFF in turn
+    SETTING_POWER,     // hosts with hasPower: POWER PROFILE, AUTO / PLUGGED / BATTERY / DOCKED in turn
     SETTING_SHINY_ODDS, // hasShinyOdds: opens its pick-list
     SETTING_SCENE,     // hasSceneSpeeds: SETTING_SCENE + PD_SCENE_*, each opens its pick-list
     SETTING_SCENE_END = SETTING_SCENE + PD_SCENE_COUNT - 1,
@@ -243,10 +243,14 @@ enum setting_row {
     SETTING_SIDE_BARS, // hosts with hasMyLook: DEFAULT / BLACK / MY PICTURES (with a bar picture), steps in place
     SETTING_COMPANION_BG, // ... COMPANION BACKGROUND, while there's a picture: DEFAULT / MY PICTURE / SAME AS APP
     SETTING_SAFETY_NET, // hosts with hasSafetyNet: ON / OFF, flips in place (pd_settings_safety_net)
+    SETTING_PAGE_POWER, // hosts with hasPower: EDIT PROFILES' page (PAGE_POWER) ...
+    SETTING_POWER_VALUE, // ... + profile * PD_POWER_FIELDS + field: the next choice, in place
+    SETTING_POWER_VALUE_END = SETTING_POWER_VALUE + PD_PROFILES * PD_POWER_FIELDS - 1,
 };
-_Static_assert(SETTING_SAFETY_NET < 1000, "HIT_SETTING + a row stays inside its 49000..49999 range");
+_Static_assert(SETTING_POWER_VALUE_END < 1000, "HIT_SETTING + a row stays inside its 49000..49999 range");
 // SETTINGS' pages (ui->settingsPage): HOME, then one per SETTING_PAGE_* row in their order.
-enum settings_page { PAGE_HOME, PAGE_SPEED, PAGE_DISPLAY, PAGE_BUTTONS, PAGE_HOTKEYS, PAGE_QUICK, PAGE_CHEATS, PAGE_HOME_TAB };
+enum settings_page { PAGE_HOME, PAGE_SPEED, PAGE_DISPLAY, PAGE_BUTTONS, PAGE_HOTKEYS, PAGE_QUICK, PAGE_CHEATS, PAGE_HOME_TAB,
+                     PAGE_POWER };
 // SETTINGS > HOME TAB's rows hit (pd_ui_settings.c): true when [id] was one of them.
 bool ui_home_tab_act(struct pd_ui* ui, int id);
 // SETTINGS > CHEATS' rows hit (pd_ui_settings.c): true when [id] was one of them.
