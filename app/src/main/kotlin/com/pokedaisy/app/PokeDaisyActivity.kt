@@ -2289,6 +2289,10 @@ class PokeDaisyActivity : Activity() {
             com.pokedaisy.app.companion.data.SacredGold.matches(r)) {
             // Sacred Gold / Storm Silver: retail's headers, their own maps' rates (read from the cart).
             { (com.pokedaisy.app.companion.data.SacredGold.data ?: com.pokedaisy.app.companion.data.NdsArt.readSacredGold(r))?.wildRates ?: IntArray(0) }
+        } else if (ndsCode == com.pokedaisy.app.companion.data.HeartfeltGold.CODE &&
+            com.pokedaisy.app.companion.data.HeartfeltGold.matches(r)) {
+            // HeartFelt Gold: its own maps' rates, read from its cart.
+            { (com.pokedaisy.app.companion.data.HeartfeltGold.data ?: com.pokedaisy.app.companion.data.NdsArt.readHeartfelt(r))?.wildRates ?: IntArray(0) }
         } else if (com.pokedaisy.app.companion.data.Gen5Hack.kindOf(r) != null) {
             // A Black / White hack (Redux, Moon Black 2, Blaze Black / Volt White): its zones' rates, read from the cart.
             { (com.pokedaisy.app.companion.data.Gen5Hack.data ?: com.pokedaisy.app.companion.data.NdsArt.readGen5Hack(r))?.wildRateWords() ?: IntArray(0) }

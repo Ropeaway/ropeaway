@@ -71,7 +71,7 @@ change to any of the places listed under "Where it's decided" updates its rows h
 | White 2 (DS) | USA/Europe | ✅ ¹⁴ | ✅ ²⁷ | — | — | — | ✅ ¹⁴ | — | ✅ ¹⁴ | ◐ ¹⁴ | ✅ ¹⁴ | ✅ ¹⁴ | ✅ ¹⁶ | n/a | — | — | — |
 | White 2 (DS) | France, Germany, Spain, Italy, Korea; Japan rev 1 ³¹ | ✅ ¹⁴ | ✅ ²⁷ | — | — | — | ✅ ¹⁴ | — | ✅ ¹⁴ | ◐ ¹⁴ | ✅ ¹⁴ | ✅ ¹⁴ | ✅ ¹⁶ | n/a | — | — | — |
 | Origin HeartGold (DS) | 4.0.3 English 1.0.0 | ✅ ¹⁴ | — ²⁹ | — | — | — | ✅ ²⁹ | — | ✅ ²⁹ | ✅ ¹⁴ | ✅ ²⁹ | ✅ ²⁹ | — | n/a | — | — | — |
-| HeartFelt Gold (DS, desktop host) ⁴⁵ | hg-engine release | ✅ ⁴⁵ | — | — | — | — | — | — | ✅ ⁴⁵ | — | — | — | — | n/a | — | — | — |
+| HeartFelt Gold (DS) ⁴⁵ | hg-engine release | ✅ ⁴⁵ | — | — | — | — | — | — | ✅ ⁴⁵ | — | — | — | — | n/a | — | — | — |
 | Renegade Platinum (DS) | 1.3.0, 1.3.0 Classic, 1.2.0 | ✅ ³² | ✅ ³² | — | — | — | ✅ ³² | — | ✅ ³² | ◐ ³² | ◐ ³² | ✅ ³² | — | n/a | — | — | — |
 | Amethyst | 1.3.0, 1.4.1 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | — | ✅ | ✅ | ✅ | ✅ | — | — | ✅ ¹⁹ | — ³³ | ✅ ³³ |
 | Amethyst | 1.4.3 ³⁴ | — | — | — | — | — | — | — | — | — | — | — | — | — | ✅ ¹⁹ | — | — |
@@ -592,10 +592,12 @@ change to any of the places listed under "Where it's decided" updates its rows h
 44. Mystery Dungeon: Explorers of Sky (C2SE) and Time / Darkness (YFTE / YFYE / YFTP / YFYP), rev 0: only the desktop
     host reads them (`pd_pmd.c`'s pd_pmd_read_explorers, upstream's PmdExplorersLayout), with Red Rescue Team's tabs
     (TEAM, DUNGEON, ITEMS, JOBS) on the DS companion. Jobs on Sky only; no faces; none of the in-game features applies.
-45. HeartFelt Gold (IPKE rev 0 with its ARM9 grown to 0x111EF8 bytes, `companion.cpp`'s ds_heartfelt_cart): only the
+45. HeartFelt Gold (IPKE rev 0 with its ARM9 grown to 0x111EF8 bytes, `companion.cpp`'s ds_heartfelt_cart): the
     desktop host reads it, switched off in #139 and back on since. Its code is retail HeartGold's where the field read
     looks, so EXPAND, auto battles and the touch screen floating in run on HeartGold's field read; companion tables from
-    the cart (`ds_read_heartfelt`). No other in-game feature is mapped.
+    the cart (`ds_read_heartfelt`). No other in-game feature is mapped. Android (`HeartfeltGold.kt`, the same check)
+    reads its save on `GEN4_HEARTFELT_GOLD` (the bag's pockets grown, the place 0x1F0 bytes later, 1534 species) and
+    its tables from the cart (`NdsArt.readHeartfelt`); no DEX (its Pokédex grew) or GUIDE there.
 46. Moon Black 2 (IREO rev 0 on a repacked file system: a 0x73540-byte ARM9, the ARM7 at 0x7A200; `companion.cpp`'s
     ds_moon_black2_cart): only the desktop host tells it apart. It swaps 41 species, a few moves and items for its own,
     so its names, types, moves, evolutions and GUIDE are read from the cart the way the Redux builds' are
