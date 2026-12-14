@@ -140,11 +140,18 @@ extern const int pd_gb_time_fish_crystal_count, pd_gb_time_fish_crystal_legacy_c
 extern const uint16_t pd_gb_landmarks_crystal[][2];
 extern const int pd_gb_landmarks_crystal_count;
 extern const struct pd_gb_team pd_gb_teams_crystal[], pd_gb_teams_crystal_legacy[];
+// Gold and Silver (USA / Europe): one guide (pd_guide_gb_gold_silver, its teams and areas), each version's wild tables.
+extern const struct pd_gb2_wild pd_gb_wild_gold[], pd_gb_wild_silver[];
+extern const struct pd_gb2_fish pd_gb_fish_gold[], pd_gb_fish_silver[];
+extern const struct pd_gb2_rocks pd_gb_rocks_gold[], pd_gb_rocks_silver[];
+extern const uint8_t pd_gb_time_fish_gold[][4], pd_gb_time_fish_silver[][4];
+extern const int pd_gb_time_fish_gold_count, pd_gb_time_fish_silver_count;
+extern const struct pd_gb_team pd_gb_teams_gold_silver[];
 
 // The app's gen1Area: the first wCurMap with the same town map name (a town's houses count with the town).
 extern const uint8_t pd_gb_gen1_area[256];
 extern const struct pd_guide pd_guide_gb_yellow, pd_guide_gb_red, pd_guide_gb_blue, pd_guide_gb_crystal, pd_guide_gb_polished,
-    pd_guide_gb_yellow_legacy, pd_guide_gb_crystal_legacy;
+    pd_guide_gb_yellow_legacy, pd_guide_gb_crystal_legacy, pd_guide_gb_gold_silver;
 
 extern const struct pd_guide pd_guide_firered, pd_guide_leafgreen, pd_guide_emerald, pd_guide_ruby, pd_guide_sapphire,
     pd_guide_emerald_legacy,
@@ -187,8 +194,8 @@ extern const struct pd_area_thing pd_areas_gb_yellow[], pd_areas_gb_red[], pd_ar
     pd_areas_gb_crystal_legacy[];
 extern const int pd_areas_gb_yellow_count, pd_areas_gb_red_count, pd_areas_gb_blue_count, pd_areas_gb_yellow_legacy_count,
     pd_areas_gb_crystal_legacy_count;
-extern const struct pd_area_thing pd_areas_gb_crystal[];
-extern const int pd_areas_gb_crystal_count;
+extern const struct pd_area_thing pd_areas_gb_crystal[], pd_areas_gb_gold_silver[];
+extern const int pd_areas_gb_crystal_count, pd_areas_gb_gold_silver_count;
 
 // The guide and area data for g (NULL / 0 if none).
 const struct pd_guide* pd_guide_for(const struct pd_game* g);

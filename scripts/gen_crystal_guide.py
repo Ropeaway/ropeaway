@@ -3,6 +3,12 @@
 
     scripts/gen_crystal_guide.py
     scripts/gen_crystal_guide.py legacy
+    scripts/gen_crystal_guide.py gold-silver
+
+`gold-silver`: retail Gold and Silver (USA / Europe) from $DECOMPS/pokegold (pret/pokegold: pokegold.gbc and pokesilver.gbc, each
+the retail cart byte for byte), written to GuideGoldSilverGen.kt under the prefix GS_. The two builds must agree on everything but
+the wild Pokémon (grass, water, swarms, headbutt trees): their shared lines go to GS_WILD_RAW, each version's own to
+GS_WILD_GOLD_RAW / GS_WILD_SILVER_RAW.
 
 `legacy`: Crystal Legacy v1.3.1 from $DECOMPS/pokecrystallegacy (cRz-Shadows/Pokemon_Crystal_Legacy at tag V1.3.1, its pokecrystal.gbc
 the patched cart byte for byte), one build, written to GuideCrystalLegacyGen.kt under the prefix CL_. It forked pokecrystal before
@@ -43,10 +49,11 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 DECOMPS = os.environ.get("DECOMPS", os.path.expanduser("~/Projects/tests/my-rom-hacks/build"))
 LEGACY = sys.argv[1:] == ["legacy"]
-SRC = os.path.join(DECOMPS, "pokecrystallegacy" if LEGACY else "pokecrystal")
+GS = sys.argv[1:] == ["gold-silver"]
+SRC = os.path.join(DECOMPS, "pokecrystallegacy" if LEGACY else "pokegold" if GS else "pokecrystal")
 DATA_DIR = os.path.join(ROOT, "app", "src", "main", "kotlin", "com", "pokedaisy", "app", "companion", "data")
-OUT = os.path.join(DATA_DIR, "GuideCrystalLegacyGen.kt" if LEGACY else "GuideCrystalGen.kt")
-P = "CL_" if LEGACY else "CR_"     # the generated names' prefix
+OUT = os.path.join(DATA_DIR, "GuideCrystalLegacyGen.kt" if LEGACY else "GuideGoldSilverGen.kt" if GS else "GuideCrystalGen.kt")
+P = "CL_" if LEGACY else "GS_" if GS else "CR_"     # the generated names' prefix
 TRADE_FLAG_BASE = 0x20000   # the companion's flag id for wTradeFlags bit 0
 
 BUILDS = [("rev0", "pokecrystal"), ("rev1", "pokecrystal11"), ("au", "pokecrystal_au")]
@@ -55,6 +62,9 @@ SHA1S = {
     "pokecrystal11": "f2f52230b536214ef7c9924f483392993e226cfb",
     "pokecrystal_au": "a0fc810f1d4e124434f7be2c989ab5b5892ddf36",
 }
+if GS:
+    BUILDS = [("gold", "pokegold"), ("silver", "pokesilver")]
+    SHA1S = {"pokegold": "d8b8a3600a465308c9953dfa04f0081c05bdcb94", "pokesilver": "49b163f7e57702bc939d642a18f591de55d92dae"}
 if LEGACY:
     BUILDS = [("rev0", "pokecrystal")]
     SHA1S = {"pokecrystal": "74a6727e4406c35bc2d4f81347a5c5fdb8970663"}
@@ -839,10 +849,12 @@ def humanise(label, place):
 
 
 def app_landmarks():
-    """MapSecDataCrystal.kt: landmark id -> name, and wMapGroup * 256 + wMapNumber -> landmark id."""
-    txt = open(os.path.join(DATA_DIR, "MapSecDataCrystal.kt"), encoding="utf-8").read()   # Legacy's too: gen_gen2_tables.py checks it
+    """MapSecDataCrystal.kt (MapSecDataGoldSilver.kt for Gold / Silver): landmark id -> name, and
+    wMapGroup * 256 + wMapNumber -> landmark id."""
+    kt = "MapSecDataGoldSilver.kt" if GS else "MapSecDataCrystal.kt"   # Legacy uses Crystal's: gen_gen2_tables.py checks it
+    txt = open(os.path.join(DATA_DIR, kt), encoding="utf-8").read()
     names = {int(i): n for i, n in re.findall(r'^\s*(\d+) to MapSecInfo\("([^"]*)"', txt, re.M)}
-    part = txt.split("val mapLandmarksCrystal", 1)[1]
+    part = txt.split("val mapLandmarksGoldSilver" if GS else "val mapLandmarksCrystal", 1)[1]
     lm = {int(k): int(v) for k, v in re.findall(r"^\s*(\d+) to (\d+),?\s*$", part, re.M)}
     return names, lm
 
@@ -903,12 +915,15 @@ def main():
     global KEY_ITEMS
     roms = {label: Rom(label, stem) for label, stem in BUILDS}
     data = {label: read(r) for label, r in roms.items()}
-    base = data["rev0"]
+    base = data[BUILDS[0][0]]
     for label, x in data.items():
         for k in x:
             if k == "ram":
                 continue
-            assert x[k] == base[k], f"{label}: {k} differs from rev0"
+            # Gold and Silver differ in their wild Pokémon only (each version's own species): written per version below.
+            if GS and k in ("grass", "water", "swarm", "trees"):
+                continue
+            assert x[k] == base[k], f"{label}: {k} differs from {BUILDS[0][0]}"
     ram = {n: v[1] for n, v in base["ram"].items()}
     for label, x in data.items():
         assert {n: v[1] for n, v in x["ram"].items()} == ram, f"{label}: RAM symbols differ from rev0"
@@ -933,8 +948,9 @@ def main():
         assert lm in lm_names, f"{info['label']}: landmark {lm} isn't in MapSecDataCrystal"
         assert lm_by_map.get(g * 256 + n) == lm, f"{info['label']}: header landmark {lm} vs mapLandmarksCrystal {lm_by_map.get(g * 256 + n)}"
     gen2 = open(os.path.join(DATA_DIR, "Gen2Reader.kt"), encoding="utf-8").read()
-    m = re.search(r"val GEN2_CRYSTAL_LEGACY = GEN2_CRYSTAL.copy\((.*?)\n\)" if LEGACY else r"val GEN2_CRYSTAL = Gen2Config\((.*?)\n\)", gen2, re.S)
-    assert f"mapGroup = wramx(1, 0x{ram['wMapGroup']:04X})" in m.group(1), "wMapGroup isn't GEN2_CRYSTAL's mapGroup"
+    m = re.search(r"val GEN2_CRYSTAL_LEGACY = GEN2_CRYSTAL.copy\((.*?)\n\)" if LEGACY else r"val GEN2_GOLD = Gen2Config\((.*?)\n\)" if GS
+                  else r"val GEN2_CRYSTAL = Gen2Config\((.*?)\n\)", gen2, re.S)
+    assert f"mapGroup = wramx(1, 0x{ram['wMapGroup']:04X})" in m.group(1), "wMapGroup isn't the Gen2Config's mapGroup"
 
     # Falkner: Pidgey 7 (TACKLE, MUD_SLAP) and Pidgeotto 9 (TACKLE, MUD_SLAP, GUST).
     fk = base["bosses"]["FALKNER"]
@@ -945,7 +961,7 @@ def main():
             (9, SPECIES.v["PIDGEOTTO"], 0, (MOVES.v["TACKLE"], MOVES.v["MUD_SLAP"], MOVES.v["GUST"]))), fk
 
         # FillMoves, on a trainer whose party has none: a Youngster's Rattata.
-        r0 = roms["rev0"]
+        r0 = roms[BUILDS[0][0]]
         assert fill_moves(r0, SPECIES.v["RATTATA"], 4) == [MOVES.v["TACKLE"], MOVES.v["TAIL_WHIP"]]
 
     # ---- area things, by landmark
@@ -983,31 +999,40 @@ def main():
         area.append(f"{lm}|{kind}|{ident}|{flag}|{qty}|{wants}|{where}")
 
     # ---- wild Pokémon: one line per map and method
-    wl = []
-    for (g, n), (rates, slots) in sorted(base["grass"].items()):
-        wl.append(f"G|{g}|{n}|{','.join(map(str, rates))}|" + " ".join(f"{lv}:{sp}" for lv, sp in slots))
-    for (g, n), (rate, slots) in sorted(base["water"].items()):
-        wl.append(f"W|{g}|{n}|{rate}|" + " ".join(f"{lv}:{sp}" for lv, sp in slots))
-    fish_maps = 0
-    for (g, n), info in sorted(base["maps"].items()):
-        if info["fish"] and info["water"]:
-            wl.append(f"F|{g}|{n}|{info['fish'] - 1}")
-            fish_maps += 1
-    for (g, n), ts in sorted(base["treemaps"].items()):
-        if ts != C.v["TREEMON_SET_NONE"]:
-            wl.append(f"T|{g}|{n}|{ts}")
-    for (g, n), ts in sorted(base["rockmaps"].items()):
-        wl.append(f"R|{g}|{n}|{ts}")
+    def wild_lines(base):
+        wl = []
+        for (g, n), (rates, slots) in sorted(base["grass"].items()):
+            wl.append(f"G|{g}|{n}|{','.join(map(str, rates))}|" + " ".join(f"{lv}:{sp}" for lv, sp in slots))
+        for (g, n), (rate, slots) in sorted(base["water"].items()):
+            wl.append(f"W|{g}|{n}|{rate}|" + " ".join(f"{lv}:{sp}" for lv, sp in slots))
+        for (g, n), info in sorted(base["maps"].items()):
+            if info["fish"] and info["water"]:
+                wl.append(f"F|{g}|{n}|{info['fish'] - 1}")
+        for (g, n), ts in sorted(base["treemaps"].items()):
+            if ts != C.v["TREEMON_SET_NONE"]:
+                wl.append(f"T|{g}|{n}|{ts}")
+        for (g, n), ts in sorted(base["rockmaps"].items()):
+            wl.append(f"R|{g}|{n}|{ts}")
+        for i, (bite, rods) in enumerate(base["fish"]):
+            wl.append(f"FG|{i}|" + "|".join(" ".join(f"{c}:{sp}:{lv}" for c, sp, lv in rod) for rod in rods))
+        for i, (day_sp, day_lv, nite_sp, nite_lv) in enumerate(base["timefish"]):
+            wl.append(f"TG|{i}|{day_sp}:{day_lv}|{nite_sp}:{nite_lv}")
+        for i, (common, rare) in enumerate(base["trees"]):
+            wl.append(f"TS|{i}|" + " ".join(f"{p}:{sp}:{lv}" for p, sp, lv in common) + "|" +
+                      " ".join(f"{p}:{sp}:{lv}" for p, sp, lv in rare))
+        return wl
+
+    wl = wild_lines(base)
+    fish_maps = sum(1 for x in wl if x.startswith("F|"))
     fish_groups, time_groups = base["fish"], base["timefish"]
     bites = {b for b, rods in fish_groups}
-    for i, (bite, rods) in enumerate(fish_groups):
-        wl.append(f"FG|{i}|" + "|".join(" ".join(f"{c}:{sp}:{lv}" for c, sp, lv in rod) for rod in rods))
-    for i, (day_sp, day_lv, nite_sp, nite_lv) in enumerate(time_groups):
-        wl.append(f"TG|{i}|{day_sp}:{day_lv}|{nite_sp}:{nite_lv}")
-    for i, (common, rare) in enumerate(base["trees"]):
-        wl.append(f"TS|{i}|" + " ".join(f"{p}:{sp}:{lv}" for p, sp, lv in common) + "|" +
-                  " ".join(f"{p}:{sp}:{lv}" for p, sp, lv in rare))
-
+    # Gold / Silver: the lines both share, then each one's own (a map whose table differs is in both versions' lists).
+    by_version = {}
+    if GS:
+        lines = {label: wild_lines(x) for label, x in data.items()}
+        shared = [x for x in lines[BUILDS[0][0]] if all(x in v for v in lines.values())]
+        by_version = {label: [x for x in v if x not in shared] for label, v in lines.items()}
+        wl = shared
     # ---- bosses
     boss_lines = []
     for key, (c, t, name, mons) in base["bosses"].items():
@@ -1034,6 +1059,8 @@ def main():
     kt = ["package com.pokedaisy.app.companion.data\n",
           *(["// GENERATED by scripts/gen_crystal_guide.py legacy from Crystal Legacy v1.3.1's build (the patched cart byte for byte)",
              "// - do not hand-edit.\n"] if LEGACY else
+            ["// GENERATED by scripts/gen_crystal_guide.py gold-silver from pret/pokegold's two builds (Gold and Silver, USA / Europe;",
+             "// each is the retail ROM byte for byte, every table read from both and compared) - do not hand-edit.\n"] if GS else
             ["// GENERATED by scripts/gen_crystal_guide.py from pret/pokecrystal's three builds (rev 0, rev 1, Australia; each is the",
              "// retail ROM byte for byte, every table read from all three and compared) - do not hand-edit.\n"]),
           "// RAM, the same in every build: wEventFlags (NUM_EVENTS bits), wTimeOfDay (MORN 0, DAY 1, NITE 2),",
@@ -1063,10 +1090,13 @@ def main():
                     "// headbutt / rock set; FG|group|old|good|super (share of 256:species:level, species 0 = TG time group\n"
                     "// <level>); TG|n|daySpecies:dayLevel|niteSpecies:niteLevel (morning counts as day); TS|set|common|rare\n"
                     "// (percent:species:level; set 0 has none). F's group is FG's index (the header's FISHGROUP_* minus 1).\n"))
+    for label, rows_ in by_version.items():
+        kt.append(chunk(f"{P}WILD_{label.upper()}_RAW", rows_,
+                        f"// {label.title()}'s own wild lines (the same format), over {P}WILD_RAW: the maps where the versions differ.\n"))
     kt.append(chunk(f"{P}BOSSES_RAW", boss_lines,
                     "// Bosses: key|class|party|name|level species item moves;... (a party with no moves of its own gets the\n"
                     "// level-up moves the game gives it).\n"))
-    kt.append(chunk("GUIDE_AREAS_CRYSTAL_LEGACY_RAW" if LEGACY else "GUIDE_AREAS_CRYSTAL_RAW", area,
+    kt.append(chunk("GUIDE_AREAS_CRYSTAL_LEGACY_RAW" if LEGACY else "GUIDE_AREAS_GOLD_SILVER_RAW" if GS else "GUIDE_AREAS_CRYSTAL_RAW", area,
                     f"// HERE's areas: {len(area)} things in {len({a.split('|')[0] for a in area})} landmarks. Line format: "
                     "landmark|kind|id|flag|qty|wants|where (GuideAreas.kt);\n// a trade's flag is 0x20000 + its wTradeFlags bit. "
                     "Item ids are Crystal's own (a TM or HM is its item id).\n"))
@@ -1086,7 +1116,7 @@ def main():
     print("bite chance bytes:", sorted(bites), "| time groups:", len(time_groups), "| fish maps:", fish_maps)
     print("boss flags:", flags)
     print("swarm tables:", {k: sorted(v) for k, v in zip(("grass", "water"), base["swarm"])})
-    print("all three ROMs agree; scripts found in all three")
+    print(f"all {len(BUILDS)} builds agree; scripts found in every one")
 
 
 if __name__ == "__main__":

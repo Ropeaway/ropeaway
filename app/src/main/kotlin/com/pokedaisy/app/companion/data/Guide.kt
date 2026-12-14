@@ -219,10 +219,13 @@ enum class GuideId {
     // The DS games: HeartGold and SoulSilver share their text, not their wild Pokémon.
     PLATINUM, HEARTGOLD, SOULSILVER,
     // The Game Boy games: Yellow (all five languages), Red, Blue, retail Crystal, and the Legacy hacks.
-    YELLOW, RED, BLUE, CRYSTAL, YELLOW_LEGACY, CRYSTAL_LEGACY,
+    YELLOW, RED, BLUE, CRYSTAL, YELLOW_LEGACY, CRYSTAL_LEGACY, GOLD, SILVER,
     // Gen 5 (Gen5World, from the cart).
     BLACK, WHITE, BLACK2, WHITE2,
 }
+
+/** Gold or Silver's USA / Europe cart: the builds GuideGoldSilverGen.kt was checked against (not the German ones). */
+private val gen2GoldSilverEnglish get() = activeGen2 === GEN2_GOLD || activeGen2 === GEN2_SILVER
 
 /** [live]'s guide; else by [game] (a config whose tables didn't check out has no live tables). None for a hack the
  * desktop shows no GUIDE for ([guideOff]). */
@@ -237,6 +240,9 @@ fun guideId(game: GameKind?, live: GuideTables?): GuideId? = if (guideOff) null 
     GameKind.CRYSTAL -> GuideId.CRYSTAL
     GameKind.YELLOW_LEGACY -> GuideId.YELLOW_LEGACY
     GameKind.CRYSTAL_LEGACY -> GuideId.CRYSTAL_LEGACY
+    // Gold and Silver (USA / Europe): Crystal's engine over their own tables. The German carts keep no guide.
+    GameKind.GOLD -> GuideId.GOLD.takeIf { gen2GoldSilverEnglish }
+    GameKind.SILVER -> GuideId.SILVER.takeIf { gen2GoldSilverEnglish }
     // A DS game: its guide carries its own tables too (Gen4World).
     // Renegade Platinum runs as PLATINUM, but its wild Pokémon and trainers are its own: no guide.
     // Diamond / Pearl run as PLATINUM too, in a world of their own: no guide yet.
@@ -343,6 +349,8 @@ private fun wholeGuide(id: GuideId?): GameGuide? = when (id) {
     GuideId.CRYSTAL -> GUIDE_CRYSTAL
     GuideId.YELLOW_LEGACY -> GUIDE_YELLOW_LEGACY
     GuideId.CRYSTAL_LEGACY -> GUIDE_CRYSTAL_LEGACY
+    GuideId.GOLD -> GUIDE_GOLD
+    GuideId.SILVER -> GUIDE_SILVER
     null -> null
 }
 

@@ -49,6 +49,7 @@ const struct pd_guide* pd_guide_for(const struct pd_game* g) {
     case PD_GUIDE_GB_YELLOW_LEGACY: return &pd_guide_gb_yellow_legacy;
     case PD_GUIDE_GB_CRYSTAL_LEGACY: return &pd_guide_gb_crystal_legacy;
     case PD_GUIDE_GB_CRYSTAL: return &pd_guide_gb_crystal;
+    case PD_GUIDE_GB_GOLD: case PD_GUIDE_GB_SILVER: return &pd_guide_gb_gold_silver;
     case PD_GUIDE_GB_POLISHED: return &pd_guide_gb_polished;
     case PD_GUIDE_RECHARGED_YELLOW: return &pd_guide_recharged_yellow;
     case PD_GUIDE_RECHARGED_EMERALD: return &pd_guide_recharged_emerald;
@@ -186,6 +187,7 @@ const struct pd_area_thing* pd_areas_for(const struct pd_game* g, int* count) {
     case PD_GUIDE_GB_RED: *count = pd_areas_gb_red_count; return pd_areas_gb_red;
     case PD_GUIDE_GB_BLUE: *count = pd_areas_gb_blue_count; return pd_areas_gb_blue;
     case PD_GUIDE_GB_CRYSTAL: *count = pd_areas_gb_crystal_count; return pd_areas_gb_crystal;
+    case PD_GUIDE_GB_GOLD: case PD_GUIDE_GB_SILVER: *count = pd_areas_gb_gold_silver_count; return pd_areas_gb_gold_silver;
     default: *count = 0; return NULL;
     }
 }
@@ -520,16 +522,25 @@ static void gb_add(struct pd_wild_set* w, int method, int species, int level, do
 // Crystal (CrystalWorld.encounters): the time of day's grass slots, surfing (levels up to +4), the map's rods (a
 // time-of-day slot by the clock) and rock smash; headbutt trees aren't listed here.
 static bool crystal_wild_here(const struct pd_game* g, const struct pd_snapshot* s, struct pd_wild_set* out) {
-    // Crystal's tables, or Crystal Legacy's (the same engine, its own wild data)
-    bool legacy = g->guide == PD_GUIDE_GB_CRYSTAL_LEGACY;
-    const struct pd_gb2_fish* fishes = legacy ? pd_gb_fish_crystal_legacy : pd_gb_fish_crystal;
-    const struct pd_gb2_rocks* rocks = legacy ? pd_gb_rocks_crystal_legacy : pd_gb_rocks_crystal;
-    const uint8_t (*timeFish)[4] = legacy ? pd_gb_time_fish_crystal_legacy : pd_gb_time_fish_crystal;
-    int timeFishCount = legacy ? pd_gb_time_fish_crystal_legacy_count : pd_gb_time_fish_crystal_count;
+    // Crystal's tables, Crystal Legacy's, Gold's or Silver's (the same engine, each its own wild data)
+    const struct pd_gb2_wild* t = pd_gb_wild_crystal;
+    const struct pd_gb2_fish* fishes = pd_gb_fish_crystal;
+    const struct pd_gb2_rocks* rocks = pd_gb_rocks_crystal;
+    const uint8_t (*timeFish)[4] = pd_gb_time_fish_crystal;
+    int timeFishCount = pd_gb_time_fish_crystal_count;
+    if (g->guide == PD_GUIDE_GB_CRYSTAL_LEGACY) {
+        t = pd_gb_wild_crystal_legacy, fishes = pd_gb_fish_crystal_legacy, rocks = pd_gb_rocks_crystal_legacy;
+        timeFish = pd_gb_time_fish_crystal_legacy, timeFishCount = pd_gb_time_fish_crystal_legacy_count;
+    } else if (g->guide == PD_GUIDE_GB_GOLD) {
+        t = pd_gb_wild_gold, fishes = pd_gb_fish_gold, rocks = pd_gb_rocks_gold;
+        timeFish = pd_gb_time_fish_gold, timeFishCount = pd_gb_time_fish_gold_count;
+    } else if (g->guide == PD_GUIDE_GB_SILVER) {
+        t = pd_gb_wild_silver, fishes = pd_gb_fish_silver, rocks = pd_gb_rocks_silver;
+        timeFish = pd_gb_time_fish_silver, timeFishCount = pd_gb_time_fish_silver_count;
+    }
     static const uint8_t GRASS[7] = { 30, 30, 20, 10, 5, 4, 1 }, WATER[3] = { 60, 30, 10 };
     if (!s->posOk) return false;
     int key = s->mapGroup << 8 | s->mapNum, tod = s->hour >= 0 && s->hour <= 2 ? s->hour : 1;
-    const struct pd_gb2_wild* t = legacy ? pd_gb_wild_crystal_legacy : pd_gb_wild_crystal;
     for (; t->key >= 0 && t->key != key; t++) {}
     if (t->key < 0) return true;
     double sums[PD_WILD_METHODS * PD_WILD_MAX] = { 0 };
@@ -571,7 +582,9 @@ static bool crystal_wild_here(const struct pd_game* g, const struct pd_snapshot*
 }
 
 static bool gb_wild_here(const struct pd_game* g, const struct pd_snapshot* s, struct pd_wild_set* out) {
-    if (g->guide == PD_GUIDE_GB_CRYSTAL || g->guide == PD_GUIDE_GB_CRYSTAL_LEGACY) return crystal_wild_here(g, s, out);
+    if (g->guide == PD_GUIDE_GB_CRYSTAL || g->guide == PD_GUIDE_GB_CRYSTAL_LEGACY || g->guide == PD_GUIDE_GB_GOLD ||
+        g->guide == PD_GUIDE_GB_SILVER)
+        return crystal_wild_here(g, s, out);
     static const uint8_t SLOT_ODDS[10] = { 51, 51, 39, 25, 25, 25, 13, 13, 11, 3 };
     const struct pd_gb_wild* t = NULL;
     const struct pd_gb_fish *old = NULL, *good = NULL;

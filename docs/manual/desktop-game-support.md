@@ -65,7 +65,7 @@ By tab:
 | Yellow (GB) | USA/Europe; SHA-1 cc7d0326 | works | works | partly | works | works | works | None |
 | Yellow (GB) | German, French, Italian, Spanish; SHA-1 42f3714e, 0aceec0e, 05bb8e99, 1dc24203 | works | works | partly | works | works | works | None |
 | Yellow Legacy (GB) | 1.0.10; SHA-1 2ac87de4 | works | works | partly | works | works | works | None |
-| Gold / Silver (GBC) | USA/Europe; SHA-1 d8b8a360, 49b163f7; German (Goldene / Silberne Edition): 9254195d, 8ecc58d6 | works | works | partly | works | works | no | None (no guide on Android either) |
+| Gold / Silver (GBC) | USA/Europe; SHA-1 d8b8a360, 49b163f7; German (Goldene / Silberne Edition): 9254195d, 8ecc58d6 | works | works | partly | works | works | works (USA/Europe; not the German copies) | None. The guide is on Android too |
 | Crystal (GBC) | USA, USA/Europe rev 1, Australia; SHA-1 f4cd194b, f2f52230, a0fc810f; German (Kristall): accb5842 | works | works | partly | works | works | works | None |
 | Crystal Legacy (GBC) | 1.3.1; SHA-1 74a6727e | works | works | partly | works | works | works | None |
 | Crystal Clear (GBC) | 2.5.11 and 2.6.0, each with a Color Filter build (4 builds) | works | works | partly | works | works | no | None (no guide on Android either) |
