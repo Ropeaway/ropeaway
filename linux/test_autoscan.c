@@ -386,25 +386,12 @@ static void real_rom(const char *path, const char *file) {
       snprintf(firstPair, sizeof firstPair, "%s %d %d / %s %d %d", y, pd_move_power(&mine, id), pd_move_type(&mine, id), h,
                pd_move_power(&hand, id), pd_move_type(&hand, id));
   }
-  /* Where a config's own list is behind its cart, checked by hand: Liquid Crystal's key items (the cart names
-   * them GS BALL, RAINBOW WING and the like; its list still has the base game's). The cart's name is the one the
-   * game shows, so these count as the config's to fix, never as the scan's. */
-  static const struct { const char *sha1; int ids[9]; } STALE[] = {
-      {"cc3032ac4fa45bb475c29ad5d2d6dbbaeee71ebd", {269, 270, 274, 276, 277, 278, 285, 356}},
-  };
   /* Items: against a config's own list. One without falls back to retail's names, which aren't the hack's (its
    * gItems, checked above, is then the proof); the scan names only entries holding their own id. */
-  int ic = t && t->items ? t->itemsCount : 0, staleItems = 0;
+  int ic = t && t->items ? t->itemsCount : 0;
   for (int id = 1; id < a.itemCount && id < ic; id++) {
     const char *h = pd_item_name(&hand, id), *m = pd_item_name(&mine, id);
     if (!h || placeholder(h) || !m || !*m) continue;
-    bool stale = false;
-    for (size_t i = 0; i < sizeof STALE / sizeof *STALE; i++)
-      for (int j = 0; !strcmp(STALE[i].sha1, hand.sha1) && j < 9 && STALE[i].ids[j]; j++) stale |= STALE[i].ids[j] == id;
-    if (stale) {
-      staleItems++;
-      continue;
-    }
     names++;
     if (same_name(m, h)) same++;
     else if (getenv("PD_AUTOSCAN_VERBOSE")) fprintf(stderr, "  item %d: %s / %s\n", id, m, h);
@@ -415,7 +402,6 @@ static void real_rom(const char *path, const char *file) {
   check(file, "the names", names > 0 && same + spelled == names && same * 5 >= names * 4, detail);
   char spelledNote[48] = "";
   if (spelled) snprintf(spelledNote, sizeof spelledNote, ", %d moves spelled as the cart does", spelled);
-  if (staleItems) snprintf(spelledNote, sizeof spelledNote, ", %d items its config has stale", staleItems);
   printf("autoscan: %-48.48s %d of %d fields match (%s, %d names%s)\n", file, matched - before, reported - beforeReported,
          a.engine == PD_AUTO_EMERALD ? "Emerald" : "FireRed", names, spelledNote);
   free(data);

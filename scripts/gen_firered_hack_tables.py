@@ -45,7 +45,9 @@ its CUBONE is GROUND / AETHER, shown as Fairy before). Mixed case.
 
 Pokémon Liquid Crystal (16 MB) keeps every rev 0 table in place but sMapNames (its Johto / Kanto sections, 0x082C8980) and
 rewrites them in mixed case (`ownCase`): a few species slots past 251 (TURTWIG 252 ...), Johto's key items and apricorns,
-its own region map (`ownRegionMap`).
+its own region map (`ownRegionMap`). Its ItemId_GetName alone reads a second copy of gItems (0x089990AC) where more key
+items have Johto's names (GS BALL 277, RAINBOW WING 285, SEA PASS 356 ...); the rest of the game reads rev 0's. Item
+names are read through ItemId_GetName's own pool (`ITEM_NAMES_POOL`), so the names are the ones the game shows.
 
 Pokémon Let's Go Pikachu / Eevee (Kevin Pokefan, English translation; 32 MB, no version in the game) sits on Rocket Edition's
 moves (to 510, FAIRY 23, ability names 0x08950000) and grew the species to 987 ids: gSpeciesNames 0x08A000E8, gBaseStats
@@ -67,6 +69,9 @@ OUT_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "app", 
 FIRERED_REV0_SHA1 = "41cb23d8dccc8ebd7c649cd8fbb58eeace6e2fdc"
 B = 0x08000000
 SPECIES_COUNT, ITEMS_COUNT, FIRST_MAPSEC, SECTIONS, TYPE_COUNT = 412, 375, 0x58, 109, 24
+# ItemId_GetName's literal pool in rev 0 (gItems): the table the game takes an item's name from. A hack can point it at a
+# table of its own while the other ItemId_Get* keep gItems (Liquid Crystal).
+ITEM_NAMES_POOL = 0x0009A8D8
 # Retail rev 0's addresses: the hack's table is the word at the literal pools that hold these in rev 0.
 REV0 = {
     "species_names": 0x08245EE0, "base_stats": 0x08254784, "move_names": 0x08247094,
@@ -172,6 +177,7 @@ def find_pools(fr):
     for k, v in REV0.items():
         out[k] = [i for i in range(0, 0x1E0000, 4) if struct.unpack_from("<I", fr, i)[0] == v]
         assert out[k], k
+    assert ITEM_NAMES_POOL in out["items"]
     return out
 
 
@@ -184,6 +190,9 @@ def tables(d, pools):
         cands = [w for w in (struct.unpack_from("<I", d, p)[0] for p in ps) if B <= w < B + len(d)]
         t[k] = max(set(cands), key=cands.count)
         assert t[k] in words
+    # The item names: where ItemId_GetName looks (gItems unless the hack repointed it).
+    w = struct.unpack_from("<I", d, ITEM_NAMES_POOL)[0]
+    t["item_names"] = w if B <= w < B + len(d) - 44 * ITEMS_COUNT else t["items"]
     return t
 
 
@@ -202,9 +211,9 @@ def read_all(d, t, moves_count, species_count=SPECIES_COUNT):
         mv[i] = (n, u8(d, a + 2), u8(d, a + 1)) if n else None
     it = {}
     for slot in range(1, ITEMS_COUNT):
-        a = t["items"] + 44 * slot
-        n = text(d, a, 14)
-        it[slot] = n if n and u16(d, a + 14) == slot else None
+        # An item where gItems' entry holds its own id; its name from ItemId_GetName's table.
+        n = text(d, t["item_names"] + 44 * slot, 14)
+        it[slot] = n if n and u16(d, t["items"] + 44 * slot + 14) == slot else None
     ms = {}
     for i in range(SECTIONS):
         p = u32(d, t["map_names"] + 4 * i)
@@ -319,6 +328,7 @@ def block(key, g, base, h, suffix, what):
         assert chart[409] != 100 or chart[904] != 100
     elif key == "liquid_crystal":
         assert sp[1] == "Bulbasaur" and sp[252] == "Turtwig" and it[51] == "SLOPOKETAIL" and ms[99] == "OLIVINE CITY"
+        assert it[277] == "GS BALL" and it[285] == "RAINBOW WING" and it[356] == "SEA PASS"
         assert mv[354] == ("Psycho Boost", 14, 140) and chart is None and not new_types
     elif key == "crystal_advance_redux_6_12_26":
         assert sp[1] == "Bulbasaur" and sp[637] == "Great Tusk" and new_types == {23: "Fairy"} and it[1] == "Master Ball"
