@@ -443,13 +443,43 @@ int main(int argc,char** argv){
     ds_set_diamond(1);
     auto d=ds_read_companion(dp.data(),dp.size());
     assert(std::strcmp(ds_place(d.map,DsGame::Platinum),"Jubilife City")==0);
-    assert(ds_guide_rows(d,GuidePage::Here,false).empty());
+    {
+      // Their own GUIDE (gen_guide.py's di / pe / dp tables, from GuideGen4DiamondGen.kt): ROUTE 201's grass by day,
+      // ETERNA FOREST's in each game, NEXT BOSS in their gym order with the League done once the game is cleared.
+      const auto route=ds_guide_here(DsGame::Platinum,342,12,6);
+      assert(route.count==2 && (route.entries[0].species==396 || route.entries[0].species==399));
+      assert(route.entries[0].low==2 && route.entries[0].high==3 && route.entries[0].chance==50);
+      const auto has=[](DsGuideHere h,int species){
+        for(int i=0;i<h.count;++i)if(h.entries[i].species==species)return true;
+        return false;
+      };
+      assert(has(ds_guide_here(DsGame::Platinum,203,12,6),266) && !has(ds_guide_here(DsGame::Platinum,203,12,6),268));
+      ds_set_diamond(2);
+      assert(has(ds_guide_here(DsGame::Platinum,203,12,6),268) && !has(ds_guide_here(DsGame::Platinum,203,12,6),266));
+      ds_set_diamond(1);
+      assert(!d.eventFlags.empty() && ds_guide_page_count(DsGame::Platinum)==int(GuidePage::Count));
+      auto bosses=ds_guide_rows(d,GuidePage::NextBoss,false);
+      assert(!bosses.empty() && bosses[0].title=="NEXT: LEADER ROARK");
+      auto beaten=d;beaten.badges=1;
+      assert(ds_guide_rows(beaten,GuidePage::NextBoss,false)[0].title=="NEXT: LEADER GARDENIA");
+      beaten.badges=0xFF;
+      assert(ds_guide_rows(beaten,GuidePage::NextBoss,false)[0].title=="NEXT: ELITE FOUR AARON");
+      beaten.gameCleared=true;
+      assert(ds_guide_rows(beaten,GuidePage::NextBoss,false).empty());
+      const auto where=ds_guide_rows(d,GuidePage::WhereIs,false);
+      assert(std::any_of(where.begin(),where.end(),[](const GuideRow& r){return r.title=="HM04 STRENGTH";}));
+      d.map=385;  // ROUTE 217: its HM08 ball among HERE's items
+      const auto here=ds_guide_rows(d,GuidePage::Here,false);
+      assert(std::any_of(here.begin(),here.end(),[](const GuideRow& r){return r.title.rfind("HM08",0)==0;}));
+      d.map=int(jubilife);
+    }
     ds_set_diamond(0);
     assert(d.valid && d.party.size()==1 && d.party[0].species==387 && d.party[0].level==6);
     assert(d.trainer==s.trainer && d.money==s.money && d.bag.size()==s.bag.size());
     assert(d.dexValid && s.dexValid && d.seenCount==s.seenCount && d.caughtCount==s.caughtCount && d.seenCount>0 && d.nationalDex);
     assert(d.mapX>=0 && std::strcmp(ds_map_name(ds_map_section(d.mapX,d.mapY)),"Jubilife City")==0);
-    std::puts("PASS Diamond / Pearl: party, trainer, bag and Pokedex at their own offsets; the place from their own map headers");
+    std::puts("PASS Diamond / Pearl: party, trainer, bag and Pokedex at their own offsets; the place from their own map headers;"
+              " their own GUIDE");
   }
   // Truncated/corrupt input must not become a valid companion snapshot.
   assert(!ds_read_companion(ram.data(),16).valid);

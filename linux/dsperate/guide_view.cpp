@@ -192,7 +192,7 @@ DsWildRates ds_wild_rates(DsGame game,int month,bool soulSilver){
   using namespace ds_guide_data;
   const int season=(std::clamp(month,1,12)-1)%4;
   switch(game){
-    case DsGame::Platinum:return rates(ptRates0);
+    case DsGame::Platinum:return ds_diamond()==2?rates(peRates0):ds_diamond()?rates(diRates0):rates(ptRates0);
     case DsGame::Johto:return soulSilver?rates(ssRates0):rates(hgRates0);
     case DsGame::Black:{
       constexpr DsWildRates seasons[]={rates(blackRates0),rates(blackRates1),rates(blackRates2),rates(blackRates3)};
@@ -266,7 +266,9 @@ std::vector<DsGuideSpot> ds_guide_spots(DsGame game,int species,bool soulSilver)
     return result;
   }
   switch(game){
-    case DsGame::Platinum:return spots(ptLocations,ptEncounters,game,species);
+    case DsGame::Platinum:
+      if(ds_diamond())return ds_diamond()==2?spots(peLocations,peEncounters,game,species):spots(diLocations,diEncounters,game,species);
+      return spots(ptLocations,ptEncounters,game,species);
     case DsGame::Johto:return soulSilver?spots(ssLocations,ssEncounters,game,species):spots(hgLocations,hgEncounters,game,species);
     case DsGame::Black:return spots(blackLocations,blackEncounters,game,species);
     case DsGame::White:return spots(whiteLocations,whiteEncounters,game,species);
@@ -287,7 +289,9 @@ DsGuideHere ds_guide_here(DsGame game,int map,int hour,int month,bool soulSilver
     return set?DsGuideHere{set->data(),int(set->size())}:DsGuideHere{};
   }
   switch(game){
-    case DsGame::Platinum:return here(ptLocations,ptEncounters,key);
+    case DsGame::Platinum:
+      if(ds_diamond())return ds_diamond()==2?here(peLocations,peEncounters,key):here(diLocations,diEncounters,key);
+      return here(ptLocations,ptEncounters,key);
     case DsGame::Johto:return soulSilver?here(ssLocations,ssEncounters,key):here(hgLocations,hgEncounters,key);
     case DsGame::Black:return here(blackLocations,blackEncounters,key);
     case DsGame::White:return here(whiteLocations,whiteEncounters,key);
@@ -450,7 +454,7 @@ void authored_rows(std::vector<GuideRow>& rows,const DsCompanion& s,GuidePage pa
   using namespace ds_guide_data;
   if(page==GuidePage::WhereIs){
     switch(s.game){
-      case DsGame::Platinum:append_tips(rows,s,ptWhere,area);break;
+      case DsGame::Platinum:ds_diamond()?append_tips(rows,s,dpWhere,area):append_tips(rows,s,ptWhere,area);break;
       case DsGame::Johto:ss?append_tips(rows,s,ssWhere,area):append_tips(rows,s,hgWhere,area);break;
       case DsGame::Black:case DsGame::White:append_tips(rows,s,blackWhere,area);break;
       case DsGame::Black2:case DsGame::White2:append_tips(rows,s,black2Where,area);break;
@@ -458,14 +462,14 @@ void authored_rows(std::vector<GuideRow>& rows,const DsCompanion& s,GuidePage pa
     }
   }else if(page==GuidePage::Tips){
     switch(s.game){
-      case DsGame::Platinum:append_tips(rows,s,ptTips,area);break;
+      case DsGame::Platinum:ds_diamond()?append_tips(rows,s,dpTips,area):append_tips(rows,s,ptTips,area);break;
       case DsGame::Johto:ss?append_tips(rows,s,ssTips,area):append_tips(rows,s,hgTips,area);break;
       case DsGame::Black:case DsGame::White:append_tips(rows,s,blackTips,area);break;
       case DsGame::Black2:case DsGame::White2:append_tips(rows,s,black2Tips,area);break;
       default:break;
     }
   }else if(page==GuidePage::Stuck){
-    if(s.game==DsGame::Platinum)append_tips(rows,s,ptStuck,area);
+    if(s.game==DsGame::Platinum)ds_diamond()?append_tips(rows,s,dpStuck,area):append_tips(rows,s,ptStuck,area);
     if(s.game==DsGame::Johto)ss?append_tips(rows,s,ssStuck,area):append_tips(rows,s,hgStuck,area);
   }
 }
@@ -473,6 +477,7 @@ void authored_rows(std::vector<GuideRow>& rows,const DsCompanion& s,GuidePage pa
 bool boss_flag(const DsCompanion& s,int flag){
   if(flag>=GEN4_BADGE_FLAG && flag<GEN4_BADGE_FLAG+16)
     return s.badges&(1u<<(flag-GEN4_BADGE_FLAG));
+  if(flag==GEN4_GAME_CLEARED_FLAG)return s.gameCleared;
   if(flag==GEN5_NATIONAL_DEX_FLAG){
     // Black/White's regional Dex has only species 494 and up.
     const size_t end=std::min(s.dexSeen.size(),size_t(494));
@@ -613,11 +618,12 @@ std::vector<GuideRow> ds_guide_rows(const DsCompanion& s,GuidePage page,bool sou
   if(!origin_wild(s.game) && ((s.game==DsGame::Johto && ds_sacred()) ||
                               (ds_unova(s.game) && (ds_redux() || ds_boundless() || ds_unova_hack()))))
     return {};
-  if(s.game==DsGame::Platinum && ds_diamond())return {};  // Diamond / Pearl: their wild sets and trainers aren't mapped
   if(page==GuidePage::NextBoss){
     if(s.eventFlags.empty())return {};
     switch(s.game){
-      case DsGame::Platinum:return boss_rows(s,ptBossTeams,ptBossMons,origin_wild(s.game));
+      case DsGame::Platinum:
+        if(ds_diamond())return boss_rows(s,dpBossTeams,dpBossMons);  // Diamond / Pearl: their own order and teams
+        return boss_rows(s,ptBossTeams,ptBossMons,origin_wild(s.game));
       case DsGame::Johto:{
         // Origin HeartGold and HeartFelt Gold: retail's ids with the hacks' own teams, from their carts.
         const auto* cart=origin_wild(s.game);
@@ -669,7 +675,7 @@ std::vector<GuideRow> ds_guide_rows(const DsCompanion& s,GuidePage page,bool sou
   const size_t itemsBegin=rows.size();
   if(origin && !origin_wild(s.game)->fieldItems.empty())append_cart_items(rows,s,*origin_wild(s.game));
   else if(!origin)switch(s.game){
-    case DsGame::Platinum:append_items(rows,s,ptPlaces,ptItems);break;
+    case DsGame::Platinum:ds_diamond()?append_items(rows,s,dpPlaces,dpItems):append_items(rows,s,ptPlaces,ptItems);break;
     case DsGame::Johto:append_items(rows,s,hgPlaces,hgItems);break;
     case DsGame::Black:append_items(rows,s,blackPlaces,blackItems);break;
     case DsGame::White:append_items(rows,s,blackPlaces,whiteItems);break;
