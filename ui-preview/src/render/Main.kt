@@ -2677,6 +2677,10 @@ fun main(args: Array<String>) {
         Shot("library-patch-not-found-unknown", tw, th, td, activity { LibraryActivity().apply { patcher.step = fakePatch("unknown") } }),
         Shot("library-patch-looking", tw, th, td, activity { LibraryActivity().apply { patcher.step = fakePatch("looking") } }),
         Shot("library-patch-failed", tw, th, td, activity { LibraryActivity().apply { patcher.step = fakePatch("failed") } }),
+        Shot("library-patch-ips-pick", tw, th, td, activity { LibraryActivity().apply { patcher.step = fakePatch("ips-pick") } }),
+        Shot("library-patch-ips-ready", tw, th, td, activity { LibraryActivity().apply { patcher.step = fakePatch("ips-ready") } }),
+        Shot("library-patch-ips-ready-unchecked", tw, th, td, activity { LibraryActivity().apply { patcher.step = fakePatch("ips-ready-unchecked") } }),
+        Shot("library-patch-ips-no-fit", tw, th, td, activity { LibraryActivity().apply { patcher.step = fakePatch("ips-nofit") } }),
         // REPLACE COVER: a known game's icons, a search's game list, and no API key.
         Shot("library-cover-picker", tw, th, td, activity {
             LibraryActivity().apply { coverPickerFor = File("firered-hack.gba"); coverSourceOverride = FakeCoverSource(known = true) }
@@ -3248,11 +3252,26 @@ fun PreviewGame(content: @Composable () -> Unit) {
 
 /** PATCH A ROM's window in each state, over a made-up hack (no real patch or ROM). */
 private fun fakePatch(state: String): com.pokedaisy.app.RomPatchFlow.Step {
-    val info = com.pokedaisy.app.RomPatchFlow.PatchInfo("Daisy Quest (v1.2).bps", 16L shl 20, 0x84EE4776L, 32L shl 20, "")
-    val unknown = com.pokedaisy.app.RomPatchFlow.PatchInfo("Daisy Quest (v1.2).bps", 16L shl 20, 0x12345678L, 32L shl 20, "")
+    val bps = com.pokedaisy.app.RomPatch.Format.BPS
+    val info = com.pokedaisy.app.RomPatchFlow.PatchInfo("Daisy Quest (v1.2).bps", bps, 16L shl 20, 0x84EE4776L, "")
+    val unknown = com.pokedaisy.app.RomPatchFlow.PatchInfo("Daisy Quest (v1.2).bps", bps, 16L shl 20, 0x12345678L, "")
+    val ips = com.pokedaisy.app.RomPatchFlow.PatchInfo("Daisy Quest (v1.2).ips", com.pokedaisy.app.RomPatch.Format.IPS, null, null, "")
     val plan = com.pokedaisy.app.RomPatchFlow.Plan(
         File("/storage/emulated/0/ROMs/gba/Pokemon - FireRed Version (USA, Europe) (Rev 1).gba"), "Pokémon FireRed",
-        File("/storage/emulated/0/ROMs/gba"), "Daisy Quest (v1.2).gba",
+        File("/storage/emulated/0/ROMs/gba"), "Daisy Quest (v1.2).gba", 32L shl 20,
+    )
+    val ipsPlan = com.pokedaisy.app.RomPatchFlow.Plan(
+        File("/storage/emulated/0/ROMs/gba/Pokemon - FireRed Version (USA, Europe) (Rev 1).gba"), "Pokémon FireRed",
+        File("/storage/emulated/0/ROMs/gba"), "Daisy Quest (v1.2).gba", 16L shl 20, "Pokemon FireRed (USA, Europe) (Rev 1)",
+    )
+    val ipsUnknownPlan = com.pokedaisy.app.RomPatchFlow.Plan(
+        File("/storage/emulated/0/ROMs/gba/My Hack Base.gba"), "My Hack Base",
+        File("/storage/emulated/0/ROMs/gba"), "Daisy Quest (v1.2).gba", 16L shl 20,
+    )
+    val choices = listOf(
+        com.pokedaisy.app.RomPatchFlow.Choice(ipsPlan.base, "Pokémon FireRed", "Pokemon FireRed (USA, Europe) (Rev 1)"),
+        com.pokedaisy.app.RomPatchFlow.Choice(File("/storage/emulated/0/ROMs/gba/Pokemon - Emerald.gba"), "Pokémon Emerald", null),
+        com.pokedaisy.app.RomPatchFlow.Choice(ipsUnknownPlan.base, "My Hack Base", null),
     )
     val out = File(plan.dir, plan.name)
     return when (state) {
@@ -3263,6 +3282,10 @@ private fun fakePatch(state: String): com.pokedaisy.app.RomPatchFlow.Step {
         "notfound" -> com.pokedaisy.app.RomPatchFlow.Step.NotFound(info)
         "unknown" -> com.pokedaisy.app.RomPatchFlow.Step.NotFound(unknown)
         "looking" -> com.pokedaisy.app.RomPatchFlow.Step.Looking(info, 0.35f)
+        "ips-pick" -> com.pokedaisy.app.RomPatchFlow.Step.PickBase(ips, choices)
+        "ips-ready" -> com.pokedaisy.app.RomPatchFlow.Step.Ready(ips, ipsPlan)
+        "ips-ready-unchecked" -> com.pokedaisy.app.RomPatchFlow.Step.Ready(ips, ipsUnknownPlan)
+        "ips-nofit" -> com.pokedaisy.app.RomPatchFlow.Step.NoFit(ips)
         else -> com.pokedaisy.app.RomPatchFlow.Step.Failed(com.pokedaisy.app.RomPatchFlow.messageFor(com.pokedaisy.app.BpsPatch.Reason.DAMAGED))
     }
 }

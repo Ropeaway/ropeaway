@@ -33,6 +33,8 @@ data class GuideEntry(
     val areas: List<String> = emptyList(),
     /** Whether it holds on a randomized game ([gameRandomized]). */
     val randomized: Randomized = Randomized.ANY,
+    /** [detail] in LEVEL CAP's orange (TEAM CHECK's NO ANSWER). */
+    val warn: Boolean = false,
 ) {
     /** Taps until the answer shows: one straight to it, two via the hint; 0 = nothing hidden. */
     val steps: Int get() = when {
@@ -58,6 +60,8 @@ data class GuideSection(
     val entries: List<GuideEntry>,
     val note: String? = null,
     val randomized: Randomized = Randomized.ANY,
+    /** A tag after the heading (NewFeatures' NEW while the section is new). */
+    val badge: String? = null,
 )
 
 data class GuidePage(val title: String, val sections: List<GuideSection>) {
@@ -220,8 +224,9 @@ enum class GuideId {
     BLACK, WHITE, BLACK2, WHITE2,
 }
 
-/** [live]'s guide; else by [game] (a config whose tables didn't check out has no live tables). */
-fun guideId(game: GameKind?, live: GuideTables?): GuideId? = live?.guide ?: when (game) {
+/** [live]'s guide; else by [game] (a config whose tables didn't check out has no live tables). None for a hack the
+ * desktop shows no GUIDE for ([guideOff]). */
+fun guideId(game: GameKind?, live: GuideTables?): GuideId? = if (guideOff) null else live?.guide ?: when (game) {
     GameKind.FIRERED -> GuideId.FIRERED
     GameKind.EMERALD -> GuideId.EMERALD
     // A Game Boy game: no GBA tables; its guide carries its own (GameGuide.world).
@@ -234,14 +239,17 @@ fun guideId(game: GameKind?, live: GuideTables?): GuideId? = live?.guide ?: when
     GameKind.CRYSTAL_LEGACY -> GuideId.CRYSTAL_LEGACY
     // A DS game: its guide carries its own tables too (Gen4World).
     // Renegade Platinum runs as PLATINUM, but its wild Pokémon and trainers are its own: no guide.
-    GameKind.PLATINUM -> if (renegadePlatinum) null else GuideId.PLATINUM
+    // Diamond / Pearl run as PLATINUM too, in a world of their own: no guide yet.
+    GameKind.PLATINUM -> if (renegadePlatinum || diamondPearl) null else GuideId.PLATINUM
     // Origin HeartGold runs as HEARTGOLD, but its world isn't HeartGold's (its own wild Pokémon, trainers, story): no guide.
-    GameKind.HEARTGOLD -> if (originHeartGold) null else GuideId.HEARTGOLD
-    GameKind.SOULSILVER -> GuideId.SOULSILVER
-    GameKind.BLACK -> GuideId.BLACK
-    GameKind.WHITE -> GuideId.WHITE
-    GameKind.BLACK2 -> GuideId.BLACK2
-    GameKind.WHITE2 -> GuideId.WHITE2
+    // Sacred Gold / Storm Silver too: Drayano's wild Pokémon and trainers.
+    GameKind.HEARTGOLD -> if (originHeartGold || sacredGold || heartfeltGold) null else GuideId.HEARTGOLD
+    GameKind.SOULSILVER -> if (sacredGold) null else GuideId.SOULSILVER
+    // The Black / White hacks (Gen5Hack) run as the retail game, but their wild Pokémon and trainers are their own: no guide.
+    GameKind.BLACK -> if (gen5Hack) null else GuideId.BLACK
+    GameKind.WHITE -> if (gen5Hack) null else GuideId.WHITE
+    GameKind.BLACK2 -> if (gen5Hack) null else GuideId.BLACK2
+    GameKind.WHITE2 -> if (gen5Hack) null else GuideId.WHITE2
     else -> null
 }
 

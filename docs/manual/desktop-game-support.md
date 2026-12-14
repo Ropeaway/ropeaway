@@ -93,10 +93,10 @@ By tab:
 | Blaze Black 2 / Volt White 2 Redux (DS) | 1.4.1 and its Classic and EVless builds (IREO / IRDO rev 0) | works | works | partly | works | works | works | None. Names, types, moves and the type chart (with Fairy) come from the cart, and so does the guide: `HERE` by season (with its items), `NEXT BOSS`, `EVOLUTIONS` and `WHERE IS` (no guide on Android) |
 | Moon Black 2 (DS) | the build in circulation (IREO rev 0) | works | works | partly | works | works | works | None. Names, types, moves and evolutions come from the cart, and so does the guide: `HERE` by season (with its items), `NEXT BOSS`, `EVOLUTIONS` and `WHERE IS` |
 | Boundless Black 2 (DS) | 1.0 and 1.0.8 (IMWE rev 0) | works | works | no | no | no | no | `PARTY` and `BAG` only, with its own names, types and places from the cart |
-| Diamond / Pearl (DS) | USA rev 5 (ADAE, APAE) | works | works | no | no | no | no | `PARTY`, `BAG`, the trainer and the place only, as on PokeDaisy's Android app |
+| Diamond / Pearl (DS) | USA rev 5 (ADAE, APAE) | works | works | no | no | works | no | `PARTY`, `BAG`, `DEX`, the trainer and the place, as on Android |
 | Mystery Dungeon: Explorers of Sky (DS) | USA (C2SE rev 0) | works | works | no | no | works | no | Its own tabs: `TEAM`, `DUNGEON`, `ITEMS` and `JOBS` (see [Mystery Dungeon games](mystery-dungeon.md)); no faces yet |
 | Mystery Dungeon: Explorers of Time / Darkness (DS) | USA and Europe (YFTE, YFYE, YFTP, YFYP rev 0) | works | works | no | no | works | no | `TEAM`, `DUNGEON` and `ITEMS`; `JOBS` stays empty, and no faces yet |
-| HeartFelt Gold (DS) | hg-engine release (IPKE rev 0, its ARM9 0x111EF8 bytes) | works | works | works | works | works | partly | Its guide has `HERE`, `NEXT BOSS` and `EVOLUTIONS`, read from its cart (not read on Android); the hack is still being made, so a newer build may read wrongly |
+| HeartFelt Gold (DS) | hg-engine release (IPKE rev 0, its ARM9 0x111EF8 bytes) | works | works | works | works | works | partly | Its guide has `HERE`, `NEXT BOSS` and `EVOLUTIONS`, read from its cart (Android reads its party, bag and tables, without `DEX` or `GUIDE`); the hack is still being made, so a newer build may read wrongly |
 | Origin HeartGold (DS) | 4.0.3 English 1.0.0 (IPKJ rev 0) | works | works | partly | works | works | works | None. Its guide has `HERE` (with its items), `NEXT BOSS`, `EVOLUTIONS` and `WHERE IS`, read from its cart (no guide on Android) |
 | Renegade Platinum (DS) | 1.2.0, 1.3.0 and 1.3.0 Classic (CPUE rev 1) | works | works | works | works | works | works | None. Its guide has `HERE` (with its items), `NEXT BOSS`, `EVOLUTIONS` and `WHERE IS`, read from its cart (no guide on Android) |
 | Unbound | 2.1.1.1; SHA-1 b4776b82 | works | works | partly | works | works | works | None |
@@ -143,8 +143,9 @@ By tab:
 
 ## Only on the desktop for now
 
-These games have a companion on Windows and Linux before the Android app in this
-fork has one, so they aren't counted above. A build that follows another gets
+These games had a companion on Windows and Linux before the Android app in this
+fork had one, so they aren't counted above. The Android app now recognises every
+GBA hack below too, reading the names from your game where the row says so. A build that follows another gets
 what that one gets. The other hacks have no `GUIDE` yet, and a `DEX` only where
 their row says so; the Game Boy carts say which tabs they get.
 
@@ -226,8 +227,8 @@ Fan games have no `MAP` (their maps are the game's own pictures), so they stay
   The other languages get the same companion, on each cart's own
   addresses. Sacred Gold, Storm Silver and the two Black 2 / White 2 Redux
   builds read their own names, types, moves and `GUIDE` from the cart. Boundless
-  Black 2 does too, with `PARTY` and `BAG` only for now. Diamond and Pearl (USA) show `PARTY`, `BAG`, your trainer's
-  facts and where you are; their `DEX`, `MAP` and `GUIDE` aren't read yet. The Mystery
+  Black 2 does too, with `PARTY` and `BAG` only for now. Diamond and Pearl (USA) show `PARTY`, `BAG`, `DEX`, your trainer's
+  facts and where you are; their `MAP` and `GUIDE` aren't read yet. The Mystery
   Dungeon Explorers games get their own tabs instead (your team, the floor,
   your bag and jobs); Explorers of Time and Darkness don't show jobs yet. On a Japanese or Korean cart, names you gave (yours and your
   creatures') don't show yet: the companion's font has no letters for them.

@@ -44,12 +44,19 @@ Any GBA, Game Boy or DS game plays in Ropeaway. "Supported" is about the compani
 - Pokémon White: the USA / Europe, French, German, Spanish, Italian, Japanese and Korean releases.
 - Pokémon Black 2: the USA / Europe, French, German, Spanish, Italian and Korean releases, and the Japanese one (revision 1).
 - Pokémon White 2: the USA / Europe, French, German, Spanish, Italian and Korean releases, and the Japanese one (revision 1).
+- Pokémon Diamond and Pearl: the USA releases (revision 5). Only `PARTY`, `BAG`, `DEX`, your trainer's facts and where you are show for now.
 
 The companion shows each game's Pokémon, moves, items and places in your cart's own language, read from the cart.
 - Pokémon Origin HeartGold, the hack: version 4.0.3 with its English patch 1.0.0.
 - Pokémon Renegade Platinum, the hack: versions 1.2.0 and 1.3.0, and 1.3.0 with its Classic patch.
+- Pokémon Sacred Gold and Storm Silver, the hacks: version 1.05, and Sacred Gold's Classic patch.
+- Pokémon HeartFelt Gold, the hack: its current build (it's still being made, so a newer build may read wrongly). On Android its `DEX` stays off.
+- Pokémon Blaze Black 2 Redux and Volt White 2 Redux, the hacks: version 1.4.1, with their Classic and EVless patches.
+- Pokémon Moon Black 2, the hack: the build in circulation.
+- Pokémon Blaze Black and Volt White, the hacks: Drayano's releases.
+- Pokémon Boundless Black 2, the hack: versions 1.0 and 1.0.8. Only `PARTY` and `BAG` show for it.
 
-The companion reads their party, bag, map, Pokédex and guide, with pictures, Pokédex pages and the map read from your cart. The battles of Platinum, Black, White, Black 2 and White 2 show in the `BATTLE` tab; HeartGold's and SoulSilver's don't yet. In Black, White, Black 2 and White 2 the `MAP` is the game's own Town Map: the towns you've arrived at marked as the game marks them, the others left plain. `PARTY`, `BAG` and `DEX` take each game's own colours: the cut-corner slots on a navy grid of Black, White and their sequels, Black's and White's green Pokédex grid, Black 2's and White 2's red one, Platinum's blue slots on slate stripes. Origin HeartGold has its own species (every region's, and their forms), moves, Fairy type and battle system: the companion reads its party, bag, map and Pokédex (all 1,025, with its own stats, evolutions and moves) with the names, types and pictures from your cart, and its battles show in the `BATTLE` tab (`INFO` and `SUGGESTIONS`; you choose your moves on the game's own touch screen). It has no guide yet. Renegade Platinum plays as Platinum does, with its own types (the Fairy type among them), moves and type chart read from your cart, so the `BATTLE` tab's advice and the `DEX` follow the hack's changes; it has no guide yet either. [Screens and devices](devices.md#ds-games) has how a DS game uses your screens.
+The companion reads their party, bag, map, Pokédex and guide, with pictures, Pokédex pages and the map read from your cart. The battles of Platinum, Black, White, Black 2 and White 2 show in the `BATTLE` tab; HeartGold's and SoulSilver's don't yet. In Black, White, Black 2 and White 2 the `MAP` is the game's own Town Map: the towns you've arrived at marked as the game marks them, the others left plain. `PARTY`, `BAG` and `DEX` take each game's own colours: the cut-corner slots on a navy grid of Black, White and their sequels, Black's and White's green Pokédex grid, Black 2's and White 2's red one, Platinum's blue slots on slate stripes. Origin HeartGold has its own species (every region's, and their forms), moves, Fairy type and battle system: the companion reads its party, bag, map and Pokédex (all 1,025, with its own stats, evolutions and moves) with the names, types and pictures from your cart, and its battles show in the `BATTLE` tab (`INFO` and `SUGGESTIONS`; you choose your moves on the game's own touch screen). It has no guide yet. Renegade Platinum plays as Platinum does, with its own types (the Fairy type among them), moves and type chart read from your cart, so the `BATTLE` tab's advice and the `DEX` follow the hack's changes; it has no guide yet either. Sacred Gold and Storm Silver play as HeartGold and SoulSilver do, with their own types, moves and wild encounter rates read from your cart; on Android they have no guide yet, so the `GUIDE` tab never shows HeartGold's wild Pokémon for them. The Black and White hacks play as the game they're built on, with their own types, moves and wild encounter rates read from your cart (the Redux builds' Fairy type and type chart too); they have no guide on Android yet. [Screens and devices](devices.md#ds-games) has how a DS game uses your screens.
 
 **ROM hacks**, each in the versions listed:
 
@@ -93,8 +100,11 @@ The companion reads their party, bag, map, Pokédex and guide, with pictures, Po
 | Pokémon SoulGold | 1.1.4, three builds of 1.2, and two of 1.2.1 |
 | Pokémon R.O.W.E. | 2.1.9.1 Experimental |
 
-**Windows and Linux only, for now**: the desktop companion also reads these hacks. It shows their party, bag and place
-names, and the battle where the hack has one the companion knows. They have no Pokédex or guide yet.
+**Windows and Linux first**: the desktop companion also reads these hacks. It shows their party, bag and place
+names, and the battle where the hack has one the companion knows; the Pokédex and the guide only where the row says so.
+The Android app recognises them too, and reads them with the same data; the ones marked "names read from the game"
+read them from your game there as well. On Android a few of these builds may show fewer tabs than their row
+until each one has been tried on a real cart.
 
 | Hack | Version |
 | --- | --- |
@@ -137,7 +147,7 @@ names, and the battle where the hack has one the companion knows. They have no P
 | Pokémon Rhythm | 1.4.0, 1.6.0 and 1.7.0 (party, bag, battle, place names; 1.7.0 also dex and guide) |
 | Pokémon Epsilon Emerald | 1.0.0 and 1.0.3 (party, bag, battle, place names) |
 
-**Pokémon Mystery Dungeon: Red Rescue Team**, the US and European carts, on Windows and Linux: a companion of its own
+**Pokémon Mystery Dungeon: Red Rescue Team**, the US and European carts, on Windows, Linux and Android: a companion of its own
 (team, dungeon floor, items and jobs, see [Mystery Dungeon games](mystery-dungeon.md)).
 
 **PC fan games** (Windows only): games made with RPG Maker, such as Reborn,

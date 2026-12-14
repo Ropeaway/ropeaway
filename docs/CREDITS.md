@@ -37,6 +37,14 @@ Ropeaway's Android app began from PokeDaisy before 1.7. These come from PokeDais
 - WILD PIN (`WildPin.kt`, `WildPins.kt`, `WildPinUi.kt`, the slots `GuideRom.kt` reads, its GUIDE and HUD buttons).
 - QUICK HATCH (`QuickHatch.kt`, its summary button and setting).
 - SPOILERS (`Spoilers.kt`: what counts as seen, the hidden Pokédex page and the GUIDE's hidden entries).
+- Sacred Gold / Storm Silver on Android (`SacredGold.kt`, `NdsArt.readSacredGold`), from PokeDaisy 1.7.1's.
+- HeartFelt Gold on Android (`HeartfeltGold.kt`, `GEN4_HEARTFELT_GOLD`, `NdsArt.readHeartfelt`), from PokeDaisy 1.7.1's.
+- Diamond / Pearl on Android (`GEN4_DIAMOND_US`, `Gen4TablesDiamond.kt`, their icons in `NdsArt`), from PokeDaisy
+  1.7.1's.
+- Boundless Black 2 on Android (`Gen5Hack.kt`'s build check, `GEN5_BLACK2_BOUNDLESS`), from PokeDaisy 1.7.1's
+  BoundlessBlack2.kt.
+- The Redux builds on Android (`Gen5Hack.kt`'s Redux check, `NdsArt.readGen5Hack`), from PokeDaisy 1.7.1's Black2Redux.kt
+  and readRedux / hackTables.
 
 ### Written for Ropeaway, after PokeDaisy's Android features
 
@@ -47,13 +55,15 @@ code, so each counts as Lidor's design and work too:
   ALL, FF MUSIC, the wide camera and day and night tints.
 - The save editor's save formats (`linux/save_edit.c`, `linux/dsperate/save_edit_ds.cpp`) and the RetroAchievements
   memory maps (`linux/ra.c`).
-- Names read from the cart (`3ds/core/pd_rom_text.c`): PokeDaisy 1.7.0's MappedExpansionText and MercuryRomText,
+- Names read from the cart (`3ds/core/pd_rom_text.c`, and its Android port `RomText.kt`): PokeDaisy 1.7.0's MappedExpansionText and MercuryRomText,
   with its tables' addresses for Crestfall, Petalburg Dynasty 1.11.1, the German Heart and Soul and Mercury.
 - DS RESOLUTION (the setting, its choices and how it treats the 1x picture), from PokeDaisy's pk_nds_gl; the
   desktop draws it with melonDS's own OpenGL renderer.
 - Mystery Dungeon: Red Rescue Team's companion (`3ds/core/pd_pmd.c`, `pd_ui_pmd.c`), from PokeDaisy 1.7.0's
   PmdReader, PmdArt and PMD tabs; its names (`pd_pmd_gen.c`) come from PokeDaisy's tables, which pret's pmd-red
   decompilation gives.
+- Mystery Dungeon on Android (`PmdReader.kt`, `PmdArt.kt`, `PmdScreens.kt` and the `Pmd*Gen.kt` name tables): from
+  PokeDaisy 1.7.1's own Kotlin, moved from okio to java.io.
 - Clover, Elysium, Crystal Advance Redux and Rhythm on the desktop: their configs (`gamedata/gen3/hacks/`) and name tables
   (`CloverGen.kt`, `ElysiumGen.kt`, `CrystalAdvanceReduxGen.kt`, the `*Rhythm*.kt` files) are PokeDaisy 1.7.0's.
 - Epsilon Emerald on the desktop: its config, name tables (`EpsilonEmeraldGen.kt`) and packed-bag reader

@@ -168,7 +168,7 @@ class LibraryActivity : ComponentActivity() {
         uri?.let { startImport(it, play = false) }
     }
 
-    /** PATCH A ROM: a .bps applied to a ROM the library has (internal for ui-preview). */
+    /** PATCH A ROM: a .bps, .ups or .ips applied to a ROM the library has (internal for ui-preview). */
     internal val patcher by lazy {
         RomPatchFlow(this) { out ->
             generateAutoCoverAsync(out)
@@ -513,7 +513,7 @@ class LibraryActivity : ComponentActivity() {
     private fun libraryTools(): List<com.pokedaisy.app.companion.ui.LibraryTool> {
         val nf = com.pokedaisy.app.companion.NewFeatures
         return listOf(
-            com.pokedaisy.app.companion.ui.LibraryTool("PATCH", "PATCH A ROM", "Turn a .bps patch into a game", nf.badge(nf.ROM_PATCH)) {
+            com.pokedaisy.app.companion.ui.LibraryTool("PATCH", "PATCH A ROM", "Turn a .bps, .ups or .ips patch into a game", nf.badge(nf.ROM_PATCH)) {
                 pickPatch.launch(arrayOf("*/*"))
             },
             com.pokedaisy.app.companion.ui.LibraryTool("IMPORT", "IMPORT SAVES", "Bring in saves from other emulators", nf.badge(nf.SAVE_IMPORT)) {
@@ -2390,8 +2390,8 @@ class LibraryActivity : ComponentActivity() {
                     throw t
                 }
                 var name = RomUris.sanitizeFileName(RomUris.displayName(this, uri) ?: "imported-${System.currentTimeMillis()}.gba")
-                // A BPS patch picked as a ROM file (or opened with the app): PATCH A ROM takes it from here.
-                if (BpsPatch.looksLikeBps(tmp.inputStream().use { s -> ByteArray(4).also { s.read(it) } })) {
+                // A BPS, UPS or IPS patch picked as a ROM file (or opened with the app): PATCH A ROM takes it from here.
+                if (RomPatch.looksLikePatch(tmp.inputStream().use { s -> ByteArray(5).also { s.read(it) } })) {
                     tmp.delete()
                     runOnUiThread { patcher.start(uri, name) }
                     return@Thread

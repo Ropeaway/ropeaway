@@ -1,5 +1,7 @@
 package com.pokedaisy.app.companion.ui
 
+import com.pokedaisy.app.companion.data.isPmd
+
 import com.pokedaisy.app.companion.i18n.tk
 import com.pokedaisy.app.companion.i18n.tr
 import androidx.compose.animation.AnimatedContent
@@ -276,7 +278,10 @@ fun CompanionScreen(
         // Tabs this game has: DEX needs the ROM's dex tables, GUIDE a guide or evolutions.
         // The launch's saved copy names the ones it had, which wait on LOADING for the live data.
         val cachedTabs = snapshot.cachedTabs.orEmpty()
-        val available = COMPANION_TABS.filter { id ->
+        // Mystery Dungeon: its own TEAM / DUNGEON / JOBS over the toolbox, no main-series tabs. (JOBS: Red's and Sky's;
+        // Time / Darkness keep their missions in a layout not read yet.)
+        val available = (if (game.isPmd) PMD_TABS else COMPANION_TABS).filter { id ->
+            if (game.isPmd) return@filter id != "JOBS" || game == GameKind.PMD_RED || game == GameKind.PMD_SKY
             when (id) {
                 "DEX" -> dex != null || id in cachedTabs
                 "GUIDE" -> guide != null || id in cachedTabs
@@ -297,7 +302,8 @@ fun CompanionScreen(
         // The chosen tabs this game has, then - while there's room - its others: a game without a DEX or GUIDE still
         // fills the bar. In the tabs' own order.
         // NUZLOCKE switched off isn't a filler: it waits under MORE unless the player put it on the bar.
-        val fillers = available.filter { it != "NUZLOCKE" || com.pokedaisy.app.companion.Nuzlocke.on }
+        // Mystery Dungeon's STATES / ACHIEVEMENTS wait under MORE: its own tabs fill the bar.
+        val fillers = available.filter { (it != "NUZLOCKE" || com.pokedaisy.app.companion.Nuzlocke.on) && !(game.isPmd && it in PMD_UNDER_MORE) }
         val picked = available.filter { it in chosenTabs }.take(room).let { c -> c + fillers.filter { it !in c }.take(room - c.size) }
         val bar = available.filter { it in picked }
         // The rest open from MORE, left of the gear (still tabs, just without a chip); no MORE chip with none.
@@ -420,6 +426,8 @@ fun CompanionScreen(
             // flicker on every BAG visit, plainest on Yellow's white on white).
             if (game == null) {
                 AppBackdrop()
+            } else if (game.isPmd) {
+                PmdBackdrop()
             } else {
                 GameBackdrop(game)
                 // The BATTLE tab: the DS battle screens' mint and Poké Ball (a Game Boy game keeps its own plain look).
@@ -683,6 +691,12 @@ fun CompanionScreen(
                         } else if (tab == "CARD" && card != null && cardArt?.style == card.style) {
                             // The game's own card fills the tab, over the backdrop.
                             TrainerCardScreen(card, cardArt, Modifier.fillMaxSize(), initialBack = initialCardBack)
+                        } else if (tab == "JOBS") {
+                            PmdJobsScreen(snapshot)
+                        } else if (tab == "DUNGEON") {
+                            PmdDungeonScreen(snapshot)
+                        } else if (tab == "PARTY" && game.isPmd) {
+                            PmdTeamScreen(snapshot)
                         } else if (tab == "MAP") {
                             MapScreen(snapshot, modifier = Modifier.fillMaxSize(), fly = fly)
                         } else if (tab == "PARTY") {
@@ -946,9 +960,17 @@ private val WAITING_TABS = setOf("PARTY", "ITEMS", "MAP", "CARD")
  * BAG nearly everywhere, Unbound's CUBE, R.O.W.E.'s INVENTORY, Super Mariomon's POCKETS. ACHIEVEMENTS
  * doesn't fit a chip: CHEEVOS, RetroAchievements' own nickname for them.
  */
+/** Mystery Dungeon's tabs, in the bar's order (no main-series tabs). */
+private val PMD_TABS = listOf("PARTY", "DUNGEON", "JOBS", "ITEMS", "STATES", "ACHIEVEMENTS")
+
+/** Mystery Dungeon's tabs that aren't bar fillers (on the bar only when the player picks them in TAB BAR). */
+private val PMD_UNDER_MORE = setOf("STATES", "ACHIEVEMENTS")
+
 internal fun companionTabLabel(id: String): String = when (id) {
     "ACHIEVEMENTS" -> tr("CHEEVOS")
-    "PARTY" -> tr("PARTY")
+    "PARTY" -> if (activeGame.isPmd) tr("TEAM") else tr("PARTY")
+    "DUNGEON" -> tr("DUNGEON")
+    "JOBS" -> tr("JOBS")
     "DEX" -> tr("DEX")
     "MAP" -> tr("MAP")
     "GUIDE" -> tr("GUIDE")

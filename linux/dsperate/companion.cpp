@@ -423,6 +423,9 @@ namespace {
 // header's section, put on the Town Map grid where that section has a cell (an indoor one's falls back on its exit).
 DsCompanion read_diamond(const Ram& ram){
   constexpr uint32_t saveDataPtr=0x021C59C8,bodyOff=0x214,trainerOff=0x64,partyOff=0x90,bagOff=0x624,locationOff=0x1238;
+  // The Pokédex: pokediamond's save chunk 7 (save_arrays.c; each chunk's size rounded up as SaveArray_sizeof does: the
+  // field state at 0x1238 is 0xA0 bytes, so 0x12DC), its national flag Pokedex.unlockedNationalDex at 0x139.
+  constexpr uint32_t pokedexOff=0x12DC,nationalDexOff=0x139;
   DsCompanion out;
   const uint32_t save=ram.word(saveDataPtr);
   if(save<0x02000000 || save>=0x023e0000)return out;
@@ -431,6 +434,7 @@ DsCompanion read_diamond(const Ram& ram){
   const auto* trainer=ram.at(base+trainerOff,28);if(!trainer)return {};
   out.trainer=text(trainer,8);out.money=u32(trainer+20);out.badges=trainer[26];out.playerGender=trainer[24];
   if(!read_bag(ram,base+bagOff,pd_ds_data::pockets,out))return {};
+  read_dex(ram,base+pokedexOff,out,nationalDexOff);
   if(ram.at(base+locationOff,16)){
     out.map=ram.word(base+locationOff);
     const unsigned section=size_t(out.map)<std::size(dsDiamondHeaderPlaces)?dsDiamondHeaderPlaces[out.map]:0;

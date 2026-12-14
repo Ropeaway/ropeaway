@@ -1325,6 +1325,11 @@ class PokeDaisyActivity : Activity() {
         // list, read through BEST EFFORT as retail FireRed / Emerald.
         telemetry.retailEnginePartyMenu() != null ->
             telemetry.retailEnginePartyMenu()?.let { (menu, party) -> BattleInputController.SwitchAddrs(partyMenu = menu, party = party) }
+        // A hack the desktop reads, run as its base game (DesktopHacks.kt): gPartyMenu from its config where the desktop
+        // has one, else no switch (never retail's address on a build that may have moved it).
+        (game == com.pokedaisy.app.companion.data.GameKind.FIRERED || game == com.pokedaisy.app.companion.data.GameKind.EMERALD) &&
+            com.pokedaisy.app.companion.data.runningDesktopHack != null ->
+            telemetry.knownPartyMenu()?.let { (menu, party) -> BattleInputController.SwitchAddrs(partyMenu = menu, party = party) }
         game == com.pokedaisy.app.companion.data.GameKind.FIRERED && romCode == "BPRE" && romRev == 1 ->
             BattleInputController.SwitchAddrs(partyMenu = 0x0203B0A0L, party = 0x02024284L)
         // Recharged Emerald runs as Emerald (BPEE) but is a rebuild with its own RAM: its config carries gPartyMenu (Emerald's
@@ -2284,6 +2289,18 @@ class PokeDaisyActivity : Activity() {
             com.pokedaisy.app.companion.data.RenegadePlatinum.matches(r)) {
             // Renegade Platinum: retail Platinum's header, its own maps' rates (read from its cart, like Origin's).
             { (com.pokedaisy.app.companion.data.RenegadePlatinum.data ?: com.pokedaisy.app.companion.data.NdsArt.readRenegade(r))?.wildRates ?: IntArray(0) }
+        } else if ((ndsCode == com.pokedaisy.app.companion.data.SacredGold.CODE_SACRED_GOLD ||
+                ndsCode == com.pokedaisy.app.companion.data.SacredGold.CODE_STORM_SILVER) &&
+            com.pokedaisy.app.companion.data.SacredGold.matches(r)) {
+            // Sacred Gold / Storm Silver: retail's headers, their own maps' rates (read from the cart).
+            { (com.pokedaisy.app.companion.data.SacredGold.data ?: com.pokedaisy.app.companion.data.NdsArt.readSacredGold(r))?.wildRates ?: IntArray(0) }
+        } else if (ndsCode == com.pokedaisy.app.companion.data.HeartfeltGold.CODE &&
+            com.pokedaisy.app.companion.data.HeartfeltGold.matches(r)) {
+            // HeartFelt Gold: its own maps' rates, read from its cart.
+            { (com.pokedaisy.app.companion.data.HeartfeltGold.data ?: com.pokedaisy.app.companion.data.NdsArt.readHeartfelt(r))?.wildRates ?: IntArray(0) }
+        } else if (com.pokedaisy.app.companion.data.Gen5Hack.kindOf(r) != null) {
+            // A Black / White hack (Redux, Moon Black 2, Blaze Black / Volt White): its zones' rates, read from the cart.
+            { (com.pokedaisy.app.companion.data.Gen5Hack.data ?: com.pokedaisy.app.companion.data.NdsArt.readGen5Hack(r))?.wildRateWords() ?: IntArray(0) }
         } else when (ndsCode) {
             "CPUE", "CPUF" -> com.pokedaisy.app.companion.data.PLATINUM_WORLD::wildRates
             "IPKE", "IPKD", "IPKF" -> com.pokedaisy.app.companion.data.HEARTGOLD_WORLD::wildRates
@@ -2347,6 +2364,13 @@ class PokeDaisyActivity : Activity() {
         if (gba) RomArt.prefetch(filesDir, crc, r) else if (gameBoy) com.pokedaisy.app.companion.data.Gen1Art.prefetch(filesDir, r)
         // A DS cart's party icons, from its own file system (NdsArt).
         if (nds) com.pokedaisy.app.companion.data.NdsArt.prefetch(filesDir, r)
+        // Mystery Dungeon's portraits and item text, from the player's own cart (PmdArt): Explorers by its header,
+        // Red Rescue Team by its game code (read first, so other GBA carts aren't loaded whole).
+        if (nds) com.pokedaisy.app.companion.data.PmdArt.prefetchSky(filesDir, r)
+        if (gba && runCatching { java.io.RandomAccessFile(r, "r").use { f -> ByteArray(4).also { f.seek(0xAC); f.readFully(it) } } }
+                .getOrNull()?.let { String(it, Charsets.US_ASCII) }.let { it == com.pokedaisy.app.companion.data.PmdRed.GAME_CODE || it == com.pokedaisy.app.companion.data.PmdRed.EU_CODE }) {
+            com.pokedaisy.app.companion.data.PmdArt.prefetch(filesDir, r)
+        }
         if (gameBoy) com.pokedaisy.app.companion.data.Gen2Art.prefetch(filesDir, r)   // a Color cart's (Crystal): its own scan
         // A Game Boy cart's POKéDEX pages are read from its bytes (bank-switched: not on the bus whole); a few MB at most.
         val gbRom = if (gameBoy) runCatching { r.readBytes() }.getOrNull() else null

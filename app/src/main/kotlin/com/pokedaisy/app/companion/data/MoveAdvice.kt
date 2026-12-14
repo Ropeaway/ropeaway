@@ -34,6 +34,19 @@ fun moveKind(mv: MoveView): MoveKind? = when {
         renegadePlatinum && activeGame == GameKind.PLATINUM -> RenegadePlatinum.data?.moveCategories?.get(mv.id)?.let {
             when (it) { 0 -> MoveKind.PHYSICAL; 1 -> MoveKind.SPECIAL; 2 -> MoveKind.STATUS; else -> null }
         }
+        // So did the Black / White hacks (Redux, Moon Black 2, Blaze Black / Volt White).
+        gen5Hack && activeGame.isGen5 && Gen5Hack.data != null -> Gen5Hack.data?.moveCategories?.get(mv.id)?.let {
+            when (it) { 0 -> MoveKind.PHYSICAL; 1 -> MoveKind.SPECIAL; 2 -> MoveKind.STATUS; else -> null }
+        }
+        // HeartFelt Gold's moves (to 900 and more) keep their own categories, read from its cart.
+        heartfeltGold && activeGame == GameKind.HEARTGOLD -> HeartfeltGold.data?.moveCategories?.get(mv.id)?.let {
+            when (it) { 0 -> MoveKind.PHYSICAL; 1 -> MoveKind.SPECIAL; 2 -> MoveKind.STATUS; else -> null }
+        }
+        // So did Sacred Gold / Storm Silver (Drayano's moves), from their cart.
+        sacredGold && (activeGame == GameKind.HEARTGOLD || activeGame == GameKind.SOULSILVER) ->
+            SacredGold.data?.moveCategories?.get(mv.id)?.let {
+                when (it) { 0 -> MoveKind.PHYSICAL; 1 -> MoveKind.SPECIAL; 2 -> MoveKind.STATUS; else -> null }
+            }
         originHeartGold || mv.id !in 1..559 -> null
         mv.id in dsStatusMoves -> MoveKind.STATUS
         mv.id in dsSpecialMoves -> MoveKind.SPECIAL

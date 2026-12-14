@@ -27,7 +27,19 @@ package com.pokedaisy.app.companion.data
 // ROM-extracted tables (*Hns.kt / *Lazarus.kt, scripts/gen_expansion_tables.py).
 enum class GameKind { FIRERED, EMERALD, UNBOUND, GAIA, RADICAL_RED, ODYSSEY, HEART_AND_SOUL, LAZARUS, ROWE, EMERALD_ROGUE, AMETHYST, EMERALD_SEAGLASS, CELIA, TMT2, SOULGOLD, YELLOW, GLAZED, IMPERIUM, QUETZAL, ORANGE_ISLANDS, RECHARGED_YELLOW, MARIOMON, SWORD_SHIELD, GS_CHRONICLES, CRYSTAL, CRYSTAL_CLEAR, PRISM,
     GOLD, SILVER, RED, BLUE, ELITE_REDUX, POLISHED_CRYSTAL, PLATINUM, HEARTGOLD, SOULSILVER, TEAM_ROCKET, BLACK, WHITE, BLACK2, WHITE2,
-    WISHES, PURE_RED, PURE_BLUE, DREAMSTONE, MONOMYTH, YELLOW_LEGACY, CRYSTAL_LEGACY, PETALBURG }
+    WISHES, PURE_RED, PURE_BLUE, DREAMSTONE, MONOMYTH, YELLOW_LEGACY, CRYSTAL_LEGACY, PETALBURG,
+    /** Pokemon Mystery Dungeon: Red Rescue Team (GBA): its own reader and tables ([readPmdRedTelemetry], PmdRedTablesGen.kt). */
+    PMD_RED,
+    /** Pokemon Mystery Dungeon: Explorers of Sky (DS): [readPmdSkyTelemetry], PmdSky*Gen.kt. */
+    PMD_SKY,
+    /** Explorers of Time / Darkness (DS): Sky's reader at their own addresses ([readPmdTdTelemetry]), PmdTd*Gen.kt. */
+    PMD_TIME, PMD_DARKNESS }
+
+/** A Pokemon Mystery Dungeon game: a rescue team and dungeon floors, not a party and battles. */
+val GameKind?.isPmd: Boolean get() = this == GameKind.PMD_RED || this == GameKind.PMD_SKY || isPmdTd
+
+/** Explorers of Time or Darkness: one engine, one table set, one look. */
+val GameKind?.isPmdTd: Boolean get() = this == GameKind.PMD_TIME || this == GameKind.PMD_DARKNESS
 
 /**
  * Games with an auto-run of their own, on by default: holding B walks there, so AUTO-RUN's flip of B walked and B ran
@@ -77,6 +89,10 @@ private inline val orangeIslands get() = activeGame == GameKind.ORANGE_ISLANDS
 private inline val rechargedYellow get() = activeGame == GameKind.RECHARGED_YELLOW
 // Pokémon Yellow (Game Boy): Gen 1's own tables (gen_gen1_tables.py), keyed by National Dex number. Red and Blue use
 // them too: every table the generator reads comes out as Yellow's in both (gen_gen1_tables.py red / blue checks it).
+// Mystery Dungeon: the game's own ids for species, moves and items (PokeDaisy 1.7.1's gen_pmd_tables.py), Gen 3's types.
+private inline val pmd get() = activeGame.isPmd
+private inline val pmdSky get() = activeGame == GameKind.PMD_SKY
+private inline val pmdTd get() = activeGame.isPmdTd
 private inline val yellow get() = activeGame.isGen1
 private inline val redBlue get() = activeGame.isRedBlue
 // PureRed / PureBlue (Vortyne/pureRGB): Gen 1's reader, tables of their own (gen_gen1_tables.py purered: its types, moves,
@@ -127,6 +143,32 @@ private inline val origin get() = originHeartGold && activeGame == GameKind.HEAR
 var renegadePlatinum = false
 private inline val renegade get() = renegadePlatinum && activeGame == GameKind.PLATINUM
 
+/** Diamond or Pearl is running (they run as PLATINUM on its reader with their own config, [GEN4_DIAMOND_US]: their own save
+ * offsets and map headers; Platinum's species, moves and items, whose ids theirs are the first of). Set with [activeGame] by
+ * the Poller. */
+@Volatile
+var diamondPearl = false
+private inline val dp get() = diamondPearl && activeGame == GameKind.PLATINUM
+
+/** HeartFelt Gold is running (it runs as HEARTGOLD, its tables from its cart: [HeartfeltGold.data]). Set with
+ * [activeGame] by the Poller. */
+@Volatile
+var heartfeltGold = false
+private inline val heartfelt get() = heartfeltGold && activeGame == GameKind.HEARTGOLD
+
+/** Sacred Gold / Storm Silver is running (they run as HEARTGOLD / SOULSILVER, their tables from their cart:
+ * [SacredGold.data]). Set with [activeGame] by the Poller. */
+@Volatile
+var sacredGold = false
+/** A Black / White or Black 2 / White 2 hack is running ([Gen5Hack]: the retail game's reader, its tables from its
+ * cart in [Gen5Hack.data]). Set with [activeGame] by the Poller. */
+@Volatile
+var gen5Hack = false
+private inline val unovaHack: Gen5Hack.Data? get() = if (gen5Hack && activeGame.isGen5) Gen5Hack.data else null
+private inline val reduxChart: Map<Int, Int>? get() = unovaHack?.typeChart
+
+private inline val drayanoHgss get() = sacredGold && (activeGame == GameKind.HEARTGOLD || activeGame == GameKind.SOULSILVER)
+
 /** SoulGold v1.2 runs on v1.1.4's tables (byte for byte the same) but for one TM: its
  * TM75 teaches Agility, not Swords Dance. Set with [activeGame] by the Poller. */
 var soulGoldV12 = false
@@ -166,6 +208,9 @@ class HackText(
     val randomized: RandomizedRetailRom? = null,
     /** And what its GUIDE area data names, as the ROM has it. */
     val randomizedGuide: RandomizedGuide? = null,
+    /** Its whole map section table, places on the map included, when it has one (the desktop's hacks:
+     * DesktopHacksGen.kt); else [mapSecs] renames its base game's. */
+    val sections: Map<Int, MapSecInfo>? = null,
 ) {
     val speciesMerged by lazy { speciesNames + species }
     val movesMerged by lazy { moveData + moves }
@@ -313,6 +358,7 @@ var teamRocketV3 = false
 
 
 val activeSpeciesNames: Map<Int, String> get() = localText?.species ?: when {
+    pmd -> if (pmdSky) speciesNamesPmdSky else if (pmdTd) speciesNamesPmdTd else speciesNamesPmdRed
     black -> NdsArt.names?.speciesMerged ?: speciesNamesBlack
     gen4 -> NdsArt.names?.speciesMerged ?: speciesNamesPlatinum   // the cart's own words (GitHub #230)
     pureRgb -> speciesNamesPureRgb
@@ -352,9 +398,13 @@ val activeSpeciesNames: Map<Int, String> get() = localText?.species ?: when {
     else -> frHack?.speciesMerged ?: speciesNames
 }
 val activeMoveData: Map<Int, MoveInfo> get() = localText?.moveData ?: when {
+    pmd -> if (pmdSky) moveDataPmdSky else if (pmdTd) moveDataPmdTd else moveDataPmdRed
+    unovaHack != null -> unovaHack!!.moveData
     black -> NdsArt.names?.movesMerged ?: moveDataBlack
     origin -> OriginHeartGold.data?.moveData ?: NdsArt.names?.movesMerged ?: moveDataPlatinum
     renegade -> RenegadePlatinum.data?.moveData ?: NdsArt.names?.movesMerged ?: moveDataPlatinum
+    drayanoHgss -> SacredGold.data?.moveData ?: NdsArt.names?.movesMerged ?: moveDataPlatinum
+    heartfelt -> HeartfeltGold.data?.moveData ?: NdsArt.names?.movesMerged ?: moveDataPlatinum
     gen4 -> NdsArt.names?.movesMerged ?: moveDataPlatinum
     pureRgb -> moveDataPureRgb
     yellowLegacy -> moveDataYellowLegacy
@@ -393,6 +443,7 @@ val activeMoveData: Map<Int, MoveInfo> get() = localText?.moveData ?: when {
     else -> frHack?.movesMerged ?: moveData
 }
 val activeItemNames: Map<Int, String> get() = localText?.items ?: when {
+    pmd -> if (pmdSky) itemNamesPmdSky else if (pmdTd) itemNamesPmdTd else itemNamesPmdRed
     black2 -> NdsArt.names?.itemsMerged(false) ?: (itemNamesBlack + itemNamesBlack2Added)
     black -> NdsArt.names?.itemsMerged(false) ?: itemNamesBlack
     heartGold -> NdsArt.names?.itemsMerged(true) ?: itemNamesHeartGold
@@ -434,9 +485,13 @@ val activeItemNames: Map<Int, String> get() = localText?.items ?: when {
     else -> frHack?.itemsMerged ?: itemNames
 }
 val activeSpeciesTypeData: Map<Int, SpeciesTypes> get() = when {
+    pmd -> if (pmdSky) speciesTypeDataPmdSky else if (pmdTd) speciesTypeDataPmdTd else speciesTypeDataPmdRed
+    unovaHack != null -> unovaHack!!.speciesTypes
     black -> speciesTypesBlack
     origin -> OriginHeartGold.data?.speciesTypes ?: speciesTypesPlatinum
     renegade -> RenegadePlatinum.data?.speciesTypes ?: speciesTypesPlatinum
+    drayanoHgss -> SacredGold.data?.speciesTypes ?: speciesTypesPlatinum
+    heartfelt -> HeartfeltGold.data?.speciesTypes ?: speciesTypesPlatinum
     gen4 -> speciesTypesPlatinum
     pureRgb -> speciesTypeDataPureRgb
     yellow -> speciesTypeDataYellow
@@ -476,6 +531,10 @@ private val speciesTypeDataEmeraldLegacy: Map<Int, SpeciesTypes> by lazy {
 }
 private const val SPECIES_DEOXYS = 410
 val activeTypeEffectiveness: Map<Int, Int> get() = when {
+    // The Redux builds: Gen 6's chart, Fairy as 9, read from their cart.
+    reduxChart != null -> reduxChart!!
+    // HeartFelt Gold: Gen 6's chart, Fairy as 9, read from its cart.
+    heartfelt -> HeartfeltGold.data?.typeChart ?: typeEffectivenessGlazed
     // Origin HeartGold: Gen 6's chart, Fairy as 9, read from its cart.
     origin -> OriginHeartGold.data?.typeChart ?: typeEffectivenessGlazed
     // Renegade Platinum: Gen 6's chart too, Fairy as 9, read from its cart.
@@ -511,6 +570,8 @@ val activeTypeEffectiveness: Map<Int, Int> get() = when {
     else -> frHack?.typeChart ?: typeEffectiveness
 }
 val activeTypeNames: Map<Int, String> get() = when {
+    reduxChart != null -> Gen5Hack.reduxTypeNames
+    heartfelt -> HeartfeltGold.typeNames
     origin -> OriginHeartGold.typeNames
     renegade -> RenegadePlatinum.typeNames
     pureRgb -> typeNamesPureRgb
@@ -543,6 +604,7 @@ val activeTypeNames: Map<Int, String> get() = when {
     else -> frHack?.typeNamesMerged ?: typeNames
 }
 val activeMapSecData: Map<Int, MapSecInfo> get() = localText?.mapSecData ?: when {
+    pmd -> emptyMap()   // no region map: the place is the dungeon floor (Telemetry.mapSecName)
     gen4 -> emptyMap()   // no region map yet: the place comes from the map header (Telemetry.mapSecName)
     pureRgb -> mapSecDataPureRgb
     yellow -> mapSecDataYellow
@@ -553,7 +615,9 @@ val activeMapSecData: Map<Int, MapSecInfo> get() = localText?.mapSecData ?: when
     crystal -> mapSecDataCrystal
     unbound -> mapSecDataUnbound
     // Seaglass keeps vanilla Hoenn mapsec ids (0x00 = Littleroot, confirmed live).
-    emerald || seaglass || tmt2 -> mapSecDataEmerald
+    // A hack the desktop reads, run as Emerald: its own sections where it has them (DesktopHacksGen.kt).
+    emerald -> runningEmeraldHack?.sections ?: mapSecDataEmerald
+    seaglass || tmt2 -> mapSecDataEmerald
     // Own regions' names, text-only (no region-map image yet).
     hns -> mapSecDataHns
     lazarus -> mapSecDataLazarus
@@ -582,7 +646,7 @@ val activeMapSecData: Map<Int, MapSecInfo> get() = localText?.mapSecData ?: when
     dreamstone -> mapSecDataDreamstone
     // Athanto's sections; its map isn't drawn yet, so none is "on the map" (the MAP tab names the place).
     monomyth -> mapSecDataMonomyth
-    else -> frHack?.mapSecsMerged ?: mapSecData
+    else -> frHack?.let { it.sections ?: it.mapSecsMerged } ?: mapSecData
 }
 /**
  * Quetzal's Kanto and Sevii maps are FireRed's, pixel for pixel, drawn 3 tiles left and 2 up of
@@ -724,8 +788,10 @@ val activeMonSpriteDir: String get() = when {
     black2 -> NdsArt.BLACK2_ICONS
     black -> NdsArt.BLACK_ICONS
     renegade -> NdsArt.RENEGADE_ICONS
+    dp -> NdsArt.DIAMOND_ICONS
     platinum -> NdsArt.PLATINUM_ICONS   // the cart's icon archive, rebuilt from it (NdsArt)
     origin -> NdsArt.ORIGIN_ICONS
+    heartfelt -> NdsArt.HEARTFELT_ICONS
     heartGold -> NdsArt.HEARTGOLD_ICONS
     prism -> Gen2Art.PRISM_ICONS
     crystalClear -> Gen2Art.CRYSTAL_CLEAR_ICONS
@@ -735,6 +801,7 @@ val activeMonSpriteDir: String get() = when {
     else -> "pokemon"
 }
 val activeItemSpriteDir: String? get() = when {
+    pmd -> null   // not read from its cart yet
     unbound -> "items-unbound"
     yellow -> null   // Gen 1 has no item icons
     black2 -> NdsArt.BLACK2_ITEMS
@@ -742,6 +809,7 @@ val activeItemSpriteDir: String? get() = when {
     origin -> NdsArt.ORIGIN_ITEMS
     heartGold -> NdsArt.HEARTGOLD_ITEMS   // the cart's item_icon.narc, rebuilt from it (NdsArt)
     renegade -> NdsArt.RENEGADE_ITEMS
+    dp -> NdsArt.DIAMOND_ITEMS
     platinum -> NdsArt.PLATINUM_ITEMS
     crystal -> null   // nor has Gen 2
     else -> "items"
@@ -778,6 +846,10 @@ fun GameKind.displayName(): String = when (this) {
     GameKind.TEAM_ROCKET -> "Pokémon Team Rocket Edition: Dragonsden Version"
     GameKind.WISHES -> "Pokémon Wishes of Tomorrow"
     GameKind.PETALBURG -> "Pokémon Petalburg Dynasty"
+    GameKind.PMD_RED -> "Mystery Dungeon: Red Rescue Team"
+    GameKind.PMD_SKY -> "Mystery Dungeon: Explorers of Sky"
+    GameKind.PMD_TIME -> "Mystery Dungeon: Explorers of Time"
+    GameKind.PMD_DARKNESS -> "Mystery Dungeon: Explorers of Darkness"
     GameKind.DREAMSTONE -> "Pokémon Dreamstone Mysteries"
     GameKind.MONOMYTH -> "Pokémon Monomyth"
     GameKind.RECHARGED_YELLOW -> "Pokémon Recharged Yellow"

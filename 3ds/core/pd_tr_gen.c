@@ -2,7 +2,7 @@
 // hand: change those and run `make -C 3ds tables`. The keys the 3DS / Linux code uses, in strcmp order (pd_tr.h).
 #include "pd_tr.h"
 
-const struct pd_tr_entry pd_tr_table[853] = {
+const struct pd_tr_entry pd_tr_table[865] = {
     { "  NONE", { "  NONE", "  AUCUN", "  KEINS", "  NESSUNO", "  NINGUNO", "  NENHUM", "  NENHUM" } },
     { "  UNAVAILABLE", { "  UNAVAILABLE", "  INDISPONIBLE", "  NICHT VERFÜGBAR", "  NON DISPONIBILE", "  NO DISPONIBLE", "  INDISPONÍVEL", "  INDISPONÍVEL" } },
     { " (WITH %s)", { " (WITH %s)", " (AVEC %s)", " (MIT %s)", " (CON %s)", " (CON %s)", " (COM %s)", " (COM %s)" } },
@@ -88,6 +88,8 @@ const struct pd_tr_entry pd_tr_table[853] = {
     { "BELLY", { "BELLY", "VENTRE", "BAUCH", "PANCIA", "BARRIGA", "BARRIGA", "BARRIGA" } },
     { "BERRIES", { "BERRIES", "BAIES", "BEEREN", "BACCHE", "BAYAS", "FRUTAS", "FRUTAS" } },
     { "BEST", { "BEST", "TOP", "TOP", "TOP", "MEJOR", "MELHOR", "MELHOR" } },
+    { "BEST: %s (%s)", { "BEST: %s (%s)", "MEILLEUR : %s (%s)", "BESTER: %s (%s)", "MIGLIORE: %s (%s)", "MEJOR: %s (%s)", "MELHOR: %s (%s)", "MELHOR: %s (%s)" } },
+    { "BEST: nobody can hurt it", { "BEST: nobody can hurt it", "MEILLEUR : personne ne peut le blesser", "BESTER: niemand kann ihm schaden", "MIGLIORE: nessuno può ferirlo", "MEJOR: nadie puede dañarlo", "MELHOR: ninguém consegue feri-lo", "MELHOR: ninguém o consegue ferir" } },
     { "BIKE", { "BIKE", "VÉLO", "RAD", "BICI", "BICI", "BICICLETA", "BICICLETA" } },
     { "BIKE SPEED", { "BIKE SPEED", "VITESSE VÉLO", "RADTEMPO", "VELOCITÀ BICI", "VEL. BICI", "VEL. BICICLETA", "VEL. BICICLETA" } },
     { "BLACK", { "BLACK", "NOIR", "SCHWARZ", "NERO", "NEGRO", "PRETO", "PRETO" } },
@@ -313,6 +315,7 @@ const struct pd_tr_entry pd_tr_table[853] = {
     { "HUNT", { "HUNT", "CHASSE", "JAGD", "CACCIA", "CAZA", "CAÇA", "CAÇA" } },
     { "HUNT OPTIONS", { "HUNT OPTIONS", "OPTIONS DE CHASSE", "JAGDOPTIONEN", "OPZIONI CACCIA", "OPCIONES DE CAZA", "OPÇÕES DA CAÇA", "OPÇÕES DA CAÇA" } },
     { "Here's what you changed. KEEP IT, or put everything back.", { "Here's what you changed. KEEP IT, or put everything back.", "Voici ce que vous avez changé. LE GARDER, ou tout remettre comme avant.", "Das hast du geändert. BEHALTEN oder alles zurücksetzen.", "Ecco cosa hai cambiato. TIENILO, o rimetti tutto com'era.", "Esto es lo que cambiaste. MANTENER, o volver a dejarlo todo como estaba.", "Veja o que você mudou. MANTER, ou deixar tudo como antes.", "Eis o que mudou. MANTER, ou deixar tudo como antes." } },
+    { "Hits %d of %d hard", { "Hits %d of %d hard", "Frappe fort %d sur %d", "Trifft %d von %d hart", "Colpisce forte %d su %d", "Golpea fuerte a %d de %d", "Acerta forte %d de %d", "Acerta forte %d de %d" } },
     { "I UNDERSTAND", { "I UNDERSTAND", "COMPRIS", "VERSTANDEN", "HO CAPITO", "ENTENDIDO", "ENTENDI", "ENTENDI" } },
     { "IMMUNE", { "IMMUNE", "IMMUNISÉ", "IMMUN", NULL, "INMUNE", "IMUNE", "IMUNE" } },
     { "IMMUNE TO", { "IMMUNE TO", "IMMUNISÉ CONTRE", "IMMUN GEGEN", "IMMUNE A", "INMUNE A", "IMUNE A", "IMUNE A" } },
@@ -353,6 +356,7 @@ const struct pd_tr_entry pd_tr_table[853] = {
     { "LAYOUT", { "LAYOUT", "MISE EN PAGE", NULL, "DISPOSIZIONE", "DISPOSICIÓN", NULL, "DISPOSIÇÃO" } },
     { "LCD", { "LCD", NULL, NULL, NULL, NULL, NULL, NULL } },
     { "LCD PAPER", { "LCD PAPER", "LCD PAPIER", "LCD-PAPIER", "LCD CARTA", "LCD PAPEL", "LCD PAPEL", "LCD PAPEL" } },
+    { "LEAD WITH %s", { "LEAD WITH %s", "COMMENCER AVEC %s", "STARTE MIT %s", "INIZIA CON %s", "EMPIEZA CON %s", "COMECE COM %s", "COMEÇA COM %s" } },
     { "LEADERBOARD", { "LEADERBOARD", "CLASSEMENT", "BESTENLISTE", "CLASSIFICA", "CLASIFICACIÓN", "PLACAR", "CLASSIFICAÇÃO" } },
     { "LEADERBOARDS", { "LEADERBOARDS", "CLASSEMENTS", "BESTENLISTEN", "CLASSIFICHE", "CLASIFICACIONES", "PLACARES", "CLASSIFICAÇÕES" } },
     { "LEARN", { "LEARN", "APPRENDRE", "ERLERNEN", "IMPARA", "APRENDER", "APRENDER", "APRENDER" } },
@@ -437,6 +441,7 @@ const struct pd_tr_entry pd_tr_table[853] = {
     { "NO ACHIEVEMENTS FOR THIS ROM", { "NO ACHIEVEMENTS FOR THIS ROM", "AUCUN SUCCÈS POUR CETTE ROM", "KEINE ERFOLGE FÜR DIESES ROM", "NESSUN OBIETTIVO PER QUESTA ROM", "NO HAY LOGROS PARA ESTA ROM", "NENHUMA CONQUISTA PARA ESTA ROM", "NENHUMA CONQUISTA PARA ESTA ROM" } },
     { "NO ACHIEVEMENTS FOR THIS VERSION", { "NO ACHIEVEMENTS FOR THIS VERSION", "AUCUN SUCCÈS POUR CETTE VERSION", "KEINE ERFOLGE FÜR DIESE VERSION", "NESSUN OBIETTIVO PER QUESTA VERSIONE", "NO HAY LOGROS PARA ESTA VERSIÓN", "NENHUMA CONQUISTA PARA ESTA VERSÃO", "NENHUMA CONQUISTA PARA ESTA VERSÃO" } },
     { "NO ACHIEVEMENTS YET", { "NO ACHIEVEMENTS YET", "PAS ENCORE DE SUCCÈS", "NOCH KEINE ERFOLGE", "ANCORA NESSUN OBIETTIVO", "AÚN NO HAY LOGROS", "AINDA SEM CONQUISTAS", "AINDA SEM CONQUISTAS" } },
+    { "NO ANSWER", { "NO ANSWER", "AUCUNE RÉPONSE", "KEINE ANTWORT", "NESSUNA RISPOSTA", "SIN RESPUESTA", "SEM RESPOSTA", "SEM RESPOSTA" } },
     { "NO BAG YET", { "NO BAG YET", "PAS ENCORE DE SAC", "NOCH KEIN BEUTEL", "ANCORA NESSUNA BORSA", "AÚN NO HAY MOCHILA", "AINDA SEM MOCHILA", "AINDA SEM MOCHILA" } },
     { "NO BATTLE", { "NO BATTLE", "PAS DE COMBAT", "KEIN KAMPF", "NESSUNA LOTTA", "SIN COMBATE", "SEM BATALHA", "SEM COMBATE" } },
     { "NO BOXES YET", { "NO BOXES YET", "PAS ENCORE DE BOÎTES", "NOCH KEINE BOXEN", "ANCORA NESSUN BOX", "AÚN NO HAY CAJAS", "AINDA SEM CAIXAS", "AINDA SEM CAIXAS" } },
@@ -521,6 +526,7 @@ const struct pd_tr_entry pd_tr_table[853] = {
     { "PARTY", { "PARTY", "ÉQUIPE", "TEAM", "SQUADRA", "EQUIPO", "EQUIPE", "EQUIPE" } },
     { "PARTY AND PC", { "PARTY AND PC", "ÉQUIPE ET PC", "TEAM UND PC", "SQUADRA E PC", "EQUIPO Y PC", "EQUIPE E PC", "EQUIPA E PC" } },
     { "PARTY ONLY", { "PARTY ONLY", "ÉQUIPE SEULE", "NUR TEAM", "SOLO SQUADRA", "SOLO EQUIPO", "SÓ A EQUIPE", "SÓ A EQUIPA" } },
+    { "PATCH", { "PATCH", NULL, NULL, NULL, "PARCHE", NULL, NULL } },
     { "PATCH A ROM", { "PATCH A ROM", "PATCHER UNE ROM", "ROM PATCHEN", "PATCHA UNA ROM", "PARCHEAR UNA ROM", "APLICAR PATCH EM ROM", "APLICAR PATCH A ROM" } },
     { "PC", { "PC", NULL, NULL, NULL, NULL, NULL, NULL } },
     { "PC GAMES", { "PC GAMES", "JEUX PC", "PC-SPIELE", "GIOCHI PC", "JUEGOS DE PC", "JOGOS DE PC", "JOGOS DE PC" } },
@@ -590,6 +596,8 @@ const struct pd_tr_entry pd_tr_table[853] = {
     { "RIGHT", { "RIGHT", "DROITE", "RECHTS", "DESTRA", "DERECHA", "DIREITA", "DIREITA" } },
     { "RIGHT BAR", { "RIGHT BAR", "BANDE DROITE", "RECHTER BALKEN", "BANDA DESTRA", "BANDA DERECHA", "BARRA DIREITA", "BARRA DIREITA" } },
     { "RING", { "RING", "ANNEAU", NULL, "ANELLO", "ANILLO", "ANEL", "ANEL" } },
+    { "RISK: %s (%s from %s).", { "RISK: %s (%s from %s).", "RISQUE : %s (%s par %s).", "RISIKO: %s (%s durch %s).", "RISCHIO: %s (%s da %s).", "RIESGO: %s (%s por %s).", "RISCO: %s (%s por %s).", "RISCO: %s (%s por %s)." } },
+    { "RISK: none past 1X.", { "RISK: none past 1X.", "RISQUE : rien au-delà de 1X.", "RISIKO: nichts über 1X.", "RISCHIO: niente oltre 1X.", "RIESGO: nada por encima de 1X.", "RISCO: nada acima de 1X.", "RISCO: nada acima de 1X." } },
     { "ROCK", { "ROCK", "ROCHER", "FELS", "ROCCIA", "ROCA", "ROCHA", "ROCHA" } },
     { "ROCK SMASH", { "ROCK SMASH", "ÉCLATE-ROC", "ZERTRÜMMERER", "SPACCAROCCIA", "GOLPE ROCA", "QUEBRA-PEDRA", "QUEBRA-PEDRA" } },
     { "ROM load failed", { "ROM load failed", "Échec du chargement de la ROM", "ROM konnte nicht geladen werden", "Caricamento della ROM non riuscito", "No se ha podido cargar la ROM", "Falha ao carregar a ROM", "Falha ao carregar a ROM" } },
@@ -726,6 +734,7 @@ const struct pd_tr_entry pd_tr_table[853] = {
     { "TEACHABLE MOVES", { "TEACHABLE MOVES", "CAPACITÉS ENSEIGNABLES", "ERLERNBARE ATTACKEN", "MOSSE INSEGNABILI", "MOV. ENSEÑABLES", "GOLPES ENSINÁVEIS", "GOLPES ENSINÁVEIS" } },
     { "TEAL", { "TEAL", "SARCELLE", "PETROL", "VERDE ACQUA", "VERDE AZULADO", "AZUL-PETRÓLEO", "AZUL-PETRÓLEO" } },
     { "TEAM", { "TEAM", "ÉQUIPE", NULL, "SQUADRA", "EQUIPO", "EQUIPE", "EQUIPA" } },
+    { "TEAM CHECK", { "TEAM CHECK", "BILAN D'ÉQUIPE", "TEAM-CHECK", "CONTROLLO SQUADRA", "REVISIÓN DEL EQUIPO", "CHECAGEM DO TIME", "VERIFICAÇÃO DA EQUIPA" } },
     { "TEXT COLOR", { "TEXT COLOR", "COULEUR DU TEXTE", "TEXTFARBE", "COLORE TESTO", "COLOR DEL TEXTO", "COR DO TEXTO", "COR DO TEXTO" } },
     { "TEXT SPEED", { "TEXT SPEED", "VITESSE TEXTE", "TEXTTEMPO", "VELOCITÀ TESTO", "VEL. TEXTO", "VEL. TEXTO", "VEL. TEXTO" } },
     { "THE PC, FROM ANYWHERE", { "THE PC, FROM ANYWHERE", "LE PC, OÙ QUE VOUS SOYEZ", "DER PC, ÜBERALL", "IL PC, OVUNQUE", "EL PC, DONDE SEA", "O PC, DE QUALQUER LUGAR", "O PC, EM QUALQUER LADO" } },
@@ -796,6 +805,7 @@ const struct pd_tr_entry pd_tr_table[853] = {
     { "UNSEEN", { "UNSEEN", "INCONNU", "UNBEKANNT", "IGNOTO", "OCULTO", "OCULTO", "OCULTO" } },
     { "UPDATE AVAILABLE", { "UPDATE AVAILABLE", "MISE À JOUR DISPO", "UPDATE VERFÜGBAR", "AGGIORNAMENTO", "ACTUALIZACIÓN", "ATUALIZAÇÃO", "ATUALIZAÇÃO" } },
     { "USE", { "USE", "UTILISER", "EINSETZEN", "USA", "USAR", "USAR", "USAR" } },
+    { "USE %s.", { "USE %s.", "UTILISEZ %s.", "NUTZE %s.", "USA %s.", "USA %s.", NULL, "USA %s." } },
     { "USE THIS FOLDER", { "USE THIS FOLDER", "UTILISER CE DOSSIER", "DIESEN ORDNER NEHMEN", "USA QUESTA CARTELLA", "USAR ESTA CARPETA", "USAR ESTA PASTA", "USAR ESTA PASTA" } },
     { "Unknown", { "Unknown", "Inconnu", "Unbekannt", "Sconosciuto", "Desconocido", "Desconhecido", "Desconhecido" } },
     { "Use ", { "Use ", "Utiliser ", "Nutze ", "Usa ", "Usar ", "Usar ", "Usar " } },
@@ -803,6 +813,7 @@ const struct pd_tr_entry pd_tr_table[853] = {
     { "Use the game's own menu.", { "Use the game's own menu.", "Utilisez le menu du jeu.", "Nutze das Menü des Spiels.", "Usa il menu del gioco.", "Usa el menú del juego.", "Use o menu do jogo.", "Usa o menu do jogo." } },
     { "VIEW", { "VIEW", "VUE", "ANSICHT", "VISTA", "VISTA", "VISUAL", "VISUAL" } },
     { "VS", { "VS", NULL, NULL, NULL, NULL, NULL, NULL } },
+    { "VS POKéMON %d", { "VS POKéMON %d", "CONTRE POKéMON %d", "GEGEN POKéMON %d", "CONTRO POKéMON %d", "CONTRA POKéMON %d", "CONTRA POKéMON %d", "CONTRA POKéMON %d" } },
     { "WARNINGS", { "WARNINGS", "AVERTISSEMENTS", "HINWEISE", "AVVISI", "AVISOS", "AVISOS", "AVISOS" } },
     { "WAS {0}", { "WAS {0}", "AVANT : {0}", "VORHER: {0}", "PRIMA: {0}", "ANTES: {0}", "ANTES: {0}", "ANTES: {0}" } },
     { "WEAK", { "WEAK", "FAIBLE", "SCHWACH", "DEBOLE", "DÉBIL", "FRACO", "FRACO" } },
@@ -837,6 +848,7 @@ const struct pd_tr_entry pd_tr_table[853] = {
     { "Your POKéMON's HP stays full in battle", { "Your POKéMON's HP stays full in battle", "Les PV de ton POKéMON restent pleins en combat", "Die KP deines POKéMON bleiben im Kampf voll", "I PS del tuo POKéMON restano pieni in lotta", "Los PS de tu POKéMON siguen llenos en combate", "Os PS do seu POKéMON ficam cheios na batalha", "Os PS do teu POKéMON ficam cheios na batalha" } },
     { "Your first wild POKéMON here is this area's catch", { "Your first wild POKéMON here is this area's catch", "Le premier POKéMON sauvage d'ici sera la capture de la zone", "Das erste wilde POKéMON hier ist der Fang dieses Gebiets", "Il primo POKéMON selvatico qui è la cattura di questa zona", "El primer POKéMON salvaje de aquí es la captura de la zona", "O primeiro POKéMON selvagem daqui é a captura da área", "O primeiro POKéMON selvagem daqui é a captura da área" } },
     { "Your money stays at the most the game allows", { "Your money stays at the most the game allows", "Ton argent reste au maximum du jeu", "Dein Geld bleibt beim Höchstwert des Spiels", "I tuoi soldi restano al massimo del gioco", "Tu dinero se queda en el máximo del juego", "Seu dinheiro fica no máximo do jogo", "O teu dinheiro fica no máximo do jogo" } },
+    { "Your party against this team, by type and moves only: no stats, abilities or items.", { "Your party against this team, by type and moves only: no stats, abilities or items.", "Votre équipe contre celle-ci, par types et capacités seulement : ni stats, ni talents, ni objets.", "Dein Team gegen dieses, nur nach Typen und Attacken: keine Werte, Fähigkeiten oder Items.", "La tua squadra contro questa, solo per tipi e mosse: niente statistiche, abilità o strumenti.", "Tu equipo contra este, solo por tipos y movimientos: sin estadísticas, habilidades ni objetos.", "Seu time contra este, só por tipos e golpes: sem atributos, habilidades ou itens.", "A tua equipa contra esta, só por tipos e ataques: sem atributos, habilidades ou objetos." } },
     { "Your party or PC changed. Nothing was raised.", { "Your party or PC changed. Nothing was raised.", "Équipe ou PC modifiés. Rien n'a changé.", "Team oder PC geändert. Nichts wurde angehoben.", "Squadra o PC cambiati. Nessuna modifica.", "Cambió tu equipo o PC. No se subió nada.", "Equipe ou PC mudou. Nada foi alterado.", "Equipa ou PC mudou. Nada foi alterado." } },
     { "ZOOM", { "ZOOM", NULL, NULL, NULL, NULL, NULL, NULL } },
     { "ZOOM IN", { "ZOOM IN", "ZOOMER", "HINEINZOOMEN", "INGRANDISCI", "ACERCAR", "APROXIMAR", "APROXIMAR" } },
@@ -857,4 +869,4 @@ const struct pd_tr_entry pd_tr_table[853] = {
     { "♀ ONLY", { "♀ ONLY", "♀ SEULEMENT", "NUR ♀", "SOLO ♀", "SOLO ♀", "SÓ ♀", "SÓ ♀" } },
     { "♂ ONLY", { "♂ ONLY", "♂ SEULEMENT", "NUR ♂", "SOLO ♂", "SOLO ♂", "SÓ ♂", "SÓ ♂" } },
 };
-const int pd_tr_table_count = 853;
+const int pd_tr_table_count = 865;

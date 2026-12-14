@@ -279,6 +279,34 @@ fun gen4OpenFlySpots(r: (Long, Int) -> ByteArray, cfg: Gen4Config): List<Int> {
 }
 
 /** Pokémon Platinum (USA, rev 1; the decomp's default build, sha1 0862ec35…). */
+/**
+ * Pokémon Diamond (USA, rev 5; pret/pokediamond builds it), run as PLATINUM on its reader. Its SaveData is Platinum's
+ * shape with the body 0x214 in (sSaveDataPtr 0x021C59C8) and the save file's own offsets for the rest (trainer 0x64,
+ * party 0x90, bag 0x624), its Location at 0x1238. Its 559 map headers are its own ([mapPlaceIdsDiamond], from
+ * pokediamond's map_header.c); species, moves and items are Platinum's first ids. Its DEX from pokediamond's save chunk 7
+ * (save_arrays.c, each chunk's size rounded up as SaveArray_sizeof does: 0x12DC) with Pokedex.unlockedNationalDex at
+ * 0x139 and Platinum's flag layout. No GUIDE, FLY, Town Map or battle reads yet. From PokeDaisy 1.7.1's GEN4_DIAMOND_US (GPL-3.0, docs/CREDITS.md); the desktop's ds_set_diamond reads the
+ * same.
+ */
+val GEN4_DIAMOND_US = Gen4Config(
+    saveDataPtr = 0x021C59C8,
+    bodyOff = 0x214,
+    trainerOff = 0x64,
+    partyOff = 0x90,
+    bagOff = 0x624,
+    locationOff = 0x1238,
+    repelStepsOff = null,
+    pokedexOff = 0x12DC,
+    nationalDexOff = 0x139,
+    pokedexTables = POKEDEX_DIAMOND,
+    mapPlaces = mapPlacesDiamond,
+    mapPlaceIds = mapPlaceIdsDiamond,
+    itemPockets = itemPocketsPlatinum,
+)
+
+/** Pokémon Pearl (USA, rev 5): Diamond's code at the same addresses. */
+val GEN4_PEARL_US = GEN4_DIAMOND_US
+
 val GEN4_PLATINUM_US = Gen4Config(
     saveDataPtr = 0x021C0794,
     trainerOff = 0x68,
@@ -412,6 +440,25 @@ val GEN4_ORIGIN_HEARTGOLD = gen4HeartGoldFamily(saveDataPtr = 0x021D11B4, fieldS
     formSpecies = { species, form -> OriginHeartGold.data?.formSpecies(species, form) ?: species },
 )
 
+/**
+ * HeartFelt Gold ([HeartfeltGold]): the US HeartGold's pointers and the blocks before the bag; hg-engine's bag grown (Items
+ * 245, Key Items 92), so every block after it moved 0x1F0 (checked on a new game, the heartfelt_gold fixture: the Location
+ * 0x1424, the event flags 0xFD4, the Pokédex's magic 0x14A8). Its Pokédex grew (1534 species ids, seen bits at +0x400):
+ * not read yet, so no DEX. The repel counter and the Pokégear word sit past blocks nobody has checked: not read. Species to
+ * 1534. The desktop's JohtoLayout for it (`companion.cpp`) has the same numbers.
+ */
+val GEN4_HEARTFELT_GOLD = gen4HeartGoldFamily(saveDataPtr = HEARTGOLD_SAVE_DATA_PTR).copy(
+    pocketSizes = intArrayOf(245, 92, 101, 12, 40, 64, 24, 30),
+    locationOff = 0x1234 + 0x1F0,
+    repelStepsOff = null,
+    pokedexOff = null,
+    flagsOff = 0xFD4 + 0x170 * 2,
+    varsFlagsOff = 0xFD4,
+    pokegearWordOff = -1,
+    pokegear = null,
+    maxSpecies = HeartfeltGold.LAST_SPECIES,
+)
+
 /** German SoulSilver rev 0 shares HeartGold's globals and save layout (IPGD, SHA-1 576cdb7e…). */
 val GEN4_SOULSILVER_DE = gen4HeartGoldFamily(saveDataPtr = 0x021D2208, fieldSystemPtr = 0x021D4138, battleTemplate = 0x020FA438)
 
@@ -437,10 +484,13 @@ fun gen4ConfigFor(kind: GameKind?, code: String = romGameCode): Gen4Config? = wh
         code == "CPUF" -> GEN4_PLATINUM_FR
         // USA rev 0 / Europe rev 10 are ports under the same code with rev 1's globals: rev 1's config for all three.
         code == "CPUE" -> GEN4_PLATINUM_US
+        code == "ADAE" -> GEN4_DIAMOND_US
+        code == "APAE" -> GEN4_PEARL_US
         else -> DsPorts.byCode(code)?.let(DsPorts::gen4Config) ?: GEN4_PLATINUM_US
     }
     GameKind.HEARTGOLD -> when {
         originHeartGold -> GEN4_ORIGIN_HEARTGOLD
+        heartfeltGold -> GEN4_HEARTFELT_GOLD
         code == "IPKD" -> GEN4_HEARTGOLD_DE
         code == "IPKF" -> GEN4_HEARTGOLD_FR
         else -> DsPorts.byCode(code)?.let(DsPorts::gen4Config) ?: GEN4_HEARTGOLD_US

@@ -37,7 +37,7 @@ object WhatsNew {
 
     /** Newest first. */
     val RELEASES: List<Notes> by lazy {
-        listOf(NOTES_ROPEAWAY_0_4_12, NOTES_ROPEAWAY_0_4_11, NOTES_ROPEAWAY_0_4_10, NOTES_ROPEAWAY_0_4_9, NOTES_ROPEAWAY_0_4_8, NOTES_ROPEAWAY_0_4_7, NOTES_ROPEAWAY_0_4_6, NOTES_ROPEAWAY_0_4_5, NOTES_ROPEAWAY_0_4_4, NOTES_ROPEAWAY_0_4_3, NOTES_ROPEAWAY_0_4_2, NOTES_ROPEAWAY_0_4_1, NOTES_ROPEAWAY_0_4_0, NOTES_ROPEAWAY_0_1_0, hotfix("1.5.0.1", NOTES_1_5_0, "1.5.0.1 HOTFIX: turning a Samsung Galaxy sideways no longer closes the game.")) +
+        listOf(NOTES_ROPEAWAY_0_4_14, NOTES_ROPEAWAY_0_4_13, NOTES_ROPEAWAY_0_4_12, NOTES_ROPEAWAY_0_4_11, NOTES_ROPEAWAY_0_4_10, NOTES_ROPEAWAY_0_4_9, NOTES_ROPEAWAY_0_4_8, NOTES_ROPEAWAY_0_4_7, NOTES_ROPEAWAY_0_4_6, NOTES_ROPEAWAY_0_4_5, NOTES_ROPEAWAY_0_4_4, NOTES_ROPEAWAY_0_4_3, NOTES_ROPEAWAY_0_4_2, NOTES_ROPEAWAY_0_4_1, NOTES_ROPEAWAY_0_4_0, NOTES_ROPEAWAY_0_1_0, hotfix("1.5.0.1", NOTES_1_5_0, "1.5.0.1 HOTFIX: turning a Samsung Galaxy sideways no longer closes the game.")) +
             OLDER
     }
 
@@ -223,6 +223,45 @@ object WhatsNew {
                 NEW,
                 listOf(
                     "Same number: this version brings a native player for the 3DS games to the Windows program. The app keeps step with its version.",
+                ),
+            ),
+        ),
+    )
+
+    /** 0.4.13: the same version as the Windows and Linux program (one release, release-all.yml). */
+    private val NOTES_ROPEAWAY_0_4_13 = Notes(
+        "0.4.13",
+        listOf(
+            Section(
+                NEW,
+                listOf(
+                    "IMPORT SAVES: in TOOLS, bring in saves from RetroArch, DraStic, My Boy and other emulators. Each is fixed on the way in, and your current save is kept as a backup.",
+                    "DATA PACKS work now: the first pack (Altered Emerald and Delta Emerald) downloads on its own, so those hacks run on Android too.",
+                ),
+            ),
+            Section(
+                FIXES,
+                listOf(
+                    "DS full screen: when a game needs the touch screen outside a battle, both screens show side by side, so a bag's item list stays visible.",
+                    "Game info: every game's facts now cite where they came from, and a game with no known region no longer fails.",
+                    "Fan games on Windows: FULL SCREEN no longer flashes black or stalls on handhelds, and the companion book refreshes less often, so games like Fire Ash no longer hitch.",
+                ),
+            ),
+        ),
+    )
+
+    /** 0.4.14: the same version as the Windows and Linux program (one release, release-all.yml). */
+    private val NOTES_ROPEAWAY_0_4_14 = Notes(
+        "0.4.14",
+        listOf(
+            Section(
+                NEW,
+                listOf(
+                    "DS games on Android: Diamond and Pearl get the party, bag and Pokédex; Sacred Gold, Storm Silver, HeartFelt Gold, Boundless Black 2 and the Black and White hacks read their own names and tables.",
+                    "Mystery Dungeon on Android: the companion shows your team, the dungeon and the bag.",
+                    "GBA hacks on Android: the 54 hack builds Windows knows, like Saiph, Sors, Dreams, Crown, Liquid Crystal and Tourmaline, now get the companion too.",
+                    "Diamond and Pearl on Windows: the Pokédex tab now works.",
+                    "Team check on Windows: under Guide > Next boss, see who to lead with and the best and riskiest pick against each of the boss's team.",
                 ),
             ),
         ),
