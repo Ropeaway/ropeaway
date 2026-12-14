@@ -1,16 +1,14 @@
 package com.pokedaisy.app.companion.data
 
 /**
- * PC anywhere, FLY and WILD ENCOUNTERS on the Game Boy games (Yellow in all five languages, Red / Blue; Crystal rev
- * 0, rev 1 and Australia): the GBA's FieldItems.kt / Pc.kt / Fly.kt / WildEncounters.kt calls have no counterpart
- * here, so each game gets the way its own code already takes, from pret/pokeyellow's, pokered's and pokecrystal's
- * sources (their builds are the retail ROMs; the European Yellows' addresses mapped by scripts/port_gen1.py):
+ * PC anywhere, FLY and WILD ENCOUNTERS on the Game Boy games use the routines from pret/pokeyellow, pokered,
+ * pokegold and pokecrystal (their builds match the retail ROMs). The European Yellows' addresses were mapped by
+ * scripts/port_gen1.py.
  *
- * - Crystal queues a map script for the overworld to run once the player stands free (RunMemScript, from
- *   PlayerEvents: wMapReentryScriptQueueFlag / Bank / Address). The PC is the Pokémon Center PC's own standard
- *   script (PCScript: opentext, special PokemonCenterPC, closetext), FLY the field move's own
- *   (FlyFunction.FlyScript, after wDefaultSpawnpoint = the Fly map's pick). Its random encounters wait while
- *   wWildEncounterCooldown is 2 or more (CheckWildEncounterCooldown, a step at a time), which is held there.
+ * - Gen 2 queues a map script for the overworld to run once the player stands free (RunMemScript, from
+ *   PlayerEvents: wMapReentryScriptQueueFlag / Bank / Address). PC anywhere queues PCScript. FLY stores the
+ *   chosen destination in wDefaultSpawnpoint, then queues FlyFunction.FlyScript. WILD ENCOUNTERS holds
+ *   wWildEncounterCooldown above the threshold used by CheckWildEncounterCooldown.
  * - Gen 1 has no such queue. Its PC is the Pokémon Center PC tile's routine (OpenPokemonCenterPC past its facing
  *   check: the PC's predef text), called from the overworld loop right after its frame wait through the game's own
  *   Bankswitch (MgbaCore.pkGbCallAt, pk_gb_field.c); FLY is what the town map's A leaves for the loop - the
@@ -56,6 +54,10 @@ sealed class GbField {
         /** Frames [taken] waits: Yellow's loop and Crystal's PlayerEvents take theirs within one step. */
         const val TAKE_FRAMES = 24
 
+        // pret/pokegold: FlyFunction.FlyScript in pokegold.sym (03:4AC2) and pokesilver.sym (03:4AC0).
+        private val gold = GoldSilverEngine(GEN2_GOLD, 0x4AC2)
+        private val silver = GoldSilverEngine(GEN2_SILVER, 0x4AC0)
+
         /** The running game's, or null (it's checked against the ROM by the caller). */
         fun forGame(game: GameKind?): GbField? = when {
             game == GameKind.YELLOW -> when (romLanguage) {
@@ -72,6 +74,8 @@ sealed class GbField {
             game == GameKind.CRYSTAL && activeGen2 === GEN2_CRYSTAL -> Crystal
             game == GameKind.CRYSTAL && activeGen2 === GEN2_CRYSTAL_DE -> CrystalDe
             game == GameKind.CRYSTAL_LEGACY -> CrystalLegacy
+            game == GameKind.GOLD && activeGen2 === GEN2_GOLD -> gold
+            game == GameKind.SILVER && activeGen2 === GEN2_SILVER -> silver
             else -> null
         }
     }
@@ -202,7 +206,7 @@ sealed class GbField {
         }
     }
 
-    /** Crystal's engine: the addresses a game keeps them at. */
+    /** The Gen 2 script queue and Fly map, with addresses for each supported cart. */
     open class CrystalEngine(
         private val cfg: Gen2Config,
         /** wMapReentryScriptQueueFlag, then Bank, Address (lo, hi). */
@@ -224,20 +228,22 @@ sealed class GbField {
         private val COOLDOWN: Long,
         private val FLYPOINTS: Long,
         override val signatures: List<Pair<Long, String>>,
+        private val PC_SCRIPT_BANK: Int = 0x2F,
+        private val DEFAULT_SPAWN: Long = wramx(1, 0xD001),
+        private val KANTO_LANDMARK: Int = 47,
+        /** wMapStatus. Used by Gold / Silver to require MAPSTATUS_HANDLE (2). */
+        private val MAP_STATUS: Long = 0,
     ) : GbField() {
         private val BATTLE_MODE = cfg.battleMode
-        private val DEFAULT_SPAWN = wramx(1, 0xD001)
         private val PARTY_COUNT = cfg.partyCount          // then wPartySpecies
-        private val PC_SCRIPT_BANK = 0x2F
         private val FLY_SCRIPT_BANK = 0x03
         private val PARTY_MON_SIZE = 0x30
         private val EGG = 0xFD
-        private val KANTO_LANDMARK = 47
         private val KANTO_FLYPOINT = 12
         private val SPAWN_INDIGO = 13
 
         private fun free(g: GameCalls) = u8(g, SCRIPT_RUNNING) == 0 && u8(g, MAP_EVENT_STATUS) == 0 &&
-            u8(g, BATTLE_MODE) == 0 && u8(g, QUEUE) == 0
+            u8(g, BATTLE_MODE) == 0 && u8(g, QUEUE) == 0 && (MAP_STATUS == 0L || u8(g, MAP_STATUS) == 2)
 
         private fun queue(g: GameCalls, bank: Int, addr: Int) {
             put(g, QUEUE + 1, bank, addr and 0xFF, addr shr 8)
@@ -304,6 +310,32 @@ sealed class GbField {
             if (u8(g, COOLDOWN) < 3) put(g, COOLDOWN, 5)
         }
     }
+
+    /** pret/pokegold: pokegold.sym and pokesilver.sym share these symbols except FlyFunction.FlyScript. */
+    private class GoldSilverEngine(cfg: Gen2Config, flyScript: Int) : CrystalEngine(
+        cfg = cfg, // wBattleMode, wPartyCount, wMapGroup, wBackupMapGroup (Gen2Reader.kt)
+        QUEUE = wramx(1, 0xD183), // wMapReentryScriptQueueFlag, wMapReentryScriptBank, wMapReentryScriptAddress
+        PC_SCRIPT_BANK = 0x40, PC_SCRIPT = 0x4145, // PCScript
+        FLY_SCRIPT = flyScript,                    // FlyFunction.FlyScript, bank 03
+        SCRIPT_RUNNING = wramx(1, 0xD15F),        // wScriptRunning
+        MAP_EVENT_STATUS = wramx(1, 0xD15A),      // wMapEventStatus
+        MAP_STATUS = wramx(1, 0xD159),            // wMapStatus
+        VISITED_SPAWNS = wramx(1, 0xD9EE),        // wVisitedSpawns
+        JOHTO_BADGES = wramx(1, 0xD57C),          // wJohtoBadges
+        ENVIRONMENT = wramx(1, 0xD083),           // wEnvironment
+        PARTY_MON1_MOVES = wramx(1, 0xDA2C),      // wPartyMon1Moves
+        COOLDOWN = wramx(1, 0xD179),              // wWildEncounterCooldown
+        DEFAULT_SPAWN = 0xCEECL,                   // wDefaultSpawnpoint (WRAM0)
+        KANTO_LANDMARK = 46,                       // KANTO_LANDMARK
+        FLYPOINTS = 0x91BCCL,                      // 24:5BCC Flypoints
+        signatures = listOf(
+            0x97A61L to "fa83d1a7c82185d12a666ffa84d1cd", // 25:7A61 RunMemScript
+            0x100145L to "470f1c00499084",                 // 40:4145 PCScript
+            (0x03 * 0x4000L + (flyScript - 0x4000)) to "7b0e000a310f3400",   // FlyFunction.FlyScript
+            0x967F4L to "2179d17ea7c835c837c9",            // 25:67F4 CheckWildEncounterCooldown
+            0x91BCCL to "010e030f",                       // 24:5BCC Flypoints
+        ),
+    )
 
     /** Pokémon Crystal (rev 0, rev 1, Australia: one set of addresses): pret/pokecrystal's symbols. */
     object Crystal : CrystalEngine(

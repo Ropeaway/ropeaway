@@ -40,6 +40,6 @@ target_link_libraries(pokedaisy_libretro PRIVATE m)
 target_link_options(pokedaisy_libretro PRIVATE -Wl,--exclude-libs,ALL -Wl,--version-script=${CMAKE_CURRENT_SOURCE_DIR}/retro.map)
 
 # gb_field_find over real carts (each matches only its own config, like the app's GbFieldTest): gb_field_test ROM NAME ...
-add_executable(gb_field_test EXCLUDE_FROM_ALL test/gb_field_test.c)
+add_executable(gb_field_test EXCLUDE_FROM_ALL test/gb_field_test.c ../3ds/core/pd_sha1.c)
 set_target_properties(gb_field_test PROPERTIES COMPILE_DEFINITIONS "${MGBA_DEFS};${MGBA_DIR_DEFS};_GNU_SOURCE")
 target_include_directories(gb_field_test PRIVATE ${MGBA_INC} ${MGBA}/include ${CMAKE_CURRENT_BINARY_DIR}/mgba/include ${MGBA}/src ../3ds/core ../linux ${APP})

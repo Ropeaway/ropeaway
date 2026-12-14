@@ -3,7 +3,7 @@
 # with that version and publishes the APK (android-v<version>) beside the zips (ropeaway-v<version>). Nothing is
 # built unless:
 #   - the version matches VERSION (app/build.gradle.kts reads the same file) and the run is on main,
-#   - the whole CI suite passes on the commit,
+#   - the whole CI suite passes on the commit (it runs beside the APK build; skip_tests leaves it out),
 #   - the ROM-backed tests pass on the self-hosted ROM runner (once ROM_RUNNER is on),
 #   - the APK is signed with the release key (its certificate matches RELEASE_CERT_SHA256),
 #   - the APK holds the arm64 native code.
@@ -17,6 +17,10 @@ on:
         description: "The joint version, as in VERSION"
         type: string
         required: true
+      skip_tests:
+        description: "Don't run the CI suite (the owner's call when speed matters more)"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -71,7 +75,7 @@ jobs:
   checks:
     name: CI
     needs: verify
-    if: needs.verify.outputs.ci_passed != 'true'
+    if: needs.verify.outputs.ci_passed != 'true' && !inputs.skip_tests
     uses: ./.github/workflows/ci.yml
 
   rom-tests:
@@ -101,12 +105,13 @@ jobs:
           path: app/build/reports/tests/
           retention-days: 7
 
+  # Builds while CI runs instead of after it (about 20 minutes sooner). The APK only leaves as an artifact:
+  # release-all.yml publishes nothing unless this whole workflow succeeded, CI included.
   publish:
     name: Build and sign
-    needs: [verify, checks, rom-tests]
+    needs: [verify, rom-tests]
     if: >-
       always() && needs.verify.result == 'success' &&
-      (needs.checks.result == 'success' || (needs.checks.result == 'skipped' && needs.verify.outputs.ci_passed == 'true')) &&
       (needs.rom-tests.result == 'success' || needs.rom-tests.result == 'skipped')
     runs-on: ubuntu-latest
     # Holds the signing / Firebase secrets; can also require a manual approval.

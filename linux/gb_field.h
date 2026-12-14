@@ -1,11 +1,11 @@
 /* PokeDaisy - PC anywhere, FLY and WILD ENCOUNTERS on the Game Boy games: a C port of the app's GbField.kt (Red / Blue,
- * Yellow in five languages, PureRed / PureBlue 2.7.6, Crystal rev 0 / rev 1 / AU), each the game's own way in:
+ * Yellow in five languages, PureRed / PureBlue 2.7.6, Crystal and USA/Europe Gold / Silver), each the game's own way in:
  *
  * - Gen 1: the PC is the Pokemon Center PC tile's routine, called through the game's Bankswitch from its overworld loop
  *   right after the frame wait (pk_gb_call_at); FLY is what the town map's A leaves for the loop (the destination, its
  *   fly-warp bits, Yellow's Pikachu hidden); encounters roll against the map's grass / water rates, held at 0 and put
  *   back from the map's wild data in ROM.
- * - Crystal queues a map script the overworld runs once the player stands free (RunMemScript): the standard PC script,
+ * - Gen 2 queues a map script the overworld runs once the player stands free (RunMemScript): the standard PC script,
  *   or the Fly field move's script after wDefaultSpawnpoint; encounters wait while wWildEncounterCooldown is held.
  *
  * The code each step relies on is checked in the ROM first (gb_field_find). Calls go between frames only. */
@@ -24,8 +24,8 @@ struct gb_field;
 /* Frames gb_field_taken waits for: Yellow's loop and Crystal's PlayerEvents take theirs within one step. */
 #define GB_FIELD_TAKE_FRAMES 24
 
-/* The config whose code this cart ([rom]: the cart's bytes from file offset 0) has, or NULL. */
-const struct gb_field *gb_field_find(const uint8_t *rom, size_t len);
+/* The config whose code this cart ([rom]: the cart's bytes from file offset 0) has, or NULL. Gold / Silver also require the identified SHA-1. */
+const struct gb_field *gb_field_find(const uint8_t *rom, size_t len, const char *sha1);
 /* The config's short name ("Yellow", "Crystal", ...), for logs and tests. */
 const char *gb_field_name(const struct gb_field *f);
 /* The game's PC: ITEM_USED = started (Gen 1) or queued (Crystal: gb_field_taken says), ITEM_NOT_NOW where the player

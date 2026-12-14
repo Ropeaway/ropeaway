@@ -54,6 +54,8 @@
 #include "ff_music.h"
 #include "shiny_odds.h"
 #include "fly.h"
+#include "gb_field.h"
+#include "pd_gb.h"
 #include "display_filter.h"
 #include "http.h"
 #include "updater.h"
@@ -7614,6 +7616,8 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
   game.rom = romdata;
   game.romSize = (size_t)len;
   pd_game_identify(&game);
+  const struct gb_field *gbField = c->platform(c) == mPLATFORM_GB && game.cfg && game.cfg->gb == &pd_gb_gold
+                                      ? gb_field_find(romdata, (size_t)len, game.sha1) : NULL;
   fprintf(stderr, "pokedaisy: %s, sha1 %s%s%s\n", game.title ? game.title : "?", game.sha1[0] ? game.sha1 : "-",
           game.unsupported ? " - " : "", game.unsupported ? game.unsupported : "");
   if (c->platform(c) == mPLATFORM_GBA)
@@ -7646,6 +7650,7 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
   const char *flyNames[FLY_MAX_TOWNS];
   int flyAsk = 0, flySel = 0, flyStage = 0, flyMapsec = 0, flyWait = 0, fieldFlags = 0;
   bool flyList = false;
+  int gbTakeFrames = 0;
   uint32_t flyCallback = 0;
   // REPEL, BIKE and PC anywhere (field_items.c): offered where the ROM's code is the config's. A job waits for
   // two frames the game's code can be called between; BIKE then presses SELECT for the game (gameKeys), watches
@@ -7726,7 +7731,7 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
   }
   // WILD ENCOUNTERS, AUTO-RUN and RUN INDOORS: the rows work where the quick menu's do (the game's own wild switch,
   // the field read), N/A elsewhere.
-  host.wildSupported = wildSwitch != 0;
+  host.wildSupported = wildSwitch || gbField;
   host.fieldSupported = fieldKnown;
   // INSTANT TEXT and REUSABLE TMS: found in the ROM's own code, GBA games only (as on Android).
   struct pd_tweak_patch textPatch = {0}, tmPatch = {0};
@@ -8328,9 +8333,9 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
     struct quick_item quick[QUICK_COUNT];
     int quickN = 0;
     char repelWhy[32] = "";
-    if (pcOk)
+    if (pcOk || gbField)
       quick[quickN++] = (struct quick_item){QUICK_PC, false, false, NULL, 0, 0, NULL};
-    if (flyCfg) {
+    if (flyCfg || gbField) {
       int flyer = fly_flyer(&snap);
       quick[quickN++] = (struct quick_item){QUICK_FLY, false, false,
                                             flyer < 0 ? "No one in your party knows FLY" : NULL,
@@ -8356,7 +8361,7 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
                                             bike ? bike : 360, riding ? "GET OFF" : NULL};
     }
     quick[quickN++] = (struct quick_item){QUICK_WILD, settings.wildOff, false,
-                                          wildSwitch ? NULL : "Not in this game", 0, 0, NULL};
+                                          host.wildSupported ? NULL : "Not in this game", 0, 0, NULL};
     quick[quickN++] = (struct quick_item){QUICK_SAVE_STATE, false, false, NULL, 0, 0, NULL};
     quick[quickN++] = (struct quick_item){QUICK_LOAD_STATE, false, false,
                                           pocket_exists(ss) ? NULL : "No state saved yet", 0, 0, NULL};
@@ -8993,7 +8998,11 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
             c->setKeys(c, steering ? script : playerKeys | script | (gameKeyFrames > 0 ? gameKeys : 0));
           battleWas = script || steering;
         }
+        if (gbField && settings.wildOff)
+          gb_field_hold_wild(c, gbField);
         c->runFrame(c);
+        if (gbTakeFrames > 0 && --gbTakeFrames == 0 && !gb_field_taken(c, gbField))
+          notice(item_reason(ITEM_NOT_NOW));
         ra_frame();
         battleBusyWas = ui.battleInput && pd_binput_busy(&battleIn);
         if (gameKeyFrames > 0 && --gameKeyFrames == 0)
@@ -9293,10 +9302,14 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
     bool flyBattle = snap.inBattle || (fieldFlags & PK_FIELD_BATTLE);
     bool flyBusy = companion || (fieldFlags & PK_FIELD_LOCKED) ||
                    (wideSupported && pk_wide_scene() != PK_WIDE_SCENE_FIELD);
-    if (flyCfg && flyAsk && quickOpen && !companion) {
-      if (pk_call_safe(c)) {
-        pd_snapshot_read(&snap, &game, read_memory, c);
-        fly_targets(c, flyCfg, romdata, (size_t)len, &snap, flyBusy, flyBattle, &flyT);
+    if ((flyCfg || gbField) && flyAsk && quickOpen && !companion) {
+      if (gbField || pk_call_safe(c)) {
+        if (gbField) {
+          gb_field_fly_targets(c, gbField, romdata, (size_t)len, flyBusy, &flyT);
+        } else {
+          pd_snapshot_read(&snap, &game, read_memory, c);
+          fly_targets(c, flyCfg, romdata, (size_t)len, &snap, flyBusy, flyBattle, &flyT);
+        }
         flyAsk = 0;
         if (flyT.result == FLY_OK && flyT.count) {
           for (int i = 0; i < flyT.count; i++) {
@@ -9315,7 +9328,14 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
         notice(fly_reason(FLY_FAILED));
       }
     }
-    if (flyCfg && flyStage == 1 && !companion && pk_call_safe(c)) {
+    if (gbField && flyStage == 1 && !companion) {
+      flyStage = 0;
+      enum fly_result r = gb_field_fly(c, gbField, romdata, (size_t)len, flyMapsec, flyBusy);
+      if (r == FLY_OK)
+        gbTakeFrames = GB_FIELD_TAKE_FRAMES;
+      else
+        notice(fly_reason(r));
+    } else if (flyCfg && flyStage == 1 && !companion && pk_call_safe(c)) {
       pd_snapshot_read(&snap, &game, read_memory, c);
       enum fly_result r = fly_start(c, flyCfg, romdata, (size_t)len, &snap, flyMapsec, &flyT, flyBusy, flyBattle);
       if (r == FLY_OK) {
@@ -9343,6 +9363,13 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
     } else if (job == JOB_HATCH && safe) {
       job = JOB_NONE;
       notice(item_reason(quick_hatch(c, &game, romdata, (size_t)len, hatchSlot, hatchPers, flyBusy, flyBattle)));
+    } else if (job == JOB_PC && gbField && !companion) {
+      enum item_result r = gb_field_pc(c, gbField, flyBusy);
+      job = JOB_NONE;
+      if (r == ITEM_USED)
+        gbTakeFrames = GB_FIELD_TAKE_FRAMES;
+      else
+        notice(item_reason(r));
     } else if (job == JOB_PC && safe) {
       job = JOB_NONE;
       enum item_result r = pc_open(c, game.cfg, romdata, (size_t)len, flyBusy, flyBattle);

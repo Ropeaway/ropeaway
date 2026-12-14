@@ -65,6 +65,69 @@ class FlyTest {
     }
 
     @Test
+    fun goldSilverUseTheirOwnFlypointsAndScript() {
+        // pret/pokegold Flypoints, ordered by the two maps' destination tables.
+        val points = intArrayOf(
+            1, 14, 3, 15, 6, 16, 12, 18, 16, 20, 22, 22, 27, 21, 32, 19, 35, 23, 37, 24, 40, 25, 45, 26,
+            46, 2, 48, 3, 50, 4, 54, 5, 60, 7, 65, 6, 68, 8, 70, 10, 71, 9, 80, 11, 84, 12, 89, 13, 0xFF,
+        )
+        val previous = activeGen2
+        try {
+            for ((kind, cfg, script) in listOf(
+                Triple(GameKind.GOLD, GEN2_GOLD, 0xC2),
+                Triple(GameKind.SILVER, GEN2_SILVER, 0xC0),
+            )) {
+                activeGen2 = cfg
+                val field = requireNotNull(GbField.forGame(kind))
+                val g = Game()
+                val calls = object : GameCalls by g {
+                    override fun rom(off: Long, len: Int) =
+                        if (off == 0x91BCCL) ByteArray(len) { points.getOrElse(it) { 0 }.toByte() } else null
+                }
+                g.ram[0x1D159L] = 2 // wMapStatus
+                g.ram[0x1D57CL] = 0x20 // wJohtoBadges
+                g.ram[0x1D083L] = 1 // wEnvironment
+                g.ram[0x1DA22L] = 2 // wPartyCount
+                g.ram[0x1DA23L] = 0xFD.toByte() // wPartySpecies, lead is an egg
+                g.ram[0x1DA24L] = 16
+                g.ram[0x1DA2CL] = 19 // wPartyMon1Moves
+                g.ram[0x1DA5CL] = 19 // second slot, one 0x30-byte party struct later
+                for (i in 0L..3L) g.ram[0x1D9EEL + i] = 0xFF.toByte() // wVisitedSpawns
+
+                g.ram[0x1DA00L] = 24 // wMapGroup / wMapNumber, a Johto map
+                g.ram[0x1DA01L] = 6
+                val johto = field.flyTargets(calls)
+                assertEquals(FlyResult.OK, johto.result)
+                assertEquals(1, johto.flyerSlot)
+                assertEquals(listOf(1, 3, 6, 12, 16, 22, 27, 32, 35, 37, 40, 45), johto.destinations)
+
+                // Map 13:2 is the first Kanto landmark (46). A Crystal split at 47 misses it.
+                g.ram[0x1DA00L] = 13
+                g.ram[0x1DA01L] = 2
+                val kanto = field.flyTargets(calls)
+                assertEquals(listOf(46, 48, 50, 54, 60, 65, 68, 70, 71, 80, 84, 89), kanto.destinations)
+                g.ram[0x1D9EFL] = 0xDF.toByte() // Indigo bit clear, so the list falls back to Johto
+                assertEquals(johto.destinations, field.flyTargets(calls).destinations)
+                g.ram[0x1D9EFL] = 0xFF.toByte()
+
+                // A special map uses the backup map to pick its region.
+                g.ram[0x1DA00L] = 20
+                g.ram[0x1DA01L] = 1
+                g.ram[0x1D9F6L] = 13
+                g.ram[0x1D9F7L] = 2
+                assertEquals(kanto.destinations, field.flyTargets(calls).destinations)
+
+                assertEquals(FlyResult.FAILED, field.fly(3, kanto, calls))
+                assertEquals(FlyResult.OK, field.fly(46, kanto, calls))
+                assertEquals(2, g.ram[0xCEECL]?.toInt()) // wDefaultSpawnpoint, in WRAM0
+                assertEquals(listOf(1, 3, script, 0x4A), (0x1D183L..0x1D186L).map { g.ram.getValue(it).toInt() and 0xFF })
+            }
+        } finally {
+            activeGen2 = previous
+        }
+    }
+
+    @Test
     fun `the visited towns and the Pokemon that knows Fly`() {
         val g = Game()
         val t = flyTargets(g.fns, busy = false, g = g)
