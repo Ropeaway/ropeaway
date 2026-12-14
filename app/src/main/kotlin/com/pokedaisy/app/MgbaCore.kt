@@ -207,6 +207,12 @@ object MgbaCore {
     const val PLATFORM_NDS = 2
     /** A Game Boy / Color cart's ROM bytes (it's bank-switched, so not on the bus whole); null on GBA. */
     external fun pkRomRead(off: Long, len: Int): ByteArray?
+    /** AUTO (AutoCompanion.kt): the scan of the running GBA cart for what PARTY and BAG need, kept in [dir] as
+     * `<sha1>.txt` (3ds/core/pd_autoscan.h); its "key=value" text, or null when it found nothing. Slow the first time
+     * for a ROM (the whole cart is read). */
+    external fun pkAutoscan(dir: String, sha1: String): String?
+    /** [pkAutoscan] over a ROM file's bytes ([rom], a direct buffer holding the whole ROM), for the library. */
+    external fun pkAutoscanBuffer(dir: String, sha1: String, rom: java.nio.ByteBuffer): String?
 
     // --- Nintendo DS (nds/pk_nds.cpp: melonDS) ---
     // A DS cart goes through the calls above too: [pkVideoBuffer] is its top screen, [pkReadBytes] reads main RAM

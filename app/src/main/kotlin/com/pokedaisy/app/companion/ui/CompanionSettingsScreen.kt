@@ -89,6 +89,8 @@ fun CompanionSettingsScreen(
     statusBarShown: Boolean = false,
     /** A ROM the app doesn't know: the game it's read as (BEST EFFORT), a GAME row at the top; [onPlaysAs] opens the picker. */
     playsAs: String? = null,
+    /** AUTO (AutoCompanion.kt): the game is read from what the scan found in it, shown as PLAYS AS: AUTO. */
+    auto: Boolean = false,
     onPlaysAs: () -> Unit = {},
 ) {
     val m = rememberGbaTextMetrics()
@@ -149,12 +151,18 @@ fun CompanionSettingsScreen(
             }
             // EDIT LAYOUT saves over the game, outside this page: its revision redraws TOUCH CONTROLS.
             val touchRevision = settings?.touchRevision ?: 0
-            val rows = remember(settings, page, tick, availableTabs, playsAs, capturing, capturedKeys, touchRevision) {
+            val rows = remember(settings, page, tick, availableTabs, playsAs, auto, capturing, capturedKeys, touchRevision) {
                 if (settings == null) return@remember listOf(SettingRow(tk("NO GAME RUNNING"), null) {})
                 when (page) {
-                    Page.HOME -> playsAs?.let { game ->
+                    Page.HOME -> (playsAs?.let { game ->
                         listOf(groupTitle(tk("GAME")), SettingRow(tk("PLAYS AS"), game, subtitle = "Which game this ROM is read as", opensPage = true) { onPlaysAs() })
-                    }.orEmpty() + homeRows(settings, barCount(settings, availableTabs), { tick++ }, { page = it }, { selector = it },
+                    } ?: if (auto) listOf(
+                        groupTitle(tk("GAME")),
+                        SettingRow(
+                            tk("PLAYS AS"), tk("AUTO"), subtitle = "PARTY and BAG, found in the hack itself",
+                            labelBadge = com.pokedaisy.app.companion.NewFeatures.badge(com.pokedaisy.app.companion.NewFeatures.AUTO_COMPANION),
+                        ) {},
+                    ) else null).orEmpty() + homeRows(settings, barCount(settings, availableTabs), { tick++ }, { page = it }, { selector = it },
                         { c -> confirm = Confirm(c.title, c.message, c.confirmLabel, c.onConfirm).also { it.cancelLabel = c.cancelLabel; it.onCancel = c.onCancel } })
                     Page.TABS -> COMPANION_TABS.map { id ->
                         val shown = id in settings.companionTabs

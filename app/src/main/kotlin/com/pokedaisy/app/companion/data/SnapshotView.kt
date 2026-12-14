@@ -194,6 +194,8 @@ data class SnapshotView(
     val bestEffort: BestEffortView? = null,
     /** WHICH GAME IS THIS? - set for every ROM the app doesn't know that's a Gen 3 base game. */
     val gamePicker: GamePickerView? = null,
+    /** AUTO ([AutoCompanion]): a hack nothing knows, read from what the scan found in it - PARTY and BAG only. */
+    val auto: Boolean = false,
     val frameCounter: Long = 0,
     val inBattle: Boolean = false,
     val isDoubleBattle: Boolean = false,

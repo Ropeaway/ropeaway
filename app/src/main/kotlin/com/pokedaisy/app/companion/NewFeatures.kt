@@ -237,6 +237,10 @@ object NewFeatures {
     /** 3DS games on Azahar (n3ds/N3dsActivity): the tag sits on a 3DS game's card in the library. */
     const val N3DS_GAMES = "n3ds_games"
 
+    /** AUTO: PARTY and BAG for a FireRed / Emerald hack nothing knows, found in the hack itself (AutoCompanion.kt), as
+     * the desktop's. The tag sits on the companion's SETTINGS > PLAYS AS: AUTO. */
+    const val AUTO_COMPANION = "auto_companion"
+
     val ALL = listOf(
         HUD, BATTLE_BUTTONS, GAME_HOTKEYS, COMPANION_WINDOW, HUD_PC, QUICK_MENU, HUD_REPEL, SINGLE_SCREEN, MORE_TAB, TOUCH_CONTROLS,
         COMPANION_TAB, REUSABLE_TMS, SHINY_ODDS, UNLIT_SCREEN, LIGHT_COMPANION, X_COMPANION, PLAYER_LOOK, RIVAL_LOOK, TEXT_LOOK, DAY_NIGHT,
@@ -268,6 +272,7 @@ object NewFeatures {
         FANGAME_COMPANION,
         NATIVE3DS_ANDROID,
         N3DS_GAMES,
+        AUTO_COMPANION,
     )
 
     private const val DAYS = 7

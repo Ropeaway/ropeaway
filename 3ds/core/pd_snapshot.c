@@ -626,9 +626,10 @@ void pd_snapshot_read(struct pd_snapshot* s, const struct pd_game* g, pd_read_fn
         return;
     }
     s->valid = true;
-    // AUTO (pd_autoscan.h): the party and the bag only; the rest of its config is unknown, so never read.
+    // AUTO (pd_autoscan.h): the party, the bag and gMain (when the scan found it) only; the rest of its config is unknown,
+    // so never read.
     const bool partyAndBag = g->autoScan;
-    if (!partyAndBag) read_u32(read, ctx, cfg->gMain + (cfg->frameCounterOff ? cfg->frameCounterOff : 0x24), &s->frame);
+    if (!partyAndBag || cfg->gMain) read_u32(read, ctx, cfg->gMain + (cfg->frameCounterOff ? cfg->frameCounterOff : 0x24), &s->frame);
 
     // --- party ---
     uint8_t count = 0;
@@ -646,6 +647,9 @@ void pd_snapshot_read(struct pd_snapshot* s, const struct pd_game* g, pd_read_fn
     s->foeActive = s->foeNext = -1;
     if (partyAndBag) {
         s->gender = -1;
+        // In battle or not (no battlers: BATTLE needs those, so it never opens).
+        uint8_t flags = 0;
+        if (cfg->gMain && read(ctx, cfg->gMain + 0x439, &flags, 1)) s->inBattle = (flags & 0x02) != 0;
         read_auto_bag(s, cfg, read, ctx);
         return;
     }

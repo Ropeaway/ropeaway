@@ -42,6 +42,7 @@
 #include "pk_gb_audio.h"
 #include "pk_host.h"
 #include "nds/pk_nds.h"
+#include "pd_autoscan.h"   // AUTO (3ds/core): pkAutoscan
 
 #define LOG_TAG "pokedaisy/jni"
 #define LOGI(...) __android_log_print(ANDROID_LOG_INFO,  LOG_TAG, __VA_ARGS__)
@@ -1386,6 +1387,44 @@ Java_com_pokedaisy_app_MgbaCore_pkRomCode(JNIEnv* env, jobject thiz) {
         return NULL;
     }
     return (*env)->NewStringUTF(env, code);
+}
+
+// AUTO (3ds/core/pd_autoscan.h): the scan of the running GBA cart's own bytes (the file, as pk_read_rom_file reads it),
+// kept in [jDir] as [jSha1].txt (a result from another scan version is scanned again). Its pd_autoscan_format text, or
+// NULL when the scan found nothing (or no GBA game is up). Takes as long as a scan of the ROM the first time.
+JNIEXPORT jstring JNICALL
+Java_com_pokedaisy_app_MgbaCore_pkAutoscan(JNIEnv* env, jobject thiz, jstring jDir, jstring jSha1) {
+    if (!jDir || !jSha1) return NULL;
+    const char* dir = (*env)->GetStringUTFChars(env, jDir, NULL);
+    const char* sha1 = (*env)->GetStringUTFChars(env, jSha1, NULL);
+    struct pd_autoscan a;
+    bool found = false;
+    pthread_rwlock_rdlock(&pk_coreLock);
+    if (dir && sha1 && g.core && g.romFile && pk_is_gba(g.core)) found = pd_autoscan_cached(dir, sha1, g.romFile, g.romFileSize, &a);
+    pthread_rwlock_unlock(&pk_coreLock);
+    if (dir) (*env)->ReleaseStringUTFChars(env, jDir, dir);
+    if (sha1) (*env)->ReleaseStringUTFChars(env, jSha1, sha1);
+    char text[1024];
+    if (!found || pd_autoscan_format(&a, text, sizeof text) <= 0) return NULL;
+    return (*env)->NewStringUTF(env, text);
+}
+
+// pkAutoscan over a ROM file's bytes (the library's verdict, CompanionSupport.kt): [jRom] a direct buffer of the whole ROM.
+JNIEXPORT jstring JNICALL
+Java_com_pokedaisy_app_MgbaCore_pkAutoscanBuffer(JNIEnv* env, jobject thiz, jstring jDir, jstring jSha1, jobject jRom) {
+    if (!jDir || !jSha1 || !jRom) return NULL;
+    const uint8_t* rom = (const uint8_t*) (*env)->GetDirectBufferAddress(env, jRom);
+    jlong size = (*env)->GetDirectBufferCapacity(env, jRom);
+    if (!rom || size <= 0) return NULL;
+    const char* dir = (*env)->GetStringUTFChars(env, jDir, NULL);
+    const char* sha1 = (*env)->GetStringUTFChars(env, jSha1, NULL);
+    struct pd_autoscan a;
+    bool found = dir && sha1 && pd_autoscan_cached(dir, sha1, rom, (size_t) size, &a);
+    if (dir) (*env)->ReleaseStringUTFChars(env, jDir, dir);
+    if (sha1) (*env)->ReleaseStringUTFChars(env, jSha1, sha1);
+    char text[1024];
+    if (!found || pd_autoscan_format(&a, text, sizeof text) <= 0) return NULL;
+    return (*env)->NewStringUTF(env, text);
 }
 
 // The cartridge's own bytes [off, off + len) - a Game Boy cart is bank-switched,

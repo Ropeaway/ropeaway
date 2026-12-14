@@ -1,5 +1,6 @@
 package com.pokedaisy.app
 
+import com.pokedaisy.app.companion.data.AutoCompanion
 import com.pokedaisy.app.companion.data.BestEffortStore
 import com.pokedaisy.app.companion.data.OriginHeartGold
 import com.pokedaisy.app.companion.data.TelemetrySampler
@@ -26,15 +27,43 @@ object CompanionSupport {
     /**
      * [isSupported], then a BEST EFFORT match the player kept for this ROM ([BestEffortStore], by
      * SHA-1): every part holding counts as supported (a supported version under another hash),
-     * some off as PARTIAL. Blocking, like [isSupported].
+     * some off as PARTIAL. Else AUTO ([AutoCompanion]: PARTY and BAG found in the hack's own code)
+     * is PARTIAL too. Blocking, like [isSupported].
      */
     fun verdict(rom: File): Verdict {
         if (isSupported(rom)) return Verdict.SUPPORTED
         // Best effort only ever matches a Gen 3 base game's code: anything else (another console's ROM in a frontend's
         // folder) is turned away without hashing the whole file.
         if (RomIdentity.gameCode(rom)?.let(com.pokedaisy.app.companion.data.BestEffort::canTry) != true) return Verdict.UNSUPPORTED
-        val e = BestEffortStore.load(RomIdentity.sha1(rom)) ?: return Verdict.TRYABLE
+        val sha1 = RomIdentity.sha1(rom)
+        val e = BestEffortStore.load(sha1) ?: return if (sha1 != null && autoReads(rom, sha1)) Verdict.PARTIAL else Verdict.TRYABLE
         return if (e.full) Verdict.MATCHED else Verdict.PARTIAL
+    }
+
+    /** AUTO reads [rom] ([AutoCompanion]), for the import's check: a Gen 3 base game's code, then [autoReads]. */
+    fun readsAuto(rom: File): Boolean =
+        RomIdentity.gameCode(rom)?.let(com.pokedaisy.app.companion.data.BestEffort::canTry) == true &&
+            RomIdentity.sha1(rom)?.let { autoReads(rom, it) } == true
+
+    /** AUTO reads [rom] ([AutoCompanion]): its kept scan, else one of the file (kept, a miss too, so a ROM is read once). */
+    private fun autoReads(rom: File, sha1: String): Boolean {
+        if (AutoCompanion.cached(sha1) != null) return true
+        if (AutoCompanion.dir == null || AutoCompanion.knownEmpty(sha1)) return false
+        val size = RomArchive.romSize(rom)
+        if (size < 0x200 || size > 0x2000000) return false
+        return runCatching {
+            // A direct buffer: the native scan reads it in place.
+            val buf = java.nio.ByteBuffer.allocateDirect(size.toInt())
+            RomArchive.open(rom).use { input ->
+                val chunk = ByteArray(1 shl 16)
+                while (buf.hasRemaining()) {
+                    val n = input.read(chunk, 0, minOf(chunk.size, buf.remaining()))
+                    if (n < 0) break
+                    buf.put(chunk, 0, n)
+                }
+            }
+            buf.hasRemaining().not() && AutoCompanion.forFile(sha1, buf) != null
+        }.getOrDefault(false)
     }
 
     fun isSupported(rom: File): Boolean {

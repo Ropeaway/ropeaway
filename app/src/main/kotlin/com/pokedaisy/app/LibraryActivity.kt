@@ -2656,7 +2656,8 @@ class LibraryActivity : ComponentActivity() {
             } catch (t: Throwable) {
                 null
             } ?: return@Thread
-            val supported = CompanionSupport.isSupported(pending.tmp)
+            // (AUTO counts: its PARTY and BAG are read, so no NOT SUPPORTED question.)
+            val supported = CompanionSupport.isSupported(pending.tmp) || CompanionSupport.readsAuto(pending.tmp)
             runOnUiThread { if (supported) finishImport(pending) else pendingImport = pending }
         }, "pokedaisy-import").apply { isDaemon = true; start() }
     }

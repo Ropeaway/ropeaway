@@ -240,6 +240,7 @@ object RomFolder {
     fun useBestEffortStore(context: Context) {
         val app = context.applicationContext
         com.pokedaisy.app.companion.data.BestEffortStore.dir = app.filesDir
+        com.pokedaisy.app.companion.data.AutoCompanion.dir = java.io.File(app.filesDir, "auto-companion")
         com.pokedaisy.app.companion.data.BestEffortStore.onChanged = { forgetUnsupported(app) }
     }
 

@@ -178,7 +178,9 @@ internal object RomText {
                     if (u16le(r, e + 0x0E) == id) decode(r, e, 14)?.let { items[id] = it }
                 }
             }
-            if (regionMap) regionEntries()
+            // (No sections at all for AUTO's scan, AutoCompanion.kt: the base game's stand.)
+            if (d.sectionsBase == 0L) Unit
+            else if (regionMap) regionEntries()
             else read(d.sectionsBase, (secCount - secFirst) * 4)?.let { r ->
                 for (i in 0 until secCount - secFirst) nameAt(u32le(r, i * 4))?.let { sectionNames[secFirst + i] = it }
             }
