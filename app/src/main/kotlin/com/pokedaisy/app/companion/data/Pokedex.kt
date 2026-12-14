@@ -1494,8 +1494,14 @@ val POKEDEX_SOULGOLD_V1_2_1 = POKEDEX_SOULGOLD_V1_2.copy(
  * BULBASAUR's (SEED, 7 dm, 69 hg), species 1 is dex number 1 and its front
  * pic is tagged 1. Unrecognised hacks of the same size fall back to the
  * retail configs, and must not get a dex built from someone else's tables.
+ * An expansion game ([PokedexTables.expansion]) has no entry tables: its
+ * gSpeciesInfo's probe species holds dex number 1, then the height and weight.
  */
 fun pokedexMatchesRom(c: MemoryReader, t: PokedexTables): Boolean = runCatching {
+    t.expansion?.let { x ->
+        val e = c.readCoreMemory(t.speciesInfo + x.stride.toLong() * t.probeSpecies + x.natDexOff, 6)
+        return@runCatching u16le(e, 0) == 1 && u16le(e, 2) == t.probeHeight && u16le(e, 4) == t.probeWeight
+    }
     // Through the weight: 14-byte categories (R.O.W.E., Recharged Yellow) put it at +0x10.
     val e = c.readCoreMemory(t.entries + t.entryStride, maxOf(0x10, t.entryHeightOff + 4))
     val category = if (t.entryCategoryPtr) Gen3Text.decode(c.readCoreMemory(u32le(e, 0), t.entryCategoryLen + 1)) else Gen3Text.decode(e, 0, t.entryCategoryLen)

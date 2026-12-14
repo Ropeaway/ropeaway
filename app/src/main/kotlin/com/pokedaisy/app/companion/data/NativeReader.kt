@@ -361,6 +361,7 @@ private const val OBJECT_EVENT_FACING_OFF = 0x18L
 private const val BATTLE_TYPE_DOUBLE = 0x0001
 private const val BATTLE_TYPE_TRAINER = 0x0008
 private const val BAG_POCKET_STRIDE = 8
+private const val PACKED_BAG_POCKET_STRIDE = 6 // Epsilon Emerald's { *slots, u16 capacity }
 private const val BAG_POCKET_SLOTS = 255 // a pocket's u8 capacity (SoulGold's Items pocket holds 150)
 private const val BAG_MAX_ITEMS = 300
 
@@ -908,6 +909,7 @@ private fun readNativeBag(c: MemoryReader, cfg: NativeConfig): List<Item> {
             key = u32le(c.readCoreMemory(sb2 + cfg.encryptionKeyOff, 4), 0).toInt() and 0xFFFF
         }
     }
+    if (cfg.isEpsilonEmerald()) return readPackedBag(c, cfg, key)
     val pockets = c.readCoreMemory(cfg.bagPockets, cfg.bagPocketCount * BAG_POCKET_STRIDE)
     val slotLimit = if (cfg.bagCapacity16) 512 else BAG_POCKET_SLOTS
     val itemLimit = if (cfg.bagCapacity16) cfg.bagPocketCount * slotLimit else BAG_MAX_ITEMS
@@ -925,6 +927,42 @@ private fun readNativeBag(c: MemoryReader, cfg: NativeConfig): List<Item> {
             val id = u16le(raw, i * 4)
             if (id != 0) out.add(Item(id, u16le(raw, i * 4 + 2) xor key, pocket))
             i++
+        }
+    }
+    return out
+}
+
+private fun NativeConfig.isEpsilonEmerald() =
+    this === NATIVE_EPSILON_EMERALD || this === NATIVE_EPSILON_EMERALD_V1_0_3 || this === NATIVE_EPSILON_EMERALD_V1_0_6
+
+/**
+ * Epsilon Emerald's packed bag, as the desktop reads it (pd_snapshot.c's read_packed_bag): gBagPockets holds
+ * { *slots, u16 capacity } in 6 bytes; its TMs & HMs pocket is a bit per machine ([TM_ITEMS_EPSILON_EMERALD]), and the
+ * other pockets keep only the items whose own pocket they are ([ITEM_POCKETS_EPSILON_EMERALD]), so the slots its Items
+ * pocket shares with an Emerald save's old Key Items and Poké Balls stay out.
+ */
+internal fun readPackedBag(c: MemoryReader, cfg: NativeConfig, key: Int): List<Item> {
+    val pockets = c.readCoreMemory(cfg.bagPockets, cfg.bagPocketCount * PACKED_BAG_POCKET_STRIDE)
+    val out = mutableListOf<Item>()
+    for (p in 0 until cfg.bagPocketCount) {
+        val slotsPtr = u32le(pockets, p * PACKED_BAG_POCKET_STRIDE)
+        val capacity = u16le(pockets, p * PACKED_BAG_POCKET_STRIDE + 4)
+        if (slotsPtr < 0x02000000L || slotsPtr >= 0x04000000L || capacity == 0) continue
+        val pocket = cfg.bagPocketOrder.getOrElse(p) { POCKET_ITEMS }
+        if (pocket == POCKET_TM_HM) {
+            val n = minOf(capacity, TM_ITEMS_EPSILON_EMERALD.size, 64 * 8)
+            val bits = c.readCoreMemory(slotsPtr, (n + 7) / 8)
+            for (i in 0 until n) {
+                if ((bits[i / 8].toInt() shr (i % 8)) and 1 != 0) out.add(Item(TM_ITEMS_EPSILON_EMERALD[i], 1, pocket))
+            }
+            continue
+        }
+        val readSlots = minOf(capacity, BAG_POCKET_SLOTS)
+        val raw = c.readCoreMemory(slotsPtr, readSlots * 4)
+        for (i in 0 until readSlots) {
+            val id = u16le(raw, i * 4)
+            if (id == 0 || ITEM_POCKETS_EPSILON_EMERALD[id] != pocket) continue
+            out.add(Item(id, u16le(raw, i * 4 + 2) xor key, pocket))
         }
     }
     return out

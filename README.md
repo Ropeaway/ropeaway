@@ -123,8 +123,8 @@ Support is for the exact version listed (a ROM hack's build is told apart by its
 | Main series, 3DS (X to Ultra Moon) | ◐ party and bag (Linux untested) | ❌ |
 | Mystery Dungeon | ✅ Red Rescue Team, Explorers; ▶ the two 3DS games | ✅ Red Rescue Team; ◐ Explorers |
 | GBA ROM hacks (81 builds) | 31 ✅, 50 ◐ | 81 ✅ / ◐ |
-| DS ROM hacks (8) | 6 ✅, 2 ◐ | ◐ Renegade Platinum, Origin HeartGold, HeartFelt Gold, Sacred Gold / Storm Silver, the Redux builds, Moon Black 2, Blaze Black / Volt White, Boundless Black 2; ▶ the rest |
-| RPG Maker fan games | ◐ 17 tested games; ▶ Phoenix Rising | Beta: they play, the companion on mkxp-z, not checked game by game |
+| DS ROM hacks (8) | 6 ✅, 2 ◐ | ✅ Renegade Platinum, Sacred Gold / Storm Silver, the Redux builds, Moon Black 2; ◐ Origin HeartGold, HeartFelt Gold, Blaze Black / Volt White, Boundless Black 2; ▶ the rest |
+| RPG Maker fan games | Windows: ◐ 17 tested games, ▶ Phoenix Rising; Linux: ❌ | Beta: they play, the companion on mkxp-z, not checked game by game |
 | Switch | ❌ | ❌ |
 
 ### Main series games
@@ -167,8 +167,8 @@ Support is for the exact version listed (a ROM hack's build is told apart by its
 | Game | Version | Windows / Linux | Android | Checked on desktop |
 | --- | --- | --- | :-: | --- |
 | Platinum | USA rev 0 / 1, Europe rev 10, FR/DE/ES rev 0 | ✅ FULL (every language) | ✅ | Real save |
-| HeartGold | USA, EU, every language | ✅ FULL (every language; JP / KR names blank) | ◐ | Not yet |
-| SoulSilver | USA, EU, every language | ✅ FULL (every language; JP / KR names blank) | ◐ | Real save |
+| HeartGold | USA, EU, every language | ✅ FULL (every language; JP / KR names blank) | ✅ | Not yet |
+| SoulSilver | USA, EU, every language | ✅ FULL (every language; JP / KR names blank) | ✅ | Real save |
 | Black | USA/Europe, every language | ✅ FULL (every language; JP / KR names blank) | ✅ | Real save |
 | White | USA/Europe, every language | ✅ FULL (every language; JP / KR names blank) | ✅ | Not yet |
 | Black 2 | USA/Europe, every language | ✅ FULL (every language; JP / KR names blank) | ✅ | Not yet |
@@ -254,17 +254,17 @@ not checked on Android yet. The rows whose names come from your cart are read fr
 | Recharged Emerald | 2.2.5, 2.2.8, Rebalanced | ◐ PARTLY: GUIDE has NEXT BOSS and wild creatures only | ✅ | Not yet |
 | Modern Emerald | 3.6 | ◐ PARTLY: GUIDE's HERE shows the original wild encounters, not the modern ones | ✅ | Run on copy |
 | Elite Redux | 2.65.3b, 2.65.4.1b | ◐ PARTLY: GUIDE has wild creatures only | ✅ | Not yet |
-| Team Rocket Dragonsden | 1.5 | ◐ PARTLY: party, bag, battle, DEX, GUIDE (HERE, WHERE IS, NEXT BOSS) | ◐ | Not yet |
+| Team Rocket Dragonsden | 1.5 | ◐ PARTLY: party, bag, battle, DEX, GUIDE (HERE, WHERE IS, NEXT BOSS) | ◐ DEX and GUIDE seen; party, bag and battle not checked | Not yet |
 | Team Rocket Dragonsden | 2026 3.0.9 (Spanish) | ◐ PARTLY: GUIDE has wild creatures only | ✅ | Not yet |
 | Wishes of Tomorrow | 1.2.6 | ◐ PARTLY: GUIDE has wild creatures only | ✅ | Real save |
 | Petalburg Dynasty | 1.12.2 | ◐ PARTLY: GUIDE has HERE and WHERE IS, no NEXT BOSS | ✅ | Run on copy |
 | Dreamstone Mysteries | the one release | ◐ PARTLY: GUIDE has NEXT BOSS and wild creatures only | ✅ | Run on copy |
 | Monomyth | 1.0, 1.1, 1.2 | ◐ PARTLY: GUIDE has NEXT BOSS and wild creatures only | ✅ | Run on copy (1.2: not yet) |
-| Emerald Rogue | 2.2.1-EX | ◐ PARTLY: no GUIDE (none on Android either) | ◐ | Run on copy |
+| Emerald Rogue | 2.2.1-EX | ◐ PARTLY: no GUIDE (none on Android either) | ✅ | Run on copy |
 | SoulGold | 1.1.4, 1.2 (3), 1.2.1 (2) | ◐ PARTLY: GUIDE has NEXT BOSS and wild creatures only | ✅ | Run on copy (1.2.1) |
 | R.O.W.E. | 2.1.9.1 Experimental | ◐ PARTLY: GUIDE has HERE and WHERE IS, no NEXT BOSS | ◐ | Run on copy |
 | Generation 3 Evolved | 1.0.17, 1.0.22, 1.0.26, 1.1.3 | ◐ PARTLY: party, bag, battle; 1.1.3 also DEX, GUIDE (no NEXT BOSS) and one-press picks | ◐ | Not yet |
-| Heart and Soul Legends | M9.16, M9.17f | ◐ PARTLY: party, bag, map; M9.17f also DEX and GUIDE (HERE, WHERE IS) | ◐ | Not yet |
+| Heart and Soul Legends | M9.16, M9.17f | ◐ PARTLY: party, bag, map; M9.17f also DEX and GUIDE (HERE, WHERE IS) | ◐ M9.17f: party, bag, map, DEX and GUIDE seen; M9.16 not checked | Not yet |
 | Ceruleum | 1.1.1 (2 builds) | ◐ PARTLY: party, bag, battle, DEX and GUIDE (HERE, WHERE IS, NEXT BOSS) on the more common build | ◐ | Not yet |
 | RecordKeepers | 1.2.1 | ◐ PARTLY: party, bag, no DEX or GUIDE | ◐ | Not yet |
 | Oops All Eevees! | 1.3.2 | ◐ PARTLY: party, bag, battle, no DEX or GUIDE | ◐ | Not yet |
@@ -288,8 +288,8 @@ not checked on Android yet. The rows whose names come from your cart are read fr
 | Emerald Extended Cut | the build in circulation | ✅ FULL: party, bag, DEX, GUIDE, battle, names, place names | ✅ | Not yet |
 | Tourmaline | the build in circulation | ✅ FULL: party, bag, DEX, GUIDE, battle with one-press picks, names, place names, PC boxes | ✅ | Not yet |
 | Mu Magma | the build in circulation | ✅ FULL: party, bag, DEX, GUIDE, battle with one-press picks, names, place names, PC boxes | ✅ | Not yet |
-| Ruby Destiny | the build in circulation | ◐ PARTLY: party, bag, battle, dex, Ruby's names, GUIDE (HERE, WHERE IS; no NEXT BOSS) | ◐ | Not yet |
-| Light Platinum | the build in circulation | ◐ PARTLY: party, bag, battle, its own names, DEX, GUIDE (HERE, WHERE IS, NEXT BOSS) | ◐ | Not yet |
+| Ruby Destiny | the build in circulation | ◐ PARTLY: party, bag, battle, dex, Ruby's names, GUIDE (HERE, WHERE IS; no NEXT BOSS) | ◐ not checked (a new game stopped in its intro) | Not yet |
+| Light Platinum | the build in circulation | ◐ PARTLY: party, bag, battle, its own names, DEX, GUIDE (HERE, WHERE IS, NEXT BOSS) | ◐ bag, DEX, map and GUIDE seen; party and battle not checked | Not yet |
 | Dreams | 1.5.3 | ✅ FULL: party, bag, DEX, GUIDE, battle, names, place names | ✅ | Not yet |
 | Crown | Beta 1 v9 | ✅ FULL: party, bag, DEX, GUIDE, battle, place names | ✅ | Not yet |
 | Investigations: Turnabout at Sea | the build in circulation | ◐ PARTLY: party, bag (with its EVIDENCE), battle, names, place names, DEX, GUIDE (HERE, WHERE IS, NEXT BOSS) | ◐ | Not yet |
@@ -299,7 +299,7 @@ not checked on Android yet. The rows whose names come from your cart are read fr
 | Elysium | 2.5.0 Part A, Part B | ◐ PARTLY: party, bag, battle, place names; DEX and GUIDE (HERE, WHERE IS, NEXT BOSS) on Part A only | ◐ | Not yet |
 | Crystal Advance Redux | 22-11-25, 6-12-26 | ✅ FULL on 6-12-26: party, bag, DEX, GUIDE, battle, place names (22-11-25: no DEX or GUIDE) | ✅ | Not yet |
 | Rhythm | 1.4.0, 1.6.0, 1.7.0 | ◐ PARTLY: party, bag, battle, place names; 1.7.0 also DEX and GUIDE (✅ FULL) | ◐ | Not yet |
-| Epsilon Emerald | 1.0.0, 1.0.3, 1.0.6 | ◐ PARTLY: party, bag, battle, place names; 1.0.6 also party icons, DEX and GUIDE (HERE, WHERE IS) | ◐ | Not yet |
+| Epsilon Emerald | 1.0.0, 1.0.3, 1.0.6 | ◐ PARTLY: party, bag, battle, place names; 1.0.6 also party icons, DEX and GUIDE (HERE, WHERE IS) | ◐ 1.0.6: bag, DEX, map and GUIDE seen; party and battle not checked | Not yet |
 
 </details>
 
@@ -312,9 +312,9 @@ not checked on Android yet. The rows whose names come from your cart are read fr
 | Blaze Black 2 / Volt White 2 Redux | 1.4.1 (+ Classic, EVless) | ✅ FULL: names, types, moves, Fairy's chart and GUIDE from the cart | ✅ names, types, moves, Fairy's chart and GUIDE from the cart | Not yet |
 | Moon Black 2 | the build in circulation | ✅ FULL: names, types, moves, evolutions and GUIDE from the cart | ✅ names, types, moves and GUIDE from the cart | Not yet |
 | Boundless Black 2 | 1.1.0; also 1.0, 1.0.8, 1.0.9 (+ Definitive, Overworld), 1.0.10 and 1.1.0 Definitive, from PokeDaisy's table (not checked on a cart) | ✅ FULL: names, types, moves, Fairy's chart, DEX (1,025), its Town Map and GUIDE from the cart | ◐ party and bag with its own names, types, moves and places; DEX (1,025), its Town Map and GUIDE from the save and cart; no BATTLE | Run on copy (1.1.0) |
-| Origin HeartGold | 4.0.3 English 1.0.0 | ✅ FULL: GUIDE from the cart | ◐ GUIDE from the cart | Run on copy |
-| HeartFelt Gold | hg-engine release | ◐ PARTLY: GUIDE has HERE, NEXT BOSS and EVOLUTIONS | ◐ party, bag, names, types, moves and DEX from the save and cart; GUIDE has HERE, NEXT BOSS and EVOLUTIONS | Run on copy |
-| Renegade Platinum | 1.2.0, 1.3.0 (+ Classic) | ✅ FULL: GUIDE from the cart | ◐ GUIDE from the cart | Run on copy |
+| Origin HeartGold | 4.0.3 English 1.0.0 | ✅ FULL: GUIDE from the cart | ◐ DEX and GUIDE from the cart seen; party, bag and map not checked | Run on copy |
+| HeartFelt Gold | hg-engine release | ◐ PARTLY: GUIDE has HERE, NEXT BOSS and EVOLUTIONS | ◐ party, bag, DEX, MAP and GUIDE (HERE, NEXT BOSS, EVOLUTIONS) as on Windows; battle not checked | Run on copy |
+| Renegade Platinum | 1.2.0, 1.3.0 (+ Classic) | ✅ FULL: GUIDE from the cart | ✅ GUIDE from the cart | Run on copy |
 
 #### 3DS hacks (Windows and Linux)
 
@@ -395,7 +395,8 @@ upstream PokeDaisy was built on the AYN Thor and Retroid Pocket Duo.
 - **GB, GBC, GBA and DS games**: any PC or Windows handheld from the last ten years. Shader presets need OpenGL 3.3.
 - **3DS games**: a graphics card with OpenGL 4.3 (any PC from the last ten years) and a decent CPU; the first minutes of
   a game can stutter while its pictures are prepared for your graphics card.
-- **PC fan games**: Windows only, from the game's own folder.
+- **PC fan games**: Windows, from the game's own folder (not Linux yet). The Android app plays them in beta, from
+  `TOOLS` > `FAN GAMES`.
 
 ## Install and update
 
@@ -502,6 +503,18 @@ Every change, one line each (a pull request that changes what the fork adds upda
   serves a page on the home network (plain HTTP on a free port, bound to the network's own address, at an address with
   a fresh random code) with `PARTY`, `BAG`, `GUIDE` and the battle card for a phone or tablet's browser; SETTINGS shows
   the address and a QR code. Read only, no outside service, stopped when the setting goes off or the game closes.
+- **MAP for HeartFelt Gold on Android**: the Pokégear's Johto map with you on it and `PLACES`, as the desktop
+  draws it. It used to say there was no region map for the area.
+- **DEX back on Android for the hacks the desktop reads by their file** whose dex lives in the newer engine's species
+  data (Heart and Soul Legends M9.17f, Generation 3 Evolved 1.1.3, Crestfall 2.1.0, Super Emerald and others): the
+  check that the tables are really in the cart only knew the older layout, so it dropped their `DEX`.
+- **Epsilon Emerald's BAG on Android** reads its packed bag the way the desktop does (its TMs too). It used to
+  list one unknown item over and over.
+- **The Android marks in the game tables** were checked on real games: HeartGold, SoulSilver, Renegade Platinum and
+  Emerald Rogue are now ✅ on Android, Diamond and Pearl have the same tabs as Windows, and the original README's
+  table shows HeartGold's and SoulSilver's battles.
+- **Liquid Crystal's key items** read as the game shows them (GS BALL, RAINBOW WING, SEA PASS and five more): the hack
+  gives item names a table of their own, which `scripts/gen_firered_hack_tables.py` now follows.
 - **3DS games on Android** (an APK built with `-Ppokedaisy.n3ds=true`, untested on a device): the desktop's 3DS games
   play on Azahar from your own decrypted carts, both screens (a second display or `DS LAYOUT`'s), touch, controllers
   and the touch controls, a menu with `SAVE STATE` / `LOAD STATE`, the save beside the game handed to Azahar and back
