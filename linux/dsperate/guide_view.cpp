@@ -131,12 +131,13 @@ std::vector<DsGuideEncounter> unova_encounters(const std::vector<uint8_t>& raw,i
   return out;
 }
 // A hack whose GUIDE comes from its own cart: Origin HeartGold, HeartFelt Gold or Sacred Gold / Storm Silver (Johto),
-// Renegade Platinum, Blaze Black 2 / Volt White 2 Redux, Moon Black 2, Boundless Black 2.
+// Renegade Platinum, Blaze Black 2 / Volt White 2 Redux, Moon Black 2, Boundless Black 2, Blaze Black.
 const DsOrigin* origin_wild(DsGame game){
   const DsOrigin* o=nullptr;
   if(game==DsGame::Johto)o=ds_origin()?ds_origin():ds_heartfelt()?ds_heartfelt():ds_sacred();
   else if(game==DsGame::Platinum && !ds_diamond())o=ds_renegade();
   else if(ds_unova_sequel(game))o=ds_redux()?ds_redux():ds_boundless();
+  else if(game==DsGame::Black || game==DsGame::White)o=ds_unova_hack();
   return o && !o->mapWild.empty()?o:nullptr;
 }
 // The variants a map's list comes in: the morning, day and night (Gen 4), or the four seasons (Gen 5).
@@ -499,7 +500,8 @@ std::vector<BossMon> cart_team(const DsOrigin& o,int trainer){
   const auto u16=[&](size_t at){return int(p[at]|p[at+1]<<8);};
   // The Redux builds and Boundless Black 2 keep Black 2's format (scripts/gen_gen5_guide.py): 8 bytes a mon (level at 2,
   // species at 4, form at 6), then a held item when the type's bit 1 is set and four moves when bit 0 is.
-  if(&o==ds_redux() || &o==ds_boundless()){
+  // Blaze Black keeps Black's, the same.
+  if(&o==ds_redux() || &o==ds_boundless() || &o==ds_unova_hack()){
     const int type=t[0],size=8+(type&2?2:0)+(type&1?8:0);
     for(int i=0;i<std::min<int>(t[3],6) && size_t((i+1)*size)<=p.size();++i){
       size_t at=size_t(i*size)+8;
@@ -630,8 +632,13 @@ std::vector<GuideRow> ds_guide_rows(const DsCompanion& s,GuidePage page,bool sou
         const auto* cart=origin_wild(s.game);
         return boss_rows(s,hgBossTeams,hgBossMons,cart && !cart->trainers.empty()?cart:nullptr);
       }
-      case DsGame::Black:return boss_rows(s,blackBossTeams,blackBossMons);
-      case DsGame::White:return boss_rows(s,whiteBossTeams,whiteBossMons);
+      case DsGame::Black:case DsGame::White:{
+        // Blaze Black: retail's ids with the hack's own teams, from its cart.
+        const auto* cart=origin_wild(s.game);
+        if(cart && !cart->trainers.empty())return s.game==DsGame::Black?boss_rows(s,blackBossTeams,blackBossMons,cart):
+                                                                       boss_rows(s,whiteBossTeams,whiteBossMons,cart);
+        return s.game==DsGame::Black?boss_rows(s,blackBossTeams,blackBossMons):boss_rows(s,whiteBossTeams,whiteBossMons);
+      }
       case DsGame::Black2:case DsGame::White2:{
         // The Redux builds and Boundless Black 2: retail's ids with the hacks' own teams, from their carts.
         const auto* cart=origin_wild(s.game);

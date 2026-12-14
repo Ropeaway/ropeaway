@@ -440,9 +440,10 @@ parts = ['ram', 'foes', 'icons', 'dex', 'guide', 'battle', 'engine', 'boxes', 'd
 
 [config.light_platinum]
 name = 'LIGHT_PLATINUM'
-# Its DEX is Ruby rev 0's tables, which it rewrote in place (its own numbers and stats); EVOLVE / MOVES / AREA stay off:
-# some of its evolution rows hold leftover bytes.
-parts = ['ram', 'foes', 'icons', 'dex', 'guide', 'battle', 'engine', 'boxes']
+# Its DEX is Ruby rev 0's tables, which it rewrote in place (its own numbers and stats), EVOLVE / MOVES / AREA included:
+# the rows with leftover bytes (19 species) fail evo_row's checks, and its moves past Ruby's 354 are named by
+# hackTextLightPlatinum (its own move tables, 511 moves).
+parts = ['ram', 'foes', 'icons', 'dex', 'guide', 'battle', 'engine', 'boxes', 'dexsec']
 
 [config.port_axpe0]
 name = 'SAPPHIRE_REV0'

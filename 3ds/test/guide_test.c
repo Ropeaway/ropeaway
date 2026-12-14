@@ -4,6 +4,7 @@
 // the config says (another build than the config's) is reported and skipped, not failed.
 #include "../core/pd_game.c" // for the static PD_CONFIG_* tables
 #include "../core/pd_guide.h"
+#include "../core/pd_dex_details.h"
 #include <stdio.h>
 #include <stdlib.h>
 
@@ -140,6 +141,34 @@ static int next_bosses(const char* dir) {
     return bad;
 }
 
+// Light Platinum's DEX sections (its evolution rows with leftover bytes dropped, its own moves past Ruby's 354 named).
+static int light_platinum(const struct pd_game* g) {
+    int bad = 0;
+    struct pd_evo e[8];
+    if (!pd_dex_has_details(g)) { printf("FAIL Light Platinum: no EVOLVE / MOVES / AREA\n"); return 1; }
+    // Turtwig (252) at 18 into 253 and Chimchar (255) at 14 into 256; each row's other bytes are leftovers.
+    if (pd_dex_evos_from(g, 252, e, 8) != 1 || e[0].to != 253 || e[0].param != 18) { printf("FAIL Light Platinum: 252's evolution\n"); bad++; }
+    if (pd_dex_evos_from(g, 255, e, 8) != 1 || e[0].to != 256 || e[0].param != 14) { printf("FAIL Light Platinum: 255's evolution\n"); bad++; }
+    for (int sp = 1; sp < 412; sp++) {
+        int n = pd_dex_evos_from(g, sp, e, 8);
+        for (int i = 0; i < n; i++)
+            if (e[i].to <= 0 || e[i].to >= 412 || e[i].method <= 0 || e[i].method > 15) { printf("FAIL Light Platinum: %d -> %d (method %d)\n", sp, e[i].to, e[i].method); bad++; }
+    }
+    // Turtwig learns its own table's LEAF STORM (415) at 45.
+    struct pd_level_move m[64];
+    int n = pd_dex_level_moves(g, 252, m, 64), leaf = 0;
+    char buf[32];
+    for (int i = 0; i < n; i++) leaf |= m[i].move == 415 && m[i].level == 45 && !strcmp(pd_move_name(g, 415, buf, sizeof buf), "Leaf Storm");
+    if (!leaf) { printf("FAIL Light Platinum: 252's moves (%d)\n", n); bad++; }
+    // Its own wild headers: Turtwig's evolution isn't wild, but some creature is.
+    struct pd_spot sp[16];
+    int found = 0;
+    for (int s = 1; s < 412 && !found; s++) found = pd_dex_spots(g, s, sp, 16) > 0;
+    if (!found) { printf("FAIL Light Platinum: no AREA anywhere\n"); bad++; }
+    printf("  Light Platinum: EVOLVE, MOVES, AREA %s\n", bad ? "bad" : "ok");
+    return bad;
+}
+
 int main(int argc, char** argv) {
     int bad = 0, games = 0, teams = 0;
     if (argc < 2) return 2;
@@ -157,6 +186,7 @@ int main(int argc, char** argv) {
         pd_game_detect(&g, rom, (size_t) n);
         g.rom = rom; g.romSize = (size_t) n; g.loadId = (unsigned) (w + 1);
         pd_game_identify(&g);
+        if (g.cfg == &PD_CONFIG_LIGHT_PLATINUM) bad += light_platinum(&g);
         const char* name = strrchr(paths[w], '/') + 1;
         struct { const char* name; } tt = { name }, *t = &tt;
         if (!g.cfg || g.kind == PD_GAME_GB || g.guide == PD_GUIDE_NONE) { free(rom); continue; }

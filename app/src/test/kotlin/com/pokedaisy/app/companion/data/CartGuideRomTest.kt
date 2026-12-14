@@ -21,6 +21,9 @@ import java.io.File
  *    POCKET_TEST_RENEGADE_ROM / _DESKTOP against ds_read_renegade.
  *  - POCKET_TEST_PLATINUM_ROM: retail Platinum read the Renegade way ([NdsArt.readPlatinumGuide]) gives
  *    scripts/gen_gen4_guide.py's tables.
+ *  - POCKET_TEST_BLAZE_BLACK_ROM: Blaze Black's guide in Black's files (its zones, seasonal sets, every boss's team at
+ *    retail Black's ids, its item balls and evolutions), and POCKET_TEST_BLACK_ROM: retail Black read that way
+ *    ([NdsArt.readBlackGuide]) gives scripts/gen_gen5_guide.py's tables.
  */
 class CartGuideRomTest {
     private fun rom(name: String): File? = System.getenv(name)?.let(::File)?.takeIf { it.isFile }
@@ -89,6 +92,32 @@ class CartGuideRomTest {
             things.filter { it.kind == AreaKind.ITEM }.map { listOf(place, it.kind, it.id, it.flag, it.qty) }
         }.toSet()
         assertEquals(generated, cart)
+    }
+
+    @Test
+    fun `Blaze Black - its guide read from its cart in Black's files`() {
+        val rom = rom("POCKET_TEST_BLAZE_BLACK_ROM")
+        assumeTrue("POCKET_TEST_BLAZE_BLACK_ROM not set", rom != null)
+        val data = requireNotNull(NdsArt.readGen5Hack(rom!!))
+        assertEquals(Gen5Hack.Kind.UNOVA, data.kind)
+        val g = requireNotNull(data.guide)
+        val zones = g.wild.count { it.startsWith("M|") }
+        assertEquals(bwBossKeys.size, g.bosses.size)
+        assertTrue(zones > 100 && g.items.size > 100 && g.evolutions.size > 100)
+        // Route 1 (zone 317): the hack's own grass, more kinds than retail's two.
+        val set = g.wild.first { it.startsWith("M|317|") }.split('|')[2]
+        val grass = g.wild.first { it.startsWith("E|$set|") }.split('|')[4].split(' ').map { it.substringAfter(':') }.toSet()
+        assertTrue(grass.toString(), grass.size > 2)
+        println("BLAZE_BLACK: $zones zones, ${g.bosses.size} bosses, ${g.items.size} items, ${g.evolutions.size} evolutions")
+    }
+
+    @Test
+    fun `retail Black read the Blaze Black way gives the generated guide`() {
+        val rom = rom("POCKET_TEST_BLACK_ROM")
+        assumeTrue("POCKET_TEST_BLACK_ROM not set", rom != null)
+        val g = requireNotNull(NdsArt.readBlackGuide(rom!!))
+        assertEquals(raw(BLACK_WILD_RAW).sorted(), g.wild.sorted())
+        assertEquals(raw(BLACK_BOSSES_RAW).sorted(), g.bosses.sorted())
     }
 
     @Test

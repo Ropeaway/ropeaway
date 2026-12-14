@@ -289,7 +289,7 @@ not checked on Android yet. The rows whose names come from your cart are read fr
 | Tourmaline | the build in circulation | ✅ FULL: party, bag, DEX, GUIDE, battle with one-press picks, names, place names, PC boxes | ✅ | Not yet |
 | Mu Magma | the build in circulation | ✅ FULL: party, bag, DEX, GUIDE, battle with one-press picks, names, place names, PC boxes | ✅ | Not yet |
 | Ruby Destiny | the build in circulation | ◐ PARTLY: party, bag, battle, dex, Ruby's names, GUIDE (HERE, WHERE IS; no NEXT BOSS) | ◐ | Not yet |
-| Light Platinum | the build in circulation | ◐ PARTLY: party, bag, battle, its own names, DEX (no EVOLVE, MOVES or AREA), GUIDE (HERE, WHERE IS, NEXT BOSS) | ◐ | Not yet |
+| Light Platinum | the build in circulation | ◐ PARTLY: party, bag, battle, its own names, DEX, GUIDE (HERE, WHERE IS, NEXT BOSS) | ◐ | Not yet |
 | Dreams | 1.5.3 | ✅ FULL: party, bag, DEX, GUIDE, battle, names, place names | ✅ | Not yet |
 | Crown | Beta 1 v9 | ✅ FULL: party, bag, DEX, GUIDE, battle, place names | ✅ | Not yet |
 | Investigations: Turnabout at Sea | the build in circulation | ◐ PARTLY: party, bag (with its EVIDENCE), battle, names, place names, DEX, GUIDE (HERE, WHERE IS, NEXT BOSS) | ◐ | Not yet |
@@ -308,7 +308,7 @@ not checked on Android yet. The rows whose names come from your cart are read fr
 | Game | Version | Windows / Linux | Android | Checked on desktop |
 | --- | --- | --- | :-: | --- |
 | Sacred Gold / Storm Silver | 1.05 (+ Sacred Gold Classic) | ✅ FULL: names, types, moves and GUIDE from the cart | ✅ names, types, moves and GUIDE from the cart | Not yet |
-| Blaze Black / Volt White | Drayano's releases (IRBO / IRAO rev 0) | ◐ PARTLY: types and moves from the cart; no GUIDE | ◐ types and moves from the cart; no GUIDE | Run on copy |
+| Blaze Black / Volt White | Drayano's releases (IRBO / IRAO rev 0) | ◐ PARTLY: types and moves from the cart; Blaze Black's GUIDE from the cart, none for Volt White | ◐ types and moves from the cart; Blaze Black's GUIDE from the cart, none for Volt White | Run on copy |
 | Blaze Black 2 / Volt White 2 Redux | 1.4.1 (+ Classic, EVless) | ✅ FULL: names, types, moves, Fairy's chart and GUIDE from the cart | ✅ names, types, moves, Fairy's chart and GUIDE from the cart | Not yet |
 | Moon Black 2 | the build in circulation | ✅ FULL: names, types, moves, evolutions and GUIDE from the cart | ✅ names, types, moves and GUIDE from the cart | Not yet |
 | Boundless Black 2 | 1.1.0; also 1.0, 1.0.8, 1.0.9 (+ Definitive, Overworld), 1.0.10 and 1.1.0 Definitive, from PokeDaisy's table (not checked on a cart) | ✅ FULL: names, types, moves, Fairy's chart, DEX (1,025), its Town Map and GUIDE from the cart | ◐ party and bag with its own names, types, moves and places (1.0, 1.0.8); no DEX, MAP or GUIDE | Run on copy (1.1.0) |
@@ -501,6 +501,10 @@ Every change, one line each (a pull request that changes what the fork adds upda
   play on Azahar from your own decrypted carts, both screens (a second display or `DS LAYOUT`'s), touch, controllers
   and the touch controls, a menu with `SAVE STATE` / `LOAD STATE`, the save beside the game handed to Azahar and back
   with backups, and a `3DS` quick view. From PokeDaisy 1.7's n3ds module; the companion comes next.
+- **Light Platinum's DEX gets EVOLVE, MOVES and AREA on the desktop**, and both apps name all 511 of its moves:
+  it keeps its own move tables past Ruby's 354 (Gen 4 and 5 moves among them), so a creature's moves, the battle
+  panel and the party summary used to show nothing for those, and its older moves showed Ruby's power. Its evolution
+  rows with leftover bytes are skipped.
 - **Team Rocket Dragonsden 1.5's GUIDE gets NEXT BOSS and WHERE IS** (both apps): `NEXT BOSS` lists Kanto's eight
   badge battles, the POKéMON LEAGUE and Johto's eight leaders in the order of their teams' levels (its story isn't a
   badge run), `HERE` adds each place's items, gifts and people, and `WHERE IS` is built from its maps, all read from
@@ -804,6 +808,9 @@ Every change, one line each (a pull request that changes what the fork adds upda
 - **Blaze Black and Volt White read as themselves** on the desktop (not as Black / White): their own types and moves
   from the cart, and no GUIDE, since their wild creatures and trainers are their own. The library tag now says `PARTLY`
   for a hack whose GUIDE has only the wild creatures (and the next boss), not `FULL`.
+- **Blaze Black's GUIDE**: both apps now read it from your cart, as they do the Redux builds': HERE with its own wild
+  creatures by season and the items lying around, NEXT BOSS with its leaders', Elite Four's and N's own teams,
+  EVOLUTIONS, and WHERE IS for its TMs, HMs and evolution items. Volt White still has no GUIDE.
 - Desktop: a hack whose GUIDE has HERE and WHERE IS but no NEXT BOSS (RiverTeal, Saiph 2, Sors, Ruby Destiny and the
   like) now says so in the library's `PARTLY` line instead of "GUIDE has wild creatures only".
 

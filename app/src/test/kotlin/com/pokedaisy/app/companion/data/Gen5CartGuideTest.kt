@@ -117,6 +117,65 @@ class Gen5CartGuideTest {
             overlayTableOffset = 0x9EE00, overlayRam = { if (it == 167) ram else 0x02200000 }).write(dir, "$code.nds")
     }
 
+    /** Black's layout (Blaze Black's): zone 1 on set 1, the whole +0x14 the set (0xFFFF none), a zone's event file its own. */
+    private fun bwZones(): ByteArray = ByteArray(3 * 48).also { z ->
+        z.u16(0x14, 0xFFFF)
+        z.u16(48 + 0x14, 1); z[48 + 0x1A] = 40; z.u16(48 + 0x16, 7)            // +0x16 isn't Black's event file
+        z.u16(96 + 0x14, 0xFFFF); z[96 + 0x1A] = 41
+    }
+
+    @Test
+    fun `Black's files - the whole word the set, a zone's own event file`() {
+        assertEquals(listOf("M|1|1"), Gen5CartGuide.wildRows(bwZones(), listOf(null, block()), 0xFFFF).filter { it.startsWith("M|") })
+        assertEquals(listOf(CartItem(1, 50, 300, 3, hidden = false)), Gen5CartGuide.items(bwZones(), listOf(null, events()), scripts(), byHeader = false))
+        assertEquals(emptyList<CartItem>(), Gen5CartGuide.items(bwZones(), listOf(null, events()), scripts()))
+    }
+
+    /** Blaze Black's guide files: Black's archives, every Black boss's trainer, one item ball. */
+    private fun bwGuideFiles(): Map<String, ByteArray> {
+        val trainers = 616
+        return mapOf(
+            "/a/0/1/6" to NdsTestCart.narc(List(650) { ByteArray(44) }),
+            "/a/0/2/1" to NdsTestCart.narc(List(12) { ByteArray(36) }),
+            "/a/0/1/2" to NdsTestCart.narc(listOf(bwZones())),
+            "/a/1/2/6" to NdsTestCart.narc(listOf(ByteArray(Gen5CartGuide.BLOCK), block())),
+            "/a/0/9/2" to NdsTestCart.narc(List(trainers) { byteArrayOf(0, 0, 0, 1) }),
+            "/a/0/9/3" to NdsTestCart.narc(List(trainers) { id -> ByteArray(8).also { it[2] = (10 + id % 50).toByte(); it.u16(4, 504) } }),
+            "/a/1/2/5" to NdsTestCart.narc(listOf(ByteArray(8), events())),
+            "/a/0/5/7" to NdsTestCart.narc(List(865) { if (it == 864) scripts() else ByteArray(4) }),
+            "/a/0/1/9" to NdsTestCart.narc(List(650) { ByteArray(42) }),
+        )
+    }
+
+    @Test
+    fun `Blaze Black - its guide read from its cart in Black's files, BLACK_HACK once read, Volt White none`() {
+        val spaced: (ByteArray) -> Unit = { it[0x09] = ' '.code.toByte(); it[0x0A] = ' '.code.toByte() }
+        val data = NdsArt.readGen5Hack(NdsTestCart("IRBO", files = bwGuideFiles(), header = spaced).write(dir, "blaze.nds"))!!
+        assertEquals(Gen5Hack.Kind.UNOVA, data.kind)
+        val guide = data.guide!!
+        assertTrue("M|1|1" in guide.wild)
+        assertEquals(bwBossKeys.size, guide.bosses.size)
+        assertEquals(listOf(CartItem(1, 50, 300, 3, hidden = false)), guide.items)
+        assertEquals(40, guide.placeOf(1))
+        activeGame = GameKind.BLACK
+        gen5Hack = true
+        Gen5Hack.data = data
+        assertEquals(GuideId.BLACK_HACK, guideId(GameKind.BLACK, null))
+        val g = gameGuide(GuideId.BLACK_HACK)!!
+        assertEquals("STRIATON GYM LEADER", g.bosses.first().title)
+        assertEquals(listOf(TrainerMon(504, 21, 0, emptyList())), g.world!!.party(11, null))
+        assertEquals(setOf(40), allAreaThings(GuideId.BLACK_HACK).keys)
+        gen5Hack = false
+        assertEquals(GuideId.BLACK, guideId(GameKind.BLACK, null))
+        // Volt White: the same files under White's code read no guide (no cart of it was checked), so none, as before.
+        val volt = NdsArt.readGen5Hack(NdsTestCart("IRAO", files = bwGuideFiles(), header = spaced).write(dir, "volt.nds"))!!
+        assertNull(volt.guide)
+        activeGame = GameKind.WHITE
+        gen5Hack = true
+        Gen5Hack.data = volt
+        assertNull(guideId(GameKind.WHITE, null))
+    }
+
     @Test
     fun `Moon Black 2 - the same guide read from its cart, Black 2's under its own`() {
         val moon = NdsTestCart("IREO", arm9SizeField = 0x73540, files = guideFiles(),
