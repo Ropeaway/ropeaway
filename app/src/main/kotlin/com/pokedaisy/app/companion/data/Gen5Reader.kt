@@ -64,6 +64,29 @@ data class Gen5Config(
     val regionalDex: IntArray? = null,
     /** Zones' place names from the cart's own zone table ([Gen5Hack.Data.zonePlaces]): Boundless Black 2's. */
     val cartZonePlaces: Boolean = false,
+    /** The species the save's Pokédex has a bit for (its sets' size: 0x54 bytes for 649); a hack's past them are kept in
+     * [extraDex]. */
+    val pokedexSpecies: Int = 649,
+    /** A hack's Pokédex for the species it added, apart from the save's own ([Gen5ExtraDex]); null = none. */
+    val extraDex: Gen5ExtraDex? = null,
+    /** A hack's flags past the save's [numFlags], kept in RAM of its own ([Gen5FlagBank]). */
+    val flagBanks: List<Gen5FlagBank> = emptyList(),
+)
+
+/** Flags [first] .. [last] of a hack's, a bit each from [addr] (flag [first]'s byte, its bit [first] and 7 on, as the
+ * save's). */
+class Gen5FlagBank(val first: Int, val last: Int, val addr: Long)
+
+/**
+ * A Pokédex a hack keeps for the species it added (Boundless Black 2's "B2DEXEXT", a static buffer of its added code,
+ * saved in the second half of its 1 MB save): [magic] at [header], then from [data] the save's own sets in its order -
+ * caught, the four seen (male, female and their shiny ones), the four shown - each [setBytes] long, bit n species id n
+ * (not n - 1, as the hack's own get / set read them). [national] gives each of [species] its Dex number (0 none). From
+ * PokeDaisy 1.7.1's Gen5ExtraDex.
+ */
+class Gen5ExtraDex(
+    val header: Long, val magic: String, val data: Long, val setBytes: Int, val species: IntRange,
+    val national: (Int) -> Int,
 )
 
 /**
@@ -246,25 +269,45 @@ fun readGen5Progress(
     val flags = r.readCoreMemory(img + cfg.varsFlagsOff + cfg.numVars * 2, flagBytes)
     if (vars.size < cfg.numVars * 2 || flags.size < flagBytes) return null
     val badges = r.readCoreMemory(img + cfg.badgesOff, 1)
+    // A hack's flags past the save's (Boundless Black 2's banks: Johto's arrival flags among them), read where its code
+    // keeps them; a bank that can't be read reads clear.
+    val hackBanks = cfg.flagBanks.map { b ->
+        val count = b.last - b.first + 1
+        SaveBank(b.first, b.addr, count) to r.readCoreMemory(b.addr, (count + 7) / 8)
+    }
     return SaveProgress(
         flags, vars,
         flagBanks = listOf(
             SaveBank(GEN4_BADGE_FLAG, 0, 8) to byteArrayOf(badges[0]),
             SaveBank(GEN5_NATIONAL_DEX_FLAG, 0, 1) to byteArrayOf(if (national) 1 else 0),
-        ),
+        ) + hackBanks,
         varBanks = listOf(SaveBank(GEN4_VAR_HOUR, 0, 1) to byteArrayOf(hour.toByte(), 0)),
     )
 }
 
-/** The save's Pokédex: caught, and seen in any of its four sets (caught counts as seen). */
+/** The save's Pokédex: caught, and seen in any of its four sets (caught counts as seen); a hack's own block for the
+ * species it added ([Gen5Config.extraDex]) by their National Dex numbers, when its magic is there (before the game has
+ * loaded it, retail's species only). */
 fun readGen5PokedexState(r: MemoryReader, cfg: Gen5Config, img: Long): PokedexState? {
     val tables = cfg.pokedexTables ?: return null
-    val setBytes = (cfg.maxSpecies + 7) / 8 + 3 and 3.inv()   // 0x54 for 649
+    val setBytes = (cfg.pokedexSpecies + 7) / 8 + 3 and 3.inv()   // 0x54 for 649
     val d = r.readCoreMemory(img + cfg.pokedexOff, 8 + setBytes * 5)
     if (d.size < 8 + setBytes * 5 || u32(d, 0) != 0xBEEFCAFEL) return null
     fun bit(base: Int, n: Int) = (d[base + (n - 1) / 8].toInt() shr ((n - 1) % 8)) and 1 != 0
-    val caught = (1..cfg.maxSpecies).filter { bit(8, it) }.toSet()
-    val seen = (1..cfg.maxSpecies).filter { n -> n in caught || (1..4).any { bit(8 + setBytes * it, n) } }.toSet()
+    val caught = (1..cfg.pokedexSpecies).filter { bit(8, it) }.toMutableSet()
+    val seen = (1..cfg.pokedexSpecies).filter { n -> n in caught || (1..4).any { bit(8 + setBytes * it, n) } }.toMutableSet()
+    cfg.extraDex?.let { x ->
+        val head = r.readCoreMemory(x.header, x.magic.length)
+        if (head.size == x.magic.length && String(head, Charsets.US_ASCII) == x.magic) {
+            val e = r.readCoreMemory(x.data, x.setBytes * 5)
+            if (e.size == x.setBytes * 5) for (species in x.species) {
+                fun bit(set: Int) = species / 8 < x.setBytes && (e[set * x.setBytes + species / 8].toInt() shr (species % 8)) and 1 != 0
+                val n = x.national(species).takeIf { it > 0 } ?: continue
+                if (bit(0)) caught += n
+                if (bit(0) || (1..4).any(::bit)) seen += n
+            }
+        }
+    }
     // Black's Unova Dex holds only Unova's own (VICTINI .. GENESECT, 494-649); the sequels' has 301, older ones among them:
     // anything seen outside it means the National Dex.
     val regional = cfg.regionalDex?.toHashSet()
@@ -362,9 +405,17 @@ fun readGen5Telemetry(r: MemoryReader, cfg: Gen5Config): Telemetry {
     val dex = readGen5PokedexState(r, cfg, img)
     val progress = readGen5Progress(r, cfg, img, national = dex?.national == true)
     // The Town Map: the zone's place on it (a house or a cave's floor: its parent zone's), and which of its towns the
-    // player has arrived at (the arrival flags from 2480; the game colours those).
-    val town = cfg.townMapZones?.getOrNull(zone)?.let { cfg.townMapPlaces.getOrNull(it) }
-    val arrivals = progress?.let { p ->
+    // player has arrived at (the arrival flags from 2480; the game colours those). Boundless Black 2's places are its
+    // cart's ([Gen5Hack.Data.townMapPlaces]), read when the game starts, and its marks' bits its own
+    // ([Gen5Hack.boundlessMarkFlags]): Johto's flags past the save's, in its banks.
+    val boundless = if (cfg.extraDex != null) Gen5Hack.data?.takeIf { it.kind == Gen5Hack.Kind.BOUNDLESS } else null
+    val townPlaces = boundless?.townMapPlaces ?: cfg.townMapPlaces
+    val town = (boundless?.townMapZones ?: cfg.townMapZones)?.getOrNull(zone)?.let { townPlaces.getOrNull(it) }
+    val arrivals = if (boundless != null) progress?.let { p ->
+        var bits = 0L
+        for ((k, flag) in Gen5Hack.boundlessMarkFlags(townPlaces).withIndex()) if (k < 64 && p.flag(flag)) bits = bits or (1L shl k)
+        bits
+    } else progress?.let { p ->
         var bits = 0L
         for (n in 0 until cfg.arrivalCount) if (p.flag(cfg.firstArrival + n)) bits = bits or (1L shl n)
         if (cfg.firstArrival == GEN5_BW2_FIRST_ARRIVAL) for ((k, flag) in gen5ShownFlags(cfg.townMapPlaces).withIndex()) {
@@ -380,7 +431,8 @@ fun readGen5Telemetry(r: MemoryReader, cfg: Gen5Config): Telemetry {
         battleInputState = if (battle != null) cfg.battle?.let { readGen5BattleInput(r, it) } ?: BATTLE_INPUT_NONE else BATTLE_INPUT_NONE,
         mapGroup = 0,
         mapNum = zone,
-        regionMapSectionId = cfg.zonePlaceIds[zone] ?: -1,
+        // Boundless Black 2's: its zone's own place (nine bits, its Town Map's sections).
+        regionMapSectionId = (if (cfg.cartZonePlaces) Gen5Hack.data?.zonePlaces?.get(zone) else cfg.zonePlaceIds[zone]) ?: -1,
         x = (live?.let { u32(it, 4) } ?: u32(saved, 0x10)).toInt() shr 16,
         y = (live?.let { u32(it, 0xC) } ?: u32(saved, 0x18)).toInt() shr 16,
         facingDirection = u16(saved, 8),
@@ -400,7 +452,7 @@ fun readGen5Telemetry(r: MemoryReader, cfg: Gen5Config): Telemetry {
         pokedex = dex,
         progress = progress,
         regionMapTile = town?.let { it.x / GEN5_TOWN_MAP_TILE to it.y / GEN5_TOWN_MAP_TILE },
-        townsVisited = if (cfg.townMapPlaces.isEmpty()) null else arrivals,
+        townsVisited = if (townPlaces.isEmpty()) null else arrivals,
     )
 }
 
@@ -498,12 +550,15 @@ val GEN5_WHITE2 = GEN5_BLACK2.copy(
 )
 
 /**
- * Boundless Black 2 ([Gen5Hack.Kind.BOUNDLESS]): Black 2's RAM and save layout with species to 1085, and only what the
- * PARTY and BAG need. Its added code runs past retail's, so the battle's touch screen, the Repel counter, the DEX (its
- * added species keep their bits elsewhere) and the Town Map stay off; places come from its cart's zone table.
+ * Boundless Black 2 ([Gen5Hack.Kind.BOUNDLESS]): Black 2's RAM and save layout with species to 1085. Its added code runs
+ * past retail's, so the battle's touch screen and the Repel counter stay off; places come from its cart's zone table.
+ * Its DEX ([POKEDEX_BOUNDLESS]): the save's own for retail's species, its own block for the ones it added
+ * ([Gen5ExtraDex]); its flags past the save's from its banks; its Town Map's places from its cart when the game starts
+ * ([Gen5Hack.Data.townMapPlaces]), so the config's stay empty. One config a build: its code's buffers moved between them
+ * ([Gen5Hack.BoundlessBuild.ramShift]). From PokeDaisy 1.7.1's gen5Boundless.
  */
-val GEN5_BLACK2_BOUNDLESS = GEN5_BLACK2.copy(
-    pokedexTables = null,
+private fun gen5Boundless(build: Gen5Hack.BoundlessBuild) = GEN5_BLACK2.copy(
+    pokedexTables = POKEDEX_BOUNDLESS,
     repelStepsOff = null,
     battle = null,
     zonePlaces = emptyMap(),
@@ -513,11 +568,29 @@ val GEN5_BLACK2_BOUNDLESS = GEN5_BLACK2.copy(
     townMapPlaces = emptyList(),
     townMapZones = null,
     regionalDex = null,
+    extraDex = Gen5ExtraDex(
+        build.dexHeader, "B2DEXEXT", build.dexData, Gen5Hack.BOUNDLESS_DEX_SET_BYTES,
+        Gen5Hack.BOUNDLESS_FIRST_NEW..Gen5Hack.BOUNDLESS_LAST_SPECIES, Gen5Hack::boundlessNationalOf,
+    ),
+    flagBanks = build.flagBanks,
 )
+
+/** Its configs by the shift of their buffers (1.0's 0; 1.0.8, 1.0.9 and its editions 0x74; 1.0.10 0x620; 1.1.0 and its
+ * Definitive Edition 0xD34). */
+private val gen5BoundlessByShift: Map<Long, Gen5Config> by lazy {
+    Gen5Hack.BOUNDLESS_BUILDS.distinctBy { it.ramShift }.associate { it.ramShift to gen5Boundless(it) }
+}
+
+/** The config for Boundless Black 2's [build] (1.0's when it isn't known yet). */
+fun gen5BoundlessConfig(build: Gen5Hack.BoundlessBuild?): Gen5Config =
+    gen5BoundlessByShift.getValue((build ?: Gen5Hack.BOUNDLESS_V1_0).ramShift)
+
+/** 1.0's config; [gen5BoundlessConfig] gives each build's. */
+val GEN5_BLACK2_BOUNDLESS: Gen5Config get() = gen5BoundlessConfig(null)
 
 /** The Gen 5 config for [kind], or null. */
 fun gen5ConfigFor(kind: GameKind?, code: String = romGameCode): Gen5Config? = when (kind) {
-    GameKind.BLACK2 -> if (code == Gen5Hack.BOUNDLESS_CODE) GEN5_BLACK2_BOUNDLESS
+    GameKind.BLACK2 -> if (code == Gen5Hack.BOUNDLESS_CODE) gen5BoundlessConfig(Gen5Hack.running ?: Gen5Hack.data?.build)
         else DsPorts.byCode(code)?.let(DsPorts::gen5Config) ?: GEN5_BLACK2
     GameKind.BLACK -> if (code == "IRBF") GEN5_BLACK_FR else DsPorts.byCode(code)?.let(DsPorts::gen5Config) ?: GEN5_BLACK
     GameKind.WHITE -> if (code == "IRAF") GEN5_WHITE_FR else DsPorts.byCode(code)?.let(DsPorts::gen5Config) ?: GEN5_WHITE

@@ -30,6 +30,8 @@ class Gen4DexTables(
     val speciesOf: ((Int) -> Int)? = null,
     /** [speciesOf] the other way (0 = not in the National Dex). */
     val nationalOf: ((Int) -> Int)? = null,
+    /** Boundless Black 2's: Gen 5's evolution methods, its own from 32 ([Gen4Dex.boundlessEvoReqs]). */
+    val boundless: Boolean = false,
 ) {
     val moves: IntArray get() = machineMoves?.invoke() ?: tmMoves
 }
@@ -143,7 +145,7 @@ object Gen4Dex {
         val key = f.path to f.lastModified()
         if (pagesFor != key) synchronized(this) {
             if (pagesFor != key) {
-                pages = runCatching { parse(f.readLines(), t.lastSpecies, t.gen5, t.origin, t.nationalOf != null) }.getOrNull()
+                pages = runCatching { parse(f.readLines(), t.lastSpecies, t.gen5, t.origin, t.nationalOf != null, t.boundless) }.getOrNull()
                 pagesFor = key
             }
         }
@@ -164,6 +166,7 @@ object Gen4Dex {
      * the regional number the National Dex's (HeartFelt Gold's): each entry's number, and the order is the national one. */
     internal fun parse(
         lines: List<String>, lastSpecies: Int = 493, gen5: Boolean = false, origin: Boolean = false, bySpecies: Boolean = false,
+        boundless: Boolean = false,
     ): Pages {
         val entries = HashMap<Int, DexEntry>()
         val regional = HashMap<Int, Int>()
@@ -196,7 +199,12 @@ object Gen4Dex {
             c.getOrNull(20)?.takeIf { it.isNotEmpty() }?.split(';')?.mapNotNull { e ->
                 val (m, p, to) = e.split(',').map { it.toIntOrNull() ?: return@mapNotNull null }.takeIf { it.size == 3 } ?: return@mapNotNull null
                 if (to !in 1..lastSpecies || to == n) null
-                else EvoLink(n, to, if (gen5) gen5EvoReqs(m, p) else if (origin) originEvoReqs(m, p) else evoReqs(m, p))
+                else EvoLink(n, to, when {
+                    gen5 && boundless -> boundlessEvoReqs(m, p)
+                    gen5 -> gen5EvoReqs(m, p)
+                    origin -> originEvoReqs(m, p)
+                    else -> evoReqs(m, p)
+                })
             }?.distinct()?.takeIf { it.isNotEmpty() }?.let { evolutions[n] = it }
             c.getOrNull(21)?.takeIf { it.isNotEmpty() }?.split(',')?.mapNotNull { e ->
                 val (lv, mv) = e.split(':').map { it.toIntOrNull() ?: return@mapNotNull null }.takeIf { it.size == 2 } ?: return@mapNotNull null
@@ -230,6 +238,31 @@ object Gen4Dex {
             38 -> listOf(EvoReq.Recoil(p))
             40 -> listOf(EvoReq.LevelUp, EvoReq.Steps(p))
             41 -> listOf(level)
+            else -> listOf(EvoReq.Special)
+        }
+    }
+
+    /** Boundless Black 2's methods (read off its evolution data: the species and what they take): Gen 5's to 27, then 32 /
+     * 33 a level by day / night, 34 a level ([p]'s low byte) with a Dark Pokémon along, 35 a level in the rain, 36 / 37
+     * friendship by day / night, 38 [p] steps, 39 friendship, 41 and 44 an item used, 42 friendship and a move of type
+     * [p]'s low byte (Gen 5's ids: Fairy 17); 45 and the rest a special condition. PokeDaisy 1.7.1's, as the desktop's
+     * ds_boundless_evo. */
+    internal fun boundlessEvoReqs(m: Int, p: Int): List<EvoReq> {
+        val level = if (p in 1..100) EvoReq.Level(p) else EvoReq.LevelUp
+        val lowLevel = (p and 0xFF).let { if (it in 1..100) EvoReq.Level(it) else EvoReq.LevelUp }
+        return when (m) {
+            in 1..27 -> gen5EvoReqs(m, p)
+            32 -> listOf(level, EvoReq.Time(EvoTime.DAY))
+            33 -> listOf(level, EvoReq.Time(EvoTime.NIGHT))
+            34 -> listOf(lowLevel, EvoReq.DarkInParty)
+            35 -> listOf(level, EvoReq.Weather(EvoReq.WEATHER_RAIN))
+            36 -> listOf(EvoReq.LevelUp, EvoReq.Friendship, EvoReq.Time(EvoTime.DAY))
+            37 -> listOf(EvoReq.LevelUp, EvoReq.Friendship, EvoReq.Time(EvoTime.NIGHT))
+            38 -> listOf(EvoReq.LevelUp, EvoReq.Steps(p))
+            39 -> listOf(EvoReq.LevelUp, EvoReq.Friendship)
+            41, 44 -> listOf(EvoReq.UseItem(p))
+            42 -> listOf(EvoReq.LevelUp, EvoReq.Friendship, EvoReq.KnowsMoveType(gen5Type(p and 0xFF)))
+            45 -> listOf(lowLevel, EvoReq.Special)
             else -> listOf(EvoReq.Special)
         }
     }
