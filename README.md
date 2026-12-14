@@ -984,6 +984,10 @@ Every change, one line each (a pull request that changes what the fork adds upda
   finds the game the patch is for in the game folders by its size and CRC32, shows what it will do, and writes the
   patched game beside the player's games of its kind, named after the patch, as the Android app does. The base game
   is never touched.
+- **IPS and UPS patches** in PATCH A ROM, on both apps: `.ups` finds its game by size and CRC32 like `.bps`; `.ips`
+  (and IPS32) names no game, so `PICK ITS GAME` lists the player's games it fits, a known clean base first, and the
+  details say the base can't be checked. A patch dropped on the desktop window or opened with the Android app can be
+  any of the three.
 - **DAY AND NIGHT on the desktop**: `SETTINGS` gets the app's `MAKEOVER` group with `DAY AND NIGHT`: the overworld
   outdoors follows the computer's clock (dawn, dusk and night tints), eased in and out, in every GBA game without a
   day and night of its own. Off at first.
