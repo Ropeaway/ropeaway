@@ -24,7 +24,9 @@ import com.pokedaisy.app.companion.ui.OptionButton
 import com.pokedaisy.app.companion.ui.OptionColors
 import com.pokedaisy.app.companion.ui.OptionListWindow
 import com.pokedaisy.app.companion.ui.OptionOverlay
+import com.pokedaisy.app.companion.ui.OptionTextField
 import com.pokedaisy.app.companion.ui.OptionTitleWindow
+import com.pokedaisy.app.companion.ui.look.RopeGameInfo
 import java.io.ByteArrayOutputStream
 import java.io.File
 
@@ -46,7 +48,11 @@ class RomPatchFlow(
         /** xdelta: the files it was made from and makes (its application header), "" when it doesn't say; whether
          * every part carries a checksum. */
         val sourceName: String = "", val targetName: String = "", val checksums: Boolean = false,
+        /** The patch file's SHA-1, for the record of where the game came from ([PatchNaming.Record]). */
+        val sha1: String = "",
     ) {
+        /** The version the patch says it is (its file name, notes or target name), "" when none. */
+        val version: String get() = listOf(fileName, metadata, targetName).firstNotNullOfOrNull { PatchNaming.findVersion(it)?.text }.orEmpty()
         val xdelta: Boolean get() = format == RomPatch.Format.XDELTA
         /** The base ROM by name, when it's one of [RomPatcher.KNOWN_BASES]. */
         val knownBase: String? get() = sourceCrc?.let { RomPatcher.KNOWN_BASES[it] }
@@ -58,7 +64,15 @@ class RomPatchFlow(
      * its CRC32 is one of [RomPatcher.KNOWN_BASES]; [size]: the patched ROM's). */
     class Plan(
         val base: File, val baseLabel: String, val dir: File, val name: String, val size: Long, val knownBase: String? = null,
-    )
+        /** The NAME row: the file name without its extension ("Pokemon - Gaia"), which the player can change. */
+        val title: String = name.substringBeforeLast('.'),
+    ) {
+        /** The same plan with the player's own NAME. */
+        fun renamed(newTitle: String): Plan {
+            val t = PatchNaming.clean(newTitle)?.trim('.', ' ')?.ifEmpty { null } ?: return this
+            return Plan(base, baseLabel, dir, "$t.${name.substringAfterLast('.', "")}", size, knownBase, t)
+        }
+    }
 
     /** A game an IPS patch fits, as the pick shows it. */
     class Choice(val file: File, val label: String, val knownBase: String?)
@@ -129,6 +143,9 @@ class RomPatchFlow(
         val info = PatchInfo(
             fileName, p.format, p.sourceSize, p.sourceCrc, p.metadata,
             x?.sourceName.orEmpty(), x?.targetName.orEmpty(), x?.checksums == true,
+            sha1 = runCatching {
+                java.security.MessageDigest.getInstance("SHA-1").digest(bytes).joinToString("") { "%02x".format(it) }
+            }.getOrDefault(""),
         )
         this.fileName = fileName
         post { step = Step.Looking(info, 0f) }
@@ -168,7 +185,11 @@ class RomPatchFlow(
             base = base,
             baseLabel = label,
             dir = RomPatcher.outputDir(platform, base, prefs.romsFolders, importedDir),
-            name = RomPatcher.outputName(fileName, RomPatcher.extensionFor(base, platform)),
+            // "Pokemon - <Title>", GAME INFO's title when it knows the hack (the library's naming).
+            name = RomPatcher.outputName(
+                PatchNaming.suggest(fileName, p.metadata, (p as? VcdiffPatch)?.targetName, titleOf = { RopeGameInfo.find(it)?.title }) + ".x",
+                RomPatcher.extensionFor(base, platform),
+            ),
             size = p.resultSize(baseSize),
             knownBase = knownBase,
         )
@@ -184,6 +205,12 @@ class RomPatchFlow(
             val plan = planFor(p, choice.file, choice.label, name, choice.knownBase)
             postFor(token) { if (step === picking) step = Step.Ready(picking.info, plan) }
         }, "pokedaisy-patch-plan").apply { isDaemon = true; start() }
+    }
+
+    /** NAME changed on the details: the patched game is saved under it. */
+    fun rename(title: String) {
+        val ready = step as? Step.Ready ?: return
+        step = Step.Ready(ready.info, ready.plan.renamed(title))
     }
 
     /** APPLY PATCH. */
@@ -221,6 +248,7 @@ class RomPatchFlow(
             if (imported && verdict == CompanionSupport.Verdict.UNSUPPORTED && !result.existed) {
                 prefs.hiddenRoms = prefs.hiddenRoms + file.absolutePath
             }
+            if (!result.existed) remember(info, plan, file)
             RomAdded.record(activity, listOf(file), initial = false)
             if (imported) RomFolder.checkImported(activity) else RomFolder.scan(activity, prefs)
             GameTitles.identify(activity, listOf(file))
@@ -230,6 +258,20 @@ class RomPatchFlow(
                 onAdded(file)
             }
         }, "pokedaisy-patch-apply").apply { isDaemon = true; start() }
+    }
+
+    /** Where [file] came from, in `patched.ini` (the app's own files): NEW VERSION reads it. */
+    private fun remember(info: PatchInfo, plan: Plan, file: File) {
+        val baseSha1 = runCatching {
+            val md = java.security.MessageDigest.getInstance("SHA-1")
+            RomArchive.open(plan.base).use { s ->
+                val buf = ByteArray(1 shl 16)
+                while (true) { val n = s.read(buf); if (n <= 0) break; md.update(buf, 0, n) }
+            }
+            md.digest().joinToString("") { "%02x".format(it) }
+        }.getOrDefault("")
+        val date = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date())
+        PatchNaming.put(patchedIni(activity), PatchNaming.Record(file.name, info.fileName, info.sha1, info.version, baseSha1, date))
     }
 
     /** Set by CANCEL while an xdelta patch is applied; [RomPatcher.apply] stops after the window it's on. */
@@ -252,6 +294,16 @@ class RomPatchFlow(
     private fun postFor(token: Int, block: () -> Unit) = activity.runOnUiThread { if (token == run) block() }
 
     companion object {
+        /** The record of patched games (PatchNaming.Record), beside the app's other settings. */
+        fun patchedIni(context: android.content.Context) = File(context.filesDir, "patched.ini")
+
+        /** NEW VERSION for a game in the library: GAME INFO's version for [label] when it is newer than the one
+         * [file] was patched with; null otherwise (not patched here, or nothing newer known). */
+        fun newerVersion(records: List<PatchNaming.Record>, file: File, label: String): String? {
+            val r = records.firstOrNull { it.file == file.name } ?: return null
+            return PatchNaming.newerVersion(r.version, RopeGameInfo.find(label)?.version)
+        }
+
         fun messageFor(reason: BpsPatch.Reason): String = when (reason) {
             BpsPatch.Reason.NOT_BPS -> tr("This isn't a patch PATCH A ROM can read. It takes .bps, .ups, .ips and .xdelta files.")
             BpsPatch.Reason.DAMAGED -> tr("This patch file is damaged or cut short. Download it again and try once more.")
@@ -290,7 +342,7 @@ fun PatchWindow(
                 Column(Modifier.padding(horizontal = m.u * 6, vertical = m.u * 2)) {
                     // On a small screen everything above the buttons scrolls, so the buttons stay on screen.
                     Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
-                        PatchBody(step, m, small, onPick = { flow.pick(it) })
+                        PatchBody(step, m, small, onPick = { flow.pick(it) }, onRename = { flow.rename(it) })
                     }
                     Row(
                         Modifier.fillMaxWidth().padding(top = m.u * 6, bottom = m.u * 2),
@@ -324,7 +376,10 @@ fun PatchWindow(
 }
 
 @Composable
-private fun PatchBody(step: RomPatchFlow.Step, m: GbaTextMetrics, small: GbaTextMetrics, onPick: (RomPatchFlow.Choice) -> Unit) {
+private fun PatchBody(
+    step: RomPatchFlow.Step, m: GbaTextMetrics, small: GbaTextMetrics, onPick: (RomPatchFlow.Choice) -> Unit,
+    onRename: (String) -> Unit = {},
+) {
     fun patchRows(info: RomPatchFlow.PatchInfo) = listOfNotNull(
         tr("FILE") to info.fileName,
         tr("FORMAT") to info.format.label,
@@ -347,8 +402,9 @@ private fun PatchBody(step: RomPatchFlow.Step, m: GbaTextMetrics, small: GbaText
                 else tr("Can't be checked: IPS names no game"))),
     )
 
-    fun outRows(plan: RomPatchFlow.Plan, info: RomPatchFlow.PatchInfo, file: File? = null) = listOf(
+    fun outRows(plan: RomPatchFlow.Plan, info: RomPatchFlow.PatchInfo, file: File? = null) = listOfNotNull(
         tr("NAME") to (file?.name ?: plan.name),
+        info.version.takeIf { it.isNotEmpty() }?.let { tr("VERSION") to it },
         tr("SAVED TO") to (file?.parent ?: plan.dir.absolutePath),
         tr("SIZE") to RomPatchFlow.sizeText(plan.size),
     )
@@ -423,7 +479,13 @@ private fun PatchBody(step: RomPatchFlow.Step, m: GbaTextMetrics, small: GbaText
                     InfoSection(GameInfo.Section(tr("BASE ROM"), baseRows(step.plan, step.info)), first = false, m, small)
                 }
                 Column(Modifier.weight(1f)) {
-                    InfoSection(GameInfo.Section(tr("PATCHED ROM"), outRows(step.plan, step.info)), first = true, m, small)
+                    InfoSection(GameInfo.Section(tr("PATCHED ROM"), outRows(step.plan, step.info).filter { it.first != tr("NAME") }), first = true, m, small)
+                    Spacer(Modifier.height(m.u * 4))
+                    // NAME: "Pokemon - <Title>" ready, and the player's to change.
+                    Message(tr("NAME"), small, value = true)
+                    Spacer(Modifier.height(m.u * 2))
+                    var typed by androidx.compose.runtime.remember(step.plan.base) { mutableStateOf(step.plan.title) }
+                    OptionTextField(typed, { typed = it; onRename(it) }, m, Modifier.fillMaxWidth())
                     Spacer(Modifier.height(m.u * 6))
                     Message(tr("Your base ROM stays as it is: the patched game is saved as a new file."), small)
                 }
