@@ -28,6 +28,9 @@ class TouchControlsView(context: Context) : FrameLayout(context) {
     /** FF, QUICK MENU, SAVE / LOAD STATE pressed (true) and let go (false). */
     var onAction: ((TouchButton, Boolean) -> Unit)? = null
 
+    /** The finger that pressed QUICK MENU, still down, at (x, y) in this view's pixels (UI thread): HOLD aims with it. */
+    var onMenuDrag: ((Float, Float) -> Unit)? = null
+
     /** Called after the buttons were placed (a new size or layout): [clearTop] / [clearBottom] may have changed. */
     var onPlaced: (() -> Unit)? = null
 
@@ -177,6 +180,7 @@ class TouchControlsView(context: Context) : FrameLayout(context) {
                         onKeys = { gba, turbo -> onMask?.invoke(gba, turbo) },
                         onAction = { b, down -> onMain { onAction?.invoke(b, down) } },
                         onPress = { TouchHaptics.buzz(context, style.vibration) },
+                        onMenuDrag = { x, y -> onMain { onMenuDrag?.invoke(x, y) } },
                     ),
                     gameAspect = gameAspect, gameBoy = !shoulders, ffOn = ffOn, ds = dsButtons, skin = skin,
                     modifier = androidx.compose.ui.Modifier.fillMaxSize(),

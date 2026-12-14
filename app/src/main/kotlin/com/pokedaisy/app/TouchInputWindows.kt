@@ -76,11 +76,13 @@ class TouchInputWindows(private val anchor: View, private val tracker: TouchPres
     private var on = false
     private val xs = FloatArray(MAX_FINGERS)
     private val ys = FloatArray(MAX_FINGERS)
+    private val ids = IntArray(MAX_FINGERS)
 
     /** One window: its place in the controls' own pixels ([rect]) and the fingers on it now (the controls' pixels). */
     private inner class Pad(val rect: Rect) : View(padContext) {
         val fx = FloatArray(MAX_FINGERS)
         val fy = FloatArray(MAX_FINGERS)
+        val fid = IntArray(MAX_FINGERS)
         var n = 0
 
         init { setWillNotDraw(true) }
@@ -98,6 +100,7 @@ class TouchInputWindows(private val anchor: View, private val tracker: TouchPres
                     if (i == lifted || n == MAX_FINGERS) continue
                     fx[n] = e.getX(i) + rect.left
                     fy[n] = e.getY(i) + rect.top
+                    fid[n] = e.getPointerId(i)
                     n++
                 }
             }
@@ -203,8 +206,11 @@ class TouchInputWindows(private val anchor: View, private val tracker: TouchPres
         val m = model ?: return
         if (!on) return
         var n = 0
-        for (pad in pads) for (i in 0 until pad.n) if (n < MAX_FINGERS) { xs[n] = pad.fx[i]; ys[n] = pad.fy[i]; n++ }
-        tracker.update(TouchPressTracker.SOURCE_WINDOWS, touchHits(m, xs, ys, n))
+        // Each window counts its own pointers: told apart by the window's place in [pads].
+        pads.forEachIndexed { p, pad ->
+            for (i in 0 until pad.n) if (n < MAX_FINGERS) { xs[n] = pad.fx[i]; ys[n] = pad.fy[i]; ids[n] = p * 1000 + pad.fid[i]; n++ }
+        }
+        tracker.update(TouchPressTracker.SOURCE_WINDOWS, touchHits(m, xs, ys, n, ids))
     }
 
     companion object {

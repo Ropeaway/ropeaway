@@ -518,14 +518,19 @@ class Prefs(context: Context) {
         get() = p.getBoolean("field_hud", true)
         set(v) = p.edit().putBoolean("field_hud", v).apply()
 
-    /** The QUICK MENU's actions the player keeps (SETTINGS > QUICK MENU), by name; every one by default. */
+    /** The QUICK MENU's actions the player keeps (SETTINGS > QUICK MENU), by name; every one by default but
+     * [com.pokedaisy.app.companion.QuickAction.OFF_AT_FIRST] (see [com.pokedaisy.app.companion.quickShownFrom]). */
     var quickMenuActions: Set<com.pokedaisy.app.companion.QuickAction>
-        // Stored as the ones switched off, so an action added later shows by itself.
-        get() {
-            val off = p.getString("quick_menu_hidden", null)?.split(',').orEmpty()
-            return com.pokedaisy.app.companion.QuickAction.entries.filter { it.name !in off }.toSet()
+        get() = com.pokedaisy.app.companion.quickShownFrom(p.getString("quick_menu_hidden", null), p.getString("quick_menu_on", null))
+        set(v) {
+            val (hidden, on) = com.pokedaisy.app.companion.quickStored(v)
+            p.edit().putString("quick_menu_hidden", hidden).putString("quick_menu_on", on).apply()
         }
-        set(v) = p.edit().putString("quick_menu_hidden", com.pokedaisy.app.companion.QuickAction.entries.filter { it !in v }.joinToString(",") { it.name }).apply()
+
+    /** QUICK MENU > OPEN: HOLD (shown while the button is held, the aimed tile used as it's let go) or PRESS (default). */
+    var quickMenuHold: Boolean
+        get() = p.getBoolean("quick_menu_hold", false)
+        set(v) = p.edit().putBoolean("quick_menu_hold", v).apply()
 
     /** QUICK MENU > STYLE: RING (default) / GRID; anything else stored (an AUTO from a test build) reads as RING. */
     var quickMenuStyle: com.pokedaisy.app.companion.QuickMenuStyle
