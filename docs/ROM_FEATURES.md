@@ -559,8 +559,9 @@ change to any of the places listed under "Where it's decided" updates its rows h
     `GUIDE_TABLES_INVESTIGATIONS`: Emerald's trainer ids with its own badge flags 0x86D on and game clear 0x86A,
     `GuideInvestigations.kt`). Light Platinum has a GUIDE on the desktop (`GUIDE_TABLES_LIGHT_PLATINUM`: Ruby rev 0's
     tables, its own wild headers; NEXT BOSS from the trainers its badge scripts battle, `GuideLightPlatinum.kt`; Ruby's
-    hidden items aren't found by the generator yet) and a DEX on Ruby rev 0's tables, which it rewrote in place (the
-    `dex` part only: some of its evolution rows hold leftover bytes). Ruby Destiny's GUIDE has HERE and WHERE IS only
+    hidden items aren't found by the generator yet) and a DEX on Ruby rev 0's tables, which it rewrote in place, EVOLVE,
+    MOVES and AREA included (`dexsec`: its evolution rows with leftover bytes fail the row checks; its 511 moves are
+    named from its own tables, `gen_emerald_inplace_tables.py light_platinum`). Ruby Destiny's GUIDE has HERE and WHERE IS only
     (`GUIDE_TABLES_RUBY_DESTINY`: its own wild headers 0x08857140 and map groups 0x0880B5E8; its gStdScripts' first
     entries and its items' pocket bytes are overwritten, so the generator takes them as Ruby's: `STD_FIXED`,
     `KEY_ITEMS_FIXED`). No NEXT BOSS: the game's own CreateNPCTrainerParty run on its leader ids (261 to 272, 335)
@@ -861,7 +862,7 @@ against the app's recorded cards (`make -C 3ds test-card`), the GUIDE's boss tea
 | Saiph | ✅ | — | ✅ (gyms only) |
 | Saiph 2 | ✅ | — | ◐ HERE and WHERE IS, no NEXT BOSS |
 | Heart and Soul Legends M9.17f | ✅ (to No. 1080) | — | ◐ HERE and WHERE IS, no NEXT BOSS |
-| Light Platinum | ✅ (no EVOLVE, MOVES or AREA) | — | ✅ |
+| Light Platinum | ✅ | — | ✅ |
 | Sors | ✅ (to No. 912) | — | ◐ HERE and WHERE IS, no NEXT BOSS |
 | Team Rocket: Jessie & James | ✅ | — | ✅ (seven gyms and the Elite Four) |
 | Adventure Red Chapter | ✅ (no EVOLVE) | — | ✅ (its five badges) |
