@@ -485,6 +485,7 @@ void pd_ui_draw(struct pd_ui* ui, struct pd_canvas* c, const struct pd_game* g,
     ui->drawn = s;
     ui->drawnGame = g;
     ui->hostHasStates = host && host->hasStates;
+    ui->hostSafetyNuzlocke = host && host->safetyNetNuzlocke;
     missionsWord = ui_missions_label(ui);
     pmdWords = ui_pmd_game(ui, g);
     // Mystery Dungeon has its own four tabs (and STATES, CHEEVOS, SETTINGS): any other one open goes to TEAM.
@@ -680,6 +681,7 @@ static void act(struct pd_ui* ui, int id) {
         } else if (id == HIT_YES) {
             enum pd_action a = ui->overlay == PD_OVERLAY_CONFIRM_SAVE ? PD_ACTION_SAVE_STATE
                 : ui->overlay == PD_OVERLAY_CONFIRM_LOAD ? PD_ACTION_LOAD_STATE
+                : ui->overlay == PD_OVERLAY_CONFIRM_SAFETY ? PD_ACTION_SAFETY_LOAD
                 : ui->overlay == PD_OVERLAY_CONFIRM_LEAVE ? PD_ACTION_LEAVE_GAME
                 : ui->overlay == PD_OVERLAY_CONFIRM_RESTART ? PD_ACTION_RESTART_GAME
                 : ui->overlay == PD_OVERLAY_CONFIRM_HATCH ? PD_ACTION_QUICK_HATCH : PD_ACTION_NONE;
@@ -870,6 +872,11 @@ static void act(struct pd_ui* ui, int id) {
         ui->action = PD_ACTION_SHADER_PRESET;
     } else if (id == HIT_SETTING + SETTING_RUMBLE) {
         ui->settings->rumble = !ui->settings->rumble;
+        ui->action = PD_ACTION_SETTINGS_CHANGED;
+    } else if (id == HIT_SETTING + SETTING_SAFETY_NET) {
+        // ON / OFF as the row shows it, chosen from now on (NUZLOCKE no longer decides it).
+        struct pd_settings* st = ui->settings;
+        st->safetyNet = pd_settings_safety_net(st->safetyNet, ui->hostSafetyNuzlocke) ? 0 : 1;
         ui->action = PD_ACTION_SETTINGS_CHANGED;
     } else if (id == HIT_SETTING + SETTING_RESUME) {
         // ASK, then INSTANT, then OFF, round again.

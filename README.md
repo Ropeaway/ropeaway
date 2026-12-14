@@ -490,6 +490,12 @@ Every change, one line each (a pull request that changes what the fork adds upda
 <details>
 <summary>The full list</summary>
 
+- **`SAFETY NET`** (desktop, GBA and Game Boy games; `SETTINGS` > `GAMEPLAY`, on at first, off at first in a
+  `NUZLOCKE` game): a state kept from a few seconds before a `NEXT BOSS` battle, a legendary encounter or a shiny foe,
+  apart from the ten slots. It waits in memory while you walk and is written only when such a battle starts, with a
+  picture and `SAFETY NET KEPT` over the game; one per battle, up to three per game (the oldest replaced), listed under
+  the slots in `STATES` and loaded with `UNDO LOAD` behind it. Never during hardcore, link play or a co-op battle; DS,
+  3DS and Android come later.
 - **`PLAY IN FULLDEX`** (Android): a DS game's menu opens it in your own FullDex app instead; with
   `FULLDEX SAVES FOLDER` set, the save goes over and comes back, backed up both ways.
 - **`PLAYER: FULLDEX`** (desktop): a game's `OPTIONS` > `PLAYER` starts it in your own copy of

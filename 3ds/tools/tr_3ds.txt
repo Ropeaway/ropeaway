@@ -445,3 +445,10 @@
 "USE %s." to Tr(fr = "UTILISEZ %s.", de = "NUTZE %s.", it = "USA %s.", es = "USA %s.", br = "USE %s.", pt = "USA %s."),
 "RISK: %s (%s from %s)." to Tr(fr = "RISQUE : %s (%s par %s).", de = "RISIKO: %s (%s durch %s).", it = "RISCHIO: %s (%s da %s).", es = "RIESGO: %s (%s por %s).", br = "RISCO: %s (%s por %s).", pt = "RISCO: %s (%s por %s)."),
 "RISK: none past 1X." to Tr(fr = "RISQUE : rien au-delà de 1X.", de = "RISIKO: nichts über 1X.", it = "RISCHIO: niente oltre 1X.", es = "RIESGO: nada por encima de 1X.", br = "RISCO: nada acima de 1X.", pt = "RISCO: nada acima de 1X."),
+
+// --- SAFETY NET (the desktop host's automatic states: STATES, SETTINGS > GAMEPLAY, the notice) ---
+"SAFETY NET" to Tr(fr = "FILET DE SÉCURITÉ", de = "SICHERHEITSNETZ", it = "RETE DI SICUREZZA", es = "RED DE SEGURIDAD", br = "REDE DE SEGURANÇA", pt = "REDE DE SEGURANÇA"),
+"SAFETY NET KEPT" to Tr(fr = "FILET DE SÉCURITÉ GARDÉ", de = "SICHERHEITSNETZ GESICHERT", it = "RETE DI SICUREZZA SALVATA", es = "RED DE SEGURIDAD GUARDADA", br = "REDE DE SEGURANÇA SALVA", pt = "REDE DE SEGURANÇA GUARDADA"),
+"BEFORE {0}" to Tr(fr = "AVANT {0}", de = "VOR {0}", it = "PRIMA DI {0}", es = "ANTES DE {0}", br = "ANTES DE {0}", pt = "ANTES DE {0}"),
+"LEGENDARY" to Tr(fr = "LÉGENDAIRE", de = "LEGENDÄR", it = "LEGGENDARIO", es = "LEGENDARIO", br = "LENDÁRIO", pt = "LENDÁRIO"),
+"SHINY {0}" to Tr(fr = "{0} CHROMA", de = "{0} SCHILLERND", it = "{0} CROMATICO", es = "{0} VARIOCOLOR", br = "{0} SHINY", pt = "{0} SHINY"),
