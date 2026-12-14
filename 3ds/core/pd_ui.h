@@ -145,6 +145,21 @@ void pd_power_step(struct pd_power_values* v, int field);
 // POWER PROFILE's value: AUTO with what it picked ("AUTO, ON BATTERY"), else the profile held.
 const char* pd_power_setting_label(int setting, int active);
 
+/* QUICK MENU > ACTIONS (hosts with hasQuickWheel): the tiles, a bit each, in linux/quick_menu.h's enum quick_action
+ * order. settings.quickHidden has the ones turned off: the newer ones start off, REWIND apart. */
+enum pd_quick_action {
+    PD_QUICK_PC, PD_QUICK_FLY, PD_QUICK_REPEL, PD_QUICK_BIKE, PD_QUICK_WILD, PD_QUICK_SAVE_STATE, PD_QUICK_LOAD_STATE,
+    PD_QUICK_FF, PD_QUICK_COMPANION, PD_QUICK_HUD, PD_QUICK_REWIND, PD_QUICK_SLOW, PD_QUICK_SCREENSHOT, PD_QUICK_PARTY,
+    PD_QUICK_BAG, PD_QUICK_MAP, PD_QUICK_GUIDE, PD_QUICK_ACTIONS
+};
+#define PD_QUICK_HIDDEN_DEFAULT (1 << PD_QUICK_SLOW | 1 << PD_QUICK_SCREENSHOT | 1 << PD_QUICK_PARTY | 1 << PD_QUICK_BAG | \
+                                 1 << PD_QUICK_MAP | 1 << PD_QUICK_GUIDE)
+// The order ACTIONS lists them in and the ring shows them in (PD_QUICK_ACTIONS ends it), and each one's name there.
+extern const int PD_QUICK_ORDER[PD_QUICK_ACTIONS + 1];
+extern const char* const PD_QUICK_NAMES[PD_QUICK_ACTIONS];
+// Is [action] one the player keeps on the quick menu?
+static inline bool pd_quick_shown(int hidden, int action) { return !(hidden >> action & 1); }
+
 struct pd_settings {
     int screenMode; // enum pd_screen_mode
     int ffSpeed;    // FF SPEED in percent (a PD_FF_SPEEDS step: 150 = 1.5x), 0 = MAX
@@ -195,6 +210,9 @@ struct pd_settings {
     int filter;      // ... FILTER: enum pd_filter (the app's SHADERS > FILTER, and the desktop's SUBPIXEL mask)
     int grid;        // ... GRID: LCD and LCD PAPER's lines, 0 SOFT / 1 MEDIUM / 2 STRONG
     bool quickGrid;  // hosts with hasQuickMenu: false = RING, true = GRID
+    bool quickHold;  // hosts with hasQuickWheel: OPEN is HOLD (shown while the button is held, the aimed tile runs as
+                     // it's let go), else PRESS
+    int quickHidden; // ... ACTIONS: the PD_QUICK_* bits turned off
     // Hosts with hasButtonRows: the pad buttons for the quick menu, the companion and the HUD cursor (enum pd_button).
     int quickBtn, companionBtn, hudBtn;
     // The 3DS's (the companion's SETTINGS rows on hosts that show them):
@@ -457,6 +475,8 @@ struct pd_host_info {
     bool hasGameTouch;     // Optional: GAME TOUCH's row (settings.gameTouch)
     bool hasDisplayFilter; // host implements FILTER (enum pd_filter) and GRID
     bool hasQuickMenu;   // host implements the selectable RING / GRID quick menu
+    bool hasQuickWheel;  // Optional: QUICK MENU's OPEN (PRESS / HOLD) and ACTIONS page (settings.quickHold / quickHidden)
+    unsigned quickOffered; // ... the PD_QUICK_* bits ACTIONS lists (the ones this host has)
     bool hasButtonRows;  // Optional: QUICK MENU / COMPANION / HUD CURSOR button rows (the host reads settings.*Btn)
     bool hasFfChip;      // Optional: a fast-forward chip on the tab bar (the Linux host's; the 3DS has its own hotkeys)
     bool frontendOwnsPlayback; // Optional: the frontend runs fast-forward, save states and leaving the game: no such rows

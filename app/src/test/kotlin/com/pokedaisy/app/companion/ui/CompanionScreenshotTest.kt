@@ -396,6 +396,21 @@ open class CompanionScreenshotTest {
         AppTheme { MonDetailScreen(SampleCompanion.snapshot.party, 0, {}, {}, initialShowStats = true) }
     }
 
+    /** COPY AS SHOWDOWN and COPY TEAM (ShowdownExport.kt): the desktop's teal pair after STATS, COPY TEAM with its NEW tag... */
+    @Test fun partyDetailShowdown() = snapshot {
+        AppTheme { MonDetailScreen(SampleCompanion.snapshot.party, 0, {}, {}, showdown = ShowdownCopy(com.pokedaisy.app.companion.data.ShowdownGame(), null)) }
+    }
+
+    /** ...and what a press says, at the top like TAKE's. */
+    @Test fun partyDetailShowdownCopied() = snapshot {
+        AppTheme {
+            MonDetailScreen(
+                SampleCompanion.snapshot.party, 0, {}, {}, showdown = ShowdownCopy(com.pokedaisy.app.companion.data.ShowdownGame(), null),
+                initialNotice = ItemNotice(0, "COPIED AS SHOWDOWN"),
+            )
+        }
+    }
+
     /** TAKE (FieldItems.kt): CHARMANDER holds a LEFTOVERS, so the summary's bottom row has TAKE with its icon... */
     /** SWITCH: the party in the summary's place, the Pokémon being moved selected. */
     @Test fun partyDetailSwitch() = snapshot {

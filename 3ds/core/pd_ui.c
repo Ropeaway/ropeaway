@@ -828,6 +828,17 @@ static void act(struct pd_ui* ui, int id) {
     } else if (id == HIT_SETTING + SETTING_QUICK_MENU) {
         ui->settings->quickGrid = !ui->settings->quickGrid;
         ui->action = PD_ACTION_SETTINGS_CHANGED;
+    } else if (id == HIT_SETTING + SETTING_QUICK_OPEN) {
+        ui->settings->quickHold = !ui->settings->quickHold;
+        ui->action = PD_ACTION_SETTINGS_CHANGED;
+    } else if (id == HIT_SETTING + SETTING_PAGE_QUICK_ACTIONS) {
+        ui->settingsPage = PAGE_QUICK_ACTIONS;
+        ui->settingsNavId = -1;
+        ui->settingsScroll = 0;
+        ui->focusId = -1;
+    } else if (id >= HIT_SETTING + SETTING_QUICK_ACTION && id <= HIT_SETTING + SETTING_QUICK_ACTION_END) {
+        ui->settings->quickHidden ^= 1 << (id - HIT_SETTING - SETTING_QUICK_ACTION);
+        ui->action = PD_ACTION_SETTINGS_CHANGED;
     } else if (id >= HIT_SETTING + SETTING_QUICK_BTN && id <= HIT_SETTING + SETTING_HUD_BTN) {
         cycle_button(ui->settings, id - HIT_SETTING);
         ui->action = PD_ACTION_SETTINGS_CHANGED;
@@ -1123,6 +1134,14 @@ bool pd_ui_back(struct pd_ui* ui) {
     if (ui->overlay == PD_OVERLAY_LEVEL_UP && ui->levelUp) ui->levelUp->step = PD_LVL_STEP_NONE;
     if (ui->overlay != PD_OVERLAY_NONE) {
         ui->overlay = PD_OVERLAY_NONE;
+        return true;
+    }
+    if (ui->tab == PD_TAB_SETTINGS && ui->settingsPage == PAGE_QUICK_ACTIONS) {
+        // ACTIONS: back to QUICK MENU's page, on its ACTIONS row.
+        ui->settingsNavId = HIT_SETTING + SETTING_PAGE_QUICK_ACTIONS;
+        ui->focusId = ui->settingsNavId;
+        ui->settingsPage = PAGE_QUICK;
+        ui->settingsScroll = 0;
         return true;
     }
     if (ui->tab == PD_TAB_SETTINGS && ui->settingsPage != PAGE_HOME) {

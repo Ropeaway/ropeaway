@@ -1357,6 +1357,24 @@ after the game. Fast forward runs a DS game at `FF SPEED` too, with its sound sp
 up when `FF MUSIC` is on (`STEADY` plays it sped up there as well). The DS LAYOUT and
 SWAP SCREENS jobs work only in DS games. Everything is kept in `DATA\settings.ini`.
 
+### The quick menu
+
+Y (or the `QUICK MENU` hotkey, L3 on a controller) opens the
+[quick menu](controls.md#the-quick-menu) over a Game Boy Advance or Game Boy
+game. Besides `PC`, `FLY`, the spray, `BIKE`, `WILD`, the states, `FF` and
+`COMPANION`, it has `REWIND` (about five seconds back), `SLOW` (slow motion on
+or off), `SCREENSHOT`, and `PARTY`, `BAG`, `MAP` and `GUIDE`, which open the
+companion at that tab. `SETTINGS` > `CONTROLS` > `QUICK MENU` > `ACTIONS` turns
+each one on or off; of the new ones only `REWIND` is on to start with.
+
+On the ring, point the left stick at an action to pick it. `QUICK MENU` >
+`OPEN` says how the button works: `PRESS` (the default) opens the menu and
+closes it on the next press, and `HOLD` shows it only while you hold the button,
+so you point the stick and let go to use the action (let go with the stick in
+the middle to close it without doing anything). See
+[the quick menu on Windows and Linux](controls.md#the-quick-menu-on-windows-and-linux).
+A DS game's quick menu works as before.
+
 ### Screen, touch and orientation
 
 The game list's `SETTINGS` (in the bar at its top, or `Y`) is in the app's groups: `SCREEN`
@@ -1594,7 +1612,7 @@ sense on a phone (touch controls, the second screen, sign ins) are left out.
 | `SCREEN` | `ASPECT`, `ZOOM`, `AUTO ZOOM IN`, `LOOK AROUND`, `HUD`, `BATTLE BUTTONS`, `DISPLAY OPTIONS`, `COMPANION VIEW`, `VIEW`, `SIDE BARS`, `COMPANION BACKGROUND`, `THEME`, `DARK MODE`, `FPS / CPU` | `COMPANION VIEW` adds `BATTLE WINGS`, `WINGS`, `GLASS DRAWER`, `STEP BACK` and `FULL SCREEN` |
 | `SCREEN` > `DISPLAY OPTIONS` | `SHADER`, `PRESET`, `COLORS`, `FILTER`, `GRID`, `DIM COMPANION`, `BACKGROUND`, `UI SIZE`, `MENU SCALE`, `WING ROOM`, `WING LOOK`, `STRETCH`, `REDUCE MOTION` | `LOOK`, `FULLSCREEN`, `ORIENTATION`, `GAME TOUCH` |
 | `COMPANION` | `BATTLE INFO`, `BATTLE HINTS`, `BATTLE VIEW`, `ONE-TAP MOVES`, `FOE IVS`, `BATTLE FOCUS`, `TAB BAR`, `HOME TAB` | |
-| `CONTROLS` | `GAME BUTTONS`, `HOTKEYS`, `QUICK MENU` | `RUMBLE`; `CONTROL HINTS` (the controls under a PC fan game's picture, on at first); `GAME BUTTONS` > `BUTTON LAYOUT` and `BUTTON PROMPTS`; `HOTKEYS` sets which button opens the quick menu, the companion and the HUD cursor |
+| `CONTROLS` | `GAME BUTTONS`, `HOTKEYS`, `QUICK MENU` (`STYLE`, `OPEN`, `ACTIONS`) | `RUMBLE`; `CONTROL HINTS` (the controls under a PC fan game's picture, on at first); `GAME BUTTONS` > `BUTTON LAYOUT` and `BUTTON PROMPTS`; `HOTKEYS` sets which button opens the quick menu, the companion and the HUD cursor |
 | `APP` | `LANGUAGE`, `TIPS`, `DATA PACKS` | `POWER PROFILE`, `EDIT PROFILES`, `THIS GAME ONLY`, `RESUME GAMES`, `RECAP ON START`, `CHECK FOR UPDATES`, `DISCORD STATUS`, `WEEKLY CHALLENGES` |
 
 Under the list are `CLOSE GAME` and `RESTART GAME`. Pages open with A and close

@@ -431,6 +431,7 @@ fun decodeGen2PartyMon(raw: ByteArray, off: Int, cfg: Gen2Config, egg: Boolean =
         isEgg = egg,
         heldItem = u8(raw, off + 1),
         personality = gen2MonKey(raw, off),   // no personality in Gen 2: the switch's key (GbPartySwitch)
+        gbDvs = be16(raw, off + 21),          // Attack / Defense, Speed / Special: COPY AS SHOWDOWN's shiny and Hidden Power
     )
 }
 

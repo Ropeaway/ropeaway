@@ -51,6 +51,10 @@ data class MonView(
     val nickname: String? = null,
     /** Shiny (the battle screen's and INFO's SHINY marks). */
     val shiny: Boolean = false,
+    /** Party mons: [Mon.abilityNum] (-1 = not read). */
+    val abilityNum: Int = -1,
+    /** Party mons: [Mon.gbDvs] (-1 = not read). */
+    val gbDvs: Int = -1,
 ) {
     /** What the game's party menu prints: the nickname where it was read, else the species ([name]). */
     val shownName: String get() = nickname ?: name
@@ -376,6 +380,8 @@ fun partyMonView(m: Mon): MonView {
         heldItemId = m.heldItem,
         nickname = if (isEgg) null else m.nickname,
         shiny = m.shiny && !isEgg,
+        abilityNum = m.abilityNum,
+        gbDvs = m.gbDvs,
         weaknesses = matchups.weaknesses,
         resistances = matchups.resistances,
         immunities = matchups.immunities,

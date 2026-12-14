@@ -131,6 +131,8 @@ void pd_settings_defaults(struct pd_settings* s) {
     s->powerProfile = PD_POWER_AUTO;
     for (int p = 0; p < PD_PROFILES; p++) pd_power_defaults(p, &s->power[p]);
     s->quickGrid = false;
+    s->quickHold = false;
+    s->quickHidden = PD_QUICK_HIDDEN_DEFAULT;
     s->lcdFilter = false;
     s->filter = PD_FILTER_OFF;
     s->grid = 1;
@@ -356,6 +358,11 @@ bool pd_settings_load(struct pd_settings* s, const char* path) {
         } else if (!strcmp(key, "quickgrid")) {
             int on;
             if (int_in(value, 0, 1, &on)) s->quickGrid = on;
+        } else if (!strcmp(key, "quickhold")) {
+            int on;
+            if (int_in(value, 0, 1, &on)) s->quickHold = on;
+        } else if (!strcmp(key, "quickhide")) {
+            int_in(value, 0, (1 << PD_QUICK_ACTIONS) - 1, &s->quickHidden);
         } else if (!strcmp(key, "hudhide")) {
             int bits;
             if (int_in(value, 0, (1 << PD_HUD_PARTS) - 1, &bits)) s->hudHidden = bits;
@@ -619,6 +626,7 @@ bool pd_settings_save(const struct pd_settings* s, const char* path) {
     for (int p = 0; p < PD_PROFILES; p++)
         fprintf(f, "%s=%d,%d,%d,%d\n", POWER_KEYS[p], s->power[p].ffLimit, s->power[p].dsLimit,
                 s->power[p].simpleShaders ? 1 : 0, s->power[p].halfRedraw ? 1 : 0);
+    fprintf(f, "quickhold=%d\nquickhide=%d\n", s->quickHold ? 1 : 0, s->quickHidden);
     if (fclose(f) != 0) return false;
 #ifdef _WIN32
     // rename() won't replace a file on Windows; MoveFileEx does, in one step (paths are UTF-8: the host's manifest).

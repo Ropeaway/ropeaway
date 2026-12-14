@@ -325,6 +325,9 @@ fun decodePartyMon(raw: ByteArray, off: Int, layout: PartyMonLayout = VANILLA_PA
         shiny = layout.shinyBelow > 0 &&
             (shinyValue(u32(raw, off), u32(raw, off + 4)) < layout.shinyBelow) !=
             (layout.shinyModifier > 0 && raw[off + layout.shinyModifier].toInt() and 0x40 != 0),
+        // The IV word's top bit, from a struct that decrypted to its checksum; readNativeTelemetry keeps it only where it
+        // is the ability's slot (retail's own struct).
+        abilityNum = if (dec != null && !layout.monomythKey) (ivWord ushr 31).toInt() and 1 else -1,
     )
 }
 

@@ -28,6 +28,15 @@ const char* const PD_SHINY_LABELS[PD_SHINY_CHOICES] = { "NORMAL", "1 IN 4096", "
 const char* const PD_SCENE_SPEEDS[PD_SCENE_SPEED_COUNT] = { "SAME", "1x", "1.5x", "2x", "3x", "4x" };
 static const char* const SCENE_NAMES[PD_SCENE_COUNT] = { "BATTLE SPEED", "TEXT SPEED", "MENU SPEED", "BIKE SPEED", "SURF SPEED" };
 static const char* const VOLUMES[5] = { "20%", "40%", "60%", "80%", "100%" };
+const int PD_QUICK_ORDER[PD_QUICK_ACTIONS + 1] = {
+    PD_QUICK_PC, PD_QUICK_FLY, PD_QUICK_REPEL, PD_QUICK_BIKE, PD_QUICK_WILD, PD_QUICK_SAVE_STATE, PD_QUICK_LOAD_STATE,
+    PD_QUICK_REWIND, PD_QUICK_FF, PD_QUICK_SLOW, PD_QUICK_SCREENSHOT, PD_QUICK_HUD, PD_QUICK_COMPANION, PD_QUICK_PARTY,
+    PD_QUICK_BAG, PD_QUICK_MAP, PD_QUICK_GUIDE, PD_QUICK_ACTIONS,
+};
+const char* const PD_QUICK_NAMES[PD_QUICK_ACTIONS] = {
+    "PC", "FLY", "REPEL", "BIKE", "WILD ENCOUNTERS", "SAVE STATE", "LOAD STATE", "FF", "COMPANION", "HUD", "REWIND",
+    "SLOW", "SCREENSHOT", "PARTY", "BAG", "MAP", "GUIDE",
+};
 
 const char* pd_aspect_name(int aspect) {
     return aspect >= 0 && aspect < PD_ASPECTS ? ASPECT_NAMES[aspect] : "";
@@ -365,6 +374,31 @@ static void full_rows(struct pd_ui* ui, struct pd_canvas* c, const struct pd_gam
         return;
     case PAGE_QUICK:
         setting(ui, c, ix, &y, iw, SETTING_QUICK_MENU, "STYLE", st->quickGrid ? "GRID" : "RING");
+        if (host->hasQuickWheel) { // OPEN, and which tiles show
+            bool fresh = host->newTags >> PD_NEW_QUICK_WHEEL & 1;
+            int ry = y;
+            setting(ui, c, ix, &y, iw, SETTING_QUICK_OPEN, "OPEN", st->quickHold ? "HOLD" : "PRESS");
+            if (fresh) ui_new_badge(c, ix, ry, "OPEN");
+            ry = y;
+            page_row(ui, c, ix, &y, iw, SETTING_PAGE_QUICK_ACTIONS, "ACTIONS");
+            if (fresh) ui_new_badge(c, ix, ry, "ACTIONS");
+            y += 2;
+            y += pd_text_wrap(c, ix, y, iw, 15, 3,
+                              pd_tr(st->quickHold ? "Hold the button, point the stick and let go to use a tile. Let go with the stick in the middle to close it."
+                                                  : "Press the button to open the menu, and again to close it."),
+                              PD_MUTED, PD_MUTED_SHADOW) * 15 + 4;
+        }
+        *yp = y;
+        return;
+    case PAGE_QUICK_ACTIONS: // each tile this host has, ON / OFF, in the ring's order
+        for (int k = 0; k < PD_QUICK_ACTIONS; k++) {
+            int a = PD_QUICK_ORDER[k];
+            if (!(host->quickOffered >> a & 1)) continue;
+            cheat_row(ui, c, ix, &y, iw, HIT_SETTING + SETTING_QUICK_ACTION + a, pd_tr(PD_QUICK_NAMES[a]),
+                      pd_tr(on_off(pd_quick_shown(st->quickHidden, a))), false);
+        }
+        y += 2;
+        y += pd_text_wrap(c, ix, y, iw, 15, 3, pd_tr("A tile shows only in games where it works."), PD_MUTED, PD_MUTED_SHADOW) * 15 + 4;
         *yp = y;
         return;
     case PAGE_CHEATS:
@@ -566,7 +600,11 @@ static void full_rows(struct pd_ui* ui, struct pd_canvas* c, const struct pd_gam
         group(c, ix, &y, "CONTROLS");
         if (host->hasButtonLayout) page_row(ui, c, ix, &y, iw, SETTING_PAGE_BUTTONS, "GAME BUTTONS");
         if (host->hasButtonRows) page_row(ui, c, ix, &y, iw, SETTING_PAGE_HOTKEYS, "HOTKEYS");
-        if (host->hasQuickMenu) page_row(ui, c, ix, &y, iw, SETTING_PAGE_QUICK, "QUICK MENU");
+        if (host->hasQuickMenu) {
+            int ry = y;
+            page_row(ui, c, ix, &y, iw, SETTING_PAGE_QUICK, "QUICK MENU");
+            if (host->hasQuickWheel && host->newTags >> PD_NEW_QUICK_WHEEL & 1) ui_new_badge(c, ix, ry, "QUICK MENU");
+        }
         if (host->hasRumble) setting(ui, c, ix, &y, iw, SETTING_RUMBLE, "RUMBLE", on_off(st->rumble));
     }
     if (host->hasUpdateCheck || host->hasResume || host->hasPerGame || host->hasPower || host->hasLanguage || host->hasTips) {
@@ -631,9 +669,9 @@ void ui_settings_tab(struct pd_ui* ui, struct pd_canvas* c, const struct pd_game
     int f = pd_title_box(c, x, CONTENT_Y, w, TITLE_H, PD_TITLE_FILL);
     int ty = pd_text_y(CONTENT_Y, TITLE_H);
     static const char* const PAGE_TITLES[] = {"SETTINGS", "SPEED OPTIONS", "DISPLAY OPTIONS", "GAME BUTTONS", "HOTKEYS",
-                                              "QUICK MENU", "CHEATS", "HOME TAB", "EDIT PROFILES"};
+                                              "QUICK MENU", "CHEATS", "HOME TAB", "EDIT PROFILES", "ACTIONS"};
     const bool full = host && host->fullSettings;
-    if (!full || !host->androidMenus || ui->settingsPage < 0 || ui->settingsPage > PAGE_POWER ||
+    if (!full || !host->androidMenus || ui->settingsPage < 0 || ui->settingsPage > PAGE_LAST ||
         (ui->settingsPage == PAGE_CHEATS && !ui->cheats)) ui->settingsPage = PAGE_HOME;
     const char* pageTitle = ui->optionSource ? ui->optionSource->title : PAGE_TITLES[ui->settingsPage];
     pd_text(c, x + f + 6, ty, pd_tr(pageTitle), PD_TITLE_TEXT, PD_TITLE_SHADOW);

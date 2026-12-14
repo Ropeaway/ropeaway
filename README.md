@@ -493,6 +493,13 @@ Every change, one line each (a pull request that changes what the fork adds upda
 <details>
 <summary>The full list</summary>
 
+- **The quick menu as a wheel** (desktop, GBA and Game Boy games): on the ring the left stick picks the action it
+  points at, past a dead zone of half its throw, with a rumble tick, as on Android (it used to step like the D-pad).
+  `QUICK MENU` > `OPEN` (`PRESS`, the default, or `HOLD`: the menu shows while the button is held and the aimed action
+  runs on release, a centred release closes it, and `FLY` or the spray list stays open). New actions `REWIND` (about
+  five seconds back; greyed out with `REWIND is off`), `SLOW` (lit while slow motion is on), `SCREENSHOT`, `PARTY`,
+  `BAG`, `MAP` and `GUIDE` (the companion at that tab), each with its own icon, and an `ACTIONS` page that turns each
+  action on or off (the new ones start off apart from `REWIND`).
 - **`POWER PROFILE`** (Android; `SETTINGS` > `APP` on both screens): the desktop's `PLUGGED`, `BATTERY` and `DOCKED`
   profiles come to the app with the same defaults and `EDIT PROFILES` page. `AUTO` reads Android's own signals as they
   change (the battery broadcast, Android's battery saver, a TV plugged in or cast to), names a switch over the game and
@@ -524,9 +531,10 @@ Every change, one line each (a pull request that changes what the fork adds upda
   picture and `SAFETY NET KEPT` over the game; one per battle, up to three per game (the oldest replaced), listed under
   the slots in `STATES` and loaded with `UNDO LOAD` behind it. Never during hardcore, link play or a co-op battle; DS
   and 3DS come later.
-- **`COPY AS SHOWDOWN` and `COPY TEAM` on `PARTY`** (desktop): a summary copies the Pokemon, or the whole party (Eggs
+- **`COPY AS SHOWDOWN` and `COPY TEAM` on `PARTY`** (desktop and Android): a summary copies the Pokemon, or the whole party (Eggs
   left out), to the clipboard as Showdown text, with only what the game can be read for (`3ds/core/pd_showdown.c`,
-  the same writer as `EDIT SAVE`'s `COPY AS SHOWDOWN`). Android gets it next.
+  the same writer as `EDIT SAVE`'s `COPY AS SHOWDOWN`). The app's is a port of it, rule for rule
+  (`companion/data/ShowdownExport.kt`), with the same words, teal buttons and a `COPIED` notice; DS games come later.
 - **`PLAY IN FULLDEX`** (Android): a DS game's menu opens it in your own FullDex app instead; with
   `FULLDEX SAVES FOLDER` set, the save goes over and comes back, backed up both ways.
 - **`PLAYER: FULLDEX`** (desktop): a game's `OPTIONS` > `PLAYER` starts it in your own copy of
