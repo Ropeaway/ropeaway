@@ -244,6 +244,7 @@ object WhatsNew {
                     "DS full screen: when a game needs the touch screen outside a battle, both screens show side by side, so a bag's item list stays visible.",
                     "Data packs: they now check the new signing key, so new packs install again.",
                     "Game info: every game's facts now cite where they came from, and a game with no known region no longer fails.",
+                    "Fan games on Windows: FULL SCREEN no longer flashes black or stalls on handhelds, and the companion book refreshes less often, so games like Fire Ash no longer hitch.",
                 ),
             ),
         ),
