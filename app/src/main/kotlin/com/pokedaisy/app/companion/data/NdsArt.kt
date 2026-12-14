@@ -567,13 +567,21 @@ object NdsArt {
         val kind = Gen5Hack.kindOf { off, len -> if (off + len > f.length()) null else f.read(off, len) } ?: return null
         val header = f.read(0, 0x200)
         val sequel = kind != Gen5Hack.Kind.UNOVA
-        val chartBytes = if (kind == Gen5Hack.Kind.REDUX) {
-            val n = Gen5Hack.CHART_TYPES
-            overlay(f, header, 167)?.takeIf { it.size >= n * n } ?: return null
-        } else null
+        val n = Gen5Hack.CHART_TYPES
+        val chartBytes = when (kind) {
+            Gen5Hack.Kind.REDUX -> overlay(f, header, 167)?.takeIf { it.size >= n * n } ?: return null
+            // Boundless: the chart its added code keeps in the unpacked ARM9, at its build's offset.
+            Gen5Hack.Kind.BOUNDLESS -> {
+                val build = Gen5Hack.boundlessBuild { off, len -> if (off + len > f.length()) null else f.read(off, len) } ?: return null
+                val arm9 = Gen5Lz.arm9(f, header)?.bytes?.takeIf { it.size >= build.chart + n * n } ?: return null
+                arm9.copyOfRange(build.chart, build.chart + n * n)
+            }
+            else -> null
+        }
+        val lastSpecies = if (kind == Gen5Hack.Kind.BOUNDLESS) Gen5Hack.BOUNDLESS_LAST_SPECIES else 649
         val personal = Narc(file(f, header, "/a/0/1/6") ?: return null)
         val types = HashMap<Int, SpeciesTypes>()
-        for (id in 1..649) {
+        for (id in 1..minOf(lastSpecies, personal.size - 1)) {
             val p = personal.member(id) ?: continue
             if (p.size >= 8) types[id] = SpeciesTypes(gen5Type(u8(p, 6)), gen5Type(u8(p, 7)))
         }
@@ -590,7 +598,6 @@ object NdsArt {
             categories[id] = when (u8(m, 2)) { 1 -> 0; 2 -> 1; else -> 2 }
         }
         val chart = chartBytes?.let { c ->
-            val n = Gen5Hack.CHART_TYPES
             val out = HashMap<Int, Int>()
             for (atk in 0 until n) for (def in 0 until n) {
                 val pct = u8(c, atk * n + def) * 25
@@ -613,7 +620,9 @@ object NdsArt {
                 seasons[season] += listOf(zone, r(0) or (r(1) shl 8) or (r(2) shl 16) or (r(3) shl 24), r(4) or (r(5) shl 8) or (r(6) shl 16))
             }
         }
-        Gen5Hack.Data(kind, types, moves, categories, chart, seasons.map { it.toIntArray() })
+        val zonePlaces = if (kind != Gen5Hack.Kind.BOUNDLESS) emptyMap()
+            else (0 until zones.size / 48).associateWith { u16(zones, it * 48 + 0x1A) and 0x1FF }
+        Gen5Hack.Data(kind, types, moves, categories, chart, seasons.map { it.toIntArray() }, zonePlaces)
     }
 
     /** ARM9 overlay [id] as the game loads it: the overlay table (header 0x50, 32 bytes an entry) gives its file (+0x18)
@@ -1121,7 +1130,9 @@ object NdsArt {
         val header = f.read(0, 0x200)
         val code = String(header, 0x0C, 4, Charsets.US_ASCII)
         val rev = header[0x1E].toInt() and 0xFF
-        val sequel = (code == "IREO" || code == "IRDO") && rev == 0 || portIs(code, rev, GameKind.BLACK2, GameKind.WHITE2)
+        // Boundless Black 2 (IMWE) keeps Black 2's text banks, grown.
+        val sequel = (code == "IREO" || code == "IRDO" || code == Gen5Hack.BOUNDLESS_CODE) && rev == 0 ||
+            portIs(code, rev, GameKind.BLACK2, GameKind.WHITE2)
         if (code in setOf("IRBO", "IRAO", "IRBF", "IRAF") && rev == 0 || portIs(code, rev, GameKind.BLACK, GameKind.WHITE) || sequel) {
             val banks = if (sequel) NAMES_BLACK2 else if (code[3] == 'J') NAMES_BLACK_JA else NAMES_BLACK
             val msg = Narc(file(f, header, banks.msg) ?: return null)

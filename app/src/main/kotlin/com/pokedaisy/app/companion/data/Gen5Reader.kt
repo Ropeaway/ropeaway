@@ -62,6 +62,8 @@ data class Gen5Config(
     /** The regional dex's species (the reader's National Dex check: anything seen outside it); null = Black's Unova
      * Dex, VICTINI .. GENESECT (494-649). */
     val regionalDex: IntArray? = null,
+    /** Zones' place names from the cart's own zone table ([Gen5Hack.Data.zonePlaces]): Boundless Black 2's. */
+    val cartZonePlaces: Boolean = false,
 )
 
 /**
@@ -208,7 +210,9 @@ fun gen5Image(r: (Long, Int) -> ByteArray, cfg: Gen5Config): Long {
 }
 
 /** Zone [zone]'s place name in the cart's own words, else the US game's. */
-fun Gen5Config.placeName(zone: Int): String? = zonePlaceIds[zone]?.let { NdsArt.names?.place(it) } ?: zonePlaces[zone]
+fun Gen5Config.placeName(zone: Int): String? =
+    if (cartZonePlaces) Gen5Hack.data?.zonePlaces?.get(zone)?.let { NdsArt.names?.place(it) }
+    else zonePlaceIds[zone]?.let { NdsArt.names?.place(it) } ?: zonePlaces[zone]
 
 /** Each party slot's last read that decoded ([readGen5Telemetry]). */
 private val lastGoodParty = arrayOfNulls<Mon>(PARTY_SIZE)
@@ -493,11 +497,30 @@ val GEN5_WHITE2 = GEN5_BLACK2.copy(
     townMapZones = townMapZonesWhite2,
 )
 
+/**
+ * Boundless Black 2 ([Gen5Hack.Kind.BOUNDLESS]): Black 2's RAM and save layout with species to 1085, and only what the
+ * PARTY and BAG need. Its added code runs past retail's, so the battle's touch screen, the Repel counter, the DEX (its
+ * added species keep their bits elsewhere) and the Town Map stay off; places come from its cart's zone table.
+ */
+val GEN5_BLACK2_BOUNDLESS = GEN5_BLACK2.copy(
+    pokedexTables = null,
+    repelStepsOff = null,
+    battle = null,
+    zonePlaces = emptyMap(),
+    zonePlaceIds = emptyMap(),
+    cartZonePlaces = true,
+    maxSpecies = Gen5Hack.BOUNDLESS_LAST_SPECIES,
+    townMapPlaces = emptyList(),
+    townMapZones = null,
+    regionalDex = null,
+)
+
 /** The Gen 5 config for [kind], or null. */
 fun gen5ConfigFor(kind: GameKind?, code: String = romGameCode): Gen5Config? = when (kind) {
+    GameKind.BLACK2 -> if (code == Gen5Hack.BOUNDLESS_CODE) GEN5_BLACK2_BOUNDLESS
+        else DsPorts.byCode(code)?.let(DsPorts::gen5Config) ?: GEN5_BLACK2
     GameKind.BLACK -> if (code == "IRBF") GEN5_BLACK_FR else DsPorts.byCode(code)?.let(DsPorts::gen5Config) ?: GEN5_BLACK
     GameKind.WHITE -> if (code == "IRAF") GEN5_WHITE_FR else DsPorts.byCode(code)?.let(DsPorts::gen5Config) ?: GEN5_WHITE
-    GameKind.BLACK2 -> DsPorts.byCode(code)?.let(DsPorts::gen5Config) ?: GEN5_BLACK2
     GameKind.WHITE2 -> DsPorts.byCode(code)?.let(DsPorts::gen5Config) ?: GEN5_WHITE2
     else -> null
 }

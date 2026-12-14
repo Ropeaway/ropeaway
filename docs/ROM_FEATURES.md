@@ -45,7 +45,7 @@ change to any of the places listed under "Where it's decided" updates its rows h
 | Sacred Gold / Storm Silver (DS) ⁴¹ | 1.05, 1.05 Classic | — | — | — | — | — | — | — | — | — | — | — | — | n/a | — | — | — |
 | Blaze Black 2 / Volt White 2 Redux (DS) ⁴² | 1.4.1 (+ Classic, EVless) | — | — | — | — | — | — | — | — | — | — | — | — | n/a | — | — | — |
 | Moon Black 2 (DS) ⁴⁶ | the build in circulation | — | — | — | — | — | — | — | — | — | — | — | — | n/a | — | — | — |
-| Boundless Black 2 (DS, desktop host) ⁴³ | 1.0, 1.0.8 | — | — | — | — | — | — | — | — | — | — | — | — | n/a | — | — | — |
+| Boundless Black 2 (DS) ⁴³ | 1.0, 1.0.8 | — | — | — | — | — | — | — | — | — | — | — | — | n/a | — | — | — |
 | Diamond / Pearl (DS, desktop host) ⁴⁰ | USA rev 5 | — | — | — | — | — | — | — | — | — | — | — | — | n/a | — | — | — |
 | Mystery Dungeon: Red Rescue Team (desktop host) | USA, Europe | — | n/a | n/a | n/a | n/a | n/a | — | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a |
 | Mystery Dungeon: Explorers of Sky / Time / Darkness (DS, desktop host) ⁴⁴ | Sky USA; Time / Darkness USA, Europe | — | n/a | n/a | n/a | n/a | n/a | — | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a |
@@ -586,9 +586,10 @@ change to any of the places listed under "Where it's decided" updates its rows h
     (`redux_guide`: zones, seasonal wild sets, trainers, item balls); no in-game features mapped. The Android app tells
     them apart too (`Gen5Hack.kt`) and reads their types, moves, move kinds, chart and seasonal wild rates from the cart
     (`NdsArt.readGen5Hack`); no GUIDE there yet.
-43. Boundless Black 2 1.0 / 1.0.8: only the desktop host reads it (`companion.cpp`'s ds_boundless_build checks its ARM9's
+43. Boundless Black 2 1.0 / 1.0.8: both apps read it (`companion.cpp`'s ds_boundless_build checks its ARM9's
     CRC32; `map_art.cpp`'s ds_read_boundless: names, types, moves, places and the chart from the unpacked ARM9). Black 2's
-    reader and RAM with species to 1085; PARTY and BAG only, no field reads (its own code runs past retail's).
+    reader and RAM with species to 1085; PARTY and BAG only, no field reads (its own code runs past retail's). Android:
+    `Gen5Hack.kt`'s BOUNDLESS kind (the same CRC32 check), `GEN5_BLACK2_BOUNDLESS`, `NdsArt.readGen5Hack`.
 44. Mystery Dungeon: Explorers of Sky (C2SE) and Time / Darkness (YFTE / YFYE / YFTP / YFYP), rev 0: only the desktop
     host reads them (`pd_pmd.c`'s pd_pmd_read_explorers, upstream's PmdExplorersLayout), with Red Rescue Team's tabs
     (TEAM, DUNGEON, ITEMS, JOBS) on the DS companion. Jobs on Sky only; no faces; none of the in-game features applies.
