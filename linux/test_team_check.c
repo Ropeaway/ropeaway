@@ -105,8 +105,8 @@ static void test_guide(const char* path) {
   g.romSize = len;
   pd_game_identify_quiet(&g);
   assert(g.cfg);
-  static const int SIZES[][2] = { { 320, 240 }, { 480, 300 }, { 480, 270 }, { 640, 400 } };
-  for (int z = 0; z < 4; z++) {
+  static const int SIZES[][2] = { { 320, 240 }, { 480, 300 }, { 480, 270 }, { 640, 400 }, { 640, 360 } };
+  for (int z = 0; z < 5; z++) {
     int w = SIZES[z][0], h = SIZES[z][1];
     struct pd_settings st;
     pd_settings_defaults(&st);
@@ -134,31 +134,31 @@ static void test_guide(const char* path) {
       tap(&ui, HIT_NOTICE_OK);
       pd_ui_draw(&ui, &c, &g, &s, &host);
     }
-    int boss = -1;
-    for (int p = 0; p < 8 && boss < 0; p++) {
-      if (hit_id(&ui, HIT_GUIDE_PAGE + p) < 0) continue;
-      tap(&ui, HIT_GUIDE_PAGE + p);
-      pd_ui_draw(&ui, &c, &g, &s, &host);
-      /* NEXT BOSS is the page whose rows run past the team's own: the team's rows, then TEAM CHECK's. */
-      if (hit_id(&ui, HIT_GUIDE_ROW + 3) >= 0) boss = p;
-    }
-    assert(boss >= 0);
+    /* Emerald's pages: HERE, NEXT BOSS, ... */
+    int boss = 1;
+    tap(&ui, HIT_GUIDE_PAGE + boss);
+    pd_ui_draw(&ui, &c, &g, &s, &host);
     snprintf(tag, sizeof tag, "team-check-%dx%d", w, h);
     shot(&c, tag);
-    /* Scroll down to TEAM CHECK, open a row: the hint, then the answer. */
-    ui.guideScroll = 10000;
+    /* Scroll down to TEAM CHECK (the gym's three rows, then LEAD WITH at 3 and one per boss POKéMON), open the
+     * first boss POKéMON's row: the hint, then the answer. */
+    for (int i = 0; i < 60 && (hit_id(&ui, HIT_GUIDE_ROW + 3) < 0 || hit_id(&ui, HIT_GUIDE_ROW + 6) < 0); i++) {
+      ui.guideScroll += 8;
+      pd_ui_draw(&ui, &c, &g, &s, &host);
+    }
+    assert(hit_id(&ui, HIT_GUIDE_ROW + 4) >= 0);
+    tap(&ui, HIT_GUIDE_ROW + 4);
     pd_ui_draw(&ui, &c, &g, &s, &host);
-    int row = -1;
-    for (int i = 0; i < 40; i++)
-      if (hit_id(&ui, HIT_GUIDE_ROW + i) >= 0) row = i;
-    assert(row >= 0);
-    tap(&ui, HIT_GUIDE_ROW + row);
+    tap(&ui, HIT_GUIDE_ROW + 4);
     pd_ui_draw(&ui, &c, &g, &s, &host);
-    tap(&ui, HIT_GUIDE_ROW + row);
-    pd_ui_draw(&ui, &c, &g, &s, &host);
-    ui.guideScroll = 10000;
-    pd_ui_draw(&ui, &c, &g, &s, &host);
+    assert(ui.guideOpen == 4 && ui.guideLevel == 2);
     snprintf(tag, sizeof tag, "team-check-open-%dx%d", w, h);
+    shot(&c, tag);
+    /* Only the FIRE member: nothing hits a ROCK team past 1x, so each row says NO ANSWER. */
+    s.party[0] = s.party[1];
+    s.partyCount = 1;
+    pd_ui_draw(&ui, &c, &g, &s, &host);
+    snprintf(tag, sizeof tag, "team-check-weak-%dx%d", w, h);
     shot(&c, tag);
   }
 }

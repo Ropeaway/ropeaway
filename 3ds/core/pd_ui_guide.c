@@ -476,8 +476,8 @@ static void team_check_section(const struct pd_game* g, const struct pd_snapshot
         const struct pd_mon* m = &s->party[r.lead];
         snprintf(e->title, sizeof(e->title), pd_tr("LEAD WITH %s"), member_name(g, m, name, sizeof name));
         snprintf(e->detail, sizeof(e->detail), "LV%d", m->level);
-        snprintf(e->hintBuf, sizeof(e->hintBuf), pd_tr("Hits %d of %d hard"), r.leadHits, n);
-        e->hint = e->hintBuf;
+        snprintf(e->answerBuf, sizeof(e->answerBuf), pd_tr("Hits %d of %d hard"), r.leadHits, n);
+        e->answer = e->answerBuf;
     }
     for (int f = 0; f < r.count; f++) {
         const struct pd_tc_row* row = &r.row[f];
