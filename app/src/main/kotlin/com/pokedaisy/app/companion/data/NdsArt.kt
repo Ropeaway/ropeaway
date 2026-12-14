@@ -519,7 +519,41 @@ object NdsArt {
             val e = if (bank == 0xFF) null else encounters.member(bank)
             if (e != null && e.size >= 2) rates += listOf(map, u8(e, 0), u8(e, 1))
         }
-        SacredGold.Data(types, moves, categories, rates.toIntArray())
+        SacredGold.Data(types, moves, categories, rates.toIntArray(), runCatching { sacredGuide(f, header, soulSilver) }.getOrNull())
+    }
+
+    /**
+     * Sacred Gold / Storm Silver's GUIDE from the cart ([CartGuide], [HgCartGuide]): the map headers in the unpacked ARM9
+     * (retail's [SacredGold.MAP_HEADERS_ARM9], else found), each version's wild sets ([SacredGold.ENCOUNTERS_HG] /
+     * [SacredGold.ENCOUNTERS_SS], as the game reads them), the bosses' teams from trdata / trpoke (`/a/0/5/5`,
+     * `/a/0/5/6`) at retail's trainer ids, the item balls (the map headers' events `/a/0/3/2`, the item scripts in
+     * `/a/0/1/2` member 141) and hidden items (retail's table, 0x730 past the map headers as in Origin HeartGold's ARM9,
+     * else found), and the evolutions (`/a/0/3/4`, 7 a species). Null when the wild Pokémon can't be read; a later part
+     * that fails is only left out.
+     */
+    private fun sacredGuide(f: RandomAccessFile, header: ByteArray, soulSilver: Boolean): CartGuide? {
+        val arm9 = Gen5Lz.arm9(f, header)?.bytes ?: return null
+        val sets = Narc(file(f, header, if (soulSilver) SacredGold.ENCOUNTERS_SS else SacredGold.ENCOUNTERS_HG) ?: return null)
+        val events = Narc(file(f, header, "/a/0/3/2") ?: return null)
+        val scripts = Narc(file(f, header, "/a/0/1/2") ?: return null)
+        val headers = HgCartGuide.findHeaders(arm9, SacredGold.MAP_HEADERS_ARM9, sets.size, events.size, scripts.size) ?: return null
+        val wild = HgCartGuide.wildRows(arm9, headers, List(sets.size) { sets.member(it) ?: ByteArray(0) })
+        val bosses = runCatching {
+            val trdata = Narc(file(f, header, "/a/0/5/5")!!)
+            val trpoke = Narc(file(f, header, "/a/0/5/6")!!)
+            HgCartGuide.bossRows(hgBossKeys, trdata::member, trpoke::member)
+        }.getOrDefault(emptyList())
+        val items = runCatching {
+            val end = headers + HgCartGuide.MAP_HEADERS * 24
+            val hidden = HgCartGuide.findHidden(arm9, end + 0x730, end)
+            HgCartGuide.items(arm9, headers, List(events.size) { events.member(it) ?: ByteArray(0) },
+                scripts.member(HgCartGuide.ITEM_SCRIPTS)!!, hidden)
+        }.getOrDefault(emptyList())
+        val evolutions = runCatching {
+            val evo = Narc(file(f, header, "/a/0/3/4")!!)
+            HgCartGuide.evolutions(493, 7, evo::member)
+        }.getOrDefault(emptyList())
+        return CartGuide(wild, bosses, items, evolutions) { hgHeaderPlaces[it] }
     }
 
     /**
@@ -1368,7 +1402,7 @@ object NdsArt {
     }
 
     /** A NARC's members: BTAF (start / end offsets), BTNF, then GMIF holding the bytes. */
-    private class Narc(val d: ByteArray) {
+    internal class Narc(val d: ByteArray) {
         private val count: Int
         private val fat: Int
         private val base: Int

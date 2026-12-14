@@ -304,7 +304,7 @@ not checked on Android yet. The rows whose names come from your cart are read fr
 
 | Game | Version | Windows / Linux | Android | Checked on desktop |
 | --- | --- | --- | :-: | --- |
-| Sacred Gold / Storm Silver | 1.05 (+ Sacred Gold Classic) | ✅ FULL: names, types, moves and GUIDE from the cart | ◐ names, types, moves from the cart; no GUIDE | Not yet |
+| Sacred Gold / Storm Silver | 1.05 (+ Sacred Gold Classic) | ✅ FULL: names, types, moves and GUIDE from the cart | ✅ names, types, moves and GUIDE from the cart | Not yet |
 | Blaze Black / Volt White | Drayano's releases (IRBO / IRAO rev 0) | ◐ PARTLY: types and moves from the cart; no GUIDE | ◐ types and moves from the cart; no GUIDE | Run on copy |
 | Blaze Black 2 / Volt White 2 Redux | 1.4.1 (+ Classic, EVless) | ✅ FULL: names, types, moves, Fairy's chart and GUIDE from the cart | ◐ names, types, moves and Fairy's chart from the cart; no GUIDE | Not yet |
 | Moon Black 2 | the build in circulation | ✅ FULL: names, types, moves, evolutions and GUIDE from the cart | ◐ names, types and moves from the cart; no GUIDE | Not yet |
@@ -560,6 +560,10 @@ Every change, one line each (a pull request that changes what the fork adds upda
   teams, `EVOLUTIONS` and `WHERE IS`. Renegade Platinum and Origin HeartGold get `EVOLUTIONS` (every evolution that
   isn't a plain level-up, as the cart has it) and `WHERE IS` (where each TM, HM and evolution item lies) too, and
   HeartFelt Gold `EVOLUTIONS`.
+- **GUIDE for Sacred Gold and Storm Silver on Android**, read from the cart the way the desktop reads it: `HERE` with
+  their own wild creatures and the items on each map, `NEXT BOSS` with the hacks' own teams, `EVOLUTIONS` (the cart's
+  evolutions) and `WHERE IS` (where each TM, HM and evolution item lies), with a NEW tag for a week. Storm Silver's
+  wild creatures come from SoulSilver's own encounter file, the one the game uses.
 
 - **More of PokeDaisy's games on the desktop**: Emerald with MWisBest's RTC + RNG fix, Amethyst 1.4.3 as its download
   serves it now, the German Heart and Soul, Quetzal and SoulGold, Team Rocket Dragonsden 3.1, Petalburg Dynasty 1.11.1,

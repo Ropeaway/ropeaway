@@ -222,7 +222,7 @@ object Gen4Dex {
     /** pokeheartgold's EVO_* (include/constants/pokemon.h; pokeplatinum's generated/evolution_methods.txt: the same): Gen 3's 1-15, then 16 / 17 a stone on a male / female, 18 /
      * 19 holding an item by day / night, 20 knowing a move, 21 another Pokémon in the party, 22 / 23 a level as a male /
      * female, 24-26 levelling up at a place (Sinnoh's magnetic field, moss rock, ice rock). */
-    private fun evoReqs(m: Int, p: Int): List<EvoReq> {
+    internal fun evoReqs(m: Int, p: Int): List<EvoReq> {
         val level = if (p in 1..100) EvoReq.Level(p) else EvoReq.LevelUp
         return when (m) {
             1 -> listOf(EvoReq.LevelUp, EvoReq.Friendship)

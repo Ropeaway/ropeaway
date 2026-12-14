@@ -24,7 +24,7 @@ private fun hgGym(world: Gen4World, title: String, where: String, key: String, b
 private fun hgLeague(world: Gen4World, title: String, key: String, flag: Int) =
     gen4Boss(world, title, "POKéMON LEAGUE", key, flag, doneIf = { p -> p.flag(HG_FLAG_GAME_CLEAR) || p.flag(flag) })
 
-private fun hgBosses(w: Gen4World) = listOf(
+internal fun hgBosses(w: Gen4World) = listOf(
     hgGym(w, "LEADER FALKNER", "VIOLET CITY GYM", "FALKNER", 0),
     hgGym(w, "LEADER BUGSY", "AZALEA TOWN GYM", "BUGSY", 1),
     hgGym(w, "LEADER WHITNEY", "GOLDENROD CITY GYM", "WHITNEY", 2),
@@ -173,6 +173,28 @@ private fun hgPages(soulSilver: Boolean): List<GuidePage> {
                     Have.Item(456), listOf("OLIVINE CITY", "VERMILION CITY")),
             ),
         ),
+    )
+}
+
+/** The bosses gen_gen4_guide.py keys (FALKNER .. RED) and their retail trainer ids: a hack's cart is read at the same ids. */
+internal val hgBossKeys: List<Pair<String, Int>> by lazy {
+    HG_BOSSES_RAW.flatMap { it.lines() }.filter { it.isNotBlank() }.map { l -> l.split('|').let { it[0] to it[1].toInt() } }
+}
+
+/**
+ * Sacred Gold / Storm Silver's guide, from the player's cart ([CartGuide]): HERE's wild Pokémon and items and NEXT BOSS's
+ * teams are the hack's own, at HeartGold's map headers and trainer ids, so NEXT BOSS walks HeartGold's bosses (the story
+ * and gyms are retail's). The hand-written pages are retail's game and aren't shown: WHERE IS lists where the cart's TMs,
+ * HMs and evolution items lie ([cartWhereIs]) and EVOLUTIONS the cart's evolutions, as the desktop does.
+ */
+internal fun sacredGoldGuide(c: CartGuide): GameGuide {
+    val world = Gen4World(c.wild, c.bosses, heartGold = true)
+    return GameGuide(
+        verified = false,
+        bosses = if (hgBossKeys.all { world.has(it.first) }) hgBosses(world) else emptyList(),
+        world = world,
+        pages = listOfNotNull(cartWhereIs(c, ::isGen4Machine) { GEN4_HEARTGOLD_US.placeName(it) }),
+        evolutions = c.evolutions,
     )
 }
 
