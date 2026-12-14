@@ -39,7 +39,8 @@ object BestEffort {
     class Match(val candidate: Candidate, val full: Boolean, val off: Set<Part>, val score: Int) {
         /** The config to read with: [off] parts dropped (a partial match gets no trainer card either). */
         val config: NativeConfig get() {
-            if (full) return candidate.cfg
+            // Ruby / Sapphire's card is for the English builds matched by hash alone, never a guessed ROM.
+            if (full) return if (candidate.cfg.trainerCard?.style == CardStyle.RUBY) candidate.cfg.copy(trainerCard = null) else candidate.cfg
             var c = candidate.cfg
             if (Part.DEX in off) c = c.copy(pokedex = null)
             if (Part.GUIDE in off) c = c.copy(guideTables = null, enemyParty = 0)

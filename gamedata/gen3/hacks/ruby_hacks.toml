@@ -8,6 +8,7 @@
 [config.ruby_destiny]
 base = 'ruby'
 guideTables = 'GUIDE_TABLES_RUBY_DESTINY'
+trainerCard = 'none'
 
 # Pokémon Light Platinum (16 MB, AXVE rev 0, sha1 3b0d97f9…): Ruby rev 0 edited in place, a region of its own (Zhery) with
 # Gen 4 and 5 creatures in Ruby's species slots. Rev 0's RAM and tables (its icon, base stats, dex, trainer and front-pic
@@ -16,3 +17,4 @@ guideTables = 'GUIDE_TABLES_RUBY_DESTINY'
 [config.light_platinum]
 base = 'port_axve0'
 guideTables = 'GUIDE_TABLES_LIGHT_PLATINUM'
+trainerCard = 'none'

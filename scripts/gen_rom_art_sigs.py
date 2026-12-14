@@ -20,7 +20,7 @@ put it. Source: the pinned decomp builds (see the project notes) and their ELFs.
 Usage: scripts/gen_rom_art_sigs.py   (needs $DECOMPS/pokefirered and
 $DECOMPS/pokeemerald built once, and the hack ROMs at the *_ROM paths below - Unbound /
 Radical Red / Odyssey / Amethyst / Sword and Shield Ultimate Plus / Heart and Soul / Lazarus / Seaglass / SoulGold / Glazed / Imperium / Dreamstone Mysteries / Wishes of Tomorrow / Petalburg Dynasty /
-Quetzal / R.O.W.E. / Super Mariomon / Recharged Emerald, and $DECOMPS/pokelegacy built; a missing one keeps its rows as they were. Re-run only if a pin changes)
+Quetzal / R.O.W.E. / Super Mariomon / Recharged Emerald / English Ruby 1.1 and 1.0, and $DECOMPS/pokelegacy built; a missing one keeps its rows as they were. Re-run only if a pin changes)
 """
 import os
 import subprocess
@@ -371,6 +371,30 @@ def recharged_yellow_symbols(rom):
             "FontNormal": (0x7CBF84, 0x118 * 64), "FontNormalWidths": (0x7D3F84, 0x118)}
 
 
+# English Ruby / Sapphire's TRAINER CARD (pret/pokeruby, the pokeruby / pokesapphire .sym files of each revision): its own
+# tiles and tilemaps, Brendan's and May's pics, font 3 and its widths. Every card blob is the same bytes in Ruby and Sapphire
+# and in each revision, only at other addresses, but for font 3: rev 0 drew six glyphs differently (none the card prints),
+# so rev 0 has its own font and widths rows. The star palettes, the girl's palette and the badges palette are Emerald's bytes
+# (EM_CARD_PAL0-4, EM_CARD_FEMALE_PAL, EM_CARD_BADGES_PAL); its badge tiles are Emerald's too, but stored uncompressed.
+RUBY_ROM = first_rom("Pokemon - Ruby.gba", "Pokemon Ruby (USA, Europe) (Rev 1).gba")
+RUBY_REV0_ROM = first_rom("Pokemon Ruby (USA).gba", "Pokemon Ruby (USA, Europe).gba")
+
+
+def ruby_symbols(rom):
+    # pokeruby_rev1.sym (Ruby 1.1).
+    return {"gMenuTrainerCard_Gfx": (0xE8B4E0, 0x1400), "gMenuTrainerCardFront_Tilemap": (0xE8CAC0, 0x500),
+            "gMenuTrainerCardBack_Tilemap": (0xE8CFC0, 0x500), "gMenuTrainerCardBackground_Tilemap": (0xE8D9C0, 0x500),
+            "gBadgesTiles": (0x3B5AD4, 0x400), "gUnknown_083B5F4C": (0x3B5F68, 0x20), "gUnknown_083B5F6C": (0x3B5F88, 0x20),
+            "gFontDefaultPalette": (0x1E66CA, 0x20), "gFont3LatinGlyphs": (0xEA2C44, 0x3F80), "sFont3Widths": (0x1E65AC, 0xFE),
+            "gTrainerFrontPic_Brendan": (0xE492B8, 0), "gTrainerPalette_Brendan": (0xE5A028, 0),
+            "gTrainerFrontPic_May": (0xE495CC, 0), "gTrainerPalette_May": (0xE5A050, 0)}
+
+
+def ruby_rev0_symbols(rom):
+    # pokeruby.sym (Ruby 1.0).
+    return {"gFont3LatinGlyphs": (0xEA2C44, 0x3F80), "sFont3Widths": (0x1E6594, 0xFE)}
+
+
 def glazed_symbols(rom):
     # Its trainer card: Tunod badges (tiles repointed, the palette edited in place), its player
     # pics (front-pic table entries 71 / 72 repointed, palettes edited in place) and FONT_NORMAL
@@ -674,6 +698,26 @@ GAMES = {
         ("RE_PLAYER_MAY_GFX", "MayGfx", False),
         ("RE_PLAYER_MAY_PAL", "MayPal", False),
     ]),
+    "RS": (RUBY_ROM, None, [
+        ("RS_CARD_GFX", "gMenuTrainerCard_Gfx", False),
+        ("RS_CARD_FRONT", "gMenuTrainerCardFront_Tilemap", False),
+        ("RS_CARD_BACK", "gMenuTrainerCardBack_Tilemap", False),
+        ("RS_CARD_BG", "gMenuTrainerCardBackground_Tilemap", False),
+        ("RS_CARD_BADGES_GFX", "gBadgesTiles", False),
+        ("RS_CARD_STAR_PAL", "gUnknown_083B5F4C", False),
+        ("RS_CARD_VALUE_PAL", "gUnknown_083B5F6C", False),
+        ("RS_FONT_PAL", "gFontDefaultPalette", False),
+        ("RS_FONT3", "gFont3LatinGlyphs", False),
+        ("RS_FONT3_WIDTHS", "sFont3Widths", False),
+        ("RS_PIC_BRENDAN", "gTrainerFrontPic_Brendan", True),
+        ("RS_PIC_BRENDAN_PAL", "gTrainerPalette_Brendan", True),
+        ("RS_PIC_MAY", "gTrainerFrontPic_May", True),
+        ("RS_PIC_MAY_PAL", "gTrainerPalette_May", True),
+    ]),
+    "RS0": (RUBY_REV0_ROM, None, [
+        ("RS_FONT3_REV0", "gFont3LatinGlyphs", False),
+        ("RS_FONT3_WIDTHS_REV0", "sFont3Widths", False),
+    ]),
     "SG": (SOULGOLD_ROM, None, [
         ("SG_BAG_STARS_GFX", "BagStarsGfx", "smol"),
         ("SG_BAG_STARS_MAP", "BagStarsMap", "smol"),
@@ -744,6 +788,7 @@ def fireRed_symbols(p):
 # The binary hacks' made-up symbols (no ELF).
 ROM_SYMBOLS = {"RY": recharged_yellow_symbols, "UB": unbound_symbols, "UBFR": unbound_fr_symbols, "RR": cfru_symbols, "OD": cfru_symbols, "AM": cfru_symbols, "SS": cfru_symbols, "LGO": cfru_symbols, "LZ": lazarus_symbols, "SGL": seaglass_symbols, "SG": soulgold_symbols,
                "GZ": glazed_symbols, "IMP": imperium_symbols, "DSM": dreamstone_symbols, "WSH": wishes_symbols, "EMS": petalburg_symbols, "MMY": monomyth_symbols, "TR3": team_rocket_v3_symbols, "QTZ": quetzal_symbols, "HNS": hns_symbols, "RW": rowe_symbols, "MM": mariomon_symbols, "RE": recharged_emerald_symbols,
+               "RS": ruby_symbols, "RS0": ruby_rev0_symbols,
                **{"EM" + lang: emerald_eu_symbols(lang) for lang in EMERALD_EU_ROMS},
                **{"FR" + lang: fireRed_symbols(p) for lang, p in fireRed_ports().items()}}
 
@@ -807,7 +852,9 @@ def main():
                 w = next((w for w in range(0, raw_len - 15, 2) if len(set(rom[off + w:off + w + 16])) >= 6
                           and rom.count(rom[off + w:off + w + 16]) <= copies + 2), None)
                 if w is None:
-                    raise SystemExit(f"{name}: no unique window")
+                    # A blob of a few repeated values (Ruby's card backdrop tilemap): the window the fewest places share.
+                    w = min(range(0, raw_len - 15, 2), key=lambda w: (rom.count(rom[off + w:off + w + 16]),
+                                                                       -len(set(rom[off + w:off + w + 16])), w))
             win = rom[off + w:off + w + 16]
             h = head(win)
             h = h - (1 << 64) if h >= 1 << 63 else h

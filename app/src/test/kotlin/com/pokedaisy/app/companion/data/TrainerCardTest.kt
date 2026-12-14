@@ -256,6 +256,113 @@ class TrainerCardTest {
         assertEquals(listOf(RY_FRONT, RY_BACK, RY_MAX_FRONT, RY_MAX_BACK, RY_TINT_BACK, RY_MAX_FRONT, RY197_MAX_BACK), got)
     }
 
+    @Test fun `Ruby and Sapphire - the save's card`() {
+        // What the game's own card shows for these saves (headless, Ruby 1.1): FEDE, IDNo.10020, ¥4961, POKéDEX 29,
+        // 12:37, one star; the back: FIRST HALL OF FAME 7:06:52, LINK CABLE BATTLES W/0 L/2, POKéMON TRADES 15.
+        for (key in listOf("ruby_rev1", "ruby_rev2")) {
+            val c = card(key, NATIVE_RUBY)
+            assertEquals(CardStyle.RUBY, c.style)
+            assertEquals("FEDE", c.nameText)
+            assertEquals(10020, c.trainerId)
+            assertEquals(4961L, c.money)
+            assertEquals(29, c.dexCaught)
+            assertEquals(12 to 37, c.hours to c.minutes)
+            assertEquals(0xFF, c.badges)
+            assertEquals(1, c.stars)
+            assertEquals((7 shl 16) or (6 shl 8) or 52, c.hofDebut)
+            assertEquals(Triple(0, 2, 15), Triple(c.linkWins, c.linkLosses, c.trades))
+            assertEquals(0 to 0, c.battleTowerWins to c.battleTowerStreak)
+        }
+        // AHS, IDNo.55655, ¥398179, POKéDEX 159, 136:47; the back's BATTLE TOWER W/61 & 7 STRAIGHT.
+        for (key in listOf("sapphire_rev1", "sapphire_rev2")) {
+            val c = card(key, NATIVE_SAPPHIRE)
+            assertEquals("AHS", c.nameText)
+            assertEquals(55655, c.trainerId)
+            assertEquals(398179L, c.money)
+            assertEquals(159, c.dexCaught)
+            assertEquals(136 to 47, c.hours to c.minutes)
+            assertEquals(1, c.stars)
+            assertEquals((9 shl 16) or (35 shl 8) or 45, c.hofDebut)
+            assertEquals(Triple(5, 1, 58), Triple(c.linkWins, c.linkLosses, c.trades))
+            assertEquals(61 to 7, c.battleTowerWins to c.battleTowerStreak)
+        }
+    }
+
+    @Test fun `Ruby and Sapphire - a Battle Tower streak past 49 is a star`() {
+        val c = card("sapphire_rev1", NATIVE_SAPPHIRE)
+        val mem = FixtureMemoryReader.load("sapphire_rev1")
+        val streak = saveBlock2(mem, NATIVE_SAPPHIRE) + 0x572 // SaveBlock2.battleTower.bestBattleTowerWinStreak
+        val poked = object : MemoryReader {
+            override fun readCoreMemory(addr: Long, size: Int): ByteArray = mem.readCoreMemory(addr, size).also { b ->
+                val at = streak - addr
+                if (at in 0 until size) b[at.toInt()] = 50
+            }
+        }
+        val more = readTrainerCard(poked, NATIVE_SAPPHIRE)!!
+        assertEquals(50, more.battleTowerStreak)
+        assertEquals(c.stars + 1, more.stars)
+    }
+
+    @Test fun `Ruby and Sapphire - the record, and only the English builds get it`() {
+        val r = TRAINER_CARD_RUBY
+        assertEquals(CardStyle.RUBY, r.style)
+        // pret/pokeruby: SaveBlock1.gameStats / flags / vars / museumPortraits, SaveBlock2.battleTower.totalBattleTowerWins.
+        assertEquals(listOf(0x1540L, 0x1220L, 0x1340L, 0x2EFCL, 0x570L),
+            listOf(r.gameStatsOff, r.flagsOff, r.varsOff, r.museumWinnersOff, r.battleTowerOff))
+        assertEquals(listOf(0x807, 0x801, 0x836, 0x4046), listOf(r.badgeFlag, r.pokedexFlag, r.nationalFlag, r.nationalVar))
+        assertEquals(r, NATIVE_RUBY.trainerCard)
+        assertEquals(r, NATIVE_SAPPHIRE.trainerCard)
+        assertEquals(r, RETAIL_PORTS.getValue("AXVE0")().trainerCard)
+        assertEquals(r, RETAIL_PORTS.getValue("AXPE0")().trainerCard)
+        for ((code, cfg) in RETAIL_PORTS) {
+            if ((code.startsWith("AXV") || code.startsWith("AXP")) && code[3] != 'E') assertNull(code, cfg().trainerCard)
+        }
+        assertNull(NATIVE_RUBY_DESTINY.trainerCard)
+        assertNull(NATIVE_LIGHT_PLATINUM.trainerCard)
+        // A ROM only guessed to be Ruby / Sapphire (best effort) gets no card, a full match included.
+        for (cand in BestEffort.candidatesFor("AXVE") + BestEffort.candidatesFor("AXPE")) {
+            for (full in listOf(true, false)) assertNull(cand.id, BestEffort.Match(cand, full, emptySet(), 0).config.trainerCard)
+        }
+    }
+
+    @Test fun `Ruby and Sapphire - the card art's fingerprints`() {
+        // Ruby 1.1's bytes (pokeruby_rev1.sym): size and CRC32 of each decoded blob, rev 0's font 3 and widths beside.
+        val want = mapOf(
+            RomBlob.RS_CARD_GFX to (5120 to 0x040A6EC1L), RomBlob.RS_CARD_FRONT to (1280 to 0xD44DEBBEL),
+            RomBlob.RS_CARD_BACK to (1280 to 0xE5E433E5L), RomBlob.RS_CARD_BG to (1280 to 0x7B182C9DL),
+            RomBlob.RS_CARD_BADGES_GFX to (1024 to 0xBDF1FB9EL), RomBlob.RS_CARD_STAR_PAL to (32 to 0xFB1B09F6L),
+            RomBlob.RS_CARD_VALUE_PAL to (32 to 0xFFF07CE0L), RomBlob.RS_FONT_PAL to (32 to 0x96C0BA2CL),
+            RomBlob.RS_FONT3 to (16256 to 0x101573CDL), RomBlob.RS_FONT3_WIDTHS to (254 to 0xE1CE1248L),
+            RomBlob.RS_FONT3_REV0 to (16256 to 0xB3E997FEL), RomBlob.RS_FONT3_WIDTHS_REV0 to (254 to 0x51276683L),
+            RomBlob.RS_PIC_BRENDAN to (2048 to 0xECD476A3L), RomBlob.RS_PIC_BRENDAN_PAL to (32 to 0x07CE58E5L),
+            RomBlob.RS_PIC_MAY to (2048 to 0x074DE5BFL), RomBlob.RS_PIC_MAY_PAL to (32 to 0xEBC5BD03L),
+        )
+        for ((b, sc) in want) {
+            assertEquals(b.name, sc, b.size to b.crc)
+            assertEquals(b.name, true, b in TrainerCardArt.BLOBS)
+        }
+        // The pics are LZ77 in the ROM, the rest stored as they are.
+        assertEquals(setOf(RomBlob.RS_PIC_BRENDAN, RomBlob.RS_PIC_BRENDAN_PAL, RomBlob.RS_PIC_MAY, RomBlob.RS_PIC_MAY_PAL),
+            want.keys.filter { it.lz }.toSet())
+        // Emerald's card palettes are the same bytes in Ruby / Sapphire.
+        for (b in listOf(RomBlob.EM_CARD_PAL0, RomBlob.EM_CARD_PAL4, RomBlob.EM_CARD_FEMALE_PAL, RomBlob.EM_CARD_BADGES_PAL)) {
+            assertEquals(b.name, true, b in TrainerCardArt.BLOBS)
+        }
+    }
+
+    @Test fun `Ruby card - drawn like the game`() {
+        val art = art(RETAIL_ROM_DIR + "Pokemon - Ruby Version (USA, Europe) (Rev 1).gba", CardStyle.RUBY)
+        val c = card("ruby_rev1", NATIVE_RUBY)
+        // Sapphire's save, drawn from Ruby's ROM (the card's art is the same bytes in both).
+        val s = card("sapphire_rev1", NATIVE_SAPPHIRE)
+        val got = listOf(
+            rendered(art, c, false, "ruby_front"), rendered(art, c, false, "ruby_front_nocolon", colon = false),
+            rendered(art, c, true, "ruby_back"), rendered(art, c.copy(female = true), false, "ruby_female_front"),
+            rendered(art, s, false, "sapphire_front"), rendered(art, s, true, "sapphire_back"),
+        )
+        assertEquals(listOf(RS_FRONT, RS_FRONT_NO_COLON, RS_BACK, RS_FEMALE_FRONT, RS_SAPPHIRE_FRONT, RS_SAPPHIRE_BACK), got)
+    }
+
     @Test fun `every build of the three finds its card art`() {
         for ((rom, style) in listOf(
             "Pokemon SoulGold (v1.2) (Alt 1).gba" to CardStyle.SOULGOLD, "Pokemon SoulGold (v1.2) (Alt 2).gba" to CardStyle.SOULGOLD,
@@ -303,5 +410,13 @@ class TrainerCardTest {
         const val RY_MAX_BACK = "3a1532af"
         const val RY_TINT_BACK = "f2c5a87a"
         const val RY197_MAX_BACK = "797f2e18"
+        // Ruby / Sapphire: each matched a headless capture of the game's own card pixel for pixel (Ruby 1.1, its save and
+        // Sapphire's; the girl's card matched one with more poked in). pd_card_test records the same.
+        const val RS_FRONT = "bbdbd19c"
+        const val RS_FRONT_NO_COLON = "6b69a991"
+        const val RS_BACK = "a7bcdae3"
+        const val RS_FEMALE_FRONT = "1b299e23"
+        const val RS_SAPPHIRE_FRONT = "8d8f6e5e"
+        const val RS_SAPPHIRE_BACK = "2753dbda"
     }
 }

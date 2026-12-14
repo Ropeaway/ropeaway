@@ -157,7 +157,6 @@ private = true
 lazy = true
 port = 'AXPE0'
 language = 'E'
-trainerCard = 'none'
 actionCursor = 0x02024E60
 bagPockets = 0x083C1670
 battleMons = 0x02024A80

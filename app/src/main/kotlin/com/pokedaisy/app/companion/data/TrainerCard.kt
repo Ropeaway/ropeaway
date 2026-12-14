@@ -2,9 +2,10 @@ package com.pokedaisy.app.companion.data
 
 /** Which card a game draws: FireRed / LeafGreen's Kanto card, Emerald's Hoenn one, or the Kanto
  * card in Unbound's colours (see [TrainerCardArt]). */
-/** Which card a game draws: FireRed's (Kanto, Unbound's purple one) or Emerald's (Hoenn and its hacks'). */
+/** Which card a game draws: FireRed's (Kanto, Unbound's purple one), Emerald's (Hoenn and its hacks') or Ruby /
+ * Sapphire's own (RUBY: its own art, text engine and back). */
 enum class CardStyle(val hoenn: Boolean) { KANTO(false), HOENN(true), UNBOUND(false), GLAZED(true), IMPERIUM(true), LEGACY(true), LAZARUS(true), SOULGOLD(true),
-    RECHARGED_YELLOW(false), RECHARGED_YELLOW_V1_9(false) }
+    RECHARGED_YELLOW(false), RECHARGED_YELLOW_V1_9(false), RUBY(true) }
 
 /**
  * Where a game keeps what its TRAINER CARD shows - both decomps'
@@ -39,6 +40,9 @@ data class TrainerCardSave(
     val museumWinnersOff: Long = -1,
     /** SaveBlock2.frontier.cardBattlePoints (Emerald). */
     val frontierBpOff: Long = -1,
+    /** SaveBlock2.battleTower.totalBattleTowerWins, bestBattleTowerWinStreak right after (Ruby / Sapphire's BATTLE
+     * TOWER line; a streak past 49 is a star). */
+    val battleTowerOff: Long = -1,
     /** VAR_HOF_BRAG_STATE, the egg and link-win ones right after (FireRed's stickers). */
     val stickerVar: Int = -1,
     /** A flag worth one more star (Emerald Legacy's FLAG_CAUGHT_MEW: its fifth, on a black card); -1 = none. */
@@ -386,6 +390,9 @@ data class TrainerCardInfo(
     val linkContests: Int = 0,
     val linkPokeblocks: Int = 0,
     val battlePoints: Int = 0,
+    /** Ruby / Sapphire's BATTLE TOWER line: total wins and the best streak (each capped at 9999). */
+    val battleTowerWins: Int = 0,
+    val battleTowerStreak: Int = 0,
     /** FireRed's Sticker Man stickers (VAR_HOF / EGG / LINK_WIN_BRAG_STATE): a level 1-4 each, 0 = none. */
     val stickers: List<Int> = emptyList(),
     /** The stars drawn, where a game counts them its own way ([TrainerCardSave.drawnStarFlags]); [stars] picks the colour. */
@@ -449,6 +456,11 @@ fun readTrainerCard(c: MemoryReader, cfg: NativeConfig): TrainerCardInfo? = runC
         if (s.frontierRecordOffs.any { u16le(records, (it - first).toInt()) > 49 }) stars++
     }
     s.allCaughtStar?.let { all -> if (all.all { caught(it) }) stars++ }
+    // Ruby / Sapphire: a Battle Tower streak past 49.
+    val tower = if (s.battleTowerOff >= 0) c.readCoreMemory(sb2 + s.battleTowerOff, 4) else null
+    val towerWins = tower?.let { minOf(u16le(it, 0), 9999) } ?: 0
+    val towerStreak = tower?.let { minOf(u16le(it, 2), 9999) } ?: 0
+    if (towerStreak > 49) stars++
     if (s.achievementBitsOff >= 0 && (s.achievementMagicOff < 0 || u16le(c.readCoreMemory(sb1 + s.achievementMagicOff, 2), 0) == 0xACE1)) {
         val bits = c.readCoreMemory(sb1 + s.achievementBitsOff, (s.achievementIds.max() / 8) + 1)
         if (s.achievementIds.count { (bits[it / 8].toInt() shr (it % 8)) and 1 != 0 } >= s.achievementsNeeded) stars++
@@ -476,6 +488,8 @@ fun readTrainerCard(c: MemoryReader, cfg: NativeConfig): TrainerCardInfo? = runC
         linkContests = if (s.style.hoenn) capped(STAT_WON_LINK_CONTEST, 999) else 0,
         linkPokeblocks = if (s.style.hoenn) capped(STAT_POKEBLOCKS_WITH_FRIENDS, 0xFFFF) else 0,
         battlePoints = if (s.frontierBpOff >= 0) u16le(c.readCoreMemory(sb2 + s.frontierBpOff, 2), 0) else 0,
+        battleTowerWins = towerWins,
+        battleTowerStreak = towerStreak,
         stickers = if (s.stickerVar >= 0) (0 until 3).map { variable(s.stickerVar + it) } else emptyList(),
         drawnStars = drawn,
         backIcons = if (s.iconVar >= 0) (0 until 6).map { cardIcon(c, s, variable(s.iconVar + it), variable(s.tintVar)) } else emptyList(),
