@@ -371,25 +371,35 @@ internal object HgCartGuide {
  *  - the item balls: a zone's event file (/a/1/2/6: u8 counts of furniture and people at 4 / 5, 0x14-byte furniture then
  *    0x24-byte people) holds a person running script 7000 + n, its hide flag at +8; script n of /a/0/5/6 member
  *    [ITEM_SCRIPTS] sets 0x800C to the item and 0x800D to the count.
+ * Blaze Black keeps Black's ([FILES_BW], gen_gen5_guide.py's FILES_BW): the whole +0x14 is the set (0xFFFF none), the
+ * sets in /a/1/2/6, the trainers in /a/0/9/2 and /a/0/9/3, a zone's event file is the zone's own (/a/1/2/5), the item
+ * scripts /a/0/5/7 member 864.
  */
 internal object Gen5CartGuide {
     const val ZONE_SIZE = 48
     const val BLOCK = 0xE8
     const val WILD_NONE = 0x1FFF
     const val ITEM_SCRIPTS = 1240
+
+    /** Where a Gen 5 cart keeps the guide's data (gen_gen5_guide.py's Files). */
+    class Files(val wild: String, val trdata: String, val trpoke: String, val events: String, val scripts: String,
+                val itemScripts: Int, val wildNone: Int, val eventsByHeader: Boolean)
+    val FILES_B2W2 = Files("/a/1/2/7", "/a/0/9/1", "/a/0/9/2", "/a/1/2/6", "/a/0/5/6", ITEM_SCRIPTS, WILD_NONE, true)
+    val FILES_BW = Files("/a/1/2/6", "/a/0/9/2", "/a/0/9/3", "/a/1/2/5", "/a/0/5/7", 864, 0xFFFF, false)
     /** Each way's slot count and offset in a block, in the block's order (its rate is the way's byte). */
     private val WAYS = listOf(12 to 0x08, 12 to 0x38, 12 to 0x68, 5 to 0x98, 5 to 0xAC, 5 to 0xC0, 5 to 0xD4)
 
     /** Zone [zone]'s place in [zones] (+0x1A), or null past the table. */
     fun place(zones: ByteArray, zone: Int): Int? = if ((zone + 1) * ZONE_SIZE <= zones.size) u8(zones, zone * ZONE_SIZE + 0x1A) else null
 
-    /** [Gen5World]'s wild lines: M|zone|set for each zone with a set, then E| for each season of each set used. */
-    fun wildRows(zones: ByteArray, sets: List<ByteArray?>): List<String> {
+    /** [Gen5World]'s wild lines: M|zone|set for each zone with a set ([none]: the bits that hold it, all set for none),
+     * then E| for each season of each set used. */
+    fun wildRows(zones: ByteArray, sets: List<ByteArray?>, none: Int = WILD_NONE): List<String> {
         val rows = ArrayList<String>()
         val used = sortedSetOf<Int>()
         for (zone in 0 until zones.size / ZONE_SIZE) {
-            val set = u16(zones, zone * ZONE_SIZE + 0x14) and WILD_NONE
-            if (set != WILD_NONE) { rows += "M|$zone|$set"; used += set }
+            val set = u16(zones, zone * ZONE_SIZE + 0x14) and none
+            if (set != none) { rows += "M|$zone|$set"; used += set }
         }
         for (set in used) {
             val d = sets.getOrNull(set) ?: continue
@@ -429,12 +439,13 @@ internal object Gen5CartGuide {
         }
     }
 
-    /** The item balls, zone by zone (each zone's event file is its +0x16). */
-    fun items(zones: ByteArray, events: List<ByteArray?>, itemScripts: ByteArray): List<CartItem> {
+    /** The item balls, zone by zone (each zone's event file is its +0x16, or with [byHeader] false, Black's, the zone's
+     * own). */
+    fun items(zones: ByteArray, events: List<ByteArray?>, itemScripts: ByteArray, byHeader: Boolean = true): List<CartItem> {
         val starts = HgCartGuide.scriptStarts(itemScripts)
         val out = ArrayList<CartItem>()
         for (zone in 0 until zones.size / ZONE_SIZE) {
-            val d = events.getOrNull(u16(zones, zone * ZONE_SIZE + 0x16)) ?: continue
+            val d = events.getOrNull(if (byHeader) u16(zones, zone * ZONE_SIZE + 0x16) else zone) ?: continue
             if (d.size < 8) continue
             var o = 8 + u8(d, 4) * 0x14
             for (i in 0 until u8(d, 5)) {

@@ -46,6 +46,7 @@ change to any of the places listed under "Where it's decided" updates its rows h
 | Sacred Gold / Storm Silver (DS) ⁴¹ | 1.05, 1.05 Classic | — | — | — | — | — | — | — | — | — | — | — | — | n/a | — | — | — |
 | Blaze Black 2 / Volt White 2 Redux (DS) ⁴² | 1.4.1 (+ Classic, EVless) | — | — | — | — | — | — | — | — | — | — | — | — | n/a | — | — | — |
 | Moon Black 2 (DS) ⁴⁶ | the build in circulation | — | — | — | — | — | — | — | — | — | — | — | — | n/a | — | — | — |
+| Blaze Black / Volt White (DS) ⁴⁹ | Drayano's releases (IRBO / IRAO rev 0) | — | — | — | — | — | — | — | — | — | — | — | — | n/a | — | — | — |
 | Boundless Black 2 (DS) ⁴³ | 1.0 to 1.1.0 (+ Definitive, Overworld) | — | — | — | — | — | — | — | — | — | — | — | — | n/a | — | — | — |
 | Diamond / Pearl (DS) ⁴⁰ | USA rev 5 | — | ✅ ⁴⁰ | — | — | — | — | — | — | — | — | — | — | n/a | — | — | — |
 | Mystery Dungeon: Red Rescue Team (both apps) | USA, Europe | — | n/a | n/a | n/a | n/a | n/a | — | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a |
@@ -683,6 +684,14 @@ change to any of the places listed under "Where it's decided" updates its rows h
     English carts only, each known by its hash; Sapphire's and rev 0 / 2's art is the same bytes (rev 0's font 3 differs
     in six glyphs the card doesn't print and has a row of its own). Other languages, the hacks and best effort keep no
     card.
+49. Blaze Black / Volt White (Black or White's header, rev 0, the title padded with spaces: `companion.cpp`'s
+    ds_unova_hack_cart, `Gen5Hack.kt`'s Kind.UNOVA): Black's or White's reader and RAM with their own types and moves
+    from the cart; no in-game features mapped. Blaze Black's GUIDE on both apps is read from its cart in retail Black's
+    files and formats (scripts/gen_gen5_guide.py's FILES_BW: zones' whole +0x14 the wild set, /a/1/2/6 by season,
+    trainers /a/0/9/2 and /a/0/9/3 at retail Black's ids, a zone's own event file in /a/1/2/5, the item balls' scripts
+    /a/0/5/7 member 864, evolutions /a/0/1/9): `map_art.cpp`'s redux_guide with filesBW, `CartGuide.kt`'s
+    `Gen5CartGuide.FILES_BW` (`GuideId.BLACK_HACK`). Checked on a Blaze Black cart (its 427 zones, 112 wild sets, 616
+    trainers). Volt White keeps no GUIDE: no cart of it was checked.
 
 ## What each column is
 

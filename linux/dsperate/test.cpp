@@ -147,6 +147,75 @@ int main(int argc,char** argv){
       assert(std::strcmp(ds_species(1,DsGame::Black2),"SPROUTLE")!=0);
       ds_set_unova_hack(nullptr);
       std::puts("PASS Blaze Black / Volt White: told apart by the header; the cart's types on Black's reader");
+      {
+        // Blaze Black's GUIDE from its cart (redux_guide in Black's files): zone 1's seasonal set, CHILI (11) with the
+        // hack's own team, an evolution by item and two item balls. Volt White's tables carry no wild sets, so it keeps
+        // no GUIDE, as before.
+        DsOrigin g;g.lastSpecies=649;g.species.assign(650,"");g.moves.assign(560,"");g.items.assign(640,"");
+        g.speciesTypes.assign(650,{0,0});
+        for(int i=1;i<650;++i)g.species[i]="MON"+std::to_string(i);
+        g.items[80]="GLOWSTONE";g.items[334]="TM07";g.moves[33]="BUMP";
+        std::vector<uint8_t> set(4*0xE8,0);
+        for(int season=0;season<4;++season){
+          uint8_t* b=set.data()+season*0xE8;b[0]=10;b[8]=uint8_t(500+season);b[9]=uint8_t((500+season)>>8);b[10]=3;b[11]=5;
+        }
+        g.mapWild={0xFFFF,0};g.wildSets={set};
+        g.trainers.assign(616,{});g.trainerParties.assign(616,{});
+        g.trainers[11]={3,0,0,2};
+        std::vector<uint8_t> party(36,0);
+        party[2]=11;party[4]=uint8_t(504);party[5]=uint8_t(504>>8);party[8]=80;party[10]=33;
+        party[18+2]=13;party[18+4]=uint8_t(506);party[18+5]=uint8_t(506>>8);
+        g.trainerParties[11]=party;
+        g.evolutions={{1,2,8,80}};
+        g.fieldItems={{1,80,2400,1,false},{1,334,2401,1,false}};
+        assert(ds_guide_page_count(DsGame::Black)==int(GuidePage::Stuck));
+        ds_set_unova_hack(&g);
+        const auto spring=ds_guide_here(DsGame::Black,1,12,1),summer=ds_guide_here(DsGame::Black,1,12,2);
+        assert(spring.count==1 && spring.entries[0].species==500 && summer.entries[0].species==501);
+        assert(ds_guide_page_count(DsGame::Black)==4);
+        DsCompanion s{};s.game=DsGame::Black;s.eventFlags.assign(512,0);s.map=1;
+        const auto bosses=ds_guide_rows(s,GuidePage::NextBoss,false);
+        assert(bosses.size()>=3 && bosses[0].heading && bosses[0].title.rfind("NEXT: STRIATON GYM LEADER",0)==0);
+        assert(bosses[1].detail=="Lv11" && bosses[1].answer=="MON504: BUMP. HOLDS GLOWSTONE" && bosses[2].detail=="Lv13");
+        const auto where=ds_guide_rows(s,GuidePage::WhereIs,false);
+        assert(where.size()==2 && where[0].title=="TM07" && where[1].title=="GLOWSTONE" && !where[1].done);
+        const auto tips=ds_guide_rows(s,GuidePage::Tips,false);
+        assert(tips.size()==1 && tips[0].detail=="EVOLUTION BY ITEM");
+        const auto here=ds_guide_rows(s,GuidePage::Here,false);
+        assert(std::any_of(here.begin(),here.end(),[](const GuideRow& row){return row.heading && row.title=="ITEMS";}));
+        // Volt White: the same hack tables with no wild sets read give no GUIDE (retail White's would be wrong).
+        DsOrigin vw;vw.species=g.species;vw.speciesTypes=g.speciesTypes;
+        ds_set_unova_hack(&vw);
+        s.game=DsGame::White;
+        assert(ds_guide_rows(s,GuidePage::NextBoss,false).empty() && ds_guide_here(DsGame::White,1,12,1).count==0);
+        ds_set_unova_hack(nullptr);
+        std::puts("PASS Blaze Black: GUIDE's HERE by season, NEXT BOSS, evolutions and WHERE IS from the cart; Volt White none");
+      }
+      // A real Blaze Black cart, when one is given (PD_BLAZE_BLACK_ROM; nothing of it is in the repo).
+      if(const char* path=std::getenv("PD_BLAZE_BLACK_ROM")){
+        const auto rom=read_file_bytes(path);
+        assert(ds_unova_hack_cart(rom.data(),rom.size()));
+        DsOrigin cart=ds_read_unova_hack(rom);
+        std::printf("Blaze Black cart: %zu zones, %zu wild sets, %zu trainers, %zu item balls, %zu evolutions\n",
+                    cart.mapWild.size(),cart.wildSets.size(),cart.trainers.size(),cart.fieldItems.size(),cart.evolutions.size());
+        assert(cart.mapWild.size()==427 && cart.wildSets.size()>100 && cart.trainers.size()>=600 && cart.evolutions.size()>100);
+        assert(cart.fieldItems.size()>100);
+        ds_set_unova_hack(&cart);
+        // Route 1 (zone 317): the hack's own grass, more kinds than retail's two.
+        const auto route1=ds_guide_here(DsGame::Black,317,12,1);
+        std::printf("Blaze Black cart: Route 1 lists %d\n",route1.count);
+        assert(route1.count>2);
+        DsCompanion st{};st.game=DsGame::Black;st.eventFlags.assign(1024,0);
+        const auto bosses=ds_guide_rows(st,GuidePage::NextBoss,false);
+        for(size_t i=0;i<std::min<size_t>(bosses.size(),8);++i)
+          std::printf("  %s | %s | %s\n",bosses[i].title.c_str(),bosses[i].detail.c_str(),bosses[i].answer.c_str());
+        assert(bosses.size()>=7 && bosses[0].title.rfind("NEXT: STRIATON GYM LEADER",0)==0 && !bosses[1].heading);
+        const auto tips=ds_guide_rows(st,GuidePage::Tips,false),where=ds_guide_rows(st,GuidePage::WhereIs,false);
+        std::printf("Blaze Black cart: TIPS %zu rows, WHERE IS %zu rows\n",tips.size(),where.size());
+        assert(!tips.empty() && !where.empty());
+        ds_set_unova_hack(nullptr);
+        std::puts("PASS a real Blaze Black cart: its zones, wild sets by season, trainers, item balls and evolutions");
+      }
       // An overlay as the game loads it: as stored, or BLZ-unpacked (four literals, then 18 bytes from 4 back).
       auto put=[](std::vector<uint8_t>& b,size_t at,uint32_t v){for(int i=0;i<4;i++)b[at+i]=uint8_t(v>>(8*i));};
       const unsigned ref=((18-3)<<12)|(4-3);

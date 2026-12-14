@@ -545,7 +545,14 @@ std::vector<uint8_t> ds_arm9(const std::vector<uint8_t>& rom){return nds_arm9(ro
 namespace {
 // Gen 5's type ids to the app's (Gen 4's): Fairy (17) in ???'s slot (9), the rest past it one up (Gen5Reader's gen5Type).
 uint8_t gen5_type(uint8_t t){return t==17?9:t>=9?uint8_t(t+1):t;}
-void redux_guide(DsOrigin& o,const Bytes& rom);  // below, beside Sacred Gold's
+// Where a Gen 5 cart keeps GUIDE's data (scripts/gen_gen5_guide.py's FILES_BW / FILES_B2W2): the wild sets, the trainers
+// and their Pokemon, the zones' event files, the item balls' scripts (archive and member), the bits of the zone's +0x14
+// that hold its wild set (all set: none), and whether a zone's event file is its +0x16 (Black / White's is the zone id).
+struct UnovaFiles {const char* wild;const char* trdata;const char* trpoke;const char* events;const char* scripts;
+                   unsigned balls;unsigned wildMask;bool eventsByHeader;};
+constexpr UnovaFiles filesBW{"/a/1/2/6","/a/0/9/2","/a/0/9/3","/a/1/2/5","/a/0/5/7",864,0xFFFF,false};
+constexpr UnovaFiles filesB2W2{"/a/1/2/7","/a/0/9/1","/a/0/9/2","/a/1/2/6","/a/0/5/6",1240,0x1FFF,true};
+void redux_guide(DsOrigin& o,const Bytes& rom,const UnovaFiles& f=filesB2W2);  // below, beside Sacred Gold's
 void boundless_town_map(DsOrigin& o,const Bytes& rom);  // below, after it
 }
 
@@ -588,6 +595,8 @@ DsOrigin ds_read_unova_hack(const std::vector<uint8_t>& rom){
   // A Black / White hack on retail's file system (Drayano's Blaze Black / Volt White, ds_unova_hack_cart): Black's names
   // (/a/0/0/2: species 70, moves 203, items 54), the personal records' types at 6 / 7 and the move records' type at 0
   // and power at 3, read from the cart since the hack changes them. Gen 5's 17 types and chart are kept (no Fairy).
+  // Blaze Black's GUIDE from its cart too: retail Black's files and formats (FILES_BW) with the hack's own wild sets,
+  // trainers at retail's ids, item balls and evolutions. Volt White (IRAO) isn't read for it: no cart of it was checked.
   DsOrigin o;
   o.lastSpecies=649;
   try{
@@ -606,6 +615,10 @@ DsOrigin ds_read_unova_hack(const std::vector<uint8_t>& rom){
     for(size_t id=1;id<o.moveMeta.size();++id){
       try{const auto m=member(moves,unsigned(id));if(m.size()>=4)o.moveMeta[id]={gen5_type(m[0]),m[3]};}
       catch(const std::exception&){}
+    }
+    if(rom.size()>=0x10 && std::equal(rom.begin()+0x0C,rom.begin()+0x10,"IRBO")){
+      redux_guide(o,rom,filesBW);
+      cart_evolutions(o,rom,"/a/0/1/9",649,7);
     }
   }catch(const std::exception& e){std::fprintf(stderr,"Black / White hack tables: %s\n",e.what());o.species.clear();}
   return o;
@@ -759,31 +772,32 @@ void sacred_guide(DsOrigin& o,const Bytes& rom){
 // (/a/0/1/2 member 0, 48 bytes each: the wild set in +0x14's bits 0-12, 0x1FFF none; the event file at +0x16), the wild
 // sets (/a/1/2/7: one 0xE8-byte block, or four for spring, summer, autumn and winter), the trainers (/a/0/9/1 and
 // /a/0/9/2) at retail's ids, and the item balls: a person (0x24 bytes after the 0x14-byte furniture) running script
-// 7000 + n of /a/0/5/6 member 1240, which sets 0x800C to the item and 0x800D to the count; its hide flag at +8. Each part
-// that fails only costs itself.
-void redux_guide(DsOrigin& o,const Bytes& rom){
+// 7000 + n of /a/0/5/6 member 1240, which sets 0x800C to the item and 0x800D to the count; its hide flag at +8. Blaze
+// Black's the same in Black's files (filesBW: the whole +0x14, the zone's own event file). Each part that fails only
+// costs itself.
+void redux_guide(DsOrigin& o,const Bytes& rom,const UnovaFiles& f){
   Bytes zones;
   try{
     zones=member(file(rom,"/a/0/1/2"),0);
-    const auto sets=file(rom,"/a/1/2/7");
+    const auto sets=file(rom,f.wild);
     for(size_t z=0;z+48<=zones.size();z+=48){
-      const unsigned set=u16(zones,z+0x14)&0x1FFF;
-      o.mapWild.push_back(set==0x1FFF?0xFFFF:uint16_t(set));
+      const unsigned set=u16(zones,z+0x14)&f.wildMask;
+      o.mapWild.push_back(set==f.wildMask?0xFFFF:uint16_t(set));
     }
     for(unsigned i=0;i<u16(sets,24);++i)o.wildSets.push_back(member(sets,i));
   }catch(const std::exception& e){
     std::fprintf(stderr,"Redux guide: %s\n",e.what());o.mapWild.clear();o.wildSets.clear();return;
   }
   try{
-    const auto trdata=file(rom,"/a/0/9/1"),trpoke=file(rom,"/a/0/9/2");
+    const auto trdata=file(rom,f.trdata),trpoke=file(rom,f.trpoke);
     for(unsigned i=0;i<std::min(u16(trdata,24),u16(trpoke,24));++i){
       o.trainers.push_back(member(trdata,i));
       o.trainerParties.push_back(member(trpoke,i));
     }
   }catch(const std::exception&){o.trainers.clear();o.trainerParties.clear();}
   try{
-    const auto events=file(rom,"/a/1/2/6");
-    const auto scripts=member(file(rom,"/a/0/5/6"),1240);
+    const auto events=file(rom,f.events);
+    const auto scripts=member(file(rom,f.scripts),f.balls);
     std::vector<size_t> starts;
     for(size_t p=0;p+4<=scripts.size() && u16(scripts,p)!=0xFD13;p+=4)starts.push_back(p+4+u32(scripts,p));
     const auto at=[&](size_t p,std::initializer_list<uint8_t> want){
@@ -791,7 +805,7 @@ void redux_guide(DsOrigin& o,const Bytes& rom){
     };
     const unsigned eventCount=u16(events,24);
     for(uint16_t zone=0;size_t(zone+1)*48<=zones.size();++zone){
-      const unsigned ev=u16(zones,zone*48+0x16);
+      const unsigned ev=f.eventsByHeader?u16(zones,zone*48+0x16):zone;
       if(ev>=eventCount)continue;
       const auto d=member(events,ev);
       if(d.size()<8)continue;

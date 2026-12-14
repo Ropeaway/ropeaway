@@ -71,6 +71,28 @@ private fun hm(n: Int, move: String, answer: String, hint: String, areas: List<S
 
 internal val GUIDE_BLACK = bwGuide(BLACK_WORLD, "DRAYDEN")
 
+/** Black's boss keys and trainer ids (White's but N and the eighth leader), for reading a hack's teams from its cart. */
+internal val bwBossKeys: List<Pair<String, Int>> by lazy {
+    BLACK_BOSSES_RAW.flatMap { it.lines() }.filter { it.isNotBlank() }.map { l -> l.split('|').let { it[0] to it[1].toInt() } }
+}
+
+/**
+ * Blaze Black's guide ([GuideId.BLACK_HACK]), from its cart ([Gen5Hack.Data.guide]): HERE its own wild Pokémon by season
+ * and its item balls, NEXT BOSS Black's bosses with the cart's teams (none if a key is missing), WHERE IS where the TMs,
+ * HMs and evolution items lie ([cartWhereIs]) and EVOLUTIONS the cart's evolutions, as the desktop does. Black's
+ * hand-written pages aren't its, so they're left out.
+ */
+internal fun blackHackGuide(c: CartGuide): GameGuide {
+    val world = Gen5World(c.wild, c.bosses)
+    return GameGuide(
+        verified = false,
+        bosses = if (bwBossKeys.all { world.has(it.first) }) bwBosses(world, "DRAYDEN") else emptyList(),
+        world = world,
+        pages = listOfNotNull(cartWhereIs(c, ::isGen5Machine) { zone -> c.placeOf(zone)?.let { placeNamesBlack[it] } }),
+        evolutions = c.evolutions,
+    )
+}
+
 /** White's: Black's pages (its cart's scripts, trainers and zone events are Black's, file for file), its own wild
  * Pokémon, IRIS in Opelucid City's gym and N's team ([WHITE_WORLD]). */
 internal val GUIDE_WHITE = bwGuide(WHITE_WORLD, "IRIS")
