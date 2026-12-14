@@ -45,6 +45,8 @@ typedef void (*ra_say_fn)(const char *);
 ra_say_fn ra_set_say(ra_say_fn say);
 void ra_unload_game(void);
 bool ra_game_active(void); /* a game the server knows, with achievements */
+/* Hardcore on (never here yet: softcore only); SAFETY NET keeps no states then. */
+bool ra_hardcore(void);
 void ra_frame(void);       /* after every emulated frame */
 /* SHINY ODDS raised, or cheats on: achievements pause (WHY is said once, and again when a game's set loads), as on
  * Android. */

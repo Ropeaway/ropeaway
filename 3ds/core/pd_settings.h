@@ -29,5 +29,7 @@ int pd_settings_with_home(int tabBar);
 // Missing file = defaults (and false).
 bool pd_settings_load(struct pd_settings* s, const char* path);
 bool pd_settings_save(const struct pd_settings* s, const char* path);
+// SAFETY NET's ON / OFF from settings.safetyNet: not chosen yet (-1), ON, but OFF in a game with NUZLOCKE on.
+bool pd_settings_safety_net(int safetyNet, bool nuzlocke);
 
 #endif

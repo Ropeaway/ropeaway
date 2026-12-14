@@ -150,8 +150,9 @@ class TelemetrySampler {
 
     /** A hack the desktop reads by its hash ([DESKTOP_HACK_ROMS]) that nothing built in above knew: its config, run as
      * its base game with its own names ([DesktopHackRom.text]) or as the hack family it is a build of. Its tables are
-     * checked against the ROM as retail's are ([withCheckedTables]); one-press picks stay off until checked here. True
-     * when it claimed the ROM. */
+     * checked against the ROM as retail's are ([withCheckedTables]). Matched by its whole hash, its RAM is the config's
+     * ([ramVerified]): the one-press picks run where the config has the battle cursors, as on the desktop
+     * (pd_binput.c). True when it claimed the ROM. */
     private fun desktopClaims(reader: MemoryReader, hash: String?): Boolean {
         val rom = desktopHackRom(hash) ?: return false
         kind = rom.kind
@@ -165,7 +166,7 @@ class TelemetrySampler {
             if (size <= 0L) null
             else runCatching { RomText.read({ a, n -> runCatching { reader.readCoreMemory(a, n) }.getOrNull() }, size, d, base) }.getOrNull()
         }
-        ramVerified = false
+        ramVerified = true
         unsupportedHackLabel = null
         android.util.Log.i("pokedaisy", "desktop hack: ${rom.title} (${rom.key}) for sha1=$hash")
         return true
@@ -480,8 +481,10 @@ class TelemetrySampler {
             val rev = runCatching { reader.readCoreMemory(0x080000BCL, 1)[0].toInt() and 0xFF }.getOrDefault(-1)
             val cfg = otherRetailConfig(code, rev)
             kind = if (code.startsWith("BPR") || code.startsWith("BPG")) GameKind.FIRERED else GameKind.EMERALD
-            // A hack on Ruby's or Sapphire's code the desktop reads (Ruby Destiny): by its hash.
-            if ((size > 0x1000000L || cfg == null) && desktopClaims(reader, runCatching { romHash(reader, size) }.getOrNull())) return
+            // A hack on Ruby's or Sapphire's code the desktop reads (Ruby Destiny, Light Platinum): by its hash, before
+            // retail's config takes it (they keep retail's size and revision; DESKTOP_HACK_ROMS holds no retail hash).
+            val hash = runCatching { romHash(reader, size) }.getOrNull()
+            if (desktopClaims(reader, hash)) return
             when {
                 size > 0x1000000L -> unsupportedRom(reader, code, size, null,
                     "unrecognized $code-based ROM hack (${size / (1024 * 1024)} MB) - no known RAM addresses for this build")
@@ -489,7 +492,6 @@ class TelemetrySampler {
                 else -> {
                     // The shiny marks, shiny icons and SHINY ODDS: only on a ROM whose hash is retail's (ShinyOdds.RETAIL_SHA1S).
                     // BOXES too: the configs' storage was checked on retail captures only (every box record's checksum held).
-                    val hash = runCatching { romHash(reader, size) }.getOrNull()
                     val retail = hash in ShinyOdds.RETAIL_SHA1S
                     nativeCfg = withCheckedTables(reader, cfg).let { if (retail) it.copy(shinyBelow = 8) else it.copy(pokemonStoragePtr = 0) }
                     ramVerified = true

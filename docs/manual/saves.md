@@ -177,6 +177,24 @@ Change them under `HOTKEYS` in Settings. See [Controls](controls.md).
 
 Save states are kept per game in `Android/data/com.ropeaway.app/files/states/`, listed in Settings > `FOLDERS` > `SAVE STATES`. The library's `INFO` for a game shows how many slots it uses.
 
+### SAFETY NET
+
+On Windows and Linux, `SAFETY NET` keeps a state for you from just before the battles a long run can't afford to lose, so a wipe there never costs you more than a few seconds. It doesn't use your ten slots.
+
+A state is kept when one of these battles starts:
+
+- **The next boss**: the trainer `NEXT BOSS` names, met with the team it shows. The state is labelled `BEFORE` and the boss's name.
+- **A legendary encounter**: the label is `LEGENDARY`.
+- **A shiny foe**: the label is `SHINY` and its name, for example `SHINY EMBERPUP`.
+
+While you walk around, Ropeaway holds a copy of the last few seconds in memory, without writing anything. When one of these battles starts, that copy is written to disk with a picture, and `SAFETY NET KEPT` shows over the game. You get one per battle, and up to three per game: a fourth replaces the oldest. A new one for the same boss replaces the earlier one for that boss.
+
+The states are listed under the ten slots in the `STATES` tab, newest first, each with its picture, its label and when it was kept. Tap one and confirm to load it. `UNDO LOAD` takes you back if you change your mind. Like every state, a `SAFETY NET` state never writes your save file.
+
+`SAFETY NET` is in Settings > `GAMEPLAY`. It's on at first, and off at first in a game where `NUZLOCKE` is on, since going back on a lost battle is against the rules. You can still turn it on there. It doesn't run while RetroAchievements hardcore is on, in link play or in a co-op battle.
+
+`SAFETY NET` works in Game Boy Advance and Game Boy games. DS and 3DS games, and the Android app, get it later.
+
 ## Rewind
 
 Walked into the wrong trainer, or picked the wrong move? With rewind on, you can hold a button and play the last 20 seconds or so backwards, then carry on from any point.

@@ -170,7 +170,7 @@ jobs:
           CMAKE_C_COMPILER_LAUNCHER: ccache
           CMAKE_CXX_COMPILER_LAUNCHER: ccache
           CCACHE_DIR: ${{ github.workspace }}/.ccache
-          CCACHE_BASEDIR: ${{ github.workspace }}
+          # No CCACHE_BASEDIR: it turns __FILE__ relative, and some tests find the repo from __FILE__.
           CCACHE_COMPILERCHECK: content
           CCACHE_MAXSIZE: 3G
         run: |
@@ -211,7 +211,7 @@ jobs:
           CMAKE_C_COMPILER_LAUNCHER: ccache
           CMAKE_CXX_COMPILER_LAUNCHER: ccache
           CCACHE_DIR: ${{ github.workspace }}/.ccache
-          CCACHE_BASEDIR: ${{ github.workspace }}
+          # No CCACHE_BASEDIR: it turns __FILE__ relative, and some tests find the repo from __FILE__.
           CCACHE_COMPILERCHECK: content
           CCACHE_MAXSIZE: 3G
         run: |

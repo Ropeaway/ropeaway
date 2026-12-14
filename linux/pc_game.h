@@ -42,6 +42,9 @@ struct pc_game_info {
 bool pc_game_dir(const char *dir);
 /* What's known about the game in DIR (false: not one). */
 bool pc_game_info(const char *dir, struct pc_game_info *out);
+/* TEXT (SIZE bytes) as UTF-8: left as it is when it already is, else read as Windows-1252 (an RPG Maker Game.ini's
+ * usual code page: "Pok\xE9mon" -> "Pokémon"), cut short on a whole character when it doesn't fit. */
+void pc_text_utf8(char *text, size_t size);
 /* PATH (a game list entry) is a PC game's folder. */
 bool pc_game_path(const char *path);
 

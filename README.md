@@ -473,7 +473,7 @@ Azahar submodule. The Android app builds with Gradle (`make test-quick` for the 
 | Fan games on Android | The library's TOOLS > `FAN GAMES` (beta) plays RPG Maker fan games (Pokemon Essentials) on the phone with mkxp-z: its own fan-game library, touch buttons and controllers, the game in its own process. The player's libraries are built by our own workflow from mkxp-z-android-reworked (no JoiPlay). A second player, [Susanoo](https://github.com/urioTV/susanoo), can be picked per game (long press): it shows the party, bag, dex and money of an Essentials game in a side panel and answers the battle menu from it |
 | Game info | Every supported game, hacks and PC fan games included, has a built-in entry (`gamedata/info/games.toml`, our own words): region, creator, version, starters, a few sentences, how hard, which creatures and tags. Home's card shows it on both apps, and the build fails when a supported game has none. A data pack can add or fix entries without a release (`info` entries, 0.4.12 on). |
 | Data packs | `DATA PACKS` (both apps, on at first): a signed file of game data downloaded from the repository's `datapacks` branch, so a hack that only needs data works without a new release. Built-in data always wins; a new pack is used from the next start ([datapacks/README.md](datapacks/README.md)) |
-| GBA hacks on Android | The Android app reads the GBA hacks Ropeaway added on the desktop (Saiph, Sors, Dreams, Crown, Liquid Crystal, Elysium, Rhythm, Ceruleum, Tourmaline, Crestfall and more, 54 builds) with the same game data, reading the names of the ones that keep them in the cart from your cart as Windows does (`RomText.kt`, a port of `pd_rom_text.c`): the desktop's list of them (`3ds/core/pd_game.c`) is turned into the app's (`DesktopHacksGen.kt`) by `make gamedata`, so the two can't drift apart. MWisBest's Emerald fix reads as Emerald |
+| GBA hacks on Android | The Android app reads the GBA hacks Ropeaway added on the desktop (Saiph, Sors, Dreams, Crown, Liquid Crystal, Elysium, Rhythm, Ceruleum, Tourmaline, Crestfall and more, 54 builds) with the same game data, reading the names of the ones that keep them in the cart from your cart as Windows does (`RomText.kt`, a port of `pd_rom_text.c`): the desktop's list of them (`3ds/core/pd_game.c`) is turned into the app's (`DesktopHacksGen.kt`) by `make gamedata`, so the two can't drift apart. MWisBest's Emerald fix reads as Emerald. Their one-press picks work where the desktop's do (the battle cursors of their config) |
 | Platforms | A Windows build of the desktop host (one zip for GBA, Game Boy and DS), Linux zips (DS too), self-updates and `ropeaway-vX.Y.Z` pre-releases |
 | Nintendo DS | melonDS, `DS LAYOUT` (one screen, picture in picture, stacked, side by side, large + small, wings, touch pieces), `TOUCH WINDOW` (the touch screen in a window of its own, for a second monitor), touch by mouse, finger or controller, rewind, time of day and Berry Pots |
 | Companion on one screen | `COMPANION VIEW`: `BATTLE WINGS`, `WINDOW`, `SIDE PANEL`, `WINGS`, `GLASS DRAWER`, `STEP BACK`, `FULL SCREEN` (battle cards in the look over a full-screen game), with redesigned wing cards |
@@ -494,6 +494,12 @@ Every change, one line each (a pull request that changes what the fork adds upda
   party slot in the battle's `POKéMON` pane and Ropeaway works the game's own party menu to send it in, as in Emerald.
   Their menu keeps its cursor in a sprite rather than where Emerald's does, so it is read there (pokeruby's symbols);
   if the menu isn't found, nothing is pressed.
+- **`SAFETY NET`** (desktop, GBA and Game Boy games; `SETTINGS` > `GAMEPLAY`, on at first, off at first in a
+  `NUZLOCKE` game): a state kept from a few seconds before a `NEXT BOSS` battle, a legendary encounter or a shiny foe,
+  apart from the ten slots. It waits in memory while you walk and is written only when such a battle starts, with a
+  picture and `SAFETY NET KEPT` over the game; one per battle, up to three per game (the oldest replaced), listed under
+  the slots in `STATES` and loaded with `UNDO LOAD` behind it. Never during hardcore, link play or a co-op battle; DS,
+  3DS and Android come later.
 - **`PLAY IN FULLDEX`** (Android): a DS game's menu opens it in your own FullDex app instead; with
   `FULLDEX SAVES FOLDER` set, the save goes over and comes back, backed up both ways.
 - **`PLAYER: FULLDEX`** (desktop): a game's `OPTIONS` > `PLAYER` starts it in your own copy of
@@ -530,6 +536,10 @@ Every change, one line each (a pull request that changes what the fork adds upda
   own (Awakening's `PWT Lobby.rxdata`) still gets the saves it lacks copied over on the first play.
 - **Smoother walking in big PC fan games**: the companion reads the bag and the dex for `BAG`, `DEX` and `GUIDE` when
   the game menu opens and every 15 seconds, not every 3 (Fire Ash stuttered about 100 ms each time).
+- **Accented PC fan game titles read right**: a title saved in the old Windows code page (Floral Tempus, Keishou)
+  shows its "é" in the game list, the game menu and the log, where it came out as a broken character.
+- **No more twice-a-second hitch in Fire Ash**: the companion counts the dex's seen and caught again only when a new
+  species is seen or caught (and every 30 seconds), not every half second (it took 40 to 80 ms each time).
 - **`FULL SCREEN` for PC fan games** on the desktop host: with `COMPANION VIEW` on `FULL SCREEN`, a fan game with the
   companion fills the whole screen on the map (`WIDE VIEW` in the screen's shape, so more map, not a stretched
   picture) and goes back between the wings for its menus and battles, which it draws at its own 4:3 shape.

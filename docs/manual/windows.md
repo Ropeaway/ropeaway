@@ -730,6 +730,19 @@ Saved over the wrong card? `UNDO SAVE` puts back what that card held. Loaded by
 mistake? `UNDO LOAD` takes you back to where you were just before. Each undoes
 only the last save or load, until you leave the game.
 
+`SAFETY NET` (in `SETTINGS`, `GAMEPLAY`, on at first) keeps a state for you from
+just before a battle you can't afford to lose: the boss `NEXT BOSS` names, a
+legendary encounter or a shiny foe. While you walk around, a copy of the last
+few seconds waits in memory, and nothing is written. When such a battle starts,
+that copy goes to `DATA\states` with a picture and `SAFETY NET KEPT` shows over
+the game. You get one per battle and up to three per game, the oldest replaced
+first. They're listed under the ten slots in `STATES`, labelled `BEFORE` and the
+boss, `LEGENDARY` or `SHINY` and its name. Tap one and confirm to load it, and
+`UNDO LOAD` works as for a slot. It's off at first in a `NUZLOCKE` game (turn it
+on there if you like), and it never runs with hardcore achievements, in link play
+or in a co-op battle. It works in GBA and Game Boy games: DS and 3DS games come
+later. See [Saves](saves.md#safety-net).
+
 `RESUME GAMES` (in `SETTINGS`, `APP`, `ASK` at first) keeps your place when you
 leave a GBA or Game Boy game. With `ASK`, the next time you open it you're asked
 `Continue where you left off?`: `Continue` puts you back where you were,
