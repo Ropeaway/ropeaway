@@ -2,7 +2,7 @@
 // hand: change those and run `make -C 3ds tables`. The keys the 3DS / Linux code uses, in strcmp order (pd_tr.h).
 #include "pd_tr.h"
 
-const struct pd_tr_entry pd_tr_table[899] = {
+const struct pd_tr_entry pd_tr_table[910] = {
     { "  NONE", { "  NONE", "  AUCUN", "  KEINS", "  NESSUNO", "  NINGUNO", "  NENHUM", "  NENHUM" } },
     { "  UNAVAILABLE", { "  UNAVAILABLE", "  INDISPONIBLE", "  NICHT VERFÜGBAR", "  NON DISPONIBILE", "  NO DISPONIBLE", "  INDISPONÍVEL", "  INDISPONÍVEL" } },
     { " (WITH %s)", { " (WITH %s)", " (AVEC %s)", " (MIT %s)", " (CON %s)", " (CON %s)", " (COM %s)", " (COM %s)" } },
@@ -30,10 +30,12 @@ const struct pd_tr_entry pd_tr_table[899] = {
     { "A shiny is out: LOAD STATE waits a moment", { "A shiny is out: LOAD STATE waits a moment", "Un chromatique est là : LOAD STATE attend un instant", "Ein Schillerndes ist da: LOAD STATE wartet kurz", "C'è un cromatico: LOAD STATE aspetta un attimo", "Hay un variocolor: LOAD STATE espera un momento", "Há um brilhante: LOAD STATE espera um instante", "Há um brilhante: LOAD STATE espera um instante" } },
     { "A shiny is out: RESTART waits a moment", { "A shiny is out: RESTART waits a moment", "Un chromatique est là : RESTART attend un instant", "Ein Schillerndes ist da: RESTART wartet kurz", "C'è un cromatico: RESTART aspetta un attimo", "Hay un variocolor: RESTART espera un momento", "Há um brilhante: RESTART espera um instante", "Há um brilhante: RESTART espera um instante" } },
     { "A theme colors the app and the companion. DARK MODE dims them for the night.", { "A theme colors the app and the companion. DARK MODE dims them for the night.", "Un thème colore l'appli et le compagnon. MODE SOMBRE les assombrit pour la nuit.", "Ein Thema färbt App und Begleiter. DUNKELMODUS dunkelt sie für die Nacht ab.", "Un tema colora l'app e il compagno. MODALITÀ SCURA li scurisce per la notte.", "Un tema colorea la app y el compañero. MODO OSCURO los oscurece para la noche.", "Um tema colore o app e o companheiro. MODO ESCURO escurece tudo para a noite.", "Um tema dá cor à app e ao companheiro. MODO ESCURO escurece tudo para a noite." } },
+    { "A tile shows only in games where it works.", { "A tile shows only in games where it works.", "Une case ne s'affiche que dans les jeux où elle marche.", "Ein Feld erscheint nur in Spielen, in denen es geht.", "Una casella appare solo nei giochi in cui funziona.", "Una casilla solo aparece en los juegos donde funciona.", "Um bloco só aparece nos jogos em que funciona.", "Um bloco só aparece nos jogos em que funciona." } },
     { "ABILITY", { "ABILITY", "TALENT", "FÄHIGKEIT", "ABILITÀ", "HABILIDAD", "HABILIDADE", "HABILIDADE" } },
     { "ACC", { "ACC", "PRÉC.", "GENAU.", "PREC.", "PREC.", "PREC.", "PREC." } },
     { "ACHIEVEMENTS", { "ACHIEVEMENTS", "SUCCÈS", "ERFOLGE", "OBIETTIVI", "LOGROS", "CONQUISTAS", "CONQUISTAS" } },
     { "ACTION REPLAY", { "ACTION REPLAY", NULL, NULL, NULL, NULL, NULL, NULL } },
+    { "ACTIONS", { "ACTIONS", NULL, "AKTIONEN", "AZIONI", "ACCIONES", "AÇÕES", "AÇÕES" } },
     { "ACTIVE", { "ACTIVE", "EN COURS", "AKTIV", "ATTIVE", "ACTIVAS", "ATIVOS", "ATIVAS" } },
     { "ACTIVE ONLY", { "ACTIVE ONLY", "EN COURS SEULEMENT", "NUR LAUFENDE", "SOLO IN CORSO", "SOLO EN CURSO", "SÓ EM ANDAMENTO", "SÓ EM CURSO" } },
     { "ADD A FONT", { "ADD A FONT", "AJOUTER UNE POLICE", "SCHRIFT HINZUFÜGEN", "AGGIUNGI UN CARATTERE", "AÑADIR FUENTE", "ADICIONAR FONTE", "ADICIONAR LETRA" } },
@@ -318,6 +320,7 @@ const struct pd_tr_entry pd_tr_table[899] = {
     { "HINT: %s", { "HINT: %s", "INDICE : %s", "TIPP: %s", "INDIZIO: %s", "PISTA: %s", "DICA: %s", "DICA: %s" } },
     { "HMs", { "HMs", "CS", "VMs", "MN", "MO", "MOs", "MOs" } },
     { "HOENN", { "HOENN", NULL, NULL, NULL, NULL, NULL, NULL } },
+    { "HOLD", { "HOLD", "MAINTIEN", "HALTEN", "TIENI", "MANTENER", "SEGURAR", "MANTER" } },
     { "HOME", { "HOME", "ACCUEIL", "START", NULL, "INICIO", "INÍCIO", "INÍCIO" } },
     { "HOME TAB", { "HOME TAB", "ONGLET ACCUEIL", "START-TAB", "SCHEDA HOME", "PESTAÑA INICIO", "ABA INÍCIO", "SEPARADOR INÍCIO" } },
     { "HOST", { "HOST", "HÔTE", NULL, NULL, NULL, NULL, NULL } },
@@ -330,6 +333,7 @@ const struct pd_tr_entry pd_tr_table[899] = {
     { "HUNT OPTIONS", { "HUNT OPTIONS", "OPTIONS DE CHASSE", "JAGDOPTIONEN", "OPZIONI CACCIA", "OPCIONES DE CAZA", "OPÇÕES DA CAÇA", "OPÇÕES DA CAÇA" } },
     { "Here's what you changed. KEEP IT, or put everything back.", { "Here's what you changed. KEEP IT, or put everything back.", "Voici ce que vous avez changé. LE GARDER, ou tout remettre comme avant.", "Das hast du geändert. BEHALTEN oder alles zurücksetzen.", "Ecco cosa hai cambiato. TIENILO, o rimetti tutto com'era.", "Esto es lo que cambiaste. MANTENER, o volver a dejarlo todo como estaba.", "Veja o que você mudou. MANTER, ou deixar tudo como antes.", "Eis o que mudou. MANTER, ou deixar tudo como antes." } },
     { "Hits %d of %d hard", { "Hits %d of %d hard", "Frappe fort %d sur %d", "Trifft %d von %d hart", "Colpisce forte %d su %d", "Golpea fuerte a %d de %d", "Acerta forte %d de %d", "Acerta forte %d de %d" } },
+    { "Hold the button, point the stick and let go to use a tile. Let go with the stick in the middle to close it.", { "Hold the button, point the stick and let go to use a tile. Let go with the stick in the middle to close it.", "Maintenez le bouton, pointez le stick et relâchez pour utiliser une case. Relâchez avec le stick au centre pour fermer.", "Halte die Taste, zeig mit dem Stick und lass los, um ein Feld zu nutzen. Lass mit dem Stick in der Mitte los, um zu schließen.", "Tieni premuto il tasto, punta lo stick e rilascia per usare una casella. Rilascia con lo stick al centro per chiudere.", "Mantén el botón, apunta con el stick y suelta para usar una casilla. Suelta con el stick en el centro para cerrar.", "Segure o botão, aponte o analógico e solte para usar um bloco. Solte com o analógico no centro para fechar.", "Mantenha o botão premido, aponte o analógico e solte para usar um bloco. Solte com o analógico ao centro para fechar." } },
     { "I UNDERSTAND", { "I UNDERSTAND", "COMPRIS", "VERSTANDEN", "HO CAPITO", "ENTENDIDO", "ENTENDI", "ENTENDI" } },
     { "IMMUNE", { "IMMUNE", "IMMUNISÉ", "IMMUN", NULL, "INMUNE", "IMUNE", "IMUNE" } },
     { "IMMUNE TO", { "IMMUNE TO", "IMMUNISÉ CONTRE", "IMMUN GEGEN", "IMMUNE A", "INMUNE A", "IMUNE A", "IMUNE A" } },
@@ -522,6 +526,7 @@ const struct pd_tr_entry pd_tr_table[899] = {
     { "Nothing changed: the look is as it was.", { "Nothing changed: the look is as it was.", "Rien n'a changé : le style est comme avant.", "Nichts geändert: der Look ist wie vorher.", "Non è cambiato niente: lo stile è com'era.", "No cambió nada: el estilo está como antes.", "Nada mudou: o visual está como antes.", "Nada mudou: o aspeto está como antes." } },
     { "Nothing listed for this area.", { "Nothing listed for this area.", "Rien de noté pour cette zone.", "Hier ist nichts verzeichnet.", "Niente da segnalare qui.", "Nada anotado en esta zona.", "Nada listado nesta área.", "Nada listado nesta área." } },
     { "Nothing posted", { "Nothing posted", "Rien d'affiché", "Nichts ausgehängt", "Nessun annuncio", "No hay anuncios", "Nada no mural", "Nada no quadro" } },
+    { "Nothing to show: pick actions in SETTINGS > QUICK MENU", { "Nothing to show: pick actions in SETTINGS > QUICK MENU", "Rien à afficher : choisissez dans OPTIONS > MENU RAPIDE", "Nichts da: wähle in EINSTELLUNGEN > SCHNELLMENÜ", "Niente da mostrare: scegli in OPZIONI > MENU RAPIDO", "Nada que mostrar: elige en AJUSTES > MENÚ RÁPIDO", "Nada para mostrar: escolha em CONFIGURAÇÕES > MENU RÁPIDO", "Nada para mostrar: escolha em DEFINIÇÕES > MENU RÁPIDO" } },
     { "Nothing to undo", { "Nothing to undo", "Rien à annuler", "Nichts rückgängig zu machen", "Niente da annullare", "Nada que deshacer", "Nada para desfazer", "Nada para desfazer" } },
     { "ODDS", { "ODDS", "CHANCES", "CHANCE", "PROBABILITÀ", "PROBABILIDAD", "CHANCE", "PROBABILIDADE" } },
     { "OFF", { "OFF", "NON", "AUS", "NO", "NO", "NÃO", "NÃO" } },
@@ -530,6 +535,7 @@ const struct pd_tr_entry pd_tr_table[899] = {
     { "OLD ROD", { "OLD ROD", "CANNE", "ANGEL", "AMO VECCHIO", "CAÑA VIEJA", "VARA VELHA", "VARA VELHA" } },
     { "ON", { "ON", "OUI", "AN", "SÌ", "SÍ", "SIM", "SIM" } },
     { "ONE-TAP MOVES", { "ONE-TAP MOVES", "CAPACITÉS EN 1 TAP", "ATTACKEN MIT 1 TIPP", "MOSSE A 1 TOCCO", "MOVIMIENTOS DE 1 TOQUE", "GOLPES EM 1 TOQUE", "GOLPES EM 1 TOQUE" } },
+    { "OPEN", { "OPEN", "OUVRIR", "ÖFFNEN", "APRI", "ABRIR", "ABRIR", "ABRIR" } },
     { "OPEN IT", { "OPEN IT", "OUVRIR", "ÖFFNEN", "APRI", "ABRIR", "ABRIR", "ABRIR" } },
     { "OPEN PC", { "OPEN PC", "OUVRIR LE PC", "PC ÖFFNEN", "APRI IL PC", "ABRIR PC", "ABRIR PC", "ABRIR PC" } },
     { "OPTIONS", { "OPTIONS", NULL, "OPTIONEN", "OPZIONI", "OPCIONES", "OPÇÕES", "OPÇÕES" } },
@@ -574,6 +580,7 @@ const struct pd_tr_entry pd_tr_table[899] = {
     { "POWER: ON BATTERY", { "POWER: ON BATTERY", "ÉNERGIE : SUR BATTERIE", "ENERGIE: AUF AKKU", "ENERGIA: A BATTERIA", "ENERGÍA: CON BATERÍA", "ENERGIA: NA BATERIA", "ENERGIA: NA BATERIA" } },
     { "POWER: PLUGGED IN", { "POWER: PLUGGED IN", "ÉNERGIE : SUR SECTEUR", "ENERGIE: AM NETZ", "ENERGIA: ALLA PRESA", "ENERGÍA: ENCHUFADO", "ENERGIA: NA TOMADA", "ENERGIA: NA TOMADA" } },
     { "PP", { "PP", NULL, "AP", NULL, NULL, NULL, NULL } },
+    { "PRESS", { "PRESS", "APPUI", "DRÜCKEN", "PREMI", "PULSAR", "APERTAR", "PREMIR" } },
     { "PURPLE", { "PURPLE", "VIOLET", "LILA", "VIOLA", "MORADO", "ROXO", "ROXO" } },
     { "PUT ON HOLD", { "PUT ON HOLD", "METTRE EN PAUSE", "PAUSIEREN", "METTI IN PAUSA", "PONER EN PAUSA", "PAUSAR", "PAUSAR" } },
     { "PWR", { "PWR", "PUIS.", "STÄRKE", "POT.", "POT.", "POD.", "POD." } },
@@ -581,6 +588,7 @@ const struct pd_tr_entry pd_tr_table[899] = {
     { "Party full: swap %s with which POKéMON?", { "Party full: swap %s with which POKéMON?", "Équipe pleine : échanger %s avec quel POKéMON ?", "Team voll: %s mit welchem POKéMON tauschen?", "Squadra piena: scambiare %s con quale POKéMON?", "Equipo lleno: ¿cambiar %s por qué POKéMON?", "Equipe cheia: trocar %s com qual POKéMON?", "Equipa cheia: trocar %s com qual POKéMON?" } },
     { "Pick a town you've been to and fly there: FLY on the MAP, or in the QUICK MENU.", { "Pick a town you've been to and fly there: FLY on the MAP, or in the QUICK MENU.", "Choisissez une ville déjà visitée et volez-y : VOL sur la CARTE ou dans le MENU RAPIDE.", "Wähle eine besuchte Stadt und flieg hin: FLIEGEN auf der KARTE oder im SCHNELLMENÜ.", "Scegli una città già visitata e volaci: VOLO sulla MAPPA o nel MENU RAPIDO.", "Elige una ciudad visitada y vuela allí: VUELO en el MAPA o en el MENÚ RÁPIDO.", "Escolha uma cidade visitada e voe até lá: VOAR no MAPA ou no MENU RÁPIDO.", "Escolha uma cidade visitada e voe até lá: VOAR no MAPA ou no MENU RÁPIDO." } },
     { "Press B.", { "Press B.", "Appuyez sur B.", "Drück B.", "Premi B.", "Pulsa B.", "Aperte B.", "Carrega em B." } },
+    { "Press the button to open the menu, and again to close it.", { "Press the button to open the menu, and again to close it.", "Appuyez sur le bouton pour ouvrir le menu, et encore pour le fermer.", "Drück die Taste, um das Menü zu öffnen, und noch einmal, um es zu schließen.", "Premi il tasto per aprire il menu e di nuovo per chiuderlo.", "Pulsa el botón para abrir el menú y otra vez para cerrarlo.", "Aperte o botão para abrir o menu e de novo para fechá-lo.", "Prima o botão para abrir o menu e outra vez para o fechar." } },
     { "Put .gba files in", { "Put .gba files in", "Mettez les fichiers .gba dans", "Leg .gba-Dateien in", "Metti i file .gba in", "Pon los archivos .gba en", "Coloque arquivos .gba em", "Coloca ficheiros .gba em" } },
     { "Put your games in", { "Put your games in", "Mettez vos jeux dans", "Leg deine Spiele in", "Metti i giochi in", "Pon tus juegos en", "Coloque seus jogos em", "Coloca os teus jogos em" } },
     { "Puts %s back in the run, for a faint that shouldn't count.", { "Puts %s back in the run, for a faint that shouldn't count.", "Remet %s dans la partie, pour un K.O. qui ne compte pas.", "Holt %s zurück in den Lauf, für eine Niederlage, die nicht zählt.", "Rimette %s in partita, per un esausto che non conta.", "Devuelve a %s a la partida, por un debilitamiento que no cuenta.", "Volta %s à jornada, por um desmaio que não conta.", "Volta %s à jornada, por um desmaio que não conta." } },
@@ -618,6 +626,7 @@ const struct pd_tr_entry pd_tr_table[899] = {
     { "REWARD WAITING", { "REWARD WAITING", "RÉCOMPENSE À PRENDRE", "BELOHNUNG WARTET", "RICOMPENSA DA RITIRARE", "RECOMPENSA PENDIENTE", "RECOMPENSA À ESPERA", "RECOMPENSA À ESPERA" } },
     { "REWIND", { "REWIND", "RETOUR ARRIÈRE", "ZURÜCKSPULEN", "RIAVVOLGI", "REBOBINAR", "REBOBINAR", "REBOBINAR" } },
     { "REWIND HOLD", { "REWIND HOLD", "RETOUR MAINTENU", "ZURÜCK HALTEN", "RIAVVOLGI TIENI", "REBOBINAR MANTENER", "REBOBINAR SEGURAR", "REBOBINAR MANTER" } },
+    { "REWIND is off", { "REWIND is off", "RETOUR ARRIÈRE est désactivé", "ZURÜCKSPULEN ist aus", "RIAVVOLGI è spento", "REBOBINAR está desactivado", "REBOBINAR está desligado", "REBOBINAR está desligado" } },
     { "RIGHT", { "RIGHT", "DROITE", "RECHTS", "DESTRA", "DERECHA", "DIREITA", "DIREITA" } },
     { "RIGHT BAR", { "RIGHT BAR", "BANDE DROITE", "RECHTER BALKEN", "BANDA DESTRA", "BANDA DERECHA", "BARRA DIREITA", "BARRA DIREITA" } },
     { "RING", { "RING", "ANNEAU", NULL, "ANELLO", "ANILLO", "ANEL", "ANEL" } },
@@ -648,6 +657,7 @@ const struct pd_tr_entry pd_tr_table[899] = {
     { "SCANLINES", { "SCANLINES", NULL, NULL, "SCANLINE", NULL, NULL, NULL } },
     { "SCENE SPEEDS", { "SCENE SPEEDS", "VITESSE PAR SCÈNE", "SZENENTEMPO", "VELOCITÀ PER SCENA", "VEL. POR ESCENA", "VEL. POR CENA", "VEL. POR CENA" } },
     { "SCREEN", { "SCREEN", "ÉCRAN", "BILDSCHIRM", "SCHERMO", "PANTALLA", "TELA", "ECRÃ" } },
+    { "SCREENSHOT", { "SCREENSHOT", "CAPTURE", NULL, NULL, "CAPTURA", "CAPTURA", "CAPTURA" } },
     { "SEARCH", { "SEARCH", "CHERCHER", "SUCHEN", "CERCA", "BUSCAR", "BUSCAR", "PESQUISAR" } },
     { "SECOND COLOR", { "SECOND COLOR", "DEUXIÈME COULEUR", "ZWEITFARBE", "SECONDO COLORE", "SEGUNDO COLOR", "SEGUNDA COR", "SEGUNDA COR" } },
     { "SEE MORE OF THE WORLD", { "SEE MORE OF THE WORLD", "VOYEZ PLUS DU MONDE", "SIEH MEHR VON DER WELT", "VEDI PIÙ MONDO", "VE MÁS DEL MUNDO", "VEJA MAIS DO MUNDO", "VEJA MAIS DO MUNDO" } },
@@ -693,6 +703,7 @@ const struct pd_tr_entry pd_tr_table[899] = {
     { "SLOT %d", { "SLOT %d", "EMPLACEMENT %d", "PLATZ %d", NULL, "RANURA %d", "ESPAÇO %d", "ESPAÇO %d" } },
     { "SLOT NEXT", { "SLOT NEXT", "EMPL. SUIVANT", "NÄCHSTER SLOT", "SLOT SUCC.", "RANURA SIG.", "SLOT SEG.", "SLOT SEG." } },
     { "SLOT PREV", { "SLOT PREV", "EMPL. PRÉCÉD.", "VORIGER SLOT", "SLOT PREC.", "RANURA ANT.", "SLOT ANT.", "SLOT ANT." } },
+    { "SLOW", { "SLOW", "LENT", "LANGSAM", "LENTO", "LENTO", "LENTO", "LENTO" } },
     { "SMALL", { "SMALL", "PETIT", "KLEIN", "PICCOLO", "PEQUEÑO", "PEQUENO", "PEQUENO" } },
     { "SMART", { "SMART", "INTELLIGENT", NULL, NULL, "INTELIGENTE", "INTELIGENTE", "INTELIGENTE" } },
     { "SOFT", { "SOFT", "DOUX", "WEICH", "TENUE", "SUAVE", "SUAVE", "SUAVE" } },
@@ -903,4 +914,4 @@ const struct pd_tr_entry pd_tr_table[899] = {
     { "♀ ONLY", { "♀ ONLY", "♀ SEULEMENT", "NUR ♀", "SOLO ♀", "SOLO ♀", "SÓ ♀", "SÓ ♀" } },
     { "♂ ONLY", { "♂ ONLY", "♂ SEULEMENT", "NUR ♂", "SOLO ♂", "SOLO ♂", "SÓ ♂", "SÓ ♂" } },
 };
-const int pd_tr_table_count = 899;
+const int pd_tr_table_count = 910;

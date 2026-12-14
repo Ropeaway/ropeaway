@@ -555,11 +555,40 @@ static void controls_load(void) {
 static bool rewindHeld, rewindKey;
 static bool ffHoldHeld; // FF HOLD: fast-forward for as long as its button is held
 static bool slowHoldHeld; // SLOW HOLD: SLOW SPEED for as long as its button is held
+static bool quickHoldHeld; // the QUICK MENU hotkey is down (OPEN on HOLD shows the menu while it is)
 static bool rewind_hotkey(void) {
   for (int i = 0; i < PD_HOTKEY_BUTTONS; i++)
     if (hotkeyMap[i] == HA_REWIND)
       return true;
   return false;
+}
+/* The left stick for the QUICK MENU's aim: -1..1 each way, y down, the pad pushed furthest (a side stuck at connect
+ * reads as at rest). busy: past 16000 on either axis, where it presses the D-pad's arrows too (events()). Checks hold it
+ * with POCKET_QUICK_STICK="x,y" (thousandths, "700,-700" up and right). */
+static void left_stick(float *x, float *y, bool *busy) {
+  int sx = 0, sy = 0;
+  long long best = 0;
+  for (int i = 0; i < padCount; i++) {
+    int ax = SDL_GameControllerGetAxis(pads[i], SDL_CONTROLLER_AXIS_LEFTX);
+    int ay = SDL_GameControllerGetAxis(pads[i], SDL_CONTROLLER_AXIS_LEFTY);
+    const unsigned char *stuck = padAxisStuck[i];
+    if (((stuck[SDL_CONTROLLER_AXIS_LEFTX] & 1) && ax < 0) || ((stuck[SDL_CONTROLLER_AXIS_LEFTX] & 2) && ax > 0))
+      ax = 0;
+    if (((stuck[SDL_CONTROLLER_AXIS_LEFTY] & 1) && ay < 0) || ((stuck[SDL_CONTROLLER_AXIS_LEFTY] & 2) && ay > 0))
+      ay = 0;
+    long long r2 = (long long)ax * ax + (long long)ay * ay;
+    if (r2 > best)
+      best = r2, sx = ax, sy = ay;
+  }
+  *x = sx / 32767.0f;
+  *y = sy / 32767.0f;
+  const char *forced = getenv("POCKET_QUICK_STICK");
+  int fx, fy;
+  if (forced && sscanf(forced, "%d,%d", &fx, &fy) == 2) {
+    *x = fx / 1000.0f;
+    *y = fy / 1000.0f;
+  }
+  *busy = *x < -16000 / 32767.0f || *x > 16000 / 32767.0f || *y < -16000 / 32767.0f || *y > 16000 / 32767.0f;
 }
 static bool host_action(int action) {
   bool on = hostActions & (1ull << action);
@@ -994,6 +1023,8 @@ static bool hotkey_event(const SDL_Event *e) {
       (hotkeyMap[i] == HA_FF_HOLD ? &ffHoldHeld : &slowHoldHeld)[0] = e->type == SDL_CONTROLLERBUTTONDOWN;
       return true;
     }
+    if (hotkeyMap[i] == HA_QUICK_MENU)
+      quickHoldHeld = e->type == SDL_CONTROLLERBUTTONDOWN;
     if (e->type == SDL_CONTROLLERBUTTONDOWN) {
       hotkey_fire(hotkeyMap[i]);
     }
@@ -1364,8 +1395,12 @@ static void hk_act(const struct hk_event *e) {
     ffHoldHeld = e->pressed;
   else if (e->action == HA_SLOW_HOLD)
     slowHoldHeld = e->pressed;
-  else if (e->pressed)
-    hotkey_fire(e->action);
+  else {
+    if (e->action == HA_QUICK_MENU)
+      quickHoldHeld = e->pressed;
+    if (e->pressed)
+      hotkey_fire(e->action);
+  }
 }
 static void hk_let_through(void) {
   for (int i = 0; i < hkBackCount; i++)
@@ -1739,6 +1774,8 @@ static void stick_hotkeys(void) {
       hotkeyMask |= bit;
       continue;
     }
+    if (action == HA_QUICK_MENU)
+      quickHoldHeld = (held & bit) != 0;
     if (i < 2 ? (pressed & bit) != 0 : (was & bit) && !(held & bit) && !stickChord)
       hotkey_fire(action);
     hotkeyMask |= bit;
@@ -5081,6 +5118,8 @@ static void settings_host_wide(struct pd_settings *dst, const struct pd_settings
   dst->libraryView = src->libraryView;
   dst->librarySort = src->librarySort;
   dst->quickBtn = src->quickBtn;
+  dst->quickHold = src->quickHold;     // QUICK MENU's OPEN, how the button works
+  dst->quickHidden = src->quickHidden; // and its ACTIONS
   dst->companionBtn = src->companionBtn;
   dst->hudBtn = src->hudBtn;
   dst->uiSize = src->uiSize; // UI SIZE is the screen's, not a game's
@@ -6354,7 +6393,7 @@ static void pc_play(const char *path) {
   bool capture = info.player == PC_PLAYER_RGSS;
   if (capture) {
     pocket_shader_desaturate(st.filter == PD_FILTER_LCD_PAPER ? 15 : 0);
-    shader_use(&st, false, false);
+    shader_use(&st, power_now(), false);
     pocket_shader_brightness(st.brightness);
   }
   // WIDE VIEW from last time (the commands file keeps it with the zoom).
@@ -7654,7 +7693,7 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
     pd_ds_present = timed_present;
     pd_ds_point = pd_host_point;
     pd_ds_game_touch_off = gameTouch == PD_GAME_TOUCH_OFF;
-    rewindHeld = rewindKey = ffHoldHeld = slowHoldHeld = false;
+    rewindHeld = rewindKey = ffHoldHeld = slowHoldHeld = quickHoldHeld = false;
     pd_ds_rewind_held = ds_rewind_held;
     {
       char cfg[1100];
@@ -7708,7 +7747,7 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
     pd_n3ds_xbox_layout = buttonLayout == PD_LAYOUT_XBOX;
     pd_n3ds_present = timed_present;
     pd_n3ds_point = pd_host_point;
-    rewindHeld = rewindKey = ffHoldHeld = slowHoldHeld = false;
+    rewindHeld = rewindKey = ffHoldHeld = slowHoldHeld = quickHoldHeld = false;
     {
       char cfg[1100];
       struct pd_settings st;
@@ -7891,6 +7930,8 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
     pk_field_wild(wildSwitch, settings.wildOff);
   bool quickOpen = false;
   int quickSel = 0;
+  struct quick_wheel quickWheel = {0}; // OPEN on HOLD: the button held since it opened, a tile aimed at (quick_menu.h)
+  bool quickBtnWas = false;            // ... the button down last frame
   // FLY (fly.c): the config's FLY where the ROM's code matches. flyAsk = its destinations wanted (asked for between
   // two frames the game's code can be called in), flyList = the menu shows them; flyStage 1 = start the flight,
   // 2 = the fade, then finish it.
@@ -7966,7 +8007,9 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
   double frameCost = 0;
   uint64_t lastStart = 0;
   struct pd_snapshot snap = {0};
-  struct pd_host_info host = {.hideScreenMode = true, .hasExpand = true, .hasLookAround = true, .hasFfChip = true, .hasQuickMenu = true, .hasDisplayFilter = true, .hasHud = c->platform(c) == mPLATFORM_GBA,
+  struct pd_host_info host = {.hideScreenMode = true, .hasExpand = true, .hasLookAround = true, .hasFfChip = true, .hasQuickMenu = true,
+                              .hasQuickWheel = true, .quickOffered = ((1u << QUICK_COUNT) - 1) & ~(1u << QUICK_HUD),
+                              .hasDisplayFilter = true, .hasHud = c->platform(c) == mPLATFORM_GBA,
                               .expandGame = wideSupported, .hasCompanionView = true, .hasUpdateCheck = true, .hasShaders = true, .hasSavesBeside = !saveFile, .hasFullscreen = true, .hasButtonLayout = true, .hasOrientation = true, .hasGameTouch = true, .count = 1, .labels = {"HOST"},
                               .fullSettings = true, .androidMenus = true, .hasRewind = true, .hasFfMusic = true,
                               .hasSlow = true, .batteryPct = -1, .layouts = companion_layouts(), .layoutCount = POCKET_VIEWS};
@@ -8585,18 +8628,20 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
       }
     }
     // Y: the QUICK MENU over the running game (its keys withheld meanwhile).
-    // In the app's order (QuickAction): PC, FLY, REPEL, BIKE, WILD, SAVE / LOAD STATE, FF, COMPANION; each only
-    // where the game can, dimmed with why when not now.
-    struct quick_item quick[QUICK_COUNT];
+    // In ACTIONS' order (PD_QUICK_ORDER): PC, FLY, REPEL, BIKE, WILD, SAVE / LOAD STATE, REWIND, FF, SLOW, SCREENSHOT,
+    // COMPANION, PARTY, BAG, MAP, GUIDE; the ones the player keeps (settings.quickHidden), each only where the game
+    // can, dimmed with why when not now.
+    struct quick_item quickAll[QUICK_COUNT], quick[QUICK_COUNT];
+    bool quickHas[QUICK_COUNT] = {false};
     int quickN = 0;
     char repelWhy[32] = "";
+#define QUICK_OFFER(item) (quickAll[(item).action] = (item), quickHas[(item).action] = true)
     if (pcOk || gbField)
-      quick[quickN++] = (struct quick_item){QUICK_PC, false, false, NULL, 0, 0, NULL};
+      QUICK_OFFER(((struct quick_item){QUICK_PC, false, false, NULL, 0, 0, NULL}));
     if (flyCfg || gbField) {
       int flyer = fly_flyer(&snap);
-      quick[quickN++] = (struct quick_item){QUICK_FLY, false, false,
-                                            flyer < 0 ? "No one in your party knows FLY" : NULL,
-                                            flyer < 0 ? 0 : snap.party[flyer].species, 0, NULL};
+      QUICK_OFFER(((struct quick_item){QUICK_FLY, false, false, flyer < 0 ? "No one in your party knows FLY" : NULL,
+                                       flyer < 0 ? 0 : snap.party[flyer].species, 0, NULL}));
     }
     if (itemsOk) {
       // The strongest kind held for the icon; dimmed while one works (the steps left).
@@ -8607,33 +8652,63 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
       int left = repel_steps(c, game.cfg);
       if (left)
         snprintf(repelWhy, sizeof repelWhy, "%d steps left", left);
-      quick[quickN++] = (struct quick_item){QUICK_REPEL, false, false,
-                                            left ? repelWhy : repelKindCount ? NULL : "No REPEL in your bag", 0,
-                                            repelKindCount ? repelKinds[repelKindCount - 1] : repel_kinds[0][0], NULL};
+      QUICK_OFFER(((struct quick_item){QUICK_REPEL, false, false,
+                                       left ? repelWhy : repelKindCount ? NULL : "No REPEL in your bag", 0,
+                                       repelKindCount ? repelKinds[repelKindCount - 1] : repel_kinds[0][0], NULL}));
     }
     if (bikeOk) {
       int bike = bag_bike(&snap);
       bool riding = (fieldFlags & PK_FIELD_AVATAR) && (fieldFlags & PK_FIELD_BIKE);
-      quick[quickN++] = (struct quick_item){QUICK_BIKE, false, false, bike ? NULL : "No bike in your bag", 0,
-                                            bike ? bike : 360, riding ? "GET OFF" : NULL};
+      QUICK_OFFER(((struct quick_item){QUICK_BIKE, false, false, bike ? NULL : "No bike in your bag", 0,
+                                       bike ? bike : 360, riding ? "GET OFF" : NULL}));
     }
-    quick[quickN++] = (struct quick_item){QUICK_WILD, settings.wildOff, false,
-                                          host.wildSupported ? NULL : "Not in this game", 0, 0, NULL};
-    quick[quickN++] = (struct quick_item){QUICK_SAVE_STATE, false, false, NULL, 0, 0, NULL};
-    quick[quickN++] = (struct quick_item){QUICK_LOAD_STATE, false, false,
-                                          pocket_exists(ss) ? NULL : "No state saved yet", 0, 0, NULL};
-    quick[quickN++] = (struct quick_item){QUICK_FF, false, ff, NULL, 0, 0, NULL};
-    quick[quickN++] = (struct quick_item){QUICK_COMPANION, false, false, NULL, 0, 0, NULL};
+    QUICK_OFFER(((struct quick_item){QUICK_WILD, settings.wildOff, false, host.wildSupported ? NULL : "Not in this game", 0,
+                                     0, NULL}));
+    QUICK_OFFER(((struct quick_item){QUICK_SAVE_STATE, false, false, NULL, 0, 0, NULL}));
+    QUICK_OFFER(((struct quick_item){QUICK_LOAD_STATE, false, false, pocket_exists(ss) ? NULL : "No state saved yet", 0, 0,
+                                     NULL}));
+    QUICK_OFFER(((struct quick_item){QUICK_REWIND, false, false, rewindOn ? NULL : "REWIND is off", 0, 0, NULL}));
+    QUICK_OFFER(((struct quick_item){QUICK_FF, false, ff, NULL, 0, 0, NULL}));
+    QUICK_OFFER(((struct quick_item){QUICK_SLOW, false, slowLatched, NULL, 0, 0, NULL}));
+    QUICK_OFFER(((struct quick_item){QUICK_SCREENSHOT, false, false, NULL, 0, 0, NULL}));
+    QUICK_OFFER(((struct quick_item){QUICK_COMPANION, false, false, NULL, 0, 0, NULL}));
+    QUICK_OFFER(((struct quick_item){QUICK_PARTY, false, false, NULL, 0, 0, NULL}));
+    QUICK_OFFER(((struct quick_item){QUICK_BAG, false, false, NULL, 0, 0, NULL}));
+    QUICK_OFFER(((struct quick_item){QUICK_MAP, false, false, NULL, 0, 0, NULL}));
+    if (pd_guide_for(&game))
+      QUICK_OFFER(((struct quick_item){QUICK_GUIDE, false, false, NULL, 0, 0, NULL}));
+#undef QUICK_OFFER
+    quickN = quick_pick(quickAll, quickHas, settings.quickHidden, quick);
     if (quickSel >= quickN)
       quickSel = 0;
     quick_set_grid(settings.quickGrid);
     bool hotQuick = host_action(HA_QUICK_MENU); // HOTKEYS' QUICK MENU: as Y
+    // OPEN: PRESS opens and closes on a press (Y, or the hotkey as it fires); HOLD while Y or the hotkey is down, the
+    // aimed tile run as it's let go (quick_wheel_button).
+    bool quickBtn = (held & (1u << Y)) || quickHoldHeld;
+    bool quickPress = settings.quickHold ? quickBtn && !quickBtnWas : down(Y) || hotQuick;
+    enum quick_do quickLet = QUICK_DO_NOTHING;
+    if (settings.quickHold && !quickBtn && quickBtnWas) {
+      quickWheel.open = quickOpen && !companion;
+      quickWheel.listing = flyList || repelList || flyAsk;
+      quickWheel.sel = quickSel;
+      const struct quick_item *aimed = quickSel < quickN ? &quick[quickSel] : NULL;
+      bool selList = aimed && !aimed->why &&
+                     (aimed->action == QUICK_FLY || (aimed->action == QUICK_REPEL && repelKindCount > 1));
+      quickLet = quick_wheel_button(&quickWheel, true, false, selList);
+      if (quickLet == QUICK_DO_CLOSE)
+        quickOpen = false;
+    }
+    quickBtnWas = quickBtn;
     if (recapState == 2 && (pressed & 1023) && !companion) {
       // WHERE WAS I: any of the game's buttons closes the card, and goes no further.
       recapState = 0;
       pressed = 0;
-    } else if ((down(Y) || hotQuick) && !companion) {
-      quickOpen = !quickOpen;
+    } else if (quickPress && !companion) {
+      quickWheel.open = quickOpen;
+      quickWheel.sel = quickSel;
+      quick_wheel_button(&quickWheel, settings.quickHold, true, false);
+      quickOpen = quickWheel.open;
       if (quickOpen)
         pd_tips_used(&tips, PD_TIP_QUICK_MENU);
       flyList = repelList = false;
@@ -8674,12 +8749,30 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
     } else if (quickOpen && (down(B) || down(MENU))) {
       quickOpen = false;
     } else if (quickOpen) {
+      // The left stick aims on the RING (quick_aim), the D-pad steps; its arrows from the stick don't step as well.
+      float stickX, stickY;
+      bool stickBusy;
+      left_stick(&stickX, &stickY, &stickBusy);
+      quickWheel.open = true;
+      quickWheel.listing = false;
+      quickWheel.sel = quickSel;
+      if (quick_wheel_stick(&quickWheel, stickX, stickY, quickN, canvasW, canvasH))
+        rumble(0x1800, 0x1800, 20); // a light tick a tile, as the app's haptic
       int dx = down(RIGHT) - down(LEFT), dy = down(DOWN) - down(UP);
-      if (dx || dy)
-        quickSel = quick_step(quickN, quickSel, dx, dy, canvasW, canvasH);
-      if (down(A) && !quick[quickSel].why && quick[quickSel].action == QUICK_FLY) {
+      if ((dx || dy) && (settings.quickGrid || !stickBusy))
+        quick_wheel_step(&quickWheel, quickN, dx, dy, canvasW, canvasH);
+      quickSel = quickWheel.sel;
+      // A, or HOLD's button let go with a tile aimed: it runs (a dimmed one says why).
+      bool released = quickLet == QUICK_DO_RUN, run = released || down(A);
+      const struct quick_item *tile = quickSel < quickN ? &quick[quickSel] : NULL;
+      if (run && tile && tile->why) {
+        if (released) { // let go on it: the menu goes, the reason stays a moment
+          quickOpen = false;
+          notice(tile->why);
+        }
+      } else if (run && tile && tile->action == QUICK_FLY) {
         flyAsk = 1; // answered below, between two frames
-      } else if (down(A) && !quick[quickSel].why && quick[quickSel].action == QUICK_REPEL && repelKindCount > 1) {
+      } else if (run && tile && tile->action == QUICK_REPEL && repelKindCount > 1) {
         // More than one kind: their list (QuickMenu.kt's RepelKinds), each with how many and its steps.
         for (int k = 0; k < repelKindCount; k++) {
           int steps = 0;
@@ -8692,9 +8785,9 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
         }
         repelList = true;
         repelSel = repelKindCount - 1;
-      } else if (down(A) && !quick[quickSel].why) {
+      } else if (run && tile) {
         quickOpen = false;
-        switch (quick[quickSel].action) {
+        switch (tile->action) {
         case QUICK_PC:
           job = JOB_PC;
           jobFrames = 0;
@@ -8724,8 +8817,43 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
         case QUICK_FF:
           ff = !ff;
           break;
+        case QUICK_REWIND: { // about five seconds back (the ring keeps a state every 2 frames), as REWIND HOLD goes
+          int back = 0;
+          while (back < 5 * 60 / 2 && pk_rewind_restore(&rewindRing, c))
+            back++;
+          notice(back ? "Rewound" : "Nothing to rewind yet");
+          break;
+        }
+        case QUICK_SLOW: // as SLOW TOGGLE
+          slowLatched = !slowLatched;
+          if (!slowLatched)
+            notice("Slow motion off");
+          break;
+        case QUICK_SCREENSHOT: // the next frame shown, without the menu
+          screenshotWanted = true;
+          break;
         case QUICK_COMPANION:
+        case QUICK_PARTY:
+        case QUICK_BAG:
+        case QUICK_MAP:
+        case QUICK_GUIDE:
+          // The companion, at that tab (as a click on a HUD part opens it).
+          if (tile->action == QUICK_PARTY) {
+            ui.tab = PD_TAB_PARTY;
+            ui.summarySlot = -1;
+          } else if (tile->action == QUICK_BAG) {
+            ui.tab = PD_TAB_BAG;
+          } else if (tile->action == QUICK_MAP) {
+            ui.tab = PD_TAB_MAP;
+            ui.mapPage = -1;
+          } else if (tile->action == QUICK_GUIDE) {
+            ui.tab = PD_TAB_GUIDE;
+            ui.guidePage = 0;
+            ui.guideOpen = -1;
+          }
+          menuOpen = 0;
           companion = true;
+          c->setKeys(c, 0);
           if (audio)
             SDL_ClearQueuedAudio(audio);
           break;
