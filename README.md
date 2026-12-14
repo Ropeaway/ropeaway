@@ -311,7 +311,7 @@ not checked on Android yet. The rows whose names come from your cart are read fr
 | Blaze Black / Volt White | Drayano's releases (IRBO / IRAO rev 0) | ◐ PARTLY: types and moves from the cart; Blaze Black's GUIDE from the cart, none for Volt White | ◐ types and moves from the cart; Blaze Black's GUIDE from the cart, none for Volt White | Run on copy |
 | Blaze Black 2 / Volt White 2 Redux | 1.4.1 (+ Classic, EVless) | ✅ FULL: names, types, moves, Fairy's chart and GUIDE from the cart | ✅ names, types, moves, Fairy's chart and GUIDE from the cart | Not yet |
 | Moon Black 2 | the build in circulation | ✅ FULL: names, types, moves, evolutions and GUIDE from the cart | ✅ names, types, moves and GUIDE from the cart | Not yet |
-| Boundless Black 2 | 1.1.0; also 1.0, 1.0.8, 1.0.9 (+ Definitive, Overworld), 1.0.10 and 1.1.0 Definitive, from PokeDaisy's table (not checked on a cart) | ✅ FULL: names, types, moves, Fairy's chart, DEX (1,025), its Town Map and GUIDE from the cart | ◐ party and bag with its own names, types, moves and places (1.0, 1.0.8); no DEX, MAP or GUIDE | Run on copy (1.1.0) |
+| Boundless Black 2 | 1.1.0; also 1.0, 1.0.8, 1.0.9 (+ Definitive, Overworld), 1.0.10 and 1.1.0 Definitive, from PokeDaisy's table (not checked on a cart) | ✅ FULL: names, types, moves, Fairy's chart, DEX (1,025), its Town Map and GUIDE from the cart | ◐ party and bag with its own names, types, moves and places; DEX (1,025), its Town Map and GUIDE from the save and cart; no BATTLE | Run on copy (1.1.0) |
 | Origin HeartGold | 4.0.3 English 1.0.0 | ✅ FULL: GUIDE from the cart | ◐ GUIDE from the cart | Run on copy |
 | HeartFelt Gold | hg-engine release | ◐ PARTLY: GUIDE has HERE, NEXT BOSS and EVOLUTIONS | ◐ party, bag, names, types, moves and DEX from the save and cart; GUIDE has HERE, NEXT BOSS and EVOLUTIONS | Run on copy |
 | Renegade Platinum | 1.2.0, 1.3.0 (+ Classic) | ✅ FULL: GUIDE from the cart | ◐ GUIDE from the cart | Run on copy |
@@ -1226,10 +1226,15 @@ Every change, one line each (a pull request that changes what the fork adds upda
   pocket, and its types, moves, move kinds, Fairy type chart, party icons and wild encounter rates come from the cart
   (PokeDaisy 1.7.1's HeartfeltGold.kt). Its Pokédex grew, so `DEX` stays off; retail's `GUIDE` is hidden. It used to
   read as plain HeartGold.
-- **Boundless Black 2 on Android**: its v1.0 and v1.0.8 builds (told apart by their code's checksum, as on the desktop)
-  run on Black 2's reader with species to its 1,085: `PARTY` and `BAG` with its own names, types, moves, move kinds,
-  Fairy's chart and places, read from the cart (PokeDaisy 1.7.1's BoundlessBlack2.kt). Its `DEX`, Town Map, `GUIDE`
-  and the battle's touch screen stay off. It used to show "not supported".
+- **Boundless Black 2 on Android**: its builds (1.0 to 1.1.0 and the Definitive and Overworld editions, told apart by
+  their code's place, size and checksum, as on the desktop; 1.1.0 checked on a cart, the others PokeDaisy's offsets,
+  not checked here) run on Black 2's reader with species to its 1,085: `PARTY` and `BAG` with its own names, types,
+  moves, move kinds, Fairy's chart and places, read from the cart (PokeDaisy 1.7.1's BoundlessBlack2.kt). Its `DEX`
+  lists the National Dex's 1,025 with their pages, pictures and icons, seen and caught from the save and from the
+  hack's own Pokédex block in RAM; its `MAP` is its own Town Map, Unova and Johto side by side, with the places you've
+  reached marked; its `GUIDE` has `HERE` by season, `NEXT BOSS` with its own teams, `EVOLUTIONS` (its new methods too)
+  and `WHERE IS`, all read from the cart. The battle's touch screen stays off. It used to show "not supported", then
+  only `PARTY` and `BAG`.
 - **Moon Black 2 on the desktop**: told apart from Black 2 by its cart's layout, it reads its own names (the newer
   creatures it swaps in), types, moves and evolutions from the cart, and its `GUIDE` too: `HERE` by season, `NEXT BOSS`
   with its own teams, `EVOLUTIONS` and `WHERE IS`. It used to read as plain Black 2, with retail's names and guide.

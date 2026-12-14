@@ -834,6 +834,7 @@ class TelemetrySampler {
         dsDiamondPearl = (code == "ADAE" || code == "APAE") && rev == 5
         dsHeartfelt = code == HeartfeltGold.CODE && HeartfeltGold.matches { off, len -> MgbaCore.pkReadBytes(0x08000000L + off, len) }
         dsGen5Hack = Gen5Hack.kindOf { off, len -> MgbaCore.pkReadBytes(0x08000000L + off, len) } != null
+        Gen5Hack.running = null
         when {
             dsOrigin && NDS_SUPPORT -> { kind = GameKind.HEARTGOLD; gen4Cfg = GEN4_ORIGIN_HEARTGOLD }
             // Pokémon Mystery Dungeon: Explorers of Sky (US): its own reader ([readPmdSkyTelemetry]).
@@ -844,7 +845,12 @@ class TelemetrySampler {
                 PmdTd.europe = code == PmdTd.TIME_EU_CODE || code == PmdTd.DARKNESS_EU_CODE
             }
             // Boundless Black 2: its own game code over Black 2's RAM and save (Gen5Hack's build check passed).
-            dsGen5Hack && code == Gen5Hack.BOUNDLESS_CODE && NDS_SUPPORT -> { kind = GameKind.BLACK2; gen5Cfg = GEN5_BLACK2_BOUNDLESS }
+            // Each build its own config: its code's buffers (the dex block, the flag banks) moved between them.
+            dsGen5Hack && code == Gen5Hack.BOUNDLESS_CODE && NDS_SUPPORT -> {
+                kind = GameKind.BLACK2
+                Gen5Hack.running = Gen5Hack.boundlessBuild { off, len -> MgbaCore.pkReadBytes(0x08000000L + off, len) }
+                gen5Cfg = gen5BoundlessConfig(Gen5Hack.running)
+            }
             ndsSupported(code, rev) && DsPorts.of(code, rev) != null -> {
                 val port = DsPorts.of(code, rev)!!
                 kind = port.kind

@@ -1338,6 +1338,60 @@ fun ndsSnapshot(): SnapshotView {
     return com.pokedaisy.app.companion.data.buildSnapshotView(telemetry).copy(connected = true, game = activeGame)
 }
 
+/**
+ * Boundless Black 2's companion (-Pgame=BLACK2 -PndsRom=<its cart>) on a made-up save, no save of the game's: main RAM
+ * with the save image found as the game leaves it, the National Dex's first ten and No. 650 .. 700 caught (the added
+ * ones in the hack's own block), the rest to No. 760 seen, every Town Map place's flag set but Johto's last few, and the
+ * player in a Johto town, read the way the app reads the game ([readGen5Telemetry]).
+ */
+fun boundlessSnapshot(): SnapshotView {
+    val hack = com.pokedaisy.app.companion.data.Gen5Hack
+    val data = hack.data ?: error("-PndsRom is not a Boundless Black 2 cart")
+    val build = data.build!!
+    val cfg = com.pokedaisy.app.companion.data.gen5BoundlessConfig(build)
+    val ram = ByteArray(0x400000)
+    fun at(addr: Long) = (addr - 0x02000000L).toInt()
+    fun put32(addr: Long, v: Long) { for (i in 0 until 4) ram[at(addr) + i] = (v ushr (8 * i)).toByte() }
+    fun bit(addr: Long, n: Int) { ram[at(addr) + n / 8] = (ram[at(addr) + n / 8].toInt() or (1 shl (n % 8))).toByte() }
+    val img = 0x02300000L
+    put32(cfg.saveControlPtr, 0x02100000L)
+    put32(0x02100000L + cfg.offBackupSystem, 0x02100100L)
+    put32(0x02100100L + cfg.offImage, img)
+    put32(img + cfg.pokedexOff, 0xBEEFCAFEL)
+    "B2DEXEXT".toByteArray(Charsets.US_ASCII).copyInto(ram, at(build.dexHeader))
+    val setBytes = 0x54
+    for (n in 1..760) {
+        // Caught: one retail entry, then added ones from No.655, so the entry shots' No.656 is on screen.
+        val caught = n == 1 || n in 655..700
+        if (n <= 649) {
+            if (caught) bit(img + cfg.pokedexOff + 8, n - 1)
+            bit(img + cfg.pokedexOff + 8 + setBytes, n - 1)
+        } else {
+            val species = hack.boundlessSpeciesOf(n).takeIf { it > 0 } ?: continue
+            if (caught) bit(build.dexData, species)
+            bit(build.dexData + hack.BOUNDLESS_DEX_SET_BYTES, species)
+        }
+    }
+    val flags = img + cfg.varsFlagsOff + cfg.numVars * 2
+    val marks = hack.boundlessMarkFlags(data.townMapPlaces)
+    for (flag in marks.dropLast(4)) {
+        val bank = build.flagBanks.firstOrNull { flag in it.first..it.last }
+        if (bank != null) bit(bank.addr, flag - bank.first) else if (flag < cfg.numFlags) bit(flags, flag)
+    }
+    // A Johto town (its point past Black 2's 256 pixels) with its own zone.
+    val zone = data.townMapPlaces.firstOrNull { it.kind == 0 && it.x >= 256 && it.flag >= 0 }?.zone ?: 0
+    ram[at(img + cfg.locationOff + 4)] = zone.toByte()
+    ram[at(img + cfg.locationOff + 5)] = (zone shr 8).toByte()
+    val reader = object : com.pokedaisy.app.companion.data.MemoryReader {
+        override fun readCoreMemory(addr: Long, size: Int): ByteArray {
+            val o = at(addr)
+            return if (o < 0 || o + size > ram.size) ByteArray(size) else ram.copyOfRange(o, o + size)
+        }
+    }
+    val telemetry = com.pokedaisy.app.companion.data.readGen5Telemetry(reader, cfg)
+    return com.pokedaisy.app.companion.data.buildSnapshotView(telemetry).copy(connected = true, game = activeGame)
+}
+
 fun main(args: Array<String>) {
     System.getProperty("menuScale").orEmpty().toIntOrNull()?.let { com.pokedaisy.app.companion.ui.look.RopeScale.set(it) }
     // The docs' shots (gradle docsShots) never show a game's art: no ROM art, only the invented map.
@@ -1359,6 +1413,13 @@ fun main(args: Array<String>) {
             com.pokedaisy.app.companion.data.heartfeltGold = true
             com.pokedaisy.app.companion.data.HeartfeltGold.data = com.pokedaisy.app.companion.data.NdsArt.readHeartfelt(File(path))
         }
+        // Boundless Black 2's (it runs as BLACK2): its build, DEX numbers, Town Map places and GUIDE from its cart.
+        com.pokedaisy.app.companion.data.NdsArt.readGen5Hack(File(path))
+            ?.takeIf { it.kind == com.pokedaisy.app.companion.data.Gen5Hack.Kind.BOUNDLESS }?.let { d ->
+                com.pokedaisy.app.companion.data.gen5Hack = true
+                com.pokedaisy.app.companion.data.Gen5Hack.data = d
+                com.pokedaisy.app.companion.data.Gen5Hack.running = d.build
+            }
     }
     // A FireRed-engine hack's own region map (Unbound, Odyssey, ...) from -Prom.
     System.getProperty("rom").orEmpty().takeIf { it.isNotBlank() }?.let { path ->
@@ -1492,7 +1553,28 @@ fun main(args: Array<String>) {
             onAllNodesWithText("STUCK?", ignoreCase = true).onFirst().performClick()
         },
     ) else emptyList()
-    val all = real + listOf(
+    // Boundless Black 2 (-Pgame=BLACK2 -PndsRom=<its cart>): its DEX, its own Town Map and its GUIDE, on a made-up save.
+    val boundless = if (com.pokedaisy.app.companion.data.Gen5Hack.data?.kind == com.pokedaisy.app.companion.data.Gen5Hack.Kind.BOUNDLESS) listOf(
+        Shot("boundless-dex", bw, bh, bd, companion("DEX", snap = ::boundlessSnapshot)),
+        Shot("boundless-dex-entry", bw, bh, bd, companion("DEX", snap = ::boundlessSnapshot)) {
+            onAllNodesWithText("CAUGHT", ignoreCase = true).onFirst().performClick()
+            onAllNodesWithText("No.656", substring = true).onFirst().performClick()
+        },
+        Shot("boundless-dex-evolve", bw, bh, bd, companion("DEX", snap = ::boundlessSnapshot)) {
+            onAllNodesWithText("CAUGHT", ignoreCase = true).onFirst().performClick()
+            onAllNodesWithText("No.656", substring = true).onFirst().performClick()
+            onAllNodesWithText("EVOLVE", ignoreCase = true).onFirst().performClick()
+        },
+        Shot("boundless-map", bw, bh, bd, companion("MAP", snap = ::boundlessSnapshot)),
+        Shot("boundless-guide", bw, bh, bd, companion("GUIDE", snap = ::boundlessSnapshot)),
+        Shot("boundless-guide-boss", bw, bh, bd, companion("GUIDE", snap = ::boundlessSnapshot)) {
+            onAllNodesWithText("NEXT BOSS", ignoreCase = true).onFirst().performClick()
+        },
+        Shot("boundless-guide-evolutions", bw, bh, bd, companion("GUIDE", snap = ::boundlessSnapshot)) {
+            onAllNodesWithText("EVOLUTIONS", ignoreCase = true).onFirst().performClick()
+        },
+    ) else emptyList()
+    val all = real + boundless + listOf(
         Shot("$g-party", bw, bh, bd, companion("PARTY")),
         // BOXES: the PC's box screen (FireRed's art from -Prom / the decomp build), a summary, the box list, the next box.
         Shot("$g-boxes", bw, bh, bd, companion("BOXES", snap = ::boxesSnapshot)),

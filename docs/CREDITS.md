@@ -48,6 +48,12 @@ Ropeaway's Android app began from PokeDaisy before 1.7. These come from PokeDais
   PokeDaisy 1.7.1's BoundlessBlack2.kt (its build table, the dex block, the flag banks, the species tables),
   NdsArt.kt's boundlessFiles, boundlessTownMap and townMapWide, Gen5Reader.kt's Gen5ExtraDex and Gen4Dex.kt's
   boundlessEvoReqs.
+- Boundless Black 2's DEX, Town Map, GUIDE and later builds on Android (`Gen5Hack.kt`'s `BOUNDLESS_BUILDS` and species
+  tables, `gen5BoundlessConfig`, `Gen5ExtraDex` and `Gen5FlagBank`, `NdsArt`'s `boundlessFiles`, `boundlessTownMap`
+  and `townMapWide`, `RegionMapModel`'s `boundlessTownMap`, `Gen4Dex.boundlessEvoReqs`), from PokeDaisy 1.7.1's
+  BoundlessBlack2.kt (its build table, the dex block, the flag banks, the species and item icon tables), NdsArt.kt
+  (boundlessFiles, boundlessTownMap, townMapWide, gen5TmMoves), Gen5Reader.kt (Gen5ExtraDex, Gen5FlagBank, the
+  per-build configs), RegionMapModel.kt (boundlessTownMap) and Gen4Dex.kt (boundlessEvoReqs).
 - The Redux builds on Android (`Gen5Hack.kt`'s Redux check, `NdsArt.readGen5Hack`), from PokeDaisy 1.7.1's Black2Redux.kt
   and readRedux / hackTables.
 - 3DS games on Android through Azahar: the n3ds module's front end (`n3ds/src/main/cpp/pk_n3ds_jni.cpp`, its

@@ -89,7 +89,7 @@ internal val b2w2BossKeys: List<Pair<String, Int>> by lazy {
 }
 
 /**
- * Blaze Black 2 / Volt White 2 Redux's and Moon Black 2's guide ([GuideId.BLACK2_HACK]), from their cart ([Gen5Hack.Data.guide]): HERE their
+ * Blaze Black 2 / Volt White 2 Redux's, Moon Black 2's and Boundless Black 2's guide ([GuideId.BLACK2_HACK]), from their cart ([Gen5Hack.Data.guide]): HERE their
  * own wild Pokémon by season and their item balls, NEXT BOSS Black 2's bosses with the cart's teams (none if a key is
  * missing), WHERE IS where the TMs, HMs and evolution items lie ([cartWhereIs]) and EVOLUTIONS the cart's evolutions, as
  * the desktop does. Black 2's hand-written pages aren't theirs, so they're left out.
@@ -100,7 +100,10 @@ internal fun black2HackGuide(c: CartGuide): GameGuide {
         verified = false,
         bosses = if (b2w2BossKeys.all { world.has(it.first) }) b2w2Bosses(world) else emptyList(),
         world = world,
-        pages = listOfNotNull(cartWhereIs(c, ::isGen5Machine) { zone -> c.placeOf(zone)?.let { placeNamesBlack2[it] } }),
+        // Boundless Black 2's places are its own (nine bits: more than Black 2's), named by its cart's text.
+        pages = listOfNotNull(cartWhereIs(c, ::isGen5Machine) { zone ->
+            c.placeOf(zone)?.let { if (Gen5Hack.data?.kind == Gen5Hack.Kind.BOUNDLESS) NdsArt.names?.place(it) else placeNamesBlack2[it] }
+        }),
         evolutions = c.evolutions,
     )
 }

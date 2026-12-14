@@ -17,7 +17,7 @@ the fork's README.
 - **The games**: Game Boy, Game Boy Color, GBA and Nintendo DS, the retail
   games and the ROM hacks the companion knows.
 - **The DS hacks' guide**: the `GUIDE` of Sacred Gold, Storm Silver, the two
-  Redux builds, Moon Black 2, Renegade Platinum and Origin HeartGold (`HERE`,
+  Redux builds, Moon Black 2, Boundless Black 2, Renegade Platinum and Origin HeartGold (`HERE`,
   `NEXT BOSS`, `EVOLUTIONS` and `WHERE IS`), and HeartFelt Gold's (`HERE`,
   `NEXT BOSS` and `EVOLUTIONS`), read from your cart.
 - **The companion's tabs**: `HOME` (with `HOME TAB`), `PARTY`, `BAG`, `MAP`, `GUIDE`, the Pokedex,

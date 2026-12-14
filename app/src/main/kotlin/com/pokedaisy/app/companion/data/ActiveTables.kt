@@ -166,6 +166,10 @@ var sacredGold = false
 var gen5Hack = false
 private inline val unovaHack: Gen5Hack.Data? get() = if (gen5Hack && activeGame.isGen5) Gen5Hack.data else null
 private inline val reduxChart: Map<Int, Int>? get() = unovaHack?.typeChart
+/** Boundless Black 2 is running (its build found by the Poller, or its tables read): its own icons and item icons
+ * ([NdsArt.BOUNDLESS_ICONS]), the species and items it added among them. */
+private inline val boundless get() = gen5Hack && activeGame == GameKind.BLACK2 &&
+    (Gen5Hack.running != null || Gen5Hack.data?.kind == Gen5Hack.Kind.BOUNDLESS)
 
 private inline val drayanoHgss get() = sacredGold && (activeGame == GameKind.HEARTGOLD || activeGame == GameKind.SOULSILVER)
 
@@ -785,6 +789,7 @@ val activeMonSpriteDir: String get() = when {
     yellowLegacy -> Gen1Art.YELLOW_LEGACY_ICONS
     yellow -> Gen1Art.YELLOW_ICONS   // its own party icons, rebuilt from the ROM
     polished -> Gen2Art.POLISHED_ICONS
+    boundless -> NdsArt.BOUNDLESS_ICONS
     black2 -> NdsArt.BLACK2_ICONS
     black -> NdsArt.BLACK_ICONS
     renegade -> NdsArt.RENEGADE_ICONS
@@ -804,6 +809,7 @@ val activeItemSpriteDir: String? get() = when {
     pmd -> null   // not read from its cart yet
     unbound -> "items-unbound"
     yellow -> null   // Gen 1 has no item icons
+    boundless -> NdsArt.BOUNDLESS_ITEMS
     black2 -> NdsArt.BLACK2_ITEMS
     black -> NdsArt.BLACK_ITEMS
     origin -> NdsArt.ORIGIN_ITEMS

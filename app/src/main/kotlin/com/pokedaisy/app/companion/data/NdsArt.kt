@@ -79,11 +79,21 @@ object NdsArt {
     fun black2Town(kind: Int) = "b2_town_$kind"
     const val BLACK2_PLAYER = "b2_player"
     fun black2Cursor(frame: Int) = "b2_cursor_$frame"
+    /** Boundless Black 2 ([Gen5Hack.Kind.BOUNDLESS], [boundlessFiles]): its party icons (retail's 1..650 and the species it
+     * added, 710..1085), item icons (the items it added too), DEX pages by species id (the National Dex number in the
+     * regional column) and fronts, kept apart from a retail Black 2's. */
+    const val BOUNDLESS_ICONS = "nds/boundless/pokemon"
+    const val BOUNDLESS_ITEMS = "nds/boundless/items"
+    const val BOUNDLESS_DEX = "nds/boundless/dex.tsv"
+    const val BOUNDLESS_FRONT = "nds/boundless/front"
+    /** Its Town Map under rom-art/regionmap, 512 x 168: Unova and the region it added ([townMapWide]); Black 2's sprites. */
+    const val BOUNDLESS_MAP = "boundless_map"
     /** The Town Map's player marker and cursor frames for a Gen 5 [game] (Black's, or the sequels'). */
     fun gen5Player(game: GameKind?) = if (game.isBw2) BLACK2_PLAYER else BLACK_PLAYER
     fun gen5Cursor(game: GameKind?, frame: Int) = if (game.isBw2) black2Cursor(frame) else blackCursor(frame)
     // 12: HeartFelt Gold's DEX pages and fronts ([dexHeartfelt]). 13: Diamond / Pearl's Town Map ([DIAMOND_MAP]).
-    private const val VERSION = 13
+    // 14: Boundless Black 2's art, DEX and Town Map.
+    private const val VERSION = 14
     /** The Town Map's art under rom-art/regionmap: the map, each fly location's block sprite and the player's head. */
     const val PLATINUM_MAP = "platinum_sinnoh"
     fun platinumBlock(shape: Int, variant: Int) = "pt_block_${shape}_$variant"
@@ -153,6 +163,9 @@ object NdsArt {
                 .onFailure { android.util.Log.w("pokedaisy", "NdsArt: HeartFelt Gold's tables failed", it) }
             runCatching { Gen5Hack.data = readGen5Hack(rom) }
                 .onFailure { android.util.Log.w("pokedaisy", "NdsArt: a Black / White hack's tables failed", it) }
+            // Boundless Black 2's Town Map places and DEX numbers are in its tables: the MAP and DEX built before they
+            // landed (its art already there) build again.
+            if (Gen5Hack.data?.kind == Gen5Hack.Kind.BOUNDLESS) RomArt.announce()
             names?.let { n ->
                 if (activeGame.isDsGame) {
                     romLanguage = n.language
@@ -196,8 +209,11 @@ object NdsArt {
         val renegade = platinum && RenegadePlatinum.matches { off, len -> f.read(off, len) }
         val heartfelt = heartGold && HeartfeltGold.matches { off, len -> if (off + len > f.length()) null else f.read(off, len) }
         val diamondPearl = isDiamondPearl(code, rev)
-        if (!platinum && !heartGold && !black && !black2 && !origin && !diamondPearl) return false
+        val boundlessBuild = if (code == Gen5Hack.BOUNDLESS_CODE)
+            Gen5Hack.boundlessBuild { off, len -> if (off + len > f.length()) null else f.read(off, len) } else null
+        if (!platinum && !heartGold && !black && !black2 && !origin && !diamondPearl && boundlessBuild == null) return false
         val marker = File(dir, when {
+            boundlessBuild != null -> "nds/boundless-built"
             origin -> "nds/originhg-built"
             renegade -> "nds/renegade-built"
             heartfelt -> "nds/heartfelt-built"
@@ -209,8 +225,16 @@ object NdsArt {
             diamondPearl -> "nds/diamond-built"
             else -> "nds/heartgold-built"
         })
-        val stamp = "v$VERSION $code $rev"
+        // Boundless Black 2's builds share a code and revision but not their tables' places: each its own art.
+        val stamp = "v$VERSION $code $rev" + (boundlessBuild?.let { " " + it.version } ?: "")
         if (marker.isFile && runCatching { marker.readText() }.getOrNull() == stamp) return false
+        if (boundlessBuild != null) {
+            val arm9 = Gen5Lz.arm9(f, header)?.bytes ?: return false
+            if (!extractGen5(f, header, dir, boundlessFiles(arm9, boundlessBuild) ?: return false)) return false
+            marker.parentFile?.mkdirs()
+            marker.writeText(stamp)
+            return true
+        }
         if (origin) {
             if (!extractOrigin(f, header, dir)) return false
             marker.parentFile?.mkdirs()
@@ -887,16 +911,91 @@ object NdsArt {
         }
         val zonePlaces = if (kind != Gen5Hack.Kind.BOUNDLESS) emptyMap()
             else (0 until zones.size / 48).associateWith { u16(zones, it * 48 + 0x1A) and 0x1FF }
-        // The Redux builds and Moon Black 2 keep Black 2's formats (and its bosses' trainer ids): their GUIDE from the cart.
-        // Blaze Black keeps Black's (FILES_BW, retail Black's trainer ids). Volt White (IRAO) isn't read: no cart of it was
-        // checked.
+        // The Redux builds, Moon Black 2 and Boundless Black 2 keep Black 2's formats (and its bosses' trainer ids): their
+        // GUIDE from the cart (Boundless's evolutions to its last species, its own methods, its places' nine bits). Blaze
+        // Black keeps Black's (FILES_BW, retail Black's trainer ids). Volt White (IRAO) isn't read: no cart of it was checked.
         val guide = when {
             kind == Gen5Hack.Kind.REDUX || kind == Gen5Hack.Kind.MOON_BLACK2 -> runCatching { gen5Guide(f, header, zones) }.getOrNull()
+            kind == Gen5Hack.Kind.BOUNDLESS -> runCatching {
+                gen5Guide(f, header, zones, lastSpecies = Gen5Hack.BOUNDLESS_LAST_SPECIES, evoReqs = Gen4Dex::boundlessEvoReqs) { zonePlaces[it] }
+            }.getOrNull()
             kind == Gen5Hack.Kind.UNOVA && String(header, 0x0C, 4, Charsets.ISO_8859_1) == "IRBO" ->
                 runCatching { gen5Guide(f, header, zones, Gen5CartGuide.FILES_BW, bwBossKeys) }.getOrNull()
             else -> null
         }
-        Gen5Hack.Data(kind, types, moves, categories, chart, seasons.map { it.toIntArray() }, zonePlaces, guide)
+        if (kind != Gen5Hack.Kind.BOUNDLESS) {
+            return Gen5Hack.Data(kind, types, moves, categories, chart, seasons.map { it.toIntArray() }, zonePlaces, guide)
+        }
+        // Boundless: its build, each added species' National Dex number (the low 14 bits of its ARM9 word), its machines and
+        // its Town Map's places.
+        val build = Gen5Hack.boundlessBuild { off, len -> if (off + len > f.length()) null else f.read(off, len) } ?: return null
+        val arm9 = Gen5Lz.arm9(f, header)?.bytes ?: return null
+        val added = Gen5Hack.BOUNDLESS_LAST_SPECIES - Gen5Hack.BOUNDLESS_FIRST_NEW + 1
+        val national = if (arm9.size < build.newSpecies + added * 2) emptyMap()
+            else (0 until added).associate { Gen5Hack.BOUNDLESS_FIRST_NEW + it to (u16(arm9, build.newSpecies + it * 2) and 0x3FFF) }
+        val placeNames = runCatching { readNames(rom) }.getOrNull()?.places.orEmpty()
+        val (townPlaces, townZones) = boundlessTownMap(f, header, zones, zonePlaces) { placeNames.getOrNull(it) ?: "$it" }
+        Gen5Hack.Data(
+            kind, types, moves, categories, chart, seasons.map { it.toIntArray() }, zonePlaces, guide,
+            build = build, national = national, machines = gen5TmMoves(arm9) ?: IntArray(0),
+            townMapPlaces = townPlaces, townMapZones = townZones,
+        )
+    }
+
+    /**
+     * A Gen 5 cart's own TM / HM moves, in [tmMovesBlack]'s order (TM01..TM95, HM01..HM06): the unpacked ARM9's table,
+     * found by retail's TM01..TM18, stored TM01..TM92, HM01..HM06, TM93..TM95, each move 1..1023. Null when it isn't
+     * there. PokeDaisy 1.7.1's gen5TmMoves.
+     */
+    internal fun gen5TmMoves(arm9: ByteArray): IntArray? {
+        val first = 18
+        outer@ for (o in 0..arm9.size - 101 * 2 step 2) {
+            for (k in 0 until first) if (u16(arm9, o + k * 2) != tmMovesBlack[k]) continue@outer
+            val cart = IntArray(101) { u16(arm9, o + it * 2) }
+            if (cart.any { it !in 1..1023 }) continue
+            return IntArray(101) { i -> when { i < 92 -> cart[i]; i < 95 -> cart[98 + (i - 92)]; else -> cart[92 + (i - 95)] } }
+        }
+        return null
+    }
+
+    /** Black 2's place left off its Town Map (White Forest's record; the game skips it too). */
+    private const val BLACK2_OTHER_ZONE = 424
+
+    /**
+     * Boundless Black 2's Town Map places (`/a/0/8/5` member [Gen5Hack.BOUNDLESS_TOWN_MAP_PLACES]) and each zone's among
+     * them, the way the generator reads Black 2's (gen_gen5_tables.py): a 54-byte record a place (zone, point +4 / +6,
+     * kind +0x16, arrival flag +0x1E, what shows it +0x20), [BLACK2_OTHER_ZONE]'s left out; a zone's place its own
+     * record, else its parent zone's (+0x18: a house, a cave's floors), else one of the same place name. PokeDaisy
+     * 1.7.1's boundlessTownMap.
+     */
+    internal fun boundlessTownMap(
+        f: RandomAccessFile, header: ByteArray, zones: ByteArray, zonePlaces: Map<Int, Int>, placeName: (Int) -> String,
+    ): Pair<List<Gen5TownMapPlace>, IntArray> {
+        val town = file(f, header, "/a/0/8/5")?.let { Narc(it).member(Gen5Hack.BOUNDLESS_TOWN_MAP_PLACES) }
+            ?: return emptyList<Gen5TownMapPlace>() to IntArray(0)
+        return boundlessTownPlaces(town, zones, zonePlaces, placeName)
+    }
+
+    /** [boundlessTownMap] on the bytes: [town] the places' member, [zones] the zone table (48 bytes a zone). */
+    internal fun boundlessTownPlaces(
+        town: ByteArray, zones: ByteArray, zonePlaces: Map<Int, Int>, placeName: (Int) -> String,
+    ): Pair<List<Gen5TownMapPlace>, IntArray> {
+        val places = (0 until town.size / 54).map { it * 54 }.filter { u16(town, it) != BLACK2_OTHER_ZONE }.map { o ->
+            val zone = u16(town, o)
+            val flag = u16(town, o + 0x1E)
+            val shown = u16(town, o + 0x20)
+            Gen5TownMapPlace(
+                zone, zonePlaces[zone] ?: 0, u16(town, o + 4), u16(town, o + 6), u16(town, o + 0x16),
+                if (flag == 0xFFFF) -1 else flag, if (shown == 0xFFFF) -1 else shown,
+            )
+        }
+        val byZone = HashMap<Int, Int>()
+        val byPlace = HashMap<String, Int>()
+        for ((k, p) in places.withIndex()) { byZone.getOrPut(p.zone) { k }; byPlace.getOrPut(placeName(p.place)) { k } }
+        val townZones = IntArray(zones.size / 48) { z ->
+            byZone[z] ?: byZone[u16(zones, z * 48 + 0x18)] ?: zonePlaces[z]?.let { byPlace[placeName(it)] } ?: -1
+        }
+        return places to townZones
     }
 
     /** [gen5Guide] on any Black 2-format cart, retail's included (the tests' check against the generated tables). */
@@ -913,12 +1012,17 @@ object NdsArt {
         gen5Guide(f, header, zones, Gen5CartGuide.FILES_BW, bwBossKeys)
     }
 
-    /** A Gen 5 hack's GUIDE from its cart ([Gen5CartGuide]: the desktop's redux_guide, with the evolutions of `/a/0/1/9`),
-     * in Black 2's [files] or Black's, its bosses [bossKeys]; its places are its own zones' (+0x1A). Each part that fails
-     * only costs itself. */
-    private fun gen5Guide(f: RandomAccessFile, header: ByteArray, zones: ByteArray,
-                          files: Gen5CartGuide.Files = Gen5CartGuide.FILES_B2W2,
-                          bossKeys: List<Pair<String, Int>> = b2w2BossKeys): CartGuide? {
+    /** A Gen 5 hack's GUIDE from its cart ([Gen5CartGuide]: the desktop's redux_guide, with the evolutions of `/a/0/1/9`
+     * to [lastSpecies] read by [evoReqs]), in Black 2's [files] or Black's, its bosses [bossKeys]; its places are its own
+     * zones' (+0x1A, or [placeOf]). Each part that fails only costs itself. */
+    private fun gen5Guide(
+        f: RandomAccessFile, header: ByteArray, zones: ByteArray,
+        files: Gen5CartGuide.Files = Gen5CartGuide.FILES_B2W2,
+        bossKeys: List<Pair<String, Int>> = b2w2BossKeys,
+        lastSpecies: Int = 649,
+        evoReqs: (Int, Int) -> List<EvoReq> = Gen4Dex::gen5EvoReqs,
+        placeOf: ((Int) -> Int?)? = null,
+    ): CartGuide? {
         if (zones.size < Gen5CartGuide.ZONE_SIZE) return null
         val sets = Narc(file(f, header, files.wild) ?: return null)
         val wild = Gen5CartGuide.wildRows(zones, List(sets.size) { sets.member(it) }, files.wildNone)
@@ -934,9 +1038,9 @@ object NdsArt {
         }.getOrDefault(emptyList())
         val evolutions = runCatching {
             val evo = Narc(file(f, header, "/a/0/1/9")!!)
-            HgCartGuide.evolutions(649, 7, Gen4Dex::gen5EvoReqs, evo::member)
+            HgCartGuide.evolutions(lastSpecies, 7, evoReqs, evo::member)
         }.getOrDefault(emptyList())
-        return CartGuide(wild, bosses, items, evolutions) { Gen5CartGuide.place(zones, it) }
+        return CartGuide(wild, bosses, items, evolutions, placeOf ?: { Gen5CartGuide.place(zones, it) })
     }
 
     /** ARM9 overlay [id] as the game loads it: the overlay table (header 0x50, 32 bytes an entry) gives its file (+0x18)
@@ -1007,6 +1111,19 @@ object NdsArt {
         /** The party icon archive's first icon (a/0/0/7: Black's 7, after its palette and three cell / animation pairs;
          * Black 2's 8, after a second palette). */
         val iconBase: Int = 7,
+        /** The species whose party icons are written, and each one's number in the archive ([iconBase] + 2 x it). */
+        val iconIds: List<IntRange> = listOf(1..BLACK_EGG),
+        val iconNumber: (Int) -> Int = { it },
+        /** The species the DEX lists, and where each one's category, description and front picture are. */
+        val dexSpecies: List<IntRange> = listOf(1..649),
+        val categoryLine: (Int) -> Int = { it },
+        val descriptionLine: (Int) -> Int = { it },
+        val frontMember: (Int) -> Int = { it * 20 },
+        /** The regional column's number for a species in place of the cart's regional Dex (Boundless Black 2's: the
+         * National Dex number, [Gen4Dex]'s bySpecies pages); null = the regional Dex's. */
+        val nationalColumn: ((Int) -> Int)? = null,
+        /** Boundless Black 2's Town Map: one picture 512 wide ([townMapWide]) in place of Black 2's two screens. */
+        val wideMap: Boolean = false,
     )
 
     private val GEN5_BLACK_FILES = Gen5Files(
@@ -1036,6 +1153,41 @@ object NdsArt {
     )
 
     /**
+     * Boundless Black 2's files, from its unpacked [arm9] and [build] ([Gen5Hack.BoundlessBuild]): Black 2's archives and
+     * sprites; retail's species' icons in retail's palettes, the added ones' ([Gen5Hack.boundlessIconNumber]) in the
+     * palette the top two bits of its National Dex word name; retail's item icons and the added items' by its own rule
+     * ([Gen5Hack.boundlessItemIcon]); the DEX over retail's species and the added ones, their pages' lines and fronts
+     * where its cart keeps them, each row's National Dex number in the regional column; its wide Town Map. Null when the
+     * tables don't fit the ARM9. PokeDaisy 1.7.1's boundlessFiles.
+     */
+    private fun boundlessFiles(arm9: ByteArray, build: Gen5Hack.BoundlessBuild): Gen5Files? {
+        val first = Gen5Hack.BOUNDLESS_FIRST_NEW
+        val last = Gen5Hack.BOUNDLESS_LAST_SPECIES
+        val added = last - first + 1
+        if (arm9.size < maxOf(build.newSpecies + added * 2, build.itemIconGaps + build.itemIconGapCount * 2)) return null
+        val palettes = ByteArray(last + 1)
+        iconPalettesBlack2.copyInto(palettes, 0, 0, minOf(iconPalettesBlack2.size, first))
+        val national = IntArray(last + 1) { if (it in 1..649) it else 0 }
+        for (i in 0 until added) {
+            val word = u16(arm9, build.newSpecies + i * 2)
+            palettes[first + i] = (word ushr 14).toByte()
+            national[first + i] = word and 0x3FFF
+        }
+        val gaps = IntArray(build.itemIconGapCount) { u16(arm9, build.itemIconGaps + it * 2) }
+        val itemIcons = itemIconsBlack2 + (1..Gen5Hack.BOUNDLESS_LAST_ITEM).mapNotNull { item ->
+            Gen5Hack.boundlessItemIcon(item, gaps)?.let { item to it }
+        }
+        return GEN5_BLACK2_FILES.copy(
+            icons = BOUNDLESS_ICONS, items = BOUNDLESS_ITEMS, iconPalettes = palettes, itemIcons = itemIcons,
+            iconIds = listOf(1..BLACK_EGG, first..last), iconNumber = Gen5Hack::boundlessIconNumber,
+            dex = BOUNDLESS_DEX, front = BOUNDLESS_FRONT, dexSpecies = listOf(1..649, first..last),
+            categoryLine = Gen5Hack::boundlessCategoryLine, descriptionLine = Gen5Hack::boundlessDescriptionLine,
+            frontMember = Gen5Hack::boundlessFrontMember, nationalColumn = { national.getOrElse(it) { 0 } },
+            map = BOUNDLESS_MAP, wideMap = true,
+        )
+    }
+
+    /**
      * A Gen 5 cart's art and DEX ([files]). The party icons are a/0/0/7: member 0 the palette file (the same three
      * 16-colour palettes as Gen 4's), member 7 + 2 x n icon n (32 x 64, two frames, as Gen 4's; 650 the egg's), 8 + 2 x n
      * its female one (empty where there's none); which palette is [Gen5Files.iconPalettes] (the cart's ARM9 table, a byte
@@ -1046,9 +1198,9 @@ object NdsArt {
     private fun extractGen5(f: RandomAccessFile, header: ByteArray, dir: File, files: Gen5Files): Boolean {
         val narc = Narc(file(f, header, "/a/0/0/7") ?: return false)
         val palettes = palettes(narc.member(0))
-        for (species in 1..BLACK_EGG) {
+        for (species in files.iconIds.flatten()) {
             val pal = palettes.getOrNull(files.iconPalettes.getOrNull(species)?.toInt() ?: 0) ?: continue
-            val icon = icon(narc.member(files.iconBase + 2 * species), pal) ?: continue
+            val icon = icon(narc.member(files.iconBase + 2 * files.iconNumber(species)), pal) ?: continue
             write(dir, "${files.icons}/$species.png", icon.png())
         }
         file(f, header, "/a/0/2/5")?.let { Narc(it) }?.let { items ->
@@ -1075,13 +1227,16 @@ object NdsArt {
      * where the game puts it.
      */
     private fun townMapBlack(narc: Narc, dir: File, files: Gen5Files) {
-        val bgPal = palettes(narc.member(0)).flatMap { it.toList() }.toIntArray()
-        val img = RomArt.Image(256, 168)
-        img.argb.fill(bgPal.getOrElse(0) { 0xFF000000.toInt() })
-        for ((screen, tiles) in listOf(16 to 7, 17 to 5)) {
-            drawScreen8(img, narc.member(screen) ?: return, ncgrData(narc.member(tiles)) ?: return, bgPal)
+        if (files.wideMap) townMapWide(narc, dir, files) ?: return
+        else {
+            val bgPal = palettes(narc.member(0)).flatMap { it.toList() }.toIntArray()
+            val img = RomArt.Image(256, 168)
+            img.argb.fill(bgPal.getOrElse(0) { 0xFF000000.toInt() })
+            for ((screen, tiles) in listOf(16 to 7, 17 to 5)) {
+                drawScreen8(img, narc.member(screen) ?: return, ncgrData(narc.member(tiles)) ?: return, bgPal)
+            }
+            write(dir, "regionmap/${files.map}.png", img.png())
         }
-        write(dir, "regionmap/${files.map}.png", img.png())
         val tiles = ncgrData(narc.member(8)) ?: return
         val cells = ncerCells(narc.member(12) ?: return, useMapping = true)
         val pals = palettes(narc.member(2))
@@ -1098,6 +1253,44 @@ object NdsArt {
         }
         sprite(48, 8, 7)?.let { write(dir, "regionmap/${files.player}.png", it.png()) }
         for ((frame, id) in listOf(0 to 11, 1 to 12)) sprite(32, id)?.let { write(dir, "regionmap/${files.cursor(frame)}.png", it.png()) }
+    }
+
+    /**
+     * Boundless Black 2's Town Map, [Gen5Hack.BOUNDLESS_TOWN_MAP_WIDTH] x 168: its picture (member
+     * [Gen5Hack.BOUNDLESS_TOWN_MAP_PICTURE]: a 256-colour palette, then 512 x 256 pixels a byte each, the top 168 rows
+     * the map), then its routes and places drawn over it (member [Gen5Hack.BOUNDLESS_TOWN_MAP_SCREEN]: 64 x 21 screen
+     * entries from its first byte, over member [Gen5Hack.BOUNDLESS_TOWN_MAP_TILES]'s tiles read as 8bpp in member
+     * [Gen5Hack.BOUNDLESS_TOWN_MAP_PALETTE]'s palettes, colour 0 clear). Null when the members aren't there. PokeDaisy
+     * 1.7.1's townMapWide, as the desktop's.
+     */
+    private fun townMapWide(narc: Narc, dir: File, files: Gen5Files): Unit? {
+        val w = Gen5Hack.BOUNDLESS_TOWN_MAP_WIDTH
+        val picture = narc.member(Gen5Hack.BOUNDLESS_TOWN_MAP_PICTURE)?.takeIf { it.size >= 512 + w * 168 } ?: return null
+        val screen = narc.member(Gen5Hack.BOUNDLESS_TOWN_MAP_SCREEN)?.takeIf { it.size >= (w / 8) * 21 * 2 } ?: return null
+        val tiles = ncgrData(narc.member(Gen5Hack.BOUNDLESS_TOWN_MAP_TILES)) ?: return null
+        val pal = palettes(narc.member(Gen5Hack.BOUNDLESS_TOWN_MAP_PALETTE)).flatMap { it.toList() }.toIntArray()
+        val img = RomArt.Image(w, 168)
+        for (y in 0 until 168) for (x in 0 until w) {
+            val v = u16(picture, u8(picture, 512 + y * w + x) * 2)
+            img.argb[y * w + x] = (0xFF shl 24) or ((v and 31) * 255 / 31 shl 16) or
+                (((v shr 5) and 31) * 255 / 31 shl 8) or (((v shr 10) and 31) * 255 / 31)
+        }
+        val cols = w / 8
+        for (ty in 0 until 21) for (tx in 0 until cols) {
+            val e = u16(screen, (ty * cols + tx) * 2)
+            val tile = e and 0x3FF
+            val hf = e and 0x400 != 0
+            val vf = e and 0x800 != 0
+            val p = e shr 12
+            for (y in 0 until 8) for (x in 0 until 8) {
+                val i = tile * 64 + (if (vf) 7 - y else y) * 8 + (if (hf) 7 - x else x)
+                val v = if (i in tiles.indices) u8(tiles, i) else 0
+                if (v == 0) continue
+                pal.getOrNull(p * 256 + v)?.let { img.argb[(ty * 8 + y) * w + tx * 8 + x] = it }
+            }
+        }
+        write(dir, "regionmap/${files.map}.png", img.png())
+        return Unit
     }
 
     /** An 8bpp NSCR over [tiles] (64 bytes a tile), the entry's palette bits picking a 256-colour palette of [pal];
@@ -1151,7 +1344,8 @@ object NdsArt {
         val unova = personal.member(files.regional)?.takeIf { it.size >= 650 * 2 } ?: return
         val learnsets = Narc(file(f, header, "/a/0/1/8") ?: return)
         val evolutions = Narc(file(f, header, "/a/0/1/9") ?: return)
-        val evos = (0..649).map { species ->
+        val dexSpecies = files.dexSpecies.flatten()
+        val evos = (0..dexSpecies.max()).map { species ->
             val e = evolutions.member(species) ?: return@map emptyList<IntArray>()
             (0 until 7).mapNotNull { i ->
                 if (i * 6 + 6 > e.size) return@mapNotNull null
@@ -1161,16 +1355,17 @@ object NdsArt {
         }
         val tradePair = evos.indices.filter { s -> evos[s].any { it[0] == 7 } }.takeIf { it.size == 2 }
         val sb = StringBuilder()
-        for (species in 1..649) {
+        for (species in dexSpecies) {
             val p = personal.member(species) ?: continue
             if (p.size < 0x38) continue
             fun b(o: Int) = u8(p, o)
             fun ability(o: Int) = if (b(o) != 0) abilities.getOrElse(b(o)) { "" } else ""
-            val regional = u16(unova, species * 2).let { if (it == 999) 0 else it + 1 }
+            val regional = files.nationalColumn?.invoke(species)
+                ?: (if (species * 2 + 2 <= unova.size) u16(unova, species * 2) else 999).let { if (it == 999) 0 else it + 1 }
             val cells = listOf(
                 species.toString(),
-                category.getOrElse(species) { "" },
-                text.getOrElse(species) { "" }.replace("\n", "\\n"),
+                category.getOrElse(files.categoryLine(species)) { "" },
+                text.getOrElse(files.descriptionLine(species)) { "" }.replace("\n", "\\n"),
                 u16(p, 0x24).toString(),
                 u16(p, 0x26).toString(),
                 b(0).toString(), b(1).toString(), b(2).toString(), b(4).toString(), b(5).toString(), b(3).toString(),
@@ -1192,10 +1387,11 @@ object NdsArt {
         }
         write(dir, files.dex, sb.toString().toByteArray())
         val pics = Narc(file(f, header, "/a/0/0/4") ?: return)
-        for (species in 1..649) {
-            val pal = palettes(pics.member(species * 20 + 18)).firstOrNull() ?: continue
+        for (species in dexSpecies) {
+            val first = files.frontMember(species)
+            val pal = palettes(pics.member(first + 18)).firstOrNull() ?: continue
             val chars = (0..1).firstNotNullOfOrNull { k ->
-                pics.member(species * 20 + k)?.takeIf { it.isNotEmpty() }?.let(Gen5Lz::decompress)?.let(::ncgrData)
+                pics.member(first + k)?.takeIf { it.isNotEmpty() }?.let(Gen5Lz::decompress)?.let(::ncgrData)
                     ?.takeIf { it.size >= 96 * 96 / 2 }
             } ?: continue
             val img = RomArt.Image(96, 96)

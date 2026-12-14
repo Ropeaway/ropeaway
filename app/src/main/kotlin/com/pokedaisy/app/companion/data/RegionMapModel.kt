@@ -140,7 +140,7 @@ class RegionMapModel(
 fun activeRegionMap(): RegionMapModel? {
     if (activeGame == GameKind.BLACK) return blackTownMap
     if (activeGame == GameKind.WHITE) return whiteTownMap
-    if (activeGame == GameKind.BLACK2) return black2TownMap
+    if (activeGame == GameKind.BLACK2) return if (gen5Hack && Gen5Hack.data?.kind == Gen5Hack.Kind.BOUNDLESS) boundlessTownMap() else black2TownMap
     if (activeGame == GameKind.WHITE2) return white2TownMap
     if (activeGame == GameKind.PLATINUM) return if (diamondPearl) diamondTownMap else platinumTownMap
     if (activeGame.isHgss) return PokegearMap.model()
@@ -228,9 +228,35 @@ internal val black2TownMap: RegionMapModel by lazy { gen5TownMap(townMapPlacesBl
 /** White 2's: Black 2's picture, its own places - White Forest where Black City is. */
 internal val white2TownMap: RegionMapModel by lazy { gen5TownMap(townMapPlacesWhite2, sequel = true) }
 
-private fun gen5TownMap(places: List<Gen5TownMapPlace>, sequel: Boolean = false): RegionMapModel {
+/**
+ * Boundless Black 2's ([NdsArt.BOUNDLESS_MAP]): one map [Gen5Hack.BOUNDLESS_TOWN_MAP_WIDTH] wide, Unova (Black 2's places)
+ * and Johto east of it, its places read from the cart ([Gen5Hack.Data.townMapPlaces]); null until they're read. Its
+ * marks' bits are its own ([Gen5Hack.boundlessMarkFlags]: Black 2's 64 are full), Johto's arrival flags read from the
+ * hack's own banks. PokeDaisy 1.7.1's boundlessTownMap.
+ */
+fun boundlessTownMap(): RegionMapModel? {
+    val data = Gen5Hack.data?.takeIf { it.kind == Gen5Hack.Kind.BOUNDLESS && it.townMapPlaces.isNotEmpty() } ?: return null
+    boundlessMap?.let { (d, model) -> if (d === data) return model }
+    val names = NdsArt.names?.places.orEmpty()
+    val flags = Gen5Hack.boundlessMarkFlags(data.townMapPlaces)
+    val model = gen5TownMap(
+        data.townMapPlaces, sequel = true, width = Gen5Hack.BOUNDLESS_TOWN_MAP_WIDTH,
+        image = NdsArt.BOUNDLESS_MAP, placeNames = names.indices.associateWith { names[it] },
+        bitOf = { p -> flags.indexOf(if (p.kind == 4) p.shownBy else p.flag).takeIf { it in 0 until 64 } },
+    )
+    boundlessMap = data to model
+    return model
+}
+@Volatile private var boundlessMap: Pair<Gen5Hack.Data, RegionMapModel>? = null
+
+/** A Gen 5 Town Map of [places], [width] pixels wide (Black's and the sequels' 256); [image], [placeNames] and [bitOf] (a
+ * mark's bit in [Telemetry.townsVisited]) a cart's own where it has them. */
+private fun gen5TownMap(
+    places: List<Gen5TownMapPlace>, sequel: Boolean = false, width: Int = 256, image: String? = null,
+    placeNames: Map<Int, String>? = null, bitOf: ((Gen5TownMapPlace) -> Int?)? = null,
+): RegionMapModel {
     val tile = GEN5_TOWN_MAP_TILE
-    val w = 256 / tile
+    val w = width / tile
     val h = 168 / tile
     val none = 0xFFFF
     val cells = IntArray(w * h) { none }
@@ -251,13 +277,13 @@ private fun gen5TownMap(places: List<Gen5TownMapPlace>, sequel: Boolean = false)
     val town = if (sequel) NdsArt::black2Town else NdsArt::blackTown
     val shown = if (sequel) gen5ShownFlags(places) else emptyList()
     return RegionMapModel(
-        images = arrayOf(if (sequel) NdsArt.BLACK2_MAP else NdsArt.BLACK_MAP),
-        sections = (if (sequel) placeNamesBlack2 else placeNamesBlack)
+        images = arrayOf(image ?: if (sequel) NdsArt.BLACK2_MAP else NdsArt.BLACK_MAP),
+        sections = (placeNames ?: if (sequel) placeNamesBlack2 else placeNamesBlack)
             .mapValues { (id, name) -> MapSecInfo(NdsArt.names?.place(id) ?: name, 0, 0, 0, 0, 0) },
         layouts = listOf(RegionLayout(0, 0, w, h, none, listOf(grid), cellBytes = 2)),
         tile = tile,
         marks = places.mapNotNull { p ->
-            val bit = when {
+            val bit = if (bitOf != null) bitOf(p) ?: return@mapNotNull null else when {
                 p.kind == 4 && !sequel -> GEN5_LIBERTY_PASS_BIT
                 p.kind == 4 -> shown.indexOf(p.shownBy).takeIf { it >= 0 }?.let { GEN5_BW2_SHOWN_BIT + it } ?: return@mapNotNull null
                 p.flag >= 0 && p.kind in intArrayOf(0, 3, 5) -> p.flag - if (sequel) GEN5_BW2_FIRST_ARRIVAL else GEN5_FIRST_ARRIVAL

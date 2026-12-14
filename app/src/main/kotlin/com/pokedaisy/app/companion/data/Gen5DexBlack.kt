@@ -38,3 +38,19 @@ val POKEDEX_BLACK2 = POKEDEX_BLACK.copy(regionalCount = 301, gen4 = GEN5_DEX_BLA
 
 /** White 2's: Black 2's (the two carts' text, pictures and personal records are the same files). */
 val POKEDEX_WHITE2 = POKEDEX_BLACK2
+
+/** Boundless Black 2's ([Gen5Hack.Kind.BOUNDLESS]): its pages and pictures by its species ids to
+ * [Gen5Hack.BOUNDLESS_LAST_SPECIES] from its cart ([NdsArt.BOUNDLESS_DEX], [NdsArt.BOUNDLESS_FRONT]), listed as the
+ * National Dex's [Gen5Hack.BOUNDLESS_LAST_NATIONAL] ([Gen5Hack.boundlessSpeciesOf]); its machines' moves from its cart
+ * (Black's when they aren't found), its evolution methods its own past Gen 5's ([Gen4Dex.boundlessEvoReqs]). */
+val GEN5_DEX_BOUNDLESS = Gen4DexTables(
+    NdsArt.BOUNDLESS_DEX, NdsArt.BOUNDLESS_FRONT, tmMovesBlack, tmCount = 95, lastSpecies = Gen5Hack.BOUNDLESS_LAST_SPECIES,
+    gen5 = true, machineMoves = { Gen5Hack.data?.machines?.takeIf { it.size == tmMovesBlack.size } ?: tmMovesBlack },
+    speciesOf = Gen5Hack::boundlessSpeciesOf, nationalOf = Gen5Hack::boundlessNationalOf, boundless = true,
+)
+
+/** One list, the National Dex's, as HeartFelt Gold's ([POKEDEX_HEARTFELT]). */
+val POKEDEX_BOUNDLESS = POKEDEX_BLACK.copy(
+    speciesCount = Gen5Hack.BOUNDLESS_LAST_SPECIES + 1, nationalCount = Gen5Hack.BOUNDLESS_LAST_NATIONAL,
+    regionalCount = Gen5Hack.BOUNDLESS_LAST_NATIONAL, regionName = null, gen4 = GEN5_DEX_BOUNDLESS,
+)
