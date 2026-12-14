@@ -36,7 +36,8 @@ bool native3ds_title(unsigned long long id) {
 }
 bool native3ds_inside_title(unsigned long long id) {
   return id == 0x0004000000055D00ull     // X
-         || id == 0x000400000011C500ull; // Alpha Sapphire (Omega Ruby waits for a dump to check it on)
+         || id == 0x000400000011C500ull  // Alpha Sapphire (Omega Ruby waits for a dump to check it on)
+         || id == 0x00040000001B5100ull; // Ultra Moon (Ultra Sun waits for a dump to check it on)
 }
 bool native3ds_game(const char *rom, unsigned long long *id) {
   unsigned long long t = fulldex_title_id(rom);

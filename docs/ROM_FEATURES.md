@@ -924,7 +924,8 @@ states; the others open in Zakuro's own window. `native3ds_inside_title` decides
 | ---- | :---------: | :---------------: | :---------------------------: |
 | X | ✅ | ✅ | ✅ (checked against Azahar on the same save) |
 | Alpha Sapphire | ✅ | ✅ | ✅ (checked against Azahar on the same save) |
-| Y, Omega Ruby, Sun, Moon, Ultra Sun, Ultra Moon | ✅ | — (Zakuro's window: not checked yet, no dump to check on) | — |
+| Ultra Moon | ✅ | ✅ | ✅ (checked against Azahar on the same save) |
+| Y, Omega Ruby, Sun, Moon, Ultra Sun | ✅ | — (Zakuro's window: not checked yet, no dump to check on) | — |
 
 ## Android: 3DS games on `PLAYER: NATIVE 3DS`
 
