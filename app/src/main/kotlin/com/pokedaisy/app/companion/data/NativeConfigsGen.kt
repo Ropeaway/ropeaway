@@ -5682,6 +5682,22 @@ val NATIVE_RECHARGED_YELLOW_V1_9_7 = NATIVE_RECHARGED_YELLOW_V1_9_4.copy(
     trainerCard = TRAINER_CARD_RECHARGED_YELLOW_V1_9_7,
 )
 
+// Pokémon Anime Version v3.0.1 (HeavenAngle / TekCafe.vn; BPRE rev 0, 32 MB, sha1 1c8aafda…): Recharged Yellow v1.9.7
+// grown in place. Its GF ROM header names v1.9.7's tables at v1.9.7's addresses, and every RAM address above counts
+// as many literal-pool words as in v1.9.7. Read from the game's own test saves (Episode 83, Episode 103, Johto start)
+// booted headless: the party (PIKACHU first of five), money, the bag's six pockets, the place (VALENCIA ISLAND on
+// Hoenn's section 0x19) all at v1.9.7's addresses. Its new battle menu (four big buttons) runs its own action handler,
+// 0x08E78011, read live in gBattlerControllerFuncs[0] at "What will PIKACHU do?" (a scripted wild RATTATA); the
+// move menu (0x080464B9), party (0x08048195) and bag (0x0804826D) handlers stayed. A written action cursor 2 + A
+// opened the party menu; a written move cursor 1 + A used QUICK ATTACK (PP 30 -> 29). Names: its own
+// (gen_recharged_yellow_tables.py: species title-cased, reused item slots, sMapNames from section 0). No GUIDE: its
+// areas, trainers and items are its own, so pd_game.c's KNOWN_ROMS row says PD_GUIDE_NONE. guideTables stays v1.9.7's
+// all the same: the flags (+0xEFB, 0x12C bytes) come from it, and the badges (flag 0x880, all eight set in the
+// Johto-start save) read through them.
+val NATIVE_ANIME_VERSION = NATIVE_RECHARGED_YELLOW_V1_9_7.copy(
+    handleInputChooseAction = 0x08E78011L,
+)
+
 // ---- gamedata/gen3/hacks/recordkeepers.toml ----
 
 // Pokémon RecordKeepers v1.2.1 (Eventide Devs; 32 MB, BPEE, sha1 8df1c972…; the Hackdex patch over Emerald): a roguelike on
@@ -7072,6 +7088,7 @@ val PACK_CONFIGS: Map<String, () -> NativeConfig> = mapOf(
     "amethyst_v1_4_1" to { NATIVE_AMETHYST_V1_4_1 },
     "amethyst_v1_4_3" to { NATIVE_AMETHYST_V1_4_3 },
     "amethyst_v1_4_3b" to { NATIVE_AMETHYST_V1_4_3B },
+    "anime_version" to { NATIVE_ANIME_VERSION },
     "ash_gray" to { NATIVE_ASH_GRAY },
     "celia" to { NATIVE_CELIA },
     "ceruleum" to { NATIVE_CERULEUM },

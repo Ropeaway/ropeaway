@@ -179,10 +179,10 @@ static const struct game_info GAME_INFO[] = {
         .difficulty = "Vanilla",
         .creatures = "Realmon",
         .starters = "One Electric partner",
-        .synopsis = "FireRed's story gives way to the animated series, told one numbered episode at a time with title cards and speaker portraits. This release covers the first five seasons across three regions on a modern engine with current quality of life, and the next region is still being made.",
+        .synopsis = "The animated series is retold episode by episode across its first five seasons, from the first day in Pallet to the Johto league. Title cards and speaker portraits frame each episode, and modern comforts such as faster battles and a team-wide share of experience come built in. The next region is still being made.",
         .checked = "2026-12-14",
         .names = {"animeversion"},
-        .tags = {"Anime story", "New story", "QoL", "Long"},
+        .tags = {"Anime story", "New story", "QoL", "Multi-region", "Long"},
     },
     {
         .id = "liquid_crystal",

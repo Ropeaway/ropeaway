@@ -257,10 +257,10 @@ def boss_data(folder, filename, game):
     if game in start:
         body = source.split(start[game],1)[1]
     elif game == 'DP':
-        body = source.split('private fun dpBosses',1)[1].split('return listOf(',1)[1]
+        body = re.split(r'(?:private |internal )?fun dpBosses', source, maxsplit=1)[1].split('return listOf(',1)[1]
     else:
         function = 'b2w2Bosses' if game.endswith('2') else 'bwBosses'
-        body = source.split(f'private fun {function}',1)[1].split('return listOf(',1)[1]
+        body = re.split(rf'(?:private |internal )?fun {function}\b', source, maxsplit=1)[1].split('return listOf(',1)[1]
     body = re.sub(r'(?m)^\s*//[^\n]*', '', body)
     leader8 = 'IRIS' if game=='WHITE' else 'DRAYDEN'
     records = []

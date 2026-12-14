@@ -116,6 +116,7 @@ By tab:
 | Sword and Shield Ultimate Plus | 1.2.1.2 and its 3 patches (4 builds) | works | works | partly | works | works | works | None |
 | GS Chronicles | 2.7.6; SHA-1 25f8840e | works | works | partly | works | works | works | None |
 | Recharged Yellow | 1.8.0, 1.9.0, 1.9.4, 1.9.7 | works | works | partly | works | works | works | None |
+| Anime Version | 3.0.1; SHA-1 1c8aafda | works | works | partly | none | works | none | No region map or guide yet: its Orange Islands and Johto are its own |
 | Emerald Legacy | 1.1.4; SHA-1 cbd71af6 | works | works | partly | works | works | works | None |
 | Lazarus | 2.0; SHA-1 7dcdc7e2 | works | works | partly | works | works | works | None |
 | Emerald Seaglass | 3.0; SHA-1 b9f4d332 | works | works | partly | works | works | works | None |
