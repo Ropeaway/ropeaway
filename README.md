@@ -563,6 +563,8 @@ Every change, one line each (a pull request that changes what the fork adds upda
 - **`WIDE VIEW` keeps the player centered in newer PC fan games**: a game that works out its camera's center once, at
   start (Essentials v20 and later, like Fire Ash and Eon Guardians), gets the center of the wider picture, where the
   player sat left of center and a black strip showed on the right.
+- **`WIDE VIEW` draws the whole map in Essentials v21 fan games**: the map's tiles and viewports are made again at the
+  wider size, where the map stopped at the game's own width and the rest of the picture stayed black (Eon Guardians).
 - **`FULL SCREEN` for PC fan games** on the desktop host: with `COMPANION VIEW` on `FULL SCREEN`, a fan game with the
   companion fills the whole screen on the map (`WIDE VIEW` in the screen's shape, so more map, not a stretched
   picture) and goes back between the wings for its menus and battles, which it draws at its own 4:3 shape.
