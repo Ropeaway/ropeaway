@@ -65,6 +65,8 @@ class TelemetrySampler {
     private var unsupportedHackLabel: String? = null
     /** The hack the Windows / Linux companion reads that this ROM is ([DESKTOP_HACK_ROMS]), else null. */
     private var desktopRom: DesktopHackRom? = null
+    /** [desktopRom]'s names read from the cart (its [DesktopHackRom.romText]), once per detect. */
+    private var desktopRomText: HackText? = null
     /** The DATA PACK entry's title when a pack named this ROM ([DataPacks]), else null. */
     var packTitle: String? = null
         private set
@@ -148,6 +150,13 @@ class TelemetrySampler {
         // No GUIDE on the desktop: none here either (guideOff), and no other game's tables standing in.
         nativeCfg = withCheckedTables(reader, rom.config().let { if (rom.guide) it else it.copy(guideTables = null) })
         desktopRom = rom
+        // Names the desktop reads from the cart (pd_rom_text.c): read them once here, over the base game's sections.
+        desktopRomText = rom.romText?.let { d ->
+            val size = runCatching { MgbaCore.pkRomSize() }.getOrDefault(0L)
+            val base = if (rom.kind == GameKind.FIRERED) mapSecData else mapSecDataEmerald
+            if (size <= 0L) null
+            else runCatching { RomText.read({ a, n -> runCatching { reader.readCoreMemory(a, n) }.getOrNull() }, size, d, base) }.getOrNull()
+        }
         ramVerified = false
         unsupportedHackLabel = null
         android.util.Log.i("pokedaisy", "desktop hack: ${rom.title} (${rom.key}) for sha1=$hash")
@@ -375,7 +384,7 @@ class TelemetrySampler {
             renegadePlatinum = dsRenegade
             // A desktop hack run as its base game: its own names, or none over the base's (still a hack, not retail: no
             // retail-only code paths).
-            val desktopText = desktop?.let { d -> d.text?.invoke() ?: NO_HACK_TEXT }
+            val desktopText = desktop?.let { d -> desktopRomText ?: d.text?.invoke() ?: NO_HACK_TEXT }
             fireRedHack = fireRedHackFor(base) ?: desktopText?.takeIf { kind == GameKind.FIRERED }
             // Modern Emerald's tables follow the save's settings (a few bytes a sample).
             emeraldHack = if (base === NATIVE_MODERN_EMERALD) {
@@ -443,6 +452,7 @@ class TelemetrySampler {
         romSha1 = null
         retailEngine = null
         desktopRom = null
+        desktopRomText = null
         fireRedEngine =code.startsWith("BPR") || code.startsWith("BPG")
 
         // LeafGreen / Ruby / Sapphire / the other Emeralds: retail only, read

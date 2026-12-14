@@ -15,6 +15,9 @@ class DesktopHackRom(
     val guide: Boolean,
     val config: () -> NativeConfig,
     val text: (() -> HackText)?,
+    /** Where the cart keeps its names, for a build the desktop reads them from (pd_game.c's ROM_TEXT); [text] is
+     * null then. */
+    val romText: RomTextDesc? = null,
 )
 
 /** The desktop's hack the running ROM is, when the Poller took it from [DESKTOP_HACK_ROMS]; null otherwise. Set with

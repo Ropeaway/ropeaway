@@ -122,7 +122,7 @@ Support is for the exact version listed (a ROM hack's build is told apart by its
 | Diamond and Pearl (DS) | ◐ party, bag, trainer, place | ▶ |
 | Main series, 3DS (X to Ultra Moon) | ◐ party and bag (Linux untested) | ❌ |
 | Mystery Dungeon | ✅ Red Rescue Team, Explorers; ▶ the two 3DS games | ✅ Red Rescue Team; ▶ Explorers |
-| GBA ROM hacks (80 builds) | 31 ✅, 49 ◐ | 71 ✅ / ◐; ▶ 9 whose names come from the cart |
+| GBA ROM hacks (80 builds) | 31 ✅, 49 ◐ | 80 ✅ / ◐ |
 | DS ROM hacks (8) | 5 ✅, 3 ◐ | ◐ Renegade Platinum, Origin HeartGold; ▶ the rest |
 | RPG Maker fan games | ◐ 17 tested games; ▶ Phoenix Rising | Beta: they play, not checked game by game |
 | Switch | ❌ | ❌ |
@@ -210,8 +210,7 @@ come later. The Linux zip has 3DS games too, untested. Android doesn't play them
 #### Game Boy Advance hacks
 
 The Android column of the rows Ropeaway added follows the Windows tag: the app reads them with the same game data,
-not checked on Android yet. The 9 rows still marked ▶ read their names from your cart on Windows, which the Android app
-can't do yet.
+not checked on Android yet. The rows whose names come from your cart are read from it on Android too.
 
 <details>
 <summary>All 80 GBA ROM hack builds</summary>
@@ -261,21 +260,21 @@ can't do yet.
 | Emerald Rogue | 2.2.1-EX | ◐ PARTLY: no GUIDE (none on Android either) | ◐ | Run on copy |
 | SoulGold | 1.1.4, 1.2 (3), 1.2.1 (2) | ◐ PARTLY: GUIDE has NEXT BOSS and wild creatures only | ✅ | Run on copy (1.2.1) |
 | R.O.W.E. | 2.1.9.1 Experimental | ◐ PARTLY: GUIDE has wild creatures only | ◐ | Run on copy |
-| Generation 3 Evolved | 1.0.17, 1.0.22, 1.0.26, 1.1.3 | ◐ PARTLY: party, bag, battle; 1.1.3 also DEX, GUIDE (no NEXT BOSS) and one-press picks | ◐ (1.1.3: ▶) | Not yet |
+| Generation 3 Evolved | 1.0.17, 1.0.22, 1.0.26, 1.1.3 | ◐ PARTLY: party, bag, battle; 1.1.3 also DEX, GUIDE (no NEXT BOSS) and one-press picks | ◐ | Not yet |
 | Heart and Soul Legends | M9.16 | ◐ PARTLY: party, bag, map, no DEX or GUIDE | ◐ | Not yet |
 | Ceruleum | 1.1.1 (2 builds) | ◐ PARTLY: party, bag, battle, DEX and GUIDE (HERE, WHERE IS, NEXT BOSS) on the more common build | ◐ | Not yet |
 | RecordKeepers | 1.2.1 | ◐ PARTLY: party, bag, no DEX or GUIDE | ◐ | Not yet |
 | Oops All Eevees! | 1.3.2 | ◐ PARTLY: party, bag, battle, no DEX or GUIDE | ◐ | Not yet |
 | Aesthetic Red | 1.1 Final | ◐ PARTLY: party, bag, battle, place names, DEX, GUIDE | ◐ | Not yet |
 | Amethyst | 1.4.3 (its current download) | ✅ FULL | ✅ | Not yet |
-| Heart and Soul | German patch | ◐ PARTLY: party, bag, battle, names from the cart, no DEX or GUIDE | ▶ play only | Not yet |
+| Heart and Soul | German patch | ◐ PARTLY: party, bag, battle, names from the cart, no DEX or GUIDE | ◐ | Not yet |
 | Quetzal | Alpha 9 v1 (DE v0.17) | ◐ PARTLY: GUIDE has NEXT BOSS and wild creatures only (English names) | ◐ | Not yet |
 | SoulGold | 1.2 German Alpha 1 | ◐ PARTLY: GUIDE has NEXT BOSS and wild creatures only (English names) | ◐ | Not yet |
 | Team Rocket Dragonsden | 2026 3.1 (Spanish) | ◐ PARTLY: GUIDE has wild creatures only | ◐ | Not yet |
-| Petalburg Dynasty | 1.11.1 | ◐ PARTLY: party, bag, battle, names from the cart, no DEX or GUIDE | ▶ play only | Not yet |
-| Crestfall | 2.0.0, 2.1.0 | ◐ PARTLY: party, bag, battle, names from the cart; 2.1.0 also DEX and GUIDE (no PC boxes yet) | ▶ play only | Not yet |
-| Super Emerald | expansion 1.18 build | ◐ PARTLY: party, bag, battle, dex, guide (HERE, WHERE IS, NEXT BOSS), names from the cart | ▶ play only | Not yet |
-| Spirits of the Storm | expansion 1.13.1 build | ◐ PARTLY: party, bag, battle, dex, guide (HERE, WHERE IS), names from the cart, no NEXT BOSS | ▶ play only | Not yet |
+| Petalburg Dynasty | 1.11.1 | ◐ PARTLY: party, bag, battle, names from the cart, no DEX or GUIDE | ◐ | Not yet |
+| Crestfall | 2.0.0, 2.1.0 | ◐ PARTLY: party, bag, battle, names from the cart; 2.1.0 also DEX and GUIDE (no PC boxes yet) | ◐ | Not yet |
+| Super Emerald | expansion 1.18 build | ◐ PARTLY: party, bag, battle, dex, guide (HERE, WHERE IS, NEXT BOSS), names from the cart | ◐ | Not yet |
+| Spirits of the Storm | expansion 1.13.1 build | ◐ PARTLY: party, bag, battle, dex, guide (HERE, WHERE IS), names from the cart, no NEXT BOSS | ◐ | Not yet |
 | Liquid Crystal | the build in circulation | ✅ FULL: party, bag, battle, map, DEX, GUIDE, place names | ✅ | Not yet |
 | Saiph | the build in circulation | ✅ FULL: party, bag, DEX, GUIDE (gyms only), battle, names, place names | ✅ | Not yet |
 | Saiph 2 | the build in circulation | ◐ PARTLY: party, bag, DEX, GUIDE (HERE, WHERE IS; no NEXT BOSS), battle, names, place names | ◐ | Not yet |
@@ -284,15 +283,15 @@ can't do yet.
 | Team Rocket: Jessie & James | the build in circulation | ✅ FULL: party, bag, DEX, GUIDE, battle, names, place names | ✅ | Not yet |
 | RiverTeal | the build in circulation | ◐ PARTLY: party, bag, battle, dex, guide (HERE, WHERE IS), card, place names, no NEXT BOSS (its badges aren't won in battle) | ◐ | Not yet |
 | Emerald Extended Cut | the build in circulation | ✅ FULL: party, bag, DEX, GUIDE, battle, names, place names | ✅ | Not yet |
-| Tourmaline | the build in circulation | ✅ FULL: party, bag, DEX, GUIDE, battle with one-press picks, names, place names, PC boxes | ▶ play only | Not yet |
-| Mu Magma | the build in circulation | ✅ FULL: party, bag, DEX, GUIDE, battle with one-press picks, names, place names, PC boxes | ▶ play only | Not yet |
+| Tourmaline | the build in circulation | ✅ FULL: party, bag, DEX, GUIDE, battle with one-press picks, names, place names, PC boxes | ✅ | Not yet |
+| Mu Magma | the build in circulation | ✅ FULL: party, bag, DEX, GUIDE, battle with one-press picks, names, place names, PC boxes | ✅ | Not yet |
 | Ruby Destiny | the build in circulation | ◐ PARTLY: party, bag, battle, dex, Ruby's names, GUIDE (HERE, WHERE IS; no NEXT BOSS) | ◐ | Not yet |
 | Light Platinum | the build in circulation | ◐ PARTLY: party, bag, battle, its own names, GUIDE (HERE, WHERE IS, NEXT BOSS), no DEX | ◐ | Not yet |
 | Dreams | 1.5.3 | ✅ FULL: party, bag, DEX, GUIDE, battle, names, place names | ✅ | Not yet |
 | Crown | Beta 1 v9 | ✅ FULL: party, bag, DEX, GUIDE, battle, place names | ✅ | Not yet |
-| Investigations: Turnabout at Sea | the build in circulation | ◐ PARTLY: party, bag (with its EVIDENCE), battle, names, place names, DEX, GUIDE (HERE, WHERE IS, NEXT BOSS) | ▶ play only | Not yet |
+| Investigations: Turnabout at Sea | the build in circulation | ◐ PARTLY: party, bag (with its EVIDENCE), battle, names, place names, DEX, GUIDE (HERE, WHERE IS, NEXT BOSS) | ◐ | Not yet |
 | Emerald Wally Version | the build in circulation | ◐ PARTLY: Emerald's tabs, no GUIDE (its trainers are its own) | ◐ | Not yet |
-| Mercury | DE Beta 28 | ◐ PARTLY: party, bag, battle, names from the cart, no DEX or GUIDE | ▶ play only | Not yet |
+| Mercury | DE Beta 28 | ◐ PARTLY: party, bag, battle, names from the cart, no DEX or GUIDE | ◐ | Not yet |
 | Clover | 1.3.3 | ◐ PARTLY: party, bag, battle, DEX, place names, no GUIDE | ◐ | Not yet |
 | Elysium | 2.5.0 Part A, Part B | ◐ PARTLY: party, bag, battle, place names; DEX and GUIDE (HERE, WHERE IS, NEXT BOSS) on Part A only | ◐ | Not yet |
 | Crystal Advance Redux | 22-11-25, 6-12-26 | ✅ FULL on 6-12-26: party, bag, DEX, GUIDE, battle, place names (22-11-25: no DEX or GUIDE) | ✅ | Not yet |
@@ -366,8 +365,7 @@ game exists yet, so treat the wings' tags as expected, not proven.
   in the game list). Their DEX, MAP, GUIDE and BATTLE tabs aren't there yet.
 - **Japanese and Korean DS carts** play, but names you gave (yours and your creatures') show blank in the companion.
 - **GUIDE** is thin (wild creatures and the next boss only) on many GBA hacks; their rows say so.
-- **The Android app** doesn't have 9 of the GBA hacks Ropeaway added on the desktop (the ones whose names come from
-  the cart), the DS hacks or the language carts yet; they play there without the companion.
+- **The Android app** doesn't have the DS hacks or the language carts yet; they play there without the companion.
 
 ## What Android needs
 
@@ -475,7 +473,7 @@ Azahar submodule. The Android app builds with Gradle (`make test-quick` for the 
 | Fan games on Android | The library's TOOLS > `FAN GAMES` (beta) plays RPG Maker fan games (Pokemon Essentials) on the phone with mkxp-z: its own fan-game library, touch buttons and controllers, the game in its own process. The player's libraries are built by our own workflow from mkxp-z-android-reworked (no JoiPlay). A second player, [Susanoo](https://github.com/urioTV/susanoo), can be picked per game (long press): it shows the party, bag, dex and money of an Essentials game in a side panel and answers the battle menu from it |
 | Game info | Every supported game, hacks and PC fan games included, has a built-in entry (`gamedata/info/games.toml`, our own words): region, creator, version, starters, a few sentences, how hard, which creatures and tags. Home's card shows it on both apps, and the build fails when a supported game has none. A data pack can add or fix entries without a release (`info` entries, 0.4.12 on). |
 | Data packs | `DATA PACKS` (both apps, on at first): a signed file of game data downloaded from the repository's `datapacks` branch, so a hack that only needs data works without a new release. Built-in data always wins; a new pack is used from the next start ([datapacks/README.md](datapacks/README.md)) |
-| GBA hacks on Android | The Android app reads the GBA hacks Ropeaway added on the desktop (Saiph, Sors, Dreams, Crown, Liquid Crystal, Elysium, Rhythm, Ceruleum and more, 43 builds) with the same game data: the desktop's list of them (`3ds/core/pd_game.c`) is turned into the app's (`DesktopHacksGen.kt`) by `make gamedata`, so the two can't drift apart. MWisBest's Emerald fix reads as Emerald |
+| GBA hacks on Android | The Android app reads the GBA hacks Ropeaway added on the desktop (Saiph, Sors, Dreams, Crown, Liquid Crystal, Elysium, Rhythm, Ceruleum, Tourmaline, Crestfall and more, 54 builds) with the same game data, reading the names of the ones that keep them in the cart from your cart as Windows does (`RomText.kt`, a port of `pd_rom_text.c`): the desktop's list of them (`3ds/core/pd_game.c`) is turned into the app's (`DesktopHacksGen.kt`) by `make gamedata`, so the two can't drift apart. MWisBest's Emerald fix reads as Emerald |
 | Platforms | A Windows build of the desktop host (one zip for GBA, Game Boy and DS), Linux zips (DS too), self-updates and `ropeaway-vX.Y.Z` pre-releases |
 | Nintendo DS | melonDS, `DS LAYOUT` (one screen, picture in picture, stacked, side by side, large + small, wings, touch pieces), `TOUCH WINDOW` (the touch screen in a window of its own, for a second monitor), touch by mouse, finger or controller, rewind, time of day and Berry Pots |
 | Companion on one screen | `COMPANION VIEW`: `BATTLE WINGS`, `WINDOW`, `SIDE PANEL`, `WINGS`, `GLASS DRAWER`, `STEP BACK`, `FULL SCREEN` (battle cards in the look over a full-screen game), with redesigned wing cards |

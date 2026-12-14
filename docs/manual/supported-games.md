@@ -95,8 +95,8 @@ The companion reads their party, bag, map, Pokédex and guide, with pictures, Po
 
 **Windows and Linux first**: the desktop companion also reads these hacks. It shows their party, bag and place
 names, and the battle where the hack has one the companion knows; the Pokédex and the guide only where the row says so.
-The Android app recognises them too, and reads them with the same data, except the ones marked "names read from the
-game", which stay Windows and Linux only for now. On Android a few of these builds may show fewer tabs than their row
+The Android app recognises them too, and reads them with the same data; the ones marked "names read from the game"
+read them from your game there as well. On Android a few of these builds may show fewer tabs than their row
 until each one has been tried on a real cart.
 
 | Hack | Version |

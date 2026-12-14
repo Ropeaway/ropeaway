@@ -144,11 +144,8 @@ By tab:
 ## Only on the desktop for now
 
 These games had a companion on Windows and Linux before the Android app in this
-fork had one, so they aren't counted above. The Android app now recognises the
-GBA hacks below too, except the ones whose names are read from the game
-(Heart and Soul German, Petalburg Dynasty 1.11.1, Crestfall, Super Emerald,
-Spirits of the Storm, Tourmaline, Mu Magma, Investigations, Mercury and
-Generation 3 Evolved 1.1.3). A build that follows another gets
+fork had one, so they aren't counted above. The Android app now recognises every
+GBA hack below too, reading the names from your game where the row says so. A build that follows another gets
 what that one gets. The other hacks have no `GUIDE` yet, and a `DEX` only where
 their row says so; the Game Boy carts say which tabs they get.
 
