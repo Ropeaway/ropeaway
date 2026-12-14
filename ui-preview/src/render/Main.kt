@@ -1340,6 +1340,11 @@ fun main(args: Array<String>) {
             com.pokedaisy.app.companion.data.originHeartGold = true
             com.pokedaisy.app.companion.data.OriginHeartGold.data = com.pokedaisy.app.companion.data.NdsArt.readOrigin(File(path))
         }
+        // HeartFelt Gold's too: its types, moves and machines (the DEX's TMs) come from its cart.
+        if (com.pokedaisy.app.companion.data.HeartfeltGold.matches(File(path))) {
+            com.pokedaisy.app.companion.data.heartfeltGold = true
+            com.pokedaisy.app.companion.data.HeartfeltGold.data = com.pokedaisy.app.companion.data.NdsArt.readHeartfelt(File(path))
+        }
     }
     // A FireRed-engine hack's own region map (Unbound, Odyssey, ...) from -Prom.
     System.getProperty("rom").orEmpty().takeIf { it.isNotBlank() }?.let { path ->
@@ -1408,6 +1413,21 @@ fun main(args: Array<String>) {
         Shot("$g-real-dex-entry", bw, bh, bd, companion("DEX", snap = ::ndsSnapshot)) {
             onAllNodesWithText(ndsFirstMon(game), substring = true, ignoreCase = true).onFirst().performClick()
         },
+        // HeartFelt Gold: the caught list (national numbers past 493 over its own species ids) and a page past 493.
+        *(if (com.pokedaisy.app.companion.data.heartfeltGold) arrayOf(
+            Shot("$g-real-dex-caught", bw, bh, bd, companion("DEX", snap = ::ndsSnapshot)) {
+                onAllNodesWithText("CAUGHT", ignoreCase = true).onFirst().performClick()
+            },
+            Shot("$g-real-dex-past-493", bw, bh, bd, companion("DEX", snap = ::ndsSnapshot)) {
+                onAllNodesWithText("CAUGHT", ignoreCase = true).onFirst().performClick()
+                onAllNodesWithText("No.700", substring = true).onFirst().performClick()
+            },
+            Shot("$g-real-dex-past-493-moves", bw, bh, bd, companion("DEX", snap = ::ndsSnapshot)) {
+                onAllNodesWithText("CAUGHT", ignoreCase = true).onFirst().performClick()
+                onAllNodesWithText("No.700", substring = true).onFirst().performClick()
+                onAllNodesWithText("MOVES", ignoreCase = true).onFirst().performClick()
+            },
+        ) else emptyArray()),
         Shot("$g-real-dex-johto", bw, bh, bd, companion("DEX", snap = ::ndsSnapshot)) {
             onAllNodesWithText("NATIONAL DEX", ignoreCase = true).onFirst().performClick()
         },

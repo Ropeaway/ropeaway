@@ -311,7 +311,7 @@ not checked on Android yet. The rows whose names come from your cart are read fr
 | Moon Black 2 | the build in circulation | ✅ FULL: names, types, moves, evolutions and GUIDE from the cart | ✅ names, types, moves and GUIDE from the cart | Not yet |
 | Boundless Black 2 | 1.0, 1.0.8 | ◐ PARTLY: party and bag with its own names, types and places; no DEX, MAP or GUIDE | ◐ party and bag with its own names, types, moves and places; no DEX, MAP or GUIDE | Not yet |
 | Origin HeartGold | 4.0.3 English 1.0.0 | ✅ FULL: GUIDE from the cart | ◐ GUIDE from the cart | Run on copy |
-| HeartFelt Gold | hg-engine release | ◐ PARTLY: GUIDE has HERE, NEXT BOSS and EVOLUTIONS | ◐ party, bag, names, types, moves from the save and cart; GUIDE has HERE, NEXT BOSS and EVOLUTIONS; no DEX | Run on copy |
+| HeartFelt Gold | hg-engine release | ◐ PARTLY: GUIDE has HERE, NEXT BOSS and EVOLUTIONS | ◐ party, bag, names, types, moves and DEX from the save and cart; GUIDE has HERE, NEXT BOSS and EVOLUTIONS | Run on copy |
 | Renegade Platinum | 1.2.0, 1.3.0 (+ Classic) | ✅ FULL: GUIDE from the cart | ◐ GUIDE from the cart | Run on copy |
 
 #### 3DS hacks (Windows and Linux)
@@ -493,6 +493,9 @@ Every change, one line each (a pull request that changes what the fork adds upda
 <details>
 <summary>The full list</summary>
 
+- **DEX for HeartFelt Gold on Android**, read from the cart as on the desktop: the National Dex's 1025 under their
+  national numbers, seen and caught from the save, and each page (category, description, height, weight, stats,
+  types, abilities, evolutions, level-up moves, TMs and HMs) with its front picture. It used to have no `DEX`.
 - **Team Rocket Dragonsden 1.5 gets a DEX** (both apps): its HOENN list and the National one to No. 955, seen and caught
   from the save, with each page's entry, stats, abilities, evolutions, level-up moves and where it lives, all read from
   the cart.

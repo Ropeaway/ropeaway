@@ -653,8 +653,10 @@ change to any of the places listed under "Where it's decided" updates its rows h
     the cart (`ds_read_heartfelt`). No other in-game feature is mapped. Android (`HeartfeltGold.kt`, the same check)
     reads its save on `GEN4_HEARTFELT_GOLD` (the bag's pockets grown, the place 0x1F0 bytes later, 1534 species) and
     its tables from the cart (`NdsArt.readHeartfelt`), and its GUIDE as the desktop does (`CartGuide.kt`: the map
-    headers' sets, its hg-engine trainers at retail's boss ids, its evolutions; no items, as on the desktop); no DEX
-    there (its Pokédex grew).
+    headers' sets, its hg-engine trainers at retail's boss ids, its evolutions; no items, as on the desktop). Its DEX
+    there is the desktop's too (`NdsArt.dexHeartfelt`, `POKEDEX_HEARTFELT`): the save's Pokédex at 0x14A8, a bit per
+    species id to 1534 (seen at +0x400), listed as the National Dex's 1025 (Gen 5 on at national + 50), its pages,
+    level-up moves, hg-engine's machines and fronts from the cart.
 46. Moon Black 2 (IREO rev 0 on a repacked file system: a 0x73540-byte ARM9, the ARM7 at 0x7A200; `companion.cpp`'s
     ds_moon_black2_cart): only the desktop host tells it apart. It swaps 41 species, a few moves and items for its own,
     so its names, types, moves, evolutions and GUIDE are read from the cart the way the Redux builds' are
