@@ -3,9 +3,12 @@
 #include "../../linux/gb_field.c"
 #include <stdio.h>
 #include <stdlib.h>
+#include "../../3ds/core/pd_sha1.h"
 
 const uint16_t pd_gb_landmarks_crystal[][2] = {{0, 0}};
 const int pd_gb_landmarks_crystal_count = 0;
+const uint16_t pd_gb_landmarks_gold_silver[][2] = {{0, 0}};
+const int pd_gb_landmarks_gold_silver_count = 0;
 bool pk_gb_write(struct mCore *core, uint32_t addr, const uint8_t *src, int len) { (void)core, (void)addr, (void)src, (void)len; return false; }
 bool pk_gb_call_at(struct mCore *core, uint16_t at, uint16_t fn, uint8_t a, uint8_t b, uint16_t hl, int maxHalts) {
   (void)core, (void)at, (void)fn, (void)a, (void)b, (void)hl, (void)maxHalts;
@@ -32,7 +35,12 @@ int main(int argc, char **argv) {
       continue;
     }
     fclose(f);
-    const char *got = gb_field_name(gb_field_find(rom, (size_t)n));
+    char sha1[41];
+    struct pd_sha1 hash;
+    pd_sha1_init(&hash);
+    pd_sha1_update(&hash, rom, (size_t)n);
+    pd_sha1_hex(&hash, sha1);
+    const char *got = gb_field_name(gb_field_find(rom, (size_t)n, sha1));
     bool ok = !strcmp(got, argv[i + 1]);
     printf("%s %s: %s (want %s)\n", ok ? "PASS" : "FAIL", argv[i], got, argv[i + 1]);
     fails += !ok;
