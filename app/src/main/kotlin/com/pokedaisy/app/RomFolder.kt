@@ -36,6 +36,9 @@ object RomFolder {
     /** A 3DS cart: 8 GB at most (X is 2 GB). */
     private const val MAX_3DS_ROM_BYTES = 8L shl 30
     private fun isN3ds(f: File) = f.extension.lowercase() in N3DS_EXTENSIONS
+    /** 3DS carts join the library when NATIVE 3DS or Azahar ([FeatureFlags.n3ds]) is in this APK; never from inside an
+     * archive (gigabytes to unpack). */
+    private val list3ds get() = native3ds || FeatureFlags.n3ds()
 
     /** [partial]: read through a PARTIAL best-effort match ([CompanionSupport.Verdict.PARTIAL]) - listed, tagged. */
     /** [tryable]: unsupported but a Gen 3 Pokémon base game - listed, tagged NOT SUPPORTED, so TRY BEST EFFORT is reachable. */
@@ -51,9 +54,14 @@ object RomFolder {
     }
 
     private fun entryOf(size: Long, modified: Long, f: File): Entry =
-        // A 3DS cart is never read as a GBA / DS one (2 GB to hash): listed, Play only, when NATIVE 3DS plays it.
-        if (isN3ds(f)) Entry(size, modified, false, playOnly = com.pokedaisy.app.native3ds.Native3ds.plays(f))
-        else when (runCatching { CompanionSupport.verdict(f) }.getOrDefault(CompanionSupport.Verdict.UNSUPPORTED)) {
+        // A 3DS cart: its header alone (never hashed, it's gigabytes), listed PLAY ONLY when NATIVE 3DS or Azahar plays it
+        // here; an encrypted one too when Azahar is in, so a tap can say why it won't start.
+        if (isN3ds(f)) {
+            Entry(size, modified, false, playOnly = runCatching {
+                com.pokedaisy.app.native3ds.Native3ds.plays(f) || (com.pokedaisy.app.FeatureFlags.n3ds() &&
+                    com.pokedaisy.app.n3ds.N3dsCart.header(f)?.let { com.pokedaisy.app.n3ds.N3dsCart.supportedTitle(it.titleId) } == true)
+            }.getOrDefault(false))
+        } else when (runCatching { CompanionSupport.verdict(f) }.getOrDefault(CompanionSupport.Verdict.UNSUPPORTED)) {
             CompanionSupport.Verdict.SUPPORTED -> Entry(size, modified, true)
             CompanionSupport.Verdict.MATCHED -> Entry(size, modified, true, matched = true)
             CompanionSupport.Verdict.PARTIAL -> Entry(size, modified, false, partial = true)
@@ -100,7 +108,7 @@ object RomFolder {
 
     private fun importedRoms(context: Context): List<File> =
         File(context.getExternalFilesDir(null), "roms").listFiles { f ->
-            f.isFile && f.name.substringAfterLast('.', "").lowercase() in EXTENSIONS
+            f.isFile && (f.name.substringAfterLast('.', "").lowercase() in EXTENSIONS || (list3ds && isN3ds(f)))
         }?.toList().orEmpty()
 
     /** Supported, not hidden, still-present ROMs of the linked folders (or of [folder] alone), per the last scan. */
@@ -109,7 +117,7 @@ object RomFolder {
         if (roots.isEmpty()) return emptyList()
         val hidden = prefs.hiddenRoms
         return load(context).filter { (path, e) -> e.listed && roots.any { under(path, it) } && path !in hidden }
-            .map { File(it.key) }.filter { it.isFile && (native3ds || !isN3ds(it)) }
+            .map { File(it.key) }.filter { it.isFile && (list3ds || !isN3ds(it)) }
     }
 
     /** Every ROM file the app knows, whatever its verdict: imported ones and the linked folders' from the last scan,
@@ -163,7 +171,7 @@ object RomFolder {
             root.walkTopDown().maxDepth(MAX_DEPTH)
                 .onEnter { it == root || !it.name.startsWith(".") }
                 .filter { f ->
-                    f.isFile && (f.name.substringAfterLast('.', "").lowercase() in EXTENSIONS || (native3ds && isN3ds(f))) &&
+                    f.isFile && (f.name.substringAfterLast('.', "").lowercase() in EXTENSIONS || (list3ds && isN3ds(f))) &&
                         f.length() in 0x200L..maxBytes(f)
                 }
                 .toList()

@@ -1,0 +1,87 @@
+---
+title: 3DS games on Android
+summary: Play your own decrypted 3DS carts on the phone or handheld through Azahar, with both screens, touch, save states and your save beside the game.
+section: player
+order: 6.9
+keywords: [3ds, nintendo 3ds, azahar, citra, cci, .3ds, decrypted, encrypted, x, y, omega ruby, alpha sapphire, sun, moon, ultra sun, ultra moon, legacy, rising ruby, sinking sapphire, prismatic moon, gates to infinity, super mystery dungeon, two screens, thor, retroid pocket duo]
+---
+
+An APK built with 3DS games plays a few Nintendo 3DS games on Azahar, the same
+3DS emulator the Windows version uses. They sit in your library with the
+other games, under their own `3DS` quick view, and play with both screens.
+The companion doesn't read them on Android yet, so each one is tagged
+`Play only`.
+
+The games are the US carts of Pokémon X and Y, Omega Ruby and Alpha Sapphire,
+Sun and Moon, Ultra Sun and Ultra Moon, X Legacy and Y Legacy, Rising Ruby
+and Sinking Sapphire, Prismatic Moon, and the two Mystery Dungeon games, Gates
+to Infinity and Super Mystery Dungeon. A US cart holds every language.
+
+What you need:
+
+- Android 10 or newer, and a strong chip: 3DS games ask more of a device than
+  DS games do.
+- Your own cart dumped as a `.3ds` or `.cci` file, **decrypted**. Ropeaway
+  never comes with a game or a console's keys, so an encrypted dump doesn't
+  start: tapping it says so.
+- The file unzipped, in one of your ROMs folders. A 3DS game is played where
+  it is and never unpacked, so a zip of one isn't listed.
+
+## Playing
+
+Tap the game in the library. The first start takes longer while Azahar sets
+itself up and builds its shaders. In an app built with NATIVE 3DS too, X plays
+as native code instead once you've picked its built game (see
+[Playing X as native code](library.md#playing-x-as-native-code)).
+
+On a device with two screens (the AYN Thor, the Retroid Pocket Duo) the top
+screen is on the main display and the touch screen on the other. On one
+screen both are drawn together: one over the other when you hold the device
+upright, and in landscape the way your `DS LAYOUT` says (`SIDE BY SIDE` puts
+them side by side, `STACKED` one over the other, the others a large top screen
+with a small touch screen beside it). Touch the touch screen with your
+finger.
+
+Your controller works with the buttons you set in `GAME BUTTONS` for DS games,
+`X` and `Y` included. The left stick is the 3DS circle pad. Without a
+controller, the touch controls show over the game as in your other games, and
+their `FF` button turns fast forward on and off.
+
+## The game menu
+
+`BACK` (or the touch controls' `MENU`) pauses the game and opens its menu:
+
+| Item | What it does |
+| --- | --- |
+| `RESUME` | Back to the game. |
+| `SAVE STATE` | Keeps the running game in this game's state slot. |
+| `LOAD STATE` | Goes back to that state. |
+| `EXIT GAME` | Stops the game and takes you back to the library. |
+
+A state holds the running game only. Your save is the one the game writes
+when you save in it.
+
+## Your save
+
+The save is a file beside the game, named like the game with `.sav` on the
+end, or in your saves folder or the game's `SAVE FOLDER` if you set one, as
+with your other games. Before the game starts, Ropeaway backs it up and copies
+it into Azahar's own folder. When you leave the game, or the app goes to the
+background, the game's save is copied back beside the game, with a backup of
+the old one first.
+
+If something else changed the save beside the game while you played (another
+app, a sync), Ropeaway keeps that one and puts the game's in its 3DS backups,
+and says so. The game menu's `RESTORE BACKUP` in the library brings back an
+earlier save.
+
+The two Mystery Dungeon games keep their save in Azahar's folder inside the
+app's own storage, backed up before each start, as on Windows.
+
+## What isn't there yet
+
+- The companion's tabs and the HUD in 3DS games.
+- Fast forward from a controller, more state slots, the game's own settings
+  and texture packs.
+- A home screen shortcut, `LINK PLAY`, `SAVE SLOTS`, `IMPORT SAVE`, the save
+  editor and `CHEATS` for 3DS games.

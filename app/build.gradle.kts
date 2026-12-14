@@ -102,6 +102,9 @@ android {
         buildConfigField("boolean", "FEATURE_SCREENSCRAPER", featureFlag("screenScraper").toString())
         // CO-OP (the connection to a paired partner): off until the feature ships (FeatureFlags.coop).
         buildConfigField("boolean", "FEATURE_COOP", featureFlag("coop").toString())
+        // 3DS games (Azahar, the n3ds module): only with `-Ppokedaisy.n3ds=true`, which also includes the module
+        // (settings.gradle.kts); the release build turns it on (FeatureFlags.n3ds).
+        buildConfigField("boolean", "FEATURE_N3DS", featureFlag("n3ds").toString())
 
         ndk {
             // Thor is arm64; armeabi-v7a (a 32-bit Android) only with the armv7 flag above.
@@ -241,18 +244,29 @@ val licensesAsset by tasks.registering {
             "Rust crates in PLAYER: NATIVE 3DS's bridge" to "linux/native3ds/THIRD_PARTY.txt",
         ) else emptyList(),
     ).map { (name, path) -> name to rootProject.file(path) }
+    // 3DS games (-Ppokedaisy.n3ds=true): Azahar and the libraries it builds in, each one's own license file as its tree
+    // has it (as the Windows zip's licenses/azahar/, linux/windows/package.py).
+    val azahar = rootProject.file("third_party/azahar")
+    val azaharParts = if (!featureFlag("n3ds")) emptyList() else
+        listOf("Azahar - GNU GPL 2.0 or later" to azahar.resolve("license.txt")) +
+            azahar.resolve("externals").listFiles().orEmpty().filter { it.isDirectory }.sortedBy { it.name }.flatMap { lib ->
+                (lib.listFiles().orEmpty().sortedBy { it.name } + lib.listFiles().orEmpty().filter { it.isDirectory }.sortedBy { it.name }
+                    .flatMap { d -> d.listFiles().orEmpty().sortedBy { it.name } })
+                    .filter { it.isFile && it.name.lowercase().let { n -> n.startsWith("license") || n.startsWith("licence") || n.startsWith("copying") } }
+                    .take(2).map { "${lib.name} (in Azahar): ${it.name}" to it }
+            }
     // FAN GAMES: the player's libraries' license texts, from the downloaded player zip (fangame/build.gradle.kts).
     val player = rootProject.file("fangame/build/player-libs")
     val susanoo = rootProject.file("fangame/build/susanoo")
     dependsOn(":fangame:fetchPlayerLibs", ":fangame:fetchSusanoo")
-    inputs.files(parts.map { it.second })
+    inputs.files(parts.map { it.second } + azaharParts.map { it.second })
     inputs.dir(player).optional()
     inputs.dir(susanoo).optional()
     val out = layout.buildDirectory.file("generated/licenses/licenses.txt")
     outputs.file(out)
     doLast {
         out.get().asFile.apply { parentFile.mkdirs() }.writeText(
-            parts.joinToString("\n\n") { (name, f) -> "=== $name\n\n" + f.readText().trim() } +
+            (parts + azaharParts).joinToString("\n\n") { (name, f) -> "=== $name\n\n" + f.readText().trim() } +
                 "\n\n=== Pixel Operator - CC0 1.0\n\nJayvee Enaguas dedicated the font to the public domain (CC0 1.0).\n" +
                 player.resolve("licenses").listFiles().orEmpty().filter { it.name.endsWith(".txt") }.sortedBy { it.name }
                     .joinToString("") { "\n=== Fan-game player: ${it.name.removeSuffix(".txt")}\n\n" + it.readText().trim() + "\n" } +
@@ -354,6 +368,8 @@ val jdkHttpServerJar by tasks.registering(Zip::class) {
 dependencies {
     // FAN GAMES: RPG Maker fan games on the mkxp-z player (fangame/README.md).
     implementation(project(":fangame"))
+    // 3DS games' native library (libpk_n3ds.so), only with the n3ds flag: see settings.gradle.kts.
+    if (featureFlag("n3ds")) implementation(project(":n3ds"))
     implementation("androidx.core:core-ktx:1.13.1")
     // FOLD LAYOUT: a foldable's hinge and posture (WindowInfoTracker's FoldingFeature), for a plain Activity.
     implementation("androidx.window:window:1.3.0")

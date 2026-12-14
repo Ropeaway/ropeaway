@@ -8,10 +8,11 @@ submodule that is clean or changed by exactly the patch. To keep an edit:
     git -C third_party/azahar diff > third_party/patches/azahar-pokedaisy.patch
 
 Azahar's CMake turns ENABLE_BUILTIN_KEYBLOB on by default (console keys, obfuscated, in src/core/hw/default_keys.h). We
-never ship keys: linux/n3ds/build.cmake forces it off and stops the configure if it comes back on, and this
-check fails if either line goes.
+never ship keys: linux/n3ds/build.cmake and the Android module's n3ds/src/main/cpp/CMakeLists.txt force it off and stop
+the configure if it comes back on, and this check fails if either line goes from either.
 
-The desktop host builds it (linux/n3ds/build.cmake, POCKET_AZAHAR) with the same patch as the Android app upstream.
+The desktop host (linux/n3ds/build.cmake, POCKET_AZAHAR) and the Android app (the n3ds module, -Ppokedaisy.n3ds=true)
+build it with the same patch.
 """
 import subprocess
 import sys
@@ -20,7 +21,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 AZAHAR = ROOT / "third_party" / "azahar"
 PATCH = ROOT / "third_party" / "patches" / "azahar-pokedaisy.patch"
-BUILD = ROOT / "linux" / "n3ds" / "build.cmake"
+BUILDS = (ROOT / "linux" / "n3ds" / "build.cmake", ROOT / "n3ds" / "src" / "main" / "cpp" / "CMakeLists.txt")
 FIX = "git -C third_party/azahar diff > third_party/patches/azahar-pokedaisy.patch"
 KEYBLOB_LINES = (
     'set(ENABLE_BUILTIN_KEYBLOB OFF CACHE BOOL "" FORCE)',
@@ -38,18 +39,22 @@ def patch_id(diff: bytes) -> str:
 
 
 def keyblob_off() -> int:
-    if not BUILD.exists():
-        print(f"Azahar keys: {BUILD.relative_to(ROOT)} missing")
-        return 1
-    text = BUILD.read_text()
-    missing = [line for line in KEYBLOB_LINES if line not in text]
-    if missing:
-        print(f"Azahar keys: {BUILD.relative_to(ROOT)} must force ENABLE_BUILTIN_KEYBLOB off and refuse it on; missing:")
-        for line in missing:
-            print(f"  {line}")
-        return 1
-    print("Azahar keys: the build forces the key blob off")
-    return 0
+    bad = 0
+    for build in BUILDS:
+        if not build.exists():
+            print(f"Azahar keys: {build.relative_to(ROOT)} missing")
+            bad = 1
+            continue
+        text = build.read_text()
+        missing = [line for line in KEYBLOB_LINES if line not in text]
+        if missing:
+            print(f"Azahar keys: {build.relative_to(ROOT)} must force ENABLE_BUILTIN_KEYBLOB off and refuse it on; missing:")
+            for line in missing:
+                print(f"  {line}")
+            bad = 1
+    if not bad:
+        print("Azahar keys: every build forces the key blob off")
+    return bad
 
 
 def patch_only() -> int:
