@@ -145,9 +145,13 @@ void DsCompanionUi::set_game(DsGame value,bool soulSilverVersion){
     frame.availableTabs&=~(1<<PD_TAB_GUIDE);
     if(frame.tab==PD_TAB_GUIDE)frame.tab=PD_TAB_PARTY;
   }
-  // Boundless Black 2: PARTY and BAG for now (its Town Map, DEX and wild sets are its own and aren't read yet).
+  // Boundless Black 2: its Town Map, DEX and GUIDE are its own, read from the cart (ds_read_boundless); a tab whose part
+  // couldn't be read is left off.
   if(ds_unova_sequel(game) && ds_boundless() && !ds_redux()){
-    frame.availableTabs&=~((1<<PD_TAB_GUIDE)|(1<<PD_TAB_DEX)|(1<<PD_TAB_MAP));
+    const DsOrigin& b=*ds_boundless();
+    if(b.townPlaces.empty())frame.availableTabs&=~(1<<PD_TAB_MAP);
+    if(b.national.empty())frame.availableTabs&=~(1<<PD_TAB_DEX);
+    if(b.mapWild.empty())frame.availableTabs&=~(1<<PD_TAB_GUIDE);
     if(!(frame.availableTabs&(1<<frame.tab)))frame.tab=PD_TAB_PARTY;
   }
   // Diamond / Pearl: PARTY, BAG, DEX and their own GUIDE (gen_guide.py's di / pe / dp tables). No MAP: pokediamond
@@ -260,6 +264,7 @@ const std::vector<int>* DsCompanionUi::dex_order() const{
   if(dexArt.regional.empty() || !snapshot)return nullptr;
   // HeartFelt Gold's list is the National Dex in national order (its species ids skip 494..543): always that.
   if(game==DsGame::Johto && ds_heartfelt())return &dexArt.regional;
+  if(ds_unova_sequel(game) && ds_boundless() && !ds_redux())return &dexArt.regional;  // Boundless Black 2's: the same
   if(dexMode>=0)return dexMode?nullptr:&dexArt.regional;
   if(snapshot->nationalDex)return nullptr;
   if(ds_unova(game)){
@@ -316,7 +321,8 @@ void DsCompanionUi::draw_body(pd_ui* u,pd_canvas* c){
       ds_dex_entry(c,*snapshot,dexEntry,number,*icons,details,dexPage,dexEvolutions,dexSpots,
                    dexRow,int(entries.size()),dexSection,dexDetailRow);
     }else{
-      const char* label=dexArt.regional.empty()?nullptr:!regional || (game==DsGame::Johto && ds_heartfelt())?"NATIONAL DEX":
+      const char* label=dexArt.regional.empty()?nullptr:!regional || (game==DsGame::Johto && ds_heartfelt()) ||
+        (ds_unova_sequel(game) && ds_boundless() && !ds_redux())?"NATIONAL DEX":
         game==DsGame::Platinum?"SINNOH DEX":game==DsGame::Johto?"JOHTO DEX":"UNOVA DEX";
       ds_dex_view(c,*snapshot,filter,dexRow,dexFilterFocus,icons,regional,label);
     }

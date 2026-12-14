@@ -131,12 +131,12 @@ std::vector<DsGuideEncounter> unova_encounters(const std::vector<uint8_t>& raw,i
   return out;
 }
 // A hack whose GUIDE comes from its own cart: Origin HeartGold, HeartFelt Gold or Sacred Gold / Storm Silver (Johto),
-// Renegade Platinum, Blaze Black 2 / Volt White 2 Redux.
+// Renegade Platinum, Blaze Black 2 / Volt White 2 Redux, Moon Black 2, Boundless Black 2.
 const DsOrigin* origin_wild(DsGame game){
   const DsOrigin* o=nullptr;
   if(game==DsGame::Johto)o=ds_origin()?ds_origin():ds_heartfelt()?ds_heartfelt():ds_sacred();
   else if(game==DsGame::Platinum && !ds_diamond())o=ds_renegade();
-  else if(ds_unova_sequel(game))o=ds_redux();
+  else if(ds_unova_sequel(game))o=ds_redux()?ds_redux():ds_boundless();
   return o && !o->mapWild.empty()?o:nullptr;
 }
 // The variants a map's list comes in: the morning, day and night (Gen 4), or the four seasons (Gen 5).
@@ -350,6 +350,7 @@ void append_cart_items(std::vector<GuideRow>& rows,const DsCompanion& s,const Ds
 // trade for a species); Origin HeartGold's hg-engine adds its own past 26.
 int evolution_item(const std::array<uint16_t,4>& e,DsGame game){
   int method=e[2];
+  if(ds_unova_sequel(game) && ds_boundless() && !ds_redux() && method>27)return method==41 || method==44?e[3]:0;
   if(ds_unova(game)){if(method==7)return 0;if(method>7)--method;}
   if(game==DsGame::Johto && ds_origin() && method>26)return method==34 || method==37?e[3]:0;
   return method==6 || method==7 || (method>=16 && method<=19)?e[3]:0;
@@ -496,9 +497,9 @@ std::vector<BossMon> cart_team(const DsOrigin& o,int trainer){
   const auto& t=o.trainers[trainer];
   const auto& p=o.trainerParties[trainer];
   const auto u16=[&](size_t at){return int(p[at]|p[at+1]<<8);};
-  // The Redux builds keep Black 2's format (scripts/gen_gen5_guide.py): 8 bytes a mon (level at 2, species at 4, form at
-  // 6), then a held item when the type's bit 1 is set and four moves when bit 0 is.
-  if(&o==ds_redux()){
+  // The Redux builds and Boundless Black 2 keep Black 2's format (scripts/gen_gen5_guide.py): 8 bytes a mon (level at 2,
+  // species at 4, form at 6), then a held item when the type's bit 1 is set and four moves when bit 0 is.
+  if(&o==ds_redux() || &o==ds_boundless()){
     const int type=t[0],size=8+(type&2?2:0)+(type&1?8:0);
     for(int i=0;i<std::min<int>(t[3],6) && size_t((i+1)*size)<=p.size();++i){
       size_t at=size_t(i*size)+8;
@@ -632,7 +633,7 @@ std::vector<GuideRow> ds_guide_rows(const DsCompanion& s,GuidePage page,bool sou
       case DsGame::Black:return boss_rows(s,blackBossTeams,blackBossMons);
       case DsGame::White:return boss_rows(s,whiteBossTeams,whiteBossMons);
       case DsGame::Black2:case DsGame::White2:{
-        // The Redux builds: retail's ids with the hacks' own teams, from their carts.
+        // The Redux builds and Boundless Black 2: retail's ids with the hacks' own teams, from their carts.
         const auto* cart=origin_wild(s.game);
         if(cart && !cart->trainers.empty())return boss_rows(s,black2BossTeams,black2BossMons,cart);
         return s.game==DsGame::Black2?boss_rows(s,black2BossTeams,black2BossMons):boss_rows(s,white2BossTeams,white2BossMons);

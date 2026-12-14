@@ -46,7 +46,7 @@ change to any of the places listed under "Where it's decided" updates its rows h
 | Sacred Gold / Storm Silver (DS) ⁴¹ | 1.05, 1.05 Classic | — | — | — | — | — | — | — | — | — | — | — | — | n/a | — | — | — |
 | Blaze Black 2 / Volt White 2 Redux (DS) ⁴² | 1.4.1 (+ Classic, EVless) | — | — | — | — | — | — | — | — | — | — | — | — | n/a | — | — | — |
 | Moon Black 2 (DS) ⁴⁶ | the build in circulation | — | — | — | — | — | — | — | — | — | — | — | — | n/a | — | — | — |
-| Boundless Black 2 (DS) ⁴³ | 1.0, 1.0.8 | — | — | — | — | — | — | — | — | — | — | — | — | n/a | — | — | — |
+| Boundless Black 2 (DS) ⁴³ | 1.0 to 1.1.0 (+ Definitive, Overworld) | — | — | — | — | — | — | — | — | — | — | — | — | n/a | — | — | — |
 | Diamond / Pearl (DS) ⁴⁰ | USA rev 5 | — | ✅ ⁴⁰ | — | — | — | — | — | — | — | — | — | — | n/a | — | — | — |
 | Mystery Dungeon: Red Rescue Team (both apps) | USA, Europe | — | n/a | n/a | n/a | n/a | n/a | — | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a |
 | Mystery Dungeon: Explorers of Sky / Time / Darkness (DS, both apps) ⁴⁴ | Sky USA; Time / Darkness USA, Europe | — | n/a | n/a | n/a | n/a | n/a | — | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a |
@@ -639,10 +639,16 @@ change to any of the places listed under "Where it's decided" updates its rows h
     them apart too (`Gen5Hack.kt`) and reads their types, moves, move kinds, chart and seasonal wild rates from the cart
     (`NdsArt.readGen5Hack`), and their GUIDE the same way as the desktop (`CartGuide.kt`'s `Gen5CartGuide`, with the
     cart's evolutions from `/a/0/1/9` and each zone's place from the cart's own zone table).
-43. Boundless Black 2 1.0 / 1.0.8: both apps read it (`companion.cpp`'s ds_boundless_build checks its ARM9's
-    CRC32; `map_art.cpp`'s ds_read_boundless: names, types, moves, places and the chart from the unpacked ARM9). Black 2's
-    reader and RAM with species to 1085; PARTY and BAG only, no field reads (its own code runs past retail's). Android:
-    `Gen5Hack.kt`'s BOUNDLESS kind (the same CRC32 check), `GEN5_BLACK2_BOUNDLESS`, `NdsArt.readGen5Hack`.
+43. Boundless Black 2 1.0, 1.0.8, 1.0.9 (+ the Definitive and Overworld Encounters editions), 1.0.10 and 1.1.0 (+ its
+    Definitive Edition): the desktop reads every build (only 1.1.0 checked on a cart here; the rest are PokeDaisy
+    upstream's offsets, not checked) (`companion.cpp`'s ds_boundless_builds, PokeDaisy 1.7.1's table:
+    the ARM9's header place, size and CRC32; `map_art.cpp`'s ds_read_boundless: names, types, moves, places, the chart,
+    the added species' National Dex numbers and the TM table from the unpacked ARM9). Black 2's reader and RAM with
+    species to 1085; no field reads (its own code runs past retail's). Its DEX takes retail's species from the save and
+    the added ones from its code's "B2DEXEXT" block in RAM (`read_boundless`); its MAP is its own 512 x 168 Town Map
+    (`/a/0/8/4` members 21-24, places in `/a/0/8/5` member 1, marks from its flag banks past the save's); its GUIDE is
+    read as the Redux builds' (`redux_guide`, evolutions to 1085, methods 32-45 as upstream's boundlessEvoReqs). Android:
+    `Gen5Hack.kt`'s BOUNDLESS kind (1.0 and 1.0.8), `GEN5_BLACK2_BOUNDLESS`, `NdsArt.readGen5Hack`, PARTY and BAG only.
 44. Mystery Dungeon: Explorers of Sky (C2SE) and Time / Darkness (YFTE / YFYE / YFTP / YFYP), rev 0: only the desktop
     host reads them (`pd_pmd.c`'s pd_pmd_read_explorers, upstream's PmdExplorersLayout), with Red Rescue Team's tabs
     (TEAM, DUNGEON, ITEMS, JOBS) on the DS companion. Jobs on Sky only; no faces; none of the in-game features applies.

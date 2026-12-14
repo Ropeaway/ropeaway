@@ -98,14 +98,36 @@ const DsOrigin* ds_kalos(){return kalosData;}
 const char* ds_kalos_title(){return kalosTitle;}
 bool ds_five_pockets(DsGame game){return ds_unova(game)||game==DsGame::Kalos;}
 const DsOrigin* ds_boundless(){return boundlessData;}
+const DsBoundlessBuild* ds_boundless_builds(size_t* count){
+  // PokeDaisy 1.7.1's BoundlessBlack2.BUILDS: each build's ARM9 (stored again past retail's, at 0x1D0DA000 until v1.1.0
+  // moved it), the tables its added code keeps in the unpacked ARM9 and the shift of its buffers (the dex block, the
+  // flag banks) past v1.0's. The Definitive Edition over v1.0.9 is told apart by the CRC32 of its packed part only.
+  static constexpr DsBoundlessBuild builds[]={
+    {"1.0",0x1D0DA000,0x900A4,0xA36811EFu,0,0xADCB2,0xA3DD2,0},
+    {"1.0.8",0x1D0DA000,0x900A4,0x5790C029u,0,0xADD26,0xA3E46,0x74},
+    {"Definitive Edition 1.0.9",0x1D0DA000,0x93D90,0x4D66F901u,0x4000,0xADD26,0xA3E46,0x74},
+    {"Overworld Encounters 1.0.9",0x1D0DA000,0x91564,0x15CCAF85u,0,0xADD26,0xA3E46,0x74},
+    {"1.0.9",0x1D0DA000,0x902A4,0xE9603220u,0,0xADD26,0xA3E46,0x74},
+    {"1.0.10",0x1D0DA000,0x910A4,0x11BBA091u,0,0xAE396,0xA3ED2,0x620},
+    {"1.1.0",0x1D176000,0x920A4,0x33D61749u,0,0xAEAAA,0xA4462,0xD34},
+    {"Definitive Edition 1.1.0",0x1D176000,0x96790,0x7685FF09u,0,0xAEAAA,0xA4462,0xD34},
+  };
+  if(count)*count=std::size(builds);
+  return builds;
+}
 int ds_boundless_build(const uint8_t* rom,size_t size){
-  // BoundlessBlack2.buildOf: its header (POKEMON B2, IMWE rev 0, the ARM9 stored again at 0x1D0DA000, 0x900A4 bytes)
-  // and that ARM9's CRC32, so a build whose code moved is never read with another's offsets.
-  constexpr size_t arm9=0x1D0DA000,arm9Size=0x900A4;
-  if(size<arm9+arm9Size || std::memcmp(rom,"POKEMON B2",10) || std::memcmp(rom+0x0C,"IMWE",4) || rom[0x1E]!=0 ||
-     u32(rom+0x20)!=arm9 || u32(rom+0x2C)!=arm9Size)return 0;
-  const uint32_t crc=pd_crc32(rom+arm9,arm9Size);
-  return crc==0xA36811EFu?1:crc==0x5790C029u?2:0;
+  // BoundlessBlack2.buildOf: its header (POKEMON B2, IMWE rev 0, the ARM9's place and size) and that ARM9's CRC32, so a
+  // build whose code moved is never read with another's offsets.
+  if(size<0x200 || std::memcmp(rom,"POKEMON B2",10) || std::memcmp(rom+0x0C,"IMWE",4) || rom[0x1E]!=0)return 0;
+  const uint32_t arm9=u32(rom+0x20),arm9Size=u32(rom+0x2C);
+  size_t count=0;
+  const auto* builds=ds_boundless_builds(&count);
+  for(size_t i=0;i<count;++i){
+    const auto& b=builds[i];
+    if(b.arm9Offset!=arm9 || b.arm9Size!=arm9Size || size<size_t(arm9)+arm9Size || b.crcFrom>=arm9Size)continue;
+    if(pd_crc32(rom+arm9+b.crcFrom,arm9Size-b.crcFrom)==b.crc)return int(i)+1;
+  }
+  return 0;
 }
 void ds_set_redux(const DsOrigin* data){reduxData=data;}
 const DsOrigin* ds_redux(){return reduxData;}
@@ -319,6 +341,49 @@ uint32_t unova_save(const Ram& ram,DsGame game){
   return ram.word(backup+unova_offImage);
 }
 
+// Boundless Black 2's reads past retail Black 2's (PokeDaisy 1.7.1's Gen5ExtraDex and Gen5FlagBank):
+//  - its flags past the save's (Johto's arrival flags among them), kept in its code's own banks, put after the save's
+//    in eventFlags (the gap between them stays clear);
+//  - the species it added (710 .. 1085) in its own Pokédex block, "B2DEXEXT" then the save's five sets in the save's
+//    order (caught, then the four seen), each dsBoundlessDexSetBytes long, bit n species id n;
+//  - its Town Map's place for the zone (its own table, read from the cart: ds_read_boundless), and a word for the Town
+//    Map's marks (each place's arrival flag or the flag that shows it), so the MAP draws them again when one changes.
+constexpr size_t dsBoundlessDexSetBytes=0x9A;
+void read_boundless(const Ram& ram,DsCompanion& out,const DsOrigin& b){
+  size_t end=out.eventFlags.size();
+  for(const auto& bank:b.flagBanks)end=std::max<size_t>(end,bank[1]/8+1);
+  out.eventFlags.resize(end,0);
+  for(const auto& bank:b.flagBanks){
+    const size_t bytes=(bank[1]-bank[0])/8+1;
+    if(const auto* bits=ram.at(bank[2],bytes))std::copy_n(bits,bytes,out.eventFlags.begin()+bank[0]/8);
+  }
+  if(out.dexValid && b.dexHeader){
+    // Every species id has a bit, the added ones clear until its block is there (a new game before it saved).
+    out.dexSeen.resize(dsBoundlessLastSpecies+1);out.dexCaught.resize(dsBoundlessLastSpecies+1);
+    const auto* head=ram.at(b.dexHeader,8);
+    const auto* sets=ram.at(b.dexData,5*dsBoundlessDexSetBytes);
+    if(head && sets && !std::memcmp(head,"B2DEXEXT",8)){
+      for(int species=dsBoundlessFirstNew;species<=dsBoundlessLastSpecies;++species){
+        const auto bit=[&](size_t set){return (sets[set*dsBoundlessDexSetBytes+species/8]>>(species%8))&1;};
+        const bool caught=bit(0),seen=caught||bit(1)||bit(2)||bit(3)||bit(4);
+        out.dexSeen[species]=seen;out.dexCaught[species]=caught;
+        out.seenCount+=seen;out.caughtCount+=caught;
+      }
+    }
+  }
+  out.mapX=out.mapY=-1;
+  if(size_t(out.map)<b.townZones.size() && b.townZones[out.map]>=0 && size_t(b.townZones[out.map])<b.townPlaces.size()){
+    const auto& p=b.townPlaces[b.townZones[out.map]];
+    out.mapX=p[2]/8;out.mapY=p[3]/8;
+  }
+  uint64_t marks=1469598103934665603ull;
+  for(const auto& p:b.townPlaces){
+    const int flag=p[4]==4?(p[6]>=0 && p[6]<0xF000?p[6]:-1):(p[4]==0 || p[4]==3 || p[4]==5)?p[5]:-1;
+    if(flag>=0)marks=(marks^uint64_t(ds_event_flag(out,unsigned(flag))?flag*2+1:flag*2))*1099511628211ull;
+  }
+  out.arrivals=marks;
+}
+
 DsCompanion read_other_companion(const Ram& ram,DsGame game){
   using namespace pd_ds_data;
   DsCompanion out;
@@ -409,6 +474,7 @@ DsCompanion read_other_companion(const Ram& ram,DsGame game){
     }
     if(const auto* steps=ram.at(save+(sequel?0x2192d:unova_repelStepsOff),1))out.repelSteps=*steps;
     read_dex(ram,save+(sequel?0x21400:unova_pokedexOff),out,0);
+    if(sequel && boundlessData && !reduxData)read_boundless(ram,out,*boundlessData);
   }else return out;
   out.valid=true;
   return out;

@@ -30,6 +30,28 @@ void ds_move_row(const void* ctx, bool machine, int index, pd_dex_move_row* row)
 }
 std::string requirement(const DsDexEvolution& evo,DsGame game){
   int method=evo.method,param=evo.param;
+  // Boundless Black 2's methods past Gen 5's 27 (Gen4Dex.boundlessEvoReqs, read off its evolution data): 32 / 33 a level
+  // by day / night, 34 a level (the low byte) with a Dark type along, 35 a level in the rain, 36 / 37 friendship by day /
+  // night, 38 steps, 39 friendship, 41 and 44 an item used, 42 friendship and a move of a type (Gen 5's id, the low byte).
+  if(ds_unova_sequel(game) && ds_boundless() && !ds_redux() && method>27){
+    const int low=param&0xFF;
+    const std::string lv=param>0 && param<=100?"Lv"+std::to_string(param):"Level up";
+    const std::string lowLv=low>0 && low<=100?"Lv"+std::to_string(low):"Level up";
+    switch(method){
+      case 32:return lv+" / day";
+      case 33:return lv+" / night";
+      case 34:return lowLv+" / Dark type in party";
+      case 35:return lv+" / rain";
+      case 36:return "Friendship by day";
+      case 37:return "Friendship by night";
+      case 38:return "Level up after "+std::to_string(param)+" steps";
+      case 39:return "Level up with friendship";
+      case 41:case 44:return std::string("Use ")+ds_item(param,game);
+      case 42:return std::string("Friendship / know a ")+pd_type_name(nullptr,low==17?9:low>=9?low+1:low)+" move";
+      case 45:return lowLv+" / special condition";
+      default:return "Special condition";
+    }
+  }
   if(ds_unova(game)){
     if(method==7)return param?std::string("Trade for ")+ds_species(param,game):"Trade";
     if(method>7)--method;

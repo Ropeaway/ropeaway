@@ -13,6 +13,8 @@
 #include <filesystem>
 #include "map_art.h"
 #include "guide_view.h"
+#include "map_view.h"
+#include "dex_view.h"
 #include <cassert>
 #include <fstream>
 #include <cstdio>
@@ -264,6 +266,106 @@ int main(int argc,char** argv){
       assert(std::strcmp(ds_place(2,DsGame::Black2),"New Bark Town")==0 && std::strcmp(ds_place(9,DsGame::Black2),"?")==0);
       ds_set_boundless(nullptr);
       assert(std::strcmp(ds_place(2,DsGame::Black2),"New Bark Town")!=0);
+      {
+        // Its builds: v1.1.0 stored its ARM9 at a new offset; each build its own chart and buffers.
+        size_t builds=0;const auto* list=ds_boundless_builds(&builds);
+        assert(builds==8 && std::strcmp(list[0].version,"1.0")==0 && list[6].arm9Offset==0x1D176000 &&
+               list[6].crc==0x33D61749u && list[6].ramShift==0xD34);
+        // Its DEX, Town Map and GUIDE on a made-up save in RAM: Black 2's save image (SaveControl 0x0209A338), its
+        // Pokédex for retail's species, its own block for the ones it added, its flag banks, its Town Map's places.
+        std::vector<uint8_t> ram(0x400000,0);
+        const auto put32=[&](uint32_t addr,uint32_t v){std::memcpy(ram.data()+addr-0x02000000,&v,4);};
+        const auto set_bit=[&](uint32_t addr,unsigned n){ram[addr-0x02000000+n/8]|=uint8_t(1u<<(n%8));};
+        const uint32_t control=0x02100000,backup=0x02100100,image=0x02300000;
+        put32(0x0209a338,control);put32(control+16,backup);put32(backup+52,image);
+        put32(image+0x21400,0xBEEFCAFEu);
+        set_bit(image+0x21400+8,25-1);set_bit(image+0x21400+8+0x54,1-1);   // No. 25 caught, No. 1 seen
+        ram[image+103680+4-0x02000000]=2;                                    // in zone 2
+        DsOrigin d;d.lastSpecies=dsBoundlessLastSpecies;d.species.assign(1086,"");d.species[712]="FROAKLET";
+        d.species[900]="SNOWPUFF";d.places={"","Aspertia City","New Bark Town"};d.zonePlaces={0,1,2,2};
+        d.national.assign(1086,0);for(int i=1;i<650;++i)d.national[i]=uint16_t(i);d.national[712]=660;d.national[900]=1000;
+        d.dexHeader=0x02208804u+0xD34;d.dexData=0x02208904u+0xD34;
+        d.flagBanks={{0x3000,0x33FF,0x0220B680u+0xD34},{0x3400,0x3FFF,0x0220B3E8u+0xD34}};
+        std::memcpy(ram.data()+d.dexHeader-0x02000000,"B2DEXEXT",8);
+        set_bit(d.dexData,712);set_bit(d.dexData+2*0x9A,900);               // 712 caught, 900 seen (a female)
+        set_bit(d.flagBanks[1][2],15803-0x3400);                              // New Bark Town's arrival, past the save's
+        d.townPlaces={{1,1,232,158,0,2472,-1},{2,2,400,80,0,15803,-1}};d.townZones={-1,0,1,1};
+        ds_set_boundless(&d);
+        auto s=ds_read_companion(ram.data(),ram.size(),DsGame::Black2);
+        assert(s.valid && s.dexValid && s.dexSeen.size()==1086);
+        assert(s.dexCaught[25] && s.dexSeen[1] && !s.dexCaught[1] && s.dexCaught[712] && s.dexSeen[900] && !s.dexCaught[900]);
+        assert(!s.dexSeen[711] && s.seenCount==4 && s.caughtCount==2);
+        assert(ds_event_flag(s,15803) && !ds_event_flag(s,15802) && !ds_event_flag(s,2472));
+        assert(s.map==2 && s.mapX==400/8 && s.mapY==80/8);
+        const auto where=ds_map_position(s);assert(where.x==400 && where.y==80);
+        assert(ds_map_cursor_max(DsGame::Black2).x==63);
+        const auto places=ds_map_places(s);
+        assert(places.size()==2 && std::strcmp(places[1].name,"New Bark Town")==0 && places[1].position.x==50);
+        // No block of its own yet (a new game before it saved): retail's species only.
+        std::memset(ram.data()+d.dexHeader-0x02000000,0,8);
+        s=ds_read_companion(ram.data(),ram.size(),DsGame::Black2);
+        assert(s.dexValid && !s.dexCaught[712] && s.caughtCount==1);
+        // Its evolution methods past Gen 5's.
+        assert(ds_evolution_requirement({1,2,32,30},DsGame::Black2)=="Lv30 / day");
+        assert(ds_evolution_requirement({1,2,34,0x0120},DsGame::Black2)=="Lv32 / Dark type in party");
+        assert(ds_evolution_requirement({1,2,42,17},DsGame::Black2).find("know a")!=std::string::npos);
+        // GUIDE: a wild set (Black 2's 0xE8-byte block) and the first leader's team at Black 2's id, from the cart.
+        std::vector<uint8_t> set(0xE8,0);set[0]=20;set[0x08]=0xC8;set[0x09]=0x02;set[0x0A]=5;set[0x0B]=7;  // 712, Lv5-7
+        d.mapWild={0xFFFF,0xFFFF,0};d.wildSets={set};
+        d.trainers.assign(157,{});d.trainerParties.assign(157,{});
+        d.trainers[156]={0,0,0,1};d.trainerParties[156]={0,0,12,0,0xC8,0x02,0,0};
+        std::vector<uint8_t> more(4,0);(void)more;
+        s=ds_read_companion(ram.data(),ram.size(),DsGame::Black2);
+        const auto here=ds_guide_here(DsGame::Black2,2,12,3);
+        assert(here.count==1 && here.entries[0].species==712 && here.entries[0].low==5 && here.entries[0].high==7);
+        assert(ds_guide_spots(DsGame::Black2,712,false).size()==1);
+        s.eventFlags.resize(1024);
+        const auto bosses=ds_guide_rows(s,GuidePage::NextBoss,false);
+        assert(bosses.size()>=2 && bosses[0].title.rfind("NEXT: LEADER CHEREN",0)==0 && bosses[1].answer.rfind("FROAKLET",0)==0);
+        ds_set_boundless(nullptr);
+        std::puts("PASS Boundless Black 2: its DEX (the save's and its own block), flag banks, Town Map place and GUIDE");
+      }
+      // A real Boundless Black 2 cart, when one is given (PD_BOUNDLESS_ROM; nothing of it is in the repo).
+      if(const char* path=std::getenv("PD_BOUNDLESS_ROM")){
+        const auto rom=read_file_bytes(path);
+        const int build=ds_boundless_build(rom.data(),rom.size());
+        assert(build>0);
+        DsOrigin cart=ds_read_boundless(rom,build);
+        size_t count=0;const auto* builds=ds_boundless_builds(&count);
+        std::printf("Boundless Black 2 %s: %zu zones, %zu wild sets, %zu trainers, %zu item balls, %zu evolutions, %zu Town "
+                    "Map places, TM01 %d; No. 1085 %s (National %d)\n",builds[build-1].version,cart.mapWild.size(),
+                    cart.wildSets.size(),cart.trainers.size(),cart.fieldItems.size(),cart.evolutions.size(),cart.townPlaces.size(),
+                    cart.machines[0],cart.species.size()>1085?cart.species[1085].c_str():"?",cart.national.size()>1085?cart.national[1085]:0);
+        assert(cart.mapWild.size()>=1268 && cart.wildSets.size()>200 && cart.trainers.size()>=1272 && cart.townPlaces.size()>100);
+        assert(cart.national.size()==1086 && cart.national[710]>=650 && cart.machines[0]>0);
+        ds_set_boundless(&cart);
+        const auto art=ds_dex_art(rom,DsGame::Black2);
+        int pages=0,fronts=0;
+        for(int n=1;n<=dsBoundlessLastNational;++n){
+          const int species=size_t(n)<art.regional.size()?art.regional[n]:0;
+          if(!species)continue;
+          pages+=!art.details[species].description.empty();
+          if(n%50==0 || n==1025)fronts+=ds_dex_page(art,DsGame::Black2,species).side==96;
+        }
+        std::printf("  DEX: %zu numbers, %d pages with text, %d of 21 fronts sampled; %zu evolutions\n",art.regional.size(),pages,
+                    fronts,art.evolutions.size());
+        assert(art.regional.size()==1026 && pages>1000 && fronts==21);
+        const auto map=ds_map_art(rom,DsGame::Black2);
+        assert(map.width==512 && map.height==168 && map.blocks.size()==6);
+        const auto icons=ds_party_icons(rom,DsGame::Black2);
+        assert(icons.size()==1086 && icons[1085].size()==32*32 && icons[25].size()==32*32);
+        DsCompanion st{};st.game=DsGame::Black2;st.eventFlags.assign(1024,0);
+        const auto bosses=ds_guide_rows(st,GuidePage::NextBoss,false);
+        for(size_t i=0;i<std::min<size_t>(bosses.size(),6);++i)
+          std::printf("  %s | %s | %s\n",bosses[i].title.c_str(),bosses[i].detail.c_str(),bosses[i].answer.c_str());
+        assert(bosses.size()>=3 && bosses[0].title.rfind("NEXT: LEADER CHEREN",0)==0);
+        const auto tips=ds_guide_rows(st,GuidePage::Tips,false),whereIs=ds_guide_rows(st,GuidePage::WhereIs,false);
+        st.map=cart.townPlaces.empty()?0:cart.townPlaces[0][0];
+        std::printf("  EVOLUTIONS %zu rows, WHERE IS %zu rows; pages %d\n",tips.size(),whereIs.size(),ds_guide_page_count(DsGame::Black2));
+        assert(!tips.empty() && !whereIs.empty() && ds_guide_page_count(DsGame::Black2)==4);
+        ds_set_boundless(nullptr);
+        std::puts("PASS a real Boundless Black 2 cart: its DEX, Town Map, icons, wild sets, trainers, items and evolutions");
+      }
       // The ARM9 as it runs: the module parameters (0x1C before the nitro magic) say where the packed part ends.
       std::vector<uint8_t> rom(0x1000,0);
       const uint32_t ram=0x02000000;put(rom,0x20,0x400);put(rom,0x28,ram);
