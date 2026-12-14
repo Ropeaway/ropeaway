@@ -18,6 +18,9 @@ val libsDir = layout.buildDirectory.dir("player-libs")
 val susanooUrl = player.getProperty("susanoo.url").orEmpty().trim()
 val susanooSha = player.getProperty("susanoo.sha256").orEmpty().trim().lowercase()
 val susanooDir = layout.buildDirectory.dir("susanoo")
+// The companion (party, place, battle, BAG / DEX / GUIDE) is the desktop's own linux/pc_companion.rb, copied into the
+// APK's assets at build time: one file for both hosts, never a second copy in the repo.
+val companionDir = layout.buildDirectory.dir("companion")
 
 android {
     namespace = "com.hatkid.mkxpz"
@@ -46,6 +49,7 @@ android {
     sourceSets["main"].jniLibs.srcDir(libsDir.get().dir("jniLibs").asFile)
     sourceSets["main"].jniLibs.srcDir(susanooDir.get().dir("jniLibs").asFile)
     sourceSets["main"].assets.srcDir(susanooDir.get().dir("assets").asFile)
+    sourceSets["main"].assets.srcDir(companionDir.get().dir("assets").asFile)
 }
 
 dependencies {
@@ -112,4 +116,9 @@ val fetchSusanoo by tasks.registering {
         zip.delete()
     }
 }
-tasks.named("preBuild") { dependsOn(fetchPlayerLibs, fetchSusanoo) }
+/** linux/pc_companion.rb into the assets (companion/pc_companion.rb), where MainActivity adds it to the preloads. */
+val companionScript by tasks.registering(Copy::class) {
+    from(rootProject.file("linux/pc_companion.rb"))
+    into(companionDir.map { it.dir("assets/companion") })
+}
+tasks.named("preBuild") { dependsOn(fetchPlayerLibs, fetchSusanoo, companionScript) }
