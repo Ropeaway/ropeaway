@@ -101,6 +101,10 @@ the fork's README.
 - **Cheat codes**: with no keyboard on the companion, you copy a code and pick
   `ADD FROM CLIPBOARD`, and cheat files come from the `cheats` folder or are
   dropped on the window (see [Cheats](cheats.md#on-windows-and-linux)).
+- **Fan games**: an RPG Maker fan game's companion (party, battle, `BAG`, `DEX`
+  and `GUIDE`) sits in the wings beside the game on Windows. On Android, on the
+  `mkxp-z` player, it's a panel that slides over the game (see
+  [The companion on Android](pc-fan-games.md#the-companion-on-android)).
 
 ## Only on the desktop
 
