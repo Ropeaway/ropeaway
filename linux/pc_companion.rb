@@ -1274,7 +1274,9 @@ module PokeDaisyCompanion
       Graphics.send(:class_variable_set, :@@height, h)
       return unless Graphics.class_variable_defined?(:@@fadeoutvp)
       vp = Graphics.send(:class_variable_get, :@@fadeoutvp)
+      return unless vp.is_a?(Viewport) && !vp.disposed?
       r = vp.rect
+      return unless r # an older Viewport can have no rect yet (Opalo)
       vp.rect = Rect.new(0, 0, [r.width, w].max, [r.height, h].max) if r.width < w || r.height < h
     rescue Exception => e
       note(:nominal, e)
@@ -1306,8 +1308,8 @@ module PokeDaisyCompanion
     # it: on WIDE the player sat left of center and the map ran off the left edge (Eon Guardians). The center moves by half of
     # what the size changed, from the game's own value, so a game that shifted its camera keeps its shift.
     def camera_center(w, h)
-      return unless defined?(::Game_Player) && ::Game_Player.const_defined?(:SCREEN_CENTER_X, false) &&
-                    ::Game_Player.const_defined?(:SCREEN_CENTER_Y, false) && @baseSize
+      return unless defined?(::Game_Player) && own_const?(::Game_Player, :SCREEN_CENTER_X) &&
+                    own_const?(::Game_Player, :SCREEN_CENTER_Y) && @baseSize
       @centerBase ||= [::Game_Player::SCREEN_CENTER_X, ::Game_Player::SCREEN_CENTER_Y, @baseSize[0], @baseSize[1]]
       cx, cy, bw, bh = @centerBase
       gm = defined?(::Game_Map) ? ::Game_Map : nil
