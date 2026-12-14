@@ -89,6 +89,9 @@ HACKS = {
     # Epsilon Emerald v1.0.6: its gItems keeps the names inline (36-byte records, the description at + 0x14).
     "epsilon_emerald": ("5efff352", "EPSILON_EMERALD", "EpsilonEmerald", "rominline:629", 0x08FF57B4, 0x24,
                         "Epsilon Emerald v1.0.6"),
+    # Team Rocket Edition: Dragonsden 1.5: vanilla's 0x2C-byte gItems shape with expansion's 923 ids, names inline.
+    "team_rocket_v1_5": ("40780347", "TEAM_ROCKET_V1_5", "TeamRocketV15", "rominline:923", 0x08C833B0, 0x2C,
+                         "Team Rocket Edition: Dragonsden 1.5"),
 }
 
 # Argument codes: B 1 byte, H 2, W 4, digits that many opaque bytes, D dynmultichoice (HHBBBHBB, a count byte, that
@@ -247,6 +250,7 @@ STD_FIXED = {
 # gMapGroups where the shape search can't find it (a hack that moved it and blanked a map header): its address.
 MAP_GROUPS_AT = {
     "ruby_destiny": 0x0880B5E8,  # 29 groups, the last one new (its 0x0880E260 list)
+    "team_rocket_v1_5": 0x08A335D8,  # GUIDE_TABLES_TEAM_ROCKET's (its lists only 2-aligned)
 }
 
 
@@ -698,7 +702,7 @@ def find_cmd_count(r):
         s, e = words[i], words[i + 1]
         if BASE <= s < e and 190 * 4 <= e - s <= 300 * 4 and (e - s) % 4 == 0 and r.isrom(e):
             pairs[s, e] += 1
-    for (s, e), hits in pairs.most_common(20):
+    for (s, e), hits in pairs.most_common():  # every pair: a big hack has more than 20 busier ones (Dragonsden)
         if hits >= 2 and all(native(r.u32(p)) & 1 and r.isrom(native(r.u32(p))) for p in range(s, e, 4)):
             note("gScriptCmdTable at %#x: %d commands" % (s, (e - s) // 4))
             return (e - s) // 4

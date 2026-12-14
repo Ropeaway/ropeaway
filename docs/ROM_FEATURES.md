@@ -865,7 +865,7 @@ against the app's recorded cards (`make -C 3ds test-card`), the GUIDE's boss tea
 | Crystal Advance Redux 6-12-26 | ✅ (to No. 800) | — | ✅ (its seven Johto gyms) |
 | Wishes of Tomorrow, Team Rocket Edition 2026, Elite Redux, R.O.W.E. | ✅ | — | ◐ ³⁰ |
 | Petalburg Dynasty | ✅ | — | ◐ HERE and WHERE IS, no NEXT BOSS (no badge order: see ³⁵ above) |
-| Team Rocket Dragonsden 1.5 | ✅ (to No. 955) | — | ◐ HERE only |
+| Team Rocket Dragonsden 1.5 | ✅ (to No. 955) | — | ✅ (Kanto's eight badges, the League, Johto's eight leaders, by their teams' levels) |
 | Emerald Rogue (EX) | ✅ | — | — |
 | Celia's Stupid Romhack | ◐ ²⁵ | — | ✅ |
 | Ghost Grey | ✅ | — | ✅ ²⁷ |
@@ -923,8 +923,9 @@ states; the others open in Zakuro's own window. `native3ds_inside_title` decides
 | Game | Native code | Inside the window | Companion (PARTY, BAG, wings) |
 | ---- | :---------: | :---------------: | :---------------------------: |
 | X | ✅ | ✅ | ✅ (checked against Azahar on the same save) |
+| Alpha Sapphire | ✅ | ✅ | ✅ (checked against Azahar on the same save) |
 | Ultra Moon | ✅ | ✅ | ✅ (checked against Azahar on the same save) |
-| Y, Omega Ruby, Alpha Sapphire, Sun, Moon, Ultra Sun | ✅ | — (Zakuro's window: not checked yet, no dump to check on) | — |
+| Y, Omega Ruby, Sun, Moon, Ultra Sun | ✅ | — (Zakuro's window: not checked yet, no dump to check on) | — |
 
 ## Android: 3DS games on `PLAYER: NATIVE 3DS`
 

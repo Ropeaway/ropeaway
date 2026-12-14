@@ -275,8 +275,9 @@ int main(int argc, char **argv) {
     assert(total == 0x80000 && dirs == 1 && files == 1 && got[12] == 1 && !memcmp(got, oras, 16));
   }
 
-  // Inside the window so far: X and Ultra Moon (the others keep Zakuro's window until each is checked).
-  assert(native3ds_inside_title(0x0004000000055D00ull) && native3ds_inside_title(0x00040000001B5100ull) &&
+  // Inside the window so far: X, Alpha Sapphire and Ultra Moon (the others keep Zakuro's window until each is checked).
+  assert(native3ds_inside_title(0x0004000000055D00ull) && native3ds_inside_title(0x000400000011C500ull) &&
+         native3ds_inside_title(0x00040000001B5100ull) &&
          !native3ds_inside_title(0x0004000000055E00ull) && !native3ds_inside_title(0x000400000011C400ull) &&
          !native3ds_inside_title(0x00040000001B5000ull) && !native3ds_inside_title(0));
 
