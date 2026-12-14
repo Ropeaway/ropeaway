@@ -349,6 +349,8 @@ if(BUILD_TESTING)
     add_test(NAME companion-book COMMAND ${PD_RUBY} ${CMAKE_CURRENT_SOURCE_DIR}/test_companion_book.rb ${CMAKE_CURRENT_SOURCE_DIR}/pc_companion.rb)
     # SAVES IN THE GAME'S FOLDER: data_directory and RTP.getSaveFolder answer the game's folder, old saves copied once.
     add_test(NAME companion-saves COMMAND ${PD_RUBY} ${CMAKE_CURRENT_SOURCE_DIR}/test_companion_saves.rb ${CMAKE_CURRENT_SOURCE_DIR}/pc_companion.rb)
+    # ANDROID: the same script in the app's mkxp-z player (native input, no asks, no save folder) writes and resizes nothing else.
+    add_test(NAME companion-android COMMAND ${PD_RUBY} ${CMAKE_CURRENT_SOURCE_DIR}/test_companion_android.rb ${CMAKE_CURRENT_SOURCE_DIR}/pc_companion.rb)
     # The input paths in a mock RGSS loop: one row a tap and a repeat by the clock through 'source' however often the
     # game runs Input.update, and each path's cost a frame (printed; ruby bench_companion_input.rb ... --full for more).
     add_test(NAME companion-bench COMMAND ${PD_RUBY} ${CMAKE_CURRENT_SOURCE_DIR}/bench_companion_input.rb ${CMAKE_CURRENT_SOURCE_DIR}/pc_companion.rb)

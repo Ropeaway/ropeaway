@@ -33,6 +33,20 @@ GeneralUser GS SoundFont (an asset) and the license texts. `susanoo.*` in `playe
 package); `app/.../fangame/SusanooActivity.kt` is our host, in its own `:susanoo` process. The library's long press
 picks the player per game (`LauncherActivity`, Ropeaway's part marked there).
 
+## The companion
+
+The desktop's own `linux/pc_companion.rb` runs in this player too: `build.gradle.kts` copies it into the assets at
+build time (`companionScript`, never a second copy in the repo) and `MainActivity.prepareLaunch` adds it last to the
+preload scripts of an RGSS1 (Essentials) game, after the save-folder one. `CompanionFiles` sets its environment in the
+player's process before Ruby starts: `POKEDAISY_PC_OUT` (`state.json`: party, place, battle, with the player's moves
+in a battle), `POKEDAISY_PC_BOOK` (`book.json`: BAG, DEX, GUIDE) and `POKEDAISY_PC_LOG` in
+`cache/companion/<game id>/`, `POKEDAISY_PC_INPUT=native` (the player reads the controller itself),
+`POKEDAISY_PC_LEAN` by the desktop's rule, and none of the desktop's asks, pad feed, restart or save folder (the
+save-folder preload already answers `System.data_directory`). Without the asks file the script never resizes the
+screen (no ZOOM or WIDE VIEW). The app side reads those files on a timer; the player runs in its own process, so
+nothing else is shared. `linux/test_companion_android.rb` (ctest `companion-android`) runs the script with this
+environment in a mock game.
+
 ## Updating the port
 
 1. Copy the new commit's `app/src/main/{java,res,assets}` over `src/main/`, keeping this module's manifest.
@@ -44,7 +58,5 @@ picks the player per game (`LauncherActivity`, Ropeaway's part marked there).
 - The game's own saves go to the app's storage (`AppPaths.saves`), not beside the game as on Windows.
 - A game whose `Game.ini` is broken gets a repaired one written into its folder (`GameAnalyzer.ensureIni`, the old one
   kept as `Game.ini.orig`).
-- The companion (party, battle, BAG, DEX, GUIDE) isn't wired in yet: `linux/pc_companion.rb` will join the player's
-  preload scripts.
 - Ruby 1.8 games (older Essentials) need a second player build.
 - The file manager's "share log" link needs the port's documents provider, which isn't registered here.

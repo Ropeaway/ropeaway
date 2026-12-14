@@ -358,7 +358,9 @@ The player `Susanoo` keeps its own saves inside the app for now.
 
 The game runs full screen in landscape, in a part of the app of its own, so a
 game that stops never closes Ropeaway. Touch buttons sit over the game, and you
-can move and resize them. A controller works as soon as it's connected.
+can move and resize them. A controller works as soon as it's connected. On
+`mkxp-z` a game with English text starts in English the first time, as on
+Windows (see [Languages](#languages)).
 
 ### Two players
 

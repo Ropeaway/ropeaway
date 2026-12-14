@@ -967,14 +967,35 @@ module PokeDaisyCompanion
 
     def map_name_now(id)
       safe(:mapname, '') do
-        if respond_to_global?(:pbGetMapNameFromId)
-          pbGetMapNameFromId(id).to_s
+        here = here_name(id)
+        if here
+          here
+        elsif respond_to_global?(:pbGetMapNameFromId)
+          begin
+            pbGetMapNameFromId(id).to_s
+          rescue StandardError
+            # Older games put the player's name into the map name, and fail while the player has none yet (a new
+            # game's intro). Counted as failures, that turned map names off for the rest of the session.
+            respond_to_global?(:pbGetBasicMapNameFromId) ? pbGetBasicMapNameFromId(id).to_s : ''
+          end
         elsif $game_map.respond_to?(:name)
           $game_map.name.to_s
         else
           ''
         end
       end
+    end
+
+    # The game's own name for the map the player is on. Older games translate it only there
+    # (pbGetMessage(MessageTypes::MapNames, ...) in Game_Map#name), while pbGetMapNameFromId gives the map's name as
+    # made, so a game played in English showed its maps' Spanish names. nil when there's none to give.
+    def here_name(id)
+      return nil unless $game_map && $game_map.respond_to?(:map_id) && $game_map.map_id == id
+      return nil unless ::Game_Map.method_defined?(:name)
+      n = $game_map.name.to_s
+      n.empty? ? nil : n
+    rescue StandardError
+      nil
     end
 
     # ---- the wild Pokemon here: whatever shape the game keeps them in, as [species, min, max] ----
@@ -1118,6 +1139,81 @@ module PokeDaisyCompanion
         next nil unless trainer && party
         alive = party.count { |m| m && !egg?(m) && m.hp.to_i > 0 }
         { 'count' => party.compact.size, 'alive' => alive }
+      end
+    end
+
+    # ---- the player's Pokemon in the battle, with its moves (the Android app's battle card tags each move STRONG,
+    # WEAK or NO EFFECT against the foe; the desktop's wings don't use it) ----
+    def mine
+      b = @battle
+      return nil unless b
+      list = safe(:battlers, []) { b.respond_to?(:battlers) ? b.battlers : b.instance_variable_get(:@battlers) } || []
+      bt = list[0]
+      return nil unless bt
+      sp = safe(:bspecies) { bt.species }
+      return nil if sp.nil? || sp == 0
+      h = {
+        'species' => species_name(sp, safe(:bform, 0) { bt.form || 0 }),
+        'id' => sp.to_s,
+        'level' => safe(:blevel, 0) { bt.level.to_i },
+        'hp' => safe(:bhp, 0) { bt.hp.to_i },
+        'maxhp' => safe(:btotal, 0) { bt.totalhp.to_i },
+        'status' => status_of(bt),
+        'types' => mon_types(bt)
+      }
+      moves = safe(:bmoves, []) { bt.respond_to?(:moves) ? bt.moves : [] } || []
+      h['moves'] = moves.compact.map { |mv| move_row(mv) }.compact[0, 4]
+      h
+    end
+
+    MOVE_CATS = { 0 => 'PHYSICAL', 1 => 'SPECIAL', 2 => 'STATUS' }.freeze
+
+    # A move as {name, type, power, cat, pp, maxpp}: v19+ (Battle::Move, Pokemon::Move), older PokeBattle_Move and
+    # PBMove, Reborn's own; nil for an empty slot.
+    def move_row(mv)
+      id = safe(:mvid) { mv.respond_to?(:id) ? mv.id : nil }
+      return nil if id.nil? || id == 0 || id == :NONE
+      name = safe(:mvname, id.to_s) { mv.respond_to?(:name) && mv.name ? mv.name.to_s : move_name(id) }
+      type = safe(:mvtype) { mv.respond_to?(:type) ? mv.type : nil }
+      power = safe(:mvpower, 0) do
+        k = [:power, :baseDamage, :basedamage, :base_damage].find { |m| mv.respond_to?(m) }
+        k ? mv.send(k).to_i : 0
+      end
+      row = { 'name' => name, 'type' => (type_id(type) || ''), 'power' => power, 'cat' => move_cat(mv) }
+      pp = safe(:mvpp) { mv.respond_to?(:pp) ? mv.pp : nil }
+      total = safe(:mvtotal) do
+        k = [:total_pp, :totalpp, :totalPP].find { |m| mv.respond_to?(m) }
+        k ? mv.send(k) : nil
+      end
+      row['pp'] = pp.to_i if pp
+      row['maxpp'] = total.to_i if total
+      row
+    end
+
+    def move_cat(mv)
+      safe(:mvcat, '') do
+        if mv.respond_to?(:statusMove?)
+          mv.statusMove? ? 'STATUS' : (mv.respond_to?(:physicalMove?) && mv.physicalMove? ? 'PHYSICAL' : 'SPECIAL')
+        elsif mv.respond_to?(:pbIsStatus?)
+          mv.pbIsStatus? ? 'STATUS' : (mv.respond_to?(:pbIsPhysical?) && mv.pbIsPhysical?(mv.type) ? 'PHYSICAL' : 'SPECIAL')
+        elsif mv.respond_to?(:category)
+          c = mv.category
+          c.is_a?(Integer) ? (MOVE_CATS[c] || '') : c.to_s.upcase
+        else
+          ''
+        end
+      end
+    end
+
+    def move_name(id)
+      if defined?(GameData::Move) && GameData::Move.respond_to?(:get)
+        GameData::Move.get(id).name
+      elsif respond_to_global?(:getMoveName)
+        getMoveName(id)
+      elsif defined?(PBMoves) && PBMoves.respond_to?(:getName)
+        PBMoves.getName(id)
+      else
+        id.to_s
       end
     end
 
@@ -1513,6 +1609,8 @@ module PokeDaisyCompanion
         h['foes'] = foes
         t = foe_team
         h['foe_team'] = t if t
+        me = safe(:mine, nil) { mine }
+        h['mine'] = me if me
       end
       text = json(h)
       return if text == @lastText
