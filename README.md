@@ -493,6 +493,13 @@ Every change, one line each (a pull request that changes what the fork adds upda
 <details>
 <summary>The full list</summary>
 
+- **The quick menu as a wheel** (desktop, GBA and Game Boy games): on the ring the left stick picks the action it
+  points at, past a dead zone of half its throw, with a rumble tick, as on Android (it used to step like the D-pad).
+  `QUICK MENU` > `OPEN` (`PRESS`, the default, or `HOLD`: the menu shows while the button is held and the aimed action
+  runs on release, a centred release closes it, and `FLY` or the spray list stays open). New actions `REWIND` (about
+  five seconds back; greyed out with `REWIND is off`), `SLOW` (lit while slow motion is on), `SCREENSHOT`, `PARTY`,
+  `BAG`, `MAP` and `GUIDE` (the companion at that tab), each with its own icon, and an `ACTIONS` page that turns each
+  action on or off (the new ones start off apart from `REWIND`).
 - **`SAFETY NET`** (Android, GBA and Game Boy games): the desktop's automatic states before a `NEXT BOSS` battle, a
   legendary encounter or a shiny foe come to the app, with the same setting in `SETTINGS` > `GAMEPLAY`, the same
   triggers and limits, a `SAFETY NET` section under the slots in `STATES` (picture, label, time and `LOAD`, with

@@ -4,6 +4,8 @@
 
 #include "pd_icon.h"
 #include "pd_style.h"
+#include "pd_tr.h"
+#include "pd_ui.h"
 #include <math.h>
 #include <stdlib.h>
 #include <stdint.h>
@@ -18,6 +20,11 @@
 #define INK_SHADOW 0x00303840u
 #define MUTED 0x00A8B0C0u
 #define ACCENT 0x00E83838u
+
+// QUICK MENU > ACTIONS keeps a bit per action, numbered as in the core's settings.
+_Static_assert((int)QUICK_COUNT == (int)PD_QUICK_ACTIONS && (int)QUICK_HUD == (int)PD_QUICK_HUD &&
+                   (int)QUICK_REWIND == (int)PD_QUICK_REWIND && (int)QUICK_GUIDE == (int)PD_QUICK_GUIDE,
+               "enum quick_action matches pd_ui.h's enum pd_quick_action");
 
 // QuickMenu.kt's icons: one character a pixel, '.' clear.
 const char *const quick_icon_grass[] = {
@@ -65,6 +72,43 @@ const char *const quick_icon_companion[] = {
     ".11.....", "..11....", "...11...", "....11..", ".....11.", "......11", NULL,
 };
 
+// REWIND: FF the other way.
+static const char *const REWIND[] = {
+    ".....1.....1", "....11....11", "...111...111", "..1111..1111", ".11111.11111", "111111111111",
+    ".11111.11111", "..1111..1111", "...111...111", "....11....11", ".....1.....1", NULL,
+};
+// SLOW: a snail, S its shell, L its body.
+static const char *const SLOW[] = {
+    "....KKKKK.......", "...KSSSSSK......", "..KSSKKKSSK.....", ".KSSK...KSSK.K.K", ".KSK.KKK.KSK.K.K",
+    ".KSK.KSK.KSKKLLK", ".KSSK.KKKSSKKLLK", "..KSSSSSSSK.KLLK", ".KKKKKKKKKKKKLK.", "KLLLLLLLLLLLLK..",
+    ".KKKKKKKKKKKKK..", NULL,
+};
+// SCREENSHOT: a camera, D its body, L the lens, H its shine, Y the flash.
+static const char *const CAMERA[] = {
+    "....KKKKK.....", "...KDDDDDK....", "KKKKKKKKKKKKKK", "KDDDDKKKKDDDYK", "KDDDKLLLLKDDDK", "KDDKLHHLLLKDDK",
+    "KDDKLHLLLLKDDK", "KDDKLLLLLLKDDK", "KDDDKLLLLKDDDK", "KDDDDKKKKDDDDK", "KKKKKKKKKKKKKK", NULL,
+};
+// PARTY: a ball, R its top, L its bottom.
+static const char *const BALL[] = {
+    "....KKKK....", "..KKRRRRKK..", ".KRRRRRRRRK.", ".KRRRRRRRRK.", "KRRRRKKRRRRK", "KKKKKLLKKKKK",
+    "KLLLLKKLLLLK", ".KLLLLLLLLK.", ".KLLLLLLLLK.", "..KKLLLLKK..", "....KKKK....", NULL,
+};
+// BAG: a satchel, B its cloth, Y the clasp.
+static const char *const SATCHEL[] = {
+    "....BBBB....", "...B....B...", "..KKKKKKKK..", ".KBBBBBBBBK.", ".KBBBBBBBBK.", ".KKKKKKKKKK.",
+    ".KBBBYYBBBK.", ".KBBBYYBBBK.", ".KBBBBBBBBK.", ".KBBBBBBBBK.", "..KKKKKKKK..", NULL,
+};
+// MAP: a folded map, G land, L sand, W a path, R the pin.
+static const char *const MAP_ICON[] = {
+    "KKKKKKKKKKKKKK", "KGGGKLLLLKGGGK", "KGRGKLLLLKGGGK", "KRRRKLLWLKGGGK", "KGRGKLLWLKGGWK",
+    "KGGGKLWWLKGWWK", "KGGWKWWLLKWWGK", "KGWWKWLLLKWGGK", "KWWGKLLLLKGGGK", "KKKKKKKKKKKKKK", NULL,
+};
+// GUIDE: an open book, P its pages, D the lines, B the cover.
+static const char *const BOOK[] = {
+    ".PPPPP.PPPPP.", "BPDDDPBPDDDPB", "BPPPPPBPPPPPB", "BPDDDPBPDDDPB", "BPPPPPBPPPPPB",
+    "BPDDDPBPDDDPB", "BPPPPPBPPPPPB", "BPPPPPBPPPPPB", "BBBBBBBBBBBBB", ".....BBB.....", NULL,
+};
+
 const char *const quick_icon_hud[] = {
     "11111..11111", "1..........1", "1..........1", "1....11....1", "1....11....1", "1..........1", "1..........1",
     "11111..11111", NULL,
@@ -82,6 +126,13 @@ const char *quick_label(enum quick_action a) {
   case QUICK_FF: return "FF";
   case QUICK_COMPANION: return "COMPANION";
   case QUICK_HUD: return "HUD";
+  case QUICK_REWIND: return "REWIND";
+  case QUICK_SLOW: return "SLOW";
+  case QUICK_SCREENSHOT: return "SCREENSHOT";
+  case QUICK_PARTY: return "PARTY";
+  case QUICK_BAG: return "BAG";
+  case QUICK_MAP: return "MAP";
+  case QUICK_GUIDE: return "GUIDE";
   default: return "";
   }
 }
@@ -96,6 +147,18 @@ static uint32_t icon_color(enum quick_action a, char ch) {
     return ch == 'K' ? 0x202838 : ch == 'L' ? 0xE8ECF4 : 0x48A848;
   if (a == QUICK_SAVE_STATE || a == QUICK_LOAD_STATE)
     return ch == 'K' ? 0x202838 : ch == 'D' ? 0x4870C0 : ch == 'L' ? 0xE8ECF4 : 0xF8C030;
+  if (a == QUICK_SLOW)
+    return ch == 'K' ? 0x202838 : ch == 'S' ? 0xE09048 : 0xD8D0A0;
+  if (a == QUICK_SCREENSHOT)
+    return ch == 'K' ? 0x202838 : ch == 'D' ? 0x9098A8 : ch == 'L' ? 0x3060A0 : ch == 'H' ? 0xC8E0F8 : 0xF8C030;
+  if (a == QUICK_PARTY)
+    return ch == 'K' ? 0x202838 : ch == 'R' ? 0xE83838 : 0xF0F0F0;
+  if (a == QUICK_BAG)
+    return ch == 'K' ? 0x202838 : ch == 'B' ? 0xD88838 : 0xF8D030;
+  if (a == QUICK_MAP)
+    return ch == 'K' ? 0x202838 : ch == 'G' ? 0x58B058 : ch == 'L' ? 0xE8D8A0 : ch == 'W' ? 0xF8F8F8 : 0xE83838;
+  if (a == QUICK_GUIDE)
+    return ch == 'B' ? 0x3870C8 : ch == 'D' ? 0x8890A0 : 0xF0F0E8;
   return INK;
 }
 
@@ -104,7 +167,9 @@ static void icon(struct pd_canvas *c, enum quick_action a, int cx, int cy, int s
   const char *const *rows = a == QUICK_PC ? quick_icon_pc : a == QUICK_WILD ? quick_icon_grass : a == QUICK_SAVE_STATE ? SAVE_STATE
                           : a == QUICK_LOAD_STATE ? LOAD_STATE : a == QUICK_FF ? FF : a == QUICK_REPEL ? quick_icon_repel
                           : a == QUICK_BIKE ? BIKE : a == QUICK_FLY ? WING
-                          : a == QUICK_HUD ? quick_icon_hud : quick_icon_companion;
+                          : a == QUICK_HUD ? quick_icon_hud : a == QUICK_REWIND ? REWIND : a == QUICK_SLOW ? SLOW
+                          : a == QUICK_SCREENSHOT ? CAMERA : a == QUICK_PARTY ? BALL : a == QUICK_BAG ? SATCHEL
+                          : a == QUICK_MAP ? MAP_ICON : a == QUICK_GUIDE ? BOOK : quick_icon_companion;
   int h = 0, w = (int)strlen(rows[0]);
   while (rows[h])
     h++;
@@ -165,22 +230,166 @@ static void grid_place(int n, int i, int w, int h, int *x, int *y) {
   *y = (h - (rows * TILE_H + (rows - 1) * 6 + 52)) / 2 + row * (TILE_H + 6);
 }
 
-// Where tile i sits: round an ellipse that fits the canvas (a circle where it can be), the first at the top.
-static void place(int n, int i, int w, int h, int *x, int *y) {
-  if (gridMode) {
-    grid_place(n, i, w, h, x, y);
+// The RING's tiles, as turns round an ellipse of radii rx, ry: equal angles (each the same way round from the next),
+// or spread where the ellipse runs short of room by how far rectangles need to be apart (a tile's width across, its
+// height up and down), so the same ellipse takes more of them.
+#define RING_GAP 4
+#define RING_MAX 32
+static void ring_angles(int n, double rx, double ry, bool spread, double *out) {
+  if (!spread) {
+    for (int k = 0; k < n; k++)
+      out[k] = -M_PI / 2 + 2 * M_PI * k / n;
     return;
   }
-  double rx = (w - TILE_W) / 2.0 - 4, ry = (h - TILE_H) / 2.0 - 4;
-  // Close round the middle's hint, not out at the screen's edges (QuickMenu.kt's ring); wide enough that
-  // nine tiles don't touch.
-  if (ry > 90)
-    ry = 90;
-  if (rx > ry * 1.6)
-    rx = ry * 1.6;
-  double a = -M_PI / 2 + 2 * M_PI * i / (n > 0 ? n : 1);
+  enum { STEPS = 720 };
+  static double along[STEPS + 1];
+  along[0] = 0;
+  for (int j = 0; j < STEPS; j++) {
+    double a = -M_PI / 2 + 2 * M_PI * j / STEPS, b = -M_PI / 2 + 2 * M_PI * (j + 1) / STEPS;
+    along[j + 1] = along[j] + fmax(fabs(rx * (cos(b) - cos(a))) / (TILE_W + RING_GAP),
+                                   fabs(ry * (sin(b) - sin(a))) / (TILE_H + RING_GAP));
+  }
+  int j = 0;
+  for (int k = 0; k < n; k++) {
+    double want = along[STEPS] * k / n;
+    while (j < STEPS - 1 && along[j + 1] < want)
+      j++;
+    double part = along[j + 1] > along[j] ? (want - along[j]) / (along[j + 1] - along[j]) : 0;
+    out[k] = -M_PI / 2 + 2 * M_PI * (j + part) / STEPS;
+  }
+}
+// Whether every two neighbours are RING_GAP apart (or more).
+static bool ring_clear(int n, double rx, double ry, const double *turn) {
+  for (int i = 0; i < n; i++) {
+    double a = turn[i], b = turn[(i + 1) % n];
+    double dx = fabs(rx * (cos(b) - cos(a))), dy = fabs(ry * (sin(b) - sin(a)));
+    if (dx < TILE_W + RING_GAP && dy < TILE_H + RING_GAP)
+      return false;
+  }
+  return true;
+}
+// Where tile i sits on the RING: round an ellipse that fits the canvas (a circle where it can be), the first at the top.
+static void ring_place(int n, int i, int w, int h, int *x, int *y) {
+  // Close round the middle's hint, not out at the screen's edges (QuickMenu.kt's ring); wide enough that nine tiles
+  // don't touch. More tiles (ACTIONS can turn on 17) are spread by room and open it out until neighbours clear each
+  // other, as far as the canvas goes. Worked out once per count and canvas.
+  static int cn = -1, cw, ch;
+  static double rx, ry, turn[RING_MAX];
+  if (n > RING_MAX)
+    n = RING_MAX;
+  if (n != cn || w != cw || h != ch) {
+    double rxMax = (w - TILE_W) / 2.0 - 4, ryMax = (h - TILE_H) / 2.0 - 4;
+    ry = fmin(ryMax, 90);
+    rx = fmin(rxMax, ry * 1.6);
+    ring_angles(n, rx, ry, false, turn);
+    if (n > 1 && !ring_clear(n, rx, ry, turn)) {
+      ring_angles(n, rx, ry, true, turn);
+      while (!ring_clear(n, rx, ry, turn) && (ry < ryMax || rx < rxMax)) {
+        ry = fmin(ryMax, ry + 2);
+        rx = fmin(rxMax, fmax(rx, ry * 1.6));
+        if (ry >= ryMax) // out of height: wider still
+          rx = fmin(rxMax, rx + 3);
+        ring_angles(n, rx, ry, true, turn);
+      }
+    }
+    cn = n, cw = w, ch = h;
+  }
+  double a = n > 0 ? turn[i % n] : -M_PI / 2;
   *x = (int)lround(w / 2.0 + rx * cos(a)) - TILE_W / 2;
   *y = (int)lround(h / 2.0 + ry * sin(a)) - TILE_H / 2;
+}
+static void place(int n, int i, int w, int h, int *x, int *y) {
+  if (gridMode)
+    grid_place(n, i, w, h, x, y);
+  else
+    ring_place(n, i, w, h, x, y);
+}
+
+// A direction as a turn from straight up, clockwise, 0..1 (x right, y down).
+static double turn_of(double x, double y) {
+  double t = atan2(x, -y) / (2 * M_PI);
+  return t < 0 ? t + 1 : t;
+}
+
+int quick_aim(int n, float x, float y, int w, int h) {
+  if (n <= 0 || x * x + y * y < QUICK_AIM_DEAD * QUICK_AIM_DEAD)
+    return -1;
+  double want = turn_of(x, y), best = 2;
+  int pick = 0;
+  for (int i = 0; i < n; i++) {
+    int tx, ty;
+    ring_place(n, i, w, h, &tx, &ty);
+    double apart = fabs(turn_of(tx + TILE_W / 2.0 - w / 2.0, ty + TILE_H / 2.0 - h / 2.0) - want);
+    if (apart > 0.5)
+      apart = 1 - apart;
+    if (apart < best)
+      best = apart, pick = i;
+  }
+  return pick;
+}
+
+enum quick_do quick_wheel_button(struct quick_wheel *q, bool hold, bool down, bool selList) {
+  if (down) {
+    if (q->open) { // PRESS's second press, or a press over a menu left up (a list, a tip's TRY IT): it closes
+      q->open = q->held = q->listing = false;
+      return QUICK_DO_CLOSE;
+    }
+    q->open = true;
+    q->held = hold;
+    q->aimed = q->listing = false;
+    return QUICK_DO_OPEN;
+  }
+  if (!q->held)
+    return QUICK_DO_NOTHING; // PRESS, or HOLD's menu opened some other way: letting go does nothing
+  q->held = false;
+  if (!q->open || q->listing)
+    return QUICK_DO_NOTHING;
+  if (!q->aimed) { // let go with the stick in the middle: nothing runs
+    q->open = false;
+    return QUICK_DO_CLOSE;
+  }
+  q->open = q->listing = selList; // FLY's places, REPEL's kinds: the list stays up for A and B
+  return QUICK_DO_RUN;
+}
+
+bool quick_wheel_stick(struct quick_wheel *q, float x, float y, int n, int w, int h) {
+  if (!q->open || q->listing || gridMode || n <= 0) {
+    q->stickOut = false;
+    return false;
+  }
+  int i = quick_aim(n, x, y, w, h);
+  if (i < 0) {
+    if (q->stickOut) // back in the middle: no longer aiming at anything
+      q->stickOut = q->aimed = false;
+    return false;
+  }
+  q->stickOut = q->aimed = true;
+  if (i == q->sel)
+    return false;
+  q->sel = i;
+  return true;
+}
+
+bool quick_wheel_step(struct quick_wheel *q, int n, int dx, int dy, int w, int h) {
+  if (!q->open || q->listing || q->stickOut || n <= 0 || (!dx && !dy))
+    return false;
+  int was = q->sel;
+  q->sel = quick_step(n, q->sel < n ? q->sel : 0, dx, dy, w, h);
+  q->aimed = true;
+  return q->sel != was;
+}
+
+bool quick_action_shown(int hidden, enum quick_action a) { return pd_quick_shown(hidden, (int)a); }
+
+int quick_pick(const struct quick_item all[QUICK_COUNT], const bool has[QUICK_COUNT], int hidden,
+               struct quick_item out[QUICK_COUNT]) {
+  int n = 0;
+  for (int k = 0; PD_QUICK_ORDER[k] < PD_QUICK_ACTIONS; k++) {
+    int a = PD_QUICK_ORDER[k];
+    if (has[a] && quick_action_shown(hidden, (enum quick_action)a))
+      out[n++] = all[a];
+  }
+  return n;
 }
 
 int quick_step(int n, int sel, int dx, int dy, int w, int h) {
@@ -211,6 +420,13 @@ bool quick_draw(struct pd_canvas *c, const struct pd_game *g, const struct quick
   for (int i = 0; i < c->w * c->h; i++)
     c->px[i] = QUICK_CLEAR;
   lastHits = 0;
+  if (n <= 0) { // every action turned off: where to turn some on
+    int w = c->w - 40 < 280 ? c->w - 40 : 280, h = 3 * 15 + 10, x = (c->w - w) / 2, y = (c->h - h) / 2;
+    glass(c, x, y, w, h);
+    pd_text_wrap(c, x + 8, y + 3, w - 16, 15, 3, pd_tr("Nothing to show: pick actions in SETTINGS > QUICK MENU"), INK,
+                 INK_SHADOW);
+    return true;
+  }
   for (int i = 0; i < n; i++) {
     int x, y;
     place(n, i, c->w, c->h, &x, &y);
@@ -228,10 +444,12 @@ bool quick_draw(struct pd_canvas *c, const struct pd_game *g, const struct quick
       art = pd_draw_item_icon(c, g, items[i].item, x + (TILE_W - PD_ITEM_ICON) / 2, y + 2, dim);
     if (!art)
       icon(c, items[i].action, x + TILE_W / 2, y + 14, 1, dim || items[i].off);
-    const char *label = items[i].label ? items[i].label : quick_label(items[i].action);
+    const char *label = pd_tr(items[i].label ? items[i].label : quick_label(items[i].action));
     int lw = pd_text_width(label);
-    pd_text(c, x + (TILE_W - lw) / 2, y + TILE_H - 16, label, dim ? MUTED : items[i].lit ? FOCUS : INK,
-            INK_SHADOW);
+    if (lw > TILE_W - 4)
+      lw = TILE_W - 4;
+    pd_text_fit(c, x + (TILE_W - lw) / 2, y + TILE_H - 16, TILE_W - 4, label, dim ? MUTED : items[i].lit ? FOCUS : INK,
+                INK_SHADOW);
     if (items[i].off) { // WILD switched off: an OFF tag on its corner
       int tw = pd_text_width("OFF") + 6;
       pd_round_rect(c, x + TILE_W - tw - 2, y + 2, tw, 13, 2, ACCENT);
@@ -241,9 +459,10 @@ bool quick_draw(struct pd_canvas *c, const struct pd_game *g, const struct quick
   // The middle: the highlighted one's name, and why it's dimmed (or WILD's state).
   if (sel >= 0 && sel < n) {
     const struct quick_item *it = &items[sel];
-    const char *name = it->action == QUICK_WILD ? "WILD ENCOUNTERS" : it->label ? it->label : quick_label(it->action);
+    const char *name = pd_tr(it->action == QUICK_WILD ? "WILD ENCOUNTERS" : it->label ? it->label : quick_label(it->action));
     const char *note = it->why ? it->why : it->action == QUICK_WILD ? (it->off ? "OFF" : "ON")
-                     : it->action == QUICK_FF ? (it->lit ? "ON" : "OFF") : NULL;
+                     : it->action == QUICK_FF || it->action == QUICK_SLOW ? (it->lit ? "ON" : "OFF") : NULL;
+    note = note ? pd_tr(note) : NULL;
     int nw = pd_text_width(name), ow = note ? pd_text_width(note) : 0;
     int w = (nw > ow ? nw : ow) + 16, h = note ? 40 : 24;
     int x = (c->w - w) / 2, y = (c->h - h) / 2;
