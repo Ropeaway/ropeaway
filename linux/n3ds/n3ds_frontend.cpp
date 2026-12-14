@@ -397,8 +397,9 @@ extern "C" int pd_n3ds_run(const char* rom, const char* root, int limit, const c
   if (hadVsync) SDL_RenderSetVSync(renderer, 0);
 
   // The companion (PARTY, BAG) for the games it reads; the game stands still while it shows.
-  // Not yet on NATIVE 3DS: its reads go through the bridge in the next step.
-  auto companion = header.cart && !native ? n3ds::create_companion(header.titleId, romPath, root) : nullptr;
+  // On NATIVE 3DS too: it reads through Core::read, which there is the bridge's (the game's own memory, the X tables
+  // as on Azahar; a page that isn't mapped is a failed read, never zeros).
+  auto companion = header.cart ? n3ds::create_companion(header.titleId, romPath, root) : nullptr;
   bool showCompanion = false;
   uint32_t companionHeld = 0;
 

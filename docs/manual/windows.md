@@ -2302,8 +2302,9 @@ What happens when you press `PLAY` after that:
 - Ropeaway backs up your save, then copies it into the native player's save folder (`DATA\native3ds\zakuro`).
 - X plays inside the Ropeaway window, just like a 3DS game on the emulator: every `3DS LAYOUT`, `FULL SCREEN`, the
   `ONE SCREEN` battle strip, your controller map, the hotkeys, the pause menu, fast forward and states all work. The
-  companion doesn't read the game here yet, so the wings stay empty. Its states are kept apart from the emulator's,
-  since one can't load the other's. Its `NATIVE 3DS` row in `PLAYER` says `IN THIS WINDOW`, and carries a green `NEW`
+  companion reads your party, your trainer, where you are and your bag from the running game, on its own screen and
+  in the wings, as it does on the emulator. Its states are kept apart from the emulator's, since one can't load the
+  other's. Its `NATIVE 3DS` row in `PLAYER` says `IN THIS WINDOW`, and carries a green `NEW`
   for a week.
 - The other games open in their own window, and Ropeaway waits in the background. The game's own menu is on `Esc`.
   They will move into the Ropeaway window one at a time, as each is checked.
