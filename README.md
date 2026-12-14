@@ -252,7 +252,7 @@ not checked on Android yet. The rows whose names come from your cart are read fr
 | Recharged Emerald | 2.2.5, 2.2.8, Rebalanced | ◐ PARTLY: GUIDE has NEXT BOSS and wild creatures only | ✅ | Not yet |
 | Modern Emerald | 3.6 | ◐ PARTLY: GUIDE's HERE shows the original wild encounters, not the modern ones | ✅ | Run on copy |
 | Elite Redux | 2.65.3b, 2.65.4.1b | ◐ PARTLY: GUIDE has wild creatures only | ✅ | Not yet |
-| Team Rocket Dragonsden | 1.5 | ◐ PARTLY: no DEX | ◐ | Not yet |
+| Team Rocket Dragonsden | 1.5 | ◐ PARTLY: party, bag, battle, DEX, GUIDE (HERE only) | ◐ | Not yet |
 | Team Rocket Dragonsden | 2026 3.0.9 (Spanish) | ◐ PARTLY: GUIDE has wild creatures only | ✅ | Not yet |
 | Wishes of Tomorrow | 1.2.6 | ◐ PARTLY: GUIDE has wild creatures only | ✅ | Real save |
 | Petalburg Dynasty | 1.12.2 | ◐ PARTLY: GUIDE has HERE and WHERE IS, no NEXT BOSS | ✅ | Run on copy |
@@ -493,6 +493,9 @@ Every change, one line each (a pull request that changes what the fork adds upda
 <details>
 <summary>The full list</summary>
 
+- **Team Rocket Dragonsden 1.5 gets a DEX** (both apps): its HOENN list and the National one to No. 955, seen and caught
+  from the save, with each page's entry, stats, abilities, evolutions, level-up moves and where it lives, all read from
+  the cart.
 - **Light Platinum gets a DEX on the desktop** (the Android app already reads the same tables): its own regional
   list and numbers, seen and caught from the save, each page's entry, stats and abilities read from the cart (no
   `EVOLVE`, `MOVES` or `AREA` yet). Its pages show what the game's own POKéDEX shows, which still carries some of

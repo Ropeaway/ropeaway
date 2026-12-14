@@ -681,7 +681,9 @@ values = { dexEvolutions = 0x088F0100, dexEvoPerMon = 8, dexEvoScheme = 2, dexTm
 [config.team_rocket]
 name = 'TEAM_ROCKET'
 parts = ['ram', 'foes', 'icons', 'dex', 'guide', 'battle', 'engine', 'boxes']
-values = { partyMenu = 0x0203DE64 }
+# The DEX's EVOLVE / MOVES / AREA (gen3/records/team_rocket.toml): ten evolution rows a species, expansion's method
+# numbers; gMapGroups as GUIDE_TABLES_TEAM_ROCKET.
+values = { partyMenu = 0x0203DE64, dexEvolutions = 0x085F2554, dexEvoPerMon = 10, dexEvoScheme = 1, dexSpeciesCount = 1395, dexMapGroups = 0x08A335D8 }
 
 # Team Rocket Edition 2026 (Spanish v3.0.9, sha1 0d8bdaee): its own pokeemerald-expansion 1.14.4 config.
 [config.team_rocket_v3]
