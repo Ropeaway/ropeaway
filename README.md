@@ -483,7 +483,7 @@ Azahar submodule. The Android app builds with Gradle (`make test-quick` for the 
 | Games and saves | `APP THEME` (Ropeaway's own `STICKER`, the default, `HANDHELD` and `NIGHT TRAIL`, offered by `GET STARTED`'s `PICK A LOOK`; the older themes are gone), a box art game grid, your own game folders with saves beside the games, ten state slots, instant resume, `SWITCH GAME` and a `WHERE WAS I` recap, per-game settings, `EDIT SAVE` |
 | PC fan games | RPG Maker fan games (Reborn, Tectonic, Fire Ash, Insurgence, ...) played full screen on Windows with the wings beside them, `LT` / `RT` camera zoom, `WIDE VIEW` on the map, `L3` fast forward and instant text, `BUTTON LAYOUT` deciding the confirm button, the controller pressing the game's own keys in games that only read the keyboard, the controls shown under the picture (`CONTROL HINTS`), and the game put back (and given the controller again) after switching windows or a resolution change; Phoenix Rising (its own player) gets xBRZ from its real pixels, gliding zoom with right stick pan, the left stick as the D-pad, and the clock and play time beside it |
 | Nintendo 3DS | X, Y, Omega Ruby, Alpha Sapphire, Sun, Moon, Ultra Sun and Ultra Moon (and the Mystery Dungeon games Gates to Infinity and Super Mystery Dungeon, with no companion) from your own decrypted carts on Azahar (X, Y, Omega Ruby, Alpha Sapphire, X / Y Legacy, Rising Ruby, Sinking Sapphire, Sun, Moon, Ultra Sun, Ultra Moon and Prismatic Moon with the companion's PARTY and BAG, named from the cart), both screens in eight 3DS layouts (TOUCH IN WING and WINGS keep the top screen centred with the party and trainer beside it; a `3DS LAYOUT` picker in Settings) with SWAP SCREENS, the touch screen under the mouse or the right stick's stylus, a DOCKED layout, save states, fast forward and SHADER / COLORS (a build with `POCKET_AZAHAR`; the rest of Android's companion and ZOOM still to come) |
-| Play | Level cap, low PP warning, battery saver, `CHEATS` on the desktop |
+| Play | Level cap, low PP warning, power profiles (`PLUGGED`, `BATTERY`, `DOCKED`), `CHEATS` on the desktop |
 | Games | A [game support](#game-support) table comparing Windows, Linux and Android, with what Android needs for each kind of game |
 
 Every change, one line each (a pull request that changes what the fork adds updates this list):
@@ -491,6 +491,13 @@ Every change, one line each (a pull request that changes what the fork adds upda
 <details>
 <summary>The full list</summary>
 
+- **`POWER PROFILE`** (desktop; `SETTINGS` > `APP`, in place of `BATTERY SAVER`): three profiles, `PLUGGED`, `BATTERY`
+  and `DOCKED`, each with its own `FF LIMIT`, `DS RESOLUTION LIMIT`, `SHADERS` (`FULL` / `SIMPLE`) and `REDRAW`
+  (`FULL` / `HALF`) on `EDIT PROFILES`. `AUTO` picks `DOCKED` on a TV (`--docked` too), else `BATTERY` on battery,
+  else `PLUGGED`, says which (`AUTO, ON BATTERY`) and names the new one in a notice when it switches; a leaf shows by
+  the battery on `HOME` and the game list while `BATTERY` is on. `BATTERY` is the old saver plus DS 3D at most 2x;
+  `DOCKED` keeps full looks with fast forward at most 4x. The old setting moves over once (`ON` to `BATTERY`, `OFF` to
+  `PLUGGED`). Android comes next.
 - **The battle's POKéMON switch in Ruby and Sapphire** (both apps, the English carts, revisions 0, 1 and 2): tap a
   party slot in the battle's `POKéMON` pane and Ropeaway works the game's own party menu to send it in, as in Emerald.
   Their menu keeps its cursor in a sprite rather than where Emerald's does, so it is read there (pokeruby's symbols);
@@ -871,8 +878,9 @@ Every change, one line each (a pull request that changes what the fork adds upda
   preset put in `DATA/shaders` (the libretro slang-shaders collection or any other) draws GBA, Game Boy and DS games,
   run by librashader on an OpenGL 3.3 context of its own whatever renderer draws the window; kept per game by LOOK.
   None are bundled. Without OpenGL 3.3, or when a preset doesn't load, the game is drawn SHARP with a notice.
-- **Battery saver** on the desktop host (SETTINGS > APP > BATTERY SAVER, AUTO = on battery): fast forward capped at
-  3x, xBRZ and PRESET drawn as SHARP, the companion and game list redrawn half as often.
+- **Power profiles** on the desktop host (SETTINGS > APP > POWER PROFILE, once BATTERY SAVER): `PLUGGED`, `BATTERY`
+  (fast forward capped at 3x, xBRZ and PRESET drawn as SHARP, the companion and game list redrawn half as often, DS 3D
+  at most 2x) and `DOCKED` (fast forward at most 4x), each editable, `AUTO` picking by the dock and the battery.
 - **DS time of day and Berry Pots** on the desktop host: the DS facts wing shows MORNING / DAY / (EVENING) / NIGHT,
   and HeartGold / SoulSilver get their party and facts wings with each Berry Pot's berry, stage, time left and DRY.
 - **DS buttons as a GBA game's** on the desktop host: `HOTKEYS` now apply in DS games too, so by default LT / RT

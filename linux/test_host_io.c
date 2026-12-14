@@ -190,13 +190,13 @@ static void test_replace(void) {
   set.resumeGames = false;
   set.rumble = true;
   set.hidePcHints = true;
-  set.batterySaver = PD_SAVER_OFF;
+  set.powerProfile = PD_POWER_PLUGGED;
   assert(set.backupKeep == 10);
   set.backupKeep = 20;
   assert(pd_settings_save(&set, ini));
   pd_settings_defaults(&back);
   assert(pd_settings_load(&back, ini) && back.ffSpeed == 400 && back.levelCap && !back.resumeGames && back.rumble && back.hidePcHints &&
-         back.batterySaver == PD_SAVER_OFF && back.backupKeep == 20);
+         back.powerProfile == PD_POWER_PLUGGED && back.backupKeep == 20);
   // DARK MODE AUTO: kept, and the system's choice wins over the file's dark=; a host that can't tell has no AUTO.
   set.darkAuto = true;
   set.darkMode = false;

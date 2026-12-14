@@ -23,6 +23,12 @@ bool pd_settings_follow_system(struct pd_settings* s);
 #define PD_BACKUP_KEEP_COUNT 6
 extern const int PD_BACKUP_KEEPS[PD_BACKUP_KEEP_COUNT];
 void pd_settings_defaults(struct pd_settings* s);
+// POWER PROFILES: a profile's values out of the box (PLUGGED none held back; BATTERY fast forward at most 3x, DS 3D at
+// most 2x, SIMPLE shaders, HALF redraws; DOCKED fast forward at most 4x).
+void pd_power_defaults(int profile, struct pd_power_values* v);
+// BATTERY SAVER's old value (enum pd_battery_saver) as POWER PROFILE (AUTO, ON BATTERY, OFF PLUGGED) and back.
+int pd_power_from_saver(int saver);
+int pd_power_to_saver(int power);
 // A TAB BAR pick saved before HOME existed: HOME first, the pick after it in the bar's order, the last past the bar's
 // five dropped (it opens from MORE).
 int pd_settings_with_home(int tabBar);
