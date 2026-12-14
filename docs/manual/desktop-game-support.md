@@ -98,7 +98,7 @@ By tab:
 | Mystery Dungeon: Explorers of Time / Darkness (DS) | USA and Europe (YFTE, YFYE, YFTP, YFYP rev 0) | works | works | no | no | works | no | `TEAM`, `DUNGEON` and `ITEMS`; `JOBS` stays empty, and no faces yet |
 | HeartFelt Gold (DS) | hg-engine release (IPKE rev 0, its ARM9 0x111EF8 bytes) | works | works | works | works | works | partly | Its guide has `HERE`, `NEXT BOSS` and `EVOLUTIONS`, read from its cart (Android reads its party, bag, tables and guide, without `DEX`); the hack is still being made, so a newer build may read wrongly |
 | Origin HeartGold (DS) | 4.0.3 English 1.0.0 (IPKJ rev 0) | works | works | partly | works | works | works | None. Its guide has `HERE` (with its items), `NEXT BOSS`, `EVOLUTIONS` and `WHERE IS`, read from its cart (no guide on Android) |
-| Renegade Platinum (DS) | 1.2.0, 1.3.0 and 1.3.0 Classic (CPUE rev 1) | works | works | works | works | works | works | None. Its guide has `HERE` (with its items), `NEXT BOSS`, `EVOLUTIONS` and `WHERE IS`, read from its cart (no guide on Android) |
+| Renegade Platinum (DS) | 1.2.0, 1.3.0 and 1.3.0 Classic (CPUE rev 1) | works | works | works | works | works | works | None. Its guide has `HERE` (with its items), `NEXT BOSS`, `EVOLUTIONS` and `WHERE IS`, read from its cart, on Android too |
 | Unbound | 2.1.1.1; SHA-1 b4776b82 | works | works | partly | works | works | works | None |
 | Unbound | 2.1.1.1 French, Italian (patch v7) and Spanish (v1.25, No ZA); SHA-1 0ce2a880, 8114e0f8, e7573638 | works | works | partly | works | works | works | None |
 | Radical Red | 4.1; SHA-1 964f951a | works | works | partly | works | works | works | None |
@@ -220,7 +220,7 @@ Fan games have no `MAP` (their maps are the game's own pictures), so they stay
 - **The DS games.** Platinum (USA) has the whole companion, `BATTLE` and
   `GUIDE` included. HeartGold and SoulSilver (USA) have it too, and so do
   Black, White, Black 2 and White 2 (USA / Europe). Renegade Platinum reads
-  its own types, moves and type chart from its cart. Origin HeartGold has
+  its own types, moves, type chart and `GUIDE` from its cart. Origin HeartGold has
   `PARTY`, `BAG`, `MAP`, `DEX` and `BATTLE` from its own cart and its own
   battle engine, and a `GUIDE` read from its cart, which the app doesn't
   have.
