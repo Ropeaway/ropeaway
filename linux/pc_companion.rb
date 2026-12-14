@@ -967,14 +967,35 @@ module PokeDaisyCompanion
 
     def map_name_now(id)
       safe(:mapname, '') do
-        if respond_to_global?(:pbGetMapNameFromId)
-          pbGetMapNameFromId(id).to_s
+        here = here_name(id)
+        if here
+          here
+        elsif respond_to_global?(:pbGetMapNameFromId)
+          begin
+            pbGetMapNameFromId(id).to_s
+          rescue StandardError
+            # Older games put the player's name into the map name, and fail while the player has none yet (a new
+            # game's intro). Counted as failures, that turned map names off for the rest of the session.
+            respond_to_global?(:pbGetBasicMapNameFromId) ? pbGetBasicMapNameFromId(id).to_s : ''
+          end
         elsif $game_map.respond_to?(:name)
           $game_map.name.to_s
         else
           ''
         end
       end
+    end
+
+    # The game's own name for the map the player is on. Older games translate it only there
+    # (pbGetMessage(MessageTypes::MapNames, ...) in Game_Map#name), while pbGetMapNameFromId gives the map's name as
+    # made, so a game played in English showed its maps' Spanish names. nil when there's none to give.
+    def here_name(id)
+      return nil unless $game_map && $game_map.respond_to?(:map_id) && $game_map.map_id == id
+      return nil unless ::Game_Map.method_defined?(:name)
+      n = $game_map.name.to_s
+      n.empty? ? nil : n
+    rescue StandardError
+      nil
     end
 
     # ---- the wild Pokemon here: whatever shape the game keeps them in, as [species, min, max] ----
