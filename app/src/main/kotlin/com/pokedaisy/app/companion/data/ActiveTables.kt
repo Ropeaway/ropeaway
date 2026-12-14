@@ -127,6 +127,12 @@ private inline val origin get() = originHeartGold && activeGame == GameKind.HEAR
 var renegadePlatinum = false
 private inline val renegade get() = renegadePlatinum && activeGame == GameKind.PLATINUM
 
+/** Sacred Gold / Storm Silver is running (they run as HEARTGOLD / SOULSILVER, their tables from their cart:
+ * [SacredGold.data]). Set with [activeGame] by the Poller. */
+@Volatile
+var sacredGold = false
+private inline val drayanoHgss get() = sacredGold && (activeGame == GameKind.HEARTGOLD || activeGame == GameKind.SOULSILVER)
+
 /** SoulGold v1.2 runs on v1.1.4's tables (byte for byte the same) but for one TM: its
  * TM75 teaches Agility, not Swords Dance. Set with [activeGame] by the Poller. */
 var soulGoldV12 = false
@@ -355,6 +361,7 @@ val activeMoveData: Map<Int, MoveInfo> get() = localText?.moveData ?: when {
     black -> NdsArt.names?.movesMerged ?: moveDataBlack
     origin -> OriginHeartGold.data?.moveData ?: NdsArt.names?.movesMerged ?: moveDataPlatinum
     renegade -> RenegadePlatinum.data?.moveData ?: NdsArt.names?.movesMerged ?: moveDataPlatinum
+    drayanoHgss -> SacredGold.data?.moveData ?: NdsArt.names?.movesMerged ?: moveDataPlatinum
     gen4 -> NdsArt.names?.movesMerged ?: moveDataPlatinum
     pureRgb -> moveDataPureRgb
     yellowLegacy -> moveDataYellowLegacy
@@ -437,6 +444,7 @@ val activeSpeciesTypeData: Map<Int, SpeciesTypes> get() = when {
     black -> speciesTypesBlack
     origin -> OriginHeartGold.data?.speciesTypes ?: speciesTypesPlatinum
     renegade -> RenegadePlatinum.data?.speciesTypes ?: speciesTypesPlatinum
+    drayanoHgss -> SacredGold.data?.speciesTypes ?: speciesTypesPlatinum
     gen4 -> speciesTypesPlatinum
     pureRgb -> speciesTypeDataPureRgb
     yellow -> speciesTypeDataYellow

@@ -2284,6 +2284,11 @@ class PokeDaisyActivity : Activity() {
             com.pokedaisy.app.companion.data.RenegadePlatinum.matches(r)) {
             // Renegade Platinum: retail Platinum's header, its own maps' rates (read from its cart, like Origin's).
             { (com.pokedaisy.app.companion.data.RenegadePlatinum.data ?: com.pokedaisy.app.companion.data.NdsArt.readRenegade(r))?.wildRates ?: IntArray(0) }
+        } else if ((ndsCode == com.pokedaisy.app.companion.data.SacredGold.CODE_SACRED_GOLD ||
+                ndsCode == com.pokedaisy.app.companion.data.SacredGold.CODE_STORM_SILVER) &&
+            com.pokedaisy.app.companion.data.SacredGold.matches(r)) {
+            // Sacred Gold / Storm Silver: retail's headers, their own maps' rates (read from the cart).
+            { (com.pokedaisy.app.companion.data.SacredGold.data ?: com.pokedaisy.app.companion.data.NdsArt.readSacredGold(r))?.wildRates ?: IntArray(0) }
         } else when (ndsCode) {
             "CPUE", "CPUF" -> com.pokedaisy.app.companion.data.PLATINUM_WORLD::wildRates
             "IPKE", "IPKD", "IPKF" -> com.pokedaisy.app.companion.data.HEARTGOLD_WORLD::wildRates

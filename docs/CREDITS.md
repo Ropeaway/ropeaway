@@ -37,6 +37,7 @@ Ropeaway's Android app began from PokeDaisy before 1.7. These come from PokeDais
 - WILD PIN (`WildPin.kt`, `WildPins.kt`, `WildPinUi.kt`, the slots `GuideRom.kt` reads, its GUIDE and HUD buttons).
 - QUICK HATCH (`QuickHatch.kt`, its summary button and setting).
 - SPOILERS (`Spoilers.kt`: what counts as seen, the hidden Pokédex page and the GUIDE's hidden entries).
+- Sacred Gold / Storm Silver on Android (`SacredGold.kt`, `NdsArt.readSacredGold`), from PokeDaisy 1.7.1's.
 
 ### Written for Ropeaway, after PokeDaisy's Android features
 

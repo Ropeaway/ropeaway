@@ -42,7 +42,7 @@ change to any of the places listed under "Where it's decided" updates its rows h
 | Ruby / Sapphire | USA rev 1 and 2 | ✅ | ✅ | ✅ | — | ✅ | ✅ | — | ◐ ⁵ | ✅ | ✅ | ✅ | ✅ ¹⁵ | ✅ ¹⁸ | ✅ ¹⁹ | — | ✅ |
 | Ruby / Sapphire | USA rev 0, ES / DE / FR / IT | ✅ | ✅ | ✅ | — | ✅ | ✅ | — | ◐ ⁵ | ✅ | ✅ | ✅ | ✅ ¹⁵ | ✅ ¹⁸ | ✅ ¹⁹ | — | ✅ |
 | Ruby / Sapphire | JP | ✅ | ✅ | ✅ | — | ✅ | ✅ | — | ◐ ⁵ | ✅ | ✅ | ✅ | ✅ ¹⁵ | ✅ ¹⁸ | ✅ ¹⁹ | — | ✅ |
-| Sacred Gold / Storm Silver (DS, desktop host) ⁴¹ | 1.05, 1.05 Classic | — | — | — | — | — | — | — | — | — | — | — | — | n/a | — | — | — |
+| Sacred Gold / Storm Silver (DS) ⁴¹ | 1.05, 1.05 Classic | — | — | — | — | — | — | — | — | — | — | — | — | n/a | — | — | — |
 | Blaze Black 2 / Volt White 2 Redux (DS, desktop host) ⁴² | 1.4.1 (+ Classic, EVless) | — | — | — | — | — | — | — | — | — | — | — | — | n/a | — | — | — |
 | Moon Black 2 (DS, desktop host) ⁴⁶ | the build in circulation | — | — | — | — | — | — | — | — | — | — | — | — | n/a | — | — | — |
 | Boundless Black 2 (DS, desktop host) ⁴³ | 1.0, 1.0.8 | — | — | — | — | — | — | — | — | — | — | — | — | n/a | — | — | — |
@@ -575,9 +575,10 @@ change to any of the places listed under "Where it's decided" updates its rows h
 40. Diamond / Pearl (USA rev 5): only the desktop host reads them (`companion.cpp`'s ds_set_diamond: PokeDaisy 1.7.0's
     GEN4_DIAMOND_US addresses on Platinum's reader; places from `linux/dsperate/diamond_places.h`). PARTY, BAG and the
     trainer's facts; none of the in-game features above.
-41. Sacred Gold / Storm Silver 1.05: only the desktop host tells them apart (`companion.cpp`'s ds_sacred_cart) and
+41. Sacred Gold / Storm Silver 1.05: the desktop host tells them apart (`companion.cpp`'s ds_sacred_cart) and
     reads their names, types and moves from the cart (`map_art.cpp`'s ds_read_sacred); HeartGold's reader and RAM
-    otherwise. Their GUIDE is read from the cart too (`sacred_guide`: the map headers in the unpacked ARM9, the wild sets,
+    otherwise. The Android app tells them apart too (`SacredGold.kt`, the same layout check) and reads their types,
+    moves, move kinds and wild rates from the cart (`NdsArt.readSacredGold`); it shows no GUIDE for them yet. Their GUIDE is read from the cart too (`sacred_guide`: the map headers in the unpacked ARM9, the wild sets,
     trainers, item balls and hidden items); none of the in-game features above is mapped for them.
 42. Blaze Black 2 / Volt White 2 Redux 1.4.1: only the desktop host tells them apart (`companion.cpp`'s ds_redux_cart:
     overlay 167's table entry) and reads their names, types, moves and 18 x 18 chart (overlay 167, BLZ-unpacked) from the
