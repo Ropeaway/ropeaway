@@ -543,6 +543,9 @@ Every change, one line each (a pull request that changes what the fork adds upda
   shows its "é" in the game list, the game menu and the log, where it came out as a broken character.
 - **No more twice-a-second hitch in Fire Ash**: the companion counts the dex's seen and caught again only when a new
   species is seen or caught (and every 30 seconds), not every half second (it took 40 to 80 ms each time).
+- **`WIDE VIEW` fills the picture in older PC fan games**: a game whose scripts keep their own screen size (older
+  Essentials, like Empire) is told the wider size too, so the map, the camera and fades cover the whole picture, where
+  the right quarter stayed black and the player sat off center.
 - **`FULL SCREEN` for PC fan games** on the desktop host: with `COMPANION VIEW` on `FULL SCREEN`, a fan game with the
   companion fills the whole screen on the map (`WIDE VIEW` in the screen's shape, so more map, not a stretched
   picture) and goes back between the wings for its menus and battles, which it draws at its own 4:3 shape.
