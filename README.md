@@ -287,7 +287,7 @@ not checked on Android yet. The rows whose names come from your cart are read fr
 | Tourmaline | the build in circulation | ✅ FULL: party, bag, DEX, GUIDE, battle with one-press picks, names, place names, PC boxes | ✅ | Not yet |
 | Mu Magma | the build in circulation | ✅ FULL: party, bag, DEX, GUIDE, battle with one-press picks, names, place names, PC boxes | ✅ | Not yet |
 | Ruby Destiny | the build in circulation | ◐ PARTLY: party, bag, battle, dex, Ruby's names, GUIDE (HERE, WHERE IS; no NEXT BOSS) | ◐ | Not yet |
-| Light Platinum | the build in circulation | ◐ PARTLY: party, bag, battle, its own names, GUIDE (HERE, WHERE IS, NEXT BOSS), no DEX | ◐ | Not yet |
+| Light Platinum | the build in circulation | ◐ PARTLY: party, bag, battle, its own names, DEX (no EVOLVE, MOVES or AREA), GUIDE (HERE, WHERE IS, NEXT BOSS) | ◐ | Not yet |
 | Dreams | 1.5.3 | ✅ FULL: party, bag, DEX, GUIDE, battle, names, place names | ✅ | Not yet |
 | Crown | Beta 1 v9 | ✅ FULL: party, bag, DEX, GUIDE, battle, place names | ✅ | Not yet |
 | Investigations: Turnabout at Sea | the build in circulation | ◐ PARTLY: party, bag (with its EVIDENCE), battle, names, place names, DEX, GUIDE (HERE, WHERE IS, NEXT BOSS) | ◐ | Not yet |
@@ -493,6 +493,10 @@ Every change, one line each (a pull request that changes what the fork adds upda
 <details>
 <summary>The full list</summary>
 
+- **Light Platinum gets a DEX on the desktop** (the Android app already reads the same tables): its own regional
+  list and numbers, seen and caught from the save, each page's entry, stats and abilities read from the cart (no
+  `EVOLVE`, `MOVES` or `AREA` yet). Its pages show what the game's own POKéDEX shows, which still carries some of
+  Ruby's entry texts.
 - **Heart and Soul Legends M9.17f** (both apps): the newer build is read (its party, bag and place names, its 176 new
   species named), with a `DEX` (its JOHTO list and the National one to No. 1080, seen and caught from the save) and a
   `GUIDE` (`HERE` with wild creatures, items and gifts, and `WHERE IS`), all read from the cart. No `NEXT BOSS` yet.
