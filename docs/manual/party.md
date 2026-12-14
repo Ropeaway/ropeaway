@@ -48,20 +48,9 @@ A set holds what the companion can read for sure, nothing it would have to guess
 - `EVs:` and `IVs:` when the companion can read the game's stats, and never a row of zeros when it can't.
 - Its nature, and its four moves with the names your game uses, a ROM hack's own move names included.
 
-Here is one, made up:
+A set starts with a line such as `Sparky (Emberpup) @ Lucky Charm` and ends with a line for each move, so a team builder reads it as it is.
 
-```
-Sparky (Emberpup) @ Lucky Charm
-Ability: Warm Coat
-Level: 32
-Shiny: Yes
-EVs: 12 HP / 40 Atk / 4 Spe
-Jolly Nature
-- Tail Flare
-- Cozy Nap
-```
-
-The Game Boy games leave out what they don't have: no ability and no nature, and no held item in the very first games. Their stats work differently from Showdown's, so their sets skip the EVs and IVs too.
+The Game Boy games leave out what they don't have: no ability, no nature unless a hack adds them, and no held item in the very first games. Their stats work differently from Showdown's, so their sets skip the EVs and IVs too.
 
 > [!NOTE]
 > `COPY AS SHOWDOWN` and `COPY TEAM` are on Windows and Linux for now. [EDIT SAVE's](windows.md#saves) `QUICK SET` has a `COPY AS SHOWDOWN` too, for a Pokémon in your save file.
