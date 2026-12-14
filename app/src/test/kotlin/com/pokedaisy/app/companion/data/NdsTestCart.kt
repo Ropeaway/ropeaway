@@ -17,6 +17,12 @@ class NdsTestCart(
     /** Where the name table goes (at least past the ARM9). */
     val fntOffset: Int? = null,
     val files: Map<String, ByteArray> = emptyMap(),
+    /** ARM9 overlays by id (stored unpacked), their files after [files]' in the FAT. */
+    val overlays: List<ByteArray> = emptyList(),
+    /** Where the overlay table goes (32 bytes an entry; past the file system when null). */
+    val overlayTableOffset: Int? = null,
+    /** Each overlay's RAM address (the entry's +4). */
+    val overlayRam: (Int) -> Int = { 0x02200000 },
     val header: (ByteArray) -> Unit = {},
 ) {
     fun bytes(): ByteArray {
@@ -35,6 +41,8 @@ class NdsTestCart(
         val fileOrder = ArrayList<ByteArray>()
         val firstFile = IntArray(dirs.size)
         for ((i, d) in dirs.withIndex()) { firstFile[i] = fileOrder.size; fileOrder += d.files.values }
+        val firstOverlayFile = fileOrder.size
+        fileOrder += overlays
         val subs = dirs.map { d ->
             val o = ByteArrayOutputStream()
             for (n in d.files.keys) { o.write(n.length); o.write(n.toByteArray(Charsets.US_ASCII)) }
@@ -68,7 +76,9 @@ class NdsTestCart(
             fat.write(le32(dataOff)); fat.write(le32(dataOff + f.size))
             dataOff = align(dataOff + f.size)
         }
-        val out = ByteArray(dataOff)
+        val ovtOff = overlayTableOffset ?: if (overlays.isEmpty()) 0 else dataOff.also { dataOff = align(dataOff + overlays.size * 32) }
+        require(overlayTableOffset == null || overlayTableOffset >= dataOff) { "the overlay table would overlap the files" }
+        val out = ByteArray(maxOf(dataOff, ovtOff + overlays.size * 32))
         code.toByteArray(Charsets.US_ASCII).copyInto(out, 0x0C)
         out[0x1E] = rev.toByte()
         le32(arm9Off).copyInto(out, 0x20)
@@ -80,6 +90,14 @@ class NdsTestCart(
         fntBytes.copyInto(out, fntOff)
         fat.toByteArray().copyInto(out, fatOff)
         for ((i, f) in fileOrder.withIndex()) f.copyInto(out, starts[i])
+        if (overlays.isNotEmpty()) {
+            le32(ovtOff).copyInto(out, 0x50); le32(overlays.size * 32).copyInto(out, 0x54)
+            for (id in overlays.indices) {
+                val e = ovtOff + id * 32
+                le32(id).copyInto(out, e); le32(overlayRam(id)).copyInto(out, e + 4); le32(overlays[id].size).copyInto(out, e + 8)
+                le32(firstOverlayFile + id).copyInto(out, e + 0x18)
+            }
+        }
         header(out)
         return out
     }

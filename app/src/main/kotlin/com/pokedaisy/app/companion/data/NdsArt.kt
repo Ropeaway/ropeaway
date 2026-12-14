@@ -120,6 +120,7 @@ object NdsArt {
         OriginHeartGold.data = null
         RenegadePlatinum.data = null
         SacredGold.data = null
+        Gen5Hack.data = null
         Thread({
             // The names first (a few text banks): the companion's first samples use them.
             runCatching { names = readNames(rom) }.onFailure { android.util.Log.w("pokedaisy", "NdsArt: names failed", it) }
@@ -129,6 +130,8 @@ object NdsArt {
                 .onFailure { android.util.Log.w("pokedaisy", "NdsArt: Renegade Platinum's tables failed", it) }
             runCatching { SacredGold.data = if (SacredGold.matches(rom)) readSacredGold(rom) else null }
                 .onFailure { android.util.Log.w("pokedaisy", "NdsArt: Sacred Gold's tables failed", it) }
+            runCatching { Gen5Hack.data = readGen5Hack(rom) }
+                .onFailure { android.util.Log.w("pokedaisy", "NdsArt: a Black / White hack's tables failed", it) }
             names?.let { n ->
                 if (activeGame.isDsGame) {
                     romLanguage = n.language
@@ -487,6 +490,80 @@ object NdsArt {
             if (e != null && e.size >= 2) rates += listOf(map, u8(e, 0), u8(e, 1))
         }
         SacredGold.Data(types, moves, categories, rates.toIntArray())
+    }
+
+    /**
+     * A Black / White or Black 2 / White 2 hack's tables from its cart ([Gen5Hack.Data]; null for any other cart): the
+     * species' types (`/a/0/1/6`, types at 6 and 7) to 649, the moves' types, powers and categories (`/a/0/2/1`: type 0,
+     * category 2, power 3) under the cart's names, the Redux builds' chart (overlay 167's first 18 x 18 bytes) and each
+     * zone's wild rates by season (`/a/0/1/2` member 0, 48 bytes a zone, the wild set at +0x14; Black 2's sets in
+     * `/a/1/2/7`, masked 0x1FFF, Black's in `/a/1/2/6`, 0xFFFF none: one 0xE8-byte block, or four for the seasons).
+     * Gen 5's type ids become the app's ([gen5Type]). From PokeDaisy 1.7.1's readRedux / hackTables.
+     */
+    fun readGen5Hack(rom: File): Gen5Hack.Data? = RandomAccessFile(rom, "r").use { f ->
+        val kind = Gen5Hack.kindOf { off, len -> if (off + len > f.length()) null else f.read(off, len) } ?: return null
+        val header = f.read(0, 0x200)
+        val sequel = kind != Gen5Hack.Kind.UNOVA
+        val chartBytes = if (kind == Gen5Hack.Kind.REDUX) {
+            val n = Gen5Hack.CHART_TYPES
+            overlay(f, header, 167)?.takeIf { it.size >= n * n } ?: return null
+        } else null
+        val personal = Narc(file(f, header, "/a/0/1/6") ?: return null)
+        val types = HashMap<Int, SpeciesTypes>()
+        for (id in 1..649) {
+            val p = personal.member(id) ?: continue
+            if (p.size >= 8) types[id] = SpeciesTypes(gen5Type(u8(p, 6)), gen5Type(u8(p, 7)))
+        }
+        val moveNames = runCatching { readNames(rom) }.getOrNull()?.moves.orEmpty()
+        val moveRecords = Narc(file(f, header, "/a/0/2/1") ?: return null)
+        val moves = HashMap<Int, MoveInfo>()
+        val categories = HashMap<Int, Int>()
+        for (id in 1 until moveRecords.size) {
+            val m = moveRecords.member(id) ?: continue
+            if (m.size < 4) continue
+            val name = moveNames.getOrNull(id)?.takeIf { it.isNotBlank() } ?: moveDataBlack[id]?.name ?: continue
+            moves[id] = MoveInfo(name, gen5Type(u8(m, 0)), u8(m, 3))
+            // Gen 5 keeps 0 status, 1 physical, 2 special; the app's (Gen 4's) order is physical, special, status.
+            categories[id] = when (u8(m, 2)) { 1 -> 0; 2 -> 1; else -> 2 }
+        }
+        val chart = chartBytes?.let { c ->
+            val n = Gen5Hack.CHART_TYPES
+            val out = HashMap<Int, Int>()
+            for (atk in 0 until n) for (def in 0 until n) {
+                val pct = u8(c, atk * n + def) * 25
+                if (pct != 100) out[gen5Type(atk) * 100 + gen5Type(def)] = pct
+            }
+            out
+        }
+        val zones = file(f, header, "/a/0/1/2")?.let { Narc(it).member(0) } ?: ByteArray(0)
+        val encounters = file(f, header, if (sequel) "/a/1/2/7" else "/a/1/2/6")?.let { Narc(it) }
+        val mask = if (sequel) 0x1FFF else 0xFFFF
+        val seasons = List(4) { ArrayList<Int>() }
+        for (zone in 0 until zones.size / 48) {
+            val set = u16(zones, zone * 48 + 0x14) and mask
+            if (set == mask) continue
+            val e = encounters?.member(set) ?: continue
+            if (e.size < 0xE8) continue
+            for (season in 0 until 4) {
+                val b = if (e.size >= 0xE8 * 4) season * 0xE8 else 0
+                fun r(i: Int) = u8(e, b + i)
+                seasons[season] += listOf(zone, r(0) or (r(1) shl 8) or (r(2) shl 16) or (r(3) shl 24), r(4) or (r(5) shl 8) or (r(6) shl 16))
+            }
+        }
+        Gen5Hack.Data(kind, types, moves, categories, chart, seasons.map { it.toIntArray() })
+    }
+
+    /** ARM9 overlay [id] as the game loads it: the overlay table (header 0x50, 32 bytes an entry) gives its file (+0x18)
+     * and whether it's packed (+0x1F bit 0: [Gen5Lz.blz]). */
+    private fun overlay(f: RandomAccessFile, header: ByteArray, id: Int): ByteArray? {
+        if (u32(header, 0x54) < (id + 1) * 32L) return null
+        val entry = f.read(u32(header, 0x50) + id * 32L, 32)
+        val fat = f.read(u32(header, 0x48) + u32(entry, 0x18) * 8, 8)
+        val start = u32(fat, 0)
+        val end = u32(fat, 4)
+        if (end <= start || end > f.length() || end - start > 4L shl 20) return null
+        val d = f.read(start, (end - start).toInt())
+        return if (u8(entry, 0x1F) and 1 != 0) Gen5Lz.blz(d) else d
     }
 
     /**

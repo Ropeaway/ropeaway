@@ -58,6 +58,8 @@ class TelemetrySampler {
     private var dsRenegade = false
     /** The DS cart is Sacred Gold / Storm Silver ([SacredGold]: the retail HeartGold / SoulSilver header, their own tables). */
     private var dsSacredGold = false
+    /** The DS cart is a Black / White hack on the retail header ([Gen5Hack]: Redux, Moon Black 2, Blaze Black / Volt White). */
+    private var dsGen5Hack = false
     /** The DS cart's language letter before its text is read: its header's, but English for Origin HeartGold. */
     private val dsLanguage: Char? get() = if (dsOrigin) 'E' else dsGameCode.getOrNull(3)
     private var gen5Cfg: Gen5Config? = null
@@ -356,6 +358,7 @@ class TelemetrySampler {
             originHeartGold = dsOrigin
             renegadePlatinum = dsRenegade
             sacredGold = dsSacredGold
+            gen5Hack = dsGen5Hack
             fireRedHack = fireRedHackFor(base)
             // Modern Emerald's tables follow the save's settings (a few bytes a sample).
             emeraldHack = if (base === NATIVE_MODERN_EMERALD) {
@@ -762,6 +765,7 @@ class TelemetrySampler {
         dsRenegade = code == RenegadePlatinum.CODE && RenegadePlatinum.matches { off, len -> MgbaCore.pkReadBytes(0x08000000L + off, len) }
         dsSacredGold = (code == SacredGold.CODE_SACRED_GOLD || code == SacredGold.CODE_STORM_SILVER) &&
             SacredGold.matches { off, len -> MgbaCore.pkReadBytes(0x08000000L + off, len) }
+        dsGen5Hack = Gen5Hack.kindOf { off, len -> MgbaCore.pkReadBytes(0x08000000L + off, len) } != null
         when {
             dsOrigin && NDS_SUPPORT -> { kind = GameKind.HEARTGOLD; gen4Cfg = GEN4_ORIGIN_HEARTGOLD }
             ndsSupported(code, rev) && DsPorts.of(code, rev) != null -> {

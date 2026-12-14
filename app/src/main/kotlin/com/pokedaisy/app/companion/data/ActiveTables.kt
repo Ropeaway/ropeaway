@@ -131,6 +131,13 @@ private inline val renegade get() = renegadePlatinum && activeGame == GameKind.P
  * [SacredGold.data]). Set with [activeGame] by the Poller. */
 @Volatile
 var sacredGold = false
+/** A Black / White or Black 2 / White 2 hack is running ([Gen5Hack]: the retail game's reader, its tables from its
+ * cart in [Gen5Hack.data]). Set with [activeGame] by the Poller. */
+@Volatile
+var gen5Hack = false
+private inline val unovaHack: Gen5Hack.Data? get() = if (gen5Hack && activeGame.isGen5) Gen5Hack.data else null
+private inline val reduxChart: Map<Int, Int>? get() = unovaHack?.typeChart
+
 private inline val drayanoHgss get() = sacredGold && (activeGame == GameKind.HEARTGOLD || activeGame == GameKind.SOULSILVER)
 
 /** SoulGold v1.2 runs on v1.1.4's tables (byte for byte the same) but for one TM: its
@@ -358,6 +365,7 @@ val activeSpeciesNames: Map<Int, String> get() = localText?.species ?: when {
     else -> frHack?.speciesMerged ?: speciesNames
 }
 val activeMoveData: Map<Int, MoveInfo> get() = localText?.moveData ?: when {
+    unovaHack != null -> unovaHack!!.moveData
     black -> NdsArt.names?.movesMerged ?: moveDataBlack
     origin -> OriginHeartGold.data?.moveData ?: NdsArt.names?.movesMerged ?: moveDataPlatinum
     renegade -> RenegadePlatinum.data?.moveData ?: NdsArt.names?.movesMerged ?: moveDataPlatinum
@@ -441,6 +449,7 @@ val activeItemNames: Map<Int, String> get() = localText?.items ?: when {
     else -> frHack?.itemsMerged ?: itemNames
 }
 val activeSpeciesTypeData: Map<Int, SpeciesTypes> get() = when {
+    unovaHack != null -> unovaHack!!.speciesTypes
     black -> speciesTypesBlack
     origin -> OriginHeartGold.data?.speciesTypes ?: speciesTypesPlatinum
     renegade -> RenegadePlatinum.data?.speciesTypes ?: speciesTypesPlatinum
@@ -484,6 +493,8 @@ private val speciesTypeDataEmeraldLegacy: Map<Int, SpeciesTypes> by lazy {
 }
 private const val SPECIES_DEOXYS = 410
 val activeTypeEffectiveness: Map<Int, Int> get() = when {
+    // The Redux builds: Gen 6's chart, Fairy as 9, read from their cart.
+    reduxChart != null -> reduxChart!!
     // Origin HeartGold: Gen 6's chart, Fairy as 9, read from its cart.
     origin -> OriginHeartGold.data?.typeChart ?: typeEffectivenessGlazed
     // Renegade Platinum: Gen 6's chart too, Fairy as 9, read from its cart.
@@ -519,6 +530,7 @@ val activeTypeEffectiveness: Map<Int, Int> get() = when {
     else -> frHack?.typeChart ?: typeEffectiveness
 }
 val activeTypeNames: Map<Int, String> get() = when {
+    reduxChart != null -> Gen5Hack.reduxTypeNames
     origin -> OriginHeartGold.typeNames
     renegade -> RenegadePlatinum.typeNames
     pureRgb -> typeNamesPureRgb
