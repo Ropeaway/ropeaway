@@ -51,6 +51,10 @@ struct pd_mon {
     int friendship;
     struct pd_mon_stats stats; // optional: valid only for verified decoders
     bool egg;         // shown as PD_SPECIES_EGG; the box's isEgg flag
+    // The species' first (0) or second (1) ability: the IV word's top bit, read only where the decoder knows it is
+    // (retail's encrypted struct, COPY AS SHOWDOWN's Ability line).
+    bool hasAbilityNum;
+    int abilityNum;
     // Types read by the caller (the DS companion, whose species aren't the game's): used over the species' own.
     bool hasTypes;
     int type1, type2;
