@@ -113,6 +113,29 @@ HACKS = [
     dict(name="Radical Red v4.1", sha1="964f951a0fdaf209e4ea1344883ef0d557bb3a80", family="FR", mapped=True,
          save="radical_red", a=dict(MAP_GROUPS=0x083526A8, OBJ_GFX_INFO=0x08EB1000, OBJ_GFX_TABLES=0x091468CC,
                                     OBJ_GFX_TABLE_MAX=0xFE, **CFRU_FLAGS)),
+    # Aesthetic Red v1.1 Final: CFRU + DPE on FireRed rev 0 (Radical Red's engine): rev 0's RAM and gMapGroups (mapped through
+    # the pools, its maps the same shapes), Radical Red's graphics table 0 (0x08EB1000) and its own table of tables (the
+    # pool word of its GetEventObjectGraphicsInfo hook, 0x094575A0: table 0 only), CFRU's flags. Checked on the player's save.
+    dict(name="Aesthetic Red v1.1", sha1="df958f9d667b4c06c0189ed26e58435ae5de069a", family="FR", mapped=True,
+         save="aesthetic_red", a=dict(MAP_GROUPS=0x083526A8, OBJ_GFX_INFO=0x08EB1000, OBJ_GFX_TABLES=0x094BB08C,
+                                      OBJ_GFX_TABLE_MAX=0xFE, **CFRU_FLAGS)),
+    # The 2026-12-07 FireRed rev 0 hacks (each its own gMapGroups as the app's GuideTables have it, the object graphics
+    # table at rev 0's pool, 0x0805F2F4). CFRU's: its table of tables is the word after table 0 at its hook's pool
+    # (Saiph 2 0x09457E84, Rhythm 0x0945835C; Adventure Red Chapter's at 0x081A2000, Orange Islands' shape), its flags
+    # where the hack hooks GetFlagPointer (more than rev 0's 2 pool words). Checked headless on the Aesthetic Red
+    # save, which each of them boots (verify_wide.py's map walk and battle, run by hand).
+    dict(name="Saiph", sha1="4778d1ac3f3a95922b4e0b0645a2f4c8ad03a146", family="FR", mapped=True,
+         save="saiph", a=dict(MAP_GROUPS=0x083526A8, OBJ_GFX_INFO=0x081C68F4)),
+    dict(name="Saiph 2", sha1="3e6a338a58976f8798cb0f5d32df1cb1124bc8c6", family="FR", mapped=True,
+         save="saiph_2", a=dict(MAP_GROUPS=0x083526A8, **cfru(0x0871B770, 0x094BC654), **CFRU_FLAGS)),
+    dict(name="Sors", sha1="3c64d4ac7a4f37c4da4117baa67671549b0d205a", family="FR", mapped=True,
+         save="sors", a=dict(MAP_GROUPS=0x083526A8, OBJ_GFX_INFO=0x08750000)),
+    dict(name="Adventure Red Chapter", sha1="b787edeb95f8b606ff33caaab3b257f24db6825c", family="FR", mapped=True,
+         pending="half the map frames differ in the first bedroom (its TV's metatile, 394 px)", save="adventure_red", a=dict(MAP_GROUPS=0x083526A8, **cfru(0x0839FDB0, 0x081A2000), **CFRU_FLAGS)),
+    dict(name="Team Rocket Jessie & James", sha1="4ce89980f030d1923be73a24a690368dd241cf51", family="FR", mapped=True,
+         save="team_rocket_jj", a=dict(MAP_GROUPS=0x0871A554, OBJ_GFX_INFO=0x0874D000)),
+    dict(name="Rhythm 1.7.0", sha1="34d5478fd6d91e3081b7d46bfbbb7b68f47a10a0", family="FR", mapped=True,
+         save="rhythm", a=dict(MAP_GROUPS=0x083526A8, **cfru(0x08EB1000, 0x094BDCB0), **CFRU_FLAGS)),
     # Binary FireRed hacks: FireRed rev 0's RAM and code, mapped through the literal pools; gMapGroups is the app's
     # GuideTables value (one pool vote), the graphics lookup as each hack's GetObjectEventGraphicsInfo has it.
     dict(name="Odyssey v4.1.1", sha1="8745ddbdbfadf6abaf66de4e9055923b62eb4668", family="FR", mapped=True,
