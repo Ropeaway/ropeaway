@@ -559,7 +559,9 @@ change to any of the places listed under "Where it's decided" updates its rows h
     hidden items aren't found by the generator yet). Ruby Destiny's GUIDE has HERE and WHERE IS only
     (`GUIDE_TABLES_RUBY_DESTINY`: its own wild headers 0x08857140 and map groups 0x0880B5E8; its gStdScripts' first
     entries and its items' pocket bytes are overwritten, so the generator takes them as Ruby's: `STD_FIXED`,
-    `KEY_ITEMS_FIXED`).
+    `KEY_ITEMS_FIXED`). No NEXT BOSS: the game's own CreateNPCTrainerParty run on its leader ids (261 to 272, 335)
+    builds nonsense teams (level 0 and level 98 members) or never returns, so those records aren't what it battles
+    (`GuideRubyDestiny.kt`).
 37. PokeDaisy 1.7.0's builds the desktop host reads too (their configs from `gamedata/gen3/hacks/`): the first five follow
     the build they come from; Heart and Soul DE, Petalburg Dynasty 1.11.1, Crestfall and Mercury read their names from
     the cart (`3ds/core/pd_rom_text.c`); Clover, Elysium, Crystal Advance Redux, Rhythm and Epsilon Emerald use 1.7.0's

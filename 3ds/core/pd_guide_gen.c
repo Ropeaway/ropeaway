@@ -19014,8 +19014,8 @@ const struct pd_area_thing pd_areas_light_platinum[] = {
 const int pd_areas_light_platinum_count = 362;
 
 static const struct pd_guide_entry pd_guide_ruby_destiny_p0_s0[] = {
-    { "Where does this guide come from?", "HERE lists the wild POKéMON, items and gifts of the place you're in, read from the game itself.", NULL, PD_HAVE_NONE, { 0, 0, 0 }, NULL, 0 },
-    { "Why is there no NEXT BOSS page?", "This game's gym leaders aren't mapped yet, so there's no boss to show next.", NULL, PD_HAVE_NONE, { 0, 0, 0 }, NULL, 0 },
+    { "Where does this guide come from?", "HERE lists the wild POKéMON, items and gifts of the place you're in, and WHERE IS where to get the HMs, key items and gift POKéMON, all read from the game itself.", NULL, PD_HAVE_NONE, { 0, 0, 0 }, NULL, 0 },
+    { "Why is there no NEXT BOSS page?", "This game battles its gym leaders its own way and their teams can't be read from it, so there's no boss to show next.", NULL, PD_HAVE_NONE, { 0, 0, 0 }, NULL, 0 },
 };
 static const struct pd_guide_section pd_guide_ruby_destiny_p0[] = {
     { "THIS GUIDE", NULL, pd_guide_ruby_destiny_p0_s0, 2, 0 },
