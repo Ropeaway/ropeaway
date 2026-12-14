@@ -37,7 +37,7 @@ object WhatsNew {
 
     /** Newest first. */
     val RELEASES: List<Notes> by lazy {
-        listOf(NOTES_ROPEAWAY_0_4_37, NOTES_ROPEAWAY_0_4_36, NOTES_ROPEAWAY_0_4_35, NOTES_ROPEAWAY_0_4_34, NOTES_ROPEAWAY_0_4_33, NOTES_ROPEAWAY_0_4_32, NOTES_ROPEAWAY_0_4_31, NOTES_ROPEAWAY_0_4_30, NOTES_ROPEAWAY_0_4_29, NOTES_ROPEAWAY_0_4_28, NOTES_ROPEAWAY_0_4_27, NOTES_ROPEAWAY_0_4_26, NOTES_ROPEAWAY_0_4_25, NOTES_ROPEAWAY_0_4_24, NOTES_ROPEAWAY_0_4_23, NOTES_ROPEAWAY_0_4_22, NOTES_ROPEAWAY_0_4_21, NOTES_ROPEAWAY_0_4_20, NOTES_ROPEAWAY_0_4_19, NOTES_ROPEAWAY_0_4_18, NOTES_ROPEAWAY_0_4_17, NOTES_ROPEAWAY_0_4_16, NOTES_ROPEAWAY_0_4_15, NOTES_ROPEAWAY_0_4_14, NOTES_ROPEAWAY_0_4_13, NOTES_ROPEAWAY_0_4_12, NOTES_ROPEAWAY_0_4_11, NOTES_ROPEAWAY_0_4_10, NOTES_ROPEAWAY_0_4_9, NOTES_ROPEAWAY_0_4_8, NOTES_ROPEAWAY_0_4_7, NOTES_ROPEAWAY_0_4_6, NOTES_ROPEAWAY_0_4_5, NOTES_ROPEAWAY_0_4_4, NOTES_ROPEAWAY_0_4_3, NOTES_ROPEAWAY_0_4_2, NOTES_ROPEAWAY_0_4_1, NOTES_ROPEAWAY_0_4_0, NOTES_ROPEAWAY_0_1_0, hotfix("1.5.0.1", NOTES_1_5_0, "1.5.0.1 HOTFIX: turning a Samsung Galaxy sideways no longer closes the game.")) +
+        listOf(NOTES_ROPEAWAY_0_4_38, NOTES_ROPEAWAY_0_4_37, NOTES_ROPEAWAY_0_4_36, NOTES_ROPEAWAY_0_4_35, NOTES_ROPEAWAY_0_4_34, NOTES_ROPEAWAY_0_4_33, NOTES_ROPEAWAY_0_4_32, NOTES_ROPEAWAY_0_4_31, NOTES_ROPEAWAY_0_4_30, NOTES_ROPEAWAY_0_4_29, NOTES_ROPEAWAY_0_4_28, NOTES_ROPEAWAY_0_4_27, NOTES_ROPEAWAY_0_4_26, NOTES_ROPEAWAY_0_4_25, NOTES_ROPEAWAY_0_4_24, NOTES_ROPEAWAY_0_4_23, NOTES_ROPEAWAY_0_4_22, NOTES_ROPEAWAY_0_4_21, NOTES_ROPEAWAY_0_4_20, NOTES_ROPEAWAY_0_4_19, NOTES_ROPEAWAY_0_4_18, NOTES_ROPEAWAY_0_4_17, NOTES_ROPEAWAY_0_4_16, NOTES_ROPEAWAY_0_4_15, NOTES_ROPEAWAY_0_4_14, NOTES_ROPEAWAY_0_4_13, NOTES_ROPEAWAY_0_4_12, NOTES_ROPEAWAY_0_4_11, NOTES_ROPEAWAY_0_4_10, NOTES_ROPEAWAY_0_4_9, NOTES_ROPEAWAY_0_4_8, NOTES_ROPEAWAY_0_4_7, NOTES_ROPEAWAY_0_4_6, NOTES_ROPEAWAY_0_4_5, NOTES_ROPEAWAY_0_4_4, NOTES_ROPEAWAY_0_4_3, NOTES_ROPEAWAY_0_4_2, NOTES_ROPEAWAY_0_4_1, NOTES_ROPEAWAY_0_4_0, NOTES_ROPEAWAY_0_1_0, hotfix("1.5.0.1", NOTES_1_5_0, "1.5.0.1 HOTFIX: turning a Samsung Galaxy sideways no longer closes the game.")) +
             OLDER
     }
 
@@ -653,6 +653,19 @@ object WhatsNew {
                     "Zoom fix in 8 more hacks: Crown, Crystal Advance Redux, Light Platinum, Ruby Destiny, Tourmaline, Emerald Extended Cut, Epsilon Emerald 1.0.6 and Anime Version, on both apps.",
                     "Zoom in expansion hacks: Modern Emerald, Petalburg Dynasty, Dreamstone, Mu Magma, Wishes, Investigations and Crestfall 2.1.0, on both apps.",
                     "Zoom in three more: Generation 3 Evolved 1.1.3, Team Rocket Dragonsden 1.5 and Heart and Soul Legends M9.17f, on both apps.",
+                ),
+            ),
+        ),
+    )
+
+    /** 0.4.38: the same version as the Windows and Linux program (one release, release-all.yml). */
+    private val NOTES_ROPEAWAY_0_4_38 = Notes(
+        "0.4.38",
+        listOf(
+            Section(
+                FIXES,
+                listOf(
+                    "Zoom in the last five hacks: Orange Islands, Adventure Red Chapter, Ceruleum, Spirits of the Storm and Super Emerald, on both apps.",
                 ),
             ),
         ),
