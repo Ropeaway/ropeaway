@@ -848,8 +848,9 @@ against the app's recorded cards (`make -C 3ds test-card`), the GUIDE's boss tea
 | Liquid Crystal | ✅ | — | ✅ (Johto's eight gyms and the Elite Four) |
 | Clover | ✅ (FireRed's) | — | ✅ (its eight gyms) |
 | Crystal Advance Redux 6-12-26 | ✅ (to No. 800) | — | ✅ (its seven Johto gyms) |
-| Wishes of Tomorrow, Team Rocket Edition, Elite Redux, R.O.W.E. | ✅ | — | ◐ ³⁰ |
+| Wishes of Tomorrow, Team Rocket Edition 2026, Elite Redux, R.O.W.E. | ✅ | — | ◐ ³⁰ |
 | Petalburg Dynasty | ✅ | — | ◐ HERE and WHERE IS, no NEXT BOSS (no badge order: see ³⁵ above) |
+| Team Rocket Dragonsden 1.5 | ✅ (to No. 955) | — | ◐ HERE only |
 | Emerald Rogue (EX) | ✅ | — | — |
 | Celia's Stupid Romhack | ◐ ²⁵ | — | ✅ |
 | Ghost Grey | ✅ | — | ✅ ²⁷ |
