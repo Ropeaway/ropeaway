@@ -62,6 +62,8 @@ code, so each counts as Lidor's design and work too:
 - Mystery Dungeon: Red Rescue Team's companion (`3ds/core/pd_pmd.c`, `pd_ui_pmd.c`), from PokeDaisy 1.7.0's
   PmdReader, PmdArt and PMD tabs; its names (`pd_pmd_gen.c`) come from PokeDaisy's tables, which pret's pmd-red
   decompilation gives.
+- Mystery Dungeon on Android (`PmdReader.kt`, `PmdArt.kt`, `PmdScreens.kt` and the `Pmd*Gen.kt` name tables): from
+  PokeDaisy 1.7.1's own Kotlin, moved from okio to java.io.
 - Clover, Elysium, Crystal Advance Redux and Rhythm on the desktop: their configs (`gamedata/gen3/hacks/`) and name tables
   (`CloverGen.kt`, `ElysiumGen.kt`, `CrystalAdvanceReduxGen.kt`, the `*Rhythm*.kt` files) are PokeDaisy 1.7.0's.
 - Epsilon Emerald on the desktop: its config, name tables (`EpsilonEmeraldGen.kt`) and packed-bag reader

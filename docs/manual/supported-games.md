@@ -144,7 +144,7 @@ names, and the battle where the hack has one the companion knows. They have no P
 | Pokémon Rhythm | 1.4.0, 1.6.0 and 1.7.0 (party, bag, battle, place names; 1.7.0 also dex and guide) |
 | Pokémon Epsilon Emerald | 1.0.0 and 1.0.3 (party, bag, battle, place names) |
 
-**Pokémon Mystery Dungeon: Red Rescue Team**, the US and European carts, on Windows and Linux: a companion of its own
+**Pokémon Mystery Dungeon: Red Rescue Team**, the US and European carts, on Windows, Linux and Android: a companion of its own
 (team, dungeon floor, items and jobs, see [Mystery Dungeon games](mystery-dungeon.md)).
 
 **PC fan games** (Windows only): games made with RPG Maker, such as Reborn,

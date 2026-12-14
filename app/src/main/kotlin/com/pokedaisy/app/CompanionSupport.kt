@@ -42,6 +42,9 @@ object CompanionSupport {
         if (RomIdentity.isGameBoy(rom)) return TelemetrySampler.GAME_BOY_SUPPORT && RomIdentity.sha1(rom) in TelemetrySampler.SUPPORTED_GB_SHA1S
         // A DS cart: by its header's code and revision, as detect() takes it (a 128 MB+ ROM isn't hashed).
         if (RomIdentity.isNds(rom)) return TelemetrySampler.ndsSupported(RomIdentity.ndsGameCode(rom), RomIdentity.ndsRevision(rom)) ||
+            // Mystery Dungeon: Explorers of Sky / Time / Darkness, rev 0.
+            com.pokedaisy.app.companion.data.PmdRed.enabled && RomIdentity.ndsRevision(rom) == 0 &&
+                RomIdentity.ndsGameCode(rom).let { it == com.pokedaisy.app.companion.data.PmdSky.GAME_CODE || it in com.pokedaisy.app.companion.data.PmdTd.CODES } ||
             // Origin HeartGold: a Japanese HeartGold's header, told apart by its code.
             TelemetrySampler.NDS_SUPPORT && RomIdentity.ndsGameCode(rom) == OriginHeartGold.CODE &&
                 OriginHeartGold.matches { off, len -> RomArchive.readAt(rom, off, len) } ||
@@ -56,6 +59,11 @@ object CompanionSupport {
         }
         // A hack under a game code of its own (Ultra Violet's PUVV): only the build detect() knows.
         if (code in TelemetrySampler.HACK_GAME_CODES) return RomIdentity.sha1(rom) in TelemetrySampler.SUPPORTED_HACK_SHA1S
+        // Mystery Dungeon: Red Rescue Team, the US and European carts by their hash.
+        if (code == com.pokedaisy.app.companion.data.PmdRed.GAME_CODE || code == com.pokedaisy.app.companion.data.PmdRed.EU_CODE) {
+            return com.pokedaisy.app.companion.data.PmdRed.enabled &&
+                com.pokedaisy.app.companion.data.PmdRed.known(RomIdentity.sha1(rom), code == com.pokedaisy.app.companion.data.PmdRed.EU_CODE)
+        }
         if (code != "BPRE" && code != "BPEE") return false
         val sha1 = RomIdentity.sha1(rom)
         if (sha1 in TelemetrySampler.SUPPORTED_HACK_SHA1S) return true

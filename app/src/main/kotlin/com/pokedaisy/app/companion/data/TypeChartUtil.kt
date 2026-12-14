@@ -178,6 +178,8 @@ fun gameCase(name: String): String = when {
  * ROM (RomItemText; the games' text isn't bundled), "" without one.
  */
 fun itemDescription(id: Int): String = when (activeGame) {
+    // Mystery Dungeon: the cart's own words, read once and cached (PmdArt.loadItemText).
+    GameKind.PMD_RED, GameKind.PMD_SKY, GameKind.PMD_TIME, GameKind.PMD_DARKNESS -> PmdArt.itemDescription(id)
     // Gen 1 items have no descriptions of their own: ours, and what each TM / HM teaches.
     // ... in English: the German / French / Italian / Spanish carts get none rather than English under their names.
     // Red and Blue have Yellow's items (gen_gen1_tables.py checks it): its text fits them.
