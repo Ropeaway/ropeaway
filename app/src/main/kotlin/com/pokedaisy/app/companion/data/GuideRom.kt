@@ -1029,11 +1029,13 @@ val GUIDE_TABLES_ELITE_REDUX_V2_65_4_1B = GuideTables(
  * Pokémon Team Rocket Edition: Dragonsden Version: HERE only. Vanilla-shaped tables: gWildMonHeaders 0x08C2A974 (20 bytes,
  * 443 headers, 14 literal-pool words; Route 101's land set decodes to its Lv70-85 Hoenn Pokémon), gTrainers 0x0857F588 (40
  * bytes; 415 is KANTO LEADER BROCK, whose four the headless trainer battle met, from 24-byte TrainerMons). SaveBlock1's flags / vars at +0x1CA8 /
- * +0x1F6C, as its GF ROM header (0x08000150) says.
+ * +0x1F6C, as its GF ROM header (0x08000150) says. gMapGroups 0x08A335D8 (one literal-pool word; 57 groups, its
+ * lists only 2-aligned, so the shape scan misses it): the game's gMapHeader copy at 0x020382D8 is group 1, map 6.
  */
 val GUIDE_TABLES_TEAM_ROCKET = GuideTables(
     trainers = 0x0857F588L,
-    learnsets = 0,
+    learnsets = 0x0860D944L, // gLevelUpLearnsets ({u16 move, u16 level} to 0xFFFF; gen3/records/team_rocket.toml)
+    learnsetPairs = true,
     wildHeaders = 0x08C2A974L,
     sb1FlagsOff = 0x1CA8,
     sb1VarsOff = 0x1F6C,
@@ -1043,6 +1045,7 @@ val GUIDE_TABLES_TEAM_ROCKET = GuideTables(
     guide = GuideId.TEAM_ROCKET,
     // 24-byte TrainerMons: iv, level (u16), species, held item, six EVs, a nature, moves +0x10.
     trainerMon = TrainerMonLayout(stride = 24, movesOff = 16, speciesOff = 4, itemOff = 6, levelOff = 2),
+    mapGroups = 0x08A335D8L,
 )
 
 /**

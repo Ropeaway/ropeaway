@@ -1,0 +1,52 @@
+# Gen 3 records for Pokémon Team Rocket Edition: Dragonsden Version 1.5 (sha1 40780347…, its own pokeemerald build on
+# an older pokeemerald-expansion: vanilla's struct shapes, expansion's ids). Tourmaline's and Super Mariomon's shape
+# (gen3/records/tourmaline.toml), not FireRed's.
+#
+# Its GF ROM header (0x08000100) names front pics 0x085613F0, palettes 0x0854D13C, species names 0x08598560,
+# gBaseStats 0x085AD228 (0x24-byte entries: BULBASAUR 45/49/49/45/65/65, its two u16 abilities at +0x18, the hidden
+# one at +0x1C), ability names 0x085A0C22 (17 bytes) and 955 in the National dex. Found by their bytes and their
+# literal-pool words: gPokedexEntries 0x08C5B01C (8 words; 0x24 apart by dex number: category[14] in Spanish,
+# "SEMILLA", height +0xE 7, weight +0x10 69, the text +0x14 in English, as the game's own POKéDEX page prints them:
+# TREECKO's "GECO BOSQUE POKéMON", 1'08", 11.0 lbs.), sSpeciesToNationalPokedexNum 0x085AA0CC (2 words; the same
+# number to 900; 44 of 901..955 have a species), right after it the HOENN list 0x085AABB0 (2
+# words; 211 national numbers from TREECKO), gEvolutionTable 0x085F2554 (20 words; 10 {method, param, target, pad}
+# rows a species, expansion's method numbers: BULBASAUR LV 16 -> IVYSAUR), the level-up lists' pointers 0x0860D944 (8
+# words; {u16 move, u16 level} to 0xFFFF).
+#
+# Dex flags in SaveBlock1, 120 bytes each, seen at +0x2EE4 (the header's seen offset) and caught at +0x2F5C (both
+# words side by side in four literal pools): the Discord save's 21 seen and 21 caught hold its party's six; with
+# TREECKO's bits set in a new game, the game's own POKéDEX read SEEN 1, OWN 1 and "No001 Treecko".
+[record.POKEDEX_TEAM_ROCKET_FLAGS]
+schema = 'gen3_dexflags'
+block = 'DexFlagBlock.SAVE_BLOCK_1'
+seen = 0x2EE4
+caught = 0x2F5C
+bytes = 120
+
+[record.POKEDEX_TEAM_ROCKET]
+schema = 'gen3_pokedex'
+entries = 0x08C5B01C
+frontPics = 0x085613F0
+palettes = 0x0854D13C
+speciesInfo = 0x085AD228
+speciesToNational = 0x085AA0CC
+abilityNames = 0x085A0C22
+footprints = 0
+abilityNameLength = 17
+hiddenAbilityOff = 0x1C
+entryStride = 0x24
+entryCategoryLen = 14
+entryHeightOff = 0x0E
+entryDescOff = 0x14
+baseStats = { kotlin = 'BaseStatsLayout(stride = 0x24, genderOff = 0x12, eggGroupsOff = 0x16, abilitiesOff = 0x18, abilityU16 = true)' }
+probeCategory = 'SEMILLA'
+evoLayout = { kotlin = 'EvoLayout(EvoScheme.EXPANSION, table = 0x085F2554L, perMon = 10)' }
+levelUpLearnsets = 0x0860D944
+speciesCount = 1395
+nationalCount = 955
+regionalCount = 211
+regionName = 'HOENN'
+regionalOrder = 0x085AABB0
+flags = 'POKEDEX_TEAM_ROCKET_FLAGS'
+nationalMagicOff = 2
+nationalMagic = 0xDA

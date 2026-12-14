@@ -92,7 +92,7 @@ The companion reads their party, bag, map, Pokédex and guide, with pictures, Po
 | Pokémon Recharged Emerald | 2.2.5 and 2.2.8, and Rebalanced 2.2.8 |
 | Pokémon Modern Emerald | 3.6 (types follow the settings you picked when you started your game) |
 | Pokémon Elite Redux | 2.65.3b and 2.65.4.1b |
-| Pokémon Team Rocket Edition: Dragonsden Version | 1.5, and the 2026 edition's 3.0.9 in Spanish (its START menu shows the version) |
+| Pokémon Team Rocket Edition: Dragonsden Version | 1.5 (party, bag, battle, dex, guide), and the 2026 edition's 3.0.9 in Spanish (its START menu shows the version) |
 | Pokémon Wishes of Tomorrow | 1.2.6 |
 | Pokémon Petalburg Dynasty | 1.12.2 (its title screen shows the version) |
 | Pokémon Dreamstone Mysteries | its one release (the game shows no version) |
@@ -135,7 +135,7 @@ until each one has been tried on a real cart.
 | Pokémon Tourmaline | the build in circulation (party, bag, dex, guide, battle with one-press picks, place names, PC boxes) |
 | Pokémon Mu Magma | the build in circulation (party, bag, dex, guide, battle with one-press picks, place names, PC boxes) |
 | Pokémon Ruby Destiny | the build in circulation (party, bag, dex, battle, place names, guide without the next boss) |
-| Pokémon Light Platinum | the build in circulation (party, bag, battle, its own names, guide) |
+| Pokémon Light Platinum | the build in circulation (party, bag, battle, its own names, dex, guide) |
 | Pokémon Dreams | 1.5.3 (party, bag, dex, guide, battle, place names) |
 | Pokémon Crown | Beta 1 v9 (party, bag, dex, guide, battle, place names) |
 | Pokémon Investigations: Turnabout at Sea | the build in circulation (party, bag, battle, place names, Pokédex, guide) |

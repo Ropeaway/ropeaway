@@ -6542,6 +6542,7 @@ val NATIVE_TEAM_ROCKET = NATIVE_EMERALD.copy(
     monIconPaletteTable = 0x08C75070L,
     itemIconTable = 0x08D3B894L,
     eggSpecies = 1395,
+    pokedex = POKEDEX_TEAM_ROCKET,
     guideTables = GUIDE_TABLES_TEAM_ROCKET,
 )
 

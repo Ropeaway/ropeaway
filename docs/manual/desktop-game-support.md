@@ -132,7 +132,7 @@ By tab:
 | Recharged Emerald | 2.2.5, 2.2.8, Rebalanced 2.2.8 | works | works | partly | works | works | partly | None |
 | Modern Emerald | 3.6 (BPEE, 32 MB, SHA-1 ab3bc012) | works | works | partly | works | works | works | `GUIDE`'s `HERE` shows the original wild encounters, not the modern ones (the desktop has a `DEX` the app doesn't). Its types follow the settings you picked when you started your game |
 | Elite Redux | 2.65.3b (SHA-1 5b38a681), 2.65.4.1b (2f3e17e5) | works | works | partly | works | works | partly | None |
-| Team Rocket Dragonsden | 1.5; SHA-1 40780347 | works | works | partly | partly | no | partly | None (no `DEX` on Android either) |
+| Team Rocket Dragonsden | 1.5; SHA-1 40780347 | works | works | partly | partly | works | partly | None |
 | Team Rocket Dragonsden | 2026 3.0.9 Spanish (BPEE, 32 MB, SHA-1 0d8bdaee) | works | works | partly | works | works | partly | None (read from the app's own data for this build; not yet run on a PC) |
 | Wishes of Tomorrow | 1.2.6; SHA-1 60182b93 | works | works | partly | works | works | partly | `GUIDE` has `HERE` (with items and people) and `WHERE IS`, but no `NEXT BOSS`: its story doesn't give out badges in a fixed order |
 | Petalburg Dynasty | 1.12.2; SHA-1 648c88a4 | works | works | partly | works | works | partly | `GUIDE` has `HERE` (with items and people) and `WHERE IS`, but no `NEXT BOSS`: its story doesn't give out badges in a fixed order |
@@ -178,7 +178,7 @@ their row says so; the Game Boy carts say which tabs they get.
 | Tourmaline | the build in circulation | `PARTY`, `BAG`, `DEX`, `GUIDE`, `BATTLE` with the foe's team and one-press picks, place names, PC boxes |
 | Mu Magma | the build in circulation | `PARTY`, `BAG`, `DEX`, `GUIDE`, `BATTLE` with the foe's team and one-press picks, place names, PC boxes |
 | Ruby Destiny | the build in circulation | `PARTY`, `BAG`, `DEX`, `BATTLE` with the foe's team, place names, `GUIDE` (`HERE`, `WHERE IS`) |
-| Light Platinum | the build in circulation | `PARTY`, `BAG`, `BATTLE` with the foe's team, its own names, `GUIDE` (`HERE`, `WHERE IS`, `NEXT BOSS`) |
+| Light Platinum | the build in circulation | `PARTY`, `BAG`, `BATTLE` with the foe's team, its own names, `DEX` (no `EVOLVE`, `MOVES` or `AREA`), `GUIDE` (`HERE`, `WHERE IS`, `NEXT BOSS`) |
 | Dreams | 1.5.3 | `PARTY`, `BAG`, `DEX`, `GUIDE`, `BATTLE` with the foe's team, place names |
 | Crown | Beta 1 v9 | `PARTY`, `BAG`, `DEX`, `GUIDE`, `BATTLE` with the foe's team, place names |
 | Investigations: Turnabout at Sea | the build in circulation | `PARTY`, `BAG` (its evidence with the key items), `BATTLE` with the foe's team, place names |

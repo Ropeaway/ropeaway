@@ -60,6 +60,7 @@ monIconPaletteIndices = 0x08C74754
 monIconPaletteTable = 0x08C75070
 itemIconTable = 0x08D3B894
 eggSpecies = 1395
+pokedex = 'POKEDEX_TEAM_ROCKET'
 guideTables = 'GUIDE_TABLES_TEAM_ROCKET'
 
 # Pokémon Team Rocket Edition 2026 - Dragonsden, Spanish (32 MB, BPEE, sha1 0d8bdaee…; its START menu says v3.0.9): a rebuild
