@@ -493,6 +493,11 @@ Every change, one line each (a pull request that changes what the fork adds upda
 <details>
 <summary>The full list</summary>
 
+- **The quick menu's wheel on Android**: `SETTINGS` > `QUICK MENU` > `OPEN` (`PRESS`, the default, or `HOLD`, as on
+  the desktop; on the touch controls' `QUICK MENU` button `HOLD` is press, slide onto a tile and lift, and lifting off
+  the tiles closes it), a release on a greyed out tile closes the menu with its reason, and the desktop's `REWIND`,
+  `SLOW`, `SCREENSHOT` (saved to `Pictures/Ropeaway`), `PARTY`, `BAG`, `MAP` and `GUIDE` tiles with the same icons and
+  defaults. The stick picks the same tile on the ring as on the desktop.
 - **Team Rocket Dragonsden 1.5 gets a DEX** (both apps): its HOENN list and the National one to No. 955, seen and caught
   from the save, with each page's entry, stats, abilities, evolutions, level-up moves and where it lives, all read from
   the cart.

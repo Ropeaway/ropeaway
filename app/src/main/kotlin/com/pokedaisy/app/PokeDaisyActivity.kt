@@ -60,6 +60,7 @@ import com.pokedaisy.app.companion.data.FfMenuWatch
 import com.pokedaisy.app.companion.TelemetryStore
 import com.pokedaisy.app.companion.TipId
 import com.pokedaisy.app.companion.data.hasData
+import com.pokedaisy.app.companion.data.isPmd
 import com.pokedaisy.app.companion.data.RomArt
 import com.pokedaisy.app.companion.data.RegionMapWatch
 import com.pokedaisy.app.companion.data.RomRegionMap
@@ -280,13 +281,18 @@ class PokeDaisyActivity : Activity() {
         // player rides off - and a bike at full speed ignores the SELECT that BIKE / ROD press.
         q.onClose = { if (quickStickOff) quickStickHold = true }
         q.onAimMove = { if (::fieldHud.isInitialized) fieldHud.performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK) }
+        // HOLD let go on a dimmed tile: the menu went, its reason shows a moment.
+        q.onRefused = { why -> showHud(why) }
         q.onFly = { mapsec, targets ->
             flyAction.fly(mapsec, targets) { r ->
                 if (r != com.pokedaisy.app.companion.data.FlyResult.OK) showHud(com.pokedaisy.app.companion.ui.flyMessage(r))
             }
         }
     }
-    private val quickShown = androidx.compose.runtime.mutableStateOf(com.pokedaisy.app.companion.QuickAction.entries.toSet())
+    private val quickShown = androidx.compose.runtime.mutableStateOf(com.pokedaisy.app.companion.QuickAction.DEFAULTS)
+    /** HOLD opened by the touch controls' QUICK MENU button, its finger still down: the input windows keep that finger
+     * (their touches aren't handed to the drawn pad mid-press) and its slide aims ([onTouchMenuDrag]). */
+    private var quickTouchHold = false
     /** The joystick's directions while the QUICK MENU is open, so a new one is a press. */
     private var quickHat = 0
     /** The stick / hat off centre at the QUICK MENU's last motion event; then, once it closed, held from the game until centred. */
@@ -1006,6 +1012,16 @@ class PokeDaisyActivity : Activity() {
             com.pokedaisy.app.companion.QuickAction.FF -> true
             // One screen held sideways: the companion's window or side panel (upright, it's always open).
             com.pokedaisy.app.companion.QuickAction.COMPANION -> hudSingleScreen.value && !hudUpright.value
+            // mGBA's ring: a DS game has none (EmulatorEngine.rewindEntries); dimmed while REWIND is off.
+            com.pokedaisy.app.companion.QuickAction.REWIND -> !romIsNds
+            com.pokedaisy.app.companion.QuickAction.SLOW, com.pokedaisy.app.companion.QuickAction.SCREENSHOT,
+            com.pokedaisy.app.companion.QuickAction.PARTY, com.pokedaisy.app.companion.QuickAction.BAG -> true
+            // The companion's own tabs: Mystery Dungeon has no MAP; GUIDE where the game has one (rememberGuide's test).
+            com.pokedaisy.app.companion.QuickAction.MAP -> !com.pokedaisy.app.companion.data.activeGame.isPmd
+            com.pokedaisy.app.companion.QuickAction.GUIDE -> telemetry.snapshot.value.let { s ->
+                com.pokedaisy.app.companion.data.gameGuide(com.pokedaisy.app.companion.data.guideId(com.pokedaisy.app.companion.data.activeGame, s.guideTables)) != null ||
+                    s.guideTables != null || s.pokedex?.tables?.evolutions?.let { it != 0L } == true
+            }
         }
 
         override fun run(action: com.pokedaisy.app.companion.QuickAction) = runQuickAction(action)
@@ -1025,6 +1041,10 @@ class PokeDaisyActivity : Activity() {
                 progress?.flag(f)
             }
         }
+
+        override fun rewindOn() = ::engine.isInitialized && engine.rewindEntries > 0
+
+        override fun slowOn() = ::engine.isInitialized && engine.slowmoOn
 
         override fun repelSteps() = telemetry.snapshot.value.repelSteps
             ?: itemUse.repelVar?.let { telemetry.snapshot.value.progress?.variable(it) }?.let(itemUse::repelSteps) ?: 0
@@ -1065,7 +1085,82 @@ class PokeDaisyActivity : Activity() {
             com.pokedaisy.app.companion.QuickAction.LOAD_STATE -> if (!coopRefuses()) engine.requestLoadState(engine.currentSlot)
             com.pokedaisy.app.companion.QuickAction.FF -> engine.toggleFastForward()
             com.pokedaisy.app.companion.QuickAction.COMPANION -> if (::sidePanel.isInitialized) sidePanel.openPanel()
+            // About five seconds back (150 of the loop's frames, two game frames each), as the desktop's tile.
+            com.pokedaisy.app.companion.QuickAction.REWIND -> if (!coopRefuses()) {
+                engine.rewindFor(QUICK_REWIND_FRAMES)
+                showHud(com.pokedaisy.app.companion.i18n.tr("Rewinding"))
+            }
+            com.pokedaisy.app.companion.QuickAction.SLOW -> engine.toggleSlowmo()
+            com.pokedaisy.app.companion.QuickAction.SCREENSHOT -> saveScreenshot()
+            com.pokedaisy.app.companion.QuickAction.PARTY -> showCompanionAt("PARTY")
+            com.pokedaisy.app.companion.QuickAction.BAG -> showCompanionAt("ITEMS")
+            com.pokedaisy.app.companion.QuickAction.MAP -> showCompanionAt("MAP")
+            com.pokedaisy.app.companion.QuickAction.GUIDE -> showCompanionAt("GUIDE")
         }
+    }
+
+    /** The QUICK MENU's PARTY / BAG / MAP / GUIDE: every companion on screen turns to [tab], and one that's away comes back
+     * (as the COMPANION hotkey brings it: the second screen, the side panel or window, the upright panel). */
+    private fun showCompanionAt(tab: String) {
+        com.pokedaisy.app.companion.CompanionTabRequest.open(tab)
+        if (companionClosed) reopenCompanion()
+        else if (dsCompanionKeyed()) {
+            dsBottom?.show(true)
+            setBottomFocus(true)
+        }
+        else if (::sidePanel.isInitialized && sidePanel.enabled) sidePanel.openPanel()
+        else if (::portraitPanel.isInitialized && portraitPanel.enabled && !romIsNds && portraitPanel.hidden) portraitPanel.toggleHidden()
+    }
+
+    /**
+     * The QUICK MENU's SCREENSHOT: the game's picture as it shows (copied off its view, [android.view.PixelCopy]) into
+     * Pictures/Ropeaway, named after the game and the time. Before Android 10, the app's own Pictures folder (no permission).
+     */
+    private fun saveScreenshot() {
+        val v = view
+        if (v.width <= 0 || v.height <= 0 || !v.holder.surface.isValid) {
+            showHud(com.pokedaisy.app.companion.i18n.tr("Screenshot failed"))
+            return
+        }
+        val bmp = android.graphics.Bitmap.createBitmap(v.width, v.height, android.graphics.Bitmap.Config.ARGB_8888)
+        val base = (rom?.nameWithoutExtension?.ifEmpty { null } ?: "game").replace(Regex("[^A-Za-z0-9 ._-]"), "_").take(60)
+        val name = base + "-" + java.text.SimpleDateFormat("yyyyMMdd-HHmmss", java.util.Locale.US).format(java.util.Date()) + ".png"
+        val done: (Boolean) -> Unit = { ok ->
+            runOnUiThread { showHud(com.pokedaisy.app.companion.i18n.tr(if (ok) "Screenshot saved" else "Screenshot failed")) }
+        }
+        runCatching {
+            android.view.PixelCopy.request(v, bmp, { result ->
+                if (result != android.view.PixelCopy.SUCCESS) return@request done(false)
+                Thread {
+                    done(runCatching { writeScreenshot(bmp, name) }.getOrDefault(false))
+                    bmp.recycle()
+                }.start()
+            }, android.os.Handler(mainLooper))
+        }.onFailure { done(false) }
+    }
+
+    /** [bmp] as a PNG named [name] in Pictures/Ropeaway (MediaStore), or the app's own Pictures folder before Android 10. */
+    private fun writeScreenshot(bmp: android.graphics.Bitmap, name: String): Boolean {
+        if (android.os.Build.VERSION.SDK_INT >= 29) {
+            val values = android.content.ContentValues().apply {
+                put(android.provider.MediaStore.Images.Media.DISPLAY_NAME, name)
+                put(android.provider.MediaStore.Images.Media.MIME_TYPE, "image/png")
+                put(android.provider.MediaStore.Images.Media.RELATIVE_PATH, android.os.Environment.DIRECTORY_PICTURES + "/Ropeaway")
+                put(android.provider.MediaStore.Images.Media.IS_PENDING, 1)
+            }
+            val uri = contentResolver.insert(android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values) ?: return false
+            val ok = contentResolver.openOutputStream(uri)?.use { bmp.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) } == true
+            if (!ok) {
+                contentResolver.delete(uri, null, null)
+                return false
+            }
+            values.clear()
+            values.put(android.provider.MediaStore.Images.Media.IS_PENDING, 0)
+            contentResolver.update(uri, values, null, null)
+            return true
+        }
+        val dir = java.io.File(getExternalFilesDir(android.os.Environment.DIRECTORY_PICTURES) ?: return false, "Ropeaway").apply { mkdirs() }
+        return java.io.FileOutputStream(java.io.File(dir, name)).use { bmp.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
     }
 
     /** FLASH (Flash.kt): the party menu's checks and the field move on the emu thread; the game does the rest (the cut-in, the
@@ -1797,7 +1892,7 @@ class PokeDaisyActivity : Activity() {
             val dir = getExternalFilesDir(null) ?: filesDir
             if (keyNames.isNullOrEmpty()) Hotkeys.clearBinding(dir, action)
             else Hotkeys.setBindingNamed(dir, action, keyNames, takeFrom)
-            hotkeys = Hotkeys.load(getExternalFilesDir(null) ?: filesDir)
+            hotkeys = Hotkeys.load(getExternalFilesDir(null) ?: filesDir).also { it.holds = ::hotkeyHolds }
         }
         override fun restartGame() = this@PokeDaisyActivity.restartGame()
         override fun closeGame() {
@@ -1866,6 +1961,10 @@ class PokeDaisyActivity : Activity() {
         override val quickMenuLabels get() = Prefs(this@PokeDaisyActivity).quickMenuLabels
         override fun setQuickMenuLabels(on: Boolean) {
             Prefs(this@PokeDaisyActivity).quickMenuLabels = on
+        }
+        override val quickMenuHold get() = Prefs(this@PokeDaisyActivity).quickMenuHold
+        override fun setQuickMenuHold(on: Boolean) {
+            Prefs(this@PokeDaisyActivity).quickMenuHold = on
         }
         override val showPerformance get() = Prefs(this@PokeDaisyActivity).showPerformance
         override fun setShowPerformance(on: Boolean) {
@@ -2229,6 +2328,7 @@ class PokeDaisyActivity : Activity() {
         touchControls = TouchControlsView(this).apply {
             onMask = ::onTouchKeysAnyThread
             onAction = ::onTouchAction
+            onMenuDrag = ::onTouchMenuDrag
             inputAllowed = ::touchWindowsAllowed
             onPlaced = { syncHudClear() }
             visibility = View.GONE
@@ -2328,7 +2428,7 @@ class PokeDaisyActivity : Activity() {
         syncOrientation(secondScreen() != null)
         syncGameScreen()
 
-        hotkeys = Hotkeys.load(getExternalFilesDir(null) ?: filesDir)
+        hotkeys = Hotkeys.load(getExternalFilesDir(null) ?: filesDir).also { it.holds = ::hotkeyHolds }
         // L2 / R2 are TOUCH SCREEN / DS LAYOUT's in a DS game on one screen, SPEED CYCLE / FF HOLD's elsewhere.
         Hotkeys.dsActive = { a ->
             when (a) {
@@ -2926,7 +3026,7 @@ class PokeDaisyActivity : Activity() {
         view.onResume()
         // Pick up any Settings changes made since launch.
         if (romCode.isNotEmpty()) com.pokedaisy.app.companion.i18n.L10n.apply(Prefs(this).appLanguage, romCode)
-        hotkeys = Hotkeys.load(getExternalFilesDir(null) ?: filesDir)
+        hotkeys = Hotkeys.load(getExternalFilesDir(null) ?: filesDir).also { it.holds = ::hotkeyHolds }
         hotkeysOn = Prefs(this).hotkeysEnabled
         input.setControls(GbaControls.load(getExternalFilesDir(null) ?: filesDir))
         if (::engine.isInitialized) {
@@ -4656,6 +4756,8 @@ class PokeDaisyActivity : Activity() {
     /** Nothing a touch could be meant for is open over the game (UI thread): the touch controls' input windows may take
      * the fingers on the buttons ([TouchInputWindows]); else the drawn pad does, under whatever is open. */
     private fun touchWindowsAllowed(): Boolean {
+        // HOLD from the touch controls' QUICK MENU button: its finger stays with them until it lifts.
+        if (quickTouchHold && quickMenu.held) return true
         if (touchEditor != null || keyCapture.request != null || quickMenu.open || hudPanelOpen.value || battlePicking.value) return false
         if (::sidePanel.isInitialized && sidePanel.overGame) return false
         if (coopOverlay.takesKeys || coopOverlay.linkWait != null) return false
@@ -4681,7 +4783,12 @@ class PokeDaisyActivity : Activity() {
                     if (android.os.SystemClock.uptimeMillis() - touchFfDownAt < TOUCH_FF_TAP_MS) engine.toggleFastForward()
                 }
             }
-            com.pokedaisy.app.companion.TouchButton.QUICK_MENU -> if (down) handleHotkey(Hotkeys.Event(Hotkeys.Action.QUICK_MENU, true))
+            // Let go too: HOLD uses the tile the finger slid onto ([onTouchMenuDrag]) as it lifts.
+            com.pokedaisy.app.companion.TouchButton.QUICK_MENU -> {
+                if (down) quickTouchHold = !quickMenu.open && Prefs(this).quickMenuHold
+                handleHotkey(Hotkeys.Event(Hotkeys.Action.QUICK_MENU, down))
+                if (!down) quickTouchHold = false
+            }
             com.pokedaisy.app.companion.TouchButton.SAVE_STATE -> if (down) handleHotkey(Hotkeys.Event(Hotkeys.Action.SAVE_STATE, true))
             com.pokedaisy.app.companion.TouchButton.LOAD_STATE -> if (down) handleHotkey(Hotkeys.Event(Hotkeys.Action.LOAD_STATE, true))
             com.pokedaisy.app.companion.TouchButton.ZOOM -> if (down) handleHotkey(Hotkeys.Event(Hotkeys.Action.ZOOM, true))
@@ -5232,7 +5339,7 @@ class PokeDaisyActivity : Activity() {
         rtDown = false; ltDown = false
         if (::view.isInitialized) { view.camera.stickX = 0f; view.camera.stickY = 0f }
         if (::engine.isInitialized) { engine.setFastForwardHeld(false); engine.setSlowmoHeld(false); engine.setRewindHeld(false) }
-        hotkeys = Hotkeys.load(getExternalFilesDir(null) ?: filesDir)
+        hotkeys = Hotkeys.load(getExternalFilesDir(null) ?: filesDir).also { it.holds = ::hotkeyHolds }
     }
 
     /** Turns the hotkeys on/off from the companion. Off lets go of any held one (FF / slow-mo
@@ -5240,7 +5347,7 @@ class PokeDaisyActivity : Activity() {
     private fun setHotkeysOn(on: Boolean) {
         hotkeysOn = on
         if (::engine.isInitialized) { engine.setFastForwardHeld(false); engine.setSlowmoHeld(false) }
-        hotkeys = Hotkeys.load(getExternalFilesDir(null) ?: filesDir)
+        hotkeys = Hotkeys.load(getExternalFilesDir(null) ?: filesDir).also { it.holds = ::hotkeyHolds }
     }
 
     private fun handleHotkey(e: Hotkeys.Event) {
@@ -5352,9 +5459,26 @@ class PokeDaisyActivity : Activity() {
         showHud(com.pokedaisy.app.companion.i18n.tr("Zoom {0}", com.pokedaisy.app.companion.zoomLabel(view.camera.factor(view.camera.level))))
     }
 
-    /** The QUICK MENU's key went down ([pressed]) or up: it opens or closes. */
-    private fun triggerQuickMenu(pressed: Boolean) {
+    /** The finger held on the touch controls' QUICK MENU button is at ([x], [y]) (their view's pixels): HOLD aims with it. */
+    private fun onTouchMenuDrag(x: Float, y: Float) {
+        if (!quickMenu.held || !::fieldHud.isInitialized || !::touchControls.isInitialized) return
+        val from = IntArray(2)
+        val to = IntArray(2)
+        touchControls.getLocationOnScreen(from)
+        fieldHud.getLocationOnScreen(to)
+        quickMenu.touchAt(x + from[0] - to[0], y + from[1] - to[1])
+    }
+
+    /** A hotkey that works while held ([Hotkeys.holds]): the QUICK MENU on OPEN's HOLD. */
+    private fun hotkeyHolds(a: Hotkeys.Action) = a == Hotkeys.Action.QUICK_MENU && Prefs(this).quickMenuHold
+
+    /**
+     * The QUICK MENU's key went down ([pressed]) or up: it opens or closes (OPEN's HOLD: letting go uses the aimed tile).
+     * [byButton] false: opened another way (a tip's TRY IT), with no button down to let go, so as PRESS.
+     */
+    private fun triggerQuickMenu(pressed: Boolean, byButton: Boolean = true) {
         val wasOpen = quickMenu.open
+        if (pressed && !wasOpen) quickMenu.hold = byButton && Prefs(this).quickMenuHold
         quickMenu.trigger(pressed)
         // Opened: the buttons are the menu's now, so a held direction stops walking.
         if (!wasOpen && quickMenu.open) {
@@ -5486,7 +5610,7 @@ class PokeDaisyActivity : Activity() {
         when (tip) {
             TipId.ZOOM -> zoomStep()
             TipId.EXPAND -> companionSettings.setGameAspect(GameAspect.WIDE)
-            TipId.QUICK_MENU -> triggerQuickMenu(true)
+            TipId.QUICK_MENU -> triggerQuickMenu(true, byButton = false)
             // The lead's summary: what a party icon opens.
             TipId.HUD -> {
                 hudOpenPanel.value = com.pokedaisy.app.companion.ui.FieldHudPanel.SUMMARY to 0
@@ -5516,6 +5640,9 @@ class PokeDaisyActivity : Activity() {
 
     /** REWIND's buffer: 600 states, one every 2 frames - the last ~20 s of play. */
     private fun rewindEntries(on: Boolean) = if (on && !romIsNds) 600 else 0   // a DS game has no rewind (MB-sized states)
+
+    /** The QUICK MENU's REWIND: about five seconds back (the loop's frames going back, two game frames each). */
+    private val QUICK_REWIND_FRAMES = 150
 
     /** POWER PROFILE ([com.pokedaisy.app.companion.PowerNow]): the profile in use's values (EDIT PROFILES). */
     private fun powerValues() = Prefs(this).powerValues(com.pokedaisy.app.companion.PowerNow.active)

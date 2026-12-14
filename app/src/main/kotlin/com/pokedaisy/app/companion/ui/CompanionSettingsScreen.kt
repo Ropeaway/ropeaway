@@ -236,6 +236,7 @@ fun CompanionSettingsScreen(
                         setStyle = { settings.setQuickMenuStyle(it); tick++ },
                         setLabels = { settings.setQuickMenuLabels(it); tick++ },
                         onHotkey = { page = Page.HOTKEYS },
+                        hold = settings.quickMenuHold, setHold = { settings.setQuickMenuHold(it); tick++ },
                     ) + SettingRow(tk("CANCEL"), null) { page = Page.HOME }
                     Page.TOUCH -> touchControlsRows(
                         settings.touchStyle, set = { settings.setTouchStyle(it); tick++ },

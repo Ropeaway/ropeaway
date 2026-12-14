@@ -65,7 +65,13 @@ class EmulatorEngine(
     @Volatile private var ffHeld = false
     @Volatile private var ffToggled = false
     @Volatile private var slowmoHeld = false
+    /** The QUICK MENU's SLOW: slow motion on until it's picked again (SLOWMO HOLD's speed, latched). */
+    @Volatile private var slowmoToggled = false
     @Volatile private var rewindHeld = false
+    /** The QUICK MENU's REWIND: frames left of going back, as REWIND HOLD would ([rewindFor]). */
+    @Volatile private var rewindTicks = 0
+    /** Going back now: the hotkey held, or the QUICK MENU's REWIND under way. */
+    private val rewindingNow get() = rewindHeld || rewindTicks > 0
     @Volatile private var speedIdx = 0          // index into SPEED_STEPS
 
     /** Cap for hold/toggle fast-forward: FF SPEED under POWER PROFILE's FF LIMIT. 0 = unlimited. */
@@ -434,6 +440,20 @@ class EmulatorEngine(
         announceSpeed()
     }
 
+    /** The QUICK MENU's SLOW: slow motion on, or off again (the desktop's SLOW TOGGLE). */
+    fun toggleSlowmo() {
+        slowmoToggled = !slowmoToggled
+        announceSpeed()
+    }
+
+    val slowmoOn: Boolean get() = slowmoToggled
+
+    /** The QUICK MENU's REWIND: [frames] of the loop going back through REWIND's ring, two game frames each (150 is about
+     * five seconds of play), as if REWIND HOLD were held that long. Nothing while REWIND is off or states are blocked. */
+    fun rewindFor(frames: Int) {
+        if (rewindEntries > 0 && rewindAllowed(CoopGuards.statesBlocked)) rewindTicks = frames
+    }
+
     /** SPEED CYCLE: 1x, 1.5x ... 4x and round; from a slow step (GAME SPEED's 0.5x / 0.25x), back to 1x. */
     fun cycleSpeed() {
         speedIdx = if (speedIdx >= CYCLE_STEPS) 0 else (speedIdx + 1) % CYCLE_STEPS
@@ -657,14 +677,14 @@ class EmulatorEngine(
     /** The speed the player asked for (FF, slow-mo, the speed steps); Float.POSITIVE_INFINITY = "run uncapped". */
     private fun requestedSpeed(): Float = when {
         ffHeld || ffToggled -> if (ffMaxSpeed > 0f) ffMaxSpeed else Float.POSITIVE_INFINITY
-        slowmoHeld -> 0.5f
+        slowmoHeld || slowmoToggled -> 0.5f
         else -> sceneSpeed()
     }
 
     /** What the emulator actually runs at: [requestedSpeed], unless SMART is holding it at 1x for now. */
     private fun effectiveSpeed(): Float {
         // Rewinding steps back at the display's pace (2 game frames a frame), whatever FF says.
-        if (rewindHeld && rewindEntries > 0) return 1f
+        if (rewindingNow && rewindEntries > 0) return 1f
         // An automated switch drives the game's party menu behind the held frame: nothing to watch
         // there, so it runs flat out (muted) and the battle comes back in a fraction of a second.
         if (battleInput.holdFrame) return Float.POSITIVE_INFINITY
@@ -705,7 +725,7 @@ class EmulatorEngine(
     private fun announceSpeed() {
         val label = when {
             ffHeld || ffToggled -> tr("Fast-forward")
-            slowmoHeld -> tr("Slow-motion ½×")
+            slowmoHeld || slowmoToggled -> tr("Slow-motion ½×")
             speedIdx == 0 -> tr("Normal speed")
             else -> SPEED_STEPS[speedIdx].let { tr("Speed {0}×", if (it % 1f == 0f) it.toInt() else it) }
         }
@@ -1150,7 +1170,7 @@ class EmulatorEngine(
         try {
             while (running) {
                 val frameStart = System.nanoTime()
-                if (rewindHeld && !rewindAllowed(CoopGuards.statesBlocked)) rewindHeld = false
+                if (rewindingNow && !rewindAllowed(CoopGuards.statesBlocked)) { rewindHeld = false; rewindTicks = 0 }
                 if (loopAction(CoopGuards.held || menuHeld, !running, pendingSave >= 0) != LoopAction.RUN) {
                     wasHeld = true
                     // Co-op holds the game: no frame, the last picture stays; saves, suspend, sleep and stop still served.
@@ -1213,7 +1233,8 @@ class EmulatorEngine(
                         runCatching { onWideOff?.invoke("camera") }
                     }
                 }
-                val rewinding = rewindHeld && rewindWanted > 0
+                val rewinding = rewindingNow && rewindWanted > 0
+                if (rewindTicks > 0) rewindTicks--
                 MgbaCore.pkSetRewinding(rewinding)
                 // TURBO A / B: pressed 2 frames, released 2, in game frames - so FF mashes faster too.
                 val reset = if (softResetFrames > 0) { softResetFrames--; SOFT_RESET_KEYS } else 0
@@ -2154,7 +2175,7 @@ class EmulatorEngine(
         val field = !battling && (onField.value ||
             gba && fieldState and (MgbaCore.FIELD_KNOWN or MgbaCore.FIELD_LOCKED) == MgbaCore.FIELD_KNOWN)
         val now = android.os.SystemClock.elapsedRealtime()
-        if (field && !rewindHeld && framesRun != safetyKeptFrames && SafetyNet.refreshDue(safetyKept, safetyKeptAt, now)) {
+        if (field && !rewindingNow && framesRun != safetyKeptFrames && SafetyNet.refreshDue(safetyKept, safetyKeptAt, now)) {
             val ok = runCatching { MgbaCore.pkSafetyKeep() }.getOrDefault(false)
             if (ok) {
                 safetyKept = true

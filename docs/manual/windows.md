@@ -1371,7 +1371,8 @@ On the ring, point the left stick at an action to pick it. `QUICK MENU` >
 `OPEN` says how the button works: `PRESS` (the default) opens the menu and
 closes it on the next press, and `HOLD` shows it only while you hold the button,
 so you point the stick and let go to use the action (let go with the stick in
-the middle to close it without doing anything). See
+the middle to close it without doing anything). The Android app has the same
+actions and `OPEN`. See
 [the quick menu on Windows and Linux](controls.md#the-quick-menu-on-windows-and-linux).
 A DS game's quick menu works as before.
 
