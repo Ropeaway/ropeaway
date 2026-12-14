@@ -14,7 +14,7 @@ const char *const LIBRARY_SORT_BAR[LIBRARY_SORTS] = {"SORT: A-Z", "SORT: Z-A", "
                                                       "SORT: CONSOLE"};
 
 const char *const LIBRARY_COLLECTION_NAMES[LIBRARY_COLLECTIONS] = {
-    "ALL", "GBA", "GBC", "GB", "NDS", "3DS", "PC", "ROM HACKS", "ORIGINALS", "FAVORITES", "HIDDEN"};
+    "ALL", "GBA", "GBC", "GB", "NDS", "3DS", "RPG", "ROM HACKS", "ORIGINALS", "FAVORITES", "HIDDEN"};
 
 /* TEXT folded for SEARCH: ASCII lowered, the é / É (C3 A9 / C3 89) an e. */
 static void fold(const char *s, char *out, size_t size) {

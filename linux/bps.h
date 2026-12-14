@@ -18,6 +18,7 @@ struct bps {
   const uint8_t *bytes; // the patch file (not copied: keep it while the patch is used)
   size_t size;
   uint64_t sourceSize, targetSize;
+  size_t metaAt, metaLen; // its metadata string (often XML with a title, often empty)
   size_t actions; // where the actions start
   uint32_t sourceCrc, targetCrc;
 };

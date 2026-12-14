@@ -459,7 +459,26 @@ static void test_book(void) {
   pc_book_free(&b);
 }
 
+/* Game.ini's title in Windows-1252 comes out as UTF-8; one already in UTF-8 stays as it is. */
+static void test_title_utf8(void) {
+  char t[64] = "Pok\xE9mon Keishou";
+  pc_text_utf8(t, sizeof t);
+  assert(!strcmp(t, "Pok\xC3\xA9mon Keishou"));
+  pc_text_utf8(t, sizeof t);
+  assert(!strcmp(t, "Pok\xC3\xA9mon Keishou"));
+  char q[64] = "\x93Quoted\x94 \x80";
+  pc_text_utf8(q, sizeof q);
+  assert(!strcmp(q, "\xE2\x80\x9CQuoted\xE2\x80\x9D \xE2\x82\xAC"));
+  char s[6] = "Pok\xE9m"; // too long once converted: cut on a whole character
+  pc_text_utf8(s, sizeof s);
+  assert(!strcmp(s, "Pok\xC3\xA9"));
+  char a[32] = "Pokemon Africanvs";
+  pc_text_utf8(a, sizeof a);
+  assert(!strcmp(a, "Pokemon Africanvs"));
+}
+
 int main(void) {
+  test_title_utf8();
   test_book();
   test_zoom_label();
   test_stick();
