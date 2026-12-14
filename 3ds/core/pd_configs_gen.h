@@ -2944,7 +2944,7 @@ static const struct pd_config PD_CONFIG_RUBY_DESTINY = {
     .dexMapGroups = 0x0880B5E8,
 };
 
-// gamedata/gen3/hacks/ruby_hacks.toml: light_platinum (ram, foes, icons, dex, guide, battle, engine, boxes)
+// gamedata/gen3/hacks/ruby_hacks.toml: light_platinum (ram, foes, icons, dex, guide, battle, engine, boxes, dexsec)
 static const struct pd_config PD_CONFIG_LIGHT_PLATINUM = {
     .itemDescs = &(const struct pd_item_descs){ .base = 138171748, .stride = 44, .descOff = 20, .idOff = 14, .count = 349 },
     .playerParty = 0x03004360,
@@ -3099,6 +3099,11 @@ static const struct pd_config PD_CONFIG_LIGHT_PLATINUM = {
     .extraItemStride = 8,
     .pokemonStoragePtr = 0x020300A0,
     .pcStorage = &pd_pc_static,
+    .dexEvolutions = 0x08203B68,
+    .dexTmhm = 0x081FD0F0,
+    .dexTmhmMoves = 0x08376504,
+    .dexSpeciesCount = 412,
+    .dexMapGroups = 0x08308588,
     .text = &pd_text_light_platinum,
 };
 

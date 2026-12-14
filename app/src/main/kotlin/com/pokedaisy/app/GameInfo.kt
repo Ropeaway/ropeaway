@@ -58,14 +58,18 @@ class GameInfo(
          * companion check) - off the UI thread. Without [hashes] it's quick, for a
          * first look while those run. */
         fun read(context: Context, prefs: Prefs, rom: File, hashes: Boolean): GameInfo {
-            val pending = "…"
+            // A 3DS cart is never hashed (gigabytes) and has no GBA header: its rows say so instead of waiting.
+            val n3ds = com.pokedaisy.app.n3ds.N3dsCart.isCartName(rom)
+            val hashed = hashes && !n3ds
+            val pending = if (n3ds) "-" else "…"
             val name = GameTitles.label(context, prefs, rom)
-            val code = RomIdentity.gameCode(rom)
-            val sha1 = if (hashes) RomIdentity.sha1(rom) else null
-            val crc = if (hashes) runCatching { SaveStates.crc32(rom) }.getOrNull() else null
-            val game = sha1?.let { GameTitles.BY_SHA1[it] } ?: baseGame(code)
+            val code = if (n3ds) null else RomIdentity.gameCode(rom)
+            val sha1 = if (hashed) RomIdentity.sha1(rom) else null
+            val crc = if (hashed) runCatching { SaveStates.crc32(rom) }.getOrNull() else null
+            val game = if (n3ds) com.pokedaisy.app.n3ds.N3dsCart.header(rom)?.let { com.pokedaisy.app.n3ds.N3dsCart.title(it.titleId) }
+                else sha1?.let { GameTitles.BY_SHA1[it] } ?: baseGame(code)
             val linked = RomFolder.isLinked(prefs, rom)
-            val supported = if (hashes) CompanionSupport.isSupported(rom) else null
+            val supported = if (hashed) CompanionSupport.isSupported(rom) else null
             val bestEffort = if (supported == false) com.pokedaisy.app.companion.data.BestEffortStore.load(sha1) else null
             val bestEffortAs = bestEffort?.let { com.pokedaisy.app.companion.data.BestEffort.candidate(it.id)?.title }
 
@@ -73,7 +77,7 @@ class GameInfo(
                 add(tr("NAME") to name)
                 add(tr("GAME") to (game ?: tr("Unknown")))
                 add(tr("SECOND SCREEN") to when {
-                    !hashes -> pending
+                    !hashed -> pending
                     supported == true -> tr("Supported")
                     bestEffort != null && bestEffort.full -> tr("Supported (best effort, as {0})", bestEffortAs ?: "?")
                     bestEffort != null -> tr("Partly (best effort, as {0})", bestEffortAs ?: "?")
@@ -98,9 +102,9 @@ class GameInfo(
                 add(tr("FROM") to if (linked) tr("Your ROMs folder (played in place)") else prefs.romSourcePath(rom)?.let { tr("Imported from {0}", it) } ?: tr("Imported"))
                 add(tr("SIZE") to sizeLabel(rom.length()))
                 add(tr("MODIFIED") to dateLabel(rom.lastModified()))
-                RomIdentity.headerTitle(rom)?.let { add(tr("HEADER TITLE") to it) }
+                if (!n3ds) RomIdentity.headerTitle(rom)?.let { add(tr("HEADER TITLE") to it) }
                 add(tr("GAME CODE") to (code ?: "?"))
-                RomIdentity.revision(rom)?.let { add(tr("REVISION") to it.toString()) }
+                if (!n3ds) RomIdentity.revision(rom)?.let { add(tr("REVISION") to it.toString()) }
                 add("CRC32" to (crc ?: pending))
                 add("SHA1" to (sha1 ?: pending))
             }
@@ -143,7 +147,7 @@ class GameInfo(
                     Section("ROM", romRows),
                     Section(tr("SAVE FILE"), saveRows),
                     Section(tr("SAVE STATES"), stateRows),
-                    Section("RetroAchievements", achievementRows(rom, hashes)),
+                    Section("RetroAchievements", achievementRows(rom, hashed)),
                 ),
                 supportUrl = if (supported == false && bestEffort?.full != true) RomSupportRequest.url(rom, sha1) else null,
                 bestEffortSha1 = sha1.takeIf { bestEffort != null },

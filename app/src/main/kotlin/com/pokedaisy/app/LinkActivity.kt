@@ -149,7 +149,9 @@ class LinkActivity : ComponentActivity() {
 
     /** The GBA games the library holds (Game Boy and DS carts don't link with them). Blocking. */
     private fun gbaGames(): List<File> =
-        RomFolder.libraryRoms(this, prefs).filter { !RomIdentity.isGameBoy(it) && !RomIdentity.isNds(it) }
+        RomFolder.libraryRoms(this, prefs).filter {
+            !com.pokedaisy.app.n3ds.N3dsCart.isCartName(it) && !RomIdentity.isGameBoy(it) && !RomIdentity.isNds(it)
+        }
 
     private fun pick(slot: Int) {
         thread {

@@ -34,7 +34,8 @@ object SetupDoctorFacts {
         val playOnly = roms.filter { it.absolutePath in unsupported }.map { rom ->
             SetupDoctor.Game(
                 rom.name, SetupDoctor.tilde(rom.parent.orEmpty(), home),
-                if (sha) runCatching { RomIdentity.sha1(rom) }.getOrNull().orEmpty() else "",
+                // Never a 3DS cart's: gigabytes to read.
+                if (sha && !com.pokedaisy.app.n3ds.N3dsCart.isCartName(rom)) runCatching { RomIdentity.sha1(rom) }.getOrNull().orEmpty() else "",
             )
         }
         val covers = File(context.getExternalFilesDir(null) ?: context.filesDir, "covers")

@@ -39,7 +39,7 @@ phones, tablets and handhelds, and any PC or TV with a controller.
 | **Game Boy / Color** | ✅ | ✅ | ✅ |
 | **Game Boy Advance** | ✅ | ✅ | ✅ |
 | **Nintendo DS** | ✅ (melonDS) | ✅ (melonDS) | ✅ (melonDS) |
-| **Nintendo 3DS** | ✅ (Azahar, a few games) | Built in, untested | ❌ not yet |
+| **Nintendo 3DS** | ✅ (Azahar, a few games) | Built in, untested | ▶ in a build with them (Azahar, play only), untested on a device |
 | **RPG Maker fan games** | ✅ with the companion's wings | ❌ | Beta: they play, with the companion in a panel over the game |
 | **Switch** | ❌ | ❌ | ❌ |
 | **Release** | `ropeaway-v` pre-releases | Same zip set | `android-v` releases (first one coming), dev APKs now |
@@ -176,21 +176,22 @@ Support is for the exact version listed (a ROM hack's build is told apart by its
 | Diamond / Pearl | USA rev 5 | ◐ PARTLY: party, bag, dex, battle, guide, trainer, place; no MAP | ◐ PARTLY: party, bag, dex, battle, guide, trainer, place; no MAP | Not yet |
 | Mystery Dungeon: Explorers of Sky / Time / Darkness | Sky USA; Time / Darkness USA and Europe | ◐ PARTLY: team, dungeon map, items and jobs (Sky); no faces | ◐ PARTLY: team with faces, dungeon map, items and jobs (Sky) | Not yet |
 
-#### Nintendo 3DS (Windows and Linux)
+#### Nintendo 3DS
 
 3DS games play on Azahar inside Ropeaway, from your own **decrypted** `.3ds` / `.cci` dump of a US cart (a US cart holds
 every language). They have the companion's PARTY (with summaries) and BAG so far; DEX, MAP, GUIDE, BATTLE and the HUD
-come later. The Linux zip has 3DS games too, untested. Android doesn't play them yet, apart from X as native code in an
-APK built with NATIVE 3DS (not tried on a phone yet).
+come later. The Linux zip has 3DS games too, untested. On Android they play on Azahar (no companion yet) in an APK built
+with `-Ppokedaisy.n3ds=true`, and X plays as native code in an APK built with NATIVE 3DS; the release APK carries
+neither yet, and neither has been run on a phone.
 
 | Game | Version | Windows | Linux | Android | Checked on desktop |
 | --- | --- | --- | --- | :-: | --- |
-| X / Y | USA | ◐ PARTLY: PARTY, BAG | Untested | ❌ | Not yet |
-| Omega Ruby / Alpha Sapphire | USA rev 2 | ◐ PARTLY: PARTY, BAG | Untested | ❌ | Not yet |
-| Sun / Moon | USA | ◐ PARTLY: PARTY, BAG | Untested | ❌ | Not yet |
-| Ultra Sun / Ultra Moon | USA | ◐ PARTLY: PARTY (no pictures yet), BAG | Untested | ❌ | Real save (Ultra Moon); Ultra Sun not yet |
-| Mystery Dungeon: Gates to Infinity | USA | ▶ PLAY ONLY | Untested | ❌ | Not yet |
-| Mystery Dungeon: Super Mystery Dungeon | USA | ▶ PLAY ONLY | Untested | ❌ | Not yet |
+| X / Y | USA | ◐ PARTLY: PARTY, BAG | Untested | ▶ | Not yet |
+| Omega Ruby / Alpha Sapphire | USA rev 2 | ◐ PARTLY: PARTY, BAG | Untested | ▶ | Not yet |
+| Sun / Moon | USA | ◐ PARTLY: PARTY, BAG | Untested | ▶ | Not yet |
+| Ultra Sun / Ultra Moon | USA | ◐ PARTLY: PARTY (no pictures yet), BAG | Untested | ▶ | Real save (Ultra Moon); Ultra Sun not yet |
+| Mystery Dungeon: Gates to Infinity | USA | ▶ PLAY ONLY | Untested | ▶ | Not yet |
+| Mystery Dungeon: Super Mystery Dungeon | USA | ▶ PLAY ONLY | Untested | ▶ | Not yet |
 
 ### ROM hacks
 
@@ -288,7 +289,7 @@ not checked on Android yet. The rows whose names come from your cart are read fr
 | Tourmaline | the build in circulation | ✅ FULL: party, bag, DEX, GUIDE, battle with one-press picks, names, place names, PC boxes | ✅ | Not yet |
 | Mu Magma | the build in circulation | ✅ FULL: party, bag, DEX, GUIDE, battle with one-press picks, names, place names, PC boxes | ✅ | Not yet |
 | Ruby Destiny | the build in circulation | ◐ PARTLY: party, bag, battle, dex, Ruby's names, GUIDE (HERE, WHERE IS; no NEXT BOSS) | ◐ | Not yet |
-| Light Platinum | the build in circulation | ◐ PARTLY: party, bag, battle, its own names, DEX (no EVOLVE, MOVES or AREA), GUIDE (HERE, WHERE IS, NEXT BOSS) | ◐ | Not yet |
+| Light Platinum | the build in circulation | ◐ PARTLY: party, bag, battle, its own names, DEX, GUIDE (HERE, WHERE IS, NEXT BOSS) | ◐ | Not yet |
 | Dreams | 1.5.3 | ✅ FULL: party, bag, DEX, GUIDE, battle, names, place names | ✅ | Not yet |
 | Crown | Beta 1 v9 | ✅ FULL: party, bag, DEX, GUIDE, battle, place names | ✅ | Not yet |
 | Investigations: Turnabout at Sea | the build in circulation | ◐ PARTLY: party, bag (with its EVIDENCE), battle, names, place names, DEX, GUIDE (HERE, WHERE IS, NEXT BOSS) | ◐ | Not yet |
@@ -307,7 +308,7 @@ not checked on Android yet. The rows whose names come from your cart are read fr
 | Game | Version | Windows / Linux | Android | Checked on desktop |
 | --- | --- | --- | :-: | --- |
 | Sacred Gold / Storm Silver | 1.05 (+ Sacred Gold Classic) | ✅ FULL: names, types, moves and GUIDE from the cart | ✅ names, types, moves and GUIDE from the cart | Not yet |
-| Blaze Black / Volt White | Drayano's releases (IRBO / IRAO rev 0) | ◐ PARTLY: types and moves from the cart; no GUIDE | ◐ types and moves from the cart; no GUIDE | Run on copy |
+| Blaze Black / Volt White | Drayano's releases (IRBO / IRAO rev 0) | ◐ PARTLY: types and moves from the cart; Blaze Black's GUIDE from the cart, none for Volt White | ◐ types and moves from the cart; Blaze Black's GUIDE from the cart, none for Volt White | Run on copy |
 | Blaze Black 2 / Volt White 2 Redux | 1.4.1 (+ Classic, EVless) | ✅ FULL: names, types, moves, Fairy's chart and GUIDE from the cart | ✅ names, types, moves, Fairy's chart and GUIDE from the cart | Not yet |
 | Moon Black 2 | the build in circulation | ✅ FULL: names, types, moves, evolutions and GUIDE from the cart | ✅ names, types, moves and GUIDE from the cart | Not yet |
 | Boundless Black 2 | 1.1.0; also 1.0, 1.0.8, 1.0.9 (+ Definitive, Overworld), 1.0.10 and 1.1.0 Definitive, from PokeDaisy's table (not checked on a cart) | ✅ FULL: names, types, moves, Fairy's chart, DEX (1,025), its Town Map and GUIDE from the cart | ◐ party and bag with its own names, types, moves and places (1.0, 1.0.8); no DEX, MAP or GUIDE | Run on copy (1.1.0) |
@@ -364,7 +365,7 @@ game exists yet, so treat the wings' tags as expected, not proven.
 ### What doesn't work yet
 
 - **Switch games** don't play anywhere.
-- **3DS games** don't play on Android (X as native code aside, in an APK built with NATIVE 3DS, untried on a phone), haven't been tried on Linux, and need a decrypted dump on Windows (an encrypted one says `Encrypted`
+- **3DS games** play on Android only in an APK built with them (Azahar, or X as native code with NATIVE 3DS) and haven't been run on a phone there, haven't been tried on Linux, and need a decrypted dump on Windows (an encrypted one says `Encrypted`
   in the game list). Their DEX, MAP, GUIDE and BATTLE tabs aren't there yet.
 - **Japanese and Korean DS carts** play, but names you gave (yours and your creatures') show blank in the companion.
 - **GUIDE** is thin (wild creatures and the next boss only) on many GBA hacks; their rows say so.
@@ -383,7 +384,7 @@ upstream PokeDaisy was built on the AYN Thor and Retroid Pocket Duo.
 | Game Boy, Game Boy Color, GBA (mGBA) | Almost any arm64 phone | Any phone from the last five years | With under 3 GB of memory, or no CPU core faster than 2.3 GHz, the app turns on `LIGHT COMPANION` by itself to stay smooth. |
 | Nintendo DS (melonDS) | A mid-range chip with fast big cores (Snapdragon 845 class and up) | Snapdragon 865 / 8 Gen 1 class and up, or a Dimensity 1200 class | DS is the heaviest thing the app runs. Higher `DS RESOLUTION` and fast forward need more. Handhelds with only little cores (RK3568 class) struggle. |
 | RPG Maker fan games (mkxp-z / Susanoo) | A recent mid-range phone with 4 GB of memory | Snapdragon 8 Gen 1 class and up, 6 GB or more | The game's Ruby scripts run on one core, so one fast core matters most. Big Essentials games (Reborn, Rejuvenation) are the heaviest. Beta. |
-| Nintendo 3DS | ❌ not on Android yet | | Windows only for now. An APK built with NATIVE 3DS plays X as native code, not tried on a phone yet. |
+| Nintendo 3DS (Azahar) | Android 10 and a flagship chip (Snapdragon 8 Gen 2 class and up), untested | | In an APK built with them only, so far. An APK built with NATIVE 3DS plays X as native code, not tried on a phone yet. |
 
 `FPS / CPU` (Settings, `SCREEN`) shows whether a game keeps up on your device. A device whose GPU is weak for its class
 (the Pixel 10's is, for emulation) may need a lower `DS RESOLUTION`.
@@ -487,6 +488,7 @@ Azahar submodule. The Android app builds with Gradle (`make test-quick` for the 
 | Games and saves | `APP THEME` (Ropeaway's own `STICKER`, the default, `HANDHELD` and `NIGHT TRAIL`, offered by `GET STARTED`'s `PICK A LOOK`; the older themes are gone), a box art game grid, your own game folders with saves beside the games, ten state slots, instant resume, `SWITCH GAME` and a `WHERE WAS I` recap, per-game settings, `EDIT SAVE` |
 | PC fan games | RPG Maker fan games (Reborn, Tectonic, Fire Ash, Insurgence, ...) played full screen on Windows with the wings beside them, `LT` / `RT` camera zoom, `WIDE VIEW` on the map, `L3` fast forward and instant text, `BUTTON LAYOUT` deciding the confirm button, the controller pressing the game's own keys in games that only read the keyboard, the controls shown under the picture (`CONTROL HINTS`), and the game put back (and given the controller again) after switching windows or a resolution change; Phoenix Rising (its own player) gets xBRZ from its real pixels, gliding zoom with right stick pan, the left stick as the D-pad, and the clock and play time beside it |
 | Nintendo 3DS | X, Y, Omega Ruby, Alpha Sapphire, Sun, Moon, Ultra Sun and Ultra Moon (and the Mystery Dungeon games Gates to Infinity and Super Mystery Dungeon, with no companion) from your own decrypted carts on Azahar (X, Y, Omega Ruby, Alpha Sapphire, X / Y Legacy, Rising Ruby, Sinking Sapphire, Sun, Moon, Ultra Sun, Ultra Moon and Prismatic Moon with the companion's PARTY and BAG, named from the cart), both screens in eight 3DS layouts (TOUCH IN WING and WINGS keep the top screen centred with the party and trainer beside it; a `3DS LAYOUT` picker in Settings) with SWAP SCREENS, the touch screen under the mouse or the right stick's stylus, a DOCKED layout, save states, fast forward and SHADER / COLORS (a build with `POCKET_AZAHAR`; the rest of Android's companion and ZOOM still to come) |
+| 3DS games on Android | The Android app plays the 3DS games the desktop does (X to Ultra Moon, the Legacy and Rising Ruby / Sinking Sapphire hacks, Prismatic Moon, the two Mystery Dungeon games) on Azahar, from your own decrypted `.3ds` / `.cci` carts: PokeDaisy 1.7's n3ds module, in an APK built with `-Ppokedaisy.n3ds=true` (not the release yet). Both screens (a second display, or one screen laid out by `DS LAYOUT`), touch, `GAME BUTTONS`' DS map, the circle pad on the left stick, a menu with a state, the save beside the game (handed to Azahar before the boot and taken back, backed up both ways), a `3DS` quick view in the library; no companion yet |
 | Play | Level cap, low PP warning, power profiles (`PLUGGED`, `BATTERY`, `DOCKED`), `CHEATS` on the desktop |
 | Games | A [game support](#game-support) table comparing Windows, Linux and Android, with what Android needs for each kind of game |
 
@@ -495,6 +497,14 @@ Every change, one line each (a pull request that changes what the fork adds upda
 <details>
 <summary>The full list</summary>
 
+- **3DS games on Android** (an APK built with `-Ppokedaisy.n3ds=true`, untested on a device): the desktop's 3DS games
+  play on Azahar from your own decrypted carts, both screens (a second display or `DS LAYOUT`'s), touch, controllers
+  and the touch controls, a menu with `SAVE STATE` / `LOAD STATE`, the save beside the game handed to Azahar and back
+  with backups, and a `3DS` quick view. From PokeDaisy 1.7's n3ds module; the companion comes next.
+- **Light Platinum's DEX gets EVOLVE, MOVES and AREA on the desktop**, and both apps name all 511 of its moves:
+  it keeps its own move tables past Ruby's 354 (Gen 4 and 5 moves among them), so a creature's moves, the battle
+  panel and the party summary used to show nothing for those, and its older moves showed Ruby's power. Its evolution
+  rows with leftover bytes are skipped.
 - **Team Rocket Dragonsden 1.5's GUIDE gets NEXT BOSS and WHERE IS** (both apps): `NEXT BOSS` lists Kanto's eight
   badge battles, the POKéMON LEAGUE and Johto's eight leaders in the order of their teams' levels (its story isn't a
   badge run), `HERE` adds each place's items, gifts and people, and `WHERE IS` is built from its maps, all read from
@@ -798,6 +808,9 @@ Every change, one line each (a pull request that changes what the fork adds upda
 - **Blaze Black and Volt White read as themselves** on the desktop (not as Black / White): their own types and moves
   from the cart, and no GUIDE, since their wild creatures and trainers are their own. The library tag now says `PARTLY`
   for a hack whose GUIDE has only the wild creatures (and the next boss), not `FULL`.
+- **Blaze Black's GUIDE**: both apps now read it from your cart, as they do the Redux builds': HERE with its own wild
+  creatures by season and the items lying around, NEXT BOSS with its leaders', Elite Four's and N's own teams,
+  EVOLUTIONS, and WHERE IS for its TMs, HMs and evolution items. Volt White still has no GUIDE.
 - Desktop: a hack whose GUIDE has HERE and WHERE IS but no NEXT BOSS (RiverTeal, Saiph 2, Sors, Ruby Destiny and the
   like) now says so in the library's `PARTLY` line instead of "GUIDE has wild creatures only".
 

@@ -87,7 +87,8 @@ bool ds_moon_black2_cart(const uint8_t* rom,size_t size);
 void ds_set_moon_black2(bool on);
 bool ds_moon_black2();
 // Blaze Black / Volt White (ds_unova_hack_cart): Black's reader and RAM, their types and moves from the cart (ds_read_unova_hack),
-// No GUIDE: their wild creatures and trainers are their own.
+// Blaze Black's GUIDE is read from its cart too (redux_guide in Black's files); Volt White's isn't (no cart of it was checked),
+// so it has none: its wild creatures and trainers are its own.
 bool ds_unova_hack_cart(const uint8_t* rom,size_t size);
 void ds_set_unova_hack(const DsOrigin* data);
 const DsOrigin* ds_unova_hack();

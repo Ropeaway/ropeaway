@@ -155,7 +155,7 @@ fun LookCard(
 fun sentenceCase(s: String): String {
     if (s.any { it.isLowerCase() }) return s
     val keep = setOf(
-        "DS", "GBA", "GB", "GBC", "TV", "UI", "FF", "ROM", "ROMS", "RA", "HUD", "PC", "HP", "EXP", "ID", "B", "X", "Y",
+        "DS", "3DS", "GBA", "GB", "GBC", "TV", "UI", "FF", "ROM", "ROMS", "RA", "HUD", "PC", "HP", "EXP", "ID", "B", "X", "Y",
         "L", "R", "LB", "RB", "LT", "RT", "USB", "CRT", "LCD", "HDR", "SELECT", "START", "OK", "SGB", "BIOS", "RTC", "IV",
         "IVS", "EV", "EVS", "NPC", "API", "URL", "RPG", "D-PAD", "XBOX",
     )

@@ -46,6 +46,7 @@ change to any of the places listed under "Where it's decided" updates its rows h
 | Sacred Gold / Storm Silver (DS) ⁴¹ | 1.05, 1.05 Classic | — | — | — | — | — | — | — | — | — | — | — | — | n/a | — | — | — |
 | Blaze Black 2 / Volt White 2 Redux (DS) ⁴² | 1.4.1 (+ Classic, EVless) | — | — | — | — | — | — | — | — | — | — | — | — | n/a | — | — | — |
 | Moon Black 2 (DS) ⁴⁶ | the build in circulation | — | — | — | — | — | — | — | — | — | — | — | — | n/a | — | — | — |
+| Blaze Black / Volt White (DS) ⁴⁹ | Drayano's releases (IRBO / IRAO rev 0) | — | — | — | — | — | — | — | — | — | — | — | — | n/a | — | — | — |
 | Boundless Black 2 (DS) ⁴³ | 1.0 to 1.1.0 (+ Definitive, Overworld) | — | — | — | — | — | — | — | — | — | — | — | — | n/a | — | — | — |
 | Diamond / Pearl (DS) ⁴⁰ | USA rev 5 | — | ✅ ⁴⁰ | — | — | — | — | — | — | — | — | — | — | n/a | — | — | — |
 | Mystery Dungeon: Red Rescue Team (both apps) | USA, Europe | — | n/a | n/a | n/a | n/a | n/a | — | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a |
@@ -124,7 +125,7 @@ change to any of the places listed under "Where it's decided" updates its rows h
 | Saiph, Sors, Team Rocket: Jessie & James | FireRed rev 0 in place | ✅ | — | — | — | — | — | — | ✅ | — | — | — | — | — | — | — | — |
 | Saiph 2 | FireRed rev 0 with CFRU and DPE | ✅ | — | — | — | — | — | — | ✅ | — | — | — | — | — | — | — | — |
 | Rhythm | 1.7.0 (FireRed rev 0 with CFRU) | ✅ | — | — | — | — | — | — | ✅ | — | — | — | — | — | — | — | — |
-| Adventure Red Chapter | FireRed rev 0 in place ⁴⁹ | — | — | — | — | — | — | — | ✅ | — | — | — | — | — | — | — | — |
+| Adventure Red Chapter | FireRed rev 0 in place ⁵⁰ | — | — | — | — | — | — | — | ✅ | — | — | — | — | — | — | — | — |
 | RiverTeal, Emerald Extended Cut, Ruby Destiny, Light Platinum, Dreams, Crown | FireRed rev 0 in place (Dreams: CFRU with DPE); RiverTeal: Emerald in place; Emerald Extended Cut: Emerald rebuilt with agbcc (retail's RAM, its tables moved); Ruby Destiny / Light Platinum: Ruby rev 1 / rev 0 in place | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
 | Tourmaline | the build in circulation (Emerald rebuilt with agbcc) | — | ✅ | ✅ | — | — | — | — | — | — | — | — | — | — | — | — | — |
 | Mu Magma | the build in circulation (pokeemerald-expansion 1.9.1) | — | ✅ | ✅ | — | — | — | — | — | — | — | — | — | — | — | — | — |
@@ -562,8 +563,9 @@ change to any of the places listed under "Where it's decided" updates its rows h
     `GUIDE_TABLES_INVESTIGATIONS`: Emerald's trainer ids with its own badge flags 0x86D on and game clear 0x86A,
     `GuideInvestigations.kt`). Light Platinum has a GUIDE on the desktop (`GUIDE_TABLES_LIGHT_PLATINUM`: Ruby rev 0's
     tables, its own wild headers; NEXT BOSS from the trainers its badge scripts battle, `GuideLightPlatinum.kt`; Ruby's
-    hidden items aren't found by the generator yet) and a DEX on Ruby rev 0's tables, which it rewrote in place (the
-    `dex` part only: some of its evolution rows hold leftover bytes). Ruby Destiny's GUIDE has HERE and WHERE IS only
+    hidden items aren't found by the generator yet) and a DEX on Ruby rev 0's tables, which it rewrote in place, EVOLVE,
+    MOVES and AREA included (`dexsec`: its evolution rows with leftover bytes fail the row checks; its 511 moves are
+    named from its own tables, `gen_emerald_inplace_tables.py light_platinum`). Ruby Destiny's GUIDE has HERE and WHERE IS only
     (`GUIDE_TABLES_RUBY_DESTINY`: its own wild headers 0x08857140 and map groups 0x0880B5E8; its gStdScripts' first
     entries and its items' pocket bytes are overwritten, so the generator takes them as Ruby's: `STD_FIXED`,
     `KEY_ITEMS_FIXED`). No NEXT BOSS: the game's own CreateNPCTrainerParty run on its leader ids (261 to 272, 335)
@@ -687,7 +689,15 @@ change to any of the places listed under "Where it's decided" updates its rows h
     English carts only, each known by its hash; Sapphire's and rev 0 / 2's art is the same bytes (rev 0's font 3 differs
     in six glyphs the card doesn't print and has a row of its own). Other languages, the hacks and best effort keep no
     card.
-49. Aesthetic Red, Saiph, Saiph 2, Sors, Team Rocket: Jessie & James and Rhythm 1.7.0 keep FireRed rev 0's RAM and map
+49. Blaze Black / Volt White (Black or White's header, rev 0, the title padded with spaces: `companion.cpp`'s
+    ds_unova_hack_cart, `Gen5Hack.kt`'s Kind.UNOVA): Black's or White's reader and RAM with their own types and moves
+    from the cart; no in-game features mapped. Blaze Black's GUIDE on both apps is read from its cart in retail Black's
+    files and formats (scripts/gen_gen5_guide.py's FILES_BW: zones' whole +0x14 the wild set, /a/1/2/6 by season,
+    trainers /a/0/9/2 and /a/0/9/3 at retail Black's ids, a zone's own event file in /a/1/2/5, the item balls' scripts
+    /a/0/5/7 member 864, evolutions /a/0/1/9): `map_art.cpp`'s redux_guide with filesBW, `CartGuide.kt`'s
+    `Gen5CartGuide.FILES_BW` (`GuideId.BLACK_HACK`). Checked on a Blaze Black cart (its 427 zones, 112 wild sets, 616
+    trainers). Volt White keeps no GUIDE: no cart of it was checked.
+50. Aesthetic Red, Saiph, Saiph 2, Sors, Team Rocket: Jessie & James and Rhythm 1.7.0 keep FireRed rev 0's RAM and map
     code: their EXPAND rows are rev 0's, mapped through the literal pools, with each hack's object graphics tables
     (CFRU's table of tables where it has one). Checked headless on an Aesthetic Red save, which every one of them
     boots: a walk with every map frame rebuilt exactly, and a wild battle. Adventure Red Chapter's first bedroom drew
@@ -862,7 +872,7 @@ against the app's recorded cards (`make -C 3ds test-card`), the GUIDE's boss tea
 | Saiph | ✅ | — | ✅ (gyms only) |
 | Saiph 2 | ✅ | — | ◐ HERE and WHERE IS, no NEXT BOSS |
 | Heart and Soul Legends M9.17f | ✅ (to No. 1080) | — | ◐ HERE and WHERE IS, no NEXT BOSS |
-| Light Platinum | ✅ (no EVOLVE, MOVES or AREA) | — | ✅ |
+| Light Platinum | ✅ | — | ✅ |
 | Sors | ✅ (to No. 912) | — | ◐ HERE and WHERE IS, no NEXT BOSS |
 | Team Rocket: Jessie & James | ✅ | — | ✅ (seven gyms and the Elite Four) |
 | Adventure Red Chapter | ✅ (no EVOLVE) | — | ✅ (its five badges) |

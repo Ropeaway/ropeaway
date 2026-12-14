@@ -2382,8 +2382,11 @@ class SettingsActivity : ComponentActivity() {
     @Composable
     private fun cheatsPage(): CheatsPage {
         @Suppress("UNUSED_EXPRESSION") revision
-        val games = remember { RomFolder.libraryRoms(this@SettingsActivity, prefs) }
-        val rom = cheatRom ?: remember(games) { prefs.lastRomPath?.let(::File)?.takeIf { it.isFile } ?: games.firstOrNull() }
+        // Not a 3DS game's: no cheats there yet, and its CRC would mean reading gigabytes.
+        val games = remember { RomFolder.libraryRoms(this@SettingsActivity, prefs).filter { !com.pokedaisy.app.n3ds.N3dsCart.isCartName(it) } }
+        val rom = cheatRom ?: remember(games) {
+            prefs.lastRomPath?.let(::File)?.takeIf { it.isFile && !com.pokedaisy.app.n3ds.N3dsCart.isCartName(it) } ?: games.firstOrNull()
+        }
         LaunchedEffect(rom) {
             cheatCrc = null
             cheatList = emptyList()

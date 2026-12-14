@@ -178,7 +178,7 @@ their row says so; the Game Boy carts say which tabs they get.
 | Tourmaline | the build in circulation | `PARTY`, `BAG`, `DEX`, `GUIDE`, `BATTLE` with the foe's team and one-press picks, place names, PC boxes |
 | Mu Magma | the build in circulation | `PARTY`, `BAG`, `DEX`, `GUIDE`, `BATTLE` with the foe's team and one-press picks, place names, PC boxes |
 | Ruby Destiny | the build in circulation | `PARTY`, `BAG`, `DEX`, `BATTLE` with the foe's team, place names, `GUIDE` (`HERE`, `WHERE IS`) |
-| Light Platinum | the build in circulation | `PARTY`, `BAG`, `BATTLE` with the foe's team, its own names, `DEX` (no `EVOLVE`, `MOVES` or `AREA`), `GUIDE` (`HERE`, `WHERE IS`, `NEXT BOSS`) |
+| Light Platinum | the build in circulation | `PARTY`, `BAG`, `BATTLE` with the foe's team, its own names, `DEX` with `EVOLVE`, `MOVES` and `AREA`, `GUIDE` (`HERE`, `WHERE IS`, `NEXT BOSS`) |
 | Dreams | 1.5.3 | `PARTY`, `BAG`, `DEX`, `GUIDE`, `BATTLE` with the foe's team, place names |
 | Crown | Beta 1 v9 | `PARTY`, `BAG`, `DEX`, `GUIDE`, `BATTLE` with the foe's team, place names |
 | Investigations: Turnabout at Sea | the build in circulation | `PARTY`, `BAG` (its evidence with the key items), `BATTLE` with the foe's team, place names |
@@ -190,7 +190,7 @@ their row says so; the Game Boy carts say which tabs they get.
 | Crystal Advance Redux | 22-11-25, 6-12-26 | `PARTY`, `BAG`, `BATTLE` with the foe's team, place names; the 6-12-26 build adds `DEX` and `GUIDE` |
 | Rhythm | 1.4.0, 1.6.0, 1.7.0 | `PARTY`, `BAG`, `BATTLE` with the foe's team, place names; on 1.7.0 also `DEX` and `GUIDE` |
 | Epsilon Emerald | 1.0.0, 1.0.3, 1.0.6 | `PARTY`, `BAG` (its own packed bag, TMs included), `BATTLE` with the foe's team, place names; 1.0.6 also party icons, `DEX` and `GUIDE` (`HERE`, `WHERE IS`) |
-| Blaze Black / Volt White (DS) | Drayano's releases (Black or White's header, rev 0, the title padded with spaces) | `PARTY`, `BAG`, `BATTLE`, `MAP`, `DEX` with the cart's own types and moves; no `GUIDE`, because its wild creatures and trainers are its own |
+| Blaze Black / Volt White (DS) | Drayano's releases (Black or White's header, rev 0, the title padded with spaces) | `PARTY`, `BAG`, `BATTLE`, `MAP`, `DEX` with the cart's own types and moves; Blaze Black's `GUIDE` is read from the cart, and Volt White has none yet |
 | Red / Blue (GB) | German, French, Italian, Spanish (8 carts) | `PARTY`, `BAG`, `BATTLE`, `MAP`, the `GUIDE`, `DEX` progress (no Pokédex pages), each cart's own names |
 | Gold / Silver (GBC) | French, Italian, Spanish (6 carts) | `PARTY`, `BAG`, `BATTLE`, `MAP`, `DEX` progress (no Pokédex pages), each cart's own names |
 | Crystal (GBC) | French, Italian, Spanish | `PARTY`, `BAG`, `BATTLE`, `MAP`, the `GUIDE`, `DEX` progress (no Pokédex pages), each cart's own names |

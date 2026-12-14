@@ -2128,6 +2128,12 @@ time of day, and `NEXT BOSS` shows the next gym leader or League member with
 the hack's own team. `BATTLE` shows your creature and the foe, their moves and types,
 and a trainer's team. EXPAND and auto battles work as in HeartGold. The hack is
 still being made, so a newer build may read wrongly until the companion catches up.
+Blaze Black reads its own types and moves from its cart, and its `GUIDE` too:
+`HERE` lists the wild creatures where you stand by season and the items lying
+around, `NEXT BOSS` shows the next gym leader, Elite Four member or N with the
+hack's own team, `EVOLUTIONS` lists the evolutions that aren't a plain level-up,
+and `WHERE IS` tells you where each TM, HM and evolution item lies. Volt White
+has no `GUIDE` yet.
 For other DS games you get the game alone, and `SETTINGS` tells you
 which game and revision it found, and which ones the companion reads.
 

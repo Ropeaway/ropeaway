@@ -881,8 +881,14 @@ object NdsArt {
         val zonePlaces = if (kind != Gen5Hack.Kind.BOUNDLESS) emptyMap()
             else (0 until zones.size / 48).associateWith { u16(zones, it * 48 + 0x1A) and 0x1FF }
         // The Redux builds and Moon Black 2 keep Black 2's formats (and its bosses' trainer ids): their GUIDE from the cart.
-        val guide = if (kind == Gen5Hack.Kind.REDUX || kind == Gen5Hack.Kind.MOON_BLACK2)
-            runCatching { gen5Guide(f, header, zones) }.getOrNull() else null
+        // Blaze Black keeps Black's (FILES_BW, retail Black's trainer ids). Volt White (IRAO) isn't read: no cart of it was
+        // checked.
+        val guide = when {
+            kind == Gen5Hack.Kind.REDUX || kind == Gen5Hack.Kind.MOON_BLACK2 -> runCatching { gen5Guide(f, header, zones) }.getOrNull()
+            kind == Gen5Hack.Kind.UNOVA && String(header, 0x0C, 4, Charsets.ISO_8859_1) == "IRBO" ->
+                runCatching { gen5Guide(f, header, zones, Gen5CartGuide.FILES_BW, bwBossKeys) }.getOrNull()
+            else -> null
+        }
         Gen5Hack.Data(kind, types, moves, categories, chart, seasons.map { it.toIntArray() }, zonePlaces, guide)
     }
 
@@ -893,21 +899,31 @@ object NdsArt {
         gen5Guide(f, header, zones)
     }
 
-    /** A Black 2-format hack's GUIDE from its cart ([Gen5CartGuide]: the desktop's redux_guide, with the evolutions of
-     * `/a/0/1/9`); its places are its own zones' (+0x1A). Each part that fails only costs itself. */
-    private fun gen5Guide(f: RandomAccessFile, header: ByteArray, zones: ByteArray): CartGuide? {
+    /** [gen5Guide] on any Black-format cart, retail's included (the tests' check against the generated tables). */
+    internal fun readBlackGuide(rom: File): CartGuide? = RandomAccessFile(rom, "r").use { f ->
+        val header = f.read(0, 0x200)
+        val zones = file(f, header, "/a/0/1/2")?.let { Narc(it).member(0) } ?: return null
+        gen5Guide(f, header, zones, Gen5CartGuide.FILES_BW, bwBossKeys)
+    }
+
+    /** A Gen 5 hack's GUIDE from its cart ([Gen5CartGuide]: the desktop's redux_guide, with the evolutions of `/a/0/1/9`),
+     * in Black 2's [files] or Black's, its bosses [bossKeys]; its places are its own zones' (+0x1A). Each part that fails
+     * only costs itself. */
+    private fun gen5Guide(f: RandomAccessFile, header: ByteArray, zones: ByteArray,
+                          files: Gen5CartGuide.Files = Gen5CartGuide.FILES_B2W2,
+                          bossKeys: List<Pair<String, Int>> = b2w2BossKeys): CartGuide? {
         if (zones.size < Gen5CartGuide.ZONE_SIZE) return null
-        val sets = Narc(file(f, header, "/a/1/2/7") ?: return null)
-        val wild = Gen5CartGuide.wildRows(zones, List(sets.size) { sets.member(it) })
+        val sets = Narc(file(f, header, files.wild) ?: return null)
+        val wild = Gen5CartGuide.wildRows(zones, List(sets.size) { sets.member(it) }, files.wildNone)
         val bosses = runCatching {
-            val trdata = Narc(file(f, header, "/a/0/9/1")!!)
-            val trpoke = Narc(file(f, header, "/a/0/9/2")!!)
-            Gen5CartGuide.bossRows(b2w2BossKeys, trdata::member, trpoke::member)
+            val trdata = Narc(file(f, header, files.trdata)!!)
+            val trpoke = Narc(file(f, header, files.trpoke)!!)
+            Gen5CartGuide.bossRows(bossKeys, trdata::member, trpoke::member)
         }.getOrDefault(emptyList())
         val items = runCatching {
-            val events = Narc(file(f, header, "/a/1/2/6")!!)
-            val scripts = Narc(file(f, header, "/a/0/5/6")!!).member(Gen5CartGuide.ITEM_SCRIPTS)!!
-            Gen5CartGuide.items(zones, List(events.size) { events.member(it) }, scripts)
+            val events = Narc(file(f, header, files.events)!!)
+            val scripts = Narc(file(f, header, files.scripts)!!).member(files.itemScripts)!!
+            Gen5CartGuide.items(zones, List(events.size) { events.member(it) }, scripts, files.eventsByHeader)
         }.getOrDefault(emptyList())
         val evolutions = runCatching {
             val evo = Narc(file(f, header, "/a/0/1/9")!!)

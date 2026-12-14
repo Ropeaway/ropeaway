@@ -87,6 +87,8 @@ data class HomeHero(
     val progress: Float?,
     /** The three save slots, null when the game keeps no slots. */
     val slots: List<HomeSlot>?,
+    /** Edit save on the Play bar: off for a game the save editor can't read (a 3DS game). */
+    val editSave: Boolean = true,
 )
 
 /** [showAll]: the shelf ends in "Show all", which opens its games in Grid or List. */
@@ -527,7 +529,7 @@ private fun PlayBar(t: LookTheme, hero: HomeHero, actions: HomeActions, phone: B
         Column(verticalArrangement = Arrangement.spacedBy(t.em * 0.6f)) {
             LookButton(t, if (slot != null) "Play slot ${slot + 1}" else "Play", true, Modifier.fillMaxWidth(), true) { actions.onPlay(hero.game) }
             Row(horizontalArrangement = Arrangement.spacedBy(t.em * 0.5f)) {
-                LookButton(t, "Edit save", false, Modifier.weight(1f), true, actions.onEditSave)
+                if (hero.editSave) LookButton(t, "Edit save", false, Modifier.weight(1f), true, actions.onEditSave)
                 LookButton(t, "Box art", false, Modifier.weight(1f), true, actions.onBoxArt)
                 LookButton(t, "Back up", false, Modifier.weight(1f), true, actions.onBackUp)
             }
@@ -536,7 +538,7 @@ private fun PlayBar(t: LookTheme, hero: HomeHero, actions: HomeActions, phone: B
     }
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(t.em * 0.6f), verticalAlignment = Alignment.CenterVertically) {
         LookButton(t, if (slot != null) "Play slot ${slot + 1}" else "Play", true) { actions.onPlay(hero.game) }
-        LookButton(t, "Edit save", false, onClick = actions.onEditSave)
+        if (hero.editSave) LookButton(t, "Edit save", false, onClick = actions.onEditSave)
         LookButton(t, "Box art", false, onClick = actions.onBoxArt)
         Spacer(Modifier.weight(1f))
         LookButton(t, "Back up", false, onClick = actions.onBackUp)
