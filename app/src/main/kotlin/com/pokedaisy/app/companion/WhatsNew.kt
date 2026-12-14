@@ -383,6 +383,7 @@ object WhatsNew {
                     "Power profiles on Windows and Linux: AUTO, PLUGGED, BATTERY and DOCKED replace the battery saver, each with its own speed, resolution, shader and redraw limits.",
                     "Cover art setup on Android: one clear card per service, with a labeled key box, Paste, Show and whether the key is saved.",
                     "Boxart folder on Android: pictures in the boxart folder beside your games become their covers, as on Windows.",
+                    "SAFETY NET on Android: the app keeps a state of its own just before a boss, legendary or shiny battle in GBA and Game Boy games, listed under STATES.",
                 ),
             ),
             Section(
