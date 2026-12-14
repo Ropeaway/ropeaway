@@ -207,6 +207,25 @@ sources = ["https://www.pokecommunity.com/threads/pok%C3%A9mon-ashgray-version-b
 checked = "2026-12-13"
 
 [[game]]
+id = "anime_version"
+title = "Anime Version"
+names = ["animeversion"]
+kind = "romhack"
+system = "GBA"
+base = "FireRed"
+region = "Kanto, the Orange Archipelago and Johto"
+author = "HeavenAngle and TekCafe.vn"
+version = "3.0.1"
+status = "Beta"
+difficulty = "Vanilla"
+creatures = "Realmon"
+starters = "One Electric partner"
+tags = ["Anime story", "New story", "QoL", "Long"]
+synopsis = "FireRed's story gives way to the animated series, told one numbered episode at a time with title cards and speaker portraits. This release covers the first five seasons across three regions on a modern engine with current quality of life, and the next region is still being made."
+sources = ["https://tekcafe.vn/noi-bat/pokemon-anime-version/"]
+checked = "2026-12-14"
+
+[[game]]
 id = "liquid_crystal"
 title = "Liquid Crystal"
 names = ["liquidcrystal"]
@@ -703,7 +722,7 @@ checked = "2026-12-13"
 [[game]]
 id = "heart_and_soul"
 title = "Heart & Soul"
-names = ["heartandsoul", "heartsoul", "heartandsoullegends"]
+names = ["heartandsoul", "heartsoul", "heartandsoullegends", "heartsoullegends"]
 kind = "romhack"
 system = "GBA"
 base = "Emerald"
@@ -2637,7 +2656,7 @@ checked = "2026-12-13"
 [[game]]
 id = "team_rocket_dragonsden"
 title = "Team Rocket Edition: Dragonsden Version"
-names = ["teamrocketeditiondragonsdenversion", "teamrocketdragonsden", "teamrocketdragonsdenversion", "teamrocketedition", "teamrocketedition2026"]
+names = ["teamrocketeditiondragonsdenversion", "teamrocketdragonsden", "teamrocketdragonsdenversion", "teamrocketedition", "teamrocketedition2026", "teamrocketeditiondragonsden"]
 kind = "romhack"
 system = "GBA"
 base = "Emerald"
