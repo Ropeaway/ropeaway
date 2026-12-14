@@ -207,6 +207,9 @@ object NewFeatures {
     /** Library game menu > IMPORT SAVE and TOOLS > IMPORT SAVES: other emulators' saves brought in (SaveImport). */
     const val SAVE_IMPORT = "save_import"
 
+    /** GUIDE > NEXT BOSS's TEAM CHECK under the next boss's team (TeamCheck). */
+    const val TEAM_CHECK = "team_check"
+
     val ALL = listOf(
         HUD, BATTLE_BUTTONS, GAME_HOTKEYS, COMPANION_WINDOW, HUD_PC, QUICK_MENU, HUD_REPEL, SINGLE_SCREEN, MORE_TAB, TOUCH_CONTROLS,
         COMPANION_TAB, REUSABLE_TMS, SHINY_ODDS, UNLIT_SCREEN, LIGHT_COMPANION, X_COMPANION, PLAYER_LOOK, RIVAL_LOOK, TEXT_LOOK, DAY_NIGHT,
@@ -227,6 +230,7 @@ object NewFeatures {
         FULLDEX_PLAYER,
         DATA_PACKS,
         SAVE_IMPORT,
+        TEAM_CHECK,
     )
 
     private const val DAYS = 7

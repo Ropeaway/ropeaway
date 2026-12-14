@@ -66,6 +66,7 @@ import com.pokedaisy.app.companion.data.PokedexState
 import com.pokedaisy.app.companion.data.PokedexTables
 import com.pokedaisy.app.companion.data.SnapshotView
 import com.pokedaisy.app.companion.data.TYPE_NONE
+import com.pokedaisy.app.companion.data.TeamCheck
 import com.pokedaisy.app.companion.data.TrainerMon
 import com.pokedaisy.app.companion.data.activeSpeciesTypeData
 import com.pokedaisy.app.companion.data.evolutionKind
@@ -344,7 +345,12 @@ private fun SectionHeading(section: GuideSection, small: GbaTextMetrics) {
     val u = small.u
     Column(Modifier.padding(start = u * 4, end = u * 4, top = u * 6, bottom = u * 1)) {
         // Headings stay English in the page (keys, tests); the app's own ones are translated here.
-        GbaText(tr(trGuide(section.heading)), OptionColors.value, OptionColors.valueShadow, small)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            GbaText(tr(trGuide(section.heading)), OptionColors.value, OptionColors.valueShadow, small)
+            section.badge?.let {
+                OptionBadge(it, small, Modifier.padding(start = u * 6), fill = OptionColors.newBadge, shadow = OptionColors.newBadgeShadow)
+            }
+        }
         section.note?.let { GbaText(trGuide(it), OptionColors.muted, OptionColors.mutedShadow, small, maxLines = 3) }
     }
 }
@@ -389,7 +395,12 @@ private fun EntryRow(e: GuideEntry, level: Int, owned: Boolean, m: GbaTextMetric
                 }
             } else {
                 GbaText(trGuide(e.title), OptionColors.label, OptionColors.labelShadow, m, Modifier.weight(1f), maxLines = 2)
-                e.detail?.let { GbaText(it, OptionColors.value, OptionColors.valueShadow, small, Modifier.padding(start = u * 6)) }
+                e.detail?.let {
+                    // TEAM CHECK's NO ANSWER in LEVEL CAP's orange, as the desktop draws it.
+                    val ink = if (e.warn) Color(com.pokedaisy.app.companion.LevelCap.ORANGE) else OptionColors.value
+                    val shade = if (e.warn) Color(com.pokedaisy.app.companion.LevelCap.ORANGE_SHADOW) else OptionColors.valueShadow
+                    GbaText(it, ink, shade, small, Modifier.padding(start = u * 6))
+                }
             }
             val next = when {
                 e.steps == 0 || showAnswer -> null
@@ -579,7 +590,7 @@ private fun bossPage(
     val shown = ahead.withIndex().flatMap { (i, boss) ->
         boss.teams(progress).map { (label, id) -> Triple(i, if (label == null) trGuide(boss.title) else "${trGuide(boss.title)} · ${trGuide(label)}", id) }
     }
-    val sections = shown.mapIndexed { k, (i, title, trainer) ->
+    val sections = shown.flatMapIndexed { k, (i, title, trainer) ->
         val boss = ahead[i]
         val team = parties[trainer].orEmpty()
         val ace = team.maxOfOrNull { it.level }
@@ -608,9 +619,61 @@ private fun bossPage(
                 )
             },
             note = note,
-        )
+        ).let { section ->
+            // TEAM CHECK under the next boss's first team (the desktop's team_check_section).
+            if (k == 0) listOfNotNull(section, teamCheckSection(team, party)) else listOf(section)
+        }
     }
     return GuidePage(NEXT_BOSS, sections.ifEmpty { listOf(GuideSection(tk("ALL DONE"), emptyList(), note = tr("Every boss is beaten."))) })
+}
+
+/**
+ * TEAM CHECK ([TeamCheck]): LEAD WITH, then a row per boss Pokémon with BEST as the hint and the Pokémon, the move to
+ * use and RISK as the answer; NO ANSWER in orange when nothing in the party hits it past 1x. The same rows and words as
+ * the desktop's; null when the party is empty or no boss Pokémon's types are known.
+ */
+private fun teamCheckSection(team: List<TrainerMon>, party: List<MonView>): GuideSection? {
+    if (party.isEmpty() || team.isEmpty()) return null
+    val members = party.map { m ->
+        TeamCheck.Member(m.species, m.level, m.hp, m.maxHp, m.moves.map { it.id }, egg = m.isEgg)
+    }
+    val r = TeamCheck.check(TeamCheck.game, members, team.map { TeamCheck.Foe(it.species, it.level, it.moves) })
+    if (r.known == 0) return null
+    val entries = buildList {
+        if (r.lead >= 0) {
+            val m = party[r.lead]
+            add(GuideEntry(
+                title = tr("LEAD WITH {0}", m.shownName),
+                detail = tr("LV {0}", m.level),
+                answer = tr("Hits {0} of {1} hard", r.leadHits, team.size),
+            ))
+        }
+        r.rows.forEachIndexed { f, row ->
+            if (!row.known) return@forEachIndexed
+            val mon = team[f]
+            val risk = if (row.risk >= 0) {
+                tr("RISK: {0} ({1} from {2}).", party[row.risk].shownName, TeamCheck.times(row.riskPct), lookupMove(row.riskMove).name)
+            } else tr("RISK: none past 1X.")
+            add(GuideEntry(
+                title = tr("VS POKéMON {0}", f + 1),
+                detail = if (row.noAnswer) tr("NO ANSWER") else tr("LV {0}", mon.level),
+                hint = if (row.best >= 0) tr("BEST: {0} ({1})", party[row.best].shownName, TeamCheck.times(row.bestPct))
+                else tr("BEST: nobody can hurt it"),
+                answer = buildString {
+                    append(speciesName(mon.species)).append('.')
+                    if (row.best >= 0) append(' ').append(tr("USE {0}.", lookupMove(row.bestMove).name))
+                    append(' ').append(risk)
+                },
+                icon = mon.species,
+                warn = row.noAnswer,
+            ))
+        }
+    }
+    return GuideSection(
+        tk("TEAM CHECK"), entries,
+        note = tr("Your party against this team, by type and moves only: no stats, abilities or items."),
+        badge = com.pokedaisy.app.companion.NewFeatures.badge(com.pokedaisy.app.companion.NewFeatures.TEAM_CHECK),
+    )
 }
 
 /**

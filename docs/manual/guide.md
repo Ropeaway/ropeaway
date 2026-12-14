@@ -82,7 +82,7 @@ Under the next boss's team, `TEAM CHECK` puts your party up against it. It goes 
 - `VS POKéMON 1`, `VS POKéMON 2` and so on follow the boss's team in order. The first tap shows `BEST`: which of yours hits that one hardest, and how hard (`2X`, `4X`). The second tap names the boss's Pokémon, the move to use, and `RISK`: which of yours it hits super effectively, and with what.
 - `NO ANSWER` in orange means nothing in your party hits that Pokémon super effectively. That's the one to plan for, or to train a counter before the fight.
 
-Eggs and fainted Pokémon sit out. A hack's own types and type chart count, so a changed chart changes the answers. With `SPOILERS` on `HIDE`, a boss Pokémon you haven't seen stays `???`. `TEAM CHECK` is on Windows and Linux; the Android app gets it next.
+Eggs and fainted Pokémon sit out. A hack's own types and type chart count, so a changed chart changes the answers. With `SPOILERS` on `HIDE`, a boss Pokémon you haven't seen stays `???`. `TEAM CHECK` is on Android, Windows and Linux.
 
 ### LEVEL CAP
 
