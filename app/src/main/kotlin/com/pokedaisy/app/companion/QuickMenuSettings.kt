@@ -22,10 +22,71 @@ enum class QuickAction(val label: String) {
     WILD(tk("WILD ENCOUNTERS")),
     SAVE_STATE(tk("SAVE STATE")),
     LOAD_STATE(tk("LOAD STATE")),
+    /** About five seconds back, through what REWIND keeps (dimmed while it's off; not in DS games). */
+    REWIND(tk("REWIND")),
     FF(tk("FF")),
+    /** Slow motion on or off (the SLOWMO HOLD hotkey's speed, latched). */
+    SLOW(tk("SLOW")),
+    /** A picture of the game into Pictures/Ropeaway. */
+    SCREENSHOT(tk("SCREENSHOT")),
     /** One screen: opens the companion (its window or side panel). */
     COMPANION(tk("COMPANION")),
+    /** The companion at its PARTY, bag (ITEMS), MAP or GUIDE tab, as the desktop's. */
+    PARTY(tk("PARTY")),
+    BAG(tk("BAG")),
+    MAP(tk("MAP")),
+    GUIDE(tk("GUIDE"));
+
+    companion object {
+        /** Off until the player turns them on in SETTINGS > QUICK MENU (the desktop's PD_QUICK_HIDDEN_DEFAULT): the ones
+         * added with OPEN, REWIND apart. */
+        val OFF_AT_FIRST = setOf(SLOW, SCREENSHOT, PARTY, BAG, MAP, GUIDE)
+
+        /** The ones shown before the player picks any. */
+        val DEFAULTS: Set<QuickAction> get() = entries.toSet() - OFF_AT_FIRST
+    }
 }
+
+/** How the QUICK MENU's button works (SETTINGS > QUICK MENU > OPEN, [com.pokedaisy.app.Prefs.quickMenuHold]), as the
+ * desktop's: a tap flips it. */
+enum class QuickMenuOpen(val label: String) {
+    /** The default: a press opens it, the next press closes it. */
+    PRESS(tk("PRESS")),
+
+    /** Up while the button is held: point the stick (or slide the finger onto a tile) and let go to use it. */
+    HOLD(tk("HOLD")),
+}
+
+/** A tab of the companion to show (the QUICK MENU's PARTY, BAG, MAP and GUIDE): every companion on screen opens it,
+ * if it comes within [FRESH_MS] (a companion built later, a new game's, leaves it). Compose state. */
+object CompanionTabRequest {
+    class Request(val tab: String, val serial: Int, val at: Long)
+
+    val current = androidx.compose.runtime.mutableStateOf<Request?>(null)
+    private var serial = 0
+
+    /** [tab]: a companion tab id ("PARTY", "ITEMS", "MAP", "GUIDE"). */
+    fun open(tab: String, now: Long = System.currentTimeMillis()) {
+        current.value = Request(tab, ++serial, now)
+    }
+
+    const val FRESH_MS = 3000L
+}
+
+/**
+ * The actions shown, from what Prefs keeps: [hidden] the ones switched off (so one added later shows by itself) and [on]
+ * those of [QuickAction.OFF_AT_FIRST] switched on (they stay off until then, however old the [hidden] list is).
+ */
+fun quickShownFrom(hidden: String?, on: String?): Set<QuickAction> {
+    val off = hidden?.split(',').orEmpty()
+    val picked = on?.split(',').orEmpty()
+    return QuickAction.entries.filter { it.name !in off && (it !in QuickAction.OFF_AT_FIRST || it.name in picked) }.toSet()
+}
+
+/** [shown] as Prefs keeps it: [quickShownFrom]'s two lists. */
+fun quickStored(shown: Set<QuickAction>): Pair<String, String> =
+    QuickAction.entries.filter { it !in shown }.joinToString(",") { it.name } to
+        QuickAction.OFF_AT_FIRST.filter { it in shown }.sortedBy { it.ordinal }.joinToString(",") { it.name }
 
 /** How the QUICK MENU lays its tiles out (SETTINGS > QUICK MENU > STYLE, [com.pokedaisy.app.Prefs.quickMenuStyle]): a tap
  * flips it. */

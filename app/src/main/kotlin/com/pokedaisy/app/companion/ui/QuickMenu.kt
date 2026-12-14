@@ -37,6 +37,8 @@ import kotlin.math.hypot
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.Placeable
 import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.platform.LocalDensity
@@ -46,6 +48,7 @@ import androidx.compose.ui.unit.dp
 import com.pokedaisy.app.companion.FieldHudLook
 import com.pokedaisy.app.companion.NewFeatures
 import com.pokedaisy.app.companion.QuickAction
+import com.pokedaisy.app.companion.QuickMenuOpen
 import com.pokedaisy.app.companion.QuickMenuStyle
 import com.pokedaisy.app.companion.REPEL_KINDS
 import com.pokedaisy.app.companion.data.FlyTargets
@@ -68,7 +71,6 @@ import kotlin.math.ceil
 import kotlin.math.cos
 import kotlin.math.roundToInt
 import kotlin.math.sin
-import kotlin.math.sqrt
 
 /** What the QUICK MENU's actions do in the running game (PokeDaisyActivity). */
 interface QuickActions {
@@ -95,11 +97,21 @@ interface QuickActions {
 
     /** FLASH would light this place up (a dark cave, the light not on yet); false = it's light here, null = can't tell. */
     fun flashDark(): Boolean? = null
+
+    /** REWIND is keeping the game's last moments (SPEED's REWIND on): REWIND's tile works. */
+    fun rewindOn(): Boolean = true
+
+    /** Slow motion is on (the SLOW tile's, latched): its tile says ON. */
+    fun slowOn(): Boolean = false
 }
 
 /**
- * The QUICK MENU (the QUICK MENU hotkey, L3 by default): a press opens it, the D-pad (or, as a [ring], the left stick)
- * picks an action and A runs it; B or the button again closes it. Taps work too. FLY, and REPEL with more than one kind in the bag, turn it into a list. Compose state; its keys come from the
+ * The QUICK MENU (the QUICK MENU hotkey, L3 by default), as the desktop's (linux/quick_menu.c). OPEN ([hold]) says how
+ * its button works: PRESS (the default) opens it on a press and closes it on the next; HOLD shows it while the button is
+ * held, and letting go uses the tile aimed at since ([aimed]), or closes it with the stick back in the middle. The D-pad
+ * (or, as a [ring], the left stick; on touch, the finger held on the QUICK MENU button sliding onto a tile, [touchAt])
+ * picks an action and A runs it; B or the button again closes it. Taps work too. FLY, and REPEL with more than one kind
+ * in the bag, turn it into a list, which stays up when HOLD's button is let go. Compose state; its keys come from the
  * activity while it's open ([key], [aim], [trigger]), withheld from the game like the companion window's.
  */
 class QuickMenuState {
@@ -113,8 +125,25 @@ class QuickMenuState {
      * the ring's middle. */
     var labels by mutableStateOf(true)
 
+    /** OPEN is HOLD (QUICK MENU > OPEN), read as the button goes down: letting go uses the aimed tile. */
+    var hold = false
+
+    /** HOLD: opened by the button, which is still down. */
+    var held by mutableStateOf(false)
+        private set
+
+    /** HOLD: the stick, the D-pad or the finger picked [index] since it opened (letting go uses it). */
+    var aimed = false
+        private set
+
+    /** The stick is out past the dead zone: it aims, and the D-pad's steps wait for it. */
+    private var stickOut = false
+
     /** Where the ring put each tile, as a turn from the top clockwise (0..1), for [aim]; set as it lays out. */
     internal var ringTurns: FloatArray = FloatArray(0)
+
+    /** Each tile's box, in the menu's own pixels (its root's), as last placed: what a finger is over ([touchAt]). */
+    internal val tileBounds = HashMap<Int, androidx.compose.ui.geometry.Rect>()
 
     /** The highlighted tile, in [items]. */
     var index by mutableIntStateOf(0)
@@ -150,28 +179,51 @@ class QuickMenuState {
     /** It closed (any way: a pick, B, the button, a tap outside). */
     var onClose: () -> Unit = {}
 
-    /** The left stick moved the highlight to another tile ([aim]): the activity's haptic tick. */
+    /** The left stick (or a finger) moved the highlight to another tile ([aim], [touchAt]): the activity's haptic tick. */
     var onAimMove: () -> Unit = {}
+
+    /** HOLD's button let go on a dimmed tile: the menu goes and this says why (the activity's HUD notice). */
+    var onRefused: (String) -> Unit = {}
 
     private val listing get() = fly != null || repels != null
     private val listSize get() = (if (fly != null) flyIds.size else repels?.size ?: 0).coerceAtLeast(1)
 
     /**
-     * The hotkey: a press opens it, or closes it again; letting go does nothing. (Holding it, moving and letting go to run
-     * the pick was tried and dropped, the user's call: a slip on release ran an action nobody meant.)
+     * The hotkey went down ([pressed]) or up. Down: it opens, or closes again (PRESS's second press, or a press over a
+     * menu HOLD left up on a list). Up: nothing for PRESS (holding, moving and letting go ran a pick nobody meant, the
+     * user's call; that's HOLD now, chosen); HOLD uses the aimed tile, or closes with nothing aimed.
      */
     fun trigger(pressed: Boolean) {
-        if (!pressed) return
-        if (open) close() else {
-            open = true
-            fly = null
-            repels = null
+        if (pressed) {
+            if (open) close() else {
+                open = true
+                fly = null
+                repels = null
+                held = hold
+                aimed = false
+                stickOut = false
+                tileBounds.clear()
+            }
+            return
         }
+        // PRESS, or a menu opened some other way (a tip's TRY IT): letting go does nothing.
+        if (!held) return
+        held = false
+        if (!open || listing) return
+        val a = items.getOrNull(index)
+        // Let go with the stick in the middle (or the finger off the tiles): nothing runs.
+        if (!aimed || a == null) return close()
+        // Let go on a dimmed one: the menu goes, its reason stays a moment.
+        blocked(a)?.let { why -> close(); onRefused(why); return }
+        activate()
     }
 
     fun close() {
         val was = open
         open = false
+        held = false
+        aimed = false
+        stickOut = false
         fly = null
         repels = null
         if (was) onClose()
@@ -198,8 +250,9 @@ class QuickMenuState {
         }
         val n = items.size.coerceAtLeast(1)
         when (key) {
-            MenuKey.LEFT, MenuKey.UP -> index = (index - 1).mod(n)
-            MenuKey.RIGHT, MenuKey.DOWN -> index = (index + 1).mod(n)
+            // While the stick aims, the D-pad's steps wait (the desktop's quick_wheel_step); a step counts as aiming.
+            MenuKey.LEFT, MenuKey.UP -> if (!(ring && stickOut)) { index = (index - 1).mod(n); aimed = true }
+            MenuKey.RIGHT, MenuKey.DOWN -> if (!(ring && stickOut)) { index = (index + 1).mod(n); aimed = true }
             MenuKey.A -> activate()
             MenuKey.B, MenuKey.START -> close()
             else -> {}
@@ -208,22 +261,44 @@ class QuickMenuState {
     }
 
     /**
-     * The left stick on the [ring], pushed out past the dead zone ([x] right, [y] down, as Android reports them): the tile
-     * that way, the first one at the top and on round clockwise. True = taken (a ring with tiles, no list up).
+     * The left stick on the [ring] ([x] right, [y] down, as Android reports them): past the dead zone, the tile that way
+     * ([ringAim]); back inside it, no longer aiming at anything. True = taken (a ring with tiles, no list up).
      */
     fun aim(x: Float, y: Float): Boolean {
-        if (!open || !ring || listing || items.isEmpty()) return false
-        if (sqrt(x * x + y * y) < AIM_DEAD) return true
+        if (!open || !ring || listing || items.isEmpty()) {
+            stickOut = false
+            return false
+        }
         val n = items.size
-        val turn = (atan2(x, -y) / (2 * PI)).toFloat().let { if (it < 0) it + 1 else it }
-        // The tile nearest that way: by where the ring put them (an oval spaces them unevenly), else evenly round.
-        val turns = ringTurns.takeIf { it.size == n } ?: FloatArray(n) { it / n.toFloat() }
-        fun apart(a: Float, b: Float) = abs(a - b).let { minOf(it, 1 - it) }
-        val i = turns.indices.minByOrNull { apart(turns[it], turn) } ?: 0
+        val i = ringAim(ringTurns.takeIf { it.size == n } ?: FloatArray(n) { it / n.toFloat() }, x, y)
+        if (i < 0) {
+            if (stickOut) { stickOut = false; aimed = false }
+            return true
+        }
+        stickOut = true
+        aimed = true
         if (i != index) {
             index = i
             onAimMove()
         }
+        return true
+    }
+
+    /**
+     * HOLD on touch: the finger that pressed the QUICK MENU button is at ([x], [y]) (the menu's own pixels). Over a tile, it
+     * aims at it; anywhere else, at nothing, so lifting it there closes the menu. True = the highlight moved.
+     */
+    fun touchAt(x: Float, y: Float): Boolean {
+        if (!open || !held || listing) return false
+        val i = tileBounds.entries.firstOrNull { (k, r) -> k < items.size && r.contains(androidx.compose.ui.geometry.Offset(x, y)) }?.key
+        if (i == null) {
+            aimed = false
+            return false
+        }
+        aimed = true
+        if (i == index) return false
+        index = i
+        onAimMove()
         return true
     }
 
@@ -275,9 +350,28 @@ class QuickMenuState {
         }
     }
 
-    private companion object {
+    internal companion object {
+        /** How far out the left stick has to be before it aims, of its full throw (the desktop's QUICK_AIM_DEAD). */
         const val AIM_DEAD = 0.5f
     }
+}
+
+/**
+ * The left stick at ([x] right, [y] down, each -1..1) on a ring whose tiles sit at [turns] (each a turn from straight up,
+ * clockwise, 0..1, where the ring really put it: an oval spaces them unevenly): the tile nearest that way, or -1 inside
+ * the dead zone. The desktop's quick_aim, the same sum: the same stick picks the same tile on a ring laid out alike.
+ */
+internal fun ringAim(turns: FloatArray, x: Float, y: Float): Int {
+    if (turns.isEmpty() || x * x + y * y < QuickMenuState.AIM_DEAD * QuickMenuState.AIM_DEAD) return -1
+    val turn = (atan2(x.toDouble(), -y.toDouble()) / (2 * PI)).let { if (it < 0) it + 1 else it }
+    var best = 2.0
+    var pick = 0
+    for (i in turns.indices) {
+        var apart = abs(turns[i] - turn)
+        if (apart > 0.5) apart = 1 - apart
+        if (apart < best) { best = apart; pick = i }
+    }
+    return pick
 }
 
 /** REPEL's kinds the bag holds, weakest first. */
@@ -285,7 +379,7 @@ fun repelKindsIn(s: SnapshotView): List<Int> =
     REPEL_KINDS.map { it.first }.filter { id -> s.items.any { it.itemId == id && it.quantity > 0 } }
 
 /** Why [action] can't run now in [s]; null = it can. The game-side checks (a menu up, fields locked) answer when it runs. */
-fun quickBlocked(action: QuickAction, s: SnapshotView, repelSteps: Int = 0, dark: Boolean? = null): String? {
+fun quickBlocked(action: QuickAction, s: SnapshotView, repelSteps: Int = 0, dark: Boolean? = null, rewindOn: Boolean = true): String? {
     val field = !s.inBattle
     return when (action) {
         QuickAction.PC -> if (!field) tr("Not during a battle") else null
@@ -316,6 +410,8 @@ fun quickBlocked(action: QuickAction, s: SnapshotView, repelSteps: Int = 0, dark
             KeyItems.firstIn(s.items, KeyItems.RODS) == null -> tr("No rod in your bag")
             else -> null
         }
+        // As the desktop's: the ring isn't keeping anything to go back through.
+        QuickAction.REWIND -> if (!rewindOn) tr("REWIND is off") else null
         else -> null
     }
 }
@@ -341,6 +437,7 @@ private fun quickLabel(action: QuickAction, actions: QuickActions): String = whe
 /** The hint line for the highlighted tile when it can run: what it does, where the label alone doesn't say. */
 private fun quickHint(action: QuickAction, actions: QuickActions): String = when (action) {
     QuickAction.WILD -> tr("WILD ENCOUNTERS") + ": " + tr(wildEncountersLabel(actions.wildEncounters()))
+    QuickAction.SLOW -> tr("SLOW") + ": " + tr(if (actions.slowOn()) "ON" else "OFF")
     else -> quickLabel(action, actions)
 }
 
@@ -363,8 +460,9 @@ fun QuickMenu(state: QuickMenuState, snapshot: SnapshotView, actions: QuickActio
     val items = QuickAction.entries.filter { it in shown && actions.offered(it) }
     val repelSteps = actions.repelSteps()
     val dark = if (QuickAction.FLASH in shown) actions.flashDark() else null
+    val rewindOn = actions.rewindOn()
     state.items = items
-    state.blocked = { quickBlocked(it, snapshot, repelSteps, dark) }
+    state.blocked = { quickBlocked(it, snapshot, repelSteps, dark, rewindOn) }
     state.repelKinds = repelKindsIn(snapshot)
     LaunchedEffect(items.size) { state.clamp() }
     val m = rememberGbaTextMetrics(1f)
@@ -379,12 +477,16 @@ fun QuickMenu(state: QuickMenuState, snapshot: SnapshotView, actions: QuickActio
             val fly = state.fly
             val repels = state.repels
             val current = items.getOrNull(state.index)
-            val why = current?.let { quickBlocked(it, snapshot, repelSteps, dark) }
+            val why = current?.let { quickBlocked(it, snapshot, repelSteps, dark, rewindOn) }
             val hint = current?.let { why ?: quickHint(it, actions) }
             val ring = state.ring
             val tile: @Composable (Int) -> Unit = { i ->
                 val a = items[i]
-                QuickTile(a, snapshot, actions, selected = i == state.index, blocked = quickBlocked(a, snapshot, repelSteps, dark) != null, m, label = state.labels) { state.tap(i) }
+                QuickTile(
+                    a, snapshot, actions, selected = i == state.index, blocked = quickBlocked(a, snapshot, repelSteps, dark, rewindOn) != null, m, label = state.labels,
+                    // Where it is, for a finger held on the QUICK MENU button sliding onto it (HOLD on touch).
+                    modifier = Modifier.onGloballyPositioned { state.tileBounds[i] = it.boundsInRoot() },
+                ) { state.tap(i) }
             }
             if (fly != null || repels != null || items.isEmpty() || !ring) {
                 Column(
@@ -408,7 +510,7 @@ fun QuickMenu(state: QuickMenuState, snapshot: SnapshotView, actions: QuickActio
                 TileRing(state, items.size, gap = u * 10, maxW = maxWidth * 0.96f, maxH = maxHeight * 0.96f, { fan }, tile) {
                     // With names on the tiles, the middle only says why the highlighted one is dimmed (or WILD's state).
                     val name = if (state.labels) null else quickLabel(current ?: QuickAction.PC, actions)
-                    val note = why ?: if (current == QuickAction.WILD) quickHint(current, actions) else null
+                    val note = why ?: if (current == QuickAction.WILD || current == QuickAction.SLOW) quickHint(current, actions) else null
                     if (current != null && (name != null || note != null)) {
                         Column(
                             Modifier.hudPanel(u).padding(horizontal = u * 5, vertical = u * 4),
@@ -537,7 +639,8 @@ internal class RingPlaces(val rx: Float, val ry: Float, val x: FloatArray, val y
  * edges) and mirrored left to right: the right half is walked down from the top tile one [gap] at a time, the left half
  * is its mirror image, and the radius is found by bisection so the halves meet with the same gap (an even count: the
  * walk ends at the bottom; odd: the two bottom tiles are [gap] apart). A circle when it fits [limH], else as tall as that
- * and wider (up to [limW]); never tighter than room for the hint.
+ * and wider (up to [limW]); one too wide for [limW], as wide as that and taller (up to [limH]); never tighter than room
+ * for the hint.
  */
 internal fun ringPlaces(n: Int, w: Float, h: Float, gap: Float, limW: Float, limH: Float): RingPlaces {
     if (n == 0) return RingPlaces(0f, 0f, FloatArray(0), FloatArray(0))
@@ -589,6 +692,10 @@ internal fun ringPlaces(n: Int, w: Float, h: Float, gap: Float, limW: Float, lim
         // Too tall: as tall as the screen allows, the oval as wide as it then needs.
         ry = ((limH - h) / 2).coerceAtLeast(h)
         rx = minOf(ry * bisect(1f, 8f) { overrun(ry * it, ry, g) }, ((limW - w) / 2).coerceAtLeast(ry))
+    } else if (2 * rx + w > limW) {
+        // Too wide (a phone upright, every action on): as wide as the screen allows, the oval as tall as it then needs.
+        rx = ((limW - w) / 2).coerceAtLeast(w / 2)
+        ry = minOf(rx * bisect(1f, 8f) { overrun(rx, rx * it, g) }, ((limH - h) / 2).coerceAtLeast(rx))
     }
     val t = walk(rx, ry, g)
     // The right half as walked (a clamped oval squeezed to end at the bottom), then the left as its mirror.
@@ -652,6 +759,7 @@ private fun QuickTile(
     action: QuickAction, s: SnapshotView, actions: QuickActions, selected: Boolean, blocked: Boolean, m: GbaTextMetrics,
     /** Its name under the icon (QUICK MENU > LABELS; without, the highlighted one is named on the hint line / in the ring's middle). */
     label: Boolean = true,
+    modifier: Modifier = Modifier,
     onClick: () -> Unit,
 ) {
     val u = m.u
@@ -659,7 +767,7 @@ private fun QuickTile(
     val noRipple = remember { MutableInteractionSource() }
     val off = action == QuickAction.WILD && actions.wildEncounters() == 0
     Box(
-        Modifier.fillMaxSize().hudButtonFace(u, selected, solid = false, shadow = true)
+        modifier.fillMaxSize().hudButtonFace(u, selected, solid = false, shadow = true)
             .soundClickable(interactionSource = noRipple, indication = null, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
@@ -673,7 +781,9 @@ private fun QuickTile(
             Box(Modifier.size(icon).alpha(if (off) 0.45f else 1f), contentAlignment = Alignment.Center) { QuickIcon(action, s, actions, icon) }
             if (label) {
                 Spacer(Modifier.height(u))
-                GbaText(quickLabel(action, actions), ink.text, ink.shadow, small, bold = gameBoldLabels())
+                // SLOW while slow motion is on: its name lit in the accent, as the desktop's.
+                val lit = action == QuickAction.SLOW && actions.slowOn()
+                GbaText(quickLabel(action, actions), if (lit) ink.accent else ink.text, if (lit) ink.accentShadow else ink.shadow, small, bold = gameBoldLabels())
             }
         }
         // WILD switched off: an OFF tag on its corner; icons alone have no room for one, so a red slash over the icon.
@@ -725,35 +835,56 @@ private fun QuickIcon(action: QuickAction, s: SnapshotView, actions: QuickAction
         QuickAction.LOAD_STATE -> PixelArt(LOAD_STATE_ICON, STATE_COLORS, Modifier.size(size * 0.8f))
         QuickAction.FF -> PixelIcon(FF_ICON, ink.text, Modifier.size(size * 0.8f))
         QuickAction.COMPANION -> PixelIcon(COMPANION_ICON, ink.text, Modifier.size(size * 0.6f))
+        // The desktop's own pixel art (linux/quick_menu.c), the same colours.
+        QuickAction.REWIND -> PixelIcon(REWIND_ICON, ink.text, Modifier.size(size * 0.8f))
+        QuickAction.SLOW -> PixelArt(SLOW_ICON, SLOW_COLORS, Modifier.size(size * 0.85f))
+        QuickAction.SCREENSHOT -> PixelArt(CAMERA_ICON, CAMERA_COLORS, Modifier.size(size * 0.85f))
+        QuickAction.PARTY -> PixelArt(BALL_ICON, BALL_COLORS, Modifier.size(size * 0.8f))
+        QuickAction.BAG -> PixelArt(SATCHEL_ICON, SATCHEL_COLORS, Modifier.size(size * 0.8f))
+        QuickAction.MAP -> PixelArt(MAP_ICON, MAP_COLORS, Modifier.size(size * 0.85f))
+        QuickAction.GUIDE -> PixelArt(BOOK_ICON, BOOK_COLORS, Modifier.size(size * 0.85f))
     }
 }
 
 /**
- * SETTINGS > QUICK MENU's page, the same on both screens: what opens it ([binding], set in HOTKEYS), its STYLE and LABELS,
- * then each action.
+ * SETTINGS > QUICK MENU's page, the same on both screens: what opens it ([binding], set in HOTKEYS), its STYLE, OPEN
+ * (PRESS / HOLD, as the desktop's) and LABELS, then each action.
  */
 fun quickMenuRows(
     shown: Set<QuickAction>, binding: String, style: QuickMenuStyle, labels: Boolean,
     setShown: (Set<QuickAction>) -> Unit, setStyle: (QuickMenuStyle) -> Unit, setLabels: (Boolean) -> Unit, onHotkey: () -> Unit,
+    hold: Boolean = false, setHold: (Boolean) -> Unit = {},
 ): List<SettingRow> {
     fun onOff(b: Boolean) = if (b) tk("ON") else tk("OFF")
+    val wheel = NewFeatures.badge(NewFeatures.QUICK_WHEEL)
     return listOf(
         SettingRow(tk("BUTTON"), binding.ifEmpty { tk("NONE") }, subtitle = "Press it for the menu; change it in HOTKEYS", opensPage = true) { onHotkey() },
         // Two values: a tap flips it.
         SettingRow(tk("STYLE"), style.label) {
             setStyle(if (style == QuickMenuStyle.RING) QuickMenuStyle.GRID else QuickMenuStyle.RING)
         },
+        SettingRow(
+            tk("OPEN"), (if (hold) QuickMenuOpen.HOLD else QuickMenuOpen.PRESS).label, labelBadge = wheel,
+            subtitle = if (hold) "Hold the button, point the stick and let go to use a tile. Let go with the stick in the middle to close it."
+            else "Press the button to open the menu, and again to close it.",
+        ) { setHold(!hold) },
         SettingRow(tk("LABELS"), onOff(labels), subtitle = "Each action's name under its icon") { setLabels(!labels) },
         groupTitle(tk("SHOW")),
     ) + QuickAction.entries.map { a ->
-        SettingRow(a.label, onOff(a in shown), labelBadge = if (a == QuickAction.FLASH) NewFeatures.badge(NewFeatures.QUICK_FLASH) else null) {
+        val badge = when (a) {
+            QuickAction.FLASH -> NewFeatures.badge(NewFeatures.QUICK_FLASH)
+            QuickAction.REWIND, QuickAction.SLOW, QuickAction.SCREENSHOT, QuickAction.PARTY, QuickAction.BAG, QuickAction.MAP, QuickAction.GUIDE -> wheel
+            else -> null
+        }
+        SettingRow(a.label, onOff(a in shown), labelBadge = badge) {
             setShown(if (a in shown) shown - a else shown + a)
         }
     }
 }
 
 /** SETTINGS' row for the page. */
-fun quickMenuBadge(): String? = NewFeatures.badge(NewFeatures.QUICK_MENU) ?: NewFeatures.badge(NewFeatures.QUICK_FLASH)
+fun quickMenuBadge(): String? = NewFeatures.badge(NewFeatures.QUICK_MENU) ?: NewFeatures.badge(NewFeatures.QUICK_WHEEL)
+    ?: NewFeatures.badge(NewFeatures.QUICK_FLASH)
 
 /** MOVE_FLASH (the quick menu's FLASH tile, the party check). */
 internal const val FLASH_MOVE = 148
@@ -826,3 +957,122 @@ private val FF_ICON = listOf(
     "11....11....",
     "1.....1.....",
 )
+
+/** REWIND: FF the other way. */
+private val REWIND_ICON = listOf(
+    ".....1.....1",
+    "....11....11",
+    "...111...111",
+    "..1111..1111",
+    ".11111.11111",
+    "111111111111",
+    ".11111.11111",
+    "..1111..1111",
+    "...111...111",
+    "....11....11",
+    ".....1.....1",
+)
+
+/** SLOW: a snail, S its shell, L its body. */
+private val SLOW_ICON = listOf(
+    "....KKKKK.......",
+    "...KSSSSSK......",
+    "..KSSKKKSSK.....",
+    ".KSSK...KSSK.K.K",
+    ".KSK.KKK.KSK.K.K",
+    ".KSK.KSK.KSKKLLK",
+    ".KSSK.KKKSSKKLLK",
+    "..KSSSSSSSK.KLLK",
+    ".KKKKKKKKKKKKLK.",
+    "KLLLLLLLLLLLLK..",
+    ".KKKKKKKKKKKKK..",
+)
+
+private val SLOW_COLORS = mapOf('K' to Color(0xFF202838), 'S' to Color(0xFFE09048), 'L' to Color(0xFFD8D0A0))
+
+/** SCREENSHOT: a camera, D its body, L the lens, H its shine, Y the flash. */
+private val CAMERA_ICON = listOf(
+    "....KKKKK.....",
+    "...KDDDDDK....",
+    "KKKKKKKKKKKKKK",
+    "KDDDDKKKKDDDYK",
+    "KDDDKLLLLKDDDK",
+    "KDDKLHHLLLKDDK",
+    "KDDKLHLLLLKDDK",
+    "KDDKLLLLLLKDDK",
+    "KDDDKLLLLKDDDK",
+    "KDDDDKKKKDDDDK",
+    "KKKKKKKKKKKKKK",
+)
+
+private val CAMERA_COLORS = mapOf(
+    'K' to Color(0xFF202838), 'D' to Color(0xFF9098A8), 'L' to Color(0xFF3060A0), 'H' to Color(0xFFC8E0F8), 'Y' to Color(0xFFF8C030),
+)
+
+/** PARTY: a ball, R its top, L its bottom. */
+private val BALL_ICON = listOf(
+    "....KKKK....",
+    "..KKRRRRKK..",
+    ".KRRRRRRRRK.",
+    ".KRRRRRRRRK.",
+    "KRRRRKKRRRRK",
+    "KKKKKLLKKKKK",
+    "KLLLLKKLLLLK",
+    ".KLLLLLLLLK.",
+    ".KLLLLLLLLK.",
+    "..KKLLLLKK..",
+    "....KKKK....",
+)
+
+private val BALL_COLORS = mapOf('K' to Color(0xFF202838), 'R' to Color(0xFFE83838), 'L' to Color(0xFFF0F0F0))
+
+/** BAG: a satchel, B its cloth, Y the clasp. */
+private val SATCHEL_ICON = listOf(
+    "....BBBB....",
+    "...B....B...",
+    "..KKKKKKKK..",
+    ".KBBBBBBBBK.",
+    ".KBBBBBBBBK.",
+    ".KKKKKKKKKK.",
+    ".KBBBYYBBBK.",
+    ".KBBBYYBBBK.",
+    ".KBBBBBBBBK.",
+    ".KBBBBBBBBK.",
+    "..KKKKKKKK..",
+)
+
+private val SATCHEL_COLORS = mapOf('K' to Color(0xFF202838), 'B' to Color(0xFFD88838), 'Y' to Color(0xFFF8D030))
+
+/** MAP: a folded map, G land, L sand, W a path, R the pin. */
+private val MAP_ICON = listOf(
+    "KKKKKKKKKKKKKK",
+    "KGGGKLLLLKGGGK",
+    "KGRGKLLLLKGGGK",
+    "KRRRKLLWLKGGGK",
+    "KGRGKLLWLKGGWK",
+    "KGGGKLWWLKGWWK",
+    "KGGWKWWLLKWWGK",
+    "KGWWKWLLLKWGGK",
+    "KWWGKLLLLKGGGK",
+    "KKKKKKKKKKKKKK",
+)
+
+private val MAP_COLORS = mapOf(
+    'K' to Color(0xFF202838), 'G' to Color(0xFF58B058), 'L' to Color(0xFFE8D8A0), 'W' to Color(0xFFF8F8F8), 'R' to Color(0xFFE83838),
+)
+
+/** GUIDE: an open book, P its pages, D the lines, B the cover. */
+private val BOOK_ICON = listOf(
+    ".PPPPP.PPPPP.",
+    "BPDDDPBPDDDPB",
+    "BPPPPPBPPPPPB",
+    "BPDDDPBPDDDPB",
+    "BPPPPPBPPPPPB",
+    "BPDDDPBPDDDPB",
+    "BPPPPPBPPPPPB",
+    "BPPPPPBPPPPPB",
+    "BBBBBBBBBBBBB",
+    ".....BBB.....",
+)
+
+private val BOOK_COLORS = mapOf('B' to Color(0xFF3870C8), 'D' to Color(0xFF8890A0), 'P' to Color(0xFFF0F0E8))

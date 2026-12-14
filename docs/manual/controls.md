@@ -159,41 +159,42 @@ The quick menu puts the things you'd otherwise dig through menus for under one b
 | `ROD` | Casts your best fishing rod. Face the water first. |
 | `WILD` | Turns `WILD ENCOUNTERS` off, and back on the next time. An `OFF` tag on its corner says they're off. It shows in games where `WILD ENCOUNTERS` works. |
 | `SAVE STATE`, `LOAD STATE` | Saves or loads the current state slot. |
+| `REWIND` | Takes the game back about five seconds. It needs `REWIND` on (in `FF / SPEED`); until then it's greyed out and says `REWIND is off`. Not in DS games. |
 | `FF` | Turns fast-forward on or off. |
+| `SLOW` | Turns slow motion on or off. It's lit while the game runs slow. |
+| `SCREENSHOT` | Saves a picture of the game in your device's `Pictures/Ropeaway` folder. |
 | `COMPANION` | Opens the companion (on a device with one screen). |
+| `PARTY`, `BAG`, `MAP`, `GUIDE` | Open the companion at that tab, and bring it back if you closed it. `MAP` doesn't show in Mystery Dungeon; `GUIDE` shows in games that have a guide. |
 
 Press L3 and the menu stays open: move with the D-pad or the left stick (on the ring, point the stick at an action), press `A` to use it, and `B` (or L3 again) closes it. You can also tap an action on the screen. While the menu is open your buttons work it, not the game, and the game keeps running underneath.
 
 An action you can't use right now is greyed out and says why, like a battle going on or nothing for it in your bag. `BIKE` and `ROD` use the game's own way of using a registered item, so the game decides the rest: where you can't ride or fish, it tells you so. They work in FireRed, LeafGreen, Ruby, Sapphire and Emerald, in Emerald Kaizo and Ultra Violet, which run on those games, and in SoulGold, through its own `SELECT` wheel (it borrows the wheel's bottom slot for a moment, then puts back what you had there). `PC`, `FLY` and the spray show only in games where the [bag](bag.md) and [map](map.md) offer them. `FLASH` works in FireRed, LeafGreen, Ruby, Sapphire and Emerald, in every language Ropeaway supports, and in Unbound, Radical Red, Amethyst, Sword and Shield Ultimate Plus, GS Chronicles, Ultra Violet, Ghost Grey, Gaia, Odyssey, Orange Islands, Let's Go, Glazed, Emerald Kaizo, Emerald Legacy, Recharged Emerald, Lazarus, Emerald Imperium, Heart and Soul, SoulGold and the randomized games. It asks for the badge the game's own menu asks for (Unbound, Gaia and Orange Islands ask for none).
 
-Pick which actions show, and turn the rest off, in `QUICK MENU` (in the `CONTROLS` group of Settings on either screen). Its `STYLE` picks how they're laid out (tap it to switch):
+Pick which actions show, and turn the rest off, in `QUICK MENU` (in the `CONTROLS` group of Settings on either screen). `SLOW`, `SCREENSHOT`, `PARTY`, `BAG`, `MAP` and `GUIDE` start off; the others start on. An action that's on still shows only in games where it works. Its `STYLE` picks how they're laid out (tap it to switch):
 
 - `RING` (to start with): the actions round a circle, like the weapon wheel in a modern game, each the same distance from the next. Point the left stick at one, and its name shows in the middle, with a light tick of vibration each time you move onto another one. The D-pad steps round it too.
 - `GRID`: rows of tiles, all the same size. The D-pad steps through them.
 
 `LABELS` (on to start with) puts each action's name under its icon. Turn it off for icons alone, smaller and closer together: the highlighted one is then named under the row, or in the middle of the ring.
 
+On the ring, the left stick picks the action it points at once you push it past halfway. Let the stick back to the middle and the action you pointed at stays picked. The same push picks the same action in Ropeaway on Android, Windows and Linux.
+
+`OPEN` picks how the button works:
+
+- `PRESS` (to start with): press the button to open the menu and again to close it, as above.
+- `HOLD`: the menu shows for as long as you hold the button. Point the left stick at an action (or step to it with the D-pad) and let go of the button to use it. Let go with the stick back in the middle and the menu closes without doing anything. Let go on a greyed out action and the menu closes and says why. An action that opens a list, such as `FLY`'s places or the spray's kinds, keeps the menu open on its list: pick from it with A, or press the button again to close it.
+
+With `HOLD` the on-screen `QUICK MENU` button works the same way: press it and keep your finger down, slide onto an action, and lift your finger there to use it. Lift it anywhere else and the menu closes.
+
 To use another button, change the `QUICK MENU` hotkey.
 
 ### The quick menu on Windows and Linux
 
-On Windows and Linux the quick menu (Y, or the `QUICK MENU` hotkey) has a few more actions:
+On Windows and Linux the quick menu opens with Y (or the `QUICK MENU` hotkey) and works as above, with a few differences:
 
-| Action | What it does |
-| --- | --- |
-| `REWIND` | Takes the game back about five seconds. It needs `REWIND` on (in `FF / SPEED`) or a button given `REWIND HOLD`; until then it's greyed out and says `REWIND is off`. |
-| `SLOW` | Turns slow motion on or off, as the `SLOW TOGGLE` hotkey does. It's lit while the game runs slow. |
-| `SCREENSHOT` | Saves a picture of the game, as the `SCREENSHOT` hotkey does. |
-| `PARTY`, `BAG`, `MAP`, `GUIDE` | Open the companion at that tab. `GUIDE` shows in games that have a guide. |
-
-`QUICK MENU` > `ACTIONS` lists every action with `ON` or `OFF`: press A on one to switch it. The new ones start off, apart from `REWIND`. An action that's on still shows only in games where it works.
-
-On the ring, the left stick picks the action it points at once you push it past halfway, with a light tick of vibration each time it moves onto another one. Let the stick back to the middle and the action you pointed at stays picked. The D-pad still steps round it.
-
-`QUICK MENU` > `OPEN` picks how the button works:
-
-- `PRESS` (to start with): press the button to open the menu and again to close it, as above.
-- `HOLD`: the menu shows for as long as you hold the button. Point the left stick at an action (or step to it with the D-pad) and let go of the button to use it. Let go with the stick back in the middle and the menu closes without doing anything. An action that opens a list, such as `FLY`'s places or the spray's kinds, keeps the menu open on its list: pick from it with A, or press the button again to close it.
+- `QUICK MENU` > `ACTIONS` lists every action with `ON` or `OFF`: press A on one to switch it.
+- `REWIND` also works with `REWIND` off while a button is given `REWIND HOLD`.
+- `SLOW` and `SCREENSHOT` do what the `SLOW TOGGLE` and `SCREENSHOT` hotkeys do, and the picture goes where the `SCREENSHOT` hotkey puts it.
 
 ## Touch controls
 

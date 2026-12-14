@@ -1838,6 +1838,7 @@ class SettingsActivity : ComponentActivity() {
             setStyle = { prefs.quickMenuStyle = it; revision++ },
             setLabels = { prefs.quickMenuLabels = it; revision++ },
             onHotkey = { screen = Screen.HOTKEYS },
+            hold = prefs.quickMenuHold, setHold = { prefs.quickMenuHold = it; revision++ },
         )
     }
 

@@ -28,7 +28,8 @@ the fork's README.
   `TOTAL`, as on Android.
 - **The field**: `ASPECT` `EXPAND` with zoom, `AUTO ZOOM IN` and `LOOK AROUND`, the `HUD`, and
   the `QUICK MENU` with PC, FLY, the keep-away spray, `BIKE`, `WILD ENCOUNTERS`,
-  states, fast forward and the companion.
+  states, `REWIND`, fast forward, `SLOW`, `SCREENSHOT`, the companion and its
+  `PARTY`, `BAG`, `MAP` and `GUIDE` tabs, and `OPEN` (`PRESS` or `HOLD`).
 - **Speed**: `FF`, `FF SPEED`, `GAME SPEED`, `REWIND`, `FF MODE`, and `SCENE SPEEDS`
   in Game Boy and GBA games.
 - **Gameplay**: `WILD ENCOUNTERS`, `AUTO-RUN`, `RUN INDOORS`, `INSTANT TEXT`,
@@ -107,11 +108,8 @@ the fork's README.
 `EDIT SAVE`'s `PRESETS` and `PASTE SET` (battle sets filled into a Pokemon),
 ten state slots with pictures, `ORIENTATION` for a screen mounted another way,
 the DS wings (`TOUCH IN WING`, `WINGS`, `TOUCH PIECES`) with the DS time of day
-and Berry Pots, the `DEX` tab in Modern Emerald, and the quick menu's `OPEN`
-(`PRESS` or `HOLD`) with its `REWIND`, `SLOW`, `SCREENSHOT`, `PARTY`, `BAG`,
-`MAP` and `GUIDE` actions (see
-[the quick menu on Windows and Linux](controls.md#the-quick-menu-on-windows-and-linux);
-the Android app is next).
+and Berry Pots, the `DEX` tab in Modern Emerald, and the quick menu's `ACTIONS`
+page (on Android the actions are listed on the `QUICK MENU` page itself).
 
 ## Not in the desktop version yet
 

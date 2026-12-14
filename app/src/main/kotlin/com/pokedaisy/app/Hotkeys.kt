@@ -86,6 +86,13 @@ class Hotkeys private constructor(
      *  only if no combo did meanwhile (the desktop's linux/hotkeys.c does the same). */
     private val pending = HashMap<Int, Action>()
 
+    /** Single-key hotkeys that work while held (the QUICK MENU on OPEN's HOLD): one whose key is in a combo too goes off
+     *  as it's pressed, unless a combo went off with that press, and lets go with its key ([heldEarly]). */
+    var holds: (Action) -> Boolean = { false }
+
+    /** Keys whose [holds] hotkey went off on the press, waiting to be let go. */
+    private val heldEarly = HashMap<Int, Action>()
+
     /** [keyCode] is in a chord of two or more keys. */
     private fun inCombo(keyCode: Int): Boolean = chords.values.any { list -> list.any { it.size > 1 && keyCode in it } }
 
@@ -116,6 +123,12 @@ class Hotkeys private constructor(
             } else if (!satisfied && activeChords.remove(key)) out.add(Event(action, false))
         }
         if (comboFired) pending.clear()
+        if (down) pending[keyCode]?.takeIf(holds)?.let { a ->
+            pending.remove(keyCode)
+            heldEarly[keyCode] = a
+            out.add(Event(a, true))
+        }
+        if (!down) heldEarly.remove(keyCode)?.let { out.add(Event(it, false)) }
         if (!down) pending.remove(keyCode)?.let { out.add(Event(it, true)); out.add(Event(it, false)) }
         toTap.remove(keyCode)
         if (!down) heldBack.remove(keyCode)?.let { spent -> if (!spent) toTap.add(keyCode) }

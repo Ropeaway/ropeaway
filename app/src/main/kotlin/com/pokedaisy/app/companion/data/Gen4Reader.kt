@@ -461,15 +461,20 @@ val GEN4_ORIGIN_HEARTGOLD = gen4HeartGoldFamily(saveDataPtr = 0x021D11B4, fieldS
 /**
  * HeartFelt Gold ([HeartfeltGold]): the US HeartGold's pointers and the blocks before the bag; hg-engine's bag grown (Items
  * 245, Key Items 92), so every block after it moved 0x1F0 (checked on a new game, the heartfelt_gold fixture: the Location
- * 0x1424, the event flags 0xFD4, the Pokédex's magic 0x14A8). Its Pokédex grew (1534 species ids, seen bits at +0x400):
- * not read yet, so no DEX. The repel counter and the Pokégear word sit past blocks nobody has checked: not read. Species to
+ * 0x1424, the event flags 0xFD4, the Pokédex's magic 0x14A8). Its Pokédex grew: a bit per species id to 1534, 0x3FC bytes
+ * an array (caught at +4, seen at +0x400; the fixture's six given creatures in both), listed as the National Dex's 1025
+ * from its cart ([POKEDEX_HEARTFELT]), which it always shows: the National Dex's byte is the magic's first, as the
+ * desktop reads it. The repel counter and the Pokégear word sit past blocks nobody has checked: not read. Species to
  * 1534. The desktop's JohtoLayout for it (`companion.cpp`) has the same numbers.
  */
 val GEN4_HEARTFELT_GOLD = gen4HeartGoldFamily(saveDataPtr = HEARTGOLD_SAVE_DATA_PTR).copy(
     pocketSizes = intArrayOf(245, 92, 101, 12, 40, 64, 24, 30),
     locationOff = 0x1234 + 0x1F0,
     repelStepsOff = null,
-    pokedexOff = null,
+    pokedexOff = 0x12B8 + 0x1F0,
+    nationalDexOff = 0,
+    dexFlagBytes = 0x3FC,
+    pokedexTables = POKEDEX_HEARTFELT,
     flagsOff = 0xFD4 + 0x170 * 2,
     varsFlagsOff = 0xFD4,
     pokegearWordOff = -1,

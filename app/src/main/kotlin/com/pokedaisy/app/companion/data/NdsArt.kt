@@ -38,6 +38,9 @@ object NdsArt {
     const val RENEGADE_ICONS = "nds/renegade/pokemon"
     /** HeartFelt Gold ([HeartfeltGold]): its party icons by species id (1..1534, 494 the egg's), in its own palettes. */
     const val HEARTFELT_ICONS = "nds/heartfelt/pokemon"
+    /** Its DEX ([dexHeartfelt]): the pages by species id (the national number in the regional column) and the fronts. */
+    const val HEARTFELT_DEX = "nds/heartfelt/dex.tsv"
+    const val HEARTFELT_FRONT = "nds/heartfelt/front"
     const val RENEGADE_ITEMS = "nds/renegade/items"
     const val RENEGADE_DEX = "nds/renegade/dex.tsv"
     const val RENEGADE_FRONT = "nds/renegade/front"
@@ -79,7 +82,8 @@ object NdsArt {
     /** The Town Map's player marker and cursor frames for a Gen 5 [game] (Black's, or the sequels'). */
     fun gen5Player(game: GameKind?) = if (game.isBw2) BLACK2_PLAYER else BLACK_PLAYER
     fun gen5Cursor(game: GameKind?, frame: Int) = if (game.isBw2) black2Cursor(frame) else blackCursor(frame)
-    private const val VERSION = 11
+    // 12: HeartFelt Gold's DEX pages and fronts ([dexHeartfelt]).
+    private const val VERSION = 12
     /** The Town Map's art under rom-art/regionmap: the map, each fly location's block sprite and the player's head. */
     const val PLATINUM_MAP = "platinum_sinnoh"
     fun platinumBlock(shape: Int, variant: Int) = "pt_block_${shape}_$variant"
@@ -255,8 +259,9 @@ object NdsArt {
             file(f, header, "/a/1/4/4")?.let { pokegear(Narc(it), dir) }
             file(f, header, "/a/0/1/5")?.let { bagPockets(Narc(it), dir) }
             val soulSilver = code.startsWith("IPG")
-            // HeartFelt Gold's DEX archives grew past retail's format: no DEX pages from them yet.
-            if (!heartfelt) dex(f, header, dir, when (code[3]) {
+            // HeartFelt Gold's DEX archives grew past retail's format: its own reader.
+            if (heartfelt) dexHeartfelt(f, header, dir)
+            else dex(f, header, dir, when (code[3]) {
                 'K' -> if (soulSilver) DEX_SOULSILVER_KO else DEX_HEARTGOLD_KO
                 'J' -> if (soulSilver) DEX_SOULSILVER_JA else DEX_HEARTGOLD_JA
                 else -> if (soulSilver) DEX_SOULSILVER else DEX_HEARTGOLD
@@ -668,7 +673,122 @@ object NdsArt {
             }
         }
         val guide = runCatching { heartfeltGuide(f, header) }.getOrNull()
-        HeartfeltGold.Data(types, moves, categories, chart, rates.toIntArray(), guide)
+        val machines = runCatching { heartfeltMachines(f, header) }.getOrNull() ?: IntArray(0)
+        HeartfeltGold.Data(types, moves, categories, chart, rates.toIntArray(), guide, machines)
+    }
+
+    /** HeartFelt Gold's machine moves in the DEX's order ([HeartfeltGold.dexMachines]): hg-engine's code addons
+     * (`/a/0/2/8`), member 20, a u16 move each. */
+    private fun heartfeltMachines(f: RandomAccessFile, header: ByteArray): IntArray? {
+        val raw = Narc(file(f, header, "/a/0/2/8") ?: return null).member(20) ?: return null
+        return HeartfeltGold.dexMachines(IntArray(raw.size / 2) { u16(raw, it * 2) }).takeIf { it.isNotEmpty() }
+    }
+
+    /**
+     * HeartFelt Gold's DEX ([HEARTFELT_DEX], [Gen4Dex]'s columns), as the desktop's ds_dex_art reads it: HeartGold's archives
+     * grown to [HeartfeltGold.LAST_SPECIES] species ids, a row each by species id with its national number
+     * ([HeartfeltGold.nationalOf], 0 for the egg, the blanks and the forms) in the regional column.
+     * - text (`/a/0/2/7`): retail's banks, grown: 803 descriptions, 816 categories, 720 abilities; heights and weights to
+     *   493 from `/a/0/7/4` (members 0 / 1, a u32 each), past it from the US text (814 `2'04"`, 812 `15.2 lbs.`) in dm / hg;
+     * - the personal records (44 bytes): retail's but for the abilities, u16s at 0x16 and 0x1A (the run chance and the
+     *   colour between them; checked on its own species with abilities past 255);
+     * - evolutions (`/a/0/3/4`): 9 { method, param, target } a species, read with retail's methods (as the desktop's text);
+     * - level-up moves: `/a/0/3/3`'s one member, { u16 move, u16 level } to a move of 0xFFFF, a fixed number a species id
+     *   ([heartfeltLearnsetStride]: 41 in the 1.0.15 build, 34 in the earlier one the desktop's ds_level_moves reads);
+     * - machines: hg-engine's code addons (`/a/0/2/8`), member 14 a bit per machine (rounded up to words) by species id,
+     *   member 20 the machines' moves; written in the DEX's order ([HeartfeltGold.DEX_MACHINES]: TM01..TM100, HM01..HM08);
+     * - fronts: retail's (`/a/0/0/4`, six a species, [unscanPokepic]), to its last species id.
+     */
+    private fun dexHeartfelt(f: RandomAccessFile, header: ByteArray, dir: File) {
+        val msg = Narc(file(f, header, "/a/0/2/7") ?: return)
+        val text = msg.member(803)?.let { Gen4Text.lines(it) } ?: return
+        val category = msg.member(816)?.let { Gen4Text.lines(it) } ?: return
+        val abilities = msg.member(720)?.let { Gen4Text.lines(it) } ?: emptyList()
+        val heightText = msg.member(814)?.let { Gen4Text.lines(it) } ?: emptyList()
+        val weightText = msg.member(812)?.let { Gen4Text.lines(it) } ?: emptyList()
+        val zukan = file(f, header, "/a/0/7/4")?.let { Narc(it) }
+        val heights = zukan?.member(0) ?: ByteArray(0)
+        val weights = zukan?.member(1) ?: ByteArray(0)
+        val personal = Narc(file(f, header, "/a/0/0/2") ?: return)
+        val learnsets = file(f, header, "/a/0/3/3")?.let { Narc(it).member(0) } ?: ByteArray(0)
+        val learnStride = heartfeltLearnsetStride(learnsets)
+        val evolutions = Narc(file(f, header, "/a/0/3/4") ?: return)
+        val addons = file(f, header, "/a/0/2/8")?.let { Narc(it) }
+        val machineBits = addons?.member(14) ?: ByteArray(0)
+        val machineCount = (addons?.member(20)?.size ?: 0) / 2
+        val stride = (machineCount + 31) / 32 * 4
+        val sb = StringBuilder()
+        for (species in 1..minOf(HeartfeltGold.LAST_SPECIES, personal.size - 1)) {
+            val p = personal.member(species) ?: continue
+            if (p.size < 0x1C) continue
+            fun b(o: Int) = u8(p, o)
+            fun ability(o: Int) = u16(p, o).let { if (it != 0) abilities.getOrElse(it) { "" } else "" }
+            val (height, weight) = if (species <= 493 && species * 4 + 4 <= minOf(heights.size, weights.size))
+                u32(heights, species * 4).toInt() to u32(weights, species * 4).toInt()
+                else heartfeltHeight(heightText.getOrElse(species) { "" }) to heartfeltWeight(weightText.getOrElse(species) { "" })
+            val levelUp = (0 until learnStride / 4).asSequence().map { species * learnStride + it * 4 }.takeWhile { it + 4 <= learnsets.size }
+                .map { u16(learnsets, it) to u16(learnsets, it + 2) }.takeWhile { it.first != 0xFFFF }.toList()
+            val bits = ByteArray((HeartfeltGold.DEX_MACHINES.size + 7) / 8)
+            for ((i, at) in HeartfeltGold.DEX_MACHINES.withIndex()) {
+                val o = species * stride + at / 8
+                if (machineCount >= 110 && o < machineBits.size && (u8(machineBits, o) shr (at % 8)) and 1 != 0)
+                    bits[i / 8] = (bits[i / 8].toInt() or (1 shl (i % 8))).toByte()
+            }
+            val cells = listOf(
+                species.toString(),
+                category.getOrElse(species) { "" },
+                text.getOrElse(species) { "" }.replace("\n", "\\n"),
+                height.toString(),
+                weight.toString(),
+                b(0).toString(), b(1).toString(), b(2).toString(), b(4).toString(), b(5).toString(), b(3).toString(),
+                b(6).toString(), b(7).toString(), b(8).toString(), b(0x10).toString(), b(0x14).toString(), b(0x15).toString(),
+                ability(0x16), ability(0x1A),
+                HeartfeltGold.nationalOf(species).toString(),
+                evolutions.member(species)?.let { e ->
+                    (0 until 9).mapNotNull { i ->
+                        if (i * 6 + 6 > e.size) return@mapNotNull null
+                        val m = u16(e, i * 6)
+                        if (m == 0) null else "$m,${u16(e, i * 6 + 2)},${u16(e, i * 6 + 4)}"
+                    }.joinToString(";")
+                } ?: "",
+                levelUp.joinToString(",") { "${it.second}:${it.first}" },
+                if (machineCount >= 110) bits.joinToString("") { "%02x".format(it) } else "",
+            )
+            sb.append(cells.joinToString("\t") { it.replace("\t", " ") }).append('\n')
+        }
+        write(dir, HEARTFELT_DEX, sb.toString().toByteArray())
+        val pics = Narc(file(f, header, "/a/0/0/4") ?: return)
+        for (species in 1..minOf(HeartfeltGold.LAST_SPECIES, pics.size / 6 - 1)) {
+            val pal = palettes(pics.member(species * 6 + 4)).firstOrNull() ?: continue
+            val chars = ncgrData(pics.member(species * 6 + 3))?.takeIf { it.size >= 6400 }
+                ?: ncgrData(pics.member(species * 6 + 2))?.takeIf { it.size >= 6400 } ?: continue
+            val px = unscanPokepic(chars)
+            val img = RomArt.Image(80, 80)
+            for (y in 0 until 80) for (x in 0 until 80) {
+                val v = u8(px, y * 80 + x / 2).let { if (x and 1 == 1) it shr 4 else it and 15 }
+                if (v != 0) img.argb[y * 80 + x] = pal[v]
+            }
+            write(dir, "$HEARTFELT_FRONT/$species.png", img.png())
+        }
+    }
+
+    /** Bytes a species id in HeartFelt Gold's level-up table: 164 (41 moves; the 1.0.15 build's, its table a whole number
+     * of them) when species 1's list starts there with a level 1 move, else 136 (34; an earlier build's). */
+    internal fun heartfeltLearnsetStride(table: ByteArray): Int =
+        listOf(164, 136).firstOrNull { s -> table.size >= 2 * s && table.size % s == 0 && u16(table, s) != 0xFFFF && u16(table, s + 2) == 1 } ?: 136
+
+    /** The US text's height (`2'04"`: its two numbers, feet and inches) in decimetres, rounded as the desktop does; 0 when
+     * it doesn't read. */
+    internal fun heartfeltHeight(s: String): Int {
+        val n = Regex("\\d+").findAll(s).map { it.value.toInt() }.toList()
+        return if (n.size == 2) (((n[0] * 12 + n[1]) * 2.54 + 5) / 10).toInt() else 0
+    }
+
+    /** The US text's weight (`15.2 lbs.`: pounds and tenths; a thousands comma left out) in hectograms, rounded as the
+     * desktop does; 0 when it doesn't read. */
+    internal fun heartfeltWeight(s: String): Int {
+        val n = Regex("\\d+").findAll(s.replace(",", "")).map { it.value.toInt() }.toList()
+        return if (n.size == 2) ((n[0] + n[1] / 10.0) * 4.5359237 + 0.5).toInt() else 0
     }
 
     /** HeartFelt Gold's GUIDE ([HgCartGuide]), as the desktop's ds_read_heartfelt reads it: its map headers at

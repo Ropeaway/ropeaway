@@ -25,6 +25,11 @@ class Gen4DexTables(
     val origin: Boolean = false,
     /** The machines' moves read from the cart when they aren't fixed ([OriginHeartGold]); null = [tmMoves]. */
     val machineMoves: (() -> IntArray)? = null,
+    /** National number -> the cart's species id, where its pages and fronts are by species ids that aren't the National
+     * Dex's ([HeartfeltGold.speciesOf]); null = the same numbers. */
+    val speciesOf: ((Int) -> Int)? = null,
+    /** [speciesOf] the other way (0 = not in the National Dex). */
+    val nationalOf: ((Int) -> Int)? = null,
 ) {
     val moves: IntArray get() = machineMoves?.invoke() ?: tmMoves
 }
@@ -75,6 +80,21 @@ val POKEDEX_ORIGIN = POKEDEX_HEARTGOLD.copy(
     regionalCount = OriginHeartGold.LAST_NATIONAL, regionName = null, gen4 = GEN4_DEX_ORIGIN,
 )
 
+/** HeartFelt Gold's dex ([HeartfeltGold]): its pages and fronts by its species ids to [HeartfeltGold.LAST_SPECIES], listed
+ * as the National Dex's 1025 ([HeartfeltGold.speciesOf]); TM01..TM100 then HM01..HM08, their moves from its cart. Its
+ * evolution methods are read as retail's, as the desktop's DEX reads them (past 26 hg-engine's own: a special condition). */
+val GEN4_DEX_HEARTFELT = Gen4DexTables(
+    NdsArt.HEARTFELT_DEX, NdsArt.HEARTFELT_FRONT, IntArray(0), tmCount = 100, lastSpecies = HeartfeltGold.LAST_SPECIES,
+    machineMoves = { HeartfeltGold.data?.machines ?: IntArray(0) },
+    speciesOf = HeartfeltGold::speciesOf, nationalOf = HeartfeltGold::nationalOf,
+)
+
+/** One list, the National Dex's, as Origin HeartGold's ([POKEDEX_ORIGIN]); its species ids run to 1534. */
+val POKEDEX_HEARTFELT = POKEDEX_HEARTGOLD.copy(
+    speciesCount = HeartfeltGold.LAST_SPECIES + 1, nationalCount = HeartfeltGold.LAST_NATIONAL,
+    regionalCount = HeartfeltGold.LAST_NATIONAL, regionName = null, gen4 = GEN4_DEX_HEARTFELT,
+)
+
 /** A dex read from the cart (a Game Boy's bytes, a DS game's files), not a GBA ROM's tables. */
 val PokedexTables.cartDex: Boolean get() = gameBoy || gen4 != null
 
@@ -94,7 +114,7 @@ object Gen4Dex {
     @Volatile private var pages: Pages? = null
 
     /** No.[national]'s page, or null before the cart's pages are in. */
-    fun entry(t: Gen4DexTables, national: Int): DexEntry? = load(t)?.entries?.get(national)
+    fun entry(t: Gen4DexTables, national: Int): DexEntry? = load(t)?.entries?.get(t.speciesOf?.invoke(national) ?: national)
 
     /** The regional Dex's order (national numbers), once loaded; [regionalOrder] loads it. */
     fun cachedRegionalOrder(t: Gen4DexTables): IntArray? = pages?.takeIf { pagesFor?.first == pathOf(t) }?.regional
@@ -123,7 +143,7 @@ object Gen4Dex {
         val key = f.path to f.lastModified()
         if (pagesFor != key) synchronized(this) {
             if (pagesFor != key) {
-                pages = runCatching { parse(f.readLines(), t.lastSpecies, t.gen5, t.origin) }.getOrNull()
+                pages = runCatching { parse(f.readLines(), t.lastSpecies, t.gen5, t.origin, t.nationalOf != null) }.getOrNull()
                 pagesFor = key
             }
         }
@@ -140,8 +160,11 @@ object Gen4Dex {
     /** NdsArt's lines: species, category, description, height dm, weight hg, the six stats (the page's order), type 1 / 2,
      * catch rate, gender ratio, egg groups 1 / 2, abilities 1 / 2; then (a cart read since v8) the regional number, the
      * evolutions, the level-up moves and the TM / HM bits; Black's a hidden ability last. Evolutions to past
-     * [lastSpecies] are dropped; [gen5]: their methods are Gen 5's ([gen5EvoReqs]). */
-    internal fun parse(lines: List<String>, lastSpecies: Int = 493, gen5: Boolean = false, origin: Boolean = false): Pages {
+     * [lastSpecies] are dropped; [gen5]: their methods are Gen 5's ([gen5EvoReqs]). [bySpecies]: the rows are by species id,
+     * the regional number the National Dex's (HeartFelt Gold's): each entry's number, and the order is the national one. */
+    internal fun parse(
+        lines: List<String>, lastSpecies: Int = 493, gen5: Boolean = false, origin: Boolean = false, bySpecies: Boolean = false,
+    ): Pages {
         val entries = HashMap<Int, DexEntry>()
         val regional = HashMap<Int, Int>()
         val evolutions = HashMap<Int, List<EvoLink>>()
@@ -153,7 +176,7 @@ object Gen4Dex {
             val n = c[0].toIntOrNull() ?: continue
             fun i(k: Int) = c.getOrNull(k)?.toIntOrNull() ?: 0
             entries[n] = DexEntry(
-                national = n,
+                national = if (bySpecies) i(19) else n,
                 species = n,
                 category = c[1].removeSuffix(" Pokémon").removeSuffix(" POKéMON"),
                 heightDm = i(3),
@@ -183,7 +206,7 @@ object Gen4Dex {
                 runCatching { ByteArray(hex.length / 2) { hex.substring(it * 2, it * 2 + 2).toInt(16).toByte() } }.getOrNull()
             }?.let { machines[n] = it }
         }
-        val order = regional.keys.sorted().let { nums -> IntArray(nums.size) { regional.getValue(nums[it]) } }
+        val order = regional.keys.sorted().let { nums -> IntArray(nums.size) { if (bySpecies) nums[it] else regional.getValue(nums[it]) } }
         return Pages(entries, order, evolutions, levelUp, machines)
     }
 
@@ -254,7 +277,8 @@ object Gen4Dex {
 
 /**
  * The save's Pokédex ([Gen4Config.pokedexOff] into the SaveData's body: magic 0xBEEFCAFE, caught then seen - a bit per
- * species, No.1 first - and the National Dex's byte at [Gen4Config.nationalDexOff]): null before the save is loaded.
+ * species, No.1 first - and the National Dex's byte at [Gen4Config.nationalDexOff]): null before the save is loaded. The
+ * bits are by species id: a dex whose ids aren't national numbers ([Gen4DexTables.speciesOf]) has each number's own.
  */
 fun readGen4PokedexState(r: MemoryReader, cfg: Gen4Config, body: Long): PokedexState? {
     val off = cfg.pokedexOff ?: return null
@@ -265,7 +289,11 @@ fun readGen4PokedexState(r: MemoryReader, cfg: Gen4Config, body: Long): PokedexS
     if (d.size < maxOf(size, 0x340)) return null
     val magic = (d[0].toLong() and 0xFF) or ((d[1].toLong() and 0xFF) shl 8) or ((d[2].toLong() and 0xFF) shl 16) or ((d[3].toLong() and 0xFF) shl 24)
     if (magic != 0xBEEFCAFEL) return null
-    fun bit(base: Int, n: Int) = (d[base + (n - 1) / 8].toInt() shr ((n - 1) % 8)) and 1 != 0
+    val id = tables.gen4?.speciesOf
+    fun bit(base: Int, n: Int): Boolean {
+        val s = id?.invoke(n) ?: n
+        return s in 1..flagBytes * 8 && (d[base + (s - 1) / 8].toInt() shr ((s - 1) % 8)) and 1 != 0
+    }
     val seen = (1..tables.nationalCount).filter { bit(4 + flagBytes, it) }.toSet()
     val caught = (1..tables.nationalCount).filter { bit(4, it) && it in seen }.toSet()
     return PokedexState(tables, seen, caught, national = d[cfg.nationalDexOff].toInt() != 0)
