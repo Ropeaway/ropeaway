@@ -222,6 +222,8 @@ fun MapScreen(
                         head = regionMapBitmap(
                             if (snapshot.game.isGen5) NdsArt.gen5Player(snapshot.game)
                             else if (snapshot.game.isHgss) (if (snapshot.playerGender == 1) com.pokedaisy.app.companion.data.PokegearMap.HEAD_F else com.pokedaisy.app.companion.data.PokegearMap.HEAD_M)
+                            else if (snapshot.game.isDsGame && com.pokedaisy.app.companion.data.diamondPearl)
+                                (if (snapshot.playerGender == 1) NdsArt.DIAMOND_HEAD_F else NdsArt.DIAMOND_HEAD_M)
                             else if (snapshot.game.isDsGame) (if (snapshot.playerGender == 1) NdsArt.PLATINUM_HEAD_F else NdsArt.PLATINUM_HEAD_M)
                             else style.headAsset(snapshot.playerGender, snapshot.game),
                         ),

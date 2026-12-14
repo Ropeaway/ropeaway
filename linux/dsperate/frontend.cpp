@@ -616,7 +616,7 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
   // SoulSilver rev 10): the US cart's reader on the cart's own save and field pointers.
   const ds_port port=supported?ds_port{}:ds_language_port((const char*)bytes.data()+12,bytes[30]);
   if(port.game==DS_PORT_PLATINUM)supported=true;
-  // Diamond / Pearl (USA rev 5): Platinum's shell on their own save (ds_set_diamond); their cart's art isn't read yet.
+  // Diamond / Pearl (USA rev 5): Platinum's shell on their own save (ds_set_diamond); of their cart's art, the Town Map.
   const bool diamond=!supported && ds_diamond_cart(bytes.data(),bytes.size());
   if(diamond)supported=true;
   ds_set_diamond(diamond?bytes[0x0D]=='P'?2:1:0);
@@ -702,7 +702,8 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
   static struct pd_ds_types boundlessTypes;boundlessTypes={"Fairy",boundlessTables.chart.data()};
   if(boundless){pd_ds_types=&boundlessTypes;unova=DsGame::Black2;}
   const bool other=johto || unova!=DsGame::Unsupported;  // a game with its own art (not Platinum's)
-  DsMapArt mapArt=supported&&!diamond?ds_map_art(bytes):DsMapArt{};
+  // Diamond / Pearl's cart keeps Platinum's Town Map archive (/graphic/tmap_gra.narc, the same members).
+  DsMapArt mapArt=supported?ds_map_art(bytes):DsMapArt{};
   auto partyArt=supported&&!diamond?ds_party_icons(bytes):std::vector<std::vector<uint32_t>>{};
   // The companion: the handheld DS core's shell (PARTY, BAG, DEX, MAP, GUIDE, BATTLE), with HeartGold, SoulSilver,
   // Black, White and their sequels' own art read from their cart.

@@ -62,6 +62,7 @@ No game art comes with Ropeaway. The map picture is rebuilt from your own ROM, o
 - **FireRed, LeafGreen, Emerald, Ruby and Sapphire** use their region's own map.
 - **Many hacks** have their own region drawn into the ROM, and get it: Unbound, Radical Red, Gaia, Odyssey and other FireRed-based hacks, plus hacks like Lazarus, SoulGold, Heart and Soul, Glazed, Quetzal and Wishes of Tomorrow. Monomyth shows the map its PokeNav has. Quetzal Alpha 0.8.4 (and Moemon Quetzal) is Hoenn only and shows the Hoenn map.
 - **Hacks that kept the original map** use FireRed's or Emerald's.
+- **On the DS**, Platinum, Diamond, Pearl, HeartGold, SoulSilver, Black, White, Black 2 and White 2 use the game's own town map, read from your cart. In Platinum, Diamond and Pearl each town turns from grey to its colour once you've arrived there, as on the game's own map.
 
 Quetzal shows the map of the region you're in: Hoenn, Johto, Kanto or the Sevii Islands. Its region button flips between them.
 

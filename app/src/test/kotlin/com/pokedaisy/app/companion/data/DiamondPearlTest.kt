@@ -65,8 +65,77 @@ class DiamondPearlTest {
         assertEquals(0x020F2D94L, GEN4_DIAMOND_US.battle!!.battleTemplate)
         assertEquals(0x4CC, GEN4_DIAMOND_US.battle!!.offPanelShown)
         assertEquals(0x4D0, GEN4_PLATINUM_US.battle!!.offPanelShown)
-        assertNull(GEN4_DIAMOND_US.townMap)
+        val map = GEN4_DIAMOND_US.townMap!!
+        assertEquals(0x021C5A08L, map.fieldSystemPtr)
+        assertEquals(0x38 to 0x2C, map.offPlayerAvatar to map.offAvatarMapObject)
+        assertEquals(0xD94, map.varsOff)
+        assertSame(mapPlaceIdsDiamond, map.headerPlaces)
+        assertSame(GEN4_DIAMOND_US, GEN4_PEARL_US)
         assertTrue(GEN4_DIAMOND_US.flySpots.isEmpty())
+    }
+
+    /** The diamond_field fixture (Diamond walking on Route 201) with some bytes changed: address to byte. */
+    private fun fieldRam(patch: Map<Long, Int> = emptyMap()): MemoryReader {
+        val r = FixtureMemoryReader.load("diamond_field")
+        return object : MemoryReader {
+            override fun readCoreMemory(addr: Long, size: Int): ByteArray {
+                val out = r.readCoreMemory(addr, size)
+                for ((at, v) in patch) if (at in addr until addr + size) out[(at - addr).toInt()] = v.toByte()
+                return out
+            }
+        }
+    }
+
+    private fun readField(patch: Map<Long, Int> = emptyMap()): Telemetry {
+        activeGame = GameKind.PLATINUM
+        diamondPearl = true
+        romLanguage = 'E'
+        romGameCode = "ADAE"
+        return readGen4Telemetry(fieldRam(patch), gen4ConfigFor(GameKind.PLATINUM, "ADAE")!!)
+    }
+
+    private fun word(r: MemoryReader, at: Long) = u32le(r.readCoreMemory(at, 4), 0)
+
+    @Test
+    fun `MAP - the player's block live from the field, Route 201`() {
+        val t = readField()
+        assertEquals(342, t.mapNum)
+        assertEquals(4 to 26, t.regionMapTile)
+        assertEquals(16, t.regionMapSectionId)   // Route 201, Platinum's place id
+        assertEquals("Route 201", placeNamesPlatinum[t.regionMapSectionId])
+        assertEquals(0L, t.townsVisited)
+        // Live, not the save's: the MapObject a block west, the save's Location where it was.
+        val r = fieldRam()
+        val obj = word(r, word(r, word(r, 0x021C5A08) + 0x38) + 0x2C)
+        val x = word(r, obj + 0x64) - 32
+        val moved = readField((0 until 4).associate { obj + 0x64 + it to ((x ushr (8 * it)) and 0xFF).toInt() })
+        assertEquals(3 to 26, moved.regionMapTile)
+    }
+
+    @Test
+    fun `MAP - indoors, the door they went in by, and the first arrivals`() {
+        val r = fieldRam()
+        val location = word(r, word(r, 0x021C5A08) + 0x1C)
+        // The player's house (header 414): the special spawn's block, Twinleaf Town.
+        val home = readField(mapOf(location to (414 and 0xFF), (location + 1) to (414 shr 8)))
+        assertEquals(414, home.mapNum)
+        assertEquals(3 to 27, home.regionMapTile)
+        assertEquals("Twinleaf Town", placeNamesPlatinum[home.regionMapSectionId])
+        // First arrivals 0 (Twinleaf), 1 (Sandgem) and 7 (Jubilife): flag 0x9B0 on, after the 288 vars.
+        val flags = word(r, GEN4_DIAMOND_US.saveDataPtr) + GEN4_DIAMOND_US.bodyOff + 0xD94 + 288 * 2
+        assertEquals(0x83L, readField(mapOf(flags + 0x9B0 / 8 to 0x83)).townsVisited)
+    }
+
+    @Test
+    fun `MAP - Diamond's own picture on Platinum's grid and fly blocks`() {
+        activeGame = GameKind.PLATINUM
+        diamondPearl = true
+        val model = activeRegionMap()!!
+        assertEquals(NdsArt.DIAMOND_MAP, model.images.single())
+        assertEquals(20, model.marks.size)
+        assertEquals(NdsArt.diamondBlock(0, 0), model.marks[0].asset)
+        diamondPearl = false
+        assertEquals(NdsArt.PLATINUM_MAP, activeRegionMap()!!.images.single())
     }
 
     /** The diamond_battle fixture (a wild battle at the command panel) with battler 0's selection step set to [step]. */

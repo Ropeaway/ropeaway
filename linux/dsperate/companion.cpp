@@ -506,17 +506,34 @@ DsCompanion read_diamond(const Ram& ram){
   read_dex(ram,base+pokedexOff,out,nationalDexOff);
   if(const auto* bits=ram.at(base+varsFlagsOff+numVars*2,pd_ds_data::gen4FlagBytes))
     out.eventFlags.assign(bits,bits+pd_ds_data::gen4FlagBytes);
+  // The Town Map (pokediamond's TownMap_Init, ARM9 0x0205F7A0): the player's own block while the map they're on is on
+  // the main matrix, else the special spawn's (LocalFieldData + 0x50, the door they went in by). Live from sFieldSystem
+  // (0x021C5A08): its Location at 0x1C and PlayerAvatar at 0x38 (Platinum's 0x3C), the avatar's MapObject at 0x2C
+  // (Platinum's 0x30), its x / z at Platinum's 0x64 / 0x6C (checked headless on Route 201 and at home: diamond_field).
+  // The main matrix, its blocks' places and the fly locations are Platinum's (gen_gen4_tables.py diamond checks them).
   if(ram.at(base+locationOff,16)){
     out.map=ram.word(base+locationOff);
-    const unsigned section=size_t(out.map)<std::size(dsDiamondHeaderPlaces)?dsDiamondHeaderPlaces[out.map]:0;
-    bool onGrid=false;
-    for(int i=0;section && i<30*30 && !onGrid;++i)
-      if(pd_ds_data::mapGrid[i]==section){out.mapX=i%30;out.mapY=i/30;onGrid=true;}
-    if(!onGrid && ram.at(base+locationOff+pd_ds_data::map_offExitLocation+8,8)){
-      const uint32_t x=ram.word(base+locationOff+pd_ds_data::map_offExitLocation+8)/32,
-                     z=ram.word(base+locationOff+pd_ds_data::map_offExitLocation+12)/32;
-      if(x<30 && z<30){out.mapX=int(x);out.mapY=int(z);}
+    uint32_t header=out.map,x=ram.word(base+locationOff+8),z=ram.word(base+locationOff+12);
+    const uint32_t field=ram.word(0x021C5A08);
+    if(ram.at(field,0x40)){
+      const uint32_t location=ram.word(field+0x1C),avatar=ram.word(field+0x38);
+      const uint32_t object=ram.at(avatar,0x30)?ram.word(avatar+0x2C):0;
+      if(ram.at(location,4) && ram.at(object,0x70)){
+        header=ram.word(location);x=ram.word(object+pd_ds_data::map_offObjectX);z=ram.word(object+pd_ds_data::map_offObjectZ);
+        out.map=header;
+      }
     }
+    if(std::find(std::begin(pd_ds_data::mainHeaders),std::end(pd_ds_data::mainHeaders),int(header))==std::end(pd_ds_data::mainHeaders)){
+      x=ram.word(base+locationOff+pd_ds_data::map_offExitLocation+8);z=ram.word(base+locationOff+pd_ds_data::map_offExitLocation+12);
+    }
+    if(x/32<30 && z/32<30){out.mapX=int(x/32);out.mapY=int(z/32);}
+  }
+  // The first-arrival flags that colour the towns: 0x9B0 on (pokediamond's sub_0205F2E4), Platinum's.
+  const uint32_t flags=base+varsFlagsOff+numVars*2;
+  for(unsigned i=0;i<56;i++){
+    const unsigned bit=pd_ds_data::map_firstArrivalFlag+i;
+    const auto* p=ram.at(flags+bit/8,1);
+    if(p && ((*p>>(bit%8))&1))out.arrivals|=uint64_t(1)<<i;
   }
   out.valid=true;return out;
 }
