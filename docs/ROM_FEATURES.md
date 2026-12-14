@@ -76,7 +76,7 @@ change to any of the places listed under "Where it's decided" updates its rows h
 | HeartFelt Gold (DS) ⁴⁵ | hg-engine release | ✅ ⁴⁵ | — | — | — | — | — | — | ✅ ⁴⁵ | — | — | — | — | n/a | — | — | — |
 | Renegade Platinum (DS) | 1.3.0, 1.3.0 Classic, 1.2.0 | ✅ ³² | ✅ ³² | — | — | — | ✅ ³² | — | ✅ ³² | ◐ ³² | ◐ ³² | ✅ ³² | — | n/a | — | — | — |
 | Amethyst | 1.3.0, 1.4.1 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | — | ✅ | ✅ | ✅ | ✅ | — | — | ✅ ¹⁹ | — ³³ | ✅ ³³ |
-| Amethyst | 1.4.3 ³⁴ | — | — | — | — | — | — | — | — | — | — | — | — | — | ✅ ¹⁹ | — | — |
+| Amethyst | 1.4.3 ³⁴ | ✅ ⁵¹ | — | — | — | — | — | — | ✅ | — | — | — | — | — | ✅ ¹⁹ | — | — |
 | Ash Gray | 4.5.3, Fork Bug Fix 1.0 | ✅ | ✅ | ✅ | ✅ | ✅ | ◐ ⁹ | — | ◐ ⁹ | ◐ ⁹ | ◐ ⁹ | ◐ ⁹ | — | — | ✅ ¹⁹ | ✅ | — ³³ |
 | Celia's Stupid Romhack | 1.1.4 | ✅ | ✅ | ✅ | ✅ | — | — | — | ✅ | ✅ | ✅ | — | ✅ ¹⁵ | — | — | — | — |
 | Dreamstone Mysteries | the one release | — | ✅ | ✅ | ✅ | — | — | — | — | — | — ²² | — | — | — | — | — | — |
@@ -106,7 +106,7 @@ change to any of the places listed under "Where it's decided" updates its rows h
 | Radical Red | 4.1 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | — | ✅ | ✅ | ✅ | ✅ | ✅ ¹⁶ | — | ✅ ¹⁹ | ✅ | ✅ ³³ |
 | Recharged Emerald | 2.2.5, 2.2.8, Rebalanced 2.2.8 | — | ✅ | ✅ | ✅ | ✅ | — | — | — | — | — | — | — | — | ✅ ¹⁹ | ✅ ³³ | ✅ ³³ |
 | Recharged Yellow | 1.8.0, 1.9.0, 1.9.4, 1.9.7 | ✅ | ✅ | ✅ | ✅ | — | — | ✅ | ✅ | ✅ | ✅ | — | — | — | ✅ ¹⁹ | — | — |
-| Anime Version | 3.0.1 ⁴⁷ | — | ✅ | ✅ | ◐ ⁴⁷ | — | — | ◐ ⁴⁷ | ◐ ⁴⁷ | ◐ ⁴⁷ | ◐ ⁴⁷ | — | — | — | — | — | — |
+| Anime Version | 3.0.1 ⁴⁷ | ✅ ⁵¹ | ✅ | ✅ | ◐ ⁴⁷ | — | — | ◐ ⁴⁷ | ◐ ⁴⁷ | ◐ ⁴⁷ | ◐ ⁴⁷ | — | — | — | — | — | — |
 | SoulGold | 1.1.4, 1.2 (3 builds), 1.2.1 (2 builds) | ✅ | ✅ | ✅ | ✅ | ◐ ¹⁷ | ✅ | ✅ | ◐ ⁶ | — | ✅ | ✅ | ✅ ¹⁶ | — | ✅ ¹⁹ | — | ✅ ³³ |
 | Super Mariomon | 1.2.1-1.3, 1.5.1, 1.5.2 | ✅ | ✅ | ✅ | ✅ | — | — | — | ✅ | ✅ | ✅ | — | — | — | ✅ ¹⁹ | — | — |
 | Sword and Shield Ultimate Plus | 1.2.1.2 + its 3 patches | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | — | ✅ | ✅ | ✅ | ✅ | — | — | ✅ ¹⁹ | ✅ | ✅ ³³ |
@@ -121,16 +121,18 @@ change to any of the places listed under "Where it's decided" updates its rows h
 | RecordKeepers | 1.2.1 ³⁶ | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
 | Oops All Eevees! | 1.3.2 ³⁶ | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
 | Aesthetic Red | 1.1 Final | ✅ | — | — | — | — | — | — | ✅ | — | — | — | — | — | — | — | — |
-| Super Emerald, Spirits of the Storm, Emerald Wally Version, Liquid Crystal | expansion 1.18 build, 1.13.1 build, Wally: Emerald's tables, Liquid Crystal: FireRed rev 0 in place | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
+| Super Emerald, Spirits of the Storm | expansion 1.18 build, 1.13.1 build | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
+| Emerald Wally Version, Liquid Crystal | Wally: Emerald's tables, Liquid Crystal: FireRed rev 0 in place | ✅ ⁵¹ | — | — | — | — | — | — | ✅ | — | — | — | — | — | — | — | — |
 | Saiph, Sors, Team Rocket: Jessie & James | FireRed rev 0 in place | ✅ | — | — | — | — | — | — | ✅ | — | — | — | — | — | — | — | — |
 | Saiph 2 | FireRed rev 0 with CFRU and DPE | ✅ | — | — | — | — | — | — | ✅ | — | — | — | — | — | — | — | — |
 | Rhythm | 1.7.0 (FireRed rev 0 with CFRU) | ✅ | — | — | — | — | — | — | ✅ | — | — | — | — | — | — | — | — |
 | Adventure Red Chapter | FireRed rev 0 in place ⁵⁰ | — | — | — | — | — | — | — | ✅ | — | — | — | — | — | — | — | — |
-| RiverTeal, Emerald Extended Cut, Ruby Destiny, Light Platinum, Dreams, Crown | FireRed rev 0 in place (Dreams: CFRU with DPE); RiverTeal: Emerald in place; Emerald Extended Cut: Emerald rebuilt with agbcc (retail's RAM, its tables moved); Ruby Destiny / Light Platinum: Ruby rev 1 / rev 0 in place | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
-| Tourmaline | the build in circulation (Emerald rebuilt with agbcc) | — | ✅ | ✅ | — | — | — | — | — | — | — | — | — | — | — | — | — |
+| RiverTeal, Emerald Extended Cut, Ruby Destiny, Light Platinum, Dreams, Crown | FireRed rev 0 in place (Dreams: CFRU with DPE); RiverTeal: Emerald in place; Emerald Extended Cut: Emerald rebuilt with agbcc (retail's RAM, its tables moved); Ruby Destiny / Light Platinum: Ruby rev 1 / rev 0 in place | ✅ ⁵¹ | — | — | — | — | — | — | ✅ | — | — | — | — | — | — | — | — |
+| Tourmaline | the build in circulation (Emerald rebuilt with agbcc) | ✅ ⁵¹ | ✅ | ✅ | — | — | — | — | ✅ | — | — | — | — | — | — | — | — |
 | Mu Magma | the build in circulation (pokeemerald-expansion 1.9.1) | — | ✅ | ✅ | — | — | — | — | — | — | — | — | — | — | — | — | — |
 | Investigations: Turnabout at Sea | the build in circulation (pokeemerald-expansion 1.18.0) | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
-| PokeDaisy 1.7.0 builds | Emerald (MWisBest's RTC + RNG fix), Amethyst 1.4.3 (current download), Quetzal DE v0.17, SoulGold 1.2 DE Alpha 1, Team Rocket Dragonsden 3.1, Heart and Soul DE, Petalburg Dynasty 1.11.1, Crestfall 2.0.0 / 2.1.0, Mercury DE Beta 28, Clover 1.3.3, Elysium 2.5.0 A / B, Crystal Advance Redux (22-11-25 / 6-12-26), Rhythm 1.4.0 / 1.6.0, Epsilon Emerald 1.0.0 / 1.0.3 / 1.0.6 ³⁷ | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
+| PokeDaisy 1.7.0 builds | Emerald (MWisBest's RTC + RNG fix), Amethyst 1.4.3 (current download), Quetzal DE v0.17, SoulGold 1.2 DE Alpha 1, Team Rocket Dragonsden 3.1, Heart and Soul DE, Petalburg Dynasty 1.11.1, Crestfall 2.0.0 / 2.1.0, Mercury DE Beta 28, Clover 1.3.3, Elysium 2.5.0 A / B, Crystal Advance Redux 22-11-25, Rhythm 1.4.0 / 1.6.0, Epsilon Emerald 1.0.0 / 1.0.3 ³⁷ | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
+| Crystal Advance Redux, Epsilon Emerald | 6-12-26 (FireRed rev 0 in place), 1.0.6 | ✅ ⁵¹ | — | — | — | — | — | — | ✅ | — | — | — | — | — | — | — | — |
 | Wishes of Tomorrow | 1.2.6 | — | ✅ ²¹ | ✅ ²¹ | ✅ ²¹ | — | — | — | — | — | — ²¹ | — | — | — | — | — | — |
 | Unknown FireRed / Emerald hacks edited in place | any (proven by code) | ◐ ³⁰ | ◐ ³⁰ | ◐ ³⁰ | ◐ ³⁰ | — | — | — | ◐ ³⁰ | ◐ ³⁰ | — | — | — | — | — | — | — |
 
@@ -703,6 +705,16 @@ change to any of the places listed under "Where it's decided" updates its rows h
     boots: a walk with every map frame rebuilt exactly, and a wild battle. Adventure Red Chapter's first bedroom drew
     its TV a metatile short in half the frames, so it has the field reads (AUTO-RUN, RUN INDOORS, TEXT SPEED) but no
     EXPAND yet.
+51. Zoom in every GBA game in the player's folder (2026-12-14). Crown, Crystal Advance Redux 6-12-26, Light Platinum,
+    Ruby Destiny, Tourmaline, Emerald Extended Cut, Epsilon Emerald 1.0.6 and Anime Version 3.0.1 got EXPAND rows
+    (`gen_wide_tables.py`'s 2026-12-14 round: the in-place ones mapped through the literal pools from FireRed rev 0,
+    Ruby rev 0 / rev 1 or Emerald, Epsilon 1.0.6 and Anime Version from the build they grew from). Emerald Wally
+    Version, RiverTeal, Dreams, Liquid Crystal and Amethyst 1.4.3 need no row: the retail-engine check proves they kept
+    FireRed's or Emerald's code and hands them retail's row, on both apps. Checked headless: every map frame rebuilt
+    exactly and a wild battle, except Crown (its scripted test battle hangs: map only), Epsilon 1.0.6 (map only),
+    Crystal Advance Redux (its player's own frame differs on some walk frames; the middle is the game's own picture),
+    Extended Cut (a door's opening frames, written straight into VRAM) and Ruby Destiny (its new game doesn't start
+    headless: mapped, not frame-checked). Crown draws a normal metatile's BG3 as 0 rather than 0x3014 (`NORMAL_BG3`).
 
 ## What each column is
 
