@@ -1624,6 +1624,11 @@ with B. A DS game's companion keeps its own `SETTINGS` (the gear tab), which has
 in as a share of the closest step. Tap it to pick a step from a list instead of
 pressing `SELECT` + Up or Down until you reach it.
 
+Zoom works in every game `EXPAND` supports ([Screen](screen.md) lists them). A
+FireRed or Emerald hack that isn't on that list zooms too when it kept the
+original game's code: Ropeaway checks the ROM when the game starts, the same
+way the Android app does. A game it can't check says `This game doesn't zoom`.
+
 `WILD ENCOUNTERS`, `AUTO-RUN` and `RUN INDOORS` work in every Game Boy Advance
 game whose quick menu has them, and read `N/A` in the others. Give `RUN TOGGLE`
 a button in `HOTKEYS` to turn `AUTO-RUN` on and off with one press.

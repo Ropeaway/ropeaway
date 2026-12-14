@@ -119,13 +119,17 @@ change to any of the places listed under "Where it's decided" updates its rows h
 | Ceruleum | 1.1.1 (2 builds) ³⁶ | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
 | RecordKeepers | 1.2.1 ³⁶ | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
 | Oops All Eevees! | 1.3.2 ³⁶ | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
-| Aesthetic Red | 1.1 Final | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
+| Aesthetic Red | 1.1 Final | ✅ | — | — | — | — | — | — | ✅ | — | — | — | — | — | — | — | — |
 | Super Emerald, Spirits of the Storm, Emerald Wally Version, Liquid Crystal | expansion 1.18 build, 1.13.1 build, Wally: Emerald's tables, Liquid Crystal: FireRed rev 0 in place | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
-| Saiph, Saiph 2, Sors, Adventure Red Chapter, Team Rocket: Jessie & James, RiverTeal, Emerald Extended Cut, Ruby Destiny, Light Platinum, Dreams, Crown | FireRed rev 0 in place (Saiph 2, Dreams: CFRU with DPE); RiverTeal: Emerald in place; Emerald Extended Cut: Emerald rebuilt with agbcc (retail's RAM, its tables moved); Ruby Destiny / Light Platinum: Ruby rev 1 / rev 0 in place | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
+| Saiph, Sors, Team Rocket: Jessie & James | FireRed rev 0 in place | ✅ | — | — | — | — | — | — | ✅ | — | — | — | — | — | — | — | — |
+| Saiph 2 | FireRed rev 0 with CFRU and DPE | ✅ | — | — | — | — | — | — | ✅ | — | — | — | — | — | — | — | — |
+| Rhythm | 1.7.0 (FireRed rev 0 with CFRU) | ✅ | — | — | — | — | — | — | ✅ | — | — | — | — | — | — | — | — |
+| Adventure Red Chapter | FireRed rev 0 in place ⁴⁹ | — | — | — | — | — | — | — | ✅ | — | — | — | — | — | — | — | — |
+| RiverTeal, Emerald Extended Cut, Ruby Destiny, Light Platinum, Dreams, Crown | FireRed rev 0 in place (Dreams: CFRU with DPE); RiverTeal: Emerald in place; Emerald Extended Cut: Emerald rebuilt with agbcc (retail's RAM, its tables moved); Ruby Destiny / Light Platinum: Ruby rev 1 / rev 0 in place | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
 | Tourmaline | the build in circulation (Emerald rebuilt with agbcc) | — | ✅ | ✅ | — | — | — | — | — | — | — | — | — | — | — | — | — |
 | Mu Magma | the build in circulation (pokeemerald-expansion 1.9.1) | — | ✅ | ✅ | — | — | — | — | — | — | — | — | — | — | — | — | — |
 | Investigations: Turnabout at Sea | the build in circulation (pokeemerald-expansion 1.18.0) | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
-| PokeDaisy 1.7.0 builds | Emerald (MWisBest's RTC + RNG fix), Amethyst 1.4.3 (current download), Quetzal DE v0.17, SoulGold 1.2 DE Alpha 1, Team Rocket Dragonsden 3.1, Heart and Soul DE, Petalburg Dynasty 1.11.1, Crestfall 2.0.0 / 2.1.0, Mercury DE Beta 28, Clover 1.3.3, Elysium 2.5.0 A / B, Crystal Advance Redux (22-11-25 / 6-12-26), Rhythm 1.4.0 / 1.6.0 / 1.7.0, Epsilon Emerald 1.0.0 / 1.0.3 / 1.0.6 ³⁷ | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
+| PokeDaisy 1.7.0 builds | Emerald (MWisBest's RTC + RNG fix), Amethyst 1.4.3 (current download), Quetzal DE v0.17, SoulGold 1.2 DE Alpha 1, Team Rocket Dragonsden 3.1, Heart and Soul DE, Petalburg Dynasty 1.11.1, Crestfall 2.0.0 / 2.1.0, Mercury DE Beta 28, Clover 1.3.3, Elysium 2.5.0 A / B, Crystal Advance Redux (22-11-25 / 6-12-26), Rhythm 1.4.0 / 1.6.0, Epsilon Emerald 1.0.0 / 1.0.3 / 1.0.6 ³⁷ | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
 | Wishes of Tomorrow | 1.2.6 | — | ✅ ²¹ | ✅ ²¹ | ✅ ²¹ | — | — | — | — | — | — ²¹ | — | — | — | — | — | — |
 | Unknown FireRed / Emerald hacks edited in place | any (proven by code) | ◐ ³⁰ | ◐ ³⁰ | ◐ ³⁰ | ◐ ³⁰ | — | — | — | ◐ ³⁰ | ◐ ³⁰ | — | — | — | — | — | — | — |
 
@@ -683,6 +687,12 @@ change to any of the places listed under "Where it's decided" updates its rows h
     English carts only, each known by its hash; Sapphire's and rev 0 / 2's art is the same bytes (rev 0's font 3 differs
     in six glyphs the card doesn't print and has a row of its own). Other languages, the hacks and best effort keep no
     card.
+49. Aesthetic Red, Saiph, Saiph 2, Sors, Team Rocket: Jessie & James and Rhythm 1.7.0 keep FireRed rev 0's RAM and map
+    code: their EXPAND rows are rev 0's, mapped through the literal pools, with each hack's object graphics tables
+    (CFRU's table of tables where it has one). Checked headless on an Aesthetic Red save, which every one of them
+    boots: a walk with every map frame rebuilt exactly, and a wild battle. Adventure Red Chapter's first bedroom drew
+    its TV a metatile short in half the frames, so it has the field reads (AUTO-RUN, RUN INDOORS, TEXT SPEED) but no
+    EXPAND yet.
 
 ## What each column is
 

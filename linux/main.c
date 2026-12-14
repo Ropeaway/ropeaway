@@ -106,6 +106,8 @@
 #include "recap.h"
 #include "wild.h"
 #include "../app/src/main/cpp/pk_wide.h"
+#include "retail_engine.h"
+_Static_assert(RETAIL_ENGINE_SLOTS == PK_WIDE_ADDRS, "retail_engine.h's row is pk_wide.h's");
 #include "../app/src/main/cpp/pk_rewind.h"
 #include "pocket_os.h"
 #include "save_edit.h"
@@ -7960,6 +7962,16 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
   ra_load_game(c, romdata, (size_t)len); // RetroAchievements: the file's hash, when you're signed in
   uint32_t crc = 0;
   c->checksum(c, &crc, mCHECKSUM_CRC32);
+  // RETAIL ENGINE: a FireRed / Emerald hack edited in place that no table knows by its CRC gets retail's row with the
+  // tables it moved (as the Android app's WideScreen.retailEngineRow), so EXPAND, zoom and the field reads know it too.
+  if (c->platform(c) == mPLATFORM_GBA && !pk_wide_knows(crc) && !pk_field_knows(crc) && len <= 0x2000000) {
+    RetailEngineProof proof;
+    if (retail_engine_check(romdata, (size_t)len, &proof)) {
+      bool ok = proof.ramProven && proof.rowOk && pk_wide_add_derived(crc, proof.retailCrc, proof.row, RETAIL_ENGINE_SLOTS);
+      fprintf(stderr, "retail engine: %08x %s %s's engine%s%s\n", (unsigned)crc, ok ? "keeps" : "not proven on", proof.id,
+              ok ? ", EXPAND row set" : ": ", ok ? "" : proof.why);
+    }
+  }
   wideSupported = pk_wide_configure(crc) != 0;
   wideReady = false;
   wide_camera_reset(&wideCam);
