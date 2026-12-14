@@ -424,6 +424,16 @@ HACKS = [
     # layouts), its own RAM (scripts/find_wide_addrs.py on a new game's bedroom).
     dict(name="Heart and Soul Legends", sha1="60eeefa2f55c689b5004b95ee8959279ee78f183", family="EX", save="hns_legends",
          a=dict(VMAP=0x03003F70, MAP_HEADER=0x0201FBD0, MAP_GROUPS=0x093BBE44, SAVE_BLOCK1_PTR=0x03003610, SB1_POS=4, CAMERA_OFFSET=0x03000EC8, OBJECT_EVENTS=0x020009A8, SPRITES=0x0201D9F4, COORD_OFFSET=0x0201FB76, COORD_OFFSET_Y=0x0201FB78, SPRITE_ORDER=0x0203C1AC, GMAIN=0x03003698, PRIMARY_OVERRIDE=640, LAYOUT_VERSIONED=1)),
+    # Ceruleum 1.1.1, Spirits of the Storm and Super Emerald (pokeemerald-expansion; the last two with three-layer metatiles):
+    # find_wide_addrs.py on a new game past its nickname screen / truck scene. Its gSprites guess sat two entries late in
+    # Spirits of the Storm and Super Emerald (their objects' sprites live at the top of the array): the base here is the
+    # one sSpriteOrder's first entries point at in OAM.
+    dict(name="Ceruleum", sha1="1e27af00f8969375428a4393faccc87eebb93dca", family="EX", save="ceruleum",
+         a=dict(VMAP=0x03002544, MAP_HEADER=0x02006808, MAP_GROUPS=0x08FA4F94, SAVE_BLOCK1_PTR=0x03005220, CAMERA_OFFSET=0x030012D4, PAN_OFF=12, OBJECT_EVENTS=0x0200B864, SPRITES=0x0203B0D0, COORD_OFFSET=0x0203AC4A, COORD_OFFSET_Y=0x0203AC4C, SPRITE_ORDER=0x0203AC08, GMAIN=0x0300671C)),
+    dict(name="Spirits of the Storm", sha1="a0ebb90257f03fd15c721306c8530f1f8b9b2b52", family="EX", save="spirits_of_the_storm",
+         a=dict(VMAP=0x03003EDC, MAP_HEADER=0x02001BDC, MAP_GROUPS=0x08E68C90, SAVE_BLOCK1_PTR=0x03005048, CAMERA_OFFSET=0x030019EC, OBJECT_EVENTS=0x0200168C, SPRITES=0x020367F4, COORD_OFFSET=0x0203636E, COORD_OFFSET_Y=0x02036370, SPRITE_ORDER=0x0203632C, GMAIN=0x03006604, METATILE_SIZE=24)),
+    dict(name="Super Emerald", sha1="80f332149fe0ea543ff79f091163a5fdee19a60b", family="EX", save="super_emerald",
+         a=dict(VMAP=0x03003958, MAP_HEADER=0x020207D0, MAP_GROUPS=0x0950A3A0, SAVE_BLOCK1_PTR=0x03002304, CAMERA_OFFSET=0x03000DE0, OBJECT_EVENTS=0x02000DC0, SPRITES=0x0201E5E0, COORD_OFFSET=0x020207A4, COORD_OFFSET_Y=0x020207A6, SPRITE_ORDER=0x020373A4, GMAIN=0x0300238C, METATILE_SIZE=24)),
     # Team Rocket Dragonsden 1.5: retail Emerald's code with triple-layer metatiles (24 bytes: BG3 drawn, no 0x3014 fill)
     # and 640-metatile primary tilesets; RAM and tables by literal votes against retail Emerald.
     dict(name="Team Rocket Dragonsden 1.5", sha1="40780347d0b4df6bf491eaf12603e5422caee677", family="EM", save="dragonsden",
