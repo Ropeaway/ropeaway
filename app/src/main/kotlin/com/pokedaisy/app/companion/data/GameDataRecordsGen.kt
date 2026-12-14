@@ -1736,6 +1736,86 @@ val FLASH_LEAFGREEN_REV1: FlashFns by lazy {
     )
 }
 
+// ---- gamedata/gen3/records/hns_legends.toml ----
+
+// The dex flags: the GF ROM header's seen offset 0x39C0, and caught 0x3A7F, the word that sits beside gSaveBlock1Ptr
+// (0x03003610) in the literal pools of the dex code (GetSetPokedexFlag among them), 191 bytes each as Heart and Soul's.
+// In a new game played headless, the debug menu's Give > Pokémon (BULBASAUR) set bit 0 of both.
+val POKEDEX_HNS_LEGENDS_M9_17F_FLAGS: DexFlags by lazy {
+    DexFlags(
+        block = DexFlagBlock.SAVE_BLOCK_1,
+        seen = 0x39C0L,
+        caught = 0x3A7FL,
+        bytes = 191,
+    )
+}
+
+// gSpeciesInfo 0x0894F92C (the GF ROM header's), gAbilitiesInfo 0x0892A13C (0x1C-byte records, "STENCH" at +0x1C,
+// OVERGROW 65 for BULBASAUR). Its JOHTO list is Heart and Soul's 282 u32 national numbers byte for byte, at 0x08ADAD7C.
+val POKEDEX_HNS_LEGENDS_M9_17F: PokedexTables by lazy {
+    PokedexTables(
+        entries = 0,
+        frontPics = 0,
+        palettes = 0,
+        speciesInfo = 0x0894F92CL,
+        speciesToNational = 0,
+        abilityNames = 0x0892A13CL,
+        footprints = 0,
+        abilityNameLength = 17,
+        abilityNameStride = 0x1C,
+        speciesCount = 1573,
+        nationalCount = 1080,
+        regionalCount = 282,
+        regionName = "JOHTO",
+        regionalOrder = 0x08ADAD7CL,
+        regionalOrderStride = 4,
+        evoLayout = EvoLayout(EvoScheme.EXPANSION_PARAMS, record = 12, conditionsEnd = 39),
+        flags = POKEDEX_HNS_LEGENDS_M9_17F_FLAGS,
+        nationalMagicOff = 2,
+        nationalMagic = 0xDA,
+        expansion = SpeciesInfoDex(
+            stride = 0x10C,
+            paletteOff = 0x60,
+            footprintOff = 0x84,
+            levelUpOff = 0x98,
+            teachableOff = 0x9C,
+            evolutionsOff = 0xA4,
+        ),
+    )
+}
+
+// Its GUIDE (GuideHnsLegendsM917f.kt), HERE and WHERE IS: gTrainers 0x08934EBC as Heart and Soul numbers them (402 is
+// FALKNER, its record the same 0x34-byte shape: party +8, name +0x1F); no NEXT BOSS, since FALKNER and the other
+// leaders also sit in two more tables at other ids. Learnsets from gSpeciesInfo's level-up pairs; gWildMonHeaders
+// 0x08CC4D40 (166 of Heart and Soul's 84-byte headers, four time-of-day sets, the day one read: ROUTE 29 first, PIDGEY
+// and SENTRET by day, HOOTHOOT by night); gMapGroups 0x093BBE44 (31 groups, 551 maps: the live first room is group 1's
+// map 4, whose header names NEW BARK TOWN). SaveBlock1's flags +0x198C and vars +0x1ABC (the GF ROM header's, Heart
+// and Soul's).
+val GUIDE_TABLES_HNS_LEGENDS_M9_17F: GuideTables by lazy {
+    GuideTables(
+        trainers = 0x08934EBCL,
+        learnsets = 0x0894F9C4L, // gSpeciesInfo[0].levelUpLearnset
+        learnsetStride = 0x10C,
+        learnsetPairs = true,
+        wildHeaders = 0x08CC4D40L,
+        sb1FlagsOff = 0x198CL,
+        sb1VarsOff = 0x1ABCL,
+        flagBytes = 0x130,
+        probeTrainer = 402,
+        probeName = "FALKNER",
+        guide = GuideId.HNS_LEGENDS_M9_17F,
+        trainerStride = 0x34,
+        trainerNameOff = 0x1F,
+        trainerNameLen = 11,
+        trainerSizeOff = 0x2B,
+        trainerPartyOff = 8,
+        trainerMon = GUIDE_TABLES_SUPER_EMERALD_TRAINER_MON,
+        wildSets = 4,
+        wildSet = 1,
+        mapGroups = 0x093BBE44L,
+    )
+}
+
 // ---- gamedata/gen3/records/investigations.toml ----
 
 // Its gBagPockets by pocket id: Items, Poké Balls, TMs & HMs, Berries, Key Items, then its own EVIDENCE (read as key

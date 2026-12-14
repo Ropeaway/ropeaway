@@ -43,6 +43,7 @@ internal val DESKTOP_HACK_ROMS: Map<String, DesktopHackRom> by lazy {
         "a023a48a52035131064aa0d60b61970976b9dada" to DesktopHackRom("gen3_evolved_v1_1_3", GameKind.EMERALD, "Pokémon Generation 3 Evolved", guide = true, config = { PACK_CONFIGS.getValue("gen3_evolved_v1_1_3")() }, text = null, romText = ROM_TEXT_GEN3_EVOLVED_V1_1_3),
         "18624b59e398eb1406d236150bfac2c685e84c45" to DesktopHackRom("hns_legends", GameKind.EMERALD, "Pokémon Heart and Soul Legends", guide = false, config = { PACK_CONFIGS.getValue("hns_legends")() }, text = { desktopHackText_hns_legends }),
         "6dae8b08bc7b50f294a6e5823bf7d01f636e3354" to DesktopHackRom("hns_legends_m8_1b", GameKind.EMERALD, "Pokémon Heart and Soul Legends", guide = false, config = { PACK_CONFIGS.getValue("hns_legends_m8_1b")() }, text = { desktopHackText_hns_legends_m8_1b }),
+        "60eeefa2f55c689b5004b95ee8959279ee78f183" to DesktopHackRom("hns_legends_m9_17f", GameKind.EMERALD, "Pokémon Heart and Soul Legends", guide = true, config = { PACK_CONFIGS.getValue("hns_legends_m9_17f")() }, text = { desktopHackText_hns_legends_m9_17f }),
         "2b0b608666cc2d553ce08d88fa76dce1fa577e51" to DesktopHackRom("ceruleum", GameKind.EMERALD, "Pokémon Ceruleum", guide = false, config = { PACK_CONFIGS.getValue("ceruleum")() }, text = { desktopHackText_ceruleum }),
         "1e27af00f8969375428a4393faccc87eebb93dca" to DesktopHackRom("ceruleum_alt", GameKind.EMERALD, "Pokémon Ceruleum", guide = true, config = { PACK_CONFIGS.getValue("ceruleum_alt")() }, text = { desktopHackText_ceruleum_alt }),
         "8df1c9720842c668448d5ad880e9c48bb29d7200" to DesktopHackRom("recordkeepers", GameKind.EMERALD, "Pokémon RecordKeepers", guide = false, config = { PACK_CONFIGS.getValue("recordkeepers")() }, text = { desktopHackText_recordkeepers }),
@@ -566,6 +567,20 @@ private val desktopHackText_hns_legends: HackText by lazy {
 }
 
 private val desktopHackText_hns_legends_m8_1b: HackText by lazy {
+    HackText(
+        species = speciesNamesHnsLegends,
+        types = speciesTypeDataHnsLegends,
+        moves = moveDataHnsLegends,
+        items = itemNamesHnsLegends,
+        mapSecs = emptyMap(),
+        typeNames = typeNamesHnsLegends,
+        typeChart = typeEffectivenessHnsLegends,
+        genderRatios = genderRatiosHnsLegends,
+        sections = sectionTable(mapSecDataHnsLegends),
+    )
+}
+
+private val desktopHackText_hns_legends_m9_17f: HackText by lazy {
     HackText(
         species = speciesNamesHnsLegends,
         types = speciesTypeDataHnsLegends,

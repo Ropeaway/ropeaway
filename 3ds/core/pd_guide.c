@@ -80,6 +80,7 @@ const struct pd_guide* pd_guide_for(const struct pd_game* g) {
     case PD_GUIDE_LIGHT_PLATINUM: return &pd_guide_light_platinum;
     case PD_GUIDE_RUBY_DESTINY: return &pd_guide_ruby_destiny;
     case PD_GUIDE_CRESTFALL_V2_1_0: return &pd_guide_crestfall_v2_1_0;
+    case PD_GUIDE_HNS_LEGENDS_M9_17F: return &pd_guide_hns_legends_m9_17f;
     case PD_GUIDE_EMERALD_EXTENDED_CUT: return &pd_guide_emerald_extended_cut;
     case PD_GUIDE_RIVERTEAL: return &pd_guide_riverteal;
     case PD_GUIDE_CRYSTAL_ADVANCE_REDUX_6_12_26: return &pd_guide_crystal_advance_redux_6_12_26;
@@ -149,6 +150,7 @@ const struct pd_area_thing* pd_areas_for(const struct pd_game* g, int* count) {
     case PD_GUIDE_LIGHT_PLATINUM: *count = pd_areas_light_platinum_count; return pd_areas_light_platinum;
     case PD_GUIDE_RUBY_DESTINY: *count = pd_areas_ruby_destiny_count; return pd_areas_ruby_destiny;
     case PD_GUIDE_CRESTFALL_V2_1_0: *count = pd_areas_crestfall_v2_1_0_count; return pd_areas_crestfall_v2_1_0;
+    case PD_GUIDE_HNS_LEGENDS_M9_17F: *count = pd_areas_hns_legends_m9_17f_count; return pd_areas_hns_legends_m9_17f;
     case PD_GUIDE_EMERALD_EXTENDED_CUT: *count = pd_areas_emerald_extended_cut_count; return pd_areas_emerald_extended_cut;
     case PD_GUIDE_RIVERTEAL: *count = pd_areas_riverteal_count; return pd_areas_riverteal;
     case PD_GUIDE_CRYSTAL_ADVANCE_REDUX_6_12_26: *count = pd_areas_crystal_advance_redux_6_12_26_count; return pd_areas_crystal_advance_redux_6_12_26;

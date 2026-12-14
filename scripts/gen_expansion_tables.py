@@ -385,6 +385,32 @@ GAMES = {
                     items={1: "Poké Ball", 2: "Great Ball", 28: "Potion", 472: "Leftovers"},
                     moves={1: (1, 40), 33: (1, 40), 52: (11, 40), 57: (12, 90), 89: (5, 100), 585: (19, 95)}),
     ),
+    # Pokemon Heart and Soul Legends M9.17f (its main menu's NEW GAME line says so; BPEE, 32 MB, sha1 60eeefa2…):
+    # pokeemerald-expansion 1.15.2 (its RHHEXP block: 1573 species, 848 moves, 901 items), gcc, no source. Its GF ROM
+    # header gives gSpeciesInfo 0x0894F92C, gItemsInfo 0x08945A10 and gMovesInfo 0x089B68F4 (M9.16's, 0xAC0F8 later).
+    # Heart and Soul's 0x10C-byte species entries and field offsets ("BULBASAUR" at +0x2C of entry 1). Every name, type,
+    # item, move and mapsec M9.16's tables had (the earlier ones, from its ROM) reads the same here; M9.17f adds 176
+    # species M9.16 had blank (CRANIDOS 408, DIALGA 483, PATRAT 504...), so these tables now serve M9.16, M9.17f and
+    # M8.1b alike. A new game played headless: the debug menu's Give > Pokémon puts BULBASAUR in gPlayerParty, and the
+    # game's own START menu then lists POKéMON.
+    #  - chart: the unique [21][21] u32 run whose Normal row is 1x except Rock/Steel 0.5x, Ghost 0x (0x08AB422C).
+    #  - mapsecs: the {x, y, w, h, name ptr} table at 0x08DD484C (the only one whose id 1 names ABANDONED SHIP and that
+    #    the grid below matches), every name and rect M9.16's had; its JK grid (u8 [15][28], MAPSEC_NONE 0x7D) is
+    #    M9.16's byte for byte, at 0x08DD51C0. The live gMapHeader in the first room reads 0x3F, NEW BARK TOWN.
+    "hns_legends": dict(
+        suffix="HnsLegends",
+        label="Pokemon Heart and Soul Legends M9.17f",
+        sha1="60eeefa2f55c689b5004b95ee8959279ee78f183",
+        species_name1=0x0894F92C + 0x10C + 0x2C, species_stride=0x10C, species_max=1600,
+        species_types_off=-0x26, species_gender_off=-0x1A,
+        items_base=0x08945A10 + 0x14, items_stride=0x2C, items_desc_off=-8,
+        moves_base=0x089B68F4, moves_stride=0x44, move_bits_off=0x0A,
+        chart=0x08AB422C, chart_n=21,
+        mapsec_base=0x08DD484C, mapsec_name_off=4,
+        region_map=dict(image="hns", layout=0x08DD51C0, w=28, h=15, ox=1, oy=2, none=0x7D),
+        checks=dict(species={1: "BULBASAUR", 155: "CYNDAQUIL", 408: "CRANIDOS"}, types={1: (13, 4)}, gender={1: 31},
+                    items={1: "POKé BALL", 28: "POTION"}, moves={33: (1, 40), 57: (12, 90), 89: (5, 100)}),
+    ),
 }
 
 # The Western charmap's accented letters and Spanish punctuation, for a game whose text is Spanish (`spanish=True`).

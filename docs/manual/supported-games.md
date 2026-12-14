@@ -110,7 +110,7 @@ until each one has been tried on a real cart.
 | Hack | Version |
 | --- | --- |
 | Pokémon Generation 3 Evolved | 1.0.17, 1.0.22, 1.0.26 and 1.1.3 (party, bag, battle; 1.1.3 also dex, guide without the next boss page, and one-press picks) |
-| Pokémon Heart and Soul Legends | M9.16 (party, bag, map) |
+| Pokémon Heart and Soul Legends | M9.16 and M9.17f (party, bag, map; M9.17f also dex and guide without the next boss page; its main menu shows the version) |
 | Pokémon Ceruleum | 1.1.1, both builds (party, bag, dex and guide on the more common build, battle) |
 | Pokémon RecordKeepers | 1.2.1 (party, bag) |
 | Pokémon Oops All Eevees! | 1.3.2 (party, bag, battle) |
