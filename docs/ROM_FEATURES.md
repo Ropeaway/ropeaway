@@ -533,6 +533,10 @@ change to any of the places listed under "Where it's decided" updates its rows h
     FORFEIT in place of RUN) reads too, checked on the desktop: the foe strip shows its four slots, the foe's types and
     weaknesses and your moves' matchups are right. The challengers' teams aren't in the game's memory until the desk's
     SCOUTING or the match day builds them, so there's no NEXT CHALLENGER page.
+    Its GUIDE has HERE's people and items and WHERE IS from its maps' scripts (`gen_guide_areas_emerald_rom.py
+    petalburg`), on both apps. No NEXT BOSS: you run PETALBURG's gym, and each other gym's script battles its leader
+    (265 ROXANNE .. 272 JUAN) and sets that leader's own flag (0xA5 .. 0xAC), never a badge flag, so there's no order
+    to follow.
     Careers started headless on copies: DOUBLE (every trainer battle a double: the panes show the left foe and both
     of its slots, and the one-press buttons stay off as in every double battle), TERA and DYNAMAX (the foes use them
     too). A Dynamaxed mon's doubled HP reads right. A Terastallized mon shows its Tera type and that type's weaknesses
@@ -834,7 +838,8 @@ against the app's recorded cards (`make -C 3ds test-card`), the GUIDE's boss tea
 | RiverTeal | ✅ (Emerald's) | — | ◐ HERE and WHERE IS, no NEXT BOSS (badges for creatures caught) |
 | Liquid Crystal | ✅ | — | ✅ (Johto's eight gyms and the Elite Four) |
 | Crystal Advance Redux 6-12-26 | ✅ (to No. 800) | — | ✅ (its seven Johto gyms) |
-| Wishes of Tomorrow, Petalburg Dynasty, Team Rocket Edition, Elite Redux, R.O.W.E. | ✅ | — | ◐ ³⁰ |
+| Wishes of Tomorrow, Team Rocket Edition, Elite Redux, R.O.W.E. | ✅ | — | ◐ ³⁰ |
+| Petalburg Dynasty | ✅ | — | ◐ HERE and WHERE IS, no NEXT BOSS (no badge order: see ³⁵ above) |
 | Emerald Rogue (EX) | ✅ | — | — |
 | Celia's Stupid Romhack | ◐ ²⁵ | — | ✅ |
 | Ghost Grey | ✅ | — | ✅ ²⁷ |

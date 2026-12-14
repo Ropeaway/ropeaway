@@ -12736,8 +12736,8 @@ const struct pd_area_thing pd_areas_wishes[] = {
 const int pd_areas_wishes_count = 461;
 
 static const struct pd_guide_entry pd_guide_petalburg_p0_s0[] = {
-    { "Where does this guide come from?", "HERE lists the wild POKéMON, items and gifts of the place you're in, read from the game itself.", NULL, PD_HAVE_NONE, { 0, 0, 0 }, NULL, 0 },
-    { "Why is there no NEXT BOSS page?", "This game tells its own story in its own order, so there's no one boss to show next yet.", NULL, PD_HAVE_NONE, { 0, 0, 0 }, NULL, 0 },
+    { "Where does this guide come from?", "HERE lists the wild POKéMON, items and gifts of the place you're in, and WHERE IS where to get the HMs, key items and gift POKéMON, all read from the game itself.", NULL, PD_HAVE_NONE, { 0, 0, 0 }, NULL, 0 },
+    { "Why is there no NEXT BOSS page?", "You run PETALBURG's gym, and the other leaders don't hand out badges in an order, so there's no one boss to show next.", NULL, PD_HAVE_NONE, { 0, 0, 0 }, NULL, 0 },
 };
 static const struct pd_guide_section pd_guide_petalburg_p0[] = {
     { "THIS GUIDE", NULL, pd_guide_petalburg_p0_s0, 2, 0 },

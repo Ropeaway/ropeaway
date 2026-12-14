@@ -255,7 +255,7 @@ not checked on Android yet. The rows whose names come from your cart are read fr
 | Team Rocket Dragonsden | 1.5 | ◐ PARTLY: no DEX | ◐ | Not yet |
 | Team Rocket Dragonsden | 2026 3.0.9 (Spanish) | ◐ PARTLY: GUIDE has wild creatures only | ✅ | Not yet |
 | Wishes of Tomorrow | 1.2.6 | ◐ PARTLY: GUIDE has wild creatures only | ✅ | Real save |
-| Petalburg Dynasty | 1.12.2 | ◐ PARTLY: GUIDE has wild creatures only | ✅ | Run on copy |
+| Petalburg Dynasty | 1.12.2 | ◐ PARTLY: GUIDE has HERE and WHERE IS, no NEXT BOSS | ✅ | Run on copy |
 | Dreamstone Mysteries | the one release | ◐ PARTLY: GUIDE has NEXT BOSS and wild creatures only | ✅ | Run on copy |
 | Monomyth | 1.0, 1.1, 1.2 | ◐ PARTLY: GUIDE has NEXT BOSS and wild creatures only | ✅ | Run on copy (1.2: not yet) |
 | Emerald Rogue | 2.2.1-EX | ◐ PARTLY: no GUIDE (none on Android either) | ◐ | Run on copy |
