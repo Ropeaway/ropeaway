@@ -446,6 +446,8 @@ object WhatsNew {
                 NEW,
                 listOf(
                     "Quick menu wheel (Windows, Linux): point with the left stick to pick, or set OPEN to HOLD and let go on an action. New actions: REWIND, SLOW, SCREENSHOT, PARTY, BAG, MAP and GUIDE, each on or off under ACTIONS.",
+                    "Showdown on Android: copy a Pokemon or your whole party as Showdown text from PARTY, as on PC.",
+                    "POWER PROFILE on Android: AUTO, PLUGGED, BATTERY and DOCKED, the same profiles as on PC, and AUTO follows the battery and a TV.",
                 ),
             ),
             Section(
