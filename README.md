@@ -180,7 +180,8 @@ Support is for the exact version listed (a ROM hack's build is told apart by its
 
 3DS games play on Azahar inside Ropeaway, from your own **decrypted** `.3ds` / `.cci` dump of a US cart (a US cart holds
 every language). They have the companion's PARTY (with summaries) and BAG so far; DEX, MAP, GUIDE, BATTLE and the HUD
-come later. The Linux zip has 3DS games too, untested. Android doesn't play them yet.
+come later. The Linux zip has 3DS games too, untested. Android doesn't play them yet, apart from X as native code in an
+APK built with NATIVE 3DS (not tried on a phone yet).
 
 | Game | Version | Windows | Linux | Android | Checked on desktop |
 | --- | --- | --- | --- | :-: | --- |
@@ -363,7 +364,7 @@ game exists yet, so treat the wings' tags as expected, not proven.
 ### What doesn't work yet
 
 - **Switch games** don't play anywhere.
-- **3DS games** don't play on Android, haven't been tried on Linux, and need a decrypted dump on Windows (an encrypted one says `Encrypted`
+- **3DS games** don't play on Android (X as native code aside, in an APK built with NATIVE 3DS, untried on a phone), haven't been tried on Linux, and need a decrypted dump on Windows (an encrypted one says `Encrypted`
   in the game list). Their DEX, MAP, GUIDE and BATTLE tabs aren't there yet.
 - **Japanese and Korean DS carts** play, but names you gave (yours and your creatures') show blank in the companion.
 - **GUIDE** is thin (wild creatures and the next boss only) on many GBA hacks; their rows say so.
@@ -382,7 +383,7 @@ upstream PokeDaisy was built on the AYN Thor and Retroid Pocket Duo.
 | Game Boy, Game Boy Color, GBA (mGBA) | Almost any arm64 phone | Any phone from the last five years | With under 3 GB of memory, or no CPU core faster than 2.3 GHz, the app turns on `LIGHT COMPANION` by itself to stay smooth. |
 | Nintendo DS (melonDS) | A mid-range chip with fast big cores (Snapdragon 845 class and up) | Snapdragon 865 / 8 Gen 1 class and up, or a Dimensity 1200 class | DS is the heaviest thing the app runs. Higher `DS RESOLUTION` and fast forward need more. Handhelds with only little cores (RK3568 class) struggle. |
 | RPG Maker fan games (mkxp-z / Susanoo) | A recent mid-range phone with 4 GB of memory | Snapdragon 8 Gen 1 class and up, 6 GB or more | The game's Ruby scripts run on one core, so one fast core matters most. Big Essentials games (Reborn, Rejuvenation) are the heaviest. Beta. |
-| Nintendo 3DS | ❌ not on Android yet | | Windows only for now. |
+| Nintendo 3DS | ❌ not on Android yet | | Windows only for now. An APK built with NATIVE 3DS plays X as native code, not tried on a phone yet. |
 
 `FPS / CPU` (Settings, `SCREEN`) shows whether a game keeps up on your device. A device whose GPU is weak for its class
 (the Pixel 10's is, for emulation) may need a lower `DS RESOLUTION`.
@@ -571,6 +572,11 @@ Every change, one line each (a pull request that changes what the fork adds upda
   strip, hotkeys, pause menu, fast forward and states as on Azahar, and the companion (`PARTY`, `BAG`, the wings)
   reading the running game through the library; the other games keep Zakuro's window, which is also the fallback when
   the library can't load.
+- **`PLAYER: NATIVE 3DS` on Android** (an APK built with `-Ppokedaisy.native3ds=true`, not tried on a phone yet): X
+  from a linked ROMs folder plays as native code in the app, on the same bridge built for arm64. The phone can't
+  compile, so the game is built on a PC by the Windows program's `3dsrecomp.exe` with the Android NDK's clang and
+  picked in X's menu; the top screen on the game's display, the touch screen on the second one (or under it), and the
+  save handed over and back with backups as on the desktop.
 - **`SETUP DOCTOR` on both apps** (`SETTINGS` > `APP`): one page that checks game folders and file access, where saves
   go, free space, controllers, graphics, games the companion doesn't know yet, box art and updates, with a status dot
   on each row and group, a fix where the app can make one, and `Copy report for Discord` (file names, folders and

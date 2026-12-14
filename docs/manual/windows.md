@@ -2317,6 +2317,10 @@ What happens when you press `PLAY` after that:
 If something goes wrong, the game's log is in `DATA\native3ds\zakuro.log`. Hacks of these games that keep the game's
 code as it is play too.
 
+The game built here is for your PC. To play X on an Android phone or handheld, build it once more for the phone with
+the `3dsrecomp.exe` beside `Ropeaway.exe` and copy it over: see
+[Playing X as native code](library.md#playing-x-as-native-code).
+
 ## Playing a game in FullDex
 
 [FullDex](https://github.com/mamesj/fulldex) by mamesj is a separate free program that plays DS, GBA and six 3DS

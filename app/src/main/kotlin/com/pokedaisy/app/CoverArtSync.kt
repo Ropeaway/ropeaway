@@ -60,6 +60,14 @@ object CoverArtSync {
         // game used to keep the placeholder for good, never fetched again. Its flag goes once an automatic one lands.
         val staleManual = !hasCover && prefs.romCoverManual(rom)
         val manual = hasCover && prefs.romCoverManual(rom)
+        // A 3DS cart (NATIVE 3DS): the player's own box art only. The other sources hash the ROM, 2 GB of it.
+        if (com.pokedaisy.app.native3ds.Native3ds.titleId(rom) != null) {
+            if (hasCover && !replace) return if (manual) Status.MANUAL_COVER else Status.ALREADY_CACHED
+            val art = folderBoxArt(rom) ?: return if (hasCover) Status.KEPT else Status.UNKNOWN_GAME
+            if (!copyCover(art, coverFile)) return Status.FETCH_FAILED
+            prefs.setRomCoverSource(rom, Source.FOLDER.name)
+            return if (hasCover) Status.REPLACED else Status.FETCHED
+        }
         // ScreenScraper's media first, whatever the cover: the launcher's media screen shows it all.
         val ssBox = fetchMedia(rom, ss, mediaRoot, label, replace)
         if (!replace && manual) return Status.MANUAL_COVER

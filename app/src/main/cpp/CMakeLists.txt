@@ -128,3 +128,14 @@ target_link_libraries(pokedaisy
     z
     android
     log)
+
+# ---------------------------------------------------------------------------
+# PLAYER: NATIVE 3DS (native3ds/Native3dsBridge.kt): a small JNI library over the desktop's loader of the bridge
+# (linux/native3ds_bridge.c). Always built; the bridge itself (libropeaway_native3ds.so, Rust) is only in an APK built
+# with -Ppokedaisy.native3ds=true (app/build.gradle.kts), and is loaded by its path, never linked.
+# ---------------------------------------------------------------------------
+get_filename_component(PD_LINUX_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../../../../linux" ABSOLUTE)
+add_library(pk_native3ds SHARED pk_native3ds_jni.c "${PD_LINUX_DIR}/native3ds_bridge.c")
+target_include_directories(pk_native3ds PRIVATE "${PD_LINUX_DIR}")
+target_compile_options(pk_native3ds PRIVATE -Wall -Wextra -Werror -Wno-unused-parameter)
+target_link_libraries(pk_native3ds ${CMAKE_DL_LIBS} log)

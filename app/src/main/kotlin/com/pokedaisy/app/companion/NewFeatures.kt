@@ -232,6 +232,9 @@ object NewFeatures {
     /** FAN GAMES on mkxp-z: the companion's panel over the game (fangame/MkxpCompanion.kt). The tag sits on its chip. */
     const val FANGAME_COMPANION = "fangame_companion"
 
+    /** A 3DS cart's menu > PLAYER: NATIVE 3DS: X built into native code, played on Zakuro's console (native3ds/). */
+    const val NATIVE3DS_ANDROID = "native3ds_android"
+
     val ALL = listOf(
         HUD, BATTLE_BUTTONS, GAME_HOTKEYS, COMPANION_WINDOW, HUD_PC, QUICK_MENU, HUD_REPEL, SINGLE_SCREEN, MORE_TAB, TOUCH_CONTROLS,
         COMPANION_TAB, REUSABLE_TMS, SHINY_ODDS, UNLIT_SCREEN, LIGHT_COMPANION, X_COMPANION, PLAYER_LOOK, RIVAL_LOOK, TEXT_LOOK, DAY_NIGHT,
@@ -261,6 +264,7 @@ object NewFeatures {
         POWER_PROFILES,
         QUICK_WHEEL,
         FANGAME_COMPANION,
+        NATIVE3DS_ANDROID,
     )
 
     private const val DAYS = 7

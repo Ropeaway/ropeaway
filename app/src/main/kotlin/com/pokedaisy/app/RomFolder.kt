@@ -23,8 +23,19 @@ object RomFolder {
     private const val MAX_DEPTH = 6
 
     /** A DS cart or an archive (which may hold one: GitHub #315, zipped DS games went missing) up to a DS cart's size. */
-    private fun maxBytes(f: File): Long =
-        if (f.name.endsWith(".nds", ignoreCase = true) || RomArchive.isArchive(f)) MAX_DS_ROM_BYTES else MAX_ROM_BYTES
+    private fun maxBytes(f: File): Long = when {
+        isN3ds(f) -> MAX_3DS_ROM_BYTES
+        f.name.endsWith(".nds", ignoreCase = true) || RomArchive.isArchive(f) -> MAX_DS_ROM_BYTES
+        else -> MAX_ROM_BYTES
+    }
+
+    /** PLAYER: NATIVE 3DS is in this APK ([com.pokedaisy.app.native3ds.Native3dsBridge.available]): the 3DS carts it plays
+     * (X) join the library from the linked folders. Set by LibraryActivity. */
+    @Volatile var native3ds = false
+    private val N3DS_EXTENSIONS = setOf("3ds", "cci")
+    /** A 3DS cart: 8 GB at most (X is 2 GB). */
+    private const val MAX_3DS_ROM_BYTES = 8L shl 30
+    private fun isN3ds(f: File) = f.extension.lowercase() in N3DS_EXTENSIONS
 
     /** [partial]: read through a PARTIAL best-effort match ([CompanionSupport.Verdict.PARTIAL]) - listed, tagged. */
     /** [tryable]: unsupported but a Gen 3 Pokémon base game - listed, tagged NOT SUPPORTED, so TRY BEST EFFORT is reachable. */
@@ -40,7 +51,9 @@ object RomFolder {
     }
 
     private fun entryOf(size: Long, modified: Long, f: File): Entry =
-        when (runCatching { CompanionSupport.verdict(f) }.getOrDefault(CompanionSupport.Verdict.UNSUPPORTED)) {
+        // A 3DS cart is never read as a GBA / DS one (2 GB to hash): listed, Play only, when NATIVE 3DS plays it.
+        if (isN3ds(f)) Entry(size, modified, false, playOnly = com.pokedaisy.app.native3ds.Native3ds.plays(f))
+        else when (runCatching { CompanionSupport.verdict(f) }.getOrDefault(CompanionSupport.Verdict.UNSUPPORTED)) {
             CompanionSupport.Verdict.SUPPORTED -> Entry(size, modified, true)
             CompanionSupport.Verdict.MATCHED -> Entry(size, modified, true, matched = true)
             CompanionSupport.Verdict.PARTIAL -> Entry(size, modified, false, partial = true)
@@ -96,7 +109,7 @@ object RomFolder {
         if (roots.isEmpty()) return emptyList()
         val hidden = prefs.hiddenRoms
         return load(context).filter { (path, e) -> e.listed && roots.any { under(path, it) } && path !in hidden }
-            .map { File(it.key) }.filter { it.isFile }
+            .map { File(it.key) }.filter { it.isFile && (native3ds || !isN3ds(it)) }
     }
 
     /** Every ROM file the app knows, whatever its verdict: imported ones and the linked folders' from the last scan,
@@ -150,7 +163,7 @@ object RomFolder {
             root.walkTopDown().maxDepth(MAX_DEPTH)
                 .onEnter { it == root || !it.name.startsWith(".") }
                 .filter { f ->
-                    f.isFile && f.name.substringAfterLast('.', "").lowercase() in EXTENSIONS &&
+                    f.isFile && (f.name.substringAfterLast('.', "").lowercase() in EXTENSIONS || (native3ds && isN3ds(f))) &&
                         f.length() in 0x200L..maxBytes(f)
                 }
                 .toList()
