@@ -288,7 +288,7 @@ not checked on Android yet. The rows whose names come from your cart are read fr
 | Tourmaline | the build in circulation | ✅ FULL: party, bag, DEX, GUIDE, battle with one-press picks, names, place names, PC boxes | ✅ | Not yet |
 | Mu Magma | the build in circulation | ✅ FULL: party, bag, DEX, GUIDE, battle with one-press picks, names, place names, PC boxes | ✅ | Not yet |
 | Ruby Destiny | the build in circulation | ◐ PARTLY: party, bag, battle, dex, Ruby's names, GUIDE (HERE, WHERE IS; no NEXT BOSS) | ◐ | Not yet |
-| Light Platinum | the build in circulation | ◐ PARTLY: party, bag, battle, its own names, DEX (no EVOLVE, MOVES or AREA), GUIDE (HERE, WHERE IS, NEXT BOSS) | ◐ | Not yet |
+| Light Platinum | the build in circulation | ◐ PARTLY: party, bag, battle, its own names, DEX, GUIDE (HERE, WHERE IS, NEXT BOSS) | ◐ | Not yet |
 | Dreams | 1.5.3 | ✅ FULL: party, bag, DEX, GUIDE, battle, names, place names | ✅ | Not yet |
 | Crown | Beta 1 v9 | ✅ FULL: party, bag, DEX, GUIDE, battle, place names | ✅ | Not yet |
 | Investigations: Turnabout at Sea | the build in circulation | ◐ PARTLY: party, bag (with its EVIDENCE), battle, names, place names, DEX, GUIDE (HERE, WHERE IS, NEXT BOSS) | ◐ | Not yet |
@@ -495,6 +495,10 @@ Every change, one line each (a pull request that changes what the fork adds upda
 <details>
 <summary>The full list</summary>
 
+- **Light Platinum's DEX gets EVOLVE, MOVES and AREA on the desktop**, and both apps name all 511 of its moves:
+  it keeps its own move tables past Ruby's 354 (Gen 4 and 5 moves among them), so a creature's moves, the battle
+  panel and the party summary used to show nothing for those, and its older moves showed Ruby's power. Its evolution
+  rows with leftover bytes are skipped.
 - **Team Rocket Dragonsden 1.5's GUIDE gets NEXT BOSS and WHERE IS** (both apps): `NEXT BOSS` lists Kanto's eight
   badge battles, the POKéMON LEAGUE and Johto's eight leaders in the order of their teams' levels (its story isn't a
   badge run), `HERE` adds each place's items, gifts and people, and `WHERE IS` is built from its maps, all read from

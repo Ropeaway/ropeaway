@@ -46,9 +46,10 @@ GAMES = {
     "light_platinum": dict(
         label="Pokemon Light Platinum", suffix="LightPlatinum", out="LightPlatinumGen.kt", retail="ruby", shift=-0x18,
         sha1="3b0d97f9",
-        # rev 0's gItems sit 0x1C below rev 1's (MASTER BALL's record at 0x083C5590).
-        at=dict(items=0x083C5564),
-        checks=dict(species={252: "Turtwig", 411: "Reshiram"}, moves={148: ("Lava Surf", 10, 95)},
+        # rev 0's gItems sit 0x1C below rev 1's (MASTER BALL's record at 0x083C5590). Its moves are a table of its own,
+        # 511 of them (the code's 42 / 132 literals point there; rev 0's place keeps an older copy nothing reads).
+        at=dict(items=0x083C5564, move_names=0x08B1EED0, battle_moves=0x08B193D0), moves=512,
+        checks=dict(species={252: "Turtwig", 411: "Reshiram"}, moves={148: ("Lava Surf", 10, 95), 415: ("Leaf Storm", 12, 140)},
                     items={1: "Master Ball", 13: "Potion"}, sections={}),
     ),
     # Pokemon Emerald Extended Cut (32 MB, BPEE): retail Emerald rebuilt from the decomp with agbcc, its RAM retail's
@@ -91,13 +92,13 @@ def tables(retail, rd, d, shift):
     return out
 
 
-def read(d, t, sections_count):
+def read(d, t, sections_count, moves=MOVES):
     sp, ty = {}, {}
     for i in range(1, SPECIES):
         sp[i] = text(d, t["species"] + 11 * i, 11)
         ty[i] = (u8(d, t["base_stats"] + 28 * i + 6), u8(d, t["base_stats"] + 28 * i + 7))
     mv = {}
-    for i in range(1, MOVES):
+    for i in range(1, moves):
         a = t["battle_moves"] + 12 * i
         mv[i] = (text(d, t["move_names"] + 13 * i, 13), u8(d, a + 2), u8(d, a + 1))
     it = {i: text(d, t["items"] + 44 * i, 14) for i in range(1, ITEMS)}
@@ -120,10 +121,10 @@ def main():
         sys.exit(f"not {g['label']} (sha1 {g['sha1']}...)")
     t = {**tables(retail, rd, d, g.get("shift", 0)), **g.get("at", {})}
     print({k: hex(v) for k, v in t.items()})
-    base, h = read(rd, retail["t"], retail["sections_count"]), read(d, t, retail["sections_count"])
+    base, h = read(rd, retail["t"], retail["sections_count"]), read(d, t, retail["sections_count"], g.get("moves", MOVES))
     sp = {k: title(v) for k, v in h["species"].items() if v and v != base["species"][k]}
     ty = {k: v for k, v in h["types"].items() if v != base["types"][k] and h["species"][k]}
-    mv = {k: (title(n), t, p) for k, (n, t, p) in h["moves"].items() if n and (n, t, p) != base["moves"][k]}
+    mv = {k: (title(n), t, p) for k, (n, t, p) in h["moves"].items() if n and (n, t, p) != base["moves"].get(k)}
     it = {k: title(v) for k, v in h["items"].items() if v and v != base["items"][k]}
     ms = {k: title(v) for k, v in h["sections"].items() if v and v != base["sections"][k]}
     c = g["checks"]
