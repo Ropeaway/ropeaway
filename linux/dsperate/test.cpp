@@ -314,7 +314,6 @@ int main(int argc,char** argv){
         d.mapWild={0xFFFF,0xFFFF,0};d.wildSets={set};
         d.trainers.assign(157,{});d.trainerParties.assign(157,{});
         d.trainers[156]={0,0,0,1};d.trainerParties[156]={0,0,12,0,0xC8,0x02,0,0};
-        std::vector<uint8_t> more(4,0);(void)more;
         s=ds_read_companion(ram.data(),ram.size(),DsGame::Black2);
         const auto here=ds_guide_here(DsGame::Black2,2,12,3);
         assert(here.count==1 && here.entries[0].species==712 && here.entries[0].low==5 && here.entries[0].high==7);
