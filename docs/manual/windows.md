@@ -1427,6 +1427,13 @@ rule. It takes the top level of the next leader you haven't beaten as your cap:
 shows that level in orange. It follows the guide, so games without a `NEXT BOSS`
 page have no cap.
 
+`TEAM CHECK`, under the next boss's team in `NEXT BOSS`, puts your party up
+against it by type and moves: `LEAD WITH` names your best opener, each of the
+boss's Pokémon gets `BEST` (which of yours hits it hardest) and `RISK` (which of
+yours it hits hardest), and `NO ANSWER` in orange marks one nothing of yours hits
+super effectively. Stats, abilities and items don't count.
+[The guide](guide.md#team-check) has the details.
+
 ## The HOME tab
 
 `HOME` is the first tab, the house at the start of the bar, and the companion
