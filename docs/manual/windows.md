@@ -1841,7 +1841,7 @@ the same way as the companion views (`TOUCH IN WING`, `WINGS` and
 
 - **`ONE SCREEN`** (the first choice): one picture, with no second screen
   beside it. The top screen fills the window. In a battle in HeartGold,
-  SoulSilver or Platinum, while you choose a command or a move, the battle
+  SoulSilver, Platinum, Diamond or Pearl, while you choose a command or a move, the battle
   stays in view and the game's own buttons (the four commands, or the four
   moves and `CANCEL`) stand in a row along its foot, over the message box.
   Click or tap one to press it, or use the D-pad and A as usual. When the
@@ -1895,8 +1895,8 @@ the same way as the companion views (`TOUCH IN WING`, `WINGS` and
   grows in each, how far along it is, the time left until its next step (or
   until ripe berries fall) and `DRY` when it needs water.
 - **`TOUCH PIECES`**: the top screen in the middle and the touch screen taken
-  apart, button by button, into the two wings. In HeartGold, SoulSilver and
-  Platinum the battle's buttons each get a card of their own: FIGHT in one wing and the
+  apart, button by button, into the two wings. In HeartGold, SoulSilver,
+  Platinum, Diamond and Pearl the battle's buttons each get a card of their own: FIGHT in one wing and the
   other three in the other; your moves, two to a wing; the bag's pockets; your
   party, three to a wing; with `BACK` or `CANCEL` as a button of its own under
   them. The buttons are drawn as large as both wings allow, so neither wing is

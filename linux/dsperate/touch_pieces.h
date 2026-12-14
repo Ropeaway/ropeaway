@@ -140,6 +140,36 @@ inline constexpr DsPieceScreen SCREENS[]={
 inline constexpr DsPieceGame GAME={SCREENS,4,ds_pieces_hgss_edge};
 }
 
+// ---- Diamond / Pearl (USA rev 5): Platinum's bag and party; the commands and the moves a pixel lower at the top, as
+// HeartGold's are (headless, a wild battle on Route 201: FIGHT's outline 20-235 x 35-126, BAG / POKEMON 145-190, RUN and
+// CANCEL from 153, the moves' top cards 25-78, the lower ones from 88). Picked by the cart's identity
+// (ds_diamond_cart), not its code alone. ----
+namespace ds_pieces_diamond {
+constexpr unsigned char ALL=15,TOP=3;
+inline constexpr DsPiece COMMAND[]={
+  {20,35,216,92,0,0,nullptr,false,0,0,ALL},
+  {1,145,78,46,1,0,nullptr,false,0,0,ALL},
+  {177,145,78,46,1,0,nullptr,false,0,0,ALL},
+  {89,153,78,39,1,1,nullptr,false,0,0,TOP},
+};
+inline constexpr DsPieceCheck COMMAND_CHECK[]={{20,35,216,92},{1,145,78,46},{177,145,78,46}};
+inline constexpr DsPiece MOVES[]={
+  {2,25,124,54,0,0,nullptr,false,0,0,ALL},
+  {130,25,124,54,1,0,nullptr,false,0,0,ALL},
+  {2,88,124,55,0,1,nullptr,false,0,0,ALL},
+  {130,88,124,55,1,1,nullptr,false,0,0,ALL},
+  {9,153,238,39,1,2,"CANCEL",true,124,24,0},
+};
+inline constexpr DsPieceCheck MOVES_CHECK[]={{2,25,124,54},{130,25,124,54},{2,88,124,55},{130,88,124,55}};
+inline constexpr DsPieceScreen SCREENS[]={
+  {"COMMAND",COMMAND,4,COMMAND_CHECK,3},
+  {"MOVES",MOVES,5,MOVES_CHECK,4},
+  {"BAG",ds_pieces_platinum::BAG,5,ds_pieces_platinum::BAG_CHECK,5},
+  {"PARTY",ds_pieces_platinum::PARTY,7,ds_pieces_platinum::PARTY_CHECK,5},
+};
+inline constexpr DsPieceGame GAME={SCREENS,4,ds_pieces_hgss_edge};
+}
+
 // The game's pieces by its header's code (IPKx HeartGold, IPGx SoulSilver, CPUx Platinum), else none (halves only).
 inline const DsPieceGame* ds_pieces_game(const char* code){
   if(code && (!std::strncmp(code,"IPK",3) || !std::strncmp(code,"IPG",3)))return &ds_pieces_hgss::GAME;

@@ -139,6 +139,7 @@ int main(){
   assert(ds_pieces_game("IPKE")==&hgss && &platinum!=&hgss && ds_pieces_game("ADAE")==nullptr && ds_pieces_game(nullptr)==nullptr);
   check(hgss,"HeartGold / SoulSilver");
   check(platinum,"Platinum");
+  check(ds_pieces_diamond::GAME,"Diamond / Pearl");
   // ONE SCREEN's overlays (HeartGold / SoulSilver's X menu and save prompt): found by their dots alone, each other's
   // dots never pass, and the pieces sit inside the window, clear of each other, with taps landing on their buttons.
   {
@@ -204,5 +205,11 @@ int main(){
   assert(ds_pages_for("ADAE")==nullptr && ds_pages_for(nullptr)==nullptr);
   // Neither game's screens pass for the other's.
   for(int s=0;s<platinum.count;s++){auto px=outlines(platinum.screens[s]);int h=ds_pieces_detect(hgss,px.data());assert(h<0 || h==s);}
+  // Diamond / Pearl's own outlines (a headless battle's, measured) are theirs: Platinum's commands and moves don't pass
+  // for them, and theirs don't pass for Platinum's.
+  for(int s=0;s<2;s++){
+    auto px=outlines(ds_pieces_diamond::GAME.screens[s]);assert(ds_pieces_detect(platinum,px.data())!=s);
+    auto pt=outlines(platinum.screens[s]);assert(ds_pieces_detect(ds_pieces_diamond::GAME,pt.data())!=s);
+  }
   std::printf("touch pieces: ok\n");
 }

@@ -98,7 +98,8 @@ if(BUILD_TESTING)
   target_link_libraries(ds-battle-strip-test PRIVATE pd_ds_presentation)
   add_test(NAME ds-platinum-battle-strip COMMAND ds-battle-strip-test
     ${ROOT}/app/src/test/resources/fixtures/platinum_battle/mainram.bin
-    ${ROOT}/app/src/test/resources/fixtures/black_wild/mainram.bin)
+    ${ROOT}/app/src/test/resources/fixtures/black_wild/mainram.bin
+    ${ROOT}/app/src/test/resources/fixtures/diamond_battle/mainram.bin)
   add_executable(ds-settings-test test/settings.cpp)
   add_executable(ds-companion-parity test/companion_parity.cpp)
   foreach(test ds-companion-fixture ds-shared-default-ui ds-settings-test ds-companion-parity)

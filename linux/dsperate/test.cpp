@@ -313,6 +313,46 @@ int main(int argc,char** argv){
   std::memcpy(battleRam.data()+context-0x02000000+game->offCommand,&command,4);
   assert(pk_nds_battle_command(game,battle_read32)==pk_nds_battle_selecting(game));
   std::puts("PASS captured battle pointer chain and Platinum controller metadata");
+  {
+    // Diamond / Pearl's battles (the diamond_battle fixture: a wild one at the commands, TURTWIG against STARLY): a
+    // battle-only table found by the cart's code and revision, the battle's touch bits, and the BATTLE tab's read on
+    // Diamond's save. Pearl's cart is Diamond's code at the same addresses.
+    const auto platinumBattle=battleRam;
+    battleRam=read_file_bytes((std::filesystem::path(argv[1]).parent_path().parent_path()/"diamond_battle"/"mainram.bin").string());
+    assert(battleRam.size()==4*1024*1024);
+    assert(!pk_nds_field_game("ADAE",5) && !pk_nds_field_game("APAE",5));   // no field rules for them
+    const auto* dp=pk_nds_battle_game("ADAE",5);
+    assert(dp && dp==pk_nds_battle_game("APAE",5) && dp->battleOnly && !pk_nds_battle_game("ADAE",0));
+    assert(pk_nds_battle_game("CPUE",1)==pk_nds_field_game("CPUE",1) && !pk_nds_field_game("CPUE",1)->battleOnly);
+    assert(pk_nds_field_state(dp,battle_read32,nullptr,0)==(PK_NDS_FIELD_KNOWN|PK_NDS_FIELD_BATTLE|PK_NDS_FIELD_LOCKED|
+                                                              PK_NDS_FIELD_TOUCH_BATTLE_MENU));
+    assert(pk_nds_battle_command(dp,battle_read32)==pk_nds_battle_selecting(dp));
+    const auto dfs=battle_read32(dp->fieldSystemPtr),dchild=battle_read32(battle_read32(dfs)+4);
+    const auto dctx=battle_read32(battle_read32(dchild+0x1c)+dp->offBattleContext);
+    battleRam[dctx-0x02000000]=7;   // the bag: a screen of its own, faded in
+    assert(pk_nds_field_state(dp,battle_read32,nullptr,0)&PK_NDS_FIELD_TOUCH_FADES);
+    battleRam[dctx-0x02000000]=1;
+    ds_set_diamond(1);
+    const auto dsave=ds_read_companion(battleRam.data(),battleRam.size());
+    assert(dsave.valid && dsave.party.size()==1 && dsave.party[0].species==387 && dsave.party[0].level==5);
+    pd_snapshot fight{};
+    ds_read_battle_companion(dp,battle_read32,battleRam.data(),battleRam.size(),dsave,fight);
+    assert(fight.valid && fight.inBattle && !fight.isTrainer && !fight.isDouble);
+    assert(fight.battlers[0].species==387 && fight.battlers[0].level==5 && fight.battlers[0].hp==21 &&
+           fight.battlers[0].maxHp==21 && fight.battlers[0].pp[0]==35 && fight.battlers[0].pp[1]==40);
+    assert(fight.battlers[1].species==396 && fight.battlers[1].level==2 && fight.battlers[1].hp==14 &&
+           fight.battlers[1].type1==0 && fight.battlers[1].type2==2);
+    assert(!std::strcmp(ds_move(fight.battlers[0].moves[0],DsGame::Platinum),"Tackle"));
+    assert(fight.partyCount==1 && fight.party[0].species==387);
+    // Outside a battle the table reads nothing more: no field bits at all.
+    std::memset(battleRam.data()+dchild-0x02000000,0,4);
+    assert(pk_nds_field_state(dp,battle_read32,nullptr,0)==PK_NDS_FIELD_KNOWN);
+    ds_read_battle_companion(dp,battle_read32,battleRam.data(),battleRam.size(),dsave,fight);
+    assert(!fight.inBattle);
+    ds_set_diamond(0);
+    battleRam=platinumBattle;
+    std::puts("PASS Diamond / Pearl battle");
+  }
   auto s=ds_read_companion(ram.data(),ram.size());
   assert(s.valid && s.party.size()==1);
   assert(s.party[0].species==387 && s.party[0].level==6);
