@@ -110,13 +110,13 @@ change to any of the places listed under "Where it's decided" updates its rows h
 | SoulGold | 1.1.4, 1.2 (3 builds), 1.2.1 (2 builds) | ✅ | ✅ | ✅ | ✅ | ◐ ¹⁷ | ✅ | ✅ | ◐ ⁶ | — | ✅ | ✅ | ✅ ¹⁶ | — | ✅ ¹⁹ | — | ✅ ³³ |
 | Super Mariomon | 1.2.1-1.3, 1.5.1, 1.5.2 | ✅ | ✅ | ✅ | ✅ | — | — | — | ✅ | ✅ | ✅ | — | — | — | ✅ ¹⁹ | — | — |
 | Sword and Shield Ultimate Plus | 1.2.1.2 + its 3 patches | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | — | ✅ | ✅ | ✅ | ✅ | — | — | ✅ ¹⁹ | ✅ | ✅ ³³ |
-| Team Rocket Dragonsden | 1.5 | — | ✅ | ✅ | ✅ | — | — | — | — | — | — | — | — | — | ✅ ¹⁹ | — | — |
+| Team Rocket Dragonsden | 1.5 | ✅ ⁵³ | ✅ | ✅ | ✅ | — | — | — | — | — | — | — | — | — | ✅ ¹⁹ | — | — |
 | Team Rocket Dragonsden | 2026 3.0.9 (Spanish) | — | ✅ | ✅ | ✅ | — | — | — | — | — | — | — | — | — | — | — | — |
 | Too Many Types 2 | 1.5.2 | ✅ | ✅ | ✅ | ✅ | — | — | — | ◐ ⁶ | — | ✅ | — | — | — | ✅ ¹⁹ | — | — |
 | Ultra Violet | 1.22 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | — | ✅ | ✅ | ✅ | ✅ | ✅ ¹⁵ | ✅ ¹⁸ | ✅ ¹⁹ | ✅ | ✅ |
 | Unbound | 2.1.1.1, 2.1.1.1 French, 2.1.1.1 Italian (patch v7), 2.1.1.1 Spanish (v1.25, No ZA) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ ¹⁶ | — | ✅ ¹⁹ | ✅ | ✅ ³³ |
-| Generation 3 Evolved | 1.0.17, 1.0.22, 1.0.26, 1.1.3 ³⁶ | — | ✅ (1.1.3, desktop) | ✅ (1.1.3, desktop) | — | — | — | — | — | — | — | — | — | — | — | — | — |
-| Heart and Soul Legends | M9.16, M9.17f ³⁶ | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
+| Generation 3 Evolved | 1.0.17, 1.0.22, 1.0.26, 1.1.3 ³⁶ | ✅ (1.1.3) ⁵³ | ✅ (1.1.3, desktop) | ✅ (1.1.3, desktop) | — | — | — | — | — | — | — | — | — | — | — | — | — |
+| Heart and Soul Legends | M9.16, M9.17f ³⁶ | ✅ (M9.17f) ⁵³ | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
 | Ceruleum | 1.1.1 (2 builds) ³⁶ | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
 | RecordKeepers | 1.2.1 ³⁶ | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
 | Oops All Eevees! | 1.3.2 ³⁶ | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
@@ -722,6 +722,12 @@ change to any of the places listed under "Where it's decided" updates its rows h
     door's opening frames (Petalburg, Mu Magma: the game writes them straight into VRAM), a corner tile in
     Investigations and the player's own face in Wishes (the middle of the screen is the game's own picture, so neither
     shows). Their rows have no field lock or far-off objects yet, so AUTO-RUN and the like stay off there.
+
+53. Generation 3 Evolved 1.1.3, Team Rocket Dragonsden 1.5 and Heart and Soul Legends M9.17f zoom too. Generation 3 Evolved
+    has FireRed-sized tilesets (640 primary metatiles, 32-bit metatile attributes) in Emerald's layouts and room for 80
+    sprites, so it got its own engine variant. Dragonsden keeps retail Emerald's code with three-layer metatiles and
+    640-metatile primary tilesets; Heart and Soul Legends is built like Heart and Soul. Each was checked on a new
+    game's field (every map frame rebuilt exactly; Generation 3 Evolved's battle too).
 
 ## What each column is
 

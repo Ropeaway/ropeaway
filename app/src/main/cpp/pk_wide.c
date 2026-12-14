@@ -85,7 +85,16 @@ static const int32_t FAMILIES[][PK_WIDE_CONFIG_SIZE - PK_WIDE_ADDRS] = {
     // layer type in bits 29-30), still at the Emerald tileset's +0x10: the u16 reading scored 830 of 1000 on its field, this 1000.
     // Its struct Subsprite is 6 bytes (s16 x, y; a tile offset byte; shape / size / priority in a byte: buildPieces).
     [PK_WIDE_FAMILY_EX32] = { 512, 0x10, 4, 29, 3, 0, 0, 0x439, 6, 0x23, 0, 0, 0, 6, 3, 0, 64 },
+    // Gen 3 Evolved: EX (Emerald's layouts and struct Tileset, expansion's objects) with FireRed-sized tilesets (640 primary
+    // metatiles, u32 attributes with the layer type in bits 29-30, 7 primary palettes) and MAX_SPRITES raised to 80.
+    [PK_WIDE_FAMILY_EX640] = { 640, 0x10, 4, 29, 3, 0, 0, 0x439, 4, 0x23, 0, 0, 0, 7, 3, 0, 80 },
 };
+
+/** Whether the running game's objects are pokeemerald-expansion's (spriteId at +0x23, a u16 graphicsId). */
+static bool exObjects(int family) {
+    return family == PK_WIDE_FAMILY_EX || family == PK_WIDE_FAMILY_FR_EX || family == PK_WIDE_FAMILY_EX32 ||
+           family == PK_WIDE_FAMILY_EX640;
+}
 
 // Every engine row and every ROM row fills its part of the config, no more, no less.
 _Static_assert(sizeof(FAMILIES[0]) / sizeof(FAMILIES[0][0]) == PK_WIDE_CONFIG_SIZE - PK_WIDE_ADDRS, "FAMILIES rows");
@@ -2589,7 +2598,7 @@ static int playerGraphics(void) {
     int k = playerObject();
     const uint8_t* oe = k < 0 ? NULL : mem(F.objects + 0x24u * (uint32_t) k, 0x24);
     if (!oe) return -1;
-    bool wide = F.family == PK_WIDE_FAMILY_EX || F.family == PK_WIDE_FAMILY_FR_EX || F.family == PK_WIDE_FAMILY_EX32;
+    bool wide = exObjects(F.family);
     return wide ? (int) le16(oe + 4) : oe[5];
 }
 
@@ -2603,7 +2612,7 @@ static int playerGraphics(void) {
  */
 int pk_look_refresh(struct mCore* core, const uint8_t* pal) {
     if (!F.locked || !F.sprites || !F.gfxInfo || !core) return 0;
-    if (F.family == PK_WIDE_FAMILY_EX || F.family == PK_WIDE_FAMILY_FR_EX || F.family == PK_WIDE_FAMILY_EX32) return 0;
+    if (exObjects(F.family)) return 0;
     G = (struct GBA*) core->board;
     int k = playerObject();
     const uint8_t* oe = k < 0 ? NULL : mem(F.objects + 0x24u * (uint32_t) k, 0x24);
@@ -3020,8 +3029,7 @@ static void partnerBegin(struct GBAVideoRenderer* r) {
     bool blob = partnerReq.blob >= 0;
     if (partnerReq.frame < 0 || partnerReq.frame >= PK_PARTNER_FRAMES || partnerReq.blob >= PK_PARTNER_FRAMES || partnerReq.blob < -1 ||
         partnerReq.bob < -64 || partnerReq.bob > 64) { partnerWhy = PK_PARTNER_BAD_FRAME; return; }
-    if (!hookGba || !F.objects || F.family == PK_WIDE_FAMILY_EX || F.family == PK_WIDE_FAMILY_FR_EX ||
-        F.family == PK_WIDE_FAMILY_EX32 || !selfFine.valid) { partnerWhy = PK_PARTNER_NO_PLAYER; return; }
+    if (!hookGba || !F.objects || exObjects(F.family) || !selfFine.valid) { partnerWhy = PK_PARTNER_NO_PLAYER; return; }
     G = hookGba;
     int cx, cy, px, py;
     uint32_t spriteId;
@@ -3244,7 +3252,7 @@ static void allowRunning(void) {
     uint8_t bit;
     if (F.family == PK_WIDE_FAMILY_FR || F.family == PK_WIDE_FAMILY_FR_EX) { off = 0x19; bit = 2; }
     else if (F.family == PK_WIDE_FAMILY_EM || F.family == PK_WIDE_FAMILY_EX || F.family == PK_WIDE_FAMILY_MM ||
-             F.family == PK_WIDE_FAMILY_EX32) { off = 0x1A; bit = 4; }
+             F.family == PK_WIDE_FAMILY_EX32 || F.family == PK_WIDE_FAMILY_EX640) { off = 0x1A; bit = 4; }
     else return;
     uint8_t* p = (uint8_t*) mem(F.mapHeader + off, 1);
     if (p && !(*p & bit)) *p |= bit;
