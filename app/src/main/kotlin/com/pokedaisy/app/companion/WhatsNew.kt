@@ -378,6 +378,14 @@ object WhatsNew {
         "0.4.21",
         listOf(
             Section(
+                NEW,
+                listOf(
+                    "Power profiles on Windows and Linux: AUTO, PLUGGED, BATTERY and DOCKED replace the battery saver, each with its own speed, resolution, shader and redraw limits.",
+                    "Cover art setup on Android: one clear card per service, with a labeled key box, Paste, Show and whether the key is saved.",
+                    "Boxart folder on Android: pictures in the boxart folder beside your games become their covers, as on Windows.",
+                ),
+            ),
+            Section(
                 FIXES,
                 listOf(
                     "Newer PC fan games: WIDE VIEW keeps the player in the middle of the picture, with no black strip on the right.",
