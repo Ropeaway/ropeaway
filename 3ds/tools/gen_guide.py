@@ -815,10 +815,13 @@ class _Shift:
         return self.m.group(i + 1)
 
 
-def emit_crystal(out, slug="crystal", gen_file="GuideCrystalGen.kt", pre="CR", bosses_val="BOSSES_CRYSTAL", fn="cr"):
-    """Crystal and Crystal Legacy (the app's CrystalEngineWorld over each one's generated data)."""
+def emit_crystal(out, slug="crystal", gen_file="GuideCrystalGen.kt", pre="CR", bosses_val="BOSSES_CRYSTAL", fn="cr",
+                 bosses_file="GuideCrystal.kt", wilds=None):
+    """Crystal, Crystal Legacy and Gold / Silver (the app's CrystalEngineWorld over each one's generated data). wilds: each
+    world's wild tables, (its slug, the raw lists it joins); Gold and Silver share one guide but not their wild Pokémon."""
     gen = read(gen_file)
-    text = read("GuideCrystal.kt")
+    text = read(bosses_file)
+    tips = read("GuideCrystal.kt")  # the TIPS page (CRYSTAL_TIPS), every Crystal-engine guide's
     c = consts(gen)
 
     def raw(decl):
@@ -877,13 +880,46 @@ def emit_crystal(out, slug="crystal", gen_file="GuideCrystalGen.kt", pre="CR", b
         out.append(f"    {{ {c_str(title)}, {c_str(where)}, {cr_flag(flag) if flag else 0}, {kind}, {team}, 0, {alts}, NULL, {anyf}, .region = 0{more} }},")
     out.append("};")
     env = {"consts": {}, "template": lambda e: (_ for _ in ()).throw(SyntaxError(e))}
-    pages = pages_of(text, env)
+    pages = pages_of(tips, env)
     emit_guide_pages(out, f"pd_gb_{slug}", pages)
     out.append(f"const struct pd_guide pd_guide_gb_{slug} = {{ pd_gb_{slug}_pages, {len(pages)}, pd_gb_{slug}_bosses, {len(bosses)}, false, 0, 0, .regionOf = NULL }};")
     out.append("")
+    for wslug, lists in wilds or [(slug, [f"{pre}_WILD_RAW"])]:
+        emit_crystal_wild(out, wslug, [l for name in lists for l in raw(name)])
+    # landmarks: wMapGroup * 256 + wMapNumber -> landmark (MapSecDataCrystal.kt mapLandmarksCrystal; Crystal Legacy's map is
+    # Crystal's; Gold / Silver's are pd_map_gen.c's pd_gb_landmarks_gold_silver)
+    if slug != "crystal":
+        things = []
+        for line in raw(f"GUIDE_AREAS_{slug.upper()}_RAW"):
+            mp, kind, id_, flag, qty, wants, where = line.split("|", 6)
+            f = int(flag)
+            things.append((int(mp), kind, int(id_), cr_flag(f) if f else 0, int(qty), int(wants), where))
+        things.sort(key=lambda t: t[0])
+        emit_areas(out, f"pd_areas_gb_{slug}", things)
+        return
+    ml = read("MapSecDataCrystal.kt")
+    b = ml[ml.index("val mapLandmarksCrystal"):]
+    b = b[:b.index("\n)\n")]
+    marks = sorted((int(k, 0), int(v)) for k, v in re.findall(r"(0x[0-9A-Fa-f]+|\d+) to (\d+)", b))
+    out.append("const uint16_t pd_gb_landmarks_crystal[][2] = {")
+    out += [f"    {{ 0x{k:04X}, {v} }}," for k, v in marks]
+    out.append("};")
+    out.append(f"const int pd_gb_landmarks_crystal_count = {len(marks)};")
+    # areas by landmark, flags packed
+    things = []
+    for line in raw(f"GUIDE_AREAS_{slug.upper()}_RAW"):
+        mp, kind, id_, flag, qty, wants, where = line.split("|", 6)
+        f = int(flag)
+        things.append((int(mp), kind, int(id_), cr_flag(f) if f else 0, int(qty), int(wants), where))
+    things.sort(key=lambda t: t[0])
+    emit_areas(out, f"pd_areas_gb_{slug}", things)
+
+
+def emit_crystal_wild(out, slug, lines):
+    """One Crystal-engine world's wild tables: pd_gb_wild_<slug>, its fishing groups, time-of-day fish and rock / tree sets."""
     # wild: G|g|n|m,d,n rates|lv:sp x21; W|g|n|rate|lv:sp x3; F|g|n|group; R|g|n|set; FG|group|old|good|super; TG|group|d|n; TS|set|common|rare
     grass, water, fishMap, rockMap, treeMap, fish, timeFish, trees, rare = {}, {}, {}, {}, {}, {}, {}, {}, {}
-    for line in raw(f"{pre}_WILD_RAW"):
+    for line in lines:
         f = line.split("|")
         k = lambda: int(f[1]) << 8 | int(f[2])
         if f[0] == "G":
@@ -936,33 +972,6 @@ def emit_crystal(out, slug="crystal", gen_file="GuideCrystalGen.kt", pre="CR", b
         out.append(f"    {{ {t}, {len(trees[t])}, {triples(trees[t], 6)}, {len(rare[t])}, {triples(rare[t], 6)} }},")
     out.append("    { -1, 0, { { 0, 0, 0 } }, 0, { { 0, 0, 0 } } },")
     out.append("};")
-    # landmarks: wMapGroup * 256 + wMapNumber -> landmark (MapSecDataCrystal.kt mapLandmarksCrystal; Crystal Legacy's map is Crystal's)
-    if slug != "crystal":
-        things = []
-        for line in raw(f"GUIDE_AREAS_{slug.upper()}_RAW"):
-            mp, kind, id_, flag, qty, wants, where = line.split("|", 6)
-            f = int(flag)
-            things.append((int(mp), kind, int(id_), cr_flag(f) if f else 0, int(qty), int(wants), where))
-        things.sort(key=lambda t: t[0])
-        emit_areas(out, f"pd_areas_gb_{slug}", things)
-        return
-    ml = read("MapSecDataCrystal.kt")
-    b = ml[ml.index("val mapLandmarksCrystal"):]
-    b = b[:b.index("\n)\n")]
-    marks = sorted((int(k, 0), int(v)) for k, v in re.findall(r"(0x[0-9A-Fa-f]+|\d+) to (\d+)", b))
-    out.append("const uint16_t pd_gb_landmarks_crystal[][2] = {")
-    out += [f"    {{ 0x{k:04X}, {v} }}," for k, v in marks]
-    out.append("};")
-    out.append(f"const int pd_gb_landmarks_crystal_count = {len(marks)};")
-    # areas by landmark, flags packed
-    things = []
-    for line in raw(f"GUIDE_AREAS_{slug.upper()}_RAW"):
-        mp, kind, id_, flag, qty, wants, where = line.split("|", 6)
-        f = int(flag)
-        things.append((int(mp), kind, int(id_), cr_flag(f) if f else 0, int(qty), int(wants), where))
-    things.sort(key=lambda t: t[0])
-    emit_areas(out, f"pd_areas_gb_{slug}", things)
-
 
 # --- Polished Crystal: its hand-written pages (GuidePolishedCrystal.kt); HERE and NEXT BOSS come from its world
 # (pd_gb_world_gen.c, 3ds/tools/gen_gb_world.py: levels by badges, the evening's lists, the faithful builds' teams) ---
@@ -1124,6 +1133,8 @@ def main():
     emit_gb(out)
     emit_crystal(out)
     emit_crystal(out, "crystal_legacy", "GuideCrystalLegacyGen.kt", "CL", "BOSSES_CRYSTAL_LEGACY", "cl")
+    emit_crystal(out, "gold_silver", "GuideGoldSilverGen.kt", "GS", "BOSSES_GOLD_SILVER", "gs", "GuideGoldSilver.kt",
+                 [("gold", ["GS_WILD_RAW", "GS_WILD_GOLD_RAW"]), ("silver", ["GS_WILD_RAW", "GS_WILD_SILVER_RAW"])])
     emit_polished(out)
     emit_areas(out, "pd_areas_emerald_legacy", areas_of("GuideAreasEmeraldLegacyGen.kt", "GUIDE_AREAS_EMERALD_LEGACY_RAW"))
     emit_areas(out, "pd_areas_ruby_sapphire", areas_of("GuideAreasRubySapphireGen.kt", "GUIDE_AREAS_RUBY_SAPPHIRE_RAW"))

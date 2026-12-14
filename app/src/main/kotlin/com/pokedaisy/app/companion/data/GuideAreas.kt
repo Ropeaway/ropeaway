@@ -121,6 +121,7 @@ private fun rawAreas(guide: GuideId): List<String> = when (guide) {
     GuideId.CRYSTAL -> GUIDE_AREAS_CRYSTAL_RAW
     GuideId.YELLOW_LEGACY -> G1L_AREAS_RAW
     GuideId.CRYSTAL_LEGACY -> GUIDE_AREAS_CRYSTAL_LEGACY_RAW
+    GuideId.GOLD, GuideId.SILVER -> GUIDE_AREAS_GOLD_SILVER_RAW
 }
 
 private val hgHeaderPlaces: Map<Int, Int> by lazy {

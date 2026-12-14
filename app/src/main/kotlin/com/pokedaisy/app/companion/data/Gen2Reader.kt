@@ -640,6 +640,7 @@ fun readGen2Telemetry(r: MemoryReader, cfg: Gen2Config): Telemetry {
             cfg.polished -> runCatching { readPolishedProgress(r) }.getOrNull()
             cfg === GEN2_CRYSTAL || cfg === GEN2_CRYSTAL_DE -> runCatching { readCrystalProgress(r) }.getOrNull()
             cfg === GEN2_CRYSTAL_LEGACY -> runCatching { readCrystalProgress(r, CRYSTAL_LEGACY_GUIDE_RAM) }.getOrNull()
+            cfg === GEN2_GOLD || cfg === GEN2_SILVER -> runCatching { readCrystalProgress(r, GOLD_SILVER_GUIDE_RAM) }.getOrNull()
             else -> null
         },
     )
