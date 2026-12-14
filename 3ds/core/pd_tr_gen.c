@@ -2,7 +2,7 @@
 // hand: change those and run `make -C 3ds tables`. The keys the 3DS / Linux code uses, in strcmp order (pd_tr.h).
 #include "pd_tr.h"
 
-const struct pd_tr_entry pd_tr_table[870] = {
+const struct pd_tr_entry pd_tr_table[876] = {
     { "  NONE", { "  NONE", "  AUCUN", "  KEINS", "  NESSUNO", "  NINGUNO", "  NENHUM", "  NENHUM" } },
     { "  UNAVAILABLE", { "  UNAVAILABLE", "  INDISPONIBLE", "  NICHT VERFÜGBAR", "  NON DISPONIBILE", "  NO DISPONIBLE", "  INDISPONÍVEL", "  INDISPONÍVEL" } },
     { " (WITH %s)", { " (WITH %s)", " (AVEC %s)", " (MIT %s)", " (CON %s)", " (CON %s)", " (COM %s)", " (COM %s)" } },
@@ -138,7 +138,10 @@ const struct pd_tr_entry pd_tr_table[870] = {
     { "COMPANION VIEW", { "COMPANION VIEW", "VUE COMPAGNON", "ASSISTENT", "VISTA COMPAGNO", "VISTA COMPAÑERO", "VISTA COMPANHEIRO", "VISTA COMPANHEIRO" } },
     { "CONTINUE THIS HUNT", { "CONTINUE THIS HUNT", "REPRENDRE CETTE CHASSE", "DIESE JAGD FORTSETZEN", "CONTINUA QUESTA CACCIA", "SEGUIR ESTA CAZA", "CONTINUAR ESTA CAÇA", "CONTINUAR ESTA CAÇA" } },
     { "CONTROLS", { "CONTROLS", "COMMANDES", "STEUERUNG", "COMANDI", "CONTROLES", "CONTROLES", "CONTROLOS" } },
+    { "COPIED AS SHOWDOWN", { "COPIED AS SHOWDOWN", "COPIÉ POUR SHOWDOWN", "ALS SHOWDOWN KOPIERT", "COPIATO PER SHOWDOWN", "COPIADO PARA SHOWDOWN", "COPIADO PARA SHOWDOWN", "COPIADO PARA SHOWDOWN" } },
     { "COPY", { "COPY", "COPIER", "KOPIEREN", "COPIA", "COPIAR", "COPIAR", "COPIAR" } },
+    { "COPY AS SHOWDOWN", { "COPY AS SHOWDOWN", "COPIER POUR SHOWDOWN", "ALS SHOWDOWN KOPIEREN", "COPIA PER SHOWDOWN", "COPIAR PARA SHOWDOWN", "COPIAR PARA SHOWDOWN", "COPIAR PARA SHOWDOWN" } },
+    { "COPY TEAM", { "COPY TEAM", "COPIER L'ÉQUIPE", "TEAM KOPIEREN", "COPIA SQUADRA", "COPIAR EQUIPO", "COPIAR TIME", "COPIAR EQUIPA" } },
     { "CORNERS", { "CORNERS", "COINS", "ECKEN", "ANGOLI", "ESQUINAS", "CANTOS", "CANTOS" } },
     { "CORNERS 2", { "CORNERS 2", "COINS 2", "ECKEN 2", "ANGOLI 2", "ESQUINAS 2", "CANTOS 2", "CANTOS 2" } },
     { "COUNT", { "COUNT", "COMPTE", "ZÄHLER", "CONTEGGIO", "CUENTA", "CONTAGEM", "CONTAGEM" } },
@@ -475,6 +478,7 @@ const struct pd_tr_entry pd_tr_table[870] = {
     { "NOT USED", { "NOT USED", "NON UTILISÉ", "UNBENUTZT", "NON USATO", "SIN USAR", "NÃO USADO", "NÃO USADO" } },
     { "NOT YET", { "NOT YET", "PAS ENCORE", "NOCH NICHT", "NON ANCORA", "AÚN NO", "AINDA NÃO", "AINDA NÃO" } },
     { "NOTHING", { "NOTHING", "RIEN", "NICHTS", "NIENTE", "NADA", "NADA", "NADA" } },
+    { "NOTHING TO COPY", { "NOTHING TO COPY", "RIEN À COPIER", "NICHTS ZU KOPIEREN", "NIENTE DA COPIARE", "NADA QUE COPIAR", "NADA PARA COPIAR", "NADA PARA COPIAR" } },
     { "NOW", { "NOW", "EN COURS", "JETZT", "ORA", "AHORA", "AGORA", "AGORA" } },
     { "NUZLOCKE", { "NUZLOCKE", NULL, NULL, NULL, NULL, NULL, NULL } },
     { "NUZLOCKE tracking is off for this game. Turn it on and the companion keeps score of your run: only the first wild POKéMON in each area counts, and a POKéMON that faints is out for good.", { "NUZLOCKE tracking is off for this game. Turn it on and the companion keeps score of your run: only the first wild POKéMON in each area counts, and a POKéMON that faints is out for good.", "Le suivi NUZLOCKE est désactivé pour ce jeu. Activez-le et le compagnon tient le compte du défi : seul le premier POKéMON sauvage de chaque zone compte, et un POKéMON K.O. est perdu pour de bon.", "NUZLOCKE ist für dieses Spiel aus. Schalte es ein und der Assistent führt Buch: Nur das erste wilde POKéMON jedes Gebiets zählt, und ein besiegtes POKéMON scheidet für immer aus.", "Il NUZLOCKE è disattivato per questo gioco. Attivalo e il compagno tiene il conto della sfida: conta solo il primo POKéMON selvatico di ogni zona, e un POKéMON esausto è fuori per sempre.", "El NUZLOCKE está desactivado en este juego. Actívalo y el compañero lleva la cuenta del reto: solo cuenta el primer POKéMON salvaje de cada zona, y un POKéMON debilitado queda fuera para siempre.", "O NUZLOCKE está desligado neste jogo. Ligue e o companheiro acompanha o desafio: só vale o primeiro POKéMON selvagem de cada área, e um POKéMON que desmaia sai de vez.", "O NUZLOCKE está desligado neste jogo. Liga-o e o companheiro acompanha o desafio: só conta o primeiro POKéMON selvagem de cada área, e um POKéMON que desmaia sai de vez." } },
@@ -740,6 +744,7 @@ const struct pd_tr_entry pd_tr_table[870] = {
     { "TEAL", { "TEAL", "SARCELLE", "PETROL", "VERDE ACQUA", "VERDE AZULADO", "AZUL-PETRÓLEO", "AZUL-PETRÓLEO" } },
     { "TEAM", { "TEAM", "ÉQUIPE", NULL, "SQUADRA", "EQUIPO", "EQUIPE", "EQUIPA" } },
     { "TEAM CHECK", { "TEAM CHECK", "BILAN D'ÉQUIPE", "TEAM-CHECK", "CONTROLLO SQUADRA", "REVISIÓN DEL EQUIPO", "CHECAGEM DO TIME", "VERIFICAÇÃO DA EQUIPA" } },
+    { "TEAM COPIED AS SHOWDOWN", { "TEAM COPIED AS SHOWDOWN", "ÉQUIPE COPIÉE POUR SHOWDOWN", "TEAM ALS SHOWDOWN KOPIERT", "SQUADRA COPIATA PER SHOWDOWN", "EQUIPO COPIADO PARA SHOWDOWN", "TIME COPIADO PARA SHOWDOWN", "EQUIPA COPIADA PARA SHOWDOWN" } },
     { "TEXT COLOR", { "TEXT COLOR", "COULEUR DU TEXTE", "TEXTFARBE", "COLORE TESTO", "COLOR DEL TEXTO", "COR DO TEXTO", "COR DO TEXTO" } },
     { "TEXT SPEED", { "TEXT SPEED", "VITESSE TEXTE", "TEXTTEMPO", "VELOCITÀ TESTO", "VEL. TEXTO", "VEL. TEXTO", "VEL. TEXTO" } },
     { "THE PC, FROM ANYWHERE", { "THE PC, FROM ANYWHERE", "LE PC, OÙ QUE VOUS SOYEZ", "DER PC, ÜBERALL", "IL PC, OVUNQUE", "EL PC, DONDE SEA", "O PC, DE QUALQUER LUGAR", "O PC, EM QUALQUER LADO" } },
@@ -783,6 +788,7 @@ const struct pd_tr_entry pd_tr_table[870] = {
     { "The boxes show once the game", { "The boxes show once the game", "Les boîtes s'affichent quand le jeu", "Die Boxen erscheinen, sobald das Spiel", "I box appaiono quando il gioco", "Las cajas aparecen cuando el juego", "As caixas aparecem quando o jogo", "As caixas aparecem quando o jogo" } },
     { "The card shows once a save is loaded,", { "The card shows once a save is loaded,", "La carte s'affiche avec une sauvegarde,", "Der Pass erscheint mit einem Spielstand,", "La scheda appare con un salvataggio,", "La ficha aparece con una partida,", "O cartão aparece com um save,", "O cartão aparece com um jogo guardado," } },
     { "The card's art wasn't found in this ROM.", { "The card's art wasn't found in this ROM.", "L'image de la carte est introuvable dans cette ROM.", "Das Bild des Passes fehlt in diesem ROM.", "La grafica della scheda non è in questa ROM.", "No se ha encontrado el arte de la ficha en esta ROM.", "A arte do cartão não foi achada nesta ROM.", "A arte do cartão não foi encontrada nesta ROM." } },
+    { "The clipboard couldn't take it.", { "The clipboard couldn't take it.", "Le presse-papiers n'a pas pu le prendre.", "Die Zwischenablage hat es nicht angenommen.", "Gli appunti non l'hanno accettato.", "El portapapeles no lo aceptó.", "A área de transferência não aceitou.", "A área de transferência não aceitou." } },
     { "The floor map shows here in a dungeon.", { "The floor map shows here in a dungeon.", "Dans un donjon, la carte de l'étage s'affiche ici.", "In einem Dungeon steht hier die Karte der Ebene.", "In un dungeon qui compare la mappa del piano.", "En una mazmorra, aquí sale el mapa del piso.", "Numa masmorra, o mapa do andar aparece aqui.", "Numa masmorra, o mapa do piso aparece aqui." } },
     { "The game's own", { "The game's own", "Celles du jeu", "Die des Spiels", "Quelle del gioco", "La del juego", "A do jogo", "A do jogo" } },
     { "The last one is still working.", { "The last one is still working.", "Le précédent agit encore.", "Der letzte wirkt noch.", "Il precedente agisce ancora.", "El anterior aún funciona.", "O anterior ainda faz efeito.", "O anterior ainda faz efeito." } },
@@ -874,4 +880,4 @@ const struct pd_tr_entry pd_tr_table[870] = {
     { "♀ ONLY", { "♀ ONLY", "♀ SEULEMENT", "NUR ♀", "SOLO ♀", "SOLO ♀", "SÓ ♀", "SÓ ♀" } },
     { "♂ ONLY", { "♂ ONLY", "♂ SEULEMENT", "NUR ♂", "SOLO ♂", "SOLO ♂", "SÓ ♂", "SÓ ♂" } },
 };
-const int pd_tr_table_count = 870;
+const int pd_tr_table_count = 876;
