@@ -91,6 +91,10 @@ code, so each counts as Lidor's design and work too:
 - `PLAYER: NATIVE 3DS` (`linux/native3ds.c`) builds and runs [Zakuro](https://github.com/fearkov/zakuro) and
   [3dsrecomp](https://github.com/fearkov/3dsrecomp) by fearkov (MIT), from their pinned submodules, as outside
   programs beside the host. FullDex's 3DS player is a build of the same approach (Pocket Native, a Zakuro fork).
+  The bridge (`linux/native3ds/bridge/`, `linux/native3ds_bridge.c`) links Zakuro's console crates (`zakuro-core`,
+  `zakuro-common` and what they need) into a library of ours with a C API, so the host runs the built game in its own
+  window, with the 3DS layouts and the companion; its frame loop, input and screen reads follow Zakuro's own frontend
+  (`crates/zakuro/src/lib.rs`).
 - Ruby and Sapphire's TRAINER CARD (`gamedata/gen3/records/ruby.toml`, `TrainerCardArt.kt`'s `RUBY`, `pd_card.c`'s
   `ruby_render`): its save offsets, layout and text engine follow pret's pokeruby decompilation (`src/trainer_card.c`,
   `src/text.c`, `src/menu.c`); the art itself is found in the player's own cart.

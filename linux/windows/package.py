@@ -22,7 +22,8 @@ p.add_argument('--melonds', action='store_true', help='a POCKET_MELONDS build: D
 p.add_argument('--dll-dir', type=Path, action='append', default=[],
                help='where to look for DLLs (default: beside objdump / gcc on PATH)')
 p.add_argument('--native3ds', action='store_true',
-               help='a POCKET_ZAKURO build: zakuro.exe and 3dsrecomp.exe from beside the exe, with their notices')
+               help='a POCKET_ZAKURO build: zakuro.exe, 3dsrecomp.exe and ropeaway_native3ds.dll from beside the exe, '
+                    'with their notices')
 p.add_argument('--version', default='', help="the release's version, written to VERSION.txt in the zip")
 p.add_argument('--legacy', action='store_true', help='the desktop-v bridge release, under the PokeDaisy names')
 p.add_argument('--updater-copy', action='store_true',
@@ -81,8 +82,9 @@ def local_dll(dll):
 
 extras = []
 if a.native3ds:
-    # PLAYER: NATIVE 3DS (native3ds.c) runs these two from beside the program.
-    extras = [a.exe.parent / 'zakuro.exe', a.exe.parent / '3dsrecomp.exe']
+    # PLAYER: NATIVE 3DS (native3ds.c) runs these two from beside the program, and loads the bridge
+    # (native3ds_bridge.h) to play a built game in its own window.
+    extras = [a.exe.parent / 'zakuro.exe', a.exe.parent / '3dsrecomp.exe', a.exe.parent / 'ropeaway_native3ds.dll']
     for x in extras:
         if not x.exists():
             p.error(f'{x} not found: build with -DPOCKET_ZAKURO=ON')

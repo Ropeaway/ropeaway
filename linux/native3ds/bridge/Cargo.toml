@@ -1,0 +1,35 @@
+# PLAYER: NATIVE 3DS inside the window: Zakuro's console (third_party/zakuro, github.com/fearkov/zakuro, MIT) as a
+# library with a C API (bridge.h), so the host runs a game built by 3dsrecomp in its own process and draws the screens
+# itself. Built by ../build.cmake with cargo, beside zakuro and 3dsrecomp. Its own workspace: Cargo.lock starts from
+# Zakuro's, so the crates are the ones Zakuro is built and tested with. After moving the zakuro submodule, copy its
+# Cargo.lock over this one and build once without --locked (cargo keeps Zakuro's versions and drops what the bridge
+# doesn't use), then run ../licenses.py again.
+[package]
+name = "ropeaway-native3ds"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.95"
+license = "GPL-3.0-only"
+publish = false
+
+[lib]
+name = "ropeaway_native3ds"
+crate-type = ["cdylib"]
+path = "src/lib.rs"
+
+[dependencies]
+zakuro-common = { path = "../../../third_party/zakuro/crates/zakuro-common" }
+zakuro-core = { path = "../../../third_party/zakuro/crates/zakuro-core" }
+log = "0.4"
+
+[workspace]
+
+# as Zakuro's own (its hot crates need the optimizer, and a panic unwinds so the bridge can catch it), less the debug
+# info: the library ships in the zip
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 4
+panic = "unwind"
+debug = 0
+strip = "debuginfo"

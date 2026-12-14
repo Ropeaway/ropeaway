@@ -1,7 +1,9 @@
 /* PLAYER: NATIVE 3DS (native3ds.h): which games it plays, where their pieces go, 3dsrecomp's progress lines, a real
  * program's output read line by line and its exit code, the build folder's removal, and the save hand-off both ways
- * (copied, the same, a new game, both changed, a blank save refused). */
+ * (copied, the same, a new game, both changed, a blank save refused). The bridge's loader: a library that isn't there
+ * or isn't one, and its pictures' byte order. */
 #include "native3ds.h"
+#include "native3ds_bridge.h"
 #include "pocket_os.h"
 
 #include <assert.h>
@@ -219,6 +221,22 @@ int main(int argc, char **argv) {
   assert(native3ds_save_out(&h) == NATIVE3DS_OUT_COPIED && first(at("ours")) == 20);
   handoff(&h, "", at("z/main"));
   assert(native3ds_save_in(&h) == NATIVE3DS_IN_NONE && native3ds_save_out(&h) == NATIVE3DS_OUT_NONE);
+
+  // The bridge: where it is, a missing one or a file that isn't one refused with a reason, its RGBA made ARGB.
+  {
+    char path[1200], why[300];
+    struct native3ds_bridge b;
+    native3ds_bridge_path("dir", path, sizeof path);
+    assert(!strcmp(path, "dir/" NATIVE3DS_BRIDGE_FILE));
+    assert(!native3ds_bridge_load(&b, at("no-bridge"), why, sizeof why) && strstr(why, "didn't load") && !b.lib);
+    put(at("not-a-bridge"), "MZ not really", 13);
+    assert(!native3ds_bridge_load(&b, at("not-a-bridge"), why, sizeof why) && why[0] && !b.create);
+    native3ds_bridge_unload(&b);
+    const unsigned char rgba[8] = {0x11, 0x22, 0x33, 0x44, 0xFF, 0x00, 0x80, 0xFF};
+    uint32_t argb[2];
+    native3ds_rgba_to_argb(rgba, argb, 2);
+    assert(argb[0] == 0x44112233u && argb[1] == 0xFFFF0080u);
+  }
 
   native3ds_remove_tree(root);
   printf("native3ds ok\n");

@@ -1,4 +1,5 @@
-Crates built into zakuro and 3dsrecomp (PLAYER: NATIVE 3DS, linux/native3ds): Zakuro and 3dsrecomp by fearkov
+Crates built into zakuro, 3dsrecomp and ropeaway_native3ds (PLAYER: NATIVE 3DS, linux/native3ds): Zakuro and
+3dsrecomp by fearkov
 (MIT, licenses/Zakuro-MIT.txt and licenses/3dsrecomp-MIT.txt) and what they need.
 Where a crate offers a choice of licenses, it is used under the first one named below that is shown in
 full (MIT where offered). Every crate's source is on https://crates.io at the version shown.
@@ -179,6 +180,7 @@ full (MIT where offered). Every crate's source is on https://crates.io at the ve
 - rayon 1.12.0: MIT OR Apache-2.0 (https://github.com/rayon-rs/rayon)
 - rayon-core 1.13.0: MIT OR Apache-2.0 (https://github.com/rayon-rs/rayon)
 - read-fonts 0.41.0: MIT OR Apache-2.0 (https://github.com/googlefonts/fontations)
+- recomp-abi 0.1.0: MIT
 - regalloc2 0.15.2: Apache-2.0 WITH LLVM-exception (https://github.com/bytecodealliance/regalloc2)
 - regex 1.13.1: MIT OR Apache-2.0 (https://github.com/rust-lang/regex)
 - regex-automata 0.4.18: MIT OR Apache-2.0 (https://github.com/rust-lang/regex)
@@ -4883,6 +4885,11 @@ CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
 OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
 IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
+
+==============================================================================
+recomp-abi 0.1.0 (MIT)
+==============================================================================
+No license file in the crate; licensed MIT: the standard text of that license applies.
 
 ==============================================================================
 regalloc2 0.15.2 (Apache-2.0 WITH LLVM-exception)
