@@ -69,6 +69,9 @@ typedef struct PkNdsFieldGame {
     int offPanelFn;
     uint32_t commandsFn;
     uint32_t movesFn;
+    // Only the battle's addresses are mapped (pk_nds_battle_game's Diamond / Pearl): pk_nds_field_state sets nothing
+    // outside a battle, and pk_nds_field_game never returns such a table.
+    int battleOnly;
 } PkNdsFieldGame;
 
 // pk_wide.h's PK_FIELD_* bits, which the engine already reads, plus two the DS sets:
@@ -117,6 +120,10 @@ extern "C" {
 
 /** The table entry for this cart (its header's game code and revision), or NULL. */
 const PkNdsFieldGame* pk_nds_field_game(const char code[4], int revision);
+
+/** The battle read for this cart: pk_nds_field_game's entry, or for a cart whose battles are mapped but not its field
+ * (English Diamond / Pearl, ADAE / APAE rev 5) a battleOnly one. The BATTLE tab, the cards and the battle's touch bits. */
+const PkNdsFieldGame* pk_nds_battle_game(const char code[4], int revision);
 
 /** The table entry for this cart from its bytes (header, and for a hack sharing a retail header its code: Origin
  * HeartGold's IPKJ), or NULL. */

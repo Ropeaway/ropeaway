@@ -39,14 +39,15 @@ change to any of the places listed under "Where it's decided" updates its rows h
 | FireRed, randomized (UPR ZX 4.6.1) | USA/Europe rev 1 | ✅ ²³ | ✅ | ✅ ²³ | ✅ | ✅ ²³ | ✅ ²³ | ✅ | ✅ ²³ | ✅ | ✅ ²³ | ✅ ²³ | ✅ ¹⁵ | ✅ ¹⁸ | ✅ ¹⁹ | ✅ | ✅ |
 | FireRed, randomized (UPR ZX 4.6.1) | USA/Europe rev 0 | ✅ ²³ | ✅ | — | — | ✅ ²³ | ✅ ²³ | — | ✅ ²³ | ✅ | ✅ ²³ | ✅ ²³ | ✅ ¹⁵ | ✅ ¹⁸ | ✅ ¹⁹ | ✅ | ✅ |
 | Emerald, randomized (UPR ZX 4.6.1) | USA/Europe | ✅ ²³ | ✅ | ✅ ²³ | ✅ | ✅ ²³ | ✅ ²³ | ✅ | ✅ ²³ | ✅ | ✅ ²³ | ✅ ²³ | ✅ ¹⁵ | ✅ ¹⁸ | ✅ ¹⁹ | ✅ | ✅ |
-| Ruby / Sapphire | USA rev 1 and 2 | ✅ | ✅ | ✅ | — | ✅ | ✅ | — | ◐ ⁵ | ✅ | ✅ | ✅ | ✅ ¹⁵ | ✅ ¹⁸ | ✅ ¹⁹ | — | ✅ |
-| Ruby / Sapphire | USA rev 0, ES / DE / FR / IT | ✅ | ✅ | ✅ | — | ✅ | ✅ | — | ◐ ⁵ | ✅ | ✅ | ✅ | ✅ ¹⁵ | ✅ ¹⁸ | ✅ ¹⁹ | — | ✅ |
+| Ruby / Sapphire | USA rev 1 and 2 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | — | ◐ ⁵ | ✅ | ✅ | ✅ | ✅ ¹⁵ | ✅ ¹⁸ | ✅ ¹⁹ | — | ✅ |
+| Ruby / Sapphire | USA rev 0 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | — | ◐ ⁵ | ✅ | ✅ | ✅ | ✅ ¹⁵ | ✅ ¹⁸ | ✅ ¹⁹ | — | ✅ |
+| Ruby / Sapphire | ES / DE / FR / IT | ✅ | ✅ | ✅ | — | ✅ | ✅ | — | ◐ ⁵ | ✅ | ✅ | ✅ | ✅ ¹⁵ | ✅ ¹⁸ | ✅ ¹⁹ | — | ✅ |
 | Ruby / Sapphire | JP | ✅ | ✅ | ✅ | — | ✅ | ✅ | — | ◐ ⁵ | ✅ | ✅ | ✅ | ✅ ¹⁵ | ✅ ¹⁸ | ✅ ¹⁹ | — | ✅ |
 | Sacred Gold / Storm Silver (DS) ⁴¹ | 1.05, 1.05 Classic | — | — | — | — | — | — | — | — | — | — | — | — | n/a | — | — | — |
 | Blaze Black 2 / Volt White 2 Redux (DS) ⁴² | 1.4.1 (+ Classic, EVless) | — | — | — | — | — | — | — | — | — | — | — | — | n/a | — | — | — |
 | Moon Black 2 (DS) ⁴⁶ | the build in circulation | — | — | — | — | — | — | — | — | — | — | — | — | n/a | — | — | — |
 | Boundless Black 2 (DS) ⁴³ | 1.0, 1.0.8 | — | — | — | — | — | — | — | — | — | — | — | — | n/a | — | — | — |
-| Diamond / Pearl (DS) ⁴⁰ | USA rev 5 | — | — | — | — | — | — | — | — | — | — | — | — | n/a | — | — | — |
+| Diamond / Pearl (DS) ⁴⁰ | USA rev 5 | — | ✅ ⁴⁰ | — | — | — | — | — | — | — | — | — | — | n/a | — | — | — |
 | Mystery Dungeon: Red Rescue Team (both apps) | USA, Europe | — | n/a | n/a | n/a | n/a | n/a | — | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a |
 | Mystery Dungeon: Explorers of Sky / Time / Darkness (DS, both apps) ⁴⁴ | Sky USA; Time / Darkness USA, Europe | — | n/a | n/a | n/a | n/a | n/a | — | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a |
 | Platinum (DS) | USA rev 1 | ✅ ¹⁴ | ✅ ²⁶ | — | — | — | ✅ ¹⁴ | — | ✅ ¹⁴ | ✅ ¹⁴ | ✅ ¹⁴ | ✅ ¹⁴ | — | n/a | — | — | — |
@@ -580,8 +581,25 @@ change to any of the places listed under "Where it's decided" updates its rows h
     trainer's facts; none of the in-game features above. Android: `GEN4_DIAMOND_US` / `GEN4_PEARL_US` in
     `Gen4Reader.kt`, places from `Gen4TablesDiamond.kt` (both PokeDaisy 1.7.1's), icons from the cart (`NdsArt`).
     DEX on both: the save's Pokédex at 0x12DC (pokediamond's chunk 7), its pages from the cart's msg / personal /
-    pokezukan / pokegra archives (`map_art.cpp`'s ds_dex_art, `NdsArt`'s DEX_DIAMOND / DEX_PEARL). No battle reads:
-    their battle engine isn't in pret/pokediamond, so its addresses need a real battle to find.
+    pokezukan / pokegra archives (`map_art.cpp`'s ds_dex_art, `NdsArt`'s DEX_DIAMOND / DEX_PEARL).
+    Battles: found headless in Diamond's own wild battles on Route 201 (their battle engine isn't in pret/pokediamond),
+    Platinum's structs at Diamond's addresses: sFieldSystem 0x021C5A08, the battle's template 0x020F2D94, the
+    BattleSystem's panels at 0x19C with their first text object at 0x4CC (Platinum's 0x4D0). Android:
+    `GEN4_DIAMOND_US.battle`, so the BATTLE tab and note 26's BATTLE BUTTONS (`NdsBattleTaps`' Gen 4 taps land on their
+    buttons); `pk_nds.cpp`'s `battleField` gives the native side the same battle-only table, so a battle's bag and
+    party float in (outside a battle it reads nothing, as before). Desktop: `pk_nds_battle_game`'s battle-only table (`pk_nds_field.cpp`: no field rules, so no EXPAND or
+    WILD ENCOUNTERS), the BATTLE tab and the Full screen cards on it, and the strip from their own touch pieces
+    (`touch_pieces.h`'s `ds_pieces_diamond`: Platinum's bag and party, the commands and the moves a pixel lower at the
+    top). Pearl is Diamond's code at the same addresses; only Diamond's battles were checked. Fixture:
+    `diamond_battle`.
+    GUIDE on both: `scripts/gen_gen4_guide.py diamond` reads pret/pokediamond (each game's encounter files, the map
+    headers' ENCDATA pairs, trdata.json, the visible-item scripts and the zone events running them) into
+    `GuideGen4DiamondGen.kt`; `GuideDiamond.kt` has their gym order and their own WHERE IS / STUCK? pages, the League
+    done by each room's trainer flag (0x550 + id, as Platinum's) or the game cleared (TrainerInfo +0x1D bit 0,
+    `GEN4_GAME_CLEARED_FLAG`). The save's vars and flags at 0xD94 (288 vars, then the flags). The desktop gets the
+    same tables through `linux/dsperate/gen_guide.py` (`di` / `pe` / `dp`). Item balls only, no hidden items (not
+    read yet). Not done: the MAP and FLY (pokediamond hasn't decompiled their Town Map, so its fly blocks and
+    first-arrival flags aren't known) and WILD ENCOUNTERS (it needs the field rules above, which aren't mapped).
 41. Sacred Gold / Storm Silver 1.05: the desktop host tells them apart (`companion.cpp`'s ds_sacred_cart) and
     reads their names, types and moves from the cart (`map_art.cpp`'s ds_read_sacred); HeartGold's reader and RAM
     otherwise. The Android app tells them apart too (`SacredGold.kt`, the same layout check) and reads their types,
@@ -654,7 +672,7 @@ change to any of the places listed under "Where it's decided" updates its rows h
   its `HEADLESS` table) and checked by `verify_ports.py` (action, FIGHT, BAG and POKéMON handlers on every port). One-press
   picks walked and written headless on English Sapphire rev 1 (`sapphire_rev1_battle`), German Sapphire rev 1 and
   Japanese Sapphire rev 1; the other ports' cursors are mapped through the literal pools (English's RAM in the Western
-  ones). No POKéMON switch there: R / S's party menu keeps its cursor in a sprite's data, not in a gPartyMenu.
+  ones). R / S's party menu keeps its cursor in a sprite's data, not in a gPartyMenu: see the POKéMON switch below.
 - **One-press picks**: `NativeConfig.actionCursor` / `moveCursor`, handed out only for a hash-verified ROM
   (`TelemetrySampler.knownCursorAddrs`; a randomized retail ROM's masked hash counts, `RandomizedRetail`), or for a hack
   whose code proves retail's engine (`RetailEngine`, note 30). Configs made with `.copy()` inherit them: zero them where the RAM moved.
@@ -664,7 +682,13 @@ change to any of the places listed under "Where it's decided" updates its rows h
   language, the Crystal family), with their addresses on `Gen1Config` / `Gen2Config` (`partyMenuType` /
   `playerMonNumber`, `partyMenuAction` / `curBattleMon`). A menu whose shape is the player's option reads it at every step
   (`NativeConfig.partyMenuStyleOff` -> `SwitchAddrs.gridOption`): SoulGold's OPTIONS > PARTY MENU, CUSTOM a list, HGSS / BW a
-  two-column grid (GitHub #316: steered as a list on HGSS, the cursor bounced between two slots).
+  two-column grid (GitHub #316: steered as a list on HGSS, the cursor bounced between two slots). English Ruby /
+  Sapphire (revs 0, 1 and 2) have no gPartyMenu: `SwitchAddrs.spriteCursor` (`SpriteCursor.rubySapphire`; the desktop's
+  `partyMenuTaskId` / `tasks` / `sprites` / `partyMenuFunc` in `gamedata/targets/3ds.toml`) reads the cursor from
+  `data[0]` of the sprite the menu task's `data[3]` names, the task found through ePartyMenu2.menuHandlerTaskId and
+  trusted only while its function is HandleBattlePartyMenu (pokeruby's .sym files: the RAM is the same in every
+  revision, that function 0x08095138 in revs 1 and 2, 0x08095118 in rev 0). Tested on simulated memory, not played
+  headless (no Ruby / Sapphire ROM on the machine it was written on).
 - **Field items**: `fieldItemsForGame` in `FieldItems.kt` (retail tables + `FieldItemsPortsGen.kt`), or the config's
   own `NativeConfig.fieldItems` for a rebuild that shares retail's game code (Recharged Emerald:
   `FieldItemsRechargedEmeraldGen.kt` from `scripts/find_field_items_recharged_emerald.py`), each gated on its
@@ -746,7 +770,8 @@ change to any of the places listed under "Where it's decided" updates its rows h
   and the other-language FireRed / LeafGreen (each needs its gActionSelectionCursor / gMoveSelectionCursor checked
   headless, as `unbound_battle`'s README describes).
 - The POKéMON switch for English LeafGreen and FireRed rev 0.
-- Battle buttons for Emerald Rogue; the POKéMON switch for Ruby / Sapphire (their party cursor lives in a sprite).
+- Battle buttons for Emerald Rogue; the POKéMON switch for the other-language Ruby / Sapphire (their RAM and
+  HandleBattlePartyMenu mapped and checked like English's).
 
 ## Linux / 3DS companion: tabs read per hack
 

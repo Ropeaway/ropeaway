@@ -426,15 +426,20 @@ DsCompanion read_diamond(const Ram& ram){
   // The Pokédex: pokediamond's save chunk 7 (save_arrays.c; each chunk's size rounded up as SaveArray_sizeof does: the
   // field state at 0x1238 is 0xA0 bytes, so 0x12DC), its national flag Pokedex.unlockedNationalDex at 0x139.
   constexpr uint32_t pokedexOff=0x12DC,nationalDexOff=0x139;
+  // SaveVarsFlags (pokediamond's save chunk 4, after the bag): 288 vars, then Platinum's 2912 flag bits.
+  constexpr uint32_t varsFlagsOff=0xD94,numVars=288;
   DsCompanion out;
   const uint32_t save=ram.word(saveDataPtr);
   if(save<0x02000000 || save>=0x023e0000)return out;
   const uint32_t base=save+bodyOff;
   if(!read_party(ram,base+partyOff,out))return {};
-  const auto* trainer=ram.at(base+trainerOff,28);if(!trainer)return {};
+  const auto* trainer=ram.at(base+trainerOff,32);if(!trainer)return {};
   out.trainer=text(trainer,8);out.money=u32(trainer+20);out.badges=trainer[26];out.playerGender=trainer[24];
+  out.gameCleared=trainer[29]&1;
   if(!read_bag(ram,base+bagOff,pd_ds_data::pockets,out))return {};
   read_dex(ram,base+pokedexOff,out,nationalDexOff);
+  if(const auto* bits=ram.at(base+varsFlagsOff+numVars*2,pd_ds_data::gen4FlagBytes))
+    out.eventFlags.assign(bits,bits+pd_ds_data::gen4FlagBytes);
   if(ram.at(base+locationOff,16)){
     out.map=ram.word(base+locationOff);
     const unsigned section=size_t(out.map)<std::size(dsDiamondHeaderPlaces)?dsDiamondHeaderPlaces[out.map]:0;

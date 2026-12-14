@@ -10,8 +10,10 @@
 # inBattle bit sits at +0x43D. Same party-mon encryption, same pocket order
 # as Emerald. No item icons (the R/S bag never draws one). The battle
 # controls' handlers and cursors are the ELFs' (pokeruby's static functions,
-# the same in both games and in rev 2's ROMs, byte for byte); the POKéMON
-# switch isn't: R/S's party menu keeps its cursor in a sprite, not gPartyMenu.
+# the same in both games and in rev 2's ROMs, byte for byte). The POKéMON
+# switch has no gPartyMenu to read: R/S's party menu keeps its cursor in a
+# sprite, read through the menu's task (the app's
+# BattleInputController.SpriteCursor, the desktop's values in targets/3ds.toml).
 [config.ruby]
 itemDescs = { preset = 'vanilla', base = 0x083C5580, count = { ref = 'RUBY_SAPPHIRE_ITEMS' } }
 playerParty = 0x03004360

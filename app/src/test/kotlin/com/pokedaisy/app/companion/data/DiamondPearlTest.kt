@@ -2,6 +2,7 @@ package com.pokedaisy.app.companion.data
 
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
@@ -60,9 +61,77 @@ class DiamondPearlTest {
         assertSame(POKEDEX_DIAMOND, GEN4_DIAMOND_US.pokedexTables)
         assertEquals(151, POKEDEX_DIAMOND.regionalCount)
         assertEquals(NdsArt.DIAMOND_DEX, POKEDEX_DIAMOND.gen4!!.pages)
-        assertNull(GEN4_DIAMOND_US.battle)
+        assertEquals(0x021C5A08L, GEN4_DIAMOND_US.battle!!.fieldSystemPtr)
+        assertEquals(0x020F2D94L, GEN4_DIAMOND_US.battle!!.battleTemplate)
+        assertEquals(0x4CC, GEN4_DIAMOND_US.battle!!.offPanelShown)
+        assertEquals(0x4D0, GEN4_PLATINUM_US.battle!!.offPanelShown)
         assertNull(GEN4_DIAMOND_US.townMap)
         assertTrue(GEN4_DIAMOND_US.flySpots.isEmpty())
+    }
+
+    /** The diamond_battle fixture (a wild battle at the command panel) with battler 0's selection step set to [step]. */
+    private fun battleRam(step: Int? = null): MemoryReader {
+        val r = FixtureMemoryReader.load("diamond_battle")
+        if (step == null) return r
+        val b = GEN4_DIAMOND_US.battle!!
+        val fs = u32le(r.readCoreMemory(b.fieldSystemPtr, 4), 0)
+        val child = u32le(r.readCoreMemory(u32le(r.readCoreMemory(fs, 4), 0) + b.offChild, 4), 0)
+        val bs = u32le(r.readCoreMemory(child + b.offAppData, 4), 0)
+        val ctx = u32le(r.readCoreMemory(bs + b.offBattleCtx, 4), 0)
+        return object : MemoryReader {
+            override fun readCoreMemory(addr: Long, size: Int): ByteArray {
+                val out = r.readCoreMemory(addr, size)
+                if (ctx in addr until addr + size) out[(ctx - addr).toInt()] = step.toByte()
+                return out
+            }
+        }
+    }
+
+    private fun readBattle(code: String, step: Int? = null): Telemetry {
+        activeGame = GameKind.PLATINUM
+        diamondPearl = true
+        romLanguage = 'E'
+        romGameCode = code
+        return readGen4Telemetry(battleRam(step), gen4ConfigFor(GameKind.PLATINUM, code)!!)
+    }
+
+    @Test
+    fun `a wild battle - both battlers, the foe's side and the panel the battle buttons press`() {
+        for (code in listOf("ADAE", "APAE")) {
+            val t = readBattle(code)
+            assertTrue(code, t.inBattle)
+            assertFalse(code, t.isDoubleBattle)
+            assertEquals(code, listOf(387 to 5), t.party.map { it.species to it.level })
+            val me = t.battleMons[BATTLE_POS_PLAYER_LEFT]
+            val foe = t.battleMons[BATTLE_POS_OPPONENT_LEFT]
+            assertEquals(code, 387 to 5, me.species to me.level)
+            assertEquals(code, 21 to 21, me.hp to me.maxHp)
+            assertEquals(code, 12 to 12, me.type1 to me.type2)                         // Grass
+            assertEquals(code, listOf(33, 110, 0, 0), me.moves.toList())
+            assertEquals(code, listOf(35, 40, 0, 0), me.pp.toList())
+            assertEquals(code, listOf(12, 12, 8, 9, 11), me.stats!!.toList())
+            assertEquals(code, List(7) { 6 }, me.statStages!!.toList())
+            assertEquals(code, 396 to 2, foe.species to foe.level)
+            assertEquals(code, 14 to 14, foe.hp to foe.maxHp)
+            assertEquals(code, 0 to 2, foe.type1 to foe.type2)                         // Normal / Flying
+            assertEquals(code, listOf(33, 45, 0, 0), foe.moves.toList())
+            // The foe's side (BattleSystem.parties[1]): the wild one alone, decoded as a party record.
+            assertEquals(code, listOf(396 to 2), t.battleFoes.map { it.species to it.level })
+            assertEquals(code, emptyList<Mon>(), t.enemyParty)                         // a wild one: no FOE TEAM
+            assertEquals(code, BATTLE_INPUT_ACTION_SELECT, t.battleInputState)
+        }
+    }
+
+    @Test
+    fun `the battle's panels by battler 0's step, as Platinum's`() {
+        val b = GEN4_DIAMOND_US.battle!!
+        assertEquals(BATTLE_INPUT_ACTION_SELECT, readGen4BattleInput(battleRam(), b))
+        assertEquals(BATTLE_INPUT_MOVE_SELECT, readGen4BattleInput(battleRam(3), b))
+        assertEquals(BATTLE_INPUT_BAG_OPEN, readGen4BattleInput(battleRam(7), b))
+        assertEquals(BATTLE_INPUT_PARTY_OPEN, readGen4BattleInput(battleRam(9), b))
+        assertEquals(BATTLE_INPUT_BUSY, readGen4BattleInput(battleRam(13), b))
+        // Platinum's panel word (4 bytes on) isn't Diamond's: read there, the commands never count as drawn.
+        assertEquals(BATTLE_INPUT_BUSY, readGen4BattleInput(battleRam(), b.copy(offPanelShown = 0x4D0)))
     }
 
     @Test
@@ -124,11 +193,105 @@ class DiamondPearlTest {
     }
 
     @Test
-    fun `no retail guide for them`() {
+    fun `their own guide - Diamond's or Pearl's by the cart, Platinum's unchanged`() {
         activeGame = GameKind.PLATINUM
         diamondPearl = true
-        assertNull(guideId(GameKind.PLATINUM, null))
+        romGameCode = "ADAE"
+        assertEquals(GuideId.DIAMOND, guideId(GameKind.PLATINUM, null))
+        assertTrue(gameGuide(GuideId.DIAMOND)!!.world === DIAMOND_WORLD)
+        romGameCode = "APAE"
+        assertEquals(GuideId.PEARL, guideId(GameKind.PLATINUM, null))
+        assertTrue(gameGuide(GuideId.PEARL)!!.world === PEARL_WORLD)
+        assertFalse(gameGuide(GuideId.PEARL)!!.verified)
         diamondPearl = false
+        romGameCode = "CPUE"
         assertEquals(GuideId.PLATINUM, guideId(GameKind.PLATINUM, null))
+        assertTrue(gameGuide(GuideId.PLATINUM)!!.world === PLATINUM_WORLD)
+    }
+
+    /** The diamond_battle fixture's save (a new game: TURTWIG, no badges), as the GUIDE reads it; [badges] and
+     * [cleared] written over its TrainerInfo (+0x1A, bit 0 of +0x1D) when given. */
+    private fun progress(hour: Int = 12, badges: Int? = null, cleared: Boolean = false): SaveProgress {
+        activeGame = GameKind.PLATINUM
+        diamondPearl = true
+        val fixture = FixtureMemoryReader.load("diamond_battle")
+        val body = u32le(fixture.readCoreMemory(GEN4_DIAMOND_US.saveDataPtr, 4), 0) + GEN4_DIAMOND_US.bodyOff
+        val trainer = body + GEN4_DIAMOND_US.trainerOff
+        val r = object : MemoryReader {
+            override fun readCoreMemory(addr: Long, size: Int): ByteArray {
+                val b = fixture.readCoreMemory(addr, size)
+                fun put(at: Long, v: Int) { if (at in addr until addr + b.size) b[(at - addr).toInt()] = v.toByte() }
+                badges?.let { put(trainer + 0x1A, it) }
+                if (cleared) put(trainer + 0x1D, 1)
+                return b
+            }
+        }
+        return readGen4Progress(r, GEN4_DIAMOND_US, body, hour)!!
+    }
+
+    private fun MapEncounters.grassNames() = grass.map { speciesName(it.species) to it.percent }
+
+    @Test
+    fun `GUIDE - the save's vars, flags and badges at Diamond's offset`() {
+        val p = progress()
+        assertEquals(387, p.variable(0x4034))         // the starter: TURTWIG
+        assertFalse((0 until 8).any { p.flag(GEN4_BADGE_FLAG + it) })
+        assertFalse(p.flag(GEN4_GAME_CLEARED_FLAG))
+        assertEquals(12, p.variable(GEN4_VAR_HOUR))
+    }
+
+    @Test
+    fun `GUIDE - NEXT BOSS walks their gyms in their order, ROARK first`() {
+        val p = progress()
+        val bosses = gameGuide(GuideId.DIAMOND)!!.bosses
+        assertEquals(13, bosses.size)
+        assertEquals(listOf("LEADER ROARK", "LEADER GARDENIA", "LEADER MAYLENE", "LEADER CRASHER WAKE", "LEADER FANTINA"),
+            bosses.take(5).map { it.title })
+        val next = bosses.first { !it.isDone(p) }
+        assertEquals("LEADER ROARK", next.title)
+        val team = DIAMOND_WORLD.party(next.trainer(p), p)
+        assertEquals(listOf("GEODUDE" to 12, "ONIX" to 12, "CRANIDOS" to 14), team.map { speciesName(it.species) to it.level })
+        assertEquals(listOf("Stealth Rock", "Rock Throw"), team[0].moves.map { lookupMove(it).name })
+        for (b in bosses) {
+            val t = DIAMOND_WORLD.party(b.trainer(p), p)
+            assertTrue(b.title, t.size in 2..6 && t.all { it.moves.isNotEmpty() && it.level in 2..100 })
+        }
+        assertEquals(66, DIAMOND_WORLD.party(bosses.last().trainer(p), p).maxOf { it.level })   // GARCHOMP
+        // Every badge: the League. The game cleared: all of it, the champion by TrainerInfo's gameCleared.
+        assertEquals("LEADER GARDENIA", bosses.first { !it.isDone(progress(badges = 1)) }.title)
+        assertEquals("ELITE FOUR AARON", bosses.first { !it.isDone(progress(badges = 0xFF)) }.title)
+        assertTrue(bosses.all { it.isDone(progress(badges = 0xFF, cleared = true)) })
+    }
+
+    @Test
+    fun `GUIDE - ROUTE 201's grass by the clock, and each game's own forest`() {
+        val day = DIAMOND_WORLD.encounters(0, 342, progress(hour = 12))
+        assertEquals(setOf("STARLY" to 50, "BIDOOF" to 50), day.grassNames().toSet())
+        assertEquals(2 to 3, day.grass.first().minLevel to day.grass.first().maxLevel)
+        val night = DIAMOND_WORLD.encounters(0, 342, progress(hour = 22))
+        assertEquals(setOf("BIDOOF" to 60, "STARLY" to 40), night.grassNames().toSet())
+        // ETERNA FOREST: SILCOON in Diamond's grass, CASCOON in Pearl's.
+        val forest = 203   // MAP_ETERNA_FOREST
+        val di = DIAMOND_WORLD.encounters(0, forest, progress()).grassNames().toMap()
+        val pe = PEARL_WORLD.encounters(0, forest, progress()).grassNames().toMap()
+        assertTrue("SILCOON" in di && "CASCOON" !in di)
+        assertTrue("CASCOON" in pe && "SILCOON" !in pe)
+        // A house in Twinleaf Town: none.
+        assertTrue(DIAMOND_WORLD.encounters(0, 414, progress()).isEmpty)
+    }
+
+    @Test
+    fun `GUIDE - HERE's item balls by Diamond's places, with the save's flags`() {
+        activeGame = GameKind.PLATINUM
+        diamondPearl = true
+        // ROUTE 217's HM08 ball, outdoors; ROUTE 202's POTION, not picked up yet.
+        val route217 = areaThings(GuideId.DIAMOND, areaSection(GameKind.PLATINUM, 385, -1))
+        val hm08 = route217.single { it.kind == AreaKind.ITEM && it.id == 427 }
+        assertEquals("", hm08.where)
+        val route202 = areaThings(GuideId.DIAMOND, areaSection(GameKind.PLATINUM, 343, -1))
+        val potion = route202.first { it.kind == AreaKind.ITEM && it.id == 17 }
+        assertFalse(progress().flag(potion.flag))
+        assertTrue(allAreaThings(GuideId.PEARL).values.flatten().any { it.where.isNotEmpty() })
+        assertTrue(allAreaThings(GuideId.DIAMOND).values.flatten().none { it.kind == AreaKind.HIDDEN })
     }
 }
