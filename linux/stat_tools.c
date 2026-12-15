@@ -189,3 +189,24 @@ int st_recommend(const int base[6], const int *sets, int out[3], bool fromSets[3
   n = push(out, fromSets, n, physical ? ADAMANT : MODEST, false);
   return n;
 }
+
+int st_ingame_natures(const int base[6], bool mixed, int out[4]) {
+  int hi = base[ATK] > base[SPA] ? base[ATK] : base[SPA], gap = base[ATK] - base[SPA], n = 0;
+  if (gap < 0)
+    gap = -gap;
+  bool physical = base[ATK] >= base[SPA];
+  if (mixed && gap * 100 <= hi * 15) {
+    if (base[SPE] >= 80)
+      out[n++] = HASTY, out[n++] = NAIVE;
+    out[n++] = physical ? LONELY : MILD;
+    out[n++] = physical ? MILD : LONELY;
+    return n;
+  }
+  bool fastest = true; // Speed at least as high as each other stat a nature can change
+  for (int i = ATK; i <= SPD; i++)
+    fastest &= i == SPE || base[SPE] >= base[i];
+  int fast = physical ? JOLLY : TIMID, strong = physical ? ADAMANT : MODEST;
+  out[n++] = fastest ? fast : strong;
+  out[n++] = fastest ? strong : fast;
+  return n;
+}

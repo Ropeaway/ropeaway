@@ -273,6 +273,21 @@ int main(void) {
     counts[MODEST] = 1, counts[ADAMANT] = 5;
     int n = st_recommend(base, counts, rec, fromSets);
     CHECK(n == 3 && rec[0] == ADAMANT && fromSets[0] && rec[1] == MODEST && rec[2] == JOLLY && !fromSets[2]);
+    {
+      /* IN-GAME natures go by the stats: a mixed attacker only with moves for both sides. */
+      enum { LONELY = 1, HASTY = 11, NAIVE = 14, MILD = 16 };
+      int blaziken[6] = {80, 120, 70, 80, 110, 70}, charizard[6] = {78, 84, 78, 100, 109, 85},
+          sceptile[6] = {70, 85, 65, 120, 105, 85}, swampert[6] = {100, 110, 90, 60, 85, 90},
+          slowMixed[6] = {90, 100, 80, 60, 95, 80}, specMixed[6] = {75, 90, 70, 60, 100, 70}, out[4];
+      CHECK(st_ingame_natures(blaziken, true, out) == 4 && out[0] == HASTY && out[1] == NAIVE && out[2] == LONELY &&
+            out[3] == MILD);
+      CHECK(st_ingame_natures(blaziken, false, out) == 2 && out[0] == ADAMANT && out[1] == JOLLY);
+      CHECK(st_ingame_natures(charizard, true, out) == 2 && out[0] == MODEST && out[1] == TIMID);
+      CHECK(st_ingame_natures(sceptile, true, out) == 2 && out[0] == TIMID && out[1] == MODEST);
+      CHECK(st_ingame_natures(swampert, true, out) == 2 && out[0] == ADAMANT && out[1] == JOLLY);
+      CHECK(st_ingame_natures(slowMixed, true, out) == 2 && out[0] == LONELY && out[1] == MILD);
+      CHECK(st_ingame_natures(specMixed, true, out) == 2 && out[0] == MILD && out[1] == LONELY);
+    }
     puts("PASS STATS: the formula, natures, roles and suggested natures");
   }
   {

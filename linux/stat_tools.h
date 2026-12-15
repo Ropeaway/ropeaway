@@ -48,6 +48,12 @@ int st_best_role(const int base[6]);
 /* Up to 3 natures to suggest into OUT, the most used first: SETS (25 counts, a nature's uses in this Pokemon's sets;
  * NULL or all 0 = none) then BASE's best roles. FROM_SETS[i] says which came from the sets. How many. */
 int st_recommend(const int base[6], const int *sets, int out[3], bool fromSets[3]);
+/* IN-GAME natures from BASE alone, the best first, into OUT; how many (2 to 4). A mixed attacker (Attack and Sp. Atk
+ * within 15% of the higher, and MIXED: it learns two physical and two special damaging moves of 60+ power) gets a
+ * nature that raises an attack and lowers a defense: HASTY and NAIVE first at base Speed 80+, then LONELY and MILD
+ * (the higher attack's first). Otherwise the stronger attack is raised and the other lowered: ADAMANT or MODEST, with
+ * JOLLY or TIMID first when Speed is its highest stat. */
+int st_ingame_natures(const int base[6], bool mixed, int out[4]);
 
 #ifdef __cplusplus
 }

@@ -994,7 +994,8 @@ and `LB` to the previous letter, so you don't have to scroll through it.
   - `MOVES` (its four moves): each move, and `PP BOOSTS` in a GBA game.
   - `ORIGIN AND LEGALITY` (its `LEGAL`, `CHECK` or `NOT LEGAL` on the row):
     its trainer, where it came from, and `LEGALITY`.
-  - Then `KEEP THESE CHANGES` and `MOVE IT`. B on the sections leaves the
+  - Then `KEEP THESE CHANGES`, `MOVE IT`, `COPY IT` and, on a starter,
+    `MAKE THE OTHER STARTERS` (all below). B on the sections leaves the
     Pokemon as it was; it opens on the section and row you used last.
 
   `ALL IVS TO 31` fills them in one go. `IVs` and `EVs` open a slider for each
@@ -1070,6 +1071,31 @@ and `LB` to the previous letter, so you don't have to scroll through it.
   one leaving it closes the gap, the party always keeps one that can battle, and
   a Pokemon holding mail stays in the party. Eggs move the same way, from the
   `EGG` row. Finish or drop a Pokemon's other changes before you move it.
+- `COPY IT` on a Pokemon (GBA games) puts a copy of it in an empty slot: last in
+  the party, or a box slot you pick. The copy keeps its nature, shininess, gender
+  and everything else but gets a personality of its own, and opens straight away
+  so you can change it. Eggs, Bad Eggs and a Pokemon holding mail aren't copied.
+- An empty slot in `PARTY` or a box (GBA games) offers `MAKE AN EGG` and `COPY A
+  POKEMON HERE`. `MAKE AN EGG` (the official games) picks a Pokemon that hatches
+  from an egg in the game's Pokedex (the regional one until the national one is
+  on), its nature (the ones the stats of what it grows into suit come first, as
+  `IN-GAME` picks them below), IVs (`PERFECT`,
+  `NEAR PERFECT` or each one), shiny or not, and up to four moves: its egg moves
+  first, then the moves it learns by level. It's made the way the day care makes
+  one (level 5, your Pokemon, in the plain ball) and hatches within 256 steps in
+  the party. Eggs can wait in a box; they hatch only in the party.
+- `MAKE THE OTHER STARTERS` on a starter (the official games: any of the first
+  three generations' nine starter lines, at any stage) makes the other two of its
+  generation at the same stage: the same EXP and IVs, their own names and the
+  last four moves they learn by that level. Pick `IN-GAME` or `COMPETITIVE` (the
+  nature their sets use most). `IN-GAME` goes by the stats of each one's last
+  form: one whose Attack and Sp. Atk are close and that learns strong moves of
+  both kinds gets a nature that raises an attack and lowers a defense (`HASTY`
+  when it's fast, else `LONELY` or `MILD`); any other has its stronger attack
+  raised and the other lowered (`ADAMANT` or `MODEST`, or `JOLLY` or `TIMID` when
+  Speed is its best stat). They go
+  in the party's empty slots, then the first box with room, and you're told where;
+  without two empty slots nothing is made.
 - A Pokemon's `OT` row shows its original trainer's name and ID, and `FROM`
   shows the game it came from and the level it was met at (or that it hatched).
 - `HEAL THE PARTY` puts every party Pokemon back to full HP and PP with no

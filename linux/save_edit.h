@@ -162,6 +162,40 @@ int se_party_count(struct save_edit *e);
  * stats worked out and full HP; one out of the party closes the gap. Refused, with nothing changed, when the party
  * would have no Pokemon left that can battle, the party is full, it holds mail or a slot holds a Bad Egg. */
 bool se_move(struct save_edit *e, int fromBox, int fromSlot, int toBox, int toSlot, char *err, size_t n);
+/* NEW POKEMON (Gen 3 saves). COPY IT (se_move_ready): the Pokemon at FROM into an empty slot TO (the party's goes
+ * last; refused when the party is full), with a new personality that keeps its nature, shininess, gender and Unown
+ * letter. Not an egg, a Bad Egg or one holding mail. */
+bool se_copy(struct save_edit *e, int fromBox, int fromSlot, int toBox, int toSlot, char *err, size_t n);
+/* MAKE AN EGG and MAKE THE OTHER STARTERS need the retail game's own tables (learnsets, egg moves, base stats). */
+bool se_tables_ready(struct save_edit *e);
+/* The species an egg can be: a line's first form that one of the line lays eggs for, in the game's Pokedex now (the
+ * regional one until the national one is on), by National Dex number. */
+int se_egg_species(struct save_edit *e, int *out, int cap);
+/* SPECIES' line's last form (the first branch), SPECIES when it doesn't evolve. */
+int se_final_evolution(struct save_edit *e, int species);
+/* Whether SPECIES (its line's level-up moves to 100, TMs, HMs and tutors) learns two physical and two special damaging
+ * moves of 60+ power (Gen 3: by type). False when the game's moves aren't known (a hack). */
+bool se_mixed_moves(struct save_edit *e, int species);
+/* The moves offered for SPECIES' egg: its egg moves first (EGGCOUNT of them), then its level-up moves. */
+int se_egg_moves(struct save_edit *e, int species, uint16_t *out, int cap, int *eggCount);
+/* What it hatches knowing without a parent's: its level-up moves to level 5, as the game gives them. */
+int se_egg_default_moves(struct save_edit *e, int species, int out[4]);
+struct se_egg {
+  int species, nature, ivs[6], moves[4];
+  bool shiny;
+};
+/* The egg the game's day care would make (level 5, the player's, a Poke Ball, met at level 0), into an empty slot
+ * (the party's goes last), its egg cycles at 0 so it hatches within 256 steps. Its moves are its egg moves, level-up
+ * moves and TM / HM moves only. */
+bool se_make_egg(struct save_edit *e, int toBox, int toSlot, const struct se_egg *egg, char *err, size_t n);
+/* MAKE THE OTHER STARTERS: when SPECIES is in a starter line (Bulbasaur's, Chikorita's, Treecko's generations), the
+ * other two of its generation at its stage in OUT, returning 2; else 0. */
+int se_starter_others(struct save_edit *e, int species, int out[2]);
+/* Those two made from the Pokemon at BOX / SLOT (its EXP, IVs, EVs and OT; their own name, their last four level-up
+ * moves at its level and NATURES[i] for se_starter_others' OUT[i]) into the party's empty slots, then the first box
+ * slots with room: where each went in TOBOX / TOSLOT. Refused, with nothing changed, without two empty slots. */
+bool se_make_starters(struct save_edit *e, int box, int slot, const int natures[2], int toBox[2], int toSlot[2],
+                      char *err, size_t n);
 /* TRAINER (Gen 3 saves). Play time (hours up to 999); the eight badges as bits, -1 when not known (a hack); the
  * Pokedex's caught or seen count (-1 not known), whether the national one is on, and FILL: every regional species (or
  * all 386 when NATIONAL) seen and caught, returning how many are newly caught. */

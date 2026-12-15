@@ -1896,6 +1896,15 @@ static bool menu_new(int feature) {
     tags = pd_new_tags(newIni, (long long)time(NULL));
     read = true;
   }
+  if (feature >= PD_NEW_FIRST_WIDE && feature < PD_NEW_COUNT) { // past pd_new_tags' 64 bits: asked once each
+    static signed char wide[PD_NEW_COUNT]; // 0 not asked yet, 1 new, -1 not
+    if (!wide[feature]) {
+      char newIni[1100];
+      snprintf(newIni, sizeof newIni, "%s/new.ini", root);
+      wide[feature] = pd_new_on(newIni, feature, (long long)time(NULL)) ? 1 : -1;
+    }
+    return wide[feature] > 0;
+  }
   return (tags >> feature) & 1;
 }
 static bool docked_new(void) { return menu_new(PD_NEW_DOCKED); }
@@ -16387,6 +16396,360 @@ static void editor_legality(struct save_edit *e, struct se_mon *m) {
       lg_fix(e, m, &v[at]);
   }
 }
+/* ---- NEW POKEMON: COPY IT, MAKE AN EGG, MAKE THE OTHER STARTERS (save_edit.h) ---- */
+static void editor_mon(struct save_edit *e, int box, int slot);
+static bool editor_slot_label(struct save_edit *e, int box, int s, char *out, size_t n);
+/* IN-GAME natures for SPECIES from its base stats and moves (st_ingame_natures), the best first; 0 when its base
+ * stats aren't known. */
+static int editor_stat_natures(struct save_edit *e, int species, int out[4]) {
+  int base[6];
+  if (!e->ops->base_stats || !e->ops->base_stats(e, species, base))
+    return 0;
+  return st_ingame_natures(base, se_mixed_moves(e, species), out);
+}
+/* SPECIES' best nature: COMPETITIVE the one its sets (or its last form's) use most, else (and IN-GAME) the first its
+ * last form's stats suit (editor_stat_natures). */
+static int editor_best_nature(struct save_edit *e, int species, bool competitive) {
+  if (competitive) {
+    int kinds[2] = {species, se_final_evolution(e, species)};
+    for (int k = 0; k < 2; k++) {
+      int counts[25], best = -1;
+      editor_set_natures(e, kinds[k], counts);
+      for (int i = 0; i < 25; i++)
+        if (counts[i] && (best < 0 || counts[i] > counts[best]))
+          best = i;
+      if (best >= 0)
+        return best;
+    }
+  }
+  int natures[4];
+  return editor_stat_natures(e, se_final_evolution(e, species), natures) ? natures[0] : 3; // ADAMANT when the base stats aren't known
+}
+/* An egg's NATURE: the ones what it grows into suits first (editor_stat_natures), then all 25. */
+static void editor_egg_nature(struct save_edit *e, int species, int *nature) {
+  int rec[4], recN = editor_stat_natures(e, se_final_evolution(e, species), rec);
+  static char text[4 + 25][96];
+  const char *rows[4 + 25];
+  int ids[4 + 25], n = 0;
+  char fx[32];
+  for (int i = 0; i < recN; i++) {
+    snprintf(text[n], sizeof text[n], "%s  %s\tSUITS ITS STATS", se_nature_name(rec[i]),
+             st_nature_effect(rec[i], fx, sizeof fx));
+    rows[n] = text[n], ids[n] = rec[i], n++;
+  }
+  for (int k = 0; k < 25; k++) {
+    snprintf(text[n], sizeof text[n], "%s%s\t%s", se_nature_name(k), k == *nature ? " (NOW)" : "",
+             st_nature_effect(k, fx, sizeof fx));
+    rows[n] = text[n], ids[n] = k, n++;
+  }
+  int k = menu_pick_hint("NATURE", recN ? "The first ones suit what it grows into; all 25 follow." : NULL, rows, n,
+                         recN ? 0 : *nature);
+  if (k >= 0)
+    *nature = ids[k];
+}
+/* "PARTY 3" or "BOX 2 SLOT 14". */
+static void editor_place(int box, int slot, char *out, size_t n) {
+  if (box == SE_PARTY)
+    snprintf(out, n, "PARTY %d", slot + 1);
+  else
+    snprintf(out, n, "BOX %d SLOT %d", box + 1, slot + 1);
+}
+/* Where something new goes: the party (it goes last) or a box's empty slot. False for B. */
+static bool editor_pick_empty(struct save_edit *e, const char *title, int *box, int *slot) {
+  int boxes = e->ops->boxes(e), slots = e->ops->box_slots(e), where = 0;
+  if (boxes > 32)
+    boxes = 32;
+  if (slots > 32)
+    slots = 32;
+  while (running) {
+    static char names[33][32];
+    const char *rows[33];
+    int count = se_party_count(e);
+    snprintf(names[0], sizeof names[0], "PARTY\t%d/6", count);
+    rows[0] = names[0];
+    for (int b = 0; b < boxes; b++) {
+      int used = 0;
+      for (int s = 0; s < slots; s++)
+        used += se_slot(e, b, s) != 0;
+      snprintf(names[b + 1], sizeof names[b + 1], "BOX %d\t%d/%d", b + 1, used, slots);
+      rows[b + 1] = names[b + 1];
+    }
+    where = menu_pick_hint(title, "It goes in an empty slot: last in the party, or one you pick in a box.", rows,
+                           boxes + 1, where);
+    if (where < 0)
+      return false;
+    if (!where) {
+      if (count >= 6) {
+        editor_say(title, "The party is full.");
+        continue;
+      }
+      *box = SE_PARTY, *slot = count;
+      return true;
+    }
+    static char text[32][80];
+    const char *srows[32];
+    int ids[32], n = 0;
+    for (int s = 0; s < slots; s++)
+      if (se_slot(e, where - 1, s) == 0) {
+        snprintf(text[n], sizeof text[n], "%d  (EMPTY)", s + 1);
+        srows[n] = text[n], ids[n++] = s;
+      }
+    if (!n) {
+      editor_say(title, "This box is full.");
+      continue;
+    }
+    char head[24];
+    snprintf(head, sizeof head, "BOX %d", where);
+    int k = menu_pick(head, srows, n, 0);
+    if (k < 0)
+      continue;
+    *box = where - 1, *slot = ids[k];
+    return true;
+  }
+  return false;
+}
+/* A Pokemon (not an egg) to copy: where it is, then which. False for B. */
+static bool editor_pick_source(struct save_edit *e, int *box, int *slot) {
+  int boxes = e->ops->boxes(e), slots = e->ops->box_slots(e), where = 0;
+  if (boxes > 32)
+    boxes = 32;
+  if (slots > 32)
+    slots = 32;
+  while (running) {
+    static char names[33][32];
+    const char *rows[33];
+    snprintf(names[0], sizeof names[0], "PARTY\t%d/6", se_party_count(e));
+    rows[0] = names[0];
+    for (int b = 0; b < boxes; b++) {
+      int used = 0;
+      for (int s = 0; s < slots; s++)
+        used += se_slot(e, b, s) > 0;
+      snprintf(names[b + 1], sizeof names[b + 1], "BOX %d\t%d/%d", b + 1, used, slots);
+      rows[b + 1] = names[b + 1];
+    }
+    where = menu_pick_hint("COPY WHICH POKEMON?", "Pick where it is, then the Pokemon.", rows, boxes + 1, where);
+    if (where < 0)
+      return false;
+    int from = where ? where - 1 : SE_PARTY, n = from == SE_PARTY ? 6 : slots, count = 0;
+    static char text[32][80];
+    const char *srows[32];
+    int ids[32];
+    for (int s = 0; s < n; s++) {
+      struct se_mon m;
+      if (!e->ops->mon(e, from, s, &m) || m.egg)
+        continue;
+      editor_slot_label(e, from, s, text[count], sizeof text[count]);
+      srows[count] = text[count], ids[count++] = s;
+    }
+    if (!count) {
+      editor_say("COPY WHICH POKEMON?", "No Pokemon here to copy.");
+      continue;
+    }
+    int k = menu_pick(from == SE_PARTY ? "PARTY" : names[where], srows, count, 0);
+    if (k < 0)
+      continue;
+    *box = from, *slot = ids[k];
+    return true;
+  }
+  return false;
+}
+/* COPY IT: FROM's Pokemon into TO, then the copy open to change. */
+static void editor_copy_to(struct save_edit *e, int fromBox, int fromSlot, int toBox, int toSlot) {
+  char err[160] = "";
+  if (!se_copy(e, fromBox, fromSlot, toBox, toSlot, err, sizeof err)) {
+    editor_say("CAN'T COPY IT", err);
+    return;
+  }
+  if (toBox == SE_PARTY)
+    toSlot = se_party_count(e) - 1;
+  notice("Copied: change the copy here, SAVE CHANGES writes it");
+  editor_mon(e, toBox, toSlot);
+}
+/* One of the egg's moves: none, its egg moves, then its level-up moves. */
+static void editor_egg_move(struct save_edit *e, struct se_egg *egg, int which) {
+  static uint16_t moves[256];
+  int eggCount = 0, count = se_egg_moves(e, egg->species, moves, 256, &eggCount), n = 0, at = 0;
+  static char text[257][64];
+  static const char *rows[257];
+  int ids[257];
+  rows[n] = "(NONE)", ids[n++] = 0;
+  for (int i = 0; i < count; i++) {
+    bool taken = false;
+    for (int k = 0; k < 4; k++)
+      taken = taken || (k != which && egg->moves[k] == moves[i]);
+    const char *name = e->ops->move_name(e, moves[i]);
+    if (taken || !name)
+      continue;
+    if (moves[i] == egg->moves[which])
+      at = n;
+    snprintf(text[n], sizeof text[n], "%s\t%s", name, i < eggCount ? "EGG MOVE" : "BY LEVEL");
+    rows[n] = text[n], ids[n++] = moves[i];
+  }
+  int k = menu_pick_hint("WHICH MOVE?", "Egg moves first: a parent passes them on. Then the moves it learns by level.",
+                         rows, n, at);
+  if (k >= 0)
+    egg->moves[which] = ids[k];
+}
+/* MAKE AN EGG into an empty slot: the Pokemon, its nature (its sets' and its stats' first), IVs, shiny and moves. */
+static int editor_egg_species(struct save_edit *e, int now) {
+  static int species[420];
+  static char names[420][48];
+  static const char *rows[420];
+  int count = se_egg_species(e, species, 420), at = 0;
+  if (!count) {
+    editor_say("MAKE AN EGG", "No Pokemon in this game's Pokedex comes from an egg yet.");
+    return 0;
+  }
+  for (int i = 0; i < count; i++) {
+    const char *name = e->ops->species_name(e, species[i]);
+    snprintf(names[i], sizeof names[i], "%s\t#%03d", name ? name : "?", se_national(e, species[i]));
+    rows[i] = names[i];
+    if (species[i] == now)
+      at = i;
+  }
+  int k = menu_pick_hint("WHICH POKEMON'S EGG?",
+                         se_dex_national(e) ? "The national Pokedex: any Pokemon that hatches from an egg."
+                                            : "This game's own Pokedex: the national one adds the rest.",
+                         rows, count, at);
+  return k < 0 ? 0 : species[k];
+}
+static void editor_make_egg(struct save_edit *e, int box, int slot) {
+  struct se_egg egg;
+  memset(&egg, 0, sizeof egg);
+  if (!(egg.species = editor_egg_species(e, 0)))
+    return;
+  bool fresh = true;
+  int selected = 0;
+  while (running) {
+    if (fresh) { // a new species: its best nature, perfect IVs and the moves it would hatch with
+      egg.nature = editor_best_nature(e, se_final_evolution(e, egg.species), false);
+      for (int i = 0; i < 6; i++)
+        egg.ivs[i] = 31;
+      se_egg_default_moves(e, egg.species, egg.moves);
+      fresh = false;
+    }
+    enum { E_SPECIES, E_NATURE, E_IVS, E_SHINY, E_MOVE, E_MAKE = E_MOVE + 4, E_COUNT };
+    static char text[E_COUNT][96];
+    const char *rows[E_COUNT];
+    char fx[32];
+    const char *name = e->ops->species_name(e, egg.species);
+    snprintf(text[E_SPECIES], 96, "POKEMON: %s", name ? name : "?");
+    snprintf(text[E_NATURE], 96, "NATURE: %s\t%s", se_nature_name(egg.nature),
+             st_nature_effect(egg.nature, fx, sizeof fx));
+    snprintf(text[E_IVS], 96, "IVs: %d/%d/%d/%d/%d/%d", egg.ivs[0], egg.ivs[1], egg.ivs[2], egg.ivs[3], egg.ivs[4],
+             egg.ivs[5]);
+    snprintf(text[E_SHINY], 96, "SHINY: %s", egg.shiny ? "YES" : "NO");
+    for (int i = 0; i < 4; i++) {
+      const char *mv = egg.moves[i] ? e->ops->move_name(e, egg.moves[i]) : "-";
+      snprintf(text[E_MOVE + i], 96, "MOVE %d: %s", i + 1, mv ? mv : "?");
+    }
+    snprintf(text[E_MAKE], 96, "MAKE THE EGG\tIT HATCHES WITHIN 256 STEPS");
+    for (int i = 0; i < E_COUNT; i++)
+      rows[i] = text[i];
+    int row = menu_pick_hint("MAKE AN EGG", "A level 5 egg, yours, as the day care gives it. B leaves without one.",
+                             rows, E_COUNT, selected);
+    if (row < 0)
+      return;
+    selected = row;
+    switch (row) {
+    case E_SPECIES: {
+      int s = editor_egg_species(e, egg.species);
+      if (s && s != egg.species)
+        egg.species = s, fresh = true;
+      break;
+    }
+    case E_NATURE:
+      editor_egg_nature(e, egg.species, &egg.nature);
+      break;
+    case E_IVS: {
+      const char *how[3] = {"PERFECT\tALL 31", "NEAR PERFECT\t31, THE STAT ITS NATURE LOWERS 30", "EACH ONE\tA SLIDER EACH"};
+      int k = menu_pick("IVs", how, 3, 0);
+      if (k == 0 || k == 1) {
+        for (int i = 0; i < 6; i++)
+          egg.ivs[i] = 31;
+        if (k == 1) {
+          int down = st_nature_down(egg.nature);
+          egg.ivs[down > 0 ? down : 5] = 30;
+        }
+      } else if (k == 2) {
+        struct se_mon m;
+        memset(&m, 0, sizeof m);
+        memcpy(m.ivs, egg.ivs, sizeof m.ivs);
+        editor_ivev(&m, true);
+        memcpy(egg.ivs, m.ivs, sizeof m.ivs);
+      }
+      break;
+    }
+    case E_SHINY:
+      egg.shiny = !egg.shiny;
+      break;
+    case E_MAKE: {
+      char err[160] = "", where[32];
+      int to = slot;
+      if (!se_make_egg(e, box, to, &egg, err, sizeof err)) {
+        editor_say("CAN'T MAKE IT", err);
+        break;
+      }
+      if (box == SE_PARTY)
+        to = se_party_count(e) - 1;
+      editor_place(box, to, where, sizeof where);
+      char said[96];
+      snprintf(said, sizeof said, "Egg made in %s: SAVE CHANGES writes it", where);
+      notice(said);
+      return;
+    }
+    default:
+      editor_egg_move(e, &egg, row - E_MOVE);
+      break;
+    }
+  }
+}
+/* An empty slot's choices: MAKE AN EGG (the retail games) or COPY A POKEMON HERE. */
+static void editor_empty(struct save_edit *e, int box, int slot) {
+  const char *rows[2];
+  int ids[2], n = 0;
+  if (se_tables_ready(e))
+    rows[n] = "MAKE AN EGG\tSPECIES, NATURE, IVs, EGG MOVES", ids[n++] = 0;
+  rows[n] = "COPY A POKEMON HERE\tTHEN CHANGE THE COPY", ids[n++] = 1;
+  int k = menu_pick_hint("EMPTY SLOT", "Something new goes here.", rows, n, 0);
+  if (k < 0)
+    return;
+  int fromBox, fromSlot;
+  if (ids[k] == 0)
+    editor_make_egg(e, box, slot);
+  else if (editor_pick_source(e, &fromBox, &fromSlot))
+    editor_copy_to(e, fromBox, fromSlot, box, slot);
+}
+/* MAKE THE OTHER STARTERS: the other two of its generation, at its stage, from this one. */
+static void editor_starters(struct save_edit *e, int box, int slot) {
+  struct se_mon m;
+  int others[2];
+  if (!e->ops->mon(e, box, slot, &m) || se_starter_others(e, m.species, others) != 2)
+    return;
+  const char *how[2] = {"IN-GAME\tFROM ITS STATS: ITS BEST ATTACK RAISED", "COMPETITIVE\tTHE NATURE ITS SETS USE MOST"};
+  int k = menu_pick_hint("MAKE THE OTHER STARTERS",
+                         "Each gets this one's EXP and IVs, its own moves for the level and the best nature: which kind?",
+                         how, 2, 0);
+  if (k < 0)
+    return;
+  int natures[2], toBox[2], toSlot[2];
+  for (int i = 0; i < 2; i++)
+    natures[i] = editor_best_nature(e, others[i], k == 1);
+  char err[160] = "";
+  if (!se_make_starters(e, box, slot, natures, toBox, toSlot, err, sizeof err)) {
+    editor_say("CAN'T MAKE THEM", err);
+    return;
+  }
+  char said[256], where[2][32], names[2][24];
+  for (int i = 0; i < 2; i++) {
+    const char *s = e->ops->species_name(e, others[i]);
+    snprintf(names[i], sizeof names[i], "%s", s ? s : "?");
+    editor_place(toBox[i], toSlot[i], where[i], sizeof where[i]);
+  }
+  snprintf(said, sizeof said, "%s (%s) went to %s, %s (%s) to %s. SAVE CHANGES writes them.", names[0],
+           se_nature_name(natures[0]), where[0], names[1], se_nature_name(natures[1]), where[1]);
+  editor_say("MADE THE OTHER STARTERS", said);
+}
 static void editor_mon(struct save_edit *e, int box, int slot) {
   struct se_mon m;
   if (!e->ops->mon(e, box, slot, &m))
@@ -16398,7 +16761,7 @@ static void editor_mon(struct save_edit *e, int box, int slot) {
     /* every row the screen can show; the sections below put them in order */
     enum { R_PRESET, R_PASTE, R_SPECIES, R_NICK, R_LEVEL, R_EXP, R_NATURE, R_ABILITY, R_HELD, R_FRIEND, R_MOVE,
            R_PPUPS = R_MOVE + 4, R_IVS, R_EVS, R_STATS, R_ROLES, R_QUICK, R_SHINY, R_OT, R_FROM, R_MAX_IVS, R_LEGAL,
-           R_APPLY, R_MOVE_IT, R_COUNT };
+           R_APPLY, R_MOVE_IT, R_COPY, R_STARTERS, R_COUNT };
     static char text[R_COUNT][96];
     const char *rows[R_COUNT];
     int ids[R_COUNT], shown = 0;
@@ -16451,14 +16814,19 @@ static void editor_mon(struct save_edit *e, int box, int slot) {
     }
     snprintf(text[R_APPLY], 96, "KEEP THESE CHANGES");
     snprintf(text[R_MOVE_IT], 96, "MOVE IT\tTO ANOTHER SLOT OR BOX");
+    const char *fresh = menu_new(PD_NEW_NEW_POKEMON) ? PD_MENU_NEW : "";
+    snprintf(text[R_COPY], 96, "%sCOPY IT\tINTO AN EMPTY SLOT, THEN CHANGE THE COPY", fresh);
+    snprintf(text[R_STARTERS], 96, "%sMAKE THE OTHER STARTERS\tSAME EXP, BEST NATURES", fresh);
+    int starters[2];
     bool show[R_COUNT];
     for (int i = 0; i < R_COUNT; i++)
       show[i] = (m.extras || (i != R_EXP && i != R_FRIEND && i != R_PPUPS)) &&
                 (m.origin || (i != R_OT && i != R_FROM)) && (i != R_MOVE_IT || se_move_ready(e)) &&
-                ((i != R_STATS && i != R_ROLES) || e->ops->base_stats);
+                ((i != R_STATS && i != R_ROLES) || e->ops->base_stats) && (i != R_COPY || se_move_ready(e)) &&
+                (i != R_STARTERS || se_starter_others(e, m.species, starters) == 2);
     /* The screen: a row for each section, with what's in it at a glance, then the actions. A opens a section, B in
      * one comes back here. A new row goes in its section's list; a new action (KEEP THESE CHANGES, MOVE IT) in
-     * ACTIONS, after the sections. */
+     * ACTIONS, after the sections (COPY IT, MAKE THE OTHER STARTERS). */
     enum { S_SETS, S_BASICS, S_LEVEL, S_BATTLE, S_MOVES, S_ORIGIN, S_COUNT };
     static const char *const sectionName[S_COUNT] = {"SETS",         "BASICS", "LEVEL",
                                                      "BATTLE STATS", "MOVES",  "ORIGIN AND LEGALITY"};
@@ -16470,7 +16838,7 @@ static void editor_mon(struct save_edit *e, int box, int slot) {
         {R_MOVE, R_MOVE + 1, R_MOVE + 2, R_MOVE + 3, R_PPUPS, -1},
         {R_OT, R_FROM, R_LEGAL, -1},
     };
-    static const signed char ACTIONS[] = {R_APPLY, R_MOVE_IT, -1};
+    static const signed char ACTIONS[] = {R_APPLY, R_MOVE_IT, R_COPY, R_STARTERS, -1};
     static char summary[S_COUNT][128];
     snprintf(summary[S_SETS], 128, "SETS\tPRESETS, PASTE, QUICK SET");
     {
@@ -16669,6 +17037,23 @@ static void editor_mon(struct save_edit *e, int box, int slot) {
         return;
       break;
     }
+    case R_COPY:
+    case R_STARTERS: {
+      struct se_mon now;
+      if (e->ops->mon(e, box, slot, &now) && memcmp(&now, &m, sizeof m)) {
+        editor_say(pick == R_COPY ? "COPY IT" : "MAKE THE OTHER STARTERS",
+                   "KEEP THESE CHANGES first, or press B to leave them, then make the new ones.");
+        break;
+      }
+      int toBox, toSlot;
+      if (pick == R_STARTERS)
+        editor_starters(e, box, slot);
+      else if (editor_pick_empty(e, "COPY IT WHERE?", &toBox, &toSlot)) {
+        editor_copy_to(e, box, slot, toBox, toSlot);
+        return;
+      }
+      break;
+    }
     default:
       if (pick >= R_MOVE && pick < R_MOVE + 4 &&
           (id = editor_pick_move(e, &m, pick != R_MOVE)) >= 0) {
@@ -16758,9 +17143,15 @@ static void editor_box(struct save_edit *e, int box, const char *title) {
     static char text[32][80];
     const char *rows[32];
     int ids[32], n = 0;
+    bool make = se_move_ready(e); // an empty slot takes a new Pokemon: the party's next one, any in a box
+    int party = box == SE_PARTY ? se_party_count(e) : -1;
     for (int s = 0; s < slots && n < 32; s++) {
-      if (!editor_slot_label(e, box, s, text[n], sizeof text[n]))
-        continue;
+      if (!editor_slot_label(e, box, s, text[n], sizeof text[n])) {
+        if (!make || (box == SE_PARTY && s != party))
+          continue;
+        snprintf(text[n], sizeof text[n], "%d  %s(EMPTY)\t%s", s + 1, menu_new(PD_NEW_NEW_POKEMON) ? PD_MENU_NEW : "",
+                 se_tables_ready(e) ? "MAKE AN EGG OR COPY ONE" : "COPY ONE HERE");
+      }
       rows[n] = text[n];
       ids[n++] = s;
     }
@@ -16773,7 +17164,9 @@ static void editor_box(struct save_edit *e, int box, const char *title) {
       return;
     selected = pick;
     struct se_mon m;
-    if (!e->ops->mon(e, box, ids[pick], &m))
+    if (make && se_slot(e, box, ids[pick]) == 0)
+      editor_empty(e, box, ids[pick]);
+    else if (!e->ops->mon(e, box, ids[pick], &m))
       editor_say(title, "A Bad Egg can't be changed or moved.");
     else if (!m.egg)
       editor_mon(e, box, ids[pick]);
@@ -20425,7 +20818,8 @@ static int library_options(struct library *l, int g, bool *reload, bool *finding
     const char *gamePath = l->games.paths[g];
     size_t pathLen = strlen(gamePath);
     bool nds = pathLen > 4 && !strcasecmp(gamePath + pathLen - 4, ".nds");
-    bool editNew = (nds && ((tags >> PD_NEW_GEN5_SAVES) & 1)) || ((tags >> PD_NEW_EDITOR_SECTIONS) & 1);
+    bool editNew = (nds && ((tags >> PD_NEW_GEN5_SAVES) & 1)) || ((tags >> PD_NEW_EDITOR_SECTIONS) & 1) ||
+                   (trade_is_gba(gamePath) && menu_new(PD_NEW_NEW_POKEMON));
     OPT(OPT_EDIT, editNew ? PD_MENU_NEW "EDIT SAVE" : "EDIT SAVE");
     bool fresh = (pd_new_tags(newIni, (long long)time(NULL)) >> PD_NEW_SAVE_BACKUPS) & 1;
     OPT(OPT_BACKUPS, fresh ? PD_MENU_NEW "SAVE BACKUPS\tCHECK AND RESTORE" : "SAVE BACKUPS\tCHECK AND RESTORE");

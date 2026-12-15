@@ -20,9 +20,31 @@ static void add(struct lg_issue *out, int cap, int *n, int kind, int index, bool
 int lg_check(struct save_edit *e, const struct se_mon *m, struct lg_issue *out, int cap) {
   int n = 0;
   char t[96];
-  if (m->egg)
-    return 0; // an egg isn't changed by the editor
   const struct se_ops *o = e->ops;
+  if (m->egg) {
+    // An egg isn't changed by the editor; one it made (MAKE AN EGG) or the day care's: a species the game has, moves
+    // a parent could pass on, and met at level 0 (an egg's "hatched").
+    if (!o->species_name(e, m->species)) {
+      add(out, cap, &n, LG_SPECIES, 0, true, false, "This game has no such Pokemon.");
+      return n;
+    }
+    uint16_t learn[1024];
+    bool complete = false;
+    int count = o->learnable ? o->learnable(e, m->species, 100, learn, 1024, &complete) : -1;
+    for (int s = 0; s < 4 && count >= 0 && complete; s++) {
+      bool known = !m->moves[s];
+      for (int i = 0; i < count && !known; i++)
+        known = learn[i] == m->moves[s];
+      const char *name = m->moves[s] ? o->move_name(e, m->moves[s]) : NULL;
+      if (!known) {
+        snprintf(t, sizeof t, "%s: not an egg, level, TM or tutor move here.", name ? name : "A move");
+        add(out, cap, &n, LG_UNLEARNT, s, false, false, t);
+      }
+    }
+    if (m->origin && m->metLevel)
+      add(out, cap, &n, LG_MET, 0, true, false, "An egg is met at level 0.");
+    return n;
+  }
   bool species = o->species_name(e, m->species) != NULL;
   if (!species)
     add(out, cap, &n, LG_SPECIES, 0, true, false, "This game has no such Pokemon.");

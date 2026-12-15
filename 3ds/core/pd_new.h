@@ -69,6 +69,7 @@ enum pd_new_feature {
     PD_NEW_AUTOSAVE,    // the desktop's SETTINGS > GAMEPLAY > AUTOSAVE and its question at the start (linux/autosave.h)
     PD_NEW_MUTE_BUTTON,      // the tab bar's MUTE chip and the quick menu's MUTE: its ACTIONS row and SOUND > MUTE GAME
     PD_NEW_DEFAULT_HOTKEYS,  // the new default hotkeys on the sticks and triggers: HOTKEYS' DISPLAY LAYOUT row
+    PD_NEW_NEW_POKEMON, // a GBA game's EDIT SAVE: COPY IT, MAKE AN EGG and MAKE THE OTHER STARTERS (linux/save_edit.h)
     PD_NEW_COUNT
 };
 
@@ -79,4 +80,7 @@ enum pd_new_feature {
 unsigned long long pd_new_tags(const char* path, long long now);
 // The same from dates in hand (0 = not dated yet: new), for tests and hosts that keep the dates elsewhere.
 unsigned long long pd_new_tags_at(const long long since[PD_NEW_COUNT], long long now);
+// One feature's tag, any of them: pd_new_tags' bits stop at 64, so a feature from PD_NEW_FIRST_WIDE on is read here.
+#define PD_NEW_FIRST_WIDE 64
+bool pd_new_on(const char* path, int feature, long long now);
 const char* pd_new_key(int feature);
