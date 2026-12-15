@@ -39,7 +39,15 @@ extern "C" {
 #include "pd_canvas.h"
 #include "pd_layout_pick.h"
 #include "pd_png.h"
+#include "pd_tr.h"
+#include "pd_ui.h"
+#include "../autosave.h"
+#include "../autosave_card.h"
+#include "../game_name.h"
+#include "../quick_menu.h"
+#include "../ra.h"
 }
+#include <sys/stat.h>
 
 namespace fs = std::filesystem;
 
@@ -57,6 +65,7 @@ bool (*pd_n3ds_docked)(void) = nullptr;
 int pd_n3ds_xbox_layout = 0;
 int pd_n3ds_wing_room = DS_WING_ROOM_AUTO;  // WING ROOM (the host's SCREEN setting): TOUCH IN WING's top screen size
 int pd_n3ds_ff_speed = 300;
+bool pd_n3ds_autosave = true;  // AUTOSAVE (the host's GAMEPLAY setting)
 int pd_n3ds_shader = 0, pd_n3ds_colors = 0;
 char pd_n3ds_preset[200] = "";
 // PLAYER: NATIVE 3DS inside the window (main.c's native3ds_play): with a bridge set, the game runs on Zakuro's
@@ -504,7 +513,72 @@ extern "C" int pd_n3ds_run(const char* rom, const char* root, int limit, const c
   bool showCompanion = false;
   uint32_t companionHeld = 0;
 
-  Texture tex[2], toastTex, stripTex;
+  // AUTOSAVE (../autosave.h): a state kept after each big moment the companion can see (a new area, a new Pokemon in
+  // the party, ten minutes of play), with its picture and summary, and the save's own summary as the game last wrote it
+  // (.saved.ini). When the autosave is further on than the save (closed without saving in the game), the card asks
+  // first: RESTORE AUTOSAVE or PLAY FROM SAVE. A state never holds the save (that's the emulated SD card's), so restoring
+  // never writes it. Azahar's games with a companion only (NATIVE 3DS keeps its own states).
+  // Tests: POCKET_N3DS_ANY's bare program keeps POCKET_AUTOSAVE_NOW's one too (no companion: an empty summary).
+  const bool autosaveGame = !native && ((header.cart && companion != nullptr) || (any && std::getenv("POCKET_AUTOSAVE_NOW")));
+  const fs::path autosaveState = data / "states" / fs::u8path(filename + ".autosave.ss");
+  const std::string autosaveInfo = n3ds::utf8(data / "states" / fs::u8path(filename + ".autosave.ini")),
+                    autosaveSaved = n3ds::utf8(data / "states" / fs::u8path(filename + ".saved.ini"));
+  const fs::path saveDir = header.cart ? n3ds::save_folder(user, header.titleId) : fs::path();
+  // The save's date: its newest file's (the game writes its files there as it saves), 0 when there's none yet.
+  auto saveTime = [&]() -> long long {
+    long long newest = 0;
+    std::error_code e2;
+    if (saveDir.empty() || !fs::is_directory(saveDir, e2)) return 0;
+    for (auto it = fs::recursive_directory_iterator(saveDir, e2); !e2 && it != fs::recursive_directory_iterator(); it.increment(e2)) {
+      struct stat st;
+      if (it->is_regular_file(e2) && !stat(n3ds::utf8(it->path()).c_str(), &st) && (long long)st.st_mtime > newest)
+        newest = (long long)st.st_mtime;
+    }
+    return newest;
+  };
+  autosave_info autosaveMine, autosaveSave;
+  autosave_info_init(&autosaveMine), autosave_info_init(&autosaveSave);
+  autosave_watch autosaveWatch{};
+  bool autosaveAsk = false;
+  int autosaveSel = 0;
+  uint32_t autosaveHeld = 0, eatHeld = 0;
+  std::vector<uint32_t> autosaveThumb;
+  long long lastSaveTime = saveTime();
+  unsigned autosaveSaves = 0;
+  int savedInfoDue = -1;
+  bool savedInfoSeen = false, stateLoaded = false;
+  const char* autosaveNow = std::getenv("POCKET_AUTOSAVE_NOW");  // tests: <frame>[,KIND] keeps one then
+  auto autosaveFrom = [&](const n3ds::Companion::Facts& f) {
+    autosave_info a;
+    autosave_info_init(&a);
+    a.sum.when = (long long)std::time(nullptr);
+    if (!f.valid) return a;
+    a.sum.party = int(f.party.size()), a.sum.topLevel = f.topLevel;
+    a.partyCount = std::min<int>(AUTOSAVE_PARTY, int(f.party.size()));
+    for (int i = 0; i < a.partyCount; i++) std::snprintf(a.party[i], sizeof a.party[i], "%s", f.party[size_t(i)].c_str());
+    std::snprintf(a.sum.trainer, sizeof a.sum.trainer, "%s", f.trainer.c_str());
+    std::string place = f.place;
+    for (auto& ch : place) ch = char(std::toupper((unsigned char)ch));
+    std::snprintf(a.sum.place, sizeof a.sum.place, "%s", place.c_str());
+    return a;
+  };
+  if (autosaveGame && autosave_on(pd_n3ds_autosave, ra_hardcore(), false) && autosave_info_read(autosaveInfo.c_str(), &autosaveMine)) {
+    if (!autosave_info_read(autosaveSaved.c_str(), &autosaveSave) || std::llabs(autosaveSave.saveTime - lastSaveTime) > 2)
+      autosave_info_init(&autosaveSave);  // the save changed since (or was never seen): only its date is known
+    autosaveSave.sum.when = lastSaveTime;
+    autosaveAsk = autosave_ask(&autosaveMine, fs::exists(autosaveState, ec), lastSaveTime, 0, &autosaveSave);
+    if (autosaveAsk) {
+      std::ifstream f(fs::path(autosaveState).concat(".thumb"), std::ios::binary);
+      const std::vector<char> pic{std::istreambuf_iterator<char>(f), {}};
+      if (pic.size() == sizeof(uint32_t) * PD_STATE_THUMB_W * PD_STATE_THUMB_H) {
+        autosaveThumb.resize(size_t(PD_STATE_THUMB_W) * PD_STATE_THUMB_H);
+        std::memcpy(autosaveThumb.data(), pic.data(), pic.size());
+      }
+      std::fprintf(stderr, "autosave: further on than the save, asking\n");
+    }
+  }
+
+  Texture tex[2], toastTex, stripTex, cardTex;
   // ONE SCREEN's battle strip (n3ds_strip.h): the touch screen's battle buttons along the top screen's foot while a
   // battle menu waits. Shown after two frames that match, gone after four that don't (a message plays).
   const n3ds::StripGame* stripGame = header.cart ? n3ds::strip_game(header.titleId) : nullptr;
@@ -555,7 +629,7 @@ extern "C" int pd_n3ds_run(const char* rom, const char* root, int limit, const c
   bool r3Down = false, r3Edge = false, r3Stylus = false;
   pocket_stylus stylus{};
   uint32_t stylusTick = SDL_GetTicks();
-  int stateWant = 0, stateTries = 0;  // 1 save, 2 load: tried after each frame until the game isn't busy
+  int stateWant = 0, stateTries = 0;  // 1 save, 2 load, 3 AUTOSAVE's restore: tried after each frame until the game isn't busy
   std::string toast;
   uint32_t toastUntil = 0;
   auto showToast = [&](const std::string& text) {
@@ -720,6 +794,27 @@ extern "C" int pd_n3ds_run(const char* rom, const char* root, int limit, const c
     for (const auto& a : actions)
       if (a.first == frame) act |= a.second >= 0 && a.second < 31 ? 1u << a.second : 0;
     act |= pd_n3ds_host_actions ? pd_n3ds_host_actions() : 0u;
+    // AUTOSAVE's question takes every button until it's answered; the game goes on under it with nothing pressed.
+    if (autosaveAsk) {
+      uint32_t now = held | padHeld;
+      for (const auto& p : keys)
+        if (frame >= p.at && frame < p.at + p.n) now |= p.mask;
+      const uint32_t pressed = now & ~autosaveHeld;
+      autosaveHeld = now;
+      act = 0;
+      if (pressed & (n3ds::BTN_UP | n3ds::BTN_DOWN | n3ds::BTN_LEFT | n3ds::BTN_RIGHT)) autosaveSel ^= 1;
+      const int pick = (pressed & n3ds::BTN_A) ? autosaveSel : (pressed & n3ds::BTN_B) ? 1 : -1;
+      if (pick == 0) {
+        autosaveAsk = false;
+        stateWant = 3, stateTries = 0;  // loaded between two frames, as LOAD STATE is
+      } else if (pick == 1) {
+        autosaveAsk = false;
+        autosaveMine.declined = true;  // not asked again for this one (the next one kept asks afresh)
+        if (!autosave_info_write(autosaveInfo.c_str(), &autosaveMine)) std::fprintf(stderr, "autosave: couldn't note the answer\n");
+        std::fprintf(stderr, "autosave: playing from the save\n");
+      }
+      if (!autosaveAsk) eatHeld = now;  // the answer's button stays out of the game until it's let go
+    }
     const bool select = ((held | padHeld) & n3ds::BTN_SELECT) != 0;
     if (act & (1u << 30)) {  // the touch screen in or out (ONE SCREEN and PICTURE IN PICTURE float it in)
       // L2 / Tab themselves (peekPress) can peek: held, the touch screen goes again on letting go.
@@ -827,7 +922,9 @@ extern "C" int pd_n3ds_run(const char* rom, const char* root, int limit, const c
       if (xmenuLay.shown() && (pressed & (n3ds::BTN_A | n3ds::BTN_Y)) && !xmOpened)
         xmOpened = touchByHand = true, xmLeft = false, xmMisses = 0;
     }
-    core->setButtons((held | padHeld | scripted) & ~(eatB ? n3ds::BTN_B : 0u));
+    eatHeld &= held | padHeld | scripted;
+    core->setButtons(autosaveAsk ? 0u : (held | padHeld | scripted) & ~(eatB ? n3ds::BTN_B : 0u) & ~eatHeld);
+    if (autosaveAsk) core->setTouch(0, 0, false);
     const float dead = 0.15f;
     core->setStick(std::fabs(leftX) > dead ? leftX : 0, std::fabs(leftY) > dead ? leftY : 0);
 
@@ -874,18 +971,95 @@ extern "C" int pd_n3ds_run(const char* rom, const char* root, int limit, const c
           if (!ok) why = "can't write " + n3ds::utf8(statePath);
         }
       } else {
-        std::ifstream f(statePath, std::ios::binary);
+        std::ifstream f(stateWant == 3 ? autosaveState : statePath, std::ios::binary);
         const std::vector<uint8_t> buf{std::istreambuf_iterator<char>(f), {}};
         if (buf.empty()) why = "no state yet";
         else ok = core->loadState(buf, why);
-        if (ok) setSpeed();
+        if (ok) setSpeed(), stateLoaded = true;
       }
       const bool busy = !ok && why.rfind("The game is busy", 0) == 0;
       if (ok || !busy || ++stateTries > 120) {
         if (!ok) std::fprintf(stderr, "3DS state: %s\n", why.c_str());
-        showToast(stateWant == 1 ? (ok ? "STATE SAVED" : "COULDN'T SAVE THE STATE")
-                                 : (ok ? "STATE LOADED" : why == "no state yet" ? "NO STATE YET" : "COULDN'T LOAD THE STATE"));
+        if (stateWant == 3) {  // AUTOSAVE's RESTORE AUTOSAVE
+          if (ok) autosaveWatch = autosave_watch{};
+          showToast(pd_tr(ok ? "AUTOSAVE RESTORED. SAVE IN THE GAME TO KEEP IT" : "COULDN'T RESTORE THE AUTOSAVE. PLAYING FROM YOUR SAVE"));
+          std::fprintf(stderr, "autosave: %s\n", ok ? "restored" : "restore failed");
+        } else
+          showToast(stateWant == 1 ? (ok ? "STATE SAVED" : "COULDN'T SAVE THE STATE")
+                                   : (ok ? "STATE LOADED" : why == "no state yet" ? "NO STATE YET" : "COULDN'T LOAD THE STATE"));
         stateWant = 0;
+      }
+    }
+
+    // AUTOSAVE: once a second, what the companion reads (../autosave.h); a state kept once the moment has settled. A
+    // battle the touch screen shows (the strip's or Ultra Sun / Ultra Moon's buttons, in the last ten seconds) waits.
+    if (autosaveGame && !autosaveAsk && !stateWant && frame % 60 == 0 && autosave_on(pd_n3ds_autosave, ra_hardcore(), false)) {
+      const uint32_t nowMs = headless ? uint32_t(frame) * 16u : SDL_GetTicks();
+      const n3ds::Companion::Facts f = companion ? companion->facts([&](uint32_t addr, void* out, uint32_t size) { return core->read(addr, out, size); })
+                                                 : n3ds::Companion::Facts{};
+      const long long savedAt = saveTime();
+      if (savedAt != lastSaveTime) lastSaveTime = savedAt, autosaveSaves++, savedInfoDue = frame + 60;  // the game saved
+      const bool battle = (usumGame && frame - usumKnown < 600) || stripHits > 0;
+      const bool onField = f.valid && !battle && !showCompanion;
+      if (onField && !savedInfoSeen && !stateLoaded) {
+        // Started from the save and playing now: what the save holds, unless that's already noted.
+        savedInfoSeen = true;
+        autosave_info had;
+        if (!autosave_info_read(autosaveSaved.c_str(), &had) || std::llabs(had.saveTime - savedAt) > 2) savedInfoDue = frame;
+      }
+      if (onField && savedInfoDue >= 0 && frame >= savedInfoDue && savedAt) {
+        savedInfoDue = -1;
+        autosave_info a = autosaveFrom(f);
+        a.saveTime = savedAt;
+        if (!autosave_info_write(autosaveSaved.c_str(), &a)) std::fprintf(stderr, "autosave: couldn't note the save\n");
+      }
+      bool alive = false;
+      for (size_t i = 0; i < f.species.size(); i++)
+        if (f.species[i] > 0) alive = true;
+      std::string place = f.place;
+      for (auto& ch : place) ch = char(std::toupper((unsigned char)ch));
+      std::string newest;
+      if (!f.party.empty() && f.species.back() > 0) newest = f.party.back().substr(0, f.party.back().find('\t'));
+      autosave_seen seen{};
+      seen.now = nowMs, seen.valid = f.valid && !f.party.empty(), seen.field = onField, seen.battle = battle;
+      seen.partyAlive = alive, seen.badges = -1;
+      // A new Pokemon in the party (caught, hatched, traded): the party's count is what the companion can see.
+      seen.caught = f.valid ? int(f.party.size()) : -1;
+      seen.mapsec = f.valid ? f.zone : -1, seen.place = place.c_str(), seen.newest = newest.c_str();
+      seen.saves = autosaveSaves;
+      char arg[48] = "";
+      autosave_kind kind = autosave_check(&autosaveWatch, &seen, arg, sizeof arg);
+      // Headless checks (POCKET_AUTOSAVE_NOW=<frame>[,KIND]): one kept then, as after a new area.
+      if (autosaveNow && frame >= std::atoi(autosaveNow) && frame < std::atoi(autosaveNow) + 60) {
+        const char* k = std::strchr(autosaveNow, ',');
+        kind = k ? autosave_kind_of(k + 1) : AUTOSAVE_AREA;
+        if (kind == AUTOSAVE_AREA) std::snprintf(arg, sizeof arg, "%s", place.c_str());
+      }
+      if (kind != AUTOSAVE_NONE) {
+        std::vector<uint8_t> buf;
+        std::string why;
+        fs::create_directories(autosaveState.parent_path(), ec);
+        if (core->saveState(buf, why) && atomic_file(autosaveState, buf.data(), buf.size())) {
+          // Its picture: the top screen, as the GBA states' (PD_STATE_THUMB_W x H, 0x00RRGGBB).
+          int w = 0, h = 0;
+          const uint32_t* px = core->frame(0, w, h);
+          std::vector<uint32_t> pic(size_t(PD_STATE_THUMB_W) * PD_STATE_THUMB_H, 0);
+          if (px && w > 0 && h > 0)
+            for (int y = 0; y < PD_STATE_THUMB_H; y++)
+              for (int x = 0; x < PD_STATE_THUMB_W; x++)
+                pic[size_t(y) * PD_STATE_THUMB_W + x] = px[size_t(y * h / PD_STATE_THUMB_H) * w + x * w / PD_STATE_THUMB_W] & 0xFFFFFFu;
+          atomic_file(fs::path(autosaveState).concat(".thumb"), reinterpret_cast<const uint8_t*>(pic.data()), pic.size() * 4);
+          autosave_info a = autosaveFrom(f);
+          a.kind = kind;
+          std::snprintf(a.arg, sizeof a.arg, "%s", arg);
+          a.saveTime = savedAt;
+          if (autosave_info_write(autosaveInfo.c_str(), &a)) {
+            showToast(pd_tr("AUTOSAVED"));
+            std::fprintf(stderr, "autosave: kept (%s)\n", autosave_kind_key(kind));
+          }
+        } else
+          std::fprintf(stderr, "autosave: couldn't keep one: %s\n", why.c_str());
+        autosave_kept(&autosaveWatch, nowMs);
       }
     }
 
@@ -1099,6 +1273,30 @@ extern "C" int pd_n3ds_run(const char* rom, const char* root, int limit, const c
         const int s = std::max(1, std::min(outW / 4 / tw, outH / 12 / th));
         const SDL_Rect dst{(outW - tw * s) / 2, std::max(4, outH / 40), tw * s, th * s};
         SDL_RenderCopy(renderer, toastTex.p, nullptr, &dst);
+      }
+    }
+    // AUTOSAVE's question over the dimmed game: the save and the autosave side by side, at the companion's scale.
+    if (autosaveAsk) {
+      SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_BLEND);
+      SDL_SetRenderDrawColor(renderer, 0, 0, 0, 0x88);
+      SDL_RenderFillRect(renderer, nullptr);
+      SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_NONE);
+      const int sc = std::max(1, std::min(outW / 480, outH / 300));
+      const int cw = std::clamp(outW / sc, 341, 1024), ch = std::clamp(outH / sc, 256, 768);
+      std::vector<uint32_t> px(size_t(cw) * ch);
+      pd_canvas c;
+      pd_canvas_init(&c, cw, ch, px.data());
+      autosave_card k{};
+      k.save = &autosaveSave, k.autosave = &autosaveMine, k.thumb = autosaveThumb.empty() ? nullptr : autosaveThumb.data();
+      game_display_name(filename.c_str(), true, k.game, sizeof k.game);
+      k.now = std::time(nullptr), k.selected = autosaveSel;
+      autosave_card_draw(&c, &k);
+      quick_finish(&c);
+      if (cardTex.fit(renderer, cw, ch, SDL_PIXELFORMAT_ARGB8888)) {
+        SDL_SetTextureBlendMode(cardTex.p, SDL_BLENDMODE_BLEND);
+        SDL_UpdateTexture(cardTex.p, nullptr, px.data(), cw * 4);
+        const SDL_Rect dst{(outW - cw * sc) / 2, (outH - ch * sc) / 2, cw * sc, ch * sc};
+        SDL_RenderCopy(renderer, cardTex.p, nullptr, &dst);
       }
     }
     // POCKET_N3DS_WINDOW_SHOT: the window as drawn, at the last frame (headless checks of the layouts).
