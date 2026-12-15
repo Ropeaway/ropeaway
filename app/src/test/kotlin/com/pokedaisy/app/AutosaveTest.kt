@@ -98,6 +98,25 @@ class AutosaveTest {
         assertFalse(w2.primed)
     }
 
+    /** The app samples once a second (every 2 s on HALF redraw): with its cap, ten minutes of play still take ten
+     * minutes, where the desktop's 1 s cap would count half. A long gap (the game paused) still counts a second. */
+    @Test fun appSampleGap() {
+        val w = Autosave.Watch(tickCapMs = 2500L)
+        val s = fieldAt(0)
+        var t = 1000L
+        var kept = Kind.NONE
+        while (t <= Autosave.PLAY_MS + 10_000L && kept == Kind.NONE) {
+            kept = Autosave.check(w, s.copy(now = t)).kind
+            t += 2000L
+        }
+        assertEquals(Kind.PLAYED, kept)
+        assertTrue(t in Autosave.PLAY_MS..Autosave.PLAY_MS + 10_000L)
+        val w2 = Autosave.Watch(tickCapMs = 2500L)
+        Autosave.check(w2, s.copy(now = 1000L))
+        Autosave.check(w2, s.copy(now = 61_000L))
+        assertEquals(1000L, w2.playMs)
+    }
+
     private fun sample() = Autosave.Info(
         `when` = 2000000000L, hours = 12, minutes = 4, badges = 3, party = 2, topLevel = 31, dex = 40, champion = 0,
         place = "MOSSDEW TOWN", trainer = "AYA", partyLines = listOf("GLIMMOTH\tLV 31", "EGG\t"),

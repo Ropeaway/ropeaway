@@ -81,7 +81,9 @@ object Autosave {
     )
 
     /** The watch between samples (emu thread). */
-    class Watch {
+    /** [tickCapMs]: the most one sample's gap counts toward [PLAY_MS]. The desktop samples 4 times a second and counts a
+     * second at most (a pause, a long gap); the app's companion samples once a second, every 2 s on HALF redraw. */
+    class Watch(val tickCapMs: Long = 1000L) {
         var primed = false
         var badges = -1
         var caught = -1
@@ -173,7 +175,7 @@ object Autosave {
             }
             if (!s.battle) { // play time counts on the field and in its menus (a pause, a long gap counts a second at most)
                 val d = s.now - w.tickAt
-                w.playMs += if (d > 1000L || d < 0L) 1000L else d
+                w.playMs += if (d > w.tickCapMs || d < 0L) minOf(1000L, w.tickCapMs) else d
             }
         }
         w.tickAt = s.now

@@ -533,7 +533,7 @@ class PokeDaisyActivity : Activity() {
         !romIsGameBoy && !romIsNds && rom != null && !snap.game.isPmd && !snap.unsupported
 
     /** The watch between samples, the game's save writes seen and when the save's summary is due (emu thread). */
-    private val autosaveWatch = Autosave.Watch()
+    private val autosaveWatch = Autosave.Watch(tickCapMs = AUTOSAVE_TICK_CAP_MS)
     private var autosaveSyncs = -1
     private var savedInfoDue = 0L
     private var savedInfoSeen = false
@@ -548,6 +548,16 @@ class PokeDaisyActivity : Activity() {
     private var autosaveRestore = false
     @Volatile private var autosaveRestoring = false
     private var autosaveHat = 0
+
+    /** A new start (or RESTART GAME): the watch begins again, and the game is the save's until a state is loaded. */
+    private fun autosaveRestart(save: File) {
+        autosaveWatch.reset()
+        autosaveSyncs = -1
+        savedInfoDue = 0L
+        savedInfoSeen = false
+        autosaveSave = save
+        autosaveLoadsAtStart = engine.stateLoads
+    }
 
     private fun fileSeconds(f: File?): Long = f?.takeIf { it.isFile }?.lastModified()?.div(1000) ?: 0L
 
@@ -631,7 +641,7 @@ class PokeDaisyActivity : Activity() {
             val saveTime = fileSeconds(save)
             if (!Autosave.write(st.savedInfoFile, autosaveInfo(snap).copy(`when` = saveTime, saveTime = saveTime))) {
                 Log.w("pokedaisy", "autosave: the save's summary not written")
-            }
+            } else Log.i("pokedaisy", "autosave: the save's summary kept")
         }
         val linked = CoopGuards.held || CoopGuards.battleActive()
         if (!Autosave.on(autosavePref(), hardcore = false, linked = linked)) {
@@ -3624,13 +3634,7 @@ class PokeDaisyActivity : Activity() {
             }
         }
         autosaveCard.value = null
-        // A new start: the watch begins again, and the game is the save's until a state is loaded.
-        autosaveWatch.reset()
-        autosaveSyncs = -1
-        savedInfoDue = 0L
-        savedInfoSeen = false
-        autosaveSave = save
-        autosaveLoadsAtStart = engine.stateLoads
+        autosaveRestart(save)
         CoopGuards.reset()   // a new game starts with nothing held or blocked by the last one
         coopLost = false
         coopPairKeyCache = null; coopPairKeyMissAt = -10_000L
@@ -6121,6 +6125,7 @@ class PokeDaisyActivity : Activity() {
         val save = SavesLocation.saveFor(this, Prefs(this), r)
         syncCheats()
         waitForPlay()
+        autosaveRestart(save)
         engine.start(romData ?: r, save, null)
         showHud(com.pokedaisy.app.companion.i18n.tr("Game restarted"))
     }
@@ -6357,6 +6362,8 @@ class PokeDaisyActivity : Activity() {
         private const val NUZLOCKE_NOTICE_MS = 3500L
         /** SAFETY NET KEPT and its label: long enough to read both lines. */
         private const val SAFETY_NET_NOTICE_MS = 3000L
+        /** AUTOSAVE's play time: a gap up to this counts whole (the companion's 1 s sample, 2 s on HALF redraw). */
+        private const val AUTOSAVE_TICK_CAP_MS = 2500L
         private const val EXTRA_DUMP_FIXTURE = "dumpFixture"
         private const val EXTRA_DUMP_FIXTURE_FORCE = "dumpFixtureForce"
         private const val EWRAM_BASE = 0x02000000L
