@@ -98,7 +98,7 @@ When SELECT or START is part of a chord, the game gets it when you let go rather
 | `MUTE` | Mutes the game, or brings its sound back (`MUTE GAME` in [SOUND](fast-forward.md#game-volume-and-mute-sound)) | | |
 | `TOUCH SCREEN` | In a DS game on one screen: brings its touch screen up over the game, or closes it (see [DS layout](devices.md#ds-layout-two-screens-on-one)) | L2 | T |
 | `DS LAYOUT` | In a DS game on one screen held sideways: steps to the next `DS LAYOUT` (`ONE SCREEN`, `SIDE BY SIDE`, `LARGE + SMALL`, `PICTURE IN PICTURE`, `STACKED`, `TOUCH IN WING`, then round again), its name showing on the game for a moment | | |
-| `DISPLAY LAYOUT` | The next layout, whatever you play: in a DS game on one screen the next `DS LAYOUT`, on one screen the next `COMPANION VIEW` (`WINDOW`, `SIDE PANEL`, `FULL SCREEN`), on two screens it swaps the game and the companion | R3 (shown as `THUMBR`) | |
+| `DISPLAY LAYOUT` | The next layout, whatever you play: in a DS game on one screen the next `DS LAYOUT`, on one screen the next `COMPANION VIEW` (`BATTLE WINGS`, `WINDOW`, `SIDE PANEL`, `WINGS`, `GLASS DRAWER`, `STEP BACK`, `FULL SCREEN`; in `FULL SCREEN` during a battle it puts the battle cards away or brings them back instead), on two screens it swaps the game and the companion | R3 (shown as `THUMBR`) | |
 
 `RESTART GAME`, `CLOSE APP`, `QUICK MENU`, `DS LAYOUT` and `MUTE` have no buttons until you give them some. `TOUCH SCREEN` shares L2 with `ZOOM TOGGLE`: in a DS game on one screen L2 brings up the touch screen, and everywhere else it zooms, so changing one never asks you to move the other.
 

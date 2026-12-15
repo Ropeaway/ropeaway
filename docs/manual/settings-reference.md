@@ -58,7 +58,8 @@ The `SPEED OPTIONS` page:
 | `HUD` | **`ON`**, `OFF` (a page) | Your party, a minimap, your Poké Balls and `BAG` / `WILD` buttons on the game while you walk around, with `LAYOUT`, `LOOK`, `SIZE` and which parts show. | [HUD](hud.md) |
 | `BATTLE BUTTONS` | **`ON`**, `OFF` | Only on a device with one screen (or with `SINGLE SCREEN` on), and on Windows and Linux: `FIGHT`, `POKéMON` and `RUN` at the top right, beside the battle. | [Battle](battle.md) |
 | `DISPLAY OPTIONS` | a page | `STATUS BAR`, `SHADERS`, `OVERLAY`, `LIGHT COMPANION` and, on a phone, `COMPANION`; see the next table. | [Screen](screen.md) |
-| `COMPANION VIEW` | **`WINDOW`**, `SIDE PANEL`, `FULL SCREEN` | Only on a device with one screen (or with `SINGLE SCREEN` on): the companion as a window in the middle, over the game, or as a panel on the right, when you hold it sideways. `FULL SCREEN` is the window plus the look's battle cards over the game. | [Devices](devices.md) |
+| `COMPANION VIEW` | `BATTLE WINGS`, **`WINDOW`**, `SIDE PANEL`, `WINGS`, `GLASS DRAWER`, `STEP BACK`, `FULL SCREEN` | Only on a device with one screen (or with `SINGLE SCREEN` on), held sideways: where the game, the companion and the wings go, picked from small pictures. A window in the middle over the game, a panel on the right, the party and the battle or map in wings beside the game (in a battle, or all the time), a see-through sheet over the bottom, the game two sizes smaller with the companion beside it, or the window plus the look's battle cards over the game. | [Devices](devices.md) |
+| `WING ROOM` | `GAME FIRST`, `BALANCED`, `WINGS FIRST`, **`AUTO`** | With `COMPANION VIEW` on `BATTLE WINGS` or `WINGS`: how wide the wings are against how big the game is. | [Devices](devices.md) |
 | `FOLD LAYOUT` | **`ON`**, `OFF` | Only on a folding phone: half open, the game goes on one side of the fold and the companion on the other. | [Devices](devices.md#folding-phones) |
 | `COMPANION BUTTON` | **`ON`**, `OFF` | Where `COMPANION VIEW` shows: the small button at the bottom of the screen's right edge that opens the companion. Off, `BACK` and the HUD's `COMPANION` button still do. | [Devices](devices.md) |
 | `SWAP SCREENS` | `ON`, **`OFF`** | Only on a device with two screens: the game on the second screen and the companion on the main one. With a TV as the second screen it starts `ON`: the game on the TV. | [Devices](devices.md) |
@@ -217,6 +218,7 @@ At the top of SETTINGS, in a blue frame, in the games where any of it works.
 | `BATTLE BUTTONS` | as on the top screen | Only on a device with one screen (or with `SINGLE SCREEN` on): `FIGHT`, `POKéMON` and `RUN` beside the battle. | [Battle](battle.md) |
 | `DISPLAY OPTIONS` | a page | As on the top screen. | [Screen](screen.md) |
 | `COMPANION VIEW` | as on the top screen | Only on one screen held sideways (or with `SINGLE SCREEN` on). Switches right away. | [Devices](devices.md) |
+| `WING ROOM` | as on the top screen | With `COMPANION VIEW` on `BATTLE WINGS` or `WINGS`. Switches right away. | [Devices](devices.md) |
 | `FOLD LAYOUT` | as on the top screen | Only on a folding phone. Switches right away. | [Devices](devices.md#folding-phones) |
 | `COMPANION BUTTON` | as on the top screen | With `COMPANION VIEW`. Switches right away. | [Devices](devices.md) |
 | `SWAP SCREENS` | as on the top screen | Only with two screens. | [Devices](devices.md) |

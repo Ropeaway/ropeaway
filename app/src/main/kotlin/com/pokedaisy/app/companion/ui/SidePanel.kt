@@ -38,7 +38,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
-import com.pokedaisy.app.companion.i18n.tk
 import com.pokedaisy.app.companion.i18n.tr
 import kotlin.math.min
 import kotlin.math.roundToInt
@@ -118,16 +117,8 @@ private const val WINDOW_MAX_WIDTH = 0.94f
 /** The game under the window: dimmed, still there (it keeps running). */
 private val WINDOW_SCRIM = Color(0x8C000000.toInt())
 
-/** SETTINGS > COMPANION VIEW's value: a window in the middle over the game, or the side panel. */
-fun companionViewLabel(window: Boolean, full: Boolean = false) =
-    if (full) tk("FULL SCREEN") else if (window) tk("WINDOW") else tk("SIDE PANEL")
-
-/** COMPANION VIEW's next choice as (window, full screen): WINDOW, SIDE PANEL, FULL SCREEN, then WINDOW again. */
-fun nextCompanionView(window: Boolean, full: Boolean): Pair<Boolean, Boolean> = when {
-    full -> true to false
-    window -> false to false
-    else -> true to true
-}
+/** GLASS DRAWER's companion: see-through, the game showing under it (the desktop's companionGlass). */
+private const val GLASS_ALPHA = 0.88f
 
 /**
  * What the single-screen companion's view draws: the side panel, the companion filling it; or the window
@@ -151,6 +142,14 @@ fun SidePanelHost(
     focusKeys: ((key: MenuKey, repeat: Boolean, start: () -> Unit) -> Boolean)? = null,
     /** The window fills the screen, unframed (the game's screen of a two-screen device whose companion was closed). */
     fullScreen: Boolean = false,
+    /**
+     * COMPANION VIEW's GLASS DRAWER and STEP BACK: where the framed companion goes on a w x h screen (the bottom sheet,
+     * the right wing), with no dim over the game; null = the window in the middle. Keys as the window's; a tap outside
+     * it closes it.
+     */
+    place: ((Int, Int) -> com.pokedaisy.app.companion.ViewRect?)? = null,
+    /** GLASS DRAWER: the companion see-through ([GLASS_ALPHA]). */
+    glass: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     val box = remember { IntArray(4) }   // the window's left / top / right / bottom, for the dim's taps
@@ -161,10 +160,11 @@ fun SidePanelHost(
     keys?.Handler(enabled = window) { key, repeat ->
         focusKeys?.invoke(key, repeat) { if (!hasFocus) starts.focusNewest() } ?: false
     }
+    val placed = window && !fullScreen && place != null
     BoxWithConstraints(
         Modifier.fillMaxSize().then(
             if (!window) Modifier
-            else Modifier.background(WINDOW_SCRIM).pointerInput(Unit) {
+            else Modifier.then(if (placed) Modifier else Modifier.background(WINDOW_SCRIM)).pointerInput(Unit) {
                 // The companion's own buttons take their taps first; this sees what fell on the dim (or on a part of
                 // the companion with nothing to tap, which the window's bounds rule out).
                 detectTapGestures { p ->
@@ -174,7 +174,12 @@ fun SidePanelHost(
         ),
     ) {
         val outer = LocalDensity.current
-        val (ww, wh) = if (fullScreen) constraints.maxWidth to constraints.maxHeight else companionWindowSize(constraints.maxWidth, constraints.maxHeight, outer.density)
+        val spot = if (placed) place?.invoke(constraints.maxWidth, constraints.maxHeight)?.takeIf { !it.empty } else null
+        val (ww, wh) = when {
+            fullScreen -> constraints.maxWidth to constraints.maxHeight
+            spot != null -> spot.w to spot.h
+            else -> companionWindowSize(constraints.maxWidth, constraints.maxHeight, outer.density)
+        }
         // The window's chrome (frame, X, legend) at the companion's own scale.
         val chrome = Density(sidePanelDensity(ww, wh), outer.fontScale)
         Layout(
@@ -187,18 +192,25 @@ fun SidePanelHost(
                     // L / R at the tab bar's ends: the buttons that step it.
                     LocalCompanionWindow provides window,
                 ) {
-                    WindowFrame(window && !fullScreen, Modifier.onFocusChanged { hasFocus = it.hasFocus }) { SidePanelCompanion(compactText, content) }
+                    WindowFrame(
+                        window && !fullScreen,
+                        Modifier.onFocusChanged { hasFocus = it.hasFocus }.then(if (glass && spot != null) Modifier.alpha(GLASS_ALPHA) else Modifier),
+                    ) { SidePanelCompanion(compactText, content) }
                     if (window) WindowCloseButton(onClose, if (fullScreen) FULL_SCREEN_CLOSE_ALPHA else 1f)
                 }
             },
         ) { measurables, constraints ->
             val w = constraints.maxWidth
             val h = constraints.maxHeight
-            val (cw, ch) = if (window && !fullScreen) companionWindowSize(w, h, density) else w to h
+            val (cw, ch) = when {
+                spot != null -> spot.w to spot.h
+                window && !fullScreen -> companionWindowSize(w, h, density)
+                else -> w to h
+            }
             val companion = measurables[0].measure(Constraints.fixed(cw, ch))
             val close = measurables.getOrNull(1)?.measure(Constraints())
-            val left = (w - cw) / 2
-            val top = (h - ch) / 2
+            val left = spot?.x ?: ((w - cw) / 2)
+            val top = spot?.y ?: ((h - ch) / 2)
             box[0] = left; box[1] = top; box[2] = left + cw; box[3] = top + ch
             layout(w, h) {
                 companion.place(left, top)

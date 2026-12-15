@@ -22,12 +22,17 @@ import kotlin.math.roundToInt
 
 /**
  * The companion on a device with one screen (no second display for
- * [DualScreenPresentation]), held sideways, two ways (SETTINGS > COMPANION VIEW, [Prefs.companionWindow]):
+ * [DualScreenPresentation]), held sideways, as SETTINGS > COMPANION VIEW says ([Prefs.companionView]; the game's own
+ * place in BATTLE WINGS, WINGS and STEP BACK is [CompanionWings]'):
  *
  * **A window** (the default): a BACK tap opens the companion in the middle of the screen, over the game (which
  * keeps running under a dim), with an X at its top right. While it's open the game's buttons drive it
  * ([menuKey]: L / R step tabs, B is the companion's back and closes it with nothing left to go back from, START
  * closes it) and the game gets none; closed, they're the game's again. A tap on the dim closes it too.
+ *
+ * **GLASS DRAWER and STEP BACK**: as the window (its keys, B / START / the X / a tap beside it close it), but in their own
+ * place ([SidePanelHost]'s place): a see-through sheet over the bottom of the game, sliding up; or the right wing beside
+ * the game, which steps back two sizes meanwhile ([placeOf]).
  *
  * **The side panel**: a panel on the right of the game's screen. A BACK
  * tap slides it in over the game; the tab on its edge locks it beside the game
@@ -67,6 +72,8 @@ class SidePanel(
     private val under: View = touchControls,
     /** The window opened (true: the game's buttons are the companion's now) or closed. */
     private val onWindow: (Boolean) -> Unit = {},
+    /** STEP BACK: where the open companion goes on a w x h screen (the right wing, [CompanionWings.companionPlace]). */
+    private val placeOf: (Int, Int) -> com.pokedaisy.app.companion.ViewRect? = { _, _ -> null },
 ) {
     private val context: Context get() = root.context
 
@@ -79,14 +86,15 @@ class SidePanel(
      * in [apply]). Not the side panel: its [sidePanelDensity] already sets its text smaller than the window's. */
     private val compactText = mutableStateOf(false)
 
-    /** A window in the middle rather than the side panel (Compose state: the panel's content draws it). */
-    private val window = mutableStateOf(prefs.companionWindow)
+    /** COMPANION VIEW (Compose state: the panel's content draws it). */
+    private val view = mutableStateOf(prefs.companionView)
     private var fraction = prefs.sidePanelWidth.coerceIn(MIN_FRACTION, MAX_FRACTION)
 
     /** On and closed: a tap could open it (the FIELD HUD's button for it shows then). Compose state. */
     val closed = mutableStateOf(false)
 
-    /** SETTINGS > COMPANION VIEW is WINDOW (Compose state): the HUD keeps its COMPANION button while the window is up. */
+    /** The companion opens with the game's buttons (every COMPANION VIEW but SIDE PANEL; Compose state): the HUD keeps
+     * its COMPANION button while it's up. */
     val windowMode: Boolean get() = isWindow
 
     /**
@@ -114,8 +122,27 @@ class SidePanel(
 
     private val bookState = mutableStateOf<IntRange?>(null)
 
-    /** Opens as a window: COMPANION VIEW's WINDOW, or [fullScreen]; never in book mode. */
-    private val isWindow: Boolean get() = (window.value || fullScreen.value) && book == null
+    /** Opens as a window - every COMPANION VIEW but SIDE PANEL, or [fullScreen] - with the game's buttons; never in book
+     * mode. GLASS DRAWER and STEP BACK put it in their own place ([placed]). */
+    private val isWindow: Boolean get() = (view.value != com.pokedaisy.app.companion.CompanionView.SIDE_PANEL || fullScreen.value) && book == null
+
+    /** GLASS DRAWER's sheet or STEP BACK's wing rather than the window in the middle. */
+    private val placed: Boolean
+        get() = isWindow && !fullScreen.value &&
+            (view.value == com.pokedaisy.app.companion.CompanionView.GLASS_DRAWER || view.value == com.pokedaisy.app.companion.CompanionView.STEP_BACK)
+
+    /** Where [placed] puts the companion on a [w] x [h] screen: the drawer's sheet, or STEP BACK's right wing. */
+    private fun placeFor(w: Int, h: Int): com.pokedaisy.app.companion.ViewRect? = when (view.value) {
+        com.pokedaisy.app.companion.CompanionView.GLASS_DRAWER -> com.pokedaisy.app.companion.CompanionViewLayout.layout(
+            view.value, com.pokedaisy.app.companion.ViewState(w, h, companionOpen = true),
+        ).companion
+        com.pokedaisy.app.companion.CompanionView.STEP_BACK -> placeOf(w, h)
+            ?: com.pokedaisy.app.companion.ViewRect(w / 2, 0, w - w / 2, h)
+        else -> null
+    }
+
+    /** The game's right margin is the side panel's (a locked panel held it): set back to 0 when it no longer is. */
+    private var gameMarginSet = false
 
     /** Locked beside the game (the lock tab's, or book mode's). */
     private val isDocked: Boolean get() = docked.value || book != null
@@ -175,7 +202,7 @@ class SidePanel(
         enabled = on
         if (on) {
             docked.value = prefs.sidePanelDocked
-            window.value = prefs.companionWindow
+            view.value = prefs.companionView
             open = book != null || (!isWindow && isDocked)
             outside = View(context).apply { setOnTouchListener { _, e -> catchOutside(e) } }
                 .also { root.addView(it, root.indexOfChild(under) + 1, FrameLayout.LayoutParams(-1, -1)) }
@@ -185,6 +212,8 @@ class SidePanel(
                     CompositionLocalProvider(LocalClickSound provides clickSound) {
                         SidePanelHost(
                             isWindow, fullScreen = fullScreen.value, onClose = ::hide, keys = keys, focusKeys = ::focusKey, compactText = compactText.value,
+                            place = if (placed) ::placeFor else null,
+                            glass = view.value == com.pokedaisy.app.companion.CompanionView.GLASS_DRAWER,
                             content = companion,
                         )
                     }
@@ -268,10 +297,10 @@ class SidePanel(
         if (windowOpen) hide()
     }
 
-    /** SETTINGS > COMPANION VIEW: the window or the side panel, at once (the companion asking stays open). */
-    fun setWindow(on: Boolean) {
-        if (window.value == on) return
-        window.value = on
+    /** SETTINGS > COMPANION VIEW, at once (the companion asking stays open). */
+    fun setView(v: com.pokedaisy.app.companion.CompanionView) {
+        if (view.value == v) return
+        view.value = v
         apply()
     }
 
@@ -306,8 +335,14 @@ class SidePanel(
                 // Out of touch mode at once: the first D-pad press moves the cursor (Android would eat it to leave
                 // touch mode), and the rows can take the focus.
                 v.requestFocusFromTouch()
-                v.alpha = 0f
-                v.animate().alpha(1f).setDuration(FADE_MS).setUpdateListener { punchThrough() }.withEndAction(null).start()
+                if (view.value == com.pokedaisy.app.companion.CompanionView.GLASS_DRAWER && placed) {
+                    // The drawer slides up from the screen's bottom edge.
+                    v.translationY = rootHeight * com.pokedaisy.app.companion.CompanionViewLayout.DRAWER_PERCENT / 100f
+                    v.animate().translationY(0f).setDuration(SLIDE_MS).setUpdateListener { punchThrough() }.withEndAction(null).start()
+                } else {
+                    v.alpha = 0f
+                    v.animate().alpha(1f).setDuration(FADE_MS).setUpdateListener { punchThrough() }.withEndAction(null).start()
+                }
             }
             return
         }
@@ -332,7 +367,8 @@ class SidePanel(
         }
         // The game and the touch controls take the whole screen back now; the panel slides out over them.
         outside?.visibility = View.GONE
-        setRightMargin(game, 0)
+        if (gameMarginSet) setRightMargin(game, 0)
+        gameMarginSet = false
         setRightMargin(touchControls, 0)
         val w = panelWidth.toFloat() + (handle?.width ?: 0)
         for (v in listOfNotNull(panel, handle, closeTab)) {
@@ -386,6 +422,7 @@ class SidePanel(
         panel?.apply {
             visibility = if (shown) View.VISIBLE else View.GONE
             translationX = 0f
+            translationY = 0f
             alpha = 1f
             layoutParams = layoutParams.apply { width = if (win) FrameLayout.LayoutParams.MATCH_PARENT else w }
         }
@@ -407,7 +444,12 @@ class SidePanel(
         }
         // Book mode: the game's page ends at the hinge, not at the companion's edge.
         val gameEdge = book?.let { (rootWidth - it.first).coerceAtLeast(0) } ?: w
-        setRightMargin(game, if (side && isDocked) gameEdge else 0)
+        // The game's margins are CompanionWings' in the views with wings: only a locked panel's (or putting it back) here.
+        val gameMargin = if (side && isDocked) gameEdge else 0
+        if (gameMargin > 0 || gameMarginSet) {
+            setRightMargin(game, gameMargin)
+            gameMarginSet = gameMargin > 0
+        }
         setRightMargin(touchControls, if (side) gameEdge else 0)
     }
 
