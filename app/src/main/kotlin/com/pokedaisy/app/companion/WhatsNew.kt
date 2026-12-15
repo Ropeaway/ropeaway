@@ -772,8 +772,20 @@ object WhatsNew {
                 NEW,
                 listOf(
                     "3DS on Android (beta): X/Y, Omega Ruby/Alpha Sapphire, Sun/Moon, Ultra Sun/Ultra Moon and their hacks play in the app (play only, not yet checked on a device).",
-                    "Ultra Sun/Ultra Moon X menu: ONE SCREEN shows it on Windows, and a controller moves through it.",
-                    "Ultra Sun/Ultra Moon touch pages: ONE SCREEN swaps in the game's touch-screen pages on Windows.",
+                    "Sync folder on Android: the same synced save files and rules as Windows, so one folder keeps a save in step across your devices.",
+                    "Second screen in DS games: the phone page shows a DS game's party, bag, guide and battle card too (Windows and Linux).",
+                    "3DS touch screen peek: hold L2 (Tab on a keyboard) to see the touch screen in ONE SCREEN only while you hold it.",
+                    "3DS on a TV: ONE SCREEN shows the touch screen small beside the top one for DexNav, the PSS and the Rotom Dex.",
+                    "Ultra Sun/Ultra Moon in ONE SCREEN: the X menu shows and works with a controller, the game's touch pages swap in, and SWAP SCREENS on a page shows both screens (Windows).",
+                ),
+            ),
+            Section(
+                FIXES,
+                listOf(
+                    "Ropeaway look: game info, Patch a ROM, the update window and What's new no longer use the old pixel windows.",
+                    "Older fan games on Android: Essentials games made on Ruby 1.8 now play (beta).",
+                    "Game names: a build's \"Bug Fix\" words no longer end a game's name in the list.",
+                    "Import saves: on Windows it no longer offers a game's own save as one to import.",
                 ),
             ),
         ),
