@@ -122,10 +122,14 @@ jobs:
     env:
       VERSION: ${{ needs.verify.outputs.version }}
     steps:
-      # Recursive: third_party/azahar and its own submodules (dynarmic, boost...) for the 3DS player (n3ds/).
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
           submodules: recursive
+
+      # 3DS games on Azahar (n3ds/): its submodule is `update = none` (.gitmodules), so the recursive checkout above
+      # skips it; fetched here with its own submodules (dynarmic, boost...).
+      - name: Azahar (3DS)
+        run: git submodule update --init --recursive --checkout --depth 1 third_party/azahar
 
       - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4.9.1
         with:
@@ -201,7 +205,7 @@ jobs:
           sudo fallocate -l 6G /extra-swap && sudo chmod 600 /extra-swap && sudo mkswap /extra-swap >/dev/null && sudo swapon /extra-swap || true
           free -h
           export GRADLE_OPTS="-Xmx1g"
-          # 3DS games on Azahar (-Ppokedaisy.n3ds=true: the n3ds module, from the recursive checkout above).
+          # 3DS games on Azahar (-Ppokedaisy.n3ds=true: the n3ds module, from the Azahar step above).
           ./gradlew :app:compileReleaseKotlin --stacktrace -Ppokedaisy.n3ds=true
           ./gradlew --stop
           pkill -f KotlinCompileDaemon || true
