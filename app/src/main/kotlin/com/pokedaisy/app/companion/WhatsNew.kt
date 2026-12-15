@@ -833,6 +833,7 @@ object WhatsNew {
                 NEW,
                 listOf(
                     "New: AUTOSAVE in 3DS games on the desktop (new area, new party Pokemon, ten minutes)",
+                    "Default hotkeys: L3 COMPANION, R3 the new DISPLAY LAYOUT, L2 ZOOM TOGGLE, R2 FF TOGGLE, SELECT with the D-pad for zoom and FF speed. Only those buttons change once; every other hotkey stays.",
                 ),
             ),
             Section(
