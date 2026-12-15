@@ -125,6 +125,11 @@ interface CompanionSettings {
     val safetyNetSupported: Boolean get() = false
     val safetyNet: Boolean get() = false
     fun setSafetyNet(on: Boolean) {}
+    /** AUTOSAVE ([com.pokedaisy.app.Autosave]): a state kept by itself after each big moment, and a question at the
+     * start when it's further on than the save; [autosaveSupported] = a GBA game. ON at first. */
+    val autosaveSupported: Boolean get() = false
+    val autosave: Boolean get() = false
+    fun setAutosave(on: Boolean) {}
     /** SHINY ODDS: a wild foe is shiny 1 in [shinyOdds] - see [com.pokedaisy.app.Prefs.shinyOdds]; [shinyOddsChoices] the
      * pick-list's (a debug build's has 1 in 4 and 1 in 1); [shinyOddsSupported]: a version the Poller knows by
      * its hash ([com.pokedaisy.app.companion.data.ShinyOdds.targetFor]). */

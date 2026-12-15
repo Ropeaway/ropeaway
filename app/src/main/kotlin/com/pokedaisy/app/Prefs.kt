@@ -203,6 +203,11 @@ class Prefs(context: Context) {
     var safetyNet: Int
         get() = p.getInt("safety_net", -1).takeIf { it in -1..1 } ?: -1
         set(v) = p.edit().putInt("safety_net", v.coerceIn(-1, 1)).apply()
+    /** GAMEPLAY > AUTOSAVE ([Autosave]): a state kept by itself after each big moment, ON at first - the desktop's
+     * settings.ini `autosave`. */
+    var autosave: Boolean
+        get() = p.getBoolean("autosave", true)
+        set(v) = p.edit().putBoolean("autosave", v).apply()
 
     /** SHINY ODDS: a wild foe is shiny 1 in this many ([com.pokedaisy.app.companion.data.ShinyOdds]; NORMAL 8192 = the
      * game's own odds). Read through [com.pokedaisy.app.companion.data.ShinyOdds.choices]: a debug build's 1 in 4 / 1 in 1

@@ -9,8 +9,16 @@
 // don't stick, as before.
 #include "pk_savevf.h"
 
+#include <stdatomic.h>
 #include <stdlib.h>
 #include <string.h>
+
+// AUTOSAVE: the game's own save writes so far (each sync mGBA asks for once the game has written the save).
+static atomic_uint pkSaveSyncs;
+
+unsigned pk_save_syncs(void) {
+    return atomic_load(&pkSaveSyncs);
+}
 
 struct PkSaveVf {
     struct VFile d;
@@ -107,6 +115,7 @@ static ssize_t pkSvSize(struct VFile* vf) {
 
 static bool pkSvSync(struct VFile* vf, void* buffer, size_t size) {
     struct PkSaveVf* sv = (struct PkSaveVf*) vf;
+    atomic_fetch_add(&pkSaveSyncs, 1u);
     if (buffer && buffer == sv->copy) {
         bool ok = !sv->writeBack || pkSvWriteBack(sv, sv->copy, size < sv->copySize ? size : sv->copySize);
         return sv->inner->sync(sv->inner, NULL, 0) && ok;

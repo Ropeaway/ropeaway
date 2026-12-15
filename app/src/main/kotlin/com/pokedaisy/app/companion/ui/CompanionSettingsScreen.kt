@@ -684,6 +684,14 @@ private fun homeRows(
         ) {
             if (s.safetyNetSupported) { s.setSafetyNet(!s.safetyNet); changed() }
         },
+        // A state kept by itself after each big moment (a badge, a new area...); a question at the start when it's
+        // further on than the save (Autosave.kt).
+        SettingRow(
+            tk("AUTOSAVE"), if (s.autosaveSupported) onOff(s.autosave) else tk("N/A"), enabled = s.autosaveSupported,
+            labelBadge = NewFeatures.badge(NewFeatures.AUTOSAVE),
+        ) {
+            if (s.autosaveSupported) { s.setAutosave(!s.autosave); changed() }
+        },
         // B held for the player while walking on the field; holding it walks. Never on a bike or in a menu.
         // A game that runs by itself (GAMES_WITH_OWN_AUTO_RUN) shows ON, greyed, and says so: flipping B there would walk.
         SettingRow(

@@ -608,6 +608,11 @@ Every change, one line each (a pull request that changes what the fork adds upda
   legendary encounter or a shiny foe come to the app, with the same setting in `SETTINGS` > `GAMEPLAY`, the same
   triggers and limits, a `SAFETY NET` section under the slots in `STATES` (picture, label, time and `LOAD`, with
   `UNDO LOAD` behind it) and `SAFETY NET KEPT` over the game. Never during a co-op link or battle.
+- **`AUTOSAVE`** (Android, GBA games): the desktop's state after each big moment comes to the app (`Autosave.kt`, a
+  port of `linux/autosave.c`, rule for rule), with the same setting in `SETTINGS` > `GAMEPLAY`, `AUTOSAVED` over the
+  game and the same `YOUR SAVE IS BEHIND` card at the start, by controller or touch. `RESTORE AUTOSAVE` boots it the
+  way a resume state boots (the save backed up first, a save changed since wins); the in-game saves are counted in the
+  core, as the desktop does. Never during a co-op link or battle.
 - **`POWER PROFILE`** (desktop; `SETTINGS` > `APP`, in place of `BATTERY SAVER`): three profiles, `PLUGGED`, `BATTERY`
   and `DOCKED`, each with its own `FF LIMIT`, `DS RESOLUTION LIMIT`, `SHADERS` (`FULL` / `SIMPLE`) and `REDRAW`
   (`FULL` / `HALF`) on `EDIT PROFILES`. `AUTO` picks `DOCKED` on a TV (`--docked` too), else `BATTERY` on battery,

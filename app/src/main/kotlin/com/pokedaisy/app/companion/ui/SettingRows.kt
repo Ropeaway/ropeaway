@@ -200,6 +200,7 @@ val SETTING_KEYWORDS: Map<String, String> = mapOf(
     "WILD PIN" to "wild pin pinned unpin pick choose target hunt hunting rare slot next encounter guaranteed grass cave surf surfing water rock smash fishing fish rod here wild list chain",
     "LEVEL CAP" to "level cap limit max maximum rule nuzlocke hardcore next boss gym leader over levelled overleveled orange",
     "SAFETY NET" to "safety net automatic auto state states savestate backup checkpoint before boss gym leader legendary shiny wipe whiteout lose retry undo",
+    "AUTOSAVE" to "autosave auto save automatic state checkpoint crash forgot to save lost progress battery died restore your save is behind badge new area trainer",
     "SHINY ODDS" to "shiny shinies shiny odds shiny rate shiny hunting hunt shiny charm sparkle rare color colour chance",
     "RECAP ON START" to "recap where was i summary reminder remind break come back return resume last played party badges next boss",
     "TIPS" to "tips hints help popup pop up feature discovery introduce new features suggestions what can it do",
