@@ -8,6 +8,9 @@
 
 #include "app_theme.h"
 
+/* A cover's height for its width: 2:3, SteamGridDB's tall grid (600x900), so a full cover shows whole. */
+#define COVER_H 1.5f
+
 static void hit(struct home_model *m, float x, float y, float w, float h, int kind, int a, int b) {
   if (m->hitCount < HOME_HITS)
     m->hits[m->hitCount++] = (struct home_hit){{x, y, w, h}, kind, a, b};
@@ -315,11 +318,11 @@ static uint32_t page_ink(const struct uk_look *l) {
   return lp < 100 && li < 100 ? l->card : l->ink;
 }
 
-/* A box art cover, W wide (3:4), with its console badge; a coloured card with the name when there's no art. */
+/* A box art cover, W wide (2:3, SteamGridDB's 600x900 grid), with its console badge; a coloured card with the name when there's no art. */
 static void cover(struct ukit *u, const struct uk_look *l, float em, float x, float y, float w, const struct home_game *g,
                   bool focused, uint32_t bg) {
   SDL_Renderer *r = uk_renderer(u);
-  float h = w * 4 / 3, rad = l->radius * em * 0.6f, ew = l->edgeW * em < 1 ? 1 : l->edgeW * em;
+  float h = w * COVER_H, rad = l->radius * em * 0.6f, ew = l->edgeW * em < 1 ? 1 : l->edgeW * em;
   if (focused)
     ring(r, l, em, x, y, w, h, rad, bg);
   if (l->shadowX)
@@ -327,7 +330,17 @@ static void cover(struct ukit *u, const struct uk_look *l, float em, float x, fl
   uk_rrect(r, x, y, w, h, rad, l->edge, 255);
   float ix = x + ew, iy = y + ew, iw = w - 2 * ew, ih = h - 2 * ew, ir = rad - ew;
   uint8_t light = l->dimArt ? 200 : 255;
-  if (g->art) {
+  int tw = 0, th = 0;
+  if (g->art && !SDL_QueryTexture(g->art, NULL, NULL, &tw, &th) && tw > 0 && th > 0 &&
+      fabsf((float)tw / th / (iw / ih) - 1) > 0.12f) {
+    // Not a tall cover (a square GBA box, a wide banner): the whole picture, centred on the game's colour, not cut.
+    uk_rrect(r, ix, iy, iw, ih, ir, l->lcdArt ? mix(g->c1 ? g->c1 : 0x2F7A55, 0x1F3A1C, 0.6f) : g->c1 ? g->c1 : 0x2F7A55,
+             255);
+    float pw = iw, ph = iw * th / tw;
+    if (ph > ih)
+      ph = ih, pw = ih * tw / th;
+    uk_image(r, g->art, ix + (iw - pw) / 2, iy + (ih - ph) / 2, pw, ph, ir * 0.5f, light, l->lcdArt ? 0xCFE8B0 : 0);
+  } else if (g->art) {
     uk_image(r, g->art, ix, iy, iw, ih, ir, light, l->lcdArt ? 0xCFE8B0 : 0);
   } else {
     // A fade of the game's two colours, its name at the foot.
@@ -337,7 +350,7 @@ static void cover(struct ukit *u, const struct uk_look *l, float em, float x, fl
     if (l->dimArt)
       c1 = mix(c1, 0, 0.25f), c2 = mix(c2, 0, 0.25f);
     uk_rrect(r, ix, iy, iw, ih, ir, c1, 255);
-    uk_rrect(r, ix + iw * 0.3f, iy + ih * 0.06f, iw * 0.64f, ih * 0.5f, iw * 0.32f, c2, 150);
+    uk_rrect(r, ix + iw * 0.3f, iy + iw * 0.08f, iw * 0.64f, iw * 0.64f, iw * 0.32f, c2, 150);
     float px = w * 0.13f;
     if (px > 1.0f * em)
       px = 1.0f * em;
@@ -493,7 +506,7 @@ static bool about_beside(struct ukit *u, const struct uk_look *l, float em, floa
 /* The hero's height at LEVEL: 0 all of it, 1 without the words about the game, 2 without the save's line and rope
  * too (a short window keeps a whole shelf in view). */
 static float hero_height(const struct home_model *m, float em, int level, bool beside) {
-  float pad = 1.1f * em, cw = (level ? 6.6f : 8.2f) * em, ch = cw * 4 / 3;
+  float pad = 1.1f * em, cw = (level ? 6.6f : 8.2f) * em, ch = cw * COVER_H;
   float metaPx = 0.8f * em, titlePx = 1.9f * em, aboutPx = 0.88f * em;
   float hh = metaPx * 1.35f + titlePx * 1.15f + 1.15f * em;
   if (*m->about && !beside && level < 1)
@@ -590,12 +603,12 @@ static void shelves(struct ukit *u, const struct uk_look *l, float em, float x, 
                     struct home_model *m) {
   // Covers a ninth of the width, smaller when that keeps a whole shelf in view under the hero.
   float gap = 0.8f * em, headPx = 1.05f * em;
-  float cw = w * 0.11f, fit = (bottom - y - headPx * 1.5f - 1.2f * em) * 3 / 4;
+  float cw = w * 0.11f, fit = (bottom - y - headPx * 1.5f - 1.2f * em) / COVER_H;
   if (cw > fit)
     cw = fit;
-  if (cw < 4.5f * em)
-    cw = 4.5f * em;
-  float rowH = headPx * 1.5f + cw * 4 / 3 + 0.9f * em;
+  if (cw < 4.0f * em) // 6 em tall at least
+    cw = 4.0f * em;
+  float rowH = headPx * 1.5f + cw * COVER_H + 0.9f * em;
   // Scroll so the focused shelf is in view (eased a little each frame).
   float want = m->focus == HOME_FOCUS_SHELF ? m->shelf * rowH : 0;
   float view = bottom - y;
@@ -633,7 +646,7 @@ static void shelves(struct ukit *u, const struct uk_look *l, float em, float x, 
       m->shelfScroll[s] = (float)first;
     }
     float ry = sy + headPx * 1.5f;
-    if (ry + cw * 4 / 3 + 0.3f * em > bottom)
+    if (ry + cw * COVER_H + 0.3f * em > bottom)
       continue;
     int tiles = sh->count + (sh->showAll > 0 ? 1 : 0);
     for (int i = first; i < tiles && i < first + perRow; i++) {
@@ -641,15 +654,15 @@ static void shelves(struct ukit *u, const struct uk_look *l, float em, float x, 
       bool f = m->focus == HOME_FOCUS_SHELF && m->shelf == s && m->index == i;
       if (i == sh->count) { // the shelf's end: a Show all card
         SDL_Renderer *r = uk_renderer(u);
-        float h = cw * 4 / 3, rad = l->radius * em * 0.6f;
+        float h = cw * COVER_H, rad = l->radius * em * 0.6f;
         if (f)
           ring(r, l, em, cx, ry, cw, h, rad, l->panel ? l->panel : l->page);
         uk_card(r, l, em, cx, ry, cw, h, rad, l->card, false);
         float px = 1.0f * em;
-        uk_text_wrap(u, l->face, true, px, cx + 0.8f * em, ry + h / 2 - px * 1.2f, cw - 1.6f * em, px * 1.15f, 2, l->ink,
-                     "Show all");
-        uk_text_alpha(u, l->face, false, 0.75f * em, cx + 0.8f * em, ry + h / 2 + px * 0.3f, l->ink, 170, sh->why,
-                      cw - 1.6f * em);
+        int sl = uk_text_wrap(u, l->face, true, px, cx + 0.8f * em, ry + h / 2 - px * 1.2f, cw - 1.6f * em, px * 1.15f, 2,
+                              l->ink, "Show all");
+        uk_text_alpha(u, l->face, false, 0.75f * em, cx + 0.8f * em, ry + h / 2 + px * (sl > 1 ? 1.45f : 0.3f), l->ink, 170,
+                      sh->why, cw - 1.6f * em);
         hit(m, cx, ry, cw, h, HOME_HIT_SHOWALL, s, 0);
         continue;
       }
@@ -657,7 +670,7 @@ static void shelves(struct ukit *u, const struct uk_look *l, float em, float x, 
       if (!g.art && m->art)
         g.art = m->art(sh->games[i]);
       cover(u, l, em, cx, ry, cw, &g, f, l->panel ? l->panel : l->page);
-      hit(m, cx, ry, cw, cw * 4 / 3, HOME_HIT_GAME, s, i);
+      hit(m, cx, ry, cw, cw * COVER_H, HOME_HIT_GAME, s, i);
     }
   }
 }
@@ -988,7 +1001,7 @@ static void grid_view(struct ukit *u, const struct uk_look *l, float em, float x
   float cw = (w - gap * (cols - 1)) / cols;
   // Covers small enough for two whole rows.
   float under = namePx * 1.15f * 2 + 0.75f * em * 1.3f + 0.4f * em,
-        fit = ((bottom - y - (m->sectionCount ? hh : 0)) / 2 - under - gap) * 3 / 4;
+        fit = ((bottom - y - (m->sectionCount ? hh : 0)) / 2 - under - gap) / COVER_H;
   if (cw > fit && fit > 4 * em) {
     cw = fit;
     cols = (int)((w + gap) / (cw + gap));
@@ -998,7 +1011,7 @@ static void grid_view(struct ukit *u, const struct uk_look *l, float em, float x
     if (gap > 2 * em)
       gap = 2 * em;
   }
-  float vgap = 0.9f * em, rowH = cw * 4 / 3 + under + vgap;
+  float vgap = 0.9f * em, rowH = cw * COVER_H + under + vgap;
   m->columns = cols;
   static int items[HOME_ITEMS], row0[HOME_ITEMS], rown[HOME_ITEMS];
   home_items(m, items, HOME_ITEMS);
@@ -1026,14 +1039,14 @@ static void grid_view(struct ukit *u, const struct uk_look *l, float em, float x
         g.art = m->art(gi);
       bool f = it == m->pick && m->focus == HOME_FOCUS_SHELF;
       cover(u, l, em, cx, cy, cw, &g, f, bg);
-      float ty = cy + cw * 4 / 3 + 0.35f * em;
+      float ty = cy + cw * COVER_H + 0.35f * em;
       // The whole name, on two lines when it needs them (never cut short while it fits in two).
       int nl = uk_text_wrap(u, l->face, true, namePx, cx, ty, cw, namePx * 1.15f, 2, ink, g.title);
       char line[64];
       snprintf(line, sizeof line, "%s · %s", g.console ? g.console : "", kind_of(&g));
       uk_text_alpha(u, l->face, false, 0.75f * em, cx, ty + namePx * 1.15f * (nl > 1 ? 2 : 1) + 0.1f * em, ink, 170,
                     line, cw);
-      hit(m, cx, cy, cw, cw * 4 / 3 + under, HOME_HIT_PICK, it, 0);
+      hit(m, cx, cy, cw, cw * COVER_H + under, HOME_HIT_PICK, it, 0);
     }
     cy += rowH;
   }
@@ -1078,7 +1091,7 @@ static void list_detail(struct ukit *u, const struct uk_look *l, float em, float
   cy += 1.25f * em;
   // The words about it, as many lines as leave room for the saves and the bar.
   float need = (m->slotsShown ? 1.2f * em + 3 * 0.78f * em * 1.3f + 0.9f * em + 0.6f * em : 0) + barH + 1.0f * em;
-  float coverBottom = iy + cw * 4 / 3;
+  float coverBottom = iy + cw * COVER_H;
   if (*m->about) {
     float room = y + h - pad - need - cy;
     int max = (int)(room / (aboutPx * 1.3f));
@@ -1148,7 +1161,7 @@ static void list_view(struct ukit *u, const struct uk_look *l, float em, float x
     struct home_game g = m->games[gi];
     if (!g.art && m->art)
       g.art = m->art(gi);
-    float aw = 1.65f * em, ah = aw * 4 / 3, ax = x + 0.5f * em, ay = ry + (rowH - ah) / 2;
+    float aw = 1.65f * em, ah = aw * COVER_H, ax = x + 0.5f * em, ay = ry + (rowH - ah) / 2;
     if (g.art)
       uk_image(r, g.art, ax, ay, aw, ah, 0.2f * em, l->dimArt ? 200 : 255, l->lcdArt ? 0xCFE8B0 : 0);
     else
@@ -1247,7 +1260,7 @@ void home_draw(struct ukit *u, const struct uk_look *l, int ow, int oh, struct h
   }
   if (m->view == HOME_VIEW_SHELVES && m->hero >= 0 && m->hero < m->gameCount) {
     // As much of the hero as leaves room for a whole shelf of covers under it.
-    float bottom = oh - foot - (l->panel ? 0.8f * em : 0), row = 1.05f * em * 1.5f + 4.5f * em * 4 / 3 + 1.2f * em;
+    float bottom = oh - foot - (l->panel ? 0.8f * em : 0), row = 1.05f * em * 1.5f + 4.5f * em * COVER_H + 1.2f * em;
     int level = 0;
     float sx0, sw0;
     while (level < 3 && y + hero_height(m, em, level, about_beside(u, l, em, x, w, m, level, &sx0, &sw0)) + 0.9f * em + row > bottom)

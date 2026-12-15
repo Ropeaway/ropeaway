@@ -151,7 +151,7 @@ import com.pokedaisy.app.companion.ui.PixelRoundedShape
  * art — those looked wrong stretched/cropped into a list row, and icons are
  * both simpler to fetch and a better fit for a compact list/grid of ROMs
  * anyway) — every cover, fetched or manually picked, is normalized to this. */
-private const val ICON_ASPECT = 1f
+private const val ICON_ASPECT = com.pokedaisy.app.companion.ui.look.COVER_ASPECT
 
 /**
  * Launcher screen: pick a ROM to play, or import one. ROMs live in
@@ -1690,7 +1690,7 @@ class LibraryActivity : ComponentActivity() {
                     bitmap = shown,
                     contentDescription = null,
                     modifier = Modifier.fillMaxSize(),
-                    contentScale = ContentScale.Crop,
+                    contentScale = com.pokedaisy.app.companion.ui.look.coverScale(shown),
                     filterQuality = FilterQuality.None,
                 )
             } else {
@@ -2681,22 +2681,12 @@ class LibraryActivity : ComponentActivity() {
         generateAutoCoverAsync(rom)
     }
 
-    /** Center-crops [src] to [ICON_ASPECT] (never upscales), then caps the
-     * long edge at [MAX_COVER_WIDTH] so a manually-picked photo doesn't
-     * balloon the covers/ folder. */
+    /** The picked picture whole (a tall cover keeps its 2:3, a square box its square: the tile fits it, never cuts it),
+     * its width capped at [MAX_COVER_WIDTH] so a manually-picked photo doesn't balloon the covers/ folder. */
     private fun cropToIconAspect(src: Bitmap): Bitmap {
-        val srcRatio = src.width.toFloat() / src.height
-        val (cw, ch) = if (srcRatio > ICON_ASPECT) {
-            (src.height * ICON_ASPECT).toInt().coerceAtLeast(1) to src.height
-        } else {
-            src.width to (src.width / ICON_ASPECT).toInt().coerceAtLeast(1)
-        }
-        val x = ((src.width - cw) / 2).coerceAtLeast(0)
-        val y = ((src.height - ch) / 2).coerceAtLeast(0)
-        val cropped = Bitmap.createBitmap(src, x, y, cw.coerceAtMost(src.width - x), ch.coerceAtMost(src.height - y))
-        if (cropped.width <= MAX_COVER_WIDTH) return cropped
-        val scale = MAX_COVER_WIDTH.toFloat() / cropped.width
-        return Bitmap.createScaledBitmap(cropped, MAX_COVER_WIDTH, (cropped.height * scale).toInt().coerceAtLeast(1), true)
+        if (src.width <= MAX_COVER_WIDTH) return src
+        val scale = MAX_COVER_WIDTH.toFloat() / src.width
+        return Bitmap.createScaledBitmap(src, MAX_COVER_WIDTH, (src.height * scale).toInt().coerceAtLeast(1), true)
     }
 
     /**
