@@ -270,6 +270,11 @@ public class MainActivity extends SDLActivity
             File windowsText = extractAsset("patches/windows_text.rb", "patch_windows_text.rb");
             if (windowsText != null)
                 preload.put(windowsText.getAbsolutePath());
+            // Ropeaway: the game keeps filling the screen when its scripts size a window of their own (Essentials'
+            // screen size option: Graphics.fullscreen = false and Graphics.scale), which drew it in a corner.
+            File screen = extractAsset("patches/android_screen.rb", "patch_android_screen.rb");
+            if (screen != null)
+                preload.put(screen.getAbsolutePath());
             // Real fullscreen: hides status and navigation bars (immersive)
             conf.put("fullscreen", true);
             // Mobile GPU drivers often need these to draw tilemaps/text right

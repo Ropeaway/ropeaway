@@ -381,6 +381,9 @@ if(BUILD_TESTING)
     add_test(NAME companion-book-ruby18 COMMAND ${PD_RUBY} -r ${pd_ruby18} ${CMAKE_CURRENT_SOURCE_DIR}/test_companion_book.rb ${CMAKE_CURRENT_SOURCE_DIR}/pc_companion.rb)
     # ANDROID: the player reads text files the Windows way (CRLF as LF), so Reborn-style script loaders find their files.
     add_test(NAME fangame-windows-text COMMAND ${PD_RUBY} ${CMAKE_CURRENT_SOURCE_DIR}/test_fangame_windows_text.rb ${CMAKE_CURRENT_SOURCE_DIR}/../fangame/src/main/assets/patches/windows_text.rb)
+    # ANDROID: a game that sizes a window of its own (Essentials' screen size option) keeps filling the screen.
+    add_test(NAME fangame-android-screen COMMAND ${PD_RUBY} ${CMAKE_CURRENT_SOURCE_DIR}/test_fangame_android_screen.rb
+             ${CMAKE_CURRENT_SOURCE_DIR}/../fangame/src/main/assets/patches/android_screen.rb)
     # The input paths in a mock RGSS loop: one row a tap and a repeat by the clock through 'source' however often the
     # game runs Input.update, and each path's cost a frame (printed; ruby bench_companion_input.rb ... --full for more).
     add_test(NAME companion-bench COMMAND ${PD_RUBY} ${CMAKE_CURRENT_SOURCE_DIR}/bench_companion_input.rb ${CMAKE_CURRENT_SOURCE_DIR}/pc_companion.rb)
