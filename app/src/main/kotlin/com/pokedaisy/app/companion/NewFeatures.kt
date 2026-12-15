@@ -266,6 +266,8 @@ object NewFeatures {
     /** New default hotkeys (L3 COMPANION, R3 the new DISPLAY LAYOUT, L2 ZOOM TOGGLE, R2 FF TOGGLE), as the desktop's.
      * The tag sits on HOTKEYS' DISPLAY LAYOUT row. */
     const val DEFAULT_HOTKEYS = "default_hotkeys"
+    /** SCREEN > 3DS LAYOUT: where a 3DS game's two screens go, the companion in WINGS' wings (n3ds.N3dsScreenLayout). */
+    const val N3DS_LAYOUT = "n3ds_layout"
 
     val ALL = listOf(
         HUD, BATTLE_BUTTONS, GAME_HOTKEYS, COMPANION_WINDOW, HUD_PC, QUICK_MENU, HUD_REPEL, SINGLE_SCREEN, MORE_TAB, TOUCH_CONTROLS,
@@ -306,6 +308,7 @@ object NewFeatures {
         COMPANION_HOTKEY_COLUMNS,
         DEFAULT_HOTKEYS,
         AUTOSAVE,
+        N3DS_LAYOUT,
     )
 
     private const val DAYS = 7

@@ -619,6 +619,12 @@ class Prefs(context: Context) {
         get() = com.pokedaisy.app.companion.DsLayout.of(p.getInt("ds_layout", 0))
         set(v) = p.edit().putInt("ds_layout", v.id).apply()
 
+    /** SCREEN > 3DS LAYOUT: where a 3DS game's top and touch screens go on one screen
+     * ([com.pokedaisy.app.n3ds.N3dsScreenLayout] id, the desktop's numbers; BOTH SCREENS, the desktop's default). */
+    var n3dsLayout: com.pokedaisy.app.n3ds.N3dsScreenLayout
+        get() = com.pokedaisy.app.n3ds.N3dsScreenLayout.of(p.getInt("n3ds_layout", com.pokedaisy.app.n3ds.N3dsScreenLayout.DEFAULT.id))
+        set(v) = p.edit().putInt("n3ds_layout", v.id).apply()
+
     /** SCREEN > TOUCH GROWS: how a tap grows DS LAYOUT TOUCH IN WING's touch screen: false OVER THE GAME (the floating
      * touch window, the default), true BESIDE THE GAME (the game a little smaller, the touch screen larger beside it). */
     var dsTouchGrowsBeside: Boolean
