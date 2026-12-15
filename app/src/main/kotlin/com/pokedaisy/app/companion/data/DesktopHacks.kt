@@ -35,7 +35,9 @@ val guideOff: Boolean get() = runningDesktopHack?.guide == false
 fun desktopHackRom(sha1: String?): DesktopHackRom? = sha1?.let { DESKTOP_HACK_ROMS[it] }
 
 /** Every SHA-1 [DESKTOP_HACK_ROMS] knows, for the library's tags and titles. */
-val DESKTOP_HACK_TITLES: Map<String, String> get() = DESKTOP_HACK_ROMS.mapValues { it.value.title }
+/** The game's name without the build's version: "Pokémon Crestfall 2.1.0" is shown as "Pokémon Crestfall". */
+val DESKTOP_HACK_TITLES: Map<String, String> get() = DESKTOP_HACK_ROMS.mapValues { it.value.title.replace(TITLE_VERSION, "") }
+private val TITLE_VERSION = Regex("""\s+[vV]?\d+(\.\d+)+[a-z]?$""")
 
 // The [text.*] spellings DesktopHacksGen.kt writes, as the desktop's generator reads them (scripts/gen_gamedata.py).
 

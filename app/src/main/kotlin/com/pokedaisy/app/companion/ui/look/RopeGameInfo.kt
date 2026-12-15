@@ -23,7 +23,8 @@ data class RopeGameInfo(
         /** A name as the entries list it: lower case letters and digits only, é as e, a leading "pokemon" dropped;
          * anything in brackets (a version, a region tag) goes first, as a ROM's display name often carries one. */
         fun plain(name: String): String {
-            val bare = name.replace(Regex("""\([^)]*\)|\[[^\]]*\]"""), " ")
+            // A build's version at the end ("Rhythm 1.7.0") isn't part of the name either.
+            val bare = name.replace(Regex("""\([^)]*\)|\[[^\]]*\]"""), " ").trim().replace(Regex("""\s+[vV]?\d+(\.\d+)+[a-z]?$"""), "")
             val sb = StringBuilder()
             for (ch in bare) {
                 when (ch) {

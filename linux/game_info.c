@@ -7,11 +7,29 @@
 #include "pd_pack.h"
 
 void game_info_plain(const char *name, char *out, size_t size) {
+  // A build's version at the end ("Rhythm 1.7.0", "v2.1.0") isn't part of the name: stop before it.
+  const char *end = name + strlen(name);
+  while (end > name && end[-1] == ' ')
+    end--;
+  const char *w = end;
+  while (w > name && w[-1] != ' ')
+    w--;
+  if (w > name) {
+    const char *q = w + (*w == 'v' || *w == 'V');
+    bool dot = false, ok = q < end && *q >= '0' && *q <= '9';
+    for (const char *c = q; ok && c < end; c++)
+      if (*c == '.')
+        dot = true;
+      else if (!(*c >= '0' && *c <= '9') && !(c == end - 1 && *c >= 'a' && *c <= 'z'))
+        ok = false;
+    if (ok && dot)
+      end = w;
+  }
   size_t n = 0;
   int depth = 0; // inside (...) or [...]: a version or a title id, never part of the name
   if (!size)
     return;
-  for (const unsigned char *p = (const unsigned char *)name; *p && n + 1 < size; p++) {
+  for (const unsigned char *p = (const unsigned char *)name; p < (const unsigned char *)end && *p && n + 1 < size; p++) {
     char ch = 0;
     if (*p == '(' || *p == '[')
       depth++;

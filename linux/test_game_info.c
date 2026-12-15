@@ -26,6 +26,10 @@ int main(void) {
   assert(game_info_find("Pokémon Unbound") && game_info_find("Pokemon LeafGreen"));
   assert(!game_info_find("Some Game Nobody Wrote Up"));
   assert(!game_info_find(""));
+  // The app's own titles carry the build's version: still the game's entry.
+  assert(game_info_find("Pokémon Rhythm 1.7.0") == game_info_find("Pokemon Rhythm"));
+  assert(game_info_find("Pokémon Crestfall 2.1.0") && game_info_find("Pokémon Epsilon Emerald 1.0.6"));
+  assert(strcmp(game_info_find("Pokémon Heart and Soul Legends")->id, game_info_find("Pokémon Heart & Soul")->id));
   assert(game_info_count() >= 100);
   for (int i = 0; i < game_info_count(); i++) {
     const struct game_info *e = game_info_at(i);
