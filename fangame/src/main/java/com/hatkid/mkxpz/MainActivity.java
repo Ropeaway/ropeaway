@@ -296,6 +296,11 @@ public class MainActivity extends SDLActivity
             File desktopOnly = extractAsset("patches/desktop_only.rb", "patch_desktop_only.rb");
             if (desktopOnly != null)
                 preload.put(desktopOnly.getAbsolutePath());
+            // Ropeaway: Rejuvenation's own updater reports up to date, so its Updates line can't download a patch over
+            // the game's scripts and close the player. Other games are left alone (the preload checks which game).
+            File updater = extractAsset("patches/game_updater.rb", "patch_game_updater.rb");
+            if (updater != null)
+                preload.put(updater.getAbsolutePath());
             // Real fullscreen: hides status and navigation bars (immersive)
             conf.put("fullscreen", true);
             // Mobile GPU drivers often need these to draw tilemaps/text right
