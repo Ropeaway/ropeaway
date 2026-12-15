@@ -22,8 +22,9 @@ import java.util.Locale
  * `sdmc/Nintendo 3DS/<id0>/<id1>/title/<high>/<low>/data/00000001/`, with the archive's format in `00000001.metadata`
  * beside the folder. **Without that file the game is told its save isn't formatted and formats it again at boot,
  * deleting it** (PokeDaisy's notes). So before a boot [handIn] backs up both sides, empties Azahar's folder, copies the
- * save beside the game in as `main` and writes the format; after the game (and when the app goes to the background)
- * [takeBack] copies `main` back over the save beside the game, only when the game changed it and only while that save is
+ * save beside the game in as `main` and writes the format (with no save beside the game, the folder and the format go
+ * too, so the game formats a new one: Azahar says "not formatted" only when the folder is missing); after the game
+ * (and when the app goes to the background) [takeBack] copies `main` back over the save beside the game, only when the game changed it and only while that save is
  * still the one handed in (else nothing is written over it, and the game's copy stays in [root]'s backups). A note of
  * what was handed in ([HandOff]) stays in [root] until the game is over, so a game the app was closed under is taken back
  * the next time any copy of it starts.
@@ -122,7 +123,14 @@ object N3dsSaves {
                 backup(root, titleId, files, stamp)
                 files.forEach { if (!it.delete()) error("can't clear ${it.path}") }
             }
-            if (bytes != null) {
+            if (bytes == null) {
+                // No save yet: no archive at all, so Azahar answers "not formatted" and the game makes its own new save.
+                // An empty folder (or a format file alone) reads as a formatted save with no `main`, which the game
+                // calls corrupted.
+                if (!folder.deleteRecursively() || folder.exists()) error("can't clear ${folder.path}")
+                metadata(root, titleId).delete()
+                if (metadata(root, titleId).exists()) error("can't clear the format file")
+            } else {
                 SaveBackups.snapshot(save)
                 // Beside the archive's folder, never in it: every file in there is one of the save's.
                 val tmp = File(folder.parentFile, "main.tmp")
@@ -130,7 +138,7 @@ object N3dsSaves {
                 if (!tmp.renameTo(File(folder, "main"))) { tmp.delete(); error("rename") }
                 if (!mainFile(root, titleId).readBytes().contentEquals(bytes)) error("read-back")
             }
-            if (!metadata(root, titleId).isFile) writeFormat(metadata(root, titleId))
+            if (bytes != null && !metadata(root, titleId).isFile) writeFormat(metadata(root, titleId))
             val h = HandOff(titleId, save.absoluteFile, bytes?.let(::sha256), rom.absolutePath)
             record(root, h)
             In.Ready(h, earlier)
