@@ -64,6 +64,52 @@ fun CompanionWingPane(pane: WingPane, snapshot: SnapshotView, onOpen: () -> Unit
     }
 }
 
+/**
+ * DS LAYOUT's companion panels (TOUCH IN WING, WINGS; DsWingsView places them), as the desktop's: [index] 0 the party,
+ * 1 the trainer's facts (the place, money, badges, the dex, the time played), over the game's backdrop.
+ */
+@Composable
+fun DsWingPanel(index: Int, snapshot: SnapshotView, onOpen: () -> Unit) {
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val outer = LocalDensity.current
+        val d = minOf(outer.density, constraints.maxWidth / WING_MIN_DP)
+        snapshot.game?.let { GameBackdrop(it) }
+        CompositionLocalProvider(LocalDensity provides Density(d.coerceAtLeast(1f), outer.fontScale)) {
+            if (index == 0) WingParty(snapshot.party, onOpen) else WingFacts(snapshot, onOpen)
+        }
+    }
+}
+
+/** The trainer's facts, one line each, those the game shows: the place, money, badges, the dex caught, time played. */
+@Composable
+private fun WingFacts(snapshot: SnapshotView, onOpen: () -> Unit) {
+    val m = rememberGbaTextMetrics(1f)
+    val u = m.u
+    val card = snapshot.trainerCard
+    val facts = listOfNotNull(
+        snapshot.location.mapSecName.takeIf { it.isNotBlank() }?.let { tr("PLACE") to it },
+        (snapshot.money ?: card?.money)?.let { tr("MONEY") to "$it" },
+        card?.let { tr("BADGES") to "${Integer.bitCount(it.badges)}" },
+        (snapshot.pokedex?.caught?.size ?: card?.dexCaught)?.let { tr("DEX") to "$it" },
+        card?.let { tr("TIME") to "${it.hours}:${it.minutes.toString().padStart(2, '0')}" },
+    )
+    Column(Modifier.fillMaxSize().padding(u * 4).soundClickable(onClick = onOpen), verticalArrangement = Arrangement.spacedBy(u * 3)) {
+        OptionTitleWindow(tk("TRAINER"), m)
+        if (facts.isEmpty()) return@Column
+        OptionListWindow(m, Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(u * 4), verticalArrangement = Arrangement.spacedBy(u * 2)) {
+                facts.forEach { (label, value) ->
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        GbaText(label, OptionColors.muted, OptionColors.mutedShadow, m)
+                        Spacer(Modifier.width(u * 4))
+                        GbaText(value, OptionColors.label, OptionColors.labelShadow, m, Modifier.weight(1f), maxLines = 2)
+                    }
+                }
+            }
+        }
+    }
+}
+
 /** The party, one row each: the icon, the name and level over the HP bar. A tap opens the companion. */
 @Composable
 private fun WingParty(party: List<MonView>, onOpen: () -> Unit) {

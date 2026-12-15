@@ -112,8 +112,7 @@ the fork's README.
 `RUMBLE`, `THIS GAME ONLY` (settings per game),
 `EDIT SAVE`'s `PRESETS` and `PASTE SET` (battle sets filled into a Pokemon),
 ten state slots with pictures, `ORIENTATION` for a screen mounted another way,
-the DS wings (`TOUCH IN WING`, `WINGS`, `TOUCH PIECES`) with the DS time of day
-and Berry Pots, the `DEX` tab in Modern Emerald, and the quick menu's `ACTIONS`
+the DS time of day and Berry Pots in the DS wings, the `DEX` tab in Modern Emerald, and the quick menu's `ACTIONS`
 page (on Android the actions are listed on the `QUICK MENU` page itself),
 and `SECOND SCREEN` (the companion's panels on a phone's browser, see
 [Second screen](windows.md#second-screen-the-companion-on-your-phone)).

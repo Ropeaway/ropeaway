@@ -101,6 +101,13 @@ class GameStageLayout(
     /** The game's backdrop for [dsArrange] (a child of this layout, under [game]). */
     var dsBackdrop: View? = null
 
+    /** DS LAYOUT's wings ([DsWingsView]: the companion's panels, TOUCH PIECES): over the area under the bar, reading
+     * [dsArrangement] (measured afresh with every layout, so its panels follow). */
+    var dsWings: DsWingsView? = null
+
+    /** DS LAYOUT's arrangement as last laid out, in the area under the bar (null: no DS LAYOUT). */
+    val dsArrangement: com.pokedaisy.app.companion.DsArrangement? get() = dsLaid
+
     /** The frame round [dsTouch] (PICTURE IN PICTURE's edge), px each side. */
     var dsTouchFrame = 0
 
@@ -210,6 +217,7 @@ class GameStageLayout(
         game.measure(exactly(gameW), exactly(gameH))
         if (barShown) bar.measure(exactly(gameW), exactly(barH))
         dsBackdrop?.measure(exactly(areaW), exactly(areaH))
+        dsWings?.let { v -> if (v.visibility != GONE) v.apply { forceLayout() }.measure(exactly(areaW), exactly((areaH - barH).coerceAtLeast(0))) }
         val t = a.touch
         dsTouch?.let { v ->
             if (t != null && v.visibility != GONE) v.measure(exactly(t.width + dsTouchFrame * 2), exactly(t.height + dsTouchFrame * 2))
@@ -235,6 +243,7 @@ class GameStageLayout(
             dsBackdrop?.layout(x, y, x + (dsBackdrop?.measuredWidth ?: 0), y + (dsBackdrop?.measuredHeight ?: 0))
             if (barShown) bar.layout(x + a.top.left, y + a.top.top, x + a.top.right, y + a.top.top + barH)
             game.layout(x + a.top.left, y + barH + a.top.top, x + a.top.right, y + barH + a.top.bottom)
+            dsWings?.let { v -> if (v.visibility != GONE) { v.layout(x, y + barH, x + v.measuredWidth, y + barH + v.measuredHeight); v.invalidate() } }
             a.touch?.let { t ->
                 val f = dsTouchFrame
                 dsTouch?.layout(x + t.left - f, y + barH + t.top - f, x + t.right + f, y + barH + t.bottom + f)

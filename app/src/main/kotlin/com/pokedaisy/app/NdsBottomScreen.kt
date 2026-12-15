@@ -48,7 +48,7 @@ object NdsBottomFrame {
     private val pixels: ByteBuffer = ByteBuffer.allocateDirect(W * H * 4)
     /** The core's bottom-screen buffer while a DS core runs ([bind] / [unbind]). */
     private var source: ByteBuffer? = null
-    private val views = CopyOnWriteArrayList<NdsTouchScreenView>()
+    private val views = CopyOnWriteArrayList<View>()
 
     /** Emu thread, once the DS core is up. */
     fun bind(buffer: ByteBuffer?) = synchronized(lock) { source = buffer; held = false }
@@ -96,8 +96,8 @@ object NdsBottomFrame {
         bitmap.copyPixelsFromBuffer(pixels)
     }
 
-    internal fun attach(v: NdsTouchScreenView) = views.add(v)
-    internal fun detach(v: NdsTouchScreenView) = views.remove(v)
+    internal fun attach(v: View) = views.add(v)
+    internal fun detach(v: View) = views.remove(v)
 
     /** The bottom display's content for a DS game: its touch screen, on black. */
     fun content(context: Context): View = FrameLayout(context).apply {

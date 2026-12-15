@@ -19,10 +19,20 @@ enum class DsLayout(val id: Int, val label: String, val subtitle: String) {
     PICTURE_IN_PICTURE(3, tk("PICTURE IN PICTURE"), tk("The touch screen in the game's corner")),
     STACKED(4, tk("STACKED"), tk("The touch screen under the game")),
     TOUCH_IN_WING(5, tk("TOUCH IN WING"), tk("The game centred, the touch screen at its side; a tap grows it")),
+    // Saved by number: append new layouts, never renumber (the desktop's ds_layout.h has the same two).
+    WINGS(6, tk("WINGS"), tk("The game centred, your party and trainer beside it")),
+    TOUCH_PIECES(7, tk("TOUCH PIECES"), tk("The game centred, its touch buttons in the wings")),
     ;
 
     /** The touch screen floats in over the game when it's wanted (it isn't on screen, or only small). */
-    val floats get() = this == ONE_SCREEN || this == PICTURE_IN_PICTURE
+    val floats get() = this == ONE_SCREEN || this == PICTURE_IN_PICTURE || this == WINGS
+
+    /** The touch screen has a box of its own beside or in the game (the stage's touch view shows): not ONE SCREEN or
+     * WINGS (it floats in), nor TOUCH PIECES (its halves or buttons are drawn in the wings, DsWingsView). */
+    val touchPlaced get() = this != ONE_SCREEN && this != WINGS && this != TOUCH_PIECES
+
+    /** WING ROOM sizes the wings (Prefs.wingRoom). */
+    val usesWingRoom get() = this == WINGS || this == TOUCH_PIECES
 
     /** What this layout is on a game whose touch-screen moments aren't followed ([followed] false): ONE SCREEN can't
      * float the touch screen in by itself there, so it keeps it small in the corner (PICTURE IN PICTURE). */
@@ -48,8 +58,19 @@ data class DsBox(val left: Int, val top: Int, val right: Int, val bottom: Int) {
     val height get() = bottom - top
 }
 
-/** Where the top screen (the game) and the touch screen go: [touch] null = not on screen (it floats in when wanted). */
-data class DsArrangement(val top: DsBox, val touch: DsBox?)
+/**
+ * Where the top screen (the game) and the touch screen go: [touch] null = not on screen (it floats in when wanted).
+ * [panels]: the companion's panels in the wings (the party, then the trainer's facts); [halves]: the touch screen cut in
+ * two, its left half then its right, one in each wing (TOUCH PIECES); [pieces]: the game's buttons go in the wings
+ * instead when the screen is one [DsPieces] knows.
+ */
+data class DsArrangement(
+    val top: DsBox,
+    val touch: DsBox?,
+    val panels: List<DsBox> = emptyList(),
+    val halves: List<DsBox> = emptyList(),
+    val pieces: Boolean = false,
+)
 
 object DsLayouts {
     /** A DS screen's shape (256 x 192). */
@@ -59,9 +80,17 @@ object DsLayouts {
      * [layout] in a [w] x [h] area. [fill]: the game takes the whole area where it's alone on it (ASPECT's EXPAND or
      * STRETCH), else its 4:3, centred. The two-screen layouts keep both at 4:3, centred as a pair.
      */
-    fun arrange(layout: DsLayout, w: Int, h: Int, fill: Boolean, grownBeside: Boolean = false): DsArrangement {
+    fun arrange(
+        layout: DsLayout, w: Int, h: Int, fill: Boolean, grownBeside: Boolean = false,
+        room: WingRoom = WingRoom.BALANCED, pieces: DsPieceGame? = null,
+    ): DsArrangement {
         val alone = if (fill) DsBox(0, 0, w, h) else fit(w, h, 0, 0)
         return when (layout) {
+            // ONE SCREEN with the companion's panels in both wings (no room for wings: ONE SCREEN).
+            DsLayout.WINGS -> DsWings.wings(w, h, room) ?: DsArrangement(alone, null)
+            // The touch screen's buttons (or its halves) in the wings (too narrow: TOUCH IN WING).
+            DsLayout.TOUCH_PIECES -> DsWings.pieces(pieces, w, h, room)
+                ?: arrange(DsLayout.TOUCH_IN_WING, w, h, fill, room = room)
             DsLayout.TOUCH_IN_WING -> {
                 // The game centred with a wing each side a quarter of its width at least, the touch screen filling the
                 // right wing level with the game's bottom edge. [grownBeside] (TOUCH GROWS BESIDE THE GAME, after a tap
@@ -83,7 +112,8 @@ object DsLayouts {
                 } else {
                     val sw = (w - lw) / 2f
                     val sh = sw / ASPECT
-                    DsArrangement(box(x, y, lw, lh), box(x + lw, y + lh - sh, sw, sh))
+                    // The companion's party in the other wing, its facts over the touch screen.
+                    DsWings.wingPanels(DsArrangement(box(x, y, lw, lh), box(x + lw, y + lh - sh, sw, sh)), h)
                 }
             }
             DsLayout.ONE_SCREEN -> DsArrangement(alone, null)
@@ -126,6 +156,34 @@ object DsLayouts {
                 DsArrangement(box(x, y, sw, sh), box(x, y + sh, sw, sh))
             }
         }
+    }
+
+    /**
+     * The DS LAYOUT hotkey's next layout after [current] on a [w] x [h] stage, as the desktop's R3 (ds_layout_cycle):
+     * the next in the picker's order that doesn't come out the same as one before it there (WINGS with no room for
+     * wings is ONE SCREEN, TOUCH PIECES too narrow is TOUCH IN WING). A game whose touch screen isn't [followed] skips
+     * ONE SCREEN (it would look as PICTURE IN PICTURE does there).
+     */
+    fun cycle(
+        current: DsLayout, w: Int, h: Int, followed: Boolean,
+        room: WingRoom = WingRoom.BALANCED, pieces: DsPieceGame? = null,
+    ): DsLayout {
+        val all = DsLayout.entries.filter { followed || it != DsLayout.ONE_SCREEN }
+        fun drawn(l: DsLayout) = arrange(l, w, h, fill = false, room = room, pieces = pieces) to l.floats
+        // first[l]: the first layout drawn exactly like all[l] (all[l] itself when it's its own).
+        val first = IntArray(all.size) { it }
+        if (w > 0 && h > 0) {
+            val looks = all.map(::drawn)
+            for (l in all.indices) for (k in 0 until l) {
+                if (first[k] == k && looks[k] == looks[l]) { first[l] = k; break }
+            }
+        }
+        val from = first[all.indexOf(current.forGame(followed)).coerceAtLeast(0)]
+        for (step in 1..all.size) {
+            val n = (from + step) % all.size
+            if (first[n] == n) return all[n]
+        }
+        return all[from]
     }
 
     /** The largest 4:3 box in [w] x [h], centred, offset by ([x], [y]). */
