@@ -98,7 +98,7 @@ The row of coloured buttons under the header narrows the library down to one kin
 | `GBC` | Game Boy Color games, like Crystal, and the ones that also play on a Game Boy, like Gold and Silver. |
 | `GBA` | Game Boy Advance games. |
 | `DS` | Nintendo DS games. |
-| `3DS` | Nintendo 3DS games, in an app built with them (see [3DS games on Android](n3ds-android.md)). |
+| `3DS` | Nintendo 3DS games, a beta (see [3DS games on Android](n3ds-android.md)). |
 | `HACKS` | ROM hacks. |
 
 The console views and `HACKS` use the same colours as the covers of games without art (see [Cover art](#cover-art)), and each one only shows while your library has such a game. A hack is in `HACKS` and in its console's view too, so a FireRed hack shows under `GBA` as well.
@@ -180,7 +180,7 @@ Many xdelta patches are compressed a second time inside: xdelta3 does it by defa
 ### File types
 
 - `.gba` files, and Game Boy / Game Boy Color `.gb` and `.gbc`.
-- Nintendo 3DS carts, `.3ds` or `.cci`, decrypted, in an app built with them (see [3DS games on Android](n3ds-android.md)). They are never zipped.
+- Nintendo 3DS carts, `.3ds` or `.cci`, decrypted, a beta (see [3DS games on Android](n3ds-android.md)). They are never zipped.
 - Zipped games, `.zip` or `.7z`. In your ROMs folder they stay zipped: Ropeaway reads the game out of the archive when you play it. A zipped game's save is named after the game inside the archive, the way RetroArch does it.
 
 ## Game names
@@ -211,7 +211,7 @@ A game that appeared in the last 24 hours wears a green `NEW` tag. Games that we
 
 ## The game menu
 
-Long-press a game, in the list or the grid, to open its menu. In list view, the three dots at the end of a row open it too.
+Long-press a game, in the list or the grid, to open its menu. In list view, the three dots at the end of a row open it too. With a controller, press **X** on a game. The menu is a list in your look: move with the D-pad, press A to pick an entry and B to close it. When it closes, the outline is back on the game you were on.
 
 ![A game's menu open over the library: UNFAVORITE, INFO, RENAME, REPLACE COVER, SET COVER, IMPORT SAVE, RESTORE BACKUP, SAVE FOLDER, CHEATS, HIDE and DELETE](shots/library-menu.png "A game's menu")
 
@@ -319,6 +319,8 @@ Tap `GET KEY` next to either one to open the page where your key is, copy it, pa
 
 Your own box art counts too: put a picture in a `boxart` folder beside your games, named the same as the game file (`Pokemon - Emerald.gba` gets `boxart/Pokemon - Emerald.png`; `.jpg` and `.webp` work too), the same folder the Windows app uses. Names are matched as on Windows: case, the é and a leading `Pokemon` word don't matter, so `Pokémon Emerald.png` works too, and so does the name the library shows for the game. Numbered extras such as `Pokemon - Emerald 1.png` are left alone. Your picture comes first: it takes the place of any cover found online, and the library picks it up each time it opens, with no need to press Refresh. A game you added to the app itself (not from a linked folder) finds its picture in the `boxart` folders of your linked folders. Change the main picture in the folder and the cover follows. A cover you picked yourself stays.
 
+Covers are tall in every view (shelves, grid, list and the game's own card), the shape of SteamGridDB's 600 x 900 art, so a full tall cover shows whole and is never cut. A square box or a wide picture is shown whole too, on the game's colour. A picture you pick yourself is kept as it is, not cut to a shape.
+
 A game with no cover shows what kind of game it is instead, in pixel letters on its own colour: `GB` (grey) for a Game Boy game, `GBC` (yellow) for a Game Boy Color only one, `GBA` (purple) for a Game Boy Advance game, `NDS` (teal) for a DS game, or `HACK` (red) for a ROM hack.
 
 ### Pick another cover
@@ -377,6 +379,18 @@ To know when to ask, Ropeaway counts how long your games have been running. That
 ## Using a D-pad or controller
 
 The library works without touching the screen. Move with the D-pad; the selected game or button gets an orange outline. Press up from the top row of games to reach the quick views, and up again for the header's buttons.
+
+On Home, with a controller attached, a line along the bottom of the screen lists its buttons:
+
+- **A** opens the game (the first press picks it, the next one plays it).
+- **X** opens the game's menu.
+- **Y** opens Settings.
+- **START** opens the search.
+- **SELECT** switches the view: Shelves, Grid, then List.
+- **L** and **R** open the previous or next category (All, a console, Hacks and the rest).
+- **B** goes back.
+
+Every list and question that opens over Home (a game's menu, sort, save slots, Rename, Search) wears your look, and the D-pad, A and B work in all of them.
 
 ## Launching from a frontend
 

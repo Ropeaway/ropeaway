@@ -9,6 +9,7 @@
 #include "n3ds_strip.h"
 #include "n3ds_usum.h"
 #include "n3ds_usum_page.h"
+#include "n3ds_usum_xmenu.h"
 
 #include <SDL.h>
 
@@ -206,6 +207,105 @@ static void draw_usum_piece(SDL_Renderer* r, SDL_Texture* t, const n3ds::usum::P
   if (c.frame & n3ds::usum::F_DARK) fill(((c.frame & n3ds::usum::F_LIGHT) ? 3.0f : 2.0f) * k, 0, 0, {13, 18, 38, a}, false);
   if (c.frame & n3ds::usum::F_LIGHT) fill(1.3f * k, 0, 0, {242, 250, 255, a}, false);
   fill(0, 0, 0, {255, 255, 255, a}, true);
+}
+
+// Ultra Sun / Ultra Moon's X menu on ONE SCREEN (n3ds_usum_xmenu.h): each option cut out of the touch screen (art: the
+// pills and labels alone; mask: the same in white, for the shadow and the cursor's ring; raw: the touch screen as read)
+// over a soft shadow, gold round the game's cursor; back and SAVE as framed panels; L and R as keys, dimmed with no page
+// that way, a green dot on the one going to news.
+static void draw_xmenu(SDL_Renderer* r, SDL_Texture* art, SDL_Texture* mask, SDL_Texture* raw, const n3ds::usum::XLayout& l,
+                       float u) {
+  using namespace n3ds::usum;
+  int tw = 0, th = 0;
+  SDL_QueryTexture(art, nullptr, nullptr, &tw, &th);
+  const float sx = float(tw) / n3ds::LAYOUT_TOUCH_W, sy = float(th) / n3ds::LAYOUT_TOUCH_H;
+  auto src = [&](float x, float y, float w, float h) {
+    return SDL_Rect{int(x * sx), int(y * sy), int(w * sx), int(h * sy)};
+  };
+  auto box = [&](float x, float y, float w, float h) { return SDL_FRect{x, y, w, h}; };
+  auto disc = [&](float cx, float cy, float rad, SDL_Color c) {
+    SDL_Vertex v[25];
+    int idx[72], m = 0;
+    v[0] = {{cx, cy}, c, {0, 0}};
+    for (int i = 0; i < 24; i++) {
+      const float a = float(i) * 6.2831853f / 24;
+      v[i + 1] = {{cx + rad * std::cos(a), cy + rad * std::sin(a)}, c, {0, 0}};
+      idx[m++] = 0, idx[m++] = i + 1, idx[m++] = (i + 1) % 24 + 1;
+    }
+    SDL_RenderGeometry(r, nullptr, v, 25, idx, m);
+  };
+  SDL_SetTextureBlendMode(art, SDL_BLENDMODE_BLEND);
+  SDL_SetTextureBlendMode(mask, SDL_BLENDMODE_BLEND);
+  for (const XPiece& p : l.pieces) {
+    if (p.part != XP_OPTION) continue;
+    const SDL_Rect s = src(p.sx, p.sy, p.sw, p.sh);
+    const float k = p.w / p.sw;
+    SDL_SetTextureColorMod(mask, 0, 0, 0);
+    SDL_SetTextureAlphaMod(mask, 95);
+    const SDL_FRect shadow = box(p.x + 3 * u, p.y + 4 * u, p.w, p.h);
+    SDL_RenderCopyF(r, mask, &s, &shadow);
+    if (p.lit) {  // the game's cursor: the pill a size larger in gold under it
+      const int row = p.option / 2;
+      const float py0 = float(n3ds::usum::XM_ROWS[row][0]), ph = float(n3ds::usum::XM_ROWS[row][1]) - py0, g = 5 * u;
+      const SDL_Rect ps = src(p.sx, py0, p.sw, ph);
+      const SDL_FRect pd = box(p.x - g, p.y + (py0 - p.sy) * k - g, p.w + 2 * g, ph * k + 2 * g);
+      SDL_SetTextureColorMod(mask, 13, 18, 38);
+      SDL_SetTextureAlphaMod(mask, 255);
+      const SDL_FRect po = box(pd.x - 2 * u, pd.y - 2 * u, pd.w + 4 * u, pd.h + 4 * u);
+      SDL_RenderCopyF(r, mask, &ps, &po);
+      SDL_SetTextureColorMod(mask, 255, 214, 82);
+      SDL_RenderCopyF(r, mask, &ps, &pd);
+    }
+    const SDL_FRect d = box(p.x, p.y, p.w, p.h);
+    SDL_RenderCopyF(r, art, &s, &d);
+  }
+  for (const XPiece& p : l.pieces) {
+    if (p.part == XP_BACK || p.part == XP_SAVE) {
+      // a framed panel of the game's own picture, as the battle's back button
+      n3ds::usum::Piece c;
+      c.poly = n3ds::usum::poly({{p.sx, p.sy}, {p.sx + p.sw, p.sy}, {p.sx + p.sw, p.sy + p.sh}, {p.sx, p.sy + p.sh}});
+      c.x = p.x, c.y = p.y, c.k = p.w / p.sw, c.frame = n3ds::usum::F_DARK | n3ds::usum::F_LIGHT;
+      draw_usum_piece(r, raw, c);
+    } else if (p.part == XP_KEY_L || p.part == XP_KEY_R) {
+      // a key: a grey edge, a light cap, its letter
+      const Uint8 a = p.dim ? 90 : 255;
+      SDL_SetRenderDrawColor(r, 0, 0, 0, Uint8(a * 3 / 10));
+      const SDL_FRect sh = box(p.x + 2 * u, p.y + 3 * u, p.w, p.h);
+      SDL_RenderFillRectF(r, &sh);
+      SDL_SetRenderDrawColor(r, 104, 106, 108, a);
+      const SDL_FRect edge = box(p.x, p.y, p.w, p.h);
+      SDL_RenderFillRectF(r, &edge);
+      SDL_SetRenderDrawColor(r, 213, 217, 220, a);
+      const SDL_FRect cap = box(p.x + 3 * u, p.y + 3 * u, p.w - 6 * u, p.h - 9 * u);
+      SDL_RenderFillRectF(r, &cap);
+      const char* letter = p.part == XP_KEY_L ? "L" : "R";
+      const int lw = pd_text_width(letter) + 2, lh = 16;
+      std::vector<uint32_t> px(size_t(lw) * lh, 0);
+      pd_canvas c;
+      pd_canvas_init(&c, lw, lh, px.data());
+      pd_text(&c, 1, 1, letter, 0x282A2F, PD_NO_SHADOW);
+      int x0 = lw, y0 = lh, x1 = 0, y1 = 0;  // the letter's own pixels
+      for (int y = 0; y < lh; y++)
+        for (int x = 0; x < lw; x++)
+          if (uint32_t& q = px[size_t(y) * lw + x]; q & 0xFFFFFF)
+            q |= 0xFF000000u, x0 = std::min(x0, x), y0 = std::min(y0, y), x1 = std::max(x1, x + 1), y1 = std::max(y1, y + 1);
+      if (x1 > x0 && y1 > y0)
+        if (SDL_Texture* t = SDL_CreateTexture(r, SDL_PIXELFORMAT_ARGB8888, SDL_TEXTUREACCESS_STATIC, lw, lh)) {
+          SDL_UpdateTexture(t, nullptr, px.data(), lw * 4);
+          SDL_SetTextureBlendMode(t, SDL_BLENDMODE_BLEND);
+          SDL_SetTextureAlphaMod(t, a);
+          const float ks = std::max(1.0f, std::round(cap.h * 0.55f / float(y1 - y0)));
+          const SDL_Rect ls{x0, y0, x1 - x0, y1 - y0};
+          const SDL_FRect td = box(cap.x + (cap.w - ls.w * ks) / 2, cap.y + (cap.h - ls.h * ks) / 2, ls.w * ks, ls.h * ks);
+          SDL_RenderCopyF(r, t, &ls, &td);
+          SDL_DestroyTexture(t);
+        }
+      if (p.news) {  // the green "!" of the page with something new
+        disc(p.x + p.w - 3 * u, p.y + 3 * u, 9 * u, {16, 40, 20, 255});
+        disc(p.x + p.w - 3 * u, p.y + 3 * u, 7 * u, {60, 200, 70, 255});
+      }
+    }
+  }
 }
 
 struct Texture {
@@ -428,6 +528,17 @@ extern "C" int pd_n3ds_run(const char* rom, const char* root, int limit, const c
   bool pageSwap = false;
   int pageHits = 0;
   long long pageSeen = -1000;
+  // Their X menu (n3ds_usum_xmenu.h): drawn anew at the right of the top screen while it's up, kept a moment when it
+  // drops out (its pages slide). xmArt: its pills and labels cut out, from the last read where all six came clean;
+  // xmPx: the touch screen then. xmOpened: an option was picked, so its page (on the touch screen) floats in until the
+  // menu is back.
+  n3ds::usum::XMenu xmenu;
+  n3ds::usum::XLayout xmenuLay;
+  long long xmKnown = -1000;
+  std::vector<uint32_t> xmArt, xmMask, xmPx;
+  int xmW = 0, xmH = 0, xmMisses = 0;
+  bool xmOpened = false, xmLeft = false;
+  Texture xmArtTex, xmMaskTex, xmPxTex;
   const auto keys = script("POCKET_N3DS_KEYS", false), taps = script("POCKET_N3DS_TAPS", true);
   const auto actions = action_script();
   const auto sticks = stick_script();
@@ -564,6 +675,12 @@ extern "C" int pd_n3ds_run(const char* rom, const char* root, int limit, const c
           int tx = 0, ty = 0;
           // A press on the battle strip taps that button on the touch screen for a few frames.
           bool opens = false;
+          if (e.type == SDL_MOUSEBUTTONDOWN && n3ds::usum::tap_xmenu(xmenuLay, int(px), int(py), tx, ty, &opens)) {
+            // an option or SAVE opens a page on the touch screen; back and the page keys don't
+            stripTapX = tx, stripTapY = ty, stripTapUntil = frame + 6, mouseDown = false;
+            if (opens) xmOpened = touchByHand = true, xmLeft = false, xmMisses = 0;
+            break;
+          }
           if (e.type == SDL_MOUSEBUTTONDOWN && (n3ds::usum::tap(usumLay, int(px), int(py), tx, ty, &opens) ||
                                                  n3ds::strip_tap(stripGame, stripLay, int(px), int(py), tx, ty, &opens))) {
             stripTapX = tx, stripTapY = ty, stripTapUntil = frame + 6, mouseDown = false;
@@ -688,6 +805,9 @@ extern "C" int pd_n3ds_run(const char* rom, const char* root, int limit, const c
       if (wingGrown && (pressed & n3ds::BTN_B)) wingGrown = touchByHand = false, eatB = true;
       if (!(now & n3ds::BTN_B)) eatB = false;
       if (wingGrown && lastPlace.used != n3ds::L_WING) wingGrown = false;  // the layout changed under it
+      // A (the option under the cursor) or Y (SAVE) in the X menu on ONE SCREEN: its page floats in, as a press does.
+      if (xmenuLay.shown() && (pressed & (n3ds::BTN_A | n3ds::BTN_Y)) && !xmOpened)
+        xmOpened = touchByHand = true, xmLeft = false, xmMisses = 0;
     }
     core->setButtons((held | padHeld | scripted) & ~(eatB ? n3ds::BTN_B : 0u));
     const float dead = 0.15f;
@@ -822,10 +942,43 @@ extern "C" int pd_n3ds_run(const char* rom, const char* root, int limit, const c
     stripLay = {};
     usumLay = {};
     const bool oneUp = lastPlace.used == n3ds::L_ONE || lastPlace.used == n3ds::L_WINGS;
-    if (usumGame && oneUp && lastPlace.top.shown() && (!lastPlace.touch.shown() || stripOpened)) {
+    xmenuLay = {};
+    if (usumGame && oneUp && lastPlace.top.shown() && (!lastPlace.touch.shown() || stripOpened || xmOpened)) {
       int w = 0, h = 0;
       const uint32_t* px = core->frame(1, w, h);
       n3ds::usum::Scene s = n3ds::usum::read_scene(n3ds::usum::frame_of(px, w, h));
+      // The X menu (never in a battle): its art kept from the last read where all six options came out clean.
+      n3ds::usum::XMenu m = s.battle() ? n3ds::usum::XMenu{} : n3ds::usum::read_xmenu(n3ds::usum::frame_of(px, w, h));
+      if (m.up) {
+        std::vector<uint32_t> art;
+        n3ds::usum::xmenu_art(px, w, h, m, art);
+        bool clean = true;
+        for (int i = 0; i < 6; i++) clean = clean && m.pill[i] && m.label[i];
+        if (clean) {
+          xmMask.resize(art.size());
+          for (size_t i = 0; i < art.size(); i++) xmMask[i] = (art[i] & 0xFF000000u) | 0xFFFFFFu;
+          xmArt.swap(art), xmPx.assign(px, px + size_t(w) * h), xmW = w, xmH = h;
+        }
+        if (m.sel < 0 && xmenu.up) m.sel = xmenu.sel;  // the cursor sliding: keep its last place
+        xmenu = m, xmKnown = frame, xmMisses = 0;
+        if (xmOpened && xmLeft) xmOpened = touchByHand = false;  // back from the page
+      } else if (xmOpened) {
+        if (++xmMisses >= 30) xmLeft = true;  // the page is up
+        if (frame - xmKnown >= 4) xmenu = {};
+      } else if (frame - xmKnown >= 10) {
+        xmenu = {};
+      }
+      if (xmenu.up && !lastPlace.touch.shown() && !xmArt.empty()) {
+        xmenuLay = n3ds::usum::place_xmenu(xmenu, lastPlace.top);
+        if (xmArtTex.fit(renderer, xmW, xmH) && xmMaskTex.fit(renderer, xmW, xmH) && xmPxTex.fit(renderer, xmW, xmH)) {
+          SDL_UpdateTexture(xmArtTex.p, nullptr, xmArt.data(), xmW * 4);
+          SDL_UpdateTexture(xmMaskTex.p, nullptr, xmMask.data(), xmW * 4);
+          SDL_UpdateTexture(xmPxTex.p, nullptr, xmPx.data(), xmW * 4);
+          SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_BLEND);
+          draw_xmenu(renderer, xmArtTex.p, xmMaskTex.p, xmPxTex.p, xmenuLay, float(lastPlace.top.h) / 720.0f);
+          SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_NONE);
+        }
+      }
       if (s.sel < 0 && s.state == usumScene.state) s.sel = usumScene.sel;  // the arrow bobs: keep its last place
       if (s.battle()) {
         usumScene = s, usumKnown = frame, stripMisses = 0;
@@ -846,6 +999,7 @@ extern "C" int pd_n3ds_run(const char* rom, const char* root, int limit, const c
       }
     } else if (usumGame) {
       usumScene = {}, stripOpened = false;
+      xmenu = {}, xmOpened = false;
     } else if (stripGame && oneUp && lastPlace.top.shown() && (!lastPlace.touch.shown() || stripOpened)) {
       int w = 0, h = 0;
       const uint32_t* px = core->frame(1, w, h);

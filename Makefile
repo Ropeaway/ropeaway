@@ -107,7 +107,7 @@ bump: ## Set the joint VERSION to V=<x.y.z> (or V=next) with a WHAT'S NEW draft 
 release-apk: ## Signed release APK (arm64) -> dist/PokeDaisy-<version>.apk (needs keystore.properties)
 	@test -f keystore.properties || { echo "keystore.properties is missing: release builds would be unsigned"; exit 1; }
 	@test -f app/google-services.json || echo "!! no app/google-services.json: this build can't send crash reports"
-	./gradlew :app:assembleRelease
+	./gradlew :app:assembleRelease -Ppokedaisy.n3ds=true
 	mkdir -p dist
 	cp app/build/outputs/apk/release/app-release.apk $(RELEASE_APK)
 	@echo ">> $(RELEASE_APK)"
