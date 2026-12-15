@@ -211,6 +211,25 @@ static void fill(const char *spec, const char *scratch) {
 
 int main(void) {
   {
+    /* COPY WHAT?: a part kept as it was (KEEP MINE) has no notes; the whole set's (Tera) only with all of it. */
+    struct preset_notes nt = {0};
+    const int parts[5] = {0, PART_MOVES, PART_MOVES, PART_ITEM, PART_ALL};
+    for (int i = 0; i < 5; i++) {
+      nt.part[i] = parts[i];
+      snprintf(nt.line[i], sizeof nt.line[0], "note %d", i);
+    }
+    nt.count = 5;
+    struct preset_notes all = nt;
+    preset_notes_keep(&all, PART_ALL);
+    CHECK(all.count == 5);
+    struct preset_notes stats = nt;
+    preset_notes_keep(&stats, PART_STATS);
+    CHECK(stats.count == 1 && !strcmp(stats.line[0], "note 0"));
+    preset_notes_keep(&nt, PART_STATS | PART_ITEM);
+    CHECK(nt.count == 2 && !strcmp(nt.line[1], "note 3") && nt.part[1] == PART_ITEM);
+    printf("PASS presets warn only about the parts copied\n");
+  }
+  {
     /* STATS: the game's formula, the natures' +/-, the roles and the suggested natures. */
     enum { JOLLY = 13, ADAMANT = 3, TIMID = 10, HARDY = 0, MODEST = 15 };
     CHECK(st_nature_up(JOLLY) == 3 && st_nature_down(JOLLY) == 4); // +Speed -Sp. Atk

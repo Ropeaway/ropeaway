@@ -15808,6 +15808,7 @@ static void editor_fill(struct save_edit *e, const struct preset *p, struct se_m
   int filled = preset_apply(e, p, &next, &notes);
   if (filled)
     preset_take(m, &next, parts);
+  preset_notes_keep(&notes, parts); // a part left as it was (KEEP MINE) has nothing to warn about
   if (!notes.count) {
     notice("Filled in: KEEP THESE CHANGES keeps it");
     return;
