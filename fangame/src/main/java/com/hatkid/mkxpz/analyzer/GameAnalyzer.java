@@ -31,7 +31,7 @@ import java.util.zip.Inflater;
  */
 public final class GameAnalyzer
 {
-    public static final int VERSION = 3;
+    public static final int VERSION = 4;
 
     /** Feature id -> regex searched in the scripts. */
     private static final Map<String, Pattern> FEATURES = new LinkedHashMap<>();
@@ -196,27 +196,15 @@ public final class GameAnalyzer
                     } catch (Exception ex) {
                         continue;
                     }
-                    String code = out.toString("UTF-8");
-                    for (Map.Entry<String, Pattern> fe : FEATURES.entrySet()) {
-                        Matcher m = fe.getValue().matcher(code);
-                        int count = 0;
-                        while (m.find()) {
-                            count++;
-                            if (fe.getKey().equals("resize_screen") && !r.has("resolution"))
-                                r.put("resolution", new JSONArray().put(Integer.parseInt(m.group(1))).put(Integer.parseInt(m.group(2))));
-                            if (fe.getKey().equals("font_default") && !r.has("defaultFont"))
-                                r.put("defaultFont", m.group(1).trim());
-                        }
-                        if (count > 0) {
-                            feats.put(fe.getKey(), feats.optInt(fe.getKey()) + count);
-                            JSONArray w = where.optJSONArray(fe.getKey());
-                            if (w == null) where.put(fe.getKey(), w = new JSONArray());
-                            if (w.length() < 8) w.put(name);
-                        }
-                    }
+                    scanCode(out.toString("UTF-8"), name, r, feats, where);
                 }
                 inf.end();
             }
+            // Ropeaway: a game whose scripts are loose .rb files under Data/ (Reminiscencia: a one-line Main that
+            // evals Data/export/*.rb) uses its PC-only features there, so those files are read the same way.
+            int loose = scanLooseScripts(new File(dir, "Data"), r, feats, where);
+            if (loose > 0)
+                r.put("looseScripts", loose);
             r.put("features", feats);
             r.put("featureScripts", where);
 
@@ -255,6 +243,59 @@ public final class GameAnalyzer
             } catch (Exception ignored) {}
         }
         return r;
+    }
+
+    /** Counts [code]'s matches of each feature (one script, [name]) into [feats] and [where]. */
+    private static void scanCode(String code, String name, JSONObject r, JSONObject feats, JSONObject where)
+        throws Exception
+    {
+        for (Map.Entry<String, Pattern> fe : FEATURES.entrySet()) {
+            Matcher m = fe.getValue().matcher(code);
+            int count = 0;
+            while (m.find()) {
+                count++;
+                if (fe.getKey().equals("resize_screen") && !r.has("resolution"))
+                    r.put("resolution", new JSONArray().put(Integer.parseInt(m.group(1))).put(Integer.parseInt(m.group(2))));
+                if (fe.getKey().equals("font_default") && !r.has("defaultFont"))
+                    r.put("defaultFont", m.group(1).trim());
+            }
+            if (count > 0) {
+                feats.put(fe.getKey(), feats.optInt(fe.getKey()) + count);
+                JSONArray w = where.optJSONArray(fe.getKey());
+                if (w == null) where.put(fe.getKey(), w = new JSONArray());
+                if (w.length() < 8) w.put(name);
+            }
+        }
+    }
+
+    /** At most this many loose script files, and bytes of them, are read (a game's own, not a whole library). */
+    private static final int LOOSE_MAX_FILES = 4000;
+    private static final long LOOSE_MAX_BYTES = 48L << 20;
+
+    /** Scans the .rb files under [data] (folders included, in name order) for features; returns how many it read. */
+    static int scanLooseScripts(File data, JSONObject r, JSONObject feats, JSONObject where) throws Exception
+    {
+        java.util.ArrayDeque<File> todo = new java.util.ArrayDeque<>();
+        if (data.isDirectory()) todo.add(data);
+        int files = 0;
+        long bytes = 0;
+        while (!todo.isEmpty() && files < LOOSE_MAX_FILES && bytes < LOOSE_MAX_BYTES) {
+            File[] list = todo.poll().listFiles();
+            if (list == null) continue;
+            java.util.Arrays.sort(list);
+            for (File f : list) {
+                if (f.isDirectory()) {
+                    todo.add(f);
+                } else if (f.getName().toLowerCase(Locale.ROOT).endsWith(".rb") && files < LOOSE_MAX_FILES
+                           && bytes < LOOSE_MAX_BYTES) {
+                    byte[] b = readBytes(f);
+                    files++;
+                    bytes += b.length;
+                    scanCode(new String(b, "UTF-8"), f.getName(), r, feats, where);
+                }
+            }
+        }
+        return files;
     }
 
     /**
@@ -320,6 +361,79 @@ public final class GameAnalyzer
             try { a.put("iniStatus", "readonly"); } catch (Exception ignored) {}
             return "readonly";
         }
+    }
+
+    /**
+     * Ropeaway: [json] with every character outside ASCII written as a JSON escape (a backslash, u and four hex
+     * digits), so the text means the same and is plain ASCII. The player runs each config file it reads (the game's
+     * mkxp.json and the launcher's) through a character set guess and a converter; for some guesses the converter
+     * can't be opened and the player crashes at once (Indigo's, Eon Guardians' and Reminiscencia's titles). ASCII is
+     * never converted. A byte order mark at the start is dropped (it isn't JSON).
+     */
+    public static String asciiJson(String json)
+    {
+        if (json.startsWith("\ufeff")) json = json.substring(1);
+        StringBuilder sb = new StringBuilder(json.length() + 16);
+        for (int i = 0; i < json.length(); i++) {
+            char c = json.charAt(i);
+            if (c < 0x80) sb.append(c);
+            else sb.append(String.format(Locale.ROOT, "\\u%04x", (int) c));
+        }
+        return sb.toString();
+    }
+
+    /** [title] with accents taken off and anything else outside ASCII left out ("Game" when nothing is left). */
+    public static String asciiTitle(String title)
+    {
+        String t = java.text.Normalizer.normalize(title == null ? "" : title, java.text.Normalizer.Form.NFD)
+            .replaceAll("\\p{M}+", "").replaceAll("[^\\x20-\\x7e]+", "").trim();
+        return t.isEmpty() ? "Game" : t;
+    }
+
+    /**
+     * Ropeaway: when the game's mkxp.json has a letter outside plain ASCII (a title like the e in Pokemon with its
+     * accent), an ASCII copy of it ([asciiJson]: same settings, comments kept) is written to [out]/mkxp.json for the
+     * player to read instead, since the player crashes reading the game's own. The game's file is never touched (its
+     * folder may not even be writable). Returns none (no mkxp.json), ok (already ASCII) or copied.
+     */
+    public static String asciiConfCopy(File dir, File out) throws Exception
+    {
+        File conf = new File(dir, "mkxp.json");
+        if (!conf.isFile()) return "none";
+        byte[] b = readBytes(conf);
+        int start = b.length >= 3 && (b[0] & 0xff) == 0xef && (b[1] & 0xff) == 0xbb && (b[2] & 0xff) == 0xbf ? 3 : 0;
+        boolean ascii = true;
+        for (int i = start; i < b.length && ascii; i++) ascii = b[i] >= 0;
+        if (ascii) return "ok";
+        String text;
+        try {
+            text = java.nio.charset.StandardCharsets.UTF_8.newDecoder()
+                .onMalformedInput(java.nio.charset.CodingErrorAction.REPORT)
+                .onUnmappableCharacter(java.nio.charset.CodingErrorAction.REPORT)
+                .decode(java.nio.ByteBuffer.wrap(b)).toString();
+        } catch (java.nio.charset.CharacterCodingException notUtf8) {
+            text = new String(b, "windows-1252"); // Windows' own encoding, where these files are written
+        }
+        if (!out.isDirectory() && !out.mkdirs())
+            throw new java.io.IOException("Cannot make " + out);
+        try (OutputStream o = new FileOutputStream(new File(out, "mkxp.json"))) {
+            o.write(asciiJson(text).getBytes("US-ASCII"));
+        }
+        return "copied";
+    }
+
+    /** Ropeaway: the folder the player must switch into when it reads an [asciiConfCopy]: the game's own, or the
+     *  gameFolder its mkxp.json names (read relative to the game's folder). */
+    public static String playerGameFolder(File dir, File copy)
+    {
+        String g = null;
+        try {
+            g = new JSONObject(readText(new File(copy, "mkxp.json"))).optString("gameFolder", "");
+        } catch (Exception ignored) {} // the player reads JSON5, which org.json may not
+        if (g == null || g.isEmpty())
+            return dir.getAbsolutePath();
+        File f = new File(g);
+        return (f.isAbsolute() ? f : new File(dir, g)).getAbsolutePath();
     }
 
     /** Merges mkxpz-compat.json (game folder) on top of the analysis. */
