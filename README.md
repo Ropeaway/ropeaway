@@ -345,7 +345,7 @@ PC fan games made with RPG Maker XP, VX or VX Ace (most on Pokemon Essentials) p
 | Game | Built on | Windows | Android | Checked on Windows |
 | --- | --- | --- | --- | --- |
 | Reborn | Essentials (Reborn's own) | ◐ PARTLY: party, place, battle with the foe's card | ✅ a new game starts | Run on copy |
-| Rejuvenation | Essentials (Reborn's own) | ◐ PARTLY: party, place | ◐ its title; ran out of memory on the emulator after it | Run on copy |
+| Rejuvenation | Essentials (Reborn's own) | ◐ PARTLY: party, place | ✅ a new game starts (its own `Updates` line patches the game and closes it; start it again) | Run on copy |
 | Desolation | Essentials (Reborn's own) | ◐ PARTLY: party, place | ✅ a new game starts | Run on copy |
 | Tectonic | Essentials v19.1 | ◐ PARTLY: party, place, dex counts | ✅ a new game starts | Run on copy |
 | Fire Ash | Essentials v19.1 | ◐ PARTLY: party, place, battle, zoom | ✅ a save loads; `BAG` and `GUIDE` fill in | Run on copy |
@@ -361,13 +361,13 @@ PC fan games made with RPG Maker XP, VX or VX Ace (most on Pokemon Essentials) p
 | Opalo | Essentials v15/16 | ◐ PARTLY: party, place; starts in English | Beta: title, new game, save, load ¹ | Run on copy |
 | Realidea | Essentials v15/16 | ◐ PARTLY: party, place; starts in English | Beta: title, new game, save, load ¹ | Run on copy |
 | Africanvs | Essentials v15/16 | ◐ PARTLY: party, place; starts in English | Beta: title, new game, save, load ¹ | Run on copy |
-| Reminiscencia | Essentials v15/16 | ◐ PARTLY: party, place; starts in English | ❌ closes as it starts on the emulator | Run on copy |
+| Reminiscencia | Essentials v15/16 | ◐ PARTLY: party, place; starts in English | ✅ a new game starts, in English | Run on copy |
 | Phoenix Rising | Its own player | ▶ PLAY ONLY: zoom, xBRZ, clock and play time beside it | ❌ (not RPG Maker) | Run on copy |
 
 ¹ Checked with the Android player and its scripts on a PC (the games' title, a new game up to the first map you
 walk on, a save, and that save loaded back); a phone hasn't played them yet.
 
-Also checked on Android: Keishou ◐ (a new game starts; the companion not checked yet), Giovanni Origins ◐ (its title and `New Game` menu).
+Also checked on Android: Keishou ◐ (a new game starts; the companion not checked yet), Giovanni Origins ✅ (a new game starts).
 Another RPG Maker game with a `Game.ini` plays as well, untested. No companion data from a real playthrough of a fan
 game exists yet, so treat the wings' tags as expected, not proven.
 
@@ -608,6 +608,11 @@ Every change, one line each (a pull request that changes what the fork adds upda
   legendary encounter or a shiny foe come to the app, with the same setting in `SETTINGS` > `GAMEPLAY`, the same
   triggers and limits, a `SAFETY NET` section under the slots in `STATES` (picture, label, time and `LOAD`, with
   `UNDO LOAD` behind it) and `SAFETY NET KEPT` over the game. Never during a co-op link or battle.
+- **`AUTOSAVE`** (Android, GBA games): the desktop's state after each big moment comes to the app (`Autosave.kt`, a
+  port of `linux/autosave.c`, rule for rule), with the same setting in `SETTINGS` > `GAMEPLAY`, `AUTOSAVED` over the
+  game and the same `YOUR SAVE IS BEHIND` card at the start, by controller or touch. `RESTORE AUTOSAVE` boots it the
+  way a resume state boots (the save backed up first, a save changed since wins); the in-game saves are counted in the
+  core, as the desktop does. Never during a co-op link or battle.
 - **`POWER PROFILE`** (desktop; `SETTINGS` > `APP`, in place of `BATTERY SAVER`): three profiles, `PLUGGED`, `BATTERY`
   and `DOCKED`, each with its own `FF LIMIT`, `DS RESOLUTION LIMIT`, `SHADERS` (`FULL` / `SIMPLE`) and `REDRAW`
   (`FULL` / `HALF`) on `EDIT PROFILES`. `AUTO` picks `DOCKED` on a TV (`--docked` too), else `BATTERY` on battery,
@@ -629,15 +634,21 @@ Every change, one line each (a pull request that changes what the fork adds upda
   picture and `SAFETY NET KEPT` over the game; one per battle, up to three per game (the oldest replaced), listed under
   the slots in `STATES` and loaded with `UNDO LOAD` behind it. Never during hardcore, link play or a co-op battle; DS
   and 3DS come later.
-- **`AUTOSAVE`** (desktop, GBA, DS and 3DS games; `SETTINGS` > `GAMEPLAY` and a DS game's own `SETTINGS`, on at first): a state kept after each big moment (a
+- **`AUTOSAVE`** (desktop, GBA, DS and 3DS games and PC fan games; `SETTINGS` > `GAMEPLAY` and a DS game's own `SETTINGS`, on at first): a state kept after each big moment (a
   badge, a trainer battle won, a new POKéDEX entry, a new area, the Hall of Fame, ten minutes of play without a save),
   once back on the field, with `AUTOSAVED` over the game (`linux/autosave.c`). When a game starts and its autosave is
   further on than the save (closed without saving, and not left properly since, which `CONTINUE` covers), a card
   shows the two side by side and asks `RESTORE AUTOSAVE` or `PLAY FROM SAVE`. Restoring loads the state; the save
   file is never written. DS games read their play time, badges, POKéDEX and place from the save in memory
   (`linux/dsperate/frontend.cpp`); 3DS games (Azahar) keep one after a new area, a new party Pokemon and ten minutes of
-  play, from what their companion reads (`linux/n3ds/n3ds_frontend.cpp`). Never during hardcore or link play; Android
-  and PC fan games come next.
+  play, from what their companion reads (`linux/n3ds/n3ds_frontend.cpp`), waiting out a battle the touch screen shows
+  (in every layout) and a door's fade, with the save's own facts noted only once the save is loaded (never from the
+  title screen). PC fan games (Windows, with the wings) have
+  no states: the game's own save code writes `<save>.autosave` beside the save, once the player stands free on the map
+  (`linux/pc_companion.rb`, `PokeDaisyAutosave`; the real save is never written there, and a game whose save code
+  touches other files skips it), and the question comes before the game starts, where `RESTORE AUTOSAVE` backs the save
+  up to `pokedaisy-backups` and then puts the autosave in its place. Never during hardcore or link play; Android comes
+  next.
 - **`COPY AS SHOWDOWN` and `COPY TEAM` on `PARTY`** (desktop and Android): a summary copies the Pokemon, or the whole party (Eggs
   left out), to the clipboard as Showdown text, with only what the game can be read for (`3ds/core/pd_showdown.c`,
   the same writer as `EDIT SAVE`'s `COPY AS SHOWDOWN`). The app's is a port of it, rule for rule
@@ -742,6 +753,14 @@ Every change, one line each (a pull request that changes what the fork adds upda
   nothing instead of stopping the game; and the companion gets its settings from a
   small script as well as from the environment, so it fills in where the player runs on a translated C library (an
   x86_64 tablet or emulator running the arm64 player).
+- **Fan games with an accent in their settings start on Android** (Reminiscencia, Indigo, Eon Guardians): mkxp-z runs
+  each `mkxp.json` it reads, and the game's title, through a character set guess, and for some guesses it crashed at
+  once (a converter used without checking it opened), on phones as well as the emulator. The app writes its own
+  settings in plain ASCII and gives the player the title without accents (the window and the player's data folder keep
+  the real one). A game whose `mkxp.json` isn't ASCII has the player start in a folder of the app's holding a copy with
+  `\u` escapes (same settings), then move on into the game's folder, so the game's own files are never changed.
+  Scripts kept as loose `.rb` files under `Data/` (Reminiscencia's `Data/export`) are checked for Windows calls too, so
+  such a game gets the `Win32API` stand-in.
 - **`SAVE SLOTS` on Android**, as on the desktop: three saves a game from the library's long-press menu; a switch
   backs the save up, keeps it and its states in its slot (each copy read back), and puts the picked slot's save where
   the game reads it. An empty slot starts a new game.
@@ -993,6 +1012,10 @@ Every change, one line each (a pull request that changes what the fork adds upda
   with `FF FASTER` / `FF SLOWER`, `ZOOM TOGGLE`, `ZOOM IN` / `ZOOM OUT` and the same controller combos (`SELECT` +
   the D-pad, `SELECT` + R3). EXPAND's camera eases in for text,
   menus and battles and back out after, like the Android app's.
+- **The companion's `HOTKEYS` in two columns** (Android, while you play): `SETTINGS` > `HOTKEYS` on the companion lists
+  the hotkeys by group with a `CONTROLLER` and a `KEYBOARD` column, as the desktop's page; a row asks `SET CONTROLLER`
+  / `SET KEYBOARD` or `CLEAR` for a column, and what you press replaces only that column (PokeDaisy's page has one
+  value a hotkey, and new buttons replace the keyboard key too).
 - **Touch and orientation** on the desktop host: touch and the mouse on the game list, menus and companion,
   `GAME TOUCH` (`DS SCREEN ONLY` / `OFF`) for the game itself, and `ORIENTATION` turning the whole picture and touch
   for a screen mounted upright or upside down.
@@ -1426,7 +1449,10 @@ Every change, one line each (a pull request that changes what the fork adds upda
   the cable's 16-bit words cross over (`pk_link_net.c`), and the save is backed up before the link starts.
 - **EDIT SAVE's COPY WHAT?**: `PRESETS` and `PASTE SET` first ask what to take from a set: all of it, `STATS ONLY`
   (nature, IVs, EVs) or any mix of nature, IVs, EVs, moves, held item and ability, so a Pokemon can keep its moves.
-  They are the first two rows of a Pokemon's edit screen.
+  They are the first two rows of a Pokemon's `SETS`.
+- **EDIT SAVE's Pokemon screen in sections**: `SETS`, `BASICS`, `LEVEL`, `BATTLE STATS`, `MOVES` and `ORIGIN AND
+  LEGALITY`, each row showing what's in it (species, ability and item; `ADAMANT, IVS 31x6, EVS 510`; the four moves;
+  `LEGAL`), then `KEEP THESE CHANGES` and `MOVE IT`, in place of one list of 26 rows.
 - **EDIT SAVE's new Pokemon** (GBA games): `COPY IT` copies a Pokemon into an empty slot with a personality of its
   own, an empty slot offers `MAKE AN EGG` (a Pokemon from the game's Pokedex with the nature, IVs, shiny and egg
   moves you pick, made as the day care makes one and hatching within 256 steps), and a starter's

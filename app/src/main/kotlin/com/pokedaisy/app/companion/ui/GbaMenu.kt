@@ -452,6 +452,9 @@ fun OptionLine(
     leading: (@Composable () -> Unit)? = null,
     /** The value column as a [GbaSlider] with [value] after it; LEFT / RIGHT move it while the row has the D-pad. */
     slider: SettingSlider? = null,
+    /** The value column split in these, side by side (HOTKEYS: the controller's, the keyboard's), under the titles its
+     * group's [GroupTitleLine] has; "-" is drawn grey. [value] stays the one-line form (a Ropeaway look's pop-up). */
+    columns: List<String>? = null,
     onClick: () -> Unit,
 ) {
     LocalLookSkin.current?.let { skin ->
@@ -518,6 +521,11 @@ fun OptionLine(
                             }
                         }
                     }
+                } else if (columns != null) {
+                    ValueColumns(columns, m, Modifier.weight(1f - labelWeight).padding(end = chevronRoom)) { cell ->
+                        val muted = !enabled || cell == "-"
+                        GbaText(cell, if (muted) OptionColors.muted else OptionColors.value, if (muted) OptionColors.mutedShadow else OptionColors.valueShadow, m)
+                    }
                 } else if (value != null) {
                     Row(Modifier.weight(1f - labelWeight).padding(end = chevronRoom), verticalAlignment = Alignment.CenterVertically) {
                         if (enabled) GbaText(tr(value), OptionColors.value, OptionColors.valueShadow, m)
@@ -545,6 +553,17 @@ fun OptionLine(
                 if (enabled) OptionColors.labelShadow else OptionColors.mutedShadow,
                 m, cell = chevronCell, modifier = Modifier.align(Alignment.CenterEnd),
             )
+        }
+    }
+}
+
+/** [OptionLine]'s value column split evenly in [cells] (HOTKEYS: the controller's, the keyboard's), each drawn by
+ * [cell]. A group's [GroupTitleLine] puts the columns' titles through it too, so they line up over the rows' cells. */
+@Composable
+internal fun ValueColumns(cells: List<String>, m: GbaTextMetrics, modifier: Modifier, cell: @Composable (String) -> Unit) {
+    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
+        cells.forEachIndexed { i, c ->
+            Box(Modifier.weight(1f).padding(end = if (i < cells.lastIndex) m.u * 4 else 0.dp)) { cell(c) }
         }
     }
 }

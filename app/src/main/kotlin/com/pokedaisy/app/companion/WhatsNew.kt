@@ -37,7 +37,7 @@ object WhatsNew {
 
     /** Newest first. */
     val RELEASES: List<Notes> by lazy {
-        listOf(NOTES_ROPEAWAY_0_4_47, NOTES_ROPEAWAY_0_4_46, NOTES_ROPEAWAY_0_4_45, NOTES_ROPEAWAY_0_4_44, NOTES_ROPEAWAY_0_4_43, NOTES_ROPEAWAY_0_4_42, NOTES_ROPEAWAY_0_4_41, NOTES_ROPEAWAY_0_4_40, NOTES_ROPEAWAY_0_4_39, NOTES_ROPEAWAY_0_4_38, NOTES_ROPEAWAY_0_4_37, NOTES_ROPEAWAY_0_4_36, NOTES_ROPEAWAY_0_4_35, NOTES_ROPEAWAY_0_4_34, NOTES_ROPEAWAY_0_4_33, NOTES_ROPEAWAY_0_4_32, NOTES_ROPEAWAY_0_4_31, NOTES_ROPEAWAY_0_4_30, NOTES_ROPEAWAY_0_4_29, NOTES_ROPEAWAY_0_4_28, NOTES_ROPEAWAY_0_4_27, NOTES_ROPEAWAY_0_4_26, NOTES_ROPEAWAY_0_4_25, NOTES_ROPEAWAY_0_4_24, NOTES_ROPEAWAY_0_4_23, NOTES_ROPEAWAY_0_4_22, NOTES_ROPEAWAY_0_4_21, NOTES_ROPEAWAY_0_4_20, NOTES_ROPEAWAY_0_4_19, NOTES_ROPEAWAY_0_4_18, NOTES_ROPEAWAY_0_4_17, NOTES_ROPEAWAY_0_4_16, NOTES_ROPEAWAY_0_4_15, NOTES_ROPEAWAY_0_4_14, NOTES_ROPEAWAY_0_4_13, NOTES_ROPEAWAY_0_4_12, NOTES_ROPEAWAY_0_4_11, NOTES_ROPEAWAY_0_4_10, NOTES_ROPEAWAY_0_4_9, NOTES_ROPEAWAY_0_4_8, NOTES_ROPEAWAY_0_4_7, NOTES_ROPEAWAY_0_4_6, NOTES_ROPEAWAY_0_4_5, NOTES_ROPEAWAY_0_4_4, NOTES_ROPEAWAY_0_4_3, NOTES_ROPEAWAY_0_4_2, NOTES_ROPEAWAY_0_4_1, NOTES_ROPEAWAY_0_4_0, NOTES_ROPEAWAY_0_1_0, hotfix("1.5.0.1", NOTES_1_5_0, "1.5.0.1 HOTFIX: turning a Samsung Galaxy sideways no longer closes the game.")) +
+        listOf(NOTES_ROPEAWAY_0_4_48, NOTES_ROPEAWAY_0_4_47, NOTES_ROPEAWAY_0_4_46, NOTES_ROPEAWAY_0_4_45, NOTES_ROPEAWAY_0_4_44, NOTES_ROPEAWAY_0_4_43, NOTES_ROPEAWAY_0_4_42, NOTES_ROPEAWAY_0_4_41, NOTES_ROPEAWAY_0_4_40, NOTES_ROPEAWAY_0_4_39, NOTES_ROPEAWAY_0_4_38, NOTES_ROPEAWAY_0_4_37, NOTES_ROPEAWAY_0_4_36, NOTES_ROPEAWAY_0_4_35, NOTES_ROPEAWAY_0_4_34, NOTES_ROPEAWAY_0_4_33, NOTES_ROPEAWAY_0_4_32, NOTES_ROPEAWAY_0_4_31, NOTES_ROPEAWAY_0_4_30, NOTES_ROPEAWAY_0_4_29, NOTES_ROPEAWAY_0_4_28, NOTES_ROPEAWAY_0_4_27, NOTES_ROPEAWAY_0_4_26, NOTES_ROPEAWAY_0_4_25, NOTES_ROPEAWAY_0_4_24, NOTES_ROPEAWAY_0_4_23, NOTES_ROPEAWAY_0_4_22, NOTES_ROPEAWAY_0_4_21, NOTES_ROPEAWAY_0_4_20, NOTES_ROPEAWAY_0_4_19, NOTES_ROPEAWAY_0_4_18, NOTES_ROPEAWAY_0_4_17, NOTES_ROPEAWAY_0_4_16, NOTES_ROPEAWAY_0_4_15, NOTES_ROPEAWAY_0_4_14, NOTES_ROPEAWAY_0_4_13, NOTES_ROPEAWAY_0_4_12, NOTES_ROPEAWAY_0_4_11, NOTES_ROPEAWAY_0_4_10, NOTES_ROPEAWAY_0_4_9, NOTES_ROPEAWAY_0_4_8, NOTES_ROPEAWAY_0_4_7, NOTES_ROPEAWAY_0_4_6, NOTES_ROPEAWAY_0_4_5, NOTES_ROPEAWAY_0_4_4, NOTES_ROPEAWAY_0_4_3, NOTES_ROPEAWAY_0_4_2, NOTES_ROPEAWAY_0_4_1, NOTES_ROPEAWAY_0_4_0, NOTES_ROPEAWAY_0_1_0, hotfix("1.5.0.1", NOTES_1_5_0, "1.5.0.1 HOTFIX: turning a Samsung Galaxy sideways no longer closes the game.")) +
             OLDER
     }
 
@@ -280,7 +280,7 @@ object WhatsNew {
                     "Patched games arrive ready: PATCH A ROM names them Pokemon - <Title> (you can change it), finds their box art, and their card says NEW VERSION when a newer release of the hack is known. Both apps.",
                     "Shelves: category pills over the game card on both apps.",
                     "Gold and Silver on both apps: FLY, the wild encounters switch and PC anywhere, as in Crystal.",
-                    "One-press picks on Android for the GBA hacks the Windows program knows.",
+                    "One-press picks: on Android for the GBA hacks the Windows program knows.",
                 ),
             ),
         ),
@@ -313,7 +313,7 @@ object WhatsNew {
                 NEW,
                 listOf(
                     "Diamond and Pearl BATTLE: the BATTLE tab, battle buttons and Full screen battle cards on Windows, Linux and Android.",
-                    "Sacred Gold and Storm Silver GUIDE on Android: wild creatures, items, bosses and evolutions, read from your cart.",
+                    "Sacred Gold and Storm Silver: the GUIDE on Android, with wild creatures, items, bosses and evolutions, read from your cart.",
                     "Showdown on Windows and Linux: copy your live party as Showdown text.",
                 ),
             ),
@@ -367,7 +367,7 @@ object WhatsNew {
             Section(
                 NEW,
                 listOf(
-                    "Android GUIDE for Renegade Platinum and Origin HeartGold: read from your cart, as on Windows.",
+                    "Renegade Platinum, Origin HeartGold: the GUIDE on Android, read from your cart, as on Windows.",
                 ),
             ),
         ),
@@ -833,12 +833,26 @@ object WhatsNew {
                 NEW,
                 listOf(
                     "New: AUTOSAVE in 3DS games on the desktop (new area, new party Pokemon, ten minutes)",
+                    "Default hotkeys: L3 COMPANION, R3 the new DISPLAY LAYOUT, L2 ZOOM TOGGLE, R2 FF TOGGLE, SELECT with the D-pad for zoom and FF speed. Only those buttons change once; every other hotkey stays.",
                 ),
             ),
             Section(
                 FIXES,
                 listOf(
                     "Fix: FIGHT list fits a short game picture",
+                ),
+            ),
+        ),
+    )
+
+    /** 0.4.48: the same version as the Windows and Linux program (one release, release-all.yml). */
+    private val NOTES_ROPEAWAY_0_4_48 = Notes(
+        "0.4.48",
+        listOf(
+            Section(
+                NEW,
+                listOf(
+                    "AUTOSAVE: GBA games keep a state after each big moment, and if your save is behind, the app offers to restore it. Turn it off in Settings > GAMEPLAY.",
                 ),
             ),
         ),

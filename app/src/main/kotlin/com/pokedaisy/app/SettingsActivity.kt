@@ -1287,33 +1287,20 @@ class SettingsActivity : ComponentActivity() {
         }
         val on = prefs.hotkeysEnabled
         val none = com.pokedaisy.app.companion.ui.look.sentenceCase(tr(tk("NONE")))
-        fun column(chords: List<String>, pad: Boolean) =
-            chords.filter { Hotkeys.isPadChord(it) == pad }.joinToString(" · ", transform = Hotkeys::prettyChord).ifEmpty { none }
         return Hotkeys.GROUPS.flatMap { (group, actions) ->
             listOf(groupTitle(tk(group))) + actions.map { a ->
                 val chords = raw[a].orEmpty()
-                val pad = column(chords, true)
-                val key = column(chords, false)
+                val columns = Hotkeys.columns(chords, none)
                 SettingRow(
                     a.title, if (chords.isEmpty()) tk("NONE") else chords.joinToString(" · ", transform = Hotkeys::prettyChord),
-                    enabled = on, labelBadge = a.badge, columns = if (keyboard) listOf(pad, key) else listOf(pad),
+                    enabled = on, labelBadge = a.badge, columns = if (keyboard) columns else columns.take(1),
                 ) {
-                    // SET CONTROLLER, SET KEYBOARD (with a keyboard), then CLEAR for each column that has some.
-                    val how = buildList {
-                        add(0)
-                        if (keyboard) add(1)
-                        if (pad != none) add(2)
-                        if (keyboard && key != none) add(3)
-                    }
-                    val names = listOf(tk("SET CONTROLLER"), tk("SET KEYBOARD"), tk("CLEAR CONTROLLER"), tk("CLEAR KEYBOARD"))
+                    val how = Hotkeys.edits(chords, keyboard)
                     if (how.size == 1) capture(a, pad = true)
-                    else selector = Selector(a.title, how.map { names[it] }, "") { pick ->
-                        when (how[how.map { names[it] }.indexOf(pick)]) {
-                            0 -> capture(a, pad = true)
-                            1 -> capture(a, pad = false)
-                            2 -> { Hotkeys.clearKind(filesRoot, a, pad = true); hotkeyNote = null }
-                            else -> { Hotkeys.clearKind(filesRoot, a, pad = false); hotkeyNote = null }
-                        }
+                    else selector = Selector(a.title, how.map { it.title }, "") { pick ->
+                        val e = how.first { it.title == pick }
+                        if (!e.clear) capture(a, pad = e.pad)
+                        else { Hotkeys.clearKind(filesRoot, a, pad = e.pad); hotkeyNote = null }
                     }
                 }
             }

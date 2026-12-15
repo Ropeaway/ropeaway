@@ -151,7 +151,6 @@ private val LEGACY_PORT_AXPE0 by lazy {
     LEGACY_NATIVE_SAPPHIRE.copy(
         pokemonStoragePtr = 0x020300A0L,
         language = 'E',
-        trainerCard = null,
         actionCursor = 0x02024E60L,
         bagPockets = 0x083C1670L,
         battleMons = 0x02024A80L,
@@ -939,7 +938,6 @@ private val LEGACY_PORT_AXVE0 by lazy {
     LEGACY_NATIVE_RUBY.copy(
         pokemonStoragePtr = 0x020300A0L,
         language = 'E',
-        trainerCard = null,
         actionCursor = 0x02024E60L,
         bagPockets = 0x083C1618L,
         battleMons = 0x02024A80L,

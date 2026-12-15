@@ -112,18 +112,25 @@ The speed hotkeys are explained in [Fast-forward and game speed](fast-forward.md
 
 ### Changing a hotkey
 
-Tap a hotkey, under Settings > `HOTKEYS` on the top screen or `SETTINGS` > `HOTKEYS` on the companion; it says `PRESS KEYS…`. Press one button, or hold several together and release, to set it. While a hotkey waits for keys:
+Tap a hotkey under Settings > `HOTKEYS` on the top screen; it says `PRESS KEYS…`. Press one button, or hold several together and release, to set it. While a hotkey waits for keys:
 
 - `CLEAR` leaves it with no button at all (it shows `-`).
 - `CANCEL`, or `BACK`, keeps it as it was.
 
-On the companion, the game's screen shows a window while a hotkey waits, with the buttons you're holding, since that's where your presses go. The game doesn't see them meanwhile, and neither do the other hotkeys.
+There, the new buttons replace the hotkey's whole binding, keyboard key included.
+
+### Changing a hotkey on the companion
+
+`SETTINGS` > `HOTKEYS` on the companion lists the hotkeys by group (Speed, Zoom, Screen, Menus, States, Game), each with two columns: `CONTROLLER` and `KEYBOARD`, as on Windows. A column with nothing in it shows `-`. Tap a hotkey and pick:
+
+- `SET CONTROLLER` (or `SET KEYBOARD`, while a keyboard is connected) waits for the buttons or keys to put in that column. The other column stays as it was.
+- `CLEAR CONTROLLER` or `CLEAR KEYBOARD` empties that column.
+
+While it waits, the column shows `PRESS KEYS…`, then the buttons you hold. `CLEAR` empties the column, and `CANCEL` or `BACK` keeps it as it was. The game's screen shows a window too, with the buttons you're holding, since that's where your presses go. The game doesn't see them meanwhile, and neither do the other hotkeys.
 
 ![Over the game while a companion hotkey waits: SAVE STATE, the button held so far, CLEAR SAVE STATE and CANCEL](shots/game-capture.png "The game's screen while the companion waits for keys")
 
-The new buttons replace the hotkey's whole binding, keyboard key included.
-
-![The companion's HOTKEYS page with the HOTKEYS switch and every hotkey's buttons](shots/companion-settings-hotkeys.png "HOTKEYS on the companion")
+![The companion's HOTKEYS page: the hotkeys by group, each with a CONTROLLER and a KEYBOARD column](shots/companion-settings-hotkeys.png "HOTKEYS on the companion")
 
 ![The companion's HOTKEYS page with LOAD STATE waiting for keys: SELECT + R1 held, CLEAR LOAD STATE and CANCEL above the list](shots/companion-settings-hotkeys-capture.png "A hotkey waiting for keys on the companion")
 

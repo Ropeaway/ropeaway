@@ -125,6 +125,11 @@ interface CompanionSettings {
     val safetyNetSupported: Boolean get() = false
     val safetyNet: Boolean get() = false
     fun setSafetyNet(on: Boolean) {}
+    /** AUTOSAVE ([com.pokedaisy.app.Autosave]): a state kept by itself after each big moment, and a question at the
+     * start when it's further on than the save; [autosaveSupported] = a GBA game. ON at first. */
+    val autosaveSupported: Boolean get() = false
+    val autosave: Boolean get() = false
+    fun setAutosave(on: Boolean) {}
     /** SHINY ODDS: a wild foe is shiny 1 in [shinyOdds] - see [com.pokedaisy.app.Prefs.shinyOdds]; [shinyOddsChoices] the
      * pick-list's (a debug build's has 1 in 4 and 1 in 1); [shinyOddsSupported]: a version the Poller knows by
      * its hash ([com.pokedaisy.app.companion.data.ShinyOdds.targetFor]). */
@@ -230,6 +235,16 @@ interface CompanionSettings {
     /** Rebinds a hotkey to one chord, by display names (pressed together) — replaces what it had; null unbinds it.
      * The chord comes off [takeFrom] (other hotkeys that had exactly it, moved by the player's MOVE). */
     fun setHotkeyBinding(action: Hotkeys.Action, keyNames: List<String>?, takeFrom: List<Hotkeys.Action> = emptyList())
+
+    /** HOTKEYS' columns: the chord [keyNames] in place of what [action] had of its kind (the controller's or the
+     * keyboard's), the other column's kept ([Hotkeys.setBindingNamed]'s replaceKind); it comes off [takeFrom]. */
+    fun setHotkeyColumn(action: Hotkeys.Action, keyNames: List<String>, takeFrom: List<Hotkeys.Action> = emptyList()) {}
+
+    /** HOTKEYS' CLEAR CONTROLLER ([pad]) / CLEAR KEYBOARD: that column of [action]'s comes off, the other stays. */
+    fun clearHotkeyColumn(action: Hotkeys.Action, pad: Boolean) {}
+
+    /** A keyboard is connected (a tablet's cover, Bluetooth, USB): HOTKEYS offers SET KEYBOARD. */
+    val hasKeyboard: Boolean get() = false
 
     /** Hard-restarts the running game: stops the core, discards any pending
      * suspend-resume state, and reboots the same ROM re-reading its save file

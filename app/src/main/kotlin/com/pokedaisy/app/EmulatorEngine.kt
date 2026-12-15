@@ -880,6 +880,41 @@ class EmulatorEngine(
     /** STATES' SAFETY NET: load kept state [file] as a slot's LOAD does (UNDO LOAD puts back where you were). */
     fun requestSafetyLoad(file: Int) { if (file in 0 until SafetyNet.STATES) pendingSafetyLoad = file }
 
+    /**
+     * AUTOSAVE ([Autosave]): states loaded into this core so far (a resume at the start, a slot, a safety net's, an UNDO
+     * LOAD): the game in memory isn't straight from the save once one has. Only goes up.
+     */
+    @Volatile var stateLoads = 0
+        private set
+    /** REWIND is playing back now: no autosave is kept then. */
+    val rewinding: Boolean get() = rewindingNow
+
+    /**
+     * AUTOSAVE: the game as it is now to [state] (a temporary file renamed over it, so a write cut short never leaves
+     * half a state) with its picture [thumb] and the companion's data beside it. A state never carries the save out: the
+     * save file isn't touched. Emu thread, between frames (the activity's sample runs there).
+     */
+    fun writeAutosave(state: File, thumb: File): Boolean {
+        if (!running || nds) return false
+        val tmp = File(state.path + ".tmp")
+        if (!MgbaCore.pkSaveState(tmp.absolutePath) || tmp.length() <= 0) {
+            tmp.delete()
+            return false
+        }
+        if (!tmp.renameTo(state)) {
+            state.delete()
+            if (!tmp.renameTo(state)) {
+                tmp.delete()
+                return false
+            }
+        }
+        state.setLastModified(System.currentTimeMillis())
+        writeThumb(thumb)
+        RetroAchievements.afterSaveState(state)
+        runCatching { onStateSaved?.invoke(state) }.onFailure { Log.w("pokedaisy", "autosave side data failed", it) }
+        return true
+    }
+
     fun cycleSlot(delta: Int) {
         val n = (currentSlot + delta).mod(SaveStates.SLOT_MAX - SaveStates.SLOT_MIN + 1)
         currentSlot = n
@@ -1028,6 +1063,7 @@ class EmulatorEngine(
                 startNotice = tr("Your save changed since you last played here, so the game started from the save file")
             } else {
                 val ok = MgbaCore.pkLoadState(resume.absolutePath)
+                if (ok) stateLoads++
                 Log.i("pokedaisy", "resume state load: $ok")
                 resume.delete()
                 SnapshotCache.fileFor(resume).delete()
@@ -2242,6 +2278,7 @@ class EmulatorEngine(
     /** Loads [source] and puts achievement progress back to where that state had it. */
     private fun loadState(source: File): Boolean {
         val ok = MgbaCore.pkLoadState(source.absolutePath)
+        if (ok) stateLoads++
         // SAFETY NET: the game in memory is from before the jump.
         if (ok) safetyForget()
         if (ok) RetroAchievements.afterLoadState(source)

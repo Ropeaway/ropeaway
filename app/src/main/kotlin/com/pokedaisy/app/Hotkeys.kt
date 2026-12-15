@@ -374,6 +374,28 @@ class Hotkeys private constructor(
         fun isPadChord(chord: String): Boolean =
             chord.split('+').any { val k = it.trim().uppercase(); k.startsWith("BUTTON_") || k.startsWith("DPAD_") }
 
+        /** HOTKEYS' two columns for an action's [chords], as the desktop's page: the controller's, then the keyboard's,
+         * each chord [pretty]-written, [sep] between them, [none] for a column with none. Settings > HOTKEYS in the looks
+         * and the companion's HOTKEYS both draw them. */
+        fun columns(chords: List<String>, none: String, pretty: (String) -> String = ::prettyChord, sep: String = " · "): List<String> =
+            listOf(true, false).map { pad -> chords.filter { isPadChord(it) == pad }.joinToString(sep, transform = pretty).ifEmpty { none } }
+
+        /** What a HOTKEYS row offers, as the desktop's: SET a column ([pad]: the controller's) or CLEAR it. */
+        enum class Edit(val title: String, val pad: Boolean, val clear: Boolean) {
+            SET_CONTROLLER(tk("SET CONTROLLER"), true, false), SET_KEYBOARD(tk("SET KEYBOARD"), false, false),
+            CLEAR_CONTROLLER(tk("CLEAR CONTROLLER"), true, true), CLEAR_KEYBOARD(tk("CLEAR KEYBOARD"), false, true),
+        }
+
+        /** A HOTKEYS row's choices for an action's [chords]: SET CONTROLLER, SET KEYBOARD (while a [keyboard] is
+         * connected), then CLEAR for each column shown ([keyboardColumn]: the keyboard's too) that has some. One choice
+         * alone: the row waits for buttons at once. */
+        fun edits(chords: List<String>, keyboard: Boolean, keyboardColumn: Boolean = keyboard): List<Edit> = buildList {
+            add(Edit.SET_CONTROLLER)
+            if (keyboard) add(Edit.SET_KEYBOARD)
+            if (chords.any { isPadChord(it) }) add(Edit.CLEAR_CONTROLLER)
+            if (keyboardColumn && chords.any { !isPadChord(it) }) add(Edit.CLEAR_KEYBOARD)
+        }
+
         /** [action]'s chords of one kind come off (HOTKEYS' CLEAR CONTROLLER / CLEAR KEYBOARD); the others stay. */
         fun clearKind(filesDir: File, action: Action, pad: Boolean) {
             val props = readProps(filesDir)

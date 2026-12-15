@@ -176,6 +176,9 @@ object MgbaCore {
     external fun pkSafetyWrite(path: String): Boolean
     /** SAFETY NET: [pkSafetyKeep]'s copy dropped. Emu thread. */
     external fun pkSafetyForget()
+    /** AUTOSAVE ([Autosave]): how many times the game's own save was written to its file so far (mGBA writes it back a
+     * moment after the game saves). Only goes up. */
+    external fun pkSaveSyncs(): Int
     /** Whether the save inside the state at [path] is the save file the game has open
      * (1), isn't (0: loading it would overwrite the file with an older save), or the
      * state holds none (-1). Call after [pkInit]. */

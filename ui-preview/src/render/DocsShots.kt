@@ -328,6 +328,7 @@ fun docsShots(all: List<Shot>, bw: Int, bh: Int, bd: Float, tw: Int, th: Int, td
         Shot("companion-settings-hotkeys-capture", bw, bh, bd, docsCompanion("SETTINGS")) {
             onNodeWithText("HOTKEYS").performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
             onNodeWithText("LOAD STATE").performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
+            onNodeWithText("SET CONTROLLER").performClick() // the row asks which column first
             pressKeys(android.view.KeyEvent.KEYCODE_BUTTON_SELECT, android.view.KeyEvent.KEYCODE_BUTTON_R1)
         },
         Shot("companion-settings-tweaks", bw, bh, bd, docsCompanion("SETTINGS")) {

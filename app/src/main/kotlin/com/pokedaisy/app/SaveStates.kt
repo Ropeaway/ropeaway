@@ -72,6 +72,13 @@ class SaveStates(filesDir: File, romCrc: String) {
         return SafetyNet.next(times, same)
     }
 
+    /** AUTOSAVE's files ([Autosave]), beside the safety net's: its state, picture and summary, and the save's own
+     * summary as the game last wrote it. Never a slot, never a resume source. */
+    val autosaveFile: File get() = File(dir, "autosave")
+    val autosaveThumbFile: File get() = File(dir, "autosave.png")
+    val autosaveInfoFile: File get() = File(dir, "autosave.ini")
+    val savedInfoFile: File get() = File(dir, "saved.ini")
+
     data class SafetyInfo(
         /** Its [safetyFile] number. */
         val file: Int,

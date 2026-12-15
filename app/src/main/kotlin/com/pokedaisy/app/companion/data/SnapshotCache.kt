@@ -17,8 +17,8 @@ import java.io.File
  */
 object SnapshotCache {
     private const val MAGIC = 0x50445343   // "PDSC"
-    // 2: move ids (the move advice reads them). 4: the names' game code and language, nicknames.
-    private const val VERSION = 4
+    // 2: move ids (the move advice reads them). 4: the names' game code and language, nicknames. 5: the ability's slot.
+    private const val VERSION = 5
     private const val MAX_BYTES = 256 * 1024
 
     fun fileFor(state: File) = File(state.path + ".companion")
@@ -158,6 +158,7 @@ object SnapshotCache {
         m.stats?.let { ints(it.ivs); ints(it.evs); writeInt(it.nature); ints(it.stats) }
         writeInt(m.heldItemId)
         nullableUTF(m.nickname)
+        writeInt(m.abilityNum)
     }
 
     private fun DataInputStream.mon(): MonView {
@@ -173,9 +174,10 @@ object SnapshotCache {
         val stats = if (readBoolean()) MonStats(ints(), ints(), readInt(), ints()) else null
         val held = readInt()
         val nickname = nullableUTF()
+        val abilityNum = readInt()
         return MonView(
             species, name, level, hp, maxHp, status, types, icon, gender, egg, moves,
-            weak, resist, immune, exp, personality, stats, heldItemId = held, nickname = nickname,
+            weak, resist, immune, exp, personality, stats, heldItemId = held, nickname = nickname, abilityNum = abilityNum,
         )
     }
 }

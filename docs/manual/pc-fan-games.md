@@ -41,7 +41,9 @@ Ropeaway makes a folder for the game in `DATA\pc` and starts the game from
 there with its own player program, the one that came with the game, set up to
 draw at the size Ropeaway picked and to tell the wings what's happening. The
 game still reads its maps and pictures from its own folder, and saves there
-too. The only files that change in the game's folder are its saves.
+too. The only files that change in the game's folder are its saves (and, with
+`AUTOSAVE` on, the autosave next to your save: see
+[Autosave](saves.md#autosave)).
 
 ### Where the game saves
 
@@ -440,16 +442,27 @@ the companion read it.
 | Itinerant | Plays: a new game starts |
 | Keishou | Starts: a new game, and you type your name with the phone's keyboard; the companion wasn't checked yet |
 | Reborn | Plays: a new game starts |
-| Rejuvenation | Starts: its title screen; on the emulator it ran out of memory there, so it needs a phone to check further |
+| Rejuvenation | Plays: a new game starts (see below about its `Updates` line) |
 | Floral Tempest | Plays: a new game starts |
-| Giovanni Origins | Starts: the title and its `New Game` menu (not played further) |
-| Reminiscencia | Closes as it starts on the emulator |
+| Giovanni Origins | Plays: a new game starts |
+| Reminiscencia | Plays: a new game starts, in English |
 | Insurgence, Awakening, Bushido, Empire, GS Vitro, Opalo, Realidea, Africanvs | Play: see [Older fan games on Android](#older-fan-games-on-android) |
+
+Rejuvenation's main menu starts with an `Updates` line. If a patch is
+out and you pick it, the game downloads the patch into its own folder and
+then closes. Start it again from the library and
+the menu reads `Up to date`.
 
 For now on Android:
 
 - If a game's `Game.ini` is broken, the app writes a fixed one into the game's
   folder and keeps the old one as `Game.ini.orig`.
+- If a game's `mkxp.json` has a letter outside plain English in it (an accent
+  in its title, say), the player would close as the game starts. So the app
+  hands the player a copy of its own with each such letter spelled as a code
+  the player reads back as the letter. The game's own file stays as it is.
+- A game whose scripts are loose files in its `Data` folder (Reminiscencia) is
+  checked through those files too, so its calls to Windows get safe answers.
 
 ## When something goes wrong
 

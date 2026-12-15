@@ -200,6 +200,7 @@ val SETTING_KEYWORDS: Map<String, String> = mapOf(
     "WILD PIN" to "wild pin pinned unpin pick choose target hunt hunting rare slot next encounter guaranteed grass cave surf surfing water rock smash fishing fish rod here wild list chain",
     "LEVEL CAP" to "level cap limit max maximum rule nuzlocke hardcore next boss gym leader over levelled overleveled orange",
     "SAFETY NET" to "safety net automatic auto state states savestate backup checkpoint before boss gym leader legendary shiny wipe whiteout lose retry undo",
+    "AUTOSAVE" to "autosave auto save automatic state checkpoint crash forgot to save lost progress battery died restore your save is behind badge new area trainer",
     "SHINY ODDS" to "shiny shinies shiny odds shiny rate shiny hunting hunt shiny charm sparkle rare color colour chance",
     "RECAP ON START" to "recap where was i summary reminder remind break come back return resume last played party badges next boss",
     "TIPS" to "tips hints help popup pop up feature discovery introduce new features suggestions what can it do",
@@ -457,7 +458,7 @@ private fun GroupedRowsList(
                 FeaturedTitle(row, m, top = if (i == 0) 1 else 6, modifier = track)
             } else if (row.header) {
                 val track = if (tops == null) Modifier else Modifier.onGloballyPositioned { tops[i] = it.positionInParent().y.toInt() }
-                GroupTitleLine(row.label, m, first = i == 0, modifier = track)
+                GroupTitleLine(row.label, m, first = i == 0, modifier = track, columns = row.columns, labelWeight = row.labelWeight ?: labelWeight)
             } else {
                 OptionLine(
                     row.label, row.value, selected = i == cursor, m,
@@ -471,7 +472,7 @@ private fun GroupedRowsList(
                     bottomPadding = if (row.subtitle != null) 0.dp else m.u * ONE_LINE_ROW_EXTRA,
                     divider = rows.getOrNull(i + 1)?.header == false, labelBadge = row.labelBadge, labelIcon = row.labelIcon,
                     valueBadge = row.badge, enabled = row.enabled, subtitle = row.subtitle, labelWeight = row.labelWeight ?: labelWeight,
-                    chevron = row.opensPage, slider = row.slider,
+                    chevron = row.opensPage, slider = row.slider, columns = row.columns,
                     onFocus = onFocused?.let { f -> { f(i) } },
                 ) { onClick(i) }
             }
@@ -481,20 +482,29 @@ private fun GroupedRowsList(
 }
 
 /** A group's title in a settings list ([groupTitle]'s look, for lists built row by row: GAME BUTTONS). [first] = the
- * list's top line, with less room above it. */
+ * list's top line, with less room above it. [columns]: titles over the rows' value columns ([OptionLine]'s columns,
+ * HOTKEYS' CONTROLLER and KEYBOARD), at the rows' [labelWeight] so they line up. */
 @Composable
-fun GroupTitleLine(label: String, m: GbaTextMetrics, first: Boolean, modifier: Modifier = Modifier) {
+fun GroupTitleLine(
+    label: String, m: GbaTextMetrics, first: Boolean, modifier: Modifier = Modifier,
+    columns: List<String>? = null, labelWeight: Float = 0.58f,
+) {
     val band = OptionColors.groupTitleFill
+    @Composable fun Title(color: androidx.compose.ui.graphics.Color, shadow: androidx.compose.ui.graphics.Color, mod: Modifier) {
+        if (columns == null) return GbaText(tr(label), color, shadow, m, modifier = mod)
+        androidx.compose.foundation.layout.Row(mod.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.Bottom) {
+            GbaText(tr(label), color, shadow, m, modifier = Modifier.weight(labelWeight))
+            // The columns' titles in the rows' grey, a little smaller than the group's.
+            ValueColumns(columns, m, Modifier.weight(1f - labelWeight)) { GbaText(tr(it), OptionColors.muted, OptionColors.mutedShadow, subtitleMetrics(m)) }
+        }
+    }
     if (band == null) {
-        GbaText(
-            tr(label), OptionColors.value, OptionColors.valueShadow, m,
-            modifier = modifier.padding(start = m.u * 8, top = m.u * (if (first) 1 else 6), bottom = m.u),
-        )
+        Title(OptionColors.value, OptionColors.valueShadow, modifier.padding(start = m.u * 8, end = m.u * 8, top = m.u * (if (first) 1 else 6), bottom = m.u))
     } else {
         // Black text on white rows (Gen 1): the title is a black band, so it can't pass for a row.
-        GbaText(
-            tr(label), OptionColors.groupTitleText, OptionColors.groupTitleShadow, m,
-            modifier = modifier
+        Title(
+            OptionColors.groupTitleText, OptionColors.groupTitleShadow,
+            modifier
                 .padding(start = m.u * 2, end = m.u * 2, top = m.u * (if (first) 1 else 6), bottom = m.u * 2)
                 .fillMaxWidth()
                 .drawBehind { drawPixelRoundRect(band, radius = m.u.toPx() * 2, step = m.u.toPx()) }

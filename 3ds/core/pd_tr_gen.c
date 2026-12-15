@@ -2,7 +2,7 @@
 // hand: change those and run `make -C 3ds tables`. The keys the 3DS / Linux code uses, in strcmp order (pd_tr.h).
 #include "pd_tr.h"
 
-const struct pd_tr_entry pd_tr_table[941] = {
+const struct pd_tr_entry pd_tr_table[943] = {
     { "  NONE", { "  NONE", "  AUCUN", "  KEINS", "  NESSUNO", "  NINGUNO", "  NENHUM", "  NENHUM" } },
     { "  UNAVAILABLE", { "  UNAVAILABLE", "  INDISPONIBLE", "  NICHT VERFÜGBAR", "  NON DISPONIBILE", "  NO DISPONIBLE", "  INDISPONÍVEL", "  INDISPONÍVEL" } },
     { " (WITH %s)", { " (WITH %s)", " (AVEC %s)", " (MIT %s)", " (CON %s)", " (CON %s)", " (COM %s)", " (COM %s)" } },
@@ -81,6 +81,7 @@ const struct pd_tr_entry pd_tr_table[941] = {
     { "AUTO-RUN makes you run on the field by itself. Hold B when you want to walk.", { "AUTO-RUN makes you run on the field by itself. Hold B when you want to walk.", "COURSE AUTO vous fait courir tout seul. Maintenez B pour marcher.", "DAUERRENNEN lässt dich von selbst rennen. Halte B, um zu gehen.", "CORSA AUTO ti fa correre da solo. Tieni premuto B per camminare.", "CORRER AUTO te hace correr solo. Mantén B para caminar.", "CORRIDA AUTO faz você correr sozinho. Segure B para andar.", "CORRIDA AUTO faz você correr sozinho. Mantenha B para andar." } },
     { "AUTOSAVE", { "AUTOSAVE", "SAUVEGARDE AUTO", "AUTOSALVATAGGIO", "SALVATAGGIO AUTO", "AUTOGUARDADO", "SALVAMENTO AUTO", "GRAVAÇÃO AUTO" } },
     { "AUTOSAVE RESTORED. SAVE IN THE GAME TO KEEP IT", { "AUTOSAVE RESTORED. SAVE IN THE GAME TO KEEP IT", "SAUVEGARDE AUTO REPRISE. SAUVEGARDEZ EN JEU POUR LA GARDER", "AUTO-SICHERUNG GELADEN. IM SPIEL SICHERN, UM SIE ZU BEHALTEN", "AUTOSALVATAGGIO RIPRISTINATO. SALVA NEL GIOCO PER TENERLO", "AUTOGUARDADO RECUPERADO. GUARDA EN EL JUEGO PARA CONSERVARLO", "SALVAMENTO AUTO RESTAURADO. SALVE NO JOGO PARA MANTER", "GRAVAÇÃO AUTO RESTAURADA. GRAVA NO JOGO PARA MANTER" } },
+    { "AUTOSAVE RESTORED. YOUR OLD SAVE IS BACKED UP", { "AUTOSAVE RESTORED. YOUR OLD SAVE IS BACKED UP", "SAUVEGARDE AUTO REPRISE. L'ANCIENNE EST COPIÉE", "AUTO-SICHERUNG GELADEN. DER ALTE STAND IST GESICHERT", "AUTOSALVATAGGIO RIPRISTINATO. IL VECCHIO È COPIATO", "AUTOGUARDADO RECUPERADO. LA PARTIDA ANTERIOR TIENE COPIA", "SALVAMENTO AUTO RESTAURADO. O SAVE ANTIGO TEM CÓPIA", "GRAVAÇÃO AUTO RESTAURADA. O JOGO ANTIGO TEM CÓPIA" } },
     { "AUTOSAVED", { "AUTOSAVED", "SAUVEGARDE AUTO FAITE", "AUTOMATISCH GESICHERT", "SALVATO IN AUTOMATICO", "AUTOGUARDADO", "SALVO AUTOMATICAMENTE", "GRAVADO AUTOMATICAMENTE" } },
     { "Add or take away many at once", { "Add or take away many at once", "En ajouter ou en retirer plusieurs d'un coup", "Viele auf einmal dazu oder weg", "Aggiungi o togli molti in una volta", "Suma o resta muchos de una vez", "Some ou tire vários de uma vez", "Soma ou tira vários de uma vez" } },
     { "After a battle", { "After a battle", "Après un combat", "Nach einem Kampf", "Dopo una lotta", "Tras un combate", "Após uma batalha", "Após uma batalha" } },
@@ -640,6 +641,7 @@ const struct pd_tr_entry pd_tr_table[941] = {
     { "RESTART GAME", { "RESTART GAME", "REDÉMARRER", "NEUSTART", "RIAVVIA GIOCO", "REINICIAR JUEGO", "REINICIAR JOGO", "REINICIAR JOGO" } },
     { "RESTORE", { "RESTORE", "RESTAURER", "WIEDERHERSTELLEN", "RIPRISTINA", "RESTAURAR", "RESTAURAR", "RESTAURAR" } },
     { "RESTORE AUTOSAVE", { "RESTORE AUTOSAVE", "REPRENDRE LA SAUVEGARDE AUTO", "AUTO-SICHERUNG LADEN", "RIPRISTINA AUTOSALVATAGGIO", "RECUPERAR AUTOGUARDADO", "RESTAURAR SALVAMENTO AUTO", "RESTAURAR GRAVAÇÃO AUTO" } },
+    { "RESTORING REPLACES YOUR SAVE. A BACKUP OF IT IS KEPT.", { "RESTORING REPLACES YOUR SAVE. A BACKUP OF IT IS KEPT.", "LA REPRISE REMPLACE VOTRE SAUVEGARDE. UNE COPIE EST GARDÉE.", "WIEDERHERSTELLEN ERSETZT DEINEN SPIELSTAND. EINE KOPIE BLEIBT.", "IL RIPRISTINO SOSTITUISCE IL SALVATAGGIO. UNA COPIA RESTA.", "RECUPERAR REEMPLAZA TU PARTIDA. SE GUARDA UNA COPIA.", "RESTAURAR SUBSTITUI SEU SAVE. UMA CÓPIA FICA GUARDADA.", "RESTAURAR SUBSTITUI O TEU JOGO. FICA UMA CÓPIA." } },
     { "RESUME GAMES", { "RESUME GAMES", "REPRENDRE", "FORTSETZEN", "RIPRENDI", "REANUDAR", "RETOMAR JOGOS", "RETOMAR JOGOS" } },
     { "RETRO", { "RETRO", "RÉTRO", NULL, "RETRÒ", NULL, "RETRÔ", NULL } },
     { "REUSABLE TMS", { "REUSABLE TMS", "CT ILLIMITÉES", "TM BLEIBEN", "MT ILLIMITATE", "MT ILIMITADAS", "MT ILIMITADOS", "MT ILIMITADOS" } },
@@ -945,4 +947,4 @@ const struct pd_tr_entry pd_tr_table[941] = {
     { "♀ ONLY", { "♀ ONLY", "♀ SEULEMENT", "NUR ♀", "SOLO ♀", "SOLO ♀", "SÓ ♀", "SÓ ♀" } },
     { "♂ ONLY", { "♂ ONLY", "♂ SEULEMENT", "NUR ♂", "SOLO ♂", "SOLO ♂", "SÓ ♂", "SÓ ♂" } },
 };
-const int pd_tr_table_count = 941;
+const int pd_tr_table_count = 943;

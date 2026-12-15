@@ -521,6 +521,238 @@ class PokeDaisyActivity : Activity() {
         SafetyNet.Kind.NONE -> ""
     }
 
+    // --- AUTOSAVE ([Autosave], SETTINGS > GAMEPLAY): a state after each big moment, once back on the field, and the
+    // question at the start when the autosave is further on than the save (the desktop's, linux/main.c) ---
+
+    /** SETTINGS > GAMEPLAY > AUTOSAVE as saved ([Prefs.autosave], ON at first), read once. */
+    @Volatile private var autosavePref: Boolean? = null
+    private fun autosavePref(): Boolean = autosavePref ?: Prefs(this).autosave.also { autosavePref = it }
+
+    /** AUTOSAVE works here: a GBA game (not a Game Boy or DS game, not Mystery Dungeon), as on the desktop. */
+    private fun autosaveSupported(snap: com.pokedaisy.app.companion.data.SnapshotView = telemetry.snapshot.value): Boolean =
+        !romIsGameBoy && !romIsNds && rom != null && !snap.game.isPmd && !snap.unsupported
+
+    /** The watch between samples, the game's save writes seen and when the save's summary is due (emu thread). */
+    private val autosaveWatch = Autosave.Watch(tickCapMs = AUTOSAVE_TICK_CAP_MS)
+    private var autosaveSyncs = -1
+    private var savedInfoDue = 0L
+    private var savedInfoSeen = false
+    /** This start's save file and the engine's state loads when it began: none since = the game is the save's. */
+    @Volatile private var autosaveSave: File? = null
+    @Volatile private var autosaveLoadsAtStart = -1
+
+    /** The question up ([com.pokedaisy.app.companion.ui.AutosaveCard]): the game waits for the answer. */
+    private val autosaveCard = androidx.compose.runtime.mutableStateOf<com.pokedaisy.app.companion.ui.AutosaveCardModel?>(null)
+    private val autosaveSel = androidx.compose.runtime.mutableIntStateOf(0)
+    /** RESTORE AUTOSAVE was picked: the next [startGame] boots from the autosave; [autosaveRestoring]: it's loading. */
+    private var autosaveRestore = false
+    @Volatile private var autosaveRestoring = false
+    private var autosaveHat = 0
+
+    /** A new start (or RESTART GAME): the watch begins again, and the game is the save's until a state is loaded. */
+    private fun autosaveRestart(save: File) {
+        autosaveWatch.reset()
+        autosaveSyncs = -1
+        savedInfoDue = 0L
+        savedInfoSeen = false
+        autosaveSave = save
+        autosaveLoadsAtStart = engine.stateLoads
+    }
+
+    private fun fileSeconds(f: File?): Long = f?.takeIf { it.isFile }?.lastModified()?.div(1000) ?: 0L
+
+    /** Names as the card and the summary files have them: upper case, POKéMON's é kept small. */
+    private fun upperName(s: String): String = s.uppercase().replace('É', 'é')
+
+    /** The area for [Autosave.Seen.mapsec]: its id and name, or null indoors / unknown (a building's own section is no
+     * new area: the town or route outside it is). */
+    private fun autosavePlace(snap: com.pokedaisy.app.companion.data.SnapshotView): Pair<Int, String>? {
+        val name = snap.location.mapSecName
+        val id = snap.regionMapSectionId
+        if (name.isEmpty() || name == tr("Indoors") || name == tr("Unknown area ({0})", id)) return null
+        return id to upperName(name)
+    }
+
+    /** A save's or an autosave's summary from the game in memory ([Autosave.Info]): play time, badges, the party's
+     * lines, its top level, the POKEDEX's caught, the Hall of Fame, the trainer's name, the place and the next boss. */
+    private fun autosaveInfo(snap: com.pokedaisy.app.companion.data.SnapshotView): Autosave.Info {
+        val card = snap.trainerCard
+        val party = snap.party.take(Autosave.PARTY)
+        val lines = party.map { m ->
+            when {
+                m.isEgg -> "EGG\t"
+                m.maxHp > 0 && m.hp == 0 -> upperName(m.shownName) + "\tFAINTED"
+                else -> upperName(m.shownName) + "\tLV ${m.level}"
+            }
+        }
+        val boss = runCatching {
+            val p = snap.progress ?: return@runCatching ""
+            val guide = com.pokedaisy.app.companion.data.gameGuide(com.pokedaisy.app.companion.data.guideId(snap.game, snap.guideTables))
+                ?: return@runCatching ""
+            (guide.bossesFor?.invoke(snap.mapGroup) ?: guide.bosses).firstOrNull { !it.isDone(p) }?.title.orEmpty()
+        }.getOrDefault("")
+        return Autosave.Info(
+            `when` = System.currentTimeMillis() / 1000,
+            hours = card?.hours ?: -1,
+            minutes = if (card != null) card.minutes else -1,
+            badges = card?.let { Integer.bitCount(it.badges) } ?: -1,
+            party = snap.party.size,
+            topLevel = party.filter { !it.isEgg }.maxOfOrNull { it.level } ?: 0,
+            dex = card?.dexCaught ?: -1,
+            champion = card?.let { if (it.hofDebut != 0) 1 else 0 } ?: -1,
+            trainer = card?.nameText?.trim().orEmpty(),
+            place = autosavePlace(snap)?.second.orEmpty(),
+            boss = boss,
+            partyLines = lines,
+        )
+    }
+
+    /**
+     * AUTOSAVE, after each sample (emu thread): the save's own summary a moment after the game writes it (and once on
+     * the field after a boot straight from the save), then the watch ([Autosave.check]); a moment it names keeps the
+     * state, its picture and summary, and AUTOSAVED shows over the game. Never in a co-op link or battle, never while a
+     * menu, the companion's window or REWIND is up, never in a battle.
+     */
+    private fun autosaveSample(e: EmulatorEngine, snap: com.pokedaisy.app.companion.data.SnapshotView) {
+        if (!autosaveSupported(snap) || !e.gba || e.nds || autosaveCard.value != null) return
+        val st = states ?: return
+        val save = autosaveSave ?: return
+        val now = android.os.SystemClock.elapsedRealtime()
+        val syncs = MgbaCore.pkSaveSyncs()
+        if (autosaveSyncs < 0) autosaveSyncs = syncs
+        else if (syncs != autosaveSyncs) {
+            autosaveSyncs = syncs
+            savedInfoDue = now + 1000   // the game saved: what it holds now is the save (a moment on, once it's written)
+        }
+        val valid = snap.connected && !snap.unsupported && snap.party.isNotEmpty()
+        val battle = snap.inBattle || FfMenuWatch.battling
+        val onField = valid && !battle && e.onField.value
+        // The game as first read straight from its save (no state loaded since the start) tells the save's place and
+        // party - on the field proper: at the title the game already holds the save's party, but not yet its place.
+        if (!savedInfoSeen && onField) {
+            savedInfoSeen = true
+            val saveTime = fileSeconds(save)
+            if (e.stateLoads == autosaveLoadsAtStart && saveTime != 0L &&
+                Autosave.read(st.savedInfoFile).let { it == null || kotlin.math.abs(it.saveTime - saveTime) > 2 }
+            ) savedInfoDue = now   // the save not described yet: the game as it loaded is the save
+        }
+        if (savedInfoDue != 0L && now >= savedInfoDue && valid) {
+            savedInfoDue = 0L
+            val saveTime = fileSeconds(save)
+            if (!Autosave.write(st.savedInfoFile, autosaveInfo(snap).copy(`when` = saveTime, saveTime = saveTime))) {
+                Log.w("pokedaisy", "autosave: the save's summary not written")
+            } else Log.i("pokedaisy", "autosave: the save's summary kept")
+        }
+        val linked = CoopGuards.held || CoopGuards.battleActive()
+        if (!Autosave.on(autosavePref(), hardcore = false, linked = linked)) {
+            autosaveWatch.reset()
+            return
+        }
+        val menus = (::sidePanel.isInitialized && sidePanel.windowOpen) || quickMenu.open || sheetOpen.value || e.menuHeld
+        val card = snap.trainerCard
+        val place = if (valid) autosavePlace(snap) else null
+        val seen = Autosave.Seen(
+            now = now, valid = valid, field = onField && !menus && !e.rewinding, battle = battle,
+            trainer = snap.isTrainerBattle == true, partyAlive = snap.party.any { it.hp > 0 },
+            badges = if (valid && card != null) Integer.bitCount(card.badges) else -1,
+            caught = if (valid) card?.dexCaught ?: -1 else -1,
+            mapsec = place?.first ?: -1, place = place?.second,
+            newest = snap.party.lastOrNull()?.let { if (it.isEgg) "" else upperName(it.shownName) },
+            champion = valid && card != null && card.hofDebut != 0,
+            saves = syncs,
+        )
+        val keep = Autosave.check(autosaveWatch, seen)
+        if (keep.kind == Autosave.Kind.NONE) return
+        val ok = e.writeAutosave(st.autosaveFile, st.autosaveThumbFile) &&
+            Autosave.write(st.autosaveInfoFile, autosaveInfo(snap).copy(kind = keep.kind, arg = keep.arg, saveTime = fileSeconds(save)))
+        Log.i("pokedaisy", "autosave: ${keep.kind.key} ${if (ok) "kept" else "not written"}")
+        if (!ok) return
+        Autosave.kept(autosaveWatch, now)
+        runOnUiThread { showHud(tr("AUTOSAVED")) }
+    }
+
+    /**
+     * The question at the start ([startGame], before the resume source is picked): the autosave is newer than the save
+     * file by more than [Autosave.NEWER_S] and than the state the app would resume from ([resumeOn]: RESUME GAMES or a
+     * game coming back), not declined and not behind the save in play time. Null: no question, the game starts as usual.
+     */
+    private fun autosaveQuestion(r: File, st: SaveStates, save: File, resumeOn: Boolean): com.pokedaisy.app.companion.ui.AutosaveCardModel? {
+        if (!autosaveSupported() || !autosavePref()) return null
+        val mine = Autosave.read(st.autosaveInfoFile) ?: return null
+        val haveState = st.autosaveFile.let { it.isFile && it.length() > 0 }
+        val saveTime = fileSeconds(save)
+        val resumeTime = if (resumeOn) fileSeconds(st.latestResumeSource()) else 0L
+        // The save's own summary as the game last wrote it; changed since (or never seen): what the file says of itself.
+        val described = Autosave.read(st.savedInfoFile)?.takeIf { kotlin.math.abs(it.saveTime - saveTime) <= 2 }
+        val saveInfo = (described ?: saveFileInfo(r, save)).copy(`when` = saveTime)
+        if (!Autosave.ask(mine, haveState, saveTime, resumeTime, saveInfo)) return null
+        val thumb = runCatching {
+            st.autosaveThumbFile.takeIf { it.isFile }?.let { android.graphics.BitmapFactory.decodeFile(it.absolutePath) }?.asImageBitmap()
+        }.getOrNull()
+        Log.i("pokedaisy", "autosave: further on than the save, asking")
+        return com.pokedaisy.app.companion.ui.AutosaveCardModel(
+            game = GameTitles.label(this, Prefs(this), r), save = saveInfo, autosave = mine, thumb = thumb,
+            now = System.currentTimeMillis() / 1000,
+        )
+    }
+
+    /** What a Gen 3 save file says of itself (the trainer, the play time, the party's size and top level), for a save
+     * the game hasn't described ([SaveStates.savedInfoFile]); an empty summary for any other. */
+    private fun saveFileInfo(rom: File, save: File): Autosave.Info = runCatching {
+        val format = com.pokedaisy.app.companion.data.save.Gen3SaveFormat.forGameCode(RomIdentity.gameCode(rom)) ?: return@runCatching null
+        val parsed = com.pokedaisy.app.companion.data.save.Gen3SaveFile.parse(save.readBytes(), format)
+        if (parsed !is com.pokedaisy.app.companion.data.save.Gen3SaveFile.Parsed.Ok) return@runCatching null
+        val data = com.pokedaisy.app.companion.data.save.Gen3SaveData(parsed.save)
+        val time = data.playTime.split(':')
+        val party = data.party
+        Autosave.Info(
+            hours = time.getOrNull(0)?.toIntOrNull() ?: -1, minutes = time.getOrNull(1)?.toIntOrNull() ?: -1,
+            party = party.size, topLevel = party.filter { !it.mon.isEgg }.maxOfOrNull { it.level } ?: 0,
+            trainer = data.trainerName.trim(),
+        )
+    }.getOrNull() ?: Autosave.Info()
+
+    /** The card's answer: 0 RESTORE AUTOSAVE (the game boots from it, as a resume does), 1 PLAY FROM SAVE (not asked
+     * about this autosave again). Then the game starts. */
+    private fun answerAutosave(pick: Int) {
+        val q = autosaveCard.value ?: return
+        autosaveCard.value = null
+        val st = states
+        if (pick == 0) autosaveRestore = true
+        else if (st != null && !Autosave.write(st.autosaveInfoFile, q.autosave.copy(declined = true))) {
+            Log.w("pokedaisy", "autosave: couldn't note the answer")
+        }
+        Log.i("pokedaisy", if (pick == 0) "autosave: restoring" else "autosave: playing from the save")
+        if (::engine.isInitialized && !engine.running) startGame()
+    }
+
+    /** The question takes every game button until it's answered: a direction moves, A picks, B plays from the save. */
+    private fun autosaveKey(key: MenuKey) {
+        when (key) {
+            MenuKey.LEFT, MenuKey.RIGHT, MenuKey.UP, MenuKey.DOWN -> autosaveSel.intValue = autosaveSel.intValue xor 1
+            MenuKey.A -> answerAutosave(autosaveSel.intValue)
+            MenuKey.B -> answerAutosave(1)
+            else -> {}
+        }
+    }
+
+    private fun autosaveTakes(event: KeyEvent): Boolean? {
+        if (autosaveCard.value == null) return null
+        val code = event.keyCode
+        if (code == KeyEvent.KEYCODE_BACK) return null
+        val key = menuKeyFor(input.buttonFor(code) ?: 0) ?: return true
+        if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) autosaveKey(key)
+        return true
+    }
+
+    private fun autosaveMotion(event: MotionEvent): Boolean {
+        val bits = GbaInput.motionBits(event) ?: return false
+        val pressed = bits and autosaveHat.inv()
+        autosaveHat = bits
+        menuKeyFor(pressed)?.let(::autosaveKey)
+        return true
+    }
+
     /** Backs the bottom-screen touch battle control (see PLAN.md Phase 5). A pick that hands the turn to the game
      * (a move, a switch, RUN, or BAG / POKéMON opening the game's own screen) closes the one-screen companion's window,
      * so the player sees it play out; FIGHT keeps it open, for the move list in it. */
@@ -1789,6 +2021,12 @@ class PokeDaisyActivity : Activity() {
             Prefs(this@PokeDaisyActivity).safetyNet = v
             safetyNetPref = v
         }
+        override val autosaveSupported get() = autosaveSupported()
+        override val autosave get() = autosavePref()
+        override fun setAutosave(on: Boolean) {
+            Prefs(this@PokeDaisyActivity).autosave = on
+            autosavePref = on
+        }
         override val shinyOdds get() = shinyOddsPref()
         override fun setShinyOdds(odds: Int) {
             Prefs(this@PokeDaisyActivity).shinyOdds = odds
@@ -1897,6 +2135,17 @@ class PokeDaisyActivity : Activity() {
             if (keyNames.isNullOrEmpty()) Hotkeys.clearBinding(dir, action)
             else Hotkeys.setBindingNamed(dir, action, keyNames, takeFrom)
             hotkeys = Hotkeys.load(getExternalFilesDir(null) ?: filesDir).also { it.holds = ::hotkeyHolds }
+        }
+        override fun setHotkeyColumn(action: Hotkeys.Action, keyNames: List<String>, takeFrom: List<Hotkeys.Action>) {
+            val dir = getExternalFilesDir(null) ?: filesDir
+            Hotkeys.setBindingNamed(dir, action, keyNames, takeFrom, replaceKind = true)
+            hotkeys = Hotkeys.load(dir).also { it.holds = ::hotkeyHolds }
+        }
+        override val hasKeyboard get() = resources.configuration.keyboard == android.content.res.Configuration.KEYBOARD_QWERTY
+        override fun clearHotkeyColumn(action: Hotkeys.Action, pad: Boolean) {
+            val dir = getExternalFilesDir(null) ?: filesDir
+            Hotkeys.clearKind(dir, action, pad)
+            hotkeys = Hotkeys.load(dir).also { it.holds = ::hotkeyHolds }
         }
         override fun restartGame() = this@PokeDaisyActivity.restartGame()
         override fun closeGame() {
@@ -2792,6 +3041,8 @@ class PokeDaisyActivity : Activity() {
                 }
                 // SAFETY NET: the engine keeps the game in memory while it's on; a battle it guards keeps a state.
                 safetyNetSample(this, snap)
+                // AUTOSAVE: a state after each big moment, once back on the field; the save's summary when it saves.
+                runCatching { autosaveSample(this, snap) }.onFailure { Log.w("pokedaisy", "autosave failed", it) }
                 // SPOILERS: what the companion read counts as seen in this game.
                 com.pokedaisy.app.companion.Spoilers.onSample(snap)
                 // NUZLOCKE: the run follows every sample; its notices go on the game screen.
@@ -2806,7 +3057,15 @@ class PokeDaisyActivity : Activity() {
                 telemetry.refresh()
                 com.pokedaisy.app.companion.data.SnapshotCache.write(state, telemetry.forState())
             }
-            onResumeResult = { loaded -> if (!loaded) { telemetry.dropCached(); runOnUiThread { waitForPlay() } } }
+            onResumeResult = { loaded ->
+                if (autosaveRestoring) {
+                    autosaveRestoring = false
+                    runOnUiThread {
+                        showHud(if (loaded) tr("AUTOSAVE RESTORED. SAVE IN THE GAME TO KEEP IT") else tr("COULDN'T RESTORE THE AUTOSAVE. PLAYING FROM YOUR SAVE"))
+                    }
+                }
+                if (!loaded) { telemetry.dropCached(); runOnUiThread { waitForPlay() } }
+            }
             battleStateNow = { telemetry.refreshBattleInputFast()?.second }   // the emu thread, before a RUN follow-up press
             onBattleInputSample = {   // runs on the emu thread, ~15x/sec
                 telemetry.refreshBattleInputFast()?.let { (battler, state) ->
@@ -3361,6 +3620,21 @@ class PokeDaisyActivity : Activity() {
             RetroAchievements.progressFile(st.resumeFile).delete()
             return true
         }
+        // AUTOSAVE: an autosave further on than the save (closed without saving in the game, and not left properly
+        // since: a resume state would be newer) asks first, RESTORE AUTOSAVE or PLAY FROM SAVE; the game waits for it.
+        val restore = autosaveRestore
+        autosaveRestore = false
+        if (!restore && !st.freshBootFile.exists()) {
+            val resumeOn = !(freshLaunch && !Prefs(this).autoResume)
+            autosaveQuestion(r, st, save, resumeOn)?.let { q ->
+                autosaveSel.intValue = 0
+                autosaveHat = 0
+                autosaveCard.value = q
+                return true
+            }
+        }
+        autosaveCard.value = null
+        autosaveRestart(save)
         CoopGuards.reset()   // a new game starts with nothing held or blocked by the last one
         coopLost = false
         coopPairKeyCache = null; coopPairKeyMissAt = -10_000L
@@ -3385,18 +3659,35 @@ class PokeDaisyActivity : Activity() {
         // this still-open game (after HOME / another app) picks up its suspend state.
         val launch = freshLaunch
         freshLaunch = false
-        if (launch && !Prefs(this).autoResume) {
+        if (launch && !Prefs(this).autoResume && !restore) {
             st.resumeFile.delete()
             waitForPlay()
             engine.start(romData ?: r, save, null)
             view.postDelayed({ (engine.lastError ?: engine.lastNotice)?.let { Toast.makeText(this, it, Toast.LENGTH_LONG).show() } }, 1500)
             return true
         }
-        st.latestResumeSource()?.let { src ->
+        // RESTORE AUTOSAVE: the autosave boots as a resume does (copied to the resume file, so nothing else changes:
+        // the save backed up first, a save changed underneath wins, the state's save is the file's own). Else the newest
+        // of the resume state and the slots.
+        val source = if (restore) st.autosaveFile.takeIf { it.isFile && it.length() > 0 } else st.latestResumeSource()
+        var restored = false
+        source?.let { src ->
             if (src != st.resumeFile) runCatching {
                 src.copyTo(st.resumeFile, overwrite = true)
                 com.pokedaisy.app.companion.data.SnapshotCache.copy(src, st.resumeFile)
-            }
+                if (restore) {
+                    val progress = RetroAchievements.progressFile(src)
+                    if (progress.isFile) progress.copyTo(RetroAchievements.progressFile(st.resumeFile), overwrite = true)
+                    else RetroAchievements.progressFile(st.resumeFile).delete()
+                }
+                restored = restore
+            }.onFailure { Log.w("pokedaisy", "resume source copy failed", it) }
+        }
+        // How it went shows once the engine has loaded it (or found the save changed underneath and booted from that).
+        autosaveRestoring = restored
+        if (restore && !restored) {
+            st.resumeFile.delete()
+            showHud(tr("COULDN'T RESTORE THE AUTOSAVE. PLAYING FROM YOUR SAVE"))
         }
         val resume = st.resumeFile.takeIf { it.isFile && it.length() > 0 }
         // The companion's data as that state left it, until the game's own is read (a few KB).
@@ -4606,6 +4897,13 @@ class PokeDaisyActivity : Activity() {
                         )
                     }
                 }
+                // AUTOSAVE's question at the start, over everything: the game waits for it.
+                autosaveCard.value?.let { q ->
+                    com.pokedaisy.app.companion.ui.AutosaveCard(q, autosaveSel.intValue) { pick ->
+                        autosaveSel.intValue = pick
+                        answerAutosave(pick)
+                    }
+                }
             }
             // Tips' clock: field play time, the moments, whether the field is calm ([tickTips]).
             androidx.compose.runtime.LaunchedEffect(Unit) {
@@ -4818,7 +5116,8 @@ class PokeDaisyActivity : Activity() {
     private fun touchWindowsAllowed(): Boolean {
         // HOLD from the touch controls' QUICK MENU button: its finger stays with them until it lifts.
         if (quickTouchHold && quickMenu.held) return true
-        if (touchEditor != null || keyCapture.request != null || quickMenu.open || hudPanelOpen.value || battlePicking.value) return false
+        if (touchEditor != null || keyCapture.request != null || quickMenu.open || hudPanelOpen.value || battlePicking.value ||
+            autosaveCard.value != null) return false
         if (::sidePanel.isInitialized && sidePanel.overGame) return false
         if (coopOverlay.takesKeys || coopOverlay.linkWait != null) return false
         if (coopLockState.value?.ui?.value?.let { it.waiting != null || it.partnerProposed } == true) return false
@@ -4943,6 +5242,8 @@ class PokeDaisyActivity : Activity() {
         val down = event.action == KeyEvent.ACTION_DOWN
         // WHERE WAS I?: any button puts the card away (and goes no further).
         if (down && event.repeatCount == 0 && com.pokedaisy.app.companion.Recap.dismiss()) return true
+        // AUTOSAVE's question at the start takes every button until it's answered.
+        autosaveTakes(event)?.let { return it }
         bottomFocusTakes(event)?.let { return it }
         // The co-op prompt / waits / battle menu first: with the single-screen companion window open it would otherwise own every key
         // and the join prompt would time out unanswered.
@@ -5338,6 +5639,7 @@ class PokeDaisyActivity : Activity() {
         if (quickMenu.open && quickMotion(event)) return true
         if (dsBattleMenu.mode != 0 && dsBattleMotion(event)) return true
         if (coopOverlay.takesKeys && coopMotion(event)) return true
+        if (autosaveCard.value != null && autosaveMotion(event)) return true
         if (event.isFromSource(InputDevice.SOURCE_JOYSTICK)) {
             // The right stick: WIDE's look-around (WideCamera). Most pads report it as Z / RZ, some as RX / RY.
             fun axis(a: Int, b: Int) = event.getAxisValue(a).let { v -> if (kotlin.math.abs(v) > 0.05f) v else event.getAxisValue(b) }
@@ -5823,6 +6125,7 @@ class PokeDaisyActivity : Activity() {
         val save = SavesLocation.saveFor(this, Prefs(this), r)
         syncCheats()
         waitForPlay()
+        autosaveRestart(save)
         engine.start(romData ?: r, save, null)
         showHud(com.pokedaisy.app.companion.i18n.tr("Game restarted"))
     }
@@ -6059,6 +6362,8 @@ class PokeDaisyActivity : Activity() {
         private const val NUZLOCKE_NOTICE_MS = 3500L
         /** SAFETY NET KEPT and its label: long enough to read both lines. */
         private const val SAFETY_NET_NOTICE_MS = 3000L
+        /** AUTOSAVE's play time: a gap up to this counts whole (the companion's 1 s sample, 2 s on HALF redraw). */
+        private const val AUTOSAVE_TICK_CAP_MS = 2500L
         private const val EXTRA_DUMP_FIXTURE = "dumpFixture"
         private const val EXTRA_DUMP_FIXTURE_FORCE = "dumpFixtureForce"
         private const val EWRAM_BASE = 0x02000000L

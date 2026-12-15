@@ -279,7 +279,15 @@ class FakeSettings(showHintsInitially: Boolean = true, initialTabs: List<String>
     override val hotkeysEnabled get() = hotkeysOn
     override fun setHotkeysEnabled(on: Boolean) { hotkeysOn = on }
     // SAVE STATE on X, so picking X elsewhere shows the KEY IN USE confirm.
-    override fun hotkeyBindings() = Hotkeys.Action.entries.associateWith { if (it == Hotkeys.Action.SAVE_STATE) listOf("BUTTON_X") else listOf("BUTTON_Y") }
+    // A keyboard key beside some, so HOTKEYS' KEYBOARD column has some to show.
+    override fun hotkeyBindings() = Hotkeys.Action.entries.associateWith {
+        when (it) {
+            Hotkeys.Action.SAVE_STATE -> listOf("BUTTON_X", "F1")
+            Hotkeys.Action.FF_TOGGLE -> listOf("BUTTON_Y", "TAB")
+            Hotkeys.Action.FF_FASTER -> listOf("BUTTON_SELECT+DPAD_RIGHT", "PAGE_UP")
+            else -> listOf("BUTTON_Y")
+        }
+    }
     override fun setHotkeyBinding(action: Hotkeys.Action, keyNames: List<String>?, takeFrom: List<Hotkeys.Action>) {}
     override fun restartGame() {}
     override fun closeGame() {}
@@ -1770,6 +1778,7 @@ fun main(args: Array<String>) {
         Shot("$g-back-settings-hotkeys-capture", bw, bh, bd, companion("SETTINGS")) {
             onNodeWithText("HOTKEYS").performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
             onNodeWithText("SAVE STATE").performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
+            onNodeWithText("SET CONTROLLER").performClick() // the row asks which column first
             onAllNodesWithText("PRESS KEYS…").onFirst().assertExists()
             pressKeys(android.view.KeyEvent.KEYCODE_BACK)
             onAllNodesWithText("PRESS KEYS…").assertCountEquals(0) // no longer waiting...
@@ -2008,6 +2017,7 @@ fun main(args: Array<String>) {
         Shot("$g-settings-hotkeys-capture", bw, bh, bd, companion("SETTINGS")) {
             onNodeWithText("HOTKEYS").performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
             onNodeWithText("LOAD STATE").performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
+            onNodeWithText("SET CONTROLLER").performClick() // the row asks which column first
             pressKeys(android.view.KeyEvent.KEYCODE_BUTTON_SELECT, android.view.KeyEvent.KEYCODE_BUTTON_R1)
         },
         // A GBA button waiting for its button: CANCEL alone (A always keeps a key).
@@ -2019,6 +2029,7 @@ fun main(args: Array<String>) {
         Shot("$g-settings-hotkeys-clash", bw, bh, bd, companion("SETTINGS")) {
             onNodeWithText("HOTKEYS").performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
             onNodeWithText("LOAD STATE").performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
+            onNodeWithText("SET CONTROLLER").performClick() // the row asks which column first
             pressKeys(android.view.KeyEvent.KEYCODE_BUTTON_X, release = true)
             onAllNodesWithText("KEY IN USE").onFirst().assertExists()
         },
@@ -2265,6 +2276,11 @@ fun main(args: Array<String>) {
         Shot("rope-sheet-night-1280x800", 1280, 800, 1.5f, ropeSheet(com.pokedaisy.app.companion.ui.look.RopeLook.NIGHT)),
         Shot("rope-sheet-ask", 1920, 1080, 2f, ropeSheet(com.pokedaisy.app.companion.ui.look.RopeLook.STICKER, "Back to your games? Save in the game first.")),
         Shot("rope-sheet-phone", 2400, 1080, 2.625f, ropeSheet(com.pokedaisy.app.companion.ui.look.RopeLook.STICKER)),
+        // AUTOSAVE's question at the start (AutosaveCard): 16:10 and 16:9, a picked PLAY FROM SAVE, a phone.
+        Shot("autosave-card-1920x1200", 1920, 1200, 2f, { { autosaveCardPreview(0) } }),
+        Shot("autosave-card-1920x1080", 1920, 1080, 2f, { { autosaveCardPreview(0) } }),
+        Shot("autosave-card-play-1920x1080", 1920, 1080, 2f, { { autosaveCardPreview(1) } }),
+        Shot("autosave-card-phone", 2400, 1080, 2.625f, { { autosaveCardPreview(0) } }),
         // COMPANION VIEW > FULL SCREEN's battle cards: 16:9, 16:10, a phone sideways, BATTLE BUTTONS up (foe card alone).
         Shot("rope-battle-cards-sticker-1920x1080", 1920, 1080, 2f, ropeBattleCards(com.pokedaisy.app.companion.ui.look.RopeLook.STICKER)),
         Shot("rope-battle-cards-handheld-1920x1200", 1920, 1200, 2f, ropeBattleCards(com.pokedaisy.app.companion.ui.look.RopeLook.HANDHELD)),
@@ -3642,4 +3658,36 @@ private fun fakeImports(): List<com.pokedaisy.app.SaveImport.Judged> {
         com.pokedaisy.app.SaveImport.Judged(found("Ruby.srm", "RETROARCH"), File(ctx.filesDir, "roms/Ruby.gba"), com.pokedaisy.app.SaveImport.State.BAD,
             com.pokedaisy.app.SaveImport.Result.Failed("This save is empty: the game was never saved in it.")),
     )
+}
+
+/** AUTOSAVE's card over a game: the save two badges and an area behind, the autosave kept after a new area. Invented
+ * names only (the manual's rules). */
+@androidx.compose.runtime.Composable
+private fun autosaveCardPreview(selected: Int) {
+    val now = 1_765_000_000L
+    val save = com.pokedaisy.app.Autosave.Info(
+        `when` = now - 3 * 86_400, hours = 4, minutes = 12, badges = 2, party = 3, topLevel = 18, trainer = "RED",
+        place = "MOSSY TOWN", partyLines = listOf("EMBERLING\tLV 18", "PUFFLET\tLV 14", "EGG\t"),
+    )
+    val auto = save.copy(
+        `when` = now - 25 * 60, hours = 5, minutes = 47, badges = 3, party = 4, topLevel = 23, place = "ROUTE 7",
+        kind = com.pokedaisy.app.Autosave.Kind.AREA, arg = "ROUTE 7",
+    )
+    val thumb = androidx.compose.ui.graphics.ImageBitmap(240, 160).also { img ->
+        val c = androidx.compose.ui.graphics.Canvas(img)
+        val paint = androidx.compose.ui.graphics.Paint()
+        paint.color = androidx.compose.ui.graphics.Color(0xFF58A858)
+        c.drawRect(0f, 0f, 240f, 160f, paint)
+        paint.color = androidx.compose.ui.graphics.Color(0xFFD8C890)
+        c.drawRect(100f, 0f, 140f, 160f, paint)
+        paint.color = androidx.compose.ui.graphics.Color(0xFF305830)
+        c.drawRect(20f, 20f, 70f, 70f, paint); c.drawRect(170f, 90f, 220f, 140f, paint)
+    }
+    androidx.compose.foundation.layout.Box(
+        androidx.compose.ui.Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color(0xFF3A6B3A)),
+    ) {
+        com.pokedaisy.app.companion.ui.AutosaveCard(
+            com.pokedaisy.app.companion.ui.AutosaveCardModel("FireRed", save, auto, thumb, now), selected,
+        ) {}
+    }
 }

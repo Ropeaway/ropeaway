@@ -75,6 +75,8 @@ object NewFeatures {
     const val LEVEL_CAP = "level_cap"
     /** SETTINGS > SAFETY NET: states kept by themselves before a boss, a legendary or a shiny, in STATES (SafetyNet). */
     const val SAFETY_NET = "safety_net"
+    /** SETTINGS > AUTOSAVE: a state kept by itself after each big moment, and YOUR SAVE IS BEHIND at the start (Autosave). */
+    const val AUTOSAVE = "autosave"
 
     /** SETTINGS > SHADERS > UNLIT SCREEN: the GBA's screen with no light of its own (ScreenShaders.UNLIT). */
     const val UNLIT_SCREEN = "unlit_screen"
@@ -196,6 +198,9 @@ object NewFeatures {
     /** SETTINGS > HOTKEYS by group, and FF FASTER / FF SLOWER, ZOOM TOGGLE / IN / OUT (Hotkeys), as the desktop's. */
     const val HOTKEY_COMBOS = "hotkey_combos"
 
+    /** The companion's SETTINGS > HOTKEYS by group, each with a CONTROLLER and a KEYBOARD column, as the desktop's. */
+    const val COMPANION_HOTKEY_COLUMNS = "companion_hotkey_columns"
+
     /** SETTINGS > COMPANION VIEW > FULL SCREEN: the look's battle cards over a full-screen game (look/BattleCards.kt). */
     const val COMPANION_FULL_SCREEN = "companion_full_screen"
 
@@ -293,7 +298,9 @@ object NewFeatures {
         AUTO_COMPANION,
         SAVE_SYNC,
         MUTE_BUTTON,
+        COMPANION_HOTKEY_COLUMNS,
         DEFAULT_HOTKEYS,
+        AUTOSAVE,
     )
 
     private const val DAYS = 7

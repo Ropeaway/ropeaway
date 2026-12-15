@@ -1090,6 +1090,12 @@ Java_com_pokedaisy_app_MgbaCore_pkSafetyWrite(JNIEnv* env, jobject thiz, jstring
     return ok ? JNI_TRUE : JNI_FALSE;
 }
 
+// AUTOSAVE: the game's own save writes so far (pk_savevf.c counts mGBA's syncs of the save file).
+JNIEXPORT jint JNICALL
+Java_com_pokedaisy_app_MgbaCore_pkSaveSyncs(JNIEnv* env, jobject thiz) {
+    return (jint) pk_save_syncs();
+}
+
 // SAFETY NET: the copy in memory dropped (a state loaded, the setting off): it's from another moment now.
 JNIEXPORT void JNICALL
 Java_com_pokedaisy_app_MgbaCore_pkSafetyForget(JNIEnv* env, jobject thiz) {

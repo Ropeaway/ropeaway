@@ -6046,6 +6046,7 @@ static void fame_shot_now(void) {
 /* ---- PC FAN GAMES (pc_game.h): the game's own player in a borderless window between the wings ---- */
 static int menu_pick(const char *title, const char *const *items, int count, int selected);
 static bool menu_frame(void);
+static void menu_script(void);
 static int menu_pick_hint(const char *title, const char *hint, const char *const *items, int count, int selected);
 static const char *(*pickHintFor)(int row);
 static void *native_window(void) {
@@ -6731,6 +6732,8 @@ static void pc_play(const char *path) {
     }
     pc_pad_env(maps, padOnly);
   }
+  // AUTOSAVE: the companion keeps one after each big moment while the setting is on (pc_autosave_start asks).
+  pocket_setenv("POKEDAISY_PC_AUTOSAVE", info.companion && autosave_on(st.autosave, false, false) ? "1" : "0");
   bool begun = pc_start(&info, dir, jsonPath, cmdPath);
   pc_pad_env(maps, NULL); // PokeDaisy's own SDL keeps seeing its controllers
   if (!begun) {
@@ -7068,6 +7071,10 @@ static void pc_play(const char *path) {
           zoomSaid = now ? now : 1;
         }
         bool wideFlip = pcFullW && pcWide && next.wideShown != state.wideShown;
+        if (next.autosaved > state.autosaved) { // AUTOSAVE: the companion kept one (the game shows nothing)
+          fprintf(stderr, "autosave: kept (%d this play)\n", next.autosaved);
+          notice(pd_tr("AUTOSAVED"));
+        }
         state = next;
         wingsDirty = true; // the companion's news: the wings show it at once
         if (wideFlip) {
@@ -8147,6 +8154,105 @@ static void sync_end(struct sync_game *g) {
   else if (r == SS_PUSH_FAILED)
     notice("Couldn't write to the SYNC FOLDER. Your save is safe here");
 }
+/* AUTOSAVE in PC fan games: the companion keeps <save>.autosave beside the game's save, written by the game's own save
+ * code after each big moment (pc_companion.rb, PokeDaisyAutosave), its summary in <save>.autosave.ini and the save's
+ * own in <save>.saved.ini. Before the game starts, an autosave further on than the save (the game closed without
+ * saving) asks: RESTORE AUTOSAVE or PLAY FROM SAVE, the two side by side. A fan game has no state to load, so RESTORE
+ * puts the autosave in the save's place: the save is backed up first (pokedaisy-backups beside it; nothing happens if
+ * that fails) and must be as it was when the question showed, then the autosave's bytes replace it through a temporary
+ * file. PLAY FROM SAVE notes declined=1, so that autosave doesn't ask again. POCKET_AUTOSAVE_PICK=restore|save
+ * answers for a check; a headless run (--frames) draws the card only with POCKET_AUTOSAVE_ASK set. */
+static void pc_autosave_start(const char *path, int maxFrames, const char *shot) {
+  char cfg[1100];
+  snprintf(cfg, sizeof cfg, "%s/settings.ini", root);
+  struct pd_settings st;
+  pd_settings_load(&st, cfg);
+  if (!autosave_on(st.autosave, false, false)) // no RetroAchievements or link play for fan games
+    return;
+  struct save_slots slots;
+  slots_load(&slots, root, slots_file_of(path));
+  const char *sav = slots.pcSave; // where the companion last said the game saves
+  if (!sav[0])
+    return;
+  char autosavePath[1200], infoPath[1200], savedPath[1200];
+  snprintf(autosavePath, sizeof autosavePath, "%s.autosave", sav);
+  snprintf(infoPath, sizeof infoPath, "%s.autosave.ini", sav);
+  snprintf(savedPath, sizeof savedPath, "%s.saved.ini", sav);
+  static struct autosave_info mine, save;
+  if (!autosave_info_read(infoPath, &mine))
+    return;
+  struct stat sb;
+  bool hadSave = !stat(sav, &sb);
+  long long saveTime = hadSave ? (long long)sb.st_mtime : 0, saveSize = hadSave ? (long long)sb.st_size : -1;
+  if (!autosave_info_read(savedPath, &save) || llabs(save.saveTime - saveTime) > 2)
+    autosave_info_init(&save); // the save changed since it was described: only its date is known
+  save.sum.when = saveTime;
+  if (!autosave_ask(&mine, pocket_file_size(autosavePath) > 0, saveTime, 0, &save))
+    return;
+  fprintf(stderr, "autosave: further on than the save, asking\n");
+  struct pc_game_info gi;
+  struct autosave_card card = {.save = &save, .autosave = &mine, .now = time(NULL), .replaces = true};
+  snprintf(card.game, sizeof card.game, "%s",
+           home_short_name(pc_game_info(path, &gi) && gi.title[0] ? gi.title : slots_file_of(path)));
+  int pick = -1;
+  const char *scripted = getenv("POCKET_AUTOSAVE_PICK");
+  bool headless = maxFrames > 0;
+  if (scripted && *scripted)
+    pick = !strcmp(scripted, "restore") ? 0 : 1;
+  else if (!headless || getenv("POCKET_AUTOSAVE_ASK")) {
+    if (headless)
+      menuFrames = maxFrames, menuTicks = 0, menuShot = shot, menuKeys = getenv("POCKET_MENU_KEYS");
+    while (running) {
+      events();
+      menu_script();
+      if (down(LEFT) || down(RIGHT) || down(UP) || down(DOWN))
+        card.selected ^= 1;
+      if (down(A)) {
+        pick = card.selected;
+        break;
+      }
+      if (down(B)) {
+        pick = 1;
+        break;
+      }
+      companion_canvas();
+      autosave_card_draw(&canvas, &card);
+      for (int i = 0; i < canvas.w * canvas.h; i++) // over the app's dark ground, not a game
+        canvas.px[i] = canvas.px[i] == QUICK_CLEAR ? 0x0E1116u : canvas.px[i] & 0xFFFFFFu;
+      if (menu_frame())
+        break;
+    }
+    if (headless)
+      menuFrames = 0, menuShot = NULL;
+  }
+  if (pick == 0) {
+    struct stat now;
+    bool same = hadSave ? !stat(sav, &now) && (long long)now.st_mtime == saveTime && (long long)now.st_size == saveSize
+                        : stat(sav, &now) != 0;
+    if (!same) { // something wrote the save while the question showed (a sync app): it stays as it is
+      fprintf(stderr, "autosave: the save changed meanwhile, nothing restored\n");
+      notice(pd_tr("COULDN'T RESTORE THE AUTOSAVE. PLAYING FROM YOUR SAVE"));
+    } else if (pocket_backup_restore(sav, autosavePath, time(NULL))) {
+      fprintf(stderr, "autosave: restored (the save backed up first)\n");
+      notice(pd_tr("AUTOSAVE RESTORED. YOUR OLD SAVE IS BACKED UP"));
+      struct autosave_info restored = mine; // the autosave is the save now: its summary is the save's
+      restored.kind = AUTOSAVE_NONE;
+      restored.arg[0] = 0;
+      restored.declined = false;
+      restored.saveTime = restored.sum.when = autosave_file_time(sav);
+      if (!autosave_info_write(savedPath, &restored))
+        fprintf(stderr, "autosave: the save's summary not written\n");
+    } else {
+      fprintf(stderr, "autosave: couldn't back up the save or write it, nothing restored\n");
+      notice(pd_tr("COULDN'T RESTORE THE AUTOSAVE. PLAYING FROM YOUR SAVE"));
+    }
+  } else if (pick == 1) {
+    mine.declined = true; // not asked again for this one (the next one kept asks afresh)
+    if (!autosave_info_write(infoPath, &mine))
+      fprintf(stderr, "autosave: couldn't note the answer\n");
+    fprintf(stderr, "autosave: playing from the save\n");
+  }
+}
 static void run_game(const char *path, int maxFrames, const char *shot) {
   bool cameBySwitch = switchedIn;
   switchedIn = false;
@@ -8164,7 +8270,9 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
   if (!saveFile && !cameBySwitch && (!maxFrames || getenv("POCKET_SLOTS_ASK")) && !slots_start_pick(path, shotName))
     return;
   if (pc_game_path(path)) {
-    pc_play(path);
+    pc_autosave_start(path, maxFrames, shot); // AUTOSAVE's question, before the game
+    if (running)
+      pc_play(path);
     return;
   }
   // PLAYER: NATIVE 3DS (a headless run that can't play it natively goes on to Azahar)
@@ -16626,9 +16734,9 @@ static void editor_mon(struct save_edit *e, int box, int slot) {
     return;
   struct se_mon was = m; // as the save has it: STATS shows what changed
   editorRole = -1;
-  int selected = 0;
+  int selected = 0, section = -1, inner[8] = {0}; // the top row picked last, the section open, each one's last row
   while (running) {
-    /* the rows in this order: PRESETS and PASTE SET first, as a set is most often where an edit starts */
+    /* every row the screen can show; the sections below put them in order */
     enum { R_PRESET, R_PASTE, R_SPECIES, R_NICK, R_LEVEL, R_EXP, R_NATURE, R_ABILITY, R_HELD, R_FRIEND, R_MOVE,
            R_PPUPS = R_MOVE + 4, R_IVS, R_EVS, R_STATS, R_ROLES, R_QUICK, R_SHINY, R_OT, R_FROM, R_MAX_IVS, R_LEGAL,
            R_APPLY, R_MOVE_IT, R_COPY, R_STARTERS, R_COUNT };
@@ -16639,6 +16747,9 @@ static void editor_mon(struct save_edit *e, int box, int slot) {
     e->ops->abilities(e, m.species, &a1, &a2);
     const char *species = e->ops->species_name(e, m.species), *held = m.held ? e->ops->item_name(e, m.held) : "NONE";
     snprintf(text[R_SPECIES], 96, "POKEMON: %s", species ? species : "?");
+    char speciesName[40], abilityName[40]; // copies: a name can come back in a buffer the next name call reuses
+    snprintf(speciesName, sizeof speciesName, "%s", species ? species : "?");
+    snprintf(abilityName, sizeof abilityName, "%s", (m.ability ? a2 : a1) ? (m.ability ? a2 : a1) : "?");
     snprintf(text[R_NICK], 96, "NAME: %s", m.nick);
     snprintf(text[R_LEVEL], 96, "LEVEL: %d", m.level);
     snprintf(text[R_EXP], 96, "EXP: %ld", m.exp);
@@ -16669,13 +16780,15 @@ static void editor_mon(struct save_edit *e, int box, int slot) {
     snprintf(text[R_MAX_IVS], 96, "ALL IVs TO 31");
     snprintf(text[R_PRESET], 96, "PRESETS\tFILL IN A SET");
     snprintf(text[R_PASTE], 96, "PASTE SET\tA COPIED SHOWDOWN SET");
+    char legal[40];
     {
       struct lg_issue v[LG_MAX];
       int n = lg_check(e, &m, v, LG_MAX);
       if (!n)
-        snprintf(text[R_LEGAL], 96, "LEGALITY\tLEGAL");
+        snprintf(legal, sizeof legal, "LEGAL");
       else
-        snprintf(text[R_LEGAL], 96, "LEGALITY\t%s: %d TO LOOK AT", lg_soft_only(v, n) ? "CHECK" : "NOT LEGAL", n);
+        snprintf(legal, sizeof legal, "%s: %d TO LOOK AT", lg_soft_only(v, n) ? "CHECK" : "NOT LEGAL", n);
+      snprintf(text[R_LEGAL], 96, "LEGALITY\t%s", legal);
     }
     snprintf(text[R_APPLY], 96, "KEEP THESE CHANGES");
     snprintf(text[R_MOVE_IT], 96, "MOVE IT\tTO ANOTHER SLOT OR BOX");
@@ -16683,15 +16796,93 @@ static void editor_mon(struct save_edit *e, int box, int slot) {
     snprintf(text[R_COPY], 96, "%sCOPY IT\tINTO AN EMPTY SLOT, THEN CHANGE THE COPY", fresh);
     snprintf(text[R_STARTERS], 96, "%sMAKE THE OTHER STARTERS\tSAME EXP, BEST NATURES", fresh);
     int starters[2];
+    bool show[R_COUNT];
     for (int i = 0; i < R_COUNT; i++)
-      if ((m.extras || (i != R_EXP && i != R_FRIEND && i != R_PPUPS)) && (m.origin || (i != R_OT && i != R_FROM)) &&
-          (i != R_MOVE_IT || se_move_ready(e)) && ((i != R_STATS && i != R_ROLES) || e->ops->base_stats) &&
-          (i != R_COPY || se_move_ready(e)) && (i != R_STARTERS || se_starter_others(e, m.species, starters) == 2))
-        rows[shown] = text[i], ids[shown++] = i;
-    int row = menu_pick_hint(m.nick, "B leaves this Pokemon as it was.", rows, shown, selected);
-    if (row < 0)
-      return;
-    selected = row;
+      show[i] = (m.extras || (i != R_EXP && i != R_FRIEND && i != R_PPUPS)) &&
+                (m.origin || (i != R_OT && i != R_FROM)) && (i != R_MOVE_IT || se_move_ready(e)) &&
+                ((i != R_STATS && i != R_ROLES) || e->ops->base_stats) && (i != R_COPY || se_move_ready(e)) &&
+                (i != R_STARTERS || se_starter_others(e, m.species, starters) == 2);
+    /* The screen: a row for each section, with what's in it at a glance, then the actions. A opens a section, B in
+     * one comes back here. A new row goes in its section's list; a new action (KEEP THESE CHANGES, MOVE IT) in
+     * ACTIONS, after the sections (COPY IT, MAKE THE OTHER STARTERS). */
+    enum { S_SETS, S_BASICS, S_LEVEL, S_BATTLE, S_MOVES, S_ORIGIN, S_COUNT };
+    static const char *const sectionName[S_COUNT] = {"SETS",         "BASICS", "LEVEL",
+                                                     "BATTLE STATS", "MOVES",  "ORIGIN AND LEGALITY"};
+    static const signed char sectionRows[S_COUNT][8] = {
+        {R_PRESET, R_PASTE, R_QUICK, R_ROLES, -1},
+        {R_SPECIES, R_NICK, R_SHINY, R_ABILITY, R_HELD, -1},
+        {R_LEVEL, R_EXP, R_FRIEND, -1},
+        {R_NATURE, R_IVS, R_MAX_IVS, R_EVS, R_STATS, -1},
+        {R_MOVE, R_MOVE + 1, R_MOVE + 2, R_MOVE + 3, R_PPUPS, -1},
+        {R_OT, R_FROM, R_LEGAL, -1},
+    };
+    static const signed char ACTIONS[] = {R_APPLY, R_MOVE_IT, R_COPY, R_STARTERS, -1};
+    static char summary[S_COUNT][128];
+    snprintf(summary[S_SETS], 128, "SETS\tPRESETS, PASTE, QUICK SET");
+    {
+      const char *item = m.held ? e->ops->item_name(e, m.held) : "NO ITEM";
+      snprintf(summary[S_BASICS], 128, "BASICS\t%s, %s, %s%s", speciesName, abilityName, item ? item : "?",
+               m.shiny ? ", SHINY" : "");
+    }
+    if (m.extras)
+      snprintf(summary[S_LEVEL], 128, "LEVEL\t%d, FRIENDSHIP %d", m.level, m.friendship);
+    else
+      snprintf(summary[S_LEVEL], 128, "LEVEL\t%d", m.level);
+    {
+      char ivs[32];
+      bool same = true;
+      int evs = 0;
+      for (int i = 0; i < 6; i++)
+        same &= m.ivs[i] == m.ivs[0], evs += m.evs[i];
+      if (same)
+        snprintf(ivs, sizeof ivs, "%dx6", m.ivs[0]);
+      else
+        snprintf(ivs, sizeof ivs, "%d/%d/%d/%d/%d/%d", m.ivs[0], m.ivs[1], m.ivs[2], m.ivs[3], m.ivs[4], m.ivs[5]);
+      snprintf(summary[S_BATTLE], 128, "BATTLE STATS\t%s, IVS %s, EVS %d", se_nature_name(m.nature), ivs, evs);
+    }
+    {
+      size_t at = (size_t)snprintf(summary[S_MOVES], 128, "MOVES\t");
+      int known = 0;
+      for (int i = 0; i < 4 && at < 128; i++) {
+        if (!m.moves[i])
+          continue;
+        const char *mv = e->ops->move_name(e, m.moves[i]);
+        at += (size_t)snprintf(summary[S_MOVES] + at, 128 - at, "%s%s", known++ ? ", " : "", mv ? mv : "?");
+      }
+      if (!known)
+        snprintf(summary[S_MOVES] + at, 128 - at, "NONE");
+    }
+    snprintf(summary[S_ORIGIN], 128, "%s\t%s", m.origin ? sectionName[S_ORIGIN] : "LEGALITY", legal);
+    int row;
+    if (section < 0) {
+      for (int s = 0; s < S_COUNT; s++)
+        rows[shown] = summary[s], ids[shown++] = R_COUNT + s;
+      for (int k = 0; ACTIONS[k] >= 0; k++)
+        if (show[ACTIONS[k]])
+          rows[shown] = text[ACTIONS[k]], ids[shown++] = ACTIONS[k];
+      row = menu_pick_hint(m.nick, "B leaves this Pokemon as it was.", rows, shown, selected);
+      if (row < 0)
+        return;
+      selected = row;
+      if (ids[row] >= R_COUNT) {
+        section = ids[row] - R_COUNT;
+        continue;
+      }
+    } else {
+      for (int k = 0; sectionRows[section][k] >= 0; k++)
+        if (show[sectionRows[section][k]])
+          rows[shown] = text[sectionRows[section][k]], ids[shown++] = sectionRows[section][k];
+      char title[64];
+      snprintf(title, sizeof title, "%s: %s", m.nick,
+               section == S_ORIGIN && !m.origin ? "LEGALITY" : sectionName[section]);
+      row = menu_pick_hint(title, "B goes back. Nothing is kept until KEEP THESE CHANGES.", rows, shown,
+                           inner[section]);
+      if (row < 0) {
+        section = -1;
+        continue;
+      }
+      inner[section] = row;
+    }
     int pick = ids[row];
     long v;
     int id;
@@ -20605,9 +20796,9 @@ static int library_options(struct library *l, int g, bool *reload, bool *finding
     const char *gamePath = l->games.paths[g];
     size_t pathLen = strlen(gamePath);
     bool nds = pathLen > 4 && !strcasecmp(gamePath + pathLen - 4, ".nds");
-    bool hackSaves = (trade_is_gba(gamePath) && ((tags >> PD_NEW_HACK_SAVES) & 1 || menu_new(PD_NEW_NEW_POKEMON))) ||
-                     (nds && ((tags >> PD_NEW_GEN5_SAVES) & 1));
-    OPT(OPT_EDIT, hackSaves ? PD_MENU_NEW "EDIT SAVE" : "EDIT SAVE");
+    bool editNew = (nds && ((tags >> PD_NEW_GEN5_SAVES) & 1)) || ((tags >> PD_NEW_EDITOR_SECTIONS) & 1) ||
+                   (trade_is_gba(gamePath) && menu_new(PD_NEW_NEW_POKEMON));
+    OPT(OPT_EDIT, editNew ? PD_MENU_NEW "EDIT SAVE" : "EDIT SAVE");
     bool fresh = (pd_new_tags(newIni, (long long)time(NULL)) >> PD_NEW_SAVE_BACKUPS) & 1;
     OPT(OPT_BACKUPS, fresh ? PD_MENU_NEW "SAVE BACKUPS\tCHECK AND RESTORE" : "SAVE BACKUPS\tCHECK AND RESTORE");
     // IMPORT SAVE: this game's saves from other emulators (save_import.h), or a file picked.

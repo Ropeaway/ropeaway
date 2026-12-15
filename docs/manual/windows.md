@@ -774,7 +774,7 @@ wrong the save you had is put back.
   `DATA\saves`) and the game's states.
 - **3DS games**: the game's whole save folder under `DATA\n3ds`.
 - **PC fan games**: the game's `Game.rxdata` and its other save files
-  (`Game_2.rxdata`, autosaves), in the game's folder (where Ropeaway has the
+  (`Game_2.rxdata`, autosaves, `AUTOSAVE`'s `.autosave` files), in the game's folder (where Ropeaway has the
   game save) or wherever a game on its own player keeps them. Play the game once
   with Ropeaway first so its companion can say where that is. Games on their
   own player (Insurgence, Phoenix Rising) can't have slots.
@@ -817,7 +817,11 @@ shows the two side by side and asks: `RESTORE AUTOSAVE` or `PLAY FROM SAVE`.
 Restoring never writes your save file, so save in the game to keep it. It works in
 GBA, DS and 3DS games (a DS game also has it in its companion's own `SETTINGS`;
 a 3DS game keeps one after a new area, a new Pokémon in your party and every ten
-minutes). See [Saves](saves.md#autosave).
+minutes), and in PC fan games with the wings. A fan game has no states, so its
+own save code writes the autosave next to your save (`Game.rxdata.autosave`),
+and its question comes before the game starts. There `RESTORE AUTOSAVE` puts the
+autosave in your save's place, after a copy of your save goes into
+`pokedaisy-backups` beside it. See [Saves](saves.md#autosave).
 
 `RESUME GAMES` (in `SETTINGS`, `APP`, `ASK` at first) keeps your place when you
 leave a GBA or Game Boy game. With `ASK`, the next time you open it you're asked
@@ -978,6 +982,22 @@ and `LB` to the previous letter, so you don't have to scroll through it.
     `ADDED LAST`, and each pocket shows how many of its slots are used.
 - `PARTY` and `PC BOXES`: pick a Pokemon to change its species, nickname,
   level, nature, ability, held item, moves, IVs, EVs and whether it's shiny.
+  Its screen comes in sections, each row showing what's in it at a glance;
+  A opens one and B comes back (new in this version: a game's `EDIT SAVE` row
+  wears a green `NEW` for a week):
+  - `SETS`: `PRESETS`, `PASTE SET`, `QUICK SET` and `QUICK EVS`.
+  - `BASICS` (its species, ability and item): which Pokemon, its name,
+    `SHINY`, `ABILITY` and what it `HOLDS`.
+  - `LEVEL`: the level, and in a GBA game its EXP and friendship.
+  - `BATTLE STATS` (such as `ADAMANT, IVS 31x6, EVS 510`): `NATURE`, `IVs`,
+    `ALL IVS TO 31`, `EVs` and `STATS`.
+  - `MOVES` (its four moves): each move, and `PP BOOSTS` in a GBA game.
+  - `ORIGIN AND LEGALITY` (its `LEGAL`, `CHECK` or `NOT LEGAL` on the row):
+    its trainer, where it came from, and `LEGALITY`.
+  - Then `KEEP THESE CHANGES`, `MOVE IT`, `COPY IT` and, on a starter,
+    `MAKE THE OTHER STARTERS` (all below). B on the sections leaves the
+    Pokemon as it was; it opens on the section and row you used last.
+
   `ALL IVS TO 31` fills them in one go. `IVs` and `EVs` open a slider for each
   stat: left and right on the stick or D-pad step it by one (hold to keep going),
   LB and RB (or the triggers) step it by ten, `Y` sets it as high as it can go,
@@ -1023,7 +1043,7 @@ and `LB` to the previous letter, so you don't have to scroll through it.
   `SEARCH ALL MOVES` finds any other. In a retail GBA game a new move it
   couldn't learn there is refused; a move it already knows stays. In a ROM hack
   the list comes from the hack's own tables and nothing is refused.
-  `PRESETS`, the first row on a Pokemon with `PASTE SET` under it, lists its
+  `PRESETS`, the first row in a Pokemon's `SETS` with `PASTE SET` under it, lists its
   battle sets (see below) from this game's
   generation, with `OTHER GENERATIONS` for the rest. Picking
   one fills in its moves, nature, EVs, IVs, held item and ability, and lists
