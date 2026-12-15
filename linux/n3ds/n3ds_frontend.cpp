@@ -547,6 +547,9 @@ extern "C" int pd_n3ds_run(const char* rom, const char* root, int limit, const c
   unsigned autosaveSaves = 0;
   int savedInfoDue = -1;
   bool savedInfoSeen = false, stateLoaded = false;
+  // The frame a battle last showed on the touch screen, and the frame the zone last changed (a door's fade follows).
+  int battleAt = -100000, zoneAt = -100000, zoneSeen = -1;
+  bool wasBattle = false;
   const char* autosaveNow = std::getenv("POCKET_AUTOSAVE_NOW");  // tests: <frame>[,KIND] keeps one then
   auto autosaveFrom = [&](const n3ds::Companion::Facts& f) {
     autosave_info a;
@@ -992,15 +995,31 @@ extern "C" int pd_n3ds_run(const char* rom, const char* root, int limit, const c
     }
 
     // AUTOSAVE: once a second, what the companion reads (../autosave.h); a state kept once the moment has settled. A
-    // battle the touch screen shows (the strip's or Ultra Sun / Ultra Moon's buttons, in the last ten seconds) waits.
+    // battle the touch screen shows (the strip's or Ultra Sun / Ultra Moon's buttons, in the last ten seconds) waits,
+    // in every layout, and so does a new zone's first two seconds (the door's fade).
     if (autosaveGame && !autosaveAsk && !stateWant && frame % 60 == 0 && autosave_on(pd_n3ds_autosave, ra_hardcore(), false)) {
       const uint32_t nowMs = headless ? uint32_t(frame) * 16u : SDL_GetTicks();
       const n3ds::Companion::Facts f = companion ? companion->facts([&](uint32_t addr, void* out, uint32_t size) { return core->read(addr, out, size); })
                                                  : n3ds::Companion::Facts{};
       const long long savedAt = saveTime();
       if (savedAt != lastSaveTime) lastSaveTime = savedAt, autosaveSaves++, savedInfoDue = frame + 60;  // the game saved
-      const bool battle = (usumGame && frame - usumKnown < 600) || stripHits > 0;
-      const bool onField = f.valid && !battle && !showCompanion;
+      // The touch screen read here too: the drawing below only looks at it on ONE SCREEN and WINGS.
+      if (stripGame || usumGame) {
+        int w = 0, h = 0;
+        const uint32_t* px = core->frame(1, w, h);
+        if (px && (usumGame ? n3ds::usum::read_scene(n3ds::usum::frame_of(px, w, h)).battle() : n3ds::strip_detect(stripGame, px, w, h) >= 0))
+          battleAt = frame;
+      }
+      const bool battle = frame - battleAt < 600 || (usumGame && frame - usumKnown < 600) || stripHits > 0;
+      // The game's own memory read with a party in it: on the title screen it reads, but empty.
+      const bool read = f.valid && !f.party.empty();
+      if (read && f.zone != zoneSeen) {
+        if (zoneSeen >= 0) zoneAt = frame;
+        zoneSeen = f.zone;
+      }
+      const bool onField = read && !battle && !showCompanion && frame - zoneAt >= 120;
+      if (battle != wasBattle && std::getenv("POCKET_N3DS_TRACE")) std::fprintf(stderr, "autosave: battle %s\n", battle ? "on" : "off");
+      wasBattle = battle;
       if (onField && !savedInfoSeen && !stateLoaded) {
         // Started from the save and playing now: what the save holds, unless that's already noted.
         savedInfoSeen = true;

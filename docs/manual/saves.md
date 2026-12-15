@@ -225,7 +225,7 @@ When you start a game and its autosave is further on than your save, you get a c
 
 If you closed the game properly and `RESUME GAMES` kept your place, its own `CONTINUE` question comes up instead, since that place is newer.
 
-`AUTOSAVE` is in Settings > `GAMEPLAY`, on at first. It doesn't run while RetroAchievements hardcore is on or in link play. It works in Game Boy Advance, DS and 3DS games on Windows and Linux. In a DS game the same switch is also in the companion's own `SETTINGS` (the gear tab). In a 3DS game the companion sees less, so an autosave comes after a new area, a new Pokémon in your party and every ten minutes of play, and the card shows `?` for the play time and badges. A 3DS game played as native code (`PLAYER: NATIVE 3DS`) doesn't get one. Android and PC fan games get it next.
+`AUTOSAVE` is in Settings > `GAMEPLAY`, on at first. It doesn't run while RetroAchievements hardcore is on or in link play. It works in Game Boy Advance, DS and 3DS games on Windows and Linux. In a DS game the same switch is also in the companion's own `SETTINGS` (the gear tab). In a 3DS game the companion sees less, so an autosave comes after a new area, a new Pokémon in your party and every ten minutes of play, and the card shows `?` for the play time and badges. It waits while the touch screen shows a battle (in X and Y, Omega Ruby and Alpha Sapphire, Ultra Sun and Ultra Moon), whichever layout you play in, and until a door's fade is over. A 3DS game played as native code (`PLAYER: NATIVE 3DS`) doesn't get one. Android and PC fan games get it next.
 
 ## Rewind
 

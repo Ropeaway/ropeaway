@@ -636,7 +636,9 @@ Every change, one line each (a pull request that changes what the fork adds upda
   shows the two side by side and asks `RESTORE AUTOSAVE` or `PLAY FROM SAVE`. Restoring loads the state; the save
   file is never written. DS games read their play time, badges, POKéDEX and place from the save in memory
   (`linux/dsperate/frontend.cpp`); 3DS games (Azahar) keep one after a new area, a new party Pokemon and ten minutes of
-  play, from what their companion reads (`linux/n3ds/n3ds_frontend.cpp`). Never during hardcore or link play; Android
+  play, from what their companion reads (`linux/n3ds/n3ds_frontend.cpp`), waiting out a battle the touch screen shows
+  (in every layout) and a door's fade, with the save's own facts noted only once the save is loaded (never from the
+  title screen). Never during hardcore or link play; Android
   and PC fan games come next.
 - **`COPY AS SHOWDOWN` and `COPY TEAM` on `PARTY`** (desktop and Android): a summary copies the Pokemon, or the whole party (Eggs
   left out), to the clipboard as Showdown text, with only what the game can be read for (`3ds/core/pd_showdown.c`,
