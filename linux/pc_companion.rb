@@ -156,6 +156,7 @@ module PokeDaisyCompanion
       timed(:feed_check) { feed_check }
       timed(:commands) { read_commands } if CMD && t - (@cmdAt || 0) >= 0.25 && (@cmdAt = t)
       timed(:zoom) { apply_zoom }
+      timed(:autosave) { PokeDaisyAutosave.tick } if defined?(PokeDaisyAutosave) && PokeDaisyAutosave::ON
       if @bookWanted
         @bookWanted = false
         book_tick(t, true)
@@ -1581,6 +1582,7 @@ module PokeDaisyCompanion
       end
       sf = save_file
       h['save'] = sf if sf
+      h['autosaved'] = PokeDaisyAutosave.count if defined?(PokeDaisyAutosave) && PokeDaisyAutosave.count > 0
       # The game's own size, not the zoomed one: PokeDaisy lays its window out by its shape, and a zoomed size
       # rounded to 32 has another shape (the window changed size each time the zoom came and went).
       own = zoomed? && @baseSize ? @baseSize : nil
@@ -2235,6 +2237,549 @@ if defined?(System) && System.respond_to?(:launch)
     alias_method :pokedaisy_restart_launch, :launch unless method_defined?(:pokedaisy_restart_launch)
     def launch(*a)
       PokeDaisyCompanion.restart_instead(a) ? true : pokedaisy_restart_launch(*a)
+    end
+  end
+end
+
+# AUTOSAVE (SETTINGS > GAMEPLAY > AUTOSAVE; PokeDaisy sets POKEDAISY_PC_AUTOSAVE=1 while it's on). After each big
+# moment of a run (a new badge, a new species caught, a trainer beaten, a new area, the Hall of Fame, ten minutes of
+# play without a save) the game is saved a second time, by its own save code, to a file of its own beside the real
+# save: <save>.autosave (Game.rxdata.autosave), with its summary in <save>.autosave.ini. The real save is never
+# written here: Essentials v19 and later write with SaveData.save_to_file(<the autosave's path>); older ones run their
+# own pbSave with only the file's name swapped (RTP.getSaveFileName / getSaveSlotPath answer the autosave's path for
+# the real save's), and while either runs every other file write, rename or delete is refused, so a game whose save
+# also touches other files (a backup rotation) has AUTOSAVE skipped for the play instead (the log says why). The game
+# is only saved where it's safe: on the map (its scene updating), no event running, no message, not moving, not in a
+# battle or a menu, settled 1.5 s. The rules are autosave_check's (linux/autosave.c), rule for rule, with the same
+# times. The game's own saves are seen by the real save's file changing: each one clears what waits and writes
+# <save>.saved.ini (the save's side of the question PokeDaisy asks at the start), as does the first moment on the map
+# after the start. Nothing shows in the game; companion.json's "autosaved" counts them (PokeDaisy says AUTOSAVED).
+module PokeDaisyAutosave
+  ON = ENV['POKEDAISY_PC_AUTOSAVE'] == '1'
+  NOW = ENV['POKEDAISY_PC_AUTOSAVE_NOW'].to_s # checks: one kept of that kind ("AREA") at the first settled moment
+  SETTLE_MS = 1500
+  GAP_MS = 30000
+  AREA_GAP_MS = 120000
+  PLAY_MS = 10 * 60 * 1000
+  NONE = 0
+  PLAYED = 1
+  AREA = 2
+  CAUGHT = 3
+  TRAINER = 4
+  BADGE = 5
+  CHAMPION = 6
+  KINDS = ['', 'PLAYED', 'AREA', 'CAUGHT', 'TRAINER', 'BADGE', 'CHAMPION']
+
+  # A write the autosave's save would make somewhere else: the save stops there.
+  class Blocked < Exception
+  end
+
+  # autosave_check and autosave_kept (linux/autosave.c). SEEN: :now (ms), :valid, :field, :battle, :trainer,
+  # :party_alive, :badges / :caught (-1 not known), :mapsec (the area's key, nil not known), :place, :newest,
+  # :champion, :saves (the game's own saves so far). check answers [kind, arg].
+  class Watch
+    attr_reader :pending
+
+    def initialize
+      @primed = false
+      @pending = NONE
+      @pendingArg = ''
+    end
+
+    def nz(now)
+      now != 0 ? now : 1
+    end
+
+    def note(k, arg)
+      return if k <= @pending # the bigger moment names the autosave (a badge over the area it was won in)
+      @pending = k
+      @pendingArg = arg.to_s
+    end
+
+    def check(s)
+      now = s[:now]
+      unless @primed
+        return [NONE, ''] unless s[:valid]
+        @primed = true
+        @badges = s[:badges]
+        @caught = s[:caught]
+        @mapsec = s[:mapsec]
+        @champion = s[:champion]
+        @battle = s[:battle]
+        @trainer = s[:battle] && s[:trainer]
+        @saves = s[:saves]
+        @pending = NONE
+        @pendingArg = ''
+        @lastAt = nz(now) # a new area just after the start waits its gap like any other
+        @tickAt = now
+        @playMs = 0
+        @fieldSince = 0
+        return [NONE, '']
+      end
+      if s[:saves] != @saves # the game saved: what waited is in the save now
+        @saves = s[:saves]
+        @pending = NONE
+        @pendingArg = ''
+        @playMs = 0
+        @lastAt = nz(now)
+      end
+      if s[:valid]
+        if s[:battle]
+          @battle = true
+          @trainer = @trainer || s[:trainer]
+        elsif @battle
+          note(TRAINER, '') if @trainer && s[:party_alive]
+          @battle = @trainer = false
+        end
+        if s[:badges] >= 0
+          note(BADGE, '') if @badges >= 0 && s[:badges] > @badges
+          @badges = s[:badges]
+        end
+        if s[:caught] >= 0
+          note(CAUGHT, s[:newest]) if @caught >= 0 && s[:caught] > @caught
+          @caught = s[:caught]
+        end
+        note(CHAMPION, '') if s[:champion] && !@champion
+        @champion = s[:champion]
+        if !s[:battle] && s[:mapsec]
+          note(AREA, s[:place]) if @mapsec && s[:mapsec] != @mapsec && !s[:place].to_s.empty?
+          @mapsec = s[:mapsec]
+        end
+        unless s[:battle] # play time counts on the map and in its menus (a long pause counts a second at most)
+          d = now - @tickAt
+          @playMs += d > 1000 ? 1000 : d
+        end
+      end
+      @tickAt = now
+      note(PLAYED, '') if @playMs >= PLAY_MS
+      @fieldSince = s[:field] && s[:valid] ? (@fieldSince != 0 ? @fieldSince : nz(now)) : 0
+      return [NONE, ''] if @pending == NONE || @fieldSince == 0 || now - @fieldSince < SETTLE_MS
+      gap = @pending == AREA ? AREA_GAP_MS : GAP_MS
+      return [NONE, ''] if @lastAt != 0 && now - @lastAt < gap
+      @lastAt = nz(now) # tried now: a write that fails is tried again a gap later
+      [@pending, @pendingArg]
+    end
+
+    def kept(now)
+      @pending = NONE
+      @pendingArg = ''
+      @playMs = 0
+      @lastAt = nz(now)
+    end
+  end
+
+  @watch = Watch.new
+  @count = 0
+  @saves = 0
+  @failed = 0
+
+  class << self
+    attr_reader :count
+
+    def log(text)
+      PokeDaisyCompanion.log_line("autosave: #{text}")
+    end
+
+    # ---- where the game is ----
+    def map_updated
+      @mapAt = PokeDaisyCompanion.now
+    end
+
+    # Scene_Map#update marks each turn of the map's own loop (after it, so a menu or a message's loop inside it isn't
+    # one). Looked at again every few seconds: a game that defines it anew gets it wrapped again.
+    def hook_map
+      @hookAt = PokeDaisyCompanion.now
+      return unless defined?(::Scene_Map) && ::Scene_Map.is_a?(Class) && ::Scene_Map.method_defined?(:update)
+      k = ::Scene_Map
+      cur = (k.instance_method(:update) rescue nil)
+      return if cur && @mapWrap && cur == @mapWrap
+      @mapN = (@mapN || 0) + 1
+      orig = :"pokedaisy_autosave_update_#{@mapN}"
+      k.send(:alias_method, orig, :update)
+      k.send(:define_method, :update) do |*a|
+        r = send(orig, *a)
+        PokeDaisyAutosave.map_updated
+        r
+      end
+      @mapWrap = (k.instance_method(:update) rescue nil)
+    end
+
+    # The player stands free on the map: where the game's own save is safe and no cut scene is cut into.
+    def free?
+      return false unless defined?(::Scene_Map) && $scene.is_a?(::Scene_Map)
+      return false unless @mapAt && PokeDaisyCompanion.now - @mapAt < 0.25
+      return false if PokeDaisyCompanion.in_battle?
+      if PokeDaisyCompanion.respond_to_global?(:pbMapInterpreterRunning?)
+        return false if pbMapInterpreterRunning?
+      elsif $game_system && $game_system.respond_to?(:map_interpreter)
+        return false if $game_system.map_interpreter.running?
+      end
+      gt = $game_temp
+      if gt
+        [:message_window_showing, :player_transferring, :transition_processing, :in_menu, :menu_calling,
+         :in_battle].each { |m| return false if gt.respond_to?(m) && gt.send(m) }
+      end
+      gp = $game_player
+      return false unless gp
+      [:moving?, :jumping?, :move_route_forcing].each { |m| return false if gp.respond_to?(m) && gp.send(m) }
+      true
+    rescue StandardError
+      false
+    end
+
+    def trainer?(b)
+      b.respond_to?(:trainerBattle?) ? b.trainerBattle? : (b.respond_to?(:opponent) && b.opponent ? true : false)
+    rescue StandardError
+      false
+    end
+
+    # After a battle: won by its decision (a loss heals the party at once), else a Pokemon of the party standing.
+    def won?(party)
+      b = @lastBattle
+      if b && b.respond_to?(:decision)
+        d = (b.decision rescue nil)
+        return d == 1 if d.is_a?(Integer)
+      end
+      party.any? { |m| !PokeDaisyCompanion.egg?(m) && (m.hp.to_i rescue 0) > 0 }
+    end
+
+    def champion?
+      g = $PokemonGlobal
+      g && g.respond_to?(:hallOfFameLastNumber) && g.hallOfFameLastNumber.to_i > 0
+    rescue StandardError
+      false
+    end
+
+    def party_of(p)
+      list = (p.respond_to?(:party) ? p.party : []) rescue []
+      (list || []).compact
+    end
+
+    def mon_name(m)
+      return 'EGG' if PokeDaisyCompanion.egg?(m)
+      n = (m.name.to_s rescue '')
+      n = PokeDaisyCompanion.species_name((m.species rescue nil)).to_s if n.empty?
+      n.upcase
+    end
+
+    def seen(p, ms)
+      s = { :now => ms, :valid => false, :field => false, :battle => false, :trainer => false,
+            :party_alive => false, :badges => -1, :caught => -1, :mapsec => nil, :place => '', :newest => '',
+            :champion => false, :saves => @saves }
+      return s unless p
+      party = party_of(p)
+      return s if party.empty?
+      s[:valid] = true
+      battle = PokeDaisyCompanion.in_battle? ? true : false
+      s[:battle] = battle
+      b = PokeDaisyCompanion.battle
+      if battle && b
+        @lastBattle = b
+        s[:trainer] = trainer?(b)
+      end
+      s[:party_alive] = won?(party)
+      s[:badges] = PokeDaisyCompanion.badges(p).to_i
+      dex = PokeDaisyCompanion.dex_counts(p)
+      s[:caught] = dex ? dex[1].to_i : -1
+      if $game_map && !battle
+        name = PokeDaisyCompanion.map_name(($game_map.map_id rescue 0)).to_s
+        unless name.empty?
+          s[:mapsec] = name
+          s[:place] = name.upcase
+        end
+      end
+      s[:newest] = mon_name(party[-1]) unless PokeDaisyCompanion.egg?(party[-1])
+      s[:champion] = champion?
+      s[:field] = !battle && free?
+      s
+    end
+
+    # ---- the files ----
+    def same?(a, b)
+      File.expand_path(a.to_s).tr('\\', '/').downcase == File.expand_path(b.to_s).tr('\\', '/').downcase
+    rescue StandardError
+      false
+    end
+
+    # The real save's date and size, nil when there's none.
+    def stat(path)
+      return nil unless path && File.file?(path)
+      [File.mtime(path).to_f, File.size(path)]
+    rescue StandardError
+      nil
+    end
+
+    def one(v)
+      v.to_s.gsub(/[\r\n]/, ' ')
+    end
+
+    # autosave_info_write's format (linux/autosave.c).
+    def info_text(p, kind, arg, save_time, at)
+      party = party_of(p)
+      secs = PokeDaisyCompanion.play_seconds.to_i
+      top = party.map { |m| PokeDaisyCompanion.egg?(m) ? 0 : (m.level.to_i rescue 0) }.max || 0
+      dex = PokeDaisyCompanion.dex_counts(p)
+      place = $game_map ? PokeDaisyCompanion.map_name(($game_map.map_id rescue 0)).to_s : ''
+      lines = ["when=#{at}", "savetime=#{save_time}", "hours=#{secs / 3600}", "minutes=#{(secs / 60) % 60}",
+               "badges=#{PokeDaisyCompanion.badges(p).to_i}", "party=#{party.size}", "toplevel=#{top}",
+               "dex=#{dex ? dex[1].to_i : -1}", "champion=#{champion? ? 1 : 0}", "kind=#{KINDS[kind]}",
+               "arg=#{one(arg)}", "trainer=#{one((p.name.to_s rescue '').upcase)}", "place=#{one(place.upcase)}",
+               'boss=']
+      party[0, 6].each_with_index do |m, i|
+        lv = PokeDaisyCompanion.egg?(m) ? '' : "LV #{(m.level.to_i rescue 0)}"
+        lines << "mon#{i}=#{one(mon_name(m))}\t#{lv}"
+      end
+      lines << 'declined=0'
+      lines.join("\n") + "\n"
+    end
+
+    def put(path, text)
+      tmp = path + '.tmp'
+      File.open(tmp, 'wb') { |f| f.write(text) }
+      replace(tmp, path)
+    end
+
+    def replace(tmp, path)
+      File.rename(tmp, path)
+    rescue StandardError
+      File.delete(path) if File.exist?(path)
+      File.rename(tmp, path)
+    end
+
+    # <save>.saved.ini: the save as the game wrote it, for the question at the start.
+    def write_saved(real, p)
+      st = stat(real)
+      return unless st && p
+      t = st[0].to_i
+      put(real + '.saved.ini', info_text(p, NONE, '', t, t))
+    rescue Exception => e
+      raise if e.is_a?(SystemExit) || e.is_a?(Interrupt)
+      PokeDaisyCompanion.note(:autosave_saved, e)
+    end
+
+    def saved_time(real)
+      text = File.open(real + '.saved.ini', 'rb') { |f| f.read }
+      text =~ /^savetime=(-?\d+)/ ? $1.to_i : nil
+    rescue StandardError
+      nil
+    end
+
+    # ---- the guard: while the autosave is written, only its own file may be ----
+    def writing?(mode)
+      mode = mode[:mode] || mode['mode'] if mode.is_a?(Hash)
+      if mode.is_a?(String)
+        mode =~ /[wa+]/ ? true : false
+      elsif mode.is_a?(Integer)
+        (mode & (File::WRONLY | File::RDWR | File::APPEND | File::CREAT | File::TRUNC)) != 0
+      else
+        false
+      end
+    end
+
+    def refuse(path)
+      raise Blocked, "the game's save also writes #{File.basename(path.to_s)}"
+    end
+
+    def guard_open(a)
+      return unless @allow
+      return unless a[0].is_a?(String) && writing?(a[1])
+      refuse(a[0]) unless same?(a[0], @allow)
+    end
+
+    def guard_paths(list)
+      return unless @allow
+      list.each { |x| refuse(x) if x.is_a?(String) && !same?(x, @allow) }
+    end
+
+    def guard_any(path)
+      refuse(path) if @allow && !(path.is_a?(String) && same?(path, @allow))
+    end
+
+    def install_guard
+      return if @guarded
+      @guarded = true
+      (class << File; self; end).class_eval do
+        alias_method :pokedaisy_as_open, :open
+        def open(*a, &b)
+          PokeDaisyAutosave.guard_open(a)
+          pokedaisy_as_open(*a, &b)
+        end
+        send(:ruby2_keywords, :open) if respond_to?(:ruby2_keywords, true)
+        alias_method :pokedaisy_as_new, :new
+        def new(*a, &b)
+          PokeDaisyAutosave.guard_open(a)
+          pokedaisy_as_new(*a, &b)
+        end
+        send(:ruby2_keywords, :new) if respond_to?(:ruby2_keywords, true)
+        alias_method :pokedaisy_as_rename, :rename
+        def rename(*a)
+          PokeDaisyAutosave.guard_paths(a)
+          pokedaisy_as_rename(*a)
+        end
+        alias_method :pokedaisy_as_delete, :delete
+        def delete(*a)
+          PokeDaisyAutosave.guard_paths(a)
+          pokedaisy_as_delete(*a)
+        end
+        alias_method :pokedaisy_as_unlink, :unlink
+        def unlink(*a)
+          PokeDaisyAutosave.guard_paths(a)
+          pokedaisy_as_unlink(*a)
+        end
+      end
+      [:write, :binwrite].each do |m|
+        next unless IO.respond_to?(m)
+        (class << IO; self; end).class_eval do
+          orig = :"pokedaisy_as_io_#{m}"
+          alias_method orig, m
+          define_method(m) do |*a|
+            PokeDaisyAutosave.guard_any(a[0])
+            send(orig, *a)
+          end
+          send(:ruby2_keywords, m) if respond_to?(:ruby2_keywords, true)
+        end
+      end
+      if Kernel.private_method_defined?(:save_data) || Kernel.method_defined?(:save_data)
+        Kernel.module_eval do
+          alias_method :pokedaisy_as_save_data, :save_data
+          define_method(:save_data) do |*a|
+            PokeDaisyAutosave.guard_any(a[1])
+            pokedaisy_as_save_data(*a)
+          end
+          private :save_data
+        end
+      end
+    end
+
+    # Older Essentials: the save's file name, swapped for the autosave's while its pbSave runs.
+    def install_swap
+      return if @swapped || !defined?(::RTP)
+      @swapped = true
+      sc = (class << ::RTP; self; end)
+      [:getSaveFileName, :getSaveSlotPath].each do |m|
+        next unless ::RTP.respond_to?(m)
+        orig = :"pokedaisy_as_#{m}"
+        next if sc.method_defined?(orig)
+        sc.send(:alias_method, orig, m)
+        sc.send(:define_method, m) { |*a| PokeDaisyAutosave.swap(send(orig, *a)) }
+      end
+    end
+
+    def swap(path)
+      @swap && path.is_a?(String) && same?(path, @swap[0]) ? @swap[1] : path
+    end
+
+    # The game's own save code, writing TMP (REAL's autosave's temporary file). How it was done, or nil.
+    def write_with_game(real, tmp)
+      install_guard
+      if defined?(::SaveData) && ::SaveData.respond_to?(:save_to_file)
+        @allow = tmp
+        begin
+          ::SaveData.save_to_file(tmp)
+        ensure
+          @allow = nil
+        end
+        'SaveData.save_to_file'
+      elsif PokeDaisyCompanion.respond_to_global?(:pbSave) && defined?(::RTP) &&
+            (::RTP.respond_to?(:getSaveFileName) || ::RTP.respond_to?(:getSaveSlotPath))
+        install_swap
+        count = ($game_system.save_count rescue nil)
+        r = nil
+        @allow = tmp
+        @swap = [real, tmp]
+        begin
+          r = pbSave
+        ensure
+          @allow = nil
+          @swap = nil
+          # The save counts itself in the game too: put back, as only the autosave's file should hold it.
+          ($game_system.save_count = count if count) rescue nil
+        end
+        r == false ? nil : 'pbSave'
+      else
+        @off = true
+        log("off for this game: no save code it knows (no SaveData.save_to_file, no pbSave with RTP)")
+        nil
+      end
+    end
+
+    def keep(real, p, kind, arg)
+      path = real + '.autosave'
+      tmp = path + '.tmp'
+      File.delete(tmp) if File.exist?(tmp)
+      t = PokeDaisyCompanion.now
+      how = write_with_game(real, tmp)
+      head = File.file?(tmp) ? File.open(tmp, 'rb') { |f| f.read(2) } : nil
+      unless how && head == "\004\010" # a Marshal dump
+        log("not written (#{how ? 'not a save' : 'the save failed'})") unless @off
+        return false
+      end
+      replace(tmp, path)
+      st = stat(real)
+      put(path + '.ini', info_text(p, kind, arg, st ? st[0].to_i : 0, Time.now.to_i))
+      log("kept (#{KINDS[kind]}#{arg.to_s.empty? ? '' : " #{arg}"}) by #{how}, " \
+          "#{((PokeDaisyCompanion.now - t) * 1000).round} ms, #{File.basename(path)}")
+      true
+    rescue Blocked => e
+      @off = true
+      log("off for this game: #{e.message} (its save code isn't only the save file's)")
+      false
+    rescue Exception => e
+      raise if e.is_a?(SystemExit) || e.is_a?(Interrupt)
+      @failed += 1
+      PokeDaisyCompanion.note(:autosave, e)
+      if @failed >= 3
+        @off = true
+        log('off for this game: three autosaves failed')
+      end
+      false
+    ensure
+      File.delete(tmp) if tmp && File.exist?(tmp) rescue nil
+    end
+
+    # ---- each half second ----
+    def tick
+      return if @off
+      t = PokeDaisyCompanion.now
+      return if @at && t - @at < 0.5
+      @at = t
+      hook_map if !@mapWrap || t - (@hookAt || 0) >= 5.0
+      ms = (t * 1000).to_i
+      p = PokeDaisyCompanion.player
+      real = PokeDaisyCompanion.save_file
+      st = stat(real)
+      if real != @realPath # another save (a slot picked): seen as it is now
+        @realPath = real
+        @realStat = st
+      elsif st && st != @realStat # the game saved
+        @realStat = st
+        @saves += 1
+        write_saved(real, p)
+      end
+      s = seen(p, ms)
+      if s[:field] && s[:valid] && real && !@savedSeen # the first moment on the map: the save as it was loaded
+        @savedSeen = true
+        had = saved_time(real)
+        write_saved(real, p) if st && (had.nil? || (had - st[0].to_i).abs > 2)
+      end
+      kind, arg = @watch.check(s)
+      if !NOW.empty? && !@nowDone # checks: one kept of NOW's kind once settled
+        @nowFree = s[:field] && s[:valid] ? (@nowFree || ms) : nil
+        if @nowFree && ms - @nowFree >= SETTLE_MS
+          @nowDone = true
+          kind = KINDS.index(NOW) || BADGE
+          kind = BADGE if kind == NONE
+          arg = kind == AREA ? s[:place] : kind == CAUGHT ? s[:newest] : ''
+        end
+      end
+      return if kind == NONE || !real || !p
+      if keep(real, p, kind, arg)
+        @watch.kept(ms)
+        @count += 1
+      end
+    rescue Exception => e
+      raise if e.is_a?(SystemExit) || e.is_a?(Interrupt)
+      PokeDaisyCompanion.note(:autosave_tick, e)
     end
   end
 end

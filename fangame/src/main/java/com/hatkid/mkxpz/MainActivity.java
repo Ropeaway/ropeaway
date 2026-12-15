@@ -57,8 +57,12 @@ public class MainActivity extends SDLActivity
 
     private static final String TAG = "mkxp-z[Activity]";
 
-    /** Read from native code (main.cpp) when the SDL thread starts. */
+    /** Read from native code (main.cpp) when the SDL thread starts: the folder the player starts in and reads the
+     *  game's mkxp.json from. The game's folder ([sGameDir]), or a folder of the app's with an ASCII copy of that
+     *  file (prepareLaunch). */
     private static String GAME_PATH = AppPaths.traditional().getAbsolutePath();
+    /** The game's folder. */
+    private static String sGameDir = GAME_PATH;
     private static String OBB_MAIN_FILENAME;
     private static String CONFIG_PATH;
     private static boolean DEBUG = false;
@@ -114,7 +118,7 @@ public class MainActivity extends SDLActivity
 
             switch (state) {
                 case OnObbStateChangeListener.MOUNTED:
-                    GAME_PATH = mStorageManager.getMountedObbPath(path);
+                    GAME_PATH = sGameDir = mStorageManager.getMountedObbPath(path);
                     break;
                 case OnObbStateChangeListener.UNMOUNTED:
                     break;
@@ -191,13 +195,13 @@ public class MainActivity extends SDLActivity
         // Ropeaway: the companion's panel (GameCompanion), under the menu button and the drawer.
         java.util.function.Supplier<GameCompanion> companion = GameCompanion.Hook.factory;
         GameCompanion panel = companion == null || mIsOneShot ? null : companion.get();
-        if (panel != null && panel.attach(this, (RelativeLayout) mLayout, new File(GAME_PATH)))
+        if (panel != null && panel.attach(this, (RelativeLayout) mLayout, new File(sGameDir)))
             mCompanion = panel;
 
         buildOverlay();
 
         if (mIsOneShot) {
-            mOneshot = new OneshotBridge(this, new File(GAME_PATH), (RelativeLayout) mLayout);
+            mOneshot = new OneshotBridge(this, new File(sGameDir), (RelativeLayout) mLayout);
             // The drawer was built by buildOverlay() before the bridge existed:
             // rebuild it so the OneShot section (journal, desktop) shows up.
             rebuildDrawer();
@@ -217,7 +221,7 @@ public class MainActivity extends SDLActivity
         String path = intent == null ? null : intent.getStringExtra(EXTRA_GAME_PATH);
         if (path == null)
             path = AppPaths.traditional().getAbsolutePath();
-        GAME_PATH = path;
+        GAME_PATH = sGameDir = path;
 
         String title = intent == null ? null : intent.getStringExtra(EXTRA_GAME_TITLE);
         mGameTitle = title == null ? new File(path).getName() : title;
@@ -253,6 +257,22 @@ public class MainActivity extends SDLActivity
         } catch (Exception e) {
             Log.w(TAG, "Game analysis failed", e);
         }
+        // Ropeaway: the player crashes before the game starts when the game's mkxp.json has a letter outside plain
+        // ASCII, like the accented e in a title (Indigo, Eon Guardians, Reminiscencia). Such a game starts the player
+        // in a folder of the app's holding an ASCII copy of that file (same settings), and the launcher config sends
+        // it on into the game's folder (gameFolder) before it reads anything else. The game's files stay as they are.
+        String gameFolder = null;
+        try {
+            File copy = new File(AppPaths.runtime(this), "conf_" + id);
+            String st = GameAnalyzer.asciiConfCopy(new File(path), copy);
+            Log.i(TAG, "mkxp.json: " + st);
+            if ("copied".equals(st)) {
+                gameFolder = GameAnalyzer.playerGameFolder(new File(path), copy);
+                GAME_PATH = copy.getAbsolutePath();
+            }
+        } catch (Exception e) {
+            Log.w(TAG, "mkxp.json copy failed", e);
+        }
 
         try {
             JSONObject conf = new JSONObject();
@@ -260,9 +280,17 @@ public class MainActivity extends SDLActivity
                 conf.put("rgssVersion", rgss);
             if (scripts != null)
                 conf.put("gameScripts", scripts);
+            if (gameFolder != null)
+                conf.put("gameFolder", gameFolder);
             if (title != null) {
-                conf.put("gameTitle", title);
+                // Ropeaway: the player converts the game title's characters the same way and crashes on some
+                // accented ones, so it gets the title without accents. The window keeps the real one (it isn't
+                // converted), and so does the player's data folder, named after the title (dataPathApp).
+                String ascii = GameAnalyzer.asciiTitle(title);
+                conf.put("gameTitle", ascii);
                 conf.put("windowTitle", title);
+                if (!ascii.equals(title))
+                    conf.put("dataPathApp", title);
             }
             JSONArray preload = new JSONArray();
             // Ropeaway: text files read the way Windows reads them (CRLF line ends turned into LF), first, so a game
@@ -350,7 +378,9 @@ public class MainActivity extends SDLActivity
 
             File out = new File(AppPaths.runtime(this), "launch_" + id + ".json");
             try (OutputStream os = new FileOutputStream(out)) {
-                os.write(conf.toString(2).getBytes("UTF-8"));
+                // Ropeaway: plain ASCII, as the copy of the game's mkxp.json (GameAnalyzer.asciiConfCopy), so a title
+                // or a folder with an accent can't crash the player.
+                os.write(GameAnalyzer.asciiJson(conf.toString(2)).getBytes("US-ASCII"));
             }
             CONFIG_PATH = out.getAbsolutePath();
         } catch (Exception e) {
@@ -445,7 +475,7 @@ public class MainActivity extends SDLActivity
                 Process proc = Runtime.getRuntime().exec(cmd);
                 try (InputStream in = proc.getInputStream(); OutputStream os = new FileOutputStream(out)) {
                     String header = "mkxp-z " + Build.MANUFACTURER + " " + Build.MODEL + " Android "
-                        + Build.VERSION.RELEASE + " (API " + Build.VERSION.SDK_INT + ")\nGame: " + GAME_PATH + "\n\n";
+                        + Build.VERSION.RELEASE + " (API " + Build.VERSION.SDK_INT + ")\nGame: " + sGameDir + "\n\n";
                     os.write(header.getBytes("UTF-8"));
                     byte[] buf = new byte[65536];
                     int r;
@@ -594,7 +624,7 @@ public class MainActivity extends SDLActivity
         });
         mDrawer.addItem(R.drawable.ic_file, getString(R.string.export_log), this::exportLog);
         mDrawer.addItem(R.drawable.ic_info, getString(R.string.game_analysis), () -> {
-            JSONObject a = mAnalysis != null ? mAnalysis : GameAnalyzer.loadOrAnalyze(this, new File(GAME_PATH), mGameId, false);
+            JSONObject a = mAnalysis != null ? mAnalysis : GameAnalyzer.loadOrAnalyze(this, new File(sGameDir), mGameId, false);
             com.hatkid.mkxpz.ui.Ui.dialog(this).setTitle(R.string.game_analysis)
                 .setMessage(GameAnalyzer.summary(a) + "\n\n" + GameAnalyzer.fileFor(this, mGameId).getAbsolutePath())
                 .setPositiveButton(android.R.string.ok, null).show();
@@ -602,7 +632,7 @@ public class MainActivity extends SDLActivity
         mDrawer.addItem(R.drawable.ic_folder, getString(R.string.file_manager), () -> {
             Intent i = new Intent(this, FileManagerActivity.class);
             i.putExtra(FileManagerActivity.EXTRA_FROM_GAME, true);
-            File start = mIsOneShot ? AppPaths.documents(this) : new File(GAME_PATH);
+            File start = mIsOneShot ? AppPaths.documents(this) : new File(sGameDir);
             i.putExtra(FileManagerActivity.EXTRA_START_PATH, start.getAbsolutePath());
             startActivity(i);
         });
@@ -667,7 +697,7 @@ public class MainActivity extends SDLActivity
     {
         super.onNewIntent(intent);
         String path = intent == null ? null : intent.getStringExtra(EXTRA_GAME_PATH);
-        if (path != null && !path.equals(GAME_PATH)) {
+        if (path != null && !path.equals(sGameDir)) {
             // Only one game can run per process (Ruby cannot be restarted)
             android.widget.Toast.makeText(this, getString(R.string.another_game_running, mGameTitle),
                 android.widget.Toast.LENGTH_LONG).show();
@@ -865,6 +895,6 @@ public class MainActivity extends SDLActivity
 
     public static String gamePath()
     {
-        return GAME_PATH;
+        return sGameDir;
     }
 }

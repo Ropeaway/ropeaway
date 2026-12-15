@@ -119,7 +119,9 @@ void autosave_card_draw(struct pd_canvas *c, const struct autosave_card *k) {
     pd_text_fit(c, bx + (bw - tw) / 2, by + 5, bw - 8, answers[i], INK, INK_SHADOW);
   }
   int hy = by + 22 + 6;
-  pd_text_fit(c, x + PAD, hy, w - 2 * PAD, pd_tr("YOUR SAVE FILE ISN'T CHANGED. SAVE IN THE GAME TO KEEP IT."),
+  pd_text_fit(c, x + PAD, hy, w - 2 * PAD,
+              pd_tr(k->replaces ? "RESTORING REPLACES YOUR SAVE. A BACKUP OF IT IS KEPT."
+                                : "YOUR SAVE FILE ISN'T CHANGED. SAVE IN THE GAME TO KEEP IT."),
               MUTED, INK_SHADOW);
   char hint[96];
   snprintf(hint, sizeof hint, "%s | %s", pd_tr("A CHOOSE"), pd_tr("B PLAY FROM SAVE"));

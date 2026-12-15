@@ -774,7 +774,7 @@ wrong the save you had is put back.
   `DATA\saves`) and the game's states.
 - **3DS games**: the game's whole save folder under `DATA\n3ds`.
 - **PC fan games**: the game's `Game.rxdata` and its other save files
-  (`Game_2.rxdata`, autosaves), in the game's folder (where Ropeaway has the
+  (`Game_2.rxdata`, autosaves, `AUTOSAVE`'s `.autosave` files), in the game's folder (where Ropeaway has the
   game save) or wherever a game on its own player keeps them. Play the game once
   with Ropeaway first so its companion can say where that is. Games on their
   own player (Insurgence, Phoenix Rising) can't have slots.
@@ -817,7 +817,11 @@ shows the two side by side and asks: `RESTORE AUTOSAVE` or `PLAY FROM SAVE`.
 Restoring never writes your save file, so save in the game to keep it. It works in
 GBA, DS and 3DS games (a DS game also has it in its companion's own `SETTINGS`;
 a 3DS game keeps one after a new area, a new Pokémon in your party and every ten
-minutes). See [Saves](saves.md#autosave).
+minutes), and in PC fan games with the wings. A fan game has no states, so its
+own save code writes the autosave next to your save (`Game.rxdata.autosave`),
+and its question comes before the game starts. There `RESTORE AUTOSAVE` puts the
+autosave in your save's place, after a copy of your save goes into
+`pokedaisy-backups` beside it. See [Saves](saves.md#autosave).
 
 `RESUME GAMES` (in `SETTINGS`, `APP`, `ASK` at first) keeps your place when you
 leave a GBA or Game Boy game. With `ASK`, the next time you open it you're asked
