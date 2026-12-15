@@ -815,7 +815,8 @@ picture, and `AUTOSAVED` shows over the game. When you start the game again and
 the autosave is further on than your save (you closed it without saving), a card
 shows the two side by side and asks: `RESTORE AUTOSAVE` or `PLAY FROM SAVE`.
 Restoring never writes your save file, so save in the game to keep it. It works in
-GBA games for now. See [Saves](saves.md#autosave).
+GBA and DS games (a DS game also has it in its companion's own `SETTINGS`). See
+[Saves](saves.md#autosave).
 
 `RESUME GAMES` (in `SETTINGS`, `APP`, `ASK` at first) keeps your place when you
 leave a GBA or Game Boy game. With `ASK`, the next time you open it you're asked
@@ -1677,7 +1678,7 @@ want HOME? Hide it in `TAB BAR` like any other tab, and the companion opens on
 
 Playing on a handheld and want its whole screen for the game? Turn on
 `SECOND SCREEN` (in the companion's `SETTINGS`, `COMPANION` group; off at
-first; in a DS game, the last row of the gear tab's `SETTINGS`) and your phone
+first; in a DS game, the row after `DS RESOLUTION` in the gear tab's `SETTINGS`) and your phone
 or tablet shows the companion's `PARTY`, `BAG`, `GUIDE` and the battle card in
 its web browser, while the game keeps the handheld's screen. It's one setting
 for every game: turn it on in a DS game and it's on in your GBA games too.
@@ -1751,8 +1752,8 @@ sense on a phone (touch controls, a dual-screen device's own rows, sign ins) are
 
 Under the list are `CLOSE GAME` and `RESTART GAME`. Pages open with A and close
 with B. A DS game's companion keeps its own `SETTINGS` (the gear tab), which has
-`DS LAYOUT`, `LOOK`, `DS WING SIDE`, `TOUCH WINDOW`, `CHEATS`, `DS RESOLUTION`
-and `SECOND SCREEN`.
+`DS LAYOUT`, `LOOK`, `DS WING SIDE`, `TOUCH WINDOW`, `CHEATS`, `DS RESOLUTION`,
+`SECOND SCREEN` and `AUTOSAVE`.
 
 `ZOOM`, under `ASPECT` when it isn't `ORIGINAL`, shows how far you're zoomed
 in as a share of the closest step. Tap it to pick a step from a list instead of

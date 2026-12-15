@@ -28,6 +28,8 @@
 #include "second_screen_ds.h"
 #include <SDL.h>
 #include <algorithm>
+#include <cctype>
+#include <sys/stat.h>
 #include <filesystem>
 #include <fstream>
 #include <chrono>
@@ -58,6 +60,10 @@ extern "C" {
 #include "../docked.h"
 #include "../ra.h"
 #include "../ui_kit.h"
+#include "../autosave.h"
+#include "../autosave_card.h"
+#include "../game_name.h"
+#include "pd_tr.h"
 bool pocket_save_backup(const char*,time_t);
 extern const char* pocket_backup_dir;
 extern int pd_ds_xbox_layout;  // BUTTON LAYOUT XBOX, set by the host (outside the unnamed namespace, so it links)
@@ -232,8 +238,9 @@ extern "C" bool pd_ds_popout_save(const char* root,bool on){
 }
 // The SET tab's rows: SCREEN, DS LAYOUT, AUTO-RESUME, BATTLES, HUD, SHADER, COLORS, LOOK, DIM COMPANION,
 // WING SIDE, BACKGROUND, TOUCH WINDOW, CHEATS, DS RESOLUTION, SECOND SCREEN.
-constexpr int DS_SETTINGS=15;
+constexpr int DS_SETTINGS=16;
 constexpr int DS_SECOND_SCREEN_ROW=14;
+constexpr int DS_AUTOSAVE_ROW=15;  // AUTOSAVE (the host's setting, as in a GBA game)
 // TOUCH WINDOW: the touch screen in a second window (for a second monitor, or a dual-screen handheld's other panel).
 // The main window keeps the top screen (WINGS keeps its wings); a click, a finger or SELECT + the D-pad press the touch
 // screen there. Closing that window turns TOUCH WINDOW off.
@@ -316,6 +323,30 @@ pd_snapshot ds_party_snapshot(const DsCompanion& snap){
   }
   return hs;
 }
+// AUTOSAVE (../autosave.h): what a save or an autosave of this game holds, from the companion's read (play time,
+// badges, POKEDEX, place, party), for the question at the start.
+static autosave_info ds_autosave_info(const DsCompanion& s,DsGame game){
+  autosave_info a;autosave_info_init(&a);
+  a.sum.when=(long long)std::time(nullptr);
+  if(!s.valid)return a;
+  if(s.playHours>=0){a.sum.hours=s.playHours;a.sum.minutes=s.playMinutes;}
+  a.sum.badges=__builtin_popcount(unsigned(s.badges));
+  a.sum.dex=s.dexValid?s.caughtCount:-1;
+  a.sum.champion=s.gameCleared?1:-1;
+  std::snprintf(a.sum.trainer,sizeof a.sum.trainer,"%s",s.trainer.c_str());
+  std::string place=ds_place(s.map,game);if(place=="?")place.clear();
+  for(auto& ch:place)ch=char(std::toupper((unsigned char)ch));
+  std::snprintf(a.sum.place,sizeof a.sum.place,"%s",place.c_str());
+  const int n=std::min<int>(AUTOSAVE_PARTY,int(s.party.size()));
+  a.partyCount=n;a.sum.party=int(s.party.size());
+  for(int i=0;i<n;i++){
+    const DsMon& m=s.party[i];if(!m.egg)a.sum.topLevel=std::max(a.sum.topLevel,m.level);
+    std::snprintf(a.party[i],sizeof a.party[i],"%s\tLV %d",m.egg?"EGG":ds_species(m.species,game),m.level);
+  }
+  return a;
+}
+// A file's date (its last change), 0 when it isn't there; UTF-8 paths work on Windows too (the app's UTF-8 manifest).
+static long long ds_file_time(const std::string& path){struct stat st;return stat(path.c_str(),&st)?0:(long long)st.st_mtime;}
 // A party icon (32x32, the cart's own) at x, y on a canvas, greyed when fainted; false when there's none.
 bool ds_party_icon(pd_canvas* c,const DsMon& mon,const std::vector<std::vector<uint32_t>>& art,int x,int y,bool faded){
   int species=mon.egg?pd_ds_data::iconEgg:mon.species;
@@ -620,6 +651,7 @@ extern "C" { bool pd_ds_cheats=false; void (*pd_ds_cheats_saved)(bool)=nullptr; 
 extern "C" { char pd_ds_preset[200]=""; }
 // SECOND SCREEN (../second_screen.h; settings.ini's, shared with GBA games), set by the host; flipping it here calls
 // back to keep it. Its row's NEW tag (pd_new.h).
+extern "C" { bool pd_ds_autosave=true,pd_ds_autosave_new=false; void (*pd_ds_autosave_saved)(bool)=nullptr; }
 extern "C" { bool pd_ds_second_screen=false; void (*pd_ds_second_screen_saved)(bool)=nullptr; bool pd_ds_second_screen_new=false; }
 namespace {
 // SECOND SCREEN while a DS game runs: the server on while the setting is, the address SET shows with its QR code and how
@@ -851,7 +883,33 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
   if(auto value=std::getenv("POCKET_DS_BATTLE"))prefs.battle=std::clamp(std::atoi(value),0,1);
   if(auto value=std::getenv("POCKET_DS_RESOLUTION"))prefs.resolution=std::clamp(std::atoi(value),1,8);
   bool autoResumed=false;
-  if(prefs.resume && std::filesystem::exists(resume)){
+  // AUTOSAVE (../autosave.h): a state kept after each big moment (states/<rom><tag>.autosave.ss, its picture and
+  // summary beside it), and the save's own summary as the game last wrote it (.saved.ini). When the autosave is
+  // further on than the save (closed without saving in the game, and not left properly since), the card asks first:
+  // RESTORE AUTOSAVE or PLAY FROM SAVE. A state never carries the save here, so the save file is never written by it.
+  const bool autosaveGame=shellGame!=DsGame::Unsupported && !pmd;
+  const std::string autosaveState=(dir/"states"/(filename+tag+".autosave.ss")).u8string(),
+                    autosaveInfo=(dir/"states"/(filename+tag+".autosave.ini")).u8string(),
+                    autosaveSaved=(dir/"states"/(filename+tag+".saved.ini")).u8string();
+  autosave_info autosaveMine,autosaveSave;autosave_info_init(&autosaveMine);autosave_info_init(&autosaveSave);
+  autosave_watch autosaveWatch{};
+  bool autosaveAsk=false;int autosaveSel=0;
+  std::vector<uint32_t> autosaveThumb;
+  if(autosaveGame && autosave_on(pd_ds_autosave,ra_hardcore(),false) && autosave_info_read(autosaveInfo.c_str(),&autosaveMine)){
+    const long long saveTime=ds_file_time(save);
+    if(!autosave_info_read(autosaveSaved.c_str(),&autosaveSave) || std::llabs(autosaveSave.saveTime-saveTime)>2)
+      autosave_info_init(&autosaveSave);  // the save changed since (or was never seen): only its date is known
+    autosaveSave.sum.when=saveTime;
+    const long long resumeTime=prefs.resume?ds_file_time(resume):0;
+    autosaveAsk=autosave_ask(&autosaveMine,std::filesystem::exists(std::filesystem::u8path(autosaveState)),saveTime,resumeTime,&autosaveSave);
+    if(autosaveAsk){
+      auto pic=read_file(autosaveState+".thumb");
+      if(pic.size()==sizeof(uint32_t)*PD_STATE_THUMB_W*PD_STATE_THUMB_H){
+        autosaveThumb.resize(PD_STATE_THUMB_W*PD_STATE_THUMB_H);std::memcpy(autosaveThumb.data(),pic.data(),pic.size());}
+      std::fprintf(stderr,"autosave: further on than the save, asking\n");
+    }
+  }
+  if(prefs.resume && !autosaveAsk && std::filesystem::exists(resume)){
     if(std::filesystem::exists(std::filesystem::u8path(save)) && std::filesystem::last_write_time(std::filesystem::u8path(save))>std::filesystem::last_write_time(resume)){
       std::fprintf(stderr,"DS resume skipped: battery save is newer\n");
     }else{
@@ -1117,6 +1175,11 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
   if(auto v=std::getenv("POCKET_DS_STICK")){const char* q=v;Stick st{};int used=0;
     while(std::sscanf(q,"%d:%f:%f:%d%n",&st.at,&st.x,&st.y,&st.n,&used)==4){stickScript.push_back(st);q+=used;if(*q!=',')break;q++;}}
   uint64_t started=SDL_GetPerformanceCounter();uint32_t lastWrites=nds->batteryWrites();int quiet=autoResumed?60:0;
+  // AUTOSAVE: the game's saves flushed to the file so far, when the save's summary is due (a second after a save, or
+  // the first time on the field after a boot from the save), and whether the game in memory came from a state.
+  DsCompanion autosaveGood;int autosaveGoodAt=-1000;
+  unsigned autosaveFlushes=0;int savedInfoDue=-1;bool savedInfoSeen=false,stateLoaded=autoResumed;
+  const char* autosaveNow=std::getenv("POCKET_AUTOSAVE_NOW");  // tests: <frame>[,KIND] keeps one then
   while(!done && keepRunning() && (!limit || frame<limit)) {
     DsPrefs previous=prefs;
     if(bool now=pd_ds_docked && pd_ds_docked();now!=docked){
@@ -1242,9 +1305,33 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
       if(!free && stylus.down){pocket_stylus_press(&stylus,false,nowMs);stylusR3=false;}
     }
     unsigned now=SDL_GetTicks();for(int k=4;k<8;k++){if(pressed&(1u<<k))repeat[k]=now+400;else if((keys&(1u<<k)) && int(now-repeat[k])>=0){pressed|=1u<<k;repeat[k]=now+90;}}
+    // AUTOSAVE's question takes every button until it's answered (the game goes on under it with nothing pressed).
+    if(autosaveAsk){
+      if(pressed&(0xFu<<4))autosaveSel^=1;
+      const int pick=(pressed&1)?autosaveSel:(pressed&2)?1:-1;
+      if(pick==0){
+        autosaveAsk=false;std::string problem;auto data=read_file(autosaveState);
+        // The state keeps the battery the console holds (the file's save), as every state load here does.
+        if(data.size()>=8 && nds->loadState(data,true,problem)){
+          rewindRing.clear();stateLoaded=true;autosaveWatch=autosave_watch{};
+          ra_progress_load(autosaveState.c_str());
+          showToast(pd_tr("AUTOSAVE RESTORED. SAVE IN THE GAME TO KEEP IT"));
+          std::fprintf(stderr,"autosave: restored at core frame %llu\n",(unsigned long long)nds->frameCount());
+        }else if(data.size()<8){
+          showToast(pd_tr("COULDN'T RESTORE THE AUTOSAVE. PLAYING FROM YOUR SAVE"));std::fprintf(stderr,"autosave: restore failed: no state\n");
+        }else{failed=true;done=true;std::fprintf(stderr,"autosave: restore failed: %s\n",problem.c_str());}
+      }else if(pick==1){
+        autosaveAsk=false;autosaveMine.declined=true;  // not asked again for this one (the next one kept asks afresh)
+        if(!autosave_info_write(autosaveInfo.c_str(),&autosaveMine))std::fprintf(stderr,"autosave: couldn't note the answer\n");
+        std::fprintf(stderr,"autosave: playing from the save\n");
+      }
+      blocked|=keys&4095u;pressed=0;pointerDown=false;
+    }
     if(companionAt>=0 && frame==companionAt)showCompanion=true;
     unsigned long long scripted=0;for(auto& sa:actionScript)if(sa.first==frame)scripted|=1ull<<sa.second;
-    if(unsigned long long act=(pd_ds_host_actions?pd_ds_host_actions():0ull)|scripted){
+    unsigned long long hostActs=pd_ds_host_actions?pd_ds_host_actions():0ull;
+    if(autosaveAsk)hostActs=scripted=0;  // the host's hotkeys wait for the answer too
+    if(unsigned long long act=hostActs|scripted){
       if(act&((1ull<<1)|(1ull<<31))){showQuick=!showQuick;showCompanion=false;paused=false;}  // GAME MENU / QUICK MENU (L3): the quick menu, as GUIDE
       if((act&(1ull<<32)) && fullScreen){cardsOff=!cardsOff;showToast(cardsOff?"CARDS HIDDEN":"CARDS SHOWN");}  // HIDE CARDS
       if(act&(1u<<2)){showCompanion=!showCompanion;showQuick=false;}  // COMPANION
@@ -1447,6 +1534,60 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
       if(!in.title){static std::string stem;stem=romPath.stem().u8string();in.title=stem.c_str();}
       second.publish(in);
     }
+    // AUTOSAVE: a state after each big moment, once back on the field (../autosave.h); the save's summary after it saves.
+    if(autosaveGame && !autosaveAsk && frame%15==0 && autosave_on(pd_ds_autosave,ra_hardcore(),false)){
+      const DsCompanion& liveSnap=snap;
+      const uint32_t nowMs=headless?uint32_t(frame)*16u:SDL_GetTicks();  // a headless run counts 16 ms a frame
+      // The party is decrypted in place now and then, so a read fails for a moment: the last good one stands in (two
+      // seconds at most), so the field's settling and the play time don't start over each time.
+      if(snap.valid){autosaveGood=snap;autosaveGoodAt=frame;}
+      const DsCompanion& snap=frame-autosaveGoodAt<=120?autosaveGood:liveSnap;
+      const bool onField=snap.valid && !inBattle && (fieldBits&PK_NDS_FIELD_SCREEN) && !(fieldBits&PK_NDS_FIELD_MENU) &&
+                         !showCompanion && !showQuick && !paused;
+      if(onField && !savedInfoSeen && !stateLoaded){
+        // Booted from the save and walking now: what the save holds, unless that's already noted.
+        savedInfoSeen=true;autosave_info had;
+        if(!autosave_info_read(autosaveSaved.c_str(),&had) || std::llabs(had.saveTime-ds_file_time(save))>2)savedInfoDue=frame+60;
+      }
+      if(onField && savedInfoDue>=0 && frame>=savedInfoDue){
+        savedInfoDue=-1;autosave_info a=ds_autosave_info(snap,shellGame);a.saveTime=ds_file_time(save);
+        if(a.saveTime && !autosave_info_write(autosaveSaved.c_str(),&a))std::fprintf(stderr,"autosave: couldn't note the save\n");
+      }
+      bool trainer=false,alive=false;
+      if(inBattle && battleField && snap.valid){
+        pd_snapshot b{};ds_read_battle_companion(battleField,read32,nds->mainRam(),nds->mainRamSize(),snap,b);trainer=b.isTrainer;}
+      for(const DsMon& m:snap.party)if(!m.egg && m.hp>0)alive=true;
+      std::string place=snap.valid?ds_place(snap.map,shellGame):"";if(place=="?")place.clear();
+      for(auto& ch:place)ch=char(std::toupper((unsigned char)ch));
+      const char* newest=snap.party.empty() || snap.party.back().egg?"":ds_species(snap.party.back().species,shellGame);
+      autosave_seen seen{};
+      seen.now=nowMs;seen.valid=snap.valid && !snap.party.empty();seen.field=onField;seen.battle=inBattle;seen.trainer=trainer;
+      seen.partyAlive=alive;seen.badges=snap.valid?__builtin_popcount(unsigned(snap.badges)):-1;
+      seen.caught=snap.dexValid?snap.caughtCount:-1;seen.mapsec=snap.valid?snap.map:-1;seen.place=place.c_str();
+      seen.newest=newest;seen.champion=snap.gameCleared;seen.saves=autosaveFlushes;
+      char arg[48]="";
+      autosave_kind kind=autosave_check(&autosaveWatch,&seen,arg,sizeof arg);
+      // Headless checks (POCKET_AUTOSAVE_NOW=<frame>[,KIND]): one kept at that frame, as after a badge.
+      if(autosaveNow && frame>=std::atoi(autosaveNow) && frame<std::atoi(autosaveNow)+15 && onField){
+        const char* k=std::strchr(autosaveNow,',');kind=k?autosave_kind_of(k+1):AUTOSAVE_BADGE;
+        if(kind==AUTOSAVE_AREA)std::snprintf(arg,sizeof arg,"%s",place.c_str());
+      }
+      if(kind!=AUTOSAVE_NONE){
+        std::vector<uint8_t> w;std::string problem;
+        const bool kept=nds->saveState(w,problem) && atomic_file(autosaveState,w.data(),w.size());
+        if(kept){
+          // Its picture: the top screen, as the GBA states' (PD_STATE_THUMB_W x H, 0x00RRGGBB).
+          std::vector<uint32_t> px(PD_STATE_THUMB_W*PD_STATE_THUMB_H);const uint32_t* fb=nds->framebuffer(0);
+          for(int y=0;y<PD_STATE_THUMB_H;y++)for(int x=0;x<PD_STATE_THUMB_W;x++)
+            px[y*PD_STATE_THUMB_W+x]=fb?fb[(y*192/PD_STATE_THUMB_H)*256+x*256/PD_STATE_THUMB_W]&0xFFFFFFu:0;
+          atomic_file(autosaveState+".thumb",reinterpret_cast<const uint8_t*>(px.data()),px.size()*sizeof(uint32_t));
+          autosave_info a=ds_autosave_info(snap,shellGame);a.kind=kind;std::snprintf(a.arg,sizeof a.arg,"%s",arg);
+          a.saveTime=ds_file_time(save);
+          if(autosave_info_write(autosaveInfo.c_str(),&a)){showToast(pd_tr("AUTOSAVED"));std::fprintf(stderr,"autosave: kept (%s)\n",autosave_kind_key(kind));}
+        }else std::fprintf(stderr,"autosave: couldn't keep one: %s\n",problem.c_str());
+        autosave_kept(&autosaveWatch,nowMs);
+      }
+    }
     quick_item quickItems[QUICK_TILES]{};
     quickItems[0].action=QUICK_COMPANION;
     quickItems[1].action=QUICK_SAVE_STATE;
@@ -1472,7 +1613,7 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
     }
     if(paused){if(pressed&(1u<<1))paused=false;if(pressed&(1u<<3))done=true;
       if(pressed&1){std::vector<uint8_t> w;if(!nds->saveState(w,err) || !atomic_file(state,w.data(),w.size())){std::fprintf(stderr,"DS state save failed: %s\n",err.c_str());failed=true;done=true;}else{ra_progress_save(state.c_str());showToast("STATE SAVED");}paused=false;}
-      if(pressed&(1u<<10)){auto data=read_file(state);if(!data.empty()){rewindRing.clear();if(!nds->loadState(data,true,err)){failed=true;done=true;std::fprintf(stderr,"DS state load failed: %s\n",err.c_str());}else{ra_progress_load(state.c_str());std::fprintf(stderr,"DS manual state loaded at core frame %llu\n",(unsigned long long)nds->frameCount());}}paused=false;}
+      if(pressed&(1u<<10)){auto data=read_file(state);if(!data.empty()){rewindRing.clear();if(!nds->loadState(data,true,err)){failed=true;done=true;std::fprintf(stderr,"DS state load failed: %s\n",err.c_str());}else{stateLoaded=true;ra_progress_load(state.c_str());std::fprintf(stderr,"DS manual state loaded at core frame %llu\n",(unsigned long long)nds->frameCount());}}paused=false;}
     }else if(showQuick){
       nds->setButtons(0);nds->setTouch(0,0,false);
     }else if(showCompanion){
@@ -1515,7 +1656,8 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
           else if(setting==13 && nds->resolutionSupported()!=0 && nds->wideAvailable()){prefs.resolution=prefs.resolution>=8?1:prefs.resolution+1;}
           else if(setting==DS_SECOND_SCREEN_ROW){
             pd_ds_second_screen=!pd_ds_second_screen;if(pd_ds_second_screen_saved)pd_ds_second_screen_saved(pd_ds_second_screen);
-            second.follow(pd_ds_second_screen);}}
+            second.follow(pd_ds_second_screen);}
+          else if(setting==DS_AUTOSAVE_ROW){pd_ds_autosave=!pd_ds_autosave;if(pd_ds_autosave_saved)pd_ds_autosave_saved(pd_ds_autosave);}}
       }
       if(retro && shell->control(retro) && (!shell->frame.moreOpened || !pd_ui_back(&shell->frame)))showCompanion=false;
     }else if(!done){
@@ -1527,7 +1669,7 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
       if(pointerDown)nds->setTouch(pointerX,pointerY,true);
       else if(stylus.down && (ds_touch_shown(touchPlace) || pop.win))nds->setTouch(touchX,touchY,true);
       else nds->setTouch(touchX,touchY,touchMode && (gameKeys&1));
-      uint32_t held=touchMode?0:gameKeys&4095u;for(auto p:script)if(frame>=p.at && frame<p.at+p.n)held|=p.mask;
+      uint32_t held=touchMode?0:gameKeys&4095u;if(!autosaveAsk)for(auto p:script)if(frame>=p.at && frame<p.at+p.n)held|=p.mask;
       bool rewindScripted=rewindAt>=0 && frame>=rewindAt && frame<rewindAt+rewindFor;
       bool rewinding=pd_ds_rewind_on && ((pd_ds_rewind_held && pd_ds_rewind_held()) || rewindScripted) && !rewindRing.empty();
       if(rewinding){
@@ -1572,7 +1714,7 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
         }else ffOwed=0;
       }
       if(nds->batteryWrites()!=lastWrites){lastWrites=nds->batteryWrites();quiet=0;}else quiet++;
-      if(quiet>=60 && nds->batteryDirty()){auto s=nds->battery();if(!s.empty() && !atomic_file(save,s.data(),s.size())){failed=true;done=true;}else nds->clearBatteryDirty();}
+      if(quiet>=60 && nds->batteryDirty()){auto s=nds->battery();if(!s.empty() && !atomic_file(save,s.data(),s.size())){failed=true;done=true;}else{nds->clearBatteryDirty();autosaveFlushes++;savedInfoDue=frame+60;}}
       int16_t samples[2048];size_t n;while((n=nds->takeAudio(samples,1024)))if(audio.stream)SDL_AudioStreamPut(audio.stream,samples,int(n*4));
       if(audio.stream){int available=SDL_AudioStreamAvailable(audio.stream);std::vector<uint8_t> out(std::max(0,available));if(available>0){SDL_AudioStreamGet(audio.stream,out.data(),available);ds_game_gain(out);if(SDL_GetQueuedAudioSize(audio.id)>unsigned(got.freq*2))SDL_ClearQueuedAudio(audio.id);SDL_QueueAudio(audio.id,out.data(),available);}}
     }
@@ -1647,11 +1789,12 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
         // N/A: DSperate, or no OpenGL 3.2 here; EXPAND draws from the software renderer, so it says so while it's on.
         !nds->wideAvailable() || nds->resolutionSupported()==0?"N/A":prefs.resolution<2?"ORIGINAL":
           std::to_string(prefs.resolution)+(resolutionNow<2 && expand?std::string("x (OFF WITH EXPAND)"):resolutionWanted<prefs.resolution?"x ("+std::to_string(resolutionWanted)+"x, POWER PROFILE)":std::string("x")),
-        pd_ds_second_screen?"ON":"OFF"};
-      static const char* const labels[DS_SETTINGS]={"SCREEN","DS LAYOUT","AUTO-RESUME","BATTLES","HUD","SHADER","COLORS","LOOK","DIM COMPANION","DS WING SIDE","BACKGROUND","TOUCH WINDOW","CHEATS","DS RESOLUTION","SECOND SCREEN"};
+        pd_ds_second_screen?"ON":"OFF",autosaveGame?(pd_ds_autosave?"ON":"OFF"):"N/A"};
+      static const char* const labels[DS_SETTINGS]={"SCREEN","DS LAYOUT","AUTO-RESUME","BATTLES","HUD","SHADER","COLORS","LOOK","DIM COMPANION","DS WING SIDE","BACKGROUND","TOUCH WINDOW","CHEATS","DS RESOLUTION","SECOND SCREEN","AUTOSAVE"};
       pd_option_row rows[6+DS_SETTINGS];int info=0;
       std::string resolutionLabel=std::string(pd_ds_resolution_new?"\x04":"")+labels[13];
       std::string secondLabel=std::string(pd_ds_second_screen_new?"\x04":"")+labels[DS_SECOND_SCREEN_ROW];
+      std::string autosaveLabel=std::string(pd_ds_autosave_new?"\x04":"")+labels[DS_AUTOSAVE_ROW];
       char pmdPlace[64]="-",pmdMoney[32];
       if(pmd){
         if(pmdState.valid && pd_pmd_in_dungeon(&pmdState))pd_pmd_floor_name(pmdState.dungeon,pmdState.floor,pmdPlace,sizeof pmdPlace);
@@ -1672,7 +1815,7 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
       // SECOND SCREEN while it's on: the address to open on a phone, and how many watch (or why it can't serve).
       if(pd_ds_second_screen && second.url[0])rows[info++]={"OPEN ON A PHONE",second.url};
       if(pd_ds_second_screen && !second.note.empty())rows[info++]={"SECOND SCREEN",second.note.c_str()};
-      for(int i=0;i<DS_SETTINGS;i++)rows[info+i]={i==13?resolutionLabel.c_str():i==DS_SECOND_SCREEN_ROW?secondLabel.c_str():labels[i],values[i].c_str()};
+      for(int i=0;i<DS_SETTINGS;i++)rows[info+i]={i==13?resolutionLabel.c_str():i==DS_SECOND_SCREEN_ROW?secondLabel.c_str():i==DS_AUTOSAVE_ROW?autosaveLabel.c_str():labels[i],values[i].c_str()};
       shell->hostRows=rows;shell->hostRowCount=info+DS_SETTINGS;shell->hostInfo=info;shell->hostSelected=setting;
       std::vector<pd_option_row> cheatView;
       if(cheatPage){
@@ -1928,6 +2071,13 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
       pd_text(&canvas,bx+10,pd_text_y(by,25),"PAUSED",PD_TITLE_TEXT,PD_TITLE_SHADOW);pd_list_box(&canvas,bx,by+30,311,140);
       pd_text(&canvas,bx+13,by+50,"B resume   A save state",PD_LABEL,PD_LABEL_SHADOW);pd_text(&canvas,bx+13,by+80,"X load state   START quit",PD_LABEL,PD_LABEL_SHADOW);
       blit(renderer,ui.p,uiPixels.data(),canvas.w,canvas.h,ow,oh);}
+    if(autosaveAsk){  // AUTOSAVE's question over the dimmed game: the save and the autosave side by side
+      SDL_SetRenderDrawBlendMode(renderer,SDL_BLENDMODE_BLEND);SDL_SetRenderDrawColor(renderer,0,0,0,0x88);
+      SDL_RenderFillRect(renderer,nullptr);SDL_SetRenderDrawBlendMode(renderer,SDL_BLENDMODE_NONE);
+      autosave_card k{};k.save=&autosaveSave;k.autosave=&autosaveMine;k.thumb=autosaveThumb.empty()?nullptr:autosaveThumb.data();
+      game_display_name(romPath.filename().u8string().c_str(),true,k.game,sizeof k.game);k.now=std::time(nullptr);k.selected=autosaveSel;
+      autosave_card_draw(&canvas,&k);quick_finish(&canvas);blit(renderer,overlay.p,uiPixels.data(),canvas.w,canvas.h,ow,oh);
+    }
     if(shot && limit && frame==limit-1){std::vector<uint32_t> pixels(size_t(ow)*oh);if(!SDL_RenderReadPixels(renderer,nullptr,SDL_PIXELFORMAT_ARGB8888,pixels.data(),ow*4))pd_png_write(shot,ow,oh,pixels.data());}
     if(pd_ds_present)pd_ds_present();else SDL_RenderPresent(renderer);
     if(pop.win){
