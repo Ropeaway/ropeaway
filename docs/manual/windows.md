@@ -687,7 +687,7 @@ their save beside the game.
 Each time a game starts, its save is first copied to a `pokedaisy-backups`
 folder next to it (`DATA\saves\pokedaisy-backups` unless the save sits beside
 the game), and the newest ten
-different copies are kept. `SETTINGS` > `LIBRARY` > `SAVE BACKUPS` sets how
+different copies are kept. `SETTINGS` > `SAVES` > `SAVE BACKUPS` sets how
 many each game keeps: 1, 3, 5, 10, 20 or 50. A lower number takes effect the
 next time a game starts, and the oldest copies go then.
 
@@ -706,6 +706,39 @@ time. The game then starts from the restored save, not from where you left it.
 
 When a game starts with a GBA save that looks `DAMAGED`, a message says so and
 points you here.
+
+### Sync saves between devices
+
+Play the same save on your PC and your handheld: `SETTINGS` > `SAVES` >
+`SYNC FOLDER` > `PICK A FOLDER`, then pick a folder that another program keeps
+the same on both, such as a Syncthing folder or a cloud drive's folder. `OFF`
+(the default) turns it off again. Ropeaway doesn't sync anything over the
+internet itself: it only reads and writes that folder.
+
+- **When you close a game**, its save is copied into the folder as
+  `<game>.sav`, named after the game's file without its extension
+  (`My Game.gba` gives `My Game.sav`), with a small `<game>.json` beside it
+  that says when the save was written and on which device. A message says
+  `Save synced`.
+- **When you start a game** and the folder's copy is newer than yours, you're
+  asked which to play: `USE SYNCED SAVE` puts the folder's copy in place of
+  yours (yours is backed up first, and `CONTINUE` starts from the synced save),
+  `KEEP THIS ONE` plays yours and puts it in the folder when you close the
+  game, and `LATER` plays yours and leaves the folder alone, so you're asked
+  again next time.
+- **If both saves changed** since the last sync (you played on both devices
+  without syncing in between), the question says `TWO DIFFERENT SAVES` and
+  shows when each was written. Pick the one to keep. Saves are never merged.
+
+Your save is never lost. Every save that's replaced, on this device or in the
+folder, goes to `SAVE BACKUPS` first, and nothing is written while a game is
+running. If the folder's copy is still arriving (its `.sav` and `.json` don't
+match yet), it's left alone and you're not asked. If the folder can't be
+reached, say a drive is unplugged, the game plays as usual and a message tells
+you the save wasn't synced.
+
+Name the game's file the same way on every device, since that's how its save
+is found in the folder. This works for GBA, Game Boy and DS games.
 
 ### Save slots
 
@@ -1029,7 +1062,7 @@ added to its name.
 ### Importing saves from other emulators
 
 Played a game in RetroArch, mGBA, DeSmuME, melonDS, NO$GBA, Azahar or Citra
-before? `SETTINGS` > `LIBRARY` > `IMPORT SAVES` looks for their saves and lists
+before? `SETTINGS` > `SAVES` > `IMPORT SAVES` looks for their saves and lists
 each one next to the game in your list it belongs to:
 
 - It looks in the usual places: RetroArch's `saves` folder (installed, Steam,
@@ -1384,8 +1417,9 @@ A DS game's quick menu works as before.
 The game list's `SETTINGS` (in the bar at its top, or `Y`) is in the app's groups: `SCREEN`
 (`APP THEME`, `VIEW`, `MY LOOK`, `COMPANION VIEW`, `DS LAYOUT`, `DS WING SIDE`, `TOUCH WINDOW`, `LAYOUT` and `DISPLAY OPTIONS`, which has
 `SHADER`, `COLORS`, `DIM COMPANION`, `FULLSCREEN`, `ORIENTATION` and
-`GAME TOUCH`), `LIBRARY` (`GAME FOLDERS`, `PATCH A ROM`, `IMPORT SAVES`, `TRADE SAVES`, `COLLECTION`, `SAVE BACKUPS`, `LINK PLAY`, `BOX ART DOWNLOAD`,
-`ART STYLE`, `STEAMGRIDDB KEY`, `BOX ART LOCATION`, `ADD ALL TO STEAM`), `CONTROLS` (`GAME BUTTONS`,
+`GAME TOUCH`), `LIBRARY` (`GAME FOLDERS`, `PATCH A ROM`, `COLLECTION`, `LINK PLAY`, `BOX ART DOWNLOAD`,
+`ART STYLE`, `STEAMGRIDDB KEY`, `BOX ART LOCATION`, `ADD ALL TO STEAM`), `SAVES` (`IMPORT SAVES`, `TRADE SAVES`,
+`SAVE BACKUPS`, `SYNC FOLDER`), `CONTROLS` (`GAME BUTTONS`,
 `HOTKEYS`) and `APP` (`LANGUAGE`, `CHECK FOR UPDATES`, `RUN SETUP`, `VERSION`). The companion's
 `SETTINGS` has the same rows (see "Where the settings are" below).
 
