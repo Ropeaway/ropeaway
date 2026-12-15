@@ -129,6 +129,22 @@ Dir.mktmpdir do |tmp|
   check('its save is copied over, the original kept', File.binread(File.join(saves, 'Game.rxdata')) == 'old save' &&
     File.exist?(File.join(game, 'Game.rxdata')))
   check('a save already in the app is never overwritten', File.binread(File.join(saves, 'Game_1.rxdata')) == 'kept')
+  # Opalo's LastSave.dat: written by its bare name beside the game, read back the same way.
+  File.binwrite(File.join(game, 'LastSave.dat'), "1\nfalse")
+  File.binwrite(File.join(game, 'Note.txt'), 'game note')
+  Dir.chdir(game) do
+    check("a loose file is read from the game's folder until there's a copy", File.open('LastSave.dat', 'rb', &:read) == "1\nfalse")
+    File.open('LastSave.dat', 'w') { |f| f.write("3\ntrue") }
+    check('writing a loose file goes to the saves', File.binread(File.join(saves, 'LastSave.dat')).delete("\r") == "3\ntrue" &&
+      File.binread(File.join(game, 'LastSave.dat')) == "1\nfalse")
+    check('reading it back takes the copy', File.open('LastSave.dat', 'rb', &:read).delete("\r") == "3\ntrue")
+    check('a loose file never written is read in place', File.read('Note.txt') == 'game note')
+    check('a path with a folder is left alone', !RopeawayRuby18::LooseFiles.path('Data/x.dat', 'wb', {}).start_with?(saves))
+    check('an open for writing by flags goes to the saves',
+      RopeawayRuby18::LooseFiles.path('x.dat', File::WRONLY | File::CREAT, {}) == File.join(saves, 'x.dat'))
+  end
+  check('another folder is left alone', RopeawayRuby18::LooseFiles.path('x.dat', 'w', {}) == 'x.dat')
+  RopeawayRuby18::LooseFiles.dir = nil
   ENV.delete('TEMP'); ENV.delete('TMP'); ENV.delete('TMPDIR')
   RopeawayRuby18.temp_folder
   check('a TEMP folder there is', ENV['TEMP'] == saves)

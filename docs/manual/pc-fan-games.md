@@ -437,6 +437,13 @@ to go on (its text still uses the game's own font). Its name screen reads
 letters from a keyboard, so the `C` button types a "c" there: type the name
 with a keyboard and press Enter.
 
+Opalo asks for its language (Spanish or English) each time it starts. Its
+name screen reads letters from a keyboard too: type the name with a keyboard
+and press Enter. For now its picture sits small in the top left corner of the
+screen. A small file it writes as a new game begins (which save you played
+last) goes to the game's save folder in the app when its own folder can't be
+written.
+
 ### Games checked on Android
 
 Each game below was started in the app on `mkxp-z`, from a copy of its
@@ -459,7 +466,8 @@ the companion read it.
 | Giovanni Origins | Plays: a new game starts |
 | Reminiscencia | Plays: a new game starts, in English |
 | Insurgence | Plays: a new game onto its first maps, a save, and that save loaded back; your party and the place fill in. See [Older fan games on Android](#older-fan-games-on-android) |
-| Awakening, Bushido, Empire, GS Vitro, Opalo, Realidea, Africanvs | Play: see [Older fan games on Android](#older-fan-games-on-android) |
+| Opalo | Plays: a new game, a save, and that save loaded back; the place fills in. See [Older fan games on Android](#older-fan-games-on-android) |
+| Awakening, Bushido, Empire, GS Vitro, Realidea, Africanvs | Play: see [Older fan games on Android](#older-fan-games-on-android) |
 
 Rejuvenation's main menu starts with an `Updates` line. If a patch is
 out and you pick it, the game downloads the patch into its own folder and

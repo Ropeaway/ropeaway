@@ -200,7 +200,44 @@ module RopeawayRuby18
       File.binwrite(to, File.binread(f)) unless File.exist?(to)
     end
     ::RTP.define_singleton_method(:getSaveFolder) { dir.dup }
+    LooseFiles.dir = dir
+    LooseFiles.game = Dir.pwd
+    ::File.prepend(LooseFiles::OPEN) unless ::File.ancestors.include?(LooseFiles::OPEN)
     LOG << "saves in #{dir}"
+  end
+
+  # Some games write a small file of their own by its bare name beside the game, not through getSaveFolder (Opalo's
+  # LastSave.dat, the slot played last, written as a new game starts): in a game folder that can't be written that
+  # stopped the game with "Permission denied". Such a file goes to the saves' folder instead, and reading it takes
+  # that copy when there is one, else the game's own. A path with a folder in it (Data/, Graphics/) is left alone.
+  module LooseFiles
+    WRITE = File::WRONLY | File::RDWR | File::CREAT | File::APPEND | File::TRUNC
+
+    class << self
+      attr_accessor :dir, :game
+
+      def path(name, mode, opts)
+        return name unless @dir && name.is_a?(String) && !name.empty? && name !~ %r{[/\\:]} && Dir.pwd == @game
+        to = File.join(@dir, name)
+        writes?(mode.nil? ? opts[:mode] : mode) || File.exist?(to) ? to : name
+      end
+
+      def writes?(mode)
+        case mode
+        when String then mode.split(':', 2)[0].match?(/[wa+]/)
+        when Integer then (mode & WRITE) != 0
+        else false
+        end
+      end
+    end
+
+    # File.open, File.new and Kernel#open of a path all come through File#initialize.
+    OPEN = Module.new do
+      def initialize(*args, **opts, &blk)
+        args[0] = RopeawayRuby18::LooseFiles.path(args[0], args[1], opts) unless args.empty?
+        super(*args, **opts, &blk)
+      end
+    end
   end
 
   # Shims for classes the games define themselves, so made once their scripts have run.
