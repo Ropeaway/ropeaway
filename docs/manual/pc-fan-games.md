@@ -429,6 +429,15 @@ game's folder, they save in a folder of the game's own in the app's storage,
 and a save already in the game's folder is copied there the first time (the one
 in the game's folder stays as it was).
 
+Some of them (GS Vitro, Realidea) never set the size of their own picture, so
+the app sizes the player to the game before it starts and the game fills the
+screen.
+
+Realidea waits on its first screen until you press `C`. Its name screen reads
+letters from a keyboard, so the `C` button types a "c" there; type the name
+with a keyboard and hold Enter to confirm. The `A` button opens its save
+screen, and `B` its menu.
+
 Insurgence, made for the original RPG Maker XP player, needs nothing else on
 Android: no other game has to sit next to its folder, as it does on Windows.
 Its flying maps are drawn flat, as on Windows. Each time it starts it says
@@ -467,7 +476,8 @@ the companion read it.
 | Reminiscencia | Plays: a new game starts, in English |
 | Insurgence | Plays: a new game onto its first maps, a save, and that save loaded back; your party and the place fill in. See [Older fan games on Android](#older-fan-games-on-android) |
 | Opalo | Plays: a new game, a save, and that save loaded back; the place fills in. See [Older fan games on Android](#older-fan-games-on-android) |
-| Awakening, Bushido, Empire, GS Vitro, Realidea, Africanvs | Play: see [Older fan games on Android](#older-fan-games-on-android) |
+| Realidea | Plays: a new game onto its first map, in English, a save, and that save loaded back; the place fills in (the party shows once the story gives you one). See [Older fan games on Android](#older-fan-games-on-android) |
+| Awakening, Bushido, Empire, GS Vitro, Africanvs | Play: see [Older fan games on Android](#older-fan-games-on-android) |
 
 Rejuvenation's main menu starts with an `Updates` line. If a patch is
 out and you pick it, the game downloads the patch into its own folder and
