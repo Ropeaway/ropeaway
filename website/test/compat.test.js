@@ -78,7 +78,11 @@ test('DS: Platinum rev 0 / 1 / 10, HeartGold / SoulSilver, by the header', () =>
   assert.deepEqual(ds('IPGF', 0), { status: 'supported', title: 'Pokémon Version Argent SoulSilver', family: 'Nintendo DS' });
   assert.deepEqual(ds('IRBF', 0), { status: 'supported', title: 'Pokémon Version Noire', family: 'Nintendo DS' });
   assert.deepEqual(ds('IRAF', 0), { status: 'supported', title: 'Pokémon Version Blanche', family: 'Nintendo DS' });
-  assert.equal(ds('ADAE', 0).reason, 'ds');
+  // Diamond is supported as USA rev 5 alone, so its other revisions read as a revision; a DS game with no
+  // supported cart at all (here Mario Kart DS) is 'ds'.
+  assert.deepEqual(ds('ADAE', 5), { status: 'supported', title: 'Pokémon Diamond', family: 'Nintendo DS' });
+  assert.deepEqual(ds('ADAE', 0), { status: 'unsupported', reason: 'revision', base: 'Pokémon Diamond' });
+  assert.equal(ds('AMCE', 0).reason, 'ds');
 });
 
 test('DS: Origin HeartGold by its code word; without it, a Japanese HeartGold', () => {

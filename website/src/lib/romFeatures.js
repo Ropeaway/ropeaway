@@ -83,8 +83,18 @@ const ALIASES = {
  * which README's Supported games table (the site's games table) doesn't list yet.
  */
 // The desktop-only hacks (docs/ROM_FEATURES.md note 36) aren't in the site's games table, which follows the app.
+// The games table is docs/pokedaisy-readme.md's Supported games table (SiteDataExportTest), which is PokeDaisy's own
+// and doesn't change here, so the rows Ropeaway added for the games it reads since aren't in it either.
 export const UNLISTED = ['Unknown FireRed / Emerald hacks edited in place', 'Emerald Kaizo', 'Generation 3 Evolved',
-  'Heart and Soul Legends', 'Ceruleum', 'RecordKeepers', 'Oops All Eevees!'];
+  'Heart and Soul Legends', 'Ceruleum', 'RecordKeepers', 'Oops All Eevees!',
+  'Red / Yellow Gen II Graphics (GB)', 'Brown (GB)', 'Green, translated (GB)', 'Sacred Gold / Storm Silver (DS)',
+  'Blaze Black 2 / Volt White 2 Redux (DS)', 'Moon Black 2 (DS)', 'Blaze Black / Volt White (DS)',
+  'Boundless Black 2 (DS)', 'Diamond / Pearl (DS)', 'Mystery Dungeon: Red Rescue Team (both apps)',
+  'Mystery Dungeon: Explorers of Sky / Time / Darkness (DS, both apps)', 'HeartFelt Gold (DS)', 'Anime Version',
+  'Aesthetic Red', 'Super Emerald, Spirits of the Storm', 'Emerald Wally Version, Liquid Crystal',
+  'Saiph, Sors, Team Rocket: Jessie & James', 'Saiph 2', 'Rhythm', 'Adventure Red Chapter',
+  'RiverTeal, Emerald Extended Cut, Ruby Destiny, Light Platinum, Dreams, Crown', 'Tourmaline', 'Mu Magma',
+  'Investigations: Turnabout at Sea', 'PokeDaisy 1.7.0 builds', 'Crestfall', 'Crystal Advance Redux, Epsilon Emerald'];
 
 export function rowsFor(table, matrixGame) {
   const names = ALIASES[matrixGame] ?? [matrixGame];
