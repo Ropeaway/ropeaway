@@ -88,4 +88,13 @@ class FanGameFolderTest {
         assertEquals(title, FanGameFolder.cover(files, game))
         assertEquals("My_Game_", FanGameFolder.id(game))
     }
+
+    @Test
+    fun shownTitles() {
+        assertEquals("Pokémon Rejuvenation", FanGameFolder.shownTitle("Pokemon Rejuvenation 14.0"))
+        assertEquals("Pokémon Giovanni Origins", FanGameFolder.shownTitle("Pokemon Giovanni Origins v2"))
+        assertEquals("Pokémon Desolation", FanGameFolder.shownTitle("POKEMON DESOLATION"))
+        assertEquals("Fire Ash", FanGameFolder.shownTitle("Fire Ash"))
+        assertEquals("Quest of Daisy", FanGameFolder.shownTitle("Quest of Daisy"))
+    }
 }

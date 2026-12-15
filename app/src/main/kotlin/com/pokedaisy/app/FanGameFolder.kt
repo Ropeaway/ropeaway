@@ -40,11 +40,27 @@ object FanGameFolder {
         val ini = File(dir, "Game.ini")
         val stamp = if (ini.isFile) ini.lastModified() else 0L
         titles[dir.absolutePath]?.takeIf { it.first == stamp }?.let { return it.second }
-        val title = readIni(ini, "Title")?.trim()?.takeIf { it.isNotEmpty() }
+        val title = readIni(ini, "Title")?.trim()?.takeIf { it.isNotEmpty() }?.let(::shownTitle)
             ?: "OneShot".takeIf { isOneShot(dir) }
             ?: dir.name
         titles[dir.absolutePath] = stamp to title
         return title
+    }
+
+    /**
+     * A Game.ini title as the library shows it: "Pokémon" spelled the games' way, no version at the end, an all-caps
+     * title in title case ("Pokemon Rejuvenation 14.0", "Pokemon: Eon Guardians", "POKEMON DESOLATION" ->
+     * "Pokémon Rejuvenation", "Pokémon Eon Guardians", "Pokémon Desolation").
+     */
+    internal fun shownTitle(title: String): String {
+        var t = title.trim().replace(Regex("""\s+(?:[vV]\d+(?:\.\d+)*[a-z]?|\d+(?:\.\d+)+[a-z]?)$"""), "")
+        if (t.none { it.isLowerCase() }) t = t.lowercase().split(' ').joinToString(" ") { w -> w.replaceFirstChar { it.uppercase() } }
+        val rest = t.replace(Regex("""(?i)^pok[eé]mon[\s:\-_]*"""), "")
+        return when {
+            rest.isBlank() -> title.trim()
+            rest != t -> "Pokémon $rest"
+            else -> t
+        }
     }
 
     private val titles = java.util.concurrent.ConcurrentHashMap<String, Pair<Long, String>>()
@@ -86,7 +102,9 @@ object FanGameFolder {
 
     private fun decode(raw: ByteArray): String {
         val start = if (raw.size >= 3 && raw[0] == 0xEF.toByte() && raw[1] == 0xBB.toByte() && raw[2] == 0xBF.toByte()) 3 else 0
-        for (cs in listOf("UTF-8", "Shift_JIS", "windows-1252")) {
+        // "Pok\u00e9mon" saved in the Windows code page (Keishou, Floral Tempus) also reads as Shift_JIS: take it as that.
+        val pokemon1252 = String(raw, start, raw.size - start, Charsets.ISO_8859_1).contains("ok\u00e9mon", ignoreCase = true)
+        for (cs in if (pokemon1252) listOf("UTF-8", "windows-1252") else listOf("UTF-8", "Shift_JIS", "windows-1252")) {
             runCatching { return Charset.forName(cs).newDecoder().decode(ByteBuffer.wrap(raw, start, raw.size - start)).toString() }
         }
         return String(raw, start, raw.size - start, Charsets.ISO_8859_1)

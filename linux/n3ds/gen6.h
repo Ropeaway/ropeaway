@@ -109,6 +109,18 @@ const Gen6Layout* gen6_layout(uint64_t titleId);
 constexpr size_t PK6_STORED = 0xE8, PK6_PARTY = 0x104;
 // A PK6 / PK7 (the same record; party stats included) decrypted and unshuffled; false when its checksum is off.
 bool pk6_decrypt(const uint8_t* raw, uint8_t* out);
+// SAVE EDITOR's way back: a decrypted record (PK6_PARTY bytes when PARTY, else PK6_STORED) with its checksum set,
+// shuffled and encrypted again, into RAW (the same size). pk6_decrypt reads it back as PLAIN.
+void pk6_encrypt(const uint8_t* plain, uint8_t* raw, bool party);
+
+// What SAVE EDITOR takes from the cart besides the names: each personal record whole (forms after the species), each
+// move's PP and the ability names, in the save's language.
+struct Gen6SaveTables {
+  std::vector<std::vector<uint8_t>> personal;
+  std::vector<uint8_t> movePp;
+  std::vector<std::string> abilities;
+};
+bool load_save_tables(const std::filesystem::path& cart, const Gen6Layout& layout, int language, Gen6SaveTables& out);
 
 struct Gen6Mon {
   uint32_t encryptionConstant = 0, pid = 0, exp = 0, status = 0;

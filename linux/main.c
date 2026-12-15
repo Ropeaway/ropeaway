@@ -17688,6 +17688,15 @@ static void editor_save_path(const char *rom, char *out, size_t size) {
     if (*s == '/' || *s == '\\')
       name = s + 1;
   const char *ext = strrchr(name, '.');
+#ifdef POCKET_N3DS
+  if (ext && rom_list_n3ds_file(name)) { // the cart's "main" in its save folder under DATA/n3ds
+    char folder[1024], format[1100];
+    if (pd_n3ds_save_paths(rom, root, folder, sizeof folder, format, sizeof format)) {
+      snprintf(out, size, "%s/main", folder);
+      return;
+    }
+  }
+#endif
   if (ext && !strcasecmp(ext, ".nds")) {
     snprintf(out, size, "%.*s.sav", (int)(ext - rom), rom);
     if (pocket_exists(out))
@@ -21051,7 +21060,8 @@ static int library_options(struct library *l, int g, bool *reload, bool *finding
     size_t pathLen = strlen(gamePath);
     bool nds = pathLen > 4 && !strcasecmp(gamePath + pathLen - 4, ".nds");
     bool editNew = (nds && ((tags >> PD_NEW_GEN5_SAVES) & 1)) || ((tags >> PD_NEW_EDITOR_SECTIONS) & 1) ||
-                   (trade_is_gba(gamePath) && (menu_new(PD_NEW_NEW_POKEMON) || menu_new(PD_NEW_LAST_FORM_SETS)));
+                   (trade_is_gba(gamePath) && (menu_new(PD_NEW_NEW_POKEMON) || menu_new(PD_NEW_LAST_FORM_SETS))) ||
+                   (rom_list_n3ds_file(gamePath) && (menu_new(PD_NEW_3DS_SAVES) || menu_new(PD_NEW_GEN7_SAVES)));
     OPT(OPT_EDIT, editNew ? PD_MENU_NEW "EDIT SAVE" : "EDIT SAVE");
     bool fresh = (pd_new_tags(newIni, (long long)time(NULL)) >> PD_NEW_SAVE_BACKUPS) & 1;
     OPT(OPT_BACKUPS, fresh ? PD_MENU_NEW "SAVE BACKUPS\tCHECK AND RESTORE" : "SAVE BACKUPS\tCHECK AND RESTORE");
@@ -21769,8 +21779,10 @@ static void home_hero(struct home_state *h, struct library *l) {
   }
   const struct home_game *hg = &m->games[g];
   const struct game_info *gi = game_info_find(l->games.names[g]);
-  snprintf(m->meta, sizeof m->meta, "%s%s · %s %s%s%s%s%s%s%s", last > 0 ? "Played " : "New to you", last > 0 ? ago : "",
-           hg->console, l->items[g].hack ? "romhack" : pc_game_path(path) ? "fan game" : "game",
+  const char *support = gi ? game_info_support_text(gi->windows) : "";
+  snprintf(m->meta, sizeof m->meta, "%s%s · %s %s%s%s%s%s%s%s%s%s", last > 0 ? "Played " : "New to you", last > 0 ? ago : "",
+           hg->console, l->items[g].hack ? "romhack" : pc_game_path(path) ? "fan game" : "game", support[0] ? " · " : "",
+           support,
            gi && gi->region[0] ? " · " : "", gi ? gi->region : "", gi && gi->author[0] ? " · by " : "",
            gi ? gi->author : "", l->versions[g][0] ? " · " : "", l->versions[g]);
   if (gi) // GAME INFO's synopsis (the hero drops it first when room is short)
@@ -22497,6 +22509,7 @@ int main(int argc, char **argv) {
   int frames = 0;
 #ifdef POCKET_N3DS
   rom_list_n3ds = true; // the game list shows .3ds / .cci games
+  se_n3ds_opener = se_open_gen6; // SAVE EDITOR's X / Y and Omega Ruby / Alpha Sapphire part lives with the 3DS backend
 #endif
 #ifdef POCKET_DS
   se_gen4_opener = se_open_gen4; // SAVE EDITOR's HeartGold / SoulSilver part lives with the DS backend
@@ -22745,6 +22758,17 @@ int main(int argc, char **argv) {
     if (colon)
       pc_book_page(!strncmp(v, "bag", 3) ? PC_PAGE_BAG : !strncmp(v, "dex", 3) ? PC_PAGE_DEX : PC_PAGE_GUIDE, colon + 1,
                    &st);
+  } else if (getenv("POCKET_EDIT_SAVE")) {
+    // POCKET_EDIT_SAVE=<game file>: EDIT SAVE on that game, no game list (a headless look; --frames / --shot,
+    // POCKET_MENU_KEYS).
+    menuFrames = frames;
+    menuShot = shot;
+    menuKeys = getenv("POCKET_MENU_KEYS");
+    const char *game = getenv("POCKET_EDIT_SAVE"), *leaf = game;
+    for (const char *c = game; *c; c++)
+      if (*c == '/' || *c == '\\')
+        leaf = c + 1;
+    save_editor(game, leaf);
   } else if (getenv("POCKET_LINK")) {
     // POCKET_LINK="romA|romB[|...]": LINK PLAY straight away (a headless look; --frames / --shot as for a game).
     static char roms[LINK_PLAY_MAX][1024];

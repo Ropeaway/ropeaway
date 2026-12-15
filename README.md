@@ -358,17 +358,18 @@ PC fan games made with RPG Maker XP, VX or VX Ace (most on Pokemon Essentials) p
 | Empire | Essentials v17.2 | ◐ PARTLY: party, place | Beta: title, new game, save, load ¹ | Run on copy |
 | Bushido | Essentials v18.1 | ◐ PARTLY: party, place | Beta: title, new game, save, load ¹ | Run on copy |
 | Insurgence | Original RPG Maker XP player (runs on a newer one) | ◐ PARTLY: party, place, zoom, `WIDE VIEW` | Beta: title, new game, save, load ¹ | Run on copy |
-| GS Vitro | Essentials v16 | Untested | Beta: title, new game, save, load ¹; on an emulator up to its map | Not yet |
+| GS Vitro | Essentials v16 | ◐ PARTLY: party, place (the companion panel fills on the handheld audit) | Beta: title, new game, save, load ¹; on an emulator up to its map | Not yet |
 | Opalo | Essentials v15/16 | ◐ PARTLY: party, place; starts in English | Beta: title, new game, save, load ¹ | Run on copy |
 | Realidea | Essentials v15/16 | ◐ PARTLY: party, place; starts in English | Beta: title, new game, save, load ¹ | Run on copy |
 | Africanvs | Essentials v15/16 | ◐ PARTLY: party, place; starts in English | Beta: title, new game, save, load ¹ | Run on copy |
-| Reminiscencia | Essentials v15/16 | ◐ PARTLY: party, place; starts in English | ✅ a new game starts, in English | Run on copy |
+| Reminiscencia | Essentials v15/16 | ◐ PARTLY: party, place; starts in English | ◐ PARTLY: a new game starts, in English, with the companion panel | Run on copy |
+| Keishou | Essentials | ◐ PARTLY: party, place | ✅ a new game, a save and that save loaded back; party, place, `BAG`, `DEX` and `GUIDE` fill in | Run on copy |
+| Giovanni Origins | Essentials | ◐ PARTLY: party, place | ◐ PARTLY: a new game starts | Run on copy |
 | Phoenix Rising | Its own player | ▶ PLAY ONLY: zoom, xBRZ, clock and play time beside it | ❌ (not RPG Maker) | Run on copy |
 
 ¹ Checked with the Android player and its scripts on a PC (the games' title, a new game up to the first map you
 walk on, a save, and that save loaded back); a phone hasn't played them yet.
 
-Also checked on Android: Keishou ◐ (a new game starts; the companion not checked yet), Giovanni Origins ✅ (a new game starts).
 Another RPG Maker game with a `Game.ini` plays as well, untested. No companion data from a real playthrough of a fan
 game exists yet, so treat the wings' tags as expected, not proven.
 
@@ -771,6 +772,14 @@ Every change, one line each (a pull request that changes what the fork adds upda
   nothing instead of stopping the game; and the companion gets its settings from a
   small script as well as from the environment, so it fills in where the player runs on a translated C library (an
   x86_64 tablet or emulator running the arm64 player).
+- **The List view scrolls back to its first game with a controller**: with the games grouped, the group's name stays
+  stuck at the top of the list and covers the row under it. Moving up with the D-pad scrolled each row only to the
+  list's top edge, under that name, so the row you were on was hidden and the first game never came back into sight.
+  A row you move to now scrolls on until it sits just under the group's name.
+- **The phone keyboard's Enter confirms in fan games on Android**: a game reads the keys once a frame, and the
+  on-screen keyboard sends Enter's press and release together, so a game that asks for Enter (Keishou's name entry,
+  "Press Enter to confirm") never saw it and a player with no hardware keyboard couldn't get past naming. Every key
+  from a keyboard is now held down for at least 80 ms, a few frames, before it's let go.
 - **Fan games with an accent in their settings start on Android** (Reminiscencia, Indigo, Eon Guardians): mkxp-z runs
   each `mkxp.json` it reads, and the game's title, through a character set guess, and for some guesses it crashed at
   once (a converter used without checking it opened), on phones as well as the emulator. The player is fixed
@@ -1480,6 +1489,11 @@ Every change, one line each (a pull request that changes what the fork adds upda
   first (every last form's, named, when its line branches), then its own, and a later form's set keeps its species;
   `NATURE`, `QUICK EVS` and `QUICK SET`'s `PERFECT` go by the last form's sets and base stats, asking which form once
   when the line branches.
+- **EDIT SAVE for 3DS games** on the desktop host: X / Y, Omega Ruby / Alpha Sapphire, Sun / Moon and Ultra Sun /
+  Ultra Moon saves (and the hacks that keep their save): money, the bag's counts, party and all the PC boxes' Pokemon,
+  with names read from the player's own cart in the save's language. Each changed block's CRC is written in the save's
+  table again and every other byte stays; Sun on are signed again as the game signs them (an unchanged save re-signs
+  byte for byte), and a Pokemon on a locked battle team is left alone. The backup goes beside the cart's save folder.
 - **PC fan games' names** read like the rest of the list: "Pokémon" first and spelled the games' way, whatever the game's
   own title had ("Fire Ash", "Pokemon Africanvs" and "POKEMON DESOLATION" become "Pokémon Fire Ash", "Pokémon Africanvs"
   and "Pokémon Desolation"); a RENAME still wins.
@@ -1513,7 +1527,7 @@ Every change, one line each (a pull request that changes what the fork adds upda
   A launch splash (the logo inside a rope ring that draws itself, red top and white bottom, in the APP THEME's
   colours; any input skips it, REDUCE MOTION holds it still) opens the game list. Ropeaway adds its own three looks from its logo: `STICKER` (cream and ink on sage, red focus),
   `HANDHELD` (purple shell round green screen windows) and `NIGHT TRAIL` (dim warm
-  near black for a dark room, the same in light and dark). `GET STARTED` opens with `PICK A LOOK` to choose one. With one of them the game list opens on `HOME`, drawn at the screen's own resolution in the look's own font (Fredoka, Pixelify Sans or Outfit): the game you're on in a large card with its tags, save, rope meter, three save slots and one row of buttons (`Play`, `Edit save`, `Box art`, `Back up`), over shelves of box art (`Keep playing`, `Favorites`, one a console). A built-in game info list (`gamedata/info/games.toml`, our own words, works offline) adds a synopsis, the region and tags such as `Hard`, `Realmon` / `Fakemon` / `Mixed` and `New region` to the card for every supported game (170 entries: every supported game from the official carts to the PC fan games, plus the other official games and popular hacks; a build check fails when a supported game has none), and names who made a romhack or fan game. The game menu becomes a side sheet in the same look: `Resume`, `Party`, `Save state` and `Load state` tiles (with the state's age), then `Switch game`, `Fast-forward`, `Full screen`, `Achievements`, `About Ropeaway` and `Back to games`, and its questions ask on a small card with `Cancel` picked. `SETTINGS` becomes two panes in the same look: the groups down the left, the picked group's settings with their values on the right, `L` / `R` to jump a group, and its pick-lists in the look too. On Android the pages `SHADERS`, `FIELD HUD`, `QUICK MENU`, `OVERLAY`, `ROMS FOLDER`, `GAME SAVES`, `SAVE BACKUPS`, `HIDDEN GAMES`, `COVER ART`, `ScreenScraper`, `RetroAchievements`, `CHEATS`, `LICENSES` and `TOUCH CONTROLS`, every Settings question, sign-in and key card, and the slider pop-up are drawn in the look too. `CUSTOMIZE`'s pages are drawn in the look too. `COMPANION VIEW` and `DS LAYOUT` pick from tiles drawn in the look (each layout's screen with the game as the bright box, `In use` on yours). `GET STARTED`'s pages are drawn the same way (the page's line under its title, the choices in a card that fits them).
+  near black for a dark room, the same in light and dark). `GET STARTED` opens with `PICK A LOOK` to choose one. With one of them the game list opens on `HOME`, drawn at the screen's own resolution in the look's own font (Fredoka, Pixelify Sans or Outfit): the game you're on in a large card with its tags, save, rope meter, three save slots and one row of buttons (`Play`, `Edit save`, `Box art`, `Back up`), over shelves of box art (`Keep playing`, `Favorites`, one a console). A built-in game info list (`gamedata/info/games.toml`, our own words, works offline) adds a synopsis, the region and tags such as `Hard`, `Realmon` / `Fakemon` / `Mixed` and `New region` to the card for every supported game (171 entries: every supported game from the official carts to the PC fan games, plus the other official games and popular hacks; a build check fails when a supported game has none), names who made a romhack or fan game, and says how well this app supports it (`Full companion`, `Partial companion`, `Beta`, `Play only`, `Plays, untested` or `Not playable in Ropeaway`). The game menu becomes a side sheet in the same look: `Resume`, `Party`, `Save state` and `Load state` tiles (with the state's age), then `Switch game`, `Fast-forward`, `Full screen`, `Achievements`, `About Ropeaway` and `Back to games`, and its questions ask on a small card with `Cancel` picked. `SETTINGS` becomes two panes in the same look: the groups down the left, the picked group's settings with their values on the right, `L` / `R` to jump a group, and its pick-lists in the look too. On Android the pages `SHADERS`, `FIELD HUD`, `QUICK MENU`, `OVERLAY`, `ROMS FOLDER`, `GAME SAVES`, `SAVE BACKUPS`, `HIDDEN GAMES`, `COVER ART`, `ScreenScraper`, `RetroAchievements`, `CHEATS`, `LICENSES` and `TOUCH CONTROLS`, every Settings question, sign-in and key card, and the slider pop-up are drawn in the look too. `CUSTOMIZE`'s pages are drawn in the look too. `COMPANION VIEW` and `DS LAYOUT` pick from tiles drawn in the look (each layout's screen with the game as the bright box, `In use` on yours). `GET STARTED`'s pages are drawn the same way (the page's line under its title, the choices in a card that fits them).
   `LIBRARY VIEW` (`SETTINGS` > `SCREEN`, or `SELECT` on the game list) lays the games out as `SHELF`, `GRID` or `LIST`
   whatever the APP THEME, in the theme's colours. With one of Ropeaway's looks `GRID` and `LIST` are drawn in the look
   too: a grid of covers with the collections down the left, or a tight list of games with tags beside a card of the
