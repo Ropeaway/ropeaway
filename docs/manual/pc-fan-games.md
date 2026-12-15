@@ -440,11 +440,16 @@ the companion read it.
 | Itinerant | Plays: a new game starts |
 | Keishou | Starts: a new game, and you type your name with the phone's keyboard; the companion wasn't checked yet |
 | Reborn | Plays: a new game starts |
-| Rejuvenation | Starts: its title screen; on the emulator it ran out of memory there, so it needs a phone to check further |
+| Rejuvenation | Plays: a new game starts (see below about its `Updates` line) |
 | Floral Tempest | Plays: a new game starts |
-| Giovanni Origins | Starts: the title and its `New Game` menu (not played further) |
+| Giovanni Origins | Plays: a new game starts |
 | Reminiscencia | Closes as it starts on the emulator |
 | Insurgence, Awakening, Bushido, Empire, GS Vitro, Opalo, Realidea, Africanvs | Play: see [Older fan games on Android](#older-fan-games-on-android) |
+
+Rejuvenation's main menu starts with an `Updates` line. If a patch is
+out and you pick it, the game downloads the patch into its own folder and
+then closes. Start it again from the library and
+the menu reads `Up to date`.
 
 For now on Android:
 

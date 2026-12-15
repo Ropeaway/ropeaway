@@ -345,7 +345,7 @@ PC fan games made with RPG Maker XP, VX or VX Ace (most on Pokemon Essentials) p
 | Game | Built on | Windows | Android | Checked on Windows |
 | --- | --- | --- | --- | --- |
 | Reborn | Essentials (Reborn's own) | ◐ PARTLY: party, place, battle with the foe's card | ✅ a new game starts | Run on copy |
-| Rejuvenation | Essentials (Reborn's own) | ◐ PARTLY: party, place | ◐ its title; ran out of memory on the emulator after it | Run on copy |
+| Rejuvenation | Essentials (Reborn's own) | ◐ PARTLY: party, place | ✅ a new game starts (its own `Updates` line patches the game and closes it; start it again) | Run on copy |
 | Desolation | Essentials (Reborn's own) | ◐ PARTLY: party, place | ✅ a new game starts | Run on copy |
 | Tectonic | Essentials v19.1 | ◐ PARTLY: party, place, dex counts | ✅ a new game starts | Run on copy |
 | Fire Ash | Essentials v19.1 | ◐ PARTLY: party, place, battle, zoom | ✅ a save loads; `BAG` and `GUIDE` fill in | Run on copy |
@@ -367,7 +367,7 @@ PC fan games made with RPG Maker XP, VX or VX Ace (most on Pokemon Essentials) p
 ¹ Checked with the Android player and its scripts on a PC (the games' title, a new game up to the first map you
 walk on, a save, and that save loaded back); a phone hasn't played them yet.
 
-Also checked on Android: Keishou ◐ (a new game starts; the companion not checked yet), Giovanni Origins ◐ (its title and `New Game` menu).
+Also checked on Android: Keishou ◐ (a new game starts; the companion not checked yet), Giovanni Origins ✅ (a new game starts).
 Another RPG Maker game with a `Game.ini` plays as well, untested. No companion data from a real playthrough of a fan
 game exists yet, so treat the wings' tags as expected, not proven.
 
