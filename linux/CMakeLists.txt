@@ -387,6 +387,9 @@ if(BUILD_TESTING)
     # ANDROID: a game's own rbconfig.rb is found (Reborn loads rubygems at start).
     add_test(NAME fangame-game-stdlib COMMAND ${PD_RUBY} ${CMAKE_CURRENT_SOURCE_DIR}/test_fangame_game_stdlib.rb
              ${CMAKE_CURRENT_SOURCE_DIR}/../fangame/src/main/assets/patches/game_stdlib.rb)
+    # ANDROID: a desktop-only library that can't load (Rejuvenation's Discord status) gets a stand-in.
+    add_test(NAME fangame-desktop-only COMMAND ${PD_RUBY} ${CMAKE_CURRENT_SOURCE_DIR}/test_fangame_desktop_only.rb
+             ${CMAKE_CURRENT_SOURCE_DIR}/../fangame/src/main/assets/patches/desktop_only.rb)
     # The input paths in a mock RGSS loop: one row a tap and a repeat by the clock through 'source' however often the
     # game runs Input.update, and each path's cost a frame (printed; ruby bench_companion_input.rb ... --full for more).
     add_test(NAME companion-bench COMMAND ${PD_RUBY} ${CMAKE_CURRENT_SOURCE_DIR}/bench_companion_input.rb ${CMAKE_CURRENT_SOURCE_DIR}/pc_companion.rb)

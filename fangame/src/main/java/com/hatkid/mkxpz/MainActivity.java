@@ -280,6 +280,11 @@ public class MainActivity extends SDLActivity
             File stdlib = extractAsset("patches/game_stdlib.rb", "patch_game_stdlib.rb");
             if (stdlib != null)
                 preload.put(stdlib.getAbsolutePath());
+            // Ropeaway: a library built for the desktop only (Rejuvenation's Discord status) gets a stand-in that does
+            // nothing instead of stopping the game.
+            File desktopOnly = extractAsset("patches/desktop_only.rb", "patch_desktop_only.rb");
+            if (desktopOnly != null)
+                preload.put(desktopOnly.getAbsolutePath());
             // Real fullscreen: hides status and navigation bars (immersive)
             conf.put("fullscreen", true);
             // Mobile GPU drivers often need these to draw tilemaps/text right
