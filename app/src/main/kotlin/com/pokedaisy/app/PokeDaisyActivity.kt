@@ -4084,6 +4084,29 @@ class PokeDaisyActivity : Activity() {
         return fn
     }
 
+    /** The DISPLAY LAYOUT hotkey (R3 by default), as the desktop's: a DS game on one screen steps DS LAYOUT, one screen
+     * steps COMPANION VIEW (WINDOW, SIDE PANEL, FULL SCREEN), two screens swap the game and the companion. */
+    private fun nextDisplayLayout() {
+        val prefs = Prefs(this)
+        when {
+            dsStageOn -> nextDsLayout()
+            ::sidePanel.isInitialized && sidePanel.enabled -> {
+                val (w, f) = com.pokedaisy.app.companion.ui.nextCompanionView(prefs.companionWindow, prefs.companionFullScreen)
+                prefs.companionFullScreen = f
+                battleCardsOn.value = f
+                prefs.companionWindow = w
+                sidePanel.setWindow(w)
+                showHud(tr("COMPANION VIEW") + ": " + tr(com.pokedaisy.app.companion.ui.companionViewLabel(w, f)))
+            }
+            secondScreen() != null -> {
+                val on = !Screens.swapped(this, prefs)
+                Screens.setSwapped(this, prefs, on)
+                syncPresentation()
+                showHud(tr("SWAP SCREENS") + ": " + tr(if (on) "ON" else "OFF"))
+            }
+        }
+    }
+
     /** The DS LAYOUT hotkey: the next layout, saved as SETTINGS > DS LAYOUT's, and its name over the game. A game whose
      * touch screen isn't followed skips ONE SCREEN (it would look as PICTURE IN PICTURE does there). */
     private fun nextDsLayout() {
@@ -5440,6 +5463,7 @@ class PokeDaisyActivity : Activity() {
             Hotkeys.Action.MUTE -> if (e.pressed) toggleMute()
             Hotkeys.Action.TOUCH_SCREEN -> if (e.pressed) { com.pokedaisy.app.companion.FeatureTips.used(TipId.DS_TRIGGERS); toggleDsTouch() }
             Hotkeys.Action.DS_LAYOUT -> if (e.pressed) { com.pokedaisy.app.companion.FeatureTips.used(TipId.DS_TRIGGERS); nextDsLayout() }
+            Hotkeys.Action.DISPLAY_LAYOUT -> if (e.pressed) nextDisplayLayout()
             Hotkeys.Action.FF_FASTER, Hotkeys.Action.FF_SLOWER -> if (e.pressed) ffStep(if (e.action == Hotkeys.Action.FF_FASTER) 1 else -1)
             Hotkeys.Action.ZOOM_IN, Hotkeys.Action.ZOOM_OUT, Hotkeys.Action.ZOOM_TOGGLE -> if (e.pressed) zoomHotkey(e.action)
         }

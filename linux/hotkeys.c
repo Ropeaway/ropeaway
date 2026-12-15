@@ -239,12 +239,17 @@ bool hk_load(struct hk_binds *b, const char *path, const char *const *names, int
   if (!f)
     return false;
   char line[1024];
+  b->rev = 0;
   while (fgets(line, sizeof line, f)) {
     char *eq = strchr(line, '=');
     if (line[0] == '#' || line[0] == ';' || !eq)
       continue;
     *eq = 0;
     trim(line);
+    if (!strcmp(line, "rev")) {
+      b->rev = atoi(eq + 1);
+      continue;
+    }
     int a = -1;
     for (int i = 0; i < count && i < HK_MAX_ACTIONS; i++)
       if (names[i] && !strcmp(names[i], line))
@@ -277,6 +282,8 @@ bool hk_save(const struct hk_binds *b, const char *path, const char *const *name
   fprintf(f, "# HOTKEYS: keyboard keys and controller combos, up to %d an action (SETTINGS > HOTKEYS writes this).\n"
              "# key:<SDL key name> or key:#<keycode>, pad:<SDL button name>; + holds them together, a comma another one.\n",
           HK_SLOTS);
+  if (b->rev > 0)
+    fprintf(f, "rev = %d\n", b->rev);
   for (int a = 0; a < count && a < HK_MAX_ACTIONS; a++) {
     if (!names[a])
       continue;

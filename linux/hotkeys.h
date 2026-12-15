@@ -24,6 +24,7 @@ struct hk_chord {
 };
 struct hk_binds {
   struct hk_chord c[HK_MAX_ACTIONS][HK_SLOTS]; // an action's bindings, the empty ones last
+  int rev; // the file's "rev =" (the defaults' revision it was last moved to; 0 a file without one)
 };
 struct hk_event {
   int action;
@@ -62,7 +63,8 @@ bool hk_chord_parse(const char *s, struct hk_chord *c);
 void hk_chord_write(const struct hk_chord *c, char *out, size_t size);
 
 /* DATA/hotkeys.ini at PATH over B (an action not in the file keeps B's bindings; "name =" with nothing clears it).
- * NAMES: each action's word in the file, COUNT of them. True when the file was there. */
+ * NAMES: each action's word in the file, COUNT of them. True when the file was there; B's rev is then the file's.
+ * hk_save writes B's rev when it's above 0. */
 bool hk_load(struct hk_binds *b, const char *path, const char *const *names, int count);
 bool hk_save(const struct hk_binds *b, const char *path, const char *const *names, int count);
 #endif
