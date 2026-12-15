@@ -429,10 +429,13 @@ game's folder, they save in a folder of the game's own in the app's storage,
 and a save already in the game's folder is copied there the first time (the one
 in the game's folder stays as it was).
 
-A game made for the original RPG Maker XP player (Insurgence) needs one of the
-other older games in a folder next to its own, as on Windows (see
-[Games made for the original RPG Maker XP player](#games-made-for-the-original-rpg-maker-xp-player)):
-the app borrows that game's help for the biggest maps.
+Insurgence, made for the original RPG Maker XP player, needs nothing else on
+Android: no other game has to sit next to its folder, as it does on Windows.
+Its flying maps are drawn flat, as on Windows. Each time it starts it says
+some fonts are missing and asks you to copy them in Control Panel; press `C`
+to go on (its text still uses the game's own font). Its name screen reads
+letters from a keyboard, so the `C` button types a "c" there: type the name
+with a keyboard and press Enter.
 
 ### Games checked on Android
 
@@ -455,7 +458,8 @@ the companion read it.
 | Floral Tempest | Plays: a new game starts |
 | Giovanni Origins | Plays: a new game starts |
 | Reminiscencia | Plays: a new game starts, in English |
-| Insurgence, Awakening, Bushido, Empire, GS Vitro, Opalo, Realidea, Africanvs | Play: see [Older fan games on Android](#older-fan-games-on-android) |
+| Insurgence | Plays: a new game onto its first maps, a save, and that save loaded back; your party and the place fill in. See [Older fan games on Android](#older-fan-games-on-android) |
+| Awakening, Bushido, Empire, GS Vitro, Opalo, Realidea, Africanvs | Play: see [Older fan games on Android](#older-fan-games-on-android) |
 
 Rejuvenation's main menu starts with an `Updates` line. If a patch is
 out and you pick it, the game downloads the patch into its own folder and

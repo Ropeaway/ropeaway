@@ -229,6 +229,33 @@ module RopeawayRuby18
       registry.define_singleton_method(:get) { |_key, _path, _name, default = nil, *_| default }
       Object.const_set(:MiniRegistry, registry)
     end
+    # MGC's H-Mode7 (Insurgence's flying maps, "[HM7]" in the map's name) is drawn by a Windows DLL that can't run
+    # here: those maps are drawn as ordinary maps, as the desktop does (linux/pc_rgss_standins.rb).
+    if Object.const_defined?(:Game_System) && ::Game_System.method_defined?(:hm7)
+      ::Game_System.class_eval do
+        def hm7; false; end
+        def hm7=(_on); @hm7 = false; end
+      end
+      LOG << 'Mode 7 maps drawn flat'
+    end
+
+    # Essentials' own tilemap (CustomTilemap) shows each tile straight from the tileset. A tileset taller than the
+    # graphics chip takes (Insurgence's outdoor sets, up to 35616 pixels) can't be shown that way on this player
+    # ("not supported for mega surfaces"), but tiles can still be copied out of it: that tilemap then copies each
+    # tile into a bitmap of its own, as it does for tiles of another size.
+    if Object.const_defined?(:CustomTilemap) &&
+       (::CustomTilemap.method_defined?(:getRegularTile) || ::CustomTilemap.private_method_defined?(:getRegularTile))
+      ::CustomTilemap.prepend(Module.new do
+        def getRegularTile(sprite, id)
+          super
+        rescue Exception => e # mkxp-z's MKXPError is no StandardError
+          raise if @diffsizes || !e.message.to_s.include?('mega surfaces')
+          @diffsizes = true
+          super
+        end
+      end)
+      LOG << 'tall tilesets drawn tile by tile'
+    end
   end
 
   EMPTY_CALL = /(\b[A-Za-z_]\w*[?!]?) \(\)/
@@ -393,6 +420,75 @@ end
       raise unless e.message.include?('No instance data')
     end
   end
+end
+
+# The oldest Essentials (Insurgence) replace Input with their own, which asks Windows for each key (GetAsyncKeyState,
+# GetKeyState, GetKeyboardState through Win32API) and never runs the player's Input.update; the Win32API stand-in
+# answered 0, so no button reached the game. Those calls are answered from the player's own keys here (the touch
+# buttons and a controller press keys too), and when the game's Input never runs the player's update, it is run here,
+# once a frame, so the keys stay current. A game on the player's own Input keeps its update as it was.
+module RopeawayKeys
+  # The player's own update and key test, kept before the game replaces them (Insurgence redefines both).
+  NATIVE_PRESS = (defined?(::Input) && ::Input.respond_to?(:pressex?) ? (::Input.method(:pressex?) rescue nil) : nil)
+  NATIVE_UPDATE = (NATIVE_PRESS ? (::Input.method(:update) rescue nil) : nil)
+  @native = -2 # the frame the player's update last ran through the game's Input
+  @mine = -1   # the frame it last ran here
+
+  class << self
+    attr_accessor :native
+
+    def frame
+      defined?(::Graphics) && ::Graphics.respond_to?(:frame_count) ? ::Graphics.frame_count : 0
+    end
+
+    def fresh
+      f = frame
+      return if @native >= f - 1 || @mine == f
+      @mine = f
+      NATIVE_UPDATE.call
+    end
+
+    # GetAsyncKeyState / GetKeyState: the high bit while the key [vk] is down.
+    def state(vk)
+      fresh
+      NATIVE_PRESS.call(vk.to_i & 0xff) ? 0x8000 : 0
+    rescue StandardError
+      0
+    end
+
+    # GetKeyboardState: [buf]'s 256 bytes, 0x80 for each key down.
+    def keyboard(buf)
+      return 0 unless buf.is_a?(String) && buf.bytesize >= 256
+      fresh
+      256.times { |vk| buf.setbyte(vk, (vk > 0 && NATIVE_PRESS.call(vk)) ? 0x80 : 0) }
+      1
+    rescue StandardError
+      0
+    end
+  end
+end
+
+if RopeawayKeys::NATIVE_UPDATE && defined?(::Win32API)
+  module Input
+    def self.update(*a)
+      RopeawayKeys.native = RopeawayKeys.frame
+      RopeawayKeys::NATIVE_UPDATE.call(*a)
+    end
+  end
+
+  Win32API.prepend(Module.new do
+    def call(*a)
+      case @func
+      when 'GetAsyncKeyState', 'GetKeyState' then RopeawayKeys.state(a[0])
+      when 'GetKeyboardState' then RopeawayKeys.keyboard(a[0])
+      else super
+      end
+    end
+
+    def Call(*a)
+      call(*a)
+    end
+  end)
 end
 
 Fixnum = Integer unless defined?(Fixnum)
