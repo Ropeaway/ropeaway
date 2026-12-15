@@ -132,5 +132,11 @@ int main() {
   // The layout steps round both ways.
   assert(layout_step(L_COUNT - 1, 1) == 0 && layout_step(0, -1) == L_COUNT - 1 && layout_step(99, 1) == 0);
   assert(std::string_view(layout_name(L_PIP)) == "PICTURE IN PICTURE");
+  // The page combine (SWAP SCREENS during an Ultra Sun / Ultra Moon page): SIDE BY SIDE on a TV keeps both readable.
+  {
+    const Placement both = place(L_SIDE, 1920, 1080, false, false);
+    assert(both.top.shown() && both.touch.shown() && both.top.y == both.touch.y && both.top.h == both.touch.h);
+    assert(both.top.x + both.top.w <= both.touch.x && both.touch.x + both.touch.w <= 1920 && both.top.h >= 600);
+  }
   std::puts("n3ds layout: ok");
 }
