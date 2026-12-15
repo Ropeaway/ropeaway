@@ -175,7 +175,7 @@ object GameTitles {
         "3b6c51d8fb6b513bdd01b7bda3ed8965bc985d58" to "Pokémon Ultra Violet",
         "033d05374ae34eb84fae62c693ca8f3da23dd1bd" to "Pokémon FireRed Rocket Edition",
         "1ee1557db1e4c2e0e94c6306efcc40506bc40cc9" to "Pokémon Ash Gray",
-        "92ed82145c013069472153391c7aab1cfbf37b75" to "Pokémon Ash Gray Fork Bug Fix",
+        "92ed82145c013069472153391c7aab1cfbf37b75" to "Pokémon Ash Gray",
         "ab3bc012598d73dce965450df79893aeff97c834" to "Pokémon Modern Emerald",
         "5b38a681b6924ef3e0bb9f6cfbf22426c4c4e523" to "Pokémon Elite Redux",
         "2f3e17e55c6afe23da97ec0f96a067eeb142ad15" to "Pokémon Elite Redux",
@@ -386,10 +386,13 @@ object GameTitles {
 
     private val TAGS = Regex("""\s*[(\[][^)\]]*[)\]]""")
     private val NUMBERING = Regex("""^\d{1,5}\s*-\s+""")
+    /** A build's words at the end ("Ash Gray Fork Bug Fix"): the game's name is the part before them. */
+    private val BUILD_TAIL = Regex("""(?i)\s+(fork\s+bug\s*fix|bug\s*fix(ed)?|bug\s+fixed)$""")
 
     /**
      * A file name without its dump-set tags: "(USA, Europe)", "(Rev 1)", "(v1.3.1)",
-     * "[!]", a leading "1636 - " release number, underscores for spaces. The whole
+     * "[!]", a leading "1636 - " release number, underscores for spaces, a build's
+     * "Fork Bug Fix" at the end. The whole
      * name back when nothing would be left.
      */
     fun tidy(name: String): String =
@@ -398,6 +401,7 @@ object GameTitles {
             .replace(NUMBERING, "")
             .replace(Regex("""\s+"""), " ")
             .trim().trimEnd('-', ' ')
+            .replace(BUILD_TAIL, "")
             .ifEmpty { name }
 
     private class Entry(
@@ -420,7 +424,9 @@ object GameTitles {
     /** Which games [BY_SHA1] knew when the cache was written: a file found nameless then may have a name now. */
     /** Randomized retail carts are named too ([randomizedTitle]): a cache from before asks its nameless files again. */
     private const val RANDOMIZED_KNOWN = "\tupr-4.6.1"
-    private val KNOWN = "#known\t" + Integer.toHexString(BY_SHA1.keys.sorted().hashCode()) + RANDOMIZED_KNOWN
+    /** A known game's name was changed too ("Ash Gray Fork Bug Fix" is "Ash Gray" now): titles no game has any more are asked again. */
+    private val NAMES_KNOWN = "\tn" + Integer.toHexString(BY_SHA1.values.toSortedSet().hashCode())
+    private val KNOWN = "#known\t" + Integer.toHexString(BY_SHA1.keys.sorted().hashCode()) + RANDOMIZED_KNOWN + NAMES_KNOWN
 
     /** How [RomCategory] was decided when the cache was written: a cache from before asks every file again. */
     private const val CATEGORIES = "#categories\t4"
@@ -451,7 +457,10 @@ object GameTitles {
                     else Entry(size, modified, p[3].ifEmpty { null }, category)
             }
             // Written before a game was added (an app update): ask the nameless files again.
-            if (stale) map.values.removeAll { it.title == null }
+            if (stale) {
+                val names = BY_SHA1.values.toHashSet()
+                map.values.removeAll { it.title == null || (it.title !in names && !it.title.endsWith(RANDOMIZED)) }
+            }
             // Categories decided another way (Yellow was GBC once): every file's is asked again.
             if (categoriesStale) map.replaceAll { _, e -> Entry(e.size, e.modified, e.title, null, null) }
             // A GB game from before these Color games were known: identify() reads it again (a retail one's category
