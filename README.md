@@ -527,6 +527,10 @@ Every change, one line each (a pull request that changes what the fork adds upda
 <details>
 <summary>The full list</summary>
 
+- **3DS games with no save yet start a new game on Android**: they said the save was corrupted at every start, because
+  the app left Azahar an empty save folder with its format file, which the game reads as a formatted save with no file
+  in it. With no save beside the game, the folder and its format file go too, so Azahar says the save isn't formatted
+  and the game makes a new one, as on the desktop (Azahar's own copy is backed up first, as before).
 - **3DS games in the Android release, as a beta**: the release APK now carries the 3DS player (Azahar, the n3ds
   module), not yet checked on a device. 3DS cards say `Beta`, and the game's card says so too. If the player can't
   load, can't set up or closes the app while a game starts, the 3DS card says `Didn't start` and PLAY explains once

@@ -50,12 +50,34 @@ class N3dsSavesTest {
         val (root, rom, sav) = setup(null)
         val h = ready(N3dsSaves.handIn(root, x, sav, rom, "s1"))
         assertNull(h.handed)
-        assertFalse(N3dsSaves.mainFile(root, x).exists())
+        // No archive at all: Azahar tells the game it isn't formatted, and the game makes a new save. An empty folder
+        // would read as a formatted save with no file in it, which the game calls corrupted.
+        assertFalse(N3dsSaves.saveFolder(root, x).exists())
+        assertFalse(N3dsSaves.metadata(root, x).exists())
         // The game saves for the first time: it comes back beside the game.
         N3dsSaves.mainFile(root, x).apply { parentFile!!.mkdirs(); writeBytes(save(2)) }
         assertEquals(N3dsSaves.Out.COPIED, N3dsSaves.takeBack(root, h, final = true, stamp = "s2"))
         assertArrayEquals(save(2), sav.readBytes())
         assertNull(N3dsSaves.current(root, x))
+    }
+
+    @Test fun aNewGameAfterAnUnsavedOneStartsUnformattedAgain() {
+        // An earlier boot left the format file and an empty folder (the game formatted, then quit before saving).
+        val (root, rom, sav) = setup(null)
+        N3dsSaves.saveFolder(root, x).mkdirs()
+        N3dsSaves.metadata(root, x).writeBytes(ByteArray(16))
+        ready(N3dsSaves.handIn(root, x, sav, rom, "s1"))
+        assertFalse(N3dsSaves.saveFolder(root, x).exists())
+        assertFalse(N3dsSaves.metadata(root, x).exists())
+    }
+
+    @Test fun aBlankCopyLeftInAzaharIsBackedUpThenCleared() {
+        val (root, rom, sav) = setup(null)
+        N3dsSaves.mainFile(root, x).apply { parentFile!!.mkdirs(); writeBytes(ByteArray(size)) }
+        N3dsSaves.metadata(root, x).writeBytes(ByteArray(16))
+        ready(N3dsSaves.handIn(root, x, sav, rom, "s1"))
+        assertEquals(size.toLong(), File(N3dsSaves.backups(root, x).first(), "main").length())
+        assertFalse(N3dsSaves.saveFolder(root, x).exists())
     }
 
     @Test fun refusesAFileOfTheWrongSize() {

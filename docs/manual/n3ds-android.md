@@ -97,6 +97,10 @@ it into Azahar's own folder. When you leave the game, or the app goes to the
 background, the game's save is copied back beside the game, with a backup of
 the old one first.
 
+A game with no save beside it yet starts as a new game, and makes its own save
+the first time you save in it. (Before 0.4.55, such a game said its save data
+was corrupted at every start.)
+
 If something else changed the save beside the game while you played (another
 app, a sync), Ropeaway keeps that one and puts the game's in its 3DS backups,
 and says so. The game menu's `RESTORE BACKUP` in the library brings back an
