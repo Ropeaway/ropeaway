@@ -972,6 +972,12 @@ Every change, one line each (a pull request that changes what the fork adds upda
   take FullDex's one-screen battle buttons instead (ported from its Ultra Sun / Ultra Moon add-on): FIGHT beside
   POKEMON over BAG with RUN under them, the moves stacked at the bottom right with Z-Power or Mega beside them, the
   four targets in a 2 x 2 grid, the yes/no bars and a move's details, each cut out along its own outline.
+- **Ultra Sun and Ultra Moon's X menu in `ONE SCREEN`** (desktop host, on Azahar and NATIVE 3DS): the menu the game
+  keeps on the touch screen stands at the right of the top screen instead, ported from FullDex's add-on: the six
+  options cut out of its background with their names white on a dark edge, L and R keys for the two pages (the other
+  page's green "!" on its key), back and SAVE. A gold ring follows the game's cursor so a controller on a TV plays it
+  with the D-pad, A and Y; a click presses an option. The page an option opens brings the touch screen in until the X
+  menu is back. Found by the menu's own colours (Ultra Sun's yellow, Ultra Moon's blue), not game memory.
 - **Low PP warning** on the desktop host: a move's PP turns orange at a quarter left (2 where the full PP isn't known)
   and red at 0, in the summary, the party's move list and the battle's moves.
 - **Team check** on Android and the desktop host: GUIDE > NEXT BOSS has a TEAM CHECK section under the next boss's team:

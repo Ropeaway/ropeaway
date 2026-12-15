@@ -12967,8 +12967,8 @@ static int settings_page_in(bool *foldersChanged) {
         int n3dsCount = 0;
         const struct pd_layout_option *n3dsLayouts = pd_n3ds_layouts(&n3dsCount);
         int l = pd_n3ds_layout_load(root, docked_now());
-        ROW(ROW_N3DS, "%s\t%s", docked_now() ? "3DS LAYOUT ON TV" : "3DS LAYOUT",
-            n3dsLayouts[l >= 0 && l < n3dsCount ? l : 0].name);
+        ROW(ROW_N3DS, "%s%s\t%s", menu_new(PD_NEW_N3DS_ONE_SCREEN) ? PD_MENU_NEW : "",
+            docked_now() ? "3DS LAYOUT ON TV" : "3DS LAYOUT", n3dsLayouts[l >= 0 && l < n3dsCount ? l : 0].name);
       }
 #endif
       {
