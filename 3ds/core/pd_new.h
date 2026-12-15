@@ -70,6 +70,7 @@ enum pd_new_feature {
     PD_NEW_MUTE_BUTTON,      // the tab bar's MUTE chip and the quick menu's MUTE: its ACTIONS row and SOUND > MUTE GAME
     PD_NEW_DEFAULT_HOTKEYS,  // the new default hotkeys on the sticks and triggers: HOTKEYS' DISPLAY LAYOUT row
     PD_NEW_NEW_POKEMON, // a GBA game's EDIT SAVE: COPY IT, MAKE AN EGG and MAKE THE OTHER STARTERS (linux/save_edit.h)
+    PD_NEW_LAST_FORM_SETS, // a GBA game's EDIT SAVE: PRESETS, NATURE, QUICK EVS and PERFECT go by the last form
     PD_NEW_COUNT
 };
 

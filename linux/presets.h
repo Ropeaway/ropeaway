@@ -50,9 +50,9 @@ struct preset_notes {
   char line[PRESET_NOTES][96];
   int part[PRESET_NOTES]; /* the PART_ a line is about (PART_ALL: only the whole set; 0: always shown) */
 };
-/* P filled into M as far as E's game allows: species (when it differs), moves it can learn, nature, EVs, IVs (Hidden
- * Power's type through them), held item and ability. NOTES gets a line for each thing left out. Returns how many of
- * those were filled. */
+/* P filled into M as far as E's game allows: species (only another line's: a set for a later form keeps M's), moves it
+ * can learn, nature, EVs, IVs (Hidden Power's type through them), held item and ability. NOTES gets a line for each
+ * thing left out. Returns how many of those were filled. */
 int preset_apply(struct save_edit *e, const struct preset *p, struct se_mon *m, struct preset_notes *notes);
 /* What of a filled-in set to keep (EDIT SAVE's COPY WHAT?): its parts, ALL being the whole of it (its species too). */
 enum { PART_NATURE = 1, PART_IVS = 2, PART_EVS = 4, PART_MOVES = 8, PART_ITEM = 16, PART_ABILITY = 32,

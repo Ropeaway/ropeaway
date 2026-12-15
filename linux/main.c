@@ -16090,7 +16090,8 @@ static void editor_fill(struct save_edit *e, const struct preset *p, struct se_m
   menu_pick_hint(filled ? "WHAT THIS GAME CAN'T DO" : "NOTHING FILLED IN",
                  filled ? "The rest is filled in. KEEP THESE CHANGES keeps it." : NULL, rows, notes.count, 0);
 }
-/* M's sets for this game's generation (OTHER GENERATIONS for the rest); one picked fills M in. */
+/* M's sets for this game's generation (OTHER GENERATIONS for the rest); one picked fills M in. Its line's last forms'
+ * sets come first (each a branching line has, named), then its own. */
 static void editor_presets(struct save_edit *e, struct se_mon *m) {
   struct preset_list *all = presets_all(false);
   if (!all->count) { // nothing imported yet: the sets come down by themselves the first time
@@ -16098,9 +16099,22 @@ static void editor_presets(struct save_edit *e, struct se_mon *m) {
     all = presets_all(false);
   }
   int gen = se_generation(e);
-  char species[32];
-  const char *s = e->ops->species_name(e, m->species);
-  snprintf(species, sizeof species, "%s", s ? s : "");
+  int kinds[9], kindN = se_final_evolutions(e, m->species, kinds, 8);
+  bool later = false; // sets for a form it evolves into
+  for (int k = 0; k < kindN; k++)
+    later |= kinds[k] != m->species;
+  if (later) {
+    bool own = false;
+    for (int k = 0; k < kindN; k++)
+      own |= kinds[k] == m->species;
+    if (!own)
+      kinds[kindN++] = m->species;
+  }
+  char species[9][32];
+  for (int k = 0; k < kindN; k++) {
+    const char *s = e->ops->species_name(e, kinds[k]);
+    snprintf(species[k], sizeof species[k], "%s", s ? s : "");
+  }
   enum { CAP = 400 };
   static char text[CAP][112];
   static const char *rows[CAP + 1];
@@ -16109,9 +16123,10 @@ static void editor_presets(struct save_edit *e, struct se_mon *m) {
   while (running) {
     int n = 0, here = 0, elsewhere = 0;
     rows[n] = "", ids[n++] = -1; // the generations row, named below
+    for (int k = 0; k < kindN; k++)
     for (int i = 0; i < all->count; i++) {
       const struct preset *p = &all->v[i];
-      if (!preset_for(p, species))
+      if (!species[k][0] || !preset_for(p, species[k]))
         continue;
       bool same = !p->gen || p->gen == gen;
       here += same, elsewhere += !same;
@@ -16128,6 +16143,8 @@ static void editor_presets(struct save_edit *e, struct se_mon *m) {
       char head[48] = "";
       if (others)
         snprintf(head, sizeof head, "GEN %d ", p->gen);
+      if (later && kinds[k] != m->species) // a later form's set, named
+        snprintf(head + strlen(head), sizeof head - strlen(head), "%s ", species[k]);
       if (snprintf(text[n - 1], sizeof text[0], "%s%s%s%s\t%s", head, fmt, *fmt && p->name[0] ? ": " : "", p->name,
                    p->item) >= (int)sizeof text[0])
         text[n - 1][sizeof text[0] - 1] = 0; // cut short
@@ -16153,10 +16170,12 @@ static void editor_presets(struct save_edit *e, struct se_mon *m) {
       rows[0] = toggle;
     else
       first = 1;
-    int pick = menu_pick_hint(others ? "PRESETS: OTHER GENERATIONS" : "PRESETS",
-                              others ? "What this game can't do is listed after." : "A fills the set in; nothing is kept "
-                                                                                     "until KEEP THESE CHANGES.",
-                              rows + first, n - first, n - first > 1 ? 1 : 0);
+    const char *hint = others  ? "What this game can't do is listed after."
+                       : later ? "What it evolves into first, then its own. A fills the set in; nothing is kept until "
+                                 "KEEP THESE CHANGES."
+                               : "A fills the set in; nothing is kept until KEEP THESE CHANGES.";
+    int pick = menu_pick_hint(others ? "PRESETS: OTHER GENERATIONS" : "PRESETS", hint, rows + first, n - first,
+                              n - first > 1 ? 1 : 0);
     if (pick < 0)
       return;
     pick += first;
@@ -16248,6 +16267,40 @@ static void editor_ivev(struct se_mon *m, bool ivs) {
     }
 }
 static int editorRole = -1; // the QUICK EVS role picked last, tagged in the nature list
+static int editorForm, editorFormOf; // the last form picked for a branching line, and the species it was picked for
+/* The last form M's suggestions (NATURE, QUICK EVS, QUICK SET's PERFECT) go by: its line's, asked once when the line
+ * branches (ASK; else 0 until it's picked). 0 for B. */
+static int editor_final_form(struct save_edit *e, const struct se_mon *m, bool ask) {
+  int finals[8], n = se_final_evolutions(e, m->species, finals, 8);
+  if (n <= 1)
+    return n ? finals[0] : m->species;
+  if (editorFormOf == m->species && editorForm)
+    return editorForm;
+  if (!ask)
+    return 0;
+  static char names[8][32];
+  const char *rows[8];
+  for (int i = 0; i < n; i++) {
+    const char *s = e->ops->species_name(e, finals[i]);
+    snprintf(names[i], sizeof names[i], "%s", s ? s : "?");
+    rows[i] = names[i];
+  }
+  int k = menu_pick_hint("WHICH LAST FORM?", "It evolves into more than one: its suggestions go by the one picked.",
+                         rows, n, 0);
+  if (k < 0)
+    return 0;
+  editorForm = finals[k], editorFormOf = m->species;
+  return editorForm;
+}
+/* "Its last form, NAME: " when FORM isn't M's own species, else "". */
+static const char *editor_form_note(struct save_edit *e, const struct se_mon *m, int form) {
+  static char note[48];
+  const char *s = form != m->species ? e->ops->species_name(e, form) : NULL;
+  note[0] = 0;
+  if (s)
+    snprintf(note, sizeof note, "Its last form, %s: ", s);
+  return note;
+}
 /* How often each nature turns up in SPECIES' sets (this generation's, or any when it has none). */
 static void editor_set_natures(struct save_edit *e, int species, int counts[25]) {
   memset(counts, 0, 25 * sizeof *counts);
@@ -16270,13 +16323,26 @@ static void editor_set_natures(struct save_edit *e, int species, int counts[25])
       return;
   }
 }
-/* NATURE: the suggested ones first (from the sets, else the base stats), each with its +/-, then all 25. */
+/* The natures FORM's sets use (a last form's), else SPECIES' own. */
+static void editor_form_natures(struct save_edit *e, int form, int species, int counts[25]) {
+  editor_set_natures(e, form, counts);
+  for (int k = 0; k < 25; k++)
+    if (counts[k])
+      return;
+  if (species != form)
+    editor_set_natures(e, species, counts);
+}
+/* NATURE: the suggested ones first (from its last form's sets, else that form's base stats), each with its +/-, then
+ * all 25. */
 static void editor_natures(struct save_edit *e, struct se_mon *m) {
   int base[6], counts[25], rec[3] = {0}, recN = 0, roleNature = -1;
   bool fromSets[3] = {false};
-  bool known = e->ops->base_stats && e->ops->base_stats(e, m->species, base);
+  int form = editor_final_form(e, m, true);
+  if (!form)
+    return;
+  bool known = e->ops->base_stats && e->ops->base_stats(e, form, base);
   if (known) {
-    editor_set_natures(e, m->species, counts);
+    editor_form_natures(e, form, m->species, counts);
     recN = st_recommend(base, counts, rec, fromSets);
     if (editorRole >= 0) {
       int evs[6];
@@ -16298,14 +16364,20 @@ static void editor_natures(struct save_edit *e, struct se_mon *m) {
     rows[n] = text[n], ids[n] = k, n++;
   }
   int at = recN ? 0 : m->nature; // the suggestions in view first
-  int k = menu_pick_hint("NATURE", recN ? "The first ones suit this Pokemon; all 25 follow." : NULL, rows, n, at);
+  char hint[96];
+  snprintf(hint, sizeof hint, "%sthe first ones suit it; all 25 follow.", editor_form_note(e, m, form));
+  if (form == m->species)
+    hint[0] = 'T';
+  int k = menu_pick_hint("NATURE", recN ? hint : NULL, rows, n, at);
   if (k >= 0)
     m->nature = ids[k];
 }
-/* QUICK EVS: a spread by role, the best fit for the base stats first; its nature offered after. */
+/* QUICK EVS: a spread by role, the best fit for its last form's base stats first; its nature offered after. */
 static void editor_roles(struct save_edit *e, struct se_mon *m) {
-  int base[6];
-  if (!e->ops->base_stats || !e->ops->base_stats(e, m->species, base)) {
+  int base[6], form = editor_final_form(e, m, true);
+  if (!form)
+    return;
+  if (!e->ops->base_stats || !e->ops->base_stats(e, form, base)) {
     editor_say("QUICK EVS", "This game's base stats aren't known.");
     return;
   }
@@ -16320,7 +16392,9 @@ static void editor_roles(struct save_edit *e, struct se_mon *m) {
              st_spread_text(evs, spread, sizeof spread), se_nature_name(nature));
     rows[r] = text[r];
   }
-  int r = menu_pick_hint("QUICK EVS", "A sets the EVs; the role's nature is offered next.", rows, ROLE_COUNT, best);
+  char hint[128];
+  snprintf(hint, sizeof hint, "%sA sets the EVs; the role's nature is offered next.", editor_form_note(e, m, form));
+  int r = menu_pick_hint("QUICK EVS", hint, rows, ROLE_COUNT, best);
   if (r < 0)
     return;
   int evs[6], nature;
@@ -16393,14 +16467,20 @@ static void editor_quick(struct save_edit *e, struct se_mon *m) {
   int at = 0;
   while (running) {
     int base[6], role = -1, evs[6], nature = 0;
-    bool known = e->ops->base_stats && e->ops->base_stats(e, m->species, base);
-    if (known) {
+    int form = editor_final_form(e, m, false); // 0: a branching line's, asked on PERFECT
+    bool known = e->ops->base_stats && e->ops->base_stats(e, form ? form : m->species, base);
+    if (known && form) {
       role = st_best_role(base);
       st_role_spread(role, base, evs, &nature);
     }
-    static char perfect[96], hidden[64];
-    snprintf(perfect, sizeof perfect, "PERFECT\t31 IVS, %s EVS, %s", known ? st_role_name(role) : "?",
-             se_nature_name(nature));
+    static char perfect[96], hidden[64], hint[128];
+    if (form)
+      snprintf(perfect, sizeof perfect, "PERFECT\t31 IVS, %s EVS, %s", known ? st_role_name(role) : "?",
+               se_nature_name(nature));
+    else
+      snprintf(perfect, sizeof perfect, "PERFECT\t31 IVS, BY THE LAST FORM PICKED");
+    snprintf(hint, sizeof hint, "%sPERFECT goes by its stats. Nothing is kept until KEEP THESE CHANGES.",
+             form ? editor_form_note(e, m, form) : "");
     snprintf(hidden, sizeof hidden, "HIDDEN POWER\t%s, %d POWER", preset_hp_type_name(preset_hp_type(m->ivs)),
              preset_hp_power(m->ivs));
     const char *rows[5];
@@ -16411,7 +16491,8 @@ static void editor_quick(struct save_edit *e, struct se_mon *m) {
       rows[n] = perfect, ids[n++] = 2;
     rows[n] = hidden, ids[n++] = 3;
     rows[n] = "COPY AS SHOWDOWN\tFOR PASTE SET OR A TEAM BUILDER", ids[n++] = 4;
-    at = menu_pick_hint("QUICK SET", "Nothing is kept until KEEP THESE CHANGES.", rows, n, at);
+    at = menu_pick_hint("QUICK SET", form && form != m->species ? hint : "Nothing is kept until KEEP THESE CHANGES.",
+                        rows, n, at);
     if (at < 0)
       return;
     switch (ids[at]) {
@@ -16421,6 +16502,12 @@ static void editor_quick(struct save_edit *e, struct se_mon *m) {
       notice(ids[at] ? "Level 100" : "Level 50");
       break;
     case 2:
+      if (!form) { // a branching line: which last form, then its role
+        if (!(form = editor_final_form(e, m, true)) || !e->ops->base_stats(e, form, base))
+          break;
+        role = st_best_role(base);
+        st_role_spread(role, base, evs, &nature);
+      }
       for (int i = 0; i < 6; i++)
         m->ivs[i] = 31;
       if (role == ROLE_TRICK_ROOM)
@@ -16514,11 +16601,11 @@ static int editor_stat_natures(struct save_edit *e, int species, int out[4]) {
     return 0;
   return st_ingame_natures(base, se_mixed_moves(e, species), out);
 }
-/* SPECIES' best nature: COMPETITIVE the one its sets (or its last form's) use most, else (and IN-GAME) the first its
- * last form's stats suit (editor_stat_natures). */
+/* SPECIES' best nature: COMPETITIVE the one its last form's sets (or its own) use most, else (and IN-GAME) the first
+ * its last form's stats suit (editor_stat_natures). */
 static int editor_best_nature(struct save_edit *e, int species, bool competitive) {
   if (competitive) {
-    int kinds[2] = {species, se_final_evolution(e, species)};
+    int kinds[2] = {se_final_evolution(e, species), species};
     for (int k = 0; k < 2; k++) {
       int counts[25], best = -1;
       editor_set_natures(e, kinds[k], counts);
@@ -16534,16 +16621,34 @@ static int editor_best_nature(struct save_edit *e, int species, bool competitive
 }
 /* An egg's NATURE: the ones what it grows into suits first (editor_stat_natures), then all 25. */
 static void editor_egg_nature(struct save_edit *e, int species, int *nature) {
-  int rec[4], recN = editor_stat_natures(e, se_final_evolution(e, species), rec);
-  static char text[4 + 25][96];
-  const char *rows[4 + 25];
-  int ids[4 + 25], n = 0;
+  int finals[8], finalN = se_final_evolutions(e, species, finals, 8), recN = 0;
+  static char text[32 + 25][96];
+  const char *rows[32 + 25];
+  int ids[32 + 25], n = 0;
   char fx[32];
-  for (int i = 0; i < recN; i++) {
-    snprintf(text[n], sizeof text[n], "%s  %s\tSUITS ITS STATS", se_nature_name(rec[i]),
-             st_nature_effect(rec[i], fx, sizeof fx));
-    rows[n] = text[n], ids[n] = rec[i], n++;
+  for (int f = 0; f < finalN; f++) { // a branching line: each last form's, named
+    int rec[4], count = editor_stat_natures(e, finals[f], rec);
+    const char *form = e->ops->species_name(e, finals[f]);
+    for (int i = 0; i < count; i++) {
+      int at = -1;
+      for (int j = 0; j < n; j++)
+        if (ids[j] == rec[i])
+          at = j;
+      if (at >= 0) { // suits another form too
+        if (finalN > 1 && form && strlen(text[at]) + strlen(form) + 2 < sizeof text[at])
+          strcat(strcat(text[at], ", "), form);
+        continue;
+      }
+      if (finalN > 1)
+        snprintf(text[n], sizeof text[n], "%s  %s\tSUITS %s", se_nature_name(rec[i]),
+                 st_nature_effect(rec[i], fx, sizeof fx), form ? form : "?");
+      else
+        snprintf(text[n], sizeof text[n], "%s  %s\tSUITS ITS STATS", se_nature_name(rec[i]),
+                 st_nature_effect(rec[i], fx, sizeof fx));
+      rows[n] = text[n], ids[n] = rec[i], n++;
+    }
   }
+  recN = n;
   for (int k = 0; k < 25; k++) {
     snprintf(text[n], sizeof text[n], "%s%s\t%s", se_nature_name(k), k == *nature ? " (NOW)" : "",
              st_nature_effect(k, fx, sizeof fx));
@@ -16862,7 +16967,7 @@ static void editor_mon(struct save_edit *e, int box, int slot) {
   if (!e->ops->mon(e, box, slot, &m))
     return;
   struct se_mon was = m; // as the save has it: STATS shows what changed
-  editorRole = -1;
+  editorRole = -1, editorForm = 0;
   int selected = 0, section = -1, inner[8] = {0}; // the top row picked last, the section open, each one's last row
   while (running) {
     /* every row the screen can show; the sections below put them in order */
@@ -16907,7 +17012,8 @@ static void editor_mon(struct save_edit *e, int box, int slot) {
     else
       snprintf(text[R_FROM], 96, "FROM: %s, HATCHED", game ? game : "ANOTHER GAME");
     snprintf(text[R_MAX_IVS], 96, "ALL IVs TO 31");
-    snprintf(text[R_PRESET], 96, "PRESETS\tFILL IN A SET");
+    snprintf(text[R_PRESET], 96, "%sPRESETS\tFILL IN A SET",
+             se_trade_ready(e) && menu_new(PD_NEW_LAST_FORM_SETS) ? PD_MENU_NEW : "");
     snprintf(text[R_PASTE], 96, "PASTE SET\tA COPIED SHOWDOWN SET");
     char legal[40];
     {
@@ -20918,7 +21024,7 @@ static int library_options(struct library *l, int g, bool *reload, bool *finding
     size_t pathLen = strlen(gamePath);
     bool nds = pathLen > 4 && !strcasecmp(gamePath + pathLen - 4, ".nds");
     bool editNew = (nds && ((tags >> PD_NEW_GEN5_SAVES) & 1)) || ((tags >> PD_NEW_EDITOR_SECTIONS) & 1) ||
-                   (trade_is_gba(gamePath) && menu_new(PD_NEW_NEW_POKEMON));
+                   (trade_is_gba(gamePath) && (menu_new(PD_NEW_NEW_POKEMON) || menu_new(PD_NEW_LAST_FORM_SETS)));
     OPT(OPT_EDIT, editNew ? PD_MENU_NEW "EDIT SAVE" : "EDIT SAVE");
     bool fresh = (pd_new_tags(newIni, (long long)time(NULL)) >> PD_NEW_SAVE_BACKUPS) & 1;
     OPT(OPT_BACKUPS, fresh ? PD_MENU_NEW "SAVE BACKUPS\tCHECK AND RESTORE" : "SAVE BACKUPS\tCHECK AND RESTORE");

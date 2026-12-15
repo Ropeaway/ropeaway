@@ -174,16 +174,42 @@ static void fill(const char *spec, const char *scratch) {
   CHECK(e->ops->mon(e, SE_PARTY, 0, &m));
   char lead[32];
   snprintf(lead, sizeof lead, "%s", e->ops->species_name(e, m.species));
-  /* A set for the lead: one move it can't learn, one this game doesn't have, Hidden Power Grass with open IVs. */
   char text[600];
+  struct preset_list l = {0};
+  struct preset_notes notes;
+  struct se_mon want;
+  /* A set for the lead's last form (when it evolves) keeps the lead's species and its ability by name; another
+   * line's set changes it. */
+  int last = se_final_evolution(e, m.species), other = se_same_line(e, m.species, 129) ? 130 : 129;
+  if (last != m.species) {
+    const char *a1 = NULL, *a2 = NULL;
+    CHECK(e->ops->abilities(e, m.species, &a1, &a2) && a1);
+    char ability[32];
+    snprintf(ability, sizeof ability, "%s", a1);
+    snprintf(text, sizeof text, "%s @ Leftovers\nAbility: %s\nEVs: 252 HP / 252 Def\nBold Nature\n- Earthquake\n",
+             e->ops->species_name(e, last), ability);
+    CHECK(presets_parse("paste.txt", text, strlen(text), 3, &l) == 1);
+    want = m;
+    CHECK(preset_apply(e, &l.v[0], &want, &notes) >= 3);
+    CHECK(want.species == m.species && want.evs[0] == 252 && want.evs[2] == 252);
+    struct se_mon kept = m;
+    preset_take(&kept, &want, PART_ALL);
+    CHECK(kept.species == m.species);
+    presets_free(&l);
+    printf("  a set for its last form (%s) kept the lead's species\n", e->ops->species_name(e, last));
+  }
+  snprintf(text, sizeof text, "%s\nBold Nature\n- Tackle\n", e->ops->species_name(e, other));
+  CHECK(presets_parse("paste.txt", text, strlen(text), 3, &l) == 1);
+  want = m;
+  CHECK(preset_apply(e, &l.v[0], &want, &notes) >= 1 && want.species == other);
+  presets_free(&l);
+  /* A set for the lead: one move it can't learn, one this game doesn't have, Hidden Power Grass with open IVs. */
   snprintf(text, sizeof text,
            "%s @ Leftovers\nAbility: Nonexistent\nTera Type: Fire\nEVs: 252 Atk / 4 Def / 252 Spe\nJolly Nature\n"
            "- Earthquake\n- Pound\n- Moonblast\n- Hidden Power [Grass]\n",
            lead);
-  struct preset_list l = {0};
   CHECK(presets_parse("paste.txt", text, strlen(text), 3, &l) == 1);
-  struct preset_notes notes;
-  struct se_mon want = m;
+  want = m;
   int filled = preset_apply(e, &l.v[0], &want, &notes);
   printf("  %s: %d filled, %d notes\n", lead, filled, notes.count);
   for (int i = 0; i < notes.count; i++)
@@ -210,6 +236,34 @@ static void fill(const char *spec, const char *scratch) {
 }
 
 int main(void) {
+  {
+    /* Suggestions go by a line's last forms: every one of a branching line's; a Pokemon that doesn't evolve is its
+     * own. (The game's species numbers: Hoenn's come after 276.) */
+    int f[8];
+    CHECK(se_line_finals(4, f, 8) == 1 && f[0] == 6);  // the fire starter to its third form
+    CHECK(se_line_finals(5, f, 8) == 1 && f[0] == 6);
+    CHECK(se_line_finals(6, f, 8) == 1 && f[0] == 6);
+    CHECK(se_line_finals(128, f, 8) == 1 && f[0] == 128); // no line
+    CHECK(se_line_finals(133, f, 8) == 5 && f[0] == 134 && f[1] == 135 && f[2] == 136 && f[3] == 196 && f[4] == 197);
+    CHECK(se_line_finals(43, f, 8) == 2 && f[0] == 45 && f[1] == 182);
+    CHECK(se_line_finals(44, f, 8) == 2 && f[0] == 45 && f[1] == 182);
+    CHECK(se_line_finals(60, f, 8) == 2 && f[0] == 62 && f[1] == 186);
+    CHECK(se_line_finals(79, f, 8) == 2 && f[0] == 80 && f[1] == 199);
+    CHECK(se_line_finals(236, f, 8) == 3 && f[0] == 106 && f[1] == 107 && f[2] == 237);
+    CHECK(se_line_finals(290, f, 8) == 2 && f[0] == 292 && f[1] == 294); // its two cocoons' forms
+    CHECK(se_line_finals(291, f, 8) == 1 && f[0] == 292);
+    CHECK(se_line_finals(301, f, 8) == 2 && f[0] == 302 && f[1] == 303);
+    CHECK(se_line_finals(373, f, 8) == 2 && f[0] == 374 && f[1] == 375);
+    CHECK(se_line_finals(133, f, 2) == 2 && se_line_finals(0, f, 8) == 0);
+    CHECK(se_line_same(4, 6) && se_line_same(134, 197) && se_line_same(292, 294) && !se_line_same(4, 7) &&
+          !se_line_same(128, 129) && se_line_same(128, 128));
+    /* A game whose evolution table isn't known (a hack, Gen 4 and 5): its own species, and no line to keep. */
+    static const struct se_ops UNKNOWN = {0};
+    struct save_edit hack = {.ops = &UNKNOWN};
+    CHECK(se_final_evolutions(&hack, 4, f, 8) == 1 && f[0] == 4 && se_final_evolution(&hack, 133) == 133);
+    CHECK(!se_same_line(&hack, 4, 6) && se_same_line(&hack, 4, 4));
+    puts("PASS suggestions go by the line's last forms");
+  }
   {
     /* COPY WHAT?: a part kept as it was (KEEP MINE) has no notes; the whole set's (Tera) only with all of it. */
     struct preset_notes nt = {0};

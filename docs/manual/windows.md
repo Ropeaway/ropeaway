@@ -1029,19 +1029,27 @@ the screen in the theme's own font, in place of the usual `A Choose` and `B Back
   EVs with its nature, with a bar towards the most. The stat its nature raises
   has a `+` and the one it lowers a `-`. Everything is worked out again as you
   change the IVs, EVs, nature or level.
+- Every suggestion here goes by the Pokemon's last form, what it finally
+  evolves into, not the form it is now: `PRESETS`, `NATURE`, `QUICK EVS` and
+  `QUICK SET`'s `PERFECT` (GBA games; a ROM hack whose evolutions aren't known,
+  and the DS games, go by the form it is now). When its line branches into more
+  than one last form, `NATURE`, `QUICK EVS` and `PERFECT` first ask `WHICH LAST
+  FORM?`, once for that Pokemon, and the screen names the form it goes by.
 - `QUICK EVS` sets a spread by role: `PHYSICAL SWEEPER`, `SPECIAL SWEEPER`,
   `MIXED ATTACKER`, `PHYSICAL TANK`, `SPECIAL TANK`, `BULKY ATTACKER`,
   `BULKY SPECIAL ATTACKER`, a slow attacker with no Speed EVs, or `BALANCED`. Each shows its
-  spread and nature, the one that fits the Pokemon's base stats best is marked
+  spread and nature, the one that fits its last form's base stats best is marked
   `BEST FIT` and picked first, and after you choose you can take its nature too.
 - `NATURE` lists two or three natures that suit the Pokemon at the top: the ones
-  its battle sets use most (once you have sets, see `PRESETS`), else the ones
-  that fit its base stats. The one that goes with the `QUICK EVS` role you picked
+  its last form's battle sets use most (once you have sets, see `PRESETS`; its
+  own sets when that form has none), else the ones that fit that form's base
+  stats. The one that goes with the `QUICK EVS` role you picked
   says `FITS THE ROLE`. All 25 follow, each with the stat it raises and lowers,
   or `NEUTRAL`.
 - `QUICK SET` on a Pokemon:
   - `LEVEL 50` and `LEVEL 100` set the level in one press.
-  - `PERFECT` sets every IV to 31 and gives it the `BEST FIT` role's EVs and nature.
+  - `PERFECT` sets every IV to 31 and gives it the `BEST FIT` role's EVs and
+    nature, from its last form's base stats.
   - The next row picks the type of the move whose type comes from the IVs. Each
     IV moves by one point at most, so a low one stays low.
   - `COPY AS SHOWDOWN` copies the Pokemon as a Showdown set, ready for
@@ -1051,12 +1059,18 @@ the screen in the theme's own font, in place of the usual `A Choose` and `B Back
   `SEARCH ALL MOVES` finds any other. In a retail GBA game a new move it
   couldn't learn there is refused; a move it already knows stays. In a ROM hack
   the list comes from the hack's own tables and nothing is refused.
-  `PRESETS`, the first row in a Pokemon's `SETS` with `PASTE SET` under it, lists its
+  `PRESETS`, the first row in a Pokemon's `SETS` with `PASTE SET` under it, lists
   battle sets (see below) from this game's
-  generation, with `OTHER GENERATIONS` for the rest. Picking
+  generation, with `OTHER GENERATIONS` for the rest: its last form's sets first,
+  each starting with that form's name (every last form's, when its line
+  branches), then its own. Picking
   one fills in its moves, nature, EVs, IVs, held item and ability, and lists
   what the game can't do: a move it can't learn or that the game doesn't have,
-  an ability it doesn't have, an item the game doesn't have. A move whose type
+  an ability it doesn't have, an item the game doesn't have. A set for a later
+  form of its own line never changes the species, even with `COPY ALL OF IT`:
+  the ability is the one of its own with that name, and a move it can't learn
+  yet at its level is listed rather than filled in. A set for another line's
+  Pokemon changes the species. A move whose type
   comes from the IVs gets IVs that give the set's type. `PASTE SET` does the
   same with a set you copied, as Showdown exports it. Before either fills
   anything in, `COPY WHAT?` asks how much of the set to take: `COPY ALL OF
