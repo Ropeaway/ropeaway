@@ -661,6 +661,11 @@ extern "C" int pd_n3ds_run(const char* rom, const char* root, int limit, const c
           const float nx = ww > 0 ? float(wx) / ww : 0, ny = wh > 0 ? float(wy) / wh : 0;
           float px = nx * ow, py = ny * oh;
           if (pd_n3ds_point) pd_n3ds_point(nx, ny, &px, &py);
+          // ONE SCREEN's side panel: a press brings the touch screen in over the game (L2 or B takes it away).
+          if (e.type == SDL_MOUSEBUTTONDOWN && lastPlace.side.contains(int(px), int(py))) {
+            touchByHand = true, mouseDown = false;
+            break;
+          }
           if (e.type == SDL_MOUSEBUTTONDOWN && lastPlace.used == n3ds::L_WING && !swapped) {
             const bool on = lastPlace.touch.contains(int(px), int(py));
             if (!lastWanted && on) {
@@ -936,6 +941,21 @@ extern "C" int pd_n3ds_run(const char* rom, const char* root, int limit, const c
       if (!tex[i].fit(renderer, w, h)) continue;
       SDL_UpdateTexture(tex[i].p, nullptr, px, w * 4);
       SDL_RenderCopy(renderer, tex[i].p, nullptr, &dst);
+    }
+    // ONE SCREEN's side panel: the touch screen, live, small beside the game, framed as PICTURE IN PICTURE's.
+    if (lastPlace.side.shown()) {
+      const auto& b = lastPlace.side;
+      const int f = std::max(2, b.w / 160);
+      const SDL_Rect frameRect{b.x - f, b.y - f, b.w + 2 * f, b.h + 2 * f};
+      SDL_SetRenderDrawColor(renderer, 240, 240, 240, 255);
+      SDL_RenderFillRect(renderer, &frameRect);
+      int w = 0, h = 0;
+      const uint32_t* px = core->frame(1, w, h);
+      const SDL_Rect dst{b.x, b.y, b.w, b.h};
+      if (tex[1].fit(renderer, w, h)) {
+        SDL_UpdateTexture(tex[1].p, nullptr, px, w * 4);
+        SDL_RenderCopy(renderer, tex[1].p, nullptr, &dst);
+      }
     }
     // The battle strip: only over a top screen shown alone (ONE SCREEN, WINGS) while the touch screen is hidden, or
     // floating in for a page a strip button opened (back to the strip once the battle menu returns).

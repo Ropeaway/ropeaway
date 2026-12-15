@@ -28,6 +28,9 @@ struct Placement {
   int used = L_BOTH;         // the layout drawn, after a fallback
   // The companion's panels in the wings (TOUCH IN WING, WINGS): panel[0] the party, panel[1] the trainer's facts.
   DsBox panel[2];
+  // ONE SCREEN's side panel: the touch screen, live and small, in the room right of the top screen (a TV's bars), level
+  // with its bottom, when that room takes it at half its size or more (DexNav, AreaNav, the PSS, the Rotom Dex map).
+  DsBox side;
 };
 
 namespace detail {
@@ -159,7 +162,12 @@ inline Placement place(int layout, int ow, int oh, bool swapped, bool touchWante
         p.touch = touch_fit(0, 0, ow, oh);
       } else {
         p.top = top_fit(0, 0, ow, oh);
-        if (touchWanted) p.touch = floating(ow, oh), p.touchFloats = true;
+        if (touchWanted) {
+          p.touch = floating(ow, oh), p.touchFloats = true;
+        } else if (const int room = ow - p.top.x - p.top.w; room >= LAYOUT_TOUCH_W / 2) {
+          const DsBox s = touch_fit(p.top.x + p.top.w, p.top.y, room, p.top.h, false);
+          if (s.w >= LAYOUT_TOUCH_W / 2) p.side = {s.x, p.top.y + p.top.h - s.h, s.w, s.h};
+        }
       }
       break;
     case L_PIP: {
