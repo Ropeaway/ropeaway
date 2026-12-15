@@ -118,10 +118,11 @@ jobs:
     environment: release
     permissions:
       contents: read
-    timeout-minutes: 150  # a release APK (arm64 + armeabi-v7a then, no build cache) ran past 45 minutes
+    timeout-minutes: 210  # a release APK (arm64 + armeabi-v7a then, no build cache) ran past 45 minutes; Azahar adds more
     env:
       VERSION: ${{ needs.verify.outputs.version }}
     steps:
+      # Recursive: third_party/azahar and its own submodules (dynarmic, boost...) for the 3DS player (n3ds/).
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
           submodules: recursive
@@ -138,8 +139,9 @@ jobs:
           packages: platform-tools
           log-accepted-android-sdk-licenses: false
 
+      # CMake 3.31.6 for Azahar (n3ds/build.gradle.kts), whose build wants 3.25+; the app stays on 3.22.1.
       - name: NDK + CMake
-        run: sdkmanager --install "ndk;28.2.13676358" "cmake;3.22.1" "platforms;android-34" "build-tools;34.0.0"
+        run: sdkmanager --install "ndk;28.2.13676358" "cmake;3.22.1" "cmake;3.31.6" "platforms;android-34" "build-tools;34.0.0"
 
       - uses: gradle/actions/setup-gradle@748248ddd2a24f49513d8f472f81c3a07d4d50e1 # v4.4.4
 
@@ -199,11 +201,12 @@ jobs:
           sudo fallocate -l 6G /extra-swap && sudo chmod 600 /extra-swap && sudo mkswap /extra-swap >/dev/null && sudo swapon /extra-swap || true
           free -h
           export GRADLE_OPTS="-Xmx1g"
-          ./gradlew :app:compileReleaseKotlin --stacktrace
+          # 3DS games on Azahar (-Ppokedaisy.n3ds=true: the n3ds module, from the recursive checkout above).
+          ./gradlew :app:compileReleaseKotlin --stacktrace -Ppokedaisy.n3ds=true
           ./gradlew --stop
           pkill -f KotlinCompileDaemon || true
           free -h
-          ./gradlew :app:assembleRelease --stacktrace \
+          ./gradlew :app:assembleRelease --stacktrace -Ppokedaisy.n3ds=true \
             -Dorg.gradle.jvmargs="-Xmx8g -XX:MaxMetaspaceSize=1g"
           ccache --show-stats || true
 
@@ -227,7 +230,9 @@ jobs:
           files="$(unzip -Z1 "${apk}")"
           echo "ABIs: $(echo "${files}" | sed -n 's|^lib/\([^/]*\)/.*|\1|p' | sort -u | tr '\n' ' ')"
           for abi in arm64-v8a; do
-            grep -qx "lib/${abi}/libpokedaisy.so" <<< "${files}" || { echo "::error::APK has no lib/${abi}/libpokedaisy.so"; exit 1; }
+            for lib in libpokedaisy.so libpk_n3ds.so; do
+              grep -qx "lib/${abi}/${lib}" <<< "${files}" || { echo "::error::APK has no lib/${abi}/${lib}"; exit 1; }
+            done
           done
           mkdir -p dist
           cp "${apk}" "dist/Ropeaway-${VERSION}.apk"

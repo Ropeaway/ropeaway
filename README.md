@@ -39,7 +39,7 @@ phones, tablets and handhelds, and any PC or TV with a controller.
 | **Game Boy / Color** | ✅ | ✅ | ✅ |
 | **Game Boy Advance** | ✅ | ✅ | ✅ |
 | **Nintendo DS** | ✅ (melonDS) | ✅ (melonDS) | ✅ (melonDS) |
-| **Nintendo 3DS** | ✅ (Azahar, a few games) | Built in, untested | ▶ in a build with them (Azahar, play only), untested on a device |
+| **Nintendo 3DS** | ✅ (Azahar, a few games) | Built in, untested | ▶ beta (Azahar, play only), not yet checked on a device |
 | **RPG Maker fan games** | ✅ with the companion's wings | ❌ | Beta: they play, with the companion in a panel over the game |
 | **Switch** | ❌ | ❌ | ❌ |
 | **Release** | `ropeaway-v` pre-releases | Same zip set | `android-v` releases (first one coming), dev APKs now |
@@ -180,9 +180,9 @@ Support is for the exact version listed (a ROM hack's build is told apart by its
 
 3DS games play on Azahar inside Ropeaway, from your own **decrypted** `.3ds` / `.cci` dump of a US cart (a US cart holds
 every language). They have the companion's PARTY (with summaries) and BAG so far; DEX, MAP, GUIDE, BATTLE and the HUD
-come later. The Linux zip has 3DS games too, untested. On Android they play on Azahar (no companion yet) in an APK built
-with `-Ppokedaisy.n3ds=true`, and X plays as native code in an APK built with NATIVE 3DS; the release APK carries
-neither yet, and neither has been run on a phone.
+come later. The Linux zip has 3DS games too, untested. On Android the release APK plays them on Azahar as a beta (no
+companion yet, not yet checked on a device), and X plays as native code in an APK built with NATIVE 3DS (not in the
+release).
 
 | Game | Version | Windows | Linux | Android | Checked on desktop |
 | --- | --- | --- | --- | :-: | --- |
@@ -489,7 +489,7 @@ Azahar submodule. The Android app builds with Gradle (`make test-quick` for the 
 | Games and saves | `APP THEME` (Ropeaway's own `STICKER`, the default, `HANDHELD` and `NIGHT TRAIL`, offered by `GET STARTED`'s `PICK A LOOK`; the older themes are gone), a box art game grid, your own game folders with saves beside the games, ten state slots, instant resume, `SWITCH GAME` and a `WHERE WAS I` recap, per-game settings, `EDIT SAVE` |
 | PC fan games | RPG Maker fan games (Reborn, Tectonic, Fire Ash, Insurgence, ...) played full screen on Windows with the wings beside them, `LT` / `RT` camera zoom, `WIDE VIEW` on the map, `L3` fast forward and instant text, `BUTTON LAYOUT` deciding the confirm button, the controller pressing the game's own keys in games that only read the keyboard, the controls shown under the picture (`CONTROL HINTS`), and the game put back (and given the controller again) after switching windows or a resolution change; Phoenix Rising (its own player) gets xBRZ from its real pixels, gliding zoom with right stick pan, the left stick as the D-pad, and the clock and play time beside it |
 | Nintendo 3DS | X, Y, Omega Ruby, Alpha Sapphire, Sun, Moon, Ultra Sun and Ultra Moon (and the Mystery Dungeon games Gates to Infinity and Super Mystery Dungeon, with no companion) from your own decrypted carts on Azahar (X, Y, Omega Ruby, Alpha Sapphire, X / Y Legacy, Rising Ruby, Sinking Sapphire, Sun, Moon, Ultra Sun, Ultra Moon and Prismatic Moon with the companion's PARTY and BAG, named from the cart), both screens in eight 3DS layouts (TOUCH IN WING and WINGS keep the top screen centred with the party and trainer beside it; a `3DS LAYOUT` picker in Settings) with SWAP SCREENS, the touch screen under the mouse or the right stick's stylus, a DOCKED layout, save states, fast forward and SHADER / COLORS (a build with `POCKET_AZAHAR`; the rest of Android's companion and ZOOM still to come) |
-| 3DS games on Android | The Android app plays the 3DS games the desktop does (X to Ultra Moon, the Legacy and Rising Ruby / Sinking Sapphire hacks, Prismatic Moon, the two Mystery Dungeon games) on Azahar, from your own decrypted `.3ds` / `.cci` carts: PokeDaisy 1.7's n3ds module, in an APK built with `-Ppokedaisy.n3ds=true` (not the release yet). Both screens (a second display, or one screen laid out by `DS LAYOUT`), touch, `GAME BUTTONS`' DS map, the circle pad on the left stick, a menu with a state, the save beside the game (handed to Azahar before the boot and taken back, backed up both ways), a `3DS` quick view in the library; no companion yet |
+| 3DS games on Android | The Android app plays the 3DS games the desktop does (X to Ultra Moon, the Legacy and Rising Ruby / Sinking Sapphire hacks, Prismatic Moon, the two Mystery Dungeon games) on Azahar, from your own decrypted `.3ds` / `.cci` carts: PokeDaisy 1.7's n3ds module, a beta in the release APK, not yet checked on a device (a player that can't start on a device says so on the 3DS card and touches nothing else). Both screens (a second display, or one screen laid out by `DS LAYOUT`), touch, `GAME BUTTONS`' DS map, the circle pad on the left stick, a menu with a state, the save beside the game (handed to Azahar before the boot and taken back, backed up both ways), a `3DS` quick view in the library; no companion yet |
 | Save sync | `SYNC FOLDER` on the desktop: saves kept in a folder Syncthing or a cloud drive syncs, sent when a game closes, a newer synced one offered (yours backed up first) when it starts |
 | Second screen | `SECOND SCREEN` on the desktop: `PARTY`, `BAG`, `GUIDE` and the battle card on a phone or tablet's browser on the same network (a QR code to open it), read only, no account |
 | Play | Level cap, low PP warning, power profiles (`PLUGGED`, `BATTERY`, `DOCKED`), `CHEATS` on the desktop |
@@ -500,6 +500,10 @@ Every change, one line each (a pull request that changes what the fork adds upda
 <details>
 <summary>The full list</summary>
 
+- **3DS games in the Android release, as a beta**: the release APK now carries the 3DS player (Azahar, the n3ds
+  module), not yet checked on a device. 3DS cards say `Beta`, and the game's card says so too. If the player can't
+  load, can't set up or closes the app while a game starts, the 3DS card says `Didn't start` and PLAY explains once
+  before trying again; the GBA, DS and companion parts are never touched.
 - **SYNC FOLDER on the desktop**: `SETTINGS` > `SAVES` > `SYNC FOLDER` (off at first, NEW) keeps each GBA, Game Boy
   and DS game's save in a folder another program syncs (Syncthing, a cloud drive): closing a game copies it there as
   `<game>.sav` with a `<game>.json` note (its SHA-1, time, device and version), and starting one asks `USE SYNCED SAVE`,

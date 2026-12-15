@@ -98,7 +98,7 @@ The row of coloured buttons under the header narrows the library down to one kin
 | `GBC` | Game Boy Color games, like Crystal, and the ones that also play on a Game Boy, like Gold and Silver. |
 | `GBA` | Game Boy Advance games. |
 | `DS` | Nintendo DS games. |
-| `3DS` | Nintendo 3DS games, in an app built with them (see [3DS games on Android](n3ds-android.md)). |
+| `3DS` | Nintendo 3DS games, a beta (see [3DS games on Android](n3ds-android.md)). |
 | `HACKS` | ROM hacks. |
 
 The console views and `HACKS` use the same colours as the covers of games without art (see [Cover art](#cover-art)), and each one only shows while your library has such a game. A hack is in `HACKS` and in its console's view too, so a FireRed hack shows under `GBA` as well.
@@ -180,7 +180,7 @@ Many xdelta patches are compressed a second time inside: xdelta3 does it by defa
 ### File types
 
 - `.gba` files, and Game Boy / Game Boy Color `.gb` and `.gbc`.
-- Nintendo 3DS carts, `.3ds` or `.cci`, decrypted, in an app built with them (see [3DS games on Android](n3ds-android.md)). They are never zipped.
+- Nintendo 3DS carts, `.3ds` or `.cci`, decrypted, a beta (see [3DS games on Android](n3ds-android.md)). They are never zipped.
 - Zipped games, `.zip` or `.7z`. In your ROMs folder they stay zipped: Ropeaway reads the game out of the archive when you play it. A zipped game's save is named after the game inside the archive, the way RetroArch does it.
 
 ## Game names

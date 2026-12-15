@@ -34,6 +34,9 @@ class N3dsSession(
     private val wantsTouchSurface: () -> Boolean,
     /** The game stopped by itself (an error status) or after [stop], on the UI thread: Azahar's status, 0 = fine. */
     private val onEnded: (Int) -> Unit,
+    /** Where [N3dsHealth] keeps whether the player starts on this device, and this app's version code. */
+    private val healthDir: File,
+    private val version: Long,
 ) {
     val topView = SurfaceView(context)
     val touchView = SurfaceView(context)
@@ -46,6 +49,9 @@ class N3dsSession(
     @Volatile private var paused = false
 
     val started get() = thread != null
+
+    /** The game has shown a frame: the 3DS player works on this device ([N3dsHealth.started]). */
+    @Volatile private var booted = false
 
     /** Booted with [topView] alone: Azahar draws both screens on it and a touch there is the touch screen's. */
     @Volatile var oneSurface = false
@@ -92,13 +98,22 @@ class N3dsSession(
         thread = Thread({
             // The game before this one may still be shutting down ([stop]): Azahar is one per process.
             runCatching { stopping?.join(STOP_WAIT_MS) }
-            N3dsNative.init(userDir.absolutePath)
+            // Azahar's set-up refusing is the player failing on this device, not the game: the card says so.
+            if (!runCatching { N3dsNative.init(userDir.absolutePath) }.getOrDefault(false)) {
+                N3dsHealth.failed(healthDir, version, N3dsHealth.Problem.INIT)
+                running = false
+                ui.post { onEnded(N3dsNative.STATUS_PLAYER_FAILED) }
+                return@Thread
+            }
             N3dsNative.setResolution(resolution)
             N3dsNative.setSpeed(speed)
             applyVolume()
             GameVolume.addListener(volumeListener)
             val result = N3dsNative.run(rom.absolutePath, layout, !oneSurface)
             running = false
+            // Ended before a frame (the cart refused, the player left during the boot) with the app alive: not a
+            // crash of the player's, so the card doesn't say it is.
+            if (!booted) N3dsHealth.clear(healthDir)
             Log.i(TAG, "game ended: $result")
             ui.post { onEnded(result) }
         }, "pokedaisy-n3ds").also { it.start() }
@@ -162,6 +177,10 @@ class N3dsSession(
         var tap = 0
         while (running) {
             if (pass++ % 4 == 0) tap = input.tapMask()
+            if (!booted && pass % 64 == 0 && N3dsNative.frames() > 0) {
+                booted = true
+                N3dsHealth.started(healthDir)
+            }
             val now = buttons(input.mask or hatBits or tap)
             if (now != last) {
                 N3dsNative.setButtons(now)

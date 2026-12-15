@@ -18,7 +18,7 @@ jobs:
   warm:
     name: Release build for the caches
     runs-on: ubuntu-latest
-    timeout-minutes: 150
+    timeout-minutes: 210  # Azahar (the n3ds module) adds a long native build
     env:
       ANDROID_CCACHE: "1"
     steps:
@@ -37,7 +37,7 @@ jobs:
           log-accepted-android-sdk-licenses: false
 
       - name: NDK + CMake
-        run: sdkmanager --install "ndk;28.2.13676358" "cmake;3.22.1" "platforms;android-34" "build-tools;34.0.0"
+        run: sdkmanager --install "ndk;28.2.13676358" "cmake;3.22.1" "cmake;3.31.6" "platforms;android-34" "build-tools;34.0.0"
 
       - uses: gradle/actions/setup-gradle@748248ddd2a24f49513d8f472f81c3a07d4d50e1 # v4.4.4
 
@@ -51,4 +51,4 @@ jobs:
           restore-keys: ccache-android-release-
 
       - name: Release APK (unsigned)
-        run: ./gradlew :app:assembleRelease --stacktrace && ccache --show-stats
+        run: ./gradlew :app:assembleRelease --stacktrace -Ppokedaisy.n3ds=true && ccache --show-stats
