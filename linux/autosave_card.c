@@ -54,7 +54,7 @@ void autosave_card_draw(struct pd_canvas *c, const struct autosave_card *k) {
   bool pic = k->thumb && w >= 380; // the autosave's picture beside the title, where there's room
   int picH = pic ? 54 : 0, picW = picH * PD_STATE_THUMB_W / PD_STATE_THUMB_H;
   int headH = 2 * LINE > picH ? 2 * LINE : picH;
-  int h = PAD + headH + 6 + 6 * LINE + 8 + 22 + 6 + 2 * LINE + PAD;
+  int h = PAD + headH + 6 + 6 * LINE + 2 + 8 + 22 + 6 + 2 * LINE + PAD;
   if (h > c->h - 4)
     h = c->h - 4;
   int x = (c->w - w) / 2, y = (c->h - h) / 2, right = x + w - PAD;
@@ -86,8 +86,8 @@ void autosave_card_draw(struct pd_canvas *c, const struct autosave_card *k) {
   int ry = y + PAD + headH + 6;
   pd_text_fit(c, sx, ry, colW, pd_tr("YOUR SAVE"), INK, INK_SHADOW);
   pd_text_fit(c, ax, ry, colW, pd_tr("AUTOSAVE"), FOCUS, INK_SHADOW);
-  pd_fill(c, lx, ry + LINE - 2, right - lx, 1, GLASS_EDGE);
-  ry += LINE + 2;
+  pd_fill(c, lx, ry + LINE + 1, right - lx, 1, GLASS_EDGE);
+  ry += LINE + 4;
   const struct autosave_info *sides[2] = {k->save, k->autosave};
   char v[2][5][64];
   for (int s = 0; s < 2; s++) {
@@ -122,7 +122,7 @@ void autosave_card_draw(struct pd_canvas *c, const struct autosave_card *k) {
   pd_text_fit(c, x + PAD, hy, w - 2 * PAD, pd_tr("YOUR SAVE FILE ISN'T CHANGED. SAVE IN THE GAME TO KEEP IT."),
               MUTED, INK_SHADOW);
   char hint[96];
-  snprintf(hint, sizeof hint, "%s", pd_tr("A CHOOSE | LEFT / RIGHT MOVE | B PLAY FROM SAVE"));
+  snprintf(hint, sizeof hint, "%s | %s", pd_tr("A CHOOSE"), pd_tr("B PLAY FROM SAVE"));
   int hw = pd_text_width(hint) < w - 2 * PAD ? pd_text_width(hint) : w - 2 * PAD;
   pd_text_fit(c, x + (w - hw) / 2, hy + LINE, w - 2 * PAD, hint, MUTED, INK_SHADOW);
 }

@@ -10163,13 +10163,15 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
         autosaveSyncs = saveStatus.syncs;
         savedInfoDue = frames + 60;
       }
-      if (!savedInfoSeen && snap.valid && snap.partyCount > 0 && (fieldFlags & PK_FIELD_KNOWN)) {
+      // (On the field proper: at the title the game already holds the save's party, but not yet its place.)
+      if (!savedInfoSeen && snap.valid && snap.partyCount > 0 && (fieldFlags & PK_FIELD_KNOWN) &&
+          !(fieldFlags & (PK_FIELD_LOCKED | PK_FIELD_BATTLE)) && wideSupported && pk_wide_scene() == PK_WIDE_SCENE_FIELD) {
         savedInfoSeen = true;
         struct autosave_info had;
         long long saveTime = autosave_file_time(sav);
         if (stateLoads == autosaveLoads && saveTime &&
             (!autosave_info_read(autosaveSaved, &had) || llabs(had.saveTime - saveTime) > 2))
-          savedInfoDue = frames; // the save not described yet: the game as it loaded is the save
+          savedInfoDue = frames + 60; // the save not described yet: the game as it loaded is the save
       }
       if (savedInfoDue && frames >= savedInfoDue && snap.valid && snap.partyCount > 0) {
         savedInfoDue = 0;

@@ -2,7 +2,7 @@
 // hand: change those and run `make -C 3ds tables`. The keys the 3DS / Linux code uses, in strcmp order (pd_tr.h).
 #include "pd_tr.h"
 
-const struct pd_tr_entry pd_tr_table[937] = {
+const struct pd_tr_entry pd_tr_table[938] = {
     { "  NONE", { "  NONE", "  AUCUN", "  KEINS", "  NESSUNO", "  NINGUNO", "  NENHUM", "  NENHUM" } },
     { "  UNAVAILABLE", { "  UNAVAILABLE", "  INDISPONIBLE", "  NICHT VERFÜGBAR", "  NON DISPONIBILE", "  NO DISPONIBLE", "  INDISPONÍVEL", "  INDISPONÍVEL" } },
     { " (WITH %s)", { " (WITH %s)", " (AVEC %s)", " (MIT %s)", " (CON %s)", " (CON %s)", " (COM %s)", " (COM %s)" } },
@@ -20,7 +20,7 @@ const struct pd_tr_entry pd_tr_table[937] = {
     { "3DS", { "3DS", NULL, NULL, NULL, NULL, NULL, NULL } },
     { "3RD", { "3RD", "3E", "3.", "3°", "3.º", "3.", "3." } },
     { "A Bad Egg can't be traded", { "A Bad Egg can't be traded", "Un Mauvais Œuf ne s'échange pas", "Ein schlechtes Ei kann nicht getauscht werden", "Un Uovo Guasto non si può scambiare", "Un Huevo Malo no se puede intercambiar", "Um Ovo Ruim não pode ser trocado", "Um Ovo Mau não pode ser trocado" } },
-    { "A CHOOSE | LEFT / RIGHT MOVE | B PLAY FROM SAVE", { "A CHOOSE ", "A CHOISIR | GAUCHE / DROITE | B SAUVEGARDE", "A WÄHLEN | LINKS / RECHTS | B SPIELSTAND", "A SCEGLI | SINISTRA / DESTRA | B SALVATAGGIO", "A ELEGIR | IZQUIERDA / DERECHA | B PARTIDA", "A ESCOLHER | ESQUERDA / DIREITA | B SAVE", "A ESCOLHER | ESQUERDA / DIREITA | B JOGO GUARDADO" } },
+    { "A CHOOSE", { "A CHOOSE", "A CHOISIR", "A WÄHLEN", "A SCEGLI", "A ELEGIR", "A ESCOLHER", "A ESCOLHER" } },
     { "A DS game on one screen keeps its touch screen out of the way. Your triggers bring it in and change how the two screens sit.", { "A DS game on one screen keeps its touch screen out of the way. Your triggers bring it in and change how the two screens sit.", "Sur un seul écran, un jeu DS garde son écran tactile de côté. Vos gâchettes le font venir et changent la place des deux écrans.", "Auf einem Bildschirm hält ein DS-Spiel seinen Touchscreen aus dem Weg. Deine Trigger holen ihn her und ändern, wie die zwei Bildschirme liegen.", "Su uno schermo, un gioco DS tiene da parte il touch screen. I grilletti lo fanno apparire e cambiano come stanno i due schermi.", "En una sola pantalla, un juego de DS aparta su pantalla táctil. Tus gatillos la traen y cambian cómo se colocan las dos pantallas.", "Em uma tela só, um jogo de DS deixa a tela de toque de lado. Seus gatilhos trazem ela e mudam como as duas telas ficam.", "Num só ecrã, um jogo de DS deixa o ecrã tátil de lado. Os teus gatilhos trazem-no e mudam a forma como os dois ecrãs ficam." } },
     { "A GIFT POKéMON", { "A GIFT POKéMON", "UN POKéMON OFFERT", "EIN GESCHENK-POKéMON", "UN POKéMON IN DONO", "UN POKéMON DE REGALO", "UM POKéMON DE PRESENTE", "UM POKéMON DE PRESENTE" } },
     { "A MOVES", { "A MOVES", "A CAPACITÉS", "A ATTACKEN", "A MOSSE", "A MOVIM.", "A GOLPES", "A GOLPES" } },
@@ -88,6 +88,7 @@ const struct pd_tr_entry pd_tr_table[937] = {
     { "Arrest {0}", { "Arrest {0}", "Arrêter {0}", "{0} fassen", "Arrestare {0}", "Arrestar a {0}", "Prender {0}", "Prender {0}" } },
     { "B  BACK", { "B  BACK", "B  RETOUR", "B  ZURÜCK", "B  INDIETRO", "B  ATRÁS", "B  VOLTAR", "B  VOLTAR" } },
     { "B BACK", { "B BACK", "B RETOUR", "B ZURÜCK", "B INDIETRO", "B ATRÁS", "B VOLTAR", "B VOLTAR" } },
+    { "B PLAY FROM SAVE", { "B PLAY FROM SAVE", "B JOUER DEPUIS LA SAUVEGARDE", "B VOM SPIELSTAND SPIELEN", "B GIOCA DAL SALVATAGGIO", "B JUGAR DESDE LA PARTIDA", "B JOGAR DO SAVE", "B JOGAR DO JOGO GUARDADO" } },
     { "BACK", { "BACK", "RETOUR", "ZURÜCK", "INDIETRO", "ATRÁS", "VOLTAR", "VOLTAR" } },
     { "BACKGROUNDS", { "BACKGROUNDS", "FONDS", "HINTERGRÜNDE", "SFONDI", "FONDOS", "FUNDOS", "FUNDOS" } },
     { "BAD EGG", { "BAD EGG", "MAUVAIS ŒUF", "SCHLECHTES EI", "UOVO GUASTO", "HUEVO MALO", "OVO RUIM", "OVO MAU" } },
@@ -941,4 +942,4 @@ const struct pd_tr_entry pd_tr_table[937] = {
     { "♀ ONLY", { "♀ ONLY", "♀ SEULEMENT", "NUR ♀", "SOLO ♀", "SOLO ♀", "SÓ ♀", "SÓ ♀" } },
     { "♂ ONLY", { "♂ ONLY", "♂ SEULEMENT", "NUR ♂", "SOLO ♂", "SOLO ♂", "SÓ ♂", "SÓ ♂" } },
 };
-const int pd_tr_table_count = 937;
+const int pd_tr_table_count = 938;
