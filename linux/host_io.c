@@ -187,15 +187,8 @@ static void backup_place(const char *savePath, char *dir, size_t dirSize, char *
   snprintf(stem, stemSize, "%.*s.backup-", dot && dot != file ? (int)(dot - file) : (int)strlen(file), file);
   snprintf(ext, extSize, "%s", dot && dot != file ? dot + 1 : "sav");
 }
-bool pocket_save_backup(const char *savePath, time_t now) {
-  size_t size;
-  unsigned char *save = read_all(savePath, &size);
-  if (!save)
-    return errno == ENOENT;
-  if (!size) {
-    free(save);
-    return true;
-  }
+/* SAVE's SIZE bytes as SAVEPATH's newest copy, unless the newest copy already holds them. */
+static bool backup_data(const char *savePath, const unsigned char *save, size_t size, time_t now) {
   char dir[1100], stem[256], ext[32];
   backup_place(savePath, dir, sizeof dir, stem, sizeof stem, ext, sizeof ext);
   pocket_mkdir(dir);
@@ -219,6 +212,13 @@ bool pocket_save_backup(const char *savePath, time_t now) {
     pocket_localtime(&now, &t);
     strftime(stamp, sizeof stamp, "%Y%m%d-%H%M%S", &t);
     snprintf(path, sizeof path, "%s/%s%s.%s", dir, stem, stamp, ext);
+    // Two copies in one second (the save, then the copy it's replaced by): the later one a second on, never over it.
+    for (int tries = 0; pocket_exists(path) && tries < 60; tries++) {
+      time_t later = now + tries + 1;
+      pocket_localtime(&later, &t);
+      strftime(stamp, sizeof stamp, "%Y%m%d-%H%M%S", &t);
+      snprintf(path, sizeof path, "%s/%s%s.%s", dir, stem, stamp, ext);
+    }
     snprintf(tmp, sizeof tmp, "%s.tmp", path);
     FILE *out = fopen(tmp, "wb");
     ok = out && fwrite(save, 1, size, out) == size;
@@ -238,8 +238,19 @@ bool pocket_save_backup(const char *savePath, time_t now) {
   }
   for (int i = 0; i < count; i++)
     free(names[i]);
+  return ok;
+}
+bool pocket_save_backup(const char *savePath, time_t now) {
+  size_t size;
+  unsigned char *save = read_all(savePath, &size);
+  if (!save)
+    return errno == ENOENT;
+  bool ok = !size || backup_data(savePath, save, size, now);
   free(save);
   return ok;
+}
+bool pocket_backup_bytes(const char *savePath, const void *data, size_t size, time_t now) {
+  return !size || backup_data(savePath, data, size, now);
 }
 
 int pocket_backup_list(const char *savePath, struct pocket_backup *out, int max) {

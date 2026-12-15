@@ -119,6 +119,7 @@ _Static_assert(RETAIL_ENGINE_SLOTS == PK_WIDE_ADDRS, "retail_engine.h's row is p
 #include "native3ds.h"
 #include "native3ds_bridge.h"
 #include "save_import.h"
+#include "save_sync.h"
 #include "pd_card.h"
 #include "collection.h"
 #include "pc_game.h"
@@ -4984,6 +4985,8 @@ static int ff_speed_up(int16_t *stereo, int frames, double speed) {
 }
 #ifdef POCKET_DS
 extern int pd_ds_run(const char*, const char*, int, const char*, SDL_Renderer*, bool (*)(void));
+/* Where the DS frontend keeps ROM's battery save (dsperate/frontend.cpp); BESIDE when it's beside the ROM. */
+extern void pd_ds_save_file(const char *rom, const char *root, char *out, size_t size, bool *beside);
 extern void (*pd_ds_device_event)(const SDL_Event*);
 extern bool (*pd_ds_host_event)(const SDL_Event*);
 extern int pd_ds_xbox_layout;
@@ -7817,6 +7820,160 @@ static void n3ds_play_here(const char *path, int maxFrames, const char *shot) {
   held = pressed = 0;
 }
 #endif
+/* SYNC FOLDER (save_sync.h): a game's save checked against the folder's copy before it opens, and sent there after it
+ * closes. ROM: the game's file; SAVE: its save; DS_BESIDE: a DS save beside its ROM, whose backups go to DATA/backups
+ * (as the DS frontend keeps them). */
+struct sync_game {
+  bool on;
+  bool dsBeside;
+  char folder[SS_PATH], records[SS_PATH], game[300], save[1100];
+};
+static int editor_set_aside(const char *rom);
+static int menuFrames, menuTicks; // the game list's headless frames (defined with its screens below)
+static const char *menuShot, *menuKeys;
+static void sync_device(char *out, size_t size) {
+  const char *name = getenv("COMPUTERNAME");
+  if (!name || !*name)
+    name = getenv("HOSTNAME");
+#ifdef __linux__
+  static char host[128];
+  if ((!name || !*name) && !gethostname(host, sizeof host))
+    name = host;
+#endif
+  snprintf(out, size, "%s", name && *name ? name : "this computer");
+}
+static void sync_folder_of(char *out, size_t size) {
+  char ini[1100];
+  snprintf(ini, sizeof ini, "%s/save-sync.ini", root);
+  ss_folder_load(ini, out, size);
+}
+/* The game's name in the sync folder: its ROM's file name without the extension. */
+static void sync_game_name(const char *rom, char *out, size_t size) {
+  const char *file = rom;
+  for (const char *s = rom; *s; s++)
+    if (*s == '/' || *s == '\\')
+      file = s + 1;
+  const char *dot = strrchr(file, '.');
+  snprintf(out, size, "%.*s", dot && dot != file ? (int)(dot - file) : (int)strlen(file), file);
+}
+/* Backups of a DS save beside its ROM go to DATA/backups while BLOCK runs, as the DS frontend's own do. */
+static const char *sync_backups_in(const struct sync_game *g) {
+  static char backups[1100];
+  const char *was = pocket_backup_dir;
+  if (g->dsBeside && !pocket_backup_dir) {
+    snprintf(backups, sizeof backups, "%s/backups", root);
+    pocket_backup_dir = backups;
+  }
+  return was;
+}
+/* Before the game opens: the question when the folder's copy is newer (or both changed). A headless run (MAX_FRAMES)
+ * answers LATER, unless POCKET_SYNC_PICK says use / keep / later; POCKET_SYNC_ASK=1 shows the question for a look
+ * instead (SHOT taken after MAX_FRAMES, POCKET_MENU_KEYS pressing keys) and the run ends there. */
+static void sync_start(struct sync_game *g, const char *rom, const char *save, bool dsBeside, int maxFrames,
+                       const char *shot) {
+  bool headless = maxFrames != 0;
+  memset(g, 0, sizeof *g);
+  sync_folder_of(g->folder, sizeof g->folder);
+  if (!*g->folder)
+    return;
+  g->on = true;
+  g->dsBeside = dsBeside;
+  snprintf(g->records, sizeof g->records, "%s/save-sync", root);
+  sync_game_name(rom, g->game, sizeof g->game);
+  snprintf(g->save, sizeof g->save, "%s", save);
+  struct ss_check c;
+  int state = ss_check(g->folder, g->records, g->game, g->save, &c);
+  fprintf(stderr, "sync folder: %s, %s\n", g->game,
+          (const char *const[]){"no copy", "same", "this one newer", "synced one newer", "conflict", "unreadable",
+                                "no folder"}[state]);
+  if (state == SS_NO_FOLDER) {
+    notice("The SYNC FOLDER can't be reached, so this save won't be synced");
+    g->on = false;
+    return;
+  }
+  if (state == SS_UNREADABLE) {
+    notice("The synced save can't be read yet (still syncing?), so it was left alone");
+    return;
+  }
+  if (state != SS_THEIRS_NEWER && state != SS_CONFLICT)
+    return;
+  time_t now = time(NULL);
+  char theirs[64], mine[64], hint[400], useRow[160], keepRow[120];
+  ss_when(c.remote.time, now, theirs, sizeof theirs);
+  ss_when(c.localTime, now, mine, sizeof mine);
+  const char *device = *c.remote.device ? c.remote.device : "another device";
+  if (state == SS_CONFLICT)
+    snprintf(hint, sizeof hint,
+             "Both saves changed since the last sync. The synced one is from %s, %s. This one is from %s. The one "
+             "you don't pick is kept in SAVE BACKUPS.",
+             device, theirs, mine);
+  else if (!c.local)
+    snprintf(hint, sizeof hint, "The sync folder has a save from %s, %s. There's no save here yet.", device, theirs);
+  else
+    snprintf(hint, sizeof hint,
+             "The sync folder has a newer save from %s, %s. This one is from %s. Yours is backed up before it's "
+             "replaced.",
+             device, theirs, mine);
+  snprintf(useRow, sizeof useRow, "USE SYNCED SAVE\t%s", theirs);
+  snprintf(keepRow, sizeof keepRow, "KEEP THIS ONE\t%s", c.local ? mine : "NO SAVE HERE YET");
+  const char *rows[] = {useRow, keepRow, "LATER\tASK NEXT TIME"};
+  int pick = 2;
+  const char *scripted = getenv("POCKET_SYNC_PICK");
+  if (scripted && *scripted)
+    pick = !strcmp(scripted, "use") ? 0 : !strcmp(scripted, "keep") ? 1 : 2;
+  else if (!headless || getenv("POCKET_SYNC_ASK")) {
+    if (headless)
+      menuFrames = maxFrames, menuTicks = 0, menuShot = shot, menuKeys = getenv("POCKET_MENU_KEYS");
+    settingsDepth++; // drawn in the app's look, as SETTINGS' questions are
+    pick = menu_pick_hint(state == SS_CONFLICT ? "TWO DIFFERENT SAVES" : "SYNCED SAVE", hint, rows, 3, 0);
+    settingsDepth--;
+    if (headless)
+      menuFrames = 0, menuShot = NULL;
+  }
+  if (pick == 0) {
+    char err[160];
+    const char *was = sync_backups_in(g);
+    bool ok = ss_use_synced(&c, g->folder, g->records, g->game, g->save, now, err, sizeof err);
+    pocket_backup_dir = was;
+    if (!ok) {
+      notice(err);
+      return;
+    }
+    // CONTINUE's resume state is from the old save: set aside, so the game starts from the synced one.
+    if (editor_set_aside(rom) < 0)
+      fprintf(stderr, "sync folder: a resume state couldn't be set aside\n");
+    char line[160];
+    snprintf(line, sizeof line, "Using the synced save from %s. Yours is in SAVE BACKUPS", device);
+    notice(line);
+  } else if (pick == 1) {
+    if (ss_keep_mine(&c, g->records, g->game))
+      notice("Keeping this save. It goes to the sync folder when you close the game");
+  }
+}
+/* After the game closes (its save written and shut): the save goes to the folder. */
+static void sync_end(struct sync_game *g) {
+  if (!g->on)
+    return;
+  g->on = false;
+  char device[128], app[40];
+#ifdef POCKET_VERSION
+  snprintf(app, sizeof app, "%s %s", PRODUCT_NAME, POCKET_VERSION);
+#else
+  snprintf(app, sizeof app, "%s dev", PRODUCT_NAME);
+#endif
+  sync_device(device, sizeof device);
+  const char *was = sync_backups_in(g);
+  int r = ss_push(g->folder, g->records, g->game, g->save, device, app, time(NULL));
+  pocket_backup_dir = was;
+  fprintf(stderr, "sync folder: %s %s\n", g->game,
+          (const char *const[]){"sent", "already there", "no save", "held", "failed"}[r]);
+  if (r == SS_PUSHED)
+    notice("Save synced");
+  else if (r == SS_PUSH_HELD)
+    notice("Not synced: the sync folder has a save you haven't picked yet. It asks next time");
+  else if (r == SS_PUSH_FAILED)
+    notice("Couldn't write to the SYNC FOLDER. Your save is safe here");
+}
 static void run_game(const char *path, int maxFrames, const char *shot) {
   bool cameBySwitch = switchedIn;
   switchedIn = false;
@@ -7889,7 +8046,18 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
       pd_ds_resolution_new = (pd_new_tags(newIni, (long long)time(NULL)) >> PD_NEW_DS_RESOLUTION) & 1; // its NEW tag
     }
     pd_look_picture = NULL; // MY LOOK: DS games keep their own look for now
+    // SYNC FOLDER: the synced save asked about before the game opens, this one sent after it closes.
+    struct sync_game dsSync;
+    char dsSave[1100];
+    bool dsBeside = false;
+    pd_ds_save_file(path, root, dsSave, sizeof dsSave, &dsBeside);
+    sync_start(&dsSync, path, dsSave, dsBeside, maxFrames, shot);
+    if (!running) { // the app closed while it asked
+      audio_open();
+      return;
+    }
     appError = pd_ds_run(path, root, maxFrames, shot, renderer, ds_running);
+    sync_end(&dsSync);
     library_look_again();
     // The DS backend owns its device while running. Restore the normal host's
     // device for the next GB/GBA game selected without restarting the app.
@@ -7958,6 +8126,7 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
   }
   char sav[1024], ss[1024];
   struct pocket_save_status saveStatus = {0};
+  struct sync_game sync = {0}; // SYNC FOLDER: on once the start has checked the folder
   struct ffm *ffMusic = NULL; // FF MUSIC's STEADY recorder (GBA games)
   struct ffm_clip ffClip = {0};
   const char *name = strrchr(path, '/');
@@ -7992,6 +8161,12 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
     }
   }
   snprintf(ss, sizeof ss, "%s/states/%s.ss", root, name);
+  // SYNC FOLDER: the folder's copy asked about (and maybe taken) before the save is backed up and opened.
+  sync_start(&sync, path, sav, false, maxFrames, shot);
+  if (!running) { // the app closed while it asked
+    sync.on = false;
+    goto cleanup;
+  }
   if (!pocket_save_backup(sav, time(NULL))) {
     appError = 1;
     notice("Save backup failed; game not opened");
@@ -10389,6 +10564,10 @@ cleanup:
   if(saveStatus.failed)appError=1;
   mCoreConfigDeinit(&c->config);
   c->deinit(c);
+  // SYNC FOLDER: the save, closed now, goes to the folder (not one the game couldn't write whole).
+  if (saveStatus.failed)
+    sync.on = false;
+  sync_end(&sync);
   free(romdata);
   held = pressed = 0;
   library_look_again();
@@ -11896,6 +12075,7 @@ enum {
   ROW_DOCTOR,
   ROW_POWER_EDIT,
   ROW_POWER_RESET,
+  ROW_SYNC_FOLDER,
   ROW_BEZEL_SLOT0 = 80,
   ROW_PAD_RESET,
   ROW_KEY_RESET,
@@ -12981,10 +13161,7 @@ static int settings_page_in(bool *foldersChanged) {
       ROW(0, PD_MENU_GROUP "LIBRARY");
       ROW(ROW_FOLDERS, "GAME FOLDERS" PD_MENU_PAGE);
       ROW(ROW_PATCH, "%sPATCH A ROM" PD_MENU_PAGE, menu_new(PD_NEW_XDELTA_PACKED) ? PD_MENU_NEW : "");
-      ROW(ROW_IMPORT, "%sIMPORT SAVES" PD_MENU_PAGE, menu_new(PD_NEW_SAVE_IMPORT) ? PD_MENU_NEW : "");
-      ROW(ROW_TRADE, "TRADE SAVES" PD_MENU_PAGE);
       ROW(ROW_COLLECTION, "%sCOLLECTION" PD_MENU_PAGE, collection_new() ? PD_MENU_NEW : "");
-      ROW(ROW_BACKUP_KEEP, "SAVE BACKUPS\tKEEP %d", st.backupKeep);
       ROW(ROW_LINK, "LINK PLAY" PD_MENU_PAGE);
       ROW(ROW_BOXART, "BOX ART DOWNLOAD	%s", st.boxartAuto ? "ON" : "OFF");
       ROW(ROW_ART_STYLE, "ART STYLE\t%s", ((const char *const[]){"TALL", "BOX"})[st.artStyle >= 0 && st.artStyle < BOXART_STYLES ? st.artStyle : 0]);
@@ -13001,6 +13178,15 @@ static int settings_page_in(bool *foldersChanged) {
                                           : "BESIDE GAMES");
       }
       ROW(ROW_STEAM_ALL, "ADD ALL TO STEAM\tEVERY GAME IN THE LIST");
+      ROW(0, PD_MENU_GROUP "SAVES");
+      ROW(ROW_IMPORT, "%sIMPORT SAVES" PD_MENU_PAGE, menu_new(PD_NEW_SAVE_IMPORT) ? PD_MENU_NEW : "");
+      ROW(ROW_TRADE, "TRADE SAVES" PD_MENU_PAGE);
+      ROW(ROW_BACKUP_KEEP, "SAVE BACKUPS\tKEEP %d", st.backupKeep);
+      {
+        char folder[SS_PATH];
+        sync_folder_of(folder, sizeof folder);
+        ROW(ROW_SYNC_FOLDER, "%sSYNC FOLDER\t%.120s", menu_new(PD_NEW_SAVE_SYNC) ? PD_MENU_NEW : "", *folder ? folder : "OFF");
+      }
       ROW(0, PD_MENU_GROUP "CONTROLS");
       ROW(ROW_BUTTONS, "GAME BUTTONS" PD_MENU_PAGE);
       ROW(ROW_HOTKEYS, "%sHOTKEYS" PD_MENU_PAGE, menu_new(PD_NEW_HOTKEYS) ? PD_MENU_NEW : "");
@@ -13413,6 +13599,26 @@ static int settings_page_in(bool *foldersChanged) {
         st.backupKeep = PD_BACKUP_KEEPS[k];
         pocket_backup_keep = st.backupKeep;
       }
+      break;
+    }
+    case ROW_SYNC_FOLDER: {
+      // SYNC FOLDER (save_sync.h): a folder another tool syncs; each game's save goes there when it closes.
+      char folder[SS_PATH], ini[1100];
+      sync_folder_of(folder, sizeof folder);
+      snprintf(ini, sizeof ini, "%s/save-sync.ini", root);
+      char pickRow[SS_PATH + 32];
+      snprintf(pickRow, sizeof pickRow, "PICK A FOLDER\t%.120s", *folder ? folder : "NONE");
+      const char *rows[] = {pickRow, "OFF\tSAVES STAY ON THIS DEVICE ONLY"};
+      int k = menu_pick_hint("SYNC FOLDER",
+                             "Point it at a folder Syncthing or a cloud drive syncs. When a game closes, its save is "
+                             "copied there. When it starts and the synced save is newer, you're asked which to use.",
+                             rows, 2, *folder ? 0 : 1);
+      if (k == 0 && browse_path(folder, sizeof folder, NULL, "PICK THE SYNC FOLDER")) {
+        notice(ss_folder_store(ini, folder) ? "Saves sync through that folder now" : "Couldn't save that");
+      } else if (k == 1 && *folder) {
+        notice(ss_folder_store(ini, "") ? "SYNC FOLDER is off" : "Couldn't save that");
+      }
+      save = false;
       break;
     }
     case ROW_PC_HINTS:
