@@ -3266,17 +3266,13 @@ fun main(args: Array<String>) {
             onNodeWithText("ALSO LOOK IN").performSemanticsAction(SemanticsActions.OnClick)
         },
         // FOLDERS > SYNC FOLDER: its pick-list, then with a folder picked.
-        Shot("settings-folders-sync", tw, th, td, activity { SettingsActivity() }) {
-            onNodeWithText("FOLDERS").performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
-            waitForIdle()
-            onNodeWithText("SYNC FOLDER").performSemanticsAction(SemanticsActions.OnClick)
+        Shot("settings-folders-sync", tw, th, td, activity { SettingsActivity().apply { previewScreen("FOLDERS") } }) {
+            onNodeWithText("SYNC FOLDER", ignoreCase = true).performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
         },
         Shot("settings-folders-sync-on", tw, th, td, activity {
             Prefs(android.content.Context()).saveSyncDir = "/storage/emulated/0/Sync/Saves"
-            SettingsActivity()
-        }) {
-            onNodeWithText("FOLDERS").performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
-        },
+            SettingsActivity().apply { previewScreen("FOLDERS") }
+        }),
         // FOLDERS > SAVE BACKUPS: as it starts (beside each save), then with a folder of its own picked.
         Shot("settings-folders-backups", tw, th, td, activity { SettingsActivity() }) {
             onNodeWithText("FOLDERS").performScrollTo().performSemanticsAction(SemanticsActions.OnClick)

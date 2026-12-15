@@ -2341,7 +2341,6 @@ class LibraryActivity : ComponentActivity() {
             val c = runCatching { SaveSync.check(File(dir), syncRecords, SaveSync.gameName(rom), save) }
                 .getOrDefault(SaveSync.Check(SaveSync.State.UNREADABLE))
             runOnUiThread {
-                if (isDestroyed) return@runOnUiThread
                 when (c.state) {
                     SaveSync.State.NO_FOLDER ->
                         Toast.makeText(this, tr("The SYNC FOLDER can't be reached, so this game's save stays as it is here"), Toast.LENGTH_LONG).show()
