@@ -31,6 +31,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.runtime.Composable
@@ -46,6 +47,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
@@ -430,6 +432,13 @@ private fun Foot(t: LookTheme, hint: String?, two: Boolean) {
     }
 }
 
+/**
+ * The look the app's pop-ups wear (null = the pixel OPTION windows). HOME in a Ropeaway look provides it, so the
+ * library's pick-lists and questions ([com.pokedaisy.app.companion.ui.OptionSelector], OptionConfirm) are drawn as
+ * the look's cards, the same as the desktop's, rather than the old pixel windows.
+ */
+val LocalPopupLook = androidx.compose.runtime.staticCompositionLocalOf<RopeLook?> { null }
+
 /** A pick-list in the look (the pixel OPTION list's place): a card of the options over a dimmed page. */
 @Composable
 fun LookPicker(
@@ -443,32 +452,84 @@ fun LookPicker(
     badge: (String) -> String? = { null },
     /** A line under an option (POWER PROFILE's "LASTS LONGER, ALWAYS"), or null. */
     detail: (String) -> String? = { null },
+) = LookSelect(look, dark, title, options, current, { it }, onPick, onDismiss, badge = badge, detail = detail)
+
+/**
+ * [LookPicker] for any kind of option: each a row of the look's list, [selected] ticked and focused first, Cancel
+ * under them. The D-pad walks the rows, A picks, B (BACK) or a tap outside closes it. [icon]: a picture before a
+ * row's words (a game's menu); [newTag]: the row's NEW tag; [note]: words over the rows.
+ */
+@Composable
+fun <T> LookSelect(
+    look: RopeLook,
+    dark: Boolean,
+    title: String,
+    options: List<T>,
+    selected: T?,
+    label: (T) -> String,
+    onPick: (T) -> Unit,
+    onDismiss: () -> Unit,
+    badge: (T) -> String? = { null },
+    detail: (T) -> String? = { null },
+    icon: (T) -> (@Composable () -> Unit)? = { null },
+    newTag: (T) -> Boolean = { false },
+    note: String? = null,
+    /** A wide screen and this many options or more: two columns (a game's menu on a landscape screen). */
+    twoColumnsFrom: Int = Int.MAX_VALUE,
 ) {
+    com.pokedaisy.app.companion.ui.CompanionBackHandler(onBack = onDismiss)
+    androidx.activity.compose.BackHandler(onBack = onDismiss)
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val phone = maxWidth < 600.dp
         val screenH = maxHeight
         val t = if (phone) rememberLookTheme(look, dark, maxWidth * PHONE_EM, maxWidth * PHONE_EM) else rememberLookTheme(look, dark, maxWidth, maxHeight)
         val c = t.c
+        val two = !phone && maxWidth > maxHeight && options.size >= twoColumnsFrom
         Box(
             Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.45f))
                 .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onDismiss),
             contentAlignment = Alignment.Center,
         ) {
-            LookCard(t, Modifier.widthIn(max = t.em * 26f).fillMaxWidth(if (phone) 0.92f else 0.6f).heightIn(max = screenH * 0.85f), fill = c.panel ?: c.card) {
+            LookCard(
+                t,
+                Modifier.widthIn(max = t.em * if (two) 44f else 26f).fillMaxWidth(if (phone) 0.92f else if (two) 0.8f else 0.6f)
+                    .heightIn(max = screenH * 0.88f)
+                    .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = {}),
+                fill = c.panel ?: c.card,
+            ) {
                 Column(Modifier.padding(t.em * 0.7f)) {
-                    LookText(t, sentenceCase(tr(title)), 1.2f, Modifier.padding(start = t.em * 0.8f, bottom = t.em * 0.4f), bold = true)
-                    val start = options.indexOf(current).coerceAtLeast(0)
-                    val state = rememberLazyListState(start)
+                    LookText(t, sentenceCase(tr(title)), 1.2f, Modifier.padding(start = t.em * 0.8f, bottom = t.em * 0.4f), bold = true, maxLines = 2)
+                    note?.let { LookText(t, tr(it), 0.78f, Modifier.padding(start = t.em * 0.8f, end = t.em * 0.8f, bottom = t.em * 0.4f), color = c.muted, maxLines = 4) }
+                    val start = options.indexOfFirst { it == selected }.coerceAtLeast(0)
                     val first = remember { androidx.compose.ui.focus.FocusRequester() }
-                    LaunchedEffect(Unit) { runCatching { first.requestFocus() } }
-                    LazyColumn(state = state, modifier = Modifier.weight(1f, fill = false)) {
-                        itemsIndexed(options) { i, o ->
-                            val on = o == current
-                            LookRow(
-                                t,
-                                SettingRow(o, if (on) "✓" else null, badge = badge(o), subtitle = detail(o)) { onPick(o) },
-                                if (i == start) Modifier.focusRequester(first) else Modifier,
-                            )
+                    LaunchedEffect(Unit) {
+                        androidx.compose.runtime.withFrameNanos { }
+                        runCatching { first.requestFocus() }
+                    }
+                    @Composable
+                    fun Option(i: Int, o: T) {
+                        val on = selected != null && o == selected
+                        LookRow(
+                            t,
+                            SettingRow(
+                                label(o), if (on) "\u2713" else null, badge = badge(o), subtitle = detail(o),
+                                labelBadge = if (newTag(o)) "NEW" else null, labelIcon = icon(o),
+                            ) { onPick(o) },
+                            if (i == start) Modifier.focusRequester(first) else Modifier,
+                        )
+                    }
+                    if (two) {
+                        // Down the first column, then the second; the D-pad crosses between them.
+                        val half = (options.size + 1) / 2
+                        Row(Modifier.weight(1f, fill = false).verticalScroll(androidx.compose.foundation.rememberScrollState())) {
+                            Column(Modifier.weight(1f)) { options.take(half).forEachIndexed { i, o -> Option(i, o) } }
+                            Spacer(Modifier.width(t.em * 0.5f))
+                            Column(Modifier.weight(1f)) { options.drop(half).forEachIndexed { i, o -> Option(half + i, o) } }
+                        }
+                    } else {
+                        val state = rememberLazyListState(start)
+                        LazyColumn(state = state, modifier = Modifier.weight(1f, fill = false)) {
+                            itemsIndexed(options) { i, o -> Option(i, o) }
                         }
                     }
                     Spacer(Modifier.height(t.em * 0.4f))
@@ -496,6 +557,8 @@ fun LookConfirm(
     cancel: String? = "Cancel",
     onCancel: () -> Unit = onDismiss,
 ) {
+    com.pokedaisy.app.companion.ui.CompanionBackHandler(onBack = onDismiss)
+    androidx.activity.compose.BackHandler(onBack = onDismiss)
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val phone = maxWidth < 600.dp
         val t = if (phone) rememberLookTheme(look, dark, maxWidth * PHONE_EM, maxWidth * PHONE_EM) else rememberLookTheme(look, dark, maxWidth, maxHeight)
@@ -586,6 +649,8 @@ fun LookForm(
     error: String? = null,
     extra: List<Pair<String, () -> Unit>> = emptyList(),
 ) {
+    com.pokedaisy.app.companion.ui.CompanionBackHandler(onBack = onDismiss)
+    androidx.activity.compose.BackHandler(onBack = onDismiss)
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val phone = maxWidth < 600.dp
         val t = if (phone) rememberLookTheme(look, dark, maxWidth * PHONE_EM, maxWidth * PHONE_EM) else rememberLookTheme(look, dark, maxWidth, maxHeight)
@@ -639,7 +704,7 @@ fun LookForm(
 
 /** A [LookForm] field's box: the look's card colour, its outline (the accent while focused), the look's font. */
 @Composable
-private fun FormBox(t: LookTheme, f: LookField, modifier: Modifier) {
+internal fun FormBox(t: LookTheme, f: LookField, modifier: Modifier) {
     val c = t.c
     val source = remember { MutableInteractionSource() }
     val focused by source.collectIsFocusedAsState()
@@ -804,5 +869,53 @@ fun LookKeyCapture(
                 }
             }
         }
+    }
+}
+
+/** The look's parts for a window drawn outside this package (the cover picker): its theme for a screen, words,
+ * buttons, a typed box, a list row and a focusable tile. */
+object LookUi {
+    @Composable
+    fun theme(look: RopeLook, phone: Boolean, w: Dp, h: Dp): LookTheme =
+        if (phone) rememberLookTheme(look, com.pokedaisy.app.companion.ui.theme.DarkMode.on, w * PHONE_EM, w * PHONE_EM)
+        else rememberLookTheme(look, com.pokedaisy.app.companion.ui.theme.DarkMode.on, w, h)
+
+    @Composable
+    fun Text(t: LookTheme, text: String, size: Float, modifier: Modifier = Modifier, color: Color = t.c.ink, bold: Boolean = false, maxLines: Int = 1) =
+        LookText(t, text, size, modifier, color = color, bold = bold, maxLines = maxLines)
+
+    @Composable
+    fun Button(t: LookTheme, label: String, primary: Boolean, modifier: Modifier = Modifier, fill: Boolean = false, onClick: () -> Unit) =
+        LookButton(t, label, primary, modifier, fill, onClick)
+
+    @Composable
+    fun Field(t: LookTheme, f: LookField, modifier: Modifier = Modifier) = FormBox(t, f, modifier)
+
+    /** A pixel window's row ([com.pokedaisy.app.companion.ui.OptionLine]) as the look's. */
+    @Composable
+    fun OptionRow(
+        t: LookTheme, label: String, value: String?, selected: Boolean, enabled: Boolean, badge: String?, subtitle: String?,
+        chevron: Boolean, modifier: Modifier, onFocus: (() -> Unit)?, onClick: () -> Unit,
+    ) = LookRow(
+        t,
+        SettingRow(label, value, enabled = enabled, labelBadge = badge, subtitle = subtitle, opensPage = chevron, onClick = onClick),
+        if (onFocus != null) modifier.onFocusChanged { if (it.hasFocus) onFocus() } else modifier,
+        selected = selected, rawValue = value?.any { it.isLowerCase() } == true,
+    )
+
+    @Composable
+    fun Row(t: LookTheme, label: String, modifier: Modifier = Modifier, onClick: () -> Unit) =
+        LookRow(t, SettingRow(label, null, onClick = onClick), modifier)
+
+    /** A picture tile: the accent outline while the D-pad is on it. */
+    @Composable
+    fun Tile(t: LookTheme, modifier: Modifier = Modifier, onClick: () -> Unit, content: @Composable () -> Unit) {
+        val src = remember { MutableInteractionSource() }
+        val focused by src.collectIsFocusedAsState()
+        val shape = RoundedCornerShape(t.em * 0.6f)
+        Column(
+            modifier.then(if (focused) Modifier.border(t.em * 0.2f, t.c.accent, shape) else Modifier).padding(t.em * 0.25f)
+                .clickable(interactionSource = src, indication = null, onClick = onClick),
+        ) { content() }
     }
 }

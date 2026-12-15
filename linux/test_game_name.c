@@ -83,6 +83,8 @@ int main(void) {
   check_pc("Pok" E "mon Insurgence 1.2.7", "Pok" E "mon Insurgence");
   check("pokemon firered.gba", false, "Pok" E "mon FireRed");
   check("pokemon - ash gray.gba", false, "Pok" E "mon Ash Gray");
+  check("Pokemon - Ash Gray Fork Bug Fix (v1.0).gba", false, "Pok" E "mon Ash Gray");
+  check("pokemon_emerald_bugfix.gba", false, "Pok" E "mon Emerald");
   check("Pokemon - FireRed Version (USA, Europe) (Rev 1).gba", false, "Pok" E "mon FireRed");
   check("1636 - Pokemon Emerald (U)(TrashMan).gba", false, "Pok" E "mon Emerald");
   check("POKEMON_LEAFGREEN_[!].gba", false, "Pok" E "mon LeafGreen");

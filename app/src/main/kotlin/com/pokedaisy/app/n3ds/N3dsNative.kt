@@ -28,6 +28,9 @@ object N3dsNative {
      * running. */
     const val STATUS_DEVICE_LOST = 100
 
+    /** [N3dsSession]'s own end status (never Azahar's): the player itself didn't set up on this device ([N3dsHealth]). */
+    const val STATUS_PLAYER_FAILED = 101
+
     /** Azahar's Loader::ResultStatus for an encrypted cart. */
     const val STATUS_ENCRYPTED = 8
 

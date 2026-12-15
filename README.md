@@ -39,7 +39,7 @@ phones, tablets and handhelds, and any PC or TV with a controller.
 | **Game Boy / Color** | ✅ | ✅ | ✅ |
 | **Game Boy Advance** | ✅ | ✅ | ✅ |
 | **Nintendo DS** | ✅ (melonDS) | ✅ (melonDS) | ✅ (melonDS) |
-| **Nintendo 3DS** | ✅ (Azahar, a few games) | Built in, untested | ▶ in a build with them (Azahar, play only), untested on a device |
+| **Nintendo 3DS** | ✅ (Azahar, a few games) | Built in, untested | ▶ beta (Azahar, play only), not yet checked on a device |
 | **RPG Maker fan games** | ✅ with the companion's wings | ❌ | Beta: they play, with the companion in a panel over the game |
 | **Switch** | ❌ | ❌ | ❌ |
 | **Release** | `ropeaway-v` pre-releases | Same zip set | `android-v` releases (first one coming), dev APKs now |
@@ -180,9 +180,9 @@ Support is for the exact version listed (a ROM hack's build is told apart by its
 
 3DS games play on Azahar inside Ropeaway, from your own **decrypted** `.3ds` / `.cci` dump of a US cart (a US cart holds
 every language). They have the companion's PARTY (with summaries) and BAG so far; DEX, MAP, GUIDE, BATTLE and the HUD
-come later. The Linux zip has 3DS games too, untested. On Android they play on Azahar (no companion yet) in an APK built
-with `-Ppokedaisy.n3ds=true`, and X plays as native code in an APK built with NATIVE 3DS; the release APK carries
-neither yet, and neither has been run on a phone.
+come later. The Linux zip has 3DS games too, untested. On Android the release APK plays them on Azahar as a beta (no
+companion yet, not yet checked on a device), and X plays as native code in an APK built with NATIVE 3DS (not in the
+release).
 
 | Game | Version | Windows | Linux | Android | Checked on desktop |
 | --- | --- | --- | --- | :-: | --- |
@@ -477,7 +477,10 @@ Azahar submodule. The Android app builds with Gradle (`make test-quick` for the 
 | Android app | The Android app is **Ropeaway** too: app id `com.ropeaway.app` (it installs beside PokeDaisy, not over it), versions from 0.1.0 on `android-v` tags of Ropeaway/ropeaway (its updater reads only those), the same version number as the Windows / Linux program, released together with it (the root `VERSION` file, `release-all.yml`), `Ropeaway-<version>.apk`, the About line `BASED ON POKEDAISY BY LIDOR ITZHARI`, and no support window (its sites were PokeDaisy's). The APK is arm64 only: a device running a 32-bit Android can't install it. The app looks for a new release when it starts (setup included) and again every half hour while it stays open. Every name you see in the app (setup, settings, dialogs, the manual) says Ropeaway; only the credit line names PokeDaisy |
 | Fan games on Android | The library's TOOLS > `FAN GAMES` (beta) plays RPG Maker fan games (Pokemon Essentials) on the phone with mkxp-z: its own fan-game library, touch buttons and controllers, the game in its own process. The player's libraries are built by our own workflow from mkxp-z-android-reworked (no JoiPlay). A second player, [Susanoo](https://github.com/urioTV/susanoo), can be picked per game (long press): it shows the party, bag, dex and money of an Essentials game in a side panel and answers the battle menu from it. On mkxp-z an Essentials game runs the desktop's own companion script, and the app shows what it writes in a panel over the game in the look: the wings' party, place and battle (the foe's card, your moves tagged by the type chart), and `BAG`, `DEX` and `GUIDE`, opened with a `COMPANION` chip or a controller's `SELECT` |
 | Game info | Every supported game, hacks and PC fan games included, has a built-in entry (`gamedata/info/games.toml`, our own words): region, creator, version, starters, a few sentences, how hard, which creatures and tags. Home's card shows it on both apps, and the build fails when a supported game has none. A data pack can add or fix entries without a release (`info` entries, 0.4.12 on). |
-| Cover art on Android | Setup's cover art step gives each service its own card: what it's for, a full-width key box (hidden, with `Show` and `Paste`), `Get a free key`, and whether the key is saved; `Next` saves a typed key. The library also uses your own `boxart` folder beside your games (the picture named as the game file or the game, matched as on Windows), ahead of every cover found online, and picks it up on every scan without a Refresh |
+| Game menu on Android | On Home in a Ropeaway look, a controller's `X` opens the game's menu (as on Windows) and a line along the foot lists the buttons (`Y` Settings, `START` Search, `SELECT` View, `L` / `R` Category). The menu, and the pick-lists, questions, Rename and Search over Home, are the look's cards (no more pixel PokeDaisy pop-ups), walked with the D-pad, `A` and `B`; the focus goes back to the game when they close |
+| Game names without build words | The list drops a build's words at the end of a name on both apps: `Ash Gray Fork Bug Fix` shows as `Ash Gray` (its version stays on its info, and `Rename` still sets any name) |
+| Every window in the look | In a Ropeaway look the windows over Home and Settings are the look's cards on Android (game info, Patch a ROM, the update and What's new windows, the EXPAND and battle-style notes), and on Windows the game's menu, its pages and a dropped patch's Patch a ROM are too: no pixel PokeDaisy windows left there |
+| Cover art on Android | Setup's cover art step gives each service its own card: what it's for, a full-width key box (hidden, with `Show` and `Paste`), `Get a free key`, and whether the key is saved; `Next` saves a typed key. The library also uses your own `boxart` folder beside your games (the picture named as the game file or the game, matched as on Windows), ahead of every cover found online, and picks it up on every scan without a Refresh. Covers are SteamGridDB's tall 2:3 in every view on both apps' home screen, and other art shows whole instead of cut |
 | Menu scale | `MENU SCALE` (both apps, `90%` to `150%`): the home screen, menus and settings bigger or smaller; the top bar keeps to the screen and the game's card stacks when room runs out. A phone's home screen starts a tenth larger than before. |
 | Data packs | `DATA PACKS` (both apps, on at first): a signed file of game data downloaded from the repository's `datapacks` branch, so a hack that only needs data works without a new release. Built-in data always wins; a new pack is used from the next start ([datapacks/README.md](datapacks/README.md)) |
 | GBA hacks on Android | The Android app reads the GBA hacks Ropeaway added on the desktop (Saiph, Sors, Dreams, Crown, Liquid Crystal, Elysium, Rhythm, Ceruleum, Tourmaline, Crestfall and more, 54 builds) with the same game data, reading the names of the ones that keep them in the cart from your cart as Windows does (`RomText.kt`, a port of `pd_rom_text.c`): the desktop's list of them (`3ds/core/pd_game.c`) is turned into the app's (`DesktopHacksGen.kt`) by `make gamedata`, so the two can't drift apart. MWisBest's Emerald fix reads as Emerald. Their one-press picks work where the desktop's do (the battle cursors of their config) |
@@ -489,7 +492,7 @@ Azahar submodule. The Android app builds with Gradle (`make test-quick` for the 
 | Games and saves | `APP THEME` (Ropeaway's own `STICKER`, the default, `HANDHELD` and `NIGHT TRAIL`, offered by `GET STARTED`'s `PICK A LOOK`; the older themes are gone), a box art game grid, your own game folders with saves beside the games, ten state slots, instant resume, `SWITCH GAME` and a `WHERE WAS I` recap, per-game settings, `EDIT SAVE` |
 | PC fan games | RPG Maker fan games (Reborn, Tectonic, Fire Ash, Insurgence, ...) played full screen on Windows with the wings beside them, `LT` / `RT` camera zoom, `WIDE VIEW` on the map, `L3` fast forward and instant text, `BUTTON LAYOUT` deciding the confirm button, the controller pressing the game's own keys in games that only read the keyboard, the controls shown under the picture (`CONTROL HINTS`), and the game put back (and given the controller again) after switching windows or a resolution change; Phoenix Rising (its own player) gets xBRZ from its real pixels, gliding zoom with right stick pan, the left stick as the D-pad, and the clock and play time beside it |
 | Nintendo 3DS | X, Y, Omega Ruby, Alpha Sapphire, Sun, Moon, Ultra Sun and Ultra Moon (and the Mystery Dungeon games Gates to Infinity and Super Mystery Dungeon, with no companion) from your own decrypted carts on Azahar (X, Y, Omega Ruby, Alpha Sapphire, X / Y Legacy, Rising Ruby, Sinking Sapphire, Sun, Moon, Ultra Sun, Ultra Moon and Prismatic Moon with the companion's PARTY and BAG, named from the cart), both screens in eight 3DS layouts (TOUCH IN WING and WINGS keep the top screen centred with the party and trainer beside it; a `3DS LAYOUT` picker in Settings) with SWAP SCREENS, the touch screen under the mouse or the right stick's stylus, a DOCKED layout, save states, fast forward and SHADER / COLORS (a build with `POCKET_AZAHAR`; the rest of Android's companion and ZOOM still to come) |
-| 3DS games on Android | The Android app plays the 3DS games the desktop does (X to Ultra Moon, the Legacy and Rising Ruby / Sinking Sapphire hacks, Prismatic Moon, the two Mystery Dungeon games) on Azahar, from your own decrypted `.3ds` / `.cci` carts: PokeDaisy 1.7's n3ds module, in an APK built with `-Ppokedaisy.n3ds=true` (not the release yet). Both screens (a second display, or one screen laid out by `DS LAYOUT`), touch, `GAME BUTTONS`' DS map, the circle pad on the left stick, a menu with a state, the save beside the game (handed to Azahar before the boot and taken back, backed up both ways), a `3DS` quick view in the library; no companion yet |
+| 3DS games on Android | The Android app plays the 3DS games the desktop does (X to Ultra Moon, the Legacy and Rising Ruby / Sinking Sapphire hacks, Prismatic Moon, the two Mystery Dungeon games) on Azahar, from your own decrypted `.3ds` / `.cci` carts: PokeDaisy 1.7's n3ds module, a beta in the release APK, not yet checked on a device (a player that can't start on a device says so on the 3DS card and touches nothing else). Both screens (a second display, or one screen laid out by `DS LAYOUT`), touch, `GAME BUTTONS`' DS map, the circle pad on the left stick, a menu with a state, the save beside the game (handed to Azahar before the boot and taken back, backed up both ways), a `3DS` quick view in the library; no companion yet |
 | Save sync | `SYNC FOLDER` (both apps: `SAVES` on the desktop, `FOLDERS` on Android): saves kept in a folder Syncthing or a cloud drive syncs, the same files on every device, sent when a game closes, a newer synced one offered (yours backed up first) when it starts |
 | Second screen | `SECOND SCREEN` on the desktop: `PARTY`, `BAG`, `GUIDE` and the battle card on a phone or tablet's browser on the same network (a QR code to open it), read only, no account |
 | Play | Level cap, low PP warning, power profiles (`PLUGGED`, `BATTERY`, `DOCKED`), `CHEATS` on the desktop |
@@ -500,6 +503,10 @@ Every change, one line each (a pull request that changes what the fork adds upda
 <details>
 <summary>The full list</summary>
 
+- **3DS games in the Android release, as a beta**: the release APK now carries the 3DS player (Azahar, the n3ds
+  module), not yet checked on a device. 3DS cards say `Beta`, and the game's card says so too. If the player can't
+  load, can't set up or closes the app while a game starts, the 3DS card says `Didn't start` and PLAY explains once
+  before trying again; the GBA, DS and companion parts are never touched.
 - **SYNC FOLDER on the desktop**: `SETTINGS` > `SAVES` > `SYNC FOLDER` (off at first, NEW) keeps each GBA, Game Boy
   and DS game's save in a folder another program syncs (Syncthing, a cloud drive): closing a game copies it there as
   `<game>.sav` with a `<game>.json` note (its SHA-1, time, device and version), and starting one asks `USE SYNCED SAVE`,
@@ -985,6 +992,17 @@ Every change, one line each (a pull request that changes what the fork adds upda
   take FullDex's one-screen battle buttons instead (ported from its Ultra Sun / Ultra Moon add-on): FIGHT beside
   POKEMON over BAG with RUN under them, the moves stacked at the bottom right with Z-Power or Mega beside them, the
   four targets in a 2 x 2 grid, the yes/no bars and a move's details, each cut out along its own outline.
+- **Ultra Sun and Ultra Moon's touch-screen pages swap in on `ONE SCREEN`** (desktop host, on Azahar and NATIVE 3DS,
+  `ONE SCREEN` and `WINGS`): the party, bag, Pokedex, summary, ride list, save question, the battle's bag and party
+  and the X menu's other pages show the touch screen instead of the top one while they are up, and the game comes
+  back when they close. Found on the touch screen (its back button, lit or dimmed, or the message box), not game
+  memory; SWAP SCREENS shows the top screen during one.
+- **Ultra Sun and Ultra Moon's X menu in `ONE SCREEN`** (desktop host, on Azahar and NATIVE 3DS): the menu the game
+  keeps on the touch screen stands at the right of the top screen instead, ported from FullDex's add-on: the six
+  options cut out of its background with their names white on a dark edge, L and R keys for the two pages (the other
+  page's green "!" on its key), back and SAVE. A gold ring follows the game's cursor so a controller on a TV plays it
+  with the D-pad, A and Y; a click presses an option. The page an option opens brings the touch screen in until the X
+  menu is back. Found by the menu's own colours (Ultra Sun's yellow, Ultra Moon's blue), not game memory.
 - **Low PP warning** on the desktop host: a move's PP turns orange at a quarter left (2 where the full PP isn't known)
   and red at 0, in the summary, the party's move list and the battle's moves.
 - **Team check** on Android and the desktop host: GUIDE > NEXT BOSS has a TEAM CHECK section under the next boss's team:

@@ -293,6 +293,8 @@ class SettingsActivity : ComponentActivity() {
                 androidx.compose.runtime.CompositionLocalProvider(
                     com.pokedaisy.app.companion.ui.LocalTextStep provides -1,
                     com.pokedaisy.app.companion.ui.LocalOverlayStack provides overlays,
+                    // In one of Ropeaway's looks every pop-up wears it (no pixel windows over the look's pages).
+                    com.pokedaisy.app.companion.ui.look.LocalPopupLook provides ropeLook(),
                 ) { Root() }
             } }
         }

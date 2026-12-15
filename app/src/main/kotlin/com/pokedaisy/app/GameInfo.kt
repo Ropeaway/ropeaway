@@ -298,7 +298,11 @@ internal fun InfoSection(section: GameInfo.Section, first: Boolean, m: GbaTextMe
             Modifier.fillMaxWidth()
                 .then(
                     if (j < section.rows.lastIndex) {
-                        Modifier.drawBehind { drawRowDivider(OptionColors.divider, m.u.toPx(), 0f) }
+                        val skin = com.pokedaisy.app.companion.ui.LocalLookSkin.current
+                        // In a Ropeaway look: a thin rule in the look's outline colour, not the pixel dashes.
+                        if (skin != null) Modifier.drawBehind {
+                            drawLine(skin.t.c.edge.copy(alpha = 0.25f), androidx.compose.ui.geometry.Offset(0f, size.height), androidx.compose.ui.geometry.Offset(size.width, size.height), 1.dp.toPx())
+                        } else Modifier.drawBehind { drawRowDivider(OptionColors.divider, m.u.toPx(), 0f) }
                     } else Modifier,
                 )
                 .padding(vertical = small.u * 3),

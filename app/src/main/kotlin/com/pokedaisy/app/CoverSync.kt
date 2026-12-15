@@ -129,6 +129,7 @@ fun coverSyncText(sync: CoverSync): String {
 /** A white framed bar filled in the value red, like the game's HP / EXP bars. */
 @Composable
 fun SyncProgressBar(fraction: Float, m: GbaTextMetrics) {
+    com.pokedaisy.app.companion.ui.LocalLookSkin.current?.let { com.pokedaisy.app.companion.ui.SkinBar(it, fraction); return }
     val u = m.u
     Box(
         modifier = Modifier

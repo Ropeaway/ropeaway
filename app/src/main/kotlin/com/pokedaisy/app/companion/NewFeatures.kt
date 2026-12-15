@@ -234,8 +234,9 @@ object NewFeatures {
 
     /** A 3DS cart's menu > PLAYER: NATIVE 3DS: X built into native code, played on Zakuro's console (native3ds/). */
     const val NATIVE3DS_ANDROID = "native3ds_android"
-    /** 3DS games on Azahar (n3ds/N3dsActivity): the tag sits on a 3DS game's card in the library. */
-    const val N3DS_GAMES = "n3ds_games"
+    /** 3DS games on Azahar (n3ds/N3dsActivity): the tag sits on a 3DS game's card in the library. Its id changed when
+     * the release APK took them in (a beta), so players of that release see it for its 7 days. */
+    const val N3DS_GAMES = "n3ds_games_release"
 
     /** AUTO: PARTY and BAG for a FireRed / Emerald hack nothing knows, found in the hack itself (AutoCompanion.kt), as
      * the desktop's. The tag sits on the companion's SETTINGS > PLAYS AS: AUTO. */

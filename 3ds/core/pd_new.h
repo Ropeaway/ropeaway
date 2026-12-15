@@ -63,6 +63,7 @@ enum pd_new_feature {
     PD_NEW_AUTO_COMPANION, // AUTO: PARTY and BAG for a FireRed / Emerald hack nothing knows (pd_autoscan.h)
     PD_NEW_SECOND_SCREEN, // the desktop companion's SETTINGS > COMPANION > SECOND SCREEN (linux/second_screen.h)
     PD_NEW_SAVE_SYNC,   // the desktop's SETTINGS > SAVES > SYNC FOLDER (linux/save_sync.h)
+    PD_NEW_N3DS_ONE_SCREEN, // 3DS LAYOUT's ONE SCREEN on a TV: the 3DS games' touch-screen menus on one screen
     PD_NEW_COUNT
 };
 

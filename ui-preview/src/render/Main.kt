@@ -2333,6 +2333,13 @@ fun main(args: Array<String>) {
         Shot("rope-list-app", tw, th, td, activity { Prefs(android.content.Context()).apply { appTheme = 30; homeView = 2 }; LibraryActivity() }),
         Shot("rope-list-app-night-2560x1600", 2560, 1600, 3.2f, activity { Prefs(android.content.Context()).apply { appTheme = 32; homeView = 2 }; LibraryActivity() }),
         Shot("rope-list-app-phone", 1080, 2400, 2.625f, activity { Prefs(android.content.Context()).apply { appTheme = 30; homeView = 2 }; LibraryActivity() }),
+        // A game's menu (X, a long press) as the look's list card, the controller's buttons along HOME's foot.
+        Shot("rope-menu-app", tw, th, td, activity { Prefs(android.content.Context()).appTheme = 30; LibraryActivity().apply { previewPad(menu = true) } }),
+        Shot("rope-menu-app-1920x1200", 1920, 1200, 2f, activity { Prefs(android.content.Context()).appTheme = 31; LibraryActivity().apply { previewPad(menu = true) } }),
+        Shot("rope-menu-app-night-1280x800", 1280, 800, 1.5f, activity { Prefs(android.content.Context()).appTheme = 32; LibraryActivity().apply { previewPad(menu = true) } }),
+        Shot("rope-menu-app-phone", 1080, 2400, 2.625f, activity { Prefs(android.content.Context()).appTheme = 30; LibraryActivity().apply { previewPad(menu = true) } }),
+        Shot("rope-pad-app", tw, th, td, activity { Prefs(android.content.Context()).appTheme = 30; LibraryActivity().apply { previewPad() } }),
+        Shot("rope-pad-app-phone", 1080, 2400, 2.625f, activity { Prefs(android.content.Context()).appTheme = 30; LibraryActivity().apply { previewPad() } }),
         Shot("rope-tools-app", tw, th, td, activity { Prefs(android.content.Context()).appTheme = 30; LibraryActivity() }) {
             onNodeWithText("Tools").performClick()
         },
@@ -2588,6 +2595,29 @@ fun main(args: Array<String>) {
         Shot("trade-refused", tw, th, td, trade { selA = BoxSlot(0, 21); selB = BoxSlot(0, 5) }),
         Shot("trade-swap", tw, th, td, trade { selA = BoxSlot(0, 0); selB = BoxSlot(0, 0) }),
         Shot("trade-phone", 1080, 2400, 2.625f, trade { selA = BoxSlot(0, 0); selB = BoxSlot(0, 0) }),
+        // The same windows over HOME in a Ropeaway look (Prefs.appTheme 30 Sticker, 31 Handheld, 32 Night): the look's card.
+        Shot("rope-win-expand", tw, th, td, activity(expandIntro = true) { Prefs(android.content.Context()).appTheme = 30; LibraryActivity() }),
+        Shot("rope-win-expand-phone", 1080, 2400, 2.625f, activity(expandIntro = true) { Prefs(android.content.Context()).appTheme = 30; LibraryActivity() }),
+        Shot("rope-win-battle-style", 1920, 1200, 2f, activity(battleStyleIntro = true) { Prefs(android.content.Context()).appTheme = 31; LibraryActivity() }),
+        Shot("rope-win-whats-new", tw, th, td, activity { Prefs(android.content.Context()).appTheme = 30; whatsNewLibrary() }),
+        Shot("rope-win-whats-new-phone", 1080, 2400, 2.625f, activity { Prefs(android.content.Context()).appTheme = 32; whatsNewLibrary() }),
+        Shot("rope-win-update", 1920, 1200, 2f, activity { Prefs(android.content.Context()).appTheme = 30; LibraryActivity().apply { updates.release = fakeRelease(); updates.progress = 0.45f } }),
+        Shot("rope-win-info", 1920, 1200, 2f, activity {
+            Prefs(android.content.Context()).appTheme = 30
+            LibraryActivity().apply {
+                val ctx = android.content.Context()
+                gameInfo = com.pokedaisy.app.GameInfo.read(ctx, Prefs(ctx), File(ctx.filesDir, "roms/firered-hack.gba"), hashes = true)
+            }
+        }),
+        Shot("rope-win-info-phone", 1080, 2400, 2.625f, activity {
+            Prefs(android.content.Context()).appTheme = 32
+            LibraryActivity().apply {
+                val ctx = android.content.Context()
+                gameInfo = com.pokedaisy.app.GameInfo.read(ctx, Prefs(ctx), File(ctx.filesDir, "roms/firered-hack.gba"), hashes = true)
+            }
+        }),
+        Shot("rope-win-patch", tw, th, td, activity { Prefs(android.content.Context()).appTheme = 30; LibraryActivity().apply { patcher.step = fakePatch("ready") } }),
+        Shot("rope-win-patch-done", 1920, 1200, 2f, activity { Prefs(android.content.Context()).appTheme = 31; LibraryActivity().apply { patcher.step = fakePatch("done") } }),
         Shot("library-expand-intro", tw, th, td, activity(expandIntro = true) { LibraryActivity() }),
         Shot("library-battle-style", tw, th, td, activity(battleStyleIntro = true) { LibraryActivity() }),
         // Picking GEN 5 closes it and saves the choice.

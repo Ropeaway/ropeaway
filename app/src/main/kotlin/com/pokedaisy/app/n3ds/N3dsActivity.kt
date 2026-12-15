@@ -25,6 +25,7 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import com.pokedaisy.app.Controllers
 import com.pokedaisy.app.DualScreenPresentation
+import com.pokedaisy.app.FeatureFlags
 import com.pokedaisy.app.GameVolume
 import com.pokedaisy.app.GbaControls
 import com.pokedaisy.app.GbaInput
@@ -81,8 +82,11 @@ class N3dsActivity : ComponentActivity() {
         goImmersive()
         root = N3dsSaves.root(this)
         rom = File(intent?.getStringExtra(EXTRA_ROM).orEmpty())
+        // From here to the game's first frame, a crash in the player marks it on the 3DS card (N3dsHealth).
+        N3dsHealth.starting(filesDir, version)
         val why = refusal()
         if (why != null) {
+            if (N3dsHealth.problem(filesDir, version) == N3dsHealth.Problem.CRASH) N3dsHealth.clear(filesDir)
             Toast.makeText(this, why, Toast.LENGTH_LONG).show()
             finish()
             return
@@ -90,6 +94,7 @@ class N3dsActivity : ComponentActivity() {
         val save = SavesLocation.saveFor(this, prefs, rom)
         when (val r = N3dsSaves.handIn(root, titleId, save, rom)) {
             is N3dsSaves.In.Refused -> {
+                N3dsHealth.clear(filesDir)
                 Toast.makeText(this, refusedText(r.reason), Toast.LENGTH_LONG).show()
                 finish()
                 return
@@ -122,13 +127,22 @@ class N3dsActivity : ComponentActivity() {
 
     /** Why this file can't play, or null when it can. */
     private fun refusal(): String? {
-        if (!N3dsNative.available) return tr("Ropeaway doesn't play this 3DS game yet.")
+        if (!N3dsNative.available) {
+            if (!FeatureFlags.n3ds()) return tr("Ropeaway doesn't play this 3DS game yet.")
+            // In this APK, yet it didn't load: the player, not the game. The card says so from now on.
+            N3dsHealth.failed(filesDir, version, N3dsHealth.Problem.LOAD)
+            return playerFailed()
+        }
         val header = rom.takeIf { it.isFile }?.let(N3dsCart::header) ?: return tr("Ropeaway doesn't play this 3DS game yet.")
         if (!header.decrypted) return tr("This 3DS game is encrypted. Ropeaway plays decrypted dumps only.")
         if (!N3dsCart.supportedTitle(header.titleId)) return tr("Ropeaway doesn't play this 3DS game yet.")
         titleId = header.titleId
         return null
     }
+
+    private val version get() = com.pokedaisy.app.BuildConfig.VERSION_CODE.toLong()
+
+    private fun playerFailed() = tr("The 3DS player couldn't start on this device. The rest of Ropeaway is unaffected.")
 
     private fun refusedText(reason: N3dsSaves.Reason) = when (reason) {
         N3dsSaves.Reason.NOT_THIS_GAME -> tr("This save isn't one of this game's, so the game didn't start. Your save is unchanged.")
@@ -149,7 +163,8 @@ class N3dsActivity : ComponentActivity() {
                 else -> N3dsNative.LAYOUT_LARGE_SMALL
             }
         }
-        val s = N3dsSession(this, rom, input, root, layout, wantsTouchSurface = { presentation != null }, onEnded = ::ended)
+        val s = N3dsSession(this, rom, input, root, layout, wantsTouchSurface = { presentation != null }, onEnded = ::ended,
+            healthDir = filesDir, version = version)
         session = s
         if (second != null) {
             presentation = DualScreenPresentation(this, second) { ctx ->
@@ -284,6 +299,7 @@ class N3dsActivity : ComponentActivity() {
         val text = when (status) {
             0 -> null
             N3dsNative.STATUS_DEVICE_LOST -> tr("The graphics driver stopped the 3DS game. Open it again to go on.")
+            N3dsNative.STATUS_PLAYER_FAILED -> playerFailed()
             else -> tr("The 3DS game couldn't start (error {0}).", status)
         }
         text?.let { Toast.makeText(this, it, Toast.LENGTH_LONG).show() }

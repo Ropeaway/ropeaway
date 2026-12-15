@@ -346,6 +346,21 @@ fun OptionTitleWindow(
     titleMaxLines: Int = 1,
     actions: @Composable RowScope.() -> Unit = {},
 ) {
+    LocalLookSkin.current?.let { skin ->
+        // The look's title: bold words, the game's name after it in grey; B / BACK is the way back (no pixel arrow).
+        if (onBack != null) CompanionBackHandler(onBack = onBack)
+        val t = skin.t
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = modifier.fillMaxWidth().padding(horizontal = t.em * 0.3f, vertical = t.em * 0.2f)) {
+            com.pokedaisy.app.companion.ui.look.LookUi.Text(t, com.pokedaisy.app.companion.ui.look.sentenceCase(tr(title)), 1.2f, Modifier.weight(1f, fill = trailing == null), bold = true, maxLines = titleMaxLines.coerceAtLeast(2))
+            if (trailing != null) {
+                Box(Modifier.weight(1f).padding(start = t.em * 0.8f), contentAlignment = Alignment.CenterEnd) {
+                    com.pokedaisy.app.companion.ui.look.LookUi.Text(t, trailing, 0.85f, color = t.c.muted)
+                }
+            }
+            actions()
+        }
+        return
+    }
     val u = m.u
     Row(
         verticalAlignment = Alignment.CenterVertically,
@@ -388,6 +403,8 @@ fun OptionListWindow(
     fill: Color = optionLook.listFill,
     content: @Composable () -> Unit,
 ) {
+    // In the look the card is the window: no frame of its own.
+    if (LocalLookSkin.current != null) { Box(modifier) { content() }; return }
     val u = m.u
     val look = optionLook
     val layers = look.listLayers
@@ -437,6 +454,14 @@ fun OptionLine(
     slider: SettingSlider? = null,
     onClick: () -> Unit,
 ) {
+    LocalLookSkin.current?.let { skin ->
+        val self = remember { FocusRequester() }
+        if (enabled) skin.register(self, selected)
+        com.pokedaisy.app.companion.ui.look.LookUi.OptionRow(
+            skin.t, label, value, selected, enabled, labelBadge ?: valueBadge, subtitle, chevron, modifier.focusRequester(self), onFocus, onClick,
+        )
+        return
+    }
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
     if (onFocus != null) {
@@ -540,6 +565,7 @@ fun OptionBadge(
     text: String, m: GbaTextMetrics, modifier: Modifier = Modifier, fill: Color = OptionColors.value,
     shadow: Color = OptionColors.valueShadow.copy(alpha = 0.6f),
 ) {
+    LocalLookSkin.current?.let { SkinBadge(it, tr(text), modifier); return }
     // ~2/3 of the row's own text: 0.85 next to the main lists' 1.25, smaller beside denser text. [m] already holds a game
     // font's larger size: not scaled a second time.
     val small = rememberGbaTextMetrics(0.68f * m.fontPixel / m.px, gameScaled = false)
@@ -624,6 +650,10 @@ fun OptionButton(
     /** RAINBOW may colour it; false keeps the usual look (STATES' buttons). */
     rainbow: Boolean = true,
 ) {
+    LocalLookSkin.current?.let { skin ->
+        SkinButton(skin, label ?: contentDescription.orEmpty(), emphasis, enabled, focusStart, modifier, onClick)
+        return
+    }
     val u = m.u
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
@@ -764,6 +794,38 @@ fun OptionOverlay(onDismiss: () -> Unit, modifier: Modifier = Modifier, content:
             (start.preferred ?: start.first)?.let { runCatching { it.requestFocus() } }
         }
     }
+    // In a Ropeaway look (HOME, SETTINGS): the look's card over a dimmed page, its parts drawn the look's way.
+    com.pokedaisy.app.companion.ui.look.LocalPopupLook.current?.let { look ->
+        androidx.activity.compose.BackHandler(onBack = onDismiss)
+        BoxWithConstraints(Modifier.fillMaxSize()) {
+            val phone = maxWidth < 600.dp
+            val t = com.pokedaisy.app.companion.ui.look.LookUi.theme(look, phone, maxWidth, maxHeight)
+            val skin = remember(t) { LookSkin(t) }
+            androidx.compose.runtime.LaunchedEffect(skin) {
+                androidx.compose.runtime.withFrameNanos { }
+                skin.start()
+            }
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.45f))
+                    .focusProperties { canFocus = false }
+                    .clickable(interactionSource = noRipple, indication = null, onClick = onDismiss)
+                    .padding(if (phone) 10.dp else 24.dp),
+            ) {
+                com.pokedaisy.app.companion.ui.look.LookCard(
+                    t,
+                    modifier.focusProperties { exit = { FocusRequester.Cancel } }.focusGroup()
+                        .clickable(interactionSource = noRipple, indication = null, onClick = {}),
+                    fill = t.c.panel ?: t.c.card,
+                ) {
+                    Box(Modifier.padding(t.em * 0.9f)) {
+                        androidx.compose.runtime.CompositionLocalProvider(LocalLookSkin provides skin) { content() }
+                    }
+                }
+            }
+        }
+        return
+    }
     Box(
         contentAlignment = Alignment.Center,
         modifier = Modifier
@@ -843,6 +905,13 @@ fun <T> OptionSelector(
     /** A smaller grey line under an option's label (POWER PROFILE's "LASTS LONGER, ALWAYS"), or null. */
     detail: (T) -> String? = { null },
 ) {
+    // HOME in a Ropeaway look: the look's pick-list card, not the pixel window.
+    com.pokedaisy.app.companion.ui.look.LocalPopupLook.current?.let { look ->
+        com.pokedaisy.app.companion.ui.look.LookSelect(
+            look, DarkMode.on, title, options, selected, label, onPick, onDismiss, badge = badge, detail = detail, note = note,
+        )
+        return
+    }
     OptionOverlay(onDismiss, Modifier.widthIn(max = 480.dp)) {
         BoxWithConstraints {
             // Fit every option + CANCEL on screen when there's room (title
@@ -902,6 +971,12 @@ fun OptionConfirm(
     /** What the cancel button does when it is not the same as dismissing (BACK or a tap outside). */
     onCancel: () -> Unit = onDismiss,
 ) {
+    com.pokedaisy.app.companion.ui.look.LocalPopupLook.current?.let { look ->
+        com.pokedaisy.app.companion.ui.look.LookConfirm(
+            look, DarkMode.on, title, message, confirmLabel, onConfirm, onDismiss, cancel = cancelLabel, onCancel = onCancel,
+        )
+        return
+    }
     OptionOverlay(onDismiss, Modifier.widthIn(max = 480.dp)) {
         Column {
             OptionTitleWindow(title, m)
@@ -1032,6 +1107,18 @@ fun OptionTextField(
     /** A [PixelIcons] bitmap before the text, in the placeholder's grey (a search box's magnifier). */
     leadingIcon: List<String>? = null,
 ) {
+    LocalLookSkin.current?.let { skin ->
+        val self = remember { FocusRequester() }
+        skin.register(self, false)
+        Box(modifier) {
+            com.pokedaisy.app.companion.ui.look.LookUi.Field(
+                skin.t,
+                com.pokedaisy.app.companion.ui.look.LookField("", value, placeholder.orEmpty(), password, minLines, onChange = onValueChange),
+                Modifier.focusRequester(self),
+            )
+        }
+        return
+    }
     val u = m.u
     var shown by remember { androidx.compose.runtime.mutableStateOf(false) }
     // D-pad focus (the library's and Settings' search box) shows like every other control's: the focus ring.
