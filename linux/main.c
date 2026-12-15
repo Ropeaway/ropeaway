@@ -16298,6 +16298,9 @@ static void editor_mon(struct save_edit *e, int box, int slot) {
     e->ops->abilities(e, m.species, &a1, &a2);
     const char *species = e->ops->species_name(e, m.species), *held = m.held ? e->ops->item_name(e, m.held) : "NONE";
     snprintf(text[R_SPECIES], 96, "POKEMON: %s", species ? species : "?");
+    char speciesName[40], abilityName[40]; // copies: a name can come back in a buffer the next name call reuses
+    snprintf(speciesName, sizeof speciesName, "%s", species ? species : "?");
+    snprintf(abilityName, sizeof abilityName, "%s", (m.ability ? a2 : a1) ? (m.ability ? a2 : a1) : "?");
     snprintf(text[R_NICK], 96, "NAME: %s", m.nick);
     snprintf(text[R_LEVEL], 96, "LEVEL: %d", m.level);
     snprintf(text[R_EXP], 96, "EXP: %ld", m.exp);
@@ -16363,9 +16366,9 @@ static void editor_mon(struct save_edit *e, int box, int slot) {
     static char summary[S_COUNT][128];
     snprintf(summary[S_SETS], 128, "SETS\tPRESETS, PASTE, QUICK SET");
     {
-      const char *ab = m.ability ? a2 : a1, *item = m.held ? e->ops->item_name(e, m.held) : "NO ITEM";
-      snprintf(summary[S_BASICS], 128, "BASICS\t%s, %s, %s%s", species ? species : "?", ab ? ab : "?",
-               item ? item : "?", m.shiny ? ", SHINY" : "");
+      const char *item = m.held ? e->ops->item_name(e, m.held) : "NO ITEM";
+      snprintf(summary[S_BASICS], 128, "BASICS\t%s, %s, %s%s", speciesName, abilityName, item ? item : "?",
+               m.shiny ? ", SHINY" : "");
     }
     if (m.extras)
       snprintf(summary[S_LEVEL], 128, "LEVEL\t%d, FRIENDSHIP %d", m.level, m.friendship);
