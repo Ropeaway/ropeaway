@@ -108,6 +108,18 @@ class Gen6Companion final : public Companion {
                  snap_.party.size(), snap_.bag.size(), zone_);
   }
   void refresh(const ReadMemory& read) override { sample(read); }
+  Facts facts(const ReadMemory& read) override {
+    sample(read);
+    Facts f;
+    if (!snap_.valid) return f;
+    f.valid = true, f.zone = zone_, f.trainer = snap_.trainer, f.place = place_ == "-" ? std::string() : place_;
+    for (const DsMon& m : snap_.party) {
+      f.species.push_back(m.egg ? 0 : m.species);
+      if (!m.egg) f.topLevel = std::max(f.topLevel, m.level);
+      f.party.push_back(m.egg ? std::string("EGG") : std::string(ds_species(m.species, DsGame::Kalos)) + "\tLV " + std::to_string(m.level));
+    }
+    return f;
+  }
 
   void drawWing(SDL_Renderer* r, const SDL_Rect& box, int which, int oh) override {
     if (which < 0 || which > 1 || box.w < 64 || box.h < 64) return;

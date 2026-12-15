@@ -722,7 +722,7 @@ checked = "2026-12-13"
 [[game]]
 id = "heart_and_soul"
 title = "Heart & Soul"
-names = ["heartandsoul", "heartsoul", "heartandsoullegends", "heartsoullegends"]
+names = ["heartandsoul", "heartsoul"]
 kind = "romhack"
 system = "GBA"
 base = "Emerald"
@@ -737,6 +737,25 @@ tags = ["Remake", "Multi-region", "Vanilla+", "Long"]
 synopsis = "The original Johto and Kanto story returns on the GBA. New battle rules, training shortcuts and optional randomizer modes sit alongside the two regions and their gyms."
 sources = ["https://github.com/PokemonHnS-Development/pokehns-expansion/releases"]
 checked = "2026-12-13"
+
+[[game]]
+id = "hns_legends"
+title = "Heart & Soul Legends"
+names = ["heartandsoullegends", "heartsoullegends", "hnslegends"]
+kind = "romhack"
+system = "GBA"
+base = "Emerald"
+region = "Johto and Kanto"
+author = "HUY MAI"
+version = "M9.17c"
+status = "Beta"
+difficulty = "Harder"
+creatures = "Realmon"
+starters = "One from four regions' trios"
+tags = ["Remake", "Multi-region", "Gen-up mechanics", "Long"]
+synopsis = "A mod of Heart & Soul that keeps its Johto and Kanto journey but fights every battle on the map itself, with moves animated in the overworld. It adds about a hundred more creature lines, two-phase boss encounters, mega forms for leaders and badge-based wild level caps, while the Battle Frontier is left out."
+sources = ["https://pokemonheartsoul.com/pokemon-hns-legends/", "https://pokehackdex.com/romhacks/pokemon-hns-legends/"]
+checked = "2026-12-15"
 
 [[game]]
 id = "aesthetic_red"

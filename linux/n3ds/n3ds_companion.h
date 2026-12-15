@@ -9,6 +9,7 @@
 #include <filesystem>
 #include <memory>
 #include <string>
+#include <vector>
 
 #include "gen6.h"
 
@@ -27,6 +28,15 @@ class Companion {
   // every second or so), and a panel drawn into its wing: which 0 the party, 1 the trainer's facts.
   virtual void refresh(const ReadMemory& read) = 0;
   virtual void drawWing(SDL_Renderer* renderer, const SDL_Rect& box, int which, int outH) = 0;
+  // AUTOSAVE (../autosave.h): what the game holds now, read again (the party, the trainer, the zone and its place).
+  struct Facts {
+    bool valid = false;
+    int zone = -1, topLevel = 0;
+    std::string trainer, place;
+    std::vector<std::string> party;  // "NAME\tLV 31", an egg as "EGG"
+    std::vector<int> species;        // the party's, in order (0 an egg)
+  };
+  virtual Facts facts(const ReadMemory& read) = 0;
 };
 
 // The companion for this cart, or nullptr: a game it can't read yet, or a host without the DS companion.

@@ -127,6 +127,27 @@ int main(void) {
     shot(&c, "moves");
     assert(hit_id(&ui, HIT_BATTLE_MOVE) >= 0 && hit_id(&ui, HIT_BATTLE_MOVE + 1) < 0 && hit_id(&ui, HIT_BATTLE_MOVE + 2) < 0);
     assert(hit_id(&ui, HIT_BATTLE_CANCEL) >= 0 && hit_id(&ui, HIT_BATTLE_FIGHT) < 0);
+
+    // A short window (the game's picture beside panels): all four moves and CANCEL stay on the canvas, none cut off.
+    {
+        static const int heights[] = {120, 136, 150, 170};
+        for (size_t k = 0; k < sizeof heights / sizeof *heights; k++) {
+            struct pd_canvas sc;
+            pd_canvas_init(&sc, 400, heights[k], pixels);
+            for (int i = 2; i < PD_NUM_MOVES; i++) you->moves[i] = 85 + i, you->pp[i] = 10;
+            draw(&ui, &sc, &g, &s);
+            char name[32];
+            snprintf(name, sizeof name, "moves-%d", heights[k]);
+            shot(&sc, name);
+            int ids[] = {HIT_BATTLE_MOVE, HIT_BATTLE_MOVE + 2, HIT_BATTLE_MOVE + 3, HIT_BATTLE_CANCEL};
+            for (int i = 0; i < 4; i++) {
+                int h = hit_id(&ui, ids[i]);
+                assert(h >= 0 && ui.hits[h].y >= 0 && ui.hits[h].y + ui.hits[h].h <= sc.h && ui.hits[h].h >= 16);
+            }
+            you->moves[2] = you->moves[3] = 0;
+        }
+        draw(&ui, &c, &g, &s);
+    }
     tap(&ui, HIT_BATTLE_CANCEL);
     assert(!ui.battleChoosingMove);
     draw(&ui, &c, &g, &s);

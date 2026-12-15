@@ -498,6 +498,7 @@ Azahar submodule. The Android app builds with Gradle (`make test-quick` for the 
 | Companion on one screen | `COMPANION VIEW`: `BATTLE WINGS`, `WINDOW`, `SIDE PANEL`, `WINGS`, `GLASS DRAWER`, `STEP BACK`, `FULL SCREEN` (battle cards in the look over a full-screen game), with redesigned wing cards |
 | Screen | `DOCKED` for a TV or monitor (its own DS layout and UI SIZE, `TV SAFE AREA`, a right stick stylus), `SHARP` / `xBRZ`, RetroArch `.slangp` shader presets (`SHADER` > `PRESET`), `HANDHELD` / `OLED` / `BACKLIT` / `VBA` colours, a per-game `LOOK`, `BRIGHTNESS`, black backgrounds and bezel bars, full screen, `ORIENTATION`, 4K and high DPI screens (crisp `SHARP` / `xBRZ` at 4K, `xBRZ` smoothing the wings' creatures at full resolution and the default on a 4K screen's first start, a window and UI that follow Windows' display scale), and `EXPAND` with zoom in more FireRed, Emerald and Ruby hacks than PokeDaisy has it in (Aesthetic Red, Saiph, Saiph 2, Sors, Rhythm 1.7.0, Team Rocket: Jessie & James, Crown, Crystal Advance Redux, Anime Version, Tourmaline, Emerald Extended Cut, Epsilon Emerald 1.0.6, Light Platinum, Ruby Destiny, Modern Emerald, Petalburg Dynasty, Dreamstone Mysteries, Mu Magma, Wishes of Tomorrow, Investigations, Crestfall, Generation 3 Evolved, Team Rocket Dragonsden 1.5, Heart and Soul Legends, Orange Islands, Adventure Red Chapter, Ceruleum, Spirits of the Storm, Super Emerald) |
 | Mute in one press | A speaker on the companion's tab bar (both apps, before the gear) and a `MUTE` tile in the quick menu (both apps, DS games on Windows and Linux too) flip `MUTE GAME` without opening Settings; Windows and Linux now have the `SOUND` group (`GAME VOLUME`, `MUTE GAME`) in the companion's Settings, and DS games there follow it |
+| Default hotkeys | Both apps start with L3 `COMPANION`, R3 the new `DISPLAY LAYOUT` (the next `COMPANION VIEW`, `DS LAYOUT` or 3DS layout; two screens on Android swap), L2 `ZOOM TOGGLE` (the touch screen in DS and 3DS games), R2 `FF TOGGLE`, and `SELECT` + the D-pad for zoom and FF speed. An install from before moves those buttons to them once; other hotkeys stay |
 | Controls | Hot plugged controllers (several at once), `NINTENDO` / `XBOX` layouts, hotkeys for paddles and extra buttons, touch and mouse, rumble |
 | Games and saves | `APP THEME` (Ropeaway's own `STICKER`, the default, `HANDHELD` and `NIGHT TRAIL`, offered by `GET STARTED`'s `PICK A LOOK`; the older themes are gone), a box art game grid, your own game folders with saves beside the games, ten state slots, instant resume, `SWITCH GAME` and a `WHERE WAS I` recap, per-game settings, `EDIT SAVE` |
 | PC fan games | RPG Maker fan games (Reborn, Tectonic, Fire Ash, Insurgence, ...) played full screen on Windows with the wings beside them, `LT` / `RT` camera zoom, `WIDE VIEW` on the map, `L3` fast forward and instant text, `BUTTON LAYOUT` deciding the confirm button, the controller pressing the game's own keys in games that only read the keyboard, the controls shown under the picture (`CONTROL HINTS`), and the game put back (and given the controller again) after switching windows or a resolution change; Phoenix Rising (its own player) gets xBRZ from its real pixels, gliding zoom with right stick pan, the left stick as the D-pad, and the clock and play time beside it |
@@ -628,13 +629,15 @@ Every change, one line each (a pull request that changes what the fork adds upda
   picture and `SAFETY NET KEPT` over the game; one per battle, up to three per game (the oldest replaced), listed under
   the slots in `STATES` and loaded with `UNDO LOAD` behind it. Never during hardcore, link play or a co-op battle; DS
   and 3DS come later.
-- **`AUTOSAVE`** (desktop, GBA and DS games; `SETTINGS` > `GAMEPLAY` and a DS game's own `SETTINGS`, on at first): a state kept after each big moment (a
+- **`AUTOSAVE`** (desktop, GBA, DS and 3DS games; `SETTINGS` > `GAMEPLAY` and a DS game's own `SETTINGS`, on at first): a state kept after each big moment (a
   badge, a trainer battle won, a new POKéDEX entry, a new area, the Hall of Fame, ten minutes of play without a save),
   once back on the field, with `AUTOSAVED` over the game (`linux/autosave.c`). When a game starts and its autosave is
   further on than the save (closed without saving, and not left properly since, which `CONTINUE` covers), a card
   shows the two side by side and asks `RESTORE AUTOSAVE` or `PLAY FROM SAVE`. Restoring loads the state; the save
   file is never written. DS games read their play time, badges, POKéDEX and place from the save in memory
-  (`linux/dsperate/frontend.cpp`). Never during hardcore or link play; Android, 3DS and PC fan games come next.
+  (`linux/dsperate/frontend.cpp`); 3DS games (Azahar) keep one after a new area, a new party Pokemon and ten minutes of
+  play, from what their companion reads (`linux/n3ds/n3ds_frontend.cpp`). Never during hardcore or link play; Android
+  and PC fan games come next.
 - **`COPY AS SHOWDOWN` and `COPY TEAM` on `PARTY`** (desktop and Android): a summary copies the Pokemon, or the whole party (Eggs
   left out), to the clipboard as Showdown text, with only what the game can be read for (`3ds/core/pd_showdown.c`,
   the same writer as `EDIT SAVE`'s `COPY AS SHOWDOWN`). The app's is a port of it, rule for rule
@@ -1768,6 +1771,9 @@ Every change, one line each (a pull request that changes what the fork adds upda
   with the wings out) and clicked; `FIGHT` and `POKéMON` open the move and party lists (`BEST` / `OUT`, greyed rows part
   see-through over the game). The companion's `BATTLE` tab now drives the battle too, and closes after a pick so the
   game plays it. `SETTINGS` > `SCREEN` > `BATTLE BUTTONS` turns them off (saved as `nobattlebuttons`).
+- **The FIGHT list fits a short game picture**: where four full move cards and `CANCEL` don't fit under the game's
+  height, each card drops to one line (name and `PP`) and `CANCEL` shrinks, instead of the list running off the bottom
+  and the cards' second lines spilling out (the companion's BATTLE tab's cards do the same).
 - **SPOILERS on the desktop host**, as on Android: SETTINGS > COMPANION > SPOILERS (`SHOW` / `HIDE`, per game; a new
   save is asked once it's in the game, a save further on the first time the DEX or GUIDE opens). On `HIDE` the DEX's
   unseen entries are `-----` and shut (`SHOW IT`), EVOLVE's unseen names and MOVES' moves past the party's level are

@@ -482,12 +482,15 @@ enum {
   HA_FULLSCREEN_OFF,          // out of full screen (anywhere, as FULLSCREEN)
   HA_QUICK_MENU,              // the QUICK MENU open or closed, as Y does (GB / GBA games)
   HA_HIDE_CARDS,              // FULL SCREEN: every card off for a clean screen, or back (GBA and DS games)
+  HA_DISPLAY_LAYOUT,          // the next layout: COMPANION VIEW in a GB / GBA game, DS LAYOUT, a 3DS game's layout
 };
 // The DS loop reads MUTE by its number (dsperate/frontend.cpp's DS_ACT_MUTE).
 _Static_assert((int)HA_MUTE == 22, "the DS loop's MUTE bit");
 // settings.ini's defaults name these by number (pd_ui.h PD_HOTKEY_DO_*).
 _Static_assert((int)HA_FF == PD_HOTKEY_DO_FF && (int)HA_FF_HOLD == PD_HOTKEY_DO_FF_HOLD && (int)HA_SPEED_CYCLE == PD_HOTKEY_DO_SPEED_CYCLE &&
-                   (int)HA_QUICK_MENU == PD_HOTKEY_DO_QUICK_MENU && (int)HA_ZOOM_IN == PD_HOTKEY_DO_ZOOM_IN,
+                   (int)HA_QUICK_MENU == PD_HOTKEY_DO_QUICK_MENU && (int)HA_ZOOM_IN == PD_HOTKEY_DO_ZOOM_IN &&
+                   (int)HA_COMPANION == PD_HOTKEY_DO_COMPANION && (int)HA_ZOOM_TOGGLE == PD_HOTKEY_DO_ZOOM_TOGGLE &&
+                   (int)HA_DISPLAY_LAYOUT == PD_HOTKEY_DO_DISPLAY_LAYOUT,
                "HA_* and PD_HOTKEY_DO_* differ");
 // The app's HOTKEYS words (Hotkeys.kt's Action titles) where it has the same action.
 static const char *const HOTKEY_ACTIONS[PD_HOTKEY_ACTIONS] = {
@@ -495,7 +498,7 @@ static const char *const HOTKEY_ACTIONS[PD_HOTKEY_ACTIONS] = {
     "FULLSCREEN", "DS LAYOUT", "DS LAYOUT BACK", "SWAP SCREENS", "ZOOM IN",    "ZOOM OUT",   "REWIND HOLD",
     "UNDO SAVE",  "UNDO LOAD", "SLOT NEXT",      "SLOT PREV",    "FF HOLD",    "SPEED CYCLE", "SOFT RESET",
     "RESTART",    "MUTE",       "SWITCH GAME", "SLOW HOLD",  "SLOW TOGGLE", "RUN TOGGLE", "FF FASTER",
-    "FF SLOWER",  "ZOOM TOGGLE", "LEAVE FULLSCREEN", "QUICK MENU", "HIDE CARDS"};
+    "FF SLOWER",  "ZOOM TOGGLE", "LEAVE FULLSCREEN", "QUICK MENU", "HIDE CARDS", "DISPLAY LAYOUT"};
 /* HOTKEYS' keys and combos (hotkeys.h), DATA/hotkeys.ini: an action's word there, HOTKEY_ACTIONS' order (USUAL USE has
  * none). The pad's extra buttons alone stay in hotkeyMap (settings.ini). */
 static const char *const HOTKEY_FILE_NAMES[PD_HOTKEY_ACTIONS] = {
@@ -503,7 +506,7 @@ static const char *const HOTKEY_FILE_NAMES[PD_HOTKEY_ACTIONS] = {
     "fullscreen",  "ds_layout",   "ds_layout_back", "swap_screens", "zoom_in", "zoom_out", "rewind_hold",
     "undo_save",   "undo_load",   "slot_next",   "slot_prev",  "ff_hold",    "speed_cycle", "soft_reset",
     "restart",     "mute",        "switch_game", "slow_hold",  "slow_toggle", "run_toggle", "ff_faster",
-    "ff_slower",   "zoom_toggle", "fullscreen_off", "quick_menu", "hide_cards"};
+    "ff_slower",   "zoom_toggle", "fullscreen_off", "quick_menu", "hide_cards", "display_layout"};
 static struct hk_binds hkBinds;
 static struct hk_state hkState;
 static bool hkGame; // a GB / GBA game has the buttons (its loop's events()): HOTKEYS' keys and combos go off
@@ -528,6 +531,7 @@ static void hk_defaults(struct hk_binds *b) {
              {HA_ZOOM_IN, SDL_CONTROLLER_BUTTON_DPAD_UP},          {HA_ZOOM_OUT, SDL_CONTROLLER_BUTTON_DPAD_DOWN},
              {HA_ZOOM_TOGGLE, SDL_CONTROLLER_BUTTON_RIGHTSTICK}, {HA_HIDE_CARDS, SDL_CONTROLLER_BUTTON_LEFTSTICK}};
   memset(b, 0, sizeof *b);
+  b->rev = PD_HOTKEYS_REV;
   for (size_t i = 0; i < sizeof PAD / sizeof *PAD; i++) {
     struct hk_chord c = {2, {HK_PAD(SDL_CONTROLLER_BUTTON_BACK), HK_PAD(PAD[i].button), 0}};
     hk_set(b, PD_HOTKEY_ACTIONS, PAD[i].action, &c);
@@ -537,11 +541,41 @@ static void hk_defaults(struct hk_binds *b) {
     hk_set(b, PD_HOTKEY_ACTIONS, KEYS[i].action, &c);
   }
 }
+/* A hotkeys.ini from before today's defaults (rev under PD_HOTKEYS_REV), once: SELECT + UP / DOWN zoom in / out and
+ * SELECT + RIGHT / LEFT FF faster / slower again, and L3, R3, L2 or R2 alone off any action here (they're
+ * settings.ini's, which moves them to today's the same way). The player's other keys and combos stay. */
+static void hk_defaults_move(struct hk_binds *b) {
+  static const struct {
+    int action, button;
+  } PAD[] = {{HA_ZOOM_IN, SDL_CONTROLLER_BUTTON_DPAD_UP},       {HA_ZOOM_OUT, SDL_CONTROLLER_BUTTON_DPAD_DOWN},
+             {HA_FF_FASTER, SDL_CONTROLLER_BUTTON_DPAD_RIGHT}, {HA_FF_SLOWER, SDL_CONTROLLER_BUTTON_DPAD_LEFT}};
+  static const int alone[] = {HK_PAD(SDL_CONTROLLER_BUTTON_LEFTSTICK), HK_PAD(SDL_CONTROLLER_BUTTON_RIGHTSTICK),
+                              HK_PAD(REMAP_PAD_LT), HK_PAD(REMAP_PAD_RT)};
+  for (size_t i = 0; i < sizeof alone / sizeof *alone; i++) {
+    struct hk_chord c = {1, {alone[i], 0, 0}};
+    int slot, a = hk_find(b, PD_HOTKEY_ACTIONS, &c, &slot);
+    if (a >= 0) { // off that action, its other bindings moving up
+      for (int k = slot; k + 1 < HK_SLOTS; k++)
+        b->c[a][k] = b->c[a][k + 1];
+      memset(&b->c[a][HK_SLOTS - 1], 0, sizeof b->c[a][HK_SLOTS - 1]);
+    }
+  }
+  for (size_t i = 0; i < sizeof PAD / sizeof *PAD; i++) {
+    struct hk_chord c = {2, {HK_PAD(SDL_CONTROLLER_BUTTON_BACK), HK_PAD(PAD[i].button), 0}};
+    int slot;
+    if (hk_find(b, PD_HOTKEY_ACTIONS, &c, &slot) != PAD[i].action)
+      hk_set(b, PD_HOTKEY_ACTIONS, PAD[i].action, &c);
+  }
+  b->rev = PD_HOTKEYS_REV;
+}
 static void hk_reload(void) {
   char path[1100];
   snprintf(path, sizeof path, "%s/hotkeys.ini", root);
   hk_defaults(&hkBinds);
-  hk_load(&hkBinds, path, HOTKEY_FILE_NAMES, PD_HOTKEY_ACTIONS);
+  if (hk_load(&hkBinds, path, HOTKEY_FILE_NAMES, PD_HOTKEY_ACTIONS) && hkBinds.rev < PD_HOTKEYS_REV) {
+    hk_defaults_move(&hkBinds);
+    hk_save(&hkBinds, path, HOTKEY_FILE_NAMES, PD_HOTKEY_ACTIONS);
+  }
   hk_reset(&hkState);
 }
 static unsigned long long hostActions; // HA_* bits pressed since the game loop last looked (more than 32 of them)
@@ -1784,7 +1818,8 @@ static void stick_hotkeys(void) {
   for (int i = 0; i < 4; i++) {
     unsigned bit = 1u << keys[i];
     int action = hotkeyMap[slots[i]];
-    if (!action)
+    // DISPLAY LAYOUT on R3 is R3's own (a tap the next view, a hold the picker): the game loop's R3 does it.
+    if (!action || (slots[i] == PD_HOTKEY_R3 && action == HA_DISPLAY_LAYOUT))
       continue;
     if (action == HA_REWIND || action == HA_FF_HOLD || action == HA_SLOW_HOLD) { // held as long as the button is
       (action == HA_REWIND ? &rewindHeld : action == HA_FF_HOLD ? &ffHoldHeld : &slowHoldHeld)[0] = (held & bit) != 0;
@@ -1860,6 +1895,15 @@ static bool menu_new(int feature) {
     snprintf(newIni, sizeof newIni, "%s/new.ini", root);
     tags = pd_new_tags(newIni, (long long)time(NULL));
     read = true;
+  }
+  if (feature >= PD_NEW_FIRST_WIDE && feature < PD_NEW_COUNT) { // past pd_new_tags' 64 bits: asked once each
+    static signed char wide[PD_NEW_COUNT]; // 0 not asked yet, 1 new, -1 not
+    if (!wide[feature]) {
+      char newIni[1100];
+      snprintf(newIni, sizeof newIni, "%s/new.ini", root);
+      wide[feature] = pd_new_on(newIni, feature, (long long)time(NULL)) ? 1 : -1;
+    }
+    return wide[feature] > 0;
   }
   return (tags >> feature) & 1;
 }
@@ -5157,6 +5201,7 @@ extern unsigned (*pd_n3ds_host_actions)(void);
 extern bool (*pd_n3ds_docked)(void);
 extern int pd_n3ds_ff_speed, pd_n3ds_shader, pd_n3ds_colors;
 extern char pd_n3ds_preset[200];
+extern bool pd_n3ds_autosave;
 static bool n3ds_running(void) { return running != 0; }
 #endif
 #if defined(POCKET_DS) || defined(POCKET_N3DS)
@@ -5193,9 +5238,10 @@ static bool ds_host_event(const SDL_Event *e) {
       (e->caxis.axis == SDL_CONTROLLER_AXIS_TRIGGERLEFT || e->caxis.axis == SDL_CONTROLLER_AXIS_TRIGGERRIGHT)) {
     int i = e->caxis.axis == SDL_CONTROLLER_AXIS_TRIGGERRIGHT, action = hotkeyMap[i ? PD_HOTKEY_R2 : PD_HOTKEY_L2];
     bool down = e->caxis.value > 16000;
-    // In a DS game the triggers are its own (TOUCH SCREEN / DS LAYOUT) unless given another job: the speed ones the
-    // defaults put there (FF HOLD, SPEED CYCLE) are a GB / GBA game's, as the Android app has them.
-    if (!action || action == HA_FF_HOLD || action == HA_SPEED_CYCLE)
+    // In a DS game the triggers are its own (TOUCH SCREEN / DS LAYOUT) unless given another job: the GB / GBA ones
+    // (ZOOM TOGGLE, L2's default; FF HOLD and SPEED CYCLE, the older defaults) leave them the DS game's, as the
+    // Android app has them. FF TOGGLE (R2's default) is a DS game's too.
+    if (!action || action == HA_FF_HOLD || action == HA_SPEED_CYCLE || action == HA_ZOOM_TOGGLE)
       return false;
     if (action == HA_REWIND)
       rewindHeld = down;
@@ -5220,7 +5266,8 @@ static bool ds_host_event(const SDL_Event *e) {
                    !SDL_GameControllerGetButton(pad, SDL_CONTROLLER_BUTTON_RIGHTSTICK)))
         stickChord = false;
     }
-    if (slot < 0 || !hotkeyMap[slot])
+    // DISPLAY LAYOUT on R3 (its default) is the DS / 3DS loop's own R3: a tap the next layout, a hold the picker.
+    if (slot < 0 || !hotkeyMap[slot] || (slot == PD_HOTKEY_R3 && hotkeyMap[slot] == HA_DISPLAY_LAYOUT))
       return false;
     int action = hotkeyMap[slot];
     if (action == HA_REWIND)
@@ -5234,6 +5281,8 @@ static bool ds_host_event(const SDL_Event *e) {
 static unsigned long long ds_host_actions(void) {
   unsigned long long bits = hostActions;
   hostActions = 0;
+  if (bits & (1ull << HA_DISPLAY_LAYOUT)) // on a key or another button: the next DS (or 3DS) layout
+    bits = (bits & ~(1ull << HA_DISPLAY_LAYOUT)) | (1ull << HA_DS_LAYOUT_NEXT);
   return bits;
 }
 #ifdef POCKET_N3DS
@@ -7934,6 +7983,7 @@ static void n3ds_play_here(const char *path, int maxFrames, const char *shot) {
     pd_n3ds_shader = st.shader;    // SHADER, COLORS and PRESET (a game's own LOOK wins)
     pd_n3ds_colors = st.colors;
     snprintf(pd_n3ds_preset, sizeof pd_n3ds_preset, "%s", st.shaderPreset);
+    pd_n3ds_autosave = st.autosave; // AUTOSAVE: 3DS games keep one after each big moment the companion sees
   }
   pd_look_picture = NULL;
   appError = pd_n3ds_run(path, root, maxFrames, shot, renderer, n3ds_running);
@@ -8969,9 +9019,16 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
     // every view to pick from (A or a tap picks, B leaves it as it was). The view's name shows either way.
     static uint32_t r3Since;
     static bool r3Picked;
-    if (!quickOpen && !companion && !hotkeyMap[PD_HOTKEY_R3]) {
-      bool r3 = held & (1u << R3);
-      if (down(R3)) {
+    // DISPLAY LAYOUT (R3's by default) is this too; on another button or key, its press is a tap.
+    bool layoutTap = host_action(HA_DISPLAY_LAYOUT) && !quickOpen && !companion;
+    bool r3Own = !hotkeyMap[PD_HOTKEY_R3] || hotkeyMap[PD_HOTKEY_R3] == HA_DISPLAY_LAYOUT;
+    if (!quickOpen && !companion && (r3Own || layoutTap)) {
+      bool r3 = r3Own && (held & (1u << R3));
+      if (layoutTap && !r3Since) { // a press of DISPLAY LAYOUT elsewhere: as R3 tapped
+        r3Since = SDL_GetTicks();
+        r3Picked = false;
+      }
+      if (r3Own && down(R3)) {
         r3Since = SDL_GetTicks();
         r3Picked = false;
       }
@@ -12414,14 +12471,14 @@ static void ra_sign_in(void) {
  * DATA/hotkeys.ini, the pad's extra buttons from settings.ini's hotkeys=). */
 static const struct {
   const char *group;
-  int actions[9];
+  int actions[10];
 } HOTKEY_GROUPS[] = {
     {"SPEED",
      {HA_FF, HA_FF_HOLD, HA_FF_FASTER, HA_FF_SLOWER, HA_SPEED_CYCLE, HA_SLOW_HOLD, HA_SLOW_TOGGLE, HA_REWIND, -1}},
     {"ZOOM", {HA_ZOOM_TOGGLE, HA_ZOOM_IN, HA_ZOOM_OUT, -1}},
     {"SCREEN",
-     {HA_FULLSCREEN, HA_FULLSCREEN_OFF, HA_SCREENSHOT, HA_HIDE_CARDS, HA_SWAP_SCREENS, HA_DS_LAYOUT_NEXT, HA_DS_LAYOUT_BACK,
-      -1}},
+     {HA_FULLSCREEN, HA_FULLSCREEN_OFF, HA_SCREENSHOT, HA_HIDE_CARDS, HA_DISPLAY_LAYOUT, HA_SWAP_SCREENS, HA_DS_LAYOUT_NEXT,
+      HA_DS_LAYOUT_BACK, -1}},
     {"MENUS", {HA_MENU, HA_QUICK_MENU, HA_COMPANION, HA_SWITCH_GAME, -1}},
     {"STATES", {HA_SAVE_STATE, HA_LOAD_STATE, HA_UNDO_SAVE, HA_UNDO_LOAD, HA_SLOT_NEXT, HA_SLOT_PREV, -1}},
     {"GAME", {HA_SOFT_RESET, HA_RESTART, HA_MUTE, HA_RUN_TOGGLE, -1}},
@@ -13636,7 +13693,8 @@ static int settings_page_in(bool *foldersChanged) {
           int a = HOTKEY_GROUPS[g].actions[i];
           char value[136];
           hk_row_value(a, &st, value, sizeof value);
-          bool fresh = a >= HA_FF_FASTER && menu_new(PD_NEW_HOTKEYS);
+          bool fresh = (a >= HA_FF_FASTER && a != HA_DISPLAY_LAYOUT && menu_new(PD_NEW_HOTKEYS)) ||
+                       (a == HA_DISPLAY_LAYOUT && menu_new(PD_NEW_DEFAULT_HOTKEYS));
           ROW(ROW_HKACT0 + a, "%s%s\t%s", fresh ? PD_MENU_NEW : "", HOTKEY_ACTIONS[a], value);
         }
       }
@@ -15806,6 +15864,7 @@ static void editor_fill(struct save_edit *e, const struct preset *p, struct se_m
   int filled = preset_apply(e, p, &next, &notes);
   if (filled)
     preset_take(m, &next, parts);
+  preset_notes_keep(&notes, parts); // a part left as it was (KEEP MINE) has nothing to warn about
   if (!notes.count) {
     notice("Filled in: KEEP THESE CHANGES keeps it");
     return;
@@ -20546,7 +20605,7 @@ static int library_options(struct library *l, int g, bool *reload, bool *finding
     const char *gamePath = l->games.paths[g];
     size_t pathLen = strlen(gamePath);
     bool nds = pathLen > 4 && !strcasecmp(gamePath + pathLen - 4, ".nds");
-    bool hackSaves = (trade_is_gba(gamePath) && ((tags >> PD_NEW_HACK_SAVES) & 1 || (tags >> PD_NEW_NEW_POKEMON) & 1)) ||
+    bool hackSaves = (trade_is_gba(gamePath) && ((tags >> PD_NEW_HACK_SAVES) & 1 || menu_new(PD_NEW_NEW_POKEMON))) ||
                      (nds && ((tags >> PD_NEW_GEN5_SAVES) & 1));
     OPT(OPT_EDIT, hackSaves ? PD_MENU_NEW "EDIT SAVE" : "EDIT SAVE");
     bool fresh = (pd_new_tags(newIni, (long long)time(NULL)) >> PD_NEW_SAVE_BACKUPS) & 1;

@@ -249,7 +249,12 @@ static void test_new_tags(void) {
     assert(!strcmp(line, "cheats=1800000000\n"));
     remove(path);
     long long since[PD_NEW_COUNT] = {0};
-    assert(pd_new_tags_at(since, t0) == (PD_NEW_COUNT == 64 ? ~0ull : (1ull << (PD_NEW_COUNT % 64)) - 1)); // every tag
+    assert(pd_new_tags_at(since, t0) == ~0ull); // every tag pd_new_tags' 64 bits carry (more come by pd_new_on)
+    // A tag past the 64: dated and read the same way, one at a time.
+    assert(PD_NEW_COUNT > PD_NEW_FIRST_WIDE && pd_new_on(path, PD_NEW_COUNT - 1, t0));
+    assert(pd_new_on(path, PD_NEW_COUNT - 1, t0 + 6 * day) && !pd_new_on(path, PD_NEW_COUNT - 1, t0 + 7 * day));
+    assert(!pd_new_on(path, PD_NEW_COUNT, t0) && !pd_new_on(path, -1, t0));
+    remove(path);
 }
 
 int main(void) {

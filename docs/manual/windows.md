@@ -815,8 +815,9 @@ picture, and `AUTOSAVED` shows over the game. When you start the game again and
 the autosave is further on than your save (you closed it without saving), a card
 shows the two side by side and asks: `RESTORE AUTOSAVE` or `PLAY FROM SAVE`.
 Restoring never writes your save file, so save in the game to keep it. It works in
-GBA and DS games (a DS game also has it in its companion's own `SETTINGS`). See
-[Saves](saves.md#autosave).
+GBA, DS and 3DS games (a DS game also has it in its companion's own `SETTINGS`;
+a 3DS game keeps one after a new area, a new Pokémon in your party and every ten
+minutes). See [Saves](saves.md#autosave).
 
 `RESUME GAMES` (in `SETTINGS`, `APP`, `ASK` at first) keeps your place when you
 leave a GBA or Game Boy game. With `ASK`, the next time you open it you're asked
@@ -1393,24 +1394,33 @@ Out of the box:
 
 | Job | Keyboard | Controller |
 | --- | --- | --- |
-| `FF TOGGLE` | Space | |
-| `FF HOLD` | | R2 |
+| `FF TOGGLE` | Space | R2 |
+| `FF HOLD` | | |
 | `FF FASTER` / `FF SLOWER` | Page Up / Page Down | `SELECT` + Right / `SELECT` + Left |
-| `ZOOM TOGGLE` | C | `SELECT` + R3 |
+| `ZOOM TOGGLE` | C | L2, `SELECT` + R3 |
 | `ZOOM IN` / `ZOOM OUT` | Period / Comma | `SELECT` + Up / `SELECT` + Down |
-| `QUICK MENU` | | L3 |
+| `COMPANION` | | L3 |
+| `DISPLAY LAYOUT` | | R3 |
 | `HIDE CARDS` | | `SELECT` + L3 |
 | `SAVE STATE` / `LOAD STATE` | F1 / F2 | `SELECT` + R / `SELECT` + L |
 | `UNDO SAVE` / `UNDO LOAD` | F3 / F4 | |
 | `SLOT NEXT` / `SLOT PREV` | Right bracket / Left bracket | |
-| `SPEED CYCLE`, `SLOW HOLD` | Equals, Minus | L2, none |
+| `SPEED CYCLE`, `SLOW HOLD` | Equals, Minus | |
 | `SCREENSHOT`, `SOFT RESET`, `MUTE` | F12, H, M | |
 
 `FF FASTER` and `FF SLOWER` step `FF SPEED` up and down (1.5x up to `MAX`) and
 say where it is. `ZOOM TOGGLE` jumps to the closest view and, pressed again,
 back to the zoom you were at. `LEAVE FULLSCREEN` only ever leaves full screen;
 F11, Alt+Enter and L3 + R3 always switch it either way. `QUICK MENU` opens and
-closes the quick menu, as Y does (in a DS game too). `HIDE CARDS` puts every card
+closes the quick menu, as Y does (in a DS game too). `DISPLAY LAYOUT` is the next
+layout of whatever you play: in a Game Boy Advance or Game Boy game a tap switches
+`WINGS` and `BATTLE WINGS` and a hold opens every `COMPANION VIEW` to pick from (as
+R3 always did), in a DS game the next `DS LAYOUT` (hold for the picker), in a 3DS
+game the next layout.
+
+The first time you open this version, L3, R3, L2, R2 and `SELECT` + the D-pad move
+to the jobs in the table above, even if you had changed them; every other hotkey
+you set stays. After that, change them however you like. `HIDE CARDS` puts every card
 of `FULL SCREEN` away for a clean screen (for screenshots or streaming) until you
 press it again.
 
@@ -1423,11 +1433,11 @@ The pad's triggers, sticks and extra buttons (`GUIDE / HOME`, `SHARE` and the
 four back `PADDLE` buttons) given a job on their own work in DS games too, and
 a PC fan game takes `GAME MENU`, `FF TOGGLE` and the zooms from them. The
 controller buttons start the same as on the Android app. In a DS game, LT and
-RT left on `FF HOLD`, `SPEED CYCLE` or nothing are the DS's own: L2 the quick
-menu, R2 swapping the screens. Give them `ZOOM IN` and `ZOOM OUT` and in a DS
+RT left on `ZOOM TOGGLE`, `FF HOLD`, `SPEED CYCLE` or nothing are the DS's own: L2 the
+touch screen, R2 swapping the screens; R2 on `FF TOGGLE` (as it comes) fast-forwards. Give them `ZOOM IN` and `ZOOM OUT` and in a DS
 game they make the game smaller or larger against the wings (`WINGS FIRST`,
 `BALANCED`, `GAME FIRST`, for as long as you play; in a layout without wings the
-game says so). R3 is the DS layout and `GUIDE / HOME` opens the quick menu. Keyboard keys and combos work in Game Boy
+game says so). R3 on `DISPLAY LAYOUT` or nothing is the DS layout and `GUIDE / HOME` opens the quick menu. Keyboard keys and combos work in Game Boy
 Advance, Game Boy and DS games.
 
 The `STATES` and `GAME` jobs, and `FF HOLD`, `FF FASTER`, `FF SLOWER`, `SPEED CYCLE` and the slow motion ones, work in Game Boy Advance and Game Boy games. `UNDO SAVE` and
@@ -1466,7 +1476,7 @@ SWAP SCREENS jobs work only in DS games. Everything is kept in `DATA\settings.in
 
 ### The quick menu
 
-Y (or the `QUICK MENU` hotkey, L3 on a controller) opens the
+Y (or the `QUICK MENU` hotkey, once you give it a button) opens the
 [quick menu](controls.md#the-quick-menu) over a Game Boy Advance or Game Boy
 game. Besides `PC`, `FLY`, the spray, `BIKE`, `WILD`, the states, `FF` and
 `COMPANION`, it has `REWIND` (about five seconds back), `SLOW` (slow motion on

@@ -163,7 +163,9 @@ static int mult_chip(struct pd_canvas* c, int x, int y, int pct) {
     return w;
 }
 
-// A move's chip: MoveCard in its short screen's two lines.
+// A move's chip: MoveCard in its short screen's two lines (one under MOVE_CARD_TWO_LINES tall).
+#define MOVE_CARD_TWO_LINES 32
+#define MOVE_CARD_MIN 20
 static void move_card(struct pd_ui* ui, struct pd_canvas* c, const struct pd_game* g, int x, int y, int w, int h,
                       int move, int pp, const struct pd_battle_mon* foe, int index, bool busy, bool hints) {
     (void) g;
@@ -176,11 +178,17 @@ static void move_card(struct pd_ui* ui, struct pd_canvas* c, const struct pd_gam
         label(c, x, y, w, h, "-", 1);
     } else {
         int ix = x + 11, iw = w - 22;
-        int ty = y + (h - 31) / 2;
+        // Two lines need MOVE_CARD_TWO_LINES; a shorter card (a short window's list) keeps name and PP on one.
+        bool oneLine = h < MOVE_CARD_TWO_LINES;
+        int ty = oneLine ? pd_text_y(y, h) : y + (h - 31) / 2;
         char ppText[12];
         snprintf(ppText, sizeof(ppText), "PP %d", pp);
         pd_text_right(c, ix + iw, ty, ppText, MOVE_TEXT, MOVE_TEXT_SHADOW);
         pd_text_fit(c, ix, ty, iw - pd_text_width(ppText) - 4, pd_move_name(ui_game, move, buf, sizeof(buf)), MOVE_TEXT, MOVE_TEXT_SHADOW);
+        if (oneLine) {
+            if (!usable) ui_fade_rect(c, saved, x, y, w, h, DISABLED_ALPHA);
+            return;
+        }
         int cy = ty + 17;
         int type = pd_move_type(ui_game, move);
         int cx = ix + ui_type_badge(c, ix, cy, type) + 3;
@@ -445,10 +453,15 @@ static void battle_buttons_draw(struct pd_ui* ui, struct pd_canvas* c, const str
     int m = 4;
     if (ui->battleChoosingMove || ui->battleChoosingMon) {
         // The list down the right side, CANCEL under it.
-        int lw = c->w * 45 / 100, rowH = ui->battleChoosingMove ? 36 : 30;
-        // On a short canvas the moves' cards shrink to fit their four (never under the party rows' height).
-        int fitH = (c->h - 2 * m - 24) / PD_NUM_MOVES - GAP;
-        if (ui->battleChoosingMove && fitH < rowH) rowH = fitH < 26 ? 26 : fitH;
+        int lw = c->w * 45 / 100, rowH = ui->battleChoosingMove ? 36 : 30, cancelH = 24;
+        // On a short canvas the moves' cards shrink so all four and CANCEL fit (one line each under two lines' height),
+        // CANCEL too once they're at their smallest.
+        int fitH = (c->h - 2 * m - cancelH) / PD_NUM_MOVES - GAP;
+        if (ui->battleChoosingMove && fitH < rowH) {
+            rowH = fitH < MOVE_CARD_MIN ? MOVE_CARD_MIN : fitH;
+            int left = c->h - 2 * m - PD_NUM_MOVES * (rowH + GAP);
+            if (left < cancelH) cancelH = left < 16 ? 16 : left;
+        }
         if (lw < 180) lw = 180;
         if (lw > 240) lw = 240;
         if (lw > c->w - 2 * m) lw = c->w - 2 * m;
@@ -462,7 +475,7 @@ static void battle_buttons_draw(struct pd_ui* ui, struct pd_canvas* c, const str
             for (int i = 0; i < s->partyCount && i < fit; i++, y += rowH + GAP)
                 party_row(ui, c, g, &s->party[i], i, x, y, lw, rowH, i == best, (out >> i) & 1, busy);
         }
-        button(ui, c, x, y, lw, 24, "CANCEL", 1, RUN_BLUE, RUN_BLUE_DARK, HIT_BATTLE_CANCEL, !busy);
+        button(ui, c, x, y, lw, cancelH, "CANCEL", 1, RUN_BLUE, RUN_BLUE_DARK, HIT_BATTLE_CANCEL, !busy);
         ui->startId = HIT_BATTLE_CANCEL;
         return;
     }

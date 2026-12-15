@@ -94,6 +94,16 @@ bool pd_settings_follow_system(struct pd_settings* s) {
     return true;
 }
 
+/* The desktop host's defaults on the sticks and triggers, the Android app's too (the owner's, 2026-12-15): L3 the
+ * companion, R3 DISPLAY LAYOUT (the next companion view, DS LAYOUT or 3DS layout), L2 ZOOM TOGGLE (a DS or 3DS game
+ * keeps its own L2: the touch screen), R2 FF TOGGLE. Zoom and FF speed are SELECT + the D-pad (hotkeys.ini). */
+static void pd_hotkeys_sticks(unsigned char* hk) {
+    hk[PD_HOTKEY_L3] = PD_HOTKEY_DO_COMPANION;
+    hk[PD_HOTKEY_R3] = PD_HOTKEY_DO_DISPLAY_LAYOUT;
+    hk[PD_HOTKEY_L2] = PD_HOTKEY_DO_ZOOM_TOGGLE;
+    hk[PD_HOTKEY_R2] = PD_HOTKEY_DO_FF;
+}
+
 void pd_settings_defaults(struct pd_settings* s) {
     // Everything not set below starts at 0 / off (SHINY ODDS NORMAL, SCENE SPEEDS SAME, INSTANT TEXT, REUSABLE TMS, DAY
     // AND NIGHT off...): a host's settings live on its stack, so nothing may be left as it was.
@@ -173,11 +183,8 @@ void pd_settings_defaults(struct pd_settings* s) {
     s->fullscreen = -1;
     s->buttonLayout = PD_LAYOUT_NINTENDO;
     for (int i = 0; i < PD_HOTKEY_BUTTONS; i++) s->hotkeys[i] = 0;
-    // The desktop host's defaults, the Android app's too: L3 the quick menu, R2 fast-forward while held, L2 the next
-    // game speed (a DS game keeps its own L2 / R2: TOUCH SCREEN / DS LAYOUT). Zoom is SELECT + the D-pad (hotkeys.ini).
-    s->hotkeys[PD_HOTKEY_L3] = PD_HOTKEY_DO_QUICK_MENU;
-    s->hotkeys[PD_HOTKEY_L2] = PD_HOTKEY_DO_SPEED_CYCLE;
-    s->hotkeys[PD_HOTKEY_R2] = PD_HOTKEY_DO_FF_HOLD;
+    pd_hotkeys_sticks(s->hotkeys);
+    s->hotkeysRev = PD_HOTKEYS_REV;
     s->orientation = PD_ORIENT_LANDSCAPE;
     s->gameTouch = PD_GAME_TOUCH_DS_SCREEN;
     s->background = -1;
@@ -266,6 +273,8 @@ bool pd_settings_load(struct pd_settings* s, const char* path) {
     if (!f) return false;
     char line[320];
     bool filterSeen = false, tabsSeen = false, homeSeen = false, powerSeen = false;
+    bool sawHotkeys = false;
+    s->hotkeysRev = 0; // a file without hotkeysrev is from before it
     int saver = -1;
     while (fgets(line, sizeof(line), f)) {
         char* eq = strchr(line, '=');
@@ -497,20 +506,9 @@ bool pd_settings_load(struct pd_settings* s, const char* path) {
                 count++;
                 p = *end == ',' ? end + 1 : end;
             }
-            // A file from before the triggers were on the list: L3 left on its usual use takes its new default.
-            if (count == 8 && !s->hotkeys[PD_HOTKEY_L3]) s->hotkeys[PD_HOTKEY_L3] = PD_HOTKEY_DO_QUICK_MENU;
-            // The old defaults left as they came (L3 FF, the triggers zoom) move to today's, the Android app's;
-            // any button the player changed keeps the whole list as it is.
-            bool old = true;
-            for (int i = 0; i < PD_HOTKEY_BUTTONS && old; i++)
-                old = s->hotkeys[i] == (i == PD_HOTKEY_L3 ? PD_HOTKEY_DO_FF : i == PD_HOTKEY_L2 ? PD_HOTKEY_DO_ZOOM_OUT
-                                        : i == PD_HOTKEY_R2 ? PD_HOTKEY_DO_ZOOM_IN : 0);
-            if (old) {
-                s->hotkeys[PD_HOTKEY_L3] = PD_HOTKEY_DO_QUICK_MENU;
-                s->hotkeys[PD_HOTKEY_L2] = PD_HOTKEY_DO_SPEED_CYCLE;
-                s->hotkeys[PD_HOTKEY_R2] = PD_HOTKEY_DO_FF_HOLD;
-            }
+            sawHotkeys = true;
         }
+        else if (!strcmp(key, "hotkeysrev")) int_in(value, 0, 1000, &s->hotkeysRev);
         else {
             int on;
             bool* b = !strcmp(key, "ffaudio") ? &s->ffAudio : !strcmp(key, "ffsteady") ? &s->ffSteady : !strcmp(key, "rewind") ? &s->rewind
@@ -526,6 +524,10 @@ bool pd_settings_load(struct pd_settings* s, const char* path) {
         }
     }
     fclose(f);
+    // Hotkeys from before today's defaults: L3, R3, L2 and R2 take them once (the owner's call, the next update after
+    // 2026-12-15); the player's other buttons keep theirs, and a pick made after this sticks (hotkeysrev is saved).
+    if (sawHotkeys && s->hotkeysRev < PD_HOTKEYS_REV) pd_hotkeys_sticks(s->hotkeys);
+    s->hotkeysRev = PD_HOTKEYS_REV;
     // A tab bar picked before HOME existed gets HOME first, once (tabshome: saved since, so a HOME taken off stays off).
     if (tabsSeen && !homeSeen && pd_settings_has_home) s->tabBar = pd_settings_with_home(s->tabBar);
     // POWER PROFILE: a file from before it has BATTERY SAVER's AUTO / ON / OFF, which become AUTO / BATTERY / PLUGGED.
@@ -596,6 +598,7 @@ bool pd_settings_save(const struct pd_settings* s, const char* path) {
     fprintf(f, "libraryview=%d\n", s->libraryView);
     fprintf(f, "buttons=%d\nhotkeys=", s->buttonLayout);
     for (int i = 0; i < PD_HOTKEY_BUTTONS; i++) fprintf(f, i ? ",%d" : "%d", s->hotkeys[i]);
+    fprintf(f, "\nhotkeysrev=%d", s->hotkeysRev);
     fprintf(f, "\norientation=%d\ngametouch=%d\nbackground=%d\nbrightness=%d\n", s->orientation, s->gameTouch,
             s->background, s->brightness);
     fprintf(f, "winglook=%d\nuisize=%d\nwingroom2=%d\nstretch=%d\n", s->wingLook, s->uiSize, s->wingRoom,
