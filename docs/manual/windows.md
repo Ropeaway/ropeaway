@@ -982,7 +982,7 @@ and `LB` to the previous letter, so you don't have to scroll through it.
   A opens one and B comes back (new in this version: a game's `EDIT SAVE` row
   wears a green `NEW` for a week):
   - `SETS`: `PRESETS`, `PASTE SET`, `QUICK SET` and `QUICK EVS`.
-  - `BASICS` (such as `CHARMANDER, BLAZE, NO ITEM`): which Pokemon, its name,
+  - `BASICS` (its species, ability and item): which Pokemon, its name,
     `SHINY`, `ABILITY` and what it `HOLDS`.
   - `LEVEL`: the level, and in a GBA game its EXP and friendship.
   - `BATTLE STATS` (such as `ADAMANT, IVS 31x6, EVS 510`): `NATURE`, `IVs`,
