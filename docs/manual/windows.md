@@ -815,8 +815,9 @@ picture, and `AUTOSAVED` shows over the game. When you start the game again and
 the autosave is further on than your save (you closed it without saving), a card
 shows the two side by side and asks: `RESTORE AUTOSAVE` or `PLAY FROM SAVE`.
 Restoring never writes your save file, so save in the game to keep it. It works in
-GBA and DS games (a DS game also has it in its companion's own `SETTINGS`). See
-[Saves](saves.md#autosave).
+GBA, DS and 3DS games (a DS game also has it in its companion's own `SETTINGS`;
+a 3DS game keeps one after a new area, a new Pokémon in your party and every ten
+minutes). See [Saves](saves.md#autosave).
 
 `RESUME GAMES` (in `SETTINGS`, `APP`, `ASK` at first) keeps your place when you
 leave a GBA or Game Boy game. With `ASK`, the next time you open it you're asked
