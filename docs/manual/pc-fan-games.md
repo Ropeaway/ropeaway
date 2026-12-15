@@ -466,10 +466,9 @@ For now on Android:
 
 - If a game's `Game.ini` is broken, the app writes a fixed one into the game's
   folder and keeps the old one as `Game.ini.orig`.
-- If a game's `mkxp.json` has a letter outside plain English in it (an accent
-  in its title, say), the player would close as the game starts. So the app
-  hands the player a copy of its own with each such letter spelled as a code
-  the player reads back as the letter. The game's own file stays as it is.
+- A game whose `mkxp.json` or title has a letter outside plain English in it
+  (an accent in its title, say) starts as any other: the player reads those
+  letters as they are.
 - A game whose scripts are loose files in its `Data` folder (Reminiscencia) is
   checked through those files too, so its calls to Windows get safe answers.
 
