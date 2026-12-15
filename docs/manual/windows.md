@@ -969,13 +969,17 @@ with its 15 boxes and its bigger Items pocket. In Black, White, Black 2 and Whit
 Pokemon keeps a hidden ability unless you pick another one, and TMs and HMs stay
 at one each, as the game never uses them up.
 
-3DS games' saves open too (new in this version): X, Y, Omega Ruby and Alpha
-Sapphire, and the hacks built on them that keep their save. The names come from
-your own game file, in the save's language. You change money, how many of an item you have or take one out (key
-items and HMs stay, and each TM stays at one), and your Pokemon in the party and
-all 31 boxes the same way as in the other games. A Pokemon keeps a hidden ability
-unless you pick another one, and can hold an item your bag carries. Sun, Moon,
-Ultra Sun and Ultra Moon aren't covered yet. The old save is kept beside the
+3DS games' saves open too (new in this version): X, Y, Omega Ruby, Alpha
+Sapphire, Sun, Moon, Ultra Sun and Ultra Moon, and the hacks built on them that
+keep their save. The names come from your own game file, in the save's language.
+You change money, how many of an item you have or take one out (key items, HMs
+and the Z pocket stay, and each TM stays at one), and your Pokemon in the party and
+all the boxes (31, or 32 from Sun and Moon on) the same way as in the other
+games. A Pokemon keeps a hidden ability unless you pick another one, and can
+hold an item your bag carries. A Pokemon on a battle team you locked in the game
+stays as it is until you unlock the team there. Sun, Moon, Ultra Sun and Ultra
+Moon sign their saves, and the editor signs a changed save again the same way,
+so the game takes it. The old save is kept beside the
 game's save folder, as `00000001.before-edit-<date>.main` under
 `DATA\n3ds\...\data`. With `PLAYER` set to `NATIVE 3DS`, the native player
 takes the edited save the next time it starts. Any other

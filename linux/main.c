@@ -21061,7 +21061,7 @@ static int library_options(struct library *l, int g, bool *reload, bool *finding
     bool nds = pathLen > 4 && !strcasecmp(gamePath + pathLen - 4, ".nds");
     bool editNew = (nds && ((tags >> PD_NEW_GEN5_SAVES) & 1)) || ((tags >> PD_NEW_EDITOR_SECTIONS) & 1) ||
                    (trade_is_gba(gamePath) && (menu_new(PD_NEW_NEW_POKEMON) || menu_new(PD_NEW_LAST_FORM_SETS))) ||
-                   (rom_list_n3ds_file(gamePath) && menu_new(PD_NEW_3DS_SAVES));
+                   (rom_list_n3ds_file(gamePath) && (menu_new(PD_NEW_3DS_SAVES) || menu_new(PD_NEW_GEN7_SAVES)));
     OPT(OPT_EDIT, editNew ? PD_MENU_NEW "EDIT SAVE" : "EDIT SAVE");
     bool fresh = (pd_new_tags(newIni, (long long)time(NULL)) >> PD_NEW_SAVE_BACKUPS) & 1;
     OPT(OPT_BACKUPS, fresh ? PD_MENU_NEW "SAVE BACKUPS\tCHECK AND RESTORE" : "SAVE BACKUPS\tCHECK AND RESTORE");
