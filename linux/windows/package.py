@@ -105,7 +105,8 @@ for x in extras:
 for path in ship.values():
     shutil.copy2(path, top / path.name)
 for source, target in [(repo / 'linux/windows/README.md', 'README.md'),
-                       (repo / 'LICENSE', 'LICENSE'), (repo / 'NOTICE', 'NOTICE')]:
+                       (repo / 'LICENSE', 'LICENSE'), (repo / 'NOTICE', 'NOTICE'),
+                       (repo / 'docs/CREDITS.md', 'CREDITS.md')]:
     shutil.copy2(source, top / target)
 licenses = top / 'licenses'
 licenses.mkdir()

@@ -16,7 +16,7 @@ shares with the Android app and what it doesn't have yet.
 The desktop program is called Ropeaway, and its icon is the Ropeaway logo: a
 handheld in a cap, held in a lasso. It began as a fork of PokeDaisy and
 still carries a lot of PokeDaisy's work: the About box and [Credits](https://github.com/Ropeaway/ropeaway/blob/main/docs/CREDITS.md)
-say whose each part is. If you had a PokeDaisy desktop build before, it updates
+give credit to whoever made each part. If you had a PokeDaisy desktop build before, it updates
 itself to Ropeaway (see [Updates](#updates)).
 
 ## Install it
@@ -148,9 +148,10 @@ Move with the D-pad, press `A` to choose and `B` to go back to the game.
 Saving over a state, loading one and going back to your games ask first on a
 small card in the sheet, with `Cancel` picked so a stray press changes
 nothing. With a mouse or a touch screen, click a tile or a row. `About Ropeaway`
-opens a card with the logo, the PokeDaisy credit, what is Ropeaway's own work,
-the copyright and license (GNU GPL v3, with no warranty) and where to find the
-source code and the other licenses, `Achievements` and `Switch game`
+opens a card with the logo and the credits: who Ropeaway gives credit to for
+what, what is Ropeaway's own work, the copyright and license (GNU GPL v3, with
+no warranty), where to find the source code and the other licenses, and
+PokeDaisy's attribution with its address, `Achievements` and `Switch game`
 open a page drawn like `SETTINGS`, and the `Continue where you left off?`
 question when a game opens is a card too, with `Continue` picked. The older
 looks keep their pixel menu.

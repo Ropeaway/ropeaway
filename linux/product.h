@@ -17,19 +17,22 @@
 #define PRODUCT_CREDIT "Based on PokeDaisy by Lidor Itzhari"
 #define PRODUCT_CREDIT_URL "https://pokedaisy.com"
 
-/* What ABOUT shows under the credit: what is Ropeaway's own, then the notices GPL-3.0 section 0 asks of a program
- * with menus (its copyright, that there is no warranty, where the licenses are) and where the source is. */
+/* ABOUT reads as credits: who Ropeaway credits for what, what is its own, the notices GPL-3.0 section 0 asks of a
+ * program with menus (its copyright, that there is no warranty, where the licenses are), where the source is, and
+ * last the 7(b) attribution above, word for word in capitals, as a small notice (about_attribution in main.c). */
+#define PRODUCT_CREDIT_TO                                                                                               \
+  "Credit to Lidor Itzhari and PokeDaisy's contributors for the companion and the game data, and to the mGBA, "      \
+  "melonDS and Azahar teams for the emulators."
 #define PRODUCT_OWN_WORK "The Windows and Linux program, its 3DS and fan-game support and its looks are Ropeaway's own work."
 #define PRODUCT_NOTICES                                                                                                 \
   "Copyright (C) 2026 the Ropeaway contributors.\n"                                                                    \
   "Free software under the GNU GPL v3, with NO WARRANTY.\n"                                                            \
-  "Uses mGBA, melonDS, Azahar, rcheevos, SDL2 and other open-source software: see NOTICE and the licenses folder.\n" \
+  "Every credit and license: CREDITS.md, NOTICE and the licenses folder.\n"                                           \
   "Source: github.com/Ropeaway/ropeaway"
 /* The same, short enough for the older looks' pixel ABOUT card (320 x 240 at the least). */
+#define PRODUCT_CREDIT_TO_SHORT "Credit to Lidor Itzhari (PokeDaisy), mGBA and melonDS."
 #define PRODUCT_NOTICES_SHORT                                                                                           \
-  "Its desktop, 3DS and fan-game parts and its looks are Ropeaway's own work.\n"                                      \
-  "Copyright (C) 2026 the Ropeaway contributors.\n"                                                                    \
-  "GNU GPL v3, NO WARRANTY. Licenses: see NOTICE.\n"                                                                   \
-  "Source: github.com/Ropeaway/ropeaway"
+  "(C) 2026 the Ropeaway contributors. GNU GPL v3, NO WARRANTY.\n"                                                     \
+  "Licenses: NOTICE. Source: github.com/Ropeaway/ropeaway"
 
 #endif

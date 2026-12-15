@@ -1923,6 +1923,18 @@ static bool discord_new(void) { return menu_new(PD_NEW_DISCORD); }
 static bool collection_new(void) { return menu_new(PD_NEW_COLLECTION); }
 /* LANGUAGE's row, the same. */
 static bool language_new(void) { return menu_new(PD_NEW_LANGUAGE); }
+/* NOTICE's 7(b) attribution for ABOUT, word for word in capitals, with its address: "BASED ON POKEDAISY BY LIDOR
+ * ITZHARI - https://pokedaisy.com". */
+static const char *about_attribution(void) {
+  static char line[sizeof PRODUCT_CREDIT + sizeof PRODUCT_CREDIT_URL + 4];
+  if (!line[0]) {
+    size_t i = 0;
+    for (; PRODUCT_CREDIT[i]; i++)
+      line[i] = (char)toupper((unsigned char)PRODUCT_CREDIT[i]);
+    snprintf(line + i, sizeof line - i, " - %s", PRODUCT_CREDIT_URL);
+  }
+  return line;
+}
 static void companion_size(int ow, int oh, int *w, int *h) {
   static const int leastW[3] = {560, 427, 320}, leastH[3] = {420, 320, 240};
   int u = docked_now() ? uiSizeDocked : uiSize; // DOCKED: the TV's own UI SIZE
@@ -10859,19 +10871,17 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
       }
       present_sheet(&sheet, &sheetLook, gw, gh, NULL);
     } else if (companion && sheetOn && menuOpen == 4 && render_game(gw, gh)) {
-      // ABOUT in the look: the logo, the name, the 7(b) credit (word for word, in capitals) and the GPL's notices.
+      // ABOUT in the look: the logo, the name, the credits, the GPL's notices and the 7(b) attribution.
       int ow, oh;
       SDL_GetRendererOutputSize(renderer, &ow, &oh);
       if (!homeKit)
         homeKit = uk_open(renderer);
       if (!kitLogo)
         kitLogo = splash_logo(renderer);
-      static char credit[sizeof PRODUCT_CREDIT];
-      for (size_t i = 0; i < sizeof credit; i++)
-        credit[i] = (char)toupper((unsigned char)PRODUCT_CREDIT[i]);
+      static char foot[640];
+      snprintf(foot, sizeof foot, "%s\n%s\n%s\nB Back", PRODUCT_OWN_WORK, PRODUCT_NOTICES, about_attribution());
       if (homeKit)
-        game_sheet_about(homeKit, &sheetLook, ow, oh, kitLogo, PRODUCT_NAME, credit, PRODUCT_CREDIT_URL,
-                         PRODUCT_OWN_WORK "\n" PRODUCT_NOTICES "\nB Back");
+        game_sheet_about(homeKit, &sheetLook, ow, oh, kitLogo, PRODUCT_NAME, PRODUCT_CREDIT_TO, NULL, foot);
       SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_NONE);
       canvas_at((SDL_Rect){0, 0, ow, oh}, ow, oh);
       if (maxFrames && shot && frames + 1 >= maxFrames) {
@@ -10904,11 +10914,9 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
       }
       if (menuOpen) {
         if (menuOpen == 4) {
-          static char credit[sizeof PRODUCT_CREDIT]; // the 7(b) words, unchanged, set in capitals
-          for (size_t i = 0; i < sizeof credit; i++)
-            credit[i] = (char)toupper((unsigned char)PRODUCT_CREDIT[i]);
-          pd_splash_draw_named(&canvas, PRODUCT_NAME_CAPS, credit,
-                         PRODUCT_CREDIT_URL, PRODUCT_NOTICES_SHORT "\nB: Back");
+          static char foot[320];
+          snprintf(foot, sizeof foot, "%s\n%s\nB: Back", PRODUCT_NOTICES_SHORT, about_attribution());
+          pd_splash_draw_named(&canvas, PRODUCT_NAME_CAPS, PRODUCT_CREDIT_TO_SHORT, NULL, foot);
         } else
           pd_menu_draw(menuOpen == 1   ? &gameMenu
                        : menuOpen == 6 ? &resumeMenu

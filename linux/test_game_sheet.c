@@ -100,11 +100,11 @@ int main(void) {
         assert(pd_png_write(path, W, H, rgb));
         free(rgb);
       }
-      // ABOUT: the card and its credit line (no logo here).
+      // ABOUT: the card, its credits and notices (no logo here).
       SDL_SetRenderDrawColor(r, 88, 168, 72, 255);
       SDL_RenderClear(r);
-      game_sheet_about(u, &l, W, H, NULL, "Ropeaway", "BASED ON POKEDAISY BY LIDOR ITZHARI", "https://pokedaisy.com",
-                       PRODUCT_OWN_WORK "\n" PRODUCT_NOTICES "\nB Back");
+      game_sheet_about(u, &l, W, H, NULL, "Ropeaway", PRODUCT_CREDIT_TO, NULL,
+                       PRODUCT_OWN_WORK "\n" PRODUCT_NOTICES "\nBASED ON POKEDAISY BY LIDOR ITZHARI - https://pokedaisy.com\nB Back");
       SDL_RenderPresent(r);
       if (shots) {
         char path[512];

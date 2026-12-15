@@ -2189,7 +2189,8 @@ class SettingsActivity : ComponentActivity() {
         }
     }
 
-    /** Version, the PokeDaisy credit (in capitals), the Discord and the repo, under the settings list. */
+    /** Version, the Discord and the repo, under the settings list. The credits, and PokeDaisy's 7(b) attribution,
+     *  are on LICENSES (licensesHint). */
     @Composable
     private fun AboutFooter(m: GbaTextMetrics) {
         val small = rememberGbaTextMetrics(textScale = 1f)
@@ -2199,7 +2200,7 @@ class SettingsActivity : ComponentActivity() {
                 modifier = Modifier.fillMaxWidth().padding(horizontal = m.u * 8, vertical = m.u * 3),
             ) {
                 GbaText(
-                    "ROPEAWAY ${BuildConfig.VERSION_NAME}  ·  BASED ON POKEDAISY BY LIDOR ITZHARI - HTTPS://POKEDAISY.COM",
+                    "ROPEAWAY ${BuildConfig.VERSION_NAME}",
                     OptionColors.label, OptionColors.labelShadow, small, modifier = Modifier.weight(1f),
                 )
                 FooterLink("Discord", m, small, icon = { DiscordMark() }) { openUrl(Discord.URL) }
@@ -2624,13 +2625,17 @@ class SettingsActivity : ComponentActivity() {
         }
     }
 
-    /** LICENSES' header: the notices GPL-3.0 section 0 asks of a program with menus (its copyright, NO WARRANTY,
-     *  where the licenses are), what is Ropeaway's own and where the source is. NOTICE follows in full below. */
+    /** LICENSES' header, the app's credits: who Ropeaway credits for what, what is its own, the notices GPL-3.0
+     *  section 0 asks of a program with menus (its copyright, NO WARRANTY, where the licenses are), where the source
+     *  is, and last NOTICE's 7(b) attribution, word for word in capitals with its address (never translated). NOTICE
+     *  follows in full below. */
     private fun licensesHint(): String = listOf(
+        tr("Credit to Lidor Itzhari and PokeDaisy's contributors for the companion, the game data and much of this app, to the mGBA and melonDS teams for the emulators, and to every project below."),
         tr("Copyright (C) 2026 the Ropeaway contributors."),
         tr("Free software under the GNU GPL v3, with NO WARRANTY. The licenses are below."),
         tr("The Windows and Linux program, its 3DS and fan-game support and its looks are Ropeaway's own work."),
         tr("Source: {0}", REPO_URL),
+        "BASED ON POKEDAISY BY LIDOR ITZHARI - HTTPS://POKEDAISY.COM",
     ).joinToString(" ")
 
     /** LICENSES: the build's licenses.txt (NOTICE, then each component's text; "=== " starts a part). */
