@@ -267,6 +267,10 @@ object NewFeatures {
      * The tag sits on HOTKEYS' DISPLAY LAYOUT row. */
     const val DEFAULT_HOTKEYS = "default_hotkeys"
 
+    /** SETTINGS > COMPANION VIEW's desktop views (BATTLE WINGS, WINGS, GLASS DRAWER, STEP BACK) and WING ROOM, picked
+     * from miniatures (CompanionViewPicker), and the DISPLAY LAYOUT hotkey stepping all seven. */
+    const val COMPANION_VIEWS = "companion_views"
+
     val ALL = listOf(
         HUD, BATTLE_BUTTONS, GAME_HOTKEYS, COMPANION_WINDOW, HUD_PC, QUICK_MENU, HUD_REPEL, SINGLE_SCREEN, MORE_TAB, TOUCH_CONTROLS,
         COMPANION_TAB, REUSABLE_TMS, SHINY_ODDS, UNLIT_SCREEN, LIGHT_COMPANION, X_COMPANION, PLAYER_LOOK, RIVAL_LOOK, TEXT_LOOK, DAY_NIGHT,
@@ -306,6 +310,7 @@ object NewFeatures {
         COMPANION_HOTKEY_COLUMNS,
         DEFAULT_HOTKEYS,
         AUTOSAVE,
+        COMPANION_VIEWS,
     )
 
     private const val DAYS = 7

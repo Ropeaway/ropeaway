@@ -95,11 +95,19 @@ In Origin HeartGold, `ONE SCREEN` floats the touch screen in for its X menu, its
 
 On a handheld with one screen, like the Retroid Pocket 6, the companion shares the game's screen. The `COMPANION VIEW` setting (in the `SCREEN` group of Settings and of the companion's `SETTINGS`) picks how:
 
+Tap the row to pick from a list with a small picture of each view, as the Windows program has them. In a GBA or Game Boy game:
+
+- `BATTLE WINGS`: walking, the game fills the screen. When a battle starts, the game steps in to make room for two wings: your party on the left, and the battle on the right (the foe's name, level, HP, kinds and, for a wild one, your chance to catch it, then your moves, each tagged `Strong`, `Weak` or `No effect`). The companion opens as a window, as in `WINDOW`.
 - `WINDOW` (the default): the companion opens as a window in the middle of the screen, over the game.
 - `SIDE PANEL`: the companion is a panel on the right side of the screen, which you can lock beside the game.
+- `WINGS`: the wings stay all the time: your party on the left, the map on the right (the battle, in a battle). Where the screen leaves room above and below the game, a line over it names the place (the foe, in a battle) and a line under it shows your money, badges and play time. Tap a wing to open the companion.
+- `GLASS DRAWER`: the companion slides up over the bottom of the game, as a see-through sheet, so you still see the game behind it.
+- `STEP BACK`: opening the companion makes the game two sizes smaller in the middle, with the companion beside it on the right and your party on the left.
 - `FULL SCREEN`: the companion opens as a window, as in `WINDOW`, and with one of the new looks (`STICKER`, `HANDHELD`, `NIGHT TRAIL`) a battle brings up two cards over the game's edges: the foe's card (its name, level, an HP rope, its kinds and, for a wild one, your chance to catch it) on the left, and your moves on the right, each tagged `Strong`, `Weak` or `No effect` against the foe (none for a move that does no damage). Over the game, the cards keep clear of its own boxes: the foe's card sits below the foe's box and shows only its kinds and catch chance, your moves sit in the top right corner. A double battle shows no cards. With `BATTLE BUTTONS` up, they already list your moves, so only the foe's card shows. Tap a card, or press `R3`, to put them away until the next battle (`R3` again brings them back), and `HIDE CARDS` in `HOTKEYS` (`SELECT` + L3 out of the box) puts every card away until you press it again. In a DS game whose `DS LAYOUT` floats the touch screen in, the foe's card takes the place of the battle strip's "What will ... do?" box at its left end, so nothing covers the foe; the strip's move cards already say how each move does. The Windows program has the same view.
 
-Flipped from the companion, it switches right away.
+With wings, the game sits at a whole-number size between them, so its pixels stay even. `WING ROOM`, right under `COMPANION VIEW` with `BATTLE WINGS` or `WINGS`, sets how wide the wings are: `GAME FIRST` keeps the game as big as it gets, `BALANCED` gives the wings more room, `WINGS FIRST` the most, and `AUTO` (the default) picks `WINGS FIRST` where the game still fills most of the screen's height (a Game Boy game) and `BALANCED` elsewhere. With `ASPECT` set to `STRETCH`, the game may stretch a little, at most a twentieth, to fill the room between the wings.
+
+Flipped from the companion, it switches right away. `DISPLAY LAYOUT` in `HOTKEYS` (R3 out of the box) steps through all seven views, and the view's name shows on the game for a moment.
 
 Rather not see the small button at the bottom of the screen's right edge? Turn off `COMPANION BUTTON`, right under `COMPANION VIEW`. `BACK` and the HUD's `COMPANION` button still open the companion.
 
