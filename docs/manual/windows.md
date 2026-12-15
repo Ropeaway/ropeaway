@@ -367,7 +367,9 @@ art, and `BOX` is the shape of the game's own box. Art of the tile's shape fills
 it edge to edge. Art of another shape is shown whole on a flat, darker matte of
 its own colour, so there's never a black bar. Every `APP THEME` uses this shape,
 so with `TALL` a game that has only its square box shows it on a matte, and with
-`BOX` a game that has only tall art does. Pick the style most of your art has. Each game
+`BOX` a game that has only tall art does. Pick the style most of your art has. The
+home screen's shelves, grid, list and game card always use the tall 600 x 900 shape, and
+show art of any other shape whole on the game's colour. Each game
 shows its name (on up to two lines, cut with "..." when it is longer), the
 system (`GBA`, `GBC`, `GB` or `NDS`) and `ORIGINAL` or `ROMHACK` on one row, then
 its version when the file name has one at the left of the last row and how much

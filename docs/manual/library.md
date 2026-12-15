@@ -319,6 +319,8 @@ Tap `GET KEY` next to either one to open the page where your key is, copy it, pa
 
 Your own box art counts too: put a picture in a `boxart` folder beside your games, named the same as the game file (`Pokemon - Emerald.gba` gets `boxart/Pokemon - Emerald.png`; `.jpg` and `.webp` work too), the same folder the Windows app uses. Names are matched as on Windows: case, the é and a leading `Pokemon` word don't matter, so `Pokémon Emerald.png` works too, and so does the name the library shows for the game. Numbered extras such as `Pokemon - Emerald 1.png` are left alone. Your picture comes first: it takes the place of any cover found online, and the library picks it up each time it opens, with no need to press Refresh. A game you added to the app itself (not from a linked folder) finds its picture in the `boxart` folders of your linked folders. Change the main picture in the folder and the cover follows. A cover you picked yourself stays.
 
+Covers are tall in every view (shelves, grid, list and the game's own card), the shape of SteamGridDB's 600 x 900 art, so a full tall cover shows whole and is never cut. A square box or a wide picture is shown whole too, on the game's colour. A picture you pick yourself is kept as it is, not cut to a shape.
+
 A game with no cover shows what kind of game it is instead, in pixel letters on its own colour: `GB` (grey) for a Game Boy game, `GBC` (yellow) for a Game Boy Color only one, `GBA` (purple) for a Game Boy Advance game, `NDS` (teal) for a DS game, or `HACK` (red) for a ROM hack.
 
 ### Pick another cover
