@@ -64,7 +64,8 @@ import java.io.File
  * the state twice a second and the book every 15 seconds, as the desktop does.
  *
  * A controller: SELECT opens and closes it; while it's open L / R (or L2 / R2) turn its pages, up and down scroll, B
- * closes it, and the game gets no buttons. Back closes it before it opens the player's menu.
+ * closes it, and the game gets no buttons. Back closes it before it opens the player's menu. While it's
+ * closed, L2 / R2 are the player's ZOOM (fangame FanZoom.java).
  *
  * The desktop's views (FanLayout.kt): WINGS, the default, puts the game between two wings (look/FanGamePanel.kt
  * FanWing: the party left, the battle's foes or the map's facts right); FULL SCREEN gives the game the whole screen on
@@ -306,6 +307,11 @@ class MkxpCompanion : GameCompanion {
         val all = FanTab.entries
         tab.value = all[(all.indexOf(tab.value) + by + all.size) % all.size]
     }
+
+    override fun isOpen(): Boolean = view != null && open.value
+
+    /** The player's own features' NEW tags (its menu's WIDE VIEW: "fangame_zoom"). */
+    override fun isNew(id: String): Boolean = id == NewFeatures.FANGAME_ZOOM && NewFeatures.isNew(id)
 
     override fun onBack(): Boolean {
         if (!open.value) return false

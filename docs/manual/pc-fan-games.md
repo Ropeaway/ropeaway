@@ -3,7 +3,7 @@ title: PC fan games
 summary: Play PC fan games made with RPG Maker inside Ropeaway on Windows, full screen, with your party and the battle in the wings, and on Android (beta).
 section: start
 order: 92
-keywords: [android, wings on android, panel only, display layout, r3, view row, companion button, older fan games, ruby 1.8, essentials v16, essentials v17, essentials v18, gs vitro, opalo, realidea, africanvs, phone, tablet, companion, panel, select button, save, saves, rxdata, game.rxdata, appdata, saved games, sync, play from a folder, joiplay, susanoo, two players, touch buttons, pc, fan game, bag, dex, guide, wild, items, pokedex, left stick, analog stick, thumbstick, button layout, alt tab, control hints, keyboard, language, english, spanish, idioma, fan games, rpg maker, rpg maker xp, essentials, mkxp, mkxp-z, game.exe, game.ini, restart, vsync, skips rows, cursor jumps, lag, input lag, latency, reborn, tectonic, fire ash, insurgence, phoenix rising, rejuvenation, desolation, awakening, bushido, empire, eon guardians, wing room, wide view, wide, zoom, camera, pan, xbrz, play time, fast forward, instant text, controller, full screen, pc game, windows, save location, sync saves, indigo, itinerant, keishou, giovanni origins, floral tempest, reminiscencia, games checked, rgss104e]
+keywords: [android, wings on android, panel only, display layout, r3, view row, companion button, older fan games, ruby 1.8, essentials v16, essentials v17, essentials v18, gs vitro, opalo, realidea, africanvs, phone, tablet, companion, panel, select button, save, saves, rxdata, game.rxdata, appdata, saved games, sync, play from a folder, joiplay, susanoo, two players, touch buttons, pc, fan game, bag, dex, guide, wild, items, pokedex, left stick, analog stick, thumbstick, button layout, alt tab, control hints, keyboard, language, english, spanish, idioma, fan games, rpg maker, rpg maker xp, essentials, mkxp, mkxp-z, game.exe, game.ini, restart, vsync, skips rows, cursor jumps, lag, input lag, latency, reborn, tectonic, fire ash, insurgence, phoenix rising, rejuvenation, desolation, awakening, bushido, empire, eon guardians, wing room, wide view, wide, zoom, zoom in, zoom out, l2, r2, magnifying glass, camera, pan, xbrz, play time, fast forward, instant text, controller, full screen, pc game, windows, save location, sync saves, indigo, itinerant, keishou, giovanni origins, floral tempest, reminiscencia, games checked, rgss104e]
 ---
 
 On Windows, Ropeaway plays PC fan games made with RPG Maker (most of them are
@@ -454,6 +454,33 @@ game doesn't get that button. The view you pick is kept for every fan game.
 
 The wings are drawn under the touch buttons, so the buttons stay where you put
 them. The panel opens over the game in every view.
+
+### Zoom and wide view on Android
+
+On `mkxp-z` a game made with Pokemon Essentials zooms the way it does on
+Windows (see [Zoom, fast forward and instant text](#zoom-fast-forward-and-instant-text)):
+
+- A controller's `L2` shows more of the map around you (zoom out) and `R2` shows
+  less (zoom in): 67%, 80%, 100%, 133% and 200%. While the companion panel is
+  open, `L2` and `R2` turn its pages instead.
+- With the touch buttons, the two magnifying glass buttons do the same: the one
+  with a minus zooms out, the one with a plus zooms in. They start beside `L`
+  and `R`, and you move, resize or delete them like the other touch buttons
+  (the menu's `Edit touch controls`). Deleted, they stay away; `Add` brings
+  them back (`Zoom out` and `Zoom in` in its list).
+- The menu (the button at the top of the screen) has a `View` part: `Wide view`,
+  `Zoom in` and `Zoom out`.
+- The zoom is used on the map only. A message, a menu or a battle shows at the
+  game's own size, and your zoom comes back a second after it ends. If a game's
+  own events keep taking the zoom off, the app turns zoom off for the rest of
+  that play and says `ZOOM OFF` under the menu button.
+- For a moment after you change it, the zoom shows under the menu button
+  (`ZOOM 133%`, with `WIDE` while wide view is on).
+- `Wide view` fills your phone's wide screen with more of the map, rather than
+  the game's own 4:3 picture with bars at the sides. Menus, text scenes and
+  battles keep the game's own shape, with the bars.
+
+Your zoom and `Wide view` are kept for each game for next time.
 
 ### Older fan games on Android
 

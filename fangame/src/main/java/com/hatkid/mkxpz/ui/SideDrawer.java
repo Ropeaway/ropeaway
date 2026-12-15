@@ -85,6 +85,12 @@ public class SideDrawer extends FrameLayout
 
     public View addItem(int icon, String label, Runnable action)
     {
+        return addItem(icon, label, action, null);
+    }
+
+    /** Ropeaway: [tag], when not null, is a small green tag after the label (the app's NEW tag on a new feature). */
+    public View addItem(int icon, String label, Runnable action, String tag)
+    {
         Context ctx = getContext();
         LinearLayout row = new LinearLayout(ctx);
         row.setOrientation(LinearLayout.HORIZONTAL);
@@ -101,6 +107,16 @@ public class SideDrawer extends FrameLayout
         TextView tv = Ui.text(ctx, label, 15, Ui.COLOR_TEXT);
         tv.setPadding(Ui.dp(ctx, 24), 0, 0, 0);
         row.addView(tv);
+        if (tag != null) {
+            TextView t = Ui.text(ctx, tag, 11, 0xFF0B2E13);
+            t.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+            t.setBackground(Ui.rounded(0xFF5BD27A, Ui.dp(ctx, 4)));
+            t.setPadding(Ui.dp(ctx, 6), Ui.dp(ctx, 1), Ui.dp(ctx, 6), Ui.dp(ctx, 1));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+            lp.setMargins(Ui.dp(ctx, 10), 0, 0, 0);
+            row.addView(t, lp);
+        }
 
         row.setOnClickListener(v -> {
             close();

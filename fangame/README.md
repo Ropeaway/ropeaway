@@ -42,11 +42,19 @@ preload scripts of an RGSS1 (Essentials) game, after the save-folder one. `Compa
 player's process before Ruby starts: `POKEDAISY_PC_OUT` (`state.json`: party, place, battle, with the player's moves
 in a battle), `POKEDAISY_PC_BOOK` (`book.json`: BAG, DEX, GUIDE) and `POKEDAISY_PC_LOG` in
 `cache/companion/<game id>/`, `POKEDAISY_PC_INPUT=native` (the player reads the controller itself),
-`POKEDAISY_PC_LEAN` by the desktop's rule, and none of the desktop's asks, pad feed, restart or save folder (the
-save-folder preload already answers `System.data_directory`). Without the asks file the script never resizes the
-screen (no ZOOM or WIDE VIEW). The app side reads those files on a timer; the player runs in its own process, so
-nothing else is shared. `linux/test_companion_android.rb` (ctest `companion-android`) runs the script with this
-environment in a mock game.
+`POKEDAISY_PC_LEAN` by the desktop's rule, the desktop's asks file (`POKEDAISY_PC_CMD`, `asks.txt` there), and
+none of its pad feed, restart or save folder (the save-folder preload already answers `System.data_directory`). The
+app side reads those files on a timer; the player runs in its own process, so nothing else is shared.
+`linux/test_companion_android.rb` (ctest `companion-android`) runs the script with this environment in a mock game,
+without the asks file: then it never resizes the screen.
+
+ZOOM and WIDE VIEW are the desktop's own (`apply_zoom` in the script: the map only, a message, a menu or a battle at
+the game's own size, ZOOM OFF when a game's events keep taking it off). `FanZoom` keeps the player's zoom step and
+WIDE VIEW for each game and writes them to the asks file (`zoom=`, and `shape=` with the game's room on the screen for
+WIDE VIEW); a controller's L2 / R2 (keys or trigger axes), the touch set's zoom buttons (`KEYCODE_ZOOM_OUT` / `_IN`,
+put in a game's set once) and the menu's View section change it. `linux/test_companion_android_zoom.rb` (ctest
+`companion-android-zoom`, and `-ruby18` with the Ruby 1.8 preload) feeds the script that file, made from
+`FanZoom.java`'s own format string.
 
 The app also lays the game out by the desktop's views (`app/.../fangame/FanLayout.kt`): after `attach`, MainActivity
 hands the companion a `GameCompanion.GameArea`, and the companion moves the player's surface there (between the wings,

@@ -173,4 +173,14 @@
     <string name="source_folder">Your folder</string>
     <string name="script_error_title">The game stopped with an error</string>
     <string name="script_error_close">Press A or tap the screen to close the game.</string>
+    <!-- Ropeaway: ZOOM and WIDE VIEW for fan games (FanZoom) -->
+    <string name="view_section">View</string>
+    <string name="wide_view_on">Wide view: on</string>
+    <string name="wide_view_off">Wide view: off</string>
+    <string name="zoom_in">Zoom in</string>
+    <string name="zoom_out">Zoom out</string>
+    <string name="zoom_badge">ZOOM %1$d%%</string>
+    <string name="zoom_badge_off">ZOOM OFF</string>
+    <string name="wide_badge">WIDE</string>
+    <string name="new_tag">NEW</string>
 </resources>
