@@ -3,6 +3,7 @@
 #include "quick_menu.h"
 
 #include "pd_icon.h"
+#include "pd_icons_gen.h"
 #include "pd_style.h"
 #include "pd_tr.h"
 #include "pd_ui.h"
@@ -133,6 +134,7 @@ const char *quick_label(enum quick_action a) {
   case QUICK_BAG: return "BAG";
   case QUICK_MAP: return "MAP";
   case QUICK_GUIDE: return "GUIDE";
+  case QUICK_MUTE: return "MUTE";
   default: return "";
   }
 }
@@ -162,9 +164,25 @@ static uint32_t icon_color(enum quick_action a, char ch) {
   return INK;
 }
 
-// An icon centred at (cx, cy), `scale` canvas pixels a pixel; dim: at half strength over the glass.
-static void icon(struct pd_canvas *c, enum quick_action a, int cx, int cy, int scale, bool dim) {
-  const char *const *rows = a == QUICK_PC ? quick_icon_pc : a == QUICK_WILD ? quick_icon_grass : a == QUICK_SAVE_STATE ? SAVE_STATE
+// MUTE: the tab bar's chip (pd_icons_gen.c, the app's PixelIcons soundOn / soundOff), the speaker as it is now.
+static const char *const *mute_rows(bool muted) {
+  static const char *on[17], *off[17];
+  if (!on[0])
+    for (int y = 0; y < 16; y++) {
+      static char a[16][17], b[16][17];
+      for (int x = 0; x < 16; x++) {
+        a[y][x] = PD_ICON_SOUND_ON.rows[y][x] == '1' ? '1' : '.';
+        b[y][x] = PD_ICON_SOUND_OFF.rows[y][x] == '1' ? '1' : '.';
+      }
+      on[y] = a[y];
+      off[y] = b[y];
+    }
+  return muted ? off : on;
+}
+
+// An icon centred at (cx, cy), `scale` canvas pixels a pixel; dim: at half strength over the glass. lit: MUTE's on.
+static void icon(struct pd_canvas *c, enum quick_action a, int cx, int cy, int scale, bool dim, bool lit) {
+  const char *const *rows = a == QUICK_MUTE ? mute_rows(lit) : a == QUICK_PC ? quick_icon_pc : a == QUICK_WILD ? quick_icon_grass : a == QUICK_SAVE_STATE ? SAVE_STATE
                           : a == QUICK_LOAD_STATE ? LOAD_STATE : a == QUICK_FF ? FF : a == QUICK_REPEL ? quick_icon_repel
                           : a == QUICK_BIKE ? BIKE : a == QUICK_FLY ? WING
                           : a == QUICK_HUD ? quick_icon_hud : a == QUICK_REWIND ? REWIND : a == QUICK_SLOW ? SLOW
@@ -443,7 +461,7 @@ bool quick_draw(struct pd_canvas *c, const struct pd_game *g, const struct quick
     else if (items[i].item)
       art = pd_draw_item_icon(c, g, items[i].item, x + (TILE_W - PD_ITEM_ICON) / 2, y + 2, dim);
     if (!art)
-      icon(c, items[i].action, x + TILE_W / 2, y + 14, 1, dim || items[i].off);
+      icon(c, items[i].action, x + TILE_W / 2, y + 14, 1, dim || items[i].off, items[i].lit);
     const char *label = pd_tr(items[i].label ? items[i].label : quick_label(items[i].action));
     int lw = pd_text_width(label);
     if (lw > TILE_W - 4)
@@ -461,7 +479,7 @@ bool quick_draw(struct pd_canvas *c, const struct pd_game *g, const struct quick
     const struct quick_item *it = &items[sel];
     const char *name = pd_tr(it->action == QUICK_WILD ? "WILD ENCOUNTERS" : it->label ? it->label : quick_label(it->action));
     const char *note = it->why ? it->why : it->action == QUICK_WILD ? (it->off ? "OFF" : "ON")
-                     : it->action == QUICK_FF || it->action == QUICK_SLOW ? (it->lit ? "ON" : "OFF") : NULL;
+                     : it->action == QUICK_FF || it->action == QUICK_SLOW || it->action == QUICK_MUTE ? (it->lit ? "ON" : "OFF") : NULL;
     note = note ? pd_tr(note) : NULL;
     int nw = pd_text_width(name), ow = note ? pd_text_width(note) : 0;
     int w = (nw > ow ? nw : ow) + 16, h = note ? 40 : 24;

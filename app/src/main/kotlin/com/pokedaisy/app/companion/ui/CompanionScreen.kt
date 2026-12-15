@@ -53,6 +53,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -471,6 +472,13 @@ fun CompanionScreen(
                 }
             }
 
+            // MUTE GAME as it is now, for the tab bar's MUTE chip: the hotkey, the QUICK MENU and SETTINGS change it too.
+            var gameMuted by remember(settings) { mutableStateOf(settings?.gameMuted == true) }
+            DisposableEffect(settings) {
+                val heard: () -> Unit = { gameMuted = settings?.gameMuted == true }
+                com.pokedaisy.app.GameVolume.addListener(heard)
+                onDispose { com.pokedaisy.app.GameVolume.removeListener(heard) }
+            }
             val tabBar: @Composable () -> Unit = {
                 // IntrinsicSize.Min + fillMaxHeight on every chip: the icon-only
                 // SETTINGS chip stretches to the text chips' height.
@@ -482,6 +490,15 @@ fun CompanionScreen(
                     if (shoulderHints > 0f) ShoulderHint("L", shoulderHints) { stepTab(-1) }
                     tabs.forEachIndexed { i, title ->
                         val open = { openTab(title) }
+                        // MUTE: the game's sound off and on in one tap (SOUND > MUTE GAME), lit while muted, before the
+                        // gear (the desktop's chip too).
+                        if (title == "SETTINGS" && settings != null) {
+                            IconTabChip(
+                                if (gameMuted) PixelIcons.soundOff else PixelIcons.soundOn, tr(if (gameMuted) "Game sound on" else "Mute game"),
+                                gameMuted, { settings.setGameMuted(!gameMuted); gameMuted = settings.gameMuted },
+                                Modifier.testTag("tab-MUTE"), slot = i,
+                            )
+                        }
                         if (title == "SETTINGS") {
                             IconTabChip(PixelIcons.gear, tr("Settings"), selectedIdx == i, open, slot = i)
                         } else if (title == "MORE") {

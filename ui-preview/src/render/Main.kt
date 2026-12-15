@@ -219,6 +219,10 @@ class FakeSettings(showHintsInitially: Boolean = true, initialTabs: List<String>
     private var volumePercent = 70
     override val gameVolume get() = volumePercent
     override fun setGameVolume(percent: Int) { volumePercent = percent }
+    // The tab bar's MUTE chip lit (-Pmuted=1).
+    private var mutedOn = System.getProperty("pd.muted") == "1"
+    override val gameMuted get() = mutedOn
+    override fun setGameMuted(on: Boolean) { mutedOn = on }
     private var wildPercent = 50
     override val wildEncounters get() = wildPercent
     override fun setWildEncounters(percent: Int) { wildPercent = percent }

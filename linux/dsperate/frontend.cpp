@@ -613,6 +613,18 @@ extern "C" { bool (*pd_ds_host_event)(const SDL_Event*)=nullptr; }
 extern "C" { int pd_ds_xbox_layout=0; }
 // UI SIZE and WING ROOM, the host's SCREEN settings, for the DS companion and the layouts with wings.
 extern "C" { int pd_ds_ff_speed=0; bool pd_ds_ff_audio=true; }  // FF SPEED (percent, 0 = MAX) and FF MUSIC on
+// GAME VOLUME (percent) and MUTE GAME, and where a flip of MUTE here is kept (the host's settings.ini).
+extern "C" { bool pd_ds_muted=false; int pd_ds_volume=100; void (*pd_ds_muted_saved)(bool)=nullptr; }
+static constexpr int DS_ACT_MUTE=22;  // the host's HA_MUTE bit (linux/main.c)
+// The quick menu's tiles: COMPANION, SAVE STATE, LOAD STATE, MUTE, LEAVE GAME.
+static constexpr int QUICK_MUTE_TILE=3,QUICK_LEAVE=4,QUICK_TILES=5;
+// GAME VOLUME / MUTE GAME on the sound about to be queued (16-bit samples): silence still queues, so pacing holds.
+static void ds_game_gain(std::vector<uint8_t>& out){
+  int gain=pd_ds_muted?0:pd_ds_volume*256/100;
+  if(gain>=256)return;
+  int16_t* s=reinterpret_cast<int16_t*>(out.data());
+  for(size_t i=0;i<out.size()/2;i++)s[i]=int16_t(s[i]*gain/256);
+}
 extern "C" { int pd_ds_ui_size=1; int pd_ds_ui_size_docked=2; int pd_ds_wing_room=1; int pd_ds_theme=0; bool pd_ds_dark=false;
   // ASPECT on EXPAND and AUTO ZOOM IN, from the host's settings.
   bool pd_ds_expand=false; bool pd_ds_auto_zoom=true; }
@@ -1086,6 +1098,8 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
   bool fastForward=false;int zoomStep=0,zoomRoom=-1;
   double ffOwed=0,ffFrameMs=0;std::vector<int16_t> ffSound,ffOut;  // FF SPEED's fraction carried; a frame's cost
   auto showToast=[&](const char* text){toast=text;toastUntil=SDL_GetTicks()+1500;std::fprintf(stderr,"DS LAYOUT %s\n",text);};
+  // MUTE GAME flipped (the MUTE hotkey, the quick menu's MUTE tile): heard at once, kept in the host's settings.
+  auto toggleMute=[&](){pd_ds_muted=!pd_ds_muted;if(pd_ds_muted_saved)pd_ds_muted_saved(pd_ds_muted);showToast(pd_ds_muted?"GAME MUTED":"GAME SOUND ON");};
   int setting=0,touchX=128,touchY=96;uint32_t keys=0,lastActivityKeys=0,wingActivity=SDL_GetTicks(),wingSign=0;unsigned repeat[8]={};int frame=0,lastPhase=-1,overrideScreen=-1;
   const int raw[]={1,0,11,10,9,8,2,3,15,-1,12,13};const bool rawTrimui=std::getenv("POCKET_RAW_TRIMUI")!=nullptr;
   struct Press{int at,n;uint32_t mask;};std::vector<Press> script,hostScript;
@@ -1322,6 +1336,7 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
       if((act&(1ull<<32)) && fullScreen){cardsOff=!cardsOff;showToast(cardsOff?"CARDS HIDDEN":"CARDS SHOWN");}  // HIDE CARDS
       if(act&(1u<<2)){showCompanion=!showCompanion;showQuick=false;}  // COMPANION
       if(act&(1u<<3)){fastForward=!fastForward;showToast(fastForward?"FAST FORWARD ON":"FAST FORWARD OFF");}  // FF TOGGLE
+      if(act&(1ull<<DS_ACT_MUTE))toggleMute();  // MUTE
       // ZOOM IN / OUT (LT / RT by default, as in a GBA game): the game's size against the wings (WING ROOM, for this
       // run); with SELECT held, DS LAYOUT back / next as SELECT + L2 / R2 always did.
       if(act&((1u<<11)|(1u<<12))){
@@ -1340,7 +1355,7 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
     if(wingAction>=0){
       if(wingAction==WING_COMPANION){showCompanion=true;showQuick=false;}
       else if(wingAction==WING_SAVE){paused=true;pressed=1;}                    // as the quick menu's SAVE STATE
-      else {showQuick=true;quickSelected=3;}                                       // CLOSE GAME: LEAVE GAME, A to go
+      else {showQuick=true;quickSelected=QUICK_LEAVE;}                             // CLOSE GAME: LEAVE GAME, A to go
       wingAction=-1;blocked|=keys&4095u;nds->setButtons(0);nds->setTouch(0,0,false);
     }
     blocked &= keys;
@@ -1573,22 +1588,24 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
         autosave_kept(&autosaveWatch,nowMs);
       }
     }
-    quick_item quickItems[4]{};
+    quick_item quickItems[QUICK_TILES]{};
     quickItems[0].action=QUICK_COMPANION;
     quickItems[1].action=QUICK_SAVE_STATE;
     quickItems[2].action=QUICK_LOAD_STATE;
     quickItems[2].why=std::filesystem::exists(state)?nullptr:"No saved state";
-    quickItems[3].action=QUICK_COMPANION;quickItems[3].label="LEAVE GAME";
+    quickItems[QUICK_MUTE_TILE].action=QUICK_MUTE;quickItems[QUICK_MUTE_TILE].lit=pd_ds_muted;
+    quickItems[QUICK_LEAVE].action=QUICK_COMPANION;quickItems[QUICK_LEAVE].label="LEAVE GAME";
     if(showQuick){
       blocked|=keys&4095u;
       int dx=(pressed&(1u<<4)?1:0)-(pressed&(1u<<5)?1:0);
       int dy=(pressed&(1u<<7)?1:0)-(pressed&(1u<<6)?1:0);
-      if(dx || dy)quickSelected=quick_step(4,quickSelected,dx,dy,canvas.w,canvas.h);
+      if(dx || dy)quickSelected=quick_step(QUICK_TILES,quickSelected,dx,dy,canvas.w,canvas.h);
       if(pressed&(1u<<1))showQuick=false;
       else if((pressed&1) && !quickItems[quickSelected].why){
         showQuick=false;
         if(quickSelected==0)showCompanion=true;
-        else if(quickSelected==3)done=true;
+        else if(quickSelected==QUICK_MUTE_TILE)toggleMute();
+        else if(quickSelected==QUICK_LEAVE)done=true;
         else {paused=true;pressed=quickSelected==1?1u:1u<<10;}
       }
       // Never forward the key which opened, navigated or closed the overlay.
@@ -1699,7 +1716,7 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
       if(nds->batteryWrites()!=lastWrites){lastWrites=nds->batteryWrites();quiet=0;}else quiet++;
       if(quiet>=60 && nds->batteryDirty()){auto s=nds->battery();if(!s.empty() && !atomic_file(save,s.data(),s.size())){failed=true;done=true;}else{nds->clearBatteryDirty();autosaveFlushes++;savedInfoDue=frame+60;}}
       int16_t samples[2048];size_t n;while((n=nds->takeAudio(samples,1024)))if(audio.stream)SDL_AudioStreamPut(audio.stream,samples,int(n*4));
-      if(audio.stream){int available=SDL_AudioStreamAvailable(audio.stream);std::vector<uint8_t> out(std::max(0,available));if(available>0){SDL_AudioStreamGet(audio.stream,out.data(),available);if(SDL_GetQueuedAudioSize(audio.id)>unsigned(got.freq*2))SDL_ClearQueuedAudio(audio.id);SDL_QueueAudio(audio.id,out.data(),available);}}
+      if(audio.stream){int available=SDL_AudioStreamAvailable(audio.stream);std::vector<uint8_t> out(std::max(0,available));if(available>0){SDL_AudioStreamGet(audio.stream,out.data(),available);ds_game_gain(out);if(SDL_GetQueuedAudioSize(audio.id)>unsigned(got.freq*2))SDL_ClearQueuedAudio(audio.id);SDL_QueueAudio(audio.id,out.data(),available);}}
     }
     if(prefs.popout && !pop.win){
       SDL_Window* game=SDL_RenderGetWindow(renderer);int x,y,w,h;ds_popout_spot(game,prefs,x,y,w,h);
@@ -2026,7 +2043,7 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
       for(auto& p:uiPixels)p=QUICK_CLEAR;
       if(toastShown){int tw=std::min(pd_text_width(toast.c_str())+20,canvas.w-16);pd_title_box(&canvas,(canvas.w-tw)/2,8,tw,22,PD_TITLE_FILL);pd_text_fit(&canvas,(canvas.w-tw)/2+10,pd_text_y(8,22),tw-20,toast.c_str(),PD_TITLE_TEXT,PD_TITLE_SHADOW);}
       if(!hudShown){}
-      else if(showQuick)quick_draw(&canvas,nullptr,quickItems,4,quickSelected);
+      else if(showQuick)quick_draw(&canvas,nullptr,quickItems,QUICK_TILES,quickSelected);
       else {
         pd_snapshot hs=ds_party_snapshot(snap);hs.valid=true;
         struct HudArt {const DsCompanion* snap;const pd_snapshot* view;const std::vector<std::vector<uint32_t>>* art;} context{&snap,&hs,&shellIcons};

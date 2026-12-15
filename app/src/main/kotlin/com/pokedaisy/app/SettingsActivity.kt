@@ -1430,7 +1430,8 @@ class SettingsActivity : ComponentActivity() {
                 }) {}
             },
             SettingRow(tk("MUTE GAME"), onOff(prefs.gameMuted),
-                       labelBadge = com.pokedaisy.app.companion.NewFeatures.badge(com.pokedaisy.app.companion.NewFeatures.GAME_VOLUME)) {
+                       labelBadge = com.pokedaisy.app.companion.NewFeatures.badge(com.pokedaisy.app.companion.NewFeatures.MUTE_BUTTON)
+                           ?: com.pokedaisy.app.companion.NewFeatures.badge(com.pokedaisy.app.companion.NewFeatures.GAME_VOLUME)) {
                 prefs.gameMuted = !prefs.gameMuted
                 GameVolume.load(prefs)
                 revision++
