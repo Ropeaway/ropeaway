@@ -306,7 +306,10 @@ public class MainActivity extends SDLActivity
                 ? extractAsset("companion/pc_companion.rb", "pc_companion.rb") : null;
             if (companion != null) {
                 File dir = CompanionFiles.dir(this, id);
-                CompanionFiles.prepare(dir, CompanionFiles.lean(mGameTitle, new File(path).getName()));
+                String env = CompanionFiles.prepare(dir, CompanionFiles.lean(mGameTitle, new File(path).getName()));
+                File envScript = writeRuntimeScript("companion_env.rb", env);
+                if (envScript != null)
+                    preload.put(envScript.getAbsolutePath());
                 preload.put(companion.getAbsolutePath());
                 Log.i(TAG, "Companion writes in " + dir);
             } else {
@@ -372,6 +375,19 @@ public class MainActivity extends SDLActivity
             return out;
         } catch (Exception e) {
             Log.e(TAG, "Cannot write the saves script", e);
+            return null;
+        }
+    }
+
+    /** Writes [rb] as a preload script in the runtime folder; null when it can't. */
+    private File writeRuntimeScript(String name, String rb)
+    {
+        File out = new File(AppPaths.runtime(this), name);
+        try (OutputStream os = new FileOutputStream(out)) {
+            os.write(rb.getBytes("UTF-8"));
+            return out;
+        } catch (Exception e) {
+            Log.e(TAG, "Cannot write " + name, e);
             return null;
         }
     }
