@@ -448,10 +448,9 @@ with a keyboard and press Enter.
 
 Opalo asks for its language (Spanish or English) each time it starts. Its
 name screen reads letters from a keyboard too: type the name with a keyboard
-and press Enter. For now its picture sits small in the top left corner of the
-screen. A small file it writes as a new game begins (which save you played
-last) goes to the game's save folder in the app when its own folder can't be
-written.
+and press Enter. A small file it writes as a new game begins (which save you
+played last) goes to the game's save folder in the app when its own folder
+can't be written.
 
 ### Games checked on Android
 
@@ -475,7 +474,7 @@ the companion read it.
 | Giovanni Origins | Plays: a new game starts |
 | Reminiscencia | Plays: a new game starts, in English |
 | Insurgence | Plays: a new game onto its first maps, a save, and that save loaded back; your party and the place fill in. See [Older fan games on Android](#older-fan-games-on-android) |
-| Opalo | Plays: a new game, a save, and that save loaded back; the place fills in. See [Older fan games on Android](#older-fan-games-on-android) |
+| Opalo | Plays: a new game, a save, and that save loaded back, filling the screen; the place fills in. See [Older fan games on Android](#older-fan-games-on-android) |
 | Realidea | Plays: a new game onto its first map, in English, a save, and that save loaded back; the place fills in (the party shows once the story gives you one). See [Older fan games on Android](#older-fan-games-on-android) |
 | Awakening, Bushido, Empire, GS Vitro, Africanvs | Play: see [Older fan games on Android](#older-fan-games-on-android) |
 
