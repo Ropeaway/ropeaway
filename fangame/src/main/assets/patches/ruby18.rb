@@ -238,6 +238,24 @@ module RopeawayRuby18
       end
       LOG << 'Mode 7 maps drawn flat'
     end
+
+    # Essentials' own tilemap (CustomTilemap) shows each tile straight from the tileset. A tileset taller than the
+    # graphics chip takes (Insurgence's outdoor sets, up to 35616 pixels) can't be shown that way on this player
+    # ("not supported for mega surfaces"), but tiles can still be copied out of it: that tilemap then copies each
+    # tile into a bitmap of its own, as it does for tiles of another size.
+    if Object.const_defined?(:CustomTilemap) &&
+       (::CustomTilemap.method_defined?(:getRegularTile) || ::CustomTilemap.private_method_defined?(:getRegularTile))
+      ::CustomTilemap.prepend(Module.new do
+        def getRegularTile(sprite, id)
+          super
+        rescue Exception => e # mkxp-z's MKXPError is no StandardError
+          raise if @diffsizes || !e.message.to_s.include?('mega surfaces')
+          @diffsizes = true
+          super
+        end
+      end)
+      LOG << 'tall tilesets drawn tile by tile'
+    end
   end
 
   EMPTY_CALL = /(\b[A-Za-z_]\w*[?!]?) \(\)/
@@ -410,7 +428,9 @@ end
 # buttons and a controller press keys too), and when the game's Input never runs the player's update, it is run here,
 # once a frame, so the keys stay current. A game on the player's own Input keeps its update as it was.
 module RopeawayKeys
-  NATIVE_UPDATE = (defined?(::Input) && ::Input.respond_to?(:pressex?) ? (::Input.method(:update) rescue nil) : nil)
+  # The player's own update and key test, kept before the game replaces them (Insurgence redefines both).
+  NATIVE_PRESS = (defined?(::Input) && ::Input.respond_to?(:pressex?) ? (::Input.method(:pressex?) rescue nil) : nil)
+  NATIVE_UPDATE = (NATIVE_PRESS ? (::Input.method(:update) rescue nil) : nil)
   @native = -2 # the frame the player's update last ran through the game's Input
   @mine = -1   # the frame it last ran here
 
@@ -431,7 +451,7 @@ module RopeawayKeys
     # GetAsyncKeyState / GetKeyState: the high bit while the key [vk] is down.
     def state(vk)
       fresh
-      ::Input.pressex?(vk.to_i & 0xff) ? 0x8000 : 0
+      NATIVE_PRESS.call(vk.to_i & 0xff) ? 0x8000 : 0
     rescue StandardError
       0
     end
@@ -440,7 +460,7 @@ module RopeawayKeys
     def keyboard(buf)
       return 0 unless buf.is_a?(String) && buf.bytesize >= 256
       fresh
-      256.times { |vk| buf.setbyte(vk, (vk > 0 && ::Input.pressex?(vk)) ? 0x80 : 0) }
+      256.times { |vk| buf.setbyte(vk, (vk > 0 && NATIVE_PRESS.call(vk)) ? 0x80 : 0) }
       1
     rescue StandardError
       0

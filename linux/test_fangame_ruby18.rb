@@ -59,8 +59,11 @@ Input.down = [0x43]
 Input.update
 check("a game on the player's Input: GetAsyncKeyState answers from its keys", key.call(0x43) & 0x8000 != 0)
 check("a game on the player's Input: its update runs once a frame, as before", Input.updates == 1)
-def Input.update; end # the game's own Input, which asks Windows for each key
+# The game's own Input, which asks Windows for each key, and its own key test on top of that (Insurgence).
+def Input.update; end
+def Input.pressex?(vk); Win32API.new('user32', 'GetAsyncKeyState', 'i', 'i').call(vk) & 0x8000 != 0; end
 Graphics.tick; Graphics.tick
+check("the game's own pressex? reads the key", Input.pressex?(0x43))
 check('a key down reads as down', key.Call(0x43) & 0x8000 != 0 && key.call(0x0D) == 0)
 key.call(0x43)
 check("the game's own Input: the player's update runs here, once a frame", Input.updates == 2)
@@ -144,10 +147,22 @@ Command = Struct.new(:code, :parameters)
 class Game_System
   attr_accessor :hm7
 end
+# Essentials' tilemap, its tileset too tall to show (the player refuses it) unless each tile is copied out.
+class CustomTilemap
+  attr_reader :diffsizes, :shown
+  def initialize; @diffsizes = false; @shown = []; end
+  def getRegularTile(_sprite, id)
+    raise 'Operation not supported for mega surfaces' unless @diffsizes
+    @shown << id
+  end
+end
 RopeawayRuby18.late_shims
 gs = Game_System.new
 gs.hm7 = true
 check('a Mode 7 map is drawn flat', gs.hm7 == false)
+tm = CustomTilemap.new
+tm.getRegularTile(nil, 400)
+check('a tileset too tall to show is drawn tile by tile', tm.diffsizes && tm.shown == [400])
 it = Interpreter.new
 it.setup([Command.new(355, [+'enable_random ()']), Command.new(655, [+'return () if x']), Command.new(101, [+'Hi ()'])], 1)
 check("an event's f () reads as f()", it.script == ['enable_random()', 'return () if x', 'Hi ()'])
