@@ -2,7 +2,7 @@
 // hand: change those and run `make -C 3ds tables`. The keys the 3DS / Linux code uses, in strcmp order (pd_tr.h).
 #include "pd_tr.h"
 
-const struct pd_tr_entry pd_tr_table[943] = {
+const struct pd_tr_entry pd_tr_table[944] = {
     { "  NONE", { "  NONE", "  AUCUN", "  KEINS", "  NESSUNO", "  NINGUNO", "  NENHUM", "  NENHUM" } },
     { "  UNAVAILABLE", { "  UNAVAILABLE", "  INDISPONIBLE", "  NICHT VERFÜGBAR", "  NON DISPONIBILE", "  NO DISPONIBLE", "  INDISPONÍVEL", "  INDISPONÍVEL" } },
     { " (WITH %s)", { " (WITH %s)", " (AVEC %s)", " (MIT %s)", " (CON %s)", " (CON %s)", " (COM %s)", " (COM %s)" } },
@@ -844,6 +844,7 @@ const struct pd_tr_entry pd_tr_table[943] = {
     { "That file is too big for a theme", { "That file is too big for a theme", "Ce fichier est trop gros pour un thème", "Die Datei ist zu groß für ein Thema", "Il file è troppo grande per un tema", "El archivo es demasiado grande para un tema", "O arquivo é grande demais para um tema", "O ficheiro é demasiado grande para um tema" } },
     { "That font file is damaged", { "That font file is damaged", "Ce fichier de police est abîmé", "Die Schriftdatei ist beschädigt", "Il file di carattere è danneggiato", "El archivo de fuente está dañado", "O arquivo de fonte está danificado", "O ficheiro de letra está danificado" } },
     { "That font has no letters in it", { "That font has no letters in it", "Cette police n'a aucune lettre", "Die Schrift enthält keine Buchstaben", "Il carattere non ha lettere", "La fuente no tiene letras", "A fonte não tem letras", "A letra não tem caracteres" } },
+    { "That slot isn't empty", { "That slot isn't empty", "Cet emplacement n'est pas vide", "Dieser Platz ist nicht frei", "Quel posto non è vuoto", "Ese hueco no está vacío", "Esse espaço não está vazio", "Esse espaço não está vazio" } },
     { "The POKéDEX shows once the game", { "The POKéDEX shows once the game", "Le POKéDEX s'affiche quand le jeu", "Der POKéDEX erscheint, sobald das Spiel", "Il POKéDEX appare quando il gioco", "La POKéDEX aparece cuando el juego", "A POKéDEX aparece quando o jogo", "A POKéDEX aparece quando o jogo" } },
     { "The QUICK MENU opens the PC, flies, gets on your bike or saves a state without leaving the field.", { "The QUICK MENU opens the PC, flies, gets on your bike or saves a state without leaving the field.", "Le MENU RAPIDE ouvre le PC, fait voler, sort le vélo ou sauve un état sans quitter la carte.", "Das SCHNELLMENÜ öffnet den PC, fliegt, steigt aufs Rad oder sichert einen Savestate, direkt unterwegs.", "Il MENU RAPIDO apre il PC, vola, prende la bici o salva uno stato senza lasciare la mappa.", "El MENÚ RÁPIDO abre el PC, vuela, saca la bici o guarda un estado sin salir del mapa.", "O MENU RÁPIDO abre o PC, voa, pega a bicicleta ou salva um estado sem sair do mapa.", "O MENU RÁPIDO abre o PC, voa, tira a bicicleta ou guarda um estado sem sair do mapa." } },
     { "The bag is empty.", { "The bag is empty.", "Le sac est vide.", "Der Beutel ist leer.", "La borsa è vuota.", "La mochila está vacía.", "A mochila está vazia.", "A mochila está vazia." } },
@@ -947,4 +948,4 @@ const struct pd_tr_entry pd_tr_table[943] = {
     { "♀ ONLY", { "♀ ONLY", "♀ SEULEMENT", "NUR ♀", "SOLO ♀", "SOLO ♀", "SÓ ♀", "SÓ ♀" } },
     { "♂ ONLY", { "♂ ONLY", "♂ SEULEMENT", "NUR ♂", "SOLO ♂", "SOLO ♂", "SÓ ♂", "SÓ ♂" } },
 };
-const int pd_tr_table_count = 943;
+const int pd_tr_table_count = 944;
