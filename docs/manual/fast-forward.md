@@ -116,7 +116,13 @@ The `SOUND` group, right under `FF / SPEED` in the companion's `SETTINGS` (and i
 - **`MUTE GAME`** turns the game's sound off completely. Your `GAME VOLUME` is kept, so turning it back on brings the same level back.
 - **`AUDIO EFFECTS`** lets equalizer apps like JamesDSP change the game's sound. It's off by default because the game's sound normally takes a faster way out that skips them. Turned on, the sound can lag a little behind the picture, so leave it off unless you use one of these apps. It starts working the next time you start a game.
 
-To mute and unmute without opening `SETTINGS`, give the `MUTE` hotkey a button under `HOTKEYS` (see [Controls](controls.md#hotkeys)). A short message on the game says which way it went.
+You don't need to open `SETTINGS` to mute and unmute. Any of these does it in one press, and a short message on the game says which way it went (where the game has room for one):
+
+- The **speaker** on the companion's tab bar, just left of the gear. It's lit and crossed out while the game is muted.
+- **`MUTE`** in the [quick menu](controls.md#the-quick-menu), on with a controller or a tap over the game. It's on to start with.
+- The **`MUTE`** hotkey: give it a button under `HOTKEYS` (see [Controls](controls.md#hotkeys)). On Windows and Linux the M key does it to start with.
+
+On Windows and Linux, DS games follow `GAME VOLUME` and `MUTE GAME` too, and their quick menu has `MUTE` as well.
 
 ## The real-time clock
 

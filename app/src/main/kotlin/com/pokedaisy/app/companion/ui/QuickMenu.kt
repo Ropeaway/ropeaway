@@ -103,6 +103,9 @@ interface QuickActions {
 
     /** Slow motion is on (the SLOW tile's, latched): its tile says ON. */
     fun slowOn(): Boolean = false
+
+    /** MUTE GAME is on: the MUTE tile shows the crossed speaker and says ON. */
+    fun muted(): Boolean = false
 }
 
 /**
@@ -438,6 +441,7 @@ private fun quickLabel(action: QuickAction, actions: QuickActions): String = whe
 private fun quickHint(action: QuickAction, actions: QuickActions): String = when (action) {
     QuickAction.WILD -> tr("WILD ENCOUNTERS") + ": " + tr(wildEncountersLabel(actions.wildEncounters()))
     QuickAction.SLOW -> tr("SLOW") + ": " + tr(if (actions.slowOn()) "ON" else "OFF")
+    QuickAction.MUTE -> tr("MUTE") + ": " + tr(if (actions.muted()) "ON" else "OFF")
     else -> quickLabel(action, actions)
 }
 
@@ -510,7 +514,7 @@ fun QuickMenu(state: QuickMenuState, snapshot: SnapshotView, actions: QuickActio
                 TileRing(state, items.size, gap = u * 10, maxW = maxWidth * 0.96f, maxH = maxHeight * 0.96f, { fan }, tile) {
                     // With names on the tiles, the middle only says why the highlighted one is dimmed (or WILD's state).
                     val name = if (state.labels) null else quickLabel(current ?: QuickAction.PC, actions)
-                    val note = why ?: if (current == QuickAction.WILD || current == QuickAction.SLOW) quickHint(current, actions) else null
+                    val note = why ?: if (current == QuickAction.WILD || current == QuickAction.SLOW || current == QuickAction.MUTE) quickHint(current, actions) else null
                     if (current != null && (name != null || note != null)) {
                         Column(
                             Modifier.hudPanel(u).padding(horizontal = u * 5, vertical = u * 4),
@@ -781,8 +785,8 @@ private fun QuickTile(
             Box(Modifier.size(icon).alpha(if (off) 0.45f else 1f), contentAlignment = Alignment.Center) { QuickIcon(action, s, actions, icon) }
             if (label) {
                 Spacer(Modifier.height(u))
-                // SLOW while slow motion is on: its name lit in the accent, as the desktop's.
-                val lit = action == QuickAction.SLOW && actions.slowOn()
+                // SLOW while slow motion is on, MUTE while muted: its name lit in the accent, as the desktop's.
+                val lit = (action == QuickAction.SLOW && actions.slowOn()) || (action == QuickAction.MUTE && actions.muted())
                 GbaText(quickLabel(action, actions), if (lit) ink.accent else ink.text, if (lit) ink.accentShadow else ink.shadow, small, bold = gameBoldLabels())
             }
         }
@@ -839,6 +843,8 @@ private fun QuickIcon(action: QuickAction, s: SnapshotView, actions: QuickAction
         QuickAction.REWIND -> PixelIcon(REWIND_ICON, ink.text, Modifier.size(size * 0.8f))
         QuickAction.SLOW -> PixelArt(SLOW_ICON, SLOW_COLORS, Modifier.size(size * 0.85f))
         QuickAction.SCREENSHOT -> PixelArt(CAMERA_ICON, CAMERA_COLORS, Modifier.size(size * 0.85f))
+        // The tab bar's MUTE chip's speaker, as it is now.
+        QuickAction.MUTE -> PixelIcon(if (actions.muted()) PixelIcons.soundOff else PixelIcons.soundOn, ink.text, Modifier.size(size * 0.8f))
         QuickAction.PARTY -> PixelArt(BALL_ICON, BALL_COLORS, Modifier.size(size * 0.8f))
         QuickAction.BAG -> PixelArt(SATCHEL_ICON, SATCHEL_COLORS, Modifier.size(size * 0.8f))
         QuickAction.MAP -> PixelArt(MAP_ICON, MAP_COLORS, Modifier.size(size * 0.85f))
@@ -873,6 +879,7 @@ fun quickMenuRows(
     ) + QuickAction.entries.map { a ->
         val badge = when (a) {
             QuickAction.FLASH -> NewFeatures.badge(NewFeatures.QUICK_FLASH)
+            QuickAction.MUTE -> NewFeatures.badge(NewFeatures.MUTE_BUTTON)
             QuickAction.REWIND, QuickAction.SLOW, QuickAction.SCREENSHOT, QuickAction.PARTY, QuickAction.BAG, QuickAction.MAP, QuickAction.GUIDE -> wheel
             else -> null
         }

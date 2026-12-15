@@ -190,9 +190,9 @@ static void test_hold(void) {
 static void test_pick(void) {
     struct pd_settings st;
     pd_settings_defaults(&st);
-    // The ones there were before ACTIONS, and REWIND, start on; the rest start off.
+    // The ones there were before ACTIONS, REWIND and MUTE start on; the rest start off.
     for (int a = 0; a < QUICK_COUNT; a++) {
-        bool on = a <= QUICK_HUD || a == QUICK_REWIND;
+        bool on = a <= QUICK_HUD || a == QUICK_REWIND || a == QUICK_MUTE;
         assert(quick_action_shown(st.quickHidden, (enum quick_action) a) == on);
     }
     assert(!st.quickHold);
@@ -203,10 +203,11 @@ static void test_pick(void) {
         all[a] = (struct quick_item){.action = (enum quick_action) a};
         has[a] = a != QUICK_HUD; // the desktop's GBA loop offers every one but the libretro core's HUD
     }
-    // A Game Boy Advance game with every field action: the old ones in their order, REWIND between LOAD STATE and FF.
+    // A Game Boy Advance game with every field action: the old ones in their order, REWIND between LOAD STATE and FF,
+    // MUTE after FF.
     int n = quick_pick(all, has, st.quickHidden, out);
     const enum quick_action want[] = {QUICK_PC, QUICK_FLY, QUICK_REPEL, QUICK_BIKE, QUICK_WILD, QUICK_SAVE_STATE,
-                                      QUICK_LOAD_STATE, QUICK_REWIND, QUICK_FF, QUICK_COMPANION};
+                                      QUICK_LOAD_STATE, QUICK_REWIND, QUICK_FF, QUICK_MUTE, QUICK_COMPANION};
     assert(n == (int) (sizeof want / sizeof want[0]));
     for (int i = 0; i < n; i++) assert(out[i].action == want[i]);
 
@@ -214,7 +215,7 @@ static void test_pick(void) {
     has[QUICK_PC] = has[QUICK_FLY] = has[QUICK_REPEL] = has[QUICK_BIKE] = has[QUICK_GUIDE] = false;
     n = quick_pick(all, has, 0, out);
     const enum quick_action every[] = {QUICK_WILD, QUICK_SAVE_STATE, QUICK_LOAD_STATE, QUICK_REWIND, QUICK_FF, QUICK_SLOW,
-                                       QUICK_SCREENSHOT, QUICK_COMPANION, QUICK_PARTY, QUICK_BAG, QUICK_MAP};
+                                       QUICK_MUTE, QUICK_SCREENSHOT, QUICK_COMPANION, QUICK_PARTY, QUICK_BAG, QUICK_MAP};
     assert(n == (int) (sizeof every / sizeof every[0]));
     for (int i = 0; i < n; i++) assert(out[i].action == every[i]);
 
@@ -312,12 +313,63 @@ static void test_settings(int w, int h) {
     assert(hit_id(&ui, HIT_SETTING + SETTING_QUICK_MENU) >= 0 && hit_id(&ui, HIT_SETTING + SETTING_QUICK_OPEN) < 0);
 }
 
+// The tab bar's MUTE chip: a tap asks the host to flip MUTE GAME; its icon follows settings.gameMuted. And SETTINGS'
+// SOUND rows (hasSound).
+static void test_mute_chip(int w, int h) {
+    struct pd_settings st;
+    pd_settings_defaults(&st);
+    struct pd_ui ui;
+    pd_ui_init(&ui, &st);
+    struct pd_host_info host = {.batteryPct = -1, .fullSettings = true, .androidMenus = true, .hasFfChip = true,
+                                .hasMuteChip = true, .hasSound = true};
+    static struct pd_snapshot s;
+    memset(&s, 0, sizeof s);
+    s.valid = true;
+    struct pd_canvas c;
+    pd_canvas_init(&c, w, h, pixels);
+    ui.tab = PD_TAB_PARTY;
+    pd_ui_draw(&ui, &c, &game, &s, &host);
+    int k = hit_id(&ui, HIT_MUTE), ff = hit_id(&ui, HIT_FF), gear = hit_id(&ui, HIT_TAB + PD_TAB_SETTINGS);
+    assert(k >= 0 && ff >= 0 && gear >= 0);
+    // Between FF and the gear, on the bar's row.
+    assert(ui.hits[ff].x < ui.hits[k].x && ui.hits[k].x < ui.hits[gear].x && ui.hits[k].y == ui.hits[gear].y);
+    ui.action = PD_ACTION_NONE;
+    tap(&ui, HIT_MUTE);
+    assert(ui.action == PD_ACTION_TOGGLE_MUTE);
+    char tag[48];
+    snprintf(tag, sizeof tag, "mute-chip-on-%dx%d", w, h);
+    shot(&c, tag, false);
+    st.gameMuted = true;
+    pd_canvas_init(&c, w, h, pixels);
+    pd_ui_draw(&ui, &c, &game, &s, &host);
+    snprintf(tag, sizeof tag, "mute-chip-muted-%dx%d", w, h);
+    shot(&c, tag, false);
+
+    // SETTINGS: SOUND's GAME VOLUME and MUTE GAME; a tap on MUTE GAME flips it.
+    ui.tab = PD_TAB_SETTINGS;
+    ui.settingsPage = 0;
+    pd_ui_draw(&ui, &c, &game, &s, &host);
+    for (int i = 0; i < 80 && hit_id(&ui, HIT_SETTING + SETTING_MUTE) < 0; i++) {
+        ui.settingsScroll += 40;
+        pd_ui_draw(&ui, &c, &game, &s, &host);
+    }
+    assert(hit_id(&ui, HIT_SETTING + SETTING_VOLUME) >= 0);
+    tap(&ui, HIT_SETTING + SETTING_MUTE);
+    assert(!st.gameMuted && ui.action == PD_ACTION_SETTINGS_CHANGED);
+
+    // A host without it (the 3DS): no chip.
+    host.hasMuteChip = false;
+    ui.tab = PD_TAB_PARTY;
+    pd_ui_draw(&ui, &c, &game, &s, &host);
+    assert(hit_id(&ui, HIT_MUTE) < 0);
+}
+
 // The ring with the new tiles, one aimed and SLOW lit, for a look.
 static void test_ring_shot(int w, int h) {
     struct quick_item items[] = {
         {.action = QUICK_PC},       {.action = QUICK_SAVE_STATE}, {.action = QUICK_LOAD_STATE},
         {.action = QUICK_REWIND},   {.action = QUICK_FF},         {.action = QUICK_SLOW, .lit = true},
-        {.action = QUICK_SCREENSHOT}, {.action = QUICK_COMPANION}, {.action = QUICK_PARTY},
+        {.action = QUICK_MUTE, .lit = true}, {.action = QUICK_SCREENSHOT}, {.action = QUICK_COMPANION}, {.action = QUICK_PARTY},
         {.action = QUICK_BAG},      {.action = QUICK_MAP},        {.action = QUICK_GUIDE},
     };
     int n = (int) (sizeof items / sizeof items[0]);
@@ -349,6 +401,8 @@ int main(void) {
     test_pick();
     test_settings(400, 240);
     test_settings(512, 384);
+    test_mute_chip(400, 240);
+    test_mute_chip(512, 384);
     test_ring_shot(512, 384);
     test_ring_shot(426, 240);
     puts("quick menu ok");

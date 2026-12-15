@@ -352,10 +352,12 @@ static void tab_bar(struct pd_ui* ui, struct pd_canvas* c, const struct pd_game*
     int keys = shoulderHints ? 2 * (SHOULDER_W + CHIP_GAP) : 0;
     // Fast-forward's chip, on the hosts that show one (libretro frontends own fast-forward).
     int ffW = host && host->hasFfChip && !host->frontendOwnsPlayback ? FF_W + CHIP_GAP : 0;
+    // MUTE: the game's sound off and on in one tap (SOUND > MUTE GAME), an icon chip before the gear.
+    int muteW = host && host->hasMuteChip && ui->settings ? ICON_CHIP_W + CHIP_GAP : 0;
     // AUTO (a hack read from its own code, pd_autoscan.c): a word on the bar, not a chip, so the player always sees it.
     const bool autoMark = g && g->autoScan;
     int autoW = autoMark ? pd_text_width("AUTO") + 8 + CHIP_GAP : 0;
-    int room = c->w - 2 * MARGIN - icons * ICON_CHIP_W - (texts + icons - 1) * CHIP_GAP - keys - ffW - autoW;
+    int room = c->w - 2 * MARGIN - icons * ICON_CHIP_W - (texts + icons - 1) * CHIP_GAP - keys - ffW - muteW - autoW;
     int k = 0; // the text chips drawn so far
     int x = MARGIN;
     if (shoulderHints) {
@@ -414,6 +416,11 @@ static void tab_bar(struct pd_ui* ui, struct pd_canvas* c, const struct pd_game*
         pd_triangle(c, x + 13, by + CHIP_H / 2 - 4, 5, PD_RIGHT, col);
         x += FF_W + CHIP_GAP;
     }
+    if (muteW) {
+        bool muted = ui->settings->gameMuted;
+        icon_chip(ui, c, x, muted ? &PD_ICON_SOUND_OFF : &PD_ICON_SOUND_ON, muted, HIT_MUTE);
+        x += ICON_CHIP_W + CHIP_GAP;
+    }
     icon_chip(ui, c, x, &PD_ICON_GEAR, ui->tab == PD_TAB_SETTINGS && ui->overlay != PD_OVERLAY_MORE, HIT_TAB + PD_TAB_SETTINGS);
     if (shoulderHints) {
         x += ICON_CHIP_W + CHIP_GAP;
@@ -424,7 +431,7 @@ static void tab_bar(struct pd_ui* ui, struct pd_canvas* c, const struct pd_game*
 
 // What the cursor can land on (linux/main.c's focus): not the tab bar, nor a scrim, a list's drag area or its bar.
 static bool focusable(int id) {
-    return !(id >= HIT_TAB && id < HIT_TAB + PD_TAB_COUNT) && id != HIT_MORE && id != HIT_FF && id != HIT_SCRIM && id != HIT_BAG_LIST &&
+    return !(id >= HIT_TAB && id < HIT_TAB + PD_TAB_COUNT) && id != HIT_MORE && id != HIT_FF && id != HIT_MUTE && id != HIT_SCRIM && id != HIT_BAG_LIST &&
         id != HIT_DEX_LIST && id != HIT_GUIDE_LIST && id != HIT_SETTINGS_LIST && id != HIT_SCROLL_BAR &&
         id != HIT_SHOULDER_L && id != HIT_SHOULDER_R;
 }
@@ -798,6 +805,8 @@ static void act(struct pd_ui* ui, int id) {
         ui->action = PD_ACTION_SETTINGS_CHANGED;
     } else if (id == HIT_FF) {
         ui->action = PD_ACTION_TOGGLE_FF;
+    } else if (id == HIT_MUTE) {
+        ui->action = PD_ACTION_TOGGLE_MUTE;
     } else if (id >= HIT_SLOT && id < HIT_SLOT + PD_PARTY_SIZE) {
         ui->summarySlot = id - HIT_SLOT;
         ui->summaryStats = ui->summaryInfo = ui->summaryLearn = false;

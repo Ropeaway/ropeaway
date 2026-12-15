@@ -8,7 +8,7 @@
 
 /* In pd_ui.h's enum pd_quick_action order (QUICK MENU > ACTIONS keeps a bit each): new ones go on the end. */
 enum quick_action { QUICK_PC, QUICK_FLY, QUICK_REPEL, QUICK_BIKE, QUICK_WILD, QUICK_SAVE_STATE, QUICK_LOAD_STATE, QUICK_FF, QUICK_COMPANION, QUICK_HUD,
-                    QUICK_REWIND, QUICK_SLOW, QUICK_SCREENSHOT, QUICK_PARTY, QUICK_BAG, QUICK_MAP, QUICK_GUIDE, QUICK_COUNT };
+                    QUICK_REWIND, QUICK_SLOW, QUICK_SCREENSHOT, QUICK_PARTY, QUICK_BAG, QUICK_MAP, QUICK_GUIDE, QUICK_MUTE, QUICK_COUNT };
 /* QUICK_HUD: the HUD cursor (the libretro core, which has no hotkey of its own to reach it). QUICK_REWIND: about five
  * seconds back. QUICK_SLOW: SLOW SPEED on or off. QUICK_SCREENSHOT: as the hotkey. QUICK_PARTY .. QUICK_GUIDE: the
  * companion at that tab. */
@@ -16,7 +16,7 @@ enum quick_action { QUICK_PC, QUICK_FLY, QUICK_REPEL, QUICK_BIKE, QUICK_WILD, QU
 struct quick_item {
   enum quick_action action;
   bool off;          // WILD ENCOUNTERS switched off: an OFF tag (QuickTile's)
-  bool lit;          // FF / SLOW running
+  bool lit;          // FF / SLOW running, MUTE on
   const char *why;   // why it can't run now (dimmed), or NULL
   int species;       // FLY's icon: the Pokémon that would carry the player (0 = none)
   int item;          // REPEL's / BIKE's icon: the bag's own item (0 = none)

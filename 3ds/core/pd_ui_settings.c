@@ -30,12 +30,12 @@ static const char* const SCENE_NAMES[PD_SCENE_COUNT] = { "BATTLE SPEED", "TEXT S
 static const char* const VOLUMES[5] = { "20%", "40%", "60%", "80%", "100%" };
 const int PD_QUICK_ORDER[PD_QUICK_ACTIONS + 1] = {
     PD_QUICK_PC, PD_QUICK_FLY, PD_QUICK_REPEL, PD_QUICK_BIKE, PD_QUICK_WILD, PD_QUICK_SAVE_STATE, PD_QUICK_LOAD_STATE,
-    PD_QUICK_REWIND, PD_QUICK_FF, PD_QUICK_SLOW, PD_QUICK_SCREENSHOT, PD_QUICK_HUD, PD_QUICK_COMPANION, PD_QUICK_PARTY,
+    PD_QUICK_REWIND, PD_QUICK_FF, PD_QUICK_SLOW, PD_QUICK_MUTE, PD_QUICK_SCREENSHOT, PD_QUICK_HUD, PD_QUICK_COMPANION, PD_QUICK_PARTY,
     PD_QUICK_BAG, PD_QUICK_MAP, PD_QUICK_GUIDE, PD_QUICK_ACTIONS,
 };
 const char* const PD_QUICK_NAMES[PD_QUICK_ACTIONS] = {
     "PC", "FLY", "REPEL", "BIKE", "WILD ENCOUNTERS", "SAVE STATE", "LOAD STATE", "FF", "COMPANION", "HUD", "REWIND",
-    "SLOW", "SCREENSHOT", "PARTY", "BAG", "MAP", "GUIDE",
+    "SLOW", "SCREENSHOT", "PARTY", "BAG", "MAP", "GUIDE", "MUTE",
 };
 
 const char* pd_aspect_name(int aspect) {
@@ -451,8 +451,10 @@ static void full_rows(struct pd_ui* ui, struct pd_canvas* c, const struct pd_gam
         for (int k = 0; k < PD_QUICK_ACTIONS; k++) {
             int a = PD_QUICK_ORDER[k];
             if (!(host->quickOffered >> a & 1)) continue;
+            int ry = y;
             cheat_row(ui, c, ix, &y, iw, HIT_SETTING + SETTING_QUICK_ACTION + a, pd_tr(PD_QUICK_NAMES[a]),
                       pd_tr(on_off(pd_quick_shown(st->quickHidden, a))), false);
+            if (a == PD_QUICK_MUTE && host->newTags >> PD_NEW_MUTE_BUTTON & 1) ui_new_badge(c, ix, ry, PD_QUICK_NAMES[a]);
         }
         y += 2;
         y += pd_text_wrap(c, ix, y, iw, 15, 3, pd_tr("A tile shows only in games where it works."), PD_MUTED, PD_MUTED_SHADOW) * 15 + 4;
@@ -514,7 +516,9 @@ static void full_rows(struct pd_ui* ui, struct pd_canvas* c, const struct pd_gam
         group(c, ix, &y, "SOUND");
         snprintf(buf, sizeof(buf), "%d%%", st->gameVolume);
         setting(ui, c, ix, &y, iw, SETTING_VOLUME, "GAME VOLUME", buf);
+        int ry = y;
         setting(ui, c, ix, &y, iw, SETTING_MUTE, "MUTE GAME", on_off(st->gameMuted));
+        if (host->newTags >> PD_NEW_MUTE_BUTTON & 1) ui_new_badge(c, ix, ry, "MUTE GAME");
     }
 
     group(c, ix, &y, "GAMEPLAY");

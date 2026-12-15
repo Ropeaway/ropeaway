@@ -567,7 +567,7 @@ private fun homeRows(
             }) {})
         },
         SettingRow(tk("MUTE GAME"), onOff(s.gameMuted),
-            labelBadge = NewFeatures.badge(NewFeatures.GAME_VOLUME)) { s.setGameMuted(!s.gameMuted); changed() },
+            labelBadge = NewFeatures.badge(NewFeatures.MUTE_BUTTON) ?: NewFeatures.badge(NewFeatures.GAME_VOLUME)) { s.setGameMuted(!s.gameMuted); changed() },
         // Equalizer apps and the like on the game's sound (AudioEffects): the game's tracks take it at their next start.
         SettingRow(tk("AUDIO EFFECTS"), onOff(s.audioEffects),
             labelBadge = NewFeatures.badge(NewFeatures.AUDIO_EFFECTS),
