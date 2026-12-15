@@ -440,7 +440,7 @@ the companion read it.
 | Eon Guardians | Plays: a new game starts |
 | Indigo | Plays: a new game starts, in English |
 | Itinerant | Plays: a new game starts |
-| Keishou | Starts: a new game, and you type your name with the phone's keyboard; the companion wasn't checked yet |
+| Keishou | Plays: a new game, a save, and that save loaded back; your party, the place, `BAG`, `DEX` and `GUIDE` fill in. You type names with the phone's keyboard and confirm with its Enter key |
 | Reborn | Plays: a new game starts |
 | Rejuvenation | Plays: a new game starts (see below about its `Updates` line) |
 | Floral Tempest | Plays: a new game starts |
