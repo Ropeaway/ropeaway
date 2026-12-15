@@ -3,6 +3,8 @@
  * the menus wear the theme's windows. PD_THEME_SHOTS=<dir> writes a PNG of each theme, light and dark, at a few
  * canvas sizes (the art wells stay as their title cards: no box art here). */
 #include "app_theme.h"
+#include "companion_skin.h"
+#include "pd_game.h"
 #include "game_grid.h"
 #include "../3ds/desktop/pd_png.h"
 #include "pd_settings.h"
@@ -138,6 +140,37 @@ int main(void) {
     game_grid_move(&g, 0, app_theme_get(t)->style == APP_THEME_CAROUSEL ? 1 : -1);
     assert(g.focus == GAME_GRID_BAR);
   }
+  // The companion in the APP THEME's cards (companion_skin.h): only the three new looks have a skin; its frames keep
+  // the pixel windows' widths; THE LOOK'S wears it in a game, a picked THEME or the library doesn't.
+  assert(!companion_skin(APP_THEME_CLASSIC) && !companion_skin(APP_THEME_RETRO));
+  static struct pd_game game; // no cfg: a GBA game's windows, not a Game Boy game's
+  for (int t = APP_THEME_STICKER; t <= APP_THEME_NIGHT; t++) {
+    const struct pd_skin *sk = companion_skin(t);
+    assert(sk && sk == companion_skin(t));
+    for (int d = 0; d < 2; d++) {
+      const struct pd_look *l = &sk->look[d];
+      int tw = 0, lw = 0;
+      for (int i = 0; i < l->titleCount; i++)
+        tw += l->title[i].width;
+      for (int i = 0; i < l->listCount; i++)
+        lw += l->list[i].width;
+      assert(tw == 3 && lw == 7);
+      assert(l->label != l->listFill && l->rowSelected != l->listFill);
+    }
+    struct pd_settings st;
+    pd_settings_defaults(&st);
+    st.appTheme = t;
+    pd_skin = sk;
+    pd_look_apply(&game, &st);
+    assert(pd_skinned && pd_modern && pd_cur == &sk->look[0]);
+    pd_look_apply(NULL, &st);
+    assert(!pd_skinned);
+    st.theme = pd_themes[0].id;
+    pd_look_apply(&game, &st);
+    assert(!pd_skinned && !pd_modern);
+  }
+  assert(companion_skin(APP_THEME_STICKER)->shadow != PD_NO_SHADOW && companion_skin(APP_THEME_NIGHT)->shadow == PD_NO_SHADOW);
+  pd_skin = NULL;
   puts("app theme ok");
   return 0;
 }

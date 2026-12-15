@@ -9,6 +9,7 @@
 #define POCKET_UI_KIT_H
 #include <SDL.h>
 #include <stdbool.h>
+#include <stddef.h>
 #include <stdint.h>
 
 enum { UK_FACE_FREDOKA, UK_FACE_PIXELIFY, UK_FACE_OUTFIT, UK_FACES };
@@ -44,6 +45,9 @@ float uk_em(int ow, int oh);
 /* MENU SCALE: every uk_em this much bigger or smaller, in percent (90 to 150; 100 the mockups' size). */
 void uk_set_scale(int percent);
 int uk_scale(void);
+
+/* A face's TrueType file as built into the program (BOLD the SemiBold), and its size in bytes. */
+const unsigned char *uk_face_ttf(int face, bool bold, size_t *size);
 
 struct ukit;
 /* The kit for a renderer (its fonts' letters are made as they are needed, per size). */

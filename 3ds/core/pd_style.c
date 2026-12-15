@@ -35,6 +35,8 @@ static int mix(int a, int b, int k) {
 
 bool pd_dark;
 bool pd_modern;
+const struct pd_skin* pd_skin;
+bool pd_skinned;
 
 #define NS PD_NO_SHADOW
 // VIEW MODERN's windows: upstream's CompanionSkins.MODERN (window and text colours) with UiStyle.MODERN's palette for
@@ -112,6 +114,12 @@ void pd_look_apply(const struct pd_game* g, const struct pd_settings* s) {
     }
     pd_modern = s && s->viewModern && !gb;
     if (pd_modern) pd_cur = &pd_modern_looks[dark];
+    // The host's skin: in a game (not the library, which the host dresses itself), with THEME at THE LOOK'S.
+    pd_skinned = pd_skin && g && s && !gb && (s->theme == PD_THEME_FOLLOWS_LOOK || !pd_theme_find(s->theme));
+    if (pd_skinned) {
+        pd_modern = true;
+        pd_cur = &pd_skin->look[dark];
+    }
     pd_party_cur = e ? e->party[dark] : pd_party_default[dark];
     pd_bag_cur = e ? e->bag[dark] : pd_bag_default[dark];
     static const uint32_t FIRERED[3] = { 0x4AADA5, 0x398C8C, 0x216B63 };
@@ -126,7 +134,13 @@ void pd_look_apply(const struct pd_game* g, const struct pd_settings* s) {
         if (!(gb)) c = channels(c, theme->wash, multiply, 0);
         pd_backdrop_colors[i] = channels(c, NIGHT, mix, scrim);
     }
-    if (pd_modern) memcpy(pd_backdrop_colors, MODERN_PAGE[dark], sizeof(pd_backdrop_colors));
+    if (pd_skinned) {
+        pd_backdrop_colors[0] = pd_skin->page[dark][0];
+        pd_backdrop_colors[1] = pd_skin->page[dark][1];
+        pd_backdrop_colors[2] = pd_cur->frameDark;
+    } else if (pd_modern) {
+        memcpy(pd_backdrop_colors, MODERN_PAGE[dark], sizeof(pd_backdrop_colors));
+    }
 }
 
 // A card's soft shadow: its shape a few pixels down, faded out in three steps.
@@ -136,7 +150,15 @@ static void modern_shadow(struct pd_canvas* c, int x, int y, int w, int h) {
                             MODERN_SHADOW_ALPHA / (k + 1));
 }
 
+// A card in the host's skin: its hard shadow, then its rims and fill at the skin's corners.
+static int skin_box(struct pd_canvas* c, int x, int y, int w, int h, const struct pd_layer* layers, int n, uint32_t fill) {
+    if (pd_skin->shadow != PD_NO_SHADOW)
+        pd_round_rect(c, x + pd_skin->shadowX, y + pd_skin->shadowY, w, h, pd_skin->radius, pd_skin->shadow);
+    return pd_layered_box(c, x, y, w, h, pd_skin->radius, layers, n, fill);
+}
+
 int pd_title_box(struct pd_canvas* c, int x, int y, int w, int h, uint32_t fill) {
+    if (pd_skinned && pd_modern) return skin_box(c, x, y, w, h, pd_cur->title, pd_cur->titleCount, fill);
     if (pd_modern) {
         modern_shadow(c, x, y, w, h);
         return pd_layered_box(c, x, y, w, h, MODERN_RADIUS, pd_cur->title, pd_cur->titleCount, fill);
@@ -145,6 +167,7 @@ int pd_title_box(struct pd_canvas* c, int x, int y, int w, int h, uint32_t fill)
 }
 
 int pd_list_box(struct pd_canvas* c, int x, int y, int w, int h) {
+    if (pd_skinned && pd_modern) return skin_box(c, x, y, w, h, pd_cur->list, pd_cur->listCount, PD_LIST_FILL);
     if (pd_modern) {
         modern_shadow(c, x, y, w, h);
         return pd_layered_box(c, x, y, w, h, MODERN_RADIUS, pd_cur->list, pd_cur->listCount, PD_LIST_FILL);
@@ -254,6 +277,12 @@ bool pd_look_backdrop(struct pd_canvas* c) {
 
 void pd_backdrop(struct pd_canvas* c) {
     if (pd_look_backdrop(c)) return;
+    if (pd_skinned && pd_modern) {
+        // The skin's page: a plain fade from its top colour to its bottom one, as the app's pages are.
+        for (int y = c->cy0; y < c->cy1; y++)
+            pd_fill(c, c->cx0, y, c->cx1 - c->cx0, 1, channels(PD_BACKDROP_A, PD_BACKDROP_B, mix, c->h > 1 ? y * 255 / (c->h - 1) : 0));
+        return;
+    }
     if (pd_modern) {
         pd_modern_page(c, pd_dark);
         return;

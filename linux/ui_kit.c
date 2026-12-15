@@ -110,6 +110,21 @@ static const unsigned char *font_bytes(int face, int bold) {
   }
 }
 
+const unsigned char *uk_face_ttf(int face, bool bold, size_t *size) {
+  switch (face) {
+  case UK_FACE_PIXELIFY:
+    *size = bold ? sizeof UI_FONT_PIXELIFY_SEMIBOLD : sizeof UI_FONT_PIXELIFY_REGULAR;
+    break;
+  case UK_FACE_OUTFIT:
+    *size = bold ? sizeof UI_FONT_OUTFIT_SEMIBOLD : sizeof UI_FONT_OUTFIT_REGULAR;
+    break;
+  default:
+    face = UK_FACE_FREDOKA;
+    *size = bold ? sizeof UI_FONT_FREDOKA_SEMIBOLD : sizeof UI_FONT_FREDOKA_REGULAR;
+  }
+  return font_bytes(face, bold);
+}
+
 struct ukit *uk_open(SDL_Renderer *r) {
   struct ukit *u = calloc(1, sizeof *u);
   if (!u)

@@ -42,5 +42,8 @@ bool my_fonts_remove(const char *root, const char *file);
 /* FONT TYPE: FILE's letters as the app's ("" or NULL: Pixel Operator alone). False, and Pixel Operator, when it isn't
  * kept or can't be read. Read again only when FILE changes. */
 bool my_fonts_wear(const char *root, const char *file);
+/* One of the program's own fonts (B, N bytes) worn the same way, under KEY (read again only when KEY changes); the
+ * companion's letters in the APP THEME's face (companion_skin.h). my_fonts_wear takes it off. my_fonts_worn: "". */
+bool my_fonts_wear_bytes(const char *key, const unsigned char *b, size_t n);
 /* The font worn ("" = none). */
 const char *my_fonts_worn(void);
