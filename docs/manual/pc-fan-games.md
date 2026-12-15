@@ -337,6 +337,15 @@ A game in your own folder is played right where it is, nothing is copied, and
 list; its files stay). You can still copy a game into the app instead with
 `Pick game folder` or a `.zip`, or use the `mkxp-z` folder.
 
+A fan game in one of the library's ROMs folders (Settings > `FOLDERS` >
+`ROMS FOLDERS`), up to two folders down, also gets its own tile in the main
+library, tagged `Fan game`, with its title from `Game.ini` and its title screen
+or icon as the cover. Tap it and it plays right where it is, on the player you
+picked for it here, the same as `Play from a folder`. Its files are never copied
+or changed. If the app doesn't have All files access yet, the tap asks for it
+first. A game in both places is the same game: it keeps one save. See
+[Fan games and 3DS carts in your folders](library.md#fan-games-and-3ds-carts-in-your-folders).
+
 ### Where the game saves on Android
 
 On Android a game saves in its own folder, next to `Game.ini`: the same
@@ -457,10 +466,9 @@ For now on Android:
 
 - If a game's `Game.ini` is broken, the app writes a fixed one into the game's
   folder and keeps the old one as `Game.ini.orig`.
-- If a game's `mkxp.json` has a letter outside plain English in it (an accent
-  in its title, say), the player would close as the game starts. So the app
-  hands the player a copy of its own with each such letter spelled as a code
-  the player reads back as the letter. The game's own file stays as it is.
+- A game whose `mkxp.json` or title has a letter outside plain English in it
+  (an accent in its title, say) starts as any other: the player reads those
+  letters as they are.
 - A game whose scripts are loose files in its `Data` folder (Reminiscencia) is
   checked through those files too, so its calls to Windows get safe answers.
 

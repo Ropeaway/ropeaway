@@ -73,7 +73,7 @@ static const struct game_info *from_pack(const struct pd_pack_info *in) {
   g->id = in->id, g->title = in->title, g->kind = in->kind, g->system = in->system, g->base = in->base;
   g->region = in->region, g->author = in->author, g->version = in->version, g->status = in->status;
   g->difficulty = in->difficulty, g->creatures = in->creatures, g->starters = in->starters;
-  g->synopsis = in->synopsis, g->checked = "";
+  g->windows = "", g->android = "", g->synopsis = in->synopsis, g->checked = "";
   for (int k = 0; k < in->nameCount && k < GAME_INFO_NAMES; k++)
     g->names[k] = in->names[k];
   for (int k = 0; k < in->tagCount && k < GAME_INFO_TAGS; k++)
@@ -95,6 +95,16 @@ const struct game_info *game_info_find(const char *name) {
       if (!strcmp(GAME_INFO[i].names[k], plain))
         return &GAME_INFO[i];
   return NULL;
+}
+
+const char *game_info_support_text(const char *level) {
+  static const char *const words[][2] = {{"Full", "Full companion"},       {"Partly", "Partial companion"},
+                                         {"Beta", "Beta"},                  {"Play only", "Play only"},
+                                         {"Untested", "Plays, untested"},   {"No", "Not playable in Ropeaway"}};
+  for (size_t i = 0; level && i < sizeof words / sizeof *words; i++)
+    if (!strcmp(level, words[i][0]))
+      return words[i][1];
+  return "";
 }
 
 int game_info_count(void) { return GAME_INFO_COUNT; }

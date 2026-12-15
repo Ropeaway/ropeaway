@@ -3,7 +3,7 @@ title: 3DS games on Android
 summary: Play your own decrypted 3DS carts on the phone or handheld through Azahar, with both screens, touch, save states and your save beside the game.
 section: player
 order: 6.9
-keywords: [3ds, nintendo 3ds, azahar, citra, cci, .3ds, decrypted, encrypted, x, y, omega ruby, alpha sapphire, sun, moon, ultra sun, ultra moon, legacy, rising ruby, sinking sapphire, prismatic moon, gates to infinity, super mystery dungeon, two screens, thor, retroid pocket duo]
+keywords: [3ds, nintendo 3ds, azahar, citra, cci, .3ds, decrypted, encrypted, skipped, not a us cart, region, europe, japan, unzip, needs android 10, no 3ds player, x, y, omega ruby, alpha sapphire, sun, moon, ultra sun, ultra moon, legacy, rising ruby, sinking sapphire, prismatic moon, gates to infinity, super mystery dungeon, two screens, thor, retroid pocket duo]
 ---
 
 The app plays a few Nintendo 3DS games on Azahar, the same 3DS emulator the
@@ -27,7 +27,24 @@ What you need:
   never comes with a game or a console's keys, so an encrypted dump doesn't
   start: tapping it says so.
 - The file unzipped, in one of your ROMs folders. A 3DS game is played where
-  it is and never unpacked, so a zip of one isn't listed.
+  it is and never unpacked, so a zipped one doesn't play.
+
+## Carts that don't play here
+
+A `.3ds` or `.cci` in your ROMs folders that can't play on this device still
+gets a tile, tagged with what's in the way. Tap it and one sentence says why.
+
+| Tag | Why | What to do |
+| --- | --- | --- |
+| `Europe cart` (or the cart's region) | It isn't a US cart of a game Ropeaway plays. The sentence names the game when the cart says which. | Use the US cart. |
+| `Not playable` | It isn't one of the 3DS games Ropeaway plays. | Nothing: the games are listed above. |
+| `Needs Android 10` | Azahar needs Android 10 or newer. | Play it on a newer device, or on Windows. |
+| `No 3DS player` | This copy of the app was built without the 3DS player. | Install the release APK (0.4.46 or later). |
+| `Unzip it` | The cart is inside a `.zip` or `.7z`. | Unzip it into the folder. The next look finds it. |
+| `Encrypted` | The dump is encrypted. | Dump it again, decrypted. Tapping it starts it, and the player says why it stops. |
+
+These tiles are never new games, so they don't count in what the refresh
+finds. `HIDE` in the game's menu takes one out of the library.
 
 ## Playing
 
@@ -79,6 +96,10 @@ with your other games. Before the game starts, Ropeaway backs it up and copies
 it into Azahar's own folder. When you leave the game, or the app goes to the
 background, the game's save is copied back beside the game, with a backup of
 the old one first.
+
+A game with no save beside it yet starts as a new game, and makes its own save
+the first time you save in it. (Before 0.4.55, such a game said its save data
+was corrupted at every start.)
 
 If something else changed the save beside the game while you played (another
 app, a sync), Ropeaway keeps that one and puts the game's in its 3DS backups,

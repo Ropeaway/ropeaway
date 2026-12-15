@@ -254,15 +254,16 @@ object GameTitles {
 
     /** What the library shows for [rom]: the player's RENAME, else the file's name (GAME NAMES) or [defaultLabel]. Cheap. */
     fun label(context: Context, prefs: Prefs, rom: File): String =
-        prefs.romDisplayName(rom) ?: if (prefs.libraryFileNames) RomArchive.baseName(rom) else defaultLabel(context, rom)
+        prefs.romDisplayName(rom) ?: if (prefs.libraryFileNames) (if (rom.isDirectory) rom.name else RomArchive.baseName(rom)) else defaultLabel(context, rom)
 
     /** [rom]'s name with no RENAME: the game's ([title]) if known, else the tidied file name. */
     fun defaultLabel(context: Context, rom: File): String =
         title(context, rom) ?: tidy(RomArchive.baseName(rom))
 
-    /** The game's name, if [identify] has already recognised this exact file. Cheap. */
+    /** The game's name, if [identify] has already recognised this exact file (a fan game's folder: its Game.ini's). Cheap. */
     fun title(context: Context, rom: File): String? =
-        cache(context)[rom.absolutePath]?.takeIf { it.matches(rom) }?.title?.let(::shown)
+        if (rom.isDirectory) FanGameFolder.title(rom)
+        else cache(context)[rom.absolutePath]?.takeIf { it.matches(rom) }?.title?.let(::shown)
 
     /** What a randomized retail cart is cached as ([RandomizedRetail]): retail's name and this, in English. */
     private const val RANDOMIZED = " (Randomized)"
@@ -281,12 +282,14 @@ object GameTitles {
 
     /** What kind of game [rom] is, if [identify] has looked at this exact file. Cheap. */
     fun category(context: Context, rom: File): RomCategory? =
-        cache(context)[rom.absolutePath]?.takeIf { it.matches(rom) }?.category
+        if (rom.isDirectory) RomCategory.PC else cache(context)[rom.absolutePath]?.takeIf { it.matches(rom) }?.category
+            ?: RomCategory.N3DS.takeIf { com.pokedaisy.app.n3ds.N3dsCart.isCartName(rom) }
 
     /** Which console [rom] runs on (GB / GBC / GBA / NDS, never HACK: a hack is its base game's), if [identify] has
      * looked at this exact file. Cheap. The library's quick views filter on it. */
     fun platform(context: Context, rom: File): RomCategory? =
-        cache(context)[rom.absolutePath]?.takeIf { it.matches(rom) }?.platform
+        if (rom.isDirectory) RomCategory.PC else cache(context)[rom.absolutePath]?.takeIf { it.matches(rom) }?.platform
+            ?: RomCategory.N3DS.takeIf { com.pokedaisy.app.n3ds.N3dsCart.isCartName(rom) }
 
     /** [rom]'s console from its header: [categoryOf] without the hack check. */
     internal fun platformOf(rom: File, sha1: () -> String?): RomCategory = when {
@@ -485,4 +488,5 @@ object GameTitles {
 }
 
 /** What kind of game a ROM is, for the library's tag when it has no cover art: its platform, or a hack. */
-enum class RomCategory(val label: String) { GB("GB"), GBC("GBC"), GBA("GBA"), NDS("NDS"), N3DS("3DS"), HACK("HACK") }
+/** PC: a fan game's folder (FanGameFolder), played by FAN GAMES' player. */
+enum class RomCategory(val label: String) { GB("GB"), GBC("GBC"), GBA("GBA"), NDS("NDS"), N3DS("3DS"), HACK("HACK"), PC("PC") }

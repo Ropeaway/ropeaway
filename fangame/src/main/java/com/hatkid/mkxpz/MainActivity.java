@@ -58,8 +58,7 @@ public class MainActivity extends SDLActivity
     private static final String TAG = "mkxp-z[Activity]";
 
     /** Read from native code (main.cpp) when the SDL thread starts: the folder the player starts in and reads the
-     *  game's mkxp.json from. The game's folder ([sGameDir]), or a folder of the app's with an ASCII copy of that
-     *  file (prepareLaunch). */
+     *  game's mkxp.json from, the game's folder ([sGameDir]). */
     private static String GAME_PATH = AppPaths.traditional().getAbsolutePath();
     /** The game's folder. */
     private static String sGameDir = GAME_PATH;
@@ -257,40 +256,16 @@ public class MainActivity extends SDLActivity
         } catch (Exception e) {
             Log.w(TAG, "Game analysis failed", e);
         }
-        // Ropeaway: the player crashes before the game starts when the game's mkxp.json has a letter outside plain
-        // ASCII, like the accented e in a title (Indigo, Eon Guardians, Reminiscencia). Such a game starts the player
-        // in a folder of the app's holding an ASCII copy of that file (same settings), and the launcher config sends
-        // it on into the game's folder (gameFolder) before it reads anything else. The game's files stay as they are.
-        String gameFolder = null;
-        try {
-            File copy = new File(AppPaths.runtime(this), "conf_" + id);
-            String st = GameAnalyzer.asciiConfCopy(new File(path), copy);
-            Log.i(TAG, "mkxp.json: " + st);
-            if ("copied".equals(st)) {
-                gameFolder = GameAnalyzer.playerGameFolder(new File(path), copy);
-                GAME_PATH = copy.getAbsolutePath();
-            }
-        } catch (Exception e) {
-            Log.w(TAG, "mkxp.json copy failed", e);
-        }
-
         try {
             JSONObject conf = new JSONObject();
             if (rgss > 0)
                 conf.put("rgssVersion", rgss);
             if (scripts != null)
                 conf.put("gameScripts", scripts);
-            if (gameFolder != null)
-                conf.put("gameFolder", gameFolder);
             if (title != null) {
-                // Ropeaway: the player converts the game title's characters the same way and crashes on some
-                // accented ones, so it gets the title without accents. The window keeps the real one (it isn't
-                // converted), and so does the player's data folder, named after the title (dataPathApp).
-                String ascii = GameAnalyzer.asciiTitle(title);
-                conf.put("gameTitle", ascii);
+                // The player's data folder (dataPathApp) is named after this title, accents and all.
+                conf.put("gameTitle", title);
                 conf.put("windowTitle", title);
-                if (!ascii.equals(title))
-                    conf.put("dataPathApp", title);
             }
             JSONArray preload = new JSONArray();
             // Ropeaway: text files read the way Windows reads them (CRLF line ends turned into LF), first, so a game
@@ -378,8 +353,8 @@ public class MainActivity extends SDLActivity
 
             File out = new File(AppPaths.runtime(this), "launch_" + id + ".json");
             try (OutputStream os = new FileOutputStream(out)) {
-                // Ropeaway: plain ASCII, as the copy of the game's mkxp.json (GameAnalyzer.asciiConfCopy), so a title
-                // or a folder with an accent can't crash the player.
+                // Ropeaway: plain ASCII (letters outside it as JSON escapes, which mean the same), so the player never
+                // has to guess this file's character set.
                 os.write(GameAnalyzer.asciiJson(conf.toString(2)).getBytes("US-ASCII"));
             }
             CONFIG_PATH = out.getAbsolutePath();

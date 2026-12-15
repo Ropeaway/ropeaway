@@ -22,10 +22,11 @@ object RomFolder {
     /** The folder itself plus a few levels: a frontend's tree nests (`ROMs/gba/Pokemon/Retail/`, GitHub #233). */
     private const val MAX_DEPTH = 6
 
-    /** A DS cart or an archive (which may hold one: GitHub #315, zipped DS games went missing) up to a DS cart's size. */
+    /** A DS cart up to a DS cart's size; a 3DS cart, or an archive (which may hold a DS cart: GitHub #315, zipped DS
+     * games went missing; or a 3DS cart, listed to say it must be unzipped), up to a 3DS cart's. */
     private fun maxBytes(f: File): Long = when {
-        isN3ds(f) -> MAX_3DS_ROM_BYTES
-        f.name.endsWith(".nds", ignoreCase = true) || RomArchive.isArchive(f) -> MAX_DS_ROM_BYTES
+        isN3ds(f) || RomArchive.isArchive(f) -> MAX_3DS_ROM_BYTES
+        f.name.endsWith(".nds", ignoreCase = true) -> MAX_DS_ROM_BYTES
         else -> MAX_ROM_BYTES
     }
 
@@ -36,38 +37,99 @@ object RomFolder {
     /** A 3DS cart: 8 GB at most (X is 2 GB). */
     private const val MAX_3DS_ROM_BYTES = 8L shl 30
     private fun isN3ds(f: File) = f.extension.lowercase() in N3DS_EXTENSIONS
-    /** 3DS carts join the library when NATIVE 3DS or Azahar ([FeatureFlags.n3ds]) is in this APK; never from inside an
-     * archive (gigabytes to unpack). */
+    /** 3DS carts play when NATIVE 3DS or Azahar ([FeatureFlags.n3ds]) is in this APK; never from inside an archive
+     * (gigabytes to unpack). The linked folders' others are listed too, tagged with why they don't ([skipped]). */
     private val list3ds get() = native3ds || FeatureFlags.n3ds()
+
+    /** FAN GAMES' player is in this APK ([FanGames.available]): the fan games in the linked folders join the library.
+     * Set by LibraryActivity. */
+    @Volatile var fanGames = false
+
+    /** Why a 3DS cart in a linked folder doesn't play here: its tile says so ([skipped]). ENCRYPTED still starts, and
+     * the 3DS player says why it can't go on (as before). */
+    enum class Skip { NOT_PLAYED, OLD_ANDROID, NO_PLAYER, IN_ARCHIVE, ENCRYPTED }
+
+    /** [Skip] and, for NOT_PLAYED, the cart's region ([N3dsCart.regionName]) and game ([N3dsCart.gameOf]) when its
+     * header has them. */
+    class Skipped(val why: Skip, val region: String? = null, val game: String? = null)
 
     /** [partial]: read through a PARTIAL best-effort match ([CompanionSupport.Verdict.PARTIAL]) - listed, tagged. */
     /** [tryable]: unsupported but a Gen 3 Pokémon base game - listed, tagged NOT SUPPORTED, so TRY BEST EFFORT is reachable. */
-    private class Entry(
+    internal class Entry(
         val size: Long, val modified: Long, val supported: Boolean,
         val partial: Boolean = false, val matched: Boolean = false, val tryable: Boolean = false,
         /** Written before TRYABLE existed ("0"), or before PLAY ONLY ("U"): checked again once. */
         val legacy: Boolean = false,
         /** [playOnly]: the companion can't read it, but it's a real Pokémon cart the emulator runs: listed, tagged Play only. */
         val playOnly: Boolean = false,
+        /** A fan game's folder ([FanGameFolder]): listed, played by FAN GAMES' player where it is. */
+        val fan: Boolean = false,
+        /** A 3DS cart's own verdict, whatever this device and APK can do ([n3dsVerdict]): its cache code, else null. */
+        val n3ds: String? = null,
     ) {
-        val listed get() = supported || partial || tryable || playOnly
+        val listed get() = supported || partial || tryable || playOnly || fan || n3ds != null
     }
 
-    private fun entryOf(size: Long, modified: Long, f: File): Entry =
-        // A 3DS cart: its header alone (never hashed, it's gigabytes), listed PLAY ONLY when NATIVE 3DS or Azahar plays it
-        // here; an encrypted one too when Azahar is in, so a tap can say why it won't start.
-        if (isN3ds(f)) {
-            Entry(size, modified, false, playOnly = runCatching {
-                com.pokedaisy.app.native3ds.Native3ds.plays(f) || (com.pokedaisy.app.FeatureFlags.n3ds() &&
-                    com.pokedaisy.app.n3ds.N3dsCart.header(f)?.let { com.pokedaisy.app.n3ds.N3dsCart.supportedTitle(it.titleId) } == true)
-            }.getOrDefault(false))
-        } else when (runCatching { CompanionSupport.verdict(f) }.getOrDefault(CompanionSupport.Verdict.UNSUPPORTED)) {
+    internal fun entryOf(size: Long, modified: Long, f: File): Entry = when {
+        // A 3DS cart: its header alone (never hashed, it's gigabytes). Whether it plays here is [skipOf]'s, at each look.
+        isN3ds(f) -> Entry(size, modified, false, n3ds = runCatching { n3dsVerdict(f) }.getOrDefault(N3DS_OTHER))
+        // An archive with no GBA / GB / DS ROM in it: a 3DS cart inside is listed, to say it must be unzipped first.
+        RomArchive.isArchive(f) && RomArchive.romEntry(f) == null ->
+            Entry(size, modified, false, n3ds = N3DS_ZIPPED.takeIf { runCatching { RomArchive.hasN3dsCart(f) }.getOrDefault(false) })
+        else -> when (runCatching { CompanionSupport.verdict(f) }.getOrDefault(CompanionSupport.Verdict.UNSUPPORTED)) {
             CompanionSupport.Verdict.SUPPORTED -> Entry(size, modified, true)
             CompanionSupport.Verdict.MATCHED -> Entry(size, modified, true, matched = true)
             CompanionSupport.Verdict.PARTIAL -> Entry(size, modified, false, partial = true)
             CompanionSupport.Verdict.TRYABLE -> Entry(size, modified, false, tryable = true)
             CompanionSupport.Verdict.UNSUPPORTED -> Entry(size, modified, false, playOnly = runCatching { isPlayOnly(f) }.getOrDefault(false))
         }
+    }
+
+    /** A 3DS cart's cache codes: a game Ropeaway plays ("G"), one encrypted ("E"), another ("X" plus the header's
+     * region letter and game code, when it has them), one inside an archive ("Z"). */
+    private const val N3DS_PLAYS = "G"
+    private const val N3DS_ENCRYPTED = "E"
+    private const val N3DS_OTHER = "X"
+    private const val N3DS_ZIPPED = "Z"
+
+    /** [f]'s verdict as a cart, from its header: the same on every device (this one's Android and APK are [skipOf]'s). */
+    internal fun n3dsVerdict(f: File): String {
+        val h = com.pokedaisy.app.n3ds.N3dsCart.header(f) ?: return N3DS_OTHER
+        val known = com.pokedaisy.app.n3ds.N3dsCart.supportedTitle(h.titleId) || com.pokedaisy.app.native3ds.Native3ds.plays(f)
+        return when {
+            known && h.decrypted -> N3DS_PLAYS
+            known -> N3DS_ENCRYPTED
+            else -> N3DS_OTHER + (h.productCode.let(com.pokedaisy.app.n3ds.N3dsCart::gameCode) ?: "")
+        }
+    }
+
+    /**
+     * Why the cart with cache code [code] doesn't play on this device, or null when it does. [inApk]: a 3DS player is in
+     * this APK; [sdk]: this device's Android (Azahar needs 10, API 29). NATIVE 3DS ([nativePlays]) needs neither.
+     */
+    internal fun skipOf(code: String, inApk: Boolean, sdk: Int, nativePlays: Boolean = false): Skipped? = when {
+        code == N3DS_ZIPPED -> Skipped(Skip.IN_ARCHIVE)
+        code.startsWith(N3DS_OTHER) -> code.removePrefix(N3DS_OTHER).let { gc ->
+            Skipped(Skip.NOT_PLAYED, com.pokedaisy.app.n3ds.N3dsCart.regionName(gc), com.pokedaisy.app.n3ds.N3dsCart.gameOf(gc))
+        }
+        nativePlays -> null
+        !inApk -> Skipped(Skip.NO_PLAYER)
+        sdk < 29 -> Skipped(Skip.OLD_ANDROID)
+        code == N3DS_ENCRYPTED -> Skipped(Skip.ENCRYPTED)
+        else -> null
+    }
+
+    private fun skipOf(path: String, e: Entry): Skipped? = e.n3ds?.let {
+        skipOf(it, com.pokedaisy.app.FeatureFlags.n3dsInApk(), android.os.Build.VERSION.SDK_INT, native3ds && it == N3DS_PLAYS &&
+            runCatching { com.pokedaisy.app.native3ds.Native3ds.plays(File(path)) }.getOrDefault(false))
+    }
+
+    /** The linked folders' 3DS carts that don't play here, and why ([Skip]): listed, tagged, a tap says why. Cheap. */
+    fun skipped(context: Context): Map<String, Skipped> =
+        load(context).mapNotNull { (path, e) -> skipOf(path, e)?.let { path to it } }.toMap()
+
+    /** The fan games' folders the library lists, per the last scan. Cheap. */
+    fun fanGameDirs(context: Context): Set<String> = load(context).filterValues { it.fan }.keys
 
     /** A cart the emulator runs (GBA, GB / Color, DS) whose header or file name says Pokémon: a game the companion
      * can't read yet is still a game to play (the desktop lists them too). */
@@ -116,15 +178,15 @@ object RomFolder {
         val roots = folder?.let(::listOf) ?: prefs.romsFolders
         if (roots.isEmpty()) return emptyList()
         val hidden = prefs.hiddenRoms
-        return load(context).filter { (path, e) -> e.listed && roots.any { under(path, it) } && path !in hidden }
-            .map { File(it.key) }.filter { it.isFile && (list3ds || !isN3ds(it)) }
+        return load(context).filter { (path, e) -> e.listed && roots.any { under(path, it) } && path !in hidden && (fanGames || !e.fan) }
+            .map { File(it.key) }.filter { if (it.isDirectory) fanGames else it.isFile }
     }
 
     /** Every ROM file the app knows, whatever its verdict: imported ones and the linked folders' from the last scan,
      * hidden ones too - where PATCH A ROM looks for a patch's base ROM ([RomPatcher.findBase]). Cheap, the cache only. */
     fun allRomFiles(context: Context, prefs: Prefs): List<File> {
         val roots = prefs.romsFolders
-        val linked = load(context).keys.filter { path -> roots.any { under(path, it) } }.map(::File)
+        val linked = load(context).filter { (path, e) -> !e.fan && roots.any { under(path, it) } }.keys.map(::File)
         return (importedRoms(context) + linked + prefs.hiddenRoms.map(::File)).filter { it.isFile }.distinctBy { it.absolutePath }
     }
 
@@ -132,7 +194,8 @@ object RomFolder {
     fun isLinked(prefs: Prefs, rom: File): Boolean =
         prefs.romsFolders.any { under(rom.absolutePath, it) }
 
-    private fun under(path: String, root: String) = path.startsWith("$root/")
+    private fun under(path: String, root: String) =
+        path.startsWith("$root/") || (File.separatorChar != '/' && path.startsWith(root + File.separatorChar))
 
     /** The linked folder [path] is already part of (itself, or one it sits in), else null: linking it again
      * would only look through the same files twice. */
@@ -171,13 +234,15 @@ object RomFolder {
             root.walkTopDown().maxDepth(MAX_DEPTH)
                 .onEnter { it == root || !it.name.startsWith(".") }
                 .filter { f ->
-                    f.isFile && (f.name.substringAfterLast('.', "").lowercase() in EXTENSIONS || (list3ds && isN3ds(f))) &&
+                    f.isFile && (f.name.substringAfterLast('.', "").lowercase() in EXTENSIONS || isN3ds(f)) &&
                         f.length() in 0x200L..maxBytes(f)
                 }
                 .toList()
         }.distinctBy { it.absolutePath }
         val old = load(context)
         val fresh = LinkedHashMap<String, Entry>()
+        // Fan games: their folders, looked for as FAN GAMES' Play from a folder does (cheap: a few names each scan).
+        for (root in roots) for (dir in FanGameFolder.find(root)) fresh[dir.absolutePath] = Entry(0L, dir.lastModified(), false, fan = true)
         candidates.forEachIndexed { i, f ->
             val size = f.length()
             val modified = f.lastModified()
@@ -190,9 +255,11 @@ object RomFolder {
         for ((path, e) in old) if (roots.none { under(path, it.path) }) fresh.putIfAbsent(path, e)
         save(context, fresh)
         return ScanResult(
-            added = fresh.filter { (path, e) -> e.listed && old[path]?.listed != true }.map { File(it.key) },
+            // A 3DS cart that can't play here is listed, but isn't a new game.
+            added = fresh.filter { (path, e) -> e.listed && old[path]?.listed != true && skipOf(path, e).let { it == null || it.why == Skip.ENCRYPTED } }
+                .map { File(it.key) },
             files = fresh.size,
-            supported = fresh.values.count { it.supported },
+            supported = fresh.values.count { it.supported || it.fan },
             unreadable = unread,
         )
     }
@@ -219,7 +286,7 @@ object RomFolder {
 
     /** Paths the cache knows the second screen can't read - cheap, never reads a ROM. */
     fun unsupported(context: Context): Set<String> =
-        load(context).filterValues { !it.supported && !it.partial }.keys
+        load(context).filterValues { !it.supported && !it.partial && !it.fan }.keys
 
     /** Paths read through a PARTIAL best-effort match - the PARTIALLY SUPPORTED tag. */
     fun partial(context: Context): Set<String> =
@@ -265,43 +332,65 @@ object RomFolder {
     /** Which games the companion supported when the cache was written ([CompanionSupport]'s sets, the retail dumps it
      * takes as retail and the DS carts by code and revision: a ROM it turned away before is checked again - a Black cart
      * linked before Black was supported stayed out of the library). */
-    private val SUPPORTED = "#supported\t" + Integer.toHexString(
+    internal val SUPPORTED = "#supported\t" + Integer.toHexString(
         (TelemetrySampler.SUPPORTED_HACK_SHA1S.sorted() + TelemetrySampler.SUPPORTED_GB_SHA1S.sorted() +
             com.pokedaisy.app.companion.data.RETAIL_DUMPS.map { it.sha1 } +
             TelemetrySampler.NDS_GAMES.map { (code, rev) -> "$code:$rev" }.sorted() +
             com.pokedaisy.app.companion.data.OriginHeartGold.V4_0_3_EN_RC8_SHA1).hashCode(),
     )
 
-    private fun load(context: Context): Map<String, Entry> {
-        val f = cacheFile(context)
+    /** Which 3DS games Ropeaway played when the cache was written ([N3dsCart.KNOWN]'s title ids), and how a cart was
+     * read ("2": verdicts of its own, [n3dsVerdict]). A cache from before checks its 3DS carts and archives again once. */
+    internal val N3DS_KNOWN = "#n3ds\t2\t" + Integer.toHexString(com.pokedaisy.app.n3ds.N3dsCart.knownIds().sorted().hashCode())
+
+    private fun isN3dsName(path: String) = path.substringAfterLast('.', "").lowercase() in N3DS_EXTENSIONS
+    private fun isArchiveName(path: String) = path.substringAfterLast('.', "").lowercase() in RomArchive.EXTENSIONS
+
+    private fun load(context: Context): Map<String, Entry> = load(cacheFile(context))
+
+    /** The cache file [f]'s verdicts (internal for the tests). */
+    internal fun load(f: File): Map<String, Entry> {
         if (!f.isFile) return emptyMap()
         return runCatching {
             val lines = f.readLines()
             // Written before a game got its companion (an app update): only SUPPORTED answers still stand.
             val stale = SUPPORTED !in lines
+            // Written before 3DS carts had verdicts of their own, or before the 3DS games played changed: every 3DS cart
+            // and archive not yet seen as one is checked again once (a cart cached as not listed stayed hidden).
+            val n3dsStale = N3DS_KNOWN !in lines
             lines.mapNotNull { line ->
                 val p = line.split('\t')
                 if (p.size != 4) return@mapNotNull null
                 val size = p[1].toLongOrNull() ?: return@mapNotNull null
                 val modified = p[2].toLongOrNull() ?: return@mapNotNull null
-                if (stale && p[3] != "1") return@mapNotNull null
+                if (stale && p[3] != "1" && p[3] != "F") return@mapNotNull null
+                val cart = isN3dsName(p[0])
+                if (cart) {
+                    val code = p[3]
+                    val known = code == N3DS_PLAYS || code == N3DS_ENCRYPTED || code.startsWith(N3DS_OTHER)
+                    return@mapNotNull p[0] to Entry(size, modified, false, n3ds = code.takeIf { known }, legacy = n3dsStale || !known)
+                }
+                if (p[3] == N3DS_ZIPPED) return@mapNotNull p[0] to Entry(size, modified, false, n3ds = N3DS_ZIPPED, legacy = n3dsStale)
                 p[0] to Entry(
                     size, modified, p[3] == "1" || p[3] == "M", partial = p[3] == "P", matched = p[3] == "M", tryable = p[3] == "T",
-                    // "U" came before PLAY ONLY ("G"): read again once.
-                    legacy = p[3] == "0" || p[3] == "U", playOnly = p[3] == "G",
+                    // "U" came before PLAY ONLY ("G"): read again once. An archive turned away before may hold a 3DS cart.
+                    legacy = p[3] == "0" || p[3] == "U" || (n3dsStale && p[3] == "N" && isArchiveName(p[0])),
+                    playOnly = p[3] == "G", fan = p[3] == "F",
                 )
             }.toMap()
         }.getOrDefault(emptyMap())
     }
 
-    private fun save(context: Context, entries: Map<String, Entry>) {
-        val f = cacheFile(context)
+    private fun save(context: Context, entries: Map<String, Entry>) = save(cacheFile(context), entries)
+
+    internal fun save(f: File, entries: Map<String, Entry>) {
         val tmp = File(f.parentFile, "${f.name}.tmp")
         runCatching {
-            tmp.writeText(SUPPORTED + "\n" + entries.entries.joinToString("") { (path, e) ->
-                "$path\t${e.size}\t${e.modified}\t${if (e.matched) "M" else if (e.supported) "1" else if (e.partial) "P" else if (e.tryable) "T" else if (e.playOnly) "G" else "N"}\n"
+            tmp.writeText(SUPPORTED + "\n" + N3DS_KNOWN + "\n" + entries.entries.joinToString("") { (path, e) ->
+                "$path\t${e.size}\t${e.modified}\t${e.n3ds ?: if (e.fan) "F" else if (e.matched) "M" else if (e.supported) "1" else if (e.partial) "P" else if (e.tryable) "T" else if (e.playOnly) "G" else "N"}\n"
             })
-            tmp.renameTo(f)
+            // Windows (the unit tests) won't rename over a file; Android does.
+            if (!tmp.renameTo(f)) { f.delete(); tmp.renameTo(f) }
         }
     }
 }
