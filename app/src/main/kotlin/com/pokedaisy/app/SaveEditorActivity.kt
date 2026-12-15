@@ -206,10 +206,9 @@ class SaveEditorActivity : ComponentActivity() {
 
     /** [rom]'s save in the 3DS editor, or why not. Blocking. */
     private fun open3ds(rom: File): Page {
-        val header = N3dsCart.header(rom) ?: return Page.Message(tr("Can't read this game file"))
-        if (!header.decrypted) return Page.Message(tr("This game file is encrypted: the editor reads decrypted carts only."))
-        val size = N3dsCart.mainSize(header.titleId)
-        if (size <= 0 || !Save3ds.editable(rom))
+        val header = N3dsCart.header(rom)
+        if (header != null && !header.decrypted) return Page.Message(tr("This 3DS game is encrypted. Ropeaway plays decrypted dumps only."))
+        if (header == null || !Save3ds.editable(rom))
             return Page.Message(tr("The save editor reads X, Y, Omega Ruby, Alpha Sapphire, Sun, Moon, Ultra Sun and Ultra Moon saves (and hacks that keep their save). This game's isn't one."))
         // A game that didn't hand its save back yet (it's open, or was stopped): its own copy may be newer.
         if (N3dsSaves.pending(N3dsSaves.root(this), header.titleId) != null)
@@ -217,7 +216,6 @@ class SaveEditorActivity : ComponentActivity() {
         val save = SavesLocation.saveFor(this, prefs, rom)
         if (!save.isFile) return Page.Message(tr("No save yet - save once in the game first."))
         val bytes = runCatching { save.readBytes() }.getOrNull() ?: return Page.Message(tr("Can't read the save {0}", save.path))
-        if (bytes.size != size) return Page.Message(tr("This save isn't the size this game's is, so it's left alone."))
         return when (val o = Save3ds.open(bytes, rom)) {
             is Save3dsOpen.Ok -> Page.Ready3ds(Save3dsState(o.editor), bytes)
             is Save3dsOpen.Refused -> Page.Message(o.reason)

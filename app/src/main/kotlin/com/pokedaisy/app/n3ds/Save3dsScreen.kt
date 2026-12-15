@@ -118,15 +118,15 @@ fun Save3dsScreen(
         }
         s.popup?.invoke()
         if (s.pickBox) OptionSelector(
-            tk("PC BOXES"), (0 until e.boxes).toList(), -1, { boxName(it) }, m,
+            tk("BOXES"), (0 until e.boxes).toList(), -1, { boxName(it) }, m,
             onPick = { s.pickBox = false; s.page = Save3dsState.Page.Slots(it) }, onDismiss = { s.pickBox = false },
         )
         if (s.confirmSave) OptionConfirm(
-            tk("SAVE CHANGES"), tr("Write the changes to the save? The save as it is now is backed up first."), tk("SAVE"), m,
+            tk("SAVE CHANGES?"), tr("Write the changes to the save? The save as it is now is backed up first."), tk("SAVE"), m,
             onConfirm = { s.confirmSave = false; onSave() }, onDismiss = { s.confirmSave = false },
         )
         if (s.confirmDiscard) OptionConfirm(
-            tk("LEAVE"), tr("Leave without saving? The changes are dropped."), tk("LEAVE"), m,
+            tk("LEAVE"), tr("Your changes aren't saved. Leave without saving them?"), tk("LEAVE"), m,
             onConfirm = { s.confirmDiscard = false; onLeave() }, onDismiss = { s.confirmDiscard = false },
         )
     }
@@ -144,9 +144,9 @@ private fun MainPage(s: Save3dsState, m: GbaTextMetrics, saving: Boolean, onRefu
         }),
         Triple(tk("BAG"), null, { s.page = Save3dsState.Page.Bag }),
         Triple(tk("PARTY"), null, { s.page = Save3dsState.Page.Slots(Save3dsEditor.PARTY) }),
-        Triple(tk("PC BOXES"), e.boxes.toString(), { s.pickBox = true }),
+        Triple(tk("BOXES"), e.boxes.toString(), { s.pickBox = true }),
         Triple(tk("HEAL THE PARTY"), null, { if (e.heal() > 0) s.done(null, onRefused) }),
-        Triple(if (saving) tk("SAVING…") else tk("SAVE CHANGES"), null, { if (!saving && s.changed) s.confirmSave = true }),
+        Triple(tk("SAVE"), null, { if (!saving && s.changed) s.confirmSave = true }),
     ), m, enabled = { it != 5 || (s.changed && !saving) })
 }
 
@@ -180,11 +180,11 @@ private fun SlotsPage(s: Save3dsState, box: Int, m: GbaTextMetrics, onRefused: (
         if (mon == null) Triple("-", null, {})
         else {
             val species = e.speciesNames.getOrNull(mon.species) ?: "?"
-            Triple(if (mon.egg) tk("EGG") else mon.nick.ifEmpty { species }, if (mon.egg) null else tr("{0} Lv{1}", species, mon.level.toString()), {
-                if (mon.egg) onRefused(tr("Eggs aren't changed: hatch it first")) else s.page = Save3dsState.Page.Mon(box, slot, mon)
+            Triple(if (mon.egg) tk("EGG") else mon.nick.ifEmpty { species }, if (mon.egg) null else species + " " + tr("Lv{0}", mon.level.toString()), {
+                s.page = Save3dsState.Page.Mon(box, slot, mon)
             })
         }
-    }, m, enabled = { mons[it] != null })
+    }, m, enabled = { mons[it]?.egg == false })
 }
 
 @Composable
@@ -214,19 +214,19 @@ private fun MonPage(s: Save3dsState, p: Save3dsState.Page.Mon, m: GbaTextMetrics
         val ids = (listOf(d.held) + inBag).filter { it != 0 }.distinct()
         s.popup = { SearchPicker(tk("HELD ITEM"), listOf(0 to tk("NONE")) + ids.map { it to (e.itemNames.getOrNull(it) ?: "#$it") }, m, close) { set(d.copy(held = it)) } }
     })
-    for (k in 0 until 4) rows += Triple(tr("MOVE {0}", (k + 1).toString()), if (d.moves[k] == 0) "-" else e.moveNames.getOrNull(d.moves[k]) ?: "?", {
+    for (k in 0 until 4) rows += Triple(tk("MOVE") + " " + (k + 1), if (d.moves[k] == 0) "-" else e.moveNames.getOrNull(d.moves[k]) ?: "?", {
         val moves = listOf(0 to "-") + e.moveNames.withIndex().filter { it.index > 0 && it.value != null }.map { it.index to it.value!! }
-        s.popup = { SearchPicker(tr("MOVE {0}", (k + 1).toString()), moves, m, close) { mv -> set(d.copy(moves = d.moves.toMutableList().also { it[k] = mv })) } }
+        s.popup = { SearchPicker(tk("MOVE") + " " + (k + 1), moves, m, close) { mv -> set(d.copy(moves = d.moves.toMutableList().also { it[k] = mv })) } }
     })
-    for (i in 0 until 6) rows += Triple(tr("IV {0}", Save3dsEditor.STATS[i]), d.ivs[i].toString(), {
-        s.popup = { AmountPicker(tr("IV {0}", Save3dsEditor.STATS[i]), d.ivs[i].toLong(), 0, 31, m, close) { v -> set(d.copy(ivs = d.ivs.toMutableList().also { it[i] = v.toInt() })) } }
+    for (i in 0 until 6) rows += Triple(tk("IV") + " " + Save3dsEditor.STATS[i], d.ivs[i].toString(), {
+        s.popup = { AmountPicker(tk("IV") + " " + Save3dsEditor.STATS[i], d.ivs[i].toLong(), 0, 31, m, close) { v -> set(d.copy(ivs = d.ivs.toMutableList().also { it[i] = v.toInt() })) } }
     })
-    for (i in 0 until 6) rows += Triple(tr("EV {0}", Save3dsEditor.STATS[i]), d.evs[i].toString(), {
+    for (i in 0 until 6) rows += Triple(tk("EV") + " " + Save3dsEditor.STATS[i], d.evs[i].toString(), {
         val room = Save3dsEditor.EV_TOTAL - d.evs.sum() + d.evs[i]
-        s.popup = { AmountPicker(tr("EV {0}", Save3dsEditor.STATS[i]), d.evs[i].toLong(), 0, minOf(Save3dsEditor.EV_MAX, room).toLong(), m, close) { v -> set(d.copy(evs = d.evs.toMutableList().also { it[i] = v.toInt() })) } }
+        s.popup = { AmountPicker(tk("EV") + " " + Save3dsEditor.STATS[i], d.evs[i].toLong(), 0, minOf(Save3dsEditor.EV_MAX, room).toLong(), m, close) { v -> set(d.copy(evs = d.evs.toMutableList().also { it[i] = v.toInt() })) } }
     })
     rows += Triple(tk("SHINY"), if (d.shiny) tk("YES") else tk("NO"), { set(d.copy(shiny = !d.shiny)) })
-    rows += Triple(tk("KEEP THESE CHANGES"), null, {
+    rows += Triple(tk("KEEP"), null, {
         if (s.done(e.setMon(p.box, p.slot, d), onRefused)) s.page = Save3dsState.Page.Slots(p.box)
     })
     OptionRows(rows, m)
