@@ -18,6 +18,9 @@ class DesktopHackRom(
     /** Where the cart keeps its names, for a build the desktop reads them from (pd_game.c's ROM_TEXT); [text] is
      * null then. */
     val romText: RomTextDesc? = null,
+    /** AUTO ([AutoCompanion]): not a desktop hack at all, but a hack nothing knows read from what the scan found in it:
+     * PARTY and BAG only. */
+    val auto: Boolean = false,
 )
 
 /** The desktop's hack the running ROM is, when the Poller took it from [DESKTOP_HACK_ROMS]; null otherwise. Set with

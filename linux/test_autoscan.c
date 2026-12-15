@@ -1,5 +1,5 @@
 /* GPL-3.0, see ../NOTICE. AUTO (pd_autoscan.c): a made-up FireRed hack whose scan result sits in the cache, read as
- * PARTY and BAG only (its names from its own tables, nothing else read); a scan that finds GiveMonToPlayer's loop but not
+ * PARTY and BAG only, and gMain's in-battle bit (its names from its own tables, nothing else read); a scan that finds GiveMonToPlayer's loop but not
  * retail's GetMonData behind it reports nothing; the cache's text.
  *
  * With PD_AUTOSCAN_ROMS naming a folder of .gba files, every one the companion knows by hash is scanned as if it didn't,
@@ -51,6 +51,7 @@ static bool bus(void *ctx, uint32_t addr, void *out, size_t len) {
 enum {
   SPECIES = 0x08010000, MOVES = 0x08011000, ITEMS = 0x08012000, STATS = 0x08013000, BATTLE = 0x08014000,
   PARTY = 0x02024284, PARTY_COUNT = 0x02024029, SB2_PTR = 0x0300500C, SB2 = 0x02025000, BAG = 0x0203988C,
+  GMAIN = 0x030030F0,
 };
 static const char *const NAMES[] = {"", "EMBERPUP", "GALEFINCH", "VOLTMOUSE"};
 static const char *const MOVE_NAMES[] = {"", "TWIG POKE", "GLOW HUM", "PEBBLE TOSS"};
@@ -82,7 +83,7 @@ static void make_rom(void) {
 static const struct pd_autoscan FOUND = {
     .engine = PD_AUTO_FIRERED, .playerParty = PARTY, .playerPartyCount = PARTY_COUNT, .saveBlock2Ptr = SB2_PTR,
     .encryptionKeyOff = 0xF20, .bagPockets = BAG, .speciesNames = SPECIES, .speciesCount = 4, .moveNames = MOVES,
-    .moveCount = 4, .items = ITEMS, .itemCount = 4, .baseStats = STATS, .battleMoves = BATTLE,
+    .moveCount = 4, .items = ITEMS, .itemCount = 4, .baseStats = STATS, .battleMoves = BATTLE, .gMain = GMAIN,
 };
 
 static void write_file(const char *path, const char *s) {
@@ -151,7 +152,7 @@ static void auto_game(const char *dir) {
   const struct pd_config *c = g.cfg;
   assert(c->playerParty == PARTY && c->playerPartyCount == PARTY_COUNT && c->partyLayout == &pd_party_layout_vanilla);
   assert(c->bagPockets == BAG && c->bagCount == 5 && c->bagOrder[1] == PD_POCKET_KEY && c->saveBlock2Ptr == SB2_PTR);
-  assert(!c->saveBlock1Ptr && !c->gMain && !c->mapHeader && !c->battleMons && !c->dexEntries && !c->trainers && !c->cardStyle);
+  assert(c->gMain == GMAIN && !c->saveBlock1Ptr && !c->mapHeader && !c->battleMons && !c->dexEntries && !c->trainers && !c->cardStyle);
   assert(c->speciesInfo == STATS && c->gItems == ITEMS);
   char name[40];
   for (int i = 1; i < 4; i++) {
@@ -197,6 +198,23 @@ static void auto_game(const char *dir) {
          s.bag[PD_POCKET_ITEMS].items[0].quantity == 5);
   assert(s.bag[PD_POCKET_KEY].count == 1 && s.bag[PD_POCKET_KEY].items[0].id == 3);
   assert(!s.inBattle && !s.mapsec && s.money == -1 && !s.posOk && !s.flagsOk && !s.dexOk && s.gender == -1);
+  // gMain: in battle or not, and its frame counter; still no battlers (BATTLE never opens).
+  put32(ram(GMAIN + 0x24), 777);
+  *ram(GMAIN + 0x439) = 2;
+  pd_snapshot_read(&s, &g, bus, NULL);
+  assert(s.inBattle && s.frame == 777 && !s.battlers[PD_POS_PLAYER_LEFT].species && s.partyCount == 1);
+  *ram(GMAIN + 0x439) = 0;
+  // No gMain found: neither read.
+  struct pd_autoscan noMain = FOUND;
+  noMain.gMain = 0;
+  assert(pd_autoscan_format(&noMain, buf, sizeof buf) > 0);
+  write_file(path, buf);
+  identify(&g);
+  assert(g.autoScan && !g.cfg->gMain);
+  *ram(GMAIN + 0x439) = 2;
+  pd_snapshot_read(&s, &g, bus, NULL);
+  assert(!s.inBattle && !s.frame && s.partyCount == 1);
+  *ram(GMAIN + 0x439) = 0;
   // No key found: no bag (its counts can't be read), the party all the same.
   struct pd_autoscan noKey = FOUND;
   noKey.saveBlock2Ptr = 0;
@@ -332,6 +350,10 @@ static void real_rom(const char *path, const char *file) {
     check(file, "gBagPockets", a.bagPockets == c->bagPockets && c->bagCount == 5 && !c->bagCapacity16 && !c->bagItemPockets, detail);
     const struct pd_config *mine = pd_autoscan_config(&hand, &a);
     check(file, "the pockets' order", mine && !memcmp(mine->bagOrder, c->bagOrder, 5), "by engine");
+  }
+  if (a.gMain) {
+    snprintf(detail, sizeof detail, "%08X / %08X", (unsigned)a.gMain, (unsigned)c->gMain);
+    check(file, "gMain", a.gMain == c->gMain && (!c->inBattleOff || c->inBattleOff == 0x439), detail);
   }
   if (c->speciesInfo) {
     snprintf(detail, sizeof detail, "%08X / %08X", (unsigned)a.baseStats, (unsigned)c->speciesInfo);

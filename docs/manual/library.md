@@ -362,7 +362,7 @@ For a game the companion doesn't support, `ASK FOR SUPPORT` opens a game request
 Every game plays, but the companion only reads the games it knows. The library tags the rest:
 
 - `NOT SUPPORTED`: the game plays, and the companion shows a notice instead of its tabs.
-- `PARTIALLY SUPPORTED`: a ROM Ropeaway matched to a game it knows. The party, bag, map and battles work, and whatever didn't match is switched off.
+- `PARTIALLY SUPPORTED`: a ROM Ropeaway matched to a game it knows. The party, bag, map and battles work, and whatever didn't match is switched off. A FireRed or Emerald hack whose party and bag the companion found in the hack's own code (AUTO, see [Supported games](supported-games.md#auto-hacks-nothing-else-matches)) is tagged this way too, with just `PARTY` and `BAG`.
 
 From a linked folder, the library lists the supported games plus any unsupported hacks of FireRed, LeafGreen, Emerald, Ruby or Sapphire (tagged), so you can try them. When Ropeaway can't tell which game a ROM is built on, `INFO` has `PICK A GAME` to tell it, and `FORGET MATCH` to undo a match. [Supported games](supported-games.md) has the full list and explains how matching works.
 

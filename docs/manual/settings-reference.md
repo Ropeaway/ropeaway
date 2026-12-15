@@ -142,7 +142,7 @@ The companion's list puts what you change while you play first: speed and `SOUND
 
 | Setting | Choices | What it does | More |
 | --- | --- | --- | --- |
-| `PLAYS AS` | the game it's read as | Only for a ROM Ropeaway doesn't know but reads as one it does. Opens **WHICH GAME IS THIS?** to pick another. | [Supported games](supported-games.md#which-game-is-this) |
+| `PLAYS AS` | the game it's read as | Only for a ROM Ropeaway doesn't know but reads as one it does. Opens **WHICH GAME IS THIS?** to pick another. For a hack read through AUTO it says `AUTO` (party and bag found in the hack itself) and does nothing when tapped. | [Supported games](supported-games.md#which-game-is-this) |
 
 ### FF and speed
 

@@ -102,9 +102,12 @@ target_link_libraries(core PUBLIC GLESv3 EGL)
 # ---------------------------------------------------------------------------
 # Our JNI bridge.
 # ---------------------------------------------------------------------------
+get_filename_component(PD_CORE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../../../../3ds/core" ABSOLUTE)
 add_library(pokedaisy SHARED pokedaisy_jni.c pokedaisy_ra.c pk_call.c pk_host.c pk_cheats.c pk_coop.c pk_coop_field.c pk_coop_after.c pk_coop_lock.c pk_coop_link.c pk_coop_link_start.c pk_coop_link_wild.c pk_coop_link_story.c pk_coop_link_drop.c pk_coop_link_rewards.c pk_coop_link_end.c pk_coop_lock_jni.c pk_link.c pk_link_jni.c pk_rewind.c pk_savevf.c pk_wide.c pk_wide_gb.c pk_gb_field.c pk_gb_audio.c
     nds/pk_nds.cpp nds/pk_nds_platform.cpp nds/pk_nds_field.cpp nds/pk_nds_field_gpu.cpp nds/pk_nds_call.cpp nds/pk_nds_call_melonds.cpp nds/pk_nds_wide.cpp
-    nds/pk_nds_music.cpp nds/pk_nds_gl.cpp)
+    nds/pk_nds_music.cpp nds/pk_nds_gl.cpp
+    # AUTO (pkAutoscan): the desktop's scan of an unknown FireRed / Emerald hack, linked alone (3ds/core/pd_autoscan.h).
+    "${PD_CORE_DIR}/pd_autoscan.c" "${PD_CORE_DIR}/pd_crc32.c" "${PD_CORE_DIR}/pd_gen3_text.c")
 set_target_properties(pokedaisy PROPERTIES CXX_STANDARD 17 CXX_STANDARD_REQUIRED ON)
 # melonDS's headers test these (its own sources get them from its directory's add_definitions).
 if(CMAKE_SYSTEM_PROCESSOR MATCHES "aarch64|arm64")
@@ -117,6 +120,7 @@ endif()
 target_compile_definitions(pokedaisy PRIVATE USE_PTHREADS M_CORE_GBA M_CORE_GB)
 
 target_include_directories(pokedaisy PRIVATE
+    "${PD_CORE_DIR}"
     "${MGBA_DIR}/include"
     "${MGBA_DIR}/src"
     "${CMAKE_CURRENT_BINARY_DIR}/mgba/include")

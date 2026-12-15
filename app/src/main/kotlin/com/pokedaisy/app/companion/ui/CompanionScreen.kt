@@ -282,6 +282,8 @@ fun CompanionScreen(
         // Time / Darkness keep their missions in a layout not read yet.)
         val available = (if (game.isPmd) PMD_TABS else COMPANION_TABS).filter { id ->
             if (game.isPmd) return@filter id != "JOBS" || game == GameKind.PMD_RED || game == GameKind.PMD_SKY
+            // AUTO (AutoCompanion.kt): PARTY and BAG, and the app's own tabs; nothing that needs what the scan doesn't find.
+            if (snapshot.auto) return@filter id in AUTO_TABS
             when (id) {
                 "DEX" -> dex != null || id in cachedTabs
                 "GUIDE" -> guide != null || id in cachedTabs
@@ -487,6 +489,8 @@ fun CompanionScreen(
                         } else {
                             val usable = !snapshot.unsupported || title == "ACHIEVEMENTS"
                             TabChip(companionTabLabel(title), selectedIdx == i && usable, Modifier.weight(1f).testTag("tab-$title"), enabled = usable, slot = i, onClick = open)
+                            // AUTO: a word after the text chips, not a chip, so the player always sees it (the desktop's too).
+                            if (snapshot.auto && tabs.getOrNull(i + 1).let { it == "MORE" || it == "SETTINGS" }) AutoMark()
                         }
                     }
                     if (shoulderHints > 0f) ShoulderHint("R", shoulderHints) { stepTab(1) }
@@ -742,6 +746,7 @@ fun CompanionScreen(
                                     p.options.firstOrNull { it.id == p.current }?.title?.let(::shortGameTitle) ?: tk("NOT SET")
                                 },
                                 onPlaysAs = { pickerOpen = true },
+                                auto = snapshot.auto,
                             )
                         } else if (tab == "MORE") {
                             MoreScreen(
@@ -978,6 +983,19 @@ private val PMD_TABS = listOf("PARTY", "DUNGEON", "JOBS", "ITEMS", "STATES", "AC
 
 /** Mystery Dungeon's tabs that aren't bar fillers (on the bar only when the player picks them in TAB BAR). */
 private val PMD_UNDER_MORE = setOf("STATES", "ACHIEVEMENTS")
+
+/** AUTO's tabs (AutoCompanion.kt): PARTY and BAG, and the app's own (the desktop's pd_ui.c keeps the same). */
+private val AUTO_TABS = setOf("PARTY", "ITEMS", "STATES", "ACHIEVEMENTS")
+
+/** AUTO's word on the tab bar: on the backdrop, after the text chips, so the player always sees how the game is read. */
+@Composable
+private fun AutoMark() {
+    val m = rememberTabMetrics()
+    GbaText(
+        tr("AUTO"), OptionColors.onBackdrop.copy(alpha = 0.8f), OptionColors.onBackdropShadow, m,
+        modifier = Modifier.padding(horizontal = 2.dp).testTag("auto-mark"),
+    )
+}
 
 internal fun companionTabLabel(id: String): String = when (id) {
     "ACHIEVEMENTS" -> tr("CHEEVOS")

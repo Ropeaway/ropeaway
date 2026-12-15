@@ -1,5 +1,6 @@
-// GPL-3.0, see ../NOTICE. AUTO: what PARTY and BAG need, found in an unknown FireRed / Emerald hack's own code
-// (pd_autoscan.h).
+// GPL-3.0, see ../NOTICE. AUTO: what PARTY and BAG need, and gMain, found in an unknown FireRed / Emerald hack's own code
+// (pd_autoscan.h). Nothing here needs the rest of the core (the Android app links it alone, with pd_crc32.c and
+// pd_gen3_text.c); pd_autoscan_game.c builds a game's config from it.
 //
 // Every address comes from a literal pool next to code that matches the base game's byte for byte (the pool's own
 // distance, the branches' targets and the pointers it holds left out), so a hack that rebuilt or moved a function only
@@ -8,15 +9,12 @@
 // reads it agrees on one address.
 #include "pd_autoscan.h"
 
-#include "pd_game.h"
 #include "pd_rom_text.h"
 #include "pd_romart.h"
 
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-
-const char* pd_autoscan_dir;
 
 static uint16_t u16at(const uint8_t* p) { return (uint16_t) (p[0] | p[1] << 8); }
 static uint32_t u32at(const uint8_t* p) { return p[0] | p[1] << 8 | p[2] << 16 | (uint32_t) p[3] << 24; }
@@ -248,6 +246,19 @@ static void find_bag(const uint8_t* rom, size_t size, struct pd_autoscan* a) {
     a->bagPockets = p1;
 }
 
+// --- gMain ---
+
+// SetMainCallback2 (FireRed's and Emerald's alike): gMain from the ldr, callback2 stored at +4 and state cleared at
+// +0x438, so struct Main is retail's (inBattle the byte after state). Only where the ROM has it once.
+static const char SET_MAIN_CALLBACK2[] = ".. 49 48 60 87 20 C0 00 09 18 00 20 08 70 70 47";
+
+static void find_main(const uint8_t* rom, size_t size, struct pd_autoscan* a) {
+    size_t at;
+    uint32_t v;
+    if (find_all(rom, size, SET_MAIN_CALLBACK2, &at, 1) != 1 || !pool(rom, size, at, &v)) return;
+    if (v >= 0x03000000u && v < 0x03008000u - 0x43Au) a->gMain = v;
+}
+
 // --- the tables: every place that reads one, by the stride it multiplies by ---
 
 struct site { const char* pat; int ldr; };
@@ -362,6 +373,7 @@ bool pd_autoscan_run(const uint8_t* rom, size_t size, struct pd_autoscan* out) {
     }
     out->engine = engine;
     find_bag(rom, size, out);
+    find_main(rom, size, out);
     return true;
 }
 
@@ -371,11 +383,11 @@ int pd_autoscan_format(const struct pd_autoscan* a, char* out, size_t len) {
     return snprintf(out, len,
                     "version=%d\nengine=%d\nparty=%08X\npartyCount=%08X\nsaveBlock2=%08X\nkeyOff=%d\nbag=%08X\n"
                     "speciesNames=%08X\nspeciesCount=%d\nmoveNames=%08X\nmoveCount=%d\nitems=%08X\nitemCount=%d\n"
-                    "baseStats=%08X\nbattleMoves=%08X\n",
+                    "baseStats=%08X\nbattleMoves=%08X\nmain=%08X\n",
                     PD_AUTOSCAN_VERSION, a->engine, (unsigned) a->playerParty, (unsigned) a->playerPartyCount,
                     (unsigned) a->saveBlock2Ptr, (int) a->encryptionKeyOff, (unsigned) a->bagPockets, (unsigned) a->speciesNames,
                     a->speciesCount, (unsigned) a->moveNames, a->moveCount, (unsigned) a->items, a->itemCount,
-                    (unsigned) a->baseStats, (unsigned) a->battleMoves);
+                    (unsigned) a->baseStats, (unsigned) a->battleMoves, (unsigned) a->gMain);
 }
 
 bool pd_autoscan_parse(const char* text, struct pd_autoscan* out) {
@@ -389,7 +401,7 @@ bool pd_autoscan_parse(const char* text, struct pd_autoscan* out) {
             const char* val = strchr(line, '=') + 1;
             bool hex = !strcmp(key, "party") || !strcmp(key, "partyCount") || !strcmp(key, "saveBlock2") || !strcmp(key, "bag") ||
                        !strcmp(key, "speciesNames") || !strcmp(key, "moveNames") || !strcmp(key, "items") ||
-                       !strcmp(key, "baseStats") || !strcmp(key, "battleMoves");
+                       !strcmp(key, "baseStats") || !strcmp(key, "battleMoves") || !strcmp(key, "main");
             bool ok = hex ? sscanf(val, "%x", &v) == 1 : sscanf(val, "%d", &iv) == 1;
             if (!ok) return false;
             seen++;
@@ -408,12 +420,13 @@ bool pd_autoscan_parse(const char* text, struct pd_autoscan* out) {
             else if (!strcmp(key, "itemCount")) out->itemCount = iv;
             else if (!strcmp(key, "baseStats")) out->baseStats = v;
             else if (!strcmp(key, "battleMoves")) out->battleMoves = v;
+            else if (!strcmp(key, "main")) out->gMain = v;
             else seen--;
         }
         line = strchr(line, '\n');
         if (line) line++;
     }
-    if (version != PD_AUTOSCAN_VERSION || seen != 15 || out->engine < PD_AUTO_NONE || out->engine > PD_AUTO_EMERALD) {
+    if (version != PD_AUTOSCAN_VERSION || seen != 16 || out->engine < PD_AUTO_NONE || out->engine > PD_AUTO_EMERALD) {
         memset(out, 0, sizeof *out);
         return false;
     }
@@ -425,11 +438,11 @@ bool pd_autoscan_parse(const char* text, struct pd_autoscan* out) {
     return true;
 }
 
-bool pd_autoscan_for(const struct pd_game* g, struct pd_autoscan* out) {
+bool pd_autoscan_cached(const char* dir, const char* sha1, const uint8_t* rom, size_t size, struct pd_autoscan* out) {
     memset(out, 0, sizeof *out);
-    if (!g || !g->rom || !g->sha1[0] || !pd_autoscan_dir || !*pd_autoscan_dir) return false;
+    if (!dir || !*dir || !sha1 || !*sha1 || !rom) return false;
     char path[1200], text[1024];
-    snprintf(path, sizeof path, "%s/%s.txt", pd_autoscan_dir, g->sha1);
+    snprintf(path, sizeof path, "%s/%s.txt", dir, sha1);
     FILE* f = fopen(path, "rb");
     if (f) {
         size_t n = fread(text, 1, sizeof text - 1, f);
@@ -438,7 +451,7 @@ bool pd_autoscan_for(const struct pd_game* g, struct pd_autoscan* out) {
         // (Another version's result, or a broken file, is scanned again.)
         if (pd_autoscan_parse(text, out)) return out->engine != PD_AUTO_NONE;
     }
-    pd_autoscan_run(g->rom, g->romSize, out);
+    pd_autoscan_run(rom, size, out);
     if (pd_autoscan_format(out, text, sizeof text) > 0) {
         char tmp[1210];
         snprintf(tmp, sizeof tmp, "%s.tmp", path);
@@ -451,108 +464,4 @@ bool pd_autoscan_for(const struct pd_game* g, struct pd_autoscan* out) {
         }
     }
     return out->engine != PD_AUTO_NONE;
-}
-
-// --- the config ---
-
-struct built {
-    char sha1[41];
-    struct pd_autoscan scan;
-    struct pd_text text;
-    struct pd_config cfg;
-};
-
-static char* name_of(const struct pd_game* g, uint32_t at, size_t len) {
-    char buf[64];
-    if (at < 0x08000000u || at - 0x08000000u + len > g->romSize) return NULL;
-    if (!pd_rom_text_decode(g->rom + (at - 0x08000000u), len, buf, sizeof buf)) return NULL;
-    size_t l = strlen(buf) + 1;
-    char* s = malloc(l);
-    if (s) memcpy(s, buf, l);
-    return s;
-}
-
-static bool build_text(const struct pd_game* g, const struct pd_autoscan* a, struct pd_text* t) {
-    int sc = a->speciesCount, mc = a->moveCount, ic = a->itemCount;
-    const char** species = calloc((size_t) sc, sizeof *species);
-    uint8_t (*types)[2] = calloc((size_t) sc, sizeof *types);
-    uint8_t* gender = malloc((size_t) sc);
-    struct pd_move_info* moves = calloc((size_t) mc, sizeof *moves);
-    const char** items = calloc((size_t) ic, sizeof *items);
-    if (!species || !types || !gender || !moves || !items) {
-        free(species);
-        free(types);
-        free(gender);
-        free(moves);
-        free(items);
-        return false;
-    }
-    memset(gender, 255, (size_t) sc);
-    for (int id = 1; id < sc; id++) {
-        species[id] = name_of(g, a->speciesNames + (uint32_t) id * 11, 11);
-        uint32_t s = a->baseStats - 0x08000000u + (uint32_t) id * 28;
-        if (species[id] && s + 28 <= g->romSize) {
-            types[id][0] = g->rom[s + 6];
-            types[id][1] = g->rom[s + 7];
-            gender[id] = g->rom[s + 0x10];
-        }
-    }
-    for (int id = 1; id < mc; id++) {
-        char* name = name_of(g, a->moveNames + (uint32_t) id * 13, 13);
-        uint32_t b = a->battleMoves - 0x08000000u + (uint32_t) id * 12;
-        if (name && b + 12 <= g->romSize) moves[id] = (struct pd_move_info) { name, g->rom[b + 2], g->rom[b + 1] };
-        else free(name);
-    }
-    // An item only where its entry holds its own id (an unused one, id 0, stays unnamed).
-    for (int id = 1; id < ic; id++) {
-        uint32_t at = a->items - 0x08000000u + (uint32_t) id * 44;
-        if (at + 44 <= g->romSize && u16at(g->rom + at + 0x0E) == id) items[id] = name_of(g, a->items + (uint32_t) id * 44, 14);
-    }
-    *t = (struct pd_text) {
-        .species = species, .speciesCount = sc, .items = items, .itemsCount = ic, .moves = moves, .movesCount = mc,
-        .speciesTypes = (const uint8_t (*)[2]) types, .speciesTypesCount = sc, .genderRatios = gender, .genderRatiosCount = sc,
-    };
-    return true;
-}
-
-const struct pd_config* pd_autoscan_config(const struct pd_game* g, const struct pd_autoscan* a) {
-    // A few ROMs a run at most (the game grid's support scan and the game ask for the same one).
-    static struct built* cache[8];
-    static int next;
-    if (!g || !g->rom || !a || !a->engine || !a->playerParty || a->speciesCount < 2 || a->moveCount < 2 || a->itemCount < 2) return NULL;
-    for (int i = 0; i < 8; i++)
-        if (cache[i] && !strcmp(cache[i]->sha1, g->sha1) && !memcmp(&cache[i]->scan, a, sizeof *a)) return &cache[i]->cfg;
-    struct built* b = calloc(1, sizeof *b);
-    if (!b) return NULL;
-    memcpy(b->sha1, g->sha1, sizeof b->sha1);
-    b->scan = *a;
-    if (!build_text(g, a, &b->text)) {
-        free(b);
-        return NULL;
-    }
-    struct pd_config* c = &b->cfg;
-    c->text = &b->text;
-    c->partyLayout = &pd_party_layout_vanilla;
-    c->playerParty = a->playerParty;
-    c->playerPartyCount = a->playerPartyCount;
-    c->speciesMask = 0xFFFF;
-    c->moveMask = 0xFFFF;
-    c->ppMask = 0xFF;
-    c->heldItemMask = 0xFFFF;
-    c->speciesInfo = a->baseStats;
-    c->gItems = a->items;
-    c->itemNameLen = 14;
-    if (a->bagPockets && a->saveBlock2Ptr) {
-        static const uint8_t FIRERED[5] = { PD_POCKET_ITEMS, PD_POCKET_KEY, PD_POCKET_BALLS, PD_POCKET_TMHM, PD_POCKET_BERRIES };
-        static const uint8_t EMERALD[5] = { PD_POCKET_ITEMS, PD_POCKET_BALLS, PD_POCKET_TMHM, PD_POCKET_BERRIES, PD_POCKET_KEY };
-        c->saveBlock2Ptr = a->saveBlock2Ptr;
-        c->encryptionKeyOff = a->encryptionKeyOff;
-        c->bagPockets = a->bagPockets;
-        c->bagCount = 5;
-        memcpy(c->bagOrder, a->engine == PD_AUTO_EMERALD ? EMERALD : FIRERED, 5);
-    }
-    // (A ninth ROM takes the oldest slot; the old one's tables stay allocated, as a game may still be showing them.)
-    cache[next] = b;
-    next = (next + 1) % 8;
-    return c;
 }

@@ -194,9 +194,13 @@ Many hacks are made by editing the English FireRed or Emerald directly, with a m
 
 A hack that rebuilt the game from its source code doesn't pass this check, and nothing changes for it.
 
-### AUTO on Windows and Linux
+### AUTO: hacks nothing else matches
 
-The Windows and Linux companion does its own check for a FireRed or Emerald hack it doesn't know: it looks for the original game's code in the hack and, where it finds what it needs for certain, shows your `PARTY` and `BAG` with the hack's own names, marked `(AUTO)`. Nothing is guessed: anything it can't find stays off. [Windows and Linux](windows.md#auto-hacks-the-companion-doesnt-know) has the details.
+When best effort finds no game that fits, the companion does one more check on a FireRed or Emerald hack: it looks through the hack's own code for the parts of the original game it still keeps, and finds where your party, its names and your bag are kept. If it finds them for certain, you get `PARTY` and `BAG` (with `STATES` and `CHEEVOS`), with the hack's own names for its creatures, moves and items. The tab bar says `AUTO` beside them, and `SETTINGS` shows `PLAYS AS` `AUTO`, so you know the game was read this way. The library tags the game `PARTIALLY SUPPORTED`.
+
+Nothing is guessed. If the hack rebuilt or moved what the companion needs, nothing is found and you see the usual notice instead. If the bag can't be read for certain, you get `PARTY` alone. The battle tab, the map, the Pokédex and the guide need more than this finds, so they stay off. The check also finds where the game notes that a battle is on, so the companion knows when you're in one.
+
+A match best effort is sure of, or one you picked in **WHICH GAME IS THIS?**, wins over AUTO. What was found is kept for that ROM, so the next start doesn't look again. The Windows and Linux companion does the same check; [Windows and Linux](windows.md#auto-hacks-the-companion-doesnt-know) has its details.
 
 ## WHICH GAME IS THIS?
 

@@ -153,8 +153,20 @@ class TelemetrySampler {
      * checked against the ROM as retail's are ([withCheckedTables]). Matched by its whole hash, its RAM is the config's
      * ([ramVerified]): the one-press picks run where the config has the battle cursors, as on the desktop
      * (pd_binput.c). True when it claimed the ROM. */
-    private fun desktopClaims(reader: MemoryReader, hash: String?): Boolean {
-        val rom = desktopHackRom(hash) ?: return false
+    private fun desktopClaims(reader: MemoryReader, hash: String?): Boolean =
+        desktopHackRom(hash)?.let { claimAs(reader, it, hash) } ?: false
+
+    /** AUTO ([AutoCompanion]): a FireRed / Emerald hack nothing above knew, read from what the scan finds in its own
+     * code, PARTY and BAG only. Not where BEST EFFORT already reads it with a game the player picked or a party
+     * confirmed (that one has every tab). True when it claimed the ROM. */
+    private fun autoClaims(reader: MemoryReader, hash: String?): Boolean {
+        val h = hash ?: return false
+        BestEffortStore.load(h)?.let { if (it.verified || it.source == BestEffortStore.Source.PICKED) return false }
+        val scan = AutoCompanion.forRunningRom(h) ?: return false
+        return claimAs(reader, scan.hackRom(), h)
+    }
+
+    private fun claimAs(reader: MemoryReader, rom: DesktopHackRom, hash: String?): Boolean {
         kind = rom.kind
         // No GUIDE on the desktop: none here either (guideOff), and no other game's tables standing in.
         nativeCfg = withCheckedTables(reader, rom.config().let { if (rom.guide) it else it.copy(guideTables = null) })
@@ -166,9 +178,10 @@ class TelemetrySampler {
             if (size <= 0L) null
             else runCatching { RomText.read({ a, n -> runCatching { reader.readCoreMemory(a, n) }.getOrNull() }, size, d, base) }.getOrNull()
         }
-        ramVerified = true
+        // (AUTO's RAM past the party, the bag and gMain is unknown: no battle cursors anyway.)
+        ramVerified = !rom.auto
         unsupportedHackLabel = null
-        android.util.Log.i("pokedaisy", "desktop hack: ${rom.title} (${rom.key}) for sha1=$hash")
+        android.util.Log.i("pokedaisy", "${if (rom.auto) "auto" else "desktop hack"}: ${rom.title} (${rom.key}) for sha1=$hash")
         return true
     }
 
@@ -349,6 +362,7 @@ class TelemetrySampler {
                 )
             },
             gamePicker = beCode?.let { code -> gamePicker(code) },
+            auto = desktopRom?.auto == true,
         )
     }
 
@@ -485,6 +499,7 @@ class TelemetrySampler {
             // retail's config takes it (they keep retail's size and revision; DESKTOP_HACK_ROMS holds no retail hash).
             val hash = runCatching { romHash(reader, size) }.getOrNull()
             if (desktopClaims(reader, hash)) return
+            if ((size > 0x1000000L || cfg == null) && autoClaims(reader, hash)) return
             when {
                 size > 0x1000000L -> unsupportedRom(reader, code, size, null,
                     "unrecognized $code-based ROM hack (${size / (1024 * 1024)} MB) - no known RAM addresses for this build")
@@ -536,8 +551,10 @@ class TelemetrySampler {
         // knows its RAM - say so rather than read it as FireRed.
         // [CompanionSupport] makes the same call from the file at import.
         if (code.length == 4 && code != "BPRE" && code != "BPEE") {
-            // A hack under a game code of its own that the desktop reads by its hash.
-            if (desktopClaims(reader, runCatching { romHash(reader, size) }.getOrNull())) return
+            // A hack under a game code of its own that the desktop reads by its hash, or whose code AUTO reads.
+            val hash = runCatching { romHash(reader, size) }.getOrNull()
+            if (desktopClaims(reader, hash)) return
+            if (autoClaims(reader, hash)) return
             kind = GameKind.FIRERED
             // A Gen 3 base game's code under another letter (a regional build nothing maps) may still read as one.
             unsupportedRom(reader, code, size, null, "game code $code isn't a supported Pokémon game")
@@ -615,6 +632,7 @@ class TelemetrySampler {
                 else -> {
                     if (desktopClaims(reader, hash)) return
                     if (packClaims(reader, hash)) return
+                    if (autoClaims(reader, hash)) return
                     kind = GameKind.FIRERED
                     unsupportedRom(reader, code, size, hash, "unrecognized FireRed-based ROM hack " +
                         "(BPRE, ${size / (1024 * 1024)} MB, sha1 ${hash?.take(12) ?: "unknown"}…) " +
@@ -681,6 +699,7 @@ class TelemetrySampler {
                 else -> {
                     if (desktopClaims(reader, hash)) return
                     if (packClaims(reader, hash)) return
+                    if (autoClaims(reader, hash)) return
                     kind = GameKind.EMERALD
                     unsupportedRom(reader, code, size, hash, "unrecognized Emerald-based ROM hack " +
                         "(BPEE, ${size / (1024 * 1024)} MB, sha1 ${hash?.take(12) ?: "unknown"}…) " +
@@ -736,6 +755,7 @@ class TelemetrySampler {
         if (!retailHash) {
             if (desktopClaims(reader, smallHash)) return
             if (packClaims(reader, smallHash)) return
+            if (autoClaims(reader, smallHash)) return
             unsupportedRom(reader, code, size, smallHash, "unrecognized ${if (emerald) "Emerald" else "FireRed"}-based ROM hack " +
                 "($code, ${size / (1024 * 1024)} MB, sha1 ${smallHash?.take(12) ?: "unknown"}…) - no known RAM addresses for this build")
             android.util.Log.i("pokedaisy", "unrecognized $code ROM: full sha1=$smallHash size=$size")

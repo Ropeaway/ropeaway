@@ -530,7 +530,12 @@ Every change, one line each (a pull request that changes what the fork adds upda
 - **AUTO on the desktop**: a FireRed or Emerald hack the companion doesn't know is scanned for the original game's
   code (`3ds/core/pd_autoscan.c`): where GetMonData and the party, bag and name tables are found for certain, it gets
   `PARTY` and `BAG` with its own names, titled `(AUTO)` and `PARTLY` in the game list (a NEW tag); nothing is guessed,
-  and the result is kept per SHA-1 in `DATA/auto-companion`.
+  and the result is kept per SHA-1 in `DATA/auto-companion`. The scan also finds gMain (SetMainCallback2's literal
+  pool), so the desktop reads whether a battle is on and the frame counter for these hacks.
+- **AUTO on Android**: the same scan runs in the app (through JNI, the shared `3ds/core` code) when best effort has no
+  verified or picked match: `PARTY` and `BAG` with the hack's own names, `AUTO` on the tab bar, `PLAYS AS: AUTO` in
+  `SETTINGS` (a NEW tag) and `PARTIALLY SUPPORTED` in the library; gMain gives the battle flag and SMART FF's menu
+  watch. Kept per SHA-1 in the app's `auto-companion` folder.
 - **HeartFelt Gold's level-up moves on the desktop** read right: its 1.0.15 build keeps 41 moves a species, not 34,
   so `MOVES` in its `DEX` and the party summary's level-up list showed nothing, or another creature's list. Both
   builds now read right.
