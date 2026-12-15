@@ -819,7 +819,7 @@ object WhatsNew {
                 listOf(
                     "Mute in one tap: a speaker button on the companion's tab bar and a MUTE tile in the quick menu, on both apps.",
                     "Sound settings on Windows and Linux: game volume and mute in the companion settings, and DS games now follow them too.",
-                    "Autosave: GBA games on Windows and Linux keep a state after each big moment, and if your save is behind, Ropeaway offers to restore it.",
+                    "Autosave: GBA and DS games on Windows and Linux keep a state after each big moment, and if your save is behind, Ropeaway offers to restore it.",
                 ),
             ),
         ),
