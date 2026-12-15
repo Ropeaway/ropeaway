@@ -2,6 +2,7 @@
 #include "game_sheet.h"
 
 #include <stdio.h>
+#include <string.h>
 
 #include "app_theme.h"
 
@@ -210,10 +211,36 @@ void game_sheet_about(struct ukit *u, const struct uk_look *l, int ow, int oh, S
   float em = uk_em(ow, oh);
   SDL_SetRenderDrawBlendMode(r, SDL_BLENDMODE_BLEND);
   uk_rrect(r, 0, 0, (float)ow, (float)oh, 0, 0x000000, l->theme == APP_THEME_NIGHT ? 150 : 110);
-  float cw = 24 * em, lg = 6.5f * em;
+  float cw = 26 * em, lg = 5.5f * em;
   if (cw > ow - 2 * em)
     cw = ow - 2 * em;
-  float namePx = 1.8f * em, px = 0.8f * em, ch = 1.2f * em + lg + 0.6f * em + namePx * 1.3f + px * 1.35f * 3 + 1.8f * em;
+  // The 7(b) credit, word for word in capitals, then where it's from, then FOOT's lines (one per '\n': what's
+  // Ropeaway's own, the copyright, the license and its NO WARRANTY, the parts it uses, the source, the way back).
+  enum { MAX_LINES = 12 };
+  char buf[1024];
+  snprintf(buf, sizeof buf, "%s", foot ? foot : "");
+  const char *line[MAX_LINES] = {credit, url};
+  int count = 2;
+  for (char *s = buf, *nl; s && count < MAX_LINES; s = nl ? nl + 1 : NULL) {
+    nl = strchr(s, '\n');
+    if (nl)
+      *nl = 0;
+    line[count++] = s;
+  }
+  float namePx = 1.8f * em, px = 0.8f * em, lh = px * 1.35f, wrapW = cw - 2 * em;
+  int rows[MAX_LINES] = {0};
+  float body = 0;
+  for (int i = 0; i < count; i++) {
+    if (!line[i] || !*line[i])
+      continue;
+    rows[i] = uk_text_wrap(u, l->face, i == 0, px, -10000, -10000, wrapW, lh, 3, l->ink, line[i]);
+    if (rows[i] < 1)
+      rows[i] = 1;
+    body += rows[i] * lh + (i == 0 || i == 1 ? 0.2f * em : 0);
+  }
+  float ch = 1.2f * em + lg + 0.6f * em + namePx * 1.3f + body + 1.4f * em;
+  if (ch > oh - em)
+    ch = oh - em;
   float cx = (ow - cw) / 2, cy = (oh - ch) / 2, y = cy + 1.2f * em;
   uk_card(r, l, em, cx, cy, cw, ch, l->radius * em, l->card, true);
   if (logo)
@@ -222,15 +249,11 @@ void game_sheet_about(struct ukit *u, const struct uk_look *l, int ow, int oh, S
   float tw = uk_text_width(u, l->face, true, namePx, name);
   uk_text(u, l->face, true, namePx, cx + (cw - tw) / 2, y, l->ink, name, 0);
   y += namePx * 1.3f;
-  // The 7(b) credit, word for word in capitals, then where it's from, the licences and the way back.
-  const char *line[3] = {credit, url, foot};
-  for (int i = 0; i < 3; i++) {
-    if (!line[i] || !*line[i])
+  for (int i = 0; i < count; i++) {
+    if (!rows[i])
       continue;
-    int n = uk_text_wrap(u, l->face, i == 0, px, -10000, -10000, cw - 2 * em, px * 1.35f, 2, l->ink, line[i]);
-    float lw = n > 1 ? cw - 2 * em : uk_text_width(u, l->face, i == 0, px, line[i]);
-    uk_text_wrap(u, l->face, i == 0, px, cx + (cw - lw) / 2, y, cw - 2 * em, px * 1.35f, 2, i == 0 ? l->ink : l->muted,
-                 line[i]);
-    y += (n > 0 ? n : 1) * px * 1.35f + (i == 0 ? 0.2f * em : 0);
+    float lw = rows[i] > 1 ? wrapW : uk_text_width(u, l->face, i == 0, px, line[i]);
+    uk_text_wrap(u, l->face, i == 0, px, cx + (cw - lw) / 2, y, wrapW, lh, 3, i == 0 ? l->ink : l->muted, line[i]);
+    y += rows[i] * lh + (i == 0 || i == 1 ? 0.2f * em : 0);
   }
 }

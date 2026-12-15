@@ -1,12 +1,11 @@
 # Ropeaway
 
 > [!IMPORTANT]
-> **BASED ON POKEDAISY BY LIDOR ITZHARI - https://pokedaisy.com**
->
-> Ropeaway started as a fork of [PokeDaisy](https://pokedaisy.com), made by Lidor Itzhari, and still carries a lot of
-> his work: the companion engine, the game data and many of the features. It stays under the GNU GPL v3 with Lidor's
-> copyright and credit notices kept as they are ([LICENSE](LICENSE), [NOTICE](NOTICE)). Ropeaway takes good ideas and
-> code from many projects; [docs/CREDITS.md](docs/CREDITS.md) lists every one and says which part is whose.
+> **Credit to Lidor Itzhari** and PokeDaisy's contributors for [PokeDaisy](https://pokedaisy.com), which Ropeaway
+> started from as a fork: the companion engine, the game data and many of the features are their work. Ropeaway stays
+> under the GNU GPL v3 with Lidor's copyright and credit notices kept as they are ([LICENSE](LICENSE), [NOTICE](NOTICE)).
+> Ropeaway takes good ideas and code from many projects; [docs/CREDITS.md](docs/CREDITS.md) credits every one, part by
+> part.
 
 **Ropeaway plays the Pokemon games you own, and keeps a live companion beside the game**: your party, your bag, the
 battle you're in, the map, your Pokedex and a spoiler-free guide. It plays Game Boy, Game Boy Color, Game Boy Advance
@@ -452,14 +451,24 @@ An OLED screen doesn't light black pixels at all, so Ropeaway can keep everythin
 
 ## Credits and license
 
-Ropeaway is **based on PokeDaisy by Lidor Itzhari** ([pokedaisy.com](https://pokedaisy.com),
-[gitlab.com/pokedaisy/pokedaisy](https://gitlab.com/pokedaisy/pokedaisy)): the companion engine, the game data and
-many features are his, and PokeDaisy's own README is kept in [docs/pokedaisy-readme.md](docs/pokedaisy-readme.md).
-New PokeDaisy releases are ported by hand; `.upstream-version` names the last one.
+Credit to:
 
-It also builds on mGBA, melonDS, Azahar, mkxp-z, Susanoo, SDL2 and many more. [docs/CREDITS.md](docs/CREDITS.md) is the
-one list of every project Ropeaway takes from and which part is whose; [NOTICE](NOTICE) holds the license notices.
-Ropeaway is GNU GPL v3 ([LICENSE](LICENSE)).
+- **Lidor Itzhari and PokeDaisy's contributors** for [PokeDaisy](https://pokedaisy.com)
+  ([gitlab.com/pokedaisy/pokedaisy](https://gitlab.com/pokedaisy/pokedaisy)): the companion engine, the game data and
+  many features. PokeDaisy's own README is kept in [docs/pokedaisy-readme.md](docs/pokedaisy-readme.md); new PokeDaisy
+  releases are ported by hand, and `.upstream-version` names the last one.
+- **Jeffrey Pfau and the mGBA contributors** for mGBA, the Game Boy and GBA emulator.
+- **The melonDS team** for melonDS, the DS emulator.
+- **The Citra and Azahar Emulator Projects** for Azahar, the 3DS emulator.
+- **mkxp-z's authors, BookerRues9 and urioTV** for the fan-game players (mkxp-z, mkxp-z-android-reworked, Susanoo).
+- **Sam Lantinga and the SDL contributors** for SDL2.
+- **Every other project** listed, part by part, in [docs/CREDITS.md](docs/CREDITS.md).
+
+The Windows and Linux program, its 3DS and fan-game support and its looks are Ropeaway's own work. Ropeaway is GNU GPL
+v3 ([LICENSE](LICENSE)); [NOTICE](NOTICE) holds the license notices, and the attribution PokeDaisy's license asks to
+keep:
+
+> Based on PokeDaisy by Lidor Itzhari - https://pokedaisy.com
 
 Pokemon is a trademark of Nintendo, Game Freak and The Pokemon Company. Ropeaway is a fan project, not affiliated with
 or endorsed by any of them, and ships no games, game art or console keys.
@@ -483,6 +492,7 @@ Azahar submodule. The Android app builds with Gradle (`make test-quick` for the 
 | Area | What Ropeaway adds |
 | --- | --- |
 | Name | The desktop program is **Ropeaway** (window title, menus, `--help`, the welcome screen, its user agent, `Ropeaway.exe`, `Ropeaway-<version>-*.zip`, its Steam tag, and the Ropeaway logo as the program's and the Android app's icon), and its About box sets the PokeDaisy credit in capitals. Releases are `ropeaway-vX.Y.Z` on [Ropeaway/ropeaway](https://github.com/Ropeaway/ropeaway/releases), starting at 0.1.0; one last `desktop-v` bridge release moves PokeDaisy-named installs over |
+| Credits and notices | Credits read "credit to" whom for what: the README, [docs/CREDITS.md](docs/CREDITS.md), the desktop About card and Android's `LICENSES` page. The About card and `LICENSES` also show what is Ropeaway's own work, the copyright, the GNU GPL v3 with no warranty, where the source and the other licenses are, and PokeDaisy's required attribution with its address, as a small notice. Android's line under Settings shows only the version and the links |
 | Android app | The Android app is **Ropeaway** too: app id `com.ropeaway.app` (it installs beside PokeDaisy, not over it), versions from 0.1.0 on `android-v` tags of Ropeaway/ropeaway (its updater reads only those), the same version number as the Windows / Linux program, released together with it (the root `VERSION` file, `release-all.yml`), `Ropeaway-<version>.apk`, the About line `BASED ON POKEDAISY BY LIDOR ITZHARI`, and no support window (its sites were PokeDaisy's). The APK is arm64 only: a device running a 32-bit Android can't install it. The app looks for a new release when it starts (setup included) and again every half hour while it stays open. Every name you see in the app (setup, settings, dialogs, the manual) says Ropeaway; only the credit line names PokeDaisy |
 | Fan games on Android | The library's TOOLS > `FAN GAMES` (beta) plays RPG Maker fan games (Pokemon Essentials) on the phone with mkxp-z: its own fan-game library, touch buttons and controllers, the game in its own process. The player's libraries are built by our own workflow from mkxp-z-android-reworked (no JoiPlay). A second player, [Susanoo](https://github.com/urioTV/susanoo), can be picked per game (long press): it shows the party, bag, dex and money of an Essentials game in a side panel and answers the battle menu from it. On mkxp-z an Essentials game runs the desktop's own companion script, and the app shows what it writes in a panel over the game in the look: the wings' party, place and battle (the foe's card, your moves tagged by the type chart), and `BAG`, `DEX` and `GUIDE`, opened with a `COMPANION` chip or a controller's `SELECT` |
 | Game info | Every supported game, hacks and PC fan games included, has a built-in entry (`gamedata/info/games.toml`, our own words): region, creator, version, starters, a few sentences, how hard, which creatures and tags. Home's card shows it on both apps, and the build fails when a supported game has none. A data pack can add or fix entries without a release (`info` entries, 0.4.12 on). |

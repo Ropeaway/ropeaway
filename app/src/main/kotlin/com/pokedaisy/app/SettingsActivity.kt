@@ -955,7 +955,7 @@ class SettingsActivity : ComponentActivity() {
             Screen.HIDDEN -> tr("Games hidden from the library with HIDE in their menu. Tap one to show it in the library again.")
             Screen.COVER_ART -> tr("Library covers are fetched once per ROM and kept on-device — nothing is bundled in the app. RetroAchievements has box art for every game with a set, SteamGridDB icons for FireRed, Emerald and the supported hacks; box art wins where there are both. Each needs your own free key: tap GET KEY, copy it from that page, paste it below and tap SAVE. Long-press a game for REPLACE COVER to pick another.")
             Screen.SCREENSCRAPER -> tr("ScreenScraper.fr has box art, screenshots, title screens, logos, videos and each game's story. With your free account, Ropeaway fetches them once per game and keeps them on the device. Its box art comes first for library covers, and with two screens the launcher shows the game you're on, in full, on the other one.")
-            Screen.LICENSES -> tr("Ropeaway and the software it carries, each under its own license.")
+            Screen.LICENSES -> licensesHint()
             Screen.CHEATS, Screen.CHEAT_ADD -> tr("A cheat can break a save, so the save is backed up every time a game starts (RESTORE BACKUP in its library menu). Achievements pause while a cheat is on.")
             Screen.DOCTOR -> tr("Pick a row with a fix to make it, or copy the report to ask for help.")
             Screen.ACHIEVEMENTS -> tr("Earn RetroAchievements (retroachievements.org) as you play. Unlocks pop up on the second screen, and its CHEEVOS tab (under MORE there) lists the game's set. Only ROMs RetroAchievements knows by their exact hash have achievements. Softcore only for now. Your password isn't stored: the app keeps the login token RetroAchievements sends back.")
@@ -2189,7 +2189,8 @@ class SettingsActivity : ComponentActivity() {
         }
     }
 
-    /** Version, the PokeDaisy credit (in capitals), the Discord and the repo, under the settings list. */
+    /** Version, the Discord and the repo, under the settings list. The credits, and PokeDaisy's 7(b) attribution,
+     *  are on LICENSES (licensesHint). */
     @Composable
     private fun AboutFooter(m: GbaTextMetrics) {
         val small = rememberGbaTextMetrics(textScale = 1f)
@@ -2199,7 +2200,7 @@ class SettingsActivity : ComponentActivity() {
                 modifier = Modifier.fillMaxWidth().padding(horizontal = m.u * 8, vertical = m.u * 3),
             ) {
                 GbaText(
-                    "ROPEAWAY ${BuildConfig.VERSION_NAME}  ·  BASED ON POKEDAISY BY LIDOR ITZHARI",
+                    "ROPEAWAY ${BuildConfig.VERSION_NAME}",
                     OptionColors.label, OptionColors.labelShadow, small, modifier = Modifier.weight(1f),
                 )
                 FooterLink("Discord", m, small, icon = { DiscordMark() }) { openUrl(Discord.URL) }
@@ -2624,12 +2625,25 @@ class SettingsActivity : ComponentActivity() {
         }
     }
 
+    /** LICENSES' header, the app's credits: who Ropeaway credits for what, what is its own, the notices GPL-3.0
+     *  section 0 asks of a program with menus (its copyright, NO WARRANTY, where the licenses are), where the source
+     *  is, and last NOTICE's 7(b) attribution, word for word in capitals with its address (never translated). NOTICE
+     *  follows in full below. */
+    private fun licensesHint(): String = listOf(
+        tr("Credit to Lidor Itzhari and PokeDaisy's contributors for the companion, the game data and much of this app, to the mGBA and melonDS teams for the emulators, and to every project below."),
+        tr("Copyright (C) 2026 the Ropeaway contributors."),
+        tr("Free software under the GNU GPL v3, with NO WARRANTY. The licenses are below."),
+        tr("The Windows and Linux program, its 3DS and fan-game support and its looks are Ropeaway's own work."),
+        tr("Source: {0}", REPO_URL),
+        "BASED ON POKEDAISY BY LIDOR ITZHARI - HTTPS://POKEDAISY.COM",
+    ).joinToString(" ")
+
     /** LICENSES: the build's licenses.txt (NOTICE, then each component's text; "=== " starts a part). */
     @Composable
     private fun LicensesScreen(m: GbaTextMetrics, small: GbaTextMetrics) {
         val parts = licenseParts
         Column(modifier = Modifier.fillMaxWidth()) {
-            Hint(tr("Ropeaway and the software it carries, each under its own license."), m, small)
+            Hint(licensesHint(), m, small)
             OptionListWindow(m, Modifier.fillMaxWidth().weight(1f, fill = false)) {
                 androidx.compose.foundation.lazy.LazyColumn(
                     contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = m.u * 8, vertical = m.u * 4),

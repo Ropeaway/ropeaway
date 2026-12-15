@@ -32,7 +32,8 @@ launcher=(repo/'linux/portmaster/PokeDaisy.sh',top/'PokeDaisy.sh') if a.portmast
 program='pokedaisy-linux' if a.portmaster else 'Ropeaway'  # PortMaster's launcher and gptokeyb name the former
 for source,target in [(a.binary,dest/program),launcher,
                       (repo/'linux/README.md',dest/'README.md'),
-                      (repo/'LICENSE',dest/'LICENSE'),(repo/'NOTICE',dest/'NOTICE')]:
+                      (repo/'LICENSE',dest/'LICENSE'),(repo/'NOTICE',dest/'NOTICE'),
+                      (repo/'docs/CREDITS.md',dest/'CREDITS.md')]:
     shutil.copy2(source,target)
 (dest/program).chmod(0o755);launcher[1].chmod(0o755)
 if not a.portmaster:

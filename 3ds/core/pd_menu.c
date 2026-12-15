@@ -292,13 +292,37 @@ void pd_splash_draw(struct pd_canvas* c, const char* line1, const char* line2, c
 void pd_splash_draw_named(struct pd_canvas* c, const char* name, const char* line1, const char* line2,
                           const char* line3) {
     pd_backdrop(c);
-    int w = 300, h = 120;
+    // LINE3 may hold several lines split at '\n' (ABOUT's notices); each wraps to the box, which grows to fit.
+    enum { MAX_LINES = 10, LINE_H = 16, GAP = 3 };
+    char buf[512];
+    snprintf(buf, sizeof buf, "%s", line3 ? line3 : "");
+    const char* lines[MAX_LINES] = { line1, line2 };
+    int count = 2;
+    for (char *t = buf, *nl; line3 && t && count < MAX_LINES; t = nl ? nl + 1 : NULL) {
+        nl = strchr(t, '\n');
+        if (nl) *nl = 0;
+        lines[count++] = t;
+    }
+    int w = c->w - 16 < 420 ? c->w - 16 : 420;
+    if (w < 300 && c->w >= 300) w = 300;
+    int inner = w - 2 * 16;
+    int rows[MAX_LINES] = { 0 }, body = 0;
+    for (int i = 0; i < count; i++) {
+        if (!lines[i] || !*lines[i]) continue;
+        rows[i] = pd_text_wrap(NULL, 0, 0, inner, LINE_H, 3, lines[i], 0, 0);
+        if (rows[i] < 1) rows[i] = 1;
+        body += rows[i] * LINE_H + GAP;
+    }
+    int h = 34 + body + 16;
+    if (h < 120) h = 120;
+    if (h > c->h - 4) h = c->h - 4;
     int x = (c->w - w) / 2, y = (c->h - h) / 2;
     int f = pd_title_box(c, x, y, w, h, PD_TITLE_FILL);
     pd_text(c, x + (w - pd_text_width(name)) / 2, y + f + 6, name, PD_VALUE, PD_VALUE_SHADOW);
-    const char* lines[3] = { line1, line2, line3 };
-    for (int i = 0; i < 3; i++) {
-        if (!lines[i]) continue;
-        pd_text_fit(c, x + f + 8, y + f + 34 + i * 20, w - 2 * (f + 8), lines[i], PD_LABEL, PD_LABEL_SHADOW);
+    int ty = y + f + 30;
+    for (int i = 0; i < count; i++) {
+        if (!rows[i]) continue;
+        pd_text_wrap(c, x + f + 8, ty, w - 2 * (f + 8), LINE_H, 3, lines[i], PD_LABEL, PD_LABEL_SHADOW);
+        ty += rows[i] * LINE_H + GAP;
     }
 }

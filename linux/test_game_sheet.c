@@ -6,6 +6,7 @@
 #include <string.h>
 
 #include "app_theme.h"
+#include "product.h"
 #include "game_sheet.h"
 #include "../3ds/desktop/pd_png.h"
 
@@ -99,11 +100,11 @@ int main(void) {
         assert(pd_png_write(path, W, H, rgb));
         free(rgb);
       }
-      // ABOUT: the card and its credit line (no logo here).
+      // ABOUT: the card, its credits and notices (no logo here).
       SDL_SetRenderDrawColor(r, 88, 168, 72, 255);
       SDL_RenderClear(r);
-      game_sheet_about(u, &l, W, H, NULL, "Ropeaway", "BASED ON POKEDAISY BY LIDOR ITZHARI", "https://pokedaisy.com",
-                       "GPL-3.0 · mGBA MPL-2.0 · B Back");
+      game_sheet_about(u, &l, W, H, NULL, "Ropeaway", PRODUCT_CREDIT_TO, NULL,
+                       PRODUCT_OWN_WORK "\n" PRODUCT_NOTICES "\nBASED ON POKEDAISY BY LIDOR ITZHARI - https://pokedaisy.com\nB Back");
       SDL_RenderPresent(r);
       if (shots) {
         char path[512];

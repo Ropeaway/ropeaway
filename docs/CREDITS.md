@@ -1,18 +1,16 @@
 # Credits
 
-**BASED ON POKEDAISY BY LIDOR ITZHARI - https://pokedaisy.com**
-
 Ropeaway is built from good work all over the community, with a lot of its own on top. This page is the one list of
-every project it takes code, data or ideas from, and says, part by part, whose work each piece is. It started as a fork
-of [PokeDaisy](https://pokedaisy.com) (source: [gitlab.com/pokedaisy/pokedaisy](https://gitlab.com/pokedaisy/pokedaisy))
-and is free software under the GNU GPL v3 with the additional term in [NOTICE](../NOTICE), which keeps the line
-above. A part listed under someone else's work stays there while any of their code for it ships here; a part Ropeaway
-writes again from scratch moves to Ropeaway's own list. Whenever something new comes over from another project, it
-gets a line here in the same change.
+every project it takes code, data or ideas from: it gives credit to each one's makers for what they made, part by part.
+A part credited to someone else stays there while any of their code for it ships here; a part Ropeaway writes again
+from scratch moves to Ropeaway's own list. Whenever something new comes over from another project, it gets a line here
+in the same change. [NOTICE](../NOTICE) holds every copyright line and license.
 
-## From PokeDaisy, by Lidor Itzhari and PokeDaisy's contributors
+## Credit to Lidor Itzhari and PokeDaisy's contributors
 
-PokeDaisy's commits also come from Keegan Whitacre, Thwonp, KewaiiGamer and Sleqa.
+Credit to Lidor Itzhari for [PokeDaisy](https://pokedaisy.com) (source:
+[gitlab.com/pokedaisy/pokedaisy](https://gitlab.com/pokedaisy/pokedaisy)), which Ropeaway started from as a fork, and to
+PokeDaisy's other contributors, Keegan Whitacre, Thwonp, KewaiiGamer and Sleqa among them, for:
 
 - **The companion engine**: reading the party, bag, battles and the map from a running game, game and hack
   detection, the guide, the Pokedex and the map logic, the Game Boy companion (`3ds/core`).
@@ -28,6 +26,11 @@ PokeDaisy's commits also come from Keegan Whitacre, Thwonp, KewaiiGamer and Sleq
   with the translators' work in them.
 - **The first desktop host**: `linux/main.c` began as PokeDaisy's SDL host (about 2,200 lines); Ropeaway has since
   written most of it.
+
+PokeDaisy's license asks everyone who passes its code on to keep its attribution, word for word, in NOTICE, the README
+and the program's credits (GNU GPL v3 section 7(b), set out in [NOTICE](../NOTICE)):
+
+> Based on PokeDaisy by Lidor Itzhari - https://pokedaisy.com
 
 ### PokeDaisy 1.7's Android features brought to Ropeaway's Android app
 
@@ -124,59 +127,62 @@ code, so each counts as Lidor's design and work too:
 - 3DS games on the desktop (through Azahar, below).
 - The name, the rope-and-cap logo and the new look.
 
-## Emulators, libraries and data from other projects
+## Credit to the emulators, libraries and data Ropeaway uses
 
 Each is its own authors' work, under its own license. [NOTICE](../NOTICE) gives every copyright line and license,
 and the download carries the license texts in its `licenses` folder.
 
-- **[mGBA](https://github.com/mgba-emu/mgba)** by Jeffrey Pfau and contributors (MPL 2.0): the Game Boy, Game Boy
-  Color and GBA emulator, its rewind code (`pk_rewind.c`) and its LCD, scanline and GBA colour shaders.
-- **[melonDS](https://github.com/melonDS-emu/melonDS)** by the melonDS team (GPL 3.0): the Nintendo DS emulator and
-  its OpenGL renderer for DS RESOLUTION.
-- **[Azahar](https://github.com/azahar-emu/azahar)**, the Citra and Azahar Emulator Projects (GPL 2.0 or later): the
-  Nintendo 3DS emulator, with the libraries its tree bundles.
-- **[DSperate](https://github.com/thwonp/dsperate-lr)** and dsperate-lr (GPL 3.0 or later): the Linux DS experiment
-  and the NXRedux collection's DS core.
-- **[rcheevos](https://github.com/RetroAchievements/rcheevos)** by RetroAchievements.org (MIT): achievements.
-- **[librashader](https://github.com/SnowflakePowered/librashader)** by Ronny Chan and contributors (MPL 2.0 or GPL
-  3.0): RetroArch shader presets.
-- **xBRZ** by Zenju (GPL 3.0, through DOSBox-X's copy), and **libretro's glsl-shaders** (xBR by Hyllian, ScaleFX by
-  Sp00kyFox, the gba-color, nds-color, sp101-color and vba-color looks by hunterk, Pokefan531 and crashGG, LCD PAPER
-  after jdgleaver's simpletex_lcd and Greg Hogan's zfast_lcd).
-- **[SDL2](https://www.libsdl.org)** by Sam Lantinga (zlib): windows, sound and controllers.
-- **[mkxp-z-android-reworked](https://github.com/BookerRues9/mkxp-z-android-reworked)** by BookerRues9 (GPL 3.0), after
-  thehatkid's [mkxp-z-android](https://github.com/thehatkid/mkxp-z-android): the Android app's FAN GAMES player
+- **Credit to Jeffrey Pfau and the mGBA contributors** for [mGBA](https://github.com/mgba-emu/mgba) (MPL 2.0): the Game
+  Boy, Game Boy Color and GBA emulator, its rewind code (`pk_rewind.c`) and its LCD, scanline and GBA colour shaders.
+- **Credit to the melonDS team** for [melonDS](https://github.com/melonDS-emu/melonDS) (GPL 3.0): the Nintendo DS
+  emulator and its OpenGL renderer for DS RESOLUTION.
+- **Credit to the Citra and Azahar Emulator Projects** for [Azahar](https://github.com/azahar-emu/azahar) (GPL 2.0 or
+  later): the Nintendo 3DS emulator, with the libraries its tree bundles.
+- **Credit to Noxwell and DSperate's contributors** for [DSperate](https://github.com/beebono/DSperate) (GPL 3.0 or
+  later), the Linux DS experiment, and **to Thwonp** for [dsperate-lr](https://github.com/thwonp/dsperate-lr), the
+  NXRedux collection's DS core.
+- **Credit to RetroAchievements.org** for [rcheevos](https://github.com/RetroAchievements/rcheevos) (MIT): achievements.
+- **Credit to Ronny Chan and the librashader contributors** for
+  [librashader](https://github.com/SnowflakePowered/librashader) (MPL 2.0 or GPL 3.0): RetroArch shader presets.
+- **Credit to Zenju** for xBRZ (GPL 3.0, through DOSBox-X's copy), and **to libretro's glsl-shaders authors**: xBR by
+  Hyllian, ScaleFX by Sp00kyFox, the gba-color, nds-color, sp101-color and vba-color looks by hunterk, Pokefan531 and
+  crashGG, LCD PAPER after jdgleaver's simpletex_lcd and Greg Hogan's zfast_lcd.
+- **Credit to Sam Lantinga and the SDL contributors** for [SDL2](https://www.libsdl.org) (zlib): windows, sound and
+  controllers.
+- **Credit to BookerRues9** for [mkxp-z-android-reworked](https://github.com/BookerRues9/mkxp-z-android-reworked) (GPL
+  3.0), after thehatkid's [mkxp-z-android](https://github.com/thehatkid/mkxp-z-android): the Android app's FAN GAMES player
   (`fangame/`: SDL's activity, the player, touch buttons, controller map, fan-game library, file manager), with
   [mkxp-z](https://github.com/mkxp-z/mkxp-z) (GPL 2.0 or later) and the libraries it's built with: Ruby, SDL2 and
   SDL_image, SDL_ttf, SDL_sound, OpenAL Soft, OpenSSL, PhysicsFS, pixman, Ogg, Vorbis, Theora, uchardet and libiconv
   (each under its own license, listed in the app's LICENSES).
-- **[Susanoo](https://github.com/urioTV/susanoo)** by urioTV (GPL 3.0 or later), a Rust port of mkxp-z: FAN GAMES'
+- **Credit to urioTV** for [Susanoo](https://github.com/urioTV/susanoo) (GPL 3.0 or later), a Rust port of mkxp-z: FAN GAMES'
   second player on Android, its engine as its releases ship it for other apps (with mkxp-z's Ruby and the GeneralUser
   GS SoundFont by S. Christian Collins), its `EngineBridge.kt` unchanged, and our host screen after its reference one,
   reading its companion snapshot of Essentials games.
-- **zlib**, **minizip** and the **LZMA SDK**'s 7z reader: games kept in a .zip or .7z. The LZMA SDK's LZMA2 decoder
+- **Credit to Jean-loup Gailly and Mark Adler** for zlib, **to Gilles Vollant** for minizip and **to Igor Pavlov** for the
+  LZMA SDK's 7z reader: games kept in a .zip or .7z. The LZMA SDK's LZMA2 decoder
   also unpacks xdelta patches that xdelta3 compressed with LZMA on the desktop, and **XZ for Java** (0BSD) does it on
   Android.
-- **[xdelta3](https://github.com/jmacd/xdelta)** by Joshua MacDonald (Apache 2.0): PATCH A ROM's DJW decoder
+- **Credit to Joshua MacDonald** for [xdelta3](https://github.com/jmacd/xdelta) (Apache 2.0): PATCH A ROM's DJW decoder
   (`linux/vcdiff_secondary.c`, `VcdiffSecondary.kt`) is adapted from its `xdelta3-djw.h`, and its LZMA-packed
   sections are read as `xdelta3-lzma.h` writes them.
-- **stb_image** and **stb_truetype** by Sean Barrett (MIT or public domain): box art, MY LOOK pictures and fonts.
-- **Fonts**: Pixel Operator (Jayvee Enaguas), Atkinson Hyperlegible (Braille Institute), PixelMplus10 (itouhiro),
+- **Credit to Sean Barrett** for stb_image and stb_truetype (MIT or public domain): box art, MY LOOK pictures and fonts.
+- **Credit to the fonts' designers**: Pixel Operator (Jayvee Enaguas), Atkinson Hyperlegible (Braille Institute), PixelMplus10 (itouhiro),
   Galmuri9 (Lee Minseo) and Silkscreen (Jason Kottke); Fredoka, Outfit and Pixelify Sans (their project authors, SIL
   OFL 1.1) for the new looks' HOME screen.
-- **[TweetNaCl](https://tweetnacl.cr.yp.to)** (public domain; Bernstein, van Gastel, Janssen, Lange, Schwabe,
-  Smetsers): the layout of the desktop's Ed25519 check (`3ds/core/pd_ed25519.c`), and **RFC 8032**'s reference code
+- **Credit to Bernstein, van Gastel, Janssen, Lange, Schwabe and Smetsers** for [TweetNaCl](https://tweetnacl.cr.yp.to)
+  (public domain): the layout of the desktop's Ed25519 check (`3ds/core/pd_ed25519.c`), and **RFC 8032**'s reference code
   for the Android app's (`Ed25519.kt`), which DATA PACKS' signatures go through; and the X25519 of the desktop's
   LINK PLAY > ONLINE (`linux/coop_crypto.c`), which follows its `crypto_scalarmult`. The rest of that link (Noise IK,
   the relay's messages, room codes and the joiner checks) is a C port of the Android app's own co-op link.
-- **[PokeAPI](https://pokeapi.co)** (BSD 3-Clause): the National Dex species list.
-- **The game decompilations** by [pret](https://github.com/pret) (pokered, pokeyellow, pokegold, pokecrystal,
+- **Credit to PokeAPI's contributors** for [PokeAPI](https://pokeapi.co) (BSD 3-Clause): the National Dex species list.
+- **Credit to the game decompilations' makers**, [pret](https://github.com/pret) (pokered, pokeyellow, pokegold, pokecrystal,
   pokeruby, pokeemerald, pokefirered, pokediamond, pokeplatinum, pokeheartgold, pmd-red), pokeemerald-expansion, Rangi42's
   polishedcrystal, Vortyne's pureRGB and cRz-Shadows' Legacy hacks: how the games store their text, pictures and
   data, which the readers follow.
-- **The ROM hacks' own authors**, whose games the companion follows: each hack's support follows its own
+- **Credit to the ROM hacks' own authors**, whose games the companion follows: each hack's support follows its own
   documentation and builds (the game list and [the manual](manual/supported-games.md) name each one).
-- **Other emulators' save formats**: IMPORT SAVES reads RetroArch's RZIP saves (GPLv3, format only), NO$GBA's
+- **Credit to other emulators for their save formats**: IMPORT SAVES reads RetroArch's RZIP saves (GPLv3, format only), NO$GBA's
   backup header, the Action Replay `.duc` header and DeSmuME's save footer (GPLv2, format only) by their published
   layouts; no code is taken from them.
 - **Works with, not bundled**: [mkxp-z](https://github.com/mkxp-z/mkxp-z) runs the RPG Maker fan games you own,
