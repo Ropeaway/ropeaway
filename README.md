@@ -124,7 +124,7 @@ Support is for the exact version listed (a ROM hack's build is told apart by its
 | Mystery Dungeon | ✅ Red Rescue Team, Explorers; ▶ the two 3DS games | ✅ Red Rescue Team; ◐ Explorers |
 | GBA ROM hacks (81 builds) | 31 ✅, 50 ◐ | 81 ✅ / ◐ |
 | DS ROM hacks (8) | 6 ✅, 2 ◐ | ✅ Renegade Platinum, Sacred Gold / Storm Silver, the Redux builds, Moon Black 2; ◐ Origin HeartGold, HeartFelt Gold, Blaze Black / Volt White, Boundless Black 2; ▶ the rest |
-| RPG Maker fan games | Windows: ◐ 17 tested games, ▶ Phoenix Rising; Linux: ❌ | Beta: they play, the companion on mkxp-z, not checked game by game |
+| RPG Maker fan games | Windows: ◐ 17 tested games, ▶ Phoenix Rising; Linux: ❌ | Beta: checked game by game (see below); most go from the title into a new game or a save, with the companion |
 | Switch | ❌ | ❌ |
 
 ### Main series games
@@ -338,19 +338,21 @@ PC fan games made with RPG Maker XP, VX or VX Ace (most on Pokemon Essentials) p
   saves inside the app for now). Older Essentials games, written for the original RPG Maker XP player's Ruby 1.8
   (Awakening, Bushido, Empire, GS Vitro, Insurgence, Opalo, Realidea, Africanvs), play too: the app gets their
   scripts ready for its player as they start. Those were checked with the Android player and its scripts on a PC, and
-  GS Vitro on an Android emulator up to its map; the other games below haven't been checked on Android yet.
+  GS Vitro on an Android emulator up to its map. The newer games were each started on an Android emulator (the
+  phone build of the player, not yet on a phone): ✅ goes from its title into a new game or a save with the companion
+  reading it.
 
 | Game | Built on | Windows | Android | Checked on Windows |
 | --- | --- | --- | --- | --- |
-| Reborn | Essentials (Reborn's own) | ◐ PARTLY: party, place, battle with the foe's card | Beta, untested | Run on copy |
-| Rejuvenation | Essentials (Reborn's own) | ◐ PARTLY: party, place | Beta, untested | Run on copy |
-| Desolation | Essentials (Reborn's own) | ◐ PARTLY: party, place | Beta, untested | Run on copy |
-| Tectonic | Essentials v19.1 | ◐ PARTLY: party, place, dex counts | Beta, untested | Run on copy |
-| Fire Ash | Essentials v19.1 | ◐ PARTLY: party, place, battle, zoom | Beta, untested | Run on copy |
-| Eon Guardians | Essentials v21.1 | ◐ PARTLY: party, place, battle | Beta, untested | Run on copy |
-| Indigo | Essentials v21.1 | ◐ PARTLY: party, place; starts in English | Beta, untested | Run on copy |
-| Itinerant | Essentials v20.1 | ◐ PARTLY: party, place | Beta, untested | Run on copy |
-| Floral Tempest | Essentials v20.1 | ◐ PARTLY: party, place | Beta, untested | Run on copy |
+| Reborn | Essentials (Reborn's own) | ◐ PARTLY: party, place, battle with the foe's card | ✅ a new game starts | Run on copy |
+| Rejuvenation | Essentials (Reborn's own) | ◐ PARTLY: party, place | ◐ its title; ran out of memory on the emulator after it | Run on copy |
+| Desolation | Essentials (Reborn's own) | ◐ PARTLY: party, place | ✅ a new game starts | Run on copy |
+| Tectonic | Essentials v19.1 | ◐ PARTLY: party, place, dex counts | ✅ a new game starts | Run on copy |
+| Fire Ash | Essentials v19.1 | ◐ PARTLY: party, place, battle, zoom | ✅ a save loads; `BAG` and `GUIDE` fill in | Run on copy |
+| Eon Guardians | Essentials v21.1 | ◐ PARTLY: party, place, battle | ✅ a new game starts | Run on copy |
+| Indigo | Essentials v21.1 | ◐ PARTLY: party, place; starts in English | ✅ a new game starts, in English | Run on copy |
+| Itinerant | Essentials v20.1 | ◐ PARTLY: party, place | ✅ a new game starts | Run on copy |
+| Floral Tempest | Essentials v20.1 | ◐ PARTLY: party, place | ✅ a new game starts | Run on copy |
 | Awakening | Essentials v17.2 | ◐ PARTLY: party, place; controller works | Beta: title, new game, save, load ¹ | Run on copy |
 | Empire | Essentials v17.2 | ◐ PARTLY: party, place | Beta: title, new game, save, load ¹ | Run on copy |
 | Bushido | Essentials v18.1 | ◐ PARTLY: party, place | Beta: title, new game, save, load ¹ | Run on copy |
@@ -359,12 +361,13 @@ PC fan games made with RPG Maker XP, VX or VX Ace (most on Pokemon Essentials) p
 | Opalo | Essentials v15/16 | ◐ PARTLY: party, place; starts in English | Beta: title, new game, save, load ¹ | Run on copy |
 | Realidea | Essentials v15/16 | ◐ PARTLY: party, place; starts in English | Beta: title, new game, save, load ¹ | Run on copy |
 | Africanvs | Essentials v15/16 | ◐ PARTLY: party, place; starts in English | Beta: title, new game, save, load ¹ | Run on copy |
-| Reminiscencia | Essentials v15/16 | ◐ PARTLY: party, place; starts in English | Untested, may not start | Run on copy |
+| Reminiscencia | Essentials v15/16 | ◐ PARTLY: party, place; starts in English | ❌ closes as it starts on the emulator | Run on copy |
 | Phoenix Rising | Its own player | ▶ PLAY ONLY: zoom, xBRZ, clock and play time beside it | ❌ (not RPG Maker) | Run on copy |
 
 ¹ Checked with the Android player and its scripts on a PC (the games' title, a new game up to the first map you
 walk on, a save, and that save loaded back); a phone hasn't played them yet.
 
+Also checked on Android: Keishou ◐ (a new game starts; the companion not checked yet), Giovanni Origins ◐ (its title and `New Game` menu).
 Another RPG Maker game with a `Game.ini` plays as well, untested. No companion data from a real playthrough of a fan
 game exists yet, so treat the wings' tags as expected, not proven.
 
@@ -726,6 +729,16 @@ Every change, one line each (a pull request that changes what the fork adds upda
   game, or a folder of games two levels deep, synced with a PC if they like) is played in place instead of copied into
   the app, and every mkxp-z game saves in its own folder (`System.data_directory` answered with the game's folder): SDL
   gave every game the app's one files/ folder, so two Essentials games wrote the same `Game.rxdata`.
+- **Fan games on Android checked game by game**: the README's fan-game table and the manual mark each game. Text files
+  a game reads are read the Windows way (line ends `CRLF` as `LF`), so games that load their scripts from a list of
+  their own (Desolation, Reborn, Rejuvenation) start instead of stopping at once; a game keeps filling the screen when
+  its scripts size a window of their own (Essentials' screen size option set `Graphics.fullscreen = false` and
+  `Graphics.scale`, and mkxp-z drew the game in the bottom-left corner); games on Reborn's engine find their own
+  `rbconfig` (it went on the load path only on Windows, Linux and macOS, and Reborn loads `rubygems` at start); a
+  library built only for the desktop (Rejuvenation's Discord status, `gems/discord.so`) gets a stand-in that does
+  nothing instead of stopping the game; and the companion gets its settings from a
+  small script as well as from the environment, so it fills in where the player runs on a translated C library (an
+  x86_64 tablet or emulator running the arm64 player).
 - **`SAVE SLOTS` on Android**, as on the desktop: three saves a game from the library's long-press menu; a switch
   backs the save up, keeps it and its states in its slot (each copy read back), and puts the picked slot's save where
   the game reads it. An empty slot starts a new game.

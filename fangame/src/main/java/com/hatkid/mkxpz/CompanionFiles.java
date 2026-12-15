@@ -57,8 +57,12 @@ public final class CompanionFiles
      * Sets the companion's environment for the player (this process, before Ruby starts): its files in [dir], the
      * game's player reading the controller itself (native), and no save folder of its own (the saves preload already
      * puts them beside the game). Old files are cleared so the app never shows the last play's party.
+     *
+     * Returns the same settings as Ruby, for a preload that runs before the companion script: where the player's
+     * native code runs on a translated C library (an arm64 player on an x86_64 device or emulator), Ruby's ENV is
+     * not the environment set here, and the companion wrote nothing.
      */
-    public static void prepare(File dir, boolean lean)
+    public static String prepare(File dir, boolean lean)
     {
         File out = new File(dir, "state.json");
         File book = new File(dir, "book.json");
@@ -66,15 +70,25 @@ public final class CompanionFiles
         for (File f : new File[] {out, book, log, new File(dir, "state.json.tmp"), new File(dir, "book.json.tmp")})
             //noinspection ResultOfMethodCallIgnored
             f.delete();
-        set("POKEDAISY_PC_OUT", out.getAbsolutePath());
-        set("POKEDAISY_PC_BOOK", book.getAbsolutePath());
-        set("POKEDAISY_PC_LOG", log.getAbsolutePath());
-        set("POKEDAISY_PC_INPUT", "native");
-        set("POKEDAISY_PC_LEAN", lean ? "1" : "0");
+        StringBuilder rb = new StringBuilder("# Ropeaway: the companion's settings (see CompanionFiles.prepare)\n");
+        set("POKEDAISY_PC_OUT", out.getAbsolutePath(), rb);
+        set("POKEDAISY_PC_BOOK", book.getAbsolutePath(), rb);
+        set("POKEDAISY_PC_LOG", log.getAbsolutePath(), rb);
+        set("POKEDAISY_PC_INPUT", "native", rb);
+        set("POKEDAISY_PC_LEAN", lean ? "1" : "0", rb);
         // The desktop's asks (zoom, fast forward), its pad feed, its restart and its save folder aren't used here.
         for (String k : new String[] {"POKEDAISY_PC_CMD", "POKEDAISY_PC_PAD", "POKEDAISY_PC_RESTART", "POKEDAISY_PC_EXE",
-                                      "POKEDAISY_PC_SAVE_DIR"})
+                                      "POKEDAISY_PC_SAVE_DIR"}) {
             unset(k);
+            rb.append("ENV.delete('").append(k).append("')\n");
+        }
+        return rb.toString();
+    }
+
+    private static void set(String k, String v, StringBuilder rb)
+    {
+        set(k, v);
+        rb.append("ENV['").append(k).append("'] = '").append(v.replace("\\", "\\\\").replace("'", "\\'")).append("'\n");
     }
 
     /** No companion for this play: nothing is written. */

@@ -265,6 +265,26 @@ public class MainActivity extends SDLActivity
                 conf.put("windowTitle", title);
             }
             JSONArray preload = new JSONArray();
+            // Ropeaway: text files read the way Windows reads them (CRLF line ends turned into LF), first, so a game
+            // that reads its own script list (Reborn, Rejuvenation, Desolation) finds its scripts.
+            File windowsText = extractAsset("patches/windows_text.rb", "patch_windows_text.rb");
+            if (windowsText != null)
+                preload.put(windowsText.getAbsolutePath());
+            // Ropeaway: the game keeps filling the screen when its scripts size a window of their own (Essentials'
+            // screen size option: Graphics.fullscreen = false and Graphics.scale), which drew it in a corner.
+            File screen = extractAsset("patches/android_screen.rb", "patch_android_screen.rb");
+            if (screen != null)
+                preload.put(screen.getAbsolutePath());
+            // Ropeaway: the game's own rbconfig.rb on the load path (Reborn's engine adds it only on Windows, Linux
+            // and macOS, and its start needs rubygems).
+            File stdlib = extractAsset("patches/game_stdlib.rb", "patch_game_stdlib.rb");
+            if (stdlib != null)
+                preload.put(stdlib.getAbsolutePath());
+            // Ropeaway: a library built for the desktop only (Rejuvenation's Discord status) gets a stand-in that does
+            // nothing instead of stopping the game.
+            File desktopOnly = extractAsset("patches/desktop_only.rb", "patch_desktop_only.rb");
+            if (desktopOnly != null)
+                preload.put(desktopOnly.getAbsolutePath());
             // Real fullscreen: hides status and navigation bars (immersive)
             conf.put("fullscreen", true);
             // Mobile GPU drivers often need these to draw tilemaps/text right
@@ -301,7 +321,10 @@ public class MainActivity extends SDLActivity
                 ? extractAsset("companion/pc_companion.rb", "pc_companion.rb") : null;
             if (companion != null) {
                 File dir = CompanionFiles.dir(this, id);
-                CompanionFiles.prepare(dir, CompanionFiles.lean(mGameTitle, new File(path).getName()));
+                String env = CompanionFiles.prepare(dir, CompanionFiles.lean(mGameTitle, new File(path).getName()));
+                File envScript = writeRuntimeScript("companion_env.rb", env);
+                if (envScript != null)
+                    preload.put(envScript.getAbsolutePath());
                 preload.put(companion.getAbsolutePath());
                 Log.i(TAG, "Companion writes in " + dir);
             } else {
@@ -367,6 +390,19 @@ public class MainActivity extends SDLActivity
             return out;
         } catch (Exception e) {
             Log.e(TAG, "Cannot write the saves script", e);
+            return null;
+        }
+    }
+
+    /** Writes [rb] as a preload script in the runtime folder; null when it can't. */
+    private File writeRuntimeScript(String name, String rb)
+    {
+        File out = new File(AppPaths.runtime(this), name);
+        try (OutputStream os = new FileOutputStream(out)) {
+            os.write(rb.getBytes("UTF-8"));
+            return out;
+        } catch (Exception e) {
+            Log.e(TAG, "Cannot write " + name, e);
             return null;
         }
     }
