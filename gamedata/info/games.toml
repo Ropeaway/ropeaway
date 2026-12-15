@@ -342,7 +342,7 @@ checked = "2026-12-13"
 [[game]]
 id = "white2"
 title = "White 2"
-names = ["white2", "white2version", "black2", "black2version"]
+names = ["white2", "white2version", "black2", "black2version", "blackversion2", "whiteversion2"]
 kind = "original"
 system = "NDS"
 base = ""
@@ -2713,7 +2713,7 @@ checked = "2026-12-13"
 [[game]]
 id = "boundless_black_2"
 title = "Boundless Black 2"
-names = ["boundlessblack2"]
+names = ["boundlessblack2", "boundlessblackversion2"]
 kind = "romhack"
 system = "NDS"
 base = "Black 2"

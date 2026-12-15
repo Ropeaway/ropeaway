@@ -1401,6 +1401,11 @@ Every change, one line each (a pull request that changes what the fork adds upda
 - **LINK PLAY** on the desktop host: two to four GBA games side by side in one window on the app's own link cable
   (`pk_link.c`), from a GBA game's options or `SETTINGS` > `LIBRARY`. Saves go through the desktop's checked save
   with a backup first; a second copy of a game plays `<save> (link 2)`.
+- **LINK PLAY > ONLINE** on the desktop host: one GBA game links with another player's over the internet, through
+  the co-op relay (`server/coop-relay`) the Android app's co-op uses. One player hosts and reads out a room code, the
+  other joins with it, and the host lets them in by trainer name and ID. The relay messages, encryption (Noise IK)
+  and the joiner checks are the Android co-op link's, ported to C (`linux/coop_*.c`, `linux/link_online.c`); only
+  the cable's 16-bit words cross over (`pk_link_net.c`), and the save is backed up before the link starts.
 - **EDIT SAVE's COPY WHAT?**: `PRESETS` and `PASTE SET` first ask what to take from a set: all of it, `STATS ONLY`
   (nature, IVs, EVs) or any mix of nature, IVs, EVs, moves, held item and ability, so a Pokemon can keep its moves.
   They are the first two rows of a Pokemon's edit screen.

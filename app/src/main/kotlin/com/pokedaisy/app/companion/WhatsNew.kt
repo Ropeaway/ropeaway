@@ -37,7 +37,7 @@ object WhatsNew {
 
     /** Newest first. */
     val RELEASES: List<Notes> by lazy {
-        listOf(NOTES_ROPEAWAY_0_4_44, NOTES_ROPEAWAY_0_4_43, NOTES_ROPEAWAY_0_4_42, NOTES_ROPEAWAY_0_4_41, NOTES_ROPEAWAY_0_4_40, NOTES_ROPEAWAY_0_4_39, NOTES_ROPEAWAY_0_4_38, NOTES_ROPEAWAY_0_4_37, NOTES_ROPEAWAY_0_4_36, NOTES_ROPEAWAY_0_4_35, NOTES_ROPEAWAY_0_4_34, NOTES_ROPEAWAY_0_4_33, NOTES_ROPEAWAY_0_4_32, NOTES_ROPEAWAY_0_4_31, NOTES_ROPEAWAY_0_4_30, NOTES_ROPEAWAY_0_4_29, NOTES_ROPEAWAY_0_4_28, NOTES_ROPEAWAY_0_4_27, NOTES_ROPEAWAY_0_4_26, NOTES_ROPEAWAY_0_4_25, NOTES_ROPEAWAY_0_4_24, NOTES_ROPEAWAY_0_4_23, NOTES_ROPEAWAY_0_4_22, NOTES_ROPEAWAY_0_4_21, NOTES_ROPEAWAY_0_4_20, NOTES_ROPEAWAY_0_4_19, NOTES_ROPEAWAY_0_4_18, NOTES_ROPEAWAY_0_4_17, NOTES_ROPEAWAY_0_4_16, NOTES_ROPEAWAY_0_4_15, NOTES_ROPEAWAY_0_4_14, NOTES_ROPEAWAY_0_4_13, NOTES_ROPEAWAY_0_4_12, NOTES_ROPEAWAY_0_4_11, NOTES_ROPEAWAY_0_4_10, NOTES_ROPEAWAY_0_4_9, NOTES_ROPEAWAY_0_4_8, NOTES_ROPEAWAY_0_4_7, NOTES_ROPEAWAY_0_4_6, NOTES_ROPEAWAY_0_4_5, NOTES_ROPEAWAY_0_4_4, NOTES_ROPEAWAY_0_4_3, NOTES_ROPEAWAY_0_4_2, NOTES_ROPEAWAY_0_4_1, NOTES_ROPEAWAY_0_4_0, NOTES_ROPEAWAY_0_1_0, hotfix("1.5.0.1", NOTES_1_5_0, "1.5.0.1 HOTFIX: turning a Samsung Galaxy sideways no longer closes the game.")) +
+        listOf(NOTES_ROPEAWAY_0_4_45, NOTES_ROPEAWAY_0_4_44, NOTES_ROPEAWAY_0_4_43, NOTES_ROPEAWAY_0_4_42, NOTES_ROPEAWAY_0_4_41, NOTES_ROPEAWAY_0_4_40, NOTES_ROPEAWAY_0_4_39, NOTES_ROPEAWAY_0_4_38, NOTES_ROPEAWAY_0_4_37, NOTES_ROPEAWAY_0_4_36, NOTES_ROPEAWAY_0_4_35, NOTES_ROPEAWAY_0_4_34, NOTES_ROPEAWAY_0_4_33, NOTES_ROPEAWAY_0_4_32, NOTES_ROPEAWAY_0_4_31, NOTES_ROPEAWAY_0_4_30, NOTES_ROPEAWAY_0_4_29, NOTES_ROPEAWAY_0_4_28, NOTES_ROPEAWAY_0_4_27, NOTES_ROPEAWAY_0_4_26, NOTES_ROPEAWAY_0_4_25, NOTES_ROPEAWAY_0_4_24, NOTES_ROPEAWAY_0_4_23, NOTES_ROPEAWAY_0_4_22, NOTES_ROPEAWAY_0_4_21, NOTES_ROPEAWAY_0_4_20, NOTES_ROPEAWAY_0_4_19, NOTES_ROPEAWAY_0_4_18, NOTES_ROPEAWAY_0_4_17, NOTES_ROPEAWAY_0_4_16, NOTES_ROPEAWAY_0_4_15, NOTES_ROPEAWAY_0_4_14, NOTES_ROPEAWAY_0_4_13, NOTES_ROPEAWAY_0_4_12, NOTES_ROPEAWAY_0_4_11, NOTES_ROPEAWAY_0_4_10, NOTES_ROPEAWAY_0_4_9, NOTES_ROPEAWAY_0_4_8, NOTES_ROPEAWAY_0_4_7, NOTES_ROPEAWAY_0_4_6, NOTES_ROPEAWAY_0_4_5, NOTES_ROPEAWAY_0_4_4, NOTES_ROPEAWAY_0_4_3, NOTES_ROPEAWAY_0_4_2, NOTES_ROPEAWAY_0_4_1, NOTES_ROPEAWAY_0_4_0, NOTES_ROPEAWAY_0_1_0, hotfix("1.5.0.1", NOTES_1_5_0, "1.5.0.1 HOTFIX: turning a Samsung Galaxy sideways no longer closes the game.")) +
             OLDER
     }
 
@@ -772,8 +772,33 @@ object WhatsNew {
                 NEW,
                 listOf(
                     "3DS on Android (beta): X/Y, Omega Ruby/Alpha Sapphire, Sun/Moon, Ultra Sun/Ultra Moon and their hacks play in the app (play only, not yet checked on a device).",
-                    "Ultra Sun/Ultra Moon X menu: ONE SCREEN shows it on Windows, and a controller moves through it.",
-                    "Ultra Sun/Ultra Moon touch pages: ONE SCREEN swaps in the game's touch-screen pages on Windows.",
+                    "Sync folder on Android: the same synced save files and rules as Windows, so one folder keeps a save in step across your devices.",
+                    "Second screen in DS games: the phone page shows a DS game's party, bag, guide and battle card too (Windows and Linux).",
+                    "3DS touch screen peek: hold L2 (Tab on a keyboard) to see the touch screen in ONE SCREEN only while you hold it.",
+                    "3DS on a TV: ONE SCREEN shows the touch screen small beside the top one for DexNav, the PSS and the Rotom Dex.",
+                    "Ultra Sun/Ultra Moon in ONE SCREEN: the X menu shows and works with a controller, the game's touch pages swap in, and SWAP SCREENS on a page shows both screens (Windows).",
+                ),
+            ),
+            Section(
+                FIXES,
+                listOf(
+                    "Ropeaway look: game info, Patch a ROM, the update window and What's new no longer use the old pixel windows.",
+                    "Older fan games on Android: Essentials games made on Ruby 1.8 now play (beta).",
+                    "Game names: a build's \"Bug Fix\" words no longer end a game's name in the list.",
+                    "Import saves: on Windows it no longer offers a game's own save as one to import.",
+                ),
+            ),
+        ),
+    )
+
+    /** 0.4.45: the same version as the Windows and Linux program (one release, release-all.yml). */
+    private val NOTES_ROPEAWAY_0_4_45 = Notes(
+        "0.4.45",
+        listOf(
+            Section(
+                FIXES,
+                listOf(
+                    "Game info for Black 2: files named \"Black Version 2 (USA, Europe)\" or \"Boundless Black Version 2\" now get their game info on both apps.",
                 ),
             ),
         ),

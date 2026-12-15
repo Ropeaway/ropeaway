@@ -86,7 +86,8 @@ file(WRITE ${CMAKE_CURRENT_BINARY_DIR}/ui_fonts.h.new "${pd_ui_fonts_h}")
 configure_file(${CMAKE_CURRENT_BINARY_DIR}/ui_fonts.h.new ${CMAKE_CURRENT_BINARY_DIR}/ui_fonts.h COPYONLY)
 add_library(pd_linux_common STATIC rom_patch.c ips.c ups.c vcdiff.c vcdiff_secondary.c my_look.c my_themes.c my_fonts.c customize.c collection.c challenges.c datapack.c discord_rpc.c rom_archive.c shortcut.c launch_args.c steam.c remap.c hotkeys.c pc_game.c pc_wings.c bps.c save_import.c ff_music.c shiny_odds.c host_io.c pocket_os.c wild.c fly.c field_items.c gb_field.c hud.c quick_menu.c view_layout.c updater.c http.c boxart.c cover_gen.c cover_xbrz.cpp save_edit.c game_grid.c game_grid_themed.c app_theme.c game_support.c rom_list.c game_name.c library_view.c library_arrange.c ra.c screen_filter.c game_look.c link_play.c presets.c legality.c stat_tools.c docked_screen.c shader.cpp slang.cpp ../third_party/xbrz/xbrz.cpp ${PD_CORE} ../3ds/desktop/pd_png.c ../app/src/main/cpp/pk_savevf.c ../app/src/main/cpp/pk_gb_field.c battle_scene.c recap.c prompts.c save_slots.c launch_splash.c ui_kit.c battle_cards.c home_screen.c game_sheet.c settings_view.c layout_view.c game_info.c fulldex.c native3ds.c native3ds_bridge.c setup_doctor.c patch_naming.c safety_net.c save_sync.c autosave.c autosave_card.c power_profile.c retail_engine.c qr.c second_screen.c second_screen_json.c
   ../app/src/main/cpp/pk_call.c ../app/src/main/cpp/pk_host.c ../app/src/main/cpp/pk_wide.c ../app/src/main/cpp/pk_wide_gb.c
-  ../app/src/main/cpp/pk_rewind.c ../app/src/main/cpp/pk_link.c ../app/src/main/cpp/pk_cheats.c)
+  ../app/src/main/cpp/pk_rewind.c ../app/src/main/cpp/pk_link.c ../app/src/main/cpp/pk_cheats.c
+  coop_crypto.c coop_noise.c coop_wire.c coop_ws.c link_online.c ../app/src/main/cpp/pk_link_net.c)
 target_include_directories(pd_linux_common PUBLIC ${CMAKE_CURRENT_BINARY_DIR} ../third_party/xbrz ../3ds/core ../third_party/mgba/include ${CMAKE_CURRENT_BINARY_DIR}/mgba/include ${SDL2_INCLUDE_DIR})
 target_compile_definitions(pd_linux_common PUBLIC _GNU_SOURCE _POSIX_C_SOURCE=200809L)
 if(WIN32)
@@ -107,6 +108,12 @@ if(NOT POCKET_CHALLENGES_URL MATCHES "^https://[A-Za-z0-9._~/%-]+$")
   message(FATAL_ERROR "POCKET_CHALLENGES_URL must be a plain https URL")
 endif()
 set_source_files_properties(challenges.c PROPERTIES COMPILE_DEFINITIONS POCKET_CHALLENGES_URL="${POCKET_CHALLENGES_URL}")
+# LINK PLAY > ONLINE: the co-op relay it uses unless the player sets one (the release workflow passes COOP_RELAY_URL, the
+# app's; a local build has none, and POCKET_COOP_RELAY in the environment overrides it). https only.
+set(POCKET_COOP_RELAY_URL "" CACHE STRING "LINK PLAY ONLINE's co-op relay (https://host[:port])")
+if(NOT POCKET_COOP_RELAY_URL MATCHES "^(https://[A-Za-z0-9][A-Za-z0-9.-]*(:[0-9]+)?/?)?$")
+  message(FATAL_ERROR "POCKET_COOP_RELAY_URL must be https://host[:port]")
+endif()
 set(POCKET_DISCORD_APP_ID "" CACHE STRING "Discord application ID for DISCORD STATUS")
 if(NOT POCKET_DISCORD_APP_ID MATCHES "^[0-9]*$")
   message(FATAL_ERROR "POCKET_DISCORD_APP_ID must be digits only")
@@ -118,7 +125,7 @@ set_source_files_properties(../third_party/xbrz/xbrz.cpp PROPERTIES COMPILE_OPTI
 set_source_files_properties(../app/src/main/cpp/pk_wide.c ../app/src/main/cpp/pk_wide_gb.c PROPERTIES COMPILE_OPTIONS -Wno-unused-parameter)
 target_link_libraries(pd_linux_common PUBLIC pd_archive pd_rcheevos mgba ${SDL2_LIBRARY} m Threads::Threads ${CMAKE_DL_LIBS})
 if(WIN32)
-  target_link_libraries(pd_linux_common PUBLIC winhttp ole32 uuid shell32 advapi32 ws2_32) # updater.c's release check and download; shortcut.c's .lnk; second_screen.c's sockets
+  target_link_libraries(pd_linux_common PUBLIC winhttp ole32 uuid shell32 advapi32 ws2_32 bcrypt) # updater.c's release check and download; shortcut.c's .lnk; second_screen.c's sockets; coop_crypto.c's random bytes
 endif()
 # SHADER > PRESET (slang.cpp): librashader's OpenGL runtime, built from linux/slang by cargo and linked in statically.
 # On by default wherever cargo is; without it PRESET draws as SHARP.
@@ -164,7 +171,7 @@ option(POCKET_LEGACY_LINE "Build the desktop-v bridge release" OFF)
 if(POCKET_LEGACY_LINE)
   target_compile_definitions(pd_linux_common PUBLIC POCKET_LEGACY_LINE)
 endif()
-target_compile_definitions(pokedaisy-linux PRIVATE POCKET_VERSION="${POCKET_VERSION}")
+target_compile_definitions(pokedaisy-linux PRIVATE POCKET_VERSION="${POCKET_VERSION}" POCKET_COOP_RELAY_URL="${POCKET_COOP_RELAY_URL}")
 # -Wformat-truncation stays a warning, not an error: GCC 16 (MSYS2's and the TrimUI image's since December 2026)
 # flags every bounded snprintf of a path or label that could in theory be cut short, which is what the bound is for.
 set(PD_WARNINGS -Wall -Wextra -Werror -Wno-error=format-truncation)
@@ -312,7 +319,8 @@ if(BUILD_TESTING)
   add_executable(linux-quick-menu-test test_quick_menu.c)
   add_executable(linux-autoscan-test test_autoscan.c)
   add_executable(linux-second-screen-test test_second_screen.c)
-  foreach(test linux-io-test linux-save-import-test linux-save-sync-test linux-runtime-test linux-wild-test linux-view-test linux-updater-test linux-shader-test linux-rom-list-test linux-game-name-test linux-library-view-test linux-library-arrange-test linux-boxart-folder-test linux-backdrop-test linux-wide-camera-test linux-day-night-test linux-bps-test linux-retail-engine-test linux-bezel-test linux-moves-test linux-gb-languages-test linux-packed-bag-test linux-save-edit-test linux-rom-tweaks-test linux-cheats-test linux-ff-music-test linux-shiny-odds-test linux-nuzlocke-test linux-screen-filter-test linux-link-play-test linux-presets-test linux-touch-test linux-stretch-test linux-pc-game-test linux-rom-archive-test linux-shortcut-test linux-launch-args-test linux-steam-test linux-remap-test linux-hotkeys-test linux-home-test linux-quick-hatch-test linux-wild-pin-test linux-shiny-hunt-test linux-spoilers-test linux-level-up-test linux-docked-test linux-share-test linux-app-theme-test linux-launch-splash-test linux-home-screen-test linux-battle-cards-test linux-game-sheet-test linux-settings-view-test linux-game-info-test linux-setup-doctor-test linux-missions-test linux-ra-ds-test linux-fame-test linux-game-look-test linux-slang-test linux-achievements-test linux-journey-test linux-discord-test linux-challenges-test linux-datapack-test linux-battle-scene-test linux-recap-test linux-save-slots-test linux-fulldex-test linux-native3ds-test linux-battle-calc-test linux-prompts-test linux-battle-buttons-test linux-language-test linux-tips-test linux-collection-test linux-my-look-test linux-my-themes-test linux-my-fonts-test linux-customize-test linux-pmd-test linux-pmd-explorers-test linux-rom-text-test linux-cover-gen-test linux-team-check-test linux-rom-patch-test linux-vcdiff-test linux-patch-naming-test linux-safety-net-test linux-autosave-test linux-showdown-test linux-rs-switch-test linux-power-profile-test linux-quick-menu-test linux-autoscan-test linux-second-screen-test)
+  add_executable(linux-online-link-test test_online_link.c)
+  foreach(test linux-io-test linux-save-import-test linux-save-sync-test linux-runtime-test linux-wild-test linux-view-test linux-updater-test linux-shader-test linux-rom-list-test linux-game-name-test linux-library-view-test linux-library-arrange-test linux-boxart-folder-test linux-backdrop-test linux-wide-camera-test linux-day-night-test linux-bps-test linux-retail-engine-test linux-bezel-test linux-moves-test linux-gb-languages-test linux-packed-bag-test linux-save-edit-test linux-rom-tweaks-test linux-cheats-test linux-ff-music-test linux-shiny-odds-test linux-nuzlocke-test linux-screen-filter-test linux-link-play-test linux-presets-test linux-touch-test linux-stretch-test linux-pc-game-test linux-rom-archive-test linux-shortcut-test linux-launch-args-test linux-steam-test linux-remap-test linux-hotkeys-test linux-home-test linux-quick-hatch-test linux-wild-pin-test linux-shiny-hunt-test linux-spoilers-test linux-level-up-test linux-docked-test linux-share-test linux-app-theme-test linux-launch-splash-test linux-home-screen-test linux-battle-cards-test linux-game-sheet-test linux-settings-view-test linux-game-info-test linux-setup-doctor-test linux-missions-test linux-ra-ds-test linux-fame-test linux-game-look-test linux-slang-test linux-achievements-test linux-journey-test linux-discord-test linux-challenges-test linux-datapack-test linux-battle-scene-test linux-recap-test linux-save-slots-test linux-fulldex-test linux-native3ds-test linux-battle-calc-test linux-prompts-test linux-battle-buttons-test linux-language-test linux-tips-test linux-collection-test linux-my-look-test linux-my-themes-test linux-my-fonts-test linux-customize-test linux-pmd-test linux-pmd-explorers-test linux-rom-text-test linux-cover-gen-test linux-team-check-test linux-rom-patch-test linux-vcdiff-test linux-patch-naming-test linux-safety-net-test linux-autosave-test linux-showdown-test linux-rs-switch-test linux-power-profile-test linux-quick-menu-test linux-autoscan-test linux-second-screen-test linux-online-link-test)
     target_compile_options(${test} PRIVATE -UNDEBUG ${PD_WARNINGS})
     target_link_libraries(${test} PRIVATE pd_linux_common)
     if(WIN32)
@@ -328,6 +336,9 @@ if(BUILD_TESTING)
     add_test(NAME linux-vcdiff-xdelta3-test COMMAND linux-vcdiff-test)
     set_tests_properties(linux-vcdiff-xdelta3-test PROPERTIES ENVIRONMENT "XDELTA3_CHECK=${XDELTA3}")
   endif()
+  # LINK PLAY > ONLINE's test: the app's Noise test vectors; with POCKET_COOP_RELAY set (a relay on this computer, see
+  # server/coop-relay's BIND_HOST) it also meets itself through that relay, else that part is skipped.
+  target_compile_definitions(linux-online-link-test PRIVATE NOISE_VECTORS="${CMAKE_CURRENT_SOURCE_DIR}/../app/src/test/resources/coop/noise-ik-25519-aesgcm-sha256.json")
   # SHADER > PRESET's test: its presets from the source tree; no display or no OpenGL 3.3 there is a skip.
   set_tests_properties(linux-slang-test PROPERTIES SKIP_RETURN_CODE 77)
   target_compile_definitions(linux-slang-test PRIVATE SLANG_TEST_DATA="${CMAKE_CURRENT_SOURCE_DIR}/test_data/slang")

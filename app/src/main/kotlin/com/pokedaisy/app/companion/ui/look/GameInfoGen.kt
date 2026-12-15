@@ -305,7 +305,7 @@ internal val GAME_INFO: List<RopeGameInfo> = listOf(
         starters = "Grass, Fire or Water",
         synopsis = "A new sequel returns to Unova two years after the first adventure. New routes and gyms change the badge journey, while a tournament brings back past champions and a studio lets you act in films.",
         checked = "2026-12-13",
-        names = listOf("white2", "white2version", "black2", "black2version"),
+        names = listOf("white2", "white2version", "black2", "black2version", "blackversion2", "whiteversion2"),
         tags = listOf("Original", "Long"),
     ),
     RopeGameInfo(
@@ -2537,7 +2537,7 @@ internal val GAME_INFO: List<RopeGameInfo> = listOf(
         starters = "Grass, Fire or Water",
         synopsis = "Black 2's story is kept and continues into a new Johto campaign. Redesigned trainers, level caps and eight more badges give the expanded roster a longer journey.",
         checked = "2026-12-13",
-        names = listOf("boundlessblack2"),
+        names = listOf("boundlessblack2", "boundlessblackversion2"),
         tags = listOf("Multi-region", "Big dex", "New story", "Nuzlocke-friendly"),
     ),
     RopeGameInfo(
