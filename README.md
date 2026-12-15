@@ -339,8 +339,8 @@ PC fan games made with RPG Maker XP, VX or VX Ace (most on Pokemon Essentials) p
   saves inside the app for now). Older Essentials games, written for the original RPG Maker XP player's Ruby 1.8
   (Awakening, Bushido, Empire, GS Vitro, Insurgence, Opalo, Realidea, Africanvs), play too: the app gets their
   scripts ready for its player as they start. Those were checked with the Android player and its scripts on a PC,
-  GS Vitro on an Android emulator up to its map, and Insurgence and Opalo on one through a new game, a save and that save
-  loaded back. The newer games were each started on an Android emulator (the
+  GS Vitro on an Android emulator up to its map, and Insurgence, Opalo and Realidea on one through a new game, a
+  save and that save loaded back. The newer games were each started on an Android emulator (the
   phone build of the player, not yet on a phone): ✅ goes from its title into a new game or a save with the companion
   reading it.
 
@@ -361,7 +361,7 @@ PC fan games made with RPG Maker XP, VX or VX Ace (most on Pokemon Essentials) p
 | Insurgence | Original RPG Maker XP player (runs on a newer one) | ◐ PARTLY: party, place, zoom, `WIDE VIEW` | ✅ a new game, a save and that save loaded back; party and place fill in (on an emulator, not yet a phone) | Run on copy |
 | GS Vitro | Essentials v16 | ◐ PARTLY: party, place (the companion panel fills on the handheld audit) | Beta: title, new game, save, load ¹; on an emulator up to its map | Not yet |
 | Opalo | Essentials v15/16 | ◐ PARTLY: party, place; starts in English | Beta: title, new game, save, load ¹; on an emulator a new game, a save and that save loaded back, with the place filling in (its picture still sits small in a corner) | Run on copy |
-| Realidea | Essentials v15/16 | ◐ PARTLY: party, place; starts in English | Beta: title, new game, save, load ¹ | Run on copy |
+| Realidea | Essentials v15/16 | ◐ PARTLY: party, place; starts in English | ◐ PARTLY: a new game, a save and that save loaded back, in English, filling the screen; the place fills in, the party not yet seen (on an emulator, not yet a phone) | Run on copy |
 | Africanvs | Essentials v15/16 | ◐ PARTLY: party, place; starts in English | Beta: title, new game, save, load ¹ | Run on copy |
 | Reminiscencia | Essentials v15/16 | ◐ PARTLY: party, place; starts in English | ◐ PARTLY: a new game starts, in English, with the companion panel | Run on copy |
 | Keishou | Essentials | ◐ PARTLY: party, place | ✅ a new game, a save and that save loaded back; party, place, `BAG`, `DEX` and `GUIDE` fill in | Run on copy |
@@ -721,6 +721,9 @@ Every change, one line each (a pull request that changes what the fork adds upda
   Insurgence, Opalo, Realidea, Africanvs), which stopped at once on the app's Ruby 3.1 player, have their scripts
   mended as they start (1.8's syntax, its `proc`, its string bytes and library calls, the compatibility script their
   own Windows player runs), and save in the app's folder for the game when the game's own folder can't be written.
+- **Older fan games fill the screen on Android**: an older Essentials game that never asks the player to change size
+  (GS Vitro, Realidea) was drawn small in a corner; the player now takes the game's own size before it starts, and a
+  menu shown before the game proper (Awakening's language menu) fills the screen too.
 - **Insurgence plays on Android**: its buttons reach the game (it asks Windows for every key, and the app now answers
   from the touch buttons and the controller), its biggest outdoor maps draw (their tile sheets are taller than the
   graphics chip takes, so the tiles are copied out one by one) and its flying maps are drawn flat, as on the desktop.
