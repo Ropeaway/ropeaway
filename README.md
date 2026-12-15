@@ -363,7 +363,7 @@ PC fan games made with RPG Maker XP, VX or VX Ace (most on Pokemon Essentials) p
 | Realidea | Essentials v15/16 | ◐ PARTLY: party, place; starts in English | Beta: title, new game, save, load ¹ | Run on copy |
 | Africanvs | Essentials v15/16 | ◐ PARTLY: party, place; starts in English | Beta: title, new game, save, load ¹ | Run on copy |
 | Reminiscencia | Essentials v15/16 | ◐ PARTLY: party, place; starts in English | ◐ PARTLY: a new game starts, in English, with the companion panel | Run on copy |
-| Keishou | Essentials | ◐ PARTLY: party, place | ◐ PARTLY: a new game starts; the companion not checked yet | Run on copy |
+| Keishou | Essentials | ◐ PARTLY: party, place | ✅ a new game, a save and that save loaded back; party, place, `BAG`, `DEX` and `GUIDE` fill in | Run on copy |
 | Giovanni Origins | Essentials | ◐ PARTLY: party, place | ◐ PARTLY: a new game starts | Run on copy |
 | Phoenix Rising | Its own player | ▶ PLAY ONLY: zoom, xBRZ, clock and play time beside it | ❌ (not RPG Maker) | Run on copy |
 
@@ -771,6 +771,10 @@ Every change, one line each (a pull request that changes what the fork adds upda
   nothing instead of stopping the game; and the companion gets its settings from a
   small script as well as from the environment, so it fills in where the player runs on a translated C library (an
   x86_64 tablet or emulator running the arm64 player).
+- **The phone keyboard's Enter confirms in fan games on Android**: a game reads the keys once a frame, and the
+  on-screen keyboard sends Enter's press and release together, so a game that asks for Enter (Keishou's name entry,
+  "Press Enter to confirm") never saw it and a player with no hardware keyboard couldn't get past naming. Every key
+  from a keyboard is now held down for at least 80 ms, a few frames, before it's let go.
 - **Fan games with an accent in their settings start on Android** (Reminiscencia, Indigo, Eon Guardians): mkxp-z runs
   each `mkxp.json` it reads, and the game's title, through a character set guess, and for some guesses it crashed at
   once (a converter used without checking it opened), on phones as well as the emulator. The player is fixed
