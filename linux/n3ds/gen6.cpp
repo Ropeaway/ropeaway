@@ -458,6 +458,52 @@ bool pk6_decrypt(const uint8_t* raw, uint8_t* out) {
   return sum == le16(out + 6);
 }
 
+void pk6_encrypt(const uint8_t* plain, uint8_t* raw, bool party) {
+  static const char* const ORDERS[24] = {"ABCD", "ABDC", "ACBD", "ACDB", "ADBC", "ADCB", "BACD", "BADC",
+                                         "BCAD", "BCDA", "BDAC", "BDCA", "CABD", "CADB", "CBAD", "CBDA",
+                                         "CDAB", "CDBA", "DABC", "DACB", "DBAC", "DBCA", "DCAB", "DCBA"};
+  const size_t size = party ? PK6_PARTY : PK6_STORED;
+  uint8_t p[PK6_PARTY], shuffled[PK6_PARTY];
+  std::memcpy(p, plain, size);
+  uint16_t sum = 0;
+  for (size_t j = 8; j < PK6_STORED; j += 2) sum = uint16_t(sum + le16(p + j));
+  p[6] = uint8_t(sum), p[7] = uint8_t(sum >> 8);
+  const uint32_t ec = le32(p);
+  std::memcpy(shuffled, p, size);
+  const char* order = ORDERS[((ec >> 13) & 31) % 24];
+  for (int k = 0; k < 4; k++) std::memcpy(shuffled + 8 + 56 * k, p + 8 + 56 * (order[k] - 'A'), 56);
+  std::memcpy(raw, shuffled, 8);
+  uint32_t seed = ec;
+  for (size_t i = 8; i < size; i += 2) {
+    if (i == PK6_STORED) seed = ec;
+    seed = seed * 0x41C64E6Du + 0x6073u;
+    const uint16_t v = uint16_t(le16(shuffled + i) ^ (seed >> 16));
+    raw[i] = uint8_t(v), raw[i + 1] = uint8_t(v >> 8);
+  }
+}
+
+bool load_save_tables(const std::filesystem::path& cart, const Gen6Layout& layout, int language, Gen6SaveTables& out) {
+  out = {};
+  RomFs fs;
+  if (!fs.open(cart)) return false;
+  std::vector<uint8_t> blob;
+  if (!fs.read(layout.personalPath, blob)) return false;
+  out.personal = garc_files(blob);
+  // The last file is every record again in one (Gen 6 / 7 keep it there): it isn't a species.
+  if (!out.personal.empty() && out.personal.back().size() > 0x100) out.personal.pop_back();
+  if (!fs.read(layout.movesPath, blob)) return false;
+  auto moves = garc_files(blob);
+  if (layout.movesPacked) moves = moves.empty() ? moves : packed_files(moves[0]);
+  for (const auto& f : moves) out.movePp.push_back(f.size() >= 6 ? f[5] : 0);
+  // The ability names' text file (found on the US carts, the line of each ability by its number).
+  const int abilityFile = layout.family == Gen6Layout::XY ? 34 : layout.family == Gen6Layout::ORAS ? 37
+                          : &layout == &GEN7_USUM ? 101 : 96;
+  if (!fs.read(layout.textArchive(language), blob)) return false;
+  const auto text = garc_files(blob);
+  if (size_t(abilityFile) < text.size()) out.abilities = text_lines(text[size_t(abilityFile)]);
+  return !out.personal.empty() && !out.movePp.empty() && !out.abilities.empty();
+}
+
 bool pk6_decode(const uint8_t* p, Gen6Mon& m) {
   m = {};
   m.species = le16(p + 0x08);
