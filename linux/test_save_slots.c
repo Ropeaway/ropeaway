@@ -51,6 +51,10 @@ int main(void) {
   assert(slots_group_match(SLOT_GROUP_PC, "Game", "Game_2.rxdata"));
   assert(slots_group_match(SLOT_GROUP_PC, "Game", "Game_autosave.rxdata"));
   assert(slots_group_match(SLOT_GROUP_PC, "Game", "Game.rxdata.bak"));
+  assert(slots_group_match(SLOT_GROUP_PC, "Game", "Game.rxdata.autosave")); // AUTOSAVE goes with its save
+  assert(slots_group_match(SLOT_GROUP_PC, "Game", "Game.rxdata.autosave.ini"));
+  assert(slots_group_match(SLOT_GROUP_PC, "Game", "Game.rxdata.saved.ini"));
+  assert(!slots_group_match(SLOT_GROUP_PC, "Game", "Game.rxdata.autosave.tmp"));
   assert(!slots_group_match(SLOT_GROUP_PC, "Game", "Game.ini"));
   assert(!slots_group_match(SLOT_GROUP_PC, "Game", "Game.exe"));
   assert(!slots_group_match(SLOT_GROUP_PC, "Game", "Game.rgssad"));

@@ -22,11 +22,10 @@ class HotkeyBindingTest {
     }
 
     @Test
-    fun companionHotkeyIsUnboundUntilThePlayerBindsIt() {
+    fun companionHotkeyIsOnL3ByDefault() {
         val dir = tmp.newFolder()
-        // Its whole point on one screen is replacing a hidden COMPANION BUTTON tab, so it must not take a button
-        // from the game by default.
-        assertEquals(emptyList<String>(), Hotkeys.load(dir).rawBindings[Action.COMPANION])
+        // The default since 0.4.47: L3 (the owner's pick). An older file moves to it once (Hotkeys.REV).
+        assertEquals(listOf("BUTTON_THUMBL"), Hotkeys.load(dir).rawBindings[Action.COMPANION])
     }
 
     @Test

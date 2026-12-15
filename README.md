@@ -345,7 +345,7 @@ PC fan games made with RPG Maker XP, VX or VX Ace (most on Pokemon Essentials) p
 | Game | Built on | Windows | Android | Checked on Windows |
 | --- | --- | --- | --- | --- |
 | Reborn | Essentials (Reborn's own) | ◐ PARTLY: party, place, battle with the foe's card | ✅ a new game starts | Run on copy |
-| Rejuvenation | Essentials (Reborn's own) | ◐ PARTLY: party, place | ◐ its title; ran out of memory on the emulator after it | Run on copy |
+| Rejuvenation | Essentials (Reborn's own) | ◐ PARTLY: party, place | ✅ a new game starts (its own `Updates` line patches the game and closes it; start it again) | Run on copy |
 | Desolation | Essentials (Reborn's own) | ◐ PARTLY: party, place | ✅ a new game starts | Run on copy |
 | Tectonic | Essentials v19.1 | ◐ PARTLY: party, place, dex counts | ✅ a new game starts | Run on copy |
 | Fire Ash | Essentials v19.1 | ◐ PARTLY: party, place, battle, zoom | ✅ a save loads; `BAG` and `GUIDE` fill in | Run on copy |
@@ -367,7 +367,7 @@ PC fan games made with RPG Maker XP, VX or VX Ace (most on Pokemon Essentials) p
 ¹ Checked with the Android player and its scripts on a PC (the games' title, a new game up to the first map you
 walk on, a save, and that save loaded back); a phone hasn't played them yet.
 
-Also checked on Android: Keishou ◐ (a new game starts; the companion not checked yet), Giovanni Origins ◐ (its title and `New Game` menu).
+Also checked on Android: Keishou ◐ (a new game starts; the companion not checked yet), Giovanni Origins ✅ (a new game starts).
 Another RPG Maker game with a `Game.ini` plays as well, untested. No companion data from a real playthrough of a fan
 game exists yet, so treat the wings' tags as expected, not proven.
 
@@ -629,15 +629,19 @@ Every change, one line each (a pull request that changes what the fork adds upda
   picture and `SAFETY NET KEPT` over the game; one per battle, up to three per game (the oldest replaced), listed under
   the slots in `STATES` and loaded with `UNDO LOAD` behind it. Never during hardcore, link play or a co-op battle; DS
   and 3DS come later.
-- **`AUTOSAVE`** (desktop, GBA, DS and 3DS games; `SETTINGS` > `GAMEPLAY` and a DS game's own `SETTINGS`, on at first): a state kept after each big moment (a
+- **`AUTOSAVE`** (desktop, GBA, DS and 3DS games and PC fan games; `SETTINGS` > `GAMEPLAY` and a DS game's own `SETTINGS`, on at first): a state kept after each big moment (a
   badge, a trainer battle won, a new POKéDEX entry, a new area, the Hall of Fame, ten minutes of play without a save),
   once back on the field, with `AUTOSAVED` over the game (`linux/autosave.c`). When a game starts and its autosave is
   further on than the save (closed without saving, and not left properly since, which `CONTINUE` covers), a card
   shows the two side by side and asks `RESTORE AUTOSAVE` or `PLAY FROM SAVE`. Restoring loads the state; the save
   file is never written. DS games read their play time, badges, POKéDEX and place from the save in memory
   (`linux/dsperate/frontend.cpp`); 3DS games (Azahar) keep one after a new area, a new party Pokemon and ten minutes of
-  play, from what their companion reads (`linux/n3ds/n3ds_frontend.cpp`). Never during hardcore or link play; Android
-  and PC fan games come next.
+  play, from what their companion reads (`linux/n3ds/n3ds_frontend.cpp`). PC fan games (Windows, with the wings) have
+  no states: the game's own save code writes `<save>.autosave` beside the save, once the player stands free on the map
+  (`linux/pc_companion.rb`, `PokeDaisyAutosave`; the real save is never written there, and a game whose save code
+  touches other files skips it), and the question comes before the game starts, where `RESTORE AUTOSAVE` backs the save
+  up to `pokedaisy-backups` and then puts the autosave in its place. Never during hardcore or link play; Android comes
+  next.
 - **`COPY AS SHOWDOWN` and `COPY TEAM` on `PARTY`** (desktop and Android): a summary copies the Pokemon, or the whole party (Eggs
   left out), to the clipboard as Showdown text, with only what the game can be read for (`3ds/core/pd_showdown.c`,
   the same writer as `EDIT SAVE`'s `COPY AS SHOWDOWN`). The app's is a port of it, rule for rule

@@ -112,6 +112,7 @@ struct pc_state {
   bool zoomOff;                         // the companion gave ZOOM up for this play (the game's events kept undoing it)
   bool wideShown;                       // the game draws WIDE VIEW's shape now (the plain map), not its own
   char save[1024];                      // the game's save file (Game.rxdata wherever the game keeps it), "" not said
+  int autosaved;                        // AUTOSAVE: the autosaves the companion kept this play (pc_companion.rb)
 };
 bool pc_state_parse(const char *json, struct pc_state *out);
 /* THE BOOK (pc_companion.rb's book.json, BAG / DEX / GUIDE in the GAME MENU): the bag pocket by pocket, every species

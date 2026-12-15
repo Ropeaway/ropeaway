@@ -21,7 +21,7 @@ static void test_state(void) {
       "\"name\":\"Leafa\",\"level\":10,\"hp\":0,\"maxhp\":31,\"status\":\"PSN\",\"egg\":false,\"shiny\":true,"
       "\"types\":[\"GRASS\",\"POISON\"],\"item\":\"Berry\",\"icon\":\"Graphics/Icons/icon001.png\"}],"
       "\"badges\":2,\"money\":12345,\"time\":81,\"map_id\":51,\"map\":\"Intro \\\"Town\\\" \\u00e9\",\"wild\":[],"
-      "\"battle\":false,\"extra\":{\"nested\":[1,2,{\"a\":null}]}}";
+      "\"battle\":false,\"autosaved\":3,\"extra\":{\"nested\":[1,2,{\"a\":null}]}}";
   struct pc_state s;
   assert(pc_state_parse(json, &s));
   assert(!strcmp(s.scene, "Scene_Map"));
@@ -34,6 +34,7 @@ static void test_state(void) {
   assert(s.badges == 2 && s.money == 12345 && s.seconds == 81 && s.mapId == 51);
   assert(!strncmp(s.map, "Intro \"Town\"", 12));
   assert(s.wildCount == 0 && !s.battle);
+  assert(s.autosaved == 3); // AUTOSAVE: the companion's count, for the toast
 
   static const char battle[] = "{\"scene\":\"Scene_Map\",\"battle\":true,\"foes\":[{\"species\":\"Ratto\",\"level\":5,"
                                "\"hp\":10,\"maxhp\":20,\"types\":[\"NORMAL\"]}],\"foe_team\":{\"count\":3,\"alive\":2},"
@@ -44,6 +45,7 @@ static void test_state(void) {
   assert(s.foeTeam == 3 && s.foeAlive == 2);
   assert(s.wildCount == 1 && s.wild[0].min == 2 && s.wild[0].max == 5);
   assert(s.money == -1);
+  assert(s.autosaved == 0);
 
   assert(!pc_state_parse("{\"party\":[", &s));
   assert(!pc_state_parse("", &s));

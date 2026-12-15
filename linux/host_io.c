@@ -203,7 +203,9 @@ static bool backup_data(const char *savePath, const unsigned char *save, size_t 
     snprintf(path, sizeof path, "%s/%s", dir, names[0]);
     size_t lastSize;
     unsigned char *last = read_all(path, &lastSize);
-    write = !last || !same_save(last, lastSize, save, size);
+    // An RPG Maker save (a fan game's Game.rxdata) has no clock footer: every byte counts.
+    bool exact = !strcasecmp(ext, "rxdata") || !strcasecmp(ext, "rvdata") || !strcasecmp(ext, "rvdata2");
+    write = !last || (exact ? lastSize != size || memcmp(last, save, size) : !same_save(last, lastSize, save, size));
     free(last);
   }
   if (write) {
