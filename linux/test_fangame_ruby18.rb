@@ -52,6 +52,17 @@ class Win32API
   def call(*_a); 0; end
   alias Call call
 end
+# The player's Graphics, at RPG Maker XP's 640x480.
+module Graphics
+  @w, @h, @resizes = 640, 480, []
+  class << self
+    attr_reader :resizes
+    def width; @w; end
+    def height; @h; end
+    def resize_screen(w, h); @w, @h = w, h; @resizes << [w, h]; end
+    def snap_to_bitmap; nil; end
+  end
+end
 load ARGV[0]
 
 key = Win32API.new('user32', 'GetAsyncKeyState', 'i', 'i')
@@ -184,5 +195,23 @@ it.setup([Command.new(355, [+'enable_random ()']), Command.new(655, [+'return ()
 check("an event's f () reads as f()", it.script == ['enable_random()', 'return () if x', 'Hi ()'])
 check('Marshal.load reads a StringInput', Marshal.load(StringInput.new(Marshal.dump([1, 'ab']))) == [1, 'ab'])
 check('MiniRegistry answers with the default', MiniRegistry.get(MiniRegistry::HKEY_CURRENT_USER, 'x', 'y', 0) == 0)
+
+# Older Essentials' Sprite_Resizer: Graphics answers its own 512x384, the player's resize kept as oldresizescreen, and
+# an empty pbSetResizeFactor (GS Vitro) that never calls it.
+$ResizeFactor, $ResizeOffsetX, $ResizeOffsetY = 1.0, 0, 0
+RopeawayRuby18.fit_screen
+check('a game without Sprite_Resizer keeps the player as it is', Graphics.resizes.empty?)
+module Graphics
+  class << self
+    alias_method :oldresizescreen, :resize_screen
+    def width; 512; end
+    def height; 384; end
+  end
+end
+RopeawayRuby18.fit_screen
+check("the player takes the game's own size", Graphics.resizes == [[512, 384]] &&
+  RopeawayRuby18::REAL_SIZE.map(&:call) == [512, 384])
+RopeawayRuby18.fit_screen
+check('a player already at that size is left alone', Graphics.resizes == [[512, 384]])
 
 exit($fails.zero? ? 0 : 1)

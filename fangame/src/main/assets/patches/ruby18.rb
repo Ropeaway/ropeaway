@@ -180,8 +180,29 @@ module RopeawayRuby18
     save_folder
     temp_folder
     late_shims
+    fit_screen
   rescue StandardError => e
     LOG << "compat: #{e.class}: #{e.message}"
+  end
+
+  # The player's own size, kept before the game's scripts answer Graphics.width and height themselves.
+  REAL_SIZE = [(Graphics.method(:width) rescue nil), (Graphics.method(:height) rescue nil)].freeze
+
+  # Older Essentials (Sprite_Resizer) draws for a size of its own (DEFAULTSCREENWIDTH x DEFAULTSCREENHEIGHT, 512x384
+  # in most of these games) and sizes the player to it through pbSetResizeFactor, which keeps the player's resize as
+  # Graphics.oldresizescreen. Some games check Kernel.respond_to?(:pbSetResizeFactor), which is false for a method
+  # defined at the top level, and put an empty one in (GS Vitro), so the player stays at RPG Maker XP's 640x480 and
+  # the game is drawn in its top-left corner. Here the player gets the size Sprite_Resizer would have asked for.
+  def fit_screen
+    return unless Graphics.respond_to?(:oldresizescreen) && REAL_SIZE.all?
+    f = $ResizeFactor.is_a?(Numeric) && $ResizeFactor > 0 ? $ResizeFactor : 1.0
+    w = ((Graphics.width.to_i + $ResizeOffsetX.to_f * 2) * f).round
+    h = ((Graphics.height.to_i + $ResizeOffsetY.to_f * 2) * f).round
+    return if w <= 0 || h <= 0 || [w, h] == REAL_SIZE.map(&:call)
+    Graphics.oldresizescreen(w, h)
+    LOG << "screen #{w}x#{h}"
+  rescue Exception => e # mkxp-z's MKXPError is no StandardError
+    LOG << "screen: #{e.class}: #{e.message}"
   end
 
   SAVE_NAME = /\AGame.*\.rxdata(\.bak)?\z/i
