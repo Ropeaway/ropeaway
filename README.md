@@ -771,6 +771,10 @@ Every change, one line each (a pull request that changes what the fork adds upda
   nothing instead of stopping the game; and the companion gets its settings from a
   small script as well as from the environment, so it fills in where the player runs on a translated C library (an
   x86_64 tablet or emulator running the arm64 player).
+- **The List view scrolls back to its first game with a controller**: with the games grouped, the group's name stays
+  stuck at the top of the list and covers the row under it. Moving up with the D-pad scrolled each row only to the
+  list's top edge, under that name, so the row you were on was hidden and the first game never came back into sight.
+  A row you move to now scrolls on until it sits just under the group's name.
 - **The phone keyboard's Enter confirms in fan games on Android**: a game reads the keys once a frame, and the
   on-screen keyboard sends Enter's press and release together, so a game that asks for Enter (Keishou's name entry,
   "Press Enter to confirm") never saw it and a player with no hardware keyboard couldn't get past naming. Every key

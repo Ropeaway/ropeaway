@@ -6,6 +6,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -53,6 +54,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.flow.first
 
 /* HOME: the game list's front page in Ropeaway's looks, the same as the desktop's (linux/home_screen.c): a large card
  * for the game you're on (box art, where its save is, its tags and words about it, its three save slots and one row of
@@ -783,6 +785,20 @@ private fun ListBody(t: LookTheme, model: HomeModel, actions: HomeActions, narro
                 if (model.jumpSection in model.sections.indices)
                     state.scrollToItem(model.sections.take(model.jumpSection).sumOf { 1 + it.games.size })
             }
+            // A group's header sticks to the top and covers the row under it. Focus scrolls a row only up to the
+            // list's top edge, which is under that header: going up with the pad hid each row in turn, and the first
+            // game never came back out. This scrolls a focused row on down to just under the stuck header.
+            val reveal: suspend (String) -> Unit = reveal@{ key ->
+                if (model.sections.isEmpty()) return@reveal
+                androidx.compose.runtime.withFrameNanos { }
+                androidx.compose.runtime.snapshotFlow { state.isScrollInProgress }.first { !it }
+                val heads = model.sections.mapTo(HashSet<Any>()) { "head:${it.title}" }
+                val seen = state.layoutInfo.visibleItemsInfo
+                val head = seen.firstOrNull { it.key in heads } ?: return@reveal
+                val row = seen.firstOrNull { it.key == key } ?: return@reveal
+                val under = head.offset + head.size - row.offset
+                if (head.offset <= row.offset && under > 0) state.animateScrollBy(-under.toFloat())
+            }
             LazyColumn(
                 if (narrow) Modifier.fillMaxSize() else Modifier.width(screenW * 0.36f).fillMaxHeight(),
                 state = state,
@@ -791,13 +807,13 @@ private fun ListBody(t: LookTheme, model: HomeModel, actions: HomeActions, narro
                 if (model.sections.isEmpty())
                     items(order.size, key = { model.games[order[it]].key }) { k ->
                         val gi = order[k]
-                        ListRow(t, model, model.games[gi], gi, actions)
+                        ListRow(t, model, model.games[gi], gi, actions, reveal)
                     }
                 else for ((si, sec) in model.sections.withIndex()) {
                     stickyHeader(key = "head:${sec.title}") { SectionHeader(t, sec) { actions.onSection(si) } }
                     items(sec.games.size, key = { model.games[sec.games[it]].key }) { k ->
                         val gi = sec.games[k]
-                        ListRow(t, model, model.games[gi], gi, actions)
+                        ListRow(t, model, model.games[gi], gi, actions, reveal)
                     }
                 }
             }
@@ -813,12 +829,12 @@ private fun ListBody(t: LookTheme, model: HomeModel, actions: HomeActions, narro
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun ListRow(t: LookTheme, model: HomeModel, g: HomeGame, gi: Int, actions: HomeActions) {
+private fun ListRow(t: LookTheme, model: HomeModel, g: HomeGame, gi: Int, actions: HomeActions, reveal: suspend (String) -> Unit) {
     val c = t.c
     val src = androidx.compose.runtime.remember { MutableInteractionSource() }
     val focused by src.collectIsFocusedAsState()
     val req = androidx.compose.runtime.remember { androidx.compose.ui.focus.FocusRequester() }
-    LaunchedEffect(focused) { if (focused) { actions.onFocus(gi); actions.focusMemo?.last = req } }
+    LaunchedEffect(focused) { if (focused) { actions.onFocus(gi); actions.focusMemo?.last = req; reveal(g.key) } }
     val on = model.hero?.game == gi
     val night = c.look == RopeLook.NIGHT
     val rad = if (c.look == RopeLook.HANDHELD) t.em * 0.25f else t.em * 0.6f
