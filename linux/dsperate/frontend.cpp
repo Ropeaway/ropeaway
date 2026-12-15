@@ -606,6 +606,17 @@ extern "C" { bool pd_ds_resolution_new=false; }  // DS RESOLUTION's row carries 
 // POWER PROFILE (linux/power_profile.h): the host's profile in use, asked each frame: its FF LIMIT (percent, 0 none),
 // DS RESOLUTION LIMIT (0 none) and SIMPLE shaders; it hands back AUTO's switch to show ("POWER: ON BATTERY"), else null.
 extern "C" { const char* (*pd_ds_power)(int* ffLimit,int* dsLimit,bool* simple)=nullptr; }
+// Where ROM's battery save is: melonDS keeps it beside the ROM as <name>.sav (as standalone melonDS and the Android app
+// do, so a synced ROMs folder carries it), DSperate in DATA/saves. The host's SYNC FOLDER asks before the game opens.
+static std::string ds_save_path(const char* rom,const char* root,bool besideRom) {
+  std::filesystem::path dir=std::filesystem::u8path(root);auto romPath=std::filesystem::u8path(rom);
+  return besideRom?(romPath.parent_path()/(romPath.stem().u8string()+".sav")).u8string():(dir/"saves"/(romPath.filename().u8string()+".sav")).u8string();
+}
+extern "C" void pd_ds_save_file(const char* rom,const char* root,char* out,size_t size,bool* beside) {
+  bool besideRom=ds_core_create()->saveBesideRom(); // a core not yet booted: no game, nothing started
+  std::snprintf(out,size,"%s",ds_save_path(rom,root,besideRom).c_str());
+  if(beside)*beside=besideRom;
+}
 extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* shot,SDL_Renderer* renderer,bool (*keepRunning)()) {
   auto bytes=read_file(rom);if(bytes.size()<512 || bytes.size()>512u*1024*1024){std::fprintf(stderr,"DS: invalid ROM size\n");return 1;}
   char hex[41];{pd_sha1 h;pd_sha1_init(&h);pd_sha1_update(&h,bytes.data(),bytes.size());pd_sha1_hex(&h,hex);}
@@ -736,9 +747,8 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
   std::string err;if(!nds->boot(rom,bytes,err)){std::fprintf(stderr,"DS boot failed: %s\n",err.c_str());return 1;}
   std::filesystem::path dir=std::filesystem::u8path(root);auto romPath=std::filesystem::u8path(rom);auto filename=romPath.filename().u8string();
   std::filesystem::create_directories(dir/"saves");std::filesystem::create_directories(dir/"states");
-  // melonDS keeps the battery save beside the ROM as <name>.sav, as standalone melonDS and the Android app do, so a
-  // synced ROMs folder carries it; its startup backups then go to DATA/backups, not into that folder.
-  std::string save=nds->saveBesideRom()?(romPath.parent_path()/(romPath.stem().u8string()+".sav")).u8string():(dir/"saves"/(filename+".sav")).u8string();
+  // melonDS's save beside the ROM (ds_save_path): its startup backups then go to DATA/backups, not into that folder.
+  std::string save=ds_save_path(rom,root,nds->saveBesideRom());
   std::string tag=nds->stateTag(),state=(dir/"states"/(filename+tag+".ss")).u8string();
   std::string backups=(dir/"backups").u8string();const char* backupDir=pocket_backup_dir;
   if(nds->saveBesideRom() && !pocket_backup_dir)pocket_backup_dir=backups.c_str();

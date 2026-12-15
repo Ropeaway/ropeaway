@@ -128,7 +128,11 @@ Before you confirm with `IMPORT`:
 - The next time you start the game, it starts from this save rather than picking up where you left off.
 - The other emulator's file is never changed.
 
-The Windows and Linux version has the same tool under `SETTINGS` > `LIBRARY` > `IMPORT SAVES`, and finds Azahar and Citra's 3DS saves too.
+The Windows and Linux version has the same tool under `SETTINGS` > `SAVES` > `IMPORT SAVES`, and finds Azahar and Citra's 3DS saves too.
+
+## Sync saves between devices
+
+The Windows and Linux version can keep a game's save in a folder another program syncs, such as Syncthing or a cloud drive: `SETTINGS` > `SAVES` > `SYNC FOLDER`. Closing a game copies its save there, and starting a game asks before it uses a newer synced save, with yours backed up first. See [Sync saves between devices](windows.md#sync-saves-between-devices) in the Windows and Linux page.
 
 ## Resuming where you left off
 

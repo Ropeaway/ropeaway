@@ -490,6 +490,7 @@ Azahar submodule. The Android app builds with Gradle (`make test-quick` for the 
 | PC fan games | RPG Maker fan games (Reborn, Tectonic, Fire Ash, Insurgence, ...) played full screen on Windows with the wings beside them, `LT` / `RT` camera zoom, `WIDE VIEW` on the map, `L3` fast forward and instant text, `BUTTON LAYOUT` deciding the confirm button, the controller pressing the game's own keys in games that only read the keyboard, the controls shown under the picture (`CONTROL HINTS`), and the game put back (and given the controller again) after switching windows or a resolution change; Phoenix Rising (its own player) gets xBRZ from its real pixels, gliding zoom with right stick pan, the left stick as the D-pad, and the clock and play time beside it |
 | Nintendo 3DS | X, Y, Omega Ruby, Alpha Sapphire, Sun, Moon, Ultra Sun and Ultra Moon (and the Mystery Dungeon games Gates to Infinity and Super Mystery Dungeon, with no companion) from your own decrypted carts on Azahar (X, Y, Omega Ruby, Alpha Sapphire, X / Y Legacy, Rising Ruby, Sinking Sapphire, Sun, Moon, Ultra Sun, Ultra Moon and Prismatic Moon with the companion's PARTY and BAG, named from the cart), both screens in eight 3DS layouts (TOUCH IN WING and WINGS keep the top screen centred with the party and trainer beside it; a `3DS LAYOUT` picker in Settings) with SWAP SCREENS, the touch screen under the mouse or the right stick's stylus, a DOCKED layout, save states, fast forward and SHADER / COLORS (a build with `POCKET_AZAHAR`; the rest of Android's companion and ZOOM still to come) |
 | 3DS games on Android | The Android app plays the 3DS games the desktop does (X to Ultra Moon, the Legacy and Rising Ruby / Sinking Sapphire hacks, Prismatic Moon, the two Mystery Dungeon games) on Azahar, from your own decrypted `.3ds` / `.cci` carts: PokeDaisy 1.7's n3ds module, in an APK built with `-Ppokedaisy.n3ds=true` (not the release yet). Both screens (a second display, or one screen laid out by `DS LAYOUT`), touch, `GAME BUTTONS`' DS map, the circle pad on the left stick, a menu with a state, the save beside the game (handed to Azahar before the boot and taken back, backed up both ways), a `3DS` quick view in the library; no companion yet |
+| Save sync | `SYNC FOLDER` on the desktop: saves kept in a folder Syncthing or a cloud drive syncs, sent when a game closes, a newer synced one offered (yours backed up first) when it starts |
 | Second screen | `SECOND SCREEN` on the desktop: `PARTY`, `BAG`, `GUIDE` and the battle card on a phone or tablet's browser on the same network (a QR code to open it), read only, no account |
 | Play | Level cap, low PP warning, power profiles (`PLUGGED`, `BATTERY`, `DOCKED`), `CHEATS` on the desktop |
 | Games | A [game support](#game-support) table comparing Windows, Linux and Android, with what Android needs for each kind of game |
@@ -499,6 +500,12 @@ Every change, one line each (a pull request that changes what the fork adds upda
 <details>
 <summary>The full list</summary>
 
+- **SYNC FOLDER on the desktop**: `SETTINGS` > `SAVES` > `SYNC FOLDER` (off at first, NEW) keeps each GBA, Game Boy
+  and DS game's save in a folder another program syncs (Syncthing, a cloud drive): closing a game copies it there as
+  `<game>.sav` with a `<game>.json` note (its SHA-1, time, device and version), and starting one asks `USE SYNCED SAVE`,
+  `KEEP THIS ONE` or `LATER` when the folder's copy is newer, or `TWO DIFFERENT SAVES` with both times when both changed
+  since the last sync. Every save replaced is backed up first, nothing is merged, nothing is written while a game runs.
+  `IMPORT SAVES`, `TRADE SAVES` and `SAVE BACKUPS` moved from `LIBRARY` into the new `SAVES` group with it.
 - **SECOND SCREEN on the desktop**: the companion's `SETTINGS` > `COMPANION` > `SECOND SCREEN` (off at first, NEW)
   serves a page on the home network (plain HTTP on a free port, bound to the network's own address, at an address with
   a fresh random code) with `PARTY`, `BAG`, `GUIDE` and the battle card for a phone or tablet's browser; SETTINGS shows
@@ -1141,11 +1148,11 @@ Every change, one line each (a pull request that changes what the fork adds upda
   `CLOSE GAME` buttons at its foot (the close asks first, `Cancel` picked). The bezel bars never say a thing twice
   (a filler included): the top one defaults to the place, the clock and the next boss with its cap, the bottom one
   to `BADGES n/8`, the play time and the money, and the zoom reads as a share of the picture (`ZOOM 75%`).
-- **TRADE SAVES on the desktop**: a GBA game's options (or `SETTINGS` > `LIBRARY` > `TRADE SAVES`) trade or send
+- **TRADE SAVES on the desktop**: a GBA game's options (or `SETTINGS` > `SAVES` > `TRADE SAVES`) trade or send
   a PC box Pokemon between two games' saves with the games' own rules (the islands link gate, the regional dex,
   trade evolutions), as the Android app does. `SAVE BOTH` backs up and checks both saves, and puts the first back
   if the second can't be written.
-- **IMPORT SAVES on the desktop**: `SETTINGS` > `LIBRARY` > `IMPORT SAVES` (or a game's `IMPORT SAVE`) finds saves
+- **IMPORT SAVES on the desktop**: `SETTINGS` > `SAVES` > `IMPORT SAVES` (or a game's `IMPORT SAVE`) finds saves
   from RetroArch, mGBA, DeSmuME, melonDS, NO$GBA, Azahar and Citra in their usual folders, matches each to a game by
   name (3DS by title), says whether it is new, newer, older or the same as the game's own, and brings it in fixed:
   RetroArch's compressed saves unpacked, NO$GBA / Action Replay headers and DeSmuME's footer taken off, sizes evened

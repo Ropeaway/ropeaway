@@ -2,7 +2,7 @@
 // hand: change those and run `make -C 3ds tables`. The keys the 3DS / Linux code uses, in strcmp order (pd_tr.h).
 #include "pd_tr.h"
 
-const struct pd_tr_entry pd_tr_table[911] = {
+const struct pd_tr_entry pd_tr_table[918] = {
     { "  NONE", { "  NONE", "  AUCUN", "  KEINS", "  NESSUNO", "  NINGUNO", "  NENHUM", "  NENHUM" } },
     { "  UNAVAILABLE", { "  UNAVAILABLE", "  INDISPONIBLE", "  NICHT VERFÜGBAR", "  NON DISPONIBILE", "  NO DISPONIBLE", "  INDISPONÍVEL", "  INDISPONÍVEL" } },
     { " (WITH %s)", { " (WITH %s)", " (AVEC %s)", " (MIT %s)", " (CON %s)", " (CON %s)", " (COM %s)", " (COM %s)" } },
@@ -475,6 +475,7 @@ const struct pd_tr_entry pd_tr_table[911] = {
     { "NO MOVE DATA", { "NO MOVE DATA", "AUCUNE DONNÉE DE CAPACITÉ", "KEINE ATTACKENDATEN", "NESSUN DATO MOSSE", "SIN DATOS DE MOVIMIENTOS", "SEM DADOS DE GOLPES", "SEM DADOS DE GOLPES" } },
     { "NO NEED TO HOLD B", { "NO NEED TO HOLD B", "PLUS BESOIN DE TENIR B", "B NICHT MEHR HALTEN", "NON SERVE TENERE B", "SIN MANTENER B", "SEM SEGURAR B", "SEM MANTER B" } },
     { "NO POKéDEX YET", { "NO POKéDEX YET", "PAS ENCORE DE POKéDEX", "NOCH KEIN POKéDEX", "ANCORA NESSUN POKéDEX", "AÚN NO HAY POKéDEX", "AINDA SEM POKéDEX", "AINDA SEM POKéDEX" } },
+    { "NO SAVE HERE YET", { "NO SAVE HERE YET", "PAS ENCORE DE SAUVEGARDE ICI", "HIER NOCH KEIN SPIELSTAND", "ANCORA NESSUN SALVATAGGIO QUI", "AÚN NO HAY PARTIDA AQUÍ", "AINDA SEM SAVE AQUI", "AINDA SEM GRAVAÇÃO AQUI" } },
     { "NO SPOILERS", { "NO SPOILERS", "SANS SPOILERS", "KEINE SPOILER", "NIENTE SPOILER", "SIN SPOILERS", "SEM SPOILERS", "SEM SPOILERS" } },
     { "NO STATS FOR THIS ONE", { "NO STATS FOR THIS ONE", "PAS DE STATS POUR CELUI-CI", "KEINE WERTE FÜR DIESES", "NESSUNA STAT. PER QUESTO", "SIN STATS PARA ESTE", "SEM STATS PARA ESTE", "SEM STATS PARA ESTE" } },
     { "NO THANKS", { "NO THANKS", "NON MERCI", "NEIN DANKE", "NO GRAZIE", "NO, GRACIAS", "NÃO, OBRIGADO", "NÃO, OBRIGADO" } },
@@ -559,6 +560,7 @@ const struct pd_tr_entry pd_tr_table[911] = {
     { "PER HOUR", { "PER HOUR", "PAR HEURE", "PRO STUNDE", "ALL'ORA", "POR HORA", "POR HORA", "POR HORA" } },
     { "PHASES", { "PHASES", NULL, "PHASEN", "FASI", "FASES", "FASES", "FASES" } },
     { "PICK A LEVEL", { "PICK A LEVEL", "CHOISIR UN NIV.", "LEVEL WÄHLEN", "SCEGLI UN LV", "ELEGIR NIVEL", "ESCOLHER NÍVEL", "ESCOLHER NÍVEL" } },
+    { "PICK THE SYNC FOLDER", { "PICK THE SYNC FOLDER", "CHOISIR LE DOSSIER SYNCHRO", "SYNC-ORDNER WÄHLEN", "SCEGLI LA CARTELLA SYNC", "ELEGIR LA CARPETA SYNC", "ESCOLHER A PASTA SYNC", "ESCOLHER A PASTA SYNC" } },
     { "PICTURE", { "PICTURE", "IMAGE", "BILD", "IMMAGINE", "IMAGEN", "IMAGEM", "IMAGEM" } },
     { "PIN", { "PIN", "ÉPINGLER", "PINNEN", "FISSA", "FIJAR", "FIXAR", "FIXAR" } },
     { "PINK", { "PINK", "ROSE", "ROSA", "ROSA", "ROSA", "ROSA", "ROSA" } },
@@ -652,6 +654,7 @@ const struct pd_tr_entry pd_tr_table[911] = {
     { "SAVE STATE", { "SAVE STATE", "SAUVER ÉTAT", "SAVESTATE SICHERN", "SALVA STATO", "GUARDAR ESTADO", "SALVAR ESTADO", "GUARDAR ESTADO" } },
     { "SAVE STATES", { "SAVE STATES", "ÉTATS SAUVEGARDÉS", "SAVESTATES", "STATI SALVATI", "ESTADOS GUARDADOS", "ESTADOS SALVOS", "ESTADOS GUARDADOS" } },
     { "SAVED", { "SAVED", "SAUVÉ", "GESICHERT", "SALVATO", "GUARDADO", "SALVO", "GUARDADO" } },
+    { "SAVES", { "SAVES", "SAUVEGARDES", "SPIELSTÄNDE", "SALVATAGGI", "PARTIDAS", NULL, "GRAVAÇÕES" } },
     { "SAVES FOLDER", { "SAVES FOLDER", "DOSSIER DES SAUVEGARDES", "SPIELSTAND-ORDNER", "CARTELLA SALVATAGGI", "CARPETA DE PARTIDAS", "PASTA DE SAVES", "PASTA DE GUARDADOS" } },
     { "SAVINGS", { "SAVINGS", "ÉPARGNE", "ERSPARTES", "RISPARMI", "AHORROS", "POUPANÇA", "POUPANÇA" } },
     { "SCANLINES", { "SCANLINES", NULL, NULL, "SCANLINE", NULL, NULL, NULL } },
@@ -744,8 +747,11 @@ const struct pd_tr_entry pd_tr_table[911] = {
     { "SWAP SCREENS", { "SWAP SCREENS", "INVERSER LES ÉCRANS", "BILDSCHIRME TAUSCHEN", "SCAMBIA SCHERMI", "INTERCAMBIAR PANTALLAS", "TROCAR TELAS", "TROCAR ECRÃS" } },
     { "SWITCH", { "SWITCH", "ÉCHANGER", "TAUSCHEN", "SCAMBIA", "CAMBIAR", "TROCAR", "TROCAR" } },
     { "SWITCH OFF", { "SWITCH OFF", "COUPER", "ABSCHALTEN", "SPEGNI", "APAGAR", "DESLIGAR", "DESLIGAR" } },
+    { "SYNC FOLDER", { "SYNC FOLDER", "DOSSIER SYNCHRO", "SYNC-ORDNER", "CARTELLA SYNC", "CARPETA SYNC", "PASTA SYNC", "PASTA SYNC" } },
+    { "SYNCED SAVE", { "SYNCED SAVE", "SAUVEGARDE SYNCHRO", "SYNC-SPIELSTAND", "SALVATAGGIO SYNC", "PARTIDA SYNC", "SAVE SINCRONIZADO", "GRAVAÇÃO SINCRONIZADA" } },
     { "Save a state of the game as it is now? It replaces the last one. The save file isn't touched.", { "Save a state of the game as it is now? It replaces the last one. The save file isn't touched.", "Sauvegarder l'état du jeu maintenant ? Il remplace le dernier. La sauvegarde ne change pas.", "Einen State des Spiels jetzt sichern? Er ersetzt den letzten. Der Spielstand bleibt unberührt.", "Salvare uno stato del gioco così com'è? Sostituisce l'ultimo. Il salvataggio resta intatto.", "¿Guardar un estado del juego tal cual? Reemplaza al último. La partida no se toca.", "Salvar um estado do jogo agora? Substitui o último. O save não muda.", "Guardar um estado do jogo agora? Substitui o último. O jogo guardado não muda." } },
     { "Save backup failed; game not opened", { "Save backup failed; game not opened", "Copie de la sauvegarde impossible, jeu non ouvert", "Sicherung des Spielstands fehlgeschlagen, Spiel nicht geöffnet", "Copia del salvataggio non riuscita, gioco non aperto", "No se ha podido copiar la partida, juego no abierto", "Falha ao copiar o save, jogo não aberto", "Falha ao copiar o jogo guardado, jogo não aberto" } },
+    { "Save synced", { "Save synced", "Sauvegarde synchronisée", "Spielstand synchronisiert", "Salvataggio sincronizzato", "Partida sincronizada", "Save sincronizado", "Gravação sincronizada" } },
     { "Settings", { "Settings", "Options", "Einstellungen", "Opzioni", "Ajustes", "Configurações", "Definições" } },
     { "Shown over the overworld, off in menus and battles.", { "Shown over the overworld, off in menus and battles.", "Sur le monde, caché en menu et en combat.", "Über der Spielwelt, aus in Menüs und Kämpfen.", "Sul mondo, nascosto in menu e lotte.", "Sobre el mundo, oculto en menús y combates.", "Sobre o mundo, oculto em menus e batalhas.", "Sobre o mundo, oculto em menus e combates." } },
     { "Soft reset", { "Soft reset", "Réinitialisation douce", "Soft-Reset", "Reset soft", "Reinicio suave", "Reinício suave", "Reinício suave" } },
@@ -809,6 +815,7 @@ const struct pd_tr_entry pd_tr_table[911] = {
     { "TURBO B", { "TURBO B", NULL, NULL, NULL, NULL, NULL, NULL } },
     { "TURN OFF", { "TURN OFF", "DÉSACTIVER", "AUSSCHALTEN", "DISATTIVA", "DESACTIVAR", "DESATIVAR", "DESATIVAR" } },
     { "TURN ON", { "TURN ON", "ACTIVER", "EINSCHALTEN", "ATTIVA", "ACTIVAR", "ATIVAR", "ATIVAR" } },
+    { "TWO DIFFERENT SAVES", { "TWO DIFFERENT SAVES", "DEUX SAUVEGARDES DIFFÉRENTES", "ZWEI VERSCHIEDENE SPIELSTÄNDE", "DUE SALVATAGGI DIVERSI", "DOS PARTIDAS DISTINTAS", "DOIS SAVES DIFERENTES", "DUAS GRAVAÇÕES DIFERENTES" } },
     { "Tabs that aren't on the tab bar are here. Pick the bar's tabs in TAB BAR.", { "Tabs that aren't on the tab bar are here. Pick the bar's tabs in TAB BAR.", "Les onglets absents de la barre sont ici. Choisissez ceux de la barre dans BARRE D'ONGLETS.", "Tabs, die nicht in der Leiste sind, findest du hier. Wähle die Tabs der Leiste unter TAB-LEISTE.", "Le schede fuori dalla barra sono qui. Scegli quelle della barra in BARRA SCHEDE.", "Las pestañas que no están en la barra están aquí. Elige las de la barra en BARRA PESTAÑAS.", "As abas fora da barra ficam aqui. Escolha as da barra em BARRA DE ABAS.", "Os separadores fora da barra ficam aqui. Escolha os da barra em BARRA DE SEPARADORES." } },
     { "Take one step and it hatches.", { "Take one step and it hatches.", "Faites un pas et il éclot.", "Mach einen Schritt, dann schlüpft es.", "Fai un passo e si schiude.", "Da un paso y eclosionará.", "Dê um passo e ele choca.", "Dá um passo e ele choca." } },
     { "That file is empty", { "That file is empty", "Ce fichier est vide", "Die Datei ist leer", "Il file è vuoto", "El archivo está vacío", "O arquivo está vazio", "O ficheiro está vazio" } },
@@ -915,4 +922,4 @@ const struct pd_tr_entry pd_tr_table[911] = {
     { "♀ ONLY", { "♀ ONLY", "♀ SEULEMENT", "NUR ♀", "SOLO ♀", "SOLO ♀", "SÓ ♀", "SÓ ♀" } },
     { "♂ ONLY", { "♂ ONLY", "♂ SEULEMENT", "NUR ♂", "SOLO ♂", "SOLO ♂", "SÓ ♂", "SÓ ♂" } },
 };
-const int pd_tr_table_count = 911;
+const int pd_tr_table_count = 918;

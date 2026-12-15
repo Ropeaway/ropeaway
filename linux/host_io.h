@@ -22,6 +22,9 @@ extern const char *pocket_backup_dir;
 /* SAVE BACKUPS: how many a save keeps (POCKET_BACKUP_KEEP to begin with; at least 1). */
 extern int pocket_backup_keep;
 bool pocket_save_backup(const char *savePath, time_t now);
+/* SIZE bytes from elsewhere (SYNC FOLDER's copy a push replaces) kept as SAVEPATH's newest copy, as pocket_save_backup
+ * keeps the save itself: nothing new when the newest copy already holds them. False only when it couldn't be written. */
+bool pocket_backup_bytes(const char *savePath, const void *data, size_t size, time_t now);
 /* SAVE BACKUPS' list: SAVEPATH's copies, newest first, at most MAX; how many. WHEN is the time in the name. */
 struct pocket_backup {
   char path[1400];
