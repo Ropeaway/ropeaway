@@ -319,7 +319,7 @@ class LibraryActivity : ComponentActivity() {
                 label = romLabel(rom),
                 hasSave = SavesLocation.saveFor(this, prefs, rom).exists(),
                 isNew = RomAdded.isNew(this, rom),
-                hasCover = coverFile(rom).let { it.isFile && it.length() > 0 },
+                hasCover = shownCover(rom).let { it.isFile && it.length() > 0 },
                 category = GameTitles.category(this, rom),
             )
         }
@@ -333,6 +333,8 @@ class LibraryActivity : ComponentActivity() {
     private fun bump() {
         unsupportedRoms = RomFolder.unsupported(this)
         partialRoms = RomFolder.partial(this)
+        skippedRoms = RomFolder.skipped(this)
+        fanDirs = RomFolder.fanGameDirs(this)
         revision++
         if (launcherOn) refreshLauncherGames()
     }
@@ -343,6 +345,14 @@ class LibraryActivity : ComponentActivity() {
     /** ROMs read through a PARTIAL best-effort match: their PARTIALLY SUPPORTED tag (internal for ui-preview). */
     internal var partialRoms by mutableStateOf(emptySet<String>())
 
+    /** The linked folders' 3DS carts that can't play here, and why ([RomFolder.Skip]): their tag, and a tap says why
+     * (internal for ui-preview). */
+    internal var skippedRoms by mutableStateOf(emptyMap<String, RomFolder.Skipped>())
+
+    /** The fan games' folders the library lists ([FanGameFolder]): FAN GAMES' player plays them where they are
+     * (internal for ui-preview). */
+    internal var fanDirs by mutableStateOf(emptySet<String>())
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // Opened on the bottom screen: start over on the top one, so the app uses both (the launcher's media below).
@@ -352,6 +362,8 @@ class LibraryActivity : ComponentActivity() {
         prefs = Prefs(this)
         // PLAYER: NATIVE 3DS's carts (X) join the library only in an APK that carries it.
         RomFolder.native3ds = com.pokedaisy.app.native3ds.Native3dsBridge.available(this)
+        // Fan games in the linked folders join the library when FAN GAMES' player is in this APK.
+        RomFolder.fanGames = FanGames.available(this)
         // No ROM here: AUTO = the device's language.
         com.pokedaisy.app.companion.i18n.L10n.apply(prefs.appLanguage, null)
         // Signs the saved RetroAchievements account in (INFO shows its progress per game).
@@ -566,7 +578,7 @@ class LibraryActivity : ComponentActivity() {
 
     /** Main thread: each game's console and kind are cache reads (GameTitles), once per call. */
     private fun quickViewsOf(library: List<File>): QuickViews {
-        val platforms = library.associateWith { GameTitles.platform(this, it) }
+        val platforms = library.associateWith { platformOf(it) }
         val categories = library.associateWith { GameTitles.category(this, it) }
         return QuickViews(LibraryView.entries.associateWith { libraryViewOf(this, prefs, library, it, platforms::get, categories::get) })
     }
@@ -710,7 +722,7 @@ class LibraryActivity : ComponentActivity() {
                 val key = "${rom.absolutePath}#$revision"
                 if (key in ropeArt || !factsFor(rom).hasCover) continue
                 val bmp = coverBitmaps.get(key) ?: kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                    runCatching { BitmapFactory.decodeFile(coverFile(rom).absolutePath)?.asImageBitmap() }.getOrNull()
+                    runCatching { BitmapFactory.decodeFile(shownCover(rom).absolutePath)?.asImageBitmap() }.getOrNull()
                 }?.also { coverBitmaps.put(key, it) }
                 if (bmp != null) ropeArt[key] = bmp
             }
@@ -718,7 +730,7 @@ class LibraryActivity : ComponentActivity() {
         LaunchedEffect(heroRom?.absolutePath, revision) {
             ropeSlots = null
             ropeSlotsFor = heroRom?.absolutePath
-            heroRom?.takeIf { !com.pokedaisy.app.n3ds.N3dsCart.isCartName(it) }?.let { loadRopeSlots(it) }
+            heroRom?.takeIf { !com.pokedaisy.app.n3ds.N3dsCart.isCartName(it) && it.absolutePath !in fanDirs }?.let { loadRopeSlots(it) }
         }
         // PATCH A ROM's record: a patched game whose hack GAME INFO knows a newer release of says NEW VERSION.
         val patched = androidx.compose.runtime.remember(revision) { PatchNaming.load(RomPatchFlow.patchedIni(this)) }
@@ -734,7 +746,7 @@ class LibraryActivity : ComponentActivity() {
             val games = library.map { rom ->
                 val azahar = rom in azaharRoms
                 val facts = factsFor(rom)
-                val platform = GameTitles.platform(this, rom)
+                val platform = platformOf(rom)
                 val info = com.pokedaisy.app.companion.ui.look.RopeGameInfo.find(facts.label)
                 com.pokedaisy.app.companion.ui.look.HomeGame(
                     key = rom.absolutePath,
@@ -748,7 +760,16 @@ class LibraryActivity : ComponentActivity() {
                     ) + ropeTags(facts.category, info) +
                         listOfNotNull(com.pokedaisy.app.companion.ui.look.HomeTag("New", com.pokedaisy.app.companion.ui.look.HomeTagKind.GREEN)
                             .takeIf { platform == RomCategory.N3DS && com.pokedaisy.app.companion.NewFeatures.isNew(com.pokedaisy.app.companion.NewFeatures.N3DS_GAMES) }) +
-                        listOfNotNull(com.pokedaisy.app.companion.ui.look.HomeTag("Play only", com.pokedaisy.app.companion.ui.look.HomeTagKind.PLAIN).takeIf { rom.absolutePath in unsupportedRoms }) +
+                        listOfNotNull(com.pokedaisy.app.companion.ui.look.HomeTag("Play only", com.pokedaisy.app.companion.ui.look.HomeTagKind.PLAIN).takeIf { rom.absolutePath in unsupportedRoms && rom.absolutePath !in skippedRoms }) +
+                        // Found in a linked folder: a fan game (FAN GAMES' player), or a 3DS cart that can't play here and why.
+                        listOfNotNull(
+                            com.pokedaisy.app.companion.ui.look.HomeTag("Fan game", com.pokedaisy.app.companion.ui.look.HomeTagKind.TAN).takeIf { rom.absolutePath in fanDirs },
+                            skippedRoms[rom.absolutePath]?.let { com.pokedaisy.app.companion.ui.look.HomeTag(skipTag(it), com.pokedaisy.app.companion.ui.look.HomeTagKind.RED) },
+                            com.pokedaisy.app.companion.ui.look.HomeTag("New", com.pokedaisy.app.companion.ui.look.HomeTagKind.GREEN).takeIf {
+                                (rom.absolutePath in fanDirs || rom.absolutePath in skippedRoms) &&
+                                    com.pokedaisy.app.companion.NewFeatures.isNew(com.pokedaisy.app.companion.NewFeatures.LIBRARY_FINDS)
+                            },
+                        ) +
                         listOfNotNull(
                             com.pokedaisy.app.companion.ui.look.HomeTag("Beta", com.pokedaisy.app.companion.ui.look.HomeTagKind.TAN).takeIf { azahar },
                             com.pokedaisy.app.companion.ui.look.HomeTag("Didn't start", com.pokedaisy.app.companion.ui.look.HomeTagKind.RED).takeIf { azahar && n3dsProblem != null },
@@ -768,8 +789,10 @@ class LibraryActivity : ComponentActivity() {
                     info?.author?.takeIf { it.isNotEmpty() }?.let { "by $it" }.orEmpty(),
                 ).filter { it.isNotEmpty() }.joinToString(" · ")
                 // A 3DS game keeps one save beside it (no slots) that the save editor can't read yet.
-                val n3ds = com.pokedaisy.app.n3ds.N3dsCart.isCartName(rom)
+                val n3ds = com.pokedaisy.app.n3ds.N3dsCart.isCartName(rom) || rom.absolutePath in fanDirs
                 val where = when {
+                    rom.absolutePath in fanDirs -> tr("A fan game in your games folder: PLAY starts it where it is, on the FAN GAMES player.")
+                    skippedRoms[rom.absolutePath]?.let { it.why != RomFolder.Skip.ENCRYPTED } == true -> skipSentence(skippedRoms.getValue(rom.absolutePath))
                     rom !in azaharRoms -> ""
                     n3dsProblem != null -> tr("The 3DS player couldn't start on this device. Tap PLAY again to try once more.")
                     else -> tr("3DS games are in beta: not yet checked on a device.")
@@ -996,14 +1019,19 @@ class LibraryActivity : ComponentActivity() {
     private fun arrangeItem(rom: File, played: Long): LibraryArrange.Item {
         val facts = factsFor(rom)
         val info = com.pokedaisy.app.companion.ui.look.RopeGameInfo.find(facts.label)
-        val platform = when (GameTitles.platform(this, rom)) {
+        val platform = when (platformOf(rom)) {
             RomCategory.GB -> LibraryArrange.Platform.GB
             RomCategory.GBC -> LibraryArrange.Platform.GBC
             RomCategory.NDS -> LibraryArrange.Platform.NDS
             RomCategory.N3DS -> LibraryArrange.Platform.N3DS
+            RomCategory.PC -> LibraryArrange.Platform.PC
             else -> LibraryArrange.Platform.GBA
         }
-        val type = if (facts.category == RomCategory.HACK || info?.kind == "romhack") LibraryArrange.Type.ROMHACK else LibraryArrange.Type.ORIGINAL
+        val type = when {
+            platform == LibraryArrange.Platform.PC -> LibraryArrange.Type.FAN_GAME
+            facts.category == RomCategory.HACK || info?.kind == "romhack" -> LibraryArrange.Type.ROMHACK
+            else -> LibraryArrange.Type.ORIGINAL
+        }
         val difficulty = when (info?.difficulty) { null -> -1; "Hardcore" -> 2; "Harder" -> 1; else -> 0 }
         return LibraryArrange.Item(
             name = com.pokedaisy.app.companion.ui.look.shortGameName(facts.label),
@@ -1032,6 +1060,7 @@ class LibraryActivity : ComponentActivity() {
         RomCategory.GBC -> androidx.compose.ui.graphics.Color(0xFF7A3B8A) to androidx.compose.ui.graphics.Color(0xFFE08AD0)
         RomCategory.NDS -> androidx.compose.ui.graphics.Color(0xFF4A4A5A) to androidx.compose.ui.graphics.Color(0xFFB8B8C8)
         RomCategory.N3DS -> androidx.compose.ui.graphics.Color(0xFF7A1F2B) to androidx.compose.ui.graphics.Color(0xFFE07A86)
+        RomCategory.PC -> androidx.compose.ui.graphics.Color(0xFF2F5E36) to androidx.compose.ui.graphics.Color(0xFF8CCB8F)
         else -> androidx.compose.ui.graphics.Color(0xFF3B2F8F) to androidx.compose.ui.graphics.Color(0xFF8A7FE0)
     }
 
@@ -1690,7 +1719,7 @@ class LibraryActivity : ComponentActivity() {
         // From the cache at once when it's been decoded before; else decoded off the UI thread (the placeholder meanwhile).
         val bitmap by produceKeyedState(if (hasCover) coverBitmaps.get(key) else null, key, hasCover) {
             if (value == null && hasCover) {
-                val file = coverFile(rom)
+                val file = shownCover(rom)
                 value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
                     runCatching { BitmapFactory.decodeFile(file.absolutePath)?.asImageBitmap() }.getOrNull()
                 }?.also { coverBitmaps.put(key, it) }
@@ -1770,6 +1799,8 @@ class LibraryActivity : ComponentActivity() {
 
     /** What a game's menu offers, in order (DELETE last). */
     private fun romMenuItems(rom: File, onRename: () -> Unit, onDelete: () -> Unit): List<RomMenuItem> {
+        if (rom.absolutePath in fanDirs) return foundMenuItems(rom, onRename, cover = true)
+        if (skippedRoms[rom.absolutePath]?.let { it.why != RomFolder.Skip.ENCRYPTED } == true) return foundMenuItems(rom, onRename, cover = false)
         if (com.pokedaisy.app.native3ds.Native3ds.titleId(rom) != null) return native3dsMenuItems(rom, onRename)
         return buildList {
             if (rom.absolutePath in prefs.favoriteRoms) {
@@ -1838,7 +1869,7 @@ class LibraryActivity : ComponentActivity() {
             })
             // A shortcut straight into the game, on Android's home screen (GitHub #182).
             add(RomMenuItem(tr("ADD TO HOME"), Icons.Filled.Home) {
-                if (!HomeShortcut.request(this@LibraryActivity, rom, romLabel(rom), coverFile(rom))) {
+                if (!HomeShortcut.request(this@LibraryActivity, rom, romLabel(rom), shownCover(rom))) {
                     Toast.makeText(this@LibraryActivity, tr("Your home screen can't add shortcuts"), Toast.LENGTH_LONG).show()
                 }
             })
@@ -1848,6 +1879,22 @@ class LibraryActivity : ComponentActivity() {
                 add(RomMenuItem(tr("DELETE"), Icons.Filled.Delete, danger = true, opens = true, onClick = onDelete))
             }
         }
+    }
+
+    /** A fan game's menu, or a 3DS cart's that can't play here ([cover]: SET COVER too): the ROMs' save, cheat, patch
+     * and player tools don't apply, and the files are the player's own (HIDE, never DELETE). */
+    private fun foundMenuItems(rom: File, onRename: () -> Unit, cover: Boolean): List<RomMenuItem> = buildList {
+        if (rom.absolutePath in prefs.favoriteRoms) {
+            add(RomMenuItem(tr("UNFAVORITE"), Icons.Filled.StarBorder, pixel = com.pokedaisy.app.companion.ui.PixelIcons.starOutline) { setFavorite(rom, false) })
+        } else {
+            add(RomMenuItem(tr("FAVORITE"), Icons.Filled.Star, pixel = com.pokedaisy.app.companion.ui.PixelIcons.star) { setFavorite(rom, true) })
+        }
+        add(RomMenuItem(tr("RENAME"), Icons.Filled.Edit, opens = true, onClick = onRename))
+        if (cover) {
+            add(RomMenuItem(tr("SET COVER"), Icons.Filled.Image, opens = true) { pendingCoverTarget = rom; pickCoverImage.launch("image/*") })
+            if (prefs.romCoverManual(rom)) add(RomMenuItem(tr("RESET COVER"), Icons.Filled.Refresh) { resetCover(rom) })
+        }
+        add(RomMenuItem(tr("HIDE"), Icons.Filled.VisibilityOff) { hideRom(rom) })
     }
 
     /** A 3DS cart's menu (Azahar or PLAYER: NATIVE 3DS): the GBA and DS games' save, cheat and patch tools and the home
@@ -2109,7 +2156,11 @@ class LibraryActivity : ComponentActivity() {
                             Spacer(Modifier.width(m.u * 4))
                             OptionBadge(tk("NEW"), m, fill = OptionColors.newBadge, shadow = OptionColors.newBadgeShadow)
                         }
-                        if (rom.absolutePath in unsupportedRoms) {
+                        val found = foundBadge(rom)
+                        if (found != null) {
+                            Spacer(Modifier.width(m.u * 4))
+                            OptionBadge(found.first, m, fill = found.second)
+                        } else if (rom.absolutePath in unsupportedRoms) {
                             Spacer(Modifier.width(m.u * 4))
                             OptionBadge(tk("NOT SUPPORTED"), m)
                         } else if (rom.absolutePath in partialRoms) {
@@ -2168,7 +2219,7 @@ class LibraryActivity : ComponentActivity() {
                             )
                         }
                     }
-                    val support = when (rom.absolutePath) {
+                    val support = foundBadge(rom) ?: when (rom.absolutePath) {
                         in unsupportedRoms -> tk("NOT SUPPORTED") to OptionColors.value
                         in partialRoms -> tk("PARTIALLY SUPPORTED") to OptionColors.muted
                         else -> null
@@ -2297,12 +2348,71 @@ class LibraryActivity : ComponentActivity() {
 
     private fun coverFile(rom: File): File = File(coversDir, "${rom.name}.png")
 
+    /** The picture a card shows: [coverFile] (fetched or picked), else a fan game's own ([FanGameFolder.cover], read
+     * where it is, never copied). */
+    private fun shownCover(rom: File): File {
+        val own = coverFile(rom)
+        if (own.isFile || rom.absolutePath !in fanDirs) return own
+        return FanGameFolder.cover(filesDir, rom) ?: own
+    }
+
+    /** The pixel library's badge for a game found in a linked folder: FAN GAME, or why a 3DS cart can't play here. */
+    private fun foundBadge(rom: File): Pair<String, androidx.compose.ui.graphics.Color>? = when {
+        rom.absolutePath in fanDirs -> tk("FAN GAME") to OptionColors.muted
+        else -> skippedRoms[rom.absolutePath]?.let { tk(skipTag(it).uppercase()) to OptionColors.value }
+    }
+
+    /** [rom]'s console: a skipped game is a 3DS cart (or an archive holding one) whatever its name says. */
+    private fun platformOf(rom: File): RomCategory? =
+        if (rom.absolutePath in skippedRoms) RomCategory.N3DS else GameTitles.platform(this, rom)
+
+    /** A skipped 3DS cart's tag: what's in the way, in two or three words. */
+    internal fun skipTag(s: RomFolder.Skipped): String = when (s.why) {
+        RomFolder.Skip.NOT_PLAYED -> if (s.region != null && s.region != "US") "${s.region} cart" else "Not playable"
+        RomFolder.Skip.OLD_ANDROID -> "Needs Android 10"
+        RomFolder.Skip.NO_PLAYER -> "No 3DS player"
+        RomFolder.Skip.IN_ARCHIVE -> "Unzip it"
+        RomFolder.Skip.ENCRYPTED -> "Encrypted"
+    }
+
+    /** Why a skipped 3DS cart doesn't play here, in one plain sentence: a tap on it says this. */
+    internal fun skipSentence(s: RomFolder.Skipped): String = when (s.why) {
+        RomFolder.Skip.NOT_PLAYED -> when {
+            s.region != null && s.region != "US" && s.game != null ->
+                tr("This is the {0} cart of {1}. Ropeaway plays the US carts of its 3DS games only.", s.region, s.game)
+            s.region != null && s.region != "US" ->
+                tr("This is a {0} cart. Ropeaway plays the US carts of its 3DS games only.", s.region)
+            else -> tr("Ropeaway doesn't play this 3DS game. The manual lists the ones it plays.")
+        }
+        RomFolder.Skip.OLD_ANDROID -> tr("3DS games need Android 10 or later, and this device has an older one.")
+        RomFolder.Skip.NO_PLAYER -> tr("This copy of Ropeaway has no 3DS player. The release APK has one.")
+        RomFolder.Skip.IN_ARCHIVE -> tr("This 3DS game is inside a .zip or .7z. Unzip it into the folder and it plays.")
+        RomFolder.Skip.ENCRYPTED -> tr("This 3DS game is encrypted. Ropeaway plays decrypted dumps only.")
+    }
+
+    /** A fan game the library found in a linked folder: FAN GAMES' player plays it where it is ([FanGames.play]), with
+     * All files access asked for first when it isn't granted. */
+    private fun playFanGame(dir: File) {
+        if (!StorageAccess.hasAllFilesAccess(this)) {
+            StorageAccess.requestAllFilesAccess(this)
+            Toast.makeText(this, tr("Grant \"All files access\", then tap the game again"), Toast.LENGTH_LONG).show()
+            return
+        }
+        FanGames.play(this, dir)
+    }
+
     /** A launch waiting on [RomCrcs.prepare] (its game): [GameLoadingCover] dims the library over it, and nothing else
      * can be pressed or started meanwhile. Internal for ui-preview. */
     internal var preparing by mutableStateOf<File?>(null)
 
     private fun play(rom: File) {
         if (preparing != null) return
+        // Found in a linked folder: a fan game plays on FAN GAMES' player, and a 3DS cart that can't play here says why.
+        if (rom.absolutePath in fanDirs) { playFanGame(rom); return }
+        skippedRoms[rom.absolutePath]?.takeIf { it.why != RomFolder.Skip.ENCRYPTED }?.let {
+            Toast.makeText(this, skipSentence(it), Toast.LENGTH_LONG).show()
+            return
+        }
         // A 3DS cart: never the GBA / DS player (nor its CRC of gigabytes). NATIVE 3DS once its built game is picked (or
         // when it's the only 3DS player in this APK), else Azahar, which reads the cart itself.
         if (com.pokedaisy.app.native3ds.Native3ds.titleId(rom) != null || com.pokedaisy.app.n3ds.N3dsCart.isCartName(rom)) {
@@ -2526,7 +2636,7 @@ class LibraryActivity : ComponentActivity() {
     private fun backfillCovers() {
         Thread({
             val ss = CoverArtSync.ScreenScraperPass.of(prefs)
-            val any = listRoms().map { generateAutoCoverBlocking(it, ss) }.any { it }
+            val any = listRoms().filter { it.isFile }.map { generateAutoCoverBlocking(it, ss) }.any { it }
             runOnUiThread {
                 // ScreenScraper media may have landed without a new cover.
                 if (prefs.screenScraperAccount != null) launcher.mediaChanged()
@@ -3720,7 +3830,7 @@ class LibraryActivity : ComponentActivity() {
             val roms = listRoms()
             GameTitles.identify(this, roms)
             // Box art the player keeps beside the games (synced in, or picked on the desktop): no network, so every scan.
-            val arted = runCatching { CoverArtSync.folderPass(roms, ::coverFile, prefs, ::romLabel) }.getOrDefault(false)
+            val arted = runCatching { CoverArtSync.folderPass(roms.filter { it.isFile }, ::coverFile, prefs, ::romLabel) }.getOrDefault(false)
             // The linked folders' ROMs are dated now (as the library being set up, not NEW).
             if (result.readable) linkingFolder = false
             val found = RomFolder.found(this, prefs).map(::romLabel)

@@ -64,13 +64,49 @@ object N3dsCart {
     )
 
     fun known(titleId: Long): Known? = KNOWN[titleId]
+    /** The title ids of the games Ropeaway plays (the library checks its carts again when they change). */
+    fun knownIds(): Set<Long> = KNOWN.keys
     fun supportedTitle(titleId: Long): Boolean = titleId in KNOWN
     fun title(titleId: Long): String? = KNOWN[titleId]?.title
     /** The size of the game's `main` (0: the save format isn't known, so no save is handed to Azahar without its own
      * format file). */
     fun mainSize(titleId: Long): Int = KNOWN[titleId]?.mainSize ?: 0
 
-    class Header(val titleId: Long, val decrypted: Boolean)
+    /** [productCode]: the first NCCH's, as "CTR-P-EKJA" (never encrypted, so an encrypted cart has one too); "" when
+     * it has none. */
+    class Header(val titleId: Long, val decrypted: Boolean, val productCode: String = "")
+
+    /** The game code in a [Header.productCode] ("CTR-P-EKJA": "EKJA", three letters for the game and one for its
+     * region), or null. */
+    fun gameCode(productCode: String): String? =
+        productCode.trim().substringAfterLast('-').takeIf { it.length == 4 && it.all { c -> c.isLetterOrDigit() } }?.uppercase()
+
+    /** The region a game code's last letter names, when it's one place ("A", every region, is null). */
+    fun regionName(gameCode: String?): String? = when (gameCode?.takeIf { it.length == 4 }?.last()) {
+        'E' -> "US"
+        'P', 'V', 'X', 'Y', 'Z' -> "Europe"
+        'J' -> "Japan"
+        'K' -> "Korea"
+        'C' -> "China"
+        'W' -> "Taiwan"
+        'D' -> "Germany"
+        'F' -> "France"
+        'S' -> "Spain"
+        'I' -> "Italy"
+        'H' -> "Netherlands"
+        'R' -> "Russia"
+        'U' -> "Australia"
+        else -> null
+    }
+
+    /** The game a game code's first three letters name, when it's one of the games Ropeaway plays (another region's cart). */
+    fun gameOf(gameCode: String?): String? = GAME_CODES[gameCode?.takeIf { it.length == 4 }?.take(3)]
+
+    /** The product codes of the games in [KNOWN], the same in every region but the last letter. */
+    private val GAME_CODES = mapOf(
+        "EKJ" to "Pokémon X", "EK2" to "Pokémon Y", "ECR" to "Pokémon Omega Ruby", "ECL" to "Pokémon Alpha Sapphire",
+        "BNE" to "Pokémon Sun", "BNF" to "Pokémon Moon", "A2A" to "Pokémon Ultra Sun", "A2B" to "Pokémon Ultra Moon",
+    )
 
     /** A 3DS cart by name and header (cheap: two 512-byte reads). */
     fun isCart(f: File): Boolean = isCartName(f) && header(f) != null
@@ -96,7 +132,8 @@ object N3dsCart {
         if (part0 == 0L) return null
         val ncch = ncchAt(part0 * 0x200) ?: return null
         if (ncch.size < 0x200 || String(ncch, 0x100, 4, Charsets.US_ASCII) != "NCCH") return null
-        return Header(titleId, decrypted = (ncch[0x18F].toInt() and 0x04) != 0)
+        val product = String(ncch, 0x150, 16, Charsets.US_ASCII).trimEnd('\u0000').filter { it in ' '..'~' }
+        return Header(titleId, decrypted = (ncch[0x18F].toInt() and 0x04) != 0, productCode = product)
     }
 
     /** Whether [f] is a decrypted cart of a game Ropeaway plays. */
