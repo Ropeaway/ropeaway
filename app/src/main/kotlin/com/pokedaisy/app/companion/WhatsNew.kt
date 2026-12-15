@@ -37,7 +37,7 @@ object WhatsNew {
 
     /** Newest first. */
     val RELEASES: List<Notes> by lazy {
-        listOf(NOTES_ROPEAWAY_0_4_49, NOTES_ROPEAWAY_0_4_48, NOTES_ROPEAWAY_0_4_47, NOTES_ROPEAWAY_0_4_46, NOTES_ROPEAWAY_0_4_45, NOTES_ROPEAWAY_0_4_44, NOTES_ROPEAWAY_0_4_43, NOTES_ROPEAWAY_0_4_42, NOTES_ROPEAWAY_0_4_41, NOTES_ROPEAWAY_0_4_40, NOTES_ROPEAWAY_0_4_39, NOTES_ROPEAWAY_0_4_38, NOTES_ROPEAWAY_0_4_37, NOTES_ROPEAWAY_0_4_36, NOTES_ROPEAWAY_0_4_35, NOTES_ROPEAWAY_0_4_34, NOTES_ROPEAWAY_0_4_33, NOTES_ROPEAWAY_0_4_32, NOTES_ROPEAWAY_0_4_31, NOTES_ROPEAWAY_0_4_30, NOTES_ROPEAWAY_0_4_29, NOTES_ROPEAWAY_0_4_28, NOTES_ROPEAWAY_0_4_27, NOTES_ROPEAWAY_0_4_26, NOTES_ROPEAWAY_0_4_25, NOTES_ROPEAWAY_0_4_24, NOTES_ROPEAWAY_0_4_23, NOTES_ROPEAWAY_0_4_22, NOTES_ROPEAWAY_0_4_21, NOTES_ROPEAWAY_0_4_20, NOTES_ROPEAWAY_0_4_19, NOTES_ROPEAWAY_0_4_18, NOTES_ROPEAWAY_0_4_17, NOTES_ROPEAWAY_0_4_16, NOTES_ROPEAWAY_0_4_15, NOTES_ROPEAWAY_0_4_14, NOTES_ROPEAWAY_0_4_13, NOTES_ROPEAWAY_0_4_12, NOTES_ROPEAWAY_0_4_11, NOTES_ROPEAWAY_0_4_10, NOTES_ROPEAWAY_0_4_9, NOTES_ROPEAWAY_0_4_8, NOTES_ROPEAWAY_0_4_7, NOTES_ROPEAWAY_0_4_6, NOTES_ROPEAWAY_0_4_5, NOTES_ROPEAWAY_0_4_4, NOTES_ROPEAWAY_0_4_3, NOTES_ROPEAWAY_0_4_2, NOTES_ROPEAWAY_0_4_1, NOTES_ROPEAWAY_0_4_0, NOTES_ROPEAWAY_0_1_0, hotfix("1.5.0.1", NOTES_1_5_0, "1.5.0.1 HOTFIX: turning a Samsung Galaxy sideways no longer closes the game.")) +
+        listOf(NOTES_ROPEAWAY_0_4_50, NOTES_ROPEAWAY_0_4_49, NOTES_ROPEAWAY_0_4_48, NOTES_ROPEAWAY_0_4_47, NOTES_ROPEAWAY_0_4_46, NOTES_ROPEAWAY_0_4_45, NOTES_ROPEAWAY_0_4_44, NOTES_ROPEAWAY_0_4_43, NOTES_ROPEAWAY_0_4_42, NOTES_ROPEAWAY_0_4_41, NOTES_ROPEAWAY_0_4_40, NOTES_ROPEAWAY_0_4_39, NOTES_ROPEAWAY_0_4_38, NOTES_ROPEAWAY_0_4_37, NOTES_ROPEAWAY_0_4_36, NOTES_ROPEAWAY_0_4_35, NOTES_ROPEAWAY_0_4_34, NOTES_ROPEAWAY_0_4_33, NOTES_ROPEAWAY_0_4_32, NOTES_ROPEAWAY_0_4_31, NOTES_ROPEAWAY_0_4_30, NOTES_ROPEAWAY_0_4_29, NOTES_ROPEAWAY_0_4_28, NOTES_ROPEAWAY_0_4_27, NOTES_ROPEAWAY_0_4_26, NOTES_ROPEAWAY_0_4_25, NOTES_ROPEAWAY_0_4_24, NOTES_ROPEAWAY_0_4_23, NOTES_ROPEAWAY_0_4_22, NOTES_ROPEAWAY_0_4_21, NOTES_ROPEAWAY_0_4_20, NOTES_ROPEAWAY_0_4_19, NOTES_ROPEAWAY_0_4_18, NOTES_ROPEAWAY_0_4_17, NOTES_ROPEAWAY_0_4_16, NOTES_ROPEAWAY_0_4_15, NOTES_ROPEAWAY_0_4_14, NOTES_ROPEAWAY_0_4_13, NOTES_ROPEAWAY_0_4_12, NOTES_ROPEAWAY_0_4_11, NOTES_ROPEAWAY_0_4_10, NOTES_ROPEAWAY_0_4_9, NOTES_ROPEAWAY_0_4_8, NOTES_ROPEAWAY_0_4_7, NOTES_ROPEAWAY_0_4_6, NOTES_ROPEAWAY_0_4_5, NOTES_ROPEAWAY_0_4_4, NOTES_ROPEAWAY_0_4_3, NOTES_ROPEAWAY_0_4_2, NOTES_ROPEAWAY_0_4_1, NOTES_ROPEAWAY_0_4_0, NOTES_ROPEAWAY_0_1_0, hotfix("1.5.0.1", NOTES_1_5_0, "1.5.0.1 HOTFIX: turning a Samsung Galaxy sideways no longer closes the game.")) +
             OLDER
     }
 
@@ -866,6 +866,21 @@ object WhatsNew {
                 NEW,
                 listOf(
                     "EDIT SAVE on Windows and Linux: a Pokemon's screen now opens on six sections (SETS, BASICS, LEVEL, BATTLE STATS, MOVES, ORIGIN AND LEGALITY), each showing what's in it at a glance. A opens one, and B brings you back.",
+                ),
+            ),
+        ),
+    )
+
+    /** 0.4.50: the same version as the Windows and Linux program (one release, release-all.yml). */
+    private val NOTES_ROPEAWAY_0_4_50 = Notes(
+        "0.4.50",
+        listOf(
+            Section(
+                NEW,
+                listOf(
+                    "EDIT SAVE on Windows and Linux: an empty party or box slot can take a copy of a Pokemon, or an egg you make (the nature, IVs and egg moves you pick) that hatches within a few steps. MAKE THE OTHER STARTERS adds the other two starters at the same EXP with their best natures.",
+                    "EDIT SAVE's presets, natures and stat suggestions now go by the Pokemon's last form, and a mixed attacker is offered mixed natures.",
+                    "Windows and Linux: every menu outside a game, EDIT SAVE included, wears your MY LOOK theme and font.",
                 ),
             ),
         ),
