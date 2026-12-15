@@ -20584,7 +20584,10 @@ static void library_screen(void) {
                       !strcasecmp(droppedFile + dl - 4, ".ips"))) ||
           (dl > 7 && (!strcasecmp(droppedFile + dl - 7, ".xdelta") || !strcasecmp(droppedFile + dl - 7, ".vcdiff")))) {
         // A patch dropped on the window: PATCH A ROM, and the new game picked in the list.
-        if (patch_rom(droppedFile, made, sizeof made)) {
+        settingsDepth++; // PATCH A ROM draws on the kit in the new looks, as from SETTINGS
+        bool patched = patch_rom(droppedFile, made, sizeof made);
+        settingsDepth--;
+        if (patched) {
           library_load(&lib);
           for (int i = 0; i < lib.games.count; i++)
             if (same_path(lib.games.paths[i], made))
@@ -20695,7 +20698,9 @@ static void library_screen(void) {
         break;
     } else if (options >= 0 && options < lib.count) {
       bool reload = false;
+      settingsDepth++; // the game's menu and every page it opens (INFO, RENAME, ...) draw on the kit in the new looks
       int p = library_options(&lib, options, &reload, &finding);
+      settingsDepth--;
       if (reload)
         library_load(&lib);
       if (p >= 0 && p < lib.count)

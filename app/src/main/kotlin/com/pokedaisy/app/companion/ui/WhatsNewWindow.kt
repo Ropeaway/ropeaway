@@ -60,7 +60,7 @@ fun WhatsNewWindow(
                                 Row(Modifier.padding(horizontal = u * 4)) {
                                     // A daisy, centred on the first line, a font pixel per cell like the words beside it.
                                     val cell = with(LocalDensity.current) { small.fontPixel.toDp() }
-                                    PixelArt(
+                                    if (LocalLookSkin.current == null) PixelArt(
                                         PixelIcons.daisy, mapOf('P' to OptionColors.value, 'C' to OptionColors.favorite),
                                         Modifier.padding(top = (small.lineHeight - cell * 5) / 2).size(cell * 5),
                                     )
@@ -70,7 +70,7 @@ fun WhatsNewWindow(
                             }
                         }
                     }
-                    if (scroll.canScrollForward) {
+                    if (scroll.canScrollForward && LocalLookSkin.current == null) {
                         Box(
                             Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(small.lineHeight * 1.5f)
                                 .background(Brush.verticalGradient(listOf(Color.Transparent, optionLook.listFill))),
@@ -94,6 +94,7 @@ fun WhatsNewWindow(
 /** A section's title on its own colour: NEW in the NEW tags' green with a sparkle, FIXES in the field-move blue with a tick. */
 @Composable
 private fun SectionBand(title: String, m: GbaTextMetrics, modifier: Modifier = Modifier) {
+    LocalLookSkin.current?.let { SkinBadge(it, tr(title), modifier); return }
     val u = m.u
     val new = title == WhatsNew.NEW
     val fill = if (new) OptionColors.newBadge else OptionColors.fieldMove
