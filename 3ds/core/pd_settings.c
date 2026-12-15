@@ -121,6 +121,7 @@ void pd_settings_defaults(struct pd_settings* s) {
     s->levelCap = false;
     s->resumeGames = true;
     s->safetyNet = -1; // SAFETY NET: not chosen, so ON (OFF in a game with NUZLOCKE on)
+    s->autosave = true;
     s->tips = true;
     s->resumeInstant = false;
     s->slowSpeed = 50;
@@ -444,6 +445,7 @@ bool pd_settings_load(struct pd_settings* s, const char* path) {
         else if (!strcmp(key, "challenges")) s->challenges = atoi(value) != 0;
         else if (!strcmp(key, "datapacks")) s->dataPacks = atoi(value) != 0;
         else if (!strcmp(key, "safetynet")) int_in(value, -1, 1, &s->safetyNet);
+        else if (!strcmp(key, "autosave")) s->autosave = atoi(value) != 0;
         else if (!strcmp(key, "buttonprompts")) int_in(value, 0, 2, &s->buttonPrompts);
         else if (!strcmp(key, "slowspeed")) {
             int n;
@@ -623,6 +625,7 @@ bool pd_settings_save(const struct pd_settings* s, const char* path) {
     }
     fprintf(f, "partytypes=%d\n", s->partyTypes ? 1 : 0);
     fprintf(f, "safetynet=%d\n", s->safetyNet);
+    fprintf(f, "autosave=%d\n", s->autosave ? 1 : 0);
     fprintf(f, "powerprofile=%d\n", s->powerProfile);
     static const char* const POWER_KEYS[PD_PROFILES] = {"powerplugged", "powerbattery", "powerdocked"};
     for (int p = 0; p < PD_PROFILES; p++)

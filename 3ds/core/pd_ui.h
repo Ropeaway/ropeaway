@@ -292,6 +292,7 @@ struct pd_settings {
     bool challenges;   // ... and WEEKLY CHALLENGES (pd_challenge.h): this week's file downloaded, the WEEKLY tab
     bool dataPacks;    // ... and DATA PACKS (linux/datapack.h): signed game data downloaded for hacks the app lacks
     int safetyNet;     // ... and SAFETY NET (linux/safety_net.h): -1 not chosen (ON, OFF in a NUZLOCKE game), 0 OFF, 1 ON
+    bool autosave;     // ... and AUTOSAVE (linux/autosave.h): a state after each big moment, offered at the start
 };
 
 
@@ -511,6 +512,7 @@ struct pd_host_info {
     bool hasStates;     // Optional: the STATES tab's slots below (the 3DS)
     struct pd_state_slot slots[PD_STATE_SLOTS];
     bool undoSave, undoLoad; // STATES' UNDO has something to put back
+    bool hasAutosave;        // Optional: AUTOSAVE's row in GAMEPLAY (linux/autosave.h)
     bool hasSafetyNet;       // Optional: SAFETY NET's row in GAMEPLAY and its section under STATES' slots ...
     bool safetyNetNuzlocke;  // ... NUZLOCKE is on in this game (the row's ON / OFF while it isn't chosen) ...
     struct pd_safety_slot safety[PD_SAFETY_SLOTS]; // ... and the states it kept, newest first

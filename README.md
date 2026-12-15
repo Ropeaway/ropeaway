@@ -624,6 +624,12 @@ Every change, one line each (a pull request that changes what the fork adds upda
   picture and `SAFETY NET KEPT` over the game; one per battle, up to three per game (the oldest replaced), listed under
   the slots in `STATES` and loaded with `UNDO LOAD` behind it. Never during hardcore, link play or a co-op battle; DS
   and 3DS come later.
+- **`AUTOSAVE`** (desktop, GBA games; `SETTINGS` > `GAMEPLAY`, on at first): a state kept after each big moment (a
+  badge, a trainer battle won, a new POKéDEX entry, a new area, the Hall of Fame, ten minutes of play without a save),
+  once back on the field, with `AUTOSAVED` over the game (`linux/autosave.c`). When a game starts and its autosave is
+  further on than the save (closed without saving, and not left properly since, which `CONTINUE` covers), a card
+  shows the two side by side and asks `RESTORE AUTOSAVE` or `PLAY FROM SAVE`. Restoring loads the state; the save
+  file is never written. Never during hardcore or link play; Android, DS, 3DS and PC fan games come next.
 - **`COPY AS SHOWDOWN` and `COPY TEAM` on `PARTY`** (desktop and Android): a summary copies the Pokemon, or the whole party (Eggs
   left out), to the clipboard as Showdown text, with only what the game can be read for (`3ds/core/pd_showdown.c`,
   the same writer as `EDIT SAVE`'s `COPY AS SHOWDOWN`). The app's is a port of it, rule for rule
