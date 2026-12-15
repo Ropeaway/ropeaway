@@ -36,6 +36,14 @@ same commit:
 If any platform fails to build, neither is published: fix it on `main` and run the workflow again (the version stays
 the same, since nothing was tagged).
 
+Both releases' notes list the `feat`, `fix` and `perf` commits since the last `ropeaway-v` tag, then a **What plays
+where** section: a line per platform and per console (Game Boy / Color, Game Boy Advance, DS, 3DS, RPG Maker fan
+games) with its beta marks, and a link to README's Game support tables. `scripts/release_support.py` writes it from
+README's **Platforms** table, so that table is the one place to change: a PR that changes what plays where (a console
+on a platform, a beta checked on a device, Linux tested) updates that table in the same PR, and the next release
+says so. `python3 scripts/release_support.py` prints the section; `--check` (in `scripts/ci-local.sh quick` and the
+release's plan job) fails when the table no longer reads.
+
 - Releases are immutable once published: a broken APK can't be swapped, nor a file added,
   only followed by a new version.
 - A version with a suffix (`0.4.0-rc.1`) goes out as a **pre-release** on both, which the

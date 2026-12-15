@@ -43,6 +43,7 @@ run_quick() {   # ci.yml app: translations + generated game data; repo-rules.yml
   python3 scripts/datapack.py check
   python3 scripts/gen_nds_ports.py --check
   python3 scripts/gen_game_info.py --check
+  python3 scripts/release_support.py --check   # the release notes' "What plays where" (README's Platforms table)
 }
 run_docs() {    # ci.yml docs, website.yml build
   need npm docs

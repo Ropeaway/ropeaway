@@ -34,16 +34,18 @@ phones, tablets and handhelds, and any PC or TV with a controller.
 
 | | Windows | Linux | Android |
 | --- | --- | --- | --- |
-| **State** | Beta, the main platform | Built with every release, not tested yet | Beta, first release being prepared |
+| **State** | Beta, the main platform | Built with every release, not tested yet | Beta |
 | **Game Boy / Color** | ✅ | ✅ | ✅ |
 | **Game Boy Advance** | ✅ | ✅ | ✅ |
 | **Nintendo DS** | ✅ (melonDS) | ✅ (melonDS) | ✅ (melonDS) |
 | **Nintendo 3DS** | ✅ (Azahar, a few games) | Built in, untested | ▶ beta (Azahar, play only), not yet checked on a device |
 | **RPG Maker fan games** | ✅ with the companion's wings | ❌ | Beta: they play, with the companion in a panel over the game |
 | **Switch** | ❌ | ❌ | ❌ |
-| **Release** | `ropeaway-v` pre-releases | Same zip set | `android-v` releases (first one coming), dev APKs now |
+| **Release** | `ropeaway-v` pre-releases | Same zip set | `android-v` releases, dev APKs between them |
 
 Windows and Android share one version number and are released together once both have what applies to them.
+Every release's notes carry this table in words, as "What plays where" (`scripts/release_support.py`), so a change to
+what plays where updates this table in the same PR.
 
 ## Features
 
