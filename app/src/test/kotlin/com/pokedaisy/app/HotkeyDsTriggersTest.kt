@@ -9,7 +9,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 
-/** L2 / R2: TOUCH SCREEN / DS LAYOUT in a DS game on one screen, SPEED CYCLE / FF HOLD everywhere else. */
+/** L2: TOUCH SCREEN in a DS game on one screen, ZOOM TOGGLE everywhere else; R2 FF TOGGLE in every game. */
 class HotkeyDsTriggersTest {
 
     @get:Rule
@@ -26,38 +26,41 @@ class HotkeyDsTriggersTest {
     @After fun reset() { Hotkeys.dsActive = { false } }
 
     @Test
-    fun outsideADsGameTheTriggersStaySpeedAndFf() {
-        assertEquals(listOf(Hotkeys.Event(Action.SPEED_CYCLE, true)), press(l2))
+    fun outsideADsGameTheTriggersZoomAndFastForward() {
+        assertEquals(listOf(Hotkeys.Event(Action.ZOOM_TOGGLE, true)), press(l2))
         release(l2)
-        assertEquals(listOf(Hotkeys.Event(Action.FF_HOLD, true)), press(r2))
-        assertEquals(listOf(Hotkeys.Event(Action.FF_HOLD, false)), release(r2))
+        assertEquals(listOf(Hotkeys.Event(Action.FF_TOGGLE, true)), press(r2))
     }
 
     @Test
-    fun inADsGameTheyOpenTheTouchScreenAndChangeTheLayout() {
+    fun inADsGameL2OpensTheTouchScreen() {
         Hotkeys.dsActive = { true }
         assertEquals(listOf(Hotkeys.Event(Action.TOUCH_SCREEN, true)), press(l2))
         release(l2)
-        assertEquals(listOf(Hotkeys.Event(Action.DS_LAYOUT, true)), press(r2))
+        assertEquals(listOf(Hotkeys.Event(Action.FF_TOGGLE, true)), press(r2))
     }
 
     @Test
-    fun aLayoutWithNoFloatingScreenLeavesL2ToSpeed() {
+    fun aLayoutWithNoFloatingScreenLeavesL2ToZoom() {
         Hotkeys.dsActive = { it == Action.DS_LAYOUT }
-        assertEquals(listOf(Hotkeys.Event(Action.SPEED_CYCLE, true)), press(l2))
+        assertEquals(listOf(Hotkeys.Event(Action.ZOOM_TOGGLE, true)), press(l2))
     }
 
     @Test
     fun anFfHoldLetGoAfterTheScreenChangedStillEnds() {
-        assertEquals(listOf(Hotkeys.Event(Action.FF_HOLD, true)), press(r2))
+        val dir = tmp.newFolder()
+        Hotkeys.setBindingNamed(dir, Action.FF_HOLD, listOf("BUTTON_R2"), takeFrom = listOf(Action.FF_TOGGLE))
+        Hotkeys.setBindingNamed(dir, Action.DS_LAYOUT, listOf("BUTTON_R2"))
+        val h = Hotkeys.load(dir)
+        assertEquals(listOf(Hotkeys.Event(Action.FF_HOLD, true)), h.onKey(r2, true))
         Hotkeys.dsActive = { true }
-        assertTrue(Hotkeys.Event(Action.FF_HOLD, false) in release(r2))
+        assertTrue(Hotkeys.Event(Action.FF_HOLD, false) in h.onKey(r2, false))
     }
 
     @Test
-    fun theyShareTheTriggersWithoutAClash() {
+    fun theyShareL2WithoutAClash() {
         val raw = hotkeys.rawBindings
-        assertTrue(Hotkeys.clashes(raw, Action.DS_LAYOUT, listOf("BUTTON_R2")).isEmpty())
-        assertEquals(listOf(Action.FF_HOLD), Hotkeys.clashes(raw, Action.SAVE_STATE, listOf("BUTTON_R2")))
+        assertTrue(Hotkeys.clashes(raw, Action.TOUCH_SCREEN, listOf("BUTTON_L2")).isEmpty())
+        assertEquals(listOf(Action.FF_TOGGLE), Hotkeys.clashes(raw, Action.SAVE_STATE, listOf("BUTTON_R2")))
     }
 }

@@ -35,7 +35,7 @@ class HotkeyCombosTest {
 
     @Test fun r3AloneWaitsForItsLetGoBesideSelectPlusR3() {
         val dir = tmp.newFolder()
-        Hotkeys.setBindingNamed(dir, Action.ZOOM, listOf("BUTTON_THUMBR")) // the player's own: R3 isn't ZOOM's by default
+        Hotkeys.setBindingNamed(dir, Action.ZOOM, listOf("BUTTON_THUMBR"), takeFrom = listOf(Action.DISPLAY_LAYOUT)) // the player's own: R3 is DISPLAY LAYOUT's by default
         val h = Hotkeys.load(dir)
         assertEquals(emptyList<Hotkeys.Event>(), h.onKey(r3, true))
         assertTrue(h.consumes(r3))
@@ -48,7 +48,7 @@ class HotkeyCombosTest {
      *  menu shows while it's held; the combo still goes off alone. */
     @Test fun aHeldHotkeyInACombo_goesOffOnThePress() {
         val dir = tmp.newFolder()
-        Hotkeys.setBindingNamed(dir, Action.QUICK_MENU, listOf("BUTTON_THUMBR")) // R3 is in SELECT + R3 too
+        Hotkeys.setBindingNamed(dir, Action.QUICK_MENU, listOf("BUTTON_THUMBR"), takeFrom = listOf(Action.DISPLAY_LAYOUT)) // R3 is in SELECT + R3 too
         val h = Hotkeys.load(dir)
         assertEquals(emptyList<Hotkeys.Event>(), h.onKey(r3, true))
         assertEquals(listOf(Hotkeys.Event(Action.QUICK_MENU, true), Hotkeys.Event(Action.QUICK_MENU, false)), h.onKey(r3, false))
@@ -75,9 +75,36 @@ class HotkeyCombosTest {
         java.io.File(dir, "hotkeys.properties").writeText("zoom=BUTTON_THUMBR, C\nff_toggle=BUTTON_A\n")
         val raw = Hotkeys.load(dir).rawBindings
         assertEquals(listOf("C"), raw[Action.ZOOM])
-        assertEquals(listOf("BUTTON_A"), raw[Action.FF_TOGGLE]) // the player's own binding stays
-        assertEquals(listOf("BUTTON_R2", "SPACE"), raw[Action.FF_HOLD])
-        assertEquals(listOf("BUTTON_THUMBL"), raw[Action.QUICK_MENU])
+        assertEquals(listOf("BUTTON_R2", "BUTTON_A"), raw[Action.FF_TOGGLE]) // the player's own binding stays, after R2
+        assertEquals(listOf("SPACE"), raw[Action.FF_HOLD])
+        assertEquals(emptyList<String>(), raw[Action.QUICK_MENU])
+    }
+
+    /** The defaults of 2026-12-15, once over a file from before them: L3, R3, L2, R2 and SELECT + the D-pad move to
+     *  their new jobs whatever had them; other bindings stay; a pick made afterwards is kept. */
+    @Test fun anOlderFileTakesTodaysStickAndTriggerDefaultsOnce() {
+        val dir = tmp.newFolder()
+        java.io.File(dir, "hotkeys.properties").writeText(
+            "quick_menu=BUTTON_THUMBL\nspeed_cycle=BUTTON_L2, EQUALS\nff_hold=BUTTON_R2, SPACE\nds_layout=BUTTON_R2\n" +
+                "save_state=BUTTON_SELECT+DPAD_UP, F1\nzoom_toggle=BUTTON_SELECT+BUTTON_THUMBR\nmute=BUTTON_Y\n",
+        )
+        val raw = Hotkeys.load(dir).rawBindings
+        assertEquals(listOf("BUTTON_THUMBL"), raw[Action.COMPANION])
+        assertEquals(listOf("BUTTON_THUMBR"), raw[Action.DISPLAY_LAYOUT])
+        assertEquals(listOf("BUTTON_L2", "BUTTON_SELECT+BUTTON_THUMBR"), raw[Action.ZOOM_TOGGLE])
+        assertEquals(listOf("BUTTON_R2", "TAB"), raw[Action.FF_TOGGLE])
+        assertEquals(listOf("BUTTON_SELECT+DPAD_UP", "PERIOD"), raw[Action.ZOOM_IN])
+        assertEquals(emptyList<String>(), raw[Action.QUICK_MENU])
+        assertEquals(listOf("EQUALS"), raw[Action.SPEED_CYCLE])
+        assertEquals(listOf("SPACE"), raw[Action.FF_HOLD])
+        assertEquals(emptyList<String>(), raw[Action.DS_LAYOUT])
+        assertEquals(listOf("F1"), raw[Action.SAVE_STATE])
+        assertEquals(listOf("BUTTON_Y"), raw[Action.MUTE])
+        // Moved once: the player's L3 back on the QUICK MENU stays there.
+        Hotkeys.setBindingNamed(dir, Action.QUICK_MENU, listOf("BUTTON_THUMBL"), takeFrom = listOf(Action.COMPANION))
+        val again = Hotkeys.load(dir).rawBindings
+        assertEquals(listOf("BUTTON_THUMBL"), again[Action.QUICK_MENU])
+        assertEquals(emptyList<String>(), again[Action.COMPANION])
     }
 
     @Test fun aColumnIsSetAndClearedOnItsOwn() {

@@ -78,28 +78,31 @@ When SELECT or START is part of a chord, the game gets it when you let go rather
 | `UNDO LOAD` | Returns to where you were before your last load | | F4 |
 | `SLOT NEXT` | Next save state slot | | ] |
 | `SLOT PREV` | Previous save state slot | | [ |
-| `FF HOLD` | Fast-forward while held | R2 | Space |
-| `FF TOGGLE` | Fast-forward on or off | | Tab |
+| `FF HOLD` | Fast-forward while held | | Space |
+| `FF TOGGLE` | Fast-forward on or off | R2 | Tab |
 | `FF FASTER` | Raises the fast-forward speed one step (`FF SPEED`: 1.5x, 2x, 3x up to 10x, then max) | SELECT + Right | Page Up |
 | `FF SLOWER` | Lowers the fast-forward speed one step | SELECT + Left | Page Down |
-| `SPEED CYCLE` | Steps the game speed through 1x, 1.5x, 2x, 3x and 4x | L2 | = |
+| `SPEED CYCLE` | Steps the game speed through 1x, 1.5x, 2x, 3x and 4x | | = |
 | `SLOWMO HOLD` | Half speed while held | | minus |
 | `REWIND HOLD` | Plays the last moments backwards (needs `REWIND` on) | | R |
 | `ZOOM` | Steps the zoom (needs `ASPECT` set to `EXPAND`) | | C |
-| `ZOOM TOGGLE` | Zooms in to the level you used last, or back out to 1x (needs `ASPECT` set to `EXPAND`) | SELECT + R3 | |
+| `ZOOM TOGGLE` | Zooms in to the level you used last, or back out to 1x (needs `ASPECT` set to `EXPAND`) | L2, SELECT + R3 | |
 | `ZOOM IN` | One zoom step closer | SELECT + Up | . |
 | `ZOOM OUT` | One zoom step further out | SELECT + Down | , |
 | `SOFT RESET` | The game's own soft reset: holds A + B + SELECT + START, back to the title screen. Anything since your last in game save is lost, as on the console | | H |
 | `EXIT GAME` | Leaves the game, back to the library | SELECT + START | Esc |
 | `RESTART GAME` | Starts the game again from its save, like `RESTART GAME` in the companion's `SETTINGS` | | |
 | `CLOSE APP` | Leaves the game (it saves as usual) and closes Ropeaway completely, so it's gone from your recent apps | | |
-| `QUICK MENU` | Opens the [quick menu](#the-quick-menu), or closes it | L3 (shown as `THUMBL`) | |
-| `COMPANION` | Opens the companion over the game on one screen, where you can hide its edge button with `COMPANION BUTTON`. Also brings it back after `CLOSE COMPANION`. On a phone held upright it hides the companion or brings it back. In a DS game with two screens it swaps the second screen between the touch screen and the companion, and your buttons go with it | | |
+| `QUICK MENU` | Opens the [quick menu](#the-quick-menu), or closes it | | |
+| `COMPANION` | Opens the companion over the game on one screen, where you can hide its edge button with `COMPANION BUTTON`. Also brings it back after `CLOSE COMPANION`. On a phone held upright it hides the companion or brings it back. In a DS game with two screens it swaps the second screen between the touch screen and the companion, and your buttons go with it | L3 (shown as `THUMBL`) | |
 | `MUTE` | Mutes the game, or brings its sound back (`MUTE GAME` in [SOUND](fast-forward.md#game-volume-and-mute-sound)) | | |
 | `TOUCH SCREEN` | In a DS game on one screen: brings its touch screen up over the game, or closes it (see [DS layout](devices.md#ds-layout-two-screens-on-one)) | L2 | T |
-| `DS LAYOUT` | In a DS game on one screen held sideways: steps to the next `DS LAYOUT` (`ONE SCREEN`, `SIDE BY SIDE`, `LARGE + SMALL`, `PICTURE IN PICTURE`, `STACKED`, `TOUCH IN WING`, then round again), its name showing on the game for a moment | R2 | |
+| `DS LAYOUT` | In a DS game on one screen held sideways: steps to the next `DS LAYOUT` (`ONE SCREEN`, `SIDE BY SIDE`, `LARGE + SMALL`, `PICTURE IN PICTURE`, `STACKED`, `TOUCH IN WING`, then round again), its name showing on the game for a moment | | |
+| `DISPLAY LAYOUT` | The next layout, whatever you play: in a DS game on one screen the next `DS LAYOUT`, on one screen the next `COMPANION VIEW` (`WINDOW`, `SIDE PANEL`, `FULL SCREEN`), on two screens it swaps the game and the companion | R3 (shown as `THUMBR`) | |
 
-`RESTART GAME`, `CLOSE APP`, `COMPANION` and `MUTE` have no buttons until you give them some. `TOUCH SCREEN` and `DS LAYOUT` share L2 and R2 with `SPEED CYCLE` and `FF HOLD`: in a DS game on one screen the triggers are theirs, and everywhere else they're speed's, so changing one never asks you to move the other.
+`RESTART GAME`, `CLOSE APP`, `QUICK MENU`, `DS LAYOUT` and `MUTE` have no buttons until you give them some. `TOUCH SCREEN` shares L2 with `ZOOM TOGGLE`: in a DS game on one screen L2 brings up the touch screen, and everywhere else it zooms, so changing one never asks you to move the other.
+
+The sticks and triggers start as L3 `COMPANION`, R3 `DISPLAY LAYOUT`, L2 `ZOOM TOGGLE` and R2 `FF TOGGLE`, with `SELECT` + Up / Down zooming and `SELECT` + Right / Left changing the fast-forward speed. The first time you open this version, those buttons move to these jobs even if you had changed them; every other hotkey you set stays. After that, change them however you like.
 
 The D-pad combos hold SELECT back the same way, so SELECT + Right never moves you in the game. On a pad whose D-pad is a hat (most Bluetooth controllers), the combos work the same.
 
@@ -147,7 +150,7 @@ The `HOTKEYS` switch at the top of the page turns every hotkey off at once. The 
 
 ## The quick menu
 
-The quick menu puts the things you'd otherwise dig through menus for under one button. Press L3 (the left stick, pushed in) and your actions pop up over the game, as a ring or in rows (see `STYLE` below). The rest of the HUD fades back while it's open, and any HUD panel you had open (a summary, the map, the bag, the wild list) closes:
+The quick menu puts the things you'd otherwise dig through menus for under one button. Press the `QUICK MENU` hotkey (give it a button in `HOTKEYS`; L3 opens the companion out of the box) and your actions pop up over the game, as a ring or in rows (see `STYLE` below). The rest of the HUD fades back while it's open, and any HUD panel you had open (a summary, the map, the bag, the wild list) closes:
 
 | Action | What it does |
 | --- | --- |
@@ -316,7 +319,7 @@ On the desktop app, a button or stick direction that's already on as a controlle
 
 ## Analog L2 and R2
 
-Some handhelds and controllers (Retroid's, for example) send their L2 and R2 triggers as analog values rather than button presses. Ropeaway treats a trigger pulled past half way as a press of L2 or R2. That means the triggers follow your settings like any other button: by default R2 is `FF HOLD` and L2 is `SPEED CYCLE`, they stop when `HOTKEYS` is off, and you can bind them to anything, including GBA buttons. Hotkeys get first go at them, then the game.
+Some handhelds and controllers (Retroid's, for example) send their L2 and R2 triggers as analog values rather than button presses. Ropeaway treats a trigger pulled past half way as a press of L2 or R2. That means the triggers follow your settings like any other button: by default R2 is `FF TOGGLE` and L2 is `ZOOM TOGGLE`, they stop when `HOTKEYS` is off, and you can bind them to anything, including GBA buttons. Hotkeys get first go at them, then the game.
 
 ## The BACK button
 
