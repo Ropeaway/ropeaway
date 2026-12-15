@@ -37,7 +37,7 @@ object WhatsNew {
 
     /** Newest first. */
     val RELEASES: List<Notes> by lazy {
-        listOf(NOTES_ROPEAWAY_0_4_52, NOTES_ROPEAWAY_0_4_51, NOTES_ROPEAWAY_0_4_50, NOTES_ROPEAWAY_0_4_49, NOTES_ROPEAWAY_0_4_48, NOTES_ROPEAWAY_0_4_47, NOTES_ROPEAWAY_0_4_46, NOTES_ROPEAWAY_0_4_45, NOTES_ROPEAWAY_0_4_44, NOTES_ROPEAWAY_0_4_43, NOTES_ROPEAWAY_0_4_42, NOTES_ROPEAWAY_0_4_41, NOTES_ROPEAWAY_0_4_40, NOTES_ROPEAWAY_0_4_39, NOTES_ROPEAWAY_0_4_38, NOTES_ROPEAWAY_0_4_37, NOTES_ROPEAWAY_0_4_36, NOTES_ROPEAWAY_0_4_35, NOTES_ROPEAWAY_0_4_34, NOTES_ROPEAWAY_0_4_33, NOTES_ROPEAWAY_0_4_32, NOTES_ROPEAWAY_0_4_31, NOTES_ROPEAWAY_0_4_30, NOTES_ROPEAWAY_0_4_29, NOTES_ROPEAWAY_0_4_28, NOTES_ROPEAWAY_0_4_27, NOTES_ROPEAWAY_0_4_26, NOTES_ROPEAWAY_0_4_25, NOTES_ROPEAWAY_0_4_24, NOTES_ROPEAWAY_0_4_23, NOTES_ROPEAWAY_0_4_22, NOTES_ROPEAWAY_0_4_21, NOTES_ROPEAWAY_0_4_20, NOTES_ROPEAWAY_0_4_19, NOTES_ROPEAWAY_0_4_18, NOTES_ROPEAWAY_0_4_17, NOTES_ROPEAWAY_0_4_16, NOTES_ROPEAWAY_0_4_15, NOTES_ROPEAWAY_0_4_14, NOTES_ROPEAWAY_0_4_13, NOTES_ROPEAWAY_0_4_12, NOTES_ROPEAWAY_0_4_11, NOTES_ROPEAWAY_0_4_10, NOTES_ROPEAWAY_0_4_9, NOTES_ROPEAWAY_0_4_8, NOTES_ROPEAWAY_0_4_7, NOTES_ROPEAWAY_0_4_6, NOTES_ROPEAWAY_0_4_5, NOTES_ROPEAWAY_0_4_4, NOTES_ROPEAWAY_0_4_3, NOTES_ROPEAWAY_0_4_2, NOTES_ROPEAWAY_0_4_1, NOTES_ROPEAWAY_0_4_0, NOTES_ROPEAWAY_0_1_0, hotfix("1.5.0.1", NOTES_1_5_0, "1.5.0.1 HOTFIX: turning a Samsung Galaxy sideways no longer closes the game.")) +
+        listOf(NOTES_ROPEAWAY_0_4_58, NOTES_ROPEAWAY_0_4_57, NOTES_ROPEAWAY_0_4_56, NOTES_ROPEAWAY_0_4_55, NOTES_ROPEAWAY_0_4_54, NOTES_ROPEAWAY_0_4_53, NOTES_ROPEAWAY_0_4_52, NOTES_ROPEAWAY_0_4_51, NOTES_ROPEAWAY_0_4_50, NOTES_ROPEAWAY_0_4_49, NOTES_ROPEAWAY_0_4_48, NOTES_ROPEAWAY_0_4_47, NOTES_ROPEAWAY_0_4_46, NOTES_ROPEAWAY_0_4_45, NOTES_ROPEAWAY_0_4_44, NOTES_ROPEAWAY_0_4_43, NOTES_ROPEAWAY_0_4_42, NOTES_ROPEAWAY_0_4_41, NOTES_ROPEAWAY_0_4_40, NOTES_ROPEAWAY_0_4_39, NOTES_ROPEAWAY_0_4_38, NOTES_ROPEAWAY_0_4_37, NOTES_ROPEAWAY_0_4_36, NOTES_ROPEAWAY_0_4_35, NOTES_ROPEAWAY_0_4_34, NOTES_ROPEAWAY_0_4_33, NOTES_ROPEAWAY_0_4_32, NOTES_ROPEAWAY_0_4_31, NOTES_ROPEAWAY_0_4_30, NOTES_ROPEAWAY_0_4_29, NOTES_ROPEAWAY_0_4_28, NOTES_ROPEAWAY_0_4_27, NOTES_ROPEAWAY_0_4_26, NOTES_ROPEAWAY_0_4_25, NOTES_ROPEAWAY_0_4_24, NOTES_ROPEAWAY_0_4_23, NOTES_ROPEAWAY_0_4_22, NOTES_ROPEAWAY_0_4_21, NOTES_ROPEAWAY_0_4_20, NOTES_ROPEAWAY_0_4_19, NOTES_ROPEAWAY_0_4_18, NOTES_ROPEAWAY_0_4_17, NOTES_ROPEAWAY_0_4_16, NOTES_ROPEAWAY_0_4_15, NOTES_ROPEAWAY_0_4_14, NOTES_ROPEAWAY_0_4_13, NOTES_ROPEAWAY_0_4_12, NOTES_ROPEAWAY_0_4_11, NOTES_ROPEAWAY_0_4_10, NOTES_ROPEAWAY_0_4_9, NOTES_ROPEAWAY_0_4_8, NOTES_ROPEAWAY_0_4_7, NOTES_ROPEAWAY_0_4_6, NOTES_ROPEAWAY_0_4_5, NOTES_ROPEAWAY_0_4_4, NOTES_ROPEAWAY_0_4_3, NOTES_ROPEAWAY_0_4_2, NOTES_ROPEAWAY_0_4_1, NOTES_ROPEAWAY_0_4_0, NOTES_ROPEAWAY_0_1_0, hotfix("1.5.0.1", NOTES_1_5_0, "1.5.0.1 HOTFIX: turning a Samsung Galaxy sideways no longer closes the game.")) +
             OLDER
     }
 
@@ -900,6 +900,99 @@ object WhatsNew {
                 FIXES,
                 listOf(
                     "EDIT SAVE on Windows and Linux: \"That slot isn't empty\" now shows in your language.",
+                ),
+            ),
+        ),
+    )
+
+    /** 0.4.58: the same version as the Windows and Linux program (one release, release-all.yml). */
+    private val NOTES_ROPEAWAY_0_4_58 = Notes(
+        "0.4.58",
+        listOf(
+            Section(
+                NEW,
+                listOf(
+                    "Android: every companion view the Windows program has for GBA and Game Boy games, held sideways: BATTLE WINGS, WINDOW, SIDE PANEL, WINGS, GLASS DRAWER, STEP BACK and FULL SCREEN, one setting under Settings > Companion, with WING ROOM to size the game against the wings. The DISPLAY LAYOUT hotkey (R3) cycles through them.",
+                    "EDIT SAVE on Windows and Linux: X/Y, Omega Ruby/Alpha Sapphire, Sun/Moon and Ultra Sun/Ultra Moon saves now open, and a changed save is signed again so the game takes it.",
+                ),
+            ),
+        ),
+    )
+
+    /** 0.4.57: the same version as the Windows and Linux program (one release, release-all.yml). */
+    private val NOTES_ROPEAWAY_0_4_57 = Notes(
+        "0.4.57",
+        listOf(
+            Section(
+                FIXES,
+                listOf(
+                    "Library: with a controller, the List view now scrolls back up to its first game.",
+                ),
+            ),
+        ),
+    )
+
+    /** 0.4.56: the same version as the Windows and Linux program (one release, release-all.yml). */
+    private val NOTES_ROPEAWAY_0_4_56 = Notes(
+        "0.4.56",
+        listOf(
+            Section(
+                FIXES,
+                listOf(
+                    "Fan games on Android: the phone keyboard's Enter now confirms, so you can finish typing a name (checked in Keishou through save and load).",
+                ),
+            ),
+        ),
+    )
+
+    /** 0.4.55: the same version as the Windows and Linux program (one release, release-all.yml). */
+    private val NOTES_ROPEAWAY_0_4_55 = Notes(
+        "0.4.55",
+        listOf(
+            Section(
+                NEW,
+                listOf(
+                    "Home: every game's card now says how much the app does for it, such as Full companion, Partial companion or Play only.",
+                ),
+            ),
+            Section(
+                FIXES,
+                listOf(
+                    "Fan games on Android: names with accented letters read right, and a version number at the end of a title is dropped.",
+                    "3DS on Android: a game with no save yet starts a new game instead of saying the save is corrupted.",
+                ),
+            ),
+        ),
+    )
+
+    /** 0.4.54: the same version as the Windows and Linux program (one release, release-all.yml). */
+    private val NOTES_ROPEAWAY_0_4_54 = Notes(
+        "0.4.54",
+        listOf(
+            Section(
+                FIXES,
+                listOf(
+                    "Fan games on Android: the player now reads a game's settings and title with accented letters itself, so those games start and save as they should.",
+                ),
+            ),
+        ),
+    )
+
+    /** 0.4.53: the same version as the Windows and Linux program (one release, release-all.yml). */
+    private val NOTES_ROPEAWAY_0_4_53 = Notes(
+        "0.4.53",
+        listOf(
+            Section(
+                NEW,
+                listOf(
+                    "Library on Android: fan games in your GAME FOLDERS now get their own tiles, with a FAN GAMES quick view, and a tap plays them where they are.",
+                    "Library on Android: a 3DS cart that can't play here is listed and tagged with why: another region, Android older than 10, no 3DS player in this APK, or inside a zip.",
+                ),
+            ),
+            Section(
+                FIXES,
+                listOf(
+                    "Library on Android: 3DS carts an older version had hidden are checked again once, so they show up.",
                 ),
             ),
         ),

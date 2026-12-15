@@ -22,13 +22,16 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
+import android.os.Looper;
 import android.os.Message;
+import android.os.SystemClock;
 import android.text.Editable;
 import android.text.InputType;
 import android.text.Selection;
 import android.util.DisplayMetrics;
 import android.util.Log;
 import android.util.SparseArray;
+import android.util.SparseLongArray;
 import android.view.Display;
 import android.view.Gravity;
 import android.view.InputDevice;
@@ -1370,14 +1373,79 @@ public class SDLActivity extends Activity implements View.OnSystemUiVisibilityCh
                     SDLInputConnection.nativeCommitText(String.valueOf((char) event.getUnicodeChar()), 1);
                 }
             }
+            flushHeldKeyUp(keyCode);
+            sKeyDownAt.put(keyCode, SystemClock.uptimeMillis());
             onNativeKeyDown(keyCode);
             return true;
         } else if (event.getAction() == KeyEvent.ACTION_UP) {
-            onNativeKeyUp(keyCode);
+            keyUpAfterMinimumHold(keyCode);
             return true;
         }
 
         return false;
+    }
+
+    /*
+     * The player reads the keyboard once a frame, so a key whose down and up both land between two reads
+     * is never seen as pressed. The phone keyboard's Enter (and adb's keyevent) sends the two together,
+     * which left a fan game's name entry ("Press Enter to confirm") unable to confirm. Hold every key at
+     * least KEY_MIN_HOLD_MS, a few frames even at a slow frame rate, before letting it go.
+     */
+    static final long KEY_MIN_HOLD_MS = 80;
+    private static final SparseLongArray sKeyDownAt = new SparseLongArray();
+    private static final SparseArray<Runnable> sPendingKeyUp = new android.util.SparseArray<>();
+    private static Handler sKeyHandler;
+
+    private static void keyUpAfterMinimumHold(final int keyCode) {
+        long downAt = sKeyDownAt.get(keyCode, -1);
+        long wait = downAt < 0 ? 0 : KEY_MIN_HOLD_MS - (SystemClock.uptimeMillis() - downAt);
+        if (wait <= 0 || Looper.myLooper() == null) {
+            flushHeldKeyUp(keyCode);
+            sKeyDownAt.delete(keyCode);
+            onNativeKeyUp(keyCode);
+            return;
+        }
+        if (sKeyHandler == null) {
+            sKeyHandler = new Handler(Looper.getMainLooper());
+        }
+        Runnable up = new Runnable() {
+            @Override
+            public void run() {
+                if (sPendingKeyUp.get(keyCode) == this) {
+                    sPendingKeyUp.remove(keyCode);
+                    sKeyDownAt.delete(keyCode);
+                    onNativeKeyUp(keyCode);
+                }
+            }
+        };
+        Runnable old = sPendingKeyUp.get(keyCode);
+        if (old != null) {
+            sKeyHandler.removeCallbacks(old);
+        }
+        sPendingKeyUp.put(keyCode, up);
+        sKeyHandler.postDelayed(up, wait);
+    }
+
+    /* A key the phone keyboard sends as text ('\n', a backspace): pressed now, let go after the minimum hold. */
+    static void pressAndHold(int keyCode) {
+        flushHeldKeyUp(keyCode);
+        sKeyDownAt.put(keyCode, SystemClock.uptimeMillis());
+        onNativeKeyDown(keyCode);
+        keyUpAfterMinimumHold(keyCode);
+    }
+
+    /* A new press of a key whose release is still waiting lets the old press go first. */
+    private static void flushHeldKeyUp(int keyCode) {
+        Runnable pending = sPendingKeyUp.get(keyCode);
+        if (pending == null) {
+            return;
+        }
+        sPendingKeyUp.remove(keyCode);
+        if (sKeyHandler != null) {
+            sKeyHandler.removeCallbacks(pending);
+        }
+        sKeyDownAt.delete(keyCode);
+        onNativeKeyUp(keyCode);
     }
 
     /**
@@ -2015,7 +2083,7 @@ class SDLInputConnection extends BaseInputConnection {
             if (beforeLength > 0 && afterLength == 0) {
                 // backspace(s)
                 while (beforeLength-- > 0) {
-                    nativeGenerateScancodeForUnichar('\b');
+                    SDLActivity.pressAndHold(KeyEvent.KEYCODE_DEL);
                 }
                 return true;
            }
@@ -2049,7 +2117,7 @@ class SDLInputConnection extends BaseInputConnection {
         /* FIXME: This doesn't handle graphemes, like '🌬️' */
         for (offset = matchLength; offset < mCommittedText.length(); ) {
             int codePoint = mCommittedText.codePointAt(offset);
-            nativeGenerateScancodeForUnichar('\b');
+            SDLActivity.pressAndHold(KeyEvent.KEYCODE_DEL);
             offset += Character.charCount(codePoint);
         }
 
@@ -2063,7 +2131,10 @@ class SDLInputConnection extends BaseInputConnection {
                     }
                 }
                 /* Higher code points don't generate simulated scancodes */
-                if (codePoint < 128) {
+                if (codePoint == '\n') {
+                    /* Held a few frames, so the game sees the press (see keyUpAfterMinimumHold). */
+                    SDLActivity.pressAndHold(KeyEvent.KEYCODE_ENTER);
+                } else if (codePoint < 128) {
                     nativeGenerateScancodeForUnichar((char)codePoint);
                 }
                 offset += Character.charCount(codePoint);

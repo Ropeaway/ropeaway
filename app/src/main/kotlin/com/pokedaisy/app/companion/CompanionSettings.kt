@@ -489,21 +489,21 @@ interface CompanionSettings {
     val uprightUnderGame: Boolean? get() = null
 
     /**
-     * One screen held sideways: the companion as a window in the middle over the game (true) or the side panel -
-     * see [com.pokedaisy.app.Prefs.companionWindow]. Null when the companion isn't on the game's screen sideways: no row.
+     * One screen held sideways: COMPANION VIEW, where the game, the companion and the wings go - see
+     * [com.pokedaisy.app.Prefs.companionView]. Null when the companion isn't on the game's screen sideways: no row.
      */
-    val companionWindow: Boolean? get() = null
-    fun setCompanionWindow(on: Boolean) {}
-    /** COMPANION VIEW's FULL SCREEN ([com.pokedaisy.app.Prefs.companionFullScreen]). */
-    val companionFullScreen: Boolean get() = false
-    fun setCompanionFullScreen(on: Boolean) {}
+    val companionView: CompanionView? get() = null
+    fun setCompanionView(v: CompanionView) {}
+    /** COMPANION VIEW's WING ROOM ([com.pokedaisy.app.Prefs.wingRoom]): shown with [companionView]. */
+    val wingRoom: WingRoom get() = WingRoom.AUTO
+    fun setWingRoom(room: WingRoom) {}
 
     /** SETTINGS > FOLD LAYOUT ([com.pokedaisy.app.Prefs.foldLayout]); null = not a foldable (no row). */
     val foldLayout: Boolean? get() = null
     fun setFoldLayout(on: Boolean) {}
 
     /** SETTINGS > COMPANION BUTTON: the edge tab that opens the companion ([com.pokedaisy.app.Prefs.companionTab]). Null
-     * where [companionWindow] is (no row). */
+     * where [companionView] is (no row). */
     val companionTab: Boolean? get() = null
     fun setCompanionTab(on: Boolean) {}
 

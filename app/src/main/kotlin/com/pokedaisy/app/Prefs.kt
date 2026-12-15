@@ -715,18 +715,24 @@ class Prefs(context: Context) {
         get() = p.getFloat("side_panel_width", 0.5f)
         set(v) = p.edit().putFloat("side_panel_width", v).apply()
 
-    /** One screen held sideways: the companion opens as a window in the middle, over the game (true), or in the side
-     * panel on the right (SETTINGS > COMPANION VIEW; see [SidePanel]). */
-    var companionWindow: Boolean
-        get() = p.getBoolean("companion_window", true)
-        set(v) = p.edit().putBoolean("companion_window", v).apply()
+    /**
+     * One screen held sideways: SETTINGS > COMPANION VIEW, where the game, the companion and the wings go (the desktop's
+     * seven views, [com.pokedaisy.app.companion.CompanionView] by id; see [SidePanel] and [CompanionWings]). Before there
+     * was one setting it was two switches, companion_window (WINDOW, or off: SIDE PANEL) and companion_full_screen (FULL
+     * SCREEN): a player who never picked a view since keeps what those said.
+     */
+    var companionView: com.pokedaisy.app.companion.CompanionView
+        get() = if (p.contains("companion_view")) com.pokedaisy.app.companion.CompanionView.of(p.getInt("companion_view", 1))
+        else com.pokedaisy.app.companion.CompanionView.fromLegacy(
+            p.getBoolean("companion_window", true), p.getBoolean("companion_full_screen", false),
+        )
+        set(v) = p.edit().putInt("companion_view", v.id).remove("companion_window").remove("companion_full_screen").apply()
 
-    /** One screen held sideways: COMPANION VIEW's FULL SCREEN, the companion as the window ([companionWindow] stays
-     * true) and, in a battle with a look worn, the foe's and your moves' cards over the game's edges (the desktop's
-     * FULL SCREEN; see look/BattleCards.kt). */
-    var companionFullScreen: Boolean
-        get() = p.getBoolean("companion_full_screen", false)
-        set(v) = p.edit().putBoolean("companion_full_screen", v).apply()
+    /** COMPANION VIEW's wings (BATTLE WINGS, WINGS): how wide they are against how large the game is (SETTINGS > WING
+     * ROOM, the desktop's; [com.pokedaisy.app.companion.WingRoom] by id, AUTO by default). */
+    var wingRoom: com.pokedaisy.app.companion.WingRoom
+        get() = com.pokedaisy.app.companion.WingRoom.of(p.getInt("wing_room", com.pokedaisy.app.companion.WingRoom.AUTO.id))
+        set(v) = p.edit().putInt("wing_room", v.id).apply()
 
     /** One screen held sideways: the white tab at the bottom of the screen's right edge that opens the companion (SETTINGS >
      * COMPANION BUTTON). Off, BACK and the HUD's COMPANION button still open it. */

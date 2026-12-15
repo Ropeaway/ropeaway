@@ -887,6 +887,40 @@ fun datedLibrary() {
     Prefs(ctx).favoriteRoms = emptySet()
 }
 
+/**
+ * A linked folder holding a fan game (Game.ini and its scripts), a European 3DS cart and one zipped (header-only
+ * stand-ins made here, never a game), as the library's scan cache has them. Returns the carts it skips.
+ */
+fun foundLibrary(): Map<String, com.pokedaisy.app.RomFolder.Skipped> {
+    val ctx = android.content.Context()
+    val folder = File(ctx.filesDir, "linked").apply { deleteRecursively(); mkdirs() }
+    val game = File(folder, "PC/Daisy Quest").apply { mkdirs() }
+    File(game, "Game.ini").writeText("[Game]\nTitle=Daisy Quest\n")
+    File(game, "Data").mkdirs()
+    File(game, "Data/Scripts.rxdata").writeBytes(ByteArray(16))
+    val eu = File(folder, "3ds/Kalos Trip (Europe).cci").apply { parentFile.mkdirs(); writeBytes(ByteArray(0x400)) }
+    val zip = File(folder, "3ds/Island Trip.zip").apply { writeBytes(ByteArray(0x400)) }
+    Prefs(ctx).romsFolders = listOf(folder.absolutePath)
+    val R = com.pokedaisy.app.RomFolder
+    R.save(File(ctx.filesDir, "rom-folder-scan.tsv"), mapOf(
+        game.absolutePath to com.pokedaisy.app.RomFolder.Entry(0, game.lastModified(), false, fan = true),
+        eu.absolutePath to com.pokedaisy.app.RomFolder.Entry(eu.length(), eu.lastModified(), false, n3ds = "XEKJP"),
+        zip.absolutePath to com.pokedaisy.app.RomFolder.Entry(zip.length(), zip.lastModified(), false, n3ds = "Z"),
+    ))
+    return R.skipped(ctx)
+}
+
+/** [foundLibrary]'s games in the library: what bump() reads from the cache. */
+fun foundActivity(): com.pokedaisy.app.LibraryActivity {
+    val skipped = foundLibrary()
+    val ctx = android.content.Context()
+    return com.pokedaisy.app.LibraryActivity().apply {
+        skippedRoms = skipped
+        fanDirs = com.pokedaisy.app.RomFolder.fanGameDirs(ctx)
+        unsupportedRoms = com.pokedaisy.app.RomFolder.unsupported(ctx)
+    }
+}
+
 /** [datedLibrary] with two favorites: Radical Red and Emerald. */
 fun favoriteLibrary() {
     datedLibrary()
@@ -2431,6 +2465,10 @@ fun main(args: Array<String>) {
             onNodeWithText("Theme").performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
         },
         Shot("library-list", tw, th, td, activity { LibraryActivity() }),
+        // Found in a linked folder: a fan game (FAN GAME, its own tile) and 3DS carts that can't play here, tagged why.
+        Shot("library-finds", tw, th * 2, td, activity { Prefs(android.content.Context()).apply { appTheme = 30; homeView = 0 }; foundActivity() }),
+        Shot("library-finds-list", tw, th, td, activity { Prefs(android.content.Context()).apply { appTheme = 30; homeView = 2 }; foundActivity() }),
+        Shot("rope-home-finds", 1920, 1080, 2f, activity { Prefs(android.content.Context()).apply { appTheme = 30; homeView = 1 }; foundActivity() }),
         // The quick views (pills over the games): ALL, FAVORITES, RECENT, one per console the library holds and HACKS,
         // each in its colour; the open one striped like the console's cover art.
         Shot("library-views", tw, th, td, activity { platformLibrary(); LibraryActivity() }),

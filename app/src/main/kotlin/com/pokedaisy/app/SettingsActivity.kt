@@ -182,6 +182,8 @@ class SettingsActivity : ComponentActivity() {
     private var aspectPicker by mutableStateOf(false)
     /** SCREEN > DS LAYOUT's pick-list with its miniatures (DsLayoutPicker) is open. */
     private var dsLayoutPicker by mutableStateOf(false)
+    /** SCREEN > COMPANION VIEW's pick-list with its miniatures (CompanionViewPicker) is open. */
+    private var companionViewPicker by mutableStateOf(false)
 
     /** TOUCH CONTROLS' EDIT LAYOUT, over a stand-in of the game's screen; BACK goes to it ([touchBack]) while open. */
     private var touchEditing by mutableStateOf(false)
@@ -336,6 +338,7 @@ class SettingsActivity : ComponentActivity() {
         BackHandler(enabled = tab && screen == Screen.HOME) { finishTab(com.pokedaisy.app.companion.ui.LibrarySection.GAMES) }
         BackHandler(enabled = aspectPicker) { aspectPicker = false }
         BackHandler(enabled = dsLayoutPicker) { dsLayoutPicker = false }
+        BackHandler(enabled = companionViewPicker) { companionViewPicker = false }
         BackHandler(enabled = touchEditing) { touchBack.back() }
         BackHandler(enabled = hotkeyClash != null) { hotkeyClash = null }
         val m = rememberGbaTextMetrics()
@@ -546,6 +549,14 @@ class SettingsActivity : ComponentActivity() {
                     prefs.dsLayout, m,
                     onPick = { prefs.dsLayout = it; dsLayoutPicker = false; revision++ },
                     onDismiss = { dsLayoutPicker = false },
+                )
+            }
+
+            if (companionViewPicker) {
+                com.pokedaisy.app.companion.ui.CompanionViewPicker(
+                    prefs.companionView, m,
+                    onPick = { prefs.companionView = it; companionViewPicker = false; revision++ },
+                    onDismiss = { companionViewPicker = false },
                 )
             }
 
@@ -1503,16 +1514,25 @@ class SettingsActivity : ComponentActivity() {
             }.takeIf { !usesSecondScreen },
             // STATUS BAR, SHADERS, OVERLAY (and an upright phone's COMPANION): on their own page.
             SettingRow(tk("DISPLAY OPTIONS"), null, subtitle = "Status bar, shaders, overlay", opensPage = true) { screen = Screen.DISPLAY },
-            // One screen sideways: the companion as a window in the middle over the game, or the side panel.
+            // One screen sideways: where the game, the companion and the wings go (the desktop's seven views), picked
+            // from miniatures.
             SettingRow(
-                tk("COMPANION VIEW"), com.pokedaisy.app.companion.ui.companionViewLabel(prefs.companionWindow, prefs.companionFullScreen),
-                labelBadge = com.pokedaisy.app.companion.NewFeatures.badge(com.pokedaisy.app.companion.NewFeatures.COMPANION_FULL_SCREEN), subtitle = "A window, a side panel, or full screen with battle cards",
+                tk("COMPANION VIEW"), prefs.companionView.label,
+                labelBadge = com.pokedaisy.app.companion.NewFeatures.badge(com.pokedaisy.app.companion.NewFeatures.COMPANION_VIEWS),
+                subtitle = "Wings, a window, a panel, a drawer or full screen",
+            ) { companionViewPicker = true }.takeIf { !usesSecondScreen },
+            // The wings' width against the game's size (BATTLE WINGS, WINGS).
+            SettingRow(
+                tk("WING ROOM"), prefs.wingRoom.label, subtitle = "How wide the wings are beside the game",
+                labelBadge = com.pokedaisy.app.companion.NewFeatures.badge(com.pokedaisy.app.companion.NewFeatures.COMPANION_VIEWS),
             ) {
-                val (w, f) = com.pokedaisy.app.companion.ui.nextCompanionView(prefs.companionWindow, prefs.companionFullScreen)
-                prefs.companionFullScreen = f
-                prefs.companionWindow = w
+                prefs.wingRoom = prefs.wingRoom.next()
                 revision++
-            }.takeIf { !usesSecondScreen },
+            }.takeIf {
+                !usesSecondScreen && prefs.companionView.let {
+                    it == com.pokedaisy.app.companion.CompanionView.BATTLE_WINGS || it == com.pokedaisy.app.companion.CompanionView.WINGS
+                }
+            },
             // A foldable half open: the game on one side of the hinge, the companion on the other (once the device has
             // shown a hinge).
             SettingRow(

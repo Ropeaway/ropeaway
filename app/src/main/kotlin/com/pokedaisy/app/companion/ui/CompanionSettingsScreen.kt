@@ -416,12 +416,19 @@ fun CompanionSettingsScreen(
                 onDismiss = { selector = null },
             )
         }
+        selector?.takeIf { it.companionViews }?.let { sel ->
+            CompanionViewPicker(
+                com.pokedaisy.app.companion.CompanionView.entries.firstOrNull { it.label == sel.current } ?: com.pokedaisy.app.companion.CompanionView.DEFAULT, m,
+                onPick = { sel.onPick(it.label); selector = null; tick++ },
+                onDismiss = { selector = null },
+            )
+        }
         selector?.slider?.let { read ->
             // Read after every change (tick), so the pop-up shows the value it just moved to.
             val (value, slider) = tick.let { read() }
             OptionSliderPopup(selector!!.title, value, slider, m, onDismiss = { selector = null })
         }
-        selector?.takeIf { !it.tiles && !it.dsLayouts && it.slider == null }?.let { sel ->
+        selector?.takeIf { !it.tiles && !it.dsLayouts && !it.companionViews && it.slider == null }?.let { sel ->
             OptionSelector(
                 sel.title, sel.options, sel.current, { it }, m,
                 onPick = { sel.onPick(it); selector = null; tick++ },
@@ -487,6 +494,8 @@ private class Selector(
     val note: String? = null,
     /** DS LAYOUT's pick-list with its miniatures ([DsLayoutPicker]): [options] are the layouts' labels. */
     val dsLayouts: Boolean = false,
+    /** COMPANION VIEW's pick-list with its miniatures ([CompanionViewPicker]): [options] are the views' labels. */
+    val companionViews: Boolean = false,
     /** A slider setting's pop-up ([OptionSliderPopup]) instead of a list: its value and slider, read fresh on each change. */
     val slider: (() -> Pair<String, SettingSlider>)? = null,
     /** A line under an option ([OptionSelector]'s detail), or null. */
@@ -771,17 +780,24 @@ private fun homeRows(
         ) { s.setBattleButtons(!s.battleButtons); changed() }.takeIf { !s.usesSecondScreen },
         // STATUS BAR, SHADERS, OVERLAY (and an upright phone's COMPANION): on their own page.
         SettingRow(tk("DISPLAY OPTIONS"), null, subtitle = "Status bar, shaders, overlay", opensPage = true) { navigate(Page.DISPLAY) },
-        // One screen sideways: a window in the middle over the game, or the side panel (this companion switches at once).
-        s.companionWindow?.let { window ->
+        // One screen sideways: where the game, the companion and the wings go (the desktop's seven views), picked from
+        // miniatures; this companion follows at once.
+        s.companionView?.let { view ->
             SettingRow(
-                tk("COMPANION VIEW"), companionViewLabel(window, s.companionFullScreen),
-                labelBadge = NewFeatures.badge(NewFeatures.COMPANION_FULL_SCREEN), subtitle = "A window, a side panel, or full screen with battle cards",
+                tk("COMPANION VIEW"), view.label,
+                labelBadge = NewFeatures.badge(NewFeatures.COMPANION_VIEWS), subtitle = "Wings, a window, a panel, a drawer or full screen",
             ) {
-                val (w, f) = nextCompanionView(window, s.companionFullScreen)
-                s.setCompanionFullScreen(f)
-                s.setCompanionWindow(w)
-                changed()
+                select(Selector(tk("COMPANION VIEW"), com.pokedaisy.app.companion.CompanionView.entries.map { it.label }, view.label, companionViews = true) { l ->
+                    s.setCompanionView(com.pokedaisy.app.companion.CompanionView.entries.first { it.label == l })
+                })
             }
+        },
+        // The wings' width against the game's size (BATTLE WINGS, WINGS).
+        s.companionView?.takeIf { it == com.pokedaisy.app.companion.CompanionView.BATTLE_WINGS || it == com.pokedaisy.app.companion.CompanionView.WINGS }?.let {
+            SettingRow(
+                tk("WING ROOM"), s.wingRoom.label,
+                labelBadge = NewFeatures.badge(NewFeatures.COMPANION_VIEWS), subtitle = "How wide the wings are beside the game",
+            ) { s.setWingRoom(s.wingRoom.next()); changed() }
         },
         // A foldable half open: the game on one side of the hinge, the companion on the other.
         s.foldLayout?.let { fold ->

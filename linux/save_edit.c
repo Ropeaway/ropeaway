@@ -94,6 +94,16 @@ struct save_edit *se_open(const char *save, const char *rom, char *err, size_t e
     say(err, errSize, "There's no save for this game yet: play it and save once first");
     return NULL;
   }
+  if (ends_with(rom, ".3ds") || ends_with(rom, ".cci") || ends_with(rom, ".3DS") || ends_with(rom, ".CCI")) {
+    /* A 3DS cart is gigabytes: the opener reads the tables it needs from the file itself. */
+    struct save_edit *e = se_n3ds_opener ? se_n3ds_opener(bytes, saveSize, rom, err, errSize) : NULL;
+    if (!se_n3ds_opener)
+      say(err, errSize, "This build has no 3DS games");
+    free(bytes);
+    if (e)
+      snprintf(e->path, sizeof e->path, "%s", save);
+    return e;
+  }
   const bool ds = ends_with(rom, ".nds");
   uint8_t *romBytes = read_file(rom, &romSize, (ds ? 512u : 64u) * 1024 * 1024);
   if (!romBytes) {
@@ -176,6 +186,12 @@ bool se_save(struct save_edit *e, char *backup, size_t backupSize, char *err, si
 #endif
   strftime(stamp, sizeof stamp, "%Y%m%d-%H%M%S", &tm);
   snprintf(bak, sizeof bak, "%s.before-edit-%s.sav", e->path, stamp);
+  size_t pathLen = strlen(e->path);
+  if (pathLen > 5 && !strcmp(e->path + pathLen - 5, "/main")) {
+    /* A 3DS cart's "main": the backup goes beside its save folder, not in it (the folder is copied whole by SAVE SLOTS
+     * and the 3DS backups, and the game's archive holds only its own files). */
+    snprintf(bak, sizeof bak, "%.*s.before-edit-%s.main", (int)(pathLen - 5), e->path, stamp);
+  }
   size_t backSize = 0;
   uint8_t *back = NULL;
   bool backed = write_file(bak, old, oldSize) && (back = read_file(bak, &backSize, 2 * 1024 * 1024)) &&
@@ -2227,11 +2243,15 @@ static const struct {
 
 bool se_trade_ready(struct save_edit *e) { return e && e->ops == &G3_OPS && !G(e)->hack; }
 bool se_move_ready(struct save_edit *e) { return e && e->ops == &G3_OPS; }
-const struct se_ops *se_gen5_ops;
+const struct se_ops *se_gen5_ops, *se_gen6_ops, *se_gen7_ops;
 int se_generation(struct save_edit *e) {
   if (!e)
     return 4;
-  return e->ops == &G3_OPS ? 3 : se_gen5_ops && e->ops == se_gen5_ops ? 5 : 4;
+  return e->ops == &G3_OPS                     ? 3
+         : se_gen5_ops && e->ops == se_gen5_ops ? 5
+         : se_gen6_ops && e->ops == se_gen6_ops ? 6
+         : se_gen7_ops && e->ops == se_gen7_ops ? 7
+                                                : 4;
 }
 int se_national(struct save_edit *e, int species) {
   if (!e || species <= 0)
@@ -3220,3 +3240,4 @@ bool se_save_both(struct save_edit *a, struct save_edit *b, char *err, size_t n)
 }
 
 struct save_edit *(*se_gen4_opener)(const uint8_t *, size_t, const uint8_t *, size_t, char *, size_t);
+struct save_edit *(*se_n3ds_opener)(const uint8_t *, size_t, const char *, char *, size_t);

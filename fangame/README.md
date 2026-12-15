@@ -19,7 +19,8 @@ folders played in place (`Prefs.gameFolders`, `GameLibrary.scanFolder`, `GameInf
 
 The native libraries (mkxp-z, Ruby 3.1, SDL2 with SDL_image, SDL_ttf and SDL_sound, OpenAL Soft, OpenSSL, PhysicsFS,
 pixman, libogg, libvorbis, libtheora, uchardet, libiconv) are built from the same commit by
-`.github/workflows/fangame-player.yml` and published as a release asset. `player.properties` names the port's commit
+`.github/workflows/fangame-player.yml`, with Ropeaway's patches in `player-patches/` applied, and published as a
+release asset. `player.properties` names the port's commit
 and the asset's url and sha256; the build downloads and checks it. The zip carries every library's license text,
 which Settings > LICENSES shows, and `SOURCE.txt` with the commit and the run that built it.
 
@@ -70,10 +71,23 @@ answers with the game's folder in the app (a save in the game's folder is copied
 there), and `ENV["TEMP"]` is set, which Windows always had. `linux/test_fangame_ruby18.rb` (ctest `fangame-ruby18`)
 checks all of this, and `companion-android-ruby18` runs the companion with it.
 
+## Ropeaway's patches to the player
+
+`player-patches/*.patch` are applied to the port, in name order, before it is built (paths from the port's root,
+`git apply`). The release's tag ends in a hash of them, and the zip carries them in `patches/`.
+
+- `0001-encoding-utf8-first-and-checked-iconv.patch`: mkxp-z runs every `mkxp.json`, the game's title and Ruby's
+  `String#to_utf8` through uchardet and iconv. uchardet 0.0.8 reads short UTF-8 text with an accent ("Pokémon ...")
+  as `MAC-CENTRALEUROPE`, GNU libiconv has no charset by that name, and mkxp-z called `iconv()` on the failed
+  `iconv_open` handle: the player died with SIGSEGV before any script ran. Now text that is valid UTF-8 is kept as it
+  is, a failed `iconv_open` or conversion falls back to Windows-1252, and failing that, stray bytes become `?`. It
+  never throws, and what it returns is always UTF-8.
+
 ## Updating the port
 
 1. Copy the new commit's `app/src/main/{java,res,assets}` over `src/main/`, keeping this module's manifest.
-2. Set `port.commit` in `player.properties` and run the "Fan-game player libraries" workflow by hand.
+2. Set `port.commit` in `player.properties`, check that every patch in `player-patches/` still applies (drop one the
+   port now has), and run the "Fan-game player libraries" workflow by hand.
 3. Put the url and sha256 from the run's summary into `player.properties`.
 
 ## Not yet

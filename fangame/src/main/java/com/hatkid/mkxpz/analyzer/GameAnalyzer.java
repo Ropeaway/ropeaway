@@ -365,10 +365,8 @@ public final class GameAnalyzer
 
     /**
      * Ropeaway: [json] with every character outside ASCII written as a JSON escape (a backslash, u and four hex
-     * digits), so the text means the same and is plain ASCII. The player runs each config file it reads (the game's
-     * mkxp.json and the launcher's) through a character set guess and a converter; for some guesses the converter
-     * can't be opened and the player crashes at once (Indigo's, Eon Guardians' and Reminiscencia's titles). ASCII is
-     * never converted. A byte order mark at the start is dropped (it isn't JSON).
+     * digits), so the text means the same and is plain ASCII: the launcher config, which the player would otherwise
+     * run through a character set guess. A byte order mark at the start is dropped (it isn't JSON).
      */
     public static String asciiJson(String json)
     {
@@ -380,60 +378,6 @@ public final class GameAnalyzer
             else sb.append(String.format(Locale.ROOT, "\\u%04x", (int) c));
         }
         return sb.toString();
-    }
-
-    /** [title] with accents taken off and anything else outside ASCII left out ("Game" when nothing is left). */
-    public static String asciiTitle(String title)
-    {
-        String t = java.text.Normalizer.normalize(title == null ? "" : title, java.text.Normalizer.Form.NFD)
-            .replaceAll("\\p{M}+", "").replaceAll("[^\\x20-\\x7e]+", "").trim();
-        return t.isEmpty() ? "Game" : t;
-    }
-
-    /**
-     * Ropeaway: when the game's mkxp.json has a letter outside plain ASCII (a title like the e in Pokemon with its
-     * accent), an ASCII copy of it ([asciiJson]: same settings, comments kept) is written to [out]/mkxp.json for the
-     * player to read instead, since the player crashes reading the game's own. The game's file is never touched (its
-     * folder may not even be writable). Returns none (no mkxp.json), ok (already ASCII) or copied.
-     */
-    public static String asciiConfCopy(File dir, File out) throws Exception
-    {
-        File conf = new File(dir, "mkxp.json");
-        if (!conf.isFile()) return "none";
-        byte[] b = readBytes(conf);
-        int start = b.length >= 3 && (b[0] & 0xff) == 0xef && (b[1] & 0xff) == 0xbb && (b[2] & 0xff) == 0xbf ? 3 : 0;
-        boolean ascii = true;
-        for (int i = start; i < b.length && ascii; i++) ascii = b[i] >= 0;
-        if (ascii) return "ok";
-        String text;
-        try {
-            text = java.nio.charset.StandardCharsets.UTF_8.newDecoder()
-                .onMalformedInput(java.nio.charset.CodingErrorAction.REPORT)
-                .onUnmappableCharacter(java.nio.charset.CodingErrorAction.REPORT)
-                .decode(java.nio.ByteBuffer.wrap(b)).toString();
-        } catch (java.nio.charset.CharacterCodingException notUtf8) {
-            text = new String(b, "windows-1252"); // Windows' own encoding, where these files are written
-        }
-        if (!out.isDirectory() && !out.mkdirs())
-            throw new java.io.IOException("Cannot make " + out);
-        try (OutputStream o = new FileOutputStream(new File(out, "mkxp.json"))) {
-            o.write(asciiJson(text).getBytes("US-ASCII"));
-        }
-        return "copied";
-    }
-
-    /** Ropeaway: the folder the player must switch into when it reads an [asciiConfCopy]: the game's own, or the
-     *  gameFolder its mkxp.json names (read relative to the game's folder). */
-    public static String playerGameFolder(File dir, File copy)
-    {
-        String g = null;
-        try {
-            g = new JSONObject(readText(new File(copy, "mkxp.json"))).optString("gameFolder", "");
-        } catch (Exception ignored) {} // the player reads JSON5, which org.json may not
-        if (g == null || g.isEmpty())
-            return dir.getAbsolutePath();
-        File f = new File(g);
-        return (f.isAbsolute() ? f : new File(dir, g)).getAbsolutePath();
     }
 
     /** Merges mkxpz-compat.json (game folder) on top of the analysis. */

@@ -247,6 +247,10 @@ object NewFeatures {
      * the release APK took them in (a beta), so players of that release see it for its 7 days. */
     const val N3DS_GAMES = "n3ds_games_release"
 
+    /** The library finds fan games in its linked folders (FanGameFolder) and lists the 3DS carts it can't play with why
+     * (RomFolder.Skip). The tag sits on those games' cards. */
+    const val LIBRARY_FINDS = "library_finds_fan_3ds"
+
     /** AUTO: PARTY and BAG for a FireRed / Emerald hack nothing knows, found in the hack itself (AutoCompanion.kt), as
      * the desktop's. The tag sits on the companion's SETTINGS > PLAYS AS: AUTO. */
     const val AUTO_COMPANION = "auto_companion"
@@ -262,6 +266,10 @@ object NewFeatures {
     /** New default hotkeys (L3 COMPANION, R3 the new DISPLAY LAYOUT, L2 ZOOM TOGGLE, R2 FF TOGGLE), as the desktop's.
      * The tag sits on HOTKEYS' DISPLAY LAYOUT row. */
     const val DEFAULT_HOTKEYS = "default_hotkeys"
+
+    /** SETTINGS > COMPANION VIEW's desktop views (BATTLE WINGS, WINGS, GLASS DRAWER, STEP BACK) and WING ROOM, picked
+     * from miniatures (CompanionViewPicker), and the DISPLAY LAYOUT hotkey stepping all seven. */
+    const val COMPANION_VIEWS = "companion_views"
 
     val ALL = listOf(
         HUD, BATTLE_BUTTONS, GAME_HOTKEYS, COMPANION_WINDOW, HUD_PC, QUICK_MENU, HUD_REPEL, SINGLE_SCREEN, MORE_TAB, TOUCH_CONTROLS,
@@ -295,12 +303,14 @@ object NewFeatures {
         FANGAME_OLDER,
         NATIVE3DS_ANDROID,
         N3DS_GAMES,
+        LIBRARY_FINDS,
         AUTO_COMPANION,
         SAVE_SYNC,
         MUTE_BUTTON,
         COMPANION_HOTKEY_COLUMNS,
         DEFAULT_HOTKEYS,
         AUTOSAVE,
+        COMPANION_VIEWS,
     )
 
     private const val DAYS = 7

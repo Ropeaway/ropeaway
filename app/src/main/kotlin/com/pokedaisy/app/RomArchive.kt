@@ -75,6 +75,18 @@ object RomArchive {
         }
     }.getOrNull()
 
+    /** [archive] holds a 3DS cart (`.3ds` / `.cci`): it can't play from there (gigabytes to unpack), so the library
+     * says to unzip it. Reads the archive's list of files only. */
+    fun hasN3dsCart(archive: File, format: Format? = formatOf(archive)): Boolean = runCatching {
+        fun cart(name: String) = name.substringAfterLast('.', "").lowercase() in com.pokedaisy.app.n3ds.N3dsCart.EXTENSIONS &&
+            !name.substringAfterLast('/').startsWith(".") && !name.startsWith("__MACOSX/")
+        when (format) {
+            Format.ZIP -> ZipFile(archive).use { z -> z.entries().asSequence().any { !it.isDirectory && cart(it.name) } }
+            Format.SEVEN_Z -> sevenZ(archive).use { z -> z.entries.any { !it.isDirectory && cart(it.name) } }
+            null -> false
+        }
+    }.getOrDefault(false)
+
     /** Skips macOS's `__MACOSX/` and `._` junk and anything too small or big to be a ROM (GB carts start at 32 KB). */
     private fun pick(entries: Sequence<Entry>): Entry? = entries.filter { e ->
         e.extension in ROM_EXTENSIONS && !e.name.substringAfterLast('/').startsWith(".") &&

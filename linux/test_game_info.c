@@ -30,6 +30,10 @@ int main(void) {
   assert(game_info_find("Pokémon Rhythm 1.7.0") == game_info_find("Pokemon Rhythm"));
   assert(game_info_find("Pokémon Crestfall 2.1.0") && game_info_find("Pokémon Epsilon Emerald 1.0.6"));
   assert(strcmp(game_info_find("Pokémon Heart and Soul Legends")->id, game_info_find("Pokémon Heart & Soul")->id));
+  // PC fan games by their Game.ini titles, as both apps show them.
+  assert(game_info_find("Pokémon Realidea System") && game_info_find("Pokémon Floral Tempus EX"));
+  assert(game_info_find("Pokémon Rejuvenation 14.0") && game_info_find("Pokémon Giovanni Origins"));
+  assert(game_info_find("Pokémon Keishou") && game_info_find("Fire Ash") && game_info_find("Pokemon Anil"));
   assert(game_info_count() >= 100);
   for (int i = 0; i < game_info_count(); i++) {
     const struct game_info *e = game_info_at(i);
@@ -37,6 +41,7 @@ int main(void) {
     assert(strlen(e->synopsis) < 420); // Home's card shows its first 4 lines
     assert(game_info_find(e->names[0]) == e);
     assert(e->starters); // may be empty: not known yet
+    assert(game_info_support_text(e->windows)[0] && game_info_support_text(e->android)[0]); // every game says it
   }
   // A DATA PACK's info entry: a new game, and a fix to a built-in one, both asked before the built-in list.
   const char *pack = "ropeaway-datapack 1\nserial 5\n"
