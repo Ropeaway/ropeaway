@@ -503,6 +503,7 @@ val LEGACY_NATIVE_RUBY = NativeConfig(
     actionCursor = 0x02024E60L,
     moveCursor = 0x02024E64L,
     pokedex = POKEDEX_RUBY,
+    trainerCard = TRAINER_CARD_RUBY,
     guideTables = GUIDE_TABLES_RUBY,
     // FOE TEAM, from the same maps: gEnemyParty is in IWRAM like the party;
     // monToSwitchIntoId is at gSharedMem+0x16068 (include/battle.h, ewram.h).
@@ -1785,6 +1786,7 @@ val LEGACY_NATIVE_TEAM_ROCKET = LEGACY_NATIVE_EMERALD.copy(
     itemIconTable = 0x08D3B894L,
     eggSpecies = 1395,
     guideTables = GUIDE_TABLES_TEAM_ROCKET,
+    pokedex = POKEDEX_TEAM_ROCKET,
 )
 
 // Pokémon Sword and Shield Ultimate Plus v1.2.1.2 (32 MB, sha1 afe4c8e0…): Galar on CFRU, so
