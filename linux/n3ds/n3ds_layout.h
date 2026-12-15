@@ -216,6 +216,25 @@ inline int layout_step(int current, int step) {
   return ((std::clamp(current, 0, L_COUNT - 1) + step) % L_COUNT + L_COUNT) % L_COUNT;
 }
 
+// L2 / Tab, the touch screen in or out: a tap toggles it, a hold peeks (in while held, out again on letting go), for
+// the screens X / Y and Omega Ruby / Alpha Sapphire keep on the touch screen outside a battle (PlayNav, DexNav, PSS).
+struct TouchPeek {
+  static constexpr long long HOLD = 20;  // frames held (a third of a second) that make it a peek, not a tap
+  long long at = -1;                     // the frame of the press still held, -1 none
+  bool wasIn = false;                    // the touch screen was in before that press
+  // The press: the touch screen's new state (toggled).
+  bool press(long long frame, bool in) {
+    at = frame, wasIn = in;
+    return !in;
+  }
+  // The let-go: the touch screen's state after it (out again after a peek that brought it in).
+  bool release(long long frame, bool in) {
+    const bool peeked = at >= 0 && frame - at >= HOLD && !wasIn && in;
+    at = -1;
+    return peeked ? false : in;
+  }
+};
+
 // A window point on the touch screen as drawn, in the touch screen's pixels (0..319, 0..239); clamp keeps a drag that
 // leaves it on its edge.
 inline bool touch_at(const DsBox& touch, int px, int py, bool clamp, int& x, int& y) {

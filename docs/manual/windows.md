@@ -2299,7 +2299,11 @@ and `LARGE + SMALL` the touch screen becomes the large one, in `TOUCH IN WING`
 the touch screen moves to the middle and the top screen into the wing, and in
 `WINGS` the touch screen comes in over the game. LT (Tab) brings the
 touch screen in over the top one, and out again, in `ONE SCREEN` and
-`PICTURE IN PICTURE`.
+`PICTURE IN PICTURE`. Hold LT (Tab) instead for a quick look: the touch
+screen stays in while you hold it and goes again when you let go. That suits
+the screens X, Y, Omega Ruby and Alpha Sapphire keep on the touch screen
+outside a battle, such as the area map, the creature finder or the player
+search screen.
 
 When `ZOOM IN` and `ZOOM OUT` sit on RT and LT (the first `HOTKEYS`), RT and LT
 change the layout only with SELECT held. Set them to `USUAL USE` for the
