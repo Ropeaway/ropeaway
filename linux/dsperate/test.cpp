@@ -15,6 +15,7 @@
 #include "guide_view.h"
 #include "map_view.h"
 #include "dex_view.h"
+#include "second_screen_ds.h"
 #include <cassert>
 #include <fstream>
 #include <cstdio>
@@ -22,6 +23,7 @@
 extern "C" {
 #include "../hud.h"
 #include "../quick_menu.h"
+#include "../battle_cards.h"
 }
 // The BATTLE tab's reader (linux/libretro-ds/battle_strip.cpp), as frontend.cpp declares it.
 void ds_read_battle_companion(const PkNdsFieldGame*,uint32_t (*read32)(uint32_t),const uint8_t* ram,size_t ramSize,
@@ -32,6 +34,30 @@ static uint32_t battle_read32(uint32_t addr){
   uint32_t value;std::memcpy(&value,battleRam.data()+addr-0x02000000,4);return value;
 }
 pd_snapshot ds_party_snapshot(const DsCompanion&); // frontend.cpp: the party as the wings' panel reads it
+// SECOND SCREEN's JSON: braces and brackets balanced outside strings, every string closed, nothing after the object.
+static bool json_balanced(const char* s){
+  int depth=0;bool in=false;
+  for(const char* p=s;*p;p++){
+    if(in){if(*p=='\\')p++;else if(*p=='"')in=false;continue;}
+    if(*p=='"')in=true;else if(*p=='{'||*p=='[')depth++;else if(*p=='}'||*p==']'){if(--depth<0)return false;if(!depth && p[1])return false;}
+    else if(static_cast<unsigned char>(*p)<0x20)return false;
+  }
+  return depth==0 && !in;
+}
+// The battle cards' names for a Platinum read (frontend.cpp's source).
+static const pd_battle_source platinumNames={
+  nullptr,
+  [](void*,int id){return ds_species(id,DsGame::Platinum);},
+  [](void*,int id){return ds_move(id,DsGame::Platinum);},
+  [](void*,int id){return ds_move_type(id,DsGame::Platinum);},
+  [](void*,int id){return ds_move_power(id,DsGame::Platinum);},
+  [](void*,int id,int* a,int* b){
+    *a=ds_species_type(id,0,DsGame::Platinum);if(*a<0)*a=PD_TYPE_NONE;
+    *b=ds_species_type(id,1,DsGame::Platinum);if(*b<0)*b=PD_TYPE_NONE;
+  },
+  nullptr,
+};
+static char secondJson[64*1024];
 static std::vector<uint8_t> read_file_bytes(const std::string& path){
   std::ifstream f(path,std::ios::binary);return {std::istreambuf_iterator<char>(f),{}};
 }
@@ -514,6 +540,19 @@ int main(int argc,char** argv){
            fight.battlers[1].type1==0 && fight.battlers[1].type2==2);
     assert(!std::strcmp(ds_move(fight.battlers[0].moves[0],DsGame::Platinum),"Tackle"));
     assert(fight.partyCount==1 && fight.party[0].species==387);
+    {
+      // SECOND SCREEN's battle card from this battle: the wild foe, its level and HP, your moves.
+      battle_card_info card{};battle_cards_fill_source(&fight,&platinumNames,&card);
+      DsSecondScreenIn in;in.title="Diamond";in.save=&dsave;in.inBattle=true;in.battle=&fight;in.card=&card;
+      assert(ds_second_screen_json(secondJson,sizeof secondJson,in,1)>0 && json_balanced(secondJson));
+      assert(std::strstr(secondJson,"\"battle\":{\"foe\":\"") && std::strstr(secondJson,"\"level\":2,\"hp\":14,") &&
+             std::strstr(secondJson,"\"wild\":true"));
+      const std::string tackle=std::string("{\"n\":\"")+card.move[0]+"\",\"pct\":";
+      assert(card.moves>=2 && std::strstr(secondJson,tackle.c_str()));
+      in.battle=nullptr;  // a battle with no read (a double): the page says so
+      assert(ds_second_screen_json(secondJson,sizeof secondJson,in,2)>0 && std::strstr(secondJson,"\"battle\":{\"double\":true}"));
+      std::puts("PASS SECOND SCREEN's battle card from a DS battle");
+    }
     // Outside a battle the table reads nothing more: no field bits at all.
     std::memset(battleRam.data()+dchild-0x02000000,0,4);
     assert(pk_nds_field_state(dp,battle_read32,nullptr,0)==PK_NDS_FIELD_KNOWN);
@@ -537,6 +576,25 @@ int main(int argc,char** argv){
   assert(icons==1);quick_finish(&hc);
   bool drawn=false;for(auto p:hpixels)drawn|=p!=0;assert(drawn);
   std::puts("PASS shared party HUD with captured Gen 4 data and backend asset callback");
+  {
+    // SECOND SCREEN (second_screen_ds.h): the DS companion's PARTY, BAG and GUIDE as the phone's page reads them.
+    DsSecondScreenIn in;in.title="Platinum";in.save=&s;
+    const size_t n=ds_second_screen_json(secondJson,sizeof secondJson,in,7);
+    assert(n>0 && n==std::strlen(secondJson) && json_balanced(secondJson));
+    assert(std::strstr(secondJson,"{\"v\":1,\"seq\":7,\"game\":\"Platinum\"") && std::strstr(secondJson,"\"ok\":true"));
+    const std::string species=std::string("\"species\":\"")+ds_species(387,DsGame::Platinum)+"\",\"level\":6,";
+    assert(std::strstr(secondJson,species.c_str()) && std::strstr(secondJson,"\"kinds\":[{\"n\":\""));
+    assert(std::strstr(secondJson,"\"dex\":{\"caught\":1,\"seen\":2}") && std::strstr(secondJson,"\"battle\":null"));
+    assert(std::strstr(secondJson,"\"bag\":[") && std::strstr(secondJson,"\"guide\":{\"place\":\""));
+    // No read: "ok":false and why, for the page to say.
+    DsSecondScreenIn none;none.title="Explorers";none.note="THE COMPANION DOESN'T READ THIS GAME";
+    assert(ds_second_screen_json(secondJson,sizeof secondJson,none,8)>0 && json_balanced(secondJson));
+    assert(std::strstr(secondJson,"\"ok\":false,\"note\":\"THE COMPANION DOESN'T READ THIS GAME\"}"));
+    // Too much for the buffer: the short form, still whole.
+    static char small[600];
+    assert(ds_second_screen_json(small,sizeof small,in,9)>0 && json_balanced(small) && std::strstr(small,"\"ok\":false}"));
+    std::puts("PASS SECOND SCREEN's state from a DS companion read");
+  }
   assert(s.dexValid && s.seenCount==2 && s.caughtCount==1);
   assert(s.dexSeen[387] && s.dexSeen[390] && s.dexCaught[387] && !s.dexCaught[390]);
   assert(s.dexSeen.size()==494);
