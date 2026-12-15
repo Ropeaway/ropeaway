@@ -960,6 +960,19 @@ fun whatsNewLibrary() = LibraryActivity().apply { whatsNew = com.pokedaisy.app.c
 
 /** The Library after 5 hours of play: the support window up. */
 fun supportLibrary() = LibraryActivity().apply { supportAsk = true }
+/** SYNC FOLDER's question at a game's start: the folder's copy newer ([conflict]: both changed). */
+fun syncLibrary(conflict: Boolean) = LibraryActivity().apply {
+    val now = 1_765_700_000L
+    syncAsk = LibraryActivity.SyncAsk(
+        java.io.File("/storage/emulated/0/ROMs/gba/My Game.gba"), java.io.File("/storage/emulated/0/ROMs/gba/My Game.sav"),
+        com.pokedaisy.app.SaveSync.Check(
+            if (conflict) com.pokedaisy.app.SaveSync.State.CONFLICT else com.pokedaisy.app.SaveSync.State.THEIRS_NEWER,
+            local = true, localSha = "1".repeat(40), localTime = now - 7200,
+            remote = com.pokedaisy.app.SaveSync.Meta("2".repeat(40), now - 600, "DESKTOP-PC", "Ropeaway 0.4.41", 131088),
+            last = if (conflict) "3".repeat(40) else "1".repeat(40),
+        ),
+    )
+}
 
 /** -Ptheme=CHERRY: every shot in that THEME (by its English name), else the default. */
 val previewTheme: com.pokedaisy.app.companion.ui.theme.ThemeSpec =
@@ -2619,6 +2632,11 @@ fun main(args: Array<String>) {
         // 4:3 screens, a tablet.
         Shot("library-whats-new", tw, th, td, activity { whatsNewLibrary() }),
         Shot("library-support", tw, th, td, activity { supportLibrary() }),
+        Shot("library-sync-newer", tw, th, td, activity { syncLibrary(false) }),
+        Shot("library-sync-conflict", tw, th, td, activity { syncLibrary(true) }),
+        Shot("library-sync-conflict-phone", 1080, 2400, 2.625f, activity { syncLibrary(true) }),
+        Shot("library-sync-newer-1920x1200", 1920, 1200, td, activity { syncLibrary(false) }),
+        Shot("library-sync-conflict-1920x1200", 1920, 1200, td, activity { syncLibrary(true) }),
         Shot("library-support-phone", 1080, 2400, 2.625f, activity { supportLibrary() }),
         Shot("library-support-phone-side", 2400, 1080, 2.625f, activity { supportLibrary() }),
         Shot("library-support-4x3", 1280, 960, 2f, activity { supportLibrary() }),
@@ -3277,6 +3295,14 @@ fun main(args: Array<String>) {
             waitForIdle()
             onNodeWithText("ALSO LOOK IN").performSemanticsAction(SemanticsActions.OnClick)
         },
+        // FOLDERS > SYNC FOLDER: its pick-list, then with a folder picked.
+        Shot("settings-folders-sync", tw, th, td, activity { SettingsActivity().apply { previewScreen("FOLDERS") } }) {
+            onNodeWithText("SYNC FOLDER", ignoreCase = true).performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
+        },
+        Shot("settings-folders-sync-on", tw, th, td, activity {
+            Prefs(android.content.Context()).saveSyncDir = "/storage/emulated/0/Sync/Saves"
+            SettingsActivity().apply { previewScreen("FOLDERS") }
+        }),
         // FOLDERS > SAVE BACKUPS: as it starts (beside each save), then with a folder of its own picked.
         Shot("settings-folders-backups", tw, th, td, activity { SettingsActivity() }) {
             onNodeWithText("FOLDERS").performScrollTo().performSemanticsAction(SemanticsActions.OnClick)

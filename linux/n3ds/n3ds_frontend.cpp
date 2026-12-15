@@ -547,6 +547,8 @@ extern "C" int pd_n3ds_run(const char* rom, const char* root, int limit, const c
   float leftX = 0, leftY = 0, rightX = 0, rightY = 0;
   bool mouseDown = false, done = false;
   bool swapped = false, touchByHand = false, fastForward = false, muted = false;
+  n3ds::TouchPeek peek;  // L2 / Tab held: the touch screen in only while held
+  bool peekPress = false, peekRelease = false;
   // TOUCH IN WING: a tap on the touch screen in its wing grows it over the game (that tap doesn't reach the game); a
   // tap outside it, or B, puts it back (neither reaches the game either).
   bool wingGrown = false, eatB = false, lastWanted = false;
@@ -593,7 +595,7 @@ extern "C" int pd_n3ds_run(const char* rom, const char* root, int limit, const c
             const bool select = (held & n3ds::BTN_SELECT) != 0;
             // TAB / SPACE: the touch screen in or out / SWAP SCREENS (L2 / R2's); with SELECT (BACKSPACE), the layout
             // back / next. V: R3's tap, the next layout. K: FAST FORWARD. F5 / F7: SAVE / LOAD STATE.
-            if (k == SDLK_TAB) act |= select ? ACT_LAYOUT_BACK : 1u << 30;
+            if (k == SDLK_TAB) act |= select ? ACT_LAYOUT_BACK : 1u << 30, peekPress = !select;
             if (k == SDLK_SPACE) act |= select ? ACT_LAYOUT_NEXT : ACT_SWAP;
             if (k == SDLK_v) act |= ACT_LAYOUT_NEXT;
             if (k == SDLK_k) act |= ACT_FF;
@@ -604,7 +606,10 @@ extern "C" int pd_n3ds_run(const char* rom, const char* root, int limit, const c
           held |= keyboard_bit(k);
           break;
         }
-        case SDL_KEYUP: held &= ~keyboard_bit(e.key.keysym.sym); break;
+        case SDL_KEYUP:
+          if (e.key.keysym.sym == SDLK_TAB) peekRelease = true;
+          held &= ~keyboard_bit(e.key.keysym.sym);
+          break;
         case SDL_CONTROLLERDEVICEADDED:
         case SDL_CONTROLLERDEVICEREMOVED:
           if (pd_n3ds_device_event) pd_n3ds_device_event(&e);
@@ -639,6 +644,8 @@ extern "C" int pd_n3ds_run(const char* rom, const char* root, int limit, const c
             const bool down = v > 0.5f;
             if (down && !trigger[i]) act |= ((held | padHeld) & n3ds::BTN_SELECT) ? (i ? ACT_LAYOUT_NEXT : ACT_LAYOUT_BACK)
                                                                              : (i ? ACT_SWAP : 1u << 30);
+            if (!i && down && !trigger[i]) peekPress = !((held | padHeld) & n3ds::BTN_SELECT);
+            if (!i && !down && trigger[i]) peekRelease = true;
             trigger[i] = down;
           }
           break;
@@ -715,9 +722,15 @@ extern "C" int pd_n3ds_run(const char* rom, const char* root, int limit, const c
     act |= pd_n3ds_host_actions ? pd_n3ds_host_actions() : 0u;
     const bool select = ((held | padHeld) & n3ds::BTN_SELECT) != 0;
     if (act & (1u << 30)) {  // the touch screen in or out (ONE SCREEN and PICTURE IN PICTURE float it in)
-      touchByHand = !touchByHand;
+      // L2 / Tab themselves (peekPress) can peek: held, the touch screen goes again on letting go.
+      touchByHand = peekPress ? peek.press(frame, touchByHand) : !touchByHand;
       showToast(touchByHand ? "TOUCH SCREEN IN" : "TOUCH SCREEN OUT");
     }
+    if (peekRelease && peek.at >= 0) {
+      const bool in = peek.release(frame, touchByHand);
+      if (in != touchByHand) touchByHand = in, showToast("TOUCH SCREEN OUT");
+    }
+    peekPress = peekRelease = false;
     if (act & (ACT_LAYOUT_NEXT | ACT_LAYOUT_BACK)) stepLayout(act & ACT_LAYOUT_NEXT ? 1 : -1);
     // ZOOM IN / OUT (LT / RT by default): with SELECT held, the layout next / back as in a DS game. Alone they wait
     // for the 3DS field camera.
@@ -891,7 +904,9 @@ extern "C" int pd_n3ds_run(const char* rom, const char* root, int limit, const c
         pageSeen = frame;
         if (!pageSwap && ++pageHits >= 3) {
           pageSwap = true;
-          if (stripOpened) stripOpened = touchByHand = false;  // the swap shows the page a battle button opened
+          // The swap shows the page a battle button or an X menu option opened: their float isn't wanted under it,
+          // or it would still cover the X menu or the battle once the page closes.
+          if (stripOpened || xmOpened) stripOpened = xmOpened = touchByHand = false;
         }
       } else if (!pageSwap || battle || frame - pageSeen >= 20) {
         if (pageSwap) swapped = false;  // a SWAP SCREENS during the page ends with it
@@ -1018,6 +1033,7 @@ extern "C" int pd_n3ds_run(const char* rom, const char* root, int limit, const c
         SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_NONE);
       }
     } else if (usumGame) {
+      if (stripOpened || xmOpened) touchByHand = false;  // their float ends with them
       usumScene = {}, stripOpened = false;
       xmenu = {}, xmOpened = false;
     } else if (stripGame && oneUp && lastPlace.top.shown() && (!lastPlace.touch.shown() || stripOpened)) {

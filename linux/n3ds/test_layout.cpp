@@ -146,5 +146,18 @@ int main() {
     assert(!place(L_ONE, 1600, 960, false, false).side.shown());
     assert(!place(L_PIP, 1920, 1080, false, false).side.shown());
   }
+  // L2 / Tab: a tap toggles the touch screen, a hold peeks; a hold that put it away leaves it away.
+  {
+    TouchPeek k;
+    bool in = k.press(100, false);
+    assert(in && k.release(105, in));  // tap: stays in
+    in = k.press(200, in);
+    assert(!in && !k.release(203, in));  // tap again: out
+    in = k.press(300, false);
+    assert(in && !k.release(300 + TouchPeek::HOLD, in));  // held: out again on letting go
+    in = k.press(400, true);
+    assert(!in && !k.release(400 + 2 * TouchPeek::HOLD, in));  // held while it was in: stays out
+    assert(k.release(500, true));  // a let-go with no press leaves it be
+  }
   std::puts("n3ds layout: ok");
 }

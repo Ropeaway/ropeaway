@@ -826,6 +826,12 @@ class Prefs(context: Context) {
         get() = p.getString("save_backups_dir", null)
         set(v) = p.edit().putString("save_backups_dir", v).apply()
 
+    /** FOLDERS > SYNC FOLDER: a folder another app syncs between devices; each game's save is copied there when it
+     * closes and offered when it starts ([SaveSync]). Null: off. */
+    var saveSyncDir: String?
+        get() = p.getString("save_sync_dir", null)?.takeIf { it.isNotBlank() }
+        set(v) = p.edit().putString("save_sync_dir", v).apply()
+
     /** SAVE BACKUPS > KEEP PER GAME: how many backups a game keeps, newest first. */
     var saveBackupsKeep: Int
         get() = p.getInt("save_backups_keep", 10)   // SaveBackups.KEEP
