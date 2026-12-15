@@ -44,6 +44,12 @@ const char *si_result_text(int result);
 void si_name_key(const char *file, char *out, size_t n);
 /* How well a save file's name says it's ROM's: 3 the same name (but the extension), 2 the same key, 0 not. */
 int si_name_score(const char *saveFile, const char *romFile);
+/* A and B name the same file. On Windows / and \ are one separator and case doesn't count (C:\Games\Game.sav is
+ * c:/games/game.sav); elsewhere only a run of / counts as one. */
+bool si_same_path(const char *a, const char *b);
+/* PATH, a save IMPORT SAVES found, is one of a game's own and not another emulator's: DEST (the save the game reads)
+ * or OLD (DATA/saves/<rom file name>, with or without .sav). */
+bool si_is_own(const char *path, const char *dest, const char *old);
 
 /* Where other emulators keep saves on this machine. HOME: the home folder; APP_DATA and LOCAL_APP_DATA: Windows'
  * %APPDATA% and %LOCALAPPDATA% (NULL elsewhere). Only folders that exist are listed. */

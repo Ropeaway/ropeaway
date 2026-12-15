@@ -440,6 +440,56 @@ int si_name_score(const char *saveFile, const char *romFile) {
   return a[0] && !strcmp(a, b) ? 2 : 0;
 }
 
+static bool path_sep(char c) {
+#ifdef _WIN32
+  return c == '/' || c == '\\';
+#else
+  return c == '/';
+#endif
+}
+/* How far A and B agree as paths (a run of separators one, and on Windows / as \ and case not counting): the ends
+ * reached, in *A and *B. */
+static void path_agree(const char **a, const char **b) {
+  const char *x = *a, *y = *b;
+  while (*x && *y) {
+    if (path_sep(*x) && path_sep(*y)) {
+      while (path_sep(x[1]))
+        x++;
+      while (path_sep(y[1]))
+        y++;
+    } else {
+#ifdef _WIN32
+      if (tolower((unsigned char)*x) != tolower((unsigned char)*y))
+        break;
+#else
+      if (*x != *y)
+        break;
+#endif
+    }
+    x++, y++;
+  }
+  *a = x, *b = y;
+}
+
+bool si_same_path(const char *a, const char *b) {
+  path_agree(&a, &b);
+  return !*a && !*b;
+}
+
+bool si_is_own(const char *path, const char *dest, const char *old) {
+  if (si_same_path(path, dest))
+    return true;
+  const char *p = path, *o = old;
+  path_agree(&p, &o);
+  if (*o) // PATH doesn't start with OLD
+    return false;
+#ifdef _WIN32
+  return !*p || !strcasecmp(p, ".sav");
+#else
+  return !*p || !strcmp(p, ".sav");
+#endif
+}
+
 /* --- places --- */
 static int place(struct si_place *out, int count, int max, const char *dir, const char *label, int depth, bool n3ds) {
   if (count >= max || !dir || !*dir || !pocket_is_dir(dir))

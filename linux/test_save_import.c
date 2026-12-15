@@ -249,12 +249,62 @@ static void scanning(void) {
   free(save);
 }
 
+/* A save IMPORT SAVES finds beside the game is the game's own when it is the save the game reads, however its path is
+ * spelled: the scan joins folders with \ on Windows, the game list with /. */
+static void own_saves(void) {
+  char tmpl[1100];
+  snprintf(tmpl, sizeof tmpl, "%s/save-own-XXXXXX", pocket_temp_root());
+  char *root = pocket_mkdtemp(tmpl);
+  assert(root);
+  char roms[1200], dest[1300], path[1400], old[1300];
+  join(roms, sizeof roms, root, "roms");
+  pocket_mkdir(roms);
+  unsigned char *save = pattern(131072);
+  join(path, sizeof path, roms, "Pokemon - Emerald.gba");
+  put_file(path, save, 16);
+  join(dest, sizeof dest, roms, "Pokemon - Emerald.sav"); // the save the game reads, beside it
+  put_file(dest, save, 131072);
+  join(old, sizeof old, root, "saves/Pokemon - Emerald.gba");
+  struct si_found found[4];
+  int n = si_scan(roms, "GAME FOLDER", 1, found, 4, 0);
+  assert(n == 1);
+  assert(si_is_own(found[0].path, dest, old)); // the game's own save: not another emulator's
+  assert(si_is_own(dest, dest, old));
+  assert(si_is_own(old, dest, old));
+  snprintf(path, sizeof path, "%s.sav", old);
+  assert(si_is_own(path, dest, old));
+  join(path, sizeof path, roms, "Pokemon - Emerald.srm"); // RetroArch's, beside the game: another emulator's
+  assert(!si_is_own(path, dest, old));
+  snprintf(path, sizeof path, "%s.srm", old);
+  assert(!si_is_own(path, dest, old));
+  assert(!si_is_own("/a/Game.sav", "/a/Game.sav.bak", "/x/saves/Game.gba"));
+
+  assert(si_same_path("/a/b/Game.sav", "/a/b/Game.sav"));
+  assert(si_same_path("/a//b/Game.sav", "/a/b/Game.sav"));
+  assert(!si_same_path("/a/b/Game.sav", "/a/b/Game.sa"));
+  assert(!si_same_path("/a/b/Game.sav", "/a/bb/Game.sav"));
+#ifdef _WIN32
+  assert(si_same_path("C:/Games/roms\\Game.sav", "C:\\Games\\roms/Game.sav"));
+  assert(si_same_path("c:\\games\\ROMS\\game.SAV", "C:/Games/roms/Game.sav"));
+  assert(si_is_own("D:\\pd\\roms\\Game.sav", "D:/pd/roms/Game.sav", "D:/pd/saves/Game.gba"));
+  assert(si_is_own("d:\\PD\\saves\\game.gba.sav", "D:/pd/roms/Game.sav", "D:/pd/saves/Game.gba"));
+  assert(!si_is_own("D:\\pd\\saves\\Game.gba.srm", "D:/pd/roms/Game.sav", "D:/pd/saves/Game.gba"));
+#else
+  // Elsewhere \ is part of a name and case counts: these are other files.
+  assert(!si_same_path("/a/b\\Game.sav", "/a/b/Game.sav"));
+  assert(!si_same_path("/a/b/game.sav", "/a/b/Game.sav"));
+  assert(!si_is_own("/pd/roms/game.sav", "/pd/roms/Game.sav", "/pd/saves/Game.gba"));
+#endif
+  free(save);
+}
+
 int main(void) {
   plain_and_sizes();
   boundless();
   wrappers();
   names();
   scanning();
+  own_saves();
   puts("save import: ok");
   return 0;
 }

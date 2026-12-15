@@ -16972,13 +16972,10 @@ static void import_dest(const char *rom, char *out, size_t size) {
 }
 /* PATH is one of the game's own saves (the one in play, or DATA/saves' old one): not another emulator's. */
 static bool import_is_own(const char *rom, const char *path) {
-  char own[1100];
-  import_dest(rom, own, sizeof own);
-  if (!strcmp(own, path))
-    return true;
-  snprintf(own, sizeof own, "%s/saves/%s", root, slots_file_of(rom));
-  size_t l = strlen(own);
-  return !strncmp(path, own, l) && (!strcmp(path + l, ".sav") || !path[l]);
+  char dest[1100], old[1100];
+  import_dest(rom, dest, sizeof dest);
+  snprintf(old, sizeof old, "%s/saves/%s", root, slots_file_of(rom));
+  return si_is_own(path, dest, old); // the scan joins with \ on Windows, these with /: si_is_own sees them as one
 }
 static void import_find_add(struct si_found *found, int *n, const char *dir, const char *label, int depth) {
   int before = *n;
@@ -16986,7 +16983,7 @@ static void import_find_add(struct si_found *found, int *n, const char *dir, con
   *n = si_scan_n3ds(dir, label, depth, found, IMPORT_FOUND_MAX, *n);
   for (int i = before; i < *n; i++) // a folder looked in twice (a game folder inside another): once is enough
     for (int j = 0; j < before; j++)
-      if (!strcmp(found[i].path, found[j].path)) {
+      if (si_same_path(found[i].path, found[j].path)) {
         found[i--] = found[--*n];
         break;
       }

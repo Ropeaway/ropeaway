@@ -1071,6 +1071,7 @@ each one next to the game in your list it belongs to:
   Flatpak or Snap), `Emulation\saves` (EmuDeck and the like), Azahar, Azahar
   Plus, Lime3DS and Citra's folders, `saves` folders next to your game folders,
   and the game folders themselves. `LOOK IN A FOLDER` adds any other folder.
+  The save a game already plays, beside it or in `DATA\saves`, isn't listed.
 - A save matches a game by its file name: `Emerald.srm`, `Emerald.sav` and
   `Emerald.gba.sav` all belong to `Emerald.gba`. 3DS saves match by the game's
   title.

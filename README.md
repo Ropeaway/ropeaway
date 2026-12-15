@@ -1190,7 +1190,8 @@ Every change, one line each (a pull request that changes what the fork adds upda
   name (3DS by title), says whether it is new, newer, older or the same as the game's own, and brings it in fixed:
   RetroArch's compressed saves unpacked, NO$GBA / Action Replay headers and DeSmuME's footer taken off, sizes evened
   out. The game's own save is backed up first and the new one read back; `IMPORT ALL NEW` fills every game with no
-  save.
+  save. The save a game already plays isn't listed as another emulator's (on Windows it was, as a `GAME FOLDER` row,
+  when its path was spelled with `\` on one side and `/` on the other).
 - **IMPORT SAVES on Android**: `TOOLS` > `IMPORT SAVES` (or a game's `IMPORT SAVE`, which replaces `LOAD SAVE`) finds
   saves from RetroArch, DraStic, Pizza Boy, My Boy, EmuDeck-style `Emulation/saves` and the game folders, matches each
   to a game by name, says whether it is new, newer, older or the same as the game's own, and brings it in fixed the
