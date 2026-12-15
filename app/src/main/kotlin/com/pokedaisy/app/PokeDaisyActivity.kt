@@ -2736,7 +2736,8 @@ class PokeDaisyActivity : Activity() {
                         playPositions.add((snap.mapGroup.toLong() shl 48) or (snap.mapNum.toLong() shl 32) or (snap.x.toLong() shl 16) or (snap.y.toLong() and 0xFFFF))
                         playPositions.size >= PLAY_POSITIONS
                     }
-                    if (onField.value || snap.inBattle || moved) {
+                    // AUTO reads no position (SaveBlock1 isn't found): a party in RAM is the save loaded by CONTINUE.
+                    if (onField.value || snap.inBattle || moved || (snap.auto && snap.party.isNotEmpty())) {
                         Log.i("pokedaisy", "playing: field=${onField.value} battle=${snap.inBattle} positions=${synchronized(playPositions) { playPositions.size }} at ${snap.mapGroup}.${snap.mapNum} (${snap.x},${snap.y})")
                         nowPlaying()
                     }

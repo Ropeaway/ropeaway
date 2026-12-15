@@ -535,7 +535,8 @@ Every change, one line each (a pull request that changes what the fork adds upda
 - **AUTO on Android**: the same scan runs in the app (through JNI, the shared `3ds/core` code) when best effort has no
   verified or picked match: `PARTY` and `BAG` with the hack's own names, `AUTO` on the tab bar, `PLAYS AS: AUTO` in
   `SETTINGS` (a NEW tag) and `PARTIALLY SUPPORTED` in the library; gMain gives the battle flag and SMART FF's menu
-  watch. Kept per SHA-1 in the app's `auto-companion` folder.
+  watch. Kept per SHA-1 in the app's `auto-companion` folder. With no position to read, an AUTO game counts as
+  started (PARTY and BAG stop waiting) once a party is in RAM, which CONTINUE loads from the save.
 - **HeartFelt Gold's level-up moves on the desktop** read right: its 1.0.15 build keeps 41 moves a species, not 34,
   so `MOVES` in its `DEX` and the party summary's level-up list showed nothing, or another creature's list. Both
   builds now read right.
