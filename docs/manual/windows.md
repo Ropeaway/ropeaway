@@ -1060,10 +1060,10 @@ and `LB` to the previous letter, so you don't have to scroll through it.
   on), its nature (the ones its sets and stats suit come first), IVs (`PERFECT`,
   `NEAR PERFECT` or each one), shiny or not, and up to four moves: its egg moves
   first, then the moves it learns by level. It's made the way the day care makes
-  one (level 5, your Pokemon, a Poke Ball) and hatches within 256 steps in the
-  party. Eggs can wait in a box; they hatch only in the party.
-- `MAKE THE OTHER STARTERS` on a starter (the official games: the Bulbasaur,
-  Chikorita and Treecko generations, any stage) makes the other two of its
+  one (level 5, your Pokemon, in the plain ball) and hatches within 256 steps in
+  the party. Eggs can wait in a box; they hatch only in the party.
+- `MAKE THE OTHER STARTERS` on a starter (the official games: any of the first
+  three generations' nine starter lines, at any stage) makes the other two of its
   generation at the same stage: the same EXP and IVs, their own names and the
   last four moves they learn by that level. Pick `IN-GAME` (a nature that raises
   each one's best stat) or `COMPETITIVE` (the nature their sets use most). They go
