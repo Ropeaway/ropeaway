@@ -1178,7 +1178,7 @@ While the link runs:
 Link play is only the games: no companion, `EXPAND`, HUD, rewind or states
 while it runs.
 
-#### Online: a link with someone else
+### Online link play
 
 `ONLINE` in `LINK PLAY` joins your game to one other player's over the
 internet, through the co-op relay Ropeaway's phone app uses for co-op. You each

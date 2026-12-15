@@ -40,7 +40,7 @@ What doesn't work:
 
 Link play is only the games: no companion, `EXPAND`, HUD or save states while it runs.
 
-On Windows and Linux, `LINK PLAY` is in a GBA game's options and in `SETTINGS` > `LIBRARY`, and the games share the window. See [Windows](windows.md#link-play) for its keys. There, `LINK PLAY` > `ONLINE` also links your game with another player's over the internet, with a room code: see [Online: a link with someone else](windows.md#online-a-link-with-someone-else).
+On Windows and Linux, `LINK PLAY` is in a GBA game's options and in `SETTINGS` > `LIBRARY`, and the games share the window. See [Windows](windows.md#link-play) for its keys. There, `LINK PLAY` > `ONLINE` also links your game with another player's over the internet, with a room code: see [Online link play](windows.md#online-link-play).
 
 ## Leaving
 
