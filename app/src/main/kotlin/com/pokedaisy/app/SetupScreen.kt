@@ -715,7 +715,7 @@ private fun KeyBadge(t: LookTheme, state: KeyState) {
     val c = t.c
     val (label, on) = when (state) {
         KeyState.EMPTY -> tr("NOT SET") to false
-        KeyState.SAVED -> tr("\u2713 SAVED") to true
+        KeyState.SAVED -> tr("✓ SAVED") to true
         KeyState.UNSAVED -> tr("NOT SAVED") to false
         KeyState.ODD -> tr("CHECK KEY") to false
     }
