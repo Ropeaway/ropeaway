@@ -1618,7 +1618,8 @@ Every change, one line each (a pull request that changes what the fork adds upda
   back to the automatic name, and a renamed game keeps its box art (art stays filed under the automatic name).
 - **EDIT SAVE's controller help**: a bar along the bottom of every editor screen shows what A, B, X, Y and the
   shoulders do there (LB / RB, or L / R under the NINTENDO button layout), and LB / RB jump by first letter in the
-  species, move and item lists.
+  species, move and item lists. In the APP THEME looks those buttons stay named along the foot (the sliders' left /
+  right, LB / RB, Y and X; the lists' next letter) rather than the usual A Choose and B Back.
 - **EDIT SAVE's IV and EV sliders**: left / right step a stat (held, it repeats), LB / RB by ten, Y to the most, X to 0,
   with the EV total and what's left of 510 shown and kept to; the pad's X is a backspace wherever you type.
 - **EDIT SAVE's LEGALITY**: a LEGAL / CHECK / NOT LEGAL badge on every party and box Pokemon, and a LEGALITY page per
