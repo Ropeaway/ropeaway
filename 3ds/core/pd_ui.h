@@ -101,10 +101,14 @@ enum pd_game_touch { PD_GAME_TOUCH_DS_SCREEN, PD_GAME_TOUCH_OFF, PD_GAME_TOUCHES
 // The desktop host's HOTKEYS buttons, stored in this order (GUIDE, SHARE, PADDLE 1-4, L3, R3, then the triggers L2,
 // R2: a file from before 1.11 has the first eight) and its actions (linux/main.c's HOTKEY_ACTIONS).
 #define PD_HOTKEY_BUTTONS 10
-#define PD_HOTKEY_ACTIONS 33
+#define PD_HOTKEY_ACTIONS 34
 enum { PD_HOTKEY_L3 = 6, PD_HOTKEY_R3 = 7, PD_HOTKEY_L2 = 8, PD_HOTKEY_R2 = 9 };
-enum { PD_HOTKEY_DO_FF = 3, PD_HOTKEY_DO_ZOOM_IN = 11, PD_HOTKEY_DO_ZOOM_OUT = 12, PD_HOTKEY_DO_FF_HOLD = 18,
-       PD_HOTKEY_DO_SPEED_CYCLE = 19, PD_HOTKEY_DO_QUICK_MENU = 31 };
+enum { PD_HOTKEY_DO_COMPANION = 2, PD_HOTKEY_DO_FF = 3, PD_HOTKEY_DO_ZOOM_IN = 11, PD_HOTKEY_DO_ZOOM_OUT = 12,
+       PD_HOTKEY_DO_FF_HOLD = 18, PD_HOTKEY_DO_SPEED_CYCLE = 19, PD_HOTKEY_DO_ZOOM_TOGGLE = 29,
+       PD_HOTKEY_DO_QUICK_MENU = 31, PD_HOTKEY_DO_DISPLAY_LAYOUT = 33 };
+/* The defaults' revision (settings.ini's hotkeysrev, hotkeys.ini's rev): a file from before the current one has its
+ * L3, R3, L2, R2 and SELECT + D-pad put on today's defaults once, as it's read; the player's other hotkeys stay. */
+#define PD_HOTKEYS_REV 2
 #define PD_BAR_LIST_MAX 32
 #define PD_WING_LIST_MAX 24
 // MY LOOK's values (pd_settings.appBackground / companionBackground / sideBars) and the host's picture slots.
@@ -264,6 +268,7 @@ struct pd_settings {
     // The desktop host's extra pad buttons (GUIDE, SHARE, the four back paddles, L3, R3): an action each, 0 = their
     // usual use (linux/main.c's HOTKEY_ACTIONS).
     unsigned char hotkeys[PD_HOTKEY_BUTTONS];
+    int hotkeysRev;    // PD_HOTKEYS_REV once the defaults' one-time move has been made (pd_settings_load)
     int orientation;   // hosts with hasOrientation: DISPLAY ORIENTATION, enum pd_orientation
     int gameTouch;     // hosts with hasGameTouch: GAME TOUCH, enum pd_game_touch
     int background;    // the desktop host: BACKGROUND, linux/backdrop.h's enum, -1 = by COLORS (OLED = BLACK)

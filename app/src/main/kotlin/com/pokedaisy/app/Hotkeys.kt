@@ -48,7 +48,10 @@ class Hotkeys private constructor(
         // EXPAND's 1x and back to the zoom it was at; one step closer / farther (ZOOM goes round).
         ZOOM_TOGGLE(tk("ZOOM TOGGLE")), ZOOM_IN(tk("ZOOM IN")), ZOOM_OUT(tk("ZOOM OUT")),
         // COMPANION VIEW > FULL SCREEN: every card away for a clean screen, or back; SELECT + L3, as on the desktop.
-        HIDE_CARDS(tk("HIDE CARDS"));
+        HIDE_CARDS(tk("HIDE CARDS")),
+        // The next layout, as the desktop's: DS LAYOUT in a DS game on one screen, COMPANION VIEW on one screen, SWAP
+        // SCREENS on two. R3 by default.
+        DISPLAY_LAYOUT(tk("DISPLAY LAYOUT"));
 
         /** A DS game's own ([TOUCH_SCREEN], [DS_LAYOUT]): it fires only where it does something ([dsActive]), and there
          * it takes its keys from the other hotkeys on them - L2 / R2, SPEED CYCLE's and FF HOLD's in every other game. */
@@ -65,6 +68,7 @@ class Hotkeys private constructor(
             TOUCH_SCREEN, DS_LAYOUT -> NewFeatures.badge(NewFeatures.DS_LAYOUT)
             FF_FASTER, FF_SLOWER, ZOOM_TOGGLE, ZOOM_IN, ZOOM_OUT -> NewFeatures.badge(NewFeatures.HOTKEY_COMBOS)
             HIDE_CARDS -> NewFeatures.badge(NewFeatures.COMPANION_FULL_SCREEN)
+            DISPLAY_LAYOUT -> NewFeatures.badge(NewFeatures.DEFAULT_HOTKEYS)
             else -> null
         }
         val label get() = name.lowercase().replace('_', ' ').replaceFirstChar { it.uppercase() }
@@ -202,34 +206,62 @@ class Hotkeys private constructor(
             "load_state" to "BUTTON_SELECT+BUTTON_L1, F2",
             "undo_save" to "F3",
             "undo_load" to "F4",
-            // L3 is the QUICK MENU's (it was SLOT PREV's); R3 is free (SELECT + R3 is ZOOM TOGGLE).
             "slot_next" to "RIGHT_BRACKET",
             "slot_prev" to "LEFT_BRACKET",
-            "ff_hold" to "BUTTON_R2, SPACE",
-            "ff_toggle" to "TAB",
-            "speed_cycle" to "BUTTON_L2, EQUALS",
+            // The pad's sticks and triggers (the owner's, 2026-12-15, the desktop's too): L3 the companion, R3 DISPLAY
+            // LAYOUT, L2 ZOOM TOGGLE (TOUCH SCREEN in a DS game on one screen), R2 FF TOGGLE.
+            "ff_hold" to "SPACE",
+            "ff_toggle" to "BUTTON_R2, TAB",
+            "speed_cycle" to "EQUALS",
             "slowmo_hold" to "MINUS",
             // RetroArch's keyboard default; a pad button is the player's pick (HOTKEYS).
             "rewind_hold" to "R",
-            // WIDE's zoom steps ([WideCamera]); on a pad SELECT + the D-pad / R3 zoom, the desktop's buttons too.
+            // WIDE's zoom steps ([WideCamera]); on a pad SELECT + the D-pad / L2 zoom, the desktop's buttons too.
             "zoom" to "C",
             // RetroArch's keyboard reset key; on a pad A + B + SELECT + START already is the game's own.
             "soft_reset" to "H",
             "exit_game" to "BUTTON_SELECT+BUTTON_START, ESCAPE",
-            // The QUICK MENU (the user's pick, L3: no GBA button, so nothing in the game loses it).
-            "quick_menu" to "BUTTON_THUMBL",
-            // A DS game on one screen (DS LAYOUT): L2 its touch screen over the game, R2 the next layout - the triggers, which
-            // a DS game doesn't use; elsewhere they stay SPEED CYCLE / FF HOLD ([Action.dsOnly]).
+            // The QUICK MENU: a pad button is the player's pick now (L3 is the companion's).
+            "quick_menu" to "",
+            "companion" to "BUTTON_THUMBL",
+            // A DS game on one screen: L2 its touch screen over the game, which a DS game doesn't use; elsewhere L2 stays
+            // ZOOM TOGGLE ([Action.dsOnly]). DS LAYOUT is DISPLAY LAYOUT's there (R3).
             "touch_screen" to "BUTTON_L2, T",
-            "ds_layout" to "BUTTON_R2",
+            "ds_layout" to "",
+            "display_layout" to "BUTTON_THUMBR",
             // The desktop's too: SELECT and a second button on the pad, the page keys / . / , on a keyboard.
             "ff_faster" to "BUTTON_SELECT+DPAD_RIGHT, PAGE_UP",
             "ff_slower" to "BUTTON_SELECT+DPAD_LEFT, PAGE_DOWN",
-            "zoom_toggle" to "BUTTON_SELECT+BUTTON_THUMBR",
+            "zoom_toggle" to "BUTTON_L2, BUTTON_SELECT+BUTTON_THUMBR",
             "zoom_in" to "BUTTON_SELECT+DPAD_UP, PERIOD",
             "zoom_out" to "BUTTON_SELECT+DPAD_DOWN, COMMA",
             "hide_cards" to "BUTTON_SELECT+BUTTON_THUMBL",
         )
+
+        /** The defaults' revision, kept in the file as "rev" (the desktop's PD_HOTKEYS_REV). */
+        private const val REV = 2
+
+        /** A file from before [REV], once (the owner's call, the next update after 2026-12-15): L3, R3, L2, R2 and SELECT
+         * + the D-pad come off every action and go to today's ([DEFAULTS]); the player's other buttons and keys stay. */
+        private val MOVED = linkedMapOf(
+            "companion" to "BUTTON_THUMBL", "display_layout" to "BUTTON_THUMBR",
+            "zoom_toggle" to "BUTTON_L2", "touch_screen" to "BUTTON_L2", "ff_toggle" to "BUTTON_R2",
+            "zoom_in" to "BUTTON_SELECT+DPAD_UP", "zoom_out" to "BUTTON_SELECT+DPAD_DOWN",
+            "ff_faster" to "BUTTON_SELECT+DPAD_RIGHT", "ff_slower" to "BUTTON_SELECT+DPAD_LEFT",
+        )
+
+        /** [props] with [MOVED]'s chords on today's actions only, each first of its (at most [SLOTS]). */
+        internal fun moveDefaults(props: Properties) {
+            val moved = MOVED.values.map(::chordOf).toSet()
+            for (a in Action.entries) {
+                val have = props.getProperty(a.prop) ?: continue
+                props.setProperty(a.prop, have.split(',').map { it.trim() }.filter { it.isNotEmpty() && chordOf(it) !in moved }.joinToString(", "))
+            }
+            for ((k, chord) in MOVED) {
+                val have = props.getProperty(k).orEmpty().split(',').map { it.trim() }.filter { it.isNotEmpty() }
+                props.setProperty(k, (listOf(chord) + have).take(SLOTS).joinToString(", "))
+            }
+        }
 
         /** Whether a DS hotkey ([Action.dsOnly]) does something now (PokeDaisyActivity: a DS game on one screen); off,
          * its keys are the other hotkeys'. */
@@ -255,7 +287,7 @@ class Hotkeys private constructor(
         val GROUPS: List<Pair<String, List<Action>>> = listOf(
             "SPEED" to listOf(Action.FF_TOGGLE, Action.FF_HOLD, Action.FF_FASTER, Action.FF_SLOWER, Action.SPEED_CYCLE, Action.SLOWMO_HOLD, Action.REWIND_HOLD),
             "ZOOM" to listOf(Action.ZOOM_TOGGLE, Action.ZOOM_IN, Action.ZOOM_OUT, Action.ZOOM),
-            "SCREEN" to listOf(Action.HIDE_CARDS, Action.TOUCH_SCREEN, Action.DS_LAYOUT),
+            "SCREEN" to listOf(Action.HIDE_CARDS, Action.DISPLAY_LAYOUT, Action.TOUCH_SCREEN, Action.DS_LAYOUT),
             "MENUS" to listOf(Action.QUICK_MENU, Action.COMPANION),
             "STATES" to listOf(Action.SAVE_STATE, Action.LOAD_STATE, Action.UNDO_SAVE, Action.UNDO_LOAD, Action.SLOT_NEXT, Action.SLOT_PREV),
             "GAME" to listOf(Action.SOFT_RESET, Action.RESTART_GAME, Action.EXIT_GAME, Action.CLOSE_APP, Action.MUTE),
@@ -282,6 +314,12 @@ class Hotkeys private constructor(
             // X / Y left the state hotkeys for GAME BUTTONS' X / Y: only where nobody changed them.
             for ((k, old) in OLD_DEFAULTS) if (props.getProperty(k) == old) { props.setProperty(k, DEFAULTS.getValue(k)); changed = true }
             for ((k, v) in DEFAULTS) if (!props.containsKey(k)) { props.setProperty(k, v); changed = true }
+            // A file from before today's defaults: its sticks, triggers and SELECT + D-pad move to them, once.
+            if ((props.getProperty("rev")?.toIntOrNull() ?: 0) < REV) {
+                if (f.isFile) moveDefaults(props)
+                props.setProperty("rev", REV.toString())
+                changed = true
+            }
             if (changed) writeProps(filesDir, props)
             return props
         }

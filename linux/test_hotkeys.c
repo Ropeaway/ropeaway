@@ -6,6 +6,8 @@
 #include <string.h>
 
 #include "hotkeys.h"
+#include "pd_settings.h"
+#include "pd_ui.h"
 #include "remap.h"
 
 static const char *const NAMES[] = {"a0", "ff_toggle", "zoom_in", "fullscreen", "quick", "hold"};
@@ -106,8 +108,38 @@ int main(void) {
   assert(hk_load(&back, path, NAMES, COUNT));
   assert(hk_count(&back, FF) == 0 && hk_count(&back, ZOOM) == 2 && back.c[ZOOM][0].code[0] == SDLK_c);
   assert(hk_count(&back, FULL) == 1);
+  // rev: written when set, read back; a file without one reads as 0 (from before the defaults moved).
+  b.rev = PD_HOTKEYS_REV;
+  assert(hk_save(&b, path, NAMES, COUNT));
+  memset(&back, 0, sizeof back);
+  assert(hk_load(&back, path, NAMES, COUNT) && back.rev == PD_HOTKEYS_REV);
+  f = fopen(path, "w");
+  fputs("ff_toggle = key:A\n", f);
+  fclose(f);
+  back.rev = 7;
+  assert(hk_load(&back, path, NAMES, COUNT) && back.rev == 0);
   remove(path);
   assert(!hk_load(&back, path, NAMES, COUNT));
+
+  // settings.ini's sticks and triggers: today's defaults (L3 COMPANION, R3 DISPLAY LAYOUT, L2 ZOOM TOGGLE, R2 FF
+  // TOGGLE); a file from before hotkeysrev takes them once over whatever it had there, the paddles keep theirs; a
+  // file saved since keeps the player's picks.
+  struct pd_settings st;
+  pd_settings_defaults(&st);
+  assert(st.hotkeys[PD_HOTKEY_L3] == PD_HOTKEY_DO_COMPANION && st.hotkeys[PD_HOTKEY_R3] == PD_HOTKEY_DO_DISPLAY_LAYOUT);
+  assert(st.hotkeys[PD_HOTKEY_L2] == PD_HOTKEY_DO_ZOOM_TOGGLE && st.hotkeys[PD_HOTKEY_R2] == PD_HOTKEY_DO_FF);
+  const char *ini = "test_hotkeys_settings.ini";
+  f = fopen(ini, "w");
+  fputs("buttons=0\nhotkeys=0,0,5,0,0,0,31,16,19,18\n", f); // a paddle on LOAD STATE, the old sticks and triggers
+  fclose(f);
+  assert(pd_settings_load(&st, ini));
+  assert(st.hotkeys[2] == 5 && st.hotkeys[PD_HOTKEY_L3] == PD_HOTKEY_DO_COMPANION);
+  assert(st.hotkeys[PD_HOTKEY_R3] == PD_HOTKEY_DO_DISPLAY_LAYOUT && st.hotkeys[PD_HOTKEY_L2] == PD_HOTKEY_DO_ZOOM_TOGGLE);
+  assert(st.hotkeys[PD_HOTKEY_R2] == PD_HOTKEY_DO_FF && st.hotkeysRev == PD_HOTKEYS_REV);
+  st.hotkeys[PD_HOTKEY_L3] = PD_HOTKEY_DO_QUICK_MENU; // the player's pick after the move sticks
+  assert(pd_settings_save(&st, ini));
+  assert(pd_settings_load(&st, ini) && st.hotkeys[PD_HOTKEY_L3] == PD_HOTKEY_DO_QUICK_MENU);
+  remove(ini);
   puts("hotkeys ok");
   return 0;
 }

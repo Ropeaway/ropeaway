@@ -68,6 +68,7 @@ enum pd_new_feature {
     PD_NEW_ONLINE_LINK, // the desktop's LINK PLAY > ONLINE: a link cable to another player through the co-op relay
     PD_NEW_AUTOSAVE,    // the desktop's SETTINGS > GAMEPLAY > AUTOSAVE and its question at the start (linux/autosave.h)
     PD_NEW_MUTE_BUTTON,      // the tab bar's MUTE chip and the quick menu's MUTE: its ACTIONS row and SOUND > MUTE GAME
+    PD_NEW_DEFAULT_HOTKEYS,  // the new default hotkeys on the sticks and triggers: HOTKEYS' DISPLAY LAYOUT row
     PD_NEW_COUNT
 };
 

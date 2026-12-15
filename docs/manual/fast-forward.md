@@ -18,7 +18,7 @@ There are three ways, and you can mix them:
 
 - **The `FF` row** in the companion's `SETTINGS`: tap it to switch fast-forward `ON` or `OFF`. It stays the way you left it, even after you close the app.
 - **`FF TOGGLE`**, a hotkey that does the same thing. It's on the Tab key of a keyboard by default; you can put it on a controller button under `HOTKEYS`.
-- **`FF HOLD`**, a hotkey that fast-forwards only while you hold it: R2 on a controller, or the space bar. Let go and you're back to normal speed.
+- **`FF HOLD`**, a hotkey that fast-forwards only while you hold it: the space bar, or a controller button you give it in `HOTKEYS`. Let go and you're back to normal speed.
 
 A short message on the game screen tells you what speed you're at whenever it changes. See [Controls, hotkeys and touch](controls.md) to change these buttons.
 
@@ -57,7 +57,7 @@ It's saved for each game separately. Set a hack you're replaying to `1.5×` and 
 > [!NOTE]
 > On Windows and Linux, `GAME SPEED` also has `1.15×`, `1.25×`, `1.75×` and `2.5×`, for a pace just a little quicker than the game's own. The sound keeps its pitch at every speed, the slow ones too, rather than rising or dropping with the game. While it isn't `1×`, the bottom bar shows it (`SPEED x1.15`).
 
-The `SPEED CYCLE` hotkey (L2 on a controller, or the = key) steps through `1×`, `1.5×`, `2×`, `3×` and `4×` and round again, without opening `SETTINGS`. If you're on one of the slow speeds, it goes back to `1×`. Where it stops is saved for that game too.
+The `SPEED CYCLE` hotkey (the = key, or a controller button you give it) steps through `1×`, `1.5×`, `2×`, `3×` and `4×` and round again, without opening `SETTINGS`. If you're on one of the slow speeds, it goes back to `1×`. Where it stops is saved for that game too.
 
 ## Battles, text and menus at their own speed: SCENE SPEEDS
 

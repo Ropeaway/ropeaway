@@ -584,7 +584,7 @@ static void test_hotkey_names(void) {
   }
   turboRate=15;held=0;
   assert(!strcmp(HOTKEY_ACTIONS[HA_RUN_TOGGLE],"RUN TOGGLE"));
-  assert(HA_HIDE_CARDS==PD_HOTKEY_ACTIONS-1 && HA_HIDE_CARDS<64); // hostActions is a bit each
+  assert(HA_DISPLAY_LAYOUT==PD_HOTKEY_ACTIONS-1 && HA_DISPLAY_LAYOUT<64); // hostActions is a bit each
   assert(!strcmp(HOTKEY_ACTIONS[HA_HIDE_CARDS],"HIDE CARDS"));
   puts("PASS HOTKEYS: every action named");
 }
@@ -634,6 +634,14 @@ static void test_hotkey_combos(void) {
   e.type=SDL_KEYDOWN;e.key.keysym.sym=SDLK_F1;assert(SDL_PushEvent(&e)==1);events();assert(!hostActions);
   e.type=SDL_KEYUP;assert(SDL_PushEvent(&e)==1);events();
   held=pressed=0;hostActions=0;
+  // A hotkeys.ini from before today's defaults: SELECT + UP back on ZOOM IN, L3 alone off FF TOGGLE, the rest kept.
+  {struct hk_binds b;hk_defaults(&b);
+   struct hk_chord up={2,{HK_PAD(SDL_CONTROLLER_BUTTON_BACK),HK_PAD(SDL_CONTROLLER_BUTTON_DPAD_UP),0}},
+                   l3={1,{HK_PAD(SDL_CONTROLLER_BUTTON_LEFTSTICK),0,0}},f9={1,{SDLK_F9,0,0}};
+   hk_set(&b,PD_HOTKEY_ACTIONS,HA_SLOT_NEXT,&up);hk_set(&b,PD_HOTKEY_ACTIONS,HA_FF,&l3);hk_set(&b,PD_HOTKEY_ACTIONS,HA_MUTE,&f9);b.rev=0;
+   hk_defaults_move(&b);int k;
+   assert(hk_find(&b,PD_HOTKEY_ACTIONS,&up,&k)==HA_ZOOM_IN && hk_find(&b,PD_HOTKEY_ACTIONS,&l3,&k)<0);
+   assert(hk_find(&b,PD_HOTKEY_ACTIONS,&f9,&k)==HA_MUTE && hk_count(&b,HA_FF)==1 && b.rev==PD_HOTKEYS_REV);}
   puts("PASS HOTKEYS: combos, SELECT held back, keyboard keys");
 }
 int main(int argc,char** argv) {
