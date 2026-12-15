@@ -30,6 +30,9 @@ int main(void) {
   cased("L2 / LT", "L2 / LT");
   cased("RETROACHIEVEMENTS", "RetroAchievements");
   cased("STEAMGRIDDB KEY", "SteamGridDB key");
+  cased("PORTUGU\xC3\x8AS", "Portugu\xC3\xAAs");
+  cased("FRAN\xC3\x87" "AIS", "Fran\xC3\xA7" "ais");
+  cased("\xC3\x89" "CRAN 2 \xC3\x97 3", "\xC3\x89" "cran 2 \xC3\x97 3");
 
   static const char *const ITEMS[] = {
       PD_MENU_GROUP "SCREEN",
