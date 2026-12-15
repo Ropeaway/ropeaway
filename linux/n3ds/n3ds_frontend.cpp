@@ -8,6 +8,7 @@
 #include "n3ds_layout.h"
 #include "n3ds_strip.h"
 #include "n3ds_usum.h"
+#include "n3ds_usum_page.h"
 #include "n3ds_usum_xmenu.h"
 
 #include <SDL.h>
@@ -521,6 +522,12 @@ extern "C" int pd_n3ds_run(const char* rom, const char* root, int limit, const c
   n3ds::usum::Scene usumScene;
   n3ds::usum::Layout usumLay;
   long long usumKnown = -1000;
+  // Their touch-screen pages (n3ds_usum_page.h): ONE SCREEN and WINGS show the touch screen instead of the top one
+  // while a page is up (after three frames that show one; back after twenty that don't, or at once when a battle's
+  // menu is back). SWAP SCREENS during a page shows the top screen again, until the page closes.
+  bool pageSwap = false;
+  int pageHits = 0;
+  long long pageSeen = -1000;
   // Their X menu (n3ds_usum_xmenu.h): drawn anew at the right of the top screen while it's up, kept a moment when it
   // drops out (its pages slide). xmArt: its pills and labels cut out, from the last read where all six came clean;
   // xmPx: the touch screen then. xmOpened: an option was picked, so its page (on the touch screen) floats in until the
@@ -712,7 +719,7 @@ extern "C" int pd_n3ds_run(const char* rom, const char* root, int limit, const c
     if ((act & (ACT_ZOOM_IN | ACT_ZOOM_OUT)) && select) stepLayout(act & ACT_ZOOM_IN ? 1 : -1);
     if (act & ACT_SWAP) {
       swapped = !swapped;
-      showToast(swapped ? "SCREENS SWAPPED" : "SCREENS AS USUAL");
+      showToast(swapped != pageSwap ? "SCREENS SWAPPED" : "SCREENS AS USUAL");
     }
     if (act & ACT_FF) {
       fastForward = !fastForward;
@@ -869,7 +876,26 @@ extern "C" int pd_n3ds_run(const char* rom, const char* root, int limit, const c
     SDL_RenderSetIntegerScale(renderer, SDL_FALSE);
     SDL_GetRendererOutputSize(renderer, &outW, &outH);
     lastWanted = touchByHand || stylusShown || wingGrown;
-    lastPlace = n3ds::place(*lay, outW, outH, swapped, lastWanted, prefs.touchGrow, pd_n3ds_wing_room);
+    // Ultra Sun / Ultra Moon's touch-screen pages swap in on ONE SCREEN and WINGS (from the last frame's touch screen).
+    if (usumGame && (*lay == n3ds::L_ONE || *lay == n3ds::L_WINGS) && (pageSwap || !swapped)) {
+      int w = 0, h = 0;
+      const uint32_t* px = core->frame(1, w, h);
+      const n3ds::usum::Frame f = n3ds::usum::frame_of(px, w, h);
+      const bool battle = n3ds::usum::read_scene(f).battle();
+      if (!battle && n3ds::usum::read_page(f) != n3ds::usum::PG_NONE) {
+        pageSeen = frame;
+        if (!pageSwap && ++pageHits >= 3) {
+          pageSwap = true;
+          if (stripOpened) stripOpened = touchByHand = false;  // the swap shows the page a battle button opened
+        }
+      } else if (!pageSwap || battle || frame - pageSeen >= 20) {
+        if (pageSwap) swapped = false;  // a SWAP SCREENS during the page ends with it
+        pageSwap = false, pageHits = 0;
+      }
+    } else if (pageSwap) {
+      pageSwap = false, pageHits = 0, swapped = false;
+    }
+    lastPlace = n3ds::place(*lay, outW, outH, swapped != pageSwap, lastWanted, prefs.touchGrow, pd_n3ds_wing_room);
     SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
     SDL_RenderClear(renderer);
     // The wing layouts' panels (the companion's party and trainer), read again about once a second, under the screens

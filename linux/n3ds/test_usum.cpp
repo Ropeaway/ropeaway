@@ -1,7 +1,9 @@
 // GPL-3.0. Checks n3ds_usum.h (FullDex's Ultra Sun / Ultra Moon battle buttons) on every window shape: the scene
 // reader on drawn frames, and the pieces of every scene inside the top screen, each one pressing the touch screen.
-// And n3ds_usum_xmenu.h, their X menu: told apart on a drawn menu in either game's colour, cut out, laid out.
+// And n3ds_usum_xmenu.h, their X menu: told apart on a drawn menu in either game's colour, cut out, laid out; then
+// n3ds_usum_page.h's touch-screen pages (ONE SCREEN's swap).
 #include "n3ds_usum.h"
+#include "n3ds_usum_page.h"
 #include "n3ds_usum_xmenu.h"
 
 #include <cassert>
@@ -157,6 +159,35 @@ int main() {
   int ballOpens = 0;
   for (const Piece& c : place(s, {0, 0, 1920, 1152}).pieces) ballOpens += c.opensTouch;
   assert(ballOpens == 3);
+  // Touch-screen pages: the back button lit, or darkened under a question, or the message box; nothing on a blank
+  // screen, a battle's command screen or the X menu (its blue or yellow background, with the back button lit).
+  for (int sc = 1; sc <= 3; sc++) {
+    const auto page = [](const Canvas& c) { return read_page(frame_of(c.px.data(), c.w(), c.h())); };
+    Canvas p(sc);
+    p.pts(PT_BACK, 8);
+    assert(page(p) == PG_PAGE);
+    Canvas q(sc);
+    for (const Pt& t : PT_BACK) q.put(t.x, t.y, t.r * 75 / 255, t.g * 75 / 255, t.b * 75 / 255);
+    assert(page(q) == PG_QUESTION);
+    Canvas m(sc);
+    m.rect(0, 5, 320, 40, 51, 43, 36);
+    m.rect(0, 0, 320, 5, 163, 139, 106);
+    assert(page(m) == PG_MESSAGE);
+    assert(page(Canvas(sc)) == PG_NONE);
+    Canvas c(sc);
+    c.pts(PT_ARENA, 8);
+    assert(page(c) == PG_NONE);
+    for (int moon = 0; moon < 2; moon++) {
+      Canvas x(sc);
+      if (moon) x.rect(0, 0, 320, 240, 70, 177, 227);
+      else x.rect(0, 0, 320, 240, 250, 200, 60);
+      x.pts(PT_BACK, 8);
+      assert(x_menu_up(frame_of(x.px.data(), x.w(), x.h())) && page(x) == PG_NONE);
+      // the Pokedex's region list: the same blue round the edges, a list down the middle
+      x.rect(150, 30, 170, 200, 240, 240, 240);
+      assert(!x_menu_up(frame_of(x.px.data(), x.w(), x.h())) && page(x) == PG_PAGE);
+    }
+  }
   // The X menu: up in either game's colour at every scale, its page and cursor read, all six cut out cleanly.
   for (int sc = 1; sc <= 3; sc++)
     for (int moon = 0; moon < 2; moon++)

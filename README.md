@@ -985,6 +985,11 @@ Every change, one line each (a pull request that changes what the fork adds upda
   take FullDex's one-screen battle buttons instead (ported from its Ultra Sun / Ultra Moon add-on): FIGHT beside
   POKEMON over BAG with RUN under them, the moves stacked at the bottom right with Z-Power or Mega beside them, the
   four targets in a 2 x 2 grid, the yes/no bars and a move's details, each cut out along its own outline.
+- **Ultra Sun and Ultra Moon's touch-screen pages swap in on `ONE SCREEN`** (desktop host, on Azahar and NATIVE 3DS,
+  `ONE SCREEN` and `WINGS`): the party, bag, Pokedex, summary, ride list, save question, the battle's bag and party
+  and the X menu's other pages show the touch screen instead of the top one while they are up, and the game comes
+  back when they close. Found on the touch screen (its back button, lit or dimmed, or the message box), not game
+  memory; SWAP SCREENS shows the top screen during one.
 - **Ultra Sun and Ultra Moon's X menu in `ONE SCREEN`** (desktop host, on Azahar and NATIVE 3DS): the menu the game
   keeps on the touch screen stands at the right of the top screen instead, ported from FullDex's add-on: the six
   options cut out of its background with their names white on a dark edge, L and R keys for the two pages (the other
