@@ -47,6 +47,29 @@ screen (no ZOOM or WIDE VIEW). The app side reads those files on a timer; the pl
 nothing else is shared. `linux/test_companion_android.rb` (ctest `companion-android`) runs the script with this
 environment in a mock game.
 
+## Ruby 1.8 games
+
+Older Essentials games (v15 to v18: Awakening, Bushido, Empire, GS Vitro, Insurgence, Opalo, Realidea, Africanvs) were
+written for Ruby 1.8: on Windows they ship a mkxp-z built with Ruby 1.8.7, or the RPG Maker XP player itself (Ruby
+1.8.1). This player is Ruby 3.1, so `GameAnalyzer.ruby18Player` picks them out by the desktop's rule
+(`pc_ruby18_player` in `linux/pc_game.c`: a big player exe with "1.8.7" in it, or no player beside `RGSS10xE.dll` but
+the RPG Maker one) and `MainActivity` adds `assets/patches/ruby18.rb` to their preloads. It compiles every section of
+`$RGSS_SCRIPTS` itself, mending what Ruby 3.1 refuses (a byte escape in a regexp, `when x:`, `f (a, b)`, `next`
+outside a block, `retry` outside a rescue, a file's `read(1)[0]` byte) and leaves a one-line call to the compiled code
+in its place; a game that loads its scripts from a folder (Bushido) goes through the same mending. It also brings
+back what 1.8 had (`Object#type`, `Array#nitems`, `Hash#index`, `Thread.critical`, `File.exists?`, a folder opened as
+a file failing with EACCES, disposing a Plane that was never made, `nil.id`, `String#getbyte` kept a byte where a
+game aliases it to `[]`). A `proc` whose body returns is run as a lambda, as 1.8's `proc` was one, and StringInput's
+`@string[@pos]` (the in-memory file the dex data is read from) reads a byte.
+
+Just before the game's Main section the preload also does what the games' own 1.8.7 player did there: it reads the
+compatibility script that player carries (from the game's own exe, never copied into this repo) and runs it, with
+`Graphics.snap_to_bitmap` given back to the player (the games replace it with a Windows DLL call). Older Essentials
+saves in Windows' Saved Games folder or beside the game; when the game's folder can't be written, `RTP.getSaveFolder`
+answers with the game's folder in the app (a save in the game's folder is copied over first, never over one that is
+there), and `ENV["TEMP"]` is set, which Windows always had. `linux/test_fangame_ruby18.rb` (ctest `fangame-ruby18`)
+checks all of this, and `companion-android-ruby18` runs the companion with it.
+
 ## Updating the port
 
 1. Copy the new commit's `app/src/main/{java,res,assets}` over `src/main/`, keeping this module's manifest.
@@ -58,5 +81,4 @@ environment in a mock game.
 - The game's own saves go to the app's storage (`AppPaths.saves`), not beside the game as on Windows.
 - A game whose `Game.ini` is broken gets a repaired one written into its folder (`GameAnalyzer.ensureIni`, the old one
   kept as `Game.ini.orig`).
-- Ruby 1.8 games (older Essentials) need a second player build.
 - The file manager's "share log" link needs the port's documents provider, which isn't registered here.

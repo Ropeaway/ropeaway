@@ -42,6 +42,9 @@ class Win32API
       end
       1
     when "ShowCursor" then 0
+    # Ropeaway: an internet session opens (a pretend handle) and every request in it fails, as offline on Windows.
+    # Bushido's downloader stops the whole game when its session doesn't open.
+    when "InternetOpen", "InternetOpenA", "InternetOpenW", "InternetConnect", "InternetConnectA", "InternetConnectW" then 1
     when "MessageBox", "MessageBoxA", "MessageBoxW"
       print(a[1].to_s) rescue nil
       1

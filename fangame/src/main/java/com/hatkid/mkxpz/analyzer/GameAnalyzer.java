@@ -31,7 +31,7 @@ import java.util.zip.Inflater;
  */
 public final class GameAnalyzer
 {
-    public static final int VERSION = 2;
+    public static final int VERSION = 3;
 
     /** Feature id -> regex searched in the scripts. */
     private static final Map<String, Pattern> FEATURES = new LinkedHashMap<>();
@@ -229,6 +229,12 @@ public final class GameAnalyzer
             } else if (feats.has("win32api") || feats.has("ini_read") || feats.has("key_state")) {
                 patches.put("win32api");
             }
+            // Ropeaway: an XP game written for Ruby 1.8 (the RPG Maker player, or a mkxp-z built with Ruby 1.8.7)
+            // gets the preload that runs it on this player's Ruby 3.1 (assets/patches/ruby18.rb).
+            if (rgss == 1 && !oneshot && ruby18Player(dir)) {
+                patches.put("ruby18");
+                r.put("ruby", "1.8");
+            }
             if (feats.has("custom_resolution_dll"))
                 warnings.put("Uses a resolution DLL; mkxp-z resizes with Graphics.resize_screen instead");
             if (feats.has("external_dll") && !oneshot)
@@ -380,6 +386,55 @@ public final class GameAnalyzer
         for (int i = 0; w != null && i < w.length(); i++) s.append("\n⚠ ").append(w.optString(i));
         if (o.optBoolean("overridden")) s.append("\n(mkxpz-compat.json applied)");
         return s.toString();
+    }
+
+    /**
+     * Ropeaway: whether the game's own Windows player runs Ruby 1.8, by the desktop's rule (linux/pc_game.c): a big
+     * player (mkxp-z) with "1.8.7" written in it. With no big player, no Ruby 3 DLL and the RPG Maker XP player's
+     * RGSS10x DLL it's that player, Ruby 1.8.1 (Insurgence). A folder with no player at all isn't taken for one.
+     */
+    static boolean ruby18Player(File dir)
+    {
+        File[] files = dir.listFiles();
+        if (files == null)
+            return false;
+        boolean big = false, ruby3 = false, rgss = false;
+        for (File f : files) {
+            String n = f.getName().toLowerCase(Locale.ROOT);
+            if (n.endsWith(".dll") && n.matches(".*ruby3\\d+.*"))
+                ruby3 = true;
+            if (n.matches("rgss10\\d[ej]\\.dll"))
+                rgss = true;
+            if (!n.endsWith(".exe") || !f.isFile() || f.length() < 4L * 1024 * 1024 || f.length() > 64L * 1024 * 1024)
+                continue;
+            big = true;
+            if (contains(f, "1.8.7".getBytes()))
+                return true;
+        }
+        return !big && !ruby3 && rgss;
+    }
+
+    /** Whether file [f] has the bytes [what] in it, read a piece at a time. */
+    private static boolean contains(File f, byte[] what)
+    {
+        byte[] buf = new byte[1 << 16];
+        int keep = 0;
+        try (InputStream in = new FileInputStream(f)) {
+            int n;
+            while ((n = in.read(buf, keep, buf.length - keep)) > 0) {
+                n += keep;
+                for (int i = 0; i + what.length <= n; i++) {
+                    int j = 0;
+                    while (j < what.length && buf[i + j] == what[j])
+                        j++;
+                    if (j == what.length)
+                        return true;
+                }
+                keep = Math.min(what.length - 1, n);
+                System.arraycopy(buf, n - keep, buf, 0, keep);
+            }
+        } catch (Exception ignored) {}
+        return false;
     }
 
     private static String iniValue(File ini, String key)

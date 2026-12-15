@@ -283,6 +283,12 @@ public class MainActivity extends SDLActivity
                 if (script != null)
                     preload.put(script.getAbsolutePath());
             }
+            // Ropeaway: a game written for Ruby 1.8 (older Essentials) runs on this player's Ruby 3.1 with this preload.
+            if (mAnalysis != null && GameAnalyzer.contains(mAnalysis.optJSONArray("patches"), "ruby18")) {
+                File script = extractAsset("patches/ruby18.rb", "patch_ruby18.rb");
+                if (script != null)
+                    preload.put(script.getAbsolutePath());
+            }
             // Ropeaway: the game's saves in its own folder. On Android SDL gives every game the same data folder
             // (the app's files/), so Essentials games that save in System.data_directory all wrote one Game.rxdata.
             File saves = saveDirFor(new File(path), id);

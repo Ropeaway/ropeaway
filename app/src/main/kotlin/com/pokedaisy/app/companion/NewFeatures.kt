@@ -232,6 +232,10 @@ object NewFeatures {
     /** FAN GAMES on mkxp-z: the companion's panel over the game (fangame/MkxpCompanion.kt). The tag sits on its chip. */
     const val FANGAME_COMPANION = "fangame_companion"
 
+    /** FAN GAMES on mkxp-z: older fan games made for Ruby 1.8 play (fangame/src/main/assets/patches/ruby18.rb). The tag
+     * sits on the library's FAN GAMES tool. */
+    const val FANGAME_OLDER = "fangame_older"
+
     /** A 3DS cart's menu > PLAYER: NATIVE 3DS: X built into native code, played on Zakuro's console (native3ds/). */
     const val NATIVE3DS_ANDROID = "native3ds_android"
     /** 3DS games on Azahar (n3ds/N3dsActivity): the tag sits on a 3DS game's card in the library. Its id changed when
@@ -275,6 +279,7 @@ object NewFeatures {
         POWER_PROFILES,
         QUICK_WHEEL,
         FANGAME_COMPANION,
+        FANGAME_OLDER,
         NATIVE3DS_ANDROID,
         N3DS_GAMES,
         AUTO_COMPANION,

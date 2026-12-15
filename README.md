@@ -335,8 +335,10 @@ PC fan games made with RPG Maker XP, VX or VX Ace (most on Pokemon Essentials) p
   game for Essentials games (party, battle, `BAG`, `DEX`, `GUIDE`), or on Susanoo (picked per game with a long press),
   which adds a side panel with party, bag, dex and money. They play from your own folder, and on mkxp-z a
   game saves in its own folder beside `Game.ini`, so a folder synced with your PC shares the save (Susanoo keeps its
-  saves inside the app for now). Older games made for the original RPG Maker XP player may not start. None of the games below has been checked on
-  Android yet.
+  saves inside the app for now). Older Essentials games, written for the original RPG Maker XP player's Ruby 1.8
+  (Awakening, Bushido, Empire, GS Vitro, Insurgence, Opalo, Realidea, Africanvs), play too: the app gets their
+  scripts ready for its player as they start. Those were checked with the Android player and its scripts on a PC, and
+  GS Vitro on an Android emulator up to its map; the other games below haven't been checked on Android yet.
 
 | Game | Built on | Windows | Android | Checked on Windows |
 | --- | --- | --- | --- | --- |
@@ -349,15 +351,19 @@ PC fan games made with RPG Maker XP, VX or VX Ace (most on Pokemon Essentials) p
 | Indigo | Essentials v21.1 | ◐ PARTLY: party, place; starts in English | Beta, untested | Run on copy |
 | Itinerant | Essentials v20.1 | ◐ PARTLY: party, place | Beta, untested | Run on copy |
 | Floral Tempest | Essentials v20.1 | ◐ PARTLY: party, place | Beta, untested | Run on copy |
-| Awakening | Essentials v17.2 | ◐ PARTLY: party, place; controller works | Beta, untested | Run on copy |
-| Empire | Essentials v17.2 | ◐ PARTLY: party, place | Beta, untested | Run on copy |
-| Bushido | Essentials v18.1 | ◐ PARTLY: party, place | Beta, untested | Run on copy |
-| Insurgence | Original RPG Maker XP player (runs on a newer one) | ◐ PARTLY: party, place, zoom, `WIDE VIEW` | Untested, may not start | Run on copy |
-| Opalo | Essentials v15/16 | ◐ PARTLY: party, place; starts in English | Untested, may not start | Run on copy |
-| Realidea | Essentials v15/16 | ◐ PARTLY: party, place; starts in English | Untested, may not start | Run on copy |
-| Africanvs | Essentials v15/16 | ◐ PARTLY: party, place; starts in English | Untested, may not start | Run on copy |
+| Awakening | Essentials v17.2 | ◐ PARTLY: party, place; controller works | Beta: title, new game, save, load ¹ | Run on copy |
+| Empire | Essentials v17.2 | ◐ PARTLY: party, place | Beta: title, new game, save, load ¹ | Run on copy |
+| Bushido | Essentials v18.1 | ◐ PARTLY: party, place | Beta: title, new game, save, load ¹ | Run on copy |
+| Insurgence | Original RPG Maker XP player (runs on a newer one) | ◐ PARTLY: party, place, zoom, `WIDE VIEW` | Beta: title, new game, save, load ¹ | Run on copy |
+| GS Vitro | Essentials v16 | Untested | Beta: title, new game, save, load ¹; on an emulator up to its map | Not yet |
+| Opalo | Essentials v15/16 | ◐ PARTLY: party, place; starts in English | Beta: title, new game, save, load ¹ | Run on copy |
+| Realidea | Essentials v15/16 | ◐ PARTLY: party, place; starts in English | Beta: title, new game, save, load ¹ | Run on copy |
+| Africanvs | Essentials v15/16 | ◐ PARTLY: party, place; starts in English | Beta: title, new game, save, load ¹ | Run on copy |
 | Reminiscencia | Essentials v15/16 | ◐ PARTLY: party, place; starts in English | Untested, may not start | Run on copy |
 | Phoenix Rising | Its own player | ▶ PLAY ONLY: zoom, xBRZ, clock and play time beside it | ❌ (not RPG Maker) | Run on copy |
+
+¹ Checked with the Android player and its scripts on a PC (the games' title, a new game up to the first map you
+walk on, a save, and that save loaded back); a phone hasn't played them yet.
 
 Another RPG Maker game with a `Game.ini` plays as well, untested. No companion data from a real playthrough of a fan
 game exists yet, so treat the wings' tags as expected, not proven.
@@ -663,6 +669,10 @@ Every change, one line each (a pull request that changes what the fork adds upda
   Tempest's "File A", Rejuvenation's `Game_2`, GS Vitro's slot, Fire Ash's and Tectonic's `Save Files` folders) is
   asked which file it saves to now, where only `Game.rxdata` was assumed; and a game folder holding data files of its
   own (Awakening's `PWT Lobby.rxdata`) still gets the saves it lacks copied over on the first play.
+- **Older Essentials fan games play on Android**: games written for Ruby 1.8 (Awakening, Bushido, Empire, GS Vitro,
+  Insurgence, Opalo, Realidea, Africanvs), which stopped at once on the app's Ruby 3.1 player, have their scripts
+  mended as they start (1.8's syntax, its `proc`, its string bytes and library calls, the compatibility script their
+  own Windows player runs), and save in the app's folder for the game when the game's own folder can't be written.
 - **Smoother walking in big PC fan games**: the companion reads the bag and the dex for `BAG`, `DEX` and `GUIDE` when
   the game menu opens and every 15 seconds, not every 3 (Fire Ash stuttered about 100 ms each time).
 - **Accented PC fan game titles read right**: a title saved in the old Windows code page (Floral Tempus, Keishou)
