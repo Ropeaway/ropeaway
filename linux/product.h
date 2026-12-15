@@ -25,5 +25,11 @@
   "Free software under the GNU GPL v3, with NO WARRANTY.\n"                                                            \
   "Uses mGBA, melonDS, Azahar, rcheevos, SDL2 and other open-source software: see NOTICE and the licenses folder.\n" \
   "Source: github.com/Ropeaway/ropeaway"
+/* The same, short enough for the older looks' pixel ABOUT card (320 x 240 at the least). */
+#define PRODUCT_NOTICES_SHORT                                                                                           \
+  "Its desktop, 3DS and fan-game parts and its looks are Ropeaway's own work.\n"                                      \
+  "Copyright (C) 2026 the Ropeaway contributors.\n"                                                                    \
+  "GNU GPL v3, NO WARRANTY. Licenses: see NOTICE.\n"                                                                   \
+  "Source: github.com/Ropeaway/ropeaway"
 
 #endif

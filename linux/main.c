@@ -10908,8 +10908,7 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
           for (size_t i = 0; i < sizeof credit; i++)
             credit[i] = (char)toupper((unsigned char)PRODUCT_CREDIT[i]);
           pd_splash_draw_named(&canvas, PRODUCT_NAME_CAPS, credit,
-                         PRODUCT_CREDIT_URL,
-                         "GPL-3.0 | mGBA MPL-2.0 | B: Back");
+                         PRODUCT_CREDIT_URL, PRODUCT_NOTICES_SHORT "\nB: Back");
         } else
           pd_menu_draw(menuOpen == 1   ? &gameMenu
                        : menuOpen == 6 ? &resumeMenu
