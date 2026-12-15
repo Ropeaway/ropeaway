@@ -182,6 +182,11 @@ and the download carries the license texts in its `licenses` folder.
   data, which the readers follow.
 - **Credit to the ROM hacks' own authors**, whose games the companion follows: each hack's support follows its own
   documentation and builds (the game list and [the manual](manual/supported-games.md) name each one).
+- **Credit to Kaphotics and PKHeX's contributors** for [PKHeX](https://github.com/kwsch/PKHeX) (GPLv3), whose published
+  map of the 3DS games' saves (the block table, where the bag, money, party, PC and battle teams sit, the pockets' sizes
+  and Sun's packed bag slots) the 3DS save editor follows (`linux/n3ds/save_edit_3ds.cpp`), checked on players' own
+  saves; and for its MemeCrypto, which the Sun / Moon signature (`linux/n3ds/memecrypto.cpp`) is rewritten from, with
+  the save key PKHeX publishes. Credit to pk3DS (Kaphotics, GPLv3) for which text file holds the abilities' names.
 - **Credit to other emulators for their save formats**: IMPORT SAVES reads RetroArch's RZIP saves (GPLv3, format only), NO$GBA's
   backup header, the Action Replay `.duc` header and DeSmuME's save footer (GPLv2, format only) by their published
   layouts; no code is taken from them.

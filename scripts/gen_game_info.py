@@ -25,7 +25,8 @@ TAGS = {"Original", "QoL", "New story", "New region", "Big dex", "Open world", "
         "Nuzlocke-friendly", "Roguelite", "Short", "Long", "Anime story", "Remake", "Multi-region", "Villain side",
         "Mature", "Field effects", "Genre twist", "Spin-off"}
 STRINGS = ["id", "title", "kind", "system", "base", "region", "author", "version", "status", "difficulty",
-           "creatures", "starters", "synopsis", "checked"]
+           "creatures", "starters", "windows", "android", "synopsis", "checked"]
+SUPPORT = {"Full", "Partly", "Beta", "Play only", "Untested", "No"}
 MAX_NAMES, MAX_TAGS = 12, 6
 
 
@@ -46,7 +47,8 @@ def check(g, ids, names):
         fail(f"{gid}: id must be unique lower snake case")
     ids.add(gid)
     for k, allowed in (("kind", KINDS), ("system", SYSTEMS), ("status", STATUS), ("difficulty", DIFFICULTY),
-                       ("creatures", CREATURES)):
+                       ("creatures", CREATURES),
+                       ("windows", SUPPORT), ("android", SUPPORT)):
         if g[k] not in allowed:
             fail(f"{gid}: {k} {g[k]!r} is not one of {sorted(allowed)}")
     if not g["names"] or len(g["names"]) > MAX_NAMES:

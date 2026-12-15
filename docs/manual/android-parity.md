@@ -79,7 +79,8 @@ the fork's README.
 - **One screen, many views**: instead of a second screen, `COMPANION VIEW`
   places the companion round the game (`BATTLE WINGS`, `WINDOW`, `SIDE PANEL`,
   `WINGS`, `GLASS DRAWER`, `STEP BACK`), and `DS LAYOUT` places a DS game's two
-  screens.
+  screens. Android has the same views on a phone or tablet held sideways (see
+  [Devices](devices.md)).
 - **Controls**: any controller, several at once, a keyboard and the mouse.
   `BUTTON LAYOUT` and `HOTKEYS` take the place of the touch controls, and the
   back paddles and extra buttons can each get a job.
@@ -92,7 +93,7 @@ the fork's README.
   background, and Game Boy and DS games play `SPED-UP` instead.
 - **Save editing**: `EDIT SAVE` in a game's options changes money, the bag and
   your Pokemon in the GBA games and English HeartGold, SoulSilver and Platinum, with a
-  backup first. Moving Pokemon between the party and the boxes and trading
+  backup first. On the desktop it opens the 3DS games' saves too (X to Ultra Moon). Moving Pokemon between the party and the boxes and trading
   between two saves (TRADE SAVES) work too, in the GBA games. `COLLECTION`
   lists every Pokemon in all your saves, in `SETTINGS` > `LIBRARY` (see
   [Windows](windows.md#collection)); its `GRID` and `CARDS` views and `PAL PARK`

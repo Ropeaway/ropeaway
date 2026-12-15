@@ -14,6 +14,9 @@ data class RopeGameInfo(
     val difficulty: String,
     val creatures: String,
     val starters: String,
+    /** How well each app supports it: "Full", "Partly", "Beta", "Play only", "Untested" or "No" ("" from a data pack). */
+    val windows: String = "",
+    val android: String = "",
     val synopsis: String,
     val checked: String,
     val names: List<String>,
@@ -35,6 +38,17 @@ data class RopeGameInfo(
             }
             val s = sb.toString()
             return if (s.startsWith("pokemon") && s.length > 7) s.substring(7) else s
+        }
+
+        /** [level] ([windows] / [android]) as Home's card says it, the desktop's game_info_support_text. */
+        fun supportText(level: String): String = when (level) {
+            "Full" -> "Full companion"
+            "Partly" -> "Partial companion"
+            "Beta" -> "Beta"
+            "Play only" -> "Play only"
+            "Untested" -> "Plays, untested"
+            "No" -> "Not playable in Ropeaway"
+            else -> ""
         }
 
         /** The entry for a game shown as [name], or null. */

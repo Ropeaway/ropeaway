@@ -135,7 +135,9 @@ enum class LibraryView(val id: Int, val label: String, val platform: RomCategory
     GBA(5, "GBA", platform = RomCategory.GBA),
     DS(6, "DS", platform = RomCategory.NDS),
     N3DS(8, "3DS", platform = RomCategory.N3DS),
-    HACKS(7, "HACKS", category = RomCategory.HACK);
+    HACKS(7, "HACKS", category = RomCategory.HACK),
+    /** The fan games found in the linked folders (FanGameFolder). */
+    FAN(9, "FAN GAMES", platform = RomCategory.PC);
 
     /** A view of some games by what they are (a console, the hacks): shown only while the library has one. */
     val byKind get() = platform != null || category != null

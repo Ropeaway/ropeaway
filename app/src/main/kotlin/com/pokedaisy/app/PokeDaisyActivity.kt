@@ -331,7 +331,7 @@ class PokeDaisyActivity : Activity() {
     /** BATTLE BUTTONS (same view as the HUD): SETTINGS' switch, BATTLE HINTS, one screen (no second one), and where the
      * GBA's own picture is (EXPAND: the battle's middle, which [hudFrame] leaves out). */
     private val battleButtonsOn = androidx.compose.runtime.mutableStateOf(true)
-    /** COMPANION VIEW > FULL SCREEN: the look's battle cards over the game ([Prefs.companionFullScreen]). */
+    /** COMPANION VIEW > FULL SCREEN: the look's battle cards over the game ([Prefs.companionView]). */
     private val battleCardsOn = androidx.compose.runtime.mutableStateOf(false)
     /** FULL SCREEN's cards put away: for this battle (a tap on one, or R3), or every card until HIDE CARDS again. */
     private val battleCardsHidden = androidx.compose.runtime.mutableStateOf(false)
@@ -344,6 +344,10 @@ class PokeDaisyActivity : Activity() {
     private val battlePicking = androidx.compose.runtime.mutableStateOf(false)
     /** The companion beside the game when there's no second screen (see [SidePanel]). */
     private lateinit var sidePanel: SidePanel
+    /** COMPANION VIEW's wings beside the game, one screen held sideways (BATTLE WINGS, WINGS, STEP BACK). */
+    private lateinit var companionWings: CompanionWings
+    /** The battle the wings last heard of (BATTLE WINGS' wings come and go with it); set from the emu thread. */
+    @Volatile private var wingsBattle = false
     /** ... and under it, with the screen held upright (see [PortraitPanel]). */
     private lateinit var portraitPanel: PortraitPanel
     /** No second screen for the companion: it's in [sidePanel] or [portraitPanel], by the screen's orientation. */
@@ -2339,16 +2343,15 @@ class PokeDaisyActivity : Activity() {
             Prefs(this@PokeDaisyActivity).portraitCompanionUnderGame = on
             runOnUiThread { portraitPanel.refresh(); syncTouchControls() }
         }
-        override val companionWindow get() =
-            if (::sidePanel.isInitialized && sidePanel.enabled) Prefs(this@PokeDaisyActivity).companionWindow else null
-        override fun setCompanionWindow(on: Boolean) {
-            Prefs(this@PokeDaisyActivity).companionWindow = on
-            runOnUiThread { sidePanel.setWindow(on) }
+        override val companionView get() =
+            if (::sidePanel.isInitialized && sidePanel.enabled) Prefs(this@PokeDaisyActivity).companionView else null
+        override fun setCompanionView(v: com.pokedaisy.app.companion.CompanionView) {
+            runOnUiThread { applyCompanionView(v) }
         }
-        override val companionFullScreen get() = Prefs(this@PokeDaisyActivity).companionFullScreen
-        override fun setCompanionFullScreen(on: Boolean) {
-            Prefs(this@PokeDaisyActivity).companionFullScreen = on
-            battleCardsOn.value = on
+        override val wingRoom get() = Prefs(this@PokeDaisyActivity).wingRoom
+        override fun setWingRoom(room: com.pokedaisy.app.companion.WingRoom) {
+            Prefs(this@PokeDaisyActivity).wingRoom = room
+            runOnUiThread { syncWings() }
         }
         override val companionTab get() =
             if (::sidePanel.isInitialized && sidePanel.enabled) Prefs(this@PokeDaisyActivity).companionTab else null
@@ -2664,7 +2667,12 @@ class PokeDaisyActivity : Activity() {
         root.setViewTreeViewModelStoreOwner(owner)
         // Its panel and tabs above the FIELD HUD (which sits above the touch controls).
         // A DS game's touch screen is on the stage held sideways (DS LAYOUT), so the panel is the companion alone.
-        sidePanel = SidePanel(root, view, touchControls, Prefs(this), panelBack, panelKeys, playClick, under = fieldHud, onWindow = ::onCompanionWindow, companion = {
+        // COMPANION VIEW's wings: right above the game, under the HUD, the touch controls and the companion.
+        companionWings = CompanionWings(root, view, view, playClick) { pane ->
+            val snap by telemetry.snapshot.collectAsState()
+            com.pokedaisy.app.companion.ui.CompanionWingPane(pane, snap, onOpen = { if (::sidePanel.isInitialized) sidePanel.openPanel() })
+        }
+        sidePanel = SidePanel(root, view, touchControls, Prefs(this), panelBack, panelKeys, playClick, under = fieldHud, onWindow = ::onCompanionWindow, placeOf = companionWings::companionPlace, companion = {
             val snap by telemetry.snapshot.collectAsState()
             CompanionScreen(snap, stateSlots, companionSettings, battleInput, back = panelBack, keys = panelKeys, clickSound = playClick, achievements = RetroAchievements, statusBar = companionStatusBar, itemUse = itemUse, fly = flyAction, askForSupport = askForSupport, gamePick = gamePick, shareBestEffort = shareBestEffort)
         })
@@ -2984,6 +2992,11 @@ class PokeDaisyActivity : Activity() {
             ffMusicWillRender = { key -> ffMusicRenderer?.willRender(key) == true }
             // What a fresh sample feeds besides the companion: on the emu thread, once the sample is in (startSample).
             val afterSample: (com.pokedaisy.app.companion.data.SnapshotView) -> Unit = { snap ->
+                // BATTLE WINGS: the wings come with a battle and go with it.
+                if (snap.inBattle != wingsBattle) {
+                    wingsBattle = snap.inBattle
+                    runOnUiThread { syncWings() }
+                }
                 if (!playing && snap.connected) {
                     val moved = synchronized(playPositions) {
                         playPositions.add((snap.mapGroup.toLong() shl 48) or (snap.mapNum.toLong() shl 32) or (snap.x.toLong() shl 16) or (snap.y.toLong() and 0xFFFF))
@@ -4062,7 +4075,7 @@ class PokeDaisyActivity : Activity() {
         sidePanel.setEnabled(on && !under)
         portraitPanel.setEnabled(on && under)
         // Upright, the game drops its overlay (and gets it back sideways); a DS game's screens are arranged for the way
-        // it's held (syncGameScreen's syncDsStage).
+        // it's held (syncGameScreen's syncDsStage); COMPANION VIEW's wings come or go (syncGameScreen's syncWings).
         syncGameScreen()
         // The touch controls' own layout for the way the phone is held.
         syncTouchControls()
@@ -4261,7 +4274,7 @@ class PokeDaisyActivity : Activity() {
         hudStyle.value = prefs.fieldHudStyle
         quickShown.value = prefs.quickMenuActions
         battleButtonsOn.value = prefs.battleButtons
-        battleCardsOn.value = prefs.companionFullScreen
+        battleCardsOn.value = prefs.companionView == com.pokedaisy.app.companion.CompanionView.FULL_SCREEN
         battleHints.value = prefs.showHints && prefs.battleInfo
         hudUpright.value = resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_PORTRAIT
         com.pokedaisy.app.companion.ui.CompanionStatusBar.shown = prefs.statusBar && prefs.statusBarOnCompanion
@@ -4307,6 +4320,33 @@ class PokeDaisyActivity : Activity() {
         view.screenGrid = ScreenShaders.gridFor(prefs.screenFilter, prefs.gridStrength)
         view.smoothing = com.pokedaisy.app.companion.PowerProfiles.smoothing(powerValues(), prefs.smoothing) // POWER PROFILE's SHADERS
         syncDsStage(aspect)
+        syncWings()
+    }
+
+    /**
+     * COMPANION VIEW's wings ([CompanionWings]): on with the companion on the game's screen held sideways, for a GBA or
+     * Game Boy game the stage places as usual (no fold, DS LAYOUT, SKIN or full-screen companion in charge of it); the
+     * view, the battle, whether the companion is open (STEP BACK), the game's frame, STRETCH and WING ROOM.
+     */
+    private fun syncWings() {
+        if (!::companionWings.isInitialized) return
+        val prefs = Prefs(this)
+        val portrait = resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_PORTRAIT
+        companionWings.active = singleScreen && !portrait && foldActive == null && !romIsNds && !debugMirror &&
+            !companionOverGame.value && (!::stage.isInitialized || stage.skinGame == null)
+        val gb = romIsGameBoy
+        companionWings.update(
+            prefs.companionView, wingsBattle, ::sidePanel.isInitialized && sidePanel.windowOpen,
+            if (gb) 160 else 240, if (gb) 144 else 160, prefs.gameAspect == GameAspect.STRETCH, prefs.wingRoom,
+        )
+    }
+
+    /** SETTINGS > COMPANION VIEW or the DISPLAY LAYOUT hotkey picked [v]: saved, and the screen follows at once. */
+    private fun applyCompanionView(v: com.pokedaisy.app.companion.CompanionView) {
+        Prefs(this).companionView = v
+        battleCardsOn.value = v == com.pokedaisy.app.companion.CompanionView.FULL_SCREEN
+        if (::sidePanel.isInitialized) sidePanel.setView(v)
+        syncWings()
     }
 
     /** The DS layouts are on: a DS game on one screen (or SINGLE SCREEN), held sideways, the game in this activity. */
@@ -4376,18 +4416,21 @@ class PokeDaisyActivity : Activity() {
     }
 
     /** The DISPLAY LAYOUT hotkey (R3 by default), as the desktop's: a DS game on one screen steps DS LAYOUT, one screen
-     * steps COMPANION VIEW (WINDOW, SIDE PANEL, FULL SCREEN), two screens swap the game and the companion. */
+     * steps COMPANION VIEW through all seven views (BATTLE WINGS, WINDOW, SIDE PANEL, WINGS, GLASS DRAWER, STEP BACK,
+     * FULL SCREEN), two screens swap the game and the companion. */
     private fun nextDisplayLayout() {
         val prefs = Prefs(this)
         when {
             dsStageOn -> nextDsLayout()
+            // FULL SCREEN in a battle: the battle cards away or back, as the desktop's R3 there (the view stays).
+            ::sidePanel.isInitialized && sidePanel.enabled && battleCardsOn.value && telemetry.snapshot.value.inBattle -> {
+                battleCardsHidden.value = !battleCardsHidden.value
+                showHud(tr(if (battleCardsHidden.value) "Battle cards hidden" else "Battle cards shown"))
+            }
             ::sidePanel.isInitialized && sidePanel.enabled -> {
-                val (w, f) = com.pokedaisy.app.companion.ui.nextCompanionView(prefs.companionWindow, prefs.companionFullScreen)
-                prefs.companionFullScreen = f
-                battleCardsOn.value = f
-                prefs.companionWindow = w
-                sidePanel.setWindow(w)
-                showHud(tr("COMPANION VIEW") + ": " + tr(com.pokedaisy.app.companion.ui.companionViewLabel(w, f)))
+                val v = prefs.companionView.next()
+                applyCompanionView(v)
+                showHud(tr("COMPANION VIEW") + ": " + tr(v.label))
             }
             secondScreen() != null -> {
                 val on = !Screens.swapped(this, prefs)
@@ -5070,6 +5113,7 @@ class PokeDaisyActivity : Activity() {
         if (skin == null || touchControls.portrait) {
             skinGameFor = null
             stage.skinGame = null
+            syncWings()
             return
         }
         val fn = skinGameFor?.takeIf { it.first == skin.id + ":" + skin.dir.lastModified() }?.second ?: run {
@@ -5080,6 +5124,7 @@ class PokeDaisyActivity : Activity() {
             f
         }
         stage.skinGame = fn
+        syncWings()
     }
 
     /** The touch controls' buttons: the game's, or the QUICK MENU's while it's open (each newly held one a press). Its
@@ -5386,6 +5431,8 @@ class PokeDaisyActivity : Activity() {
     /** The window came up (the buttons are the companion's: the player's held keys let go in the game, which runs
      * on) or went away (the buttons are the game's again). */
     private fun onCompanionWindow(open: Boolean) {
+        // STEP BACK: the game steps back while the companion is open.
+        syncWings()
         input.releaseAll()
         menuHat = 0
         if (open) view.camera.let { it.stickX = 0f; it.stickY = 0f }

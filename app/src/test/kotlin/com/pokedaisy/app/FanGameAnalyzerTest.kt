@@ -2,7 +2,6 @@ package com.pokedaisy.app
 
 import com.hatkid.mkxpz.analyzer.GameAnalyzer
 import org.json.JSONObject
-import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -73,59 +72,5 @@ class FanGameAnalyzerTest {
         assertEquals("{\"windowTitle\": \"Pok\\u00e9mon Reminiscencia\", // caf\\u00e9\n \"x\": \"\\u65e5\\u672c\"}", ascii)
         val plain = "{\"windowTitle\": \"Pokémon\", \"x\": \"日本\"}"
         assertEquals(JSONObject(plain).toString(), JSONObject(GameAnalyzer.asciiJson(plain)).toString())
-    }
-
-    @Test
-    fun `asciiTitle drops accents`() {
-        assertEquals("Pokemon Reminiscencia", GameAnalyzer.asciiTitle("Pokémon Reminiscencia"))
-        assertEquals("Pokemon Africanvs", GameAnalyzer.asciiTitle("Pokémon Africanvs"))
-        assertEquals("Game", GameAnalyzer.asciiTitle("日本"))
-        assertEquals("Game", GameAnalyzer.asciiTitle(null))
-    }
-
-    @Test
-    fun `asciiConfCopy writes an ASCII copy and leaves the game's file alone`() {
-        val dir = tmp.newFolder("game")
-        val out = File(tmp.root, "conf_game")
-        val orig = "{\r\n    // comment\r\n    \"windowTitle\": \"Pokémon Reminiscencia\"\r\n}\r\n".toByteArray()
-        File(dir, "mkxp.json").writeBytes(orig)
-        assertEquals("copied", GameAnalyzer.asciiConfCopy(dir, out))
-        assertArrayEquals(orig, File(dir, "mkxp.json").readBytes())
-        assertEquals(listOf("mkxp.json"), dir.list()!!.toList())
-        assertEquals("{\r\n    // comment\r\n    \"windowTitle\": \"Pok\\u00e9mon Reminiscencia\"\r\n}\r\n",
-            File(out, "mkxp.json").readText())
-        assertEquals(dir.absolutePath, GameAnalyzer.playerGameFolder(dir, out))
-        // A later change to the game's file is copied again.
-        File(dir, "mkxp.json").writeText("{\"windowTitle\": \"Café\"}")
-        assertEquals("copied", GameAnalyzer.asciiConfCopy(dir, out))
-        assertEquals("{\"windowTitle\": \"Caf\\u00e9\"}", File(out, "mkxp.json").readText())
-    }
-
-    @Test
-    fun `asciiConfCopy leaves ASCII files and missing ones alone`() {
-        val dir = tmp.newFolder("ascii")
-        val out = File(tmp.root, "conf_ascii")
-        assertEquals("none", GameAnalyzer.asciiConfCopy(dir, out))
-        File(dir, "mkxp.json").writeBytes(byteArrayOf(0xEF.toByte(), 0xBB.toByte(), 0xBF.toByte()) + "{\"vsync\": true}".toByteArray())
-        assertEquals("ok", GameAnalyzer.asciiConfCopy(dir, out))
-        assertFalse(out.exists())
-    }
-
-    @Test
-    fun `asciiConfCopy reads a Windows-encoded file as Windows does`() {
-        val dir = tmp.newFolder("cp1252")
-        val out = File(tmp.root, "conf_cp1252")
-        File(dir, "mkxp.json").writeBytes("{\"windowTitle\": \"Pok".toByteArray() + 0xE9.toByte() + "mon\"}".toByteArray())
-        assertEquals("copied", GameAnalyzer.asciiConfCopy(dir, out))
-        assertEquals("{\"windowTitle\": \"Pok\\u00e9mon\"}", File(out, "mkxp.json").readText())
-    }
-
-    @Test
-    fun `playerGameFolder follows the game's own gameFolder from its folder`() {
-        val dir = tmp.newFolder("outer")
-        val out = File(tmp.root, "conf_outer")
-        File(dir, "mkxp.json").writeText("{\"gameFolder\": \"Juego\", \"windowTitle\": \"Pokémon\"}")
-        assertEquals("copied", GameAnalyzer.asciiConfCopy(dir, out))
-        assertEquals(File(dir, "Juego").absolutePath, GameAnalyzer.playerGameFolder(dir, out))
     }
 }

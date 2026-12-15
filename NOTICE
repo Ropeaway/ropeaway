@@ -110,6 +110,11 @@ The app shows every license below in full under Settings > LICENSES.
   pinned SHA-256, for the build. An Android APK built with -Ppokedaisy.native3ds=true
   carries the same bridge, built for arm64 (libropeaway_native3ds.so), and these
   licenses on its LICENSES page.
+- PKHeX (https://github.com/kwsch/PKHeX), Copyright (c) Kaphotics and PKHeX's
+  contributors, GNU GPL 3.0: the desktop host's EDIT SAVE signs Sun / Moon and
+  Ultra Sun / Ultra Moon saves with linux/n3ds/memecrypto.cpp, rewritten in C++
+  from its MemeCrypto and MemeKey (PKHeX.Core/Saves/Encryption/MemeCrypto), with
+  the save key it publishes.
 - FullDex (https://github.com/mamesj/fulldex), Copyright (C) mamesj, GNU GPL 3.0:
   linux/n3ds/n3ds_usum.h ports the battle-screen reader, button outlines and
   one-screen layout of its Ultra Sun / Ultra Moon add-on
