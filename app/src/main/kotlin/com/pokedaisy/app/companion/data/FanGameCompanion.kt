@@ -54,6 +54,13 @@ data class FanState(
     val foeTeam: Int = 0,
     val foeAlive: Int = 0,
     val mine: FanMon? = null,
+    /** The game's scene class ("Scene_Map"; blank when the companion doesn't say). */
+    val scene: String = "",
+    /** The game's own size (its picture before any zoom); 0 when the companion doesn't say. */
+    val screenW: Int = 0,
+    val screenH: Int = 0,
+    /** WIDE VIEW's wide map is on the screen (the desktop's FULL SCREEN fills the screen only then). */
+    val wideShown: Boolean = false,
 ) {
     /** A trainer's battle (its team is known); else wild. */
     val trainerBattle: Boolean get() = foeTeam > 0
@@ -109,6 +116,11 @@ object FanGameJson {
             foeTeam = o.optJSONObject("foe_team")?.optInt("count") ?: 0,
             foeAlive = o.optJSONObject("foe_team")?.optInt("alive") ?: 0,
             mine = o.optJSONObject("mine")?.let(::mon),
+            scene = o.optString("scene"),
+            screenW = o.optInt("screen_w"),
+            screenH = o.optInt("screen_h"),
+            // Written as 1 (pc_companion.rb), read as the desktop does (pc_game.c pc_state_parse).
+            wideShown = o.optInt("wide_shown") == 1 || o.optBoolean("wide_shown"),
         )
     }
 

@@ -29,6 +29,16 @@ public interface GameCompanion
      */
     boolean attach(Activity activity, RelativeLayout layout, File gameDir);
 
+    /** Where the game's picture goes on the screen, in pixels: MainActivity moves the player's surface there. */
+    interface GameArea
+    {
+        void place(int x, int y, int w, int h);
+    }
+
+    /** Given right after a successful {@link #attach}: the companion lays the game out with it (its views: the
+     *  game between the wings, FULL SCREEN, the panel only). Nothing called: the game keeps the whole screen. */
+    default void setGameArea(GameArea area) {}
+
     /** A key from a controller: true when the panel used it (SELECT opens and closes it; L2 / R2 turn its pages). */
     boolean onKey(KeyEvent event);
 

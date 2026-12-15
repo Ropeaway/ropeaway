@@ -19,6 +19,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.width
@@ -31,21 +32,27 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.setViewTreeLifecycleOwner
 import androidx.lifecycle.setViewTreeViewModelStoreOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import com.hatkid.mkxpz.GameCompanion
 import com.pokedaisy.app.ComposeHostOwner
+import com.pokedaisy.app.Hotkeys
 import com.pokedaisy.app.Prefs
 import com.pokedaisy.app.companion.NewFeatures
 import com.pokedaisy.app.companion.data.FanBook
 import com.pokedaisy.app.companion.data.FanGameJson
 import com.pokedaisy.app.companion.data.FanState
 import com.pokedaisy.app.companion.i18n.L10n
+import com.pokedaisy.app.companion.i18n.tr
 import com.pokedaisy.app.companion.ui.look.FanGameChip
 import com.pokedaisy.app.companion.ui.look.FanGamePanel
 import com.pokedaisy.app.companion.ui.look.FanTab
+import com.pokedaisy.app.companion.ui.look.FanViewChip
+import com.pokedaisy.app.companion.ui.look.FanWing
+import com.pokedaisy.app.companion.ui.look.FanWingSide
 import com.pokedaisy.app.companion.ui.look.RopeLook
 import com.pokedaisy.app.companion.ui.theme.DarkMode
 import java.io.File
@@ -59,6 +66,12 @@ import java.io.File
  *
  * A controller: SELECT opens and closes it; while it's open L / R (or L2 / R2) turn its pages, up and down scroll, B
  * closes it, and the game gets no buttons. Back closes it before it opens the player's menu.
+ *
+ * The desktop's views (FanLayout.kt): WINGS, the default, puts the game between two wings (look/FanGamePanel.kt
+ * FanWing: the party left, the battle's foes or the map's facts right); FULL SCREEN gives the game the whole screen on
+ * the map and the wings back in a battle; PANEL ONLY is the panel alone. The chip beside COMPANION and the DISPLAY
+ * LAYOUT hotkey (R3) step through them, kept for every game in files/fangame_view.txt. The wings are drawn under the
+ * touch buttons, the panel and its chips over them.
  */
 class MkxpCompanion : GameCompanion {
     private val open = mutableStateOf(false)
@@ -71,7 +84,20 @@ class MkxpCompanion : GameCompanion {
     private var thread: HandlerThread? = null
     private var owner: ComposeHostOwner? = null
     private var view: ComposeView? = null
+    private var wingsView: ComposeView? = null
     private var scrollPx = 200f
+
+    // ---- the views ----
+    private val fanView = mutableStateOf(FanView.DEFAULT)
+    private val place = mutableStateOf<FanPlace?>(null)
+    private val wingLists = FanWingSide.entries.associateWith { LazyListState() }
+    private var area: GameCompanion.GameArea? = null
+    private var root: RelativeLayout? = null
+    private var filesDir: File? = null
+    private var placed: FanRect? = null
+    private var hotkeys: Hotkeys? = null
+    /** DISPLAY LAYOUT's keys bound alone (R3): the game never gets them. */
+    private var layoutKeys: Set<Int> = emptySet()
 
     override fun attach(activity: Activity, layout: RelativeLayout, gameDir: File): Boolean {
         val out = Os.getenv("POKEDAISY_PC_OUT")?.takeIf { it.isNotBlank() } ?: return false
@@ -82,6 +108,12 @@ class MkxpCompanion : GameCompanion {
         // The older themes keep the app's OPTION look; the panel has only the new looks, so they get STICKER.
         val look = RopeLook.of(prefs.appTheme) ?: RopeLook.STICKER
         val chipNew = NewFeatures.isNew(NewFeatures.FANGAME_COMPANION)
+        val viewNew = NewFeatures.isNew(NewFeatures.FANGAME_WINGS)
+        filesDir = activity.filesDir
+        fanView.value = FanLayout.load(activity.filesDir)
+        hotkeys = try { Hotkeys.load(activity.filesDir) } catch (_: Exception) { null }
+        layoutKeys = hotkeys?.rawBindings?.get(Hotkeys.Action.DISPLAY_LAYOUT).orEmpty()
+            .filter { '+' !in it }.mapNotNull { keyCode(it) }.toSet()
         scrollPx = activity.resources.displayMetrics.heightPixels / 5f
 
         val o = ComposeHostOwner().apply { create(); resume() }
@@ -96,22 +128,97 @@ class MkxpCompanion : GameCompanion {
             setViewTreeLifecycleOwner(o)
             setViewTreeSavedStateRegistryOwner(o)
             setViewTreeViewModelStoreOwner(o)
-            setContent { Overlay(look, chipNew) }
+            setContent { Overlay(look, chipNew, viewNew) }
         }
         view = v
+        // The wings: right above the game's surface (the layout's first view), under the touch buttons.
+        val w = ComposeView(activity).apply {
+            setViewTreeLifecycleOwner(o)
+            setViewTreeSavedStateRegistryOwner(o)
+            setViewTreeViewModelStoreOwner(o)
+            setContent { Wings(look) }
+        }
+        wingsView = w
+        layout.addView(w, minOf(1, layout.childCount),
+            RelativeLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         layout.addView(v, RelativeLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        root = layout
+        layout.addOnLayoutChangeListener { _, l, t, r, b, ol, ot, or, ob ->
+            if (r - l != or - ol || b - t != ob - ot) main.post { relayout() }
+        }
         startReading(File(out), bookPath?.let(::File), gameDir)
         return true
     }
 
+    override fun setGameArea(area: GameCompanion.GameArea) {
+        this.area = area
+        relayout()
+    }
+
+    /** The game's place for the view and what the game shows now (FanLayout.place), given to the player when it
+     *  changed. */
+    private fun relayout() {
+        val layout = root ?: return
+        val ow = layout.width
+        val oh = layout.height
+        if (ow <= 0 || oh <= 0) return
+        val s = state.value
+        val onMap = s == null || FanLayout.mapShown(s.battle, s.scene, s.wideShown)
+        val p = FanLayout.place(fanView.value, ow, oh, onMap, s?.screenW ?: 0, s?.screenH ?: 0)
+        place.value = p
+        if (p.game != placed) {
+            placed = p.game
+            area?.place(p.game.x, p.game.y, p.game.w, p.game.h)
+        }
+    }
+
+    /** The next view (the chip, DISPLAY LAYOUT), kept for next time. */
+    private fun nextView() {
+        val v = fanView.value.next()
+        fanView.value = v
+        filesDir?.let { FanLayout.save(it, v) }
+        relayout()
+    }
+
+    private fun viewName(v: FanView): String = when (v) {
+        FanView.WINGS -> tr("WINGS")
+        FanView.FULL_SCREEN -> tr("FULL SCREEN")
+        FanView.PANEL -> tr("PANEL ONLY")
+    }
+
+    /** The two wings in the room beside the game (none when FanLayout gives the game the whole screen). */
     @androidx.compose.runtime.Composable
-    private fun Overlay(look: RopeLook, chipNew: Boolean) {
+    private fun Wings(look: RopeLook) {
+        val p = place.value ?: return
+        if (!p.wings) return
+        val dark = DarkMode.on
+        BoxWithConstraints(Modifier.fillMaxSize()) {
+            val px = with(LocalDensity.current) { 1f / density }
+            val right = (constraints.maxWidth - p.game.right).coerceAtLeast(0)
+            Row(Modifier.fillMaxSize()) {
+                FanWing(
+                    look, dark, state.value, FanWingSide.LEFT,
+                    Modifier.width((p.game.x * px).dp), icons = icons, list = wingLists[FanWingSide.LEFT],
+                )
+                Box(Modifier.width((p.game.w * px).dp))
+                FanWing(
+                    look, dark, state.value, FanWingSide.RIGHT,
+                    Modifier.width((right * px).dp), icons = icons, list = wingLists[FanWingSide.RIGHT],
+                )
+            }
+        }
+    }
+
+    @androidx.compose.runtime.Composable
+    private fun Overlay(look: RopeLook, chipNew: Boolean, viewNew: Boolean) {
         val dark = DarkMode.on
         BoxWithConstraints(Modifier.fillMaxSize()) {
             if (!open.value) {
-                // Beside the player's menu button (40 dp, top centre).
-                Box(Modifier.offset(x = maxWidth / 2 + 26.dp, y = 8.dp)) {
+                // Beside the player's menu button (40 dp, top centre): COMPANION, then the view.
+                Row(Modifier.offset(x = maxWidth / 2 + 26.dp, y = 8.dp)) {
                     FanGameChip(look, dark, chipNew) { open.value = true }
+                    Box(Modifier.width(6.dp))
+                    FanViewChip(look, dark, viewName(fanView.value), viewNew) { nextView() }
                 }
             }
             val w = (maxWidth * 0.42f).coerceIn(260.dp, 440.dp).coerceAtMost(maxWidth)
@@ -141,6 +248,16 @@ class MkxpCompanion : GameCompanion {
         if (!pad || view == null) return false
         val down = event.action == KeyEvent.ACTION_DOWN
         val first = down && event.repeatCount == 0
+        // DISPLAY LAYOUT (R3 by default, the player's HOTKEYS): the next view. Its key never reaches the game.
+        hotkeys?.let { h ->
+            if (down && event.repeatCount > 0) return@let
+            var fired = false
+            for (e in h.onKey(event.keyCode, down)) if (e.action == Hotkeys.Action.DISPLAY_LAYOUT) {
+                fired = true
+                if (e.pressed) nextView()
+            }
+            if (fired || event.keyCode in layoutKeys) return true
+        }
         when (event.keyCode) {
             KeyEvent.KEYCODE_BUTTON_SELECT -> {
                 if (first) open.value = !open.value
@@ -178,6 +295,9 @@ class MkxpCompanion : GameCompanion {
         owner?.destroy()
         owner = null
         view = null
+        wingsView = null
+        root = null
+        area = null
     }
 
     // ---- the companion's files ----
@@ -203,6 +323,7 @@ class MkxpCompanion : GameCompanion {
                         main.post {
                             fresh.forEach { (k, b) -> if (b != null) icons[k] = b }
                             state.value = s
+                            relayout()
                         }
                     }
                 }
@@ -224,6 +345,11 @@ class MkxpCompanion : GameCompanion {
     private fun read(f: File): String? = try { f.readText() } catch (_: Exception) { null }
 
     companion object {
+        /** A hotkey file's key name ("BUTTON_THUMBR") as its key code, as Hotkeys reads it. */
+        private fun keyCode(name: String): Int? = runCatching {
+            KeyEvent::class.java.getField("KEYCODE_" + name.trim().uppercase()).getInt(null)
+        }.getOrNull()
+
         private const val STATE_MS = 500L
         private const val BOOK_TICKS = 30 // 15 s
 

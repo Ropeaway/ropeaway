@@ -36,6 +36,19 @@ class FanGameCompanionTest {
         assertEquals(1, s.caught)
         assertFalse(s.battle)
         assertNull(fanBattleCardInfo(s))
+        // What the views lay the game out by (fangame/FanLayout.kt).
+        assertEquals("", s.scene)
+        assertEquals(512, s.screenW)
+        assertEquals(384, s.screenH)
+        assertFalse(s.wideShown)
+    }
+
+    @Test fun readsTheSceneAndTheWideMap() {
+        val s = FanGameJson.state("""{"v":1,"scene":"Scene_Map","screen_w":640,"screen_h":480,"wide_shown":1,"party":[]}""")!!
+        assertEquals("Scene_Map", s.scene)
+        assertEquals(640, s.screenW)
+        assertEquals(480, s.screenH)
+        assertTrue(s.wideShown)
     }
 
     @Test fun readsABattleAndTagsTheMoves() {

@@ -3,7 +3,7 @@ title: PC fan games
 summary: Play PC fan games made with RPG Maker inside Ropeaway on Windows, full screen, with your party and the battle in the wings, and on Android (beta).
 section: start
 order: 92
-keywords: [android, older fan games, ruby 1.8, essentials v16, essentials v17, essentials v18, gs vitro, opalo, realidea, africanvs, phone, tablet, companion, panel, select button, save, saves, rxdata, game.rxdata, appdata, saved games, sync, play from a folder, joiplay, susanoo, two players, touch buttons, pc, fan game, bag, dex, guide, wild, items, pokedex, left stick, analog stick, thumbstick, button layout, alt tab, control hints, keyboard, language, english, spanish, idioma, fan games, rpg maker, rpg maker xp, essentials, mkxp, mkxp-z, game.exe, game.ini, restart, vsync, skips rows, cursor jumps, lag, input lag, latency, reborn, tectonic, fire ash, insurgence, phoenix rising, rejuvenation, desolation, awakening, bushido, empire, eon guardians, wing room, wide view, wide, zoom, camera, pan, xbrz, play time, fast forward, instant text, controller, full screen, pc game, windows, save location, sync saves, indigo, itinerant, keishou, giovanni origins, floral tempest, reminiscencia, games checked, rgss104e]
+keywords: [android, wings on android, panel only, display layout, r3, view chip, older fan games, ruby 1.8, essentials v16, essentials v17, essentials v18, gs vitro, opalo, realidea, africanvs, phone, tablet, companion, panel, select button, save, saves, rxdata, game.rxdata, appdata, saved games, sync, play from a folder, joiplay, susanoo, two players, touch buttons, pc, fan game, bag, dex, guide, wild, items, pokedex, left stick, analog stick, thumbstick, button layout, alt tab, control hints, keyboard, language, english, spanish, idioma, fan games, rpg maker, rpg maker xp, essentials, mkxp, mkxp-z, game.exe, game.ini, restart, vsync, skips rows, cursor jumps, lag, input lag, latency, reborn, tectonic, fire ash, insurgence, phoenix rising, rejuvenation, desolation, awakening, bushido, empire, eon guardians, wing room, wide view, wide, zoom, camera, pan, xbrz, play time, fast forward, instant text, controller, full screen, pc game, windows, save location, sync saves, indigo, itinerant, keishou, giovanni origins, floral tempest, reminiscencia, games checked, rgss104e]
 ---
 
 On Windows, Ropeaway plays PC fan games made with RPG Maker (most of them are
@@ -322,8 +322,10 @@ when the data folder isn't plain) without moving anything.
 
 The Android app plays RPG Maker fan games too, with the same player program
 (mkxp-z) built into the app. It's a first version, and the companion is there:
-your party, the battle, `BAG`, `DEX` and `GUIDE`, in a panel over the game (see
-[The companion on Android](#the-companion-on-android)).
+your party and the battle in the wings beside the game, as on Windows, and
+`BAG`, `DEX` and `GUIDE` in a panel over the game (see
+[The companion on Android](#the-companion-on-android) and
+[Wings and full screen on Android](#wings-and-full-screen-on-android)).
 
 1. Keep your games in a folder on your phone or tablet, each in a folder of its
    own the way it unzipped (a folder Syncthing copies from your PC works as is).
@@ -418,6 +420,30 @@ too.
 
 The panel wears your look (`STICKER`, `HANDHELD` or `NIGHT TRAIL`). With one of
 the older themes it wears `STICKER`.
+
+### Wings and full screen on Android
+
+A game with the companion is laid out the way Windows lays it out, in one of
+three views. The chip next to `COMPANION` at the top of the screen names the
+view you're in; tap it for the next one. With a controller, the `DISPLAY
+LAYOUT` hotkey (`R3` unless you changed it in `HOTKEYS`) does the same, and the
+game doesn't get that button. The view you pick is kept for every fan game.
+
+- `Wings` (the first choice): the game sits between two wings. The left one is
+  your party, the right one shows where you are with its wild Pokemon, your
+  badges, money and play time and the types your party is weak to, and in a
+  battle the foe's card, your moves and how many of a trainer's team are
+  left. On a phone held sideways the game is as tall as the screen; on a
+  tablet it gets a little smaller so the wings have room. Held upright there is
+  no room for wings, and the game fills the width.
+- `Full screen`: on the map the game fills the screen, with no wings. In a
+  battle, or a scene that isn't the map, it goes back between the wings, and
+  fills the screen again when you're back on the map.
+- `Panel only`: the game fills the screen, and the companion is only in its
+  panel.
+
+The wings are drawn under the touch buttons, so the buttons stay where you put
+them. The panel opens over the game in every view.
 
 ### Older fan games on Android
 

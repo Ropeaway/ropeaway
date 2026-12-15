@@ -202,8 +202,10 @@ public class MainActivity extends SDLActivity
         // Ropeaway: the companion's panel (GameCompanion), under the menu button and the drawer.
         java.util.function.Supplier<GameCompanion> companion = GameCompanion.Hook.factory;
         GameCompanion panel = companion == null || mIsOneShot ? null : companion.get();
-        if (panel != null && panel.attach(this, (RelativeLayout) mLayout, new File(sGameDir)))
+        if (panel != null && panel.attach(this, (RelativeLayout) mLayout, new File(sGameDir))) {
             mCompanion = panel;
+            panel.setGameArea(this::placeGame);
+        }
 
         buildOverlay();
 
@@ -568,6 +570,27 @@ public class MainActivity extends SDLActivity
         mLayout.addView(mDrawer, new RelativeLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         rebuildDrawer();
+    }
+
+    /** Ropeaway: the game's surface at [x, y], [w] x [h] on the screen (the companion's views: between the wings, or
+     *  the whole screen). SDL hears the new size and the player draws its picture inside it; the touch buttons' mouse
+     *  mode is told where the game now starts. */
+    private void placeGame(int x, int y, int w, int h)
+    {
+        if (mSurface == null || w <= 0 || h <= 0)
+            return;
+        RelativeLayout.LayoutParams lp = new RelativeLayout.LayoutParams(w, h);
+        lp.leftMargin = x;
+        lp.topMargin = y;
+        ViewGroup.LayoutParams was = mSurface.getLayoutParams();
+        if (was instanceof RelativeLayout.LayoutParams) {
+            RelativeLayout.LayoutParams o = (RelativeLayout.LayoutParams) was;
+            if (o.width == w && o.height == h && o.leftMargin == x && o.topMargin == y)
+                return;
+        }
+        mSurface.setLayoutParams(lp);
+        if (mTouch != null)
+            mTouch.setGameOrigin(x, y);
     }
 
     /** View id of the ☰ button, so other overlay buttons can sit next to it. */

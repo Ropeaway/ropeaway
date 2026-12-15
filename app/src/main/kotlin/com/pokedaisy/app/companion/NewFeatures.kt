@@ -279,6 +279,10 @@ object NewFeatures {
     /** DS LAYOUT's WINGS and TOUCH PIECES, and the companion's panels in TOUCH IN WING's wings (companion.DsWings). */
     const val DS_WINGS = "ds_wings"
 
+    /** FAN GAMES on mkxp-z: the desktop's views, the game between the wings (the default), FULL SCREEN and the panel
+     * only (fangame/FanLayout.kt). The tag sits on the view chip beside COMPANION. */
+    const val FANGAME_WINGS = "fangame_wings"
+
     val ALL = listOf(
         HUD, BATTLE_BUTTONS, GAME_HOTKEYS, COMPANION_WINDOW, HUD_PC, QUICK_MENU, HUD_REPEL, SINGLE_SCREEN, MORE_TAB, TOUCH_CONTROLS,
         COMPANION_TAB, REUSABLE_TMS, SHINY_ODDS, UNLIT_SCREEN, LIGHT_COMPANION, X_COMPANION, PLAYER_LOOK, RIVAL_LOOK, TEXT_LOOK, DAY_NIGHT,
@@ -322,6 +326,7 @@ object NewFeatures {
         COMPANION_VIEWS,
         DS_WINGS,
         N3DS_LAYOUT,
+        FANGAME_WINGS,
     )
 
     private const val DAYS = 7

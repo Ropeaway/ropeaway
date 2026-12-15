@@ -159,38 +159,53 @@ private fun LazyListScope.muted(t: LookTheme, text: String) {
 // ---- PARTY: the wings ----
 
 private fun LazyListScope.partyPage(t: LookTheme, s: FanState?, icons: Map<String, ImageBitmap>) {
-    if (s == null || s.party.isEmpty()) {
-        heading(t, word(tr("HERE")))
-        muted(t, word(tr("WAITING FOR THE GAME")))
-        return
-    }
-    if (s.battle && s.foes.isNotEmpty()) {
-        heading(t, word(if (s.trainerBattle) tr("TRAINER BATTLE") else tr("WILD BATTLE")))
-        // The first foe as the battle cards show it (look/BattleCards.kt), then what it's weak to and your moves.
-        val info = fanBattleCardInfo(s)
-        if (info != null) item { FoeCard(t, info, false, Modifier.fillMaxWidth()) }
-        s.foes.forEachIndexed { i, foe ->
-            if (i > 0) item { MonCard(t, foe, icons[foe.icon], foe = true) }
-            val weak = FanTypes.weakTo(foe.types)
-            if (foe.types.any(FanTypes::known)) item {
-                Column(verticalArrangement = Arrangement.spacedBy(t.em * 0.2f)) {
-                    LookText(t, word(if (weak.isEmpty()) tr("NO WEAKNESS") else tr("WEAK TO")), 0.66f, color = t.c.muted, bold = true)
-                    if (weak.isNotEmpty()) Tags(t, weak)
-                }
-            }
-            if (i == 0 && info != null && info.moves.isNotEmpty()) item { MovesCard(t, info, Modifier.fillMaxWidth()) }
-        }
-        if (s.foeTeam > 0) item {
+    if (s == null || s.party.isEmpty()) return waiting(t)
+    battlePart(t, s, icons)
+    partyPart(t, s, icons)
+    placePart(t, s)
+}
+
+private fun LazyListScope.waiting(t: LookTheme) {
+    heading(t, word(tr("HERE")))
+    muted(t, word(tr("WAITING FOR THE GAME")))
+}
+
+/** In a battle: the foes, what they're weak to, your moves and the foe's team (the desktop's right wing then). */
+private fun LazyListScope.battlePart(t: LookTheme, s: FanState, icons: Map<String, ImageBitmap>) {
+    if (!s.battle || s.foes.isEmpty()) return
+    heading(t, word(if (s.trainerBattle) tr("TRAINER BATTLE") else tr("WILD BATTLE")))
+    // The first foe as the battle cards show it (look/BattleCards.kt), then what it's weak to and your moves.
+    val info = fanBattleCardInfo(s)
+    if (info != null) item { FoeCard(t, info, false, Modifier.fillMaxWidth()) }
+    s.foes.forEachIndexed { i, foe ->
+        if (i > 0) item { MonCard(t, foe, icons[foe.icon], foe = true) }
+        val weak = FanTypes.weakTo(foe.types)
+        if (foe.types.any(FanTypes::known)) item {
             Column(verticalArrangement = Arrangement.spacedBy(t.em * 0.2f)) {
-                LookText(t, word(tr("FOE TEAM")), 0.66f, color = t.c.muted, bold = true)
-                Row(horizontalArrangement = Arrangement.spacedBy(t.em * 0.25f)) {
-                    repeat(minOf(s.foeTeam, 6)) { i -> Ball(t, i < s.foeAlive, t.em * 0.75f) }
-                }
+                LookText(t, word(if (weak.isEmpty()) tr("NO WEAKNESS") else tr("WEAK TO")), 0.66f, color = t.c.muted, bold = true)
+                if (weak.isNotEmpty()) Tags(t, weak)
+            }
+        }
+        if (i == 0 && info != null && info.moves.isNotEmpty()) item { MovesCard(t, info, Modifier.fillMaxWidth()) }
+    }
+    if (s.foeTeam > 0) item {
+        Column(verticalArrangement = Arrangement.spacedBy(t.em * 0.2f)) {
+            LookText(t, word(tr("FOE TEAM")), 0.66f, color = t.c.muted, bold = true)
+            Row(horizontalArrangement = Arrangement.spacedBy(t.em * 0.25f)) {
+                repeat(minOf(s.foeTeam, 6)) { i -> Ball(t, i < s.foeAlive, t.em * 0.75f) }
             }
         }
     }
+}
+
+/** The party (the desktop's left wing). */
+private fun LazyListScope.partyPart(t: LookTheme, s: FanState, icons: Map<String, ImageBitmap>) {
     heading(t, word(tr("PARTY")))
     s.party.forEach { m -> item { MonCard(t, m, icons[m.icon], foe = false) } }
+}
+
+/** Off a battle HERE with its wild ones; always QUICK INFO and PARTY WEAK TO (the desktop's right wing). */
+private fun LazyListScope.placePart(t: LookTheme, s: FanState) {
     if (!s.battle) {
         // HERE: the place, then its wild Pokemon.
         heading(t, if (s.map.isNotBlank()) nameCase(s.map) else word(tr("HERE")))
@@ -219,6 +234,55 @@ private fun LazyListScope.partyPage(t: LookTheme, s: FanState?, icons: Map<Strin
     val weak = FanTypes.partyWeak(s.party)
     heading(t, word(tr("PARTY WEAK TO")))
     if (weak.isEmpty()) muted(t, word(tr("NO SHARED WEAKNESS"))) else item { Tags(t, weak) }
+}
+
+/** Which wing: the party's, or the battle's and the map's. */
+enum class FanWingSide { LEFT, RIGHT }
+
+/**
+ * A wing beside the game (the desktop's linux/pc_wings.c), PARTY's facts split in two: LEFT the party, RIGHT the
+ * battle's foes (in a battle) and HERE, QUICK INFO and PARTY WEAK TO. The host (fangame/MkxpCompanion.kt) puts one on
+ * each side of the player's picture, in the room FanLayout leaves.
+ */
+@Composable
+fun FanWing(
+    look: RopeLook,
+    dark: Boolean,
+    state: FanState?,
+    side: FanWingSide,
+    modifier: Modifier = Modifier,
+    icons: Map<String, ImageBitmap> = emptyMap(),
+    list: LazyListState? = null,
+) {
+    BoxWithConstraints(modifier.fillMaxHeight()) {
+        val em = (maxWidth.value / 15f).coerceIn(10f, 18f)
+        val ctx = androidx.compose.ui.platform.LocalContext.current
+        val font = remember(look) { lookFont(ctx, look) }
+        val t = LookTheme(lookColors(look, dark), font, em.dp)
+        val c = t.c
+        val edge = maxOf(1f, t.em.value * c.edgeW).dp
+        Row(Modifier.fillMaxSize().background(c.panel ?: c.page)) {
+            if (side == FanWingSide.RIGHT) Box(Modifier.width(edge).fillMaxHeight().background(c.edge))
+            LazyColumn(
+                Modifier.weight(1f).fillMaxHeight().padding(horizontal = t.em * 0.5f),
+                state = list ?: rememberLazyListState(),
+                verticalArrangement = Arrangement.spacedBy(t.em * 0.35f),
+            ) {
+                item { Spacer(Modifier.height(t.em * 0.4f)) }
+                val s = state?.takeIf { it.party.isNotEmpty() }
+                when {
+                    s == null -> if (side == FanWingSide.LEFT) waiting(t)
+                    side == FanWingSide.LEFT -> partyPart(t, s, icons)
+                    else -> {
+                        battlePart(t, s, icons)
+                        placePart(t, s)
+                    }
+                }
+                item { Spacer(Modifier.height(t.em * 0.8f)) }
+            }
+            if (side == FanWingSide.LEFT) Box(Modifier.width(edge).fillMaxHeight().background(c.edge))
+        }
+    }
 }
 
 @Composable
@@ -359,7 +423,16 @@ private fun LazyListScope.guidePage(t: LookTheme, s: FanState?, book: FanBook?) 
 
 /** The touch chip that opens the panel (beside the player's menu button): COMPANION, NEW while it's new. */
 @Composable
-fun FanGameChip(look: RopeLook, dark: Boolean, isNew: Boolean, onOpen: () -> Unit) {
+fun FanGameChip(look: RopeLook, dark: Boolean, isNew: Boolean, onOpen: () -> Unit) =
+    Chip(look, dark, sentenceCase(tr("COMPANION")), isNew, onOpen)
+
+/** The chip beside COMPANION that steps to the next view (fangame/FanLayout.kt), named for the view it shows. */
+@Composable
+fun FanViewChip(look: RopeLook, dark: Boolean, label: String, isNew: Boolean, onTap: () -> Unit) =
+    Chip(look, dark, sentenceCase(label), isNew, onTap)
+
+@Composable
+private fun Chip(look: RopeLook, dark: Boolean, label: String, isNew: Boolean, onTap: () -> Unit) {
     val ctx = androidx.compose.ui.platform.LocalContext.current
     val font = remember(look) { lookFont(ctx, look) }
     val t = LookTheme(lookColors(look, dark), font, 12.dp)
@@ -367,10 +440,10 @@ fun FanGameChip(look: RopeLook, dark: Boolean, isNew: Boolean, onOpen: () -> Uni
     Row(
         Modifier.clip(RoundedCornerShape(t.em)).background(t.c.card.copy(alpha = 0.85f))
             .border(maxOf(1f, t.em.value * t.c.edgeW).dp, t.c.edge, RoundedCornerShape(t.em))
-            .clickable(tap, null, onClick = onOpen).padding(horizontal = t.em * 0.8f, vertical = t.em * 0.35f),
+            .clickable(tap, null, onClick = onTap).padding(horizontal = t.em * 0.8f, vertical = t.em * 0.35f),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        LookText(t, sentenceCase(tr("COMPANION")), 0.95f, bold = true)
+        LookText(t, label, 0.95f, bold = true)
         if (isNew) {
             Spacer(Modifier.width(t.em * 0.4f))
             CardTag(t, tr("NEW"), t.c.accent, t.c.onAccent)
