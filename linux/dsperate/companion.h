@@ -162,6 +162,7 @@ struct DsCompanion {
   int mapX=-1,mapY=-1,mapSkin=0,mapUnlock=0,playerGender=0;
   uint64_t arrivals=0;
   int repelSteps=0, money=0, badges=0, map=0;
+  int playHours=-1, playMinutes=-1;  // the save's play time (after TrainerInfo and the coins: hours u16, minutes; checked headless), -1 = not read
   std::string trainer;
   std::vector<DsMon> party;
   std::vector<DsItem> bag;

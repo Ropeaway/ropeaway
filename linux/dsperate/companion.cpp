@@ -398,6 +398,7 @@ DsCompanion read_other_companion(const Ram& ram,DsGame game){
        !read_bag(ram,body+johto_bagOff,lay.pockets,lay.pocketCount,out))return {};
     out.trainer=text(trainer,8);out.money=u32(trainer+20);
     out.badges=trainer[26]|(trainer[johto_kantoBadgesOff]<<8);out.playerGender=trainer[24];
+    if(const auto* t=ram.at(body+johto_trainerOff+0x22,3)){out.playHours=t[0]|t[1]<<8;out.playMinutes=t[2];}
     out.map=ram.word(body+lay.locationOff);
     if(const auto* flags=ram.at(body+lay.flagsOff,gen4FlagBytes))
       out.eventFlags.assign(flags,flags+gen4FlagBytes);
@@ -440,6 +441,7 @@ DsCompanion read_other_companion(const Ram& ram,DsGame game){
     out.trainer=utf16_text(trainer+4,8);out.money=ram.word(save+(sequel?0x21100:unova_moneyOff));
     out.badges=ram.word(save+(sequel?0x21104:unova_badgesOff))&255;
     out.playerGender=trainer[0x21];out.map=ram.word(save+unova_locationOff+4)&0xffff;
+    out.playHours=trainer[0x24]|trainer[0x25]<<8;out.playMinutes=trainer[0x26];
     const char* code=game==DsGame::Black?"IRBO":game==DsGame::White?"IRAO":game==DsGame::Black2?"IREO":"IRDO";
     const auto* field=pk_nds_field_game(code,0);
     if(field){
@@ -502,6 +504,7 @@ DsCompanion read_diamond(const Ram& ram){
   const auto* trainer=ram.at(base+trainerOff,32);if(!trainer)return {};
   out.trainer=text(trainer,8);out.money=u32(trainer+20);out.badges=trainer[26];out.playerGender=trainer[24];
   out.gameCleared=trainer[29]&1;
+  if(const auto* t=ram.at(base+trainerOff+0x22,3)){out.playHours=t[0]|t[1]<<8;out.playMinutes=t[2];}
   if(!read_bag(ram,base+bagOff,pd_ds_data::pockets,out))return {};
   read_dex(ram,base+pokedexOff,out,nationalDexOff);
   if(const auto* bits=ram.at(base+varsFlagsOff+numVars*2,pd_ds_data::gen4FlagBytes))
@@ -548,6 +551,7 @@ DsCompanion ds_read_companion(const uint8_t* ram,size_t size,DsGame game) {
   uint32_t base=u32(ptr);if(base<0x02000000 || base>=0x023e0000)return out;base+=pd_ds_data::bodyOff;
   if(!read_party(memory,base+pd_ds_data::partyOff,out))return {};
   auto trainer=at(base+pd_ds_data::trainerOff,28);if(!trainer)return {};out.trainer=text(trainer,8);out.money=u32(trainer+20);out.badges=trainer[26];
+  if(const auto* t=at(base+pd_ds_data::trainerOff+0x22,3)){out.playHours=t[0]|t[1]<<8;out.playMinutes=t[2];}
   auto loc=at(base+pd_ds_data::locationOff,4);if(loc)out.map=u32(loc);
   if(!read_bag(memory,base+pd_ds_data::bagOff,pd_ds_data::pockets,out))return {};
   if(const auto* steps=at(base+pd_ds_data::repelStepsOff,1))out.repelSteps=*steps;

@@ -225,7 +225,7 @@ When you start a game and its autosave is further on than your save, you get a c
 
 If you closed the game properly and `RESUME GAMES` kept your place, its own `CONTINUE` question comes up instead, since that place is newer.
 
-`AUTOSAVE` is in Settings > `GAMEPLAY`, on at first. It doesn't run while RetroAchievements hardcore is on or in link play. It works in Game Boy Advance games on Windows and Linux. Android, then DS, 3DS and PC fan games, get it next.
+`AUTOSAVE` is in Settings > `GAMEPLAY`, on at first. It doesn't run while RetroAchievements hardcore is on or in link play. It works in Game Boy Advance and DS games on Windows and Linux. In a DS game the same switch is also in the companion's own `SETTINGS` (the gear tab). Android, then 3DS and PC fan games, get it next.
 
 ## Rewind
 
