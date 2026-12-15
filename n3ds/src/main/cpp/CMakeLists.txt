@@ -39,6 +39,9 @@ if(ENABLE_BUILTIN_KEYBLOB)
 endif()
 
 add_library(pk_n3ds SHARED pk_n3ds_jni.cpp)
+# Azahar's C++20 is set inside its own directory; on arm64 oaknut's interface happened to bring it here, on x86_64
+# (an emulator on a PC) nothing does.
+target_compile_features(pk_n3ds PRIVATE cxx_std_20)
 target_include_directories(pk_n3ds PRIVATE "${AZAHAR_DIR}/src")
 target_link_libraries(pk_n3ds PRIVATE citra_core citra_common audio_core video_core input_common android log mediandk)
 # Azahar sets its renderer switches for its own directories only (src/CMakeLists.txt); its headers read them.

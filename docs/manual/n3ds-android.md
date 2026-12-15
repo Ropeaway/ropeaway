@@ -6,11 +6,13 @@ order: 6.9
 keywords: [3ds, nintendo 3ds, azahar, citra, cci, .3ds, decrypted, encrypted, x, y, omega ruby, alpha sapphire, sun, moon, ultra sun, ultra moon, legacy, rising ruby, sinking sapphire, prismatic moon, gates to infinity, super mystery dungeon, two screens, thor, retroid pocket duo]
 ---
 
-An APK built with 3DS games plays a few Nintendo 3DS games on Azahar, the same
-3DS emulator the Windows version uses. They sit in your library with the
-other games, under their own `3DS` quick view, and play with both screens.
-The companion doesn't read them on Android yet, so each one is tagged
-`Play only`.
+The app plays a few Nintendo 3DS games on Azahar, the same 3DS emulator the
+Windows version uses. They sit in your library with the other games, under
+their own `3DS` quick view, and play with both screens. The companion doesn't
+read them on Android yet, so each one is tagged `Play only`.
+
+3DS games are a **beta**: they are not yet checked on a device. Each 3DS game
+is tagged `Beta`, and its card in the library says so.
 
 The games are the US carts of Pokémon X and Y, Omega Ruby and Alpha Sapphire,
 Sun and Moon, Ultra Sun and Ultra Moon, X Legacy and Y Legacy, Rising Ruby
@@ -46,6 +48,14 @@ Your controller works with the buttons you set in `GAME BUTTONS` for DS games,
 `X` and `Y` included. The left stick is the 3DS circle pad. Without a
 controller, the touch controls show over the game as in your other games, and
 their `FF` button turns fast forward on and off.
+
+## If the 3DS player doesn't start
+
+If the 3DS player can't start on your device, or the app closes while a 3DS
+game starts, the 3DS games' cards say `Didn't start` the next time you open
+the library. Nothing else changes: your GBA and DS games and the companion work
+as before. Tapping `PLAY` on a 3DS game then tells you once, and the next tap
+tries again. An update of the app also tries again.
 
 ## The game menu
 

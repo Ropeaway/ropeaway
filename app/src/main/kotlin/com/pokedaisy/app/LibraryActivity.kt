@@ -290,6 +290,9 @@ class LibraryActivity : ComponentActivity() {
 
     private var revision by mutableStateOf(0)
 
+    /** Why the 3DS player didn't start on this device last time ([n3dsProblem]), read as the library resumes. */
+    private var n3dsHealth by mutableStateOf<com.pokedaisy.app.n3ds.N3dsHealth.Problem?>(null)
+
     /** What a library card shows that costs file IO - its name (a size / date check of the ROM), whether it has a save
      * (a look in every saves folder), NEW, a cover - worked out once per game per [revision]. A lazy list or grid
      * composes a card again each time it scrolls back into view, and doing this there on the UI thread made the grid
@@ -452,6 +455,7 @@ class LibraryActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         isResumed = true
+        n3dsHealth = n3dsProblem()
         // Brought back on the bottom screen (its icon tapped there while open): over to the top one again.
         if (Screens.reopenOnMainDisplay(this)) return
         com.pokedaisy.app.companion.ui.OptionColors.inGame = false
@@ -717,8 +721,14 @@ class LibraryActivity : ComponentActivity() {
         // SORT AND GROUP: what each game is (name, console, type, region...), and the open view's choice.
         val arrangeItems = remember(revision, library, unsupportedRoms) { library.map { arrangeItem(it, played[it] ?: 0L) } }
         val arr = ropeArrange[ropeView] ?: LibraryArrange.decode(prefs.homeArrange(ropeView), ropeView).also { ropeArrange[ropeView] = it }
+        // 3DS games on Azahar are a beta; a player that didn't start on this device says so on their cards (N3dsHealth).
+        val n3dsProblem = n3dsHealth
+        val azaharRoms = remember(revision, library) {
+            library.filter { com.pokedaisy.app.n3ds.N3dsCart.isCartName(it) && playsAzahar(it) }.toSet()
+        }
         val model = run {
             val games = library.map { rom ->
+                val azahar = rom in azaharRoms
                 val facts = factsFor(rom)
                 val platform = GameTitles.platform(this, rom)
                 val info = com.pokedaisy.app.companion.ui.look.RopeGameInfo.find(facts.label)
@@ -734,7 +744,11 @@ class LibraryActivity : ComponentActivity() {
                     ) + ropeTags(facts.category, info) +
                         listOfNotNull(com.pokedaisy.app.companion.ui.look.HomeTag("New", com.pokedaisy.app.companion.ui.look.HomeTagKind.GREEN)
                             .takeIf { platform == RomCategory.N3DS && com.pokedaisy.app.companion.NewFeatures.isNew(com.pokedaisy.app.companion.NewFeatures.N3DS_GAMES) }) +
-                        listOfNotNull(com.pokedaisy.app.companion.ui.look.HomeTag("Play only", com.pokedaisy.app.companion.ui.look.HomeTagKind.PLAIN).takeIf { rom.absolutePath in unsupportedRoms }),
+                        listOfNotNull(com.pokedaisy.app.companion.ui.look.HomeTag("Play only", com.pokedaisy.app.companion.ui.look.HomeTagKind.PLAIN).takeIf { rom.absolutePath in unsupportedRoms }) +
+                        listOfNotNull(
+                            com.pokedaisy.app.companion.ui.look.HomeTag("Beta", com.pokedaisy.app.companion.ui.look.HomeTagKind.TAN).takeIf { azahar },
+                            com.pokedaisy.app.companion.ui.look.HomeTag("Didn't start", com.pokedaisy.app.companion.ui.look.HomeTagKind.RED).takeIf { azahar && n3dsProblem != null },
+                        ),
                     c1 = ropeCardColors(platform).first, c2 = ropeCardColors(platform).second,
                 )
             }
@@ -751,8 +765,13 @@ class LibraryActivity : ComponentActivity() {
                 ).filter { it.isNotEmpty() }.joinToString(" · ")
                 // A 3DS game keeps one save beside it (no slots) that the save editor can't read yet.
                 val n3ds = com.pokedaisy.app.n3ds.N3dsCart.isCartName(rom)
+                val where = when {
+                    rom !in azaharRoms -> ""
+                    n3dsProblem != null -> tr("The 3DS player couldn't start on this device. Tap PLAY again to try once more.")
+                    else -> tr("3DS games are in beta: not yet checked on a device.")
+                }
                 com.pokedaisy.app.companion.ui.look.HomeHero(
-                    game = i, meta = meta, about = info?.synopsis.orEmpty(), where = "", progress = null,
+                    game = i, meta = meta, about = info?.synopsis.orEmpty(), where = where, progress = null,
                     slots = ropeSlots.takeIf { ropeSlotsFor == rom.absolutePath && !n3ds },
                     editSave = !n3ds,
                 )
@@ -1873,6 +1892,10 @@ class LibraryActivity : ComponentActivity() {
         }
     }
 
+    /** Why the 3DS player (Azahar) didn't start on this device last time, or null. */
+    private fun n3dsProblem(): com.pokedaisy.app.n3ds.N3dsHealth.Problem? =
+        if (!FeatureFlags.n3ds()) null else com.pokedaisy.app.n3ds.N3dsHealth.problem(filesDir, BuildConfig.VERSION_CODE.toLong())
+
     /** [rom] (a 3DS cart) plays on Azahar ([com.pokedaisy.app.n3ds.N3dsCart.ACTIVITY]): it's in this APK, and NATIVE 3DS
      * isn't, doesn't play [rom] or has no built game for it yet (PLAYER: NATIVE 3DS picks one). */
     private fun playsAzahar(rom: File): Boolean {
@@ -2277,7 +2300,15 @@ class LibraryActivity : ComponentActivity() {
         // A 3DS cart: never the GBA / DS player (nor its CRC of gigabytes). NATIVE 3DS once its built game is picked (or
         // when it's the only 3DS player in this APK), else Azahar, which reads the cart itself.
         if (com.pokedaisy.app.native3ds.Native3ds.titleId(rom) != null || com.pokedaisy.app.n3ds.N3dsCart.isCartName(rom)) {
-            if (playsAzahar(rom)) launchHere(rom) else launchNative3ds(rom)
+            if (!playsAzahar(rom)) { launchNative3ds(rom); return }
+            // The 3DS player didn't start here last time: say so once, and the next PLAY tries again (it may crash again).
+            if (n3dsProblem() != null) {
+                com.pokedaisy.app.n3ds.N3dsHealth.clear(filesDir)
+                Toast.makeText(this, tr("The 3DS player couldn't start on this device. Tap PLAY again to try once more."), Toast.LENGTH_LONG).show()
+                n3dsHealth = null
+                return
+            }
+            launchHere(rom)
             return
         }
         // A ROM whose CRC isn't known (or an archive) is read / unpacked first, off the UI thread: the game's window did
