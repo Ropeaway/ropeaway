@@ -2760,19 +2760,19 @@ int se_final_evolution(struct save_edit *e, int species) {
   return species;
 }
 bool se_mixed_moves(struct save_edit *e, int species) {
-  if (!se_tables_ready(e) || G(e)->hack || !G(e)->moves || !e->ops->learnable)
+  if (!se_tables_ready(e) || G(e)->hack || !e->ops->learnable)
     return false;
   struct g3 *g = G(e);
   uint16_t moves[400];
   bool complete;
   int count = e->ops->learnable(e, species, 100, moves, 400, &complete), physical = 0, special = 0;
   for (int i = 0; i < count; i++) {
-    uint8_t r[12]; /* gBattleMoves: effect, power, type... */
-    if (!rom_at(g, g->moves + 12u * moves[i], r, 12) || r[1] < 60)
+    int type = pd_move_type(&g->game, moves[i]); /* retail's numbering: Normal 0 ... Steel 8, ??? 9, Fire 10 ... */
+    if (pd_move_power(&g->game, moves[i]) < 60)
       continue;
-    if (r[2] <= 8) /* Normal to Steel: physical in Gen 3 */
+    if (type <= 8) /* Normal to Steel: physical in Gen 3 */
       physical++;
-    else if (r[2] >= 10 && r[2] <= 17) /* Fire to Dark: special */
+    else if (type >= 10 && type <= 17) /* Fire to Dark: special */
       special++;
   }
   return physical >= 2 && special >= 2;
