@@ -194,7 +194,8 @@ object RomFolder {
     fun isLinked(prefs: Prefs, rom: File): Boolean =
         prefs.romsFolders.any { under(rom.absolutePath, it) }
 
-    private fun under(path: String, root: String) = path.startsWith("$root/")
+    private fun under(path: String, root: String) =
+        path.startsWith("$root/") || (File.separatorChar != '/' && path.startsWith(root + File.separatorChar))
 
     /** The linked folder [path] is already part of (itself, or one it sits in), else null: linking it again
      * would only look through the same files twice. */

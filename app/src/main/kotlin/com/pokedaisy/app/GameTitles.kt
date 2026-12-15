@@ -283,11 +283,13 @@ object GameTitles {
     /** What kind of game [rom] is, if [identify] has looked at this exact file. Cheap. */
     fun category(context: Context, rom: File): RomCategory? =
         if (rom.isDirectory) RomCategory.PC else cache(context)[rom.absolutePath]?.takeIf { it.matches(rom) }?.category
+            ?: RomCategory.N3DS.takeIf { com.pokedaisy.app.n3ds.N3dsCart.isCartName(rom) }
 
     /** Which console [rom] runs on (GB / GBC / GBA / NDS, never HACK: a hack is its base game's), if [identify] has
      * looked at this exact file. Cheap. The library's quick views filter on it. */
     fun platform(context: Context, rom: File): RomCategory? =
         if (rom.isDirectory) RomCategory.PC else cache(context)[rom.absolutePath]?.takeIf { it.matches(rom) }?.platform
+            ?: RomCategory.N3DS.takeIf { com.pokedaisy.app.n3ds.N3dsCart.isCartName(rom) }
 
     /** [rom]'s console from its header: [categoryOf] without the hack check. */
     internal fun platformOf(rom: File, sha1: () -> String?): RomCategory = when {

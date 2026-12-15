@@ -2466,10 +2466,8 @@ fun main(args: Array<String>) {
         },
         Shot("library-list", tw, th, td, activity { LibraryActivity() }),
         // Found in a linked folder: a fan game (FAN GAME, its own tile) and 3DS carts that can't play here, tagged why.
-        Shot("library-finds", tw, th * 2, td, activity { foundActivity() }),
-        Shot("library-finds-grid", tw, th * 2, td, activity { foundActivity() }) {
-            onNodeWithContentDescription("Toggle view").performClick()
-        },
+        Shot("library-finds", tw, th * 2, td, activity { Prefs(android.content.Context()).apply { appTheme = 30; homeView = 0 }; foundActivity() }),
+        Shot("library-finds-list", tw, th, td, activity { Prefs(android.content.Context()).apply { appTheme = 30; homeView = 2 }; foundActivity() }),
         Shot("rope-home-finds", 1920, 1080, 2f, activity { Prefs(android.content.Context()).apply { appTheme = 30; homeView = 1 }; foundActivity() }),
         // The quick views (pills over the games): ALL, FAVORITES, RECENT, one per console the library holds and HACKS,
         // each in its colour; the open one striped like the console's cover art.

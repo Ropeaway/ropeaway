@@ -578,7 +578,7 @@ class LibraryActivity : ComponentActivity() {
 
     /** Main thread: each game's console and kind are cache reads (GameTitles), once per call. */
     private fun quickViewsOf(library: List<File>): QuickViews {
-        val platforms = library.associateWith { GameTitles.platform(this, it) }
+        val platforms = library.associateWith { platformOf(it) }
         val categories = library.associateWith { GameTitles.category(this, it) }
         return QuickViews(LibraryView.entries.associateWith { libraryViewOf(this, prefs, library, it, platforms::get, categories::get) })
     }
@@ -746,7 +746,7 @@ class LibraryActivity : ComponentActivity() {
             val games = library.map { rom ->
                 val azahar = rom in azaharRoms
                 val facts = factsFor(rom)
-                val platform = GameTitles.platform(this, rom)
+                val platform = platformOf(rom)
                 val info = com.pokedaisy.app.companion.ui.look.RopeGameInfo.find(facts.label)
                 com.pokedaisy.app.companion.ui.look.HomeGame(
                     key = rom.absolutePath,
@@ -1019,7 +1019,7 @@ class LibraryActivity : ComponentActivity() {
     private fun arrangeItem(rom: File, played: Long): LibraryArrange.Item {
         val facts = factsFor(rom)
         val info = com.pokedaisy.app.companion.ui.look.RopeGameInfo.find(facts.label)
-        val platform = when (GameTitles.platform(this, rom)) {
+        val platform = when (platformOf(rom)) {
             RomCategory.GB -> LibraryArrange.Platform.GB
             RomCategory.GBC -> LibraryArrange.Platform.GBC
             RomCategory.NDS -> LibraryArrange.Platform.NDS
@@ -2361,6 +2361,10 @@ class LibraryActivity : ComponentActivity() {
         rom.absolutePath in fanDirs -> tk("FAN GAME") to OptionColors.muted
         else -> skippedRoms[rom.absolutePath]?.let { tk(skipTag(it).uppercase()) to OptionColors.value }
     }
+
+    /** [rom]'s console: a skipped game is a 3DS cart (or an archive holding one) whatever its name says. */
+    private fun platformOf(rom: File): RomCategory? =
+        if (rom.absolutePath in skippedRoms) RomCategory.N3DS else GameTitles.platform(this, rom)
 
     /** A skipped 3DS cart's tag: what's in the way, in two or three words. */
     internal fun skipTag(s: RomFolder.Skipped): String = when (s.why) {
