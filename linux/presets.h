@@ -48,6 +48,7 @@ int preset_species(struct save_edit *e, const struct preset *p);
 struct preset_notes {
   int count;
   char line[PRESET_NOTES][96];
+  int part[PRESET_NOTES]; /* the PART_ a line is about (PART_ALL: only the whole set; 0: always shown) */
 };
 /* P filled into M as far as E's game allows: species (when it differs), moves it can learn, nature, EVs, IVs (Hidden
  * Power's type through them), held item and ability. NOTES gets a line for each thing left out. Returns how many of
@@ -58,6 +59,8 @@ enum { PART_NATURE = 1, PART_IVS = 2, PART_EVS = 4, PART_MOVES = 8, PART_ITEM = 
        PART_ALL = 63, PART_STATS = PART_NATURE | PART_IVS | PART_EVS };
 /* The parts of NEXT (M with a set filled in by preset_apply) that PARTS names, onto M; the rest of M stays. */
 void preset_take(struct se_mon *m, const struct se_mon *next, int parts);
+/* NOTES cut to the lines about what PARTS copies: a part kept as it was has nothing to warn about. */
+void preset_notes_keep(struct preset_notes *notes, int parts);
 
 /* COPY AS SHOWDOWN: M as Showdown writes a set (PASTE SET reads it back). Returns the length it needed. */
 int preset_export(struct save_edit *e, const struct se_mon *m, char *out, size_t n);

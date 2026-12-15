@@ -931,9 +931,25 @@ int presets_fetch(const char *dir, void (*progress)(int gen, void *ctx), void *c
 
 /* ---- filling a Pokemon ---------------------------------------------------------------------------------------- */
 
-static void note(struct preset_notes *nt, const char *fmt, const char *a, const char *b) {
-  if (nt->count < PRESET_NOTES)
+static void note(struct preset_notes *nt, int part, const char *fmt, const char *a, const char *b) {
+  if (nt->count < PRESET_NOTES) {
+    nt->part[nt->count] = part;
     snprintf(nt->line[nt->count++], sizeof nt->line[0], fmt, a, b);
+  }
+}
+
+void preset_notes_keep(struct preset_notes *nt, int parts) {
+  int kept = 0;
+  for (int i = 0; i < nt->count; i++) {
+    if ((nt->part[i] & parts) != nt->part[i])
+      continue;
+    if (kept != i) {
+      memcpy(nt->line[kept], nt->line[i], sizeof nt->line[0]);
+      nt->part[kept] = nt->part[i];
+    }
+    kept++;
+  }
+  nt->count = kept;
 }
 
 /* The id NAME has among E's NAMEFN's 1..MAX, by normalized name; -1 if none. */
@@ -1015,7 +1031,7 @@ int preset_apply(struct save_edit *e, const struct preset *p, struct se_mon *m, 
   int filled = 0;
   int species = preset_species(e, p);
   if (species < 0) {
-    note(nt, "%s isn't in this game", p->species, NULL);
+    note(nt, 0, "%s isn't in this game", p->species, NULL);
     return 0;
   }
   if (species != m->species) {
@@ -1024,7 +1040,7 @@ int preset_apply(struct save_edit *e, const struct preset *p, struct se_mon *m, 
     filled++;
   }
   if (p->tera[0])
-    note(nt, "Tera Type %s isn't in this game", p->tera, NULL);
+    note(nt, PART_ALL, "Tera Type %s isn't in this game", p->tera, NULL);
 
   /* Moves: the ones it can learn, in the set's order; the old ones fill what's left. */
   static uint16_t ok[512];
@@ -1045,7 +1061,7 @@ int preset_apply(struct save_edit *e, const struct preset *p, struct se_mon *m, 
     } else
       id = find(e, e->ops->move_name, e->ops->move_max(e), p->moves[i]);
     if (id < 0) {
-      note(nt, "%s isn't a move in this game", p->moves[i], NULL);
+      note(nt, PART_MOVES, "%s isn't a move in this game", p->moves[i], NULL);
       continue;
     }
     bool can = !complete;
@@ -1056,7 +1072,7 @@ int preset_apply(struct save_edit *e, const struct preset *p, struct se_mon *m, 
     if (!can) {
       char who[32];
       snprintf(who, sizeof who, "%s", e->ops->species_name(e, m->species) ? e->ops->species_name(e, m->species) : "It");
-      note(nt, "%s can't learn %s here", who, p->moves[i]);
+      note(nt, PART_MOVES, "%s can't learn %s here", who, p->moves[i]);
       continue;
     }
     bool dup = false;
@@ -1093,7 +1109,7 @@ int preset_apply(struct save_edit *e, const struct preset *p, struct se_mon *m, 
     if (found >= 0)
       m->nature = found, filled++;
     else
-      note(nt, "%s isn't a nature", p->nature, NULL);
+      note(nt, PART_NATURE, "%s isn't a nature", p->nature, NULL);
   }
 
   int total = 0;
@@ -1107,7 +1123,7 @@ int preset_apply(struct save_edit *e, const struct preset *p, struct se_mon *m, 
       m->evs[i] = p->evs[i];
     filled++;
   } else
-    note(nt, "Its EVs go past what this game allows%s%s", "", "");
+    note(nt, PART_EVS, "Its EVs go past what this game allows%s%s", "", "");
 
   int iv[6];
   for (int i = 0; i < 6; i++)
@@ -1132,7 +1148,7 @@ int preset_apply(struct save_edit *e, const struct preset *p, struct se_mon *m, 
       for (int i = 0; i < 6; i++)
         iv[i] -= best >> i & 1;
     else
-      note(nt, "Its IVs can't give Hidden Power %s%s", HP_TYPES[hpType], "");
+      note(nt, PART_IVS, "Its IVs can't give Hidden Power %s%s", HP_TYPES[hpType], "");
   }
   for (int i = 0; i < 6; i++)
     m->ivs[i] = iv[i];
@@ -1142,9 +1158,9 @@ int preset_apply(struct save_edit *e, const struct preset *p, struct se_mon *m, 
     int id = find(e, e->ops->item_name, e->ops->item_max(e), p->item);
     int pocket = id > 0 && e->ops->item_pocket ? e->ops->item_pocket(e, id) : 0;
     if (id < 0)
-      note(nt, "%s isn't an item in this game", p->item, NULL);
+      note(nt, PART_ITEM, "%s isn't an item in this game", p->item, NULL);
     else if (pocket == 1) /* key items */
-      note(nt, "%s can't be held%s", p->item, "");
+      note(nt, PART_ITEM, "%s can't be held%s", p->item, "");
     else
       m->held = id, filled++;
   }
@@ -1165,7 +1181,7 @@ int preset_apply(struct save_edit *e, const struct preset *p, struct se_mon *m, 
     if (slot >= 0)
       m->ability = slot, filled++;
     else
-      note(nt, "%s isn't an ability it has here%s", p->ability, "");
+      note(nt, PART_ABILITY, "%s isn't an ability it has here%s", p->ability, "");
   }
   return filled;
 }
