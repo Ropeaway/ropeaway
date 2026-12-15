@@ -1,6 +1,8 @@
 package android.view
 
 class KeyEvent(val action: Int = ACTION_DOWN, val keyCode: Int = 0, val repeatCount: Int = 0) {
+    /** No controller in the preview (HOME's button line comes from previewPad). */
+    fun isFromSource(source: Int): Boolean = false
     companion object {
         fun keyCodeFromString(s: String): Int = s.hashCode() and 0xFFFF
         /** The real name for the constants below (the rebind shots show them), else the number. */
@@ -58,6 +60,7 @@ class MotionEvent {
 class InputDevice {
     companion object {
         const val SOURCE_JOYSTICK = 0x01000010
+        const val SOURCE_GAMEPAD = 0x00000401
     }
 }
 

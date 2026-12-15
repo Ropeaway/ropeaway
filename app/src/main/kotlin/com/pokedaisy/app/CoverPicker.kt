@@ -34,6 +34,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
@@ -167,6 +168,17 @@ fun CoverPicker(
     val shown = (if (game == null || game == known) listOfNotNull(ssArt, boxArt) else emptyList()) +
         (if (game != null) icons else emptyList())
 
+    // HOME in a Ropeaway look: the same picker as the look's card.
+    com.pokedaisy.app.companion.ui.look.LocalPopupLook.current?.let { look ->
+        LookCoverPicker(
+            look, game?.name, steamGridDb, query, { query = it }, loading, saving, games.takeIf { game == null }, shown, message, error,
+            source, canGoBack = game != null && !games.isNullOrEmpty(),
+            onSearch = { search() }, onOpenGame = { openGame(it) },
+            onOtherGames = { game = null; icons = emptyList(); message = null },
+            onPick = onPick, onDismiss = onDismiss,
+        )
+        return
+    }
     OptionOverlay(onDismiss, Modifier.widthIn(max = 1100.dp).fillMaxHeight(0.92f)) {
         Column(Modifier.fillMaxSize()) {
             OptionTitleWindow(tr("REPLACE COVER"), m, trailing = game?.name?.uppercase())
@@ -283,5 +295,132 @@ private object ThumbCache {
     @Synchronized operator fun set(url: String, bmp: ImageBitmap) {
         map[url] = bmp
         if (map.size > 200) map.remove(map.keys.first())
+    }
+}
+
+/** [CoverPicker] in a Ropeaway look: the look's card, a search box and button, the covers as a grid of focusable tiles
+ * (the D-pad walks them, A picks one), and Cancel; B or a tap outside closes it. */
+@Composable
+private fun LookCoverPicker(
+    look: com.pokedaisy.app.companion.ui.look.RopeLook,
+    gameName: String?,
+    steamGridDb: Boolean,
+    query: String,
+    onQuery: (String) -> Unit,
+    loading: Boolean,
+    saving: Boolean,
+    games: List<GameHit>?,
+    shown: List<Icon>,
+    message: String?,
+    error: String?,
+    source: CoverSource?,
+    canGoBack: Boolean,
+    onSearch: () -> Unit,
+    onOpenGame: (GameHit) -> Unit,
+    onOtherGames: () -> Unit,
+    onPick: (Icon) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val L = com.pokedaisy.app.companion.ui.look.LookUi
+    com.pokedaisy.app.companion.ui.CompanionBackHandler(onBack = onDismiss)
+    androidx.activity.compose.BackHandler(onBack = onDismiss)
+    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
+        val phone = maxWidth < 600.dp
+        val t = L.theme(look, phone, maxWidth, maxHeight)
+        val c = t.c
+        Box(
+            Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.45f))
+                .clickable(interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null, onClick = onDismiss),
+            contentAlignment = Alignment.Center,
+        ) {
+            com.pokedaisy.app.companion.ui.look.LookCard(
+                t,
+                Modifier.widthIn(max = t.em * 48f).fillMaxWidth(if (phone) 0.94f else 0.8f).fillMaxHeight(0.88f)
+                    .clickable(interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null, onClick = {}),
+                fill = c.panel ?: c.card,
+            ) {
+                Column(Modifier.fillMaxSize().padding(t.em * 1.0f)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        L.Text(t, "Replace cover", 1.15f, Modifier.weight(1f), bold = true)
+                        gameName?.let { L.Text(t, it, 0.8f, color = c.muted) }
+                    }
+                    val first = remember { androidx.compose.ui.focus.FocusRequester() }
+                    if (steamGridDb) {
+                        Spacer(Modifier.height(t.em * 0.6f))
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Box(Modifier.weight(1f)) {
+                                L.Field(t, com.pokedaisy.app.companion.ui.look.LookField("", query, placeholder = tr("game name"), onChange = onQuery))
+                            }
+                            Spacer(Modifier.width(t.em * 0.6f))
+                            L.Button(t, "Search", true) { if (!loading && !saving) onSearch() }
+                        }
+                    }
+                    Spacer(Modifier.height(t.em * 0.6f))
+                    Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                        when {
+                            loading || saving -> L.Text(t, if (saving) "Saving the cover..." else "Looking for covers...", 0.95f, color = c.muted)
+                            games != null && games.isNotEmpty() -> Column(Modifier.fillMaxSize()) {
+                                L.Text(t, "Which game?", 0.85f, color = c.muted)
+                                LazyColumn(Modifier.fillMaxWidth().weight(1f)) {
+                                    itemsIndexed(games) { i, g ->
+                                        L.Row(t, g.name, if (i == 0) Modifier.focusRequester(first) else Modifier) { onOpenGame(g) }
+                                    }
+                                }
+                                LaunchedEffect(games) { runCatching { first.requestFocus() } }
+                            }
+                            shown.isNotEmpty() && source != null -> {
+                                LazyVerticalGrid(
+                                    columns = GridCells.Adaptive(minSize = t.em * 6.5f),
+                                    horizontalArrangement = Arrangement.spacedBy(t.em * 0.5f),
+                                    verticalArrangement = Arrangement.spacedBy(t.em * 0.5f),
+                                    modifier = Modifier.fillMaxSize(),
+                                ) {
+                                    items(shown.size, key = { shown[it].id }) { i ->
+                                        val icon = shown[i]
+                                        L.Tile(t, if (i == 0) Modifier.focusRequester(first) else Modifier, onClick = { onPick(icon) }) {
+                                            LookThumb(icon.thumb, source, t)
+                                            L.Text(t, icon.authorName ?: "", 0.68f, color = if (icon.preferred) c.accent else c.muted)
+                                        }
+                                    }
+                                }
+                                LaunchedEffect(shown.size) { androidx.compose.runtime.withFrameNanos { }; runCatching { first.requestFocus() } }
+                            }
+                            message != null -> L.Text(t, com.pokedaisy.app.companion.ui.look.sentenceCase(message), 0.95f, color = c.muted, maxLines = 3)
+                        }
+                    }
+                    if (error != null && !saving) {
+                        Spacer(Modifier.height(t.em * 0.3f))
+                        L.Text(t, error, 0.8f, color = c.accent, maxLines = 2)
+                    }
+                    Spacer(Modifier.height(t.em * 0.6f))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        if (canGoBack) L.Button(t, "Other games", false) { if (!loading && !saving) onOtherGames() }
+                        Spacer(Modifier.weight(1f))
+                        L.Button(t, "Cancel", false) { if (!saving) onDismiss() }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** A cover's thumbnail in the look's card colour, fetched on first sight (the pixel picker's [RemoteThumb]). */
+@Composable
+private fun LookThumb(url: String, source: CoverSource, t: com.pokedaisy.app.companion.ui.look.LookTheme) {
+    val bitmap by produceKeyedState(ThumbCache[url], url) {
+        if (value == null) {
+            value = withContext(Dispatchers.IO) {
+                source.thumbBytes(url)?.let { bytes ->
+                    runCatching { BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.asImageBitmap() }.getOrNull()
+                }
+            }?.also { ThumbCache[url] = it }
+        }
+    }
+    Box(
+        Modifier.fillMaxWidth().aspectRatio(1f).clip(androidx.compose.foundation.shape.RoundedCornerShape(t.em * 0.5f))
+            .background(t.c.pageLow),
+        contentAlignment = Alignment.Center,
+    ) {
+        bitmap?.let { Image(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.Fit) }
     }
 }

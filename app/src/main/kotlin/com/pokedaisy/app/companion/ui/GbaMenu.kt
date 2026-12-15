@@ -843,6 +843,13 @@ fun <T> OptionSelector(
     /** A smaller grey line under an option's label (POWER PROFILE's "LASTS LONGER, ALWAYS"), or null. */
     detail: (T) -> String? = { null },
 ) {
+    // HOME in a Ropeaway look: the look's pick-list card, not the pixel window.
+    com.pokedaisy.app.companion.ui.look.LocalPopupLook.current?.let { look ->
+        com.pokedaisy.app.companion.ui.look.LookSelect(
+            look, DarkMode.on, title, options, selected, label, onPick, onDismiss, badge = badge, detail = detail, note = note,
+        )
+        return
+    }
     OptionOverlay(onDismiss, Modifier.widthIn(max = 480.dp)) {
         BoxWithConstraints {
             // Fit every option + CANCEL on screen when there's room (title
@@ -902,6 +909,12 @@ fun OptionConfirm(
     /** What the cancel button does when it is not the same as dismissing (BACK or a tap outside). */
     onCancel: () -> Unit = onDismiss,
 ) {
+    com.pokedaisy.app.companion.ui.look.LocalPopupLook.current?.let { look ->
+        com.pokedaisy.app.companion.ui.look.LookConfirm(
+            look, DarkMode.on, title, message, confirmLabel, onConfirm, onDismiss, cancel = cancelLabel, onCancel = onCancel,
+        )
+        return
+    }
     OptionOverlay(onDismiss, Modifier.widthIn(max = 480.dp)) {
         Column {
             OptionTitleWindow(title, m)
