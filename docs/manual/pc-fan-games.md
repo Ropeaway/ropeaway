@@ -337,6 +337,15 @@ A game in your own folder is played right where it is, nothing is copied, and
 list; its files stay). You can still copy a game into the app instead with
 `Pick game folder` or a `.zip`, or use the `mkxp-z` folder.
 
+A fan game in one of the library's ROMs folders (Settings > `FOLDERS` >
+`ROMS FOLDERS`), up to two folders down, also gets its own tile in the main
+library, tagged `Fan game`, with its title from `Game.ini` and its title screen
+or icon as the cover. Tap it and it plays right where it is, on the player you
+picked for it here, the same as `Play from a folder`. Its files are never copied
+or changed. If the app doesn't have All files access yet, the tap asks for it
+first. A game in both places is the same game: it keeps one save. See
+[Fan games and 3DS carts in your folders](library.md#fan-games-and-3ds-carts-in-your-folders).
+
 ### Where the game saves on Android
 
 On Android a game saves in its own folder, next to `Game.ini`: the same

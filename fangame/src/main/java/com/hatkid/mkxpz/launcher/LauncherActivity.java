@@ -72,6 +72,12 @@ public class LauncherActivity extends Activity
     private BackHandler mBack;
     private GameInfo mPendingExport;
     private GameInfo mPendingLaunch;
+    /** Ropeaway: the main library handed over a fan game it found in its GAME FOLDERS ({@link #EXTRA_PLAY}); once it
+     *  starts this screen closes, so BACK goes to the library. */
+    private boolean mFromLibrary;
+
+    /** Ropeaway: a game folder to play at once, where it is (the main library's tile for it). */
+    public static final String EXTRA_PLAY = "ropeaway.fangame.play";
 
     @Override
     protected void onCreate(Bundle savedInstanceState)
@@ -88,6 +94,22 @@ public class LauncherActivity extends Activity
         // First start: create the traditional folder when we may
         if (Storage.hasAccess(this))
             AppPaths.ensure(AppPaths.traditional());
+        playFromLibrary();
+    }
+
+    /** Ropeaway: the game the main library asked for, with the player picked for it, as a tap on it here would. */
+    private void playFromLibrary()
+    {
+        String path = getIntent() == null ? null : getIntent().getStringExtra(EXTRA_PLAY);
+        if (path == null)
+            return;
+        GameInfo g = GameInfo.detect(new File(path), GameInfo.Source.FOLDER);
+        if (g == null) {
+            finish();
+            return;
+        }
+        mFromLibrary = true;
+        launch(g);
     }
 
     @Override
@@ -864,6 +886,8 @@ public class LauncherActivity extends Activity
             s.putExtra("ropeaway.fangame.path", g.dir.getAbsolutePath());
             s.putExtra("ropeaway.fangame.title", g.title);
             startActivity(s);
+            if (mFromLibrary)
+                finish();
             return;
         }
         Intent i = new Intent(this, MainActivity.class);
@@ -875,6 +899,8 @@ public class LauncherActivity extends Activity
         if (g.scriptsOverride != null)
             i.putExtra(MainActivity.EXTRA_SCRIPTS, g.scriptsOverride);
         startActivity(i);
+        if (mFromLibrary)
+            finish();
     }
 
     // ------------------------------------------------------------ Settings

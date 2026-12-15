@@ -3,7 +3,7 @@ title: Your game library
 summary: Add games, sort and favorite them, set covers, and use each game's menu for saves, info, cheats and more.
 section: start
 order: 4
-keywords: [fulldex, play in fulldex, home, shelves, sticker, handheld, night trail, look, save slots, shortcut, home screen, launcher icon, search, find a game, filter, support, donate, donation, tip, patreon, ko-fi, kofi, buy me a coffee, games list, add rom, import, folder, folders, multiple folders, several folders, add folder, zip, 7z, archive, cover, box art, artwork, icon, steamgriddb, rename, delete, hide, favourite, star, sort, grid, list view, frontend, es-de, esde, iisu, cocoon, launcher, filter, tabs, recently played, history, hacks, game boy, gbc, gba, console, platform, patch, patching, bps, apply patch, base rom, checksum, crc32, rom hack patch, tools, toolbox, rail, bottom bar, where is settings]
+keywords: [fan game, fan games, rpg maker, game.ini, skipped, unzip it, not a us cart, fulldex, play in fulldex, home, shelves, sticker, handheld, night trail, look, save slots, shortcut, home screen, launcher icon, search, find a game, filter, support, donate, donation, tip, patreon, ko-fi, kofi, buy me a coffee, games list, add rom, import, folder, folders, multiple folders, several folders, add folder, zip, 7z, archive, cover, box art, artwork, icon, steamgriddb, rename, delete, hide, favourite, star, sort, grid, list view, frontend, es-de, esde, iisu, cocoon, launcher, filter, tabs, recently played, history, hacks, game boy, gbc, gba, console, platform, patch, patching, bps, apply patch, base rom, checksum, crc32, rom hack patch, tools, toolbox, rail, bottom bar, where is settings]
 ---
 
 The library is the first thing you see when you open Ropeaway: every game you've added, in the order you pick. Tap a game to play it.
@@ -100,6 +100,7 @@ The row of coloured buttons under the header narrows the library down to one kin
 | `DS` | Nintendo DS games. |
 | `3DS` | Nintendo 3DS games, a beta (see [3DS games on Android](n3ds-android.md)). |
 | `HACKS` | ROM hacks. |
+| `FAN GAMES` | RPG Maker fan games found in your ROMs folders (see [Fan games and 3DS carts in your folders](#fan-games-and-3ds-carts-in-your-folders)). |
 
 The console views and `HACKS` use the same colours as the covers of games without art (see [Cover art](#cover-art)), and each one only shows while your library has such a game. A hack is in `HACKS` and in its console's view too, so a FireRed hack shows under `GBA` as well.
 
@@ -116,13 +117,36 @@ There are three ways to get games into the library. Use whichever suits you; the
 The easiest way if you already keep your games in folders. Link them in first-time setup, with `+` > `ADD A ROMS FOLDER` in the library, or in Settings > `FOLDERS` > `ROMS FOLDERS` with `ADD FOLDER`.
 
 - You can link as many folders as you like. Linking just the ones with your games (say `ROMs/gba`, `ROMs/gbc` and `ROMs/nds`) is quicker to look through than one big folder that holds every system's games.
-- Every supported game in them shows up in the library.
+- Every supported game in them shows up in the library, and so do the fan games and 3DS carts in them (see [Fan games and 3DS carts in your folders](#fan-games-and-3ds-carts-in-your-folders)).
 - Games are played right where they are. Nothing is copied, so they take no extra space.
 - The folders are checked for new games every time you come back to the library. `RESCAN` (in `ROMS FOLDERS`) or the refresh button checks them now.
 - `+` > `MANAGE ROMS FOLDERS` opens the list of linked folders, with how many games each one has. `REMOVE` takes a folder's games out of the library. Your files stay where they are.
 - A folder inside one you already linked is already covered, so it isn't added twice. Link a folder that holds ones you linked before, and it takes their place.
 
 Games in a linked folder are your own files, so the library never deletes them. Their menu has `HIDE` instead of `DELETE`.
+
+### Fan games and 3DS carts in your folders
+
+The library looks for two more kinds of game in your linked folders. Their cards
+carry a `New` tag for the first week.
+
+- **Fan games.** An RPG Maker fan game for PC, in a folder of its own up to two
+  folders down (a `Game.ini`, or its `Data` folder or `.rgssad`, as `TOOLS` >
+  `FAN GAMES` > `Play from a folder` finds them), gets a tile tagged `Fan game`
+  and its own `FAN GAMES` quick view. Its name comes from its `Game.ini`, and
+  its title screen or icon is its cover until you set one. Tap it to play it
+  where it is on the fan-game player (see [PC fan games](pc-fan-games.md#on-android-beta)).
+  Nothing in its folder is copied or changed. The first time, the app may ask
+  for All files access. Its menu has `FAVORITE`, `RENAME`, `SET COVER` and
+  `HIDE`.
+- **3DS carts that can't play here.** A `.3ds` or `.cci` that isn't a game
+  Ropeaway plays, needs Android 10, needs the 3DS player, or sits inside a zip
+  still gets a tile, tagged with why (`Europe cart`, `Needs Android 10`,
+  `No 3DS player`, `Unzip it`, and so on). Tap it and one sentence explains.
+  See [Carts that don't play here](n3ds-android.md#carts-that-dont-play-here).
+
+After an update, the library checks your 3DS carts and zips again once, so a
+cart an older version passed over shows up without you doing anything.
 
 ### Import with +
 
@@ -180,7 +204,8 @@ Many xdelta patches are compressed a second time inside: xdelta3 does it by defa
 ### File types
 
 - `.gba` files, and Game Boy / Game Boy Color `.gb` and `.gbc`.
-- Nintendo 3DS carts, `.3ds` or `.cci`, decrypted, a beta (see [3DS games on Android](n3ds-android.md)). They are never zipped.
+- Nintendo 3DS carts, `.3ds` or `.cci`, decrypted, a beta (see [3DS games on Android](n3ds-android.md)). They are never zipped: a zipped one is listed with `Unzip it`.
+- RPG Maker fan games, each in its own folder, in a linked folder (see [Fan games and 3DS carts in your folders](#fan-games-and-3ds-carts-in-your-folders)).
 - Zipped games, `.zip` or `.7z`. In your ROMs folder they stay zipped: Ropeaway reads the game out of the archive when you play it. A zipped game's save is named after the game inside the archive, the way RetroArch does it.
 
 ## Game names
