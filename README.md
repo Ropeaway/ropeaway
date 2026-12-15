@@ -731,6 +731,10 @@ Every change, one line each (a pull request that changes what the fork adds upda
 - **Opalo starts a new game on Android**: it writes a small file of its own beside the game as a new game begins, and
   where the game's folder can't be written that stopped it with an error. Such a file now goes to the game's save
   folder in the app, and the game reads it back from there.
+- **A controller plays every fan game on Android's mkxp-z player**: its buttons press the keys the desktop presses for
+  that player (`A` Enter, `B` Esc, `X` Shift, `Y` the A key, `L` Q, `R` W, `START` the menu), and the D-pad (also when
+  the controller sends it as a hat) and the left stick are the arrow keys. Before, no button reached the game, so a
+  game like Fire Ash stayed on its title screen.
 - **Smoother walking in big PC fan games**: the companion reads the bag and the dex for `BAG`, `DEX` and `GUIDE` when
   the game menu opens and every 15 seconds, not every 3 (Fire Ash stuttered about 100 ms each time).
 - **Accented PC fan game titles read right**: a title saved in the old Windows code page (Floral Tempus, Keishou)
