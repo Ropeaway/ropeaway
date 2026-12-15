@@ -1426,7 +1426,10 @@ Every change, one line each (a pull request that changes what the fork adds upda
   the cable's 16-bit words cross over (`pk_link_net.c`), and the save is backed up before the link starts.
 - **EDIT SAVE's COPY WHAT?**: `PRESETS` and `PASTE SET` first ask what to take from a set: all of it, `STATS ONLY`
   (nature, IVs, EVs) or any mix of nature, IVs, EVs, moves, held item and ability, so a Pokemon can keep its moves.
-  They are the first two rows of a Pokemon's edit screen.
+  They are the first two rows of a Pokemon's `SETS`.
+- **EDIT SAVE's Pokemon screen in sections**: `SETS`, `BASICS`, `LEVEL`, `BATTLE STATS`, `MOVES` and `ORIGIN AND
+  LEGALITY`, each row showing what's in it (`CHARMANDER, BLAZE, NO ITEM`, `ADAMANT, IVS 31x6, EVS 510`, the four moves,
+  `LEGAL`), then `KEEP THESE CHANGES` and `MOVE IT`, in place of one list of 26 rows.
 - **PC fan games' names** read like the rest of the list: "Pokémon" first and spelled the games' way, whatever the game's
   own title had ("Fire Ash", "Pokemon Africanvs" and "POKEMON DESOLATION" become "Pokémon Fire Ash", "Pokémon Africanvs"
   and "Pokémon Desolation"); a RENAME still wins.

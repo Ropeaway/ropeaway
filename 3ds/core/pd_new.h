@@ -41,7 +41,7 @@ enum pd_new_feature {
     PD_NEW_MYSTERY_DUNGEON, // Red Rescue Team's companion: its game's COMPANION row (INFO, OPTIONS)
     PD_NEW_DS_RESOLUTION, // a DS game's SETTINGS (gear tab) > DS RESOLUTION (melonDS's OpenGL renderer)
     PD_NEW_PC_BOOK,     // a PC fan game's GAME MENU: BAG, DEX and GUIDE (linux/main.c pc_book_page)
-    PD_NEW_HACK_SAVES,  // a GBA game's EDIT SAVE, which opens six hacks' saves too (linux/save_edit.c HACKS)
+    PD_NEW_EDITOR_SECTIONS, // EDIT SAVE's Pokemon screen in sections (was HACK_SAVES' slot, a week past by then)
     PD_NEW_GEN5_SAVES,  // a DS game's EDIT SAVE, which opens Black / White and Black 2 / White 2 saves too
     PD_NEW_SAVE_SLOTS,  // the desktop game list's OPTIONS > SAVE SLOTS (linux/save_slots.h)
     PD_NEW_LOOKS,
