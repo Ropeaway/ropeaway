@@ -148,6 +148,8 @@ fun GbaText(
     /** Letters this much narrower (null: the game font's own, [gameFontScaleX]). */
     scaleX: Float? = null,
 ) {
+    // In a pop-up dressed in a Ropeaway look: the look's words.
+    LocalLookSkin.current?.let { SkinText(it, text, color, m, modifier, maxLines, bold); return }
     val scaleX = scaleX ?: gameFontScaleX(m)
     val style = gbaTextStyle(pixelFontFamily(), m, scaleX)
     val k = m.fontPixel.roundToInt()
@@ -180,6 +182,21 @@ fun GbaRichText(
     modifier: Modifier = Modifier,
     maxLines: Int = Int.MAX_VALUE,
 ) {
+    LocalLookSkin.current?.let { skin ->
+        val t = skin.t
+        val text = androidx.compose.ui.text.buildAnnotatedString {
+            for ((s, color, _) in parts) {
+                pushStyle(androidx.compose.ui.text.SpanStyle(color = skinColor(t, color), fontWeight = if (color == OptionColors.value) androidx.compose.ui.text.font.FontWeight.SemiBold else null))
+                append(s)
+                pop()
+            }
+        }
+        androidx.compose.foundation.text.BasicText(
+            text, modifier, maxLines = maxLines, overflow = TextOverflow.Ellipsis,
+            style = androidx.compose.ui.text.TextStyle(fontFamily = t.font, fontSize = skinSp(t, skinSize(m) * t.c.look.fontScale), lineHeight = skinSp(t, skinSize(m) * 1.35f)),
+        )
+        return
+    }
     val style = gbaTextStyle(pixelFontFamily(), m, gameFontScaleX(m))
     val k = m.fontPixel.roundToInt()
     fun build(shadow: Boolean) = androidx.compose.ui.text.buildAnnotatedString {

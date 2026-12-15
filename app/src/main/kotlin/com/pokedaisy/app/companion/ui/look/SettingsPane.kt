@@ -47,6 +47,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
@@ -884,10 +885,23 @@ object LookUi {
         LookText(t, text, size, modifier, color = color, bold = bold, maxLines = maxLines)
 
     @Composable
-    fun Button(t: LookTheme, label: String, primary: Boolean, onClick: () -> Unit) = LookButton(t, label, primary, onClick = onClick)
+    fun Button(t: LookTheme, label: String, primary: Boolean, modifier: Modifier = Modifier, fill: Boolean = false, onClick: () -> Unit) =
+        LookButton(t, label, primary, modifier, fill, onClick)
 
     @Composable
-    fun Field(t: LookTheme, f: LookField) = FormBox(t, f, Modifier)
+    fun Field(t: LookTheme, f: LookField, modifier: Modifier = Modifier) = FormBox(t, f, modifier)
+
+    /** A pixel window's row ([com.pokedaisy.app.companion.ui.OptionLine]) as the look's. */
+    @Composable
+    fun OptionRow(
+        t: LookTheme, label: String, value: String?, selected: Boolean, enabled: Boolean, badge: String?, subtitle: String?,
+        chevron: Boolean, modifier: Modifier, onFocus: (() -> Unit)?, onClick: () -> Unit,
+    ) = LookRow(
+        t,
+        SettingRow(label, value, enabled = enabled, labelBadge = badge, subtitle = subtitle, opensPage = chevron, onClick = onClick),
+        if (onFocus != null) modifier.onFocusChanged { if (it.hasFocus) onFocus() } else modifier,
+        selected = selected, rawValue = value?.any { it.isLowerCase() } == true,
+    )
 
     @Composable
     fun Row(t: LookTheme, label: String, modifier: Modifier = Modifier, onClick: () -> Unit) =

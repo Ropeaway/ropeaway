@@ -211,7 +211,7 @@ A game that appeared in the last 24 hours wears a green `NEW` tag. Games that we
 
 ## The game menu
 
-Long-press a game, in the list or the grid, to open its menu. In list view, the three dots at the end of a row open it too. With a controller, press **X** on a game. The menu is a list in your look: move with the D-pad, press A to pick an entry and B to close it. When it closes, the outline is back on the game you were on.
+Long-press a game, in the list or the grid, to open its menu. In list view, the three dots at the end of a row open it too. With a controller, press **X** on a game. The menu is a list in your look: move with the D-pad, press A to pick an entry and B to close it. When it closes, the outline is back on the game you were on. Every window it opens wears your look too: the game's info, Patch a ROM, the update and What's new windows, and the first-time notes on EXPAND and battle styles. This is the same on Windows, where the game's menu and Patch a ROM (dropping a patch on the window) open in your look as well.
 
 ![A game's menu open over the library: UNFAVORITE, INFO, RENAME, REPLACE COVER, SET COVER, IMPORT SAVE, RESTORE BACKUP, SAVE FOLDER, CHEATS, HIDE and DELETE](shots/library-menu.png "A game's menu")
 
