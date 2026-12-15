@@ -173,6 +173,9 @@ bool se_tables_ready(struct save_edit *e);
 int se_egg_species(struct save_edit *e, int *out, int cap);
 /* SPECIES' line's last form (the first branch), SPECIES when it doesn't evolve. */
 int se_final_evolution(struct save_edit *e, int species);
+/* Whether SPECIES (its line's level-up moves to 100, TMs, HMs and tutors) learns two physical and two special damaging
+ * moves of 60+ power (Gen 3: by type). False when the game's moves aren't known (a hack). */
+bool se_mixed_moves(struct save_edit *e, int species);
 /* The moves offered for SPECIES' egg: its egg moves first (EGGCOUNT of them), then its level-up moves. */
 int se_egg_moves(struct save_edit *e, int species, uint16_t *out, int cap, int *eggCount);
 /* What it hatches knowing without a parent's: its level-up moves to level 5, as the game gives them. */

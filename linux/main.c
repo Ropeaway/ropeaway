@@ -16399,8 +16399,16 @@ static void editor_legality(struct save_edit *e, struct se_mon *m) {
 /* ---- NEW POKEMON: COPY IT, MAKE AN EGG, MAKE THE OTHER STARTERS (save_edit.h) ---- */
 static void editor_mon(struct save_edit *e, int box, int slot);
 static bool editor_slot_label(struct save_edit *e, int box, int s, char *out, size_t n);
-/* SPECIES' best nature: COMPETITIVE the one its sets (or its last form's) use most, else (and IN-GAME) the one that
- * raises its best stat for its role. */
+/* IN-GAME natures for SPECIES from its base stats and moves (st_ingame_natures), the best first; 0 when its base
+ * stats aren't known. */
+static int editor_stat_natures(struct save_edit *e, int species, int out[4]) {
+  int base[6];
+  if (!e->ops->base_stats || !e->ops->base_stats(e, species, base))
+    return 0;
+  return st_ingame_natures(base, se_mixed_moves(e, species), out);
+}
+/* SPECIES' best nature: COMPETITIVE the one its sets (or its last form's) use most, else (and IN-GAME) the first its
+ * last form's stats suit (editor_stat_natures). */
 static int editor_best_nature(struct save_edit *e, int species, bool competitive) {
   if (competitive) {
     int kinds[2] = {species, se_final_evolution(e, species)};
@@ -16414,10 +16422,30 @@ static int editor_best_nature(struct save_edit *e, int species, bool competitive
         return best;
     }
   }
-  int base[6], evs[6], nature = 3; // ADAMANT when the base stats aren't known
-  if (e->ops->base_stats && e->ops->base_stats(e, species, base))
-    st_role_spread(st_best_role(base), base, evs, &nature);
-  return nature;
+  int natures[4];
+  return editor_stat_natures(e, se_final_evolution(e, species), natures) ? natures[0] : 3; // ADAMANT when the base stats aren't known
+}
+/* An egg's NATURE: the ones what it grows into suits first (editor_stat_natures), then all 25. */
+static void editor_egg_nature(struct save_edit *e, int species, int *nature) {
+  int rec[4], recN = editor_stat_natures(e, se_final_evolution(e, species), rec);
+  static char text[4 + 25][96];
+  const char *rows[4 + 25];
+  int ids[4 + 25], n = 0;
+  char fx[32];
+  for (int i = 0; i < recN; i++) {
+    snprintf(text[n], sizeof text[n], "%s  %s\tSUITS ITS STATS", se_nature_name(rec[i]),
+             st_nature_effect(rec[i], fx, sizeof fx));
+    rows[n] = text[n], ids[n] = rec[i], n++;
+  }
+  for (int k = 0; k < 25; k++) {
+    snprintf(text[n], sizeof text[n], "%s%s\t%s", se_nature_name(k), k == *nature ? " (NOW)" : "",
+             st_nature_effect(k, fx, sizeof fx));
+    rows[n] = text[n], ids[n] = k, n++;
+  }
+  int k = menu_pick_hint("NATURE", recN ? "The first ones suit what it grows into; all 25 follow." : NULL, rows, n,
+                         recN ? 0 : *nature);
+  if (k >= 0)
+    *nature = ids[k];
 }
 /* "PARTY 3" or "BOX 2 SLOT 14". */
 static void editor_place(int box, int slot, char *out, size_t n) {
@@ -16594,7 +16622,7 @@ static void editor_make_egg(struct save_edit *e, int box, int slot) {
   int selected = 0;
   while (running) {
     if (fresh) { // a new species: its best nature, perfect IVs and the moves it would hatch with
-      egg.nature = editor_best_nature(e, se_final_evolution(e, egg.species), true);
+      egg.nature = editor_best_nature(e, se_final_evolution(e, egg.species), false);
       for (int i = 0; i < 6; i++)
         egg.ivs[i] = 31;
       se_egg_default_moves(e, egg.species, egg.moves);
@@ -16630,15 +16658,9 @@ static void editor_make_egg(struct save_edit *e, int box, int slot) {
         egg.species = s, fresh = true;
       break;
     }
-    case E_NATURE: {
-      struct se_mon m; // the nature list's suggestions for what it grows into
-      memset(&m, 0, sizeof m);
-      m.species = se_final_evolution(e, egg.species);
-      m.nature = egg.nature;
-      editor_natures(e, &m);
-      egg.nature = m.nature;
+    case E_NATURE:
+      editor_egg_nature(e, egg.species, &egg.nature);
       break;
-    }
     case E_IVS: {
       const char *how[3] = {"PERFECT\tALL 31", "NEAR PERFECT\t31, THE STAT ITS NATURE LOWERS 30", "EACH ONE\tA SLIDER EACH"};
       int k = menu_pick("IVs", how, 3, 0);
@@ -16704,7 +16726,7 @@ static void editor_starters(struct save_edit *e, int box, int slot) {
   int others[2];
   if (!e->ops->mon(e, box, slot, &m) || se_starter_others(e, m.species, others) != 2)
     return;
-  const char *how[2] = {"IN-GAME\tA NATURE THAT RAISES ITS BEST STAT", "COMPETITIVE\tTHE NATURE ITS SETS USE MOST"};
+  const char *how[2] = {"IN-GAME\tFROM ITS STATS: ITS BEST ATTACK RAISED", "COMPETITIVE\tTHE NATURE ITS SETS USE MOST"};
   int k = menu_pick_hint("MAKE THE OTHER STARTERS",
                          "Each gets this one's EXP and IVs, its own moves for the level and the best nature: which kind?",
                          how, 2, 0);

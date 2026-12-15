@@ -829,6 +829,9 @@ static void new_pokemon_round(const char *romPath, int sb1Size, int sb2Size, int
   /* MAKE THE OTHER STARTERS: the party's next two slots, their own names and moves, the same EXP and IVs. */
   int others[2], natures[2] = {13 /* JOLLY */, 15 /* MODEST */}, toBox[2], toSlot[2];
   CHECK(se_starter_others(e, starter, others) == 2 && others[0] == starter + 3 && others[1] == starter + 6);
+  /* IN-GAME natures' mixed attacker: the third Hoenn starter's last form (its line: strong moves of both kinds) is
+   * one; the fish that only splashes and tackles isn't. */
+  CHECK(se_mixed_moves(e, 282) && !se_mixed_moves(e, 129));
   CHECK(se_starter_others(e, 147, others) == 0 && se_starter_others(e, starter + 4, others) == 2 &&
         others[0] == starter + 1 && others[1] == starter + 7);
   CHECK(se_make_starters(e, 0, 0, natures, toBox, toSlot, err, sizeof err) || (fprintf(stderr, "%s\n", err), 0));

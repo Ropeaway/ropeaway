@@ -1078,7 +1078,8 @@ and `LB` to the previous letter, so you don't have to scroll through it.
 - An empty slot in `PARTY` or a box (GBA games) offers `MAKE AN EGG` and `COPY A
   POKEMON HERE`. `MAKE AN EGG` (the official games) picks a Pokemon that hatches
   from an egg in the game's Pokedex (the regional one until the national one is
-  on), its nature (the ones its sets and stats suit come first), IVs (`PERFECT`,
+  on), its nature (the ones the stats of what it grows into suit come first, as
+  `IN-GAME` picks them below), IVs (`PERFECT`,
   `NEAR PERFECT` or each one), shiny or not, and up to four moves: its egg moves
   first, then the moves it learns by level. It's made the way the day care makes
   one (level 5, your Pokemon, in the plain ball) and hatches within 256 steps in
@@ -1086,8 +1087,13 @@ and `LB` to the previous letter, so you don't have to scroll through it.
 - `MAKE THE OTHER STARTERS` on a starter (the official games: any of the first
   three generations' nine starter lines, at any stage) makes the other two of its
   generation at the same stage: the same EXP and IVs, their own names and the
-  last four moves they learn by that level. Pick `IN-GAME` (a nature that raises
-  each one's best stat) or `COMPETITIVE` (the nature their sets use most). They go
+  last four moves they learn by that level. Pick `IN-GAME` or `COMPETITIVE` (the
+  nature their sets use most). `IN-GAME` goes by the stats of each one's last
+  form: one whose Attack and Sp. Atk are close and that learns strong moves of
+  both kinds gets a nature that raises an attack and lowers a defense (`HASTY`
+  when it's fast, else `LONELY` or `MILD`); any other has its stronger attack
+  raised and the other lowered (`ADAMANT` or `MODEST`, or `JOLLY` or `TIMID` when
+  Speed is its best stat). They go
   in the party's empty slots, then the first box with room, and you're told where;
   without two empty slots nothing is made.
 - A Pokemon's `OT` row shows its original trainer's name and ID, and `FROM`
