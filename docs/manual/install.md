@@ -73,7 +73,7 @@ The library looks much better with box art. Covers come from two free services, 
 
 Keys show as dots; `Show` lets you check one. A card says `Saved` once its key is stored, `Not saved` while a new one waits, and `Check key` when what you pasted doesn't look like a key. One key is enough. Tap `Save keys` and Ropeaway fetches covers for your games; `Next` saves a key you typed too, so it's never lost. Skip it now and add a key any time in Settings > `COVER ART`.
 
-Box art you keep yourself in a `boxart` folder beside your games (the picture named the same as the game file, as on Windows) is used too, before any SteamGridDB icon.
+Box art you keep yourself in a `boxart` folder beside your games (the picture named the same as the game file, as on Windows) is used too, ahead of any cover found online.
 
 ![Setup's last step, Cover art: a card for RetroAchievements and one for SteamGridDB, each with its key box, Paste, Show and Get a free key](shots/setup-covers.png "Step 5: add cover art keys")
 

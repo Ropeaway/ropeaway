@@ -3508,7 +3508,10 @@ class LibraryActivity : ComponentActivity() {
                 if (s != null) runOnUiThread { s.checked = checked; s.toCheck = total }
             }
             RomFolder.checkImported(this)
-            GameTitles.identify(this, listRoms())
+            val roms = listRoms()
+            GameTitles.identify(this, roms)
+            // Box art the player keeps beside the games (synced in, or picked on the desktop): no network, so every scan.
+            val arted = runCatching { CoverArtSync.folderPass(roms, ::coverFile, prefs, ::romLabel) }.getOrDefault(false)
             // The linked folders' ROMs are dated now (as the library being set up, not NEW).
             if (result.readable) linkingFolder = false
             val found = RomFolder.found(this, prefs).map(::romLabel)
@@ -3517,6 +3520,7 @@ class LibraryActivity : ComponentActivity() {
                 s?.scanning = false
                 s?.found = found
                 if (result.added.isNotEmpty()) backfillCovers()
+                if (arted) launcher.mediaChanged()
                 if (reportScan) {
                     reportScan = false
                     showRefreshToast(refreshResult(result))
