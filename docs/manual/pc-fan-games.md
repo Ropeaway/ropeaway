@@ -41,7 +41,9 @@ Ropeaway makes a folder for the game in `DATA\pc` and starts the game from
 there with its own player program, the one that came with the game, set up to
 draw at the size Ropeaway picked and to tell the wings what's happening. The
 game still reads its maps and pictures from its own folder, and saves there
-too. The only files that change in the game's folder are its saves.
+too. The only files that change in the game's folder are its saves (and, with
+`AUTOSAVE` on, the autosave next to your save: see
+[Autosave](saves.md#autosave)).
 
 ### Where the game saves
 

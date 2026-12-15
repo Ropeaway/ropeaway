@@ -42,13 +42,15 @@ bool slots_group_match(int kind, const char *prefix, const char *name) {
   if (kind == SLOT_GROUP_STATES)
     return name[p] == '.' || name[p] == '-' || name[p] == '_' || name[p] == ' '; // "<file>.ss", "<file>-tag.ss"...
   // PC: Game.rxdata, Game_2.rxdata, Game_autosave.rxdata, Game 3.rxdata, Game.rxdata.bak; not Game.ini / Game.exe.
+  // AUTOSAVE's files go with their save (Game.rxdata.autosave, .autosave.ini, .saved.ini): another slot's would ask.
   const char *rest = name + p;
   if (*rest == '_' || *rest == ' ' || *rest == '-') {
     rest++;
     while (isalnum((unsigned char)*rest))
       rest++;
   }
-  static const char *const exts[] = {".rxdata", ".rvdata", ".rvdata2", ".rxdata.bak", ".rvdata.bak", ".rvdata2.bak"};
+  static const char *const exts[] = {".rxdata", ".rvdata", ".rvdata2", ".rxdata.bak", ".rvdata.bak", ".rvdata2.bak",
+                                     ".rxdata.autosave", ".rxdata.autosave.ini", ".rxdata.saved.ini"};
   for (size_t i = 0; i < sizeof exts / sizeof exts[0]; i++)
     if (!strcasecmp(rest, exts[i]))
       return true;

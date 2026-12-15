@@ -818,6 +818,8 @@ static bool state_key(struct jr *r, const char *k, void *user) {
     return s->mapId = (int)jr_number(r), true;
   if (!strcmp(k, "badges"))
     return s->badges = (int)jr_number(r), true;
+  if (!strcmp(k, "autosaved"))
+    return s->autosaved = (int)jr_number(r), true;
   if (!strcmp(k, "money"))
     return s->money = jr_number(r), true;
   if (!strcmp(k, "time"))
