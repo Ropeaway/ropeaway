@@ -636,7 +636,9 @@ Every change, one line each (a pull request that changes what the fork adds upda
   shows the two side by side and asks `RESTORE AUTOSAVE` or `PLAY FROM SAVE`. Restoring loads the state; the save
   file is never written. DS games read their play time, badges, POKéDEX and place from the save in memory
   (`linux/dsperate/frontend.cpp`); 3DS games (Azahar) keep one after a new area, a new party Pokemon and ten minutes of
-  play, from what their companion reads (`linux/n3ds/n3ds_frontend.cpp`). PC fan games (Windows, with the wings) have
+  play, from what their companion reads (`linux/n3ds/n3ds_frontend.cpp`), waiting out a battle the touch screen shows
+  (in every layout) and a door's fade, with the save's own facts noted only once the save is loaded (never from the
+  title screen). PC fan games (Windows, with the wings) have
   no states: the game's own save code writes `<save>.autosave` beside the save, once the player stands free on the map
   (`linux/pc_companion.rb`, `PokeDaisyAutosave`; the real save is never written there, and a game whose save code
   touches other files skips it), and the question comes before the game starts, where `RESTORE AUTOSAVE` backs the save
