@@ -1484,6 +1484,10 @@ Every change, one line each (a pull request that changes what the fork adds upda
   first (every last form's, named, when its line branches), then its own, and a later form's set keeps its species;
   `NATURE`, `QUICK EVS` and `QUICK SET`'s `PERFECT` go by the last form's sets and base stats, asking which form once
   when the line branches.
+- **EDIT SAVE for 3DS games** on the desktop host: X / Y and Omega Ruby / Alpha Sapphire saves (and the hacks that keep
+  their save): money, the bag's counts, party and all 31 PC boxes' Pokemon, with names read
+  from the player's own cart in the save's language. Each changed block's CRC is written in the save's table again and
+  every other byte stays; the backup goes beside the cart's save folder. Sun / Moon / Ultra Sun / Ultra Moon not yet.
 - **PC fan games' names** read like the rest of the list: "Pokémon" first and spelled the games' way, whatever the game's
   own title had ("Fire Ash", "Pokemon Africanvs" and "POKEMON DESOLATION" become "Pokémon Fire Ash", "Pokémon Africanvs"
   and "Pokémon Desolation"); a RENAME still wins.

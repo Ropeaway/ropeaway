@@ -967,7 +967,18 @@ changes to how many you have or an item taken out, not new items. Its TM case
 isn't in the save, so that pocket stays as it is. Modern Emerald's saves open
 with its 15 boxes and its bigger Items pocket. In Black, White, Black 2 and White 2 a
 Pokemon keeps a hidden ability unless you pick another one, and TMs and HMs stay
-at one each, as the game never uses them up. Any other
+at one each, as the game never uses them up.
+
+3DS games' saves open too (new in this version): X, Y, Omega Ruby and Alpha
+Sapphire, and the hacks built on them that keep their save. The names come from
+your own game file, in the save's language. You change money, how many of an item you have or take one out (key
+items and HMs stay, and each TM stays at one), and your Pokemon in the party and
+all 31 boxes the same way as in the other games. A Pokemon keeps a hidden ability
+unless you pick another one, and can hold an item your bag carries. Sun, Moon,
+Ultra Sun and Ultra Moon aren't covered yet. The old save is kept beside the
+game's save folder, as `00000001.before-edit-<date>.main` under
+`DATA\n3ds\...\data`. With `PLAYER` set to `NATIVE 3DS`, the native player
+takes the edited save the next time it starts. Any other
 game, or a save that doesn't check out, is refused and left alone.
 
 With a controller, the bar along the bottom of each editor screen shows what the
