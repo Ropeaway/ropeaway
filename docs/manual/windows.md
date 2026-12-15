@@ -807,6 +807,16 @@ on there if you like), and it never runs with hardcore achievements, in link pla
 or in a co-op battle. It works in GBA and Game Boy games: DS and 3DS games come
 later. See [Saves](saves.md#safety-net).
 
+`AUTOSAVE` (in `SETTINGS`, `GAMEPLAY`, on at first) keeps a state for you after
+every big moment: a new badge, a trainer battle won, a new Pokémon in your
+Pokédex, a new area, the Hall of Fame, and every ten minutes of play without a
+save. It waits until you're back on the field, then goes to `DATA\states` with a
+picture, and `AUTOSAVED` shows over the game. When you start the game again and
+the autosave is further on than your save (you closed it without saving), a card
+shows the two side by side and asks: `RESTORE AUTOSAVE` or `PLAY FROM SAVE`.
+Restoring never writes your save file, so save in the game to keep it. It works in
+GBA games for now. See [Saves](saves.md#autosave).
+
 `RESUME GAMES` (in `SETTINGS`, `APP`, `ASK` at first) keeps your place when you
 leave a GBA or Game Boy game. With `ASK`, the next time you open it you're asked
 `Continue where you left off?`: `Continue` puts you back where you were,

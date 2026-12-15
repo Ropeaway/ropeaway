@@ -244,6 +244,7 @@ enum setting_row {
     SETTING_SIDE_BARS, // hosts with hasMyLook: DEFAULT / BLACK / MY PICTURES (with a bar picture), steps in place
     SETTING_COMPANION_BG, // ... COMPANION BACKGROUND, while there's a picture: DEFAULT / MY PICTURE / SAME AS APP
     SETTING_SAFETY_NET, // hosts with hasSafetyNet: ON / OFF, flips in place (pd_settings_safety_net)
+    SETTING_AUTOSAVE,   // hosts with hasAutosave: ON / OFF, flips in place
     SETTING_PAGE_POWER, // hosts with hasPower: EDIT PROFILES' page (PAGE_POWER) ...
     SETTING_POWER_VALUE, // ... + profile * PD_POWER_FIELDS + field: the next choice, in place
     SETTING_POWER_VALUE_END = SETTING_POWER_VALUE + PD_PROFILES * PD_POWER_FIELDS - 1,

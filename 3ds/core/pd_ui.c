@@ -915,6 +915,9 @@ static void act(struct pd_ui* ui, int id) {
         struct pd_settings* st = ui->settings;
         st->safetyNet = pd_settings_safety_net(st->safetyNet, ui->hostSafetyNuzlocke) ? 0 : 1;
         ui->action = PD_ACTION_SETTINGS_CHANGED;
+    } else if (id == HIT_SETTING + SETTING_AUTOSAVE) {
+        ui->settings->autosave = !ui->settings->autosave;
+        ui->action = PD_ACTION_SETTINGS_CHANGED;
     } else if (id == HIT_SETTING + SETTING_RESUME) {
         // ASK, then INSTANT, then OFF, round again.
         struct pd_settings* st = ui->settings;

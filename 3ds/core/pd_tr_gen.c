@@ -2,7 +2,7 @@
 // hand: change those and run `make -C 3ds tables`. The keys the 3DS / Linux code uses, in strcmp order (pd_tr.h).
 #include "pd_tr.h"
 
-const struct pd_tr_entry pd_tr_table[918] = {
+const struct pd_tr_entry pd_tr_table[937] = {
     { "  NONE", { "  NONE", "  AUCUN", "  KEINS", "  NESSUNO", "  NINGUNO", "  NENHUM", "  NENHUM" } },
     { "  UNAVAILABLE", { "  UNAVAILABLE", "  INDISPONIBLE", "  NICHT VERFÜGBAR", "  NON DISPONIBILE", "  NO DISPONIBLE", "  INDISPONÍVEL", "  INDISPONÍVEL" } },
     { " (WITH %s)", { " (WITH %s)", " (AVEC %s)", " (MIT %s)", " (CON %s)", " (CON %s)", " (COM %s)", " (COM %s)" } },
@@ -20,6 +20,7 @@ const struct pd_tr_entry pd_tr_table[918] = {
     { "3DS", { "3DS", NULL, NULL, NULL, NULL, NULL, NULL } },
     { "3RD", { "3RD", "3E", "3.", "3°", "3.º", "3.", "3." } },
     { "A Bad Egg can't be traded", { "A Bad Egg can't be traded", "Un Mauvais Œuf ne s'échange pas", "Ein schlechtes Ei kann nicht getauscht werden", "Un Uovo Guasto non si può scambiare", "Un Huevo Malo no se puede intercambiar", "Um Ovo Ruim não pode ser trocado", "Um Ovo Mau não pode ser trocado" } },
+    { "A CHOOSE | LEFT / RIGHT MOVE | B PLAY FROM SAVE", { "A CHOOSE ", "A CHOISIR | GAUCHE / DROITE | B SAUVEGARDE", "A WÄHLEN | LINKS / RECHTS | B SPIELSTAND", "A SCEGLI | SINISTRA / DESTRA | B SALVATAGGIO", "A ELEGIR | IZQUIERDA / DERECHA | B PARTIDA", "A ESCOLHER | ESQUERDA / DIREITA | B SAVE", "A ESCOLHER | ESQUERDA / DIREITA | B JOGO GUARDADO" } },
     { "A DS game on one screen keeps its touch screen out of the way. Your triggers bring it in and change how the two screens sit.", { "A DS game on one screen keeps its touch screen out of the way. Your triggers bring it in and change how the two screens sit.", "Sur un seul écran, un jeu DS garde son écran tactile de côté. Vos gâchettes le font venir et changent la place des deux écrans.", "Auf einem Bildschirm hält ein DS-Spiel seinen Touchscreen aus dem Weg. Deine Trigger holen ihn her und ändern, wie die zwei Bildschirme liegen.", "Su uno schermo, un gioco DS tiene da parte il touch screen. I grilletti lo fanno apparire e cambiano come stanno i due schermi.", "En una sola pantalla, un juego de DS aparta su pantalla táctil. Tus gatillos la traen y cambian cómo se colocan las dos pantallas.", "Em uma tela só, um jogo de DS deixa a tela de toque de lado. Seus gatilhos trazem ela e mudam como as duas telas ficam.", "Num só ecrã, um jogo de DS deixa o ecrã tátil de lado. Os teus gatilhos trazem-no e mudam a forma como os dois ecrãs ficam." } },
     { "A GIFT POKéMON", { "A GIFT POKéMON", "UN POKéMON OFFERT", "EIN GESCHENK-POKéMON", "UN POKéMON IN DONO", "UN POKéMON DE REGALO", "UM POKéMON DE PRESENTE", "UM POKéMON DE PRESENTE" } },
     { "A MOVES", { "A MOVES", "A CAPACITÉS", "A ATTACKEN", "A MOSSE", "A MOVIM.", "A GOLPES", "A GOLPES" } },
@@ -43,6 +44,14 @@ const struct pd_tr_entry pd_tr_table[918] = {
     { "ADD A PICTURE", { "ADD A PICTURE", "AJOUTER UNE IMAGE", "BILD HINZUFÜGEN", "AGGIUNGI IMMAGINE", "AÑADIR IMAGEN", "ADICIONAR IMAGEM", "ADICIONAR IMAGEM" } },
     { "ADD A THEME", { "ADD A THEME", "AJOUTER UN THÈME", "THEMA HINZUFÜGEN", "AGGIUNGI UN TEMA", "AÑADIR TEMA", "ADICIONAR TEMA", "ADICIONAR TEMA" } },
     { "ADD AN ITEM", { "ADD AN ITEM", "AJOUTER UN OBJET", "ITEM HINZUFÜGEN", "AGGIUNGI STRUMENTO", "AÑADIR UN OBJETO", "ADICIONAR ITEM", "ADICIONAR ITEM" } },
+    { "AFTER 10 MINUTES OF PLAY", { "AFTER 10 MINUTES OF PLAY", "APRÈS 10 MINUTES DE JEU", "NACH 10 MINUTEN SPIEL", "DOPO 10 MINUTI DI GIOCO", "TRAS 10 MINUTOS DE JUEGO", "APÓS 10 MINUTOS DE JOGO", "APÓS 10 MINUTOS DE JOGO" } },
+    { "AFTER A NEW AREA", { "AFTER A NEW AREA", "APRÈS UNE NOUVELLE ZONE", "NACH EINEM NEUEN GEBIET", "DOPO UNA NUOVA ZONA", "TRAS UNA ZONA NUEVA", "APÓS UMA NOVA ÁREA", "APÓS UMA NOVA ÁREA" } },
+    { "AFTER A NEW BADGE", { "AFTER A NEW BADGE", "APRÈS UN NOUVEAU BADGE", "NACH EINEM NEUEN ORDEN", "DOPO UNA NUOVA MEDAGLIA", "TRAS UNA MEDALLA NUEVA", "APÓS UMA NOVA INSÍGNIA", "APÓS UM NOVO CRACHÁ" } },
+    { "AFTER A NEW POKEMON", { "AFTER A NEW POKEMON", "APRÈS UN NOUVEAU POKEMON", "NACH EINEM NEUEN POKEMON", "DOPO UN NUOVO POKEMON", "TRAS UN POKEMON NUEVO", "APÓS UM NOVO POKEMON", "APÓS UM NOVO POKEMON" } },
+    { "AFTER A TRAINER BATTLE", { "AFTER A TRAINER BATTLE", "APRÈS UN COMBAT DE DRESSEUR", "NACH EINEM TRAINERKAMPF", "DOPO UNA LOTTA CON UN ALLENATORE", "TRAS UN COMBATE CON ENTRENADOR", "APÓS UMA BATALHA DE TREINADOR", "APÓS UMA BATALHA DE TREINADOR" } },
+    { "AFTER NEW POKEMON {0}", { "AFTER NEW POKEMON {0}", "APRÈS NOUVEAU POKEMON {0}", "NACH NEUEM POKEMON {0}", "DOPO NUOVO POKEMON {0}", "TRAS NUEVO POKEMON {0}", "APÓS NOVO POKEMON {0}", "APÓS NOVO POKEMON {0}" } },
+    { "AFTER REACHING {0}", { "AFTER REACHING {0}", "APRÈS ARRIVÉE À {0}", "NACH ANKUNFT IN {0}", "DOPO L'ARRIVO A {0}", "TRAS LLEGAR A {0}", "APÓS CHEGAR EM {0}", "APÓS CHEGAR A {0}" } },
+    { "AFTER THE HALL OF FAME", { "AFTER THE HALL OF FAME", "APRÈS LE PANTHÉON", "NACH DER RUHMESHALLE", "DOPO LA SALA D'ONORE", "TRAS EL SALÓN DE LA FAMA", "APÓS O HALL DA FAMA", "APÓS O HALL DA FAMA" } },
     { "ALL", { "ALL", "TOUS", "ALLE", "TUTTI", "TODOS", "TODOS", "TODOS" } },
     { "ALL BEATEN", { "ALL BEATEN", "TOUS BATTUS", "ALLE BESIEGT", "TUTTI BATTUTI", "TODOS VENCIDOS", "TODOS VENCIDOS", "TODOS VENCIDOS" } },
     { "ALL DONE", { "ALL DONE", "TOUT EST FAIT", "ALLES ERLEDIGT", "TUTTO FATTO", "TODO HECHO", "TUDO FEITO", "TUDO FEITO" } },
@@ -51,6 +60,7 @@ const struct pd_tr_entry pd_tr_table[918] = {
     { "ALL SET", { "ALL SET", "C'EST PRÊT", "FERTIG", "TUTTO PRONTO", "LISTO", "PRONTO", "PRONTO" } },
     { "ALL UNLOCKED!", { "ALL UNLOCKED!", "TOUT EST DÉBLOQUÉ !", "ALLES FREIGESCHALTET!", "TUTTI SBLOCCATI!", "¡TODO DESBLOQUEADO!", "TODAS DESBLOQUEADAS!", "TODAS DESBLOQUEADAS!" } },
     { "ALWAYS", { "ALWAYS", "TOUJOURS", "IMMER", "SEMPRE", "SIEMPRE", "SEMPRE", "SEMPRE" } },
+    { "AN AUTOSAVE IS FURTHER ON THAN YOUR SAVE.", { "AN AUTOSAVE IS FURTHER ON THAN YOUR SAVE.", "UNE SAUVEGARDE AUTO EST PLUS AVANCÉE.", "EINE AUTO-SICHERUNG IST WEITER.", "UN AUTOSALVATAGGIO È PIÙ AVANTI.", "UN AUTOGUARDADO VA MÁS ADELANTE.", "UM SALVAMENTO AUTO ESTÁ MAIS À FRENTE.", "UMA GRAVAÇÃO AUTO ESTÁ MAIS À FRENTE." } },
     { "AN EGG", { "AN EGG", "UN ŒUF", "EIN EI", "UN UOVO", "UN HUEVO", "UM OVO", "UM OVO" } },
     { "ANSWER", { "ANSWER", "RÉPONSE", "LÖSUNG", "RISPOSTA", "RESPUESTA", "RESPOSTA", "RESPOSTA" } },
     { "ANY SHINY", { "ANY SHINY", "TOUT CHROMATIQUE", "JEDES SCHILLERNDE", "QUALSIASI CROMATICO", "CUALQUIER VARIOCOLOR", "QUALQUER BRILHANTE", "QUALQUER BRILHANTE" } },
@@ -69,6 +79,9 @@ const struct pd_tr_entry pd_tr_table[918] = {
     { "AUTO, PLUGGED IN", { "AUTO, PLUGGED IN", "AUTO, SUR SECTEUR", "AUTO, AM NETZ", "AUTO, ALLA PRESA", "AUTO, ENCHUFADO", "AUTO, NA TOMADA", "AUTO, NA TOMADA" } },
     { "AUTO-RUN", { "AUTO-RUN", "COURSE AUTO", "DAUERRENNEN", "CORSA AUTO", "CORRER AUTO", "CORRIDA AUTO", "CORRIDA AUTO" } },
     { "AUTO-RUN makes you run on the field by itself. Hold B when you want to walk.", { "AUTO-RUN makes you run on the field by itself. Hold B when you want to walk.", "COURSE AUTO vous fait courir tout seul. Maintenez B pour marcher.", "DAUERRENNEN lässt dich von selbst rennen. Halte B, um zu gehen.", "CORSA AUTO ti fa correre da solo. Tieni premuto B per camminare.", "CORRER AUTO te hace correr solo. Mantén B para caminar.", "CORRIDA AUTO faz você correr sozinho. Segure B para andar.", "CORRIDA AUTO faz você correr sozinho. Mantenha B para andar." } },
+    { "AUTOSAVE", { "AUTOSAVE", "SAUVEGARDE AUTO", "AUTOSALVATAGGIO", "SALVATAGGIO AUTO", "AUTOGUARDADO", "SALVAMENTO AUTO", "GRAVAÇÃO AUTO" } },
+    { "AUTOSAVE RESTORED. SAVE IN THE GAME TO KEEP IT", { "AUTOSAVE RESTORED. SAVE IN THE GAME TO KEEP IT", "SAUVEGARDE AUTO REPRISE. SAUVEGARDEZ EN JEU POUR LA GARDER", "AUTO-SICHERUNG GELADEN. IM SPIEL SICHERN, UM SIE ZU BEHALTEN", "AUTOSALVATAGGIO RIPRISTINATO. SALVA NEL GIOCO PER TENERLO", "AUTOGUARDADO RECUPERADO. GUARDA EN EL JUEGO PARA CONSERVARLO", "SALVAMENTO AUTO RESTAURADO. SALVE NO JOGO PARA MANTER", "GRAVAÇÃO AUTO RESTAURADA. GRAVA NO JOGO PARA MANTER" } },
+    { "AUTOSAVED", { "AUTOSAVED", "SAUVEGARDE AUTO FAITE", "AUTOMATISCH GESICHERT", "SALVATO IN AUTOMATICO", "AUTOGUARDADO", "SALVO AUTOMATICAMENTE", "GRAVADO AUTOMATICAMENTE" } },
     { "Add or take away many at once", { "Add or take away many at once", "En ajouter ou en retirer plusieurs d'un coup", "Viele auf einmal dazu oder weg", "Aggiungi o togli molti in una volta", "Suma o resta muchos de una vez", "Some ou tire vários de uma vez", "Soma ou tira vários de uma vez" } },
     { "After a battle", { "After a battle", "Après un combat", "Nach einem Kampf", "Dopo una lotta", "Tras un combate", "Após uma batalha", "Após uma batalha" } },
     { "An Egg higher in your party hatches first. Hatch that one, then this one.", { "An Egg higher in your party hatches first. Hatch that one, then this one.", "Un Œuf plus haut dans l'équipe éclot d'abord. Faites éclore celui-là, puis celui-ci.", "Ein Ei weiter oben im Team schlüpft zuerst. Lass erst das schlüpfen, dann dieses.", "Un Uovo più in alto nella squadra si schiude prima. Fai schiudere prima quello, poi questo.", "Un Huevo más arriba en tu equipo eclosiona antes. Haz eclosionar ese primero y luego este.", "Um Ovo mais acima na equipe choca primeiro. Choque aquele antes e depois este.", "Um Ovo mais acima na equipa choca primeiro. Choca esse antes e depois este." } },
@@ -151,6 +164,7 @@ const struct pd_tr_entry pd_tr_table[918] = {
     { "COPY TEAM", { "COPY TEAM", "COPIER L'ÉQUIPE", "TEAM KOPIEREN", "COPIA SQUADRA", "COPIAR EQUIPO", "COPIAR TIME", "COPIAR EQUIPA" } },
     { "CORNERS", { "CORNERS", "COINS", "ECKEN", "ANGOLI", "ESQUINAS", "CANTOS", "CANTOS" } },
     { "CORNERS 2", { "CORNERS 2", "COINS 2", "ECKEN 2", "ANGOLI 2", "ESQUINAS 2", "CANTOS 2", "CANTOS 2" } },
+    { "COULDN'T RESTORE THE AUTOSAVE. PLAYING FROM YOUR SAVE", { "COULDN'T RESTORE THE AUTOSAVE. PLAYING FROM YOUR SAVE", "SAUVEGARDE AUTO INTROUVABLE. JEU DEPUIS VOTRE SAUVEGARDE", "AUTO-SICHERUNG NICHT GELADEN. SPIEL VOM SPIELSTAND", "AUTOSALVATAGGIO NON RIPRISTINATO. GIOCHI DAL SALVATAGGIO", "NO SE PUDO RECUPERAR EL AUTOGUARDADO. JUEGAS DESDE TU PARTIDA", "NÃO FOI POSSÍVEL RESTAURAR. JOGANDO DO SEU SAVE", "NÃO FOI POSSÍVEL RESTAURAR. A JOGAR DO TEU JOGO GUARDADO" } },
     { "COUNT", { "COUNT", "COMPTE", "ZÄHLER", "CONTEGGIO", "CUENTA", "CONTAGEM", "CONTAGEM" } },
     { "CREATE A THEME", { "CREATE A THEME", "CRÉER UN THÈME", "THEMA ERSTELLEN", "CREA UN TEMA", "CREAR UN TEMA", "CRIAR UM TEMA", "CRIAR UM TEMA" } },
     { "CRT", { "CRT", NULL, NULL, NULL, NULL, NULL, NULL } },
@@ -569,6 +583,7 @@ const struct pd_tr_entry pd_tr_table[918] = {
     { "PLACE", { "PLACE", "LIEU", "ORT", "LUOGO", "LUGAR", "LOCAL", "LOCAL" } },
     { "PLACES", { "PLACES", "LIEUX", "ORTE", "LUOGHI", "LUGARES", "LUGARES", "LUGARES" } },
     { "PLAY", { "PLAY", "JOUER", "SPIELEN", "GIOCA", "JUGAR", "JOGAR", "JOGAR" } },
+    { "PLAY FROM SAVE", { "PLAY FROM SAVE", "JOUER DEPUIS LA SAUVEGARDE", "VOM SPIELSTAND SPIELEN", "GIOCA DAL SALVATAGGIO", "JUGAR DESDE LA PARTIDA", "JOGAR DO SAVE", "JOGAR DO JOGO GUARDADO" } },
     { "PLAY TIME", { "PLAY TIME", "TEMPS", "SPIELZEIT", "TEMPO", "TIEMPO", "TEMPO", "TEMPO" } },
     { "PLAY WITHOUT SPOILERS?", { "PLAY WITHOUT SPOILERS?", "JOUER SANS SPOILERS ?", "OHNE SPOILER SPIELEN?", "GIOCARE SENZA SPOILER?", "¿JUGAR SIN SPOILERS?", "JOGAR SEM SPOILERS?", "JOGAR SEM SPOILERS?" } },
     { "PLAYING", { "PLAYING", "EN COURS", "LÄUFT", "IN CORSO", "JUGANDO", "JOGANDO", "A JOGAR" } },
@@ -621,6 +636,7 @@ const struct pd_tr_entry pd_tr_table[918] = {
     { "RESTART", { "RESTART", "REDÉMARRER", "NEUSTART", "RIAVVIA", "REINICIAR", "REINICIAR", "REINICIAR" } },
     { "RESTART GAME", { "RESTART GAME", "REDÉMARRER", "NEUSTART", "RIAVVIA GIOCO", "REINICIAR JUEGO", "REINICIAR JOGO", "REINICIAR JOGO" } },
     { "RESTORE", { "RESTORE", "RESTAURER", "WIEDERHERSTELLEN", "RIPRISTINA", "RESTAURAR", "RESTAURAR", "RESTAURAR" } },
+    { "RESTORE AUTOSAVE", { "RESTORE AUTOSAVE", "REPRENDRE LA SAUVEGARDE AUTO", "AUTO-SICHERUNG LADEN", "RIPRISTINA AUTOSALVATAGGIO", "RECUPERAR AUTOGUARDADO", "RESTAURAR SALVAMENTO AUTO", "RESTAURAR GRAVAÇÃO AUTO" } },
     { "RESUME GAMES", { "RESUME GAMES", "REPRENDRE", "FORTSETZEN", "RIPRENDI", "REANUDAR", "RETOMAR JOGOS", "RETOMAR JOGOS" } },
     { "RETRO", { "RETRO", "RÉTRO", NULL, "RETRÒ", NULL, "RETRÔ", NULL } },
     { "REUSABLE TMS", { "REUSABLE TMS", "CT ILLIMITÉES", "TM BLEIBEN", "MT ILLIMITATE", "MT ILIMITADAS", "MT ILIMITADOS", "MT ILIMITADOS" } },
@@ -893,6 +909,9 @@ const struct pd_tr_entry pd_tr_table[918] = {
     { "YOU", { "YOU", "TOI", "DU", "TU", "TÚ", "VOCÊ", "TU" } },
     { "YOUR CODES", { "YOUR CODES", "TES CODES", "DEINE CODES", "I TUOI CODICI", "TUS CÓDIGOS", "SEUS CÓDIGOS", "OS TEUS CÓDIGOS" } },
     { "YOUR PARTY", { "YOUR PARTY", "VOTRE ÉQUIPE", "DEIN TEAM", "LA TUA SQUADRA", "TU EQUIPO", "SUA EQUIPE", "A SUA EQUIPE" } },
+    { "YOUR SAVE", { "YOUR SAVE", "VOTRE SAUVEGARDE", "DEIN SPIELSTAND", "IL TUO SALVATAGGIO", "TU PARTIDA", "SEU SAVE", "O TEU JOGO" } },
+    { "YOUR SAVE FILE ISN'T CHANGED. SAVE IN THE GAME TO KEEP IT.", { "YOUR SAVE FILE ISN'T CHANGED. SAVE IN THE GAME TO KEEP IT.", "VOTRE FICHIER N'EST PAS MODIFIÉ. SAUVEGARDEZ EN JEU POUR LE GARDER.", "DEIN SPIELSTAND BLEIBT. SICHERE IM SPIEL, UM ES ZU BEHALTEN.", "IL FILE NON CAMBIA. SALVA NEL GIOCO PER TENERLO.", "TU ARCHIVO NO CAMBIA. GUARDA EN EL JUEGO PARA CONSERVARLO.", "SEU ARQUIVO NÃO MUDA. SALVE NO JOGO PARA MANTER.", "O TEU FICHEIRO NÃO MUDA. GRAVA NO JOGO PARA MANTER." } },
+    { "YOUR SAVE IS BEHIND", { "YOUR SAVE IS BEHIND", "VOTRE SAUVEGARDE EST EN RETARD", "DEIN SPIELSTAND IST ZURÜCK", "IL TUO SALVATAGGIO È INDIETRO", "TU PARTIDA VA POR DETRÁS", "SEU SAVE ESTÁ ATRASADO", "O TEU JOGO GUARDADO ESTÁ ATRASADO" } },
     { "You can turn it off again in SETTINGS, under GAMEPLAY.", { "You can turn it off again in SETTINGS, under GAMEPLAY.", "Vous pourrez le désactiver dans OPTIONS, sous GAMEPLAY.", "Ausschalten kannst du es unter EINSTELLUNGEN > GAMEPLAY.", "Puoi disattivarlo in OPZIONI, sotto GAMEPLAY.", "Puedes desactivarlo en AJUSTES, en JUGABILIDAD.", "Dá para desligar em CONFIGURAÇÕES, em JOGABILIDADE.", "Podes desligá-lo nas DEFINIÇÕES, em JOGABILIDADE." } },
     { "You can't FLY from here.", { "You can't FLY from here.", "Impossible d'utiliser VOL ici.", "Hier kann FLIEGEN nicht eingesetzt werden.", "Da qui non si può usare VOLO.", "Desde aquí no se puede usar VUELO.", "Não dá para usar VOAR daqui.", "Não é possível usar VOAR daqui." } },
     { "You can't do that during a battle.", { "You can't do that during a battle.", "Impossible pendant un combat.", "Im Kampf geht das nicht.", "Non si può durante una lotta.", "No se puede durante un combate.", "Não é possível durante uma batalha.", "Não é possível durante uma batalha." } },
@@ -922,4 +941,4 @@ const struct pd_tr_entry pd_tr_table[918] = {
     { "♀ ONLY", { "♀ ONLY", "♀ SEULEMENT", "NUR ♀", "SOLO ♀", "SOLO ♀", "SÓ ♀", "SÓ ♀" } },
     { "♂ ONLY", { "♂ ONLY", "♂ SEULEMENT", "NUR ♂", "SOLO ♂", "SOLO ♂", "SÓ ♂", "SÓ ♂" } },
 };
-const int pd_tr_table_count = 918;
+const int pd_tr_table_count = 937;

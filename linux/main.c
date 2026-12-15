@@ -83,6 +83,8 @@
 #include "customize.h"
 #include "wing_toast.h"
 #include "safety_net.h"
+#include "autosave.h"
+#include "autosave_card.h"
 #include "power_profile.h"
 #include "shader.h"
 #include "slang.h"
@@ -2999,6 +3001,29 @@ static void present_quick(const struct pd_game *g, const struct quick_item *item
   SDL_RenderCopy(renderer, menuTexture, &(SDL_Rect){0, 0, canvasW, canvasH}, &at);
   timed_present();
 }
+/* AUTOSAVE's question over the game, as WHERE WAS I's card. */
+static void present_autosave(const struct autosave_card *k, unsigned gw, unsigned gh) {
+  if (!render_game(gw, gh) || !overlay_texture())
+    return;
+  int ow, oh;
+  SDL_GetRendererOutputSize(renderer, &ow, &oh);
+  int scale = ow / canvasW < oh / canvasH ? ow / canvasW : oh / canvasH;
+  if (scale < 1)
+    scale = 1;
+  struct pd_canvas rc;
+  pd_canvas_init(&rc, canvasW, canvasH, menuPixels);
+  autosave_card_draw(&rc, k);
+  quick_finish(&rc);
+  SDL_UpdateTexture(menuTexture, &(SDL_Rect){0, 0, canvasW, canvasH}, menuPixels, canvasW * 4);
+  SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_BLEND);
+  SDL_SetRenderDrawColor(renderer, 0, 0, 0, 0x88);
+  SDL_RenderFillRect(renderer, NULL);
+  SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_NONE);
+  SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
+  SDL_Rect at = {(ow - canvasW * scale) / 2, (oh - canvasH * scale) / 2, canvasW * scale, canvasH * scale};
+  SDL_RenderCopy(renderer, menuTexture, &(SDL_Rect){0, 0, canvasW, canvasH}, &at);
+  timed_present();
+}
 /* WHERE WAS I's card over the running game, as the QUICK MENU's. */
 static void present_recap(const struct recap *r, int secondsLeft, unsigned gw, unsigned gh) {
   if (!render_game(gw, gh) || !overlay_texture())
@@ -4299,6 +4324,7 @@ static void slot_thumb_write(struct mCore *c, const char *path) {
     slot_thumb_put(path, px);
 }
 static void safety_forget(void);
+static unsigned stateLoads; // states loaded so far
 static bool state(struct mCore *c, const char *path, bool save) {
   char tmp[1200];
   snprintf(tmp, sizeof tmp, "%s.tmp", path);
@@ -4312,6 +4338,7 @@ static bool state(struct mCore *c, const char *path, bool save) {
   if (ok && save)
     bezelSavedAt = SDL_GetTicks();
   if (ok && !save) {
+    stateLoads++; // AUTOSAVE: the game in memory isn't the save's any more
     safety_forget(); // SAFETY NET: the game in memory is from before the jump
     ra_progress_load(path); // RetroAchievements: its progress as it was when the state was made
     pk_heal_rtc(c);
@@ -4483,6 +4510,55 @@ static bool safety_write(const char *root, const char *name, enum safety_net_kin
   ra_progress_save(path);
   safetyStale = true;
   return true;
+}
+/* AUTOSAVE (autosave.h): a state after each big moment (states/<rom>.autosave.ss with its picture) and its summary
+ * (.autosave.ini); the save's own summary as the game last wrote it (.saved.ini), for the question at the start. A state
+ * never carries the save, so the save file is never written here. */
+static void slots_read_save(const char *save, const char *rom, struct slot_summary *m);
+static void autosave_info_from(struct autosave_info *a, const struct pd_game *g, const struct pd_snapshot *snap,
+                               bool gba) {
+  autosave_info_init(a);
+  a->sum.when = (long long)time(NULL);
+  struct recap seen;
+  if (!recap_build(&seen, g, snap, "", 0, time(NULL)))
+    return;
+  a->sum.hours = seen.hours;
+  a->sum.minutes = seen.hours >= 0 ? seen.minutes : -1;
+  a->sum.badges = seen.badges;
+  a->sum.party = seen.partyCount;
+  a->sum.topLevel = seen.topLevel;
+  a->partyCount = seen.partyCount < AUTOSAVE_PARTY ? seen.partyCount : AUTOSAVE_PARTY;
+  for (int i = 0; i < a->partyCount; i++)
+    snprintf(a->party[i], sizeof a->party[i], "%s", seen.party[i]);
+  struct pd_card_info card;
+  if (pd_card_info(g, snap, &card)) {
+    a->sum.dex = card.dexCaught;
+    a->sum.champion = card.hofDebut ? 1 : 0;
+    if (gba && card.nameLen > 0)
+      pd_gen3_text(card.name, (size_t)card.nameLen, a->sum.trainer, sizeof a->sum.trainer);
+  }
+  snprintf(a->sum.place, sizeof a->sum.place, "%s", seen.place);
+  snprintf(a->sum.boss, sizeof a->sum.boss, "%s", seen.boss);
+}
+static long long autosave_file_time(const char *path) {
+  struct stat st;
+  return stat(path, &st) ? 0 : (long long)st.st_mtime;
+}
+/* Keeps one: the state (its picture with it), then its summary. The bezel's SAVED stays the game's own. */
+static bool autosave_write(struct mCore *c, const char *statePath, const char *infoPath, const char *sav,
+                           const struct pd_game *g, const struct pd_snapshot *snap, enum autosave_kind kind,
+                           const char *arg) {
+  Uint32 savedAt = bezelSavedAt;
+  bool ok = state(c, statePath, true);
+  bezelSavedAt = savedAt;
+  if (!ok)
+    return false;
+  struct autosave_info a;
+  autosave_info_from(&a, g, snap, c->platform(c) == mPLATFORM_GBA);
+  a.kind = kind;
+  snprintf(a.arg, sizeof a.arg, "%s", arg ? arg : "");
+  a.saveTime = autosave_file_time(sav);
+  return autosave_info_write(infoPath, &a);
 }
 static void safety_read(struct pd_host_info *host, const char *root, const char *name) {
   time_t when[SAFETY_NET_STATES];
@@ -8472,6 +8548,45 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
   bool resumeNow = resumeOffer && (settings.resumeInstant || cameBySwitch);
   if (resumeNow)
     resumeOffer = false;
+  /* AUTOSAVE: an autosave further on than the save (closed without saving in the game, and not left properly since,
+   * which CONTINUE covers) asks first: RESTORE AUTOSAVE or PLAY FROM SAVE, the two side by side. */
+  host.hasAutosave = c->platform(c) == mPLATFORM_GBA && !pmdOk; // GBA first; the DS, 3DS and PC games come later
+  char autosaveState[1100], autosaveInfo[1100], autosaveSaved[1100];
+  autosave_paths(root, name, autosaveState, sizeof autosaveState, autosaveInfo, sizeof autosaveInfo, autosaveSaved,
+                 sizeof autosaveSaved);
+  static struct autosave_info autosaveMine, autosaveSave;
+  static struct autosave_watch autosaveWatch;
+  static uint32_t autosaveThumb[PD_STATE_THUMB_W * PD_STATE_THUMB_H];
+  memset(&autosaveWatch, 0, sizeof autosaveWatch);
+  bool autosaveAsk = false, autosaveThumbOk = false;
+  unsigned autosaveSyncs = 0; // the game's save writes seen ...
+  int savedInfoDue = 0;       // ... and the frame its summary is due (a moment after the save, once it's written)
+  // The game as first read, straight from its save (no state loaded since the start), tells the save's place and party.
+  unsigned autosaveLoads = stateLoads;
+  bool savedInfoSeen = false;
+  int autosaveSel = 0;
+  if (host.hasAutosave && autosave_on(settings.autosave, ra_hardcore(), false) && !cameBySwitch &&
+      autosave_info_read(autosaveInfo, &autosaveMine)) {
+    long long saveTime = autosave_file_time(sav);
+    if (!autosave_info_read(autosaveSaved, &autosaveSave) || llabs(autosaveSave.saveTime - saveTime) > 2) {
+      autosave_info_init(&autosaveSave); // the save changed since (or was never seen): what it says of itself
+      slots_read_save(sav, path, &autosaveSave.sum);
+    }
+    autosaveSave.sum.when = saveTime;
+    long long resumeTime = settings.resumeGames ? autosave_file_time(resumePath) : 0;
+    autosaveAsk = autosave_ask(&autosaveMine, pocket_exists(autosaveState), saveTime, resumeTime, &autosaveSave);
+    if (autosaveAsk) {
+      resumeOffer = resumeNow = false;
+      char thumbPath[1200];
+      snprintf(thumbPath, sizeof thumbPath, "%s.thumb", autosaveState);
+      FILE *tf = fopen(thumbPath, "rb");
+      if (tf) {
+        autosaveThumbOk = fread(autosaveThumb, 1, sizeof autosaveThumb, tf) == sizeof autosaveThumb;
+        fclose(tf);
+      }
+      fprintf(stderr, "autosave: further on than the save, asking\n");
+    }
+  }
   /* WHERE WAS I (RECAP ON START): when the game was last played (its save or resume state written) an hour or more
    * ago, a card once it first reaches the field; any button or RECAP_SECONDS closes it. */
   time_t recapLast = 0;
@@ -8647,9 +8762,34 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
     sideBars = settings.sideBars;
     sideBarPic[0] = my_look_bar(root, &settings, false);
     sideBarPic[1] = my_look_bar(root, &settings, true);
-    hkGame = !companion; // HOTKEYS' keys and combos: over the game and the QUICK MENU, not the companion's pages
+    hkGame = !companion && !autosaveAsk; // HOTKEYS' keys and combos: over the game and the QUICK MENU, not the companion's pages
     events();
     hkGame = false;
+    if (autosaveAsk) { // AUTOSAVE's question takes every button until it's answered
+      int pick = -1;
+      if (down(LEFT) || down(RIGHT) || down(UP) || down(DOWN))
+        autosaveSel ^= 1;
+      if (down(A))
+        pick = autosaveSel;
+      else if (down(B))
+        pick = 1;
+      held = pressed = 0;
+      if (pick == 0) {
+        autosaveAsk = false;
+        if (state(c, autosaveState, false)) {
+          notice(pd_tr("AUTOSAVE RESTORED. SAVE IN THE GAME TO KEEP IT"));
+          fprintf(stderr, "autosave: restored\n");
+        } else
+          notice(pd_tr("COULDN'T RESTORE THE AUTOSAVE. PLAYING FROM YOUR SAVE"));
+        memset(&autosaveWatch, 0, sizeof autosaveWatch);
+      } else if (pick == 1) {
+        autosaveAsk = false;
+        autosaveMine.declined = true; // not asked again for this one (the next one kept asks afresh)
+        if (!autosave_info_write(autosaveInfo, &autosaveMine))
+          fprintf(stderr, "autosave: couldn't note the answer\n");
+        fprintf(stderr, "autosave: playing from the save\n");
+      }
+    }
     audio_check();
     repeat_directions();
     // plorpOS's hotkeys, over the game only.
@@ -9660,7 +9800,7 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
       muted = rewinding || clipOn || (racing && songState == FFM_COMING) || (racing && !settings.ffAudio);
       static unsigned turboTick;
       static bool battleWas; // the battle controls pressed last frame: their keys come off again
-      uint32_t playerKeys = (quickOpen || hudFocus || recapState == 2) ? 0 : (held & ~hotkeyMask & 1023) | turbo_keys(turboTick++);
+      uint32_t playerKeys = (quickOpen || hudFocus || recapState == 2 || autosaveAsk) ? 0 : (held & ~hotkeyMask & 1023) | turbo_keys(turboTick++);
       // AUTO-RUN: B flipped while walking on the player's own field (holding it walks), as on the 3DS and Android -
       // never in a script, a battle, a menu or on a bike (the Acro Bike's wheelie is B).
       if (settings.autoRun && gameKeyFrames <= 0 && (playerKeys & 0xF0) && !(playerKeys & 1) &&
@@ -9740,7 +9880,7 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
         ra_frame();
         battleBusyWas = ui.battleInput && pd_binput_busy(&battleIn);
         if (gameKeyFrames > 0 && --gameKeyFrames == 0)
-          c->setKeys(c, (quickOpen || hudFocus || recapState == 2) ? 0 : (held & ~hotkeyMask & 1023) | turbo_keys(turboTick));
+          c->setKeys(c, (quickOpen || hudFocus || recapState == 2 || autosaveAsk) ? 0 : (held & ~hotkeyMask & 1023) | turbo_keys(turboTick));
         if (c->platform(c) == mPLATFORM_GBA)
           pk_rest_note(c);
         if (shinyOk && settings.shinyOdds > 0 && shiny_tick(&shinyRoller, SHINY_ODDS[settings.shinyOdds], c))
@@ -10017,6 +10157,82 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
     companionWas = companion;
     rumbleOn = settings.rumble;
     rumble_events(&snap, (fieldFlags & PK_FIELD_BATTLE) != 0);
+    // AUTOSAVE: a state after each big moment, once back on the field (autosave.h); the save's summary when it saves.
+    if (host.hasAutosave && !autosaveAsk && frames % 15 == 0) {
+      if (saveStatus.syncs != autosaveSyncs) {
+        autosaveSyncs = saveStatus.syncs;
+        savedInfoDue = frames + 60;
+      }
+      if (!savedInfoSeen && snap.valid && snap.partyCount > 0 && (fieldFlags & PK_FIELD_KNOWN)) {
+        savedInfoSeen = true;
+        struct autosave_info had;
+        long long saveTime = autosave_file_time(sav);
+        if (stateLoads == autosaveLoads && saveTime &&
+            (!autosave_info_read(autosaveSaved, &had) || llabs(had.saveTime - saveTime) > 2))
+          savedInfoDue = frames; // the save not described yet: the game as it loaded is the save
+      }
+      if (savedInfoDue && frames >= savedInfoDue && snap.valid && snap.partyCount > 0) {
+        savedInfoDue = 0;
+        struct autosave_info si;
+        autosave_info_from(&si, &game, &snap, true);
+        si.saveTime = autosave_file_time(sav);
+        si.sum.when = si.saveTime;
+        if (!autosave_info_write(autosaveSaved, &si))
+          fprintf(stderr, "autosave: the save's summary not written\n");
+      }
+      if (!autosave_on(settings.autosave, ra_hardcore(), false)) {
+        memset(&autosaveWatch, 0, sizeof autosaveWatch);
+      } else {
+        bool battling = snap.inBattle || (fieldFlags & PK_FIELD_BATTLE);
+        struct autosave_seen seen = {.now = SDL_GetTicks(), .valid = snap.valid && snap.partyCount > 0,
+                                     .battle = battling, .trainer = snap.isTrainer, .badges = -1, .caught = -1,
+                                     .mapsec = snap.valid ? snap.mapsec : -1, .saves = saveStatus.syncs};
+        seen.field = !battling && !companion && !menuOpen && !quickOpen && !rewinding &&
+                     !(fieldFlags & PK_FIELD_LOCKED) && (!wideSupported || pk_wide_scene() == PK_WIDE_SCENE_FIELD);
+        char newest[40] = "";
+        if (seen.valid) {
+          seen.place = pd_mapsec_name(&game, snap.mapsec);
+          for (int i = 0; i < snap.partyCount; i++)
+            if (snap.party[i].hp > 0)
+              seen.partyAlive = true;
+          const struct pd_mon *m = &snap.party[snap.partyCount - 1];
+          if (m->nickname[0])
+            snprintf(newest, sizeof newest, "%s", m->nickname);
+          else
+            pd_species_name(&game, m->species, newest, sizeof newest);
+          seen.newest = newest;
+          struct pd_card_info card;
+          if (pd_card_info(&game, &snap, &card)) {
+            seen.badges = 0;
+            for (int b = 0; b < 31; b++)
+              seen.badges += card.badges >> b & 1;
+            seen.caught = card.dexCaught;
+            seen.champion = card.hofDebut != 0;
+          }
+        }
+        char arg[64];
+        enum autosave_kind kind = autosave_check(&autosaveWatch, &seen, arg, sizeof arg);
+        // Headless checks (POCKET_AUTOSAVE_NOW=<frame>[,kind]): one kept at that frame, as after a badge.
+        static bool autosaveNowDone;
+        const char *nowAt = getenv("POCKET_AUTOSAVE_NOW");
+        if (nowAt && !autosaveNowDone && frames >= atoi(nowAt) && seen.valid) {
+          autosaveNowDone = true;
+          const char *k = strchr(nowAt, ',');
+          kind = k ? autosave_kind_of(k + 1) : AUTOSAVE_BADGE;
+          if (kind == AUTOSAVE_NONE)
+            kind = AUTOSAVE_BADGE;
+          snprintf(arg, sizeof arg, "%s", kind == AUTOSAVE_AREA && seen.place ? seen.place : kind == AUTOSAVE_CAUGHT ? newest : "");
+        }
+        if (kind != AUTOSAVE_NONE) {
+          if (autosave_write(c, autosaveState, autosaveInfo, sav, &game, &snap, kind, arg)) {
+            autosave_kept(&autosaveWatch, SDL_GetTicks());
+            fprintf(stderr, "autosave: kept (%s)\n", autosave_kind_key(kind));
+            notice(pd_tr("AUTOSAVED"));
+          } else
+            fprintf(stderr, "autosave: not written\n");
+        }
+      }
+    }
     // SAFETY NET: the game kept in memory on the field, written when a battle it guards starts.
     if (host.hasSafetyNet) {
       static uint32_t safetyFrames;
@@ -10264,7 +10480,15 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
     }
     if (recapState == 2 && (companion || menuOpen || quickOpen || SDL_GetTicks() - recapSince >= RECAP_SECONDS * 1000u))
       recapState = 0;
-    if (recapState == 2) {
+    if (autosaveAsk) {
+      companion_canvas();
+      struct autosave_card card = {.save = &autosaveSave, .autosave = &autosaveMine,
+                                   .thumb = autosaveThumbOk ? autosaveThumb : NULL, .now = time(NULL),
+                                   .selected = autosaveSel};
+      snprintf(card.game, sizeof card.game, "%s",
+               home_short_name(game.title && *game.title && strcmp(game.title, "Unknown game") ? game.title : shotName));
+      present_autosave(&card, gw, gh);
+    } else if (recapState == 2) {
       companion_canvas();
       present_recap(&recapCard, (int)(RECAP_SECONDS - (SDL_GetTicks() - recapSince) / 1000u), gw, gh);
     } else if (quickOpen && !companion) {
