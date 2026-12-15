@@ -24,4 +24,17 @@ object FanGames {
         }
         activity.startActivity(Intent().setClassName(activity, LIBRARY))
     }
+
+    /** What FAN GAMES' library is told to play at once (its LauncherActivity.EXTRA_PLAY). */
+    private const val EXTRA_PLAY = "ropeaway.fangame.play"
+
+    /** The fan game in [dir] (found in the library's linked folders, [FanGameFolder]) on its player, where it is, as Play
+     * from a folder does: FAN GAMES' library starts it with the player picked for it, then closes. */
+    fun play(activity: Activity, dir: File) {
+        if (!available(activity)) {
+            Toast.makeText(activity, tr("This build has no fan-game player yet"), Toast.LENGTH_LONG).show()
+            return
+        }
+        activity.startActivity(Intent().setClassName(activity, LIBRARY).putExtra(EXTRA_PLAY, dir.absolutePath))
+    }
 }

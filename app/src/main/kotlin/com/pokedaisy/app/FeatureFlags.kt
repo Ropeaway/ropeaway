@@ -29,7 +29,10 @@ object FeatureFlags {
      * (the release build has it; the module is many minutes of native build, so everyday builds leave it out), and only
      * on Android 10+, which Azahar needs. No marker: the library has to be in the APK.
      */
-    fun n3ds(): Boolean = BuildConfig.FEATURE_N3DS && android.os.Build.VERSION.SDK_INT >= 29
+    fun n3ds(): Boolean = n3dsInApk() && android.os.Build.VERSION.SDK_INT >= 29
+
+    /** The 3DS player is in this APK, whatever this device's Android (the library says which of the two a cart lacks). */
+    fun n3dsInApk(): Boolean = BuildConfig.FEATURE_N3DS
 
     private fun marker(context: Context, name: String): Boolean =
         runCatching { File(File(context.getExternalFilesDir(null) ?: context.filesDir, "features"), name).isFile }.getOrDefault(false)
