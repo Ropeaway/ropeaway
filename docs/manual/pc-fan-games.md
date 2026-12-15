@@ -3,7 +3,7 @@ title: PC fan games
 summary: Play PC fan games made with RPG Maker inside Ropeaway on Windows, full screen, with your party and the battle in the wings, and on Android (beta).
 section: start
 order: 92
-keywords: [android, older fan games, ruby 1.8, essentials v16, essentials v17, essentials v18, gs vitro, opalo, realidea, africanvs, phone, tablet, companion, panel, select button, save, saves, rxdata, game.rxdata, appdata, saved games, sync, play from a folder, joiplay, susanoo, two players, touch buttons, pc, fan game, bag, dex, guide, wild, items, pokedex, left stick, analog stick, thumbstick, button layout, alt tab, control hints, keyboard, language, english, spanish, idioma, fan games, rpg maker, rpg maker xp, essentials, mkxp, mkxp-z, game.exe, game.ini, restart, vsync, skips rows, cursor jumps, lag, input lag, latency, reborn, tectonic, fire ash, insurgence, phoenix rising, rejuvenation, desolation, awakening, bushido, empire, eon guardians, wing room, wide view, wide, zoom, camera, pan, xbrz, play time, fast forward, instant text, controller, full screen, pc game, windows, save location, sync saves]
+keywords: [android, older fan games, ruby 1.8, essentials v16, essentials v17, essentials v18, gs vitro, opalo, realidea, africanvs, phone, tablet, companion, panel, select button, save, saves, rxdata, game.rxdata, appdata, saved games, sync, play from a folder, joiplay, susanoo, two players, touch buttons, pc, fan game, bag, dex, guide, wild, items, pokedex, left stick, analog stick, thumbstick, button layout, alt tab, control hints, keyboard, language, english, spanish, idioma, fan games, rpg maker, rpg maker xp, essentials, mkxp, mkxp-z, game.exe, game.ini, restart, vsync, skips rows, cursor jumps, lag, input lag, latency, reborn, tectonic, fire ash, insurgence, phoenix rising, rejuvenation, desolation, awakening, bushido, empire, eon guardians, wing room, wide view, wide, zoom, camera, pan, xbrz, play time, fast forward, instant text, controller, full screen, pc game, windows, save location, sync saves, indigo, itinerant, keishou, giovanni origins, floral tempest, reminiscencia, games checked, rgss104e]
 ---
 
 On Windows, Ropeaway plays PC fan games made with RPG Maker (most of them are
@@ -422,6 +422,29 @@ A game made for the original RPG Maker XP player (Insurgence) needs one of the
 other older games in a folder next to its own, as on Windows (see
 [Games made for the original RPG Maker XP player](#games-made-for-the-original-rpg-maker-xp-player)):
 the app borrows that game's help for the biggest maps.
+
+### Games checked on Android
+
+Each game below was started in the app on `mkxp-z`, from a copy of its
+folder, on an Android emulator (not yet on a phone). `Plays` means it went
+from its title screen into a new game or a save with the touch buttons, and
+the companion read it.
+
+| Game | On Android |
+| --- | --- |
+| Fire Ash | Plays: a save loads onto the map, and `BAG` and `GUIDE` fill in |
+| Tectonic | Plays: a new game starts |
+| Desolation | Plays: a new game starts |
+| Eon Guardians | Plays: a new game starts |
+| Indigo | Plays: a new game starts, in English |
+| Itinerant | Plays: a new game starts |
+| Keishou | Plays: a new game starts, and you type your name with the phone's keyboard |
+| Reborn | Plays: a new game starts |
+| Rejuvenation | Starts: its title screen; on the emulator it ran out of memory there, so it needs a phone to check further |
+| Floral Tempest | Plays: a new game starts |
+| Giovanni Origins | Starts: the title and its `New Game` menu (not played further) |
+| Reminiscencia | Closes as it starts on the emulator |
+| Insurgence, Awakening, Bushido, Empire, GS Vitro, Opalo, Realidea, Africanvs | Play: see [Older fan games on Android](#older-fan-games-on-android) |
 
 For now on Android:
 
