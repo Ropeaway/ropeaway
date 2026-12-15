@@ -54,6 +54,16 @@ object SaveFileEdits {
     }
 
     /**
+     * A 3DS game's edited save ([com.pokedaisy.app.n3ds.Save3dsEditor]) written over [rom]'s, the same checked way.
+     * [verify] reads the file as written back through the editor (its CRCs and signature): null = it's the save as built.
+     * No fresh-boot mark: a 3DS game keeps no resume state of its save (and the cart is too big to checksum).
+     */
+    fun commit3ds(context: Context, prefs: Prefs, rom: File, expected: ByteArray, edited: ByteArray, verify: (ByteArray) -> String?): Result {
+        verify(edited)?.let { return Result.Failed(it) }
+        return write(SavesLocation.saveFor(context, prefs, rom), expected, edited) { SaveBackups.snapshot(it, force = true) }
+    }
+
+    /**
      * A trade: [a]'s and [b]'s saves written together. [b] first; if [a] then fails, [b] is put back as it was (through the
      * same checked write), so neither save ends up with a Pokémon twice or not at all. Blocking.
      */

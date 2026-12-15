@@ -114,5 +114,6 @@ app's own storage, backed up before each start, as on Windows.
 - The companion's tabs and the HUD in 3DS games.
 - Fast forward from a controller, more state slots, the game's own settings
   and texture packs.
-- A home screen shortcut, `LINK PLAY`, `SAVE SLOTS`, `IMPORT SAVE`, the save
-  editor and `CHEATS` for 3DS games.
+- A home screen shortcut, `LINK PLAY`, `SAVE SLOTS`, `IMPORT SAVE` and
+  `CHEATS` for 3DS games. The save editor is there (see
+  [Save editor and save trades](save-trade.md#3ds-games)).

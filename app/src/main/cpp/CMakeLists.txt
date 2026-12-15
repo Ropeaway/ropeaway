@@ -143,3 +143,15 @@ add_library(pk_native3ds SHARED pk_native3ds_jni.c "${PD_LINUX_DIR}/native3ds_br
 target_include_directories(pk_native3ds PRIVATE "${PD_LINUX_DIR}")
 target_compile_options(pk_native3ds PRIVATE -Wall -Wextra -Werror -Wno-unused-parameter)
 target_link_libraries(pk_native3ds ${CMAKE_DL_LIBS} log)
+
+# ---------------------------------------------------------------------------
+# SAVE EDITOR for 3DS games (n3ds/Save3dsNative.kt): the desktop's editor of X to Ultra Moon saves
+# (linux/n3ds/save_edit_3ds.cpp), its cart reader and its save signing, built as they are. Always built; it needs no
+# emulator, only the cart file the save belongs to.
+# ---------------------------------------------------------------------------
+add_library(pk_save3ds SHARED pk_save3ds_jni.cpp "${PD_LINUX_DIR}/n3ds/save_edit_3ds.cpp" "${PD_LINUX_DIR}/n3ds/gen6.cpp"
+    "${PD_LINUX_DIR}/n3ds/memecrypto.cpp" "${PD_LINUX_DIR}/n3ds/n3ds_cart.cpp")
+set_target_properties(pk_save3ds PROPERTIES CXX_STANDARD 20 CXX_STANDARD_REQUIRED ON)
+target_include_directories(pk_save3ds PRIVATE "${PD_LINUX_DIR}" "${PD_LINUX_DIR}/n3ds")
+target_compile_options(pk_save3ds PRIVATE -Wall -Wextra -Werror)
+target_link_libraries(pk_save3ds log)

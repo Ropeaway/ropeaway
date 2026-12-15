@@ -39,6 +39,12 @@ import com.pokedaisy.app.companion.ui.TradeScreen
 import com.pokedaisy.app.companion.ui.TradeState
 import com.pokedaisy.app.companion.ui.rememberGbaTextMetrics
 import com.pokedaisy.app.companion.ui.theme.AppTheme
+import com.pokedaisy.app.n3ds.N3dsCart
+import com.pokedaisy.app.n3ds.N3dsSaves
+import com.pokedaisy.app.n3ds.Save3ds
+import com.pokedaisy.app.n3ds.Save3dsOpen
+import com.pokedaisy.app.n3ds.Save3dsScreen
+import com.pokedaisy.app.n3ds.Save3dsState
 import java.io.File
 
 /**
@@ -59,6 +65,8 @@ class SaveEditorActivity : ComponentActivity() {
         object Picking : Page()
         class Message(val text: String) : Page()
         class Ready(val state: PcBoxesState, val opened: Opened) : Page()
+        /** A 3DS game's save ([Save3dsEditor]); [bytes] is the file as read. */
+        class Ready3ds(val state: Save3dsState, val bytes: ByteArray) : Page()
         class Trade(val state: TradeState, val a: Opened, val b: Opened) : Page()
     }
 
@@ -100,9 +108,9 @@ class SaveEditorActivity : ComponentActivity() {
     private fun pickToEdit() {
         page = Page.Picking
         Thread {
-            val list = readableGames()
+            val list = readableGames(with3ds = true)
             runOnUiThread {
-                if (list.isEmpty()) page = Page.Message(tr("SAVE EDITOR needs a game with a save it can read: FireRed, LeafGreen, Emerald, Ruby or Sapphire, saved once in the game."))
+                if (list.isEmpty()) page = Page.Message(tr("SAVE EDITOR needs a game with a save it can read: FireRed, LeafGreen, Emerald, Ruby, Sapphire, or a 3DS game from X to Ultra Moon, saved once in the game."))
                 else editPick = list
             }
         }.start()
@@ -148,10 +156,13 @@ class SaveEditorActivity : ComponentActivity() {
         load()
     }
 
-    /** The library's games with a save the editor can read. Blocking. */
-    private fun readableGames(except: File? = null): List<Pair<File, String>> =
+    /** The library's games with a save the editor can read ([with3ds]: 3DS games' too; TRADE is Gen 3's alone). Blocking. */
+    private fun readableGames(except: File? = null, with3ds: Boolean = false): List<Pair<File, String>> =
         RomFolder.libraryRoms(this, prefs)
-            .filter { it.absolutePath != except?.absolutePath && SaveFileEdits.formatFor(it) != null && SavesLocation.saveFor(this, prefs, it).isFile }
+            .filter {
+                it.absolutePath != except?.absolutePath && SavesLocation.saveFor(this, prefs, it).isFile &&
+                    (if (N3dsCart.isCartName(it)) with3ds && Save3ds.editable(it) else SaveFileEdits.formatFor(it) != null)
+            }
             .map { it to GameTitles.label(this, prefs, it) }
 
     /** TRADE SAVES: which game to trade from (then [pickPartner] for the other). */
@@ -173,6 +184,7 @@ class SaveEditorActivity : ComponentActivity() {
 
     private fun load() {
         page = Page.Loading
+        if (N3dsCart.isCartName(rom)) { load3ds(); return }
         Thread {
             val next = when (val o = open(rom)) {
                 is Opened -> Page.Ready(PcBoxesState(Gen3SaveEditor(o.file)), o)
@@ -181,6 +193,52 @@ class SaveEditorActivity : ComponentActivity() {
             runOnUiThread { page = next }
             loadIcons(rom)
         }.start()
+    }
+
+    /** A 3DS game's save, read with its cart's tables (the desktop's editor, [Save3ds]). */
+    private fun load3ds() {
+        (page as? Page.Ready3ds)?.state?.editor?.close()
+        Thread {
+            val next = runCatching { open3ds(rom) }.getOrElse { Page.Message(it.message ?: it.toString()) }
+            runOnUiThread { page = next }
+        }.start()
+    }
+
+    /** [rom]'s save in the 3DS editor, or why not. Blocking. */
+    private fun open3ds(rom: File): Page {
+        val header = N3dsCart.header(rom) ?: return Page.Message(tr("Can't read this game file"))
+        if (!header.decrypted) return Page.Message(tr("This game file is encrypted: the editor reads decrypted carts only."))
+        val size = N3dsCart.mainSize(header.titleId)
+        if (size <= 0 || !Save3ds.editable(rom))
+            return Page.Message(tr("The save editor reads X, Y, Omega Ruby, Alpha Sapphire, Sun, Moon, Ultra Sun and Ultra Moon saves (and hacks that keep their save). This game's isn't one."))
+        // A game that didn't hand its save back yet (it's open, or was stopped): its own copy may be newer.
+        if (N3dsSaves.pending(N3dsSaves.root(this), header.titleId) != null)
+            return Page.Message(tr("This game's save is still with the game: start it and leave it from its menu once, then edit the save."))
+        val save = SavesLocation.saveFor(this, prefs, rom)
+        if (!save.isFile) return Page.Message(tr("No save yet - save once in the game first."))
+        val bytes = runCatching { save.readBytes() }.getOrNull() ?: return Page.Message(tr("Can't read the save {0}", save.path))
+        if (bytes.size != size) return Page.Message(tr("This save isn't the size this game's is, so it's left alone."))
+        return when (val o = Save3ds.open(bytes, rom)) {
+            is Save3dsOpen.Ok -> Page.Ready3ds(Save3dsState(o.editor), bytes)
+            is Save3dsOpen.Refused -> Page.Message(o.reason)
+        }
+    }
+
+    private fun save3ds(ready: Page.Ready3ds) {
+        if (saving) return
+        saving = true
+        Thread {
+            val result = runCatching {
+                val edited = ready.state.editor.build()
+                SaveFileEdits.commit3ds(this, prefs, rom, ready.bytes, edited) { ready.state.editor.verify(it) }
+            }.getOrElse { SaveFileEdits.Result.Failed(it.message ?: it.toString()) }
+            runOnUiThread { saved(result) }
+        }.start()
+    }
+
+    override fun onDestroy() {
+        (page as? Page.Ready3ds)?.state?.editor?.close()
+        super.onDestroy()
     }
 
     /** [rom]'s save as an [Opened], or why there's none (a String). Blocking. */
@@ -316,6 +374,10 @@ class SaveEditorActivity : ComponentActivity() {
                     iconsA = icons[p.a.rom.absolutePath], iconsB = icons[p.b.rom.absolutePath],
                 )
             }
+            is Page.Ready3ds -> Save3dsScreen(
+                p.state, gameName, m, saving, onSave = { save3ds(p) }, onLeave = { finish() },
+                onRefused = { Toast.makeText(this, it, Toast.LENGTH_LONG).show() },
+            )
             Page.Loading -> MessagePage(tr("Reading the save…"), m)
             Page.Picking -> MessagePage("", m)
             is Page.Message -> MessagePage(p.text, m)

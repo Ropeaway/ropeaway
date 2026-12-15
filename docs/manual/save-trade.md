@@ -17,6 +17,20 @@ Tap `TOOLS` in the library, then `SAVE EDITOR`, and pick a game. Or open a game'
 - `BAG` shows the bag, your money and your coins, which you can change the same way. Key items and HMs stay as the game gave them.
 - `SAVE` writes your changes. `UNDO ALL` drops them.
 
+## 3DS games
+
+The save editor opens 3DS games' saves too: X, Y, Omega Ruby, Alpha Sapphire, Sun, Moon, Ultra Sun and Ultra Moon, and hacks that kept their save. The game file has to be a decrypted cart, as for playing it, because the names come from it, in your save's language.
+
+Pick `SAVE EDITOR` in the game's menu in the library, or `EDIT SAVE` on its card.
+
+- `MONEY` changes your money.
+- `BAG` shows each pocket. Tap an item to change how many you have, or `REMOVE` to take it out. Key items, HMs and the Z pocket stay as they are, and a 3DS save can't be given an item it doesn't have yet.
+- `PARTY` and `PC BOXES` list your Pokémon. Tap one to change its level, nature, ability, held item (one your bag holds), moves, IVs, EVs and whether it's shiny, then `KEEP THESE CHANGES`. Eggs, and a Pokémon on a battle team you locked in the game, stay as they are.
+- `HEAL THE PARTY` restores its HP and PP.
+- `SAVE CHANGES` writes the save, backed up first. Sun, Moon, Ultra Sun and Ultra Moon check their save's signature, so the editor signs it again the way the game does.
+
+Close the game from its menu before you edit: while the game still holds its save, the editor says so and waits. Trades between saves are for the GBA games only.
+
 ## Trade between saves
 
 Tap `TOOLS` in the library, then `TRADE SAVES`, and pick the game to trade from and then the one to trade with. `BACK` on the second pick lets you choose the first game again, and `BACK` from the trade takes you back to `TOOLS`. (In a game's `SAVE EDITOR`, `TRADE` starts a trade from that game, and `BACK` returns to its boxes.) The two games' boxes are side by side: pick a slot on each side, a Pokémon for a Pokémon, or one for an empty slot. `SAVE` writes both saves together.
