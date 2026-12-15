@@ -167,6 +167,9 @@ module RopeawayRuby18
   end
 
   def run(i)
+    # Before each section until the player is sized: a game can show a menu before its Main (Awakening's language
+    # menu, in its pbSetUpSystem), after its Sprite_Resizer is in.
+    fit_screen unless @fitted
     compat if i == @main
     COMPILED[i].eval
   end
@@ -200,6 +203,7 @@ module RopeawayRuby18
     h = ((Graphics.height.to_i + $ResizeOffsetY.to_f * 2) * f).round
     return if w <= 0 || h <= 0 || [w, h] == REAL_SIZE.map(&:call)
     Graphics.oldresizescreen(w, h)
+    @fitted = true
     LOG << "screen #{w}x#{h}"
   rescue Exception => e # mkxp-z's MKXPError is no StandardError
     LOG << "screen: #{e.class}: #{e.message}"
