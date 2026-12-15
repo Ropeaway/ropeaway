@@ -241,6 +241,10 @@ object NewFeatures {
      * the desktop's. The tag sits on the companion's SETTINGS > PLAYS AS: AUTO. */
     const val AUTO_COMPANION = "auto_companion"
 
+    /** Settings > FOLDERS > SYNC FOLDER: each game's save kept in a folder another app syncs, offered on the other
+     * device when it's newer (SaveSync), as the desktop's. */
+    const val SAVE_SYNC = "save_sync"
+
     val ALL = listOf(
         HUD, BATTLE_BUTTONS, GAME_HOTKEYS, COMPANION_WINDOW, HUD_PC, QUICK_MENU, HUD_REPEL, SINGLE_SCREEN, MORE_TAB, TOUCH_CONTROLS,
         COMPANION_TAB, REUSABLE_TMS, SHINY_ODDS, UNLIT_SCREEN, LIGHT_COMPANION, X_COMPANION, PLAYER_LOOK, RIVAL_LOOK, TEXT_LOOK, DAY_NIGHT,
@@ -273,6 +277,7 @@ object NewFeatures {
         NATIVE3DS_ANDROID,
         N3DS_GAMES,
         AUTO_COMPANION,
+        SAVE_SYNC,
     )
 
     private const val DAYS = 7

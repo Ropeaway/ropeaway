@@ -203,6 +203,10 @@ class LibraryActivity : ComponentActivity() {
     internal var slotPick by mutableStateOf<SlotPick?>(null)
     internal class SlotSwitch(val rom: File, val to: Int, val empty: Boolean)
     internal var slotSwitch by mutableStateOf<SlotSwitch?>(null)
+    /** SYNC FOLDER: the game being started, its save and what [SaveSync.check] found, waiting on USE SYNCED SAVE /
+     * KEEP THIS ONE / LATER. */
+    internal class SyncAsk(val rom: File, val save: File, val check: SaveSync.Check)
+    internal var syncAsk by mutableStateOf<SyncAsk?>(null)
     /** RESTORE BACKUP: [rom]'s save backups to pick one from, newest first. */
     internal class BackupPick(val rom: File, val files: List<File>)
     internal var backupPick by mutableStateOf<BackupPick?>(null)
@@ -1332,6 +1336,8 @@ class LibraryActivity : ComponentActivity() {
                 )
             }
 
+            syncAsk?.let { a -> SyncQuestion(a, m) }
+
             backupPick?.let { b ->
                 OptionSelector(
                     tr("RESTORE BACKUP"), b.files.indices.toList(), -1, { backupLabel(b.files[it]) }, m,
@@ -2263,7 +2269,95 @@ class LibraryActivity : ComponentActivity() {
         launchHere(rom)
     }
 
-    private fun launchHere(rom: File) {
+    /** SYNC FOLDER's answers, in the order they're listed. */
+    private enum class SyncPick { USE, KEEP, LATER }
+
+    /** The SYNC FOLDER's copy is newer, or both changed: which save the game starts from. CANCEL doesn't start it. */
+    @Composable
+    private fun SyncQuestion(a: SyncAsk, m: GbaTextMetrics) {
+        val c = a.check
+        val theirs = c.remote ?: return
+        val from = theirs.device.ifEmpty { tr("another device") }
+        OptionSelector(
+            if (c.state == SaveSync.State.CONFLICT) tr("TWO DIFFERENT SAVES") else tr("SYNCED SAVE"),
+            SyncPick.entries.toList(), SyncPick.USE,
+            {
+                when (it) {
+                    SyncPick.USE -> tr("USE SYNCED SAVE")
+                    SyncPick.KEEP -> tr("KEEP THIS ONE")
+                    SyncPick.LATER -> tr("LATER")
+                }
+            },
+            m,
+            onPick = { pick ->
+                syncAsk = null
+                when (pick) {
+                    SyncPick.USE -> useSyncedSave(a)
+                    SyncPick.KEEP -> { SaveSync.keepMine(c, syncRecords, SaveSync.gameName(a.rom)); launchHere(a.rom, synced = true) }
+                    SyncPick.LATER -> launchHere(a.rom, synced = true)
+                }
+            },
+            onDismiss = { syncAsk = null },
+            note = if (c.state == SaveSync.State.CONFLICT) tr("This save and the SYNC FOLDER's both changed since they were last synced.")
+                else tr("The SYNC FOLDER has a newer save for this game."),
+            detail = {
+                when (it) {
+                    SyncPick.USE -> from + ", " + SaveSync.whenText(theirs.time)
+                    SyncPick.KEEP -> if (c.local) tr("THIS DEVICE") + ", " + SaveSync.whenText(c.localTime) else tr("NO SAVE HERE YET")
+                    SyncPick.LATER -> tr("ASK NEXT TIME")
+                }
+            },
+        )
+    }
+
+    /** This device's SYNC FOLDER records: the copy each game last synced. */
+    private val syncRecords get() = File(filesDir, "save-sync")
+
+    /** USE SYNCED SAVE: the folder's copy becomes the game's save (its own backed up first), off the UI thread, then
+     * the game starts. */
+    private fun useSyncedSave(a: SyncAsk) {
+        Thread({
+            val why = SaveSync.useSynced(a.check, File(prefs.saveSyncDir ?: ""), syncRecords, SaveSync.gameName(a.rom), a.save)
+            runOnUiThread {
+                // Not used: the save is as it was, and the game doesn't start (the player sees why and starts it again).
+                val say = when (why) {
+                    null -> null
+                    SaveSync.NotUsed.COPY_CHANGED -> tr("The synced save changed or can't be read now, so your save wasn't replaced")
+                    SaveSync.NotUsed.SAVE_CHANGED -> tr("Your save changed while you were asked, so it wasn't replaced")
+                    SaveSync.NotUsed.NO_BACKUP, SaveSync.NotUsed.WRITE_FAILED -> tr("Couldn't back up or replace your save, so it's as it was")
+                }
+                if (say != null) Toast.makeText(this, say, Toast.LENGTH_LONG).show() else launchHere(a.rom, synced = true)
+            }
+        }, "pokedaisy-sync").start()
+    }
+
+    /** SYNC FOLDER on: [rom]'s save against the folder's copy (off the UI thread). True when that went to a question
+     * or a check; [launchHere] runs again once it's answered. */
+    private fun syncFirst(rom: File): Boolean {
+        val dir = prefs.saveSyncDir ?: return false
+        if (com.pokedaisy.app.n3ds.N3dsCart.isCartName(rom)) return false
+        val save = SavesLocation.saveFor(this, prefs, rom)
+        Thread({
+            val c = runCatching { SaveSync.check(File(dir), syncRecords, SaveSync.gameName(rom), save) }
+                .getOrDefault(SaveSync.Check(SaveSync.State.UNREADABLE))
+            runOnUiThread {
+                if (isDestroyed) return@runOnUiThread
+                when (c.state) {
+                    SaveSync.State.NO_FOLDER ->
+                        Toast.makeText(this, tr("The SYNC FOLDER can't be reached, so this game's save stays as it is here"), Toast.LENGTH_LONG).show()
+                    SaveSync.State.UNREADABLE ->
+                        Toast.makeText(this, tr("The SYNC FOLDER's save for this game can't be read yet (still syncing?), so it was left alone"), Toast.LENGTH_LONG).show()
+                    else -> Unit
+                }
+                if (c.asks) syncAsk = SyncAsk(rom, save, c) else launchHere(rom, synced = true)
+            }
+        }, "pokedaisy-sync").start()
+        return true
+    }
+
+    private fun launchHere(rom: File, synced: Boolean = false) {
+        // SYNC FOLDER: a newer save there is asked about first.
+        if (!synced && syncFirst(rom)) return
         // The game puts its own window on the second screen.
         secondScreen.dismiss()
         launcher.menu = null

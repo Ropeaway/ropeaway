@@ -781,6 +781,12 @@ class SettingsActivity : ComponentActivity() {
         prefs.extraSaveDirs = prefs.extraSaveDirs + path
         folderTick++
     }
+    private val pickSyncFolder = registerForActivityResult(StorageAccess.PickFolder()) { uri ->
+        val path = pickedFolder(uri) ?: return@registerForActivityResult
+        prefs.saveSyncDir = path
+        folderTick++
+        revision++
+    }
     private val lookPickBackupsFolder = registerForActivityResult(StorageAccess.PickFolder()) { uri ->
         val path = pickedFolder(uri) ?: return@registerForActivityResult
         prefs.saveBackupsDir = path
@@ -2883,6 +2889,7 @@ class SettingsActivity : ComponentActivity() {
                 subtitle = "A copy of the save each time a game starts",
                 labelBadge = com.pokedaisy.app.companion.NewFeatures.badge(com.pokedaisy.app.companion.NewFeatures.SAVE_BACKUPS),
             ) { screen = Screen.BACKUPS },
+            syncFolderRow(),
             SettingRow(tk("SAVE STATES"), humanSize(states), opensPage = true) { screen = Screen.STATES_FOLDER },
         )
     }
@@ -3101,6 +3108,28 @@ class SettingsActivity : ComponentActivity() {
                         }
                     }
                 })
+            }
+        }
+    }
+
+    /** SYNC FOLDER: OFF, or the folder each game's save is synced through ([SaveSync]); a tap picks a folder or turns
+     * it off. */
+    private fun syncFolderRow(): SettingRow {
+        val dir = prefs.saveSyncDir
+        return SettingRow(
+            tk("SYNC FOLDER"), dir?.let { shortPath(it) } ?: tk("OFF"),
+            subtitle = "Keeps each game's save in a folder another app syncs between your devices",
+            labelBadge = com.pokedaisy.app.companion.NewFeatures.badge(com.pokedaisy.app.companion.NewFeatures.SAVE_SYNC),
+        ) {
+            val pick = if (dir == null) tk("CHOOSE FOLDER") else tk("CHANGE FOLDER")
+            selector = Selector(
+                tk("SYNC FOLDER"), listOf(pick, tk("OFF")), if (dir == null) tk("OFF") else pick,
+                detail = {
+                    if (it == tk("OFF")) tr("Saves stay on this device only")
+                    else tr("Syncthing, or a cloud drive's folder")
+                },
+            ) {
+                if (it == tk("OFF")) { prefs.saveSyncDir = null; folderTick++ } else pickFolder(pickSyncFolder)
             }
         }
     }

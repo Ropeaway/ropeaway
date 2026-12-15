@@ -3472,6 +3472,7 @@ class PokeDaisyActivity : Activity() {
             view.unbindCoreBlocking()
             coopStop()
             stopEngineWithResume()
+            syncSave()
         }
         ffMusicRenderer?.stop()
         ffMusicRenderer = null
@@ -3566,8 +3567,39 @@ class PokeDaisyActivity : Activity() {
             coopStop()
             // (as stopEngineWithResume: no resume state after a co-op battle lost the own game)
             if (coopLost) { dropResumeState(); engine.stop() } else states?.let { engine.stopWithSuspend(it.resumeFile) } ?: engine.stop()
+            syncSave()
         }
         view.onPause()
+    }
+
+    /** One SYNC FOLDER copy at a time, off the UI thread. */
+    private val syncExec = java.util.concurrent.Executors.newSingleThreadExecutor { r ->
+        Thread(r, "pokedaisy-sync").apply { isDaemon = true }
+    }
+
+    /** The game stopped: SYNC FOLDER on, its save goes there ([SaveSync.push]: only over the copy this device last
+     * synced, that one backed up first). A copy the library hasn't asked about yet is left alone, and said so. */
+    private fun syncSave() {
+        val r = rom ?: return
+        if (engine.running) return   // still writing (a stop that didn't finish): never read a save mid-game
+        val prefs = Prefs(this)
+        val dir = prefs.saveSyncDir ?: return
+        val save = SavesLocation.saveFor(this, prefs, r)
+        val app = applicationContext
+        syncExec.execute {
+            val done = runCatching {
+                SaveSync.push(
+                    File(dir), File(app.filesDir, "save-sync"), SaveSync.gameName(r), save,
+                    "${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL}".trim(), "Ropeaway ${BuildConfig.VERSION_NAME}",
+                )
+            }.getOrDefault(SaveSync.Push.FAILED)
+            val say = when (done) {
+                SaveSync.Push.HELD -> tr("Not synced: the SYNC FOLDER has a save you haven't picked yet. It asks next time")
+                SaveSync.Push.FAILED -> tr("Couldn't write to the SYNC FOLDER. Your save is safe here")
+                else -> null
+            } ?: return@execute
+            android.os.Handler(android.os.Looper.getMainLooper()).post { Toast.makeText(app, say, Toast.LENGTH_LONG).show() }
+        }
     }
 
     /** Battery level for the companion's SETTINGS title and the status bar (see DeviceBattery). */
