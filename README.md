@@ -367,7 +367,7 @@ PC fan games made with RPG Maker XP, VX or VX Ace (most on Pokemon Essentials) p
 ¹ Checked with the Android player and its scripts on a PC (the games' title, a new game up to the first map you
 walk on, a save, and that save loaded back); a phone hasn't played them yet.
 
-Also checked on Android: Keishou ✅ (a new game starts), Giovanni Origins ◐ (its title and `New Game` menu).
+Also checked on Android: Keishou ◐ (a new game starts; the companion not checked yet), Giovanni Origins ◐ (its title and `New Game` menu).
 Another RPG Maker game with a `Game.ini` plays as well, untested. No companion data from a real playthrough of a fan
 game exists yet, so treat the wings' tags as expected, not proven.
 

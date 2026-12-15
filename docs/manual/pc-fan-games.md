@@ -438,7 +438,7 @@ the companion read it.
 | Eon Guardians | Plays: a new game starts |
 | Indigo | Plays: a new game starts, in English |
 | Itinerant | Plays: a new game starts |
-| Keishou | Plays: a new game starts, and you type your name with the phone's keyboard |
+| Keishou | Starts: a new game, and you type your name with the phone's keyboard; the companion wasn't checked yet |
 | Reborn | Plays: a new game starts |
 | Rejuvenation | Starts: its title screen; on the emulator it ran out of memory there, so it needs a phone to check further |
 | Floral Tempest | Plays: a new game starts |
