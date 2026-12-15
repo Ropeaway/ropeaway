@@ -72,6 +72,7 @@ enum pd_new_feature {
     PD_NEW_NEW_POKEMON, // a GBA game's EDIT SAVE: COPY IT, MAKE AN EGG and MAKE THE OTHER STARTERS (linux/save_edit.h)
     PD_NEW_LAST_FORM_SETS, // a GBA game's EDIT SAVE: PRESETS, NATURE, QUICK EVS and PERFECT go by the last form
     PD_NEW_3DS_SAVES,   // a 3DS game's EDIT SAVE: X / Y and Omega Ruby / Alpha Sapphire saves (n3ds/save_edit_3ds.cpp)
+    PD_NEW_GEN7_SAVES,  // a 3DS game's EDIT SAVE: Sun / Moon and Ultra Sun / Ultra Moon saves, signed again (memecrypto.h)
     PD_NEW_COUNT
 };
 

@@ -1,9 +1,12 @@
-// GPL-3.0. SAVE EDITOR's 3DS part (save_edit_3ds.cpp) on a made-up X save: X's own blocks and table, two Pokemon in
-// the party and one in a box, a bag, the cart's tables made up with invented names. Each change is read back from the
-// built file, the table's CRCs check, every other byte stays, and broken or unknown saves are refused.
-// POCKET_SAVE_EDIT_3DS_SAVE and POCKET_SAVE_EDIT_3DS_CART name a real "main" and its cart to try (read, never written).
+// GPL-3.0. SAVE EDITOR's 3DS part (save_edit_3ds.cpp) on made-up X and Ultra Sun saves: each game's own blocks and
+// table, two Pokemon in the party and one in a box, a bag, the cart's tables made up with invented names. Each change
+// is read back from the built file, the table's CRCs (and Ultra Sun's signature) check, every other byte stays, and
+// broken or unknown saves are refused. memecrypto.cpp's hashes and AES are checked on their published vectors.
+// POCKET_SAVE_EDIT_3DS_SAVE and POCKET_SAVE_EDIT_3DS_CART name a real "main" and its cart to try (read, never written);
+// an Ultra Sun save may be tried with an Ultra Moon cart, whose tables are the same.
 #include "../save_edit.h"
 #include "gen6.h"
+#include "memecrypto.h"
 #include "n3ds_cart.h"
 #include "tests/gen6_fixture.h"
 
@@ -16,7 +19,7 @@
 #include <vector>
 
 extern "C" {
-const struct se_ops* se_gen6_ops;  // save_edit.c's, which the test doesn't link
+const struct se_ops *se_gen6_ops, *se_gen7_ops;  // save_edit.c's, which the test doesn't link
 }
 
 using namespace gen6_fixture;
@@ -99,19 +102,19 @@ Bytes made_save() {
   seal(b);
   return b;
 }
-void made_tables(Gen6Tables& names, Gen6SaveTables& t) {
-  names.species.assign(722, "");
-  for (int i = 1; i < 722; i++) names.species[size_t(i)] = "Mon" + std::to_string(i);
+void made_tables(Gen6Tables& names, Gen6SaveTables& t, int species = 721) {
+  names.species.assign(size_t(species) + 1, "");
+  for (int i = 1; i <= species; i++) names.species[size_t(i)] = "Mon" + std::to_string(i);
   names.species[1] = "Sproutle", names.species[2] = "Bloomtle", names.species[3] = "Gruff";
-  names.moves.assign(700, "");
-  for (int i = 1; i < 700; i++) names.moves[size_t(i)] = "Move" + std::to_string(i);
-  names.items.assign(800, "");
-  for (int i = 1; i < 800; i++) names.items[size_t(i)] = "Item" + std::to_string(i);
-  t.movePp.assign(700, 10);
+  names.moves.assign(730, "");
+  for (int i = 1; i < 730; i++) names.moves[size_t(i)] = "Move" + std::to_string(i);
+  names.items.assign(1000, "");
+  for (int i = 1; i < 1000; i++) names.items[size_t(i)] = "Item" + std::to_string(i);
+  t.movePp.assign(730, 10);
   t.movePp[0] = 0, t.movePp[1] = 35;
-  t.abilities.assign(192, "");
-  for (int i = 1; i < 192; i++) t.abilities[size_t(i)] = "Ability" + std::to_string(i);
-  t.personal.assign(722, Bytes(0x50, 0));
+  t.abilities.assign(240, "");
+  for (int i = 1; i < 240; i++) t.abilities[size_t(i)] = "Ability" + std::to_string(i);
+  t.personal.assign(size_t(species) + 1, Bytes(0x54, 0));
   for (auto& r : t.personal) {
     for (int s = 0; s < 6; s++) r[size_t(s)] = 50;
     r[0x12] = 127, r[0x15] = 0, r[0x18] = 1, r[0x19] = 2, r[0x20] = 1;
@@ -120,7 +123,7 @@ void made_tables(Gen6Tables& names, Gen6SaveTables& t) {
 save_edit* open_bytes(const Bytes& b, uint64_t id = n3ds::POKEMON_X_USA) {
   Gen6Tables names;
   Gen6SaveTables t;
-  made_tables(names, t);
+  made_tables(names, t, id == n3ds::POKEMON_US_USA || id == n3ds::POKEMON_UM_USA ? 807 : 721);
   char err[200] = "";
   save_edit* e = se_open_gen6_tables(b.data(), b.size(), id, &names, &t, err, sizeof err);
   if (!e) std::fprintf(stderr, "refused: %s\n", err);
@@ -135,6 +138,83 @@ Bytes built(save_edit* e) {
   assert(ok);
   Bytes b(out, out + size);
   std::free(out);
+  return b;
+}
+// Ultra Sun's blocks, by length (PKHeX's table, the same as a real save's).
+const size_t USUM_BLOCKS[] = {0xe28,  0x7c,   0x14,   0xc0,  0x61c,  0xe00,  0xf78,  0x228, 0x30c, 0x1fc,
+                              0x4c,   0x4,    0x58,   0x5e6, 0x36600, 0x572c, 0x8,    0x1218, 0x1a08, 0x6408,
+                              0x6408, 0x3998, 0x100,  0x100, 0x10528, 0x204,  0xb60,  0x3f50, 0x358, 0x728,
+                              0x200,  0x718,  0x1fc,  0x200, 0x120,  0x1c8,  0x200,  0x39c, 0x400};
+constexpr size_t SIZE7 = 0x6CC00, TABLE7 = SIZE7 - 0x1F0, SIG7 = 0x6C100;
+uint16_t crc16_7(const uint8_t* p, size_t n) {
+  uint16_t crc = 0xFFFF;
+  for (size_t i = 0; i < n; i++) {
+    crc ^= p[i];
+    for (int b = 0; b < 8; b++) crc = uint16_t(crc & 1 ? crc >> 1 ^ 0xA001 : crc >> 1);
+  }
+  return uint16_t(~crc);
+}
+void clear_sig(Bytes& block) {  // the signature's 0x80 bytes, 0x100 into the last block
+  for (size_t k = 0x100; k < 0x180 && k < block.size(); k++) block[k] = 0;
+}
+std::vector<size_t> starts7() {
+  std::vector<size_t> s;
+  size_t at = 0;
+  for (size_t len : USUM_BLOCKS) s.push_back(at), at = (at + len + 0x1FF) & ~size_t(0x1FF);
+  return s;
+}
+// Each block's CRC (the last one's with the signature cleared), then the signature.
+bool table_checks7(const Bytes& b) {
+  const auto s = starts7();
+  for (size_t i = 0; i < s.size(); i++) {
+    Bytes block(b.begin() + long(s[i]), b.begin() + long(s[i] + USUM_BLOCKS[i]));
+    if (i == 36) clear_sig(block);
+    if (rd16(b, TABLE7 + 4 + 8 * i + 6) != crc16_7(block.data(), block.size())) return false;
+  }
+  return true;
+}
+void seal7(Bytes& b) {
+  const auto s = starts7();
+  for (size_t i = 0; i < s.size(); i++) {
+    Bytes block(b.begin() + long(s[i]), b.begin() + long(s[i] + USUM_BLOCKS[i]));
+    if (i == 36) clear_sig(block);
+    put16(b, TABLE7 + 4 + 8 * i + 6, crc16_7(block.data(), block.size()));
+  }
+  meme_sign_save(b.data(), b.size());
+}
+uint32_t slot7(int id, int count, uint32_t extra = 0) { return uint32_t(id) | uint32_t(count) << 10 | extra; }
+Bytes made_save7() {
+  Bytes b(SIZE7, 0);
+  put32(b, TABLE7, 0x42454546);
+  for (size_t i = 0; i < std::size(USUM_BLOCKS); i++) {
+    put32(b, TABLE7 + 4 + 8 * i, uint32_t(USUM_BLOCKS[i]));
+    put16(b, TABLE7 + 4 + 8 * i + 4, uint32_t(i));
+  }
+  b[0x1400 + 0x35] = 2;                             // English
+  put32(b, 0x4400 + 4, 4321);                       // money
+  put32(b, 0, slot7(4, 10, 7u << 20 | 1u << 30));   // ITEMS: item 4 x10, its bag order and NEW mark set
+  put32(b, 4, slot7(17, 3));
+  put32(b, 0x6AC, slot7(600, 1));                   // a key item
+  put32(b, 0x9C4, slot7(328, 1));                   // a TM
+  put32(b, 0xD70, slot7(776, 1));                   // a Z-Crystal
+  uint8_t raw[PK6_PARTY];
+  for (int i = 0; i < 2; i++) {
+    const Bytes p = plain(0x7654321u + 77u * uint32_t(i), 1 + i, 125, 5);
+    pk6_encrypt(p.data(), raw, true);
+    std::memcpy(&b[0x1600 + PK6_PARTY * size_t(i)], raw, PK6_PARTY);
+  }
+  b[0x1600 + 0x618] = 2;
+  for (int k = 0; k < 2; k++) {  // two in the PC: box 4 slot 8 and box 4 slot 9
+    const Bytes boxed = plain(0xBEEFF00Du + uint32_t(k), 3, 8000, 0);
+    pk6_encrypt(boxed.data(), raw, false);
+    std::memcpy(&b[0x5200 + (3 * 30 + 7 + size_t(k)) * PK6_STORED], raw, PK6_STORED);
+  }
+  // The PC's layout: box names (so it isn't a blank one), and battle team 1 holding box 4 slot 9, locked.
+  b[0x4C00] = 'B';
+  for (int i = 0; i < 36; i++) put16(b, 0x4C00 + 0x4C4 + 2 * size_t(i), 0xFFFF);
+  put16(b, 0x4C00 + 0x4C4, 3 << 8 | 8);
+  b[0x4C00 + 0x5BA] = 1;
+  seal7(b);
   return b;
 }
 Bytes read_file(const char* path) {
@@ -236,8 +316,97 @@ int main() {
   assert(!open_bytes(broken));
   Bytes small(save.begin(), save.end() - 0x200);
   assert(!open_bytes(small));
-  assert(!open_bytes(save, n3ds::POKEMON_SUN_USA));
-  assert(!open_bytes(save, n3ds::POKEMON_OR_USA));  // an X save isn't an Omega Ruby one
+  assert(!open_bytes(save, n3ds::POKEMON_SUN_USA));  // an X save isn't a Sun one
+  assert(!open_bytes(save, n3ds::POKEMON_OR_USA));   // nor an Omega Ruby one
+
+  // The signature's parts on their published vectors, and signing on a made-up table.
+  {
+    uint8_t h[32];
+    sha1(reinterpret_cast<const uint8_t*>("abc"), 3, h);
+    const uint8_t sha1abc[] = {0xa9, 0x99, 0x3e, 0x36, 0x47, 0x06, 0x81, 0x6a, 0xba, 0x3e,
+                               0x25, 0x71, 0x78, 0x50, 0xc2, 0x6c, 0x9c, 0xd0, 0xd8, 0x9d};
+    assert(!std::memcmp(h, sha1abc, 20));
+    sha256(reinterpret_cast<const uint8_t*>("abc"), 3, h);
+    const uint8_t sha256abc[] = {0xba, 0x78, 0x16, 0xbf, 0x8f, 0x01, 0xcf, 0xea, 0x41, 0x41, 0x40,
+                                 0xde, 0x5d, 0xae, 0x22, 0x23, 0xb0, 0x03, 0x61, 0xa3, 0x96, 0x17,
+                                 0x7a, 0x9c, 0xb4, 0x10, 0xff, 0x61, 0xf2, 0x00, 0x15, 0xad};
+    assert(!std::memcmp(h, sha256abc, 32));
+    const std::string million(1000000, 'a');  // a long input (FIPS 180's third vector, first bytes)
+    sha256(reinterpret_cast<const uint8_t*>(million.data()), million.size(), h);
+    assert(h[0] == 0xcd && h[1] == 0xc7 && h[2] == 0x6e && h[31] == 0xd0);
+    uint8_t key[16], block[16];
+    for (int i = 0; i < 16; i++) key[i] = uint8_t(i), block[i] = uint8_t(i * 0x11);
+    aes128_encrypt(key, block);
+    const uint8_t fips197[] = {0x69, 0xc4, 0xe0, 0xd8, 0x6a, 0x7b, 0x04, 0x30,
+                               0xd8, 0xcd, 0xb7, 0x80, 0x70, 0xb4, 0xc5, 0x5a};
+    assert(!std::memcmp(block, fips197, 16));
+    aes128_decrypt(key, block);
+    for (int i = 0; i < 16; i++) assert(block[i] == uint8_t(i * 0x11));
+  }
+
+  // Ultra Sun: u32 bag slots, 32 boxes, the reflected CRC and the signature.
+  {
+    const Bytes save7 = made_save7();
+    assert(table_checks7(save7) && meme_verify_save(save7.data(), save7.size()));
+    Bytes resigned = save7;
+    meme_sign_save(resigned.data(), resigned.size());
+    assert(resigned == save7);  // the same table signs the same way
+    e = open_bytes(save7, n3ds::POKEMON_US_USA);
+    assert(e && !std::strcmp(e->ops->title(e), "POKéMON ULTRA SUN") && e->ops == se_gen7_ops);
+    assert(e->ops->money(e) == 4321 && e->ops->boxes(e) == 32 && e->ops->pockets(e) == 7);
+    assert(!std::strcmp(e->ops->pocket_name(e, 2), "TMs") && !std::strcmp(e->ops->pocket_name(e, 5), "Z-CRYSTALS"));
+    assert(e->ops->species_max(e) == 807);
+    assert(e->ops->pocket_item(e, 0, 0, &it) && it.id == 4 && it.count == 10);
+    assert(e->ops->pocket_item(e, 0, 1, &it) && it.id == 17 && it.count == 3);
+    assert(e->ops->pocket_item(e, 5, 0, &it) && it.id == 776);
+    assert(e->ops->mon(e, SE_PARTY, 1, &m) && m.species == 2 && e->ops->mon(e, 3, 7, &m) && m.species == 3);
+    assert(e->ops->set_item(e, 0, 0, 4, 250, err, sizeof err));
+    assert(!e->ops->set_item(e, 5, 0, 776, 0, err, sizeof err));     // Z-Crystals stay
+    assert(!e->ops->set_item(e, 2, 0, 328, 2, err, sizeof err));     // one TM each
+    assert(e->ops->set_money(e, 7654321, err, sizeof err));
+    assert(e->ops->mon(e, SE_PARTY, 0, &m));
+    want = m, want.level = 40, want.held = 776;                      // a Z-Crystal may be held
+    assert(e->ops->set_mon(e, SE_PARTY, 0, &want, err, sizeof err));
+    assert(e->ops->mon(e, 3, 8, &m));
+    want = m, want.level = 60;
+    assert(!e->ops->set_mon(e, 3, 8, &want, err, sizeof err));       // on a locked battle team
+    assert(e->ops->mon(e, 3, 7, &m));
+    want = m, want.level = 60, want.species = 5;
+    assert(e->ops->set_mon(e, 3, 7, &want, err, sizeof err));
+    const Bytes out7 = built(e);
+    assert(table_checks7(out7) && meme_verify_save(out7.data(), out7.size()));
+    assert(e->ops->verify(e, out7.data(), out7.size(), err, sizeof err));
+    const auto s7 = starts7();
+    for (size_t i = 0; i < SIZE7; i++) {
+      if (out7[i] == save7[i]) continue;
+      bool inside = i >= SIG7 && i < SIG7 + 0x80;
+      for (size_t k = 0; k < s7.size() && !inside; k++)
+        inside = (i >= s7[k] && i < s7[k] + USUM_BLOCKS[k] && (k == 0 || k == 4 || k == 9 || k == 14)) ||
+                 i == TABLE7 + 4 + 8 * k + 6 || i == TABLE7 + 4 + 8 * k + 7;
+      assert(inside);
+    }
+    assert(std::memcmp(&out7[SIG7], &save7[SIG7], 0x80));  // signed again
+    Bytes tampered7 = out7;
+    tampered7[TABLE7 + 4 + 6] ^= 1;  // a CRC changed after signing
+    assert(!meme_verify_save(tampered7.data(), tampered7.size()));
+    assert(!e->ops->verify(e, tampered7.data(), tampered7.size(), err, sizeof err));
+    e->ops->free(e);
+    e = open_bytes(out7, n3ds::POKEMON_US_USA);
+    assert(e && e->ops->money(e) == 7654321);
+    assert(e->ops->pocket_item(e, 0, 0, &it) && it.id == 4 && it.count == 250);
+    assert(rd16(out7, 2) >> 4 == ((7u << 20 | 1u << 30 | 250u << 10) >> 20) && (out7[3] & 0x40));  // order, NEW kept
+    assert(e->ops->mon(e, SE_PARTY, 0, &m) && m.level == 40 && m.held == 776);
+    assert(e->ops->mon(e, 3, 7, &m) && m.species == 5 && m.level == 60);
+    e->ops->free(e);
+    // Refused: an unsigned save, a broken signature, the signature's block changed.
+    Bytes unsigned7 = save7;
+    std::fill(unsigned7.begin() + long(SIG7), unsigned7.begin() + long(SIG7 + 0x80), 0);
+    assert(!open_bytes(unsigned7, n3ds::POKEMON_US_USA));
+    Bytes badSig = save7;
+    badSig[SIG7 + 0x50] ^= 1;
+    assert(!open_bytes(badSig, n3ds::POKEMON_US_USA));
+    assert(!open_bytes(save7, n3ds::POKEMON_SUN_USA));  // an Ultra Sun save isn't a Sun one
+  }
 
   // A real save and its cart, read and changed in memory only.
   const char* realSave = std::getenv("POCKET_SAVE_EDIT_3DS_SAVE");
@@ -246,10 +415,14 @@ int main() {
     const Bytes real = read_file(realSave);
     e = se_open_gen6(real.data(), real.size(), realCart, err, sizeof err);
     if (!e) std::fprintf(stderr, "real save refused: %s\n", err);
+    if (real.size() == kSaveSizeUSUM || real.size() == kSaveSizeSM) {  // its own signature checks, and signs the same
+      Bytes again = real;
+      assert(meme_verify_save(real.data(), real.size()) && meme_sign_save(again.data(), again.size()) && again == real);
+    }
     assert(e);
     int party = 0, boxed = 0;
     for (int i = 0; i < 6; i++) party += e->ops->mon(e, SE_PARTY, i, &m);
-    for (int b = 0; b < 31; b++)
+    for (int b = 0; b < e->ops->boxes(e); b++)
       for (int i = 0; i < 30; i++) boxed += e->ops->mon(e, b, i, &m);
     std::printf("%s: money %ld, %d in the party, %d in the boxes\n", e->ops->title(e), e->ops->money(e), party, boxed);
     assert(party >= 1);

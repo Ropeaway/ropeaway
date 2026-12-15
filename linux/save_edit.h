@@ -128,7 +128,8 @@ extern struct save_edit *(*se_gen4_opener)(const uint8_t *save, size_t saveSize,
 struct save_edit *se_open_gen4(const uint8_t *save, size_t saveSize, const uint8_t *rom, size_t romSize, char *err,
                                size_t errSize);
 
-/* X / Y and Omega Ruby / Alpha Sapphire (n3ds/save_edit_3ds.cpp's se_open_gen6): SAVE is the cart's "main" file, CART
+/* X / Y, Omega Ruby / Alpha Sapphire, Sun / Moon and Ultra Sun / Ultra Moon (n3ds/save_edit_3ds.cpp's se_open_gen6): SAVE
+ * is the cart's "main" file, CART
  * the .3ds / .cci it belongs to (its tables are read from the file). The 3DS build sets it at start, NULL without one. */
 extern struct save_edit *(*se_n3ds_opener)(const uint8_t *save, size_t saveSize, const char *cart, char *err,
                                            size_t errSize);
@@ -144,8 +145,9 @@ int se_national(struct save_edit *e, int species);
  * Black 2 / White 2, 6 for X / Y and Omega Ruby / Alpha Sapphire (PRESETS lists that generation's sets). */
 int se_generation(struct save_edit *e);
 /* Black / White and Black 2 / White 2's ops (set by dsperate/save_edit_ds.cpp when it opens one), and X / Y and Omega
- * Ruby / Alpha Sapphire's (n3ds/save_edit_3ds.cpp), for se_generation (6 for those). */
-extern const struct se_ops *se_gen5_ops, *se_gen6_ops;
+ * Ruby / Alpha Sapphire's and Sun / Moon and Ultra Sun / Ultra Moon's (n3ds/save_edit_3ds.cpp), for se_generation (6
+ * and 7 for those). */
+extern const struct se_ops *se_gen5_ops, *se_gen6_ops, *se_gen7_ops;
 
 /* TRADE SAVES (Gen 3 saves only), PC box to PC box with the games' own rules; nothing is written until se_save_both.
  * se_trade_ready: a save the trade works with (the retail games' and the hacks that keep their Pokemon as they do;
