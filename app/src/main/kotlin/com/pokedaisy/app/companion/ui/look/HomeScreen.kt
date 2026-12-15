@@ -319,19 +319,27 @@ private fun Tag(t: LookTheme, tag: HomeTag) {
     ) { LookText(t, tag.label, 0.66f, color = text, bold = true) }
 }
 
-/** A cover: the art cropped to fill, or a coloured card with the name; the console's badge in the corner. */
+/** A cover's shape: 2:3, SteamGridDB's tall grid (600x900), so a full cover shows whole (the desktop's too). */
+internal const val COVER_ASPECT = 2f / 3f
+
+/** How [art] fills a [COVER_ASPECT] cover: a tall cover (near 2:3) fills it, anything else (a square box, a wide
+ * banner) is shown whole on the game's colours, never cut. */
+internal fun coverScale(art: ImageBitmap): ContentScale =
+    if (kotlin.math.abs(art.width.toFloat() / art.height / COVER_ASPECT - 1f) > 0.12f) ContentScale.Fit else ContentScale.Crop
+
+/** A cover: the art ([coverScale]), or a coloured card with the name; the console's badge in the corner. */
 @Composable
 private fun Cover(t: LookTheme, g: HomeGame, modifier: Modifier, small: Boolean = false) {
     val c = t.c
     val shape = RoundedCornerShape(t.em * c.radius * 0.55f)
     Box(
-        modifier.aspectRatio(3f / 4f).clip(shape)
+        modifier.aspectRatio(COVER_ASPECT).clip(shape)
             .background(Brush.linearGradient(listOf(g.c1, g.c2)))
             .border(maxOf(1f, t.em.value * c.edgeW).dp, c.edge, shape),
     ) {
         if (g.art != null) {
             Image(
-                g.art, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop,
+                g.art, null, Modifier.fillMaxSize(), contentScale = coverScale(g.art),
                 alpha = if (c.dimArt) 0.82f else 1f,
                 colorFilter = if (c.lcdArt) ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0.55f) }) else null,
             )
@@ -596,7 +604,7 @@ private fun ShowAllTile(t: LookTheme, shelf: HomeShelf, modifier: Modifier, onCl
             .padding(t.em * 0.3f),
     ) {
         Column(
-            Modifier.fillMaxWidth().aspectRatio(3f / 4f).clip(shape).background(c.card)
+            Modifier.fillMaxWidth().aspectRatio(COVER_ASPECT).clip(shape).background(c.card)
                 .border(maxOf(1f, t.em.value * c.edgeW).dp, c.edge, shape)
                 .clickable(interactionSource = src, indication = null, onClick = onClick),
             verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally,
