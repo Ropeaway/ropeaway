@@ -1057,6 +1057,9 @@ Saves are fixed on the way in, and the line under the list says what was done:
 - NO$GBA's header, the Action Replay header and DeSmuME's footer come off.
 - Odd sizes are evened out to the size the game uses: extra bytes after the save
   go, a short one is filled out. A DS save is made the size of the game's own.
+  Boundless Black 2's save is 1 MB here: one another emulator kept at 512 KB is
+  filled out to 1 MB, so bring such a save in with `IMPORT SAVE` rather than
+  copying it beside the game.
   The clock data some emulators add after a GBA or Game Boy save is kept.
 - An empty save (never written by a game) and a file too small or too big for
   the game are refused.

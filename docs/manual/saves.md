@@ -118,6 +118,7 @@ Saves are fixed on the way in, and the confirmation says what was done:
 - RetroArch's compressed saves are unpacked.
 - NO$GBA's header, the Action Replay header and DeSmuME's footer come off.
 - Odd sizes are evened out to the size the game uses, and a DS save is made the size of the game's own. The clock data some emulators keep after a save stays.
+- Boundless Black 2's save is 1 MB in Ropeaway. A 512 KB one from another emulator is filled out to 1 MB on the way in.
 - An empty save, or a file too small or too big for the game, is refused.
 
 Before you confirm with `IMPORT`:

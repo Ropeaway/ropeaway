@@ -1263,6 +1263,11 @@ Every change, one line each (a pull request that changes what the fork adds upda
   pictures and icons, seen and caught from the save and from the hack's own Pokédex block in RAM; its `MAP` is its own
   Town Map, Unova and Johto side by side, with the places you've reached marked; its `GUIDE` has `HERE` by season,
   `NEXT BOSS` with its own teams, `EVOLUTIONS` (its new methods too) and `WHERE IS`, all read from the cart.
+- **Boundless Black 2's 512 KB saves come in at 1 MB** (both apps): melonDS gives the hack's game code 1 MB of save (it
+  keeps its own blocks, the added species' Pokédex among them, in the second half), so a save another emulator cut to
+  Black 2's 512 KB wouldn't open on the desktop. `IMPORT SAVE` now fills such a save out to 1 MB with blank flash, the
+  game's own save backed up first as for any import; a save the game already has is never resized. The desktop's
+  import also stops if the game's save changed while it ran, and `IMPORT ALL NEW` skips a game that got a save meanwhile.
 - **HeartFelt Gold back on** on the desktop host (PokeDaisy 1.7.0 lists it): `PARTY`, `BAG`, `MAP`, `DEX`, `BATTLE`
   and a `GUIDE` with `HERE` and `NEXT BOSS`, from its own save offsets and the tables its cart holds, as before #139.
   Its library tag reads PARTLY again.

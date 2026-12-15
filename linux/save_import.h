@@ -27,6 +27,14 @@ enum { SI_OK, SI_EMPTY, SI_TOO_SMALL, SI_TOO_BIG, SI_WRONG_SIZE, SI_UNREADABLE }
  * what was changed on the way, in words for the player ("" when the file was used as it is). */
 int si_convert(int system, const unsigned char *in, size_t n, size_t want, unsigned char **out, size_t *outN,
                char *fixed, size_t fixedSize);
+/* The save a DS game's cart has (in melonDS, the DS games' emulator) when its game code says it differs from what
+ * other emulators give it, from the first 16 bytes of its file (HEAD, N bytes); 0 when nothing is known. Boundless
+ * Black 2 (IMWE): 1 MB, where another emulator may have cut its save to Black 2's 512 KB. */
+size_t si_nds_cart_save_size(const unsigned char *head, size_t n);
+/* si_convert for a DS game whose cart's save size is known (CART, from si_nds_cart_save_size): made that size whatever
+ * size the game's save has now, and said so ("filled out to 1 MB"). */
+int si_convert_cart(const unsigned char *in, size_t n, size_t cart, unsigned char **out, size_t *outN, char *fixed,
+                    size_t fixedSize);
 /* A result's reason, said to the player ("" for SI_OK). */
 const char *si_result_text(int result);
 

@@ -72,6 +72,40 @@ static void plain_and_sizes(void) {
   free(save);
 }
 
+/* Boundless Black 2 (IMWE): its cart has 1 MB in melonDS, so a 512 KB save from another emulator is filled out to that
+ * with erased flash, even over a 512 KB save the game has; other DS games keep their save's size. */
+static void boundless(void) {
+  unsigned char head[16] = {0}, other[16] = {0};
+  memcpy(head, "POKEMON B2", 10), memcpy(head + 12, "IMWE", 4);
+  memcpy(other, head, 12), memcpy(other + 12, "IREO", 4);
+  assert(si_nds_cart_save_size(head, sizeof head) == 1048576);
+  assert(!si_nds_cart_save_size(other, sizeof other) && !si_nds_cart_save_size(head, 12));
+  unsigned char *half = pattern(524288), *out;
+  size_t n;
+  char fixed[200];
+  assert(si_convert_cart(half, 524288, 1048576, &out, &n, fixed, sizeof fixed) == SI_OK);
+  assert(n == 1048576 && !memcmp(out, half, 524288) && out[524288] == 0xFF && out[1048575] == 0xFF);
+  assert(strstr(fixed, "filled out to 1 MB") && !strstr(fixed, "like your save"));
+  free(out);
+  // Already 1 MB: as it is. Bigger with a blank tail: cut. Bigger with data there: refused.
+  unsigned char *whole = malloc(2097152);
+  assert(whole);
+  memcpy(whole, half, 524288);
+  memset(whole + 524288, 0xFF, 2097152 - 524288);
+  assert(si_convert_cart(whole, 1048576, 1048576, &out, &n, fixed, sizeof fixed) == SI_OK);
+  assert(n == 1048576 && !memcmp(out, whole, n) && !fixed[0]);
+  free(out);
+  assert(si_convert_cart(whole, 2097152, 1048576, &out, &n, fixed, sizeof fixed) == SI_OK && n == 1048576);
+  free(out);
+  whole[1500000] = 1;
+  assert(si_convert_cart(whole, 2097152, 1048576, &out, &n, fixed, sizeof fixed) == SI_WRONG_SIZE && !out);
+  // An empty one is still refused.
+  memset(whole, 0xFF, 524288);
+  assert(si_convert_cart(whole, 524288, 1048576, &out, &n, fixed, sizeof fixed) == SI_EMPTY && !out);
+  free(whole);
+  free(half);
+}
+
 static void wrappers(void) {
   unsigned char *save = pattern(524288), *out;
   size_t n;
@@ -217,6 +251,7 @@ static void scanning(void) {
 
 int main(void) {
   plain_and_sizes();
+  boundless();
   wrappers();
   names();
   scanning();

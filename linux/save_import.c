@@ -217,8 +217,28 @@ static void size_words(size_t n, char *out, size_t size) {
     snprintf(out, size, "%zu BYTES", n);
 }
 
+size_t si_nds_cart_save_size(const unsigned char *head, size_t n) {
+  // melonDS's ROMList.cpp: IMWE is flash of 1 MB (save type 7). Boundless Black 2 runs under that code and keeps its own
+  // blocks (the added species' Pokedex among them) in the second half; Black 2 (IREO) has 512 KB, so other emulators
+  // give the hack that.
+  if (n >= 16 && !memcmp(head + 12, "IMWE", 4))
+    return 1048576;
+  return 0;
+}
+
+static int convert(int system, const unsigned char *in, size_t n, size_t want, bool cart, unsigned char **out,
+                   size_t *outN, char *fixed, size_t fixedSize);
 int si_convert(int system, const unsigned char *in, size_t n, size_t want, unsigned char **out, size_t *outN,
                char *fixed, size_t fixedSize) {
+  return convert(system, in, n, want, false, out, outN, fixed, fixedSize);
+}
+int si_convert_cart(const unsigned char *in, size_t n, size_t cart, unsigned char **out, size_t *outN, char *fixed,
+                    size_t fixedSize) {
+  return convert(SI_NDS, in, n, cart, true, out, outN, fixed, fixedSize);
+}
+
+static int convert(int system, const unsigned char *in, size_t n, size_t want, bool cart, unsigned char **out,
+                   size_t *outN, char *fixed, size_t fixedSize) {
   *out = NULL;
   *outN = 0;
   if (fixedSize)
@@ -292,7 +312,7 @@ int si_convert(int system, const unsigned char *in, size_t n, size_t want, unsig
       char w[32];
       size_words(want, w, sizeof w);
       char text[64];
-      snprintf(text, sizeof text, "filled out to %s like your save", w);
+      snprintf(text, sizeof text, cart ? "filled out to %s" : "filled out to %s like your save", w);
       said(fixed, fixedSize, text);
     }
     target = want, keep = n < want ? n : want;

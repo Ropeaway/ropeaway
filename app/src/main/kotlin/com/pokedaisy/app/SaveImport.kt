@@ -47,10 +47,46 @@ object SaveImport {
     const val MAX_BYTES = 40 * 1024 * 1024
 
     /**
-     * [input], another emulator's save of a [system] game, as the game's own save. [want]: the size of the save the
-     * game has now (0 when it has none), which a DS save must match.
+     * The save a DS game's cart has (in melonDS) when its game code says it differs from what other emulators give it,
+     * from the first 16 bytes of its file; 0 when nothing is known (the desktop's si_nds_cart_save_size). Boundless
+     * Black 2 (IMWE, melonDS's ROM list: 1 MB of flash) keeps its own blocks in the second half, where Black 2 and so
+     * other emulators have 512 KB.
      */
-    fun convert(system: System, input: ByteArray, want: Int = 0): Result {
+    fun ndsCartSaveSize(head: ByteArray): Int =
+        if (head.size >= 16 && String(head, 12, 4, Charsets.ISO_8859_1) == "IMWE") 1048576 else 0
+
+    fun ndsCartSaveSize(rom: File): Int = runCatching {
+        rom.inputStream().use { input ->
+            val head = ByteArray(16)
+            var got = 0
+            while (got < head.size) {
+                val n = input.read(head, got, head.size - got)
+                if (n < 0) break
+                got += n
+            }
+            ndsCartSaveSize(head.copyOf(got))
+        }
+    }.getOrDefault(0)
+
+    /**
+     * [input] as [rom]'s save, [current] being the save it has now (which may not exist): a DS save is made the size of
+     * the cart's ([ndsCartSaveSize], so Boundless Black 2's 512 KB save from another emulator is filled out to 1 MB) or
+     * else of [current]. Only IMPORT SAVE's way in: a save the game already has is never resized.
+     */
+    fun convertFor(rom: File, input: ByteArray, current: File): Result {
+        val sys = systemOf(rom)
+        if (sys != System.NDS) return convert(sys, input)
+        val cart = ndsCartSaveSize(rom)
+        if (cart > 0) return convert(sys, input, cart, cart = true)
+        val mine = if (current.isFile) current.length() else 0L
+        return convert(sys, input, if (mine > 0) mine.toInt() else 0)
+    }
+
+    /**
+     * [input], another emulator's save of a [system] game, as the game's own save. [want]: the size of the save the
+     * game has now (0 when it has none), which a DS save must match; with [cart], the size the cart has instead.
+     */
+    fun convert(system: System, input: ByteArray, want: Int = 0, cart: Boolean = false): Result {
         val fixed = mutableListOf<String>()
         var p = input
         when (val r = RzipSave.decode(p)) {
@@ -89,7 +125,7 @@ object SaveImport {
                 }
                 fixed += tr("cut to your save's size (the rest was blank)")
             } else if (data < want) {
-                fixed += tr("filled out to {0} like your save", sizeWords(want))
+                fixed += if (cart) tr("filled out to {0}", sizeWords(want)) else tr("filled out to {0} like your save", sizeWords(want))
             }
             target = want
             keep = minOf(n, want)
@@ -335,8 +371,7 @@ object SaveImport {
         val bytes = runCatching { found.file.readBytes() }.getOrNull()
             ?: return Judged(found, rom, State.BAD, Result.Failed(unreadable()))
         val mine = if (current.isFile) current.length() else 0L
-        val sys = systemOf(rom)
-        val r = convert(sys, bytes, if (sys == System.NDS && mine > 0) mine.toInt() else 0)
+        val r = convertFor(rom, bytes, current)
         if (r !is Result.Ok) return Judged(found, rom, State.BAD, r)
         val state = when {
             mine <= 0 -> State.NEW
