@@ -275,6 +275,11 @@ public class MainActivity extends SDLActivity
             File screen = extractAsset("patches/android_screen.rb", "patch_android_screen.rb");
             if (screen != null)
                 preload.put(screen.getAbsolutePath());
+            // Ropeaway: the game's own rbconfig.rb on the load path (Reborn's engine adds it only on Windows, Linux
+            // and macOS, and its start needs rubygems).
+            File stdlib = extractAsset("patches/game_stdlib.rb", "patch_game_stdlib.rb");
+            if (stdlib != null)
+                preload.put(stdlib.getAbsolutePath());
             // Real fullscreen: hides status and navigation bars (immersive)
             conf.put("fullscreen", true);
             // Mobile GPU drivers often need these to draw tilemaps/text right

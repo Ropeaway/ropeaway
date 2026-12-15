@@ -384,6 +384,9 @@ if(BUILD_TESTING)
     # ANDROID: a game that sizes a window of its own (Essentials' screen size option) keeps filling the screen.
     add_test(NAME fangame-android-screen COMMAND ${PD_RUBY} ${CMAKE_CURRENT_SOURCE_DIR}/test_fangame_android_screen.rb
              ${CMAKE_CURRENT_SOURCE_DIR}/../fangame/src/main/assets/patches/android_screen.rb)
+    # ANDROID: a game's own rbconfig.rb is found (Reborn loads rubygems at start).
+    add_test(NAME fangame-game-stdlib COMMAND ${PD_RUBY} ${CMAKE_CURRENT_SOURCE_DIR}/test_fangame_game_stdlib.rb
+             ${CMAKE_CURRENT_SOURCE_DIR}/../fangame/src/main/assets/patches/game_stdlib.rb)
     # The input paths in a mock RGSS loop: one row a tap and a repeat by the clock through 'source' however often the
     # game runs Input.update, and each path's cost a frame (printed; ruby bench_companion_input.rb ... --full for more).
     add_test(NAME companion-bench COMMAND ${PD_RUBY} ${CMAKE_CURRENT_SOURCE_DIR}/bench_companion_input.rb ${CMAKE_CURRENT_SOURCE_DIR}/pc_companion.rb)
