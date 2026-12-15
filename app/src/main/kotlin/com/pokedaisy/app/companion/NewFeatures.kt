@@ -250,6 +250,10 @@ object NewFeatures {
      * device when it's newer (SaveSync), as the desktop's. */
     const val SAVE_SYNC = "save_sync"
 
+    /** The companion's MUTE chip on its tab bar and the QUICK MENU's MUTE tile (MUTE GAME in one tap), as the desktop's.
+     * The tag sits on SOUND > MUTE GAME and the QUICK MENU's MUTE row. */
+    const val MUTE_BUTTON = "mute_button"
+
     val ALL = listOf(
         HUD, BATTLE_BUTTONS, GAME_HOTKEYS, COMPANION_WINDOW, HUD_PC, QUICK_MENU, HUD_REPEL, SINGLE_SCREEN, MORE_TAB, TOUCH_CONTROLS,
         COMPANION_TAB, REUSABLE_TMS, SHINY_ODDS, UNLIT_SCREEN, LIGHT_COMPANION, X_COMPANION, PLAYER_LOOK, RIVAL_LOOK, TEXT_LOOK, DAY_NIGHT,
@@ -284,6 +288,7 @@ object NewFeatures {
         N3DS_GAMES,
         AUTO_COMPANION,
         SAVE_SYNC,
+        MUTE_BUTTON,
     )
 
     private const val DAYS = 7

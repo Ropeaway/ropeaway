@@ -150,7 +150,7 @@ const char* pd_power_setting_label(int setting, int active);
 enum pd_quick_action {
     PD_QUICK_PC, PD_QUICK_FLY, PD_QUICK_REPEL, PD_QUICK_BIKE, PD_QUICK_WILD, PD_QUICK_SAVE_STATE, PD_QUICK_LOAD_STATE,
     PD_QUICK_FF, PD_QUICK_COMPANION, PD_QUICK_HUD, PD_QUICK_REWIND, PD_QUICK_SLOW, PD_QUICK_SCREENSHOT, PD_QUICK_PARTY,
-    PD_QUICK_BAG, PD_QUICK_MAP, PD_QUICK_GUIDE, PD_QUICK_ACTIONS
+    PD_QUICK_BAG, PD_QUICK_MAP, PD_QUICK_GUIDE, PD_QUICK_MUTE, PD_QUICK_ACTIONS
 };
 #define PD_QUICK_HIDDEN_DEFAULT (1 << PD_QUICK_SLOW | 1 << PD_QUICK_SCREENSHOT | 1 << PD_QUICK_PARTY | 1 << PD_QUICK_BAG | \
                                  1 << PD_QUICK_MAP | 1 << PD_QUICK_GUIDE)
@@ -402,6 +402,7 @@ enum pd_action {
     PD_ACTION_SAFETY_LOAD,    // STATES' SAFETY NET: load host->safety[ui.actionSlot], confirmed
     PD_ACTION_COPY_SHOWDOWN,  // the summary's COPY AS SHOWDOWN: ui.summarySlot's Pokémon to the clipboard (pd_showdown.h)
     PD_ACTION_COPY_TEAM,      // ... COPY TEAM: the whole party
+    PD_ACTION_TOGGLE_MUTE,    // the tab bar's MUTE chip (hasMuteChip): MUTE GAME flipped, as the MUTE hotkey does
 };
 
 // A party slot in USE / GIVE's pick: dimmed, or which of its moves it would help.
@@ -485,6 +486,7 @@ struct pd_host_info {
     unsigned quickOffered; // ... the PD_QUICK_* bits ACTIONS lists (the ones this host has)
     bool hasButtonRows;  // Optional: QUICK MENU / COMPANION / HUD CURSOR button rows (the host reads settings.*Btn)
     bool hasFfChip;      // Optional: a fast-forward chip on the tab bar (the Linux host's; the 3DS has its own hotkeys)
+    bool hasMuteChip;    // Optional: a MUTE chip on the tab bar, lit while settings->gameMuted (the app's too)
     bool frontendOwnsPlayback; // Optional: the frontend runs fast-forward, save states and leaving the game: no such rows
     bool hasPerf;        // Optional: the host can show FPS / CPU (its SETTINGS row)
     bool hasState;      // a save state exists for LOAD STATE

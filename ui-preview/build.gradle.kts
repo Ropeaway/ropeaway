@@ -80,6 +80,8 @@ tasks.register<JavaExec>("render") {
     systemProperty("menuScale", (project.findProperty("menuScale") as String?) ?: "")
     // -Pdark=true: every screen in DARK MODE (pair with -Pout=build/shots-dark).
     systemProperty("dark", (project.findProperty("dark") as String?) ?: "")
+    // -Pmuted=1: MUTE GAME on, the tab bar's MUTE chip lit.
+    systemProperty("pd.muted", (project.findProperty("muted") as String?) ?: "")
     // -Ptheme=CHERRY: every screen in that THEME (its English name; limited-time ones too, whatever the date).
     systemProperty("theme", (project.findProperty("theme") as String?) ?: "")
     // -PcompanionW=960 [-PcompanionH=1080]: the companion as a single-screen device's side panel
@@ -137,6 +139,8 @@ tasks.register<JavaExec>("docsShots") {
     systemProperty("game", "FIRERED")
     systemProperty("lang", "")
     systemProperty("dark", (project.findProperty("dark") as String?) ?: "")
+    // -Pmuted=1: MUTE GAME on, the tab bar's MUTE chip lit.
+    systemProperty("pd.muted", (project.findProperty("muted") as String?) ?: "")
     systemProperty("companionW", "")
     systemProperty("companionH", "")
     systemProperty("rom", "")

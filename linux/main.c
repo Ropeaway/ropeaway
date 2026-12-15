@@ -476,6 +476,8 @@ enum {
   HA_QUICK_MENU,              // the QUICK MENU open or closed, as Y does (GB / GBA games)
   HA_HIDE_CARDS,              // FULL SCREEN: every card off for a clean screen, or back (GBA and DS games)
 };
+// The DS loop reads MUTE by its number (dsperate/frontend.cpp's DS_ACT_MUTE).
+_Static_assert((int)HA_MUTE == 22, "the DS loop's MUTE bit");
 // settings.ini's defaults name these by number (pd_ui.h PD_HOTKEY_DO_*).
 _Static_assert((int)HA_FF == PD_HOTKEY_DO_FF && (int)HA_FF_HOLD == PD_HOTKEY_DO_FF_HOLD && (int)HA_SPEED_CYCLE == PD_HOTKEY_DO_SPEED_CYCLE &&
                    (int)HA_QUICK_MENU == PD_HOTKEY_DO_QUICK_MENU && (int)HA_ZOOM_IN == PD_HOTKEY_DO_ZOOM_IN,
@@ -5020,6 +5022,20 @@ static void ds_cheats_saved(bool on) {
     pd_settings_save(&st, cfg);
   }
 }
+extern bool pd_ds_muted;
+extern int pd_ds_volume;
+extern void (*pd_ds_muted_saved)(bool);
+/* MUTE GAME flipped in a DS game (the MUTE hotkey, the quick menu's MUTE): kept in settings.ini, as a GBA game keeps it. */
+static void ds_muted_saved(bool on) {
+  char cfg[1100];
+  struct pd_settings st;
+  snprintf(cfg, sizeof cfg, "%s/settings.ini", root);
+  pd_settings_load(&st, cfg);
+  if (st.gameMuted != on) {
+    st.gameMuted = on;
+    pd_settings_save(&st, cfg);
+  }
+}
 /* SECOND SCREEN flipped on a DS game's SET page: kept in settings.ini, as the GBA companion keeps it. */
 static void ds_second_screen_saved(bool on) {
   char cfg[1100];
@@ -8051,6 +8067,9 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
       memcpy(powerValues, st.power, sizeof powerValues);
       pd_ds_power = ds_power;
       pd_ds_ff_audio = st.ffAudio;
+      pd_ds_muted = st.gameMuted;    // GAME VOLUME and MUTE GAME: a DS game's sound too
+      pd_ds_volume = st.gameVolume;
+      pd_ds_muted_saved = ds_muted_saved;
       pd_ds_cheats = st.cheats;      // CHEATS: the one master switch, for DS games too
       snprintf(pd_ds_preset, sizeof pd_ds_preset, "%s", st.shaderPreset); // SHADER > PRESET's pick
       pd_ds_cheats_saved = ds_cheats_saved;
@@ -8340,7 +8359,7 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
   double frameCost = 0;
   uint64_t lastStart = 0;
   struct pd_snapshot snap = {0};
-  struct pd_host_info host = {.hideScreenMode = true, .hasExpand = true, .hasLookAround = true, .hasFfChip = true, .hasQuickMenu = true,
+  struct pd_host_info host = {.hideScreenMode = true, .hasExpand = true, .hasLookAround = true, .hasFfChip = true, .hasMuteChip = true, .hasSound = true, .hasQuickMenu = true,
                               .hasQuickWheel = true, .quickOffered = ((1u << QUICK_COUNT) - 1) & ~(1u << QUICK_HUD),
                               .hasDisplayFilter = true, .hasHud = c->platform(c) == mPLATFORM_GBA,
                               .expandGame = wideSupported, .hasCompanionView = true, .hasUpdateCheck = true, .hasShaders = true, .hasSavesBeside = !saveFile, .hasFullscreen = true, .hasButtonLayout = true, .hasOrientation = true, .hasGameTouch = true, .count = 1, .labels = {"HOST"},
@@ -8758,7 +8777,7 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
       settings_put(&settings, config);
       notice(settings.autoRun ? "Auto-run on" : "Auto-run off");
     }
-    if (host_action(HA_MUTE)) {
+    if (host_action(HA_MUTE)) { // as the tab bar's MUTE chip and the quick menu's MUTE tile
       settings.gameMuted = !settings.gameMuted;
       settings_put(&settings, config);
       notice(settings.gameMuted ? "Game muted" : "Game sound on");
@@ -8963,7 +8982,7 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
       }
     }
     // Y: the QUICK MENU over the running game (its keys withheld meanwhile).
-    // In ACTIONS' order (PD_QUICK_ORDER): PC, FLY, REPEL, BIKE, WILD, SAVE / LOAD STATE, REWIND, FF, SLOW, SCREENSHOT,
+    // In ACTIONS' order (PD_QUICK_ORDER): PC, FLY, REPEL, BIKE, WILD, SAVE / LOAD STATE, REWIND, FF, SLOW, MUTE, SCREENSHOT,
     // COMPANION, PARTY, BAG, MAP, GUIDE; the ones the player keeps (settings.quickHidden), each only where the game
     // can, dimmed with why when not now.
     struct quick_item quickAll[QUICK_COUNT], quick[QUICK_COUNT];
@@ -9005,6 +9024,7 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
     QUICK_OFFER(((struct quick_item){QUICK_REWIND, false, false, rewindOn ? NULL : "REWIND is off", 0, 0, NULL}));
     QUICK_OFFER(((struct quick_item){QUICK_FF, false, ff, NULL, 0, 0, NULL}));
     QUICK_OFFER(((struct quick_item){QUICK_SLOW, false, slowLatched, NULL, 0, 0, NULL}));
+    QUICK_OFFER(((struct quick_item){QUICK_MUTE, false, settings.gameMuted, NULL, 0, 0, NULL}));
     QUICK_OFFER(((struct quick_item){QUICK_SCREENSHOT, false, false, NULL, 0, 0, NULL}));
     QUICK_OFFER(((struct quick_item){QUICK_COMPANION, false, false, NULL, 0, 0, NULL}));
     QUICK_OFFER(((struct quick_item){QUICK_PARTY, false, false, NULL, 0, 0, NULL}));
@@ -9159,6 +9179,11 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
           notice(back ? "Rewound" : "Nothing to rewind yet");
           break;
         }
+        case QUICK_MUTE: // as the MUTE hotkey
+          settings.gameMuted = !settings.gameMuted;
+          settings_put(&settings, config);
+          notice(settings.gameMuted ? "Game muted" : "Game sound on");
+          break;
         case QUICK_SLOW: // as SLOW TOGGLE
           slowLatched = !slowLatched;
           if (!slowLatched)
@@ -9449,6 +9474,11 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
         }
         case PD_ACTION_TOGGLE_FF:
           ff = !ff;
+          break;
+        case PD_ACTION_TOGGLE_MUTE: // the tab bar's MUTE chip, as the MUTE hotkey
+          settings.gameMuted = !settings.gameMuted;
+          settings_put(&settings, config);
+          notice(settings.gameMuted ? "Game muted" : "Game sound on");
           break;
         case PD_ACTION_SAVE_STATE:
           notice(user_state(c, ss, true) ? "State saved" : "State save failed");

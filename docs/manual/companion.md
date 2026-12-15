@@ -12,7 +12,7 @@ You don't have to do anything to start it. Open a supported game and the compani
 
 ## The tabs
 
-Along the bottom of the companion is a row of tabs, with `MORE` (a grid of nine squares) and the SETTINGS gear at its right end. Out of the box you get:
+Along the bottom of the companion is a row of tabs, with `MORE` (a grid of nine squares), the mute button (a speaker) and the SETTINGS gear at its right end. Tap the speaker to turn the game's sound off, and tap it again to bring it back: it's lit and crossed out while the game is muted. It's the same switch as `MUTE GAME` in SETTINGS, so your `GAME VOLUME` is kept. On Windows and Linux the fast-forward button sits just left of it. Out of the box you get:
 
 | Tab | What it shows |
 | --- | --- |

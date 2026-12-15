@@ -34,6 +34,7 @@ enum {
     HIT_SCROLL_BAR = 133,  // a list's bar: dragged, not tapped
     HIT_SHOULDER_L = 134,  // the L / R keys at the tab bar's ends while the buttons are the companion's
     HIT_SHOULDER_R = 135,
+    HIT_MUTE = 136,        // the tab bar's MUTE chip
     HIT_SLOT = 200,        // + party slot
     HIT_SUMMARY_MON = 210, // + party slot: the summary's column
     HIT_SUMMARY_TAKE = 221,

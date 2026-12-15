@@ -14,7 +14,7 @@ OUT_H = os.path.join(ROOT, "3ds/core/pd_icons_gen.h")
 # The PixelIcons the port draws.
 MONO = ["gear", "more", "arrowUp", "back", "male", "female", "expand", "shrink", "filter", "arrowBack", "star",
         "sparkle", "clock", "itemAction", "inGame", "check", "trophy", "cursorLeft", "chevronRight", "disc", "info",
-        "search", "lockClosed", "lockOpen", "zoomIn", "zoomOut"]
+        "search", "lockClosed", "lockOpen", "zoomIn", "zoomOut", "soundOn", "soundOff"]
 TAB_ORDER = ["party", "dex", "map", "bag", "boxes", "guide", "grave", "card", "states", "achievements"]
 
 

@@ -65,6 +65,7 @@ enum pd_new_feature {
     PD_NEW_SAVE_SYNC,   // the desktop's SETTINGS > SAVES > SYNC FOLDER (linux/save_sync.h)
     PD_NEW_N3DS_ONE_SCREEN, // 3DS LAYOUT's ONE SCREEN on a TV: the 3DS games' touch-screen menus on one screen
     PD_NEW_SECOND_SCREEN_DS, // a DS game's SETTINGS (gear tab) > SECOND SCREEN (linux/dsperate/second_screen_ds.h)
+    PD_NEW_MUTE_BUTTON,      // the tab bar's MUTE chip and the quick menu's MUTE: its ACTIONS row and SOUND > MUTE GAME
     PD_NEW_COUNT
 };
 

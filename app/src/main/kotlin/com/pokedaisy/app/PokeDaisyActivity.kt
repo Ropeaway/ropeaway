@@ -1015,6 +1015,7 @@ class PokeDaisyActivity : Activity() {
             // mGBA's ring: a DS game has none (EmulatorEngine.rewindEntries); dimmed while REWIND is off.
             com.pokedaisy.app.companion.QuickAction.REWIND -> !romIsNds
             com.pokedaisy.app.companion.QuickAction.SLOW, com.pokedaisy.app.companion.QuickAction.SCREENSHOT,
+            com.pokedaisy.app.companion.QuickAction.MUTE,
             com.pokedaisy.app.companion.QuickAction.PARTY, com.pokedaisy.app.companion.QuickAction.BAG -> true
             // The companion's own tabs: Mystery Dungeon has no MAP; GUIDE where the game has one (rememberGuide's test).
             com.pokedaisy.app.companion.QuickAction.MAP -> !com.pokedaisy.app.companion.data.activeGame.isPmd
@@ -1045,6 +1046,8 @@ class PokeDaisyActivity : Activity() {
         override fun rewindOn() = ::engine.isInitialized && engine.rewindEntries > 0
 
         override fun slowOn() = ::engine.isInitialized && engine.slowmoOn
+
+        override fun muted() = GameVolume.muted
 
         override fun repelSteps() = telemetry.snapshot.value.repelSteps
             ?: itemUse.repelVar?.let { telemetry.snapshot.value.progress?.variable(it) }?.let(itemUse::repelSteps) ?: 0
@@ -1092,6 +1095,7 @@ class PokeDaisyActivity : Activity() {
             }
             com.pokedaisy.app.companion.QuickAction.SLOW -> engine.toggleSlowmo()
             com.pokedaisy.app.companion.QuickAction.SCREENSHOT -> saveScreenshot()
+            com.pokedaisy.app.companion.QuickAction.MUTE -> toggleMute()
             com.pokedaisy.app.companion.QuickAction.PARTY -> showCompanionAt("PARTY")
             com.pokedaisy.app.companion.QuickAction.BAG -> showCompanionAt("ITEMS")
             com.pokedaisy.app.companion.QuickAction.MAP -> showCompanionAt("MAP")
@@ -5433,16 +5437,19 @@ class PokeDaisyActivity : Activity() {
                 cardsOff.value = !cardsOff.value
                 showHud(com.pokedaisy.app.companion.i18n.tr(if (cardsOff.value) "Cards hidden" else "Cards shown"))
             }
-            Hotkeys.Action.MUTE -> if (e.pressed) {
-                val muted = !GameVolume.muted
-                setGameVolume(GameVolume.percent, muted)
-                showHud(com.pokedaisy.app.companion.i18n.tr(if (muted) "Game muted" else "Game sound on"))
-            }
+            Hotkeys.Action.MUTE -> if (e.pressed) toggleMute()
             Hotkeys.Action.TOUCH_SCREEN -> if (e.pressed) { com.pokedaisy.app.companion.FeatureTips.used(TipId.DS_TRIGGERS); toggleDsTouch() }
             Hotkeys.Action.DS_LAYOUT -> if (e.pressed) { com.pokedaisy.app.companion.FeatureTips.used(TipId.DS_TRIGGERS); nextDsLayout() }
             Hotkeys.Action.FF_FASTER, Hotkeys.Action.FF_SLOWER -> if (e.pressed) ffStep(if (e.action == Hotkeys.Action.FF_FASTER) 1 else -1)
             Hotkeys.Action.ZOOM_IN, Hotkeys.Action.ZOOM_OUT, Hotkeys.Action.ZOOM_TOGGLE -> if (e.pressed) zoomHotkey(e.action)
         }
+    }
+
+    /** MUTE GAME flipped: the MUTE hotkey, the QUICK MENU's MUTE tile and the companion's MUTE chip, said on the HUD. */
+    private fun toggleMute() {
+        val muted = !GameVolume.muted
+        setGameVolume(GameVolume.percent, muted)
+        showHud(com.pokedaisy.app.companion.i18n.tr(if (muted) "Game muted" else "Game sound on"))
     }
 
     /** SOUND > GAME VOLUME / MUTE GAME, and the MUTE hotkey: kept, and heard at once (GameVolume). */

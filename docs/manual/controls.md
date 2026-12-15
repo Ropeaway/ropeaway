@@ -162,6 +162,7 @@ The quick menu puts the things you'd otherwise dig through menus for under one b
 | `REWIND` | Takes the game back about five seconds. It needs `REWIND` on (in `FF / SPEED`); until then it's greyed out and says `REWIND is off`. Not in DS games. |
 | `FF` | Turns fast-forward on or off. |
 | `SLOW` | Turns slow motion on or off. It's lit while the game runs slow. |
+| `MUTE` | Turns the game's sound off, or back on (`MUTE GAME` in [SOUND](fast-forward.md#game-volume-and-mute-sound)). The speaker is crossed out and the name lit while it's muted. |
 | `SCREENSHOT` | Saves a picture of the game in your device's `Pictures/Ropeaway` folder. |
 | `COMPANION` | Opens the companion (on a device with one screen). |
 | `PARTY`, `BAG`, `MAP`, `GUIDE` | Open the companion at that tab, and bring it back if you closed it. `MAP` doesn't show in Mystery Dungeon; `GUIDE` shows in games that have a guide. |
@@ -195,6 +196,7 @@ On Windows and Linux the quick menu opens with Y (or the `QUICK MENU` hotkey) an
 - `QUICK MENU` > `ACTIONS` lists every action with `ON` or `OFF`: press A on one to switch it.
 - `REWIND` also works with `REWIND` off while a button is given `REWIND HOLD`.
 - `SLOW` and `SCREENSHOT` do what the `SLOW TOGGLE` and `SCREENSHOT` hotkeys do, and the picture goes where the `SCREENSHOT` hotkey puts it.
+- A DS game's quick menu has `COMPANION`, `SAVE STATE`, `LOAD STATE`, `MUTE` and `LEAVE GAME`.
 
 ## Touch controls
 

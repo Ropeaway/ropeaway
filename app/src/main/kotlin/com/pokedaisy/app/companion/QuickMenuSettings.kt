@@ -27,6 +27,8 @@ enum class QuickAction(val label: String) {
     FF(tk("FF")),
     /** Slow motion on or off (the SLOWMO HOLD hotkey's speed, latched). */
     SLOW(tk("SLOW")),
+    /** MUTE GAME on or off (SOUND > MUTE GAME, the MUTE hotkey), as the desktop's tile. */
+    MUTE(tk("MUTE")),
     /** A picture of the game into Pictures/Ropeaway. */
     SCREENSHOT(tk("SCREENSHOT")),
     /** One screen: opens the companion (its window or side panel). */
