@@ -5007,6 +5007,8 @@ extern char pd_ds_preset[200];
 extern bool pd_ds_resolution_new;
 extern const char *(*pd_ds_power)(int *, int *, bool *);
 extern void (*pd_ds_cheats_saved)(bool);
+extern bool pd_ds_second_screen, pd_ds_second_screen_new;
+extern void (*pd_ds_second_screen_saved)(bool);
 /* CHEATS' master switch flipped on a DS game's page: kept in settings.ini, as the GBA companion keeps it. */
 static void ds_cheats_saved(bool on) {
   char cfg[1100];
@@ -5015,6 +5017,17 @@ static void ds_cheats_saved(bool on) {
   pd_settings_load(&st, cfg);
   if (st.cheats != on) {
     st.cheats = on;
+    pd_settings_save(&st, cfg);
+  }
+}
+/* SECOND SCREEN flipped on a DS game's SET page: kept in settings.ini, as the GBA companion keeps it. */
+static void ds_second_screen_saved(bool on) {
+  char cfg[1100];
+  struct pd_settings st;
+  snprintf(cfg, sizeof cfg, "%s/settings.ini", root);
+  pd_settings_load(&st, cfg);
+  if (st.secondScreen != on) {
+    st.secondScreen = on;
     pd_settings_save(&st, cfg);
   }
 }
@@ -8041,9 +8054,13 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
       pd_ds_cheats = st.cheats;      // CHEATS: the one master switch, for DS games too
       snprintf(pd_ds_preset, sizeof pd_ds_preset, "%s", st.shaderPreset); // SHADER > PRESET's pick
       pd_ds_cheats_saved = ds_cheats_saved;
+      pd_ds_second_screen = st.secondScreen; // SECOND SCREEN: the companion on a phone's browser, for DS games too
+      pd_ds_second_screen_saved = ds_second_screen_saved;
       char newIni[1100];
       snprintf(newIni, sizeof newIni, "%s/new.ini", root);
-      pd_ds_resolution_new = (pd_new_tags(newIni, (long long)time(NULL)) >> PD_NEW_DS_RESOLUTION) & 1; // its NEW tag
+      unsigned long long dsNew = pd_new_tags(newIni, (long long)time(NULL));
+      pd_ds_resolution_new = (dsNew >> PD_NEW_DS_RESOLUTION) & 1; // its NEW tag
+      pd_ds_second_screen_new = (dsNew >> PD_NEW_SECOND_SCREEN_DS) & 1;
     }
     pd_look_picture = NULL; // MY LOOK: DS games keep their own look for now
     // SYNC FOLDER: the synced save asked about before the game opens, this one sent after it closes.

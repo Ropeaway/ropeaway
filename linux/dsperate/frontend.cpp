@@ -23,6 +23,9 @@
 #include "../wing_look.h"
 #include "../wide_camera.h"
 #include "../battle_cards.h"
+#include "../qr.h"
+#include "../second_screen.h"
+#include "second_screen_ds.h"
 #include <SDL.h>
 #include <algorithm>
 #include <filesystem>
@@ -228,8 +231,9 @@ extern "C" bool pd_ds_popout_save(const char* root,bool on){
   DsPrefs p=load_prefs(path);p.popout=on;return save_prefs(path,p);
 }
 // The SET tab's rows: SCREEN, DS LAYOUT, AUTO-RESUME, BATTLES, HUD, SHADER, COLORS, LOOK, DIM COMPANION,
-// WING SIDE, BACKGROUND, TOUCH WINDOW, CHEATS, DS RESOLUTION.
-constexpr int DS_SETTINGS=14;
+// WING SIDE, BACKGROUND, TOUCH WINDOW, CHEATS, DS RESOLUTION, SECOND SCREEN.
+constexpr int DS_SETTINGS=15;
+constexpr int DS_SECOND_SCREEN_ROW=14;
 // TOUCH WINDOW: the touch screen in a second window (for a second monitor, or a dual-screen handheld's other panel).
 // The main window keeps the top screen (WINGS keeps its wings); a click, a finger or SELECT + the D-pad press the touch
 // screen there. Closing that window turns TOUCH WINDOW off.
@@ -602,6 +606,68 @@ extern "C" { bool (*pd_ds_rewind_held)(void)=nullptr; int pd_ds_rewind_on=0; }
 extern "C" { bool pd_ds_cheats=false; void (*pd_ds_cheats_saved)(bool)=nullptr; }
 // SHADER > PRESET's .slangp (under DATA/shaders), picked in the host's SETTINGS > DISPLAY OPTIONS.
 extern "C" { char pd_ds_preset[200]=""; }
+// SECOND SCREEN (../second_screen.h; settings.ini's, shared with GBA games), set by the host; flipping it here calls
+// back to keep it. Its row's NEW tag (pd_new.h).
+extern "C" { bool pd_ds_second_screen=false; void (*pd_ds_second_screen_saved)(bool)=nullptr; bool pd_ds_second_screen_new=false; }
+namespace {
+// SECOND SCREEN while a DS game runs: the server on while the setting is, the address SET shows with its QR code and how
+// many phones watch, and the companion's state handed over twice a second. The server goes with the game.
+struct DsSecondScreen {
+  char url[SECOND_SCREEN_URL]="";
+  std::string note;
+  qr_code qr{};
+  int qrSize=0,viewers=-1,seq=0;
+  void follow(bool on){
+    if(on && !second_screen_running()){
+      const char* why="";
+      if(second_screen_start(url,sizeof url,&why)){
+        qrSize=qr_encode(url,&qr)?qr.size:0;viewers=-1;note="NO PHONE WATCHING YET";
+        std::fprintf(stderr,"DS SECOND SCREEN at %s\n",url);
+      }else{url[0]=0;qrSize=0;note=why;}
+    }else if(!on){second_screen_stop();url[0]=0;qrSize=0;note.clear();}
+  }
+  void publish(const DsSecondScreenIn& in){
+    if(!second_screen_running())return;
+    static char json[SECOND_SCREEN_JSON_MAX];
+    if(ds_second_screen_json(json,sizeof json,in,++seq))second_screen_publish(json);
+    const int v=second_screen_viewers();
+    if(v!=viewers){
+      viewers=v;
+      note=v<=0?"NO PHONE WATCHING YET":v==1?"1 SCREEN WATCHING":std::to_string(v)+" SCREENS WATCHING";
+    }
+  }
+  // While SET's SECOND SCREEN row is picked: a card at the list's right with the address as a QR code and as text
+  // (broken after the port), and how many phones watch. Kept clear of the title and the tab bar.
+  void draw_card(pd_canvas* c) const {
+    if(!url[0] && note.empty())return;
+    const char* cut=url;
+    for(int slashes=0;*cut && slashes<3;cut++)slashes+=*cut=='/';
+    const std::string head(url,size_t(cut-url)),tail(cut);
+    const int quiet=4,full=qrSize?qrSize+2*quiet:0,lineH=12,pad=6;
+    const int textW=std::max({pd_text_width(head.c_str()),pd_text_width(tail.c_str()),pd_text_width(note.c_str())});
+    const int room=c->h-30-30-2*pad-3*lineH-4;  // the title above, the tab bar below
+    const int px=full?std::max(1,std::min(3,room/full)):0,side=full*px;
+    const int w=std::min(c->w-16,std::max(side,textW)+2*pad),h=2*pad+side+(side?4:0)+(url[0]?2*lineH:0)+(note.empty()?0:lineH);
+    const int x=c->w-w-10,y=std::max(28,(c->h-h)/2-4);
+    pd_fill(c,x-2,y-2,w+4,h+4,pd_cur?pd_cur->frameDark:0x000000);
+    pd_fill(c,x,y,w,h,pd_cur?pd_cur->listFill:0xFFFFFF);
+    int ty=y+pad;
+    if(side){
+      const int qx=x+(w-side)/2;
+      pd_fill(c,qx,ty,side,side,0xFFFFFF);
+      for(int my=0;my<qrSize;my++)for(int mx=0;mx<qrSize;mx++)
+        if(qr.dark[my][mx])pd_fill(c,qx+(quiet+mx)*px,ty+(quiet+my)*px,px,px,0x000000);
+      ty+=side+4;
+    }
+    if(url[0]){
+      pd_text_fit(c,x+pad,ty,w-2*pad,head.c_str(),PD_VALUE,PD_VALUE_SHADOW);ty+=lineH;
+      pd_text_fit(c,x+pad,ty,w-2*pad,tail.c_str(),PD_VALUE,PD_VALUE_SHADOW);ty+=lineH;
+    }
+    if(!note.empty())pd_text_fit(c,x+pad,ty,w-2*pad,note.c_str(),PD_MUTED,PD_MUTED_SHADOW);
+  }
+  ~DsSecondScreen(){second_screen_stop();}
+};
+}
 extern "C" { bool pd_ds_resolution_new=false; }  // DS RESOLUTION's row carries the NEW tag (pd_new.h)
 // POWER PROFILE (linux/power_profile.h): the host's profile in use, asked each frame: its FF LIMIT (percent, 0 none),
 // DS RESOLUTION LIMIT (0 none) and SIMPLE shaders; it hands back AUTO's switch to show ("POWER: ON BATTERY"), else null.
@@ -955,6 +1021,9 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
   // While it shows, the D-pad moves a pointer, A taps (held, a drag) and B or R3 puts it away. HIDE CARDS: cardsOff.
   const bool fullScreen=pd_ds_full_screen;int fsLayout=DSL_ONE;bool peekPin=false,peekHold=false,cardsOff=false;
   ukit* cardKit=nullptr;pd_snapshot cardBattle{};battle_card_info cardInfo{};int cardReadAt=-100;
+  // SECOND SCREEN: on with the setting, off with the game (its destructor).
+  DsSecondScreen second;second.follow(pd_ds_second_screen);
+  pd_snapshot secondBattle{};battle_card_info secondCard{};
   // FF TOGGLE (L3 by default): three frames a turn, muted. ZOOM: WING ROOM for this run (-1 the setting's).
   bool fastForward=false;int zoomStep=0,zoomRoom=-1;
   double ffOwed=0,ffFrameMs=0;std::vector<int16_t> ffSound,ffOut;  // FF SPEED's fraction carried; a frame's cost
@@ -1330,24 +1399,38 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
     // FULL SCREEN's battle cards: the battle read a few times a second (the BATTLE tab's reader), in the new looks.
     const bool cardsWanted=fullScreen && inBattle && !cardsOff && battleField && snap.valid && !peekShown &&
                            uk_look_is_new(pd_ds_app_theme);
+    static const DsGame* names=nullptr;names=&shellGame;
+    static const pd_battle_source source={
+      nullptr,
+      [](void*,int id){return ds_species(id,*names);},
+      [](void*,int id){return ds_move(id,*names);},
+      [](void*,int id){return ds_move_type(id,*names);},
+      [](void*,int id){return ds_move_power(id,*names);},
+      [](void*,int id,int* a,int* b){
+        *a=ds_species_type(id,0,*names);if(*a<0)*a=PD_TYPE_NONE;
+        *b=ds_species_type(id,1,*names);if(*b<0)*b=PD_TYPE_NONE;
+      },
+      nullptr,
+    };
     if(!cardsWanted){cardInfo=battle_card_info{};cardReadAt=-100;}
     else if(frame-cardReadAt>=6){
       cardReadAt=frame;
       ds_read_battle_companion(battleField,read32,nds->mainRam(),nds->mainRamSize(),snap,cardBattle);
-      static const DsGame* names=nullptr;names=&shellGame;
-      static const pd_battle_source source={
-        nullptr,
-        [](void*,int id){return ds_species(id,*names);},
-        [](void*,int id){return ds_move(id,*names);},
-        [](void*,int id){return ds_move_type(id,*names);},
-        [](void*,int id){return ds_move_power(id,*names);},
-        [](void*,int id,int* a,int* b){
-          *a=ds_species_type(id,0,*names);if(*a<0)*a=PD_TYPE_NONE;
-          *b=ds_species_type(id,1,*names);if(*b<0)*b=PD_TYPE_NONE;
-        },
-        nullptr,
-      };
       battle_cards_fill_source(&cardBattle,&source,&cardInfo);
+    }
+    // SECOND SCREEN: the phone's state twice a second, its battle card read as FULL SCREEN's cards are.
+    if(second_screen_running() && frame%30==0){
+      secondBattle=pd_snapshot{};secondCard=battle_card_info{};
+      if(inBattle && battleField && snap.valid){
+        ds_read_battle_companion(battleField,read32,nds->mainRam(),nds->mainRamSize(),snap,secondBattle);
+        battle_cards_fill_source(&secondBattle,&source,&secondCard);
+      }
+      DsSecondScreenIn in;
+      in.title=pmd?nullptr:shell->title();in.save=shellGame!=DsGame::Unsupported?&snap:nullptr;
+      in.soulSilver=soulSilverCart;in.inBattle=inBattle && snap.valid;in.battle=&secondBattle;in.card=&secondCard;
+      in.note=shellGame==DsGame::Unsupported?"THE COMPANION DOESN'T READ THIS GAME":"WAITING FOR THE GAME TO START";
+      if(!in.title){static std::string stem;stem=romPath.stem().u8string();in.title=stem.c_str();}
+      second.publish(in);
     }
     quick_item quickItems[4]{};
     quickItems[0].action=QUICK_COMPANION;
@@ -1412,7 +1495,10 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
             else{game_look_forget(lookPath);gameLook=false;const DsPrefs usual=load_prefs(config);prefs.shader=usual.shader;prefs.colors=usual.colors;previous.shader=prefs.shader;previous.colors=prefs.colors;showToast("YOUR USUAL LOOK AGAIN");}}
           else if(setting==8)prefs.dim=!prefs.dim;else if(setting==9)prefs.wingLeft=!prefs.wingLeft;else if(setting==10)prefs.background=(prefs.look()+1)%POCKET_BACKGROUNDS;else if(setting==11)prefs.popout=!prefs.popout;
           else if(setting==12 && nds->cheatsSupported()){cheatPage=true;cheatSel=0;cheatRemoving=false;cheatNote.clear();cheatFilesList();}
-          else if(setting==13 && nds->resolutionSupported()!=0 && nds->wideAvailable()){prefs.resolution=prefs.resolution>=8?1:prefs.resolution+1;}}
+          else if(setting==13 && nds->resolutionSupported()!=0 && nds->wideAvailable()){prefs.resolution=prefs.resolution>=8?1:prefs.resolution+1;}
+          else if(setting==DS_SECOND_SCREEN_ROW){
+            pd_ds_second_screen=!pd_ds_second_screen;if(pd_ds_second_screen_saved)pd_ds_second_screen_saved(pd_ds_second_screen);
+            second.follow(pd_ds_second_screen);}}
       }
       if(retro && shell->control(retro) && (!shell->frame.moreOpened || !pd_ui_back(&shell->frame)))showCompanion=false;
     }else if(!done){
@@ -1543,10 +1629,12 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
         !nds->cheatsSupported()?"N/A":!pd_ds_cheats?"OFF":std::to_string(pd_cheats_enabled_count(&cheats))+" ON",
         // N/A: DSperate, or no OpenGL 3.2 here; EXPAND draws from the software renderer, so it says so while it's on.
         !nds->wideAvailable() || nds->resolutionSupported()==0?"N/A":prefs.resolution<2?"ORIGINAL":
-          std::to_string(prefs.resolution)+(resolutionNow<2 && expand?std::string("x (OFF WITH EXPAND)"):resolutionWanted<prefs.resolution?"x ("+std::to_string(resolutionWanted)+"x, POWER PROFILE)":std::string("x"))};
-      static const char* const labels[DS_SETTINGS]={"SCREEN","DS LAYOUT","AUTO-RESUME","BATTLES","HUD","SHADER","COLORS","LOOK","DIM COMPANION","DS WING SIDE","BACKGROUND","TOUCH WINDOW","CHEATS","DS RESOLUTION"};
-      pd_option_row rows[4+DS_SETTINGS];int info=0;
+          std::to_string(prefs.resolution)+(resolutionNow<2 && expand?std::string("x (OFF WITH EXPAND)"):resolutionWanted<prefs.resolution?"x ("+std::to_string(resolutionWanted)+"x, POWER PROFILE)":std::string("x")),
+        pd_ds_second_screen?"ON":"OFF"};
+      static const char* const labels[DS_SETTINGS]={"SCREEN","DS LAYOUT","AUTO-RESUME","BATTLES","HUD","SHADER","COLORS","LOOK","DIM COMPANION","DS WING SIDE","BACKGROUND","TOUCH WINDOW","CHEATS","DS RESOLUTION","SECOND SCREEN"};
+      pd_option_row rows[6+DS_SETTINGS];int info=0;
       std::string resolutionLabel=std::string(pd_ds_resolution_new?"\x04":"")+labels[13];
+      std::string secondLabel=std::string(pd_ds_second_screen_new?"\x04":"")+labels[DS_SECOND_SCREEN_ROW];
       char pmdPlace[64]="-",pmdMoney[32];
       if(pmd){
         if(pmdState.valid && pd_pmd_in_dungeon(&pmdState))pd_pmd_floor_name(pmdState.dungeon,pmdState.floor,pmdPlace,sizeof pmdPlace);
@@ -1564,7 +1652,10 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
         rows[info++]={"MONEY",money};
         rows[info++]={"NATIONAL DEX",!shellSnap.dexValid?"-":shellSnap.nationalDex?"UNLOCKED":"LOCKED"};
       }
-      for(int i=0;i<DS_SETTINGS;i++)rows[info+i]={i==13?resolutionLabel.c_str():labels[i],values[i].c_str()};
+      // SECOND SCREEN while it's on: the address to open on a phone, and how many watch (or why it can't serve).
+      if(pd_ds_second_screen && second.url[0])rows[info++]={"OPEN ON A PHONE",second.url};
+      if(pd_ds_second_screen && !second.note.empty())rows[info++]={"SECOND SCREEN",second.note.c_str()};
+      for(int i=0;i<DS_SETTINGS;i++)rows[info+i]={i==13?resolutionLabel.c_str():i==DS_SECOND_SCREEN_ROW?secondLabel.c_str():labels[i],values[i].c_str()};
       shell->hostRows=rows;shell->hostRowCount=info+DS_SETTINGS;shell->hostInfo=info;shell->hostSelected=setting;
       std::vector<pd_option_row> cheatView;
       if(cheatPage){
@@ -1582,6 +1673,8 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
         shell->hostTitle="CHEATS";
       }
       shell->draw(&canvas,shellSnap,shellGame!=DsGame::Unsupported,shellMap,shellIcons);
+      if(!cheatPage && !layoutPick && setting==DS_SECOND_SCREEN_ROW && shell->frame.tab==PD_TAB_SETTINGS &&
+         shell->frame.overlay==PD_OVERLAY_NONE)second.draw_card(&canvas);
       shell->hostRows=nullptr;shell->hostTitle="SETTINGS";
       pd_settings hostLook{};hostLook.theme=pd_ds_theme;hostLook.darkMode=pd_ds_dark;pd_look_apply(nullptr,&hostLook);
       if(layoutPick)pd_layout_picker_draw(&canvas,"DS LAYOUT",ds_layout_options(),DSL_COUNT,(*lay),layoutSel,-1,&layoutScroll,layoutTiles);

@@ -56,6 +56,7 @@ struct DsCompanionUi {
   int hud_id() const;
   int screen_id() const;
   int pen_step() const;
+  const char* title() const {return presentation.title;}  // the game's name (nullptr: none set)
 private:
   pd_game presentation{};
   pd_battle_source battleSource{};

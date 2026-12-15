@@ -34,7 +34,7 @@ add_custom_command(OUTPUT ${pd_ds_guide}
   VERBATIM)
 add_library(pd_ds_backend STATIC dsperate/frontend.cpp dsperate/companion.cpp dsperate/map_art.cpp dsperate/save_edit_ds.cpp ${pd_ds_core_sources}
   dsperate/party_view.cpp dsperate/bag_view.cpp dsperate/dex_view.cpp dsperate/guide_view.cpp dsperate/map_view.cpp
-  libretro-ds/companion_ui.cpp libretro-ds/battle_strip.cpp ${pd_ds_guide}
+  dsperate/second_screen_ds.cpp libretro-ds/companion_ui.cpp libretro-ds/battle_strip.cpp ${pd_ds_guide}
   ../app/src/main/cpp/nds/pk_nds_field.cpp)
 target_compile_definitions(pd_ds_backend PRIVATE PD_DS_DESKTOP)
 target_include_directories(pd_ds_backend PUBLIC dsperate PRIVATE ../app/src/main/cpp/nds ../3ds/desktop libretro-ds ${CMAKE_CURRENT_BINARY_DIR}/ds-gen)

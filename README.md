@@ -494,7 +494,7 @@ Azahar submodule. The Android app builds with Gradle (`make test-quick` for the 
 | Nintendo 3DS | X, Y, Omega Ruby, Alpha Sapphire, Sun, Moon, Ultra Sun and Ultra Moon (and the Mystery Dungeon games Gates to Infinity and Super Mystery Dungeon, with no companion) from your own decrypted carts on Azahar (X, Y, Omega Ruby, Alpha Sapphire, X / Y Legacy, Rising Ruby, Sinking Sapphire, Sun, Moon, Ultra Sun, Ultra Moon and Prismatic Moon with the companion's PARTY and BAG, named from the cart), both screens in eight 3DS layouts (TOUCH IN WING and WINGS keep the top screen centred with the party and trainer beside it; a `3DS LAYOUT` picker in Settings) with SWAP SCREENS, the touch screen under the mouse or the right stick's stylus, a DOCKED layout, save states, fast forward and SHADER / COLORS (a build with `POCKET_AZAHAR`; the rest of Android's companion and ZOOM still to come) |
 | 3DS games on Android | The Android app plays the 3DS games the desktop does (X to Ultra Moon, the Legacy and Rising Ruby / Sinking Sapphire hacks, Prismatic Moon, the two Mystery Dungeon games) on Azahar, from your own decrypted `.3ds` / `.cci` carts: PokeDaisy 1.7's n3ds module, a beta in the release APK, not yet checked on a device (a player that can't start on a device says so on the 3DS card and touches nothing else). Both screens (a second display, or one screen laid out by `DS LAYOUT`), touch, `GAME BUTTONS`' DS map, the circle pad on the left stick, a menu with a state, the save beside the game (handed to Azahar before the boot and taken back, backed up both ways), a `3DS` quick view in the library; no companion yet |
 | Save sync | `SYNC FOLDER` (both apps: `SAVES` on the desktop, `FOLDERS` on Android): saves kept in a folder Syncthing or a cloud drive syncs, the same files on every device, sent when a game closes, a newer synced one offered (yours backed up first) when it starts |
-| Second screen | `SECOND SCREEN` on the desktop: `PARTY`, `BAG`, `GUIDE` and the battle card on a phone or tablet's browser on the same network (a QR code to open it), read only, no account |
+| Second screen | `SECOND SCREEN` on the desktop: `PARTY`, `BAG`, `GUIDE` and the battle card on a phone or tablet's browser on the same network (a QR code to open it), in Game Boy, GBA and DS games, read only, no account |
 | Play | Level cap, low PP warning, power profiles (`PLUGGED`, `BATTERY`, `DOCKED`), `CHEATS` on the desktop |
 | Games | A [game support](#game-support) table comparing Windows, Linux and Android, with what Android needs for each kind of game |
 
@@ -522,6 +522,9 @@ Every change, one line each (a pull request that changes what the fork adds upda
   (`<game>.sav` and a `<game>.json` note): leaving a game copies its save there, and starting one from the library asks
   `USE SYNCED SAVE`, `KEEP THIS ONE` or `LATER` when the folder's copy is newer, or `TWO DIFFERENT SAVES` with both
   times when both changed since the last sync. Every save replaced is backed up first and nothing is merged.
+- **SECOND SCREEN in DS games**: a DS game's gear tab `SETTINGS` has `SECOND SCREEN` too (the same setting, NEW): the
+  page shows the DS companion's `PARTY`, `BAG`, `GUIDE` (the next boss's team behind `SHOW`, what's wild here) and the
+  battle card, with the address at the top of the list and its QR code beside it while the row is picked.
 - **MAP for HeartFelt Gold on Android**: the Pokégear's Johto map with you on it and `PLACES`, as the desktop
   draws it. It used to say there was no region map for the area.
 - **DEX back on Android for the hacks the desktop reads by their file** whose dex lives in the newer engine's species

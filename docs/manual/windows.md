@@ -1629,16 +1629,19 @@ want HOME? Hide it in `TAB BAR` like any other tab, and the companion opens on
 
 Playing on a handheld and want its whole screen for the game? Turn on
 `SECOND SCREEN` (in the companion's `SETTINGS`, `COMPANION` group; off at
-first) and your phone or tablet shows the companion's `PARTY`, `BAG`, `GUIDE`
-and the battle card in its web browser, while the game keeps the handheld's
-screen.
+first; in a DS game, the last row of the gear tab's `SETTINGS`) and your phone
+or tablet shows the companion's `PARTY`, `BAG`, `GUIDE` and the battle card in
+its web browser, while the game keeps the handheld's screen. It's one setting
+for every game: turn it on in a DS game and it's on in your GBA games too.
 
 1. Connect the phone and the computer to the same network (the same Wi-Fi at
    home, say).
 2. In a game, open the companion, then `SETTINGS`, and turn on
    `SECOND SCREEN`.
 3. Under it, Ropeaway shows an address and a QR code. Scan the code with the
-   phone's camera, or type the address into its browser.
+   phone's camera, or type the address into its browser. In a DS game the code
+   shows beside the list while `SECOND SCREEN` is picked, and the address sits
+   at the top of the list too.
 
 The page has four tabs: `PARTY` (each one's level, HP, kinds, held item and
 moves), `BAG` (pocket by pocket), `GUIDE` (where you are, your badges, money,
@@ -1662,8 +1665,10 @@ Things to know:
 - `NO HOME NETWORK` under the row means the computer isn't on a home or office
   network the phone could share (a phone hotspot works too).
 - The line under the QR code says how many screens are watching.
-- It works in Game Boy and GBA games. A DS game's companion doesn't have it
-  yet.
+- It works in Game Boy, GBA and DS games. In a DS game, `GUIDE` shows the
+  next boss's team the way the DS companion's `GUIDE` does (tap `SHOW` to see
+  who each one is) and what's wild where you are; it has no play time. A DS
+  game the companion can't read says so on the page instead.
 
 ## Copy your team as Showdown text
 
@@ -1698,7 +1703,8 @@ sense on a phone (touch controls, a dual-screen device's own rows, sign ins) are
 
 Under the list are `CLOSE GAME` and `RESTART GAME`. Pages open with A and close
 with B. A DS game's companion keeps its own `SETTINGS` (the gear tab), which has
-`DS LAYOUT`, `LOOK`, `DS WING SIDE`, `TOUCH WINDOW`, `CHEATS` and `DS RESOLUTION`.
+`DS LAYOUT`, `LOOK`, `DS WING SIDE`, `TOUCH WINDOW`, `CHEATS`, `DS RESOLUTION`
+and `SECOND SCREEN`.
 
 `ZOOM`, under `ASPECT` when it isn't `ORIGINAL`, shows how far you're zoomed
 in as a share of the closest step. Tap it to pick a step from a list instead of
