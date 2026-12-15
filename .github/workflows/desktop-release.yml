@@ -118,6 +118,9 @@ jobs:
             section feat "New"
             section fix "Fixes"
             section perf "Faster"
+            # What plays where, from README's Platforms table (scripts/release_support.py), in both releases' notes.
+            python3 scripts/release_support.py --repo "$GITHUB_REPOSITORY"
+            echo
             echo "Download \`Ropeaway-$next-windows-x86_64.zip\` for Windows, unzip it and run Ropeaway. Your DATA folder (settings, saves, states, ROMs) is never in the zip, so an update keeps it."
             echo
             echo "\`Ropeaway-$next-linux-x86_64.zip\` is the Linux build. It isn't tested yet: try it only if you don't mind rough edges."

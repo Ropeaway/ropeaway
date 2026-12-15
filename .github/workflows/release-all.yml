@@ -4,7 +4,7 @@
 # sets it with the Android WHAT'S NEW notes, in a "chore: version x.y.z" PR. Then run this on main.
 #
 #   plan     VERSION is new: higher than every ropeaway-v / android-v / desktop-v-era Ropeaway tag, neither tag
-#            exists yet, and WHAT'S NEW has its notes
+#            exists yet, WHAT'S NEW has its notes, and README's Platforms table reads (the notes' "What plays where")
 #   desktop  desktop-release.yml: Windows + Linux zips, tested (ctest) on both
 #   android  release.yml: CI (or the same files' CI already passed), ROM tests if a ROM runner is on, signed APK
 #   publish  only when all of them built: ropeaway-v<version> (zips, SHA256SUMS) and android-v<version> (APK), one
@@ -62,6 +62,8 @@ jobs:
           if ! grep -q "\"${version%%-*}\"" app/src/main/kotlin/com/pokedaisy/app/companion/WhatsNew.kt; then
             echo "::error::WhatsNew.kt has no notes for ${version} (make bump writes them)"; exit 1
           fi
+          # Both releases' notes carry "What plays where", read from README's Platforms table.
+          python3 scripts/release_support.py --check
           echo "version=${version}" >> "$GITHUB_OUTPUT"
           if [[ "${version}" == *-* ]]; then echo "prerelease=true" >> "$GITHUB_OUTPUT"; else echo "prerelease=false" >> "$GITHUB_OUTPUT"; fi
           echo "Releasing ${version} for Windows, Linux and Android"
