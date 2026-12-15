@@ -19,7 +19,8 @@ with tempfile.TemporaryDirectory(prefix='pd-linux-package-') as d:
         # A POCKET_AZAHAR build (3DS games) also carries Azahar's and its libraries' licenses under licenses/azahar/.
         n3ds=b'3DS: running' in binary.read_bytes()
         azahar=[n for n in names if n.startswith(name+'/licenses/azahar/')]
-        assert len(names)-len(azahar)==16+extra,names
+        assert len(names)-len(azahar)==17+extra,names
+        assert name+'/CREDITS.md' in names
         if n3ds:
             assert name+'/licenses/azahar/Azahar-GPL-2.0-or-later.txt' in names
             assert b'Azahar: https://github.com/azahar-emu/azahar' in z.read(name+'/SOURCE.txt')
@@ -55,7 +56,8 @@ with tempfile.TemporaryDirectory(prefix='pd-linux-package-') as d:
     with zipfile.ZipFile(Path(d)/(pm+'.zip')) as z:
         names=z.namelist()
         azahar=[n for n in names if n.startswith(pm+'/pokedaisy/licenses/azahar/')]
-        assert len(names)-len(azahar)==14+extra,names
+        assert len(names)-len(azahar)==15+extra,names
+        assert pm+'/pokedaisy/CREDITS.md' in names
         assert bool(azahar)==n3ds,azahar
         assert z.getinfo(pm+'/PokeDaisy.sh').external_attr>>16 & 0o111
         assert z.read(pm+'/pokedaisy/pokedaisy-linux')==binary.read_bytes()
