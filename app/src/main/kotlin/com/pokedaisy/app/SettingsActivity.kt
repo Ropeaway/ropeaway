@@ -1488,7 +1488,7 @@ class SettingsActivity : ComponentActivity() {
             // A DS game on one screen held sideways: where its two screens go (DsLayout), picked from miniatures.
             SettingRow(
                 tk("DS LAYOUT"), prefs.dsLayout.label, subtitle = "Where a DS game's two screens go",
-                labelBadge = com.pokedaisy.app.companion.NewFeatures.badge(com.pokedaisy.app.companion.NewFeatures.DS_LAYOUT),
+                labelBadge = com.pokedaisy.app.companion.NewFeatures.badge(com.pokedaisy.app.companion.NewFeatures.DS_WINGS),
             ) { dsLayoutPicker = true }.takeIf { com.pokedaisy.app.companion.data.TelemetrySampler.NDS_SUPPORT && !usesSecondScreen },
             // TOUCH IN WING: a tap on its touch screen grows it over the game (the floating window) or beside it.
             SettingRow(
@@ -1530,7 +1530,8 @@ class SettingsActivity : ComponentActivity() {
                 revision++
             }.takeIf {
                 !usesSecondScreen && prefs.companionView.let {
-                    it == com.pokedaisy.app.companion.CompanionView.BATTLE_WINGS || it == com.pokedaisy.app.companion.CompanionView.WINGS
+                    it == com.pokedaisy.app.companion.CompanionView.BATTLE_WINGS || it == com.pokedaisy.app.companion.CompanionView.WINGS ||
+                        (com.pokedaisy.app.companion.data.TelemetrySampler.NDS_SUPPORT && prefs.dsLayout.usesWingRoom)
                 }
             },
             // A foldable half open: the game on one side of the hinge, the companion on the other (once the device has

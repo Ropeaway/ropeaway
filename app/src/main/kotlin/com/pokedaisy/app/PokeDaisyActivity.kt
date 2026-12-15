@@ -259,6 +259,8 @@ class PokeDaisyActivity : Activity() {
      * or inset in the game, and the floating touch window over it ([com.pokedaisy.app.companion.ui.DsTouchWindow]). */
     private lateinit var dsBackdropView: ComposeView
     private lateinit var dsTouchView: FrameLayout
+    /** DS LAYOUT's wings: the companion's panels and TOUCH PIECES (syncDsStage). */
+    private lateinit var dsWingsView: DsWingsView
     /** TOUCH IN WING: over the touch screen in its wing, a tap that grows it ([growDsWing]) instead of touching it. */
     private lateinit var dsWingTap: View
     /** TOUCH IN WING grown beside the game: a tap anywhere but the touch screen puts it back ([shrinkDsWing]). */
@@ -2351,7 +2353,8 @@ class PokeDaisyActivity : Activity() {
         override val wingRoom get() = Prefs(this@PokeDaisyActivity).wingRoom
         override fun setWingRoom(room: com.pokedaisy.app.companion.WingRoom) {
             Prefs(this@PokeDaisyActivity).wingRoom = room
-            runOnUiThread { syncWings() }
+            // The companion's wings, and a DS game's (WINGS, TOUCH PIECES: syncDsStage).
+            runOnUiThread { if (romIsNds) syncGameScreen() else syncWings() }
         }
         override val companionTab get() =
             if (::sidePanel.isInitialized && sidePanel.enabled) Prefs(this@PokeDaisyActivity).companionTab else null
@@ -2601,6 +2604,7 @@ class PokeDaisyActivity : Activity() {
             setBackgroundColor(Color.BLACK)
             dsBackdrop = dsBackdropView
             dsTouch = dsTouchView
+            dsWings = dsWingsView
             // Shrink the game view to the left portion (instead of full-screen
             // underneath the mirror) so the whole GBA frame is actually
             // visible, aspect-fit within that narrower space, rather than half
@@ -2613,6 +2617,8 @@ class PokeDaisyActivity : Activity() {
             // DS LAYOUT: the game's backdrop under the game, the touch screen over it, the floating window under the
             // touch controls (which stay bright and tappable over its dim).
             addView(dsBackdropView, FrameLayout.LayoutParams(-1, -1))
+            // Beside the game, never over it: the companion's panels and TOUCH PIECES in the wings.
+            addView(dsWingsView, FrameLayout.LayoutParams(-1, -1))
             addView(view, gameParams)
             addView(dsWingOutside, FrameLayout.LayoutParams(-1, -1))
             addView(dsTouchView, FrameLayout.LayoutParams(-1, -1))
@@ -4374,7 +4380,13 @@ class PokeDaisyActivity : Activity() {
         if (!wing) dsWingGrown = false
         val beside = wing && dsWingGrown
         dsWing.value = wing
-        stage.dsArrange = if (on) dsArranger(layout, fill, beside) else null
+        val room = Prefs(this).wingRoom
+        val pieces = com.pokedaisy.app.companion.DsPieces.game(romCode)
+        stage.dsArrange = if (on) dsArranger(layout, fill, beside, room, pieces) else null
+        // The wings: the companion's panels (TOUCH IN WING, WINGS) and TOUCH PIECES' touch screen.
+        dsWingsView.game = pieces
+        dsWingsView.visibility = if (on && (layout == com.pokedaisy.app.companion.DsLayout.TOUCH_IN_WING ||
+                layout == com.pokedaisy.app.companion.DsLayout.WINGS || layout == com.pokedaisy.app.companion.DsLayout.TOUCH_PIECES)) View.VISIBLE else View.GONE
         dsWingTap.visibility = if (wing && !beside) View.VISIBLE else View.GONE
         dsWingOutside.visibility = if (beside) View.VISIBLE else View.GONE
         // PICTURE IN PICTURE's inset stands off the game behind a white edge.
@@ -4384,7 +4396,7 @@ class PokeDaisyActivity : Activity() {
         dsTouchView.setPadding(frame, frame, frame, frame)
         dsTouchView.setBackgroundColor(if (pip) Color.WHITE else Color.TRANSPARENT)
         dsBackdropView.visibility = if (on) View.VISIBLE else View.GONE
-        dsTouchView.visibility = if (on && layout != com.pokedaisy.app.companion.DsLayout.ONE_SCREEN) View.VISIBLE else View.GONE
+        dsTouchView.visibility = if (on && layout.touchPlaced) View.VISIBLE else View.GONE
         dsFloats.value = on && layout.floats
         dsPip.value = on && pip
         dsFill.value = on && fill
@@ -4403,13 +4415,16 @@ class PokeDaisyActivity : Activity() {
         view.post { view.reportGamePixel() }
     }
 
-    /** One arranger per (layout, fill, grown beside): the stage lays out again only when it changes. */
-    private var dsArrangerKey: Triple<com.pokedaisy.app.companion.DsLayout, Boolean, Boolean>? = null
+    /** One arranger per (layout, fill, grown beside, WING ROOM, pieces): the stage lays out again only when it changes. */
+    private var dsArrangerKey: List<Any?>? = null
     private var dsArrangerFn: ((Int, Int) -> com.pokedaisy.app.companion.DsArrangement)? = null
-    private fun dsArranger(layout: com.pokedaisy.app.companion.DsLayout, fill: Boolean, beside: Boolean): (Int, Int) -> com.pokedaisy.app.companion.DsArrangement {
-        val key = Triple(layout, fill, beside)
+    private fun dsArranger(
+        layout: com.pokedaisy.app.companion.DsLayout, fill: Boolean, beside: Boolean,
+        room: com.pokedaisy.app.companion.WingRoom, pieces: com.pokedaisy.app.companion.DsPieceGame?,
+    ): (Int, Int) -> com.pokedaisy.app.companion.DsArrangement {
+        val key = listOf(layout, fill, beside, room, pieces)
         dsArrangerFn?.takeIf { dsArrangerKey == key }?.let { return it }
-        val fn = { w: Int, h: Int -> com.pokedaisy.app.companion.DsLayouts.arrange(layout, w, h, fill, beside) }
+        val fn = { w: Int, h: Int -> com.pokedaisy.app.companion.DsLayouts.arrange(layout, w, h, fill, beside, room, pieces) }
         dsArrangerKey = key
         dsArrangerFn = fn
         return fn
@@ -4447,9 +4462,11 @@ class PokeDaisyActivity : Activity() {
         if (!dsStageOn) return
         val prefs = Prefs(this)
         val followed = com.pokedaisy.app.companion.DsLayout.followed(romCode) || romOrigin
-        val all = com.pokedaisy.app.companion.DsLayout.entries.filter { followed || it != com.pokedaisy.app.companion.DsLayout.ONE_SCREEN }
-        val now = prefs.dsLayout.forGame(followed)
-        val next = all[(all.indexOf(now) + 1).mod(all.size)]
+        // As the desktop's R3: the next layout that doesn't come out the same as one before it on this screen (WINGS
+        // with no room for wings is ONE SCREEN...).
+        val next = com.pokedaisy.app.companion.DsLayouts.cycle(
+            prefs.dsLayout, if (::stage.isInitialized) stage.width else 0, if (::stage.isInitialized) stage.height else 0, followed, prefs.wingRoom, com.pokedaisy.app.companion.DsPieces.game(romCode),
+        )
         prefs.dsLayout = next
         syncGameScreen()
         showHud(tr("DS LAYOUT") + ": " + tr(next.label))
@@ -4562,6 +4579,12 @@ class PokeDaisyActivity : Activity() {
                 }
             }
         }
+        dsWingsView = DsWingsView(this, arrangement = { if (::stage.isInitialized) stage.dsArrangement else null }) { i ->
+            val snap by telemetry.snapshot.collectAsState()
+            androidx.compose.runtime.CompositionLocalProvider(com.pokedaisy.app.companion.ui.LocalClickSound provides playClick) {
+                com.pokedaisy.app.companion.ui.DsWingPanel(i, snap, onOpen = { if (::sidePanel.isInitialized) sidePanel.openPanel() })
+            }
+        }.apply { visibility = View.GONE }
         dsWingTap = View(this).apply {
             visibility = View.GONE
             isClickable = true

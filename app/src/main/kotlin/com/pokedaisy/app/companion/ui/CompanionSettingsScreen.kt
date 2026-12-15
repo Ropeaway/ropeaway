@@ -763,7 +763,7 @@ private fun homeRows(
         // A DS game on one screen held sideways: where its two screens go (DsLayout), picked from miniatures.
         s.dsLayout?.let { layout ->
             SettingRow(
-                tk("DS LAYOUT"), layout.label, labelBadge = NewFeatures.badge(NewFeatures.DS_LAYOUT),
+                tk("DS LAYOUT"), layout.label, labelBadge = NewFeatures.badge(NewFeatures.DS_WINGS),
                 subtitle = "Where a DS game's two screens go",
             ) {
                 select(Selector(tk("DS LAYOUT"), com.pokedaisy.app.companion.DsLayout.entries.map { it.label }, layout.label, dsLayouts = true) { l ->
@@ -792,8 +792,9 @@ private fun homeRows(
                 })
             }
         },
-        // The wings' width against the game's size (BATTLE WINGS, WINGS).
-        s.companionView?.takeIf { it == com.pokedaisy.app.companion.CompanionView.BATTLE_WINGS || it == com.pokedaisy.app.companion.CompanionView.WINGS }?.let {
+        // The wings' width against the game's size (BATTLE WINGS, WINGS; a DS game's WINGS and TOUCH PIECES).
+        (s.companionView?.let { it == com.pokedaisy.app.companion.CompanionView.BATTLE_WINGS || it == com.pokedaisy.app.companion.CompanionView.WINGS } == true ||
+            s.dsLayout?.usesWingRoom == true).takeIf { it }?.let {
             SettingRow(
                 tk("WING ROOM"), s.wingRoom.label,
                 labelBadge = NewFeatures.badge(NewFeatures.COMPANION_VIEWS), subtitle = "How wide the wings are beside the game",

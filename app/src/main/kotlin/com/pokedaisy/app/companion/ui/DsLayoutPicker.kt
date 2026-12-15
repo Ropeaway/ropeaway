@@ -76,9 +76,19 @@ fun DsLayoutMiniature(layout: DsLayout, modifier: Modifier = Modifier) {
         // The screen's frame, then the game's backdrop over it.
         rect(0, 0, MINI_W, MINI_H, BEZEL)
         rect(1, 1, MINI_W - 2, MINI_H - 2, BACKDROP)
-        val inner = DsLayouts.arrange(layout, MINI_W - 2, MINI_H - 2, fill = true)
+        // WINGS and TOUCH PIECES go by whole scales and real wing widths: laid out on a 1080p screen, then shrunk.
+        val big = layout == DsLayout.WINGS || layout == DsLayout.TOUCH_PIECES
+        val inner = if (!big) DsLayouts.arrange(layout, MINI_W - 2, MINI_H - 2, fill = true)
+        else DsLayouts.arrange(layout, BIG_W, BIG_H, fill = true).let { a ->
+            fun s(v: Int) = Math.round(v * (MINI_W - 2) / BIG_W.toFloat())
+            fun sb(b: DsBox) = DsBox(s(b.left), s(b.top), s(b.right), s(b.bottom))
+            a.copy(top = sb(a.top), touch = a.touch?.let(::sb), panels = a.panels.map(::sb), halves = a.halves.map(::sb))
+        }
         fun shift(b: DsBox) = DsBox(b.left + 1, b.top + 1, b.right + 1, b.bottom + 1)
         drawGame(shift(inner.top), ::rect)
+        // The companion's panels in the wings (the party, then the trainer's facts); the touch screen's halves.
+        inner.panels.forEachIndexed { i, b -> drawPanel(shift(b), party = i == 0, ::rect) }
+        inner.halves.forEach { drawTouch(shift(it), ::rect) }
         inner.touch?.let { t ->
             val b = shift(t)
             // An inset over the game gets a white edge to stand off it.
@@ -113,6 +123,25 @@ private fun DrawScope.drawGame(b: DsBox, rect: (Int, Int, Int, Int, Color) -> Un
     rect(b.left + b.width / 2, pathY - 1, 1, 2, PLAYER)
 }
 
+/** A companion panel in a wing, a margin in: a window of rows, each an icon and a bar (the party) or a line (facts). */
+private fun DrawScope.drawPanel(b: DsBox, party: Boolean, rect: (Int, Int, Int, Int, Color) -> Unit) {
+    val x = b.left + 1
+    val y = b.top + 2
+    val w = b.width - 2
+    val h = b.height - 4
+    if (w < 3 || h < 4) return
+    rect(x, y, w, h, PANEL_FRAME)
+    rect(x + 1, y + 1, w - 2, h - 2, PANEL_FILL)
+    var ry = y + 2
+    while (ry + 2 <= y + h - 2) {
+        if (party) {
+            rect(x + 2, ry, 1, 1, ROOF)
+            rect(x + 4, ry, maxOf(1, w - 6), 1, BUTTON_A)
+        } else rect(x + 2, ry, maxOf(1, w - 4), 1, PANEL_FRAME)
+        ry += 3
+    }
+}
+
 /** The touch screen: a menu of buttons in a frame. */
 private fun DrawScope.drawTouch(b: DsBox, rect: (Int, Int, Int, Int, Color) -> Unit) {
     rect(b.left, b.top, b.width, b.height, MENU_FRAME)
@@ -141,3 +170,9 @@ private val MENU_FRAME = Color(0xFF1E6E3A)
 private val MENU_FILL = Color(0xFFD8F0DC)
 private val BUTTON_A = Color(0xFF3CB060)
 private val BUTTON_B = Color(0xFF58A8E0)
+private val PANEL_FRAME = Color(0xFF384858)
+private val PANEL_FILL = Color(0xFFF8F8F0)
+
+/** The screen WINGS and TOUCH PIECES are laid out on before they're shrunk to a miniature. */
+private const val BIG_W = 1920
+private const val BIG_H = BIG_W * (MINI_H - 2) / (MINI_W - 2)

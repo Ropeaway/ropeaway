@@ -25,10 +25,17 @@ class DsLayoutsTest {
             val what = "$layout ${w}x$h fill=$fill"
             assertTrue("$what: game outside", inside(a.top, w, h))
             a.touch?.let { assertTrue("$what: touch screen outside", inside(it, w, h)) }
-            val gameAlone = layout == DsLayout.ONE_SCREEN || layout == DsLayout.PICTURE_IN_PICTURE
+            val gameAlone = layout == DsLayout.ONE_SCREEN || layout == DsLayout.PICTURE_IN_PICTURE ||
+                (layout == DsLayout.WINGS && a.panels.isEmpty())
             if (!gameAlone || !fill) assertTrue("$what: game not 4:3 (${a.top})", near43(a.top))
             a.touch?.let { assertTrue("$what: touch screen not 4:3 ($it)", near43(it)) }
-            if (!gameAlone) assertTrue("$what: the screens overlap", !overlap(a.top, a.touch!!))
+            if (!gameAlone && a.touch != null) assertTrue("$what: the screens overlap", !overlap(a.top, a.touch!!))
+            // The companion's panels and the touch screen's halves: inside, clear of the game and the touch screen.
+            for (b in a.panels + a.halves) {
+                assertTrue("$what: wing $b outside", inside(b, w, h))
+                assertTrue("$what: wing $b over the game", !overlap(b, a.top))
+                a.touch?.let { assertTrue("$what: wing $b over the touch screen", !overlap(b, it)) }
+            }
         }
     }
 
@@ -39,8 +46,8 @@ class DsLayoutsTest {
         assertNull(full.touch)
         // ORIGINAL: the DS's 4:3 at the full height, centred - the backdrop beside it.
         assertEquals(DsBox(240, 0, 1680, 1080), DsLayouts.arrange(DsLayout.ONE_SCREEN, 1920, 1080, fill = false).top)
-        assertTrue(DsLayout.ONE_SCREEN.floats && DsLayout.PICTURE_IN_PICTURE.floats)
-        assertTrue(DsLayout.entries.filter { it.floats }.size == 2)
+        assertTrue(DsLayout.ONE_SCREEN.floats && DsLayout.PICTURE_IN_PICTURE.floats && DsLayout.WINGS.floats)
+        assertTrue(DsLayout.entries.filter { it.floats }.size == 3)
     }
 
     @Test
