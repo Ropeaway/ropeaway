@@ -879,7 +879,7 @@ object WhatsNew {
                 NEW,
                 listOf(
                     "EDIT SAVE on Windows and Linux: an empty party or box slot can take a copy of a Pokemon, or an egg you make (the nature, IVs and egg moves you pick) that hatches within a few steps. MAKE THE OTHER STARTERS adds the other two starters at the same EXP with their best natures.",
-                    "EDIT SAVE's presets, natures and stat suggestions now go by the Pokemon's last form, and a mixed attacker is offered mixed natures.",
+                    "EDIT SAVE presets: sets, natures and stat suggestions now go by the Pokemon's last form, and a mixed attacker is offered mixed natures.",
                     "Windows and Linux: every menu outside a game, EDIT SAVE included, wears your MY LOOK theme and font.",
                 ),
             ),
@@ -899,7 +899,7 @@ object WhatsNew {
             Section(
                 FIXES,
                 listOf(
-                    "EDIT SAVE's \"That slot isn't empty\" now shows in your language on Windows and Linux.",
+                    "EDIT SAVE on Windows and Linux: \"That slot isn't empty\" now shows in your language.",
                 ),
             ),
         ),
