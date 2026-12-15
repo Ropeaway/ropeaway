@@ -63,7 +63,7 @@ In `Grid` and `List` each group has a header with its name and how many games it
 
 Games the companion can't read yet still show in the library, tagged `Play only`: you can play them, but the second screen has nothing to show for them. `SUPPORTED ONLY` in `SETTINGS` hides them.
 
-Game names are shown whole, on a second line where they need one, and without a leading "Pokemon" (`Pokemon - Emerald` shows as `Emerald`). Your files keep their names.
+Game names are shown whole, on a second line where they need one, and without a leading "Pokemon" (`Pokemon - Emerald` shows as `Emerald`), or the words a build adds at its end (`Ash Gray Fork Bug Fix` shows as `Ash Gray`; its version is still on its info). Your files keep their names, and `Rename` in a game's menu gives it any name you like.
 
 ## Games, tools and settings
 

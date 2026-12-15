@@ -172,6 +172,24 @@ void game_display_name(const char *file, bool pokemon, char *out, size_t size) {
     rawStart[rawCount] = tok > clean + 1 && (tok[-2] == '\x01' || tok[-1] == '\x01');
     raw[rawCount++] = tok;
   }
+  // A build's words at the end ("Ash Gray Fork Bug Fix"): the game's name is the part before them.
+  static const char *const BUILD_TAILS[][3] = {
+      {"fork", "bug", "fix"}, {"fork", "bugfix", NULL}, {"bug", "fix", NULL}, {"bugfix", NULL, NULL},
+      {"bugfixed", NULL, NULL}, {"bug", "fixed", NULL}};
+  for (size_t t = 0; t < sizeof BUILD_TAILS / sizeof *BUILD_TAILS; t++) {
+    int len = 0;
+    while (len < 3 && BUILD_TAILS[t][len])
+      len++;
+    if (rawCount <= len)
+      continue;
+    bool hit = true;
+    for (int k = 0; k < len && hit; k++)
+      hit = !strcasecmp(raw[rawCount - len + k], BUILD_TAILS[t][k]);
+    if (hit) {
+      rawCount -= len;
+      break;
+    }
+  }
   char *words[64];
   bool starts[64];
   int count = 0;

@@ -31,6 +31,9 @@ class GameTitlesTest {
         assertEquals("Pokemon Radical Red", GameTitles.tidy("1636 - Pokemon Radical Red"))
         assertEquals("Pokemon Fire Red", GameTitles.tidy("Pokemon_Fire_Red [!]"))
         assertEquals("FireRed Hack", GameTitles.tidy("FireRed Hack"))
+        assertEquals("Pokemon - Ash Gray", GameTitles.tidy("Pokemon - Ash Gray Fork Bug Fix (v1.0)"))
+        assertEquals("Pokemon Emerald", GameTitles.tidy("Pokemon_Emerald_Bugfix"))
+        assertEquals("Bug Fix", GameTitles.tidy("Bug Fix"))
         assertEquals("firered-hack", GameTitles.tidy("firered-hack"))
         // Nothing left: the name as it was.
         assertEquals("(Rev 1)", GameTitles.tidy("(Rev 1)"))
