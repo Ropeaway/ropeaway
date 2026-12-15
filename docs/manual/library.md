@@ -211,7 +211,7 @@ A game that appeared in the last 24 hours wears a green `NEW` tag. Games that we
 
 ## The game menu
 
-Long-press a game, in the list or the grid, to open its menu. In list view, the three dots at the end of a row open it too.
+Long-press a game, in the list or the grid, to open its menu. In list view, the three dots at the end of a row open it too. With a controller, press **X** on a game. The menu is a list in your look: move with the D-pad, press A to pick an entry and B to close it. When it closes, the outline is back on the game you were on.
 
 ![A game's menu open over the library: UNFAVORITE, INFO, RENAME, REPLACE COVER, SET COVER, IMPORT SAVE, RESTORE BACKUP, SAVE FOLDER, CHEATS, HIDE and DELETE](shots/library-menu.png "A game's menu")
 
@@ -377,6 +377,18 @@ To know when to ask, Ropeaway counts how long your games have been running. That
 ## Using a D-pad or controller
 
 The library works without touching the screen. Move with the D-pad; the selected game or button gets an orange outline. Press up from the top row of games to reach the quick views, and up again for the header's buttons.
+
+On Home, with a controller attached, a line along the bottom of the screen lists its buttons:
+
+- **A** opens the game (the first press picks it, the next one plays it).
+- **X** opens the game's menu.
+- **Y** opens Settings.
+- **START** opens the search.
+- **SELECT** switches the view: Shelves, Grid, then List.
+- **L** and **R** open the previous or next category (All, a console, Hacks and the rest).
+- **B** goes back.
+
+Every list and question that opens over Home (a game's menu, sort, save slots, Rename, Search) wears your look, and the D-pad, A and B work in all of them.
 
 ## Launching from a frontend
 

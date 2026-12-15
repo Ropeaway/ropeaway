@@ -606,6 +606,20 @@ class LibraryActivity : ComponentActivity() {
     /** HOME's Tools pill: the library's tools in a pick-list. */
     private var ropeToolsOpen by mutableStateOf(false)
     private var ropeMenuFor by mutableStateOf<File?>(null)
+    /** HOME's game the controller acts on (the card's: the tile the D-pad is on, else the last played), for X. */
+    private var ropeCurrent: File? = null
+    /** HOME's collections in order, for L / R. */
+    private var ropeViews: List<LibraryView> = emptyList()
+    /** A controller has been seen: HOME shows its buttons along the foot. */
+    private var padAttached by mutableStateOf(false)
+    private val ropeFocusMemo = com.pokedaisy.app.companion.ui.look.HomeFocusMemo()
+    private var previewMenu = false
+
+    /** ui-preview: HOME with a controller attached (its buttons along the foot), [menu]: the card's game's menu open. */
+    internal fun previewPad(menu: Boolean = false) {
+        padAttached = true
+        previewMenu = menu
+    }
     /** The card's three save slots, read off the UI thread for [ropeSlotsFor]. */
     private var ropeSlots by mutableStateOf<List<com.pokedaisy.app.companion.ui.look.HomeSlot>?>(null)
     private var ropeSlotsFor by mutableStateOf<String?>(null)
@@ -679,6 +693,9 @@ class LibraryActivity : ComponentActivity() {
         val heroRom = pool.firstOrNull { it.absolutePath == ropeFocus }
             ?: pool.maxByOrNull { played[it] ?: 0L }?.takeIf { (played[it] ?: 0L) > 0 }
             ?: pool.firstOrNull()
+        ropeCurrent = heroRom
+        ropeViews = views.shown
+        if (previewMenu && heroRom != null) LaunchedEffect(Unit) { previewMenu = false; ropeMenuFor = heroRom }
         // Covers decoded off the UI thread, once per revision.
         LaunchedEffect(revision, library) {
             for (rom in library) {
@@ -798,6 +815,7 @@ class LibraryActivity : ComponentActivity() {
                     ),
                     com.pokedaisy.app.companion.ui.look.HomeSheetRow(null, listOf("Done"), listOf(true)),
                 ),
+                hint = if (!padAttached || library.isEmpty()) null else ROPE_HOME_HINT,
             )
         }
         val actions = com.pokedaisy.app.companion.ui.look.HomeActions(
@@ -839,14 +857,23 @@ class LibraryActivity : ComponentActivity() {
             onTools = { ropeToolsOpen = true },
             onSearch = { searching = true },
             onSettings = { openSettings() },
+            focusMemo = ropeFocusMemo,
         )
+        // A window over HOME closed (the game's menu, and what it opened): the D-pad is back on the game it was on.
+        val windowUp = libraryDialogOpen || ropeSheetOpen
+        val wasUp = remember { booleanArrayOf(false) }
+        LaunchedEffect(windowUp) {
+            if (!windowUp && wasUp[0]) {
+                androidx.compose.runtime.withFrameNanos { }
+                ropeFocusMemo.restore()
+            }
+            wasUp[0] = windowUp
+        }
+        // Every pick-list and question over HOME in the look's cards (not the old pixel windows).
+        androidx.compose.runtime.CompositionLocalProvider(com.pokedaisy.app.companion.ui.look.LocalPopupLook provides look) {
         Box(Modifier.fillMaxSize()) {
             com.pokedaisy.app.companion.ui.look.HomeScreen(look, com.pokedaisy.app.companion.ui.theme.DarkMode.on, model, actions)
-            ropeMenuFor?.let { rom ->
-                Box(Modifier.align(Alignment.Center)) {
-                    RomMenuDropdown(true, { ropeMenuFor = null }, romMenuItems(rom, { renaming = rom }, { deleting = rom }), m)
-                }
-            }
+            ropeMenuFor?.let { rom -> RopeGameMenu(look, rom) }
             LibraryDialogs(m, small)
             if (ropeToolsOpen) {
                 val tools = remember(revision) { libraryTools() }
@@ -858,6 +885,51 @@ class LibraryActivity : ComponentActivity() {
                 )
             }
         }
+        }
+    }
+
+    /** A game's menu on HOME (X, a long press): its options as the look's list card, the same as the desktop's GAME
+     * OPTIONS. The D-pad walks it, A picks, B closes it. */
+    @Composable
+    private fun RopeGameMenu(look: com.pokedaisy.app.companion.ui.look.RopeLook, rom: File) {
+        val items = remember(rom, revision) { romMenuItems(rom, { renaming = rom }, { deleting = rom }) }
+        com.pokedaisy.app.companion.ui.look.LookSelect(
+            look, com.pokedaisy.app.companion.ui.theme.DarkMode.on,
+            com.pokedaisy.app.companion.ui.look.shortGameName(romLabel(rom)), items, null,
+            label = { it.label },
+            onPick = { item -> ropeMenuFor = null; item.onClick() },
+            onDismiss = { ropeMenuFor = null },
+            newTag = { it.isNew },
+            twoColumnsFrom = 9,
+        )
+    }
+
+    /** HOME in a Ropeaway look, with a controller: X the game's menu, Y Settings, START search, SELECT the next view
+     * (Shelves, Grid, List), L / R the collection. The D-pad and A move and press as Compose's focus does. True =
+     * handled (its key up too, so Android's own fallback for the button never follows). */
+    private fun ropeHomeKey(event: KeyEvent): Boolean {
+        val code = event.keyCode
+        if (code !in ROPE_HOME_KEYS) return false
+        if (event.action != KeyEvent.ACTION_DOWN || event.repeatCount != 0) return true
+        when (code) {
+            KeyEvent.KEYCODE_BUTTON_X -> ropeCurrent?.let { ropeMenuFor = it }
+            KeyEvent.KEYCODE_BUTTON_Y -> openSettings()
+            KeyEvent.KEYCODE_BUTTON_START -> searching = true
+            KeyEvent.KEYCODE_BUTTON_SELECT -> {
+                val v = (ropeView + 1) % 3
+                if (v != 0) prefs.homeListView = v
+                ropeView = v
+            }
+            KeyEvent.KEYCODE_BUTTON_L1, KeyEvent.KEYCODE_BUTTON_R1 -> {
+                val views = ropeViews
+                if (views.size > 1) {
+                    val i = views.indexOf(quickView)
+                    val next = (i.coerceAtLeast(0) + (if (code == KeyEvent.KEYCODE_BUTTON_R1) 1 else -1) + views.size) % views.size
+                    pickQuickView(views[next])
+                }
+            }
+        }
+        return true
     }
 
     /** SORT AND GROUP's choice a view (Shelves, Grid, List), read from [Prefs.homeArrange] once. */
@@ -2092,6 +2164,16 @@ class LibraryActivity : ComponentActivity() {
      * have it too: while one is up keys go to Compose. */
     @Composable
     private fun SearchWindow(m: GbaTextMetrics, small: GbaTextMetrics) {
+        com.pokedaisy.app.companion.ui.look.LocalPopupLook.current?.let { look ->
+            com.pokedaisy.app.companion.ui.look.LookForm(
+                look, com.pokedaisy.app.companion.ui.theme.DarkMode.on, "SEARCH", "",
+                listOf(com.pokedaisy.app.companion.ui.look.LookField("", searchQuery, placeholder = tr("Search games"), onChange = ::search)),
+                confirm = "DONE", confirmEnabled = true,
+                onConfirm = { searching = false }, onDismiss = { searching = false },
+                extra = listOf(tr("CLEAR") to { search(""); searching = false }),
+            )
+            return
+        }
         val focus = remember { FocusRequester() }
         // A text field taking the focus brings the keyboard up by itself.
         LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
@@ -2136,6 +2218,16 @@ class LibraryActivity : ComponentActivity() {
         onConfirm: (String) -> Unit,
     ) {
         var text by remember { mutableStateOf(current) }
+        com.pokedaisy.app.companion.ui.look.LocalPopupLook.current?.let { look ->
+            com.pokedaisy.app.companion.ui.look.LookForm(
+                look, com.pokedaisy.app.companion.ui.theme.DarkMode.on, "RENAME",
+                tr("Name shown in the list (display only - the file keeps its name)."),
+                listOf(com.pokedaisy.app.companion.ui.look.LookField("", text, onChange = { text = it })),
+                confirm = "SAVE", confirmEnabled = text.isNotBlank(),
+                onConfirm = { onConfirm(text) }, onDismiss = onDismiss,
+            )
+            return
+        }
         OptionOverlay(onDismiss, Modifier.widthIn(max = 520.dp)) {
             Column {
                 OptionTitleWindow(tr("RENAME"), m)
@@ -2723,7 +2815,8 @@ class LibraryActivity : ComponentActivity() {
     private val libraryDialogOpen
         get() = searching || pickingSort || addMenu || renaming != null || deleting != null || gameInfo != null || coverPickerFor != null ||
             pendingImport != null || patcher.step != null || saveLoad != null || backupPick != null || updates.release != null || crashAsk ||
-            (expandIntro && !crashAsk) || battleStyleIntroShown || ssIntroShown || whatsNewShown || supportShown || seasonalShown
+            (expandIntro && !crashAsk) || battleStyleIntroShown || ssIntroShown || whatsNewShown || supportShown || seasonalShown ||
+            ropeMenuFor != null || ropeToolsOpen
 
     /** BACK for the library's windows (OptionOverlay & co.): the newest open one closes. */
     private val libraryBack = com.pokedaisy.app.companion.ui.CompanionBack()
@@ -2746,7 +2839,9 @@ class LibraryActivity : ComponentActivity() {
         if (preparing != null) return true
         // Setup's GAME BUTTONS row waiting for a button: every key is its, before the launcher, the windows or the focus.
         if (setup?.capture?.onKey(event) == true) return true
+        if (event.isFromSource(InputDevice.SOURCE_GAMEPAD) && !padAttached) padAttached = true
         if (launcherOn && setup == null && !libraryDialogOpen && launcherKey(event)) return true
+        if (!launcherOn && setup == null && !splashOn && !libraryDialogOpen && !ropeSheetOpen && ropeLook() != null && ropeHomeKey(event)) return true
         // B (or BACK) with a window open closes that window, back to what opened it: the launcher's menu comes back
         // ([MenuReturnWatch]) - it used to drop to the games, or leave the library.
         if (setup == null && (event.keyCode == KeyEvent.KEYCODE_BUTTON_B || event.keyCode == KeyEvent.KEYCODE_BACK)) {
@@ -3553,6 +3648,12 @@ class LibraryActivity : ComponentActivity() {
         /** The grid view's narrowest tile (GridCells.Adaptive's minimum). */
         private val GRID_TILE_MIN = 150.dp
         /** Keys the launcher's menu swallows (the launcher's own), so they don't act behind it. */
+        /** HOME's controls with a controller ([ropeHomeKey]), along its foot as on the desktop. */
+        private const val ROPE_HOME_HINT = "A Play · X Options · Y Settings · Start Search · Select View · L / R Category · B Back"
+        private val ROPE_HOME_KEYS = setOf(
+            KeyEvent.KEYCODE_BUTTON_X, KeyEvent.KEYCODE_BUTTON_Y, KeyEvent.KEYCODE_BUTTON_START, KeyEvent.KEYCODE_BUTTON_SELECT,
+            KeyEvent.KEYCODE_BUTTON_L1, KeyEvent.KEYCODE_BUTTON_R1,
+        )
         private val LAUNCHER_KEYS = setOf(
             KeyEvent.KEYCODE_BUTTON_L1, KeyEvent.KEYCODE_BUTTON_R1,
             KeyEvent.KEYCODE_BUTTON_X, KeyEvent.KEYCODE_BUTTON_Y, KeyEvent.KEYCODE_BUTTON_START, KeyEvent.KEYCODE_BUTTON_SELECT,

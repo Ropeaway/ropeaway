@@ -38,6 +38,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
@@ -127,7 +128,19 @@ class HomeModel(
     val jumpToken: Int = 0,
     /** The Sort and group sheet, null while it's shut. */
     val sheet: List<HomeSheetRow>? = null,
+    /** The controller's buttons along the foot ("A Play · X Options..."), null with no controller attached. */
+    val hint: String? = null,
 )
+
+/** The game tile the D-pad was last on: a window over HOME (a game's menu, Rename) gives the focus back to it when it
+ * closes, rather than dropping it (the next D-pad press started over at the top). */
+class HomeFocusMemo {
+    var last: androidx.compose.ui.focus.FocusRequester? = null
+
+    fun restore() {
+        runCatching { last?.requestFocus() }
+    }
+}
 
 class HomeActions(
     val onFocus: (Int) -> Unit = {},
@@ -152,6 +165,7 @@ class HomeActions(
     /** A chip in the sheet (row, chip). */
     val onSheetPick: (Int, Int) -> Unit = { _, _ -> },
     val onSheetClose: () -> Unit = {},
+    val focusMemo: HomeFocusMemo? = null,
 )
 
 /** The look worn on HOME's screen: the look's colours, its font, and the em for a screen that size. */
@@ -207,11 +221,20 @@ fun HomeScreen(look: RopeLook, dark: Boolean, model: HomeModel, actions: HomeAct
                             item(key = "shelf$si") { ShelfRow(t, model, si, shelf, actions, screenW) }
                     }
                 }
-                if (c.panel != null) { // HANDHELD: the shell round an LCD panel
-                    LookCard(t, Modifier.fillMaxSize().padding(t.em * 0.6f), fill = c.panel, radius = t.em * 0.4f, shadow = false) {
-                        inner()
-                    }
-                } else inner()
+                Box(Modifier.weight(1f).fillMaxWidth()) {
+                    if (c.panel != null) { // HANDHELD: the shell round an LCD panel
+                        LookCard(t, Modifier.fillMaxSize().padding(t.em * 0.6f), fill = c.panel, radius = t.em * 0.4f, shadow = false) {
+                            inner()
+                        }
+                    } else inner()
+                }
+                // A controller's buttons, under it all as on the desktop (linux/home_screen.c's foot line).
+                model.hint?.let { hint ->
+                    LookText(
+                        t, hint, 0.72f, Modifier.fillMaxWidth().padding(horizontal = t.em * 1.2f, vertical = t.em * 0.45f),
+                        color = if (c.look == RopeLook.HANDHELD) Color(0xFFCFE8B0) else onPage(c), alpha = 0.75f, maxLines = 2,
+                    )
+                }
             }
             model.sheet?.let { SortSheet(t, it, actions, screenW) }
         }
@@ -567,13 +590,14 @@ private fun ShelfRow(t: LookTheme, model: HomeModel, si: Int, shelf: HomeShelf, 
                 val g = model.games[gi]
                 val src = androidx.compose.runtime.remember { MutableInteractionSource() }
                 val focused by src.collectIsFocusedAsState()
-                LaunchedEffect(focused) { if (focused) actions.onFocus(gi) }
+                val req = androidx.compose.runtime.remember { androidx.compose.ui.focus.FocusRequester() }
+    LaunchedEffect(focused) { if (focused) { actions.onFocus(gi); actions.focusMemo?.last = req } }
                 val on = focused || model.hero?.game == gi
                 val shape = RoundedCornerShape(t.em * c.radius * 0.7f)
                 Box(
                     Modifier.width(cw)
                         .then(if (on) Modifier.border(t.em * 0.22f, c.accent, shape).padding(t.em * 0.3f) else Modifier.padding(t.em * 0.3f))
-                        .combinedClickable(
+                        .focusRequester(req).combinedClickable(
                             interactionSource = src, indication = null,
                             onLongClick = { actions.onOptions(gi) },
                         ) { if (model.hero?.game == gi) actions.onPlay(gi) else actions.onFocus(gi) },
@@ -715,11 +739,12 @@ private fun GridTile(t: LookTheme, model: HomeModel, gi: Int, actions: HomeActio
     val g = model.games[gi]
     val src = androidx.compose.runtime.remember { MutableInteractionSource() }
     val focused by src.collectIsFocusedAsState()
-    LaunchedEffect(focused) { if (focused) actions.onFocus(gi) }
+    val req = androidx.compose.runtime.remember { androidx.compose.ui.focus.FocusRequester() }
+    LaunchedEffect(focused) { if (focused) { actions.onFocus(gi); actions.focusMemo?.last = req } }
     val on = focused || model.hero?.game == gi
     val shape = RoundedCornerShape(t.em * c.radius * 0.7f)
     Column(
-        Modifier.combinedClickable(
+        Modifier.focusRequester(req).combinedClickable(
             interactionSource = src, indication = null,
             onLongClick = { actions.onOptions(gi) },
         ) { if (model.hero?.game == gi) actions.onPlay(gi) else actions.onFocus(gi) },
@@ -784,7 +809,8 @@ private fun ListRow(t: LookTheme, model: HomeModel, g: HomeGame, gi: Int, action
     val c = t.c
     val src = androidx.compose.runtime.remember { MutableInteractionSource() }
     val focused by src.collectIsFocusedAsState()
-    LaunchedEffect(focused) { if (focused) actions.onFocus(gi) }
+    val req = androidx.compose.runtime.remember { androidx.compose.ui.focus.FocusRequester() }
+    LaunchedEffect(focused) { if (focused) { actions.onFocus(gi); actions.focusMemo?.last = req } }
     val on = model.hero?.game == gi
     val night = c.look == RopeLook.NIGHT
     val rad = if (c.look == RopeLook.HANDHELD) t.em * 0.25f else t.em * 0.6f
@@ -794,7 +820,7 @@ private fun ListRow(t: LookTheme, model: HomeModel, g: HomeGame, gi: Int, action
         Modifier.fillMaxWidth().padding(vertical = t.em * 0.1f)
             .then(if (focused) Modifier.border(t.em * 0.2f, c.accent, RoundedCornerShape(rad + t.em * 0.2f)).padding(t.em * 0.2f) else Modifier)
             .clip(shape).background(if (on) (if (night) lerpColor(c.card, c.accent, 0.3f) else c.sel) else Color.Transparent)
-            .combinedClickable(interactionSource = src, indication = null, onLongClick = { actions.onOptions(gi) }) {
+            .focusRequester(req).combinedClickable(interactionSource = src, indication = null, onLongClick = { actions.onOptions(gi) }) {
                 if (on) actions.onPlay(gi) else actions.onFocus(gi)
             }
             .padding(horizontal = t.em * 0.5f, vertical = t.em * 0.3f),

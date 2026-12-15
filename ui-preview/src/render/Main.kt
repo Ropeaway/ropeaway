@@ -2320,6 +2320,13 @@ fun main(args: Array<String>) {
         Shot("rope-list-app", tw, th, td, activity { Prefs(android.content.Context()).apply { appTheme = 30; homeView = 2 }; LibraryActivity() }),
         Shot("rope-list-app-night-2560x1600", 2560, 1600, 3.2f, activity { Prefs(android.content.Context()).apply { appTheme = 32; homeView = 2 }; LibraryActivity() }),
         Shot("rope-list-app-phone", 1080, 2400, 2.625f, activity { Prefs(android.content.Context()).apply { appTheme = 30; homeView = 2 }; LibraryActivity() }),
+        // A game's menu (X, a long press) as the look's list card, the controller's buttons along HOME's foot.
+        Shot("rope-menu-app", tw, th, td, activity { Prefs(android.content.Context()).appTheme = 30; LibraryActivity().apply { previewPad(menu = true) } }),
+        Shot("rope-menu-app-1920x1200", 1920, 1200, 2f, activity { Prefs(android.content.Context()).appTheme = 31; LibraryActivity().apply { previewPad(menu = true) } }),
+        Shot("rope-menu-app-night-1280x800", 1280, 800, 1.5f, activity { Prefs(android.content.Context()).appTheme = 32; LibraryActivity().apply { previewPad(menu = true) } }),
+        Shot("rope-menu-app-phone", 1080, 2400, 2.625f, activity { Prefs(android.content.Context()).appTheme = 30; LibraryActivity().apply { previewPad(menu = true) } }),
+        Shot("rope-pad-app", tw, th, td, activity { Prefs(android.content.Context()).appTheme = 30; LibraryActivity().apply { previewPad() } }),
+        Shot("rope-pad-app-phone", 1080, 2400, 2.625f, activity { Prefs(android.content.Context()).appTheme = 30; LibraryActivity().apply { previewPad() } }),
         Shot("rope-tools-app", tw, th, td, activity { Prefs(android.content.Context()).appTheme = 30; LibraryActivity() }) {
             onNodeWithText("Tools").performClick()
         },
