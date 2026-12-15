@@ -634,6 +634,233 @@ static void pockets_round(const char *romPath, int sb1Size, int sb2Size, int poc
   printf("PASS bag pockets read with %s's own numbering\n", label);
 }
 
+/* NEW POKEMON (COPY IT, MAKE AN EGG, MAKE THE OTHER STARTERS) on a save built here for a real ROM (POCKET_TEST_FIRERED /
+ * POCKET_TEST_EMERALD): the starter of the game's region in box 1 and the party, at level 10. */
+static uint32_t t_rd32(const unsigned char *p) { return (uint32_t)(p[0] | p[1] << 8 | p[2] << 16 | (uint32_t)p[3] << 24); }
+static void t_wr32(unsigned char *p, uint32_t v) {
+  for (int i = 0; i < 4; i++)
+    p[i] = (unsigned char)(v >> (8 * i));
+}
+static const char T_ORDERS[24][5] = {"ABCD", "ABDC", "ACBD", "ACDB", "ADBC", "ADCB", "BACD", "BADC",
+                                     "BCAD", "BCDA", "BDAC", "BDCA", "CABD", "CADB", "CBAD", "CBDA",
+                                     "CDAB", "CDBA", "DABC", "DACB", "DBAC", "DBCA", "DCAB", "DCBA"};
+/* A record's 48 bytes in Growth, Attacks, EVs, Misc order, its checksum and encryption (pokeemerald's). */
+static void t_seal(unsigned char rec[80], const unsigned char plain[48]) {
+  uint16_t sum = 0;
+  for (int i = 0; i < 24; i++)
+    sum = (uint16_t)(sum + (plain[2 * i] | plain[2 * i + 1] << 8));
+  rec[0x1C] = (unsigned char)sum, rec[0x1D] = (unsigned char)(sum >> 8);
+  uint32_t pid = t_rd32(rec), key = pid ^ t_rd32(rec + 4);
+  for (int s = 0; s < 4; s++)
+    for (int w = 0; w < 3; w++)
+      t_wr32(rec + 32 + s * 12 + w * 4, t_rd32(plain + (T_ORDERS[pid % 24][s] - 'A') * 12 + w * 4) ^ key);
+}
+static void t_open(const unsigned char rec[80], unsigned char plain[48]) {
+  uint32_t pid = t_rd32(rec), key = pid ^ t_rd32(rec + 4);
+  for (int s = 0; s < 4; s++)
+    for (int w = 0; w < 3; w++)
+      t_wr32(plain + (T_ORDERS[pid % 24][s] - 'A') * 12 + w * 4, t_rd32(rec + 32 + s * 12 + w * 4) ^ key);
+}
+/* The box record at BOX / SLOT in a written save: the newer slot's storage (sector ids 5 to 13). */
+static void t_built_record(const unsigned char *b, int box, int slot, unsigned char out[80]) {
+  static unsigned char storage[9 * 0xF80];
+  int base = 0;
+  uint32_t best = 0;
+  for (int half = 0; half < 2; half++) {
+    const unsigned char *sec = b + half * 0xE000;
+    if (t_rd32(sec + 0xFF8) == 0x08012025u && t_rd32(sec + 0xFFC) >= best)
+      best = t_rd32(sec + 0xFFC), base = half;
+  }
+  for (int i = 0; i < 14; i++) {
+    const unsigned char *sec = b + base * 0xE000 + i * 0x1000;
+    int id = sec[0xFF4];
+    if (id >= 5 && id <= 13)
+      memcpy(storage + (id - 5) * 0xF80, sec, 0xF80);
+  }
+  memcpy(out, storage + 4 + (box * 30 + slot) * 80, 80);
+}
+static bool t_same_build(struct save_edit *e, const unsigned char *before, size_t size) {
+  uint8_t *now = NULL;
+  size_t n = 0;
+  char err[200];
+  CHECK(e->ops->build(e, &now, &n, err, sizeof err));
+  bool same = n == size && !memcmp(now, before, n);
+  free(now);
+  return same;
+}
+static void new_pokemon_round(const char *romPath, int sb1Size, int sb2Size, int partyOff, bool kanto,
+                              const char *label) {
+  FILE *f = fopen(romPath, "rb");
+  CHECK(f);
+  fseek(f, 0, SEEK_END);
+  long romSize = ftell(f);
+  fseek(f, 0, SEEK_SET);
+  unsigned char *rom = malloc((size_t)romSize);
+  CHECK(rom && fread(rom, 1, (size_t)romSize, f) == (size_t)romSize);
+  fclose(f);
+  static unsigned char sav[0x20000], sb1[0x4000], sb2[0x1000], storage[9 * 0xF80];
+  memset(sav, 0, sizeof sav), memset(sb1, 0, sizeof sb1), memset(sb2, 0, sizeof sb2), memset(storage, 0, sizeof storage);
+  /* The player: ASH (A, S, H: BB, CD, C2), a boy, ID 12345 / 54321. */
+  const unsigned char ash[8] = {0xBB, 0xCD, 0xC2, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF};
+  memcpy(sb2, ash, 8);
+  uint32_t otId = 12345u | 54321u << 16;
+  t_wr32(sb2 + 0x0A, otId);
+  /* The region's grass starter, level 10 (Medium Slow: 560 EXP), Tackle and Growl, IVs 20 to 25. */
+  int starter = kanto ? 1 : 277;
+  unsigned char plain[48], rec[80];
+  memset(plain, 0, sizeof plain), memset(rec, 0, sizeof rec);
+  t_wr32(rec, 0x1234567u);
+  t_wr32(rec + 4, otId);
+  const unsigned char nick[10] = {0xBC, 0xCF, 0xC6, 0xBC, 0xBB, 0xCD, 0xBB, 0xCF, 0xCC, 0xFF}; /* BULBASAUR */
+  const unsigned char tree[10] = {0xCE, 0xCC, 0xBF, 0xBF, 0xBD, 0xC9, 0xBF, 0xFF, 0xFF, 0xFF}; /* TREECKO */
+  memcpy(rec + 8, kanto ? nick : tree, 10);
+  rec[0x12] = 2;    /* English */
+  rec[0x13] = 2;    /* hasSpecies */
+  memcpy(rec + 0x14, ash, 7);
+  plain[0] = (unsigned char)starter, plain[1] = (unsigned char)(starter >> 8);
+  t_wr32(plain + 4, 560);
+  plain[9] = 70;
+  plain[12] = 33, plain[14] = 45; /* Tackle, Growl */
+  plain[20] = 35, plain[21] = 40;
+  plain[38] = 5, plain[39] = 4 << 3; /* met at 5, a Poke Ball */
+  t_wr32(plain + 40, 20u | 21u << 5 | 22u << 10 | 23u << 15 | 24u << 20 | 25u << 25);
+  t_seal(rec, plain);
+  memcpy(storage + 4, rec, 80);
+  sb1[partyOff - 4] = 1;
+  memcpy(sb1 + partyOff, rec, 80);
+  sb1[partyOff + 0x54] = 10, sb1[partyOff + 0x55] = 0xFF, sb1[partyOff + 0x56] = 30, sb1[partyOff + 0x58] = 30;
+  for (int id = 0; id < 14; id++) {
+    unsigned char *sec = sav + id * 0x1000;
+    int size = id == 0 ? sb2Size : id <= 4 ? sb1Size - (id - 1) * 0xF80 : 0x83D0 - (id - 5) * 0xF80;
+    if (size > 0xF80)
+      size = 0xF80;
+    memcpy(sec, id == 0 ? sb2 : id <= 4 ? sb1 + (id - 1) * 0xF80 : storage + (id - 5) * 0xF80, (size_t)size);
+    sec[0xFF4] = (unsigned char)id;
+    uint16_t sum = test_sum(sec, size);
+    sec[0xFF6] = (unsigned char)sum, sec[0xFF7] = (unsigned char)(sum >> 8);
+    sec[0xFF8] = 0x25, sec[0xFF9] = 0x20, sec[0xFFA] = 0x01, sec[0xFFB] = 0x08;
+    sec[0xFFC] = 1;
+  }
+  char err[200] = "";
+  struct save_edit *e = se_open_gen3(sav, sizeof sav, rom, (size_t)romSize, err, sizeof err);
+  if (!e)
+    fprintf(stderr, "%s: %s\n", label, err);
+  CHECK(e && se_move_ready(e) && se_tables_ready(e));
+  const struct se_ops *o = e->ops;
+  struct se_mon src, m;
+  CHECK(o->mon(e, 0, 0, &src) && src.species == starter && src.level == 10);
+  uint8_t *before = NULL;
+  size_t size = 0;
+
+  /* COPY IT: a box copy has its own personality, the same nature, shininess and everything else. */
+  CHECK(se_copy(e, 0, 0, 0, 1, err, sizeof err) || (fprintf(stderr, "%s\n", err), 0));
+  CHECK(o->mon(e, 0, 1, &m) && m.species == src.species && m.nature == src.nature && m.shiny == src.shiny &&
+        m.exp == src.exp && !memcmp(m.ivs, src.ivs, sizeof m.ivs) && !memcmp(m.moves, src.moves, sizeof m.moves) &&
+        !strcmp(m.nick, src.nick));
+  uint8_t *built = NULL;
+  CHECK(o->build(e, &built, &size, err, sizeof err));
+  unsigned char a[80], b[80];
+  t_built_record(built, 0, 0, a);
+  t_built_record(built, 0, 1, b);
+  CHECK(t_rd32(a) == 0x1234567u && t_rd32(b) != t_rd32(a) && t_rd32(b) % 25 == t_rd32(a) % 25 &&
+        (t_rd32(b) & 0xFF) >= 31 /* still male: the starters' 1-in-8 female line is 31 */);
+  free(built);
+  /* Into the party: it goes last, with its stats and full HP. */
+  CHECK(se_copy(e, 0, 0, SE_PARTY, 5, err, sizeof err));
+  CHECK(se_party_count(e) == 2 && o->mon(e, SE_PARTY, 1, &m) && m.species == starter && m.level == 10 &&
+        m.hp == m.maxHp && m.maxHp > 0);
+  printf("  %s: COPY IT into box 1 and the party, a personality of its own\n", label);
+
+  /* MAKE AN EGG: the starter's own, near perfect, with an egg move first. */
+  int species[420], count = se_egg_species(e, species, 420);
+  bool hasStarter = false, hasDratini = false, hasMew = false, hasPichu = false, hasIvysaur = false;
+  for (int i = 0; i < count; i++) {
+    hasStarter |= species[i] == starter;
+    hasDratini |= species[i] == 147;
+    hasMew |= species[i] == 151;
+    hasPichu |= species[i] == 172;
+    hasIvysaur |= species[i] == 2;
+  }
+  CHECK(count > 50 && hasStarter && !hasMew && !hasIvysaur && (!kanto || !hasPichu) /* not in Kanto's 151 */);
+  CHECK(hasDratini == kanto); /* Dratini isn't in Hoenn's dex */
+  uint16_t offered[256];
+  int eggCount = 0, offeredN = se_egg_moves(e, starter, offered, 256, &eggCount);
+  CHECK(eggCount >= 2 && offeredN > eggCount);
+  struct se_egg egg;
+  memset(&egg, 0, sizeof egg);
+  egg.species = starter;
+  egg.nature = 3; /* ADAMANT */
+  for (int i = 0; i < 6; i++)
+    egg.ivs[i] = 31;
+  egg.ivs[4] = 30;
+  CHECK(se_egg_default_moves(e, starter, egg.moves) >= 1);
+  egg.moves[2] = offered[0]; /* after its two level 1 moves */
+  CHECK(o->build(e, &before, &size, err, sizeof err));
+  /* Refused, nothing changed: a filled slot, a move it can't have, a Pokemon that doesn't hatch. */
+  CHECK(!se_make_egg(e, 0, 0, &egg, err, sizeof err) && strstr(err, "empty"));
+  struct se_egg bad = egg;
+  bad.moves[2] = 94; /* Psychic */
+  CHECK(!se_make_egg(e, 0, 2, &bad, err, sizeof err));
+  bad = egg;
+  bad.species = 151;
+  CHECK(!se_make_egg(e, 0, 2, &bad, err, sizeof err));
+  CHECK(!se_copy(e, 0, 5, 0, 6, err, sizeof err)); /* nothing there */
+  CHECK(t_same_build(e, before, size));
+  CHECK(se_make_egg(e, 0, 2, &egg, err, sizeof err) || (fprintf(stderr, "%s\n", err), 0));
+  CHECK(o->mon(e, 0, 2, &m) && m.egg && m.species == starter && m.friendship == 0 && m.metLevel == 0 &&
+        m.level == 5 && m.nature == 3 && !m.shiny && !memcmp(m.moves, egg.moves, sizeof m.moves) &&
+        !memcmp(m.ivs, egg.ivs, sizeof m.ivs) && m.tid == 12345);
+  struct lg_issue v[LG_MAX];
+  CHECK(lg_check(e, &m, v, LG_MAX) == 0);
+  CHECK(!se_copy(e, 0, 2, 0, 3, err, sizeof err) && strstr(err, "egg"));
+  free(before);
+  CHECK(o->build(e, &built, &size, err, sizeof err));
+  t_built_record(built, 0, 2, a);
+  t_open(a, plain);
+  CHECK(a[0x13] == 6 && (t_rd32(plain + 40) >> 30 & 1) && a[0x12] == 1 && a[8] == 0x60 && a[9] == 0x6F &&
+        a[10] == 0x8B && a[11] == 0xFF && plain[9] == 0 && (plain[38] & 0x7F) == 0 && (plain[39] >> 3 & 0xF) == 4 &&
+        plain[20] > 0 && !memcmp(a + 0x14, ash, 7));
+  free(built);
+  /* One into the party too: an egg there hatches. */
+  CHECK(se_make_egg(e, SE_PARTY, 0, &egg, err, sizeof err) && se_party_count(e) == 3);
+  CHECK(o->mon(e, SE_PARTY, 2, &m) && m.egg && m.friendship == 0 && m.level == 5);
+  printf("  %s: MAKE AN EGG: %d species, %d egg moves for the starter, hatches next cycle\n", label, count, eggCount);
+
+  /* MAKE THE OTHER STARTERS: the party's next two slots, their own names and moves, the same EXP and IVs. */
+  int others[2], natures[2] = {13 /* JOLLY */, 15 /* MODEST */}, toBox[2], toSlot[2];
+  CHECK(se_starter_others(e, starter, others) == 2 && others[0] == starter + 3 && others[1] == starter + 6);
+  CHECK(se_starter_others(e, 147, others) == 0 && se_starter_others(e, starter + 4, others) == 2 &&
+        others[0] == starter + 1 && others[1] == starter + 7);
+  CHECK(se_make_starters(e, 0, 0, natures, toBox, toSlot, err, sizeof err) || (fprintf(stderr, "%s\n", err), 0));
+  CHECK(toBox[0] == SE_PARTY && toSlot[0] == 3 && toBox[1] == SE_PARTY && toSlot[1] == 4);
+  for (int i = 0; i < 2; i++) {
+    CHECK(o->mon(e, SE_PARTY, 3 + i, &m));
+    CHECK(m.species == starter + 3 * (i + 1) && m.exp == src.exp && m.level == src.level && m.nature == natures[i] &&
+          !memcmp(m.ivs, src.ivs, sizeof m.ivs) && !strcmp(m.nick, o->species_name(e, m.species)) && m.moves[0] &&
+          m.hp == m.maxHp && !m.held);
+    CHECK(lg_check(e, &m, v, LG_MAX) == 0);
+    char first[32];
+    snprintf(first, sizeof first, "%s", o->move_name(e, m.moves[0])); /* the names share one buffer */
+    printf("  %s: %s Lv%d, %s, %s / %s\n", label, m.nick, m.level, se_nature_name(m.nature), first,
+           m.moves[1] ? o->move_name(e, m.moves[1]) : "-");
+  }
+  /* Again: one party slot left, then box 1's first empty one. */
+  CHECK(se_make_starters(e, 0, 0, natures, toBox, toSlot, err, sizeof err));
+  CHECK(toBox[0] == SE_PARTY && toSlot[0] == 5 && toBox[1] == 0 && toSlot[1] == 3);
+  /* Every slot but one full: refused, the save as it was. */
+  for (int bx = 0; bx < o->boxes(e); bx++)
+    for (int s = 0; s < 30; s++)
+      if (se_slot(e, bx, s) == 0 && !(bx == 13 && s == 29))
+        CHECK(se_copy(e, 0, 0, bx, s, err, sizeof err) || (fprintf(stderr, "%s\n", err), 0));
+  CHECK(!se_copy(e, 0, 0, SE_PARTY, 5, err, sizeof err) && strstr(err, "full"));
+  CHECK(o->build(e, &before, &size, err, sizeof err));
+  CHECK(!se_make_starters(e, 0, 0, natures, toBox, toSlot, err, sizeof err) && strstr(err, "room"));
+  CHECK(t_same_build(e, before, size));
+  free(before);
+  se_close(e); /* the ROM's bytes with it */
+  printf("PASS new Pokemon (copy, egg, the other starters) in %s\n", label);
+}
+
 int main(void) {
 #ifdef POCKET_SAVE_EDIT_DS
   se_gen4_opener = se_open_gen4;
@@ -666,6 +893,10 @@ int main(void) {
       pockets_round(fr, 0x3D68, 0xF24, 0x310, frlg, "FIRERED");
     if (emerald && *emerald)
       pockets_round(emerald, 0x3D88, 0xF2C, 0x560, em, "EMERALD");
+    if (fr && *fr)
+      new_pokemon_round(fr, 0x3D68, 0xF24, 0x38, true, "FIRERED");
+    if (emerald && *emerald)
+      new_pokemon_round(emerald, 0x3D88, 0xF2C, 0x238, false, "EMERALD");
   }
 
   /* An edit sets the game's resume states aside (renamed, kept); other games' and the slot states stay. */

@@ -1320,7 +1320,8 @@ static bool new_personality(struct g3 *g, int species, uint32_t old, uint32_t ot
                             uint32_t *out) {
   int ratio = gender_ratio(g, species);
   bool gendered = ratio > 0 && ratio < 254;
-  uint32_t seed = old ^ (uint32_t)time(NULL) ^ 0x9E3779B9u;
+  static uint32_t calls; /* two asked for in one second (MAKE THE OTHER STARTERS) still differ */
+  uint32_t seed = old ^ (uint32_t)time(NULL) ^ 0x9E3779B9u ^ (++calls * 0x85EBCA6Bu);
   for (long tries = 0; tries < 50000000L; tries++) {
     seed ^= seed << 13;
     seed ^= seed >> 17;
@@ -1335,7 +1336,7 @@ static bool new_personality(struct g3 *g, int species, uint32_t old, uint32_t ot
       continue;
     if (gendered && (((p & 0xFF) < (uint32_t)ratio) != ((old & 0xFF) < (uint32_t)ratio)))
       continue;
-    if (species == SPECIES_UNOWN && unown_letter(p) != unown_letter(old))
+    if ((species == SPECIES_UNOWN && unown_letter(p) != unown_letter(old)) || p == old || !p)
       continue;
     *out = p;
     return true;
@@ -1390,6 +1391,8 @@ static int retail_tables(struct g3 *g) {
   struct pd_level_move m[64];
   for (int s = 1; s < 412; s++) {
     int count = pd_level_moves(&g->game, s, m, 64);
+    if (t == ST_FRLG && (s == 51 || s == 410))
+      continue; /* Dugtrio and Deoxys: the tables hold FireRed's and LeafGreen's lines together, the ROM one */
     if (count != start[s + 1] - start[s])
       return ST_NONE;
     for (int k = 0; k < count; k++) {
@@ -2628,6 +2631,394 @@ bool se_move(struct save_edit *e, int fromBox, int fromSlot, int toBox, int toSl
     say(err, n, !ok ? "This game's stats table isn't known, so a Pokemon can't join the party"
                     : "That's the last Pokemon that can battle: the party keeps one");
     return false;
+  }
+  e->dirty = true;
+  return true;
+}
+
+/* -- NEW POKEMON: COPY IT, MAKE AN EGG, MAKE THE OTHER STARTERS (save_edit.h) -- */
+
+/* TOBOX / TOSLOT ready for a new Pokemon: the party's next slot (TOSLOT moved there) or an empty box slot. */
+static bool empty_slot(struct save_edit *e, int toBox, int *toSlot, char *err, size_t n) {
+  struct g3 *g = G(e);
+  if (toBox == SE_PARTY) {
+    if (party_count(g) >= 6) {
+      say(err, n, "The party is full");
+      return false;
+    }
+    *toSlot = (int)party_count(g);
+    return true;
+  }
+  if (!record(g, toBox, *toSlot) || se_slot(e, toBox, *toSlot) != 0) {
+    say(err, n, "That slot isn't empty");
+    return false;
+  }
+  return true;
+}
+/* REC (a box record) into the slot empty_slot made ready: the party's as the game builds it (stats, full HP). */
+static bool put_new(struct g3 *g, int toBox, int toSlot, const uint8_t rec[BOX_MON]) {
+  if (toBox != SE_PARTY) {
+    memcpy(record(g, toBox, toSlot), rec, BOX_MON);
+    return true;
+  }
+  uint8_t p[PARTY_MON];
+  if (!to_party(g, rec, p))
+    return false;
+  memcpy(g->party + toSlot * PARTY_MON, p, PARTY_MON);
+  wr32(g->sb1 + g->f->partyCountOff, party_count(g) + 1);
+  return true;
+}
+
+bool se_copy(struct save_edit *e, int fromBox, int fromSlot, int toBox, int toSlot, char *err, size_t n) {
+  if (!se_move_ready(e)) {
+    say(err, n, "Pokemon are copied in the GBA games' saves only");
+    return false;
+  }
+  struct g3 *g = G(e);
+  struct se_mon m;
+  int what = se_slot(e, fromBox, fromSlot);
+  if (what <= 0 || !g3_mon(e, fromBox, fromSlot, &m)) {
+    say(err, n, what < 0 ? "A Bad Egg can't be copied" : "There's no Pokemon there to copy");
+    return false;
+  }
+  if (m.egg) {
+    say(err, n, "An egg isn't copied: MAKE AN EGG makes a new one");
+    return false;
+  }
+  const uint8_t *src = record(g, fromBox, fromSlot);
+  if (fromBox == SE_PARTY && src[0x55] < 6) {
+    say(err, n, "It holds mail: take the mail off in the game first");
+    return false;
+  }
+  if (!empty_slot(e, toBox, &toSlot, err, n))
+    return false;
+  /* A Pokemon of its own: a new personality, with the nature, shininess, gender and Unown letter kept. */
+  struct box_mon bm;
+  decode_box(src, &bm);
+  uint32_t pid = rd32(bm.head), ot = rd32(bm.head + 4), p;
+  if (!new_personality(g, m.species, pid, ot, (int)(pid % 25), is_shiny(pid, ot), &p)) {
+    say(err, n, "Couldn't find a new personality for it");
+    return false;
+  }
+  wr32(bm.head, p);
+  uint8_t rec[BOX_MON];
+  encode_box(&bm, rec);
+  if (!put_new(g, toBox, toSlot, rec)) {
+    say(err, n, "This game's stats table isn't known, so a Pokemon can't join the party");
+    return false;
+  }
+  e->dirty = true;
+  return true;
+}
+
+bool se_tables_ready(struct save_edit *e) {
+  uint8_t b[28];
+  return se_trade_ready(e) && G(e)->tables != ST_NONE && base_stats(G(e), 1, b);
+}
+static int pre_evolution(int s) { return s > 0 && s < 412 ? ST_PRE_EVOLUTION[s] : 0; }
+static int line_root(int s) {
+  for (int guard = 0; guard < 4 && pre_evolution(s); guard++)
+    s = pre_evolution(s);
+  return s;
+}
+/* EGG_GROUP_UNDISCOVERED (15) and EGG_GROUP_DITTO (13) never lay an egg of their own kind. */
+static bool lays_eggs(struct g3 *g, int s) {
+  uint8_t b[28];
+  return base_stats(g, s, b) && b[20] && b[20] != 13 && b[20] != 15 && b[21] != 13 && b[21] != 15;
+}
+static bool egg_species_ok(struct save_edit *e, int s) {
+  struct g3 *g = G(e);
+  if (s <= 0 || s >= 412 || pre_evolution(s) || !g3_species_name(e, s) || SPECIES_NATIONAL[s] < 1 ||
+      SPECIES_NATIONAL[s] > 386 || !(national_dex(g) || in_regional(s, dex_of(g)->kanto)))
+    return false;
+  for (int t = 1; t < 412; t++)
+    if (line_root(t) == s && lays_eggs(g, t))
+      return true;
+  return false;
+}
+int se_egg_species(struct save_edit *e, int *out, int cap) {
+  if (!se_tables_ready(e))
+    return 0;
+  int count = 0;
+  for (int dex = 1; dex <= 386 && count < cap; dex++)
+    for (int s = 1; s < 412; s++)
+      if (SPECIES_NATIONAL[s] == dex && egg_species_ok(e, s) && count < cap)
+        out[count++] = s;
+  return count;
+}
+int se_final_evolution(struct save_edit *e, int species) {
+  (void)e;
+  for (int guard = 0; guard < 4; guard++) { /* down a stage at a time: the first that evolves from it */
+    int next = 0;
+    for (int t = 1; t < 412 && !next; t++)
+      if (pre_evolution(t) == species)
+        next = t;
+    if (!next)
+      break;
+    species = next;
+  }
+  return species;
+}
+/* SPECIES' own egg moves (the game's gEggMoves). */
+static int egg_moves(struct g3 *g, int species, uint16_t *out, int count, int cap) {
+  int at = -1;
+  for (size_t p = g->eggMoves; g->eggMoves && p + 2 <= g->romSize && p < g->eggMoves + 16000; p += 2) {
+    unsigned v = rd16(g->rom + p);
+    if (v == 0xFFFF)
+      break;
+    if (v > 20000)
+      at = (int)v - 20000;
+    else if (at == species)
+      count = add_move(out, count, cap, (int)v);
+  }
+  return count;
+}
+static int level_moves(struct g3 *g, int species, int level, uint16_t *out, int count, int cap) {
+  const uint16_t *lv, *start;
+  st_level(g->tables, &lv, &start);
+  for (int k = start[species]; k < start[species + 1]; k++)
+    if ((lv[k] >> 9) <= level)
+      count = add_move(out, count, cap, lv[k] & 0x1FF);
+  return count;
+}
+int se_egg_moves(struct save_edit *e, int species, uint16_t *out, int cap, int *eggCount) {
+  *eggCount = 0;
+  if (!se_tables_ready(e) || species <= 0 || species >= 412)
+    return 0;
+  struct g3 *g = G(e);
+  int count = egg_moves(g, species, out, 0, cap);
+  *eggCount = count;
+  return level_moves(g, species, 100, out, count, cap);
+}
+/* GiveBoxMonInitialMoveset: its level-up moves to LEVEL in order, a fifth pushing the first out. */
+static int moves_at(struct g3 *g, int species, int level, int out[4]) {
+  const uint16_t *lv, *start;
+  st_level(g->tables, &lv, &start);
+  int count = 0;
+  memset(out, 0, 4 * sizeof *out);
+  for (int k = start[species]; k < start[species + 1]; k++) {
+    int mv = lv[k] & 0x1FF;
+    bool known = false;
+    for (int i = 0; i < count; i++)
+      known = known || out[i] == mv;
+    if ((lv[k] >> 9) > level || known)
+      continue;
+    if (count < 4)
+      out[count++] = mv;
+    else {
+      memmove(out, out + 1, 3 * sizeof *out);
+      out[3] = mv;
+    }
+  }
+  return count;
+}
+int se_egg_default_moves(struct save_edit *e, int species, int out[4]) {
+  memset(out, 0, 4 * sizeof *out);
+  return se_tables_ready(e) && species > 0 && species < 412 ? moves_at(G(e), species, 5, out) : 0;
+}
+/* gGameVersion: the game it came from, by the ROM's code (Sapphire 1, Ruby 2, Emerald 3, FireRed 4, LeafGreen 5). */
+static int game_version(struct g3 *g) {
+  const char *c = g->game.code;
+  if (!strncmp(c, "AXP", 3))
+    return 1;
+  if (!strncmp(c, "AXV", 3))
+    return 2;
+  if (!strncmp(c, "BPG", 3))
+    return 5;
+  if (!strncmp(c, "BPR", 3))
+    return 4;
+  return g->f == &G3_E ? 3 : g->f == &G3_RS ? 2 : 4;
+}
+#define EGG_HATCH_LEVEL 5
+#define LANGUAGE_JAPANESE 1
+#define ITEM_POKE_BALL 4
+bool se_make_egg(struct save_edit *e, int toBox, int toSlot, const struct se_egg *want, char *err, size_t n) {
+  if (!se_tables_ready(e)) {
+    say(err, n, "Eggs are made in the retail GBA games' saves only");
+    return false;
+  }
+  struct g3 *g = G(e);
+  int s = want->species;
+  if (!egg_species_ok(e, s)) {
+    say(err, n, "That Pokemon doesn't come from an egg in this game's Pokedex");
+    return false;
+  }
+  if (want->nature < 0 || want->nature > 24) {
+    say(err, n, "That isn't a nature");
+    return false;
+  }
+  for (int i = 0; i < 6; i++)
+    if (want->ivs[i] < 0 || want->ivs[i] > 31) {
+      say(err, n, "IVs go from 0 to 31");
+      return false;
+    }
+  /* What an egg can know: its egg moves, its level-up moves (a parent passes them on) and its TM / HM moves. */
+  uint16_t ok[160];
+  int okCount = level_moves(g, s, 100, ok, egg_moves(g, s, ok, 0, 160), 160), moveCount = 0;
+  const uint64_t *tm = g->tables == ST_RS ? ST_TMHM_RS : g->tables == ST_E ? ST_TMHM_E : ST_TMHM_FRLG;
+  for (int b = 0; b < 58; b++)
+    if (tm[s] >> b & 1)
+      okCount = add_move(ok, okCount, 160, ST_TMHM_MOVES[b]);
+  for (int i = 0; i < 4; i++) {
+    int mv = want->moves[i];
+    if (!mv)
+      continue;
+    bool fine = false;
+    for (int k = 0; k < okCount && !fine; k++)
+      fine = ok[k] == mv;
+    for (int k = 0; k < i; k++)
+      if (want->moves[k] == mv) {
+        say(err, n, "An egg can't know one move twice");
+        return false;
+      }
+    if (!fine || move_pp(g, mv) < 0) {
+      const char *what = g3_move_name(e, mv);
+      snprintf(err, n, "%s isn't an egg move, level-up move or TM it could have", what ? what : "That move");
+      return false;
+    }
+    moveCount++;
+  }
+  if (!moveCount) {
+    say(err, n, "An egg needs at least one move");
+    return false;
+  }
+  int rate = growth_rate(g, s), abilities[2];
+  if (rate < 0 || !species_abilities(g, s, abilities)) {
+    say(err, n, "This game's tables aren't known, so an egg can't be made");
+    return false;
+  }
+  if (!empty_slot(e, toBox, &toSlot, err, n))
+    return false;
+  /* pokeemerald daycare.c CreateEgg: the player's Pokemon at level 5, a Poke Ball, met at level 0, Japanese with
+   * the name "タマゴ" (charmap.txt: タ 60, マ 6F, ゴ 8B); the egg-cycle count (friendship) 0, so it hatches at the next
+   * cycle, 256 steps at most. Hatching sets its name, language, friendship and where it was met. */
+  uint32_t ot = rd32(g->sb2 + 0x0A), pid;
+  uint32_t seed = (uint32_t)time(NULL) * 2654435761u ^ (uint32_t)s << 8 ^ (uint32_t)toSlot;
+  if (!new_personality(g, s, seed, ot, want->nature, want->shiny, &pid)) {
+    say(err, n, "Couldn't find a personality with that nature");
+    return false;
+  }
+  struct box_mon m;
+  memset(&m, 0, sizeof m);
+  wr32(m.head, pid);
+  wr32(m.head + 4, ot);
+  memset(m.head + 8, 0xFF, 10);
+  m.head[8] = 0x60, m.head[9] = 0x6F, m.head[10] = 0x8B;
+  m.head[0x12] = LANGUAGE_JAPANESE;
+  m.head[0x13] = 2 | 4; /* hasSpecies, isEgg */
+  memcpy(m.head + 0x14, g->sb2, 7); /* the player's name */
+  set_species(g, m.data, s);
+  set_exp(g, m.data, (uint32_t)pd_exp_at(rate, EGG_HATCH_LEVEL));
+  m.data[9] = 0;
+  for (int i = 0, k = 0; i < 4; i++)
+    if (want->moves[i]) {
+      set_move(g, m.data, k, want->moves[i]);
+      set_pp(g, m.data, k++, move_pp(g, want->moves[i]));
+    }
+  wr16(m.data + 38, (unsigned)(game_version(g) << 7 | ITEM_POKE_BALL << 11 | (g->sb2[8] & 1) << 15));
+  uint32_t iv = 1u << 30; /* isEgg */
+  for (int i = 0; i < 6; i++)
+    iv |= (uint32_t)want->ivs[i] << (i * 5);
+  if (abilities[1] && abilities[1] != abilities[0])
+    iv |= (pid & 1) << 31;
+  wr32(m.data + 40, iv);
+  uint8_t rec[BOX_MON];
+  encode_box(&m, rec);
+  if (!put_new(g, toBox, toSlot, rec)) {
+    say(err, n, "This game's stats table isn't known, so an egg can't join the party");
+    return false;
+  }
+  e->dirty = true;
+  return true;
+}
+
+/* The three starter lines of each generation, internal numbering: Bulbasaur 1, Chikorita 152, Treecko 277. */
+static int starter_first(int species) {
+  static const int first[3] = {1, 152, 277};
+  for (int i = 0; i < 3; i++)
+    if (species >= first[i] && species < first[i] + 9)
+      return first[i];
+  return 0;
+}
+int se_starter_others(struct save_edit *e, int species, int out[2]) {
+  int first = starter_first(species);
+  if (!se_tables_ready(e) || !first)
+    return 0;
+  int line = (species - first) / 3, stage = (species - first) % 3, k = 0;
+  for (int l = 0; l < 3; l++)
+    if (l != line)
+      out[k++] = first + l * 3 + stage;
+  return 2;
+}
+bool se_make_starters(struct save_edit *e, int box, int slot, const int natures[2], int toBox[2], int toSlot[2],
+                      char *err, size_t n) {
+  int others[2];
+  struct se_mon m;
+  bool there = se_tables_ready(e) && se_slot(e, box, slot) > 0 && g3_mon(e, box, slot, &m) && !m.egg;
+  if (!there || !se_starter_others(e, m.species, others)) {
+    say(err, n, "That isn't a starter in a retail GBA game's save");
+    return false;
+  }
+  struct g3 *g = G(e);
+  if (g->game.language == 'J') {
+    say(err, n, "This game's names can't be written here");
+    return false;
+  }
+  /* Two empty slots: the party's first, then the first box with room. */
+  int found = 0, count = (int)party_count(g);
+  for (; found < 2 && count + found < 6; found++)
+    toBox[found] = SE_PARTY, toSlot[found] = count + found;
+  for (int b = 0; found < 2 && b < BOXES; b++)
+    for (int s = 0; found < 2 && s < BOX_SLOTS; s++)
+      if (se_slot(e, b, s) == 0)
+        toBox[found] = b, toSlot[found++] = s;
+  if (found < 2) {
+    say(err, n, "There's no room: they need two empty slots, in the party or a box");
+    return false;
+  }
+  /* Both records built first, so a refusal changes nothing. */
+  uint8_t rec[2][BOX_MON];
+  struct box_mon src;
+  decode_box(record(g, box, slot), &src);
+  uint32_t ot = rd32(src.head + 4);
+  for (int i = 0; i < 2; i++) {
+    int s = others[i], rate = growth_rate(g, s), moves[4];
+    const char *name = g3_species_name(e, s);
+    uint8_t nick[10];
+    uint32_t pid;
+    if (!name || rate < 0 || !encode_name(name, nick, 10) || natures[i] < 0 || natures[i] > 24 ||
+        !new_personality(g, s, rd32(src.head), ot, natures[i], is_shiny(rd32(src.head), ot), &pid)) {
+      say(err, n, "This game's tables aren't known, so the starters can't be made");
+      return false;
+    }
+    struct box_mon m2 = src;
+    wr32(m2.head, pid);
+    memcpy(m2.head + 8, nick, 10);
+    set_species(g, m2.data, s);
+    set_held(g, m2.data, 0);
+    moves_at(g, s, level_for(rate, exp_in(g, src.data)), moves);
+    for (int k = 0; k < 4; k++) {
+      set_move(g, m2.data, k, moves[k]);
+      set_pp(g, m2.data, k, moves[k] ? move_pp(g, moves[k]) : 0);
+    }
+    m2.data[8] = 0; /* no PP Ups */
+    encode_box(&m2, rec[i]);
+  }
+  uint8_t keepParty[6 * PARTY_MON];
+  memcpy(keepParty, g->party, sizeof keepParty);
+  for (int i = 0; i < 2; i++)
+    if (!put_new(g, toBox[i], toSlot[i], rec[i])) {
+      memcpy(g->party, keepParty, sizeof keepParty);
+      wr32(g->sb1 + g->f->partyCountOff, (uint32_t)count);
+      if (i && toBox[0] != SE_PARTY)
+        memset(record(g, toBox[0], toSlot[0]), 0, BOX_MON);
+      say(err, n, "This game's stats table isn't known, so a Pokemon can't join the party");
+      return false;
+    }
+  for (int i = 0; i < 2; i++) {
+    struct box_mon made;
+    decode_box(rec[i], &made);
+    mark_caught(g, others[i], rd32(made.head));
   }
   e->dirty = true;
   return true;

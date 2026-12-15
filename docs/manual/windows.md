@@ -1050,6 +1050,25 @@ and `LB` to the previous letter, so you don't have to scroll through it.
   one leaving it closes the gap, the party always keeps one that can battle, and
   a Pokemon holding mail stays in the party. Eggs move the same way, from the
   `EGG` row. Finish or drop a Pokemon's other changes before you move it.
+- `COPY IT` on a Pokemon (GBA games) puts a copy of it in an empty slot: last in
+  the party, or a box slot you pick. The copy keeps its nature, shininess, gender
+  and everything else but gets a personality of its own, and opens straight away
+  so you can change it. Eggs, Bad Eggs and a Pokemon holding mail aren't copied.
+- An empty slot in `PARTY` or a box (GBA games) offers `MAKE AN EGG` and `COPY A
+  POKEMON HERE`. `MAKE AN EGG` (the official games) picks a Pokemon that hatches
+  from an egg in the game's Pokedex (the regional one until the national one is
+  on), its nature (the ones its sets and stats suit come first), IVs (`PERFECT`,
+  `NEAR PERFECT` or each one), shiny or not, and up to four moves: its egg moves
+  first, then the moves it learns by level. It's made the way the day care makes
+  one (level 5, your Pokemon, a Poke Ball) and hatches within 256 steps in the
+  party. Eggs can wait in a box; they hatch only in the party.
+- `MAKE THE OTHER STARTERS` on a starter (the official games: the Bulbasaur,
+  Chikorita and Treecko generations, any stage) makes the other two of its
+  generation at the same stage: the same EXP and IVs, their own names and the
+  last four moves they learn by that level. Pick `IN-GAME` (a nature that raises
+  each one's best stat) or `COMPETITIVE` (the nature their sets use most). They go
+  in the party's empty slots, then the first box with room, and you're told where;
+  without two empty slots nothing is made.
 - A Pokemon's `OT` row shows its original trainer's name and ID, and `FROM`
   shows the game it came from and the level it was met at (or that it hatched).
 - `HEAL THE PARTY` puts every party Pokemon back to full HP and PP with no

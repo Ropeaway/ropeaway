@@ -1424,6 +1424,10 @@ Every change, one line each (a pull request that changes what the fork adds upda
 - **EDIT SAVE's COPY WHAT?**: `PRESETS` and `PASTE SET` first ask what to take from a set: all of it, `STATS ONLY`
   (nature, IVs, EVs) or any mix of nature, IVs, EVs, moves, held item and ability, so a Pokemon can keep its moves.
   They are the first two rows of a Pokemon's edit screen.
+- **EDIT SAVE's new Pokemon** (GBA games): `COPY IT` copies a Pokemon into an empty slot with a personality of its
+  own, an empty slot offers `MAKE AN EGG` (a Pokemon from the game's Pokedex with the nature, IVs, shiny and egg
+  moves you pick, made as the day care makes one and hatching within 256 steps), and a starter's
+  `MAKE THE OTHER STARTERS` makes the other two of its generation at the same EXP with the best natures.
 - **PC fan games' names** read like the rest of the list: "Pokémon" first and spelled the games' way, whatever the game's
   own title had ("Fire Ash", "Pokemon Africanvs" and "POKEMON DESOLATION" become "Pokémon Fire Ash", "Pokémon Africanvs"
   and "Pokémon Desolation"); a RENAME still wins.
