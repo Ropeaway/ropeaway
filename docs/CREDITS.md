@@ -100,7 +100,10 @@ code, so each counts as Lidor's design and work too:
   pieces, the layout picker, DOCKED mode. `ONE SCREEN`'s battle strip and side-by-side spread follow the one-screen
   view of [FullDex](https://github.com/mamesj/fulldex) by mamesj (GPL-3.0); the idea only, none of its code. Ultra
   Sun and Ultra Moon's `ONE SCREEN` battle buttons (`linux/n3ds/n3ds_usum.h`) are ported from FullDex's Ultra Sun /
-  Ultra Moon add-on (`tools/pc/usum-addon/usumfix.c`): its screen reader, button outlines and layout.
+  Ultra Moon add-on (`tools/pc/usum-addon/usumfix.c`): its screen reader, button outlines and layout. Their
+  `ONE SCREEN` X menu (`linux/n3ds/n3ds_usum_xmenu.h`) is ported from the same add-on's X menu: its background test,
+  the options cut out of the menu's background with their labels white on a dark edge, the L and R keys with the other
+  page's news, back and SAVE.
 - `PLAYER: FULLDEX` (`linux/fulldex.c`) starts the player's own [FullDex](https://github.com/mamesj/fulldex) by mamesj
   (GPL-3.0-or-later) as an outside player. Its lists of the games it plays and their save names, and its 3DS dump check,
   are rewritten from FullDex's `frontend/launcher.h`, `regional_profiles.h` and `n3ds.h`. Android's `PLAY IN FULLDEX` (`FullDexPlayer.kt`) uses the same lists. Nothing of FullDex is bundled.

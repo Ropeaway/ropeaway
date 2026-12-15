@@ -1,6 +1,8 @@
 // GPL-3.0. Checks n3ds_usum.h (FullDex's Ultra Sun / Ultra Moon battle buttons) on every window shape: the scene
 // reader on drawn frames, and the pieces of every scene inside the top screen, each one pressing the touch screen.
+// And n3ds_usum_xmenu.h, their X menu: told apart on a drawn menu in either game's colour, cut out, laid out.
 #include "n3ds_usum.h"
+#include "n3ds_usum_xmenu.h"
 
 #include <cassert>
 #include <cstdio>
@@ -58,6 +60,26 @@ void check_layout(const Scene& s, const char* what) {
     assert(!tap(l, top.x + 2, top.y + 2, tx, ty));
   }
   std::printf("%s: %zu pieces\n", what, place(s, {0, 0, 1920, 1152}).pieces.size());
+}
+
+// An X menu drawn the way the game draws it: the background (Ultra Moon's blue or Ultra Sun's yellow), six pills ringed
+// by dark outlines with a label of dark letters under each, the lit page dot, the cursor's arrow by option sel.
+Canvas xmenu_canvas(int sc, bool moon, int page, int sel) {
+  Canvas c(sc);
+  const int br = moon ? 90 : 235, bgc = moon ? 190 : 190, bb = moon ? 235 : 80;
+  c.rect(0, 0, 320, 240, br, bgc, bb);
+  for (int s = 0; s < 6; s++) {
+    const int x0 = XM_COLS[s % 2][0] + 20, x1 = XM_COLS[s % 2][1] - 12, y0 = XM_ROWS[s / 2][0] + 6, y1 = XM_ROWS[s / 2][1] - 6;
+    c.rect(x0, y0, x1, y1, 20, 30, 20);              // the outline
+    c.rect(x0 + 2, y0 + 2, x1 - 2, y1 - 2, 40, 200, 90);  // the pill
+    c.rect(x0 + 40, y0 + 8, x0 + 60, y1 - 8, 250, 250, 250);  // its icon
+    for (int k = 0; k < 6; k++) c.rect(x0 + 10 + 12 * k, XM_ROWS[s / 2][2] + 4, x0 + 17 + 12 * k, XM_ROWS[s / 2][3] - 4, 40, 40, 50);
+  }
+  c.rect(136, 10, 152, 20, page ? 0 : 240, page ? 99 : 250, page ? 108 : 255);
+  c.rect(164, 10, 180, 20, page ? 240 : 0, page ? 250 : 99, page ? 255 : 108);
+  const int ax = XM_COLS[sel % 2][0] + 14, ay = XM_ROWS[sel / 2][0] + 16;
+  c.rect(ax, ay, ax + 12, ay + 12, 255, 120, 120);
+  return c;
 }
 }  // namespace
 
@@ -135,5 +157,67 @@ int main() {
   int ballOpens = 0;
   for (const Piece& c : place(s, {0, 0, 1920, 1152}).pieces) ballOpens += c.opensTouch;
   assert(ballOpens == 3);
+  // The X menu: up in either game's colour at every scale, its page and cursor read, all six cut out cleanly.
+  for (int sc = 1; sc <= 3; sc++)
+    for (int moon = 0; moon < 2; moon++)
+      for (int page = 0; page < 2; page++) {
+        Canvas c = xmenu_canvas(sc, moon, page, 3 + page);
+        XMenu m = read_xmenu(frame_of(c.px.data(), c.w(), c.h()));
+        assert(m.up && m.page == page && m.sel == 3 + page);
+        std::vector<uint32_t> art;
+        xmenu_art(c.px.data(), c.w(), c.h(), m, art);
+        assert(art.size() == c.px.size());
+        for (int i = 0; i < 6; i++) assert(m.pill[i] && m.label[i]);
+        // the pill's middle kept as drawn, the background gone, a label's letter white
+        const int px = (XM_COLS[0][0] + 30) * sc, py = (XM_ROWS[0][0] + 21) * sc;
+        assert(art[size_t(py) * c.w() + px] == (0xFF000000u | c.px[size_t(py) * c.w() + px]));
+        assert((art[size_t(2 * sc) * c.w() + size_t(2 * sc)] >> 24) == 0);
+        const int lx = (XM_COLS[0][0] + 33) * sc, ly = (XM_ROWS[0][2] + 9) * sc;
+        assert(art[size_t(ly) * c.w() + lx] == 0xFFFFFFFFu);
+      }
+  // Not the menu: a blank screen, a battle, the background without its middle (the Pokedex's region list).
+  {
+    assert(!read_xmenu(frame_of(Canvas(1).px.data(), 320, 240)).up);
+    Canvas c = xmenu_canvas(1, true, 0, 0);
+    c.rect(150, 30, 170, 200, 255, 102, 0);
+    assert(!read_xmenu(frame_of(c.px.data(), 320, 240)).up);
+  }
+  // Laid out on every window shape: inside the top screen, every piece pressing the touch screen where it shows.
+  {
+    XMenu m;
+    m.up = true, m.page = 0, m.sel = 2, m.news = true;
+    const int sizes[][2] = {{1920, 1080}, {1920, 1200}, {1280, 720}, {1280, 800}, {2560, 1600}, {1366, 768}, {800, 480}};
+    for (auto& sz : sizes) {
+      const double k = std::min(sz[0] / 400.0, sz[1] / 240.0);
+      const DsBox top{int((sz[0] - 400 * k) / 2), int((sz[1] - 240 * k) / 2), int(400 * k), int(240 * k)};
+      const XLayout l = place_xmenu(m, top);
+      assert(l.pieces.size() == 10);
+      int lit = 0;
+      for (const XPiece& p : l.pieces) {
+        assert(p.x >= top.x && p.y >= top.y && p.x + p.w <= top.x + top.w && p.y + p.h <= top.y + top.h);
+        lit += p.lit;
+        int tx = -1, ty = -1;
+        bool opens = false;
+        const bool hit = tap_xmenu(l, int(p.x + p.w / 2), int(p.y + p.h / 4), tx, ty, &opens);
+        if (p.dim) {
+          assert(!hit);
+          continue;
+        }
+        assert(hit && tx >= 0 && ty >= 0 && tx < LAYOUT_TOUCH_W && ty < LAYOUT_TOUCH_H);
+        assert(opens == (p.part == XP_OPTION || p.part == XP_SAVE));
+        if (p.part == XP_OPTION) {
+          // on its own pill, never on a label
+          assert(tx >= XM_COLS[p.option % 2][0] && tx < XM_COLS[p.option % 2][1]);
+          assert(ty >= XM_ROWS[p.option / 2][0] && ty < XM_ROWS[p.option / 2][1]);
+        }
+        if (p.part == XP_KEY_R) assert(p.news && tx == XM_PAGE_TAP[1][0]);
+      }
+      assert(lit == 1);
+      int tx, ty;
+      assert(!tap_xmenu(l, top.x + 4, top.y + 4, tx, ty));
+    }
+    m.up = false;
+    assert(!place_xmenu(m, {0, 0, 1920, 1152}).shown());
+  }
   std::puts("n3ds usum ok");
 }
