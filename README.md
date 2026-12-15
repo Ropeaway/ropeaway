@@ -992,6 +992,10 @@ Every change, one line each (a pull request that changes what the fork adds upda
   with `FF FASTER` / `FF SLOWER`, `ZOOM TOGGLE`, `ZOOM IN` / `ZOOM OUT` and the same controller combos (`SELECT` +
   the D-pad, `SELECT` + R3). EXPAND's camera eases in for text,
   menus and battles and back out after, like the Android app's.
+- **The companion's `HOTKEYS` in two columns** (Android, while you play): `SETTINGS` > `HOTKEYS` on the companion lists
+  the hotkeys by group with a `CONTROLLER` and a `KEYBOARD` column, as the desktop's page; a row asks `SET CONTROLLER`
+  / `SET KEYBOARD` or `CLEAR` for a column, and what you press replaces only that column (PokeDaisy's page has one
+  value a hotkey, and new buttons replace the keyboard key too).
 - **Touch and orientation** on the desktop host: touch and the mouse on the game list, menus and companion,
   `GAME TOUCH` (`DS SCREEN ONLY` / `OFF`) for the game itself, and `ORIENTATION` turning the whole picture and touch
   for a screen mounted upright or upside down.

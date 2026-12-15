@@ -231,6 +231,16 @@ interface CompanionSettings {
      * The chord comes off [takeFrom] (other hotkeys that had exactly it, moved by the player's MOVE). */
     fun setHotkeyBinding(action: Hotkeys.Action, keyNames: List<String>?, takeFrom: List<Hotkeys.Action> = emptyList())
 
+    /** HOTKEYS' columns: the chord [keyNames] in place of what [action] had of its kind (the controller's or the
+     * keyboard's), the other column's kept ([Hotkeys.setBindingNamed]'s replaceKind); it comes off [takeFrom]. */
+    fun setHotkeyColumn(action: Hotkeys.Action, keyNames: List<String>, takeFrom: List<Hotkeys.Action> = emptyList()) {}
+
+    /** HOTKEYS' CLEAR CONTROLLER ([pad]) / CLEAR KEYBOARD: that column of [action]'s comes off, the other stays. */
+    fun clearHotkeyColumn(action: Hotkeys.Action, pad: Boolean) {}
+
+    /** A keyboard is connected (a tablet's cover, Bluetooth, USB): HOTKEYS offers SET KEYBOARD. */
+    val hasKeyboard: Boolean get() = false
+
     /** Hard-restarts the running game: stops the core, discards any pending
      * suspend-resume state, and reboots the same ROM re-reading its save file
      * fresh from disk — like RetroArch's "Restart". This is the escape hatch

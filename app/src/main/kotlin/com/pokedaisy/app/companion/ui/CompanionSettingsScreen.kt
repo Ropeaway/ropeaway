@@ -110,6 +110,10 @@ fun CompanionSettingsScreen(
     val capturing = capture?.request
     val capturedKeys = capture?.keys
     DisposableEffect(page, capture) { onDispose { capture?.cancel() } }
+    // HOTKEYS: the column a row is waiting for keys for (true: the controller's), and whether a keyboard is connected
+    // (SET KEYBOARD needs one).
+    var hotkeyPad by remember { mutableStateOf(true) }
+    val keyboard = settings?.hasKeyboard == true
     var confirm by remember { mutableStateOf<Confirm?>(null) }
     var selector by remember { mutableStateOf<Selector?>(null) }
     // TOUCH CONTROLS > SKINS: the imported skins (read on the way in) and their pick-list.
@@ -151,7 +155,7 @@ fun CompanionSettingsScreen(
             }
             // EDIT LAYOUT saves over the game, outside this page: its revision redraws TOUCH CONTROLS.
             val touchRevision = settings?.touchRevision ?: 0
-            val rows = remember(settings, page, tick, availableTabs, playsAs, auto, capturing, capturedKeys, touchRevision) {
+            val rows = remember(settings, page, tick, availableTabs, playsAs, auto, capturing, capturedKeys, touchRevision, hotkeyPad, keyboard) {
                 if (settings == null) return@remember listOf(SettingRow(tk("NO GAME RUNNING"), null) {})
                 when (page) {
                     Page.HOME -> (playsAs?.let { game ->
@@ -203,31 +207,51 @@ fun CompanionSettingsScreen(
                             }
                         }
                     } + SettingRow(tk("CANCEL"), null) { page = Page.HOME }
-                    // Off, the binds stay as they are, greyed out, and every key goes to the game.
+                    // As Settings > HOTKEYS and the desktop's page: the jobs by group, each with two columns, the
+                    // controller's and the keyboard's. A row asks SET CONTROLLER / SET KEYBOARD (with a keyboard) and CLEAR for
+                    // a column that has some; what's pressed then replaces only that column. Off, the binds stay as they are,
+                    // greyed out, and every key goes to the game.
                     Page.HOTKEYS -> listOf(
                         SettingRow(tk("HOTKEYS"), if (settings.hotkeysEnabled) tk("ON") else tk("OFF")) {
                             settings.setHotkeysEnabled(!settings.hotkeysEnabled); tick++
                         },
-                    ) + Hotkeys.Action.entries.map { action ->
-                        val title = action.title
-                        SettingRow(title, bindingValue(capture, title, settings.hotkeyBindings()[action]), enabled = settings.hotkeysEnabled, labelBadge = action.badge) {
-                            capture?.toggle(title) {
-                                KeyCapture.Request(
-                                    title, chord = true,
-                                    onDone = { keys ->
-                                        // A chord another hotkey already has exactly moves only on MOVE.
-                                        val names = keys.map(KeyCapture::keyName)
-                                        val taken = Hotkeys.clashes(settings.hotkeyBindings(), action, names)
-                                        if (taken.isEmpty()) { settings.setHotkeyBinding(action, names); tick++ }
-                                        else confirm = Confirm(
-                                            tk("KEY IN USE"),
-                                            tr("{0} is already {1}. Move it to {2}?", KeyCapture.chordLabel(keys), taken.joinToString(", ") { tr(it.title) }, tr(title)),
-                                            tk("MOVE"),
-                                        ) { settings.setHotkeyBinding(action, names, taken); tick++ }
-                                    },
-                                    // CLEAR leaves it unbound.
-                                    onClear = { settings.setHotkeyBinding(action, null); tick++ },
-                                )
+                    ) + Hotkeys.GROUPS.flatMap { (group, actions) ->
+                        listOf(SettingRow(tk(group), null, header = true, columns = HOTKEY_COLUMNS) {}) + actions.map { action ->
+                            val title = action.title
+                            val chords = settings.hotkeyBindings()[action].orEmpty()
+                            val columns = Hotkeys.columns(chords, "-", { Hotkeys.prettyChord(it).uppercase() }, " / ")
+                            // While it waits: the keys held so far, in the column being set.
+                            val shown = if (capture != null && capturing != null && capture.isFor(title))
+                                columns.toMutableList().also { it[if (hotkeyPad) 0 else 1] = keyCaptureValue(capture, capturing) }
+                            else columns
+                            SettingRow(title, bindingValue(capture, title, chords), enabled = settings.hotkeysEnabled, labelBadge = action.badge, columns = shown) {
+                                fun set(pad: Boolean) = capture?.toggle(title) {
+                                    hotkeyPad = pad
+                                    KeyCapture.Request(
+                                        title, chord = true,
+                                        onDone = { keys ->
+                                            // A chord another hotkey already has exactly moves only on MOVE.
+                                            val names = keys.map(KeyCapture::keyName)
+                                            val taken = Hotkeys.clashes(settings.hotkeyBindings(), action, names)
+                                            if (taken.isEmpty()) { settings.setHotkeyColumn(action, names); tick++ }
+                                            else confirm = Confirm(
+                                                tk("KEY IN USE"),
+                                                tr("{0} is already {1}. Move it to {2}?", KeyCapture.chordLabel(keys), taken.joinToString(", ") { tr(it.title) }, tr(title)),
+                                                tk("MOVE"),
+                                            ) { settings.setHotkeyColumn(action, names, taken); tick++ }
+                                        },
+                                        // CLEAR empties the column being set.
+                                        onClear = { settings.clearHotkeyColumn(action, pad); tick++ },
+                                    )
+                                }
+                                // The keyboard's column shows either way (its keys are bound with no keyboard too).
+                                val how = Hotkeys.edits(chords, keyboard, keyboardColumn = true)
+                                // A second tap while it waits stops waiting, as before.
+                                if (capture?.isFor(title) == true || how.size == 1) set(pad = true)
+                                else selector = Selector(title, how.map { it.title }, "") { pick ->
+                                    val e = how.first { it.title == pick }
+                                    if (!e.clear) set(e.pad) else { settings.clearHotkeyColumn(action, e.pad); tick++ }
+                                }
                             }
                         }
                     } + SettingRow(tk("CANCEL"), null) { page = Page.HOME }
@@ -319,7 +343,8 @@ fun CompanionSettingsScreen(
                         if (reveal >= 0 && homeCursor != reveal) SideEffect { homeCursor = reveal }
                         GroupedRows(rows, m, cursor, onClick = { i -> moveCursor(i); rows[i].onClick() }, scroll = if (page == Page.HOME) homeScroll else rememberScrollState(),
                             // Cheat names are the player's own, often long: more room before ON / OFF.
-                            labelWeight = when (page) { Page.TWEAKS -> 0.8f; Page.CHEATS -> 0.75f; else -> 0.58f }, reveal = reveal, onRevealed = { ui.revealRow = null },
+                            // HOTKEYS: room for two columns of buttons after the name.
+                            labelWeight = when (page) { Page.TWEAKS -> 0.8f; Page.CHEATS -> 0.75f; Page.HOTKEYS -> 0.4f; else -> 0.58f }, reveal = reveal, onRevealed = { ui.revealRow = null },
                             onFocused = ::moveCursor, groupTabs = page == Page.HOME) {
                             // Actions, not settings: the list's last line, out of the way of the options.
                             if (page == Page.HOME && settings != null) {
@@ -446,6 +471,9 @@ private fun wideBadge(s: CompanionSettings, aspect: GameAspect): String? = when 
     !s.wideSupported -> tk("NOT YET")
     else -> tk("BETA")   // still not perfect (the user's call)
 }
+
+/** HOTKEYS' column titles, over each group's rows (the desktop's and Settings > HOTKEYS' Controller and Keyboard). */
+private val HOTKEY_COLUMNS = listOf(tk("CONTROLLER"), tk("KEYBOARD"))
 
 /** A pick-one list for a multi-choice setting; [options] are display labels. */
 private class Selector(
@@ -834,7 +862,10 @@ private fun homeRows(
     ) + coopRows(s, changed, navigate, pick = { title, choices, current, onPick -> select(Selector(title, choices, current) { onPick(it); changed() }) }, askLock = askLock) + listOfNotNull(
         groupTitle(tk("CONTROLS")),
         SettingRow(tk("GAME BUTTONS"), null, subtitle = "Key bindings: which button presses A, B, START...", opensPage = true) { navigate(Page.BUTTONS) },
-        SettingRow(tk("HOTKEYS"), onOff(s.hotkeysEnabled), opensPage = true, subtitle = "Button combos for states, FF and more") { navigate(Page.HOTKEYS) },
+        SettingRow(
+            tk("HOTKEYS"), onOff(s.hotkeysEnabled), opensPage = true, subtitle = "Button combos for states, FF and more",
+            labelBadge = NewFeatures.badge(NewFeatures.COMPANION_HOTKEY_COLUMNS),
+        ) { navigate(Page.HOTKEYS) },
         // PC, FLY, a Repel, the bike, a rod, states, FF... on a held button (L3 by default): its own page.
         SettingRow(tk("QUICK MENU"), null, subtitle = "Actions on a held button", labelBadge = quickMenuBadge(), opensPage = true) { navigate(Page.QUICK_MENU) },
         // The on-screen buttons: when they show, layouts, size, extras, EDIT LAYOUT - its own page, with a preview.
