@@ -3,7 +3,7 @@ title: PC fan games
 summary: Play PC fan games made with RPG Maker inside Ropeaway on Windows, full screen, with your party and the battle in the wings, and on Android (beta).
 section: start
 order: 92
-keywords: [android, phone, tablet, companion, panel, select button, save, saves, rxdata, game.rxdata, appdata, saved games, sync, play from a folder, joiplay, susanoo, two players, touch buttons, pc, fan game, bag, dex, guide, wild, items, pokedex, left stick, analog stick, thumbstick, button layout, alt tab, control hints, keyboard, language, english, spanish, idioma, fan games, rpg maker, rpg maker xp, essentials, mkxp, mkxp-z, game.exe, game.ini, restart, vsync, skips rows, cursor jumps, lag, input lag, latency, reborn, tectonic, fire ash, insurgence, phoenix rising, rejuvenation, desolation, awakening, bushido, empire, eon guardians, wing room, wide view, wide, zoom, camera, pan, xbrz, play time, fast forward, instant text, controller, full screen, pc game, windows, save location, sync saves]
+keywords: [android, older fan games, ruby 1.8, essentials v16, essentials v17, essentials v18, gs vitro, opalo, realidea, africanvs, phone, tablet, companion, panel, select button, save, saves, rxdata, game.rxdata, appdata, saved games, sync, play from a folder, joiplay, susanoo, two players, touch buttons, pc, fan game, bag, dex, guide, wild, items, pokedex, left stick, analog stick, thumbstick, button layout, alt tab, control hints, keyboard, language, english, spanish, idioma, fan games, rpg maker, rpg maker xp, essentials, mkxp, mkxp-z, game.exe, game.ini, restart, vsync, skips rows, cursor jumps, lag, input lag, latency, reborn, tectonic, fire ash, insurgence, phoenix rising, rejuvenation, desolation, awakening, bushido, empire, eon guardians, wing room, wide view, wide, zoom, camera, pan, xbrz, play time, fast forward, instant text, controller, full screen, pc game, windows, save location, sync saves]
 ---
 
 On Windows, Ropeaway plays PC fan games made with RPG Maker (most of them are
@@ -403,10 +403,28 @@ too.
 The panel wears your look (`STICKER`, `HANDHELD` or `NIGHT TRAIL`). With one of
 the older themes it wears `STICKER`.
 
+### Older fan games on Android
+
+Fan games made with older Pokemon Essentials (Awakening, Bushido, Empire, GS
+Vitro, Insurgence, Opalo, Realidea, Africanvs and others of their age) were
+written for an older version of the language RPG Maker games are scripted in.
+The app tells them apart by the game's own program and gets their scripts ready
+for its player as the game starts, so they play on `mkxp-z` like the newer
+games, with the companion. You don't have to do anything; the first seconds of
+the start take a little longer while the scripts are read.
+
+They save next to `Game.ini` like the others. If the app can't write to the
+game's folder, they save in a folder of the game's own in the app's storage,
+and a save already in the game's folder is copied there the first time (the one
+in the game's folder stays as it was).
+
+A game made for the original RPG Maker XP player (Insurgence) needs one of the
+other older games in a folder next to its own, as on Windows (see
+[Games made for the original RPG Maker XP player](#games-made-for-the-original-rpg-maker-xp-player)):
+the app borrows that game's help for the biggest maps.
+
 For now on Android:
 
-- Games made for the original RPG Maker XP player (older Essentials) may not
-  start.
 - If a game's `Game.ini` is broken, the app writes a fixed one into the game's
   folder and keeps the old one as `Game.ini.orig`.
 

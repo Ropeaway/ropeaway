@@ -1,0 +1,113 @@
+# The Android fan-game player's Ruby 1.8 preload (fangame/src/main/assets/patches/ruby18.rb), run by ctest when a
+# ruby is found: script sections written for Ruby 1.8, the forms the old Essentials games (v15 to v18) use that Ruby 3
+# refuses, must compile once the preload has mended them, run as 1.8 ran them, and leave a one-line call in
+# $RGSS_SCRIPTS. A section that can't be mended is left as it was. A game that loads its scripts from a folder goes
+# through the same mending.
+# Usage: ruby test_fangame_ruby18.rb ruby18.rb
+require 'zlib'
+
+# The Android player is Ruby 3.1, whose parser is parse.y: a newer Ruby that parses with Prism words its complaints
+# differently, so this runs under parse.y when it can.
+if RUBY_DESCRIPTION.include?('+PRISM') && !ENV['PD_RUBY18_REEXEC']
+  ENV['PD_RUBY18_REEXEC'] = '1'
+  exec(RbConfig.ruby, '--parser=parse.y', __FILE__, *ARGV)
+end
+
+$fails = 0
+def check(what, ok)
+  puts "#{ok ? 'ok  ' : 'FAIL'} #{what}"
+  $fails += 1 unless ok
+end
+
+sections = {
+  'when colon' => "def r18_when(x)\n  case x\n  when 0: :zero\n  when 1 : :one\n  else :other\n  end\nend\n$r18_when = [r18_when(0), r18_when(1), r18_when(2)]\n",
+  'regexp bytes' => "$r18_re = (\"a\\u0085b\" =~ /[\\x7f-\\x9f]/)\n",
+  'space paren' => "def r18_two(a, b); a + b; end\n$r18_paren = r18_two (1, 2)\n",
+  'next in method' => "def r18_next(x)\n  next if x\n  :ran\nend\n$r18_next = [r18_next(true), r18_next(false)]\n",
+  'break in method' => "def r18_break\n  break\n  :after\nend\n$r18_break = r18_break\n",
+  'retry in loop' => "$r18_retry = 0\nloop do\n  $r18_retry += 1\n  retry if $r18_retry < 3\n  break\nend\n",
+  'read bytes' => "require 'stringio'\n$r18_byte = StringIO.new(\"\\x07abc\".b).read(1)[0]\n",
+  'proc return' => "$r18_proc = []\nr18_h = proc { |sender, e|\n  return if e == 1\n  [1].each { |i| return if e == 2 }\n  $r18_proc << e\n}\n[1, 2, 3].each { |e| r18_h.call(nil, e) }\n$r18_proc << proc { |a| next a }.call(4)\n",
+  'string input' => "class StringInput\n  def initialize(s); @string = s; @pos = 0; end\n  def getc\n    ch = @string[@pos]\n    @pos += 1\n    ch\n  end\nend\n$r18_getc = StringInput.new(\"\\x05\".b).getc\n",
+  'broken' => "def r18_broken(\n",
+  'loader' => "def r18_load(code, f)\n  Dir.foreach('.') { }\n  eval(code, nil, f)\nend\nr18_load(\"case 1\\nwhen 1: $r18_loaded = :yes\\nend\\n\", 'Folder.rb')\n"
+}
+$RGSS_SCRIPTS = sections.map.with_index { |(name, src), i| [i, name, Zlib::Deflate.deflate(src), src.dup] }
+load ARGV[0]
+
+broken = sections.keys.index('broken')
+$RGSS_SCRIPTS.each_with_index do |s, i|
+  next if i == broken
+  check("#{s[1]}: left a call to the compiled section", s[3] == "RopeawayRuby18.run(#{i})")
+end
+check('broken: left as it was', $RGSS_SCRIPTS[broken][3] == sections['broken'])
+$RGSS_SCRIPTS.each_with_index { |s, i| RopeawayRuby18.run(i) unless i == broken }
+
+check('when x: reads as when x then', $r18_when == %i[zero one other])
+check('a byte escape in a regexp matches the same code point', $r18_re == 1)
+check('f (a, b) is a call', $r18_paren == 3)
+check('next outside a block returns', $r18_next == [nil, :ran])
+check('break outside a loop returns', $r18_break.nil?)
+check('retry in a loop goes round again', $r18_retry == 3)
+check('read(n)[i] is a byte', $r18_byte == 7)
+check('StringInput#getc is a byte', $r18_getc == 5)
+check('return in a proc leaves the proc, as 1.8 (a lambda)', $r18_proc == [3, 4])
+check('a script loaded from a folder is mended', $r18_loaded == :yes)
+
+check('a proc without a return is left alone', RopeawayRuby18.proc_returns("p = proc { |a| a }\n") == "p = proc { |a| a }\n")
+class String; alias getbyte []; alias bytesize size; end
+check('String#getbyte stays a byte when a game aliases it to []', "\x07".b.getbyte(0) == 7 && "\u00e9".bytesize == 2)
+check('Array#nitems', [1, nil, 2].nitems == 2)
+check('Hash#index', { a: 1 }.index(1) == :a)
+check('Object#type', 5.type == Integer)
+check('Object#id', nil.id == nil.object_id)
+check('map without a block reads by index', '42'.split('').map[0] == '4')
+check('Thread.critical', (Thread.critical = true) && Thread.critical == true)
+Thread.critical = false
+check('File.exists?', File.exists?(__FILE__))
+check('a line Ruby 3 reads already is left alone', RopeawayRuby18.compile("x = 1 ? 2 : 3\n", 'Plain') && RopeawayRuby18::LOG.none? { |l| l.start_with?('Plain') })
+
+require 'tmpdir'
+Dir.mktmpdir do |tmp|
+  game = File.join(tmp, 'game')
+  saves = File.join(tmp, 'saves') + '/'
+  Dir.mkdir(game)
+  Dir.mkdir(saves)
+  File.binwrite(File.join(game, 'Game.rxdata'), 'old save')
+  File.binwrite(File.join(game, 'Game_1.rxdata'), 'second')
+  File.binwrite(File.join(saves, 'Game_1.rxdata'), 'kept')
+  Object.const_set(:RopeawaySaves, Module.new { const_set(:DIR, saves) })
+  Object.const_set(:RTP, Module.new { def self.getSaveFolder; '.'; end })
+  Dir.chdir(game) do
+    RopeawayRuby18.save_folder
+    check('a writable game folder keeps its saves', RTP.getSaveFolder == '.')
+    RopeawayRuby18.define_singleton_method(:writable?) { |_| false }
+    RopeawayRuby18.save_folder
+  end
+  check('a read-only game folder saves in the app', RTP.getSaveFolder == saves)
+  check('its save is copied over, the original kept', File.binread(File.join(saves, 'Game.rxdata')) == 'old save' &&
+    File.exist?(File.join(game, 'Game.rxdata')))
+  check('a save already in the app is never overwritten', File.binread(File.join(saves, 'Game_1.rxdata')) == 'kept')
+  ENV.delete('TEMP'); ENV.delete('TMP'); ENV.delete('TMPDIR')
+  RopeawayRuby18.temp_folder
+  check('a TEMP folder there is', ENV['TEMP'] == saves)
+end
+
+class StringInput
+  def initialize(s); @s = s.b; @pos = 0; end
+  def getc; return nil if @pos >= @s.bytesize; c = @s[@pos]; @pos += 1; c; end
+  def read(n); r = @s.byteslice(@pos, n); @pos += n; r; end
+end
+class Interpreter
+  def setup(list, id); @list = list; end
+  def script; @list.map { |c| c.parameters[0] }; end
+end
+Command = Struct.new(:code, :parameters)
+RopeawayRuby18.late_shims
+it = Interpreter.new
+it.setup([Command.new(355, [+'enable_random ()']), Command.new(655, [+'return () if x']), Command.new(101, [+'Hi ()'])], 1)
+check("an event's f () reads as f()", it.script == ['enable_random()', 'return () if x', 'Hi ()'])
+check('Marshal.load reads a StringInput', Marshal.load(StringInput.new(Marshal.dump([1, 'ab']))) == [1, 'ab'])
+check('MiniRegistry answers with the default', MiniRegistry.get(MiniRegistry::HKEY_CURRENT_USER, 'x', 'y', 0) == 0)
+
+exit($fails.zero? ? 0 : 1)

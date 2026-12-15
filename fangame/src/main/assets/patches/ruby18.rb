@@ -1,0 +1,404 @@
+# encoding: utf-8
+# Ropeaway: Ruby 1.8 fan games on the Ruby 3.1 player.
+# Older Pokemon Essentials games (v15 to v18) were written for Ruby 1.8: on Windows they ship a mkxp-z built with
+# Ruby 1.8.7 (or the RPG Maker XP player itself, Ruby 1.8.1). The Android player is Ruby 3.1, which refuses a few
+# things 1.8 took. This preload runs after mkxp-z has read Data/Scripts.rxdata and before any section runs:
+#
+# - Each section is compiled here. When Ruby 3.1 refuses a line it is mended the 1.8 way and compiled again: a byte
+#   escape in a regexp ("invalid multibyte escape"), "when x:" for "when x then", "f (a, b)" for "f(a, b)", "next"
+#   outside a block (1.8 returned) and "retry" outside a rescue (1.8 started the loop again). A section that still
+#   won't compile is left as it was, so the game shows its own error. A proc whose body returns runs that body in a
+#   lambda, as 1.8's proc was one.
+# - The section's source in $RGSS_SCRIPTS becomes a one-line call that runs the compiled code, so nothing is parsed
+#   twice. A game that loads its scripts from a folder (Bushido's Data/Scripts) goes through the same mending: its
+#   "eval(code, nil, file)" is pointed here.
+# - Methods 1.8 had and 3.1 dropped get back their 1.8 meaning, only where nothing else defines them.
+module RopeawayRuby18
+  COMPILED = []
+  LOG = []
+
+  module_function
+
+  # The iseq of [src] named [name], mended line by line until it compiles (nil when it won't).
+  def compile(src, name)
+    iseq, text = mended(bytes(src.dup.force_encoding(Encoding::UTF_8)), name)
+    return iseq unless iseq
+    wrapped = proc_returns(text)
+    return iseq if wrapped.equal?(text)
+    again, = mended(wrapped, name)
+    LOG << "#{name}: proc returns" if again
+    again || iseq
+  end
+
+  # [iseq, the text it was made from] for [src], its lines mended as Ruby 3.1 complains ([nil, src] when it won't).
+  def mended(src, name)
+    lines = nil
+    20.times do
+      begin
+        verbose, $VERBOSE = $VERBOSE, nil
+        text = lines ? lines.join : src
+        return [RubyVM::InstructionSequence.compile(text, name, name, 1), text]
+      rescue SyntaxError => e
+        lines ||= src.lines
+        mended = false
+        e.message.scan(/^#{Regexp.escape(name)}:(\d+): (.*)$/) do |no, why|
+          i = no.to_i - 1
+          next if i < 0 || i >= lines.size
+          fixed = mend(lines[i], why)
+          next if fixed.nil? || fixed == lines[i]
+          LOG << "#{name}:#{no}: #{why.strip[0, 60]}"
+          lines[i] = fixed
+          mended = true
+        end
+        LOG << "#{name}: not mended: #{e.message.lines[0, 3].join}" unless mended
+        return [nil, src] unless mended
+      ensure
+        $VERBOSE = verbose
+      end
+    end
+    [nil, src]
+  end
+
+  AST = (RubyVM::AbstractSyntaxTree rescue nil)
+  # Where "return" in a block means the method's own return (or a lambda's), not the block's.
+  OWN_RETURN = %i[DEFN DEFS CLASS MODULE SCLASS LAMBDA].freeze
+
+  # 1.8's Kernel#proc made a lambda, so a "return" in it left the proc (Essentials' Events.onAction+=proc{...} handlers
+  # do that). Ruby 3's proc is Proc.new, where it raises LocalJumpError. Such a proc's body runs in a lambda here:
+  # proc{|a| BODY} becomes proc{|a| lambda{ BODY }.call}, the same arguments and closure, return leaving the proc.
+  def proc_returns(src)
+    bin = src.b
+    return src unless AST && bin =~ /\bproc\b/n && bin.include?('return')
+    verbose, $VERBOSE = $VERBOSE, nil
+    root = (AST.parse(src) rescue nil)
+    $VERBOSE = verbose
+    return src unless root
+    bodies = []
+    stack = [root]
+    until stack.empty?
+      n = stack.pop
+      next unless n.is_a?(AST::Node)
+      if proc_iter?(n)
+        body = n.children[1].children[2]
+        bodies << body if body.is_a?(AST::Node) && returns?(body)
+      end
+      stack.concat(n.children)
+    end
+    return src if bodies.empty?
+    starts = [0]
+    bin.scan(/\n/) { starts << $~.end(0) }
+    edits = []
+    bodies.each do |b|
+      from = starts[b.first_lineno - 1] + b.first_column
+      to = starts[b.last_lineno - 1] + b.last_column
+      edits << [to, -from, ' }.call'] << [from, -from, 'lambda{ ']
+    end
+    edits.sort.reverse_each { |at, _, text| bin.insert(at, text) }
+    bin.force_encoding(src.encoding)
+  end
+
+  def proc_iter?(n)
+    return false unless n.type == :ITER
+    call = n.children[0]
+    call.is_a?(AST::Node) && %i[FCALL VCALL].include?(call.type) && call.children[0] == :proc
+  end
+
+  def returns?(n)
+    return false unless n.is_a?(AST::Node)
+    return true if n.type == :RETURN
+    return false if OWN_RETURN.include?(n.type) || proc_iter?(n)
+    return false if n.type == :ITER && n.children[0].is_a?(AST::Node) && n.children[0].children[0] == :lambda
+    n.children.any? { |c| returns?(c) }
+  end
+
+  # 1.8's str[i] was a byte (an Integer). Ruby 3's is a one-character string, and wrapping String#[] would lose the
+  # match data ($~) a regexp index leaves for its caller, so the forms these games read bytes with are written as
+  # getbyte here: a file's read(n)[i] (Essentials' Ogg and WAV length readers) and StringInput#getc's @string[@pos]
+  # (the in-memory file the dex data is read from, whose fgetb hands the byte on as a number).
+  def bytes(src)
+    if src.include?('.read(')
+      src = src.gsub(/\.read\((\w*)\)\[(\w+)\]/) { ".read(#{$1}).getbyte(#{$2})" }
+    end
+    if src.include?('class StringInput')
+      src = src.gsub(/(\bch\s*=\s*@string)\[\s*@pos\s*\]/) { "#{$1}.getbyte(@pos)" }
+    end
+    src
+  end
+
+  KEYWORDS = %w[if unless while until when and or not return elsif case in then do yield super defined?].freeze
+
+  # [line] mended for the Ruby 3.1 complaint [why], or nil.
+  def mend(line, why)
+    if why.include?('invalid multibyte char') && !line.valid_encoding?
+      # Text typed in Windows-1252 rather than UTF-8.
+      line.dup.force_encoding(Encoding::Windows_1252).encode(Encoding::UTF_8)
+    elsif why.include?('invalid multibyte escape')
+      # /[\x7f-\x9f]/: 1.8 matched bytes; the same code points are what 1.8 meant in these games' text.
+      line.gsub(/\\x([89a-fA-F][0-9a-fA-F])/) { "\\u00#{$1}" }
+    elsif why.include?('Invalid next') || why.include?('Invalid break')
+      line.sub(/\b(next|break)\b/, 'return')
+    elsif why.include?('Invalid retry')
+      line.sub(/\bretry\b/, 'next')
+    elsif why =~ /unexpected ':'|unexpected tSYMBEG|unexpected label|unexpected symbol/ && line =~ /\bwhen\b/
+      # "when 0: foo" (1.8) is "when 0 then foo".
+      line.sub(/^(\s*when\b.*?)\s*(?<!:):(?!:)(?=\s|$)/, '\1 then')
+    elsif why =~ /unexpected ','|unexpected '\)'|unexpected '\('|unexpected \( ?arg|tLPAREN_ARG/
+      # "_INTL ("{1}", x)": 1.8 read the space as nothing.
+      line.gsub(/([A-Za-z_]\w*[!?]?) +\(/) { KEYWORDS.include?($1) ? $& : "#{$1}(" }
+    end
+  end
+
+  # Compiles every section of $RGSS_SCRIPTS and leaves a one-line call to its compiled code in its place.
+  def prepare
+    scripts = $RGSS_SCRIPTS
+    return unless scripts.is_a?(Array)
+    # The Main section; none when it is a loader of script files (Bushido's), whose own Main file comes through
+    # eval_file.
+    @main = scripts.rindex { |s| s.is_a?(Array) && s[1].to_s.strip == 'Main' } || scripts.size - 1
+    @main = nil if scripts[@main].is_a?(Array) && scripts[@main][3].to_s.include?('RopeawayRuby18.eval_file')
+    scripts.each_with_index do |s, i|
+      next unless s.is_a?(Array) && s[3].is_a?(String)
+      name = format('Section%03d', i)
+      iseq = compile(s[3], name)
+      next unless iseq
+      COMPILED[i] = iseq
+      s[3] = "RopeawayRuby18.run(#{i})"
+    end
+  end
+
+  def run(i)
+    compat if i == @main
+    COMPILED[i].eval
+  end
+
+  # Once, just before the game's Main runs (its section, or its Main file when it loads its scripts from a folder).
+  def compat
+    return if @compat_ran
+    @compat_ran = true
+    iseq = compile(compat_source, 'Ropeaway compat')
+    iseq.eval if iseq
+    save_folder
+    temp_folder
+    late_shims
+  rescue StandardError => e
+    LOG << "compat: #{e.class}: #{e.message}"
+  end
+
+  SAVE_NAME = /\AGame.*\.rxdata(\.bak)?\z/i
+
+  # Older Essentials saves in Windows' Saved Games folder, else beside the game ("."). Android has no Saved Games, so
+  # these games save in the game's folder, and when the player's folder can't be written (no All files access) they
+  # can't save at all. There RTP.getSaveFolder answers with the app's folder for this game instead (RopeawaySaves,
+  # written by MainActivity), and a save already in the game's folder is copied over first (never moved, never over
+  # a save that is there).
+  def save_folder
+    return unless defined?(::RopeawaySaves) && defined?(::RTP) && ::RTP.respond_to?(:getSaveFolder)
+    return if writable?('.')
+    dir = ::RopeawaySaves::DIR.dup
+    Dir.children('.').grep(SAVE_NAME).each do |f|
+      to = File.join(dir, f)
+      File.binwrite(to, File.binread(f)) unless File.exist?(to)
+    end
+    ::RTP.define_singleton_method(:getSaveFolder) { dir.dup }
+    LOG << "saves in #{dir}"
+  end
+
+  # Shims for classes the games define themselves, so made once their scripts have run.
+  def late_shims
+    # Marshal.load read a 1.8 reader through getc; Ruby 3's wants getbyte (Essentials' in-memory StringInput).
+    if Object.const_defined?(:StringInput) && !::StringInput.method_defined?(:getbyte)
+      ::StringInput.class_eval do
+        def getbyte; c = getc; c.is_a?(String) ? c.ord : c; end
+      end
+    end
+    # An event's script runs through eval, past the mending: "enable_random ()" called it with no argument in 1.8
+    # and passes nil in Ruby 3 (Africanvs' intro). The event's script lines are mended as the event starts.
+    if Object.const_defined?(:Interpreter) && ::Interpreter.method_defined?(:setup)
+      ::Interpreter.prepend(Module.new do
+        def setup(list, *rest)
+          RopeawayRuby18.event_scripts(list)
+          super
+        end
+      end)
+    end
+    # The Windows registry reader the games only define on the old player; they still ask it for the language.
+    unless Object.const_defined?(:MiniRegistry)
+      registry = Module.new
+      { HKEY_CLASSES_ROOT: 0x80000000, HKEY_CURRENT_USER: 0x80000001, HKEY_LOCAL_MACHINE: 0x80000002,
+        HKEY_USERS: 0x80000003 }.each { |k, v| registry.const_set(k, v) }
+      registry.define_singleton_method(:get) { |_key, _path, _name, default = nil, *_| default }
+      Object.const_set(:MiniRegistry, registry)
+    end
+  end
+
+  EMPTY_CALL = /(\b[A-Za-z_]\w*[?!]?) \(\)/
+
+  # "f ()" in an event's script lines reads as "f()" (a keyword before the brackets is left alone).
+  def event_scripts(list)
+    return unless list.is_a?(Array)
+    list.each do |c|
+      next unless c.respond_to?(:code) && c.respond_to?(:parameters)
+      text = case c.code
+             when 355, 655 then c.parameters[0]
+             when 111 then c.parameters[1] if c.parameters[0] == 12
+             end
+      next unless text.is_a?(String) && text.include?(' ()')
+      text.gsub!(EMPTY_CALL) { KEYWORDS.include?($1) ? $& : "#{$1}()" }
+    end
+  rescue StandardError => e
+    LOG << "event scripts: #{e.class}: #{e.message}"
+  end
+
+  # Windows always has a TEMP folder, and the games step into it (Dir.chdir(ENV["TEMP"]) to unpack a GIF); Android
+  # has none.
+  def temp_folder
+    dir = ENV['TEMP'] || ENV['TMP'] || ENV['TMPDIR']
+    dir = (defined?(::RopeawaySaves) ? ::RopeawaySaves::DIR : '.') unless dir && File.directory?(dir)
+    ENV['TEMP'] ||= dir
+    ENV['TMP'] ||= dir
+  end
+
+  def writable?(dir)
+    probe = File.join(dir, '.ropeaway-write-test')
+    File.binwrite(probe, '')
+    File.delete(probe)
+    true
+  rescue SystemCallError
+    false
+  end
+
+  # The player's own Graphics.snap_to_bitmap, kept before the game's scripts replace it.
+  SNAP = (Graphics.method(:snap_to_bitmap) rescue nil)
+  SHIPPED_MARK = 'SUPER TILEMAP VERTICAL WRAPPER THING'
+
+  # The Ruby 1.8 mkxp-z these games ship on Windows runs a script of its own just before the game's Main section: it
+  # gives Graphics.snap_to_bitmap back to the player (the games' scripts replace it with a Windows DLL call, or nil)
+  # and draws a tileset taller than the graphics card takes. That script is read from the game's own player program
+  # when it's beside the game (never copied here); the snapshot part is done either way. A game made for the original
+  # RPG Maker XP player (Insurgence) has no such program: the one of a game in the next folder is read instead, as the
+  # desktop runs such a game on a neighbour's player (pc_game.h).
+  def compat_source
+    code = SNAP ? "module Graphics\n  def self.snap_to_bitmap(*a)\n    RopeawayRuby18::SNAP.call(*a)\n  end\nend\n" : ''
+    code + shipped_compat.to_s
+  end
+
+  def shipped_compat
+    return nil if Object.const_defined?(:VWrap) # the game has the same script among its own (Empire)
+    (Dir.glob('*.exe') + Dir.glob('../*/*.exe')).each do |exe|
+      next unless (4 << 20..64 << 20).cover?(File.size(exe))
+      bin = File.binread(exe)
+      at = bin.index(SHIPPED_MARK) or next
+      from = bin.rindex("\0", at).to_i + 1
+      to = bin.index("\0", at) || bin.size
+      return bin[from...to].force_encoding(Encoding::UTF_8).gsub('Graphics.mkxp_snap_to_bitmap', 'RopeawayRuby18::SNAP.call')
+    end
+    nil
+  rescue StandardError
+    nil
+  end
+
+  # A game's own script loader: eval(code, nil, file) at the top level, mended the same way.
+  def eval_file(code, file)
+    compat if File.basename(file.to_s, '.rb') =~ /(\A|[_ ])Main\z/
+    iseq = compile(code.to_s, file.to_s)
+    return TOPLEVEL_BINDING.eval(code, file.to_s) unless iseq
+    iseq.eval
+  end
+
+  # [src] with eval(code, nil, file) calls on whole script files sent to eval_file.
+  def loader(src)
+    return src unless src.include?('eval(') && src =~ /Dir\.(foreach|glob|entries|\[\])/
+    src.gsub(/\beval\(\s*([a-z_]\w*)\s*,\s*nil\s*,\s*([a-z_]\w*)\s*\)/) { "RopeawayRuby18.eval_file(#{$1}, #{$2})" }
+  end
+end
+
+# Methods Ruby 1.8 had, back with their 1.8 meaning where nothing defines them.
+class Object
+  def type; self.class; end unless method_defined?(:type)
+  # 1.8's Object#id (object_id): nil.id was 4, not an error (Opalo's shadows compare a missing map's id).
+  def id; object_id; end unless method_defined?(:id)
+end
+
+class Array
+  def nitems; count { |x| !x.nil? }; end unless method_defined?(:nitems)
+  def indexes(*i); values_at(*i); end unless method_defined?(:indexes)
+  def indices(*i); values_at(*i); end unless method_defined?(:indices)
+  def choice; sample; end unless method_defined?(:choice)
+end
+
+class Hash
+  def index(v); key(v); end unless method_defined?(:index)
+  def indexes(*k); values_at(*k); end unless method_defined?(:indexes)
+  def indices(*k); values_at(*k); end unless method_defined?(:indices)
+end
+
+class String
+  def each(*a, &b); each_line(*a, &b); end unless method_defined?(:each)
+end
+
+# Some games (Opalo, Realidea) alias String#getbyte, setbyte and bytesize to [], []= and size, the same thing in 1.8.
+# In Ruby 3 they aren't (a one-character string, the length in characters), so the real ones stay in front.
+String.prepend(Module.new do
+  %i[getbyte setbyte bytesize].each do |m|
+    native = String.instance_method(m)
+    define_method(m) { |*a| native.bind_call(self, *a) }
+  end
+end)
+
+# The original RPG Maker XP player's Ruby (1.8.1) gave an array back from map or collect without a block, where Ruby 3
+# gives an Enumerator (Insurgence indexes it). An Enumerator reads by index as that array did.
+class Enumerator
+  def [](*a); to_a[*a]; end unless method_defined?(:[])
+end
+
+class << File
+  def exists?(f); exist?(f); end unless method_defined?(:exists?)
+end
+
+# Opening a folder as a file failed on Windows with EACCES, which the games rescue ("does this picture exist?" with
+# an empty name gives "Graphics/Characters/"). Ruby 3 raises EISDIR there, and Android opens the folder and fails on
+# the read: answer as Windows did.
+class File
+  prepend(Module.new do
+    def initialize(*args, **opts, &blk)
+      path = args[0]
+      if (path.is_a?(String) || path.respond_to?(:to_path)) && File.directory?(path)
+        raise Errno::EACCES, path.to_s
+      end
+      super(*args, **opts, &blk)
+    end
+  end)
+end
+
+class << Dir
+  def exists?(f); exist?(f); end unless method_defined?(:exists?)
+end
+
+class << Thread
+  # 1.8's green threads: "critical" stopped the others. One Ruby thread runs at a time here anyway.
+  def critical; @ropeaway_critical || false; end unless method_defined?(:critical)
+  def critical=(v); @ropeaway_critical = v; end unless method_defined?(:critical=)
+end
+
+# Essentials' LargePlane (v15 to v18) never calls Plane's initialize, then calls its dispose: the 1.8 player let that
+# be, this one raises "No instance data". Disposing what was never made is nothing to do.
+%w[Plane Sprite Window Viewport Tilemap].each do |name|
+  klass = (Object.const_get(name) rescue nil)
+  next unless klass.is_a?(Class) && klass.method_defined?(:dispose)
+  klass.class_eval do
+    alias_method :ropeaway_dispose, :dispose
+    def dispose(*a)
+      ropeaway_dispose(*a)
+    rescue Exception => e # mkxp-z's MKXPError is no StandardError
+      raise unless e.message.include?('No instance data')
+    end
+  end
+end
+
+Fixnum = Integer unless defined?(Fixnum)
+Bignum = Integer unless defined?(Bignum)
+
+if $RGSS_SCRIPTS.is_a?(Array)
+  $RGSS_SCRIPTS.each { |s| s[3] = RopeawayRuby18.loader(s[3]) if s.is_a?(Array) && s[3].is_a?(String) }
+  RopeawayRuby18.prepare
+end
