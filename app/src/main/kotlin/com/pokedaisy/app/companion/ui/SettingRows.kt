@@ -112,6 +112,7 @@ val FLAGGED_SETTING_KEYWORDS: Map<String, String> = mapOf(
  */
 val SETTING_KEYWORDS: Map<String, String> = mapOf(
     "HELP" to "manual docs documentation guide how to faq instructions",
+    "SYNC FOLDER" to "sync syncthing cloud drive dropbox share saves between devices other device computer pc",
     "DISCORD" to "discord server community chat support help contact report bug feedback ideas suggestions developers dev",
     "FF" to "fast forward turbo speed up",
     "DUAL-SCREEN LAUNCHER" to "frontend launcher two screens dual screen media game list swap",
