@@ -2746,19 +2746,45 @@ int se_egg_species(struct save_edit *e, int *out, int cap) {
         out[count++] = s;
   return count;
 }
-int se_final_evolution(struct save_edit *e, int species) {
-  (void)e;
-  for (int guard = 0; guard < 4; guard++) { /* down a stage at a time: the first that evolves from it */
-    int next = 0;
-    for (int t = 1; t < 412 && !next; t++)
-      if (pre_evolution(t) == species)
-        next = t;
-    if (!next)
-      break;
-    species = next;
-  }
-  return species;
+/* Whether the game's evolution table is the retail one (save_tables_gen.h): not a hack's, nor Gen 4 and 5's. */
+static bool lines_known(struct save_edit *e) { return se_trade_ready(e) && G(e)->tables != ST_NONE; }
+int se_line_finals(int species, int *out, int cap) {
+  int count = 0;
+  if (species <= 0 || species >= 412 || cap <= 0)
+    return 0;
+  /* Every form that comes from SPECIES (or is it) and evolves no further, by National Dex number. */
+  for (int dex = 1; dex <= 386; dex++)
+    for (int t = 1; t < 412; t++) {
+      if (SPECIES_NATIONAL[t] != dex)
+        continue;
+      bool from = false;
+      for (int s = t, guard = 0; s && guard < 4 && !from; s = pre_evolution(s), guard++)
+        from = s == species;
+      bool evolves = false;
+      for (int k = 1; k < 412 && !evolves; k++)
+        evolves = pre_evolution(k) == t;
+      if (from && !evolves && count < cap)
+        out[count++] = t;
+    }
+  if (!count)
+    out[count++] = species;
+  return count;
 }
+bool se_line_same(int a, int b) { return a == b || (a > 0 && b > 0 && line_root(a) == line_root(b)); }
+int se_final_evolutions(struct save_edit *e, int species, int *out, int cap) {
+  if (cap <= 0)
+    return 0;
+  if (!lines_known(e)) {
+    out[0] = species;
+    return 1;
+  }
+  return se_line_finals(species, out, cap);
+}
+int se_final_evolution(struct save_edit *e, int species) {
+  int finals[8];
+  return se_final_evolutions(e, species, finals, 8) ? finals[0] : species;
+}
+bool se_same_line(struct save_edit *e, int a, int b) { return a == b || (lines_known(e) && se_line_same(a, b)); }
 bool se_mixed_moves(struct save_edit *e, int species) {
   if (!se_tables_ready(e) || G(e)->hack || !e->ops->learnable)
     return false;

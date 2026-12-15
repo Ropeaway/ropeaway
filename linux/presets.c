@@ -1034,7 +1034,8 @@ int preset_apply(struct save_edit *e, const struct preset *p, struct se_mon *m, 
     note(nt, 0, "%s isn't in this game", p->species, NULL);
     return 0;
   }
-  if (species != m->species) {
+  /* A set for another form of its own line (its last form's, say) keeps the species: only another line's changes it. */
+  if (species != m->species && !se_same_line(e, species, m->species)) {
     m->species = species;
     m->ability = 0;
     filled++;

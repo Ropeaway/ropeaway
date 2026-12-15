@@ -171,8 +171,15 @@ bool se_tables_ready(struct save_edit *e);
 /* The species an egg can be: a line's first form that one of the line lays eggs for, in the game's Pokedex now (the
  * regional one until the national one is on), by National Dex number. */
 int se_egg_species(struct save_edit *e, int *out, int cap);
+/* SPECIES' line's last forms (all of a branching line's, by National Dex number), SPECIES alone when it doesn't
+ * evolve or the game's evolution table isn't known (a hack); how many. se_line_finals is the retail table's answer. */
+int se_final_evolutions(struct save_edit *e, int species, int *out, int cap);
+int se_line_finals(int species, int *out, int cap);
 /* SPECIES' line's last form (the first branch), SPECIES when it doesn't evolve. */
 int se_final_evolution(struct save_edit *e, int species);
+/* Whether A and B are in one evolution line (only A == B when the game's table isn't known). */
+bool se_same_line(struct save_edit *e, int a, int b);
+bool se_line_same(int a, int b);
 /* Whether SPECIES (its line's level-up moves to 100, TMs, HMs and tutors) learns two physical and two special damaging
  * moves of 60+ power (Gen 3: by type). False when the game's moves aren't known (a hack). */
 bool se_mixed_moves(struct save_edit *e, int species);
