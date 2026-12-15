@@ -10859,7 +10859,7 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
       }
       present_sheet(&sheet, &sheetLook, gw, gh, NULL);
     } else if (companion && sheetOn && menuOpen == 4 && render_game(gw, gh)) {
-      // ABOUT in the look: the logo, the name and the 7(b) credit (word for word, in capitals) on a card.
+      // ABOUT in the look: the logo, the name, the 7(b) credit (word for word, in capitals) and the GPL's notices.
       int ow, oh;
       SDL_GetRendererOutputSize(renderer, &ow, &oh);
       if (!homeKit)
@@ -10871,7 +10871,7 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
         credit[i] = (char)toupper((unsigned char)PRODUCT_CREDIT[i]);
       if (homeKit)
         game_sheet_about(homeKit, &sheetLook, ow, oh, kitLogo, PRODUCT_NAME, credit, PRODUCT_CREDIT_URL,
-                         "GPL-3.0 · mGBA MPL-2.0 · B Back");
+                         PRODUCT_OWN_WORK "\n" PRODUCT_NOTICES "\nB Back");
       SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_NONE);
       canvas_at((SDL_Rect){0, 0, ow, oh}, ow, oh);
       if (maxFrames && shot && frames + 1 >= maxFrames) {

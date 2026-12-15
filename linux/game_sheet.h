@@ -43,7 +43,8 @@ void game_sheet_draw(struct ukit *u, const struct uk_look *l, int ow, int oh, st
  * asked before the GAME menu was ever opened (continue where you left off?), HINT along the foot. */
 void game_sheet_question(struct ukit *u, const struct uk_look *l, int ow, int oh, struct game_sheet *s,
                          const char *hint);
-/* ABOUT in the look: LOGO, NAME, the CREDIT (pass it in capitals), URL and FOOT, on a card over the dimmed game. */
+/* ABOUT in the look: LOGO, NAME, the CREDIT (pass it in capitals), URL and FOOT (lines split at '\n': the GPL's
+ * notices and the way back), on a card over the dimmed game. */
 void game_sheet_about(struct ukit *u, const struct uk_look *l, int ow, int oh, SDL_Texture *logo, const char *name,
                       const char *credit, const char *url, const char *foot);
 /* The item after SEL going DX across / DY down (tiles two a row, then the list). */
