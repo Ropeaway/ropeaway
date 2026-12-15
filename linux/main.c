@@ -2529,6 +2529,56 @@ static void menu_page_show(struct pd_menu *m) {
   present();
   kitMenu = was;
 }
+/* A pick-list's own help bar ("A TYPE   B BACK   LEFT/RIGHT 1") as the kit's foot writes its buttons ("A Type · B
+ * Back · Left/Right 1"): the parts split on three spaces, each button kept (a word longer than two letters, such as
+ * LEFT, in title case), its job in sentence case. NULL keys: NULL. */
+static const char *kit_foot_from(const char *keys, char *out, size_t size) {
+  if (!keys || !*keys || size < 2)
+    return NULL;
+  size_t o = 0;
+  out[0] = 0;
+  for (const char *p = keys; *p && o + 1 < size;) {
+    while (*p == ' ')
+      p++;
+    if (!*p)
+      break;
+    const char *end = strstr(p, "   ");
+    size_t n = end ? (size_t)(end - p) : strlen(p);
+    char part[96];
+    snprintf(part, sizeof part, "%.*s", (int)(n < sizeof part ? n : sizeof part - 1), p);
+    p += n;
+    char *job = strchr(part, ' ');
+    if (job)
+      *job++ = 0;
+    for (char *w = part; *w;) { // the button: LEFT/RIGHT -> Left/Right; LB/RB, L/R, A, X as they are
+      char *e = w;
+      while (*e && *e != '/')
+        e++;
+      if (e - w > 2)
+        for (char *c = w + 1; c < e; c++)
+          *c = (char)SDL_tolower((unsigned char)*c);
+      w = *e ? e + 1 : e;
+    }
+    if (job)
+      settings_view_case(job, false);
+    int wrote = snprintf(out + o, size - o, "%s%s%s%s", o ? " · " : "", part, job ? " " : "", job ? job : "");
+    if (wrote < 0)
+      break;
+    o += (size_t)wrote < size - o ? (size_t)wrote : size - o - 1;
+  }
+  return out;
+}
+/* menu_page_frame for a pick-list with buttons of its own (KEYS, its help bar: EDIT SAVE's sliders, LB/RB's letters):
+ * in the new looks they go on the kit's foot in place of its usual "A Choose · B Back", so they aren't lost there. */
+static bool menu_pick_frame(struct pd_menu *m, const char *keys) {
+  char foot[200];
+  const char *wasFoot = kitFoot, *f = kit_foot_from(keys, foot, sizeof foot);
+  if (f)
+    kitFoot = f;
+  bool quit = menu_page_frame(m);
+  kitFoot = wasFoot;
+  return quit;
+}
 /* The settled EXPAND window for an ow x oh screen and a fw x fh game: EXPAND at the camera's closest level, ZOOM OUT
  * one step out (wide_camera.h's levels: at least 1.2 times more of the map). */
 static __attribute__((unused)) void wide_window(int ow, int oh, unsigned fw, unsigned fh, int aspect, unsigned *w,
@@ -11209,7 +11259,7 @@ static int menu_pick_hint(const char *title, const char *hint, const char *const
       const char *line = hintFor(m.selected);
       m.hint = line ? line : hint;
     }
-    if (menu_page_frame(&m))
+    if (menu_pick_frame(&m, jump ? m.keys : NULL))
       return -1;
   }
   return -1;
@@ -11258,7 +11308,7 @@ static int menu_pick_keys(const char *title, const char *hint, const char *const
     int tapped = menu_taps(&m);
     if (tapped >= 0 && tapped < count)
       return tapped;
-    if (menu_page_frame(&m))
+    if (menu_pick_frame(&m, m.keys))
       return -1;
   }
   return -1;

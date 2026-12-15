@@ -961,6 +961,8 @@ buttons do there. It names the shoulder buttons `LB` and `RB`, or `L` and `R`
 when `BUTTON LAYOUT` is `NINTENDO`. In a long list of names (the species, the
 moves, the items) `RB` jumps to the first name starting with the next letter
 and `LB` to the previous letter, so you don't have to scroll through it.
+In `STICKER`, `HANDHELD` and `NIGHT TRAIL` these buttons show along the foot of
+the screen in the theme's own font, in place of the usual `A Choose` and `B Back`.
 
 - `MONEY` and `COINS`: type a new amount, up to what the game allows.
 - `TRAINER` (GBA games): `PLAY TIME` takes hours and minutes. `BADGES` lists the
