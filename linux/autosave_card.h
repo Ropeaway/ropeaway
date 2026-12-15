@@ -3,6 +3,7 @@
  * answers, RESTORE AUTOSAVE and PLAY FROM SAVE. GPL-3.0, see ../NOTICE. */
 #ifndef POCKET_AUTOSAVE_CARD_H
 #define POCKET_AUTOSAVE_CARD_H
+#include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
 #include <time.h>
@@ -17,6 +18,7 @@ struct autosave_card {
   char game[64];
   time_t now;
   int selected; // 0 RESTORE AUTOSAVE, 1 PLAY FROM SAVE
+  bool replaces; // RESTORE puts the autosave in the save's place (a PC fan game's, backed up first), not a state
 };
 
 /* What the autosave was kept after, in the player's language ("AFTER A NEW BADGE", "AFTER REACHING <area>"). */

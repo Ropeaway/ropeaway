@@ -5998,6 +5998,7 @@ static void fame_shot_now(void) {
 /* ---- PC FAN GAMES (pc_game.h): the game's own player in a borderless window between the wings ---- */
 static int menu_pick(const char *title, const char *const *items, int count, int selected);
 static bool menu_frame(void);
+static void menu_script(void);
 static int menu_pick_hint(const char *title, const char *hint, const char *const *items, int count, int selected);
 static const char *(*pickHintFor)(int row);
 static void *native_window(void) {
@@ -6683,6 +6684,8 @@ static void pc_play(const char *path) {
     }
     pc_pad_env(maps, padOnly);
   }
+  // AUTOSAVE: the companion keeps one after each big moment while the setting is on (pc_autosave_start asks).
+  pocket_setenv("POKEDAISY_PC_AUTOSAVE", info.companion && autosave_on(st.autosave, false, false) ? "1" : "0");
   bool begun = pc_start(&info, dir, jsonPath, cmdPath);
   pc_pad_env(maps, NULL); // PokeDaisy's own SDL keeps seeing its controllers
   if (!begun) {
@@ -7020,6 +7023,10 @@ static void pc_play(const char *path) {
           zoomSaid = now ? now : 1;
         }
         bool wideFlip = pcFullW && pcWide && next.wideShown != state.wideShown;
+        if (next.autosaved > state.autosaved) { // AUTOSAVE: the companion kept one (the game shows nothing)
+          fprintf(stderr, "autosave: kept (%d this play)\n", next.autosaved);
+          notice(pd_tr("AUTOSAVED"));
+        }
         state = next;
         wingsDirty = true; // the companion's news: the wings show it at once
         if (wideFlip) {
@@ -8099,6 +8106,105 @@ static void sync_end(struct sync_game *g) {
   else if (r == SS_PUSH_FAILED)
     notice("Couldn't write to the SYNC FOLDER. Your save is safe here");
 }
+/* AUTOSAVE in PC fan games: the companion keeps <save>.autosave beside the game's save, written by the game's own save
+ * code after each big moment (pc_companion.rb, PokeDaisyAutosave), its summary in <save>.autosave.ini and the save's
+ * own in <save>.saved.ini. Before the game starts, an autosave further on than the save (the game closed without
+ * saving) asks: RESTORE AUTOSAVE or PLAY FROM SAVE, the two side by side. A fan game has no state to load, so RESTORE
+ * puts the autosave in the save's place: the save is backed up first (pokedaisy-backups beside it; nothing happens if
+ * that fails) and must be as it was when the question showed, then the autosave's bytes replace it through a temporary
+ * file. PLAY FROM SAVE notes declined=1, so that autosave doesn't ask again. POCKET_AUTOSAVE_PICK=restore|save
+ * answers for a check; a headless run (--frames) draws the card only with POCKET_AUTOSAVE_ASK set. */
+static void pc_autosave_start(const char *path, int maxFrames, const char *shot) {
+  char cfg[1100];
+  snprintf(cfg, sizeof cfg, "%s/settings.ini", root);
+  struct pd_settings st;
+  pd_settings_load(&st, cfg);
+  if (!autosave_on(st.autosave, false, false)) // no RetroAchievements or link play for fan games
+    return;
+  struct save_slots slots;
+  slots_load(&slots, root, slots_file_of(path));
+  const char *sav = slots.pcSave; // where the companion last said the game saves
+  if (!sav[0])
+    return;
+  char autosavePath[1200], infoPath[1200], savedPath[1200];
+  snprintf(autosavePath, sizeof autosavePath, "%s.autosave", sav);
+  snprintf(infoPath, sizeof infoPath, "%s.autosave.ini", sav);
+  snprintf(savedPath, sizeof savedPath, "%s.saved.ini", sav);
+  static struct autosave_info mine, save;
+  if (!autosave_info_read(infoPath, &mine))
+    return;
+  struct stat sb;
+  bool hadSave = !stat(sav, &sb);
+  long long saveTime = hadSave ? (long long)sb.st_mtime : 0, saveSize = hadSave ? (long long)sb.st_size : -1;
+  if (!autosave_info_read(savedPath, &save) || llabs(save.saveTime - saveTime) > 2)
+    autosave_info_init(&save); // the save changed since it was described: only its date is known
+  save.sum.when = saveTime;
+  if (!autosave_ask(&mine, pocket_file_size(autosavePath) > 0, saveTime, 0, &save))
+    return;
+  fprintf(stderr, "autosave: further on than the save, asking\n");
+  struct pc_game_info gi;
+  struct autosave_card card = {.save = &save, .autosave = &mine, .now = time(NULL), .replaces = true};
+  snprintf(card.game, sizeof card.game, "%s",
+           home_short_name(pc_game_info(path, &gi) && gi.title[0] ? gi.title : slots_file_of(path)));
+  int pick = -1;
+  const char *scripted = getenv("POCKET_AUTOSAVE_PICK");
+  bool headless = maxFrames > 0;
+  if (scripted && *scripted)
+    pick = !strcmp(scripted, "restore") ? 0 : 1;
+  else if (!headless || getenv("POCKET_AUTOSAVE_ASK")) {
+    if (headless)
+      menuFrames = maxFrames, menuTicks = 0, menuShot = shot, menuKeys = getenv("POCKET_MENU_KEYS");
+    while (running) {
+      events();
+      menu_script();
+      if (down(LEFT) || down(RIGHT) || down(UP) || down(DOWN))
+        card.selected ^= 1;
+      if (down(A)) {
+        pick = card.selected;
+        break;
+      }
+      if (down(B)) {
+        pick = 1;
+        break;
+      }
+      companion_canvas();
+      autosave_card_draw(&canvas, &card);
+      for (int i = 0; i < canvas.w * canvas.h; i++) // over the app's dark ground, not a game
+        canvas.px[i] = canvas.px[i] == QUICK_CLEAR ? 0x0E1116u : canvas.px[i] & 0xFFFFFFu;
+      if (menu_frame())
+        break;
+    }
+    if (headless)
+      menuFrames = 0, menuShot = NULL;
+  }
+  if (pick == 0) {
+    struct stat now;
+    bool same = hadSave ? !stat(sav, &now) && (long long)now.st_mtime == saveTime && (long long)now.st_size == saveSize
+                        : stat(sav, &now) != 0;
+    if (!same) { // something wrote the save while the question showed (a sync app): it stays as it is
+      fprintf(stderr, "autosave: the save changed meanwhile, nothing restored\n");
+      notice(pd_tr("COULDN'T RESTORE THE AUTOSAVE. PLAYING FROM YOUR SAVE"));
+    } else if (pocket_backup_restore(sav, autosavePath, time(NULL))) {
+      fprintf(stderr, "autosave: restored (the save backed up first)\n");
+      notice(pd_tr("AUTOSAVE RESTORED. YOUR OLD SAVE IS BACKED UP"));
+      struct autosave_info restored = mine; // the autosave is the save now: its summary is the save's
+      restored.kind = AUTOSAVE_NONE;
+      restored.arg[0] = 0;
+      restored.declined = false;
+      restored.saveTime = restored.sum.when = autosave_file_time(sav);
+      if (!autosave_info_write(savedPath, &restored))
+        fprintf(stderr, "autosave: the save's summary not written\n");
+    } else {
+      fprintf(stderr, "autosave: couldn't back up the save or write it, nothing restored\n");
+      notice(pd_tr("COULDN'T RESTORE THE AUTOSAVE. PLAYING FROM YOUR SAVE"));
+    }
+  } else if (pick == 1) {
+    mine.declined = true; // not asked again for this one (the next one kept asks afresh)
+    if (!autosave_info_write(infoPath, &mine))
+      fprintf(stderr, "autosave: couldn't note the answer\n");
+    fprintf(stderr, "autosave: playing from the save\n");
+  }
+}
 static void run_game(const char *path, int maxFrames, const char *shot) {
   bool cameBySwitch = switchedIn;
   switchedIn = false;
@@ -8116,7 +8222,9 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
   if (!saveFile && !cameBySwitch && (!maxFrames || getenv("POCKET_SLOTS_ASK")) && !slots_start_pick(path, shotName))
     return;
   if (pc_game_path(path)) {
-    pc_play(path);
+    pc_autosave_start(path, maxFrames, shot); // AUTOSAVE's question, before the game
+    if (running)
+      pc_play(path);
     return;
   }
   // PLAYER: NATIVE 3DS (a headless run that can't play it natively goes on to Azahar)

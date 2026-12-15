@@ -76,6 +76,16 @@ static struct fault_file file(bool failMap) {
 static void count_backup(const char *name, void *user) {
   *(int *)user += !strncmp(name, "game.gba.backup-", 16) && strstr(name, ".sav") && !strstr(name, ".tmp");
 }
+static void count_rx_backup(const char *name, void *user) {
+  *(int *)user += !strncmp(name, "Game.backup-", 12) && strstr(name, ".rxdata") && !strstr(name, ".tmp");
+}
+static int rx_backups(const char *dir) {
+  char path[600];
+  snprintf(path, sizeof path, "%s/" POCKET_BACKUP_DIR, dir);
+  int n = 0;
+  pocket_list_dir(path, count_rx_backup, &n);
+  return n;
+}
 static int backups(const char *dir) {
   char path[600];
   snprintf(path, sizeof path, "%s/" POCKET_BACKUP_DIR, dir);
@@ -158,6 +168,16 @@ static void test_backups(void) {
   assert(pocket_list_dir(path, check_backup, dir));
   assert(pocket_rmdir(path));
   assert(pocket_remove(save));
+  // A fan game's save (AUTOSAVE's RESTORE backs it up): a change in its last bytes is a new copy too.
+  char rx[600];
+  snprintf(rx, sizeof rx, "%s/Game.rxdata", dir);
+  write_save(rx, 30, 0);
+  assert(pocket_save_backup(rx, t++) && rx_backups(dir) == 1);
+  write_save(rx, 30, 9);
+  assert(pocket_save_backup(rx, t++) && rx_backups(dir) == 2);
+  assert(pocket_list_dir(path, check_backup, dir));
+  assert(pocket_rmdir(path));
+  assert(pocket_remove(rx));
   assert(pocket_rmdir(dir));
 }
 /* State writes go to NAME.tmp, then over NAME in one step, also where NAME
