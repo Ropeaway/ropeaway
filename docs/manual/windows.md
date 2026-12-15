@@ -1178,6 +1178,44 @@ While the link runs:
 Link play is only the games: no companion, `EXPAND`, HUD, rewind or states
 while it runs.
 
+### Online link play
+
+`ONLINE` in `LINK PLAY` joins your game to one other player's over the
+internet, through the co-op relay Ropeaway's phone app uses for co-op. You each
+play one GBA game, and trade or battle at the cable club as you would with a
+cable between two consoles.
+
+1. Pick `GAME` (the game you picked for `LINK PLAY` is there to begin with).
+2. One of you picks `HOST`. Ropeaway shows a six character `ROOM CODE`, like
+   `K7Q-4MX`. Tell it to the other player.
+3. The other player picks `JOIN` and types the code.
+4. The host sees `SOMEONE WANTS TO LINK` with the other player's trainer name
+   and ID. `LET THEM IN` starts both games; `SAY NO` turns them away and keeps
+   the room open for someone else. Only let in someone you know.
+
+The host's game is the one the other waits for, so when the cable club asks
+you to confirm the link, the host confirms it. A bar under the game shows the
+cable: green when both games are at the cable club, orange while the other
+player's game isn't, and grey once the link closed.
+
+Each game plays its own save, backed up first as when you open it, and only
+the game itself writes to it. The other player's game never touches your save:
+what crosses the internet is only what a link cable carries. `LINK PLAY`
+won't link a save with a copy of itself, or with someone on another version of
+Ropeaway.
+
+`RELAY` says which relay is used. A release has one built in (`BUILT-IN`).
+To use another, pick `RELAY` and type its address, like `relay.example.com`
+(an `https` one); leave it empty to go back to the built-in one. Both players
+need the same relay.
+
+Over the internet every exchange between the games waits for the other side,
+so the link runs slower than a cable when your connection to the relay is
+slow. Trades and battles still work; they just take longer. There is no
+fast-forward, rewind or states while it runs. `MENU` (`Esc`) asks
+`KEEP PLAYING` or `LEAVE`. If the other player leaves, you're told so and your
+game carries on as if the cable were pulled: save, then leave.
+
 ## Full screen and controllers
 
 Press F11 or Alt+Enter to switch between full screen and a window, any time: in

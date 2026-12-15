@@ -53,11 +53,13 @@ class RelayServer(private val config: RelayConfig, private val tap: ((ByteArray)
     /** Binds both servers and returns once they are listening. */
     fun start() {
         ws.isReuseAddr = true
+        // Small messages answered at once (a co-op battle's blocks, LINK PLAY's cable words): no Nagle delay.
+        ws.isTcpNoDelay = true
         ws.connectionLostTimeout = config.connectionLostTimeoutSec
         ws.start()
         if (!ws.started.await(10, TimeUnit.SECONDS)) throw IllegalStateException("relay did not start")
         ws.failure?.let { throw it }
-        val http = HttpServer.create(InetSocketAddress(config.healthPort), 0)
+        val http = HttpServer.create(address(config.healthPort), 0)
         http.createContext("/healthz") { ex ->
             val ok = ex.requestMethod == "GET" && ex.requestURI.path == "/healthz"
             val body = if (ok) "ok".toByteArray() else ByteArray(0)
@@ -132,8 +134,11 @@ class RelayServer(private val config: RelayConfig, private val tap: ((ByteArray)
 
     private fun body(message: ByteBuffer): ByteArray = ByteArray(message.remaining()).also { message.get(it) }
 
+    private fun address(port: Int): InetSocketAddress =
+        config.bindHost?.let { InetSocketAddress(it, port) } ?: InetSocketAddress(port)
+
     private inner class Ws : WebSocketServer(
-        InetSocketAddress(config.port),
+        address(config.port),
         listOf<Draft>(Draft_6455(listOf(DefaultExtension()), listOf(Protocol("")), config.maxMessageBytes * 4)),
     ) {
         val started = CountDownLatch(1)
