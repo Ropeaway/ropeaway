@@ -16854,6 +16854,27 @@ static unsigned char *import_read(const char *path, size_t *n) {
   }
   return b;
 }
+/* IN as ROM's save (si_convert). MINE: the size of the save ROM has now (-1 or 0: none), which a DS save is made;
+ * a DS cart whose own size is known (si_nds_cart_save_size: Boundless Black 2's 1 MB) is made that size instead, so
+ * a 512 KB save another emulator cut it to opens. Only here, on the way in: a save the game already has is never
+ * resized. */
+static int import_convert(const char *rom, const unsigned char *in, size_t n, long long mine, unsigned char **out,
+                          size_t *outN, char *fixed, size_t fixedSize) {
+  int sys = si_system_of(rom);
+  if (sys == SI_NDS) {
+    unsigned char head[16];
+    size_t got = 0;
+    FILE *f = fopen(rom, "rb");
+    if (f) {
+      got = fread(head, 1, sizeof head, f);
+      fclose(f);
+    }
+    size_t cart = si_nds_cart_save_size(head, got);
+    if (cart)
+      return si_convert_cart(in, n, cart, out, outN, fixed, fixedSize);
+  }
+  return si_convert(sys, in, n, sys == SI_NDS && mine > 0 ? (size_t)mine : 0, out, outN, fixed, fixedSize);
+}
 /* A save's few words: "OK 12:34, 6 IN PARTY" for a Gen 3 save that reads, else its size. */
 static void import_info(const unsigned char *b, size_t n, char *out, size_t size) {
   struct se_check k;
@@ -16903,9 +16924,7 @@ static void import_judge(struct import_row *r, const struct si_found *f, const c
     r->result = SI_UNREADABLE, r->state = IMPORT_BAD;
     return;
   }
-  int sys = si_system_of(rom);
-  r->result = si_convert(sys, in, n, sys == SI_NDS && mine > 0 ? (size_t)mine : 0, &out, &outN, r->fixed,
-                         sizeof r->fixed);
+  r->result = import_convert(rom, in, n, mine, &out, &outN, r->fixed, sizeof r->fixed);
   free(in);
   if (r->result != SI_OK) {
     r->state = IMPORT_BAD;
@@ -16924,6 +16943,20 @@ static void import_judge(struct import_row *r, const struct si_found *f, const c
     free(cur);
   }
   free(out);
+}
+/* DEST is still what it was when the import began: absent (MINE < 0), empty, or the BEFORE bytes. */
+static bool import_unchanged(const char *dest, long long mine, const unsigned char *before, size_t beforeN) {
+  if (mine < 0)
+    return !pocket_exists(dest);
+  if (!pocket_exists(dest) || pocket_file_size(dest) != mine)
+    return false;
+  if (mine == 0)
+    return true;
+  size_t n = 0;
+  unsigned char *now = import_read(dest, &n);
+  bool same = now && n == beforeN && !memcmp(now, before, n);
+  free(now);
+  return same;
 }
 /* Writes F's save as ROM's: the save there backed up first (SAVE BACKUPS has it), written through a temporary file,
  * read back and compared, then renamed into place; CONTINUE's resume state set aside so the game starts from it. */
@@ -16967,13 +17000,19 @@ static bool import_one(const struct si_found *f, const char *rom, char *err, siz
   unsigned char *in = import_read(f->path, &n), *out = NULL;
   if (!in)
     return snprintf(err, errSize, "Couldn't read that file."), false;
-  int sys = si_system_of(rom);
   char fixed[160];
-  int r = si_convert(sys, in, n, sys == SI_NDS && mine > 0 ? (size_t)mine : 0, &out, &outN, fixed, sizeof fixed);
+  int r = import_convert(rom, in, n, mine, &out, &outN, fixed, sizeof fixed);
   free(in);
   if (r != SI_OK)
     return snprintf(err, errSize, "%s", si_result_text(r)), false;
   bool ok = false;
+  // The save there now, kept to check it hasn't changed underneath (the game, a sync) before the new one replaces it.
+  size_t beforeN = 0;
+  unsigned char *before = mine > 0 ? import_read(dest, &beforeN) : NULL;
+  if (mine > 0 && !before) {
+    snprintf(err, errSize, "Couldn't read the save this game has, so nothing changed.");
+    goto done;
+  }
   if (mine >= 0 && !pocket_save_backup(dest, now)) {
     snprintf(err, errSize, "Couldn't back up the save this game has, so nothing changed.");
     goto done;
@@ -16995,6 +17034,9 @@ static bool import_one(const struct si_found *f, const char *rom, char *err, siz
   if (!check || back != outN || memcmp(check, out, outN)) {
     pocket_remove(tmp);
     snprintf(err, errSize, "Couldn't write the save there. Nothing changed.");
+  } else if (!import_unchanged(dest, mine, before, beforeN)) {
+    pocket_remove(tmp);
+    snprintf(err, errSize, "This game's save changed meanwhile, so nothing changed. Try again.");
   } else if (!pocket_replace(tmp, dest)) {
     pocket_remove(tmp);
     snprintf(err, errSize, "Couldn't put the save in place. Nothing changed.");
@@ -17005,6 +17047,7 @@ static bool import_one(const struct si_found *f, const char *rom, char *err, siz
   }
   free(check);
 done:
+  free(before);
   free(out);
   return ok;
 }
@@ -17207,6 +17250,10 @@ static void import_saves_screen(const char *rom, const char *gameName) {
           if (rows[j].game == rows[i].game && rows[j].state == IMPORT_NEW)
             first = false;
         if (!first)
+          continue;
+        char dest[1100];
+        import_dest(list.paths[rows[i].game], dest, sizeof dest);
+        if (pocket_exists(dest)) // it has a save since the list was made: not this one's to change
           continue;
         if (import_one(&found[rows[i].found], list.paths[rows[i].game], err, sizeof err))
           done++;

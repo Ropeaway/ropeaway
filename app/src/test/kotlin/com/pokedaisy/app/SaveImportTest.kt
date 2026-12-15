@@ -71,6 +71,36 @@ class SaveImportTest {
         assertTrue(SaveImport.convert(SaveImport.System.NDS, full, 524288) is SaveImport.Result.Failed)
     }
 
+    /** Boundless Black 2 (IMWE): melonDS gives its cart 1 MB, so another emulator's 512 KB save is filled out with
+     * erased flash on the way in, even over a 512 KB save the game has; Black 2 itself keeps its save's size. */
+    @Test fun boundlessSaveIsFilledOutToItsCart() {
+        fun rom(code: String) = tmp.newFile("$code.nds").apply {
+            writeBytes("POKEMON B2\u0000\u0000$code".toByteArray(Charsets.ISO_8859_1) + ByteArray(0x200 - 16))
+        }
+        val boundless = rom("IMWE")
+        val black2 = rom("IREO")
+        assertEquals(1048576, SaveImport.ndsCartSaveSize(boundless))
+        assertEquals(0, SaveImport.ndsCartSaveSize(black2))
+        assertEquals(0, SaveImport.ndsCartSaveSize(File(tmp.root, "missing.nds")))
+        val half = save(524288).also { it[524287] = 0x5A }
+        val none = File(tmp.root, "IMWE.sav")
+        val r = ok(SaveImport.convertFor(boundless, half, none))
+        assertEquals(1048576, r.bytes.size)
+        assertArrayEquals(half, r.bytes.copyOf(524288))
+        assertTrue((524288 until 1048576).all { r.bytes[it] == 0xFF.toByte() })
+        assertTrue(r.fixed.single().contains("1 MB") && !r.fixed.single().contains("like your save"))
+        // Over a 512 KB save the game has (one another emulator cut): still 1 MB.
+        val cut = tmp.newFile("cut.sav").apply { writeBytes(save(524288, seed = 2)) }
+        assertEquals(1048576, ok(SaveImport.convertFor(boundless, half, cut)).bytes.size)
+        // A 1 MB one stays as it is; Black 2 keeps the size its save has.
+        val whole = r.bytes.copyOf()
+        val same = ok(SaveImport.convertFor(boundless, whole, none))
+        assertArrayEquals(whole, same.bytes)
+        assertTrue(same.fixed.isEmpty())
+        assertEquals(524288, ok(SaveImport.convertFor(black2, half, cut)).bytes.size)
+        assertEquals(524288, ok(SaveImport.convertFor(black2, half, none)).bytes.size)
+    }
+
     @Test fun desmumeFooterComesOff() {
         val s = save(524288)
         val out = ByteArrayOutputStream()

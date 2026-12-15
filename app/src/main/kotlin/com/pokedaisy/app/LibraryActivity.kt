@@ -2391,9 +2391,7 @@ class LibraryActivity : ComponentActivity() {
                     else -> {
                         // Another emulator's save, unwrapped and sized as the game's own (SaveImport), as IMPORT SAVES does.
                         val current = SavesLocation.saveFor(this, prefs, rom)
-                        val sys = SaveImport.systemOf(rom)
-                        val want = if (sys == SaveImport.System.NDS && current.isFile) current.length().toInt() else 0
-                        when (val r = SaveImport.convert(sys, bytes, want)) {
+                        when (val r = SaveImport.convertFor(rom, bytes, current)) {
                             is SaveImport.Result.Ok -> saveLoad = PendingSaveLoad(rom, r.bytes, name, r.fixed)
                             is SaveImport.Result.Failed -> Toast.makeText(this, r.reason, Toast.LENGTH_LONG).show()
                         }
