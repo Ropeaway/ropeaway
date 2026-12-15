@@ -33,7 +33,59 @@ sections = {
   'loader' => "def r18_load(code, f)\n  Dir.foreach('.') { }\n  eval(code, nil, f)\nend\nr18_load(\"case 1\\nwhen 1: $r18_loaded = :yes\\nend\\n\", 'Folder.rb')\n"
 }
 $RGSS_SCRIPTS = sections.map.with_index { |(name, src), i| [i, name, Zlib::Deflate.deflate(src), src.dup] }
+
+# The player's Input (its keys by Windows key code), its frame count, and the app's Win32API stand-in (0 for all).
+module Graphics
+  @f = 0
+  def self.frame_count; @f; end
+  def self.tick; @f += 1; end
+end
+module Input
+  @down = []
+  @updates = 0
+  class << self; attr_accessor :down, :updates; end
+  def self.update; @updates += 1; end
+  def self.pressex?(vk); @down.include?(vk); end
+end
+class Win32API
+  def initialize(_dll, func, *_rest); @func = func.to_s; end
+  def call(*_a); 0; end
+  alias Call call
+end
+# The player's Graphics, at RPG Maker XP's 640x480.
+module Graphics
+  @w, @h, @resizes = 640, 480, []
+  class << self
+    attr_reader :resizes
+    def width; @w; end
+    def height; @h; end
+    def resize_screen(w, h); @w, @h = w, h; @resizes << [w, h]; end
+    def snap_to_bitmap; nil; end
+  end
+end
 load ARGV[0]
+
+key = Win32API.new('user32', 'GetAsyncKeyState', 'i', 'i')
+Input.down = [0x43]
+Input.update
+check("a game on the player's Input: GetAsyncKeyState answers from its keys", key.call(0x43) & 0x8000 != 0)
+check("a game on the player's Input: its update runs once a frame, as before", Input.updates == 1)
+# The game's own Input, which asks Windows for each key, and its own key test on top of that (Insurgence).
+def Input.update; end
+def Input.pressex?(vk); Win32API.new('user32', 'GetAsyncKeyState', 'i', 'i').call(vk) & 0x8000 != 0; end
+Graphics.tick; Graphics.tick
+check("the game's own pressex? reads the key", Input.pressex?(0x43))
+check('a key down reads as down', key.Call(0x43) & 0x8000 != 0 && key.call(0x0D) == 0)
+key.call(0x43)
+check("the game's own Input: the player's update runs here, once a frame", Input.updates == 2)
+Graphics.tick
+Input.down = []
+check('a key let go reads as up', key.call(0x43) == 0 && Input.updates == 3)
+Input.down = [0x25]
+kbs = "\0" * 256
+Win32API.new('user32', 'GetKeyboardState', 'p', 'i').call(kbs)
+check('GetKeyboardState marks the keys down', kbs.getbyte(0x25) == 0x80 && kbs.getbyte(0x43) == 0)
+check('other calls keep the stand-in', Win32API.new('user32', 'GetCursorPos', 'p', 'i').call('') == 0)
 
 broken = sections.keys.index('broken')
 $RGSS_SCRIPTS.each_with_index do |s, i|
@@ -88,6 +140,22 @@ Dir.mktmpdir do |tmp|
   check('its save is copied over, the original kept', File.binread(File.join(saves, 'Game.rxdata')) == 'old save' &&
     File.exist?(File.join(game, 'Game.rxdata')))
   check('a save already in the app is never overwritten', File.binread(File.join(saves, 'Game_1.rxdata')) == 'kept')
+  # Opalo's LastSave.dat: written by its bare name beside the game, read back the same way.
+  File.binwrite(File.join(game, 'LastSave.dat'), "1\nfalse")
+  File.binwrite(File.join(game, 'Note.txt'), 'game note')
+  Dir.chdir(game) do
+    check("a loose file is read from the game's folder until there's a copy", File.open('LastSave.dat', 'rb', &:read) == "1\nfalse")
+    File.open('LastSave.dat', 'w') { |f| f.write("3\ntrue") }
+    check('writing a loose file goes to the saves', File.binread(File.join(saves, 'LastSave.dat')).delete("\r") == "3\ntrue" &&
+      File.binread(File.join(game, 'LastSave.dat')) == "1\nfalse")
+    check('reading it back takes the copy', File.open('LastSave.dat', 'rb', &:read).delete("\r") == "3\ntrue")
+    check('a loose file never written is read in place', File.read('Note.txt') == 'game note')
+    check('a path with a folder is left alone', !RopeawayRuby18::LooseFiles.path('Data/x.dat', 'wb', {}).start_with?(saves))
+    check('an open for writing by flags goes to the saves',
+      RopeawayRuby18::LooseFiles.path('x.dat', File::WRONLY | File::CREAT, {}) == File.join(saves, 'x.dat'))
+  end
+  check('another folder is left alone', RopeawayRuby18::LooseFiles.path('x.dat', 'w', {}) == 'x.dat')
+  RopeawayRuby18::LooseFiles.dir = nil
   ENV.delete('TEMP'); ENV.delete('TMP'); ENV.delete('TMPDIR')
   RopeawayRuby18.temp_folder
   check('a TEMP folder there is', ENV['TEMP'] == saves)
@@ -103,11 +171,47 @@ class Interpreter
   def script; @list.map { |c| c.parameters[0] }; end
 end
 Command = Struct.new(:code, :parameters)
+class Game_System
+  attr_accessor :hm7
+end
+# Essentials' tilemap, its tileset too tall to show (the player refuses it) unless each tile is copied out.
+class CustomTilemap
+  attr_reader :diffsizes, :shown
+  def initialize; @diffsizes = false; @shown = []; end
+  def getRegularTile(_sprite, id)
+    raise 'Operation not supported for mega surfaces' unless @diffsizes
+    @shown << id
+  end
+end
 RopeawayRuby18.late_shims
+gs = Game_System.new
+gs.hm7 = true
+check('a Mode 7 map is drawn flat', gs.hm7 == false)
+tm = CustomTilemap.new
+tm.getRegularTile(nil, 400)
+check('a tileset too tall to show is drawn tile by tile', tm.diffsizes && tm.shown == [400])
 it = Interpreter.new
 it.setup([Command.new(355, [+'enable_random ()']), Command.new(655, [+'return () if x']), Command.new(101, [+'Hi ()'])], 1)
 check("an event's f () reads as f()", it.script == ['enable_random()', 'return () if x', 'Hi ()'])
 check('Marshal.load reads a StringInput', Marshal.load(StringInput.new(Marshal.dump([1, 'ab']))) == [1, 'ab'])
 check('MiniRegistry answers with the default', MiniRegistry.get(MiniRegistry::HKEY_CURRENT_USER, 'x', 'y', 0) == 0)
+
+# Older Essentials' Sprite_Resizer: Graphics answers its own 512x384, the player's resize kept as oldresizescreen, and
+# an empty pbSetResizeFactor (GS Vitro) that never calls it.
+$ResizeFactor, $ResizeOffsetX, $ResizeOffsetY = 1.0, 0, 0
+RopeawayRuby18.fit_screen
+check('a game without Sprite_Resizer keeps the player as it is', Graphics.resizes.empty?)
+module Graphics
+  class << self
+    alias_method :oldresizescreen, :resize_screen
+    def width; 512; end
+    def height; 384; end
+  end
+end
+RopeawayRuby18.fit_screen
+check("the player takes the game's own size", Graphics.resizes == [[512, 384]] &&
+  RopeawayRuby18::REAL_SIZE.map(&:call) == [512, 384])
+RopeawayRuby18.fit_screen
+check('a player already at that size is left alone', Graphics.resizes == [[512, 384]])
 
 exit($fails.zero? ? 0 : 1)

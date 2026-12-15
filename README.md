@@ -338,8 +338,9 @@ PC fan games made with RPG Maker XP, VX or VX Ace (most on Pokemon Essentials) p
   game saves in its own folder beside `Game.ini`, so a folder synced with your PC shares the save (Susanoo keeps its
   saves inside the app for now). Older Essentials games, written for the original RPG Maker XP player's Ruby 1.8
   (Awakening, Bushido, Empire, GS Vitro, Insurgence, Opalo, Realidea, Africanvs), play too: the app gets their
-  scripts ready for its player as they start. Those were checked with the Android player and its scripts on a PC, and
-  GS Vitro on an Android emulator up to its map. The newer games were each started on an Android emulator (the
+  scripts ready for its player as they start. Those were checked with the Android player and its scripts on a PC,
+  GS Vitro on an Android emulator up to its map, and Insurgence, Opalo and Realidea on one through a new game, a
+  save and that save loaded back. The newer games were each started on an Android emulator (the
   phone build of the player, not yet on a phone): ✅ goes from its title into a new game or a save with the companion
   reading it.
 
@@ -357,10 +358,10 @@ PC fan games made with RPG Maker XP, VX or VX Ace (most on Pokemon Essentials) p
 | Awakening | Essentials v17.2 | ◐ PARTLY: party, place; controller works | Beta: title, new game, save, load ¹ | Run on copy |
 | Empire | Essentials v17.2 | ◐ PARTLY: party, place | Beta: title, new game, save, load ¹ | Run on copy |
 | Bushido | Essentials v18.1 | ◐ PARTLY: party, place | Beta: title, new game, save, load ¹ | Run on copy |
-| Insurgence | Original RPG Maker XP player (runs on a newer one) | ◐ PARTLY: party, place, zoom, `WIDE VIEW` | Beta: title, new game, save, load ¹ | Run on copy |
+| Insurgence | Original RPG Maker XP player (runs on a newer one) | ◐ PARTLY: party, place, zoom, `WIDE VIEW` | ✅ a new game, a save and that save loaded back; party and place fill in (on an emulator, not yet a phone) | Run on copy |
 | GS Vitro | Essentials v16 | ◐ PARTLY: party, place (the companion panel fills on the handheld audit) | Beta: title, new game, save, load ¹; on an emulator up to its map | Not yet |
-| Opalo | Essentials v15/16 | ◐ PARTLY: party, place; starts in English | Beta: title, new game, save, load ¹ | Run on copy |
-| Realidea | Essentials v15/16 | ◐ PARTLY: party, place; starts in English | Beta: title, new game, save, load ¹ | Run on copy |
+| Opalo | Essentials v15/16 | ◐ PARTLY: party, place; starts in English | ◐ PARTLY: a new game, a save and that save loaded back, in English, filling the screen; the place fills in, the party not yet seen (on an emulator, not yet a phone) | Run on copy |
+| Realidea | Essentials v15/16 | ◐ PARTLY: party, place; starts in English | ◐ PARTLY: a new game, a save and that save loaded back, in English, filling the screen; the place fills in, the party not yet seen (on an emulator, not yet a phone) | Run on copy |
 | Africanvs | Essentials v15/16 | ◐ PARTLY: party, place; starts in English | Beta: title, new game, save, load ¹ | Run on copy |
 | Reminiscencia | Essentials v15/16 | ◐ PARTLY: party, place; starts in English | ◐ PARTLY: a new game starts, in English, with the companion panel | Run on copy |
 | Keishou | Essentials | ◐ PARTLY: party, place | ✅ a new game, a save and that save loaded back; party, place, `BAG`, `DEX` and `GUIDE` fill in | Run on copy |
@@ -496,7 +497,7 @@ Azahar submodule. The Android app builds with Gradle (`make test-quick` for the 
 | --- | --- |
 | Name | The desktop program is **Ropeaway** (window title, menus, `--help`, the welcome screen, its user agent, `Ropeaway.exe`, `Ropeaway-<version>-*.zip`, its Steam tag, and the Ropeaway logo as the program's and the Android app's icon), and its About box sets the PokeDaisy credit in capitals. Releases are `ropeaway-vX.Y.Z` on [Ropeaway/ropeaway](https://github.com/Ropeaway/ropeaway/releases), starting at 0.1.0; one last `desktop-v` bridge release moves PokeDaisy-named installs over |
 | Credits and notices | Credits read "credit to" whom for what: the README, [docs/CREDITS.md](docs/CREDITS.md), the desktop About card and Android's `LICENSES` page. The About card and `LICENSES` also show what is Ropeaway's own work, the copyright, the GNU GPL v3 with no warranty, where the source and the other licenses are, and PokeDaisy's required attribution with its address, as a small notice. Android's line under Settings shows only the version and the links |
-| Android app | The Android app is **Ropeaway** too: app id `com.ropeaway.app` (it installs beside PokeDaisy, not over it), versions from 0.1.0 on `android-v` tags of Ropeaway/ropeaway (its updater reads only those), the same version number as the Windows / Linux program, released together with it (the root `VERSION` file, `release-all.yml`), `Ropeaway-<version>.apk`, the About line `BASED ON POKEDAISY BY LIDOR ITZHARI`, and no support window (its sites were PokeDaisy's). The APK is arm64 only: a device running a 32-bit Android can't install it. The app looks for a new release when it starts (setup included) and again every half hour while it stays open. Every name you see in the app (setup, settings, dialogs, the manual) says Ropeaway; only the credit line names PokeDaisy |
+| Android app | The Android app is **Ropeaway** too: app id `com.ropeaway.app` (it installs beside PokeDaisy, not over it), versions from 0.1.0 on `android-v` tags of Ropeaway/ropeaway (its updater reads only those), the same version number as the Windows / Linux program, released together with it (the root `VERSION` file, `release-all.yml`), `Ropeaway-<version>.apk`, the About line `BASED ON POKEDAISY BY LIDOR ITZHARI`, and no support window (its sites were PokeDaisy's). The APK is arm64 only: a device running a 32-bit Android can't install it. The app looks for a new release when it starts (setup included) and again every half hour while it stays open. Its UPDATE AVAILABLE window shows the release notes as plain text: headings in capitals, bullets kept, and markdown marks and PR numbers taken out. Every name you see in the app (setup, settings, dialogs, the manual) says Ropeaway; only the credit line names PokeDaisy |
 | Fan games on Android | The library's TOOLS > `FAN GAMES` (beta) plays RPG Maker fan games (Pokemon Essentials) on the phone with mkxp-z: its own fan-game library, touch buttons and controllers, the game in its own process. The player's libraries are built by our own workflow from mkxp-z-android-reworked (no JoiPlay). A second player, [Susanoo](https://github.com/urioTV/susanoo), can be picked per game (long press): it shows the party, bag, dex and money of an Essentials game in a side panel and answers the battle menu from it. On mkxp-z an Essentials game runs the desktop's own companion script, and the app shows what it writes in a panel over the game in the look: the wings' party, place and battle (the foe's card, your moves tagged by the type chart), and `BAG`, `DEX` and `GUIDE`, opened with a `COMPANION` chip or a controller's `SELECT` |
 | Game info | Every supported game, hacks and PC fan games included, has a built-in entry (`gamedata/info/games.toml`, our own words): region, creator, version, starters, a few sentences, how hard, which creatures and tags. Home's card shows it on both apps, and the build fails when a supported game has none. A data pack can add or fix entries without a release (`info` entries, 0.4.12 on). |
 | Game menu on Android | On Home in a Ropeaway look, a controller's `X` opens the game's menu (as on Windows) and a line along the foot lists the buttons (`Y` Settings, `START` Search, `SELECT` View, `L` / `R` Category). The menu, and the pick-lists, questions, Rename and Search over Home, are the look's cards (no more pixel PokeDaisy pop-ups), walked with the D-pad, `A` and `B`; the focus goes back to the game when they close |
@@ -721,6 +722,20 @@ Every change, one line each (a pull request that changes what the fork adds upda
   Insurgence, Opalo, Realidea, Africanvs), which stopped at once on the app's Ruby 3.1 player, have their scripts
   mended as they start (1.8's syntax, its `proc`, its string bytes and library calls, the compatibility script their
   own Windows player runs), and save in the app's folder for the game when the game's own folder can't be written.
+- **Older fan games fill the screen on Android**: an older Essentials game that never asks the player to change size
+  (GS Vitro, Opalo, Realidea) was drawn small in a corner; the player now takes the game's own size before it starts,
+  and a menu shown before the game proper (Awakening's language menu) fills the screen too.
+- **Insurgence plays on Android**: its buttons reach the game (it asks Windows for every key, and the app now answers
+  from the touch buttons and the controller), its biggest outdoor maps draw (their tile sheets are taller than the
+  graphics chip takes, so the tiles are copied out one by one) and its flying maps are drawn flat, as on the desktop.
+  No other game has to sit next to it.
+- **Opalo starts a new game on Android**: it writes a small file of its own beside the game as a new game begins, and
+  where the game's folder can't be written that stopped it with an error. Such a file now goes to the game's save
+  folder in the app, and the game reads it back from there.
+- **A controller plays every fan game on Android's mkxp-z player**: its buttons press the keys the desktop presses for
+  that player (`A` Enter, `B` Esc, `X` Shift, `Y` the A key, `L` Q, `R` W, `START` the menu), and the D-pad (also when
+  the controller sends it as a hat) and the left stick are the arrow keys. Before, no button reached the game, so a
+  game like Fire Ash stayed on its title screen.
 - **Smoother walking in big PC fan games**: the companion reads the bag and the dex for `BAG`, `DEX` and `GUIDE` when
   the game menu opens and every 15 seconds, not every 3 (Fire Ash stuttered about 100 ms each time).
 - **Accented PC fan game titles read right**: a title saved in the old Windows code page (Floral Tempus, Keishou)

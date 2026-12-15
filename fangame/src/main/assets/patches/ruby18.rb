@@ -167,6 +167,9 @@ module RopeawayRuby18
   end
 
   def run(i)
+    # Before each section until the player is sized: a game can show a menu before its Main (Awakening's language
+    # menu, in its pbSetUpSystem), after its Sprite_Resizer is in.
+    fit_screen unless @fitted
     compat if i == @main
     COMPILED[i].eval
   end
@@ -180,8 +183,30 @@ module RopeawayRuby18
     save_folder
     temp_folder
     late_shims
+    fit_screen
   rescue StandardError => e
     LOG << "compat: #{e.class}: #{e.message}"
+  end
+
+  # The player's own size, kept before the game's scripts answer Graphics.width and height themselves.
+  REAL_SIZE = [(Graphics.method(:width) rescue nil), (Graphics.method(:height) rescue nil)].freeze
+
+  # Older Essentials (Sprite_Resizer) draws for a size of its own (DEFAULTSCREENWIDTH x DEFAULTSCREENHEIGHT, 512x384
+  # in most of these games) and sizes the player to it through pbSetResizeFactor, which keeps the player's resize as
+  # Graphics.oldresizescreen. Some games check Kernel.respond_to?(:pbSetResizeFactor), which is false for a method
+  # defined at the top level, and put an empty one in (GS Vitro), so the player stays at RPG Maker XP's 640x480 and
+  # the game is drawn in its top-left corner. Here the player gets the size Sprite_Resizer would have asked for.
+  def fit_screen
+    return unless Graphics.respond_to?(:oldresizescreen) && REAL_SIZE.all?
+    f = $ResizeFactor.is_a?(Numeric) && $ResizeFactor > 0 ? $ResizeFactor : 1.0
+    w = ((Graphics.width.to_i + $ResizeOffsetX.to_f * 2) * f).round
+    h = ((Graphics.height.to_i + $ResizeOffsetY.to_f * 2) * f).round
+    return if w <= 0 || h <= 0 || [w, h] == REAL_SIZE.map(&:call)
+    Graphics.oldresizescreen(w, h)
+    @fitted = true
+    LOG << "screen #{w}x#{h}"
+  rescue Exception => e # mkxp-z's MKXPError is no StandardError
+    LOG << "screen: #{e.class}: #{e.message}"
   end
 
   SAVE_NAME = /\AGame.*\.rxdata(\.bak)?\z/i
@@ -200,7 +225,44 @@ module RopeawayRuby18
       File.binwrite(to, File.binread(f)) unless File.exist?(to)
     end
     ::RTP.define_singleton_method(:getSaveFolder) { dir.dup }
+    LooseFiles.dir = dir
+    LooseFiles.game = Dir.pwd
+    ::File.prepend(LooseFiles::OPEN) unless ::File.ancestors.include?(LooseFiles::OPEN)
     LOG << "saves in #{dir}"
+  end
+
+  # Some games write a small file of their own by its bare name beside the game, not through getSaveFolder (Opalo's
+  # LastSave.dat, the slot played last, written as a new game starts): in a game folder that can't be written that
+  # stopped the game with "Permission denied". Such a file goes to the saves' folder instead, and reading it takes
+  # that copy when there is one, else the game's own. A path with a folder in it (Data/, Graphics/) is left alone.
+  module LooseFiles
+    WRITE = File::WRONLY | File::RDWR | File::CREAT | File::APPEND | File::TRUNC
+
+    class << self
+      attr_accessor :dir, :game
+
+      def path(name, mode, opts)
+        return name unless @dir && name.is_a?(String) && !name.empty? && name !~ %r{[/\\:]} && Dir.pwd == @game
+        to = File.join(@dir, name)
+        writes?(mode.nil? ? opts[:mode] : mode) || File.exist?(to) ? to : name
+      end
+
+      def writes?(mode)
+        case mode
+        when String then mode.split(':', 2)[0].match?(/[wa+]/)
+        when Integer then (mode & WRITE) != 0
+        else false
+        end
+      end
+    end
+
+    # File.open, File.new and Kernel#open of a path all come through File#initialize.
+    OPEN = Module.new do
+      def initialize(*args, **opts, &blk)
+        args[0] = RopeawayRuby18::LooseFiles.path(args[0], args[1], opts) unless args.empty?
+        super(*args, **opts, &blk)
+      end
+    end
   end
 
   # Shims for classes the games define themselves, so made once their scripts have run.
@@ -228,6 +290,33 @@ module RopeawayRuby18
         HKEY_USERS: 0x80000003 }.each { |k, v| registry.const_set(k, v) }
       registry.define_singleton_method(:get) { |_key, _path, _name, default = nil, *_| default }
       Object.const_set(:MiniRegistry, registry)
+    end
+    # MGC's H-Mode7 (Insurgence's flying maps, "[HM7]" in the map's name) is drawn by a Windows DLL that can't run
+    # here: those maps are drawn as ordinary maps, as the desktop does (linux/pc_rgss_standins.rb).
+    if Object.const_defined?(:Game_System) && ::Game_System.method_defined?(:hm7)
+      ::Game_System.class_eval do
+        def hm7; false; end
+        def hm7=(_on); @hm7 = false; end
+      end
+      LOG << 'Mode 7 maps drawn flat'
+    end
+
+    # Essentials' own tilemap (CustomTilemap) shows each tile straight from the tileset. A tileset taller than the
+    # graphics chip takes (Insurgence's outdoor sets, up to 35616 pixels) can't be shown that way on this player
+    # ("not supported for mega surfaces"), but tiles can still be copied out of it: that tilemap then copies each
+    # tile into a bitmap of its own, as it does for tiles of another size.
+    if Object.const_defined?(:CustomTilemap) &&
+       (::CustomTilemap.method_defined?(:getRegularTile) || ::CustomTilemap.private_method_defined?(:getRegularTile))
+      ::CustomTilemap.prepend(Module.new do
+        def getRegularTile(sprite, id)
+          super
+        rescue Exception => e # mkxp-z's MKXPError is no StandardError
+          raise if @diffsizes || !e.message.to_s.include?('mega surfaces')
+          @diffsizes = true
+          super
+        end
+      end)
+      LOG << 'tall tilesets drawn tile by tile'
     end
   end
 
@@ -393,6 +482,75 @@ end
       raise unless e.message.include?('No instance data')
     end
   end
+end
+
+# The oldest Essentials (Insurgence) replace Input with their own, which asks Windows for each key (GetAsyncKeyState,
+# GetKeyState, GetKeyboardState through Win32API) and never runs the player's Input.update; the Win32API stand-in
+# answered 0, so no button reached the game. Those calls are answered from the player's own keys here (the touch
+# buttons and a controller press keys too), and when the game's Input never runs the player's update, it is run here,
+# once a frame, so the keys stay current. A game on the player's own Input keeps its update as it was.
+module RopeawayKeys
+  # The player's own update and key test, kept before the game replaces them (Insurgence redefines both).
+  NATIVE_PRESS = (defined?(::Input) && ::Input.respond_to?(:pressex?) ? (::Input.method(:pressex?) rescue nil) : nil)
+  NATIVE_UPDATE = (NATIVE_PRESS ? (::Input.method(:update) rescue nil) : nil)
+  @native = -2 # the frame the player's update last ran through the game's Input
+  @mine = -1   # the frame it last ran here
+
+  class << self
+    attr_accessor :native
+
+    def frame
+      defined?(::Graphics) && ::Graphics.respond_to?(:frame_count) ? ::Graphics.frame_count : 0
+    end
+
+    def fresh
+      f = frame
+      return if @native >= f - 1 || @mine == f
+      @mine = f
+      NATIVE_UPDATE.call
+    end
+
+    # GetAsyncKeyState / GetKeyState: the high bit while the key [vk] is down.
+    def state(vk)
+      fresh
+      NATIVE_PRESS.call(vk.to_i & 0xff) ? 0x8000 : 0
+    rescue StandardError
+      0
+    end
+
+    # GetKeyboardState: [buf]'s 256 bytes, 0x80 for each key down.
+    def keyboard(buf)
+      return 0 unless buf.is_a?(String) && buf.bytesize >= 256
+      fresh
+      256.times { |vk| buf.setbyte(vk, (vk > 0 && NATIVE_PRESS.call(vk)) ? 0x80 : 0) }
+      1
+    rescue StandardError
+      0
+    end
+  end
+end
+
+if RopeawayKeys::NATIVE_UPDATE && defined?(::Win32API)
+  module Input
+    def self.update(*a)
+      RopeawayKeys.native = RopeawayKeys.frame
+      RopeawayKeys::NATIVE_UPDATE.call(*a)
+    end
+  end
+
+  Win32API.prepend(Module.new do
+    def call(*a)
+      case @func
+      when 'GetAsyncKeyState', 'GetKeyState' then RopeawayKeys.state(a[0])
+      when 'GetKeyboardState' then RopeawayKeys.keyboard(a[0])
+      else super
+      end
+    end
+
+    def Call(*a)
+      call(*a)
+    end
+  end)
 end
 
 Fixnum = Integer unless defined?(Fixnum)

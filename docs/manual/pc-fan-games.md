@@ -370,7 +370,12 @@ The player `Susanoo` keeps its own saves inside the app for now.
 
 The game runs full screen in landscape, in a part of the app of its own, so a
 game that stops never closes Ropeaway. Touch buttons sit over the game, and you
-can move and resize them. A controller works as soon as it's connected. On
+can move and resize them. A controller works as soon as it's connected, in
+every game: on `mkxp-z` its buttons press the keys the desktop presses
+(`A` confirms, `B` goes back, `START` opens the game's menu, `X`, `Y`, `L`
+and `R` are the game's other buttons), and the D-pad and the left stick
+move you, one direction at a time with the stick. With the companion's
+panel open, the D-pad and the stick scroll the panel instead. On
 `mkxp-z` a game with English text starts in English the first time, as on
 Windows (see [Languages](#languages)).
 
@@ -429,10 +434,28 @@ game's folder, they save in a folder of the game's own in the app's storage,
 and a save already in the game's folder is copied there the first time (the one
 in the game's folder stays as it was).
 
-A game made for the original RPG Maker XP player (Insurgence) needs one of the
-other older games in a folder next to its own, as on Windows (see
-[Games made for the original RPG Maker XP player](#games-made-for-the-original-rpg-maker-xp-player)):
-the app borrows that game's help for the biggest maps.
+Some of them (GS Vitro, Realidea) never set the size of their own picture, so
+the app sizes the player to the game before it starts and the game fills the
+screen.
+
+Realidea waits on its first screen until you press `C`. Its name screen reads
+letters from a keyboard, so the `C` button types a "c" there; type the name
+with a keyboard and hold Enter to confirm. The `A` button opens its save
+screen, and `B` its menu.
+
+Insurgence, made for the original RPG Maker XP player, needs nothing else on
+Android: no other game has to sit next to its folder, as it does on Windows.
+Its flying maps are drawn flat, as on Windows. Each time it starts it says
+some fonts are missing and asks you to copy them in Control Panel; press `C`
+to go on (its text still uses the game's own font). Its name screen reads
+letters from a keyboard, so the `C` button types a "c" there: type the name
+with a keyboard and press Enter.
+
+Opalo asks for its language (Spanish or English) each time it starts. Its
+name screen reads letters from a keyboard too: type the name with a keyboard
+and press Enter. A small file it writes as a new game begins (which save you
+played last) goes to the game's save folder in the app when its own folder
+can't be written.
 
 ### Games checked on Android
 
@@ -455,7 +478,10 @@ the companion read it.
 | Floral Tempest | Plays: a new game starts |
 | Giovanni Origins | Plays: a new game starts |
 | Reminiscencia | Plays: a new game starts, in English |
-| Insurgence, Awakening, Bushido, Empire, GS Vitro, Opalo, Realidea, Africanvs | Play: see [Older fan games on Android](#older-fan-games-on-android) |
+| Insurgence | Plays: a new game onto its first maps, a save, and that save loaded back; your party and the place fill in. See [Older fan games on Android](#older-fan-games-on-android) |
+| Opalo | Plays: a new game, a save, and that save loaded back, filling the screen; the place fills in. See [Older fan games on Android](#older-fan-games-on-android) |
+| Realidea | Plays: a new game onto its first map, in English, a save, and that save loaded back; the place fills in (the party shows once the story gives you one). See [Older fan games on Android](#older-fan-games-on-android) |
+| Awakening, Bushido, Empire, GS Vitro, Africanvs | Play: see [Older fan games on Android](#older-fan-games-on-android) |
 
 Rejuvenation's main menu starts with an `Updates` line. If a patch is
 out and you pick it, the game downloads the patch into its own folder and
