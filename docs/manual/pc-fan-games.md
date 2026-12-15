@@ -445,7 +445,7 @@ the companion read it.
 | Rejuvenation | Plays: a new game starts (see below about its `Updates` line) |
 | Floral Tempest | Plays: a new game starts |
 | Giovanni Origins | Plays: a new game starts |
-| Reminiscencia | Closes as it starts on the emulator |
+| Reminiscencia | Plays: a new game starts, in English |
 | Insurgence, Awakening, Bushido, Empire, GS Vitro, Opalo, Realidea, Africanvs | Play: see [Older fan games on Android](#older-fan-games-on-android) |
 
 Rejuvenation's main menu starts with an `Updates` line. If a patch is
@@ -457,6 +457,12 @@ For now on Android:
 
 - If a game's `Game.ini` is broken, the app writes a fixed one into the game's
   folder and keeps the old one as `Game.ini.orig`.
+- If a game's `mkxp.json` has a letter outside plain English in it (an accent
+  in its title, say), the player would close as the game starts. So the app
+  hands the player a copy of its own with each such letter spelled as a code
+  the player reads back as the letter. The game's own file stays as it is.
+- A game whose scripts are loose files in its `Data` folder (Reminiscencia) is
+  checked through those files too, so its calls to Windows get safe answers.
 
 ## When something goes wrong
 

@@ -361,7 +361,7 @@ PC fan games made with RPG Maker XP, VX or VX Ace (most on Pokemon Essentials) p
 | Opalo | Essentials v15/16 | ◐ PARTLY: party, place; starts in English | Beta: title, new game, save, load ¹ | Run on copy |
 | Realidea | Essentials v15/16 | ◐ PARTLY: party, place; starts in English | Beta: title, new game, save, load ¹ | Run on copy |
 | Africanvs | Essentials v15/16 | ◐ PARTLY: party, place; starts in English | Beta: title, new game, save, load ¹ | Run on copy |
-| Reminiscencia | Essentials v15/16 | ◐ PARTLY: party, place; starts in English | ❌ closes as it starts on the emulator | Run on copy |
+| Reminiscencia | Essentials v15/16 | ◐ PARTLY: party, place; starts in English | ✅ a new game starts, in English | Run on copy |
 | Phoenix Rising | Its own player | ▶ PLAY ONLY: zoom, xBRZ, clock and play time beside it | ❌ (not RPG Maker) | Run on copy |
 
 ¹ Checked with the Android player and its scripts on a PC (the games' title, a new game up to the first map you
@@ -746,6 +746,14 @@ Every change, one line each (a pull request that changes what the fork adds upda
   nothing instead of stopping the game; and the companion gets its settings from a
   small script as well as from the environment, so it fills in where the player runs on a translated C library (an
   x86_64 tablet or emulator running the arm64 player).
+- **Fan games with an accent in their settings start on Android** (Reminiscencia, Indigo, Eon Guardians): mkxp-z runs
+  each `mkxp.json` it reads, and the game's title, through a character set guess, and for some guesses it crashed at
+  once (a converter used without checking it opened), on phones as well as the emulator. The app writes its own
+  settings in plain ASCII and gives the player the title without accents (the window and the player's data folder keep
+  the real one). A game whose `mkxp.json` isn't ASCII has the player start in a folder of the app's holding a copy with
+  `\u` escapes (same settings), then move on into the game's folder, so the game's own files are never changed.
+  Scripts kept as loose `.rb` files under `Data/` (Reminiscencia's `Data/export`) are checked for Windows calls too, so
+  such a game gets the `Win32API` stand-in.
 - **`SAVE SLOTS` on Android**, as on the desktop: three saves a game from the library's long-press menu; a switch
   backs the save up, keeps it and its states in its slot (each copy read back), and puts the picked slot's save where
   the game reads it. An empty slot starts a new game.
