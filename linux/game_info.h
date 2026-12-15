@@ -7,9 +7,13 @@
 #define GAME_INFO_NAMES 12
 #define GAME_INFO_TAGS 6
 
+/* LEVEL (an entry's windows / android: "Full", "Partly", "Beta", "Play only", "Untested", "No") as Home's card says
+ * it: "Full companion", "Partial companion", ... ; "" for none. */
+const char *game_info_support_text(const char *level);
+
 struct game_info {
   const char *id, *title, *kind, *system, *base, *region, *author, *version, *status, *difficulty, *creatures,
-      *starters, *synopsis, *checked;
+      *starters, *windows, *android, *synopsis, *checked;
   const char *names[GAME_INFO_NAMES]; // plain names that match it (game_info_plain's)
   const char *tags[GAME_INFO_TAGS];
 };

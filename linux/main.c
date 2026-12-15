@@ -21769,8 +21769,10 @@ static void home_hero(struct home_state *h, struct library *l) {
   }
   const struct home_game *hg = &m->games[g];
   const struct game_info *gi = game_info_find(l->games.names[g]);
-  snprintf(m->meta, sizeof m->meta, "%s%s · %s %s%s%s%s%s%s%s", last > 0 ? "Played " : "New to you", last > 0 ? ago : "",
-           hg->console, l->items[g].hack ? "romhack" : pc_game_path(path) ? "fan game" : "game",
+  const char *support = gi ? game_info_support_text(gi->windows) : "";
+  snprintf(m->meta, sizeof m->meta, "%s%s · %s %s%s%s%s%s%s%s%s%s", last > 0 ? "Played " : "New to you", last > 0 ? ago : "",
+           hg->console, l->items[g].hack ? "romhack" : pc_game_path(path) ? "fan game" : "game", support[0] ? " · " : "",
+           support,
            gi && gi->region[0] ? " · " : "", gi ? gi->region : "", gi && gi->author[0] ? " · by " : "",
            gi ? gi->author : "", l->versions[g][0] ? " · " : "", l->versions[g]);
   if (gi) // GAME INFO's synopsis (the hero drops it first when room is short)

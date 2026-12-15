@@ -785,6 +785,7 @@ class LibraryActivity : ComponentActivity() {
                 val meta = listOf(
                     agoText(played[rom] ?: 0L).let { if (it.isEmpty()) "" else "Played $it" },
                     "${games[i].console} $kind",
+                    info?.let { com.pokedaisy.app.companion.ui.look.RopeGameInfo.supportText(it.android) }.orEmpty(),
                     info?.region.orEmpty(),
                     info?.author?.takeIf { it.isNotEmpty() }?.let { "by $it" }.orEmpty(),
                 ).filter { it.isNotEmpty() }.joinToString(" · ")
