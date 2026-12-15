@@ -758,6 +758,7 @@ object WhatsNew {
                 FIXES,
                 listOf(
                     "Tall covers show whole: every cover is SteamGridDB's tall 2:3 shape on both apps, and square or wide art is no longer cut.",
+                    "Android game menu: X opens it, the D-pad and A/B work in it, and Home's pop-ups wear the Ropeaway look.",
                 ),
             ),
         ),
