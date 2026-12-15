@@ -151,7 +151,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           tag=${{ steps.pkg.outputs.tag }}
-          notes="Native libraries of the fan-game player (mkxp-z for Android), built from ${{ steps.port.outputs.repo }} at $PORT_SHA${PATCH_TAG:+ with Ropeaway's patches (fangame/player-patches at $GITHUB_SHA)}. Not an app release: the Android app's build downloads this file. sha256 ${{ steps.pkg.outputs.sha }}"
+          notes="Native libraries of the fan-game player (mkxp-z for Android), built from ${{ steps.port.outputs.repo }} at $PORT_SHA${PATCH_TAG:+ with the patches in fangame/player-patches at $GITHUB_SHA}. Not an app release: the Android app's build downloads this file. sha256 ${{ steps.pkg.outputs.sha }}"
           if gh release view "$tag" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
             gh release upload "$tag" fangame-player-arm64-v8a.zip --clobber --repo "$GITHUB_REPOSITORY"
             gh release edit "$tag" --notes "$notes" --repo "$GITHUB_REPOSITORY"
