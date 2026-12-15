@@ -119,7 +119,7 @@ jobs:
           # The desktop's notes (feat / fix / perf since the last ropeaway-v) say which release holds the other app.
           sed -e "s#The Android app of the same version is .*#The Windows and Linux zips of the same version are on the \`ropeaway-v${VERSION}\` release.#" \
               -e '/^Download `Ropeaway-.*windows/d' -e '/linux-x86_64.zip` is the Linux build/d' \
-              dist/notes/notes.md > android-notes.md
+              dist/notes/notes.md | cat -s > android-notes.md   # cat -s: one blank line where the zips' lines were
           printf '\nDownload `Ropeaway-%s.apk` on your Android device and open it to install or update. Installed Ropeaway apps also offer it themselves.\n' "${VERSION}" >> android-notes.md
           gh release create "ropeaway-v${VERSION}" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
             --title "Ropeaway ${VERSION} (Windows, Linux)" --notes-file dist/notes/notes.md --prerelease \

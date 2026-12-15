@@ -59,6 +59,7 @@ def words(cell):
         return "doesn't play" + (" " + rest if rest else "")
     if cell.startswith("▶"):
         cell = cell[1:].strip()
+    cell = re.sub(r"^(\w+):", r"\1,", cell)  # "Beta: they play" reads "beta, they play" after "Android:"
     return cell[:1].lower() + cell[1:] if cell else "not known"
 
 
