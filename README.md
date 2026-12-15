@@ -339,8 +339,8 @@ PC fan games made with RPG Maker XP, VX or VX Ace (most on Pokemon Essentials) p
   saves inside the app for now). Older Essentials games, written for the original RPG Maker XP player's Ruby 1.8
   (Awakening, Bushido, Empire, GS Vitro, Insurgence, Opalo, Realidea, Africanvs), play too: the app gets their
   scripts ready for its player as they start. Those were checked with the Android player and its scripts on a PC,
-  GS Vitro on an Android emulator up to its map, and Insurgence on one through a new game, a save and that save loaded
-  back. The newer games were each started on an Android emulator (the
+  GS Vitro on an Android emulator up to its map, and Insurgence and Opalo on one through a new game, a save and that save
+  loaded back. The newer games were each started on an Android emulator (the
   phone build of the player, not yet on a phone): ✅ goes from its title into a new game or a save with the companion
   reading it.
 
@@ -360,7 +360,7 @@ PC fan games made with RPG Maker XP, VX or VX Ace (most on Pokemon Essentials) p
 | Bushido | Essentials v18.1 | ◐ PARTLY: party, place | Beta: title, new game, save, load ¹ | Run on copy |
 | Insurgence | Original RPG Maker XP player (runs on a newer one) | ◐ PARTLY: party, place, zoom, `WIDE VIEW` | ✅ a new game, a save and that save loaded back; party and place fill in (on an emulator, not yet a phone) | Run on copy |
 | GS Vitro | Essentials v16 | ◐ PARTLY: party, place (the companion panel fills on the handheld audit) | Beta: title, new game, save, load ¹; on an emulator up to its map | Not yet |
-| Opalo | Essentials v15/16 | ◐ PARTLY: party, place; starts in English | Beta: title, new game, save, load ¹ | Run on copy |
+| Opalo | Essentials v15/16 | ◐ PARTLY: party, place; starts in English | Beta: title, new game, save, load ¹; on an emulator a new game, a save and that save loaded back, with the place filling in (its picture still sits small in a corner) | Run on copy |
 | Realidea | Essentials v15/16 | ◐ PARTLY: party, place; starts in English | Beta: title, new game, save, load ¹ | Run on copy |
 | Africanvs | Essentials v15/16 | ◐ PARTLY: party, place; starts in English | Beta: title, new game, save, load ¹ | Run on copy |
 | Reminiscencia | Essentials v15/16 | ◐ PARTLY: party, place; starts in English | ◐ PARTLY: a new game starts, in English, with the companion panel | Run on copy |
@@ -725,6 +725,9 @@ Every change, one line each (a pull request that changes what the fork adds upda
   from the touch buttons and the controller), its biggest outdoor maps draw (their tile sheets are taller than the
   graphics chip takes, so the tiles are copied out one by one) and its flying maps are drawn flat, as on the desktop.
   No other game has to sit next to it.
+- **Opalo starts a new game on Android**: it writes a small file of its own beside the game as a new game begins, and
+  where the game's folder can't be written that stopped it with an error. Such a file now goes to the game's save
+  folder in the app, and the game reads it back from there.
 - **Smoother walking in big PC fan games**: the companion reads the bag and the dex for `BAG`, `DEX` and `GUIDE` when
   the game menu opens and every 15 seconds, not every 3 (Fire Ash stuttered about 100 ms each time).
 - **Accented PC fan game titles read right**: a title saved in the old Windows code page (Floral Tempus, Keishou)
