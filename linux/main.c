@@ -9,6 +9,7 @@
 #include "home_screen.h"
 #include "game_sheet.h"
 #include "settings_view.h"
+#include "keyboard_view.h"
 #include "layout_view.h"
 #include "game_info.h"
 #include "game_support.h"
@@ -1321,6 +1322,7 @@ static const struct pd_layout_option *companion_layouts(void) {
 }
 /* SETTINGS in the new looks: kit_menu_present() below. */
 static struct pd_menu *kitMenu;
+static struct keyboard_view *kitKeyboard; // text_entry's keys in the new looks, drawn in a bare page's card
 static const struct pd_menu *kitHitsFor; // the menu kitView's hits are from
 static struct settings_view kitView;
 static struct layout_view *kitLayout; // LAYOUT's picker on the kit: its tiles inside kitView's bare card
@@ -2433,11 +2435,13 @@ static void kit_menu_present(void) {
     kitView.foot = kitFoot;
     kitView.cols[0] = "Controller";
     kitView.cols[1] = "Keyboard";
-    kitView.bare = kitLayout != NULL;
+    kitView.bare = kitLayout != NULL || kitKeyboard != NULL;
     settings_view_draw(homeKit, &kitLook, ow, oh, &kitView);
     if (kitLayout)
       layout_view_draw(homeKit, &kitLook, ow, oh, kitView.body, kitLayout);
-    kitHitsFor = kitLayout ? NULL : kitMenu;
+    if (kitKeyboard)
+      keyboard_view_draw(homeKit, &kitLook, ow, oh, kitView.body, kitKeyboard);
+    kitHitsFor = kitLayout || kitKeyboard ? NULL : kitMenu;
     if (SDL_GetTicks() < messageUntil) { // a notice: a card along the bottom
       float em = uk_em(ow, oh), px = 0.9f * em;
       float tw = uk_text_width(homeKit, kitLook.face, true, px, message), w = tw + 2.4f * em, h = 2.2f * em;
@@ -2498,6 +2502,32 @@ static void present(void) {
     presentShot = NULL;
   }
   timed_present();
+}
+static bool menu_frame(void);
+/* A pd_menu screen. In the new looks it's drawn on the kit, like SETTINGS, wherever it's opened from (HOME, a
+ * game's menu, SETTINGS); in the others on the canvas. menu_page_frame is one menu_frame (true when the run ends),
+ * menu_page_show one present (for a screen drawn while work blocks the frame). */
+static struct pd_menu *menu_page_put(struct pd_menu *m) {
+  struct pd_menu *was = kitMenu;
+  if (kit_menu_on())
+    kitMenu = m;
+  else {
+    kitMenu = NULL;
+    companion_canvas();
+    pd_menu_draw(m, &canvas);
+  }
+  return was;
+}
+static bool menu_page_frame(struct pd_menu *m) {
+  struct pd_menu *was = menu_page_put(m);
+  bool quit = menu_frame();
+  kitMenu = was;
+  return quit;
+}
+static void menu_page_show(struct pd_menu *m) {
+  struct pd_menu *was = menu_page_put(m);
+  present();
+  kitMenu = was;
 }
 /* The settled EXPAND window for an ow x oh screen and a fw x fh game: EXPAND at the camera's closest level, ZOOM OUT
  * one step out (wide_camera.h's levels: at least 1.2 times more of the map). */
@@ -7687,9 +7717,7 @@ static bool native3ds_build(const char *recomp, const char *path, const char *na
     snprintf(hint, sizeof hint, "%s. %u min so far; it takes 10 to 20 minutes, once.", status, mins);
     pd_menu_init(&m, title, rows, 1);
     m.hint = hint;
-    companion_canvas();
-    pd_menu_draw(&m, &canvas);
-    if (menu_frame())
+    if (menu_page_frame(&m))
       cancelled = true;
   }
   native3ds_free(p);
@@ -7732,9 +7760,7 @@ static void native3ds_wait_frame(const char *what) {
   pd_menu_init(&m, "GETTING THE C COMPILER", rows, 1);
   m.hint = what;
   events();
-  companion_canvas();
-  pd_menu_draw(&m, &canvas);
-  menu_frame();
+  menu_page_frame(&m);
 }
 #endif
 /* A C compiler for the build: one on PATH, else DATA's Zig, else Zig fetched once (Windows), with the player's OK:
@@ -11183,12 +11209,7 @@ static int menu_pick_hint(const char *title, const char *hint, const char *const
       const char *line = hintFor(m.selected);
       m.hint = line ? line : hint;
     }
-    companion_canvas();
-    pd_menu_draw(&m, &canvas);
-    kitMenu = (settingsDepth > 0 || setupDepth > 0) && kit_menu_on() ? &m : NULL; // inside SETTINGS: the new looks' kit
-    bool quit = menu_frame();
-    kitMenu = NULL;
-    if (quit)
+    if (menu_page_frame(&m))
       return -1;
   }
   return -1;
@@ -11237,12 +11258,7 @@ static int menu_pick_keys(const char *title, const char *hint, const char *const
     int tapped = menu_taps(&m);
     if (tapped >= 0 && tapped < count)
       return tapped;
-    companion_canvas();
-    pd_menu_draw(&m, &canvas);
-    kitMenu = (settingsDepth > 0 || setupDepth > 0) && kit_menu_on() ? &m : NULL; // inside SETTINGS: the new looks' kit
-    bool quit = menu_frame();
-    kitMenu = NULL;
-    if (quit)
+    if (menu_page_frame(&m))
       return -1;
   }
   return -1;
@@ -11297,7 +11313,7 @@ extern bool pd_ds_popout_save(const char *root, bool on);
 static int layout_pick_run(const char *title, const struct pd_layout_option *options, int count, int current);
 /* In the new looks (inside SETTINGS or GET STARTED) the tiles draw on the kit (layout_view.c), else on the canvas. */
 static int layout_pick(const char *title, const struct pd_layout_option *options, int count, int current) {
-  if (!((settingsDepth > 0 || setupDepth > 0) && kit_menu_on()))
+  if (!kit_menu_on())
     return layout_pick_run(title, options, count, current);
   struct pd_menu page;
   pd_menu_init(&page, title, NULL, 0);
@@ -11674,9 +11690,7 @@ static bool patch_stream_progress(void *ctx, uint64_t done, uint64_t total) {
   struct pd_menu m;
   pd_menu_init(&m, "PATCHING", NULL, 0);
   m.hint = hint;
-  companion_canvas();
-  pd_menu_draw(&m, &canvas);
-  present();
+  menu_page_show(&m);
   return true;
 }
 /* Whether the files at A and B hold the same bytes (read in pieces: a DS game is too big to hold twice). */
@@ -12762,12 +12776,7 @@ static int hk_capture(const char *title, bool pad, struct hk_chord *out) {
       snprintf(live, sizeof live, "%s", names);
     } else
       snprintf(live, sizeof live, PD_MENU_MUTED "WAITING...");
-    companion_canvas();
-    pd_menu_draw(&m, &canvas);
-    kitMenu = (settingsDepth > 0 || setupDepth > 0) && kit_menu_on() ? &m : NULL;
-    bool quit = menu_frame();
-    kitMenu = NULL;
-    if (quit)
+    if (menu_page_frame(&m))
       break;
   }
   chordWant = false;
@@ -12824,9 +12833,7 @@ static int bind_wait(const char *button, bool pad) {
     events();
     if (captured != REMAP_NONE)
       break;
-    companion_canvas();
-    pd_menu_draw(&m, &canvas);
-    if (menu_frame())
+    if (menu_page_frame(&m))
       break;
   }
   captureWant = CAPTURE_OFF;
@@ -13225,9 +13232,7 @@ static void my_look_screen(void) {
           break;
         }
       }
-      companion_canvas();
-      pd_menu_draw(&m, &canvas);
-      if (menu_frame())
+      if (menu_page_frame(&m))
         return;
     }
     selected = m.selected;
@@ -13465,7 +13470,7 @@ static void customize_screen(void) {
         shown = want;
       }
       m.keys = seeBefore ? "A NEXT   B BACK   Y SEE AFTER" : "A NEXT   B BACK   Y SEE BEFORE";
-      if ((settingsDepth > 0 || setupDepth > 0) && kit_menu_on()) {
+      if (kit_menu_on()) {
         kitMenu = &m;
         kitFoot = seeBefore ? "A Next · B Back · Y See after" : "A Next · B Back · Y See before";
       } else {
@@ -14699,6 +14704,8 @@ static bool text_entry(const char *title, char *buf, size_t size) {
   enum { COLS = 10, ROW_N = 4 };
   int row = 1, col = 0, pressedKey = -1;
   bool lower = false, done = false, ok = false;
+  bool kitKeys = false; // the last frame was drawn on the kit (its taps are the kit's)
+  struct keyboard_view kv = {.rows = ROWS, .wide = WIDE, .pressed = -1};
   size_t cur = strlen(buf); // the cursor: a byte offset at a character's start
   int fieldX = 0, fieldY = 0, fieldW = 0, fieldTx = 0;
   held = 0;
@@ -14798,7 +14805,25 @@ static bool text_entry(const char *title, char *buf, size_t size) {
       else
         done = true;
     }
-    for (int i = 0; i < tapCount; i++) {
+    for (int i = 0; i < tapCount && kitKeys; i++) { // the new looks: the kit's field and keys
+      const SDL_FRect *fb = &kv.fieldBox;
+      if (!taps[i].down && fb->w > 0 && taps[i].y >= fb->y && taps[i].y < fb->y + fb->h && taps[i].x >= fb->x &&
+          taps[i].x < fb->x + fb->w && !textMask && homeKit) {
+        cur = keyboard_view_cursor_at(homeKit, &kitLook, &kv, buf, (float)taps[i].x);
+        continue;
+      }
+      int hit = keyboard_view_hit(&kv, (float)taps[i].x, (float)taps[i].y);
+      if (taps[i].down)
+        pressedKey = hit;
+      else if (hit >= 0 && hit == pressedKey) {
+        press = hit;
+        row = hit / COLS;
+        col = hit % COLS;
+        pressedKey = -1;
+      } else
+        pressedKey = -1;
+    }
+    for (int i = 0; i < tapCount && !kitKeys; i++) {
       // A tap in the field puts the cursor at the nearest gap between letters.
       if (!taps[i].down && fieldW && taps[i].y >= fieldY && taps[i].y < fieldY + 24 && taps[i].x >= fieldX &&
           taps[i].x < fieldX + fieldW && !textMask) {
@@ -14851,7 +14876,41 @@ static bool text_entry(const char *title, char *buf, size_t size) {
       else
         done = ok = true;
     }
-    // Drawn.
+    // Drawn: on the kit in the new looks, else on the canvas.
+    kitKeys = kit_menu_on();
+    if (kitKeys) {
+      char starred[256];
+      const char *field = buf;
+      size_t m = 0, b = 0;
+      if (textMask) { // a password: a star for each character
+        for (size_t q = 0; buf[q] && m + 1 < sizeof starred; q = text_next(buf, q)) {
+          if (q < cur)
+            b++;
+          starred[m++] = '*';
+        }
+        starred[m] = 0;
+        field = starred;
+      } else
+        b = cur;
+      kv.field = field, kv.cursor = b;
+      kv.caret = (SDL_GetTicks() / 500) % 2 || cur < strlen(buf);
+      kv.lower = lower, kv.row = row, kv.col = col, kv.pressed = pressedKey;
+      static char keysFoot[120];
+      snprintf(keysFoot, sizeof keysFoot, "A Key · B Delete · Y Space · %s Move · START Done",
+               buttonLayout == PD_LAYOUT_XBOX ? "LB / RB" : "L / R");
+      struct pd_menu page;
+      pd_menu_init(&page, title, NULL, 0);
+      page.hint = "Or just type on your keyboard.";
+      struct pd_menu *wasMenu = kitMenu;
+      struct keyboard_view *wasKeys = kitKeyboard;
+      const char *wasFoot = kitFoot;
+      kitMenu = &page, kitKeyboard = &kv, kitFoot = keysFoot;
+      bool quit = menu_frame();
+      kitMenu = wasMenu, kitKeyboard = wasKeys, kitFoot = wasFoot;
+      if (quit)
+        break;
+      continue;
+    }
     bool dark = pd_dark;
     uint32_t page = dark ? 0x111318 : 0xE9ECF1, keyC = dark ? 0x1C1F26 : 0xFFFFFF,
              edge = dark ? 0x2A2E37 : 0xD3D8E0, text = dark ? 0xF2F4F8 : 0x1E2229, muted = dark ? 0x8B93A1 : 0x6B7280;
@@ -15915,9 +15974,7 @@ static void presets_progress(int gen, void *ctx) {
   struct pd_menu m;
   pd_menu_init(&m, "GETTING SETS", NULL, 0);
   m.hint = hint;
-  companion_canvas();
-  pd_menu_draw(&m, &canvas);
-  present();
+  menu_page_show(&m);
 }
 /* Downloads every generation's sets into <data>/presets/smogon and reloads them. Headless looks stay offline unless
  * POCKET_PRESETS_ONLINE is set. */
@@ -18191,11 +18248,9 @@ static void import_draw_wait(const char *title) {
   static const char *const wait[] = {"LOOKING FOR SAVES..."};
   for (int i = 0; i < 2 && running; i++) { // two frames, so it's on screen while the folders are read
     events();
-    companion_canvas();
     struct pd_menu m;
     pd_menu_init(&m, title, wait, 1);
-    pd_menu_draw(&m, &canvas);
-    if (menu_frame())
+    if (menu_page_frame(&m))
       break;
   }
 }
@@ -19105,9 +19160,7 @@ static void collection_reading(void) {
   struct pd_menu m;
   pd_menu_init(&m, "COLLECTION", NULL, 0);
   m.hint = "Reading your saves...";
-  companion_canvas();
-  pd_menu_draw(&m, &canvas);
-  menu_frame();
+  menu_page_frame(&m);
 }
 /* Whether ITEM has a save of its own kind to go to with TRADE SAVES. */
 static bool coll_can_trade(const struct coll_item *it, int saves) {
@@ -19435,12 +19488,10 @@ static bool boxart_picker(struct library *l, int g) {
           events();
           if (down(B) || down(MENU))
             break;
-          companion_canvas();
           static const char *const wait[] = {"LOOKING..."};
           struct pd_menu m;
           pd_menu_init(&m, "SEARCH STEAMGRIDDB", wait, 1);
-          pd_menu_draw(&m, &canvas);
-          if (menu_frame())
+          if (menu_page_frame(&m))
             break;
         }
         if (n == 0)
@@ -19970,9 +20021,7 @@ static int link_online_pick(const char *title, const char *hint, const char *con
     int tapped = menu_taps(&m);
     if (tapped >= 0 && tapped < count)
       return tapped;
-    companion_canvas();
-    pd_menu_draw(&m, &canvas);
-    if (menu_frame())
+    if (menu_page_frame(&m))
       return -1;
   }
   return -1;

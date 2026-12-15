@@ -46,6 +46,13 @@ void settings_view_case(char *s, bool words) {
       for (size_t i = first ? 1 : 0; i < n; i++)
         if (w[i] >= 'A' && w[i] <= 'Z')
           w[i] = (char)(w[i] - 'A' + 'a');
+        else if ((unsigned char)w[i] == 0xC3 && i + 1 < n && (unsigned char)w[i + 1] >= 0x80 &&
+                 (unsigned char)w[i + 1] <= 0x9E && (unsigned char)w[i + 1] != 0x97) {
+          // A capital with an accent (UTF-8 C3 80..9E, not the times sign): its small letter, as PORTUGUÊS > Português.
+          if (i > 0 || !first)
+            w[i + 1] = (char)((unsigned char)w[i + 1] + 0x20);
+          i++;
+        }
     first = false;
   }
   // Names with their own capitals.
