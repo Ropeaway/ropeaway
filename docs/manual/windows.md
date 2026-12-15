@@ -242,6 +242,12 @@ shelf, a grid or a list.
   warm near black with soft tan words and an amber focus, and nothing bright or
   white anywhere. It stays dark even with `DARK MODE` off, and opens on `HOME`.
 
+Every menu outside a game wears the theme too, wherever it opens from: the
+game list, a game's menu or `SETTINGS`. That covers `MY LOOK`, the lists you
+pick from, the short waits, and the keyboard you type a name, a key or a search
+on. The keyboard shows its field and keys in the theme. Press `A` on a key,
+tap it, or just type on your own keyboard.
+
 In every theme `A` plays, `X` opens the game's options, `LB` and `RB` change
 the collection, the mouse wheel or a drag scrolls, and a tap on a game plays
 it. With `UI SIZE` on `LARGE` everything grows, and the row keeps the game
