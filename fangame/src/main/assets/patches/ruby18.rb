@@ -229,6 +229,15 @@ module RopeawayRuby18
       registry.define_singleton_method(:get) { |_key, _path, _name, default = nil, *_| default }
       Object.const_set(:MiniRegistry, registry)
     end
+    # MGC's H-Mode7 (Insurgence's flying maps, "[HM7]" in the map's name) is drawn by a Windows DLL that can't run
+    # here: those maps are drawn as ordinary maps, as the desktop does (linux/pc_rgss_standins.rb).
+    if Object.const_defined?(:Game_System) && ::Game_System.method_defined?(:hm7)
+      ::Game_System.class_eval do
+        def hm7; false; end
+        def hm7=(_on); @hm7 = false; end
+      end
+      LOG << 'Mode 7 maps drawn flat'
+    end
   end
 
   EMPTY_CALL = /(\b[A-Za-z_]\w*[?!]?) \(\)/

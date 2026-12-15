@@ -103,7 +103,13 @@ class Interpreter
   def script; @list.map { |c| c.parameters[0] }; end
 end
 Command = Struct.new(:code, :parameters)
+class Game_System
+  attr_accessor :hm7
+end
 RopeawayRuby18.late_shims
+gs = Game_System.new
+gs.hm7 = true
+check('a Mode 7 map is drawn flat', gs.hm7 == false)
 it = Interpreter.new
 it.setup([Command.new(355, [+'enable_random ()']), Command.new(655, [+'return () if x']), Command.new(101, [+'Hi ()'])], 1)
 check("an event's f () reads as f()", it.script == ['enable_random()', 'return () if x', 'Hi ()'])
