@@ -899,7 +899,9 @@ extern "C" int pd_n3ds_run(const char* rom, const char* root, int limit, const c
         pageSeen = frame;
         if (!pageSwap && ++pageHits >= 3) {
           pageSwap = true;
-          if (stripOpened) stripOpened = touchByHand = false;  // the swap shows the page a battle button opened
+          // The swap shows the page a battle button or an X menu option opened: their float isn't wanted under it,
+          // or it would still cover the X menu or the battle once the page closes.
+          if (stripOpened || xmOpened) stripOpened = xmOpened = touchByHand = false;
         }
       } else if (!pageSwap || battle || frame - pageSeen >= 20) {
         if (pageSwap) swapped = false;  // a SWAP SCREENS during the page ends with it
@@ -1011,6 +1013,7 @@ extern "C" int pd_n3ds_run(const char* rom, const char* root, int limit, const c
         SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_NONE);
       }
     } else if (usumGame) {
+      if (stripOpened || xmOpened) touchByHand = false;  // their float ends with them
       usumScene = {}, stripOpened = false;
       xmenu = {}, xmOpened = false;
     } else if (stripGame && oneUp && lastPlace.top.shown() && (!lastPlace.touch.shown() || stripOpened)) {
