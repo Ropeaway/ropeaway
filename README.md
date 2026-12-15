@@ -997,6 +997,9 @@ Every change, one line each (a pull request that changes what the fork adds upda
   and the X menu's other pages show the touch screen instead of the top one while they are up, and the game comes
   back when they close. Found on the touch screen (its back button, lit or dimmed, or the message box), not game
   memory; SWAP SCREENS shows the top screen during one.
+- **SWAP SCREENS during an Ultra Sun / Ultra Moon touch-screen page shows both screens** (desktop host, Azahar and
+  NATIVE 3DS, `ONE SCREEN` and `WINGS`): side by side, as large as they fit, so a summary's stats sit beside its moves
+  and the bag's description beside its list, until the page closes (before, SWAP SCREENS showed the top screen alone).
 - **Ultra Sun and Ultra Moon's X menu in `ONE SCREEN`** (desktop host, on Azahar and NATIVE 3DS): the menu the game
   keeps on the touch screen stands at the right of the top screen instead, ported from FullDex's add-on: the six
   options cut out of its background with their names white on a dark edge, L and R keys for the two pages (the other

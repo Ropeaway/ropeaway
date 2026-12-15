@@ -159,5 +159,11 @@ int main() {
     assert(!in && !k.release(400 + 2 * TouchPeek::HOLD, in));  // held while it was in: stays out
     assert(k.release(500, true));  // a let-go with no press leaves it be
   }
+  // The page combine (SWAP SCREENS during an Ultra Sun / Ultra Moon page): SIDE BY SIDE on a TV keeps both readable.
+  {
+    const Placement both = place(L_SIDE, 1920, 1080, false, false);
+    assert(both.top.shown() && both.touch.shown() && both.top.y == both.touch.y && both.top.h == both.touch.h);
+    assert(both.top.x + both.top.w <= both.touch.x && both.touch.x + both.touch.w <= 1920 && both.top.h >= 600);
+  }
   std::puts("n3ds layout: ok");
 }

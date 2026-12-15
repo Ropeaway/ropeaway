@@ -737,7 +737,7 @@ extern "C" int pd_n3ds_run(const char* rom, const char* root, int limit, const c
     if ((act & (ACT_ZOOM_IN | ACT_ZOOM_OUT)) && select) stepLayout(act & ACT_ZOOM_IN ? 1 : -1);
     if (act & ACT_SWAP) {
       swapped = !swapped;
-      showToast(swapped != pageSwap ? "SCREENS SWAPPED" : "SCREENS AS USUAL");
+      showToast(pageSwap && swapped ? "BOTH SCREENS" : swapped != pageSwap ? "SCREENS SWAPPED" : "SCREENS AS USUAL");
     }
     if (act & ACT_FF) {
       fastForward = !fastForward;
@@ -915,7 +915,11 @@ extern "C" int pd_n3ds_run(const char* rom, const char* root, int limit, const c
     } else if (pageSwap) {
       pageSwap = false, pageHits = 0, swapped = false;
     }
-    lastPlace = n3ds::place(*lay, outW, outH, swapped != pageSwap, lastWanted, prefs.touchGrow, pd_n3ds_wing_room);
+    // SWAP SCREENS during a swapped-in page combines: both screens side by side, as large as they fit (the summary's
+    // stats beside its moves, the bag's description beside its list), until the page closes.
+    lastPlace = pageSwap && swapped
+                    ? n3ds::place(n3ds::L_SIDE, outW, outH, false, false)
+                    : n3ds::place(*lay, outW, outH, swapped != pageSwap, lastWanted, prefs.touchGrow, pd_n3ds_wing_room);
     SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
     SDL_RenderClear(renderer);
     // The wing layouts' panels (the companion's party and trainer), read again about once a second, under the screens
