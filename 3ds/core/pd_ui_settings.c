@@ -580,6 +580,11 @@ static void full_rows(struct pd_ui* ui, struct pd_canvas* c, const struct pd_gam
                 on_off(pd_settings_safety_net(st->safetyNet, host->safetyNetNuzlocke)));
         if (host->newTags & (1ull << PD_NEW_SAFETY_NET)) ui_new_badge(c, ix, ry, "SAFETY NET");
     }
+    if (host->hasAutosave) { // a state after each big moment, offered at the start when the save is behind it
+        int ry = y;
+        setting(ui, c, ix, &y, iw, SETTING_AUTOSAVE, "AUTOSAVE", on_off(st->autosave));
+        if (host->newTags & (1ull << PD_NEW_AUTOSAVE)) ui_new_badge(c, ix, ry, "AUTOSAVE");
+    }
     setting(ui, c, ix, &y, iw, SETTING_LEVEL_CAP, "LEVEL CAP", on_off(st->levelCap));
     if (host->hasCheats && ui->cheats) {
         // OFF, or how many of this game's cheats are on (BUILT IN too); its page on a tap.

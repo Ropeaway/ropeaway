@@ -66,10 +66,15 @@
 #include "game_look.h"
 #include "screen_filter.h"
 #include "link_play.h"
+#include "link_online.h"
+#include "coop_crypto.h"
+#include "coop_wire.h"
+#include "coop_ws.h"
 #include "legality.h"
 #include "stat_tools.h"
 #include "presets.h"
 #include "../app/src/main/cpp/pk_link.h"
+#include "../app/src/main/cpp/pk_link_net.h"
 #include "backdrop.h"
 #include "wing_look.h"
 #include "wide_camera.h"
@@ -83,6 +88,8 @@
 #include "customize.h"
 #include "wing_toast.h"
 #include "safety_net.h"
+#include "autosave.h"
+#include "autosave_card.h"
 #include "power_profile.h"
 #include "shader.h"
 #include "slang.h"
@@ -3001,6 +3008,29 @@ static void present_quick(const struct pd_game *g, const struct quick_item *item
   SDL_RenderCopy(renderer, menuTexture, &(SDL_Rect){0, 0, canvasW, canvasH}, &at);
   timed_present();
 }
+/* AUTOSAVE's question over the game, as WHERE WAS I's card. */
+static void present_autosave(const struct autosave_card *k, unsigned gw, unsigned gh) {
+  if (!render_game(gw, gh) || !overlay_texture())
+    return;
+  int ow, oh;
+  SDL_GetRendererOutputSize(renderer, &ow, &oh);
+  int scale = ow / canvasW < oh / canvasH ? ow / canvasW : oh / canvasH;
+  if (scale < 1)
+    scale = 1;
+  struct pd_canvas rc;
+  pd_canvas_init(&rc, canvasW, canvasH, menuPixels);
+  autosave_card_draw(&rc, k);
+  quick_finish(&rc);
+  SDL_UpdateTexture(menuTexture, &(SDL_Rect){0, 0, canvasW, canvasH}, menuPixels, canvasW * 4);
+  SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_BLEND);
+  SDL_SetRenderDrawColor(renderer, 0, 0, 0, 0x88);
+  SDL_RenderFillRect(renderer, NULL);
+  SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_NONE);
+  SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
+  SDL_Rect at = {(ow - canvasW * scale) / 2, (oh - canvasH * scale) / 2, canvasW * scale, canvasH * scale};
+  SDL_RenderCopy(renderer, menuTexture, &(SDL_Rect){0, 0, canvasW, canvasH}, &at);
+  timed_present();
+}
 /* WHERE WAS I's card over the running game, as the QUICK MENU's. */
 static void present_recap(const struct recap *r, int secondsLeft, unsigned gw, unsigned gh) {
   if (!render_game(gw, gh) || !overlay_texture())
@@ -4301,6 +4331,7 @@ static void slot_thumb_write(struct mCore *c, const char *path) {
     slot_thumb_put(path, px);
 }
 static void safety_forget(void);
+static unsigned stateLoads; // states loaded so far
 static bool state(struct mCore *c, const char *path, bool save) {
   char tmp[1200];
   snprintf(tmp, sizeof tmp, "%s.tmp", path);
@@ -4314,6 +4345,7 @@ static bool state(struct mCore *c, const char *path, bool save) {
   if (ok && save)
     bezelSavedAt = SDL_GetTicks();
   if (ok && !save) {
+    stateLoads++; // AUTOSAVE: the game in memory isn't the save's any more
     safety_forget(); // SAFETY NET: the game in memory is from before the jump
     ra_progress_load(path); // RetroAchievements: its progress as it was when the state was made
     pk_heal_rtc(c);
@@ -4485,6 +4517,55 @@ static bool safety_write(const char *root, const char *name, enum safety_net_kin
   ra_progress_save(path);
   safetyStale = true;
   return true;
+}
+/* AUTOSAVE (autosave.h): a state after each big moment (states/<rom>.autosave.ss with its picture) and its summary
+ * (.autosave.ini); the save's own summary as the game last wrote it (.saved.ini), for the question at the start. A state
+ * never carries the save, so the save file is never written here. */
+static void slots_read_save(const char *save, const char *rom, struct slot_summary *m);
+static void autosave_info_from(struct autosave_info *a, const struct pd_game *g, const struct pd_snapshot *snap,
+                               bool gba) {
+  autosave_info_init(a);
+  a->sum.when = (long long)time(NULL);
+  struct recap seen;
+  if (!recap_build(&seen, g, snap, "", 0, time(NULL)))
+    return;
+  a->sum.hours = seen.hours;
+  a->sum.minutes = seen.hours >= 0 ? seen.minutes : -1;
+  a->sum.badges = seen.badges;
+  a->sum.party = seen.partyCount;
+  a->sum.topLevel = seen.topLevel;
+  a->partyCount = seen.partyCount < AUTOSAVE_PARTY ? seen.partyCount : AUTOSAVE_PARTY;
+  for (int i = 0; i < a->partyCount; i++)
+    snprintf(a->party[i], sizeof a->party[i], "%s", seen.party[i]);
+  struct pd_card_info card;
+  if (pd_card_info(g, snap, &card)) {
+    a->sum.dex = card.dexCaught;
+    a->sum.champion = card.hofDebut ? 1 : 0;
+    if (gba && card.nameLen > 0)
+      pd_gen3_text(card.name, (size_t)card.nameLen, a->sum.trainer, sizeof a->sum.trainer);
+  }
+  snprintf(a->sum.place, sizeof a->sum.place, "%s", seen.place);
+  snprintf(a->sum.boss, sizeof a->sum.boss, "%s", seen.boss);
+}
+static long long autosave_file_time(const char *path) {
+  struct stat st;
+  return stat(path, &st) ? 0 : (long long)st.st_mtime;
+}
+/* Keeps one: the state (its picture with it), then its summary. The bezel's SAVED stays the game's own. */
+static bool autosave_write(struct mCore *c, const char *statePath, const char *infoPath, const char *sav,
+                           const struct pd_game *g, const struct pd_snapshot *snap, enum autosave_kind kind,
+                           const char *arg) {
+  Uint32 savedAt = bezelSavedAt;
+  bool ok = state(c, statePath, true);
+  bezelSavedAt = savedAt;
+  if (!ok)
+    return false;
+  struct autosave_info a;
+  autosave_info_from(&a, g, snap, c->platform(c) == mPLATFORM_GBA);
+  a.kind = kind;
+  snprintf(a.arg, sizeof a.arg, "%s", arg ? arg : "");
+  a.saveTime = autosave_file_time(sav);
+  return autosave_info_write(infoPath, &a);
 }
 static void safety_read(struct pd_host_info *host, const char *root, const char *name) {
   time_t when[SAFETY_NET_STATES];
@@ -8491,6 +8572,45 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
   bool resumeNow = resumeOffer && (settings.resumeInstant || cameBySwitch);
   if (resumeNow)
     resumeOffer = false;
+  /* AUTOSAVE: an autosave further on than the save (closed without saving in the game, and not left properly since,
+   * which CONTINUE covers) asks first: RESTORE AUTOSAVE or PLAY FROM SAVE, the two side by side. */
+  host.hasAutosave = c->platform(c) == mPLATFORM_GBA && !pmdOk; // GBA first; the DS, 3DS and PC games come later
+  char autosaveState[1100], autosaveInfo[1100], autosaveSaved[1100];
+  autosave_paths(root, name, autosaveState, sizeof autosaveState, autosaveInfo, sizeof autosaveInfo, autosaveSaved,
+                 sizeof autosaveSaved);
+  static struct autosave_info autosaveMine, autosaveSave;
+  static struct autosave_watch autosaveWatch;
+  static uint32_t autosaveThumb[PD_STATE_THUMB_W * PD_STATE_THUMB_H];
+  memset(&autosaveWatch, 0, sizeof autosaveWatch);
+  bool autosaveAsk = false, autosaveThumbOk = false;
+  unsigned autosaveSyncs = 0; // the game's save writes seen ...
+  int savedInfoDue = 0;       // ... and the frame its summary is due (a moment after the save, once it's written)
+  // The game as first read, straight from its save (no state loaded since the start), tells the save's place and party.
+  unsigned autosaveLoads = stateLoads;
+  bool savedInfoSeen = false;
+  int autosaveSel = 0;
+  if (host.hasAutosave && autosave_on(settings.autosave, ra_hardcore(), false) && !cameBySwitch &&
+      autosave_info_read(autosaveInfo, &autosaveMine)) {
+    long long saveTime = autosave_file_time(sav);
+    if (!autosave_info_read(autosaveSaved, &autosaveSave) || llabs(autosaveSave.saveTime - saveTime) > 2) {
+      autosave_info_init(&autosaveSave); // the save changed since (or was never seen): what it says of itself
+      slots_read_save(sav, path, &autosaveSave.sum);
+    }
+    autosaveSave.sum.when = saveTime;
+    long long resumeTime = settings.resumeGames ? autosave_file_time(resumePath) : 0;
+    autosaveAsk = autosave_ask(&autosaveMine, pocket_exists(autosaveState), saveTime, resumeTime, &autosaveSave);
+    if (autosaveAsk) {
+      resumeOffer = resumeNow = false;
+      char thumbPath[1200];
+      snprintf(thumbPath, sizeof thumbPath, "%s.thumb", autosaveState);
+      FILE *tf = fopen(thumbPath, "rb");
+      if (tf) {
+        autosaveThumbOk = fread(autosaveThumb, 1, sizeof autosaveThumb, tf) == sizeof autosaveThumb;
+        fclose(tf);
+      }
+      fprintf(stderr, "autosave: further on than the save, asking\n");
+    }
+  }
   /* WHERE WAS I (RECAP ON START): when the game was last played (its save or resume state written) an hour or more
    * ago, a card once it first reaches the field; any button or RECAP_SECONDS closes it. */
   time_t recapLast = 0;
@@ -8666,9 +8786,34 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
     sideBars = settings.sideBars;
     sideBarPic[0] = my_look_bar(root, &settings, false);
     sideBarPic[1] = my_look_bar(root, &settings, true);
-    hkGame = !companion; // HOTKEYS' keys and combos: over the game and the QUICK MENU, not the companion's pages
+    hkGame = !companion && !autosaveAsk; // HOTKEYS' keys and combos: over the game and the QUICK MENU, not the companion's pages
     events();
     hkGame = false;
+    if (autosaveAsk) { // AUTOSAVE's question takes every button until it's answered
+      int pick = -1;
+      if (down(LEFT) || down(RIGHT) || down(UP) || down(DOWN))
+        autosaveSel ^= 1;
+      if (down(A))
+        pick = autosaveSel;
+      else if (down(B))
+        pick = 1;
+      held = pressed = 0;
+      if (pick == 0) {
+        autosaveAsk = false;
+        if (state(c, autosaveState, false)) {
+          notice(pd_tr("AUTOSAVE RESTORED. SAVE IN THE GAME TO KEEP IT"));
+          fprintf(stderr, "autosave: restored\n");
+        } else
+          notice(pd_tr("COULDN'T RESTORE THE AUTOSAVE. PLAYING FROM YOUR SAVE"));
+        memset(&autosaveWatch, 0, sizeof autosaveWatch);
+      } else if (pick == 1) {
+        autosaveAsk = false;
+        autosaveMine.declined = true; // not asked again for this one (the next one kept asks afresh)
+        if (!autosave_info_write(autosaveInfo, &autosaveMine))
+          fprintf(stderr, "autosave: couldn't note the answer\n");
+        fprintf(stderr, "autosave: playing from the save\n");
+      }
+    }
     audio_check();
     repeat_directions();
     // plorpOS's hotkeys, over the game only.
@@ -9690,7 +9835,7 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
       muted = rewinding || clipOn || (racing && songState == FFM_COMING) || (racing && !settings.ffAudio);
       static unsigned turboTick;
       static bool battleWas; // the battle controls pressed last frame: their keys come off again
-      uint32_t playerKeys = (quickOpen || hudFocus || recapState == 2) ? 0 : (held & ~hotkeyMask & 1023) | turbo_keys(turboTick++);
+      uint32_t playerKeys = (quickOpen || hudFocus || recapState == 2 || autosaveAsk) ? 0 : (held & ~hotkeyMask & 1023) | turbo_keys(turboTick++);
       // AUTO-RUN: B flipped while walking on the player's own field (holding it walks), as on the 3DS and Android -
       // never in a script, a battle, a menu or on a bike (the Acro Bike's wheelie is B).
       if (settings.autoRun && gameKeyFrames <= 0 && (playerKeys & 0xF0) && !(playerKeys & 1) &&
@@ -9770,7 +9915,7 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
         ra_frame();
         battleBusyWas = ui.battleInput && pd_binput_busy(&battleIn);
         if (gameKeyFrames > 0 && --gameKeyFrames == 0)
-          c->setKeys(c, (quickOpen || hudFocus || recapState == 2) ? 0 : (held & ~hotkeyMask & 1023) | turbo_keys(turboTick));
+          c->setKeys(c, (quickOpen || hudFocus || recapState == 2 || autosaveAsk) ? 0 : (held & ~hotkeyMask & 1023) | turbo_keys(turboTick));
         if (c->platform(c) == mPLATFORM_GBA)
           pk_rest_note(c);
         if (shinyOk && settings.shinyOdds > 0 && shiny_tick(&shinyRoller, SHINY_ODDS[settings.shinyOdds], c))
@@ -10047,6 +10192,84 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
     companionWas = companion;
     rumbleOn = settings.rumble;
     rumble_events(&snap, (fieldFlags & PK_FIELD_BATTLE) != 0);
+    // AUTOSAVE: a state after each big moment, once back on the field (autosave.h); the save's summary when it saves.
+    if (host.hasAutosave && !autosaveAsk && frames % 15 == 0) {
+      if (saveStatus.syncs != autosaveSyncs) {
+        autosaveSyncs = saveStatus.syncs;
+        savedInfoDue = frames + 60;
+      }
+      // (On the field proper: at the title the game already holds the save's party, but not yet its place.)
+      if (!savedInfoSeen && snap.valid && snap.partyCount > 0 && (fieldFlags & PK_FIELD_KNOWN) &&
+          !(fieldFlags & (PK_FIELD_LOCKED | PK_FIELD_BATTLE)) && wideSupported && pk_wide_scene() == PK_WIDE_SCENE_FIELD) {
+        savedInfoSeen = true;
+        struct autosave_info had;
+        long long saveTime = autosave_file_time(sav);
+        if (stateLoads == autosaveLoads && saveTime &&
+            (!autosave_info_read(autosaveSaved, &had) || llabs(had.saveTime - saveTime) > 2))
+          savedInfoDue = frames + 60; // the save not described yet: the game as it loaded is the save
+      }
+      if (savedInfoDue && frames >= savedInfoDue && snap.valid && snap.partyCount > 0) {
+        savedInfoDue = 0;
+        struct autosave_info si;
+        autosave_info_from(&si, &game, &snap, true);
+        si.saveTime = autosave_file_time(sav);
+        si.sum.when = si.saveTime;
+        if (!autosave_info_write(autosaveSaved, &si))
+          fprintf(stderr, "autosave: the save's summary not written\n");
+      }
+      if (!autosave_on(settings.autosave, ra_hardcore(), false)) {
+        memset(&autosaveWatch, 0, sizeof autosaveWatch);
+      } else {
+        bool battling = snap.inBattle || (fieldFlags & PK_FIELD_BATTLE);
+        struct autosave_seen seen = {.now = SDL_GetTicks(), .valid = snap.valid && snap.partyCount > 0,
+                                     .battle = battling, .trainer = snap.isTrainer, .badges = -1, .caught = -1,
+                                     .mapsec = snap.valid ? snap.mapsec : -1, .saves = saveStatus.syncs};
+        seen.field = !battling && !companion && !menuOpen && !quickOpen && !rewinding &&
+                     !(fieldFlags & PK_FIELD_LOCKED) && (!wideSupported || pk_wide_scene() == PK_WIDE_SCENE_FIELD);
+        char newest[40] = "";
+        if (seen.valid) {
+          seen.place = pd_mapsec_name(&game, snap.mapsec);
+          for (int i = 0; i < snap.partyCount; i++)
+            if (snap.party[i].hp > 0)
+              seen.partyAlive = true;
+          const struct pd_mon *m = &snap.party[snap.partyCount - 1];
+          if (m->nickname[0])
+            snprintf(newest, sizeof newest, "%s", m->nickname);
+          else
+            pd_species_name(&game, m->species, newest, sizeof newest);
+          seen.newest = newest;
+          struct pd_card_info card;
+          if (pd_card_info(&game, &snap, &card)) {
+            seen.badges = 0;
+            for (int b = 0; b < 31; b++)
+              seen.badges += card.badges >> b & 1;
+            seen.caught = card.dexCaught;
+            seen.champion = card.hofDebut != 0;
+          }
+        }
+        char arg[64];
+        enum autosave_kind kind = autosave_check(&autosaveWatch, &seen, arg, sizeof arg);
+        // Headless checks (POCKET_AUTOSAVE_NOW=<frame>[,kind]): one kept at that frame, as after a badge.
+        static bool autosaveNowDone;
+        const char *nowAt = getenv("POCKET_AUTOSAVE_NOW");
+        if (nowAt && !autosaveNowDone && frames >= atoi(nowAt) && seen.valid) {
+          autosaveNowDone = true;
+          const char *k = strchr(nowAt, ',');
+          kind = k ? autosave_kind_of(k + 1) : AUTOSAVE_BADGE;
+          if (kind == AUTOSAVE_NONE)
+            kind = AUTOSAVE_BADGE;
+          snprintf(arg, sizeof arg, "%s", kind == AUTOSAVE_AREA && seen.place ? seen.place : kind == AUTOSAVE_CAUGHT ? newest : "");
+        }
+        if (kind != AUTOSAVE_NONE) {
+          if (autosave_write(c, autosaveState, autosaveInfo, sav, &game, &snap, kind, arg)) {
+            autosave_kept(&autosaveWatch, SDL_GetTicks());
+            fprintf(stderr, "autosave: kept (%s)\n", autosave_kind_key(kind));
+            notice(pd_tr("AUTOSAVED"));
+          } else
+            fprintf(stderr, "autosave: not written\n");
+        }
+      }
+    }
     // SAFETY NET: the game kept in memory on the field, written when a battle it guards starts.
     if (host.hasSafetyNet) {
       static uint32_t safetyFrames;
@@ -10294,7 +10517,15 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
     }
     if (recapState == 2 && (companion || menuOpen || quickOpen || SDL_GetTicks() - recapSince >= RECAP_SECONDS * 1000u))
       recapState = 0;
-    if (recapState == 2) {
+    if (autosaveAsk) {
+      companion_canvas();
+      struct autosave_card card = {.save = &autosaveSave, .autosave = &autosaveMine,
+                                   .thumb = autosaveThumbOk ? autosaveThumb : NULL, .now = time(NULL),
+                                   .selected = autosaveSel};
+      snprintf(card.game, sizeof card.game, "%s",
+               home_short_name(game.title && *game.title && strcmp(game.title, "Unknown game") ? game.title : shotName));
+      present_autosave(&card, gw, gh);
+    } else if (recapState == 2) {
       companion_canvas();
       present_recap(&recapCard, (int)(RECAP_SECONDS - (SDL_GetTicks() - recapSince) / 1000u), gw, gh);
     } else if (quickOpen && !companion) {
@@ -12135,6 +12366,7 @@ enum {
 };
 static bool text_entry(const char *title, char *buf, size_t size);
 static void link_setup(const char *firstRom, const char *firstName);
+static void link_online_setup(const char *firstRom, const char *firstName);
 static bool textMask; // text_entry shows a star for each character (a password)
 /* RETROACHIEVEMENTS > ACCOUNT: the name, then the password, then the server's answer (up to 30 s). */
 static void ra_sign_in(void) {
@@ -18854,11 +19086,11 @@ static void link_setup(const char *firstRom, const char *firstName) {
     n = 1;
     sel = 1;
   }
-  enum { LINK_ADD = 10, LINK_START };
+  enum { LINK_ADD = 10, LINK_START, LINK_ONLINE };
   while (running) {
     char text[LINK_PLAY_MAX][300];
-    const char *rows[LINK_PLAY_MAX + 2];
-    int ids[LINK_PLAY_MAX + 2], m = 0;
+    const char *rows[LINK_PLAY_MAX + 3];
+    int ids[LINK_PLAY_MAX + 3], m = 0;
     for (int i = 0; i < n; i++) {
       snprintf(text[i], sizeof text[i], "GAME %d\t%.250s", i + 1, names[i]);
       rows[m] = text[i];
@@ -18868,6 +19100,10 @@ static void link_setup(const char *firstRom, const char *firstName) {
       rows[m] = "ADD A GAME", ids[m++] = LINK_ADD;
     if (n >= 2)
       rows[m] = "START LINK", ids[m++] = LINK_START;
+    char onlineRow[80];
+    snprintf(onlineRow, sizeof onlineRow, "%sONLINE\tPLAY SOMEONE ELSE OVER THE INTERNET",
+             menu_new(PD_NEW_ONLINE_LINK) ? PD_MENU_NEW : "");
+    rows[m] = onlineRow, ids[m++] = LINK_ONLINE;
     int pick = menu_pick_hint("LINK PLAY", "THE OTHER GAMES WAIT FOR GAME 1", rows, m, sel);
     if (pick < 0)
       return;
@@ -18883,6 +19119,8 @@ static void link_setup(const char *firstRom, const char *firstName) {
     } else if (id == LINK_START) {
       link_run(n, roms, 0, NULL);
       return;
+    } else if (id == LINK_ONLINE) {
+      link_online_setup(n ? roms[0] : NULL, n ? names[0] : NULL);
     } else {
       static const char *const what[] = {"SWAP\tPICK ANOTHER GAME", "REMOVE"};
       int k = menu_pick(rows[pick], what, 2, 0);
@@ -18898,6 +19136,495 @@ static void link_setup(const char *firstRom, const char *firstName) {
         n--;
         sel = 0;
       }
+    }
+  }
+}
+/* ---- LINK PLAY > ONLINE (link_online.h, the app's pk_link_net.c): this game's cable to one other player's, through
+ * the co-op relay. One game here; the other is on another computer (or, once the app learns it, a phone). ---- */
+#ifndef POCKET_COOP_RELAY_URL
+#define POCKET_COOP_RELAY_URL ""
+#endif
+/* "https://host[:port][/]" as "https://host[:port]", as the app's CoopRelay.normalize; with LOOPBACK also
+ * "http://127.0.0.1:port" or "http://localhost:port", a test relay on this computer. False for anything else. */
+static bool link_relay_normalize(const char *in, bool loopback, char *out, size_t size) {
+  while (*in == ' ')
+    in++;
+  const char *rest;
+  bool plain = false;
+  if (!strncmp(in, "https://", 8))
+    rest = in + 8;
+  else if (loopback && !strncmp(in, "http://", 7))
+    rest = in + 7, plain = true;
+  else
+    return false;
+  size_t host = 0;
+  while (SDL_isalnum((unsigned char)rest[host]) || rest[host] == '.' || rest[host] == '-')
+    host++;
+  if (!host || host > 253 || !SDL_isalnum((unsigned char)rest[0]))
+    return false;
+  const char *p = rest + host;
+  long port = 0;
+  if (*p == ':') {
+    char *end;
+    port = strtol(p + 1, &end, 10);
+    if (end == p + 1 || end - (p + 1) > 5 || port < 1 || port > 65535 || p[1] == '+' || p[1] == '-')
+      return false;
+    p = end;
+  }
+  if (*p == '/')
+    p++;
+  while (*p == ' ')
+    p++;
+  if (*p)
+    return false;
+  if (plain && !(host == 9 && (!strncmp(rest, "127.0.0.1", 9) || !strncasecmp(rest, "localhost", 9))))
+    return false;
+  char portText[8] = "";
+  if (port)
+    snprintf(portText, sizeof portText, ":%ld", port);
+  return snprintf(out, size, "%s%.*s%s", plain ? "http://" : "https://", (int)host, rest, portText) < (int)size;
+}
+/* The relay LINK PLAY ONLINE uses: POCKET_COOP_RELAY (a test relay, http on this computer allowed), else the player's
+ * (RELAY, kept in DATA/coop/relay.txt), else the build's (POCKET_COOP_RELAY_URL). *OWN: it's the player's. False: none. */
+static bool link_relay(char *out, size_t size, bool *own) {
+  if (own)
+    *own = false;
+  const char *env = getenv("POCKET_COOP_RELAY");
+  if (env && *env)
+    return link_relay_normalize(env, true, out, size);
+  char path[1100], line[300] = "";
+  snprintf(path, sizeof path, "%s/coop/relay.txt", root);
+  FILE *f = fopen(path, "rb");
+  if (f) {
+    if (!fgets(line, sizeof line, f))
+      line[0] = 0;
+    fclose(f);
+    line[strcspn(line, "\r\n")] = 0;
+    if (*line && link_relay_normalize(line, false, out, size)) {
+      if (own)
+        *own = true;
+      return true;
+    }
+  }
+  return link_relay_normalize(POCKET_COOP_RELAY_URL, false, out, size);
+}
+/* RELAY: the player types the relay's address ("relay.example.com" or with https://); empty goes back to the build's. */
+static void link_relay_edit(void) {
+  char buf[300] = "", now[300];
+  bool own = false;
+  if (link_relay(now, sizeof now, &own) && own)
+    snprintf(buf, sizeof buf, "%s", now + 8);
+  if (!text_entry("RELAY", buf, sizeof buf))
+    return;
+  char dir[1100], path[1200], url[300];
+  snprintf(dir, sizeof dir, "%s/coop", root);
+  snprintf(path, sizeof path, "%s/relay.txt", dir);
+  if (!*buf) {
+    pocket_remove(path);
+    return;
+  }
+  char typed[320];
+  snprintf(typed, sizeof typed, "%s%s", strncmp(buf, "https://", 8) ? "https://" : "", buf);
+  if (!link_relay_normalize(typed, false, url, sizeof url)) {
+    editor_say("RELAY", "Type the relay's address, like relay.example.com. It has to be an https one.");
+    return;
+  }
+  FILE *f = pocket_mkdir(dir) ? fopen(path, "wb") : NULL;
+  if (!f || fprintf(f, "%s\n", url) < 0 || fclose(f)) {
+    notice("The relay couldn't be kept");
+    return;
+  }
+}
+/* Who this side is, for its HELLO: the version, the ROM's SHA-1 and the save's trainer (none when it isn't a Gen 3
+ * save). False when the ROM can't be read. */
+static bool link_online_identity(const char *rom, const char *save, struct link_online_me *me) {
+  memset(me, 0, sizeof *me);
+#ifdef POCKET_VERSION
+  snprintf(me->version, sizeof me->version, "%.32s", POCKET_VERSION);
+#else
+  snprintf(me->version, sizeof me->version, "dev");
+#endif
+  for (char *c = me->version; *c; c++)
+    if (!SDL_isalnum((unsigned char)*c) && *c != '.' && *c != '+' && *c != '-')
+      *c = '-';
+  char hex[41];
+  if (!doctor_sha1_file(rom, hex))
+    return false;
+  for (int i = 0; i < 20; i++) {
+    unsigned v = 0;
+    sscanf(hex + 2 * i, "%2x", &v);
+    me->romSha1[i] = (uint8_t)v;
+  }
+  FILE *f = fopen(save, "rb");
+  if (f) {
+    enum { MOST = 0x20000 };
+    uint8_t *b = malloc(MOST);
+    size_t got = b ? fread(b, 1, MOST, f) : 0;
+    if (b)
+      coop_gen3_save_trainer(b, got, &me->trainerId, &me->secretId, me->name, &me->female);
+    free(b);
+    fclose(f);
+  }
+  return true;
+}
+static const char *link_online_why_text(enum link_online_why why) {
+  switch (why) {
+  case LOW_NETWORK:
+    return "The relay couldn't be reached, or the connection dropped.";
+  case LOW_NOT_FOUND:
+    return "No room has that code. Check it with the host.";
+  case LOW_LIMIT:
+    return "The relay is busy, or too many codes were tried. Wait a minute and try again.";
+  case LOW_DENIED:
+    return "The host said no.";
+  case LOW_VERSION:
+    return "The other side runs another version, or isn't in LINK PLAY ONLINE.";
+  case LOW_SAME_SAVE:
+    return "That's this same save on the other side. Link two different saves.";
+  case LOW_LEFT:
+    return "The other player left.";
+  case LOW_TIMEOUT:
+    return "Nobody answered in time.";
+  case LOW_ERROR:
+    return "Something unexpected came over the link, so it closed.";
+  default:
+    return "The link closed.";
+  }
+}
+static uint64_t link_online_now(void) { return (uint64_t)SDL_GetTicks64(); }
+/* A pick-list that keeps the session going while it's up (pings, the other side's news): the row, -1 for B, -2 when
+ * the session moved on from UNTIL (or ended). CATCH_UP: a joined child's game answers the parent meanwhile. */
+static int link_online_pick(const char *title, const char *hint, const char *const *rows, int count,
+                            enum link_online_step until, bool catchUp) {
+  struct pd_menu m;
+  pd_menu_init(&m, title, rows, count);
+  m.hint = hint;
+  kitHitsFor = NULL;
+  while (running) {
+    events();
+    repeat_directions();
+    menu_script();
+    link_online_poll(link_online_now());
+    if (catchUp && pk_link_net_catch_up())
+      link_online_poll(link_online_now());
+    if (link_online_step() != until)
+      return -2;
+    if (down(B) || down(MENU))
+      return -1;
+    if (down(UP))
+      pd_menu_move(&m, -1);
+    if (down(DOWN))
+      pd_menu_move(&m, 1);
+    if (down(A) && count)
+      return m.selected;
+    int tapped = menu_taps(&m);
+    if (tapped >= 0 && tapped < count)
+      return tapped;
+    companion_canvas();
+    pd_menu_draw(&m, &canvas);
+    if (menu_frame())
+      return -1;
+  }
+  return -1;
+}
+/* The screens before the games join: what's happening, the room code, the host's LET THEM IN. ANSWER (headless):
+ * 1 lets the first one in, 2 says no, 0 asks. True once joined. */
+static bool link_online_connect(int answer) {
+  char shownCode[8] = "";
+  while (running) {
+    enum link_online_step step = link_online_step();
+    if (step == LO_LINKED)
+      return true;
+    if (step == LO_ENDED || step == LO_IDLE)
+      return false;
+    if (strcmp(shownCode, link_online_code()) && *link_online_code()) {
+      snprintf(shownCode, sizeof shownCode, "%s", link_online_code());
+      if (link_online_is_host())
+        fprintf(stderr, "link online: room code %s\n", shownCode);
+    }
+    if (step == LO_ASK) {
+      const struct coop_hello *h = link_online_partner();
+      char name[9] = "", row[80];
+      if (h)
+        coop_gen3_name(h->name, name);
+      if (h && *name)
+        snprintf(row, sizeof row, "LET THEM IN\t%s  ID %05u", name, (unsigned)h->trainerId);
+      else
+        snprintf(row, sizeof row, "LET THEM IN\tA GAME WITH NO TRAINER YET");
+      fprintf(stderr, "link online: %s wants to link (%s)\n", *name ? name : "someone", h ? h->appVersion : "");
+      if (answer) {
+        link_online_answer(answer == 1, link_online_now());
+        continue;
+      }
+      const char *rows[] = {row, "SAY NO"};
+      int pick = link_online_pick("SOMEONE WANTS TO LINK", "ONLY LET IN SOMEONE YOU KNOW", rows, 2, LO_ASK, false);
+      if (pick == -2)
+        continue;
+      link_online_answer(pick == 0, link_online_now());
+      continue;
+    }
+    char hint[120], codeRow[40];
+    const char *rows[2];
+    int count = 0;
+    if (step == LO_WAITING || step == LO_HELLO) {
+      snprintf(codeRow, sizeof codeRow, "ROOM CODE\t%s", shownCode);
+      rows[count++] = codeRow;
+      snprintf(hint, sizeof hint, "THE OTHER PLAYER PICKS JOIN AND TYPES THE CODE");
+    } else if (step == LO_WAIT_ACCEPT) {
+      snprintf(hint, sizeof hint, "WAITING FOR THE HOST TO LET YOU IN");
+    } else if (step == LO_DIALING || step == LO_FINDING) {
+      snprintf(hint, sizeof hint, "LOOKING FOR ROOM %s", link_online_code());
+    } else {
+      snprintf(hint, sizeof hint, "REACHING THE RELAY");
+    }
+    rows[count++] = "CANCEL";
+    int pick = link_online_pick("LINK PLAY ONLINE", hint, rows, count, step, false);
+    if (pick == -2)
+      continue;
+    if (pick == -1 || !strcmp(rows[pick], "CANCEL")) {
+      link_online_leave();
+      return false;
+    }
+  }
+  return false;
+}
+/* Keeps the session going for up to MS, or until something comes when MS is 0 or the parent's game is held. */
+static void link_online_pump(int ms) {
+  unsigned seen = coop_ws_news();
+  link_online_poll(link_online_now());
+  if (pk_link_net_catch_up())
+    link_online_poll(link_online_now());
+  if (ms > 0)
+    coop_ws_wait(seen, ms);
+}
+/* The game's next frame, the session kept going while the parent waits for the child's answers. False: the window
+ * closed. */
+static bool link_online_frame(void) {
+  int spins = 0;
+  while (running && !pk_link_net_run_frame()) {
+    // Waits only while the answer (or the parent's clock) still hasn't come: once it's in, the game goes on at once.
+    unsigned seen = coop_ws_news();
+    link_online_poll(link_online_now());
+    if (pk_link_net_catch_up())
+      link_online_poll(link_online_now());
+    if (pk_link_net_waiting())
+      coop_ws_wait(seen, 3);
+    if (++spins % 64 == 0)
+      SDL_PumpEvents();
+  }
+  link_online_poll(link_online_now());
+  return running;
+}
+/* The joined game: as LINK PLAY's, one game on the screen; no fast-forward, states or cheats (none are reachable).
+ * MAX_FRAMES / SHOT: a headless look (POCKET_LINK_ONLINE). */
+static void link_online_play(const char *rom, int maxFrames, const char *shot) {
+  char save[1024];
+  editor_save_path(rom, save, sizeof save);
+  if (!pocket_save_backup(save, time(NULL))) {
+    notice("Save backup failed; the link didn't start");
+    return;
+  }
+  memset(&linkSaveStatus[0], 0, sizeof linkSaveStatus[0]);
+  pk_link_open_save = link_open_save;
+  pk_link_after_reset = pk_heal_rtc;
+  if (!pk_link_open_cable(rom, save, 32768, link_online_cable())) {
+    notice("The game or its save didn't open; the link didn't start");
+    return;
+  }
+  bool parent = link_online_is_host();
+  fprintf(stderr, "link online: %s %s, save %s\n", parent ? "host" : "joined", rom, save);
+  int gw = (int)pk_link_video_w(0), gh = (int)pk_link_video_h(0);
+  SDL_Texture *tex = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_BGR888, SDL_TEXTUREACCESS_STREAMING, gw, gh);
+  struct mCore *c0 = pk_link_core(0);
+  double hz = (double)c0->frequency(c0) / c0->frameCycles(c0);
+  uint64_t freq = SDL_GetPerformanceFrequency(), due = SDL_GetPerformanceCounter();
+  int frame = 0, shotEvery = getenv("POCKET_SHOT_EVERY") ? atoi(getenv("POCKET_SHOT_EVERY")) : 0;
+  bool leave = false, told = false;
+  static int16_t sound[4096 * 2];
+  if (audio)
+    SDL_ClearQueuedAudio(audio);
+  held = pressed = 0;
+  keyScriptTick = 0; // a headless script (POCKET_KEYS) counts from the game's first frame, however long the wait was
+  while (running && !leave) {
+    events();
+    audio_check();
+    if (link_online_step() == LO_ENDED && !told) {
+      // The cable's out: the game carries on as with a cable pulled, and goes on being saved as it always is.
+      told = true;
+      char line[160];
+      snprintf(line, sizeof line, "%s The link closed; save in the game, then leave.",
+               link_online_why_text(link_online_why()));
+      notice(line);
+    }
+    if (down(MENU)) {
+      static const char *const rows[] = {"KEEP PLAYING", "LEAVE\tSAVE IN THE GAME FIRST"};
+      pk_link_set_keys(0, 0);
+      enum link_online_step now = link_online_step();
+      int pick;
+      while ((pick = link_online_pick("LINK PLAY ONLINE", NULL, rows, 2, now, !parent)) == -2)
+        now = link_online_step();
+      if (pick == 1)
+        leave = true;
+      held = pressed = 0;
+      due = SDL_GetPerformanceCounter();
+      if (audio)
+        SDL_ClearQueuedAudio(audio);
+      continue;
+    }
+    pk_link_set_keys(0, held & 1023);
+    if (audio) {
+      double queued = SDL_GetQueuedAudioSize(audio) / 4.0, target = 32768 * 0.06, d = (target - queued) / target;
+      d = d > 1 ? 1 : d < -1 ? -1 : d;
+      pk_link_set_audio_rate(32768 * (1 + 0.005 * d));
+    }
+    if (!link_online_frame())
+      break;
+    frame++;
+    int got = pk_link_read_audio(0, sound, 4096);
+    if (got > 0 && audio && SDL_GetQueuedAudioSize(audio) < 32768 * 4 / 4)
+      SDL_QueueAudio(audio, sound, (Uint32)got * 4);
+    int ow = 1, oh = 1;
+    SDL_RenderSetLogicalSize(renderer, 0, 0);
+    SDL_RenderSetIntegerScale(renderer, SDL_FALSE);
+    SDL_GetRendererOutputSize(renderer, &ow, &oh);
+    struct link_rect at;
+    link_layout(1, ow, oh, gw, gh, &at);
+    SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_BLEND);
+    SDL_SetRenderDrawColor(renderer, 18, 18, 18, 255);
+    SDL_RenderClear(renderer);
+    SDL_Rect dst = {at.x, at.y, at.w, at.h};
+    if (tex) {
+      SDL_UpdateTexture(tex, NULL, pk_link_video(0), gw * 4);
+      SDL_RenderCopy(renderer, tex, NULL, &dst);
+    }
+    // Under the game, the cable: green with both games on the link, orange with the other player there, grey once
+    // the link closed.
+    bool linked = link_online_step() == LO_LINKED;
+    if (!linked)
+      SDL_SetRenderDrawColor(renderer, 90, 90, 90, 255);
+    else if (pk_link_net_on_link() && pk_link_net_peer_on_link())
+      SDL_SetRenderDrawColor(renderer, 72, 200, 96, 255);
+    else
+      SDL_SetRenderDrawColor(renderer, 255, 140, 26, 255);
+    SDL_Rect bar = {at.x, at.y + at.h + 8, at.w / 6, 4};
+    SDL_RenderFillRect(renderer, &bar);
+    if (shot && shotEvery > 0 && frame % shotEvery == 0) { // POCKET_SHOT_EVERY: a headless look's frames on the way
+      char each[1100];
+      snprintf(each, sizeof each, "%s.%06d.png", shot, frame);
+      capture_frame(each, NULL);
+    }
+    if (maxFrames && frame >= maxFrames) {
+      if (shot && !capture_frame(shot, NULL))
+        fprintf(stderr, "link online: capture failed\n");
+      running = 0;
+      break;
+    }
+    host_present();
+    if (maxFrames) {
+      link_online_pump(0); // headless: as fast as it goes, the session still kept up
+      continue;
+    }
+    due += (uint64_t)(freq / hz);
+    for (;;) {
+      uint64_t now = SDL_GetPerformanceCounter();
+      if (now >= due) {
+        if (now - due > freq / 5)
+          due = now;
+        break;
+      }
+      int ms = (int)((due - now) * 1000 / freq);
+      link_online_pump(ms < 1 ? 1 : ms > 4 ? 4 : ms);
+    }
+  }
+  fprintf(stderr, "link online: %u transfers, %u messages out, %u in, %d frames\n", (unsigned)pk_link_net_transfers(),
+          (unsigned)link_online_sent(), (unsigned)link_online_received(), frame);
+  // A game in the middle of saving finishes first (up to ten seconds of frames, the link still up), then it closes.
+  pk_link_set_keys(0, 0);
+  for (int n = 0; n < 600 && running && pk_link_saving(); n++)
+    if (!link_online_frame())
+      break;
+  link_online_leave();
+  pk_link_close(0);
+  if (tex)
+    SDL_DestroyTexture(tex);
+  if (linkSaveStatus[0].failed) {
+    notice("The save couldn't be written; its backup is in DATA/backups");
+    fprintf(stderr, "link online: the save couldn't be written\n");
+  }
+  if (audio)
+    SDL_ClearQueuedAudio(audio);
+  held = pressed = 0;
+}
+/* HOST or JOIN (CODE) with ROM: the relay, the session, the game. ANSWER, MAX_FRAMES, SHOT: headless (0, 0, NULL to
+ * ask and play). */
+static void link_online_go(const char *rom, bool host, const char *code, int answer, int maxFrames, const char *shot) {
+  char relay[300], save[1024];
+  if (!link_relay(relay, sizeof relay, NULL)) {
+    editor_say("LINK PLAY ONLINE", "No relay is set. Put its address in RELAY.");
+    return;
+  }
+  editor_save_path(rom, save, sizeof save);
+  struct link_online_me me;
+  uint8_t secret[32];
+  if (!link_online_identity(rom, save, &me)) {
+    editor_say("LINK PLAY ONLINE", "The game couldn't be read.");
+    return;
+  }
+  if (!link_online_secret(root, secret)) {
+    editor_say("LINK PLAY ONLINE", "The link's key couldn't be made in DATA/coop.");
+    return;
+  }
+  fprintf(stderr, "link online: %s on %s\n", host ? "hosting" : "joining", relay);
+  bool started = host ? link_online_host(relay, secret, &me, link_online_now())
+                      : link_online_join(relay, secret, &me, code, link_online_now());
+  coop_wipe(secret, sizeof secret);
+  if (!started) {
+    editor_say("LINK PLAY ONLINE", host ? "The room couldn't be opened." : "Type the six letters and numbers of a code.");
+    return;
+  }
+  if (!link_online_connect(answer)) {
+    if (link_online_step() == LO_ENDED) {
+      fprintf(stderr, "link online: ended: %s\n", link_online_why_text(link_online_why()));
+      if (running && !maxFrames)
+        editor_say("LINK PLAY ONLINE", link_online_why_text(link_online_why()));
+    }
+    link_online_leave();
+    return;
+  }
+  fprintf(stderr, "link online: joined\n");
+  link_online_play(rom, maxFrames, shot);
+}
+/* LINK PLAY > ONLINE: the game here (FIRST to begin with), HOST, JOIN with a code, the RELAY. */
+static void link_online_setup(const char *firstRom, const char *firstName) {
+  static char rom[1024], name[256];
+  rom[0] = name[0] = 0;
+  if (firstRom) {
+    snprintf(rom, sizeof rom, "%s", firstRom);
+    snprintf(name, sizeof name, "%s", firstName ? firstName : firstRom);
+  }
+  int sel = 0;
+  while (running) {
+    char gameRow[300], relayRow[340], relay[300];
+    bool own = false, any = link_relay(relay, sizeof relay, &own);
+    snprintf(gameRow, sizeof gameRow, "GAME\t%.250s", *rom ? name : "PICK ONE");
+    snprintf(relayRow, sizeof relayRow, "RELAY\t%s", !any ? "NONE" : own ? relay + 8 : "BUILT-IN");
+    const char *rows[] = {gameRow, "HOST\tGET A ROOM CODE", "JOIN\tTYPE A ROOM CODE", relayRow};
+    int pick = menu_pick_hint("LINK PLAY ONLINE", "ONE GAME HERE, ONE ON THE OTHER PLAYER'S SIDE", rows, 4, sel);
+    if (pick < 0)
+      return;
+    sel = pick;
+    if (pick == 0 || ((pick == 1 || pick == 2) && !*rom)) {
+      if (!link_pick_game("GAME", rom, sizeof rom, name, sizeof name) || pick == 0)
+        continue;
+    }
+    if (pick == 1) {
+      link_online_go(rom, true, NULL, 0, 0, NULL);
+    } else if (pick == 2) {
+      char code[40] = "";
+      if (text_entry("ROOM CODE", code, sizeof code))
+        link_online_go(rom, false, code, 0, 0, NULL);
+    } else if (pick == 3) {
+      link_relay_edit();
     }
   }
 }
@@ -21148,6 +21875,13 @@ int main(int argc, char **argv) {
         s++;
     }
     link_run(n, roms, frames, shot);
+  } else if (getenv("POCKET_LINK_ONLINE") && rom) {
+    // POCKET_LINK_ONLINE="host", "host-deny" or "join:<code>" with a ROM: LINK PLAY ONLINE straight away on the relay
+    // POCKET_COOP_RELAY names (a headless test of two copies on one computer; --frames / --shot as for a game). The
+    // host's room code goes to stderr; "host" lets the first player in, "host-deny" turns them away.
+    const char *v = getenv("POCKET_LINK_ONLINE");
+    bool join = !strncmp(v, "join:", 5);
+    link_online_go(rom, !join, join ? v + 5 : NULL, !strcmp(v, "host-deny") ? 2 : 1, frames, shot);
   } else if (rom) {
     if (!frames) // a game started from its desktop shortcut (or a frontend) counts as RECENTLY PLAYED too
       played_from_outside(rom);

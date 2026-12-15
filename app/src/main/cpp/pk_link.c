@@ -234,6 +234,22 @@ bool pk_link_open(int n, const char* const* roms, const char* const* saves, int 
     return true;
 }
 
+bool pk_link_open_cable(const char* rom, const char* save, int sampleRate, struct GBASIODriver* driver) {
+    pk_link_close(0);
+    if (!driver || !openGame(&players[0], rom, save, sampleRate)) return false;
+    count = 1;
+    faulted = false;
+    struct GBA* gba = players[0].core->board;
+    GBASIOSetDriver(&gba->sio, driver, SIO_MULTI);
+    players[0].core->reset(players[0].core);
+    if (pk_link_after_reset) pk_link_after_reset(players[0].core);
+    return true;
+}
+
+void pk_link_drain_audio(void) {
+    for (int i = 0; i < count; i++) drainAudio(&players[i]);
+}
+
 int pk_link_count(void) {
     return count;
 }

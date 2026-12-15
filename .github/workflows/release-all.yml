@@ -73,6 +73,9 @@ jobs:
     # refuses to start a run whose called workflow asks for more than the caller grants (startup_failure).
     permissions:
       contents: write
+    # Only the co-op relay address (also in the public APK), for LINK PLAY > ONLINE's default relay.
+    secrets:
+      COOP_RELAY_URL: ${{ secrets.COOP_RELAY_URL }}
     with:
       version: ${{ needs.plan.outputs.version }}
 

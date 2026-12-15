@@ -16,6 +16,8 @@ enum class ProxyMode {
 
 /** The relay's settings; every field has an environment variable (see [fromEnv]). */
 data class RelayConfig(
+    /** The address both ports listen on; null = every address. `127.0.0.1` keeps a test relay off the network. */
+    val bindHost: String? = null,
     val port: Int = 8080,
     val healthPort: Int = 8081,
     val maxRooms: Int = 10_000,
@@ -78,6 +80,7 @@ data class RelayConfig(
                 emptyList()
             }
             return RelayConfig(
+                bindHost = env["BIND_HOST"]?.trim()?.takeIf { it.isNotEmpty() },
                 port = int("PORT", d.port),
                 healthPort = int("HEALTH_PORT", d.healthPort),
                 maxRooms = int("MAX_ROOMS", d.maxRooms),

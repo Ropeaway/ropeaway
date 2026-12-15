@@ -208,6 +208,25 @@ The states are listed under the ten slots in the `STATES` tab, newest first, eac
 
 `SAFETY NET` works in Game Boy Advance and Game Boy games, on Android, Windows and Linux. DS and 3DS games get it later.
 
+### AUTOSAVE
+
+`AUTOSAVE` keeps a state for you after every big moment of your run, so a game closed without saving in the game (a crash, a flat battery, or you simply forgot) costs you nothing. A state is kept, back on the field, after:
+
+- a new badge
+- a trainer battle you won
+- a new Pokémon in your Pokédex (caught, hatched, evolved or traded)
+- reaching a new area (one every two minutes at most)
+- the Hall of Fame
+- ten minutes of play with no save and no autosave
+
+`AUTOSAVED` shows over the game when one is kept. There is one autosave per game, and each new one replaces the last. Saving in the game's own menu makes it unneeded: it waits for the next big moment.
+
+When you start a game and its autosave is further on than your save, you get a card first: `YOUR SAVE IS BEHIND`. It shows your save and the autosave side by side (when each was made, the play time, the badges, the place and the party, with the further one's facts in green) and the autosave's picture. Pick `RESTORE AUTOSAVE` to carry on from the autosave, or `PLAY FROM SAVE` (or press B) to play from your save. Restoring never writes your save file: save in the game to keep where you are. If you pick `PLAY FROM SAVE`, you aren't asked about that autosave again.
+
+If you closed the game properly and `RESUME GAMES` kept your place, its own `CONTINUE` question comes up instead, since that place is newer.
+
+`AUTOSAVE` is in Settings > `GAMEPLAY`, on at first. It doesn't run while RetroAchievements hardcore is on or in link play. It works in Game Boy Advance games on Windows and Linux. Android, then DS, 3DS and PC fan games, get it next.
+
 ## Rewind
 
 Walked into the wrong trainer, or picked the wrong move? With rewind on, you can hold a button and play the last 20 seconds or so backwards, then carry on from any point.

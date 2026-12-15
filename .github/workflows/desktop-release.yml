@@ -26,6 +26,11 @@ on:
         description: "The joint version (VERSION): build the zips under it, release-all.yml publishes them"
         type: string
         required: true
+    secrets:
+      # LINK PLAY > ONLINE's default relay, the same one the APK gets (BuildConfig.COOP_RELAY_URL). Empty = the
+      # player sets one under RELAY.
+      COOP_RELAY_URL:
+        required: false
   workflow_dispatch:
     inputs:
       bridge:
@@ -173,9 +178,15 @@ jobs:
           # No CCACHE_BASEDIR: it turns __FILE__ relative, and some tests find the repo from __FILE__.
           CCACHE_COMPILERCHECK: content
           CCACHE_MAXSIZE: 3G
+          COOP_RELAY_URL: ${{ secrets.COOP_RELAY_URL }}
         run: |
           ccache --zero-stats || true
-          cmake -S linux -B linux/build-win -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_LTO=OFF -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -DPOCKET_MELONDS=ON -DPOCKET_AZAHAR=ON -DPOCKET_ZAKURO=${{ inputs.bridge && 'OFF' || 'ON' }} -DPOCKET_VERSION=${{ needs.plan.outputs.version }} -DPOCKET_DISCORD_APP_ID=${{ vars.POCKET_DISCORD_APP_ID }} -DPOCKET_LEGACY_LINE=${{ inputs.bridge && 'ON' || 'OFF' }}
+          # The co-op relay goes in only when it's https://host[:port] (linux/CMakeLists.txt refuses anything else).
+          relay=""
+          if [[ "${COOP_RELAY_URL}" =~ ^https://[A-Za-z0-9][A-Za-z0-9.-]*(:[0-9]+)?/?$ ]]; then relay="${COOP_RELAY_URL}"
+          elif [ -n "${COOP_RELAY_URL}" ]; then echo "::warning::COOP_RELAY_URL isn't https://host[:port]: this build has no default co-op relay"
+          else echo "::notice::COOP_RELAY_URL isn't set: LINK PLAY > ONLINE needs the player's own relay"; fi
+          cmake -S linux -B linux/build-win -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_LTO=OFF -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -DPOCKET_MELONDS=ON -DPOCKET_AZAHAR=ON -DPOCKET_ZAKURO=${{ inputs.bridge && 'OFF' || 'ON' }} -DPOCKET_VERSION=${{ needs.plan.outputs.version }} -DPOCKET_DISCORD_APP_ID=${{ vars.POCKET_DISCORD_APP_ID }} -DPOCKET_LEGACY_LINE=${{ inputs.bridge && 'ON' || 'OFF' }} "-DPOCKET_COOP_RELAY_URL=${relay}"
           cmake --build linux/build-win
           ccache --show-stats || true
           ctest --test-dir linux/build-win --output-on-failure
@@ -214,9 +225,15 @@ jobs:
           # No CCACHE_BASEDIR: it turns __FILE__ relative, and some tests find the repo from __FILE__.
           CCACHE_COMPILERCHECK: content
           CCACHE_MAXSIZE: 3G
+          COOP_RELAY_URL: ${{ secrets.COOP_RELAY_URL }}
         run: |
           ccache --zero-stats || true
-          cmake -S linux -B linux/build -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_LTO=OFF -DPOCKET_MELONDS=ON -DPOCKET_AZAHAR=ON -DPOCKET_VERSION=${{ needs.plan.outputs.version }} -DPOCKET_DISCORD_APP_ID=${{ vars.POCKET_DISCORD_APP_ID }}
+          # The co-op relay goes in only when it's https://host[:port] (linux/CMakeLists.txt refuses anything else).
+          relay=""
+          if [[ "${COOP_RELAY_URL}" =~ ^https://[A-Za-z0-9][A-Za-z0-9.-]*(:[0-9]+)?/?$ ]]; then relay="${COOP_RELAY_URL}"
+          elif [ -n "${COOP_RELAY_URL}" ]; then echo "::warning::COOP_RELAY_URL isn't https://host[:port]: this build has no default co-op relay"
+          else echo "::notice::COOP_RELAY_URL isn't set: LINK PLAY > ONLINE needs the player's own relay"; fi
+          cmake -S linux -B linux/build -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_LTO=OFF -DPOCKET_MELONDS=ON -DPOCKET_AZAHAR=ON -DPOCKET_VERSION=${{ needs.plan.outputs.version }} -DPOCKET_DISCORD_APP_ID=${{ vars.POCKET_DISCORD_APP_ID }} "-DPOCKET_COOP_RELAY_URL=${relay}"
           cmake --build linux/build
           ccache --show-stats || true
           ctest --test-dir linux/build --output-on-failure

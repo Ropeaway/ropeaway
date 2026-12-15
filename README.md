@@ -625,6 +625,12 @@ Every change, one line each (a pull request that changes what the fork adds upda
   picture and `SAFETY NET KEPT` over the game; one per battle, up to three per game (the oldest replaced), listed under
   the slots in `STATES` and loaded with `UNDO LOAD` behind it. Never during hardcore, link play or a co-op battle; DS
   and 3DS come later.
+- **`AUTOSAVE`** (desktop, GBA games; `SETTINGS` > `GAMEPLAY`, on at first): a state kept after each big moment (a
+  badge, a trainer battle won, a new POKéDEX entry, a new area, the Hall of Fame, ten minutes of play without a save),
+  once back on the field, with `AUTOSAVED` over the game (`linux/autosave.c`). When a game starts and its autosave is
+  further on than the save (closed without saving, and not left properly since, which `CONTINUE` covers), a card
+  shows the two side by side and asks `RESTORE AUTOSAVE` or `PLAY FROM SAVE`. Restoring loads the state; the save
+  file is never written. Never during hardcore or link play; Android, DS, 3DS and PC fan games come next.
 - **`COPY AS SHOWDOWN` and `COPY TEAM` on `PARTY`** (desktop and Android): a summary copies the Pokemon, or the whole party (Eggs
   left out), to the clipboard as Showdown text, with only what the game can be read for (`3ds/core/pd_showdown.c`,
   the same writer as `EDIT SAVE`'s `COPY AS SHOWDOWN`). The app's is a port of it, rule for rule
@@ -1396,6 +1402,11 @@ Every change, one line each (a pull request that changes what the fork adds upda
 - **LINK PLAY** on the desktop host: two to four GBA games side by side in one window on the app's own link cable
   (`pk_link.c`), from a GBA game's options or `SETTINGS` > `LIBRARY`. Saves go through the desktop's checked save
   with a backup first; a second copy of a game plays `<save> (link 2)`.
+- **LINK PLAY > ONLINE** on the desktop host: one GBA game links with another player's over the internet, through
+  the co-op relay (`server/coop-relay`) the Android app's co-op uses. One player hosts and reads out a room code, the
+  other joins with it, and the host lets them in by trainer name and ID. The relay messages, encryption (Noise IK)
+  and the joiner checks are the Android co-op link's, ported to C (`linux/coop_*.c`, `linux/link_online.c`); only
+  the cable's 16-bit words cross over (`pk_link_net.c`), and the save is backed up before the link starts.
 - **EDIT SAVE's COPY WHAT?**: `PRESETS` and `PASTE SET` first ask what to take from a set: all of it, `STATS ONLY`
   (nature, IVs, EVs) or any mix of nature, IVs, EVs, moves, held item and ability, so a Pokemon can keep its moves.
   They are the first two rows of a Pokemon's edit screen.

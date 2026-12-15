@@ -807,6 +807,16 @@ on there if you like), and it never runs with hardcore achievements, in link pla
 or in a co-op battle. It works in GBA and Game Boy games: DS and 3DS games come
 later. See [Saves](saves.md#safety-net).
 
+`AUTOSAVE` (in `SETTINGS`, `GAMEPLAY`, on at first) keeps a state for you after
+every big moment: a new badge, a trainer battle won, a new Pokémon in your
+Pokédex, a new area, the Hall of Fame, and every ten minutes of play without a
+save. It waits until you're back on the field, then goes to `DATA\states` with a
+picture, and `AUTOSAVED` shows over the game. When you start the game again and
+the autosave is further on than your save (you closed it without saving), a card
+shows the two side by side and asks: `RESTORE AUTOSAVE` or `PLAY FROM SAVE`.
+Restoring never writes your save file, so save in the game to keep it. It works in
+GBA games for now. See [Saves](saves.md#autosave).
+
 `RESUME GAMES` (in `SETTINGS`, `APP`, `ASK` at first) keeps your place when you
 leave a GBA or Game Boy game. With `ASK`, the next time you open it you're asked
 `Continue where you left off?`: `Continue` puts you back where you were,
@@ -1177,6 +1187,44 @@ While the link runs:
 
 Link play is only the games: no companion, `EXPAND`, HUD, rewind or states
 while it runs.
+
+### Online link play
+
+`ONLINE` in `LINK PLAY` joins your game to one other player's over the
+internet, through the co-op relay Ropeaway's phone app uses for co-op. You each
+play one GBA game, and trade or battle at the cable club as you would with a
+cable between two consoles.
+
+1. Pick `GAME` (the game you picked for `LINK PLAY` is there to begin with).
+2. One of you picks `HOST`. Ropeaway shows a six character `ROOM CODE`, like
+   `K7Q-4MX`. Tell it to the other player.
+3. The other player picks `JOIN` and types the code.
+4. The host sees `SOMEONE WANTS TO LINK` with the other player's trainer name
+   and ID. `LET THEM IN` starts both games; `SAY NO` turns them away and keeps
+   the room open for someone else. Only let in someone you know.
+
+The host's game is the one the other waits for, so when the cable club asks
+you to confirm the link, the host confirms it. A bar under the game shows the
+cable: green when both games are at the cable club, orange while the other
+player's game isn't, and grey once the link closed.
+
+Each game plays its own save, backed up first as when you open it, and only
+the game itself writes to it. The other player's game never touches your save:
+what crosses the internet is only what a link cable carries. `LINK PLAY`
+won't link a save with a copy of itself, or with someone on another version of
+Ropeaway.
+
+`RELAY` says which relay is used. A release has one built in (`BUILT-IN`).
+To use another, pick `RELAY` and type its address, like `relay.example.com`
+(an `https` one); leave it empty to go back to the built-in one. Both players
+need the same relay.
+
+Over the internet every exchange between the games waits for the other side,
+so the link runs slower than a cable when your connection to the relay is
+slow. Trades and battles still work; they just take longer. There is no
+fast-forward, rewind or states while it runs. `MENU` (`Esc`) asks
+`KEEP PLAYING` or `LEAVE`. If the other player leaves, you're told so and your
+game carries on as if the cable were pulled: save, then leave.
 
 ## Full screen and controllers
 

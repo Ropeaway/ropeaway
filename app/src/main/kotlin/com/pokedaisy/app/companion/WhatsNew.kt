@@ -796,6 +796,12 @@ object WhatsNew {
         "0.4.45",
         listOf(
             Section(
+                NEW,
+                listOf(
+                    "Link play online: on Windows and Linux, Host or Join with a room code to link two GBA games over the internet through the same co-op relay as Android.",
+                ),
+            ),
+            Section(
                 FIXES,
                 listOf(
                     "Game info for Black 2: files named \"Black Version 2 (USA, Europe)\" or \"Boundless Black Version 2\" now get their game info on both apps.",
