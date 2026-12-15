@@ -1898,6 +1898,17 @@ class PokeDaisyActivity : Activity() {
             else Hotkeys.setBindingNamed(dir, action, keyNames, takeFrom)
             hotkeys = Hotkeys.load(getExternalFilesDir(null) ?: filesDir).also { it.holds = ::hotkeyHolds }
         }
+        override fun setHotkeyColumn(action: Hotkeys.Action, keyNames: List<String>, takeFrom: List<Hotkeys.Action>) {
+            val dir = getExternalFilesDir(null) ?: filesDir
+            Hotkeys.setBindingNamed(dir, action, keyNames, takeFrom, replaceKind = true)
+            hotkeys = Hotkeys.load(dir).also { it.holds = ::hotkeyHolds }
+        }
+        override val hasKeyboard get() = resources.configuration.keyboard == android.content.res.Configuration.KEYBOARD_QWERTY
+        override fun clearHotkeyColumn(action: Hotkeys.Action, pad: Boolean) {
+            val dir = getExternalFilesDir(null) ?: filesDir
+            Hotkeys.clearKind(dir, action, pad)
+            hotkeys = Hotkeys.load(dir).also { it.holds = ::hotkeyHolds }
+        }
         override fun restartGame() = this@PokeDaisyActivity.restartGame()
         override fun closeGame() {
             exitGame()   // drives the normal onPause()/onStop() lifecycle, which already suspends+saves

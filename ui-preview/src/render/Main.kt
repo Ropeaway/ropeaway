@@ -279,7 +279,15 @@ class FakeSettings(showHintsInitially: Boolean = true, initialTabs: List<String>
     override val hotkeysEnabled get() = hotkeysOn
     override fun setHotkeysEnabled(on: Boolean) { hotkeysOn = on }
     // SAVE STATE on X, so picking X elsewhere shows the KEY IN USE confirm.
-    override fun hotkeyBindings() = Hotkeys.Action.entries.associateWith { if (it == Hotkeys.Action.SAVE_STATE) listOf("BUTTON_X") else listOf("BUTTON_Y") }
+    // A keyboard key beside some, so HOTKEYS' KEYBOARD column has some to show.
+    override fun hotkeyBindings() = Hotkeys.Action.entries.associateWith {
+        when (it) {
+            Hotkeys.Action.SAVE_STATE -> listOf("BUTTON_X", "F1")
+            Hotkeys.Action.FF_TOGGLE -> listOf("BUTTON_Y", "TAB")
+            Hotkeys.Action.FF_FASTER -> listOf("BUTTON_SELECT+DPAD_RIGHT", "PAGE_UP")
+            else -> listOf("BUTTON_Y")
+        }
+    }
     override fun setHotkeyBinding(action: Hotkeys.Action, keyNames: List<String>?, takeFrom: List<Hotkeys.Action>) {}
     override fun restartGame() {}
     override fun closeGame() {}
@@ -1770,6 +1778,7 @@ fun main(args: Array<String>) {
         Shot("$g-back-settings-hotkeys-capture", bw, bh, bd, companion("SETTINGS")) {
             onNodeWithText("HOTKEYS").performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
             onNodeWithText("SAVE STATE").performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
+            onNodeWithText("SET CONTROLLER").performClick() // the row asks which column first
             onAllNodesWithText("PRESS KEYS…").onFirst().assertExists()
             pressKeys(android.view.KeyEvent.KEYCODE_BACK)
             onAllNodesWithText("PRESS KEYS…").assertCountEquals(0) // no longer waiting...
@@ -2008,6 +2017,7 @@ fun main(args: Array<String>) {
         Shot("$g-settings-hotkeys-capture", bw, bh, bd, companion("SETTINGS")) {
             onNodeWithText("HOTKEYS").performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
             onNodeWithText("LOAD STATE").performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
+            onNodeWithText("SET CONTROLLER").performClick() // the row asks which column first
             pressKeys(android.view.KeyEvent.KEYCODE_BUTTON_SELECT, android.view.KeyEvent.KEYCODE_BUTTON_R1)
         },
         // A GBA button waiting for its button: CANCEL alone (A always keeps a key).
@@ -2019,6 +2029,7 @@ fun main(args: Array<String>) {
         Shot("$g-settings-hotkeys-clash", bw, bh, bd, companion("SETTINGS")) {
             onNodeWithText("HOTKEYS").performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
             onNodeWithText("LOAD STATE").performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
+            onNodeWithText("SET CONTROLLER").performClick() // the row asks which column first
             pressKeys(android.view.KeyEvent.KEYCODE_BUTTON_X, release = true)
             onAllNodesWithText("KEY IN USE").onFirst().assertExists()
         },
