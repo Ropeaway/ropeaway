@@ -1766,6 +1766,9 @@ Every change, one line each (a pull request that changes what the fork adds upda
   with the wings out) and clicked; `FIGHT` and `POKéMON` open the move and party lists (`BEST` / `OUT`, greyed rows part
   see-through over the game). The companion's `BATTLE` tab now drives the battle too, and closes after a pick so the
   game plays it. `SETTINGS` > `SCREEN` > `BATTLE BUTTONS` turns them off (saved as `nobattlebuttons`).
+- **The FIGHT list fits a short game picture**: where four full move cards and `CANCEL` don't fit under the game's
+  height, each card drops to one line (name and `PP`) and `CANCEL` shrinks, instead of the list running off the bottom
+  and the cards' second lines spilling out (the companion's BATTLE tab's cards do the same).
 - **SPOILERS on the desktop host**, as on Android: SETTINGS > COMPANION > SPOILERS (`SHOW` / `HIDE`, per game; a new
   save is asked once it's in the game, a save further on the first time the DEX or GUIDE opens). On `HIDE` the DEX's
   unseen entries are `-----` and shut (`SHOW IT`), EVOLVE's unseen names and MOVES' moves past the party's level are
