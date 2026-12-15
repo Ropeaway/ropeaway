@@ -117,6 +117,7 @@ internal val trLibrary: Map<String, Tr> = mapOf(
     "game name" to Tr(ja = "ゲームの なまえ", fr = "nom du jeu", de = "Spielname", it = "nome del gioco", es = "nombre del juego", br = "nome do jogo", pt = "nome do jogo", ko = "게임 이름"),
     "SEARCH GAMES" to Tr(ja = "ゲームを さがす", fr = "CHERCHER UN JEU", de = "SPIEL SUCHEN", it = "CERCA GIOCHI", es = "BUSCAR JUEGOS", br = "BUSCAR JOGOS", pt = "PROCURAR JOGOS", ko = "게임 검색"),
     "No games match your search." to Tr(ja = "みつかりませんでした。", fr = "Aucun jeu ne correspond.", de = "Kein Spiel gefunden.", it = "Nessun gioco trovato.", es = "Ningún juego coincide.", br = "Nenhum jogo encontrado.", pt = "Nenhum jogo encontrado.", ko = "검색과 일치하는 게임이 없어요."),
+    "Search games" to Tr(ja = "ゲームを さがす", fr = "Chercher un jeu", de = "Spiele suchen", it = "Cerca giochi", es = "Buscar juegos", br = "Buscar jogos", pt = "Procurar jogos", ko = "게임 검색"),
     "SEARCH" to Tr(ja = "さがす", fr = "CHERCHER", de = "SUCHEN", it = "CERCA", es = "BUSCAR", br = "BUSCAR", pt = "PESQUISAR", ko = "검색"),
     "SAVING COVER…" to Tr(ja = "カバーを ほぞんちゅう…", fr = "ENREGISTREMENT…", de = "SPEICHERE COVER…", it = "SALVO COPERTINA…", es = "GUARDANDO PORTADA…", br = "SALVANDO CAPA…", pt = "A GUARDAR CAPA…", ko = "커버 저장 중…"),
     "LOADING…" to Tr(ja = "よみこみちゅう…", fr = "CHARGEMENT…", de = "LADE…", it = "CARICAMENTO…", es = "CARGANDO…", br = "CARREGANDO…", pt = "A CARREGAR…", ko = "불러오는 중…"),
