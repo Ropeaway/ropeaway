@@ -44,7 +44,7 @@ class CoverArtFolderTest {
         val art = file(gba, "BoxArt/Pokémon Elysium.JPG")
         assertEquals(art, CoverArtSync.folderBoxArt(rom))
         val hack = file(gba, "Generation 3 Evolved (v1.1.3).gba")
-        val byLabel = file(gba, "boxart/Pokémon Generation 3 Evolved.png")
+        val byLabel = file(gba, "BoxArt/Pokémon Generation 3 Evolved.png")   // the same folder: two on a case-sensitive disk
         assertEquals(byLabel, CoverArtSync.folderBoxArt(hack, label = "Generation 3 Evolved"))
     }
 

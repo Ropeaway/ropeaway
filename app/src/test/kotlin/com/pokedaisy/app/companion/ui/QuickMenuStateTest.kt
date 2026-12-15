@@ -423,7 +423,7 @@ class QuickMenuStateTest {
         // PD_QUICK_ORDER (the desktop's), with the app's own FLASH and ROD where they were.
         assertEquals(
             listOf("PC", "FLY", "FLASH", "REPEL", "BIKE", "ROD", "WILD", "SAVE_STATE", "LOAD_STATE", "REWIND", "FF", "SLOW",
-                "SCREENSHOT", "COMPANION", "PARTY", "BAG", "MAP", "GUIDE"),
+                "MUTE", "SCREENSHOT", "COMPANION", "PARTY", "BAG", "MAP", "GUIDE"),
             QuickAction.entries.map { it.name },
         )
     }

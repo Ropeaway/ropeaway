@@ -280,7 +280,7 @@ object WhatsNew {
                     "Patched games arrive ready: PATCH A ROM names them Pokemon - <Title> (you can change it), finds their box art, and their card says NEW VERSION when a newer release of the hack is known. Both apps.",
                     "Shelves: category pills over the game card on both apps.",
                     "Gold and Silver on both apps: FLY, the wild encounters switch and PC anywhere, as in Crystal.",
-                    "One-press picks on Android for the GBA hacks the Windows program knows.",
+                    "One-press picks: on Android for the GBA hacks the Windows program knows.",
                 ),
             ),
         ),
@@ -313,7 +313,7 @@ object WhatsNew {
                 NEW,
                 listOf(
                     "Diamond and Pearl BATTLE: the BATTLE tab, battle buttons and Full screen battle cards on Windows, Linux and Android.",
-                    "Sacred Gold and Storm Silver GUIDE on Android: wild creatures, items, bosses and evolutions, read from your cart.",
+                    "Sacred Gold and Storm Silver: the GUIDE on Android, with wild creatures, items, bosses and evolutions, read from your cart.",
                     "Showdown on Windows and Linux: copy your live party as Showdown text.",
                 ),
             ),
@@ -367,7 +367,7 @@ object WhatsNew {
             Section(
                 NEW,
                 listOf(
-                    "Android GUIDE for Renegade Platinum and Origin HeartGold: read from your cart, as on Windows.",
+                    "Renegade Platinum, Origin HeartGold: the GUIDE on Android, read from your cart, as on Windows.",
                 ),
             ),
         ),
@@ -833,6 +833,7 @@ object WhatsNew {
                 NEW,
                 listOf(
                     "New: AUTOSAVE in 3DS games on the desktop (new area, new party Pokemon, ten minutes)",
+                    "Default hotkeys: L3 COMPANION, R3 the new DISPLAY LAYOUT, L2 ZOOM TOGGLE, R2 FF TOGGLE, SELECT with the D-pad for zoom and FF speed. Only those buttons change once; every other hotkey stays.",
                 ),
             ),
             Section(
