@@ -381,6 +381,7 @@ static struct {
   struct my_font fonts[MY_FONTS_MAX];
   int count;
   char worn[64];
+  char builtin[24]; // my_fonts_wear_bytes's key while one of the program's own fonts is worn
   struct pd_glyph *glyphs;
 } store;
 
@@ -560,12 +561,12 @@ bool my_fonts_remove(const char *root, const char *file) {
 bool my_fonts_wear(const char *root, const char *file) {
   if (!file)
     file = "";
-  if (!strcmp(store.worn, file) && (!*file || store.glyphs))
+  if (!strcmp(store.worn, file) && !*store.builtin && (!*file || store.glyphs))
     return true;
   pd_font_app(NULL, 0);
   free(store.glyphs);
   store.glyphs = NULL;
-  store.worn[0] = 0;
+  store.worn[0] = store.builtin[0] = 0;
   if (!*file)
     return true;
   if (!font_file(file) || strchr(file, '/') || strchr(file, '\\'))
@@ -585,6 +586,24 @@ bool my_fonts_wear(const char *root, const char *file) {
   }
   store.glyphs = g;
   snprintf(store.worn, sizeof store.worn, "%s", file);
+  pd_font_app(g, count);
+  return true;
+}
+
+bool my_fonts_wear_bytes(const char *key, const unsigned char *b, size_t n) {
+  if (*store.builtin && !strcmp(store.builtin, key) && store.glyphs)
+    return true;
+  struct pd_glyph *g = malloc(sizeof *g * (size_t)pd_font_glyph_count);
+  int count = g ? my_font_glyphs(b, n, g) : 0;
+  if (count <= 0) {
+    free(g);
+    return false;
+  }
+  pd_font_app(NULL, 0);
+  free(store.glyphs);
+  store.glyphs = g;
+  store.worn[0] = 0;
+  snprintf(store.builtin, sizeof store.builtin, "%s", key);
   pd_font_app(g, count);
   return true;
 }

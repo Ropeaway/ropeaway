@@ -223,10 +223,19 @@ places, since they depend on the game.
 
 `SETTINGS` > `SCREEN` > `APP THEME` changes how Ropeaway looks outside a game:
 the game list's layout and the windows of its menus. `DARK MODE` (the moon or
-sun in the bar) still picks the light or dark side of each theme. The companion
-inside a game wears the same look's colours while `THEME` is on `THE LOOK'S`
-(the default), or a theme of your own when you pick one. PokeDaisy's colour and
-holiday themes are gone: if you wore one, the companion follows the look now.
+sun in the bar) still picks the light or dark side of each theme. PokeDaisy's
+colour and holiday themes are gone: if you wore one, the companion follows the
+look now.
+
+Inside a game the companion wears the same look while `THEME` is on `THE
+LOOK'S` (the default): its tabs, its `SETTINGS` and its questions (such as
+`PLAY WITHOUT SPOILERS?`) are the look's rounded cards, rims, picked row and
+page, as in the game list's `SETTINGS`. Its letters are the look's own font too
+(round letters for `STICKER`, pixel letters for `HANDHELD`, plain letters for
+`NIGHT TRAIL`) while `FONT TYPE` is on `PIXEL`; a font of your own from `MY
+LOOK` still wins. Pick a theme in `THEME` (one of your own, or a look by name)
+to get the pixel windows and `VIEW` back. Game Boy games keep their own black
+and white windows.
 
 There are three, all Ropeaway's own, and `STICKER` is the default. The older
 themes (`CLASSIC`, `SHOWCASE`, `CAROUSEL` and `RETRO`) are gone: if you had
@@ -280,7 +289,9 @@ wears the `APP THEME`'s colours.
   blue slate.
 
 `VIEW` is in the game list's `SETTINGS` and in the companion's, and the two are
-the same setting. It dresses the companion in every game but the Game Boy ones,
+the same setting. While `THEME` is on `THE LOOK'S` the `APP THEME`'s own cards
+dress the companion instead (see [App theme](#app-theme)), so `VIEW` takes effect once
+you pick a theme in `THEME`. It dresses the companion in every game but the Game Boy ones,
 which keep their own black and white windows. Outside a game the `APP THEME`'s
 own windows dress the menus. The party and the bag still show the game's own art, and
 `THEME`'s colours don't change `MODERN` yet.

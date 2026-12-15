@@ -5,6 +5,8 @@
 #include "stretch.h"
 #include "game_grid.h"
 #include "app_theme.h"
+#include "companion_skin.h"
+#include "ui_kit.h"
 #include "launch_splash.h"
 #include "home_screen.h"
 #include "game_sheet.h"
@@ -2687,6 +2689,20 @@ static void library_look(const struct pd_settings *st) {
   app_theme_menus(st->appTheme);
   if (st->appTheme != APP_THEME_CLASSIC)
     pd_modern = false; // APP THEME's windows win outside a game; VIEW MODERN dresses CLASSIC's menus and the companion
+}
+/* FONT TYPE in a game: the player's font; with PIXEL, while the companion wears its APP THEME's skin (pd_skinned),
+ * the theme's own face (Fredoka, Pixelify Sans or Outfit) as the app's 1-bit letters. Read again only on a change. */
+static void companion_font(const struct pd_settings *st) {
+  if (!*st->font && pd_skinned) {
+    int face = companion_skin_face(st->appTheme);
+    char key[16];
+    snprintf(key, sizeof key, "face%d", face);
+    size_t n;
+    const unsigned char *b = uk_face_ttf(face, true, &n);
+    if (my_fonts_wear_bytes(key, b, n))
+      return;
+  }
+  my_fonts_wear(root, st->font);
 }
 /* After a game: the game list's own look again (its THEME, and MY LOOK's APP BACKGROUND rather than the companion's). */
 static void library_look_again(void) {
@@ -9022,13 +9038,17 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
     static long long lookKey = -1;
     pd_settings_follow_system(&settings); // DARK MODE AUTO: the system's theme, looked at every few seconds
     // LANGUAGE too: the HUD and the panels are drawn again in the new words.
-    long long lookNow = (settings.darkMode ? 1 : 0) | (settings.language + 1) << 1 | (long long)settings.theme << 8;
+    // APP THEME too: STICKER, HANDHELD and NIGHT TRAIL dress the companion in their own cards (companion_skin.h).
+    long long lookNow = (settings.darkMode ? 1 : 0) | (settings.language + 1) << 1 | (long long)settings.appTheme << 6 |
+                        (settings.viewModern ? 1LL : 0) << 5 | (long long)settings.theme << 10;
     if (lookNow != lookKey) {
       lookKey = lookNow;
+      pd_skin = companion_skin(settings.appTheme);
       pd_look_apply(&game, &settings);
       hudDrawnKey = 0;
       panelGen++;
     }
+    companion_font(&settings);
     gameScaling = settings.aspect == PD_ASPECT_ORIGINAL || !wideSupported ? settings.scaling : PD_SCALE_INTEGER;
     // MY LOOK: the companion's picture and SIDE BARS as the settings say now (decoded once, then kept).
     host.lookPictures = my_look_pictures(root);

@@ -72,6 +72,18 @@ extern const struct pd_look* pd_cur;
 extern bool pd_modern;
 extern const struct pd_look pd_modern_looks[2]; // light, dark
 extern bool pd_dark; // DARK MODE, as pd_look_apply last saw it
+// A host's own windows for the companion (the desktop's APP THEME, linux/companion_skin.c). In a game, while THEME is
+// THE LOOK'S, they take the place of the theme's pixel windows and of VIEW: rounded cards in the APP THEME's colours on
+// its page. A THEME the player picks, and a Game Boy game's own windows, still win. NULL (the default): none.
+struct pd_skin {
+    struct pd_look look[2]; // light, dark
+    uint32_t page[2][2];    // the page's top and bottom colours, light and dark
+    int radius;             // the cards' corners
+    uint32_t shadow;        // a hard shadow shadowX / shadowY down and right of each card; PD_NO_SHADOW: none
+    int shadowX, shadowY;
+};
+extern const struct pd_skin* pd_skin; // the host sets it before pd_look_apply
+extern bool pd_skinned;               // pd_look_apply put pd_skin on (pd_modern is on with it)
 // The backdrop's stripes and band as they stand now (a game's own, the theme's wash, dark mode's scrim).
 extern uint32_t pd_backdrop_colors[3];
 // A colour of a game's own backdrop art under the same wash and scrim.
