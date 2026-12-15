@@ -2,7 +2,7 @@
 // hand: change those and run `make -C 3ds tables`. The keys the 3DS / Linux code uses, in strcmp order (pd_tr.h).
 #include "pd_tr.h"
 
-const struct pd_tr_entry pd_tr_table[918] = {
+const struct pd_tr_entry pd_tr_table[921] = {
     { "  NONE", { "  NONE", "  AUCUN", "  KEINS", "  NESSUNO", "  NINGUNO", "  NENHUM", "  NENHUM" } },
     { "  UNAVAILABLE", { "  UNAVAILABLE", "  INDISPONIBLE", "  NICHT VERFÜGBAR", "  NON DISPONIBILE", "  NO DISPONIBLE", "  INDISPONÍVEL", "  INDISPONÍVEL" } },
     { " (WITH %s)", { " (WITH %s)", " (AVEC %s)", " (MIT %s)", " (CON %s)", " (CON %s)", " (COM %s)", " (COM %s)" } },
@@ -108,6 +108,7 @@ const struct pd_tr_entry pd_tr_table[918] = {
     { "BRING BACK %s?", { "BRING BACK %s?", "RAMENER %s ?", "%s ZURÜCKHOLEN?", "RIPORTARE %s?", "¿DEVOLVER A %s?", "TRAZER %s DE VOLTA?", "TRAZER %s DE VOLTA?" } },
     { "BROWN", { "BROWN", "MARRON", "BRAUN", "MARRONE", "MARRÓN", "MARROM", "CASTANHO" } },
     { "BUILT IN", { "BUILT IN", "INTÉGRÉS", "EINGEBAUT", "INCLUSI", "INCLUIDOS", "EMBUTIDOS", "INCLUÍDOS" } },
+    { "BUILT-IN", { "BUILT-IN", "INTÉGRÉS", "EINGEBAUT", "INCLUSI", "INCLUIDOS", "INCLUÍDAS", "INCLUÍDAS" } },
     { "BULLETIN BOARD", { "BULLETIN BOARD", "TABLEAU", "PINNWAND", "BACHECA", "TABLÓN", "MURAL", "QUADRO" } },
     { "BUTTONS", { "BUTTONS", "BOUTONS", "TASTEN", "PULSANTI", "BOTONES", "BOTÕES", "BOTÕES" } },
     { "BY GAME", { "BY GAME", "PAR JEU", "NACH SPIEL", "PER GIOCO", "POR JUEGO", "POR JOGO", "POR JOGO" } },
@@ -604,6 +605,7 @@ const struct pd_tr_entry pd_tr_table[918] = {
     { "RECENT", { "RECENT", "RÉCENTS", "ZULETZT", "RECENTI", "RECIENTES", "RECENTES", "RECENTES" } },
     { "RED", { "RED", "ROUGE", "ROT", "ROSSO", "ROJO", "VERMELHO", "VERMELHO" } },
     { "REDRAW", { "REDRAW", "REDESSIN", "NEUZEICHNEN", "RIDISEGNO", "REDIBUJADO", "REDESENHO", "REDESENHO" } },
+    { "RELAY", { "RELAY", "RELAIS", "RELAIS", NULL, "RETRANSMISOR", "RELÉ", "RELÉ" } },
     { "REMOVE", { "REMOVE", "RETIRER", "ENTFERNEN", "RIMUOVI", "QUITAR", "REMOVER", "REMOVER" } },
     { "REMOVE FONT?", { "REMOVE FONT?", "RETIRER LA POLICE ?", "SCHRIFT ENTFERNEN?", "RIMUOVERE IL CARATTERE?", "¿QUITAR LA FUENTE?", "REMOVER A FONTE?", "REMOVER A LETRA?" } },
     { "REMOVE PICTURE", { "REMOVE PICTURE", "RETIRER L'IMAGE", "BILD ENTFERNEN", "RIMUOVI IMMAGINE", "QUITAR IMAGEN", "REMOVER IMAGEM", "REMOVER IMAGEM" } },
@@ -637,6 +639,7 @@ const struct pd_tr_entry pd_tr_table[918] = {
     { "ROCK", { "ROCK", "ROCHER", "FELS", "ROCCIA", "ROCA", "ROCHA", "ROCHA" } },
     { "ROCK SMASH", { "ROCK SMASH", "ÉCLATE-ROC", "ZERTRÜMMERER", "SPACCAROCCIA", "GOLPE ROCA", "QUEBRA-PEDRA", "QUEBRA-PEDRA" } },
     { "ROM load failed", { "ROM load failed", "Échec du chargement de la ROM", "ROM konnte nicht geladen werden", "Caricamento della ROM non riuscito", "No se ha podido cargar la ROM", "Falha ao carregar a ROM", "Falha ao carregar a ROM" } },
+    { "ROOM CODE", { "ROOM CODE", "CODE DU SALON", "RAUMCODE", "CODICE STANZA", "CÓDIGO DE SALA", "CÓDIGO DA SALA", "CÓDIGO DA SALA" } },
     { "ROUTES", { "ROUTES", NULL, "ROUTEN", "PERCORSI", "RUTAS", "ROTAS", "ROTAS" } },
     { "RULES", { "RULES", "RÈGLES", "REGELN", "REGOLE", "REGLAS", "REGRAS", "REGRAS" } },
     { "RUN", { "RUN", "FUITE", "FLUCHT", "FUGA", "HUIR", "FUGIR", "FUGIR" } },
@@ -922,4 +925,4 @@ const struct pd_tr_entry pd_tr_table[918] = {
     { "♀ ONLY", { "♀ ONLY", "♀ SEULEMENT", "NUR ♀", "SOLO ♀", "SOLO ♀", "SÓ ♀", "SÓ ♀" } },
     { "♂ ONLY", { "♂ ONLY", "♂ SEULEMENT", "NUR ♂", "SOLO ♂", "SOLO ♂", "SÓ ♂", "SÓ ♂" } },
 };
-const int pd_tr_table_count = 918;
+const int pd_tr_table_count = 921;

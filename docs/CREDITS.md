@@ -166,7 +166,9 @@ and the download carries the license texts in its `licenses` folder.
   OFL 1.1) for the new looks' HOME screen.
 - **[TweetNaCl](https://tweetnacl.cr.yp.to)** (public domain; Bernstein, van Gastel, Janssen, Lange, Schwabe,
   Smetsers): the layout of the desktop's Ed25519 check (`3ds/core/pd_ed25519.c`), and **RFC 8032**'s reference code
-  for the Android app's (`Ed25519.kt`), which DATA PACKS' signatures go through.
+  for the Android app's (`Ed25519.kt`), which DATA PACKS' signatures go through; and the X25519 of the desktop's
+  LINK PLAY > ONLINE (`linux/coop_crypto.c`), which follows its `crypto_scalarmult`. The rest of that link (Noise IK,
+  the relay's messages, room codes and the joiner checks) is a C port of the Android app's own co-op link.
 - **[PokeAPI](https://pokeapi.co)** (BSD 3-Clause): the National Dex species list.
 - **The game decompilations** by [pret](https://github.com/pret) (pokered, pokeyellow, pokegold, pokecrystal,
   pokeruby, pokeemerald, pokefirered, pokediamond, pokeplatinum, pokeheartgold, pmd-red), pokeemerald-expansion, Rangi42's

@@ -25,6 +25,14 @@ extern void (*pk_link_after_reset)(struct mCore*);
 struct VFile;
 extern struct VFile* (*pk_link_open_save)(int game, const char* path);
 
+/** One game on an outside cable (LINK PLAY > ONLINE, pk_link_net.c): [driver] carries its multiplayer link, the
+ * other game being somewhere else. The save as [pk_link_open]'s; run it with pk_link_net_run, not pk_link_run_frame. */
+struct GBASIODriver;
+bool pk_link_open_cable(const char* rom, const char* save, int sampleRate, struct GBASIODriver* driver);
+
+/** Every game's audio since the last call into its buffer (pk_link_run_frame does it itself). */
+void pk_link_drain_audio(void);
+
 int pk_link_count(void);
 
 /** One frame of game 0, the others kept in step with it. False on a lockstep fault (both waiting), reported once. */

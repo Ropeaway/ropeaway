@@ -50,6 +50,7 @@ All settable by environment variable (defaults shown).
 
 | Variable | Default | Meaning |
 | --- | --- | --- |
+| `BIND_HOST` | every address | the address both ports listen on (`127.0.0.1` keeps a test relay on this machine) |
 | `PORT` | 8080 | WebSocket port |
 | `HEALTH_PORT` | 8081 | `/healthz` port |
 | `MAX_ROOMS` | 10000 | rooms at once |

@@ -3,7 +3,7 @@ title: Link play
 summary: Run two to four GBA games at once, joined as if by a link cable, to trade, battle and mix records between them.
 section: player
 order: 7
-keywords: [link, link cable, cable, trade, trading, trade with myself, trade evolution, two games, multiplayer, colosseum, record mixing, record corner, cable club, second save]
+keywords: [link, link cable, cable, online, internet, room code, relay, trade, trading, trade with myself, trade evolution, two games, multiplayer, colosseum, record mixing, record corner, cable club, second save]
 ---
 
 Some Pokémon only evolve when traded, and each version has Pokémon the other doesn't. On a real Game Boy Advance that takes two consoles and a cable. `LINK PLAY` runs two to four GBA games side by side on your device and joins them as if by a link cable, so you can trade with yourself, battle your other save or mix records, all through the games' own Pokémon Centers.
@@ -40,7 +40,7 @@ What doesn't work:
 
 Link play is only the games: no companion, `EXPAND`, HUD or save states while it runs.
 
-On Windows and Linux, `LINK PLAY` is in a GBA game's options and in `SETTINGS` > `LIBRARY`, and the games share the window. See [Windows](windows.md#link-play) for its keys.
+On Windows and Linux, `LINK PLAY` is in a GBA game's options and in `SETTINGS` > `LIBRARY`, and the games share the window. See [Windows](windows.md#link-play) for its keys. There, `LINK PLAY` > `ONLINE` also links your game with another player's over the internet, with a room code: see [Online: a link with someone else](windows.md#online-a-link-with-someone-else).
 
 ## Leaving
 
