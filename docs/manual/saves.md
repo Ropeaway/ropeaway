@@ -132,7 +132,15 @@ The Windows and Linux version has the same tool under `SETTINGS` > `SAVES` > `IM
 
 ## Sync saves between devices
 
-The Windows and Linux version can keep a game's save in a folder another program syncs, such as Syncthing or a cloud drive: `SETTINGS` > `SAVES` > `SYNC FOLDER`. Closing a game copies its save there, and starting a game asks before it uses a newer synced save, with yours backed up first. See [Sync saves between devices](windows.md#sync-saves-between-devices) in the Windows and Linux page.
+Play the same save on your handheld and another device (a second handheld, or a computer running Ropeaway): Settings > `FOLDERS` > `SYNC FOLDER` > `CHOOSE FOLDER`, then pick a folder that another app keeps the same on both, such as a Syncthing folder or a cloud drive's synced folder. `OFF` (the default) turns it off again. Ropeaway doesn't sync anything over the internet itself: it only reads and writes that folder.
+
+- **When you close a game** (or leave it), its save is copied into the folder as `<game>.sav`, named after the game's file without its extension (`My Game.gba` gives `My Game.sav`), with a small `<game>.json` beside it that says when the save was written and on which device.
+- **When you start a game from the library** and the folder's copy is newer than yours, you're asked which to play. `USE SYNCED SAVE` puts the folder's copy in place of yours (yours is backed up first, and the game starts from the synced save). `KEEP THIS ONE` plays yours and puts it in the folder when you close the game. `LATER` plays yours and leaves the folder alone, so you're asked again next time.
+- **If both saves changed** since the last sync (you played on both devices without syncing in between), the question says `TWO DIFFERENT SAVES` and shows when each was written. Pick the one to keep. Saves are never merged.
+
+Your save is never lost. Every save that's replaced, on this device or in the folder, goes to `SAVE BACKUPS` first, and nothing is written while a game is running. If the folder's copy is still arriving (its `.sav` and `.json` don't match yet), it's left alone and you're not asked. If the folder can't be reached, the game plays as usual and a message says so.
+
+Name the game's file the same way on every device, since that's how its save is matched. The Windows and Linux version has the same setting under `SETTINGS` > `SAVES`, with the same files, so a save synced there is offered here, and the other way round. See [Sync saves between devices](windows.md#sync-saves-between-devices) in the Windows and Linux page.
 
 ## Resuming where you left off
 

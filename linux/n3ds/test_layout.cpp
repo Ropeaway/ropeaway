@@ -132,6 +132,33 @@ int main() {
   // The layout steps round both ways.
   assert(layout_step(L_COUNT - 1, 1) == 0 && layout_step(0, -1) == L_COUNT - 1 && layout_step(99, 1) == 0);
   assert(std::string_view(layout_name(L_PIP)) == "PICTURE IN PICTURE");
+  // ONE SCREEN's side panel: in a TV's bars at half size or more, level with the top screen's bottom; none when the
+  // touch screen floats in, when swapped, or with no room beside the top screen.
+  {
+    const Placement tv = place(L_ONE, 1920, 1080, false, false);
+    assert(tv.side.shown() && tv.side.x >= tv.top.x + tv.top.w && tv.side.x + tv.side.w <= 1920);
+    assert(tv.side.w >= LAYOUT_TOUCH_W / 2 && std::abs(tv.side.w * 3 - tv.side.h * 4) <= 4);
+    assert(tv.side.y + tv.side.h == tv.top.y + tv.top.h && !tv.touch.shown());
+    assert(place(L_ONE, 1920, 1200, false, false).side.shown());
+    assert(place(L_ONE, 2560, 1080, false, false).side.w > tv.side.w);  // wider bars, a larger panel
+    assert(!place(L_ONE, 1920, 1080, false, true).side.shown());
+    assert(!place(L_ONE, 1920, 1080, true, false).side.shown());
+    assert(!place(L_ONE, 1600, 960, false, false).side.shown());
+    assert(!place(L_PIP, 1920, 1080, false, false).side.shown());
+  }
+  // L2 / Tab: a tap toggles the touch screen, a hold peeks; a hold that put it away leaves it away.
+  {
+    TouchPeek k;
+    bool in = k.press(100, false);
+    assert(in && k.release(105, in));  // tap: stays in
+    in = k.press(200, in);
+    assert(!in && !k.release(203, in));  // tap again: out
+    in = k.press(300, false);
+    assert(in && !k.release(300 + TouchPeek::HOLD, in));  // held: out again on letting go
+    in = k.press(400, true);
+    assert(!in && !k.release(400 + 2 * TouchPeek::HOLD, in));  // held while it was in: stays out
+    assert(k.release(500, true));  // a let-go with no press leaves it be
+  }
   // The page combine (SWAP SCREENS during an Ultra Sun / Ultra Moon page): SIDE BY SIDE on a TV keeps both readable.
   {
     const Placement both = place(L_SIDE, 1920, 1080, false, false);
