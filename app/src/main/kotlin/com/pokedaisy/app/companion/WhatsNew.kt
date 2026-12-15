@@ -912,7 +912,7 @@ object WhatsNew {
             Section(
                 FIXES,
                 listOf(
-                    "Fan games on Android: Realidea plays and fills the screen (checked through a new game, a save and its load). Older fan games that drew small in a corner fill the screen too.",
+                    "Fan games on Android: Realidea plays and fills the screen (checked through a new game, a save and its load). Opalo, which drew small in a corner, fills the screen too.",
                 ),
             ),
         ),
