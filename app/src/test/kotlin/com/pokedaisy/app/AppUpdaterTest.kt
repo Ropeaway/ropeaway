@@ -33,4 +33,21 @@ class AppUpdaterTest {
         assertFalse(AppUpdater.isNewer("1.0.0-beta.1", "1.0.0-beta.1"))
         assertFalse(AppUpdater.isNewer("0.9.0", "1.0.0-beta.1"))
     }
+
+    @Test
+    fun notesLoseTheirMarkdown() {
+        val notes = "### Fixes\r\n\r\n**Saves** load on the `Thor` (#491)\n\n\n- [game info](https://x.y) for *every* game (#490, #488)\n---\nDownload `Ropeaway-0.4.12.apk` here.\n\n"
+        assertEquals(
+            listOf(
+                AppUpdater.NoteLine("FIXES", heading = true),
+                AppUpdater.NoteLine(""),
+                AppUpdater.NoteLine("Saves load on the Thor"),
+                AppUpdater.NoteLine(""),
+                AppUpdater.NoteLine("- game info for every game"),
+                AppUpdater.NoteLine(""),
+                AppUpdater.NoteLine("Download Ropeaway-0.4.12.apk here."),
+            ),
+            AppUpdater.noteLines(notes),
+        )
+    }
 }

@@ -58,6 +58,43 @@ object AppUpdater {
         return found.maxWithOrNull { a, b -> compareVersions(a.version, b.version) }
     }
 
+    /** One line of a release's notes as the update dialog draws it; [heading] lines get the label colour. */
+    data class NoteLine(val text: String, val heading: Boolean = false)
+
+    /**
+     * GitHub's markdown flattened for the pixel font, which draws text as it is: `### Fixes`
+     * becomes the heading FIXES, `**bold**`, `` `code` `` and `[text](url)` keep only their
+     * text, list items keep a leading "- ", PR numbers like " (#491)" go, and blank lines
+     * collapse to one gap (an empty [NoteLine]).
+     */
+    fun noteLines(markdown: String): List<NoteLine> {
+        val out = mutableListOf<NoteLine>()
+        val body = markdown.replace("\r\n", "\n").replace(Regex("<!--.*?-->", RegexOption.DOT_MATCHES_ALL), "")
+        for (raw in body.lines()) {
+            val line = raw.trim()
+            if (line.isEmpty() || line.matches(Regex("[-*_]{3,}"))) {
+                if (out.isNotEmpty() && out.last().text.isNotEmpty()) out += NoteLine("")
+                continue
+            }
+            val heading = Regex("^#{1,6}\\s+(.*)$").find(line)
+            val item = Regex("^[-*+]\\s+(.*)$").find(line)
+            out += when {
+                heading != null -> NoteLine(inline(heading.groupValues[1]).uppercase(), heading = true)
+                item != null -> NoteLine("- " + inline(item.groupValues[1]))
+                else -> NoteLine(inline(line))
+            }
+        }
+        while (out.lastOrNull()?.text?.isEmpty() == true) out.removeAt(out.lastIndex)
+        return out
+    }
+
+    private fun inline(s: String): String = s
+        .replace(Regex("!?\\[([^\\]]*)]\\([^)]*\\)"), "$1")
+        .replace(Regex("\\s*\\(#\\d+(?:,\\s*#\\d+)*\\)"), "")
+        .replace("**", "").replace("__", "").replace("`", "")
+        .replace(Regex("(?<![\\w*])\\*(\\S[^*]*?)\\*(?![\\w*])"), "$1")
+        .trim()
+
     fun isNewer(candidate: String, current: String): Boolean = compareVersions(candidate, current) > 0
 
     /**

@@ -240,7 +240,12 @@ fun UpdateDialog(flow: AppUpdateFlow, m: GbaTextMetrics, small: GbaTextMetrics) 
                         )
                         if (r.notes.isNotEmpty()) {
                             Spacer(Modifier.height(m.u * 4))
-                            GbaText(r.notes, OptionColors.muted, OptionColors.mutedShadow, small, maxLines = Int.MAX_VALUE)
+                            // GitHub's markdown, flattened: headings in the label colour, the rest muted.
+                            for (line in AppUpdater.noteLines(r.notes)) {
+                                if (line.text.isEmpty()) Spacer(Modifier.height(small.u * 3))
+                                else if (line.heading) GbaText(line.text, OptionColors.label, OptionColors.labelShadow, small, maxLines = Int.MAX_VALUE)
+                                else GbaText(line.text, OptionColors.muted, OptionColors.mutedShadow, small, maxLines = Int.MAX_VALUE)
+                            }
                         }
                         flow.error?.let {
                             Spacer(Modifier.height(m.u * 4))
