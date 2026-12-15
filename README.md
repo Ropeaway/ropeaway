@@ -1003,6 +1003,9 @@ Every change, one line each (a pull request that changes what the fork adds upda
   page's green "!" on its key), back and SAVE. A gold ring follows the game's cursor so a controller on a TV plays it
   with the D-pad, A and Y; a click presses an option. The page an option opens brings the touch screen in until the X
   menu is back. Found by the menu's own colours (Ultra Sun's yellow, Ultra Moon's blue), not game memory.
+- **3DS `ONE SCREEN` side panel** (desktop host, Azahar and NATIVE 3DS): when the window has room beside the top
+  screen (a 16:9 TV's bars), the touch screen shows there small and live, so Omega Ruby and Alpha Sapphire's DexNav
+  and AreaNav, X and Y's PSS or the Rotom Dex map stay in sight; a click brings it in over the game.
 - **Hold L2 (Tab) to peek at a 3DS game's touch screen** (desktop host): a tap still brings it in or out, but held it
   stays in only until you let go, for the screens X, Y, Omega Ruby and Alpha Sapphire keep on the touch screen outside
   a battle (PlayNav and its DexNav, the PSS, Amie) in `ONE SCREEN` on a TV.

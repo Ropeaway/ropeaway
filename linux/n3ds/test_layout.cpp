@@ -132,6 +132,20 @@ int main() {
   // The layout steps round both ways.
   assert(layout_step(L_COUNT - 1, 1) == 0 && layout_step(0, -1) == L_COUNT - 1 && layout_step(99, 1) == 0);
   assert(std::string_view(layout_name(L_PIP)) == "PICTURE IN PICTURE");
+  // ONE SCREEN's side panel: in a TV's bars at half size or more, level with the top screen's bottom; none when the
+  // touch screen floats in, when swapped, or with no room beside the top screen.
+  {
+    const Placement tv = place(L_ONE, 1920, 1080, false, false);
+    assert(tv.side.shown() && tv.side.x >= tv.top.x + tv.top.w && tv.side.x + tv.side.w <= 1920);
+    assert(tv.side.w >= LAYOUT_TOUCH_W / 2 && std::abs(tv.side.w * 3 - tv.side.h * 4) <= 4);
+    assert(tv.side.y + tv.side.h == tv.top.y + tv.top.h && !tv.touch.shown());
+    assert(place(L_ONE, 1920, 1200, false, false).side.shown());
+    assert(place(L_ONE, 2560, 1080, false, false).side.w > tv.side.w);  // wider bars, a larger panel
+    assert(!place(L_ONE, 1920, 1080, false, true).side.shown());
+    assert(!place(L_ONE, 1920, 1080, true, false).side.shown());
+    assert(!place(L_ONE, 1600, 960, false, false).side.shown());
+    assert(!place(L_PIP, 1920, 1080, false, false).side.shown());
+  }
   // L2 / Tab: a tap toggles the touch screen, a hold peeks; a hold that put it away leaves it away.
   {
     TouchPeek k;
