@@ -33,7 +33,45 @@ sections = {
   'loader' => "def r18_load(code, f)\n  Dir.foreach('.') { }\n  eval(code, nil, f)\nend\nr18_load(\"case 1\\nwhen 1: $r18_loaded = :yes\\nend\\n\", 'Folder.rb')\n"
 }
 $RGSS_SCRIPTS = sections.map.with_index { |(name, src), i| [i, name, Zlib::Deflate.deflate(src), src.dup] }
+
+# The player's Input (its keys by Windows key code), its frame count, and the app's Win32API stand-in (0 for all).
+module Graphics
+  @f = 0
+  def self.frame_count; @f; end
+  def self.tick; @f += 1; end
+end
+module Input
+  @down = []
+  @updates = 0
+  class << self; attr_accessor :down, :updates; end
+  def self.update; @updates += 1; end
+  def self.pressex?(vk); @down.include?(vk); end
+end
+class Win32API
+  def initialize(_dll, func, *_rest); @func = func.to_s; end
+  def call(*_a); 0; end
+  alias Call call
+end
 load ARGV[0]
+
+key = Win32API.new('user32', 'GetAsyncKeyState', 'i', 'i')
+Input.down = [0x43]
+Input.update
+check("a game on the player's Input: GetAsyncKeyState answers from its keys", key.call(0x43) & 0x8000 != 0)
+check("a game on the player's Input: its update runs once a frame, as before", Input.updates == 1)
+def Input.update; end # the game's own Input, which asks Windows for each key
+Graphics.tick; Graphics.tick
+check('a key down reads as down', key.Call(0x43) & 0x8000 != 0 && key.call(0x0D) == 0)
+key.call(0x43)
+check("the game's own Input: the player's update runs here, once a frame", Input.updates == 2)
+Graphics.tick
+Input.down = []
+check('a key let go reads as up', key.call(0x43) == 0 && Input.updates == 3)
+Input.down = [0x25]
+kbs = "\0" * 256
+Win32API.new('user32', 'GetKeyboardState', 'p', 'i').call(kbs)
+check('GetKeyboardState marks the keys down', kbs.getbyte(0x25) == 0x80 && kbs.getbyte(0x43) == 0)
+check('other calls keep the stand-in', Win32API.new('user32', 'GetCursorPos', 'p', 'i').call('') == 0)
 
 broken = sections.keys.index('broken')
 $RGSS_SCRIPTS.each_with_index do |s, i|

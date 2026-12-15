@@ -404,6 +404,73 @@ end
   end
 end
 
+# The oldest Essentials (Insurgence) replace Input with their own, which asks Windows for each key (GetAsyncKeyState,
+# GetKeyState, GetKeyboardState through Win32API) and never runs the player's Input.update; the Win32API stand-in
+# answered 0, so no button reached the game. Those calls are answered from the player's own keys here (the touch
+# buttons and a controller press keys too), and when the game's Input never runs the player's update, it is run here,
+# once a frame, so the keys stay current. A game on the player's own Input keeps its update as it was.
+module RopeawayKeys
+  NATIVE_UPDATE = (defined?(::Input) && ::Input.respond_to?(:pressex?) ? (::Input.method(:update) rescue nil) : nil)
+  @native = -2 # the frame the player's update last ran through the game's Input
+  @mine = -1   # the frame it last ran here
+
+  class << self
+    attr_accessor :native
+
+    def frame
+      defined?(::Graphics) && ::Graphics.respond_to?(:frame_count) ? ::Graphics.frame_count : 0
+    end
+
+    def fresh
+      f = frame
+      return if @native >= f - 1 || @mine == f
+      @mine = f
+      NATIVE_UPDATE.call
+    end
+
+    # GetAsyncKeyState / GetKeyState: the high bit while the key [vk] is down.
+    def state(vk)
+      fresh
+      ::Input.pressex?(vk.to_i & 0xff) ? 0x8000 : 0
+    rescue StandardError
+      0
+    end
+
+    # GetKeyboardState: [buf]'s 256 bytes, 0x80 for each key down.
+    def keyboard(buf)
+      return 0 unless buf.is_a?(String) && buf.bytesize >= 256
+      fresh
+      256.times { |vk| buf.setbyte(vk, (vk > 0 && ::Input.pressex?(vk)) ? 0x80 : 0) }
+      1
+    rescue StandardError
+      0
+    end
+  end
+end
+
+if RopeawayKeys::NATIVE_UPDATE && defined?(::Win32API)
+  module Input
+    def self.update(*a)
+      RopeawayKeys.native = RopeawayKeys.frame
+      RopeawayKeys::NATIVE_UPDATE.call(*a)
+    end
+  end
+
+  Win32API.prepend(Module.new do
+    def call(*a)
+      case @func
+      when 'GetAsyncKeyState', 'GetKeyState' then RopeawayKeys.state(a[0])
+      when 'GetKeyboardState' then RopeawayKeys.keyboard(a[0])
+      else super
+      end
+    end
+
+    def Call(*a)
+      call(*a)
+    end
+  end)
+end
+
 Fixnum = Integer unless defined?(Fixnum)
 Bignum = Integer unless defined?(Bignum)
 
