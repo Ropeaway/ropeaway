@@ -16393,9 +16393,9 @@ static void editor_mon(struct save_edit *e, int box, int slot) {
     return;
   struct se_mon was = m; // as the save has it: STATS shows what changed
   editorRole = -1;
-  int selected = 0;
+  int selected = 0, section = -1, inner[8] = {0}; // the top row picked last, the section open, each one's last row
   while (running) {
-    /* the rows in this order: PRESETS and PASTE SET first, as a set is most often where an edit starts */
+    /* every row the screen can show; the sections below put them in order */
     enum { R_PRESET, R_PASTE, R_SPECIES, R_NICK, R_LEVEL, R_EXP, R_NATURE, R_ABILITY, R_HELD, R_FRIEND, R_MOVE,
            R_PPUPS = R_MOVE + 4, R_IVS, R_EVS, R_STATS, R_ROLES, R_QUICK, R_SHINY, R_OT, R_FROM, R_MAX_IVS, R_LEGAL,
            R_APPLY, R_MOVE_IT, R_COUNT };
@@ -16406,6 +16406,9 @@ static void editor_mon(struct save_edit *e, int box, int slot) {
     e->ops->abilities(e, m.species, &a1, &a2);
     const char *species = e->ops->species_name(e, m.species), *held = m.held ? e->ops->item_name(e, m.held) : "NONE";
     snprintf(text[R_SPECIES], 96, "POKEMON: %s", species ? species : "?");
+    char speciesName[40], abilityName[40]; // copies: a name can come back in a buffer the next name call reuses
+    snprintf(speciesName, sizeof speciesName, "%s", species ? species : "?");
+    snprintf(abilityName, sizeof abilityName, "%s", (m.ability ? a2 : a1) ? (m.ability ? a2 : a1) : "?");
     snprintf(text[R_NICK], 96, "NAME: %s", m.nick);
     snprintf(text[R_LEVEL], 96, "LEVEL: %d", m.level);
     snprintf(text[R_EXP], 96, "EXP: %ld", m.exp);
@@ -16436,24 +16439,104 @@ static void editor_mon(struct save_edit *e, int box, int slot) {
     snprintf(text[R_MAX_IVS], 96, "ALL IVs TO 31");
     snprintf(text[R_PRESET], 96, "PRESETS\tFILL IN A SET");
     snprintf(text[R_PASTE], 96, "PASTE SET\tA COPIED SHOWDOWN SET");
+    char legal[40];
     {
       struct lg_issue v[LG_MAX];
       int n = lg_check(e, &m, v, LG_MAX);
       if (!n)
-        snprintf(text[R_LEGAL], 96, "LEGALITY\tLEGAL");
+        snprintf(legal, sizeof legal, "LEGAL");
       else
-        snprintf(text[R_LEGAL], 96, "LEGALITY\t%s: %d TO LOOK AT", lg_soft_only(v, n) ? "CHECK" : "NOT LEGAL", n);
+        snprintf(legal, sizeof legal, "%s: %d TO LOOK AT", lg_soft_only(v, n) ? "CHECK" : "NOT LEGAL", n);
+      snprintf(text[R_LEGAL], 96, "LEGALITY\t%s", legal);
     }
     snprintf(text[R_APPLY], 96, "KEEP THESE CHANGES");
     snprintf(text[R_MOVE_IT], 96, "MOVE IT\tTO ANOTHER SLOT OR BOX");
+    bool show[R_COUNT];
     for (int i = 0; i < R_COUNT; i++)
-      if ((m.extras || (i != R_EXP && i != R_FRIEND && i != R_PPUPS)) && (m.origin || (i != R_OT && i != R_FROM)) &&
-          (i != R_MOVE_IT || se_move_ready(e)) && ((i != R_STATS && i != R_ROLES) || e->ops->base_stats))
-        rows[shown] = text[i], ids[shown++] = i;
-    int row = menu_pick_hint(m.nick, "B leaves this Pokemon as it was.", rows, shown, selected);
-    if (row < 0)
-      return;
-    selected = row;
+      show[i] = (m.extras || (i != R_EXP && i != R_FRIEND && i != R_PPUPS)) &&
+                (m.origin || (i != R_OT && i != R_FROM)) && (i != R_MOVE_IT || se_move_ready(e)) &&
+                ((i != R_STATS && i != R_ROLES) || e->ops->base_stats);
+    /* The screen: a row for each section, with what's in it at a glance, then the actions. A opens a section, B in
+     * one comes back here. A new row goes in its section's list; a new action (KEEP THESE CHANGES, MOVE IT) in
+     * ACTIONS, after the sections. */
+    enum { S_SETS, S_BASICS, S_LEVEL, S_BATTLE, S_MOVES, S_ORIGIN, S_COUNT };
+    static const char *const sectionName[S_COUNT] = {"SETS",         "BASICS", "LEVEL",
+                                                     "BATTLE STATS", "MOVES",  "ORIGIN AND LEGALITY"};
+    static const signed char sectionRows[S_COUNT][8] = {
+        {R_PRESET, R_PASTE, R_QUICK, R_ROLES, -1},
+        {R_SPECIES, R_NICK, R_SHINY, R_ABILITY, R_HELD, -1},
+        {R_LEVEL, R_EXP, R_FRIEND, -1},
+        {R_NATURE, R_IVS, R_MAX_IVS, R_EVS, R_STATS, -1},
+        {R_MOVE, R_MOVE + 1, R_MOVE + 2, R_MOVE + 3, R_PPUPS, -1},
+        {R_OT, R_FROM, R_LEGAL, -1},
+    };
+    static const signed char ACTIONS[] = {R_APPLY, R_MOVE_IT, -1};
+    static char summary[S_COUNT][128];
+    snprintf(summary[S_SETS], 128, "SETS\tPRESETS, PASTE, QUICK SET");
+    {
+      const char *item = m.held ? e->ops->item_name(e, m.held) : "NO ITEM";
+      snprintf(summary[S_BASICS], 128, "BASICS\t%s, %s, %s%s", speciesName, abilityName, item ? item : "?",
+               m.shiny ? ", SHINY" : "");
+    }
+    if (m.extras)
+      snprintf(summary[S_LEVEL], 128, "LEVEL\t%d, FRIENDSHIP %d", m.level, m.friendship);
+    else
+      snprintf(summary[S_LEVEL], 128, "LEVEL\t%d", m.level);
+    {
+      char ivs[32];
+      bool same = true;
+      int evs = 0;
+      for (int i = 0; i < 6; i++)
+        same &= m.ivs[i] == m.ivs[0], evs += m.evs[i];
+      if (same)
+        snprintf(ivs, sizeof ivs, "%dx6", m.ivs[0]);
+      else
+        snprintf(ivs, sizeof ivs, "%d/%d/%d/%d/%d/%d", m.ivs[0], m.ivs[1], m.ivs[2], m.ivs[3], m.ivs[4], m.ivs[5]);
+      snprintf(summary[S_BATTLE], 128, "BATTLE STATS\t%s, IVS %s, EVS %d", se_nature_name(m.nature), ivs, evs);
+    }
+    {
+      size_t at = (size_t)snprintf(summary[S_MOVES], 128, "MOVES\t");
+      int known = 0;
+      for (int i = 0; i < 4 && at < 128; i++) {
+        if (!m.moves[i])
+          continue;
+        const char *mv = e->ops->move_name(e, m.moves[i]);
+        at += (size_t)snprintf(summary[S_MOVES] + at, 128 - at, "%s%s", known++ ? ", " : "", mv ? mv : "?");
+      }
+      if (!known)
+        snprintf(summary[S_MOVES] + at, 128 - at, "NONE");
+    }
+    snprintf(summary[S_ORIGIN], 128, "%s\t%s", m.origin ? sectionName[S_ORIGIN] : "LEGALITY", legal);
+    int row;
+    if (section < 0) {
+      for (int s = 0; s < S_COUNT; s++)
+        rows[shown] = summary[s], ids[shown++] = R_COUNT + s;
+      for (int k = 0; ACTIONS[k] >= 0; k++)
+        if (show[ACTIONS[k]])
+          rows[shown] = text[ACTIONS[k]], ids[shown++] = ACTIONS[k];
+      row = menu_pick_hint(m.nick, "B leaves this Pokemon as it was.", rows, shown, selected);
+      if (row < 0)
+        return;
+      selected = row;
+      if (ids[row] >= R_COUNT) {
+        section = ids[row] - R_COUNT;
+        continue;
+      }
+    } else {
+      for (int k = 0; sectionRows[section][k] >= 0; k++)
+        if (show[sectionRows[section][k]])
+          rows[shown] = text[sectionRows[section][k]], ids[shown++] = sectionRows[section][k];
+      char title[64];
+      snprintf(title, sizeof title, "%s: %s", m.nick,
+               section == S_ORIGIN && !m.origin ? "LEGALITY" : sectionName[section]);
+      row = menu_pick_hint(title, "B goes back. Nothing is kept until KEEP THESE CHANGES.", rows, shown,
+                           inner[section]);
+      if (row < 0) {
+        section = -1;
+        continue;
+      }
+      inner[section] = row;
+    }
     int pick = ids[row];
     long v;
     int id;
@@ -20342,9 +20425,8 @@ static int library_options(struct library *l, int g, bool *reload, bool *finding
     const char *gamePath = l->games.paths[g];
     size_t pathLen = strlen(gamePath);
     bool nds = pathLen > 4 && !strcasecmp(gamePath + pathLen - 4, ".nds");
-    bool hackSaves = (trade_is_gba(gamePath) && ((tags >> PD_NEW_HACK_SAVES) & 1)) ||
-                     (nds && ((tags >> PD_NEW_GEN5_SAVES) & 1));
-    OPT(OPT_EDIT, hackSaves ? PD_MENU_NEW "EDIT SAVE" : "EDIT SAVE");
+    bool editNew = (nds && ((tags >> PD_NEW_GEN5_SAVES) & 1)) || ((tags >> PD_NEW_EDITOR_SECTIONS) & 1);
+    OPT(OPT_EDIT, editNew ? PD_MENU_NEW "EDIT SAVE" : "EDIT SAVE");
     bool fresh = (pd_new_tags(newIni, (long long)time(NULL)) >> PD_NEW_SAVE_BACKUPS) & 1;
     OPT(OPT_BACKUPS, fresh ? PD_MENU_NEW "SAVE BACKUPS\tCHECK AND RESTORE" : "SAVE BACKUPS\tCHECK AND RESTORE");
     // IMPORT SAVE: this game's saves from other emulators (save_import.h), or a file picked.
