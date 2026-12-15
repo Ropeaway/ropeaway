@@ -1434,6 +1434,18 @@ public class SDLActivity extends Activity implements View.OnSystemUiVisibilityCh
         keyUpAfterMinimumHold(keyCode);
     }
 
+    /* Ropeaway: a key a controller presses (com.hatkid.mkxpz.gamepad.PadKeys), down now ... */
+    public static void heldKeyDown(int keyCode) {
+        flushHeldKeyUp(keyCode);
+        sKeyDownAt.put(keyCode, SystemClock.uptimeMillis());
+        onNativeKeyDown(keyCode);
+    }
+
+    /* ... and up once it has been down the minimum hold, so a quick tap is still seen. */
+    public static void heldKeyUp(int keyCode) {
+        keyUpAfterMinimumHold(keyCode);
+    }
+
     /* A new press of a key whose release is still waiting lets the old press go first. */
     private static void flushHeldKeyUp(int keyCode) {
         Runnable pending = sPendingKeyUp.get(keyCode);

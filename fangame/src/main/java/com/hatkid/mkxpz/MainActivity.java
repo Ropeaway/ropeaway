@@ -12,6 +12,7 @@ import android.os.VibrationEffect;
 import android.os.storage.OnObbStateChangeListener;
 import android.os.storage.StorageManager;
 import android.util.Log;
+import android.view.InputDevice;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.ViewGroup;
@@ -72,6 +73,13 @@ public class MainActivity extends SDLActivity
 
     // In-screen gamepad
     private final Gamepad mGamepad = new Gamepad();
+    // Ropeaway: a physical controller, as the keys the player knows (PadKeys says why).
+    private final com.hatkid.mkxpz.gamepad.PadKeys mPad = new com.hatkid.mkxpz.gamepad.PadKeys(
+        new com.hatkid.mkxpz.gamepad.PadKeys.Sink() {
+            @Override public void down(int key) { SDLActivity.heldKeyDown(key); }
+            @Override public void up(int key) { SDLActivity.heldKeyUp(key); }
+        });
+    private final android.util.SparseIntArray mMotionArrows = new android.util.SparseIntArray();
     private boolean mGamepadInvisible = false;
     private boolean mGamepadWanted = true;
     // On-screen touch controls (editable, per game)
@@ -513,6 +521,8 @@ public class MainActivity extends SDLActivity
         super.onWindowFocusChanged(hasFocus);
         if (hasFocus)
             preferSixtyHertz();
+        else
+            mPad.releaseAll(); // nothing stays held while the game is away
     }
 
     private void buildOverlay()
@@ -753,8 +763,11 @@ public class MainActivity extends SDLActivity
         if (mCompanion != null && mCompanion.onKey(evt))
             return true;
 
-        if (mGamepad.processGamepadEvent(evt))
-            return true;
+        if (isController(evt.getDevice(), code)) {
+            int action = evt.getAction();
+            if (action == KeyEvent.ACTION_DOWN || action == KeyEvent.ACTION_UP)
+                return mPad.button(evt.getDeviceId(), code, action == KeyEvent.ACTION_DOWN, evt.getRepeatCount());
+        }
 
         return super.dispatchKeyEvent(evt);
     }
@@ -769,12 +782,58 @@ public class MainActivity extends SDLActivity
         return super.dispatchTouchEvent(evt);
     }
 
+    /**
+     * Ropeaway: a controller's hat and left stick, ahead of the views (the player's surface would take them as an SDL
+     * joystick, which this player never reads): their directions are the arrow keys. With the companion's panel open,
+     * the directions are the panel's, as its D-pad keys are.
+     */
     @Override
-    public boolean onGenericMotionEvent(MotionEvent evt)
+    public boolean dispatchGenericMotionEvent(MotionEvent evt)
     {
-        if (mGamepad.processDPadEvent(evt))
+        if (!evt.isFromSource(InputDevice.SOURCE_JOYSTICK) || evt.getActionMasked() != MotionEvent.ACTION_MOVE)
+            return super.dispatchGenericMotionEvent(evt);
+        if (!mGamepadInvisible && evt.getDevice() != null && !evt.getDevice().isVirtual()) {
+            if (mTouch != null) mTouch.setAutoHidden(true);
+            mGamepadInvisible = true;
+        }
+        float hx = evt.getAxisValue(MotionEvent.AXIS_HAT_X), hy = evt.getAxisValue(MotionEvent.AXIS_HAT_Y);
+        float x = evt.getAxisValue(MotionEvent.AXIS_X), y = evt.getAxisValue(MotionEvent.AXIS_Y);
+        if (mCompanion != null) {
+            // The panel gets each new direction as a D-pad key; while it takes them, the game gets none.
+            int dir = (hx < -0.5f || x < -0.5f ? 1 : 0) | (hx > 0.5f || x > 0.5f ? 2 : 0)
+                | (hy < -0.5f || y < -0.5f ? 4 : 0) | (hy > 0.5f || y > 0.5f ? 8 : 0);
+            int was = mMotionArrows.get(evt.getDeviceId(), 0);
+            mMotionArrows.put(evt.getDeviceId(), dir);
+            boolean panel = false;
+            int[] codes = {KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_DPAD_UP,
+                KeyEvent.KEYCODE_DPAD_DOWN};
+            for (int i = 0; i < 4; i++) {
+                if ((dir & (1 << i)) == (was & (1 << i)))
+                    continue;
+                int action = (dir & (1 << i)) != 0 ? KeyEvent.ACTION_DOWN : KeyEvent.ACTION_UP;
+                long t = evt.getEventTime();
+                panel |= mCompanion.onKey(new KeyEvent(t, t, action, codes[i], 0, 0, evt.getDeviceId(), 0, 0,
+                    InputDevice.SOURCE_GAMEPAD));
+            }
+            if (panel) {
+                mPad.motion(evt.getDeviceId(), 0, 0, 0, 0); // let go of what the game held
+                return true;
+            }
+        }
+        mPad.motion(evt.getDeviceId(), hx, hy, x, y);
+        return true;
+    }
+
+    /** A key from a controller: a pad's own button, or any key from a device that is a gamepad or a joystick. */
+    private static boolean isController(InputDevice device, int code)
+    {
+        if (com.hatkid.mkxpz.gamepad.PadKeys.isPadButton(code))
             return true;
-        return super.onGenericMotionEvent(evt);
+        if (device == null || device.isVirtual())
+            return false;
+        int sources = device.getSources();
+        return (sources & InputDevice.SOURCE_GAMEPAD) == InputDevice.SOURCE_GAMEPAD
+            || (sources & InputDevice.SOURCE_JOYSTICK) == InputDevice.SOURCE_JOYSTICK;
     }
 
     /** Arguments for native mkxp-z (main.cpp / config.cpp). */
