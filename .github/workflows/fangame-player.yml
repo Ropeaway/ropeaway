@@ -1,8 +1,8 @@
 # FAN GAMES on Android: builds the fan-game player's native libraries (mkxp-z, Ruby 3.1, SDL2, OpenAL, OpenSSL...)
-# for arm64-v8a from the pinned mkxp-z-android-reworked commit in fangame/player.properties, and publishes them as a
-# release asset (fangame-player-<commit>). The app's build downloads that zip (fangame/build.gradle.kts), so the
-# everyday CI never compiles Ruby. Run it by hand after changing port.commit, then put the printed url and sha256
-# into fangame/player.properties.
+# for arm64-v8a from the pinned mkxp-z-android-reworked commit in fangame/player.properties with the patches in
+# fangame/player-patches, and publishes them as a release asset (fangame-player-<commit>[-<patches hash>]). The app's
+# build downloads that zip (fangame/build.gradle.kts), so the everyday CI never compiles Ruby. Run it by hand after
+# changing port.commit or a patch, then put the printed url and sha256 into fangame/player.properties.
 name: Fan-game player libraries
 
 on:
@@ -36,6 +36,24 @@ jobs:
             || { git -C port fetch -q "${{ steps.port.outputs.repo }}"; }
           git -C port checkout -q "${{ steps.port.outputs.commit }}"
           echo "PORT_SHA=$(git -C port rev-parse HEAD)" >> "$GITHUB_ENV"
+
+      - name: Ropeaway's patches to the port
+        run: |
+          # fangame/player-patches/*.patch, in name order. The release tag carries a hash of them, so a changed
+          # patch never overwrites the libraries an app build already checks by sha256.
+          patches=$(ls fangame/player-patches/*.patch 2>/dev/null | sort || true)
+          for p in $patches; do
+            echo "Applying $p"
+            git -C port apply --verbose "$PWD/$p"
+          done
+          if [ -n "$patches" ]; then
+            echo "PATCH_TAG=-$(cat $patches | sha256sum | cut -c1-8)" >> "$GITHUB_ENV"
+          else
+            echo "PATCH_TAG=" >> "$GITHUB_ENV"
+          fi
+          echo "PATCHES<<EOF" >> "$GITHUB_ENV"
+          for p in $patches; do basename "$p"; done >> "$GITHUB_ENV"
+          echo "EOF" >> "$GITHUB_ENV"
 
       - name: Versions from the port's deps.json
         working-directory: port
@@ -116,9 +134,15 @@ jobs:
           ls out/licenses
           printf 'Built from %s at %s\nby %s/%s/actions/runs/%s\n' "${{ steps.port.outputs.repo }}" "$PORT_SHA" \
             "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID" > out/SOURCE.txt
-          (cd out && zip -q -r -X ../fangame-player-arm64-v8a.zip arm64-v8a licenses SOURCE.txt)
+          if [ -n "$PATCH_TAG" ]; then
+            mkdir -p out/patches
+            cp fangame/player-patches/*.patch out/patches/
+            printf 'with these patches (in patches/, from %s/%s/tree/%s/fangame/player-patches):\n%s\n' \
+              "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_SHA" "$PATCHES" >> out/SOURCE.txt
+          fi
+          (cd out && zip -q -r -X ../fangame-player-arm64-v8a.zip arm64-v8a licenses SOURCE.txt $( [ -d patches ] && echo patches ))
           sha=$(sha256sum fangame-player-arm64-v8a.zip | cut -d' ' -f1)
-          echo "tag=fangame-player-$short" >> "$GITHUB_OUTPUT"
+          echo "tag=fangame-player-$short$PATCH_TAG" >> "$GITHUB_OUTPUT"
           echo "sha=$sha" >> "$GITHUB_OUTPUT"
           ls -la fangame-player-arm64-v8a.zip
 
@@ -127,7 +151,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           tag=${{ steps.pkg.outputs.tag }}
-          notes="Native libraries of the fan-game player (mkxp-z for Android), built from ${{ steps.port.outputs.repo }} at $PORT_SHA. Not an app release: the Android app's build downloads this file. sha256 ${{ steps.pkg.outputs.sha }}"
+          notes="Native libraries of the fan-game player (mkxp-z for Android), built from ${{ steps.port.outputs.repo }} at $PORT_SHA${PATCH_TAG:+ with Ropeaway's patches (fangame/player-patches at $GITHUB_SHA)}. Not an app release: the Android app's build downloads this file. sha256 ${{ steps.pkg.outputs.sha }}"
           if gh release view "$tag" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
             gh release upload "$tag" fangame-player-arm64-v8a.zip --clobber --repo "$GITHUB_REPOSITORY"
             gh release edit "$tag" --notes "$notes" --repo "$GITHUB_REPOSITORY"
