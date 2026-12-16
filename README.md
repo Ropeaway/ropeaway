@@ -805,6 +805,11 @@ Every change, one line each (a pull request that changes what the fork adds upda
   stuck at the top of the list and covers the row under it. Moving up with the D-pad scrolled each row only to the
   list's top edge, under that name, so the row you were on was hidden and the first game never came back into sight.
   A row you move to now scrolls on until it sits just under the group's name.
+- **The List view's group name no longer covers a row, and its card keeps its buttons on Android**: with the games
+  grouped, the name of the group being read sits in a strip of its own above the rows instead of lying over them, so
+  the picked game (or any row) can't hide under it, and the picked game scrolls fully into view when it changes. The
+  card beside the list keeps `Play`, `Edit save`, `Box art` and `Back up` along its foot and scrolls what's above
+  them, where on a 16:9 screen or a tablet it used to cut the buttons off. The desktop already drew both this way.
 - **The phone keyboard's Enter confirms in fan games on Android**: a game reads the keys once a frame, and the
   on-screen keyboard sends Enter's press and release together, so a game that asks for Enter (Keishou's name entry,
   "Press Enter to confirm") never saw it and a player with no hardware keyboard couldn't get past naming. Every key
