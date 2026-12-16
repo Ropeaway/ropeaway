@@ -46,7 +46,7 @@ Below the card are shelves of covers: `Keep playing` (played this week), `Favori
 
 `Grid` shows every game as a cover with its name, its console and its first tag. The quick views (`All`, `Favorites`, `Recent`, each console, `Hacks`) run down the left, or along the top on a phone. Tap a cover to pick it, tap it again to play, and hold it for the game's menu.
 
-`List` puts one game a row, with a small cover, its tags and its console. On a wider screen the game you picked fills a card beside the list, with its save slots and the same `Play slot 1`, `Edit save`, `Box art` and `Back up` buttons as `HOME`. On a phone held upright, tap a game to pick it and tap it again to play.
+`List` puts one game a row, with a small cover, its tags and its console. On a wider screen the game you picked fills a card beside the list, with its save slots and the same `Play slot 1`, `Edit save`, `Box art` and `Back up` buttons as `HOME`. The buttons stay along the card's foot; on a short screen the words and slots above them scroll. With the games grouped, the name of the group you're in stays above the list, and the game you picked always scrolls fully into sight. On a phone held upright, tap a game to pick it and tap it again to play.
 
 ### Sort and group
 

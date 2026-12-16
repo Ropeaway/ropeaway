@@ -54,7 +54,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import kotlinx.coroutines.flow.first
 
 /* HOME: the game list's front page in Ropeaway's looks, the same as the desktop's (linux/home_screen.c): a large card
  * for the game you're on (box art, where its save is, its tags and words about it, its three save slots and one row of
@@ -781,39 +780,73 @@ private fun ListBody(t: LookTheme, model: HomeModel, actions: HomeActions, narro
         TabRow(t, model, actions)
         Row(Modifier.fillMaxSize()) {
             val state = androidx.compose.foundation.lazy.rememberLazyListState()
+            // Grouped, the group being read has its header in a strip of its own above the list, so the header takes
+            // room instead of lying over the rows (a pinned header used to cover the row under it, the selected one
+            // too). In the list the first group has no header row (the strip shows it); each later group's header
+            // scrolls up under the strip, and once it is gone the strip names that group.
+            val secs = model.sections
+            val heads = IntArray(secs.size) // the list item a group's header row is at (-1 for the first group)
+            if (secs.isNotEmpty()) {
+                heads[0] = -1
+                var at = secs[0].games.size
+                for (k in 1 until secs.size) { heads[k] = at; at += 1 + secs[k].games.size }
+            }
+            // The list item a game's row is at, -1 if it has no row (another tab, or its group is folded).
+            val rowOf: (Int) -> Int = rowOf@{ gi ->
+                if (secs.isEmpty()) return@rowOf order.indexOf(gi)
+                for ((k, sec) in secs.withIndex()) {
+                    val j = sec.games.indexOf(gi)
+                    if (j >= 0) return@rowOf heads[k] + 1 + j
+                }
+                -1
+            }
             LaunchedEffect(model.jumpToken) {
-                if (model.jumpSection in model.sections.indices)
-                    state.scrollToItem(model.sections.take(model.jumpSection).sumOf { 1 + it.games.size })
+                if (model.jumpSection in secs.indices) state.scrollToItem(heads[model.jumpSection] + 1)
             }
-            // A group's header sticks to the top and covers the row under it. Focus scrolls a row only up to the
-            // list's top edge, which is under that header: going up with the pad hid each row in turn, and the first
-            // game never came back out. This scrolls a focused row on down to just under the stuck header.
-            val reveal: suspend (String) -> Unit = reveal@{ key ->
-                if (model.sections.isEmpty()) return@reveal
+            // The selected row scrolls fully into view whenever it changes (a tap on a half-shown row, a game picked
+            // elsewhere, coming back from a game), not only when the pad moves focus onto it.
+            val picked = model.hero?.game ?: -1
+            LaunchedEffect(picked, order, secs) {
+                val idx = rowOf(picked)
+                if (idx < 0) return@LaunchedEffect
                 androidx.compose.runtime.withFrameNanos { }
-                androidx.compose.runtime.snapshotFlow { state.isScrollInProgress }.first { !it }
-                val heads = model.sections.mapTo(HashSet<Any>()) { "head:${it.title}" }
-                val seen = state.layoutInfo.visibleItemsInfo
-                val head = seen.firstOrNull { it.key in heads } ?: return@reveal
-                val row = seen.firstOrNull { it.key == key } ?: return@reveal
-                val under = head.offset + head.size - row.offset
-                if (head.offset <= row.offset && under > 0) state.animateScrollBy(-under.toFloat())
+                val info = state.layoutInfo
+                val row = info.visibleItemsInfo.firstOrNull { it.index == idx }
+                val top = info.viewportStartOffset
+                val bottom = info.viewportEndOffset - info.afterContentPadding
+                when {
+                    row == null -> state.scrollToItem(idx)
+                    row.offset < top -> state.animateScrollBy((row.offset - top).toFloat())
+                    row.offset + row.size > bottom -> state.animateScrollBy((minOf(row.offset - top, row.offset + row.size - bottom)).toFloat())
+                }
             }
-            LazyColumn(
-                if (narrow) Modifier.fillMaxSize() else Modifier.width(screenW * 0.36f).fillMaxHeight(),
-                state = state,
-                contentPadding = PaddingValues(bottom = t.em * 1.2f),
-            ) {
-                if (model.sections.isEmpty())
-                    items(order.size, key = { model.games[order[it]].key }) { k ->
-                        val gi = order[k]
-                        ListRow(t, model, model.games[gi], gi, actions, reveal)
+            Column(if (narrow) Modifier.fillMaxSize() else Modifier.width(screenW * 0.36f).fillMaxHeight()) {
+                if (secs.isNotEmpty()) {
+                    val cur by androidx.compose.runtime.remember(heads.contentToString()) {
+                        androidx.compose.runtime.derivedStateOf {
+                            val f = state.firstVisibleItemIndex
+                            heads.indices.lastOrNull { heads[it] < f } ?: 0
+                        }
                     }
-                else for ((si, sec) in model.sections.withIndex()) {
-                    stickyHeader(key = "head:${sec.title}") { SectionHeader(t, sec) { actions.onSection(si) } }
-                    items(sec.games.size, key = { model.games[sec.games[it]].key }) { k ->
-                        val gi = sec.games[k]
-                        ListRow(t, model, model.games[gi], gi, actions, reveal)
+                    val k = cur.coerceIn(secs.indices)
+                    SectionHeader(t, secs[k]) { actions.onSection(k) }
+                }
+                LazyColumn(
+                    Modifier.fillMaxWidth().weight(1f),
+                    state = state,
+                    contentPadding = PaddingValues(bottom = t.em * 1.2f),
+                ) {
+                    if (secs.isEmpty())
+                        items(order.size, key = { model.games[order[it]].key }) { k ->
+                            val gi = order[k]
+                            ListRow(t, model, model.games[gi], gi, actions)
+                        }
+                    else for ((si, sec) in secs.withIndex()) {
+                        if (si > 0) item(key = "head:${sec.title}") { SectionHeader(t, sec) { actions.onSection(si) } }
+                        items(sec.games.size, key = { model.games[sec.games[it]].key }) { k ->
+                            val gi = sec.games[k]
+                            ListRow(t, model, model.games[gi], gi, actions)
+                        }
                     }
                 }
             }
@@ -829,12 +862,12 @@ private fun ListBody(t: LookTheme, model: HomeModel, actions: HomeActions, narro
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun ListRow(t: LookTheme, model: HomeModel, g: HomeGame, gi: Int, actions: HomeActions, reveal: suspend (String) -> Unit) {
+private fun ListRow(t: LookTheme, model: HomeModel, g: HomeGame, gi: Int, actions: HomeActions) {
     val c = t.c
     val src = androidx.compose.runtime.remember { MutableInteractionSource() }
     val focused by src.collectIsFocusedAsState()
     val req = androidx.compose.runtime.remember { androidx.compose.ui.focus.FocusRequester() }
-    LaunchedEffect(focused) { if (focused) { actions.onFocus(gi); actions.focusMemo?.last = req; reveal(g.key) } }
+    LaunchedEffect(focused) { if (focused) { actions.onFocus(gi); actions.focusMemo?.last = req } }
     val on = model.hero?.game == gi
     val night = c.look == RopeLook.NIGHT
     val rad = if (c.look == RopeLook.HANDHELD) t.em * 0.25f else t.em * 0.6f
@@ -866,10 +899,10 @@ private fun ListRow(t: LookTheme, model: HomeModel, g: HomeGame, gi: Int, action
 private fun ListDetail(t: LookTheme, g: HomeGame, hero: HomeHero, actions: HomeActions, modifier: Modifier) {
     val c = t.c
     LookCard(t, modifier) {
-        // Scrolls when the screen is short (the controls row takes a line): the buttons are never squeezed.
-        BoxWithConstraints(Modifier.fillMaxSize()) {
-        val tall = maxHeight
-        Column(Modifier.fillMaxWidth().verticalScroll(androidx.compose.foundation.rememberScrollState()).heightIn(min = tall).padding(t.em * 1.1f)) {
+        // The buttons are pinned along the card's foot and what's above them scrolls: on a short screen (16:9, the
+        // controls row taking a line) the card used to cut the buttons off below its edge.
+        Column(Modifier.fillMaxSize().padding(t.em * 1.1f)) {
+        Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(androidx.compose.foundation.rememberScrollState())) {
             Row {
                 Cover(t, g, Modifier.width(t.em * 8f))
                 Spacer(Modifier.width(t.em * 1f))
@@ -894,10 +927,10 @@ private fun ListDetail(t: LookTheme, g: HomeGame, hero: HomeHero, actions: HomeA
                 LookText(t, "Saves", 1f, bold = true)
                 Spacer(Modifier.height(t.em * 0.3f))
                 SlotCards(t, it, actions)
-                Spacer(Modifier.height(t.em * 0.8f))
             }
-            PlayBar(t, hero, actions)
         }
+            Spacer(Modifier.height(t.em * 0.8f))
+            PlayBar(t, hero, actions)
         }
     }
 }
