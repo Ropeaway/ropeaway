@@ -340,7 +340,7 @@ PC fan games made with RPG Maker XP, VX or VX Ace (most on Pokemon Essentials) p
   saves inside the app for now). Older Essentials games, written for the original RPG Maker XP player's Ruby 1.8
   (Awakening, Bushido, Empire, GS Vitro, Insurgence, Opalo, Realidea, Africanvs), play too: the app gets their
   scripts ready for its player as they start. Those were checked with the Android player and its scripts on a PC,
-  and Awakening, Bushido, Empire, GS Vitro, Insurgence, Opalo and Realidea on an Android emulator through a new game, a save and that save
+  and all eight on an Android emulator through a new game, a save and that save
   loaded back. The newer games were each started on an Android emulator (the
   phone build of the player, not yet on a phone): ✅ goes from its title into a new game or a save with the companion
   reading it.
@@ -363,14 +363,11 @@ PC fan games made with RPG Maker XP, VX or VX Ace (most on Pokemon Essentials) p
 | GS Vitro | Essentials v16 | ◐ PARTLY: party, place (the companion panel fills on the handheld audit) | ◐ PARTLY: a new game, a walk over its first maps, the pause menu, a save and that save loaded back, filling the screen; the place, `BAG`, `DEX` and `GUIDE` fill in, the party not yet seen (on an emulator, not yet a phone) | Not yet |
 | Opalo | Essentials v15/16 | ◐ PARTLY: party, place; starts in English | ◐ PARTLY: a new game, a save and that save loaded back, in English, filling the screen; the place fills in, the party not yet seen (on an emulator, not yet a phone) | Run on copy |
 | Realidea | Essentials v15/16 | ◐ PARTLY: party, place; starts in English | ◐ PARTLY: a new game, a save and that save loaded back, in English, filling the screen; the place fills in, the party not yet seen (on an emulator, not yet a phone) | Run on copy |
-| Africanvs | Essentials v15/16 | ◐ PARTLY: party, place; starts in English | Beta: title, new game, save, load ¹ | Run on copy |
+| Africanvs | Essentials v15/16 | ◐ PARTLY: party, place; starts in English | ◐ PARTLY: its language menu (English picked), its title filling the screen, a new game onto its first map, a walk, the pause menu, a save, quitting and that save loaded back, all with a controller; the place fills in, the party not yet seen (on an emulator, not yet a phone) | Run on copy |
 | Reminiscencia | Essentials v15/16 | ◐ PARTLY: party, place; starts in English | ◐ PARTLY: a new game starts, in English, with the companion panel | Run on copy |
 | Keishou | Essentials | ◐ PARTLY: party, place | ✅ a new game, a save and that save loaded back; party, place, `BAG`, `DEX` and `GUIDE` fill in | Run on copy |
 | Giovanni Origins | Essentials | ◐ PARTLY: party, place | ◐ PARTLY: a new game starts | Run on copy |
 | Phoenix Rising | Its own player | ▶ PLAY ONLY: zoom, xBRZ, clock and play time beside it | ❌ (not RPG Maker) | Run on copy |
-
-¹ Checked with the Android player and its scripts on a PC (the games' title, a new game up to the first map you
-walk on, a save, and that save loaded back); a phone hasn't played them yet.
 
 Another RPG Maker game with a `Game.ini` plays as well, untested. No companion data from a real playthrough of a fan
 game exists yet, so treat the wings' tags as expected, not proven.
