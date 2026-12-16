@@ -149,6 +149,9 @@ fun SidePanelHost(
     place: ((Int, Int) -> com.pokedaisy.app.companion.ViewRect?)? = null,
     /** PANEL LOOK > GLASS: the side panel (or a placed companion) see-through ([GLASS_ALPHA]). */
     glass: Boolean = false,
+    /** The game's buttons drive the companion (the window's way: the D-pad's focus, pop-ups keeping it, L / R at the tab
+     * bar's ends): the window, or a side panel opened unlocked. */
+    buttons: Boolean = window,
     content: @Composable () -> Unit,
 ) {
     val box = remember { IntArray(4) }   // the window's left / top / right / bottom, for the dim's taps
@@ -156,7 +159,7 @@ fun SidePanelHost(
     val overlays = remember { OverlayStack() }
     var hasFocus by remember { mutableStateOf(false) }
     // Registered before the companion's own handlers, so it gets only what they leave.
-    keys?.Handler(enabled = window) { key, repeat ->
+    keys?.Handler(enabled = buttons) { key, repeat ->
         focusKeys?.invoke(key, repeat) { if (!hasFocus) starts.focusNewest() } ?: false
     }
     val placed = window && !fullScreen && place != null
@@ -186,10 +189,10 @@ fun SidePanelHost(
                 CompositionLocalProvider(
                     LocalDensity provides if (window) chrome else outer,
                     // Pop-ups keep the focus in and hand it back when they close; the D-pad's starting places.
-                    LocalOverlayStack provides overlays.takeIf { window },
-                    LocalFocusStarts provides starts.takeIf { window },
+                    LocalOverlayStack provides overlays.takeIf { buttons },
+                    LocalFocusStarts provides starts.takeIf { buttons },
                     // L / R at the tab bar's ends: the buttons that step it.
-                    LocalCompanionWindow provides window,
+                    LocalCompanionWindow provides buttons,
                 ) {
                     WindowFrame(
                         window && !fullScreen,

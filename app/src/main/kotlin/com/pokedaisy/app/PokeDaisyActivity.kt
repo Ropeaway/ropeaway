@@ -2436,7 +2436,7 @@ class PokeDaisyActivity : Activity() {
         override fun setOpensAs(v: Int?) {
             runOnUiThread { applyOpensAs(v, layoutLevel) }
         }
-        override val opensAuto get() = opensAuto()
+        override val opensAuto get() = this@PokeDaisyActivity.opensAuto()
         override val panelGlass get() = Prefs(this@PokeDaisyActivity).panelGlass
         override fun setPanelGlass(on: Boolean) {
             Prefs(this@PokeDaisyActivity).panelGlass = on
@@ -5527,7 +5527,7 @@ class PokeDaisyActivity : Activity() {
 
     /** Where TO COMPANION takes the buttons now ([GbaControls.reach]): the other screen's companion (or the one under the
      * game on a phone held upright, GitHub discussion #308), or on one screen held sideways the companion's window over
-     * the game (COMPANION VIEW's window, drawer or STEP BACK). */
+     * the game (COMPANION OPENS AS' window, the whole screen, or a side panel not locked open). */
     private fun companionReach(): GbaControls.Reach = GbaControls.reach(
         fieldFree = fieldFreeForCompanion(),
         otherScreen = presentation?.isShowing == true || (::portraitPanel.isInitialized && portraitPanel.enabled),
@@ -5625,7 +5625,7 @@ class PokeDaisyActivity : Activity() {
     /** The window came up (the buttons are the companion's: the player's held keys let go in the game, which runs
      * on) or went away (the buttons are the game's again). */
     private fun onCompanionWindow(open: Boolean) {
-        // STEP BACK: the game steps back while the companion is open.
+        // The wings follow the companion opening (a solid side panel moves the game aside).
         syncWings()
         input.releaseAll()
         menuHat = 0

@@ -35,7 +35,8 @@ import kotlin.math.roundToInt
  * **SIDE PANEL, RIGHT** (the AUTO layout's usual pick) **and LEFT**: a panel on that side of the game's screen. A BACK
  * tap slides it in and the game moves aside, at the largest size that fits in what's left (the game's side margin,
  * which [GameStageLayout] honours), so nothing covers it; PANEL LOOK > GLASS ([Prefs.panelGlass]) leaves the game in
- * its place with the panel see-through over it. The tab on its edge locks it open (it stays with the game when BACK
+ * its place with the panel see-through over it. Opened unlocked, the game's buttons are the panel's, as the window's
+ * ([menuKey]); the tab on its edge locks it open (it stays beside the game, which gets its buttons back, when BACK
  * would close it) and unlocks it again. Dragging that tab sideways
  * resizes the panel (the width is a fraction of the screen, snapped so the game
  * lands on a whole-number scale when it's close). Locked or not and the width
@@ -98,9 +99,9 @@ class SidePanel(
     /** On and closed: a tap could open it (the FIELD HUD's button for it shows then). Compose state. */
     val closed = mutableStateOf(false)
 
-    /** The companion opens with the game's buttons (OVERLAY and FULL SCREEN; Compose state): the HUD keeps its
-     * COMPANION button while it's up. */
-    val windowMode: Boolean get() = isWindow
+    /** The companion opens with the game's buttons (OVERLAY, FULL SCREEN, and a side panel not locked open; Compose
+     * state): TO COMPANION (X) opens it, and the HUD keeps its COMPANION button while it's up. */
+    val windowMode: Boolean get() = takesButtons
 
     /**
      * The companion fills the screen (Compose state): the game's screen of a two-screen device whose companion was closed
@@ -160,7 +161,10 @@ class SidePanel(
     /** A solid side panel is open: the game has moved aside ([CompanionWings] steps aside meanwhile). */
     val solidOpen: Boolean get() = sideTold
 
-    /** The window is up: the game's buttons are the companion's ([menuKey]). */
+    /** The companion has the game's buttons while open: the window, or a side panel that isn't locked open. */
+    private val takesButtons: Boolean get() = isWindow || (!isDocked && book == null)
+
+    /** The window (or an unlocked side panel) is up: the game's buttons are the companion's ([menuKey]). */
     var windowOpen = false
         private set
 
@@ -216,6 +220,7 @@ class SidePanel(
                         SidePanelHost(
                             isWindow, fullScreen = windowFull, onClose = ::hide, keys = keys, focusKeys = ::focusKey, compactText = compactText.value,
                             glass = !isWindow && glassPanel,
+                            buttons = takesButtons,
                             content = companion,
                         )
                     }
@@ -362,6 +367,7 @@ class SidePanel(
             }
             return
         }
+        if (takesButtons) panel?.requestFocusFromTouch()
         val w = if (left) -panelWidth.toFloat() else panelWidth.toFloat()
         for (v in listOfNotNull(panel, handle, closeTab)) {
             v.translationX = w
@@ -381,7 +387,9 @@ class SidePanel(
                 ?.withEndAction { if (!open) apply() }?.start()
             return
         }
-        // The game and the touch controls take the whole screen back now; the panel slides out over them.
+        // The game and the touch controls take the whole screen (and the buttons) back now; the panel slides out over them.
+        syncWindow()
+        panel?.findFocus()?.clearFocus()
         outside?.visibility = View.GONE
         if (gameMarginSet) setSideMargin(game, 0)
         gameMarginSet = false
@@ -406,12 +414,14 @@ class SidePanel(
     private fun toggleDock() {
         docked.value = !docked.value
         prefs.sidePanelDocked = docked.value
+        // Locked: the game gets its buttons back (the panel stays, for touch); unlocked: the panel takes them again.
+        if (docked.value) panel?.findFocus()?.clearFocus() else if (open) panel?.requestFocusFromTouch()
         apply()
     }
 
-    /** Tells [onWindow] when the window comes up or goes away. */
+    /** Tells [onWindow] when the companion takes the game's buttons ([takesButtons]) or gives them back. */
     private fun syncWindow() {
-        val up = enabled && open && isWindow
+        val up = enabled && open && takesButtons
         if (up == windowOpen) return
         windowOpen = up
         onWindow(up)
