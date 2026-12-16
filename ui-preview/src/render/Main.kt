@@ -2217,6 +2217,37 @@ fun main(args: Array<String>) {
                 )
             }
         }),
+        // 3DS LAYOUT's pick-list (the desktop's eight, each with its miniature).
+        Shot("n3ds-layout-picker", tw, th, td, {
+            {
+                com.pokedaisy.app.companion.ui.AppBackdrop()
+                com.pokedaisy.app.companion.ui.N3dsLayoutPicker(
+                    com.pokedaisy.app.n3ds.N3dsScreenLayout.WINGS, com.pokedaisy.app.companion.ui.rememberGbaTextMetrics(), {}, {},
+                )
+            }
+        }),
+        // WINGS' two panels beside a 3DS game: the party (no icons here, as without the cart) and the trainer.
+        Shot("n3ds-wings", tw, th, td, {
+            {
+                val m = com.pokedaisy.app.companion.ui.rememberGbaTextMetrics()
+                com.pokedaisy.app.companion.ui.AppBackdrop()
+                androidx.compose.foundation.layout.Row(androidx.compose.ui.Modifier.fillMaxSize()) {
+                    com.pokedaisy.app.companion.ui.N3dsPartyWing(
+                        listOf(
+                            com.pokedaisy.app.companion.ui.N3dsWingMon("SPARKY", 37, 80, 95, false, null),
+                            com.pokedaisy.app.companion.ui.N3dsWingMon("SHELL", 12, 6, 33, false, null),
+                            com.pokedaisy.app.companion.ui.N3dsWingMon("EGG", 1, 1, 1, true, null),
+                        ),
+                        false, m, androidx.compose.ui.Modifier.weight(1f),
+                    )
+                    androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.weight(2f).fillMaxSize().background(androidx.compose.ui.graphics.Color(0xFF58A048)))
+                    com.pokedaisy.app.companion.ui.N3dsFactsWing(
+                        listOf("GAME" to "3DS GAME", "TRAINER" to "SERENA", "PLACE" to "ROUTE 2", "PARTY" to "3", "BAG" to "14 ITEMS"),
+                        m, androidx.compose.ui.Modifier.weight(1f),
+                    )
+                }
+            }
+        }),
         Shot("ds-touch-window", tw, th, td, {
             {
                 androidx.compose.foundation.layout.Box(
