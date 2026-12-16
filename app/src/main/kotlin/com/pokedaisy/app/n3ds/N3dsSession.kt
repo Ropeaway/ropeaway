@@ -119,6 +119,7 @@ class N3dsSession(
             }
             N3dsNative.setResolution(resolution)
             N3dsNative.setSpeed(speed)
+            N3dsNative.setTextureFilter(textureFilter)
             applyVolume()
             GameVolume.addListener(volumeListener)
             val result = N3dsNative.run(rom.absolutePath, layout, !oneSurface)
@@ -232,6 +233,14 @@ class N3dsSession(
     private val volumeListener: () -> Unit = { if (running) applyVolume() }
 
     @Volatile private var speed = 100
+
+    @Volatile private var textureFilter = 0
+
+    /** SHADERS > SMOOTHING as Azahar's texture filter ([N3dsLook.textureFilterFor]): from the boot, and at once after. */
+    fun setTextureFilter(filter: Int) {
+        textureFilter = filter
+        if (started) N3dsNative.setTextureFilter(filter)
+    }
 
     /** [percent] of real time (100 = normal, 0 = flat out). */
     fun setSpeed(percent: Int) {

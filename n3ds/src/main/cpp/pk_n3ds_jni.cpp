@@ -596,6 +596,13 @@ JNIEXPORT void JNICALL Java_com_pokedaisy_app_n3ds_N3dsNative_setResolution(JNIE
     Settings::values.resolution_factor = static_cast<u32>(std::clamp(factor, 0, 10));
 }
 
+// SHADERS > SMOOTHING (N3dsLook.textureFilterFor): Azahar's own texture filter, Settings::TextureFilter (0 = none,
+// 3 = ScaleForce, 4 = xBRZ, 5 = MMPX). Read every frame: the rasterizer cache drops its textures when it changes, so
+// it takes effect at once, on the textures the game draws from (not on the finished picture: Vulkan has no hook there).
+JNIEXPORT void JNICALL Java_com_pokedaisy_app_n3ds_N3dsNative_setTextureFilter(JNIEnv*, jclass, jint filter) {
+    Settings::values.texture_filter = static_cast<Settings::TextureFilter>(std::clamp(filter, 0, 5));
+}
+
 // A texture pack for the game about to boot (N3dsTexturePack: PNGs under <user folder>/load/textures/<program id>/):
 // Azahar swaps in each texture whose hash a file there names. Loaded as the game asks for them, on worker threads, so
 // a boot doesn't wait on a pack of thousands of files. Takes effect on the next boot.
