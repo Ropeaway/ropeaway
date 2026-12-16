@@ -2,6 +2,8 @@
 // The Java side (SDL's activity, the player, its touch buttons, game library and file manager) is vendored from
 // mkxp-z-android-reworked (GPL-3.0, see README.md here); the native libraries come prebuilt from our own CI run of
 // the same port (player.properties), so the app's build stays fast.
+import java.io.IOException
+import java.net.HttpURLConnection
 import java.net.URI
 import java.security.MessageDigest
 import java.util.Properties
@@ -56,7 +58,11 @@ dependencies {
     implementation("com.intuit.sdp:sdp-android:1.1.0")
 }
 
-/** Downloads a release asset of Ropeaway's own once per sha256 and checks it; null when [url] is empty. */
+/**
+ * Downloads a release asset of Ropeaway's own once per sha256 and checks it; null when [url] is empty. GitHub sometimes
+ * answers a 5xx or drops the connection, so those (and a 429) are tried again: 5 tries, 5 to 40 seconds apart. Any
+ * other 4xx, or a wrong sha256, fails at once.
+ */
 fun download(url: String, sha: String, into: File, what: String): File? {
     into.deleteRecursively()
     into.mkdirs()
@@ -66,7 +72,42 @@ fun download(url: String, sha: String, into: File, what: String): File? {
     }
     require(sha.matches(Regex("[0-9a-f]{64}"))) { "player.properties: $what's sha256 is missing" }
     val zip = File(into, "download.zip")
-    URI(url).toURL().openStream().use { input -> zip.outputStream().use { input.copyTo(it) } }
+    val part = File(into, "download.zip.part")
+    val tries = 5
+    for (attempt in 1..tries) {
+        part.delete()
+        val failed: String? = try {
+            val conn = URI(url).toURL().openConnection() as HttpURLConnection
+            conn.instanceFollowRedirects = true
+            conn.connectTimeout = 30_000
+            conn.readTimeout = 120_000
+            try {
+                val code = conn.responseCode
+                when {
+                    code in 200..299 -> {
+                        conn.inputStream.use { input -> part.outputStream().use { input.copyTo(it) } }
+                        val size = conn.contentLengthLong
+                        if (size >= 0 && part.length() != size) "got ${part.length()} of $size bytes" else null
+                    }
+                    code == 429 || code in 500..599 -> "HTTP $code"
+                    else -> throw GradleException("$what: HTTP $code for $url")
+                }
+            } finally {
+                conn.disconnect()
+            }
+        } catch (e: IOException) {
+            e.toString()
+        }
+        if (failed == null) {
+            check(part.renameTo(zip)) { "$what: could not move ${part.name} to ${zip.name}" }
+            break
+        }
+        part.delete()
+        if (attempt == tries) throw GradleException("$what: download failed after $tries tries ($failed): $url")
+        val wait = 5L shl (attempt - 1)
+        logger.warn("$what: download try $attempt of $tries failed ($failed), trying again in $wait s")
+        Thread.sleep(wait * 1000)
+    }
     val got = MessageDigest.getInstance("SHA-256").digest(zip.readBytes()).joinToString("") { "%02x".format(it) }
     require(got == sha) { "$what: sha256 $got, expected $sha" }
     return zip
