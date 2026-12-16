@@ -288,6 +288,10 @@ object NewFeatures {
      * an open machine's facts. */
     const val BAG_MACHINES = "bag_machines"
 
+    /** The companion BAG's healing items: USE on Platinum, HeartGold and SoulSilver too, greyed when nobody needs
+     * one, and the party pick's APPLY TO ALL (ItemPartyPicker.kt). The tag sits on APPLY TO ALL. */
+    const val BAG_APPLY_ALL = "bag_apply_all"
+
     val ALL = listOf(
         HUD, BATTLE_BUTTONS, GAME_HOTKEYS, COMPANION_WINDOW, HUD_PC, QUICK_MENU, HUD_REPEL, SINGLE_SCREEN, MORE_TAB, TOUCH_CONTROLS,
         COMPANION_TAB, REUSABLE_TMS, SHINY_ODDS, UNLIT_SCREEN, LIGHT_COMPANION, X_COMPANION, PLAYER_LOOK, RIVAL_LOOK, TEXT_LOOK, DAY_NIGHT,
@@ -333,6 +337,7 @@ object NewFeatures {
         N3DS_LAYOUT,
         FANGAME_WINGS,
         BAG_MACHINES,
+        BAG_APPLY_ALL,
     )
 
     private const val DAYS = 7

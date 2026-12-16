@@ -2,7 +2,7 @@
 // hand: change those and run `make -C 3ds tables`. The keys the 3DS / Linux code uses, in strcmp order (pd_tr.h).
 #include "pd_tr.h"
 
-const struct pd_tr_entry pd_tr_table[948] = {
+const struct pd_tr_entry pd_tr_table[955] = {
     { "  NONE", { "  NONE", "  AUCUN", "  KEINS", "  NESSUNO", "  NINGUNO", "  NENHUM", "  NENHUM" } },
     { "  UNAVAILABLE", { "  UNAVAILABLE", "  INDISPONIBLE", "  NICHT VERFÜGBAR", "  NON DISPONIBILE", "  NO DISPONIBLE", "  INDISPONÍVEL", "  INDISPONÍVEL" } },
     { " (WITH %s)", { " (WITH %s)", " (AVEC %s)", " (MIT %s)", " (CON %s)", " (CON %s)", " (COM %s)", " (COM %s)" } },
@@ -68,6 +68,7 @@ const struct pd_tr_entry pd_tr_table[948] = {
     { "APP", { "APP", "APPLI", NULL, NULL, NULL, NULL, NULL } },
     { "APP BACKGROUND", { "APP BACKGROUND", "FOND DE L'APPLI", "APP-HINTERGRUND", "SFONDO DELL'APP", "FONDO DE LA APP", "FUNDO DO APP", "FUNDO DA APP" } },
     { "APPLY PATCH", { "APPLY PATCH", "APPLIQUER", "PATCH ANWENDEN", "APPLICA PATCH", "APLICAR PARCHE", "APLICAR PATCH", "APLICAR PATCH" } },
+    { "APPLY TO ALL", { "APPLY TO ALL", "SUR TOUS", "FÜR ALLE", "SU TUTTI", "A TODOS", "EM TODOS", "EM TODOS" } },
     { "AREA", { "AREA", "ZONE", "GEBIET", "ZONA", "ÁREA", "ÁREA", "ÁREA" } },
     { "ASK FOR EACH", { "ASK FOR EACH", "DEMANDER", "EINZELN FRAGEN", "CHIEDI OGNI VOLTA", "PREGUNTAR", "PERGUNTAR", "PERGUNTAR" } },
     { "ASPECT", { "ASPECT", "FORMAT", "FORMAT", "FORMATO", "FORMATO", "PROPORÇÃO", "PROPORÇÃO" } },
@@ -566,6 +567,7 @@ const struct pd_tr_entry pd_tr_table[948] = {
     { "OUT", { "OUT", "EN JEU", "AKTIV", "ATTIVO", "ACTIVO", "EM CAMPO", "EM CAMPO" } },
     { "OUTLAW BOARD", { "OUTLAW BOARD", "TABLEAU DES HORS-LA-LOI", "STECKBRIEFE", "BACHECA RICERCATI", "TABLÓN DE FORAJIDOS", "MURAL DE FORAS DA LEI", "QUADRO DE FORAS DA LEI" } },
     { "OWNED", { "OWNED", "PRIS", "GEFANGEN", "PRESI", "CAPTURADOS", "CAPTURADOS", "CAPTURADOS" } },
+    { "Only %s needs it. Use 1 %s?", { "Only %s needs it. Use 1 %s?", "Seul %s en a besoin. Utiliser 1 %s ?", "Nur %s braucht es. 1 %s einsetzen?", "Serve solo a %s. Usare 1 %s?", "Solo %s lo necesita. ¿Usar 1 %s?", "Só %s precisa. Usar 1 %s?", "Só %s precisa. Usar 1 %s?" } },
     { "Only + and - count", { "Only + and - count", "Seuls + et - comptent", "Nur + und - zählen", "Contano solo + e -", "Solo cuentan + y -", "Só + e - contam", "Só + e - contam" } },
     { "Open your boxes from the BAG tab or the QUICK MENU. No walk back to town.", { "Open your boxes from the BAG tab or the QUICK MENU. No walk back to town.", "Ouvrez vos boîtes depuis l'onglet SAC ou le MENU RAPIDE. Plus besoin de rentrer en ville.", "Öffne deine Boxen über BEUTEL oder das SCHNELLMENÜ. Kein Weg zurück in die Stadt.", "Apri i box dalla scheda BORSA o dal MENU RAPIDO. Niente ritorno in città.", "Abre tus cajas desde MOCHILA o el MENÚ RÁPIDO. Sin volver a la ciudad.", "Abra suas caixas pela MOCHILA ou pelo MENU RÁPIDO. Sem voltar à cidade.", "Abra as suas caixas pela MOCHILA ou pelo MENU RÁPIDO. Sem voltar à cidade." } },
     { "PARTY", { "PARTY", "ÉQUIPE", "TEAM", "SQUADRA", "EQUIPO", "EQUIPE", "EQUIPE" } },
@@ -851,6 +853,7 @@ const struct pd_tr_entry pd_tr_table[948] = {
     { "That slot isn't empty", { "That slot isn't empty", "Cet emplacement n'est pas vide", "Dieser Platz ist nicht frei", "Quel posto non è vuoto", "Ese hueco no está vacío", "Esse espaço não está vazio", "Esse espaço não está vazio" } },
     { "The POKéDEX shows once the game", { "The POKéDEX shows once the game", "Le POKéDEX s'affiche quand le jeu", "Der POKéDEX erscheint, sobald das Spiel", "Il POKéDEX appare quando il gioco", "La POKéDEX aparece cuando el juego", "A POKéDEX aparece quando o jogo", "A POKéDEX aparece quando o jogo" } },
     { "The QUICK MENU opens the PC, flies, gets on your bike or saves a state without leaving the field.", { "The QUICK MENU opens the PC, flies, gets on your bike or saves a state without leaving the field.", "Le MENU RAPIDE ouvre le PC, fait voler, sort le vélo ou sauve un état sans quitter la carte.", "Das SCHNELLMENÜ öffnet den PC, fliegt, steigt aufs Rad oder sichert einen Savestate, direkt unterwegs.", "Il MENU RAPIDO apre il PC, vola, prende la bici o salva uno stato senza lasciare la mappa.", "El MENÚ RÁPIDO abre el PC, vuela, saca la bici o guarda un estado sin salir del mapa.", "O MENU RÁPIDO abre o PC, voa, pega a bicicleta ou salva um estado sem sair do mapa.", "O MENU RÁPIDO abre o PC, voa, tira a bicicleta ou guarda um estado sem sair do mapa." } },
+    { "The bag has %d %s for the %d POKéMON that need one. Use them on %s?", { "The bag has %d %s for the %d POKéMON that need one. Use them on %s?", "Le sac a %d %s pour les %d POKéMON qui en ont besoin. Les utiliser sur %s ?", "Im Beutel sind %d %s für %d POKéMON, die eines brauchen. Für %s einsetzen?", "Nella borsa ci sono %d %s per i %d POKéMON che ne hanno bisogno. Usarli su %s?", "La mochila tiene %d %s para los %d POKéMON que lo necesitan. ¿Usarlos en %s?", "A bolsa tem %d %s para os %d POKéMON que precisam. Usar em %s?", "A mochila tem %d %s para os %d POKéMON que precisam. Usar em %s?" } },
     { "The bag is empty.", { "The bag is empty.", "Le sac est vide.", "Der Beutel ist leer.", "La borsa è vuota.", "La mochila está vacía.", "A mochila está vazia.", "A mochila está vazia." } },
     { "The bag shows once the game", { "The bag shows once the game", "Le sac s'affiche quand le jeu", "Der Beutel erscheint, sobald das Spiel", "La borsa appare quando il gioco", "La mochila aparece cuando el juego", "A mochila aparece quando o jogo", "A mochila aparece quando o jogo" } },
     { "The boxes show once the game", { "The boxes show once the game", "Les boîtes s'affichent quand le jeu", "Die Boxen erscheinen, sobald das Spiel", "I box appaiono quando il gioco", "Las cajas aparecen cuando el juego", "As caixas aparecem quando o jogo", "As caixas aparecem quando o jogo" } },
@@ -869,6 +872,7 @@ const struct pd_tr_entry pd_tr_table[948] = {
     { "This Egg hatches the next time you take a step on the field.", { "This Egg hatches the next time you take a step on the field.", "Cet Œuf éclot la prochaine fois que vous faites un pas.", "Dieses Ei schlüpft beim nächsten Schritt, den du machst.", "Questo Uovo si schiude al prossimo passo che fai.", "Este Huevo eclosiona la próxima vez que des un paso.", "Este Ovo choca na próxima vez que você der um passo.", "Este Ovo choca na próxima vez que deres um passo." } },
     { "This game has no save yet.", { "This game has no save yet.", "Ce jeu n'a pas encore de sauvegarde.", "Dieses Spiel hat noch keinen Spielstand.", "Questo gioco non ha ancora un salvataggio.", "Este juego aún no tiene partida.", "Este jogo ainda não tem save.", "Este jogo ainda não tem jogo guardado." } },
     { "This one won't hatch.", { "This one won't hatch.", "Celui-ci n'éclora pas.", "Daraus schlüpft nichts.", "Questo non si schiude.", "Este no va a eclosionar.", "Este não vai chocar.", "Este não vai chocar." } },
+    { "This uses %d %s, one each on %s. Go ahead?", { "This uses %d %s, one each on %s. Go ahead?", "Cela utilise %d %s, un sur chacun : %s. Continuer ?", "Das braucht %d %s, je eines für %s. Weiter?", "Usa %d %s, uno a testa su %s. Procedere?", "Se usarán %d %s, uno en cada uno: %s. ¿Seguir?", "Isso usa %d %s, um em cada: %s. Continuar?", "Isto usa %d %s, um em cada: %s. Continuar?" } },
     { "This version's POKéDEX tables", { "This version's POKéDEX tables", "Les tables du POKéDEX de cette version", "Die POKéDEX-Tabellen dieser Version", "Le tabelle del POKéDEX di questa versione", "Las tablas de la POKéDEX de esta versión", "As tabelas da POKéDEX desta versão", "As tabelas da POKéDEX desta versão" } },
     { "Trade", { "Trade", "Échange", "Tausch", "Scambio", "Intercambio", "Troca", "Troca" } },
     { "Trade holding ", { "Trade holding ", "Échange en tenant ", "Tausch, trägt ", "Scambio tenendo ", "Intercambio con ", "Troca segurando ", "Troca a segurar " } },
@@ -885,12 +889,15 @@ const struct pd_tr_entry pd_tr_table[948] = {
     { "UNSEEN", { "UNSEEN", "INCONNU", "UNBEKANNT", "IGNOTO", "OCULTO", "OCULTO", "OCULTO" } },
     { "UPDATE AVAILABLE", { "UPDATE AVAILABLE", "MISE À JOUR DISPO", "UPDATE VERFÜGBAR", "AGGIORNAMENTO", "ACTUALIZACIÓN", "ATUALIZAÇÃO", "ATUALIZAÇÃO" } },
     { "USE", { "USE", "UTILISER", "EINSETZEN", "USA", "USAR", "USAR", "USAR" } },
+    { "USE %d", { "USE %d", "UTILISER %d", "%d EINSETZEN", "USA %d", "USAR %d", "USAR %d", "USAR %d" } },
     { "USE %s.", { "USE %s.", "UTILISEZ %s.", "NUTZE %s.", "USA %s.", "USA %s.", NULL, "USA %s." } },
     { "USE THIS FOLDER", { "USE THIS FOLDER", "UTILISER CE DOSSIER", "DIESEN ORDNER NEHMEN", "USA QUESTA CARTELLA", "USAR ESTA CARPETA", "USAR ESTA PASTA", "USAR ESTA PASTA" } },
     { "Unknown", { "Unknown", "Inconnu", "Unbekannt", "Sconosciuto", "Desconocido", "Desconhecido", "Desconhecido" } },
     { "Use ", { "Use ", "Utiliser ", "Nutze ", "Usa ", "Usar ", "Usar ", "Usar " } },
     { "Use %s on which POKéMON?", { "Use %s on which POKéMON?", "Utiliser %s sur quel POKéMON ?", "%s bei welchem POKéMON einsetzen?", "Usare %s su quale POKéMON?", "¿Usar %s en qué POKéMON?", "Usar %s em qual POKéMON?", "Usar %s em qual POKéMON?" } },
     { "Use the game's own menu.", { "Use the game's own menu.", "Utilisez le menu du jeu.", "Nutze das Menü des Spiels.", "Usa il menu del gioco.", "Usa el menú del juego.", "Use o menu do jogo.", "Usa o menu do jogo." } },
+    { "Used %d %s.", { "Used %d %s.", "%d %s utilisé(s).", "%d %s eingesetzt.", "Usati %d %s.", "Usados %d %s.", "%d %s usados.", "%d %s usados." } },
+    { "Used on %s.", { "Used on %s.", "Utilisé sur %s.", "Bei %s eingesetzt.", "Usato su %s.", "Usado en %s.", "Usado em %s.", "Usado em %s." } },
     { "VIEW", { "VIEW", "VUE", "ANSICHT", "VISTA", "VISTA", "VISUAL", "VISUAL" } },
     { "VS", { "VS", NULL, NULL, NULL, NULL, NULL, NULL } },
     { "VS POKéMON %d", { "VS POKéMON %d", "CONTRE POKéMON %d", "GEGEN POKéMON %d", "CONTRO POKéMON %d", "CONTRA POKéMON %d", "CONTRA POKéMON %d", "CONTRA POKéMON %d" } },
@@ -952,4 +959,4 @@ const struct pd_tr_entry pd_tr_table[948] = {
     { "♀ ONLY", { "♀ ONLY", "♀ SEULEMENT", "NUR ♀", "SOLO ♀", "SOLO ♀", "SÓ ♀", "SÓ ♀" } },
     { "♂ ONLY", { "♂ ONLY", "♂ SEULEMENT", "NUR ♂", "SOLO ♂", "SOLO ♂", "SÓ ♂", "SÓ ♂" } },
 };
-const int pd_tr_table_count = 948;
+const int pd_tr_table_count = 955;

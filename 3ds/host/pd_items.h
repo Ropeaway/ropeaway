@@ -46,6 +46,16 @@ enum pd_item_outcome pd_items_give(struct mCore* core, const struct pd_config* c
                                    bool busy, int* swapped);
 enum pd_item_outcome pd_items_take(struct mCore* core, const struct pd_config* cfg, int slot, uint32_t personality, bool busy,
                                    int* held);
+// The healing items (FieldItems.kt's HEALING_ITEMS: HP, status, revives, PP back) USE works on here: the ones APPLY TO
+// ALL offers and the bag greys out when no Pokémon needs them.
+bool pd_items_heals(int item);
+// APPLY TO ALL (FieldItems.kt's useOnAll): one [item] on each OK slot of [t] (pd_items_targets' answer), each through
+// pd_items_use, at most [limit]; a one-move PP item on the helped move with the least PP. [used] gets how many went.
+// PD_ITEM_USED when any did, else the first slot's answer.
+enum pd_item_outcome pd_items_use_all(struct mCore* core, const struct pd_config* cfg, int item, const struct pd_party_targets* t,
+                                      const bool pick[PD_PARTY_SIZE], bool busy, int* used);
+// How many party Pokémon [item] (a healing one) would help now, -1 when the game can't be asked (a battle, a menu).
+int pd_items_benefit(struct mCore* core, const struct pd_config* cfg, int item, bool busy);
 // The PC's moves: BoxSwap.kt. Box numbers are 0-based; [boxCount] slots of 80 bytes per box as the game keeps them.
 enum pd_box_outcome {
     PD_BOX_DONE, PD_BOX_NOT_NOW, PD_BOX_CHANGED, PD_BOX_HOLDS_MAIL, PD_BOX_LAST_MON, PD_BOX_PARTY_FULL, PD_BOX_FULL, PD_BOX_FAILED,

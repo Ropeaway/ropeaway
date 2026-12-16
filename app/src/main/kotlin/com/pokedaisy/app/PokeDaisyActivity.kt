@@ -962,6 +962,14 @@ class PokeDaisyActivity : Activity() {
         }
     }
 
+    /** A Gen 4 DS game whose field the reader knows (Platinum, HeartGold / SoulSilver: the Repel's steps are mapped),
+     * for USE on a party Pokémon; null elsewhere. */
+    private fun dsGen4Field(): com.pokedaisy.app.companion.data.Gen4Config? =
+        if (!romIsNds) null else com.pokedaisy.app.companion.data.gen4ConfigFor(telemetry.snapshot.value.game)?.takeIf { it.repelStepsOff != null }
+
+    /** The running DS cart's base PP by move (its waza table), read once a ROM. */
+    private var dsMovePp: IntArray? = null
+
     /** A DS game whose Repel steps the reader knows (Platinum, HeartGold / SoulSilver, Black). */
     private fun dsRepelKnown(): Boolean {
         val game = telemetry.snapshot.value.game
@@ -975,11 +983,37 @@ class PokeDaisyActivity : Activity() {
         /** A DS game's Repels ([com.pokedaisy.app.companion.data.useGen4Repel], Black's [com.pokedaisy.app.companion.data.useGen5Repel]);
          * nothing else yet. */
         private fun dsRepel(itemId: Int) = dsRepelKnown() && com.pokedaisy.app.companion.data.GEN4_REPEL_KINDS.any { it.first == itemId }
-        override fun canUse(itemId: Int) = dsRepel(itemId) || tmSupport(itemId) || fieldItemSupport()?.canUse(itemId) == true
+        /** A Gen 4 DS game's healing items on a party Pokémon (Gen4ItemUse.kt): Platinum, HeartGold / SoulSilver and the
+         * builds on their RAM, where the field's state is read (the Repel's gate). */
+        private fun dsHeal(itemId: Int) = itemId in com.pokedaisy.app.companion.data.GEN4_HEALS && dsGen4Field() != null
+        override fun canUse(itemId: Int) = dsRepel(itemId) || dsHeal(itemId) || tmSupport(itemId) || fieldItemSupport()?.canUse(itemId) == true
         override fun canGive(itemId: Int) = fieldItemSupport()?.canGive(itemId) == true
-        override fun marked(itemId: Int) = dsRepel(itemId) || tmSupport(itemId) || fieldItemSupport()?.marked(itemId) == true
-        override fun picksMon(itemId: Int) = fieldItemSupport()?.picksMon(itemId) == true
-        override fun picksMove(itemId: Int) = fieldItemSupport()?.picksMove(itemId) == true
+        override fun marked(itemId: Int) = dsRepel(itemId) || dsHeal(itemId) || tmSupport(itemId) || fieldItemSupport()?.marked(itemId) == true
+        override fun picksMon(itemId: Int) = dsHeal(itemId) || fieldItemSupport()?.picksMon(itemId) == true
+        override fun picksMove(itemId: Int) =
+            (dsHeal(itemId) && com.pokedaisy.app.companion.data.gen4PicksMove(itemId)) || fieldItemSupport()?.picksMove(itemId) == true
+
+        /** [work] on the emu thread for a Gen 4 DS game: its config, the game's memory, whether the field is free (up,
+         * no task, menu or battle: the field's own state) and the cart's move PP; [failed] when there's no game. */
+        private fun <T> onDs(failed: T, done: (T) -> Unit, work: (com.pokedaisy.app.companion.data.Gen4Config, com.pokedaisy.app.companion.data.GameCalls, Boolean, (Int) -> Int) -> T) {
+            val cfg = dsGen4Field()
+            if (cfg == null || !::engine.isInitialized || !engine.running) return done(failed)
+            val inBattle = telemetry.snapshot.value.inBattle
+            val johto = telemetry.snapshot.value.game == com.pokedaisy.app.companion.data.GameKind.HEARTGOLD
+            val romFile = rom
+            engine.requestFieldItemJob(inBattle) { calls, _ ->
+                val f = engine.fieldState
+                val free = !inBattle && f and MgbaCore.FIELD_SCREEN != 0 &&
+                    f and (MgbaCore.FIELD_LOCKED or MgbaCore.FIELD_MENU or MgbaCore.FIELD_BATTLE) == 0
+                val pp = dsMovePp ?: (romFile?.let { r ->
+                    com.pokedaisy.app.companion.data.gen4MovePp(com.pokedaisy.app.RomArchive.playable(r, cacheDir) ?: r, johto)
+                } ?: IntArray(0)).also { dsMovePp = it }
+                val out = runCatching { work(cfg, calls, free) { move -> pp.getOrElse(move) { 0 } } }
+                    .getOrElse { Log.e("pokedaisy", "DS item use failed", it); failed }
+                Log.i("pokedaisy", "item use (DS party): $out")
+                runOnUiThread { done(if (inBattle) inBattleInstead(out) else out) }
+            }
+        }
 
         /** [work] on the emu thread with the game's functions, [done] with its answer on the main thread;
          * [failed] when there's no game to ask (or the work throws). */
@@ -1035,7 +1069,9 @@ class PokeDaisyActivity : Activity() {
         }
 
         override fun targets(itemId: Int, give: Boolean, done: (com.pokedaisy.app.companion.data.PartyTargets) -> Unit) =
-            onGame(com.pokedaisy.app.companion.data.PartyTargets(com.pokedaisy.app.companion.data.ItemUseResult.FAILED), done) { s, calls, busy ->
+            if (!give && dsHeal(itemId)) onDs(com.pokedaisy.app.companion.data.PartyTargets(com.pokedaisy.app.companion.data.ItemUseResult.FAILED), done) { cfg, calls, free, pp ->
+                com.pokedaisy.app.companion.data.gen4PartyTargets(cfg, calls, itemId, free, pp)
+            } else onGame(com.pokedaisy.app.companion.data.PartyTargets(com.pokedaisy.app.companion.data.ItemUseResult.FAILED), done) { s, calls, busy ->
                 com.pokedaisy.app.companion.data.partyTargets(s, itemId, give, busy, calls)
             }
 
@@ -1064,7 +1100,26 @@ class PokeDaisyActivity : Activity() {
         }
 
         override fun useOn(itemId: Int, target: com.pokedaisy.app.companion.data.PartyTarget, moveIndex: Int, done: (com.pokedaisy.app.companion.data.ItemUseOutcome) -> Unit) =
-            onGame(failed, done) { s, calls, busy -> com.pokedaisy.app.companion.data.useOnMon(s, itemId, target, moveIndex, busy, calls) }
+            if (dsHeal(itemId)) onDs(failed, done) { cfg, calls, free, pp ->
+                com.pokedaisy.app.companion.data.useGen4OnMon(cfg, calls, itemId, target, moveIndex, free, pp)
+            } else onGame(failed, done) { s, calls, busy -> com.pokedaisy.app.companion.data.useOnMon(s, itemId, target, moveIndex, busy, calls) }
+
+        override fun appliesToAll(itemId: Int) = dsHeal(itemId) ||
+            (fieldItemSupport()?.picksMon(itemId) == true && itemId in com.pokedaisy.app.companion.data.HEALING_ITEMS)
+
+        override fun useOnAll(itemId: Int, targets: List<com.pokedaisy.app.companion.data.PartyTarget>, done: (com.pokedaisy.app.companion.data.ItemUseOutcome) -> Unit) =
+            if (dsHeal(itemId)) onDs(failed, done) { cfg, calls, free, pp ->
+                com.pokedaisy.app.companion.data.useGen4OnAll(cfg, calls, itemId, targets, free, pp)
+            } else onGame(failed, done) { s, calls, busy -> com.pokedaisy.app.companion.data.useOnAll(s, itemId, targets, busy, calls) }
+
+        override fun benefits(itemIds: List<Int>, done: (Map<Int, Int>?) -> Unit) {
+            if (itemIds.none { appliesToAll(it) }) return done(null)
+            if (dsGen4Field() != null) return onDs(null, done) { cfg, calls, free, pp ->
+                com.pokedaisy.app.companion.data.gen4Benefits(cfg, calls, itemIds, free, pp)
+            }
+            if (fieldItemSupport()?.fns?.party == null) return done(null)
+            onGame(null, done) { s, calls, busy -> com.pokedaisy.app.companion.data.healingBenefits(s, itemIds, busy, calls) }
+        }
 
         override fun give(itemId: Int, target: com.pokedaisy.app.companion.data.PartyTarget, done: (com.pokedaisy.app.companion.data.ItemUseOutcome) -> Unit) =
             onGame(failed, done) { s, calls, busy -> com.pokedaisy.app.companion.data.giveToMon(s, itemId, target, busy, calls) }
@@ -2733,6 +2788,7 @@ class PokeDaisyActivity : Activity() {
 
     private fun loadRom(romFile: File) {
         freshLaunch = true
+        dsMovePp = null
         // An archive unpacks once (cached after) - ~0.5 s for 32 MiB, on the black screen.
         val r = RomArchive.playable(romFile, cacheDir) ?: romFile
         romData = r

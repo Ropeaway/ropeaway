@@ -15,6 +15,7 @@
 #define MON_DATA_HELD_ITEM 12
 #define MON_DATA_MOVE1 13
 #define MON_DATA_IS_EGG 45
+#define MON_DATA_PP1 17
 #define MAX_ITEMS 1024
 
 static const struct pd_party_fns* fns;
@@ -171,6 +172,52 @@ enum pd_item_outcome pd_items_use(struct mCore* core, const struct pd_config* cf
     if (!call(core, fns->itemEffect, mon_at(slot), (uint32_t) item, (uint32_t) slot, (uint32_t) m, &r) || r) return PD_ITEM_NO_EFFECT;
     if (!call(core, cfg->fieldRemoveBag, (uint32_t) item, 1, 0, 0, &r) || r != 1) return PD_ITEM_FAILED;
     return PD_ITEM_USED;
+}
+
+bool pd_items_heals(int item) {
+    return pd_items_can_use(item) && ((item >= 13 && item <= 38) || item == 44 || (item >= 133 && item <= 142));
+}
+
+enum pd_item_outcome pd_items_use_all(struct mCore* core, const struct pd_config* cfg, int item, const struct pd_party_targets* t,
+                                      const bool pick[PD_PARTY_SIZE], bool busy, int* used) {
+    *used = 0;
+    enum pd_item_outcome first = PD_ITEM_NO_EFFECT;
+    bool any = false;
+    for (int slot = 0; slot < t->count; slot++) {
+        const struct pd_party_target* s = &t->slots[slot];
+        if (s->verdict != PD_SLOT_OK || !pick[slot]) continue;
+        int move = 0;
+        if (pd_items_picks_move(item)) {
+            uint32_t least = 0xFFFFFFFFu;
+            for (int m = 0; m < 4; m++) {
+                uint32_t pp = 0;
+                if (s->moves[m] && get_mon(core, slot, MON_DATA_PP1 + shift() + m, &pp) && pp < least) {
+                    least = pp;
+                    move = m;
+                }
+            }
+        }
+        enum pd_item_outcome r = pd_items_use(core, cfg, item, slot, s->personality, move, busy);
+        if (r == PD_ITEM_USED) {
+            ++*used;
+            continue;
+        }
+        if (!any) first = r;
+        any = true;
+        // Out of the item, off the field or a broken call: the rest would get the same.
+        if (r != PD_ITEM_NO_EFFECT && r != PD_ITEM_PARTY_CHANGED) break;
+    }
+    return *used ? PD_ITEM_USED : first;
+}
+
+int pd_items_benefit(struct mCore* core, const struct pd_config* cfg, int item, bool busy) {
+    if (!pd_items_heals(item)) return -1;
+    struct pd_party_targets t;
+    pd_items_targets(core, cfg, item, false, busy, &t);
+    if (t.result != PD_ITEM_USED) return -1;
+    int n = 0;
+    for (int i = 0; i < t.count; i++) n += t.slots[i].verdict == PD_SLOT_OK;
+    return n;
 }
 
 // SetMonData(mon, MON_DATA_HELD_ITEM, &item) through the scratch bytes, then read back.

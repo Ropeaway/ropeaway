@@ -53,6 +53,9 @@ enum {
     HIT_BAG_USE = 490,
     HIT_BAG_GIVE = 491,
     HIT_ITEM_CANCEL = 492,
+    HIT_ITEM_ALL = 493,     // APPLY TO ALL, then its USE / CANCEL
+    HIT_ITEM_ALL_YES = 494,
+    HIT_ITEM_ALL_NO = 495,
     HIT_ITEM_SLOT = 480,   // + party slot
     HIT_ITEM_MOVE = 486,   // + move
     HIT_SETTING = 49000,   // + enum setting_row (up to 1000 rows; it outgrew 600..699)

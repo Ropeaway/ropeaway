@@ -74,6 +74,7 @@ enum pd_new_feature {
     PD_NEW_3DS_SAVES,   // a 3DS game's EDIT SAVE: X / Y and Omega Ruby / Alpha Sapphire saves (n3ds/save_edit_3ds.cpp)
     PD_NEW_GEN7_SAVES,  // a 3DS game's EDIT SAVE: Sun / Moon and Ultra Sun / Ultra Moon saves, signed again (memecrypto.h)
     PD_NEW_BAG_MACHINES, // BAG's TM / HM pocket: each machine's move, its facts and who can learn it (pd_machines.h)
+    PD_NEW_BAG_APPLY_ALL, // the companion BAG's party pick: APPLY TO ALL, and healing items greyed when nobody needs one
     PD_NEW_COUNT
 };
 

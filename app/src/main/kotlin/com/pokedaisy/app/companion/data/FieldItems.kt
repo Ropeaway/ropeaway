@@ -156,6 +156,11 @@ val SOULGOLD_REPEL_ITEMS = setOf(114, 115, 116)
  * Revival Herb, Lava Cookie, Berry Juice, the vitamins, the status / HP Berries. Not the Flutes. */
 val MEDICINE_ITEMS: Set<Int> = (13..33).toSet() + setOf(38, 44, 63, 64, 65, 66, 67, 70, 133, 134, 135, 136, 137, 139, 141, 142)
 
+/** The healing items (FireRed / Emerald ids): HP, status, revives and PP back, the ones APPLY TO ALL offers and the bag
+ * greys out when no Pokémon needs them. Potion ... Max Elixir, Lava Cookie, Berry Juice, the status / HP / PP Berries;
+ * not the vitamins, PP Up / PP Max or Rare Candy. */
+val HEALING_ITEMS: Set<Int> = (13..38).toSet() + 44 + (133..142).toSet()
+
 /** PP items for one move (Ether, Max Ether, Leppa Berry, PP Up, PP Max): a move is picked too. */
 val PP_ONE_MOVE_ITEMS = setOf(34, 35, 138, 69, 71)
 
@@ -577,8 +582,9 @@ enum class ItemUseResult {
     IN_GAME,
 }
 
-/** What using [itemId] did and, for a Repel, how many steps it lasts; a GIVE's item held before ([swapped]). */
-data class ItemUseOutcome(val result: ItemUseResult, val steps: Int = 0, val swapped: Int = 0)
+/** What using [itemId] did and, for a Repel, how many steps it lasts; a GIVE's item held before ([swapped]); APPLY TO
+ * ALL's items used ([count], 0 for one Pokémon). */
+data class ItemUseOutcome(val result: ItemUseResult, val steps: Int = 0, val swapped: Int = 0, val count: Int = 0)
 
 /** What the game's functions are reached through: [call] runs one (r0-r3) and gives back r0, -1 if it
  * never returned; [read] reads memory (ROM or RAM); [write] writes RAM. The emu thread, between frames. */
@@ -688,6 +694,7 @@ private const val MON_DATA_SPECIES = 11
 private const val MON_DATA_HELD_ITEM = 12
 private const val MON_DATA_MOVE1 = 13
 private const val MON_DATA_IS_EGG = 45
+private const val MON_DATA_PP1 = 17
 
 /** Uses [itemId] on the field - a Repel. [busy] is whether a battle or a menu screen is up. Emu thread. */
 fun useFieldItem(fns: FieldItemFns, itemId: Int, busy: Boolean, g: GameCalls): ItemUseOutcome {
@@ -789,6 +796,43 @@ fun useOnMon(support: FieldItemSupport, itemId: Int, target: PartyTarget, move: 
             else -> ItemUseOutcome(ItemUseResult.USED)
         }
     }.getOrElse { ItemUseOutcome(ItemUseResult.FAILED) }
+}
+
+/**
+ * APPLY TO ALL: one [itemId] on each Pokémon in [targets] the game says it helps ([SlotVerdict.OK]), in party order,
+ * each through [useOnMon] (the same checks, effect and bag count as one USE), until the bag runs out. A one-move PP
+ * item goes on the helped move with the least PP. [ItemUseOutcome.count] is how many were used; none used gives the
+ * first one's answer. Emu thread.
+ */
+fun useOnAll(support: FieldItemSupport, itemId: Int, targets: List<PartyTarget>, busy: Boolean, g: GameCalls): ItemUseOutcome {
+    val p = support.fns.party ?: return ItemUseOutcome(ItemUseResult.FAILED)
+    var used = 0
+    var first: ItemUseOutcome? = null
+    for (t in targets.filter { it.verdict == SlotVerdict.OK }) {
+        val move = if (itemId in p.ppOneMove) runCatching {
+            t.moves.indices.filter { t.moves[it] }.minByOrNull { p.get(g, t.slot, MON_DATA_PP1 + p.monFieldShift + it) } ?: 0
+        }.getOrDefault(0) else 0
+        val o = useOnMon(support, itemId, t, move, busy, g)
+        if (o.result == ItemUseResult.USED) used++
+        else {
+            if (first == null) first = o
+            // Out of the item, out of the field or a broken call: the rest would get the same.
+            if (o.result != ItemUseResult.NO_EFFECT && o.result != ItemUseResult.PARTY_CHANGED) break
+        }
+    }
+    return if (used > 0) ItemUseOutcome(ItemUseResult.USED, count = used) else first ?: ItemUseOutcome(ItemUseResult.NO_EFFECT)
+}
+
+/** How many party Pokémon each of [itemIds] (USE's healing items) would help now, by the game's own check; null when
+ * the game can't be asked now (a battle, a menu: the bag then greys nothing). Changes nothing. Emu thread. */
+fun healingBenefits(support: FieldItemSupport, itemIds: Collection<Int>, busy: Boolean, g: GameCalls): Map<Int, Int>? {
+    val fns = support.fns
+    if (fns.party == null || busy || !fieldItemCodeMatches(fns, g::read) || g.call(fns.fieldControlsLocked) != 0L) return null
+    return itemIds.filter { support.picksMon(it) && it in HEALING_ITEMS }.associateWith { id ->
+        val t = partyTargets(support, id, give = false, busy = false, g = g)
+        if (t.result != ItemUseResult.USED) return null
+        t.targets.count { it.verdict == SlotVerdict.OK }
+    }
 }
 
 /**

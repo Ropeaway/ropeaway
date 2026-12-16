@@ -48,6 +48,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -776,6 +777,10 @@ fun ItemsScreen(
     party: List<MonView> = emptyList(),
     /** Opens [initialItemId]'s party pick first - false USE, true GIVE - for screenshot tests, which can't tap. */
     initialPick: Boolean? = null,
+    /** ... with APPLY TO ALL's question up - for screenshot tests. */
+    initialAskAll: Boolean = false,
+    /** What [ItemUse.benefits] says, given instead of asked - for screenshot tests. */
+    initialBenefits: Map<Int, Int>? = null,
 ) {
     var selectedCategory by remember { mutableStateOf<Int?>(null) } // null = All, FAVORITES_TAB = the starred items
     var sort by remember { mutableStateOf(ItemSort.DEFAULT) }
@@ -807,6 +812,16 @@ fun ItemsScreen(
         if (o.result != ItemUseResult.IN_GAME) say(text)
         if (o.result == ItemUseResult.USED || o.result == ItemUseResult.GIVEN || o.result == ItemUseResult.IN_GAME) notice = ItemNotice(itemId, text)
     }
+    // How many Pokémon each healing item would help now, the game's own answer: one none needs is greyed out. Asked
+    // again when the party's HP, status or PP or the bag's items change; null = not known (a battle, a menu).
+    var benefits by remember { mutableStateOf(initialBenefits) }
+    val healIds = remember(items) { items.map { it.itemId }.distinct().filter { itemUse?.appliesToAll(it) == true } }
+    val partyKey = party.map { mon -> listOf(mon.personality, mon.hp, mon.maxHp, mon.status, mon.moves.map { it.pp }) }
+    if (initialBenefits == null) LaunchedEffect(healIds, partyKey) {
+        val use = itemUse
+        if (use == null || healIds.isEmpty()) benefits = null else use.benefits(healIds) { benefits = it }
+    }
+    fun greyed(itemId: Int) = benefits?.get(itemId) == 0
     // The party pick a USE (medicine) or GIVE opened, over the bag.
     var pick by remember { mutableStateOf<ItemPick?>(null) }
     fun startPick(item: ItemView, give: Boolean) {
@@ -912,6 +927,18 @@ fun ItemsScreen(
             itemName = caps?.get(p.item.itemId) ?: p.item.name,
             picksMove = !p.give && itemUse?.picksMove(p.item.itemId) == true,
             onCancel = { pick = null },
+            bagCount = items.filter { it.itemId == p.item.itemId }.sumOf { it.quantity },
+            onApplyAll = itemUse?.takeIf { !p.give && it.appliesToAll(p.item.itemId) }?.let { use ->
+                { slots ->
+                    use.useOnAll(p.item.itemId, slots) { o ->
+                        pick = null
+                        val text = if (o.result == ItemUseResult.USED) tr("Used {0} {1}.", o.count, caps?.get(p.item.itemId) ?: p.item.name)
+                        else itemUseMessage(o, item = bagItemName(p.item.itemId))
+                        report(o, p.item.itemId, text)
+                    }
+                }
+            },
+            initialAskAll = initialAskAll,
             onPick = { target, move ->
                 val use = itemUse
                 val name = party.getOrNull(target.slot)?.name.orEmpty()
@@ -936,7 +963,7 @@ fun ItemsScreen(
             tabs = tabs, category = category, onTab = { selectedCategory = it; selectedItem = null },
             items = sorted, keys = keys, empty = if (items.isEmpty()) tr("No items") else tr("No items in this pocket"),
             selectedKey = selectedKey.takeIf { selectedItem != null }, favorites = favorites,
-            marked = { itemUse?.marked(it) == true }, pal = pal, m = m,
+            marked = { itemUse?.marked(it) == true }, greyed = ::greyed, pal = pal, m = m,
             sortLabel = sortLabel(sort), onSort = { sort = ItemSort.entries[(sort.ordinal + 1) % ItemSort.entries.size] },
             onPc = itemUse?.takeIf { it.canPc() }?.let { use ->
                 { use.openPc { o -> if (o.result != ItemUseResult.USED) notice = ItemNotice(0, itemUseMessage(o), ok = false) } }
@@ -976,7 +1003,7 @@ fun ItemsScreen(
                             val key = keys[i]
                             ItemRow(
                                 item, pal, m, selected = selectedItem != null && key == selectedKey, favorite = item.itemId in favorites,
-                                marked = itemUse?.marked(item.itemId) == true,
+                                marked = itemUse?.marked(item.itemId) == true, greyed = greyed(item.itemId),
                                 // With none picked, the D-pad starts on the first item, like the game's bag cursor.
                                 start = selectedItem == null && i == 0,
                                 // The D-pad (the companion's window): the cursor picks the item as it moves, as in
@@ -1056,6 +1083,7 @@ fun ItemsScreen(
                 actionFocus = actionFocus,
                 message = message,
                 // An item used or given away to the last leaves the bag: nothing left to tap.
+                useEnabled = !greyed(item.itemId),
                 onUse = itemUse?.takeIf { it.canUse(item.itemId) && items.any { i -> i.itemId == item.itemId } }?.let { use ->
                     {
                         if (use.picksMon(item.itemId)) startPick(item, give = false)
@@ -1125,7 +1153,7 @@ private fun hgssBlankButton(button: android.graphics.Bitmap): android.graphics.B
 private fun HgssBagBody(
     tabs: List<Int?>, category: Int?, onTab: (Int?) -> Unit,
     items: List<ItemView>, keys: List<String>, empty: String,
-    selectedKey: String?, favorites: Set<Int>, marked: (Int) -> Boolean,
+    selectedKey: String?, favorites: Set<Int>, marked: (Int) -> Boolean, greyed: (Int) -> Boolean,
     pal: BagPalette, m: GbaTextMetrics,
     sortLabel: String, onSort: () -> Unit, onPc: (() -> Unit)?,
     bottomSpace: Dp,
@@ -1214,7 +1242,7 @@ private fun HgssBagBody(
                 val item = items[i]
                 val key = keys[i]
                 HgssItemCard(item, pal, m, small, selected = key == selectedKey, favorite = item.itemId in favorites,
-                    marked = marked(item.itemId), start = selectedKey == null && i == 0) { onClick(item, key) }
+                    marked = marked(item.itemId), greyed = greyed(item.itemId), start = selectedKey == null && i == 0) { onClick(item, key) }
             }
         }
         // The game's bottom row (page number, CANCEL): the bag's order and the PC.
@@ -1249,7 +1277,7 @@ private fun hgssMachine(itemId: Int): Triple<String, Boolean, Int>? {
 @Composable
 private fun HgssItemCard(
     item: ItemView, pal: BagPalette, m: GbaTextMetrics, small: GbaTextMetrics,
-    selected: Boolean, favorite: Boolean, marked: Boolean, start: Boolean, onClick: () -> Unit,
+    selected: Boolean, favorite: Boolean, marked: Boolean, greyed: Boolean, start: Boolean, onClick: () -> Unit,
 ) {
     val u = m.u
     // The companion's text size, drawn bold: a step up read too big, plain too thin.
@@ -1288,7 +1316,7 @@ private fun HgssItemCard(
         // The same gap from the frame's inner edge to the picture as from the picture to the text: the picture centred
         // (by its own pixels) in a slot of the 24 of its 32 pixels the pictures fill.
         val gap = u * 6
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxSize().padding(start = u * 3 + gap)) {
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxSize().padding(start = u * 3 + gap).alpha(if (greyed) GREYED_ALPHA else 1f)) {
             Box(Modifier.size(icon * 0.75f, icon), contentAlignment = Alignment.Center) {
                 ItemIcon(item.iconAsset, size = icon, modifier = Modifier.wrapContentSize(unbounded = true), centerArt = true)
             }
@@ -1484,6 +1512,9 @@ private fun SortIcon(pal: BagPalette, m: GbaTextMetrics) {
 
 private const val SORT_ICON_U = 10
 
+/** A healing item no Pokémon needs now: its row (and USE) faded to this. */
+private const val GREYED_ALPHA = 0.45f
+
 
 /** Cursor slot + name + "× qty" on the window's dashed row line, like the vanilla bag list. */
 @Composable
@@ -1491,6 +1522,8 @@ private fun ItemRow(
     item: ItemView, pal: BagPalette, m: GbaTextMetrics, selected: Boolean, favorite: Boolean,
     /** The companion can USE / GIVE it here: the Poké Ball mark, in the list's own text colours. */
     marked: Boolean = false,
+    /** A healing item no Pokémon needs now: drawn faded. */
+    greyed: Boolean = false,
     /** The row took the D-pad's focus: the list's cursor goes to it ([selected] draws the bag's own cursor). */
     onFocus: () -> Unit = {},
     /** Where the D-pad starts with no item picked (the list's first). */
@@ -1520,7 +1553,8 @@ private fun ItemRow(
                 }
                 drawLine(divider, Offset(8 * px, y), Offset(size.width, y), strokeWidth = w, pathEffect = dash)
             }
-            .soundClickable(interactionSource = noRipple, indication = null, onClick = onClick),
+            .soundClickable(interactionSource = noRipple, indication = null, onClick = onClick)
+            .alpha(if (greyed) GREYED_ALPHA else 1f),
     ) {
         Box(Modifier.width(u * 8)) { if (selected) BagCursor(pal, m) }
         val cell = with(LocalDensity.current) { m.fontPixel.toDp() }
@@ -1590,6 +1624,8 @@ private fun ItemDescriptionBar(
     message: String? = null,
     /** USE / GIVE buttons; null = none for this item here. */
     onUse: (() -> Unit)? = null,
+    /** USE greyed out: no Pokémon needs the item now. */
+    useEnabled: Boolean = true,
     onGive: (() -> Unit)? = null,
     extra: (@Composable (item: ItemView, text: Color, shadow: Color) -> Unit)? = null,
     /** Where A on the list's selected item sends the D-pad: USE, else GIVE, else the star. */
@@ -1655,7 +1691,7 @@ private fun ItemDescriptionBar(
                 if (onUse != null || onGive != null) {
                     Spacer(Modifier.weight(1f))
                     Row(horizontalArrangement = Arrangement.spacedBy(u * 6)) {
-                        if (onUse != null) OptionButton("USE", m, onClick = onUse, modifier = Modifier.action(true))
+                        if (onUse != null) OptionButton("USE", m, onClick = onUse, enabled = useEnabled, modifier = Modifier.action(useEnabled))
                         if (onGive != null) OptionButton("GIVE", m, onClick = onGive, modifier = Modifier.action(onUse == null))
                     }
                 }

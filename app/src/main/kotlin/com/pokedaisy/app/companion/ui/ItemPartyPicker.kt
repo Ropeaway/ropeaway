@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
@@ -33,7 +34,8 @@ data class ItemPick(val item: com.pokedaisy.app.companion.data.ItemView, val giv
  * Who gets the item: the PARTY tab's own slots, the ones it won't help (or that can't hold it - an egg,
  * a Mail holder, one holding it already) greyed out, each slot's held item in its corner. Below, the
  * game's prompt beside the item and CANCEL. A one-move PP item ([picksMove]) then asks for the move.
- * [onPick] gets the slot and the move (0 where there's none to pick).
+ * [onPick] gets the slot and the move (0 where there's none to pick). A healing item ([onApplyAll] set) also has
+ * APPLY TO ALL: one item on each Pokémon it helps, at most [bagCount], said and asked first.
  */
 @Composable
 fun ItemPartyPicker(
@@ -47,8 +49,15 @@ fun ItemPartyPicker(
     onPick: (PartyTarget, Int) -> Unit,
     /** The move pick open first, for this slot - for screenshot tests, which can't tap. */
     initialMoveSlot: Int? = null,
+    /** How many of the item the bag holds (APPLY TO ALL uses at most that many). */
+    bagCount: Int = 0,
+    /** APPLY TO ALL, with the slots it goes to; null = not offered (GIVE, a non-healing item). */
+    onApplyAll: ((List<PartyTarget>) -> Unit)? = null,
+    /** APPLY TO ALL's question open first - for screenshot tests. */
+    initialAskAll: Boolean = false,
 ) {
     var moveFor by remember(pick) { mutableStateOf(initialMoveSlot?.let { pick.targets.getOrNull(it) }) }
+    var askAll by remember(pick) { mutableStateOf(initialAskAll) }
     CompanionBackHandler(onBack = onCancel)
     // A slot is only what the pick saw: the same Pokémon (by personality, where the party read has it).
     fun targetOf(index: Int, mon: MonView): PartyTarget? =
@@ -74,8 +83,36 @@ fun ItemPartyPicker(
             leading = { ItemIcon(spriteAsset("items", pick.item.itemId), size = m.lineHeight) },
             titleMaxLines = 2,
         ) {
+            if (onApplyAll != null) {
+                Box(Modifier.padding(start = m.u * 8)) {
+                    OptionButton(
+                        tr("APPLY TO ALL"), m, onClick = { askAll = true }, enabled = applyAllSlots(pick.targets, party, bagCount).isNotEmpty(),
+                    )
+                    com.pokedaisy.app.companion.NewFeatures.badge(com.pokedaisy.app.companion.NewFeatures.BAG_APPLY_ALL)?.let {
+                        val small = rememberGbaTextMetrics(0.75f)
+                        OptionBadge(
+                            it, small, Modifier.align(Alignment.TopEnd).offset(x = small.u * 2, y = -small.u * 7),
+                            fill = OptionColors.newBadge, shadow = OptionColors.newBadgeShadow,
+                        )
+                    }
+                }
+            }
             OptionButton(tr("CANCEL"), m, onClick = onCancel, modifier = Modifier.padding(start = m.u * 8))
         }
+    }
+    if (askAll && onApplyAll != null) {
+        val slots = applyAllSlots(pick.targets, party, bagCount)
+        val need = applyAllSlots(pick.targets, party, Int.MAX_VALUE).size
+        val names = slots.mapNotNull { party.getOrNull(it.slot)?.name }.joinToString(", ")
+        OptionConfirm(
+            tr("APPLY TO ALL"),
+            if (slots.size < need) tr("The bag has {0} {1} for the {2} POKéMON that need one. Use them on {3}?", slots.size, itemName, need, names)
+            else if (slots.size == 1) tr("Only {0} needs it. Use 1 {1}?", names, itemName)
+            else tr("This uses {0} {1}, one each on {2}. Go ahead?", slots.size, itemName, names),
+            tr("USE {0}", slots.size), m,
+            onConfirm = { askAll = false; onApplyAll(slots) },
+            onDismiss = { askAll = false },
+        )
     }
     moveFor?.let { t ->
         MovePicker(
@@ -86,6 +123,13 @@ fun ItemPartyPicker(
         )
     }
 }
+
+/** APPLY TO ALL's slots: the ones the game says it helps, still the Pokémon [party] shows, in party order, at most
+ * [bagCount]. */
+internal fun applyAllSlots(targets: List<PartyTarget>, party: List<MonView>, bagCount: Int): List<PartyTarget> =
+    targets.filter { t ->
+        t.verdict == SlotVerdict.OK && party.getOrNull(t.slot)?.let { it.personality == 0L || it.personality == t.personality } == true
+    }.take(bagCount.coerceAtLeast(0))
 
 /** A party slot's held item: its icon and name on a small white tag, like the title window (also the PARTY tab's). */
 @Composable

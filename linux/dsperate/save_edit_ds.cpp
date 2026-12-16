@@ -1479,3 +1479,20 @@ extern "C" struct save_edit *se_open_gen4(const uint8_t *save, size_t saveSize, 
   std::free(const_cast<uint8_t *>(rom)); // owned on success (se_open's contract); the tables are copied out
   return e;
 }
+
+std::vector<uint8_t> ds_gen4_move_pp(const uint8_t *rom, size_t romSize, DsGame game) {
+  if (game != DsGame::Platinum && game != DsGame::Johto)
+    return {};
+  try {
+    Bytes moves = rom_file(rom, romSize, game == DsGame::Johto ? JOHTO.moves : PLATINUM.moves);
+    std::vector<uint8_t> pp(narc_count(moves), 0);
+    for (unsigned mv = 1; mv < pp.size(); mv++) {
+      Bytes rec = narc_member(moves, mv);
+      if (rec.size() >= 7)
+        pp[mv] = rec[6];
+    }
+    return pp.size() > 33 && pp[33] == 35 ? pp : std::vector<uint8_t>{}; // Tackle's 35: the table read right
+  } catch (const std::exception &) {
+    return {};
+  }
+}

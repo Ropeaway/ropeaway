@@ -1153,7 +1153,8 @@ void pd_ui_focus_press(struct pd_ui* ui) {
 
 bool pd_ui_back(struct pd_ui* ui) {
     if (ui->itemPicking) {
-        if (ui->itemMoveSlot >= 0) ui->itemMoveSlot = -1;
+        if (ui->itemAskAll) ui->itemAskAll = false;
+        else if (ui->itemMoveSlot >= 0) ui->itemMoveSlot = -1;
         else ui->itemPicking = false;
         return true;
     }

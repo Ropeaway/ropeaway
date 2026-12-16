@@ -716,3 +716,190 @@ DsRepelResult ds_use_repel(const uint8_t* bytes,size_t size,DsGame game,int item
   }
   return R::NoneLeft;
 }
+
+// BAG USE of a healing item (companion.h; the Android app's Gen4ItemUse.kt, the same table and the same checks).
+namespace {
+struct DsHeal { int hp=0,cures=0,revive=0,pp=0; bool allMoves=false; };
+constexpr int HEAL_FULL=-1,HEAL_QUARTER=-4,REVIVE_HALF=-2;
+constexpr int SLP=0x07,PSN=0x88,BRN=0x10,FRZ=0x20,PAR=0x40,ALL_STATUS=0xFF;
+// pret pokeplatinum's item data: the same ids in Platinum, HeartGold and SoulSilver.
+const DsHeal* heal_for(int item){
+  static const struct { int id; DsHeal heal; } table[]={
+    {17,{20}},{18,{0,PSN}},{19,{0,BRN}},{20,{0,FRZ}},{21,{0,SLP}},{22,{0,PAR}},{23,{HEAL_FULL,ALL_STATUS}},
+    {24,{HEAL_FULL}},{25,{200}},{26,{50}},{27,{0,ALL_STATUS}},{28,{0,0,REVIVE_HALF}},{29,{0,0,HEAL_FULL}},
+    {30,{50}},{31,{60}},{32,{80}},{33,{100}},{34,{50}},{35,{200}},{36,{0,ALL_STATUS}},{37,{0,0,HEAL_FULL}},
+    {38,{0,0,0,10}},{39,{0,0,0,HEAL_FULL}},{40,{0,0,0,10,true}},{41,{0,0,0,HEAL_FULL,true}},{42,{0,ALL_STATUS}},
+    {43,{20}},{54,{0,ALL_STATUS}},{149,{0,PAR}},{150,{0,SLP}},{151,{0,PSN}},{152,{0,BRN}},{153,{0,FRZ}},
+    {154,{0,0,0,10}},{155,{10}},{157,{0,ALL_STATUS}},{158,{HEAL_QUARTER}},
+  };
+  for(const auto& t:table)if(t.id==item)return &t.heal;
+  return nullptr;
+}
+// One party record, open: blocks and party fields as plaintext, and whether the game held each so.
+struct HealRecord {
+  uint8_t raw[pd_ds_data::monSize];
+  uint8_t blocks[128],party[100];
+  bool blocksPlain=false,partyPlain=false;
+  uint32_t pid=0;
+  uint8_t* block(char c){const char* o=pd_ds_data::orders[((pid>>13)&31)%24];return blocks+32*(std::strchr(o,c)-o);}
+  int hp() const {return u16(party+6);}
+  int maxHp() const {return u16(party+8);}
+  int status() const {return int(u32(party));}
+  void set_hp(int v){party[6]=uint8_t(v);party[7]=uint8_t(v>>8);}
+  void set_status(int v){party[0]=uint8_t(v);party[1]=uint8_t(v>>8);party[2]=uint8_t(v>>16);party[3]=uint8_t(v>>24);}
+  int move(int i){return u16(block('B')+2*i);}
+  int pp(int i){return block('B')[8+i];}
+  int ups(int i){return block('B')[12+i];}
+  bool egg(){return (u32(block('B')+16)>>30)&1;}
+  bool decode(const uint8_t* r){
+    using namespace pd_ds_data;
+    std::memcpy(raw,r,monSize);
+    pid=u32(r);const uint16_t flags=u16(r+4),sum=u16(r+6);
+    std::memcpy(blocks,r+8,128);
+    blocksPlain=flags&2;
+    if(!blocksPlain){crypt(blocks,128,sum);if(!checksum(blocks,sum)){std::memcpy(blocks,r+8,128);blocksPlain=true;}}
+    if(!checksum(blocks,sum))return false;
+    if(!u16(block('A')))return false;
+    std::memcpy(party,r+boxSize,100);
+    partyPlain=flags&1;
+    if(!partyPlain){crypt(party,100,pid);if(!sane(party)){std::memcpy(party,r+boxSize,100);partyPlain=true;}}
+    return sane(party);
+  }
+  void encode(uint8_t* out){
+    using namespace pd_ds_data;
+    std::memcpy(out,raw,monSize);
+    uint16_t sum=0;for(int i=0;i<128;i+=2)sum=uint16_t(sum+u16(blocks+i));
+    out[6]=uint8_t(sum);out[7]=uint8_t(sum>>8);
+    std::memcpy(out+8,blocks,128);if(!blocksPlain)crypt(out+8,128,sum);
+    std::memcpy(out+boxSize,party,100);if(!partyPlain)crypt(out+boxSize,100,pid);
+  }
+};
+int max_pp(HealRecord& r,int i,const std::vector<uint8_t>& movePp){
+  const int m=r.move(i);const int base=m>0&&size_t(m)<movePp.size()?movePp[m]:0;
+  return base+base*r.ups(i)/5;
+}
+bool heal_helps(const DsHeal& h,HealRecord& r,int move,const std::vector<uint8_t>& movePp){
+  if(r.egg())return false;
+  if(r.hp()==0)return h.revive!=0;
+  if(h.revive)return false;
+  if(h.hp && r.hp()<r.maxHp())return true;
+  if(h.cures && (r.status()&h.cures))return true;
+  if(h.pp)for(int i=h.allMoves?0:move;i<=(h.allMoves?3:move);++i){
+    const int full=max_pp(r,i,movePp);
+    if(r.move(i) && full>0 && r.pp(i)<full)return true;
+  }
+  return false;
+}
+void heal_apply(const DsHeal& h,HealRecord& r,int move,const std::vector<uint8_t>& movePp){
+  if(r.hp()==0){r.set_hp(h.revive==HEAL_FULL?r.maxHp():std::max(1,r.maxHp()/2));r.set_status(0);return;}
+  if(h.hp){
+    const int amount=h.hp==HEAL_FULL?r.maxHp():h.hp==HEAL_QUARTER?std::max(1,r.maxHp()/4):h.hp;
+    r.set_hp(std::min(r.maxHp(),r.hp()+amount));
+  }
+  if(h.cures)r.set_status(r.status()&~h.cures);
+  if(h.pp)for(int i=h.allMoves?0:move;i<=(h.allMoves?3:move);++i){
+    const int full=max_pp(r,i,movePp);
+    if(!r.move(i)||full<=0)continue;
+    r.block('B')[8+i]=uint8_t(h.pp==HEAL_FULL?full:std::min(full,r.pp(i)+h.pp));
+  }
+}
+struct HealSpot { uint32_t party=0,bag=0; const int* pockets=nullptr; size_t pocketCount=0; };
+HealSpot heal_spot(const Ram& ram,DsGame game){
+  using namespace pd_ds_data;
+  if(game==DsGame::Johto){
+    const JohtoLayout lay=johto_layout();
+    const uint32_t save=ram.word(lay.saveDataPtr);
+    if(save<0x02000000||save>=0x023e0000)return {};
+    const uint32_t body=save+johto_bodyOff;
+    return {body+johto_partyOff,body+johto_bagOff,lay.pockets,lay.pocketCount};
+  }
+  if(game!=DsGame::Platinum||diamondData)return {};
+  const uint32_t save=ram.word(port_save(saveDataPtr));
+  if(save<0x02000000||save>=0x023e0000)return {};
+  return {save+bodyOff+partyOff,save+bodyOff+bagOff,pockets,std::size(pockets)};
+}
+// Party slot [slot]'s record (the game is held between frames while the companion reads and writes it).
+bool heal_read(const Ram& ram,const HealSpot& at,int slot,HealRecord& out,uint32_t* addr=nullptr){
+  const uint32_t a=at.party+8+uint32_t(slot)*pd_ds_data::monSize;
+  const auto* r=ram.at(a,pd_ds_data::monSize);
+  if(!r||!out.decode(r))return false;
+  if(addr)*addr=a;
+  return true;
+}
+int heal_party_count(const Ram& ram,const HealSpot& at){
+  const auto* head=ram.at(at.party,8);
+  if(!head||u32(head)>6||u32(head+4)>u32(head))return -1;
+  return int(u32(head+4));
+}
+}
+bool ds_heals(int item){return heal_for(item)!=nullptr;}
+bool ds_heal_picks_move(int item){const auto* h=heal_for(item);return h&&h->pp&&!h->allMoves;}
+bool ds_heal_supported(DsGame game){return game==DsGame::Johto||(game==DsGame::Platinum&&!diamondData);}
+int ds_bag_quantity(const DsCompanion& s,int item){
+  int n=0;for(const auto& i:s.bag)if(i.id==item)n+=i.count;
+  return n;
+}
+DsHealTargets ds_heal_targets(const uint8_t* bytes,size_t size,DsGame game,int item,const std::vector<uint8_t>& movePp){
+  DsHealTargets t;
+  const DsHeal* h=heal_for(item);
+  const Ram ram{bytes,size};
+  const HealSpot at=heal_spot(ram,game);
+  if(!h||!at.party)return t;
+  const int count=heal_party_count(ram,at);
+  if(count<0)return t;
+  for(int i=0;i<count;++i){
+    HealRecord r;
+    if(!heal_read(ram,at,i,r))return t;
+    t.pid[i]=r.pid;
+    if(r.egg()){t.verdict[i]=DsHealVerdict::Egg;continue;}
+    bool any=false;
+    if(h->pp&&!h->allMoves&&r.hp()>0)
+      for(int m=0;m<4;++m)any|=t.moves[i][m]=heal_helps(*h,r,m,movePp);
+    else any=heal_helps(*h,r,0,movePp);
+    t.verdict[i]=any?DsHealVerdict::Ok:DsHealVerdict::NoEffect;
+    t.need+=any;
+  }
+  t.count=count;t.ok=true;
+  return t;
+}
+DsHealResult ds_heal_use(const uint8_t* bytes,size_t size,DsGame game,int item,int slot,uint32_t pid,int move,
+                         const std::vector<uint8_t>& movePp,void (*write8)(uint32_t,uint8_t)){
+  using R=DsHealResult;
+  const DsHeal* h=heal_for(item);
+  const Ram ram{bytes,size};
+  const HealSpot at=heal_spot(ram,game);
+  if(!h||!write8||!at.party||!at.pockets)return R::NotAvailable;
+  const int count=heal_party_count(ram,at);
+  if(slot<0||slot>=count)return R::PartyChanged;
+  HealRecord r;uint32_t addr=0;
+  if(!heal_read(ram,at,slot,r,&addr))return R::NotAvailable;
+  if(r.pid!=pid)return R::PartyChanged;
+  if(!heal_helps(*h,r,move,movePp))return R::NoEffect;
+  // The bag slot first, so nothing is written for an item that's gone.
+  size_t total=0;for(size_t p=0;p<at.pocketCount;++p)total+=size_t(at.pockets[p]);
+  const auto* items=ram.at(at.bag,total*4);
+  if(!items)return R::NotAvailable;
+  size_t start=0,found=SIZE_MAX,pocketEnd=0;
+  for(size_t p=0;p<at.pocketCount && found==SIZE_MAX;start+=size_t(at.pockets[p++]))
+    for(size_t i=start;i<start+size_t(at.pockets[p]);++i)
+      if(u16(items+i*4)==item&&u16(items+i*4+2)){found=i;pocketEnd=start+size_t(at.pockets[p]);break;}
+  if(found==SIZE_MAX)return R::NoneLeft;
+  uint8_t before[pd_ds_data::monSize],after[pd_ds_data::monSize];
+  std::memcpy(before,r.raw,sizeof before);
+  heal_apply(*h,r,move,movePp);
+  r.encode(after);
+  auto put=[&](const uint8_t* rec){for(size_t i=0;i<sizeof after;++i)if(ram.at(addr,sizeof after)[i]!=rec[i])write8(addr+uint32_t(i),rec[i]);};
+  put(after);
+  if(std::memcmp(ram.at(addr,sizeof after),after,sizeof after)){put(before);return R::WriteFailed;}
+  // One off the slot; an emptied slot moves to its pocket's end (Pocket_SortEmpty), as the Repel's does.
+  const unsigned left=u16(items+found*4+2)-1;
+  uint8_t pocket[4*256];const size_t n=pocketEnd-found;
+  std::memcpy(pocket,items+found*4,std::min(sizeof pocket,n*4));
+  if(left){write8(at.bag+uint32_t(found*4+2),left&255);write8(at.bag+uint32_t(found*4+3),left>>8);}
+  else{
+    for(size_t j=0;j+4<n*4 && j+4<sizeof pocket;++j)write8(at.bag+uint32_t(found*4+j),pocket[j+4]);
+    for(size_t j=(n-1)*4;j<n*4;++j)write8(at.bag+uint32_t(found*4+j),0);
+  }
+  if(u16(items+found*4)==item && u16(items+found*4+2)!=left){put(before);return R::WriteFailed;}
+  return R::Used;
+}

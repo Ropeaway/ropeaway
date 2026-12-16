@@ -59,6 +59,101 @@ static const pd_battle_source platinumNames={
   },
   nullptr,
 };
+// BAG USE of a healing item (companion.cpp's ds_heal_*) on captured Platinum and HeartGold RAM: the lead hurt and
+// poisoned and the second's first move low on PP, the way the game keeps a record (the blocks' checksum and both
+// encryptions), then a POTION, an ANTIDOTE, an ETHER and APPLY TO ALL's slots; each read back through the companion's
+// own decoder and the bag's count.
+static std::vector<uint8_t>* healRam;
+static void heal_write8(uint32_t a,uint8_t v){(*healRam)[a-0x02000000]=v;}
+static uint16_t h16(const uint8_t* p){return uint16_t(p[0]|p[1]<<8);}
+static uint32_t h32(const uint8_t* p){return h16(p)|uint32_t(h16(p+2))<<16;}
+static void hcrypt(uint8_t* p,size_t n,uint32_t seed){
+  for(size_t i=0;i<n;i+=2){seed=seed*0x41C64E6Du+0x6073u;const uint16_t v=h16(p+i)^uint16_t(seed>>16);p[i]=uint8_t(v);p[i+1]=uint8_t(v>>8);}
+}
+// Party slot [slot]'s HP, status and (move [move]'s) PP set in place, the record kept encrypted where it was.
+static void heal_hurt(std::vector<uint8_t>& ram,uint32_t party,int slot,int hp,uint32_t status,int move=-1,int pp=0){
+  uint8_t* r=ram.data()+party+8+slot*236-0x02000000;
+  const uint32_t pid=h32(r);const uint16_t flags=h16(r+4);
+  // HeartGold keeps a slot plaintext with the flags clear: encrypted only where decrypting makes sense of it.
+  uint8_t fields[100];std::memcpy(fields,r+136,100);
+  bool fieldsCrypt=!(flags&1);
+  if(fieldsCrypt){hcrypt(fields,100,pid);if(fields[4]<1||fields[4]>100){std::memcpy(fields,r+136,100);fieldsCrypt=false;}}
+  if(hp>=0){fields[6]=uint8_t(hp);fields[7]=uint8_t(hp>>8);}
+  for(int i=0;i<4;i++)fields[i]=uint8_t(status>>(8*i));
+  if(fieldsCrypt)hcrypt(fields,100,pid);
+  std::memcpy(r+136,fields,100);
+  if(move<0)return;
+  uint8_t blocks[128];std::memcpy(blocks,r+8,128);
+  bool blocksCrypt=!(flags&2);
+  auto sumOf=[&]{uint16_t t=0;for(int i=0;i<128;i+=2)t=uint16_t(t+h16(blocks+i));return t;};
+  if(blocksCrypt){hcrypt(blocks,128,h16(r+6));if(sumOf()!=h16(r+6)){std::memcpy(blocks,r+8,128);blocksCrypt=false;}}
+  const char* order=pd_ds_data::orders[((pid>>13)&31)%24];
+  blocks[32*(std::strchr(order,'B')-order)+8+move]=uint8_t(pp);
+  const uint16_t sum=sumOf();
+  r[6]=uint8_t(sum);r[7]=uint8_t(sum>>8);
+  if(blocksCrypt)hcrypt(blocks,128,sum);
+  std::memcpy(r+8,blocks,128);
+}
+// [item] x[count] into the medicine pocket's first free slot (or added to its own).
+static void heal_stock(std::vector<uint8_t>& ram,uint32_t bag,const int* pockets,int item,int count){
+  int start=pockets[0]+pockets[1]+pockets[2]+pockets[3];
+  for(int i=start;i<start+pockets[4];i++){
+    uint8_t* p=ram.data()+bag+i*4-0x02000000;
+    if(h16(p)==item || !h16(p)){p[0]=uint8_t(item);p[1]=uint8_t(item>>8);const int n=h16(p+2)+count;p[2]=uint8_t(n);p[3]=uint8_t(n>>8);return;}
+  }
+  assert(false);
+}
+static int heal_bag(const DsCompanion& s,int item){return ds_bag_quantity(s,item);}
+static void test_heal(std::vector<uint8_t> ram,DsGame game,const char* name){
+  healRam=&ram;
+  const bool johto=game==DsGame::Johto;
+  const uint32_t save=h32(ram.data()+(johto?pd_ds_data::johto_saveDataPtr:pd_ds_data::saveDataPtr)-0x02000000);
+  const uint32_t body=save+(johto?pd_ds_data::johto_bodyOff:pd_ds_data::bodyOff);
+  const uint32_t party=body+(johto?pd_ds_data::johto_partyOff:pd_ds_data::partyOff),bag=body+(johto?pd_ds_data::johto_bagOff:pd_ds_data::bagOff);
+  const int* pockets=johto?pd_ds_data::johtoPockets:pd_ds_data::pockets;
+  DsCompanion s=ds_read_companion(ram.data(),ram.size(),game);
+  assert(s.valid && !s.party.empty());
+  const int n=int(s.party.size());
+  // Every move 35 PP (a PP Up adds a fifth): the cart's table stands in.
+  std::vector<uint8_t> movePp(600,35);
+  heal_stock(ram,bag,pockets,17,3);heal_stock(ram,bag,pockets,18,1);heal_stock(ram,bag,pockets,38,1);
+  // All well: nothing helps.
+  for(int i=0;i<n;i++)heal_hurt(ram,party,i,s.party[i].maxHp,0);
+  for(int item:{17,18}){auto t=ds_heal_targets(ram.data(),ram.size(),game,item,movePp);assert(t.ok && t.count==n && t.need==0);}
+  heal_hurt(ram,party,0,1,0x08);
+  if(n>1)heal_hurt(ram,party,1,s.party[1].maxHp/2,0,0,2);
+  s=ds_read_companion(ram.data(),ram.size(),game);
+  assert(s.valid && s.party[0].hp==1 && (s.party[0].status&0x08)); // the record the companion reads, as hurt
+  auto t=ds_heal_targets(ram.data(),ram.size(),game,17,movePp);
+  assert(t.ok && t.need==(n>1?2:1) && t.verdict[0]==DsHealVerdict::Ok);
+  const int potions=heal_bag(s,17);
+  assert(ds_heal_use(ram.data(),ram.size(),game,17,0,t.pid[0],0,movePp,heal_write8)==DsHealResult::Used);
+  s=ds_read_companion(ram.data(),ram.size(),game);
+  assert(s.valid && s.party[0].hp==std::min(21,s.party[0].maxHp) && heal_bag(s,17)==potions-1);
+  assert(ds_heal_use(ram.data(),ram.size(),game,17,0,t.pid[0]^1,0,movePp,heal_write8)==DsHealResult::PartyChanged);
+  // ANTIDOTE: the poison off, then nothing for it.
+  t=ds_heal_targets(ram.data(),ram.size(),game,18,movePp);
+  assert(t.need==1 && t.verdict[0]==DsHealVerdict::Ok);
+  assert(ds_heal_use(ram.data(),ram.size(),game,18,0,t.pid[0],0,movePp,heal_write8)==DsHealResult::Used);
+  s=ds_read_companion(ram.data(),ram.size(),game);
+  assert(s.valid && !(s.party[0].status&0xFF) && heal_bag(s,18)==0);
+  assert(ds_heal_use(ram.data(),ram.size(),game,18,0,t.pid[0],0,movePp,heal_write8)==DsHealResult::NoEffect);
+  if(n>1){
+    // ETHER on the second's first move: 2 -> 12 (its block written, checksum and all).
+    t=ds_heal_targets(ram.data(),ram.size(),game,38,movePp);
+    assert(t.verdict[1]==DsHealVerdict::Ok && t.moves[1][0]);
+    assert(ds_heal_use(ram.data(),ram.size(),game,38,1,t.pid[1],0,movePp,heal_write8)==DsHealResult::Used);
+    s=ds_read_companion(ram.data(),ram.size(),game);
+    assert(s.valid && s.party[1].pp[0]==12 && heal_bag(s,38)==0);
+    // POTION on the second too: what APPLY TO ALL does for each it helps.
+    t=ds_heal_targets(ram.data(),ram.size(),game,17,movePp);
+    for(int i=0;i<t.count;i++)if(t.verdict[i]==DsHealVerdict::Ok)
+      assert(ds_heal_use(ram.data(),ram.size(),game,17,i,t.pid[i],0,movePp,heal_write8)==DsHealResult::Used);
+    s=ds_read_companion(ram.data(),ram.size(),game);
+    assert(s.valid && heal_bag(s,17)==potions-1-t.need);
+  }
+  std::printf("PASS BAG USE on %s: POTION, ANTIDOTE, ETHER written and read back, the bag's counts down\n",name);
+}
 static char secondJson[64*1024];
 static std::vector<uint8_t> read_file_bytes(const std::string& path){
   std::ifstream f(path,std::ios::binary);return {std::istreambuf_iterator<char>(f),{}};
@@ -537,6 +632,11 @@ int main(int argc,char** argv){
   std::memcpy(battleRam.data()+context-0x02000000+game->offCommand,&command,4);
   assert(pk_nds_battle_command(game,battle_read32)==pk_nds_battle_selecting(game));
   std::puts("PASS captured battle pointer chain and Platinum controller metadata");
+  test_heal(ram,DsGame::Platinum,"Platinum");
+  {
+    auto johto=read_file_bytes((std::filesystem::path(argv[1]).parent_path().parent_path()/"heartgold"/"mainram.bin").string());
+    if(johto.size()==4*1024*1024)test_heal(johto,DsGame::Johto,"HeartGold");
+  }
   {
     // Diamond / Pearl's battles (the diamond_battle fixture: a wild one at the commands, TURTWIG against STARLY): a
     // battle-only table found by the cart's code and revision, the battle's touch bits, and the BATTLE tab's read on

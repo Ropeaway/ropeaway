@@ -1352,6 +1352,46 @@ void pd_ui_options_view(struct pd_ui* ui,struct pd_canvas* c,const struct pd_gam
     ui->hitCount=0;pd_backdrop(c);ui_settings_tab(ui,c,g,s,NULL);
 }
 
+// The DS companion's BAG USE (a D-pad host's party picker): a row per Pokémon, its HP and status at the right, faded
+// where the item does nothing; then APPLY TO ALL and CANCEL as plain rows.
+void pd_ui_item_rows_view(struct pd_canvas* c, const char* title, const char* const* left, const char* const* right,
+                          const bool* muted, int n, int selected) {
+    if (n < 1 || n > 10) return;
+    pd_dim(c, 230);
+    int x = MARGIN, w = c->w - 2 * MARGIN, y = CONTENT_Y + 8;
+    title_window(c, y, title);
+    y += TITLE_H + 4;
+    int rh = ROW_H, room = c->h - y - 2 * 7 - 4 - MARGIN;
+    if (n * rh > room) rh = room / n < 14 ? 14 : room / n;
+    int lf = pd_list_box(c, x, y, w, n * rh + 2 * 7 + 4);
+    int ix = x + lf + 4, iw = w - 2 * (lf + 4), ry = y + lf + 2;
+    for (int i = 0; i < n; i++, ry += rh) {
+        bool on = i == selected, dim = muted && muted[i];
+        if (on) pd_fill(c, ix - 4, ry, iw + 8, rh, PD_ROW_SELECTED);
+        uint32_t ink = dim ? PD_MUTED : on ? PD_VALUE : PD_LABEL, shade = dim ? PD_MUTED_SHADOW : on ? PD_VALUE_SHADOW : PD_LABEL_SHADOW;
+        int rw = right && right[i] ? pd_text_width(right[i]) : 0;
+        pd_text_fit(c, ix + 10, pd_text_y(ry, rh), iw - 20 - rw, pd_tr(left[i]), ink, shade);
+        if (rw) pd_text_right(c, ix + iw - 4, pd_text_y(ry, rh), right[i], ink, shade);
+        if (on) pd_triangle(c, ix, ry + rh / 2 - 5, 5, PD_RIGHT, PD_VALUE);
+    }
+}
+
+// A question over the screen and its buttons in a row (APPLY TO ALL's "uses n, one each on ..."), the D-pad's on [selected].
+void pd_ui_message_view(struct pd_canvas* c, const char* text, const char* const* buttons, int n, int selected) {
+    pd_dim(c, 0xA0);
+    int x = MARGIN + 16, w = c->w - 2 * MARGIN - 32, h = 4 * 16 + 14, y = (c->h - h - 34) / 2;
+    int lf = pd_list_box(c, x, y, w, h);
+    pd_text_wrap(c, x + lf + 6, y + lf + 4, w - 2 * (lf + 6), 16, 4, text, PD_LABEL, PD_LABEL_SHADOW);
+    int bw = 96, gap = 12, bx = c->w / 2 - (n * bw + (n - 1) * gap) / 2, by = y + h + 6;
+    for (int i = 0; i < n; i++, bx += bw + gap) {
+        int f = pd_title_box(c, bx, by, bw, 24, i == selected ? PD_ROW_SELECTED : PD_TITLE_FILL);
+        (void) f;
+        const char* t = pd_tr(buttons[i]);
+        pd_text(c, bx + (bw - pd_text_width(t)) / 2, pd_text_y(by, 24), t, i == selected ? PD_VALUE : PD_TITLE_TEXT,
+                i == selected ? PD_VALUE_SHADOW : PD_TITLE_SHADOW);
+    }
+}
+
 void pd_ui_choices_view(struct pd_canvas* c,const char* title,const char* const* choices,int count,int selected){
     if(count<1 || count>8)return;
     struct pd_ui ui={0};ui.pressedId=-1;

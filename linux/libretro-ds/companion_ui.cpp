@@ -29,6 +29,7 @@
 extern "C" {
 #include "pd_style.h"
 #include "pd_tables.h"
+#include "pd_tr.h"
 }
 namespace {
 constexpr int dsTabs=(1<<PD_TAB_PARTY)|(1<<PD_TAB_BAG)|(1<<PD_TAB_MAP)|(1<<PD_TAB_GUIDE)|(1<<PD_TAB_DEX);
@@ -293,8 +294,17 @@ void DsCompanionUi::draw_body(pd_ui* u,pd_canvas* c){
   if(u->tab==PD_TAB_PARTY)
     ds_party_view(c,*snapshot,*icons,selected,summary,page,&dexArt,learnRow,&learnLast);
   if(u->tab==PD_TAB_BAG){
-    const auto visible=ds_bag_view(c,*snapshot,pocket,scroll,details,frame.bagSort,bagTabKey,&dexArt);
-    bagPockets=visible.occupied;
+    // USE where the host can do it: the healing items, faded where no party member needs one now.
+    static const DsCompanionUi* active;
+    active=this;
+    pd_host_info host{};
+    if(itemUse.targets){
+      host.itemCanUse=[](int item){return ds_heals(item);};
+      host.itemAppliesToAll=[](int item){return ds_heals(item);};
+      host.itemBenefit=[](int item){return active->benefit(item);};
+    }
+    const auto visible=ds_bag_view(c,*snapshot,pocket,scroll,details,frame.bagSort,bagTabKey,&dexArt,&host);
+    bagPockets=visible.occupied;bagShown=visible.shown;
     if(pocket!=visible.active){pocket=visible.active;scroll=0;details=false;}
   }
   if(u->tab==PD_TAB_DEX){
@@ -368,6 +378,7 @@ void DsCompanionUi::draw(pd_canvas* c,const DsCompanion& s,bool match,const DsMa
   };
   frame.battleSource=&battleSource;
   frame.keyFocus=frame.tab==PD_TAB_BATTLE;
+  if(frame.tab==PD_TAB_BAG && itemUse.targets && match && s.valid)refresh_benefits();
   pd_host_info host{};host.frontendOwnsPlayback=true;
   frame.keepBackdrop=true;
   ds_companion_backdrop(c,this->game,frame.tab,pocket);
@@ -382,6 +393,11 @@ void DsCompanionUi::draw(pd_canvas* c,const DsCompanion& s,bool match,const DsMa
     pd_ui_choices_view(c,"PLACES",names,count,placeRow-first);
   }
   if(picker>=0)pd_ui_choices_view(c,labels[picker],choices(picker),count(picker),choice);
+  if(useItem)draw_use(c);
+  if(!notice.empty()){
+    pd_fill(c,4,c->h-41,c->w-8,16,0x203050);
+    pd_text_fit(c,8,c->h-43,c->w-16,notice.c_str(),0xffffff,PD_NO_SHADOW);
+  }
   if(!error.empty()){
     pd_fill(c,4,c->h-41,c->w-8,16,0x602020);
     pd_text_fit(c,8,c->h-43,c->w-16,error.c_str(),0xffffff,PD_NO_SHADOW);
@@ -406,6 +422,8 @@ static int party_grid_step(int selected,int n,int dx,int dy){
 }
 bool DsCompanionUi::control(unsigned pressed){
   auto hit=[&](unsigned id){return bool(pressed&(1u<<id));};
+  if(pressed)notice.clear();
+  if(useItem)return control_use(pressed);
   int dy=hit(RETRO_DEVICE_ID_JOYPAD_DOWN)-hit(RETRO_DEVICE_ID_JOYPAD_UP);
   int dx=hit(RETRO_DEVICE_ID_JOYPAD_RIGHT)-hit(RETRO_DEVICE_ID_JOYPAD_LEFT);
   if(picker<0 && placeRow<0 && (frame.overlay==PD_OVERLAY_NONE || frame.overlay==PD_OVERLAY_MORE) &&
@@ -511,7 +529,18 @@ bool DsCompanionUi::control(unsigned pressed){
     }
     const int count=snapshot?ds_bag_count(*snapshot,pocket):0;
     scroll=std::clamp(scroll+dy,0,std::max(0,count-1));
-    if(count>0 && hit(RETRO_DEVICE_ID_JOYPAD_A))details=!details;
+    if(count>0 && hit(RETRO_DEVICE_ID_JOYPAD_A)){
+      // A on an open healing item is its USE: the party list (none helped: the game's "no effect").
+      if(details && bagShown && itemUse.targets && ds_heals(bagShown)){
+        useTargets=itemUse.targets(itemUse.ctx,bagShown);
+        if(!useTargets.ok)notice=pd_tr("You can't use that now.");
+        else if(!useTargets.need)notice=pd_tr("It won't have any effect.");
+        else{
+          useItem=bagShown;useMoveSlot=useAsk=-1;useRow=0;
+          while(useRow<useTargets.count && useTargets.verdict[useRow]!=DsHealVerdict::Ok)++useRow;
+        }
+      }else details=!details;
+    }
     if(hit(RETRO_DEVICE_ID_JOYPAD_B)){if(details)details=false;else return true;}
   }else if(frame.tab==PD_TAB_DEX){
     const auto* regional=dex_order();
@@ -611,5 +640,150 @@ bool DsCompanionUi::control(unsigned pressed){
       case PD_MAP_IDLE: break;
     }
   }
+  return false;
+}
+
+// BAG USE (companion_ui.h): the party list, the move list for a one-move PP item, APPLY TO ALL's question.
+int DsCompanionUi::benefit(int item) const{
+  for(const auto& [id,n]:benefits)if(id==item)return n;
+  return -1;
+}
+void DsCompanionUi::refresh_benefits(){
+  // Again when the party's HP, status or PP or the bag's counts change.
+  uint64_t key=1469598103934665603ull;
+  auto mix=[&](uint64_t v){key=(key^v)*1099511628211ull;};
+  for(const auto& m:snapshot->party){mix(m.personality);mix(m.hp);mix(m.status);for(int p:m.pp)mix(p);}
+  for(const auto& i:snapshot->bag)if(ds_heals(i.id)){mix(i.id);mix(i.count);}
+  if(key==benefitKey)return;
+  benefitKey=key;
+  benefits.clear();
+  for(const auto& i:snapshot->bag){
+    if(!ds_heals(i.id) || benefit(i.id)>=0)continue;
+    const auto t=itemUse.targets(itemUse.ctx,i.id);
+    benefits.push_back({i.id,t.ok?t.need:-1});
+  }
+}
+void DsCompanionUi::draw_use(pd_canvas* c){
+  const auto& party=snapshot->party;
+  const char* item=ds_item(useItem,game);
+  char title[96];
+  std::snprintf(title,sizeof title,pd_tr("Use %s on which POKéMON?"),item);
+  if(useAsk>=0){
+    std::string names;
+    int need=0;
+    for(int i=0;i<useTargets.count;++i){
+      need+=useTargets.verdict[i]==DsHealVerdict::Ok;
+      if(useAll[i] && size_t(i)<party.size())names+=(names.empty()?"":", ")+party[i].nickname;
+    }
+    char line[256],yes[16];
+    if(useAllCount<need)std::snprintf(line,sizeof line,pd_tr("The bag has %d %s for the %d POKéMON that need one. Use them on %s?"),useAllCount,item,need,names.c_str());
+    else if(useAllCount==1)std::snprintf(line,sizeof line,pd_tr("Only %s needs it. Use 1 %s?"),names.c_str(),item);
+    else std::snprintf(line,sizeof line,pd_tr("This uses %d %s, one each on %s. Go ahead?"),useAllCount,item,names.c_str());
+    std::snprintf(yes,sizeof yes,pd_tr("USE %d"),useAllCount);
+    const char* buttons[2]={yes,"CANCEL"};
+    pd_ui_message_view(c,line,buttons,2,useAsk);
+    return;
+  }
+  std::vector<std::string> left,right;
+  std::vector<char> muted;
+  if(useMoveSlot>=0 && size_t(useMoveSlot)<party.size()){
+    const auto& m=party[useMoveSlot];
+    for(int i=0;i<4;++i){
+      left.push_back(m.moves[i]?ds_move(m.moves[i],game):"-");
+      right.push_back(m.moves[i]?"PP "+std::to_string(m.pp[i]):"");
+      muted.push_back(!useTargets.moves[useMoveSlot][i]);
+    }
+    std::snprintf(title,sizeof title,"%s",m.nickname.c_str());
+  }else{
+    for(int i=0;i<useTargets.count && size_t(i)<party.size();++i){
+      const auto& m=party[i];
+      left.push_back(m.nickname);
+      const char* st=ds_status(m);
+      right.push_back(m.egg?pd_tr("EGG"):std::string(pd_tr("HP"))+" "+std::to_string(m.hp)+"/"+std::to_string(m.maxHp)+
+                      (std::strcmp(st,"OK")?std::string("  ")+pd_tr(st):""));
+      muted.push_back(useTargets.verdict[i]!=DsHealVerdict::Ok);
+    }
+    left.push_back(pd_tr("APPLY TO ALL"));right.push_back("");muted.push_back(!useTargets.need);
+  }
+  left.push_back(pd_tr("CANCEL"));right.push_back("");muted.push_back(false);
+  std::vector<const char*> l,r;
+  bool dim[10]{};
+  for(size_t i=0;i<left.size() && i<10;++i){l.push_back(left[i].c_str());r.push_back(right[i].c_str());dim[i]=muted[i];}
+  pd_ui_item_rows_view(c,title,l.data(),r.data(),dim,int(l.size()),useMoveSlot>=0?useMoveRow:useRow);
+}
+void DsCompanionUi::use_on(int slot,int move){
+  const DsHealResult r=itemUse.use(itemUse.ctx,useItem,slot,useTargets.pid[slot],move);
+  char line[96];
+  const std::string who=size_t(slot)<snapshot->party.size()?snapshot->party[slot].nickname:"";
+  if(r==DsHealResult::Used)std::snprintf(line,sizeof line,pd_tr("Used on %s."),who.c_str());
+  else std::snprintf(line,sizeof line,"%s",pd_tr(r==DsHealResult::NoEffect?"It won't have any effect.":
+    r==DsHealResult::NoneLeft?"None left in the bag.":r==DsHealResult::PartyChanged?"The party changed.":
+    r==DsHealResult::NotAvailable?"You can't use that now.":"That didn't work."));
+  notice=line;useItem=0;benefitKey=0;
+}
+void DsCompanionUi::use_on_all(){
+  int used=0;
+  DsHealResult last=DsHealResult::Used;
+  for(int i=0;i<useTargets.count;++i){
+    if(!useAll[i])continue;
+    // A one-move PP item: the helped move with the least PP.
+    int move=0;
+    if(ds_heal_picks_move(useItem) && size_t(i)<snapshot->party.size()){
+      int best=1<<30;
+      for(int m=0;m<4;++m)if(useTargets.moves[i][m] && snapshot->party[i].pp[m]<best){best=snapshot->party[i].pp[m];move=m;}
+    }
+    last=itemUse.use(itemUse.ctx,useItem,i,useTargets.pid[i],move);
+    if(last==DsHealResult::Used)++used;
+    else if(last!=DsHealResult::NoEffect)break;
+  }
+  char line[96];
+  if(used)std::snprintf(line,sizeof line,pd_tr("Used %d %s."),used,ds_item(useItem,game));
+  else std::snprintf(line,sizeof line,"%s",pd_tr(last==DsHealResult::NoneLeft?"None left in the bag.":
+    last==DsHealResult::PartyChanged?"The party changed.":"It won't have any effect."));
+  notice=line;useItem=0;useAsk=-1;benefitKey=0;
+}
+bool DsCompanionUi::control_use(unsigned pressed){
+  auto hit=[&](unsigned id){return bool(pressed&(1u<<id));};
+  const int dy=hit(RETRO_DEVICE_ID_JOYPAD_DOWN)-hit(RETRO_DEVICE_ID_JOYPAD_UP);
+  const int dx=hit(RETRO_DEVICE_ID_JOYPAD_RIGHT)-hit(RETRO_DEVICE_ID_JOYPAD_LEFT);
+  const bool a=hit(RETRO_DEVICE_ID_JOYPAD_A),b=hit(RETRO_DEVICE_ID_JOYPAD_B);
+  if(useAsk>=0){
+    if(dx)useAsk=std::clamp(useAsk+dx,0,1);
+    if(b || (a && useAsk==1))useAsk=-1;
+    else if(a)use_on_all();
+    return false;
+  }
+  if(useMoveSlot>=0){
+    useMoveRow=std::clamp(useMoveRow+dy,0,4);
+    if(b || (a && useMoveRow==4))useMoveSlot=-1;
+    else if(a){
+      if(useTargets.moves[useMoveSlot][useMoveRow])use_on(useMoveSlot,useMoveRow);
+      else notice=pd_tr("It won't have any effect.");
+    }
+    return false;
+  }
+  const int all=useTargets.count,cancel=all+1;
+  useRow=std::clamp(useRow+dy,0,cancel);
+  if(b || (a && useRow==cancel)){useItem=0;return false;}
+  if(!a)return false;
+  if(useRow==all){
+    // APPLY TO ALL: one each on the ones it helps, in party order, as many as the bag holds; said first.
+    const int have=snapshot?ds_bag_quantity(*snapshot,useItem):0;
+    useAllCount=0;
+    for(int i=0;i<6;++i){
+      useAll[i]=i<useTargets.count && useTargets.verdict[i]==DsHealVerdict::Ok && useAllCount<have;
+      useAllCount+=useAll[i];
+    }
+    if(useAllCount)useAsk=0;
+    else notice=pd_tr(have?"It won't have any effect.":"None left in the bag.");
+    return false;
+  }
+  if(useTargets.verdict[useRow]!=DsHealVerdict::Ok){notice=pd_tr("It won't have any effect.");return false;}
+  if(ds_heal_picks_move(useItem)){
+    useMoveSlot=useRow;useMoveRow=0;
+    while(useMoveRow<4 && !useTargets.moves[useRow][useMoveRow])++useMoveRow;
+    return false;
+  }
+  use_on(useRow,0);
   return false;
 }
