@@ -239,7 +239,7 @@ class SettingsActivity : ComponentActivity() {
     private val hasSecondScreen by lazy { Screens.hasSecond(this) }
 
     /** The companion goes on the second screen: there is one, and SINGLE SCREEN is off. */
-    private val usesSecondScreen get() = hasSecondScreen && !prefs.singleScreen
+    private val usesSecondScreen get() = Screens.usesSecond(hasSecondScreen, prefs.singleScreen)
     /** DS RESOLUTION's GPU renderer can run here (OpenGL ES 3.2). */
     private val dsGpu by lazy { GlCaps.gles32(this) }
 

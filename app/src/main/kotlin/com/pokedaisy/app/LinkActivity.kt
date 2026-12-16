@@ -218,7 +218,7 @@ class LinkActivity : ComponentActivity() {
 
     // --- playing ---
 
-    private fun secondScreen(): android.view.Display? = if (prefs.singleScreen) null else Screens.second(this)
+    private fun secondScreen(): android.view.Display? = Screens.forGame(this, prefs)
 
     private fun showSecondScreen() {
         if (presentation != null || views.size <= mainCount) return

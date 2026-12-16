@@ -4116,7 +4116,7 @@ class PokeDaisyActivity : Activity() {
         // The display service's answer, kept half a second: SETTINGS' getters ask it row by row while the page composes.
         val now = android.os.SystemClock.uptimeMillis()
         val second = secondScreenAsked.takeIf { now - it.first < 500 }?.second ?: Screens.second(this).also { secondScreenAsked = now to it }
-        return second?.takeIf { !Prefs(this).singleScreen }
+        return Screens.unlessSingle(second, Prefs(this).singleScreen)
     }
     private var secondScreenAsked: Pair<Long, Display?> = 0L to null
 

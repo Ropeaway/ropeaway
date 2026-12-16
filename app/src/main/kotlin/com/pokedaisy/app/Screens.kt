@@ -100,6 +100,18 @@ object Screens {
         moveToDisplay(activity, Display.DEFAULT_DISPLAY)
     }
 
+    /**
+     * The second screen a game puts its other screen (or the companion) on: [second], or null when SINGLE SCREEN keeps
+     * the game to this one. The GBA / DS player, LINK PLAY and the 3DS player all ask this, so they agree.
+     */
+    fun forGame(context: Context, prefs: Prefs = Prefs(context)): Display? = unlessSingle(second(context), prefs.singleScreen)
+
+    /** [forGame]'s rule on its own: the second screen there is ([second]), none with SINGLE SCREEN on. */
+    fun <T> unlessSingle(second: T?, singleScreen: Boolean): T? = if (singleScreen) null else second
+
+    /** A game uses two screens: there is a second ([hasSecond]) and SINGLE SCREEN is off. SETTINGS' rows go by this. */
+    fun usesSecond(hasSecond: Boolean, singleScreen: Boolean): Boolean = unlessSingle(true.takeIf { hasSecond }, singleScreen) == true
+
     /** SWAP SCREENS only means something with two. */
     fun hasSecond(context: Context) = second(context) != null
 
