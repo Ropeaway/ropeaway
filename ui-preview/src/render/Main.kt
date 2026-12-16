@@ -2365,6 +2365,8 @@ fun main(args: Array<String>) {
         Shot("fangame-companion-guide-sticker-1920x1200", 1920, 1200, 2f, fanGameCompanion(com.pokedaisy.app.companion.ui.look.RopeLook.STICKER, com.pokedaisy.app.companion.ui.look.FanTab.GUIDE, battle = false)),
         Shot("fangame-companion-here-sticker-1920x1080", 1920, 1080, 2f, fanGameCompanion(com.pokedaisy.app.companion.ui.look.RopeLook.STICKER, com.pokedaisy.app.companion.ui.look.FanTab.PARTY, short = true)),
         Shot("fangame-companion-here-sticker-1920x1200", 1920, 1200, 2f, fanGameCompanion(com.pokedaisy.app.companion.ui.look.RopeLook.STICKER, com.pokedaisy.app.companion.ui.look.FanTab.PARTY, short = true)),
+        Shot("fangame-companion-empty-sticker-1920x1080", 1920, 1080, 2f, fanGameCompanion(com.pokedaisy.app.companion.ui.look.RopeLook.STICKER, com.pokedaisy.app.companion.ui.look.FanTab.PARTY, empty = true)),
+        Shot("fangame-companion-empty-sticker-1920x1200", 1920, 1200, 2f, fanGameCompanion(com.pokedaisy.app.companion.ui.look.RopeLook.STICKER, com.pokedaisy.app.companion.ui.look.FanTab.PARTY, empty = true)),
         Shot("fangame-companion-chip-sticker-1920x1080", 1920, 1080, 2f, fanGameCompanion(com.pokedaisy.app.companion.ui.look.RopeLook.STICKER, null)),
         Shot("fangame-companion-party-handheld-1920x1080", 1920, 1080, 2f, fanGameCompanion(com.pokedaisy.app.companion.ui.look.RopeLook.HANDHELD, com.pokedaisy.app.companion.ui.look.FanTab.PARTY, battle = false)),
         Shot("fangame-companion-battle-handheld-1920x1080", 1920, 1080, 2f, fanGameCompanion(com.pokedaisy.app.companion.ui.look.RopeLook.HANDHELD, com.pokedaisy.app.companion.ui.look.FanTab.PARTY, battle = true)),

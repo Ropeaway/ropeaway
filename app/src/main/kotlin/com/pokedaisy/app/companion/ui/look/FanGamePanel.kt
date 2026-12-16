@@ -179,10 +179,19 @@ private fun LazyListScope.muted(t: LookTheme, text: String) {
 // ---- PARTY: the wings ----
 
 private fun LazyListScope.partyPage(t: LookTheme, s: FanState?, icons: Map<String, ImageBitmap>) {
-    if (s == null || s.party.isEmpty()) return waiting(t)
+    if (s == null) return waiting(t)
+    if (s.party.isEmpty()) return noPartyYet(t, s, icons)
     battlePart(t, s, icons)
     partyPart(t, s, icons)
     placePart(t, s)
+}
+
+/** The game runs but the story hasn't given the player anyone yet: the place and its wild ones, and a word saying so,
+ *  instead of waiting for a game that is already there. */
+private fun LazyListScope.noPartyYet(t: LookTheme, s: FanState, icons: Map<String, ImageBitmap>) {
+    battlePart(t, s, icons)
+    herePart(t, s)
+    muted(t, word(tr("NO PARTY YET")))
 }
 
 private fun LazyListScope.waiting(t: LookTheme) {
@@ -224,25 +233,27 @@ private fun LazyListScope.partyPart(t: LookTheme, s: FanState, icons: Map<String
     s.party.forEach { m -> item { MonCard(t, m, icons[m.icon], foe = false) } }
 }
 
-/** Off a battle HERE with its wild ones; always QUICK INFO and PARTY WEAK TO (the desktop's right wing). */
-private fun LazyListScope.placePart(t: LookTheme, s: FanState) {
-    if (!s.battle) {
-        // HERE: the place, then its wild Pokemon.
-        heading(t, if (s.map.isNotBlank()) nameCase(s.map) else word(tr("HERE")))
-        if (s.wild.isNotEmpty()) {
-            item { LookText(t, word(tr("WILD HERE")), 0.66f, color = t.c.muted, bold = true) }
-            s.wild.forEach { w ->
-                item {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Box(Modifier.width(t.em * 0.2f).height(t.em * 0.8f).background(t.c.accent))
-                        Spacer(Modifier.width(t.em * 0.4f))
-                        LookText(t, nameCase(w.species), 0.8f, Modifier.weight(1f))
-                        LookText(t, if (w.min == w.max) "Lv ${w.min}" else "Lv ${w.min}-${w.max}", 0.72f, color = t.c.muted)
-                    }
-                }
+/** Off a battle HERE: the place, then its wild ones. */
+private fun LazyListScope.herePart(t: LookTheme, s: FanState) {
+    if (s.battle) return
+    heading(t, if (s.map.isNotBlank()) nameCase(s.map) else word(tr("HERE")))
+    if (s.wild.isEmpty()) return
+    item { LookText(t, word(tr("WILD HERE")), 0.66f, color = t.c.muted, bold = true) }
+    s.wild.forEach { w ->
+        item {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.width(t.em * 0.2f).height(t.em * 0.8f).background(t.c.accent))
+                Spacer(Modifier.width(t.em * 0.4f))
+                LookText(t, nameCase(w.species), 0.8f, Modifier.weight(1f))
+                LookText(t, if (w.min == w.max) "Lv ${w.min}" else "Lv ${w.min}-${w.max}", 0.72f, color = t.c.muted)
             }
         }
     }
+}
+
+/** Off a battle HERE with its wild ones; always QUICK INFO and PARTY WEAK TO (the desktop's right wing). */
+private fun LazyListScope.placePart(t: LookTheme, s: FanState) {
+    herePart(t, s)
     heading(t, word(tr("QUICK INFO")))
     item { Fact(t, word(tr("BADGES")), "${s.badges}") }
     if (s.money >= 0) item { Fact(t, word(tr("MONEY")), fanMoney(s.money)) }
@@ -289,10 +300,14 @@ fun FanWing(
                 verticalArrangement = Arrangement.spacedBy(t.em * 0.35f),
             ) {
                 item { Spacer(Modifier.height(t.em * 0.4f)) }
-                // LEFT waits for a party; RIGHT shows the place and QUICK INFO as soon as the game reports, party or not.
-                val party = state?.takeIf { it.party.isNotEmpty() }
+                // LEFT waits for the game, then says when the story hasn't given a party yet; RIGHT shows the place and
+                // QUICK INFO as soon as the game reports, party or not.
                 when {
-                    side == FanWingSide.LEFT -> if (party == null) waiting(t) else partyPart(t, party, icons)
+                    side == FanWingSide.LEFT -> when {
+                        state == null -> waiting(t)
+                        state.party.isEmpty() -> { heading(t, word(tr("PARTY"))); muted(t, word(tr("NO PARTY YET"))) }
+                        else -> partyPart(t, state, icons)
+                    }
                     state != null -> {
                         battlePart(t, state, icons)
                         placePart(t, state)

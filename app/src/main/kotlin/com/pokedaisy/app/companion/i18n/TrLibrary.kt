@@ -442,6 +442,7 @@ internal val trLibrary: Map<String, Tr> = mapOf(
     "TIME" to Tr(ja = "じかん", fr = "TEMPS", de = "ZEIT", it = "TEMPO", es = "TIEMPO", br = "TEMPO", pt = "TEMPO", ko = "시간"),
     "PARTY WEAK TO" to Tr(ja = "てもちの じゃくてん", fr = "ÉQUIPE FAIBLE CONTRE", de = "TEAM SCHWACH GEGEN", it = "SQUADRA DEBOLE CONTRO", es = "EQUIPO DÉBIL CONTRA", br = "EQUIPE FRACA CONTRA", pt = "EQUIPA FRACA CONTRA", ko = "파티 약점"),
     "NO SHARED WEAKNESS" to Tr(ja = "きょうつうの じゃくてんは なし", fr = "AUCUNE FAIBLESSE COMMUNE", de = "KEINE GEMEINSAME SCHWÄCHE", it = "NESSUNA DEBOLEZZA COMUNE", es = "NINGUNA DEBILIDAD COMÚN", br = "NENHUMA FRAQUEZA EM COMUM", pt = "NENHUMA FRAQUEZA EM COMUM", ko = "공통 약점 없음"),
+    "NO PARTY YET" to Tr(ja = "まだ てもちは いません", fr = "PAS ENCORE D'ÉQUIPE", de = "NOCH KEIN TEAM", it = "ANCORA NESSUNA SQUADRA", es = "AÚN NO HAY EQUIPO", br = "AINDA SEM EQUIPE", pt = "AINDA SEM EQUIPA", ko = "아직 파티가 없어요"),
     "WAITING FOR THE GAME" to Tr(ja = "ゲームを まっています", fr = "EN ATTENTE DU JEU", de = "WARTE AUF DAS SPIEL", it = "IN ATTESA DEL GIOCO", es = "ESPERANDO AL JUEGO", br = "AGUARDANDO O JOGO", pt = "À ESPERA DO JOGO", ko = "게임을 기다리는 중"),
     "WILD BATTLE" to Tr(ja = "やせいの バトル", fr = "COMBAT SAUVAGE", de = "WILDER KAMPF", it = "LOTTA SELVATICA", es = "COMBATE SALVAJE", br = "BATALHA SELVAGEM", pt = "BATALHA SELVAGEM", ko = "야생 배틀"),
     "TRAINER BATTLE" to Tr(ja = "トレーナー バトル", fr = "COMBAT DE DRESSEUR", de = "TRAINERKAMPF", it = "LOTTA CON ALLENATORE", es = "COMBATE CONTRA ENTRENADOR", br = "BATALHA DE TREINADOR", pt = "BATALHA DE TREINADOR", ko = "트레이너 배틀"),
