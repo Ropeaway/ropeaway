@@ -298,9 +298,10 @@ after it starts is followed too).
 
 Zoom (`LT` and `RT`) and `WIDE VIEW` were checked on the map
 in Reborn, Tectonic, Fire Ash, Eon Guardians, Awakening, Bushido, Desolation,
-Empire, Insurgence, Indigo, Opalo, Africanvs, Floral Tempest, Itinerant and
-Keishou, and none of them turned `ZOOM OFF`. Reborn and Desolation zoom out to
-80% at most (see [Zoom, fast forward and instant text](#zoom-fast-forward-and-instant-text)).
+Empire, Insurgence, Indigo, Opalo, Realidea, GS Vitro, Africanvs, Reminiscencia,
+Rejuvenation, Floral Tempest, Itinerant, Keishou and Giovanni Origins, and none
+of them turned `ZOOM OFF`. Reborn, Desolation and Rejuvenation zoom out to 80%
+at most (see [Zoom, fast forward and instant text](#zoom-fast-forward-and-instant-text)).
 
 | Game | Tag | Notes |
 | --- | --- | --- |
