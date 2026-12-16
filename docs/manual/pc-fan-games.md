@@ -376,7 +376,10 @@ can move and resize them. A controller works as soon as it's connected, in
 every game: on `mkxp-z` its buttons press the keys the desktop presses
 (`A` confirms, `B` goes back, `START` opens the game's menu, `X`, `Y`, `L`
 and `R` are the game's other buttons), and the D-pad and the left stick
-move you, one direction at a time with the stick. With the companion's
+move you, one direction at a time with the stick. An older game that names
+other keys for one of its buttons (Awakening's `X`, `Y` and `Z`, Empire's
+`R`, Opalo's `A`) takes the controller's button for it too, so `R3` opens
+Awakening's quick save. With the companion's
 panel open, the D-pad and the stick scroll the panel instead. On
 `mkxp-z` a game with English text starts in English the first time, as on
 Windows (see [Languages](#languages)).
