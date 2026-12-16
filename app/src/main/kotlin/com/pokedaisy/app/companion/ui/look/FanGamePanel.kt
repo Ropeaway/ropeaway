@@ -269,13 +269,13 @@ fun FanWing(
                 verticalArrangement = Arrangement.spacedBy(t.em * 0.35f),
             ) {
                 item { Spacer(Modifier.height(t.em * 0.4f)) }
-                val s = state?.takeIf { it.party.isNotEmpty() }
+                // LEFT waits for a party; RIGHT shows the place and QUICK INFO as soon as the game reports, party or not.
+                val party = state?.takeIf { it.party.isNotEmpty() }
                 when {
-                    s == null -> if (side == FanWingSide.LEFT) waiting(t)
-                    side == FanWingSide.LEFT -> partyPart(t, s, icons)
-                    else -> {
-                        battlePart(t, s, icons)
-                        placePart(t, s)
+                    side == FanWingSide.LEFT -> if (party == null) waiting(t) else partyPart(t, party, icons)
+                    state != null -> {
+                        battlePart(t, state, icons)
+                        placePart(t, state)
                     }
                 }
                 item { Spacer(Modifier.height(t.em * 0.8f)) }
