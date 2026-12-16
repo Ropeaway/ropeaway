@@ -5,7 +5,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Test
 
 /**
- * The 37-int Pokemon pk_saveedit_jni.cpp reads and writes (its put / take order). The editing itself is the desktop's,
+ * The 38-int Pokemon pk_saveedit_jni.cpp reads and writes (its put / take order). The editing itself is the desktop's,
  * tested by its ctest (linux-save-edit-test).
  */
 class SaveEditMonTest {
@@ -14,7 +14,7 @@ class SaveEditMonTest {
         moves = listOf(52, 10, 98, 0), ivs = listOf(31, 30, 29, 28, 27, 26), evs = listOf(4, 252, 0, 252, 0, 0),
         shiny = true, egg = false, hp = 88, maxHp = 101,
         extras = true, friendship = 220, ppUps = listOf(3, 0, 1, 0), exp = 46_656,
-        origin = true, tid = 0xFEDC_BA98L, metGame = 3, metLevel = 5, noIvs = false,
+        origin = true, tid = 0xFEDC_BA98L, metGame = 3, metLevel = 5, noIvs = false, ball = 11,
         nick = "FLAME", ot = "MAY",
     )
 
@@ -29,7 +29,7 @@ class SaveEditMonTest {
         assertEquals(listOf(1, 220), v.slice(25..26))
         assertEquals(listOf(3, 0, 1, 0), v.slice(27..30))
         assertEquals(listOf(46_656, 1), v.slice(31..32))
-        assertEquals(listOf(3, 5, 0), v.slice(34..36))
+        assertEquals(listOf(3, 5, 0, 11), v.slice(34..37))
     }
 
     @Test fun aPokemonComesBackAsItWent() {

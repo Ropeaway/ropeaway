@@ -34,6 +34,23 @@ const char *se_nature_name(int nature) {
   return nature >= 0 && nature < pd_nature_names_count ? pd_nature_names[nature] : "?";
 }
 
+/* The games' ball numbers (pokeemerald's ITEM_MASTER_BALL.. order, then Gen 4's and HeartGold / SoulSilver's, then Gen
+ * 5's): what se_mon.ball holds in every generation the editor opens. */
+static const char *const BALL_NAMES[] = {"?",          "MASTER BALL", "ULTRA BALL",  "GREAT BALL", "POKé BALL",
+                                         "SAFARI BALL", "NET BALL",   "DIVE BALL",   "NEST BALL",  "REPEAT BALL",
+                                         "TIMER BALL",  "LUXURY BALL", "PREMIER BALL", "DUSK BALL", "HEAL BALL",
+                                         "QUICK BALL",  "CHERISH BALL", "FAST BALL",  "LEVEL BALL", "LURE BALL",
+                                         "HEAVY BALL",  "LOVE BALL",  "FRIEND BALL", "MOON BALL",  "SPORT BALL",
+                                         "DREAM BALL"};
+
+const char *se_ball_name(int ball) {
+  return ball > 0 && ball < (int)(sizeof BALL_NAMES / sizeof *BALL_NAMES) ? BALL_NAMES[ball] : "?";
+}
+
+int se_balls(struct save_edit *e, int *out, int cap) {
+  return e && e->ops && e->ops->balls ? e->ops->balls(e, out, cap) : 0;
+}
+
 static uint8_t *read_file(const char *path, size_t *size, size_t max) {
   FILE *f = fopen(path, "rb");
   if (!f)
@@ -1284,6 +1301,10 @@ static int unown_letter(uint32_t p) {
   return (int)((((p >> 24) & 3) << 6 | ((p >> 16) & 3) << 4 | ((p >> 8) & 3) << 2 | (p & 3)) % 28);
 }
 
+/* The ball numbered as retail's (se_mon.ball): CFRU, R.O.W.E. and the expansion builds number theirs their own way. */
+static bool retail_balls(const struct g3 *g) {
+  return !g->hack || g->hack->box == HB_PLAIN || g->hack->box == HB_RETAIL;
+}
 static bool g3_mon(struct save_edit *e, int box, int slot, struct se_mon *out) {
   struct g3 *g = G(e);
   const uint8_t *r = record(g, box, slot);
@@ -1324,6 +1345,7 @@ static bool g3_mon(struct save_edit *e, int box, int slot, struct se_mon *out) {
   uint16_t origins = rd16(m.data + 38);
   out->metLevel = origins & 0x7F;
   out->metGame = (origins >> 7) & 0xF;
+  out->ball = retail_balls(g) ? origins >> 11 & 15 : 0;
   if (box == SE_PARTY) {
     out->hp = rd16(r + 0x56);
     out->maxHp = rd16(r + 0x58);
@@ -1509,6 +1531,25 @@ static int g3_learnable(struct save_edit *e, int species, int level, uint16_t *o
   return count;
 }
 
+/* BALL: retail's twelve. CFRU, R.O.W.E. and the pokeemerald-expansion builds keep more, numbered their own way, so
+ * theirs isn't shown or changed. */
+static int g3_balls(struct save_edit *e, int *out, int cap) {
+  if (!retail_balls(G(e)))
+    return 0;
+  static const int order[] = {4, 3, 2, 1, 5, 6, 7, 8, 9, 10, 11, 12}; /* as the bag lists them */
+  int k = 0;
+  for (int i = 0; i < 12 && k < cap; i++)
+    out[k++] = order[i];
+  return k;
+}
+static bool ball_offered(struct save_edit *e, int ball) {
+  int list[32], k = se_balls(e, list, 32);
+  for (int i = 0; i < k; i++)
+    if (list[i] == ball)
+      return true;
+  return false;
+}
+
 static bool g3_set_mon(struct save_edit *e, int box, int slot, const struct se_mon *want, char *err, size_t n) {
   struct g3 *g = G(e);
   uint8_t *r = record(g, box, slot);
@@ -1531,6 +1572,10 @@ static bool g3_set_mon(struct save_edit *e, int box, int slot, const struct se_m
   }
   if (want->nature < 0 || want->nature > 24) {
     say(err, n, "That isn't a nature");
+    return false;
+  }
+  if (want->ball && want->ball != now.ball && !ball_offered(e, want->ball)) {
+    say(err, n, "That ball isn't one this game has");
     return false;
   }
   int evTotal = 0;
@@ -1734,6 +1779,8 @@ static bool g3_set_mon(struct save_edit *e, int box, int slot, const struct se_m
     iv |= (uint32_t)want->ivs[i] << (i * 5);
   iv |= expansion ? rd32(m.data + 40) & (1u << 31) : (uint32_t)(ability & 1) << 31;
   wr32(m.data + 40, iv);
+  if (want->ball && want->ball != now.ball) /* origins' bits 11 to 14 (pokeemerald's struct PokemonSubstruct3) */
+    wr16(m.data + 38, (rd16(m.data + 38) & ~(15u << 11)) | (unsigned)want->ball << 11);
   encode_box(&m, r);
   if (box == SE_PARTY) {
     int oldMax = rd16(r + 0x58), oldHp = rd16(r + 0x56);
@@ -2092,7 +2139,7 @@ static const struct se_ops G3_OPS = {
     g3_item_max_count, g3_boxes,      g3_box_slots,   g3_mon,           g3_set_mon,   g3_heal,
     g3_species_name, g3_species_max,  g3_move_name,   g3_move_max,      g3_item_name, g3_item_max,
     g3_abilities,    g3_build,        g3_verify,      g3_free,      g3_item_pocket, g3_learnable,
-    g3_base_stats,
+    g3_base_stats,   g3_balls,
 };
 
 struct save_edit *se_open_gen3(const uint8_t *save, size_t saveSize, const uint8_t *rom, size_t romSize, char *err,

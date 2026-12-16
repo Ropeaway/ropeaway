@@ -46,6 +46,9 @@ struct se_mon {
   long tid;
   int metGame, metLevel;
   bool noIvs; /* the game keeps no IVs (R.O.W.E.): they read 0 and stay 0 */
+  /* The ball it was caught in, by the games' own numbering (1 MASTER BALL to 12 PREMIER BALL in every generation, then
+   * Gen 4's and 5's: se_ball_name), 0 when the game's isn't read. set_mon changes it to one of se_balls'. */
+  int ball;
 };
 
 struct save_edit;
@@ -94,6 +97,9 @@ struct se_ops {
   /* SPECIES' base stats, in se_mon's order (HP, Attack, Defense, Speed, Sp. Atk, Sp. Def): false when the game's table
    * isn't known. NULL = not offered. */
   bool (*base_stats)(struct save_edit *, int species, int out[6]);
+  /* The balls a Pokemon in this game can be in (se_mon.ball's numbers), the order to offer them in: how many. NULL =
+   * the ball isn't changed here (a hack that keeps it its own way). */
+  int (*balls)(struct save_edit *, int *out, int cap);
 };
 
 struct save_edit {
@@ -139,6 +145,10 @@ struct save_edit *se_open_gen6_tables(const uint8_t *save, size_t saveSize, uint
                                       const void *tables, char *err, size_t errSize);
 
 const char *se_nature_name(int nature);
+/* A ball's name by se_mon.ball's number ("POKé BALL"), "?" when it isn't one. */
+const char *se_ball_name(int ball);
+/* E's balls (its ops' balls), 0 when its ball isn't changed. */
+int se_balls(struct save_edit *e, int *out, int cap);
 /* SPECIES' National Dex number in E's game, 0 when not known (a hack's own species past the GBA games' 411). */
 int se_national(struct save_edit *e, int species);
 /* The game's generation: 3 for the GBA games, 4 for Platinum and HeartGold / SoulSilver, 5 for Black / White and

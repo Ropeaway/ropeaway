@@ -1030,7 +1030,10 @@ the screen in the theme's own font, in place of the usual `A Choose` and `B Back
     `ALL IVS TO 31`, `EVs` and `STATS`.
   - `MOVES` (its four moves): each move, and `PP BOOSTS` in a GBA game.
   - `ORIGIN AND LEGALITY` (its `LEGAL`, `CHECK` or `NOT LEGAL` on the row):
-    its trainer, where it came from, and `LEGALITY`.
+    its trainer, where it came from, `BALL` and `LEGALITY`. `BALL` shows the
+    ball it was caught in, and A opens `CAUGHT IN WHICH BALL?`, a list of the
+    balls that game has: a GBA game's twelve, the DS games' more. A fan game that
+    numbers its balls its own way doesn't show the row.
   - Then `KEEP THESE CHANGES`, `MOVE IT`, `COPY IT` and, on a starter,
     `MAKE THE OTHER STARTERS` (all below). B on the sections leaves the
     Pokemon as it was; it opens on the section and row you used last.

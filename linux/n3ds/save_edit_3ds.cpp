@@ -592,7 +592,7 @@ bool base_six(save_edit* e, int species, int out[6]) {
    pocket_slots, pocket_item,  pocket_locked, set_item,    item_max_count, boxes,        box_slots,   get_mon,        \
    set_mon,      heal,         species_name, species_max,  move_name,     move_max,       item_name,   item_max,       \
    abilities,    build,        verify,      free_edit,     nullptr /* item_pocket */,    nullptr /* learnable */,      \
-   base_six}
+   base_six,     nullptr /* balls */}
 const se_ops G7_OPS = SE_3DS_OPS;  // the same, told apart so se_generation says 7 (PRESETS by generation)
 const se_ops G6_OPS = SE_3DS_OPS;
 #undef SE_3DS_OPS

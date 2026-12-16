@@ -1520,6 +1520,9 @@ Every change, one line each (a pull request that changes what the fork adds upda
 - **EDIT SAVE's Pokemon screen in sections**: `SETS`, `BASICS`, `LEVEL`, `BATTLE STATS`, `MOVES` and `ORIGIN AND
   LEGALITY`, each row showing what's in it (species, ability and item; `ADAMANT, IVS 31x6, EVS 510`; the four moves;
   `LEGAL`), then `KEEP THESE CHANGES` and `MOVE IT`, in place of one list of 26 rows.
+- **EDIT SAVE's BALL** (GBA and DS games): `ORIGIN AND LEGALITY` has a `BALL` row that changes the ball a Pokemon
+  was caught in, from the balls that game has (HeartGold and SoulSilver's own balls kept where those games keep them).
+  Fan games that number their balls their own way don't show it.
 - **EDIT SAVE's new Pokemon** (GBA games): `COPY IT` copies a Pokemon into an empty slot with a personality of its
   own, an empty slot offers `MAKE AN EGG` (a Pokemon from the game's Pokedex with the nature, IVs, shiny and egg
   moves you pick, made as the day care makes one and hatching within 256 steps), and a starter's

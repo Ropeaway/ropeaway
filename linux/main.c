@@ -17097,7 +17097,7 @@ static void editor_mon(struct save_edit *e, int box, int slot) {
   while (running) {
     /* every row the screen can show; the sections below put them in order */
     enum { R_PRESET, R_PASTE, R_SPECIES, R_NICK, R_LEVEL, R_EXP, R_NATURE, R_ABILITY, R_HELD, R_FRIEND, R_MOVE,
-           R_PPUPS = R_MOVE + 4, R_IVS, R_EVS, R_STATS, R_ROLES, R_QUICK, R_SHINY, R_OT, R_FROM, R_MAX_IVS, R_LEGAL,
+           R_PPUPS = R_MOVE + 4, R_IVS, R_EVS, R_STATS, R_ROLES, R_QUICK, R_SHINY, R_OT, R_FROM, R_BALL, R_MAX_IVS, R_LEGAL,
            R_APPLY, R_MOVE_IT, R_COPY, R_STARTERS, R_COUNT };
     static char text[R_COUNT][96];
     const char *rows[R_COUNT];
@@ -17131,6 +17131,7 @@ static void editor_mon(struct save_edit *e, int box, int slot) {
     snprintf(text[R_EVS], 96, "EVs: %d/%d/%d/%d/%d/%d", m.evs[0], m.evs[1], m.evs[2], m.evs[3], m.evs[4], m.evs[5]);
     snprintf(text[R_SHINY], 96, "SHINY: %s", m.shiny ? "YES" : "NO");
     snprintf(text[R_OT], 96, "OT: %s  %05ld", m.ot, m.tid);
+    snprintf(text[R_BALL], 96, "%sBALL: %s", menu_new(PD_NEW_BALL_EDIT) ? PD_MENU_NEW : "", se_ball_name(m.ball));
     const char *game = se_game_name(m.metGame);
     if (m.metLevel)
       snprintf(text[R_FROM], 96, "FROM: %s, MET AT LEVEL %d", game ? game : "ANOTHER GAME", m.metLevel);
@@ -17160,6 +17161,7 @@ static void editor_mon(struct save_edit *e, int box, int slot) {
     for (int i = 0; i < R_COUNT; i++)
       show[i] = (m.extras || (i != R_EXP && i != R_FRIEND && i != R_PPUPS)) &&
                 (m.origin || (i != R_OT && i != R_FROM)) && (i != R_MOVE_IT || se_move_ready(e)) &&
+                (i != R_BALL || m.ball > 0) &&
                 ((i != R_STATS && i != R_ROLES) || e->ops->base_stats) && (i != R_COPY || se_move_ready(e)) &&
                 (i != R_STARTERS || se_starter_others(e, m.species, starters) == 2);
     /* The screen: a row for each section, with what's in it at a glance, then the actions. A opens a section, B in
@@ -17174,7 +17176,7 @@ static void editor_mon(struct save_edit *e, int box, int slot) {
         {R_LEVEL, R_EXP, R_FRIEND, -1},
         {R_NATURE, R_IVS, R_MAX_IVS, R_EVS, R_STATS, -1},
         {R_MOVE, R_MOVE + 1, R_MOVE + 2, R_MOVE + 3, R_PPUPS, -1},
-        {R_OT, R_FROM, R_LEGAL, -1},
+        {R_OT, R_FROM, R_BALL, R_LEGAL, -1},
     };
     static const signed char ACTIONS[] = {R_APPLY, R_MOVE_IT, R_COPY, R_STARTERS, -1};
     static char summary[S_COUNT][128];
@@ -17325,6 +17327,23 @@ static void editor_mon(struct save_edit *e, int box, int slot) {
     case R_SHINY:
       m.shiny = !m.shiny;
       break;
+    case R_BALL: {
+      int balls[32], k = se_balls(e, balls, 32), at = 0;
+      if (!k) {
+        editor_say("BALL", "This game keeps its balls its own way, so the ball stays as it is.");
+        break;
+      }
+      const char *names[32];
+      for (int i = 0; i < k; i++) {
+        names[i] = se_ball_name(balls[i]);
+        if (balls[i] == m.ball)
+          at = i;
+      }
+      int choice = menu_pick("CAUGHT IN WHICH BALL?", names, k, at);
+      if (choice >= 0)
+        m.ball = balls[choice];
+      break;
+    }
     case R_MAX_IVS:
       for (int i = 0; i < 6; i++)
         m.ivs[i] = 31;
@@ -18797,6 +18816,7 @@ static int editor_mon_diff(const struct se_mon *x, const struct se_mon *y, char 
   DIFF(memcmp(x->ivs, y->ivs, sizeof x->ivs), "IVS")
   DIFF(memcmp(x->evs, y->evs, sizeof x->evs), "EVS")
   DIFF(x->shiny != y->shiny, "SHINY")
+  DIFF(x->ball != y->ball, "BALL")
   DIFF(x->friendship != y->friendship, "FRIENDSHIP")
   DIFF(x->hp != y->hp || x->maxHp != y->maxHp, "HP")
   DIFF(x->egg != y->egg || strcmp(x->ot, y->ot) || x->tid != y->tid || x->metGame != y->metGame ||
@@ -21159,6 +21179,7 @@ static int library_options(struct library *l, int g, bool *reload, bool *finding
     bool nds = pathLen > 4 && !strcasecmp(gamePath + pathLen - 4, ".nds");
     bool editNew = (nds && ((tags >> PD_NEW_GEN5_SAVES) & 1)) || ((tags >> PD_NEW_EDITOR_SECTIONS) & 1) ||
                    (trade_is_gba(gamePath) && (menu_new(PD_NEW_NEW_POKEMON) || menu_new(PD_NEW_LAST_FORM_SETS))) ||
+                   ((trade_is_gba(gamePath) || nds) && menu_new(PD_NEW_BALL_EDIT)) ||
                    (rom_list_n3ds_file(gamePath) && (menu_new(PD_NEW_3DS_SAVES) || menu_new(PD_NEW_GEN7_SAVES)));
     OPT(OPT_EDIT, editNew ? PD_MENU_NEW "EDIT SAVE" : "EDIT SAVE");
     bool fresh = (pd_new_tags(newIni, (long long)time(NULL)) >> PD_NEW_SAVE_BACKUPS) & 1;
