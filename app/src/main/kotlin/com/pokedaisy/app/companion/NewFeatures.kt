@@ -292,6 +292,11 @@ object NewFeatures {
      * an open machine's facts. */
     const val BAG_MACHINES = "bag_machines"
 
+    /** GAME BUTTONS' TO COMPANION (X) on one screen too: on the field it opens the companion's window with the buttons
+     * and closes it again, a row along the companion's bottom naming each button (ControllerHintRow). The tag sits on
+     * TO COMPANION's row. */
+    const val COMPANION_BUTTONS = "companion_buttons"
+
     /** The companion BAG's healing items: USE on Platinum, HeartGold and SoulSilver too, greyed when nobody needs
      * one, and the party pick's APPLY TO ALL (ItemPartyPicker.kt). The tag sits on APPLY TO ALL. */
     const val BAG_APPLY_ALL = "bag_apply_all"
@@ -299,11 +304,6 @@ object NewFeatures {
     /** FAN GAMES on mkxp-z: a game that stops with an error says why on the screen and in <game>-error.log
      * (fangame/src/main/assets/patches/fan_error.rb, ScriptErrorScreen). The tag sits on the library's FAN GAMES tool. */
     const val FANGAME_ERRORS = "fangame_errors"
-
-    /** GAME BUTTONS' TO COMPANION (X) on one screen too: on the field it opens the companion's window with the buttons
-     * and closes it again, a row along the companion's bottom naming each button (ControllerHintRow). The tag sits on
-     * TO COMPANION's row. */
-    const val COMPANION_BUTTONS = "companion_buttons"
 
     val ALL = listOf(
         HUD, BATTLE_BUTTONS, GAME_HOTKEYS, COMPANION_WINDOW, HUD_PC, QUICK_MENU, HUD_REPEL, SINGLE_SCREEN, MORE_TAB, TOUCH_CONTROLS,
@@ -351,9 +351,9 @@ object NewFeatures {
         N3DS_LAYOUT,
         FANGAME_WINGS,
         BAG_MACHINES,
+        COMPANION_BUTTONS,
         BAG_APPLY_ALL,
         FANGAME_ERRORS,
-        COMPANION_BUTTONS,
     )
 
     private const val DAYS = 7
