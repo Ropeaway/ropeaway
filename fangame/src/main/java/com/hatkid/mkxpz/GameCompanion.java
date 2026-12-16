@@ -45,6 +45,19 @@ public interface GameCompanion
     /** A key from a controller: true when the panel used it (SELECT opens and closes it; L2 / R2 turn its pages). */
     boolean onKey(KeyEvent event);
 
+    /** True while the panel is open (a controller's L2 / R2 turn its pages then, and don't zoom). */
+    default boolean isOpen()
+    {
+        return false;
+    }
+
+    /** True while a feature of the player's ([id], for example {@code "fangame_zoom"}) gets its NEW tag (the app's
+     *  NewFeatures). */
+    default boolean isNew(String id)
+    {
+        return false;
+    }
+
     /** Back: true when it closed the panel. */
     boolean onBack();
 

@@ -3,7 +3,7 @@ title: PC fan games
 summary: Play PC fan games made with RPG Maker inside Ropeaway on Windows, full screen, with your party and the battle in the wings, and on Android (beta).
 section: start
 order: 92
-keywords: [android, wings on android, panel only, display layout, r3, view row, companion button, older fan games, ruby 1.8, essentials v16, essentials v17, essentials v18, gs vitro, opalo, realidea, africanvs, phone, tablet, companion, panel, select button, save, saves, rxdata, game.rxdata, appdata, saved games, sync, play from a folder, joiplay, susanoo, two players, touch buttons, pc, fan game, bag, dex, guide, wild, items, pokedex, left stick, analog stick, thumbstick, button layout, alt tab, control hints, keyboard, language, english, spanish, idioma, fan games, rpg maker, rpg maker xp, essentials, mkxp, mkxp-z, game.exe, game.ini, restart, vsync, skips rows, cursor jumps, lag, input lag, latency, reborn, tectonic, fire ash, insurgence, phoenix rising, rejuvenation, desolation, awakening, bushido, empire, eon guardians, wing room, wide view, wide, zoom, camera, pan, xbrz, play time, fast forward, instant text, controller, full screen, pc game, windows, save location, sync saves, indigo, itinerant, keishou, giovanni origins, floral tempest, reminiscencia, games checked, rgss104e]
+keywords: [android, wings on android, panel only, display layout, r3, view row, companion button, older fan games, ruby 1.8, essentials v16, essentials v17, essentials v18, gs vitro, opalo, realidea, africanvs, phone, tablet, companion, panel, select button, save, saves, rxdata, game.rxdata, appdata, saved games, sync, play from a folder, joiplay, susanoo, two players, touch buttons, pc, fan game, bag, dex, guide, wild, items, pokedex, left stick, analog stick, thumbstick, button layout, alt tab, control hints, keyboard, language, english, spanish, idioma, fan games, rpg maker, rpg maker xp, essentials, mkxp, mkxp-z, game.exe, game.ini, restart, vsync, skips rows, cursor jumps, lag, input lag, latency, reborn, tectonic, fire ash, insurgence, phoenix rising, rejuvenation, desolation, awakening, bushido, empire, eon guardians, wing room, wide view, wide, zoom, zoom in, zoom out, l2, r2, magnifying glass, camera, pan, xbrz, play time, fast forward, instant text, controller, full screen, pc game, windows, save location, sync saves, indigo, itinerant, keishou, giovanni origins, floral tempest, reminiscencia, games checked, rgss104e]
 ---
 
 On Windows, Ropeaway plays PC fan games made with RPG Maker (most of them are
@@ -145,6 +145,10 @@ On games with wings:
 - If a game's own events keep taking the zoom off, Ropeaway turns zoom off for
   the rest of that play so the picture stays still, and the bar says
   `ZOOM OFF`. Your zoom is tried again the next time you start the game.
+- Reborn, Desolation and Rejuvenation draw their maps with the player's own
+  tile drawing, which only reaches as far as an RPG Maker XP screen. In those
+  games the zoom goes out to 80% at most, and `WIDE VIEW` widens the map only
+  that far, with black bars beside it, so the map never stops part way.
 - `L3` turns fast forward on and off.
 - `INSTANT TEXT` in the game menu shows each message whole instead of letter by
   letter.
@@ -291,6 +295,12 @@ starting, Ropeaway starts it again for you.
 Every game here with `PARTLY` also has `BAG`, `DEX` and `GUIDE` in the game
 menu, and the foe's card in a battle (a game that sets up its battles again
 after it starts is followed too).
+
+Zoom (`LT` and `RT`) and `WIDE VIEW` were checked on the map
+in Reborn, Tectonic, Fire Ash, Eon Guardians, Awakening, Bushido, Desolation,
+Empire, Insurgence, Indigo, Opalo, Africanvs, Floral Tempest, Itinerant and
+Keishou, and none of them turned `ZOOM OFF`. Reborn and Desolation zoom out to
+80% at most (see [Zoom, fast forward and instant text](#zoom-fast-forward-and-instant-text)).
 
 | Game | Tag | Notes |
 | --- | --- | --- |
@@ -455,6 +465,32 @@ game doesn't get that button. The view you pick is kept for every fan game.
 The wings are drawn under the touch buttons, so the buttons stay where you put
 them. The panel opens over the game in every view.
 
+### Zoom on Android
+
+On `mkxp-z` a game made with Pokemon Essentials zooms the way it does on
+Windows (see [Zoom, fast forward and instant text](#zoom-fast-forward-and-instant-text)):
+
+- A controller's `L2` shows more of the map around you (zoom out) and `R2` shows
+  less (zoom in): 67%, 80%, 100%, 133% and 200%. While the companion panel is
+  open, `L2` and `R2` turn its pages instead.
+- With the touch buttons, the two magnifying glass buttons do the same: the one
+  with a minus zooms out, the one with a plus zooms in. They start beside `L`
+  and `R`, and you move, resize or delete them like the other touch buttons
+  (the menu's `Edit touch controls`). Deleted, they stay away; `Add` brings
+  them back (`Zoom out` and `Zoom in` in its list).
+- The menu (the button at the top of the screen) has a `View` part with
+  `Zoom in` and `Zoom out`.
+- The zoom is used on the map only. A message, a menu or a battle shows at the
+  game's own size, and your zoom comes back a second after it ends. If a game's
+  own events keep taking the zoom off, the app turns zoom off for the rest of
+  that play and says `ZOOM OFF` under the menu button.
+- For a moment after you change it, the zoom shows under the menu button
+  (`ZOOM 133%`).
+- As on Windows, Reborn, Desolation and Rejuvenation zoom out to 80% at most.
+
+Your zoom is kept for each game for next time. `WIDE VIEW` isn't on Android
+yet: the player keeps the game's own shape on the screen.
+
 ### Older fan games on Android
 
 Fan games made with older Pokemon Essentials (Awakening, Bushido, Empire, GS
@@ -543,13 +579,13 @@ the companion read it.
 | Indigo | Plays: a new game starts, in English |
 | Itinerant | Plays: a new game starts |
 | Keishou | Plays: a new game, a save, and that save loaded back; your party, the place, `BAG`, `DEX` and `GUIDE` fill in. You type names with the phone's keyboard and confirm with its Enter key |
-| Reborn | Plays: a new game starts |
+| Reborn | Plays: a new game starts, and a save loads onto the map. Zoom with `L2` / `R2` and the touch zoom buttons, back to the game's size in its menu |
 | Rejuvenation | Plays: a new game starts, saves and loads back; its `Updates` line reads `Up to date` (see below) |
 | Floral Tempest | Plays: a new game starts |
 | Giovanni Origins | Plays: a new game starts |
 | Reminiscencia | Plays: a new game starts, in English |
 | Insurgence | Plays: a new game onto its first maps, a save, and that save loaded back; your party and the place fill in. See [Older fan games on Android](#older-fan-games-on-android) |
-| Opalo | Plays: a new game, a save, and that save loaded back, filling the screen; the place fills in. See [Older fan games on Android](#older-fan-games-on-android) |
+| Opalo | Plays: a new game, a save, and that save loaded back, filling the screen; the place fills in. Zoom with `L2` / `R2` and the touch zoom buttons, back to the game's size in its menu. See [Older fan games on Android](#older-fan-games-on-android) |
 | Realidea | Plays: a new game onto its first map, in English, a save, and that save loaded back; the place fills in (the party shows once the story gives you one). See [Older fan games on Android](#older-fan-games-on-android) |
 | GS Vitro | Plays: a new game, a walk over its first maps, its menu, a save, and that save loaded back, filling the screen; the place, `BAG`, `DEX` and `GUIDE` fill in (the party shows once the story gives you one). See [Older fan games on Android](#older-fan-games-on-android) |
 | Empire | Plays: a new game, a walk over its first two maps, its menu, a save, quitting, and that save loaded back; the place, `BAG`, `DEX` and `GUIDE` fill in (the party shows once the story gives you one). See [Older fan games on Android](#older-fan-games-on-android) |

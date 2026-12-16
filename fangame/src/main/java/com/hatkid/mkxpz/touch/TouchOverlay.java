@@ -40,11 +40,18 @@ public class TouchOverlay extends FrameLayout
         void onEditorClosed();
     }
 
+    /** Ropeaway: a fan game's ZOOM (FanZoom): -1 zooms out, 1 zooms in. */
+    public interface Zoom
+    {
+        void step(int dir);
+    }
+
     private final Context ctx;
     private final String gameId;
     private final boolean oneshot;
     private TouchLayout layout;
     private Listener listener;
+    private Zoom zoom;
 
     /** Global multipliers from the launcher settings. */
     private float globalOpacity = 0.3f;
@@ -89,6 +96,30 @@ public class TouchOverlay extends FrameLayout
     }
 
     public void setListener(Listener l) { listener = l; }
+
+    /**
+     * Ropeaway: this game zooms ([z] not null). Its set gets the zoom buttons the first time (TouchLayout.addZoom);
+     * in a game that doesn't zoom they aren't shown.
+     */
+    public void setZoom(Zoom z)
+    {
+        zoom = z;
+        if (z != null && !oneshot && !layout.zoomAdded) {
+            layout.addZoom();
+            layout.save(ctx, gameId);
+        }
+        invalidate();
+    }
+
+    private boolean shown(TouchControl c)
+    {
+        return editing || zoom != null || !isZoom(c);
+    }
+
+    private static boolean isZoom(TouchControl c)
+    {
+        return TouchControl.BUTTON.equals(c.type) && TouchLayout.isZoom(c.key);
+    }
 
     public void setGlobal(int opacityPct, int scalePct, boolean diagonal)
     {
@@ -140,6 +171,8 @@ public class TouchOverlay extends FrameLayout
         TouchControl best = null;
         float bestD = Float.MAX_VALUE;
         for (TouchControl c : layout.controls) {
+            if (!shown(c))
+                continue;
             float r = radius(c) * 1.15f;
             float dx = x - px(c), dy = y - py(c);
             float d = dx * dx + dy * dy;
@@ -162,7 +195,8 @@ public class TouchOverlay extends FrameLayout
         if (getVisibility() != VISIBLE)
             return;
         for (TouchControl c : layout.controls)
-            drawControl(canvas, c);
+            if (shown(c))
+                drawControl(canvas, c);
         if (layout.mouseMode && !editing) {
             textP.setTextSize(Ui.dp(ctx, 11));
             textP.setColor(0x99FFFFFF);
@@ -205,6 +239,10 @@ public class TouchOverlay extends FrameLayout
             fill.setColor(0xFFF5C542);
         cv.drawCircle(cx, cy, r, fill);
         cv.drawCircle(cx, cy, r, stroke);
+        if (isZoom(c)) {
+            drawMagnifier(cv, cx, cy, r, c.key == KeyEvent.KEYCODE_ZOOM_IN, Math.min(255, alpha + 60));
+            return;
+        }
         String t = TouchControl.MOUSE.equals(c.type) ? "🖱" : c.label;
         float ts = r * (t.length() <= 2 ? 0.8f : t.length() <= 4 ? 0.5f : 0.38f);
         textP.setTextSize(ts);
@@ -213,6 +251,27 @@ public class TouchOverlay extends FrameLayout
             textP.setTextSize(r * 0.28f);
             cv.drawText(c.latched ? "●" : "○", cx, cy + r * 0.75f, textP);
         }
+    }
+
+    /** Ropeaway: a zoom button is a magnifying glass with a plus (zoom in) or a minus (zoom out) in it. */
+    private void drawMagnifier(Canvas cv, float cx, float cy, float r, boolean in, int alpha)
+    {
+        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        p.setStyle(Paint.Style.STROKE);
+        p.setColor(Color.WHITE);
+        p.setAlpha(alpha);
+        p.setStrokeCap(Paint.Cap.ROUND);
+        float lr = r * 0.34f, lx = cx - r * 0.1f, ly = cy - r * 0.1f;
+        p.setStrokeWidth(Math.max(2f, r * 0.11f));
+        cv.drawCircle(lx, ly, lr, p);
+        float d = lr * 0.7071f;
+        p.setStrokeWidth(Math.max(3f, r * 0.15f));
+        cv.drawLine(lx + d, ly + d, lx + d + r * 0.26f, ly + d + r * 0.26f, p);
+        p.setStrokeWidth(Math.max(2f, r * 0.09f));
+        float s = lr * 0.55f;
+        cv.drawLine(lx - s, ly, lx + s, ly, p);
+        if (in)
+            cv.drawLine(lx, ly - s, lx, ly + s, p);
     }
 
     // ---------------------------------------------------------------- input
@@ -230,6 +289,13 @@ public class TouchOverlay extends FrameLayout
         if (TouchControl.MOUSE.equals(c.type)) {
             c.pressed = true;
             setMouseMode(!layout.mouseMode);
+            return;
+        }
+        if (isZoom(c)) {
+            c.pressed = true;
+            if (zoom != null)
+                zoom.step(c.key == KeyEvent.KEYCODE_ZOOM_IN ? 1 : -1);
+            invalidate();
             return;
         }
         c.pressed = true;
@@ -257,7 +323,7 @@ public class TouchOverlay extends FrameLayout
             c.pressed = false;
         } else {
             c.pressed = false;
-            if (!c.toggle && !TouchControl.MOUSE.equals(c.type))
+            if (!c.toggle && !TouchControl.MOUSE.equals(c.type) && !isZoom(c))
                 keyUp(c.key);
         }
         invalidate();
@@ -307,7 +373,7 @@ public class TouchOverlay extends FrameLayout
         for (int i = held.size() - 1; i >= 0; i--)
             release(held.keyAt(i));
         for (TouchControl c : layout.controls)
-            if (c.latched) {
+            if (c.latched && !isZoom(c)) {
                 c.latched = false;
                 keyUp(c.key);
             }
@@ -379,10 +445,10 @@ public class TouchOverlay extends FrameLayout
                         continue;
                     if (TouchControl.DPAD.equals(c.type)) {
                         updateDpad(c, id, x, y);
-                    } else if (!c.toggle && !TouchControl.MOUSE.equals(c.type)) {
-                        // slide from one button to another
+                    } else if (!c.toggle && !TouchControl.MOUSE.equals(c.type) && !isZoom(c)) {
+                        // slide from one button to another (never onto a zoom button: a slide doesn't zoom)
                         TouchControl n = hit(x, y);
-                        if (n != null && n != c && TouchControl.BUTTON.equals(n.type) && !n.toggle) {
+                        if (n != null && n != c && TouchControl.BUTTON.equals(n.type) && !n.toggle && !isZoom(n)) {
                             release(id);
                             press(n, id, x, y);
                         }
@@ -492,6 +558,8 @@ public class TouchOverlay extends FrameLayout
         row1.addView(mouse);
         row1.addView(tb(ctx.getString(R.string.touch_reset), v -> {
             layout = oneshot ? TouchLayout.oneshotDefault() : TouchLayout.genericDefault();
+            if (zoom != null && !oneshot)
+                layout.addZoom();
             select(null);
         }));
         row1.addView(tb(ctx.getString(R.string.cancel), v -> stopEditor(false)));
@@ -588,11 +656,14 @@ public class TouchOverlay extends FrameLayout
             else {
                 Object[] k = TouchLayout.KEYS[which - 2];
                 String label = ((String) k[0]).replaceAll(" \\(.*\\)", "");
-                c = new TouchControl(TouchControl.BUTTON, (Integer) k[1], label, 0.5f, 0.5f, 54);
+                int key = (Integer) k[1];
+                if (TouchLayout.isZoom(key))
+                    label = key == KeyEvent.KEYCODE_ZOOM_IN ? "+" : "-";
+                c = new TouchControl(TouchControl.BUTTON, key, label, 0.5f, 0.5f, TouchLayout.isZoom(key) ? 46 : 54);
             }
             layout.controls.add(c);
             select(c);
-            if (TouchControl.BUTTON.equals(c.type))
+            if (TouchControl.BUTTON.equals(c.type) && !TouchLayout.isZoom(c.key))
                 editDialog(c);
         }).setNegativeButton(R.string.cancel, null).show();
     }
@@ -600,7 +671,7 @@ public class TouchOverlay extends FrameLayout
     /** Change the text and the hold-toggle of a button. */
     private void editDialog(TouchControl c)
     {
-        if (!TouchControl.BUTTON.equals(c.type))
+        if (!TouchControl.BUTTON.equals(c.type) || TouchLayout.isZoom(c.key))
             return;
         LinearLayout box = new LinearLayout(ctx);
         box.setOrientation(LinearLayout.VERTICAL);

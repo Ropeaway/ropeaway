@@ -753,6 +753,11 @@ Every change, one line each (a pull request that changes what the fork adds upda
   the controller sends it as a hat) and the left stick are the arrow keys. Before, no button reached the game, so a
   game like Fire Ash stayed on its title screen. An older game that names other keys for a button (Awakening's X, Y and
   Z, Empire's R, Opalo's A) takes the controller's button for it too.
+- **Fan games zoom on Android, as on Windows** (NEW tag on the menu's `Zoom in`): on the mkxp-z player a
+  controller's `L2` / `R2`, two magnifying glass touch buttons (beside `L` and `R`, movable) or the menu's `View` part
+  zoom the map through 67%, 80%, 100%, 133% and 200%. Messages, menus and battles stay at the game's own size, and the
+  zoom is kept per game. On both, Reborn, Desolation and Rejuvenation (drawn with the player's own tiles, which reach
+  only an RPG Maker XP screen) zoom out to 80% at most and widen only that far, so their maps no longer stop part way.
 - **Smoother walking in big PC fan games**: the companion reads the bag and the dex for `BAG`, `DEX` and `GUIDE` when
   the game menu opens and every 15 seconds, not every 3 (Fire Ash stuttered about 100 ms each time).
 - **Accented PC fan game titles read right**: a title saved in the old Windows code page (Floral Tempus, Keishou)

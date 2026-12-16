@@ -241,6 +241,10 @@ object NewFeatures {
      * sits on the library's FAN GAMES tool. */
     const val FANGAME_OLDER = "fangame_older"
 
+    /** FAN GAMES on mkxp-z: ZOOM (L2 / R2, the touch zoom buttons; fangame FanZoom.java). The tag sits on `Zoom in` in
+     * the player's menu (MkxpCompanion.isNew). */
+    const val FANGAME_ZOOM = "fangame_zoom"
+
     /** A 3DS cart's menu > PLAYER: NATIVE 3DS: X built into native code, played on Zakuro's console (native3ds/). */
     const val NATIVE3DS_ANDROID = "native3ds_android"
     /** 3DS games on Azahar (n3ds/N3dsActivity): the tag sits on a 3DS game's card in the library. Its id changed when
@@ -326,6 +330,7 @@ object NewFeatures {
         QUICK_WHEEL,
         FANGAME_COMPANION,
         FANGAME_OLDER,
+        FANGAME_ZOOM,
         NATIVE3DS_ANDROID,
         N3DS_GAMES,
         SAVE_EDITOR_3DS,

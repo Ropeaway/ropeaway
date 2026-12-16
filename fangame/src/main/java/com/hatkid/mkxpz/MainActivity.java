@@ -99,6 +99,15 @@ public class MainActivity extends SDLActivity
     private GameCompanion mCompanion;
     /** Ropeaway: the screen for the game's last error (patches/fan_error.rb), null before onCreate's layout. */
     private ScriptErrorScreen mError;
+    /** Ropeaway: ZOOM and WIDE VIEW (FanZoom), null in a game without the companion script. */
+    private FanZoom mFanZoom;
+    private android.widget.TextView mZoomBadge;
+    private final android.os.Handler mUi = new android.os.Handler(android.os.Looper.getMainLooper());
+    private final Runnable mHideZoomBadge = () -> {
+        if (mZoomBadge != null)
+            mZoomBadge.setVisibility(android.view.View.GONE);
+    };
+    private boolean mLtDown, mRtDown, mZoomOffSeen;
 
     public static MainActivity instance()
     {
@@ -199,6 +208,14 @@ public class MainActivity extends SDLActivity
         });
         mLayout.addView(mTouch, new RelativeLayout.LayoutParams(
             RelativeLayout.LayoutParams.MATCH_PARENT, RelativeLayout.LayoutParams.MATCH_PARENT));
+        // Ropeaway: ZOOM from the touch buttons, and WIDE VIEW in the shape of the game's room on the screen: the
+        // player's surface, which the companion's views size (placeGame: between the wings, or the whole screen).
+        if (mFanZoom != null) {
+            mTouch.setZoom(this::zoomStep);
+            android.view.View room = mSurface != null ? mSurface : mLayout;
+            room.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> mFanZoom.setRoom(r - l, b - t));
+            mUi.postDelayed(mWatchZoomOff, 2000);
+        }
         if (!mGamepadWanted || mGamepadInvisible)
             mTouch.setVisibility(android.view.View.GONE);
 
@@ -356,13 +373,17 @@ public class MainActivity extends SDLActivity
                 ? extractAsset("companion/pc_companion.rb", "pc_companion.rb") : null;
             if (companion != null) {
                 File dir = CompanionFiles.dir(this, id);
-                String env = CompanionFiles.prepare(dir, CompanionFiles.lean(mGameTitle, new File(path).getName()));
+                mFanZoom = new FanZoom(this, id, dir);
+                String env = CompanionFiles.prepare(dir, CompanionFiles.lean(mGameTitle, new File(path).getName()),
+                    FanZoom.asksFile(dir));
+                mFanZoom.write();
                 File envScript = writeRuntimeScript("companion_env.rb", env);
                 if (envScript != null)
                     preload.put(envScript.getAbsolutePath());
                 preload.put(companion.getAbsolutePath());
                 Log.i(TAG, "Companion writes in " + dir);
             } else {
+                mFanZoom = null;
                 CompanionFiles.off();
             }
             if (preload.length() > 0)
@@ -589,6 +610,21 @@ public class MainActivity extends SDLActivity
         lp.setMargins(0, Ui.dp(this, 6), 0, 0);
         mLayout.addView(mMenuButton, lp);
 
+        // Ropeaway: the zoom, for a moment after it changes, under the menu button (ZOOM 133%, WIDE, ZOOM OFF).
+        mZoomBadge = new android.widget.TextView(this);
+        mZoomBadge.setTextColor(0xFFFFFFFF);
+        mZoomBadge.setTextSize(13);
+        mZoomBadge.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        mZoomBadge.setBackground(Ui.rounded(0xB0000000, Ui.dp(this, 6)));
+        mZoomBadge.setPadding(Ui.dp(this, 10), Ui.dp(this, 4), Ui.dp(this, 10), Ui.dp(this, 4));
+        mZoomBadge.setVisibility(android.view.View.GONE);
+        RelativeLayout.LayoutParams zlp = new RelativeLayout.LayoutParams(
+            ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        zlp.addRule(RelativeLayout.BELOW, mMenuButton.getId());
+        zlp.addRule(RelativeLayout.CENTER_HORIZONTAL);
+        zlp.setMargins(0, Ui.dp(this, 6), 0, 0);
+        mLayout.addView(mZoomBadge, zlp);
+
         mDrawer = new SideDrawer(this);
         mLayout.addView(mDrawer, new RelativeLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
@@ -642,6 +678,61 @@ public class MainActivity extends SDLActivity
         return mGameTitle;
     }
 
+    /** Ropeaway: one step of ZOOM (-1 out, as the desktop's LT; 1 in, as RT), from a controller or a touch button. */
+    private void zoomStep(int dir)
+    {
+        if (mFanZoom == null || (mCompanion != null && mCompanion.isOpen()))
+            return;
+        mFanZoom.step(dir);
+        showZoomBadge(4000);
+    }
+
+    private void showZoomBadge(long ms)
+    {
+        if (mZoomBadge == null || mFanZoom == null)
+            return;
+        String t;
+        if (mFanZoom.zoomOff()) {
+            t = getString(R.string.zoom_badge_off);
+        } else {
+            t = getString(R.string.zoom_badge, mFanZoom.percent());
+            if (mFanZoom.wide())
+                t += "  " + getString(R.string.wide_badge);
+        }
+        mZoomBadge.setText(t);
+        mZoomBadge.setVisibility(android.view.View.VISIBLE);
+        mUi.removeCallbacks(mHideZoomBadge);
+        mUi.postDelayed(mHideZoomBadge, ms);
+    }
+
+    /** Ropeaway: says ZOOM OFF once when the companion gives the zoom up for this play (a game's events kept taking
+     *  it off), as the desktop's bar does. Looked at every few seconds while a zoom or WIDE VIEW is wanted. */
+    private final Runnable mWatchZoomOff = new Runnable() {
+        @Override
+        public void run()
+        {
+            if (mFanZoom == null || mZoomOffSeen)
+                return;
+            if ((mFanZoom.zoom() != 0 || mFanZoom.wide()) && mFanZoom.zoomOff()) {
+                mZoomOffSeen = true;
+                showZoomBadge(5000);
+                return;
+            }
+            mUi.postDelayed(this, 3000);
+        }
+    };
+
+    /** Ropeaway: a trigger axis read as a button (pressed past 0.6, let go under 0.3), for controllers whose L2 / R2
+     *  come as axes only. Returns whether it's held now. */
+    private boolean trigger(boolean down, float value, int dir)
+    {
+        if (!down && value > 0.6f) {
+            zoomStep(dir);
+            return true;
+        }
+        return down && value >= 0.3f;
+    }
+
     /** View id of the ☰ button, so other overlay buttons can sit next to it. */
     public int menuButtonId()
     {
@@ -672,6 +763,20 @@ public class MainActivity extends SDLActivity
                 mTouch.setMouseMode(!mTouch.isMouseMode());
                 rebuildDrawer();
             });
+        if (mFanZoom != null) {
+            // Ropeaway: ZOOM, the desktop's LT / RT (and its WIDE VIEW once the player can show it: FanZoom.WIDE_VIEW).
+            String tag = mCompanion != null && mCompanion.isNew("fangame_zoom") ? getString(R.string.new_tag) : null;
+            mDrawer.addSection(getString(R.string.view_section));
+            if (FanZoom.WIDE_VIEW)
+                mDrawer.addItem(R.drawable.ic_desktop, getString(mFanZoom.wide() ? R.string.wide_view_on : R.string.wide_view_off),
+                    () -> {
+                        mFanZoom.setWide(!mFanZoom.wide());
+                        showZoomBadge(3000);
+                        rebuildDrawer();
+                    });
+            mDrawer.addItem(R.drawable.ic_add, getString(R.string.zoom_in), () -> zoomStep(1), tag);
+            mDrawer.addItem(R.drawable.ic_image, getString(R.string.zoom_out), () -> zoomStep(-1));
+        }
         if (mOneshot != null) {
             mDrawer.addSection("OneShot");
             mDrawer.addItem(R.drawable.ic_book, "_______  (" + getString(R.string.journal) + ")", mOneshot::toggleJournal);
@@ -849,6 +954,13 @@ public class MainActivity extends SDLActivity
         if (mCompanion != null && mCompanion.onKey(evt))
             return true;
 
+        // Ropeaway: a controller's L2 / R2 zoom, as LT / RT do on the desktop (the game never gets them).
+        if (mFanZoom != null && (code == KeyEvent.KEYCODE_BUTTON_L2 || code == KeyEvent.KEYCODE_BUTTON_R2)) {
+            if (evt.getAction() == KeyEvent.ACTION_DOWN && evt.getRepeatCount() == 0)
+                zoomStep(code == KeyEvent.KEYCODE_BUTTON_L2 ? -1 : 1);
+            return true;
+        }
+
         if (isController(evt.getDevice(), code)) {
             int action = evt.getAction();
             if (action == KeyEvent.ACTION_DOWN || action == KeyEvent.ACTION_UP)
@@ -881,6 +993,13 @@ public class MainActivity extends SDLActivity
         if (!mGamepadInvisible && evt.getDevice() != null && !evt.getDevice().isVirtual()) {
             if (mTouch != null) mTouch.setAutoHidden(true);
             mGamepadInvisible = true;
+        }
+        // Ropeaway: L2 / R2 that come as trigger axes zoom too (FanZoom); the game never reads them.
+        if (mFanZoom != null) {
+            float lt = Math.max(evt.getAxisValue(MotionEvent.AXIS_LTRIGGER), evt.getAxisValue(MotionEvent.AXIS_BRAKE));
+            float rt = Math.max(evt.getAxisValue(MotionEvent.AXIS_RTRIGGER), evt.getAxisValue(MotionEvent.AXIS_GAS));
+            mLtDown = trigger(mLtDown, lt, -1);
+            mRtDown = trigger(mRtDown, rt, 1);
         }
         float hx = evt.getAxisValue(MotionEvent.AXIS_HAT_X), hy = evt.getAxisValue(MotionEvent.AXIS_HAT_Y);
         float x = evt.getAxisValue(MotionEvent.AXIS_X), y = evt.getAxisValue(MotionEvent.AXIS_Y);

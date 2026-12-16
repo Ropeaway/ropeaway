@@ -122,6 +122,25 @@ resizes = Graphics.resizes
 stays = Graphics.resizes == resizes
 puts "zoom off after #{resizes} resizes: #{off} stays off: #{stays}"
 zoomOk = zoomedOnce && steady && messageOff && notYet && back && off && stays
+# A map drawn by the player's own Tilemap (its methods have no Ruby source): it draws RPG Maker XP's 640x480 of
+# tiles, so the zoom out and WIDE VIEW stop there (Reborn), once, without a resize every frame.
+class Tilemap; define_method(:map_data=, Object.instance_method(:freeze)); end
+class MockSpriteset; def initialize; @tilemap = Tilemap.new; end; end
+$scene.instance_variable_set(:@spritesets, { 1 => MockSpriteset.new })
+C.instance_variable_set(:@zoomOff, false)
+C.instance_variable_set(:@zoomFlips, [])
+C.instance_variable_set(:@zoom, -2) # 67%: 768x576, past the tiles
+8.times { step.call(false) }
+r0 = Graphics.resizes
+capped = [Graphics.width, Graphics.height] == [640, 480] && C.zoom_percent == 80
+8.times { step.call(false) }
+heldOnce = Graphics.resizes == r0
+C.instance_variable_set(:@zoom, 0)
+C.instance_variable_set(:@shape, [16, 9]) # WIDE at 100%: 680x384, held to 640
+8.times { step.call(false) }
+wideHeld = [Graphics.width, Graphics.height] == [640, 384]
+puts "own tilemap: zoom out held at #{capped} once #{heldOnce}, wide held #{wideHeld} (#{Graphics.width}x#{Graphics.height})"
+zoomOk &&= capped && heldOnce && wideHeld
 # One mapping: PokeDaisy's ZOOM labels (pc_game.c's PC_ZOOM_PCT) are the companion's steps as a share of the game.
 table = File.open(File.join(File.dirname(ARGV[0]), 'pc_game.c'), 'rb') { |f| f.read }[/PC_ZOOM_PCT\[\] = \{([^}]*)\}/, 1].to_s
 labels = table.split(',').map { |x| x.to_i }

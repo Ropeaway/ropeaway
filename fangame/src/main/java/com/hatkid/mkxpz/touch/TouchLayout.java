@@ -20,6 +20,25 @@ public class TouchLayout
     public final List<TouchControl> controls = new ArrayList<>();
     /** Touches outside the controls act as a mouse (left click, long press = right). */
     public boolean mouseMode;
+    /** Ropeaway: the zoom buttons were put in this set once (a game with ZOOM); taken out, they stay out. */
+    public boolean zoomAdded;
+
+    /** Ropeaway: a button with one of these keys zooms a fan game's map (FanZoom) instead of pressing a key. */
+    public static boolean isZoom(int key)
+    {
+        return key == KeyEvent.KEYCODE_ZOOM_IN || key == KeyEvent.KEYCODE_ZOOM_OUT;
+    }
+
+    /** The zoom buttons where they first go: beside L (zoom out) and R (zoom in), as LT and RT sit by LB and RB. */
+    public void addZoom()
+    {
+        zoomAdded = true;
+        for (TouchControl c : controls)
+            if (TouchControl.BUTTON.equals(c.type) && isZoom(c.key))
+                return;
+        controls.add(new TouchControl(TouchControl.BUTTON, KeyEvent.KEYCODE_ZOOM_OUT, "-", 0.16f, 0.12f, 46));
+        controls.add(new TouchControl(TouchControl.BUTTON, KeyEvent.KEYCODE_ZOOM_IN, "+", 0.84f, 0.12f, 46));
+    }
 
     /** Keys offered by the editor's "Add button" list: label -> Android key code. */
     public static final Object[][] KEYS = {
@@ -40,6 +59,7 @@ public class TouchLayout
         {"4", KeyEvent.KEYCODE_4}, {"5", KeyEvent.KEYCODE_5}, {"6", KeyEvent.KEYCODE_6},
         {"7", KeyEvent.KEYCODE_7}, {"8", KeyEvent.KEYCODE_8}, {"9", KeyEvent.KEYCODE_9},
         {"0", KeyEvent.KEYCODE_0},
+        {"Zoom out (-)", KeyEvent.KEYCODE_ZOOM_OUT}, {"Zoom in (+)", KeyEvent.KEYCODE_ZOOM_IN},
         {"E", KeyEvent.KEYCODE_E}, {"F", KeyEvent.KEYCODE_F}, {"G", KeyEvent.KEYCODE_G},
         {"H", KeyEvent.KEYCODE_H}, {"I", KeyEvent.KEYCODE_I}, {"J", KeyEvent.KEYCODE_J},
         {"K", KeyEvent.KEYCODE_K}, {"L", KeyEvent.KEYCODE_L}, {"M", KeyEvent.KEYCODE_M},
@@ -86,6 +106,7 @@ public class TouchLayout
         JSONObject o = new JSONObject();
         o.put("version", 1);
         o.put("mouseMode", mouseMode);
+        o.put("zoomAdded", zoomAdded);
         JSONArray a = new JSONArray();
         for (TouchControl t : controls)
             a.put(t.toJson());
@@ -97,6 +118,7 @@ public class TouchLayout
     {
         TouchLayout l = new TouchLayout();
         l.mouseMode = o.optBoolean("mouseMode", false);
+        l.zoomAdded = o.optBoolean("zoomAdded", false);
         JSONArray a = o.optJSONArray("controls");
         if (a != null)
             for (int i = 0; i < a.length(); i++) {

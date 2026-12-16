@@ -172,4 +172,14 @@
     <string name="source_folder">Tu carpeta</string>
     <string name="script_error_title">El juego se detuvo por un error</string>
     <string name="script_error_close">Pulsa A o toca la pantalla para cerrar el juego.</string>
+    <!-- Ropeaway: ZOOM y VISTA ANCHA en los fan games (FanZoom) -->
+    <string name="view_section">Vista</string>
+    <string name="wide_view_on">Vista ancha: sí</string>
+    <string name="wide_view_off">Vista ancha: no</string>
+    <string name="zoom_in">Acercar</string>
+    <string name="zoom_out">Alejar</string>
+    <string name="zoom_badge">ZOOM %1$d%%</string>
+    <string name="zoom_badge_off">SIN ZOOM</string>
+    <string name="wide_badge">ANCHA</string>
+    <string name="new_tag">NUEVO</string>
 </resources>

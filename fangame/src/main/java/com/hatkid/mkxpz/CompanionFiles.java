@@ -56,18 +56,20 @@ public final class CompanionFiles
     /**
      * Sets the companion's environment for the player (this process, before Ruby starts): its files in [dir], the
      * game's player reading the controller itself (native), and no save folder of its own (the saves preload already
-     * puts them beside the game). Old files are cleared so the app never shows the last play's party.
+     * puts them beside the game). Old files are cleared so the app never shows the last play's party. [asks]: the
+     * desktop's asks file for ZOOM and WIDE VIEW ({@link FanZoom}), or null for none (the screen is never resized).
      *
      * Returns the same settings as Ruby, for a preload that runs before the companion script: where the player's
      * native code runs on a translated C library (an arm64 player on an x86_64 device or emulator), Ruby's ENV is
      * not the environment set here, and the companion wrote nothing.
      */
-    public static String prepare(File dir, boolean lean)
+    public static String prepare(File dir, boolean lean, File asks)
     {
         File out = new File(dir, "state.json");
         File book = new File(dir, "book.json");
         File log = new File(dir, "companion.log");
-        for (File f : new File[] {out, book, log, new File(dir, "state.json.tmp"), new File(dir, "book.json.tmp")})
+        for (File f : new File[] {out, book, log, new File(dir, "state.json.tmp"), new File(dir, "book.json.tmp"),
+                                  FanZoom.asksFile(dir)})
             //noinspection ResultOfMethodCallIgnored
             f.delete();
         StringBuilder rb = new StringBuilder("# Ropeaway: the companion's settings (see CompanionFiles.prepare)\n");
@@ -76,9 +78,14 @@ public final class CompanionFiles
         set("POKEDAISY_PC_LOG", log.getAbsolutePath(), rb);
         set("POKEDAISY_PC_INPUT", "native", rb);
         set("POKEDAISY_PC_LEAN", lean ? "1" : "0", rb);
-        // The desktop's asks (zoom, fast forward), its pad feed, its restart and its save folder aren't used here.
-        for (String k : new String[] {"POKEDAISY_PC_CMD", "POKEDAISY_PC_PAD", "POKEDAISY_PC_RESTART", "POKEDAISY_PC_EXE",
-                                      "POKEDAISY_PC_SAVE_DIR"}) {
+        // The desktop's asks file carries ZOOM and WIDE VIEW here (FanZoom); its pad feed, its restart and its save
+        // folder aren't used.
+        if (asks != null)
+            set("POKEDAISY_PC_CMD", asks.getAbsolutePath(), rb);
+        for (String k : asks != null
+                 ? new String[] {"POKEDAISY_PC_PAD", "POKEDAISY_PC_RESTART", "POKEDAISY_PC_EXE", "POKEDAISY_PC_SAVE_DIR"}
+                 : new String[] {"POKEDAISY_PC_CMD", "POKEDAISY_PC_PAD", "POKEDAISY_PC_RESTART", "POKEDAISY_PC_EXE",
+                                 "POKEDAISY_PC_SAVE_DIR"}) {
             unset(k);
             rb.append("ENV.delete('").append(k).append("')\n");
         }
@@ -94,7 +101,7 @@ public final class CompanionFiles
     /** No companion for this play: nothing is written. */
     public static void off()
     {
-        for (String k : new String[] {"POKEDAISY_PC_OUT", "POKEDAISY_PC_BOOK", "POKEDAISY_PC_LOG"})
+        for (String k : new String[] {"POKEDAISY_PC_OUT", "POKEDAISY_PC_BOOK", "POKEDAISY_PC_LOG", "POKEDAISY_PC_CMD"})
             unset(k);
     }
 
