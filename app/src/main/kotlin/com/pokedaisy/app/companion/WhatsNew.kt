@@ -919,6 +919,7 @@ object WhatsNew {
                 FIXES,
                 listOf(
                     "Fan games on Android: the companion shows the place, the wild list and No party yet before the story gives you one.",
+                    "Fan games on Android: a game that stops with an error shows why, and writes it to <game>-error.log.",
                 ),
             ),
         ),
