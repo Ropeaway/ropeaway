@@ -2056,7 +2056,7 @@ static int filterKey[6];
 /* FILTER, GRID and BRIGHTNESS are GB / GBA rows (pd_screen_rows.h): a DS or 3DS game starts with none of them, not
  * with what the last GB / GBA game left in these globals (timed_present draws the SUBPIXEL mask for every loop, and the
  * shared colour table keeps the brightness and LCD PAPER's fade). The GB / GBA loop sets them again each frame. */
-static void gb_look_off(void) {
+static __attribute__((unused)) void gb_look_off(void) {
   lcdEnabled = false;
   gameFilter = PD_FILTER_OFF;
   pocket_shader_brightness(100);
