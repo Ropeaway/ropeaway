@@ -12,6 +12,8 @@ The tools (`PATCH A ROM`, `LINK PLAY`, `SAVE EDITOR`, `TRADE SAVES`) aren't sett
 
 Many rows are on both. They're the same setting, so changing it on one screen changes it on the other. The tables below list each screen's rows in the order the app shows them, with the default in **bold**. A row with an arrow at its right end opens a page of its own; the others flip, or open a short list to pick from. On a wide enough screen both lists have their groups as tabs down the left side: tap one to jump to that group, and the tab of the group you're in stays lit, following the cursor as you move through the list.
 
+A screen row shows only for the games it works in: a game's own `SETTINGS` leaves out the rows that do nothing for that game, and the top screen's Settings leaves out the DS and 3DS rows until your library has such a game. See [Rows only where they work](screen.md#rows-only-where-they-work).
+
 In Ropeaway's looks (`STICKER`, `HANDHELD`, `NIGHT TRAIL`) the top screen's Settings has two panes, as on Windows: the groups down the left and the picked group's settings on the right, with their values. `L` and `R` jump a group. On a phone the groups sit in a row above the settings. Its pick-lists open in the same look, and so do the pages `SHADERS`, `FIELD HUD`, `QUICK MENU`, `OVERLAY`, `ROMS FOLDER`, `GAME SAVES`, `SAVE BACKUPS`, `HIDDEN GAMES`, `COVER ART`, `ScreenScraper`, `RetroAchievements`, `CHEATS` (its `ADD CODE` is a card too), `LICENSES` (each license in the left pane, its text on the right) and `TOUCH CONTROLS` (its live preview in a card beside the settings, above them on a phone). Signing in and pasting a key happen on a small card with the boxes to type in, and a slider such as `GAME VOLUME` opens as a rope you drag, or move with `-`, `+` and the D-pad. On those pages a folder's path shows under its row, with `Change folder`, `Use default` and `Copy path` beside it. Questions such as "Remove all overlays?" ask on a small card with `Cancel` picked first.
 
 ![Settings in the STICKER look: the groups on the left, FF / speed's settings on the right](shots/rope-settings.png)
@@ -218,7 +220,7 @@ At the top of SETTINGS, in a blue frame, in the games where any of it works.
 | `BATTLE BUTTONS` | as on the top screen | Only on a device with one screen (or with `SINGLE SCREEN` on): `FIGHT`, `POKéMON` and `RUN` beside the battle. | [Battle](battle.md) |
 | `DISPLAY OPTIONS` | a page | As on the top screen. | [Screen](screen.md) |
 | `COMPANION VIEW` | as on the top screen | Only on one screen held sideways (or with `SINGLE SCREEN` on). Switches right away. | [Devices](devices.md) |
-| `WING ROOM` | as on the top screen | With `COMPANION VIEW` on `BATTLE WINGS` or `WINGS`. Switches right away. | [Devices](devices.md) |
+| `WING ROOM` | as on the top screen | With `COMPANION VIEW` on `BATTLE WINGS` or `WINGS` while the wings can show (held sideways, a Game Boy or GBA game, no fold or skin), or a DS game's `DS LAYOUT` with wings. Switches right away. | [Devices](devices.md) |
 | `FOLD LAYOUT` | as on the top screen | Only on a folding phone. Switches right away. | [Devices](devices.md#folding-phones) |
 | `COMPANION BUTTON` | as on the top screen | With `COMPANION VIEW`. Switches right away. | [Devices](devices.md) |
 | `SWAP SCREENS` | as on the top screen | Only with two screens. | [Devices](devices.md) |

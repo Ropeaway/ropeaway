@@ -1604,7 +1604,8 @@ for the turned screen, and touch follows the turn.
 
 Touch and the mouse work on the game list, its screens, the game menu and the
 companion: tap a row or a tab as you would press A on it. `GAME TOUCH` says what
-touch does on a game itself. `DS SCREEN ONLY` (the default) presses a DS game's
+touch does on a game itself, and is in a DS game's Settings, not a Game Boy or
+GBA game's (they have no touch screen). `DS SCREEN ONLY` (the default) presses a DS game's
 touch screen wherever it is drawn and leaves the rest alone, so a stray finger
 never moves your character; `OFF` leaves the touch screen to the D-pad
 (SELECT + D-pad + A). A DS game's own companion and menus are still worked with
@@ -2030,7 +2031,9 @@ These rows in the companion's `SETTINGS` change how the game looks:
   enhancements, Equalizer APO, EasyEffects on Linux) already apply. That's why
   there's no `AUDIO EFFECTS` switch here.
 - **`BRIGHTNESS`**: lifts the game's darker colours, 80% to 150%. `110%` is the
-  default; `100%` is the game's own picture.
+  default; `100%` is the game's own picture. `BRIGHTNESS`, `FILTER` and `GRID`
+  are for Game Boy and GBA games: a DS or 3DS game starts without them, whatever
+  the last game used (a DS game has its own look in its `SET` tab).
 - **`UI SIZE`**: how large the menus, the HUD, the panels beside the game and
   the companion are drawn. `MEDIUM` is the default; `SMALL` fits more on the
   screen, and `LARGE` is the old, bigger size, easier to read from a distance.
@@ -2051,7 +2054,9 @@ These rows in the companion's `SETTINGS` change how the game looks:
   screen such as 2560 x 1600, `AUTO` keeps the DS panels as roomy as on a
   1920 x 1200 one, so your party's names fit. A 3DS game's `TOUCH IN WING`
   follows it too: `GAME FIRST` (and `AUTO` on most screens) shows the top
-  screen as large as in `WINGS`, with a small touch screen in its wing.
+  screen as large as in `WINGS`, with a small touch screen in its wing. In a DS
+  game, the first `ZOOM` step starts from the room `AUTO` picked for the window,
+  so on a roomy screen it goes one step, to `BALANCED`.
 - **`STRETCH`**: off by default. On, the game grows a little past its own shape
   (at most 5%) to fill the gaps round it.
 - **`WING LOOK`**: how large the panels beside the game are drawn. `COMPACT`

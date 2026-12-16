@@ -5,6 +5,7 @@
 #include "../core/pd_tables.h"
 #include "../core/pd_settings.h"
 #include "../core/pd_ui_internal.h"
+#include "../core/pd_screen_rows.h"
 #include <assert.h>
 #include <stdio.h>
 #include <string.h>
@@ -153,7 +154,48 @@ static void test_handheld_navigation(void) {
     assert(pd_ui_map_control(&button, 2, 0, 0, false, false, true) == PD_MAP_OPEN_PLACES);
 }
 
+// SCREEN rows per game type (pd_screen_rows.h): the table as the display audit has it, and the desktop's GB / GBA
+// companion drawing SETTINGS > DISPLAY from it (FILTER there, GAME TOUCH only in a DS game).
+static void test_screen_rows(void) {
+    static const char* const want[PD_SCREEN_KINDS] = {
+        [PD_SCREEN_GBA] = "filter grid brightness wing_room",
+        [PD_SCREEN_GB] = "filter grid brightness wing_room",
+        [PD_SCREEN_NDS] = "game_touch ds_layout touch_grows wing_room",
+        [PD_SCREEN_N3DS] = "n3ds_layout touch_grows wing_room",
+        [PD_SCREEN_NATIVE_3DS] = "n3ds_layout touch_grows wing_room",
+        [PD_SCREEN_FAN] = "",
+    };
+    for (int kind = 0; kind < PD_SCREEN_KINDS; kind++) {
+        char rows[200] = "";
+        for (int row = 0; row < PD_SCREEN_ROWS; row++)
+            if (pd_screen_row_shown(row, kind))
+                snprintf(rows + strlen(rows), sizeof rows - strlen(rows), "%s%s", *rows ? " " : "", pd_screen_row_ids[row]);
+        if (strcmp(rows, want[kind])) fprintf(stderr, "%s: %s, want %s\n", pd_screen_kind_ids[kind], rows, want[kind]);
+        assert(!strcmp(rows, want[kind]));
+    }
+    assert(!pd_screen_row_shown(-1, PD_SCREEN_GBA) && !pd_screen_row_shown(PD_SROW_FILTER, PD_SCREEN_KINDS));
+    struct pd_settings settings;
+    pd_settings_defaults(&settings);
+    struct pd_ui ui;
+    pd_ui_init(&ui, &settings);
+    struct pd_snapshot snap = {0};
+    struct pd_game game = {0};
+    struct pd_canvas c;
+    pd_canvas_init(&c, 512, 384, pixels);
+    for (int kind = 0; kind < PD_SCREEN_KINDS; kind++) {
+        struct pd_host_info host = {.hideScreenMode = true, .fullSettings = true, .androidMenus = true, .hasOrientation = true,
+                                    .hasDisplayFilter = pd_screen_row_shown(PD_SROW_FILTER, kind),
+                                    .hasGameTouch = pd_screen_row_shown(PD_SROW_GAME_TOUCH, kind), .batteryPct = -1};
+        ui.tab = PD_TAB_SETTINGS;
+        ui.settingsPage = PAGE_DISPLAY;
+        pd_ui_draw(&ui, &c, &game, &snap, &host);
+        assert(has(&ui, HIT_SETTING + SETTING_ORIENTATION));
+        assert(has(&ui, HIT_SETTING + SETTING_FILTER) == (kind == PD_SCREEN_GBA || kind == PD_SCREEN_GB));
+        assert(has(&ui, HIT_SETTING + SETTING_GAME_TOUCH) == (kind == PD_SCREEN_NDS));
+    }
+}
 int main(void) {
+    test_screen_rows();
     test_handheld_navigation();
     test_crystal_guide();
     test_dex_evolutions();

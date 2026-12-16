@@ -103,6 +103,7 @@
 #include "pd_nuzlocke.h"
 #include "pd_cheats.h"
 #include "pd_new.h"
+#include "pd_screen_rows.h"
 #include "hotkeys.h"
 #include "pd_tips.h"
 #include "pd_share.h"
@@ -2052,6 +2053,15 @@ static void render_lcd(void) {
 static int gameFilter, gameGrid;
 static SDL_Texture *filterTexture;
 static int filterKey[6];
+/* FILTER, GRID and BRIGHTNESS are GB / GBA rows (pd_screen_rows.h): a DS or 3DS game starts with none of them, not
+ * with what the last GB / GBA game left in these globals (timed_present draws the SUBPIXEL mask for every loop, and the
+ * shared colour table keeps the brightness and LCD PAPER's fade). The GB / GBA loop sets them again each frame. */
+static void gb_look_off(void) {
+  lcdEnabled = false;
+  gameFilter = PD_FILTER_OFF;
+  pocket_shader_brightness(100);
+  pocket_shader_desaturate(0);
+}
 static void render_game_filter(const SDL_Rect *at, int sw, int sh) {
   if (!screen_filter_on_game(gameFilter) || at->w <= 0 || at->h <= 0 || at->w > 8192 || at->h > 8192)
     return;
@@ -8107,6 +8117,7 @@ static void n3ds_play_here(const char *path, int maxFrames, const char *shot) {
     pd_n3ds_autosave = st.autosave; // AUTOSAVE: 3DS games keep one after each big moment the companion sees
   }
   pd_look_picture = NULL;
+  gb_look_off();
   appError = pd_n3ds_run(path, root, maxFrames, shot, renderer, n3ds_running);
   library_look_again();
   audio_open();
@@ -8461,6 +8472,7 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
       audio_open();
       return;
     }
+    gb_look_off();
     appError = pd_ds_run(path, root, maxFrames, shot, renderer, ds_running);
     sync_end(&dsSync);
     library_look_again();
@@ -8737,10 +8749,11 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
   double frameCost = 0;
   uint64_t lastStart = 0;
   struct pd_snapshot snap = {0};
+  const int gameKind = c->platform(c) == mPLATFORM_GB ? PD_SCREEN_GB : PD_SCREEN_GBA; // its SCREEN rows (pd_screen_rows.h)
   struct pd_host_info host = {.hideScreenMode = true, .hasExpand = true, .hasLookAround = true, .hasFfChip = true, .hasMuteChip = true, .hasSound = true, .hasQuickMenu = true,
                               .hasQuickWheel = true, .quickOffered = ((1u << QUICK_COUNT) - 1) & ~(1u << QUICK_HUD),
-                              .hasDisplayFilter = true, .hasHud = c->platform(c) == mPLATFORM_GBA,
-                              .expandGame = wideSupported, .hasCompanionView = true, .hasUpdateCheck = true, .hasShaders = true, .hasSavesBeside = !saveFile, .hasFullscreen = true, .hasButtonLayout = true, .hasOrientation = true, .hasGameTouch = true, .count = 1, .labels = {"HOST"},
+                              .hasDisplayFilter = pd_screen_row_shown(PD_SROW_FILTER, gameKind), .hasHud = c->platform(c) == mPLATFORM_GBA,
+                              .expandGame = wideSupported, .hasCompanionView = true, .hasUpdateCheck = true, .hasShaders = true, .hasSavesBeside = !saveFile, .hasFullscreen = true, .hasButtonLayout = true, .hasOrientation = true, .hasGameTouch = pd_screen_row_shown(PD_SROW_GAME_TOUCH, gameKind), .count = 1, .labels = {"HOST"},
                               .fullSettings = true, .androidMenus = true, .hasRewind = true, .hasFfMusic = true,
                               .hasSlow = true, .batteryPct = -1, .layouts = companion_layouts(), .layoutCount = POCKET_VIEWS};
   snprintf(host.values[0], 40, POCKET_HOST_NAME);
@@ -13914,7 +13927,7 @@ static int settings_page_in(bool *foldersChanged) {
       else
         ROW(ROW_UI_SIZE, "UI SIZE\t%s", UI_SIZES[st.uiSize >= 0 && st.uiSize < 3 ? st.uiSize : 1]);
       ROW(ROW_MENU_SCALE, "%sMENU SCALE\t%d%%", menu_new(PD_NEW_MENU_SCALE) ? PD_MENU_NEW : "", st.menuScale);
-      ROW(ROW_WING_ROOM, "WING ROOM\t%s", WING_ROOMS[st.wingRoom >= 0 && st.wingRoom < 4 ? st.wingRoom : 3]);
+      ROW(ROW_WING_ROOM, "%sWING ROOM\t%s", menu_new(PD_NEW_WING_ROOM) ? PD_MENU_NEW : "", WING_ROOMS[st.wingRoom >= 0 && st.wingRoom < 4 ? st.wingRoom : 3]);
       ROW(ROW_WING_LOOK, "WING LOOK\t%s", pocket_wing_look_name(st.wingLook));
       ROW(ROW_STRETCH, "STRETCH\t%s", st.stretch ? "ON" : "OFF");
       ROW(ROW_BEZEL_STYLE, "BEZEL STYLE\t%s",

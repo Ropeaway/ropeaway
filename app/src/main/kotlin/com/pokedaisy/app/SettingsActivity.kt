@@ -243,6 +243,13 @@ class SettingsActivity : ComponentActivity() {
     /** DS RESOLUTION's GPU renderer can run here (OpenGL ES 3.2). */
     private val dsGpu by lazy { GlCaps.gles32(this) }
 
+    /** The kinds of game in the library (ScreenRows): SCREEN's DS and 3DS rows show only with such a game there. Read
+     * once per visit, from the last scan's list. */
+    private val libraryKinds by lazy {
+        com.pokedaisy.app.companion.ScreenRows.libraryKinds(RomFolder.libraryRoms(this, prefs).map { it.name to it.isDirectory })
+    }
+    private fun screenRow(row: com.pokedaisy.app.companion.ScreenRows.Row) = com.pokedaisy.app.companion.ScreenRows.shown(row, libraryKinds)
+
     private val updates by lazy { AppUpdateFlow(this) }
 
     /** HELP: the manual (DocsScreen.kt), its place kept while Settings is open. */
@@ -1487,7 +1494,7 @@ class SettingsActivity : ComponentActivity() {
                         prefs.dsResolution = labels.indexOf(it) + 1
                     }
                 }
-            }.takeIf { com.pokedaisy.app.companion.data.TelemetrySampler.NDS_SUPPORT },
+            }.takeIf { com.pokedaisy.app.companion.data.TelemetrySampler.NDS_SUPPORT && screenRow(com.pokedaisy.app.companion.ScreenRows.Row.DS_RESOLUTION) },
             // DS games: the emulated CPU at twice the DS's clock, so a game's own slow frames go.
             SettingRow(
                 tk("DS CPU BOOST"), onOff(prefs.dsCpuBoost), subtitle = "Fewer slowdowns in DS games",
@@ -1495,17 +1502,19 @@ class SettingsActivity : ComponentActivity() {
             ) {
                 prefs.dsCpuBoost = !prefs.dsCpuBoost
                 revision++
-            }.takeIf { com.pokedaisy.app.companion.data.TelemetrySampler.NDS_SUPPORT },
+            }.takeIf { com.pokedaisy.app.companion.data.TelemetrySampler.NDS_SUPPORT && screenRow(com.pokedaisy.app.companion.ScreenRows.Row.DS_CPU_BOOST) },
             // A DS game on one screen held sideways: where its two screens go (DsLayout), picked from miniatures.
             SettingRow(
                 tk("DS LAYOUT"), prefs.dsLayout.label, subtitle = "Where a DS game's two screens go",
                 labelBadge = com.pokedaisy.app.companion.NewFeatures.badge(com.pokedaisy.app.companion.NewFeatures.DS_WINGS),
-            ) { dsLayoutPicker = true }.takeIf { com.pokedaisy.app.companion.data.TelemetrySampler.NDS_SUPPORT && !usesSecondScreen },
+            ) { dsLayoutPicker = true }.takeIf {
+                com.pokedaisy.app.companion.data.TelemetrySampler.NDS_SUPPORT && !usesSecondScreen && screenRow(com.pokedaisy.app.companion.ScreenRows.Row.DS_LAYOUT)
+            },
             // A 3DS game on one screen: where its two screens go (n3ds.N3dsScreenLayout), the desktop's eight.
             SettingRow(
                 tk("3DS LAYOUT"), prefs.n3dsLayout.label, subtitle = "Where a 3DS game's two screens go",
                 labelBadge = com.pokedaisy.app.companion.NewFeatures.badge(com.pokedaisy.app.companion.NewFeatures.N3DS_LAYOUT),
-            ) { n3dsLayoutPicker = true }.takeIf { FeatureFlags.n3dsInApk() && !usesSecondScreen },
+            ) { n3dsLayoutPicker = true }.takeIf { FeatureFlags.n3dsInApk() && !usesSecondScreen && screenRow(com.pokedaisy.app.companion.ScreenRows.Row.N3DS_LAYOUT) },
             // TOUCH IN WING: a tap on its touch screen grows it over the game (the floating window) or beside it.
             SettingRow(
                 tk("TOUCH GROWS"), if (prefs.dsTouchGrowsBeside) tk("BESIDE THE GAME") else tk("OVER THE GAME"),
@@ -1515,9 +1524,9 @@ class SettingsActivity : ComponentActivity() {
                 prefs.dsTouchGrowsBeside = !prefs.dsTouchGrowsBeside
                 revision++
             }.takeIf {
-                com.pokedaisy.app.companion.data.TelemetrySampler.NDS_SUPPORT && !usesSecondScreen &&
+                com.pokedaisy.app.companion.data.TelemetrySampler.NDS_SUPPORT && !usesSecondScreen && screenRow(com.pokedaisy.app.companion.ScreenRows.Row.DS_LAYOUT) &&
                     prefs.dsLayout == com.pokedaisy.app.companion.DsLayout.TOUCH_IN_WING ||
-                    FeatureFlags.n3dsInApk() && !usesSecondScreen &&
+                    FeatureFlags.n3dsInApk() && !usesSecondScreen && screenRow(com.pokedaisy.app.companion.ScreenRows.Row.N3DS_LAYOUT) &&
                     prefs.n3dsLayout == com.pokedaisy.app.n3ds.N3dsScreenLayout.TOUCH_IN_WING
             },
             // The party, a minimap, the balls and BAG / WILD over the game on the field: its own page (layout, look, size, parts).
@@ -1542,14 +1551,16 @@ class SettingsActivity : ComponentActivity() {
             // The wings' width against the game's size (BATTLE WINGS, WINGS).
             SettingRow(
                 tk("WING ROOM"), prefs.wingRoom.label, subtitle = "How wide the wings are beside the game",
-                labelBadge = com.pokedaisy.app.companion.NewFeatures.badge(com.pokedaisy.app.companion.NewFeatures.COMPANION_VIEWS),
+                labelBadge = com.pokedaisy.app.companion.NewFeatures.badge(com.pokedaisy.app.companion.NewFeatures.WING_ROOM)
+                    ?: com.pokedaisy.app.companion.NewFeatures.badge(com.pokedaisy.app.companion.NewFeatures.COMPANION_VIEWS),
             ) {
                 prefs.wingRoom = prefs.wingRoom.next()
                 revision++
             }.takeIf {
-                !usesSecondScreen && prefs.companionView.let {
+                !usesSecondScreen && screenRow(com.pokedaisy.app.companion.ScreenRows.Row.WING_ROOM) && prefs.companionView.let {
                     it == com.pokedaisy.app.companion.CompanionView.BATTLE_WINGS || it == com.pokedaisy.app.companion.CompanionView.WINGS ||
-                        (com.pokedaisy.app.companion.data.TelemetrySampler.NDS_SUPPORT && prefs.dsLayout.usesWingRoom)
+                        (com.pokedaisy.app.companion.data.TelemetrySampler.NDS_SUPPORT && screenRow(com.pokedaisy.app.companion.ScreenRows.Row.DS_LAYOUT) &&
+                            prefs.dsLayout.usesWingRoom)
                 }
             },
             // A foldable half open: the game on one side of the hinge, the companion on the other (once the device has

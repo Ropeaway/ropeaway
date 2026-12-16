@@ -306,6 +306,8 @@ class FakeSettings(showHintsInitially: Boolean = true, initialTabs: List<String>
     // The Thor's top screen: 6.75 px a GBA pixel at 1x, then 5 / 4 / 3 (WideCamera.levelsFor).
     private var zoom = 1
     override val zoomSteps get() = listOf(1f, 1.35f, 1.6875f, 2.25f)
+    // The demo game is one WIDE knows (Emerald).
+    override val wideSupported get() = true
     override val zoomLevel get() = zoom
     override fun setZoomLevel(level: Int) { zoom = level }
     private var colors = false
