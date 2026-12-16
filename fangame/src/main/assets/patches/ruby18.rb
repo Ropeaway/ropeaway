@@ -575,8 +575,35 @@ module RopeawayKeys
       NATIVE_UPDATE.call
     end
 
+    # A controller presses the keys RPG Maker's own controls name for each button (A: Shift, B: Esc, C: Enter, X: A,
+    # Y: S, Z: D, L: Q, R: W). A game whose Input names other keys for a button (its buttonToKey: Awakening's X is E,
+    # Empire's R is S, Opalo's A is the A key) also takes the controller's key for it, if no other button has that key.
+    PAD = { A: 0x10, B: 0x1B, C: 0x0D, X: 0x41, Y: 0x53, Z: 0x44, L: 0x51, R: 0x57 }.freeze
+    PAD_FILE = __FILE__
+
+    def pad_keys
+      f = frame
+      return if @pad_frame == f
+      @pad_frame = f
+      return unless ::Input.respond_to?(:buttonToKey)
+      own = ::Input.method(:buttonToKey)
+      return if own.source_location && own.source_location[0] == PAD_FILE
+      buttons = PAD.keys.select { |b| ::Input.const_defined?(b, false) }.map { |b| [::Input.const_get(b, false), PAD[b]] }
+      bound = buttons.flat_map { |btn, _| Array(own.call(btn)) }
+      extra = {}
+      buttons.each { |btn, vk| extra[btn] = vk unless bound.include?(vk) }
+      ::Input.define_singleton_method(:buttonToKey) do |button, *rest|
+        keys = own.call(button, *rest)
+        vk = extra[button]
+        vk && keys.is_a?(Array) && !keys.include?(vk) ? keys + [vk] : keys
+      end
+    rescue StandardError
+      nil
+    end
+
     # GetAsyncKeyState / GetKeyState: the high bit while the key [vk] is down.
     def state(vk)
+      pad_keys
       fresh
       NATIVE_PRESS.call(vk.to_i & 0xff) ? 0x8000 : 0
     rescue StandardError

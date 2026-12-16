@@ -741,7 +741,8 @@ Every change, one line each (a pull request that changes what the fork adds upda
 - **A controller plays every fan game on Android's mkxp-z player**: its buttons press the keys the desktop presses for
   that player (`A` Enter, `B` Esc, `X` Shift, `Y` the A key, `L` Q, `R` W, `START` the menu), and the D-pad (also when
   the controller sends it as a hat) and the left stick are the arrow keys. Before, no button reached the game, so a
-  game like Fire Ash stayed on its title screen.
+  game like Fire Ash stayed on its title screen. An older game that names other keys for a button (Awakening's X, Y and
+  Z, Empire's R, Opalo's A) takes the controller's button for it too.
 - **Smoother walking in big PC fan games**: the companion reads the bag and the dex for `BAG`, `DEX` and `GUIDE` when
   the game menu opens and every 15 seconds, not every 3 (Fire Ash stuttered about 100 ms each time).
 - **Accented PC fan game titles read right**: a title saved in the old Windows code page (Floral Tempus, Keishou)
