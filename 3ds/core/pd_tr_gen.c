@@ -2,7 +2,7 @@
 // hand: change those and run `make -C 3ds tables`. The keys the 3DS / Linux code uses, in strcmp order (pd_tr.h).
 #include "pd_tr.h"
 
-const struct pd_tr_entry pd_tr_table[967] = {
+const struct pd_tr_entry pd_tr_table[974] = {
     { "  NONE", { "  NONE", "  AUCUN", "  KEINS", "  NESSUNO", "  NINGUNO", "  NENHUM", "  NENHUM" } },
     { "  UNAVAILABLE", { "  UNAVAILABLE", "  INDISPONIBLE", "  NICHT VERFÜGBAR", "  NON DISPONIBILE", "  NO DISPONIBLE", "  INDISPONÍVEL", "  INDISPONÍVEL" } },
     { " (WITH %s)", { " (WITH %s)", " (AVEC %s)", " (MIT %s)", " (CON %s)", " (CON %s)", " (COM %s)", " (COM %s)" } },
@@ -160,6 +160,7 @@ const struct pd_tr_entry pd_tr_table[967] = {
     { "COMPANION", { "COMPANION", "COMPAGNON", "ASSISTENT", "COMPAGNO", "COMPAÑERO", "COMPANHEIRO", "COMPANHEIRO" } },
     { "COMPANION BACKGROUND", { "COMPANION BACKGROUND", "FOND DU COMPAGNON", "ASSISTENTENHINTERGRUND", "SFONDO DEL COMPAGNO", "FONDO DEL COMPAÑERO", "FUNDO DO COMPANHEIRO", "FUNDO DO COMPANHEIRO" } },
     { "COMPANION BUTTON", { "COMPANION BUTTON", "BOUTON COMPAGNON", "ASSISTENTENTASTE", "PULSANTE COMPAGNO", "BOTÓN COMPAÑERO", "BOTÃO DO COMPANHEIRO", "BOTÃO COMPANHEIRO" } },
+    { "COMPANION OPENS AS", { "COMPANION OPENS AS", "LE COMPAGNON S'OUVRE EN", "BEGLEITER ÖFFNET ALS", "IL COMPAGNO SI APRE COME", "EL COMPAÑERO SE ABRE COMO", "O COMPANHEIRO ABRE COMO", "O COMPANHEIRO ABRE COMO" } },
     { "COMPANION VIEW", { "COMPANION VIEW", "VUE COMPAGNON", "ASSISTENT", "VISTA COMPAGNO", "VISTA COMPAÑERO", "VISTA COMPANHEIRO", "VISTA COMPANHEIRO" } },
     { "CONTINUE THIS HUNT", { "CONTINUE THIS HUNT", "REPRENDRE CETTE CHASSE", "DIESE JAGD FORTSETZEN", "CONTINUA QUESTA CACCIA", "SEGUIR ESTA CAZA", "CONTINUAR ESTA CAÇA", "CONTINUAR ESTA CAÇA" } },
     { "CONTROLS", { "CONTROLS", "COMMANDES", "STEUERUNG", "COMANDI", "CONTROLES", "CONTROLES", "CONTROLOS" } },
@@ -296,6 +297,7 @@ const struct pd_tr_entry pd_tr_table[967] = {
     { "Friendship by night", { "Friendship by night", "Amitié de nuit", "Freundschaft in der Nacht", "Affetto di notte", "Amistad de noche", "Amizade de noite", "Amizade de noite" } },
     { "GAME", { "GAME", "JEU", "SPIEL", "GIOCO", "JUEGO", "JOGO", "JOGO" } },
     { "GAME BUTTONS", { "GAME BUTTONS", "BOUTONS JEU", "SPIELTASTEN", "TASTI GIOCO", "BOTONES JUEGO", "BOTÕES DO JOGO", "BOTÕES DO JOGO" } },
+    { "GAME ONLY", { "GAME ONLY", "JEU SEUL", "NUR SPIEL", "SOLO GIOCO", "SOLO JUEGO", "SÓ O JOGO", "SÓ O JOGO" } },
     { "GAME SPEED", { "GAME SPEED", "VITESSE JEU", "SPIELTEMPO", "VELOCITÀ GIOCO", "VEL. JUEGO", "VEL. DO JOGO", "VEL. DO JOGO" } },
     { "GAME VOLUME", { "GAME VOLUME", "VOLUME DU JEU", "SPIELLAUTSTÄRKE", "VOLUME GIOCO", "VOLUMEN DEL JUEGO", "VOLUME DO JOGO", "VOLUME DO JOGO" } },
     { "GAMEPLAY", { "GAMEPLAY", NULL, NULL, NULL, "JUGABILIDAD", "JOGABILIDADE", "JOGABILIDADE" } },
@@ -573,10 +575,12 @@ const struct pd_tr_entry pd_tr_table[967] = {
     { "OTHER PLACES", { "OTHER PLACES", "AUTRES LIEUX", "ANDERE ORTE", "ALTRI LUOGHI", "OTROS LUGARES", "OUTROS LUGARES", "OUTROS LUGARES" } },
     { "OUT", { "OUT", "EN JEU", "AKTIV", "ATTIVO", "ACTIVO", "EM CAMPO", "EM CAMPO" } },
     { "OUTLAW BOARD", { "OUTLAW BOARD", "TABLEAU DES HORS-LA-LOI", "STECKBRIEFE", "BACHECA RICERCATI", "TABLÓN DE FORAJIDOS", "MURAL DE FORAS DA LEI", "QUADRO DE FORAS DA LEI" } },
+    { "OVERLAY", { "OVERLAY", "SURIMPRESSION", NULL, NULL, "SUPERPOSICIÓN", "MOLDURA", "MOLDURA" } },
     { "OWNED", { "OWNED", "PRIS", "GEFANGEN", "PRESI", "CAPTURADOS", "CAPTURADOS", "CAPTURADOS" } },
     { "Only %s needs it. Use 1 %s?", { "Only %s needs it. Use 1 %s?", "Seul %s en a besoin. Utiliser 1 %s ?", "Nur %s braucht es. 1 %s einsetzen?", "Serve solo a %s. Usare 1 %s?", "Solo %s lo necesita. ¿Usar 1 %s?", "Só %s precisa. Usar 1 %s?", "Só %s precisa. Usar 1 %s?" } },
     { "Only + and - count", { "Only + and - count", "Seuls + et - comptent", "Nur + und - zählen", "Contano solo + e -", "Solo cuentan + y -", "Só + e - contam", "Só + e - contam" } },
     { "Open your boxes from the BAG tab or the QUICK MENU. No walk back to town.", { "Open your boxes from the BAG tab or the QUICK MENU. No walk back to town.", "Ouvrez vos boîtes depuis l'onglet SAC ou le MENU RAPIDE. Plus besoin de rentrer en ville.", "Öffne deine Boxen über BEUTEL oder das SCHNELLMENÜ. Kein Weg zurück in die Stadt.", "Apri i box dalla scheda BORSA o dal MENU RAPIDO. Niente ritorno in città.", "Abre tus cajas desde MOCHILA o el MENÚ RÁPIDO. Sin volver a la ciudad.", "Abra suas caixas pela MOCHILA ou pelo MENU RÁPIDO. Sem voltar à cidade.", "Abra as suas caixas pela MOCHILA ou pelo MENU RÁPIDO. Sem voltar à cidade." } },
+    { "PANEL LOOK", { "PANEL LOOK", "ASPECT DU PANNEAU", "LEISTEN-LOOK", "ASPETTO DEL PANNELLO", "ASPECTO DEL PANEL", "VISUAL DO PAINEL", "ASPETO DO PAINEL" } },
     { "PARTY", { "PARTY", "ÉQUIPE", "TEAM", "SQUADRA", "EQUIPO", "EQUIPE", "EQUIPE" } },
     { "PARTY AND PC", { "PARTY AND PC", "ÉQUIPE ET PC", "TEAM UND PC", "SQUADRA E PC", "EQUIPO Y PC", "EQUIPE E PC", "EQUIPA E PC" } },
     { "PARTY ONLY", { "PARTY ONLY", "ÉQUIPE SEULE", "NUR TEAM", "SOLO SQUADRA", "SOLO EQUIPO", "SÓ A EQUIPE", "SÓ A EQUIPA" } },
@@ -733,6 +737,8 @@ const struct pd_tr_entry pd_tr_table[967] = {
     { "SIDE BARS", { "SIDE BARS", "BANDES LATÉRALES", "SEITENBALKEN", "BANDE LATERALI", "BANDAS LATERALES", "BARRAS LATERAIS", "BARRAS LATERAIS" } },
     { "SIDE BY SIDE", { "SIDE BY SIDE", "CÔTE À CÔTE", "NEBENEINANDER", "AFFIANCATI", "LADO A LADO", "LADO A LADO", "LADO A LADO" } },
     { "SIDE PANEL", { "SIDE PANEL", "PANNEAU LATÉRAL", "SEITENLEISTE", "PANNELLO LATERALE", "PANEL LATERAL", "PAINEL LATERAL", "PAINEL LATERAL" } },
+    { "SIDE PANEL, LEFT", { "SIDE PANEL, LEFT", "PANNEAU LATÉRAL, GAUCHE", "SEITENLEISTE, LINKS", "PANNELLO LATERALE, SINISTRA", "PANEL LATERAL, IZQUIERDA", "PAINEL LATERAL, ESQUERDA", "PAINEL LATERAL, ESQUERDA" } },
+    { "SIDE PANEL, RIGHT", { "SIDE PANEL, RIGHT", "PANNEAU LATÉRAL, DROITE", "SEITENLEISTE, RECHTS", "PANNELLO LATERALE, DESTRA", "PANEL LATERAL, DERECHA", "PAINEL LATERAL, DIREITA", "PAINEL LATERAL, DIREITA" } },
     { "SIGN IN", { "SIGN IN", "CONNEXION", "ANMELDEN", "ACCEDI", "INICIAR SESIÓN", "ENTRAR", "INICIAR SESSÃO" } },
     { "SIGN OUT", { "SIGN OUT", "DÉCONNEXION", "ABMELDEN", "ESCI", "CERRAR SESIÓN", "SAIR", "TERMINAR SESSÃO" } },
     { "SIMPLE", { "SIMPLE", NULL, "EINFACH", "SEMPLICE", NULL, "SIMPLES", "SIMPLES" } },
@@ -750,6 +756,7 @@ const struct pd_tr_entry pd_tr_table[967] = {
     { "SMART", { "SMART", "INTELLIGENT", NULL, NULL, "INTELIGENTE", "INTELIGENTE", "INTELIGENTE" } },
     { "SOFT", { "SOFT", "DOUX", "WEICH", "TENUE", "SUAVE", "SUAVE", "SUAVE" } },
     { "SOFT RESET", { "SOFT RESET", "RÉINIT. DOUCE", "SOFT-RESET", "RESET SOFT", "REINICIO SUAVE", "RESET SUAVE", "RESET SUAVE" } },
+    { "SOLID", { "SOLID", "PLEIN", "VOLL", "PIENO", "SÓLIDO", "SÓLIDO", "SÓLIDO" } },
     { "SORT", { "SORT", "TRIER", "SORTIEREN", "ORDINA", "ORDENAR", "ORDENAR", "ORDENAR" } },
     { "SOUND", { "SOUND", "SON", "TON", "AUDIO", "SONIDO", "SOM", "SOM" } },
     { "SOURCE", { "SOURCE", NULL, "QUELLE", "FONTE", "ORIGEN", "ORIGEM", "ORIGEM" } },
@@ -971,4 +978,4 @@ const struct pd_tr_entry pd_tr_table[967] = {
     { "♀ ONLY", { "♀ ONLY", "♀ SEULEMENT", "NUR ♀", "SOLO ♀", "SOLO ♀", "SÓ ♀", "SÓ ♀" } },
     { "♂ ONLY", { "♂ ONLY", "♂ SEULEMENT", "NUR ♂", "SOLO ♂", "SOLO ♂", "SÓ ♂", "SÓ ♂" } },
 };
-const int pd_tr_table_count = 967;
+const int pd_tr_table_count = 974;

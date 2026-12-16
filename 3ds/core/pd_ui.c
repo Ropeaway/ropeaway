@@ -696,8 +696,10 @@ static void act(struct pd_ui* ui, int id) {
             }
             if (ui->overlay == PD_OVERLAY_PICK_SCENE && i < PD_SCENE_SPEED_COUNT) ui->settings->sceneSpeed[ui->sceneRow] = i;
             if (ui->overlay == PD_OVERLAY_PICK_VOLUME) ui->settings->gameVolume = (i + 1) * 20;
-            if ((ui->overlay == PD_OVERLAY_PICK_VIEW || ui->overlay == PD_OVERLAY_LAYOUT) && i < PD_COMPANION_VIEWS)
-                pd_ui_view_pick(ui, i); // at LAYOUT FOR's level
+            if ((ui->overlay == PD_OVERLAY_PICK_VIEW || ui->overlay == PD_OVERLAY_LAYOUT) && i < PD_VIEWS_LISTED)
+                pd_ui_view_pick(ui, pd_views_listed[i]); // at LAYOUT FOR's level
+            if ((ui->overlay == PD_OVERLAY_PICK_OPENS || ui->overlay == PD_OVERLAY_OPENS) && i < pd_ui_opens_count(ui))
+                pd_ui_opens_pick(ui, i);
             close_overlay(ui, PD_ACTION_SETTINGS_CHANGED);
         } else if (id == HIT_YES) {
             enum pd_action a = ui->overlay == PD_OVERLAY_CONFIRM_SAVE ? PD_ACTION_SAVE_STATE
@@ -872,6 +874,14 @@ static void act(struct pd_ui* ui, int id) {
         ui->action = PD_ACTION_SETTINGS_CHANGED;
     } else if (id == HIT_SETTING + SETTING_VIEW) {
         ui->overlay = ui->layoutHost && ui->layoutHostCount ? PD_OVERLAY_LAYOUT : PD_OVERLAY_PICK_VIEW;
+    } else if (id == HIT_SETTING + SETTING_OPENS_AS) {
+        ui->overlay = ui->opensHost && ui->opensHostCount >= pd_ui_opens_count(ui) ? PD_OVERLAY_OPENS : PD_OVERLAY_PICK_OPENS;
+    } else if (id == HIT_SETTING + SETTING_OPENS_FOLLOW) {
+        pd_ui_opens_pick(ui, PD_LAYOUT_FOLLOWS);
+        ui->action = PD_ACTION_SETTINGS_CHANGED;
+    } else if (id == HIT_SETTING + SETTING_PANEL_LOOK) {
+        ui->settings->panelGlass = !ui->settings->panelGlass;
+        ui->action = PD_ACTION_SETTINGS_CHANGED;
     } else if (id >= HIT_SETTING + SETTING_PAGE_SPEED && id <= HIT_SETTING + SETTING_PAGE_QUICK) {
         // A sub-page: its rows in the tab, BACK returns to the row that opened it.
         ui->settingsPage = id - (HIT_SETTING + SETTING_PAGE_SPEED) + PAGE_SPEED;

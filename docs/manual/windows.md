@@ -1649,8 +1649,54 @@ keyboard) to step to the next one as you play. The picker draws every view as a
 small picture of the screen, so you can see where the game and the companion go
 before you choose; the new one takes over at once. A filled red mark is a view
 the app has on its phones and handhelds too, a hollow one a view added for wide
-screens. The game
-stays in the middle of the screen in every view but a locked side panel.
+screens. `COMPANION VIEW` says what shows while you play: `BATTLE WINGS`,
+`GAME ONLY`, `WINGS` or `FULL SCREEN`. Where the companion goes when you open it
+is `COMPANION OPENS AS`, just below it.
+
+### How the companion opens
+
+`COMPANION OPENS AS` (in the companion's `SETTINGS` > `SCREEN`, and in the game
+list's `SETTINGS`) picks where the companion goes when you press `X`, in every
+`COMPANION VIEW`. Its picker draws each choice as a small picture of the screen:
+
+- **`SIDE PANEL, RIGHT`** (the first choice): the companion slides in from the
+  right and takes a little under half the screen, and the game moves left and
+  shrinks to the largest whole size that fits beside it, so nothing covers the
+  game. Press the left stick (K on a keyboard) while it's open to lock it: the
+  panel then stays beside the game while you play.
+- **`SIDE PANEL, LEFT`**: the same on the left side.
+- **`OVERLAY`**: a window in the middle, over the dimmed game (what `WINDOW` used
+  to do). The game keeps its size.
+- **`FULL SCREEN`**: the companion takes the whole screen while it's open.
+- **`SECOND SCREEN`**: the companion stays on your other display all the time,
+  in a window that fills it, and the game keeps its own window. It's offered
+  once a second display is found. `X`, or a click on that display, gives the
+  companion your buttons; `X` again gives them back to the game. While you
+  play, it shows the companion's last page, brought up to date twice a second.
+  Without a second display the companion opens as `SIDE PANEL, RIGHT`.
+
+With `SIDE PANEL, RIGHT` or `SIDE PANEL, LEFT` in use, `PANEL LOOK` picks
+`SOLID` (the game moves aside) or `GLASS` (the panel is see-through over the
+game, which keeps its size).
+
+When you've never picked one, `COMPANION OPENS AS` says `AUTO: ...` with the
+choice the app makes for this window: `SIDE PANEL, RIGHT`, `OVERLAY` for a game
+the companion can't read, and the companion under the game when the window is
+taller than it is wide. A window held that way always puts the companion under
+the game, whatever you pick, except `SECOND SCREEN`. `LAYOUT FOR` keeps
+`COMPANION OPENS AS` per console and per game too, the same way as
+`COMPANION VIEW` (below), and `FOLLOW AUTO AGAIN` gives `GLOBAL`'s choice back to
+`AUTO`.
+
+If you used `WINDOW`, `SIDE PANEL`, `GLASS DRAWER` or `STEP BACK` before, the
+app moved it over once: `COMPANION VIEW` became `GAME ONLY`, and
+`COMPANION OPENS AS` became `OVERLAY` (from `WINDOW`) or `SIDE PANEL, RIGHT`
+(the others, with `PANEL LOOK` on `GLASS` for `GLASS DRAWER`).
+
+`COMPANION OPENS AS` is for Game Boy and GBA games. DS games and PC fan games
+keep their own way of showing the companion for now.
+
+### The views
 
 `LAYOUT FOR`, right above `COMPANION VIEW`, picks the level the view is kept
 at: `GLOBAL` for every game, a console's profile (`GBA PROFILE`,
@@ -1666,17 +1712,15 @@ in `game-settings` beside its `THIS GAME ONLY` file. A game that had its own
 view under `THIS GAME ONLY` keeps it, as its `THIS GAME` view.
 
 - **`BATTLE WINGS`** (the first choice): on the field the game fills the screen
-  with the HUD, and the companion opens as a window over the dimmed game. When a
+  with the HUD. When a
   battle starts, the game shrinks to the largest whole size that leaves room on
   both sides: your party on the left, the matchup on the right (the foe, its
   types, the types it's weak to, how each of your moves does against it and,
   at the foot, the Pokemon in your party that would do better against it). On a 16:10 screen a strip
   above the game shows where you are, the time and your badges, and one below
   it the buttons and the steps left on the spray.
-- **`WINDOW`**: the companion as a window in the middle, over the dimmed game.
-- **`SIDE PANEL`**: the companion slides in from the right. Press the left stick
-  (K on a keyboard) while it's open to lock it: the game moves into the left
-  half and the panel keeps the right half.
+- **`GAME ONLY`**: the game fills the screen, battles too, with nothing around
+  it.
 - **`WINGS`**: the battle layout all the time, with the map on the right when
   you're not in a battle. `SELECT` + Up and Down zoom the game's own area
   beside the wings.
@@ -1694,9 +1738,6 @@ PC, `WILD` opens `GUIDE`, a [shiny hunt](shiny-hunt.md)'s count opens `HUNT`
 (or counts one on a `BY HAND` hunt), and `COMPANION` opens the companion. A tap on a wing
 opens the companion on that wing's page (the party wing on `PARTY`, even in a
 battle).
-- **`GLASS DRAWER`**: a see-through sheet over the bottom of the screen.
-- **`STEP BACK`**: the game steps back two sizes and the companion sits around
-  it.
 - **`FULL SCREEN`**: the game always fills the screen, battles too. With one of
   the new looks (`STICKER`, `HANDHELD`, `NIGHT TRAIL`), a battle brings up two
   cards over the game's edges, or in the side bars when they're wide enough:
@@ -1713,8 +1754,8 @@ battle).
   only the foe's card shows. A double battle shows no
   cards (the companion's `BATTLE` tab has both sides). Press `R3` to put the cards away for the rest of that battle,
   and again to bring them back; in this view `R3` doesn't switch views (hold it
-  to pick another). The companion opens as a window over the game, as in
-  `WINDOW`.
+  to pick another). The companion opens as `COMPANION OPENS AS` says, and the
+  cards go away while it's open.
 
   PC fan games with the companion fill the whole screen on the map in
   `FULL SCREEN` (`WIDE VIEW` in the screen's shape) and go back between the

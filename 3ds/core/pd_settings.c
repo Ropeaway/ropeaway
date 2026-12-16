@@ -170,6 +170,9 @@ void pd_settings_defaults(struct pd_settings* s) {
     s->appBackground = s->companionBackground = s->sideBars = 0;
     s->companionView = PD_VIEW_BATTLE_WINGS;
     s->panelLocked = false;
+    s->opensAs = PD_OPENS_AUTO;
+    s->panelGlass = false;
+    s->opensMoved = true; // nothing to move without a file
     s->updateCheck = true;
     s->language = PD_LANG_AUTO;
     s->shader = 0;
@@ -275,6 +278,7 @@ bool pd_settings_load(struct pd_settings* s, const char* path) {
     bool filterSeen = false, tabsSeen = false, homeSeen = false, powerSeen = false;
     bool sawHotkeys = false;
     s->hotkeysRev = 0; // a file without hotkeysrev is from before it
+    s->opensMoved = false; // a file without opensmoved is from before COMPANION OPENS AS
     int saver = -1;
     while (fgets(line, sizeof(line), f)) {
         char* eq = strchr(line, '=');
@@ -335,6 +339,9 @@ bool pd_settings_load(struct pd_settings* s, const char* path) {
         else if (!strcmp(key, "aspect")) int_in(value, 0, PD_ASPECTS - 1, &s->aspect);
         else if (!strcmp(key, "view")) int_in(value, 0, PD_COMPANION_VIEWS - 1, &s->companionView);
         else if (!strcmp(key, "panellock")) s->panelLocked = atoi(value) != 0;
+        else if (!strcmp(key, "opens")) int_in(value, PD_OPENS_AUTO, PD_OPENS_AS - 1, &s->opensAs);
+        else if (!strcmp(key, "panelglass")) s->panelGlass = atoi(value) != 0;
+        else if (!strcmp(key, "opensmoved")) s->opensMoved = atoi(value) != 0;
         else if (!strcmp(key, "autozoom")) {
             int on;
             if (int_in(value, 0, 1, &on)) s->autoZoom = on;
@@ -527,6 +534,9 @@ bool pd_settings_load(struct pd_settings* s, const char* path) {
     // Hotkeys from before today's defaults: L3, R3, L2 and R2 take them once (the owner's call, the next update after
     // 2026-12-15); the player's other buttons keep theirs, and a pick made after this sticks (hotkeysrev is saved).
     if (sawHotkeys && s->hotkeysRev < PD_HOTKEYS_REV) pd_hotkeys_sticks(s->hotkeys);
+    // COMPANION VIEW from before COMPANION OPENS AS: its WINDOW, SIDE PANEL, GLASS DRAWER and STEP BACK move over once.
+    if (!s->opensMoved) pd_opens_move(&s->companionView, &s->opensAs, &s->panelGlass);
+    s->opensMoved = true;
     s->hotkeysRev = PD_HOTKEYS_REV;
     // A tab bar picked before HOME existed gets HOME first, once (tabshome: saved since, so a HOME taken off stays off).
     if (tabsSeen && !homeSeen && pd_settings_has_home) s->tabBar = pd_settings_with_home(s->tabBar);
@@ -555,6 +565,7 @@ bool pd_settings_save(const struct pd_settings* s, const char* path) {
     fprintf(f, "tabshome=1\nhomehidden=%d\nhomeshortcuts=%d\n", s->homeHidden, s->homeShortcuts);
     fprintf(f, "hudlayout=%d\nhudlook=%d\nhudsize=%d\n", s->hudLayout, s->hudLook, s->hudSize);
     fprintf(f, "view=%d\npanellock=%d\n", s->companionView, s->panelLocked ? 1 : 0);
+    fprintf(f, "opens=%d\npanelglass=%d\nopensmoved=%d\n", s->opensAs, s->panelGlass ? 1 : 0, s->opensMoved ? 1 : 0);
     fprintf(f, "shinyodds=%d\n", s->shinyOdds);
     fprintf(f, "ffsteady=%d\n", s->ffSteady ? 1 : 0);
     fprintf(f, "scaling=%d\nffaudio=%d\nrewind=%d\nrunindoors=%d\n", s->scaling, s->ffAudio ? 1 : 0,

@@ -99,72 +99,102 @@ static void window_over(struct view_layout *out, const struct view_state *s) {
   out->hud = false;
 }
 
-void view_layout(int view, const struct view_state *s, struct view_layout *out) {
-  memset(out, 0, sizeof *out);
-  int sw = s->screenW, sh = s->screenH;
+int view_panel_width(int sw, int sh) {
+  // 16:9 (1.78) and wider keep 42%, narrower screens 46%, so the game keeps a size worth playing at.
+  return sw * (sw * 10 > sh * 17 ? VIEW_PANEL_PERCENT_WIDE : VIEW_PANEL_PERCENT) / 100;
+}
+
+// What shows while the companion is closed: VIEW's game, wings and cards.
+static void closed(int view, const struct view_state *s, struct view_layout *out) {
   switch (view) {
-  default:
   case POCKET_VIEW_BATTLE_WINGS:
     if (s->battle)
       wings(out, s);
     else
       full(out, s);
-    if (s->companionOpen)
-      window_over(out, s);
-    break;
-  case POCKET_VIEW_WINDOW:
-    full(out, s);
-    if (s->companionOpen)
-      window_over(out, s);
-    break;
-  case POCKET_VIEW_SIDE_PANEL:
-    if (s->panelLocked) {
-      // The game in the left half, the panel keeping the right half.
-      int half = sw / 2;
-      place_game(out, view_fit_scale(half, sh, s->frameW, s->frameH), 0, 0, half, sh, s->frameW, s->frameH);
-      out->companion = rect(half, 0, sw - half, sh);
-      out->companionSlides = true;
-    } else {
-      full(out, s);
-      if (s->companionOpen) {
-        out->companion = rect(sw / 2, 0, sw - sw / 2, sh);
-        out->companionSlides = true;
-        out->hud = false;
-      }
-    }
     break;
   case POCKET_VIEW_WINGS:
     wings(out, s);
-    if (s->companionOpen)
-      window_over(out, s);
-    break;
-  case POCKET_VIEW_GLASS_DRAWER:
-    full(out, s);
-    if (s->companionOpen) {
-      int h = sh * VIEW_DRAWER_PERCENT / 100;
-      out->companion = rect(0, sh - h, sw, h);
-      out->companionGlass = true;
-      out->companionSlides = true;
-      out->hud = false;
-    }
-    break;
-  case POCKET_VIEW_STEP_BACK:
-    if (!s->companionOpen) {
-      full(out, s);
-      break;
-    }
-    {
-      int scale = view_fit_scale(sw, sh, s->frameW, s->frameH) - 2;
-      place_game(out, scale < 1 ? 1 : scale, 0, 0, sw, sh, s->frameW, s->frameH);
-      wings_around(out, sw, sh);
-    }
     break;
   case POCKET_VIEW_FULL_SCREEN:
-    // The game never moves; a battle's cards come up over its edges (or in the side bars), the companion as a window.
+    // The game never moves; a battle's cards come up over its edges (or in the side bars).
     full(out, s);
-    out->cards = s->battle && !s->companionOpen && !s->cardsHidden;
+    out->cards = s->battle && !s->cardsHidden;
+    break;
+  default: // GAME ONLY, and the views moved to COMPANION OPENS AS
+    full(out, s);
+    break;
+  }
+}
+
+// A side panel on the right (or the left): the game at the largest whole size in what it leaves, nothing over it; with
+// the GLASS look the game keeps its place and the panel is see-through over it.
+static void side_panel(struct view_layout *out, const struct view_state *s, bool left) {
+  int sw = s->screenW, sh = s->screenH, pw = view_panel_width(sw, sh);
+  if (!s->panelGlass) {
+    struct view_layout game;
+    memset(&game, 0, sizeof game);
+    place_game(&game, view_fit_scale(sw - pw, sh, s->frameW, s->frameH), left ? pw : 0, 0, sw - pw, sh, s->frameW,
+               s->frameH);
+    memset(out, 0, sizeof *out);
+    out->game = game.game;
+    out->scale = game.scale;
+  } else {
+    out->companionGlass = true;
+    out->cards = false;
+  }
+  out->companion = (struct view_rect){left ? 0 : sw - pw, 0, pw, sh};
+  out->companionSlides = true;
+  out->companionFrom = left ? VIEW_FROM_LEFT : VIEW_FROM_RIGHT;
+  out->hud = false;
+}
+
+// Held upright: the game at the top, as big as fits in VIEW_UNDER_GAME_PERCENT of the height, the companion under it.
+static void under_game(struct view_layout *out, const struct view_state *s) {
+  int sw = s->screenW, sh = s->screenH;
+  memset(out, 0, sizeof *out);
+  int scale = view_fit_scale(sw, sh * VIEW_UNDER_GAME_PERCENT / 100, s->frameW, s->frameH);
+  int gh = s->frameH * scale;
+  place_game(out, scale, 0, 0, sw, gh, s->frameW, s->frameH);
+  out->companion = (struct view_rect){0, gh, sw, sh - gh};
+  out->companionSlides = true;
+  out->companionFrom = VIEW_FROM_BOTTOM;
+}
+
+void view_layout(int view, const struct view_state *s, struct view_layout *out) {
+  memset(out, 0, sizeof *out);
+  int opens = s->opensAs >= 0 && s->opensAs < VIEW_OPENS_COUNT ? s->opensAs : VIEW_OPENS_SIDE_RIGHT;
+  bool upright = s->screenH > s->screenW;
+  if (upright && opens != VIEW_OPENS_SECOND_SCREEN)
+    opens = VIEW_OPENS_UNDER_GAME; // held upright the companion sits under the game, whatever the setting says
+  bool side = opens == VIEW_OPENS_SIDE_RIGHT || opens == VIEW_OPENS_SIDE_LEFT;
+  if (opens == VIEW_OPENS_UNDER_GAME) {
     if (s->companionOpen)
-      window_over(out, s);
+      under_game(out, s);
+    else
+      closed(POCKET_VIEW_WINDOW, s, out);
+    return;
+  }
+  closed(view, s, out);
+  out->companionSecond = opens == VIEW_OPENS_SECOND_SCREEN; // there all the time, the game playing or not
+  if (!s->companionOpen && !(side && s->panelLocked))
+    return;
+  out->cards = false;
+  switch (opens) {
+  case VIEW_OPENS_SIDE_RIGHT:
+  case VIEW_OPENS_SIDE_LEFT:
+    side_panel(out, s, opens == VIEW_OPENS_SIDE_LEFT);
+    break;
+  case VIEW_OPENS_FULL_SCREEN:
+    out->companion = (struct view_rect){0, 0, s->screenW, s->screenH};
+    out->hud = false;
+    break;
+  case VIEW_OPENS_SECOND_SCREEN:
+    // The game stays as it is here, not dimmed: the companion is on the other display.
+    out->hud = false;
+    break;
+  default: // VIEW_OPENS_OVERLAY
+    window_over(out, s);
     break;
   }
 }
