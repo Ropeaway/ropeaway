@@ -107,6 +107,22 @@ object FanLayout {
 
     // ---- the setting: one file in the app's files/, so the player's process and the app's both read it fresh ----
 
+    /**
+     * The top of the game's picture on the screen: mkxp-z fits a [bw] x [bh] picture (none: 512 x 384) in [game] and
+     * centres it, so a taller area leaves a letterbox above it. The companion's button sits there at full strength
+     * when it fits, faded over the picture when it doesn't.
+     */
+    fun pictureTop(game: FanRect, bw: Int = GAME_W, bh: Int = GAME_H): Int {
+        val (gw, gh) = if (bw > 0 && bh > 0) bw to bh else GAME_W to GAME_H
+        if (game.w <= 0 || game.h <= 0) return game.y
+        // Fit by width when the area is taller than the picture's shape (gw/gh), else the picture takes the full height.
+        val h = if (game.w.toLong() * gh < game.h.toLong() * gw) (game.w.toLong() * gh / gw).toInt() else game.h
+        return game.y + (game.h - h) / 2
+    }
+
+    /** Marks that the companion has been opened once (its button's NEW dot goes then). */
+    const val OPENED = "fangame_companion_opened"
+
     const val FILE = "fangame_view.txt"
 
     fun load(filesDir: File): FanView =

@@ -3,7 +3,7 @@ title: PC fan games
 summary: Play PC fan games made with RPG Maker inside Ropeaway on Windows, full screen, with your party and the battle in the wings, and on Android (beta).
 section: start
 order: 92
-keywords: [android, wings on android, panel only, display layout, r3, view chip, older fan games, ruby 1.8, essentials v16, essentials v17, essentials v18, gs vitro, opalo, realidea, africanvs, phone, tablet, companion, panel, select button, save, saves, rxdata, game.rxdata, appdata, saved games, sync, play from a folder, joiplay, susanoo, two players, touch buttons, pc, fan game, bag, dex, guide, wild, items, pokedex, left stick, analog stick, thumbstick, button layout, alt tab, control hints, keyboard, language, english, spanish, idioma, fan games, rpg maker, rpg maker xp, essentials, mkxp, mkxp-z, game.exe, game.ini, restart, vsync, skips rows, cursor jumps, lag, input lag, latency, reborn, tectonic, fire ash, insurgence, phoenix rising, rejuvenation, desolation, awakening, bushido, empire, eon guardians, wing room, wide view, wide, zoom, camera, pan, xbrz, play time, fast forward, instant text, controller, full screen, pc game, windows, save location, sync saves, indigo, itinerant, keishou, giovanni origins, floral tempest, reminiscencia, games checked, rgss104e]
+keywords: [android, wings on android, panel only, display layout, r3, view row, companion button, older fan games, ruby 1.8, essentials v16, essentials v17, essentials v18, gs vitro, opalo, realidea, africanvs, phone, tablet, companion, panel, select button, save, saves, rxdata, game.rxdata, appdata, saved games, sync, play from a folder, joiplay, susanoo, two players, touch buttons, pc, fan game, bag, dex, guide, wild, items, pokedex, left stick, analog stick, thumbstick, button layout, alt tab, control hints, keyboard, language, english, spanish, idioma, fan games, rpg maker, rpg maker xp, essentials, mkxp, mkxp-z, game.exe, game.ini, restart, vsync, skips rows, cursor jumps, lag, input lag, latency, reborn, tectonic, fire ash, insurgence, phoenix rising, rejuvenation, desolation, awakening, bushido, empire, eon guardians, wing room, wide view, wide, zoom, camera, pan, xbrz, play time, fast forward, instant text, controller, full screen, pc game, windows, save location, sync saves, indigo, itinerant, keishou, giovanni origins, floral tempest, reminiscencia, games checked, rgss104e]
 ---
 
 On Windows, Ropeaway plays PC fan games made with RPG Maker (most of them are
@@ -412,8 +412,12 @@ show on Windows, in a panel that slides over the right side of the game:
   the area you're in first in `GUIDE`. They fill in a few seconds after you
   load a save.
 
-Tap `COMPANION` at the top of the screen, next to the menu button, to open it,
-and `X` to close it. With a controller, `SELECT` opens and closes it. While it's
+To open it, tap the round button with an arrow at the top of the screen, next
+to the menu button, and tap `X` to close it. The two buttons look alike and fade
+when they're over the game's picture. Where the screen has room above the
+picture, as on a phone held upright, they're shown clearly instead. A small dot
+on the companion's button means it has something new, and it goes once you've
+opened the companion. With a controller, `SELECT` opens and closes it. While it's
 open, `L` and `R` (or left and right) turn its pages, up and down scroll, `B`
 closes it, and the game doesn't get your buttons. The Back button closes it
 too.
@@ -424,8 +428,8 @@ the older themes it wears `STICKER`.
 ### Wings and full screen on Android
 
 A game with the companion is laid out the way Windows lays it out, in one of
-three views. The chip next to `COMPANION` at the top of the screen names the
-view you're in; tap it for the next one. With a controller, the `DISPLAY
+three views. The companion's `VIEW` row, under its tabs, shows the three, with the
+one you're in lit; tap another to change. With a controller, the `DISPLAY
 LAYOUT` hotkey (`R3` unless you changed it in `HOTKEYS`) does the same, and the
 game doesn't get that button. The view you pick is kept for every fan game.
 

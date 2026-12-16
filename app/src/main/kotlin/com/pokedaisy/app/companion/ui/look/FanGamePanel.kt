@@ -1,6 +1,13 @@
 package com.pokedaisy.app.companion.ui.look
 
 import androidx.compose.foundation.Image
+import com.pokedaisy.app.companion.ui.PixelIcons
+import com.pokedaisy.app.companion.ui.PixelIcon
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.draw.alpha
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -23,7 +30,6 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -89,6 +95,10 @@ fun FanGamePanel(
     icons: Map<String, ImageBitmap> = emptyMap(),
     /** One list state per tab, so a controller can scroll it (the host keeps them). */
     lists: Map<FanTab, LazyListState>? = null,
+    /** The views to pick from under the tabs (the host's: WINGS, FULL SCREEN, PANEL ONLY), with the one on; none: no row. */
+    views: List<String> = emptyList(),
+    view: Int = -1,
+    onView: (Int) -> Unit = {},
 ) {
     BoxWithConstraints(modifier.fillMaxHeight()) {
         val em = (maxWidth.value / 21f).coerceIn(11f, 20f)
@@ -113,6 +123,16 @@ fun FanGamePanel(
                     Pill(t, "X", false, onClose, filled = true, h = t.em * 1.6f)
                 }
                 if (c.barEdge) Box(Modifier.fillMaxWidth().height(edge).background(c.edge))
+                // VIEW: where the game sits (R3 steps through them too).
+                if (views.isNotEmpty()) Row(
+                    Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())
+                        .padding(horizontal = t.em * 0.6f, vertical = t.em * 0.35f),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(t.em * 0.3f),
+                ) {
+                    LookText(t, word(tr("VIEW")), 0.66f, color = c.muted, bold = true)
+                    views.forEachIndexed { i, v -> Pill(t, sentenceCase(v), i == view, { onView(i) }, h = t.em * 1.4f) }
+                }
                 val list = lists?.get(tab) ?: rememberLazyListState()
                 LazyColumn(
                     Modifier.fillMaxSize().padding(horizontal = t.em * 0.6f),
@@ -421,32 +441,24 @@ private fun LazyListScope.guidePage(t: LookTheme, s: FanState?, book: FanBook?) 
     }
 }
 
-/** The touch chip that opens the panel (beside the player's menu button): COMPANION, NEW while it's new. */
+/**
+ * The companion's button beside the player's menu button (fangame MainActivity's round see-through button): the same
+ * round, see-through look and size, with the main app's open-the-companion chevron (SidePanelOpenTab), so the two read
+ * as one pair of the player's controls. [dim]: over the game's picture it fades as the menu button does; in a
+ * letterbox above the picture it's at full strength. [dot]: a small dot while the companion is new and not opened yet.
+ */
 @Composable
-fun FanGameChip(look: RopeLook, dark: Boolean, isNew: Boolean, onOpen: () -> Unit) =
-    Chip(look, dark, sentenceCase(tr("COMPANION")), isNew, onOpen)
-
-/** The chip beside COMPANION that steps to the next view (fangame/FanLayout.kt), named for the view it shows. */
-@Composable
-fun FanViewChip(look: RopeLook, dark: Boolean, label: String, isNew: Boolean, onTap: () -> Unit) =
-    Chip(look, dark, sentenceCase(label), isNew, onTap)
-
-@Composable
-private fun Chip(look: RopeLook, dark: Boolean, label: String, isNew: Boolean, onTap: () -> Unit) {
-    val ctx = androidx.compose.ui.platform.LocalContext.current
-    val font = remember(look) { lookFont(ctx, look) }
-    val t = LookTheme(lookColors(look, dark), font, 12.dp)
+fun FanCompanionButton(look: RopeLook, dark: Boolean, dot: Boolean, dim: Boolean, onOpen: () -> Unit) {
     val tap = remember { MutableInteractionSource() }
-    Row(
-        Modifier.clip(RoundedCornerShape(t.em)).background(t.c.card.copy(alpha = 0.85f))
-            .border(maxOf(1f, t.em.value * t.c.edgeW).dp, t.c.edge, RoundedCornerShape(t.em))
-            .clickable(tap, null, onClick = onTap).padding(horizontal = t.em * 0.8f, vertical = t.em * 0.35f),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        LookText(t, label, 0.95f, bold = true)
-        if (isNew) {
-            Spacer(Modifier.width(t.em * 0.4f))
-            CardTag(t, tr("NEW"), t.c.accent, t.c.onAccent)
+    val desc = tr("Open the companion")
+    Box(Modifier.size(40.dp).alpha(if (dim) 0.55f else 1f)) {
+        Box(
+            Modifier.fillMaxSize().clip(CircleShape).background(Color(0x66000000))
+                .semantics { contentDescription = desc }.clickable(tap, null, onClick = onOpen),
+            contentAlignment = Alignment.Center,
+        ) {
+            PixelIcon(PixelIcons.panelOpen, Color.White, Modifier.size(12.dp, 18.dp))
         }
+        if (dot) Box(Modifier.align(Alignment.TopEnd).size(9.dp).clip(CircleShape).background(lookColors(look, dark).accent))
     }
 }

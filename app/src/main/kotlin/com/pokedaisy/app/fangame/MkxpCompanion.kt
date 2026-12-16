@@ -47,10 +47,9 @@ import com.pokedaisy.app.companion.data.FanGameJson
 import com.pokedaisy.app.companion.data.FanState
 import com.pokedaisy.app.companion.i18n.L10n
 import com.pokedaisy.app.companion.i18n.tr
-import com.pokedaisy.app.companion.ui.look.FanGameChip
+import com.pokedaisy.app.companion.ui.look.FanCompanionButton
 import com.pokedaisy.app.companion.ui.look.FanGamePanel
 import com.pokedaisy.app.companion.ui.look.FanTab
-import com.pokedaisy.app.companion.ui.look.FanViewChip
 import com.pokedaisy.app.companion.ui.look.FanWing
 import com.pokedaisy.app.companion.ui.look.FanWingSide
 import com.pokedaisy.app.companion.ui.look.RopeLook
@@ -90,6 +89,9 @@ class MkxpCompanion : GameCompanion {
     // ---- the views ----
     private val fanView = mutableStateOf(FanView.DEFAULT)
     private val place = mutableStateOf<FanPlace?>(null)
+    private val dot = mutableStateOf(false)
+    /** The touch-button editor is up (its Cancel and Save are where the button would be). */
+    private val hidden = mutableStateOf(false)
     private val wingLists = FanWingSide.entries.associateWith { LazyListState() }
     private var area: GameCompanion.GameArea? = null
     private var root: RelativeLayout? = null
@@ -107,8 +109,9 @@ class MkxpCompanion : GameCompanion {
         DarkMode.load(activity)
         // The older themes keep the app's OPTION look; the panel has only the new looks, so they get STICKER.
         val look = RopeLook.of(prefs.appTheme) ?: RopeLook.STICKER
-        val chipNew = NewFeatures.isNew(NewFeatures.FANGAME_COMPANION)
-        val viewNew = NewFeatures.isNew(NewFeatures.FANGAME_WINGS)
+        // The button's dot: the companion or its views are new and it hasn't been opened since (FanLayout.OPENED).
+        dot.value = (NewFeatures.isNew(NewFeatures.FANGAME_COMPANION) || NewFeatures.isNew(NewFeatures.FANGAME_WINGS)) &&
+            !File(activity.filesDir, FanLayout.OPENED).isFile
         filesDir = activity.filesDir
         fanView.value = FanLayout.load(activity.filesDir)
         hotkeys = try { Hotkeys.load(activity.filesDir) } catch (_: Exception) { null }
@@ -128,7 +131,7 @@ class MkxpCompanion : GameCompanion {
             setViewTreeLifecycleOwner(o)
             setViewTreeSavedStateRegistryOwner(o)
             setViewTreeViewModelStoreOwner(o)
-            setContent { Overlay(look, chipNew, viewNew) }
+            setContent { Overlay(look) }
         }
         view = v
         // The wings: right above the game's surface (the layout's first view), under the touch buttons.
@@ -173,8 +176,9 @@ class MkxpCompanion : GameCompanion {
     }
 
     /** The next view (the chip, DISPLAY LAYOUT), kept for next time. */
-    private fun nextView() {
-        val v = fanView.value.next()
+    private fun nextView() = setView(fanView.value.next())
+
+    private fun setView(v: FanView) {
         fanView.value = v
         filesDir?.let { FanLayout.save(it, v) }
         relayout()
@@ -210,15 +214,18 @@ class MkxpCompanion : GameCompanion {
     }
 
     @androidx.compose.runtime.Composable
-    private fun Overlay(look: RopeLook, chipNew: Boolean, viewNew: Boolean) {
+    private fun Overlay(look: RopeLook) {
         val dark = DarkMode.on
         BoxWithConstraints(Modifier.fillMaxSize()) {
-            if (!open.value) {
-                // Beside the player's menu button (40 dp, top centre): COMPANION, then the view.
-                Row(Modifier.offset(x = maxWidth / 2 + 26.dp, y = 8.dp)) {
-                    FanGameChip(look, dark, chipNew) { open.value = true }
-                    Box(Modifier.width(6.dp))
-                    FanViewChip(look, dark, viewName(fanView.value), viewNew) { nextView() }
+            if (!open.value && !hidden.value) {
+                // Beside the player's menu button (40 dp at 6 dp from the top, centred): the same kind of button. Over
+                // the game's picture it's faded as that one is; in a letterbox above the picture, at full strength.
+                val p = place.value
+                val s = state.value
+                val bottom = with(LocalDensity.current) { 46.dp.toPx() }
+                val dim = p == null || FanLayout.pictureTop(p.game, s?.screenW ?: 0, s?.screenH ?: 0) < bottom
+                Box(Modifier.offset(x = maxWidth / 2 + 26.dp, y = 6.dp)) {
+                    FanCompanionButton(look, dark, dot.value, dim) { openPanel() }
                 }
             }
             val w = (maxWidth * 0.42f).coerceIn(260.dp, 440.dp).coerceAtMost(maxWidth)
@@ -237,6 +244,9 @@ class MkxpCompanion : GameCompanion {
                     modifier = Modifier.width(w).fillMaxHeight().clickable(tap, null) {},
                     icons = icons,
                     lists = lists,
+                    views = FanView.entries.map(::viewName),
+                    view = fanView.value.ordinal,
+                    onView = { setView(FanView.entries[it]) },
                 )
             }
         }
@@ -260,7 +270,7 @@ class MkxpCompanion : GameCompanion {
         }
         when (event.keyCode) {
             KeyEvent.KEYCODE_BUTTON_SELECT -> {
-                if (first) open.value = !open.value
+                if (first) { if (open.value) open.value = false else openPanel() }
                 return true
             }
         }
@@ -276,6 +286,20 @@ class MkxpCompanion : GameCompanion {
         }
         // While it's open the controller is the panel's: the game gets none of its buttons.
         return true
+    }
+
+    override fun setControlsHidden(hidden: Boolean) {
+        this.hidden.value = hidden
+        if (hidden) open.value = false
+    }
+
+    /** Opens the panel; the first time, the button's dot goes for good. */
+    private fun openPanel() {
+        open.value = true
+        if (dot.value) {
+            dot.value = false
+            filesDir?.let { try { File(it, FanLayout.OPENED).writeText("1") } catch (_: Exception) {} }
+        }
     }
 
     private fun step(by: Int) {

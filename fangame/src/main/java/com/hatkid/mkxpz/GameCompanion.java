@@ -39,6 +39,9 @@ public interface GameCompanion
      *  game between the wings, FULL SCREEN, the panel only). Nothing called: the game keeps the whole screen. */
     default void setGameArea(GameArea area) {}
 
+    /** The player's own screen is over the game (the touch-button editor): the companion's controls hide meanwhile. */
+    default void setControlsHidden(boolean hidden) {}
+
     /** A key from a controller: true when the panel used it (SELECT opens and closes it; L2 / R2 turn its pages). */
     boolean onKey(KeyEvent event);
 

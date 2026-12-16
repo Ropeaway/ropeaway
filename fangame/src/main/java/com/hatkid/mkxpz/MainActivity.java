@@ -192,6 +192,7 @@ public class MainActivity extends SDLActivity
             @Override public void onEditorClosed() {
                 mTouch.setVisibility(mGamepadWanted ? android.view.View.VISIBLE : android.view.View.GONE);
                 if (mMenuButton != null) mMenuButton.setVisibility(android.view.View.VISIBLE);
+                if (mCompanion != null) mCompanion.setControlsHidden(false);
             }
         });
         mLayout.addView(mTouch, new RelativeLayout.LayoutParams(
@@ -615,6 +616,7 @@ public class MainActivity extends SDLActivity
         mDrawer.addItem(R.drawable.ic_gamepad, getString(R.string.edit_touch), () -> {
             if (mTouch == null) return;
             if (mMenuButton != null) mMenuButton.setVisibility(android.view.View.GONE);
+            if (mCompanion != null) mCompanion.setControlsHidden(true);
             mTouch.startEditor();
         });
         if (mTouch != null)
