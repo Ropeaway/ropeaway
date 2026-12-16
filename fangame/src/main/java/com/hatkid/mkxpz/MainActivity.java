@@ -764,16 +764,16 @@ public class MainActivity extends SDLActivity
                 rebuildDrawer();
             });
         if (mFanZoom != null) {
-            // Ropeaway: ZOOM, the desktop's LT / RT (and its WIDE VIEW once the player can show it: FanZoom.WIDE_VIEW).
+            // Ropeaway: ZOOM and WIDE VIEW, the desktop's LT / RT and WIDE.
             String tag = mCompanion != null && mCompanion.isNew("fangame_zoom") ? getString(R.string.new_tag) : null;
+            String wideTag = mCompanion != null && mCompanion.isNew("fangame_wide") ? getString(R.string.new_tag) : null;
             mDrawer.addSection(getString(R.string.view_section));
-            if (FanZoom.WIDE_VIEW)
-                mDrawer.addItem(R.drawable.ic_desktop, getString(mFanZoom.wide() ? R.string.wide_view_on : R.string.wide_view_off),
-                    () -> {
-                        mFanZoom.setWide(!mFanZoom.wide());
-                        showZoomBadge(3000);
-                        rebuildDrawer();
-                    });
+            mDrawer.addItem(R.drawable.ic_desktop, getString(mFanZoom.wide() ? R.string.wide_view_on : R.string.wide_view_off),
+                () -> {
+                    mFanZoom.setWide(!mFanZoom.wide());
+                    showZoomBadge(3000);
+                    rebuildDrawer();
+                }, wideTag);
             mDrawer.addItem(R.drawable.ic_add, getString(R.string.zoom_in), () -> zoomStep(1), tag);
             mDrawer.addItem(R.drawable.ic_image, getString(R.string.zoom_out), () -> zoomStep(-1));
         }

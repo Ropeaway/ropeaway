@@ -758,6 +758,11 @@ Every change, one line each (a pull request that changes what the fork adds upda
   the controller sends it as a hat) and the left stick are the arrow keys. Before, no button reached the game, so a
   game like Fire Ash stayed on its title screen. An older game that names other keys for a button (Awakening's X, Y and
   Z, Empire's R, Opalo's A) takes the controller's button for it too.
+- **`WIDE VIEW` for fan games on Android** (NEW tag on the menu's `Wide view`): on the mkxp-z player the menu's
+  `View` part widens the game on the map to the shape of its room on the screen (between the wings, or the whole screen
+  in `Full screen`), so more of the map shows left and right; menus, messages and battles keep the game's own 4:3. The
+  player now fits its picture to each new size the game is given (a zoom step too), where it kept the box of the
+  game's first size and the wider picture was squeezed into the 4:3 middle of the screen.
 - **Fan games zoom on Android, as on Windows** (NEW tag on the menu's `Zoom in`): on the mkxp-z player a
   controller's `L2` / `R2`, two magnifying glass touch buttons (beside `L` and `R`, movable) or the menu's `View` part
   zoom the map through 67%, 80%, 100%, 133% and 200%. Messages, menus and battles stay at the game's own size, and the

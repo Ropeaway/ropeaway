@@ -54,10 +54,14 @@ WIDE VIEW for each game and writes them to the asks file (`zoom=`, and `shape=` 
 WIDE VIEW); a controller's L2 / R2 (keys or trigger axes), the touch set's zoom buttons (`KEYCODE_ZOOM_OUT` / `_IN`,
 put in a game's set once) and the menu's View section change it. `linux/test_companion_android_zoom.rb` (ctest
 `companion-android-zoom`, and `-ruby18` with the Ruby 1.8 preload) feeds the script that file, made from
-`FanZoom.java`'s own format string. WIDE VIEW is held off (`FanZoom.WIDE_VIEW`): the script widens the game, but this
-player keeps the picture box it laid out for the game's first size, so a wider picture is cut off at its sides (seen on
-the emulator, 2026-12-16; `Graphics.resize_window` doesn't move it either). It needs the player to lay its picture out
-again after `Graphics.resize_screen`.
+`FanZoom.java`'s own format string. mkxp-z fits its picture box (the game's shape, centred in the window) only when the
+window changes size, and on Android the window is the game's surface, which `Graphics.resize_screen` never resizes
+(`SDL_SetWindowSize` does nothing to a full-screen Android window, and `resize_window` neither): a game made wider kept
+the box of its first size, the 4:3 middle of the screen. `assets/patches/android_screen.rb` has `resize_screen` set
+`Graphics.fixed_aspect_ratio` again, to the value it has, after the resize: its setter runs the same fit
+(`recalculateScreenSize`, and the touch and mouse mapping with it), so the picture follows every new size, the
+companion's WIDE VIEW and zoom steps and a game's own resize. `linux/test_fangame_android_screen.rb` and the zoom test
+model that box.
 
 The app also lays the game out by the desktop's views (`app/.../fangame/FanLayout.kt`): after `attach`, MainActivity
 hands the companion a `GameCompanion.GameArea`, and the companion moves the player's surface there (between the wings,

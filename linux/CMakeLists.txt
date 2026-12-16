@@ -382,13 +382,16 @@ if(BUILD_TESTING)
     add_test(NAME companion-android-ruby18 COMMAND ${PD_RUBY} -r ${pd_ruby18} ${CMAKE_CURRENT_SOURCE_DIR}/test_companion_android.rb ${CMAKE_CURRENT_SOURCE_DIR}/pc_companion.rb)
     add_test(NAME companion-book-ruby18 COMMAND ${PD_RUBY} -r ${pd_ruby18} ${CMAKE_CURRENT_SOURCE_DIR}/test_companion_book.rb ${CMAKE_CURRENT_SOURCE_DIR}/pc_companion.rb)
     # ANDROID ZOOM AND WIDE VIEW: the player's asks file (fangame FanZoom.java's own format) zooms the map and widens
-    # it to the phone's shape the desktop's way, in newer games and with the Ruby 1.8 preload.
+    # it to the phone's shape the desktop's way, in newer games and with the Ruby 1.8 preload; with the player's screen
+    # patch the picture box follows each resize.
     set(pd_fanzoom ${CMAKE_CURRENT_SOURCE_DIR}/../fangame/src/main/java/com/hatkid/mkxpz/FanZoom.java)
-    add_test(NAME companion-android-zoom COMMAND ${PD_RUBY} ${CMAKE_CURRENT_SOURCE_DIR}/test_companion_android_zoom.rb ${CMAKE_CURRENT_SOURCE_DIR}/pc_companion.rb ${pd_fanzoom})
-    add_test(NAME companion-android-zoom-ruby18 COMMAND ${PD_RUBY} -r ${pd_ruby18} ${CMAKE_CURRENT_SOURCE_DIR}/test_companion_android_zoom.rb ${CMAKE_CURRENT_SOURCE_DIR}/pc_companion.rb ${pd_fanzoom})
+    set(pd_android_screen ${CMAKE_CURRENT_SOURCE_DIR}/../fangame/src/main/assets/patches/android_screen.rb)
+    add_test(NAME companion-android-zoom COMMAND ${PD_RUBY} ${CMAKE_CURRENT_SOURCE_DIR}/test_companion_android_zoom.rb ${CMAKE_CURRENT_SOURCE_DIR}/pc_companion.rb ${pd_fanzoom} ${pd_android_screen})
+    add_test(NAME companion-android-zoom-ruby18 COMMAND ${PD_RUBY} -r ${pd_ruby18} ${CMAKE_CURRENT_SOURCE_DIR}/test_companion_android_zoom.rb ${CMAKE_CURRENT_SOURCE_DIR}/pc_companion.rb ${pd_fanzoom} ${pd_android_screen})
     # ANDROID: the player reads text files the Windows way (CRLF as LF), so Reborn-style script loaders find their files.
     add_test(NAME fangame-windows-text COMMAND ${PD_RUBY} ${CMAKE_CURRENT_SOURCE_DIR}/test_fangame_windows_text.rb ${CMAKE_CURRENT_SOURCE_DIR}/../fangame/src/main/assets/patches/windows_text.rb)
-    # ANDROID: a game that sizes a window of its own (Essentials' screen size option) keeps filling the screen.
+    # ANDROID: a game that sizes a window of its own (Essentials' screen size option) keeps filling the screen, and the
+    # player's picture box follows Graphics.resize_screen (WIDE VIEW).
     add_test(NAME fangame-android-screen COMMAND ${PD_RUBY} ${CMAKE_CURRENT_SOURCE_DIR}/test_fangame_android_screen.rb
              ${CMAKE_CURRENT_SOURCE_DIR}/../fangame/src/main/assets/patches/android_screen.rb)
     # ANDROID: a game's own rbconfig.rb is found (Reborn loads rubygems at start).
