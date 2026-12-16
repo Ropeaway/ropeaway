@@ -121,7 +121,7 @@ Flipped from the companion, it switches right away. `DISPLAY LAYOUT` in `HOTKEYS
 
 With `SIDE PANEL, RIGHT` or `SIDE PANEL, LEFT` in use, `PANEL LOOK` picks `SOLID` (the game moves aside) or `GLASS` (the panel is see-through over the game, which keeps its size).
 
-When you've never picked one, `COMPANION OPENS AS` says `AUTO: ...` with the choice the app makes for this screen: `SIDE PANEL, RIGHT`, or `OVERLAY` for a game the companion can't read. Hold a phone or tablet upright and the companion goes under the game, whatever you pick. `LAYOUT FOR` keeps `COMPANION OPENS AS` per console and per game too, the same way as `COMPANION VIEW` (below), and `FOLLOW AUTO AGAIN` gives `GLOBAL`'s choice back to `AUTO`. PC fan games open their panel the same way, from the `FAN RPG` profile's choice or `GLOBAL`'s.
+When you've never picked one, `COMPANION OPENS AS` says `AUTO: ...` with the choice the app makes for this screen: `SIDE PANEL, RIGHT`, or `OVERLAY` for a game the companion can't read. Hold a phone or tablet upright and the companion goes under the game, whatever you pick. `LAYOUT FOR` keeps `COMPANION OPENS AS` per console and per game too, the same way as `COMPANION VIEW` (below), and `FOLLOW AUTO AGAIN` gives `GLOBAL`'s choice back to `AUTO`. PC fan games open their panel the same way, from `GLOBAL`'s choice.
 
 If you used `WINDOW`, `SIDE PANEL`, `GLASS DRAWER` or `STEP BACK` before, the app moved it over once: `COMPANION VIEW` became `GAME ONLY`, and `COMPANION OPENS AS` became `OVERLAY` (from `WINDOW`) or `SIDE PANEL, RIGHT` (the others, with `PANEL LOOK` on `GLASS` for `GLASS DRAWER`). The Windows program has the same rows, plus `SECOND SCREEN` for another display.
 

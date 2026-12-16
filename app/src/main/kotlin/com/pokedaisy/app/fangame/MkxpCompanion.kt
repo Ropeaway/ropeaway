@@ -85,8 +85,8 @@ import java.io.File
  * LAYOUT hotkey (R3) step through them, kept for every game in files/fangame_view.txt. The wings are drawn under the
  * touch buttons, the panel and its chips over them.
  *
- * Where the panel opens is the app's SETTINGS > COMPANION OPENS AS, as for every other game ([opensNow]: the FAN RPG
- * profile's or Global's, else the AUTO layout's): a side panel on the right or the left with the game moved aside
+ * Where the panel opens is the app's SETTINGS > COMPANION OPENS AS, as for every other game ([opensNow]: Global's,
+ * else the AUTO layout's; LAYOUT FOR has no FAN RPG level on Android yet): a side panel on the right or the left with the game moved aside
  * ([FanLayout.beside]; PANEL LOOK > GLASS leaves the game in place, the panel see-through), a window over the dimmed
  * game, or the whole screen.
  */
@@ -372,7 +372,7 @@ class MkxpCompanion : GameCompanion {
     }
 
     /**
-     * COMPANION OPENS AS for a fan game: the FAN RPG profile's (LAYOUT FOR) or Global's, else the AUTO layout's pick for
+     * COMPANION OPENS AS for a fan game: Global's (LAYOUT FOR has no FAN RPG level here yet), else the AUTO layout's pick for
      * this screen (a side panel held sideways). SECOND SCREEN has no second screen here: a side panel. And PANEL LOOK.
      */
     private fun opensNow(): Pair<OpensAs, Boolean> {
@@ -382,7 +382,7 @@ class MkxpCompanion : GameCompanion {
             val device = AutoDevices.detect(AutoDeviceSignals(r?.width ?: 0, r?.height ?: 0))
             OpensAs.fromAuto(AutoLayout.resolve(AutoGame.FAN, device).opensAs)
         }
-        val o = OpensAs.of(p.opensAt(LayoutScopes.Level.PROFILE, LayoutScopes.Where(LayoutScopes.Profile.FAN, null)).first) ?: auto()
+        val o = OpensAs.of(p.opensAt(LayoutScopes.Level.GLOBAL, LayoutScopes.Where(LayoutScopes.Profile.FAN, null)).first) ?: auto()
         return (if (o == OpensAs.SECOND_SCREEN) OpensAs.SIDE_RIGHT else o) to p.panelGlass
     }
 
