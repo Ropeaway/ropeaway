@@ -347,7 +347,7 @@ PC fan games made with RPG Maker XP, VX or VX Ace (most on Pokemon Essentials) p
 | Game | Built on | Windows | Android | Checked on Windows |
 | --- | --- | --- | --- | --- |
 | Reborn | Essentials (Reborn's own) | ◐ PARTLY: party, place, battle with the foe's card | ✅ a new game starts | Run on copy |
-| Rejuvenation | Essentials (Reborn's own) | ◐ PARTLY: party, place | ✅ a new game starts (its own `Updates` line patches the game and closes it; start it again) | Run on copy |
+| Rejuvenation | Essentials (Reborn's own) | ◐ PARTLY: party, place | ✅ a new game, a save and loading it back; its own `Updates` line reads `Up to date` (the app keeps it from patching the game) | Run on copy |
 | Desolation | Essentials (Reborn's own) | ◐ PARTLY: party, place | ✅ a new game starts | Run on copy |
 | Tectonic | Essentials v19.1 | ◐ PARTLY: party, place, dex counts | ✅ a new game starts | Run on copy |
 | Fire Ash | Essentials v19.1 | ◐ PARTLY: party, place, battle, zoom | ✅ a save loads; `BAG` and `GUIDE` fill in | Run on copy |
@@ -788,6 +788,10 @@ Every change, one line each (a pull request that changes what the fork adds upda
   nothing instead of stopping the game; and the companion gets its settings from a
   small script as well as from the environment, so it fills in where the player runs on a translated C library (an
   x86_64 tablet or emulator running the arm64 player).
+- **Rejuvenation's `Updates` line no longer closes the game on Android**: the game's own updater reads `Up to date`
+  without going online, and its download and install steps do nothing, so it can't unpack a patch over the game's own
+  scripts and close the player (you had to start it again, with the game's folder changed). A preload answers for the
+  game's `Updater`, only in Rejuvenation; the game's files are never changed. A newer copy of the game updates it.
 - **The List view scrolls back to its first game with a controller**: with the games grouped, the group's name stays
   stuck at the top of the list and covers the row under it. Moving up with the D-pad scrolled each row only to the
   list's top edge, under that name, so the row you were on was hidden and the first game never came back into sight.
