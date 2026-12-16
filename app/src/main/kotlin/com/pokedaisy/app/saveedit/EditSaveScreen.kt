@@ -1222,7 +1222,7 @@ private fun StatsSheet(s: EditSaveState, m: GbaTextMetrics) {
                         val change = if (now.now[i] != before.now[i]) "  " + tr("WAS {0}", before.now[i]) else ""
                         OptionLine(
                             tr(STAT_NAMES[i]) + mark + "  " + tr("BASE {0}", base[i]), "${now.now[i]}$change  $bar  $lo-$hi", false, m,
-                            labelWeight = 0.45f, divider = true,
+                            labelWeight = 0.45f, divider = true, onClick = {},
                         )
                     }
                     OptionLine(tk("NATURE"), SaveEdit.natureNames.getOrElse(d.nature) { "?" } + "  " + StatTools.natureEffect(d.nature), false, m, onClick = { s.close(); natures(s, m) })
