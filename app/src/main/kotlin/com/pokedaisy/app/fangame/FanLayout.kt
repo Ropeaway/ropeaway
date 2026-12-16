@@ -78,6 +78,13 @@ object FanLayout {
     fun full(ow: Int, oh: Int): FanPlace =
         FanPlace(FanRect(0, 0, maxOf(ow, 0), maxOf(oh, 0)), 0)
 
+    /** Beside a solid side panel [pw] wide on the right (or [left]), as COMPANION OPENS AS' SIDE PANEL puts it: the game
+     * alone in what's left (the player letterboxes its picture inside), no wings. */
+    fun beside(ow: Int, oh: Int, pw: Int, left: Boolean): FanPlace {
+        val w = (ow - pw.coerceIn(0, maxOf(ow, 0))).coerceAtLeast(0)
+        return FanPlace(FanRect(if (left) ow - w else 0, 0, w, maxOf(oh, 0)), 0)
+    }
+
     private fun centred(ow: Int, oh: Int, w: Int, h: Int): FanPlace {
         val x = (ow - w) / 2
         return FanPlace(FanRect(x, (oh - h) / 2, w, h), x)

@@ -3,36 +3,37 @@ package com.pokedaisy.app.companion
 import com.pokedaisy.app.companion.i18n.tk
 
 /**
- * SETTINGS > COMPANION VIEW ([com.pokedaisy.app.Prefs.companionView]): where the game, the companion and the panels
- * beside the game go on one screen held sideways - the desktop's seven views (linux/view_layout.h), with the same ids
- * (never renumber them). [CompanionViewLayout] places them, in screen pixels.
+ * SETTINGS > COMPANION VIEW ([com.pokedaisy.app.Prefs.companionView]): what shows while you play on one screen held
+ * sideways - the game alone, or the wings beside it - the desktop's views (linux/view_layout.h), with the same ids
+ * (never renumber them). Where the open companion goes is COMPANION OPENS AS' ([OpensAs]). [CompanionViewLayout] places
+ * them, in screen pixels.
  */
-enum class CompanionView(val id: Int, val label: String, val subtitle: String) {
-    /** Walking: the game fills the screen; a battle: the party and the battle in wings beside it; the companion a window. */
+enum class CompanionView(val id: Int, val label: String, val subtitle: String, val listed: Boolean = true) {
+    /** Walking: the game fills the screen; a battle: the party and the battle in wings beside it. */
     BATTLE_WINGS(0, tk("BATTLE WINGS"), tk("Party and battle beside the game in a battle")),
-    /** The companion as a window in the middle, over the dimmed game. */
-    WINDOW(1, tk("WINDOW"), tk("The companion in a window over the game")),
-    /** The companion slides in from the right; locked, it keeps the game beside it. */
-    SIDE_PANEL(2, tk("SIDE PANEL"), tk("The companion slides in from the right")),
+    /** The game alone (it was WINDOW, when the view said how the companion opened too). */
+    WINDOW(1, tk("GAME ONLY"), tk("The game alone while you play")),
+    /** Moved to COMPANION OPENS AS > SIDE PANEL, RIGHT ([OpensAs.move]); kept for its id, laid out as GAME ONLY. */
+    SIDE_PANEL(2, tk("SIDE PANEL"), tk("The companion slides in from the right"), listed = false),
     /** The party on the left, the map (a battle in one) on the right, all the time. */
     WINGS(3, tk("WINGS"), tk("Party and map beside the game, all the time")),
-    /** The companion slides up over the bottom of the game, see-through. */
-    GLASS_DRAWER(4, tk("GLASS DRAWER"), tk("A see-through sheet over the bottom of the game")),
-    /** Open: the game two sizes smaller, the companion beside it and the party on its other side. */
-    STEP_BACK(5, tk("STEP BACK"), tk("The game steps back, the companion around it")),
+    /** Moved to the side panel's GLASS look ([OpensAs.move]); kept for its id, laid out as GAME ONLY. */
+    GLASS_DRAWER(4, tk("GLASS DRAWER"), tk("A see-through sheet over the bottom of the game"), listed = false),
+    /** Moved to COMPANION OPENS AS > SIDE PANEL, RIGHT ([OpensAs.move]); kept for its id, laid out as GAME ONLY. */
+    STEP_BACK(5, tk("STEP BACK"), tk("The game steps back, the companion around it"), listed = false),
     /** The game always fills the screen; a battle gets the look's cards over its edges. */
     FULL_SCREEN(6, tk("FULL SCREEN"), tk("The game full screen, battle cards in a battle")),
     ;
 
-    /** The companion opens as the window in the middle of the screen. */
-    val opensAsWindow get() = this == BATTLE_WINGS || this == WINDOW || this == WINGS || this == FULL_SCREEN
-
-    /** The next view, in the settings' order (the DISPLAY LAYOUT hotkey). */
-    fun next(): CompanionView = entries[(ordinal + 1) % entries.size]
+    /** The next listed view, in the settings' order (the DISPLAY LAYOUT hotkey); a moved-away view goes to GAME ONLY. */
+    fun next(): CompanionView = LISTED.indexOf(this).let { if (it < 0) WINDOW else LISTED[(it + 1) % LISTED.size] }
 
     companion object {
-        /** What a player had before there was one COMPANION VIEW: WINDOW by default. */
+        /** A view with no saved one: GAME ONLY. */
         val DEFAULT = WINDOW
+
+        /** The views COMPANION VIEW offers, in order (the desktop's pd_views_listed). */
+        val LISTED = entries.filter { it.listed }
 
         fun of(id: Int) = entries.firstOrNull { it.id == id } ?: DEFAULT
 
@@ -41,6 +42,50 @@ enum class CompanionView(val id: Int, val label: String, val subtitle: String) {
             fullScreen -> FULL_SCREEN
             window -> WINDOW
             else -> SIDE_PANEL
+        }
+    }
+}
+
+/**
+ * SETTINGS > COMPANION OPENS AS ([com.pokedaisy.app.Prefs.companionOpensAs]): where the open companion goes, in every
+ * COMPANION VIEW. The desktop's ids and order (3ds/core/pd_ui.h enum pd_opens_as, [AutoOpensAs]); never renumber
+ * them. No value of its own ([AUTO]) follows the AUTO layout's pick. Held upright the companion sits under the game
+ * whatever this says.
+ */
+enum class OpensAs(val id: Int, val label: String, val subtitle: String) {
+    SIDE_RIGHT(0, tk("SIDE PANEL, RIGHT"), tk("The game moves left, the companion beside it")),
+    SIDE_LEFT(1, tk("SIDE PANEL, LEFT"), tk("The game moves right, the companion beside it")),
+    OVERLAY(2, tk("OVERLAY"), tk("A window over the dimmed game")),
+    FULL_SCREEN(3, tk("FULL SCREEN"), tk("The companion takes the whole screen")),
+    SECOND_SCREEN(4, tk("SECOND SCREEN"), tk("The companion on your second screen, all the time")),
+    ;
+
+    /** A side panel: PANEL LOOK applies. */
+    val side get() = this == SIDE_RIGHT || this == SIDE_LEFT
+
+    /** A view of the old kind moved once ([move]): the view it keeps, the opening it had (null: none to move), GLASS. */
+    data class Moved(val view: CompanionView, val opens: OpensAs?, val glass: Boolean)
+
+    companion object {
+        /** No value of its own: the AUTO layout picks. */
+        const val AUTO = -1
+
+        fun of(id: Int): OpensAs? = entries.firstOrNull { it.id == id }
+
+        /** What the AUTO layout's pick means here: UNDER THE GAME (upright) has its own layout, a side panel sideways. */
+        fun fromAuto(a: AutoOpensAs): OpensAs = of(a.id) ?: SIDE_RIGHT
+
+        /**
+         * The one-time move of a COMPANION VIEW saved before COMPANION OPENS AS (the desktop's pd_opens_move): WINDOW
+         * opens as OVERLAY, SIDE PANEL and STEP BACK as SIDE PANEL, RIGHT, GLASS DRAWER as SIDE PANEL, RIGHT with the
+         * GLASS look; those views become GAME ONLY. The wings and FULL SCREEN keep their view and had no opening of
+         * their own (the window), so nothing moves.
+         */
+        fun move(view: CompanionView): Moved = when (view) {
+            CompanionView.WINDOW -> Moved(CompanionView.WINDOW, OVERLAY, false)
+            CompanionView.SIDE_PANEL, CompanionView.STEP_BACK -> Moved(CompanionView.WINDOW, SIDE_RIGHT, false)
+            CompanionView.GLASS_DRAWER -> Moved(CompanionView.WINDOW, SIDE_RIGHT, true)
+            else -> Moved(view, null, false)
         }
     }
 }
@@ -83,14 +128,21 @@ data class ViewState(
     /** The companion is open (it has the buttons). */
     val companionOpen: Boolean = false,
     val battle: Boolean = false,
-    /** SIDE PANEL: the panel locked beside the game. */
+    /** A side panel locked open: it stays beside the game with the companion closed. */
     val panelLocked: Boolean = false,
     val wingRoom: WingRoom = WingRoom.GAME_FIRST,
     /** STRETCH (ASPECT > STRETCH): the game may lose its shape by up to [CompanionViewLayout.STRETCH_PERCENT]. */
     val stretch: Boolean = false,
     /** FULL SCREEN: the battle cards put away. */
     val cardsHidden: Boolean = false,
+    /** COMPANION OPENS AS in use (OVERLAY here, the window every view had before it, for the older callers). */
+    val opensAs: OpensAs = OpensAs.OVERLAY,
+    /** PANEL LOOK: GLASS (a side panel see-through over the game, which keeps its place). */
+    val panelGlass: Boolean = false,
 )
+
+/** The edge the open companion comes in from. */
+enum class ViewFrom { MIDDLE, RIGHT, LEFT, BOTTOM }
 
 /** Where everything goes (the desktop's struct view_layout). */
 data class ViewPlacement(
@@ -110,26 +162,29 @@ data class ViewPlacement(
     /** The info strips above and below the game. */
     val top: ViewRect = ViewRect.NONE,
     val bottom: ViewRect = ViewRect.NONE,
-    /** The open companion's own place (none: a window, or STEP BACK's right wing). */
+    /** The open companion's own place (none: on the second screen). */
     val companion: ViewRect = ViewRect.NONE,
-    /** Drawn see-through (GLASS DRAWER). */
+    /** Drawn see-through (PANEL LOOK > GLASS). */
     val companionGlass: Boolean = false,
-    /** Comes in from its edge (SIDE PANEL from the right, GLASS DRAWER from the bottom). */
+    /** Comes in from its edge ([companionFrom]): a side panel, or under the game upright. */
     val companionSlides: Boolean = false,
+    val companionFrom: ViewFrom = ViewFrom.MIDDLE,
+    /** COMPANION OPENS AS > SECOND SCREEN: the companion is on the other screen, all the time. */
+    val companionSecond: Boolean = false,
     /** FULL SCREEN: the battle cards show. */
     val cards: Boolean = false,
 ) {
     /** Any wing or strip on screen. */
     val hasWings get() = !left.empty || !right.empty || !top.empty || !bottom.empty
 
-    /** Where the open companion goes: its own rectangle, or STEP BACK's right wing. */
-    val companionPlace get() = if (!companion.empty) companion else right
+    /** Where the open companion goes. */
+    val companionPlace get() = companion
 }
 
 /**
  * The desktop's linux/view_layout.c, line for line: pure arithmetic, tested by CompanionViewLayoutTest as
  * test_view_layout.c tests the C. The game always sits at a whole-number scale (STRETCH: up to 5% off its shape) and
- * stays centred, except in SIDE PANEL locked.
+ * stays centred, except beside a side panel.
  */
 object CompanionViewLayout {
     /** The share of the width each wing keeps at least (BATTLE WINGS, WINGS), WING ROOM's GAME FIRST. */
@@ -141,8 +196,12 @@ object CompanionViewLayout {
     const val STRIP_MIN_PERCENT = 8
     /** ...or this much room, whichever is less. */
     const val STRIP_MIN_PX = 48
-    /** GLASS DRAWER's sheet: this share of the screen's height, from the bottom. */
-    const val DRAWER_PERCENT = 46
+    /** A side panel's share of the width: on 16:9 and wider screens... */
+    const val PANEL_PERCENT_WIDE = 42
+    /** ...and on narrower ones, so the game keeps a size worth playing at. */
+    const val PANEL_PERCENT = 46
+    /** Held upright: the game at the top in this share of the height, the companion under it. */
+    const val UNDER_GAME_PERCENT = 55
     /** How long a change of layout eases, ms. */
     const val ANIMATION_MS = 400
 
@@ -182,7 +241,7 @@ object CompanionViewLayout {
 
     /**
      * The two layouts to ease between when [before] becomes [after], as the desktop eases them: wings coming (a battle
-     * in BATTLE WINGS, STEP BACK opening) grow out of the layout without them, wings going shrink back into it. Null:
+     * in BATTLE WINGS, a side panel opening) grow out of the layout without them, wings going shrink back into it. Null:
      * nothing to ease (the wings off on either side, no wings on either side, or no change).
      */
     fun easeBetween(before: ViewPlacement?, after: ViewPlacement?): Pair<ViewPlacement, ViewPlacement>? {
@@ -191,40 +250,58 @@ object CompanionViewLayout {
         return before to after
     }
 
-    /** The layout of [view] for [s]. */
+    /** A side panel's width on a [sw] x [sh] screen (the desktop's view_panel_width). */
+    fun panelWidth(sw: Int, sh: Int) = sw * (if (sw * 10 > sh * 17) PANEL_PERCENT_WIDE else PANEL_PERCENT) / 100
+
+    /** The layout of [view] for [s], with the companion where COMPANION OPENS AS ([ViewState.opensAs]) puts it. */
     fun layout(view: CompanionView, s: ViewState): ViewPlacement {
+        val upright = s.screenH > s.screenW
+        // Held upright the companion sits under the game, whatever the setting says (but on the second screen).
+        if (upright && s.opensAs != OpensAs.SECOND_SCREEN) {
+            return if (s.companionOpen) underGame(s) else closed(CompanionView.WINDOW, s)
+        }
+        val p = closed(view, s).copy(companionSecond = s.opensAs == OpensAs.SECOND_SCREEN)
+        if (!s.companionOpen && !(s.opensAs.side && s.panelLocked)) return p
+        val q = p.copy(cards = false)
+        return when (s.opensAs) {
+            OpensAs.SIDE_RIGHT, OpensAs.SIDE_LEFT -> sidePanel(q, s, s.opensAs == OpensAs.SIDE_LEFT)
+            OpensAs.FULL_SCREEN -> q.copy(companion = ViewRect.of(0, 0, s.screenW, s.screenH), hud = false)
+            // The game stays as it is here, not dimmed: the companion is on the other screen.
+            OpensAs.SECOND_SCREEN -> q.copy(hud = false)
+            OpensAs.OVERLAY -> windowOver(q, s)
+        }
+    }
+
+    // What shows while the companion is closed: VIEW's game, wings and cards.
+    private fun closed(view: CompanionView, s: ViewState): ViewPlacement = when (view) {
+        CompanionView.BATTLE_WINGS -> if (s.battle) wings(s) else full(s)
+        CompanionView.WINGS -> wings(s)
+        // The game never moves; a battle's cards come up over its edges.
+        CompanionView.FULL_SCREEN -> full(s).copy(cards = s.battle && !s.cardsHidden)
+        else -> full(s) // GAME ONLY, and the views moved to COMPANION OPENS AS
+    }
+
+    // A side panel on the right (or the left): the game at the largest whole size in what it leaves, nothing over it;
+    // with the GLASS look the game keeps its place and the panel is see-through over it.
+    private fun sidePanel(p: ViewPlacement, s: ViewState, left: Boolean): ViewPlacement {
         val sw = s.screenW
         val sh = s.screenH
-        return when (view) {
-            CompanionView.BATTLE_WINGS -> (if (s.battle) wings(s) else full(s)).let { if (s.companionOpen) windowOver(it, s) else it }
-            CompanionView.WINDOW -> full(s).let { if (s.companionOpen) windowOver(it, s) else it }
-            CompanionView.SIDE_PANEL -> if (s.panelLocked) {
-                // The game in the left half, the panel keeping the right half.
-                val half = sw / 2
-                placeGame(ViewPlacement(), fitScale(half, sh, s.frameW, s.frameH), 0, 0, half, sh, s.frameW, s.frameH)
-                    .copy(companion = ViewRect.of(half, 0, sw - half, sh), companionSlides = true)
-            } else {
-                full(s).let {
-                    if (s.companionOpen) it.copy(companion = ViewRect.of(sw / 2, 0, sw - sw / 2, sh), companionSlides = true, hud = false)
-                    else it
-                }
-            }
-            CompanionView.WINGS -> wings(s).let { if (s.companionOpen) windowOver(it, s) else it }
-            CompanionView.GLASS_DRAWER -> full(s).let {
-                if (!s.companionOpen) it
-                else {
-                    val h = sh * DRAWER_PERCENT / 100
-                    it.copy(companion = ViewRect.of(0, sh - h, sw, h), companionGlass = true, companionSlides = true, hud = false)
-                }
-            }
-            CompanionView.STEP_BACK -> if (!s.companionOpen) full(s) else {
-                val scale = (fitScale(sw, sh, s.frameW, s.frameH) - 2).coerceAtLeast(1)
-                wingsAround(placeGame(ViewPlacement(), scale, 0, 0, sw, sh, s.frameW, s.frameH), sw, sh)
-            }
-            // The game never moves; a battle's cards come up over its edges, the companion as a window.
-            CompanionView.FULL_SCREEN -> full(s).copy(cards = s.battle && !s.companionOpen && !s.cardsHidden)
-                .let { if (s.companionOpen) windowOver(it, s) else it }
-        }
+        val pw = panelWidth(sw, sh)
+        val base = if (s.panelGlass) p.copy(companionGlass = true)
+        else placeGame(ViewPlacement(), fitScale(sw - pw, sh, s.frameW, s.frameH), if (left) pw else 0, 0, sw - pw, sh, s.frameW, s.frameH)
+        return base.copy(
+            companion = ViewRect.of(if (left) 0 else sw - pw, 0, pw, sh), companionSlides = true,
+            companionFrom = if (left) ViewFrom.LEFT else ViewFrom.RIGHT, hud = false, cards = false,
+        )
+    }
+
+    // Held upright: the game at the top, as big as fits in UNDER_GAME_PERCENT of the height, the companion under it.
+    private fun underGame(s: ViewState): ViewPlacement {
+        val scale = fitScale(s.screenW, s.screenH * UNDER_GAME_PERCENT / 100, s.frameW, s.frameH)
+        val gh = s.frameH * scale
+        return placeGame(ViewPlacement(), scale, 0, 0, s.screenW, gh, s.frameW, s.frameH).copy(
+            companion = ViewRect.of(0, gh, s.screenW, s.screenH - gh), companionSlides = true, companionFrom = ViewFrom.BOTTOM,
+        )
     }
 
     // STRETCH: the placed game grown, each way on its own, by up to STRETCH_PERCENT into the room it has.

@@ -45,43 +45,118 @@ class CompanionViewLayoutTest {
         assertEquals(at, CompanionViewLayout.fitScale(w, h, 240, 160), l.scale)
     }
 
+    /** Every view with every COMPANION OPENS AS, open or not, in a battle or not, locked or not, GLASS or not. */
     private fun everyView(w: Int, h: Int) {
-        for (v in CompanionView.entries) for (bits in 0 until 8) {
-            val s = gba(w, h).copy(companionOpen = bits and 1 != 0, battle = bits and 2 != 0, panelLocked = bits and 4 != 0)
+        for (v in CompanionView.entries) for (o in OpensAs.entries) for (bits in 0 until 16) {
+            val s = gba(w, h).copy(
+                opensAs = o, companionOpen = bits and 1 != 0, battle = bits and 2 != 0, panelLocked = bits and 4 != 0,
+                panelGlass = bits and 8 != 0,
+            )
             val l = CompanionViewLayout.layout(v, s)
-            val at = "$v ${w}x$h bits=$bits"
+            val at = "$v $o ${w}x$h bits=$bits"
             assertTrue(at, l.scale >= 1 && l.game.w == 240 * l.scale && l.game.h == 160 * l.scale)
             assertTrue(at, inside(l.game, w, h) && inside(l.left, w, h) && inside(l.right, w, h))
             assertTrue(at, inside(l.top, w, h) && inside(l.bottom, w, h) && inside(l.companion, w, h))
-            val lockedPanel = v == CompanionView.SIDE_PANEL && s.panelLocked
-            if (lockedPanel) {
-                assertTrue(at, l.game.x + l.game.w <= w / 2 && centred(l.game, w / 2, h))
-                assertTrue(at, l.companion.x == w / 2 && l.companion.w == w - w / 2 && !l.expand)
-            } else {
-                assertTrue(at, centred(l.game, w, h))
+            val shown = s.companionOpen || (o.side && s.panelLocked)
+            assertEquals(at, o == OpensAs.SECOND_SCREEN, l.companionSecond)
+            when {
+                !shown -> assertTrue(at, l.companion.w == 0 && !l.dim)
+                o.side -> {
+                    val pw = CompanionViewLayout.panelWidth(w, h)
+                    assertTrue(at, l.companion.w == pw && l.companion.h == h && l.companionSlides && !l.dim)
+                    assertEquals(at, if (o == OpensAs.SIDE_LEFT) 0 else w - pw, l.companion.x)
+                    assertEquals(at, if (o == OpensAs.SIDE_LEFT) ViewFrom.LEFT else ViewFrom.RIGHT, l.companionFrom)
+                    assertEquals(at, s.panelGlass, l.companionGlass)
+                    if (!s.panelGlass) {
+                        // Nothing covers the game: it sits in what the panel leaves, centred there, at the biggest whole size.
+                        if (o == OpensAs.SIDE_RIGHT) assertTrue(at, l.game.right <= l.companion.x && centred(l.game, w - pw, h))
+                        else assertTrue(at, l.game.x >= pw && centred(l.game.copy(x = l.game.x - pw), w - pw, h))
+                        assertTrue(at, l.scale == CompanionViewLayout.fitScale(w - pw, h, 240, 160) && !l.hasWings && !l.cards)
+                    }
+                }
+                o == OpensAs.OVERLAY -> assertTrue(at, l.dim && centred(l.companion, w, h) && l.companion.w * 3 == l.companion.h * 4 && !l.cards)
+                o == OpensAs.FULL_SCREEN -> assertTrue(at, l.companion == ViewRect(0, 0, w, h) && !l.cards)
+                // SECOND SCREEN: the game stays as it was, not dimmed.
+                else -> assertTrue(at, l.companion.w == 0 && !l.dim && !l.cards)
             }
-            // A companion opened over the game: a window over the dim, a sheet, a panel or the wings around it.
-            if (s.companionOpen && !lockedPanel) assertTrue(at, l.companion.w > 0 || (v == CompanionView.STEP_BACK && l.left.w > 0))
-            if (!s.companionOpen && !lockedPanel) assertTrue(at, l.companion.w == 0 && !l.dim)
+            if (!(shown && o.side && !s.panelGlass)) assertTrue(at, centred(l.game, w, h))
             // Panels never cover the game.
             assertTrue(at, l.left.w == 0 || l.left.x + l.left.w <= l.game.x)
             assertTrue(at, l.right.w == 0 || l.right.x >= l.game.x + l.game.w)
-            // The open companion always has somewhere to go.
-            if (s.companionOpen) assertFalse(at, l.companionPlace.empty)
         }
     }
 
-    private fun windowAndDrawer(w: Int, h: Int) {
-        val s = gba(w, h).copy(companionOpen = true)
+    /** COMPANION OPENS AS per screen: the side panel's share and the game's scale beside it, GBA and Game Boy; the
+     * window; the moved-away views laid out as GAME ONLY. */
+    private fun opensAs(w: Int, h: Int, panelPercent: Int, gbaScale: Int, gbScale: Int) {
+        val at = "${w}x$h"
+        val s = gba(w, h).copy(companionOpen = true, opensAs = OpensAs.SIDE_RIGHT)
         var l = CompanionViewLayout.layout(CompanionView.WINDOW, s)
-        assertTrue(l.dim && centred(l.companion, w, h) && l.companion.w * 3 == l.companion.h * 4)
-        assertTrue(l.companion.w * 100 <= w * 90 && l.companion.h * 100 <= h * 84 + 100)
-        l = CompanionViewLayout.layout(CompanionView.GLASS_DRAWER, s)
-        assertTrue(l.companionGlass && l.companion.w == w && l.companion.y + l.companion.h == h)
-        assertEquals(h * CompanionViewLayout.DRAWER_PERCENT / 100, l.companion.h)
-        l = CompanionViewLayout.layout(CompanionView.STEP_BACK, s)
-        assertTrue(l.scale == CompanionViewLayout.fitScale(w, h, 240, 160) - 2 && l.left.w > 0 && l.right.w > 0 && !l.expand)
-        assertEquals(l.right, l.companionPlace)
+        assertEquals(at, w * panelPercent / 100, CompanionViewLayout.panelWidth(w, h))
+        assertEquals(at, gbaScale, l.scale)
+        l = CompanionViewLayout.layout(CompanionView.BATTLE_WINGS, s.copy(frameW = 160, frameH = 144))
+        assertTrue(at, l.scale == gbScale && l.game.right <= l.companion.x)
+        l = CompanionViewLayout.layout(CompanionView.WINDOW, s.copy(opensAs = OpensAs.OVERLAY))
+        assertTrue(at, l.companion.w * 100 <= w * 90 && l.companion.h * 100 <= h * 84 + 100)
+        val plain = CompanionViewLayout.layout(CompanionView.WINDOW, s)
+        for (v in listOf(CompanionView.SIDE_PANEL, CompanionView.GLASS_DRAWER, CompanionView.STEP_BACK)) {
+            assertEquals("$at $v", plain, CompanionViewLayout.layout(v, s))
+            assertEquals("$at $v closed", CompanionViewLayout.layout(CompanionView.WINDOW, gba(w, h)), CompanionViewLayout.layout(v, gba(w, h)))
+        }
+    }
+
+    /** Held upright the companion sits under the game, whatever COMPANION OPENS AS says (but SECOND SCREEN). */
+    private fun upright(w: Int, h: Int, scale: Int) {
+        for (o in OpensAs.entries) {
+            val at = "$o ${w}x$h"
+            val s = gba(w, h).copy(opensAs = o, companionOpen = true)
+            var l = CompanionViewLayout.layout(CompanionView.BATTLE_WINGS, s)
+            if (o == OpensAs.SECOND_SCREEN) {
+                assertTrue(at, l.companionSecond && l.companion.w == 0)
+                continue
+            }
+            assertTrue(at, l.scale == scale && l.game.y == 0 && centred(l.game.copy(y = 0, h = h), w, h))
+            assertEquals(at, ViewRect(0, l.game.h, w, h - l.game.h), l.companion)
+            assertTrue(at, l.companionFrom == ViewFrom.BOTTOM && !l.dim)
+            l = CompanionViewLayout.layout(CompanionView.BATTLE_WINGS, s.copy(companionOpen = false))
+            assertTrue(at, l.companion.w == 0 && !l.hasWings)
+        }
+    }
+
+    @Test
+    fun `companion opens as on each screen`() {
+        // 16:9 and wider keep 42%, narrower screens 46%; the game at the largest whole size beside the panel.
+        opensAs(1920, 1080, 42, 4, 6) // 16:9
+        opensAs(1920, 1200, 46, 4, 6) // 16:10
+        opensAs(2400, 1080, 42, 5, 7) // a phone held sideways
+        opensAs(2560, 1600, 46, 5, 8) // a tablet
+        opensAs(1280, 800, 46, 2, 4) // the Deck
+        upright(1080, 2400, 4)
+        upright(1600, 2560, 6)
+    }
+
+    @Test
+    fun `the old views move to companion opens as once`() {
+        assertEquals(OpensAs.Moved(CompanionView.WINDOW, OpensAs.OVERLAY, false), OpensAs.move(CompanionView.WINDOW))
+        assertEquals(OpensAs.Moved(CompanionView.WINDOW, OpensAs.SIDE_RIGHT, false), OpensAs.move(CompanionView.SIDE_PANEL))
+        assertEquals(OpensAs.Moved(CompanionView.WINDOW, OpensAs.SIDE_RIGHT, false), OpensAs.move(CompanionView.STEP_BACK))
+        assertEquals(OpensAs.Moved(CompanionView.WINDOW, OpensAs.SIDE_RIGHT, true), OpensAs.move(CompanionView.GLASS_DRAWER))
+        for (v in listOf(CompanionView.BATTLE_WINGS, CompanionView.WINGS, CompanionView.FULL_SCREEN)) {
+            assertEquals(OpensAs.Moved(v, null, false), OpensAs.move(v))
+        }
+        // The AUTO layout's ids are these; UNDER THE GAME (upright) is a side panel sideways.
+        for (a in AutoOpensAs.entries) assertEquals(a.toString(), if (a == AutoOpensAs.UNDER_GAME) OpensAs.SIDE_RIGHT else OpensAs.of(a.id), OpensAs.fromAuto(a))
+        assertEquals(listOf(0, 1, 2, 3, 4), OpensAs.entries.map { it.id })
+        assertEquals(OpensAs.entries.map { it.label }, AutoOpensAs.entries.take(5).map { it.word })
+        assertEquals(null, OpensAs.of(OpensAs.AUTO))
+    }
+
+    @Test
+    fun `the words match the desktop's`() {
+        val dir = listOf(java.io.File("../3ds/core"), java.io.File("3ds/core")).first { it.isDirectory }
+        val c = java.io.File(dir, "pd_ui_settings.c").readText()
+        assertTrue(c.contains(OpensAs.entries.joinToString(", ") { "\"${it.label}\"" }))
+        assertTrue(c.contains("\"${CompanionView.WINDOW.label}\""))
     }
 
     @Test
@@ -100,6 +175,8 @@ class CompanionViewLayoutTest {
             assertFalse(fight.cards)
             fight = CompanionViewLayout.layout(CompanionView.FULL_SCREEN, s.copy(companionOpen = true))
             assertTrue(!fight.cards && fight.companion.w > 0 && fight.dim)
+            fight = CompanionViewLayout.layout(CompanionView.FULL_SCREEN, s.copy(companionOpen = true, opensAs = OpensAs.SIDE_RIGHT))
+            assertTrue(!fight.cards && fight.companion.w > 0 && !fight.dim)
         }
     }
 
@@ -139,10 +216,9 @@ class CompanionViewLayoutTest {
     }
 
     @Test
-    fun `every view on six screens`() {
-        for ((w, h) in listOf(1920 to 1080, 1920 to 1200, 2560 to 1600, 1280 to 800, 2560 to 1440, 3840 to 2160)) {
+    fun `every view on seven screens`() {
+        for ((w, h) in listOf(1920 to 1080, 1920 to 1200, 2400 to 1080, 2560 to 1600, 1280 to 800, 2560 to 1440, 3840 to 2160)) {
             everyView(w, h)
-            windowAndDrawer(w, h)
         }
     }
 
@@ -181,12 +257,15 @@ class CompanionViewLayoutTest {
         assertEquals(CompanionView.SIDE_PANEL, CompanionView.fromLegacy(window = false, fullScreen = false))
         assertEquals(CompanionView.FULL_SCREEN, CompanionView.fromLegacy(window = true, fullScreen = true))
         assertEquals(CompanionView.WINDOW, CompanionView.of(42))
-        // The hotkey walks every view and comes back round.
+        // The hotkey walks the listed views (the desktop's pd_views_listed) and comes back round.
+        assertEquals(listOf(CompanionView.BATTLE_WINGS, CompanionView.WINDOW, CompanionView.WINGS, CompanionView.FULL_SCREEN), CompanionView.LISTED)
         var v = CompanionView.BATTLE_WINGS
         val seen = mutableSetOf<CompanionView>()
-        repeat(CompanionView.entries.size) { seen += v; v = v.next() }
-        assertEquals(CompanionView.entries.toSet(), seen)
+        repeat(CompanionView.LISTED.size) { seen += v; v = v.next() }
+        assertEquals(CompanionView.LISTED.toSet(), seen)
         assertEquals(CompanionView.BATTLE_WINGS, v)
+        // A moved-away view steps to GAME ONLY.
+        assertEquals(CompanionView.WINDOW, CompanionView.GLASS_DRAWER.next())
     }
 
     /** The FIELD HUD never shows with wings up (WINGS showed the party twice: in its wing and over the game). */
@@ -203,9 +282,7 @@ class CompanionViewLayoutTest {
         val s = gba(1920, 1080)
         assertFalse(CompanionViewLayout.hudAllowed(CompanionViewLayout.layout(CompanionView.WINGS, s)))
         assertFalse(CompanionViewLayout.hudAllowed(CompanionViewLayout.layout(CompanionView.BATTLE_WINGS, s.copy(battle = true))))
-        assertFalse(CompanionViewLayout.hudAllowed(CompanionViewLayout.layout(CompanionView.STEP_BACK, s.copy(companionOpen = true))))
         assertTrue(CompanionViewLayout.hudAllowed(CompanionViewLayout.layout(CompanionView.BATTLE_WINGS, s)))
-        assertTrue(CompanionViewLayout.hudAllowed(CompanionViewLayout.layout(CompanionView.STEP_BACK, s)))
         assertTrue(CompanionViewLayout.hudAllowed(null))
     }
 

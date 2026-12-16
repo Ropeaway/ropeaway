@@ -423,12 +423,20 @@ fun CompanionSettingsScreen(
                 onDismiss = { selector = null },
             )
         }
+        selector?.takeIf { it.opensAs }?.let { sel ->
+            OpensAsPicker(
+                com.pokedaisy.app.companion.OpensAs.entries.firstOrNull { it.label == sel.current },
+                sel.options.mapNotNull { l -> com.pokedaisy.app.companion.OpensAs.entries.firstOrNull { it.label == l } }, m,
+                onPick = { sel.onPick(it.label); selector = null; tick++ },
+                onDismiss = { selector = null },
+            )
+        }
         selector?.slider?.let { read ->
             // Read after every change (tick), so the pop-up shows the value it just moved to.
             val (value, slider) = tick.let { read() }
             OptionSliderPopup(selector!!.title, value, slider, m, onDismiss = { selector = null })
         }
-        selector?.takeIf { !it.tiles && !it.dsLayouts && !it.companionViews && it.slider == null }?.let { sel ->
+        selector?.takeIf { !it.tiles && !it.dsLayouts && !it.companionViews && !it.opensAs && it.slider == null }?.let { sel ->
             OptionSelector(
                 sel.title, sel.options, sel.current, { it }, m,
                 onPick = { sel.onPick(it); selector = null; tick++ },
@@ -496,6 +504,8 @@ private class Selector(
     val dsLayouts: Boolean = false,
     /** COMPANION VIEW's pick-list with its miniatures ([CompanionViewPicker]): [options] are the views' labels. */
     val companionViews: Boolean = false,
+    /** COMPANION OPENS AS' pick-list with its miniatures ([OpensAsPicker]): [options] are the offered choices' labels. */
+    val opensAs: Boolean = false,
     /** A slider setting's pop-up ([OptionSliderPopup]) instead of a list: its value and slider, read fresh on each change. */
     val slider: (() -> Pair<String, SettingSlider>)? = null,
     /** A line under an option ([OptionSelector]'s detail), or null. */
@@ -524,7 +534,7 @@ private fun companionViewRows(s: CompanionSettings, changed: () -> Unit, select:
     fun name(l: com.pokedaisy.app.companion.LayoutScopes.Level) = where?.let { com.pokedaisy.app.companion.LayoutScopes.levelName(l, it) } ?: ""
     val usedFrom = s.companionViewAt(com.pokedaisy.app.companion.LayoutScopes.Level.GAME)?.second ?: at
     val subtitle = when {
-        where == null -> "Wings, a window, a panel, a drawer or full screen"
+        where == null -> "The game alone, or wings beside it"
         usedFrom.ordinal > level.ordinal -> "Set at ${name(at)}. In use: ${name(usedFrom)}, ${inUse.label}"
         else -> "Set at ${name(at)}"
     }
@@ -539,7 +549,7 @@ private fun companionViewRows(s: CompanionSettings, changed: () -> Unit, select:
             tk("COMPANION VIEW"), shown.label,
             labelBadge = NewFeatures.badge(NewFeatures.COMPANION_VIEWS), subtitle = subtitle,
         ) {
-            select(Selector(tk("COMPANION VIEW"), com.pokedaisy.app.companion.CompanionView.entries.map { it.label }, shown.label, companionViews = true) { l ->
+            select(Selector(tk("COMPANION VIEW"), com.pokedaisy.app.companion.CompanionView.LISTED.map { it.label }, shown.label, companionViews = true) { l ->
                 s.setCompanionView(com.pokedaisy.app.companion.CompanionView.entries.first { it.label == l })
             })
         },
@@ -547,6 +557,49 @@ private fun companionViewRows(s: CompanionSettings, changed: () -> Unit, select:
             SettingRow("FOLLOW ${com.pokedaisy.app.companion.LayoutScopes.levelName(com.pokedaisy.app.companion.LayoutScopes.above(level, w), w)} AGAIN", null,
                 subtitle = "Let go of this level's own COMPANION VIEW") { s.followAboveAgain(); changed() }
         },
+    ) + opensRows(s, level, changed, select)
+}
+
+/** COMPANION OPENS AS' value as its row names it: AUTO's with what AUTO picks ("AUTO: SIDE PANEL, RIGHT"). */
+private fun opensName(v: Int, auto: com.pokedaisy.app.companion.OpensAs): String =
+    com.pokedaisy.app.companion.OpensAs.of(v)?.label ?: (tk("AUTO") + ": " + auto.label)
+
+/**
+ * COMPANION OPENS AS' rows under COMPANION VIEW's, at LAYOUT FOR's [level]: its value there with where it is set (that
+ * level, one above it it follows, or AUTO) and the one in use when a more specific level has its own; FOLLOW ... AGAIN
+ * while the level has its own (Global too: FOLLOW AUTO AGAIN); PANEL LOOK with a side panel in use. The desktop's
+ * SETTINGS has the same rows (3ds/core/pd_ui_settings.c companion_view_rows).
+ */
+private fun opensRows(
+    s: CompanionSettings, level: com.pokedaisy.app.companion.LayoutScopes.Level, changed: () -> Unit, select: (Selector) -> Unit,
+): List<SettingRow> {
+    val (v, at) = s.opensAt(level) ?: return emptyList()
+    val where = s.layoutWhere ?: com.pokedaisy.app.companion.LayoutScopes.Where.GLOBAL
+    val auto = s.opensAuto
+    val (used, usedFrom) = s.opensAt(com.pokedaisy.app.companion.LayoutScopes.Level.GAME) ?: (v to at)
+    fun name(l: com.pokedaisy.app.companion.LayoutScopes.Level) = com.pokedaisy.app.companion.LayoutScopes.levelName(l, where)
+    val subtitle = when {
+        usedFrom.ordinal > level.ordinal -> "Set at ${name(at)}. In use: ${name(usedFrom)}, ${opensName(used, auto)}"
+        else -> "Set at ${name(at)}"
+    }
+    val inUse = com.pokedaisy.app.companion.OpensAs.of(used) ?: auto
+    return listOfNotNull(
+        SettingRow(
+            tk("COMPANION OPENS AS"), opensName(v, auto),
+            labelBadge = NewFeatures.badge(NewFeatures.OPENS_AS), subtitle = subtitle,
+        ) {
+            val current = com.pokedaisy.app.companion.OpensAs.of(v)?.label ?: ""
+            select(Selector(tk("COMPANION OPENS AS"), s.opensOffered.map { it.label }, current, opensAs = true) { l ->
+                s.setOpensAs(com.pokedaisy.app.companion.OpensAs.entries.first { it.label == l }.id)
+            })
+        },
+        SettingRow(
+            "FOLLOW ${name(com.pokedaisy.app.companion.LayoutScopes.above(level, where, com.pokedaisy.app.companion.LayoutScopes.Key.OPENS))} AGAIN", null,
+            subtitle = "Let go of this level's own COMPANION OPENS AS",
+        ) { s.setOpensAs(null); changed() }.takeIf { at == level },
+        SettingRow(tk("PANEL LOOK"), if (s.panelGlass) tk("GLASS") else tk("SOLID"), subtitle = "Glass: see-through over the game, which keeps its place") {
+            s.setPanelGlass(!s.panelGlass); changed()
+        }.takeIf { inUse.side },
     )
 }
 

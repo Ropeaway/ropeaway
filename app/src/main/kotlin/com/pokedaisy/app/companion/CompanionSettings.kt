@@ -500,7 +500,7 @@ interface CompanionSettings {
     val uprightUnderGame: Boolean? get() = null
 
     /**
-     * One screen held sideways: COMPANION VIEW, where the game, the companion and the wings go - see
+     * One screen held sideways: COMPANION VIEW, the game alone or with wings beside it - see
      * [com.pokedaisy.app.Prefs.companionView]. Null when the companion isn't on the game's screen sideways: no row.
      */
     val companionView: CompanionView? get() = null
@@ -515,6 +515,22 @@ interface CompanionSettings {
     fun companionViewAt(level: LayoutScopes.Level): Pair<CompanionView, LayoutScopes.Level>? = null
     /** ... and [layoutLevel]'s own let go of: it follows the level above again. */
     fun followAboveAgain() {}
+    /**
+     * COMPANION OPENS AS ([com.pokedaisy.app.Prefs.companionOpensAs], [OpensAs] ids, [OpensAs.AUTO]: the AUTO layout's)
+     * at a level (its own, or the one above's, [LayoutScopes.Level.AUTO] when it follows AUTO) and the level it comes
+     * from; null: no row (shown with [companionView]).
+     */
+    fun opensAt(level: LayoutScopes.Level): Pair<Int, LayoutScopes.Level>? = null
+    /** ... picked at [layoutLevel] (null: that level follows the one above again, Global the AUTO layout) ... */
+    fun setOpensAs(v: Int?) {}
+    /** ... what the AUTO layout picks here, as its row names it ([OpensAs.AUTO]'s "AUTO: SIDE PANEL, RIGHT"). */
+    val opensAuto: OpensAs get() = OpensAs.SIDE_RIGHT
+    /** The choices offered: SECOND SCREEN only with a second screen (the companion is on it then, so never here). */
+    val opensOffered: List<OpensAs> get() = OpensAs.entries.filter { it != OpensAs.SECOND_SCREEN }
+    /** PANEL LOOK ([com.pokedaisy.app.Prefs.panelGlass]): GLASS, with a side panel in use. */
+    val panelGlass: Boolean get() = false
+    fun setPanelGlass(on: Boolean) {}
+
     /** COMPANION VIEW's WING ROOM ([com.pokedaisy.app.Prefs.wingRoom]): shown with [companionView] when its wings can
      * show ([wingsShown]), or with a DS LAYOUT that has wings. */
     val wingRoom: WingRoom get() = WingRoom.AUTO

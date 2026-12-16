@@ -12,6 +12,10 @@ import com.pokedaisy.app.companion.FfMusicMode
 class Prefs(context: Context) : com.pokedaisy.app.companion.LayoutScopes.Store {
     private val p = context.getSharedPreferences("pokedaisy", Context.MODE_PRIVATE)
 
+    init {
+        if (!p.getBoolean("opens_moved", false)) moveOpens()
+    }
+
     var lastRomPath: String?
         get() = p.getString("last_rom", null)
         set(v) = p.edit().putString("last_rom", v).apply()
@@ -759,6 +763,68 @@ class Prefs(context: Context) : com.pokedaisy.app.companion.LayoutScopes.Store {
     ) {
         if (level == com.pokedaisy.app.companion.LayoutScopes.Level.GLOBAL) v?.let { companionView = it }
         else com.pokedaisy.app.companion.LayoutScopes.set(this, com.pokedaisy.app.companion.LayoutScopes.Key.VIEW, level, where, v?.id)
+    }
+
+    /**
+     * One screen held sideways: SETTINGS > COMPANION OPENS AS, where the open companion goes in every COMPANION VIEW
+     * ([com.pokedaisy.app.companion.OpensAs] by id), Global's; [com.pokedaisy.app.companion.OpensAs.AUTO] (the
+     * default): it follows the AUTO layout's pick. A profile's or a game's own is LAYOUT FOR's (companion_opens_<id>).
+     */
+    var companionOpensAs: Int
+        get() = p.getInt("companion_opens", com.pokedaisy.app.companion.OpensAs.AUTO)
+            .takeIf { com.pokedaisy.app.companion.OpensAs.of(it) != null } ?: com.pokedaisy.app.companion.OpensAs.AUTO
+        set(v) = p.edit().apply {
+            if (com.pokedaisy.app.companion.OpensAs.of(v) == null) remove("companion_opens") else putInt("companion_opens", v)
+        }.apply()
+
+    /** COMPANION OPENS AS at [level] for [where] ([com.pokedaisy.app.companion.OpensAs.AUTO] while it follows AUTO) and
+     * the level it comes from. */
+    fun opensAt(
+        level: com.pokedaisy.app.companion.LayoutScopes.Level, where: com.pokedaisy.app.companion.LayoutScopes.Where,
+    ): Pair<Int, com.pokedaisy.app.companion.LayoutScopes.Level> =
+        com.pokedaisy.app.companion.LayoutScopes.valueAt(this, com.pokedaisy.app.companion.LayoutScopes.Key.OPENS, level, where, companionOpensAs)
+
+    /** The COMPANION OPENS AS a game of [where] has ([com.pokedaisy.app.companion.OpensAs.AUTO]: the AUTO layout's). */
+    fun opensFor(where: com.pokedaisy.app.companion.LayoutScopes.Where) =
+        opensAt(com.pokedaisy.app.companion.LayoutScopes.Level.GAME, where).first
+
+    /** Sets COMPANION OPENS AS at [level] (null: that level follows the one above again, Global the AUTO layout). */
+    fun setOpensAt(
+        level: com.pokedaisy.app.companion.LayoutScopes.Level, where: com.pokedaisy.app.companion.LayoutScopes.Where, v: Int?,
+    ) {
+        if (level == com.pokedaisy.app.companion.LayoutScopes.Level.GLOBAL) companionOpensAs = v ?: com.pokedaisy.app.companion.OpensAs.AUTO
+        else com.pokedaisy.app.companion.LayoutScopes.set(this, com.pokedaisy.app.companion.LayoutScopes.Key.OPENS, level, where, v)
+    }
+
+    /** COMPANION OPENS AS' side panels: PANEL LOOK > GLASS, see-through over the game, which keeps its place (SOLID: the
+     * game moves aside). One setting for every game, as on the desktop. */
+    var panelGlass: Boolean
+        get() = p.getBoolean("panel_glass", false)
+        set(v) = p.edit().putBoolean("panel_glass", v).apply()
+
+    /**
+     * The one-time move to COMPANION OPENS AS ([com.pokedaisy.app.companion.OpensAs.move]): a COMPANION VIEW saved
+     * before it (or the two switches before that) that said how the companion opened gives that opening to COMPANION
+     * OPENS AS and becomes GAME ONLY; a profile's or a game's own view moves into that level's own. A player who never
+     * picked a view has nothing to move and gets the AUTO layout.
+     */
+    private fun moveOpens() {
+        val e = p.edit()
+        if (p.contains("companion_view") || p.contains("companion_window") || p.contains("companion_full_screen")) {
+            val m = com.pokedaisy.app.companion.OpensAs.move(companionView)
+            e.putInt("companion_view", m.view.id).remove("companion_window").remove("companion_full_screen")
+            if (!p.contains("companion_opens")) m.opens?.let { e.putInt("companion_opens", it.id) }
+            if (m.glass) e.putBoolean("panel_glass", true)
+        }
+        for ((k, v) in p.all) {
+            if (!k.startsWith("companion_view_") || v !is Int) continue
+            val m = com.pokedaisy.app.companion.OpensAs.move(com.pokedaisy.app.companion.CompanionView.of(v))
+            val opens = m.opens ?: continue
+            val level = k.removePrefix("companion_view_")
+            e.putInt(k, m.view.id)
+            if (!p.contains("companion_opens_$level")) e.putInt("companion_opens_$level", opens.id)
+        }
+        e.putBoolean("opens_moved", true).apply()
     }
 
     /** COMPANION VIEW's wings (BATTLE WINGS, WINGS): how wide they are against how large the game is (SETTINGS > WING

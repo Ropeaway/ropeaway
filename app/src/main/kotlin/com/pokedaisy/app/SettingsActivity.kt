@@ -186,6 +186,8 @@ class SettingsActivity : ComponentActivity() {
     private var n3dsLayoutPicker by mutableStateOf(false)
     /** SCREEN > COMPANION VIEW's pick-list with its miniatures (CompanionViewPicker) is open. */
     private var companionViewPicker by mutableStateOf(false)
+    /** SCREEN > COMPANION OPENS AS' pick-list with its miniatures (OpensAsPicker) is open. */
+    private var opensPicker by mutableStateOf(false)
     /** SCREEN > LAYOUT FOR here: GLOBAL (null) or a console profile, the level COMPANION VIEW's row changes. */
     private var layoutFor by mutableStateOf<com.pokedaisy.app.companion.LayoutScopes.Profile?>(null)
 
@@ -362,6 +364,7 @@ class SettingsActivity : ComponentActivity() {
         BackHandler(enabled = dsLayoutPicker) { dsLayoutPicker = false }
         BackHandler(enabled = n3dsLayoutPicker) { n3dsLayoutPicker = false }
         BackHandler(enabled = companionViewPicker) { companionViewPicker = false }
+        BackHandler(enabled = opensPicker) { opensPicker = false }
         BackHandler(enabled = touchEditing) { touchBack.back() }
         BackHandler(enabled = hotkeyClash != null) { hotkeyClash = null }
         val m = rememberGbaTextMetrics()
@@ -588,6 +591,15 @@ class SettingsActivity : ComponentActivity() {
                     prefs.companionViewAt(layoutLevel, layoutWhere).first, m,
                     onPick = { prefs.setCompanionViewAt(layoutLevel, layoutWhere, it); companionViewPicker = false; revision++ },
                     onDismiss = { companionViewPicker = false },
+                )
+            }
+
+            if (opensPicker) {
+                com.pokedaisy.app.companion.ui.OpensAsPicker(
+                    com.pokedaisy.app.companion.OpensAs.of(prefs.opensAt(layoutLevel, layoutWhere).first),
+                    com.pokedaisy.app.companion.OpensAs.entries.filter { it != com.pokedaisy.app.companion.OpensAs.SECOND_SCREEN }, m,
+                    onPick = { prefs.setOpensAt(layoutLevel, layoutWhere, it.id); opensPicker = false; revision++ },
+                    onDismiss = { opensPicker = false },
                 )
             }
 
@@ -1568,13 +1580,38 @@ class SettingsActivity : ComponentActivity() {
             SettingRow(
                 tk("COMPANION VIEW"), prefs.companionViewAt(layoutLevel, layoutWhere).first.label,
                 labelBadge = com.pokedaisy.app.companion.NewFeatures.badge(com.pokedaisy.app.companion.NewFeatures.COMPANION_VIEWS),
-                subtitle = if (layoutFor == null) "Wings, a window, a panel, a drawer or full screen"
+                subtitle = if (layoutFor == null) "The game alone, or wings beside it"
                 else "Set at " + com.pokedaisy.app.companion.LayoutScopes.levelName(prefs.companionViewAt(layoutLevel, layoutWhere).second, layoutWhere),
             ) { companionViewPicker = true }.takeIf { !usesSecondScreen },
             SettingRow("FOLLOW GLOBAL AGAIN", null, subtitle = "Let go of this profile's own COMPANION VIEW") {
                 prefs.setCompanionViewAt(layoutLevel, layoutWhere, null)
                 revision++
             }.takeIf { !usesSecondScreen && layoutFor != null && prefs.companionViewAt(layoutLevel, layoutWhere).second == layoutLevel },
+            // Where the open companion goes in every view: a side panel by default (the AUTO layout's pick here), set at
+            // LAYOUT FOR's level; AUTO above GLOBAL. With a second screen the companion is on it.
+            prefs.opensAt(layoutLevel, layoutWhere).let { (v, at) ->
+                SettingRow(
+                    tk("COMPANION OPENS AS"),
+                    com.pokedaisy.app.companion.OpensAs.of(v)?.label ?: (tk("AUTO") + ": " + com.pokedaisy.app.companion.OpensAs.SIDE_RIGHT.label),
+                    labelBadge = com.pokedaisy.app.companion.NewFeatures.badge(com.pokedaisy.app.companion.NewFeatures.OPENS_AS),
+                    subtitle = "Set at " + com.pokedaisy.app.companion.LayoutScopes.levelName(at, layoutWhere),
+                ) { opensPicker = true }.takeIf { !usesSecondScreen }
+            },
+            prefs.opensAt(layoutLevel, layoutWhere).second.takeIf { it == layoutLevel }?.let {
+                SettingRow(
+                    "FOLLOW " + com.pokedaisy.app.companion.LayoutScopes.levelName(
+                        com.pokedaisy.app.companion.LayoutScopes.above(layoutLevel, layoutWhere, com.pokedaisy.app.companion.LayoutScopes.Key.OPENS), layoutWhere,
+                    ) + " AGAIN",
+                    null, subtitle = "Let go of this level's own COMPANION OPENS AS",
+                ) {
+                    prefs.setOpensAt(layoutLevel, layoutWhere, null)
+                    revision++
+                }.takeIf { !usesSecondScreen }
+            },
+            SettingRow(tk("PANEL LOOK"), if (prefs.panelGlass) tk("GLASS") else tk("SOLID"), subtitle = "Glass: see-through over the game, which keeps its place") {
+                prefs.panelGlass = !prefs.panelGlass
+                revision++
+            }.takeIf { !usesSecondScreen && (com.pokedaisy.app.companion.OpensAs.of(prefs.opensAt(layoutLevel, layoutWhere).first) ?: com.pokedaisy.app.companion.OpensAs.SIDE_RIGHT).side },
             // The wings' width against the game's size (BATTLE WINGS, WINGS).
             SettingRow(
                 tk("WING ROOM"), prefs.wingRoom.label, subtitle = "How wide the wings are beside the game",

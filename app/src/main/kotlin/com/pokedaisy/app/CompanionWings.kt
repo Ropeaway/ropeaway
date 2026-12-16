@@ -18,16 +18,15 @@ import com.pokedaisy.app.companion.ui.LocalClickSound
 import com.pokedaisy.app.companion.ui.WingPane
 
 /**
- * COMPANION VIEW's wings on one screen held sideways (BATTLE WINGS in a battle, WINGS all the time, STEP BACK while the
- * companion is open): the game at a whole-number scale in the middle ([CompanionViewLayout], the desktop's
- * view_layout.c), the party in the left wing, the battle or the map in the right one, and a line of facts above and below
- * the game where the rows there are worth it. The game's view gets margins for its place ([GameStageLayout] fits it
- * there); a change of layout (a battle starting, STEP BACK's companion opening) eases over
- * [CompanionViewLayout.ANIMATION_MS], as on the desktop.
+ * COMPANION VIEW's wings on one screen held sideways (BATTLE WINGS in a battle, WINGS all the time): the game at a
+ * whole-number scale in the middle ([CompanionViewLayout], the desktop's view_layout.c), the party in the left wing, the
+ * battle or the map in the right one, and a line of facts above and below the game where the rows there are worth it.
+ * The game's view gets margins for its place ([GameStageLayout] fits it there); a change of layout (a battle starting)
+ * eases over [CompanionViewLayout.ANIMATION_MS], as on the desktop.
  *
- * Off ([active] false: two screens, a phone upright, a fold, a DS game, a SKIN) or in a view with no wings, it leaves the
- * game's margins alone, so [SidePanel]'s locked panel keeps its own. Where the companion opens is [SidePanel]'s
- * ([companionPlace] for STEP BACK).
+ * Off ([active] false: two screens, a phone upright, a fold, a DS game, a SKIN, a solid side panel open) or in a view
+ * with no wings, it leaves the game's margins alone, so [SidePanel]'s panel keeps its own. Where the companion opens is
+ * [SidePanel]'s (COMPANION OPENS AS).
  */
 class CompanionWings(
     private val root: FrameLayout,
@@ -110,13 +109,6 @@ class CompanionWings(
             field = v
             onHud(v)
         }
-
-    /** STEP BACK: where the open companion goes on a [w] x [h] screen (the right wing); null for any other view. */
-    fun companionPlace(w: Int, h: Int): ViewRect? {
-        if (view != CompanionView.STEP_BACK || w <= 0 || h <= 0) return null
-        return CompanionViewLayout.layout(view, ViewState(w, h, frameW, frameH, true, battle, wingRoom = wingRoom, stretch = stretch))
-            .companionPlace.takeIf { !it.empty }
-    }
 
     private fun apply(animate: Boolean) {
         val sameSize = root.width == lastW && root.height == lastH
