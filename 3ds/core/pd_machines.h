@@ -24,6 +24,12 @@ extern const uint16_t pd_unbound_machine_items[];  // each machine's item id, in
 extern const int pd_unbound_machine_items_count;
 extern const uint8_t pd_unbound_machine_learnsets[];  // 16 bytes a species, bit n the machine at index n
 extern const int pd_unbound_machine_learnsets_count;
+extern const uint16_t pd_radical_red_machine_moves[];  // Radical Red's, the same way
+extern const int pd_radical_red_machine_moves_count;
+extern const uint16_t pd_radical_red_machine_items[];
+extern const int pd_radical_red_machine_items_count;
+extern const uint8_t pd_radical_red_machine_learnsets[];
+extern const int pd_radical_red_machine_learnsets_count;
 
 struct pd_machine {
     char label[8];  // "TM24", "HM01", "TM120"

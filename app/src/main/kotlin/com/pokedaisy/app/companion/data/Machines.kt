@@ -21,7 +21,8 @@ data class MoveFacts(val type: Int, val kind: MoveKind?, val power: Int, val acc
  * - Gen 4 and 5 (Diamond to White 2 and their hacks): the dex tables' machine list ([Gen4DexTables.moves], read from a
  *   hack's cart where it changed them), TM01 at item 328, HM01 at 420, Gen 5's TM93..TM95 at 618..620, Origin
  *   HeartGold's TM93..TM130 by [OriginHeartGold.machine];
- * - a hack with machines of its own gets its own table: Pokémon Unbound's 120 TMs and 8 HMs ([unboundMachineMoves]).
+ * - a hack with machines of its own gets its own table: Pokémon Unbound's and Radical Red's 120 TMs and 8 HMs
+ *   ([unboundMachineMoves], [radicalRedMachineMoves]).
  *
  * Any other game (a hack that changed its moves without a table here, the Game Boy games) gets null: the bag keeps
  * the plain "TM24".
@@ -34,11 +35,27 @@ object Machines {
 
     private fun label(hm: Boolean, n: Int) = (if (hm) "HM" else "TM") + "%02d".format(n)
 
+    /** A CFRU hack's own 120 TMs and 8 HMs: moves and item ids in gTMHMMoves' order, learnsets, its moves' facts. */
+    private class Cfru(val moves: IntArray, val items: IntArray, val learnsets: () -> ByteArray, val facts: IntArray)
+
+    private val unbound = Cfru(unboundMachineMoves, unboundMachineItems, { unboundMachineLearnsets }, unboundMoveFacts)
+    private val radicalRed =
+        Cfru(radicalRedMachineMoves, radicalRedMachineItems, { radicalRedMachineLearnsets }, radicalRedMoveFacts)
+
+    /** The running game's own machine table, if it's a hack that has one. */
+    private val cfru: Cfru? get() = when (activeGame) {
+        GameKind.UNBOUND -> unbound
+        GameKind.RADICAL_RED -> radicalRed
+        else -> null
+    }
+
     /** The machine [itemId] is in the running game; null = not one, or not known here. [t]: the dex tables, when read. */
     fun machine(itemId: Int, t: PokedexTables?): Machine? = when {
-        activeGame == GameKind.UNBOUND -> unboundMachineItems.indexOf(itemId).takeIf { it >= 0 }?.let { i ->
-            val hm = i >= 120
-            Machine(label(hm, if (hm) i - 119 else i + 1), unboundMachineMoves[i], hm)
+        cfru != null -> cfru!!.let { c ->
+            c.items.indexOf(itemId).takeIf { it >= 0 }?.let { i ->
+                val hm = i >= 120
+                Machine(label(hm, if (hm) i - 119 else i + 1), c.moves[i], hm)
+            }
         }
         activeGame.isDsGame -> dsMachine(itemId, t)
         movesAreVanilla && itemId in GEN3_TM01 until GEN3_TM01 + 58 -> {
@@ -77,7 +94,7 @@ object Machines {
     fun facts(move: Int): MoveFacts {
         val info = lookupMove(move)
         val packed = when {
-            activeGame == GameKind.UNBOUND -> unboundMoveFacts.getOrNull(move)
+            cfru != null -> cfru!!.facts.getOrNull(move)
             activeGame.isDsGame && dsRetailMoves -> (if (activeGame.isGen5) gen5MoveFacts else gen4MoveFacts).getOrNull(move)
             else -> null
         }?.takeIf { it shr 16 != 3 }
@@ -85,7 +102,7 @@ object Machines {
             val kind = when (packed shr 16) { 0 -> MoveKind.PHYSICAL; 1 -> MoveKind.SPECIAL; else -> MoveKind.STATUS }
             return MoveFacts(info.type, kind, info.power, packed and 0xFF, packed shr 8 and 0xFF)
         }
-        val kind = if (activeGame == GameKind.UNBOUND) null
+        val kind = if (cfru != null) null
         else moveKind(MoveView(info.name, typeName(info.type), 0, info.power, id = move))
         val stats = moveStats(move)
         return MoveFacts(info.type, kind, info.power, stats?.accuracy, stats?.pp)
@@ -97,16 +114,17 @@ object Machines {
         !renegadePlatinum && !originHeartGold && !heartfeltGold && !sacredGold && !gen5Hack
 
     /**
-     * Whether [species] can learn [machine] by it, as the game's party screen tells ABLE / NOT ABLE: Unbound's own
+     * Whether [species] can learn [machine] by it, as the game's party screen tells ABLE / NOT ABLE: a CFRU hack's own
      * gTMHMLearnsets, else the species' machines in the dex ([DexDetails.teachable]); null = not known here.
      */
     fun fits(t: PokedexTables?, g: GuideTables?, species: Int, machine: Machine, itemId: Int): Boolean? {
         if (species <= 0) return null
-        if (activeGame == GameKind.UNBOUND) {
-            val i = unboundMachineItems.indexOf(itemId)
+        cfru?.let { c ->
+            val i = c.items.indexOf(itemId)
+            val learnsets = c.learnsets()
             val at = 16 * species + i / 8
-            if (i < 0 || at >= unboundMachineLearnsets.size) return null
-            return (unboundMachineLearnsets[at].toInt() shr (i % 8)) and 1 != 0
+            if (i < 0 || at >= learnsets.size) return null
+            return (learnsets[at].toInt() shr (i % 8)) and 1 != 0
         }
         t ?: return null
         val teach = DexDetails.teachable(t, g, species) ?: return null

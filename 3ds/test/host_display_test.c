@@ -224,6 +224,13 @@ int main(void) {
         assert(pd_machine(&un,445,&m) && !m.hm && !strcmp(m.label,"TM120"));
         assert(pd_machine(&un,346,&m) && m.hm && !strcmp(m.label,"HM08") && m.move==392);
         assert(pd_machine_fits(&un,25,289+23,85)==1 && pd_machine_fits(&un,129,289+23,85)==0);
+        // Radical Red's own table: its TM01 and HM05 aren't Unbound's.
+        struct pd_game rr=fr;rr.guide=PD_GUIDE_RADICAL_RED;
+        assert(pd_machine(&rr,289,&m) && m.move==365 && !strcmp(m.label,"TM01"));
+        assert(pd_machine(&rr,343,&m) && m.hm && m.move==148 && !strcmp(m.label,"HM05"));
+        assert(pd_machine(&un,343,&m) && m.move==291);
+        assert(pd_machine(&rr,445,&m) && !strcmp(m.label,"TM120") && pd_machine(&rr,346,&m) && m.move==392);
+        assert(pd_machine_fits(&rr,25,289+23,85)==1 && pd_machine_fits(&rr,129,289+23,85)==0);
         struct pd_move_facts f={13,95,PD_MOVE_SPECIAL,100,15};char line[96];
         pd_machine_facts_line(&f,"ELECTRIC",line,sizeof line);
         assert(!strcmp(line,"ELECTRIC  SPECIAL  PWR 95  ACC 100  PP 15"));

@@ -2,10 +2,11 @@
 """The BAG's TM / HM facts for both apps: each game family's machine moves and the move facts the bag shows beside
 them (category, accuracy, PP), for the families whose own data isn't in the app already.
 
-    python3 -I scripts/gen_machine_tables.py <FireRed.gba> <Emerald.gba> <pokediamond dir> <Black.nds> <Unbound.gba>
+    python3 -I scripts/gen_machine_tables.py <FireRed.gba> <Emerald.gba> <pokediamond dir> <Black.nds> <Unbound.gba> \
+        <RadicalRed.gba>
 
 Writes app/src/main/kotlin/com/pokedaisy/app/companion/data/MachineTablesGen.kt and 3ds/core/pd_machines_gen.c (the
-same tables for the desktop host and the 3DS, less Unbound's move facts: the core reads those from the ROM itself).
+same tables for the desktop host and the 3DS, less the hacks' move facts: the core reads those from the ROM itself).
 Numbers only: no names, no text.
 
   - Gen 3 retail: TM01..TM50, HM01..HM08 (items 289..346), read from FireRed 1.0 (USA) and Emerald (USA) at their
@@ -25,6 +26,10 @@ Numbers only: no names, no text.
         (0 physical, 1 special, 2 status).
     Checked: TM24 THUNDERBOLT, TM51 ROOST, TM120 NATURE POWER, HM08 ROCK CLIMB; BULBASAUR fits TM06 and HM01, PIDGEY
     HM02, MAGIKARP no TM06.
+  - Pokemon Radical Red v4.1 (CFRU on FireRed 1.0), the same layout at its own places: gTMHMMoves 0x098224B8 (from the
+    same 0x08125A8C literal), gItems 0x093C0000, gTMHMLearnsets 0x093E6DB4 (from 0x08043C68), species to 1375,
+    gBattleMoves 0x091521D0 (its newer numbers: THUNDERBOLT power 90). Checked: TM24 THUNDERBOLT, HM01..HM08 retail's
+    then ROCK CLIMB; BULBASAUR fits TM06 and HM01, PIDGEY HM02, MAGIKARP no TM06.
 
 Packed facts: accuracy | PP << 8 | category << 16 (0 physical, 1 special, 2 status, 3 not known); accuracy 0 = never
 misses. Move id 0 and holes are 3 << 16.
@@ -43,6 +48,7 @@ FIRERED_SHA1 = "41cb23d8dccc8ebd7c649cd8fbb58eeace6e2fdc"
 EMERALD_SHA1 = "f3ae088181bf583e55daf962a92bb46f4f1d07b7"
 BLACK_SHA1 = "a68b3bedf5c1e53556e41e59cdf396c20b331896"
 UNBOUND_SHA1 = "b4776b82a4c7915d0fadeaa27e013523f99dfd94"
+RADICAL_RED_SHA1 = "964f951a0fdaf209e4ea1344883ef0d557bb3a80"
 
 UNKNOWN = 3 << 16
 
@@ -139,11 +145,12 @@ def gen5_facts(black):
     return out
 
 
-def unbound(d):
+def cfru(d, moves_at, items_at, learn_at, species, battle_at, own_check):
+    """A CFRU hack's 120 TMs and 8 HMs: moves, each machine's item id, learnsets and its moves' facts."""
     table = gba(d, u32(d, gba(d, 0x08125A8C)))
-    assert table == gba(d, 0x09A42B2A), hex(table)
+    assert table == gba(d, moves_at), hex(table)
     moves = [u16(d, table + 2 * i) for i in range(128)]
-    items = gba(d, 0x08876200)
+    items = gba(d, items_at)
     item_index = {}
     for slot in range(1, 1000):
         e = items + 44 * slot
@@ -154,29 +161,43 @@ def unbound(d):
             item_index[iid] = d[e + 25] - 1
     assert len(item_index) == 128 and sorted(item_index.values()) == list(range(128)), len(item_index)
     assert item_index[312] == 23 and moves[23] == 85, "TM24 THUNDERBOLT"
-    assert item_index[376] == 50 and moves[50] == 395, "TM51 ROOST (Unbound's own move ids)"
-    assert item_index[445] == 119 and item_index[339] == 120 and item_index[346] == 127
-    assert moves[120:] == [15, 19, 57, 70, 291, 249, 127, 392], moves[120:]
-    learn = gba(d, 0x09650484)
-    assert u32(d, gba(d, 0x08043C68)) == 0x09650484
-    species = 1294
+    assert item_index[339] == 120 and item_index[346] == 127
+    own_check(item_index, moves)
+    learn = gba(d, learn_at)
+    assert u32(d, gba(d, 0x08043C68)) == learn_at
 
     def fits(sp, i):
         return d[learn + 16 * sp + i // 8] >> (i % 8) & 1
 
     assert fits(1, 5) and fits(1, 120) and fits(16, 121) and not fits(129, 5)
     learnsets = d[learn:learn + 16 * species]
-    battle = gba(d, 0x08900000)
+    battle = gba(d, battle_at)
     top = max(moves)
     facts = [UNKNOWN]
     for m in range(1, top + 1):
         r = d[battle + 12 * m:battle + 12 * m + 12]
         facts.append(pack(r[3], r[4], r[10]) if r[10] <= 2 else UNKNOWN)
-    assert facts[85] == pack(100, 15, 1) and facts[92] == pack(90, 10, 2) and facts[1] == pack(100, 35, 0)
+    assert facts[92] == pack(90, 10, 2) and facts[1] == pack(100, 35, 0), (facts[92], facts[1])
+    assert facts[85] == pack(100, 15, 1), facts[85]
     index = [0] * 128
     for iid, i in item_index.items():
         index[i] = iid
     return moves, index, learnsets, facts
+
+
+def unbound(d):
+    def own(item_index, moves):
+        assert item_index[376] == 50 and moves[50] == 395, "TM51 ROOST (Unbound's own move ids)"
+        assert item_index[445] == 119
+        assert moves[120:] == [15, 19, 57, 70, 291, 249, 127, 392], moves[120:]
+    return cfru(d, 0x09A42B2A, 0x08876200, 0x09650484, 1294, 0x08900000, own)
+
+
+def radical_red(d):
+    def own(item_index, moves):
+        assert moves[120:] == [15, 19, 57, 70, 148, 249, 127, 392], moves[120:]
+        assert moves[0] == 365 and moves[50] == 395, (moves[0], moves[50])
+    return cfru(d, 0x098224B8, 0x093C0000, 0x093E6DB4, 1376, 0x091521D0, own)
 
 
 def kt_ints(name, xs, doc, per=16, hexa=False):
@@ -191,7 +212,7 @@ def c_ints(ctype, name, xs, doc, per=16, hexa=False):
 
 
 def main():
-    if len(sys.argv) != 6:
+    if len(sys.argv) != 7:
         sys.exit(__doc__)
     fr = read(sys.argv[1], FIRERED_SHA1)
     em = read(sys.argv[2], EMERALD_SHA1)
@@ -199,7 +220,7 @@ def main():
     g4 = gen4_facts(sys.argv[3])
     g5 = gen5_facts(read(sys.argv[4], BLACK_SHA1))
     ub_moves, ub_items, ub_learn, ub_facts = unbound(read(sys.argv[5], UNBOUND_SHA1))
-    learn_hex = ub_learn.hex()
+    rr_moves, rr_items, rr_learn, rr_facts = radical_red(read(sys.argv[6], RADICAL_RED_SHA1))
 
     docs = [
         ("gen3MachineMoves", "pd_gen3_machine_moves", "uint16_t", g3, False,
@@ -214,28 +235,41 @@ def main():
          "Unbound: each machine's item id, in gTMHMMoves' order."),
         ("unboundMoveFacts", "pd_unbound_move_facts", "uint32_t", ub_facts, True,
          "Unbound's moves by id, to its last machine move: accuracy | PP << 8 | category << 16 (CFRU's split)."),
+        ("radicalRedMachineMoves", "pd_radical_red_machine_moves", "uint16_t", rr_moves, False,
+         "Radical Red's gTMHMMoves: TM01..TM120 then HM01..HM08."),
+        ("radicalRedMachineItems", "pd_radical_red_machine_items", "uint16_t", rr_items, False,
+         "Radical Red: each machine's item id, in gTMHMMoves' order."),
+        ("radicalRedMoveFacts", "pd_radical_red_move_facts", "uint32_t", rr_facts, True,
+         "Radical Red's moves by id, to its last machine move: accuracy | PP << 8 | category << 16 (CFRU's split)."),
     ]
-    head = ("// Generated by scripts/gen_machine_tables.py from the FireRed, Emerald, Black and Unbound carts and\n"
+    learnsets = [("unbound", "UNBOUND", "Unbound", ub_learn), ("radicalRed", "RADICAL_RED", "Radical Red", rr_learn)]
+    head = ("// Generated by scripts/gen_machine_tables.py from the FireRed, Emerald, Black, Unbound and Radical Red carts and\n"
             "// pokediamond's waza_tbl - do not hand-edit; rerun the script instead.\n")
     kt = head.replace("//", "//", 1) + "package com.pokedaisy.app.companion.data\n\n"
     for kname, _, _, xs, hexa, doc in docs:
         kt += kt_ints(kname, xs, doc, hexa=hexa)
-    kt += ("/** Unbound's gTMHMLearnsets, 16 bytes a species (to 1293), as hex: bit n of a species' bytes, the machine at\n"
-           " * index n of [unboundMachineMoves]. */\n"
-           "internal val unboundMachineLearnsets: ByteArray by lazy { unhexBytes(UNBOUND_LEARNSETS) }\n\n"
-           "private const val UNBOUND_LEARNSETS =\n" +
-           "".join(f'    "{learn_hex[i:i + 96]}" +\n' for i in range(0, len(learn_hex), 96)).rstrip(" +\n") + "\n")
+    for kname, const, title, learn in learnsets:
+        h = learn.hex()
+        kt += (f"/** {title}'s gTMHMLearnsets, 16 bytes a species (to {len(learn) // 16 - 1}), as hex: bit n of a species' bytes,\n"
+               f" * the machine at index n of [{kname}MachineMoves]. */\n"
+               f"internal val {kname}MachineLearnsets: ByteArray by lazy {{ unhexBytes({const}_LEARNSETS) }}\n\n"
+               f"private const val {const}_LEARNSETS =\n" +
+               "".join(f'    "{h[i:i + 96]}" +\n' for i in range(0, len(h), 96)).rstrip(" +\n") + "\n\n")
+    kt = kt.rstrip("\n") + "\n"
     open(KT, "w", newline="\n").write(kt)
 
     c = head + '#include "pd_machines.h"\n\n'
     # The desktop reads a GBA ROM's own move records (pd_move_accuracy, pd_move_kind): Unbound's facts aren't needed there.
     for _, cname, ctype, xs, hexa, doc in docs:
-        if cname != "pd_unbound_move_facts":
+        if not cname.endswith("_move_facts") or cname.startswith("pd_gen"):
             c += c_ints(ctype, cname, xs, doc, hexa=hexa)
-    c += ("// Unbound's gTMHMLearnsets: 16 bytes a species, bit n the machine at index n of pd_unbound_machine_moves.\n"
-          f"const uint8_t pd_unbound_machine_learnsets[{len(ub_learn)}] = {{\n" +
-          "".join("    " + ", ".join(str(b) for b in ub_learn[i:i + 32]) + ",\n" for i in range(0, len(ub_learn), 32)) +
-          "};\n" f"const int pd_unbound_machine_learnsets_count = {len(ub_learn)};\n")
+    for kname, _, title, learn in learnsets:
+        cn = "pd_" + ("unbound" if kname == "unbound" else "radical_red")
+        c += (f"// {title}'s gTMHMLearnsets: 16 bytes a species, bit n the machine at index n of {cn}_machine_moves.\n"
+              f"const uint8_t {cn}_machine_learnsets[{len(learn)}] = {{\n" +
+              "".join("    " + ", ".join(str(b) for b in learn[i:i + 32]) + ",\n" for i in range(0, len(learn), 32)) +
+              "};\n" f"const int {cn}_machine_learnsets_count = {len(learn)};\n\n")
+    c = c.rstrip("\n") + "\n"
     open(C, "w", newline="\n").write(c)
     print("wrote", KT, "and", C)
 

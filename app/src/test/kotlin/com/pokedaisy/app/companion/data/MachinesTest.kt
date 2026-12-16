@@ -67,4 +67,20 @@ class MachinesTest {
         val f = Machines.facts(85)
         assertEquals(listOf(100, 15), listOf(f.accuracy, f.pp))
     }
+
+    @Test
+    fun `Radical Red - its own 120 TMs and 8 HMs, not Unbound's`() {
+        activeGame = GameKind.RADICAL_RED
+        val tm24 = Machines.machine(289 + 23, null)
+        assertEquals(Machine("TM24", 85, false), tm24)
+        assertEquals(Machine("TM01", 365, false), Machines.machine(289, null))
+        assertEquals("TM120", Machines.machine(445, null)?.label)
+        assertEquals(Machine("HM05", 148, true), Machines.machine(343, null))  // Unbound's HM05 is another move
+        assertEquals(Machine("HM08", 392, true), Machines.machine(346, null))
+        assertEquals(true, Machines.fits(null, null, 25, tm24!!, 289 + 23))
+        assertEquals(false, Machines.fits(null, null, 129, tm24, 289 + 23))
+        val f = Machines.facts(85)
+        assertEquals(listOf(100, 15), listOf(f.accuracy, f.pp))
+        assertEquals(MoveKind.SPECIAL, f.kind)
+    }
 }
