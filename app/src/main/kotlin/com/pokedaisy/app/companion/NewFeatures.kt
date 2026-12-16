@@ -263,6 +263,9 @@ object NewFeatures {
      * The tag sits on SOUND > MUTE GAME and the QUICK MENU's MUTE row. */
     const val MUTE_BUTTON = "mute_button"
 
+    /** SAVE EDITOR for 3DS games (X to Ultra Moon), as the desktop's. The tag sits on a 3DS game's SAVE EDITOR row. */
+    const val SAVE_EDITOR_3DS = "save_editor_3ds"
+
     /** New default hotkeys (L3 COMPANION, R3 the new DISPLAY LAYOUT, L2 ZOOM TOGGLE, R2 FF TOGGLE), as the desktop's.
      * The tag sits on HOTKEYS' DISPLAY LAYOUT row. */
     const val DEFAULT_HOTKEYS = "default_hotkeys"
@@ -306,6 +309,7 @@ object NewFeatures {
         FANGAME_OLDER,
         NATIVE3DS_ANDROID,
         N3DS_GAMES,
+        SAVE_EDITOR_3DS,
         LIBRARY_FINDS,
         AUTO_COMPANION,
         SAVE_SYNC,

@@ -789,8 +789,9 @@ class LibraryActivity : ComponentActivity() {
                     info?.region.orEmpty(),
                     info?.author?.takeIf { it.isNotEmpty() }?.let { "by $it" }.orEmpty(),
                 ).filter { it.isNotEmpty() }.joinToString(" · ")
-                // A 3DS game keeps one save beside it (no slots) that the save editor can't read yet.
+                // A 3DS game keeps one save beside it (no slots); the save editor reads X to Ultra Moon's.
                 val n3ds = com.pokedaisy.app.n3ds.N3dsCart.isCartName(rom) || rom.absolutePath in fanDirs
+                val edit3ds = rom.absolutePath !in fanDirs && remember(rom.absolutePath) { com.pokedaisy.app.n3ds.Save3ds.editable(rom) }
                 val where = when {
                     rom.absolutePath in fanDirs -> tr("A fan game in your games folder: PLAY starts it where it is, on the FAN GAMES player.")
                     skippedRoms[rom.absolutePath]?.let { it.why != RomFolder.Skip.ENCRYPTED } == true -> skipSentence(skippedRoms.getValue(rom.absolutePath))
@@ -801,7 +802,7 @@ class LibraryActivity : ComponentActivity() {
                 com.pokedaisy.app.companion.ui.look.HomeHero(
                     game = i, meta = meta, about = info?.synopsis.orEmpty(), where = where, progress = null,
                     slots = ropeSlots.takeIf { ropeSlotsFor == rom.absolutePath && !n3ds },
-                    editSave = !n3ds,
+                    editSave = !n3ds || edit3ds,
                 )
             }
             val week = System.currentTimeMillis() - 7L * 24 * 3600 * 1000
@@ -1911,6 +1912,12 @@ class LibraryActivity : ComponentActivity() {
         val isNew = com.pokedaisy.app.companion.NewFeatures.isNew(com.pokedaisy.app.companion.NewFeatures.NATIVE3DS_ANDROID)
         if (RomFolder.native3ds && com.pokedaisy.app.native3ds.Native3ds.plays(rom)) {
             add(RomMenuItem(tr("PLAYER: NATIVE 3DS"), Icons.Filled.SwapHoriz, opens = true, isNew = isNew) { pickNative3ds(rom) })
+        }
+        // The save's money, bag and Pokemon, read and edited from the file (the desktop's editor, n3ds/Save3ds.kt).
+        if (com.pokedaisy.app.n3ds.Save3ds.editable(rom)) {
+            add(RomMenuItem(tr("SAVE EDITOR"), Icons.Filled.Inventory2, opens = true, isNew = com.pokedaisy.app.companion.NewFeatures.isNew(com.pokedaisy.app.companion.NewFeatures.SAVE_EDITOR_3DS)) {
+                startActivity(Intent(this@LibraryActivity, SaveEditorActivity::class.java).putExtra(SaveEditorActivity.EXTRA_ROM, rom.absolutePath))
+            })
         }
         add(RomMenuItem(tr("HIDE"), Icons.Filled.VisibilityOff) { hideRom(rom) })
     }
