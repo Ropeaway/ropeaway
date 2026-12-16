@@ -2,7 +2,7 @@
 // hand: change those and run `make -C 3ds tables`. The keys the 3DS / Linux code uses, in strcmp order (pd_tr.h).
 #include "pd_tr.h"
 
-const struct pd_tr_entry pd_tr_table[962] = {
+const struct pd_tr_entry pd_tr_table[967] = {
     { "  NONE", { "  NONE", "  AUCUN", "  KEINS", "  NESSUNO", "  NINGUNO", "  NENHUM", "  NENHUM" } },
     { "  UNAVAILABLE", { "  UNAVAILABLE", "  INDISPONIBLE", "  NICHT VERFÜGBAR", "  NON DISPONIBILE", "  NO DISPONIBLE", "  INDISPONÍVEL", "  INDISPONÍVEL" } },
     { " (WITH %s)", { " (WITH %s)", " (AVEC %s)", " (MIT %s)", " (CON %s)", " (CON %s)", " (COM %s)", " (COM %s)" } },
@@ -392,6 +392,7 @@ const struct pd_tr_entry pd_tr_table[962] = {
     { "Keeps its count for later", { "Keeps its count for later", "Garde son compte pour plus tard", "Behält den Zähler für später", "Tiene il conteggio per dopo", "Guarda la cuenta para luego", "Guarda a contagem para depois", "Guarda a contagem para depois" } },
     { "LANGUAGE", { "LANGUAGE", "LANGUE (LANGUAGE)", "SPRACHE (LANGUAGE)", "LINGUA (LANGUAGE)", "IDIOMA (LANGUAGE)", "IDIOMA (LANGUAGE)", "IDIOMA (LANGUAGE)" } },
     { "LARGE", { "LARGE", "GRAND", "GROSS", "GRANDE", "GRANDE", "GRANDE", "GRANDE" } },
+    { "LARGE + SMALL", { "LARGE + SMALL", "GRAND + PETIT", "GROSS + KLEIN", "GRANDE + PICCOLO", "GRANDE + PEQUEÑA", "GRANDE + PEQUENA", "GRANDE + PEQUENO" } },
     { "LATER", { "LATER", "PLUS TARD", "SPÄTER", "DOPO", "LUEGO", "DEPOIS", "MAIS TARDE" } },
     { "LAYOUT", { "LAYOUT", "MISE EN PAGE", NULL, "DISPOSIZIONE", "DISPOSICIÓN", NULL, "DISPOSIÇÃO" } },
     { "LCD", { "LCD", NULL, NULL, NULL, NULL, NULL, NULL } },
@@ -561,6 +562,7 @@ const struct pd_tr_entry pd_tr_table[962] = {
     { "OK", { "OK", NULL, NULL, NULL, NULL, NULL, NULL } },
     { "OLD ROD", { "OLD ROD", "CANNE", "ANGEL", "AMO VECCHIO", "CAÑA VIEJA", "VARA VELHA", "VARA VELHA" } },
     { "ON", { "ON", "OUI", "AN", "SÌ", "SÍ", "SIM", "SIM" } },
+    { "ONE SCREEN", { "ONE SCREEN", "UN ÉCRAN", "EIN BILDSCHIRM", "UNO SCHERMO", "UNA PANTALLA", "UMA TELA", "UM ECRÃ" } },
     { "ONE-TAP MOVES", { "ONE-TAP MOVES", "CAPACITÉS EN 1 TAP", "ATTACKEN MIT 1 TIPP", "MOSSE A 1 TOCCO", "MOVIMIENTOS DE 1 TOQUE", "GOLPES EM 1 TOQUE", "GOLPES EM 1 TOQUE" } },
     { "OPEN", { "OPEN", "OUVRIR", "ÖFFNEN", "APRI", "ABRIR", "ABRIR", "ABRIR" } },
     { "OPEN IT", { "OPEN IT", "OUVRIR", "ÖFFNEN", "APRI", "ABRIR", "ABRIR", "ABRIR" } },
@@ -590,6 +592,7 @@ const struct pd_tr_entry pd_tr_table[962] = {
     { "PICK A LEVEL", { "PICK A LEVEL", "CHOISIR UN NIV.", "LEVEL WÄHLEN", "SCEGLI UN LV", "ELEGIR NIVEL", "ESCOLHER NÍVEL", "ESCOLHER NÍVEL" } },
     { "PICK THE SYNC FOLDER", { "PICK THE SYNC FOLDER", "CHOISIR LE DOSSIER SYNCHRO", "SYNC-ORDNER WÄHLEN", "SCEGLI LA CARTELLA SYNC", "ELEGIR LA CARPETA SYNC", "ESCOLHER A PASTA SYNC", "ESCOLHER A PASTA SYNC" } },
     { "PICTURE", { "PICTURE", "IMAGE", "BILD", "IMMAGINE", "IMAGEN", "IMAGEM", "IMAGEM" } },
+    { "PICTURE IN PICTURE", { "PICTURE IN PICTURE", "IMAGE DANS L'IMAGE", "BILD IM BILD", "RIQUADRO", "IMAGEN EN IMAGEN", "IMAGEM NA IMAGEM", "IMAGEM NA IMAGEM" } },
     { "PIN", { "PIN", "ÉPINGLER", "PINNEN", "FISSA", "FIJAR", "FIXAR", "FIXAR" } },
     { "PINK", { "PINK", "ROSE", "ROSA", "ROSA", "ROSA", "ROSA", "ROSA" } },
     { "PIXEL", { "PIXEL", NULL, NULL, NULL, "PÍXEL", NULL, NULL } },
@@ -728,6 +731,7 @@ const struct pd_tr_entry pd_tr_table[962] = {
     { "SHOW ME", { "SHOW ME", "MONTRER", "ZEIG MAL", "MOSTRA", "VER", "MOSTRAR", "MOSTRAR" } },
     { "SHOWN", { "SHOWN", "AFFICHÉ", "SICHTBAR", "VISIBILE", "VISIBLE", "VISÍVEL", "VISÍVEL" } },
     { "SIDE BARS", { "SIDE BARS", "BANDES LATÉRALES", "SEITENBALKEN", "BANDE LATERALI", "BANDAS LATERALES", "BARRAS LATERAIS", "BARRAS LATERAIS" } },
+    { "SIDE BY SIDE", { "SIDE BY SIDE", "CÔTE À CÔTE", "NEBENEINANDER", "AFFIANCATI", "LADO A LADO", "LADO A LADO", "LADO A LADO" } },
     { "SIDE PANEL", { "SIDE PANEL", "PANNEAU LATÉRAL", "SEITENLEISTE", "PANNELLO LATERALE", "PANEL LATERAL", "PAINEL LATERAL", "PAINEL LATERAL" } },
     { "SIGN IN", { "SIGN IN", "CONNEXION", "ANMELDEN", "ACCEDI", "INICIAR SESIÓN", "ENTRAR", "INICIAR SESSÃO" } },
     { "SIGN OUT", { "SIGN OUT", "DÉCONNEXION", "ABMELDEN", "ESCI", "CERRAR SESIÓN", "SAIR", "TERMINAR SESSÃO" } },
@@ -759,6 +763,7 @@ const struct pd_tr_entry pd_tr_table[962] = {
     { "SPEED CYCLE", { "SPEED CYCLE", "VITESSE SUIV.", "TEMPO WECHSELN", "CAMBIA VELOC.", "CAMBIAR VEL.", "TROCAR VEL.", "MUDAR VEL." } },
     { "SPEED OPTIONS", { "SPEED OPTIONS", "OPTIONS DE VITESSE", "TEMPOOPTIONEN", "OPZIONI VELOCITÀ", "OPCIONES DE VELOCIDAD", "OPÇÕES DE VELOCIDADE", "OPÇÕES DE VELOCIDADE" } },
     { "SPOILERS", { "SPOILERS", NULL, "SPOILER", "SPOILER", NULL, NULL, NULL } },
+    { "STACKED", { "STACKED", "EMPILÉS", "ÜBEREINANDER", "IMPILATI", "APILADAS", "EMPILHADAS", "EMPILHADOS" } },
     { "START", { "START", NULL, NULL, NULL, NULL, NULL, NULL } },
     { "START A HUNT", { "START A HUNT", "LANCER UNE CHASSE", "JAGD STARTEN", "INIZIA UNA CACCIA", "EMPEZAR UNA CAZA", "COMEÇAR UMA CAÇA", "COMEÇAR UMA CAÇA" } },
     { "START LINK", { "START LINK", "LANCER LE LIEN", "LINK STARTEN", "AVVIA IL LINK", "INICIAR LINK", "INICIAR LINK", "INICIAR LINK" } },
@@ -966,4 +971,4 @@ const struct pd_tr_entry pd_tr_table[962] = {
     { "♀ ONLY", { "♀ ONLY", "♀ SEULEMENT", "NUR ♀", "SOLO ♀", "SOLO ♀", "SÓ ♀", "SÓ ♀" } },
     { "♂ ONLY", { "♂ ONLY", "♂ SEULEMENT", "NUR ♂", "SOLO ♂", "SOLO ♂", "SÓ ♂", "SÓ ♂" } },
 };
-const int pd_tr_table_count = 962;
+const int pd_tr_table_count = 967;
