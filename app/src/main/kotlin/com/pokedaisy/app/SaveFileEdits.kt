@@ -64,6 +64,20 @@ object SaveFileEdits {
     }
 
     /**
+     * A GBA or DS game's save edited by the desktop's editor ([com.pokedaisy.app.saveedit.SaveEditor]) written over
+     * [rom]'s, the same checked way: [verify] reads the bytes back through the editor (its checksums and both Gen 3
+     * slots) first, and the game boots from the save next time instead of resuming.
+     */
+    fun commitEdit(context: Context, prefs: Prefs, rom: File, expected: ByteArray, edited: ByteArray, verify: (ByteArray) -> String?): Result {
+        verify(edited)?.let { return Result.Failed(it) }
+        val result = write(SavesLocation.saveFor(context, prefs, rom), expected, edited) { SaveBackups.snapshot(it, force = true) }
+        if (result is Result.Written) runCatching {
+            SaveStates(context.getExternalFilesDir(null) ?: context.filesDir, SaveStates.crc32(rom)).freshBootFile.createNewFile()
+        }
+        return result
+    }
+
+    /**
      * A trade: [a]'s and [b]'s saves written together. [b] first; if [a] then fails, [b] is put back as it was (through the
      * same checked write), so neither save ends up with a Pokémon twice or not at all. Blocking.
      */
