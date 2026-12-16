@@ -141,6 +141,24 @@ C.instance_variable_set(:@shape, [16, 9]) # WIDE at 100%: 680x384, held to 640
 wideHeld = [Graphics.width, Graphics.height] == [640, 384]
 puts "own tilemap: zoom out held at #{capped} once #{heldOnce}, wide held #{wideHeld} (#{Graphics.width}x#{Graphics.height})"
 zoomOk &&= capped && heldOnce && wideHeld
+# The pause menu runs inside call_menu, and some games never set in_menu for it (Reminiscencia): the game's own size
+# for as long as call_menu runs, not the zoom back a second later over the open menu, then the zoom again after it.
+$scene.send(:remove_instance_variable, :@spritesets)
+C.instance_variable_set(:@shape, nil)
+C.instance_variable_set(:@zoom, -1)
+8.times { step.call(false) }
+zoomedBefore = Graphics.height == 480
+class Scene_Map; attr_accessor :menuSteps; def call_menu; @menuSteps.call; end; end
+C.instance_variable_set(:@zoomHooked, false)
+C.send(:hook_zoom)
+menuSizes = []
+$scene.menuSteps = lambda { 12.times { step.call(false); menuSizes << Graphics.height } }
+$scene.call_menu
+menuHeld = menuSizes.uniq == [384]
+8.times { step.call(false) }
+menuBack = Graphics.height == 480 && !(C.respond_to?(:menuOpen) && C.menuOpen)
+puts "pause menu: zoomed before #{zoomedBefore}, own size while open #{menuHeld} #{menuSizes.uniq.inspect}, back after #{menuBack}"
+zoomOk &&= zoomedBefore && menuHeld && menuBack
 # One mapping: PokeDaisy's ZOOM labels (pc_game.c's PC_ZOOM_PCT) are the companion's steps as a share of the game.
 table = File.open(File.join(File.dirname(ARGV[0]), 'pc_game.c'), 'rb') { |f| f.read }[/PC_ZOOM_PCT\[\] = \{([^}]*)\}/, 1].to_s
 labels = table.split(',').map { |x| x.to_i }

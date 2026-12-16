@@ -768,6 +768,9 @@ Every change, one line each (a pull request that changes what the fork adds upda
   zoom the map through 67%, 80%, 100%, 133% and 200%. Messages, menus and battles stay at the game's own size, and the
   zoom is kept per game. On both, Reborn, Desolation and Rejuvenation (drawn with the player's own tiles, which reach
   only an RPG Maker XP screen) zoom out to 80% at most and widen only that far, so their maps no longer stop part way.
+- **A fan game's own pause menu stays at the game's size while it's open**: in games whose menu doesn't tell the
+  player it's open (Reminiscencia), or where a script clears that while it's up (GS Vitro), the zoom came back a second
+  after the menu opened and the menu was drawn zoomed, off in a corner or cut off. On Windows and Android.
 - **Smoother walking in big PC fan games**: the companion reads the bag and the dex for `BAG`, `DEX` and `GUIDE` when
   the game menu opens and every 15 seconds, not every 3 (Fire Ash stuttered about 100 ms each time).
 - **Accented PC fan game titles read right**: a title saved in the old Windows code page (Floral Tempus, Keishou)
