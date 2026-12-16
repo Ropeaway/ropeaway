@@ -25,7 +25,8 @@ module RopeawayFanError
   # [e] is an error the game ended with, not a quit.
   def failure?(e)
     return false unless e.is_a?(Exception)
-    e.class.ancestors.none? { |c| QUIET.include?(c.name.to_s) }
+    e.class.ancestors.each { |c| return false if QUIET.include?(c.name.to_s) }
+    true
   end
 
   # The script section's name for a backtrace [file]: mkxp-z names sections "Section012" (RGSS1 and 2), "{0012}"

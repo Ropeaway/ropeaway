@@ -160,6 +160,7 @@ Dir.mktmpdir do |dir|
             raise
           else
             pbPrintException(e)
+            raise Reset.new if e.is_a?(Hangup)
           end
         end
         return ret
@@ -195,6 +196,7 @@ Dir.mktmpdir do |dir|
       module RopeawayFanError; LOG = #{log.inspect}; end
       load #{PATCH.inspect}
       class Reset < Exception; end
+      class Hangup < Exception; end
       module Android
         def self.bridge(cmd, arg)
           File.write(#{seen.inspect}, cmd + "\\n" + arg)
@@ -232,6 +234,12 @@ Dir.mktmpdir do |dir|
 
   r = caught.call('raise Reset', wait_for_f12: false)
   check("mkxp-z's reset goes on as before", [r[:box], r[:seen], r[:log]], [nil, nil, nil])
+
+  r = caught.call("raise Hangup, 'slow'", wait_for_f12: false)
+  check('a hang the game resets after is left to the game', [r[:seen], r[:log]], [nil, nil])
+
+  r = caught.call('exit', wait_for_f12: false)
+  check('a quit inside the handled Main', [r[:ok], r[:box], r[:seen], r[:log]], [true, nil, nil, nil])
 
   r = caught.call('$scene = nil')
   check('a game that ends well waits as it always did', [r[:seen], r[:log], r[:frozen]], [nil, nil, 'frozen'])
