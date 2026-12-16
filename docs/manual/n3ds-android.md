@@ -56,9 +56,11 @@ as native code instead once you've picked its built game (see
 [Playing X as native code](library.md#playing-x-as-native-code)).
 
 On a device with two screens (the AYN Thor, the Retroid Pocket Duo) the top
-screen is on the main display and the touch screen on the other. On one
-screen, `3DS LAYOUT` says where the two go (see below). Touch the touch screen
-with your finger.
+screen is on the main display and the touch screen on the other. With
+`SINGLE SCREEN` on in `SETTINGS` > `SCREEN`, or on a device with one screen,
+both go on the main display, where `3DS LAYOUT` says (see below), and the
+second screen stays free. Touch the touch screen with your finger. (Before
+0.4.76, a 3DS game used both screens even with `SINGLE SCREEN` on.)
 
 Your controller works with the buttons you set in `GAME BUTTONS` for DS games,
 `X` and `Y` included. The left stick is the 3DS circle pad. Without a
@@ -94,8 +96,9 @@ layout while you play and names it. Your `TOUCH SCREEN` hotkey (`L2`) brings
 the touch screen in over the game in `ONE SCREEN`, or grows it in `TOUCH IN
 WING`: press it to bring it in and again to put it away, or hold it and let go.
 
-A layout needs no second display: with one, the top screen stays on the main
-display and the touch screen on the other, as before.
+`3DS LAYOUT` is in `SETTINGS` when the game has one screen to use: on a device
+with one, or with `SINGLE SCREEN` on. With a second screen in use, the top
+screen stays on the main display and the touch screen on the other, as before.
 
 ## If the 3DS player doesn't start
 

@@ -400,7 +400,9 @@ class N3dsActivity : ComponentActivity() {
     private fun bothChanged() = tr("Your save changed while the game ran, so it was kept. The game's save is in the 3DS backups.")
 
     private fun startSession(): N3dsSession {
-        val second = Screens.second(this)
+        // The second screen, or none with SINGLE SCREEN on (the GBA / DS player's rule): then 3DS LAYOUT places both
+        // screens on this one, and no presentation is made.
+        val second = Screens.forGame(this, prefs)
         // The touch screen always on a surface of its own (the second display's, or one this screen places by 3DS LAYOUT);
         // Azahar's own one-surface layout only if that surface never came.
         val s = N3dsSession(this, rom, input, root, N3dsNative.LAYOUT_STACKED, wantsTouchSurface = { true }, onEnded = ::ended,
