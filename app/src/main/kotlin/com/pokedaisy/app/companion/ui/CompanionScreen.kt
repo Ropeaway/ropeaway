@@ -783,13 +783,17 @@ fun CompanionScreen(
                         } else if (tab == "ITEMS") {
                             // Draws its own bag-screen panels (folder tabs + list
                             // window) straight over the game backdrop, like PARTY.
-                            val tmTables = learnContext?.tables
-                            val tmMoves = rememberLoaded(tmTables, cached = { null }, load = {
-                                tmTables?.let { com.pokedaisy.app.companion.data.MoveLearning.tmMoveNames(it) }
+                            // A TM / HM's move after its name ("TM24 THUNDERBOLT") and, opened, its facts and who can learn it.
+                            val dexTables = snapshot.pokedex?.tables
+                            val itemIds = snapshot.items.map { it.itemId }
+                            val tmMoves = rememberLoaded(dexTables, activeGame, itemIds, cached = { null }, load = {
+                                com.pokedaisy.app.companion.data.Machines.names(dexTables, itemIds)
                             }).orEmpty()
                             ItemsScreen(
                                 snapshot.items, modifier = Modifier.fillMaxSize(), itemUse = itemUse, tmMoves = tmMoves, party = snapshot.party,
-                                itemExtra = learnContext?.let { ctx -> { item, text, shadow -> TmLearnersRow(ctx, snapshot.party, item, text, shadow, rememberGbaTextMetrics()) } },
+                                itemExtra = { item, text, shadow ->
+                                    MachineDetails(dexTables, snapshot.guideTables, snapshot.party, item, hintsOn, text, shadow, rememberGbaTextMetrics())
+                                },
                             )
                         } else if (tab == "BATTLE") {
                             // Three full-tab panes: the touch controls, and the

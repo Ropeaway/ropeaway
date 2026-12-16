@@ -49,6 +49,13 @@ struct DsDexArt {
 };
 DsDexArt ds_dex_art(const std::vector<uint8_t>&,DsGame);
 DsDexPage ds_dex_page(const DsDexArt&,DsGame,int species);
+// The machines a species fits (the DEX page's list, without its picture), each game family's own.
+std::vector<DsDexMachine> ds_dex_machines(const DsDexArt&,DsGame,int species);
+// The machine DS item `item` is in the running game (the BAG's TM / HM pocket); move 0 = not a machine. art (may be
+// null) holds HeartFelt Gold's own machine moves.
+DsDexMachine ds_item_machine(const DsDexArt* art,DsGame game,int item);
+// Whether species fits machine in game: 1 yes, 0 no, -1 not known (the cart's learnsets not read).
+int ds_machine_fits(const DsDexArt& art,DsGame game,int species,const DsDexMachine& machine);
 std::vector<DsDexMove> ds_level_moves(const DsDexArt&,DsGame,int species);
 // HeartFelt Gold's level-up table: bytes a species id (164 in the 1.0.15 build, 136 in an earlier one).
 int ds_heartfelt_learnset_stride(const std::vector<uint8_t>& table);

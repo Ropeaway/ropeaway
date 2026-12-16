@@ -186,6 +186,8 @@ const char* ds_place(int id,DsGame game=DsGame::Platinum);
 const char* ds_nature(int id);
 const char* ds_status(const DsMon& mon);
 
+// The running game's moves are its retail cart's (no hack's own move table): the BAG's TM facts (pd_ds_move_facts).
+bool ds_retail_moves(DsGame game);
 int ds_move_type(int id,DsGame game=DsGame::Platinum);
 int ds_move_power(int id,DsGame game=DsGame::Platinum);
 int ds_species_type(int id,int slot,DsGame game=DsGame::Platinum);

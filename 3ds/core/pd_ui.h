@@ -526,6 +526,7 @@ struct pd_host_info {
     bool hasCheats;          // the game has a .cheats file
     char clock[8];           // HOME's status bar: the time now ("14:05"), empty = none
     unsigned long long newTags; // PD_NEW_* bits whose rows carry NEW (pd_new_tags)
+    unsigned long long newWide; // the same from PD_NEW_FIRST_WIDE on: bit (id - PD_NEW_FIRST_WIDE), pd_new_on
     bool hasRomTweaks;       // the host can patch the ROM: the INSTANT TEXT and REUSABLE TMS rows
     bool instantTextFits;    // the ROM's text code is known
     bool hasSkipAnims;       // SKIP ANIMATIONS' row (the desktop host) ...
@@ -652,6 +653,12 @@ struct pd_bag_source {
     const char* (*pocketName)(void*, int);
     bool (*item)(void*, int row, int* pocket, struct pd_item*, bool* quantity);
     const char* (*name)(void*, int);
+    // Optional, for a TM / HM (ItemsScreen's): its move's name, shown after the item's ("TM24 THUNDERBOLT"), NULL = not
+    // a machine; its move's facts on one line (pd_machine_facts_line), false = none; who in the party can learn it
+    // ("NAME ABLE   NAME NOT ABLE"), false = not known.
+    const char* (*machineMove)(void*, int);
+    bool (*machineFacts)(void*, int, char* out, int len);
+    bool (*machineParty)(void*, int, char* out, int len);
 };
 // A list-only dex source: no ROM entry/sprite data is implied by a name.
 struct pd_dex_source {

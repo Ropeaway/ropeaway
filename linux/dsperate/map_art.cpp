@@ -1338,12 +1338,12 @@ std::vector<DsDexMove> ds_level_moves(const DsDexArt& art,DsGame game,int specie
   return moves;
 }
 
-DsDexPage ds_dex_page(const DsDexArt& art,DsGame game,int species){
-  DsDexPage page;
+std::vector<DsDexMachine> ds_dex_machines(const DsDexArt& art,DsGame game,int species){
+  std::vector<DsDexMachine> machines;
   const bool unova=ds_unova(game);
   if(const DsOrigin* origin=game==DsGame::Johto?ds_origin():nullptr){
-    if(species<=0 || species>dsOriginLastNational)return page;
-    page.moves=ds_level_moves(art,game,species);
+    if(species<=0 || species>dsOriginLastNational)return machines;
+    const auto levelMoves=ds_level_moves(art,game,species);
     // A machine fits as its party menu checks: its move in the species' tutor list or level-up moves, RETURN anyone,
     // MEW every one. TM01 .. TM130, then HM01 .. HM08.
     std::vector<int> teachable;
@@ -1351,14 +1351,81 @@ DsDexPage ds_dex_page(const DsDexArt& art,DsGame game,int species){
       const auto list=member(art.tutors,species);
       for(size_t i=0;i+2<=list.size();i+=2)if(u16(list,i)!=0xffff)teachable.push_back(u16(list,i));
     }catch(const std::exception&){}
-    for(const auto& m:page.moves)teachable.push_back(m.move);
+    for(const auto& m:levelMoves)teachable.push_back(m.move);
     auto add=[&](bool hm,int number,int move){
       if(move && (species==151 || move==216 || std::find(teachable.begin(),teachable.end(),move)!=teachable.end()))
-        page.machines.push_back({hm,number,move});
+        machines.push_back({hm,number,move});
     };
     for(int i=0;i<92;++i)add(false,i+1,origin->machines[i]);
     for(int i=0;i<38;++i)add(false,93+i,origin->machines[100+i]);
     for(int i=0;i<8;++i)add(true,i+1,origin->machines[92+i]);
+    return machines;
+  }
+  const bool heartfelt=game==DsGame::Johto && ds_heartfelt();
+  const DsOrigin* boundless=ds_unova_sequel(game) && !ds_redux()?ds_boundless():nullptr;
+  if(species<=0 || species>(boundless?dsBoundlessLastSpecies:unova?649:heartfelt?dsHeartfeltLastSpecies:493))return machines;
+  // HeartFelt Gold: hg-engine's machine order is TM01..TM92, HM01..HM08, then HM07's Dive, TM00, TM93..TM100 and the
+  // newer TMs and TRs past them; the DEX lists the TM01..TM100 and HM01..HM08 a species fits.
+  if(heartfelt && art.machineMoves.size()>=110){
+    const size_t stride=(art.machineMoves.size()+31)/32*4,at=size_t(species)*stride;
+    const auto fits=[&](size_t i){return at+i/8<art.machineBits.size() && (art.machineBits[at+i/8]>>(i%8))&1;};
+    const auto add=[&](size_t i,bool hm,int number){if(fits(i))machines.push_back({hm,number,art.machineMoves[i]});};
+    for(size_t i=0;i<92;++i)add(i,false,int(i)+1);
+    for(size_t i=102;i<110;++i)add(i,false,int(i)-9);
+    for(size_t i=92;i<100;++i)add(i,true,int(i)-91);
+  }
+  if(size_t(species)<art.details.size() && art.details[species].hasMachines){
+    const auto& bits=art.details[species].machineBits;
+    const auto* renegade=game==DsGame::Platinum?ds_renegade():nullptr;
+    const int* moves=boundless && boundless->machines[0]>0?boundless->machines.data():unova?pd_ds_data::tmMovesBlack:
+      game==DsGame::Johto?pd_ds_data::tmMovesHeartGold:renegade?renegade->machines.data():pd_ds_data::tmMovesPlatinum;
+    const int total=unova?101:100,tmCount=unova?95:92;
+    for(int i=0;i<total;++i){
+      if(!(bits[i/8]&(1u<<(i%8))))continue;
+      const bool hm=i>=tmCount;
+      machines.push_back({hm,hm?i-tmCount+1:i+1,moves[i]});
+    }
+  }
+  return machines;
+}
+DsDexMachine ds_item_machine(const DsDexArt* art,DsGame game,int item){
+  const bool unova=ds_unova(game);
+  const DsOrigin* origin=game==DsGame::Johto?ds_origin():nullptr;
+  // TM01..TM92 are items 328..419 and HM01.. 420 on; Gen 5's TM93..TM95 618..620, Origin HeartGold's TM93..TM130 537..574.
+  bool hm=false;int number=0;
+  if(item>=328 && item<=419)number=item-327;
+  else if(item>=420 && item<=(unova?425:427)){hm=true;number=item-419;}
+  else if(unova && item>=618 && item<=620)number=93+item-618;
+  else if(origin && item>=537 && item<537+38)number=93+item-537;
+  else return {false,0,0};
+  int move=0;
+  if(origin)move=hm?origin->machines[91+number]:number<=92?origin->machines[number-1]:origin->machines[7+number];
+  else if(game==DsGame::Johto && ds_heartfelt() && art && art->machineMoves.size()>=110)
+    move=art->machineMoves[hm?91+number:number-1];
+  else{
+    // The DEX's machine lists (ds_dex_machines): TM01..TM92 (Gen 5 TM95), then the HMs.
+    const DsOrigin* boundless=ds_unova_sequel(game) && !ds_redux()?ds_boundless():nullptr;
+    const auto* renegade=game==DsGame::Platinum?ds_renegade():nullptr;
+    const int* moves=boundless && boundless->machines[0]>0?boundless->machines.data():unova?pd_ds_data::tmMovesBlack:
+      game==DsGame::Johto?pd_ds_data::tmMovesHeartGold:renegade?renegade->machines.data():pd_ds_data::tmMovesPlatinum;
+    move=moves[hm?(unova?95:92)+number-1:number-1];
+  }
+  return {hm,number,move};
+}
+int ds_machine_fits(const DsDexArt& art,DsGame game,int species,const DsDexMachine& machine){
+  if(game==DsGame::Johto && ds_origin()){if(art.tutors.empty())return -1;}
+  else if(game==DsGame::Johto && ds_heartfelt() && art.machineMoves.size()>=110){if(art.machineBits.empty())return -1;}
+  else if(size_t(species)>=art.details.size() || !art.details[species].hasMachines)return -1;
+  for(const auto& m:ds_dex_machines(art,game,species))if(m.hm==machine.hm && m.number==machine.number)return 1;
+  return 0;
+}
+DsDexPage ds_dex_page(const DsDexArt& art,DsGame game,int species){
+  DsDexPage page;
+  const bool unova=ds_unova(game);
+  if(game==DsGame::Johto && ds_origin()){
+    if(species<=0 || species>dsOriginLastNational)return page;
+    page.moves=ds_level_moves(art,game,species);
+    page.machines=ds_dex_machines(art,game,species);
     // Its fronts: eight members a species, the front first (160 x 80, linear, both frames), its palette next.
     try{
       const auto pal=palette(member(art.pictures,species*8+1));
@@ -1375,28 +1442,7 @@ DsDexPage ds_dex_page(const DsDexArt& art,DsGame game,int species){
   const bool heartfelt=game==DsGame::Johto && ds_heartfelt();  // retail's fronts, to its 1534 species ids
   const DsOrigin* boundless=ds_unova_sequel(game) && !ds_redux()?ds_boundless():nullptr;  // its fronts past retail's
   if(species<=0 || species>(boundless?dsBoundlessLastSpecies:unova?649:heartfelt?dsHeartfeltLastSpecies:493))return page;
-  // HeartFelt Gold: hg-engine's machine order is TM01..TM92, HM01..HM08, then HM07's Dive, TM00, TM93..TM100 and the
-  // newer TMs and TRs past them; the DEX lists the TM01..TM100 and HM01..HM08 a species fits.
-  if(heartfelt && art.machineMoves.size()>=110){
-    const size_t stride=(art.machineMoves.size()+31)/32*4,at=size_t(species)*stride;
-    const auto fits=[&](size_t i){return at+i/8<art.machineBits.size() && (art.machineBits[at+i/8]>>(i%8))&1;};
-    const auto add=[&](size_t i,bool hm,int number){if(fits(i))page.machines.push_back({hm,number,art.machineMoves[i]});};
-    for(size_t i=0;i<92;++i)add(i,false,int(i)+1);
-    for(size_t i=102;i<110;++i)add(i,false,int(i)-9);
-    for(size_t i=92;i<100;++i)add(i,true,int(i)-91);
-  }
-  if(size_t(species)<art.details.size() && art.details[species].hasMachines){
-    const auto& bits=art.details[species].machineBits;
-    const auto* renegade=game==DsGame::Platinum?ds_renegade():nullptr;
-    const int* moves=boundless && boundless->machines[0]>0?boundless->machines.data():unova?pd_ds_data::tmMovesBlack:
-      game==DsGame::Johto?pd_ds_data::tmMovesHeartGold:renegade?renegade->machines.data():pd_ds_data::tmMovesPlatinum;
-    const int total=unova?101:100,tmCount=unova?95:92;
-    for(int i=0;i<total;++i){
-      if(!(bits[i/8]&(1u<<(i%8))))continue;
-      const bool hm=i>=tmCount;
-      page.machines.push_back({hm,hm?i-tmCount+1:i+1,moves[i]});
-    }
-  }
+  page.machines=ds_dex_machines(art,game,species);
   page.moves=ds_level_moves(art,game,species);
   try{
     // Boundless Black 2's added species: 20 members each from member 15065 (BoundlessBlack2.frontMember).

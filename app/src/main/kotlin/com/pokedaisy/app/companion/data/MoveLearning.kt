@@ -41,13 +41,6 @@ object MoveLearning {
     fun tmMove(t: PokedexTables, itemId: Int): Int? =
         if (!isTm(itemId)) null else DexDetails.tmhmMoves(t)?.getOrNull(itemId - VANILLA_ITEM_TM01)?.takeIf { it > 0 }
 
-    /** Every TM / HM item's move name ("TOXIC" for TM06), for the bag's rows; empty where the TMs aren't read. */
-    fun tmMoveNames(t: PokedexTables): Map<Int, String> {
-        if (!movesAreVanilla) return emptyMap()
-        val moves = DexDetails.tmhmMoves(t) ?: return emptyMap()
-        return moves.withIndex().filter { it.value > 0 }.associate { (i, move) -> VANILLA_ITEM_TM01 + i to lookupMove(move).name }
-    }
-
     fun adviceMon(mon: MonView): AdviceMon = AdviceMon(
         types = mon.types.map(::typeIdOf).filter { it != TYPE_NONE },
         attack = mon.stats?.stats?.getOrNull(STAT_ATK),
@@ -111,6 +104,37 @@ object MoveLearning {
                 else -> TmLearner(i, TmFit.ABLE, MoveAdvisor.advise(am, move, hms))
             }
         }.also { if (learnersCache.size > 64) learnersCache.clear(); learnersCache[key] = it }
+    }
+
+    private val machineCache = ConcurrentHashMap<List<Any?>, List<TmLearner>>()
+
+    private fun machineKey(t: PokedexTables?, g: GuideTables?, party: List<MonView>, itemId: Int): List<Any?> =
+        listOf(t, g, activeGame, itemId, party.map { listOf(it.species, it.isEgg, it.moves.map { m -> m.id }) })
+
+    fun cachedMachineLearners(t: PokedexTables?, g: GuideTables?, party: List<MonView>, itemId: Int): List<TmLearner>? =
+        if (t != null && available(t, g) && isTm(itemId)) cachedLearners(t, g, party, itemId) else machineCache[machineKey(t, g, party, itemId)]
+
+    /**
+     * Who in [party] can learn the TM / HM [itemId] in any game [Machines] knows (ABLE / NOT ABLE / LEARNED, the game's
+     * party screen's words): the original games' with the advice ([learners]), any other's without. Null = not a machine
+     * here, or a species' machines aren't known (no row then, rather than a wrong NOT ABLE).
+     */
+    fun machineLearners(t: PokedexTables?, g: GuideTables?, party: List<MonView>, itemId: Int): List<TmLearner>? {
+        if (t != null && available(t, g) && isTm(itemId)) return learners(t, g, party, itemId)
+        val key = machineKey(t, g, party, itemId)
+        machineCache[key]?.let { return it }
+        val machine = Machines.machine(itemId, t) ?: return null
+        return party.mapIndexed { i, mon ->
+            when {
+                mon.isEgg -> TmLearner(i, TmFit.NOT_ABLE, null)
+                mon.moves.any { it.id == machine.move } -> TmLearner(i, TmFit.LEARNED, null)
+                else -> when (Machines.fits(t, g, mon.species, machine, itemId)) {
+                    true -> TmLearner(i, TmFit.ABLE, null)
+                    false -> TmLearner(i, TmFit.NOT_ABLE, null)
+                    null -> return null
+                }
+            }
+        }.also { if (machineCache.size > 64) machineCache.clear(); machineCache[key] = it }
     }
 
     /** The party member a TM suits best: the biggest gain among those it's worth teaching. */

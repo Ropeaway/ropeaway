@@ -1673,8 +1673,10 @@ open class CompanionScreenshotTest {
                 ItemsScreen(
                     v.items.filter { com.pokedaisy.app.companion.data.MoveLearning.isTm(it.itemId) },
                     androidx.compose.ui.Modifier.fillMaxSize(), initialItemId = tm?.itemId,
-                    tmMoves = com.pokedaisy.app.companion.data.MoveLearning.tmMoveNames(ctx!!.tables),
-                    itemExtra = { item, text, shadow -> TmLearnersRow(ctx!!, v.party, item, text, shadow, rememberGbaTextMetrics()) },
+                    tmMoves = com.pokedaisy.app.companion.data.Machines.names(ctx!!.tables, v.items.map { it.itemId }),
+                    itemExtra = { item, text, shadow ->
+                        MachineDetails(ctx!!.tables, ctx.guide, v.party, item, true, text, shadow, rememberGbaTextMetrics())
+                    },
                 )
             }
             else if (describe) AppTheme { ItemsScreen(v.items, androidx.compose.ui.Modifier.fillMaxSize(), initialItemId = v.items.first().itemId) }

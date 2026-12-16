@@ -8731,6 +8731,8 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
     char newIni[1100];
     snprintf(newIni, sizeof newIni, "%s/new.ini", root);
     host.newTags = pd_new_tags(newIni, (long long)time(NULL));
+    for (int i = PD_NEW_FIRST_WIDE; i < PD_NEW_COUNT; i++)
+      if (pd_new_on(newIni, i, (long long)time(NULL))) host.newWide |= 1ull << (i - PD_NEW_FIRST_WIDE);
   }
   // WILD ENCOUNTERS, AUTO-RUN and RUN INDOORS: the rows work where the quick menu's do (the game's own wild switch,
   // the field read), N/A elsewhere.

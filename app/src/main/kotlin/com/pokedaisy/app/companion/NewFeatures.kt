@@ -283,6 +283,11 @@ object NewFeatures {
      * only (fangame/FanLayout.kt). The tag sits on the view chip beside COMPANION. */
     const val FANGAME_WINGS = "fangame_wings"
 
+    /** BAG's TM / HM pocket: each machine's move after its name, its type, category, power, accuracy and PP, and who in
+     * the party can learn it, for every game family ([com.pokedaisy.app.companion.data.Machines]). The tag sits beside
+     * an open machine's facts. */
+    const val BAG_MACHINES = "bag_machines"
+
     val ALL = listOf(
         HUD, BATTLE_BUTTONS, GAME_HOTKEYS, COMPANION_WINDOW, HUD_PC, QUICK_MENU, HUD_REPEL, SINGLE_SCREEN, MORE_TAB, TOUCH_CONTROLS,
         COMPANION_TAB, REUSABLE_TMS, SHINY_ODDS, UNLIT_SCREEN, LIGHT_COMPANION, X_COMPANION, PLAYER_LOOK, RIVAL_LOOK, TEXT_LOOK, DAY_NIGHT,
@@ -327,6 +332,7 @@ object NewFeatures {
         DS_WINGS,
         N3DS_LAYOUT,
         FANGAME_WINGS,
+        BAG_MACHINES,
     )
 
     private const val DAYS = 7

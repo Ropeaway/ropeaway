@@ -1,6 +1,8 @@
 /* Optional host scaling capability; default 3DS UI stays unchanged. */
 #include "../core/pd_dex.h"
 #include "../core/pd_gb.h"
+#include "../core/pd_machines.h"
+#include "../core/pd_tables.h"
 #include "../core/pd_settings.h"
 #include "../core/pd_ui_internal.h"
 #include <assert.h>
@@ -207,6 +209,25 @@ int main(void) {
     // A FireRed rev 1 header: a supported game (no ROM bytes, so no icons).
     uint8_t header[0xC0]={0};memcpy(header+0xAC,"BPRE",4);header[0xBC]=1;
     struct pd_game fr;pd_game_detect(&fr,header,0x1000000);assert(fr.cfg);
+    {
+        // The BAG's TM / HM pocket (pd_machines.h): retail's machines (TM01 is item 289), Emerald's the same, and
+        // Unbound's own 120 TMs and HMs, with its learnsets.
+        struct pd_machine m;
+        assert(pd_machine(&fr,289+23,&m) && m.move==85 && !m.hm && !strcmp(m.label,"TM24"));
+        assert(pd_machine(&fr,339,&m) && m.hm && m.move==15 && !strcmp(m.label,"HM01"));
+        assert(!pd_machine(&fr,347,&m) && !pd_machine(&fr,288,&m) && !pd_machine(&fr,376,&m));
+        uint8_t eh[0xC0]={0};memcpy(eh+0xAC,"BPEE",4);
+        struct pd_game em;pd_game_detect(&em,eh,0x1000000);assert(em.cfg);
+        assert(pd_machine(&em,289+23,&m) && m.move==85 && pd_machine(&em,345,&m) && m.hm && m.move==127 && pd_machine(&em,346,&m) && m.move==291);
+        struct pd_game un=fr;un.guide=PD_GUIDE_UNBOUND;
+        assert(pd_machine(&un,289+23,&m) && m.move==85 && !strcmp(m.label,"TM24"));
+        assert(pd_machine(&un,445,&m) && !m.hm && !strcmp(m.label,"TM120"));
+        assert(pd_machine(&un,346,&m) && m.hm && !strcmp(m.label,"HM08") && m.move==392);
+        assert(pd_machine_fits(&un,25,289+23,85)==1 && pd_machine_fits(&un,129,289+23,85)==0);
+        struct pd_move_facts f={13,95,PD_MOVE_SPECIAL,100,15};char line[96];
+        pd_machine_facts_line(&f,"ELECTRIC",line,sizeof line);
+        assert(!strcmp(line,"ELECTRIC  SPECIAL  PWR 95  ACC 100  PP 15"));
+    }
     ui.tab=PD_TAB_PARTY;ui.summarySlot=-1;ui.focusId=-1;
     pd_ui_draw(&ui,&c,&fr,&party,&noHost);
     struct pd_hit cell[3];int slots=0;

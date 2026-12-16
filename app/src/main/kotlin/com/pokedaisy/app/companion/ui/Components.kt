@@ -173,7 +173,12 @@ fun MatchupChipRow(heading: String, list: List<TypeMatchup>) {
 /** The move's category beside its [TypeBadge] ([moveKind]); nothing where the game's rule isn't known. */
 @Composable
 fun MoveKindIcon(mv: com.pokedaisy.app.companion.data.MoveView, m: GbaTextMetrics) {
-    val kind = com.pokedaisy.app.companion.data.moveKind(mv) ?: return
+    MoveKindIcon(com.pokedaisy.app.companion.data.moveKind(mv) ?: return, m)
+}
+
+/** [kind]'s icon, a small gap before it. */
+@Composable
+fun MoveKindIcon(kind: com.pokedaisy.app.companion.data.MoveKind, m: GbaTextMetrics) {
     val art = when (kind) {
         com.pokedaisy.app.companion.data.MoveKind.PHYSICAL -> PixelIcons.movePhysical
         com.pokedaisy.app.companion.data.MoveKind.SPECIAL -> PixelIcons.moveSpecial
