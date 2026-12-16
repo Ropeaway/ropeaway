@@ -58,6 +58,10 @@ check_has('the backtrace, named', r, "\n\nMain:3:in ")
 e = WeakHardwareError.new('x')
 e.set_backtrace(["Section002:3:in `<main>'", "ruby:1:in `eval'"])
 check("the player's eval is left out", F.trace(e, SCRIPTS), ["Main:3:in `<main>'"])
+# A Ruby 1.8 game: ruby18.rb's compiled section sits between the player and the section.
+e.set_backtrace(["Section002:1:in `<compiled>'", '/data/user/0/x/files/runtime/patch_ruby18.rb:174:in `eval\'',
+                 '/data/user/0/x/files/runtime/patch_ruby18.rb:174:in `run\'', "Section002:1:in `<main>'", "-e:in `eval'"])
+check("Ropeaway's own steps are left out", F.trace(e, SCRIPTS), ["Main:1:in `<compiled>'", "Main:1:in `<main>'"])
 
 e = raised("def deep(n); n.zero? ? raise(ArgumentError, 'boom') : deep(n - 1); end\ndeep(14)", 'Section001')
 r = F.report(e, SCRIPTS, 10)
@@ -108,6 +112,17 @@ Dir.mktmpdir do |dir|
   check_has('the log', log, "Script 'Main' line 2: TypeError occurred.\n\nno implicit conversion")
   check_has('the screen', seen, "fan_error\nScript 'Main' line 2: TypeError occurred.")
   check_has('the screen says where the log is', seen, 'Saved in FanGames/Pokemon Test-error.log.')
+
+  # Older Essentials (GS Vitro) replaces Array#first with one that takes no count, and at_exit and exit with lists
+  # of its own, before its error.
+  _, log, seen = game.call(<<~SECTION)
+    class Array; def first; self[0]; end; end
+    module Kernel; def at_exit(&b); (@@later ||= []) << b; end; end
+    def deep(n); n.zero? ? raise(TypeError, 'late') : deep(n - 1); end
+    deep(12)
+  SECTION
+  check_has("a game that replaced the core's methods still says why", seen, "TypeError occurred.\n\nlate\n\nMain:3:in ")
+  check_has('and the rest is in its log', log, "\nBacktrace:\n")
 
   ok, log, seen = game.call('exit')
   check('a game that quits', [ok, log, seen], [true, nil, nil])

@@ -49,10 +49,16 @@ module RopeawayFanError
     s.valid_encoding? ? s : s.scrub('?')
   end
 
-  # The backtrace, named, without the player's own last entry (its eval of the section).
+  # Ropeaway's own steps between the player and a section (ruby18.rb compiles each section and runs it).
+  OWN = %r{/patch_ruby18\.rb:\d+:in [`'](?:RopeawayRuby18\.)?(?:eval|run|eval_file)'\z}
+
+  # The backtrace, named, without the player's own last entry (its eval of the section) and Ropeaway's steps.
+  # Only plain indexing here and below: the games' scripts replace core methods (GS Vitro's Array#first takes no
+  # count), so first(n), each_with_index and the like can fail at the very end.
   def trace(e, scripts = (defined?($RGSS_SCRIPTS) ? $RGSS_SCRIPTS : nil))
-    bt = (e.backtrace || []).map { |b| line(b, scripts) }
-    bt.pop if bt.size > 1 && bt.last =~ /in [`'](Kernel#)?eval'\z/
+    bt = []
+    (e.backtrace || []).each { |b| bt.push(line(b, scripts)) unless b.to_s =~ OWN }
+    bt.pop if bt.size > 1 && bt[-1] =~ /in [`'](Kernel#)?eval'\z/
     bt
   end
 
@@ -61,21 +67,36 @@ module RopeawayFanError
     bt = trace(e, scripts)
     msg = text(e.message).gsub(/(?:Section\d+|\{\d+\})(?=:\d)/) { |f| place(f, scripts) }
     # A script that can't be read (SyntaxError) names its place in the message; any other error, in its backtrace.
-    at = e.is_a?(SyntaxError) && msg =~ /\A(.+?):(\d+):/ ? [$1, $2] : (bt.first.to_s =~ /\A(.*?):(\d+)/m ? [$1, $2] : nil)
+    at = e.is_a?(SyntaxError) && msg =~ /\A(.+?):(\d+):/ ? [$1, $2] : (bt[0].to_s =~ /\A(.*?):(\d+)/m ? [$1, $2] : nil)
     where = at ? "Script '#{at[0]}' line #{at[1]}: " : ''
     out = "#{where}#{e.class} occurred.\n\n#{msg.strip}"
     unless bt.empty?
-      out << "\n\n" << bt.first(shown).each_with_index.map { |b, i| i.zero? ? b : "from #{b}" }.join("\n")
+      out << "\n"
+      i = 0
+      while i < bt.size && i < shown
+        out << "\n" << (i == 0 ? bt[i] : "from #{bt[i]}")
+        i += 1
+      end
       out << "\n(#{bt.size - shown} more in the log)" if bt.size > shown
     end
     out
   end
 
+  # The least that can be said when [report] itself fails: the error's class and message.
+  def plain(e)
+    "#{e.class} occurred.\n\n#{text(e.message)}"
+  rescue Exception
+    'The game stopped with an error.'
+  end
+
   # The log: the time, the screen's text, then the whole backtrace.
-  def log_text(e, scripts = (defined?($RGSS_SCRIPTS) ? $RGSS_SCRIPTS : nil))
+  def log_text(e, scripts = (defined?($RGSS_SCRIPTS) ? $RGSS_SCRIPTS : nil), body = nil)
     bt = trace(e, scripts)
-    out = "#{Time.now.strftime('%Y-%m-%d %H:%M:%S')}\n#{report(e, scripts)}\n"
-    out << "\nBacktrace:\n" << bt.join("\n") << "\n" if bt.size > SHOWN
+    out = "#{Time.now.strftime('%Y-%m-%d %H:%M:%S')}\n#{body || report(e, scripts)}\n"
+    if bt.size > SHOWN
+      out << "\nBacktrace:\n"
+      bt.each { |b| out << b << "\n" }
+    end
     out
   end
 
@@ -106,8 +127,8 @@ module RopeawayFanError
   # At the end: [e] is what the scripts ended with ($!).
   def finish(e)
     return nil unless failure?(e)
-    body = report(e)
-    written = write_log(log_text(e), paths)
+    body = (report(e) rescue plain(e))
+    written = write_log((log_text(e, $RGSS_SCRIPTS, body) rescue "#{body}\n"), paths)
     $stderr.puts("Ropeaway: the game stopped with #{e.class}#{written ? ", written to #{written}" : ''}") rescue nil
     show(written ? "#{body}\n\nSaved in #{File.join(File.basename(File.dirname(written)), File.basename(written))}." : body)
     body

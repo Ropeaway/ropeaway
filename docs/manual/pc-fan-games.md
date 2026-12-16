@@ -575,7 +575,9 @@ screen over it says what went wrong, the way the game's message box does on a
 PC. Its first line names the script, the line and the kind of error
 (`Script 'Main' line 1: TypeError occurred.`), then comes the game's own
 message and the first lines of where it happened. Press `A` or tap the screen
-(Back works too) and the game closes, back to Ropeaway.
+(Back works too) and the game closes, back to Ropeaway. Some games first show a
+short box of their own with the same first line: press `OK` there and the full
+screen follows.
 
 The same text is saved in a file named after the game's folder,
 `<game>-error.log`, beside the game's saves: next to the game's folder when it
