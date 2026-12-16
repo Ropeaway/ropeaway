@@ -105,6 +105,7 @@ internal val trSettings: Map<String, Tr> = mapOf(
     // SETTINGS > COMPANION with a phone upright (portraitPlaceLabel).
     "AT BOTTOM" to Tr(ja = "したはし", fr = "EN BAS", de = "UNTEN", it = "IN BASSO", es = "ABAJO", br = "EMBAIXO", pt = "EM BAIXO", ko = "아래쪽"),
     // SETTINGS > COMPANION VIEW, one screen held sideways (CompanionView).
+    "LAYOUT FOR" to Tr(ja = "レイアウトの はんい", fr = "DISPOSITION POUR", de = "LAYOUT FÜR", it = "LAYOUT PER", es = "DISEÑO PARA", br = "LAYOUT PARA", pt = "DISPOSIÇÃO PARA", ko = "레이아웃 범위"),
     "COMPANION VIEW" to Tr(ja = "コンパニオンの ひょうじ", fr = "VUE COMPAGNON", de = "BEGLEITER-ANSICHT", it = "VISTA COMPAGNO", es = "VISTA COMPAÑERO", br = "VISTA COMPANHEIRO", pt = "VISTA COMPANHEIRO", ko = "컴패니언 보기"),
     "COMPANION BUTTON" to Tr(ja = "コンパニオンの ボタン", fr = "BOUTON COMPAGNON", de = "BEGLEITER-TASTE", it = "PULSANTE COMPAGNO", es = "BOTÓN COMPAÑERO", br = "BOTÃO DO COMPANHEIRO", pt = "BOTÃO COMPANHEIRO", ko = "컴패니언 버튼"),
     "SIDE PANEL" to Tr(ja = "サイドパネル", fr = "PANNEAU LATÉRAL", de = "SEITENLEISTE", it = "PANNELLO LATERALE", es = "PANEL LATERAL", br = "PAINEL LATERAL", pt = "PAINEL LATERAL", ko = "사이드 패널"),

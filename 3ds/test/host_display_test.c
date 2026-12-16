@@ -6,6 +6,7 @@
 #include "../core/pd_settings.h"
 #include "../core/pd_ui_internal.h"
 #include "../core/pd_screen_rows.h"
+#include "../core/pd_layout_scope.h"
 #include <assert.h>
 #include <stdio.h>
 #include <string.h>
@@ -194,8 +195,152 @@ static void test_screen_rows(void) {
         assert(has(&ui, HIT_SETTING + SETTING_GAME_TOUCH) == (kind == PD_SCREEN_NDS));
     }
 }
+// LAYOUT FOR (pd_layout_scope.h): the most specific level with a value wins, a level follows the one above until it
+// has its own and can follow it again, THIS GAME ONLY's COMPANION VIEW moves in once, and the rows change the levels.
+static void test_layout_scopes(void) {
+    // The ids the Android app shares (companion/LayoutScopes.kt reads them from the header and from here).
+    static const char* const ids[PD_LPROFILES] = {"gba", "gb", "nds", "3ds", "fan"};
+    for (int p = 0; p < PD_LPROFILES; p++) assert(!strcmp(pd_layout_profile_id(p), ids[p]));
+    assert(!strcmp(pd_layout_profile_name(PD_LPROFILE_GB), "GB/GBC") && !strcmp(pd_layout_profile_name(PD_LPROFILE_FAN), "FAN RPG"));
+    assert(!strcmp(pd_layout_level_id(PD_LEVEL_GAME), "game") && !strcmp(pd_layout_key_id(PD_LAYOUT_VIEW), "view"));
+    assert(pd_layout_profile_of_kind(PD_SCREEN_N3DS) == PD_LPROFILE_3DS && pd_layout_profile_of_kind(PD_SCREEN_NATIVE_3DS) == PD_LPROFILE_3DS);
+    assert(pd_layout_profile_of_kind(PD_SCREEN_FAN) == PD_LPROFILE_FAN && pd_layout_profile_of_kind(PD_SCREEN_KINDS) == -1);
+
+    // Resolution: Global, then the profile, then the game.
+    struct pd_layout_scopes ls;
+    int global[PD_LAYOUT_KEYS] = {[PD_LAYOUT_VIEW] = PD_VIEW_BATTLE_WINGS};
+    pd_layout_begin(&ls, global, PD_LPROFILE_GBA, true);
+    int from = -1;
+    assert(pd_layout_in_use(&ls, PD_LAYOUT_VIEW, &from) == PD_VIEW_BATTLE_WINGS && from == PD_LEVEL_GLOBAL);
+    pd_layout_set(&ls, PD_LAYOUT_VIEW, PD_LEVEL_PROFILE, PD_VIEW_SIDE_PANEL);
+    assert(ls.profileDirty && !ls.gameDirty);
+    assert(pd_layout_in_use(&ls, PD_LAYOUT_VIEW, &from) == PD_VIEW_SIDE_PANEL && from == PD_LEVEL_PROFILE);
+    pd_layout_set(&ls, PD_LAYOUT_VIEW, PD_LEVEL_GAME, PD_VIEW_FULL_SCREEN);
+    assert(pd_layout_in_use(&ls, PD_LAYOUT_VIEW, &from) == PD_VIEW_FULL_SCREEN && from == PD_LEVEL_GAME);
+    // Each level as its row shows it: Global's own, the profile's own, the game's own.
+    assert(pd_layout_value_at(&ls, PD_LAYOUT_VIEW, PD_LEVEL_GLOBAL, &from) == PD_VIEW_BATTLE_WINGS && from == PD_LEVEL_GLOBAL);
+    assert(pd_layout_value_at(&ls, PD_LAYOUT_VIEW, PD_LEVEL_PROFILE, &from) == PD_VIEW_SIDE_PANEL && from == PD_LEVEL_PROFILE);
+    // Global changing doesn't reach past a level with its own.
+    pd_layout_set(&ls, PD_LAYOUT_VIEW, PD_LEVEL_GLOBAL, PD_VIEW_WINDOW);
+    assert(pd_layout_in_use(&ls, PD_LAYOUT_VIEW, NULL) == PD_VIEW_FULL_SCREEN);
+    // The game follows its profile again, then the profile Global.
+    pd_layout_set(&ls, PD_LAYOUT_VIEW, PD_LEVEL_GAME, PD_LAYOUT_FOLLOWS);
+    assert(!pd_layout_own(&ls, PD_LAYOUT_VIEW, PD_LEVEL_GAME));
+    assert(pd_layout_value_at(&ls, PD_LAYOUT_VIEW, PD_LEVEL_GAME, &from) == PD_VIEW_SIDE_PANEL && from == PD_LEVEL_PROFILE);
+    pd_layout_set(&ls, PD_LAYOUT_VIEW, PD_LEVEL_PROFILE, PD_LAYOUT_FOLLOWS);
+    assert(pd_layout_in_use(&ls, PD_LAYOUT_VIEW, &from) == PD_VIEW_WINDOW && from == PD_LEVEL_GLOBAL);
+    // A bad value isn't kept: Global keeps its own, a profile follows.
+    pd_layout_set(&ls, PD_LAYOUT_VIEW, PD_LEVEL_GLOBAL, PD_COMPANION_VIEWS);
+    assert(ls.global[PD_LAYOUT_VIEW] == PD_VIEW_WINDOW);
+    pd_layout_set(&ls, PD_LAYOUT_VIEW, PD_LEVEL_PROFILE, 99);
+    assert(!pd_layout_own(&ls, PD_LAYOUT_VIEW, PD_LEVEL_PROFILE));
+
+    // LAYOUT FOR's levels: all three in a game, Global and the profile in the library's profile pick, Global alone.
+    char name[40];
+    ls.editing = PD_LEVEL_GLOBAL;
+    assert(pd_layout_next_level(&ls) == PD_LEVEL_PROFILE);
+    ls.editing = PD_LEVEL_PROFILE;
+    assert(pd_layout_next_level(&ls) == PD_LEVEL_GAME);
+    ls.editing = PD_LEVEL_GAME;
+    assert(pd_layout_next_level(&ls) == PD_LEVEL_GLOBAL);
+    assert(!strcmp(pd_layout_level_name(&ls, PD_LEVEL_PROFILE, name, sizeof name), "GBA PROFILE"));
+    assert(!strcmp(pd_layout_level_name(&ls, PD_LEVEL_GAME, name, sizeof name), "THIS GAME"));
+    pd_layout_begin(&ls, global, PD_LPROFILE_NDS, false);
+    assert(!pd_layout_level_there(&ls, PD_LEVEL_GAME) && pd_layout_next_level(&ls) == PD_LEVEL_PROFILE);
+    ls.editing = PD_LEVEL_PROFILE;
+    assert(pd_layout_next_level(&ls) == PD_LEVEL_GLOBAL);
+    pd_layout_set(&ls, PD_LAYOUT_VIEW, PD_LEVEL_GAME, PD_VIEW_WINGS); // no game: nothing to set
+    assert(pd_layout_in_use(&ls, PD_LAYOUT_VIEW, NULL) == PD_VIEW_BATTLE_WINGS);
+    pd_layout_begin(&ls, global, -1, false);
+    assert(pd_layout_next_level(&ls) == PD_LEVEL_GLOBAL);
+    assert(!strcmp(pd_layout_level_name(&ls, PD_LEVEL_GLOBAL, name, sizeof name), "GLOBAL"));
+
+    // The one-time move: THIS GAME ONLY's own view becomes the game's, once; one the levels above give stays theirs.
+    pd_layout_begin(&ls, global, PD_LPROFILE_GBA, true);
+    assert(pd_layout_move_in(&ls, PD_VIEW_STEP_BACK) && ls.game.moved && ls.gameDirty);
+    assert(pd_layout_in_use(&ls, PD_LAYOUT_VIEW, &from) == PD_VIEW_STEP_BACK && from == PD_LEVEL_GAME);
+    assert(!pd_layout_move_in(&ls, PD_VIEW_WINGS) && pd_layout_in_use(&ls, PD_LAYOUT_VIEW, NULL) == PD_VIEW_STEP_BACK);
+    pd_layout_begin(&ls, global, PD_LPROFILE_GBA, true);
+    assert(pd_layout_move_in(&ls, PD_VIEW_BATTLE_WINGS) && ls.game.moved); // the same as Global: nothing of its own
+    assert(!pd_layout_own(&ls, PD_LAYOUT_VIEW, PD_LEVEL_GAME));
+    pd_layout_begin(&ls, global, PD_LPROFILE_GBA, true);
+    assert(!pd_layout_move_in(&ls, -1) && !ls.game.moved); // no THIS GAME ONLY file
+    // LAYOUT FOR starts where the view in use comes from, so a change shows at once.
+    pd_layout_set(&ls, PD_LAYOUT_VIEW, PD_LEVEL_PROFILE, PD_VIEW_WINGS);
+    assert(pd_layout_start_level(&ls) == PD_LEVEL_PROFILE);
+
+    // A level's file: written, read back, a bad line skipped; with nothing of its own it goes.
+    const char* path = "pd-layout-scope-test.ini";
+    struct pd_layout_layer layer, back;
+    pd_layout_layer_clear(&layer);
+    layer.v[PD_LAYOUT_VIEW] = PD_VIEW_GLASS_DRAWER;
+    layer.moved = true;
+    assert(pd_layout_layer_save(path, &layer));
+    assert(pd_layout_layer_load(path, &back) && back.v[PD_LAYOUT_VIEW] == PD_VIEW_GLASS_DRAWER && back.moved);
+    FILE* f = fopen(path, "w");
+    fputs("view=42\nmoved=0\nother=1\n", f);
+    fclose(f);
+    assert(pd_layout_layer_load(path, &back) && back.v[PD_LAYOUT_VIEW] == PD_LAYOUT_FOLLOWS && !back.moved);
+    assert(pd_layout_layer_empty(&back));
+    assert(pd_layout_layer_save(path, &back) && !fopen(path, "r"));
+    assert(!pd_layout_layer_load(path, &back) && pd_layout_layer_empty(&back));
+    layer.v[PD_LAYOUT_VIEW] = PD_LAYOUT_FOLLOWS; // moved alone still keeps its file: the move isn't made again
+    assert(pd_layout_layer_save(path, &layer) && pd_layout_layer_load(path, &back) && back.moved);
+    remove(path);
+
+    // The rows: LAYOUT FOR steps the level, COMPANION VIEW's pick goes to that level, FOLLOW lets it go again.
+    static uint32_t tall[512 * 3000];
+    struct pd_settings settings;
+    pd_settings_defaults(&settings);
+    struct pd_ui ui;
+    pd_ui_init(&ui, &settings);
+    struct pd_snapshot snap = {0};
+    struct pd_game game = {0};
+    struct pd_canvas c;
+    pd_canvas_init(&c, 512, 3000, tall);
+    pd_layout_begin(&ls, global, PD_LPROFILE_GBA, true);
+    settings.companionView = pd_layout_in_use(&ls, PD_LAYOUT_VIEW, NULL);
+    struct pd_host_info host = {.hideScreenMode = true, .fullSettings = true, .androidMenus = true, .hasCompanionView = true,
+                                .batteryPct = -1};
+    ui.tab = PD_TAB_SETTINGS;
+    ui.settingsPage = PAGE_HOME;
+    pd_ui_draw(&ui, &c, &game, &snap, &host); // no levels: COMPANION VIEW alone, as before
+    assert(has(&ui, HIT_SETTING + SETTING_VIEW) && !has(&ui, HIT_SETTING + SETTING_LAYOUT_FOR));
+    host.layoutScopes = &ls;
+    pd_ui_draw(&ui, &c, &game, &snap, &host);
+    assert(has(&ui, HIT_SETTING + SETTING_LAYOUT_FOR) && !has(&ui, HIT_SETTING + SETTING_LAYOUT_FOLLOW));
+    tap(&ui, HIT_SETTING + SETTING_LAYOUT_FOR);
+    tap(&ui, HIT_SETTING + SETTING_LAYOUT_FOR);
+    assert(ls.editing == PD_LEVEL_GAME);
+    pd_ui_draw(&ui, &c, &game, &snap, &host);
+    tap(&ui, HIT_SETTING + SETTING_VIEW);
+    assert(ui.overlay == PD_OVERLAY_PICK_VIEW);
+    pd_ui_draw(&ui, &c, &game, &snap, &host);
+    tap(&ui, HIT_OPTION + PD_VIEW_WINGS);
+    assert(ui.overlay == PD_OVERLAY_NONE && pd_ui_take_action(&ui) == PD_ACTION_SETTINGS_CHANGED);
+    assert(pd_layout_own(&ls, PD_LAYOUT_VIEW, PD_LEVEL_GAME) && ls.game.v[PD_LAYOUT_VIEW] == PD_VIEW_WINGS);
+    assert(ls.global[PD_LAYOUT_VIEW] == PD_VIEW_BATTLE_WINGS && settings.companionView == PD_VIEW_WINGS);
+    pd_ui_draw(&ui, &c, &game, &snap, &host);
+    assert(has(&ui, HIT_SETTING + SETTING_LAYOUT_FOLLOW));
+    tap(&ui, HIT_SETTING + SETTING_LAYOUT_FOLLOW);
+    assert(pd_ui_take_action(&ui) == PD_ACTION_SETTINGS_CHANGED);
+    assert(!pd_layout_own(&ls, PD_LAYOUT_VIEW, PD_LEVEL_GAME) && settings.companionView == PD_VIEW_BATTLE_WINGS);
+    pd_ui_draw(&ui, &c, &game, &snap, &host);
+    assert(!has(&ui, HIT_SETTING + SETTING_LAYOUT_FOLLOW));
+    // Changing Global while this game has its own: the game keeps its view (the IN USE row says so).
+    pd_layout_set(&ls, PD_LAYOUT_VIEW, PD_LEVEL_GAME, PD_VIEW_STEP_BACK);
+    settings.companionView = pd_layout_in_use(&ls, PD_LAYOUT_VIEW, NULL);
+    ls.editing = PD_LEVEL_GLOBAL;
+    pd_ui_draw(&ui, &c, &game, &snap, &host);
+    tap(&ui, HIT_SETTING + SETTING_VIEW);
+    pd_ui_draw(&ui, &c, &game, &snap, &host);
+    tap(&ui, HIT_OPTION + PD_VIEW_WINDOW);
+    pd_ui_take_action(&ui);
+    assert(ls.global[PD_LAYOUT_VIEW] == PD_VIEW_WINDOW && settings.companionView == PD_VIEW_STEP_BACK);
+}
 int main(void) {
     test_screen_rows();
+    test_layout_scopes();
     test_handheld_navigation();
     test_crystal_guide();
     test_dex_evolutions();

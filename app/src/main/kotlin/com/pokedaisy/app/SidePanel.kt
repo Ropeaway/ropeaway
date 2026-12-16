@@ -88,6 +88,8 @@ class SidePanel(
 
     /** COMPANION VIEW (Compose state: the panel's content draws it). */
     private val view = mutableStateOf(prefs.companionView)
+    /** The COMPANION VIEW in use for the game running (LAYOUT FOR's levels, the activity's); Global's until it says. */
+    var viewNow: () -> com.pokedaisy.app.companion.CompanionView = { prefs.companionView }
     private var fraction = prefs.sidePanelWidth.coerceIn(MIN_FRACTION, MAX_FRACTION)
 
     /** On and closed: a tap could open it (the FIELD HUD's button for it shows then). Compose state. */
@@ -202,7 +204,7 @@ class SidePanel(
         enabled = on
         if (on) {
             docked.value = prefs.sidePanelDocked
-            view.value = prefs.companionView
+            view.value = viewNow()
             open = book != null || (!isWindow && isDocked)
             outside = View(context).apply { setOnTouchListener { _, e -> catchOutside(e) } }
                 .also { root.addView(it, root.indexOfChild(under) + 1, FrameLayout.LayoutParams(-1, -1)) }

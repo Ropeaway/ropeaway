@@ -509,6 +509,47 @@ private class Confirm(val title: String, val message: String, val confirmLabel: 
     var onCancel: () -> Unit = {}
 }
 
+/**
+ * COMPANION VIEW's rows. With the game's levels ([CompanionSettings.layoutWhere]): LAYOUT FOR (the level the rows
+ * change), COMPANION VIEW at that level with where its value is set (that level, or one above it it follows) and the
+ * view in use when a more specific level has its own, and FOLLOW ... AGAIN while the level has its own. The desktop's
+ * SETTINGS has the same rows (3ds/core/pd_ui_settings.c).
+ */
+private fun companionViewRows(s: CompanionSettings, changed: () -> Unit, select: (Selector) -> Unit): List<SettingRow> {
+    val inUse = s.companionView ?: return emptyList()
+    val where = s.layoutWhere
+    val level = if (where != null && com.pokedaisy.app.companion.LayoutScopes.there(s.layoutLevel, where)) s.layoutLevel
+    else com.pokedaisy.app.companion.LayoutScopes.Level.GLOBAL
+    val (shown, at) = s.companionViewAt(level) ?: (inUse to com.pokedaisy.app.companion.LayoutScopes.Level.GLOBAL)
+    fun name(l: com.pokedaisy.app.companion.LayoutScopes.Level) = where?.let { com.pokedaisy.app.companion.LayoutScopes.levelName(l, it) } ?: ""
+    val usedFrom = s.companionViewAt(com.pokedaisy.app.companion.LayoutScopes.Level.GAME)?.second ?: at
+    val subtitle = when {
+        where == null -> "Wings, a window, a panel, a drawer or full screen"
+        usedFrom.ordinal > level.ordinal -> "Set at ${name(at)}. In use: ${name(usedFrom)}, ${inUse.label}"
+        else -> "Set at ${name(at)}"
+    }
+    return listOfNotNull(
+        where?.let { w ->
+            SettingRow(
+                tk("LAYOUT FOR"), name(level), labelBadge = NewFeatures.badge(NewFeatures.LAYOUT_SCOPES),
+                subtitle = "Global, this console or this game"
+            ) { s.setLayoutLevel(com.pokedaisy.app.companion.LayoutScopes.next(level, w)); changed() }
+        },
+        SettingRow(
+            tk("COMPANION VIEW"), shown.label,
+            labelBadge = NewFeatures.badge(NewFeatures.COMPANION_VIEWS), subtitle = subtitle,
+        ) {
+            select(Selector(tk("COMPANION VIEW"), com.pokedaisy.app.companion.CompanionView.entries.map { it.label }, shown.label, companionViews = true) { l ->
+                s.setCompanionView(com.pokedaisy.app.companion.CompanionView.entries.first { it.label == l })
+            })
+        },
+        where?.takeIf { level != com.pokedaisy.app.companion.LayoutScopes.Level.GLOBAL && at == level }?.let { w ->
+            SettingRow("FOLLOW ${com.pokedaisy.app.companion.LayoutScopes.levelName(com.pokedaisy.app.companion.LayoutScopes.above(level, w), w)} AGAIN", null,
+                subtitle = "Let go of this level's own COMPANION VIEW") { s.followAboveAgain(); changed() }
+        },
+    )
+}
+
 private fun homeRows(
     s: CompanionSettings,
     barTabs: Int,
@@ -783,16 +824,8 @@ private fun homeRows(
         SettingRow(tk("DISPLAY OPTIONS"), null, subtitle = "Status bar, shaders, overlay", opensPage = true) { navigate(Page.DISPLAY) },
         // One screen sideways: where the game, the companion and the wings go (the desktop's seven views), picked from
         // miniatures; this companion follows at once.
-        s.companionView?.let { view ->
-            SettingRow(
-                tk("COMPANION VIEW"), view.label,
-                labelBadge = NewFeatures.badge(NewFeatures.COMPANION_VIEWS), subtitle = "Wings, a window, a panel, a drawer or full screen",
-            ) {
-                select(Selector(tk("COMPANION VIEW"), com.pokedaisy.app.companion.CompanionView.entries.map { it.label }, view.label, companionViews = true) { l ->
-                    s.setCompanionView(com.pokedaisy.app.companion.CompanionView.entries.first { it.label == l })
-                })
-            }
-        },
+        // LAYOUT FOR (LayoutScopes): the level COMPANION VIEW is changed at, Global, this console's profile or this game.
+        *companionViewRows(s, changed, select).toTypedArray<SettingRow?>(),
         // The wings' width against the game's size (BATTLE WINGS, WINGS while their wings can show; a DS game's WINGS and
         // TOUCH PIECES).
         (s.wingsShown && s.companionView?.let { it == com.pokedaisy.app.companion.CompanionView.BATTLE_WINGS || it == com.pokedaisy.app.companion.CompanionView.WINGS } == true ||

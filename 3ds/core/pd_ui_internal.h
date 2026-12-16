@@ -256,8 +256,10 @@ enum setting_row {
     SETTING_PAGE_QUICK_ACTIONS, // ... its ACTIONS page (PAGE_QUICK_ACTIONS) ...
     SETTING_QUICK_ACTION,       // ... + a PD_QUICK_*: that tile ON / OFF
     SETTING_QUICK_ACTION_END = SETTING_QUICK_ACTION + PD_QUICK_ACTIONS - 1,
+    SETTING_LAYOUT_FOR,    // hosts with layoutScopes: LAYOUT FOR, the next level (Global, the profile, this game)
+    SETTING_LAYOUT_FOLLOW, // ... FOLLOW ... AGAIN: the level LAYOUT FOR names lets go of its own COMPANION VIEW
 };
-_Static_assert(SETTING_QUICK_ACTION_END < 1000, "HIT_SETTING + a row stays inside its 49000..49999 range");
+_Static_assert(SETTING_LAYOUT_FOLLOW < 1000, "HIT_SETTING + a row stays inside its 49000..49999 range");
 // SETTINGS' pages (ui->settingsPage): HOME, then one per SETTING_PAGE_* row in their order.
 enum settings_page { PAGE_HOME, PAGE_SPEED, PAGE_DISPLAY, PAGE_BUTTONS, PAGE_HOTKEYS, PAGE_QUICK, PAGE_CHEATS, PAGE_HOME_TAB,
                      PAGE_POWER, PAGE_QUICK_ACTIONS, PAGE_LAST = PAGE_QUICK_ACTIONS };
@@ -450,5 +452,9 @@ void ui_scroll_rail(struct pd_ui* ui, struct pd_canvas* c, int x, int y, int w, 
 static inline uint32_t pd_pp_color(int low, uint32_t normal) {
     return low >= 2 ? 0xE83838u : low == 1 ? 0xF09020u : normal;
 }
+
+// COMPANION VIEW at LAYOUT FOR's level, and a pick there (pd_ui_settings.c).
+int pd_ui_view_shown(const struct pd_ui* ui);
+void pd_ui_view_pick(struct pd_ui* ui, int view);
 
 #endif

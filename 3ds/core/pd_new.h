@@ -78,6 +78,7 @@ enum pd_new_feature {
     PD_NEW_BALL_EDIT,   // EDIT SAVE's BALL: the ball a Pokemon was caught in (GBA and DS games, linux/save_edit.h)
     PD_NEW_QUICK_FLASH_ROD, // the desktop's quick menu FLASH and ROD tiles, as the app's: their QUICK MENU > ACTIONS rows
     PD_NEW_WING_ROOM,   // SETTINGS > SCREEN > WING ROOM: AUTO now steps DS ZOOM from where it stands (pd_screen_rows.h)
+    PD_NEW_LAYOUT_SCOPES, // SETTINGS > SCREEN > LAYOUT FOR: COMPANION VIEW per Global, console profile or game (pd_layout_scope.h)
     PD_NEW_COUNT
 };
 

@@ -115,6 +115,16 @@ Flipped from the companion, it switches right away. `DISPLAY LAYOUT` in `HOTKEYS
 
 Rather not see the small button at the bottom of the screen's right edge? Turn off `COMPANION BUTTON`, right under `COMPANION VIEW`. `BACK` and the HUD's `COMPANION` button still open the companion.
 
+### A view per console or per game
+
+`LAYOUT FOR`, right above `COMPANION VIEW`, says which level the view you pick is kept at:
+
+- `GLOBAL`: every game, unless a console or the game has its own.
+- A console's profile (`GBA PROFILE`, `GB/GBC PROFILE`, `NDS PROFILE`): every game of that console, unless the game has its own.
+- `THIS GAME`: only the game you're playing. This one is in the companion's `SETTINGS` while a game runs.
+
+Tap `LAYOUT FOR` to step to the next level, then pick a view as usual. The most specific level that has a view of its own wins: the game's, then its console's, then `GLOBAL`. Under `COMPANION VIEW` the row says where its view is set, and which level's view is in use when a more specific one has its own. `FOLLOW GLOBAL AGAIN` (or `FOLLOW GBA PROFILE AGAIN` and the like) lets go of the level's own view, so the level above decides again. The companion opens at the level the view in use comes from. `DISPLAY LAYOUT` keeps the view it steps to at that same level.
+
 On a tall screen, about 2.5 inches high or more like the Retroid Pocket 6, the companion's text is a little smaller in the window, so more fits on each page. On a tablet the window stops at about a handheld's size, and so do the HUD's map and a Pokémon's summary, so the game still shows around them.
 
 ### The window

@@ -186,6 +186,8 @@ class SettingsActivity : ComponentActivity() {
     private var n3dsLayoutPicker by mutableStateOf(false)
     /** SCREEN > COMPANION VIEW's pick-list with its miniatures (CompanionViewPicker) is open. */
     private var companionViewPicker by mutableStateOf(false)
+    /** SCREEN > LAYOUT FOR here: GLOBAL (null) or a console profile, the level COMPANION VIEW's row changes. */
+    private var layoutFor by mutableStateOf<com.pokedaisy.app.companion.LayoutScopes.Profile?>(null)
 
     /** TOUCH CONTROLS' EDIT LAYOUT, over a stand-in of the game's screen; BACK goes to it ([touchBack]) while open. */
     private var touchEditing by mutableStateOf(false)
@@ -249,6 +251,17 @@ class SettingsActivity : ComponentActivity() {
         com.pokedaisy.app.companion.ScreenRows.libraryKinds(RomFolder.libraryRoms(this, prefs).map { it.name to it.isDirectory })
     }
     private fun screenRow(row: com.pokedaisy.app.companion.ScreenRows.Row) = com.pokedaisy.app.companion.ScreenRows.shown(row, libraryKinds)
+
+    /** LAYOUT FOR's profiles here: the consoles whose games read COMPANION VIEW on Android (GBA, GB/GBC, NDS), those the
+     * library holds (all three when it can't tell, like the rows above). */
+    private val layoutProfiles by lazy {
+        listOf(
+            com.pokedaisy.app.companion.ScreenRows.Kind.GBA, com.pokedaisy.app.companion.ScreenRows.Kind.GB,
+            com.pokedaisy.app.companion.ScreenRows.Kind.NDS,
+        ).filter { libraryKinds.isEmpty() || it in libraryKinds }.map { com.pokedaisy.app.companion.LayoutScopes.profileOf(it) }
+    }
+    private val layoutWhere get() = com.pokedaisy.app.companion.LayoutScopes.Where(layoutFor, null)
+    private val layoutLevel get() = if (layoutFor == null) com.pokedaisy.app.companion.LayoutScopes.Level.GLOBAL else com.pokedaisy.app.companion.LayoutScopes.Level.PROFILE
 
     private val updates by lazy { AppUpdateFlow(this) }
 
@@ -572,8 +585,8 @@ class SettingsActivity : ComponentActivity() {
 
             if (companionViewPicker) {
                 com.pokedaisy.app.companion.ui.CompanionViewPicker(
-                    prefs.companionView, m,
-                    onPick = { prefs.companionView = it; companionViewPicker = false; revision++ },
+                    prefs.companionViewAt(layoutLevel, layoutWhere).first, m,
+                    onPick = { prefs.setCompanionViewAt(layoutLevel, layoutWhere, it); companionViewPicker = false; revision++ },
                     onDismiss = { companionViewPicker = false },
                 )
             }
@@ -1543,11 +1556,25 @@ class SettingsActivity : ComponentActivity() {
             SettingRow(tk("DISPLAY OPTIONS"), null, subtitle = "Status bar, shaders, overlay", opensPage = true) { screen = Screen.DISPLAY },
             // One screen sideways: where the game, the companion and the wings go (the desktop's seven views), picked
             // from miniatures.
+            // LAYOUT FOR (LayoutScopes): GLOBAL or a console's profile; a game's own is set from its companion's SETTINGS.
             SettingRow(
-                tk("COMPANION VIEW"), prefs.companionView.label,
+                tk("LAYOUT FOR"), com.pokedaisy.app.companion.LayoutScopes.levelName(layoutLevel, layoutWhere),
+                labelBadge = com.pokedaisy.app.companion.NewFeatures.badge(com.pokedaisy.app.companion.NewFeatures.LAYOUT_SCOPES),
+                subtitle = "Global or one console's games",
+            ) {
+                layoutFor = (listOf<com.pokedaisy.app.companion.LayoutScopes.Profile?>(null) + layoutProfiles).let { l -> l[(l.indexOf(layoutFor) + 1) % l.size] }
+                revision++
+            }.takeIf { !usesSecondScreen && layoutProfiles.isNotEmpty() },
+            SettingRow(
+                tk("COMPANION VIEW"), prefs.companionViewAt(layoutLevel, layoutWhere).first.label,
                 labelBadge = com.pokedaisy.app.companion.NewFeatures.badge(com.pokedaisy.app.companion.NewFeatures.COMPANION_VIEWS),
-                subtitle = "Wings, a window, a panel, a drawer or full screen",
+                subtitle = if (layoutFor == null) "Wings, a window, a panel, a drawer or full screen"
+                else "Set at " + com.pokedaisy.app.companion.LayoutScopes.levelName(prefs.companionViewAt(layoutLevel, layoutWhere).second, layoutWhere),
             ) { companionViewPicker = true }.takeIf { !usesSecondScreen },
+            SettingRow("FOLLOW GLOBAL AGAIN", null, subtitle = "Let go of this profile's own COMPANION VIEW") {
+                prefs.setCompanionViewAt(layoutLevel, layoutWhere, null)
+                revision++
+            }.takeIf { !usesSecondScreen && layoutFor != null && prefs.companionViewAt(layoutLevel, layoutWhere).second == layoutLevel },
             // The wings' width against the game's size (BATTLE WINGS, WINGS).
             SettingRow(
                 tk("WING ROOM"), prefs.wingRoom.label, subtitle = "How wide the wings are beside the game",
@@ -1557,7 +1584,7 @@ class SettingsActivity : ComponentActivity() {
                 prefs.wingRoom = prefs.wingRoom.next()
                 revision++
             }.takeIf {
-                !usesSecondScreen && screenRow(com.pokedaisy.app.companion.ScreenRows.Row.WING_ROOM) && prefs.companionView.let {
+                !usesSecondScreen && screenRow(com.pokedaisy.app.companion.ScreenRows.Row.WING_ROOM) && prefs.companionViewAt(layoutLevel, layoutWhere).first.let {
                     it == com.pokedaisy.app.companion.CompanionView.BATTLE_WINGS || it == com.pokedaisy.app.companion.CompanionView.WINGS ||
                         (com.pokedaisy.app.companion.data.TelemetrySampler.NDS_SUPPORT && screenRow(com.pokedaisy.app.companion.ScreenRows.Row.DS_LAYOUT) &&
                             prefs.dsLayout.usesWingRoom)

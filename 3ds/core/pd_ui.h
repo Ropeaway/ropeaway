@@ -443,6 +443,8 @@ struct pd_safety_slot {
 
 // What the host tells the companion about itself.
 #define PD_UI_HOST_LINES 2
+struct pd_layout_scopes; // pd_layout_scope.h
+
 struct pd_host_info {
     const char* labels[PD_UI_HOST_LINES]; // extra SETTINGS info rows (FILE, SPEED ...)
     char values[PD_UI_HOST_LINES][40];
@@ -463,6 +465,9 @@ struct pd_host_info {
     // enum pd_companion_view in order (pd_layout_pick.h).
     const struct pd_layout_option* layouts;
     int layoutCount;
+    // ... and LAYOUT FOR (pd_layout_scope.h): the levels COMPANION VIEW is kept at (Global, the game's console profile,
+    // this game), the host's own, which the rows change in place (NULL: the one Global row, as before) ...
+    struct pd_layout_scopes* layoutScopes;
     bool hasUpdateCheck;   // Optional: CHECK FOR UPDATES' row (settings.updateCheck)
     bool hasLanguage;      // Optional: LANGUAGE's row in APP (settings.language; the host calls pd_look_apply)
     bool hasResume;        // Optional: RESUME GAMES' row (settings.resumeGames)
@@ -911,6 +916,7 @@ struct pd_ui {
     int layoutScroll;   // LAYOUT's picker: its first row shown
     const struct pd_layout_option* layoutHost; // the host's layouts, kept from the last SETTINGS draw
     int layoutHostCount;
+    struct pd_layout_scopes* layoutScopes; // ... and LAYOUT FOR's levels (pd_host_info.layoutScopes)
     struct pd_settings* settings;
     enum pd_action action;
     int actionSlot;
