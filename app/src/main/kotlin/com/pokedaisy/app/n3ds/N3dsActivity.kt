@@ -762,7 +762,8 @@ class N3dsActivity : ComponentActivity() {
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         if (event.action != KeyEvent.ACTION_DOWN && event.action != KeyEvent.ACTION_UP) return super.dispatchKeyEvent(event)
         val down = event.action == KeyEvent.ACTION_DOWN
-        if (menu || notice != null || leaving) return super.dispatchKeyEvent(event)
+        // A list over the game (the menu, 3DS LAYOUT's, SHADERS') takes the keys: BACK closes it, never opens the menu under it.
+        if (menu || picker || lookList || notice != null || leaving) return super.dispatchKeyEvent(event)
         if (event.keyCode == KeyEvent.KEYCODE_BACK || event.keyCode == KeyEvent.KEYCODE_BUTTON_MODE ||
             event.keyCode == KeyEvent.KEYCODE_BUTTON_THUMBL) {
             if (!down) openMenu()
@@ -800,7 +801,7 @@ class N3dsActivity : ComponentActivity() {
     }
 
     override fun dispatchGenericMotionEvent(event: MotionEvent): Boolean {
-        if (menu || notice != null || leaving || !event.isFromSource(InputDevice.SOURCE_JOYSTICK)) return super.dispatchGenericMotionEvent(event)
+        if (menu || picker || lookList || notice != null || leaving || !event.isFromSource(InputDevice.SOURCE_JOYSTICK)) return super.dispatchGenericMotionEvent(event)
         session?.onMotion(event)
         return true
     }
