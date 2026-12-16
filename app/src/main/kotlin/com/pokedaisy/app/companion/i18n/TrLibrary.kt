@@ -453,8 +453,8 @@ internal val trLibrary: Map<String, Tr> = mapOf(
     "NO WILD ONES IN THIS GAME'S DATA" to Tr(ja = "この ゲームの データに やせいは いません", fr = "AUCUN SAUVAGE DANS LES DONNÉES DU JEU", de = "KEINE WILDEN IN DEN SPIELDATEN", it = "NESSUN SELVATICO NEI DATI DEL GIOCO", es = "NO HAY SALVAJES EN LOS DATOS DEL JUEGO", br = "NENHUM SELVAGEM NOS DADOS DO JOGO", pt = "NENHUM SELVAGEM NOS DADOS DO JOGO", ko = "이 게임 데이터에 야생이 없어요"),
     "HERE: {0}" to Tr(ja = "ここ: {0}", fr = "ICI : {0}", de = "HIER: {0}", it = "QUI: {0}", es = "AQUÍ: {0}", br = "AQUI: {0}", pt = "AQUI: {0}", ko = "여기: {0}"),
     "WILD IN {0}" to Tr(ja = "{0}で やせい", fr = "SAUVAGE À {0}", de = "WILD IN {0}", it = "SELVATICO A {0}", es = "SALVAJE EN {0}", br = "SELVAGEM EM {0}", pt = "SELVAGEM EM {0}", ko = "{0}에서 야생"),
-    // FAN GAMES' views on the mkxp-z player (fangame/FanLayout.kt): the chip beside COMPANION names the view.
-    "WINGS" to Tr(ja = "サイド", fr = "VOLETS", de = "SEITENLEISTEN", it = "ALI", es = "ALAS", br = "LATERAIS", pt = "LATERAIS", ko = "양옆"),
+    // FAN GAMES' views on the mkxp-z player (fangame/FanLayout.kt): the chip beside COMPANION names the view (WINGS and
+    // FULL SCREEN are TrSettings', the companion views' words).
     "PANEL ONLY" to Tr(ja = "パネルだけ", fr = "PANNEAU SEUL", de = "NUR PANEL", it = "SOLO PANNELLO", es = "SOLO PANEL", br = "SÓ O PAINEL", pt = "SÓ O PAINEL", ko = "패널만"),
     "The game sends this a few seconds after a save is loaded." to Tr(ja = "セーブを よみこんで すこし すると ゲームが おくってきます。", fr = "Le jeu l'envoie quelques secondes après le chargement d'une sauvegarde.", de = "Das Spiel schickt das einige Sekunden nach dem Laden eines Spielstands.", it = "Il gioco lo invia qualche secondo dopo aver caricato un salvataggio.", es = "El juego lo envía unos segundos después de cargar una partida.", br = "O jogo envia isso alguns segundos depois de carregar um save.", pt = "O jogo envia isto alguns segundos depois de carregar um jogo guardado.", ko = "세이브를 불러오고 몇 초 뒤에 게임이 보내 줘요."),
     // PATCH A ROM (RomPatchFlow)
