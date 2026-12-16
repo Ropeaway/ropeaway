@@ -464,6 +464,13 @@ long talks: hold `B` to hurry the text along. `B` opens its menu, with
 its save, and `Quit Game` there takes you back to your library. It saves next
 to `Game.ini`.
 
+Bushido's name screen opens the phone's keyboard: type the name, take a
+letter back with its delete key, and press its Enter key to confirm. `B` opens
+the game's menu, with its save. The battle at the end of its opening uses
+creatures the story lends you, so your party shows in the companion once the
+story gives you your own. It doesn't ask to install its fonts on Android: the
+game's own fonts are used.
+
 Opalo asks for its language (Spanish or English) each time it starts. Its
 name screen reads letters from a keyboard too: type the name with a keyboard
 and press Enter. A small file it writes as a new game begins (which save you
@@ -496,7 +503,8 @@ the companion read it.
 | Realidea | Plays: a new game onto its first map, in English, a save, and that save loaded back; the place fills in (the party shows once the story gives you one). See [Older fan games on Android](#older-fan-games-on-android) |
 | GS Vitro | Plays: a new game, a walk over its first maps, its menu, a save, and that save loaded back, filling the screen; the place, `BAG`, `DEX` and `GUIDE` fill in (the party shows once the story gives you one). See [Older fan games on Android](#older-fan-games-on-android) |
 | Empire | Plays: a new game, a walk over its first two maps, its menu, a save, quitting, and that save loaded back; the place, `BAG`, `DEX` and `GUIDE` fill in (the party shows once the story gives you one). See [Older fan games on Android](#older-fan-games-on-android) |
-| Awakening, Bushido, Africanvs | Play: see [Older fan games on Android](#older-fan-games-on-android) |
+| Bushido | Plays: a new game onto its first maps, a walk, its menu, a save, and that save loaded back; the place and `GUIDE` fill in (the party shows once the story gives you one). See [Older fan games on Android](#older-fan-games-on-android) |
+| Awakening, Africanvs | Play: see [Older fan games on Android](#older-fan-games-on-android) |
 
 Rejuvenation's main menu starts with an `Updates` line. On Android it
 always reads `Up to date`, and picking it tells you the game is up to date.
