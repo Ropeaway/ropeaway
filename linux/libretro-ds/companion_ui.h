@@ -43,6 +43,13 @@ struct DsCompanionUi {
   // Set for good by a host that always fills SETTINGS (hostRows is only there while it draws): SETTINGS' input is
   // then the host's too, so A never opens this shell's own pickers under the host's rows.
   bool hostSettings=false;
+  // BAG USE of a healing item: the host reads and writes the game, between frames with the field free (null: no USE).
+  struct ItemUse {
+    void* ctx=nullptr;
+    DsHealTargets (*targets)(void*,int item)=nullptr;
+    DsHealResult (*use)(void*,int item,int slot,uint32_t pid,int move)=nullptr;
+  } itemUse;
+  std::string notice; // what the last USE did, over the bottom of the companion until the next press
   void init(const std::string& directory,int legacyLayout=0,bool legacyHud=false);
   void set_game(DsGame game,bool soulSilverVersion=false);
   // Mystery Dungeon: Explorers (the desktop's DS companion): the host's read stands in for the Pokémon tabs, TEAM,
@@ -69,6 +76,21 @@ private:
   DsGame game=DsGame::Platinum;
   const std::vector<int>* dex_order() const;
   void defaults();
+  // BAG USE: the item open (0: none), its party list's row, the move list's slot and row, APPLY TO ALL's question.
+  int bagShown=0,useItem=0,useRow=0,useMoveSlot=-1,useMoveRow=0,useAsk=-1;
+  DsHealTargets useTargets;
+  bool useAll[6]{};
+  int useAllCount=0;
+  std::vector<std::pair<int,int>> benefits; // each healing item in the bag: how many it helps
+  uint64_t benefitKey=0;
+  void refresh_benefits();
+  void draw_use(pd_canvas*);
+  bool control_use(unsigned pressed);
+  void use_on(int slot,int move);
+  void use_on_all();
+public:
+  int benefit(int item) const;
+private:
   void draw_body(pd_ui*,pd_canvas*);
   void draw_settings(pd_canvas*);
   int value(int row) const;

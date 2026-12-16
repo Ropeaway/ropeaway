@@ -104,7 +104,7 @@ bool machine_party(void* data,int item,char* out,int len){
 }
 }
 DsBagPockets ds_bag_view(pd_canvas* c,const DsCompanion& s,int pocket,int selected,bool details,int sort,int tabKey,
-                         const DsDexArt* art){
+                         const DsDexArt* art,const pd_host_info* host){
   BagContext context{&s,art};
   pd_bag_source source{};source.ctx=&context;source.tabs=ds_bag_tabs(s.game);source.count=int(s.bag.size());
   source.pocketName=[](void* data,int tab){
@@ -128,8 +128,8 @@ DsBagPockets ds_bag_view(pd_canvas* c,const DsCompanion& s,int pocket,int select
   if(ds_unova(s.game))ui.bagPalette=pd_dark_look?&unovaNight:&unova;
   else if(s.game==DsGame::Johto)ui.bagPalette=pd_dark_look?&johtoNight:&johto;
   else ui.bagPalette=pd_dark_look?&platinumNight:&platinum;
-  ui.keepBackdrop=true;
+  ui.keepBackdrop=true;ui.bagHost=host;
   ds_companion_backdrop(c,s.game,PD_TAB_BAG,pocket);
   pd_ui_bag_view(&ui,c,&game,&snapshot);
-  return {ui.bagPocket,ui.bagPocketMask};
+  return {ui.bagPocket,ui.bagPocketMask,details?ui.bagItemShown:0};
 }

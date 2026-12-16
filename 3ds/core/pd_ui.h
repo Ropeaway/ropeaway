@@ -409,6 +409,7 @@ enum pd_action {
     PD_ACTION_COPY_SHOWDOWN,  // the summary's COPY AS SHOWDOWN: ui.summarySlot's Pokémon to the clipboard (pd_showdown.h)
     PD_ACTION_COPY_TEAM,      // ... COPY TEAM: the whole party
     PD_ACTION_TOGGLE_MUTE,    // the tab bar's MUTE chip (hasMuteChip): MUTE GAME flipped, as the MUTE hotkey does
+    PD_ACTION_ITEM_APPLY_ALL, // APPLY TO ALL: one ui.itemId on each slot ui.itemAll marks (ui.itemAllCount of them)
 };
 
 // A party slot in USE / GIVE's pick: dimmed, or which of its moves it would help.
@@ -516,6 +517,9 @@ struct pd_host_info {
     bool hasShowdown;   // Optional: the party summary's COPY AS SHOWDOWN and COPY TEAM (PD_ACTION_COPY_*)
     bool (*itemCanUse)(int item);  // Optional: what the bag's USE / GIVE can do with an item
     bool (*itemCanGive)(int item);
+    bool (*itemAppliesToAll)(int item); // Optional: USE's pick has APPLY TO ALL for it (a healing item)
+    int (*itemBenefit)(int item);       // Optional: how many party Pokémon it would help now, -1 = unknown (0 greys it)
+    bool itemApplyAllNew;               // APPLY TO ALL carries a NEW tag (PD_NEW_BAG_APPLY_ALL, past newTags' 64 bits)
     bool hasStates;     // Optional: the STATES tab's slots below (the 3DS)
     struct pd_state_slot slots[PD_STATE_SLOTS];
     bool undoSave, undoLoad; // STATES' UNDO has something to put back
@@ -760,6 +764,7 @@ struct pd_ui {
     int optionSelected;
     const struct pd_dex_source* dexSource;
     const struct pd_bag_source* bagSource;
+    const struct pd_host_info* bagHost; // with bagSource: USE and the greyed rows (the DS companion)
     const struct pd_bag_palette* bagPalette;
     bool keepBackdrop;
     bool bagDetails;
@@ -861,6 +866,10 @@ struct pd_ui {
     int itemId, bagItemShown;
     bool itemGive, itemPicking;
     int itemSlot, itemMove, itemMoveSlot;
+    // APPLY TO ALL: its question is up, and the slots it goes to (the helped ones in party order, at most the bag's).
+    bool itemAskAll;
+    bool itemAll[PD_PARTY_SIZE];
+    int itemAllCount;
     struct pd_item_slot itemSlots[PD_PARTY_SIZE];
 
     // POKéDEX: the list's scroll, the open entry (national number, 0 = the
@@ -965,6 +974,10 @@ void pd_ui_bag_cycle_sort(struct pd_ui*);
 // stopping the cursor; a key not among them starts from the first.
 int pd_ui_bag_tab_step(const int* keys, int count, int key, int dy);
 void pd_ui_bag_view(struct pd_ui*, struct pd_canvas*, const struct pd_game*, const struct pd_snapshot*);
+// A D-pad host's BAG USE (the DS companion): its party list and APPLY TO ALL's question (pd_ui_settings.c).
+void pd_ui_item_rows_view(struct pd_canvas*, const char* title, const char* const* left, const char* const* right,
+                          const bool* muted, int n, int selected);
+void pd_ui_message_view(struct pd_canvas*, const char* text, const char* const* buttons, int n, int selected);
 void pd_ui_party_view(struct pd_ui*, struct pd_canvas*, const struct pd_game*,
                       const struct pd_snapshot*, int selected);
 void pd_ui_init(struct pd_ui* ui, struct pd_settings* settings);

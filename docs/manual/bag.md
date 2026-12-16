@@ -3,7 +3,7 @@ title: Bag
 summary: Every pocket of your bag with icons and descriptions, favorite items, which Pokémon can use a TM, teaching a TM or HM, reusable TMs, and using an item from the bottom screen.
 section: companion
 order: 4
-keywords: [items, inventory, cube, pockets, tm, hm, reusable tm, infinite tm, technical machine, hidden machine, teach move, learn move, forget move, description, sort, use item, berries, key items, star, starred, pin, favourite]
+keywords: [apply to all, heal party, heal all, items, inventory, cube, pockets, tm, hm, reusable tm, infinite tm, technical machine, hidden machine, teach move, learn move, forget move, description, sort, use item, berries, key items, star, starred, pin, favourite]
 ---
 
 The bag tab shows everything you're carrying, pocket by pocket, as the game has it right now. It's handy for a quick count before a long cave, or for reading what an item does without digging through the game's menus.
@@ -81,15 +81,23 @@ Everything else about TMs works as the game has it: which Pokémon can learn one
 In many games you can use an item, or hand one to a Pokémon, without opening the game's bag. Rows you can do something with carry a small ball mark, and the line under the list says so. Open the item's description and its bar has the buttons that apply:
 
 - `USE` on an item that keeps wild Pokémon away uses it on the spot, as if you'd picked it from the game's bag: one leaves your bag, and the game counts the steps down as usual. If the last one is still working, it says so and nothing is used.
-- `USE` on a healing item, a status cure, a vitamin or an item that restores PP asks which Pokémon, and for some PP items which move. The ones it wouldn't help are dimmed, just as the game would say it won't have any effect.
+- `USE` on a healing item, a status cure, a vitamin or an item that restores PP asks which Pokémon, and for some PP items which move. Each Pokémon shows its HP and any status. The ones it wouldn't help are dimmed, just as the game would say it won't have any effect.
 - `GIVE` hands the item to a Pokémon to hold. If it was already holding something, that item goes back to your bag.
+
+### Healing the whole party
+
+The party pick for a healing item, a status cure or a PP item has an `APPLY TO ALL` button beside `CANCEL`. It uses one item on each Pokémon that needs it and skips the rest (full HP, no status, an egg). Before anything is used it says how many it will use and on whom, for example "This uses 3, one each on" and the names, with a `USE 3` button to go ahead. If the bag holds fewer than the Pokémon that need one, it says so and uses what you have, front of the party first. Afterwards the bag's count and the party tab update by themselves.
+
+A healing item nobody in the party needs right now is greyed out in the list, and its `USE` is greyed too. It lights up again as soon as someone is hurt, poisoned or low on PP.
 
 To take a held item back, open the Pokémon's summary on the party tab and tap `TAKE` (see [Party and summaries](party.md)).
 
 It only works while you're walking around. If a menu, a conversation or a battle is open, it tells you so (close the game's menus first). Items that need the game's own screens, like the ones that raise a level or make a Pokémon evolve, and letters, aren't offered here.
 
 > [!NOTE]
-> This works in FireRed, LeafGreen, Ruby, Sapphire and Emerald (in every language Ropeaway supports, except the Japanese Ruby, Sapphire and Emerald), and in Unbound, Radical Red, Gaia, Odyssey, Amethyst, Orange Islands, Ultra Violet, FireRed Rocket Edition, Ash Gray, Ghost Grey, Let's Go, Sword and Shield Ultimate Plus, GS Chronicles, Glazed, Emerald Kaizo and Recharged Emerald. SoulGold has `USE` on the items that keep wild Pokémon away. In other games, use items in the game as normal; the bag tab updates by itself.
+> This works in FireRed, LeafGreen, Ruby, Sapphire and Emerald (in every language Ropeaway supports, except the Japanese Ruby, Sapphire and Emerald), and in Unbound, Radical Red, Gaia, Odyssey, Amethyst, Orange Islands, Ultra Violet, FireRed Rocket Edition, Ash Gray, Ghost Grey, Let's Go, Sword and Shield Ultimate Plus, GS Chronicles, Glazed, Emerald Kaizo and Recharged Emerald. SoulGold has `USE` on the items that keep wild Pokémon away.
+>
+> On the DS, `USE` on healing items, status cures and PP items, `APPLY TO ALL` and the greyed rows work in Platinum, HeartGold and SoulSilver, on Android and on Windows and Linux. The change goes into the game's party the way the game keeps it, and checks it took before one leaves the bag. In other games, use items in the game as normal; the bag tab updates by itself.
 
 ## The PC from anywhere
 

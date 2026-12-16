@@ -852,6 +852,30 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
   // The console's language (ds_language.h): a one-language cart's own, a European cart the menus'.
   const int firmwareLanguage=ds_firmware_language(code,pd_tr_language());
   auto nds=ds_core_create();active=nds.get();nds->setLanguage(firmwareLanguage);
+  // BAG USE (companion_ui.h): a healing item on the party, written between frames and only with the field free (up,
+  // no task, menu or battle: the Repel's gate). The move PP the PP items need is the cart's own.
+  static struct { DsGame game; std::vector<uint8_t> movePp; int fieldBits; } useHost;
+  useHost={shellGame,ds_heal_supported(shellGame)?ds_gen4_move_pp(bytes.data(),bytes.size(),shellGame):std::vector<uint8_t>{},0};
+  if(!useHost.movePp.empty()){
+    shell->itemUse.ctx=&useHost;
+    shell->itemUse.targets=[](void* ctx,int item){
+      auto* h=static_cast<decltype(useHost)*>(ctx);
+      const bool free=(h->fieldBits&PK_NDS_FIELD_SCREEN) && !(h->fieldBits&(PK_NDS_FIELD_LOCKED|PK_NDS_FIELD_MENU|PK_NDS_FIELD_BATTLE));
+      return free?ds_heal_targets(active->mainRam(),active->mainRamSize(),h->game,item,h->movePp):DsHealTargets{};
+    };
+    shell->itemUse.use=[](void* ctx,int item,int slot,uint32_t pid,int move){
+      auto* h=static_cast<decltype(useHost)*>(ctx);
+      const bool free=(h->fieldBits&PK_NDS_FIELD_SCREEN) && !(h->fieldBits&(PK_NDS_FIELD_LOCKED|PK_NDS_FIELD_MENU|PK_NDS_FIELD_BATTLE));
+      if(!free)return DsHealResult::NotAvailable;
+      const DsHealResult r=ds_heal_use(active->mainRam(),active->mainRamSize(),h->game,item,slot,pid,move,h->movePp,
+        [](uint32_t addr,uint8_t value){
+          const uint32_t word=addr&~3u,shift=(addr&3)*8;
+          active->write32(word,(active->read32(word)&~(0xFFu<<shift))|uint32_t(value)<<shift);
+        });
+      std::fprintf(stderr,"bag use: item %d slot %d move %d -> %d\n",item,slot,move,int(r));
+      return r;
+    };
+  }
   std::fprintf(stderr,"%s %s rev %d SHA1 %s, companion %s\n",nds->name(),code,revision,hex,renegade?"Renegade Platinum":diamond?"Diamond / Pearl":supported?"Platinum":origin?"Origin HeartGold":heartfelt?"HeartFelt Gold":sacred?"Sacred Gold / Storm Silver":moonBlack2?"Moon Black 2":redux?"Black 2 / White 2 Redux":unovaHack?"Blaze Black / Volt White":boundless?"Boundless Black 2":johto?"HeartGold / SoulSilver":other?"Black / White":pmd?"Mystery Dungeon: Explorers":"unsupported");
   std::deque<std::vector<uint8_t>> rewindRing;int rewindTick=0,rewindStep=0;
   std::string err;if(!nds->boot(rom,bytes,err)){std::fprintf(stderr,"DS boot failed: %s\n",err.c_str());return 1;}
@@ -1411,6 +1435,7 @@ extern "C" int pd_ds_run(const char* rom,const char* root,int limit,const char* 
     if(auto value=std::getenv("POCKET_DS_QUICK_AT"))if(frame==std::atoi(value))showQuick=true;
     int fieldBits=field?pk_nds_field_state(field,read32,write32,0):battleField?pk_nds_field_state(battleField,read32,nullptr,0):0;
     bool inBattle=(fieldBits&PK_NDS_FIELD_BATTLE)!=0;
+    useHost.fieldBits=fieldBits;
     if(expand){
       // The margins: the overworld with nothing over it (a text box keeps it), or a battle's (its background; Gen 5's
       // all 3D, as the overworld).

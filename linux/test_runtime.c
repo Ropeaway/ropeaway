@@ -85,6 +85,104 @@ static void wait_safe(struct mCore* c,const struct pd_settings* s,int* flags) {
   for(int i=0;i<300 && !pk_call_safe(c);i++)*flags=fly_frame(c,s);
   assert(pk_call_safe(c));
 }
+// BAG USE of a healing item (pd_items.c, as main.c's PD_ACTION_ITEM_* run it), on the real game: the first two hurt
+// and the lead poisoned with the game's own SetMonData, then one POTION on the lead, APPLY TO ALL, an ANTIDOTE; each
+// time the party and the bag read back, and the companion's BAG, picker and question drawn. Once a run.
+static bool healOnce;
+static void set_mon(struct mCore* c,const struct pd_party_fns* f,int slot,int field,uint32_t v) {
+  uint8_t keep[4];
+  for(int i=0;i<4;i++){keep[i]=(uint8_t)c->busRead8(c,f->scratch+i);c->busWrite8(c,f->scratch+i,(uint8_t)(v>>(8*i)));}
+  const uint32_t args[4]={f->party+(uint32_t)slot*100,(uint32_t)field,f->scratch,0};
+  assert(pk_call(c,f->setMonData,args,NULL));
+  for(int i=0;i<4;i++)c->busWrite8(c,f->scratch+i,keep[i]);
+}
+static void bag_shot(struct pd_ui* ui,struct pd_game* game,struct pd_snapshot* snap,const char* name) {
+  struct pd_host_info host={0};
+  host.itemCanUse=desk_item_can_use;host.itemAppliesToAll=desk_item_applies_all;host.itemBenefit=desk_item_benefit;host.itemApplyAllNew=true;
+  pd_ui_draw(ui,&canvas,game,snap,&host);present();shot(name);
+}
+static void test_heal_items(struct mCore* c,struct pd_game* game,const uint8_t* rom,size_t len,struct pd_snapshot* snap,
+                            struct pd_ui* ui,const struct pd_settings* s) {
+  if(healOnce)return;
+  healOnce=true;
+  // The config as the app has it: by the ROM's SHA-1, its entry's USE / GIVE functions laid over (pd_game_identify).
+  static struct pd_game full;
+  pd_game_detect(&full,rom,len);full.rom=rom;full.romSize=len;pd_game_identify_quiet(&full);
+  const struct pd_config* cfg=full.cfg;
+  if(!cfg||!cfg->partyFns||!pd_items_setup(cfg,rom,len)){fprintf(stderr,"%s BAG USE: none in this config\n",liveName);return;}
+  const struct pd_party_fns* f=cfg->partyFns;
+  int flags=0;
+  wait_safe(c,s,&flags);
+  pd_snapshot_read(snap,game,read_memory,c);
+  assert(snap->partyCount>=1);
+  const int hurt=snap->partyCount>=2?2:1;
+  // POTIONs (13) and an ANTIDOTE (14) with the game's own AddBagItem, so the save needs none.
+  const uint32_t potions[4]={13,5,0,0},antidote[4]={14,2,0,0};uint32_t ok=0;
+  assert(pk_call(c,f->addBagItem,potions,&ok) && ok==1);
+  assert(pk_call(c,f->addBagItem,antidote,&ok) && ok==1);
+  // Everyone well first: nothing would help, both items greyed.
+  for(int i=0;i<snap->partyCount;i++){set_mon(c,f,i,57,(uint32_t)snap->party[i].maxHp);set_mon(c,f,i,55,0);}
+  wait_safe(c,s,&flags);
+  assert(pd_items_benefit(c,cfg,13,false)==0 && pd_items_benefit(c,cfg,14,false)==0);
+  assert(pd_items_benefit(c,cfg,13,true)<0); // a battle or a menu: unknown, so nothing greys
+  // The first [hurt] at 1 HP, the lead poisoned.
+  for(int i=0;i<hurt;i++)set_mon(c,f,i,57,1);
+  set_mon(c,f,0,55,8);
+  pd_snapshot_read(snap,game,read_memory,c);
+  wait_safe(c,s,&flags);
+  int benefitPotion=pd_items_benefit(c,cfg,13,false),benefitAntidote=pd_items_benefit(c,cfg,14,false);
+  fprintf(stderr,"%s BAG USE: POTION helps %d, ANTIDOTE helps %d\n",liveName,benefitPotion,benefitAntidote);
+  assert(benefitPotion==hurt && benefitAntidote==1);
+  // The BAG (the companion's own view): POTION open, its USE live; then the picker, APPLY TO ALL's question.
+  for(int i=1;i<DESK_ITEMS;i++)deskBenefit[i]=-1;
+  deskBenefit[13]=benefitPotion;deskBenefit[14]=benefitAntidote;
+  int potionsBefore=bag_count(snap,13),antidotesBefore=bag_count(snap,14);
+  ui->tab=PD_TAB_BAG;ui->itemPicking=false;ui->itemAskAll=false;
+  bag_shot(ui,game,snap,"bag");
+  struct pd_party_targets t;
+  pd_items_targets(c,cfg,13,false,false,&t);
+  assert(t.result==PD_ITEM_USED && t.count==snap->partyCount);
+  for(int i=0;i<PD_PARTY_SIZE;i++)ui->itemSlots[i].ok=i<t.count && t.slots[i].verdict==PD_SLOT_OK;
+  ui->itemId=13;ui->itemGive=false;ui->itemPicking=true;ui->itemMoveSlot=-1;
+  bag_shot(ui,game,snap,"bag-use-picker");
+  ui->itemAskAll=true;bag_shot(ui,game,snap,"bag-use-all-ask");
+  assert(ui->itemAllCount==hurt);
+  ui->itemAskAll=false;ui->itemPicking=false;
+  // One POTION on the lead.
+  wait_safe(c,s,&flags);
+  assert(pd_items_use(c,cfg,13,0,t.slots[0].personality,0,false)==PD_ITEM_USED);
+  for(int i=0;i<4;i++)flags=fly_frame(c,s);
+  pd_snapshot_read(snap,game,read_memory,c);
+  assert(snap->party[0].hp>1 && bag_count(snap,13)==potionsBefore-1);
+  fprintf(stderr,"%s BAG USE: POTION on slot 0, HP 1 -> %d, %d left\n",liveName,snap->party[0].hp,bag_count(snap,13));
+  // APPLY TO ALL: the ones still hurt, one each.
+  wait_safe(c,s,&flags);
+  pd_items_targets(c,cfg,13,false,false,&t);
+  bool pick[PD_PARTY_SIZE]={0};int need=0;
+  for(int i=0;i<t.count;i++)need+=pick[i]=t.slots[i].verdict==PD_SLOT_OK;
+  int used=0;
+  assert(pd_items_use_all(c,cfg,13,&t,pick,false,&used)==PD_ITEM_USED && used==need);
+  for(int i=0;i<4;i++)flags=fly_frame(c,s);
+  pd_snapshot_read(snap,game,read_memory,c);
+  assert(bag_count(snap,13)==potionsBefore-1-used);
+  for(int i=0;i<hurt;i++)assert(snap->party[i].hp>1);
+  fprintf(stderr,"%s BAG USE: APPLY TO ALL used %d, %d left\n",liveName,used,bag_count(snap,13));
+  // ANTIDOTE on the lead: the poison off, then nothing for it to do (greyed).
+  wait_safe(c,s,&flags);
+  pd_items_targets(c,cfg,14,false,false,&t);
+  assert(t.slots[0].verdict==PD_SLOT_OK);
+  assert(pd_items_use(c,cfg,14,0,t.slots[0].personality,0,false)==PD_ITEM_USED);
+  for(int i=0;i<4;i++)flags=fly_frame(c,s);
+  pd_snapshot_read(snap,game,read_memory,c);
+  assert(!(snap->party[0].status&0xFF) && bag_count(snap,14)==antidotesBefore-1);
+  wait_safe(c,s,&flags);
+  assert(pd_items_benefit(c,cfg,14,false)==0);
+  assert(pd_items_use(c,cfg,14,0,t.slots[0].personality,0,false)==PD_ITEM_NO_EFFECT);
+  deskBenefit[13]=pd_items_benefit(c,cfg,13,false);deskBenefit[14]=0;
+  ui->bagSelected=-1;bag_shot(ui,game,snap,"bag-after");
+  ui->tab=PD_TAB_PARTY;
+  fprintf(stderr,"%s BAG USE: ANTIDOTE cured the lead, then greyed\n",liveName);
+}
 // REPEL, BIKE and PC as the quick menu runs them (main.c's jobs), on the real game. Once a run.
 static bool itemsOnce;
 static void test_field_items(struct mCore* c,struct pd_game* game,const uint8_t* rom,size_t len,
@@ -203,6 +301,7 @@ static void test_frame(struct mCore* c,bool companion,int frame,struct pd_ui* ui
     }
     unsigned gw,gh;c->desiredVideoDimensions(c,&gw,&gh);
     present_game(gw,gh);shot("game");
+    if(companionGame){companion_canvas();test_heal_items(c,&game,rom,len,snap,ui,ui->settings);}
     if(wideSupported) {
       // EXPAND and ZOOM OUT while walking: the window's middle must be the
       // game's own frame, pixel for pixel, on every frame it shows (frames the

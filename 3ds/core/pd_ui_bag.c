@@ -173,8 +173,13 @@ static void tabs(struct pd_ui* ui, struct pd_canvas* c, const struct pd_bag_pale
     }
 }
 
+// A healing item no party Pokémon needs now (the host's answer; unknown greys nothing).
+static bool greyed(const struct pd_host_info* host, int id) {
+    return host && host->itemBenefit && host->itemAppliesToAll && host->itemAppliesToAll(id) && host->itemBenefit(id) == 0;
+}
+
 static void list(struct pd_ui* ui, struct pd_canvas* c, const struct pd_bag_palette* p,
-                 const struct bag_view* v, int x, int y, int w, int h) {
+                 const struct bag_view* v, int x, int y, int w, int h, const struct pd_host_info* host) {
     int f = pd_layered_box(c, x, y, w, h, 3, p->panel, p->panelLayers, p->fill);
     int ix = x + f, iy = y + f + 1, iw = w - 2 * f, ih = h - 2 * f - 2;
     ui_add_scroll_hit(ui, ix, iy, iw, ih, HIT_BAG_LIST);
@@ -210,11 +215,13 @@ static void list(struct pd_ui* ui, struct pd_canvas* c, const struct pd_bag_pale
             snprintf(fallback, sizeof(fallback), pd_tr("ITEM %d"), it->id);
             name = fallback;
         }
-        pd_text_fit(c, ix + 14, pd_text_y(ry, BAG_ROW), iw - 64, name, p->text, p->textShadow);
+        bool grey = greyed(host, it->id);
+        uint32_t text = grey ? PD_MUTED : p->text, shadow = grey ? PD_MUTED_SHADOW : p->textShadow;
+        pd_text_fit(c, ix + 14, pd_text_y(ry, BAG_ROW), iw - 64, name, text, shadow);
         if (row->quantity) {
             char qty[12];
             snprintf(qty, sizeof(qty), "× %d", it->quantity);
-            pd_text_right(c, ix + iw - 10, pd_text_y(ry, BAG_ROW), qty, p->text, p->textShadow);
+            pd_text_right(c, ix + iw - 10, pd_text_y(ry, BAG_ROW), qty, text, shadow);
         }
         if (p->hasDivider) pd_fill(c, ix + 4, ry + BAG_ROW - 1, iw - 8, 1, p->divider);
         // Rows cut off at the window's edge still take a tap on what shows.
@@ -299,12 +306,40 @@ static void description(struct pd_ui* ui, struct pd_canvas* c, const struct pd_g
         if (party[0]) pd_text_fit(c, tx, ly + 16, tw, party, p->descText, p->descTextShadow);
     }
     int bh = (h - 2 * f - 2) / 2, by = y + f + 1, bx = x + w - f - bw - 2;
-    if (use) ui_button(ui, c, bx, by, bw, bh, "USE", HIT_BAG_USE);
+    if (use && greyed(host, id)) {
+        // No Pokémon needs it now: USE shows, faded, and takes no tap.
+        pd_title_box(c, bx, by, bw, bh, PD_LIST_FILL);
+        pd_text(c, bx + (bw - pd_text_width(pd_tr("USE"))) / 2, pd_text_y(by, bh), pd_tr("USE"), PD_MUTED, PD_MUTED_SHADOW);
+    } else if (use) ui_button(ui, c, bx, by, bw, bh, "USE", HIT_BAG_USE);
     if (give) ui_button(ui, c, bx, use ? by + bh + 2 : by, bw, bh, "GIVE", HIT_BAG_GIVE);
 }
 
 // Who it goes to: the party's slots, dimmed where it can't (ItemPartyPicker), over the question and CANCEL.
-static void item_picker(struct pd_ui* ui, struct pd_canvas* c, const struct pd_game* g, const struct pd_snapshot* s) {
+// How many of [item] the bag holds.
+static int bag_qty(const struct pd_snapshot* s, int item) {
+    int n = 0;
+    for (int p = 0; s->bagOk && p < PD_POCKET_COUNT; p++)
+        for (int i = 0; i < s->bag[p].count && i < PD_POCKET_SLOTS; i++)
+            if (s->bag[p].items[i].id == item) n += s->bag[p].items[i].quantity;
+    return n;
+}
+
+// APPLY TO ALL's slots into ui->itemAll: the helped ones, in party order, at most as many as the bag holds. The
+// return is how many need one.
+static int apply_all_slots(struct pd_ui* ui, const struct pd_snapshot* s) {
+    int have = bag_qty(s, ui->itemId), need = 0;
+    ui->itemAllCount = 0;
+    for (int i = 0; i < PD_PARTY_SIZE; i++) {
+        bool ok = i < s->partyCount && ui->itemSlots[i].ok;
+        need += ok;
+        ui->itemAll[i] = ok && ui->itemAllCount < have;
+        ui->itemAllCount += ui->itemAll[i];
+    }
+    return need;
+}
+
+static void item_picker(struct pd_ui* ui, struct pd_canvas* c, const struct pd_game* g, const struct pd_snapshot* s,
+                        const struct pd_host_info* host) {
     int barH = 26, y = c->h - barH - 2;
     struct pd_canvas top = *c;
     top.h = y;
@@ -313,9 +348,48 @@ static void item_picker(struct pd_ui* ui, struct pd_canvas* c, const struct pd_g
     int x = MARGIN, w = c->w - 2 * MARGIN;
     char text[64];
     snprintf(text, sizeof(text), pd_tr(ui->itemGive ? "Give %s to which POKéMON?" : "Use %s on which POKéMON?"), pd_item_name(g, ui->itemId));
+    bool all = !ui->itemGive && host && host->itemAppliesToAll && host->itemAppliesToAll(ui->itemId);
+    int need = apply_all_slots(ui, s), allW = all ? 104 : 0;
     int f = pd_title_box(c, x, y, w, barH, PD_TITLE_FILL);
-    pd_text_fit(c, x + f + 5, pd_text_y(y, barH), w - 84, text, PD_TITLE_TEXT, PD_TITLE_SHADOW);
+    pd_text_fit(c, x + f + 5, pd_text_y(y, barH), w - 84 - allW, text, PD_TITLE_TEXT, PD_TITLE_SHADOW);
+    if (all && ui->itemAllCount > 0) {
+        ui_button(ui, c, x + w - 68 - allW, y + 3, allW - 4, barH - 6, "APPLY TO ALL", HIT_ITEM_ALL);
+        if (host->itemApplyAllNew) {
+            // NEW: on the button's top right corner, as the Android picker has it.
+            int nw = pd_text_width("NEW") + 8, nx = x + w - 72 - nw + 6, ny = y - 6;
+            pd_round_rect(c, nx, ny, nw, 14, 3, PD_NEW_BADGE);
+            pd_text(c, nx + 4, ny - 2, "NEW", PD_BADGE_TEXT, PD_NO_SHADOW);
+        }
+    }
     ui_button(ui, c, x + w - 68, y + 3, 62, barH - 6, "CANCEL", HIT_ITEM_CANCEL);
+    if (ui->itemAskAll) {
+        // Said first: how many it uses, and on whom.
+        pd_dim(c, 0xA0);
+        ui->hitCount = 0;
+        char names[96] = "", line[200];
+        for (int i = 0; i < PD_PARTY_SIZE; i++) {
+            if (!ui->itemAll[i]) continue;
+            if (*names) strncat(names, ", ", sizeof(names) - strlen(names) - 1);
+            strncat(names, s->party[i].nickname, sizeof(names) - strlen(names) - 1);
+        }
+        const char* item = pd_item_name(g, ui->itemId);
+        if (ui->itemAllCount < need)
+            snprintf(line, sizeof line, pd_tr("The bag has %d %s for the %d POKéMON that need one. Use them on %s?"), ui->itemAllCount,
+                     item, need, names);
+        else if (ui->itemAllCount == 1)
+            snprintf(line, sizeof line, pd_tr("Only %s needs it. Use 1 %s?"), names, item);
+        else
+            snprintf(line, sizeof line, pd_tr("This uses %d %s, one each on %s. Go ahead?"), ui->itemAllCount, item, names);
+        int bx = x + 16, bw = w - 32, bh = 4 * 16 + 14, by = (c->h - bh - 34) / 2;
+        int lf = pd_list_box(c, bx, by, bw, bh);
+        pd_text_wrap(c, bx + lf + 6, by + lf + 4, bw - 2 * (lf + 6), 16, 4, line, PD_LABEL, PD_LABEL_SHADOW);
+        char yes[16];
+        snprintf(yes, sizeof yes, pd_tr("USE %d"), ui->itemAllCount);
+        ui->startId = HIT_ITEM_ALL_NO;
+        ui_button(ui, c, c->w / 2 - 96 - 6, by + bh + 6, 96, 24, yes, HIT_ITEM_ALL_YES);
+        ui_button(ui, c, c->w / 2 + 6, by + bh + 6, 96, 24, "CANCEL", HIT_ITEM_ALL_NO);
+        return;
+    }
     if (ui->itemMoveSlot < 0) return;
     // A one-move PP item: which move, a list over the rest.
     pd_dim(c, 0xA0);
@@ -357,8 +431,21 @@ bool ui_bag_act(struct pd_ui* ui, int id, const struct pd_snapshot* s) {
     }
     if (id == HIT_BAG_USE || id == HIT_BAG_GIVE) {
         ui->itemGive = id == HIT_BAG_GIVE;
+        ui->itemAskAll = false;
         ui->itemId = ui->bagItemShown;
         ui->action = PD_ACTION_ITEM_PICK;
+        return true;
+    }
+    if (id == HIT_ITEM_ALL) {
+        if (ui->itemAllCount > 0) ui->itemAskAll = true;
+        return true;
+    }
+    if (id == HIT_ITEM_ALL_YES || id == HIT_ITEM_ALL_NO) {
+        ui->itemAskAll = false;
+        if (id == HIT_ITEM_ALL_YES && ui->itemAllCount > 0) {
+            ui->itemPicking = false;
+            ui->action = PD_ACTION_ITEM_APPLY_ALL;
+        }
         return true;
     }
     if (id == HIT_ITEM_CANCEL) {
@@ -396,7 +483,7 @@ bool ui_bag_act(struct pd_ui* ui, int id, const struct pd_snapshot* s) {
 void ui_bag_tab(struct pd_ui* ui, struct pd_canvas* c, const struct pd_game* g, const struct pd_snapshot* s,
                 const struct pd_host_info* host) {
     if (ui->itemPicking) {
-        item_picker(ui, c, g, s);
+        item_picker(ui, c, g, s, host);
         return;
     }
     if (!s->bagOk) {
@@ -425,7 +512,7 @@ void ui_bag_tab(struct pd_ui* ui, struct pd_canvas* c, const struct pd_game* g, 
             descH += MACHINE_H;
     }
     int bottom = details ? c->h - MARGIN - descH - 4 : c->h - MARGIN;
-    list(ui, c, p, &v, panelX, CONTENT_Y, c->w - MARGIN - panelX, bottom - CONTENT_Y);
+    list(ui, c, p, &v, panelX, CONTENT_Y, c->w - MARGIN - panelX, bottom - CONTENT_Y, ui->bagSource ? ui->bagHost : host);
     const bool sort = !details && (ui->shoulderTabs || ui->bagSelected < 0);
     const int sortY = c->h - MARGIN - 22;
     int frame = 0;
@@ -445,7 +532,7 @@ void ui_bag_tab(struct pd_ui* ui, struct pd_canvas* c, const struct pd_game* g, 
     }
     if (details) {
         ui->bagItemShown = v.rows[ui->bagSelected].item.id;
-        description(ui, c, g, p, ui->bagSource ? NULL : host, ui->bagSource ? NULL : s, ui->bagItemShown, bottom + 4);
+        description(ui, c, g, p, ui->bagSource ? ui->bagHost : host, ui->bagSource ? NULL : s, ui->bagItemShown, bottom + 4);
     }
 }
 

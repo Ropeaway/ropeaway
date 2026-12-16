@@ -56,6 +56,7 @@
 #include "library_view.h"
 #include "library_arrange.h"
 #include "field_items.h"
+#include "../3ds/host/pd_items.h"
 #include "ff_music.h"
 #include "shiny_odds.h"
 #include "fly.h"
@@ -266,6 +267,14 @@ static void stop(int sig) {
   (void)sig;
   running = 0;
 }
+// BAG's USE on a party Pokémon (3ds/host/pd_items.c, the app's FieldItems.kt): how many Pokémon each healing item
+// would help, asked of the game while the companion is up (-1 = not asked: nothing greyed).
+#define DESK_ITEMS 1024
+static int deskBenefit[DESK_ITEMS];
+static bool desk_item_can_use(int item) { return pd_items_can_use(item); }
+static bool desk_item_applies_all(int item) { return pd_items_heals(item); }
+static int desk_item_benefit(int item) { return item > 0 && item < DESK_ITEMS ? deskBenefit[item] : -1; }
+
 static void notice(const char *s) {
   snprintf(message, sizeof message, "%.*s", (int)sizeof message - 1, s);
   messageUntil = SDL_GetTicks() + 2500;
@@ -8659,6 +8668,13 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
   bool itemsOk = game.cfg && c->platform(c) == mPLATFORM_GBA && field_items_supported(game.cfg, romdata, (size_t)len);
   bool pcOk = itemsOk && pc_supported(game.cfg, romdata, (size_t)len);
   bool bikeOk = itemsOk && bike_supported(game.cfg);
+  // USE on a Pokémon from the BAG (medicine, PP items), with APPLY TO ALL for the healing ones: retail FireRed /
+  // LeafGreen / Emerald / Ruby / Sapphire, where the config's party functions are where it says.
+  bool partyItemsOk = itemsOk && pd_items_setup(game.cfg, romdata, (size_t)len);
+  struct pd_party_targets itemTargets = {0};
+  uint32_t benefitSign = 0;
+  for (int i = 0; i < DESK_ITEMS; i++)
+    deskBenefit[i] = -1;
   enum { JOB_NONE, JOB_PC, JOB_REPEL, JOB_BIKE, JOB_BIKE_WAIT, JOB_BIKE_RESTORE, JOB_EVOLVE, JOB_HATCH } job = JOB_NONE;
   int jobItem = 0, jobFrames = 0, jobTries = 0, repelSel = 0, repelKinds[REPEL_KINDS], repelKindCount = 0;
   bool repelList = false, bikeWasRiding = false, bikeTook = false;
@@ -8726,6 +8742,12 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
                               .hasSlow = true, .batteryPct = -1, .layouts = companion_layouts(), .layoutCount = POCKET_VIEWS};
   snprintf(host.values[0], 40, POCKET_HOST_NAME);
   host.hasStates = true; // STATES: slot 0 (the old one state file) is picked to begin with
+  if (partyItemsOk) {
+    host.itemCanUse = desk_item_can_use;
+    host.itemAppliesToAll = desk_item_applies_all;
+    host.itemBenefit = desk_item_benefit;
+    host.itemApplyAllNew = menu_new(PD_NEW_BAG_APPLY_ALL);
+  }
   host.hasCheats = cheatsOk;
   { // NEW tags: each feature dated on the first launch that has it (DATA/new.ini), tagged for a week after.
     char newIni[1100];
@@ -9877,6 +9899,52 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
         case PD_ACTION_WILD_UNPIN:
           pin_end(c, romdata, (size_t)len);
           break;
+        case PD_ACTION_ITEM_PICK:
+        case PD_ACTION_ITEM_APPLY:
+        case PD_ACTION_ITEM_APPLY_ALL: {
+          // USE on a Pokémon, asked and done at once while the companion holds the game still, on a free field only
+          // (the game's own field lock, no battle, no menu): the game's own item code (pd_items.c), one off the bag.
+          if (!partyItemsOk || !pk_call_safe(c))
+            break;
+          bool battling = snap.inBattle || (fieldFlags & PK_FIELD_BATTLE);
+          bool busy = battling || (fieldFlags & PK_FIELD_LOCKED) || (wideSupported && pk_wide_scene() != PK_WIDE_SCENE_FIELD);
+          if (a == PD_ACTION_ITEM_PICK) {
+            pd_items_targets(c, game.cfg, ui.itemId, false, busy, &itemTargets);
+            if (itemTargets.result != PD_ITEM_USED) {
+              notice(battling && itemTargets.result == PD_ITEM_NOT_NOW ? pd_tr("You can't do that during a battle.")
+                                                                         : pd_tr(pd_item_outcome_text(itemTargets.result)));
+              break;
+            }
+            for (int i = 0; i < PD_PARTY_SIZE; i++) {
+              const struct pd_party_target *t = &itemTargets.slots[i];
+              ui.itemSlots[i].ok = i < itemTargets.count && t->verdict == PD_SLOT_OK;
+              ui.itemSlots[i].heldItem = t->heldItem;
+              memcpy(ui.itemSlots[i].moves, t->moves, sizeof t->moves);
+            }
+            ui.itemPicking = true;
+            ui.itemMoveSlot = -1;
+            ui.itemAskAll = false;
+            break;
+          }
+          char msg[64];
+          int used = 0;
+          enum pd_item_outcome r;
+          if (a == PD_ACTION_ITEM_APPLY_ALL) {
+            r = pd_items_use_all(c, game.cfg, ui.itemId, &itemTargets, ui.itemAll, busy, &used);
+            if (r == PD_ITEM_USED)
+              snprintf(msg, sizeof msg, pd_tr("Used %d %s."), used, pd_item_name(&game, ui.itemId));
+          } else {
+            const struct pd_party_target *t = &itemTargets.slots[ui.itemSlot < 0 ? 0 : ui.itemSlot % PD_PARTY_SIZE];
+            r = pd_items_use(c, game.cfg, ui.itemId, ui.itemSlot, t->personality, ui.itemMove, busy);
+            if (r == PD_ITEM_USED)
+              snprintf(msg, sizeof msg, pd_tr("Used on %s."), snap.party[ui.itemSlot % PD_PARTY_SIZE].nickname);
+          }
+          notice(r == PD_ITEM_USED ? msg : pd_tr(pd_item_outcome_text(r)));
+          fprintf(stderr, "bag use: item %d -> %s (%d used)\n", ui.itemId, pd_item_outcome_text(r), used);
+          pd_snapshot_read(&snap, &game, read_memory, c); // the party's HP / status / PP and the bag's count, at once
+          benefitSign = 0;
+          break;
+        }
         case PD_ACTION_LEVEL_UP:
         case PD_ACTION_LEVEL_UP_APPLY: {
           // Read and written at once while the companion holds the game still, only on a free field (the app's
@@ -10948,6 +11016,34 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
             (SDL_GetTicks() - raSyncedAt >= 250 || raTab.wantBoard || raTab.wantRetry || !raSyncedAt)) {
           ra_sync(&raTab);
           raSyncedAt = SDL_GetTicks() | 1;
+        }
+        if (partyItemsOk && ui.tab == PD_TAB_BAG && !ui.itemPicking && snap.bagOk) {
+          // Which healing items no Pokémon needs (greyed): asked again when the party's HP / status / PP or the bag
+          // changes. Not on a busy field (unknown: nothing greyed).
+          uint32_t sign = 2166136261u ^ (uint32_t)snap.partyCount;
+          for (int i = 0; i < snap.partyCount && i < 6; i++) {
+            const struct pd_mon *m = &snap.party[i];
+            sign = (sign ^ m->personality ^ (uint32_t)m->hp << 8 ^ (uint32_t)m->status << 20) * 16777619u;
+            for (int k = 0; k < 4; k++)
+              sign = (sign ^ (uint32_t)m->pp[k]) * 16777619u;
+          }
+          for (int p = 0; p < PD_POCKET_COUNT; p++)
+            for (int i = 0; i < snap.bag[p].count && i < PD_POCKET_SLOTS; i++)
+              sign = (sign ^ (uint32_t)snap.bag[p].items[i].id ^ (uint32_t)snap.bag[p].items[i].quantity << 16) * 16777619u;
+          sign |= 1;
+          if (sign != benefitSign && pk_call_safe(c)) {
+            benefitSign = sign;
+            bool busy = snap.inBattle || (fieldFlags & (PK_FIELD_BATTLE | PK_FIELD_LOCKED)) ||
+                        (wideSupported && pk_wide_scene() != PK_WIDE_SCENE_FIELD);
+            for (int i = 0; i < DESK_ITEMS; i++)
+              deskBenefit[i] = -1;
+            for (int p = 0; !busy && p < PD_POCKET_COUNT; p++)
+              for (int i = 0; i < snap.bag[p].count && i < PD_POCKET_SLOTS; i++) {
+                int id = snap.bag[p].items[i].id;
+                if (id > 0 && id < DESK_ITEMS && deskBenefit[id] < 0)
+                  deskBenefit[id] = pd_items_benefit(c, game.cfg, id, busy);
+              }
+          }
         }
         pd_ui_draw(&ui, &canvas, &game, &snap, &host);
         map_cursor_sync(&ui, &game, &snap);

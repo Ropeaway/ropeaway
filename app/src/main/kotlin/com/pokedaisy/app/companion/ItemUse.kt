@@ -42,6 +42,16 @@ interface ItemUse {
     /** Who USE ([give] false) or GIVE of [itemId] could go to, slot by slot. */
     fun targets(itemId: Int, give: Boolean, done: (PartyTargets) -> Unit) = done(PartyTargets(ItemUseResult.FAILED))
 
+    /** USE's party pick offers APPLY TO ALL for [itemId] (a healing item: HP, status, revive, PP back). */
+    fun appliesToAll(itemId: Int): Boolean = false
+
+    /** APPLY TO ALL: one [itemId] on each of [targets]' Pokémon it helps ([ItemUseOutcome.count] = how many used). */
+    fun useOnAll(itemId: Int, targets: List<PartyTarget>, done: (ItemUseOutcome) -> Unit) = done(ItemUseOutcome(ItemUseResult.FAILED))
+
+    /** How many party Pokémon each of [itemIds] would help now (the bag greys out a healing item none needs); null =
+     * can't tell now (a battle, a menu), grey nothing. */
+    fun benefits(itemIds: List<Int>, done: (Map<Int, Int>?) -> Unit) = done(null)
+
     /** Uses one [itemId] on [target]'s Pokémon ([moveIndex] for a one-move PP item). */
     fun useOn(itemId: Int, target: PartyTarget, moveIndex: Int, done: (ItemUseOutcome) -> Unit) = done(ItemUseOutcome(ItemUseResult.FAILED))
 

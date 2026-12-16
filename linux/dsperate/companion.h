@@ -192,6 +192,29 @@ int ds_move_type(int id,DsGame game=DsGame::Platinum);
 int ds_move_power(int id,DsGame game=DsGame::Platinum);
 int ds_species_type(int id,int slot,DsGame game=DsGame::Platinum);
 
+// USE of a healing item from the BAG on a party Pokémon (Platinum, HeartGold / SoulSilver): the Android app's
+// Gen4ItemUse.kt. The record's blocks and party fields are written back encrypted where the game held them so (the
+// SAVE EDITOR's encode), read back, then one comes off the bag; only with the field free (the caller's check).
+// movePp: each move's base PP, from the cart (ds_gen4_move_pp).
+enum class DsHealVerdict { Ok, NoEffect, Egg };
+struct DsHealTargets {
+  bool ok=false;       // the party read right
+  int count=0;         // party members
+  DsHealVerdict verdict[6]{};
+  bool moves[6][4]{};  // a one-move PP item: which moves it helps
+  uint32_t pid[6]{};
+  int need=0;          // how many it helps
+};
+enum class DsHealResult { Used, NoEffect, NoneLeft, PartyChanged, NotAvailable, WriteFailed };
+bool ds_heals(int item);
+bool ds_heal_picks_move(int item);
+bool ds_heal_supported(DsGame game);
+int ds_bag_quantity(const DsCompanion& s,int item);
+DsHealTargets ds_heal_targets(const uint8_t* ram,size_t size,DsGame game,int item,const std::vector<uint8_t>& movePp);
+DsHealResult ds_heal_use(const uint8_t* ram,size_t size,DsGame game,int item,int slot,uint32_t pid,int move,
+                         const std::vector<uint8_t>& movePp,void (*write8)(uint32_t,uint8_t));
+// The cart's base PP for each move (its waza table, byte 6 of each record); empty when it can't be read.
+std::vector<uint8_t> ds_gen4_move_pp(const uint8_t* rom,size_t romSize,DsGame game);
 enum class DsRepelResult { Used, NotAvailable, StillActive, NoneLeft };
 DsRepelResult ds_use_repel(const uint8_t* ram,size_t size,DsGame game,int item,
                          void (*write8)(uint32_t,uint8_t));
