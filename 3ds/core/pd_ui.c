@@ -3,6 +3,7 @@
 // _settings); pd_ui_internal.h has what they share.
 #include "pd_font.h"
 #include "pd_tr.h"
+#include "pd_layout_scope.h"
 #include <stdlib.h>
 #include <string.h>
 
@@ -696,7 +697,7 @@ static void act(struct pd_ui* ui, int id) {
             if (ui->overlay == PD_OVERLAY_PICK_SCENE && i < PD_SCENE_SPEED_COUNT) ui->settings->sceneSpeed[ui->sceneRow] = i;
             if (ui->overlay == PD_OVERLAY_PICK_VOLUME) ui->settings->gameVolume = (i + 1) * 20;
             if ((ui->overlay == PD_OVERLAY_PICK_VIEW || ui->overlay == PD_OVERLAY_LAYOUT) && i < PD_COMPANION_VIEWS)
-                ui->settings->companionView = i;
+                pd_ui_view_pick(ui, i); // at LAYOUT FOR's level
             close_overlay(ui, PD_ACTION_SETTINGS_CHANGED);
         } else if (id == HIT_YES) {
             enum pd_action a = ui->overlay == PD_OVERLAY_CONFIRM_SAVE ? PD_ACTION_SAVE_STATE
@@ -863,6 +864,11 @@ static void act(struct pd_ui* ui, int id) {
         ui->action = PD_ACTION_SETTINGS_CHANGED;
     } else if (id >= HIT_SETTING + SETTING_QUICK_BTN && id <= HIT_SETTING + SETTING_HUD_BTN) {
         cycle_button(ui->settings, id - HIT_SETTING);
+        ui->action = PD_ACTION_SETTINGS_CHANGED;
+    } else if (id == HIT_SETTING + SETTING_LAYOUT_FOR && ui->layoutScopes) {
+        ui->layoutScopes->editing = pd_layout_next_level(ui->layoutScopes);
+    } else if (id == HIT_SETTING + SETTING_LAYOUT_FOLLOW && ui->layoutScopes) {
+        pd_ui_view_pick(ui, PD_LAYOUT_FOLLOWS);
         ui->action = PD_ACTION_SETTINGS_CHANGED;
     } else if (id == HIT_SETTING + SETTING_VIEW) {
         ui->overlay = ui->layoutHost && ui->layoutHostCount ? PD_OVERLAY_LAYOUT : PD_OVERLAY_PICK_VIEW;

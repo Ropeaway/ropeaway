@@ -104,6 +104,7 @@
 #include "pd_cheats.h"
 #include "pd_new.h"
 #include "pd_screen_rows.h"
+#include "pd_layout_scope.h"
 #include "hotkeys.h"
 #include "pd_tips.h"
 #include "pd_share.h"
@@ -5493,11 +5494,91 @@ static void settings_host_wide(struct pd_settings *dst, const struct pd_settings
   dst->discord = src->discord; // DISCORD STATUS
   dst->challenges = src->challenges; // and WEEKLY CHALLENGES
   dst->dataPacks = src->dataPacks; // and DATA PACKS
+  dst->companionView = src->companionView; // COMPANION VIEW: Global here, a game's own is LAYOUT FOR's (layout_begin)
 }
 static char gameConfig[1100]; // the running game's own settings file, "" while it uses settings.ini
 /* LOOK: THIS GAME (game_look.h): the running game's own SHADER, COLORS, FILTER, GRID and BRIGHTNESS, "" while it has
  * none. On top of settings.ini or THIS GAME ONLY's file, whichever the game uses: those keep their own look. */
 static char gameLook[1100];
+/* LAYOUT FOR (pd_layout_scope.h): COMPANION VIEW kept Global (settings.ini), for a console profile
+ * (DATA/layout-profiles/<id>.ini) or for one game (DATA/game-settings/<rom>.layout.ini, beside THIS GAME ONLY's file
+ * but apart from it: that file being there is what turns THIS GAME ONLY on). While a game runs, settings.companionView
+ * is the one in use; settings.ini keeps Global's. */
+static struct pd_layout_scopes layoutScopes;
+static bool layoutOn; // a game's levels are loaded (settings_put keeps them)
+static char layoutProfileFile[1100], layoutGameFile[1100];
+static void layout_paths(int profile, const char *game, char *profileFile, size_t ps, char *gameFile, size_t gs) {
+  if (profile >= 0)
+    snprintf(profileFile, ps, "%s/layout-profiles/%s.ini", root, pd_layout_profile_id(profile));
+  else if (ps)
+    profileFile[0] = 0;
+  if (game && *game)
+    snprintf(gameFile, gs, "%s/game-settings/%s.layout.ini", root, game);
+  else if (gs)
+    gameFile[0] = 0;
+}
+/* Writes the levels that changed (making their folder first). */
+static void layout_save(struct pd_layout_scopes *ls, const char *profileFile, const char *gameFile) {
+  char dir[1100];
+  if (ls->profileDirty && *profileFile) {
+    snprintf(dir, sizeof dir, "%s/layout-profiles", root);
+    pocket_mkdir(dir);
+    if (!pd_layout_layer_save(profileFile, &ls->profile))
+      fprintf(stderr, "pokedaisy: can't write %s\n", profileFile);
+    ls->profileDirty = false;
+  }
+  if (ls->gameDirty && *gameFile) {
+    snprintf(dir, sizeof dir, "%s/game-settings", root);
+    pocket_mkdir(dir);
+    if (!pd_layout_layer_save(gameFile, &ls->game))
+      fprintf(stderr, "pokedaisy: can't write %s\n", gameFile);
+    ls->gameDirty = false;
+  }
+}
+/* A game's levels, for a game of PROFILE (pd_layout_profile_of_kind; -1: none) named GAME (its file, or a fan game's folder), Global's from
+ * ST. GAME_ONLY_VIEW: the COMPANION VIEW in its THIS GAME ONLY file, -1 with none. That file's own view moves into the
+ * game's level once (it used to be kept there; it now follows Global like the other program-wide rows). */
+static void layout_load(struct pd_layout_scopes *ls, int profile, const char *game, const struct pd_settings *st,
+                        int gameOnlyView, char *profileFile, size_t ps, char *gameFile, size_t gs) {
+  int global[PD_LAYOUT_KEYS] = {[PD_LAYOUT_VIEW] = st->companionView};
+  pd_layout_begin(ls, global, profile, game && *game);
+  layout_paths(profile, game, profileFile, ps, gameFile, gs);
+  if (*profileFile)
+    pd_layout_layer_load(profileFile, &ls->profile);
+  if (*gameFile)
+    pd_layout_layer_load(gameFile, &ls->game);
+  if (pd_layout_move_in(ls, gameOnlyView))
+    layout_save(ls, profileFile, gameFile);
+  ls->editing = pd_layout_start_level(ls);
+}
+/* The running game's levels: settings.companionView becomes the one in use. */
+static void layout_begin(int kind, const char *game, struct pd_settings *st, int gameOnlyView) {
+  layout_load(&layoutScopes, pd_layout_profile_of_kind(kind), game, st, gameOnlyView, layoutProfileFile, sizeof layoutProfileFile, layoutGameFile,
+              sizeof layoutGameFile);
+  st->companionView = pd_layout_in_use(&layoutScopes, PD_LAYOUT_VIEW, NULL);
+  layoutOn = true;
+}
+static void layout_end(void) { layoutOn = false; }
+/* COMPANION VIEW in use for a game a run starts from its own settings (a DS or fan game), from settings.ini's ST. */
+static int layout_view_for(int kind, const char *game, const struct pd_settings *st) {
+  struct pd_layout_scopes ls;
+  char pf[1100], gf[1100];
+  layout_load(&ls, pd_layout_profile_of_kind(kind), game, st, -1, pf, sizeof pf, gf, sizeof gf);
+  return pd_layout_in_use(&ls, PD_LAYOUT_VIEW, NULL);
+}
+/* Before S is written: a COMPANION VIEW changed outside the levels (R3, the DISPLAY LAYOUT hotkey) goes to LAYOUT FOR's
+ * level, as a pick on its row would; the levels that changed are written; *OUT is S with Global's own values. */
+static void layout_take(struct pd_settings *s, struct pd_settings *out) {
+  *out = *s;
+  if (!layoutOn)
+    return;
+  if (s->companionView != pd_layout_in_use(&layoutScopes, PD_LAYOUT_VIEW, NULL)) {
+    pd_layout_set(&layoutScopes, PD_LAYOUT_VIEW, layoutScopes.editing, s->companionView);
+    s->companionView = pd_layout_in_use(&layoutScopes, PD_LAYOUT_VIEW, NULL);
+  }
+  layout_save(&layoutScopes, layoutProfileFile, layoutGameFile);
+  out->companionView = layoutScopes.global[PD_LAYOUT_VIEW];
+}
 /* SHADER > PRESET: the picked .slangp (a path under DATA/shaders) as a full path for slang.h, "" for none. */
 static void preset_full(char *out, size_t size, const char *rel) {
   if (rel && *rel)
@@ -5533,8 +5614,10 @@ static void look_apply(struct pd_settings *s) {
   if (*gameLook && game_look_load(gameLook, &l))
     look_put(s, &l);
 }
-static void settings_put(const struct pd_settings *s, const char *config) {
-  struct pd_settings own;
+static void settings_put(struct pd_settings *live, const char *config) {
+  struct pd_settings own, scoped;
+  layout_take(live, &scoped); // LAYOUT FOR's levels keep their own; settings.ini keeps Global's
+  const struct pd_settings *s = &scoped;
   if (*gameLook) { // the look goes to the game's look file; the settings file keeps the look it had
     struct game_look l = look_of(s);
     if (!game_look_save(gameLook, &l))
@@ -6772,6 +6855,7 @@ static void pc_play(const char *path) {
   if (getenv("POCKET_PC_WIDE"))
     pcWide = info.companion && atoi(getenv("POCKET_PC_WIDE")) != 0;
   // FULL SCREEN: WIDE VIEW on, in the whole screen's shape; the game starts at its own shape (a title, no map yet).
+  st.companionView = layout_view_for(PD_SCREEN_FAN, stem, &st); // LAYOUT FOR: the FAN RPG profile's or this game's
   pcFullW = pcFullH = 0;
   if (info.companion && st.companionView == POCKET_VIEW_FULL_SCREEN) {
     pcWide = true;
@@ -8379,6 +8463,7 @@ static void pc_autosave_start(const char *path, int maxFrames, const char *shot)
   }
 }
 static void run_game(const char *path, int maxFrames, const char *shot) {
+  layout_end(); // the last game's levels (layout_begin starts this one's)
   bool cameBySwitch = switchedIn;
   switchedIn = false;
   {
@@ -8430,7 +8515,10 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
       pd_ds_theme = pd_theme_worn(st.theme, st.appTheme)->id;        // THEME and DARK MODE: the DS companion wears the app's look
       pd_ds_dark = st.darkMode;
       pd_ds_wing_room = st.wingRoom;
-      pd_ds_full_screen = st.companionView == POCKET_VIEW_FULL_SCREEN; // FULL SCREEN: ONE SCREEN, battle cards, peek
+      { // FULL SCREEN: ONE SCREEN, battle cards, peek (LAYOUT FOR: the NDS profile's or this game's)
+        const char *a = strrchr(path, '/'), *b = strrchr(path, '\\'), *cut = a > b ? a : b;
+        pd_ds_full_screen = layout_view_for(PD_SCREEN_NDS, cut ? cut + 1 : path, &st) == POCKET_VIEW_FULL_SCREEN;
+      }
       pd_ds_app_theme = st.appTheme;
       dockedSetting = st.docked;     // DOCKED: the DS layouts and the controller stylus, the TV's UI SIZE and margin
       pd_ds_ui_size_docked = st.uiSizeDocked;
@@ -8648,12 +8736,15 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
   struct pd_settings settings;
   pd_settings_load(&settings, config);
   snprintf(gameConfig, sizeof gameConfig, "%s/game-settings/%s.ini", root, name);
+  int gameOnlyView = -1; // THIS GAME ONLY's own COMPANION VIEW, moved into LAYOUT FOR's THIS GAME once
   if (pocket_exists(gameConfig)) {
     struct pd_settings global = settings;
     pd_settings_load(&settings, gameConfig);
+    gameOnlyView = settings.companionView;
     settings_host_wide(&settings, &global);
   } else
     gameConfig[0] = 0;
+  layout_begin(c->platform(c) == mPLATFORM_GB ? PD_SCREEN_GB : PD_SCREEN_GBA, name, &settings, gameOnlyView);
   game_look_path(gameLook, sizeof gameLook, root, name);
   if (pocket_exists(gameLook))
     look_apply(&settings);
@@ -8753,7 +8844,7 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
   struct pd_host_info host = {.hideScreenMode = true, .hasExpand = true, .hasLookAround = true, .hasFfChip = true, .hasMuteChip = true, .hasSound = true, .hasQuickMenu = true,
                               .hasQuickWheel = true, .quickOffered = ((1u << QUICK_COUNT) - 1) & ~(1u << QUICK_HUD),
                               .hasDisplayFilter = pd_screen_row_shown(PD_SROW_FILTER, gameKind), .hasHud = c->platform(c) == mPLATFORM_GBA,
-                              .expandGame = wideSupported, .hasCompanionView = true, .hasUpdateCheck = true, .hasShaders = true, .hasSavesBeside = !saveFile, .hasFullscreen = true, .hasButtonLayout = true, .hasOrientation = true, .hasGameTouch = pd_screen_row_shown(PD_SROW_GAME_TOUCH, gameKind), .count = 1, .labels = {"HOST"},
+                              .expandGame = wideSupported, .hasCompanionView = true, .layoutScopes = &layoutScopes, .hasUpdateCheck = true, .hasShaders = true, .hasSavesBeside = !saveFile, .hasFullscreen = true, .hasButtonLayout = true, .hasOrientation = true, .hasGameTouch = pd_screen_row_shown(PD_SROW_GAME_TOUCH, gameKind), .count = 1, .labels = {"HOST"},
                               .fullSettings = true, .androidMenus = true, .hasRewind = true, .hasFfMusic = true,
                               .hasSlow = true, .batteryPct = -1, .layouts = companion_layouts(), .layoutCount = POCKET_VIEWS};
   snprintf(host.values[0], 40, POCKET_HOST_NAME);
@@ -10106,6 +10197,7 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
             struct pd_settings global;
             pd_settings_load(&global, config);
             settings = global;
+            settings.companionView = pd_layout_in_use(&layoutScopes, PD_LAYOUT_VIEW, NULL); // LAYOUT FOR's stays
             look_apply(&settings); // LOOK: THIS GAME stays
             if (wildSwitch)
               pk_field_wild(wildSwitch, settings.wildOff);
@@ -12688,6 +12780,8 @@ static int layout_at(const int *items, int n, int item) {
 }
 enum {
   ROW_VIEW = 1,
+  ROW_LAYOUT_FOR,    // LAYOUT FOR: GLOBAL or a console profile, the level COMPANION VIEW's row changes
+  ROW_LAYOUT_FOLLOW, // FOLLOW GLOBAL AGAIN: the profile lets go of its own COMPANION VIEW
   ROW_APP_VIEW,
   ROW_DS,
   ROW_DS_SIDE,
@@ -13770,6 +13864,15 @@ static int settings_page_in(bool *foldersChanged) {
     struct pd_settings st;
     pd_settings_load(&st, path);
     const struct pd_layout_option *views = companion_layouts();
+    // LAYOUT FOR here: GLOBAL, or the profile of a console whose games read COMPANION VIEW on the desktop.
+    static const int LAYOUT_PROFILES[] = {-1, PD_LPROFILE_GBA, PD_LPROFILE_GB, PD_LPROFILE_NDS, PD_LPROFILE_FAN};
+    static int layoutFor; // an index in LAYOUT_PROFILES
+    struct pd_layout_scopes ls;
+    char lpf[1100], lgf[1100], lname[40], lfrom[40];
+    layout_load(&ls, LAYOUT_PROFILES[layoutFor], NULL, &st, -1, lpf, sizeof lpf, lgf, sizeof lgf);
+    ls.editing = layoutFor ? PD_LEVEL_PROFILE : PD_LEVEL_GLOBAL;
+    int lfromLevel = PD_LEVEL_GLOBAL;
+    const int lview = pd_layout_value_at(&ls, PD_LAYOUT_VIEW, ls.editing, &lfromLevel);
     int dsCount = 0, dsLayout = 0;
     bool dsWingLeft = false, dsPopout = false;
     const struct pd_layout_option *dsLayouts = NULL;
@@ -13809,8 +13912,14 @@ static int settings_page_in(bool *foldersChanged) {
       }
       ROW(ROW_APP_VIEW, "%sVIEW\t%s", view_new() ? PD_MENU_NEW : "", st.viewModern ? "MODERN" : "RETRO");
       ROW(ROW_MY_LOOK, "%sMY LOOK" PD_MENU_PAGE, menu_new(PD_NEW_MY_LOOK) ? PD_MENU_NEW : "");
-      ROW(ROW_VIEW, "%sCOMPANION VIEW\t%s", menu_new(PD_NEW_FULL_SCREEN) ? PD_MENU_NEW : "",
-          views[st.companionView].name);
+      ROW(ROW_LAYOUT_FOR, "%sLAYOUT FOR\t%s", menu_new(PD_NEW_LAYOUT_SCOPES) ? PD_MENU_NEW : "",
+          pd_layout_level_name(&ls, ls.editing, lname, sizeof lname));
+      ROW(ROW_VIEW, "%sCOMPANION VIEW\t%s", menu_new(PD_NEW_FULL_SCREEN) ? PD_MENU_NEW : "", views[lview].name);
+      if (layoutFor) {
+        ROW(0, "SET AT\t" PD_MENU_MUTED "%s", pd_layout_level_name(&ls, lfromLevel, lfrom, sizeof lfrom));
+        if (lfromLevel == PD_LEVEL_PROFILE)
+          ROW(ROW_LAYOUT_FOLLOW, "FOLLOW GLOBAL AGAIN");
+      }
       if (dsLayouts) {
         // While DOCKED the row is the TV's own pick (docked.h).
         ROW(ROW_DS, "%s\t%s", docked_now() ? "DS LAYOUT ON TV" : "DS LAYOUT", dsLayouts[dsLayout].name);
@@ -14101,13 +14210,29 @@ static int settings_page_in(bool *foldersChanged) {
     bool save = true;
     switch (id) {
     case ROW_VIEW: {
-      int v = layout_pick("COMPANION VIEW", views, POCKET_VIEWS, st.companionView);
+      int v = layout_pick("COMPANION VIEW", views, POCKET_VIEWS, lview);
       if (v < 0)
         save = false;
-      else
+      else if (!layoutFor)
         st.companionView = v;
+      else { // the profile's own, in its file
+        pd_layout_set(&ls, PD_LAYOUT_VIEW, PD_LEVEL_PROFILE, v);
+        layout_save(&ls, lpf, lgf);
+        save = false;
+      }
       break;
     }
+    case ROW_LAYOUT_FOR:
+      layoutFor = (layoutFor + 1) % (int)(sizeof LAYOUT_PROFILES / sizeof LAYOUT_PROFILES[0]);
+      focusId = id;
+      save = false;
+      break;
+    case ROW_LAYOUT_FOLLOW:
+      pd_layout_set(&ls, PD_LAYOUT_VIEW, PD_LEVEL_PROFILE, PD_LAYOUT_FOLLOWS);
+      layout_save(&ls, lpf, lgf);
+      focusId = ROW_VIEW;
+      save = false;
+      break;
     case ROW_DS:
 #ifdef POCKET_DS
     {

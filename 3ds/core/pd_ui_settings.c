@@ -6,6 +6,7 @@
 #include <string.h>
 
 #include "pd_layout_pick.h"
+#include "pd_layout_scope.h"
 #include "pd_tr.h"
 #include "pd_ui_internal.h"
 #include "pd_cheats.h"
@@ -46,6 +47,23 @@ const char* pd_aspect_name(int aspect) {
 static const char* const VIEW_NAMES[PD_COMPANION_VIEWS] = {
     "BATTLE WINGS", "WINDOW", "SIDE PANEL", "WINGS", "GLASS DRAWER", "STEP BACK", "FULL SCREEN",
 };
+// COMPANION VIEW as its row shows it: at the level LAYOUT FOR names, or the setting itself with no levels.
+int pd_ui_view_shown(const struct pd_ui* ui) {
+    return ui->layoutScopes ? pd_layout_value_at(ui->layoutScopes, PD_LAYOUT_VIEW, ui->layoutScopes->editing, NULL)
+                            : ui->settings->companionView;
+}
+
+// A COMPANION VIEW picked (or let go of, PD_LAYOUT_FOLLOWS) at LAYOUT FOR's level; the setting is then the one in use.
+void pd_ui_view_pick(struct pd_ui* ui, int view) {
+    struct pd_layout_scopes* ls = ui->layoutScopes;
+    if (!ls) {
+        if (view >= 0 && view < PD_COMPANION_VIEWS) ui->settings->companionView = view;
+        return;
+    }
+    pd_layout_set(ls, PD_LAYOUT_VIEW, ls->editing, view);
+    ui->settings->companionView = pd_layout_in_use(ls, PD_LAYOUT_VIEW, NULL);
+}
+
 const char* pd_companion_view_name(int view) {
     return view >= 0 && view < PD_COMPANION_VIEWS ? VIEW_NAMES[view] : VIEW_NAMES[0];
 }
@@ -114,6 +132,37 @@ static void muted_row(struct pd_canvas* c, int x, int* y, int w, const char* lab
     int vx = x + w * 42 / 100, past = x + pd_text_width(label) + 8;
     pd_text(c, vx < past ? past : vx, pd_text_y(*y, ROW_H), value, PD_MUTED, PD_MUTED_SHADOW);
     *y += ROW_H;
+}
+
+/* COMPANION VIEW's rows. With the host's levels (pd_layout_scope.h): LAYOUT FOR (the level these rows change),
+ * COMPANION VIEW at that level, SET AT (where that value comes from: the level itself, or one above it it follows),
+ * IN USE when a more specific level has its own, and FOLLOW ... AGAIN while the level has its own. */
+static void companion_view_rows(struct pd_ui* ui, struct pd_canvas* c, int ix, int* yp, int iw,
+                                const struct pd_host_info* host, const struct pd_settings* st) {
+    struct pd_layout_scopes* ls = host->layoutScopes;
+    if (!ls) {
+        setting(ui, c, ix, yp, iw, SETTING_VIEW, "COMPANION VIEW", pd_companion_view_name(st->companionView));
+        return;
+    }
+    if (!pd_layout_level_there(ls, ls->editing)) ls->editing = PD_LEVEL_GLOBAL;
+    char level[40], from[40], buf[80];
+    int ry = *yp;
+    setting(ui, c, ix, yp, iw, SETTING_LAYOUT_FOR, "LAYOUT FOR", pd_layout_level_name(ls, ls->editing, level, sizeof level));
+    if (host->newWide >> (PD_NEW_LAYOUT_SCOPES - PD_NEW_FIRST_WIDE) & 1) ui_new_badge(c, ix, ry, "LAYOUT FOR");
+    int at = PD_LEVEL_GLOBAL, used = PD_LEVEL_GLOBAL;
+    int v = pd_layout_value_at(ls, PD_LAYOUT_VIEW, ls->editing, &at);
+    setting(ui, c, ix, yp, iw, SETTING_VIEW, "COMPANION VIEW", pd_companion_view_name(v));
+    muted_row(c, ix, yp, iw, "SET AT", pd_layout_level_name(ls, at, from, sizeof from));
+    int inUse = pd_layout_in_use(ls, PD_LAYOUT_VIEW, &used);
+    if (used > ls->editing) {
+        snprintf(buf, sizeof buf, "%s: %s", pd_layout_level_name(ls, used, from, sizeof from), pd_tr(pd_companion_view_name(inUse)));
+        muted_row(c, ix, yp, iw, "IN USE", buf);
+    }
+    if (ls->editing != PD_LEVEL_GLOBAL && pd_layout_own(ls, PD_LAYOUT_VIEW, ls->editing)) {
+        pd_layout_level_name(ls, ls->editing == PD_LEVEL_GAME && ls->profileId >= 0 ? PD_LEVEL_PROFILE : PD_LEVEL_GLOBAL, from, sizeof from);
+        snprintf(buf, sizeof buf, "FOLLOW %s AGAIN", from);
+        setting(ui, c, ix, yp, iw, SETTING_LAYOUT_FOLLOW, buf, "");
+    }
 }
 
 /* ZOOM under ASPECT (off ORIGINAL): the host's zoom step as a percent, its pick-list on a tap. The steps are kept in
@@ -623,8 +672,7 @@ static void full_rows(struct pd_ui* ui, struct pd_canvas* c, const struct pd_gam
         if (host->newTags & (1u << PD_NEW_BATTLE_BUTTONS)) ui_new_badge(c, ix, ry, "BATTLE BUTTONS");
     }
     page_row(ui, c, ix, &y, iw, SETTING_PAGE_DISPLAY, "DISPLAY OPTIONS");
-    if (host->hasCompanionView)
-        setting(ui, c, ix, &y, iw, SETTING_VIEW, "COMPANION VIEW", pd_companion_view_name(st->companionView));
+    if (host->hasCompanionView) companion_view_rows(ui, c, ix, &y, iw, host, st);
     const char* themeName = st->theme == PD_THEME_FOLLOWS_LOOK || !pd_theme_find(st->theme) ? "THE LOOK'S" : pd_theme_find(st->theme)->label;
     if (host->hasView) {
         int ry = y;
@@ -735,6 +783,7 @@ void ui_settings_tab(struct pd_ui* ui, struct pd_canvas* c, const struct pd_game
     ui->settingsNavCount = 0;
     ui->layoutHost = host ? host->layouts : NULL;
     ui->layoutHostCount = host ? host->layoutCount : 0;
+    ui->layoutScopes = host ? host->layoutScopes : NULL;
     int x = MARGIN, w = c->w - 2 * MARGIN;
     int f = pd_title_box(c, x, CONTENT_Y, w, TITLE_H, PD_TITLE_FILL);
     int ty = pd_text_y(CONTENT_Y, TITLE_H);
@@ -920,8 +969,7 @@ void ui_settings_tab(struct pd_ui* ui, struct pd_canvas* c, const struct pd_game
             muted_row(c, ix, &y, iw, "ASPECT", "N/A");
         }
     }
-    if (host && host->hasCompanionView)
-        setting(ui, c, ix, &y, iw, SETTING_VIEW, "COMPANION VIEW", pd_companion_view_name(st->companionView));
+    if (host && host->hasCompanionView) companion_view_rows(ui, c, ix, &y, iw, host, st);
     if (host && host->hasHud) setting(ui, c, ix, &y, iw, SETTING_HUD, "HUD", st->hud ? "ON" : "OFF");
     if (host && host->hasBattleButtons)
         setting(ui, c, ix, &y, iw, SETTING_BATTLE_BUTTONS, "BATTLE BUTTONS", st->battleButtonsOff ? "OFF" : "ON");
@@ -1286,7 +1334,7 @@ void ui_overlay(struct pd_ui* ui, struct pd_canvas* c) {
     case PD_OVERLAY_PICK_VIEW: {
         static const char* names[PD_COMPANION_VIEWS];
         for (int i = 0; i < PD_COMPANION_VIEWS; i++) names[i] = pd_companion_view_name(i);
-        pick_list(ui, c, "COMPANION VIEW", names, PD_COMPANION_VIEWS, ui->settings->companionView);
+        pick_list(ui, c, "COMPANION VIEW", names, PD_COMPANION_VIEWS, pd_ui_view_shown(ui));
         break;
     }
     case PD_OVERLAY_LAYOUT:
@@ -1294,11 +1342,10 @@ void ui_overlay(struct pd_ui* ui, struct pd_canvas* c) {
             static int tiles[PD_LAYOUT_OPTIONS][4];
             int n = ui->layoutHostCount > PD_LAYOUT_OPTIONS ? PD_LAYOUT_OPTIONS : ui->layoutHostCount;
             int sel = ui->pressedId >= HIT_OPTION && ui->pressedId < HIT_OPTION + n ? ui->pressedId - HIT_OPTION : -1;
-            int focus = ui->focusId >= HIT_OPTION && ui->focusId < HIT_OPTION + n ? ui->focusId - HIT_OPTION
-                : ui->settings->companionView;
-            pd_layout_picker_draw(c, "COMPANION VIEW", ui->layoutHost, n, ui->settings->companionView, focus, sel,
-                                  &ui->layoutScroll, tiles);
-            ui->startId = HIT_OPTION + ui->settings->companionView;
+            int shown = pd_ui_view_shown(ui);
+            int focus = ui->focusId >= HIT_OPTION && ui->focusId < HIT_OPTION + n ? ui->focusId - HIT_OPTION : shown;
+            pd_layout_picker_draw(c, "COMPANION VIEW", ui->layoutHost, n, shown, focus, sel, &ui->layoutScroll, tiles);
+            ui->startId = HIT_OPTION + shown;
             for (int i = 0; i < n; i++)
                 if (tiles[i][2]) ui_add_hit(ui, tiles[i][0], tiles[i][1], tiles[i][2], tiles[i][3], HIT_OPTION + i);
         }

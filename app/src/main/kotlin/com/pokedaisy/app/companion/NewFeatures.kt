@@ -321,6 +321,10 @@ object NewFeatures {
      * and 3DS rows only for those games. The tag sits on WING ROOM. */
     const val WING_ROOM = "wing_room"
 
+    /** LAYOUT FOR ([LayoutScopes]): COMPANION VIEW set Global, for a console profile or for one game, the most specific
+     * winning. The tag sits on LAYOUT FOR. */
+    const val LAYOUT_SCOPES = "layout_scopes"
+
     val ALL = listOf(
         HUD, BATTLE_BUTTONS, GAME_HOTKEYS, COMPANION_WINDOW, HUD_PC, QUICK_MENU, HUD_REPEL, SINGLE_SCREEN, MORE_TAB, TOUCH_CONTROLS,
         COMPANION_TAB, REUSABLE_TMS, SHINY_ODDS, UNLIT_SCREEN, LIGHT_COMPANION, X_COMPANION, PLAYER_LOOK, RIVAL_LOOK, TEXT_LOOK, DAY_NIGHT,
@@ -374,6 +378,7 @@ object NewFeatures {
         FANGAME_ERRORS,
         SAVE_EDITOR_FULL,
         WING_ROOM,
+        LAYOUT_SCOPES,
     )
 
     private const val DAYS = 7

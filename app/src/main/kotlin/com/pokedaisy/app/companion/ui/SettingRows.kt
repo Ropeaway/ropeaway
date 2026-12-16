@@ -148,6 +148,7 @@ val SETTING_KEYWORDS: Map<String, String> = mapOf(
     "COMPANION" to "portrait phone bottom position layout",
     "COMPANION VIEW" to "single screen one screen window modal popup middle center side panel docked layout wings battle wings party map beside glass drawer sheet bottom see through step back smaller full screen cards desktop",
     "WING ROOM" to "wings width wider narrower game size scale balanced game first wings first auto ds touch pieces",
+    "LAYOUT FOR" to "scope level global console profile per game this game only own layout override follow",
     "FOLD LAYOUT" to "foldable fold folding flip galaxy z fold pixel fold hinge tabletop flex mode book half open dual screen two screens",
     "COMPANION BUTTON" to "companion tab arrow edge tab open button hide white corner bottom right",
     "SWAP SCREENS" to "dual screen display switch top bottom tv cast mirror mirroring smart view hdmi external",

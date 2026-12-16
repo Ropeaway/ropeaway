@@ -9,7 +9,7 @@ import com.pokedaisy.app.companion.Smoothing
 import com.pokedaisy.app.companion.FfMusicMode
 
 /** Tiny SharedPreferences wrapper for app-level state. */
-class Prefs(context: Context) {
+class Prefs(context: Context) : com.pokedaisy.app.companion.LayoutScopes.Store {
     private val p = context.getSharedPreferences("pokedaisy", Context.MODE_PRIVATE)
 
     var lastRomPath: String?
@@ -733,6 +733,33 @@ class Prefs(context: Context) {
             p.getBoolean("companion_window", true), p.getBoolean("companion_full_screen", false),
         )
         set(v) = p.edit().putInt("companion_view", v.id).remove("companion_window").remove("companion_full_screen").apply()
+
+    // LAYOUT FOR (companion/LayoutScopes.kt): COMPANION VIEW Global ([companionView]), for a console profile
+    // (companion_view_<profile>) or for one game (companion_view_<crc>), the most specific one winning.
+    override fun layoutInt(key: String): Int? = if (p.contains(key)) p.getInt(key, 0) else null
+    override fun setLayoutInt(key: String, v: Int?) {
+        p.edit().apply { if (v == null) remove(key) else putInt(key, v) }.apply()
+    }
+
+    /** COMPANION VIEW at [level] for [where] (its own, or the level above's) and the level it comes from. */
+    fun companionViewAt(
+        level: com.pokedaisy.app.companion.LayoutScopes.Level, where: com.pokedaisy.app.companion.LayoutScopes.Where,
+    ): Pair<com.pokedaisy.app.companion.CompanionView, com.pokedaisy.app.companion.LayoutScopes.Level> =
+        com.pokedaisy.app.companion.LayoutScopes.valueAt(this, com.pokedaisy.app.companion.LayoutScopes.Key.VIEW, level, where, companionView.id)
+            .let { (id, from) -> com.pokedaisy.app.companion.CompanionView.of(id) to from }
+
+    /** The COMPANION VIEW a game of [where] uses. */
+    fun companionViewFor(where: com.pokedaisy.app.companion.LayoutScopes.Where) =
+        companionViewAt(com.pokedaisy.app.companion.LayoutScopes.Level.GAME, where).first
+
+    /** Sets COMPANION VIEW at [level] (null on a profile or game: it follows the level above again). */
+    fun setCompanionViewAt(
+        level: com.pokedaisy.app.companion.LayoutScopes.Level, where: com.pokedaisy.app.companion.LayoutScopes.Where,
+        v: com.pokedaisy.app.companion.CompanionView?,
+    ) {
+        if (level == com.pokedaisy.app.companion.LayoutScopes.Level.GLOBAL) v?.let { companionView = it }
+        else com.pokedaisy.app.companion.LayoutScopes.set(this, com.pokedaisy.app.companion.LayoutScopes.Key.VIEW, level, where, v?.id)
+    }
 
     /** COMPANION VIEW's wings (BATTLE WINGS, WINGS): how wide they are against how large the game is (SETTINGS > WING
      * ROOM, the desktop's; [com.pokedaisy.app.companion.WingRoom] by id, AUTO by default). */

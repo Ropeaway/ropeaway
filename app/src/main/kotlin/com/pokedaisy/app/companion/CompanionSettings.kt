@@ -504,7 +504,17 @@ interface CompanionSettings {
      * [com.pokedaisy.app.Prefs.companionView]. Null when the companion isn't on the game's screen sideways: no row.
      */
     val companionView: CompanionView? get() = null
+    /** COMPANION VIEW picked: kept at [layoutLevel] (with [layoutWhere]), and the screen follows the one in use. */
     fun setCompanionView(v: CompanionView) {}
+    /** LAYOUT FOR ([LayoutScopes]): this game's levels (its console profile and CRC); null: COMPANION VIEW alone. */
+    val layoutWhere: LayoutScopes.Where? get() = null
+    /** ... the level the layout rows change (it starts where the COMPANION VIEW in use comes from) ... */
+    val layoutLevel: LayoutScopes.Level get() = LayoutScopes.Level.GLOBAL
+    fun setLayoutLevel(level: LayoutScopes.Level) {}
+    /** ... COMPANION VIEW at a level (its own, or the one above's) and the level it comes from ... */
+    fun companionViewAt(level: LayoutScopes.Level): Pair<CompanionView, LayoutScopes.Level>? = null
+    /** ... and [layoutLevel]'s own let go of: it follows the level above again. */
+    fun followAboveAgain() {}
     /** COMPANION VIEW's WING ROOM ([com.pokedaisy.app.Prefs.wingRoom]): shown with [companionView] when its wings can
      * show ([wingsShown]), or with a DS LAYOUT that has wings. */
     val wingRoom: WingRoom get() = WingRoom.AUTO

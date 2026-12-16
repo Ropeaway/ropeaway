@@ -867,12 +867,14 @@ gets no card.
 
 `THIS GAME ONLY` (in the companion's `SETTINGS`, `APP`) gives the game you're
 playing its own settings. Turn it on and every change you make while that game
-runs (fast forward, `ASPECT`, the view, the `HUD`, `LEVEL CAP`, the shader and so
+runs (fast forward, `ASPECT`, the `HUD`, `LEVEL CAP`, the shader and so
 on) stays with that game; your other games keep your usual settings. Your
 buttons, `HOTKEYS`, `FULLSCREEN`, `RUMBLE`, `POWER PROFILE`, `RESUME GAMES`,
 `RECAP ON START` and `CHECK FOR UPDATES` are the same for every game, so changing one of them here
 still changes it everywhere. Turn `THIS GAME ONLY` off to put the game back on
-your usual settings; what it had of its own is forgotten.
+your usual settings; what it had of its own is forgotten. `COMPANION VIEW`
+isn't one of them: set it with `LAYOUT FOR` at `THIS GAME` (see
+[Companion views](#companion-views)).
 
 ### Tips
 
@@ -1650,6 +1652,19 @@ the app has on its phones and handhelds too, a hollow one a view added for wide
 screens. The game
 stays in the middle of the screen in every view but a locked side panel.
 
+`LAYOUT FOR`, right above `COMPANION VIEW`, picks the level the view is kept
+at: `GLOBAL` for every game, a console's profile (`GBA PROFILE`,
+`GB/GBC PROFILE`, `NDS PROFILE`, `FAN RPG PROFILE`) for that console's games,
+or `THIS GAME` (in the companion while a game runs) for that game alone. Tap it
+to step to the next level. The game's own view wins, then its console's, then
+`GLOBAL`. The rows under `COMPANION VIEW` say where its view is set and, when a
+more specific level has its own, which one is in use. `FOLLOW GLOBAL AGAIN`
+(or `FOLLOW GBA PROFILE AGAIN` and the like) lets go of the level's own view.
+The right stick keeps the view it steps to at the level `LAYOUT FOR` shows.
+A profile's views are kept in `layout-profiles` in the data folder, a game's
+in `game-settings` beside its `THIS GAME ONLY` file. A game that had its own
+view under `THIS GAME ONLY` keeps it, as its `THIS GAME` view.
+
 - **`BATTLE WINGS`** (the first choice): on the field the game fills the screen
   with the HUD, and the companion opens as a window over the dimmed game. When a
   battle starts, the game shrinks to the largest whole size that leaves room on
@@ -1854,7 +1869,7 @@ sense on a phone (touch controls, a dual-screen device's own rows, sign ins) are
 | `FF / SPEED` | `FF`, `FF SPEED`, `GAME SPEED`, `REWIND`, `SPEED OPTIONS` (`SCENE SPEEDS`, `FF MODE`, `FF MUSIC`, `SLOW SPEED`, `TURBO RATE`) | |
 | `SOUND` | `GAME VOLUME`, `MUTE GAME` | |
 | `GAMEPLAY` | `WILD ENCOUNTERS`, `AUTO-RUN`, `RUN INDOORS`, `INSTANT TEXT`, `REUSABLE TMS`, `SKIP ANIMATIONS`, `TRADE EVOS`, `QUICK HATCH`, `LEVEL UP ALL`, `WILD PIN`, `SHINY ODDS`, `NUZLOCKE`, `CHEATS` (GBA games) | `LEVEL CAP` |
-| `SCREEN` | `ASPECT`, `ZOOM`, `AUTO ZOOM IN`, `LOOK AROUND`, `HUD`, `BATTLE BUTTONS`, `DISPLAY OPTIONS`, `COMPANION VIEW`, `VIEW`, `SIDE BARS`, `COMPANION BACKGROUND`, `THEME`, `DARK MODE`, `FPS / CPU` | `COMPANION VIEW` adds `BATTLE WINGS`, `WINGS`, `GLASS DRAWER`, `STEP BACK` and `FULL SCREEN` |
+| `SCREEN` | `ASPECT`, `ZOOM`, `AUTO ZOOM IN`, `LOOK AROUND`, `HUD`, `BATTLE BUTTONS`, `DISPLAY OPTIONS`, `LAYOUT FOR`, `COMPANION VIEW`, `VIEW`, `SIDE BARS`, `COMPANION BACKGROUND`, `THEME`, `DARK MODE`, `FPS / CPU` | `COMPANION VIEW` adds `BATTLE WINGS`, `WINGS`, `GLASS DRAWER`, `STEP BACK` and `FULL SCREEN` |
 | `SCREEN` > `DISPLAY OPTIONS` | `SHADER`, `PRESET`, `COLORS`, `FILTER`, `GRID`, `DIM COMPANION`, `BACKGROUND`, `UI SIZE`, `MENU SCALE`, `WING ROOM`, `WING LOOK`, `STRETCH`, `REDUCE MOTION` | `LOOK`, `FULLSCREEN`, `ORIENTATION`, `GAME TOUCH` |
 | `COMPANION` | `BATTLE INFO`, `BATTLE HINTS`, `BATTLE VIEW`, `ONE-TAP MOVES`, `FOE IVS`, `BATTLE FOCUS`, `TAB BAR`, `HOME TAB` | `SECOND SCREEN` (the companion on a phone's browser) |
 | `CONTROLS` | `GAME BUTTONS`, `HOTKEYS`, `QUICK MENU` (`STYLE`, `OPEN`, `ACTIONS`) | `RUMBLE`; `CONTROL HINTS` (the controls under a PC fan game's picture, on at first); `GAME BUTTONS` > `BUTTON LAYOUT` and `BUTTON PROMPTS`; `HOTKEYS` sets which button opens the quick menu, the companion and the HUD cursor |

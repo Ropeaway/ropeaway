@@ -1796,6 +1796,18 @@ class PokeDaisyActivity : Activity() {
         com.pokedaisy.app.companion.data.activeGame !in com.pokedaisy.app.companion.data.DayNight.OWN_DAY_NIGHT
     /** The game running is a DS cart (melonDS): two screens, touch, X / Y ([loadRom]). */
     @Volatile private var romIsNds = false
+
+    /** LAYOUT FOR ([com.pokedaisy.app.companion.LayoutScopes]): this game's levels, its console profile and CRC. */
+    private val layoutWhere get() = com.pokedaisy.app.companion.LayoutScopes.Where(
+        when { romIsNds -> com.pokedaisy.app.companion.LayoutScopes.Profile.NDS; romIsGameBoy -> com.pokedaisy.app.companion.LayoutScopes.Profile.GB; else -> com.pokedaisy.app.companion.LayoutScopes.Profile.GBA },
+        romKey.takeIf { it.isNotEmpty() },
+    )
+    /** ... the level its layout rows change: where the COMPANION VIEW in use came from when the game began, until LAYOUT
+     * FOR picks another. */
+    private var layoutLevelPicked: com.pokedaisy.app.companion.LayoutScopes.Level? = null
+    private val layoutLevel: com.pokedaisy.app.companion.LayoutScopes.Level
+        get() = layoutLevelPicked ?: Prefs(this).let { com.pokedaisy.app.companion.LayoutScopes.startLevel(it, layoutWhere, it.companionView.id) }
+            .also { if (romKey.isNotEmpty()) layoutLevelPicked = it }
     /** The DS game's generated world (its wild rates for WILD ENCOUNTERS), or null. */
     /** The cart's own encounter rates, by map, for WILD ENCOUNTERS back on (MgbaCore.pkNdsWildRates). */
     @Volatile private var dsWildRates: (() -> IntArray)? = null
@@ -2406,9 +2418,18 @@ class PokeDaisyActivity : Activity() {
             runOnUiThread { portraitPanel.refresh(); syncTouchControls() }
         }
         override val companionView get() =
-            if (::sidePanel.isInitialized && sidePanel.enabled) Prefs(this@PokeDaisyActivity).companionView else null
+            if (::sidePanel.isInitialized && sidePanel.enabled) Prefs(this@PokeDaisyActivity).companionViewFor(this@PokeDaisyActivity.layoutWhere) else null
         override fun setCompanionView(v: com.pokedaisy.app.companion.CompanionView) {
-            runOnUiThread { applyCompanionView(v) }
+            runOnUiThread { applyCompanionView(v, layoutLevel) }
+        }
+        override val layoutWhere get() = this@PokeDaisyActivity.layoutWhere.takeIf { it.game != null }
+        override val layoutLevel get() = this@PokeDaisyActivity.layoutLevel
+        override fun setLayoutLevel(level: com.pokedaisy.app.companion.LayoutScopes.Level) {
+            layoutLevelPicked = level
+        }
+        override fun companionViewAt(level: com.pokedaisy.app.companion.LayoutScopes.Level) = Prefs(this@PokeDaisyActivity).companionViewAt(level, this@PokeDaisyActivity.layoutWhere)
+        override fun followAboveAgain() {
+            runOnUiThread { applyCompanionView(null, layoutLevel) }
         }
         override val wingRoom get() = Prefs(this@PokeDaisyActivity).wingRoom
         override val wingsShown get() = wingsCanShow()
@@ -2743,6 +2764,7 @@ class PokeDaisyActivity : Activity() {
             val snap by telemetry.snapshot.collectAsState()
             CompanionScreen(snap, stateSlots, companionSettings, battleInput, back = panelBack, keys = panelKeys, clickSound = playClick, achievements = RetroAchievements, statusBar = companionStatusBar, itemUse = itemUse, fly = flyAction, askForSupport = askForSupport, gamePick = gamePick, shareBestEffort = shareBestEffort)
         })
+        sidePanel.viewNow = { Prefs(this).companionViewFor(layoutWhere) } // LAYOUT FOR: this game's view
         portraitPanel = PortraitPanel(root, view, touchControls, Prefs(this), portraitBack, playClick) {
             dsOrCompanion {
                 val snap by telemetry.snapshot.collectAsState()
@@ -2843,6 +2865,8 @@ class PokeDaisyActivity : Activity() {
         // A DS cart (melonDS, nds/pk_nds.cpp): none of the GBA scans either, and no Game Boy ones.
         val nds = RomIdentity.isNds(r)
         romIsNds = nds
+        layoutLevelPicked = null // LAYOUT FOR starts again where this game's COMPANION VIEW comes from
+        if (::sidePanel.isInitialized) sidePanel.setView(Prefs(this).companionViewFor(layoutWhere))
         if (::portraitPanel.isInitialized) portraitPanel.ds = nds
         val ndsCode = if (nds) RomIdentity.ndsGameCode(r).orEmpty() else ""
         romOrigin = nds && ndsCode == com.pokedaisy.app.companion.data.OriginHeartGold.CODE &&
@@ -4342,7 +4366,7 @@ class PokeDaisyActivity : Activity() {
         hudStyle.value = prefs.fieldHudStyle
         quickShown.value = prefs.quickMenuActions
         battleButtonsOn.value = prefs.battleButtons
-        battleCardsOn.value = prefs.companionView == com.pokedaisy.app.companion.CompanionView.FULL_SCREEN
+        battleCardsOn.value = prefs.companionViewFor(layoutWhere) == com.pokedaisy.app.companion.CompanionView.FULL_SCREEN
         battleHints.value = prefs.showHints && prefs.battleInfo
         hudUpright.value = resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_PORTRAIT
         com.pokedaisy.app.companion.ui.CompanionStatusBar.shown = prefs.statusBar && prefs.statusBarOnCompanion
@@ -4416,16 +4440,19 @@ class PokeDaisyActivity : Activity() {
         companionWings.active = wingsCanShow() && !debugMirror && !companionOverGame.value
         val gb = romIsGameBoy
         companionWings.update(
-            prefs.companionView, wingsBattle, ::sidePanel.isInitialized && sidePanel.windowOpen,
+            prefs.companionViewFor(layoutWhere), wingsBattle, ::sidePanel.isInitialized && sidePanel.windowOpen,
             if (gb) 160 else 240, if (gb) 144 else 160, prefs.gameAspect == GameAspect.STRETCH, prefs.wingRoom,
         )
     }
 
-    /** SETTINGS > COMPANION VIEW or the DISPLAY LAYOUT hotkey picked [v]: saved, and the screen follows at once. */
-    private fun applyCompanionView(v: com.pokedaisy.app.companion.CompanionView) {
-        Prefs(this).companionView = v
-        battleCardsOn.value = v == com.pokedaisy.app.companion.CompanionView.FULL_SCREEN
-        if (::sidePanel.isInitialized) sidePanel.setView(v)
+    /** SETTINGS > COMPANION VIEW or the DISPLAY LAYOUT hotkey picked [v] (null: FOLLOW ... AGAIN): saved at [level]
+     * (LAYOUT FOR's), and the screen follows the view now in use at once. */
+    private fun applyCompanionView(v: com.pokedaisy.app.companion.CompanionView?, level: com.pokedaisy.app.companion.LayoutScopes.Level) {
+        val prefs = Prefs(this)
+        prefs.setCompanionViewAt(level, layoutWhere, v)
+        val now = prefs.companionViewFor(layoutWhere)
+        battleCardsOn.value = now == com.pokedaisy.app.companion.CompanionView.FULL_SCREEN
+        if (::sidePanel.isInitialized) sidePanel.setView(now)
         syncWings()
     }
 
@@ -4517,8 +4544,10 @@ class PokeDaisyActivity : Activity() {
                 showHud(tr(if (battleCardsHidden.value) "Battle cards hidden" else "Battle cards shown"))
             }
             ::sidePanel.isInitialized && sidePanel.enabled -> {
-                val v = prefs.companionView.next()
-                applyCompanionView(v)
+                // The next view where it is seen at once: LAYOUT FOR's level, or the more specific one the view comes from.
+                val (now, from) = prefs.companionViewAt(com.pokedaisy.app.companion.LayoutScopes.Level.GAME, layoutWhere)
+                val v = now.next()
+                applyCompanionView(v, if (from.ordinal > layoutLevel.ordinal) from else layoutLevel)
                 showHud(tr("COMPANION VIEW") + ": " + tr(v.label))
             }
             secondScreen() != null -> {
