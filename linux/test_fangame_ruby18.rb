@@ -46,6 +46,11 @@ module Input
   class << self; attr_accessor :down, :updates; end
   def self.update; @updates += 1; end
   def self.pressex?(vk); @down.include?(vk); end
+  # The player's text entry: the phone's keyboard shown while it is on, and what was typed on it since the last read.
+  @typed, @typing = +'', false
+  class << self; attr_accessor :typed; attr_reader :typing; end
+  def self.text_input=(on); @typing = on; end
+  def self.gets; t = @typed; @typed = +''; t; end
 end
 class Win32API
   def initialize(_dll, func, *_rest); @func = func.to_s; end
@@ -183,7 +188,63 @@ class CustomTilemap
     @shown << id
   end
 end
-RopeawayRuby18.late_shims
+# Essentials' typed name entry (Bushido's), which reads each key from Windows; the C button typed its letter.
+module Input
+  LEFT, RIGHT, BACKSPACE, ENTER, ESC = 4, 6, 24, 19, 20
+  @held = []
+  class << self; attr_accessor :held; end
+  def self.repeat?(b); @held.include?(b); end
+end
+class Window_TextEntry_Keyboard
+  attr_accessor :active
+  attr_reader :text
+  def initialize; @text = +''; @active = true; @disposed = false; end
+  def insert(ch); @text << ch; end
+  def refresh; end
+  def disposed?; @disposed; end
+  def dispose; @disposed = true; end
+  def update
+    return @text.chop! if Input.repeat?(Input::BACKSPACE)
+    insert('c') if Input.repeat?(:C)
+  end
+end
+# Bushido copies its fonts into Windows' font folder before the load screen, saying so where it can't.
+module FontInstaller
+  @asked = 0
+  class << self; attr_reader :asked; end
+  def self.install; @asked += 1; end
+end
+Dir.mktmpdir do |tmp|
+  File.binwrite(File.join(tmp, 'Game.ini'), "[Game]\r\nLibrary=RGSS104E.dll\r\nTitle=Pokemon Bushido\r\n")
+  Dir.chdir(tmp) do
+    check("the game's title is read from its Game.ini", RopeawayRuby18.game_title == 'Pokemon Bushido')
+    RopeawayRuby18.late_shims
+  end
+end
+check('no Game.ini, no title', RopeawayRuby18.game_title == '')
+entry = Window_TextEntry_Keyboard.new
+Input.typed = +'before'
+entry.update
+check("a name entry opens the phone's keyboard, dropping what was typed before", Input.typing == true && entry.text == '')
+Input.typed = +'Ke'
+entry.update
+check('what is typed on it goes in', entry.text == 'Ke')
+Input.typed = +"n\tji"
+Input.held = [:C]
+entry.update
+check("the game's letter keys type nothing twice", entry.text == 'Kenji')
+Input.held = [Input::BACKSPACE]
+entry.update
+check('its delete key reaches the game', entry.text == 'Kenj')
+Input.held = [:C]
+entry.active = false
+entry.update
+check('an entry not in use is left to the game', entry.text == 'Kenjc')
+Input.held = []
+entry.dispose
+check('closing it closes the keyboard', Input.typing == false && entry.disposed?)
+FontInstaller.install
+check("Bushido's font install is skipped", FontInstaller.asked.zero?)
 gs = Game_System.new
 gs.hm7 = true
 check('a Mode 7 map is drawn flat', gs.hm7 == false)

@@ -265,6 +265,13 @@ module RopeawayRuby18
     end
   end
 
+  # The game's title, from the Game.ini beside it ('' when there is none).
+  def game_title
+    File.binread('Game.ini')[/^Title=(.*?)\r?$/i, 1].to_s.strip
+  rescue StandardError
+    ''
+  end
+
   # Shims for classes the games define themselves, so made once their scripts have run.
   def late_shims
     # Marshal.load read a 1.8 reader through getc; Ruby 3's wants getbyte (Essentials' in-memory StringInput).
@@ -317,6 +324,42 @@ module RopeawayRuby18
         end
       end)
       LOG << 'tall tilesets drawn tile by tile'
+    end
+
+    # Essentials' typed name entry (Window_TextEntry_Keyboard, Bushido's default) reads each key from Windows
+    # (ToUnicode, which can't answer here), so a touch screen typed only the C button's letter and had no Enter to
+    # finish the name. While that entry is open, so is the phone's keyboard: what is typed on it goes in, and its
+    # Enter and delete keys work as a computer's do. The game's own letter keys are left out then, so nothing is typed
+    # twice. Only Bushido's for now: the other games with this entry (Insurgence, Opalo, Realidea) haven't been played
+    # with it yet.
+    if game_title.include?('Bushido') && RopeawayKeys::NATIVE_TYPING && Object.const_defined?(:Window_TextEntry_Keyboard) &&
+       ::Window_TextEntry_Keyboard.method_defined?(:insert)
+      keys = %i[LEFT RIGHT BACKSPACE ENTER ESC].select { |k| ::Input.const_defined?(k) }.map { |k| ::Input.const_get(k) }
+      ::Window_TextEntry_Keyboard.prepend(Module.new do
+        define_method(:update) do
+          return super() unless active && !disposed? && RopeawayKeys.typing(true)
+          text = RopeawayKeys.typed
+          unless text.empty?
+            text.each_char { |ch| insert(ch) if ch.ord >= 32 }
+            return
+          end
+          return super() if keys.any? { |k| ::Input.repeat?(k) }
+          @frame = ((@frame || 0) + 1) % 20
+          refresh if (@frame % 10).zero?
+        end
+
+        def dispose(*a)
+          RopeawayKeys.typing(false)
+          super
+        end
+      end)
+      LOG << 'name entry typed on the phone keyboard'
+    end
+    # Bushido copies its fonts into Windows' font folder before the load screen, and where it can't, says so in two
+    # messages every time. The player reads the fonts from the game's own Fonts folder, so nothing needs installing.
+    if Object.const_defined?(:FontInstaller) && ::FontInstaller.respond_to?(:install)
+      ::FontInstaller.define_singleton_method(:install) { |*_| nil }
+      LOG << 'font install skipped'
     end
   end
 
@@ -493,11 +536,33 @@ module RopeawayKeys
   # The player's own update and key test, kept before the game replaces them (Insurgence redefines both).
   NATIVE_PRESS = (defined?(::Input) && ::Input.respond_to?(:pressex?) ? (::Input.method(:pressex?) rescue nil) : nil)
   NATIVE_UPDATE = (NATIVE_PRESS ? (::Input.method(:update) rescue nil) : nil)
+  # The player's text entry (the phone's keyboard), for a game whose typing asks Windows for each key.
+  NATIVE_TYPING = (defined?(::Input) && ::Input.respond_to?(:text_input=) && ::Input.respond_to?(:gets) ?
+                   ([::Input.method(:text_input=), ::Input.method(:gets)] rescue nil) : nil)
   @native = -2 # the frame the player's update last ran through the game's Input
   @mine = -1   # the frame it last ran here
 
   class << self
     attr_accessor :native
+
+    # Opens or closes the phone's keyboard; opening it drops anything typed before.
+    def typing(on)
+      return false unless NATIVE_TYPING
+      return true if @typing == on
+      @typing = on
+      NATIVE_TYPING[0].call(on)
+      NATIVE_TYPING[1].call if on
+      true
+    rescue StandardError
+      false
+    end
+
+    # What was typed on it since the last frame.
+    def typed
+      NATIVE_TYPING ? NATIVE_TYPING[1].call.to_s : ''
+    rescue StandardError
+      ''
+    end
 
     def frame
       defined?(::Graphics) && ::Graphics.respond_to?(:frame_count) ? ::Graphics.frame_count : 0
