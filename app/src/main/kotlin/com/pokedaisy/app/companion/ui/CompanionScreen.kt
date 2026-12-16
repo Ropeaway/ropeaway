@@ -912,6 +912,11 @@ fun CompanionScreen(
                         }
                     },
                 ) { tabBar() }
+                // The buttons have the companion and a controller is in use: what each one does, under the bar.
+                val padHints = (LocalCompanionWindow.current || LocalShoulderHints.current) && ControllerHints.inUse
+                AnimatedVisibility(padHints, enter = fadeIn(tween(SHOULDER_HINT_MS)), exit = fadeOut(tween(SHOULDER_HINT_MS)), label = "padHints") {
+                    ControllerHintRow(window = LocalCompanionWindow.current, Modifier.padding(top = TAB_GAP))
+                }
             }
 
             // Unlocks and the like, over every tab.
@@ -1111,6 +1116,39 @@ fun CompanionScreenSize(content: @Composable () -> Unit) {
 fun isShortCompanion(heightPx: Int, density: Float): Boolean {
     val unit = kotlin.math.floor(20f * density / 16f + 0.5f).toInt().coerceAtLeast(2)
     return heightPx in 1 until SHORT_COMPANION_UNITS * unit
+}
+
+/** A controller has played the game on this device (PokeDaisyActivity sets it as pads come and go; Compose state):
+ * the companion with the game's buttons shows [ControllerHintRow] under its tab bar. */
+object ControllerHints {
+    var inUse by mutableStateOf(false)
+
+    /** The row's keys and words, in order: X closes the window on one screen and gives the buttons back to the game on a
+     * second one ([window] false). */
+    fun parts(window: Boolean): List<Pair<String, String>> = listOf(
+        "L R" to "TABS", "D-PAD" to "MOVE", "A" to "PICK", "B" to "BACK", "X" to if (window) "CLOSE" else "GAME",
+    )
+}
+
+/**
+ * Along the companion's bottom while the game's buttons drive it ([ControllerHints]): each button and what it does, in
+ * the tab bar's small grey look, as the desktop's companion legend. Words only: nothing in it takes the focus.
+ */
+@Composable
+internal fun ControllerHintRow(window: Boolean, modifier: Modifier = Modifier) {
+    val m = rememberGbaTextMetrics(1f)
+    Row(
+        modifier.fillMaxWidth().focusProperties { canFocus = false },
+        horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        for ((key, word) in ControllerHints.parts(window)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                GbaText(if (key == "D-PAD") tr(key) else key, OptionColors.value, OptionColors.valueShadow, m, bold = true)
+                GbaText(tr(word), OptionColors.label, OptionColors.labelShadow, m)
+            }
+        }
+    }
 }
 
 /** A [ShoulderHint]'s width. */
