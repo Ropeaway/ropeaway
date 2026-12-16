@@ -188,4 +188,24 @@ class CompanionViewLayoutTest {
         assertEquals(CompanionView.entries.toSet(), seen)
         assertEquals(CompanionView.BATTLE_WINGS, v)
     }
+
+    /** The FIELD HUD never shows with wings up (WINGS showed the party twice: in its wing and over the game). */
+    @Test fun noHudWithTheWingsUp() {
+        for ((w, h) in listOf(1920 to 1080, 1280 to 720, 2400 to 1080)) for (v in CompanionView.entries) for (bits in 0 until 4) {
+            val s = gba(w, h).copy(companionOpen = bits and 1 != 0, battle = bits and 2 != 0)
+            val l = CompanionViewLayout.layout(v, s)
+            // What CompanionWings keeps: only a layout with wings (null leaves the game, and the HUD, alone).
+            val kept = l.takeIf { it.hasWings }
+            val at = "$v ${w}x$h bits=$bits"
+            if (kept != null) assertFalse(at, CompanionViewLayout.hudAllowed(kept))
+            else assertTrue(at, CompanionViewLayout.hudAllowed(kept))
+        }
+        val s = gba(1920, 1080)
+        assertFalse(CompanionViewLayout.hudAllowed(CompanionViewLayout.layout(CompanionView.WINGS, s)))
+        assertFalse(CompanionViewLayout.hudAllowed(CompanionViewLayout.layout(CompanionView.BATTLE_WINGS, s.copy(battle = true))))
+        assertFalse(CompanionViewLayout.hudAllowed(CompanionViewLayout.layout(CompanionView.STEP_BACK, s.copy(companionOpen = true))))
+        assertTrue(CompanionViewLayout.hudAllowed(CompanionViewLayout.layout(CompanionView.BATTLE_WINGS, s)))
+        assertTrue(CompanionViewLayout.hudAllowed(CompanionViewLayout.layout(CompanionView.STEP_BACK, s)))
+        assertTrue(CompanionViewLayout.hudAllowed(null))
+    }
 }

@@ -174,6 +174,12 @@ object CompanionViewLayout {
         return if (fh * scale * 100 >= sh * WING_ROOM_AUTO_PERCENT) WingRoom.WINGS_FIRST else WingRoom.BALANCED
     }
 
+    /**
+     * The FIELD HUD with the wings at [p] (null: no wings, the game's place left alone): as the desktop's view_layout
+     * says, never while wings are up (the party would be both in a wing and over the game).
+     */
+    fun hudAllowed(p: ViewPlacement?): Boolean = p == null || p.hud
+
     /** The layout of [view] for [s]. */
     fun layout(view: CompanionView, s: ViewState): ViewPlacement {
         val sw = s.screenW

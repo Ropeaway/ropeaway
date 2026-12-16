@@ -323,6 +323,8 @@ class PokeDaisyActivity : Activity() {
     private var tipMapOpen = false
     private val tipWildEnds = ArrayDeque<Long>()
     private val hudUpright = androidx.compose.runtime.mutableStateOf(false)
+    /** COMPANION VIEW's wings are up ([CompanionWings]): the party is in a wing, so the FIELD HUD stays off the game. */
+    private val hudUnderWings = androidx.compose.runtime.mutableStateOf(false)
     private val hudClear = androidx.compose.runtime.mutableStateOf(0 to 0)
     private val hudFrame = androidx.compose.runtime.mutableStateOf<androidx.compose.ui.geometry.Rect?>(null)
     /** Where the HUD keeps to while touch controls show held sideways, when the game's own picture gives it no frame
@@ -2677,7 +2679,7 @@ class PokeDaisyActivity : Activity() {
         companionWings = CompanionWings(root, view, view, playClick) { pane ->
             val snap by telemetry.snapshot.collectAsState()
             com.pokedaisy.app.companion.ui.CompanionWingPane(pane, snap, onOpen = { if (::sidePanel.isInitialized) sidePanel.openPanel() })
-        }
+        }.also { it.onHud = { allowed -> hudUnderWings.value = !allowed } }
         sidePanel = SidePanel(root, view, touchControls, Prefs(this), panelBack, panelKeys, playClick, under = fieldHud, onWindow = ::onCompanionWindow, placeOf = companionWings::companionPlace, companion = {
             val snap by telemetry.snapshot.collectAsState()
             CompanionScreen(snap, stateSlots, companionSettings, battleInput, back = panelBack, keys = panelKeys, clickSound = playClick, achievements = RetroAchievements, statusBar = companionStatusBar, itemUse = itemUse, fly = flyAction, askForSupport = askForSupport, gamePick = gamePick, shareBestEffort = shareBestEffort)
@@ -4831,7 +4833,7 @@ class PokeDaisyActivity : Activity() {
             val engine by hudEngine.collectAsState()
             val idle = remember { kotlinx.coroutines.flow.MutableStateFlow(false) }
             val onField by (engine?.onField ?: idle).collectAsState()
-            val shown = hudOn.value && !hudUpright.value && onField && snap.hasData && !snap.unsupported && !snap.inBattle
+            val shown = hudOn.value && !hudUpright.value && !hudUnderWings.value && onField && snap.hasData && !snap.unsupported && !snap.inBattle
             // One screen, the companion's panel closed: its open button joins the HUD's, and the edge tab steps aside
             // (for BATTLE BUTTONS' party window too, which sits in that corner). As the window it stays put while the
             // window is up too (under its dim): it doesn't vanish from the HUD the player sees around it.

@@ -36,6 +36,8 @@ class CompanionWings(
     /** A wing's content: the companion's panes ([com.pokedaisy.app.companion.ui.CompanionWingPane]). */
     private val pane: @Composable (WingPane) -> Unit,
 ) {
+    /** Whether the FIELD HUD may show over the game, told on every change ([CompanionViewLayout.hudAllowed]). */
+    var onHud: (Boolean) -> Unit = {}
     private val context get() = root.context
 
     /** One screen held sideways, a GBA or Game Boy game, no fold or SKIN in charge of the game's place. */
@@ -97,6 +99,14 @@ class CompanionWings(
         return CompanionViewLayout.layout(view, ViewState(w, h, frameW, frameH, open, battle, wingRoom = wingRoom, stretch = stretch))
     }
 
+    /** The FIELD HUD may show over the game: false while the wings are up (they show the party already). */
+    private var hud = true
+        set(v) {
+            if (field == v) return
+            field = v
+            onHud(v)
+        }
+
     /** STEP BACK: where the open companion goes on a [w] x [h] screen (the right wing); null for any other view. */
     fun companionPlace(w: Int, h: Int): ViewRect? {
         if (view != CompanionView.STEP_BACK || w <= 0 || h <= 0) return null
@@ -110,6 +120,7 @@ class CompanionWings(
         val to = placement()?.takeIf { it.hasWings }
         val from = shown
         target = to
+        hud = CompanionViewLayout.hudAllowed(to)
         animator?.cancel()
         animator = null
         if (to == null) {
