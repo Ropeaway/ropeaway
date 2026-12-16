@@ -272,6 +272,11 @@ module RopeawayRuby18
     ''
   end
 
+  # The games whose typed name entry takes the phone's keyboard (see late_shims).
+  def phone_name_entry?(title)
+    %w[Bushido Awakening].any? { |g| title.include?(g) }
+  end
+
   # Shims for classes the games define themselves, so made once their scripts have run.
   def late_shims
     # Marshal.load read a 1.8 reader through getc; Ruby 3's wants getbyte (Essentials' in-memory StringInput).
@@ -330,9 +335,9 @@ module RopeawayRuby18
     # (ToUnicode, which can't answer here), so a touch screen typed only the C button's letter and had no Enter to
     # finish the name. While that entry is open, so is the phone's keyboard: what is typed on it goes in, and its
     # Enter and delete keys work as a computer's do. The game's own letter keys are left out then, so nothing is typed
-    # twice. Only Bushido's for now: the other games with this entry (Insurgence, Opalo, Realidea) haven't been played
-    # with it yet.
-    if game_title.include?('Bushido') && RopeawayKeys::NATIVE_TYPING && Object.const_defined?(:Window_TextEntry_Keyboard) &&
+    # twice. Only the games played with it so far (Bushido, Awakening): the others with this entry (Insurgence, Opalo,
+    # Realidea) haven't been yet.
+    if phone_name_entry?(game_title) && RopeawayKeys::NATIVE_TYPING && Object.const_defined?(:Window_TextEntry_Keyboard) &&
        ::Window_TextEntry_Keyboard.method_defined?(:insert)
       keys = %i[LEFT RIGHT BACKSPACE ENTER ESC].select { |k| ::Input.const_defined?(k) }.map { |k| ::Input.const_get(k) }
       ::Window_TextEntry_Keyboard.prepend(Module.new do
