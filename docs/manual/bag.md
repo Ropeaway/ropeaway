@@ -42,7 +42,7 @@ Stars belong to the game you're playing: each ROM keeps its own set, so starring
 
 In the TMs and HMs pocket each row names the move after the machine's number (`TM24` and its move, say), so you don't have to remember which number teaches what. Pick one and the description box adds a line about that move: its type, whether it's `PHYSICAL`, `SPECIAL` or `STATUS`, its power, its accuracy and its PP. A move that always hits shows its accuracy as a dash, and a move with no fixed power shows a dash for power too.
 
-The numbers follow your game, so a TM teaches the move it teaches in that game: the GBA games' 50 TMs and 8 HMs, Platinum's, HeartGold's and SoulSilver's 92 TMs, Black's and White's 95, and the TMs a hack changed where it changed them. Unbound has its own 120 TMs and 8 HMs, and Origin HeartGold its own 130. If a fact about a hack's own move isn't known, that part of the line is left out rather than shown wrong.
+The numbers follow your game, so a TM teaches the move it teaches in that game: the GBA games' 50 TMs and 8 HMs, Platinum's, HeartGold's and SoulSilver's 92 TMs, Black's and White's 95, and the TMs a hack changed where it changed them. Unbound and Radical Red each have their own 120 TMs and 8 HMs, and Origin HeartGold its own 130. If a fact about a hack's own move isn't known, that part of the line is left out rather than shown wrong.
 
 The box also shows your whole party, each Pokémon's icon tagged:
 
@@ -56,7 +56,7 @@ Under the icons, a line names the best fit and, if its moves are full, which mov
 `BEST` and the forget suggestion follow `BATTLE HINTS` in SETTINGS: with hints off you still see who's `ABLE`, without the recommendation.
 
 > [!NOTE]
-> The moves, their facts and `ABLE` / `NOT ABLE` / `LEARNED` work in FireRed, LeafGreen, Ruby, Sapphire and Emerald (every language), Unbound, and the DS games: Diamond, Pearl, Platinum, HeartGold, SoulSilver, Black, White, Black 2, White 2 and their hacks the companion reads. `BEST` and the forget suggestion are for the original GBA games so far. On Windows and Linux the bag shows the same moves, facts and party line, without `BEST`.
+> The moves, their facts and `ABLE` / `NOT ABLE` / `LEARNED` work in FireRed, LeafGreen, Ruby, Sapphire and Emerald (every language), Unbound, Radical Red, and the DS games: Diamond, Pearl, Platinum, HeartGold, SoulSilver, Black, White, Black 2, White 2 and their hacks the companion reads. `BEST` and the forget suggestion are for the original GBA games so far. On Windows and Linux the bag shows the same moves, facts and party line, without `BEST`.
 
 ## Teaching a TM or HM
 
