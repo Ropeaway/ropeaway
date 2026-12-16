@@ -25,7 +25,7 @@ import com.pokedaisy.app.companion.data.FanPocket
 import com.pokedaisy.app.companion.data.FanSpecies
 import com.pokedaisy.app.companion.data.FanState
 import com.pokedaisy.app.companion.data.FanWild
-import com.pokedaisy.app.companion.ui.look.FanGameChip
+import com.pokedaisy.app.companion.ui.look.FanCompanionButton
 import com.pokedaisy.app.companion.ui.look.FanGamePanel
 import com.pokedaisy.app.companion.ui.look.FanTab
 import com.pokedaisy.app.companion.ui.look.RopeLook
@@ -110,12 +110,13 @@ fun fanGameCompanion(look: RopeLook, tab: FanTab?, battle: Boolean = false, shor
                 }
             }
             if (tab == null) {
-                Box(Modifier.offset(x = maxWidth / 2 + 26.dp, y = 8.dp)) { FanGameChip(look, look == RopeLook.NIGHT, true) {} }
+                Box(Modifier.offset(x = maxWidth / 2 + 26.dp, y = 6.dp)) { FanCompanionButton(look, look == RopeLook.NIGHT, dot = true, dim = true) {} }
             } else {
                 val w = (maxWidth * 0.42f).coerceIn(260.dp, 440.dp)
                 FanGamePanel(
                     look, look == RopeLook.NIGHT, fanState(battle).let { if (short) it.copy(party = it.party.take(2)) else it }, fanBook(), tab, {}, {},
                     Modifier.align(Alignment.CenterEnd).width(w).fillMaxHeight(),
+                    views = listOf("WINGS", "FULL SCREEN", "PANEL ONLY"), view = 0,
                 )
             }
         }

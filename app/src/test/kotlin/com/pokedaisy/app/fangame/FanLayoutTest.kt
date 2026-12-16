@@ -91,4 +91,19 @@ class FanLayoutTest {
         assertEquals(FanView.WINGS, FanView.of("something else"))
         assertEquals(FanView.FULL_SCREEN, FanView.of(" full\n"))
     }
+
+    @Test fun thePictureTopIsTheLetterboxAboveIt() {
+        // Wings on a wide screen: the picture fills the area's height, so the button is over it.
+        assertEquals(0, FanLayout.pictureTop(FanRect(480, 0, 1440, 1080)))
+        // Full screen, upright: a 4:3 picture 1080 wide in 1080 x 2400 is 810 high, centred, 795 px of room above it.
+        assertEquals(795, FanLayout.pictureTop(FanRect(0, 0, 1080, 2400)))
+        // Wider than 4:3: full height, no room above.
+        assertEquals(0, FanLayout.pictureTop(FanRect(0, 0, 2400, 1080)))
+        // The area's own offset counts, and the game's own size (640 x 480 is 4:3 too).
+        assertEquals(72, FanLayout.pictureTop(FanRect(256, 72, 1408, 1056), 640, 480))
+        // A 16:9 game in a 4:3 area: letterboxed by width.
+        assertEquals(135, FanLayout.pictureTop(FanRect(0, 0, 1440, 1080), 640, 360))
+        // Nothing to place yet: the area's own top.
+        assertEquals(5, FanLayout.pictureTop(FanRect(0, 5, 0, 0)))
+    }
 }
