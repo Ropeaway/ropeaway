@@ -190,9 +190,9 @@ static void test_hold(void) {
 static void test_pick(void) {
     struct pd_settings st;
     pd_settings_defaults(&st);
-    // The ones there were before ACTIONS, REWIND and MUTE start on; the rest start off.
+    // The ones there were before ACTIONS, REWIND, MUTE, FLASH and ROD start on; the rest start off.
     for (int a = 0; a < QUICK_COUNT; a++) {
-        bool on = a <= QUICK_HUD || a == QUICK_REWIND || a == QUICK_MUTE;
+        bool on = a <= QUICK_HUD || a == QUICK_REWIND || a == QUICK_MUTE || a == QUICK_FLASH || a == QUICK_ROD;
         assert(quick_action_shown(st.quickHidden, (enum quick_action) a) == on);
     }
     assert(!st.quickHold);
@@ -203,16 +203,18 @@ static void test_pick(void) {
         all[a] = (struct quick_item){.action = (enum quick_action) a};
         has[a] = a != QUICK_HUD; // the desktop's GBA loop offers every one but the libretro core's HUD
     }
-    // A Game Boy Advance game with every field action: the old ones in their order, REWIND between LOAD STATE and FF,
-    // MUTE after FF.
+    // A Game Boy Advance game with every field action: the old ones in their order, FLASH after FLY and ROD after
+    // BIKE (the app's order), REWIND between LOAD STATE and FF, MUTE after FF.
     int n = quick_pick(all, has, st.quickHidden, out);
-    const enum quick_action want[] = {QUICK_PC, QUICK_FLY, QUICK_REPEL, QUICK_BIKE, QUICK_WILD, QUICK_SAVE_STATE,
+    const enum quick_action want[] = {QUICK_PC, QUICK_FLY, QUICK_FLASH, QUICK_REPEL, QUICK_BIKE, QUICK_ROD, QUICK_WILD, QUICK_SAVE_STATE,
                                       QUICK_LOAD_STATE, QUICK_REWIND, QUICK_FF, QUICK_MUTE, QUICK_COMPANION};
     assert(n == (int) (sizeof want / sizeof want[0]));
     for (int i = 0; i < n; i++) assert(out[i].action == want[i]);
 
-    // Every one on, in a game with no PC, FLY, spray or bike (a Game Boy game the field reads don't know) nor a GUIDE.
-    has[QUICK_PC] = has[QUICK_FLY] = has[QUICK_REPEL] = has[QUICK_BIKE] = has[QUICK_GUIDE] = false;
+    // Every one on, in a game with no PC, FLY, FLASH, spray, bike or rod (a Game Boy game the field reads don't know)
+    // nor a GUIDE.
+    has[QUICK_PC] = has[QUICK_FLY] = has[QUICK_FLASH] = has[QUICK_REPEL] = has[QUICK_BIKE] = has[QUICK_ROD] = false;
+    has[QUICK_GUIDE] = false;
     n = quick_pick(all, has, 0, out);
     const enum quick_action every[] = {QUICK_WILD, QUICK_SAVE_STATE, QUICK_LOAD_STATE, QUICK_REWIND, QUICK_FF, QUICK_SLOW,
                                        QUICK_MUTE, QUICK_SCREENSHOT, QUICK_COMPANION, QUICK_PARTY, QUICK_BAG, QUICK_MAP};
@@ -289,6 +291,11 @@ static void test_settings(int w, int h) {
     tap(&ui, HIT_SETTING + SETTING_QUICK_ACTION + QUICK_GUIDE);
     assert(quick_action_shown(st.quickHidden, QUICK_GUIDE));
     pd_ui_draw(&ui, &c, &game, &s, &host);
+    // SLOW sits above GUIDE (FLASH and ROD came in above both): back up until its row is on the page.
+    for (int i = 0; i < 40 && hit_id(&ui, HIT_SETTING + SETTING_QUICK_ACTION + QUICK_SLOW) < 0; i++) {
+        ui.settingsScroll = ui.settingsScroll > 40 ? ui.settingsScroll - 40 : 0;
+        pd_ui_draw(&ui, &c, &game, &s, &host);
+    }
     tap(&ui, HIT_SETTING + SETTING_QUICK_ACTION + QUICK_SLOW);
     assert(quick_action_shown(st.quickHidden, QUICK_SLOW));
     pd_ui_draw(&ui, &c, &game, &s, &host);

@@ -242,6 +242,20 @@ static void test_field_items(struct mCore* c,struct pd_game* game,const uint8_t*
       for(int i=0;i<60;i++)flags=fly_frame(c,s);
     }
   } else printf("%s BIKE: none in the bag\n",liveName);
+  // FLASH: the config's code is where it says; out of a cave the game's own checks refuse it (no badge, or not dark).
+  if(flash_supported(cfg,rom,len)) {
+    int flasher=flash_flasher(snap);
+    if(flasher>=0) {
+      wait_safe(c,s,&flags);
+      pd_snapshot_read(snap,game,read_memory,c);
+      bool dark=flash_dark_here(c,cfg);
+      enum flash_result r=flash_use(c,cfg,rom,len,snap,false,false);
+      assert(r!=FLASH_FAILED && (dark || r!=FLASH_OK));
+      for(int i=0;i<30;i++)flags=fly_frame(c,s);
+      printf("%s FLASH: slot %d, %s, %s\n",liveName,flasher,dark?"dark":"lit",r==FLASH_OK?"used":flash_reason(r));
+    } else printf("%s FLASH: no one knows it\n",liveName);
+  } else printf("%s FLASH: not in this game\n",liveName);
+  printf("%s ROD: %s\n",liveName,bag_rod(snap)?"in the bag":"none in the bag");
   // PC: the game's own PC menu opens (the field's controls held by its script), B backs out of it.
   wait_safe(c,s,&flags);
   assert(pc_open(c,cfg,rom,len,false,false)==ITEM_USED);

@@ -42,6 +42,8 @@ int repel_steps(struct mCore *core, const struct pd_config *cfg);
 int bag_count(const struct pd_snapshot *snap, int item);
 /* The first bike the bag holds (FireRed's BICYCLE, Emerald's MACH / ACRO), or 0. */
 int bag_bike(const struct pd_snapshot *snap);
+/* The best rod the bag holds (SUPER, GOOD, OLD ROD: KeyItems.RODS), or 0. ROD registers it to SELECT as BIKE does. */
+int bag_rod(const struct pd_snapshot *snap);
 
 /* Uses the Repel [item] the game's way: VarGet (none still working), CheckBagHasItem, VarSet(steps = its gItems
  * holdEffectParam), RemoveBagItem. [steps] gets its steps. Between frames, when pk_call_safe says so. */

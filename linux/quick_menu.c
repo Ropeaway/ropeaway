@@ -24,7 +24,8 @@
 
 // QUICK MENU > ACTIONS keeps a bit per action, numbered as in the core's settings.
 _Static_assert((int)QUICK_COUNT == (int)PD_QUICK_ACTIONS && (int)QUICK_HUD == (int)PD_QUICK_HUD &&
-                   (int)QUICK_REWIND == (int)PD_QUICK_REWIND && (int)QUICK_GUIDE == (int)PD_QUICK_GUIDE,
+                   (int)QUICK_REWIND == (int)PD_QUICK_REWIND && (int)QUICK_GUIDE == (int)PD_QUICK_GUIDE &&
+                   (int)QUICK_FLASH == (int)PD_QUICK_FLASH && (int)QUICK_ROD == (int)PD_QUICK_ROD,
                "enum quick_action matches pd_ui.h's enum pd_quick_action");
 
 // QuickMenu.kt's icons: one character a pixel, '.' clear.
@@ -67,6 +68,16 @@ static const char *const BIKE[] = {
     "...........KK...", "...KKK.....K....", "....K.....K.....", "....KKKKKKK.....", "..KKK.K..K.KKK..",
     ".K...KK.K.K...K.", "K...K.KK.K.K...K", "K...K..KK..K...K", "K.....K..K.....K", ".K...K....K...K.",
     "..KKK......KKK..", NULL,
+};
+// FLASH: the light (QuickMenu.kt's FLASH_ICON), K its rays, Y the glow, W its middle.
+static const char *const FLASH_ART[] = {
+    ".....KK.....", ".K...KK...K.", "..K.KYYK.K..", "...KYWWYK...", "..KYWWWWYK..", "KKYWWWWWWYKK",
+    "KKYWWWWWWYKK", "..KYWWWWYK..", "...KYWWYK...", "..K.KYYK.K..", ".K...KK...K.", ".....KK.....", NULL,
+};
+// ROD where the game has no item icons to draw (Ruby / Sapphire): a rod bent over its line, K the rod, L the line.
+static const char *const ROD_ART[] = {
+    "..........KKK", "........KK..L", "......KK....L", ".....K......L", "....K.......L", "...K........L",
+    "..K.........L", ".K.........LL", "K..........LL", NULL,
 };
 const char *const quick_icon_companion[] = {
     "......11", ".....11.", "....11..", "...11...", "..11....", ".11.....", "11......",
@@ -135,6 +146,8 @@ const char *quick_label(enum quick_action a) {
   case QUICK_MAP: return "MAP";
   case QUICK_GUIDE: return "GUIDE";
   case QUICK_MUTE: return "MUTE";
+  case QUICK_FLASH: return "FLASH";
+  case QUICK_ROD: return "ROD";
   default: return "";
   }
 }
@@ -159,6 +172,10 @@ static uint32_t icon_color(enum quick_action a, char ch) {
     return ch == 'K' ? 0x202838 : ch == 'B' ? 0xD88838 : 0xF8D030;
   if (a == QUICK_MAP)
     return ch == 'K' ? 0x202838 : ch == 'G' ? 0x58B058 : ch == 'L' ? 0xE8D8A0 : ch == 'W' ? 0xF8F8F8 : 0xE83838;
+  if (a == QUICK_FLASH) // QuickMenu.kt's FLASH_COLORS
+    return ch == 'K' ? 0x584818 : ch == 'Y' ? 0xF8D030 : 0xFFFFF0;
+  if (a == QUICK_ROD)
+    return ch == 'K' ? 0x805830 : 0xD8D8E0;
   if (a == QUICK_GUIDE)
     return ch == 'B' ? 0x3870C8 : ch == 'D' ? 0x8890A0 : 0xF0F0E8;
   return INK;
@@ -184,7 +201,7 @@ static const char *const *mute_rows(bool muted) {
 static void icon(struct pd_canvas *c, enum quick_action a, int cx, int cy, int scale, bool dim, bool lit) {
   const char *const *rows = a == QUICK_MUTE ? mute_rows(lit) : a == QUICK_PC ? quick_icon_pc : a == QUICK_WILD ? quick_icon_grass : a == QUICK_SAVE_STATE ? SAVE_STATE
                           : a == QUICK_LOAD_STATE ? LOAD_STATE : a == QUICK_FF ? FF : a == QUICK_REPEL ? quick_icon_repel
-                          : a == QUICK_BIKE ? BIKE : a == QUICK_FLY ? WING
+                          : a == QUICK_BIKE ? BIKE : a == QUICK_FLY ? WING : a == QUICK_FLASH ? FLASH_ART : a == QUICK_ROD ? ROD_ART
                           : a == QUICK_HUD ? quick_icon_hud : a == QUICK_REWIND ? REWIND : a == QUICK_SLOW ? SLOW
                           : a == QUICK_SCREENSHOT ? CAMERA : a == QUICK_PARTY ? BALL : a == QUICK_BAG ? SATCHEL
                           : a == QUICK_MAP ? MAP_ICON : a == QUICK_GUIDE ? BOOK : quick_icon_companion;

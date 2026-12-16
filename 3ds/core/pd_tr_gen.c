@@ -2,7 +2,7 @@
 // hand: change those and run `make -C 3ds tables`. The keys the 3DS / Linux code uses, in strcmp order (pd_tr.h).
 #include "pd_tr.h"
 
-const struct pd_tr_entry pd_tr_table[955] = {
+const struct pd_tr_entry pd_tr_table[962] = {
     { "  NONE", { "  NONE", "  AUCUN", "  KEINS", "  NESSUNO", "  NINGUNO", "  NENHUM", "  NENHUM" } },
     { "  UNAVAILABLE", { "  UNAVAILABLE", "  INDISPONIBLE", "  NICHT VERFÜGBAR", "  NON DISPONIBILE", "  NO DISPONIBLE", "  INDISPONÍVEL", "  INDISPONÍVEL" } },
     { " (WITH %s)", { " (WITH %s)", " (AVEC %s)", " (MIT %s)", " (CON %s)", " (CON %s)", " (COM %s)", " (COM %s)" } },
@@ -264,6 +264,8 @@ const struct pd_tr_entry pd_tr_table[955] = {
     { "FILTER", { "FILTER", "FILTRE", NULL, "FILTRO", "FILTRO", "FILTRO", "FILTRO" } },
     { "FISH", { "FISH", "PÊCHE", "ANGELN", "PESCA", "PESCA", "PESCA", "PESCA" } },
     { "FISHING", { "FISHING", "PÊCHE", "ANGELN", "PESCA", "PESCA", "PESCA", "PESCA" } },
+    { "FLASH", { "FLASH", NULL, "BLITZ", NULL, "DESTELLO", NULL, NULL } },
+    { "FLASH needs a new BADGE first.", { "FLASH needs a new BADGE first.", "FLASH demande d'abord un nouveau BADGE.", "BLITZ braucht erst einen neuen ORDEN.", "FLASH richiede prima una nuova MEDAGLIA.", "DESTELLO necesita antes una nueva MEDALLA.", "FLASH precisa antes de uma nova INSÍGNIA.", "FLASH precisa antes de uma nova INSÍGNIA." } },
     { "FLY", { "FLY", "VOL", "FLIEGEN", "VOLO", "VUELO", "VOAR", "VOAR" } },
     { "FLY NOW", { "FLY NOW", "VOLER", "FLIEGEN", "VOLA", "VOLAR", "VOAR", "VOAR" } },
     { "FLY WITHOUT THE MENUS", { "FLY WITHOUT THE MENUS", "VOLER SANS LES MENUS", "FLIEGEN OHNE MENÜS", "VOLA SENZA MENU", "VUELA SIN MENÚS", "VOE SEM MENUS", "VOE SEM MENUS" } },
@@ -371,6 +373,7 @@ const struct pd_tr_entry pd_tr_table[955] = {
     { "In %s.", { "In %s.", "Dans %s.", NULL, NULL, "En %s.", "Em %s.", "Em %s." } },
     { "Indoors", { "Indoors", "Intérieur", "Drinnen", "Al chiuso", "Interior", "Interior", "Interior" } },
     { "It can't be used here.", { "It can't be used here.", "Impossible de l'utiliser ici.", "Kann hier nicht eingesetzt werden.", "Non si può usare qui.", "No se puede usar aquí.", "Não pode ser usado aqui.", "Não pode ser usado aqui." } },
+    { "It isn't dark here", { "It isn't dark here", "Il ne fait pas noir ici", "Hier ist es nicht dunkel", "Qui non è buio", "Aquí no está oscuro", "Aqui não está escuro", "Aqui não está escuro" } },
     { "It will hatch in time.", { "It will hatch in time.", "Il éclora avec le temps.", "Es schlüpft mit der Zeit.", "Si schiuderà col tempo.", "Eclosionará con el tiempo.", "Vai chocar com o tempo.", "Vai eclodir com o tempo." } },
     { "Its buildings included. A ball = done.", { "Its buildings included. A ball = done.", "Bâtiments inclus. Une BALL = fait.", "Gebäude inbegriffen. Ein BALL = erledigt.", "Edifici inclusi. Una BALL = fatto.", "Edificios incluidos. Una BALL = hecho.", "Inclui os prédios. Uma BOLA = feito.", "Inclui os edifícios. Uma BOLA = feito." } },
     { "JOB LIST", { "JOB LIST", "LISTE DES MISSIONS", "AUFTRAGSLISTE", "LISTA MISSIONI", "LISTA DE MISIONES", "LISTA DE MISSÕES", "LISTA DE MISSÕES" } },
@@ -532,7 +535,9 @@ const struct pd_tr_entry pd_tr_table[955] = {
     { "No level-up moves.", { "No level-up moves.", "Aucune capacité par niveau.", "Keine Attacken durch Levelaufstieg.", "Nessuna mossa per livello.", "No aprende movimientos por nivel.", "Nenhum golpe por nível.", "Nenhum golpe por nível." } },
     { "No matching entries.", { "No matching entries.", "Aucune entrée trouvée.", "Keine passenden Einträge.", "Nessuna voce trovata.", "No hay entradas.", "Nenhuma entrada encontrada.", "Nenhuma entrada encontrada." } },
     { "No missions yet. Help someone who asks, and their mission shows up here.", { "No missions yet. Help someone who asks, and their mission shows up here.", "Pas encore de mission. Aidez quelqu'un qui vous le demande et sa mission s'affiche ici.", "Noch keine Missionen. Hilf jemandem, der dich bittet, und seine Mission erscheint hier.", "Ancora nessuna missione. Aiuta chi te lo chiede e la sua missione compare qui.", "Aún no hay misiones. Ayuda a quien te lo pida y su misión aparecerá aquí.", "Ainda não há missões. Ajude quem pedir e a missão dessa pessoa aparece aqui.", "Ainda não há missões. Ajuda quem pedir e a missão dessa pessoa aparece aqui." } },
+    { "No one in your party knows FLASH", { "No one in your party knows FLASH", "Personne dans l'équipe ne connaît FLASH", "Niemand im Team kann BLITZ", "Nessuno in squadra conosce FLASH", "Nadie del equipo sabe DESTELLO", "Ninguém na equipe sabe FLASH", "Ninguém na equipa sabe FLASH" } },
     { "No one in your party knows FLY", { "No one in your party knows FLY", "Personne dans l'équipe ne connaît VOL", "Niemand im Team kann FLIEGEN", "Nessuno in squadra conosce VOLO", "Nadie del equipo sabe VUELO", "Ninguém na equipe sabe VOAR", "Ninguém na equipa sabe VOAR" } },
+    { "No rod in your bag", { "No rod in your bag", "Pas de canne dans le sac", "Keine Angel im Beutel", "Nessun amo nella borsa", "No hay caña en la mochila", "Nenhuma vara na mochila", "Nenhuma cana na mochila" } },
     { "No state saved yet", { "No state saved yet", "Aucun état sauvegardé", "Noch kein Stand gespeichert", "Ancora nessuno stato salvato", "Aún no hay estados guardados", "Nenhum estado salvo ainda", "Ainda sem estado guardado" } },
     { "Nobody in the party knows FLY.", { "Nobody in the party knows FLY.", "Aucun POKéMON de l'équipe ne connaît VOL.", "Kein POKéMON im Team beherrscht FLIEGEN.", "Nessun POKéMON della squadra conosce VOLO.", "Ningún POKéMON del equipo sabe VUELO.", "Nenhum POKéMON da equipe conhece VOAR.", "Nenhum POKéMON da equipe conhece VOAR." } },
     { "Nobody yet", { "Nobody yet", "Personne pour l'instant", "Noch niemand", "Ancora nessuno", "Nadie todavía", "Ninguém ainda", "Ninguém ainda" } },
@@ -663,6 +668,7 @@ const struct pd_tr_entry pd_tr_table[955] = {
     { "RISK: none past 1X.", { "RISK: none past 1X.", "RISQUE : rien au-delà de 1X.", "RISIKO: nichts über 1X.", "RISCHIO: niente oltre 1X.", "RIESGO: nada por encima de 1X.", "RISCO: nada acima de 1X.", "RISCO: nada acima de 1X." } },
     { "ROCK", { "ROCK", "ROCHER", "FELS", "ROCCIA", "ROCA", "ROCHA", "ROCHA" } },
     { "ROCK SMASH", { "ROCK SMASH", "ÉCLATE-ROC", "ZERTRÜMMERER", "SPACCAROCCIA", "GOLPE ROCA", "QUEBRA-PEDRA", "QUEBRA-PEDRA" } },
+    { "ROD", { "ROD", "CANNE", "ANGEL", "AMO", "CAÑA", "VARA", "CANA" } },
     { "ROM load failed", { "ROM load failed", "Échec du chargement de la ROM", "ROM konnte nicht geladen werden", "Caricamento della ROM non riuscito", "No se ha podido cargar la ROM", "Falha ao carregar a ROM", "Falha ao carregar a ROM" } },
     { "ROOM CODE", { "ROOM CODE", "CODE DU SALON", "RAUMCODE", "CODICE STANZA", "CÓDIGO DE SALA", "CÓDIGO DA SALA", "CÓDIGO DA SALA" } },
     { "ROUTES", { "ROUTES", NULL, "ROUTEN", "PERCORSI", "RUTAS", "ROTAS", "ROTAS" } },
@@ -872,6 +878,7 @@ const struct pd_tr_entry pd_tr_table[955] = {
     { "This Egg hatches the next time you take a step on the field.", { "This Egg hatches the next time you take a step on the field.", "Cet Œuf éclot la prochaine fois que vous faites un pas.", "Dieses Ei schlüpft beim nächsten Schritt, den du machst.", "Questo Uovo si schiude al prossimo passo che fai.", "Este Huevo eclosiona la próxima vez que des un paso.", "Este Ovo choca na próxima vez que você der um passo.", "Este Ovo choca na próxima vez que deres um passo." } },
     { "This game has no save yet.", { "This game has no save yet.", "Ce jeu n'a pas encore de sauvegarde.", "Dieses Spiel hat noch keinen Spielstand.", "Questo gioco non ha ancora un salvataggio.", "Este juego aún no tiene partida.", "Este jogo ainda não tem save.", "Este jogo ainda não tem jogo guardado." } },
     { "This one won't hatch.", { "This one won't hatch.", "Celui-ci n'éclora pas.", "Daraus schlüpft nichts.", "Questo non si schiude.", "Este no va a eclosionar.", "Este não vai chocar.", "Este não vai chocar." } },
+    { "This place is lit already.", { "This place is lit already.", "Cet endroit est déjà éclairé.", "Hier ist es schon hell.", "Questo posto è già illuminato.", "Este lugar ya está iluminado.", "Este lugar já está iluminado.", "Este lugar já está iluminado." } },
     { "This uses %d %s, one each on %s. Go ahead?", { "This uses %d %s, one each on %s. Go ahead?", "Cela utilise %d %s, un sur chacun : %s. Continuer ?", "Das braucht %d %s, je eines für %s. Weiter?", "Usa %d %s, uno a testa su %s. Procedere?", "Se usarán %d %s, uno en cada uno: %s. ¿Seguir?", "Isso usa %d %s, um em cada: %s. Continuar?", "Isto usa %d %s, um em cada: %s. Continuar?" } },
     { "This version's POKéDEX tables", { "This version's POKéDEX tables", "Les tables du POKéDEX de cette version", "Die POKéDEX-Tabellen dieser Version", "Le tabelle del POKéDEX di questa versione", "Las tablas de la POKéDEX de esta versión", "As tabelas da POKéDEX desta versão", "As tabelas da POKéDEX desta versão" } },
     { "Trade", { "Trade", "Échange", "Tausch", "Scambio", "Intercambio", "Troca", "Troca" } },
@@ -959,4 +966,4 @@ const struct pd_tr_entry pd_tr_table[955] = {
     { "♀ ONLY", { "♀ ONLY", "♀ SEULEMENT", "NUR ♀", "SOLO ♀", "SOLO ♀", "SÓ ♀", "SÓ ♀" } },
     { "♂ ONLY", { "♂ ONLY", "♂ SEULEMENT", "NUR ♂", "SOLO ♂", "SOLO ♂", "SÓ ♂", "SÓ ♂" } },
 };
-const int pd_tr_table_count = 955;
+const int pd_tr_table_count = 962;

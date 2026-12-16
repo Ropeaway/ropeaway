@@ -60,6 +60,7 @@
 #include "ff_music.h"
 #include "shiny_odds.h"
 #include "fly.h"
+#include "flash.h"
 #include "gb_field.h"
 #include "pd_gb.h"
 #include "display_filter.h"
@@ -8668,6 +8669,8 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
   bool itemsOk = game.cfg && c->platform(c) == mPLATFORM_GBA && field_items_supported(game.cfg, romdata, (size_t)len);
   bool pcOk = itemsOk && pc_supported(game.cfg, romdata, (size_t)len);
   bool bikeOk = itemsOk && bike_supported(game.cfg);
+  // FLASH (flash.c): retail FireRed / LeafGreen / Emerald / Ruby / Sapphire, the config's FLASH code where it says.
+  bool flashOk = itemsOk && flash_supported(game.cfg, romdata, (size_t)len);
   // USE on a Pokémon from the BAG (medicine, PP items), with APPLY TO ALL for the healing ones: retail FireRed /
   // LeafGreen / Emerald / Ruby / Sapphire, where the config's party functions are where it says.
   bool partyItemsOk = itemsOk && pd_items_setup(game.cfg, romdata, (size_t)len);
@@ -8675,7 +8678,7 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
   uint32_t benefitSign = 0;
   for (int i = 0; i < DESK_ITEMS; i++)
     deskBenefit[i] = -1;
-  enum { JOB_NONE, JOB_PC, JOB_REPEL, JOB_BIKE, JOB_BIKE_WAIT, JOB_BIKE_RESTORE, JOB_EVOLVE, JOB_HATCH } job = JOB_NONE;
+  enum { JOB_NONE, JOB_PC, JOB_REPEL, JOB_BIKE, JOB_BIKE_WAIT, JOB_BIKE_RESTORE, JOB_EVOLVE, JOB_HATCH, JOB_FLASH } job = JOB_NONE;
   int jobItem = 0, jobFrames = 0, jobTries = 0, repelSel = 0, repelKinds[REPEL_KINDS], repelKindCount = 0;
   bool repelList = false, bikeWasRiding = false, bikeTook = false;
   uint16_t bikeOld = 0;
@@ -9440,7 +9443,7 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
       }
     }
     // Y: the QUICK MENU over the running game (its keys withheld meanwhile).
-    // In ACTIONS' order (PD_QUICK_ORDER): PC, FLY, REPEL, BIKE, WILD, SAVE / LOAD STATE, REWIND, FF, SLOW, MUTE, SCREENSHOT,
+    // In ACTIONS' order (PD_QUICK_ORDER): PC, FLY, FLASH, REPEL, BIKE, ROD, WILD, SAVE / LOAD STATE, REWIND, FF, SLOW, MUTE, SCREENSHOT,
     // COMPANION, PARTY, BAG, MAP, GUIDE; the ones the player keeps (settings.quickHidden), each only where the game
     // can, dimmed with why when not now.
     struct quick_item quickAll[QUICK_COUNT], quick[QUICK_COUNT];
@@ -9455,6 +9458,10 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
       QUICK_OFFER(((struct quick_item){QUICK_FLY, false, false, flyer < 0 ? "No one in your party knows FLY" : NULL,
                                        flyer < 0 ? 0 : snap.party[flyer].species, 0, NULL}));
     }
+    // FLASH only while a party Pokémon knows it (the app's tile isn't there otherwise), dimmed out of a cave.
+    if (flashOk && flash_flasher(&snap) >= 0)
+      QUICK_OFFER(((struct quick_item){QUICK_FLASH, false, false, flash_dark_here(c, game.cfg) ? NULL : "It isn't dark here",
+                                       0, 0, NULL}));
     if (itemsOk) {
       // The strongest kind held for the icon; dimmed while one works (the steps left).
       repelKindCount = 0;
@@ -9473,6 +9480,9 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
       bool riding = (fieldFlags & PK_FIELD_AVATAR) && (fieldFlags & PK_FIELD_BIKE);
       QUICK_OFFER(((struct quick_item){QUICK_BIKE, false, false, bike ? NULL : "No bike in your bag", 0,
                                        bike ? bike : 360, riding ? "GET OFF" : NULL}));
+      // ROD: the bag's best one, used as SELECT uses a registered one (the BIKE's job).
+      int rod = bag_rod(&snap);
+      QUICK_OFFER(((struct quick_item){QUICK_ROD, false, false, rod ? NULL : "No rod in your bag", 0, rod ? rod : 262, NULL}));
     }
     QUICK_OFFER(((struct quick_item){QUICK_WILD, settings.wildOff, false, host.wildSupported ? NULL : "Not in this game", 0,
                                      0, NULL}));
@@ -9611,10 +9621,15 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
           jobFrames = 0;
           break;
         case QUICK_BIKE:
+        case QUICK_ROD:
           job = JOB_BIKE;
-          jobItem = bag_bike(&snap);
+          jobItem = tile->action == QUICK_ROD ? bag_rod(&snap) : bag_bike(&snap);
           jobFrames = 0;
           jobTries = 15; // PokeDaisyActivity's SELECT_TRIES
+          break;
+        case QUICK_FLASH:
+          job = JOB_FLASH;
+          jobFrames = 0;
           break;
         case QUICK_WILD:
           settings.wildOff = !settings.wildOff;
@@ -10816,6 +10831,12 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
         notice(msg);
       } else
         notice(item_reason(r));
+    } else if (job == JOB_FLASH && safe) {
+      job = JOB_NONE;
+      pd_snapshot_read(&snap, &game, read_memory, c);
+      enum flash_result r = flash_use(c, game.cfg, romdata, (size_t)len, &snap, flyBusy, flyBattle);
+      if (r != FLASH_OK)
+        notice(flash_reason(r));
     } else if (job == JOB_BIKE && safe) {
       enum item_result r = bike_register(c, game.cfg, romdata, (size_t)len, jobItem, flyBusy, flyBattle, &bikeOld);
       if (r == ITEM_USED) {
@@ -10846,7 +10867,8 @@ static void run_game(const char *path, int maxFrames, const char *shot) {
     } else if (job == JOB_BIKE_RESTORE && ++jobFrames >= 20) {
       job = JOB_NONE;
       bike_restore(c, game.cfg, jobItem, bikeOld);
-    } else if ((job == JOB_PC || job == JOB_REPEL || job == JOB_BIKE || job == JOB_EVOLVE || job == JOB_HATCH) && !companion && ++jobFrames > 120) {
+    } else if ((job == JOB_PC || job == JOB_REPEL || job == JOB_BIKE || job == JOB_EVOLVE || job == JOB_HATCH || job == JOB_FLASH) &&
+               !companion && ++jobFrames > 120) {
       job = JOB_NONE;
       notice(item_reason(ITEM_FAILED));
     }
