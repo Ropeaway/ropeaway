@@ -912,7 +912,7 @@ object WhatsNew {
             Section(
                 NEW,
                 listOf(
-                    "Desktop COMPANION OPENS AS: pick where the companion opens, beside the game, over it or full screen.",
+                    "Desktop COMPANION OPENS AS: the companion opens beside the game, over it, full screen or on a second screen.",
                 ),
             ),
         ),
