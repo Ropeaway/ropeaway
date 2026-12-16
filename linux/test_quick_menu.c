@@ -291,6 +291,11 @@ static void test_settings(int w, int h) {
     tap(&ui, HIT_SETTING + SETTING_QUICK_ACTION + QUICK_GUIDE);
     assert(quick_action_shown(st.quickHidden, QUICK_GUIDE));
     pd_ui_draw(&ui, &c, &game, &s, &host);
+    // SLOW sits above GUIDE (FLASH and ROD came in above both): back up until its row is on the page.
+    for (int i = 0; i < 40 && hit_id(&ui, HIT_SETTING + SETTING_QUICK_ACTION + QUICK_SLOW) < 0; i++) {
+        ui.settingsScroll = ui.settingsScroll > 40 ? ui.settingsScroll - 40 : 0;
+        pd_ui_draw(&ui, &c, &game, &s, &host);
+    }
     tap(&ui, HIT_SETTING + SETTING_QUICK_ACTION + QUICK_SLOW);
     assert(quick_action_shown(st.quickHidden, QUICK_SLOW));
     pd_ui_draw(&ui, &c, &game, &s, &host);
