@@ -91,9 +91,11 @@ the fork's README.
 - **Fast forward music**: `FF MUSIC`'s `STEADY` works in GBA games. Each song is
   recorded the first time the game plays it, rather than all at once in the
   background, and Game Boy and DS games play `SPED-UP` instead.
-- **Save editing**: `EDIT SAVE` in a game's options changes money, the bag and
+- **Save editing**: `EDIT SAVE` in a game's options (Android's `SAVE EDITOR`) changes money, the bag and
   your Pokemon in the GBA games and English HeartGold, SoulSilver and Platinum, with a
-  backup first. It opens the 3DS games' saves too (X to Ultra Moon), on both. Moving Pokemon between the party and the boxes and trading
+  backup first, with the same pages on both: `TRAINER`, `ADD ANY ITEM`, a Pokemon's
+  sections with `PRESETS`, `PASTE SET`, `QUICK SET`, `LEGALITY` and `BALL`, `MAKE AN EGG`,
+  `COPY IT`, `MAKE THE OTHER STARTERS` and the `CHANGES` list before saving. It opens the 3DS games' saves too (X to Ultra Moon), on both. Moving Pokemon between the party and the boxes and trading
   between two saves (TRADE SAVES) work too, in the GBA games. `COLLECTION`
   lists every Pokemon in all your saves, in `SETTINGS` > `LIBRARY` (see
   [Windows](windows.md#collection)); its `GRID` and `CARDS` views and `PAL PARK`
@@ -110,7 +112,6 @@ the fork's README.
 ## Only on the desktop
 
 `RUMBLE`, `THIS GAME ONLY` (settings per game),
-`EDIT SAVE`'s `PRESETS` and `PASTE SET` (battle sets filled into a Pokemon) and `BALL`,
 ten state slots with pictures, `ORIENTATION` for a screen mounted another way,
 the DS time of day and Berry Pots in the DS wings, the `DEX` tab in Modern Emerald, and the quick menu's `ACTIONS`
 page (on Android the actions are listed on the `QUICK MENU` page itself),

@@ -55,6 +55,16 @@ interface SaveEditor {
     /** [species]' National Dex number, 0 when not known (a hack's own species). */
     fun national(species: Int): Int
 
+    /** LEGALITY: what about [mon] (being changed, in [box] / [slot]) the game couldn't have made; empty = LEGAL. */
+    fun legality(box: Int, slot: Int, mon: Mon): List<Issue>
+    /** [mon] with the issue at [which] put right (-1: every one that can be). */
+    fun legalFix(box: Int, slot: Int, mon: Mon, which: Int): Mon
+    /** PRESETS and PASTE SET: set [which] of [Presets] (-1: the one [Presets.paste] read) filled into [mon], its [parts]
+     *  ([Presets.PART_ALL] and the rest) kept; null when there's no such set. */
+    fun fillSet(box: Int, slot: Int, mon: Mon, which: Int, parts: Int): Filled?
+    /** COPY AS SHOWDOWN: [mon] as Showdown writes a set. */
+    fun showdown(box: Int, slot: Int, mon: Mon): String
+
     /** MOVE and COPY IT: the Gen 3 saves. */
     val moveReady: Boolean
     /** 1 a Pokemon or an egg, 0 empty, -1 a Bad Egg or unreadable. */
@@ -99,6 +109,10 @@ interface SaveEditor {
     fun verify(bytes: ByteArray): String?
     fun close()
 
+    /** [hard]: the game couldn't have it (else it's worth a look: an event's move); [fixable]: [legalFix] puts it right. */
+    data class Issue(val text: String, val hard: Boolean, val fixable: Boolean)
+    /** A set filled in: the Pokemon, what this game couldn't take of it, and how much was filled. */
+    data class Filled(val mon: Mon, val notes: List<String>, val filled: Int)
     class Pocket(val name: String, val slots: Int, val locked: String?)
     data class Stack(val id: Int, val count: Int)
     /** [complete]: a retail game, so a move outside [moves] is refused. */
@@ -223,6 +237,23 @@ private class NativeSaveEdit(private var h: Long) : SaveEditor {
     override fun ballName(ball: Int): String = n.nBallName(ball) ?: "?"
     override fun national(species: Int) = n.nNational(h, species)
 
+    private fun back(out: Array<Any?>?, was: SaveEditor.Mon): SaveEditor.Mon? =
+        out?.let { SaveEditor.Mon.of(it[0] as IntArray, it[1] as String? ?: was.nick, was.ot) }
+    override fun legality(box: Int, slot: Int, mon: SaveEditor.Mon): List<SaveEditor.Issue> {
+        val out = n.nLegality(h, box, slot, mon.ints(), mon.nick) ?: return emptyList()
+        @Suppress("UNCHECKED_CAST") val text = out[0] as Array<String?>
+        val flags = out[1] as IntArray
+        return text.indices.map { SaveEditor.Issue(text[it].orEmpty(), flags[it] and 1 != 0, flags[it] and 2 != 0) }
+    }
+    override fun legalFix(box: Int, slot: Int, mon: SaveEditor.Mon, which: Int) =
+        back(n.nLegalFix(h, box, slot, mon.ints(), mon.nick, which), mon) ?: mon
+    override fun fillSet(box: Int, slot: Int, mon: SaveEditor.Mon, which: Int, parts: Int): SaveEditor.Filled? {
+        val out = n.nPresetApply(h, box, slot, mon.ints(), mon.nick, which, parts) ?: return null
+        @Suppress("UNCHECKED_CAST") val notes = (out[2] as Array<String?>).map { it.orEmpty() }
+        return SaveEditor.Filled(back(out, mon) ?: mon, notes, (out[3] as IntArray)[0])
+    }
+    override fun showdown(box: Int, slot: Int, mon: SaveEditor.Mon) = n.nPresetExport(h, box, slot, mon.ints(), mon.nick).orEmpty()
+
     override val moveReady: Boolean = n.nMoveReady(h)
     override fun slot(box: Int, slot: Int) = n.nSlot(h, box, slot)
     override val partyCount: Int get() = n.nPartyCount(h)
@@ -267,8 +298,129 @@ private class NativeSaveEdit(private var h: Long) : SaveEditor {
     }
 }
 
+/**
+ * EDIT SAVE's STATS (linux/stat_tools.c): stats worked out as Gen 3 and later do, the natures' +/-, the quick EV roles
+ * and the natures worth suggesting; and Hidden Power by the IVs (linux/presets.c). Stats in [SaveEditor.STATS]' order.
+ */
+object StatTools {
+    private val n = SaveEditNative
+    fun natureEffect(nature: Int): String = if (SaveEdit.available) n.nNatureEffect(nature).orEmpty() else ""
+    /** The stat (1 to 5) [nature] raises / lowers, 0 for a neutral one. */
+    fun natureUp(nature: Int) = n.nNatureUp(nature)
+    fun natureDown(nature: Int) = n.nNatureDown(nature)
+    class Stats(val now: List<Int>, val least: List<Int>, val most: List<Int>)
+    fun stats(base: List<Int>, ivs: List<Int>, evs: List<Int>, level: Int, nature: Int): Stats {
+        val v = n.nStats(base.toIntArray(), ivs.toIntArray(), evs.toIntArray(), level, nature) ?: IntArray(18)
+        return Stats(v.slice(0..5), v.slice(6..11), v.slice(12..17))
+    }
+    val roleNames: List<String> by lazy { if (SaveEdit.available) n.nRoleNames().map { it.orEmpty() } else emptyList() }
+    /** TRICK ROOM's role: PERFECT keeps its Speed IV at 0. */
+    const val ROLE_TRICK_ROOM = 7
+    /** [role]'s EVs for [base] and the nature it suggests. */
+    fun roleSpread(role: Int, base: List<Int>): Pair<List<Int>, Int> =
+        (n.nRoleSpread(role, base.toIntArray()) ?: IntArray(7)).let { it.slice(0..5) to it[6] }
+    fun spreadText(evs: List<Int>): String = n.nSpreadText(evs.toIntArray()).orEmpty()
+    fun bestRole(base: List<Int>) = n.nBestRole(base.toIntArray())
+    /** Up to 3 natures for [base], each with whether it came from the sets ([counts]: each nature's uses in them). */
+    fun recommend(base: List<Int>, counts: List<Int>): List<Pair<Int, Boolean>> {
+        val v = n.nRecommend(base.toIntArray(), counts.toIntArray()) ?: return emptyList()
+        val k = v.size / 2
+        return List(k) { v[it] to (v[k + it] != 0) }
+    }
+    fun ingameNatures(base: List<Int>, mixed: Boolean): List<Int> = n.nIngameNatures(base.toIntArray(), mixed)?.toList().orEmpty()
+    fun hiddenPowerType(ivs: List<Int>) = n.nHpType(ivs.toIntArray())
+    fun hiddenPowerPower(ivs: List<Int>) = n.nHpPower(ivs.toIntArray())
+    fun hiddenPowerName(type: Int): String = n.nHpTypeName(type).orEmpty()
+    /** [ivs] moved one point a stat at most to give Hidden Power [type]. */
+    fun hiddenPowerSet(ivs: List<Int>, type: Int): List<Int> = n.nHpSet(ivs.toIntArray(), type)?.toList() ?: ivs
+}
+
+/**
+ * EDIT SAVE's PRESETS (linux/presets.c): the battle sets in the app's presets folder (GET SETS downloads Smogon's, IMPORT
+ * SETS adds the player's own), as the desktop keeps them in its data folder. Blocking: off the UI thread.
+ */
+object Presets {
+    const val PART_NATURE = 1
+    const val PART_IVS = 2
+    const val PART_EVS = 4
+    const val PART_MOVES = 8
+    const val PART_ITEM = 16
+    const val PART_ABILITY = 32
+    const val PART_ALL = 63
+    const val PART_STATS = PART_NATURE or PART_IVS or PART_EVS
+
+    /** A loaded set, as the PRESETS list shows it. */
+    data class Set(val index: Int, val gen: Int, val format: String, val name: String, val item: String, val nature: String)
+
+    private val n = SaveEditNative
+    @Volatile private var loaded: List<Set>? = null
+    /** The sets if they've been read, without reading them (the UI thread's). */
+    val loadedNow: List<Set>? get() = loaded
+
+    fun folder(filesDir: File) = File(filesDir, "presets")
+
+    /** The sets, read from [dir] the first time (or again with [reload]). */
+    fun all(dir: File, reload: Boolean = false): List<Set> {
+        if (!SaveEdit.available) return emptyList()
+        loaded?.takeIf { !reload }?.let { return it }
+        synchronized(this) {
+            loaded?.takeIf { !reload }?.let { return it }
+            n.nPresetsLoad(dir.absolutePath)
+            val v = n.nPresetsInfo()
+            val gens = v[0] as IntArray
+            @Suppress("UNCHECKED_CAST") val col = { k: Int -> (v[k] as Array<String?>) }
+            val (formats, names, items, natures) = listOf(col(1), col(2), col(3), col(4))
+            return List(gens.size) { Set(it, gens[it], formats[it].orEmpty(), names[it].orEmpty(), items[it].orEmpty(), natures[it].orEmpty()) }
+                .also { loaded = it }
+        }
+    }
+    /** The sets for the species named [species] (a form's count for its base species). */
+    fun forSpecies(dir: File, species: String): List<Set> {
+        val sets = all(dir)
+        return if (species.isEmpty()) emptyList() else n.nPresetsFor(species).map { sets[it] }
+    }
+    /** GET SETS: what happened. The sets are read again after. */
+    fun fetch(dir: File): String {
+        if (!SaveEdit.available) return ""
+        dir.mkdirs()
+        return n.nPresetsFetch(dir.absolutePath).orEmpty().also { all(dir, reload = true) }
+    }
+    /** IMPORT SETS from [file] (named as the player's file was): what happened. */
+    fun import(file: File, dir: File): String {
+        if (!SaveEdit.available) return ""
+        dir.mkdirs()
+        return n.nPresetsImport(file.absolutePath, dir.absolutePath).orEmpty().also { all(dir, reload = true) }
+    }
+    /** PASTE SET: [text]'s first set kept for [SaveEditor.fillSet]'s -1; false when it holds none. */
+    fun paste(text: String, gen: Int): Boolean = SaveEdit.available && n.nPresetsPaste(text, gen) > 0
+}
+
 /** The JNI side of [SaveEditor] (app/src/main/cpp/pk_saveedit_jni.cpp). Handles are the native editor's address. */
 internal object SaveEditNative {
+    /** presets.c's http_get: GET SETS' downloads (an https URL, at most [max] bytes), null on any failure. */
+    @JvmStatic
+    fun httpGet(url: String, max: Int): ByteArray? = runCatching {
+        if (!url.startsWith("https://")) return null
+        val c = java.net.URL(url).openConnection() as java.net.HttpURLConnection
+        c.connectTimeout = 15_000
+        c.readTimeout = 30_000
+        c.instanceFollowRedirects = true
+        try {
+            if (c.responseCode != 200) return null
+            c.inputStream.use { input ->
+                val out = java.io.ByteArrayOutputStream()
+                val buf = ByteArray(64 * 1024)
+                while (true) {
+                    val k = input.read(buf)
+                    if (k < 0) break
+                    out.write(buf, 0, k)
+                    if (out.size() > max) return null
+                }
+                out.toByteArray()
+            }
+        } finally { c.disconnect() }
+    }.getOrNull()
+
     val available: Boolean by lazy { runCatching { System.loadLibrary("pk_saveedit") }.isSuccess }
 
     external fun nOpen(save: String, rom: String, why: Array<String?>): Long
@@ -331,4 +483,28 @@ internal object SaveEditNative {
     external fun nDexFill(h: Long, national: Boolean): Int
     external fun nBuild(h: Long, why: Array<String?>): ByteArray?
     external fun nVerify(h: Long, bytes: ByteArray): String?
+    external fun nLegality(h: Long, box: Int, slot: Int, values: IntArray, nick: String?): Array<Any?>?
+    external fun nLegalFix(h: Long, box: Int, slot: Int, values: IntArray, nick: String?, which: Int): Array<Any?>?
+    external fun nNatureEffect(nature: Int): String?
+    external fun nNatureUp(nature: Int): Int
+    external fun nNatureDown(nature: Int): Int
+    external fun nStats(base: IntArray, ivs: IntArray, evs: IntArray, level: Int, nature: Int): IntArray?
+    external fun nRoleNames(): Array<String?>
+    external fun nRoleSpread(role: Int, base: IntArray): IntArray?
+    external fun nSpreadText(evs: IntArray): String?
+    external fun nBestRole(base: IntArray): Int
+    external fun nRecommend(base: IntArray, counts: IntArray): IntArray?
+    external fun nIngameNatures(base: IntArray, mixed: Boolean): IntArray?
+    external fun nHpType(ivs: IntArray): Int
+    external fun nHpPower(ivs: IntArray): Int
+    external fun nHpTypeName(type: Int): String?
+    external fun nHpSet(ivs: IntArray, type: Int): IntArray?
+    external fun nPresetsLoad(dir: String): Int
+    external fun nPresetsFetch(dir: String): String?
+    external fun nPresetsImport(file: String, dir: String): String?
+    external fun nPresetsInfo(): Array<Any?>
+    external fun nPresetsFor(species: String): IntArray
+    external fun nPresetsPaste(text: String, gen: Int): Int
+    external fun nPresetApply(h: Long, box: Int, slot: Int, values: IntArray, nick: String?, which: Int, parts: Int): Array<Any?>?
+    external fun nPresetExport(h: Long, box: Int, slot: Int, values: IntArray, nick: String?): String?
 }

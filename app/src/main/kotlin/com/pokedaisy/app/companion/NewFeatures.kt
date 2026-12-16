@@ -300,6 +300,11 @@ object NewFeatures {
      * (fangame/src/main/assets/patches/fan_error.rb, ScriptErrorScreen). The tag sits on the library's FAN GAMES tool. */
     const val FANGAME_ERRORS = "fangame_errors"
 
+    /** A GBA or DS game's SAVE EDITOR as the desktop's EDIT SAVE (saveedit/EditSaveScreen.kt): a Pokemon's every field,
+     * PRESETS, PASTE SET, QUICK SET, LEGALITY, its BALL, MAKE AN EGG, COPY IT, MAKE THE OTHER STARTERS, TRAINER, ADD ANY
+     * ITEM and the CHANGES list. The tag sits on a game's SAVE EDITOR and the new rows inside. */
+    const val SAVE_EDITOR_FULL = "save_editor_full"
+
     val ALL = listOf(
         HUD, BATTLE_BUTTONS, GAME_HOTKEYS, COMPANION_WINDOW, HUD_PC, QUICK_MENU, HUD_REPEL, SINGLE_SCREEN, MORE_TAB, TOUCH_CONTROLS,
         COMPANION_TAB, REUSABLE_TMS, SHINY_ODDS, UNLIT_SCREEN, LIGHT_COMPANION, X_COMPANION, PLAYER_LOOK, RIVAL_LOOK, TEXT_LOOK, DAY_NIGHT,
@@ -348,6 +353,7 @@ object NewFeatures {
         BAG_MACHINES,
         BAG_APPLY_ALL,
         FANGAME_ERRORS,
+        SAVE_EDITOR_FULL,
     )
 
     private const val DAYS = 7
