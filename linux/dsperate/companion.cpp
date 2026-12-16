@@ -651,6 +651,7 @@ const char* ds_status(const DsMon& m){
   return "OK";
 }
 
+bool ds_retail_moves(DsGame game){return game!=DsGame::Unsupported && !tables_for(game) && !(game==DsGame::Johto && ds_heartfelt());}
 int ds_move_type(int id,DsGame game){
   using namespace pd_ds_data;
   if(const auto* o=tables_for(game))return id>0&&size_t(id)<o->moveMeta.size()?o->moveMeta[id][0]:-1;

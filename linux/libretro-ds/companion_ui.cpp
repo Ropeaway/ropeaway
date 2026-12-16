@@ -293,7 +293,7 @@ void DsCompanionUi::draw_body(pd_ui* u,pd_canvas* c){
   if(u->tab==PD_TAB_PARTY)
     ds_party_view(c,*snapshot,*icons,selected,summary,page,&dexArt,learnRow,&learnLast);
   if(u->tab==PD_TAB_BAG){
-    const auto visible=ds_bag_view(c,*snapshot,pocket,scroll,details,frame.bagSort,bagTabKey);
+    const auto visible=ds_bag_view(c,*snapshot,pocket,scroll,details,frame.bagSort,bagTabKey,&dexArt);
     bagPockets=visible.occupied;
     if(pocket!=visible.active){pocket=visible.active;scroll=0;details=false;}
   }

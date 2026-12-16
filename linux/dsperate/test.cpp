@@ -21,6 +21,8 @@
 #include <cstdio>
 #include <cstring>
 extern "C" {
+#include "pd_machines.h"
+#include "pd_tables.h"
 #include "../hud.h"
 #include "../quick_menu.h"
 #include "../battle_cards.h"
@@ -62,6 +64,32 @@ static std::vector<uint8_t> read_file_bytes(const std::string& path){
   std::ifstream f(path,std::ios::binary);return {std::istreambuf_iterator<char>(f),{}};
 }
 int main(int argc,char** argv){
+  {
+    // The BAG's TM / HM pocket: each item's machine per game family, and its move's retail facts.
+    auto machine=[](DsGame game,int item){return ds_item_machine(nullptr,game,item);};
+    auto tm24=machine(DsGame::Platinum,351);assert(!tm24.hm && tm24.number==24 && tm24.move==85);
+    assert(machine(DsGame::Johto,351).move==85 && machine(DsGame::Black,351).move==85);
+    auto hm01=machine(DsGame::Platinum,420);assert(hm01.hm && hm01.number==1 && hm01.move==15);
+    assert(machine(DsGame::Black,420).move==15 && machine(DsGame::Black,425).move==291 && machine(DsGame::Black,426).move==0);
+    assert(machine(DsGame::Platinum,427).move==431 && machine(DsGame::Johto,424).move==250);  // HM08 / HM05 per game
+    auto tm93=machine(DsGame::Black,618);assert(!tm93.hm && tm93.number==93 && tm93.move==528);
+    assert(machine(DsGame::Platinum,618).move==0 && machine(DsGame::Platinum,327).move==0);
+    assert(ds_retail_moves(DsGame::Platinum) && ds_retail_moves(DsGame::Black));
+    int acc=-1,pp=-1,kind=-1;
+    assert(pd_ds_move_facts(false,85,&acc,&pp,&kind) && acc==100 && pp==15 && kind==PD_MOVE_SPECIAL);
+    assert(pd_ds_move_facts(true,85,&acc,&pp,&kind) && acc==100 && pp==15 && kind==PD_MOVE_SPECIAL);
+    assert(pd_ds_move_facts(false,89,&acc,&pp,&kind) && kind==PD_MOVE_PHYSICAL);
+    assert(pd_ds_move_facts(true,14,&acc,&pp,&kind) && kind==PD_MOVE_STATUS && pp==30);
+    assert(pd_ds_move_facts(false,129,&acc,&pp,&kind) && acc==0);   // never misses
+    assert(pd_ds_move_facts(true,129,&acc,&pp,&kind) && acc==0);
+    assert(pd_ds_move_facts(false,92,&acc,&pp,&kind) && acc==85);   // Gen 4's 85, Gen 5's 90
+    assert(pd_ds_move_facts(true,92,&acc,&pp,&kind) && acc==90);
+    pd_move_facts f{12,95,PD_MOVE_SPECIAL,100,15};char line[96];
+    pd_machine_facts_line(&f,"ELECTRIC",line,sizeof line);
+    assert(std::strcmp(line,"ELECTRIC  SPECIAL  PWR 95  ACC 100  PP 15")==0);
+    f={0,0,PD_MOVE_STATUS,0,20};pd_machine_facts_line(&f,nullptr,line,sizeof line);
+    assert(std::strcmp(line,"STATUS  PWR -  ACC -  PP 20")==0);
+  }
   {
     // Which carts the companion reads, and what it calls the rest (headers only).
     std::vector<uint8_t> rom(0x221064,0);

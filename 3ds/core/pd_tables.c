@@ -165,6 +165,19 @@ int pd_move_accuracy(const struct pd_game* g, int move) {
     return move < pd_move_acc_count ? pd_move_acc[move] : -1;
 }
 
+int pd_move_base_pp(const struct pd_game* g, int move) {
+    if (move <= 0) return -1;
+    int type, power;
+    if (g) {
+        find_moves(g);
+        if (movesTable && (size_t) move < movesCount) return movesTable[(size_t) move * MOVE_STRIDE + 4];
+        if (g->kind == PD_GAME_GB || pd_randomized_move(g, move, &type, &power)) return -1;
+    }
+    const struct pd_text* t = hack_text(g);
+    if (t && t->moves) return -1;
+    return move < pd_move_pp_count ? pd_move_pp[move] : -1;
+}
+
 int pd_move_kind(const struct pd_game* g, int move) {
     if (move <= 0) return -1;
     if (g) {

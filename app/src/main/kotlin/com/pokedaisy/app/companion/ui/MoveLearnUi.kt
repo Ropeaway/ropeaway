@@ -21,10 +21,13 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.pokedaisy.app.companion.data.GuideTables
 import com.pokedaisy.app.companion.data.ItemView
 import com.pokedaisy.app.companion.data.LearnOption
+import com.pokedaisy.app.companion.data.Machines
+import com.pokedaisy.app.companion.data.activeGame
 import com.pokedaisy.app.companion.data.MonView
 import com.pokedaisy.app.companion.data.MoveAdvice
 import com.pokedaisy.app.companion.data.MoveLearning
@@ -164,27 +167,51 @@ private fun VerdictBadge(a: MoveAdvice) {
 @Composable
 internal fun ForgetTag() = VerdictPill(tr("FORGET"), ForgetRed)
 
-/** Who in [party] TM / HM [item] suits, read off the UI thread; null = not a TM (or not read). */
-@Composable
-internal fun rememberTmLearners(ctx: LearnContext, party: List<MonView>, item: ItemView): List<TmLearner>? = rememberLoaded(
-    ctx, party, item.itemId,
-    cached = { MoveLearning.cachedLearners(ctx.tables, ctx.guide, party, item.itemId) },
-    load = { MoveLearning.learners(ctx.tables, ctx.guide, party, item.itemId) },
-)
-
 /**
- * A TM's party row on ITEMS, like the game's own party screen when it's used: each Pokémon's icon over
- * ABLE / NOT ABLE / LEARNED, and - hints on - BEST on the one it suits most, with what that one should
- * forget. Drawn inside the item's description bar, in its [text] colours.
+ * A TM / HM's move under its description on ITEMS, in the bar's [text] colours: its type, category, power, accuracy
+ * and PP on one line (a fact the running game's tables don't give is left out), then the party row - each Pokémon's
+ * icon over ABLE / NOT ABLE / LEARNED, as the game's own party screen says when the machine is used, and (hints on,
+ * the original games' advice) BEST on the one it suits most, with what that one should forget. Nothing for an item
+ * that isn't a machine here ([Machines]).
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun TmLearnersRow(ctx: LearnContext, party: List<MonView>, item: ItemView, text: Color, shadow: Color, m: GbaTextMetrics) {
-    if (!MoveLearning.isTm(item.itemId) || party.isEmpty()) return
-    val learners = rememberTmLearners(ctx, party, item) ?: return
+internal fun MachineDetails(
+    tables: PokedexTables?, guide: GuideTables?, party: List<MonView>, item: ItemView, showHints: Boolean,
+    text: Color, shadow: Color, m: GbaTextMetrics,
+) {
+    val machine = rememberLoaded(tables, item.itemId, activeGame, cached = { null }, load = { Machines.machine(item.itemId, tables) }) ?: return
+    val facts = remember(machine.move, activeGame) { Machines.facts(machine.move) }
+    val learners = if (party.isEmpty()) null else rememberLoaded(
+        tables, guide, party, item.itemId,
+        cached = { MoveLearning.cachedMachineLearners(tables, guide, party, item.itemId) },
+        load = { MoveLearning.machineLearners(tables, guide, party, item.itemId) },
+    )
     val u = m.u
     val small = rememberGbaTextMetrics(1f)
-    val best = if (ctx.showHints) MoveLearning.best(learners) else null
+    val best = if (showHints && learners != null) MoveLearning.best(learners) else null
     Column(Modifier.padding(top = u * 4), verticalArrangement = Arrangement.spacedBy(u * 3)) {
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(u * 6),
+            verticalArrangement = Arrangement.spacedBy(u * 2),
+            modifier = Modifier.semantics(mergeDescendants = true) {},
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                typeName(facts.type).takeIf { it.isNotEmpty() }?.let { TypeBadge(it) }
+                facts.kind?.let { k ->
+                    MoveKindIcon(k, small)
+                    Spacer(Modifier.width(u * 2))
+                    GbaText(tr(k.label), text, shadow, small)
+                }
+            }
+            GbaText("${tr("PWR")} ${powerLabel(facts.power)}", text, shadow, small)
+            facts.accuracy?.let { GbaText("${tr("ACC")} ${if (it == 0) "—" else "$it"}", text, shadow, small) }
+            facts.pp?.let { GbaText("${tr("PP")} $it", text, shadow, small) }
+            com.pokedaisy.app.companion.NewFeatures.badge(com.pokedaisy.app.companion.NewFeatures.BAG_MACHINES)?.let {
+                OptionBadge(it, small, fill = OptionColors.newBadge, shadow = OptionColors.newBadgeShadow)
+            }
+        }
+        if (learners == null) return@Column
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
             learners.forEach { l ->
                 val mon = party[l.index]

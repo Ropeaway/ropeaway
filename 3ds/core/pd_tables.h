@@ -111,6 +111,8 @@ int pd_move_low_pp(const struct pd_game* g, int move, int pp);
 // A move's accuracy in percent, 0 when it never misses, -1 when unknown: the ROM's own move table where it is found
 // (a hack's changed moves too), else vanilla's.
 int pd_move_accuracy(const struct pd_game* g, int move);
+// A move's base PP, -1 when unknown: the ROM's own move table where it is found, else vanilla's (as pd_move_accuracy).
+int pd_move_base_pp(const struct pd_game* g, int move);
 // A move's kind: the game's own split where its move table has one (CFRU hacks), else Gen 3's rule by the type
 // (vanilla type numbering only); a move with no power is STATUS. -1 when unknown.
 enum { PD_MOVE_PHYSICAL, PD_MOVE_SPECIAL, PD_MOVE_STATUS };

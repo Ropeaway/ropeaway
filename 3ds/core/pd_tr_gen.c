@@ -2,7 +2,7 @@
 // hand: change those and run `make -C 3ds tables`. The keys the 3DS / Linux code uses, in strcmp order (pd_tr.h).
 #include "pd_tr.h"
 
-const struct pd_tr_entry pd_tr_table[944] = {
+const struct pd_tr_entry pd_tr_table[948] = {
     { "  NONE", { "  NONE", "  AUCUN", "  KEINS", "  NESSUNO", "  NINGUNO", "  NENHUM", "  NENHUM" } },
     { "  UNAVAILABLE", { "  UNAVAILABLE", "  INDISPONIBLE", "  NICHT VERFÜGBAR", "  NON DISPONIBILE", "  NO DISPONIBLE", "  INDISPONÍVEL", "  INDISPONÍVEL" } },
     { " (WITH %s)", { " (WITH %s)", " (AVEC %s)", " (MIT %s)", " (CON %s)", " (CON %s)", " (COM %s)", " (COM %s)" } },
@@ -33,6 +33,7 @@ const struct pd_tr_entry pd_tr_table[944] = {
     { "A theme colors the app and the companion. DARK MODE dims them for the night.", { "A theme colors the app and the companion. DARK MODE dims them for the night.", "Un thème colore l'appli et le compagnon. MODE SOMBRE les assombrit pour la nuit.", "Ein Thema färbt App und Begleiter. DUNKELMODUS dunkelt sie für die Nacht ab.", "Un tema colora l'app e il compagno. MODALITÀ SCURA li scurisce per la notte.", "Un tema colorea la app y el compañero. MODO OSCURO los oscurece para la noche.", "Um tema colore o app e o companheiro. MODO ESCURO escurece tudo para a noite.", "Um tema dá cor à app e ao companheiro. MODO ESCURO escurece tudo para a noite." } },
     { "A tile shows only in games where it works.", { "A tile shows only in games where it works.", "Une case ne s'affiche que dans les jeux où elle marche.", "Ein Feld erscheint nur in Spielen, in denen es geht.", "Una casella appare solo nei giochi in cui funziona.", "Una casilla solo aparece en los juegos donde funciona.", "Um bloco só aparece nos jogos em que funciona.", "Um bloco só aparece nos jogos em que funciona." } },
     { "ABILITY", { "ABILITY", "TALENT", "FÄHIGKEIT", "ABILITÀ", "HABILIDAD", "HABILIDADE", "HABILIDADE" } },
+    { "ABLE", { "ABLE", "APTE", "GEEIGNET", "IDONEO", "APTO", "APTO", "APTO" } },
     { "ACC", { "ACC", "PRÉC.", "GENAU.", "PREC.", "PREC.", "PREC.", "PREC." } },
     { "ACHIEVEMENTS", { "ACHIEVEMENTS", "SUCCÈS", "ERFOLGE", "OBIETTIVI", "LOGROS", "CONQUISTAS", "CONQUISTAS" } },
     { "ACTION REPLAY", { "ACTION REPLAY", NULL, NULL, NULL, NULL, NULL, NULL } },
@@ -395,6 +396,7 @@ const struct pd_tr_entry pd_tr_table[944] = {
     { "LEADERBOARD", { "LEADERBOARD", "CLASSEMENT", "BESTENLISTE", "CLASSIFICA", "CLASIFICACIÓN", "PLACAR", "CLASSIFICAÇÃO" } },
     { "LEADERBOARDS", { "LEADERBOARDS", "CLASSEMENTS", "BESTENLISTEN", "CLASSIFICHE", "CLASIFICACIONES", "PLACARES", "CLASSIFICAÇÕES" } },
     { "LEARN", { "LEARN", "APPRENDRE", "ERLERNEN", "IMPARA", "APRENDER", "APRENDER", "APRENDER" } },
+    { "LEARNED", { "LEARNED", "APPRIS", "ERLERNT", "IMPARATA", "APRENDIDO", "APRENDIDO", "APRENDIDO" } },
     { "LEAVE GAME", { "LEAVE GAME", "QUITTER LE JEU", "SPIEL VERLASSEN", "ESCI DAL GIOCO", "SALIR DEL JUEGO", "SAIR DO JOGO", "SAIR DO JOGO" } },
     { "LEFT", { "LEFT", "GAUCHE", "LINKS", "SINISTRA", "IZQUIERDA", "ESQUERDA", "ESQUERDA" } },
     { "LEFT BAR", { "LEFT BAR", "BANDE GAUCHE", "LINKER BALKEN", "BANDA SINISTRA", "BANDA IZQUIERDA", "BARRA ESQUERDA", "BARRA ESQUERDA" } },
@@ -501,6 +503,7 @@ const struct pd_tr_entry pd_tr_table[944] = {
     { "NONE", { "NONE", "AUCUN", "KEINE", "NESSUNO", "NINGUNO", "NENHUM", "NENHUM" } },
     { "NONE UNLOCKED YET", { "NONE UNLOCKED YET", "RIEN DE DÉBLOQUÉ", "NOCH NICHTS FREIGESCHALTET", "ANCORA NESSUNO SBLOCCATO", "AÚN NADA DESBLOQUEADO", "NENHUMA DESBLOQUEADA AINDA", "AINDA NENHUMA DESBLOQUEADA" } },
     { "NORMAL", { "NORMAL", NULL, NULL, "NORMALE", NULL, NULL, NULL } },
+    { "NOT ABLE", { "NOT ABLE", "PAS APTE", "UNGEEIGNET", "NON IDONEO", "NO APTO", "NÃO APTO", "NÃO APTO" } },
     { "NOT IN A BATTLE", { "NOT IN A BATTLE", "PAS EN COMBAT", "NICHT IM KAMPF", "NON IN LOTTA", "NO EN COMBATE", "NÃO EM BATALHA", "NÃO EM BATALHA" } },
     { "NOT NOW", { "NOT NOW", "PLUS TARD", "SPÄTER", "NON ORA", "AHORA NO", "AGORA NÃO", "AGORA NÃO" } },
     { "NOT SAVED", { "NOT SAVED", "PAS ENREGISTRÉ", "NICHT GESPEICHERT", "NON SALVATO", "NO GUARDADO", "NÃO SALVO", "NÃO GUARDADO" } },
@@ -576,6 +579,7 @@ const struct pd_tr_entry pd_tr_table[944] = {
     { "PEOPLE", { "PEOPLE", "GENS", "LEUTE", "PERSONE", "GENTE", "PESSOAS", "PESSOAS" } },
     { "PER HOUR", { "PER HOUR", "PAR HEURE", "PRO STUNDE", "ALL'ORA", "POR HORA", "POR HORA", "POR HORA" } },
     { "PHASES", { "PHASES", NULL, "PHASEN", "FASI", "FASES", "FASES", "FASES" } },
+    { "PHYSICAL", { "PHYSICAL", "PHYSIQUE", "PHYSISCH", "FISICA", "FÍSICO", "FÍSICO", "FÍSICO" } },
     { "PICK A LEVEL", { "PICK A LEVEL", "CHOISIR UN NIV.", "LEVEL WÄHLEN", "SCEGLI UN LV", "ELEGIR NIVEL", "ESCOLHER NÍVEL", "ESCOLHER NÍVEL" } },
     { "PICK THE SYNC FOLDER", { "PICK THE SYNC FOLDER", "CHOISIR LE DOSSIER SYNCHRO", "SYNC-ORDNER WÄHLEN", "SCEGLI LA CARTELLA SYNC", "ELEGIR LA CARPETA SYNC", "ESCOLHER A PASTA SYNC", "ESCOLHER A PASTA SYNC" } },
     { "PICTURE", { "PICTURE", "IMAGE", "BILD", "IMMAGINE", "IMAGEN", "IMAGEM", "IMAGEM" } },
@@ -948,4 +952,4 @@ const struct pd_tr_entry pd_tr_table[944] = {
     { "♀ ONLY", { "♀ ONLY", "♀ SEULEMENT", "NUR ♀", "SOLO ♀", "SOLO ♀", "SÓ ♀", "SÓ ♀" } },
     { "♂ ONLY", { "♂ ONLY", "♂ SEULEMENT", "NUR ♂", "SOLO ♂", "SOLO ♂", "SÓ ♂", "SÓ ♂" } },
 };
-const int pd_tr_table_count = 944;
+const int pd_tr_table_count = 948;

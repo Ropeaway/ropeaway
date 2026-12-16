@@ -10,12 +10,15 @@
 #include "pd_games.h"
 #include "pd_tr.h"
 #include "pd_icon.h"
+#include "pd_machines.h"
+#include "pd_new.h"
 #include "pd_tables.h"
 #include "pd_ui_internal.h"
 
 #define TAB_H 22
 #define BAG_ROW 17
 #define DESC_H 44
+#define MACHINE_H 34 // a TM / HM's facts line and its party line under the description
 #define FIRST_HM 339 // ITEM_HM01..ITEM_HM08: no quantity, like the game
 #define LAST_HM 346
 #define MAX_TABS (PD_POCKET_COUNT + 1)
@@ -25,7 +28,7 @@
 // game's own order (the app's ItemsScreen: empty pockets get no tab).
 struct bag_row {
     struct pd_item item;
-    const char* name;
+    char name[48]; // a TM / HM's move after its number ("TM24 THUNDERBOLT"), as the games' TM cases show it
     bool quantity;
     int order, pocket;
 };
@@ -48,10 +51,19 @@ static int base_pockets(const struct pd_game* g, int out[PD_POCKET_COUNT]) {
     return n;
 }
 
-static void add_row(struct bag_view* v, struct pd_item item, const char* name, bool quantity, int pocket) {
+static void add_row(struct bag_view* v, struct pd_item item, const char* name, const char* move, bool quantity, int pocket) {
     if (v->count >= MAX_ROWS) return;
-    v->rows[v->count] = (struct bag_row){item, name, quantity, v->count, pocket};
+    struct bag_row* r = &v->rows[v->count];
+    *r = (struct bag_row){ .item = item, .quantity = quantity, .order = v->count, .pocket = pocket };
+    if (move && *move) snprintf(r->name, sizeof r->name, "%s %s", name ? name : "", move);
+    else snprintf(r->name, sizeof r->name, "%s", name ? name : "");
     v->count++;
+}
+
+// A GBA machine's move name in the game's case, into buf; NULL = not a machine here.
+static const char* machine_move(const struct pd_game* g, int id, char* buf, size_t len) {
+    struct pd_machine m;
+    return pd_machine(g, id, &m) ? pd_move_name(g, m.move, buf, len) : NULL;
 }
 
 static void gather(struct pd_ui* ui, const struct pd_game* g, const struct pd_snapshot* s, struct bag_view* v) {
@@ -68,7 +80,8 @@ static void gather(struct pd_ui* ui, const struct pd_game* g, const struct pd_sn
             if (!source->item(source->ctx, i, &pocket, &item, &quantity) || pocket <= 0 || pocket >= tabs ||
                 !item.id || !item.quantity) continue;
             occupied |= 1u << pocket;
-            add_row(v, item, source->name(source->ctx, item.id), quantity, pocket);
+            add_row(v, item, source->name(source->ctx, item.id),
+                    source->machineMove ? source->machineMove(source->ctx, item.id) : NULL, quantity, pocket);
         }
         v->pockets[0] = 0;
         for (int pocket = 1; pocket < tabs; pocket++) {
@@ -106,7 +119,8 @@ static void gather(struct pd_ui* ui, const struct pd_game* g, const struct pd_sn
         for (int j = 0; j < items->count && v->count < MAX_ROWS; j++) {
             const struct pd_item item = items->items[j];
             const bool quantity = pocket != PD_POCKET_KEY && !(item.id >= FIRST_HM && item.id <= LAST_HM);
-            add_row(v, item, pd_item_name(g, item.id), quantity, pocket);
+            char move[32];
+            add_row(v, item, pd_item_name(g, item.id), machine_move(g, item.id, move, sizeof move), quantity, pocket);
         }
     }
 }
@@ -219,9 +233,42 @@ static void list(struct pd_ui* ui, struct pd_canvas* c, const struct pd_bag_pale
     }
 }
 
+// A GBA machine's two lines under its description (ItemsScreen's MachineDetails): its move's facts, then who in the
+// party can learn it, as the game's party screen says (ABLE / NOT ABLE / LEARNED); false = not a machine here. The
+// party line is left empty where a species' machines aren't known.
+static bool machine_lines(const struct pd_game* g, const struct pd_snapshot* s, int id, char* facts, int factsLen,
+                          char* party, int partyLen) {
+    struct pd_machine m;
+    if (!g || !g->cfg || !pd_machine(g, id, &m)) return false;
+    struct pd_move_facts f;
+    pd_machine_facts(g, m.move, &f);
+    pd_machine_facts_line(&f, f.type >= 0 ? pd_type_name(g, f.type) : NULL, facts, factsLen);
+    party[0] = 0;
+    if (!s) return true;
+    int n = 0;
+    for (int i = 0; i < s->partyCount && i < PD_PARTY_SIZE; i++) {
+        const struct pd_mon* mon = &s->party[i];
+        const char* fit;
+        bool known = false;
+        for (int k = 0; k < PD_NUM_MOVES; k++) known |= mon->moves[k] == m.move;
+        if (mon->egg || mon->species == PD_SPECIES_EGG) fit = "NOT ABLE";
+        else if (known) fit = "LEARNED";
+        else {
+            int fits = pd_machine_fits(g, mon->species, id, m.move);
+            if (fits < 0) { party[0] = 0; return true; }
+            fit = fits ? "ABLE" : "NOT ABLE";
+        }
+        char name[32];
+        const char* who = mon->egg ? pd_tr("EGG") : mon->nickname[0] ? mon->nickname : pd_species_name(g, mon->species, name, sizeof name);
+        if (n < partyLen) n += snprintf(party + n, (size_t) (partyLen - n), "%s%s %s", n ? "   " : "", who, pd_tr(fit));
+    }
+    return true;
+}
+
 // The picked item's description, a window along the bottom (ItemsScreen's), USE / GIVE at its right where they work.
+// A machine's facts and party lines take its last two lines.
 static void description(struct pd_ui* ui, struct pd_canvas* c, const struct pd_game* g, const struct pd_bag_palette* p,
-                        const struct pd_host_info* host, int id, int y) {
+                        const struct pd_host_info* host, const struct pd_snapshot* s, int id, int y) {
     int x = MARGIN, w = c->w - 2 * MARGIN, h = c->h - y - MARGIN;
     int f = pd_layered_box(c, x, y, w, h, 3, p->desc, p->descLayers, p->descFill);
     bool use = host && host->itemCanUse && host->itemCanUse(id), give = host && host->itemCanGive && host->itemCanGive(id);
@@ -233,7 +280,24 @@ static void description(struct pd_ui* ui, struct pd_canvas* c, const struct pd_g
         tx += PD_ITEM_ICON + 2;
         tw -= PD_ITEM_ICON + 2;
     }
-    pd_text_wrap(c, tx, y + f + 1, tw, 16, (h - 2 * f) / 16, text, p->descText, p->descTextShadow);
+    char facts[96], party[192];
+    const struct pd_bag_source* src = ui->bagSource;
+    bool machine = src ? src->machineFacts && src->machineFacts(src->ctx, id, facts, sizeof facts)
+                       : machine_lines(g, s, id, facts, sizeof facts, party, sizeof party);
+    if (machine && src && !(src->machineParty && src->machineParty(src->ctx, id, party, sizeof party))) party[0] = 0;
+    int textLines = (h - 2 * f) / 16 - (machine ? (party[0] ? 2 : 1) : 0);
+    if (textLines < 1) textLines = 1;
+    pd_text_wrap(c, tx, y + f + 1, tw, 16, textLines, text, p->descText, p->descTextShadow);
+    if (machine) {
+        int ly = y + h - f - 1 - (party[0] ? 32 : 16);
+        pd_text_fit(c, tx, ly, tw, facts, p->descText, p->descTextShadow);
+        if (host && host->newWide >> (PD_NEW_BAG_MACHINES - PD_NEW_FIRST_WIDE) & 1) {
+            int nw = pd_text_width("NEW") + 8, fw = pd_text_width(facts), nx = tx + (fw < tw - nw - 6 ? fw + 6 : tw - nw);
+            pd_round_rect(c, nx, ly + 1, nw, 14, 3, PD_NEW_BADGE);
+            pd_text(c, nx + 4, ly - 1, "NEW", PD_BADGE_TEXT, PD_NO_SHADOW);
+        }
+        if (party[0]) pd_text_fit(c, tx, ly + 16, tw, party, p->descText, p->descTextShadow);
+    }
     int bh = (h - 2 * f - 2) / 2, by = y + f + 1, bx = x + w - f - bw - 2;
     if (use) ui_button(ui, c, bx, by, bw, bh, "USE", HIT_BAG_USE);
     if (give) ui_button(ui, c, bx, use ? by + bh + 2 : by, bw, bh, "GIVE", HIT_BAG_GIVE);
@@ -351,7 +415,16 @@ void ui_bag_tab(struct pd_ui* ui, struct pd_canvas* c, const struct pd_game* g, 
     if (ui->bagSelected >= v.count) ui->bagSelected = -1;
     int tabW = c->w * 27 / 100, panelX = MARGIN + tabW - (ui->shoulderTabs ? 0 : 3);
     bool details = ui->bagSelected >= 0 && (!ui->bagSource || ui->bagDetails);
-    int bottom = details ? c->h - MARGIN - DESC_H - 4 : c->h - MARGIN;
+    int descH = DESC_H;
+    if (details) {
+        // A machine's description gets its facts and party lines too.
+        const int id = v.rows[ui->bagSelected].item.id;
+        const struct pd_bag_source* src = ui->bagSource;
+        char facts[96];
+        if (src ? src->machineFacts && src->machineFacts(src->ctx, id, facts, sizeof facts) : g && g->cfg && machine_move(g, id, facts, sizeof facts))
+            descH += MACHINE_H;
+    }
+    int bottom = details ? c->h - MARGIN - descH - 4 : c->h - MARGIN;
     list(ui, c, p, &v, panelX, CONTENT_Y, c->w - MARGIN - panelX, bottom - CONTENT_Y);
     const bool sort = !details && (ui->shoulderTabs || ui->bagSelected < 0);
     const int sortY = c->h - MARGIN - 22;
@@ -372,7 +445,7 @@ void ui_bag_tab(struct pd_ui* ui, struct pd_canvas* c, const struct pd_game* g, 
     }
     if (details) {
         ui->bagItemShown = v.rows[ui->bagSelected].item.id;
-        description(ui, c, g, p, ui->bagSource ? NULL : host, ui->bagItemShown, bottom + 4);
+        description(ui, c, g, p, ui->bagSource ? NULL : host, ui->bagSource ? NULL : s, ui->bagItemShown, bottom + 4);
     }
 }
 
