@@ -480,7 +480,7 @@ the companion read it.
 | Itinerant | Plays: a new game starts |
 | Keishou | Plays: a new game, a save, and that save loaded back; your party, the place, `BAG`, `DEX` and `GUIDE` fill in. You type names with the phone's keyboard and confirm with its Enter key |
 | Reborn | Plays: a new game starts |
-| Rejuvenation | Plays: a new game starts (see below about its `Updates` line) |
+| Rejuvenation | Plays: a new game starts, saves and loads back; its `Updates` line reads `Up to date` (see below) |
 | Floral Tempest | Plays: a new game starts |
 | Giovanni Origins | Plays: a new game starts |
 | Reminiscencia | Plays: a new game starts, in English |
@@ -490,10 +490,12 @@ the companion read it.
 | GS Vitro | Plays: a new game, a walk over its first maps, its menu, a save, and that save loaded back, filling the screen; the place, `BAG`, `DEX` and `GUIDE` fill in (the party shows once the story gives you one). See [Older fan games on Android](#older-fan-games-on-android) |
 | Awakening, Bushido, Empire, Africanvs | Play: see [Older fan games on Android](#older-fan-games-on-android) |
 
-Rejuvenation's main menu starts with an `Updates` line. If a patch is
-out and you pick it, the game downloads the patch into its own folder and
-then closes. Start it again from the library and
-the menu reads `Up to date`.
+Rejuvenation's main menu starts with an `Updates` line. On Android it
+always reads `Up to date`, and picking it tells you the game is up to date.
+The game's own updater would download a patch into the game's folder and
+then close the game, so the app keeps it from doing that, without changing
+any of the game's files. To update Rejuvenation, put a newer copy of the
+game in your folder.
 
 For now on Android:
 
