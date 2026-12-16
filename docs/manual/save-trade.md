@@ -6,16 +6,27 @@ order: 8
 keywords: [save editor, edit save, editor, pc boxes, boxes, trade saves, trade, trading, transfer, move pokemon between games, bag, money, coins, held item, moves, save file]
 ---
 
-Ropeaway can open a game's save file while the game is closed: you can tidy its PC, change what it holds, or move Pokémon between two of your games, the way a trade would. It works with FireRed, LeafGreen, Emerald, Ruby and Sapphire saves (and ROM hacks that kept their save layout), in English and the other Western languages.
+Ropeaway can open a game's save file while the game is closed: you can tidy its PC, change what it holds, or move Pokémon between two of your games, the way a trade would. It works with FireRed, LeafGreen, Emerald, Ruby and Sapphire saves (and ROM hacks that kept their save layout), Platinum, HeartGold and SoulSilver, in English and the other Western languages.
 
 ## Save editor
 
-Tap `TOOLS` in the library, then `SAVE EDITOR`, and pick a game. Or open a game's menu in the library (long-press it) and pick `SAVE EDITOR` there. You see the game's boxes and your party, read from its save.
+Tap `TOOLS` in the library, then `SAVE EDITOR`, and pick a game. Or open a game's menu in the library (long-press it) and pick `SAVE EDITOR` there. It is the desktop's `EDIT SAVE`, page for page, made for touch and a controller: every row is a big target, a choice opens a sheet over the page, and `B` or `BACK` closes the sheet, then goes up a page.
 
-- Tap a Pokémon to see it. `MOVE` puts it in another slot, in any box.
-- Tap its held item or a move to change it. You can only pick what the game itself allows: items the bag can hold, and moves that Pokémon could learn.
-- `BAG` shows the bag, your money and your coins, which you can change the same way. Key items and HMs stay as the game gave them.
-- `SAVE` writes your changes. `UNDO ALL` drops them.
+- `MONEY` and `COINS` change with a number picker.
+- `TRAINER` changes the play time, each of the eight badges, and fills the regional or national Pokédex.
+- `BAG` shows each pocket. Tap an item to change how many or take it out. `ADD AN ITEM` searches the game's own items for that pocket, `ADD ANY ITEM` puts any item in its own pocket, `MAX ALL` fills every stack, and the TM and Berry pockets have `ADD ALL`.
+- `PARTY` and `PC BOXES` list your Pokémon, each with a `LEGAL`, `CHECK` or `NOT LEGAL` tag. Tap one to open its page in sections:
+  - `SETS`: `PRESETS` fills in a battle set for it (or for what it finally evolves into), `PASTE SET` takes a set you copied from a team builder, `QUICK SET` gives level 50 or 100, `PERFECT`, a `HIDDEN POWER` type or `COPY AS SHOWDOWN`, and `QUICK EVS` picks EVs by role. Before a set is filled in, `COPY WHAT?` asks which parts to take.
+  - `BASICS`: change the species (any Pokémon the game has, so a starter can become its last form), name, shiny, ability and held item.
+  - `LEVEL`: level, EXP and friendship.
+  - `BATTLE STATS`: nature (the ones that suit it first), IVs and EVs on sliders, and `STATS` with each stat's base, now, least and most.
+  - `MOVES`: the moves it can learn first, then any move, and its PP boosts.
+  - `ORIGIN AND LEGALITY`: who caught it and where, the `BALL` it was caught in, and `LEGALITY`, with `FIX` and `FIX ALL` for what can be put right.
+  - Then `KEEP THESE CHANGES`, `MOVE IT`, `COPY IT`, and for a starter `MAKE THE OTHER STARTERS`.
+- An empty slot offers `MAKE AN EGG` (pick the Pokémon, its nature, IVs, shiny and egg moves) or `COPY A POKEMON HERE`.
+- `PRESETS` on the first page downloads battle sets (`GET SETS`) or reads your own (`IMPORT SETS`).
+- `HEAL THE PARTY` restores its HP and PP. `UNDO ALL` drops every change not saved.
+- `SAVE CHANGES` first lists every change against the save on the device. Tap one to put it back, or `SAVE THESE CHANGES` to write the save, backed up first.
 
 ## 3DS games
 

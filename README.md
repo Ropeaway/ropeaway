@@ -1552,6 +1552,14 @@ Every change, one line each (a pull request that changes what the fork adds upda
   first (every last form's, named, when its line branches), then its own, and a later form's set keeps its species;
   `NATURE`, `QUICK EVS` and `QUICK SET`'s `PERFECT` go by the last form's sets and base stats, asking which form once
   when the line branches.
+- **EDIT SAVE in the Android app**: a GBA or DS game's `SAVE EDITOR` is the desktop's `EDIT SAVE`, page for page,
+  on the same engine (`linux/save_edit.c`, `legality.c`, `stat_tools.c` and `presets.c` built into the app):
+  `TRAINER`, the bag with `ADD ANY ITEM`, `MAX ALL` and `ADD ALL`, a Pokemon's `SETS` / `BASICS` / `LEVEL` /
+  `BATTLE STATS` / `MOVES` / `ORIGIN AND LEGALITY` (species, nature, IVs and EVs on sliders, `STATS`, `BALL`,
+  `PRESETS` with Smogon's sets, `PASTE SET` from the clipboard, `QUICK SET`, `LEGALITY` with `FIX`), `MAKE AN EGG`,
+  `COPY IT`, `MAKE THE OTHER STARTERS`, `PRESETS`' `GET SETS` / `IMPORT SETS`, `UNDO ALL` and the `CHANGES` list
+  before `SAVE THESE CHANGES`. Each row is a touch target and a D-pad stop, a choice opens a sheet over the page, and
+  `B` closes the sheet, then goes up a page. A Gen 3 save the engine doesn't read still opens in the older PC BOXES.
 - **EDIT SAVE for 3DS games** on the desktop host and in the Android app: X / Y, Omega Ruby / Alpha Sapphire, Sun / Moon and Ultra Sun /
   Ultra Moon saves (and the hacks that keep their save): money, the bag's counts, party and all the PC boxes' Pokemon,
   with names read from the player's own cart in the save's language. Each changed block's CRC is written in the save's

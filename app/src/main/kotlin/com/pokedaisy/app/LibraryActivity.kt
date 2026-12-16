@@ -553,7 +553,7 @@ class LibraryActivity : ComponentActivity() {
             com.pokedaisy.app.companion.ui.LibraryTool("LINK", "LINK PLAY", "Trade and battle between your games", nf.badge(nf.LINK_PLAY)) {
                 startActivity(Intent(this, LinkActivity::class.java))
             },
-            com.pokedaisy.app.companion.ui.LibraryTool("EDIT", "SAVE EDITOR", "Change a game's boxes, bag and money", nf.badge(nf.SAVE_TRADE)) {
+            com.pokedaisy.app.companion.ui.LibraryTool("EDIT", "SAVE EDITOR", "Change a game's boxes, bag and money", nf.badge(nf.SAVE_EDITOR_FULL) ?: nf.badge(nf.SAVE_TRADE)) {
                 startActivity(Intent(this, SaveEditorActivity::class.java).putExtra(SaveEditorActivity.EXTRA_PICK, true))
             },
             com.pokedaisy.app.companion.ui.LibraryTool("TRADE", "TRADE SAVES", "Move Pokémon between your games' saves", nf.badge(nf.SAVE_TRADE)) {
@@ -1828,9 +1828,10 @@ class LibraryActivity : ComponentActivity() {
             add(RomMenuItem(tr("RESTORE BACKUP"), Icons.Filled.History, opens = true) { showBackups(rom) })
             // Three saves of one game, as on the desktop (SaveSlots): the save in play stays where the game reads it.
             add(RomMenuItem(tr("SAVE SLOTS"), Icons.Filled.Inventory2, opens = true, isNew = com.pokedaisy.app.companion.NewFeatures.isNew(com.pokedaisy.app.companion.NewFeatures.SAVE_SLOTS)) { showSlots(rom) })
-            // The save's party and PC boxes, read (and edited) from the file; Game Boy and DS saves aren't Gen 3's.
-            if (rom.extension.lowercase() !in setOf("gb", "gbc", "nds")) {
-                add(RomMenuItem(tr("SAVE EDITOR"), Icons.Filled.Inventory2, opens = true) {
+            // The save read and edited from the file, as the desktop's EDIT SAVE (GBA and DS games; Game Boy saves aren't
+            // one it reads).
+            if (rom.extension.lowercase() !in setOf("gb", "gbc")) {
+                add(RomMenuItem(tr("SAVE EDITOR"), Icons.Filled.Inventory2, opens = true, isNew = com.pokedaisy.app.companion.NewFeatures.isNew(com.pokedaisy.app.companion.NewFeatures.SAVE_EDITOR_FULL)) {
                     startActivity(Intent(this@LibraryActivity, SaveEditorActivity::class.java).putExtra(SaveEditorActivity.EXTRA_ROM, rom.absolutePath))
                 })
             }

@@ -11,7 +11,15 @@
 #include <cstdlib>
 #include <cstring>
 
+#include <mutex>
+
+extern "C" {
+#include "http.h"  // no C++ guard of its own
+}
+#include "legality.h"
+#include "presets.h"
 #include "save_edit.h"
+#include "stat_tools.h"
 
 namespace {
 
@@ -91,6 +99,97 @@ void take(const jint *v, se_mon &m) {
   i += 5;  // origin, tid, metGame, metLevel, noIvs
   m.ball = v[i++];
 }
+
+// A Pokemon being changed: the slot's (for what the editor never changes: HP, where it came from) with V and NICK
+// over it. False when the slot is empty or V isn't a Pokemon's ints.
+bool draft(JNIEnv *env, save_edit *e, jint box, jint slot, jintArray values, jstring nick, se_mon &m) {
+  m = se_mon{};
+  if (!e->ops->mon(e, box, slot, &m) || env->GetArrayLength(values) != kMonInts) return false;
+  jint v[kMonInts];
+  env->GetIntArrayRegion(values, 0, kMonInts, v);
+  take(v, m);
+  if (nick) {
+    const char *n = env->GetStringUTFChars(nick, nullptr);
+    snprintf(m.nick, sizeof m.nick, "%s", n);
+    env->ReleaseStringUTFChars(nick, n);
+  }
+  return true;
+}
+
+jobjectArray objects(JNIEnv *env, int n) { return env->NewObjectArray(n, env->FindClass("java/lang/Object"), nullptr); }
+
+// M as the app reads a Pokemon back: {its ints, its nickname}.
+jobjectArray monOut(JNIEnv *env, const se_mon &m) {
+  jobjectArray out = objects(env, 2);
+  jint w[kMonInts];
+  put(m, w);
+  env->SetObjectArrayElement(out, 0, ints(env, reinterpret_cast<const int *>(w), kMonInts));
+  env->SetObjectArrayElement(out, 1, env->NewStringUTF(m.nick));
+  return out;
+}
+
+jobjectArray strings(JNIEnv *env, const char *const *v, int n) {
+  jobjectArray out = env->NewObjectArray(n > 0 ? n : 0, env->FindClass("java/lang/String"), nullptr);
+  for (int i = 0; i < n; i++) {
+    jstring s = env->NewStringUTF(v[i] ? v[i] : "");
+    env->SetObjectArrayElement(out, i, s);
+    env->DeleteLocalRef(s);
+  }
+  return out;
+}
+
+bool six(JNIEnv *env, jintArray a, int out[6]) {
+  if (!a || env->GetArrayLength(a) != 6) return false;
+  env->GetIntArrayRegion(a, 0, 6, reinterpret_cast<jint *>(out));
+  return true;
+}
+
+JavaVM *gVm;
+
+// PRESETS: the sets read from the app's presets folder (nPresetsLoad), and the last PASTE SET's. One lock for both:
+// they're read off the UI thread.
+std::mutex gSetsLock;
+preset_list gSets, gPaste;
+
+}  // namespace
+
+// The desktop's presets.c downloads GET SETS through http.h; here that's the app's own HTTPS (SaveEditNative.httpGet),
+// so both apps fetch the same files the same way.
+extern "C" char *http_get(const char *url, const char *header, size_t max, size_t *size) {
+  (void)header;
+  JNIEnv *env = nullptr;
+  if (!gVm || gVm->GetEnv(reinterpret_cast<void **>(&env), JNI_VERSION_1_6) != JNI_OK || !env) return nullptr;
+  jclass cls = env->FindClass("com/pokedaisy/app/saveedit/SaveEditNative");
+  jmethodID get = cls ? env->GetStaticMethodID(cls, "httpGet", "(Ljava/lang/String;I)[B") : nullptr;
+  if (!get) {
+    env->ExceptionClear();
+    return nullptr;
+  }
+  jstring u = env->NewStringUTF(url);
+  auto body = static_cast<jbyteArray>(env->CallStaticObjectMethod(cls, get, u, static_cast<jint>(max)));
+  env->DeleteLocalRef(u);
+  if (env->ExceptionCheck()) {
+    env->ExceptionClear();
+    return nullptr;
+  }
+  if (!body) return nullptr;
+  jsize n = env->GetArrayLength(body);
+  char *out = static_cast<size_t>(n) <= max ? static_cast<char *>(malloc(static_cast<size_t>(n) + 1)) : nullptr;
+  if (out) {
+    env->GetByteArrayRegion(body, 0, n, reinterpret_cast<jbyte *>(out));
+    out[n] = 0;
+    if (size) *size = static_cast<size_t>(n);
+  }
+  env->DeleteLocalRef(body);
+  return out;
+}
+
+extern "C" JNIEXPORT jint JNI_OnLoad(JavaVM *vm, void *) {
+  gVm = vm;
+  return JNI_VERSION_1_6;
+}
+
+namespace {
 
 }  // namespace
 
@@ -382,5 +481,221 @@ JNIEXPORT jintArray JNICALL FN(nBalls)(JNIEnv *env, jobject, jlong h) {
 
 // A ball's name by its number.
 JNIEXPORT jstring JNICALL FN(nBallName)(JNIEnv *env, jobject, jint ball) { return str(env, se_ball_name(ball)); }
+
+// ---- LEGALITY (legality.h): a Pokemon being changed, as the desktop's LEGALITY row checks it ----
+
+// {String[] what's wrong, int[] (1 hard | 2 fixable) each}; null when the slot is empty.
+JNIEXPORT jobjectArray JNICALL FN(nLegality)(JNIEnv *env, jobject, jlong h, jint box, jint slot, jintArray values,
+                                            jstring nick) {
+  save_edit *e = edit(h);
+  se_mon m;
+  if (!draft(env, e, box, slot, values, nick, m)) return nullptr;
+  lg_issue v[LG_MAX];
+  int n = lg_check(e, &m, v, LG_MAX), flags[LG_MAX];
+  const char *text[LG_MAX];
+  for (int i = 0; i < n; i++) text[i] = v[i].text, flags[i] = (v[i].hard ? 1 : 0) | (v[i].fixable ? 2 : 0);
+  jobjectArray out = objects(env, 2);
+  env->SetObjectArrayElement(out, 0, strings(env, text, n));
+  env->SetObjectArrayElement(out, 1, ints(env, flags, n));
+  return out;
+}
+
+// The issue at WHICH put right (-1: every one that can be): {int[] values, String nick}.
+JNIEXPORT jobjectArray JNICALL FN(nLegalFix)(JNIEnv *env, jobject, jlong h, jint box, jint slot, jintArray values,
+                                            jstring nick, jint which) {
+  save_edit *e = edit(h);
+  se_mon m;
+  if (!draft(env, e, box, slot, values, nick, m)) return nullptr;
+  if (which < 0) {
+    lg_fix_all(e, &m);
+  } else {
+    lg_issue v[LG_MAX];
+    if (which < lg_check(e, &m, v, LG_MAX)) lg_fix(e, &m, &v[which]);
+  }
+  return monOut(env, m);
+}
+
+// ---- STATS (stat_tools.h) ----
+
+JNIEXPORT jstring JNICALL FN(nNatureEffect)(JNIEnv *env, jobject, jint nature) {
+  char fx[32];
+  return str(env, st_nature_effect(nature, fx, sizeof fx));
+}
+JNIEXPORT jint JNICALL FN(nNatureUp)(JNIEnv *, jobject, jint nature) { return st_nature_up(nature); }
+JNIEXPORT jint JNICALL FN(nNatureDown)(JNIEnv *, jobject, jint nature) { return st_nature_down(nature); }
+
+// The six stats now, then each one's least, then each one's most: 18 ints.
+JNIEXPORT jintArray JNICALL FN(nStats)(JNIEnv *env, jobject, jintArray base, jintArray ivs, jintArray evs, jint level,
+                                      jint nature) {
+  int b[6], iv[6], ev[6], out[18];
+  if (!six(env, base, b) || !six(env, ivs, iv) || !six(env, evs, ev)) return nullptr;
+  st_stats(b, iv, ev, level, nature, out);
+  for (int i = 0; i < 6; i++)
+    out[6 + i] = st_stat_min(b, i, level, nature), out[12 + i] = st_stat_max(b, i, level, nature);
+  return ints(env, out, 18);
+}
+
+JNIEXPORT jobjectArray JNICALL FN(nRoleNames)(JNIEnv *env, jobject) {
+  const char *v[ROLE_COUNT];
+  for (int r = 0; r < ROLE_COUNT; r++) v[r] = st_role_name(r);
+  return strings(env, v, ROLE_COUNT);
+}
+// ROLE's spread for BASE, then its nature: 7 ints.
+JNIEXPORT jintArray JNICALL FN(nRoleSpread)(JNIEnv *env, jobject, jint role, jintArray base) {
+  int b[6], out[7];
+  if (!six(env, base, b)) return nullptr;
+  st_role_spread(role, b, out, &out[6]);
+  return ints(env, out, 7);
+}
+JNIEXPORT jstring JNICALL FN(nSpreadText)(JNIEnv *env, jobject, jintArray evs) {
+  int v[6];
+  char buf[64];
+  return six(env, evs, v) ? str(env, st_spread_text(v, buf, sizeof buf)) : nullptr;
+}
+JNIEXPORT jint JNICALL FN(nBestRole)(JNIEnv *env, jobject, jintArray base) {
+  int b[6];
+  return six(env, base, b) ? st_best_role(b) : 0;
+}
+// Up to 3 natures for BASE (COUNTS: each nature's uses in its sets, 25 ints), then a 1 for each from the sets.
+JNIEXPORT jintArray JNICALL FN(nRecommend)(JNIEnv *env, jobject, jintArray base, jintArray counts) {
+  int b[6], c[25] = {0}, rec[3], out[6];
+  bool from[3] = {false};
+  if (!six(env, base, b)) return nullptr;
+  if (counts && env->GetArrayLength(counts) == 25) env->GetIntArrayRegion(counts, 0, 25, reinterpret_cast<jint *>(c));
+  int n = st_recommend(b, c, rec, from);
+  for (int i = 0; i < n; i++) out[i] = rec[i], out[n + i] = from[i];
+  return ints(env, out, n * 2);
+}
+JNIEXPORT jintArray JNICALL FN(nIngameNatures)(JNIEnv *env, jobject, jintArray base, jboolean mixed) {
+  int b[6], out[4];
+  if (!six(env, base, b)) return nullptr;
+  return ints(env, out, st_ingame_natures(b, mixed, out));
+}
+
+// ---- HIDDEN POWER (presets.h) ----
+
+JNIEXPORT jint JNICALL FN(nHpType)(JNIEnv *env, jobject, jintArray ivs) {
+  int v[6];
+  return six(env, ivs, v) ? preset_hp_type(v) : 0;
+}
+JNIEXPORT jint JNICALL FN(nHpPower)(JNIEnv *env, jobject, jintArray ivs) {
+  int v[6];
+  return six(env, ivs, v) ? preset_hp_power(v) : 0;
+}
+JNIEXPORT jstring JNICALL FN(nHpTypeName)(JNIEnv *env, jobject, jint type) { return str(env, preset_hp_type_name(type)); }
+JNIEXPORT jintArray JNICALL FN(nHpSet)(JNIEnv *env, jobject, jintArray ivs, jint type) {
+  int v[6];
+  if (!six(env, ivs, v)) return nullptr;
+  preset_hp_set(v, type);
+  return ints(env, v, 6);
+}
+
+// ---- PRESETS (presets.h): the app's presets folder, as the desktop's <data>/presets ----
+
+JNIEXPORT jint JNICALL FN(nPresetsLoad)(JNIEnv *env, jobject, jstring dir) {
+  std::lock_guard<std::mutex> lock(gSetsLock);
+  presets_free(&gSets);
+  const char *d = env->GetStringUTFChars(dir, nullptr);
+  presets_load_dir(d, &gSets);
+  env->ReleaseStringUTFChars(dir, d);
+  return gSets.count;
+}
+// GET SETS into DIR (the network: off the UI thread). What happened.
+JNIEXPORT jstring JNICALL FN(nPresetsFetch)(JNIEnv *env, jobject, jstring dir) {
+  const char *d = env->GetStringUTFChars(dir, nullptr);
+  char msg[160] = "";
+  presets_fetch(d, nullptr, nullptr, msg, sizeof msg);
+  env->ReleaseStringUTFChars(dir, d);
+  return str(env, msg);
+}
+// IMPORT SETS: FILE (the app's copy of what the player picked, named as it was) into DIR. What happened.
+JNIEXPORT jstring JNICALL FN(nPresetsImport)(JNIEnv *env, jobject, jstring file, jstring dir) {
+  const char *f = env->GetStringUTFChars(file, nullptr), *d = env->GetStringUTFChars(dir, nullptr);
+  char msg[160] = "";
+  presets_import(f, d, msg, sizeof msg);
+  env->ReleaseStringUTFChars(file, f);
+  env->ReleaseStringUTFChars(dir, d);
+  return str(env, msg);
+}
+// Every loaded set's {int[] gens, String[] formats, String[] names, String[] items, String[] natures}.
+JNIEXPORT jobjectArray JNICALL FN(nPresetsInfo)(JNIEnv *env, jobject) {
+  std::lock_guard<std::mutex> lock(gSetsLock);
+  int n = gSets.count;
+  jobjectArray out = objects(env, 5);
+  int *gens = static_cast<int *>(malloc(sizeof(int) * (n > 0 ? n : 1)));
+  jclass s = env->FindClass("java/lang/String");
+  jobjectArray cols[4];
+  for (auto &c : cols) c = env->NewObjectArray(n, s, nullptr);
+  for (int i = 0; i < n; i++) {
+    const preset &p = gSets.v[i];
+    if (gens) gens[i] = p.gen;
+    const char *v[4] = {p.format, p.name, p.item, p.nature};
+    for (int k = 0; k < 4; k++) {
+      jstring t = env->NewStringUTF(v[k]);
+      env->SetObjectArrayElement(cols[k], i, t);
+      env->DeleteLocalRef(t);
+    }
+  }
+  env->SetObjectArrayElement(out, 0, ints(env, gens, gens ? n : 0));
+  free(gens);
+  for (int k = 0; k < 4; k++) env->SetObjectArrayElement(out, k + 1, cols[k]);
+  return out;
+}
+// The loaded sets for the species named SPECIES (a form's count for its base species).
+JNIEXPORT jintArray JNICALL FN(nPresetsFor)(JNIEnv *env, jobject, jstring species) {
+  std::lock_guard<std::mutex> lock(gSetsLock);
+  const char *sp = env->GetStringUTFChars(species, nullptr);
+  int *hits = static_cast<int *>(malloc(sizeof(int) * (gSets.count > 0 ? gSets.count : 1))), n = 0;
+  for (int i = 0; hits && *sp && i < gSets.count; i++)
+    if (preset_for(&gSets.v[i], sp)) hits[n++] = i;
+  env->ReleaseStringUTFChars(species, sp);
+  jintArray out = ints(env, hits, n);
+  free(hits);
+  return out;
+}
+// PASTE SET: TEXT's sets (for generation GEN), the first kept for nPresetApply's -1. How many it had.
+JNIEXPORT jint JNICALL FN(nPresetsPaste)(JNIEnv *env, jobject, jstring text, jint gen) {
+  std::lock_guard<std::mutex> lock(gSetsLock);
+  presets_free(&gPaste);
+  const char *t = env->GetStringUTFChars(text, nullptr);
+  presets_parse("paste.txt", t, strlen(t), gen, &gPaste);
+  env->ReleaseStringUTFChars(text, t);
+  return gPaste.count;
+}
+// Set WHICH (-1: the pasted one) filled into the Pokemon being changed, keeping its PARTS (presets.h's PART_), as
+// the desktop's editor_fill: {int[] values, String nick, String[] what this game can't do, int[] {how many filled}}.
+JNIEXPORT jobjectArray JNICALL FN(nPresetApply)(JNIEnv *env, jobject, jlong h, jint box, jint slot, jintArray values,
+                                               jstring nick, jint which, jint parts) {
+  save_edit *e = edit(h);
+  se_mon m;
+  if (!draft(env, e, box, slot, values, nick, m)) return nullptr;
+  std::lock_guard<std::mutex> lock(gSetsLock);
+  const preset_list &list = which < 0 ? gPaste : gSets;
+  int at = which < 0 ? 0 : which;
+  if (at >= list.count) return nullptr;
+  se_mon next = m;
+  preset_notes notes{};
+  int filled = preset_apply(e, &list.v[at], &next, &notes);
+  if (filled) preset_take(&m, &next, parts);
+  preset_notes_keep(&notes, parts);
+  const char *lines[PRESET_NOTES];
+  for (int i = 0; i < notes.count; i++) lines[i] = notes.line[i];
+  jobjectArray mon = monOut(env, m), out = objects(env, 4);
+  env->SetObjectArrayElement(out, 0, env->GetObjectArrayElement(mon, 0));
+  env->SetObjectArrayElement(out, 1, env->GetObjectArrayElement(mon, 1));
+  env->SetObjectArrayElement(out, 2, strings(env, lines, notes.count));
+  env->SetObjectArrayElement(out, 3, ints(env, &filled, 1));
+  return out;
+}
+// COPY AS SHOWDOWN: the Pokemon being changed as Showdown writes a set (PASTE SET reads it back).
+JNIEXPORT jstring JNICALL FN(nPresetExport)(JNIEnv *env, jobject, jlong h, jint box, jint slot, jintArray values,
+                                           jstring nick) {
+  save_edit *e = edit(h);
+  se_mon m;
+  if (!draft(env, e, box, slot, values, nick, m)) return nullptr;
+  char text[1024] = "";
+  preset_export(e, &m, text, sizeof text);
+  return str(env, text);
+}
 
 }  // extern "C"

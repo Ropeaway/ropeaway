@@ -1,7 +1,10 @@
 package com.pokedaisy.app
 
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.os.Bundle
 import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
@@ -45,6 +48,12 @@ import com.pokedaisy.app.n3ds.Save3ds
 import com.pokedaisy.app.n3ds.Save3dsOpen
 import com.pokedaisy.app.n3ds.Save3dsScreen
 import com.pokedaisy.app.n3ds.Save3dsState
+import com.pokedaisy.app.saveedit.EditSaveScreen
+import com.pokedaisy.app.saveedit.EditSaveState
+import com.pokedaisy.app.saveedit.Presets
+import com.pokedaisy.app.saveedit.SaveEdit
+import com.pokedaisy.app.saveedit.SaveEditOpen
+import com.pokedaisy.app.saveedit.SaveEditor
 import java.io.File
 
 /**
@@ -53,6 +62,10 @@ import java.io.File
  * game's engine has stopped and written its save, and it reloads the file when it starts again. Reading and writing run
  * off the UI thread. TOOLS > TRADE SAVES opens the trade alone ([EXTRA_TRADE]): the two games picked, then the trade,
  * with no editor page before or after it (the user's call, 2026-11-03: it read as a page inside the editor).
+ *
+ * A GBA or DS game's save opens in the desktop's EDIT SAVE ([EditSaveScreen], its engine through [SaveEdit]), so both
+ * apps edit a save the same way (the user's call, 2026-12-15: "Android and Windows save editor must be identical"). A
+ * Gen 3 save the desktop's engine refuses still opens in PC BOXES, as before.
  */
 class SaveEditorActivity : ComponentActivity() {
 
@@ -65,6 +78,8 @@ class SaveEditorActivity : ComponentActivity() {
         object Picking : Page()
         class Message(val text: String) : Page()
         class Ready(val state: PcBoxesState, val opened: Opened) : Page()
+        /** EDIT SAVE ([EditSaveScreen]): [bytes] is the save file as read, [game] the game file its tables come from. */
+        class ReadyEdit(val state: EditSaveState, val bytes: ByteArray, val save: File, val game: File) : Page()
         /** A 3DS game's save ([Save3dsEditor]); [bytes] is the file as read. */
         class Ready3ds(val state: Save3dsState, val bytes: ByteArray) : Page()
         class Trade(val state: TradeState, val a: Opened, val b: Opened) : Page()
@@ -85,6 +100,18 @@ class SaveEditorActivity : ComponentActivity() {
     private var tradeFrom: Opened? = null
     /** SAVE EDITOR (TOOLS): the game's pick-list, before any game is open. */
     private var editPick by mutableStateOf<List<Pair<File, String>>?>(null)
+    /** IMPORT SETS: the file of sets picked, copied in and read (EDIT SAVE > PRESETS). */
+    private val pickSets = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        val ready = page as? Page.ReadyEdit ?: return@registerForActivityResult
+        uri ?: return@registerForActivityResult
+        val name = RomUris.sanitizeFileName(RomUris.displayName(this, uri) ?: "sets.txt")
+        ready.state.run(tr("Reading the sets…"), {
+            val dir = File(cacheDir, "presets-import").apply { deleteRecursively(); mkdirs() }
+            val copy = File(dir, name)
+            contentResolver.openInputStream(uri)?.use { input -> copy.outputStream().use { input.copyTo(it) } }
+            Presets.import(copy, Presets.folder(filesDir)).also { dir.deleteRecursively() }
+        }) { msg -> ready.state.version++; ready.state.say(tk("IMPORT SETS"), msg) }
+    }
     /** Icons per ROM path, once loaded (absent = none for that ROM). */
     private val icons = mutableStateMapOf<String, MonIconLoader>()
 
@@ -161,7 +188,8 @@ class SaveEditorActivity : ComponentActivity() {
         RomFolder.libraryRoms(this, prefs)
             .filter {
                 it.absolutePath != except?.absolutePath && SavesLocation.saveFor(this, prefs, it).isFile &&
-                    (if (N3dsCart.isCartName(it)) with3ds && Save3ds.editable(it) else SaveFileEdits.formatFor(it) != null)
+                    (if (N3dsCart.isCartName(it)) with3ds && Save3ds.editable(it)
+                    else SaveFileEdits.formatFor(it) != null || (with3ds && SaveEdit.available && !RomIdentity.isGameBoy(it)))
             }
             .map { it to GameTitles.label(this, prefs, it) }
 
@@ -183,15 +211,57 @@ class SaveEditorActivity : ComponentActivity() {
     }
 
     private fun load() {
+        (page as? Page.ReadyEdit)?.state?.editor?.close()
         page = Page.Loading
         if (N3dsCart.isCartName(rom)) { load3ds(); return }
         Thread {
-            val next = when (val o = open(rom)) {
+            val next = openEdit(rom) ?: when (val o = open(rom)) {
                 is Opened -> Page.Ready(PcBoxesState(Gen3SaveEditor(o.file)), o)
                 else -> Page.Message(o as String)
             }
             runOnUiThread { page = next }
             loadIcons(rom)
+            // PRESETS' sets read once, off the UI thread, before a Pokemon asks for them.
+            Presets.all(Presets.folder(filesDir))
+        }.start()
+    }
+
+    /**
+     * [rom]'s save in EDIT SAVE, or why not: null when the desktop's engine refuses it and the old Gen 3 editor reads the
+     * game (PC BOXES then opens). Blocking.
+     */
+    private fun openEdit(rom: File): Page? {
+        if (!SaveEdit.available || RomIdentity.isGameBoy(rom)) return null
+        val save = SavesLocation.saveFor(this, prefs, rom)
+        if (!save.isFile) return Page.Message(tr("No save yet - save once in the game first."))
+        val game = RomArchive.playable(rom, cacheDir) ?: return Page.Message(tr("Can't read the game file {0}", rom.name))
+        val bytes = runCatching { save.readBytes() }.getOrNull() ?: return Page.Message(tr("Can't read the save {0}", save.path))
+        return when (val o = SaveEdit.open(save, game)) {
+            is SaveEditOpen.Ok -> Page.ReadyEdit(EditSaveState(o.editor, Presets.folder(filesDir), host(save, game)), bytes, save, game)
+            is SaveEditOpen.Refused -> if (SaveFileEdits.formatFor(rom) != null) null else Page.Message(o.reason)
+        }
+    }
+
+    /** EDIT SAVE's ties to the app: [save] read again for CHANGES, and the clipboard (PASTE SET, COPY AS SHOWDOWN). */
+    private fun host(save: File, game: File) = object : EditSaveState.Host {
+        override fun reopen(): SaveEditor? = (SaveEdit.open(save, game) as? SaveEditOpen.Ok)?.editor
+        override fun clipboard(): String? =
+            (getSystemService(CLIPBOARD_SERVICE) as? ClipboardManager)?.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(this@SaveEditorActivity)?.toString()
+        override fun copy(text: String) {
+            (getSystemService(CLIPBOARD_SERVICE) as? ClipboardManager)?.setPrimaryClip(ClipData.newPlainText("Showdown", text))
+        }
+    }
+
+    /** EDIT SAVE's SAVE THESE CHANGES: the save built by the desktop's engine, written the app's checked way. */
+    private fun saveEdit(ready: Page.ReadyEdit) {
+        if (saving) return
+        saving = true
+        Thread {
+            val e = ready.state.editor
+            val result = runCatching {
+                SaveFileEdits.commitEdit(this, prefs, rom, ready.bytes, e.build()) { e.verify(it) }
+            }.getOrElse { SaveFileEdits.Result.Failed(it.message ?: it.toString()) }
+            runOnUiThread { saved(result) }
         }.start()
     }
 
@@ -236,6 +306,7 @@ class SaveEditorActivity : ComponentActivity() {
 
     override fun onDestroy() {
         (page as? Page.Ready3ds)?.state?.editor?.close()
+        (page as? Page.ReadyEdit)?.state?.editor?.close()
         super.onDestroy()
     }
 
@@ -317,10 +388,14 @@ class SaveEditorActivity : ComponentActivity() {
 
     private fun startTrade(partner: File) {
         val before = page
-        val a = tradeFrom ?: (before as? Page.Ready)?.opened ?: return
+        val known = tradeFrom ?: (before as? Page.Ready)?.opened
+        if (known == null && before !is Page.ReadyEdit) return
         page = Page.Loading
         Thread {
-            val next = when (val o = open(partner)) {
+            // From EDIT SAVE (nothing changed there: TRADE is off until it's saved): the save read as the trade's side.
+            val a = known ?: (open(rom) as? Opened)
+            val next = if (a == null) null.also { runOnUiThread { Toast.makeText(this, tr("No other game here has a save the save editor can read"), Toast.LENGTH_LONG).show() } }
+            else when (val o = open(partner)) {
                 is Opened -> {
                     Page.Trade(TradeState(TradeSide(a.name, Gen3SaveEditor(a.file), a.gameCode), TradeSide(o.name, Gen3SaveEditor(o.file), o.gameCode)), a, o)
                 }
@@ -372,6 +447,11 @@ class SaveEditorActivity : ComponentActivity() {
                     iconsA = icons[p.a.rom.absolutePath], iconsB = icons[p.b.rom.absolutePath],
                 )
             }
+            is Page.ReadyEdit -> EditSaveScreen(
+                p.state, gameName, m, saving, onSave = { saveEdit(p) }, onUndoAll = { load() }, onLeave = { finish() },
+                onImportSets = { pickSets.launch(arrayOf("*/*")) },
+                onTrade = if (p.state.editor.generation == 3 && SaveFileEdits.formatFor(rom) != null) ({ pickPartner() }) else null,
+            )
             is Page.Ready3ds -> Save3dsScreen(
                 p.state, gameName, m, saving, onSave = { save3ds(p) }, onLeave = { finish() },
                 onRefused = { Toast.makeText(this, it, Toast.LENGTH_LONG).show() },
