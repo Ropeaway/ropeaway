@@ -248,6 +248,9 @@ Dir.mktmpdir do |tmp|
   end
 end
 check('no Game.ini, no title', RopeawayRuby18.game_title == '')
+check("Bushido's and Awakening's name entries take the phone's keyboard, other games' don't",
+      RopeawayRuby18.phone_name_entry?('Pokemon Bushido') && RopeawayRuby18.phone_name_entry?('Pokemon Awakening') &&
+      !RopeawayRuby18.phone_name_entry?('Pokemon Opalo') && !RopeawayRuby18.phone_name_entry?(''))
 entry = Window_TextEntry_Keyboard.new
 Input.typed = +'before'
 entry.update

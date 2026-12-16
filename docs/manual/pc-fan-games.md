@@ -506,12 +506,9 @@ game's own fonts are used.
 
 Awakening asks for its language (English or Spanish) the first time it
 starts and keeps your choice. Its first text box closes with `B`. Its name
-screen reads letters from a keyboard, so the `C` button types a "c" there, and
-no button on the screen is Enter. To keep the name it offers, add an Enter
-button once: tap the round menu button at the top of the game, pick
-`Edit touch controls`, then `Add`, `Enter` and `OK`, and tap `Save`. Press it
-on the name screen. To type a name of your own, use a keyboard. `B` opens its
-menu, with its save, and it saves next to `Game.ini`.
+screen opens the phone's keyboard: type the name, take a letter back with its
+delete key, and press its Enter key to confirm (a controller's `A` confirms
+too). `B` opens its menu, with its save, and it saves next to `Game.ini`.
 
 Opalo asks for its language (Spanish or English) each time it starts. Its
 name screen reads letters from a keyboard too: type the name with a keyboard
@@ -546,7 +543,7 @@ the companion read it.
 | GS Vitro | Plays: a new game, a walk over its first maps, its menu, a save, and that save loaded back, filling the screen; the place, `BAG`, `DEX` and `GUIDE` fill in (the party shows once the story gives you one). See [Older fan games on Android](#older-fan-games-on-android) |
 | Empire | Plays: a new game, a walk over its first two maps, its menu, a save, quitting, and that save loaded back; the place, `BAG`, `DEX` and `GUIDE` fill in (the party shows once the story gives you one). See [Older fan games on Android](#older-fan-games-on-android) |
 | Bushido | Plays: a new game onto its first maps, a walk, its menu, a save, and that save loaded back; the place and `GUIDE` fill in (the party shows once the story gives you one). See [Older fan games on Android](#older-fan-games-on-android) |
-| Awakening | Plays: its language menu and title filling the screen, a new game onto its first map, a walk, its menu, a save, quitting, and that save loaded back; `BAG`, `DEX` and `GUIDE` fill in (the party shows once the story gives you one). Its name screen needs an Enter button: see [Older fan games on Android](#older-fan-games-on-android) |
+| Awakening | Plays: its language menu and title filling the screen, a new game onto its first map, a walk, its menu, a save, quitting, and that save loaded back; `BAG`, `DEX` and `GUIDE` fill in (the party shows once the story gives you one). Its name screen opens the phone's keyboard: see [Older fan games on Android](#older-fan-games-on-android) |
 | Africanvs | Play: see [Older fan games on Android](#older-fan-games-on-android) |
 
 Rejuvenation's main menu starts with an `Updates` line. On Android it
