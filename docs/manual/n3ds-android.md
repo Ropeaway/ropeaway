@@ -116,12 +116,40 @@ tries again. An update of the app also tries again.
 | --- | --- |
 | `RESUME` | Back to the game. |
 | `3DS LAYOUT` | Where the two screens go (see [3DS LAYOUT](#3ds-layout)). |
+| `SHADERS` | The game's look and the status bar (see [Shaders and the status bar](#shaders-and-the-status-bar)). |
 | `SAVE STATE` | Keeps the running game in this game's state slot. |
 | `LOAD STATE` | Goes back to that state. |
 | `EXIT GAME` | Stops the game and takes you back to the library. |
 
 A state holds the running game only. Your save is the one the game writes
 when you save in it.
+
+## Shaders and the status bar
+
+3DS games use the same `SHADERS` and `STATUS BAR` settings as your GBA and DS
+games. Change them in `SETTINGS` > `DISPLAY OPTIONS`, or in the game menu's
+`SHADERS`, where each tap on a row steps to its next value and the game shows
+it at once:
+
+| Row | What it does |
+| --- | --- |
+| `FILTER` | `NONE`, `LCD`, `LCD PAPER`, `SCANLINES` or `CRT`, over both screens. |
+| `GRID` | How strong the grid of `LCD` and `LCD PAPER` is. |
+| `SMOOTHING` | Smooths the game's textures: `xBRZ`, `xBR` or `SCALEFX`. |
+| `STATUS BAR` | `OFF`, or the game's name, where you are, the clock and the battery above the top screen. |
+
+A 3DS game looks a little different from a GBA game with the same settings:
+
+- The filter is laid over the picture, one line per 3DS pixel. It darkens and
+  tints, but doesn't blur or glow, so `CRT` is plainer than on a GBA game.
+  `GBA COLORS` and `UNLIT SCREEN` don't change a 3DS game.
+- `SMOOTHING` smooths the textures the game draws with, before the picture is
+  made, not the finished picture. `xBR` uses MMPX and `SCALEFX` uses
+  ScaleForce, the nearest that Azahar has.
+- The status bar sits over the top of the top screen when there's no room
+  above it. It shows where you are in the games that `WINGS` reads (X to Ultra
+  Moon), and no money. `COMPANION` shows it over the game, as a 3DS game has
+  no companion yet.
 
 ## Your save
 

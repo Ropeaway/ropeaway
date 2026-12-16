@@ -279,6 +279,9 @@ object NewFeatures {
     const val DEFAULT_HOTKEYS = "default_hotkeys"
     /** SCREEN > 3DS LAYOUT: where a 3DS game's two screens go, the companion in WINGS' wings (n3ds.N3dsScreenLayout). */
     const val N3DS_LAYOUT = "n3ds_layout"
+    /** SHADERS (FILTER, GRID, SMOOTHING) and the STATUS BAR on a 3DS game (n3ds.N3dsLook). The tag sits on the 3DS
+     * game menu's SHADERS. */
+    const val N3DS_LOOK = "n3ds_look"
 
     /** SETTINGS > COMPANION VIEW's desktop views (BATTLE WINGS, WINGS, GLASS DRAWER, STEP BACK) and WING ROOM, picked
      * from miniatures (CompanionViewPicker), and the DISPLAY LAYOUT hotkey stepping all seven. */
@@ -354,6 +357,7 @@ object NewFeatures {
         COMPANION_VIEWS,
         DS_WINGS,
         N3DS_LAYOUT,
+        N3DS_LOOK,
         FANGAME_WINGS,
         BAG_MACHINES,
         BAG_APPLY_ALL,

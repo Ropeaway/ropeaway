@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentSize
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -28,8 +29,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.IntOffset
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -45,10 +48,14 @@ import com.pokedaisy.app.Prefs
 import com.pokedaisy.app.SavesLocation
 import com.pokedaisy.app.Screens
 import com.pokedaisy.app.TouchControlsView
+import com.pokedaisy.app.companion.NewFeatures
 import com.pokedaisy.app.companion.TouchButton
+import com.pokedaisy.app.companion.hasGrid
+import com.pokedaisy.app.companion.next
 import com.pokedaisy.app.companion.TouchShow
 import com.pokedaisy.app.companion.i18n.tk
 import com.pokedaisy.app.companion.i18n.tr
+import com.pokedaisy.app.companion.ui.GameStatusBar
 import com.pokedaisy.app.companion.ui.GbaTextMetrics
 import com.pokedaisy.app.companion.ui.N3dsFactsWing
 import com.pokedaisy.app.companion.ui.N3dsLayoutPicker
@@ -58,6 +65,7 @@ import com.pokedaisy.app.companion.ui.OptionColors
 import com.pokedaisy.app.companion.ui.OptionConfirm
 import com.pokedaisy.app.companion.ui.OptionSelector
 import com.pokedaisy.app.companion.ui.rememberGbaTextMetrics
+import com.pokedaisy.app.companion.ui.statusBarLabel
 import com.pokedaisy.app.companion.ui.theme.AppTheme
 import java.io.File
 
@@ -68,7 +76,7 @@ import java.io.File
  * in the wings of WINGS and TOUCH IN WING ([N3dsGen6]). DISPLAY LAYOUT (R3) steps to the next layout, TOUCH SCREEN (L2)
  * brings the touch screen in or out. The player's GAME BUTTONS (their DS map: X and Y), the left stick as the circle pad,
  * and the touch controls when no controller is there. BACK (or the touch controls' MENU) opens the game's menu: RESUME,
- * 3DS LAYOUT, SAVE STATE, LOAD STATE, EXIT GAME.
+ * 3DS LAYOUT, SHADERS (FILTER, GRID, SMOOTHING, STATUS BAR: [N3dsLook]), SAVE STATE, LOAD STATE, EXIT GAME.
  *
  * The save is beside the game ([N3dsSaves]): handed to Azahar before the boot, taken back when the app goes to the
  * background and when the game ends.
@@ -86,6 +94,8 @@ class N3dsActivity : ComponentActivity() {
     private var menu by mutableStateOf(false)
     /** The game menu's 3DS LAYOUT pick-list is open. */
     private var picker by mutableStateOf(false)
+    /** The game menu's SHADERS list is open. */
+    private var lookList by mutableStateOf(false)
     private var notice by mutableStateOf<String?>(null)
     /** The take-backs, one at a time (one on pause may still be waiting when EXIT GAME's comes). */
     private val saves = java.util.concurrent.Executors.newSingleThreadExecutor { r -> Thread(r, "pokedaisy-n3ds-save") }
@@ -144,14 +154,20 @@ class N3dsActivity : ComponentActivity() {
                 s.touchView.setZOrderMediaOverlay(true)
                 (s.touchView.parent as? ViewGroup)?.removeView(s.touchView)
                 addView(s.touchView, FrameLayout.LayoutParams(N3dsPlacer.TOUCH_W, N3dsPlacer.TOUCH_H))
+            }
+            // SHADERS > FILTER over the screens, under the floating touch screen's frame.
+            addView(N3dsLookView(this@N3dsActivity).also { lookView = it }, FrameLayout.LayoutParams(-1, -1))
+            if (presentation == null) {
                 addView(N3dsFrameView(this@N3dsActivity).also { frame = it }, FrameLayout.LayoutParams(-1, -1))
             }
+            addView(ComposeView(this@N3dsActivity).apply { setContent { AppTheme { StatusBar() } } }.also { statusView = it },
+                FrameLayout.LayoutParams(-1, -1))
             addView(touchControlsView(this@N3dsActivity), FrameLayout.LayoutParams(-1, -1))
             addView(over, FrameLayout.LayoutParams(-1, -1))
             // A tap outside a floating touch screen puts it away.
             setOnTouchListener { _, e -> outsideTouch(e) }
             addOnLayoutChangeListener { _, l, t, r, b, oldL, oldT, oldR, oldB ->
-                if (r - l != oldR - oldL || b - t != oldB - oldT) post { applyLayout() }
+                if (r - l != oldR - oldL || b - t != oldB - oldT) post { applyLayout(); syncLook() }
             }
         }
         stage = view
@@ -159,6 +175,7 @@ class N3dsActivity : ComponentActivity() {
         s.topTouch = ::outsideTouch
         setContentView(view)
         syncOverlay()
+        syncLook()
     }
 
     // ---- 3DS LAYOUT ------------------------------------------------------------------------------------------------
@@ -200,7 +217,7 @@ class N3dsActivity : ComponentActivity() {
         moveTo(s.touchView, if (p.touch.shown) p.touch else p.side, view)
         frame?.show(p)
         wingsView?.visibility = if (p.used.winged) View.VISIBLE else View.GONE
-        syncWingReads()
+        syncLook()
         // The game boots once its surfaces are where the layout puts them (moved later, they'd wait on the boot).
         if (!placedOnce) {
             placedOnce = true
@@ -279,7 +296,11 @@ class N3dsActivity : ComponentActivity() {
     // ---- the wings' panels -----------------------------------------------------------------------------------------
 
     /** What the panels show, read from the game ([N3dsGen6]) every second or so while a wing layout is up. */
-    private class WingData(val read: Boolean = false, val party: List<N3dsWingMon> = emptyList(), val facts: List<Pair<String, String>> = emptyList())
+    private class WingData(
+        val read: Boolean = false, val party: List<N3dsWingMon> = emptyList(), val facts: List<Pair<String, String>> = emptyList(),
+        /** Where the trainer is, for the status bar. */
+        val place: String? = null,
+    )
     private var wing by mutableStateOf(WingData())
     @Volatile private var wingsOn = false
     private var reader: Thread? = null
@@ -313,9 +334,9 @@ class N3dsActivity : ComponentActivity() {
         }
     }
 
-    /** The reads run while a wing layout is up on a game [N3dsGen6] knows, and stop with it. */
+    /** The reads run while a wing layout or the status bar is up on a game [N3dsGen6] knows, and stop with them. */
     private fun syncWingReads() {
-        wingsOn = placement.used.winged && !leaving && N3dsGen6.configFor(titleId) != null
+        wingsOn = (placement.used.winged || statusOn) && !leaving && N3dsGen6.configFor(titleId) != null
         if (!wingsOn || reader?.isAlive == true) return
         val config = N3dsGen6.configFor(titleId) ?: return
         val cart = N3dsGen6.layoutFor(titleId) ?: return
@@ -363,13 +384,112 @@ class N3dsActivity : ComponentActivity() {
             tk("PARTY") to s.party.size.toString(),
             tk("BAG") to tr("{0} ITEMS", s.bagItems),
         ),
+        place = t?.place(s.zone),
     )
+
+    // ---- SHADERS and the status bar ([N3dsLook]) -------------------------------------------------------------------
+
+    private var lookView: N3dsLookView? = null
+    private var secondLook: N3dsLookView? = null
+    private var statusView: ComposeView? = null
+    /** STATUS BAR is on (GAME, or COMPANION: a 3DS game has no companion, so it's over the game too). */
+    private var statusOn by mutableStateOf(false)
+    /** The top screen's picture on this screen, which the status bar sits on. */
+    private var topPicture by mutableStateOf(N3dsBox.NONE)
+
+    /** FILTER over each screen's picture, SMOOTHING into Azahar, the status bar in or out: from the prefs, which the
+     * game menu's SHADERS and SETTINGS > SHADERS / STATUS BAR set. */
+    private fun syncLook() {
+        val pattern = N3dsLook.patternFor(prefs.screenFilter, prefs.gridStrength)
+        val view = stage
+        val top: N3dsBox
+        val mine = ArrayList<N3dsLookView.Screen>()
+        if (presentation == null) {
+            val p = placement
+            top = N3dsLook.fit(p.top, N3dsLook.TOP_W, N3dsLook.H)
+            mine += N3dsLookView.Screen(top, N3dsLook.TOP_W)
+            mine += N3dsLookView.Screen(N3dsLook.fit(if (p.touch.shown) p.touch else p.side, N3dsLook.TOUCH_W, N3dsLook.H), N3dsLook.TOUCH_W)
+        } else {
+            top = if (view != null && view.width > 0) N3dsLook.fit(N3dsBox(0, 0, view.width, view.height), N3dsLook.TOP_W, N3dsLook.H) else N3dsBox.NONE
+            mine += N3dsLookView.Screen(top, N3dsLook.TOP_W)
+        }
+        lookView?.show(pattern, mine)
+        secondLook?.let { v ->
+            val b = if (v.width > 0) N3dsLook.fit(N3dsBox(0, 0, v.width, v.height), N3dsLook.TOUCH_W, N3dsLook.H) else N3dsBox.NONE
+            v.show(pattern, listOf(N3dsLookView.Screen(b, N3dsLook.TOUCH_W)))
+        }
+        session?.setTextureFilter(N3dsLook.textureFilterFor(prefs.smoothing))
+        topPicture = top
+        statusOn = prefs.statusBar
+        statusView?.visibility = if (statusOn) View.VISIBLE else View.GONE
+        syncWingReads()
+    }
+
+    /** The status bar over the top screen's picture, or just above it when there's room ([N3dsLook.statusBarY]). */
+    @Composable
+    private fun StatusBar() {
+        val b = topPicture
+        if (!statusOn || !b.shown) return
+        val time by produceState(clockText()) {
+            while (true) {
+                kotlinx.coroutines.delay(60_000L - System.currentTimeMillis() % 60_000L)
+                value = clockText()
+            }
+        }
+        Box(
+            Modifier.fillMaxSize().layout { measurable, constraints ->
+                val bar = measurable.measure(Constraints.fixedWidth(b.w))
+                layout(constraints.maxWidth, constraints.maxHeight) { bar.place(b.x, N3dsLook.statusBarY(b.y, bar.height)) }
+            },
+        ) {
+            GameStatusBar(
+                gameName = N3dsCart.title(titleId) ?: rom.nameWithoutExtension,
+                location = wing.place,
+                money = null,
+                time = time,
+            )
+        }
+    }
+
+    private fun clockText(): String = android.text.format.DateFormat.getTimeFormat(this).format(java.util.Date())
+
+    /** The game menu's SHADERS rows: each tap steps to the next value, as SETTINGS > SHADERS' do. */
+    private enum class LookRow(val label: String) { FILTER(tk("FILTER")), GRID(tk("GRID")), SMOOTHING(tk("SMOOTHING")), STATUS_BAR(tk("STATUS BAR")) }
+
+    private var lookRow by mutableStateOf(LookRow.FILTER)
+    /** Bumped on each change, so the rows' values redraw. */
+    private var lookRev by mutableStateOf(0)
+
+    private fun lookValue(row: LookRow): String = when (row) {
+        LookRow.FILTER -> tr(prefs.screenFilter.label)
+        LookRow.GRID -> if (prefs.screenFilter.hasGrid) tr(prefs.gridStrength.label) else tr("N/A")
+        LookRow.SMOOTHING -> tr(prefs.smoothing.label)
+        LookRow.STATUS_BAR -> tr(statusBarLabel(prefs.statusBar, false))
+    }
+
+    private fun stepLook(row: LookRow) {
+        when (row) {
+            LookRow.FILTER -> prefs.screenFilter = prefs.screenFilter.next()
+            LookRow.GRID -> if (prefs.screenFilter.hasGrid) prefs.gridStrength = prefs.gridStrength.next()
+            LookRow.SMOOTHING -> prefs.smoothing = prefs.smoothing.next()
+            // OFF or GAME here: COMPANION has nothing to sit on in a 3DS game.
+            LookRow.STATUS_BAR -> { prefs.statusBarOnCompanion = false; prefs.statusBar = !prefs.statusBar }
+        }
+        lookRow = row
+        lookRev++
+        syncLook()
+    }
+
+    private fun closeLookList() {
+        lookList = false
+        closeMenu()
+    }
 
     private var overlay: ComposeView? = null
 
     /** The menu or a notice over the game; nothing over it otherwise. */
     private fun syncOverlay() {
-        overlay?.visibility = if (menu || picker || notice != null) View.VISIBLE else View.GONE
+        overlay?.visibility = if (menu || picker || lookList || notice != null) View.VISIBLE else View.GONE
     }
 
     /** Why this file can't play, or null when it can. */
@@ -414,6 +534,10 @@ class N3dsActivity : ComponentActivity() {
                     setBackgroundColor(android.graphics.Color.BLACK)
                     (s.touchView.parent as? ViewGroup)?.removeView(s.touchView)
                     addView(s.touchView, FrameLayout.LayoutParams(-1, -1).apply { gravity = android.view.Gravity.CENTER })
+                    addView(N3dsLookView(ctx).also { secondLook = it }, FrameLayout.LayoutParams(-1, -1))
+                    addOnLayoutChangeListener { _, l, t, r, b, oldL, oldT, oldR, oldB ->
+                        if (r - l != oldR - oldL || b - t != oldB - oldT) post { syncLook() }
+                    }
                 }
             }.also { p -> runCatching { p.show() }.onFailure { presentation = null } }
         }
@@ -431,6 +555,16 @@ class N3dsActivity : ComponentActivity() {
                 OptionSelector(
                     N3dsCart.title(titleId) ?: rom.nameWithoutExtension, MenuItem.entries, MenuItem.RESUME, { tr(it.label) }, m,
                     onPick = ::pick, onDismiss = ::closeMenu,
+                    badge = { if (it == MenuItem.SHADERS) NewFeatures.badge(NewFeatures.N3DS_LOOK) else null },
+                )
+            }
+            if (lookList) {
+                BackHandler { closeLookList() }
+                // Taken into the label, so each change redraws the rows' values.
+                val rev = lookRev
+                OptionSelector(
+                    tr("SHADERS"), LookRow.entries, lookRow, { rev.let { _ -> tr(it.label) + ": " + lookValue(it) } }, m,
+                    onPick = ::stepLook, onDismiss = ::closeLookList,
                 )
             }
             if (picker) {
@@ -451,7 +585,7 @@ class N3dsActivity : ComponentActivity() {
         syncOverlay()
     }
 
-    private enum class MenuItem(val label: String) { RESUME(tk("RESUME")), LAYOUT(tk("3DS LAYOUT")), SAVE_STATE(tk("SAVE STATE")), LOAD_STATE(tk("LOAD STATE")), EXIT(tk("EXIT GAME")) }
+    private enum class MenuItem(val label: String) { RESUME(tk("RESUME")), LAYOUT(tk("3DS LAYOUT")), SHADERS(tk("SHADERS")), SAVE_STATE(tk("SAVE STATE")), LOAD_STATE(tk("LOAD STATE")), EXIT(tk("EXIT GAME")) }
 
     /** The pick-list closed: back to the game. */
     private fun closePicker() {
@@ -503,6 +637,8 @@ class N3dsActivity : ComponentActivity() {
             MenuItem.RESUME -> closeMenu()
             // The pick-list over the paused game; the game goes on when it closes.
             MenuItem.LAYOUT -> { picker = true; syncOverlay() }
+            // The look's rows over the paused game; each change shows on it at once.
+            MenuItem.SHADERS -> { lookList = true; syncOverlay() }
             MenuItem.SAVE_STATE -> { saveState(); closeMenu() }
             MenuItem.LOAD_STATE -> { loadState(); closeMenu() }
             MenuItem.EXIT -> leave()
@@ -521,7 +657,7 @@ class N3dsActivity : ComponentActivity() {
     private fun closeMenu() {
         menu = false
         syncOverlay()
-        if (!leaving && !picker) session?.setPaused(false)
+        if (!leaving && !picker && !lookList) session?.setPaused(false)
     }
 
     /** One state per game, kept with Azahar's files (a state holds the running game, never the save). */
@@ -584,6 +720,7 @@ class N3dsActivity : ComponentActivity() {
         Hotkeys.dsActive = { it == Hotkeys.Action.TOUCH_SCREEN || it == Hotkeys.Action.DS_LAYOUT }
         goImmersive()
         syncTouchControls()
+        syncLook()
         if (!menu && !leaving && (presentation != null || placedOnce)) session?.start()
     }
 
@@ -625,7 +762,8 @@ class N3dsActivity : ComponentActivity() {
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         if (event.action != KeyEvent.ACTION_DOWN && event.action != KeyEvent.ACTION_UP) return super.dispatchKeyEvent(event)
         val down = event.action == KeyEvent.ACTION_DOWN
-        if (menu || notice != null || leaving) return super.dispatchKeyEvent(event)
+        // A list over the game (the menu, 3DS LAYOUT's, SHADERS') takes the keys: BACK closes it, never opens the menu under it.
+        if (menu || picker || lookList || notice != null || leaving) return super.dispatchKeyEvent(event)
         if (event.keyCode == KeyEvent.KEYCODE_BACK || event.keyCode == KeyEvent.KEYCODE_BUTTON_MODE ||
             event.keyCode == KeyEvent.KEYCODE_BUTTON_THUMBL) {
             if (!down) openMenu()
@@ -663,7 +801,7 @@ class N3dsActivity : ComponentActivity() {
     }
 
     override fun dispatchGenericMotionEvent(event: MotionEvent): Boolean {
-        if (menu || notice != null || leaving || !event.isFromSource(InputDevice.SOURCE_JOYSTICK)) return super.dispatchGenericMotionEvent(event)
+        if (menu || picker || lookList || notice != null || leaving || !event.isFromSource(InputDevice.SOURCE_JOYSTICK)) return super.dispatchGenericMotionEvent(event)
         session?.onMotion(event)
         return true
     }
