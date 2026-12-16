@@ -7,6 +7,13 @@
 # <game>-error.log beside the game's saves (RopeawayFanError::LOG, set by MainActivity) and asks the app to show the
 # same text over the game until A or a tap (the bridge's "fan_error", which returns once the player closes it). A
 # normal quit (exit, the app's Quit, mkxp-z's reset) shows nothing.
+#
+# Most Essentials games catch the error their Main ends in themselves: Main's `pbCriticalCode { mainFunctionDebug }`
+# (always in GS Vitro and Rejuvenation, in debug mode in the others) rescues it, and the game's pbPrintException writes
+# its errorlog.txt and prints the error. On a PC that print is the game's message box, then the game closes, or sits on
+# its last picture until F12 (Reborn and Rejuvenation loop there on purpose). On Android the game sat on that picture
+# with nothing to press. Here the game's own handler still runs as before; then the same screen and log as above
+# follow, and the game ends. A pbCriticalCode anywhere else (the debug editors) is left to the game.
 module RopeawayFanError
   # Backtrace lines on the screen (the log has them all).
   SHOWN = 10
@@ -49,8 +56,9 @@ module RopeawayFanError
     s.valid_encoding? ? s : s.scrub('?')
   end
 
-  # Ropeaway's own steps between the player and a section (ruby18.rb compiles each section and runs it).
-  OWN = %r{/patch_ruby18\.rb:\d+:in [`'](?:RopeawayRuby18\.)?(?:eval|run|eval_file)'\z}
+  # Ropeaway's own steps between the player and a section (ruby18.rb compiles each section and runs it; this file's
+  # pbCriticalCode below sits between the game's handler and its Main).
+  OWN = %r{/patch_ruby18\.rb:\d+:in [`'](?:RopeawayRuby18\.)?(?:eval|run|eval_file)'\z|[/\\](?:patch_)?fan_error\.rb:\d+:}
 
   # The backtrace, named, without the player's own last entry (its eval of the section) and Ropeaway's steps.
   # Only plain indexing here and below: the games' scripts replace core methods (GS Vitro's Array#first takes no
@@ -124,17 +132,61 @@ module RopeawayFanError
     true
   end
 
-  # At the end: [e] is what the scripts ended with ($!).
+  # At the end: [e] is what the scripts ended with ($!), or what the game's handler around its Main caught.
   def finish(e)
-    return nil unless failure?(e)
+    return nil if @shown || !failure?(e)
     body = (report(e) rescue plain(e))
     written = write_log((log_text(e, $RGSS_SCRIPTS, body) rescue "#{body}\n"), paths)
     $stderr.puts("Ropeaway: the game stopped with #{e.class}#{written ? ", written to #{written}" : ''}") rescue nil
-    show(written ? "#{body}\n\nSaved in #{File.join(File.basename(File.dirname(written)), File.basename(written))}." : body)
+    @shown = show(written ? "#{body}\n\nSaved in #{File.join(File.basename(File.dirname(written)), File.basename(written))}." : body)
     body
   rescue Exception # the end of the game must never fail here
     nil
   end
+
+  # True when the screen was shown (the player has closed it since).
+  def shown?
+    @shown ? true : false
+  end
+
+  # True when [locations] (caller_locations(1, 1) in pbCriticalCode) is the game's mainFunction.
+  def main?(locations)
+    l = locations.is_a?(Array) ? locations[0] : nil
+    l && l.label.to_s =~ /(?:\A|[#.])mainFunction\z/ ? true : false
+  rescue Exception
+    false
+  end
+
+  # The game's handler around its Main has reported [e] its own way: the screen and the log follow, then the game
+  # ends (once the screen was shown; else, with no app to show it, the game goes on as it would have).
+  def handled(e)
+    return nil unless failure?(e)
+    finish(e)
+    raise SystemExit.new(0) if shown?
+    nil
+  end
+
+  # In front of the game's own pbCriticalCode (a method of Object the game defines later; Object's own comes after a
+  # prepended one, so `super` reaches it). It sees the error leave the game's block on the way to the game's rescue.
+  CRITICAL = Module.new do
+    private
+
+    def pbCriticalCode(*args, &blk)
+      return super unless blk && RopeawayFanError.main?(caller_locations(1, 1))
+      caught = nil
+      ret = super(*args) do |*a|
+        begin
+          blk.call(*a)
+        rescue Exception => e
+          caught = e
+          raise
+        end
+      end
+      RopeawayFanError.handled(caught) if caught
+      ret
+    end
+  end
 end
 
+Object.prepend(RopeawayFanError::CRITICAL)
 at_exit { RopeawayFanError.finish($!) }

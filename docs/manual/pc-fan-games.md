@@ -621,6 +621,13 @@ message and the first lines of where it happened. Press `A` or tap the screen
 short box of their own with the same first line: press `OK` there and the full
 screen follows.
 
+Many games catch their own errors and show them in a message of their own
+(`Exception: TypeError`, `Message: ...`, "This exception was logged in
+errorlog.txt"). Press `OK` there and the same screen follows, then the game
+closes the same way. On a PC some of these games stay on their last picture
+after the message so that `F12` can start them again; on Android there's no
+`F12`, so the screen closes the game instead of leaving it frozen.
+
 The same text is saved in a file named after the game's folder,
 `<game>-error.log`, beside the game's saves: next to the game's folder when it
 saves in its own folder (`FanGames/My Game-error.log` for a game in

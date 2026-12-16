@@ -748,6 +748,10 @@ Every change, one line each (a pull request that changes what the fork adds upda
   it happened, as the desktop's message box does, until `A`, a tap or Back closes the game. The same text goes to
   `<game>-error.log` beside the game's saves. Before, the game just closed (Bushido's "your GPU is too old" check
   looked like a silent exit).
+- **A fan game that catches its own error says why on Android too**: Essentials games that report the error with their
+  own handler (GS Vitro, Rejuvenation, Indigo, Itinerant) show their message, then the same error screen and
+  `<game>-error.log`, and `A`, a tap or Back closes the game. Before, they sat on a frozen picture with nothing to
+  press (on a PC, Reborn and Rejuvenation wait there for F12 to start again).
 - **A controller plays every fan game on Android's mkxp-z player**: its buttons press the keys the desktop presses for
   that player (`A` Enter, `B` Esc, `X` Shift, `Y` the A key, `L` Q, `R` W, `START` the menu), and the D-pad (also when
   the controller sends it as a hat) and the left stick are the arrow keys. Before, no button reached the game, so a
