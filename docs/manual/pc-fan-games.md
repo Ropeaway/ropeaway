@@ -521,6 +521,12 @@ and press Enter. A small file it writes as a new game begins (which save you
 played last) goes to the game's save folder in the app when its own folder
 can't be written.
 
+Africanvs asks for its language (Spanish or English) the first time it
+starts and keeps your choice: English is picked to begin with, so press `A`.
+On its title, press `A` where it says to press Enter. `B` or `START` opens its
+menu, with its save, and it saves next to `Game.ini`. The game's own save
+screen and some of its place names stay in Spanish, as the game wrote them.
+
 ### Games checked on Android
 
 Each game below was started in the app on `mkxp-z`, from a copy of its
@@ -549,7 +555,7 @@ the companion read it.
 | Empire | Plays: a new game, a walk over its first two maps, its menu, a save, quitting, and that save loaded back; the place, `BAG`, `DEX` and `GUIDE` fill in (the party shows once the story gives you one). See [Older fan games on Android](#older-fan-games-on-android) |
 | Bushido | Plays: a new game onto its first maps, a walk, its menu, a save, and that save loaded back; the place, `GUIDE`, the battle and the party fill in. See [Older fan games on Android](#older-fan-games-on-android) |
 | Awakening | Plays: its language menu and title filling the screen, a new game onto its first map, a walk, its menu, a save, quitting, and that save loaded back; `BAG`, `DEX` and `GUIDE` fill in (the party shows once the story gives you one). Its name screen opens the phone's keyboard: see [Older fan games on Android](#older-fan-games-on-android) |
-| Africanvs | Play: see [Older fan games on Android](#older-fan-games-on-android) |
+| Africanvs | Plays: its language menu, its title filling the screen, a new game onto its first map, in English, a walk, its menu, a save, quitting, and that save loaded back, all with a controller; the place fills in (the party shows once the story gives you one). See [Older fan games on Android](#older-fan-games-on-android) |
 
 Rejuvenation's main menu starts with an `Updates` line. On Android it
 always reads `Up to date`, and picking it tells you the game is up to date.
