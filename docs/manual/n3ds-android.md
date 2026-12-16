@@ -3,13 +3,15 @@ title: 3DS games on Android
 summary: Play your own decrypted 3DS carts on the phone or handheld through Azahar, with both screens, touch, save states and your save beside the game.
 section: player
 order: 6.9
-keywords: [3ds, nintendo 3ds, azahar, citra, cci, .3ds, decrypted, encrypted, skipped, not a us cart, region, europe, japan, unzip, needs android 10, no 3ds player, x, y, omega ruby, alpha sapphire, sun, moon, ultra sun, ultra moon, legacy, rising ruby, sinking sapphire, prismatic moon, gates to infinity, super mystery dungeon, two screens, thor, retroid pocket duo]
+keywords: [3ds, nintendo 3ds, azahar, citra, cci, .3ds, decrypted, encrypted, skipped, not a us cart, region, europe, japan, unzip, needs android 10, no 3ds player, x, y, omega ruby, alpha sapphire, sun, moon, ultra sun, ultra moon, legacy, rising ruby, sinking sapphire, prismatic moon, gates to infinity, super mystery dungeon, two screens, thor, retroid pocket duo, 3ds layout, layout, wings, party, trainer, touch in wing, picture in picture, side by side, stacked, r3, l2]
 ---
 
 The app plays a few Nintendo 3DS games on Azahar, the same 3DS emulator the
 Windows version uses. They sit in your library with the other games, under
-their own `3DS` quick view, and play with both screens. The companion doesn't
-read them on Android yet, so each one is tagged `Play only`.
+their own `3DS` quick view, and play with both screens. The companion's tabs
+don't read them on Android yet, so each one is tagged `Play only`, but the
+`WINGS` layout shows your party and trainer beside the game (see
+[3DS LAYOUT](#3ds-layout)).
 
 3DS games are a **beta**: they are not yet checked on a device. Each 3DS game
 is tagged `Beta`, and its card in the library says so.
@@ -55,16 +57,45 @@ as native code instead once you've picked its built game (see
 
 On a device with two screens (the AYN Thor, the Retroid Pocket Duo) the top
 screen is on the main display and the touch screen on the other. On one
-screen both are drawn together: one over the other when you hold the device
-upright, and in landscape the way your `DS LAYOUT` says (`SIDE BY SIDE` puts
-them side by side, `STACKED` one over the other, the others a large top screen
-with a small touch screen beside it). Touch the touch screen with your
-finger.
+screen, `3DS LAYOUT` says where the two go (see below). Touch the touch screen
+with your finger.
 
 Your controller works with the buttons you set in `GAME BUTTONS` for DS games,
 `X` and `Y` included. The left stick is the 3DS circle pad. Without a
 controller, the touch controls show over the game as in your other games, and
 their `FF` button turns fast forward on and off.
+
+## 3DS LAYOUT
+
+`SETTINGS` > `SCREEN` > `3DS LAYOUT`, or `3DS LAYOUT` in the game menu, picks
+where a 3DS game's two screens go on one screen. Each layout in the list has a
+small picture of it. It is the same eight layouts as the Windows version, and
+the one you pick is kept for your next 3DS game.
+
+| Layout | What you see |
+| --- | --- |
+| `BOTH SCREENS` | Both screens one over the other or side by side, whichever draws them larger. The default. |
+| `ONE SCREEN` | The game fills the screen. When there's room beside it, the touch screen is there, live; otherwise it floats in when you ask for it. |
+| `PICTURE IN PICTURE` | The touch screen small in a corner of the game. |
+| `LARGE + SMALL` | The game large, the touch screen small beside it. |
+| `STACKED` | The touch screen under the game. |
+| `SIDE BY SIDE` | Both screens at the same height. |
+| `TOUCH IN WING` | The game centred, the touch screen small at its side. Tap it and it grows over the game, or beside it when `TOUCH GROWS` says `BESIDE THE GAME`. Tap the game to put it back. |
+| `WINGS` | The game centred, your party on one side and your trainer on the other: each one's name, level and health, and the game, trainer, place and bag. |
+
+`WINGS` reads the party from the running game every second or so, and the names
+and pictures from your cart, in your save's language. It reads X, Y, Omega
+Ruby, Alpha Sapphire, Sun, Moon, Ultra Sun and Ultra Moon and the hacks built
+on them; Ultra Sun and Ultra Moon show no pictures or place yet. For the
+Mystery Dungeon games the wings show the game's name only.
+
+`DISPLAY LAYOUT` (`R3` unless you changed your hotkeys) moves to the next
+layout while you play and names it. Your `TOUCH SCREEN` hotkey (`L2`) brings
+the touch screen in over the game in `ONE SCREEN`, or grows it in `TOUCH IN
+WING`: press it to bring it in and again to put it away, or hold it and let go.
+
+A layout needs no second display: with one, the top screen stays on the main
+display and the touch screen on the other, as before.
 
 ## If the 3DS player doesn't start
 
@@ -81,6 +112,7 @@ tries again. An update of the app also tries again.
 | Item | What it does |
 | --- | --- |
 | `RESUME` | Back to the game. |
+| `3DS LAYOUT` | Where the two screens go (see [3DS LAYOUT](#3ds-layout)). |
 | `SAVE STATE` | Keeps the running game in this game's state slot. |
 | `LOAD STATE` | Goes back to that state. |
 | `EXIT GAME` | Stops the game and takes you back to the library. |
@@ -111,7 +143,8 @@ app's own storage, backed up before each start, as on Windows.
 
 ## What isn't there yet
 
-- The companion's tabs and the HUD in 3DS games.
+- The companion's tabs and the HUD in 3DS games, the battle strip and `SWAP
+  SCREENS`.
 - Fast forward from a controller, more state slots, the game's own settings
   and texture packs.
 - A home screen shortcut, `LINK PLAY`, `SAVE SLOTS`, `IMPORT SAVE` and
