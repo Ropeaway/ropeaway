@@ -438,6 +438,12 @@ Some of them (GS Vitro, Realidea) never set the size of their own picture, so
 the app sizes the player to the game before it starts and the game fills the
 screen.
 
+GS Vitro asks, each time it starts, whether to open its web page for a newer
+version: pick `Non` to go on. Its name screen is a grid of letters you pick with
+the D-pad and `C`, and `B` opens its menu, with its save. It keeps each game in
+a save slot of its own (`Game_2.rxdata` for the second, and so on) next to
+`Game.ini`.
+
 Realidea waits on its first screen until you press `C`. Its name screen reads
 letters from a keyboard, so the `C` button types a "c" there; type the name
 with a keyboard and hold Enter to confirm. The `A` button opens its save
@@ -481,7 +487,8 @@ the companion read it.
 | Insurgence | Plays: a new game onto its first maps, a save, and that save loaded back; your party and the place fill in. See [Older fan games on Android](#older-fan-games-on-android) |
 | Opalo | Plays: a new game, a save, and that save loaded back, filling the screen; the place fills in. See [Older fan games on Android](#older-fan-games-on-android) |
 | Realidea | Plays: a new game onto its first map, in English, a save, and that save loaded back; the place fills in (the party shows once the story gives you one). See [Older fan games on Android](#older-fan-games-on-android) |
-| Awakening, Bushido, Empire, GS Vitro, Africanvs | Play: see [Older fan games on Android](#older-fan-games-on-android) |
+| GS Vitro | Plays: a new game, a walk over its first maps, its menu, a save, and that save loaded back, filling the screen; the place, `BAG`, `DEX` and `GUIDE` fill in (the party shows once the story gives you one). See [Older fan games on Android](#older-fan-games-on-android) |
+| Awakening, Bushido, Empire, Africanvs | Play: see [Older fan games on Android](#older-fan-games-on-android) |
 
 Rejuvenation's main menu starts with an `Updates` line. If a patch is
 out and you pick it, the game downloads the patch into its own folder and
