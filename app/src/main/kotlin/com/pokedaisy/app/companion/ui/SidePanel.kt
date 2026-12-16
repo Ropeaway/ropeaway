@@ -143,13 +143,15 @@ fun SidePanelHost(
     /** The window fills the screen, unframed (the game's screen of a two-screen device whose companion was closed). */
     fullScreen: Boolean = false,
     /**
-     * COMPANION VIEW's GLASS DRAWER and STEP BACK: where the framed companion goes on a w x h screen (the bottom sheet,
-     * the right wing), with no dim over the game; null = the window in the middle. Keys as the window's; a tap outside
-     * it closes it.
+     * Where the framed companion goes on a w x h screen, with no dim over the game; null = the window in the middle.
+     * Keys as the window's; a tap outside it closes it.
      */
     place: ((Int, Int) -> com.pokedaisy.app.companion.ViewRect?)? = null,
-    /** GLASS DRAWER: the companion see-through ([GLASS_ALPHA]). */
+    /** PANEL LOOK > GLASS: the side panel (or a placed companion) see-through ([GLASS_ALPHA]). */
     glass: Boolean = false,
+    /** The game's buttons drive the companion (the window's way: the D-pad's focus, pop-ups keeping it, L / R at the tab
+     * bar's ends): the window, or a side panel opened unlocked. */
+    buttons: Boolean = window,
     content: @Composable () -> Unit,
 ) {
     val box = remember { IntArray(4) }   // the window's left / top / right / bottom, for the dim's taps
@@ -157,7 +159,7 @@ fun SidePanelHost(
     val overlays = remember { OverlayStack() }
     var hasFocus by remember { mutableStateOf(false) }
     // Registered before the companion's own handlers, so it gets only what they leave.
-    keys?.Handler(enabled = window) { key, repeat ->
+    keys?.Handler(enabled = buttons) { key, repeat ->
         focusKeys?.invoke(key, repeat) { if (!hasFocus) starts.focusNewest() } ?: false
     }
     val placed = window && !fullScreen && place != null
@@ -187,14 +189,14 @@ fun SidePanelHost(
                 CompositionLocalProvider(
                     LocalDensity provides if (window) chrome else outer,
                     // Pop-ups keep the focus in and hand it back when they close; the D-pad's starting places.
-                    LocalOverlayStack provides overlays.takeIf { window },
-                    LocalFocusStarts provides starts.takeIf { window },
+                    LocalOverlayStack provides overlays.takeIf { buttons },
+                    LocalFocusStarts provides starts.takeIf { buttons },
                     // L / R at the tab bar's ends: the buttons that step it.
-                    LocalCompanionWindow provides window,
+                    LocalCompanionWindow provides buttons,
                 ) {
                     WindowFrame(
                         window && !fullScreen,
-                        Modifier.onFocusChanged { hasFocus = it.hasFocus }.then(if (glass && spot != null) Modifier.alpha(GLASS_ALPHA) else Modifier),
+                        Modifier.onFocusChanged { hasFocus = it.hasFocus }.then(if (glass && (spot != null || !window)) Modifier.alpha(GLASS_ALPHA) else Modifier),
                     ) { SidePanelCompanion(compactText, content) }
                     if (window) WindowCloseButton(onClose, if (fullScreen) FULL_SCREEN_CLOSE_ALPHA else 1f)
                 }

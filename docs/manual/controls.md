@@ -45,7 +45,7 @@ The D-pad and the analog stick always move; they can't be remapped. First-time s
 
 On a handheld with two screens, or a phone held upright with a controller, press `X` (the `TO COMPANION` button in `GAME BUTTONS`) while you walk around in a GBA or Game Boy game and your buttons move down to the companion, like the menu on a DS game's touch screen. A silver strip slides up along the bottom of the game with an arrow pointing down at the companion, and `L` and `R` slide in at the ends of the companion's tab bar.
 
-On one screen held sideways, the same `X` opens the companion over the game with your buttons on it, as `L3` does (the `COMPANION` hotkey). This works with every `COMPANION VIEW` that opens as a window, a drawer or a wing; `SIDE PANEL` stays a touch panel. `X` again closes it.
+On one screen held sideways, the same `X` opens the companion over the game with your buttons on it, as `L3` does (the `COMPANION` hotkey). This works with every `COMPANION OPENS AS` choice; a side panel you've locked open stays a touch panel. `X` again closes it.
 
 With a controller connected, a row along the companion's bottom names the buttons while they're on it: `L R` tabs, `D-PAD` move, `A` pick, `B` back, and `X` close (or `X` game, on a second screen).
 
@@ -102,7 +102,7 @@ When SELECT or START is part of a chord, the game gets it when you let go rather
 | `MUTE` | Mutes the game, or brings its sound back (`MUTE GAME` in [SOUND](fast-forward.md#game-volume-and-mute-sound)) | | |
 | `TOUCH SCREEN` | In a DS game on one screen: brings its touch screen up over the game, or closes it (see [DS layout](devices.md#ds-layout-two-screens-on-one)) | L2 | T |
 | `DS LAYOUT` | In a DS game on one screen held sideways: steps to the next `DS LAYOUT` (`ONE SCREEN`, `SIDE BY SIDE`, `LARGE + SMALL`, `PICTURE IN PICTURE`, `STACKED`, `TOUCH IN WING`, `WINGS`, `TOUCH PIECES`, then round again, going past any that would look the same on your screen), its name showing on the game for a moment | | |
-| `DISPLAY LAYOUT` | The next layout, whatever you play: in a DS game on one screen the next `DS LAYOUT`, on one screen the next `COMPANION VIEW` (`BATTLE WINGS`, `WINDOW`, `SIDE PANEL`, `WINGS`, `GLASS DRAWER`, `STEP BACK`, `FULL SCREEN`; in `FULL SCREEN` during a battle it puts the battle cards away or brings them back instead), on two screens it swaps the game and the companion | R3 (shown as `THUMBR`) | |
+| `DISPLAY LAYOUT` | The next layout, whatever you play: in a DS game on one screen the next `DS LAYOUT`, on one screen the next `COMPANION VIEW` (`BATTLE WINGS`, `GAME ONLY`, `WINGS`, `FULL SCREEN`; in `FULL SCREEN` during a battle it puts the battle cards away or brings them back instead), on two screens it swaps the game and the companion | R3 (shown as `THUMBR`) | |
 
 `RESTART GAME`, `CLOSE APP`, `QUICK MENU`, `DS LAYOUT` and `MUTE` have no buttons until you give them some. `TOUCH SCREEN` shares L2 with `ZOOM TOGGLE`: in a DS game on one screen L2 brings up the touch screen, and everywhere else it zooms, so changing one never asks you to move the other.
 

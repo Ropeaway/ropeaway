@@ -1,7 +1,7 @@
 package com.pokedaisy.app.companion
 
 /**
- * LAYOUT FOR: the layout settings (COMPANION VIEW today; more join [Key] later) can be set Global, for a console
+ * LAYOUT FOR: the layout settings (COMPANION VIEW and COMPANION OPENS AS; more join [Key] later) can be set Global, for a console
  * profile (GBA, GB/GBC, NDS, 3DS, FAN RPG) or for one game, and the most specific level that has a value wins. A level
  * with no value of its own follows the level above it, and can be made to follow it again.
  *
@@ -15,11 +15,15 @@ object LayoutScopes {
         GBA("gba", "GBA"), GB("gb", "GB/GBC"), NDS("nds", "NDS"), N3DS("3ds", "3DS"), FAN("fan", "FAN RPG"),
     }
 
-    enum class Level(val id: String) { GLOBAL("global"), PROFILE("profile"), GAME("game") }
+    /** The levels, least specific first. [AUTO] sits above Global for a key whose Global can follow it ([Key.autoAbove]):
+     * the AUTO layout's pick, which the app works out; it is never one of LAYOUT FOR's levels. */
+    enum class Level(val id: String) { AUTO("auto"), GLOBAL("global"), PROFILE("profile"), GAME("game") }
 
-    /** A layout setting: its id (the desktop's) and its Global preference key; [count] values, 0 until [count]. */
-    enum class Key(val id: String, val pref: String, val count: Int) {
+    /** A layout setting: its id (the desktop's) and its Global preference key; [count] values, 0 until [count].
+     * [autoAbove]: Global has no value of its own until one is picked, and follows AUTO (COMPANION OPENS AS). */
+    enum class Key(val id: String, val pref: String, val count: Int, val autoAbove: Boolean = false) {
         VIEW("view", "companion_view", CompanionView.entries.size),
+        OPENS("opens", "companion_opens", OpensAs.entries.size, autoAbove = true),
     }
 
     /** Where the levels are: the game's profile (null in the library's Global) and its CRC (null with no game). */
@@ -46,6 +50,7 @@ object LayoutScopes {
 
     /** The preference key a level keeps [key] under; null for a level that isn't there. */
     fun prefKey(key: Key, level: Level, where: Where): String? = when (level) {
+        Level.AUTO -> null
         Level.GLOBAL -> key.pref
         Level.PROFILE -> where.profile?.let { "${key.pref}_${it.id}" }
         Level.GAME -> where.game?.takeIf { it.isNotEmpty() }?.let { "${key.pref}_$it" }
@@ -54,34 +59,43 @@ object LayoutScopes {
     fun there(level: Level, where: Where) = prefKey(Key.VIEW, level, where) != null
 
     /** LAYOUT FOR's levels, in order: Global, the profile with one, the game with one. */
-    fun levels(where: Where): List<Level> = Level.entries.filter { there(it, where) }
+    fun levels(where: Where): List<Level> = Level.entries.filter { it != Level.AUTO && there(it, where) }
 
     /** LAYOUT FOR's next level, round again. */
     fun next(level: Level, where: Where): Level = levels(where).let { l -> l[(l.indexOf(level).coerceAtLeast(0) + 1) % l.size] }
 
     /** What a level is called on screen: GLOBAL, GBA PROFILE, THIS GAME. */
     fun levelName(level: Level, where: Where): String = when {
+        level == Level.AUTO -> "AUTO"
         level == Level.PROFILE && where.profile != null -> "${where.profile.label} PROFILE"
         level == Level.GAME -> "THIS GAME"
         else -> "GLOBAL"
     }
 
-    /** The level FOLLOW ... AGAIN names for [level]: the one right above it that is there. */
-    fun above(level: Level, where: Where): Level =
-        if (level == Level.GAME && where.profile != null) Level.PROFILE else Level.GLOBAL
+    /** The level FOLLOW ... AGAIN names for [level]: the one right above it that is there (AUTO above Global, for a key
+     * that can follow it). */
+    fun above(level: Level, where: Where, key: Key = Key.VIEW): Level = when {
+        level == Level.GAME && where.profile != null -> Level.PROFILE
+        level == Level.GLOBAL && key.autoAbove -> Level.AUTO
+        else -> Level.GLOBAL
+    }
 
-    /** A level's own value of [key], null when it follows (Global: [global], its setting as read). */
-    fun own(store: Store, key: Key, level: Level, where: Where, global: Int): Int? =
-        if (level == Level.GLOBAL) global
-        else prefKey(key, level, where)?.let { store.layoutInt(it) }?.takeIf { it in 0 until key.count }
+    /** A level's own value of [key], null when it follows (Global: [global], its setting as read; for a key that can
+     * follow AUTO, null while it does). */
+    fun own(store: Store, key: Key, level: Level, where: Where, global: Int): Int? = when (level) {
+        Level.AUTO -> null
+        Level.GLOBAL -> global.takeIf { !key.autoAbove || it in 0 until key.count }
+        else -> prefKey(key, level, where)?.let { store.layoutInt(it) }?.takeIf { it in 0 until key.count }
+    }
 
-    /** The value [level] gives (its own, or the one above's) and the level it comes from. */
+    /** The value [level] gives (its own, or the one above's) and the level it comes from: for a key that can follow
+     * AUTO, [OpensAs.AUTO] from [Level.AUTO] when no level has one. */
     fun valueAt(store: Store, key: Key, level: Level, where: Where, global: Int): Pair<Int, Level> {
         for (l in Level.entries.reversed()) {
-            if (l.ordinal > level.ordinal || l == Level.GLOBAL) continue
+            if (l.ordinal > level.ordinal || l == Level.AUTO) continue
             own(store, key, l, where, global)?.let { return it to l }
         }
-        return global to Level.GLOBAL
+        return if (key.autoAbove) OpensAs.AUTO to Level.AUTO else global to Level.GLOBAL
     }
 
     /** The value in use: the most specific level that has one. */

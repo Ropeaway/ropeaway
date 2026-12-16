@@ -2431,6 +2431,17 @@ class PokeDaisyActivity : Activity() {
         override fun followAboveAgain() {
             runOnUiThread { applyCompanionView(null, layoutLevel) }
         }
+        override fun opensAt(level: com.pokedaisy.app.companion.LayoutScopes.Level) =
+            Prefs(this@PokeDaisyActivity).opensAt(level, this@PokeDaisyActivity.layoutWhere)
+        override fun setOpensAs(v: Int?) {
+            runOnUiThread { applyOpensAs(v, layoutLevel) }
+        }
+        override val opensAuto get() = this@PokeDaisyActivity.opensAuto()
+        override val panelGlass get() = Prefs(this@PokeDaisyActivity).panelGlass
+        override fun setPanelGlass(on: Boolean) {
+            Prefs(this@PokeDaisyActivity).panelGlass = on
+            runOnUiThread { if (::sidePanel.isInitialized) sidePanel.refreshOpens(); syncWings() }
+        }
         override val wingRoom get() = Prefs(this@PokeDaisyActivity).wingRoom
         override val wingsShown get() = wingsCanShow()
         override fun setWingRoom(room: com.pokedaisy.app.companion.WingRoom) {
@@ -2760,11 +2771,15 @@ class PokeDaisyActivity : Activity() {
             val snap by telemetry.snapshot.collectAsState()
             com.pokedaisy.app.companion.ui.CompanionWingPane(pane, snap, onOpen = { if (::sidePanel.isInitialized) sidePanel.openPanel() })
         }.also { it.onHud = { allowed -> hudUnderWings.value = !allowed } }
-        sidePanel = SidePanel(root, view, touchControls, Prefs(this), panelBack, panelKeys, playClick, under = fieldHud, onWindow = ::onCompanionWindow, placeOf = companionWings::companionPlace, companion = {
+        sidePanel = SidePanel(root, view, touchControls, Prefs(this), panelBack, panelKeys, playClick, under = fieldHud, onWindow = ::onCompanionWindow, onSide = { syncWings() }, companion = {
             val snap by telemetry.snapshot.collectAsState()
             CompanionScreen(snap, stateSlots, companionSettings, battleInput, back = panelBack, keys = panelKeys, clickSound = playClick, achievements = RetroAchievements, statusBar = companionStatusBar, itemUse = itemUse, fly = flyAction, askForSupport = askForSupport, gamePick = gamePick, shareBestEffort = shareBestEffort)
         })
-        sidePanel.viewNow = { Prefs(this).companionViewFor(layoutWhere) } // LAYOUT FOR: this game's view
+        sidePanel.opensNow = { opensInUse() to Prefs(this).panelGlass } // LAYOUT FOR and AUTO: this game's opening
+        sidePanel.frameNow = {
+            if (romIsNds || !::stage.isInitialized || stage.stretch || stage.expand) null
+            else if (romIsGameBoy) 160 to 144 else 240 to 160
+        }
         portraitPanel = PortraitPanel(root, view, touchControls, Prefs(this), portraitBack, playClick) {
             dsOrCompanion {
                 val snap by telemetry.snapshot.collectAsState()
@@ -2866,7 +2881,7 @@ class PokeDaisyActivity : Activity() {
         val nds = RomIdentity.isNds(r)
         romIsNds = nds
         layoutLevelPicked = null // LAYOUT FOR starts again where this game's COMPANION VIEW comes from
-        if (::sidePanel.isInitialized) sidePanel.setView(Prefs(this).companionViewFor(layoutWhere))
+        if (::sidePanel.isInitialized) sidePanel.refreshOpens()
         if (::portraitPanel.isInitialized) portraitPanel.ds = nds
         val ndsCode = if (nds) RomIdentity.ndsGameCode(r).orEmpty() else ""
         romOrigin = nds && ndsCode == com.pokedaisy.app.companion.data.OriginHeartGold.CODE &&
@@ -4437,7 +4452,9 @@ class PokeDaisyActivity : Activity() {
     private fun syncWings() {
         if (!::companionWings.isInitialized) return
         val prefs = Prefs(this)
-        companionWings.active = wingsCanShow() && !debugMirror && !companionOverGame.value
+        // A solid side panel open moves the game aside: no wings meanwhile (the desktop's view_layout does the same).
+        companionWings.active = wingsCanShow() && !debugMirror && !companionOverGame.value &&
+            !(::sidePanel.isInitialized && sidePanel.solidOpen)
         val gb = romIsGameBoy
         companionWings.update(
             prefs.companionViewFor(layoutWhere), wingsBattle, ::sidePanel.isInitialized && sidePanel.windowOpen,
@@ -4452,7 +4469,44 @@ class PokeDaisyActivity : Activity() {
         prefs.setCompanionViewAt(level, layoutWhere, v)
         val now = prefs.companionViewFor(layoutWhere)
         battleCardsOn.value = now == com.pokedaisy.app.companion.CompanionView.FULL_SCREEN
-        if (::sidePanel.isInitialized) sidePanel.setView(now)
+        syncWings()
+    }
+
+    /**
+     * COMPANION OPENS AS in use for this game with the companion on its screen: LAYOUT FOR's levels, else the AUTO
+     * layout's pick ([opensAuto]). SECOND SCREEN needs a second screen, which would have the companion already: a side
+     * panel here.
+     */
+    private fun opensInUse(): com.pokedaisy.app.companion.OpensAs {
+        val o = com.pokedaisy.app.companion.OpensAs.of(Prefs(this).opensFor(layoutWhere)) ?: opensAuto()
+        return if (o == com.pokedaisy.app.companion.OpensAs.SECOND_SCREEN) com.pokedaisy.app.companion.OpensAs.SIDE_RIGHT else o
+    }
+
+    /** What the AUTO layout ([com.pokedaisy.app.companion.AutoLayout], the desktop's auto_layout_resolve) picks for this
+     * game on this screen: a side panel, or OVERLAY for a game the companion can't read. */
+    private fun opensAuto(): com.pokedaisy.app.companion.OpensAs {
+        val dm = resources.displayMetrics
+        val device = com.pokedaisy.app.companion.AutoDevices.detect(
+            com.pokedaisy.app.companion.AutoDeviceSignals(
+                dm.widthPixels, dm.heightPixels, resources.configuration.smallestScreenWidthDp, secondScreen() != null,
+            ),
+        )
+        val game = when {
+            romIsNds -> com.pokedaisy.app.companion.AutoGame.NDS
+            romIsGameBoy -> com.pokedaisy.app.companion.AutoGame.GB
+            else -> com.pokedaisy.app.companion.AutoGame.GBA
+        }
+        val reads = !telemetry.snapshot.value.unsupported
+        return com.pokedaisy.app.companion.OpensAs.fromAuto(
+            com.pokedaisy.app.companion.AutoLayout.resolve(game, device, com.pokedaisy.app.companion.AutoSupport(companionReads = reads)).opensAs,
+        )
+    }
+
+    /** SETTINGS > COMPANION OPENS AS picked [v] at [level] (null: FOLLOW ... AGAIN), or PANEL LOOK changed: the screen
+     * follows the one now in use at once. */
+    private fun applyOpensAs(v: Int?, level: com.pokedaisy.app.companion.LayoutScopes.Level) {
+        Prefs(this).setOpensAt(level, layoutWhere, v)
+        if (::sidePanel.isInitialized) sidePanel.refreshOpens()
         syncWings()
     }
 
@@ -5477,7 +5531,7 @@ class PokeDaisyActivity : Activity() {
 
     /** Where TO COMPANION takes the buttons now ([GbaControls.reach]): the other screen's companion (or the one under the
      * game on a phone held upright, GitHub discussion #308), or on one screen held sideways the companion's window over
-     * the game (COMPANION VIEW's window, drawer or STEP BACK). */
+     * the game (COMPANION OPENS AS' window, the whole screen, or a side panel not locked open). */
     private fun companionReach(): GbaControls.Reach = GbaControls.reach(
         fieldFree = fieldFreeForCompanion(),
         otherScreen = presentation?.isShowing == true || (::portraitPanel.isInitialized && portraitPanel.enabled),
@@ -5575,7 +5629,7 @@ class PokeDaisyActivity : Activity() {
     /** The window came up (the buttons are the companion's: the player's held keys let go in the game, which runs
      * on) or went away (the buttons are the game's again). */
     private fun onCompanionWindow(open: Boolean) {
-        // STEP BACK: the game steps back while the companion is open.
+        // The wings follow the companion opening (a solid side panel moves the game aside).
         syncWings()
         input.releaseAll()
         menuHat = 0

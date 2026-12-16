@@ -86,14 +86,45 @@ class LayoutScopesTest {
         assertEquals(Level.GAME, LayoutScopes.startLevel(store, game, wings))
     }
 
+    /** COMPANION OPENS AS: Global follows AUTO until one is picked, a profile or a game follows the level above, and
+     * Global can follow AUTO again. */
+    @Test fun opensAsFollowsAutoAboveGlobal() {
+        val store = MapStore()
+        val auto = OpensAs.AUTO
+        assertEquals(auto to Level.AUTO, LayoutScopes.inUse(store, Key.OPENS, game, auto))
+        assertEquals(auto to Level.AUTO, LayoutScopes.valueAt(store, Key.OPENS, Level.GLOBAL, game, auto))
+        assertNull(LayoutScopes.own(store, Key.OPENS, Level.GLOBAL, game, auto))
+        assertEquals(Level.AUTO, LayoutScopes.above(Level.GLOBAL, game, Key.OPENS))
+        assertEquals(Level.GLOBAL, LayoutScopes.above(Level.GLOBAL, game))
+        assertEquals("AUTO", LayoutScopes.levelName(Level.AUTO, game))
+        // Global picked: the profile and the game follow it.
+        assertEquals(OpensAs.OVERLAY.id to Level.GLOBAL, LayoutScopes.inUse(store, Key.OPENS, game, OpensAs.OVERLAY.id))
+        // A game's own wins; let go, it follows Global (or AUTO) again.
+        LayoutScopes.set(store, Key.OPENS, Level.GAME, game, OpensAs.SIDE_LEFT.id)
+        assertEquals("companion_opens_1a2b3c4d", LayoutScopes.prefKey(Key.OPENS, Level.GAME, game))
+        assertEquals(OpensAs.SIDE_LEFT.id to Level.GAME, LayoutScopes.inUse(store, Key.OPENS, game, auto))
+        assertEquals(auto to Level.AUTO, LayoutScopes.valueAt(store, Key.OPENS, Level.PROFILE, game, auto))
+        LayoutScopes.set(store, Key.OPENS, Level.GAME, game, null)
+        assertEquals(auto to Level.AUTO, LayoutScopes.inUse(store, Key.OPENS, game, auto))
+        // A bad value follows; AUTO is never one of LAYOUT FOR's levels.
+        store.map["companion_opens_gba"] = 9
+        assertEquals(auto to Level.AUTO, LayoutScopes.inUse(store, Key.OPENS, game, auto))
+        assertEquals(listOf(Level.GLOBAL, Level.PROFILE, Level.GAME), LayoutScopes.levels(game))
+        // COMPANION VIEW's Global still always has its own.
+        assertEquals(wings to Level.GLOBAL, LayoutScopes.inUse(store, Key.VIEW, game, wings))
+    }
+
     @Test fun idsMatchTheDesktops() {
         val dir = listOf(File("../3ds/core"), File("3ds/core")).first { it.isDirectory }
         val source = File(dir, "pd_layout_scope.c").readText()
         val header = File(dir, "pd_layout_scope.h").readText()
         assertTrue(source.contains("PROFILE_IDS[PD_LPROFILES] = {" + Profile.entries.joinToString(", ") { "\"${it.id}\"" } + "}"))
         assertTrue(source.contains("PROFILE_NAMES[PD_LPROFILES] = {" + Profile.entries.joinToString(", ") { "\"${it.label}\"" } + "}"))
-        assertTrue(source.contains("LEVEL_IDS[PD_LEVELS] = {" + Level.entries.joinToString(", ") { "\"${it.id}\"" } + "}"))
+        assertTrue(source.contains("LEVEL_IDS[PD_LEVELS] = {" + Level.entries.filter { it != Level.AUTO }.joinToString(", ") { "\"${it.id}\"" } + "}"))
         for (key in Key.entries) assertTrue(key.id, source.contains("{\"${key.id}\", "))
+        // COMPANION OPENS AS: the count and AUTO above Global, as the desktop's table says.
+        assertTrue(source.contains("[PD_LAYOUT_OPENS] = {\"opens\", PD_OPENS_AS, true}"))
+        assertEquals(5, Key.OPENS.count)
         assertTrue(header.contains("PD_LPROFILE_GBA, PD_LPROFILE_GB, PD_LPROFILE_NDS, PD_LPROFILE_3DS, PD_LPROFILE_FAN"))
         // Both apps number COMPANION VIEW the same (the values a level keeps).
         assertEquals(7, Key.VIEW.count)

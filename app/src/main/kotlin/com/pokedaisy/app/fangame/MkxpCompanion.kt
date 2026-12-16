@@ -14,14 +14,17 @@ import android.widget.RelativeLayout
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.mutableStateMapOf
@@ -29,6 +32,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.ComposeView
@@ -41,7 +46,14 @@ import com.hatkid.mkxpz.GameCompanion
 import com.pokedaisy.app.ComposeHostOwner
 import com.pokedaisy.app.Hotkeys
 import com.pokedaisy.app.Prefs
+import com.pokedaisy.app.companion.AutoDeviceSignals
+import com.pokedaisy.app.companion.AutoDevices
+import com.pokedaisy.app.companion.AutoGame
+import com.pokedaisy.app.companion.AutoLayout
+import com.pokedaisy.app.companion.CompanionViewLayout
+import com.pokedaisy.app.companion.LayoutScopes
 import com.pokedaisy.app.companion.NewFeatures
+import com.pokedaisy.app.companion.OpensAs
 import com.pokedaisy.app.companion.data.FanBook
 import com.pokedaisy.app.companion.data.FanGameJson
 import com.pokedaisy.app.companion.data.FanState
@@ -72,6 +84,11 @@ import java.io.File
  * the map and the wings back in a battle; PANEL ONLY is the panel alone. The chip beside COMPANION and the DISPLAY
  * LAYOUT hotkey (R3) step through them, kept for every game in files/fangame_view.txt. The wings are drawn under the
  * touch buttons, the panel and its chips over them.
+ *
+ * Where the panel opens is the app's SETTINGS > COMPANION OPENS AS, as for every other game ([opensNow]: Global's,
+ * else the AUTO layout's; LAYOUT FOR has no FAN RPG level on Android yet): a side panel on the right or the left with the game moved aside
+ * ([FanLayout.beside]; PANEL LOOK > GLASS leaves the game in place, the panel see-through), a window over the dimmed
+ * game, or the whole screen.
  */
 class MkxpCompanion : GameCompanion {
     private val open = mutableStateOf(false)
@@ -91,6 +108,10 @@ class MkxpCompanion : GameCompanion {
     private val fanView = mutableStateOf(FanView.DEFAULT)
     private val place = mutableStateOf<FanPlace?>(null)
     private val dot = mutableStateOf(false)
+    /** COMPANION OPENS AS for this opening, and PANEL LOOK's GLASS (read again each time the panel opens). */
+    private val opens = mutableStateOf(OpensAs.SIDE_RIGHT)
+    private val glass = mutableStateOf(false)
+    private var prefs: Prefs? = null
     /** The touch-button editor is up (its Cancel and Save are where the button would be). */
     private val hidden = mutableStateOf(false)
     private val wingLists = FanWingSide.entries.associateWith { LazyListState() }
@@ -106,6 +127,7 @@ class MkxpCompanion : GameCompanion {
         val out = Os.getenv("POKEDAISY_PC_OUT")?.takeIf { it.isNotBlank() } ?: return false
         val bookPath = Os.getenv("POKEDAISY_PC_BOOK")?.takeIf { it.isNotBlank() }
         val prefs = Prefs(activity)
+        this.prefs = prefs
         L10n.apply(prefs.appLanguage, null)
         DarkMode.load(activity)
         // The older themes keep the app's OPTION look; the panel has only the new looks, so they get STICKER.
@@ -168,7 +190,9 @@ class MkxpCompanion : GameCompanion {
         if (ow <= 0 || oh <= 0) return
         val s = state.value
         val onMap = s == null || FanLayout.mapShown(s.battle, s.scene, s.wideShown)
-        val p = FanLayout.place(fanView.value, ow, oh, onMap, s?.screenW ?: 0, s?.screenH ?: 0)
+        val p = if (open.value && opens.value.side && !glass.value) {
+            FanLayout.beside(ow, oh, CompanionViewLayout.panelWidth(ow, oh), opens.value == OpensAs.SIDE_LEFT)
+        } else FanLayout.place(fanView.value, ow, oh, onMap, s?.screenW ?: 0, s?.screenH ?: 0)
         place.value = p
         if (p.game != placed) {
             placed = p.game
@@ -229,20 +253,38 @@ class MkxpCompanion : GameCompanion {
                     FanCompanionButton(look, dark, dot.value, dim) { openPanel() }
                 }
             }
-            val w = (maxWidth * 0.42f).coerceIn(260.dp, 440.dp).coerceAtMost(maxWidth)
+            // COMPANION OPENS AS: the side panel's width (the desktop's), the window's 4:3 at 84% of the height, or all.
+            val px = with(LocalDensity.current) { 1f / density }
+            val ow = constraints.maxWidth
+            val oh = constraints.maxHeight
+            val o = opens.value
+            val left = o == OpensAs.SIDE_LEFT
+            val window = o == OpensAs.OVERLAY
+            if (window) {
+                AnimatedVisibility(open.value, Modifier.fillMaxSize(), enter = fadeIn(), exit = fadeOut()) {
+                    val dimTap = remember { MutableInteractionSource() }
+                    Box(Modifier.fillMaxSize().background(DIM).clickable(dimTap, null) { closePanel() })
+                }
+            }
+            val (pw, ph) = when {
+                o.side -> CompanionViewLayout.panelWidth(ow, oh) to oh
+                window -> windowSize(ow, oh)
+                else -> ow to oh
+            }
             AnimatedVisibility(
                 open.value,
-                Modifier.align(Alignment.CenterEnd),
-                enter = slideInHorizontally { it },
-                exit = slideOutHorizontally { it },
+                Modifier.align(if (left) Alignment.CenterStart else if (o.side) Alignment.CenterEnd else Alignment.Center),
+                enter = if (o.side) slideInHorizontally { if (left) -it else it } else fadeIn(),
+                exit = if (o.side) slideOutHorizontally { if (left) -it else it } else fadeOut(),
             ) {
                 val tap = remember { MutableInteractionSource() }
                 FanGamePanel(
                     look, dark, state.value, book.value, tab.value,
                     onTab = { tab.value = it },
-                    onClose = { open.value = false },
+                    onClose = { closePanel() },
                     // Taps on the panel stay on it (the game's touch buttons are under it).
-                    modifier = Modifier.width(w).fillMaxHeight().clickable(tap, null) {},
+                    modifier = Modifier.size((pw * px).dp, (ph * px).dp)
+                        .then(if (o.side && glass.value) Modifier.alpha(GLASS_ALPHA) else Modifier).clickable(tap, null) {},
                     icons = icons,
                     lists = lists,
                     views = FanView.entries.map(::viewName),
@@ -271,7 +313,7 @@ class MkxpCompanion : GameCompanion {
         }
         when (event.keyCode) {
             KeyEvent.KEYCODE_BUTTON_SELECT -> {
-                if (first) { if (open.value) open.value = false else openPanel() }
+                if (first) { if (open.value) closePanel() else openPanel() }
                 return true
             }
         }
@@ -283,7 +325,7 @@ class MkxpCompanion : GameCompanion {
             KeyEvent.KEYCODE_DPAD_DOWN -> if (down) lists[tab.value]?.dispatchRawDelta(scrollPx)
             KeyEvent.KEYCODE_DPAD_LEFT -> if (first) step(-1)
             KeyEvent.KEYCODE_DPAD_RIGHT -> if (first) step(1)
-            KeyEvent.KEYCODE_BUTTON_B, KeyEvent.KEYCODE_BUTTON_START -> if (first) open.value = false
+            KeyEvent.KEYCODE_BUTTON_B, KeyEvent.KEYCODE_BUTTON_START -> if (first) closePanel()
         }
         // While it's open the controller is the panel's: the game gets none of its buttons.
         return true
@@ -291,12 +333,14 @@ class MkxpCompanion : GameCompanion {
 
     override fun setControlsHidden(hidden: Boolean) {
         this.hidden.value = hidden
-        if (hidden) open.value = false
+        if (hidden) closePanel()
     }
 
-    /** Opens the panel; the first time, the button's dot goes for good. */
+    /** Opens the panel where COMPANION OPENS AS says; the first time, the button's dot goes for good. */
     private fun openPanel() {
+        opensNow().let { (o, g) -> opens.value = o; glass.value = g }
         open.value = true
+        relayout()
         if (dot.value) {
             dot.value = false
             filesDir?.let { try { File(it, FanLayout.OPENED).writeText("1") } catch (_: Exception) {} }
@@ -316,8 +360,30 @@ class MkxpCompanion : GameCompanion {
 
     override fun onBack(): Boolean {
         if (!open.value) return false
-        open.value = false
+        closePanel()
         return true
+    }
+
+    /** Closes the panel; the game gets its place back. */
+    private fun closePanel() {
+        if (!open.value) return
+        open.value = false
+        relayout()
+    }
+
+    /**
+     * COMPANION OPENS AS for a fan game: Global's (LAYOUT FOR has no FAN RPG level here yet), else the AUTO layout's pick for
+     * this screen (a side panel held sideways). SECOND SCREEN has no second screen here: a side panel. And PANEL LOOK.
+     */
+    private fun opensNow(): Pair<OpensAs, Boolean> {
+        val p = prefs ?: return OpensAs.SIDE_RIGHT to false
+        val r = root
+        val auto = {
+            val device = AutoDevices.detect(AutoDeviceSignals(r?.width ?: 0, r?.height ?: 0))
+            OpensAs.fromAuto(AutoLayout.resolve(AutoGame.FAN, device).opensAs)
+        }
+        val o = OpensAs.of(p.opensAt(LayoutScopes.Level.GLOBAL, LayoutScopes.Where(LayoutScopes.Profile.FAN, null)).first) ?: auto()
+        return (if (o == OpensAs.SECOND_SCREEN) OpensAs.SIDE_RIGHT else o) to p.panelGlass
     }
 
     override fun detach() {
@@ -376,6 +442,23 @@ class MkxpCompanion : GameCompanion {
     private fun read(f: File): String? = try { f.readText() } catch (_: Exception) { null }
 
     companion object {
+        /** OVERLAY's dim over the game. */
+        private val DIM = Color(0x73000000)
+        /** PANEL LOOK > GLASS: the side panel see-through. */
+        private const val GLASS_ALPHA = 0.88f
+
+        /** OVERLAY's window on an [ow] x [oh] screen: 4:3 at about 84% of the height, no wider than 90% of it (the
+         * desktop's companion window). */
+        fun windowSize(ow: Int, oh: Int): Pair<Int, Int> {
+            var h = oh * 84 / 100 / 3 * 3
+            var w = h * 4 / 3
+            if (w > ow * 90 / 100) {
+                w = ow * 90 / 100 / 4 * 4
+                h = w * 3 / 4
+            }
+            return w to h
+        }
+
         /** A hotkey file's key name ("BUTTON_THUMBR") as its key code, as Hotkeys reads it. */
         private fun keyCode(name: String): Int? = runCatching {
             KeyEvent::class.java.getField("KEYCODE_" + name.trim().uppercase()).getInt(null)

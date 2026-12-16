@@ -77,8 +77,9 @@ the fork's README.
 ## Done the desktop's way
 
 - **One screen, many views**: instead of a second screen, `COMPANION VIEW`
-  places the companion round the game (`BATTLE WINGS`, `WINDOW`, `SIDE PANEL`,
-  `WINGS`, `GLASS DRAWER`, `STEP BACK`), and `DS LAYOUT` places a DS game's two
+  places the game and its wings (`BATTLE WINGS`, `GAME ONLY`, `WINGS`,
+  `FULL SCREEN`), `COMPANION OPENS AS` where the open companion goes (a side
+  panel, a window or the whole screen), and `DS LAYOUT` places a DS game's two
   screens. Android has the same views on a phone or tablet held sideways (see
   [Devices](devices.md)).
 - **Controls**: any controller, several at once, a keyboard and the mouse.

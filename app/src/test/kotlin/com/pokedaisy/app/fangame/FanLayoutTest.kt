@@ -106,4 +106,16 @@ class FanLayoutTest {
         // Nothing to place yet: the area's own top.
         assertEquals(5, FanLayout.pictureTop(FanRect(0, 5, 0, 0)))
     }
+
+    /** COMPANION OPENS AS' side panel: the game alone in what the panel leaves, on the other side, no wings. */
+    @Test fun besideASidePanel() {
+        val pw = com.pokedaisy.app.companion.CompanionViewLayout.panelWidth(1920, 1200) // 46% of 1920: 883
+        assertEquals(883, pw)
+        assertEquals(FanPlace(FanRect(0, 0, 1037, 1200), 0), FanLayout.beside(1920, 1200, pw, left = false))
+        assertEquals(FanPlace(FanRect(883, 0, 1037, 1200), 0), FanLayout.beside(1920, 1200, pw, left = true))
+        assertEquals(FanPlace(FanRect(0, 0, 0, 1080), 0), FanLayout.beside(500, 1080, 900, left = false))
+        // OVERLAY's window: 4:3 at 84% of the height, capped at 90% of the width.
+        assertEquals(1344 to 1008, MkxpCompanion.windowSize(1920, 1200))
+        assertEquals(1208 to 906, MkxpCompanion.windowSize(1920, 1080))
+    }
 }

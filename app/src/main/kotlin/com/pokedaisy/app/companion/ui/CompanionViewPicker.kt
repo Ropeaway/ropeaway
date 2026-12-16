@@ -21,14 +21,15 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.pokedaisy.app.companion.CompanionView
 import com.pokedaisy.app.companion.CompanionViewLayout
+import com.pokedaisy.app.companion.OpensAs
 import com.pokedaisy.app.companion.ViewRect
 import com.pokedaisy.app.companion.ViewState
 import com.pokedaisy.app.companion.i18n.tk
 
 /*
- * SETTINGS > COMPANION VIEW's pick-list (both screens): each view's name and what it does, beside a miniature of a
- * sideways screen laid out that way by the same CompanionViewLayout the game uses - the game, the party and map wings,
- * the strips, the companion's window, panel, sheet or wing - as DS LAYOUT's picker does for a DS game.
+ * SETTINGS > COMPANION VIEW's and COMPANION OPENS AS' pick-lists (both screens): each choice's name and what it does,
+ * beside a miniature of a sideways screen laid out that way by the same CompanionViewLayout the game uses - the game,
+ * the party and map wings, the strips, the open companion's panel or window - as DS LAYOUT's picker does for a DS game.
  */
 
 /** The COMPANION VIEW pick-list over the screen; [onPick] with the view tapped (then it closes, as [OptionSelector] does). */
@@ -42,7 +43,7 @@ fun CompanionViewPicker(current: CompanionView, m: GbaTextMetrics, onPick: (Comp
             Spacer(Modifier.height(m.u * 4))
             OptionListWindow(m, Modifier.fillMaxWidth()) {
                 Column(Modifier.verticalScroll(rememberScrollState())) {
-                    CompanionView.entries.forEachIndexed { i, v ->
+                    CompanionView.LISTED.forEachIndexed { i, v ->
                         val on = v == current
                         OptionLine(
                             v.label, if (on) "◀" else null, selected = on && (focusedRow < 0 || focusedRow == i), m,
@@ -51,7 +52,37 @@ fun CompanionViewPicker(current: CompanionView, m: GbaTextMetrics, onPick: (Comp
                             leading = { CompanionViewMiniature(v, Modifier.size(m.u * MINI_W, m.u * MINI_H)) },
                         ) { onPick(v) }
                     }
-                    OptionLine(tk("CANCEL"), null, selected = false, m, onFocus = { focusedRow = CompanionView.entries.size }, onClick = onDismiss)
+                    OptionLine(tk("CANCEL"), null, selected = false, m, onFocus = { focusedRow = CompanionView.LISTED.size }, onClick = onDismiss)
+                }
+            }
+        }
+    }
+}
+
+/**
+ * The COMPANION OPENS AS pick-list over the screen: [offered] (SECOND SCREEN only with a second screen), [current]
+ * marked (null: AUTO, nothing marked); [onPick] with the choice tapped, then it closes.
+ */
+@Composable
+fun OpensAsPicker(current: OpensAs?, offered: List<OpensAs>, m: GbaTextMetrics, onPick: (OpensAs) -> Unit, onDismiss: () -> Unit) {
+    OptionOverlay(onDismiss, Modifier.widthIn(max = 560.dp)) {
+        var focusedRow by remember { mutableStateOf(-1) }
+        val rowH = maxOf(m.u * (MINI_H + 10), m.lineHeight + subtitleMetrics(m).lineHeight + m.u * 12)
+        Column {
+            OptionTitleWindow(tk("COMPANION OPENS AS"), m, onBack = onDismiss)
+            Spacer(Modifier.height(m.u * 4))
+            OptionListWindow(m, Modifier.fillMaxWidth()) {
+                Column(Modifier.verticalScroll(rememberScrollState())) {
+                    offered.forEachIndexed { i, o ->
+                        val on = o == current
+                        OptionLine(
+                            o.label, if (on) "◀" else null, selected = on && (focusedRow < 0 || focusedRow == i), m,
+                            height = rowH, labelWeight = 0.88f, divider = true, subtitle = o.subtitle,
+                            onFocus = { focusedRow = i },
+                            leading = { OpensAsMiniature(o, Modifier.size(m.u * MINI_W, m.u * MINI_H)) },
+                        ) { onPick(o) }
+                    }
+                    OptionLine(tk("CANCEL"), null, selected = false, m, onFocus = { focusedRow = offered.size }, onClick = onDismiss)
                 }
             }
         }
@@ -75,8 +106,8 @@ fun CompanionViewMiniature(view: CompanionView, modifier: Modifier = Modifier) {
             if (!r.empty) drawRect(c, Offset(r.x * k, r.y * k), Size(r.w * k, r.h * k))
         }
         val battle = view == CompanionView.BATTLE_WINGS || view == CompanionView.FULL_SCREEN
-        val open = view == CompanionView.WINDOW || view == CompanionView.SIDE_PANEL || view == CompanionView.GLASS_DRAWER ||
-            view == CompanionView.STEP_BACK
+        // What shows while you play: the companion closed (where it opens is COMPANION OPENS AS').
+        val open = false
         val p = CompanionViewLayout.layout(view, ViewState(SCREEN_W, SCREEN_H, companionOpen = open, battle = battle, wingRoom = com.pokedaisy.app.companion.WingRoom.BALANCED))
         rect(ViewRect(0, 0, SCREEN_W, SCREEN_H), BEZEL)
         rect(ViewRect(20, 20, SCREEN_W - 40, SCREEN_H - 40), BACKDROP)
@@ -109,6 +140,43 @@ fun CompanionViewMiniature(view: CompanionView, modifier: Modifier = Modifier) {
             rect(ViewRect(g.x + 40, g.y + g.h * 2 / 5, g.w / 4, g.h / 5), CARD)
             rect(ViewRect(g.x + g.w * 3 / 4 - 40, g.y + 40, g.w / 4, g.h / 3), CARD)
         }
+    }
+}
+
+/** [opens] on a sideways 16:9 screen with the companion open: the game moved aside for a side panel, the window over
+ * the dimmed game, the whole screen; SECOND SCREEN as two screens side by side. */
+@Composable
+fun OpensAsMiniature(opens: OpensAs, modifier: Modifier = Modifier) {
+    Canvas(modifier) {
+        val k = size.width / SCREEN_W
+        fun rect(r: ViewRect, c: Color) {
+            if (!r.empty) drawRect(c, Offset(r.x * k, r.y * k), Size(r.w * k, r.h * k))
+        }
+        fun game(g: ViewRect) {
+            rect(g, GRASS)
+            rect(ViewRect(g.x, g.y + g.h * 5 / 8, g.w, g.h / 6), PATH)
+            rect(ViewRect(g.x + g.w / 6, g.y + g.h / 4, g.w / 4, g.h * 3 / 8), ROOF)
+        }
+        fun companion(c: ViewRect) {
+            rect(c, Color.White)
+            rect(c.inset(40), MENU_FILL)
+            rect(ViewRect(c.x + 80, c.y + 80, c.w / 3, 90), MENU_TAB)
+        }
+        if (opens == OpensAs.SECOND_SCREEN) {
+            // The game's screen on the left, the companion's on the right.
+            rect(ViewRect(0, 150, 1100, 780), BEZEL)
+            rect(ViewRect(30, 180, 1040, 720), BACKDROP)
+            game(ViewRect(70, 210, 960, 640))
+            rect(ViewRect(1200, 250, 720, 580), BEZEL)
+            companion(ViewRect(1230, 280, 660, 520))
+            return@Canvas
+        }
+        val p = CompanionViewLayout.layout(CompanionView.WINDOW, ViewState(SCREEN_W, SCREEN_H, companionOpen = true, opensAs = opens))
+        rect(ViewRect(0, 0, SCREEN_W, SCREEN_H), BEZEL)
+        rect(ViewRect(20, 20, SCREEN_W - 40, SCREEN_H - 40), BACKDROP)
+        game(p.game)
+        if (p.dim) rect(ViewRect(20, 20, SCREEN_W - 40, SCREEN_H - 40), DIM)
+        companion(p.companion)
     }
 }
 
